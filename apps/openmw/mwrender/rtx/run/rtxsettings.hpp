@@ -4,7 +4,7 @@
 
 #include <components/rtx/frame/reconstruction.hpp>
 #include <components/rtx/frame/renderprofile.hpp>
-#include <components/rtx/options/upscale.hpp>
+#include <components/upscaling/upscaling.hpp>
 
 #include "mirrorknobs.hpp"
 
@@ -14,8 +14,8 @@ namespace MWRender {
 /// alone. The upscaler and the map layout arrive parsed, each source parsing its own text where it enters.
 struct RtxSettingValues {
     /// A mode an upscaler runs at, never `Off`: no upscaler is `mUpscaler`'s to say.
-    Rtx::Upscale mUpscale = Rtx::Upscale::Balanced;
-    Rtx::UpscalerChoice mUpscaler = Rtx::UpscalerChoice::Fsr;
+    Upscaling::Upscale mUpscale = Upscaling::Upscale::Balanced;
+    Upscaling::UpscalerChoice mUpscaler = Upscaling::UpscalerChoice::Fsr;
     bool mIndirectLighting = true;
     std::int32_t mBounceRays = 1;
     float mDistantLandCells = 0.0f;
@@ -41,10 +41,10 @@ struct RtxSettingValues {
 struct RtxSettings {
     /// The mode the upscaler runs at, never `Off`: `RenderProfile::mUpscale` under an upscaler, and
     /// waiting under none.
-    Rtx::Upscale mUpscale = Rtx::Upscale::Balanced;
+    Upscaling::Upscale mUpscale = Upscaling::Upscale::Balanced;
 
     /// `RenderProfile::mUpscaler`: the setting.
-    Rtx::UpscalerChoice mUpscaler = Rtx::UpscalerChoice::Fsr;
+    Upscaling::UpscalerChoice mUpscaler = Upscaling::UpscalerChoice::Fsr;
 
     /// `SamplingSwitches::mIndirect`: the setting.
     bool mIndirectLighting = true;
@@ -66,7 +66,7 @@ struct RtxSettings {
     /// `RenderProfile::mLitEnvironmentMaps`: the setting.
     bool mLitEnvironmentMaps = false;
 
-    /// Throws `Rtx::InputError` for a gamma that is not a finite number greater than nought, and for
+    /// Throws `Crash::InputError` for a gamma that is not a finite number greater than nought, and for
     /// a count of bounce rays outside one to `Shaders::MAX_BOUNCE_RAYS`: a setting refused rather than
     /// defaulted, so a typo is said at once and not traced under for a session.
     static RtxSettings derive(const RtxSettingValues& values);

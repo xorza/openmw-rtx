@@ -3,7 +3,8 @@
 #include <cassert>
 #include <cstdint>
 
-#include <osg/Vec2f>
+#include <glm/geometric.hpp>
+#include <glm/vec2.hpp>
 
 #include <components/rtx/scene/mesh.hpp>
 #include <components/rtx/shaders/camera.h>
@@ -18,10 +19,10 @@ namespace Rtx {
 namespace {
 /// How much wider the arms' image plane is than the eye's, per axis —
 /// `VisibilityConstants::mArmsSpread`.
-osg::Vec2f armsSpreadOf(const Shaders::VisibilityConstants& frame) {
-    return osg::Vec2f(
-        frame.mEyes.mArms.mBasis.mRight.length() / frame.mEyes.mWorld.mBasis.mRight.length(),
-        frame.mEyes.mArms.mBasis.mUp.length() / frame.mEyes.mWorld.mBasis.mUp.length()
+glm::vec2 armsSpreadOf(const Shaders::VisibilityConstants& frame) {
+    return glm::vec2(
+        glm::length(frame.mEyes.mArms.mBasis.mRight) / glm::length(frame.mEyes.mWorld.mBasis.mRight),
+        glm::length(frame.mEyes.mArms.mBasis.mUp) / glm::length(frame.mEyes.mWorld.mBasis.mUp)
     );
 }
 } // namespace
@@ -46,8 +47,7 @@ Shaders::VisibilityConstants sampleFrame(
     // upscaler's history is written against a period of phases.
     const std::uint32_t phase
         = reconstruction.mJitterPhases > 0 ? stated.mFrame % reconstruction.mJitterPhases : stated.mFrame;
-    sampled.mEyes.mWorld.mJitter
-        = reconstruction.mJitter ? haltonJitter(phase) : options.mJitter.value_or(osg::Vec2f());
+    sampled.mEyes.mWorld.mJitter = reconstruction.mJitter ? haltonJitter(phase) : options.mJitter.value_or(glm::vec2());
 
     // The six consequences of the reconstruction the trace reads for itself: where its draws come from,
     // how far the shown pixel narrows every texture level, whether the eye may draw a soft edge's texels
@@ -79,8 +79,8 @@ Shaders::VisibilityConstants sampleFrame(
     // reconstructed from two grids.
     sampled.mEyes.mArms.mJitter = sampled.mEyes.mWorld.mJitter;
     sampled.mArmsSpread = armsSpreadOf(stated);
-    sampled.mUnitRight = stated.mEyes.mWorld.mBasis.mRight / stated.mEyes.mWorld.mBasis.mRight.length();
-    sampled.mUnitUp = stated.mEyes.mWorld.mBasis.mUp / stated.mEyes.mWorld.mBasis.mUp.length();
+    sampled.mUnitRight = stated.mEyes.mWorld.mBasis.mRight / glm::length(stated.mEyes.mWorld.mBasis.mRight);
+    sampled.mUnitUp = stated.mEyes.mWorld.mBasis.mUp / glm::length(stated.mEyes.mWorld.mBasis.mUp);
 
     // The scene's answer and the camera's both: a map draws no arms.
     sampled.mArmsInFrame = counts.mFirstPerson > 0 && (stated.mRayMask & Shaders::MASK_FIRST_PERSON) != 0 ? 1 : 0;

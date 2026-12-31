@@ -2,7 +2,7 @@
 
 #include <components/rtxvulkan/scene/sceneacceleration.hpp>
 
-namespace Rtx {
+namespace RtxVulkan {
 namespace {
 /// **Where an instance stands is no shape, and every other field of its row is.** A row
 /// moved by a whole transform keeps the shape, so the top level updates; each of the five
@@ -43,4 +43,4 @@ TEST(RtxSceneAccelerationTest, onlyWhereAnInstanceStandsLeavesTheTopLevelsShape)
     EXPECT_TRUE(SceneAcceleration::changesShape(VkAccelerationStructureInstanceKHR{}, was)) << "a row that came";
 }
 } // namespace
-} // namespace Rtx
+} // namespace RtxVulkan

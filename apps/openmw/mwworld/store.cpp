@@ -13,6 +13,7 @@
 #include <utility>
 #include <vector>
 
+#include <components/common/random/rng.hpp>
 #include <components/debug/debuglog.hpp>
 #include <components/esm/attr.hpp>
 #include <components/esm/defs.hpp>
@@ -110,7 +111,6 @@
 #include <components/esm4/loadweap.hpp>
 #include <components/esm4/loadwrld.hpp>
 #include <components/loadinglistener/loadinglistener.hpp>
-#include <components/misc/rng.hpp>
 
 #include "cell.hpp"
 
@@ -233,11 +233,11 @@ bool TypedDynamicStore<T, Id>::isDynamic(const Id& id) const {
 }
 
 template <class T, class Id>
-const T* TypedDynamicStore<T, Id>::searchRandom(const std::string_view prefix, Misc::Rng::Generator& prng) const {
+const T* TypedDynamicStore<T, Id>::searchRandom(const std::string_view prefix, Common::Rng::Generator& prng) const {
     if constexpr (std::is_same_v<Id, ESM::RefId>) {
         if (prefix.empty()) {
             if (!mShared.empty()) {
-                return mShared[Misc::Rng::rollDice(mShared.size(), prng)];
+                return mShared[Common::Rng::rollDice(mShared.size(), prng)];
             }
         } else if constexpr (!std::is_same_v<decltype(T::mId), ESM::FormId>) {
             std::vector<const T*> results;
@@ -245,7 +245,7 @@ const T* TypedDynamicStore<T, Id>::searchRandom(const std::string_view prefix, M
                 return item->mId.startsWith(prefix);
             });
             if (!results.empty()) {
-                return results[Misc::Rng::rollDice(results.size(), prng)];
+                return results[Common::Rng::rollDice(results.size(), prng)];
             }
         }
         return nullptr;

@@ -3,7 +3,7 @@
 #include <BulletCollision/CollisionDispatch/btCollisionWorld.h>
 #include <BulletCollision/CollisionShapes/btConvexShape.h>
 
-#include <components/misc/convert.hpp>
+#include <components/convert/convert.hpp>
 
 #include "actor.hpp"
 #include "actorconvexcallback.hpp"
@@ -50,8 +50,8 @@ void ActorTracer::doTrace(
     const btCollisionWorld* world,
     bool attemptShortTrace
 ) {
-    const btVector3 btstart = Misc::Convert::toBullet(start);
-    btVector3 btend = Misc::Convert::toBullet(end);
+    const btVector3 btstart = Convert::toBullet(start);
+    btVector3 btend = Convert::toBullet(end);
 
     // Because Bullet's collision trace tests touch *all* geometry in its path, a lot of long collision tests
     // will unnecessarily test against complex meshes that are dozens of units away. This wouldn't normally be
@@ -80,20 +80,20 @@ void ActorTracer::doTrace(
         if (doingShortTrace && (end - start).length2() > 0.0) {
             mFraction *= static_cast<float>((btend - btstart).length() / (end - start).length());
         }
-        mPlaneNormal = Misc::Convert::toOsg(traceCallback.m_hitNormalWorld);
+        mPlaneNormal = Convert::toOsg(traceCallback.m_hitNormalWorld);
         mEndPos = (end - start) * mFraction + start;
-        mHitPoint = Misc::Convert::toOsg(traceCallback.m_hitPointWorld);
+        mHitPoint = Convert::toOsg(traceCallback.m_hitPointWorld);
         mHitObject = traceCallback.m_hitCollisionObject;
     } else {
         if (doingShortTrace) {
-            btend = Misc::Convert::toBullet(end);
+            btend = Convert::toBullet(end);
             const auto newTraceCallback = sweepHelper(actor, btstart, btend, world, false);
 
             if (newTraceCallback.hasHit()) {
                 mFraction = static_cast<float>(newTraceCallback.m_closestHitFraction);
-                mPlaneNormal = Misc::Convert::toOsg(newTraceCallback.m_hitNormalWorld);
+                mPlaneNormal = Convert::toOsg(newTraceCallback.m_hitNormalWorld);
                 mEndPos = (end - start) * mFraction + start;
-                mHitPoint = Misc::Convert::toOsg(newTraceCallback.m_hitPointWorld);
+                mHitPoint = Convert::toOsg(newTraceCallback.m_hitPointWorld);
                 mHitObject = newTraceCallback.m_hitCollisionObject;
                 return;
             }
@@ -113,12 +113,11 @@ void ActorTracer::findGround(
     const osg::Vec3d& end,
     const btCollisionWorld* world
 ) {
-    const auto traceCallback = sweepHelper(
-        actor->getCollisionObject(), Misc::Convert::toBullet(start), Misc::Convert::toBullet(end), world, true
-    );
+    const auto traceCallback
+        = sweepHelper(actor->getCollisionObject(), Convert::toBullet(start), Convert::toBullet(end), world, true);
     if (traceCallback.hasHit()) {
         mFraction = static_cast<float>(traceCallback.m_closestHitFraction);
-        mPlaneNormal = Misc::Convert::toOsg(traceCallback.m_hitNormalWorld);
+        mPlaneNormal = Convert::toOsg(traceCallback.m_hitNormalWorld);
         mEndPos = (end - start) * mFraction + start;
     } else {
         mEndPos = end;

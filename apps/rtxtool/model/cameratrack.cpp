@@ -6,7 +6,7 @@
 #include <utility>
 
 #include <components/crashcatcher/crash.hpp>
-#include <components/misc/worldposition.hpp>
+#include <components/measures/worldposition.hpp>
 
 namespace RtxTool {
 namespace {
@@ -61,7 +61,7 @@ CameraTrack::CameraTrack(CameraPath path, const std::span<const KeyTiming> timin
     for (std::size_t at = 0; at < timings.size(); ++at) {
         const KeyTiming& key = timings[at];
         Knot knot{ .mFrame = key.mFrame, .mWeather = key.mWeather };
-        knot.mValue = { key.mRotation.z(), key.mRotation.x(), 0.0 };
+        knot.mValue = { key.mRotation.z, key.mRotation.x, 0.0 };
 
         if (at > 0) {
             const KeyTiming& before = timings[at - 1];
@@ -69,7 +69,7 @@ CameraTrack::CameraTrack(CameraPath path, const std::span<const KeyTiming> timin
             Crash::contract(key.mFrame > before.mFrame, "a camera track's timings go back in time");
 
             knot.mValue[sYaw]
-                = last.mValue[sYaw] + static_cast<double>(shortestTurn(before.mRotation.z(), key.mRotation.z()));
+                = last.mValue[sYaw] + static_cast<double>(shortestTurn(before.mRotation.z, key.mRotation.z));
             knot.mValue[sHours] = last.mValue[sHours] + static_cast<double>(hoursForward(before.mHour, key.mHour));
         }
 
@@ -141,7 +141,7 @@ TrackPose CameraTrack::pose(const std::uint32_t frame) const {
     const auto after = std::ranges::upper_bound(mKnots, at, {}, &Knot::mFrame);
 
     std::array<double, sChannels> value{};
-    Misc::WorldPosition eye;
+    Measures::WorldPosition eye;
     TrackPose pose;
     if (after == mKnots.begin() || after == mKnots.end()) {
         const bool first = after == mKnots.begin();
@@ -186,7 +186,7 @@ TrackPose CameraTrack::pose(const std::uint32_t frame) const {
 
     pose.mEye = eye;
     pose.mRotation
-        = osg::Vec3f(static_cast<float>(value[sPitch]), 0.0f, static_cast<float>(std::remainder(value[sYaw], sTurn)));
+        = glm::vec3(static_cast<float>(value[sPitch]), 0.0f, static_cast<float>(std::remainder(value[sYaw], sTurn)));
     pose.mHoursOn = value[sHours];
     mSky.pose(frame, pose);
     return pose;

@@ -21,7 +21,8 @@ endif()
 target_link_libraries(
     crash-tests
     PRIVATE
-        openmw-components
+        openmw-crashcatcher
+        openmw-startup
         ZLIB::ZLIB
         openmw-test-options
 )

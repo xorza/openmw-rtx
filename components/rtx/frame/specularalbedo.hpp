@@ -3,7 +3,7 @@
 #include <array>
 #include <cstddef>
 
-#include <osg/Vec2f>
+#include <glm/vec2.hpp>
 
 #include <components/rtx/shaders/brdf.h>
 
@@ -27,5 +27,5 @@ extern const std::array<float, sSpecularAlbedoValues> sSpecularAlbedo;
 /// What the shader's lookup answers at `cosine` and `roughness`: the four nodes around the point
 /// blended, in the square root of the cosine. Read by the tests and by nothing else, which hold the
 /// device to it.
-osg::Vec2f specularAlbedoAt(float cosine, float roughness);
+glm::vec2 specularAlbedoAt(float cosine, float roughness);
 } // namespace Rtx

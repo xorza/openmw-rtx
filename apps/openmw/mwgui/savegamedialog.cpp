@@ -23,8 +23,8 @@
 #include <components/esm3/loadclas.hpp>
 #include <components/files/conversion.hpp>
 #include <components/l10n/manager.hpp>
-#include <components/misc/timeconvert.hpp>
 #include <components/myguiplatform/myguitexture.hpp>
+#include <components/platform/timeconvert.hpp>
 #include <components/settings/values.hpp>
 
 #include "confirmationdialog.hpp"
@@ -206,7 +206,7 @@ void SaveGameDialog::onOpen() {
 
             if (mCurrentCharacter == &*it
                 || (!mCurrentCharacter && !mSaving
-                    && Misc::StringUtils::ciEqual(directory, Files::pathToUnicodeString(it->getPath().filename())))) {
+                    && Common::ciEqual(directory, Files::pathToUnicodeString(it->getPath().filename())))) {
                 mCurrentCharacter = &*it;
                 selectedIndex = mCharacterSelection->getItemCount() - 1;
             }
@@ -424,7 +424,7 @@ void SaveGameDialog::onSlotSelected(MyGUI::ListBox* sender, std::size_t pos) {
         text << "#{OMWEngine:TimePlayed}: " << formatTimeplayed(mCurrentSlot->mProfile.mTimePlayed) << "\n";
     }
 
-    text << Misc::fileTimeToString(mCurrentSlot->mTimeStamp, "%Y.%m.%d %T") << "\n";
+    text << Platform::fileTimeToString(mCurrentSlot->mTimeStamp, "%Y.%m.%d %T") << "\n";
 
     mCellName->setCaptionWithReplacing(std::format("#{{sCell={}}}", mCurrentSlot->mProfile.mPlayerCellName));
     mInfoText->setCaptionWithReplacing(text.str());

@@ -15,10 +15,10 @@
 #include <apps/openmw/mwphysics/raycasting.hpp>
 #include <apps/openmw/mwworld/cellstore.hpp>
 #include <apps/openmw/mwworld/class.hpp>
+#include <components/common/math/math.hpp>
+#include <components/convert/convert.hpp>
 #include <components/debug/debuglog.hpp>
-#include <components/misc/coordinateconverter.hpp>
-#include <components/misc/math.hpp>
-#include <components/misc/pathgridutils.hpp>
+#include <components/esm/coordinateconverter.hpp>
 #include <components/nav/debugdraw/debug.hpp>
 #include <components/nav/navigator/navigator.hpp>
 #include <components/nav/navigator/queries.hpp>
@@ -26,6 +26,7 @@
 
 #include "actorutil.hpp"
 #include "pathgrid.hpp"
+#include "pathgridutils.hpp"
 
 namespace {
 // Chooses a reachable end pathgrid point.  start is assumed reachable.
@@ -44,7 +45,7 @@ std::pair<std::size_t, bool> getClosestReachablePoint(
     // TODO: if this full scan causes performance problems mapping pathgrid
     //       points to a quadtree may help
     for (std::size_t counter = 0; counter < grid->mPoints.size(); counter++) {
-        float potentialDistBetween = Misc::distanceSquared(grid->mPoints[counter], pos);
+        float potentialDistBetween = MWMechanics::distanceSquared(grid->mPoints[counter], pos);
         if (potentialDistBetween < closestDistanceReachable) {
             // found a closer one
             if (graph->isPointConnected(start, counter)) {
@@ -188,7 +189,7 @@ bool PathFinder::buildPathByPathgridImpl(
     }
 
     // NOTE: getClosestPoint expects local coordinates
-    const Misc::CoordinateConverter converter = Misc::makeCoordinateConverter(*mCell->getCell());
+    const ESM::CoordinateConverter converter = ESM::makeCoordinateConverter(*mCell->getCell());
 
     // NOTE: It is possible that getClosestPoint returns a pathgrind point index
     //       that is unreachable in some situations. e.g. actor is standing
@@ -196,7 +197,7 @@ bool PathFinder::buildPathByPathgridImpl(
     //       point right behind the wall that is closer than any pathgrid
     //       point outside the wall
     osg::Vec3f startPointInLocalCoords(converter.toLocalVec3(startPoint));
-    const std::size_t startNode = Misc::getClosestPoint(*pathgrid, startPointInLocalCoords);
+    const std::size_t startNode = MWMechanics::getClosestPoint(*pathgrid, startPointInLocalCoords);
 
     osg::Vec3f endPointInLocalCoords(converter.toLocalVec3(endPoint));
     std::pair<std::size_t, bool> endNode
@@ -205,8 +206,8 @@ bool PathFinder::buildPathByPathgridImpl(
     // if it's shorter for actor to travel from start to end, than to travel from either
     // start or end to nearest pathgrid point, just travel from start to end.
     float startToEndLength2 = (endPointInLocalCoords - startPointInLocalCoords).length2();
-    float endTolastNodeLength2 = Misc::distanceSquared(pathgrid->mPoints[endNode.first], endPointInLocalCoords);
-    float startTo1stNodeLength2 = Misc::distanceSquared(pathgrid->mPoints[startNode], startPointInLocalCoords);
+    float endTolastNodeLength2 = MWMechanics::distanceSquared(pathgrid->mPoints[endNode.first], endPointInLocalCoords);
+    float startTo1stNodeLength2 = MWMechanics::distanceSquared(pathgrid->mPoints[startNode], startPointInLocalCoords);
     if ((startToEndLength2 < startTo1stNodeLength2) || (startToEndLength2 < endTolastNodeLength2)) {
         *out++ = endPoint;
         return true;
@@ -220,7 +221,7 @@ bool PathFinder::buildPathByPathgridImpl(
     if (startNode == endNode.first) {
         ESM::Pathgrid::Point temp(pathgrid->mPoints[startNode]);
         converter.toWorld(temp);
-        *out++ = Misc::Convert::makeOsgVec3f(temp);
+        *out++ = Convert::makeOsgVec3f(temp);
     } else {
         auto path = pathgridGraph.aStarSearch(startNode, endNode.first);
 
@@ -228,8 +229,8 @@ bool PathFinder::buildPathByPathgridImpl(
         // Especially useful for wandering actors, if the nearest node is blocked for some reason.
         if (path.size() > 1) {
             ESM::Pathgrid::Point secondNode = *(++path.begin());
-            osg::Vec3f firstNodeVec3f = Misc::Convert::makeOsgVec3f(pathgrid->mPoints[startNode]);
-            osg::Vec3f secondNodeVec3f = Misc::Convert::makeOsgVec3f(secondNode);
+            osg::Vec3f firstNodeVec3f = Convert::makeOsgVec3f(pathgrid->mPoints[startNode]);
+            osg::Vec3f secondNodeVec3f = Convert::makeOsgVec3f(secondNode);
             osg::Vec3f toSecondNodeVec3f = secondNodeVec3f - firstNodeVec3f;
             osg::Vec3f toStartPointVec3f = startPointInLocalCoords - firstNodeVec3f;
             if (toSecondNodeVec3f * toStartPointVec3f > 0) {
@@ -240,7 +241,7 @@ bool PathFinder::buildPathByPathgridImpl(
                 const std::int32_t mask = MWPhysics::CollisionType_World;
                 const osg::Vec3f zOffset(0.f, 0.f, 16.f);
                 const osg::Vec3f from = startPoint + zOffset;
-                const osg::Vec3f to = Misc::Convert::makeOsgVec3f(temp) + zOffset;
+                const osg::Vec3f to = Convert::makeOsgVec3f(temp) + zOffset;
                 bool isPathClear
                     = !MWBase::Environment::get().getWorld()->getRayCasting()->castRay(from, to, mask).mHit;
                 if (isPathClear) {
@@ -252,7 +253,7 @@ bool PathFinder::buildPathByPathgridImpl(
         // convert supplied path to world coordinates
         std::ranges::transform(path, out, [&](ESM::Pathgrid::Point& point) {
             converter.toWorld(point);
-            return Misc::Convert::makeOsgVec3f(point);
+            return Convert::makeOsgVec3f(point);
         });
     }
 
@@ -334,7 +335,11 @@ void PathFinder::update(
     if ((updateFlags & UpdateFlag_RemoveLoops) != 0 && mPath.size() > 1) {
         std::size_t begin = 0;
         for (std::size_t i = 1; i < mPath.size(); ++i) {
-            const float sqrDistance = Misc::getVectorToLine(position, mPath[i - 1], mPath[i]).length2();
+            const float sqrDistance = Common::length2(
+                Common::getVectorToLine(
+                    Convert::toGlm(position), Convert::toGlm(mPath[i - 1]), Convert::toGlm(mPath[i])
+                )
+            );
             if (sqrDistance < pointTolerance * pointTolerance && isValidShortcut(position, mPath[i])) {
                 begin = i;
             }

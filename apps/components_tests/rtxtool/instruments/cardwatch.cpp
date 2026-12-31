@@ -8,7 +8,8 @@
 #include <apps/rtxtool/instruments/cardwatch.hpp>
 #include <apps/rtxtool/instruments/gpuclock.hpp>
 #include <apps/rtxtool/instruments/nvml.hpp>
-#include <components/rtx/common/cardaddress.hpp>
+#include <components/platform/cardaddress.hpp>
+#include <components/platform/gpu.hpp>
 
 namespace RtxTool {
 namespace {
@@ -118,11 +119,11 @@ TEST(RtxNvmlTest, aProcessIsNamedByItsExecutable) {
 /// The two spellings of one address: the kernel's folder with four digits of domain, and
 /// NVML's bus id with eight, which a domain past four digits still fits.
 TEST(RtxCardAddressTest, eachReaderSpellsTheAddressItsOwnWay) {
-    const Rtx::PciAddress first{ .mDomain = 0, .mBus = 1, .mDevice = 0, .mFunction = 0 };
+    const Platform::Gpu::PciAddress first{ .mDomain = 0, .mBus = 1, .mDevice = 0, .mFunction = 0 };
     EXPECT_EQ(AmdGpu::folderName(first), "0000:01:00.0");
     EXPECT_EQ(Nvml::busId(first), "00000000:01:00.0");
 
-    const Rtx::PciAddress far{ .mDomain = 0x10000, .mBus = 0xa, .mDevice = 0x1f, .mFunction = 7 };
+    const Platform::Gpu::PciAddress far{ .mDomain = 0x10000, .mBus = 0xa, .mDevice = 0x1f, .mFunction = 7 };
     EXPECT_EQ(AmdGpu::folderName(far), "10000:0a:1f.7");
     EXPECT_EQ(Nvml::busId(far), "00010000:0a:1f.7");
 }
@@ -141,11 +142,13 @@ TEST(RtxCardWatchTest, aCardItCannotReadIsNotReadAndTheReportSaysWhy) {
     EXPECT_EQ(why(unnamed), "card not watched: no card was named");
 
     CardWatch unaddressed(std::chrono::milliseconds(5));
-    unaddressed.watch(Rtx::CardAddress{ .mVendor = 0x10de, .mPci = std::nullopt });
+    unaddressed.watch(Platform::Gpu::CardAddress{ .mVendor = Platform::Gpu::Vendor::Nvidia, .mPci = std::nullopt });
     EXPECT_EQ(why(unaddressed), "card not watched: the renderer's device names no PCI address");
 
     CardWatch unread(std::chrono::milliseconds(5));
-    unread.watch(Rtx::CardAddress{ .mVendor = 0x8086, .mPci = Rtx::PciAddress{} });
+    unread.watch(
+        Platform::Gpu::CardAddress{ .mVendor = Platform::Gpu::Vendor::Intel, .mPci = Platform::Gpu::PciAddress{} }
+    );
     EXPECT_EQ(why(unread), "card not watched: no instrument reads this vendor's cards");
 }
 } // namespace

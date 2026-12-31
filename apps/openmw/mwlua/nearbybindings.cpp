@@ -13,9 +13,9 @@
 #include <apps/openmw/mwworld/cellstore.hpp>
 #include <apps/openmw/mwworld/navigatorcontent.hpp>
 #include <apps/openmw/mwworld/scene.hpp>
+#include <components/convert/convert.hpp>
 #include <components/lua/luastate.hpp>
-#include <components/misc/constants.hpp>
-#include <components/misc/convert.hpp>
+#include <components/measures/constants.hpp>
 #include <components/nav/navigator/queries.hpp>
 #include <components/nav/types/agentbounds.hpp>
 
@@ -54,7 +54,7 @@ std::optional<glm::vec3> toGlm(const std::optional<osg::Vec3f>& value) {
     if (!value.has_value()) {
         return std::nullopt;
     }
-    return Misc::Convert::toGlm(*value);
+    return Convert::toGlm(*value);
 }
 } // namespace
 
@@ -74,14 +74,14 @@ sol::table initNearbyPackage(const Context& context) {
     rayResult["hit"] = sol::readonly_property([](const MWPhysics::RayCastingResult& r) { return r.mHit; });
     rayResult["hitPos"] = sol::readonly_property([](const MWPhysics::RayCastingResult& r) -> sol::optional<glm::vec3> {
         if (r.mHit) {
-            return Misc::Convert::toGlm(r.mHitPos);
+            return Convert::toGlm(r.mHitPos);
         }
         return sol::nullopt;
     });
     rayResult["hitNormal"]
         = sol::readonly_property([](const MWPhysics::RayCastingResult& r) -> sol::optional<glm::vec3> {
               if (r.mHit) {
-                  return Misc::Convert::toGlm(r.mHitNormal);
+                  return Convert::toGlm(r.mHitNormal);
               }
               return sol::nullopt;
           });
@@ -111,8 +111,8 @@ sol::table initNearbyPackage(const Context& context) {
     );
 
     api["castRay"] = [](const glm::vec3& fromIn, const glm::vec3& toIn, sol::optional<sol::table> options) {
-        const osg::Vec3f from = Misc::Convert::toOsg(fromIn);
-        const osg::Vec3f to = Misc::Convert::toOsg(toIn);
+        const osg::Vec3f from = Convert::toOsg(fromIn);
+        const osg::Vec3f to = Convert::toOsg(toIn);
         std::vector<MWWorld::ConstPtr> ignore;
         std::int32_t collisionType = MWPhysics::CollisionType_Default;
         float radius = 0;
@@ -152,8 +152,8 @@ sol::table initNearbyPackage(const Context& context) {
         = [manager = context.mLuaManager](
               const glm::vec3& fromIn, const glm::vec3& toIn, const sol::optional<sol::table>& options
           ) {
-              const osg::Vec3f from = Misc::Convert::toOsg(fromIn);
-              const osg::Vec3f to = Misc::Convert::toOsg(toIn);
+              const osg::Vec3f from = Convert::toOsg(fromIn);
+              const osg::Vec3f to = Convert::toOsg(toIn);
               if (!manager->isProcessingInputEvents()) {
                   throw std::logic_error(
                       "castRenderingRay can be used only in player scripts during processing of input events; "
@@ -174,8 +174,8 @@ sol::table initNearbyPackage(const Context& context) {
                                        const sol::table& callback, const glm::vec3& fromIn, const glm::vec3& toIn,
                                        const sol::optional<sol::table>& options
                                    ) {
-        const osg::Vec3f from = Misc::Convert::toOsg(fromIn);
-        const osg::Vec3f to = Misc::Convert::toOsg(toIn);
+        const osg::Vec3f from = Convert::toOsg(fromIn);
+        const osg::Vec3f to = Convert::toOsg(toIn);
         std::vector<MWWorld::Ptr> ignore;
         if (options.has_value()) {
             ignore = parseIgnoreList(*options);
@@ -253,8 +253,8 @@ sol::table initNearbyPackage(const Context& context) {
 
     api["findPath"]
         = [lua](const glm::vec3& sourceIn, const glm::vec3& destinationIn, const sol::optional<sol::table>& options) {
-              const osg::Vec3f source = Misc::Convert::toOsg(sourceIn);
-              const osg::Vec3f destination = Misc::Convert::toOsg(destinationIn);
+              const osg::Vec3f source = Convert::toOsg(sourceIn);
+              const osg::Vec3f destination = Convert::toOsg(destinationIn);
               Nav::AgentBounds agentBounds = defaultAgentBounds;
               Nav::Flags includeFlags = defaultIncludeFlags;
               Nav::AreaCosts areaCosts{};
@@ -267,7 +267,7 @@ sol::table initNearbyPackage(const Context& context) {
                           agentBounds.mShapeType = *v;
                       }
                       if (const auto& v = t->get<sol::optional<glm::vec3>>("halfExtents")) {
-                          agentBounds.mHalfExtents = Misc::Convert::toOsg(*v);
+                          agentBounds.mHalfExtents = Convert::toOsg(*v);
                       }
                   }
                   if (const auto& v = options->get<sol::optional<Nav::Flags>>("includeFlags")) {
@@ -293,7 +293,7 @@ sol::table initNearbyPackage(const Context& context) {
                   if (const auto& t = options->get<sol::optional<sol::table>>("checkpoints")) {
                       for (const auto& [k, v] : *t) {
                           const std::int32_t index = k.as<std::int32_t>();
-                          const osg::Vec3f position = Misc::Convert::toOsg(v.as<glm::vec3>());
+                          const osg::Vec3f position = Convert::toOsg(v.as<glm::vec3>());
                           if (std::cmp_not_equal(index, checkpoints.size() + 1)) {
                               throw std::runtime_error("checkpoints is not an array");
                           }
@@ -318,14 +318,14 @@ sol::table initNearbyPackage(const Context& context) {
 
               sol::table result(lua, sol::create);
               for (std::size_t i = 0; i < path.size(); ++i) {
-                  result[i + 1] = Misc::Convert::toGlm(path[i]);
+                  result[i + 1] = Convert::toGlm(path[i]);
               }
               return std::make_tuple(found.mStatus, result);
           };
 
     api["findRandomPointAroundCircle"]
         = [](const glm::vec3& positionIn, float maxRadius, const sol::optional<sol::table>& options) {
-              const osg::Vec3f position = Misc::Convert::toOsg(positionIn);
+              const osg::Vec3f position = Convert::toOsg(positionIn);
               Nav::AgentBounds agentBounds = defaultAgentBounds;
               Nav::Flags includeFlags = defaultIncludeFlags;
 
@@ -335,7 +335,7 @@ sol::table initNearbyPackage(const Context& context) {
                           agentBounds.mShapeType = *v;
                       }
                       if (const auto& v = t->get<sol::optional<glm::vec3>>("halfExtents")) {
-                          agentBounds.mHalfExtents = Misc::Convert::toOsg(*v);
+                          agentBounds.mHalfExtents = Convert::toOsg(*v);
                       }
                   }
                   if (const auto& v = options->get<sol::optional<Nav::Flags>>("includeFlags")) {
@@ -344,7 +344,7 @@ sol::table initNearbyPackage(const Context& context) {
               }
 
               constexpr auto getRandom
-                  = [] { return Misc::Rng::rollProbability(MWBase::Environment::get().getWorld()->getPrng()); };
+                  = [] { return Common::Rng::rollProbability(MWBase::Environment::get().getWorld()->getPrng()); };
 
               return toGlm(
                   Nav::findRandomPointAroundCircle(
@@ -356,8 +356,8 @@ sol::table initNearbyPackage(const Context& context) {
 
     api["castNavigationRay"] = [](const glm::vec3& fromIn, const glm::vec3& toIn,
                                    const sol::optional<sol::table>& options) {
-        const osg::Vec3f from = Misc::Convert::toOsg(fromIn);
-        const osg::Vec3f to = Misc::Convert::toOsg(toIn);
+        const osg::Vec3f from = Convert::toOsg(fromIn);
+        const osg::Vec3f to = Convert::toOsg(toIn);
         Nav::AgentBounds agentBounds = defaultAgentBounds;
         Nav::Flags includeFlags = defaultIncludeFlags;
 
@@ -367,7 +367,7 @@ sol::table initNearbyPackage(const Context& context) {
                     agentBounds.mShapeType = *v;
                 }
                 if (const auto& v = t->get<sol::optional<glm::vec3>>("halfExtents")) {
-                    agentBounds.mHalfExtents = Misc::Convert::toOsg(*v);
+                    agentBounds.mHalfExtents = Convert::toOsg(*v);
                 }
             }
             if (const auto& v = options->get<sol::optional<Nav::Flags>>("includeFlags")) {
@@ -381,7 +381,7 @@ sol::table initNearbyPackage(const Context& context) {
     };
 
     api["findNearestNavMeshPosition"] = [](const glm::vec3& positionIn, const sol::optional<sol::table>& options) {
-        const osg::Vec3f position = Misc::Convert::toOsg(positionIn);
+        const osg::Vec3f position = Convert::toOsg(positionIn);
         Nav::AgentBounds agentBounds = defaultAgentBounds;
         std::optional<osg::Vec3f> searchAreaHalfExtents;
         Nav::Flags includeFlags = defaultIncludeFlags;
@@ -392,11 +392,11 @@ sol::table initNearbyPackage(const Context& context) {
                     agentBounds.mShapeType = *v;
                 }
                 if (const auto& v = t->get<sol::optional<glm::vec3>>("halfExtents")) {
-                    agentBounds.mHalfExtents = Misc::Convert::toOsg(*v);
+                    agentBounds.mHalfExtents = Convert::toOsg(*v);
                 }
             }
             if (const auto& v = options->get<sol::optional<glm::vec3>>("searchAreaHalfExtents")) {
-                searchAreaHalfExtents = Misc::Convert::toOsg(*v);
+                searchAreaHalfExtents = Convert::toOsg(*v);
             }
             if (const auto& v = options->get<sol::optional<Nav::Flags>>("includeFlags")) {
                 includeFlags = *v;

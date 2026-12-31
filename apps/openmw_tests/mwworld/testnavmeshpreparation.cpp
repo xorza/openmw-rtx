@@ -36,6 +36,7 @@
 #include <apps/openmw/mwworld/ptr.hpp>
 #include <apps/openmw_tests/mwphysics/farroom.hpp>
 #include <components/contentstore/key.hpp>
+#include <components/convert/convert.hpp>
 #include <components/esm/defs.hpp>
 #include <components/esm/esmterrain.hpp>
 #include <components/esm/refid.hpp>
@@ -50,8 +51,6 @@
 #include <components/esm3/loadstat.hpp>
 #include <components/esm3/readerscache.hpp>
 #include <components/esmterrain/storage.hpp>
-#include <components/misc/convert.hpp>
-#include <components/misc/jobprogress.hpp>
 #include <components/nav/scene/scene.hpp>
 #include <components/nav/store/placeindex.hpp>
 #include <components/nav/store/tilecache.hpp>
@@ -68,6 +67,7 @@
 #include <components/resource/resourcesystem.hpp>
 #include <components/settings/values.hpp>
 #include <components/testing/util.hpp>
+#include <components/threads/jobprogress.hpp>
 #include <components/vfs/manager.hpp>
 #include <components/vfs/pathutil.hpp>
 
@@ -255,7 +255,7 @@ struct NavMeshPreparationTest : testing::Test {
                 .mPlaces = collectNavMeshPlaces(store) }
         );
         std::uint32_t made = 0;
-        for (Misc::JobProgress progress{ .mMade = 0, .mCount = 1 }; !progress.isDone();) {
+        for (Threads::JobProgress progress{ .mMade = 0, .mCount = 1 }; !progress.isDone();) {
             progress = preparation.await(std::chrono::milliseconds(1));
             EXPECT_GE(progress.mMade, made);
             made = progress.mMade;
@@ -322,8 +322,8 @@ TEST_F(NavMeshPreparationTest, aCellReadAheadIsTheGroundPlayMakes) {
                 = MWPhysics::loadObjectCollision(ptr, getSceneModel(ptr), mShapes, *mVfs);
             if (collision.has_value()) {
                 const MWPhysics::Object& object = objects.emplace_back(
-                    ptr, collision->mShape, Misc::Convert::makeOsgQuat(ptr.getRefData().getPosition()),
-                    collision->mType, &scheduler
+                    ptr, collision->mShape, Convert::makeOsgQuat(ptr.getRefData().getPosition()), collision->mType,
+                    &scheduler
                 );
                 addNavigatorObject(edit, Nav::ObjectId(&object), ptr, object.getShapeInstance(), object.getTransform());
             }

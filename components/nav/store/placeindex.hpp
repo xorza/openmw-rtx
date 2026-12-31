@@ -6,8 +6,8 @@
 #include <span>
 #include <vector>
 
+#include <components/common/bytes/bytebuffer.hpp>
 #include <components/contentstore/key.hpp>
-#include <components/misc/bytebuffer.hpp>
 
 namespace Nav {
 /// A place of the game that was built ahead of play, by its key (`makePlaceKey`) and its tiles' keys.
@@ -29,7 +29,7 @@ public:
     /// What `getBytes` gave, or nothing for bytes that are no index.
     static std::optional<PlaceIndex> parse(std::span<const std::byte> bytes);
 
-    Misc::ByteBuffer getBytes() const;
+    ByteBuffer getBytes() const;
 
     /// The place that has `tile`, the first of them, or nothing for one that none has.
     std::optional<ContentStore::Key> findPlace(const ContentStore::Key& tile) const;

@@ -17,11 +17,11 @@
 #include <apps/openmw/mwbase/environment.hpp>
 #include <apps/openmw/mwbase/windowmanager.hpp>
 #include <apps/openmw/mwgui/postprocessorhud.hpp>
-#include <components/debug/debugdraw.hpp>
 #include <components/fx/stateupdater.hpp>
-#include <components/misc/constants.hpp>
+#include <components/measures/constants.hpp>
 #include <components/resource/resourcesystem.hpp>
 #include <components/resource/scenemanager.hpp>
+#include <components/sceneutil/debugdraw.hpp>
 #include <components/sceneutil/depth.hpp>
 #include <components/sceneutil/lightmanager.hpp>
 #include <components/sceneutil/rtt.hpp>
@@ -166,7 +166,7 @@ GlWorld::GlWorld(
     // Only set up the shadow casting shaders once our global defines have been set
     mShadowManager->setupShaders(scene.getShaderManager());
 
-    mDebugDraw = new Debug::DebugDrawer(scene.getShaderManager());
+    mDebugDraw = new SceneUtil::DebugDrawer(scene.getShaderManager());
     mDebugDraw->setNodeMask(Mask_Debug);
     sceneRoot.addChild(mDebugDraw);
 

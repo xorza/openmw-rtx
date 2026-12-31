@@ -4,7 +4,7 @@
 #include <cstdint>
 #include <string_view>
 
-#include <components/rtx/options/namedenum.hpp>
+#include <components/common/language/namedenum.hpp>
 #include <components/rtx/shaders/gbuffer.h>
 
 namespace Rtx {
@@ -68,7 +68,7 @@ inline constexpr NamedEnum<Channel, sChannelCount> sChannels{ { {
 
 /// Every channel in index order, for a walk that wants them all.
 inline constexpr std::array<Channel, sChannelCount> sEveryChannel = sChannels.values();
-static_assert(coversFromNought(sEveryChannel), "a channel the table leaves out, or names twice");
+static_assert(Common::coversFromNought(sEveryChannel), "a channel the table leaves out, or names twice");
 
 inline constexpr std::string_view channelName(const Channel channel) {
     return sChannels.name(channel);

@@ -15,13 +15,13 @@
 #include <osg/Texture> // IWYU pragma: keep: the S3TC and BPTC formats, which Windows's gl.h lacks
 #include <osg/ref_ptr>
 
-#include <apps/components_tests/rtx/support/bc7block.hpp>
+#include <apps/components_tests/pixels/bc7block.hpp>
 #include <apps/components_tests/rtx/support/pooledchain.hpp>
-#include <components/misc/bytebuffer.hpp>
+#include <components/common/bytes/bytebuffer.hpp>
+#include <components/pixels/textureformat.hpp>
 #include <components/rtx/image/alphaimage.hpp>
 #include <components/rtx/image/madelayout.hpp>
 #include <components/rtx/image/textureencoding.hpp>
-#include <components/rtx/image/textureformat.hpp>
 #include <components/rtx/preprocess/contentpreprocessor.hpp>
 #include <components/rtx/preprocess/shape/shapepass.hpp>
 #include <components/rtx/preprocess/texture/chainadmission.hpp>
@@ -38,11 +38,11 @@ osg::ref_ptr<osg::Image> makeLoose(std::uint32_t width, std::uint32_t height) {
 }
 
 /// `width` by `height` of BC7 in its sRGB spelling with `levels` levels, every block the shared one
-/// (`Testing::sharedBc7Block`), as a file lays its levels back to back.
+/// (`Pixels::Testing::sharedBc7Block`), as a file lays its levels back to back.
 osg::ref_ptr<osg::Image> makeBc7(std::uint32_t width, std::uint32_t height, std::uint32_t levels) {
     return TestingOpenMW::makeBlockChain(
         "textures/tx_bc7.dds", width, height, levels, GL_COMPRESSED_SRGB_ALPHA_BPTC_UNORM,
-        TestingOpenMW::fileBytesOf(Testing::sharedBc7Block())
+        TestingOpenMW::fileBytesOf(Pixels::Testing::sharedBc7Block())
     );
 }
 
@@ -54,8 +54,9 @@ osg::ref_ptr<osg::Image> makeBc7(std::uint32_t width, std::uint32_t height, std:
 /// and BC7 keeps its finest wherever its chain is built, a normal map's aside, which is laid again as unit
 /// normals.
 TEST(RtxChainPassTest, oneRuleNamesTheFormOfEveryChain) {
-    for (const TextureFormat format : { TextureFormat::Bc1RgbaSrgb, TextureFormat::Bc3Unorm, TextureFormat::Bc7Srgb,
-             TextureFormat::Bc7Unorm, TextureFormat::Rgba8Srgb, TextureFormat::Rgb565 }) {
+    for (const Pixels::TextureFormat format :
+        { Pixels::TextureFormat::Bc1RgbaSrgb, Pixels::TextureFormat::Bc3Unorm, Pixels::TextureFormat::Bc7Srgb,
+            Pixels::TextureFormat::Bc7Unorm, Pixels::TextureFormat::Rgba8Srgb, Pixels::TextureFormat::Rgb565 }) {
         for (const TextureEncoding encoding :
             { TextureEncoding::Colour, TextureEncoding::Data, TextureEncoding::Normal }) {
             for (const bool chainless : { false, true }) {
@@ -64,11 +65,11 @@ TEST(RtxChainPassTest, oneRuleNamesTheFormOfEveryChain) {
                         const bool built = encoding != TextureEncoding::Colour || chainless;
                         const bool loose = !layoutOf(format).isBlocked();
                         const bool wholeInBc7 = encoding == TextureEncoding::Normal || loose
-                            || (!isBc7(format) && chainless && (small || cut));
+                            || (!Pixels::isBc7(format) && chainless && (small || cut));
                         ChainForm expected = ChainForm::Stands;
                         if (wholeInBc7) {
                             expected = ChainForm::Bc7;
-                        } else if (isBc7(format)) {
+                        } else if (Pixels::isBc7(format)) {
                             expected = built ? ChainForm::Own : ChainForm::Stands;
                         } else if (built && !cut) {
                             expected = ChainForm::Own;
@@ -84,11 +85,16 @@ TEST(RtxChainPassTest, oneRuleNamesTheFormOfEveryChain) {
 
     // The arms BC7 adds, stated outright: a chainless colour small enough for BC7 keeps its finest, a colour
     // that carries its chain keeps it, and a normal map is made whole.
-    EXPECT_EQ(ChainPass::formOf(TextureFormat::Bc7Srgb, TextureEncoding::Colour, true, true, false), ChainForm::Own);
     EXPECT_EQ(
-        ChainPass::formOf(TextureFormat::Bc7Srgb, TextureEncoding::Colour, false, true, false), ChainForm::Stands
+        ChainPass::formOf(Pixels::TextureFormat::Bc7Srgb, TextureEncoding::Colour, true, true, false), ChainForm::Own
     );
-    EXPECT_EQ(ChainPass::formOf(TextureFormat::Bc7Unorm, TextureEncoding::Normal, false, false, false), ChainForm::Bc7);
+    EXPECT_EQ(
+        ChainPass::formOf(Pixels::TextureFormat::Bc7Srgb, TextureEncoding::Colour, false, true, false),
+        ChainForm::Stands
+    );
+    EXPECT_EQ(
+        ChainPass::formOf(Pixels::TextureFormat::Bc7Unorm, TextureEncoding::Normal, false, false, false), ChainForm::Bc7
+    );
 }
 
 /// **A chainless BC7 colour keeps its finest as the file holds it**, its coarser levels made in BC7 under it:
@@ -122,7 +128,7 @@ TEST(RtxChainPassTest, aChainlessBc7ColourKeepsItsFinestAsTheFileHoldsIt) {
     EXPECT_EQ(base->mForm, ChainForm::Own);
     ASSERT_EQ(base->mBytes.size(), 112u);
     EXPECT_TRUE(ConversionPass::fits(converted, *base));
-    EXPECT_EQ(ConversionPass::madeLayout(converted, ChainForm::Own)->mFormat, TextureFormat::Bc7Srgb);
+    EXPECT_EQ(ConversionPass::madeLayout(converted, ChainForm::Own)->mFormat, Pixels::TextureFormat::Bc7Srgb);
     EXPECT_FALSE(
         std::equal(
             base->mBytes.begin(), base->mBytes.begin() + 64,

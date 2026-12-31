@@ -6,7 +6,7 @@
 
 #include <vulkan/vulkan_core.h>
 
-namespace Rtx {
+namespace RtxVulkan {
 /// **The largest of what one use's owners owe their next growth** (`OwedGrowth`): each owner changes its own
 /// figure, and the largest is read from any thread. What content leaves free for each use before it, one growth and
 /// not every owner's, so that a growth never takes the heap past its budget alone and two of one use at once make
@@ -30,4 +30,4 @@ private:
 
     std::atomic<VkDeviceSize> mLargest = 0;
 };
-} // namespace Rtx
+} // namespace RtxVulkan

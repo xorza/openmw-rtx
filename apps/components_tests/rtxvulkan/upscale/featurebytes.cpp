@@ -4,7 +4,7 @@
 
 #include <components/rtxvulkan/upscale/featurebytes.hpp>
 
-namespace Rtx {
+namespace RtxVulkan {
 namespace {
 /// **A feature's bytes are what was measured at its extents, and the most any measured held where its own
 /// never were**, which is what room is made by before a feature that never stood is made: nought before the
@@ -42,4 +42,4 @@ TEST(RtxFeatureBytesTest, aFeaturesBytesAreItsOwnMeasuredOrTheMostAnyHeld) {
     EXPECT_EQ(bytes.at(performance, output), 700u);
 }
 } // namespace
-} // namespace Rtx
+} // namespace RtxVulkan

@@ -8,8 +8,8 @@
 #include <LinearMath/btTransform.h>
 
 #include <components/bullethelpers/collisionobject.hpp>
+#include <components/convert/convert.hpp>
 #include <components/debug/debuglog.hpp>
-#include <components/misc/convert.hpp>
 #include <components/resource/bulletshape.hpp>
 
 #include "mtphysics.hpp"
@@ -22,14 +22,14 @@ Object::Object(
     std::int32_t collisionType,
     PhysicsTaskScheduler* scheduler
 )
-    : PtrHolder(ptr, Misc::WorldPosition())
+    : PtrHolder(ptr, Measures::WorldPosition())
     , mShapeInstance(std::move(shapeInstance))
     , mScale(ptr.getCellRef().getScale(), ptr.getCellRef().getScale(), ptr.getCellRef().getScale())
-    , mPosition(ptr.getRefData().getWorldPosition().fromOrigin())
+    , mPosition(Convert::toOsg(ptr.getRefData().getWorldPosition().fromOrigin()))
     , mRotation(rotation)
     , mTaskScheduler(scheduler) {
     mCollisionObject = BulletHelpers::makeCollisionObject(
-        mShapeInstance->mCollisionShape.get(), Misc::Convert::toBullet(mPosition), Misc::Convert::toBullet(rotation)
+        mShapeInstance->mCollisionShape.get(), Convert::toBullet(mPosition), Convert::toBullet(rotation)
     );
     mCollisionObject->setUserPointer(this);
     mShapeInstance->setLocalScaling(mScale);
@@ -60,7 +60,7 @@ void Object::setRotation(const osg::Quat& quat) {
 
 void Object::updatePosition() {
     std::unique_lock<std::mutex> lock(mPositionMutex);
-    mPosition = mPtr.getRefData().getWorldPosition().fromOrigin();
+    mPosition = Convert::toOsg(mPtr.getRefData().getWorldPosition().fromOrigin());
     mTransformUpdatePending = true;
 }
 
@@ -72,8 +72,8 @@ void Object::commitPositionChange() {
     }
     if (mTransformUpdatePending) {
         btTransform trans;
-        trans.setOrigin(Misc::Convert::toBullet(mPosition));
-        trans.setRotation(Misc::Convert::toBullet(mRotation));
+        trans.setOrigin(Convert::toBullet(mPosition));
+        trans.setRotation(Convert::toBullet(mRotation));
         mCollisionObject->setWorldTransform(trans);
         mTransformUpdatePending = false;
     }
@@ -82,8 +82,8 @@ void Object::commitPositionChange() {
 btTransform Object::getTransform() const {
     std::unique_lock<std::mutex> lock(mPositionMutex);
     btTransform trans;
-    trans.setOrigin(Misc::Convert::toBullet(mPosition));
-    trans.setRotation(Misc::Convert::toBullet(mRotation));
+    trans.setOrigin(Convert::toBullet(mPosition));
+    trans.setRotation(Convert::toBullet(mRotation));
     return trans;
 }
 
@@ -124,11 +124,11 @@ bool Object::animateCollisionShapes(const GetNodeTransformRelativeToBase& getNod
         }
 
         osg::Matrixf matrix = *nodeTransform;
-        btVector3 scale = Misc::Convert::toBullet(matrix.getScale());
+        btVector3 scale = Convert::toBullet(matrix.getScale());
         matrix.orthoNormalize(matrix);
 
         btTransform transform;
-        transform.setOrigin(Misc::Convert::toBullet(matrix.getTrans()) * compound->getLocalScaling());
+        transform.setOrigin(Convert::toBullet(matrix.getTrans()) * compound->getLocalScaling());
         for (std::int32_t i = 0; i < 3; ++i) {
             for (std::int32_t j = 0; j < 3; ++j) {
                 transform.getBasis()[i][j] = matrix(j, i); // NB column/row major difference

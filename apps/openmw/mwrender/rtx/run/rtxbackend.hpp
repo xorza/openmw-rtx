@@ -7,7 +7,7 @@
 
 #include <SDL3/SDL_video.h>
 
-#include <components/rtx/options/namedenum.hpp>
+#include <components/common/language/namedenum.hpp>
 
 namespace Rtx {
 class Renderer;
@@ -25,7 +25,7 @@ enum class RtxBackend {
 };
 
 /// How a backend is spelled where a run names one: `OPENMW_RTX_BACKEND`.
-inline constexpr Rtx::NamedEnum sRtxBackendNames{ std::array{
+inline constexpr NamedEnum sRtxBackendNames{ std::array{
     std::pair{ RtxBackend::Vulkan, std::string_view("vulkan") },
     std::pair{ RtxBackend::Null, std::string_view("null") },
 } };

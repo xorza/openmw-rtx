@@ -7,11 +7,11 @@
 
 #include <gtest/gtest.h>
 
-#include <osg/Vec2i>
+#include <glm/vec2.hpp>
 
 #include <apps/rtxtool/model/legselection.hpp>
 #include <apps/rtxtool/model/tour.hpp>
-#include <components/misc/worldposition.hpp>
+#include <components/measures/worldposition.hpp>
 
 namespace RtxTool {
 namespace {
@@ -19,14 +19,14 @@ namespace {
 /// two rows of land run on into each other and the third lies a sea away (`RtxTourTest`).
 TourPlan sixLegs() {
     WorldMap map;
-    for (const osg::Vec2i cell :
-        { osg::Vec2i(0, 0), osg::Vec2i(2, 0), osg::Vec2i(0, 3), osg::Vec2i(2, 3), osg::Vec2i(30, 6) }) {
+    for (const glm::ivec2 cell :
+        { glm::ivec2(0, 0), glm::ivec2(2, 0), glm::ivec2(0, 3), glm::ivec2(2, 3), glm::ivec2(30, 6) }) {
         map.mLand.push_back(LandCell{ .mCell = cell });
     }
     map.mFiles = { "Morrowind.esm" };
     map.mRooms = { Room{ .mName = "Arrille's Tradehouse", .mFile = 0, .mReferences = 50 },
         Room{ .mName = "Balmora, Guild of Mages", .mFile = 0, .mReferences = 40 } };
-    map.mEyeIn = [](std::string_view) { return std::optional(Misc::WorldPosition()); };
+    map.mEyeIn = [](std::string_view) { return std::optional(Measures::WorldPosition()); };
     TourPlan plan = planTour(map, TourPacing{});
     EXPECT_EQ(plan.mLegs.size(), 6u);
     return plan;

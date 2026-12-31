@@ -19,6 +19,8 @@
 #include <apps/openmw/mwbase/world.hpp>
 #include <apps/openmw/mwrender/renderer.hpp>
 #include <apps/openmw/mwrender/renderingmanager.hpp>
+#include <components/convert/convert.hpp>
+#include <components/lua/finitevalues.hpp>
 #include <components/lua/util.hpp>
 #include <components/lua_ui/alignment.hpp>
 #include <components/lua_ui/content.hpp>
@@ -27,8 +29,6 @@
 #include <components/lua_ui/registerscriptsettings.hpp>
 #include <components/lua_ui/resources.hpp>
 #include <components/lua_ui/util.hpp>
-#include <components/misc/convert.hpp>
-#include <components/misc/finitevalues.hpp>
 #include <components/resource/resourcesystem.hpp>
 #include <components/settings/values.hpp>
 #include <components/vfs/manager.hpp>
@@ -110,13 +110,13 @@ sol::table registerUiApi(const Context& context) {
         luaManager->addAction([mode] { MWBase::Environment::get().getInputManager()->setCursorMode(mode); });
     };
     api["getCursorMode"] = []() { return MWBase::Environment::get().getInputManager()->getCursorMode(); };
-    api["setCursorPosition"] = [luaManager = context.mLuaManager](const Misc::FiniteVec2f& position) {
-        luaManager->addAction([position = Misc::Convert::toOsg(glm::vec2(position))] {
+    api["setCursorPosition"] = [luaManager = context.mLuaManager](const LuaUtil::FiniteVec2f& position) {
+        luaManager->addAction([position = Convert::toOsg(glm::vec2(position))] {
             MWBase::Environment::get().getInputManager()->setCursorPosition(position);
         });
     };
     api["getCursorPosition"] = []() -> glm::vec2 {
-        return Misc::Convert::toGlm(MWBase::Environment::get().getInputManager()->getCursorPosition());
+        return Convert::toGlm(MWBase::Environment::get().getInputManager()->getCursorPosition());
     };
     api["setCursorVisible"] = [luaManager = context.mLuaManager](bool visible) {
         luaManager->addAction([visible] { MWBase::Environment::get().getWindowManager()->setCursorVisible(visible); });
@@ -148,17 +148,17 @@ sol::table registerUiApi(const Context& context) {
         windowManager->scriptMessageBox(message, { "#{Interface:OK}" });
     };
     api["CONSOLE_COLOR"] = LuaUtil::makeStrictReadOnly(
-        LuaUtil::tableFromPairs<std::string, Misc::Color>(
+        LuaUtil::tableFromPairs<std::string, LuaUtil::Color>(
             lua,
             {
-                { "Default", Misc::Color::fromHex(MWBase::WindowManager::sConsoleColor_Default.substr(1)) },
-                { "Error", Misc::Color::fromHex(MWBase::WindowManager::sConsoleColor_Error.substr(1)) },
-                { "Success", Misc::Color::fromHex(MWBase::WindowManager::sConsoleColor_Success.substr(1)) },
-                { "Info", Misc::Color::fromHex(MWBase::WindowManager::sConsoleColor_Info.substr(1)) },
+                { "Default", LuaUtil::Color::fromHex(MWBase::WindowManager::sConsoleColor_Default.substr(1)) },
+                { "Error", LuaUtil::Color::fromHex(MWBase::WindowManager::sConsoleColor_Error.substr(1)) },
+                { "Success", LuaUtil::Color::fromHex(MWBase::WindowManager::sConsoleColor_Success.substr(1)) },
+                { "Info", LuaUtil::Color::fromHex(MWBase::WindowManager::sConsoleColor_Info.substr(1)) },
             }
         )
     );
-    api["printToConsole"] = [luaManager = context.mLuaManager](std::string_view message, const Misc::Color& color) {
+    api["printToConsole"] = [luaManager = context.mLuaManager](std::string_view message, const LuaUtil::Color& color) {
         luaManager->addInGameConsoleMessage(std::format("{}\n", message), color);
     };
     api["setConsoleMode"] = [luaManager = context.mLuaManager, windowManager](std::string_view mode) {
@@ -382,7 +382,7 @@ sol::table registerUiApi(const Context& context) {
         data.mHotspot = hotspot.as<glm::vec2>();
         data.mPersistent = menu;
 
-        sol::optional<Misc::FiniteDouble> rotation = options.get<sol::optional<Misc::FiniteDouble>>("rotation");
+        sol::optional<LuaUtil::FiniteDouble> rotation = options.get<sol::optional<LuaUtil::FiniteDouble>>("rotation");
         if (rotation) {
             constexpr double fullTurn = 2 * std::numbers::pi;
             data.mRotation = std::fmod(static_cast<double>(*rotation), fullTurn);

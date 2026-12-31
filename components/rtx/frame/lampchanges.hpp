@@ -3,7 +3,7 @@
 #include <span>
 #include <vector>
 
-#include <osg/Vec3f>
+#include <glm/vec3.hpp>
 
 #include <components/rtx/scene/light.hpp>
 #include <components/rtx/scene/sceneorigin.hpp>
@@ -41,7 +41,7 @@ public:
     /// lamp, standing still (`carrySpent`).
     ///
     /// @param eye in the space of the lights last seen.
-    std::span<const Shaders::GpuLampChange> spend(const osg::Vec3f& eye);
+    std::span<const Shaders::GpuLampChange> spend(const glm::vec3& eye);
 
 private:
     /// Carries the lights last spent to the origin of those last seen, which are sorted: each by the

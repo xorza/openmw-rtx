@@ -4,7 +4,6 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
-#include <functional>
 #include <limits>
 #include <memory>
 #include <optional>
@@ -21,11 +20,13 @@
 #include <BulletCollision/CollisionShapes/btScaledBvhTriangleMeshShape.h>
 #include <BulletCollision/CollisionShapes/btSphereShape.h>
 #include <BulletCollision/CollisionShapes/btTriangleMesh.h>
+#include <glm/geometric.hpp>
 
 #include <components/bullethelpers/heightfield.hpp>
 #include <components/bullethelpers/processtrianglecallback.hpp>
+#include <components/common/math/glmcompare.hpp> // IWYU pragma: keep: glm's operator<=>, which the sorts call
 #include <components/contentstore/key.hpp>
-#include <components/misc/convert.hpp>
+#include <components/convert/convert.hpp>
 #include <components/nav/scene/collecttriangles.hpp>
 #include <components/nav/scene/scene.hpp>
 #include <components/nav/store/tilekey.hpp>
@@ -38,7 +39,7 @@
 
 namespace Nav {
 namespace {
-using Triangle = std::array<osg::Vec3f, 3>;
+using Triangle = std::array<glm::vec3, 3>;
 
 constexpr std::chrono::milliseconds sRest(250);
 constexpr std::int32_t sNoBounds = std::numeric_limits<std::int32_t>::max();
@@ -60,15 +61,15 @@ std::vector<Triangle> getTriangles(const TileGeometry& geometry) {
         for (std::size_t j = 0; j < 3; ++j) {
             triangle[j] = geometry.mVertices[static_cast<std::size_t>(geometry.mIndices[i + j])];
         }
-        std::ranges::rotate(triangle, std::ranges::min_element(triangle, std::less()));
+        std::ranges::rotate(triangle, std::ranges::min_element(triangle));
     }
-    std::ranges::sort(triangles, std::less());
+    std::ranges::sort(triangles);
     return triangles;
 }
 
 /// How high the normal of `triangle` points, by its winding.
 float getRise(const Triangle& triangle) {
-    return ((triangle[1] - triangle[0]) ^ (triangle[2] - triangle[0])).z();
+    return (glm::cross(triangle[1] - triangle[0], triangle[2] - triangle[0])).z;
 }
 
 struct NavSceneTest : testing::Test {
@@ -101,8 +102,8 @@ struct NavSceneTest : testing::Test {
     float getTop(const TilePosition& tile) const {
         const TileGeometry geometry = gather(tile);
         float top = std::numeric_limits<float>::lowest();
-        for (const osg::Vec3f& vertex : geometry.mVertices) {
-            top = std::max(top, vertex.z());
+        for (const glm::vec3& vertex : geometry.mVertices) {
+            top = std::max(top, vertex.z);
         }
         return top;
     }
@@ -131,9 +132,9 @@ TEST_F(NavSceneTest, anObjectStandsInTheTilesWhoseBorderItReaches) {
     // From the tile's own corner, and the world's height.
     const TileGeometry left = gather({ -1, 0 });
     ASSERT_EQ(left.mVertices.size(), 8u);
-    EXPECT_FLOAT_EQ(left.mVertices.front().x(), mSide - 20);
-    EXPECT_FLOAT_EQ(left.mVertices.front().y(), 380);
-    EXPECT_FLOAT_EQ(left.mVertices.front().z(), -100);
+    EXPECT_FLOAT_EQ(left.mVertices.front().x, mSide - 20);
+    EXPECT_FLOAT_EQ(left.mVertices.front().y, 380);
+    EXPECT_FLOAT_EQ(left.mVertices.front().z, -100);
 
     mScene.edit().remove(mId);
     EXPECT_FALSE(isGround({ 0, 0 }));
@@ -248,9 +249,9 @@ TEST_F(NavSceneTest, aPartStandsWhereItWasTold) {
     const ObjectId id(compound.get());
     const btTransform pose(btQuaternion(btVector3(0, 0, 1), SIMD_HALF_PI), at(0).getOrigin());
     mScene.edit().add(id, { .mGround = compound }, pose, ObjectPlacement::Placed);
-    const std::vector<osg::Vec3f> before = gather({ 0, 0 }).mVertices;
-    const auto lowest = std::ranges::min_element(before, {}, [](const osg::Vec3f& v) { return v.y(); });
-    EXPECT_NEAR(lowest->y(), mSide / 2 - 20, 1e-3f) << "the turn puts its longer side along y";
+    const std::vector<glm::vec3> before = gather({ 0, 0 }).mVertices;
+    const auto lowest = std::ranges::min_element(before, {}, [](const glm::vec3& v) { return v.y; });
+    EXPECT_NEAR(lowest->y, mSide / 2 - 20, 1e-3f) << "the turn puts its longer side along y";
 
     compound->updateChildTransform(0, btTransform(btMatrix3x3::getIdentity(), btVector3(30, 0, 200)));
     EXPECT_EQ(gather({ 0, 0 }).mVertices, before);
@@ -259,14 +260,14 @@ TEST_F(NavSceneTest, aPartStandsWhereItWasTold) {
     EXPECT_EQ(gather({ 0, 0 }).mVertices, before);
     mScene.edit().settle(sRest);
 
-    std::vector<osg::Vec3f> after = gather({ 0, 0 }).mVertices;
+    std::vector<glm::vec3> after = gather({ 0, 0 }).mVertices;
     ASSERT_EQ(after.size(), 8u);
-    const auto [lowY, highY] = std::ranges::minmax(after, {}, [](const osg::Vec3f& v) { return v.y(); });
-    const auto [lowZ, highZ] = std::ranges::minmax(after, {}, [](const osg::Vec3f& v) { return v.z(); });
-    EXPECT_NEAR(lowY.y(), mSide / 2 + 10, 1e-3f);
-    EXPECT_NEAR(highY.y(), mSide / 2 + 50, 1e-3f);
-    EXPECT_NEAR(lowZ.z(), 100, 1e-3f);
-    EXPECT_NEAR(highZ.z(), 300, 1e-3f);
+    const auto [lowY, highY] = std::ranges::minmax(after, {}, [](const glm::vec3& v) { return v.y; });
+    const auto [lowZ, highZ] = std::ranges::minmax(after, {}, [](const glm::vec3& v) { return v.z; });
+    EXPECT_NEAR(lowY.y, mSide / 2 + 10, 1e-3f);
+    EXPECT_NEAR(highY.y, mSide / 2 + 50, 1e-3f);
+    EXPECT_NEAR(lowZ.z, 100, 1e-3f);
+    EXPECT_NEAR(highZ.z, 300, 1e-3f);
 }
 
 TEST_F(NavSceneTest, whatIsKeptOutOfStandsWithItsObject) {
@@ -358,10 +359,10 @@ TEST_F(NavSceneTest, waterWithoutBoundsIsWhereverThereIsGround) {
     ASSERT_EQ(geometry.mWater.size(), 1u);
     EXPECT_EQ(geometry.mWater[0].mLevel, -25);
     // The tile and its border, from the tile's corner.
-    EXPECT_NEAR(geometry.mWater[0].mMin.x(), -mSide / 4, 1e-2f);
-    EXPECT_NEAR(geometry.mWater[0].mMin.y(), -mSide / 4, 1e-2f);
-    EXPECT_NEAR(geometry.mWater[0].mMax.x(), mSide * 5 / 4, 1e-2f);
-    EXPECT_NEAR(geometry.mWater[0].mMax.y(), mSide * 5 / 4, 1e-2f);
+    EXPECT_NEAR(geometry.mWater[0].mMin.x, -mSide / 4, 1e-2f);
+    EXPECT_NEAR(geometry.mWater[0].mMin.y, -mSide / 4, 1e-2f);
+    EXPECT_NEAR(geometry.mWater[0].mMax.x, mSide * 5 / 4, 1e-2f);
+    EXPECT_NEAR(geometry.mWater[0].mMax.y, mSide * 5 / 4, 1e-2f);
 
     takeChanged();
     mScene.edit().removeWater({ 0, 0 });
@@ -375,10 +376,10 @@ TEST_F(NavSceneTest, waterOfACellEndsWithIt) {
     EXPECT_EQ(mScene.getRange(), makeRange(-2, -1, 1, 2));
     const TileGeometry geometry = gather({ -1, 0 });
     ASSERT_EQ(geometry.mWater.size(), 1u);
-    EXPECT_NEAR(geometry.mWater[0].mMin.x(), -mSide / 4, 1e-2f);
-    EXPECT_NEAR(geometry.mWater[0].mMin.y(), 0, 1e-2f);
-    EXPECT_NEAR(geometry.mWater[0].mMax.x(), mSide, 1e-2f) << "the cell ends at the tile";
-    EXPECT_NEAR(geometry.mWater[0].mMax.y(), mSide * 5 / 4, 1e-2f);
+    EXPECT_NEAR(geometry.mWater[0].mMin.x, -mSide / 4, 1e-2f);
+    EXPECT_NEAR(geometry.mWater[0].mMin.y, 0, 1e-2f);
+    EXPECT_NEAR(geometry.mWater[0].mMax.x, mSide, 1e-2f) << "the cell ends at the tile";
+    EXPECT_NEAR(geometry.mWater[0].mMax.y, mSide * 5 / 4, 1e-2f);
 
     mScene.edit().addWater({ -1, 0 }, 1000, 9);
     ASSERT_EQ(gather({ -1, 0 }).mWater.size(), 1u) << "a cell has one water";
@@ -424,14 +425,14 @@ TEST_F(NavSceneTest, aCellsEdgeCutsTheTileItCrosses) {
     const TileBounds box = makeTileBoxWithBorder(mSettings);
 
     const TileGeometry geometry = gather({ 11, 11 });
-    const float low = box.mMin.x();
+    const float low = box.mMin.x;
     EXPECT_EQ(
         geometry.mVertices,
-        (std::vector<osg::Vec3f>{ { low, low, 3 }, { low, edge, 3 }, { edge, low, 3 }, { edge, edge, 3 } })
+        (std::vector<glm::vec3>{ { low, low, 3 }, { low, edge, 3 }, { edge, low, 3 }, { edge, edge, 3 } })
     );
     ASSERT_EQ(geometry.mWater.size(), 1u);
     EXPECT_EQ(geometry.mWater[0].mMin, box.mMin);
-    EXPECT_EQ(geometry.mWater[0].mMax, osg::Vec2f(edge, edge));
+    EXPECT_EQ(geometry.mWater[0].mMax, glm::vec2(edge, edge));
 }
 
 /// **Water stands at the level where it last rested**, as an object does: a script may drain a room a little each
@@ -494,33 +495,33 @@ TEST(NavCollectTrianglesTest, landIsCutAsPhysicsCutsIt) {
     const btVector3 shift = BulletHelpers::getHeightfieldShift(cell.x(), cell.y(), cellSize, lowest, highest);
 
     const auto order = [](Triangle triangle) {
-        std::ranges::sort(triangle, std::less());
+        std::ranges::sort(triangle);
         return triangle;
     };
     std::vector<Triangle> physics;
     auto callback
         = BulletHelpers::makeProcessTriangleCallback([&](const btVector3* vertices, std::int32_t, std::int32_t) {
               physics.push_back(order(
-                  { Misc::Convert::makeOsgVec3f(vertices[0] + shift), Misc::Convert::makeOsgVec3f(vertices[1] + shift),
-                      Misc::Convert::makeOsgVec3f(vertices[2] + shift) }
+                  { Convert::makeGlmVec3(vertices[0] + shift), Convert::makeGlmVec3(vertices[1] + shift),
+                      Convert::makeGlmVec3(vertices[2] + shift) }
               ));
           });
     shape.processAllTriangles(&callback, btVector3(-1e6, -1e6, -1e6), btVector3(1e6, 1e6, 1e6));
-    std::ranges::sort(physics, std::less());
+    std::ranges::sort(physics);
 
     std::vector<GroundTriangle> gathered;
     collectTriangles(
         CellLand{ .mCell = cell,
             .mCellSize = cellSize,
             .mHeights = HeightfieldSurface{ .mHeights = heights.data(), .mSize = side } },
-        TileBounds{ .mMin = osg::Vec2f(-1e4f, -1e4f), .mMax = osg::Vec2f(1e4f, 1e4f) }, osg::Vec2d(), gathered
+        TileBounds{ .mMin = glm::vec2(-1e4f, -1e4f), .mMax = glm::vec2(1e4f, 1e4f) }, glm::dvec2(), gathered
     );
     std::vector<Triangle> land;
     for (const GroundTriangle& triangle : gathered) {
         EXPECT_EQ(triangle.mArea, AreaType_ground);
         land.push_back(order(triangle.mVertices));
     }
-    std::ranges::sort(land, std::less());
+    std::ranges::sort(land);
     ASSERT_EQ(land.size(), 2u * 4u * 4u);
     EXPECT_EQ(land, physics);
 }
@@ -559,7 +560,7 @@ TEST_F(NavSceneTest, theTopOfEveryGroundFacesUp) {
         SCOPED_TRACE(name);
         std::size_t tops = 0;
         for (const Triangle& triangle : getTriangles(gather({ 0, 0 }))) {
-            if (std::ranges::all_of(triangle, [&](const osg::Vec3f& v) { return v.z() == height; })) {
+            if (std::ranges::all_of(triangle, [&](const glm::vec3& v) { return v.z == height; })) {
                 ++tops;
                 EXPECT_LT(getRise(triangle), 0) << "Recast's axes are the other hand";
             }
@@ -601,8 +602,8 @@ TEST_F(NavSceneTest, aTileHasTheTrianglesOfAMeshThatReachIt) {
                     const btVector3 corners[] = { transform(btVector3(i * 100, 0, i)),
                         transform(btVector3(i * 100 + 100, 0, i)), transform(btVector3(i * 100, 100, i)) };
                     reaching += TestTriangleAgainstAabb2(
-                                    corners, corner + btVector3(box.mMin.x(), box.mMin.y(), -100),
-                                    corner + btVector3(box.mMax.x(), box.mMax.y(), 100)
+                                    corners, corner + btVector3(box.mMin.x, box.mMin.y, -100),
+                                    corner + btVector3(box.mMax.x, box.mMax.y, 100)
                                 )
                         ? 1
                         : 0;

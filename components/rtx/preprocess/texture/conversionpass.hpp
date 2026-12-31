@@ -28,7 +28,7 @@ namespace Rtx {
 /// linear light.
 struct ConvertedTexel {
     /// The base colour, linear.
-    osg::Vec3f mBase;
+    glm::vec3 mBase;
 
     float mMetal = 0.0f;
 };
@@ -37,7 +37,7 @@ struct ConvertedTexel {
 /// `ConvertToMetallicRoughness` solves them: the metalness from the two's perceived brightness, a
 /// highlight under the dielectric's reflectance a dielectric, and the base colour the blend of what
 /// each answers for, weighed by the metalness squared.
-ConvertedTexel convertTexel(const osg::Vec3f& diffuse, const osg::Vec3f& specular);
+ConvertedTexel convertTexel(const glm::vec3& diffuse, const glm::vec3& specular);
 
 /// A classic pair's base colour or metal-roughness map, made of the pair's diffuse and its classic
 /// `_spec` (`docs/light.md`, "One specular layout, a classic map converted"): every
@@ -143,8 +143,8 @@ private:
     std::vector<std::byte> mSpecularTexels;
 
     AlphaImage mGloss;
-    std::vector<osg::Vec3f> mBand;
-    std::vector<osg::Vec3f> mHighlights;
+    std::vector<glm::vec3> mBand;
+    std::vector<glm::vec3> mHighlights;
 
     /// The converted finest level, four bytes a texel, and the chain made of it.
     std::vector<std::byte> mConverted;

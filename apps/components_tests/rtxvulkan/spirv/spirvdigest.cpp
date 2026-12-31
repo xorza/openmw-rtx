@@ -7,7 +7,7 @@
 
 #include <components/rtxvulkan/spirv/spirvdigest.hpp>
 
-namespace Rtx {
+namespace RtxVulkan {
 namespace {
 /// A compute kernel that reads one storage buffer's float, takes a half off it and writes it
 /// to another: bindings, a block, two variables of one type told apart by their decorations,
@@ -334,4 +334,4 @@ TEST(RtxSpirvDigestTest, whatItCannotReadItRefuses) {
     }
 }
 } // namespace
-} // namespace Rtx
+} // namespace RtxVulkan

@@ -4,7 +4,7 @@
 #include <components/rtxvulkan/device/memory/imageuse.hpp>
 #include <components/rtxvulkan/pipeline/dispatch.hpp>
 
-namespace Rtx {
+namespace RtxVulkan {
 TopLevelPackPass::TopLevelPackPass(const Device& device)
     : mLayout(computeLayout<Shaders::TopLevelPackConstants>(device, {}))
     , mPipeline(device, { .mLayout = mLayout, .mModule = "toplevelpack.comp.spv", .mName = "top level pack" }) {}
@@ -27,4 +27,4 @@ void TopLevelPackPass::record(VkCommandBuffer commands, const Packing& what) con
         BufferUse{ VK_PIPELINE_STAGE_2_ACCELERATION_STRUCTURE_BUILD_BIT_KHR, VK_ACCESS_2_SHADER_READ_BIT }
     );
 }
-} // namespace Rtx
+} // namespace RtxVulkan

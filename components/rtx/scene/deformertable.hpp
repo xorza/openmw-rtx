@@ -6,10 +6,11 @@
 #include <variant>
 #include <vector>
 
-#include <osg/Vec3f>
+#include <glm/vec3.hpp>
 
-#include <components/rtx/containers/runs.hpp>
-#include <components/rtx/containers/slots.hpp>
+#include <components/common/containers/runs.hpp>
+#include <components/common/containers/slots.hpp>
+#include <components/rtx/base/index.hpp>
 #include <components/rtx/shaders/scene.h>
 #include <components/rtx/shaders/skinning.h>
 
@@ -120,7 +121,7 @@ struct RigSpec {
 /// A set of morph targets as a mesh arrives with them: every target's offsets end to end, the
 /// base's included, and how many targets there are.
 struct MorphSpec {
-    std::span<const osg::Vec3f> mOffsets;
+    std::span<const glm::vec3> mOffsets;
     std::uint32_t mTargets = 0;
 
     std::uint32_t getVertexCount() const {
@@ -154,7 +155,7 @@ public:
 
     std::span<const Shaders::GpuInfluence> getInfluences() const { return mInfluences.getAll(); }
 
-    std::span<const osg::Vec3f> getMorphOffsets() const { return mOffsets.getAll(); }
+    std::span<const glm::vec3> getMorphOffsets() const { return mOffsets.getAll(); }
 
     std::span<const PoseWord> getPoses() const { return mPoses.getAll(); }
 
@@ -208,7 +209,7 @@ private:
     /// it is handed per dispatch, so nothing here has to keep an address across a growth.
     RunBuffer<std::uint32_t> mRuns;
     RunBuffer<Shaders::GpuInfluence> mInfluences;
-    RunBuffer<osg::Vec3f> mOffsets;
+    RunBuffer<glm::vec3> mOffsets;
 
     /// Every mesh's pose, in words, whichever kind poses it.
     RunBuffer<PoseWord> mPoses;

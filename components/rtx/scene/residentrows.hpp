@@ -7,9 +7,9 @@
 #include <utility>
 #include <vector>
 
-#include <components/rtx/common/index.hpp>
-#include <components/rtx/containers/slots.hpp>
+#include <components/common/containers/rowindex.hpp>
 
+#include "heldrows.hpp"
 #include "restqueue.hpp"
 
 namespace Rtx {

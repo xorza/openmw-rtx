@@ -5,8 +5,9 @@
 #include <cstddef>
 #include <cstdint>
 
-#include <osg/Vec2f>
+#include <glm/vec2.hpp>
 
+#include <components/common/math/math.hpp>
 #include <components/rtx/shaders/scene.h>
 #include <components/rtx/world/wavecascade.hpp>
 
@@ -15,13 +16,13 @@ namespace Rtx::Testing {
 ///
 /// **Written out on this side rather than taken off the builder**, which is what every helper
 /// here is for: a half-grid shift dropped there has to fail these tests rather than pass them.
-inline osg::Vec2f waveVectorAt(const WaveCascade& cascade, std::size_t at) {
+inline glm::vec2 waveVectorAt(const WaveCascade& cascade, std::size_t at) {
     const float step = Shaders::TAU / cascade.mTile.mExtent;
     const std::int32_t half = static_cast<std::int32_t>(cascade.mTile.mGrid) / 2;
     const std::int32_t row = static_cast<std::int32_t>(at / cascade.mTile.mGrid) - half;
     const std::int32_t column = static_cast<std::int32_t>(at % cascade.mTile.mGrid) - half;
 
-    return osg::Vec2f(step * static_cast<float>(column), step * static_cast<float>(row));
+    return glm::vec2(step * static_cast<float>(column), step * static_cast<float>(row));
 }
 
 /// A moment of the surface a tile stands for, summed over its own amplitudes.
@@ -36,9 +37,9 @@ inline osg::Vec2f waveVectorAt(const WaveCascade& cascade, std::size_t at) {
 inline float momentOf(const WaveCascade& cascade, std::int32_t power) {
     double total = 0.0;
     for (std::size_t at = 0; at < cascade.mAmplitudes.size(); ++at) {
-        const double squared = double{ waveVectorAt(cascade, at).length2() };
-        total
-            += 2.0 * double{ cascade.mAmplitudes[at].length2() } * std::pow(squared, 0.5 * static_cast<double>(power));
+        const double squared = double{ Common::length2(waveVectorAt(cascade, at)) };
+        total += 2.0 * double{ Common::length2(cascade.mAmplitudes[at]) }
+            * std::pow(squared, 0.5 * static_cast<double>(power));
     }
 
     return static_cast<float>(total);
@@ -60,14 +61,14 @@ inline float lostSlopeOf(const WaveCascade& cascade, float footprint) {
     const float level = std::max(std::log2(footprint / texel), 0.0f);
     const float share = level - std::floor(level);
 
-    const auto passed = [texel](float count, const osg::Vec2f& wavevector) {
+    const auto passed = [texel](float count, const glm::vec2& wavevector) {
         const auto along = [texel, count](float wavenumber) {
             const float phase = 0.5f * wavenumber * texel;
 
             return std::abs(std::sin(phase)) < 1e-6f ? 1.0f : std::sin(count * phase) / (count * std::sin(phase));
         };
 
-        return along(wavevector.x()) * along(wavevector.y());
+        return along(wavevector.x) * along(wavevector.y);
     };
 
     const float coarse = std::exp2(std::floor(level));
@@ -75,10 +76,10 @@ inline float lostSlopeOf(const WaveCascade& cascade, float footprint) {
 
     double lost = 0.0;
     for (std::size_t at = 0; at < cascade.mAmplitudes.size(); ++at) {
-        const osg::Vec2f wavevector = waveVectorAt(cascade, at);
+        const glm::vec2 wavevector = waveVectorAt(cascade, at);
         const float carried = (1.0f - share) * passed(coarse, wavevector) + share * passed(finer, wavevector);
 
-        lost += 2.0 * double{ cascade.mAmplitudes[at].length2() } * double{ wavevector.length2() }
+        lost += 2.0 * double{ Common::length2(cascade.mAmplitudes[at]) } * double{ Common::length2(wavevector) }
             * (1.0 - double{ carried } * double{ carried });
     }
 

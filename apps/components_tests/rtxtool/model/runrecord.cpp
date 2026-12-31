@@ -24,14 +24,14 @@
 #include <apps/rtxtool/model/placefigures.hpp>
 #include <apps/rtxtool/model/premises.hpp>
 #include <apps/rtxtool/model/runrecord.hpp>
+#include <components/common/language/asserts.hpp>
 #include <components/files/conversion.hpp>
-#include <components/misc/asserts.hpp>
 #include <components/platform/heap.hpp>
 #include <components/platform/process.hpp>
-#include <components/rtx/options/frameextents.hpp>
+#include <components/rtx/base/frameextents.hpp>
 #include <components/rtx/renderer/framedigest.hpp>
 #include <components/rtx/renderer/framereport.hpp>
-#include <components/rtx/world/weather.hpp>
+#include <components/sky/weather.hpp>
 #include <components/testing/util.hpp>
 
 namespace RtxTool {
@@ -158,7 +158,7 @@ std::string textOf(const std::filesystem::path& path) {
 /// command took while it looked at its frames says so.
 TEST(RtxRunRecordTest, theReportAndTheRecordOpenWithWhatTheRunStoodUnder) {
     Stop turning;
-    turning.mSchedule.mTurnThrough = { Rtx::Weather::Rain };
+    turning.mSchedule.mTurnThrough = { Sky::Weather::Rain };
     turning.mActions.mHash = true;
 
     SessionRequest request;
@@ -177,7 +177,7 @@ TEST(RtxRunRecordTest, theReportAndTheRecordOpenWithWhatTheRunStoodUnder) {
     record.begin(request, Counters{});
     BenchHeader& header = record.getHeader();
     EXPECT_EQ(header.mSuite, "near");
-    EXPECT_EQ(header.mAsserts, Misc::sAssertsOn);
+    EXPECT_EQ(header.mAsserts, Common::sAssertsOn);
     EXPECT_EQ(header.mUse, FrameUse::Filmed);
     EXPECT_EQ(header.mIdentity.mBuild, "OpenMW-RTX 1.0");
     EXPECT_EQ(header.mIdentity.mContent, std::vector<std::string>{ "Morrowind.esm" });

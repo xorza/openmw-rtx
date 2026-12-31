@@ -7,10 +7,10 @@
 #include <span>
 #include <vector>
 
-#include <osg/Vec2f>
-#include <osg/Vec2i>
-#include <osg/Vec3f>
+#include <glm/vec2.hpp>
+#include <glm/vec3.hpp>
 
+#include <components/common/language/stepped.hpp>
 #include <components/esm3/refnum.hpp>
 #include <components/rtx/frame/camera.hpp>
 #include <components/rtx/mirror/cells/read/preparedcell.hpp>
@@ -19,7 +19,6 @@
 #include <components/rtx/mirror/cells/supply/cellsupply.hpp>
 #include <components/rtx/mirror/templates/preparedmodel.hpp>
 #include <components/rtx/mirror/walk/sceneadopter.hpp>
-#include <components/rtx/threads/stepped.hpp>
 #include <components/terrain/pagedcellref.hpp>
 
 #include "adoptionbacklog.hpp"
@@ -125,7 +124,7 @@ public:
     /// Whether a cell under the square from `low` to `high`, world units on the plane, is in the
     /// band the last walk asked over and not yet held: a picture of the ground there taken now
     /// shows the cell's objects on nothing. False where the last walk stood nothing.
-    bool waitsUnder(const osg::Vec2f& low, const osg::Vec2f& high) const;
+    bool waitsUnder(const glm::vec2& low, const glm::vec2& high) const;
 
     /// Where the game predicts the eye will stand, which the preload worker writes as it preloads and the walk
     /// stands a band hidden around (`MWRender::TracedTerrain::createView`). Its lock is its own.
@@ -188,15 +187,15 @@ public:
 
     /// Whether the ground of the cell at `cell` stands in the top level, which is whether the
     /// trace draws it — `CellPlacer::standsGround`.
-    bool standsGround(const osg::Vec2i& cell) const { return mPlacer.standsGround(cell); }
+    bool standsGround(const glm::ivec2& cell) const { return mPlacer.standsGround(cell); }
 
     /// `CellPlacer::getGroundTier`.
-    HoldTier getGroundTier(const osg::Vec2i& cell) const { return mPlacer.getGroundTier(cell); }
+    HoldTier getGroundTier(const glm::ivec2& cell) const { return mPlacer.getGroundTier(cell); }
 
     /// The cell held at `cell`, or null: its placements, standing or not, which a game's ray meets where the trace
     /// draws them, each with its reference's number and its part's drawable (`HeldCell::referenceOf`, `partOf`).
     /// Valid until the next walk.
-    const HeldCell* heldCellAt(const osg::Vec2i& cell) const { return mPlacer.heldCellAt(cell); }
+    const HeldCell* heldCellAt(const glm::ivec2& cell) const { return mPlacer.heldCellAt(cell); }
 
     /// What the held cells hold against what stands, by each cell's distance from the eye's cell as the last
     /// `follow` said it (`CellPlacer::countStanding`).
@@ -218,7 +217,7 @@ private:
 
     /// The tier a cell's ground is held at under the last target: `Shown` in the drawn reach, `Hidden` in a band
     /// past it, the eye's or a predicted one, `Kept` past every band.
-    HoldTier tierOf(const osg::Vec2i& cell) const;
+    HoldTier tierOf(const glm::ivec2& cell) const;
 
     /// Forgets the target with the band's counts made from it, for a walk that stands nothing:
     /// indoors, or with no reader.
@@ -298,7 +297,7 @@ private:
     std::optional<CellTarget> mAsked;
 
     /// Every centre the game predicts, refilled a frame, of which the target keeps the nearest.
-    std::vector<osg::Vec3f> mPredictedCentres;
+    std::vector<glm::vec3> mPredictedCentres;
 
     PredictedBands mPredictedBands;
     MaterialsAhead mAhead;

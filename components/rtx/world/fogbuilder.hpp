@@ -1,13 +1,13 @@
 #pragma once
 
-#include <osg/Vec3f>
+#include <glm/vec3.hpp>
 
 namespace Rtx {
 /// The air in a cell, in the units the shader takes.
 struct Fog {
     /// What the air scatters toward the eye, linear: out of doors `fogColour` of the dome's
     /// mean, and a room's record as it is.
-    osg::Vec3f mColour;
+    glm::vec3 mColour;
 
     /// How fast it swallows what is behind it, per world unit. Zero is a cell with no fog.
     float mExtinction = 0.0f;
@@ -75,7 +75,7 @@ float fogLift(float depth, float wind);
 ///
 /// **Normalised by the brightest channel and not by luminance**, because a scattering albedo
 /// cannot exceed one: no channel of the air is brighter than the light that lit it.
-osg::Vec3f fogColour(const osg::Vec3f& skyMean, const osg::Vec3f& hue);
+glm::vec3 fogColour(const glm::vec3& skyMean, const glm::vec3& hue);
 
 /// The distance a room's air is measured over: the view range's shipped default, stretched by one
 /// factor set by eye. A constant, because measuring against `viewing distance` thinned every cellar
@@ -86,7 +86,7 @@ constexpr float sInteriorFogReach = 25.0f * sOriginalViewDistance;
 /// The open air a weather is at, as its record says it.
 struct WeatherAir {
     /// What the air scatters toward the eye, linear (`fogColour`).
-    osg::Vec3f mColour;
+    glm::vec3 mColour;
 
     /// `Land Fog Depth`, at the hour.
     float mDepth = 0.0f;
@@ -137,5 +137,5 @@ Fog exteriorFog(const WeatherAir& air, float reach);
 Fog quasiExteriorFog(const WeatherAir& air, float reach);
 
 /// A room's air: measured over `sInteriorFogReach` and closing over nothing.
-Fog roomFog(const osg::Vec3f& colour, float depth);
+Fog roomFog(const glm::vec3& colour, float depth);
 } // namespace Rtx

@@ -11,13 +11,13 @@
 
 #include <boost/container/flat_set.hpp>
 #include <boost/unordered/unordered_flat_map.hpp>
+#include <glm/vec2.hpp>
+#include <glm/vec3.hpp>
 #include <osg/Node>
-#include <osg/Vec2i>
-#include <osg/Vec3f>
 
+#include <components/common/containers/scratch.hpp>
+#include <components/common/containers/slots.hpp>
 #include <components/esm/refid.hpp>
-#include <components/rtx/containers/scratch.hpp>
-#include <components/rtx/containers/slots.hpp>
 #include <components/rtx/mirror/templates/contentsource.hpp>
 #include <components/rtx/mirror/templates/preparedmodel.hpp>
 #include <components/rtx/mirror/templates/templatewalk.hpp>
@@ -63,7 +63,7 @@ public:
     /// hold each, and those come back on their own.
     ///
     /// A stop asked between two references ends the read there, for a reader about to go with everything it lent.
-    PreparedCell& read(const osg::Vec2i& cell, const std::stop_token& stop);
+    PreparedCell& read(const glm::ivec2& cell, const std::stop_token& stop);
 
     /// Takes a cell back, once the frame has copied what it wanted of it.
     void giveBack(PreparedCell& cell);
@@ -71,7 +71,7 @@ public:
     /// Reads the groundcover of the cell at `cell`: a `PreparedRef` a plant, of a model read as
     /// groundcover (`readModel`). Lent as a cell is, its models lent to it a hold each; nothing
     /// for a world with no groundcover. `giveBack` is where it returns.
-    PreparedGrass& readGrass(const osg::Vec2i& cell, const std::stop_token& stop);
+    PreparedGrass& readGrass(const glm::ivec2& cell, const std::stop_token& stop);
 
     /// Takes a cell's groundcover back, once the frame has copied what it wanted of it.
     void giveBack(PreparedGrass& grass);
@@ -90,13 +90,13 @@ public:
 private:
     /// Reads the cell into `prepared`, which `read` has taken and lends after: the whole of a
     /// read but the pool's part.
-    void fill(PreparedCell& prepared, const osg::Vec2i& cell, const std::stop_token& stop);
+    void fill(PreparedCell& prepared, const glm::ivec2& cell, const std::stop_token& stop);
 
     /// What a lamp's model says of its light: where the light stands in its reference's own space, the origin
     /// for a lamp with no model; whether the model holds nothing drawn (`PreparedLight::mBodiless`), as none
     /// does; and how wide what glows in it is (`SceneUtil::glowRadiusOf`), in the reference's own space.
     struct LampModel {
-        osg::Vec3f mAnchor;
+        glm::vec3 mAnchor;
         bool mBodiless = true;
         std::optional<float> mGlowRadius;
     };

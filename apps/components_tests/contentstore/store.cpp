@@ -19,12 +19,12 @@
 
 #include <gtest/gtest.h>
 
+#include <components/common/bytes/bytebuffer.hpp>
+#include <components/common/hash/digestwords.hpp>
+#include <components/common/hash/hashstate.hpp>
 #include <components/contentstore/key.hpp>
 #include <components/contentstore/store.hpp>
 #include <components/files/conversion.hpp>
-#include <components/misc/bytebuffer.hpp>
-#include <components/misc/digestwords.hpp>
-#include <components/misc/hashstate.hpp>
 #include <components/testing/util.hpp>
 
 namespace ContentStore {
@@ -58,8 +58,8 @@ constexpr std::size_t sTrailerAt = 5000 + sRecordBytes;
 
 constexpr std::size_t sLarge = 5000;
 
-Misc::ByteBuffer payloadOf(std::size_t bytes, std::uint32_t seed) {
-    Misc::ByteBuffer payload(bytes);
+ByteBuffer payloadOf(std::size_t bytes, std::uint32_t seed) {
+    ByteBuffer payload(bytes);
     for (std::size_t at = 0; at < bytes; ++at) {
         payload[at] = static_cast<std::byte>((at * 31 + seed) & 0xffu);
     }
@@ -87,8 +87,8 @@ std::size_t countFiles(const std::filesystem::path& folder, const std::string& s
     return count;
 }
 
-Misc::DigestWords digestOf(const std::span<const std::byte> bytes) {
-    Misc::HashState digest;
+DigestWords digestOf(const std::span<const std::byte> bytes) {
+    HashState digest;
     digest.add(bytes);
     return digest.getWords();
 }
@@ -110,7 +110,7 @@ struct EntryFile {
 std::vector<char> bytesOf(const EntryFile& entry) {
     struct Record {
         std::uint64_t mEnd;
-        Misc::DigestWords mDigest;
+        DigestWords mDigest;
     };
 
     static_assert(sizeof(Record) == sRecordBytes);
@@ -131,8 +131,8 @@ std::vector<char> bytesOf(const EntryFile& entry) {
         std::uint32_t mFormat;
         std::uint32_t mKind;
         std::uint32_t mVersion;
-        Misc::DigestWords mKey;
-        Misc::DigestWords mTableDigest;
+        DigestWords mKey;
+        DigestWords mTableDigest;
         std::uint64_t mPayloadBytes;
         std::uint32_t mSegments;
         std::uint32_t mReserved;
@@ -184,7 +184,7 @@ std::size_t countRetired(const std::filesystem::path& folder) {
 /// `v4`, and another store on the same folder reads it whole.
 TEST(ContentStoreTest, anEntryWrittenIsReadBackWholeByAnotherStoreOnTheSameFolder) {
     const std::filesystem::path folder = TestingOpenMW::currentTestDirPath() / "store";
-    const Misc::ByteBuffer payload = payloadOf(sLarge, 7);
+    const ByteBuffer payload = payloadOf(sLarge, 7);
     {
         Store store(folder, sPolicy);
         store.write(Filed{ .mKey = sKey, .mKind = sFact, .mVersion = 3, .mPayload = payload, .mSegmentEnds = {} });
@@ -216,7 +216,7 @@ TEST(ContentStoreTest, anEntryWrittenIsReadBackWholeByAnotherStoreOnTheSameFolde
 
     Store again(folder, sPolicy);
     again.flush();
-    Misc::ByteBuffer read;
+    ByteBuffer read;
     ASSERT_TRUE(again.read(sKey, sFact, 3, read));
     EXPECT_EQ(read, payload);
     EXPECT_FALSE(again.read(sOther, sFact, 3, read)) << "no file";
@@ -284,7 +284,7 @@ TEST(ContentStoreTest, aFileThatDoesNotMatchIsAMissAndIsDeleted) {
         EXPECT_EQ(again.getStats().mUnheld, held ? 0u : 1u) << fault.mName;
         EXPECT_FALSE(again.holds(sOther, sFact)) << "an entry never written";
 
-        Misc::ByteBuffer read;
+        ByteBuffer read;
         EXPECT_FALSE(again.read(sKey, sFact, 3, read)) << fault.mName;
         EXPECT_FALSE(std::filesystem::exists(path)) << fault.mName;
         EXPECT_EQ(again.getStats().mRefused, 1u) << fault.mName;
@@ -390,7 +390,7 @@ TEST(ContentStoreTest, theFolderOfAVersionNoBuildKeptStatesIsRetiredOnceTheVersi
         EXPECT_FALSE(std::filesystem::exists(means / "1")) << "retired by the start itself";
         EXPECT_TRUE(std::filesystem::exists(fact));
         EXPECT_TRUE(std::filesystem::exists(small));
-        Misc::ByteBuffer read;
+        ByteBuffer read;
         EXPECT_TRUE(swept.read(sThird, sFact, 3, read)) << "an entry kept reads";
 
         swept.flushRetired();
@@ -487,7 +487,7 @@ TEST(ContentStoreTest, anOlderLayoutsFolderAndARetiredOneLeftBehindAreDeletedBeh
 TEST(ContentStoreTest, aWriteOfAKeyWhoseFileStandsWritesNothing) {
     const std::filesystem::path folder = TestingOpenMW::currentTestDirPath() / "store";
     const auto now = std::filesystem::file_time_type::clock::now();
-    const Misc::ByteBuffer first = payloadOf(16, 1);
+    const ByteBuffer first = payloadOf(16, 1);
     {
         Store store(folder, sPolicy);
         store.write(Filed{ .mKey = sKey, .mKind = sFact, .mVersion = 3, .mPayload = first, .mSegmentEnds = {} });
@@ -514,7 +514,7 @@ TEST(ContentStoreTest, aWriteOfAKeyWhoseFileStandsWritesNothing) {
 TEST(ContentStoreTest, aWriteOverAFileShorterThanATrailerLeavesAWholeEntry) {
     for (const std::size_t left : { std::size_t{ 0 }, std::size_t{ 63 } }) {
         const std::filesystem::path folder = TestingOpenMW::currentTestDirPath() / std::to_string(left);
-        const Misc::ByteBuffer payload = payloadOf(sLarge, 5);
+        const ByteBuffer payload = payloadOf(sLarge, 5);
         {
             Store store(folder, sPolicy);
             store.write(Filed{ .mKey = sKey, .mKind = sFact, .mVersion = 3, .mPayload = payload, .mSegmentEnds = {} });
@@ -533,7 +533,7 @@ TEST(ContentStoreTest, aWriteOverAFileShorterThanATrailerLeavesAWholeEntry) {
         again.flush();
         EXPECT_EQ(again.getStats().mWritten, 1u) << left;
         EXPECT_TRUE(again.holds(sKey, sFact)) << left;
-        Misc::ByteBuffer read;
+        ByteBuffer read;
         ASSERT_TRUE(again.read(sKey, sFact, 3, read)) << left;
         ASSERT_EQ(read.size(), payload.size());
         EXPECT_EQ(std::memcmp(read.data(), payload.data(), payload.size()), 0) << left;
@@ -550,7 +550,7 @@ TEST(ContentStoreTest, aDiscardedEntryIsGoneFromItsFolder) {
 
     store.discard(sKey, sFact);
     store.flush();
-    Misc::ByteBuffer read;
+    ByteBuffer read;
     EXPECT_FALSE(std::filesystem::exists(store.pathOf(sKey, sFact)));
     EXPECT_FALSE(store.read(sKey, sFact, 3, read));
     EXPECT_EQ(store.getStats().mRefused, 1u);
@@ -597,13 +597,10 @@ TEST(ContentStoreTest, anEmptyQueueAdmitsAnyWriteAndADiskWriterNeverDrops) {
 TEST(ContentStoreTest, aFileBesideTheEntriesIsWrittenInItsTurn) {
     Store store(TestingOpenMW::currentTestDirPath() / "store", sPolicy);
     store.write(
-        Filed{ .mKey = sKey,
-            .mKind = sFact,
-            .mVersion = 1,
-            .mPayload = Misc::ByteBuffer{ std::byte{ 9 } },
-            .mSegmentEnds = {} }
+        Filed{
+            .mKey = sKey, .mKind = sFact, .mVersion = 1, .mPayload = ByteBuffer{ std::byte{ 9 } }, .mSegmentEnds = {} }
     );
-    store.writeBeside("kept.records", Misc::ByteBuffer{ std::byte{ 1 }, std::byte{ 2 }, std::byte{ 3 } });
+    store.writeBeside("kept.records", ByteBuffer{ std::byte{ 1 }, std::byte{ 2 }, std::byte{ 3 } });
     store.flush();
     EXPECT_EQ(store.getStats().mWritten, 2u);
     EXPECT_EQ(store.getStats().mWrittenBytes, 4u) << "the entry's one byte and the file's three";
@@ -613,9 +610,9 @@ TEST(ContentStoreTest, aFileBesideTheEntriesIsWrittenInItsTurn) {
     };
     EXPECT_EQ(read(), "\x01\x02\x03");
 
-    store.writeBeside("kept.records", Misc::ByteBuffer{ std::byte{ 4 } });
+    store.writeBeside("kept.records", ByteBuffer{ std::byte{ 4 } });
     std::filesystem::create_directories(store.getDirectory() / "taken");
-    store.writeBeside("taken", Misc::ByteBuffer{ std::byte{ 5 } });
+    store.writeBeside("taken", ByteBuffer{ std::byte{ 5 } });
     store.flush();
     EXPECT_EQ(read(), "\x04");
     EXPECT_EQ(store.getStats().mWritten, 3u);
@@ -628,7 +625,7 @@ TEST(ContentStoreTest, aFileBesideTheEntriesIsWrittenInItsTurn) {
     // written or passed over by a later one, never both and never neither, and the file is the last handed.
     const Stats before = store.getStats();
     for (std::uint32_t at = 0; at < 1000; ++at) {
-        store.writeBeside("kept.records", Misc::ByteBuffer{ static_cast<std::byte>(at & 0xffu) });
+        store.writeBeside("kept.records", ByteBuffer{ static_cast<std::byte>(at & 0xffu) });
     }
     store.flush();
     const Stats after = store.getStats();
@@ -689,7 +686,7 @@ TEST(ContentStoreTest, twoWritersOnASmallQueueDropNothingThatReachesTheDisk) {
     constexpr std::uint64_t sRounds = 256;
     const std::filesystem::path folder = TestingOpenMW::currentTestDirPath() / "store";
     Store store(folder, sSmallQueue);
-    const Misc::ByteBuffer payload = payloadOf(sSmallQueue.mQueuedBytesMost / 2 + 1, 0);
+    const ByteBuffer payload = payloadOf(sSmallQueue.mQueuedBytesMost / 2 + 1, 0);
     std::barrier rounds(2);
     const auto writeAll = [&](const std::uint64_t writer) {
         for (std::uint64_t round = 0; round < sRounds; ++round) {
@@ -721,7 +718,7 @@ TEST(ContentStoreTest, twoWritersOnASmallQueueDropNothingThatReachesTheDisk) {
 /// writes whole (`Platform::writeWhole`), through a temporary of its own.
 TEST(ContentStoreTest, twoStoresWritingOneKeyLeaveOneWholeEntry) {
     const std::filesystem::path folder = TestingOpenMW::currentTestDirPath() / "store";
-    const Misc::ByteBuffer payload = payloadOf(sLarge, 9);
+    const ByteBuffer payload = payloadOf(sLarge, 9);
     {
         Store first(folder, sPolicy);
         Store second(folder, sPolicy);
@@ -731,7 +728,7 @@ TEST(ContentStoreTest, twoStoresWritingOneKeyLeaveOneWholeEntry) {
     EXPECT_EQ(countFiles(folder, ".partial"), 0u);
 
     Store reader(folder, sPolicy);
-    Misc::ByteBuffer read;
+    ByteBuffer read;
     ASSERT_TRUE(reader.read(sKey, sFact, 3, read));
     EXPECT_EQ(read, payload);
 }
@@ -753,7 +750,7 @@ TEST(ContentStoreTest, aKindItsOwnerDoesNotHaveIsRefused) {
     {
         Store untouched(folder, twoKinds);
         untouched.flush();
-        Misc::ByteBuffer read;
+        ByteBuffer read;
         EXPECT_FALSE(untouched.read(sKey, sFact, 1, read));
         const std::filesystem::path written = folder / "v4" / "2" / "1" / "01" / "0123456789abcdeffedcba9876543210";
         EXPECT_TRUE(std::filesystem::exists(written)) << "a folder it never opens";
@@ -764,7 +761,7 @@ TEST(ContentStoreTest, aKindItsOwnerDoesNotHaveIsRefused) {
 
     Store fewer(folder, twoKinds);
     fewer.flush();
-    Misc::ByteBuffer read;
+    ByteBuffer read;
     EXPECT_FALSE(fewer.read(sKey, sFact, 1, read));
     EXPECT_FALSE(std::filesystem::exists(fewer.pathOf(sKey, sFact))) << "the file stands";
     EXPECT_EQ(fewer.getStats().mRefused, 1u);
@@ -777,7 +774,7 @@ TEST(ContentStoreTest, aKindItsOwnerDoesNotHaveIsRefused) {
 /// opens as one segment, its whole payload.
 TEST(ContentStoreTest, anEntrysSegmentsReadAloneEachCheckedAgainstItsDigest) {
     const std::filesystem::path folder = TestingOpenMW::currentTestDirPath() / "store";
-    const Misc::ByteBuffer payload = payloadOf(6000, 3);
+    const ByteBuffer payload = payloadOf(6000, 3);
     Store store(folder, sPolicy);
     store.write(
         Filed{ .mKey = sKey, .mKind = sFact, .mVersion = 3, .mPayload = payload, .mSegmentEnds = { 1000, 5000, 6000 } }
@@ -790,12 +787,12 @@ TEST(ContentStoreTest, anEntrysSegmentsReadAloneEachCheckedAgainstItsDigest) {
     EXPECT_EQ(opened->startOf(1), 1000u);
     EXPECT_EQ(opened->endOf(1), 5000u);
 
-    Misc::ByteBuffer middle(4000);
+    ByteBuffer middle(4000);
     ASSERT_TRUE(store.readSegments(*opened, 1, 1, middle));
-    EXPECT_EQ(middle, Misc::ByteBuffer(payload.begin() + 1000, payload.begin() + 5000));
-    Misc::ByteBuffer tail(5000);
+    EXPECT_EQ(middle, ByteBuffer(payload.begin() + 1000, payload.begin() + 5000));
+    ByteBuffer tail(5000);
     ASSERT_TRUE(store.readSegments(*opened, 1, 2, tail));
-    EXPECT_EQ(tail, Misc::ByteBuffer(payload.begin() + 1000, payload.end()));
+    EXPECT_EQ(tail, ByteBuffer(payload.begin() + 1000, payload.end()));
 
     // **The bytes are counted as they are read and written**: the entry's 6000 written once, and the two
     // runs of segments read, 4000 and 5000.
@@ -808,19 +805,19 @@ TEST(ContentStoreTest, anEntrysSegmentsReadAloneEachCheckedAgainstItsDigest) {
     writeAll(path, bytes);
     std::optional<Opened> spoiled = store.open(sKey, sFact, 3);
     ASSERT_TRUE(spoiled.has_value()) << "its table holds";
-    Misc::ByteBuffer first(1000);
+    ByteBuffer first(1000);
     EXPECT_TRUE(store.readSegments(*spoiled, 0, 1, first)) << "the first segment is whole";
     EXPECT_FALSE(store.readSegments(*spoiled, 1, 1, middle));
     EXPECT_FALSE(std::filesystem::exists(path));
     EXPECT_EQ(store.getStats().mRefused, 1u);
 
-    const Misc::ByteBuffer small = payloadOf(16, 4);
+    const ByteBuffer small = payloadOf(16, 4);
     store.write(Filed{ .mKey = sOther, .mKind = sFact, .mVersion = 3, .mPayload = small, .mSegmentEnds = {} });
     store.flush();
     std::optional<Opened> held = store.open(sOther, sFact, 3);
     ASSERT_TRUE(held.has_value()) << "one segment where the entry states none";
     ASSERT_EQ(held->getSegmentCount(), 1u);
-    Misc::ByteBuffer read(16);
+    ByteBuffer read(16);
     ASSERT_TRUE(store.readSegments(*held, 0, 1, read));
     EXPECT_EQ(read, small);
 }
@@ -859,9 +856,9 @@ TEST(ContentStoreTest, anEntryInTheFormatIsReadAsItWasWritten) {
         std::filesystem::create_directories(path.parent_path());
         writeAll(path, bytes);
 
-        Misc::ByteBuffer read;
+        ByteBuffer read;
         ASSERT_TRUE(store.read(sKey, sMean, 7, read));
-        EXPECT_EQ(read, Misc::ByteBuffer(payload.begin(), payload.end()));
+        EXPECT_EQ(read, ByteBuffer(payload.begin(), payload.end()));
 
         // And what a store writes for the same entry in two segments is this file, byte for byte.
         store.discard(sKey, sMean);
@@ -870,7 +867,7 @@ TEST(ContentStoreTest, anEntryInTheFormatIsReadAsItWasWritten) {
             Filed{ .mKey = sKey,
                 .mKind = sMean,
                 .mVersion = 7,
-                .mPayload = Misc::ByteBuffer(payload.begin(), payload.end()),
+                .mPayload = ByteBuffer(payload.begin(), payload.end()),
                 .mSegmentEnds = { 3, 8 } }
         );
         store.flush();
@@ -879,7 +876,7 @@ TEST(ContentStoreTest, anEntryInTheFormatIsReadAsItWasWritten) {
         const std::vector<char> before = fileIn(3);
         writeAll(path, before);
         ASSERT_TRUE(store.read(sKey, sMean, 7, read));
-        EXPECT_EQ(read, Misc::ByteBuffer(payload.begin(), payload.end()));
+        EXPECT_EQ(read, ByteBuffer(payload.begin(), payload.end()));
         EXPECT_TRUE(store.open(sKey, sMean, 7).has_value());
         EXPECT_EQ(readAll(path), before);
         EXPECT_EQ(store.getStats().mRefused, 1u) << "the one discarded";
@@ -889,7 +886,7 @@ TEST(ContentStoreTest, anEntryInTheFormatIsReadAsItWasWritten) {
     writeAll(path, bytes);
     Store again(folder, sPolicy);
     again.flush();
-    Misc::ByteBuffer read;
+    ByteBuffer read;
     EXPECT_FALSE(again.read(sKey, sMean, 7, read)) << "the second segment's byte";
     EXPECT_EQ(again.getStats().mRefused, 1u);
 }
@@ -906,7 +903,7 @@ TEST(ContentStoreTest, anEntryAnotherKeptBuildFiledIsTakenOverAndNotMadeAgain) {
     static constexpr std::array<std::uint32_t, 3> sNext{ 4, 7, 1 };
     static constexpr std::array<std::uint32_t, 3> sLater{ 5, 7, 1 };
     constexpr Key sFourth{ { 5, 6 } };
-    const Misc::ByteBuffer payload = payloadOf(sLarge, 5);
+    const ByteBuffer payload = payloadOf(sLarge, 5);
     {
         Store first(folder, sPolicy);
         for (const Key& key : { sKey, sOther, sThird }) {
@@ -922,7 +919,7 @@ TEST(ContentStoreTest, anEntryAnotherKeptBuildFiledIsTakenOverAndNotMadeAgain) {
         EXPECT_TRUE(std::filesystem::equivalent(left, taken)) << "one file under two names";
         EXPECT_EQ(std::filesystem::hard_link_count(taken), 2u);
 
-        Misc::ByteBuffer read;
+        ByteBuffer read;
         ASSERT_TRUE(next.read(sOther, sFact, 3, read));
         EXPECT_EQ(read, payload);
         EXPECT_TRUE(next.open(sThird, sFact, 3).has_value());
@@ -944,14 +941,14 @@ TEST(ContentStoreTest, anEntryAnotherKeptBuildFiledIsTakenOverAndNotMadeAgain) {
     }
     {
         Store first(folder, sPolicy);
-        Misc::ByteBuffer read;
+        ByteBuffer read;
         ASSERT_TRUE(first.read(sKey, sFact, 3, read)) << "the build that filed it";
         EXPECT_EQ(read, payload);
         EXPECT_EQ(first.getStats().mAdopted, 0u);
     }
 
     Store later(folder, Policy{ .mVersions = sLater });
-    Misc::ByteBuffer read;
+    ByteBuffer read;
     ASSERT_TRUE(later.read(sKey, sFact, 3, read));
     EXPECT_EQ(read, payload);
     later.flushRetired();
@@ -979,9 +976,9 @@ TEST(ContentStoreTest, theLayoutBeforeIsTakenOverByTheFirstStoreMadeHere) {
     static constexpr std::array<std::uint32_t, 3> sNow{ 3, 7, 0 };
     constexpr Policy policy{ .mVersions = sNow };
     constexpr Key sOlderMean{ { 0x1111111111111111ull, 0x5555555555555555ull } };
-    const Misc::ByteBuffer fact = payloadOf(sLarge, 1);
-    const Misc::ByteBuffer mean = payloadOf(40, 2);
-    const Misc::ByteBuffer olderMean = payloadOf(48, 3);
+    const ByteBuffer fact = payloadOf(sLarge, 1);
+    const ByteBuffer mean = payloadOf(40, 2);
+    const ByteBuffer olderMean = payloadOf(48, 3);
 
     struct Marked {
         const char* mName = "";
@@ -1002,17 +999,17 @@ TEST(ContentStoreTest, theLayoutBeforeIsTakenOverByTheFirstStoreMadeHere) {
             for (const char* const shard : { "0/01", "1/11", "2/33", "tmp" }) {
                 std::filesystem::create_directories(older / shard);
             }
-            const auto entryOf = [](const std::uint32_t kind, const std::uint32_t version, const Key& key,
-                                     const Misc::ByteBuffer& payload) {
-                return bytesOf(
-                    EntryFile{ .mFormat = 3,
-                        .mKind = kind,
-                        .mVersion = version,
-                        .mKey = key,
-                        .mPayload = payload,
-                        .mSegmentEnds = { payload.size() } }
-                );
-            };
+            const auto entryOf
+                = [](const std::uint32_t kind, const std::uint32_t version, const Key& key, const ByteBuffer& payload) {
+                      return bytesOf(
+                          EntryFile{ .mFormat = 3,
+                              .mKind = kind,
+                              .mVersion = version,
+                              .mKey = key,
+                              .mPayload = payload,
+                              .mSegmentEnds = { payload.size() } }
+                      );
+                  };
             writeAll(older / "0" / "01" / "0123456789abcdeffedcba9876543210", entryOf(sFact, 3, sKey, fact));
             writeAll(older / "1" / "11" / "11111111111111112222222222222222", entryOf(sMean, 7, sOther, mean));
             writeAll(older / "1" / "11" / "11111111111111115555555555555555", entryOf(sMean, 6, sOlderMean, olderMean));
@@ -1033,7 +1030,7 @@ TEST(ContentStoreTest, theLayoutBeforeIsTakenOverByTheFirstStoreMadeHere) {
             EXPECT_EQ(
                 store.pathOf(sOther, sMean), folder / "v4" / "1" / "7" / "11" / "11111111111111112222222222222222"
             );
-            Misc::ByteBuffer read;
+            ByteBuffer read;
             ASSERT_TRUE(store.read(sKey, sFact, 3, read));
             EXPECT_EQ(read, fact);
             ASSERT_TRUE(store.read(sOther, sMean, 7, read));
@@ -1066,7 +1063,7 @@ TEST(ContentStoreTest, theLayoutBeforeIsTakenOverByTheFirstStoreMadeHere) {
         started.flushRetired();
         EXPECT_EQ(started.getStats().mOutdated, 6u + markerFiles);
         EXPECT_FALSE(std::filesystem::exists(older));
-        Misc::ByteBuffer read;
+        ByteBuffer read;
         EXPECT_TRUE(started.read(sKey, sFact, 3, read)) << "the one taken over stands";
     }
 }
@@ -1077,8 +1074,8 @@ TEST(ContentStoreTest, theLayoutBeforeIsTakenOverByTheFirstStoreMadeHere) {
 /// where the first left it.
 TEST(ContentStoreTest, aTakeOverCutShortGoesOnAtTheNextStoreMade) {
     const std::filesystem::path folder = TestingOpenMW::currentTestDirPath() / "store";
-    const Misc::ByteBuffer fact = payloadOf(24, 1);
-    const Misc::ByteBuffer mean = payloadOf(40, 2);
+    const ByteBuffer fact = payloadOf(24, 1);
+    const ByteBuffer mean = payloadOf(40, 2);
     std::filesystem::create_directories(folder / "v4" / "0" / "3" / "01");
     std::filesystem::create_directories(folder / "v3" / "1" / "11");
     writeAll(
@@ -1098,7 +1095,7 @@ TEST(ContentStoreTest, aTakeOverCutShortGoesOnAtTheNextStoreMade) {
     writeAll(folder / "v3" / "versions", markerOf(3, { 3, 7, 1 }));
 
     Store store(folder, sPolicy);
-    Misc::ByteBuffer read;
+    ByteBuffer read;
     ASSERT_TRUE(store.read(sKey, sFact, 3, read));
     EXPECT_EQ(read, fact);
     ASSERT_TRUE(store.read(sOther, sMean, 7, read));
@@ -1138,7 +1135,7 @@ TEST(ContentStoreTest, aMarkerOfAnotherCountOfKindsIsReadByTheKindsTheTwoShare) 
     three.flushRetired();
     EXPECT_EQ(three.getStats().mOutdated, 0u);
     EXPECT_TRUE(std::filesystem::exists(folder / "v4" / "1" / "8" / "01" / "0123456789abcdeffedcba9876543210"));
-    Misc::ByteBuffer read;
+    ByteBuffer read;
     EXPECT_TRUE(three.read(sOther, sShape, 1, read)) << "a kind the other build has none of";
     EXPECT_TRUE(three.read(sKey, sMean, 7, read));
 }

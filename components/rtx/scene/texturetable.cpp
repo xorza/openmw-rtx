@@ -11,7 +11,7 @@
 #include <variant>
 
 #include <components/crashcatcher/crash.hpp>
-#include <components/rtx/image/textureformat.hpp>
+#include <components/pixels/textureformat.hpp>
 
 namespace Rtx {
 bool TextureTable::hasRoom() {
@@ -46,7 +46,7 @@ TextureIndex TextureTable::takeSlot(TextureRow row) {
 TextureIndex TextureTable::add(
     const VFS::Path::NormalizedView path,
     const osg::Image* const image,
-    const TextureWrap wrap,
+    const Pixels::TextureWrap wrap,
     const TextureEncoding encoding,
     const osg::Image* const partner
 ) {
@@ -83,7 +83,8 @@ TextureIndex TextureTable::add(
         held = mPathIndex.try_emplace(kept.mPath, fresh).first;
     }
 
-    const TextureFormat format = image != nullptr ? readFormat(*image, encoding) : TextureFormat::Unnamed;
+    const Pixels::TextureFormat format
+        = image != nullptr ? readFormat(*image, transferOf(encoding)) : Pixels::TextureFormat::Unnamed;
     const TextureIndex index = takeSlot(
         TextureRow{
             .mSource = FileTexture{ .mPath = held->first, .mImage = image, .mPartner = partner, .mFormat = format },
@@ -104,7 +105,7 @@ TextureIndex TextureTable::take(
     const HoldTier tier,
     const VFS::Path::NormalizedView path,
     const osg::Image& image,
-    const TextureWrap wrap,
+    const Pixels::TextureWrap wrap,
     const TextureEncoding encoding,
     const osg::Image* const partner
 ) {
@@ -118,7 +119,7 @@ TextureIndex TextureTable::takeBaked(TextureRow row) {
         return sNoRow;
     }
 
-    row.mWrap = TextureWrap::Clamp;
+    row.mWrap = Pixels::TextureWrap::Clamp;
     return takeSlot(std::move(row));
 }
 
@@ -241,7 +242,7 @@ void TextureTable::rest(const TextureIndex slot) {
     }
     file->mImage = nullptr;
     file->mPartner = nullptr;
-    file->mFormat = TextureFormat::Unnamed;
+    file->mFormat = Pixels::TextureFormat::Unnamed;
 
     restRow(slot);
     ++mRoomMade;
@@ -256,7 +257,7 @@ void TextureTable::wake(const TextureIndex slot, const osg::Image* const image, 
     // The taker's images, which a rebuild describes the slot from; the device stands them already.
     file->mImage = image;
     file->mPartner = partner;
-    file->mFormat = image != nullptr ? readFormat(*image, row.mEncoding) : TextureFormat::Unnamed;
+    file->mFormat = image != nullptr ? readFormat(*image, transferOf(row.mEncoding)) : Pixels::TextureFormat::Unnamed;
     if (image != nullptr) {
         mFormats.count(file->mFormat, image->getNumMipmapLevels() > 1, image->getPixelFormat());
     }

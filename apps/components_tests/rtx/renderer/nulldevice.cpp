@@ -6,10 +6,10 @@
 #include <gtest/gtest.h>
 
 #include <apps/components_tests/rtx/support/residencyconformance.hpp>
-#include <components/rtx/containers/slotledger.hpp>
-#include <components/rtx/image/textureformat.hpp>
+#include <components/pixels/textureformat.hpp>
 #include <components/rtx/renderer/nulldevice.hpp>
 #include <components/rtx/residency/residencyop.hpp>
+#include <components/rtx/residency/slotledger.hpp>
 #include <components/rtx/scene/scenedesc.hpp>
 #include <components/rtx/scene/sceneidentities.hpp>
 #include <components/rtx/scene/slot.hpp>
@@ -52,19 +52,19 @@ TEST(RtxNullDeviceTest, pricesByFormula) {
     const NullDevice device(0);
     EXPECT_EQ(
         device.priceImage(
-            ImageShape{ .mFormat = TextureFormat::Rgba8Unorm, .mWidth = 256, .mHeight = 256, .mLevels = 9 }
+            ImageShape{ .mFormat = Pixels::TextureFormat::Rgba8Unorm, .mWidth = 256, .mHeight = 256, .mLevels = 9 }
         ),
         (ContentPrice{ .mBytes = 349'696, .mAlignment = 256 })
     );
     EXPECT_EQ(
         device.priceImage(
-            ImageShape{ .mFormat = TextureFormat::Bc1RgbaUnorm, .mWidth = 256, .mHeight = 256, .mLevels = 9 }
+            ImageShape{ .mFormat = Pixels::TextureFormat::Bc1RgbaUnorm, .mWidth = 256, .mHeight = 256, .mLevels = 9 }
         ),
         (ContentPrice{ .mBytes = 43'776, .mAlignment = 256 })
     );
     EXPECT_EQ(
         device.priceImage(
-            ImageShape{ .mFormat = TextureFormat::Rgba8Unorm, .mWidth = 32768, .mHeight = 1, .mLevels = 1 }
+            ImageShape{ .mFormat = Pixels::TextureFormat::Rgba8Unorm, .mWidth = 32768, .mHeight = 1, .mLevels = 1 }
         ),
         std::nullopt
     );

@@ -4,7 +4,8 @@
 #include <cmath>
 #include <numbers>
 
-#include <osg/Vec3f>
+#include <glm/geometric.hpp>
+#include <glm/vec3.hpp>
 
 #include <components/rtx/shaders/colour.h>
 #include <components/rtx/shaders/look.h>
@@ -92,9 +93,9 @@ float fogLift(float depth, float wind) {
     return depth / sClearFogDepth * (1.0f + lifting * sFogWindLift);
 }
 
-osg::Vec3f fogColour(const osg::Vec3f& skyMean, const osg::Vec3f& hue) {
-    const float brightest = std::max({ hue.x(), hue.y(), hue.z(), 1e-4f });
-    return hue * ((skyMean * Shaders::LUMINANCE_WEIGHTS) / brightest);
+glm::vec3 fogColour(const glm::vec3& skyMean, const glm::vec3& hue) {
+    const float brightest = std::max({ hue.x, hue.y, hue.z, 1e-4f });
+    return hue * (glm::dot(skyMean, Shaders::LUMINANCE_WEIGHTS) / brightest);
 }
 
 FogRamp distantFogRamp(const WeatherAir& air, float reach) {
@@ -132,7 +133,7 @@ Fog quasiExteriorFog(const WeatherAir& air, float reach) {
     return fog;
 }
 
-Fog roomFog(const osg::Vec3f& colour, float depth) {
+Fog roomFog(const glm::vec3& colour, float depth) {
     return Fog{
         .mColour = colour,
 

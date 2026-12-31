@@ -8,7 +8,7 @@
 #include <string_view>
 #include <utility>
 
-#include <components/rtx/options/namedenum.hpp>
+#include <components/common/language/namedenum.hpp>
 
 namespace Rtx {
 /// Which of a measured frame's figures a row holds. `Wait` is the CPU standing still for the
@@ -60,7 +60,7 @@ enum class Timing : std::uint32_t {
 };
 
 /// What a report heads each row with, and — with `Ms` after it — what the JSON names it. One
-/// table, from which the count and the walk are derived (`Rtx::NamedEnum`).
+/// table, from which the count and the walk are derived (`NamedEnum`).
 inline constexpr NamedEnum sTimings{ std::array{
     std::pair{ Timing::Frame, std::string_view("frame") },
     std::pair{ Timing::Finish, std::string_view("finish") },

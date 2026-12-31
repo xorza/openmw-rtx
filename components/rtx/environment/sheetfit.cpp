@@ -4,13 +4,15 @@
 #include <cassert>
 #include <cstddef>
 
+#include <glm/geometric.hpp>
+
 namespace Rtx {
-osg::Vec2d SheetFit::at(const osg::Vec2d& point) const {
-    const osg::Vec2d from = point - mMiddle;
-    return mMiddleUv + osg::Vec2d(mAlongU * from, mAlongV * from);
+glm::dvec2 SheetFit::at(const glm::dvec2& point) const {
+    const glm::dvec2 from = point - mMiddle;
+    return mMiddleUv + glm::dvec2(glm::dot(mAlongU, from), glm::dot(mAlongV, from));
 }
 
-std::optional<SheetFit> fitSheet(const std::span<const osg::Vec2f> points, const std::span<const osg::Vec2f> coords) {
+std::optional<SheetFit> fitSheet(const std::span<const glm::vec2> points, const std::span<const glm::vec2> coords) {
     assert(points.size() == coords.size() && "a point with no coordinate of its own");
     if (points.empty()) {
         return std::nullopt;
@@ -18,8 +20,8 @@ std::optional<SheetFit> fitSheet(const std::span<const osg::Vec2f> points, const
 
     SheetFit fit;
     for (std::size_t i = 0; i < points.size(); ++i) {
-        fit.mMiddle += osg::Vec2d(points[i]);
-        fit.mMiddleUv += osg::Vec2d(coords[i]);
+        fit.mMiddle += glm::dvec2(points[i]);
+        fit.mMiddleUv += glm::dvec2(coords[i]);
     }
     const auto taken = static_cast<double>(points.size());
     fit.mMiddle /= taken;
@@ -28,16 +30,16 @@ std::optional<SheetFit> fitSheet(const std::span<const osg::Vec2f> points, const
     double xx = 0.0;
     double xy = 0.0;
     double yy = 0.0;
-    osg::Vec2d alongU;
-    osg::Vec2d alongV;
+    glm::dvec2 alongU;
+    glm::dvec2 alongV;
     for (std::size_t i = 0; i < points.size(); ++i) {
-        const osg::Vec2d from = osg::Vec2d(points[i]) - fit.mMiddle;
-        const osg::Vec2d uv = osg::Vec2d(coords[i]) - fit.mMiddleUv;
-        xx += from.x() * from.x();
-        xy += from.x() * from.y();
-        yy += from.y() * from.y();
-        alongU += from * uv.x();
-        alongV += from * uv.y();
+        const glm::dvec2 from = glm::dvec2(points[i]) - fit.mMiddle;
+        const glm::dvec2 uv = glm::dvec2(coords[i]) - fit.mMiddleUv;
+        xx += from.x * from.x;
+        xy += from.x * from.y;
+        yy += from.y * from.y;
+        alongU += from * uv.x;
+        alongV += from * uv.y;
     }
 
     // Cauchy-Schwarz puts this over `xx * yy` in `[0, 1]`, and nought is a line. A thousandth of a
@@ -47,14 +49,14 @@ std::optional<SheetFit> fitSheet(const std::span<const osg::Vec2f> points, const
         return std::nullopt;
     }
 
-    const auto solve = [&](const osg::Vec2d& along) {
-        return osg::Vec2d(yy * along.x() - xy * along.y(), xx * along.y() - xy * along.x()) / spread;
+    const auto solve = [&](const glm::dvec2& along) {
+        return glm::dvec2(yy * along.x - xy * along.y, xx * along.y - xy * along.x) / spread;
     };
     fit.mAlongU = solve(alongU);
     fit.mAlongV = solve(alongV);
 
     for (std::size_t i = 0; i < points.size(); ++i) {
-        fit.mWorst = std::max(fit.mWorst, (fit.at(osg::Vec2d(points[i])) - osg::Vec2d(coords[i])).length());
+        fit.mWorst = std::max(fit.mWorst, glm::length(fit.at(glm::dvec2(points[i])) - glm::dvec2(coords[i])));
     }
 
     return fit;

@@ -5,18 +5,18 @@
 #include <optional>
 #include <span>
 
-#include <osg/Vec3f>
+#include <glm/vec3.hpp>
 #include <osg/ref_ptr>
 
+#include <components/common/bytes/bytebuffer.hpp>
+#include <components/common/bytes/valuebytes.hpp>
+#include <components/contentstore/contentcodec.hpp>
 #include <components/contentstore/key.hpp>
 #include <components/contentstore/store.hpp>
-#include <components/misc/bytebuffer.hpp>
-#include <components/misc/valuebytes.hpp>
 #include <components/rtx/image/imagefacts.hpp>
 #include <components/rtx/image/specularlayout.hpp>
 #include <components/rtx/image/texels.hpp>
 #include <components/rtx/image/texturedata.hpp>
-#include <components/rtx/preprocess/passkit/contentcodec.hpp>
 #include <components/rtx/preprocess/passkit/contentpass.hpp>
 
 namespace osg {
@@ -108,44 +108,46 @@ inline constexpr double sClassicSpreadMost = 0.1;
 /// Every fact of a finest level as described (`FinestTexels`): the defaults of `ImageFacts` for an image no
 /// reader here decodes.
 ImageFacts factsOf(const std::optional<TextureData>& finest, TexelScratch& scratch);
+} // namespace Rtx
 
+namespace ContentStore {
 /// Every fact of a file's texels: whether it reaches solid and what its channels mean, a byte each, nought or one;
 /// its alpha's span, two bytes; its mean, seven floats; what a cut misstates of it, a float.
 template <>
-struct ContentCodec<ImageFacts> {
-    static void encode(const ImageFacts& facts, Misc::ByteBuffer& into) {
-        Misc::putValue(into, static_cast<std::uint8_t>(facts.mReachesSolid));
-        Misc::putValue(into, static_cast<std::uint8_t>(facts.mSpecularLayout));
-        Misc::putValue(into, facts.mAlphaRange.mLow);
-        Misc::putValue(into, facts.mAlphaRange.mHigh);
-        for (const osg::Vec3f& colour : { facts.mMean.mColour, facts.mMean.mWhole }) {
+struct ContentCodec<Rtx::ImageFacts> {
+    static void encode(const Rtx::ImageFacts& facts, ByteBuffer& into) {
+        Common::putValue(into, static_cast<std::uint8_t>(facts.mReachesSolid));
+        Common::putValue(into, static_cast<std::uint8_t>(facts.mSpecularLayout));
+        Common::putValue(into, facts.mAlphaRange.mLow);
+        Common::putValue(into, facts.mAlphaRange.mHigh);
+        for (const glm::vec3& colour : { facts.mMean.mColour, facts.mMean.mWhole }) {
             for (std::int32_t channel = 0; channel < 3; ++channel) {
-                Misc::putValue(into, colour[channel]);
+                Common::putValue(into, colour[channel]);
             }
         }
-        Misc::putValue(into, facts.mMean.mAlpha);
-        Misc::putValue(into, facts.mCutMisstates);
+        Common::putValue(into, facts.mMean.mAlpha);
+        Common::putValue(into, facts.mCutMisstates);
     }
 
-    static bool decode(std::span<const std::byte> from, ImageFacts& facts) {
+    static bool decode(std::span<const std::byte> from, Rtx::ImageFacts& facts) {
         std::uint8_t solid = 0;
         std::uint8_t layout = 0;
-        if (!Misc::takeValue(from, solid) || solid > 1 || !Misc::takeValue(from, layout)
-            || layout > static_cast<std::uint8_t>(SpecularLayout::MetalRoughness)
-            || !Misc::takeValue(from, facts.mAlphaRange.mLow) || !Misc::takeValue(from, facts.mAlphaRange.mHigh)) {
+        if (!Common::takeValue(from, solid) || solid > 1 || !Common::takeValue(from, layout)
+            || layout > static_cast<std::uint8_t>(Rtx::SpecularLayout::MetalRoughness)
+            || !Common::takeValue(from, facts.mAlphaRange.mLow) || !Common::takeValue(from, facts.mAlphaRange.mHigh)) {
             return false;
         }
         facts.mReachesSolid = solid == 1;
-        facts.mSpecularLayout = static_cast<SpecularLayout>(layout);
-        for (osg::Vec3f* colour : { &facts.mMean.mColour, &facts.mMean.mWhole }) {
+        facts.mSpecularLayout = static_cast<Rtx::SpecularLayout>(layout);
+        for (glm::vec3* colour : { &facts.mMean.mColour, &facts.mMean.mWhole }) {
             for (std::int32_t channel = 0; channel < 3; ++channel) {
-                if (!Misc::takeValue(from, (*colour)[channel])) {
+                if (!Common::takeValue(from, (*colour)[channel])) {
                     return false;
                 }
             }
         }
-        return Misc::takeValue(from, facts.mMean.mAlpha) && Misc::takeValue(from, facts.mCutMisstates)
+        return Common::takeValue(from, facts.mMean.mAlpha) && Common::takeValue(from, facts.mCutMisstates)
             && facts.mCutMisstates >= 0.0f && facts.mCutMisstates <= 1.0f && from.empty();
     }
 };
-} // namespace Rtx
+} // namespace ContentStore

@@ -16,12 +16,12 @@
 #include <sys/stat.h>
 #include <unistd.h>
 
+#include <components/common/bytes/bytebuffer.hpp>
+#include <components/common/hash/digestwords.hpp>
+#include <components/common/hash/hashstate.hpp>
 #include <components/contentstore/key.hpp>
 #include <components/contentstore/store.hpp>
 #include <components/files/conversion.hpp>
-#include <components/misc/bytebuffer.hpp>
-#include <components/misc/digestwords.hpp>
-#include <components/misc/hashstate.hpp>
 #include <components/testing/util.hpp>
 
 namespace ContentStore {
@@ -40,9 +40,7 @@ constexpr std::size_t sLengthAt = sRecordBytes + 48;
 /// One entry of 5000 bytes, written and on the disk.
 std::filesystem::path writeEntry(const std::filesystem::path& folder) {
     Store store(folder, sPolicy);
-    store.write(
-        Filed{ .mKey = sKey, .mKind = 0, .mVersion = 1, .mPayload = Misc::ByteBuffer(5000), .mSegmentEnds = {} }
-    );
+    store.write(Filed{ .mKey = sKey, .mKind = 0, .mVersion = 1, .mPayload = ByteBuffer(5000), .mSegmentEnds = {} });
     store.flush();
     return store.pathOf(sKey, 0);
 }
@@ -66,9 +64,9 @@ TEST(ContentStoreLinuxTest, anEntryPastTheMostAPayloadHoldsIsRefusedOnTheRangedR
     const std::uint64_t past = Store::sPayloadMost + 1;
     std::memcpy(tail.data(), &past, sizeof(past));
     std::memcpy(tail.data() + sLengthAt, &past, sizeof(past));
-    Misc::HashState table;
+    HashState table;
     table.add(std::as_bytes(std::span(tail).first(sRecordBytes)));
-    const Misc::DigestWords digest = table.getWords();
+    const DigestWords digest = table.getWords();
     std::memcpy(tail.data() + sTableDigestAt, digest.data(), sizeof(digest));
     {
         std::ofstream file(path, std::ios::binary | std::ios::trunc);
@@ -160,10 +158,10 @@ TEST(ContentStoreLinuxTest, aLaterFileOfANameTakesThePlaceOfOneStillWaiting) {
     std::filesystem::create_directories(marker.parent_path());
     ASSERT_EQ(mkfifo(marker.c_str(), 0600), 0);
     Store store(folder, sPolicy);
-    store.writeBeside("kept.records", Misc::ByteBuffer{ std::byte{ 1 } });
-    store.writeBeside("other.records", Misc::ByteBuffer{ std::byte{ 2 } });
-    store.writeBeside("kept.records", Misc::ByteBuffer{ std::byte{ 3 } });
-    store.writeBeside("kept.records", Misc::ByteBuffer{ std::byte{ 4 } });
+    store.writeBeside("kept.records", ByteBuffer{ std::byte{ 1 } });
+    store.writeBeside("other.records", ByteBuffer{ std::byte{ 2 } });
+    store.writeBeside("kept.records", ByteBuffer{ std::byte{ 3 } });
+    store.writeBeside("kept.records", ByteBuffer{ std::byte{ 4 } });
 
     // Opened to write, which waits for the store's thread to have it open to read, and closed with nothing
     // written: the marker reads as none.

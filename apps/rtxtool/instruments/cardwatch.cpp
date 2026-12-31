@@ -67,7 +67,7 @@ CardWatch::CardWatch(const std::chrono::milliseconds period)
 
 CardWatch::~CardWatch() = default;
 
-void CardWatch::watch(const Rtx::CardAddress& card) {
+void CardWatch::watch(const Platform::Gpu::CardAddress& card) {
     if (mWorker.joinable()) {
         return;
     }
@@ -88,13 +88,13 @@ void CardWatch::watch(const Rtx::CardAddress& card) {
     });
 }
 
-void CardWatch::open(const Rtx::CardAddress& card) {
+void CardWatch::open(const Platform::Gpu::CardAddress& card) {
     if (!card.mPci.has_value()) {
         mReader = UnreadCard{ "the renderer's device names no PCI address" };
         return;
     }
 
-    switch (Platform::Gpu::vendorOf(card.mVendor)) {
+    switch (card.mVendor) {
         case Platform::Gpu::Vendor::Nvidia:
             mReader.emplace<Nvml>(*card.mPci);
             return;

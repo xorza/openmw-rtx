@@ -1,14 +1,15 @@
 #ifndef OPENMW_COMPONENTS_RTXVULKAN_SHADERS_SHARED_MIPCHAIN_H
 #define OPENMW_COMPONENTS_RTXVULKAN_SHADERS_SHARED_MIPCHAIN_H
 
-#include <components/rtx/shaders/hosttypes.h>
 #include <components/rtx/shaders/portable.h>
+
+#include "hosttypes.h"
 
 // A chain of halvings under an image whose first level a dispatch wrote, in one dispatch by AMD's single-pass
 // downsampler (`extern/fidelityfx/gpu/spd`): `mipchain.comp`, which `MipChainPass` records.
 
 #ifdef RTX_HOST
-namespace Rtx::Shaders {
+namespace RtxVulkan::Shaders {
 #endif
 
 /// The most levels a chain is built down by: the downsampler's twelve, under a first level of 4096 texels a side.

@@ -4,12 +4,8 @@ openmw_add_library(
         openmw-rtx-shaders
         openmw-rtx-frame
         openmw-rtx-world
-        openmw-rtx-renderer
         openmw-rtx-vulkan-shared
         openmw-rtx-vulkan-pipeline
-        openmw-rtx-vulkan-frame
-        openmw-rtx-vulkan-scene
-        openmw-rtx-vulkan-trace
         openmw-rtx-vulkan-present
         openmw-rtx-vulkan-device-bringup
         openmw-rtx-vulkan-device-lifetime
@@ -18,6 +14,12 @@ openmw_add_library(
     PRIVATE_DEPENDS
         openmw-rtx-vulkan-device-diagnostics
         openmw-rtx-vulkan-device
+        openmw-rtx-renderer
+        openmw-rtx-vulkan-frame
+        openmw-rtx-vulkan-scene
+        openmw-rtx-vulkan-trace
+    LINKS
+        glm::glm
     SOURCES
         bloompass.cpp
         debugmeshes.cpp

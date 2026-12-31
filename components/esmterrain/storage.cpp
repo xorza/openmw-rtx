@@ -17,7 +17,7 @@
 #include <components/esm4/loadland.hpp>
 #include <components/esm4/loadltex.hpp>
 #include <components/esm4/loadtxst.hpp>
-#include <components/misc/resourcehelpers.hpp>
+#include <components/resource/resourcehelpers.hpp>
 #include <components/vfs/manager.hpp>
 #include <components/vfs/pathutil.hpp>
 
@@ -419,7 +419,7 @@ VFS::Path::Normalized Storage::getTextureName(UniqueTextureId id) {
         }
     }
     // this is needed due to MWs messed up texture handling
-    return Misc::ResourceHelpers::correctTexturePath(texture, *mVFS);
+    return Resource::correctTexturePath(texture, *mVFS);
 }
 
 void Storage::getEsm4Blendmaps(
@@ -746,13 +746,13 @@ Terrain::LayerInfo Storage::getLayerInfo(VFS::Path::NormalizedView texture, ESM:
     if ((mAutoUseNormalMaps && morrowindFile) || oblivionFile) {
         std::optional<VFS::Path::Normalized> mapPath;
         if (oblivionFile) {
-            mapPath = Misc::ResourceHelpers::getAutoNormalMapNameForTES4(texture, *mVFS);
+            mapPath = Resource::getAutoNormalMapNameForTES4(texture, *mVFS);
         } else {
-            mapPath = Misc::ResourceHelpers::getAutoMapName(texture, *mVFS, mNormalHeightMapPattern);
+            mapPath = Resource::getAutoMapName(texture, *mVFS, mNormalHeightMapPattern);
             if (mapPath) {
                 info.mParallax = true;
             } else {
-                mapPath = Misc::ResourceHelpers::getAutoMapName(texture, *mVFS, mNormalMapPattern);
+                mapPath = Resource::getAutoMapName(texture, *mVFS, mNormalMapPattern);
             }
         }
         if (mapPath) {
@@ -761,7 +761,7 @@ Terrain::LayerInfo Storage::getLayerInfo(VFS::Path::NormalizedView texture, ESM:
     }
 
     if (mAutoUseSpecularMaps && morrowindFile) {
-        if (auto mapPath = Misc::ResourceHelpers::getAutoMapName(texture, *mVFS, mSpecularMapPattern)) {
+        if (auto mapPath = Resource::getAutoMapName(texture, *mVFS, mSpecularMapPattern)) {
             info.mDiffuseMap = std::move(*mapPath);
             info.mSpecular = true;
         }
@@ -796,9 +796,7 @@ Terrain::LayerInfo Storage::getTextureSetLayerInfo(const ESM4::TextureSet& txst)
 
     Bgsm::MaterialFilePtr material;
     if (!txst.mMaterial.empty()) {
-        material = getEsm4Material(
-            Misc::ResourceHelpers::correctMaterialPath(VFS::Path::toNormalized(txst.mMaterial), *mVFS)
-        );
+        material = getEsm4Material(Resource::correctMaterialPath(VFS::Path::toNormalized(txst.mMaterial), *mVFS));
     }
 
     // FO4.exe takes the normal and diffuse maps from the material if it exists.

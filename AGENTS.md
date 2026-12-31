@@ -43,6 +43,7 @@ whether or not a second backend ever arrives. `docs/architecture.md` is the shap
 layers, who owns whom, the order a frame is computed in. It lists the documents that hold each system's decisions, and
 the headers hold the detail.
 
+- `components/common/` — what is general, a library a concern, over the standard library and glm alone.
 - `components/rtx/` — the core: what the scene _is_, the light transport. No graphics API, no game headers.
 - `components/rtxvulkan/` — the backend. What is true of an API lives here and nowhere else; the two places that stand
   one up name `VulkanRenderer` and nothing else does.
@@ -162,7 +163,11 @@ writes, with the additions below, which win where the two differ; upstream's cod
   it, and a keyword kept on purpose carries `NOLINT(google-runtime-int)` with its reason.
 - **The headers GLSL reads as well** are the one exception to `#pragma once` and the place the preprocessor still
   switches, and `shaders/portable.h` says why.
-- **A part carries the ray tracer's name only while the ray tracer is its one user**; the first user outside it moves it.
+- **A part is named by what it knows, never by who uses it**: `rtx` for what names a ray, the traced scene or the
+  renderer's frame, `components/common` for what names nothing of the project's (`docs/architecture.md`).
+- **Vectors and matrices are glm's**, and what the scene graph or upstream's code hands over in OSG's is converted where
+  it is met, through `components/convert`. A length is `glm::length(v)`; a product of matrices stands in the order
+  opposite to OSG's.
 - **A general system fact lives in `components/platform`.** A test of an `assert` calls `TestingOpenMW::expectAssertDies`.
 - **GPU vendors stand behind one entity, as systems do**: one interface with an implementation file per vendor, chosen
   once, from the driver's identity at device creation or by CMake where a vendor's SDK is built in. Every other file

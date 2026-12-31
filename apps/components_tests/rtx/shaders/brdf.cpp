@@ -7,10 +7,11 @@
 
 #include <gtest/gtest.h>
 
-#include <osg/Vec2f>
-#include <osg/Vec3f>
+#include <glm/geometric.hpp>
+#include <glm/vec2.hpp>
+#include <glm/vec3.hpp>
 
-#include <components/rtx/common/radicalinverse.hpp>
+#include <components/rtx/base/radicalinverse.hpp>
 #include <components/rtx/frame/specularalbedo.hpp>
 #include <components/rtx/shaders/brdf.h>
 
@@ -66,9 +67,9 @@ TEST(RtxBrdfTest, aReflectanceOfNoughtReflectsExactlyNothing) {
 
     for (const float roughness : { 0.0f, 0.3f, 1.0f }) {
         for (const float cosine : { 0.0f, 0.5f, 1.0f }) {
-            const osg::Vec2f cell = specularAlbedoAt(cosine, roughness);
-            EXPECT_EQ(Shaders::specularAlbedoOf(0.0f, edge, cell.x(), cell.y()), 0.0f) << cosine << ' ' << roughness;
-            EXPECT_EQ(Shaders::specularCompensation(0.0f, cell.y()), 1.0f) << cosine << ' ' << roughness;
+            const glm::vec2 cell = specularAlbedoAt(cosine, roughness);
+            EXPECT_EQ(Shaders::specularAlbedoOf(0.0f, edge, cell.x, cell.y), 0.0f) << cosine << ' ' << roughness;
+            EXPECT_EQ(Shaders::specularCompensation(0.0f, cell.y), 1.0f) << cosine << ' ' << roughness;
         }
     }
 }
@@ -131,22 +132,22 @@ double positiveCosineIntegral(double a, double b, double from, double to) {
 /// weighing `boundedWeight` of what it did. Both estimate `E[G2 / G1]`, so the means agree to 2e-3.
 TEST(RtxBrdfTest, aBoundedDrawWastesFewerReflectionsAndKeepsTheLobesMean) {
     constexpr std::uint32_t samples = 1u << 16;
-    const osg::Vec3f eye(std::sqrt(1.0f - 0.1f * 0.1f), 0.0f, 0.1f);
+    const glm::vec3 eye(std::sqrt(1.0f - 0.1f * 0.1f), 0.0f, 0.1f);
     for (const float alpha : { 0.3f, 0.6f, 1.0f }) {
         const auto drawn = [&](float bound) {
             std::pair<double, double> wastedAndMean{ 0.0, 0.0 };
             for (std::uint32_t at = 0; at < samples; ++at) {
                 const float turn = Shaders::TAU * (static_cast<float>(at) + 0.5f) / static_cast<float>(samples);
-                const osg::Vec3f facet = Shaders::visibleNormal(
-                    eye, alpha, radicalInverse(at, 2), osg::Vec2f(std::cos(turn), std::sin(turn)), bound
+                const glm::vec3 facet = Shaders::visibleNormal(
+                    eye, alpha, radicalInverse(at, 2), glm::vec2(std::cos(turn), std::sin(turn)), bound
                 );
-                const osg::Vec3f reflected = facet * (2.0f * (eye * facet)) - eye;
-                if (!(reflected.z() > 0.0f)) {
+                const glm::vec3 reflected = facet * (2.0f * glm::dot(eye, facet)) - eye;
+                if (!(reflected.z > 0.0f)) {
                     wastedAndMean.first += 1.0 / samples;
                     continue;
                 }
                 wastedAndMean.second += static_cast<double>(
-                                            Shaders::smithShadowingGivenMasking(alpha, eye.z(), reflected.z())
+                                            Shaders::smithShadowingGivenMasking(alpha, eye.z, reflected.z)
                                             * Shaders::boundedWeight(eye, alpha, bound)
                                         )
                     / samples;
@@ -184,19 +185,19 @@ TEST(RtxBrdfTest, theVisibleNormalsAreDrawnByTheirDensity) {
     std::vector<double> drawn(std::size_t{ bins } * bins);
     for (const float alpha : { 0.1f, 0.5f, 1.0f }) {
         for (const float cosine : { 1.0f, 0.5f, 0.1f }) {
-            const osg::Vec3f eye(std::sqrt(1.0f - cosine * cosine), 0.0f, cosine);
+            const glm::vec3 eye(std::sqrt(1.0f - cosine * cosine), 0.0f, cosine);
             const double stretch = alpha;
 
             std::ranges::fill(drawn, 0.0);
             for (std::uint32_t at = 0; at < samples; ++at) {
                 const float turn = Shaders::TAU * (static_cast<float>(at) + 0.5f) / static_cast<float>(samples);
-                const osg::Vec3f facet = Shaders::visibleNormal(
-                    eye, alpha, radicalInverse(at, 2), osg::Vec2f(std::cos(turn), std::sin(turn)), 1.0f
+                const glm::vec3 facet = Shaders::visibleNormal(
+                    eye, alpha, radicalInverse(at, 2), glm::vec2(std::cos(turn), std::sin(turn)), 1.0f
                 );
 
-                const double x = facet.x();
-                const double y = facet.y();
-                const double z = facet.z();
+                const double x = facet.x;
+                const double y = facet.y;
+                const double z = facet.z;
                 const double share = (x * x + y * y) / (stretch * stretch * z * z + x * x + y * y);
                 const double azimuth = std::abs(std::atan2(y, x));
 
@@ -205,8 +206,8 @@ TEST(RtxBrdfTest, theVisibleNormalsAreDrawnByTheirDensity) {
                 drawn[std::size_t{ row } * bins + column] += 1.0 / samples;
             }
 
-            const double eyeX = eye.x();
-            const double eyeZ = eye.z();
+            const double eyeX = eye.x;
+            const double eyeZ = eye.z;
             const double masking = smithMasking(alpha, eyeZ);
 
             double total = 0.0;

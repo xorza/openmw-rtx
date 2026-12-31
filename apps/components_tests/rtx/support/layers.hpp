@@ -2,9 +2,10 @@
 
 #include <cstdint>
 
-#include <osg/Vec4f>
+#include <glm/vec4.hpp>
 
-#include <components/rtx/containers/runs.hpp>
+#include <components/common/containers/runs.hpp>
+#include <components/rtx/base/index.hpp>
 #include <components/rtx/scene/material.hpp>
 
 namespace Rtx::Testing {
@@ -17,7 +18,7 @@ inline MaterialLayer layerOf(
     const Run mask = {},
     const std::uint32_t maskWidth = 0,
     const std::uint32_t maskHeight = 0,
-    const osg::Vec4f& diffuseTransform = osg::Vec4f(1.0f, 1.0f, 0.0f, 0.0f)
+    const glm::vec4& diffuseTransform = glm::vec4(1.0f, 1.0f, 0.0f, 0.0f)
 ) {
     MaterialLayer layer = wholeLayer();
     layer.mDiffuse = diffuse.at();

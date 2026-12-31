@@ -1,11 +1,17 @@
 openmw_add_library(
     openmw-rtx-mirror-cells-supply
     DEPENDS
-        openmw-components
-        openmw-rtx-containers
-        openmw-rtx-threads
-        openmw-rtx-mirror-templates
+        openmw-threads
         openmw-rtx-mirror-cells-read
+        openmw-platform
+    PRIVATE_DEPENDS
+        openmw-common-containers
+        openmw-common-math
+        openmw-rtx-mirror-templates
+        openmw-crash-notes
+        openmw-crashcatcher
+    LINKS
+        glm::glm
     SOURCES
         cellreturns.cpp
         cellsupply.cpp

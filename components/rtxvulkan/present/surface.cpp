@@ -12,17 +12,17 @@
 #include <SDL3/SDL_vulkan.h>
 #include <volk.h>
 
-#include <components/rtx/common/error.hpp>
+#include <components/rtx/base/error.hpp>
 #include <components/rtxvulkan/device/bringup/instance.hpp>
 #include <components/rtxvulkan/device/bringup/result.hpp>
 
-namespace Rtx {
+namespace RtxVulkan {
 namespace {
 template <class Function>
 void load(const VkInstance instance, Function& out, const char* name) {
     out = reinterpret_cast<Function>(vkGetInstanceProcAddr(instance, name));
     if (out == nullptr) {
-        throw Unsupported(std::string("the Vulkan loader enabled a surface and has no ") + name);
+        throw Rtx::Unsupported(std::string("the Vulkan loader enabled a surface and has no ") + name);
     }
 }
 } // namespace
@@ -31,7 +31,9 @@ std::vector<const char*> Surface::getInstanceExtensions() {
     Uint32 count = 0;
     const char* const* names = SDL_Vulkan_GetInstanceExtensions(&count);
     if (names == nullptr) {
-        throw Unsupported(std::string("SDL would not name the instance extensions a surface needs: ") + SDL_GetError());
+        throw Rtx::Unsupported(
+            std::string("SDL would not name the instance extensions a surface needs: ") + SDL_GetError()
+        );
     }
 
     return std::vector<const char*>(names, names + count);
@@ -49,7 +51,7 @@ Surface::Surface(const Instance& instance, SDL_Window* const window)
     load(mInstance, mGetPresentModes, "vkGetPhysicalDeviceSurfacePresentModesKHR");
 
     if (!SDL_Vulkan_CreateSurface(window, mInstance, nullptr, &mHandle)) {
-        throw Unsupported(std::string("SDL would not make a Vulkan surface: ") + SDL_GetError());
+        throw Rtx::Unsupported(std::string("SDL would not make a Vulkan surface: ") + SDL_GetError());
     }
 }
 
@@ -126,4 +128,4 @@ std::optional<std::vector<VkPresentModeKHR>> Surface::getPresentModes(const VkPh
     }
     return modes;
 }
-} // namespace Rtx
+} // namespace RtxVulkan

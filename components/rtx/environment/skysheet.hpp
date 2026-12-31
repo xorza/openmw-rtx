@@ -2,7 +2,7 @@
 
 #include <osg/Image>
 
-#include <components/rtx/image/texturewrap.hpp>
+#include <components/pixels/texturewrap.hpp>
 #include <components/rtx/scene/rowhold.hpp>
 #include <components/vfs/pathutil.hpp>
 
@@ -17,6 +17,6 @@ ReadingHold takeSkySheet(
     SceneDesc& scene,
     VFS::Path::NormalizedView path,
     const osg::Image& image,
-    TextureWrap wrap = TextureWrap::Repeat
+    Pixels::TextureWrap wrap = Pixels::TextureWrap::Repeat
 );
 } // namespace Rtx

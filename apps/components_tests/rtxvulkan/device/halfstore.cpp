@@ -12,7 +12,7 @@
 #include <apps/components_tests/rtx/support/halfstep.hpp>
 #include <apps/components_tests/rtxvulkan/support/device/harness.hpp>
 #include <apps/components_tests/rtxvulkan/support/device/hostwritten.hpp>
-#include <components/rtx/common/halffloat.hpp>
+#include <components/common/math/halffloat.hpp>
 #include <components/rtx/shaders/storageformat.h>
 #include <components/rtxvulkan/device/bringup/formats.hpp>
 #include <components/rtxvulkan/device/bringup/physicaldevice.hpp>
@@ -29,7 +29,7 @@
 #include <components/rtxvulkan/shaders/shared/halfmean.h>
 #include <components/rtxvulkan/shaders/shared/halfstore.h>
 
-namespace Rtx {
+namespace RtxVulkan {
 namespace {
 constexpr std::array<VkDescriptorSetLayoutBinding, 5> sBindings{
     VkDescriptorSetLayoutBinding{
@@ -117,7 +117,7 @@ struct RtxHalfStoreTest : Testing::DeviceTest {
         const auto* rounded = static_cast<const float*>(nearest.map());
         for (std::uint32_t at = 0; at < count; ++at) {
             converted.mStored.push_back(texels[static_cast<std::size_t>(at) * 4]);
-            converted.mPacked.push_back(fromHalf(static_cast<std::uint16_t>(words[at] & 0xffffu)));
+            converted.mPacked.push_back(Common::fromHalf(static_cast<std::uint16_t>(words[at] & 0xffffu)));
             converted.mBytes.push_back(pixels[static_cast<std::size_t>(at) * 4]);
             converted.mNearest.push_back(rounded[at]);
         }
@@ -140,7 +140,7 @@ BetweenHalves betweenHalves() {
     for (const float base : { 1.0f, 1024.0f, 0.25f, 0x1p-23f }) {
         for (const float fraction : { 0.25f, 0.5f, 0.75f }) {
             for (const float sign : { 1.0f, -1.0f }) {
-                between.mValues.push_back(sign * (base + fraction * Testing::halfStepAt(base)));
+                between.mValues.push_back(sign * (base + fraction * Rtx::Testing::halfStepAt(base)));
                 between.mBases.push_back(sign * base);
                 between.mFractions.push_back(fraction);
             }
@@ -207,7 +207,7 @@ TEST_F(RtxHalfStoreTest, aPackedHalfLandsBesideItsValueAndNearestHalfOnTheNeares
     ASSERT_EQ(converted.mPacked.size(), between.mValues.size());
     for (std::size_t at = 0; at < between.mValues.size(); ++at) {
         const float base = between.mBases[at];
-        const float above = base + std::copysign(Testing::halfStepAt(std::abs(base)), base);
+        const float above = base + std::copysign(Rtx::Testing::halfStepAt(std::abs(base)), base);
         const float nearest = between.mFractions[at] > 0.5f ? above : base;
         if (driver == VK_DRIVER_ID_NVIDIA_PROPRIETARY) {
             EXPECT_EQ(converted.mPacked[at], nearest)
@@ -263,7 +263,7 @@ TEST_F(RtxHalfStoreTest, aRunningMeanRoundedAtRandomKeepsItsTargetWhereAStoreRou
     const Device& device = getDevice();
     constexpr std::uint32_t count = 4096;
     constexpr std::uint32_t frames = 256;
-    const float target = 1.0f + 0.4f * Testing::halfStepAt(1.0f);
+    const float target = 1.0f + 0.4f * Rtx::Testing::halfStepAt(1.0f);
 
     constexpr std::array<VkDescriptorSetLayoutBinding, 1> bindings{ VkDescriptorSetLayoutBinding{
         Shaders::HALF_MEAN_BIND_HISTORY, VK_DESCRIPTOR_TYPE_STORAGE_IMAGE, 1, VK_SHADER_STAGE_COMPUTE_BIT, nullptr } };
@@ -320,4 +320,4 @@ TEST_F(RtxHalfStoreTest, aRunningMeanRoundedAtRandomKeepsItsTargetWhereAStoreRou
     EXPECT_NEAR(rounded, static_cast<double>(target), 1e-4) << "a mean rounded at random settled at " << rounded;
 }
 } // namespace
-} // namespace Rtx
+} // namespace RtxVulkan

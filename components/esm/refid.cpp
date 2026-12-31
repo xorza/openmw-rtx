@@ -6,7 +6,7 @@
 #include <stdexcept>
 #include <variant>
 
-#include <components/misc/strings/lower.hpp>
+#include <components/common/text/lower.hpp>
 
 #include "serializerefid.hpp"
 
@@ -96,7 +96,7 @@ struct Contains {
 struct SerializeText {
     std::string operator()(ESM::EmptyRefId /*v*/) const { return std::string(); }
 
-    std::string operator()(ESM::StringRefId v) const { return Misc::StringUtils::lowerCase(v.getValue()); }
+    std::string operator()(ESM::StringRefId v) const { return Common::lowerCase(v.getValue()); }
 
     std::string operator()(ESM::FormId v) const { return v.toString(formIdRefIdPrefix); }
 

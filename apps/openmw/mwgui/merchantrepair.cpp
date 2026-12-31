@@ -89,7 +89,7 @@ void MerchantRepair::setPtr(const MWWorld::Ptr& actor) {
     }
 
     std::ranges::stable_sort(items, [](const auto& a, const auto& b) {
-        return Misc::StringUtils::ciLess(std::get<0>(a), std::get<0>(b));
+        return Common::ciLess(std::get<0>(a), std::get<0>(b));
     });
 
     for (const auto& [name, price, ptr] : items) {

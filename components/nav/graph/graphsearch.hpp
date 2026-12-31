@@ -23,7 +23,7 @@
 #include <optional>
 #include <span>
 
-#include <osg/Vec3f>
+#include <glm/vec3.hpp>
 
 #include "polygonref.hpp"
 #include "searchnodes.hpp"
@@ -36,7 +36,7 @@ struct GraphPolygon;
 
 struct GraphPlace {
     PolygonRef mPolygon = PolygonRef::None;
-    osg::Vec3f mPlace;
+    glm::vec3 mPlace;
 };
 
 /// What a graph is asked, and the memory of its searches. A polygon handed to it is one it answered, of a graph that
@@ -49,13 +49,13 @@ public:
     /// The place nearest to `place` on a polygon `filter` opens, no further off than `reach`. None where there is none,
     /// or `place` or `reach` is not finite.
     std::optional<GraphPlace> findNearest(
-        const osg::Vec3f& place,
-        const osg::Vec3f& reach,
+        const glm::vec3& place,
+        const glm::vec3& reach,
         const SearchFilter& filter
     ) const;
 
     /// The place on `polygon` nearest to `place`.
-    osg::Vec3f getNearestOn(PolygonRef polygon, const osg::Vec3f& place) const;
+    glm::vec3 getNearestOn(PolygonRef polygon, const glm::vec3& place) const;
 
     std::uint8_t getArea(PolygonRef polygon) const;
 
@@ -71,19 +71,19 @@ public:
     /// The corners of the shortest way over `path`, which `findPath` answered: where it starts, where it turns, where
     /// the area under it changes and where it ends. How many, no more than `into` holds.
     std::size_t findCorners(
-        const osg::Vec3f& from,
-        const osg::Vec3f& to,
+        const glm::vec3& from,
+        const glm::vec3& to,
         std::span<const PolygonRef> path,
-        std::span<osg::Vec3f> into
+        std::span<glm::vec3> into
     ) const;
 
     /// The place nearest to `to` on the last polygon a straight line there gets to. It crosses no more of them than a
     /// search looks at. None where `to` is not finite.
-    std::optional<osg::Vec3f> raycast(const GraphPlace& from, const osg::Vec3f& to, const SearchFilter& filter) const;
+    std::optional<glm::vec3> raycast(const GraphPlace& from, const glm::vec3& to, const SearchFilter& filter) const;
 
     /// A place on one of the polygons that are joined to `around` within `radius` of it, any as likely as another. None
     /// where `radius` is below nought or not finite. `random` answers from nought to one.
-    std::optional<osg::Vec3f> findRandomNear(
+    std::optional<glm::vec3> findRandomNear(
         const GraphPlace& around,
         float radius,
         const SearchFilter& filter,
@@ -96,8 +96,8 @@ public:
 private:
     /// What two polygons share, as seen from the first.
     struct Portal {
-        osg::Vec3f mLeft;
-        osg::Vec3f mRight;
+        glm::vec3 mLeft;
+        glm::vec3 mRight;
     };
 
     const TileGraph& mGraph;
@@ -111,6 +111,6 @@ private:
     Portal getPortal(PolygonRef from, PolygonRef to) const;
 
     /// `place`, or the nearest on the outline of `polygon` where it is not over that.
-    osg::Vec3f clampTo(PolygonRef polygon, const osg::Vec3f& place) const;
+    glm::vec3 clampTo(PolygonRef polygon, const glm::vec3& place) const;
 };
 } // namespace Nav

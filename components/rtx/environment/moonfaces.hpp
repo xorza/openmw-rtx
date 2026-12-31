@@ -5,6 +5,7 @@
 
 #include <components/rtx/scene/rowhold.hpp>
 #include <components/rtx/world/moon.hpp>
+#include <components/sky/moon.hpp>
 #include <components/vfs/pathutil.hpp>
 
 namespace Resource {
@@ -17,8 +18,8 @@ class SceneDesc;
 
 /// The painted face of `moon`, as the content files name it: what `addMoonFaces` reads and what
 /// the game preloads, from this one answer.
-constexpr VFS::Path::NormalizedView moonFaceOf(const Moon moon) {
-    constexpr std::array<VFS::Path::NormalizedView, sMoonCount> faces{
+constexpr VFS::Path::NormalizedView moonFaceOf(const Sky::Moon moon) {
+    constexpr std::array<VFS::Path::NormalizedView, Sky::sMoonCount> faces{
         VFS::Path::NormalizedView("textures/tx_masser_full.dds"),
         VFS::Path::NormalizedView("textures/tx_secunda_full.dds"),
     };

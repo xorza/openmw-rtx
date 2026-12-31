@@ -6,7 +6,7 @@
 #include <osg/MatrixTransform>
 #include <osg/NodeVisitor>
 
-#include <components/misc/strings/algorithm.hpp>
+#include <components/common/text/algorithm.hpp>
 
 // Commonly used scene graph visitors
 namespace SceneUtil {
@@ -41,11 +41,7 @@ public:
     std::vector<osg::Node*> mFoundNodes;
 };
 
-using NodeMap = std::unordered_map<
-    std::string,
-    osg::ref_ptr<osg::MatrixTransform>,
-    Misc::StringUtils::CiHash,
-    Misc::StringUtils::CiEqual>;
+using NodeMap = std::unordered_map<std::string, osg::ref_ptr<osg::MatrixTransform>, CiHash, CiEqual>;
 
 /// Maps names to nodes
 class NodeMapVisitor : public osg::NodeVisitor {

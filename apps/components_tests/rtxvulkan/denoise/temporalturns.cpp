@@ -5,7 +5,7 @@
 
 #include <components/rtxvulkan/denoise/temporalturns.hpp>
 
-namespace Rtx {
+namespace RtxVulkan {
 namespace {
 TemporalFlags flags(const bool accumulate, const bool sky, const bool lamps, const bool specular, const bool pane) {
     return TemporalFlags{ { accumulate, sky, lamps, specular, pane, accumulate } };
@@ -92,4 +92,4 @@ TEST(RtxTemporalTurnsTest, parityAlternatesAndAFilterIsFreshAfterAFrameItDidNotR
     }
 }
 } // namespace
-} // namespace Rtx
+} // namespace RtxVulkan

@@ -15,14 +15,14 @@
 
 #include <osg/GL>
 #include <osg/Image>
-#include <osg/Vec4f>
+#include <osg/Vec4>
 
+#include <components/common/language/result.hpp>
 #include <components/debug/debuglog.hpp>
-#include <components/misc/result.hpp>
-#include <components/rtx/image/blockdecode.hpp>
+#include <components/pixels/blockdecode.hpp>
+#include <components/pixels/textureformat.hpp>
 #include <components/rtx/image/imagedescription.hpp>
 #include <components/rtx/image/texturedata.hpp>
-#include <components/rtx/image/textureformat.hpp>
 
 namespace MyGUIRtx {
 namespace {
@@ -36,23 +36,23 @@ struct ByteLayout {
 /// The byte formats the game hands a picture in, each read as GL samples it: the colour as
 /// stored, a luminance three times, and an alpha of one where the format holds none — an X8
 /// file's spare byte among them. Nothing for any other format.
-std::optional<ByteLayout> byteLayoutOf(const Rtx::TextureFormat format) {
+std::optional<ByteLayout> byteLayoutOf(const Pixels::TextureFormat format) {
     switch (format) {
-        case Rtx::TextureFormat::Rgba8Srgb:
+        case Pixels::TextureFormat::Rgba8Srgb:
             return ByteLayout{ .mBytes = 4, .mFrom = { 0, 1, 2, 3 } };
-        case Rtx::TextureFormat::Bgra8Srgb:
+        case Pixels::TextureFormat::Bgra8Srgb:
             return ByteLayout{ .mBytes = 4, .mFrom = { 2, 1, 0, 3 } };
-        case Rtx::TextureFormat::Xbgr8:
+        case Pixels::TextureFormat::Xbgr8:
             return ByteLayout{ .mBytes = 4, .mFrom = { 0, 1, 2, -1 } };
-        case Rtx::TextureFormat::Xrgb8:
+        case Pixels::TextureFormat::Xrgb8:
             return ByteLayout{ .mBytes = 4, .mFrom = { 2, 1, 0, -1 } };
-        case Rtx::TextureFormat::Rgb8:
+        case Pixels::TextureFormat::Rgb8:
             return ByteLayout{ .mBytes = 3, .mFrom = { 0, 1, 2, -1 } };
-        case Rtx::TextureFormat::Bgr8:
+        case Pixels::TextureFormat::Bgr8:
             return ByteLayout{ .mBytes = 3, .mFrom = { 2, 1, 0, -1 } };
-        case Rtx::TextureFormat::Luminance:
+        case Pixels::TextureFormat::Luminance:
             return ByteLayout{ .mBytes = 1, .mFrom = { 0, 0, 0, -1 } };
-        case Rtx::TextureFormat::LuminanceAlpha:
+        case Pixels::TextureFormat::LuminanceAlpha:
             return ByteLayout{ .mBytes = 2, .mFrom = { 0, 0, 0, 1 } };
         default:
             return std::nullopt;
@@ -100,8 +100,9 @@ void SlotTexture::sendImage(const osg::Image& image) {
 
 void SlotTexture::fillWith(const osg::Image& image, std::uint8_t* into) const {
     const std::size_t bytes = static_cast<std::size_t>(mWidth) * static_cast<std::size_t>(mHeight) * 4;
-    const Rtx::TextureFormat format = Rtx::readFormat(image, Rtx::TextureEncoding::Colour);
-    if (format == Rtx::TextureFormat::Rgba8Srgb && image.isDataContiguous() && image.getTotalSizeInBytes() == bytes) {
+    const Pixels::TextureFormat format = Pixels::readFormat(image, Pixels::Transfer::Srgb);
+    if (format == Pixels::TextureFormat::Rgba8Srgb && image.isDataContiguous()
+        && image.getTotalSizeInBytes() == bytes) {
         std::memcpy(into, image.data(), bytes);
     } else if (const std::optional<ByteLayout> layout = byteLayoutOf(format)) {
         // Byte by byte, a row at a time for a row the image pads: `getColor` is a call and a
@@ -114,7 +115,7 @@ void SlotTexture::fillWith(const osg::Image& image, std::uint8_t* into) const {
                 }
             }
         }
-    } else if (Rtx::isWidened(format)) {
+    } else if (Pixels::isWidened(format)) {
         // **What the core widens is read as the core widens it**: an old mod's sixteen-bit
         // packed words and the wider loose channels, of which `getColor` reads none of the
         // packed ones and draws them white. RGBA8, rows tight, as the slot holds them.
@@ -129,15 +130,15 @@ void SlotTexture::fillWith(const osg::Image& image, std::uint8_t* into) const {
             Log(Debug::Warning) << "The interface texture \"" << mName << "\" is drawn blank: "
                                 << (described.isOk() ? "its finest level is short" : described.error());
         }
-    } else if (const Rtx::TextureFormat blocked
-        = format != Rtx::TextureFormat::Unnamed ? format : Rtx::readFormat(image, Rtx::TextureEncoding::Data);
-        blocked != Rtx::TextureFormat::Unnamed
-        && Rtx::decodeBlocks(
+    } else if (const Pixels::TextureFormat blocked
+        = format != Pixels::TextureFormat::Unnamed ? format : Pixels::readFormat(image, Pixels::Transfer::Linear);
+        blocked != Pixels::TextureFormat::Unnamed
+        && Pixels::decodeBlocks(
             blocked,
             std::as_bytes(
                 std::span(
                     image.data(),
-                    Rtx::layoutOf(blocked).levelBytes(
+                    Pixels::layoutOf(blocked).levelBytes(
                         static_cast<std::uint32_t>(mWidth), static_cast<std::uint32_t>(mHeight)
                     )
                 )
@@ -154,7 +155,7 @@ void SlotTexture::fillWith(const osg::Image& image, std::uint8_t* into) const {
         }
         for (std::int32_t y = 0; y < mHeight; ++y) {
             for (std::int32_t x = 0; x < mWidth; ++x, into += 4) {
-                const osg::Vec4f colour = image.getColor(static_cast<std::uint32_t>(x), static_cast<std::uint32_t>(y));
+                const osg::Vec4 colour = image.getColor(static_cast<std::uint32_t>(x), static_cast<std::uint32_t>(y));
                 into[0] = static_cast<std::uint8_t>(std::lround(std::clamp(colour.r(), 0.f, 1.f) * 255.f));
                 into[1] = static_cast<std::uint8_t>(std::lround(std::clamp(colour.g(), 0.f, 1.f) * 255.f));
                 into[2] = static_cast<std::uint8_t>(std::lround(std::clamp(colour.b(), 0.f, 1.f) * 255.f));

@@ -8,7 +8,7 @@
 #include "skinpass.hpp"
 #include "toplevelpackpass.hpp"
 
-namespace Rtx {
+namespace RtxVulkan {
 class Device;
 
 /// What every scene is built and placed with, whichever it is, the doll's and the maps'
@@ -30,4 +30,4 @@ struct ScenePasses {
     TexturePasses mTextures;
     GroundCompositePass mGround;
 };
-} // namespace Rtx
+} // namespace RtxVulkan

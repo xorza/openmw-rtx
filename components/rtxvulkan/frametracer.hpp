@@ -7,13 +7,13 @@
 #include <vulkan/vulkan_core.h>
 
 #include <components/rtx/frame/renderprofile.hpp>
-#include <components/rtx/options/upscale.hpp>
 #include <components/rtx/renderer/renderer.hpp>
 #include <components/rtxvulkan/device/memory/imagearena.hpp>
 #include <components/rtxvulkan/trace/tracechain.hpp>
 #include <components/rtxvulkan/upscale/upscaler.hpp>
+#include <components/upscaling/upscaling.hpp>
 
-namespace Rtx {
+namespace RtxVulkan {
 class Device;
 struct TracePasses;
 
@@ -33,12 +33,17 @@ public:
     struct Shape {
         ChainShape mChain;
         VkExtent2D mOutput{};
-        Upscale mUpscale{};
+        Upscaling::Upscale mUpscale{};
         std::uint32_t mBounceRays = 1;
     };
 
     /// The shape of a frame traced at `render` and shown at `output` under `profile`, beside `upscaler`.
-    static Shape shapeOf(VkExtent2D render, VkExtent2D output, const RenderProfile& profile, const Upscaler& upscaler);
+    static Shape shapeOf(
+        VkExtent2D render,
+        VkExtent2D output,
+        const Rtx::RenderProfile& profile,
+        const Upscaler& upscaler
+    );
 
     /// What a frame of `shape` uses inside one stretch of it, which its arena places: the chain's shared
     /// images, then the upscaler's where the mode upscales.
@@ -107,4 +112,4 @@ private:
 
     TraceChain mChain;
 };
-} // namespace Rtx
+} // namespace RtxVulkan

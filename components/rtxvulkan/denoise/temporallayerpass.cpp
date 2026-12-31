@@ -9,7 +9,7 @@
 #include <components/rtxvulkan/pipeline/dispatch.hpp>
 #include <components/rtxvulkan/shaders/shared/historyclamp.h>
 
-namespace Rtx {
+namespace RtxVulkan {
 namespace {
 constexpr std::array<VkDescriptorSetLayoutBinding, Shaders::TEMPORAL_LAYER_BINDINGS> sBindings
     = computeBindings<Shaders::TEMPORAL_LAYER_BINDINGS>(VK_DESCRIPTOR_TYPE_STORAGE_IMAGE);
@@ -19,15 +19,15 @@ constexpr std::array<VkDescriptorSetLayoutBinding, Shaders::TEMPORAL_LAYER_BINDI
 constexpr std::array<TemporalLayerRow, 2> sRows{ {
     { .mModule = "specular.comp.spv",
         .mName = "specular",
-        .mSampled = Channel::Specular,
-        .mSurface = Channel::Surface,
-        .mMotion = Channel::Motion,
+        .mSampled = Rtx::Channel::Specular,
+        .mSurface = Rtx::Channel::Surface,
+        .mMotion = Rtx::Channel::Motion,
         .mClampLayer = Shaders::HISTORY_CLAMP_GLOSSY },
     { .mModule = "pane.comp.spv",
         .mName = "pane",
-        .mSampled = Channel::Pane,
-        .mSurface = Channel::PaneSurface,
-        .mMotion = Channel::PaneMotion,
+        .mSampled = Rtx::Channel::Pane,
+        .mSurface = Rtx::Channel::PaneSurface,
+        .mMotion = Rtx::Channel::PaneMotion,
         .mClampLayer = Shaders::HISTORY_CLAMP_PANE },
 } };
 } // namespace
@@ -43,7 +43,7 @@ void TemporalLayerPass::record(
     const GBuffer& buffer,
     const DenoiseFrame& frame
 ) const {
-    const Shaders::Camera& camera = frame.mSampled.mEyes.mWorld;
+    const Rtx::Shaders::Camera& camera = frame.mSampled.mEyes.mWorld;
     assert(images.mMean.getWidth() >= camera.mWidth);
     assert(images.mMean.getHeight() >= camera.mHeight);
 
@@ -66,4 +66,4 @@ void TemporalLayerPass::record(
         Groups::covering(camera.mWidth, camera.mHeight, Shaders::TEMPORAL_LAYER_WORKGROUP)
     );
 }
-} // namespace Rtx
+} // namespace RtxVulkan

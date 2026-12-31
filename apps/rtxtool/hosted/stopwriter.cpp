@@ -10,9 +10,9 @@
 #include <string_view>
 #include <vector>
 
+#include <glm/vec2.hpp>
+#include <glm/vec3.hpp>
 #include <osg/Image>
-#include <osg/Vec2f>
-#include <osg/Vec3f>
 
 #include <apps/openmw/mwbase/environment.hpp>
 #include <apps/openmw/mwbase/world.hpp>
@@ -28,13 +28,15 @@
 #include <apps/rtxtool/model/pictureshelf.hpp>
 #include <apps/rtxtool/model/runrecord.hpp>
 #include <apps/rtxtool/model/scenereport.hpp>
+#include <components/common/containers/rowindex.hpp>
+#include <components/common/language/result.hpp>
+#include <components/convert/convert.hpp>
 #include <components/esm/refid.hpp>
 #include <components/esm3/loadnpc.hpp>
 #include <components/files/conversion.hpp>
-#include <components/misc/result.hpp>
-#include <components/misc/worldposition.hpp>
-#include <components/rtx/common/index.hpp>
-#include <components/rtx/options/frameextents.hpp>
+#include <components/measures/worldposition.hpp>
+#include <components/rtx/base/frameextents.hpp>
+#include <components/rtx/base/index.hpp>
 #include <components/rtx/renderer/renderer.hpp>
 #include <components/rtx/scene/material.hpp>
 #include <components/rtx/scene/mesh.hpp>
@@ -253,9 +255,8 @@ void StopWriter::writeMapTile(const Writing& into, const std::filesystem::path& 
     // what a stop writes is that picture, found by the renderer that drew it as the one taken straight down over
     // where the player stands.
     const MWWorld::Ptr player = MWBase::Environment::get().getWorld()->getPlayerPtr();
-    const osg::Vec3f standing = player.getRefData().getPosition().asVec3();
-    MWRender::TracedView* tile
-        = into.mContext.mRenderer.getViews().findWorldView(osg::Vec2f(standing.x(), standing.y()));
+    const glm::vec3 standing = Convert::toGlm(player.getRefData().getPosition().asVec3());
+    MWRender::TracedView* tile = into.mContext.mRenderer.getViews().findWorldView(glm::vec2(standing.x, standing.y));
 
     const osg::Image* drawn = nullptr;
     if (tile != nullptr) {
@@ -319,12 +320,12 @@ void StopWriter::reportFound(const Writing& into, const std::string& needle) {
     std::uint32_t met = 0;
     scene.placements().forEachPlaced([&](Rtx::PlacementIndex, const Rtx::PlacementRow& row) {
         const Rtx::MeshInstance& instance = row.mInstance;
-        if (instance.mMaterial == Rtx::sNoRow) {
+        if (instance.mMaterial == sNoRow) {
             return;
         }
 
         const Rtx::Material& material = scene.materials().getRows()[instance.mMaterial];
-        if (material.mDiffuse == Rtx::sNoRow) {
+        if (material.mDiffuse == sNoRow) {
             return;
         }
 
@@ -333,7 +334,7 @@ void StopWriter::reportFound(const Writing& into, const std::string& needle) {
             return;
         }
 
-        const Misc::WorldPosition& at = instance.mTransform.getTrans();
+        const Measures::WorldPosition& at = instance.mTransform.getTrans();
         into.mRecord.note(std::format("  {:.0f}, {:.0f}, {:.0f}   {}\n", at.x(), at.y(), at.z(), path));
         ++met;
     });

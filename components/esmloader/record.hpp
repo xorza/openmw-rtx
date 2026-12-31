@@ -4,8 +4,8 @@
 #include <utility>
 #include <vector>
 
+#include <components/common/containers/algorithm.hpp>
 #include <components/esm3/loadcell.hpp>
-#include <components/misc/algorithm.hpp>
 
 namespace EsmLoader {
 template <class T>
@@ -28,7 +28,7 @@ inline std::vector<T> prepareRecords(Records<T>& records, const GetKey& getKey) 
     const auto equalByKey = [&](const auto& l, const auto& r) { return getKey(l) == getKey(r); };
     std::stable_sort(records.begin(), records.end(), greaterByKey);
     std::vector<T> result;
-    Misc::forEachUnique(records.rbegin(), records.rend(), equalByKey, [&](const auto& v) {
+    Common::forEachUnique(records.rbegin(), records.rend(), equalByKey, [&](const auto& v) {
         if (!v.mDeleted) {
             result.emplace_back(std::move(v.mValue));
         }

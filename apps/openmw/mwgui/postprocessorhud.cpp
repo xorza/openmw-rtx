@@ -25,10 +25,10 @@
 #include <apps/openmw/mwbase/windowmanager.hpp>
 #include <apps/openmw/mwbase/world.hpp>
 #include <apps/openmw/mwrender/postprocessor.hpp>
+#include <components/common/text/utf8stream.hpp>
 #include <components/files/configurationmanager.hpp>
 #include <components/fx/technique.hpp>
 #include <components/fx/widgets.hpp>
-#include <components/misc/utf8stream.hpp>
 #include <components/settings/settings.hpp>
 #include <components/widgets/box.hpp>
 

@@ -20,8 +20,8 @@ told of the sky, the air and the water.
   step's advance rounded to the grid.
 - **A reference owns its place** (`MWWorld::RefData::getWorldPosition`), as large worlds in Unreal and Godot keep every
   transform in doubles, and its record's floats are narrowed from it.
-- **A world position is `Misc::WorldPosition`, a point and no vector**, as `std::chrono::time_point` stands beside
-  `duration`, so nothing narrows it unasked. Refused: `Misc::StrongTypedef`, which converts back; the movement solver's
+- **A world position is `Measures::WorldPosition`, a point and no vector**, as `std::chrono::time_point` stands beside
+  `duration`, so nothing narrows it unasked. Refused: a strong typedef that converts back; the movement solver's
   own arithmetic, rewritten against every merge; a second type for a place about a scene's origin, which is every float
   the device takes.
 - **A row is laid about the corner nearest its own place** (`InstanceRecord::mAbout`), as Unreal's tile and offset, and
@@ -35,7 +35,7 @@ told of the sky, the air and the water.
   which moves with an actor.
 - **A vertex's normal and colour are packed for the device once** *(user)*: an octahedral normal with a "present" bit,
   the colour in half floats. Refused: `SNORM` normals with no "none"; `UNORM` colours that clamp.
-- **The tables a world fills and empties cell by cell are steady maps** (`Rtx::SteadyMap`), never rehashed on a frame.
+- **The tables a world fills and empties cell by cell are steady maps** (`SteadyMap`), never rehashed on a frame.
   Refused: Boost's open-addressing maps, which rehash a table short of its room; a node map, an allocation an insert; a
   dependency for it *(user)*.
 - **A mesh's runs stand where they were placed** (`RunAllocator`).

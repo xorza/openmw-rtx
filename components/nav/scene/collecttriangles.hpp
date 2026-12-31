@@ -3,7 +3,7 @@
 #include <cstdint>
 #include <vector>
 
-#include <osg/Vec2d>
+#include <glm/vec2.hpp>
 #include <osg/Vec2i>
 
 #include <components/nav/types/heightfieldshape.hpp>
@@ -24,7 +24,7 @@ struct CellLand {
 void collectTriangles(
     const ShapePart& part,
     const TileBounds& box,
-    const osg::Vec2d& corner,
+    const glm::dvec2& corner,
     std::vector<GroundTriangle>& triangles
 );
 
@@ -33,7 +33,7 @@ void collectTriangles(
 void collectTriangles(
     const CellLand& land,
     const TileBounds& box,
-    const osg::Vec2d& corner,
+    const glm::dvec2& corner,
     std::vector<GroundTriangle>& triangles
 );
 } // namespace Nav

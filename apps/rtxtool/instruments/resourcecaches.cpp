@@ -9,10 +9,10 @@
 #include <osg/Stats>
 #include <osg/ref_ptr>
 
+#include <components/common/bytes/mebibytes.hpp>
 #include <components/nav/navigator/stats.hpp>
 #include <components/resource/cachebudget.hpp>
 #include <components/resource/resourcesystem.hpp>
-#include <components/rtx/common/mebibytes.hpp>
 
 namespace RtxTool {
 namespace {
@@ -133,7 +133,7 @@ std::string describeCaches(const CachesHeld& held, const CacheAsks& asked) {
         out += std::format(
             "{} loaded {} ({} again) of {} asks, {} waited on a load in flight, holds {:.1f} MiB; ", cache.mName,
             cache.mLoaded, cache.mReloaded, cache.mAsks, cache.mCoalesced,
-            Rtx::mebibytes(holds == held.mResources.end() ? 0 : holds->mBytes)
+            Common::mebibytes(holds == held.mResources.end() ? 0 : holds->mBytes)
         );
     }
     if (out.empty()) {
@@ -145,8 +145,8 @@ std::string describeCaches(const CachesHeld& held, const CacheAsks& asked) {
             "{:.1f} MiB in {}; together {:.1f} MiB of a budget of {:.1f} MiB, {} looks for room "
             "finding all in use",
             asked.mNavigatorFound, asked.mNavigatorAsks, asked.mNavigatorBuilt, asked.mNavigatorPacksLoaded,
-            asked.mNavigatorPacksReloaded, Rtx::mebibytes(held.mNavigatorBytes), held.mNavigatorPacks,
-            Rtx::mebibytes(held.mBudgetHeld), Rtx::mebibytes(held.mBudgetBytes), asked.mStarvedLooks
+            asked.mNavigatorPacksReloaded, Common::mebibytes(held.mNavigatorBytes), held.mNavigatorPacks,
+            Common::mebibytes(held.mBudgetHeld), Common::mebibytes(held.mBudgetBytes), asked.mStarvedLooks
         );
 }
 } // namespace RtxTool

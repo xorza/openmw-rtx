@@ -2,8 +2,7 @@
 
 #include <vector>
 
-#include <osg/Vec2d>
-#include <osg/Vec2f>
+#include <glm/vec2.hpp>
 #include <vulkan/vulkan_core.h>
 
 #include <components/rtx/frame/reconstruction.hpp>
@@ -19,16 +18,19 @@
 #include "ripplepass.hpp"
 #include "wavepass.hpp"
 
-namespace Rtx::Testing {
+namespace Rtx {
+class SceneDesc;
+} // namespace Rtx
+
+namespace RtxVulkan::Testing {
 class RendererProbe;
 }
 
-namespace Rtx {
+namespace RtxVulkan {
 class DescriptorWrites;
 class Device;
 class DeviceScene;
 class GpuTimer;
-class SceneDesc;
 class Uploads;
 struct TraceSubject;
 
@@ -38,7 +40,7 @@ struct TraceSubject;
 class TraceMedia {
 public:
     /// @param fog the fog's field, `sFogNoise` unless a test states another.
-    TraceMedia(const Device& device, FogField fog);
+    TraceMedia(const Device& device, Rtx::FogField fog);
 
     /// Writes the media's bindings into a trace's push, in the table's order: the sea's tiles
     /// and their curvature, the fog's field, and the wake and its curvature. Sampled from
@@ -50,7 +52,7 @@ public:
     /// built them rather than a second statement of the same table: each tile's width and
     /// texel, the sea's slope and its curvature, whole and as each level resolves it; and where on each
     /// tile the `origin` of the scene the frame is traced against lies, on the heading `described` holds.
-    void describeFrame(const SceneOrigin& origin, Shaders::VisibilityConstants& described) const;
+    void describeFrame(const Rtx::SceneOrigin& origin, Rtx::Shaders::VisibilityConstants& described) const;
 
     const WavePass& getWaves() const { return mWaves; }
 
@@ -61,7 +63,7 @@ public:
     /// Copies what the world's scene says disturbed the water, at the two places the world's
     /// scene passes through: built and placed. A copy and not a span, because the scene's list
     /// is cleared by the next walk and nothing here would say so.
-    void keepRipples(const SceneDesc& scene);
+    void keepRipples(const Rtx::SceneDesc& scene);
 
     /// Drops the wake, for a world that was replaced rather than moved through.
     void resetRipples() { mRipples.reset(); }
@@ -75,7 +77,7 @@ public:
         VkCommandBuffer commands,
         Uploads& uploads,
         FrameSlot slot,
-        const osg::Vec2d& eye,
+        const glm::dvec2& eye,
         double waterSeconds,
         GpuTimer* timer
     );
@@ -86,11 +88,11 @@ public:
     /// Outside the trace's zone, because the sea is a function of the clock and of nothing the camera does.
     ///
     /// @param timer null where the run is not being timed.
-    void synthesiseSea(VkCommandBuffer commands, const osg::Vec2f& seconds, GpuTimer* timer);
+    void synthesiseSea(VkCommandBuffer commands, const glm::vec2& seconds, GpuTimer* timer);
 
     /// Tells `sampled` where the wake's field lies in the space of the scene about `origin`, as the last step
     /// left it.
-    void placeRipples(const SceneOrigin& origin, Shaders::VisibilityConstants& sampled) const;
+    void placeRipples(const Rtx::SceneOrigin& origin, Rtx::Shaders::VisibilityConstants& sampled) const;
 
 private:
     /// Draws another sea or another fog field under a renderer that stands, which the game never does: its sea
@@ -101,11 +103,11 @@ private:
     RipplePass mRipples;
 
     /// Refilled and never freed.
-    std::vector<RippleImpulse> mImpulses;
+    std::vector<Rtx::RippleImpulse> mImpulses;
 
     /// Drawn once for the life of the device. Nothing about it turns on the weather or the cell
     /// — those decide the extinction and the layer's height, which are numbers the shader
     /// already has.
     FogTile mFog;
 };
-} // namespace Rtx
+} // namespace RtxVulkan

@@ -9,7 +9,7 @@
 #include <string>
 #include <string_view>
 
-namespace Rtx {
+namespace RtxVulkan {
 /// One of the forms a driver gives an executable of a pipeline in, as text: its name and what it
 /// says it is, as `VkPipelineExecutableInternalRepresentationKHR` holds them — RADV's NIR, its
 /// compiler's own IR and the instructions the card runs.
@@ -63,4 +63,4 @@ private:
     std::mutex mLock;
     std::map<std::string, std::uint32_t, std::less<>> mClaimed;
 };
-} // namespace Rtx
+} // namespace RtxVulkan

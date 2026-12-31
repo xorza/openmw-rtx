@@ -6,7 +6,7 @@
 #include <string>
 #include <vector>
 
-#include <components/misc/strings/algorithm.hpp>
+#include <components/common/text/algorithm.hpp>
 
 namespace Files {
 using PathContainer = std::vector<std::filesystem::path>;
@@ -18,7 +18,7 @@ using PathContainer = std::vector<std::filesystem::path>;
 /// with the higher priority is used.
 class MultiDirCollection {
 public:
-    using TContainer = std::map<std::string, std::filesystem::path, Misc::StringUtils::CiComp>;
+    using TContainer = std::map<std::string, std::filesystem::path, CiComp>;
     using TIter = TContainer::const_iterator;
 
 private:

@@ -46,10 +46,10 @@
 #include <components/esm3/esmreader.hpp>
 #include <components/esm3/esmwriter.hpp>
 #include <components/fontloader/interfacefonts.hpp>
+#include <components/framing/presentation.hpp>
 #include <components/l10n/manager.hpp>
 #include <components/lua_ui/util.hpp>
 #include <components/lua_ui/widget.hpp>
-#include <components/misc/presentation.hpp>
 #include <components/myguiplatform/guirendermanager.hpp>
 #include <components/myguiplatform/myguiplatform.hpp>
 #include <components/myguiplatform/scalinglayer.hpp>
@@ -1159,7 +1159,7 @@ void WindowManager::onRetrieveTag(const MyGUI::UString& tag, MyGUI::UString& res
         return;
     } else {
         std::vector<std::string> split;
-        Misc::StringUtils::split(tagView, split, ":");
+        Common::split(tagView, split, ":");
 
         L10n::Manager& l10nManager = *MWBase::Environment::get().getL10nManager();
 

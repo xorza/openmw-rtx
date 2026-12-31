@@ -11,11 +11,11 @@
 #include <apps/openmw/mwphysics/raycasting.hpp>
 #include <apps/openmw/mwworld/class.hpp>
 #include <apps/openmw/mwworld/esmstore.hpp>
+#include <components/common/math/mathutil.hpp>
+#include <components/common/random/rng.hpp>
+#include <components/convert/convert.hpp>
+#include <components/esm/coordinateconverter.hpp>
 #include <components/esm3/aisequence.hpp>
-#include <components/misc/coordinateconverter.hpp>
-#include <components/misc/mathutil.hpp>
-#include <components/misc/pathgridutils.hpp>
-#include <components/misc/rng.hpp>
 #include <components/nav/navigator/queries.hpp>
 #include <components/nav/types/agentbounds.hpp> // IWYU pragma: keep: completes what the world returns
 #include <components/sceneutil/positionattitudetransform.hpp>
@@ -27,6 +27,7 @@
 #include "creaturestats.hpp"
 #include "movement.hpp"
 #include "pathgrid.hpp"
+#include "pathgridutils.hpp"
 #include "steering.hpp"
 #include "weapontype.hpp"
 
@@ -203,7 +204,7 @@ bool AiCombat::execute(
     }
     storage.mActionCooldown -= duration;
 
-    if (storage.mReaction.update(duration) == Misc::TimerStatus::Waiting) {
+    if (storage.mReaction.update(duration) == MWMechanics::TimerStatus::Waiting) {
         return false;
     }
 
@@ -393,12 +394,12 @@ void MWMechanics::AiCombat::updateFleeing(
 
                 if (pathgrid != nullptr && !pathgrid->mPoints.empty() && !actor.getClass().isPureWaterCreature(actor)) {
                     ESM::Pathgrid::PointList points;
-                    const Misc::CoordinateConverter coords = Misc::makeCoordinateConverter(*storage.mCell->getCell());
+                    const ESM::CoordinateConverter coords = ESM::makeCoordinateConverter(*storage.mCell->getCell());
 
                     osg::Vec3f localPos = actor.getRefData().getPosition().asVec3();
                     coords.toLocal(localPos);
 
-                    const std::size_t closestPointIndex = Misc::getClosestPoint(*pathgrid, localPos);
+                    const std::size_t closestPointIndex = MWMechanics::getClosestPoint(*pathgrid, localPos);
                     for (std::size_t i = 0; i < pathgrid->mPoints.size(); i++) {
                         if (i != closestPointIndex
                             && getPathGridGraph(pathgrid).isPointConnected(closestPointIndex, i)) {
@@ -408,7 +409,7 @@ void MWMechanics::AiCombat::updateFleeing(
 
                     if (!points.empty()) {
                         auto& prng = MWBase::Environment::get().getWorld()->getPrng();
-                        ESM::Pathgrid::Point dest = points[Misc::Rng::rollDice(points.size(), prng)];
+                        ESM::Pathgrid::Point dest = points[Common::Rng::rollDice(points.size(), prng)];
                         coords.toWorld(dest);
 
                         state = AiCombatStorage::FleeState_RunToDestination;
@@ -452,9 +453,7 @@ void MWMechanics::AiCombat::updateFleeing(
             float dist
                 = (actor.getRefData().getPosition().asVec3() - target.getRefData().getPosition().asVec3()).length();
             if ((dist > fFleeDistance && !storage.mLOS)
-                || pathTo(
-                    actor, Misc::Convert::makeOsgVec3f(storage.mFleeDest), duration, supportedMovementDirections
-                )) {
+                || pathTo(actor, Convert::makeOsgVec3f(storage.mFleeDest), duration, supportedMovementDirections)) {
                 state = AiCombatStorage::FleeState_Idle;
             }
         } break;
@@ -464,12 +463,12 @@ void MWMechanics::AiCombat::updateFleeing(
 void AiCombat::updateActorsMovement(const MWWorld::Ptr& actor, float duration, AiCombatStorage& storage) {
     // apply combat movement
     float deltaAngle = storage.mMovement.mRotation[2] - actor.getRefData().getPosition().rot[2];
-    osg::Vec2f movement
-        = Misc::rotateVec2f(osg::Vec2f(storage.mMovement.mPosition[0], storage.mMovement.mPosition[1]), -deltaAngle);
+    const glm::vec2 movement
+        = Common::rotateVec2f(glm::vec2(storage.mMovement.mPosition[0], storage.mMovement.mPosition[1]), -deltaAngle);
 
     MWMechanics::Movement& actorMovementSettings = actor.getClass().getMovementSettings(actor);
-    actorMovementSettings.mPosition[0] = movement.x();
-    actorMovementSettings.mPosition[1] = movement.y();
+    actorMovementSettings.mPosition[0] = movement.x;
+    actorMovementSettings.mPosition[1] = movement.y;
     actorMovementSettings.mPosition[2] = storage.mMovement.mPosition[2];
 
     rotateActorOnAxis(actor, 2, actorMovementSettings, storage);
@@ -532,24 +531,24 @@ void AiCombatStorage::startCombatMove(
     float rangeAttackOfTarget = ActionWeapon(targetWeapon).getCombatRange(targetUsesRanged);
 
     if (static_cast<bool>(mMovement.mPosition[0])) {
-        mTimerCombatMove = 0.1f + 0.1f * Misc::Rng::rollClosedProbability(prng);
+        mTimerCombatMove = 0.1f + 0.1f * Common::Rng::rollClosedProbability(prng);
         mCombatMove = true;
     }
     // dodge movements (for NPCs and bipedal creatures)
     // Note: do not use for ranged combat yet since in couple with back up behaviour can move actor out of cliff
     else if (actor.getClass().isBipedal(actor) && !isDistantCombat) {
         float moveDuration = 0;
-        double angleToTarget = Misc::normalizeAngle(mMovement.mRotation[2] - actor.getRefData().getPosition().rot[2]);
+        double angleToTarget = Common::normalizeAngle(mMovement.mRotation[2] - actor.getRefData().getPosition().rot[2]);
         // Apply a big side step if enemy tries to get around and come from behind.
         // Otherwise apply a random side step (kind of dodging) with some probability
         // if actor is within range of target's weapon.
         if (std::abs(angleToTarget) > osg::PI / 4) {
             moveDuration = 0.2f;
-        } else if (distToTarget <= rangeAttackOfTarget && Misc::Rng::rollClosedProbability(prng) < 0.25) {
-            moveDuration = 0.1f + 0.1f * Misc::Rng::rollClosedProbability(prng);
+        } else if (distToTarget <= rangeAttackOfTarget && Common::Rng::rollClosedProbability(prng) < 0.25) {
+            moveDuration = 0.1f + 0.1f * Common::Rng::rollClosedProbability(prng);
         }
         if (moveDuration > 0) {
-            mMovement.mPosition[0] = Misc::Rng::rollProbability(prng) < 0.5 ? 1.0f : -1.0f; // to the left/right
+            mMovement.mPosition[0] = Common::Rng::rollProbability(prng) < 0.5 ? 1.0f : -1.0f; // to the left/right
             mTimerCombatMove = moveDuration;
             mCombatMove = true;
         }
@@ -635,7 +634,7 @@ void AiCombatStorage::startAttackIfReady(
             }
 
             auto& prng = MWBase::Environment::get().getWorld()->getPrng();
-            mStrength = Misc::Rng::rollClosedProbability(prng);
+            mStrength = Common::Rng::rollClosedProbability(prng);
 
             const MWWorld::ESMStore& store = *MWBase::Environment::get().getESMStore();
 
@@ -652,7 +651,7 @@ void AiCombatStorage::startAttackIfReady(
                 // Say a provoking combat phrase
                 const std::int32_t iVoiceAttackOdds
                     = store.get<ESM::GameSetting>().find("iVoiceAttackOdds")->mValue.getInteger();
-                if (Misc::Rng::roll0to99(prng) < iVoiceAttackOdds) {
+                if (Common::Rng::roll0to99(prng) < iVoiceAttackOdds) {
                     MWBase::Environment::get().getDialogueManager()->say(actor, ESM::RefId::stringRefId("attack"));
                 }
             }
@@ -660,7 +659,7 @@ void AiCombatStorage::startAttackIfReady(
             std::string_view delayGmst = actor.getClass().isNpc() ? "fCombatDelayNPC" : "fCombatDelayCreature";
             const float baseDelay = store.get<ESM::GameSetting>().find(delayGmst)->mValue.getFloat();
             mAttackCooldown
-                = std::min(baseDelay + 0.01f * static_cast<float>(Misc::Rng::roll0to99(prng)), baseDelay + 0.9f);
+                = std::min(baseDelay + 0.01f * static_cast<float>(Common::Rng::roll0to99(prng)), baseDelay + 0.9f);
         } else {
             mAttackCooldown -= AI_REACTION_TIME;
         }
@@ -711,7 +710,7 @@ std::string_view chooseBestAttack(const ESM::Weapon* weapon) {
         std::int32_t thrust = (weapon->mData.mThrust[0] + weapon->mData.mThrust[1]) / 2;
 
         auto& prng = MWBase::Environment::get().getWorld()->getPrng();
-        float roll = Misc::Rng::rollClosedProbability(prng) * static_cast<float>((slash + chop + thrust));
+        float roll = Common::Rng::rollClosedProbability(prng) * static_cast<float>((slash + chop + thrust));
         if (roll <= static_cast<float>(slash)) {
             return "slash";
         }

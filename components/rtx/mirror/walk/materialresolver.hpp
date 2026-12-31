@@ -8,20 +8,21 @@
 #include <span>
 #include <vector>
 
+#include <glm/vec3.hpp>
 #include <osg/Node>
-#include <osg/Vec3f>
 #include <osg/ref_ptr>
 
-#include <components/rtx/common/index.hpp>
-#include <components/rtx/containers/rowvector.hpp>
-#include <components/rtx/containers/runs.hpp>
-#include <components/rtx/containers/slots.hpp>
-#include <components/rtx/containers/steadymap.hpp>
+#include <components/common/containers/rowindex.hpp>
+#include <components/common/containers/rowvector.hpp>
+#include <components/common/containers/runs.hpp>
+#include <components/common/containers/slots.hpp>
+#include <components/common/containers/steadymap.hpp>
+#include <components/pixels/texturewrap.hpp>
+#include <components/rtx/base/index.hpp>
 #include <components/rtx/image/imagefacts.hpp>
 #include <components/rtx/image/specularlayout.hpp>
 #include <components/rtx/image/texels.hpp>
 #include <components/rtx/image/textureencoding.hpp>
-#include <components/rtx/image/texturewrap.hpp>
 #include <components/rtx/mirror/reading/flipbook.hpp>
 #include <components/rtx/mirror/reading/materialreading.hpp>
 #include <components/rtx/mirror/reading/mirrorpass.hpp>
@@ -130,14 +131,14 @@ private:
 
         /// The entry's hold on each slot it took, one per wrap and encoding, and empty where it
         /// took none.
-        std::array<std::array<TextureHold, sTextureWrapCount>, sTextureEncodingCount> mSlots;
+        std::array<std::array<TextureHold, Pixels::sTextureWrapCount>, sTextureEncodingCount> mSlots;
 
         /// Which of `mSlots` the table refused, a bit each. An animated material asks for its
         /// images every frame, and a full table refused each of them every frame, building the
         /// path to be refused. Per slot and not per image, because another wrap of the same
         /// file may stand already, and the table answers that one full or not.
         RefusedTakes mRefused;
-        static_assert(sTextureEncodingCount * sTextureWrapCount <= 32, "a refusal bit per slot");
+        static_assert(sTextureEncodingCount * Pixels::sTextureWrapCount <= 32, "a refusal bit per slot");
 
         /// Its facts (`ThreadContent::factsOf`), or null until a material asks.
         const ImageFacts* mFacts = nullptr;
@@ -148,7 +149,7 @@ private:
         struct OtherPair {
             const osg::Image* mPartner;
             TextureEncoding mEncoding;
-            TextureWrap mWrap;
+            Pixels::TextureWrap mWrap;
             TextureHold mSlot;
         };
 

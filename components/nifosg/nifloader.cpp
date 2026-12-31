@@ -17,16 +17,16 @@
 #include <yaml-cpp/yaml.h>
 
 // resource
+#include <components/common/text/algorithm.hpp>
+#include <components/common/text/lower.hpp>
+#include <components/convert/convert.hpp>
 #include <components/debug/debuglog.hpp>
-#include <components/misc/constants.hpp>
-#include <components/misc/convert.hpp>
-#include <components/misc/osguservalues.hpp>
-#include <components/misc/resourcehelpers.hpp>
-#include <components/misc/strings/algorithm.hpp>
-#include <components/misc/strings/lower.hpp>
+#include <components/measures/constants.hpp>
 #include <components/nif/parent.hpp>
 #include <components/resource/bgsmfilemanager.hpp>
 #include <components/resource/imagemanager.hpp>
+#include <components/resource/resourcehelpers.hpp>
+#include <components/sceneutil/osguservalues.hpp>
 
 // particle
 #include <utility>
@@ -183,10 +183,10 @@ void collectDrawableProperties(
 void extractTextKeys(const Nif::NiTextKeyExtraData* tk, SceneUtil::TextKeyMap& textkeys) {
     for (const Nif::NiTextKeyExtraData::TextKey& key : tk->mList) {
         std::vector<std::string> results;
-        Misc::StringUtils::split(key.mText, results, "\r\n");
+        Common::split(key.mText, results, "\r\n");
         for (std::string& result : results) {
-            Misc::StringUtils::trim(result);
-            Misc::StringUtils::lowerCaseInPlace(result);
+            Common::trim(result);
+            Common::lowerCaseInPlace(result);
             if (!result.empty()) {
                 textkeys.emplace(key.mTime, std::move(result));
             }
@@ -340,14 +340,14 @@ public:
             return std::nullopt;
         }
 
-        return Misc::ResourceHelpers::correctTexturePath(
+        return Resource::correctTexturePath(
             VFS::Path::toNormalized(base.mSourceTexture->mFile), *mImageManager->getVFS()
         );
     }
 
     bool hasOblivionNormalMap(const Nif::NiTexturingProperty* texprop) const {
         const std::optional<VFS::Path::Normalized> path = getBaseTexturePath(texprop);
-        return path && Misc::ResourceHelpers::getAutoNormalMapNameForTES4(*path, *mImageManager->getVFS());
+        return path && Resource::getAutoNormalMapNameForTES4(*path, *mImageManager->getVFS());
     }
 
     VFS::Path::Normalized mFilename;
@@ -512,7 +512,7 @@ public:
             SceneUtil::addUserData(*created, std::move(textkeys));
         }
 
-        created->setUserValue(Misc::OsgUserValues::sFileHash, nif.getHash());
+        created->setUserValue(SceneUtil::OsgUserValues::sFileHash, nif.getHash());
 
         return created;
     }
@@ -737,7 +737,7 @@ public:
         osg::Group* parentNode,
         HandleNodeArgs args
     ) {
-        if (args.mRootNode && Misc::StringUtils::ciEqual(nifNode->mName, "Bounding Box")) {
+        if (args.mRootNode && Common::ciEqual(nifNode->mName, "Bounding Box")) {
             return nullptr;
         }
 
@@ -888,13 +888,13 @@ public:
         if (isGeometry && !args.mSkipMeshes) {
             bool skip = false;
             if (args.mNifVersion <= Nif::NIFFile::NIFVersion::VER_MW) {
-                skip = (args.mHasMarkers && Misc::StringUtils::ciStartsWith(nifNode->mName, "tri editormarker"))
-                    || Misc::StringUtils::ciStartsWith(nifNode->mName, "shadow")
-                    || Misc::StringUtils::ciStartsWith(nifNode->mName, "tri shadow");
+                skip = (args.mHasMarkers && Common::ciStartsWith(nifNode->mName, "tri editormarker"))
+                    || Common::ciStartsWith(nifNode->mName, "shadow")
+                    || Common::ciStartsWith(nifNode->mName, "tri shadow");
             } else {
                 if (args.mHasMarkers) {
-                    skip = Misc::StringUtils::ciStartsWith(nifNode->mName, "EditorMarker")
-                        || Misc::StringUtils::ciStartsWith(nifNode->mName, "VisibilityEditorMarker");
+                    skip = Common::ciStartsWith(nifNode->mName, "EditorMarker")
+                        || Common::ciStartsWith(nifNode->mName, "VisibilityEditorMarker");
                 }
             }
             if (!skip) {
@@ -1182,7 +1182,7 @@ public:
             return nullptr;
         }
 
-        return mImageManager->getModelImage(Misc::ResourceHelpers::correctTexturePath(path, *mImageManager->getVFS()));
+        return mImageManager->getModelImage(Resource::correctTexturePath(path, *mImageManager->getVFS()));
     }
 
     static osg::ref_ptr<osg::Texture2D> attachTexture(
@@ -1770,7 +1770,7 @@ public:
             std::vector<SceneUtil::RigGeometry::BoneInfo> boneInfo(bones.size());
             std::vector<SceneUtil::RigGeometry::BoneWeights> influences(geom->getVertexArray()->getNumElements());
             for (std::size_t i = 0; i < bones.size(); ++i) {
-                boneInfo[i].mName = Misc::StringUtils::lowerCase(bones[i].getPtr()->mName);
+                boneInfo[i].mName = Common::lowerCase(bones[i].getPtr()->mName);
                 boneInfo[i].mInvBindMatrix = data->mBones[i].mTransform.toMatrix();
                 boneInfo[i].mBoundSphere = data->mBones[i].mBoundSphere;
                 for (const auto& [vertex, weight] : data->mBones[i].mWeights) {
@@ -1915,7 +1915,7 @@ public:
                 if (fullPrec) {
                     vertices.emplace_back(elem.mVertex.x(), elem.mVertex.y(), elem.mVertex.z());
                 } else {
-                    vertices.push_back(Misc::Convert::makeOsgVec3f(elem.mHalfVertex.data()));
+                    vertices.push_back(Convert::makeOsgVec3f(elem.mHalfVertex.data()));
                 }
             }
             if (hasNormals) {
@@ -1976,7 +1976,7 @@ public:
                 std::vector<SceneUtil::RigGeometry::BoneInfo> boneInfo(bones.size());
                 std::vector<SceneUtil::RigGeometry::BoneWeights> influences(vertices.size());
                 for (std::size_t i = 0; i < bones.size(); ++i) {
-                    boneInfo[i].mName = Misc::StringUtils::lowerCase(bones[i].getPtr()->mName);
+                    boneInfo[i].mName = Common::lowerCase(bones[i].getPtr()->mName);
                     boneInfo[i].mInvBindMatrix = data.mBones[i].mTransform.toMatrix();
                     boneInfo[i].mBoundSphere = data.mBones[i].mBoundSphere;
                 }
@@ -2390,17 +2390,13 @@ public:
                     bool normalHeight = false;
                     std::optional<VFS::Path::Normalized> mapPath;
                     if (oblivionFile) {
-                        mapPath = Misc::ResourceHelpers::getAutoNormalMapNameForTES4(*diffuseMapPath, vfs);
+                        mapPath = Resource::getAutoNormalMapNameForTES4(*diffuseMapPath, vfs);
                     } else {
-                        mapPath = Misc::ResourceHelpers::getAutoMapName(
-                            *diffuseMapPath, vfs, Loader::getNormalHeightMapPattern()
-                        );
+                        mapPath = Resource::getAutoMapName(*diffuseMapPath, vfs, Loader::getNormalHeightMapPattern());
                         if (mapPath) {
                             normalHeight = true;
                         } else {
-                            mapPath = Misc::ResourceHelpers::getAutoMapName(
-                                *diffuseMapPath, vfs, Loader::getNormalMapPattern()
-                            );
+                            mapPath = Resource::getAutoMapName(*diffuseMapPath, vfs, Loader::getNormalMapPattern());
                         }
                     }
 
@@ -2413,7 +2409,7 @@ public:
                                 || !tex.mSourceTexture.getPtr()->mExternal) {
                                 continue;
                             }
-                            const VFS::Path::Normalized usedMapPath = Misc::ResourceHelpers::correctTexturePath(
+                            const VFS::Path::Normalized usedMapPath = Resource::correctTexturePath(
                                 VFS::Path::toNormalized(tex.mSourceTexture.getPtr()->mFile), vfs
                             );
                             if (*mapPath != usedMapPath) {
@@ -2440,7 +2436,7 @@ public:
 
                 if (autoSpecularMaps) {
                     const std::optional<VFS::Path::Normalized> mapPath
-                        = Misc::ResourceHelpers::getAutoMapName(*diffuseMapPath, vfs, Loader::getSpecularMapPattern());
+                        = Resource::getAutoMapName(*diffuseMapPath, vfs, Loader::getSpecularMapPattern());
 
                     if (mapPath) {
                         attachExternalTexture(
@@ -2466,8 +2462,7 @@ public:
             return nullptr;
         }
 
-        const VFS::Path::Normalized normalizedPath
-            = Misc::ResourceHelpers::correctMaterialPath(path, *materialManager->getVFS());
+        const VFS::Path::Normalized normalizedPath = Resource::correctMaterialPath(path, *materialManager->getVFS());
         try {
             return materialManager->get(normalizedPath);
         } catch (std::exception& e) {

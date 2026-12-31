@@ -15,7 +15,7 @@
 #include <components/rtxvulkan/device/memory/devicemakers.hpp>
 #include <components/rtxvulkan/device/memory/owedgrowth.hpp>
 
-namespace Rtx {
+namespace RtxVulkan {
 class Batch;
 class Uploads;
 
@@ -114,4 +114,4 @@ private:
     /// The next block, once opened (`OwedGrowth`).
     OwedGrowth mOwed;
 };
-} // namespace Rtx
+} // namespace RtxVulkan

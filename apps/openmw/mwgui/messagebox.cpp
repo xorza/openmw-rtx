@@ -13,8 +13,8 @@
 #include <apps/openmw/mwbase/environment.hpp>
 #include <apps/openmw/mwbase/inputmanager.hpp>
 #include <apps/openmw/mwbase/windowmanager.hpp>
+#include <components/common/text/algorithm.hpp>
 #include <components/debug/debuglog.hpp>
-#include <components/misc/strings/algorithm.hpp>
 #include <components/settings/values.hpp>
 
 namespace MWGui {
@@ -379,7 +379,7 @@ MyGUI::Widget* InteractiveMessageBox::getDefaultKeyFocus() {
 
     for (MyGUI::Button* button : mButtons) {
         for (const MyGUI::UString& keyword : keywords) {
-            if (Misc::StringUtils::ciEqual(keyword, button->getCaption())) {
+            if (Common::ciEqual(keyword, button->getCaption())) {
                 return button;
             }
         }

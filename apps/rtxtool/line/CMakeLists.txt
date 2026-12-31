@@ -2,8 +2,8 @@ openmw_add_library(
     openmw-rtxtool-line
     DEPENDS
         openmw-components
-        openmw-rtx-common
-        openmw-rtx-options
+        openmw-rtx-base
+        openmw-upscaling
         openmw-rtx-frame
         openmw-rtx-world
         openmw-rtx-renderer
@@ -12,10 +12,21 @@ openmw_add_library(
         openmw-rtxtool-instruments
         openmw-rtxtool-model
         openmw-rtxtool-pictures
+        openmw-measures
+        openmw-fallback
+        openmw-files
+        openmw-sky
     PRIVATE_DEPENDS
+        openmw-common-language
+        openmw-common-text
         openmw-rtx-shaders
         openmw-rtx-mirror-cells-read
         openmw-rtx-vulkan
+        openmw-crash-notes
+        openmw-platform
+        openmw-crashcatcher
+        openmw-startup
+        openmw-version
     LINKS
         Boost::program_options
     SOURCES

@@ -11,7 +11,7 @@
 
 #include <volk.h>
 
-#include <components/crashcatcher/crashnote.hpp>
+#include <components/crashcatcher/notes/crashnote.hpp>
 #include <components/rtxvulkan/device/bringup/bindingtable.hpp>
 #include <components/rtxvulkan/device/bringup/requirements.hpp>
 #include <components/rtxvulkan/device/lifetime/owned.hpp>
@@ -19,7 +19,7 @@
 
 #include "pipelinelayout.hpp"
 
-namespace Rtx {
+namespace RtxVulkan {
 class Device;
 
 /// What a pipeline that is pushed nothing is pushed: its constants moved into a buffer, or it
@@ -217,4 +217,4 @@ inline void bindSets(VkCommandBuffer commands, const BindTarget& target, const S
 inline void bindSets(VkCommandBuffer commands, const Pipeline& pipeline, const SharedSetBinds& shared) {
     bindSets(commands, BindTarget::of(pipeline), shared);
 }
-} // namespace Rtx
+} // namespace RtxVulkan

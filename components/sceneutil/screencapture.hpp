@@ -9,7 +9,7 @@
 #include <osg/ref_ptr>
 #include <osgViewer/ViewerEventHandlers>
 
-#include <components/misc/guarded.hpp>
+#include <components/threads/guarded.hpp>
 
 namespace osg {
 class Image;
@@ -59,6 +59,6 @@ public:
 private:
     const std::shared_ptr<SceneUtil::WorkQueue> mQueue;
     const osg::ref_ptr<osgViewer::ScreenCaptureHandler::CaptureOperation> mImpl;
-    Misc::ScopeGuarded<std::vector<std::shared_ptr<SceneUtil::WorkItem>>> mWorkItems;
+    Threads::ScopeGuarded<std::vector<std::shared_ptr<SceneUtil::WorkItem>>> mWorkItems;
 };
 } // namespace SceneUtil

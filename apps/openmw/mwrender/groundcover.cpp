@@ -13,10 +13,10 @@
 #include <osgUtil/CullVisitor>
 
 #include <apps/openmw/mwworld/groundcoverstore.hpp>
+#include <components/convert/convert.hpp>
 #include <components/esm3/esmreader.hpp>
 #include <components/esm3/loadland.hpp>
 #include <components/esm3/readerscache.hpp>
-#include <components/misc/convert.hpp>
 #include <components/sceneutil/lightmanager.hpp>
 #include <components/sceneutil/nodecallback.hpp>
 #include <components/sceneutil/templateref.hpp>
@@ -41,8 +41,7 @@ inline value_type distance(const osg::Vec3& coord, const osg::Matrix& matrix) {
 }
 
 inline osg::Matrix computeInstanceMatrix(const Groundcover::GroundcoverEntry& entry, const osg::Vec3& chunkPosition) {
-    return osg::Matrix::scale(entry.mScale, entry.mScale, entry.mScale)
-        * osg::Matrix(Misc::Convert::makeOsgQuat(entry.mPos))
+    return osg::Matrix::scale(entry.mScale, entry.mScale, entry.mScale) * osg::Matrix(Convert::makeOsgQuat(entry.mPos))
         * osg::Matrix::translate(entry.mPos.asVec3() - chunkPosition);
 }
 

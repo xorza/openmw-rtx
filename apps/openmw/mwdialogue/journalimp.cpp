@@ -8,11 +8,11 @@
 #include <apps/openmw/mwbase/world.hpp>
 #include <apps/openmw/mwworld/class.hpp>
 #include <apps/openmw/mwworld/esmstore.hpp>
+#include <components/common/text/algorithm.hpp>
 #include <components/esm3/esmreader.hpp>
 #include <components/esm3/esmwriter.hpp>
 #include <components/esm3/journalentry.hpp>
 #include <components/esm3/queststate.hpp>
-#include <components/misc/strings/algorithm.hpp>
 
 namespace MWDialogue {
 Quest& Journal::getOrStartQuest(const ESM::RefId& id) {
@@ -92,7 +92,7 @@ void Journal::addEntry(const ESM::RefId& id, std::int32_t index, const MWWorld::
         // Restart all "other" quests with the same name as well
         std::string_view name = quest.getName();
         for (auto& it : mQuests) {
-            if (it.second.isFinished() && Misc::StringUtils::ciEqual(it.second.getName(), name)) {
+            if (it.second.isFinished() && Common::ciEqual(it.second.getName(), name)) {
                 it.second.setFinished(false);
             }
         }

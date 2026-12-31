@@ -9,7 +9,7 @@
 #include <utility>
 #include <vector>
 
-#include <osg/Vec3f>
+#include <glm/vec3.hpp>
 
 #include <components/nav/types/link.hpp>
 
@@ -31,10 +31,10 @@ Result<GraphTile, BuildError> makeGraphTile(
 
     // The corner a tile and its neighbour share is worked out alike in both.
     const float side = getTileSize(settings);
-    const osg::Vec3f min(
+    const glm::vec3 min(
         static_cast<float>(position.x()) * side, view.mMinHeight, static_cast<float>(position.y()) * side
     );
-    const osg::Vec3f max(
+    const glm::vec3 max(
         static_cast<float>(position.x() + 1) * side, view.mMaxHeight, static_cast<float>(position.y() + 1) * side
     );
     const float climb = toNavMeshCoordinates(settings, settings.mMaxClimb);
@@ -45,13 +45,13 @@ Result<GraphTile, BuildError> makeGraphTile(
         lowest = std::min(lowest, view.mDetailVertices[i]);
         highest = std::max(highest, view.mDetailVertices[i]);
     }
-    const auto startsHere = [&](const osg::Vec3f& start) {
-        return start.x() >= min.x() && start.x() < max.x() && start.z() >= min.z() && start.z() < max.z()
-            && start.y() >= lowest - climb && start.y() <= highest + climb;
+    const auto startsHere = [&](const glm::vec3& start) {
+        return start.x >= min.x && start.x < max.x && start.z >= min.z && start.z < max.z && start.y >= lowest - climb
+            && start.y <= highest + climb;
     };
     std::vector<GraphConnection> connections;
     for (const Link& link : links) {
-        const osg::Vec3f start = toNavMeshCoordinates(settings, link.mStart);
+        const glm::vec3 start = toNavMeshCoordinates(settings, link.mStart);
         if (startsHere(start)) {
             connections.push_back(
                 { .mStart = start, .mEnd = toNavMeshCoordinates(settings, link.mEnd), .mArea = link.mArea }

@@ -2,11 +2,10 @@
 
 #include <cstdint>
 
-#include <osg/Vec3f>
-#include <osg/Vec4f>
+#include <glm/vec3.hpp>
+#include <glm/vec4.hpp>
 
-#include <components/esm3/loadcell.hpp>
-#include <components/misc/constants.hpp>
+#include <components/measures/constants.hpp>
 #include <components/sky/timeofday.hpp>
 
 #include "fogbuilder.hpp"
@@ -16,20 +15,20 @@ namespace Rtx {
 /// leaves it at nothing.
 struct Sun {
     /// Where the sun stands, unit, so `-mPosition` is where its light travels.
-    osg::Vec3f mPosition{ 0.0f, 0.0f, 1.0f };
+    glm::vec3 mPosition{ 0.0f, 0.0f, 1.0f };
 
     /// Irradiance on a surface square to it, linear. Zero exactly when there is no sun, which
     /// is the invariant everything the sun does is gated on.
-    osg::Vec3f mIrradiance;
+    glm::vec3 mIrradiance;
 
     /// What the disc is painted with, linear: not the hue of `mIrradiance`, which is blue at night.
-    osg::Vec3f mDiscColour{ 1.0f, 1.0f, 1.0f };
+    glm::vec3 mDiscColour{ 1.0f, 1.0f, 1.0f };
 };
 
 /// What a weather says about the sky at one hour, in the renderer's own units, for `makeSkylight`.
 struct SkyReading {
     /// Where the disc stands, unit: `MWRender::sunDiscOf`.
-    osg::Vec3f mSunPosition = osg::Vec3f(0.0f, 0.0f, 1.0f);
+    glm::vec3 mSunPosition = glm::vec3(0.0f, 0.0f, 1.0f);
 
     /// How much of the sun is over the horizon (`sunShareAt`), which alone answers "is there a
     /// sun", and how much of it a layer standing above the ground still has (`sunShareAloft`).
@@ -37,11 +36,11 @@ struct SkyReading {
     float mSunShareAloft = 0.0f;
 
     /// The weather's `Sun_*_Color` and `Ambient_*_Color` at this hour, linear, night blue and all.
-    osg::Vec3f mSunColour;
-    osg::Vec3f mAmbient;
+    glm::vec3 mSunColour;
+    glm::vec3 mAmbient;
 
     /// What the disc is painted with, linear: `MWRender::WeatherResult::mSunDiscColor`.
-    osg::Vec3f mDiscColour = osg::Vec3f(1.0f, 1.0f, 1.0f);
+    glm::vec3 mDiscColour = glm::vec3(1.0f, 1.0f, 1.0f);
 
     /// The weather's `Glare_View`: how much of the sun it lets through.
     float mGlare = 1.0f;
@@ -56,15 +55,15 @@ struct Skylight {
     Sun mSunAloft{};
 
     /// What a path is terminated with: the ambient plus whatever of the sun is not over the horizon.
-    osg::Vec3f mAmbient;
+    glm::vec3 mAmbient;
 
     /// What stands on the surface the eye found where no bounce is traced (`[RTX] indirect lighting`).
     /// The same out of doors, where it is the sky; a room's is its own (`makeRoomLight`).
-    osg::Vec3f mSurfaceAmbient{};
+    glm::vec3 mSurfaceAmbient{};
 
     /// What lights the water in front of the eye. The same out of doors, where it is the sky; a
     /// room's is its own (`makeRoomLight`).
-    osg::Vec3f mWaterAmbient{};
+    glm::vec3 mWaterAmbient{};
 
     /// What to hold a measured exposure back by for this light; one leaves it alone. A field,
     /// because an interior's ambient is the whole of its light and `exposureBias` would hold a
@@ -87,7 +86,7 @@ Skylight makeSkylight(const SkyReading& sky);
 /// What to hold a measured exposure back by for a sky delivering this much light: one where
 /// the hour delivers a full sun's worth or more, falling from there. A histogram normalises
 /// whatever it is shown toward the key, so a midnight and a noon come out alike.
-float exposureBias(const osg::Vec3f& sunIrradiance, const osg::Vec3f& ambient);
+float exposureBias(const glm::vec3& sunIrradiance, const glm::vec3& ambient);
 
 /// How high the cloud layer stands, in world units: the one number in the sky that is chosen
 /// rather than read, because the cloud mesh gives its height in tiles of its own sheet. Five
@@ -120,18 +119,18 @@ float sunShareAloft(float hour, const Sky::TimeOfDaySettings& times);
 ///
 /// @param fog the weather's fog colour, display-encoded, as the lift is added to it.
 /// @param sunShareAloft `sunShareAloft` at this hour.
-osg::Vec3f nightCloudGlow(const osg::Vec4f& fog, float sunShareAloft);
+glm::vec3 nightCloudGlow(const glm::vec4& fog, float sunShareAloft);
 
 /// What the sky delivers to a surface facing it, and how much of that it is never drawn with.
 struct SkyBudget {
     /// The whole of it, as a radiance: the gradient, the night's sheets and `mFill` together.
-    osg::Vec3f mMean;
+    glm::vec3 mMean;
 
     /// What the sky delivers as light over and above the colour it is drawn with: the engine puts
     /// `Ambient_<weather>_Night_Color` on every surface, while a bounce ray at the dome reads
     /// `Sky_<weather>_Night_Color`, a tenth of it. Whatever the ambient asks for beyond the gradient
     /// and the sheets is this. Nought by day.
-    osg::Vec3f mFill;
+    glm::vec3 mFill;
 };
 
 /// Reads both off one weather, so nothing can hold two ideas of what a sky is worth.
@@ -139,11 +138,11 @@ struct SkyBudget {
 /// `Atmosphere::mZenithShare`, and `sheets` is what the night sky's own layers add:
 /// `Shaders::StarField::mGlow`.
 SkyBudget skyBudget(
-    const osg::Vec3f& horizon,
-    const osg::Vec3f& zenith,
+    const glm::vec3& horizon,
+    const glm::vec3& zenith,
     float zenithShare,
-    const osg::Vec3f& sheets,
-    const osg::Vec3f& ambient
+    const glm::vec3& sheets,
+    const glm::vec3& ambient
 );
 
 /// The sun, the sky and the air of one cell, in the renderer's own units, so nothing downstream
@@ -153,20 +152,29 @@ struct Daylight {
 
     /// Sky radiance, linear, at the horizon and overhead. The horizon is the weather's fog
     /// colour, which is also the air the cloud deck hangs in.
-    osg::Vec3f mSkyHorizon;
-    osg::Vec3f mSkyZenith;
+    glm::vec3 mSkyHorizon;
+    glm::vec3 mSkyZenith;
 
     /// How far the stars have come out: the engine's `Stars` ramp at this hour, before the
     /// weather's glare is taken off it.
     float mStarFade = 0.0f;
 
     /// What a night's cloud deck is painted with over what lights it, linear: `nightCloudGlow`.
-    osg::Vec3f mCloudGlow{};
+    glm::vec3 mCloudGlow{};
 
     /// The weather's own air, coloured `mSkyHorizon`: Morrowind records one colour for the fog
     /// and the sky's lower half, so a ray that reaches nothing and a ray through a mile of air
     /// arrive at the same answer.
     Fog mFog;
+};
+
+/// What a room's record says of its light: its colours as `0x00BBGGRR`, encoded, and its fog's density. All zeros, a
+/// room with no record, is black.
+struct RoomReading {
+    std::uint32_t mAmbient = 0;
+    std::uint32_t mSunlight = 0;
+    std::uint32_t mFog = 0;
+    float mFogDensity = 0.0f;
 };
 
 /// A room's light out of its own `AMBI` record, not the rasterizer's reading of it, which lifts the
@@ -175,11 +183,11 @@ struct Daylight {
 /// So the sunlight's direction is taken away, over `INV_FOUR_PI`, and a traced bounce's landing, a
 /// surface with no bounce and the water each take a share of it and of the ambient. The sky is the fog
 /// colour at both ends and never a light.
-Daylight makeRoomLight(const ESM::Cell::AMBIstruct& room);
+Daylight makeRoomLight(const RoomReading& room);
 
 /// What the air leaves of a body in the sky, per channel: Rayleigh optical depth at the three sRGB
 /// primaries times Kasten and Young's air mass along the slant path, 37.92 at the horizon. A moon
 /// comes up a deep red ember and is itself by thirty degrees; the sun's sunset is the content's own.
 /// `upward` is the `z` of a unit direction; at or below nothing gives the horizon's figure.
-osg::Vec3f airTransmittance(float upward);
+glm::vec3 airTransmittance(float upward);
 } // namespace Rtx

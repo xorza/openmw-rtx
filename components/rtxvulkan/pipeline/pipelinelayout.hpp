@@ -12,7 +12,7 @@
 #include <components/rtxvulkan/device/lifetime/owned.hpp>
 #include <components/rtxvulkan/shaders/shared/sets.h>
 
-namespace Rtx {
+namespace RtxVulkan {
 class Device;
 class NotFiniteCensus;
 
@@ -108,4 +108,4 @@ private:
     VkPushConstantRange mPush;
     std::uint32_t mSetCount = 0;
 };
-} // namespace Rtx
+} // namespace RtxVulkan

@@ -8,9 +8,9 @@
 
 #include <volk.h>
 
-#include <components/crashcatcher/crashnote.hpp>
-#include <components/rtx/common/align.hpp>
-#include <components/rtx/containers/runs.hpp>
+#include <components/common/bytes/align.hpp>
+#include <components/common/containers/runs.hpp>
+#include <components/crashcatcher/notes/crashnote.hpp>
 #include <components/rtx/renderer/framezone.hpp>
 #include <components/rtx/scene/mesh.hpp>
 #include <components/rtx/scene/meshtable.hpp>
@@ -23,7 +23,7 @@
 #include <components/rtxvulkan/device/memory/contentarena.hpp>
 #include <components/rtxvulkan/device/queue/batch.hpp>
 
-namespace Rtx {
+namespace RtxVulkan {
 namespace {
 /// After one run of builds, and after one copy: the structures for whatever reads them, as
 /// `barrierAfterBuild` orders them, and the scratch for the next run's build, which writes it again.
@@ -44,18 +44,18 @@ void barrierAfterRun(const VkCommandBuffer commands) {
 /// The triangles of a mesh of `vertices` described for a question of sizes: what the driver sizes a build by
 /// is its counts and formats, which `describeTriangles` states for a mesh with its addresses.
 VkAccelerationStructureGeometryKHR describeCounts(const std::uint32_t vertices) {
-    MeshRange counted;
+    Rtx::MeshRange counted;
     counted.mVertices.mCount = vertices;
     return describeTriangles(counted, 0, 0);
 }
 } // namespace
 
-ContentPrice BottomLevelStore::price(const Device& device, const StructureShape& shape) {
+Rtx::ContentPrice BottomLevelStore::price(const Device& device, const Rtx::StructureShape& shape) {
     assert(shape.mTriangles > 0 && "a structure priced over no triangles, which no structure is made of");
     const VkAccelerationStructureGeometryKHR geometry = describeCounts(shape.mVertices);
     const VkAccelerationStructureBuildGeometryInfoKHR build
         = describeBottomLevelBuild(geometry, shape.mRefits ? StructureMotion::Refit : StructureMotion::Still);
-    return ContentPrice{ .mBytes = sizesOf(device, build, shape.mTriangles).mStructure,
+    return Rtx::ContentPrice{ .mBytes = sizesOf(device, build, shape.mTriangles).mStructure,
         .mAlignment = sStructureOffsetAlignment };
 }
 
@@ -64,18 +64,21 @@ VkDeviceSize BottomLevelStore::getRefitScratchBytes() const {
 
     VkDeviceSize updates = 0;
     VkDeviceSize rebuild = 0;
-    for (const MeshIndex mesh : mRefittable.getSlots()) {
-        const VkDeviceSize update = alignUp(mRows[mesh].mUpdateScratch, alignment);
-        const VkDeviceSize build = alignUp(mRows[mesh].mBuildScratch, alignment);
+    for (const Rtx::MeshIndex mesh : mRefittable.getSlots()) {
+        const VkDeviceSize update = Common::alignUp(mRows[mesh].mUpdateScratch, alignment);
+        const VkDeviceSize build = Common::alignUp(mRows[mesh].mBuildScratch, alignment);
         updates += update;
         rebuild = std::max(rebuild, build > update ? build - update : 0);
     }
     return updates > 0 ? updates + rebuild : 0;
 }
 
-MeshIndex BottomLevelStore::pickRebuild(const std::span<const MeshIndex> posed, const std::uint64_t placement) {
-    MeshIndex picked = sNoRow;
-    for (const MeshIndex mesh : posed) {
+Rtx::MeshIndex BottomLevelStore::pickRebuild(
+    const std::span<const Rtx::MeshIndex> posed,
+    const std::uint64_t placement
+) {
+    Rtx::MeshIndex picked = sNoRow;
+    for (const Rtx::MeshIndex mesh : posed) {
         assert(isUpdatable(mesh) && "a mesh posed that was not built to be refitted");
 
         const std::uint64_t builtAt = mRows[mesh].mRebuiltAt;
@@ -106,7 +109,7 @@ void BottomLevelStore::grow(const std::size_t meshes) {
     mRefittable.grow(meshes);
 }
 
-void BottomLevelStore::retire(const MeshIndex slot) {
+void BottomLevelStore::retire(const Rtx::MeshIndex slot) {
     Row& row = mRows[slot];
     if (row.mStructure.isEmpty()) {
         return;
@@ -132,8 +135,8 @@ void BottomLevelStore::retire(const MeshIndex slot) {
 
 void BottomLevelStore::execute(
     const Executing& executing,
-    const SceneDesc& scene,
-    const std::span<const ResidencyOp> ops
+    const Rtx::SceneDesc& scene,
+    const std::span<const Rtx::ResidencyOp> ops
 ) {
     const Crash::NoteScope noted("standing bottom-level structures, {} operations", ops.size());
 
@@ -144,19 +147,21 @@ void BottomLevelStore::execute(
     // (`Residency::ensureRoom`): a structure a drain moves is copied tight a hand-over later, so no copy reads
     // another's, and a build lands in a slot no copy reads.
     mBuilds.clear();
-    for (const ResidencyOp& op : ops) {
-        if (const auto* dropped = std::get_if<DropStructure>(&op)) {
+    for (const Rtx::ResidencyOp& op : ops) {
+        if (const auto* dropped = std::get_if<Rtx::DropStructure>(&op)) {
             drop(*dropped);
-        } else if (const auto* built = std::get_if<BuildStructure>(&op)) {
+        } else if (const auto* built = std::get_if<Rtx::BuildStructure>(&op)) {
             mBuilds.push_back(*built);
         }
     }
-    if (std::ranges::any_of(ops, [](const ResidencyOp& op) { return std::holds_alternative<CopyStructure>(op); })) {
+    if (std::ranges::any_of(ops, [](const Rtx::ResidencyOp& op) {
+            return std::holds_alternative<Rtx::CopyStructure>(op);
+        })) {
         const VkCommandBuffer commands = executing.mBatch.getCommands();
         {
-            const GpuZone timed(executing.mTimer, commands, FrameZone::Compact);
-            for (const ResidencyOp& op : ops) {
-                if (const auto* copying = std::get_if<CopyStructure>(&op)) {
+            const GpuZone timed(executing.mTimer, commands, Rtx::FrameZone::Compact);
+            for (const Rtx::ResidencyOp& op : ops) {
+                if (const auto* copying = std::get_if<Rtx::CopyStructure>(&op)) {
                     copy(commands, executing.mArena, *copying);
                 }
             }
@@ -171,7 +176,7 @@ void BottomLevelStore::execute(
     askWhatCompactionWouldSave(executing.mBatch.getCommands());
 }
 
-void BottomLevelStore::drop(const DropStructure& op) {
+void BottomLevelStore::drop(const Rtx::DropStructure& op) {
     // **Residency's drop is the one way a structure leaves**, so it names what stands: the scene's freed list
     // destroyed a mesh's structure as well, ahead of the drop, which then had to find nothing.
     assert(mRows.holds(op.mMesh) && "a structure dropped from a row the store never had");
@@ -180,13 +185,13 @@ void BottomLevelStore::drop(const DropStructure& op) {
     retire(op.mMesh);
 }
 
-void BottomLevelStore::copy(const VkCommandBuffer commands, const ContentArena& arena, const CopyStructure& op) {
+void BottomLevelStore::copy(const VkCommandBuffer commands, const ContentArena& arena, const Rtx::CopyStructure& op) {
     Row& row = mRows[op.mMesh];
     assert(!row.mStructure.isEmpty() && "a copy of a structure that stands nowhere");
     assert(row.mSlot == op.mFrom && "a copy from a slot the structure does not stand in");
     assert(row.mGeneration == op.mGeneration && "a copy of another tenant's structure");
 
-    const bool compact = op.mKind == StructureCopy::Compact;
+    const bool compact = op.mKind == Rtx::StructureCopy::Compact;
     assert((!compact || row.mCompaction == Compaction::Answered) && "made tight before its size was answered");
     const VkDeviceSize size = compact && row.mTightSize > 0 ? row.mTightSize : row.mSize;
     assert(size <= op.mBytes && "a structure copied past the room its slot gives");
@@ -222,15 +227,15 @@ void BottomLevelStore::copy(const VkCommandBuffer commands, const ContentArena& 
     mChanged.addMakingRoom(op.mMesh);
 }
 
-void BottomLevelStore::build(const Executing& executing, const SceneDesc& scene) {
-    const GpuZone timed(executing.mTimer, executing.mBatch.getCommands(), FrameZone::Blas);
+void BottomLevelStore::build(const Executing& executing, const Rtx::SceneDesc& scene) {
+    const GpuZone timed(executing.mTimer, executing.mBatch.getCommands(), Rtx::FrameZone::Blas);
     const VkDeviceSize scratchAlignment = mDevice.getLogical().getPhysicalDevice().getStructureScratchAlignment();
     mBuild.sizeTo(mBuilds.size());
     mBuilding.assign(mBuilds.size(), BuildRow{});
 
     for (std::size_t at = 0; at < mBuilds.size(); ++at) {
-        const BuildStructure& op = mBuilds[at];
-        const MeshRange& mesh = scene.meshes().getRows()[op.mMesh];
+        const Rtx::BuildStructure& op = mBuilds[at];
+        const Rtx::MeshRange& mesh = scene.meshes().getRows()[op.mMesh];
         assert(mesh.getTriangleCount() > 0 && "a structure built over no triangles");
 
         // A slot built again arrives holding different geometry: whatever stood there is buried first.
@@ -251,7 +256,7 @@ void BottomLevelStore::build(const Executing& executing, const SceneDesc& scene)
         const StructureSizes sizes = sizesOf(mDevice, mBuild.mBuilds[at], triangles);
         assert(sizes.mStructure <= op.mBytes && "a structure larger than residency priced it at");
         mBuilding[at].mSize = sizes.mStructure;
-        mBuilding[at].mScratch = alignUp(sizes.mBuildScratch, scratchAlignment);
+        mBuilding[at].mScratch = Common::alignUp(sizes.mBuildScratch, scratchAlignment);
         mBuild.mRanges[at] = VkAccelerationStructureBuildRangeInfoKHR{
             .primitiveCount = triangles, .primitiveOffset = 0, .firstVertex = 0, .transformOffset = 0
         };
@@ -268,7 +273,7 @@ void BottomLevelStore::build(const Executing& executing, const SceneDesc& scene)
     // **In runs whose scratch fits the build room**, each built over the room the run before used: one run over
     // every mesh held the sum of their scratch as essential memory. A mesh larger than the room is a run of its
     // own, and the room is then what it needs.
-    const VkDeviceSize mostScratch = splitIntoRuns(
+    const VkDeviceSize mostScratch = Common::splitIntoRuns(
         mBuilds.size(), mBuildRoom, [&](const std::size_t at) { return std::optional(mBuilding[at].mScratch); },
         [&](const std::size_t at, const std::uint64_t offset) { mBuilding[at].mScratchOffset = offset; }, mRunEnds
     );
@@ -280,7 +285,7 @@ void BottomLevelStore::build(const Executing& executing, const SceneDesc& scene)
     for (const std::size_t end : mRunEnds) {
         mBuild.mRangePointers.clear();
         for (std::size_t at = begin; at < end; ++at) {
-            const BuildStructure& op = mBuilds[at];
+            const Rtx::BuildStructure& op = mBuilds[at];
             Row& row = mRows[op.mMesh];
             row.mStructure = AccelerationStructure::bottomLevel(
                 mDevice.getGraveyard(), executing.mArena.getBuffer(op.mLoose.mBlock), op.mLoose.mOffset,
@@ -343,7 +348,7 @@ void BottomLevelStore::askWhatCompactionWouldSave(const VkCommandBuffer commands
 
         for (std::size_t at = 0; at < mAsked.size(); ++at) {
             if (isOutstanding(mAsked.at(at))) {
-                const MeshIndex slot = mAsked.at(at).mSlot;
+                const Rtx::MeshIndex slot = mAsked.at(at).mSlot;
                 mRows[slot].mCompaction = Compaction::Loose;
                 mLoose.push_back(slot);
             }
@@ -358,7 +363,7 @@ void BottomLevelStore::askWhatCompactionWouldSave(const VkCommandBuffer commands
     std::ranges::sort(mLoose);
     std::uint32_t first = 0;
     mAskScratch.clear();
-    for (const MeshIndex slot : mLoose) {
+    for (const Rtx::MeshIndex slot : mLoose) {
         // A slot named twice is asked once: the first naming leaves it asked.
         Row& row = mRows[slot];
         if (row.mCompaction != Compaction::Loose) {
@@ -395,7 +400,7 @@ void BottomLevelStore::askRun(const VkCommandBuffer commands, const std::uint32_
     mAskScratch.clear();
 }
 
-void BottomLevelStore::readAnswers(const SceneSlot scene, std::vector<TightSize>& into) {
+void BottomLevelStore::readAnswers(const Rtx::SceneSlot scene, std::vector<Rtx::TightSize>& into) {
     while (!mAsked.empty()) {
         const Ask& oldest = mAsked.at(0);
 
@@ -431,7 +436,7 @@ void BottomLevelStore::readAnswers(const SceneSlot scene, std::vector<TightSize>
         checkVk(mDevice.getLogical(), read, "vkGetQueryPoolResults");
 
         for (std::size_t at = 0; at < count; ++at) {
-            const MeshIndex slot = mAsked.at(at).mSlot;
+            const Rtx::MeshIndex slot = mAsked.at(at).mSlot;
             Row& row = mRows[slot];
             row.mCompaction = Compaction::Answered;
             row.mTightSize = mReadScratch[at];
@@ -444,7 +449,7 @@ void BottomLevelStore::readAnswers(const SceneSlot scene, std::vector<TightSize>
             // No smaller, or no size said: what it stands as is what it comes to, and the loose slot is where
             // residency keeps it.
             into.push_back(
-                TightSize{ .mScene = scene,
+                Rtx::TightSize{ .mScene = scene,
                     .mMesh = slot,
                     .mGeneration = row.mGeneration,
                     .mBytes = shrinks(row) ? row.mTightSize : row.mSize }
@@ -454,4 +459,4 @@ void BottomLevelStore::readAnswers(const SceneSlot scene, std::vector<TightSize>
     }
     mAsked.settle();
 }
-} // namespace Rtx
+} // namespace RtxVulkan

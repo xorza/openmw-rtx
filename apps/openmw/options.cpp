@@ -2,9 +2,9 @@
 
 #include <cstdint>
 
+#include <components/common/random/rng.hpp>
 #include <components/fallback/validate.hpp>
 #include <components/files/configurationmanager.hpp>
-#include <components/misc/rng.hpp>
 
 namespace {
 namespace bpo = boost::program_options;
@@ -122,7 +122,7 @@ bpo::options_description makeOptionsDescription() {
     addOption("activate-dist", bpo::value<std::int32_t>()->default_value(-1), "activation distance override");
 
     addOption(
-        "random-seed", bpo::value<std::uint32_t>()->default_value(Misc::Rng::generateDefaultSeed()),
+        "random-seed", bpo::value<std::uint32_t>()->default_value(Common::Rng::generateDefaultSeed()),
         "seed value for random number generator"
     );
 

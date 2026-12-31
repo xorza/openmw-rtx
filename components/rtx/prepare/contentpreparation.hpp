@@ -21,18 +21,18 @@
 #include <osg/Node>
 #include <osg/ref_ptr>
 
+#include <components/contentstore/filestamps.hpp>
 #include <components/contentstore/key.hpp>
-#include <components/misc/jobprogress.hpp>
+#include <components/contentstore/stampedrecords.hpp>
 #include <components/platform/thread.hpp>
 #include <components/rtx/image/textureencoding.hpp>
 #include <components/rtx/preprocess/passkit/contentstats.hpp>
-#include <components/rtx/preprocess/passkit/stampedrecords.hpp>
 #include <components/rtx/preprocess/texture/chainadmission.hpp>
 #include <components/rtx/preprocess/texture/chainpass.hpp>
 #include <components/rtx/preprocess/texture/conversionpass.hpp>
 #include <components/shader/automaps.hpp>
+#include <components/threads/jobprogress.hpp>
 
-#include "filestamps.hpp"
 #include "preparationdispatcher.hpp"
 #include "preparationmanifest.hpp"
 
@@ -53,7 +53,7 @@ struct PreparationSetup {
     ContentSource& mContent;
 
     /// The files' stamps, which the manifest is kept by.
-    FileStamps& mStamps;
+    ContentStore::FileStamps& mStamps;
 
     /// Where the passes and chains are kept, and the manifest beside them (`ContentPreparation::manifestOf`).
     ContentStore::Store& mStore;
@@ -78,11 +78,11 @@ struct PreparationSetup {
     const Resource::MemoryArbiter* mMemory = nullptr;
 
     /// Today, in days since the epoch in UTC: the day the manifest notes a model was named on, so
-    /// a content list no run named for a month leaves it (`sRecordUnnamedDaysMost`).
+    /// a content list no run named for a month leaves it (`ContentStore::sRecordUnnamedDaysMost`).
     std::uint32_t mDay = 0;
 
-    /// How long after one write of the manifest the next waits (`RecordWrites`).
-    std::chrono::steady_clock::duration mManifestEvery = RecordWrites::sEvery;
+    /// How long after one write of the manifest the next waits (`ContentStore::RecordWrites`).
+    std::chrono::steady_clock::duration mManifestEvery = ContentStore::RecordWrites::sEvery;
 };
 
 /// One ground layer's files, as the ground reader finds them (`ESMTerrain::Storage::getLayerInfo`),
@@ -130,8 +130,8 @@ struct PreparationTimes {
 /// holds every pass and chain before play. A model, layer or texture whose files stand as the last
 /// preparation found them is not read again (`PreparationManifest`).
 /// **A walk is filed in the manifest as its last chain ends, and the manifest written as the run goes**
-/// (`RecordWrites`), so a run that was killed, or stopped by a quit under its screen, is taken up where it
-/// stood and not from its start.
+/// (`ContentStore::RecordWrites`), so a run that was killed, or stopped by a quit under its screen, is taken up where
+/// it stood and not from its start.
 /// **A walk queues a chain job for each map it claims**; a dispatcher hands out walks and chains
 /// within a memory budget (`docs/content.md`, "The preparation's memory is dispatched"),
 /// and the loader's caches let go of each file as the last job reading it ends.
@@ -150,7 +150,7 @@ public:
     /// How many of the models, layers and textures are done, read or found as they were, once they are all
     /// done or `patience` passed: a waiter that sleeps between the workers' reports, as
     /// `Renderer::awaitKernels` waits.
-    Misc::JobProgress awaitProgress(std::chrono::milliseconds patience);
+    Threads::JobProgress awaitProgress(std::chrono::milliseconds patience);
 
     /// Once every model is done: the threads joined, and the manifest handed to the store's thread where
     /// anything moved, less what no run named for a month.
@@ -267,7 +267,7 @@ private:
     ContentSource& mContent;
 
     /// The setup's stamps, each file's asked once a run.
-    KeptStamps mStamps;
+    ContentStore::KeptStamps mStamps;
     ContentStore::Store& mStore;
     const osg::Node::NodeMask mMask;
     const Shader::AutoMapRules mAutoMaps;
@@ -287,7 +287,7 @@ private:
     /// filed into by one alone. Taken after `mMutex` where both are held.
     std::shared_mutex mManifestMutex;
     PreparationManifest mManifest;
-    RecordWrites mManifestWrites;
+    ContentStore::RecordWrites mManifestWrites;
 
     /// The day this run names its models on (`PreparationSetup::mDay`).
     const std::uint32_t mDay;

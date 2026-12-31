@@ -5,11 +5,11 @@
 #include <string>
 #include <string_view>
 
-#include <osg/Vec3f>
+#include <glm/vec3.hpp>
 
-#include <components/misc/worldposition.hpp>
+#include <components/measures/worldposition.hpp>
 #include <components/rtx/world/frameworld.hpp>
-#include <components/rtx/world/weather.hpp>
+#include <components/sky/weather.hpp>
 
 namespace RtxTool {
 class BlockFile;
@@ -62,8 +62,8 @@ struct Stand {
     /// cells out, and an eye flown along one stepped with it, which a film read as the renderer's
     /// (`docs/research/2026-12-05-a-far-land-on-a-float-grid.md`). A facing and a direction have no place,
     /// and stay floats.
-    std::optional<Misc::WorldPosition> mEye{};
-    std::optional<Misc::WorldPosition> mLook{};
+    std::optional<Measures::WorldPosition> mEye{};
+    std::optional<Measures::WorldPosition> mLook{};
 
     /// Whether the place's lamps light it. False where a view says `lamps = false`, which hides
     /// them through the seam's view mask as the game's own `Mask_Lighting` does, so a place lit
@@ -79,25 +79,25 @@ struct Stand {
     /// because a direction of no length aims nothing. One answer, because `CameraDriver`
     /// aims at it and `Check::CameraStands` asserts the camera reached it. Only for a stand that
     /// names an eye.
-    Misc::WorldPosition getLook() const;
+    Measures::WorldPosition getLook() const;
 
     /// Faces the eye at `look`, and answers whether there was an eye to face: a stand with none
     /// puts the player where the cell puts one, facing where it faces them, so a look over it
     /// would be dropped without a word.
-    bool lookAt(const Misc::WorldPosition& look);
+    bool lookAt(const Measures::WorldPosition& look);
 
     /// The same facing as the game's own rotation of a body, in radians: `(pitch, 0, yaw)` in the order
     /// `ESM::Position::rot` keeps them, yaw clockwise from north and pitch negative looking up, which
     /// `MWRender::Camera` negates into its own angles. The one derivation of a facing, so a body stood by a
     /// stand and the bearing a stand prints cannot disagree.
-    osg::Vec3f getRotation() const;
+    glm::vec3 getRotation() const;
 
     /// The unit vector a body with `rotation` faces, which is `getRotation`'s inverse: a stand
     /// read back off a body the harness rotated by a stand is that stand.
-    static osg::Vec3f forwardOf(const osg::Vec3f& rotation);
+    static glm::vec3 forwardOf(const glm::vec3& rotation);
 
     /// The unit vector along the level of the yaw: the way a player facing like this stand walks.
-    osg::Vec3f getLevelAhead() const;
+    glm::vec3 getLevelAhead() const;
 
     /// A flight into this stand from `left` units to its left and `behind` units behind it, facing its look all
     /// the way, arriving at the last of `frames` frames of `step` seconds through a world held still: what
@@ -111,8 +111,8 @@ struct Stand {
 /// measurement at all. The view file states the first three or none, `loadViews`.
 struct Route {
     /// Where the eye ends and what it looks at there.
-    Misc::WorldPosition mTo;
-    Misc::WorldPosition mLookTo{};
+    Measures::WorldPosition mTo;
+    Measures::WorldPosition mLookTo{};
 
     /// World units a second, more than nought. A Morrowind exterior cell is 8,192 across.
     float mSpeed = 0.0f;
@@ -140,7 +140,7 @@ struct PlaceSky {
 
     /// A weather, read once off a name by the parsers and named again only where text is
     /// printed. Set immediately, so a stop stands under it from its first frame.
-    std::optional<Rtx::Weather> mWeather{};
+    std::optional<Sky::Weather> mWeather{};
 
     /// Where the air's clocks stand at a stop's first counted frame, or nothing to leave them wherever the
     /// session's frames carried them: the fog drifts and churns on these, so without it a place is drawn under

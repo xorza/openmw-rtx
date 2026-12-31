@@ -29,8 +29,8 @@
 #include <components/rtxvulkan/trace/tracerecording.hpp>
 #include <components/rtxvulkan/trace/tracesubject.hpp>
 
-namespace Rtx {
-PictureTracer::PictureTracer(const Device& device, const TracePasses& passes, const RadianceWidth radiance)
+namespace RtxVulkan {
+PictureTracer::PictureTracer(const Device& device, const TracePasses& passes, const Rtx::RadianceWidth radiance)
     : mDevice(device)
     , mChain(device, passes, 1)
     , mRadiance(radiance)
@@ -71,7 +71,11 @@ std::vector<ArenaImage> sharedOf(const ChainShape& shape) {
 }
 } // namespace
 
-ChainShape PictureTracer::shapeAt(const VkExtent2D room, const RadianceWidth radiance, const UpscaleMasks masks) {
+ChainShape PictureTracer::shapeAt(
+    const VkExtent2D room,
+    const Rtx::RadianceWidth radiance,
+    const Rtx::UpscaleMasks masks
+) {
     return ChainShape{ .mExtent = room,
         .mRadiance = radiance,
         .mPast = TracePast::Dropped,
@@ -102,8 +106,8 @@ void PictureTracer::release() {
 }
 
 void PictureTracer::trace(const Picture& asked, const Parts& parts) {
-    const Shaders::VisibilityConstants& camera = asked.mCamera;
-    const GuiTraceOptions& options = asked.mOptions;
+    const Rtx::Shaders::VisibilityConstants& camera = asked.mCamera;
+    const Rtx::GuiTraceOptions& options = asked.mOptions;
     DeviceScene& traced = asked.mScene;
 
     // The camera's own extent is how much of the texture the picture fills.
@@ -120,7 +124,7 @@ void PictureTracer::trace(const Picture& asked, const Parts& parts) {
 
     // Nothing puts a picture together across frames, so nothing jitters it, and it has no frame
     // before it.
-    const Reconstruction reconstruction = Reconstruction::forPicture();
+    const Rtx::Reconstruction reconstruction = Rtx::Reconstruction::forPicture();
     const TraceSubject subject = subjectOf(
         SubjectParts{ .mScene = traced,
             .mMedia = parts.mMedia,
@@ -129,8 +133,8 @@ void PictureTracer::trace(const Picture& asked, const Parts& parts) {
             .mCounts = mCounts,
             .mSunGlare = mGlareCounts }
     );
-    Shaders::VisibilityConstants sampled
-        = sampleFrame(camera, FrameOptions{}, asked.mProfile, reconstruction, traced.getCounts(), nullptr);
+    Rtx::Shaders::VisibilityConstants sampled
+        = Rtx::sampleFrame(camera, Rtx::FrameOptions{}, asked.mProfile, reconstruction, traced.getCounts(), nullptr);
     traced.measureStars(sampled.mStars);
 
     // The world's ripple field where the picture is of the world, which is the one place it
@@ -217,4 +221,4 @@ void PictureTracer::trace(const Picture& asked, const Parts& parts) {
     // what the tables it reads were named when they were handed out above.
     traced.notePictureRide(traced.getSlot(), mDevice.getTimeline().getNext());
 }
-} // namespace Rtx
+} // namespace RtxVulkan

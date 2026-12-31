@@ -4,7 +4,7 @@
 
 #include "framesaside.hpp"
 
-namespace Misc {
+namespace MWRender {
 class LoopClock;
 }
 
@@ -20,13 +20,13 @@ public:
 
     /// Paces frames by `clock`, the host's, which outlives this, at `frameRateLimit` frames a second, nought
     /// for none, made at `now`: the first frame's deadline is a period on from it.
-    FramePacer(Misc::LoopClock& clock, float frameRateLimit, TimePoint now);
+    FramePacer(MWRender::LoopClock& clock, float frameRateLimit, TimePoint now);
 
     FramePacer(const FramePacer&) = delete;
     FramePacer& operator=(const FramePacer&) = delete;
     ~FramePacer() = default;
 
-    const Misc::LoopClock& getClock() const { return mClock; }
+    const MWRender::LoopClock& getClock() const { return mClock; }
 
     float getFrameRateLimit() const { return mFrameRateLimit; }
 
@@ -37,7 +37,7 @@ public:
     };
 
     /// **What a hold at `now` waits, to a deadline a period after the last**, as upstream's limiter
-    /// (`Misc::FrameRateLimiter`) schedules: a frame early waits to its deadline and stood for the period, and
+    /// (`MWGui::FrameRateLimiter`) schedules: a frame early waits to its deadline and stood for the period, and
     /// the next deadline is a period after that one however late the wait wakes, so a late wake is made up by
     /// the next and the rate holds; a frame late waits nothing, stood for what passed, and the schedule starts
     /// again from it, so a stall is never caught up with a burst. No limit waits nothing.
@@ -68,7 +68,7 @@ public:
     AsideSpan takeAtWorldFrame() { return mAside.takeAtWorldFrame(); }
 
 private:
-    Misc::LoopClock& mClock;
+    MWRender::LoopClock& mClock;
     float mFrameRateLimit;
 
     /// One frame at the limit, nought for none, and the deadline the last hold kept.

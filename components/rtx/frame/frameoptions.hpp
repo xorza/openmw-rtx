@@ -3,7 +3,7 @@
 #include <cstdint>
 #include <optional>
 
-#include <osg/Vec2f>
+#include <glm/vec2.hpp>
 
 #include "debuglines.hpp"
 #include "exposurerule.hpp"
@@ -26,7 +26,7 @@ struct FrameOptions {
     std::uint32_t mAccumulate = 0;
 
     /// How long since the frame before this one was traced, in seconds of the host's clock
-    /// (`Misc::LoopClock::getNow`): what the upscaler tunes itself by. Nought is a frame with nothing
+    /// (`MWRender::LoopClock::getNow`): what the upscaler tunes itself by. Nought is a frame with nothing
     /// before it.
     ///
     /// **The host's and never the wall read here**, so a measured run, whose clock counts frames, draws
@@ -66,7 +66,7 @@ struct FrameOptions {
     /// Where in the pixel the frame samples, where the reconstruction does not jitter: a test's
     /// fixed sub-pixel offset. Nothing samples the pixel's centre. A reconstruction that jitters
     /// walks its own sequence, and a frame that asked for both is an assert.
-    std::optional<osg::Vec2f> mJitter{};
+    std::optional<glm::vec2> mJitter{};
 
     /// What the game's debug modes drew, over the picture and under the interface. A tool and
     /// not the picture: nothing traces it, and a frame with none pays nothing for it.

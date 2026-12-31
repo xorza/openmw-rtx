@@ -2,7 +2,7 @@
 
 #include <span>
 
-#include <components/misc/result.hpp>
+#include <components/common/language/result.hpp>
 
 #include "builderror.hpp"
 #include "tilemesh.hpp"

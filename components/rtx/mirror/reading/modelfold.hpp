@@ -4,10 +4,10 @@
 #include <span>
 #include <vector>
 
+#include <glm/vec3.hpp>
 #include <osg/CopyOp>
 #include <osg/Geometry>
 #include <osg/Object>
-#include <osg/Vec3f>
 
 #include <components/contentstore/key.hpp>
 #include <components/resource/heldbytes.hpp>
@@ -41,7 +41,7 @@ public:
     ContentStore::Key mInput{};
 
     std::vector<std::uint32_t> mKept;
-    std::vector<osg::Vec3f> mNormals;
+    std::vector<glm::vec3> mNormals;
     std::vector<std::uint32_t> mSources;
     FoldedShape mShape;
 

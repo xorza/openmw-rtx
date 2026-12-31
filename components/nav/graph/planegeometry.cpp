@@ -25,21 +25,21 @@
 #include <span>
 
 namespace Nav {
-NearestOnSegment getNearestOnSegment(const osg::Vec3f& place, const osg::Vec3f& a, const osg::Vec3f& b) {
-    const float alongX = b.x() - a.x();
-    const float alongZ = b.z() - a.z();
+NearestOnSegment getNearestOnSegment(const glm::vec3& place, const glm::vec3& a, const glm::vec3& b) {
+    const float alongX = b.x - a.x;
+    const float alongZ = b.z - a.z;
     const float lengthSquared = alongX * alongX + alongZ * alongZ;
-    float share = alongX * (place.x() - a.x()) + alongZ * (place.z() - a.z());
+    float share = alongX * (place.x - a.x) + alongZ * (place.z - a.z);
     if (lengthSquared > 0) {
         share /= lengthSquared;
     }
     share = std::clamp(share, 0.0f, 1.0f);
-    const float x = a.x() + share * alongX - place.x();
-    const float z = a.z() + share * alongZ - place.z();
+    const float x = a.x + share * alongX - place.x;
+    const float z = a.z + share * alongZ - place.z;
     return { .mShare = share, .mDistanceSquared = x * x + z * z };
 }
 
-std::optional<float> getCrossing(const osg::Vec3f& a, const osg::Vec3f& b, const osg::Vec3f& c, const osg::Vec3f& d) {
+std::optional<float> getCrossing(const glm::vec3& a, const glm::vec3& b, const glm::vec3& c, const glm::vec3& d) {
     const float across = cross(b - a, d - c);
     if (std::abs(across) < 1e-6f) {
         return std::nullopt;
@@ -47,23 +47,22 @@ std::optional<float> getCrossing(const osg::Vec3f& a, const osg::Vec3f& b, const
     return cross(b - a, a - c) / across;
 }
 
-bool isInside(const osg::Vec3f& place, const std::span<const osg::Vec3f> polygon) {
+bool isInside(const glm::vec3& place, const std::span<const glm::vec3> polygon) {
     bool inside = false;
     for (std::size_t i = 0, j = polygon.size() - 1; i < polygon.size(); j = i++) {
-        const osg::Vec3f& a = polygon[i];
-        const osg::Vec3f& b = polygon[j];
-        if ((a.z() > place.z()) != (b.z() > place.z())
-            && place.x() < (b.x() - a.x()) * (place.z() - a.z()) / (b.z() - a.z()) + a.x()) {
+        const glm::vec3& a = polygon[i];
+        const glm::vec3& b = polygon[j];
+        if ((a.z > place.z) != (b.z > place.z) && place.x < (b.x - a.x) * (place.z - a.z) / (b.z - a.z) + a.x) {
             inside = !inside;
         }
     }
     return inside;
 }
 
-std::optional<float> getHeight(const osg::Vec3f& place, const osg::Vec3f& a, const osg::Vec3f& b, const osg::Vec3f& c) {
-    const osg::Vec3f toC = c - a;
-    const osg::Vec3f toB = b - a;
-    const osg::Vec3f toPlace = place - a;
+std::optional<float> getHeight(const glm::vec3& place, const glm::vec3& a, const glm::vec3& b, const glm::vec3& c) {
+    const glm::vec3 toC = c - a;
+    const glm::vec3 toB = b - a;
+    const glm::vec3 toPlace = place - a;
     float whole = cross(toB, toC);
     if (std::abs(whole) < 1e-6f) {
         return std::nullopt;
@@ -78,15 +77,15 @@ std::optional<float> getHeight(const osg::Vec3f& place, const osg::Vec3f& a, con
     if (ofC < 0 || ofB < 0 || ofC + ofB > whole) {
         return std::nullopt;
     }
-    return a.y() + (toC.y() * ofC + toB.y() * ofB) / whole;
+    return a.y + (toC.y * ofC + toB.y * ofB) / whole;
 }
 
-std::optional<Exit> findExit(const osg::Vec3f& from, const osg::Vec3f& to, const std::span<const osg::Vec3f> polygon) {
-    const osg::Vec3f way = to - from;
+std::optional<Exit> findExit(const glm::vec3& from, const glm::vec3& to, const std::span<const glm::vec3> polygon) {
+    const glm::vec3 way = to - from;
     float enters = 0;
     Exit exit;
     for (std::size_t i = 0, j = polygon.size() - 1; i < polygon.size(); j = i++) {
-        const osg::Vec3f edge = polygon[i] - polygon[j];
+        const glm::vec3 edge = polygon[i] - polygon[j];
         const float beside = cross(edge, from - polygon[j]);
         const float towards = cross(way, edge);
         if (std::abs(towards) < 1e-6f) {
@@ -108,7 +107,7 @@ std::optional<Exit> findExit(const osg::Vec3f& from, const osg::Vec3f& to, const
     return exit;
 }
 
-osg::Vec3f getPlaceIn(const std::span<const osg::Vec3f> polygon, const float a, const float b) {
+glm::vec3 getPlaceIn(const std::span<const glm::vec3> polygon, const float a, const float b) {
     // Graphics Gems: a triangle of the fan about the first corner by its share of the area, and a place in it.
     float whole = 0;
     for (std::size_t i = 2; i < polygon.size(); ++i) {

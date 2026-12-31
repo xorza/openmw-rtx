@@ -2,17 +2,25 @@
 openmw_add_library(
     openmw-nav-store
     DEPENDS
+        openmw-common-bytes
         openmw-components
         openmw-nav-tile
+        openmw-contentstore
     PRIVATE_DEPENDS
         openmw-nav-types
+        openmw-debug
+    PRIVATE_LINKS
+        glm::glm
+        lz4::lz4
     SOURCES
+        compression.cpp
         placeindex.cpp
         tilecache.cpp
         tilekey.cpp
         tilepack.cpp
         tilestore.cpp
     HEADERS
+        compression.hpp
         placeindex.hpp
         tilecache.hpp
         tilecachestats.hpp

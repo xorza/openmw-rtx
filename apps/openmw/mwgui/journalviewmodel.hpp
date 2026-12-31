@@ -6,7 +6,7 @@
 #include <memory>
 #include <string>
 
-#include <components/misc/utf8stream.hpp>
+#include <components/common/text/utf8stream.hpp>
 
 namespace MWDialogue {
 class Topic;

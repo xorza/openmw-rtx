@@ -9,7 +9,7 @@
 #include <components/rtxvulkan/device/diagnostics/pipelinetally.hpp>
 #include <components/rtxvulkan/shaders/shared/counts.h>
 
-namespace Rtx {
+namespace RtxVulkan {
 Specialization::Specialization(
     const Device& device,
     const std::string_view module,
@@ -72,4 +72,4 @@ void PipelineCreation::finish(const VkPipeline pipeline) const {
     mDevice.getLogical().setName(pipeline, mName);
     mDevice.getPipelineReport().report(pipeline, mName, mPoint, feedback);
 }
-} // namespace Rtx
+} // namespace RtxVulkan

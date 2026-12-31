@@ -3,9 +3,10 @@
 #include <cstdint>
 #include <vector>
 
-#include <components/rtx/containers/scratch.hpp>
-#include <components/rtx/containers/slots.hpp>
-#include <components/rtx/containers/steadymap.hpp>
+#include <components/common/containers/scratch.hpp>
+#include <components/common/containers/slots.hpp>
+#include <components/common/containers/steadymap.hpp>
+#include <components/rtx/base/index.hpp>
 #include <components/rtx/mirror/templates/preparedmodel.hpp>
 #include <components/rtx/mirror/walk/sceneadopter.hpp>
 #include <components/rtx/scene/mesh.hpp>
@@ -46,7 +47,7 @@ public:
         std::uint32_t mNamed = 0;
 
         /// Empties it for the next model, keeping the room its parts grew.
-        void reuse() { reuseKeeping(*this, &HeldModel::mParts); }
+        void reuse() { Common::reuseKeeping(*this, &HeldModel::mParts); }
     };
 
     /// Room for every model a ring of cells names, made once.

@@ -32,7 +32,7 @@
 #include <apps/openmw/mwworld/ptr.hpp>
 #include <components/esm3/loadcell.hpp>
 #include <components/esm3/loadnpc.hpp>
-#include <components/misc/worldposition.hpp>
+#include <components/measures/worldposition.hpp>
 #include <components/sceneutil/lightmanager.hpp>
 #include <components/sceneutil/stableidentity.hpp>
 #include <components/testing/death.hpp>
@@ -104,7 +104,7 @@ struct Owned {
     SkyState mOtherSky;
     EyeState mEye;
 
-    FrameSources sources(const SimulationFacts& simulation, const Misc::WorldPosition& eye) {
+    FrameSources sources(const SimulationFacts& simulation, const Measures::WorldPosition& eye) {
         return FrameSources{
             .mScene = *mScene,
             .mWhen = mWhen,
@@ -164,7 +164,7 @@ TEST(FrameDescriberTest, aFrameIsWhatItIsHandedAndWhatItWasTold) {
     owned.mEye.mNearClip = 2.0f;
     owned.mEye.mViewDistance = 7000.0f;
     const SceneFrame& noon
-        = describer.describe(owned.sources(owned.noon(), Misc::WorldPosition(0.0, 0.0, 90.0)), sNobodyWades);
+        = describer.describe(owned.sources(owned.noon(), Measures::WorldPosition(0.0, 0.0, 90.0)), sNobodyWades);
     EXPECT_EQ(&noon.mScene, owned.mScene.get());
     EXPECT_EQ(&noon.mWhen, &owned.mWhen);
     EXPECT_EQ(&noon.mSky, &owned.mSky);
@@ -226,7 +226,7 @@ TEST(FrameDescriberTest, aFrameIsWhatItIsHandedAndWhatItWasTold) {
         .mSky = owned.mOtherSky,
     };
     const SceneFrame& indoors
-        = describer.describe(owned.sources(dusk, Misc::WorldPosition(0.0, 0.0, 110.0)), sNobodyWades);
+        = describer.describe(owned.sources(dusk, Measures::WorldPosition(0.0, 0.0, 110.0)), sNobodyWades);
     EXPECT_EQ(&indoors.mSky, &owned.mOtherSky);
     EXPECT_EQ(indoors.mWorld.mLocation, Location::Interior);
     ASSERT_TRUE(indoors.mWorld.mRoom.has_value());
@@ -252,7 +252,7 @@ TEST(FrameDescriberTest, aFrameIsWhatItIsHandedAndWhatItWasTold) {
 TEST(FrameDescriberTest, aStepIsOneFramesAndAWaitTakesNeitherItNorTheJumps) {
     Owned owned;
     const SimulationFacts facts = owned.noon();
-    const FrameSources sources = owned.sources(facts, Misc::WorldPosition(0.0, 0.0, 200.0));
+    const FrameSources sources = owned.sources(facts, Measures::WorldPosition(0.0, 0.0, 200.0));
 
     FrameDescriber describer;
     describer.getWater() = WaterState{ .mHeight = 100.0f, .mEnabled = true, .mToggled = true };
@@ -268,12 +268,12 @@ TEST(FrameDescriberTest, aStepIsOneFramesAndAWaitTakesNeitherItNorTheJumps) {
     }
 
     Shore shore;
-    MWWorld::LiveCellRef<ESM::NPC> wader = shore.standing(Misc::WorldPosition(8.0, 9.0, 90.0));
-    MWWorld::LiveCellRef<ESM::NPC> dry = shore.standing(Misc::WorldPosition(4.0, 5.0, 300.0));
+    MWWorld::LiveCellRef<ESM::NPC> wader = shore.standing(Measures::WorldPosition(8.0, 9.0, 90.0));
+    MWWorld::LiveCellRef<ESM::NPC> dry = shore.standing(Measures::WorldPosition(4.0, 5.0, 300.0));
     const MWWorld::Ptr wading(&wader, &*shore.mNear);
     describer.getWakes().add(wading);
     describer.getWakes().add(MWWorld::Ptr(&dry, &*shore.mNear));
-    describer.getWakes().strike(Misc::WorldPosition(10.0, -5.0, 100.0));
+    describer.getWakes().strike(Measures::WorldPosition(10.0, -5.0, 100.0));
     const auto wades = [&](const MWWorld::ConstPtr& actor) { return actor == wading; };
 
     describer.setStep(0.25f, false);

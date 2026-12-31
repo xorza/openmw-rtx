@@ -7,15 +7,18 @@
 #include <vulkan/vulkan_core.h>
 
 namespace Rtx {
-class Device;
 struct MeshRange;
+} // namespace Rtx
+
+namespace RtxVulkan {
+class Device;
 
 /// One mesh's triangles as the builder takes them, out of addresses a caller worked out.
 /// `maxVertex` is guarded, because a freed slot holds a count of zero and subtracting one
 /// there hands the driver four billion vertices. Opaque as built and overridden per instance,
 /// because opacity is the material's and a mesh does not carry one.
 VkAccelerationStructureGeometryKHR describeTriangles(
-    const MeshRange& mesh,
+    const Rtx::MeshRange& mesh,
     VkDeviceAddress positions,
     VkDeviceAddress indices
 );
@@ -74,4 +77,4 @@ struct StructureBuildBatch {
         mRangePointers.reserve(count);
     }
 };
-} // namespace Rtx
+} // namespace RtxVulkan

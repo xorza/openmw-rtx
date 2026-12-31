@@ -1,8 +1,8 @@
 #include <cstdint>
 
 #include <components/esm3/loadbook.hpp>
-#include <components/misc/finitevalues.hpp>
-#include <components/misc/resourcehelpers.hpp>
+#include <components/lua/finitevalues.hpp>
+#include <components/resource/resourcehelpers.hpp>
 
 #include "types.hpp"
 #include "usertypeutil.hpp"
@@ -39,7 +39,7 @@ void addUserType(sol::state_view& lua, std::string_view name) {
     if constexpr (Types::RecordType<T>::isMutable) {
         record["isScroll"]
             = sol::property(std::move(getScroll), [](T& rec, bool value) { rec.find().mData.mIsScroll = value; });
-        record["enchantCapacity"] = sol::property(std::move(getEnchant), [](T& rec, Misc::FiniteFloat value) {
+        record["enchantCapacity"] = sol::property(std::move(getEnchant), [](T& rec, LuaUtil::FiniteFloat value) {
             rec.find().mData.mEnchant = static_cast<std::int32_t>(std::round(value.mValue * 10));
         });
     } else {
@@ -56,7 +56,7 @@ ESM::Book tableToBook(const sol::table& rec) {
         book.mName = rec["name"];
     }
     if (rec["model"] != sol::nil) {
-        book.mModel = Misc::ResourceHelpers::meshPathForESM3(rec["model"].get<std::string_view>());
+        book.mModel = Resource::meshPathForESM3(rec["model"].get<std::string_view>());
     }
     if (rec["icon"] != sol::nil) {
         book.mIcon = rec["icon"].get<std::string_view>();
@@ -71,14 +71,14 @@ ESM::Book tableToBook(const sol::table& rec) {
 
     if (rec["enchantCapacity"] != sol::nil) {
         book.mData.mEnchant
-            = static_cast<std::int32_t>(std::round(rec["enchantCapacity"].get<Misc::FiniteFloat>() * 10));
+            = static_cast<std::int32_t>(std::round(rec["enchantCapacity"].get<LuaUtil::FiniteFloat>() * 10));
     }
     if (rec["mwscript"] != sol::nil) {
         std::string_view scriptId = rec["mwscript"].get<std::string_view>();
         book.mScript = ESM::RefId::deserializeText(scriptId);
     }
     if (rec["weight"] != sol::nil) {
-        book.mData.mWeight = rec["weight"].get<Misc::FiniteFloat>();
+        book.mData.mWeight = rec["weight"].get<LuaUtil::FiniteFloat>();
     }
     if (rec["value"] != sol::nil) {
         book.mData.mValue = rec["value"];

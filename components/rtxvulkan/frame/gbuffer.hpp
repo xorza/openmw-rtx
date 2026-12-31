@@ -22,25 +22,25 @@
 #include "rendererfilter.hpp"
 #include "tracepast.hpp"
 
-namespace Rtx {
+namespace RtxVulkan {
 class Device;
 
 /// What the radiance channels, and the frame composed from them, are made of at a width:
 /// `Rtx::RadianceWidth` carries the argument for each.
-constexpr VkFormat radianceFormat(const RadianceWidth width) {
-    return width == RadianceWidth::Summed ? toVulkanFormat(GBUFFER_RADIANCE_SUMMED)
-                                          : toVulkanFormat(GBUFFER_RADIANCE_SHOWN);
+constexpr VkFormat radianceFormat(const Rtx::RadianceWidth width) {
+    return width == Rtx::RadianceWidth::Summed ? toVulkanFormat(GBUFFER_RADIANCE_SUMMED)
+                                               : toVulkanFormat(GBUFFER_RADIANCE_SHOWN);
 }
 
 /// Whether the trace stores `channel` in the pixel's checkerboard field: `channelInFields`.
-constexpr bool storedInFields(const Channel channel) {
-    return Shaders::channelInFields(indexOf(channel));
+constexpr bool storedInFields(const Rtx::Channel channel) {
+    return Rtx::Shaders::channelInFields(Rtx::indexOf(channel));
 }
 
 /// How wide `channel`'s image is for a frame `width` wide: both fields' halves where it is stored
 /// in fields (`storedWidth`), and the frame's own width where not, which a pass after the trace
 /// samples by a coordinate relative to it.
-constexpr std::uint32_t channelWidth(const Channel channel, const std::uint32_t width) {
+constexpr std::uint32_t channelWidth(const Rtx::Channel channel, const std::uint32_t width) {
     return storedInFields(channel) ? Shaders::storedWidth(width) : width;
 }
 
@@ -53,7 +53,7 @@ struct ChannelWrites {
     bool mFill = true;
     bool mLobe = true;
 
-    bool writes(Channel channel) const;
+    bool writes(Rtx::Channel channel) const;
 };
 
 /// Which of the channels only some readers read a G-buffer keeps whole, the rest a texel wide: the
@@ -71,10 +71,10 @@ struct ChannelKeeping {
 
     /// Whether the upscaler reads the masks the trace writes (`CHANNEL_UPSCALE_MASKS`): FSR's, and a
     /// texel wide under one that reads none.
-    UpscaleMasks mMasks = UpscaleMasks::Written;
+    Rtx::UpscaleMasks mMasks = Rtx::UpscaleMasks::Written;
 
     /// Whether `channel` is kept at the frame's extent, and not a texel wide.
-    bool keepsWhole(Channel channel) const;
+    bool keepsWhole(Rtx::Channel channel) const;
 
     /// Whether the frame before's surfaces are kept beside this frame's.
     bool keepsHeld() const { return mPast == TracePast::Kept && mFilter == RendererFilter::Runs; }
@@ -94,8 +94,8 @@ class GBuffer {
 public:
     /// The first stage image's binding, and how many there are: every binding past the channels' end
     /// but the tile lists (`Shaders::isStageImage`).
-    static constexpr std::uint32_t sFirstStage = Shaders::STAGE_RECORD;
-    static constexpr std::size_t sStageImages = Shaders::CHANNEL_SET_BINDINGS - Shaders::STAGE_RECORD - 1;
+    static constexpr std::uint32_t sFirstStage = Rtx::Shaders::STAGE_RECORD;
+    static constexpr std::size_t sStageImages = Rtx::Shaders::CHANNEL_SET_BINDINGS - Rtx::Shaders::STAGE_RECORD - 1;
 
     /// @param radiance how wide the radiance channels are stored, which is the run's choice
     ///        and `Rtx::RadianceWidth`'s argument.
@@ -107,7 +107,7 @@ public:
         const SetLayout& layout,
         std::uint32_t width,
         std::uint32_t height,
-        RadianceWidth radiance,
+        Rtx::RadianceWidth radiance,
         const ChannelKeeping& keeping,
         const ArenaRun& stages
     );
@@ -118,13 +118,13 @@ public:
         const Device& device,
         std::uint32_t width,
         std::uint32_t height,
-        RadianceWidth radiance,
+        Rtx::RadianceWidth radiance,
         const ChannelKeeping& keeping
     );
 
     /// Whether `channel` stands at the frame's extent and holds what the trace wrote, and not a
     /// texel wide (`ChannelKeeping`): what a digest or a read-back of it may read.
-    bool keepsWhole(Channel channel) const { return mKeeping.keepsWhole(channel); }
+    bool keepsWhole(Rtx::Channel channel) const { return mKeeping.keepsWhole(channel); }
 
     /// The stage images of a frame this size and of `bounceRays` bounce rays, appended to `into` in
     /// binding order: in use from the trace's first stage to its last, and by no pass after
@@ -146,23 +146,23 @@ public:
     static SetLayout describeLayout(const Device& device);
 
     /// One channel's image, which is the image bound at that channel's number.
-    const Image& get(Channel channel) const;
+    const Image& get(Rtx::Channel channel) const;
 
     /// What `channel`, `Channel::Surface` or `Channel::PaneSurface`, held on the frame before:
     /// the surface every temporal filter holds its history to: the trace's own channel and not
     /// a copy a filter made of it, so a texel keeps the eye that saw it in its distance's sign
     /// (`heldSurfaceMatches`). This frame's own where the past is dropped, which a fresh
     /// history never reads.
-    const Image& getHeld(Channel channel) const;
+    const Image& getHeld(Rtx::Channel channel) const;
 
     VkDescriptorSet getSet() const { return mSet.get(mNow); }
 
     /// The frame's extent, off the backdrop: a channel kept in the frame's own order, since one stored in
     /// fields is a column wider at an odd width (`Shaders::storedWidth`), and kept whole by every
     /// `ChannelKeeping`, since one it keeps to a texel is a texel wide.
-    std::uint32_t getWidth() const { return get(Channel::Backdrop).getWidth(); }
+    std::uint32_t getWidth() const { return get(Rtx::Channel::Backdrop).getWidth(); }
 
-    std::uint32_t getHeight() const { return get(Channel::Backdrop).getHeight(); }
+    std::uint32_t getHeight() const { return get(Rtx::Channel::Backdrop).getHeight(); }
 
     /// Starts a frame's channels, each written whole before it is read: lays them out where no frame has,
     /// discards the stage images and empties the lists. One set of channels serves a window that keeps
@@ -220,7 +220,7 @@ private:
     /// An array at each channel's index (`indexOf`), and not a member a channel. Named
     /// three times each — a member, an accessor, and a hand-written table mapping the index
     /// back — a channel added to `Rtx::Channel` without the third reaches its pass as a null.
-    std::array<Image, sChannelCount> mChannels;
+    std::array<Image, Rtx::sChannelCount> mChannels;
 
     /// The other image of each channel `getHeld` answers for, at its index among them: the one
     /// the frame before wrote, or the one this frame writes, by `mNow`. Empty where the past is
@@ -253,11 +253,11 @@ private:
 
     /// Whether each channel holds its nothing from a clear `begin` recorded and nothing wrote
     /// it since. False from the start, since a channel made holds nothing defined.
-    std::array<bool, sChannelCount> mHoldsNothing{};
+    std::array<bool, Rtx::sChannelCount> mHoldsNothing{};
 
     /// One set, in a pool of its own that goes with it.
     DescriptorSets mSet;
 
     ChannelKeeping mKeeping;
 };
-} // namespace Rtx
+} // namespace RtxVulkan

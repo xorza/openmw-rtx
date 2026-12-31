@@ -6,8 +6,8 @@
 #include <utility>
 
 #include <components/crashcatcher/crash.hpp>
-#include <components/rtx/common/error.hpp>
-#include <components/rtx/common/shaderset.hpp>
+#include <components/crashcatcher/notes/inputerror.hpp>
+#include <components/rtx/base/shaderset.hpp>
 #include <components/rtxvulkan/device/bringup/bindingtable.hpp>
 #include <components/rtxvulkan/device/bringup/driverprofile.hpp>
 #include <components/rtxvulkan/device/bringup/physicaldevice.hpp>
@@ -16,7 +16,7 @@
 #include <components/rtxvulkan/shaders/shared/sets.h>
 #include <components/rtxvulkan/spirv/spirvpin.hpp>
 
-namespace Rtx {
+namespace RtxVulkan {
 namespace {
 /// The descriptor types a resource of `kind` may be bound as.
 bool bindsAs(const DescriptorKind kind, const VkDescriptorType type) {
@@ -236,9 +236,9 @@ void ShaderCode::feed(
 }
 
 void ShaderCode::readModule(const std::string_view module) {
-    const ShaderModule* const found = mDevice.getShaders().find(module);
+    const Rtx::ShaderModule* const found = mDevice.getShaders().find(module);
     if (found == nullptr) {
-        throw InputError(std::format("no shader module {} in the device's shaders", module));
+        throw Crash::InputError(std::format("no shader module {} in the device's shaders", module));
     }
 
     // Read before the entry is made, so a module that refuses leaves none behind.
@@ -272,4 +272,4 @@ void ShaderCode::readModule(const std::string_view module) {
     };
     read.mStage = mDevice.getLogical().namesObjects() ? static_cast<const void*>(&read.mNamed) : &read.mCreate;
 }
-} // namespace Rtx
+} // namespace RtxVulkan

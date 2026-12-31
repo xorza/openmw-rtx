@@ -1,9 +1,10 @@
 #ifndef OPENMW_COMPONENTS_RTXVULKAN_SHADERS_SHARED_RIPPLE_H
 #define OPENMW_COMPONENTS_RTXVULKAN_SHADERS_SHARED_RIPPLE_H
 
-#include <components/rtx/shaders/hosttypes.h>
 #include <components/rtx/shaders/portable.h>
 #include <components/rtx/shaders/storageformat.h>
+
+#include "hosttypes.h"
 
 // What walked through the water: a height field around the eye, stepped by the wave equation and
 // stamped where an actor wades, a projectile lands or a spell strikes, and read by the sea as one
@@ -17,7 +18,7 @@
 // way a swell is, and focuses light on the bed under it as a swell does.
 
 #ifdef RTX_HOST
-namespace Rtx::Shaders {
+namespace RtxVulkan::Shaders {
 #endif
 
 /// Where `ripplestep.comp` binds what it reads and writes in set 0, and how many there are. The

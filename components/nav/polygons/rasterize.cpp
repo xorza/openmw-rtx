@@ -28,7 +28,8 @@
 #include <span>
 #include <utility>
 
-#include <osg/Vec3f>
+#include <glm/geometric.hpp>
+#include <glm/vec3.hpp>
 
 #include "solidbuilder.hpp"
 #include "solidfield.hpp"
@@ -66,15 +67,15 @@ struct Reach {
 };
 
 /// Which way a polygon is cut next.
-float getAlong(const osg::Vec3f& corner) {
-    return corner.z();
+float getAlong(const glm::vec3& corner) {
+    return corner.z;
 }
 
 float getAlong(const RowCorner& corner) {
     return corner.mAcross;
 }
 
-osg::Vec3f mix(const osg::Vec3f& a, const osg::Vec3f& b, const float t) {
+glm::vec3 mix(const glm::vec3& a, const glm::vec3& b, const float t) {
     return a + (b - a) * t;
 }
 
@@ -87,9 +88,9 @@ struct RowPart {
     Cut<RowCorner> mPolygon;
     Reach mAcross;
 
-    void add(const osg::Vec3f& corner) {
-        mPolygon.add({ .mAcross = corner.x(), .mHeight = corner.y() });
-        mAcross.add(corner.x());
+    void add(const glm::vec3& corner) {
+        mPolygon.add({ .mAcross = corner.x, .mHeight = corner.y });
+        mAcross.add(corner.x);
     }
 };
 
@@ -147,17 +148,17 @@ struct Grid {
         , mPerHeight(1.0f / shape.mCellHeight) {}
 
     std::int32_t getColumn(const float at) const {
-        return static_cast<std::int32_t>((at - mShape.mLeast.x()) * mPerSide);
+        return static_cast<std::int32_t>((at - mShape.mLeast.x) * mPerSide);
     }
 
-    std::int32_t getRow(const float at) const { return static_cast<std::int32_t>((at - mShape.mLeast.z()) * mPerSide); }
+    std::int32_t getRow(const float at) const { return static_cast<std::int32_t>((at - mShape.mLeast.z) * mPerSide); }
 
     float getColumnBegin(const std::int32_t column) const {
-        return mShape.mLeast.x() + static_cast<float>(column) * mShape.mCellSide;
+        return mShape.mLeast.x + static_cast<float>(column) * mShape.mCellSide;
     }
 
     float getRowBegin(const std::int32_t row) const {
-        return mShape.mLeast.z() + static_cast<float>(row) * mShape.mCellSide;
+        return mShape.mLeast.z + static_cast<float>(row) * mShape.mCellSide;
     }
 };
 
@@ -172,8 +173,8 @@ void addColumn(
     const std::int32_t climb,
     SolidBuilder& into
 ) {
-    const float bottom = grid.mShape.mLeast.y();
-    const float tall = grid.mShape.mMost.y() - bottom;
+    const float bottom = grid.mShape.mLeast.y;
+    const float tall = grid.mShape.mMost.y - bottom;
     lowest -= bottom;
     highest -= bottom;
     if (highest < 0.0f || lowest > tall) {
@@ -189,17 +190,17 @@ void addColumn(
     into.add(column, row, { .mLower = lower, .mUpper = upper, .mArea = area }, climb);
 }
 
-osg::Vec3f getLeast(const osg::Vec3f& a, const osg::Vec3f& b, const osg::Vec3f& c) {
-    return { std::min({ a.x(), b.x(), c.x() }), std::min({ a.y(), b.y(), c.y() }), std::min({ a.z(), b.z(), c.z() }) };
+glm::vec3 getLeast(const glm::vec3& a, const glm::vec3& b, const glm::vec3& c) {
+    return { std::min({ a.x, b.x, c.x }), std::min({ a.y, b.y, c.y }), std::min({ a.z, b.z, c.z }) };
 }
 
-osg::Vec3f getMost(const osg::Vec3f& a, const osg::Vec3f& b, const osg::Vec3f& c) {
-    return { std::max({ a.x(), b.x(), c.x() }), std::max({ a.y(), b.y(), c.y() }), std::max({ a.z(), b.z(), c.z() }) };
+glm::vec3 getMost(const glm::vec3& a, const glm::vec3& b, const glm::vec3& c) {
+    return { std::max({ a.x, b.x, c.x }), std::max({ a.y, b.y, c.y }), std::max({ a.z, b.z, c.z }) };
 }
 
-bool isApart(const osg::Vec3f& least, const osg::Vec3f& most, const FieldShape& shape) {
-    return least.x() > shape.mMost.x() || most.x() < shape.mLeast.x() || least.y() > shape.mMost.y()
-        || most.y() < shape.mLeast.y() || least.z() > shape.mMost.z() || most.z() < shape.mLeast.z();
+bool isApart(const glm::vec3& least, const glm::vec3& most, const FieldShape& shape) {
+    return least.x > shape.mMost.x || most.x < shape.mLeast.x || least.y > shape.mMost.y || most.y < shape.mLeast.y
+        || least.z > shape.mMost.z || most.z < shape.mLeast.z;
 }
 
 /// Adds what of a triangle lies over the row `row`.
@@ -244,46 +245,46 @@ void addRow(
 
 void addTriangle(
     const Grid& grid,
-    const osg::Vec3f& a,
-    const osg::Vec3f& b,
-    const osg::Vec3f& c,
+    const glm::vec3& a,
+    const glm::vec3& b,
+    const glm::vec3& c,
     const std::uint8_t area,
     const std::int32_t climb,
     SolidBuilder& into
 ) {
-    const osg::Vec3f least = getLeast(a, b, c);
-    const osg::Vec3f most = getMost(a, b, c);
+    const glm::vec3 least = getLeast(a, b, c);
+    const glm::vec3 most = getMost(a, b, c);
     if (isApart(least, most, grid.mShape)) {
         return;
     }
     const std::int32_t rows = grid.mShape.mRows;
     // From one before the first, so that what lies outside the field is cut off.
-    const std::int32_t begin = std::clamp(grid.getRow(least.z()), -1, rows - 1);
-    const std::int32_t end = std::clamp(grid.getRow(most.z()), 0, rows - 1);
+    const std::int32_t begin = std::clamp(grid.getRow(least.z), -1, rows - 1);
+    const std::int32_t end = std::clamp(grid.getRow(most.z), 0, rows - 1);
 
     // Most of a tile's triangles lie in one column, and are cut nowhere.
-    if (const std::int32_t column = grid.getColumn(least.x()); begin == end && begin >= 0
-        && column == grid.getColumn(most.x()) && column >= 0 && column < grid.mShape.mAcross) {
+    if (const std::int32_t column = grid.getColumn(least.x);
+        begin == end && begin >= 0 && column == grid.getColumn(most.x) && column >= 0 && column < grid.mShape.mAcross) {
         const float columnBegin = grid.getColumnBegin(column);
         const float rowBegin = grid.getRowBegin(begin);
-        if (least.x() >= columnBegin && most.x() <= columnBegin + grid.mShape.mCellSide && least.z() >= rowBegin
-            && most.z() <= rowBegin + grid.mShape.mCellSide) {
-            addColumn(grid, column, begin, least.y(), most.y(), area, climb, into);
+        if (least.x >= columnBegin && most.x <= columnBegin + grid.mShape.mCellSide && least.z >= rowBegin
+            && most.z <= rowBegin + grid.mShape.mCellSide) {
+            addColumn(grid, column, begin, least.y, most.y, area, climb, into);
             return;
         }
     }
 
-    Cut<osg::Vec3f> whole;
+    Cut<glm::vec3> whole;
     whole.add(a);
     whole.add(b);
     whole.add(c);
-    Cut<osg::Vec3f> spare;
-    Cut<osg::Vec3f>* rest = &whole;
-    Cut<osg::Vec3f>* left = &spare;
+    Cut<glm::vec3> spare;
+    Cut<glm::vec3>* rest = &whole;
+    Cut<glm::vec3>* left = &spare;
     for (std::int32_t row = begin; row <= end; ++row) {
         const float line = grid.getRowBegin(row) + grid.mShape.mCellSide;
         RowPart part;
-        if (row == end && most.z() <= line) {
+        if (row == end && most.z <= line) {
             for (std::size_t i = 0; i < rest->mCount; ++i) {
                 part.add(rest->mCorners[i]);
             }
@@ -299,7 +300,7 @@ void addTriangle(
 } // namespace
 
 void clearSteep(
-    const std::span<const osg::Vec3f> corners,
+    const std::span<const glm::vec3> corners,
     const std::span<const std::int32_t> indices,
     const float slopeMost,
     const std::span<std::uint8_t> areas
@@ -307,12 +308,12 @@ void clearSteep(
     assert(indices.size() == 3 * areas.size());
     const float upLeast = std::cos(slopeMost / 180.0f * std::numbers::pi_v<float>);
     for (std::size_t i = 0; i < areas.size(); ++i) {
-        const osg::Vec3f& a = corners[static_cast<std::size_t>(indices[3 * i])];
-        const osg::Vec3f toB = corners[static_cast<std::size_t>(indices[3 * i + 1])] - a;
-        const osg::Vec3f toC = corners[static_cast<std::size_t>(indices[3 * i + 2])] - a;
-        const osg::Vec3f normal = toB ^ toC;
+        const glm::vec3& a = corners[static_cast<std::size_t>(indices[3 * i])];
+        const glm::vec3 toB = corners[static_cast<std::size_t>(indices[3 * i + 1])] - a;
+        const glm::vec3 toC = corners[static_cast<std::size_t>(indices[3 * i + 2])] - a;
+        const glm::vec3 normal = glm::cross(toB, toC);
         // One without a surface has no slope either, and stays as it is.
-        const float up = normal.y() * (1.0f / std::sqrt(normal * normal));
+        const float up = normal.y * (1.0f / std::sqrt(glm::dot(normal, normal)));
         if (up <= upLeast) {
             areas[i] = 0;
         }
@@ -323,7 +324,7 @@ void rasterize(const TriangleView& triangles, const std::int32_t climb, SolidBui
     assert(triangles.mIndices.size() == 3 * triangles.mAreas.size());
     const Grid grid(into.getShape());
     for (std::size_t i = 0; i < triangles.mAreas.size(); ++i) {
-        const auto getCorner = [&](const std::size_t corner) -> const osg::Vec3f& {
+        const auto getCorner = [&](const std::size_t corner) -> const glm::vec3& {
             return triangles.mCorners[static_cast<std::size_t>(triangles.mIndices[3 * i + corner])];
         };
         addTriangle(grid, getCorner(0), getCorner(1), getCorner(2), triangles.mAreas[i], climb, into);

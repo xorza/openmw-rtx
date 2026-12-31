@@ -7,9 +7,9 @@
 
 #include <components/crashcatcher/crash.hpp>
 #include <components/debug/debuglog.hpp>
-#include <components/rtx/common/error.hpp>
+#include <components/rtx/base/error.hpp>
 
-namespace Rtx {
+namespace RtxVulkan {
 std::string_view resultName(VkResult result) {
     switch (result) {
         case VK_SUCCESS:
@@ -90,7 +90,7 @@ void checkVkWithoutDevice(VkResult result, const char* call) {
         return;
     }
 
-    throw DeviceError(describeFailure(result, call));
+    throw Rtx::DeviceError(describeFailure(result, call));
 }
 
 void checkVkSupport(VkResult result, const char* call) {
@@ -98,7 +98,7 @@ void checkVkSupport(VkResult result, const char* call) {
         return;
     }
 
-    throw Unsupported(describeFailure(result, call));
+    throw Rtx::Unsupported(describeFailure(result, call));
 }
 
 void deviceFailed(const std::string& message) {
@@ -109,14 +109,14 @@ void deviceFailed(const std::string& message) {
 std::string describeInFlight(
     const std::uint64_t lastSubmitted,
     const std::uint64_t knownFinished,
-    const MemoryReport& memory
+    const Rtx::MemoryReport& memory
 ) {
     const std::uint64_t pending = lastSubmitted > knownFinished ? lastSubmitted - knownFinished : 0;
     std::string lines = "\nsubmits in flight: " + std::to_string(pending);
     if (pending > 0) {
         lines += ", " + std::to_string(knownFinished + 1) + " to " + std::to_string(lastSubmitted);
     }
-    lines += " (" + std::to_string(knownFinished) + " known finished)\nvideo memory:\n" + describeMemory(memory);
+    lines += " (" + std::to_string(knownFinished) + " known finished)\nvideo memory:\n" + Rtx::describeMemory(memory);
     return lines;
 }
 
@@ -141,4 +141,4 @@ void reportTornDown(const std::string_view failure, const char* const raised) {
     catch (...) {
     }
 }
-} // namespace Rtx
+} // namespace RtxVulkan

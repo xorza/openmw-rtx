@@ -29,7 +29,7 @@
 #include <apps/openmw/mwworld/scene.hpp>
 #include <apps/openmw/mwworld/worldmodel.hpp>
 #include <components/crashcatcher/crash.hpp>
-#include <components/crashcatcher/crashnote.hpp>
+#include <components/crashcatcher/notes/crashnote.hpp>
 #include <components/debug/debuglog.hpp>
 #include <components/esm3/actoridconverter.hpp>
 #include <components/esm3/esmreader.hpp>
@@ -78,7 +78,7 @@ std::map<std::int32_t, std::int32_t> MWState::StateManager::buildContentFileInde
 
     for (std::int32_t iPrev = 0; std::cmp_less(iPrev, prev.size()); ++iPrev) {
         for (std::int32_t iCurrent = 0; std::cmp_less(iCurrent, current.size()); ++iCurrent) {
-            if (Misc::StringUtils::ciEqual(
+            if (Common::ciEqual(
                     prev[static_cast<std::size_t>(iPrev)].name, current[static_cast<std::size_t>(iCurrent)]
                 )) {
                 map.insert(std::make_pair(iPrev, iCurrent));

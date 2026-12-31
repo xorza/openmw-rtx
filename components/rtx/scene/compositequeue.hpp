@@ -3,8 +3,9 @@
 #include <cstddef>
 #include <vector>
 
-#include <components/rtx/containers/rowvector.hpp>
-#include <components/rtx/containers/runs.hpp>
+#include <components/common/containers/rowvector.hpp>
+#include <components/common/containers/runs.hpp>
+#include <components/rtx/base/index.hpp>
 
 #include "scenedesc.hpp"
 #include "sceneroom.hpp"

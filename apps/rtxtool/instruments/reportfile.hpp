@@ -4,7 +4,7 @@
 #include <string>
 #include <string_view>
 
-#include <components/misc/result.hpp>
+#include <components/common/language/result.hpp>
 
 namespace RtxTool {
 /// Writes `bytes` as the whole of `path` (`Platform::writeWhole`): a report, a picture, a record a

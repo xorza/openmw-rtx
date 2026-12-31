@@ -6,7 +6,7 @@
 #include <components/esm/format.hpp>
 #include <components/esm3/loadcell.hpp>
 #include <components/files/openfile.hpp>
-#include <components/files/qtconversion.hpp>
+#include <components/qtutil/filepath.hpp>
 
 QSet<QString> CellNameLoader::getCellNames(const QStringList& contentPaths) {
     QSet<QString> cellNames;
@@ -18,7 +18,7 @@ QSet<QString> CellNameLoader::getCellNames(const QStringList& contentPaths) {
             continue;
         }
         try {
-            std::filesystem::path filepath = Files::pathFromQString(contentPath);
+            std::filesystem::path filepath = QtUtil::pathFromQString(contentPath);
             auto stream = Files::openBinaryInputFileStream(filepath);
             if (!stream->is_open()) {
                 continue;

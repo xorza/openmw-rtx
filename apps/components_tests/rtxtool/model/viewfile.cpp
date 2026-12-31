@@ -19,11 +19,11 @@
 #include <apps/rtxtool/model/expectations.hpp>
 #include <apps/rtxtool/model/viewfile.hpp>
 #include <components/files/conversion.hpp>
-#include <components/misc/worldposition.hpp>
-#include <components/rtx/common/shaderset.hpp>
+#include <components/measures/worldposition.hpp>
+#include <components/rtx/base/shaderset.hpp>
 #include <components/rtx/world/frameworld.hpp>
-#include <components/rtx/world/weather.hpp>
 #include <components/rtxvulkan/createrenderer.hpp>
+#include <components/sky/weather.hpp>
 #include <components/testing/util.hpp>
 
 namespace RtxTool {
@@ -128,7 +128,7 @@ TEST(RtxBenchSuiteTest, everySuiteNamesViewsThatExist) {
             const Rtx::ShaderSet& set = shaders.getSet();
             EXPECT_FALSE(set.mModules.empty()) << shaders.getName();
             EXPECT_EQ(set.mCensus, census) << verbName(verb);
-            EXPECT_EQ(set.mModules.data() == Rtx::shippedVulkanShaders().mModules.data(), !source && !census)
+            EXPECT_EQ(set.mModules.data() == RtxVulkan::shippedVulkanShaders().mModules.data(), !source && !census)
                 << shaders.getName();
             EXPECT_EQ(
                 shaders.getName(),
@@ -212,8 +212,8 @@ look = 8292, 300, 700
 
     // The destination view is resolved when the file is read, so what a route carries is
     // where it ends rather than the name of a place to look up later.
-    EXPECT_EQ(start->mRoute->mTo, Misc::WorldPosition(8292.0, 200.0, 700.0));
-    EXPECT_EQ(start->mRoute->mLookTo, Misc::WorldPosition(8292.0, 300.0, 700.0));
+    EXPECT_EQ(start->mRoute->mTo, Measures::WorldPosition(8292.0, 200.0, 700.0));
+    EXPECT_EQ(start->mRoute->mLookTo, Measures::WorldPosition(8292.0, 300.0, 700.0));
     EXPECT_EQ(start->mRoute->mSpeed, 1500.0f);
 
     // The destination is an ordinary view and goes nowhere itself.
@@ -322,25 +322,25 @@ arms = iron longsword
     ASSERT_NE(overcast, nullptr);
     ASSERT_TRUE(overcast->mPlace.mSky.mWeather.has_value());
     ASSERT_TRUE(overcast->mPlace.mStand.mEye.has_value());
-    EXPECT_EQ(*overcast->mPlace.mSky.mWeather, Rtx::Weather::Overcast);
+    EXPECT_EQ(*overcast->mPlace.mSky.mWeather, Sky::Weather::Overcast);
     EXPECT_FALSE(overcast->mPlace.mSky.mHour.has_value());
-    EXPECT_EQ(*overcast->mPlace.mStand.mEye, Misc::WorldPosition(100.0, 200.0, 300.0));
+    EXPECT_EQ(*overcast->mPlace.mStand.mEye, Measures::WorldPosition(100.0, 200.0, 300.0));
 
     // The whole camera, taken rather than restated.
     EXPECT_EQ(dawn->mPlace.mStand.mCell.getSpelling(), "-2,-9");
     ASSERT_TRUE(dawn->mPlace.mStand.mEye.has_value());
     ASSERT_TRUE(dawn->mPlace.mStand.mLook.has_value());
-    EXPECT_EQ(*dawn->mPlace.mStand.mEye, Misc::WorldPosition(100.0, 200.0, 300.0));
-    EXPECT_EQ(*dawn->mPlace.mStand.mLook, Misc::WorldPosition(100.0, 300.0, 300.0));
+    EXPECT_EQ(*dawn->mPlace.mStand.mEye, Measures::WorldPosition(100.0, 200.0, 300.0));
+    EXPECT_EQ(*dawn->mPlace.mStand.mLook, Measures::WorldPosition(100.0, 300.0, 300.0));
 
     // **What a borrower states itself is kept**, so a place may sit somewhere else under
     // the same cell and the same view of it.
     const RtxTool::View* mast = findView(read, "ship-dusk-from-the-mast");
     ASSERT_NE(mast, nullptr);
     ASSERT_TRUE(mast->mPlace.mStand.mEye.has_value());
-    EXPECT_EQ(*mast->mPlace.mStand.mEye, Misc::WorldPosition(100.0, 200.0, 900.0))
+    EXPECT_EQ(*mast->mPlace.mStand.mEye, Measures::WorldPosition(100.0, 200.0, 900.0))
         << "its own position was overwritten";
-    EXPECT_EQ(*mast->mPlace.mStand.mLook, Misc::WorldPosition(100.0, 300.0, 300.0)) << "the look it did not state";
+    EXPECT_EQ(*mast->mPlace.mStand.mLook, Measures::WorldPosition(100.0, 300.0, 300.0)) << "the look it did not state";
     EXPECT_EQ(mast->mPlace.mStand.mCell.getSpelling(), "-2,-9");
 
     // **The lamps light a place unless it says they do not**, and a likeness does not take
@@ -357,7 +357,7 @@ arms = iron longsword
     const RtxTool::View* armed = findView(read, "ship-armed");
     ASSERT_NE(armed, nullptr);
     EXPECT_EQ(armed->mPlace.mStand.mArms, "iron longsword");
-    EXPECT_EQ(*armed->mPlace.mStand.mEye, Misc::WorldPosition(100.0, 200.0, 300.0));
+    EXPECT_EQ(*armed->mPlace.mStand.mEye, Measures::WorldPosition(100.0, 200.0, 300.0));
 }
 
 /// Every way of writing a condition or a likeness wrong is a refusal.
@@ -406,7 +406,7 @@ TEST(RtxViewsTest, aConditionOrALikenessThatCannotBeMeantIsRefused) {
     const std::vector<RtxTool::View> lowered
         = viewsOf(std::string(sShip) + "[grim]\nlike = ship\nweather = overcast\n");
     ASSERT_EQ(lowered.size(), 2u);
-    EXPECT_EQ(lowered[1].mPlace.mSky.mWeather, std::optional<Rtx::Weather>(Rtx::Weather::Overcast))
+    EXPECT_EQ(lowered[1].mPlace.mSky.mWeather, std::optional<Sky::Weather>(Sky::Weather::Overcast))
         << "a weather kept as the file spelled it";
 
     EXPECT_NO_THROW(viewsOf(std::string(sShip) + "[grim]\nlike = ship\nweather = Thunderstorm\n"));
@@ -488,7 +488,7 @@ TEST(RtxViewsTest, aConditionOrALikenessThatCannotBeMeantIsRefused) {
     EXPECT_TRUE(RtxTool::checkDay(1'000'000).isOk());
     EXPECT_EQ(RtxTool::checkDay(1'000'001).error(), "is past the millionth day, the last a place can stand on");
     EXPECT_EQ(RtxTool::readWeather("Rian").error(), "is none of the weathers the content files name");
-    EXPECT_EQ(RtxTool::readWeather("Rain").value(), Rtx::Weather::Rain);
+    EXPECT_EQ(RtxTool::readWeather("Rain").value(), Sky::Weather::Rain);
     EXPECT_EQ(
         RtxTool::listWeathers(), "Clear, Cloudy, Foggy, Overcast, Rain, Thunderstorm, Ashstorm, Blight, Snow, Blizzard"
     );
@@ -509,13 +509,13 @@ TEST(RtxViewsTest, theConditionOnTheCommandLineBeatsTheOneAPlaceFixes) {
         .mPlace = { .mName = "dawn-deck",
             .mNote = "a deck at dawn",
             .mStand = { .mCell = CellAddress("Vivec, Foreign Quarter"),
-                .mEye = Misc::WorldPosition(1.0, 2.0, 3.0),
-                .mLook = Misc::WorldPosition(4.0, 5.0, 6.0) },
+                .mEye = Measures::WorldPosition(1.0, 2.0, 3.0),
+                .mLook = Measures::WorldPosition(4.0, 5.0, 6.0) },
             .mSky = { .mHour = 6.5f,
-                .mWeather = Rtx::Weather::Overcast,
+                .mWeather = Sky::Weather::Overcast,
                 .mAir = Rtx::AirClock{ .mSky = { .mSeconds = 100.0 } } } },
-        .mRoute = RtxTool::Route{ .mTo = Misc::WorldPosition(7.0, 8.0, 9.0),
-            .mLookTo = Misc::WorldPosition(),
+        .mRoute = RtxTool::Route{ .mTo = Measures::WorldPosition(7.0, 8.0, 9.0),
+            .mLookTo = Measures::WorldPosition(),
             .mSpeed = 400.0f },
     };
 
@@ -523,7 +523,7 @@ TEST(RtxViewsTest, theConditionOnTheCommandLineBeatsTheOneAPlaceFixes) {
 
     const PlaceSky silent{ .mDay = 0 };
     const PlaceSky rain{
-        .mHour = 9.0f, .mDay = 0, .mWeather = Rtx::Weather::Rain, .mAir = Rtx::AirClock{ .mSky = { .mSeconds = 200.0 } }
+        .mHour = 9.0f, .mDay = 0, .mWeather = Sky::Weather::Rain, .mAir = Rtx::AirClock{ .mSky = { .mSeconds = 200.0 } }
     };
 
     // Neither says anything: noon under a clear sky, which is how a picture of a place is
@@ -534,15 +534,15 @@ TEST(RtxViewsTest, theConditionOnTheCommandLineBeatsTheOneAPlaceFixes) {
 
     // Only the place: the place decides, which is what makes a view id one frame.
     EXPECT_EQ(stopFor(entry, silent).mPlace.mSky.mHour, 6.5f);
-    EXPECT_EQ(stopFor(entry, silent).mPlace.mSky.mWeather, Rtx::Weather::Overcast);
+    EXPECT_EQ(stopFor(entry, silent).mPlace.mSky.mWeather, Sky::Weather::Overcast);
     EXPECT_EQ(stopFor(entry, silent).mPlace.mSky.mAir->mSky.mSeconds, 100.0);
 
     // The command line, over a place that fixes one and over a place that does not.
     EXPECT_EQ(stopFor(entry, rain).mPlace.mSky.mHour, 9.0f);
-    EXPECT_EQ(stopFor(entry, rain).mPlace.mSky.mWeather, Rtx::Weather::Rain);
+    EXPECT_EQ(stopFor(entry, rain).mPlace.mSky.mWeather, Sky::Weather::Rain);
     EXPECT_EQ(stopFor(entry, rain).mPlace.mSky.mAir->mSky.mSeconds, 200.0);
     EXPECT_EQ(stopFor(bare, rain).mPlace.mSky.mHour, 9.0f);
-    EXPECT_EQ(stopFor(bare, rain).mPlace.mSky.mWeather, Rtx::Weather::Rain);
+    EXPECT_EQ(stopFor(bare, rain).mPlace.mSky.mWeather, Sky::Weather::Rain);
     EXPECT_EQ(stopFor(bare, rain).mPlace.mSky.mAir->mSky.mSeconds, 200.0);
 
     // And the three answers differ, so the rule is doing something.

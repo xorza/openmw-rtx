@@ -7,10 +7,10 @@
 #include <cstring>
 #include <type_traits>
 
-#include <components/misc/bytebuffer.hpp>
-#include <components/misc/digestwords.hpp>
-#include <components/misc/hashstate.hpp>
-#include <components/misc/valuebytes.hpp>
+#include <components/common/bytes/bytebuffer.hpp>
+#include <components/common/bytes/valuebytes.hpp>
+#include <components/common/hash/digestwords.hpp>
+#include <components/common/hash/hashstate.hpp>
 #include <components/nav/types/areatype.hpp>
 #include <components/nav/types/link.hpp>
 
@@ -27,20 +27,20 @@ struct Header {
     std::uint32_t mTiles = 0;
 
     /// Of all that follows.
-    Misc::DigestWords mDigest{};
+    DigestWords mDigest{};
 };
 
 static_assert(std::has_unique_object_representations_v<Header>);
 
-Misc::DigestWords digest(const std::span<const std::byte> bytes) {
-    Misc::HashState state;
+DigestWords digest(const std::span<const std::byte> bytes) {
+    HashState state;
     state.add(bytes);
     return state.getWords();
 }
 
 template <class T>
 void putAll(std::vector<std::byte>& into, const std::vector<T>& values) {
-    Misc::putRun(into, std::span<const T>(values));
+    Common::putRun(into, std::span<const T>(values));
 }
 
 /// A link as it is filed: `Link` has padding after its area, whose bytes are whatever the memory held.
@@ -69,9 +69,10 @@ Link unfile(const FiledLink& filed) {
 bool takeTile(std::span<const std::byte>& from, CorpusTile& tile) {
     TileGeometry& geometry = tile.mGeometry;
     std::vector<FiledLink> links;
-    if (!Misc::takeRun(from, geometry.mVertices) || !Misc::takeRun(from, geometry.mIndices)
-        || !Misc::takeRun(from, geometry.mAreas) || !Misc::takeValue(from, geometry.mLandTriangles)
-        || !Misc::takeRun(from, geometry.mWater) || !Misc::takeRun(from, links) || !Misc::takeRun(from, tile.mSizes)) {
+    if (!Common::takeRun(from, geometry.mVertices) || !Common::takeRun(from, geometry.mIndices)
+        || !Common::takeRun(from, geometry.mAreas) || !Common::takeValue(from, geometry.mLandTriangles)
+        || !Common::takeRun(from, geometry.mWater) || !Common::takeRun(from, links)
+        || !Common::takeRun(from, tile.mSizes)) {
         return false;
     }
     geometry.mLinks.reserve(links.size());
@@ -103,7 +104,7 @@ Result<void, Platform::IoError> writeCorpus(
         putAll(bytes, geometry.mVertices);
         putAll(bytes, geometry.mIndices);
         putAll(bytes, geometry.mAreas);
-        Misc::putValue(bytes, geometry.mLandTriangles);
+        Common::putValue(bytes, geometry.mLandTriangles);
         putAll(bytes, geometry.mWater);
         putAll(bytes, links);
         putAll(bytes, tile.mSizes);
@@ -116,7 +117,7 @@ Result<void, Platform::IoError> writeCorpus(
 }
 
 Result<std::vector<CorpusTile>, CorpusError> readCorpus(const std::filesystem::path& path) {
-    Misc::ByteBuffer bytes;
+    ByteBuffer bytes;
     if (!Platform::readWhole(path, bytes, Platform::sUnbounded).isOk()) {
         return Err{ CorpusError::Unreadable };
     }

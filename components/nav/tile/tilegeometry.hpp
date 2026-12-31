@@ -5,8 +5,8 @@
 #include <cstdint>
 #include <vector>
 
-#include <osg/Vec2f>
-#include <osg/Vec3f>
+#include <glm/vec2.hpp>
+#include <glm/vec3.hpp>
 
 #include <components/nav/types/areatype.hpp>
 #include <components/nav/types/link.hpp>
@@ -14,13 +14,13 @@
 namespace Nav {
 struct GroundTriangle {
     AreaType mArea = AreaType_null;
-    std::array<osg::Vec3f, 3> mVertices;
+    std::array<glm::vec3, 3> mVertices;
 };
 
 /// Water over a rectangle of the tile.
 struct WaterPlane {
-    osg::Vec2f mMin;
-    osg::Vec2f mMax;
+    glm::vec2 mMin;
+    glm::vec2 mMax;
     float mLevel = 0.0f;
 };
 
@@ -28,7 +28,7 @@ struct WaterPlane {
 /// tiles wherever it lies. Heights are the world's.
 struct TileGeometry {
     /// Each once, in order.
-    std::vector<osg::Vec3f> mVertices;
+    std::vector<glm::vec3> mVertices;
     std::vector<std::int32_t> mIndices;
     std::vector<AreaType> mAreas;
 

@@ -7,7 +7,7 @@
 #include <components/rtxvulkan/present/presentfence.hpp>
 #include <components/testing/death.hpp>
 
-namespace Rtx {
+namespace RtxVulkan {
 namespace {
 using RtxPresentFenceTest = Testing::DeviceTest;
 
@@ -68,4 +68,4 @@ TEST_F(RtxPresentFenceTest, aFenceIsWaitedOnlyWhereAQueuedPresentOwesIt) {
     );
 }
 } // namespace
-} // namespace Rtx
+} // namespace RtxVulkan

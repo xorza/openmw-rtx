@@ -11,11 +11,11 @@
 #include <variant>
 #include <vector>
 
-#include <osg/BoundingBox>
-#include <osg/Matrixf>
+#include <glm/mat4x4.hpp>
 
-#include <components/misc/hashstate.hpp>
-#include <components/rtx/containers/runs.hpp>
+#include <components/common/containers/runs.hpp>
+#include <components/common/hash/hashstate.hpp>
+#include <components/common/math/aabb.hpp>
 #include <components/rtx/image/textureencoding.hpp>
 #include <components/rtx/scene/deformertable.hpp>
 #include <components/rtx/scene/foldedshape.hpp>
@@ -35,20 +35,20 @@ namespace {
 /// A digest that no order of its parts can tell: each part's words are added into the whole.
 class Unordered {
 public:
-    void add(const Misc::HashState& part) {
+    void add(const HashState& part) {
         mWords[0] += part.getWords()[0];
         mWords[1] += part.getWords()[1];
     }
 
-    const Misc::DigestWords& getWords() const { return mWords; }
+    const DigestWords& getWords() const { return mWords; }
 
 private:
-    Misc::DigestWords mWords{};
+    DigestWords mWords{};
 };
 
-void addTexture(Misc::HashState& digest, const Rtx::SceneDesc& scene, const Rtx::TextureIndex texture) {
-    digest.add(texture == Rtx::sNoRow);
-    if (texture == Rtx::sNoRow) {
+void addTexture(HashState& digest, const Rtx::SceneDesc& scene, const Rtx::TextureIndex texture) {
+    digest.add(texture == sNoRow);
+    if (texture == sNoRow) {
         return;
     }
 
@@ -80,11 +80,11 @@ void forEachMaterialField(const Rtx::Material& material, Texture texture, Layers
 
     // Companion maps only where there are any, each behind its own tag, so a scene with none digests as on
     // record.
-    if (normal != Rtx::sNoRow) {
+    if (normal != sNoRow) {
         value(std::uint8_t{ 1 });
         texture(normal);
     }
-    if (specular != Rtx::sNoRow) {
+    if (specular != sNoRow) {
         value(std::uint8_t{ 2 });
         texture(specular);
     }
@@ -108,24 +108,24 @@ void forEachMaterialField(const Rtx::Material& material, Texture texture, Layers
     }
 
     // The maps a mod's surfaces lay in beside the diffuse, each behind its own tag, as the companions are.
-    if (detail != Rtx::sNoRow) {
+    if (detail != sNoRow) {
         value(std::uint8_t{ 9 });
         texture(detail);
         value(detailUnit);
     }
-    if (decal != Rtx::sNoRow) {
+    if (decal != sNoRow) {
         value(std::uint8_t{ 10 });
         texture(decal);
         value(decalUnit);
     }
-    if (bump != Rtx::sNoRow) {
+    if (bump != sNoRow) {
         value(std::uint8_t{ 11 });
         texture(bump);
         value(bumpUnit);
         value(bumpMatrix);
         value(bumpLuma);
     }
-    if (gloss != Rtx::sNoRow) {
+    if (gloss != sNoRow) {
         value(std::uint8_t{ 12 });
         texture(gloss);
         value(glossUnit);
@@ -155,7 +155,7 @@ void forEachMaterialField(const Rtx::Material& material, Texture texture, Layers
     }
     if (material.readsUnitTransforms()) {
         value(std::uint8_t{ 15 });
-        for (const osg::Vec4f& transform : unitTransforms) {
+        for (const glm::vec4& transform : unitTransforms) {
             value(transform);
         }
     }
@@ -165,16 +165,16 @@ void forEachMaterialField(const Rtx::Material& material, Texture texture, Layers
     value(diffuseMean);
 }
 
-void addMaterial(Misc::HashState& digest, const Rtx::SceneDesc& scene, const Rtx::MaterialIndex index) {
-    digest.add(index == Rtx::sNoRow);
-    if (index == Rtx::sNoRow) {
+void addMaterial(HashState& digest, const Rtx::SceneDesc& scene, const Rtx::MaterialIndex index) {
+    digest.add(index == sNoRow);
+    if (index == sNoRow) {
         return;
     }
 
     const Rtx::Material& material = scene.materials().getRows()[index];
     forEachMaterialField(
         material, [&](const Rtx::TextureIndex slot) { addTexture(digest, scene, slot); },
-        [&](const Rtx::Run& layers) { digest.add(layers.mCount); }, [&](const auto& field) { digest.add(field); }
+        [&](const Run& layers) { digest.add(layers.mCount); }, [&](const auto& field) { digest.add(field); }
     );
 
     for (const Rtx::MaterialLayer& layer : material.mLayers.in(scene.materials().getLayers())) {
@@ -182,8 +182,8 @@ void addMaterial(Misc::HashState& digest, const Rtx::SceneDesc& scene, const Rtx
         digest.add(layer.mDiffuseTransform);
         digest.add(layer.mMaskTransform);
         // A layer that covers its chunk whole has no mask.
-        const Rtx::Run mask = Rtx::maskOf(layer);
-        digest.add(mask.empty() ? Misc::DigestWords{} : scene.materials().getMaskDigest(mask));
+        const Run mask = Rtx::maskOf(layer);
+        digest.add(mask.empty() ? DigestWords{} : scene.materials().getMaskDigest(mask));
 
         // Only where a layer has them, each behind its tag, as a material's companion maps.
         if (layer.mNormal != Rtx::Shaders::NO_TEXTURE) {
@@ -208,7 +208,7 @@ auto fieldsOf(const Rtx::MeshRange& mesh) {
     const auto& [vertices, indices, sharedIndexKey, extraTexCoords, unitSets, tangents, shape, deformed, bounds, uvDensity, key, stands, rest]
         = mesh;
     const auto& [deformer, bindOffset, poseOffset, posed]
-        = deformed.has_value() ? *deformed : Rtx::DeformedBy{ .mDeformer = Rtx::sNoRow };
+        = deformed.has_value() ? *deformed : Rtx::DeformedBy{ .mDeformer = sNoRow };
     return std::tuple(
         vertices, indices, extraTexCoords, unitSets, shape, deformer, bindOffset, poseOffset, posed, bounds, stands,
         rest.mResting
@@ -224,9 +224,9 @@ auto fieldsOf(const Rtx::MeshInstance& instance) {
 /// of it is.
 struct FlatDeformer {
     Rtx::Deform mKind = Rtx::Deform::None;
-    Rtx::Run mRuns{};
-    Rtx::Run mInfluences{};
-    Rtx::Run mOffsets{};
+    Run mRuns{};
+    Run mInfluences{};
+    Run mOffsets{};
     std::uint32_t mRows = 0;
 };
 
@@ -245,14 +245,14 @@ FlatDeformer flatten(const Rtx::Deformer& deformer) {
     );
 }
 
-void addFields(Misc::HashState& digest, const auto& fields) {
+void addFields(HashState& digest, const auto& fields) {
     std::apply([&digest](const auto&... field) { (digest.add(field), ...); }, fields);
 }
 
 /// One table hashed where it lies.
 template <class T>
-Misc::DigestWords wordsOf(const std::span<const T> table) {
-    Misc::HashState whole;
+DigestWords wordsOf(const std::span<const T> table) {
+    HashState whole;
     whole.add(table);
     return whole.getWords();
 }
@@ -283,7 +283,7 @@ public:
     }
 
     /// The column's digest, over everything added.
-    Misc::DigestWords take() const { return wordsOf(std::span<const std::byte>(mScratch)); }
+    DigestWords take() const { return wordsOf(std::span<const std::byte>(mScratch)); }
 
 private:
     std::vector<std::byte>& mScratch;
@@ -291,10 +291,10 @@ private:
 
 /// A mesh's shape: the multiset of its triangles, and what deforms it where something does: its deformer's
 /// kind, rows, runs, influences and morph offsets, which the device poses it by.
-Misc::DigestWords shapeOf(const Rtx::SceneDesc& scene, const Rtx::MeshIndex at) {
+DigestWords shapeOf(const Rtx::SceneDesc& scene, const Rtx::MeshIndex at) {
     const Rtx::MeshRange& mesh = scene.meshes().getRows()[at];
-    Misc::HashState shape;
-    shape.add(mesh.mVertices.empty() ? Misc::DigestWords{} : scene.meshes().getDigest(at).mTriangles);
+    HashState shape;
+    shape.add(mesh.mVertices.empty() ? DigestWords{} : scene.meshes().getDigest(at).mTriangles);
     const Rtx::DeformerTable& deformers = scene.deformers();
     shape.add(deformers.kindOf(mesh));
     if (mesh.mDeformed.has_value()) {
@@ -312,7 +312,7 @@ void SceneDigester::digestContent(const Rtx::SceneDesc& scene) {
     const auto meshes = scene.meshes().getRows();
     if (mShapesRevision != scene.meshes().getRevision() || mShapes.size() != meshes.size()) {
         mShapes.resize(meshes.size());
-        for (const Rtx::MeshIndex mesh : Rtx::everyRow<Rtx::MeshIndex>(meshes.size())) {
+        for (const Rtx::MeshIndex mesh : Common::everyRow<Rtx::MeshIndex>(meshes.size())) {
             mShapes[mesh] = shapeOf(scene, mesh);
         }
         mShapesRevision = scene.meshes().getRevision();
@@ -329,11 +329,11 @@ void SceneDigester::digestContent(const Rtx::SceneDesc& scene) {
         // Who stood it and the tier it holds at say what may move it and what keeps it, which no frame draws.
         const auto& [transform, mesh, material, tier, opacity, instanceClass, clockwise, lampBody, stander, key]
             = instance;
-        if (mesh == Rtx::sNoRow) {
+        if (mesh == sNoRow) {
             continue;
         }
 
-        Misc::HashState placement;
+        HashState placement;
         placement.add(transform);
         placement.add(previous);
         placement.add(opacity);
@@ -352,7 +352,7 @@ void SceneDigester::digestContent(const Rtx::SceneDesc& scene) {
 
     // A lamp names no slot, so its record is its content.
     for (const Rtx::Light& light : scene.lights()) {
-        Misc::HashState lamp;
+        HashState lamp;
         lamp.add(light);
         whole.add(lamp);
     }
@@ -360,7 +360,7 @@ void SceneDigester::digestContent(const Rtx::SceneDesc& scene) {
     for (const Rtx::SpriteEmitter& emitter : scene.emitters()) {
         // The run is the sprites hashed in it, in the order the emitter placed them.
         const auto& [centre, reach, first, count, texture, flags, width, lighting] = emitter;
-        Misc::HashState plume;
+        HashState plume;
         plume.add(centre);
         plume.add(reach);
         plume.add(flags);
@@ -381,7 +381,7 @@ void SceneDigester::digestContent(const Rtx::SceneDesc& scene) {
 
     for (const Rtx::RippleImpulse& impulse : scene.ripples()) {
         const auto& [at, size] = impulse;
-        Misc::HashState ripple;
+        HashState ripple;
         ripple.add(at);
         ripple.add(size);
         whole.add(ripple);
@@ -399,10 +399,10 @@ static_assert(sizeof(Rtx::Shaders::GpuBone) == 48, "GpuBone is read whole and mu
 static_assert(sizeof(Rtx::Shaders::GpuInfluence) == 8, "GpuInfluence is read whole and must have no padding");
 
 /// The same, for the field types the lists above hand over as one value each.
-static_assert(sizeof(Rtx::Run) == 8, "Rtx::Run is read whole and must have no padding");
+static_assert(sizeof(Run) == 8, "Run is read whole and must have no padding");
 static_assert(sizeof(Rtx::FoldedShape) == 3, "Rtx::FoldedShape is read whole and must have no padding");
-static_assert(sizeof(osg::BoundingBoxf) == 24, "a bounding box is read whole and must have no padding");
-static_assert(sizeof(osg::Matrixf) == 64, "a transform is read whole and must have no padding");
+static_assert(sizeof(Common::Aabb<float>) == 24, "a bounding box is read whole and must have no padding");
+static_assert(sizeof(glm::mat4) == 64, "a transform is read whole and must have no padding");
 
 void SceneDigester::digestVertices(const Rtx::SceneDesc& scene) {
     // **Each stream as the meshes standing in it digested as they arrived** (`Rtx::MeshTable::keepDigests`), by
@@ -411,9 +411,9 @@ void SceneDigester::digestVertices(const Rtx::SceneDesc& scene) {
     const Rtx::MeshTable& meshes = scene.meshes();
     assert(meshes.keepsDigests() && "a scene digested whose meshes keep no digest");
     const auto rows = meshes.getRows();
-    const auto column = [&](const ScenePart part, Misc::DigestWords Rtx::MeshDigest::* const stream) {
+    const auto column = [&](const ScenePart part, DigestWords Rtx::MeshDigest::* const stream) {
         Column digests(mScratch);
-        for (const Rtx::MeshIndex at : Rtx::everyRow<Rtx::MeshIndex>(rows.size())) {
+        for (const Rtx::MeshIndex at : Common::everyRow<Rtx::MeshIndex>(rows.size())) {
             if (!rows[at].mVertices.empty()) {
                 digests.addFields(std::tuple(at.at(), meshes.getDigest(at).*stream));
             }
@@ -462,7 +462,7 @@ const ScenePartDigests& SceneDigester::digest(
     for (const Rtx::Material& material : scene.materials().getRows()) {
         forEachMaterialField(
             material, [&](const Rtx::TextureIndex slot) { materials.add(slot.at()); },
-            [&](const Rtx::Run& layers) { materials.add(layers); }, [&](const auto& field) { materials.add(field); }
+            [&](const Run& layers) { materials.add(layers); }, [&](const auto& field) { materials.add(field); }
         );
     }
     take(ScenePart::Materials, materials.take());
@@ -513,10 +513,10 @@ const ScenePartDigests& SceneDigester::digest(
         // row: the file's, the bake's, the albedo's and the gloss's are 0 to 3, as a record made before the
         // sources were told apart by type numbers them.
         auto kind = static_cast<std::uint32_t>(source.index());
-        Rtx::MaterialIndex groundOf = Rtx::sNoRow;
-        Rtx::TextureIndex bakedFrom = Rtx::sNoRow;
-        Rtx::TextureIndex spriteLight = Rtx::sNoRow;
-        Rtx::TextureFormat format = Rtx::TextureFormat::Unnamed;
+        Rtx::MaterialIndex groundOf = sNoRow;
+        Rtx::TextureIndex bakedFrom = sNoRow;
+        Rtx::TextureIndex spriteLight = sNoRow;
+        Pixels::TextureFormat format = Pixels::TextureFormat::Unnamed;
         std::visit(
             [&]<class Source>(const Source& made) {
                 if constexpr (std::is_same_v<Source, Rtx::FileTexture>) {
@@ -583,7 +583,7 @@ const ScenePartDigests& SceneDigester::digest(
     // Whole, because the block is scalar-packed on every side, which `visibility.h` pins.
     take(
         ScenePart::Frame,
-        frame != nullptr ? wordsOf(std::span<const Rtx::Shaders::VisibilityConstants>(frame, 1)) : Misc::DigestWords{}
+        frame != nullptr ? wordsOf(std::span<const Rtx::Shaders::VisibilityConstants>(frame, 1)) : DigestWords{}
     );
 
     return mParts;
@@ -594,12 +594,12 @@ ScenePartDigests digestParts(const Rtx::SceneDesc& scene) {
     return once.digest(scene);
 }
 
-Misc::DigestWords digestScene(const ScenePartDigests& parts) {
+DigestWords digestScene(const ScenePartDigests& parts) {
     return parts[static_cast<std::size_t>(ScenePart::Content)];
 }
 
-Misc::DigestWords digestLayout(const ScenePartDigests& parts) {
-    Misc::HashState whole;
+DigestWords digestLayout(const ScenePartDigests& parts) {
+    HashState whole;
     for (std::size_t part = 0; part < parts.size(); ++part) {
         if (part != static_cast<std::size_t>(ScenePart::Content)) {
             whole.add(parts[part]);

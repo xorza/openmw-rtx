@@ -7,16 +7,16 @@
 #include <span>
 #include <system_error>
 
+#include <components/crashcatcher/notes/inputerror.hpp>
 #include <components/platform/folder.hpp>
-#include <components/rtx/common/error.hpp>
 
 #include "spirvfile.hpp"
 
-namespace Rtx {
+namespace RtxVulkan {
 ShaderFolder::ShaderFolder(const std::filesystem::path& folder, const bool census) {
     const std::optional<std::vector<std::filesystem::directory_entry>> listed = Platform::listFolder(folder);
     if (!listed.has_value()) {
-        throw InputError("cannot list the shaders in " + spelledPath(folder));
+        throw Crash::InputError("cannot list the shaders in " + spelledPath(folder));
     }
 
     std::vector<std::filesystem::path> files;
@@ -43,11 +43,11 @@ ShaderFolder::ShaderFolder(const std::filesystem::path& folder, const bool censu
     mModules.reserve(files.size());
     for (std::size_t at = 0; at < files.size(); ++at) {
         mModules.push_back(
-            ShaderModule{
+            Rtx::ShaderModule{
                 .mName = mNames[at], .mWords = std::span(mWords).subspan(starts[at], starts[at + 1] - starts[at]) }
         );
     }
 
-    mSet = ShaderSet{ .mModules = mModules, .mDigest = digestShaders(mModules), .mCensus = census };
+    mSet = Rtx::ShaderSet{ .mModules = mModules, .mDigest = Rtx::digestShaders(mModules), .mCensus = census };
 }
-} // namespace Rtx
+} // namespace RtxVulkan

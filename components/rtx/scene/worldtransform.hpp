@@ -4,55 +4,58 @@
 #include <cstddef>
 #include <cstdint>
 
-#include <osg/Matrixd>
+#include <glm/mat4x4.hpp>
 
-#include <components/misc/worldposition.hpp>
+#include <components/measures/worldposition.hpp>
 
 namespace Rtx {
 /// Object space to the world's, as what outlives a frame keeps it: the linear part in floats, which is all a row
 /// takes of it, and where it stands in doubles. A row is this about the corner nearest it
 /// (`InstanceRecord::mAbout`).
 ///
-/// **Not an `osg::Matrixf`**, whose translation steps by a sixteenth of a unit a hundred cells out, where a head
+/// **Not a `glm::mat4`**, whose translation steps by a sixteenth of a unit a hundred cells out, where a head
 /// hung on its bone stepped a pixel a frame (GitHub #98,
-/// `docs/research/2026-12-05-a-far-land-on-a-float-grid.md`). **Nor an `osg::Matrixd`**, twice the bytes in every
+/// `docs/research/2026-12-05-a-far-land-on-a-float-grid.md`). **Nor a `glm::dmat4`**, twice the bytes in every
 /// row of the placement table and of the ring's cells.
 class WorldTransform {
 public:
     /// The identity.
     WorldTransform() = default;
 
-    /// `world`'s linear part narrowed and its translation kept. Its last column is taken as an affine
+    /// `world`'s linear part narrowed and its translation kept. Its last row is taken as an affine
     /// matrix's, as a row takes it.
-    explicit WorldTransform(const osg::Matrixd& world)
-        : mTrans(Misc::WorldPosition(world.getTrans())) {
-        for (std::int32_t row = 0; row < 3; ++row) {
-            for (std::int32_t column = 0; column < 3; ++column) {
-                mLinear[at(row, column)] = static_cast<float>(world(row, column));
+    explicit WorldTransform(const glm::dmat4& world)
+        : mTrans(glm::dvec3(world[3])) {
+        for (std::int32_t axis = 0; axis < 3; ++axis) {
+            for (std::int32_t along = 0; along < 3; ++along) {
+                mLinear[at(axis, along)] = static_cast<float>(world[axis][along]);
             }
         }
     }
 
     /// The whole of it in doubles, for what composes or inverts it.
-    osg::Matrixd toMatrix() const {
-        return osg::Matrixd(
+    glm::dmat4 toMatrix() const {
+        return glm::dmat4(
             mLinear[0], mLinear[1], mLinear[2], 0.0, mLinear[3], mLinear[4], mLinear[5], 0.0, mLinear[6], mLinear[7],
             mLinear[8], 0.0, mTrans.x(), mTrans.y(), mTrans.z(), 1.0
         );
     }
 
-    /// Row `row`, column `column` of the linear part, as `osg::Matrixf::operator()` indexes it.
-    float linear(const std::int32_t row, const std::int32_t column) const { return mLinear[at(row, column)]; }
+    /// Where the object's axis `axis` points in the world, as long as a unit along it comes to there: the linear
+    /// part's column.
+    glm::vec3 linear(const std::int32_t axis) const {
+        return glm::vec3(mLinear[at(axis, 0)], mLinear[at(axis, 1)], mLinear[at(axis, 2)]);
+    }
 
-    const Misc::WorldPosition& getTrans() const { return mTrans; }
+    const Measures::WorldPosition& getTrans() const { return mTrans; }
 
-    void setTrans(const Misc::WorldPosition& trans) { mTrans = trans; }
+    void setTrans(const Measures::WorldPosition& trans) { mTrans = trans; }
 
     bool operator==(const WorldTransform& other) const = default;
 
 private:
-    static std::size_t at(const std::int32_t row, const std::int32_t column) {
-        return static_cast<std::size_t>(row) * 3 + static_cast<std::size_t>(column);
+    static std::size_t at(const std::int32_t axis, const std::int32_t along) {
+        return static_cast<std::size_t>(axis) * 3 + static_cast<std::size_t>(along);
     }
 
     std::array<float, 9> mLinear{ 1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f };
@@ -61,7 +64,7 @@ private:
     /// run's digest hashes a placement where it lies (`apps/rtxtool/instruments/scenedigest.cpp`).
     std::uint32_t mUnused = 0;
 
-    Misc::WorldPosition mTrans;
+    Measures::WorldPosition mTrans;
 };
 
 static_assert(sizeof(WorldTransform) == 64, "a placement's transform outgrew the matrix of floats it replaced");

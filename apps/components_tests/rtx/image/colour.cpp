@@ -8,9 +8,11 @@
 
 #include <gtest/gtest.h>
 
-#include <osg/Vec3f>
-#include <osg/Vec4f>
+#include <glm/geometric.hpp>
+#include <glm/vec3.hpp>
+#include <glm/vec4.hpp>
 
+#include <components/convert/convert.hpp>
 #include <components/rtx/image/colour.hpp>
 #include <components/rtx/shaders/colour.h>
 #include <components/rtx/shaders/look.h>
@@ -132,18 +134,18 @@ namespace {
 /// Reading it the other way round turns every candle in the game blue, which is the kind of
 /// wrong that looks deliberate.
 TEST(RtxDecodeColourTest, aColourIsRedFirstAndDecodedOutOfDisplaySpace) {
-    EXPECT_EQ(decodeColour(0x00FFFFFF), osg::Vec3f(1.0f, 1.0f, 1.0f));
-    EXPECT_EQ(decodeColour(0), osg::Vec3f(0.0f, 0.0f, 0.0f));
+    EXPECT_EQ(decodeColour(0x00FFFFFF), glm::vec3(1.0f, 1.0f, 1.0f));
+    EXPECT_EQ(decodeColour(0), glm::vec3(0.0f, 0.0f, 0.0f));
 
-    const osg::Vec3f candle = decodeColour(0x000080FF);
-    EXPECT_FLOAT_EQ(candle.x(), 1.0f) << "red is the low byte";
-    EXPECT_EQ(candle.z(), 0.0f) << "and blue the third";
+    const glm::vec3 candle = decodeColour(0x000080FF);
+    EXPECT_FLOAT_EQ(candle.x, 1.0f) << "red is the low byte";
+    EXPECT_EQ(candle.z, 0.0f) << "and blue the third";
 
     // Mid grey is where the two spaces diverge most, so it is where skipping the decode is
     // most visible: 128 of 255 is 0.50196 encoded and
     // ((0.50196 + 0.055) / 1.055)^2.4 = 0.21586 linear.
-    EXPECT_NEAR(candle.y(), 0.21586f, 1e-5f);
-    EXPECT_NEAR(decodeColour(0x00808080).x(), 0.21586f, 1e-5f);
+    EXPECT_NEAR(candle.y, 0.21586f, 1e-5f);
+    EXPECT_NEAR(decodeColour(0x00808080).x, 0.21586f, 1e-5f);
 }
 
 /// The colour the game hands over is the same colour, and takes the same decode.
@@ -153,15 +155,16 @@ TEST(RtxDecodeColourTest, aColourIsRedFirstAndDecodedOutOfDisplaySpace) {
 /// the record was. The game path decodes, and must land on the same value as a screenshot's.
 TEST(RtxDecodeColourTest, aColourTheGameHasAlreadyUnpackedDecodesToTheSameLight) {
     for (const std::uint32_t packed : { 0x00000000u, 0x00808080u, 0x000080FFu, 0x00FFFFFFu }) {
-        EXPECT_EQ(decodeColour(packed), decodeColour(SceneUtil::colourFromRGB(packed))) << "packed " << packed;
+        EXPECT_EQ(decodeColour(packed), decodeColour(Convert::toGlm(SceneUtil::colourFromRGB(packed))))
+            << "packed " << packed;
     }
 
     // The alpha is dropped rather than carried: nothing downstream of a light has a use for
     // one, and a fog colour arrives with its own.
-    EXPECT_EQ(decodeColour(osg::Vec4f(1.0f, 1.0f, 1.0f, 0.25f)), osg::Vec3f(1.0f, 1.0f, 1.0f));
+    EXPECT_EQ(decodeColour(glm::vec4(1.0f, 1.0f, 1.0f, 0.25f)), glm::vec3(1.0f, 1.0f, 1.0f));
 
     // The same mid grey, reached the other way: 128 of 255 encoded is 0.21586 linear.
-    EXPECT_NEAR(decodeColour(osg::Vec4f(128.0f / 255.0f, 0.0f, 0.0f, 1.0f)).x(), 0.21586f, 1e-5f);
+    EXPECT_NEAR(decodeColour(glm::vec4(128.0f / 255.0f, 0.0f, 0.0f, 1.0f)).x, 0.21586f, 1e-5f);
 }
 
 /// The saturation grade: one is the channel to the bit, nought the luminance, and between
@@ -172,15 +175,15 @@ TEST(RtxDecodeColourTest, aColourTheGameHasAlreadyUnpackedDecodesToTheSameLight)
 /// far again on the other side: `(1.27966, 0.07966, -0.12034)`, and the blue, carried below
 /// nothing, is held at nought.
 TEST(RtxSaturationTest, oneKeepsTheChannelNoughtIsTheLuminanceAndTheLuminanceHolds) {
-    const osg::Vec3f red(0.8f, 0.2f, 0.1f);
-    const float luminance = red * Shaders::LUMINANCE_WEIGHTS;
+    const glm::vec3 red(0.8f, 0.2f, 0.1f);
+    const float luminance = glm::dot(red, Shaders::LUMINANCE_WEIGHTS);
     EXPECT_NEAR(luminance, 0.32034f, 1e-6f);
 
     const auto graded = [&](float saturation) {
-        return osg::Vec3f(
-            Shaders::saturatedChannel(red.x(), luminance, saturation),
-            Shaders::saturatedChannel(red.y(), luminance, saturation),
-            Shaders::saturatedChannel(red.z(), luminance, saturation)
+        return glm::vec3(
+            Shaders::saturatedChannel(red.x, luminance, saturation),
+            Shaders::saturatedChannel(red.y, luminance, saturation),
+            Shaders::saturatedChannel(red.z, luminance, saturation)
         );
     };
 
@@ -193,18 +196,18 @@ TEST(RtxSaturationTest, oneKeepsTheChannelNoughtIsTheLuminanceAndTheLuminanceHol
         }
     }
 
-    const osg::Vec3f half = graded(0.5f);
-    EXPECT_NEAR(half.x(), 0.56017f, 1e-5f);
-    EXPECT_NEAR(half.y(), 0.26017f, 1e-5f);
-    EXPECT_NEAR(half.z(), 0.21017f, 1e-5f);
+    const glm::vec3 half = graded(0.5f);
+    EXPECT_NEAR(half.x, 0.56017f, 1e-5f);
+    EXPECT_NEAR(half.y, 0.26017f, 1e-5f);
+    EXPECT_NEAR(half.z, 0.21017f, 1e-5f);
 
-    const osg::Vec3f twice = graded(2.0f);
-    EXPECT_NEAR(twice.x(), 1.27966f, 1e-5f);
-    EXPECT_NEAR(twice.y(), 0.07966f, 1e-5f);
-    EXPECT_EQ(twice.z(), 0.0f) << "a channel carried below nothing is held at nought";
+    const glm::vec3 twice = graded(2.0f);
+    EXPECT_NEAR(twice.x, 1.27966f, 1e-5f);
+    EXPECT_NEAR(twice.y, 0.07966f, 1e-5f);
+    EXPECT_EQ(twice.z, 0.0f) << "a channel carried below nothing is held at nought";
 
     for (const float saturation : { 0.0f, 0.5f, 1.0f }) {
-        EXPECT_NEAR(graded(saturation) * Shaders::LUMINANCE_WEIGHTS, luminance, 1e-6f)
+        EXPECT_NEAR(glm::dot(graded(saturation), Shaders::LUMINANCE_WEIGHTS), luminance, 1e-6f)
             << "the grade moved the luminance at " << saturation;
     }
 
@@ -423,12 +426,12 @@ TEST(RtxRec2020Test, theMatrixIsThePrimariesOwn) {
 /// two differences. A grey has no chroma, and its luma is itself. Every coefficient is a power of
 /// two, so a colour of quarters goes there and back to the bit.
 TEST(RtxYcocgTest, theAxesAreLumaAndTwoDifferencesAndTheWayBackIsExact) {
-    EXPECT_EQ(Shaders::ycocgOf(osg::Vec3f(1.0f, 0.0f, 0.0f)), osg::Vec3f(0.25f, 0.5f, -0.25f));
-    EXPECT_EQ(Shaders::ycocgOf(osg::Vec3f(0.0f, 1.0f, 0.0f)), osg::Vec3f(0.5f, 0.0f, 0.5f));
-    EXPECT_EQ(Shaders::ycocgOf(osg::Vec3f(0.0f, 0.0f, 1.0f)), osg::Vec3f(0.25f, -0.5f, -0.25f));
-    EXPECT_EQ(Shaders::ycocgOf(osg::Vec3f(0.75f, 0.75f, 0.75f)), osg::Vec3f(0.75f, 0.0f, 0.0f));
+    EXPECT_EQ(Shaders::ycocgOf(glm::vec3(1.0f, 0.0f, 0.0f)), glm::vec3(0.25f, 0.5f, -0.25f));
+    EXPECT_EQ(Shaders::ycocgOf(glm::vec3(0.0f, 1.0f, 0.0f)), glm::vec3(0.5f, 0.0f, 0.5f));
+    EXPECT_EQ(Shaders::ycocgOf(glm::vec3(0.0f, 0.0f, 1.0f)), glm::vec3(0.25f, -0.5f, -0.25f));
+    EXPECT_EQ(Shaders::ycocgOf(glm::vec3(0.75f, 0.75f, 0.75f)), glm::vec3(0.75f, 0.0f, 0.0f));
 
-    const osg::Vec3f quarters(0.25f, 1.5f, 0.75f);
+    const glm::vec3 quarters(0.25f, 1.5f, 0.75f);
     EXPECT_EQ(Shaders::rgbOfYcocg(Shaders::ycocgOf(quarters)), quarters);
 }
 } // namespace

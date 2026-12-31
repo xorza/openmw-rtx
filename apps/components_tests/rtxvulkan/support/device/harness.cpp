@@ -18,8 +18,7 @@
 
 #include <apps/components_tests/rtxvulkan/support/testinstance.hpp>
 #include <apps/rtxtool/instruments/drivercache.hpp>
-#include <components/misc/jobprogress.hpp>
-#include <components/misc/result.hpp>
+#include <components/common/language/result.hpp>
 #include <components/rtx/frame/exposurerule.hpp>
 #include <components/rtx/frame/reconstruction.hpp>
 #include <components/rtx/frame/renderprofile.hpp>
@@ -32,14 +31,16 @@
 #include <components/rtxvulkan/device/bringup/validation.hpp>
 #include <components/rtxvulkan/device/diagnostics/notfinitecensus.hpp>
 #include <components/rtxvulkan/device/memory/buffer.hpp>
+#include <components/rtxvulkan/device/memory/contentarena.hpp>
 #include <components/rtxvulkan/spirv/shaderfolder.hpp>
 #include <components/rtxvulkan/vulkanrenderer.hpp>
 #include <components/testing/bound.hpp>
 #include <components/testing/death.hpp>
+#include <components/threads/jobprogress.hpp>
 
 #include "scenestander.hpp"
 
-namespace Rtx::Testing {
+namespace RtxVulkan::Testing {
 namespace {
 /// Keyed on validation, which is the only axis any of these vary along.
 Once<Harness>& harnessCache(Validation validation) {
@@ -59,8 +60,8 @@ Once<VulkanRenderer>& rendererCache(Validation validation) {
 /// the stores no frame's report carries, as a picture's or a pass a test drove itself. Taken
 /// on the queue behind everything before it, a picture's deferred batch among them, and
 /// nothing where the device does not count.
-NotFinite takeUncountedStores(const Device& device) {
-    NotFinite stores;
+Rtx::NotFinite takeUncountedStores(const Device& device) {
+    Rtx::NotFinite stores;
     const NotFiniteCensus* const census = device.getCensus();
     if (census == nullptr) {
         return stores;
@@ -77,19 +78,19 @@ NotFinite takeUncountedStores(const Device& device) {
     return stores;
 }
 
-void reportStores(const NotFinite& stores, std::string_view unread) {
-    for (const NotFiniteStores& kernel : stores.kernels()) {
+void reportStores(const Rtx::NotFinite& stores, std::string_view unread) {
+    for (const Rtx::NotFiniteStores& kernel : stores.kernels()) {
         ADD_FAILURE() << kernel.mStores << " stores not finite in " << kernel.mKernel << ' ' << unread;
     }
 }
 } // namespace
 
-ValidationOptions describeValidation(Validation validation) {
+Rtx::ValidationOptions describeValidation(Validation validation) {
     // One answer for a device and a renderer: a suite validated one way through the renderer and another beside
     // it answers a different question in each file.
-    return ValidationOptions{
-        .mLevel = validation == Validation::Validated ? ValidationLevel::On : ValidationLevel::Off,
-        .mShaders = ShaderValidation::Skipped,
+    return Rtx::ValidationOptions{
+        .mLevel = validation == Validation::Validated ? Rtx::ValidationLevel::On : Rtx::ValidationLevel::Off,
+        .mShaders = Rtx::ShaderValidation::Skipped,
         .mAbortOnError = false,
     };
 }
@@ -229,12 +230,12 @@ Harness& getUnvalidatedHarness() {
     return cachedHarness(Validation::Unvalidated);
 }
 
-const ShaderSet& getCensusShaders() {
+const Rtx::ShaderSet& getCensusShaders() {
     static const ShaderFolder sCensus(std::filesystem::path(OPENMW_RTX_CENSUS_SHADER_DIR), true);
     return sCensus.getSet();
 }
 
-const ShaderSet& getShippedShaders() {
+const Rtx::ShaderSet& getShippedShaders() {
     static const ShaderFolder sShipped(std::filesystem::path(OPENMW_RTX_SHADER_DIR), false);
     return sShipped.getSet();
 }
@@ -246,8 +247,8 @@ PipelineCacheSpec getPipelineCacheSpec() {
     return PipelineCacheSpec{ .mDirectory = std::filesystem::path(OPENMW_RTX_TEST_PIPELINE_CACHE_DIR) };
 }
 
-RendererOptions describeRenderer(std::uint32_t width, std::uint32_t height, Validation validation) {
-    RendererOptions options;
+Rtx::RendererOptions describeRenderer(std::uint32_t width, std::uint32_t height, Validation validation) {
+    Rtx::RendererOptions options;
     options.mShaders = getCensusShaders();
     options.mCacheDirectory = getPipelineCacheSpec().mDirectory;
     options.mWidth = width;
@@ -255,7 +256,7 @@ RendererOptions describeRenderer(std::uint32_t width, std::uint32_t height, Vali
     options.mRun.mValidation = describeValidation(validation);
     // One, because a measured exposure makes every pixel depend on the whole frame's histogram,
     // and a test hand-computes a pixel. A test of the eye asks per frame (`FrameOptions`).
-    options.mRun.mProfile.mExposure = FixedExposure{ 1.0f };
+    options.mRun.mProfile.mExposure = Rtx::FixedExposure{ 1.0f };
     // And no dither, for the same reason: a test reads the curve's bytes. A test of the dither
     // asks for it.
     options.mRun.mProfile.mDither = false;
@@ -263,14 +264,14 @@ RendererOptions describeRenderer(std::uint32_t width, std::uint32_t height, Vali
     return options;
 }
 
-void awaitKernels(Renderer& renderer) {
+void awaitKernels(Rtx::Renderer& renderer) {
     // **A bound on the wait for the next kernel and not on the whole compile**, whose length is the tuples'
     // count times a kernel's: a kernel takes seconds, so one that none followed for the patience is not coming,
     // where a bound on the whole failed a cold compile of every tuple that was still landing.
     TestingOpenMW::WaitBound bound(TestingOpenMW::sColdPatience);
     std::uint32_t made = 0;
-    for (Misc::JobProgress progress = renderer.awaitKernels(KernelSet::Every, std::chrono::milliseconds(100));
-        !progress.isDone(); progress = renderer.awaitKernels(KernelSet::Every, std::chrono::milliseconds(100))) {
+    for (Threads::JobProgress progress = renderer.awaitKernels(Rtx::KernelSet::Every, std::chrono::milliseconds(100));
+        !progress.isDone(); progress = renderer.awaitKernels(Rtx::KernelSet::Every, std::chrono::milliseconds(100))) {
         if (progress.mMade != made) {
             made = progress.mMade;
             bound = TestingOpenMW::WaitBound(TestingOpenMW::sColdPatience);
@@ -306,6 +307,9 @@ void DeviceTest::SetUp() {
     // reads what comes off it here.
     takeRaised();
     mRaised.clear();
+
+    // The blocks the last test let go are freed on the content arena's thread, and the device counts them until then.
+    getDevice().getContent().awaitIdle();
 }
 
 void DeviceTest::TearDown() {
@@ -331,7 +335,7 @@ CommandPool& DeviceTest::getPool() const {
 RendererTest::RendererTest(Validation validation)
     : RendererTest(cachedRenderer(validation), describeRenderer(1, 1, validation).mRun) {}
 
-RendererTest::RendererTest(VulkanRenderer& renderer, RunProfile made)
+RendererTest::RendererTest(VulkanRenderer& renderer, Rtx::RunProfile made)
     : mRenderer(renderer)
     , mProbe(renderer)
     , mMade(std::move(made)) {}
@@ -343,8 +347,8 @@ void RendererTest::SetUp() {
     // to the next (the denoiser's and the air's histories, the exposure, the ripples on the water) is state a test
     // did not draw, and a footfall one test presses into the water bends the next test's still sea. A new world
     // costs every history, as it does the game.
-    SceneIdentities emptied;
-    Testing::standerOf(mRenderer).setScene(mRenderer, Rtx::SceneSlot::world(), SceneDesc(emptied), {});
+    Rtx::SceneIdentities emptied;
+    Testing::standerOf(mRenderer).setScene(mRenderer, Rtx::SceneSlot::world(), Rtx::SceneDesc(emptied), {});
 
     // **And no frame a previous test left open**, which that placement joined: a frame places the world twice at
     // the most (`frameOpensMax`), and a test's two are its own whatever ran before it.
@@ -354,14 +358,14 @@ void RendererTest::SetUp() {
     // upscaler, its filtering, its bounces and its sea, as the renderer was made with them, so a test that failed
     // before it put one back leaks nothing into the rest of the shard. The fog's field is put back by the one test
     // that states another, under a guard, since a field told drains the frames.
-    const RenderProfile& made = mMade.mProfile;
+    const Rtx::RenderProfile& made = mMade.mProfile;
     mProbe.setReservedUpscales(mMade.mReservedUpscales);
     mRenderer.setGamma(made.mGamma);
     mRenderer.setUpscale(made.mUpscale);
     mRenderer.setAnisotropy(made.mAnisotropy);
     mRenderer.setIndirectLighting(made.mReconstruction.mSampling.mIndirect);
     mRenderer.setBounceRays(made.mReconstruction.mSampling.mBounceRays);
-    mProbe.setSea(SeaState{});
+    mProbe.setSea(Rtx::SeaState{});
 
     // And the sprite bins' lists sized from nothing, as the renderer was made, so which tiles a test's first frames
     // walk unbinned is the test's own.
@@ -369,11 +373,11 @@ void RendererTest::SetUp() {
 }
 
 void RendererTest::TearDown() {
-    for (const GuiSlot texture : mTextures) {
+    for (const Rtx::GuiSlot texture : mTextures) {
         mRenderer.dropGuiTexture(texture);
     }
     mTextures.clear();
-    for (const SceneSlot scene : mViewScenes) {
+    for (const Rtx::SceneSlot scene : mViewScenes) {
         mRenderer.dropViewScene(scene);
     }
     mViewScenes.clear();
@@ -389,24 +393,24 @@ void RendererTest::TearDown() {
     mRenderer.takeNotFiniteFrame();
 }
 
-GuiSlot RendererTest::addGuiTexture(const std::uint32_t width, const std::uint32_t height) {
-    const GuiSlot texture = mRenderer.addGuiTexture(width, height);
+Rtx::GuiSlot RendererTest::addGuiTexture(const std::uint32_t width, const std::uint32_t height) {
+    const Rtx::GuiSlot texture = mRenderer.addGuiTexture(width, height);
     if (!texture.isNone()) {
         mTextures.push_back(texture);
     }
     return texture;
 }
 
-void RendererTest::dropGuiTexture(const GuiSlot texture) {
+void RendererTest::dropGuiTexture(const Rtx::GuiSlot texture) {
     std::erase(mTextures, texture);
     mRenderer.dropGuiTexture(texture);
 }
 
-SceneSlot RendererTest::addViewScene() {
+Rtx::SceneSlot RendererTest::addViewScene() {
     return mViewScenes.emplace_back(mRenderer.addViewScene());
 }
 
-void RendererTest::dropViewScene(const SceneSlot scene) {
+void RendererTest::dropViewScene(const Rtx::SceneSlot scene) {
     std::erase(mViewScenes, scene);
     mRenderer.dropViewScene(scene);
 }
@@ -426,4 +430,4 @@ void RendererTest::reportErrors(VulkanRenderer& renderer, std::string_view what)
         ADD_FAILURE() << what << ": " << error;
     }
 }
-} // namespace Rtx::Testing
+} // namespace RtxVulkan::Testing

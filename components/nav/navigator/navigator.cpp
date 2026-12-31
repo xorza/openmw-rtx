@@ -5,6 +5,8 @@
 #include <exception>
 #include <utility>
 
+#include <glm/vec2.hpp>
+
 #include <components/contentstore/key.hpp>
 #include <components/debug/debuglog.hpp>
 #include <components/nav/graph/graphtile.hpp>
@@ -28,7 +30,7 @@ TileRange makeGridRange(const BuildSettings& settings, const CellGridBounds& bou
     const auto getCorner = [&](const std::int32_t offset) {
         const osg::Vec2i cell = bounds.mCenter + osg::Vec2i(offset, offset);
         const auto side = static_cast<float>(bounds.mCellSize);
-        const osg::Vec2f corner(static_cast<float>(cell.x()) * side, static_cast<float>(cell.y()) * side);
+        const glm::vec2 corner(static_cast<float>(cell.x()) * side, static_cast<float>(cell.y()) * side);
         return getTilePosition(settings, toNavMeshCoordinates(settings, corner));
     };
     return TileRange{ .mBegin = getCorner(-bounds.mHalfSize), .mEnd = getCorner(bounds.mHalfSize + 1) };
@@ -172,7 +174,7 @@ void Navigator::removeWalker(const ObjectId actor) {
     }
 }
 
-Misc::JobProgress Navigator::awaitRequired(const std::chrono::milliseconds patience) {
+Threads::JobProgress Navigator::awaitRequired(const std::chrono::milliseconds patience) {
     assert(!mScene.isBeingEdited() && "the threads waited for wait for the edit");
     std::unique_lock lock(mMutex);
     std::size_t left = 0;
@@ -185,7 +187,7 @@ Misc::JobProgress Navigator::awaitRequired(const std::chrono::milliseconds patie
         mHasEnded.wait_for(lock, patience, isDone);
     }
     const auto count = static_cast<std::uint32_t>(mRequiredMost);
-    return Misc::JobProgress::of(count - static_cast<std::uint32_t>(left), count, left == 0);
+    return Threads::JobProgress::of(count - static_cast<std::uint32_t>(left), count, left == 0);
 }
 
 void Navigator::awaitAll() {

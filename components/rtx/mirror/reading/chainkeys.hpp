@@ -8,7 +8,7 @@
 #include <osg/StateSet>
 #include <osg/ref_ptr>
 
-#include <components/rtx/containers/steadymap.hpp>
+#include <components/common/containers/steadymap.hpp>
 
 #include "mirrorpass.hpp"
 #include "released.hpp"

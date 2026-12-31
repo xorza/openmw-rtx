@@ -6,7 +6,7 @@
 #include <apps/openmw/mwlua/types/usertypeutil.hpp>
 #include <apps/openmw/mwworld/esmstore.hpp>
 #include <components/esm3/loadsoun.hpp>
-#include <components/misc/resourcehelpers.hpp>
+#include <components/resource/resourcehelpers.hpp>
 #include <components/settings/values.hpp>
 #include <components/vfs/pathutil.hpp>
 
@@ -109,16 +109,16 @@ void addUserType(sol::state_view& lua, std::string_view name) {
     if constexpr (Types::RecordType<T>::isMutable) {
         record["fileName"] = sol::property(
             [](const T& mutRec) -> std::string {
-                return Misc::ResourceHelpers::correctSoundPath(VFS::Path::Normalized(mutRec.find().mSound));
+                return Resource::correctSoundPath(VFS::Path::Normalized(mutRec.find().mSound));
             },
             [](T& mutRec, std::string_view path) {
                 ESM::Sound& recordValue = mutRec.find();
-                recordValue.mSound = Misc::ResourceHelpers::soundPathForESM3(path);
+                recordValue.mSound = Resource::soundPathForESM3(path);
             }
         );
     } else {
         record["fileName"] = sol::readonly_property([](const ESM::Sound& rec) -> std::string {
-            return Misc::ResourceHelpers::correctSoundPath(VFS::Path::Normalized(rec.mSound));
+            return Resource::correctSoundPath(VFS::Path::Normalized(rec.mSound));
         });
     }
 }
@@ -298,7 +298,7 @@ ESM::Sound tableToSound(const sol::table& rec) {
         sound.mData.mMaxRange = rec["maxRange"];
     }
     if (rec["fileName"] != sol::nil) {
-        sound.mSound = Misc::ResourceHelpers::soundPathForESM3(rec["fileName"].get<std::string_view>());
+        sound.mSound = Resource::soundPathForESM3(rec["fileName"].get<std::string_view>());
     }
     return sound;
 }

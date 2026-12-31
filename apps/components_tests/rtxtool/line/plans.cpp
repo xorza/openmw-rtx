@@ -16,7 +16,7 @@
 
 #include <boost/program_options/parsers.hpp>
 #include <boost/program_options/variables_map.hpp>
-#include <osg/Vec2i>
+#include <glm/vec2.hpp>
 
 #include <apps/components_tests/rtx/support/refusal.hpp>
 #include <apps/rtxtool/line/framed.hpp>
@@ -32,13 +32,13 @@
 #include <apps/rtxtool/pictures/compare.hpp>
 #include <components/files/configurationmanager.hpp>
 #include <components/files/conversion.hpp>
-#include <components/misc/worldposition.hpp>
-#include <components/rtx/options/upscale.hpp>
+#include <components/measures/worldposition.hpp>
 #include <components/rtx/renderer/rendereroptions.hpp>
 #include <components/rtxvulkan/createrenderer.hpp>
 #include <components/settings/values.hpp>
 #include <components/testing/base64.hpp>
 #include <components/testing/util.hpp>
+#include <components/upscaling/upscaling.hpp>
 
 namespace RtxTool {
 namespace {
@@ -71,7 +71,7 @@ protected:
             Command{ .mLine = mLine,
                 .mConfig = mConfig,
                 .mOwnDirectory = mOwnDirectory,
-                .mShaders = Rtx::shippedVulkanShaders(),
+                .mShaders = RtxVulkan::shippedVulkanShaders(),
                 .mShadersName = "shipped",
                 .mVerb = verb,
                 .mShipped = mShipped },
@@ -83,11 +83,11 @@ protected:
     HostedRun planTourOf(const std::vector<std::string>& arguments, Framed framed = Framed{}) {
         const auto map = [] {
             WorldMap made;
-            made.mLand = { LandCell{ .mCell = osg::Vec2i(0, 0) }, LandCell{ .mCell = osg::Vec2i(10, 0) } };
+            made.mLand = { LandCell{ .mCell = glm::ivec2(0, 0) }, LandCell{ .mCell = glm::ivec2(10, 0) } };
             made.mFiles = { "Morrowind.esm" };
             made.mRooms = { Room{ .mName = "Arrille's Tradehouse", .mFile = 0, .mReferences = 50 },
                 Room{ .mName = "Balmora, Guild of Mages", .mFile = 0, .mReferences = 1 } };
-            made.mEyeIn = [](std::string_view) { return std::optional(Misc::WorldPosition()); };
+            made.mEyeIn = [](std::string_view) { return std::optional(Measures::WorldPosition()); };
             return made;
         };
         return planOf(
@@ -126,7 +126,7 @@ TEST_F(RtxPlanTest, checkHoldsTheQueueAndAsksWhatEachPlaceCanAnswer) {
     );
     const SessionRequest& request = held.mRequest;
     EXPECT_EQ(request.mSetup.mRun.mProfile.mStressOverlapMs, sCheckHoldMs);
-    EXPECT_EQ(request.mSetup.mWindowPixels, osg::Vec2i(957, 539));
+    EXPECT_EQ(request.mSetup.mWindowPixels, glm::ivec2(957, 539));
     EXPECT_EQ(held.mWindow.mWidth, 957u);
     EXPECT_EQ(held.mWindow.mHeight, 539u);
     ASSERT_EQ(request.mStops.size(), 1u);
@@ -187,7 +187,7 @@ TEST_F(RtxPlanTest, aShotsPicturesAreHeldToWhereTheyCameFrom) {
         "--out=" + Files::pathToUnicodeString(out) };
 
     Framed framed;
-    framed.mSetup.mRun.mProfile.mUpscale = Rtx::Upscale::Quality;
+    framed.mSetup.mRun.mProfile.mUpscale = Upscaling::Upscale::Quality;
     framed.mSetup.mRun.mProfile.mReconstruction.mDenoise = true;
     const ShotPlan upscaled = planOf(Verb::Shot, line, planShot, framed);
     EXPECT_EQ(upscaled.mOut, out);
@@ -208,7 +208,7 @@ TEST_F(RtxPlanTest, aShotsPicturesAreHeldToWhereTheyCameFrom) {
         << "`--hud` draws the interface into the picture";
 
     Framed native;
-    native.mSetup.mRun.mProfile.mUpscale = Rtx::Upscale::Off;
+    native.mSetup.mRun.mProfile.mUpscale = Upscaling::Upscale::Off;
     native.mSetup.mRun.mProfile.mReconstruction.mDenoise = true;
     const ShotPlan composed = planOf(Verb::Shot, line, planShot, native);
     EXPECT_EQ(composed.mPictures[0].mPicture.mRule, PictureRule::Denoised) << "the wavelet composed it";
@@ -269,7 +269,7 @@ TEST_F(RtxPlanTest, aBenchWritesAndHashesNothingUnlessAsked) {
     EXPECT_TRUE(identity.mBuild.starts_with("OpenMW-RTX ")) << identity.mBuild;
     EXPECT_EQ(identity.mBuild.find('\n'), std::string::npos) << identity.mBuild;
     EXPECT_EQ(identity.mShaders, "shipped");
-    EXPECT_EQ(identity.mShadersDigest, Rtx::shippedVulkanShaders().mDigest[0]);
+    EXPECT_EQ(identity.mShadersDigest, RtxVulkan::shippedVulkanShaders().mDigest[0]);
     EXPECT_FALSE(identity.mCensus);
     EXPECT_EQ(
         planOf(Verb::Bench, { "--views=seyda-neen-ship", "--content=a.esm", "--content=b.esp" }, planBench)
@@ -355,7 +355,7 @@ TEST_F(RtxPlanTest, aTourPlansWhereTheWorldStandsAndGoesOnPastAFailedLeg) {
     EXPECT_EQ(request.mStep, sStepSeconds);
     EXPECT_EQ(request.mSetup.mSettled, std::optional<bool>(false))
         << "a stated step settled the tour, which streams as the game does";
-    EXPECT_EQ(request.mSetup.mWindowPixels, osg::Vec2i(800, 600)) << "the tour's own frame";
+    EXPECT_EQ(request.mSetup.mWindowPixels, glm::ivec2(800, 600)) << "the tour's own frame";
 
     // A player's preloading at the flight's speed: the doors' reach the shipped 1000 units, and 12000 over a
     // running player's 337.5 is 35.6 times, so its one thread becomes 36, held to the ring's 16 cells and to
@@ -402,7 +402,7 @@ TEST_F(RtxPlanTest, aTourPlansWhereTheWorldStandsAndGoesOnPastAFailedLeg) {
         ) << stop.mPlace.mName
           << ": every claim a track can answer";
     }
-    EXPECT_EQ(stops.front().mActions.mCovers, std::vector<osg::Vec2i>{ osg::Vec2i(0, 0) });
+    EXPECT_EQ(stops.front().mActions.mCovers, std::vector<glm::ivec2>{ glm::ivec2(0, 0) });
     ASSERT_TRUE(request.mWatching.has_value());
     EXPECT_TRUE(request.mWatching->mFailOn.empty());
     EXPECT_FALSE(request.mWatching->mPaced);
@@ -506,13 +506,13 @@ TEST_F(RtxPlanTest, aPlannedTourFliesAndWritesNothing) {
 /// takes the harness's own quality and FSR: a tour flies what a player plays, in a small frame.
 TEST_F(RtxPlanTest, aTourSeesTenCellsAndUpscalesBalancedThroughTheShippedUpscaler) {
     MWRender::RtxSettingValues measured;
-    measured.mUpscale = Rtx::Upscale::Quality;
-    measured.mUpscaler = Rtx::UpscalerChoice::Fsr;
+    measured.mUpscale = Upscaling::Upscale::Quality;
+    measured.mUpscaler = Upscaling::UpscalerChoice::Fsr;
     measured.mDistantLandCells = 3.0f;
     measured.mViewingDistance = 7168.0f;
     const MWRender::RtxSettingValues toured = touredSettings(mShipped, measured);
-    EXPECT_EQ(toured.mUpscale, Rtx::Upscale::Balanced);
-    EXPECT_EQ(toured.mUpscaler, Rtx::UpscalerChoice::Dlss);
+    EXPECT_EQ(toured.mUpscale, Upscaling::Upscale::Balanced);
+    EXPECT_EQ(toured.mUpscaler, Upscaling::UpscalerChoice::Dlss);
     EXPECT_EQ(toured.mDistantLandCells, 10.0f);
     EXPECT_EQ(toured.mViewingDistance, 81920.0f) << "ten cells of 8192";
 }
@@ -580,8 +580,8 @@ TEST_F(RtxPlanTest, aFilmIsItsKeysTakesAtItsOwnStepAndAtNative) {
         "--out=" + Files::pathToUnicodeString(out) };
 
     Framed framed;
-    framed.mSetup.mRun.mProfile.mUpscaler = Rtx::UpscalerChoice::Fsr;
-    framed.mSetup.mRun.mProfile.mUpscale = Rtx::Upscale::Balanced;
+    framed.mSetup.mRun.mProfile.mUpscaler = Upscaling::UpscalerChoice::Fsr;
+    framed.mSetup.mRun.mProfile.mUpscale = Upscaling::Upscale::Balanced;
     const FilmRun film = planOf(Verb::Film, line, planFilmRun, framed);
     EXPECT_EQ(film.mFrames, out / "frames");
     EXPECT_EQ(film.mRun.mFolders, (std::vector<std::filesystem::path>{ out / "frames" }));
@@ -598,7 +598,7 @@ TEST_F(RtxPlanTest, aFilmIsItsKeysTakesAtItsOwnStepAndAtNative) {
     EXPECT_EQ(film.mPlan.mPacing.mFieldOfView, 60.0f);
 
     Framed traced = framed;
-    traced.mSetup.mRun.mProfile.mUpscaler = Rtx::UpscalerChoice::Off;
+    traced.mSetup.mRun.mProfile.mUpscaler = Upscaling::UpscalerChoice::Off;
     EXPECT_EQ(
         Rtx::Testing::refusalOf([&] { planOf(Verb::Film, line, planFilmRun, traced); }),
         "a film is made under an upscaler, at native: name --upscaler=fsr or dlss"

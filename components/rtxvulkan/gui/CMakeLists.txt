@@ -1,20 +1,19 @@
 openmw_add_library(
     openmw-rtx-vulkan-gui
     DEPENDS
-        openmw-components
-        openmw-rtx-common
-        openmw-rtx-containers
-        openmw-rtx-scene
-        openmw-rtx-renderer
-        openmw-rtx-vulkan-shared
+        openmw-common-containers
         openmw-rtx-vulkan-pipeline
-        openmw-rtx-vulkan-present
         openmw-rtx-vulkan-device-lifetime
         openmw-rtx-vulkan-device-memory
         openmw-rtx-vulkan-device-queue
+        openmw-rtx-gui
     PRIVATE_DEPENDS
         openmw-rtx-vulkan-device-bringup
         openmw-rtx-vulkan-device
+        openmw-rtx-vulkan-present
+        openmw-rtx-vulkan-shared
+        openmw-crash-notes
+        openmw-debug
     SOURCES
         guidrawer.cpp
         guipass.cpp

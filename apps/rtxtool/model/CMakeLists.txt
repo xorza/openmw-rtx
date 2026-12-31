@@ -1,9 +1,10 @@
 openmw_add_library(
     openmw-rtxtool-model
     DEPENDS
-        openmw-components
+        openmw-common-language
+        openmw-common-text
         openmw-rtx-shaders
-        openmw-rtx-options
+        openmw-upscaling
         openmw-rtx-scene
         openmw-rtx-frame
         openmw-rtx-world
@@ -13,11 +14,28 @@ openmw_add_library(
         openmw-rtx-mirror-cells
         openmw-rtx-run
         openmw-rtxtool-instruments
+        openmw-measures
+        openmw-platform
+        openmw-contentstore
+        openmw-debug
+        openmw-rtx-base
+        openmw-sky
     PRIVATE_DEPENDS
-        openmw-rtx-common
+        openmw-common-bytes
+        openmw-common-containers
+        openmw-common-hash
+        openmw-common-math
+        openmw-common-time
         openmw-rtx-image
         openmw-rtx-mirror-reading
         openmw-rtx-mirror-cells-read
+        openmw-crashcatcher
+        openmw-files
+        openmw-pixels
+    LINKS
+        glm::glm
+    PRIVATE_LINKS
+        OpenSceneGraph::osg
     SOURCES
         benchrun.cpp
         benchspec.cpp

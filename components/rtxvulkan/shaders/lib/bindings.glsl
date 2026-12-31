@@ -555,7 +555,7 @@ layout(set = SET_PASS, binding = BIND_RIPPLE_CURVATURE) uniform sampler2D ripple
 layout(set = SET_PASS, binding = BIND_FOG_FIELD) uniform sampler3D fogField;
 
 // The air in front of the eye, integrated once for a block of pixels rather than once per pixel.
-// `Rtx::FogVolume` says what each image holds and why there are three pairs of them.
+// `RtxVulkan::FogVolume` says what each image holds and why there are three pairs of them.
 //
 // A set of its own, the one `GBuffer` already argued for: set zero is pushed and the device allows 32 push
 // descriptors, so images belonging to a camera's size go with the owner that holds them. Each image is
@@ -568,7 +568,7 @@ layout(set = SET_VOLUME, binding = BIND_FOG_WAS_SCATTER) uniform sampler3D fogWa
 layout(set = SET_VOLUME, binding = BIND_FOG_WAS_SUNWARD) uniform sampler3D fogWasSunward;
 
 /// And what the ray to the lamp the eye's own draw held found there, as the previous frame left it
-/// (`Rtx::FogVolume::mEyeSeeing`).
+/// (`RtxVulkan::FogVolume::mEyeSeeing`).
 layout(set = SET_VOLUME, binding = BIND_FOG_WAS_EYE_SEEING) uniform sampler3D fogWasEyeSeeing;
 
 /// The same three as this frame's scatter pass wrote them, which is what its integrate pass reads.

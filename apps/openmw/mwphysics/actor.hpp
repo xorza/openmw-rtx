@@ -66,7 +66,7 @@ public:
      */
     // Hides the base's member on purpose: it is called through the derived type.
     // NOLINTNEXTLINE(bugprone-derived-method-shadowing-base-method)
-    void setSimulationPosition(const Misc::WorldPosition& position);
+    void setSimulationPosition(const Measures::WorldPosition& position);
 
     void updateCollisionObjectPosition();
 

@@ -6,10 +6,10 @@
 #include <apps/openmw/mwbase/mechanicsmanager.hpp>
 #include <apps/openmw/mwbase/world.hpp>
 #include <apps/openmw/mwmechanics/character.hpp>
+#include <components/convert/convert.hpp>
+#include <components/lua/finitevalues.hpp>
 #include <components/lua/luastate.hpp>
 #include <components/lua/utilpackage.hpp>
-#include <components/misc/convert.hpp>
-#include <components/misc/finitevalues.hpp>
 
 #include "context.hpp"
 #include "luamanagerimp.hpp"
@@ -78,7 +78,7 @@ AnimationPriorities getPriorityArgument(const sol::table& args) {
 } // namespace
 
 sol::table initAnimationPackage(const Context& context) {
-    using Misc::FiniteFloat;
+    using LuaUtil::FiniteFloat;
 
     auto view = context.sol();
     auto mechanics = MWBase::Environment::get().getMechanicsManager();
@@ -240,7 +240,7 @@ sol::table initAnimationPackage(const Context& context) {
         float startPoint = options.get_or("startPoint", 0.0f);
         bool forceLoop = options.get_or("forceLoop", false);
 
-        const std::string lowerGroup = Misc::StringUtils::lowerCase(groupName);
+        const std::string lowerGroup = Common::lowerCase(groupName);
 
         auto animation = getMutableAnimationOrThrow(object);
         animation->play(
@@ -261,10 +261,10 @@ sol::table initAnimationPackage(const Context& context) {
     };
 
     api["addGlow"] = [context](const SelfObject& object, const sol::table& options) {
-        auto color = options.get<Misc::Color>("color");
-        auto duration = options.get<Misc::FiniteFloat>("duration");
+        auto color = options.get<LuaUtil::Color>("color");
+        auto duration = options.get<LuaUtil::FiniteFloat>("duration");
         context.mLuaManager->addAction(
-            [object = Object(object), color = Misc::Convert::toGlm(color.toVec()), duration = duration] {
+            [object = Object(object), color = Convert::toGlm(color.toVec()), duration = duration] {
                 MWRender::Animation* anim = getMutableAnimationOrThrow(object);
                 anim->addSpellCastGlow(color, duration);
             },
@@ -276,10 +276,9 @@ sol::table initAnimationPackage(const Context& context) {
             sol::object transformObject = options->get<sol::object>("transform");
             std::optional<osg::Matrix> transform;
             if (transformObject.is<LuaUtil::TransformM>()) {
-                transform = Misc::Convert::toOsg(LuaUtil::cast<LuaUtil::TransformM>(transformObject).mM);
+                transform = Convert::toOsg(LuaUtil::cast<LuaUtil::TransformM>(transformObject).mM);
             } else if (transformObject.is<LuaUtil::TransformQ>()) {
-                transform
-                    = Misc::Convert::toOsg(glm::mat4_cast(LuaUtil::cast<LuaUtil::TransformQ>(transformObject).mQ));
+                transform = Convert::toOsg(glm::mat4_cast(LuaUtil::cast<LuaUtil::TransformQ>(transformObject).mQ));
             }
             if (transform.has_value() && !transform->valid()) {
                 throw std::runtime_error("Transform provided for 'addVfx' is invalid");
@@ -345,7 +344,7 @@ sol::table initWorldVfxBindings(const Context& context) {
     };
 
     api["spawn"] = [context](std::string_view model, const glm::vec3& worldPosIn, sol::optional<sol::table> options) {
-        const osg::Vec3f worldPos = Misc::Convert::toOsg(worldPosIn);
+        const osg::Vec3f worldPos = Convert::toOsg(worldPosIn);
         if (options) {
             bool magicVfx = options->get_or("mwMagicVfx", true);
             std::string texture = options->get_or<std::string>("particleTextureOverride", "");

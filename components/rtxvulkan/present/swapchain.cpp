@@ -12,17 +12,17 @@
 #include <vector>
 
 #include <components/crashcatcher/crash.hpp>
-#include <components/crashcatcher/crashnote.hpp>
+#include <components/crashcatcher/notes/crashnote.hpp>
 #include <components/debug/debuglog.hpp>
 #include <components/platform/process.hpp>
-#include <components/rtx/common/error.hpp>
+#include <components/rtx/base/error.hpp>
 #include <components/rtxvulkan/device/bringup/result.hpp>
 #include <components/rtxvulkan/device/device.hpp>
 
 #include "presentfence.hpp"
 #include "surface.hpp"
 
-namespace Rtx {
+namespace RtxVulkan {
 namespace {
 /// How long a wait on the presentation engine stands before the frame goes on without it:
 /// an image to acquire, or a present to land. A tenth of a second, six refreshes at sixty,
@@ -97,7 +97,7 @@ std::string_view nameOf(VkPresentModeKHR mode) {
 
 VkSurfaceFormatKHR chooseSurfaceFormat(const std::span<const VkSurfaceFormatKHR> formats) {
     if (formats.empty()) {
-        throw Unsupported("the surface offers no formats");
+        throw Rtx::Unsupported("the surface offers no formats");
     }
 
     // A plain unsigned-normalised format, because an sRGB target would encode an image `TonePass`
@@ -138,13 +138,13 @@ VkHdrMetadataEXT hdrMetadataOf(const HdrDisplay& display) {
     };
 }
 
-VkPresentModeKHR presentModeFor(const std::span<const VkPresentModeKHR> modes, const VerticalSync mode) {
+VkPresentModeKHR presentModeFor(const std::span<const VkPresentModeKHR> modes, const Rtx::VerticalSync mode) {
     switch (mode) {
-        case VerticalSync::Off:
+        case Rtx::VerticalSync::Off:
             return chooseFrom(modes, { VK_PRESENT_MODE_MAILBOX_KHR, VK_PRESENT_MODE_IMMEDIATE_KHR });
-        case VerticalSync::Adaptive:
+        case Rtx::VerticalSync::Adaptive:
             return chooseFrom(modes, { VK_PRESENT_MODE_FIFO_RELAXED_KHR });
-        case VerticalSync::On:
+        case Rtx::VerticalSync::On:
             break;
     }
 
@@ -155,7 +155,7 @@ Swapchain::Swapchain(
     const Device& device,
     const Surface& surface,
     VkExtent2D extent,
-    const VerticalSync verticalSync,
+    const Rtx::VerticalSync verticalSync,
     const std::optional<HdrDisplay>& hdr
 )
     : mDevice(device)
@@ -170,7 +170,7 @@ Swapchain::Swapchain(
     );
 
     if (!presents.has_value() || !choose() || !create(extent, "the first")) {
-        throw DeviceError("the window's surface was lost as its first swapchain was made");
+        throw Rtx::DeviceError("the window's surface was lost as its first swapchain was made");
     }
 }
 
@@ -208,13 +208,15 @@ bool Swapchain::create(VkExtent2D extent, const std::string_view why) {
     // as a blit, so a surface that will not be a transfer destination cannot be presented to at
     // all — and this renderer has no second way of filling one.
     if ((capabilities.supportedUsageFlags & VK_IMAGE_USAGE_TRANSFER_DST_BIT) == 0) {
-        throw Unsupported("this surface will not take a transfer, and the frame reaches it as a blit");
+        throw Rtx::Unsupported("this surface will not take a transfer, and the frame reaches it as a blit");
     }
 
     // Opaque, and refused rather than substituted: the other modes blend a frame whose alpha
     // this renderer never set against whatever stands behind the window.
     if ((capabilities.supportedCompositeAlpha & VK_COMPOSITE_ALPHA_OPAQUE_BIT_KHR) == 0) {
-        throw Unsupported("this surface offers no opaque composite alpha, and the frame carries no alpha to blend");
+        throw Rtx::Unsupported(
+            "this surface offers no opaque composite alpha, and the frame carries no alpha to blend"
+        );
     }
 
     const VkSwapchainCreateInfoKHR create{
@@ -245,7 +247,7 @@ bool Swapchain::create(VkExtent2D extent, const std::string_view why) {
     // A session with no desktop is the cause, not the format the driver names: an AMD driver answers
     // `VK_ERROR_FORMAT_NOT_SUPPORTED` there, for any format and any size.
     if (result != VK_SUCCESS && !Platform::Process::showsADesktop()) {
-        throw Unsupported(
+        throw Rtx::Unsupported(
             std::format(
                 "vkCreateSwapchainKHR answered {}: this process's session shows no "
                 "desktop to present to, as a service's does, an SSH server's among "
@@ -335,7 +337,7 @@ bool Swapchain::recreate(VkExtent2D extent) {
     return choose() && create(extent, "made again");
 }
 
-bool Swapchain::setVerticalSync(VerticalSync mode) {
+bool Swapchain::setVerticalSync(Rtx::VerticalSync mode) {
     if (mode == mVerticalSync) {
         return false;
     }
@@ -465,4 +467,4 @@ SurfaceState Swapchain::getSurfaceState() const {
     }
     return hasNoExtent(capabilities->currentExtent) ? SurfaceState::Hidden : SurfaceState::Shown;
 }
-} // namespace Rtx
+} // namespace RtxVulkan

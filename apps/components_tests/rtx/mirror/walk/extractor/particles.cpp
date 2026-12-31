@@ -10,6 +10,10 @@
 
 #include <gtest/gtest.h>
 
+#include <glm/geometric.hpp>
+#include <glm/mat4x4.hpp>
+#include <glm/vec3.hpp>
+#include <glm/vec4.hpp>
 #include <osg/BlendFunc>
 #include <osg/CopyOp>
 #include <osg/Geode>
@@ -18,7 +22,6 @@
 #include <osg/Image>
 #include <osg/Math>
 #include <osg/Matrix>
-#include <osg/Matrixd>
 #include <osg/Node>
 #include <osg/NodeVisitor>
 #include <osg/StateAttribute>
@@ -39,7 +42,7 @@
 
 #include <apps/components_tests/rtx/support/graph.hpp>
 #include <apps/components_tests/rtx/support/sceneholds.hpp>
-#include <components/rtx/common/index.hpp>
+#include <components/rtx/base/index.hpp>
 #include <components/rtx/image/colour.hpp>
 #include <components/rtx/mirror/reading/extractionstats.hpp>
 #include <components/rtx/mirror/walk/sceneextractor.hpp>
@@ -90,27 +93,27 @@ TEST_F(RtxSceneExtractorTest, aParticleSystemPlacesSpritesAndNoMesh) {
     // (0, 0, 5) scaled by two is (0, 0, 10), then moved to x = 100. The radius is the file's
     // three by the same two.
     const Rtx::Sprite& low = mScene.sprites()[0];
-    EXPECT_EQ(low.mPosition, osg::Vec3f(100.0f, 0.0f, 10.0f));
+    EXPECT_EQ(low.mPosition, glm::vec3(100.0f, 0.0f, 10.0f));
     EXPECT_FLOAT_EQ(low.mRadius, 6.0f);
     // **The ramp's colour, decoded.** A particle's ramp is written in the space the artist
     // saw and a sprite is composited into light, so `(1, 0.5, 0.25)` reaches the table as
     // `(1, 0.2140411, 0.0508761)`. Within a millionth, because the curve is a `pow`.
-    EXPECT_FLOAT_EQ(low.mColour.x(), 1.0f);
-    EXPECT_NEAR(low.mColour.y(), 0.2140411f, 1e-6f);
-    EXPECT_NEAR(low.mColour.z(), 0.0508761f, 1e-6f);
+    EXPECT_FLOAT_EQ(low.mColour.x, 1.0f);
+    EXPECT_NEAR(low.mColour.y, 0.2140411f, 1e-6f);
+    EXPECT_NEAR(low.mColour.z, 0.0508761f, 1e-6f);
 
     // The colour ramp's alpha and the alpha ramp are separate and the rasterizer multiplies
     // them; here both are a half, so a quarter is what proves the product rather than one of
     // the two being read and the other dropped.
     EXPECT_FLOAT_EQ(low.mAlpha, 0.25f);
 
-    EXPECT_EQ(mScene.sprites()[1].mPosition, osg::Vec3f(100.0f, 0.0f, 18.0f));
+    EXPECT_EQ(mScene.sprites()[1].mPosition, glm::vec3(100.0f, 0.0f, 18.0f));
     EXPECT_FLOAT_EQ(mScene.sprites()[1].mRadius, 2.0f);
 
     // Two sprites four apart before the scale and eight after, each one wider than the
     // other: the box runs z = 4 to 20, so the centre is 12 and the reach 8.
     ASSERT_EQ(mScene.emitters().size(), 1u);
-    EXPECT_EQ(mScene.emitters().front().mCentre, osg::Vec3f(100.0f, 0.0f, 12.0f));
+    EXPECT_EQ(mScene.emitters().front().mCentre, glm::vec3(100.0f, 0.0f, 12.0f));
     EXPECT_FLOAT_EQ(mScene.emitters().front().mReach, 8.0f);
 
     // The texture, and beside it the bake of its alpha the sprites are lit by.
@@ -136,14 +139,14 @@ TEST_F(RtxSceneExtractorTest, aParticleSystemPlacesSpritesAndNoMesh) {
     // **And about the scene's origin, the sprites and their emitter's ball alike**: from the corner a tile
     // east of the world's own, each stands 8,192 less along x and as wide as it was.
     mScene.clearPlacement();
-    mScene.setOrigin(SceneOrigin::nearest(Misc::WorldPosition(8192.0, 0.0, 0.0)));
+    mScene.setOrigin(SceneOrigin::nearest(Measures::WorldPosition(8192.0, 0.0, 0.0)));
     walk(*actor, 0, 2);
     ASSERT_EQ(mScene.sprites().size(), 2u);
-    EXPECT_EQ(mScene.sprites()[0].mPosition, osg::Vec3f(-8092.0f, 0.0f, 10.0f));
-    EXPECT_EQ(mScene.sprites()[1].mPosition, osg::Vec3f(-8092.0f, 0.0f, 18.0f));
+    EXPECT_EQ(mScene.sprites()[0].mPosition, glm::vec3(-8092.0f, 0.0f, 10.0f));
+    EXPECT_EQ(mScene.sprites()[1].mPosition, glm::vec3(-8092.0f, 0.0f, 18.0f));
     EXPECT_FLOAT_EQ(mScene.sprites()[0].mRadius, 6.0f);
     ASSERT_EQ(mScene.emitters().size(), 1u);
-    EXPECT_EQ(mScene.emitters().front().mCentre, osg::Vec3f(-8092.0f, 0.0f, 12.0f));
+    EXPECT_EQ(mScene.emitters().front().mCentre, glm::vec3(-8092.0f, 0.0f, 12.0f));
     EXPECT_FLOAT_EQ(mScene.emitters().front().mReach, 8.0f);
 }
 
@@ -169,9 +172,9 @@ TEST_F(RtxSceneExtractorTest, aMaterialThatIgnoresTheVertexIsReadInsteadOfThePar
     // The material's diffuse, decoded as the particle's ramp is decoded above, and its
     // opacity as it stands: nothing of the particle's quarter.
     const Rtx::Sprite& sprite = mScene.sprites()[0];
-    EXPECT_FLOAT_EQ(sprite.mColour.x(), 1.0f);
-    EXPECT_NEAR(sprite.mColour.y(), 0.2140411f, 1e-6f);
-    EXPECT_NEAR(sprite.mColour.z(), 0.0508761f, 1e-6f);
+    EXPECT_FLOAT_EQ(sprite.mColour.x, 1.0f);
+    EXPECT_NEAR(sprite.mColour.y, 0.2140411f, 1e-6f);
+    EXPECT_NEAR(sprite.mColour.z, 0.0508761f, 1e-6f);
     EXPECT_FLOAT_EQ(sprite.mAlpha, 0.5f);
 }
 
@@ -211,7 +214,7 @@ TEST_F(RtxSceneExtractorTest, aQuadHangsOnTheAxisItsOwnParticleCarries) {
 
     ASSERT_EQ(mScene.emitters().size(), 1u);
     ASSERT_EQ(mScene.sprites().size(), 2u);
-    EXPECT_EQ(mScene.emitters().front().mCentre, osg::Vec3f());
+    EXPECT_EQ(mScene.emitters().front().mCentre, glm::vec3());
     EXPECT_TRUE(std::isfinite(mScene.emitters().front().mReach));
     EXPECT_EQ(mScene.refusals().count(Refused::Sprites), 1u)
         << "one refusal for the emitter, however many of its particles";
@@ -223,20 +226,20 @@ TEST_F(RtxSceneExtractorTest, aQuadHangsOnTheAxisItsOwnParticleCarries) {
     // A drop with no angle hangs where the content put it: a quarter turn about z leaves an
     // axis pointing down where it was, and the scale is the radius's alone.
     const Rtx::Sprite& straight = mScene.sprites()[0];
-    EXPECT_NEAR(straight.mAxis.x(), 0.0f, 1e-6f);
-    EXPECT_NEAR(straight.mAxis.y(), 0.0f, 1e-6f);
-    EXPECT_NEAR(straight.mAxis.z(), -1.0f, 1e-6f);
+    EXPECT_NEAR(straight.mAxis.x, 0.0f, 1e-6f);
+    EXPECT_NEAR(straight.mAxis.y, 0.0f, 1e-6f);
+    EXPECT_NEAR(straight.mAxis.z, -1.0f, 1e-6f);
     EXPECT_FLOAT_EQ(straight.mRadius, 6.0f) << "the radius is the one thing the scale reaches";
 
     // Thirty degrees about x takes (0, 0, -1) to (0, sin 30, -cos 30), and the quarter turn
     // about z takes that to (-sin 30, 0, -cos 30).
     const Rtx::Sprite& leaning = mScene.sprites()[1];
-    EXPECT_NEAR(leaning.mAxis.x(), -0.5f, 1e-6f);
-    EXPECT_NEAR(leaning.mAxis.y(), 0.0f, 1e-6f);
-    EXPECT_NEAR(leaning.mAxis.z(), -0.8660254f, 1e-6f);
+    EXPECT_NEAR(leaning.mAxis.x, -0.5f, 1e-6f);
+    EXPECT_NEAR(leaning.mAxis.y, 0.0f, 1e-6f);
+    EXPECT_NEAR(leaning.mAxis.z, -0.8660254f, 1e-6f);
 
     // **A rotation cannot lengthen a streak**, so the drop that leans is the same drop.
-    EXPECT_NEAR(leaning.mAxis.length(), 1.0f, 1e-6f);
+    EXPECT_NEAR(glm::length(leaning.mAxis), 1.0f, 1e-6f);
     EXPECT_FLOAT_EQ(leaning.mRadius, straight.mRadius);
 }
 
@@ -260,7 +263,7 @@ TEST_F(RtxSceneExtractorTest, theBlendTellsAFlameFromSmoke) {
               Rtx::SceneDesc scene(identities);
               WalkContext context{};
               SceneExtractor extractor(scene, context, sSubjectExtractorRoom, HoldTier::Shown);
-              extractor.extract(*plume.mRoot, osg::Matrixd::identity(), 0);
+              extractor.extract(*plume.mRoot, glm::dmat4(1.0), 0);
 
               EXPECT_EQ(scene.emitters().size(), 1u);
               EXPECT_EQ(scene.sprites().size(), 1u);
@@ -305,12 +308,12 @@ osg::ref_ptr<osg::Group> makeFalling() {
 TEST(RtxSceneExtractorPrecipitationTest, dropsAreStoodAtTheEye) {
     SceneIdentities identities;
     const osg::ref_ptr<osg::Group> falling = makeFalling();
-    const osg::Vec3f eye(1000.0f, -2000.0f, 300.0f);
+    const glm::vec3 eye(1000.0f, -2000.0f, 300.0f);
 
     SceneDesc scene(identities);
     WalkContext context{};
     SceneExtractor extractor(scene, context, sSubjectExtractorRoom, HoldTier::Shown);
-    extractor.extractPrecipitation(falling, Misc::WorldPosition(eye), 0);
+    extractor.extractPrecipitation(falling, Measures::WorldPosition(eye), 0);
 
     ASSERT_EQ(scene.placements().getCounts().mPlaced, 1u) << "the drop was not walked at all";
     EXPECT_EQ(placedAt(scene, PlacementIndex(0)), eye) << "the drops were stood somewhere other than the eye";
@@ -319,7 +322,7 @@ TEST(RtxSceneExtractorPrecipitationTest, dropsAreStoodAtTheEye) {
     // one call answers.
     SceneDesc dry(identities);
     SceneExtractor none(dry, context, sSubjectExtractorRoom, HoldTier::Shown);
-    none.extractPrecipitation(nullptr, Misc::WorldPosition(eye), 0);
+    none.extractPrecipitation(nullptr, Measures::WorldPosition(eye), 0);
 
     EXPECT_EQ(dry.placements().getCounts().mPlaced, 0u);
 }
@@ -335,12 +338,12 @@ TEST_F(RtxSceneExtractorTest, theWalkSaysWhetherAnEmittersSpritesFall) {
     Rtx::SceneDesc scene(identities);
     SceneExtractor extractor(scene, mContext, sSubjectExtractorRoom, HoldTier::Shown);
 
-    extractor.extractPrecipitation(plume.mRoot.get(), Misc::WorldPosition(), 0);
+    extractor.extractPrecipitation(plume.mRoot.get(), Measures::WorldPosition(), 0);
     ASSERT_EQ(scene.emitters().size(), 1u);
     EXPECT_TRUE(scene.emitters().front().falls());
 
     scene.clearPlacement();
-    extractor.extract(*plume.mRoot, osg::Matrixd::identity(), 0);
+    extractor.extract(*plume.mRoot, glm::dmat4(1.0), 0);
     ASSERT_EQ(scene.emitters().size(), 1u);
     EXPECT_FALSE(scene.emitters().front().falls()) << "a walk after a falling one was left falling";
 }
@@ -377,13 +380,13 @@ TEST_F(RtxSceneExtractorTest, deadParticlesPlaceNothingAndAnUntexturedSystemDraw
 
     Rtx::SceneDesc bareScene(identities);
     SceneExtractor bareExtractor(bareScene, mContext, sSubjectExtractorRoom, HoldTier::Shown);
-    EXPECT_EQ(bareExtractor.extract(*bare, osg::Matrixd::identity(), 0).mEmitters, 1u);
+    EXPECT_EQ(bareExtractor.extract(*bare, glm::dmat4(1.0), 0).mEmitters, 1u);
     EXPECT_TRUE(bareScene.textures().getRows().empty()) << "a slot taken for no image";
     ASSERT_EQ(bareScene.emitters().size(), 1u);
     EXPECT_EQ(bareScene.emitters().front().mTexture, Shaders::TEXTURE_NEUTRAL);
     EXPECT_EQ(bareScene.emitters().front().mLighting, Shaders::NO_TEXTURE) << "a bake of no alpha";
     ASSERT_EQ(bareScene.sprites().size(), 1u);
-    EXPECT_EQ(bareScene.sprites().front().mColour, Rtx::decodeColour(osg::Vec4f(0.25f, 0.5f, 1.0f, 1.0f)))
+    EXPECT_EQ(bareScene.sprites().front().mColour, Rtx::decodeColour(glm::vec4(0.25f, 0.5f, 1.0f, 1.0f)))
         << "the particle's own colour";
 
     // Neither is a refusal: a particle that died draws nothing in the game either, and a
@@ -416,7 +419,7 @@ TEST_F(RtxSceneExtractorTest, aModelsOwnSpriteIsDrawnUnderItsStampAndANamelessOn
     emit(*unnamed.mParticles, osg::Vec3f(), 1.0f, osg::Vec4f(1.0f, 1.0f, 1.0f, 1.0f));
     Rtx::SceneDesc namelessScene(identities);
     SceneExtractor namelessExtractor(namelessScene, mContext, sSubjectExtractorRoom, HoldTier::Shown);
-    namelessExtractor.extract(*unnamed.mRoot, osg::Matrixd::identity(), 0);
+    namelessExtractor.extract(*unnamed.mRoot, glm::dmat4(1.0), 0);
 
     EXPECT_EQ(namelessScene.refusals().count(Refused::Emitter), 1u);
     EXPECT_TRUE(namelessScene.textures().getRows().empty()) << "a slot taken for an image with no name";
@@ -598,12 +601,12 @@ TEST_F(RtxSceneExtractorTest, anEmittersSpriteIsReadOnceUnlessItsChainAnimates) 
     // is taken anew as a clamped reading, and the repeated one goes back.
     const auto wrapWorn
         = [&] { return mScene.textures().getRows()[TextureIndex(mScene.emitters().front().mTexture)].mWrap; };
-    EXPECT_EQ(wrapWorn(), TextureWrap::Repeat);
+    EXPECT_EQ(wrapWorn(), Pixels::TextureWrap::Repeat);
     controller->mWrap = osg::Texture::CLAMP_TO_EDGE;
     mScene.clearPlacement();
     walk(*plume.mRoot);
     ASSERT_EQ(mScene.emitters().size(), 1u);
-    EXPECT_EQ(wrapWorn(), TextureWrap::Clamp) << "a sprite kept the wrap its chain no longer states";
+    EXPECT_EQ(wrapWorn(), Pixels::TextureWrap::Clamp) << "a sprite kept the wrap its chain no longer states";
     EXPECT_EQ(mScene.textures().getRows().size(), 2u) << "the repeated reading was kept";
 
     // And a chain that animates to an image with no file is a system that draws nothing:
@@ -613,7 +616,7 @@ TEST_F(RtxSceneExtractorTest, anEmittersSpriteIsReadOnceUnlessItsChainAnimates) 
     mScene.clearPlacement();
     walk(*plume.mRoot);
     EXPECT_TRUE(mScene.emitters().empty()) << "a system with no sprite drew";
-    for (const TextureIndex slot : everyRow<TextureIndex>(mScene.textures().getRows().size())) {
+    for (const TextureIndex slot : Common::everyRow<TextureIndex>(mScene.textures().getRows().size())) {
         EXPECT_FALSE(mScene.textures().isLive(slot)) << "slot " << slot.at() << " the emitter stopped wearing was kept";
     }
 
@@ -787,7 +790,7 @@ void drive(Plume& plume, double perSecond, bool updaterAbove = true) {
 std::vector<float> spriteHeights(const Rtx::SceneDesc& scene) {
     std::vector<float> heights;
     for (const Rtx::Sprite& sprite : scene.sprites()) {
-        heights.push_back(sprite.mPosition.z());
+        heights.push_back(sprite.mPosition.z);
     }
 
     std::ranges::sort(heights);
@@ -816,7 +819,7 @@ TEST_F(RtxSceneExtractorTest, spritesAreReadAfterTheWalkRatherThanAsItPassesThem
         for (std::int32_t turn = 0; turn < 2; ++turn) {
             scene.clearPlacement();
             extractor.stepClock(0.1 * (turn + 1), 0.1);
-            extractor.extract(*plume.mRoot, osg::Matrixd::identity(), 0);
+            extractor.extract(*plume.mRoot, glm::dmat4(1.0), 0);
         }
 
         return spriteHeights(scene);
@@ -848,7 +851,7 @@ TEST_F(RtxSceneExtractorTest, aLongStepOfTheWorldIsTheEmittersWholeStep) {
     for (const double seconds : { 0.1, 1.1 }) {
         scene.clearPlacement();
         extractor.stepClock(seconds, 1.0);
-        extractor.extract(*plume.mRoot, osg::Matrixd::identity(), 0);
+        extractor.extract(*plume.mRoot, glm::dmat4(1.0), 0);
     }
 
     const std::vector<float> heights = spriteHeights(scene);
@@ -978,7 +981,7 @@ TEST_F(RtxSceneExtractorTest, anEmitterMetBeforeItsMapGrewPlacesItsOwnSprite) {
 
     ASSERT_EQ(mScene.sprites().size(), count);
     for (std::size_t at = 0; at < count; ++at) {
-        EXPECT_EQ(mScene.sprites()[at].mPosition, osg::Vec3f(static_cast<float>(at), 0.0f, 0.0f)) << "plume " << at;
+        EXPECT_EQ(mScene.sprites()[at].mPosition, glm::vec3(static_cast<float>(at), 0.0f, 0.0f)) << "plume " << at;
     }
 }
 } // namespace

@@ -1,7 +1,7 @@
 """`omw lint [check...]`: the checks CI runs besides the formatting, run by the gate through the same code: upstream's
-file names and Qt translations, every header's `#pragma once`, the members the fork's comments cite, the fork's lint of
-the driver, the driver's own tests and the audit of the workflows. CI's `checks` job runs all but the translations,
-which take the vcpkg set's Qt and so run in a leg that holds the set.
+file names and Qt translations, the one spelling of a general name, every header's `#pragma once`, the members the
+fork's comments cite, the fork's lint of the driver, the driver's own tests and the audit of the workflows. CI's
+`checks` job runs all but the translations, which take the vcpkg set's Qt and so run in a leg that holds the set.
 
 **Ruff, mypy and zizmor are the driver's own** (`deps`), fetched at the versions and digests `pins.py` names and
 never installed: one of each on every desk and CI, and no part of a check is whatever an index serves that day."""
@@ -30,6 +30,51 @@ def misnamed(names: list[str]) -> list[str]:
 def _names() -> list[str]:
     """Upstream's rule for the names of sources (`misnamed`)."""
     return misnamed(working_tree_files(*CXX_SOURCES))
+
+
+# What `components/common` puts in the root namespace, a line of its headers each.
+_BARE = re.compile(r"^using Common::(\w+);$", re.MULTILINE)
+_LONG = re.compile(r"\bCommon::(\w+)")
+_COMMON = "components/common/"
+
+
+def spelled_long(sources: dict[str, str]) -> list[str]:
+    """Each line of `sources`, by name and text, that spells a type with `Common::` where `components/common` gives it
+    without: one spelling a type (`docs/architecture.md`, "What is general is `components/common`")."""
+    bare = {name for source, text in sources.items() if source.startswith(_COMMON) for name in _BARE.findall(text)}
+    return [f"{source}:{number}: `Common::{name}` is spelled `{name}`"
+            for source, text in sources.items() if not source.startswith(_COMMON)
+            for number, line in enumerate(text.splitlines(), 1) for name in _LONG.findall(line) if name in bare]
+
+
+# Upstream's namespace and folder of whatever had no other, and the folders whose `Misc::` is the script compiler's own.
+_MISC = re.compile(r"(?<![\w:])(?:::)?(Misc::\w+)|^(namespace Misc\b)", re.MULTILINE)
+_MISC_FOLDER = "components/misc/"
+_COMPILERS = ("components/compiler/", "apps/openmw/mwscript/")
+
+
+def unhomed(sources: dict[str, str]) -> list[str]:
+    """Each file and line of `sources`, by name and text, that stands on upstream's `misc`, which the fork parted by
+    subject: what `renames` has no row for, as a merge brings a new one."""
+    found = []
+    for name, text in sources.items():
+        if name.startswith(_MISC_FOLDER):
+            found.append(f"{name}: the fork has no `misc`; give it a home and a row in driver/renames.py")
+        code = "".join(span.text if span.code else re.sub(r"[^\n]", " ", span.text) for span in normalize.spans(text))
+        named = [] if name.startswith(_COMPILERS) else [
+            (match.start(), match.group(1) or match.group(2)) for match in _MISC.finditer(code)]
+        named += [(match.start(), match.group("path")) for match in normalize.INCLUDE.finditer(text)
+                  if match.group("path").startswith(_MISC_FOLDER)]
+        found += [f"{name}:{text.count(chr(10), 0, at) + 1}: `{what}` has no row in driver/renames.py"
+                  for at, what in sorted(named)]
+    return found
+
+
+def _general() -> list[str]:
+    """Every source of apps/ and components/ held to `spelled_long` and `unhomed`."""
+    sources = {name: read_text(ROOT / name) for name in working_tree_files(*CXX_SOURCES)
+               if name.startswith(("apps/", "components/"))}
+    return spelled_long(sources) + unhomed(sources)
 
 
 DIRECTIVE = re.compile(r"^\s*#")
@@ -293,6 +338,7 @@ def _agents(root: Path) -> list[str]:
 
 CHECKS: dict[str, Callable[[], list[str]]] = {
     "names": _names,
+    "general": _general,
     "pragmas": _pragmas,
     "doc-names": _doc_names,
     "translations": _translations,

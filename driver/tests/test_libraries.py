@@ -3,11 +3,11 @@ import unittest
 from driver.libraries import Library, graph, symbols, upward_calls, within
 
 GRAPH = """\
-low;components/low;/b/liblow.a
-headers;components/headers;;low
-middle;components/middle;/b/libmiddle.a;headers
-high;components/high;/b/libhigh.a;middle
-beside;components/beside;/b/libbeside.a;low
+low;components/low;fork;/b/liblow.a
+headers;components/headers;fork;;low
+middle;components/middle;fork;/b/libmiddle.a;headers
+high;components/high;fork;/b/libhigh.a;middle
+beside;components/beside;fork;/b/libbeside.a;low
 """
 
 

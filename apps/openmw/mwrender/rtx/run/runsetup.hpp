@@ -5,10 +5,10 @@
 #include <optional>
 #include <string>
 
-#include <osg/Vec2i>
+#include <glm/vec2.hpp>
 
-#include <components/rtx/common/holdtier.hpp>
-#include <components/rtx/common/shaderset.hpp>
+#include <components/rtx/base/holdtier.hpp>
+#include <components/rtx/base/shaderset.hpp>
 #include <components/rtx/mirror/cells/read/cellgrid.hpp>
 #include <components/rtx/renderer/renderer.hpp>
 #include <components/rtx/renderer/rendereroptions.hpp>
@@ -47,7 +47,7 @@ struct RunSetup {
     /// The window's size in pixels, where the run states one: the harness's shows the frame pixel for
     /// pixel. Nothing for a played session, whose window `[Video] window width/height` sizes in the
     /// desktop's unit.
-    std::optional<osg::Vec2i> mWindowPixels{};
+    std::optional<glm::ivec2> mWindowPixels{};
 
     /// Whether the interface is drawn over the frame: the played game's and a watched window's. A run that
     /// writes a picture of the world draws none unless it asks, because whatever a script puts on the
@@ -55,7 +55,7 @@ struct RunSetup {
     bool mInterface = true;
 
     /// Whether each walk waits for the cell it adopts, or nothing to let the frame clock's stated
-    /// step decide (`Misc::LoopClock::getStatedStep`): a stated step waits. Settled is what makes two processes
+    /// step decide (`MWRender::LoopClock::getStatedStep`): a stated step waits. Settled is what makes two processes
     /// draw one picture; a run timing the streaming path says no (`Rtx::CellStreamer::setSettled`).
     std::optional<bool> mSettled{};
 

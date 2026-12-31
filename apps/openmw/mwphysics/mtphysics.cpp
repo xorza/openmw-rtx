@@ -22,12 +22,12 @@
 #include <apps/openmw/mwmechanics/actorutil.hpp>
 #include <apps/openmw/mwmechanics/creaturestats.hpp>
 #include <apps/openmw/mwworld/class.hpp>
+#include <components/convert/convert.hpp>
 #include <components/debug/debuglog.hpp>
-#include <components/misc/barrier.hpp>
-#include <components/misc/convert.hpp>
 #include <components/settings/values.hpp>
 
 #include "actor.hpp"
+#include "barrier.hpp"
 #include "contacttestwrapper.h"
 #include "movementsolver.hpp"
 #include "object.hpp"
@@ -385,12 +385,14 @@ private:
     std::mutex mHasJobMutex;
 };
 
-Misc::WorldPosition interpolateMovements(const PtrHolder& ptr, float timeAccum, float physicsDt) {
+Measures::WorldPosition interpolateMovements(const PtrHolder& ptr, float timeAccum, float physicsDt) {
     const float interpolationFactor = std::clamp(timeAccum / physicsDt, 0.0f, 1.0f);
     // The step scaled and added, not two weighted places: a float's two weights fall short of one by up to
     // 2^-25, a thirty-second of a unit a million units from the origin.
-    return Misc::WorldPosition(
-        ptr.getPreviousPosition() + (ptr.getPosition() - ptr.getPreviousPosition()) * interpolationFactor
+    return Measures::WorldPosition(
+        Convert::toGlm(
+            ptr.getPreviousPosition() + (ptr.getPosition() - ptr.getPreviousPosition()) * interpolationFactor
+        )
     );
 }
 
@@ -415,11 +417,11 @@ PhysicsTaskScheduler::PhysicsTaskScheduler(float physicsDt, btCollisionWorld* co
         mLOSCacheExpiry = 0;
     }
 
-    mPreStepBarrier = std::make_unique<Misc::Barrier>(mNumThreads);
+    mPreStepBarrier = std::make_unique<MWPhysics::Barrier>(mNumThreads);
 
-    mPostStepBarrier = std::make_unique<Misc::Barrier>(mNumThreads);
+    mPostStepBarrier = std::make_unique<MWPhysics::Barrier>(mNumThreads);
 
-    mPostSimBarrier = std::make_unique<Misc::Barrier>(mNumThreads);
+    mPostSimBarrier = std::make_unique<MWPhysics::Barrier>(mNumThreads);
 }
 
 PhysicsTaskScheduler::~PhysicsTaskScheduler() {
@@ -486,9 +488,9 @@ std::tuple<std::uint32_t, float> PhysicsTaskScheduler::calculateStepConfig(float
 void PhysicsTaskScheduler::applyQueuedMovements(
     float& timeAccum,
     std::vector<Simulation>& simulations,
-    Misc::FrameClock::time_point statsEpoch,
+    Debug::FrameClock::time_point statsEpoch,
     std::uint32_t frameNumber,
-    Misc::FrameStats& stats
+    Debug::FrameStats& stats
 ) {
     assert(mSimulations != &simulations);
 
@@ -502,23 +504,23 @@ void PhysicsTaskScheduler::applyQueuedMovements(
 void PhysicsTaskScheduler::prepareWork(
     float& timeAccum,
     std::vector<Simulation>& simulations,
-    Misc::FrameClock::time_point statsEpoch,
+    Debug::FrameClock::time_point statsEpoch,
     std::uint32_t frameNumber,
-    Misc::FrameStats& stats
+    Debug::FrameStats& stats
 ) {
     // This function run in the main thread.
     // While the mSimulationMutex is held, background physics threads can't run.
 
     MaybeExclusiveLock lock(mSimulationMutex, mLockingPolicy);
 
-    auto timeStart = Misc::FrameClock::now();
+    auto timeStart = Debug::FrameClock::now();
 
     // start by finishing previous background computation
     if (mNumThreads != 0) {
         syncWithMainThread();
 
         if (mAdvanceSimulation) {
-            mAsyncBudget.update(Misc::secondsBetween(mAsyncStartTime, mTimeEnd), mPrevStepCount, mBudgetCursor);
+            mAsyncBudget.update(Debug::secondsBetween(mAsyncStartTime, mTimeEnd), mPrevStepCount, mBudgetCursor);
         }
         updateStats(statsEpoch, frameNumber, stats);
     }
@@ -553,14 +555,14 @@ void PhysicsTaskScheduler::prepareWork(
         doSimulation();
         syncWithMainThread();
         if (mAdvanceSimulation) {
-            mBudget.update(Misc::secondsBetween(timeStart, Misc::FrameClock::now()), numSteps, mBudgetCursor);
+            mBudget.update(Debug::secondsBetween(timeStart, Debug::FrameClock::now()), numSteps, mBudgetCursor);
         }
         return;
     }
 
-    mAsyncStartTime = Misc::FrameClock::now();
+    mAsyncStartTime = Debug::FrameClock::now();
     if (mAdvanceSimulation) {
-        mBudget.update(Misc::secondsBetween(timeStart, Misc::FrameClock::now()), 1, mBudgetCursor);
+        mBudget.update(Debug::secondsBetween(timeStart, Debug::FrameClock::now()), 1, mBudgetCursor);
     }
 }
 
@@ -747,10 +749,10 @@ void PhysicsTaskScheduler::updateActorsPositions() {
 }
 
 bool PhysicsTaskScheduler::hasLineOfSight(const Actor* actor1, const Actor* actor2) {
-    btVector3 pos1 = Misc::Convert::toBullet(
+    btVector3 pos1 = Convert::toBullet(
         actor1->getCollisionObjectPosition() + osg::Vec3f(0, 0, actor1->getHalfExtents().z() * 0.9f)
     ); // eye level
-    btVector3 pos2 = Misc::Convert::toBullet(
+    btVector3 pos2 = Convert::toBullet(
         actor2->getCollisionObjectPosition() + osg::Vec3f(0, 0, actor2->getHalfExtents().z() * 0.9f)
     );
 
@@ -790,20 +792,20 @@ void PhysicsTaskScheduler::doSimulation() {
 }
 
 void PhysicsTaskScheduler::updateStats(
-    Misc::FrameClock::time_point statsEpoch,
+    Debug::FrameClock::time_point statsEpoch,
     std::uint32_t frameNumber,
-    Misc::FrameStats& stats
+    Debug::FrameStats& stats
 ) {
     if (!stats.collectStats("engine")) {
         return;
     }
     if (mFrameNumber == frameNumber - 1) {
-        stats.setAttribute(mFrameNumber, "physicsworker_time_begin", Misc::secondsBetween(mStatsEpoch, mTimeBegin));
-        stats.setAttribute(mFrameNumber, "physicsworker_time_taken", Misc::secondsBetween(mTimeBegin, mTimeEnd));
-        stats.setAttribute(mFrameNumber, "physicsworker_time_end", Misc::secondsBetween(mStatsEpoch, mTimeEnd));
+        stats.setAttribute(mFrameNumber, "physicsworker_time_begin", Debug::secondsBetween(mStatsEpoch, mTimeBegin));
+        stats.setAttribute(mFrameNumber, "physicsworker_time_taken", Debug::secondsBetween(mTimeBegin, mTimeEnd));
+        stats.setAttribute(mFrameNumber, "physicsworker_time_end", Debug::secondsBetween(mStatsEpoch, mTimeEnd));
     }
     mStatsEpoch = statsEpoch;
-    mTimeBegin = Misc::FrameClock::now();
+    mTimeBegin = Debug::FrameClock::now();
     mFrameNumber = frameNumber;
 }
 
@@ -862,7 +864,7 @@ void PhysicsTaskScheduler::afterPostSim() {
             std::ranges::remove_if(mLOSCache, [](const LOSRequest& req) { return req.mStale; }).begin(), mLOSCache.end()
         );
     }
-    mTimeEnd = Misc::FrameClock::now();
+    mTimeEnd = Debug::FrameClock::now();
     if (mWorkersSync != nullptr) {
         mWorkersSync->workIsDone();
     }

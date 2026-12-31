@@ -7,7 +7,7 @@
 
 #include <gtest/gtest.h>
 
-#include <osg/Vec2i>
+#include <glm/vec2.hpp>
 
 #include <apps/rtxtool/model/benchrun.hpp>
 #include <apps/rtxtool/model/expectations.hpp>
@@ -85,7 +85,7 @@ TEST(RtxTourWatchTest, aColumnIsCoveredByAFrameThatLacksNothingAndACellOutrunSay
     Places places;
     TourWatch watch(1.0f / 60.0f, false, Expectations{});
     Stop leg = legOf("leg-1");
-    leg.mActions.mCovers = { osg::Vec2i(3, 0), osg::Vec2i(4, 0), osg::Vec2i(5, 0), osg::Vec2i(4, 1) };
+    leg.mActions.mCovers = { glm::ivec2(3, 0), glm::ivec2(4, 0), glm::ivec2(5, 0), glm::ivec2(4, 1) };
     watch.begin(leg, WorldStands::Awaited);
 
     const auto stand = [&](const std::int32_t column, const Rtx::WorldLack& lack) {
@@ -137,7 +137,7 @@ TEST(RtxTourWatchTest, aHitchIsASlowFrameHalfAsLongAgainAsTheFrameBefore) {
     Places places;
     TourWatch watch(1.0f / 60.0f, false, Expectations{});
     Stop leg = legOf("leg-1");
-    leg.mActions.mCovers = { osg::Vec2i(3, 0), osg::Vec2i(4, 0) };
+    leg.mActions.mCovers = { glm::ivec2(3, 0), glm::ivec2(4, 0) };
     watch.begin(leg, WorldStands::Awaited);
 
     watch.frame(world.frame(std::nullopt), places);

@@ -27,21 +27,21 @@
 #include <apps/rtxtool/model/linerefused.hpp>
 #include <apps/rtxtool/model/skycrossing.hpp>
 #include <apps/rtxtool/pictures/noise.hpp>
+#include <components/common/language/namedenum.hpp>
+#include <components/common/language/result.hpp>
 #include <components/fallback/validate.hpp>
 #include <components/files/configurationmanager.hpp>
-#include <components/misc/constants.hpp>
-#include <components/misc/result.hpp>
-#include <components/misc/worldposition.hpp>
+#include <components/measures/constants.hpp>
+#include <components/measures/worldposition.hpp>
 #include <components/rtx/frame/exposurerule.hpp>
 #include <components/rtx/frame/reconstruction.hpp>
 #include <components/rtx/frame/surfaceview.hpp>
 #include <components/rtx/mirror/cells/read/cellgrid.hpp>
-#include <components/rtx/options/namedenum.hpp>
-#include <components/rtx/options/upscale.hpp>
 #include <components/rtx/renderer/rendereroptions.hpp>
 #include <components/rtx/shaders/look.h>
 #include <components/rtx/world/frameworld.hpp>
-#include <components/rtx/world/weather.hpp>
+#include <components/sky/weather.hpp>
+#include <components/upscaling/upscaling.hpp>
 
 #include "framed.hpp"
 #include "harnessfolder.hpp"
@@ -61,7 +61,7 @@ using StringsVector = std::vector<std::string>;
 
 /// The value of `names` that `--<option>` spells.
 template <class Enum, std::size_t N>
-Enum valueNamed(const Rtx::NamedEnum<Enum, N>& names, const std::string_view option, const std::string_view spelling) {
+Enum valueNamed(const NamedEnum<Enum, N>& names, const std::string_view option, const std::string_view spelling) {
     const std::optional<Enum> value = names.named(spelling);
     if (!value.has_value()) {
         throw LineRefused(std::format("--{} is \"{}\", and takes {}", option, spelling, names.list()));
@@ -171,8 +171,8 @@ Rtx::ExposureRule parseExposure(const std::string_view text) {
 
 /// The weather the line names, read as a view file's is; refused with the option that named
 /// it where it is none of the ten.
-Rtx::Weather weatherNamed(const std::string_view option, const std::string_view weather) {
-    const Result<Rtx::Weather, std::string_view> named = readWeather(weather);
+Sky::Weather weatherNamed(const std::string_view option, const std::string_view weather) {
+    const Result<Sky::Weather, std::string_view> named = readWeather(weather);
     if (!named.isOk()) {
         throw LineRefused(std::format("--{}: \"{}\" {}: {}", option, weather, named.error(), listWeathers()));
     }
@@ -203,12 +203,12 @@ std::optional<Rtx::AirClock> airNamed(const std::string& text) {
 
 /// The point `--<name>` names in `text`, or nothing where it names none. Text that names no
 /// point is refused, quoted whole.
-std::optional<Misc::WorldPosition> pointNamed(const std::string_view name, const std::string& text) {
+std::optional<Measures::WorldPosition> pointNamed(const std::string_view name, const std::string& text) {
     if (text.empty()) {
         return std::nullopt;
     }
 
-    const std::optional<Misc::WorldPosition> point = parsePosition(text);
+    const std::optional<Measures::WorldPosition> point = parsePosition(text);
     if (!point.has_value()) {
         throw LineRefused(std::format("--{} is not three numbers separated by commas: \"{}\"", name, text));
     }
@@ -456,7 +456,7 @@ ToolOptions makeOptions(const Rtx::ValidationLevel validationByDefault) {
     option(
         VerbSet{ Verb::Info, Verb::Film }.complement(), "upscale",
         bpo::value<std::string>()->default_value(
-            std::string(Rtx::sUpscaleModeNames.name(byDefault.mSetup.mRun.mProfile.mUpscale))
+            std::string(Upscaling::sUpscaleModeNames.name(byDefault.mSetup.mRun.mProfile.mUpscale))
         ),
         std::format(
             "how hard the upscaler works: {}. --size is what comes "
@@ -464,22 +464,22 @@ ToolOptions makeOptions(const Rtx::ValidationLevel validationByDefault) {
             "is --size over the mode's ratio. `{}` by default, `{}` "
             "under `tour`. `film` is "
             "always `{}`. Nothing under --upscaler=off",
-            Rtx::sUpscaleModeNames.list(), Rtx::sUpscaleModeNames.name(sUpscaleByDefault),
-            Rtx::sUpscaleModeNames.name(sTourUpscale), Rtx::sUpscaleModeNames.name(sFilmUpscale)
+            Upscaling::sUpscaleModeNames.list(), Upscaling::sUpscaleModeNames.name(sUpscaleByDefault),
+            Upscaling::sUpscaleModeNames.name(sTourUpscale), Upscaling::sUpscaleModeNames.name(sFilmUpscale)
         )
     );
 
     option(
         sFramed, "upscaler",
         bpo::value<std::string>()->default_value(
-            std::string(Rtx::sUpscalerNames.name(byDefault.mSetup.mRun.mProfile.mUpscaler))
+            std::string(Upscaling::sUpscalerNames.name(byDefault.mSetup.mRun.mProfile.mUpscaler))
         ),
         std::format(
             "which upscaler stands between the trace and the picture: {}. `off` "
             "traces every "
             "pixel under the renderer's denoisers alone. `{}` by default for "
             "repeatable measurements",
-            Rtx::sUpscalerNames.list(), Rtx::sUpscalerNames.name(byDefault.mSetup.mRun.mProfile.mUpscaler)
+            Upscaling::sUpscalerNames.list(), Upscaling::sUpscalerNames.name(byDefault.mSetup.mRun.mProfile.mUpscaler)
         )
     );
 
@@ -509,7 +509,7 @@ ToolOptions makeOptions(const Rtx::ValidationLevel validationByDefault) {
     );
 
     option(
-        sOneSky, "weather", bpo::value<std::string>()->default_value(std::string(Rtx::nameOf(sDefaultWeather))),
+        sOneSky, "weather", bpo::value<std::string>()->default_value(std::string(Sky::nameOf(sDefaultWeather))),
         std::format(
             "which weather's sun, sky and precipitation an exterior "
             "stands under, named as the "
@@ -1602,10 +1602,10 @@ ToolLine ToolOptions::read(const bpo::variables_map& variables, const Verb verb)
     if (const Result<void, std::string_view> checked = checkDay(frame.mDay.mValue); !checked.isOk()) {
         throw LineRefused(std::format("--day={} {}", frame.mDay.mValue, checked.error()));
     }
-    frame.mUpscale
-        = { .mValue = valueNamed(Rtx::sUpscaleModeNames, "upscale", text("upscale")), .mNamed = named("upscale") };
-    frame.mUpscaler
-        = { .mValue = valueNamed(Rtx::sUpscalerNames, "upscaler", text("upscaler")), .mNamed = named("upscaler") };
+    frame.mUpscale = { .mValue = valueNamed(Upscaling::sUpscaleModeNames, "upscale", text("upscale")),
+        .mNamed = named("upscale") };
+    frame.mUpscaler = { .mValue = valueNamed(Upscaling::sUpscalerNames, "upscaler", text("upscaler")),
+        .mNamed = named("upscaler") };
     if (named("grass")) {
         frame.mGrass = on("grass");
     }

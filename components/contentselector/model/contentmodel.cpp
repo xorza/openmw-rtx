@@ -19,7 +19,7 @@
 #include <components/esm3/esmreader.hpp>
 #include <components/esm4/reader.hpp>
 #include <components/files/openfile.hpp>
-#include <components/files/qtconversion.hpp>
+#include <components/qtutil/filepath.hpp>
 
 #include "esmfile.hpp"
 
@@ -449,7 +449,7 @@ void ContentSelectorModel::ContentModel::addFiles(const QString& path, bool newf
         try {
             file->setDate(info.lastModified());
             file->setFilePath(info.absoluteFilePath());
-            std::filesystem::path filepath = Files::pathFromQString(info.absoluteFilePath());
+            std::filesystem::path filepath = QtUtil::pathFromQString(info.absoluteFilePath());
 
             auto stream = Files::openBinaryInputFileStream(filepath);
             if (!stream->is_open()) {

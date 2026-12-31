@@ -17,8 +17,8 @@
 
 #include <apps/rtxtool/instruments/frametimes.hpp>
 #include <apps/rtxtool/instruments/perfcontrol.hpp>
+#include <components/common/language/result.hpp>
 #include <components/files/conversion.hpp>
-#include <components/misc/result.hpp>
 #include <components/rtx/renderer/framereport.hpp>
 #include <components/rtx/renderer/framespend.hpp>
 #include <components/rtx/renderer/framezone.hpp>

@@ -9,7 +9,7 @@
 #include <system_error>
 #include <utility>
 
-#include <components/misc/result.hpp>
+#include <components/common/language/result.hpp>
 
 namespace Files {
 namespace File = Platform::File;

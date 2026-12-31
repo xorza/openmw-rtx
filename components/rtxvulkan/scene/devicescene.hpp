@@ -7,8 +7,8 @@
 
 #include <vulkan/vulkan_core.h>
 
-#include <components/rtx/common/index.hpp>
-#include <components/rtx/containers/rowvector.hpp>
+#include <components/common/containers/rowvector.hpp>
+#include <components/rtx/base/index.hpp>
 #include <components/rtx/image/texturedata.hpp>
 #include <components/rtx/renderer/renderer.hpp>
 #include <components/rtx/renderer/scenestats.hpp>
@@ -29,12 +29,15 @@
 #include "skintables.hpp"
 
 namespace Rtx {
+class SceneDesc;
+} // namespace Rtx
+
+namespace RtxVulkan {
 class CommandPool;
 class Batch;
 class ContentArena;
 class Device;
 class GpuTimer;
-class SceneDesc;
 class Uploads;
 struct Placing;
 struct ScenePasses;
@@ -67,9 +70,9 @@ public:
         Batch& batch,
         const ScenePasses& passes,
         TextureArrival& arrival,
-        const SceneDesc& scene,
+        const Rtx::SceneDesc& scene,
         std::uint32_t anisotropy,
-        const SceneRoom& room
+        const Rtx::SceneRoom& room
     );
 
     /// `TextureArray::setAnisotropy`.
@@ -87,12 +90,12 @@ public:
     /// Appends what the scene gained since its last build or extension — its meshes' geometry and its materials'
     /// runs — and does residency's operations, structures and textures, every texture slot the table took since
     /// drawing the stand-in until something stands in it. Does not place.
-    void extend(const Extending& extending, const SceneDesc& scene, std::span<const ResidencyOp> ops);
+    void extend(const Extending& extending, const Rtx::SceneDesc& scene, std::span<const Rtx::ResidencyOp> ops);
 
     /// Everything a placement of this scene is, recorded and written where `placing` says. True
     /// where anything was recorded, which is whether its command buffer is worth submitting.
     /// What differs between the world's placement and a picture's is around this and not in it.
-    bool place(const SceneDesc& scene, const Placing& placing);
+    bool place(const Rtx::SceneDesc& scene, const Placing& placing);
 
     /// Waits until nothing on the queue reads or writes `slot`'s copy of any table a placement
     /// writes from the host. Asked of each table, which carries the value itself.
@@ -117,21 +120,23 @@ public:
     void notePictureRide(FrameSlot slot, std::uint64_t value) { mPictureRides[slot.get()] = value; }
 
     /// What this scene holds, as `SceneHolder::describeHeld` answers it.
-    SceneHeld describe() const;
+    Rtx::SceneHeld describe() const;
 
     /// The origin the last placement's lists are described about and its top level was packed about: what a
     /// frame traced against them is described about, every part of its block that names a place.
-    const SceneOrigin& getOrigin() const { return mOrigin; }
+    const Rtx::SceneOrigin& getOrigin() const { return mOrigin; }
 
     /// `BottomLevelStore::readAnswers`, as `slot`'s.
-    void readAnswers(const SceneSlot slot, std::vector<TightSize>& into) { mAcceleration.readAnswers(slot, into); }
+    void readAnswers(const Rtx::SceneSlot slot, std::vector<Rtx::TightSize>& into) {
+        mAcceleration.readAnswers(slot, into);
+    }
 
     /// What the scene is made of. Every figure is a total kept as it changes, so asking costs a read of each.
-    SceneStats getStats() const;
+    Rtx::SceneStats getStats() const;
 
     /// What the copy the last placement wrote counts as, as the scene counted it then: the
     /// trace of that copy reads this, and the scene may have moved on since.
-    const InstanceCounts& getCounts() const { return mCounts; }
+    const Rtx::InstanceCounts& getCounts() const { return mCounts; }
 
     const SceneAcceleration& getAcceleration() const { return mAcceleration; }
 
@@ -148,19 +153,19 @@ public:
 
     /// Writes into `stars` how large its sheet stands in this scene's array, which the scene
     /// that named the sheet cannot know: `StarField::mExtent`. Nought where it names none.
-    void measureStars(Shaders::StarField& stars) const;
+    void measureStars(Rtx::Shaders::StarField& stars) const;
 
     /// The scene's half of a frame block: where `slot`'s copy of every table a hit reads is,
     /// the structure's index and pose blocks, and the texture array's texel counts. The whole
     /// of it, for the trace and for the ground's bake alike, so nothing adds an address of the
     /// scene's after the scene has described itself.
-    void describeTables(FrameSlot slot, Shaders::GpuTables& tables) const;
+    void describeTables(FrameSlot slot, Rtx::Shaders::GpuTables& tables) const;
 
 private:
     /// What this scene poses with, at `slot` and timed into `timer`. The three tables are
     /// this scene's and are the same at every call, so they are stated once rather than at
     /// each of the build, the arrival and the placement.
-    Skinning skinning(const SceneDesc& scene, FrameSlot slot, GpuTimer* timer = nullptr);
+    Skinning skinning(const Rtx::SceneDesc& scene, FrameSlot slot, GpuTimer* timer = nullptr);
 
     /// Records the bake of every composite that arrived since the last, over `slot`'s copy of
     /// the tables — the copy just written through `uploads`, which this orders, and whose set is
@@ -174,17 +179,17 @@ private:
     /// either half, because the acceleration structure and the instance table need the same
     /// rows, and each building its own was fifty thousand matrix inverses on a nine-by-nine
     /// exterior.
-    RowVector<InstanceRecord, PlacementIndex> mRecords;
+    RowVector<Rtx::InstanceRecord, Rtx::PlacementIndex> mRecords;
 
     /// Which of those `updateInstanceRecords` wrote this placement, cleared and refilled. One
     /// list read by both halves, because two answers to which changed is one of them wrong and
     /// terrain a frame behind.
-    std::vector<PlacementIndex> mChangedRecords;
+    std::vector<Rtx::PlacementIndex> mChangedRecords;
 
     /// Every mesh slot the scene was built with, which the halves write and build the whole scene
     /// through, down the path a list of arrivals takes. Here, as the records are, because both
     /// read it. Before the halves.
-    std::vector<MeshIndex> mEveryMesh;
+    std::vector<Rtx::MeshIndex> mEveryMesh;
 
     SceneAcceleration mAcceleration;
     SceneBuffers mBuffers;
@@ -199,20 +204,20 @@ private:
 
     /// The revision of the whole structure this was built from: what `describe` answers and
     /// an uploader appends against.
-    StructureRevision mBuiltStructure;
+    Rtx::StructureRevision mBuiltStructure;
 
     /// Which description that was — `SceneDesc::getIdentity` — as `SceneHeld::mIdentity`
     /// reports it, and what every placement and extension is asserted against.
-    SceneIdentity mBuiltFrom{};
+    Rtx::SceneIdentity mBuiltFrom{};
 
     FrameSlot mSlot;
 
     /// The scene's counts as they stood at the last placement — `PlacementTable::getCounts`,
     /// copied because the placement is the last time this reads the scene before its trace.
-    InstanceCounts mCounts;
-    SceneOrigin mOrigin;
+    Rtx::InstanceCounts mCounts;
+    Rtx::SceneOrigin mOrigin;
 
     /// The submit a picture of each copy rides, as the timeline value it was recorded for.
     std::array<std::uint64_t, sFrameSlots> mPictureRides{};
 };
-} // namespace Rtx
+} // namespace RtxVulkan

@@ -4,7 +4,7 @@
 
 #include "buffer.hpp"
 
-namespace Rtx {
+namespace RtxVulkan {
 AccelerationStructure::AccelerationStructure(
     Graveyard& graveyard,
     const VkAccelerationStructureTypeKHR type,
@@ -55,4 +55,4 @@ AccelerationStructure AccelerationStructure::topLevel(
     graveyard.getDevice().setName(made.mHandle.get(), name);
     return made;
 }
-} // namespace Rtx
+} // namespace RtxVulkan

@@ -14,7 +14,7 @@
 #include <osg/ref_ptr>
 #include <osgUtil/TangentSpaceGenerator>
 
-#include <components/misc/strings/algorithm.hpp>
+#include <components/common/text/algorithm.hpp>
 #include <components/sceneutil/morphgeometry.hpp>
 #include <components/sceneutil/riggeometry.hpp>
 #include <components/sceneutil/riggeometryosgaextension.hpp>
@@ -26,12 +26,12 @@ namespace Shader {
 namespace {
 /// `fileName` with `pattern` before its extension, as a path the VFS can be asked about.
 VFS::Path::Normalized companionPath(std::string fileName, const std::string& pattern) {
-    Misc::StringUtils::replaceLast(fileName, ".", pattern + ".");
+    Common::replaceLast(fileName, ".", pattern + ".");
     return VFS::Path::Normalized(fileName);
 }
 
 /// The file an Oblivion model's loader takes for `diffuse`'s normal map: `foo_n.dds` beside both
-/// `foo.dds` and `foo_green.dds`, as `Misc::ResourceHelpers::getAutoNormalMapNameForTES4` spells it.
+/// `foo.dds` and `foo_green.dds`, as `Resource::getAutoNormalMapNameForTES4` spells it.
 VFS::Path::Normalized oblivionNormalPath(std::string_view diffuse) {
     const VFS::Path::Normalized path(diffuse);
     const VFS::Path::NormalizedView view(path);

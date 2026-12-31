@@ -4,7 +4,7 @@
 #include <cstdint>
 #include <iterator>
 
-#include <components/misc/strings/lower.hpp>
+#include <components/common/text/lower.hpp>
 
 #include "context.hpp"
 #include "extensions.hpp"
@@ -22,7 +22,7 @@ bool StringParser::parseName(const std::string& name, const TokenLoc& loc, Scann
 
     if (!mDiscard) {
         if (mSmashCase) {
-            Generator::pushString(mCode, mLiterals, Misc::StringUtils::lowerCase(name));
+            Generator::pushString(mCode, mLiterals, Common::lowerCase(name));
         } else {
             Generator::pushString(mCode, mLiterals, name);
         }

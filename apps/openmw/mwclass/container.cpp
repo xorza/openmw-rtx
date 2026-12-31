@@ -34,7 +34,7 @@
 namespace MWClass {
 ContainerCustomData::ContainerCustomData(const ESM::Container& container, MWWorld::CellStore* cell) {
     auto& prng = MWBase::Environment::get().getWorld()->getPrng();
-    auto seed = static_cast<std::uint32_t>(Misc::Rng::rollDice(std::numeric_limits<std::int32_t>::max(), prng));
+    auto seed = static_cast<std::uint32_t>(Common::Rng::rollDice(std::numeric_limits<std::int32_t>::max(), prng));
     // setting ownership not needed, since taking items from a container inherits the
     // container's owner automatically
     mStore.fillNonRandom(container.mInventory, ESM::RefId(), seed);

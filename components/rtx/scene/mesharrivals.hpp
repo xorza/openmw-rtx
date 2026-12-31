@@ -5,28 +5,29 @@
 #include <span>
 #include <vector>
 
-#include <osg/Vec2f>
-#include <osg/Vec3f>
+#include <glm/vec2.hpp>
+#include <glm/vec3.hpp>
 
-#include <components/rtx/containers/rowvector.hpp>
-#include <components/rtx/containers/runs.hpp>
-#include <components/rtx/containers/slots.hpp>
+#include <components/common/containers/rowvector.hpp>
+#include <components/common/containers/runs.hpp>
+#include <components/common/containers/slots.hpp>
+#include <components/rtx/base/index.hpp>
 #include <components/rtx/shaders/scene.h>
 
 namespace Rtx {
 /// One mesh's geometry in the device's form, as a hand-over writes it: each stream a run as long as the mesh's
 /// vertices, the texture coordinates past the first set as many times as long, empty where it brought none.
 struct MeshGeometry {
-    std::span<const osg::Vec3f> mPositions;
+    std::span<const glm::vec3> mPositions;
 
     /// `Shaders::packNormal`'s words, nought where the mesh brought none.
     std::span<const std::uint32_t> mNormals;
-    std::span<const osg::Vec2f> mTexCoords;
+    std::span<const glm::vec2> mTexCoords;
     std::span<const Shaders::GpuVertexColour> mColours;
 
     /// `Shaders::packTangent`'s words, nought where the mesh brought none.
     std::span<const std::uint32_t> mTangents;
-    std::span<const osg::Vec2f> mExtraTexCoords;
+    std::span<const glm::vec2> mExtraTexCoords;
 
     /// Empty where the mesh names a run of shared indices (`MeshArrays::mSharedIndices`), which arrives apart
     /// from every mesh that names it (`SharedIndices`).
@@ -64,12 +65,12 @@ public:
 
     /// An arrival's runs, for its mesh to fill whole before anything else arrives.
     struct Filling {
-        std::span<osg::Vec3f> mPositions;
+        std::span<glm::vec3> mPositions;
         std::span<std::uint32_t> mNormals;
-        std::span<osg::Vec2f> mTexCoords;
+        std::span<glm::vec2> mTexCoords;
         std::span<Shaders::GpuVertexColour> mColours;
         std::span<std::uint32_t> mTangents;
-        std::span<osg::Vec2f> mExtraTexCoords;
+        std::span<glm::vec2> mExtraTexCoords;
         std::span<std::uint32_t> mIndices;
     };
 
@@ -129,12 +130,12 @@ private:
 
     std::vector<SharedRecord> mShared;
 
-    std::vector<osg::Vec3f> mPositions;
+    std::vector<glm::vec3> mPositions;
     std::vector<std::uint32_t> mNormals;
-    std::vector<osg::Vec2f> mTexCoords;
+    std::vector<glm::vec2> mTexCoords;
     std::vector<Shaders::GpuVertexColour> mColours;
     std::vector<std::uint32_t> mTangents;
-    std::vector<osg::Vec2f> mExtraTexCoords;
+    std::vector<glm::vec2> mExtraTexCoords;
     std::vector<std::uint32_t> mIndices;
 };
 } // namespace Rtx

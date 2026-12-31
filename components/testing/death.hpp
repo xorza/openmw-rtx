@@ -11,8 +11,8 @@
 
 #include <gtest/gtest.h>
 
+#include <components/common/language/asserts.hpp>
 #include <components/crashcatcher/crashsummary.hpp>
-#include <components/misc/asserts.hpp>
 #include <components/platform/process.hpp>
 
 #include "testplatform.hpp"
@@ -80,7 +80,7 @@ inline void expectAssertDies(
     std::string_view message,
     std::source_location where = std::source_location::current()
 ) {
-    if constexpr (!Misc::sAssertsOn) {
+    if constexpr (!Common::sAssertsOn) {
         GTEST_SKIP() << "asserts are off, so " << message << " is not checked";
     } else {
         expectDies(statement, message, where);

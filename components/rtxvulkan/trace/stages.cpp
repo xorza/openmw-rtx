@@ -21,12 +21,12 @@
 #include "stagesteps.hpp"
 #include "tracekernels.hpp"
 
-namespace Rtx {
+namespace RtxVulkan {
 namespace {
 /// One step's dispatches: a kernel a class over its class's list, or the row's one.
 void recordStep(const VkCommandBuffer commands, const StagesRun& run, const StageStep step) {
     const StageRow& row = rowOf(step.mStage);
-    const Shaders::Camera& camera = run.mConstants.mEyes.mWorld;
+    const Rtx::Shaders::Camera& camera = run.mConstants.mEyes.mWorld;
 
     if (row.mRuns == StageRuns::ClassLists) {
         // **A kernel a class over its class's list**, each behind the one before, which wrote the same
@@ -66,8 +66,8 @@ void recordStep(const VkCommandBuffer commands, const StagesRun& run, const Stag
             return;
         case StageRuns::LampTiles:
             vkCmdDispatch(
-                commands, groupsFor(camera.mWidth, Shaders::LAMP_LIST_TILE),
-                groupsFor(camera.mHeight, Shaders::LAMP_LIST_TILE), 1
+                commands, groupsFor(camera.mWidth, Rtx::Shaders::LAMP_LIST_TILE),
+                groupsFor(camera.mHeight, Rtx::Shaders::LAMP_LIST_TILE), 1
             );
             return;
         case StageRuns::ClassLists:
@@ -78,11 +78,11 @@ void recordStep(const VkCommandBuffer commands, const StagesRun& run, const Stag
 } // namespace
 
 void recordStages(const VkCommandBuffer commands, const StagesRun& run) {
-    const Shaders::VisibilityConstants& constants = run.mConstants;
+    const Rtx::Shaders::VisibilityConstants& constants = run.mConstants;
     assert(run.mChannels.getWidth() >= constants.mEyes.mWorld.mWidth);
     assert(run.mChannels.getHeight() >= constants.mEyes.mWorld.mHeight);
     assert(
-        constants.mBounceRays <= Shaders::MAX_BOUNCE_RAYS
+        constants.mBounceRays <= Rtx::Shaders::MAX_BOUNCE_RAYS
         && "a count of bounce rays `sampleFrame` should have held from nought to `MAX_BOUNCE_RAYS`"
     );
     assert((constants.mBounceRays <= 1 || run.mChannels.holdsLandingsApart())
@@ -90,7 +90,7 @@ void recordStages(const VkCommandBuffer commands, const StagesRun& run) {
                "(`Renderer::setBounceRays`) is the most a frame of the renderer asks");
 
     const StageFrame frame{
-        .mTuple = run.mTuple, .mSunUp = Shaders::lights(constants.mSun), .mBounceRays = constants.mBounceRays
+        .mTuple = run.mTuple, .mSunUp = Rtx::Shaders::lights(constants.mSun), .mBounceRays = constants.mBounceRays
     };
 
     // **A zone is opened once around the steps in a run that share it**, the hand-overs between them inside it as
@@ -116,4 +116,4 @@ void recordStages(const VkCommandBuffer commands, const StagesRun& run) {
     // `Buffer::orderForHostRead` after every pass that could add to it, and a picture's count
     // is read by nobody.
 }
-} // namespace Rtx
+} // namespace RtxVulkan

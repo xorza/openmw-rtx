@@ -27,7 +27,10 @@
 #include <optional>
 #include <span>
 
+#include <glm/geometric.hpp>
 #include <osg/Vec2i>
+
+#include <components/common/math/math.hpp>
 
 #include "graphtile.hpp"
 #include "planegeometry.hpp"
@@ -40,13 +43,9 @@ namespace {
 /// A little under the length left, so that no rounding makes it more than the way there.
 constexpr float sLeastCost = 0.999f;
 
-bool isFinite(const osg::Vec3f& place) {
-    return std::isfinite(place.x()) && std::isfinite(place.y()) && std::isfinite(place.z());
-}
-
-bool isSamePlace(const osg::Vec3f& a, const osg::Vec3f& b) {
+bool isSamePlace(const glm::vec3& a, const glm::vec3& b) {
     constexpr float slack = 1.0f / 16384;
-    return (b - a).length2() < slack * slack;
+    return Common::length2(b - a) < slack * slack;
 }
 
 /// The places of tiles from the first to the last.
@@ -75,11 +74,11 @@ Places getPlacesNear(
 /// The corners of a way, each once.
 class Corners {
 public:
-    explicit Corners(const std::span<osg::Vec3f> into)
+    explicit Corners(const std::span<glm::vec3> into)
         : mInto(into) {}
 
     /// Whether there is room for another after it.
-    bool add(const osg::Vec3f& corner) {
+    bool add(const glm::vec3& corner) {
         if (mCount > 0 && isSamePlace(getLast(), corner)) {
             return true;
         }
@@ -89,18 +88,18 @@ public:
         return mCount < mInto.size();
     }
 
-    const osg::Vec3f& getLast() const { return mInto[mCount - 1]; }
+    const glm::vec3& getLast() const { return mInto[mCount - 1]; }
 
     std::size_t getCount() const { return mCount; }
 
 private:
-    std::span<osg::Vec3f> mInto;
+    std::span<glm::vec3> mInto;
     std::size_t mCount = 0;
 };
 
 /// One side of what is seen of the way ahead: a place, and which portal it is of.
 struct Bend {
-    osg::Vec3f mPlace;
+    glm::vec3 mPlace;
     std::size_t mPortal = 0;
 };
 } // namespace
@@ -110,17 +109,17 @@ GraphSearch::GraphSearch(const TileGraph& graph, const std::size_t nodesMost)
     , mNodes(nodesMost) {}
 
 std::optional<GraphPlace> GraphSearch::findNearest(
-    const osg::Vec3f& place,
-    const osg::Vec3f& reach,
+    const glm::vec3& place,
+    const glm::vec3& reach,
     const SearchFilter& filter
 ) const {
-    if (!isFinite(place) || !isFinite(reach)) {
+    if (!Common::isFinite(place) || !Common::isFinite(reach)) {
         return std::nullopt;
     }
     const GraphArea& area = mGraph.getArea();
     const float side = mGraph.getTileSide();
-    const Places across = getPlacesNear(place.x(), reach.x(), side, area.mFirst.x(), area.mLast.x());
-    const Places along = getPlacesNear(place.z(), reach.z(), side, area.mFirst.y(), area.mLast.y());
+    const Places across = getPlacesNear(place.x, reach.x, side, area.mFirst.x(), area.mLast.x());
+    const Places along = getPlacesNear(place.z, reach.z, side, area.mFirst.y(), area.mLast.y());
 
     std::optional<GraphPlace> nearest;
     float distanceSquared = std::numeric_limits<float>::max();
@@ -141,7 +140,7 @@ std::optional<GraphPlace> GraphSearch::findNearest(
     return nearest;
 }
 
-osg::Vec3f GraphSearch::getNearestOn(const PolygonRef polygon, const osg::Vec3f& place) const {
+glm::vec3 GraphSearch::getNearestOn(const PolygonRef polygon, const glm::vec3& place) const {
     const PolygonIndices indices = mGraph.getIndices(polygon);
     return mGraph.getTile(indices.mTile)->getNearestOn(indices.mPolygon, place).mPlace;
 }
@@ -166,7 +165,7 @@ std::span<const PolygonRef> GraphSearch::findPath(
     mNodes.clear();
     SearchNode* const start = mNodes.get(from.mPolygon, 0);
     start->mPlace = from.mPlace;
-    start->mTotal = (to.mPlace - from.mPlace).length() * sLeastCost;
+    start->mTotal = glm::length(to.mPlace - from.mPlace) * sLeastCost;
     mNodes.open(*start);
 
     const SearchNode* nearest = start;
@@ -199,8 +198,8 @@ std::span<const PolygonRef> GraphSearch::findPath(
                 const Portal portal = getPortal(best->mPolygon, link.mTo);
                 node->mPlace = (portal.mLeft + portal.mRight) * 0.5f;
             }
-            float cost = best->mCost + (node->mPlace - best->mPlace).length() * filter.getCost(polygon.mArea);
-            const float toGoal = (to.mPlace - node->mPlace).length();
+            float cost = best->mCost + glm::length(node->mPlace - best->mPlace) * filter.getCost(polygon.mArea);
+            const float toGoal = glm::length(to.mPlace - node->mPlace);
             float left = 0;
             if (link.mTo == to.mPolygon) {
                 cost += toGoal * filter.getCost(next.mArea);
@@ -237,15 +236,15 @@ std::span<const PolygonRef> GraphSearch::findPath(
 }
 
 std::size_t GraphSearch::findCorners(
-    const osg::Vec3f& from,
-    const osg::Vec3f& to,
+    const glm::vec3& from,
+    const glm::vec3& to,
     const std::span<const PolygonRef> path,
-    const std::span<osg::Vec3f> into
+    const std::span<glm::vec3> into
 ) const {
     assert(!path.empty());
     // The funnel of Lee and Preparata, as Mononen has it: the apex, and how far to either side what is ahead is seen
     // from it.
-    const osg::Vec3f end = clampTo(path.back(), to);
+    const glm::vec3 end = clampTo(path.back(), to);
     Bend apex{ .mPlace = clampTo(path.front(), from) };
     Bend left = apex;
     Bend right = apex;
@@ -257,7 +256,7 @@ std::size_t GraphSearch::findCorners(
     /// Goes straight on to `bend`, and over each portal on the way there where the area changes. Whether there is room
     /// for more.
     const auto goTo = [&](const Bend& bend) {
-        const osg::Vec3f start = corners.getLast();
+        const glm::vec3 start = corners.getLast();
         for (std::size_t i = apex.mPortal; i < bend.mPortal; ++i) {
             if (getArea(path[i]) == getArea(path[i + 1])) {
                 continue;
@@ -308,12 +307,12 @@ std::size_t GraphSearch::findCorners(
     return corners.getCount();
 }
 
-std::optional<osg::Vec3f> GraphSearch::raycast(
+std::optional<glm::vec3> GraphSearch::raycast(
     const GraphPlace& from,
-    const osg::Vec3f& to,
+    const glm::vec3& to,
     const SearchFilter& filter
 ) const {
-    if (!isFinite(to)) {
+    if (!Common::isFinite(to)) {
         return std::nullopt;
     }
     PolygonRef last = PolygonRef::None;
@@ -340,10 +339,9 @@ std::optional<osg::Vec3f> GraphSearch::raycast(
                 at = link.mTo;
                 break;
             }
-            const osg::Vec3f& a = tile.getCorner(polygon, link.mEdge);
-            const osg::Vec3f& b = tile.getCorner(polygon, (link.mEdge + std::size_t{ 1 }) % polygon.mCorners);
-            const auto getAlong
-                = [&](const osg::Vec3f& place) { return runsAlongZ(link.mSide) ? place.z() : place.x(); };
+            const glm::vec3& a = tile.getCorner(polygon, link.mEdge);
+            const glm::vec3& b = tile.getCorner(polygon, (link.mEdge + std::size_t{ 1 }) % polygon.mCorners);
+            const auto getAlong = [&](const glm::vec3& place) { return runsAlongZ(link.mSide) ? place.z : place.x; };
             constexpr float part = 1.0f / 255;
             const float one = getAlong(a) + (getAlong(b) - getAlong(a)) * (static_cast<float>(link.mBegin) * part);
             const float other = getAlong(a) + (getAlong(b) - getAlong(a)) * (static_cast<float>(link.mEnd) * part);
@@ -357,7 +355,7 @@ std::optional<osg::Vec3f> GraphSearch::raycast(
     return last != PolygonRef::None ? std::optional(getNearestOn(last, to)) : std::nullopt;
 }
 
-std::optional<osg::Vec3f> GraphSearch::findRandomNear(
+std::optional<glm::vec3> GraphSearch::findRandomNear(
     const GraphPlace& around,
     const float radius,
     const SearchFilter& filter,
@@ -408,7 +406,7 @@ std::optional<osg::Vec3f> GraphSearch::findRandomNear(
             if (node->mState == SearchNode::State::New) {
                 node->mPlace = mix(portal.mLeft, portal.mRight, 0.5f);
             }
-            const float total = best->mTotal + (node->mPlace - best->mPlace).length();
+            const float total = best->mTotal + glm::length(node->mPlace - best->mPlace);
             if (node->mState == SearchNode::State::Open && total >= node->mTotal) {
                 continue;
             }
@@ -449,15 +447,15 @@ GraphSearch::Portal GraphSearch::getPortal(const PolygonRef from, const PolygonR
     const GraphPolygon& polygon = tile.getPolygons()[indices.mPolygon];
     const GraphLink& link = getLink(from, to);
     if (polygon.isConnection()) {
-        const osg::Vec3f& end = tile.getCorner(polygon, link.mEdge);
+        const glm::vec3& end = tile.getCorner(polygon, link.mEdge);
         return { .mLeft = end, .mRight = end };
     }
     if (const GraphPolygon& past = getPolygon(to); past.isConnection()) {
-        const osg::Vec3f& end = mGraph.getTile(mGraph.getIndices(to).mTile)->getCorner(past, getLink(to, from).mEdge);
+        const glm::vec3& end = mGraph.getTile(mGraph.getIndices(to).mTile)->getCorner(past, getLink(to, from).mEdge);
         return { .mLeft = end, .mRight = end };
     }
-    const osg::Vec3f& a = tile.getCorner(polygon, link.mEdge);
-    const osg::Vec3f& b = tile.getCorner(polygon, (link.mEdge + std::size_t{ 1 }) % polygon.mCorners);
+    const glm::vec3& a = tile.getCorner(polygon, link.mEdge);
+    const glm::vec3& b = tile.getCorner(polygon, (link.mEdge + std::size_t{ 1 }) % polygon.mCorners);
     if (link.mBegin == 0 && link.mEnd == 255) {
         return { .mLeft = a, .mRight = b };
     }
@@ -466,17 +464,17 @@ GraphSearch::Portal GraphSearch::getPortal(const PolygonRef from, const PolygonR
         .mRight = mix(a, b, static_cast<float>(link.mEnd) * part) };
 }
 
-osg::Vec3f GraphSearch::clampTo(const PolygonRef polygon, const osg::Vec3f& place) const {
+glm::vec3 GraphSearch::clampTo(const PolygonRef polygon, const glm::vec3& place) const {
     const PolygonIndices indices = mGraph.getIndices(polygon);
     const GraphOutline outline = mGraph.getTile(indices.mTile)->getOutline(getPolygon(polygon));
-    const std::span<const osg::Vec3f> corners = outline.get();
+    const std::span<const glm::vec3> corners = outline.get();
     if (isInside(place, corners)) {
         return place;
     }
     float distanceSquared = std::numeric_limits<float>::max();
-    osg::Vec3f nearest = corners.front();
+    glm::vec3 nearest = corners.front();
     for (std::size_t i = 0; i < corners.size(); ++i) {
-        const osg::Vec3f& next = corners[(i + 1) % corners.size()];
+        const glm::vec3& next = corners[(i + 1) % corners.size()];
         const NearestOnSegment on = getNearestOnSegment(place, corners[i], next);
         if (on.mDistanceSquared < distanceSquared) {
             distanceSquared = on.mDistanceSquared;

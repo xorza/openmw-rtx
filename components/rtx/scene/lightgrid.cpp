@@ -8,10 +8,10 @@
 #include <cstdint>
 #include <limits>
 
-#include <osg/BoundingBox>
-#include <osg/Vec3d>
+#include <glm/vec3.hpp>
 
-#include <components/rtx/containers/scratch.hpp>
+#include <components/common/containers/scratch.hpp>
+#include <components/common/math/aabb.hpp>
 
 namespace {
 /// How many cells what the lamps reach may span, and how many lamp entries the grid may hold
@@ -36,15 +36,15 @@ using CellBox = Rtx::LightGrid::CellBox;
 
 /// Where a light stands for the grid, with its reach negated where it takes light away: what
 /// decides its cells and its key, so a light that changed either is binned again.
-osg::Vec4f binnedOn(const Rtx::Light& light) {
-    const bool takes = light.mIntensity.x() < 0.0f || light.mIntensity.y() < 0.0f || light.mIntensity.z() < 0.0f;
-    return osg::Vec4f(light.mPosition, takes ? -light.mReach : light.mReach);
+glm::vec4 binnedOn(const Rtx::Light& light) {
+    const bool takes = light.mIntensity.x < 0.0f || light.mIntensity.y < 0.0f || light.mIntensity.z < 0.0f;
+    return glm::vec4(light.mPosition, takes ? -light.mReach : light.mReach);
 }
 
 /// The run a light is binned under: nought for one that lights and one for one that takes
 /// light away.
-std::uint32_t keyOf(const osg::Vec4f& binnedOn) {
-    return binnedOn.w() < 0.0f ? 1u : 0u;
+std::uint32_t keyOf(const glm::vec4& binnedOn) {
+    return binnedOn.w < 0.0f ? 1u : 0u;
 }
 
 /// The block a run of `count` lamps is placed in: a power of two over it, so a run has room for
@@ -55,13 +55,11 @@ std::uint32_t roomFor(std::uint32_t count) {
 
 /// Hands `visit` the flat index and the coordinates of every cell in `box`.
 template <typename Visit>
-void forEachCell(const CellBox& box, const osg::Vec3ui& size, Visit visit) {
-    for (std::uint32_t z = box.mLow.z(); z < box.mHigh.z(); ++z) {
-        for (std::uint32_t y = box.mLow.y(); y < box.mHigh.y(); ++y) {
-            for (std::uint32_t x = box.mLow.x(); x < box.mHigh.x(); ++x) {
-                visit(
-                    Rtx::LightCellIndex(Rtx::Shaders::lightGridCell(x, y, z, size.x(), size.y())), osg::Vec3ui(x, y, z)
-                );
+void forEachCell(const CellBox& box, const glm::uvec3& size, Visit visit) {
+    for (std::uint32_t z = box.mLow.z; z < box.mHigh.z; ++z) {
+        for (std::uint32_t y = box.mLow.y; y < box.mHigh.y; ++y) {
+            for (std::uint32_t x = box.mLow.x; x < box.mHigh.x; ++x) {
+                visit(Rtx::LightCellIndex(Rtx::Shaders::lightGridCell(x, y, z, size.x, size.y)), glm::uvec3(x, y, z));
             }
         }
     }
@@ -70,11 +68,11 @@ void forEachCell(const CellBox& box, const osg::Vec3ui& size, Visit visit) {
 /// In double, as the bounds are: a lamp's numbers are finite, and in float the distance from
 /// one placed near the end of the range to the grid's origin is not.
 CellBox boxAround(
-    const osg::Vec3f& centre,
+    const glm::vec3& centre,
     float reach,
-    const osg::Vec3f& origin,
+    const glm::vec3& origin,
     float inverseCell,
-    const osg::Vec3ui& size
+    const glm::uvec3& size
 ) {
     CellBox box;
     for (std::int32_t axis = 0; axis < 3; ++axis) {
@@ -84,10 +82,9 @@ CellBox boxAround(
         const double low = (from - double{ reach }) * double{ inverseCell };
         const double high = (from + double{ reach }) * double{ inverseCell };
 
-        const auto span = static_cast<double>(size[static_cast<std::uint32_t>(axis)]);
-        box.mLow[static_cast<std::uint32_t>(axis)] = static_cast<std::uint32_t>(std::clamp(std::floor(low), 0.0, span));
-        box.mHigh[static_cast<std::uint32_t>(axis)]
-            = static_cast<std::uint32_t>(std::clamp(std::floor(high) + 1.0, 0.0, span));
+        const auto span = static_cast<double>(size[axis]);
+        box.mLow[axis] = static_cast<std::uint32_t>(std::clamp(std::floor(low), 0.0, span));
+        box.mHigh[axis] = static_cast<std::uint32_t>(std::clamp(std::floor(high) + 1.0, 0.0, span));
     }
     return box;
 }
@@ -114,7 +111,7 @@ void LightGrid::rebuild(std::span<const Light> lights) {
     mMoved.clear();
     for (std::size_t at = 0; at < lights.size(); ++at) {
         const Light& light = lights[at];
-        const osg::Vec4f stood = binnedOn(light);
+        const glm::vec4 stood = binnedOn(light);
         if (mBinnedOn[at] == stood) {
             continue;
         }
@@ -129,7 +126,7 @@ void LightGrid::rebuild(std::span<const Light> lights) {
         const std::uint32_t takes = keyOf(stood);
         if (box != mBoxes[at] || took != takes) {
             const auto index = static_cast<std::uint32_t>(at);
-            forEachCell(mBoxes[at], mSize, [&](LightCellIndex cell, const osg::Vec3ui& cellAt) {
+            forEachCell(mBoxes[at], mSize, [&](LightCellIndex cell, const glm::uvec3& cellAt) {
                 if (took != takes || !box.contains(cellAt)) {
                     leave(cell, took, index);
                 }
@@ -145,7 +142,7 @@ void LightGrid::rebuild(std::span<const Light> lights) {
         const std::uint32_t takes = keyOf(mBinnedOn[moved.mIndex]);
         const bool rekeyed = moved.mTook != (takes != 0u);
         bool room = true;
-        forEachCell(mBoxes[moved.mIndex], mSize, [&](LightCellIndex cell, const osg::Vec3ui& cellAt) {
+        forEachCell(mBoxes[moved.mIndex], mSize, [&](LightCellIndex cell, const glm::uvec3& cellAt) {
             if (room && (rekeyed || !moved.mFrom.contains(cellAt))) {
                 room = enter(cell, takes, moved.mIndex);
             }
@@ -164,8 +161,7 @@ bool LightGrid::covers(const Light& light) const {
         const double from = double{ light.mPosition[axis] } - double{ mOrigin[axis] };
         // Asked so a number that is not one answers no, and the grid is made again around it.
         if (!(from - double{ light.mReach } >= 0.0
-                && from + double{ light.mReach }
-                    <= static_cast<double>(mSize[static_cast<std::uint32_t>(axis)]) * cell)) {
+                && from + double{ light.mReach } <= static_cast<double>(mSize[axis]) * cell)) {
             return false;
         }
     }
@@ -174,7 +170,7 @@ bool LightGrid::covers(const Light& light) const {
 
 void LightGrid::build(std::span<const Light> lights) {
     mBinnedOn.clear();
-    reserveGrowing(mBinnedOn, lights.size());
+    Common::reserveGrowing(mBinnedOn, lights.size());
     for (const Light& light : lights) {
         mBinnedOn.push_back(binnedOn(light));
     }
@@ -182,35 +178,35 @@ void LightGrid::build(std::span<const Light> lights) {
     // In double, because the lamps' numbers are finite and their difference in float is not: a
     // lamp placed near the end of the range, which a corrupted record reads as easily as NaN,
     // puts the extent past the largest float.
-    osg::BoundingBoxd bounds;
+    Common::Aabb<double> bounds;
     for (const Light& light : lights) {
-        const osg::Vec3d reach(light.mReach, light.mReach, light.mReach);
-        const osg::Vec3d centre(light.mPosition);
-        bounds.expandBy(osg::BoundingBoxd(centre - reach, centre + reach));
+        const glm::dvec3 reach(light.mReach, light.mReach, light.mReach);
+        const glm::dvec3 centre(light.mPosition);
+        bounds.expandBy(Common::Aabb<double>{ centre - reach, centre + reach });
     }
 
-    const osg::Vec3d low = bounds.valid() ? bounds._min : osg::Vec3d();
-    const osg::Vec3d extent = bounds.valid() ? bounds._max - bounds._min : osg::Vec3d();
+    const glm::dvec3 low = bounds.isEmpty() ? glm::dvec3() : bounds.mMin;
+    const glm::dvec3 extent = bounds.isEmpty() ? glm::dvec3() : bounds.size();
 
     // **A cell to spare on every side of what the lamps reach**, so a lamp carried outward is
     // binned into the grid as it stands: at the exact extent, a lamp walking out past the others
     // made the grid again on every frame it moved, and with a cell to spare it does once a cell.
     // None where there are no lamps, which have no side to move out of.
-    const double spare = bounds.valid() ? 1.0 : 0.0;
+    const double spare = bounds.isEmpty() ? 0.0 : 1.0;
 
     // The cell doubles until the grid fits both budgets, or until what the lamps reach fits in a
     // single cell: past that, a lamp is in two cells an axis at most. An axis is capped one past
     // the cell budget before it is cast, because a far lamp gives it more cells than a
     // `uint32_t` holds, and one past fails the test whatever the others hold.
-    reserveGrowing(mBoxes, lights.size());
-    reserveGrowing(mMoved, lights.size());
+    Common::reserveGrowing(mBoxes, lights.size());
+    Common::reserveGrowing(mMoved, lights.size());
     for (double cell = sFirstCell;; cell *= 2.0) {
         mInverseCell = static_cast<float>(1.0 / cell);
         std::size_t reachedCells = 1;
         for (std::int32_t axis = 0; axis < 3; ++axis) {
             const double reached = std::clamp(std::ceil(extent[axis] / cell), 1.0, static_cast<double>(sMaxCells + 1));
             reachedCells *= static_cast<std::size_t>(reached);
-            mSize[static_cast<std::uint32_t>(axis)] = static_cast<std::uint32_t>(reached + 2.0 * spare);
+            mSize[axis] = static_cast<std::uint32_t>(reached + 2.0 * spare);
             // Held inside the float range, because a lamp near its end reaches past it and a cast
             // from past it is undefined. Such a lamp reaches out of the grid on that side, and is
             // binned into the cells it reaches inside it.
@@ -241,7 +237,7 @@ void LightGrid::build(std::span<const Light> lights) {
 }
 
 void LightGrid::fill() {
-    const std::size_t cells = std::size_t{ mSize.x() } * mSize.y() * mSize.z();
+    const std::size_t cells = std::size_t{ mSize.x } * mSize.y * mSize.z;
     mMadeAgain = true;
     mRewritten.clear();
     mRewritten.reserve(cells);
@@ -249,7 +245,7 @@ void LightGrid::fill() {
     mCells.assign(cells, Shaders::GpuLightCell{});
     for (std::size_t index = 0; index < mBoxes.size(); ++index) {
         const std::uint32_t key = keyOf(mBinnedOn[index]);
-        forEachCell(mBoxes[index], mSize, [&](LightCellIndex cell, const osg::Vec3ui&) {
+        forEachCell(mBoxes[index], mSize, [&](LightCellIndex cell, const glm::uvec3&) {
             ++mCells[cell].mCount[static_cast<std::int32_t>(key)];
         });
     }
@@ -259,7 +255,7 @@ void LightGrid::fill() {
     // none, before the list runs out and the grid is made again.
     mRooms.resize(2 * cells);
     mEnd = 0;
-    for (const LightCellIndex cell : everyRow<LightCellIndex>(cells)) {
+    for (const LightCellIndex cell : Common::everyRow<LightCellIndex>(cells)) {
         Shaders::GpuLightCell& held = mCells[cell];
         for (std::uint32_t key = 0; key < 2; ++key) {
             held.mFirst[static_cast<std::int32_t>(key)] = mEnd;
@@ -273,7 +269,7 @@ void LightGrid::fill() {
     // In the order the lamps were given, so each run is in that order with no sort.
     for (std::size_t index = 0; index < mBoxes.size(); ++index) {
         const std::uint32_t key = keyOf(mBinnedOn[index]);
-        forEachCell(mBoxes[index], mSize, [&](LightCellIndex cell, const osg::Vec3ui&) {
+        forEachCell(mBoxes[index], mSize, [&](LightCellIndex cell, const glm::uvec3&) {
             Shaders::GpuLightCell& held = mCells[cell];
             mList[held.mFirst[static_cast<std::int32_t>(key)] + held.mCount[static_cast<std::int32_t>(key)]++]
                 = static_cast<std::uint32_t>(index);

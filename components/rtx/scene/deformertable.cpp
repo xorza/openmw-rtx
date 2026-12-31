@@ -1,6 +1,8 @@
 #include "deformertable.hpp"
 
 #include <algorithm>
+#include <array>
+#include <bit>
 #include <cassert>
 #include <cmath>
 #include <cstddef>
@@ -8,29 +10,23 @@
 #include <type_traits>
 #include <variant>
 
-#include <osg/Vec3f>
-#include <osg/Vec4f>
+#include <glm/vec3.hpp>
 
-#include <components/rtx/common/finite.hpp>
+#include <components/common/math/math.hpp>
 
 namespace Rtx {
 namespace {
-// Word by word rather than one copy of the bytes: `osg::Vec4f` is not trivially copyable
-// as the compiler counts it, and a row is four floats either way.
-void layBone(const Shaders::GpuBone& bone, const std::span<PoseWord> into) {
-    for (std::size_t row = 0; row < 3; ++row) {
-        const osg::Vec4f& values = bone.mRows[row];
-        into[row] = PoseWord{ { values.x(), values.y(), values.z(), values.w() } };
-    }
+/// A bone's three rows as the pose holds them.
+using BoneWords = std::array<PoseWord, 3>;
+
+void layBone(const Shaders::GpuBone& bone, const std::span<PoseWord, 3> into) {
+    std::ranges::copy(std::bit_cast<BoneWords>(bone), into.begin());
 }
 
-Shaders::GpuBone readBone(const std::span<const PoseWord> words) {
-    Shaders::GpuBone bone;
-    for (std::size_t row = 0; row < 3; ++row) {
-        bone.mRows[row]
-            = osg::Vec4f(words[row].mValues[0], words[row].mValues[1], words[row].mValues[2], words[row].mValues[3]);
-    }
-    return bone;
+Shaders::GpuBone readBone(const std::span<const PoseWord, 3> words) {
+    BoneWords rows;
+    std::ranges::copy(words, rows.begin());
+    return std::bit_cast<Shaders::GpuBone>(rows);
 }
 } // namespace
 
@@ -41,9 +37,9 @@ void packRig(
 ) {
     into.resize(rigPoseWords(static_cast<std::uint32_t>(bones.size())));
     const std::span<PoseWord> words(into);
-    layBone(transform, words.first(3));
+    layBone(transform, words.first<3>());
     for (std::size_t at = 0; at < bones.size(); ++at) {
-        layBone(bones[at], words.subspan((at + 1) * 3, 3));
+        layBone(bones[at], words.subspan((at + 1) * 3).first<3>());
     }
 }
 
@@ -58,12 +54,12 @@ void packWeights(const std::span<const float> weights, std::vector<PoseWord>& in
 
 Shaders::GpuBone boneAt(const std::span<const PoseWord> pose, const std::uint32_t at) {
     assert((std::size_t{ at } + 1) * 3 + 3 <= pose.size() && "a bone past the pose");
-    return readBone(pose.subspan((std::size_t{ at } + 1) * 3, 3));
+    return readBone(pose.subspan((std::size_t{ at } + 1) * 3).first<3>());
 }
 
 Shaders::GpuBone skinTransformOf(const std::span<const PoseWord> pose) {
     assert(pose.size() >= 3 && "a pose with no transform");
-    return readBone(pose.first(3));
+    return readBone(pose.first<3>());
 }
 
 float weightAt(const std::span<const PoseWord> pose, const std::uint32_t at) {
@@ -122,8 +118,8 @@ DeformerIndex DeformerTable::addRig(const RigSpec& rig) {
 
 DeformerIndex DeformerTable::addMorph(const MorphSpec& morph) {
     assert(morph.mTargets > 0 && morph.mOffsets.size() % morph.mTargets == 0 && !morph.mOffsets.empty());
-    assert(std::ranges::all_of(morph.mOffsets, [](const osg::Vec3f& offset) {
-        return isFinite(offset);
+    assert(std::ranges::all_of(morph.mOffsets, [](const glm::vec3& offset) {
+        return Common::isFinite(offset);
     }) && "a morph offset that is not finite, which the resolver refuses");
 
     return take(Deformer{ .mBy = Morph{ .mOffsets = mOffsets.allocate(morph.mOffsets), .mTargets = morph.mTargets } });

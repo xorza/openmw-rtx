@@ -9,11 +9,11 @@
 
 #include <gtest/gtest.h>
 
-#include <components/rtx/common/error.hpp>
+#include <components/crashcatcher/notes/inputerror.hpp>
 #include <components/rtxvulkan/spirv/spirvfile.hpp>
 #include <components/testing/util.hpp>
 
-namespace Rtx {
+namespace RtxVulkan {
 namespace {
 void writeBytes(const std::filesystem::path& path, std::span<const std::uint8_t> bytes) {
     std::ofstream stream(path, std::ios::binary | std::ios::trunc);
@@ -24,7 +24,7 @@ void writeBytes(const std::filesystem::path& path, std::span<const std::uint8_t>
 std::string refusalOf(const std::filesystem::path& path) {
     try {
         readSpirv(path);
-    } catch (const InputError& refused) {
+    } catch (const Crash::InputError& refused) {
         return refused.what();
     }
     return {};
@@ -56,4 +56,4 @@ TEST(RtxSpirvFileTest, aModuleIsItsWordsAndAnythingElseIsRefusedByName) {
     EXPECT_NE(missingRefusal.find("cannot read"), std::string::npos) << missingRefusal;
 }
 } // namespace
-} // namespace Rtx
+} // namespace RtxVulkan

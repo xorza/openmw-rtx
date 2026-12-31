@@ -11,7 +11,7 @@
 #include <components/rtx/renderer/framereport.hpp>
 #include <components/rtx/renderer/renderer.hpp>
 
-namespace Rtx {
+namespace RtxVulkan {
 class LogicalDevice;
 
 /// The device's own counters, read around each zone of a frame (`GpuTimer`): as many of what the
@@ -46,7 +46,7 @@ public:
         std::vector<std::uint32_t>& into
     ) {
         into.clear();
-        for (std::uint32_t counter = 0; counter < offered && into.size() < sMaxZoneCounters; ++counter) {
+        for (std::uint32_t counter = 0; counter < offered && into.size() < Rtx::sMaxZoneCounters; ++counter) {
             if (!readable(counter)) {
                 continue;
             }
@@ -74,4 +74,4 @@ private:
     std::vector<std::string> mNameText;
     std::vector<std::string_view> mNames;
 };
-} // namespace Rtx
+} // namespace RtxVulkan

@@ -7,7 +7,7 @@
 #include <string_view>
 #include <vector>
 
-#include <osg/Vec3f>
+#include <glm/vec3.hpp>
 
 #include "place.hpp"
 
@@ -39,8 +39,8 @@ struct Walk {
 
     /// A size by its name, or a creature's id.
     std::string mWalker;
-    osg::Vec3f mFrom;
-    osg::Vec3f mTo;
+    glm::vec3 mFrom;
+    glm::vec3 mTo;
 
     bool operator==(const Walk&) const = default;
 };
@@ -86,23 +86,23 @@ public:
     static constexpr float sSecondsMost = 180.0f;
 
     /// @param reach how far from `to`, along the ground, its walker counts as there.
-    WalkWatch(const osg::Vec3f& from, const osg::Vec3f& to, float reach)
+    WalkWatch(const glm::vec3& from, const glm::vec3& to, float reach)
         : mTo(to)
         , mReach(reach)
         , mAnchor(from) {}
 
     /// The walker stands at `at` after `seconds` more, and `travels` while it still means to get there.
-    WalkEnd step(const osg::Vec3f& at, bool travels, float seconds);
+    WalkEnd step(const glm::vec3& at, bool travels, float seconds);
 
     /// How long the walk took so far.
     float getSeconds() const { return mSeconds; }
 
 private:
-    osg::Vec3f mTo;
+    glm::vec3 mTo;
     float mReach;
 
     /// Where it was when it last got anywhere, and how long ago.
-    osg::Vec3f mAnchor;
+    glm::vec3 mAnchor;
     float mSinceMoved = 0.0f;
     float mSeconds = 0.0f;
 };

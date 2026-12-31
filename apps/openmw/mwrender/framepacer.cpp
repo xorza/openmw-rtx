@@ -7,7 +7,7 @@
 #include <SDL3/SDL_stdinc.h>
 #include <SDL3/SDL_timer.h>
 
-#include <components/misc/frameclock.hpp>
+#include "loopclock.hpp"
 
 namespace MWRender {
 namespace {
@@ -20,7 +20,7 @@ double secondsStood(const FramePacer::Duration stood) {
 }
 } // namespace
 
-FramePacer::FramePacer(Misc::LoopClock& clock, const float frameRateLimit, const TimePoint now)
+FramePacer::FramePacer(MWRender::LoopClock& clock, const float frameRateLimit, const TimePoint now)
     : mClock(clock)
     , mFrameRateLimit(frameRateLimit)
     , mPeriod(

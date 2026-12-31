@@ -9,10 +9,10 @@
 # (`DetourNavigatorTileVersionTest`).
 openmw_add_library(
     openmw-nav-polygons
-    DEPENDS
-        openmw-components
+    PRIVATE_DEPENDS
+        openmw-debug
     LINKS
-        OpenSceneGraph::osg
+        glm::glm
     SOURCES
         contours.cpp
         cornergeometry.cpp

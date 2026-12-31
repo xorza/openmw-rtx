@@ -2,9 +2,9 @@
 
 #include <vector>
 
-#include <osg/Vec2i>
+#include <glm/vec2.hpp>
 
-#include <components/rtx/containers/scratch.hpp>
+#include <components/common/containers/scratch.hpp>
 #include <components/rtx/preprocess/passkit/contentstats.hpp>
 #include <components/rtx/scene/refusal.hpp>
 
@@ -18,7 +18,7 @@ struct PreparedModel;
 /// eye alone while a cell stands across the whole reach: a cell read again for its grass would
 /// take its ground away until it was back. Owned by the reader and lent to the frame, as a cell is.
 struct PreparedGrass : Lent {
-    osg::Vec2i mCell;
+    glm::ivec2 mCell;
 
     /// Every model the references name, once each.
     std::vector<PreparedModel*> mModels;
@@ -31,6 +31,8 @@ struct PreparedGrass : Lent {
     /// What reading the grass computed from the content on the reader's thread.
     ContentStats mPreprocessed;
 
-    void reuse() { reuseKeeping(*this, &PreparedGrass::mModels, &PreparedGrass::mRefs, &PreparedGrass::mRefusals); }
+    void reuse() {
+        Common::reuseKeeping(*this, &PreparedGrass::mModels, &PreparedGrass::mRefs, &PreparedGrass::mRefusals);
+    }
 };
 } // namespace Rtx

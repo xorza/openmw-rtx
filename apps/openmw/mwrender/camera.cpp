@@ -12,7 +12,7 @@
 #include <apps/openmw/mwworld/class.hpp>
 #include <apps/openmw/mwworld/ptr.hpp>
 #include <apps/openmw/mwworld/refdata.hpp>
-#include <components/misc/mathutil.hpp>
+#include <components/common/math/mathutil.hpp>
 #include <components/sceneutil/nodecallback.hpp>
 #include <components/sceneutil/positionattitudetransform.hpp>
 
@@ -122,9 +122,10 @@ void Camera::update(float duration, bool paused) {
 
 osg::Vec3d Camera::calculateFirstPersonPosition(const osg::Vec3d& trackedPosition) const {
     osg::Vec3d res = trackedPosition;
-    osg::Vec2f horizontalOffset = Misc::rotateVec2f(osg::Vec2f(mFirstPersonOffset.x(), mFirstPersonOffset.y()), mYaw);
-    res.x() += horizontalOffset.x();
-    res.y() += horizontalOffset.y();
+    const glm::vec2 horizontalOffset
+        = Common::rotateVec2f(glm::vec2(mFirstPersonOffset.x(), mFirstPersonOffset.y()), mYaw);
+    res.x() += horizontalOffset.x;
+    res.y() += horizontalOffset.y;
     res.z() += mFirstPersonOffset.z();
     return res;
 }
@@ -270,7 +271,7 @@ void Camera::setSneakOffset(float offset) {
 
 void Camera::setYaw(float angle, bool force) {
     if (!mLockYaw || force) {
-        mYaw = static_cast<float>(Misc::normalizeAngle(angle));
+        mYaw = static_cast<float>(Common::normalizeAngle(angle));
     }
     if (force) {
         mLockYaw = true;
@@ -395,8 +396,8 @@ void Camera::calculateDeferredRotation() {
         return;
     }
 
-    mDeferredRotation.x() = static_cast<float>(Misc::normalizeAngle(-ptr.getRefData().getPosition().rot[0] - mPitch));
-    mDeferredRotation.z() = static_cast<float>(Misc::normalizeAngle(-ptr.getRefData().getPosition().rot[2] - mYaw));
+    mDeferredRotation.x() = static_cast<float>(Common::normalizeAngle(-ptr.getRefData().getPosition().rot[0] - mPitch));
+    mDeferredRotation.z() = static_cast<float>(Common::normalizeAngle(-ptr.getRefData().getPosition().rot[2] - mYaw));
     if (!mDeferredRotationAllowed) {
         mDeferredRotationDisabled = true;
     }

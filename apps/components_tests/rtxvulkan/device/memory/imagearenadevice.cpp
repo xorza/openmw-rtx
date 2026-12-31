@@ -7,7 +7,7 @@
 #include <vulkan/vulkan_core.h>
 
 #include <apps/components_tests/rtxvulkan/support/device/harness.hpp>
-#include <components/rtx/common/align.hpp>
+#include <components/common/bytes/align.hpp>
 #include <components/rtxvulkan/device/device.hpp>
 #include <components/rtxvulkan/device/memory/image.hpp>
 #include <components/rtxvulkan/device/memory/imagearena.hpp>
@@ -16,7 +16,7 @@
 #include <components/rtxvulkan/device/queue/commands.hpp>
 #include <components/rtxvulkan/device/queue/imageread.hpp>
 
-namespace Rtx {
+namespace RtxVulkan {
 namespace {
 struct RtxImageArenaDeviceTest : Testing::DeviceTest {};
 
@@ -44,7 +44,7 @@ TEST_F(RtxImageArenaDeviceTest, imagesNeverInUseAtOnceShareMemoryAndHandOverThro
     } };
 
     const VkMemoryRequirements one = Image::requirementsFor(device.getLogical(), sSquare);
-    const VkDeviceSize expected = alignUp(one.size, one.alignment) + one.size;
+    const VkDeviceSize expected = Common::alignUp(one.size, one.alignment) + one.size;
     EXPECT_EQ(ImageArena::bytesFor(device.getLogical(), declared), expected);
 
     // What the tests before buried is freed at the next wait; freed first, so what moves
@@ -96,4 +96,4 @@ TEST_F(RtxImageArenaDeviceTest, imagesNeverInUseAtOnceShareMemoryAndHandOverThro
     EXPECT_EQ(memory.getHeld(heap, MemoryUse::Frame), held) << "the arena's memory outlived it";
 }
 } // namespace
-} // namespace Rtx
+} // namespace RtxVulkan

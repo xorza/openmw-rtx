@@ -12,7 +12,7 @@
 
 #include "buffermarkers.hpp"
 
-namespace Rtx {
+namespace RtxVulkan {
 namespace {
 /// Which stage a checkpoint was reported for, for the handful a queue reports on and
 /// the number for the rest.
@@ -220,4 +220,4 @@ std::string FaultReport::describeFault() const {
            )
         + describeCheckpoints();
 }
-} // namespace Rtx
+} // namespace RtxVulkan

@@ -27,6 +27,7 @@ openmw_add_library(
         shared/halfstore.h
         shared/hdr.h
         shared/historyclamp.h
+        shared/hosttypes.h
         shared/line.h
         shared/medium.h
         shared/mipchain.h
@@ -192,7 +193,7 @@ set(RTX_SHADER_VENDORED "${PROJECT_SOURCE_DIR}/extern/fidelityfx/gpu")
 #
 # **Unoptimized by glslc, guarded, then optimized**, the same level for every flavour, so the debug
 # build that runs every test computes the arithmetic of the release build a figure is quoted from. The
-# optimizer is handed the module guarded (`Rtx::guardFloatArithmetic`), because what `glslc -O`
+# optimizer is handed the module guarded (`RtxVulkan::guardFloatArithmetic`), because what `glslc -O`
 # optimized it folded first: arithmetic the source does not state, before anything pinned it.
 set(RTX_GLSLC_FLAGS
     -g
@@ -275,7 +276,7 @@ foreach(shader ${RTX_SHADERS})
     openmw_rtx_shader("${shader}" 1 "${RTX_SPIRV_CENSUS_SOURCE_DIR}" "${RTX_SPIRV_CENSUS_DIR}")
 endforeach()
 
-# A module no listed shader makes is removed: a folder's set is every module in it (`Rtx::ShaderFolder`).
+# A module no listed shader makes is removed: a folder's set is every module in it (`RtxVulkan::ShaderFolder`).
 foreach(
     directory
     "${RTX_SPIRV_DIR}"
@@ -363,9 +364,9 @@ set(RTX_SHADER_LIB
     upscale/fsrcallbacks.glsl
 )
 
-# **The game's shaders compiled into it** (`Rtx::shippedVulkanShaders`), without their source or the census:
+# **The game's shaders compiled into it** (`RtxVulkan::shippedVulkanShaders`), without their source or the census:
 # no file to install, find or read at a start. The harness's other sets and the tests' stay folders
-# (`Rtx::ShaderFolder`), which only the tree that built them runs.
+# (`RtxVulkan::ShaderFolder`), which only the tree that built them runs.
 set(RTX_SHIPPED_MODULES)
 foreach(shader ${RTX_SHIPPED_SHADERS})
     cmake_path(GET shader FILENAME name)

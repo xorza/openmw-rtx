@@ -11,7 +11,7 @@
 #include <components/rtxvulkan/frame/tracepast.hpp>
 #include <components/rtxvulkan/trace/fogvolume.hpp>
 
-namespace Rtx {
+namespace RtxVulkan {
 namespace {
 using RtxFogVolumeTest = Testing::DeviceTest;
 
@@ -22,7 +22,7 @@ using RtxFogVolumeTest = Testing::DeviceTest;
 /// was 43 by 86. A picture of a whole number of columns, 240, covers 20 and fills 22; a pixel fills 3. The
 /// preview itself and one a column narrower, 504 by 1020, fill the grid and no more.
 TEST_F(RtxFogVolumeTest, aTraceFillsTheColumnsItsPixelsReadHeldToTheGrid) {
-    static_assert(Shaders::FOG_VOLUME_SCALE == 12u, "the columns below are counted at twelve pixels");
+    static_assert(Rtx::Shaders::FOG_VOLUME_SCALE == 12u, "the columns below are counted at twelve pixels");
 
     const SetLayout layout = FogVolume::describeLayout(getDevice());
     const FogVolume volume(getDevice(), layout, 516, 1032, TracePast::Dropped);
@@ -62,4 +62,4 @@ TEST_F(RtxFogVolumeTest, aVolumesHistoryStandsOnlyBehindATraceOfItsOwn) {
     EXPECT_FALSE(dropped.turn()) << "a volume that keeps no past";
 }
 } // namespace
-} // namespace Rtx
+} // namespace RtxVulkan

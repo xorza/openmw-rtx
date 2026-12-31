@@ -7,7 +7,7 @@
 
 #include <apps/components_tests/rtx/support/guiinstance.hpp>
 #include <apps/openmw/mwrender/rtx/frame/framereader.hpp>
-#include <components/rtx/options/frameextents.hpp>
+#include <components/rtx/base/frameextents.hpp>
 
 namespace MWRender {
 namespace {

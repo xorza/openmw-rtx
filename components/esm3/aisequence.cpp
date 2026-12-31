@@ -4,7 +4,7 @@
 #include <cstdint>
 #include <memory>
 
-#include <components/misc/concepts.hpp>
+#include <components/esm/concepts.hpp>
 
 #include "esmreader.hpp"
 #include "esmwriter.hpp"
@@ -12,23 +12,23 @@
 namespace ESM {
 // Found by argument-dependent lookup, which an unnamed namespace would hide.
 // NOLINTBEGIN(misc-use-anonymous-namespace)
-template <Misc::SameAsWithoutCvref<AiSequence::AiWanderData> T>
+template <ESM::SameAsWithoutCvref<AiSequence::AiWanderData> T>
 static void decompose(T&& v, const auto& f) {
     f(v.mDistance, v.mDuration, v.mTimeOfDay, v.mIdle, v.mShouldRepeat);
 }
 
-template <Misc::SameAsWithoutCvref<AiSequence::AiWanderDuration> T>
+template <ESM::SameAsWithoutCvref<AiSequence::AiWanderDuration> T>
 static void decompose(T&& v, const auto& f) {
     std::uint32_t unused = 0;
     f(v.mRemainingDuration, unused);
 }
 
-template <Misc::SameAsWithoutCvref<AiSequence::AiTravelData> T>
+template <ESM::SameAsWithoutCvref<AiSequence::AiTravelData> T>
 static void decompose(T&& v, const auto& f) {
     f(v.mX, v.mY, v.mZ);
 }
 
-template <Misc::SameAsWithoutCvref<AiSequence::AiEscortData> T>
+template <ESM::SameAsWithoutCvref<AiSequence::AiEscortData> T>
 static void decompose(T&& v, const auto& f) {
     f(v.mX, v.mY, v.mZ, v.mDuration);
 }

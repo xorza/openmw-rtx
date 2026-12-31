@@ -17,8 +17,8 @@
 
 #include <zlib.h>
 
+#include <components/common/bytes/bytebuffer.hpp>
 #include <components/files/conversion.hpp>
-#include <components/misc/bytebuffer.hpp>
 #include <components/platform/folder.hpp>
 #include <components/platform/wholefile.hpp>
 
@@ -127,7 +127,7 @@ Result<void, std::string> writeData(
     std::string& archive,
     const PackageFile& file,
     Entry& entry,
-    Misc::ByteBuffer& in,
+    ByteBuffer& in,
     std::vector<char>& out
 ) {
     // **Read whole, to its end** (`Platform::readWhole`): what the entry holds is what the
@@ -183,7 +183,7 @@ Result<std::string, std::string> makeArchive(
     std::vector<Entry>& entries
 ) {
     std::string archive;
-    Misc::ByteBuffer in;
+    ByteBuffer in;
     std::vector<char> out(1 << 16);
     std::string header;
     for (const PackageFile& file : files) {

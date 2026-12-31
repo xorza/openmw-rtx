@@ -9,7 +9,7 @@
 
 #include "blockchain.hpp"
 
-namespace Rtx {
+namespace RtxVulkan {
 class Buffer;
 class Device;
 class Image;
@@ -31,4 +31,4 @@ std::uint32_t mostGroupsAcross(const Device& device);
 /// After an encoder's dispatch: its blocks copied into `target`, met undefined, which is left as
 /// a texture the trace samples.
 void copyBlocks(VkCommandBuffer commands, const Buffer& blocks, const Image& target, const BlockChain& chain);
-} // namespace Rtx
+} // namespace RtxVulkan

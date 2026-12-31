@@ -18,7 +18,7 @@
 #include <components/rtxvulkan/device/queue/uploads.hpp>
 #include <components/testing/death.hpp>
 
-namespace Rtx {
+namespace RtxVulkan {
 namespace {
 struct RtxBatchTest : Testing::DeviceTest {};
 
@@ -37,7 +37,7 @@ TEST_F(RtxBatchTest, oneBlockTakesUploadAfterUploadAndAnotherOnlyWhereOneWillNot
     const std::vector<std::byte> hundred(100, std::byte{ 1 });
     const std::vector<std::byte> fifty(50, std::byte{ 2 });
 
-    const DeviceTraffic before = getPool().getTraffic();
+    const Rtx::DeviceTraffic before = getPool().getTraffic();
     const StagingRun first = batch.stage(hundred, StagedFor::Buffer);
     const StagingRun second = batch.stage(fifty, StagedFor::Image);
 
@@ -45,7 +45,7 @@ TEST_F(RtxBatchTest, oneBlockTakesUploadAfterUploadAndAnotherOnlyWhereOneWillNot
     // is rounded to: what the host handed the device, which is the one place every write of it passes.
     EXPECT_EQ(
         getPool().getTraffic().since(before),
-        (DeviceTraffic{ .mBufferBytes = 100, .mImageBytes = 50, .mReadBackBytes = 0 })
+        (Rtx::DeviceTraffic{ .mBufferBytes = 100, .mImageBytes = 50, .mReadBackBytes = 0 })
     );
 
     EXPECT_EQ(first.mOffset, 0u);
@@ -370,4 +370,4 @@ TEST_F(RtxBatchTest, aBlockAnIdleQueueFreesCoolsFromWhatTheTimelineHasPassed) {
     EXPECT_EQ(ring.getBlockCount(), 0u) << "a cooled block stayed";
 }
 } // namespace
-} // namespace Rtx
+} // namespace RtxVulkan

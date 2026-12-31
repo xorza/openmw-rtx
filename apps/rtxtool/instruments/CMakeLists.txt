@@ -1,22 +1,31 @@
 openmw_add_library(
     openmw-rtxtool-instruments
     DEPENDS
+        openmw-common-containers
+        openmw-common-hash
+        openmw-common-language
+        openmw-common-text
         openmw-components
         openmw-rtx-shaders
-        openmw-rtx-common
-        openmw-rtx-options
-        openmw-rtx-containers
+        openmw-rtx-base
+        openmw-upscaling
         openmw-rtx-renderer
+        openmw-platform
+        openmw-threads
     PRIVATE_DEPENDS
+        openmw-common-bytes
+        openmw-common-math
         openmw-nav
         openmw-rtx-image
         openmw-rtx-scene
+        openmw-crash-notes
+        openmw-crashcatcher
+        openmw-files
     PRIVATE_LINKS
         ZLIB::ZLIB
     SOURCES
         amdgpu.cpp
         cardwatch.cpp
-        digest.cpp
         drivercache.cpp
         filewriter.cpp
         framehashes.cpp
@@ -34,7 +43,6 @@ openmw_add_library(
         amdgpu.hpp
         cardsample.hpp
         cardwatch.hpp
-        digest.hpp
         drivercache.hpp
         filewriter.hpp
         framehashes.hpp

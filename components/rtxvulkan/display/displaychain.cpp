@@ -24,7 +24,7 @@
 #include <components/rtxvulkan/trace/traceinputs.hpp>
 #include <components/rtxvulkan/trace/tracerecording.hpp>
 
-namespace Rtx {
+namespace RtxVulkan {
 namespace {
 /// The display pass's own description of the frame, on the picture's grid. The alpha
 /// carries the puffs' transmittance.
@@ -36,7 +36,7 @@ namespace {
 /// @param look the frame's, or null for a picture inside the interface, which takes no glare,
 ///        no gamma and no dither: the interface draws it as it draws its own.
 Shaders::ToneConstants toneFor(
-    const Shaders::VisibilityConstants& frame,
+    const Rtx::Shaders::VisibilityConstants& frame,
     const FrameLook* look,
     const SpriteTables& sprites,
     const VkDeviceAddress textureTexels,
@@ -44,7 +44,7 @@ Shaders::ToneConstants toneFor(
     std::uint32_t width,
     std::uint32_t height
 ) {
-    const SunGlare fader = look != nullptr ? look->mGlare : SunGlare{};
+    const Rtx::SunGlare fader = look != nullptr ? look->mGlare : Rtx::SunGlare{};
 
     assert(sprites.mTileList != 0 && "a curve told no tiles to test the puffs by");
     assert(sprites.mPresence != 0 && "a curve told no tiles to test the puffs by");
@@ -58,7 +58,7 @@ Shaders::ToneConstants toneFor(
         .mTracedWidth = frame.mEyes.mWorld.mWidth,
         .mTracedHeight = frame.mEyes.mWorld.mHeight,
         .mBackdrop = frame.mTransparentBackground == 0 ? Shaders::BACKDROP_STARS : Shaders::BACKDROP_INTERFACE,
-        .mCamera = Shaders::cameraOnGrid(frame.mEyes.mWorld, width, height),
+        .mCamera = Rtx::Shaders::cameraOnGrid(frame.mEyes.mWorld, width, height),
         .mStars = frame.mStars,
         .mGlareColour = fader.mFader.mColour,
         .mGlareAmount = fader.amountFor(frame),
@@ -100,10 +100,10 @@ void DisplayChain::beginGlare(const VkCommandBuffer commands) const {
 
 void DisplayChain::recordFixedExposure(
     const VkCommandBuffer commands,
-    const ExposureRule& exposure,
+    const Rtx::ExposureRule& exposure,
     GpuTimer* const timer
 ) const {
-    if (const auto* fixed = std::get_if<FixedExposure>(&exposure); fixed != nullptr) {
+    if (const auto* fixed = std::get_if<Rtx::FixedExposure>(&exposure); fixed != nullptr) {
         mExposure.recordFixed(commands, fixed->mScale, timer);
     }
 }
@@ -178,11 +178,11 @@ const Image& DisplayChain::record(const VkCommandBuffer commands, const Display&
     // the same armour would be a different brightness in two windows.
     const Buffer* exposure = &mExposure.getPictureExposure();
     if (look != nullptr) {
-        if (std::holds_alternative<MeasuredExposure>(look->mExposure)) {
+        if (std::holds_alternative<Rtx::MeasuredExposure>(look->mExposure)) {
             mExposure.record(
                 commands,
                 ExposurePass::Metering{ .mFrame = shown,
-                    .mLift = channels.get(Channel::Lift),
+                    .mLift = channels.get(Rtx::Channel::Lift),
                     .mTracedWidth = what.mSampled.mEyes.mWorld.mWidth,
                     .mTracedHeight = what.mSampled.mEyes.mWorld.mHeight,
                     .mFrameNumber = what.mSampled.mFrame,
@@ -227,8 +227,8 @@ const Image& DisplayChain::record(const VkCommandBuffer commands, const Display&
                 .mColour = shown,
                 .mExposure = *exposure,
                 .mSunGlare = *share,
-                .mBackdrop = channels.get(Channel::Backdrop),
-                .mSurface = channels.get(Channel::Surface),
+                .mBackdrop = channels.get(Rtx::Channel::Backdrop),
+                .mSurface = channels.get(Rtx::Channel::Surface),
                 .mBloom = look != nullptr ? mBloom.getPyramid() : nullptr,
                 .mTextures = inputs.mSubject.mScene.getTextures(),
                 .mTarget = target,
@@ -262,7 +262,7 @@ const Image& DisplayChain::record(const VkCommandBuffer commands, const Display&
 }
 
 void DisplayChain::recordDebugLines(const VkCommandBuffer commands, const Display& what, const FrameLook& look) {
-    const DebugLines& debug = look.mDebug;
+    const Rtx::DebugLines& debug = look.mDebug;
 
     // Asked on a frame with none as well, which is what lets the last ones go.
     mDebugDraws.clear();
@@ -277,10 +277,11 @@ void DisplayChain::recordDebugLines(const VkCommandBuffer commands, const Displa
     // behind read its own slot's, so nothing here is written under a submit.
     const std::size_t count = debug.mLines.size() + debug.mTriangles.size();
     if (count != 0) {
-        look.mDebugVertices.ensure(count * sizeof(DebugVertex));
+        look.mDebugVertices.ensure(count * sizeof(Rtx::DebugVertex));
 
-        const std::span<std::byte> lent = look.mUploads.lend(look.mDebugVertices.get(), 0, count * sizeof(DebugVertex));
-        const std::span<DebugVertex> written(reinterpret_cast<DebugVertex*>(lent.data()), count);
+        const std::span<std::byte> lent
+            = look.mUploads.lend(look.mDebugVertices.get(), 0, count * sizeof(Rtx::DebugVertex));
+        const std::span<Rtx::DebugVertex> written(reinterpret_cast<Rtx::DebugVertex*>(lent.data()), count);
         std::ranges::copy(debug.mLines, written.begin());
         std::ranges::copy(debug.mTriangles, written.begin() + static_cast<std::ptrdiff_t>(debug.mLines.size()));
 
@@ -305,13 +306,13 @@ void DisplayChain::recordDebugLines(const VkCommandBuffer commands, const Displa
     mLines->record(commands,
             Lines{
                 .mTarget = target,
-                .mSurface = channels.get(Channel::Surface),
+                .mSurface = channels.get(Rtx::Channel::Surface),
                 .mConstants = {
-                    .mScreen = screenBasisOf(what.mSampled.mEyes.mWorld.mBasis),
-                    .mExtent = Shaders::uvec2(what.mExtent.width, what.mExtent.height),
+                    .mScreen = Rtx::screenBasisOf(what.mSampled.mEyes.mWorld.mBasis),
+                    .mExtent = Rtx::Shaders::uvec2(what.mExtent.width, what.mExtent.height),
                     .mOrigin = what.mSampled.mOrigin,
                     .mNear = what.mSampled.mNear,
-                    .mTraced = Shaders::uvec2(what.mSampled.mEyes.mWorld.mWidth, what.mSampled.mEyes.mWorld.mHeight),
+                    .mTraced = Rtx::Shaders::uvec2(what.mSampled.mEyes.mWorld.mWidth, what.mSampled.mEyes.mWorld.mHeight),
                     .mInverseGamma = look.mInverseGamma,
                     .mFrame = what.mSampled.mFrame,
                 },
@@ -321,4 +322,4 @@ void DisplayChain::recordDebugLines(const VkCommandBuffer commands, const Displa
 
     target.transition(commands, Use::sColourAttachment, Use::sComputeWrite);
 }
-} // namespace Rtx
+} // namespace RtxVulkan

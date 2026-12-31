@@ -3,7 +3,8 @@
 #include <algorithm>
 #include <cmath>
 
-#include <osg/Math>
+#include <glm/geometric.hpp>
+#include <glm/trigonometric.hpp>
 
 #include <components/rtx/image/colour.hpp>
 #include <components/rtx/shaders/colour.h>
@@ -72,7 +73,7 @@ Sun sunAbove(const SkyReading& sky, float share) {
 /// Rayleigh optical depth at the zenith, at the three sRGB primaries: `0.008569 λ^-4` with
 /// its usual correction, at 600, 550 and 450 nanometres. Aerosol is left out, because how
 /// thick the haze is belongs to a weather.
-const osg::Vec3f sAirDepth(0.0683f, 0.0973f, 0.2213f);
+const glm::vec3 sAirDepth(0.0683f, 0.0973f, 0.2213f);
 
 /// How far the world curves under that layer — the Earth's own radius, in world units. Not
 /// `CloudShell::mCurvature`, which is a shape fit off Morrowind's cap and read as `h / R`
@@ -83,51 +84,49 @@ const float sWorldRadius = 6371000.0f * Constants::UnitsPerMeter;
 constexpr float sCloudPaintLift = 0.13f;
 } // namespace
 
-float exposureBias(const osg::Vec3f& sunIrradiance, const osg::Vec3f& ambient) {
-    const float level = (sunIrradiance + ambient) * Shaders::LUMINANCE_WEIGHTS;
+float exposureBias(const glm::vec3& sunIrradiance, const glm::vec3& ambient) {
+    const float level = glm::dot(sunIrradiance + ambient, Shaders::LUMINANCE_WEIGHTS);
 
     // Against a full sun rather than a noon worked out here, so no second number must be kept in step
     // with `DAYLIGHT`: a clear noon delivers 8.03 against its 8.
     return std::pow(std::min(level / Shaders::DAYLIGHT, 1.0f), sHourStops);
 }
 
-osg::Vec3f airTransmittance(float upward) {
+glm::vec3 airTransmittance(float upward) {
     // Already the sine of the elevation; the fit below wants that and the angle, and only the angle
     // costs a trig call.
     const float sine = std::clamp(upward, 0.0f, 1.0f);
-    const float elevation = osg::RadiansToDegrees(std::asin(sine));
+    const float elevation = glm::degrees(std::asin(sine));
 
     // Kasten and Young's fit, which holds to the horizon where `1 / sin` runs away: 37.92 air
     // masses there against one overhead.
     const float mass = 1.0f / (sine + 0.50572f * std::pow(elevation + 6.07995f, -1.6364f));
 
-    return osg::Vec3f(
-        std::exp(-sAirDepth.x() * mass), std::exp(-sAirDepth.y() * mass), std::exp(-sAirDepth.z() * mass)
-    );
+    return glm::vec3(std::exp(-sAirDepth.x * mass), std::exp(-sAirDepth.y * mass), std::exp(-sAirDepth.z * mass));
 }
 
 SkyBudget skyBudget(
-    const osg::Vec3f& horizon,
-    const osg::Vec3f& zenith,
+    const glm::vec3& horizon,
+    const glm::vec3& zenith,
     const float zenithShare,
-    const osg::Vec3f& sheets,
-    const osg::Vec3f& ambient
+    const glm::vec3& sheets,
+    const glm::vec3& ambient
 ) {
     // What a uniform sky would have to be to deliver what this gradient does: its
     // cosine-weighted integral over the hemisphere is `pi` times the two colours weighed by
     // `Atmosphere::mZenithShare`. The sheets are already a mean over the hemisphere.
-    const osg::Vec3f carried = horizon * (1.0f - zenithShare) + zenith * zenithShare + sheets;
+    const glm::vec3 carried = horizon * (1.0f - zenithShare) + zenith * zenithShare + sheets;
 
-    const osg::Vec3f fill(
-        std::max(ambient.x() - carried.x(), 0.0f), std::max(ambient.y() - carried.y(), 0.0f),
-        std::max(ambient.z() - carried.z(), 0.0f)
+    const glm::vec3 fill(
+        std::max(ambient.x - carried.x, 0.0f), std::max(ambient.y - carried.y, 0.0f),
+        std::max(ambient.z - carried.z, 0.0f)
     );
 
     return SkyBudget{ .mMean = carried + fill, .mFill = fill };
 }
 
 Skylight makeSkylight(const SkyReading& sky) {
-    const osg::Vec3f irradiance = sky.mSunColour * Shaders::DAYLIGHT;
+    const glm::vec3 irradiance = sky.mSunColour * Shaders::DAYLIGHT;
     const float share = std::clamp(sky.mSunShare, 0.0f, 1.0f);
 
     // A dusk's share: nothing at noon, where the direct term carries all, and nothing at night, where
@@ -195,20 +194,20 @@ float sunShareAloft(float hour, const Sky::TimeOfDaySettings& times) {
     return std::max(sunShareAt(hour - offset, times), sunShareAt(hour + offset, times));
 }
 
-osg::Vec3f nightCloudGlow(const osg::Vec4f& fog, const float sunShareAloft) {
+glm::vec3 nightCloudGlow(const glm::vec4& fog, const float sunShareAloft) {
     const auto lifted = [](const float channel) { return std::min(channel + sCloudPaintLift, 1.0f); };
     const float night = 1.0f - std::clamp(sunShareAloft, 0.0f, 1.0f);
-    return decodeColour(osg::Vec4f(lifted(fog.r()), lifted(fog.g()), lifted(fog.b()), 1.0f))
+    return decodeColour(glm::vec4(lifted(fog.r), lifted(fog.g), lifted(fog.b), 1.0f))
         * (Shaders::CLOUD_NIGHT_GLOW * night);
 }
 
-Daylight makeRoomLight(const ESM::Cell::AMBIstruct& room) {
-    const osg::Vec3f haze = decodeColour(room.mFog);
-    const osg::Vec3f fill = decodeColour(room.mAmbient);
+Daylight makeRoomLight(const RoomReading& room) {
+    const glm::vec3 haze = decodeColour(room.mFog);
+    const glm::vec3 fill = decodeColour(room.mAmbient);
 
     // The record's sunlight, put where light with no direction belongs, by the factor
     // `makeSkylight` spreads a dusk's sun with: a room has no sky to take a direction from.
-    const osg::Vec3f spread = decodeColour(room.mSunlight) * (Shaders::DAYLIGHT * Shaders::INV_FOUR_PI);
+    const glm::vec3 spread = decodeColour(room.mSunlight) * (Shaders::DAYLIGHT * Shaders::INV_FOUR_PI);
 
     return Daylight{
         .mLight = Skylight{ .mAmbient = fill * sRoomFillBounced + spread * sRoomSpreadBounced,

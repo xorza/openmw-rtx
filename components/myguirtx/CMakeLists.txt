@@ -4,11 +4,16 @@ openmw_add_library(
     openmw-myguirtx
     DEPENDS
         openmw-components
-        openmw-rtx-common
-        openmw-rtx-options
+        openmw-rtx-gui
+    PRIVATE_DEPENDS
+        openmw-common-containers
+        openmw-common-language
         openmw-rtx-image
-        openmw-rtx-scene
-        openmw-rtx-renderer
+        openmw-crashcatcher
+        openmw-debug
+        openmw-vfs
+        openmw-pixels
+        openmw-rtx-base
     SOURCES
         additivelayer.cpp
         mirrortexture.cpp

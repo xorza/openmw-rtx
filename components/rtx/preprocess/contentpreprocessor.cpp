@@ -7,10 +7,10 @@
 #include <optional>
 #include <utility>
 
+#include <components/common/containers/letgo.hpp>
+#include <components/common/time/clock.hpp>
 #include <components/contentstore/key.hpp>
-#include <components/crashcatcher/crashnote.hpp>
-#include <components/rtx/common/clock.hpp>
-#include <components/rtx/common/letgo.hpp>
+#include <components/crashcatcher/notes/crashnote.hpp>
 #include <components/rtx/image/textureencoding.hpp>
 #include <components/rtx/preprocess/texture/chainadmission.hpp>
 #include <components/sceneutil/embeddedimage.hpp>
@@ -69,7 +69,7 @@ Making ContentPreprocessor::runCached(
         pass.digest(input, digest);
         key = digest.getKey();
         keyed = std::chrono::steady_clock::now();
-        stats.mKeyMs += since(started, keyed);
+        stats.mKeyMs += Common::millisecondsOf(keyed - started);
         stats.mKeyBytes += digest.getBytes();
         if (mKeysInto != nullptr) {
             mKeysInto->push_back(StoredKey{ .mKey = *key, .mPass = Pass::sPass });
@@ -77,7 +77,7 @@ Making ContentPreprocessor::runCached(
 
         if (found(*key)) {
             ++stats.mHits;
-            stats.mFoundMs += since(keyed, std::chrono::steady_clock::now());
+            stats.mFoundMs += Common::millisecondsOf(std::chrono::steady_clock::now() - keyed);
             return Making::Made;
         }
     }
@@ -87,7 +87,7 @@ Making ContentPreprocessor::runCached(
         return Making::NotAdmitted;
     }
     const bool made = make(key);
-    stats.mRunMs += since(keyed, std::chrono::steady_clock::now());
+    stats.mRunMs += Common::millisecondsOf(std::chrono::steady_clock::now() - keyed);
     return made ? Making::Made : Making::NotMade;
 }
 
@@ -256,8 +256,7 @@ ContentStore::Key ContentPreprocessor::keyOf(const osg::Image& texels) {
     // Timed into the facts' key figure, as a pass whose digest keys its file counts it in its own.
     const auto started = std::chrono::steady_clock::now();
     const ContentStore::Key key = mKeys.of(texels);
-    mStats.at(ContentPassId::FileFacts).mKeyMs
-        += std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - started).count();
+    mStats.at(ContentPassId::FileFacts).mKeyMs += Common::millisecondsOf(std::chrono::steady_clock::now() - started);
     return key;
 }
 
@@ -318,14 +317,14 @@ ChainScratch ContentPreprocessor::chainScratch() const {
 }
 
 void ContentPreprocessor::letGoChainScratch() {
-    letGoOf(mMade.mBytes);
+    Common::letGoOf(mMade.mBytes);
     mChain.letGo();
     mConversion.letGo();
     mBuild.letGo();
 }
 
 void ContentPreprocessor::letGoTexelScratch() {
-    letGoOf(mTexels);
+    Common::letGoOf(mTexels);
 }
 
 ContentStats ContentPreprocessor::takeStats() {

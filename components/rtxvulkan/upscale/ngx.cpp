@@ -5,7 +5,7 @@
 
 #include "ngxlibrary.hpp"
 
-namespace Rtx::Dlss::Ngx {
+namespace RtxVulkan::Dlss::Ngx {
 namespace {
 template <class Function>
 bool bind(const Platform::Library::ScopedHandle& library, Function& into, const char* name) {
@@ -342,4 +342,4 @@ Result statsBytes(Parameter& capabilities, unsigned long long& into) {
     }
     return capabilities.Get(sSizeInBytes, &into);
 }
-} // namespace Rtx::Dlss::Ngx
+} // namespace RtxVulkan::Dlss::Ngx

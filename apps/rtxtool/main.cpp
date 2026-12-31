@@ -48,29 +48,29 @@
 #include <apps/rtxtool/model/viewfile.hpp>
 #include <apps/rtxtool/pictures/compare.hpp>
 #include <apps/rtxtool/pictures/noise.hpp>
+#include <components/common/language/asserts.hpp>
+#include <components/common/language/result.hpp>
 #include <components/crashcatcher/crashinstall.hpp>
-#include <components/debug/debugging.hpp>
 #include <components/debug/debuglog.hpp>
 #include <components/files/configurationmanager.hpp>
 #include <components/files/conversion.hpp>
 #include <components/files/fixedpath.hpp>
-#include <components/misc/asserts.hpp>
-#include <components/misc/result.hpp>
 #include <components/nav/corpus/tilecorpus.hpp>
 #include <components/platform/platform.hpp>
 #include <components/platform/process.hpp>
 #include <components/platform/wholefile.hpp>
-#include <components/rtx/common/error.hpp>
+#include <components/rtx/base/error.hpp>
 #include <components/rtx/frame/reconstruction.hpp>
 #include <components/rtx/frame/renderprofile.hpp>
 #include <components/rtx/preprocess/passkit/contentpass.hpp>
 #include <components/rtx/renderer/memoryprices.hpp>
 #include <components/rtx/renderer/renderer.hpp>
 #include <components/rtx/renderer/rendereroptions.hpp>
-#include <components/rtx/world/weather.hpp>
 #include <components/rtxvulkan/createrenderer.hpp>
 #include <components/settings/settings.hpp>
 #include <components/settings/values.hpp>
+#include <components/sky/weather.hpp>
+#include <components/startup/logging.hpp>
 #include <components/version/version.hpp>
 
 namespace RtxTool {
@@ -83,7 +83,7 @@ constexpr std::string_view applicationName = "RtxTool";
 /// frame is a hang: the game's own sequence (`parseOptions` in `apps/openmw/main.cpp`), so a hang here is
 /// reported as one in the game is.
 void startLogAndSettings(const Files::ConfigurationManager& config) {
-    Debug::setupLogging(config.getLogPath(), config.getUserDataPath(), applicationName);
+    Startup::setupLogging(config.getLogPath(), config.getUserDataPath(), applicationName);
     Log(Debug::Info) << Version::getOpenmwVersionDescription();
 
     Settings::Manager::load(config);
@@ -170,19 +170,19 @@ Framed frameFrom(const Command& command) {
 
 ExitStatus runListViews() {
     for (const View& view : loadViews(viewsFile())) {
-        Debug::getRawStdout() << "  " << view.mPlace.mName << "\n      " << view.mPlace.mStand.mCell.getSpelling();
+        Startup::getRawStdout() << "  " << view.mPlace.mName << "\n      " << view.mPlace.mStand.mCell.getSpelling();
 
         // A place that fixes a condition is a different frame from the same camera at noon
         // under a clear sky, and this listing is how a view is found.
         if (view.mPlace.mSky.mHour.has_value()) {
-            Debug::getRawStdout() << " at " << describeHour(*view.mPlace.mSky.mHour);
+            Startup::getRawStdout() << " at " << describeHour(*view.mPlace.mSky.mHour);
         }
 
         if (view.mPlace.mSky.mWeather.has_value()) {
-            Debug::getRawStdout() << " in " << Rtx::nameOf(*view.mPlace.mSky.mWeather);
+            Startup::getRawStdout() << " in " << Sky::nameOf(*view.mPlace.mSky.mWeather);
         }
 
-        Debug::getRawStdout() << "\n      " << view.mPlace.mNote << '\n';
+        Startup::getRawStdout() << "\n      " << view.mPlace.mNote << '\n';
     }
 
     return ExitStatus::Passed;
@@ -191,8 +191,8 @@ ExitStatus runListViews() {
 ExitStatus commandInfo(const Command& command) {
     if (command.mLine.mFolders) {
         const Files::FixedPath<> game("openmw");
-        Debug::getRawStdout() << "config " << Files::pathToUnicodeString(game.getUserConfigPath()) << '\n'
-                              << "data " << Files::pathToUnicodeString(game.getUserDataPath()) << '\n';
+        Startup::getRawStdout() << "config " << Files::pathToUnicodeString(game.getUserConfigPath()) << '\n'
+                                << "data " << Files::pathToUnicodeString(game.getUserDataPath()) << '\n';
         return ExitStatus::Passed;
     }
 
@@ -203,7 +203,7 @@ ExitStatus commandInfo(const Command& command) {
     // No pipeline cache, as no verb of this tool keeps one: `RtxRenderer` says why a measured run compiles
     // from source.
     try {
-        const std::unique_ptr<Rtx::Renderer> renderer = Rtx::createVulkanRenderer(
+        const std::unique_ptr<Rtx::Renderer> renderer = RtxVulkan::createVulkanRenderer(
             Rtx::RendererOptions{
                 .mShaders = command.mShaders,
                 .mWidth = 1,
@@ -211,15 +211,15 @@ ExitStatus commandInfo(const Command& command) {
                 .mRun = { .mValidation = validation },
             }
         );
-        Debug::getRawStdout() << renderer->describeDevice() << '\n';
+        Startup::getRawStdout() << renderer->describeDevice() << '\n';
         if (command.mLine.mPrices) {
-            Debug::getRawStdout() << '\n'
-                                  << Rtx::describe(renderer->priceMemory()) << '\n'
-                                  << Rtx::describe(std::span<const Rtx::CopyRate>(renderer->measureCopies()));
+            Startup::getRawStdout() << '\n'
+                                    << Rtx::describe(renderer->priceMemory()) << '\n'
+                                    << Rtx::describe(std::span<const Rtx::CopyRate>(renderer->measureCopies()));
         }
         return ExitStatus::Passed;
     } catch (const Rtx::Unsupported& obstacle) {
-        Debug::getRawStdout() << obstacle.what() << '\n';
+        Startup::getRawStdout() << obstacle.what() << '\n';
         return ExitStatus::Failed;
     }
 }
@@ -334,7 +334,7 @@ ExitStatus commandNoise(const Command& command) {
     std::array<std::vector<NoiseFigures>, 2> measured;
     ExitStatus judged = judgeNoise(drawn, folder, sidesStood(plan.mSides, ran.mPassedOver), barFrames, measured[0]);
     if (versus) {
-        Debug::getRawStdout() << std::format(
+        Startup::getRawStdout() << std::format(
             "versus --{}{}{}\n", asked, plan.mOwnBar ? ", against a bar of its own" : "",
             plan.mOwnReference ? " and a reference of its own" : ""
         );
@@ -345,7 +345,7 @@ ExitStatus commandNoise(const Command& command) {
 
     const std::span<const std::vector<NoiseFigures>> written(measured.data(), versus ? 2 : 1);
     if (const Result<void, std::string> wrote = writeNoiseRecord(record, written); !wrote.isOk()) {
-        Debug::getRawStdout() << wrote.error() << '\n';
+        Startup::getRawStdout() << wrote.error() << '\n';
         return ExitStatus::Failed;
     }
     return judged;
@@ -359,14 +359,14 @@ ExitStatus commandNoise(const Command& command) {
 ExitStatus commandFilm(const Command& command) {
     FilmRun film = planFilmRun(command, frameFrom(command));
     const FilmPlan& plan = film.mPlan;
-    Debug::getRawStdout() << describePlan(plan) << std::flush;
+    Startup::getRawStdout() << describePlan(plan) << std::flush;
     if (command.mLine.mFilm.mPlan) {
         return ExitStatus::Passed;
     }
 
     const std::filesystem::path& frames = film.mFrames;
     if (const std::size_t cleared = clearFrames(frames); cleared > 0) {
-        Debug::getRawStdout() << std::format("cleared {} frames of the last film\n", cleared);
+        Startup::getRawStdout() << std::format("cleared {} frames of the last film\n", cleared);
     }
 
     if (const ExitStatus status = runHosted(command, std::move(film.mRun)).mExitStatus; status != ExitStatus::Passed) {
@@ -377,18 +377,19 @@ ExitStatus commandFilm(const Command& command) {
     video += ".mp4";
     const std::string encode = encodeCommand(frames, video, plan.getFrames(), plan.mPacing.getRate());
     if (!command.mLine.mFilm.mEncode) {
-        Debug::getRawStdout() << "\nthe frames are in " << Files::pathToUnicodeString(frames) << "; to encode them:\n"
-                              << encode << '\n';
+        Startup::getRawStdout() << "\nthe frames are in " << Files::pathToUnicodeString(frames) << "; to encode them:\n"
+                                << encode << '\n';
         return ExitStatus::Passed;
     }
 
-    Debug::getRawStdout() << "\nencoding: " << encode << '\n' << std::flush;
+    Startup::getRawStdout() << "\nencoding: " << encode << '\n' << std::flush;
     if (!Platform::Process::runShell(encode).succeeded()) {
-        Debug::getRawStdout() << "the encoder failed; the frames are in " << Files::pathToUnicodeString(frames) << '\n';
+        Startup::getRawStdout() << "the encoder failed; the frames are in " << Files::pathToUnicodeString(frames)
+                                << '\n';
         return ExitStatus::Failed;
     }
 
-    Debug::getRawStdout() << "the film is " << Files::pathToUnicodeString(video) << '\n';
+    Startup::getRawStdout() << "the film is " << Files::pathToUnicodeString(video) << '\n';
     return ExitStatus::Passed;
 }
 
@@ -412,9 +413,9 @@ void printSome(const std::string_view what, const std::span<const std::string> l
     if (lines.empty()) {
         return;
     }
-    Debug::getRawStdout() << std::format("\n{} {}:\n", lines.size(), what);
+    Startup::getRawStdout() << std::format("\n{} {}:\n", lines.size(), what);
     for (const std::string& line : lines.first(std::min(lines.size(), sNavPrinted))) {
-        Debug::getRawStdout() << "  " << line << '\n';
+        Startup::getRawStdout() << "  " << line << '\n';
     }
 }
 
@@ -432,11 +433,11 @@ std::vector<std::string> linesOf(const std::span<const EdgeWorse> edges) {
 /// Writes the tiles `nav` was asked to take, for a bench to build.
 ExitStatus reportTiles(const std::filesystem::path& path, const std::span<const Nav::CorpusTile> tiles) {
     if (tiles.empty()) {
-        Debug::getRawStdout() << "no tile was taken: the content has none where the line asks\n";
+        Startup::getRawStdout() << "no tile was taken: the content has none where the line asks\n";
         return ExitStatus::Failed;
     }
     if (const Result<void, Platform::IoError> written = Nav::writeCorpus(path, tiles); !written.isOk()) {
-        Debug::getRawStdout() << std::format(
+        Startup::getRawStdout() << std::format(
             "{} could not be written: {}\n", Files::pathToUnicodeString(path), written.error().mCode.message()
         );
         return ExitStatus::Failed;
@@ -445,7 +446,7 @@ ExitStatus reportTiles(const std::filesystem::path& path, const std::span<const 
     for (const Nav::CorpusTile& tile : tiles) {
         meshes += tile.mSizes.size();
     }
-    Debug::getRawStdout() << std::format(
+    Startup::getRawStdout() << std::format(
         "{} grounds of {} meshes are in {}\n", tiles.size(), meshes, Files::pathToUnicodeString(path)
     );
     return ExitStatus::Passed;
@@ -461,14 +462,14 @@ ExitStatus writeNavRecord(
     const ToolLine& line = command.mLine;
     const NavPremises premises{ .mKind = line.mNav.mMode == NavMode::Build ? "build" : "ask",
         .mIdentity = identity,
-        .mAsserts = Misc::sAssertsOn,
+        .mAsserts = Common::sAssertsOn,
         .mCpus = Platform::Process::usableCpuCount(),
         .mCell = line.mPlaces.mCell.empty() ? std::string() : line.mPlaces.mCell.getSpelling(),
         .mEvery = line.mNav.mEvery };
     const Result<void, std::string> written
         = writeReport(out / sNavRecord, recordHeaderLine(premises) + std::string(lines));
     if (!written.isOk()) {
-        Debug::getRawStdout() << written.error() << '\n';
+        Startup::getRawStdout() << written.error() << '\n';
         return ExitStatus::Failed;
     }
     return ExitStatus::Passed;
@@ -494,18 +495,18 @@ ExitStatus commandNav(const Command& command) {
         std::ofstream(out / record) << describeEdges(result.mEdges) << describeWalks(result.mWalks);
     }
     if (!result.mDone) {
-        Debug::getRawStdout() << "the run ended before its last place\n";
+        Startup::getRawStdout() << "the run ended before its last place\n";
         return ExitStatus::Failed;
     }
     if (command.mLine.mNav.mMode == NavMode::Tiles) {
         return reportTiles(command.mLine.mNav.mTiles, result.mTiles);
     }
     if (result.mBuild.has_value()) {
-        Debug::getRawStdout() << '\n' << describeBuild(*result.mBuild);
+        Startup::getRawStdout() << '\n' << describeBuild(*result.mBuild);
         return writeNavRecord(command, identity, out, recordBuildLine(*result.mBuild));
     }
     if (result.mEdges.empty() && result.mWalks.empty()) {
-        Debug::getRawStdout() << "nothing was tried: no pathgrid and no leg is where the line asks\n";
+        Startup::getRawStdout() << "nothing was tried: no pathgrid and no leg is where the line asks\n";
         return ExitStatus::Failed;
     }
 
@@ -515,7 +516,7 @@ ExitStatus commandNav(const Command& command) {
             worse = findWorse(result.mWalks, readWalksMet(*before));
         }
     } else {
-        Debug::getRawStdout() << '\n' << summarizeEdges(result.mEdges) << result.mQuestions.describe();
+        Startup::getRawStdout() << '\n' << summarizeEdges(result.mEdges) << result.mQuestions.describe();
         if (writeNavRecord(command, identity, out, result.mQuestions.toRecord()) != ExitStatus::Passed) {
             return ExitStatus::Failed;
         }
@@ -580,15 +581,15 @@ static_assert(
 );
 
 void printUsage(const bpo::options_description& options) {
-    Debug::getRawStdout() << "Drives the experimental ray tracing renderer without the game window.\n\n"
-                             "Usage: openmw-rtxtool <command> [options]\n\n"
-                             "Commands:\n";
+    Startup::getRawStdout() << "Drives the experimental ray tracing renderer without the game window.\n\n"
+                               "Usage: openmw-rtxtool <command> [options]\n\n"
+                               "Commands:\n";
 
     for (const CommandRow& row : sCommands) {
-        Debug::getRawStdout() << std::format("  {:<8} {}\n", verbName(row.mVerb), row.mSummary);
+        Startup::getRawStdout() << std::format("  {:<8} {}\n", verbName(row.mVerb), row.mSummary);
     }
 
-    Debug::getRawStdout()
+    Startup::getRawStdout()
         << "\nWith no arguments at all: a window on the ship at Seyda Neen, where the game starts.\n"
            "The player's configuration is read and never written: what the engine saves on its way\n"
            "out -- its settings, its log, its key bindings, its Lua storage -- goes to a directory of\n"
@@ -644,7 +645,7 @@ ExitStatus dispatch(std::int32_t argc, char* argv[]) {
 
     const std::optional<Verb> chosen = verbNamed(command);
     if (!chosen.has_value()) {
-        Debug::getRawStdout() << "Unknown command: " << command << "\n\n";
+        Startup::getRawStdout() << "Unknown command: " << command << "\n\n";
         printUsage(options.mDescription);
         return ExitStatus::Refused;
     }
@@ -652,7 +653,7 @@ ExitStatus dispatch(std::int32_t argc, char* argv[]) {
     // Before the command runs: every option is declared on one description, so a command took every one and
     // read those it knew, and `shot --views=balmora` rendered the default view without a word.
     if (const std::string complaint = options.complainAbout(line, *chosen); !complaint.empty()) {
-        Debug::getRawStdout() << complaint;
+        Startup::getRawStdout() << complaint;
         return ExitStatus::Refused;
     }
 
@@ -690,19 +691,19 @@ ExitStatus dispatch(std::int32_t argc, char* argv[]) {
 }
 
 std::int32_t run(std::int32_t argc, char* argv[]) {
-    // Failures are reported here rather than left to `Debug::wrapApplication`, which puts up
+    // Failures are reported here rather than left to `Startup::wrapApplication`, which puts up
     // an SDL message box when stdin is not a terminal. This tool is meant to be usable over
     // ssh and from a script, where a dialog nobody can see is a hang.
     try {
         return codeOf(dispatch(argc, argv));
     } catch (const bpo::error& e) {
-        Debug::getRawStderr() << "openmw-rtxtool: " << e.what() << '\n';
+        Startup::getRawStderr() << "openmw-rtxtool: " << e.what() << '\n';
         return codeOf(ExitStatus::Refused);
     } catch (const LineRefused& e) {
-        Debug::getRawStderr() << "openmw-rtxtool: " << e.what() << '\n';
+        Startup::getRawStderr() << "openmw-rtxtool: " << e.what() << '\n';
         return codeOf(ExitStatus::Refused);
     } catch (const std::exception& e) {
-        Debug::getRawStderr() << "openmw-rtxtool: " << e.what() << '\n';
+        Startup::getRawStderr() << "openmw-rtxtool: " << e.what() << '\n';
         return codeOf(ExitStatus::Failed);
     }
 }
@@ -724,5 +725,5 @@ int main(std::int32_t argc, char* argv[]) {
     // overwritten, so a shell can still ask for the box, or turn the catcher off.
     Platform::Process::setEnvironmentDefault("OPENMW_CRASH_DIALOG", "0");
 
-    return Debug::wrapApplication(RtxTool::run, argc, argv, RtxTool::applicationName);
+    return Startup::wrapApplication(RtxTool::run, argc, argv, RtxTool::applicationName);
 }

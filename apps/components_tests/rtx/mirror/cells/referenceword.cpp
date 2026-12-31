@@ -4,9 +4,10 @@
 
 #include <gtest/gtest.h>
 
-#include <osg/Matrixf>
-#include <osg/Vec2i>
-#include <osg/Vec3f>
+#include <glm/ext/matrix_transform.hpp>
+#include <glm/mat4x4.hpp>
+#include <glm/vec2.hpp>
+#include <glm/vec3.hpp>
 
 #include <components/esm3/refnum.hpp>
 #include <components/rtx/mirror/cells/heldcell.hpp>
@@ -113,8 +114,8 @@ TEST(RtxReferenceWordTest, whatWasSaidIsHeardByACellHeldLater) {
 /// its second move, and keeping the home its cell was found at between moves; forgotten with the game.
 TEST(RtxReferenceWordTest, aMoveIsOneEntryAReferenceAndKnownFromItsSecond) {
     ReferenceWord word;
-    const osg::Matrixf swung = osg::Matrixf::translate(osg::Vec3f(1.0f, 2.0f, 3.0f));
-    const osg::Matrixf back = osg::Matrixf::translate(osg::Vec3f(4.0f, 5.0f, 6.0f));
+    const glm::mat4 swung = glm::translate(glm::mat4(1.0f), glm::vec3(1.0f, 2.0f, 3.0f));
+    const glm::mat4 back = glm::translate(glm::mat4(1.0f), glm::vec3(4.0f, 5.0f, 6.0f));
 
     const ReferenceWord::MovedEntry first = word.move(sLantern, swung, false);
     EXPECT_FALSE(first.mKnown);
@@ -122,14 +123,14 @@ TEST(RtxReferenceWordTest, aMoveIsOneEntryAReferenceAndKnownFromItsSecond) {
     EXPECT_EQ(first.mMoved.mTransform, swung);
     EXPECT_FALSE(first.mMoved.mAway);
     EXPECT_FALSE(first.mMoved.mHome.has_value());
-    first.mMoved.mHome = osg::Vec2i(3, 0);
+    first.mMoved.mHome = glm::ivec2(3, 0);
 
     EXPECT_FALSE(word.move(sCrate, swung, true).mKnown);
     const ReferenceWord::MovedEntry again = word.move(sLantern, back, true);
     EXPECT_TRUE(again.mKnown);
     EXPECT_EQ(again.mMoved.mTransform, back);
     EXPECT_TRUE(again.mMoved.mAway);
-    EXPECT_EQ(again.mMoved.mHome, osg::Vec2i(3, 0)) << "the home found at the first move";
+    EXPECT_EQ(again.mMoved.mHome, glm::ivec2(3, 0)) << "the home found at the first move";
 
     const std::span<ReferenceWord::Moved> moved = word.getMoved();
     ASSERT_EQ(moved.size(), 2u);

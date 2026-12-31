@@ -8,17 +8,17 @@
 #include <apps/openmw/mwrender/camera.hpp>
 #include <apps/openmw/mwrender/renderer.hpp>
 #include <apps/openmw/mwrender/renderingmanager.hpp>
+#include <components/convert/convert.hpp>
+#include <components/lua/finitevalues.hpp>
 #include <components/lua/luastate.hpp>
 #include <components/lua/utilpackage.hpp>
-#include <components/misc/convert.hpp>
-#include <components/misc/finitevalues.hpp>
 #include <components/settings/values.hpp>
 
 namespace MWLua {
 using CameraMode = MWRender::Camera::Mode;
 
 sol::table initCameraPackage(sol::state_view lua) {
-    using Misc::FiniteFloat;
+    using LuaUtil::FiniteFloat;
 
     MWRender::Camera* camera = MWBase::Environment::get().getWorld()->getCamera();
     MWRender::RenderingManager* renderingManager = MWBase::Environment::get().getWorld()->getRenderingManager();
@@ -44,8 +44,8 @@ sol::table initCameraPackage(sol::state_view lua) {
     api["allowCharacterDeferredRotation"] = [camera](bool v) { camera->allowCharacterDeferredRotation(v); };
     api["showCrosshair"] = [camera](bool v) { camera->showCrosshair(v); };
 
-    api["getTrackedPosition"] = [camera]() -> glm::vec3 { return Misc::Convert::toGlm(camera->getTrackedPosition()); };
-    api["getPosition"] = [camera]() -> glm::vec3 { return Misc::Convert::toGlm(camera->getPosition()); };
+    api["getTrackedPosition"] = [camera]() -> glm::vec3 { return Convert::toGlm(camera->getTrackedPosition()); };
+    api["getPosition"] = [camera]() -> glm::vec3 { return Convert::toGlm(camera->getPosition()); };
 
     // All angles are negated in order to make camera rotation consistent with objects rotation.
     // TODO: Fix the inconsistency of rotation direction in camera.cpp.
@@ -53,7 +53,7 @@ sol::table initCameraPackage(sol::state_view lua) {
     api["getYaw"] = [camera]() { return -camera->getYaw(); };
     api["getRoll"] = [camera]() { return -camera->getRoll(); };
 
-    api["setStaticPosition"] = [camera](const glm::vec3& pos) { camera->setStaticPosition(Misc::Convert::toOsg(pos)); };
+    api["setStaticPosition"] = [camera](const glm::vec3& pos) { camera->setStaticPosition(Convert::toOsg(pos)); };
     api["setPitch"] = [camera](const FiniteFloat v) {
         camera->setPitch(-v, true);
         if (camera->getMode() == CameraMode::ThirdPerson) {
@@ -71,25 +71,23 @@ sol::table initCameraPackage(sol::state_view lua) {
     api["setExtraYaw"] = [camera](const FiniteFloat v) { camera->setExtraYaw(-v); };
     api["setExtraRoll"] = [camera](const FiniteFloat v) { camera->setExtraRoll(-v); };
     api["setProjectionOffset"]
-        = [renderingManager](const glm::vec2& v) { renderingManager->setProjectionOffset(Misc::Convert::toOsg(v)); };
+        = [renderingManager](const glm::vec2& v) { renderingManager->setProjectionOffset(Convert::toOsg(v)); };
     api["getExtraPitch"] = [camera]() { return -camera->getExtraPitch(); };
     api["getExtraYaw"] = [camera]() { return -camera->getExtraYaw(); };
     api["getExtraRoll"] = [camera]() { return -camera->getExtraRoll(); };
     api["getProjectionOffset"]
-        = [renderingManager]() -> glm::vec2 { return Misc::Convert::toGlm(renderingManager->getProjectionOffset()); };
+        = [renderingManager]() -> glm::vec2 { return Convert::toGlm(renderingManager->getProjectionOffset()); };
 
     api["getThirdPersonDistance"] = [camera]() { return camera->getCameraDistance(); };
     api["setPreferredThirdPersonDistance"] = [camera](const FiniteFloat v) { camera->setPreferredCameraDistance(v); };
 
-    api["getFirstPersonOffset"]
-        = [camera]() -> glm::vec3 { return Misc::Convert::toGlm(camera->getFirstPersonOffset()); };
-    api["setFirstPersonOffset"]
-        = [camera](const glm::vec3& v) { camera->setFirstPersonOffset(Misc::Convert::toOsg(v)); };
+    api["getFirstPersonOffset"] = [camera]() -> glm::vec3 { return Convert::toGlm(camera->getFirstPersonOffset()); };
+    api["setFirstPersonOffset"] = [camera](const glm::vec3& v) { camera->setFirstPersonOffset(Convert::toOsg(v)); };
 
     api["getFocalPreferredOffset"]
-        = [camera]() -> glm::vec2 { return Misc::Convert::toGlm(camera->getFocalPointTargetOffset()); };
+        = [camera]() -> glm::vec2 { return Convert::toGlm(camera->getFocalPointTargetOffset()); };
     api["setFocalPreferredOffset"]
-        = [camera](const glm::vec2& v) { camera->setFocalPointTargetOffset(Misc::Convert::toOsg(v)); };
+        = [camera](const glm::vec2& v) { camera->setFocalPointTargetOffset(Convert::toOsg(v)); };
     api["getFocalTransitionSpeed"] = [camera]() { return camera->getFocalPointTransitionSpeed(); };
     api["setFocalTransitionSpeed"] = [camera](const FiniteFloat v) { camera->setFocalPointTransitionSpeed(v); };
     api["instantTransition"] = [camera]() { camera->instantTransition(); };
@@ -106,8 +104,7 @@ sol::table initCameraPackage(sol::state_view lua) {
     api["getViewDistance"] = [renderingManager]() { return renderingManager->getViewDistance(); };
     api["setViewDistance"] = [renderingManager](const FiniteFloat d) { renderingManager->setViewDistance(d, true); };
 
-    api["getViewTransform"]
-        = [camera]() { return LuaUtil::TransformM{ Misc::Convert::toGlm(camera->getViewMatrix()) }; };
+    api["getViewTransform"] = [camera]() { return LuaUtil::TransformM{ Convert::toGlm(camera->getViewMatrix()) }; };
 
     // Both viewport<->world helpers keep their math in osg (row-vector) and only convert
     // at the sol boundary; less risk of botching the projection algebra during the flip.
@@ -119,7 +116,7 @@ sol::table initCameraPackage(sol::state_view lua) {
         invertedViewMatrix.invert(camera->getViewMatrix());
         auto x = static_cast<float>(static_cast<double>(pos.x * 2 - 1) * aspect * fovTan);
         auto y = static_cast<float>(static_cast<double>(1 - pos.y * 2) * fovTan);
-        return Misc::Convert::toGlm(invertedViewMatrix.preMult(osg::Vec3f(x, y, -1)) - camera->getPosition());
+        return Convert::toGlm(invertedViewMatrix.preMult(osg::Vec3f(x, y, -1)) - camera->getPosition());
     };
 
     api["worldToViewportVector"] = [camera, renderingManager](glm::vec3 posIn) {
@@ -127,7 +124,7 @@ sol::table initCameraPackage(sol::state_view lua) {
         const std::int32_t width = frame.x();
         const std::int32_t height = frame.y();
 
-        const osg::Vec3f pos = Misc::Convert::toOsg(posIn);
+        const osg::Vec3f pos = Convert::toOsg(posIn);
         osg::Matrix windowMatrix
             = osg::Matrix::translate(1.0, 1.0, 1.0) * osg::Matrix::scale(0.5 * width, 0.5 * height, 0.5);
         osg::Vec3f vpCoords = pos * (camera->getViewMatrix() * camera->getProjectionMatrix() * windowMatrix);
@@ -138,7 +135,7 @@ sol::table initCameraPackage(sol::state_view lua) {
         // Set the z component to be distance from camera, in world space units
         vpCoords.z() = (pos - camera->getPosition()).length();
 
-        return Misc::Convert::toGlm(vpCoords);
+        return Convert::toGlm(vpCoords);
     };
 
     api["getFocusRay"] = []() { return MWBase::Environment::get().getWorld()->getFocusRay(); };

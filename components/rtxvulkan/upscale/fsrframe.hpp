@@ -8,7 +8,7 @@
 #include <components/rtx/shaders/camera.h>
 #include <components/rtxvulkan/shaders/shared/fsr.h>
 
-namespace Rtx {
+namespace RtxVulkan {
 /// What FSR 3.1.4's host keeps from one frame to the next and hands its passes: a port of the constant half of
 /// `ffx_fsr3upscaler.cpp`'s dispatch, with no device in it, so a test reads every number off it. The renderer's
 /// frame, in FSR's terms:
@@ -30,11 +30,11 @@ public:
         VkExtent2D mOutput{};
 
         /// The eye the trace sampled through, its jitter set: what the field of view is read off.
-        Shaders::Camera mCamera;
+        Rtx::Shaders::Camera mCamera;
 
         /// Where inside its pixel the frame before sampled, from the frame's sampling
         /// (`VisibilityConstants::mPreviousJitter`) and not kept here a second time.
-        Shaders::vec2 mPreviousJitter;
+        Rtx::Shaders::vec2 mPreviousJitter;
 
         /// `Reconstruction::mJitterPhases`: what the sequence the trace sampled from repeats
         /// after, which the state walks toward a step a frame.
@@ -84,4 +84,4 @@ private:
     std::uint32_t mParity = 1;
     bool mFresh = true;
 };
-} // namespace Rtx
+} // namespace RtxVulkan

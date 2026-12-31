@@ -4,20 +4,28 @@ add_subdirectory(supply)
 openmw_add_library(
     openmw-rtx-mirror-cells
     DEPENDS
+        openmw-common-containers
+        openmw-common-language
+        openmw-common-math
         openmw-components
-        openmw-rtx-shaders
-        openmw-rtx-common
-        openmw-rtx-containers
-        openmw-rtx-threads
-        openmw-rtx-image
+        openmw-rtx-base
+        openmw-threads
         openmw-rtx-scene
         openmw-rtx-frame
-        openmw-rtx-preprocess
         openmw-rtx-mirror-reading
         openmw-rtx-mirror-templates
         openmw-rtx-mirror-walk
         openmw-rtx-mirror-cells-read
         openmw-rtx-mirror-cells-supply
+        openmw-measures
+    PRIVATE_DEPENDS
+        openmw-rtx-image
+        openmw-rtx-preprocess
+        openmw-rtx-shaders
+        openmw-crash-notes
+        openmw-crashcatcher
+        openmw-debug
+        openmw-pixels
     SOURCES
         cellholds.cpp
         cellplacer.cpp

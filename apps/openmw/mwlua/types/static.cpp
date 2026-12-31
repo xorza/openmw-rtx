@@ -1,6 +1,6 @@
 #include <apps/openmw/mwlua/contentbindings.hpp>
 #include <components/esm3/loadstat.hpp>
-#include <components/misc/resourcehelpers.hpp>
+#include <components/resource/resourcehelpers.hpp>
 
 #include "types.hpp"
 #include "usertypeutil.hpp"
@@ -28,7 +28,7 @@ ESM::Static tableToStatic(const sol::table& rec) {
     auto stat = Types::initFromTemplate<ESM::Static>(rec);
 
     if (rec["model"] != sol::nil) {
-        stat.mModel = Misc::ResourceHelpers::meshPathForESM3(rec["model"].get<std::string_view>());
+        stat.mModel = Resource::meshPathForESM3(rec["model"].get<std::string_view>());
     }
 
     return stat;

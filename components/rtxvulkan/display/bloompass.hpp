@@ -12,7 +12,7 @@
 #include <components/rtxvulkan/pipeline/computepipeline.hpp>
 #include <components/rtxvulkan/shaders/shared/bloom.h>
 
-namespace Rtx {
+namespace RtxVulkan {
 class Device;
 class GpuTimer;
 
@@ -89,4 +89,4 @@ private:
     /// Finest first, each half the one before it. Empty until `resize`.
     std::vector<Image> mLevels;
 };
-} // namespace Rtx
+} // namespace RtxVulkan

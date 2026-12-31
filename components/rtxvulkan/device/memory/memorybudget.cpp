@@ -4,7 +4,7 @@
 #include <cstdint>
 #include <limits>
 
-namespace Rtx {
+namespace RtxVulkan {
 void MemoryBudget::reserveFrame(const VkDeviceSize bytes) {
     mThread.check();
     mFrameReserve = bytes;
@@ -82,25 +82,25 @@ VkDeviceSize MemoryBudget::contentCap(const VkDeviceSize transitBytes) const {
     return contentCapOf(terms(transitBytes));
 }
 
-MemoryReport MemoryBudget::report() const {
+Rtx::MemoryReport MemoryBudget::report() const {
     mThread.check();
-    MemoryReport out = mAllocator.reportHeaps();
+    Rtx::MemoryReport out = mAllocator.reportHeaps();
 
     // The limit and the system's bound laid over what the driver states, the bound over the video heap alone.
     if (mAllocator.hasBudget()) {
         for (std::uint32_t heap = 0; heap < out.mHeapCount; ++heap) {
-            HeapUse& use = out.mHeaps[heap];
+            Rtx::HeapUse& use = out.mHeaps[heap];
             use.mBudget = heap == mAllocator.getVideoHeap() ? heldTo(use.mBudget)
                                                             : std::min(use.mBudget, mLimit.value_or(use.mBudget));
         }
     }
 
     const std::uint32_t video = mAllocator.getVideoHeap();
-    out.mUses = MemoryUses{ .mFrame = mAllocator.getHeld(video, MemoryUse::Frame) + mHeldOutside,
+    out.mUses = Rtx::MemoryUses{ .mFrame = mAllocator.getHeld(video, MemoryUse::Frame) + mHeldOutside,
         .mFrameReserve = mFrameReserve,
         .mEssential = mAllocator.getHeld(video, MemoryUse::Essential),
         .mEssentialGrowth = mAllocator.getLargestOwed(),
         .mContent = mAllocator.getHeld(video, MemoryUse::Content) };
     return out;
 }
-} // namespace Rtx
+} // namespace RtxVulkan

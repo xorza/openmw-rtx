@@ -14,7 +14,7 @@
 #include <util/win/scoped_process_suspend.h>
 #include <util/win/termination_codes.h>
 
-#include <components/misc/windows.hpp>
+#include <components/platform/windows.hpp>
 
 #include "crashpadmonitorsystem.hpp"
 #include "crashsummary.hpp"

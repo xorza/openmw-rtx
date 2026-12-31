@@ -29,15 +29,15 @@
 #include <QtGlobal>
 #include <SDL3/SDL_video.h>
 
+#include <components/common/containers/menu.hpp>
 #include <components/dlss/dlss.hpp>
-#include <components/files/qtconversion.hpp>
-#include <components/misc/display.hpp>
-#include <components/misc/presentation.hpp>
+#include <components/framing/display.hpp>
+#include <components/framing/presentation.hpp>
 #include <components/platform/gpu.hpp>
-#include <components/rtx/options/menu.hpp>
-#include <components/rtx/options/upscale.hpp>
+#include <components/qtutil/filepath.hpp>
 #include <components/sdlutil/sdldisplay.hpp>
 #include <components/settings/values.hpp>
+#include <components/upscaling/upscaling.hpp>
 
 #include "sdlinit.hpp"
 
@@ -47,25 +47,25 @@ QString textOf(const std::string_view value) {
 }
 
 // In the context the .ui's own strings are translated in, which is where these came from
-constexpr std::array<Rtx::MenuLabel<Rtx::Upscale>, Rtx::sUpscaleMenu.size()> sUpscaleLabels{ {
-    { Rtx::Upscale::UltraPerformance, QT_TRANSLATE_NOOP("GraphicsPage", "Ultra Performance") },
-    { Rtx::Upscale::Performance, QT_TRANSLATE_NOOP("GraphicsPage", "Performance") },
-    { Rtx::Upscale::Balanced, QT_TRANSLATE_NOOP("GraphicsPage", "Balanced") },
-    { Rtx::Upscale::Quality, QT_TRANSLATE_NOOP("GraphicsPage", "Quality") },
-    { Rtx::Upscale::Native, QT_TRANSLATE_NOOP("GraphicsPage", "Native") },
+constexpr std::array<MenuLabel<Upscaling::Upscale>, Upscaling::sUpscaleMenu.size()> sUpscaleLabels{ {
+    { Upscaling::Upscale::UltraPerformance, QT_TRANSLATE_NOOP("GraphicsPage", "Ultra Performance") },
+    { Upscaling::Upscale::Performance, QT_TRANSLATE_NOOP("GraphicsPage", "Performance") },
+    { Upscaling::Upscale::Balanced, QT_TRANSLATE_NOOP("GraphicsPage", "Balanced") },
+    { Upscaling::Upscale::Quality, QT_TRANSLATE_NOOP("GraphicsPage", "Quality") },
+    { Upscaling::Upscale::Native, QT_TRANSLATE_NOOP("GraphicsPage", "Native") },
 } };
-static_assert(Rtx::followsMenu(sUpscaleLabels, Rtx::sUpscaleMenu));
+static_assert(Common::followsMenu(sUpscaleLabels, Upscaling::sUpscaleMenu));
 
-constexpr std::array<Rtx::MenuLabel<Rtx::UpscalerChoice>, Rtx::sUpscalerMenu.size()> sUpscalerLabels{ {
-    { Rtx::UpscalerChoice::Off, QT_TRANSLATE_NOOP("GraphicsPage", "Off") },
-    { Rtx::UpscalerChoice::Fsr, QT_TRANSLATE_NOOP("GraphicsPage", "AMD FSR 3.1") },
-    { Rtx::UpscalerChoice::Dlss, QT_TRANSLATE_NOOP("GraphicsPage", "NVIDIA DLSS") },
+constexpr std::array<MenuLabel<Upscaling::UpscalerChoice>, Upscaling::sUpscalerMenu.size()> sUpscalerLabels{ {
+    { Upscaling::UpscalerChoice::Off, QT_TRANSLATE_NOOP("GraphicsPage", "Off") },
+    { Upscaling::UpscalerChoice::Fsr, QT_TRANSLATE_NOOP("GraphicsPage", "AMD FSR 3.1") },
+    { Upscaling::UpscalerChoice::Dlss, QT_TRANSLATE_NOOP("GraphicsPage", "NVIDIA DLSS") },
 } };
-static_assert(Rtx::followsMenu(sUpscalerLabels, Rtx::sUpscalerMenu));
+static_assert(Common::followsMenu(sUpscalerLabels, Upscaling::sUpscalerMenu));
 
 template <class Enum>
-void addMenuItems(QComboBox* box, std::span<const Rtx::MenuLabel<Enum>> labels) {
-    for (const Rtx::MenuLabel<Enum>& label : labels) {
+void addMenuItems(QComboBox* box, std::span<const MenuLabel<Enum>> labels) {
+    for (const MenuLabel<Enum>& label : labels) {
         box->addItem(QCoreApplication::translate("GraphicsPage", label.mLabel));
     }
 }
@@ -84,7 +84,7 @@ Launcher::GraphicsPage::GraphicsPage(DlssLibrary::Folders dlss, QWidget* parent)
 
     mNetwork = new QNetworkAccessManager(this);
 
-    addMenuItems<Rtx::Upscale>(rayTracingUpscaleComboBox, sUpscaleLabels);
+    addMenuItems<Upscaling::Upscale>(rayTracingUpscaleComboBox, sUpscaleLabels);
     buildUpscalerItems();
     connect(
         rayTracingUpscalerComboBox, qOverload<std::int32_t>(&QComboBox::currentIndexChanged), this,
@@ -163,15 +163,17 @@ struct Launcher::GraphicsPage::DlssDownload {
 Launcher::GraphicsPage::~GraphicsPage() = default;
 
 void Launcher::GraphicsPage::buildUpscalerItems() {
-    mUpscalers = Rtx::offeredUpscalers(Platform::Gpu::has(Platform::Gpu::Vendor::Nvidia));
-    addMenuItems<Rtx::UpscalerChoice>(rayTracingUpscalerComboBox, std::span(sUpscalerLabels).first(mUpscalers.size()));
+    mUpscalers = Upscaling::offeredUpscalers(Platform::Gpu::has(Platform::Gpu::Vendor::Nvidia));
+    addMenuItems<Upscaling::UpscalerChoice>(
+        rayTracingUpscalerComboBox, std::span(sUpscalerLabels).first(mUpscalers.size())
+    );
     refreshDlssState();
 }
 
 void Launcher::GraphicsPage::refreshDlssState() {
     mDlssInstalled = DlssLibrary::installedIn(mDlssFolders);
 
-    if (std::ranges::find(mUpscalers, Rtx::UpscalerChoice::Dlss) == mUpscalers.end()) {
+    if (std::ranges::find(mUpscalers, Upscaling::UpscalerChoice::Dlss) == mUpscalers.end()) {
         downloadDlssButton->hide();
         dlssStatusLabel->hide();
         return;
@@ -188,7 +190,7 @@ void Launcher::GraphicsPage::refreshDlssState() {
 }
 
 void Launcher::GraphicsPage::setDlssItemEnabled(const bool enabled) {
-    const auto found = std::ranges::find(mUpscalers, Rtx::UpscalerChoice::Dlss);
+    const auto found = std::ranges::find(mUpscalers, Upscaling::UpscalerChoice::Dlss);
     if (found == mUpscalers.end()) {
         return;
     }
@@ -223,7 +225,7 @@ void Launcher::GraphicsPage::downloadDlss() {
     }
 
     const DlssLibrary::Download feature = DlssLibrary::download();
-    auto download = std::make_unique<DlssDownload>(feature, Files::pathToQString(directory / feature.mFileName));
+    auto download = std::make_unique<DlssDownload>(feature, QtUtil::pathToQString(directory / feature.mFileName));
     if (!download->mFile.open(QIODevice::WriteOnly)) {
         QMessageBox::critical(
             this, tr("Download DLSS"), tr("Could not save DLSS: %1").arg(download->mFile.errorString())
@@ -324,7 +326,7 @@ void Launcher::GraphicsPage::finishDlssDownload() {
     downloadDlssButton->hide();
     dlssStatusLabel->setText(tr("DLSS is installed."));
 
-    const auto found = std::ranges::find(mUpscalers, Rtx::UpscalerChoice::Dlss);
+    const auto found = std::ranges::find(mUpscalers, Upscaling::UpscalerChoice::Dlss);
     if (found != mUpscalers.end()) {
         rayTracingUpscalerComboBox->setCurrentIndex(
             static_cast<std::int32_t>(std::distance(mUpscalers.begin(), found))
@@ -387,12 +389,12 @@ bool Launcher::GraphicsPage::loadSettings() {
 
     // The list offers every mode the setting can hold
     rayTracingUpscaleComboBox->setCurrentIndex(
-        static_cast<std::int32_t>(Rtx::menuIndex(Rtx::sUpscaleMenu, Settings::rtx().mUpscale.get()).value())
+        static_cast<std::int32_t>(Common::menuIndex(Upscaling::sUpscaleMenu, Settings::rtx().mUpscale.get()).value())
     );
 
     // A kind the box does not list shows nothing chosen, and saving leaves the setting alone.
     const auto upscaler
-        = std::ranges::find(mUpscalers, Rtx::launcherUpscaler(Settings::rtx().mUpscaler.get(), mDlssInstalled));
+        = std::ranges::find(mUpscalers, Upscaling::launcherUpscaler(Settings::rtx().mUpscaler.get(), mDlssInstalled));
     rayTracingUpscalerComboBox->setCurrentIndex(
         upscaler != mUpscalers.end() ? static_cast<std::int32_t>(std::distance(mUpscalers.begin(), upscaler)) : -1
     );
@@ -411,16 +413,16 @@ bool Launcher::GraphicsPage::loadSettings() {
 
     // Native is the list's first item, and a side of nought in the settings
     const std::int32_t listed = resolutionComboBox->findText(resolution, Qt::MatchStartsWith);
-    switch (Misc::resolutionPickOf(osg::Vec2i(width, height), listed != -1)) {
-        case Misc::ResolutionPick::Native:
+    switch (Framing::resolutionPickOf(osg::Vec2i(width, height), listed != -1)) {
+        case Framing::ResolutionPick::Native:
             standardRadioButton->toggle();
             resolutionComboBox->setCurrentIndex(0);
             break;
-        case Misc::ResolutionPick::Listed:
+        case Framing::ResolutionPick::Listed:
             standardRadioButton->toggle();
             resolutionComboBox->setCurrentIndex(listed);
             break;
-        case Misc::ResolutionPick::Custom:
+        case Framing::ResolutionPick::Custom:
             customRadioButton->toggle();
             customWidthSpinBox->setValue(width);
             customHeightSpinBox->setValue(height);
@@ -446,8 +448,8 @@ void Launcher::GraphicsPage::saveSettings() {
     // Nothing chosen leaves the setting alone
     const std::int32_t chosenIndex = rayTracingUpscaleComboBox->currentIndex();
     if (chosenIndex >= 0) {
-        if (const std::optional<Rtx::Upscale> chosen
-            = Rtx::menuValue(Rtx::sUpscaleMenu, static_cast<std::size_t>(chosenIndex))) {
+        if (const std::optional<Upscaling::Upscale> chosen
+            = Common::menuValue(Upscaling::sUpscaleMenu, static_cast<std::size_t>(chosenIndex))) {
             Settings::rtx().mUpscale.set(*chosen);
         }
     }
@@ -456,7 +458,7 @@ void Launcher::GraphicsPage::saveSettings() {
         // A disabled entry can still be the model's current row after the library was removed;
         // writing `dlss` there would leave a configuration the game must refuse to start.
         Settings::rtx().mUpscaler.set(
-            Rtx::launcherUpscaler(mUpscalers[static_cast<std::size_t>(chosenUpscaler)], mDlssInstalled)
+            Upscaling::launcherUpscaler(mUpscalers[static_cast<std::size_t>(chosenUpscaler)], mDlssInstalled)
         );
     }
     if (rayTracingDistantLandSpinBox->value() != mLoadedDistantLandCells) {
@@ -464,10 +466,10 @@ void Launcher::GraphicsPage::saveSettings() {
     }
 
     // Native is the list's first item: what was typed into the custom sides is not what it saves.
-    const Misc::ResolutionPick pick = customRadioButton->isChecked() ? Misc::ResolutionPick::Custom
-        : resolutionComboBox->currentIndex() > 0                     ? Misc::ResolutionPick::Listed
-                                                                     : Misc::ResolutionPick::Native;
-    const osg::Vec2i picked = Misc::resolutionPicked(
+    const Framing::ResolutionPick pick = customRadioButton->isChecked() ? Framing::ResolutionPick::Custom
+        : resolutionComboBox->currentIndex() > 0                        ? Framing::ResolutionPick::Listed
+                                                                        : Framing::ResolutionPick::Native;
+    const osg::Vec2i picked = Framing::resolutionPicked(
         pick, resolutionComboBox->currentText().simplified().toStdString(),
         osg::Vec2i(customWidthSpinBox->value(), customHeightSpinBox->value())
     );
@@ -486,7 +488,7 @@ void Launcher::GraphicsPage::saveSettings() {
 QStringList Launcher::GraphicsPage::getAvailableResolutions(std::int32_t screen) {
     QStringList result;
     for (const SDLUtil::DisplayResolution& mode : SDLUtil::displayResolutions(SDLUtil::displayAt(screen))) {
-        result.append(QString::fromStdString(Misc::getResolutionText(mode.mWidth, mode.mHeight)));
+        result.append(QString::fromStdString(Framing::getResolutionText(mode.mWidth, mode.mHeight)));
     }
     return result;
 }
@@ -545,6 +547,6 @@ void Launcher::GraphicsPage::slotUpscalerChanged(std::int32_t index) {
     // Its value stays as it is, for when an upscaler is chosen again.
     rayTracingUpscaleComboBox->setEnabled(
         index < 0 || std::cmp_greater_equal(index, mUpscalers.size())
-        || mUpscalers[static_cast<std::size_t>(index)] != Rtx::UpscalerChoice::Off
+        || mUpscalers[static_cast<std::size_t>(index)] != Upscaling::UpscalerChoice::Off
     );
 }

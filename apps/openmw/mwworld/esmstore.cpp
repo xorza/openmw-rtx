@@ -23,6 +23,7 @@
 #include <vector>
 
 #include <apps/openmw/mwmechanics/spelllist.hpp>
+#include <components/common/containers/algorithm.hpp>
 #include <components/debug/debuglog.hpp>
 #include <components/esm/defs.hpp>
 #include <components/esm/esmcommon.hpp>
@@ -41,7 +42,6 @@
 #include <components/esmloader/load.hpp>
 #include <components/loadinglistener/loadinglistener.hpp>
 #include <components/lua/configuration.hpp>
-#include <components/misc/algorithm.hpp>
 
 #include "store.hpp"
 
@@ -559,7 +559,7 @@ void ESMStore::countAllCellRefsAndMarkKeys(ESM::ReadersCache& readers, Loading::
     std::ranges::stable_sort(refs, lessByRefNum);
     const auto equalByRefNum = [](const Ref& l, const Ref& r) { return l.mRefNum == r.mRefNum; };
     const auto forEachEffectiveRef = [&](auto&& fn) {
-        Misc::forEachUnique(refs.rbegin(), refs.rend(), equalByRefNum, [&](const Ref& value) {
+        Common::forEachUnique(refs.rbegin(), refs.rend(), equalByRefNum, [&](const Ref& value) {
             if (value.mRefID != deletedRefID) {
                 fn(value, refIDs[value.mRefID]);
             }

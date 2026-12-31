@@ -4,7 +4,7 @@
 
 #include <gtest/gtest.h>
 
-#include <components/misc/strings/conversion.hpp>
+#include <components/common/text/conversion.hpp>
 #include <components/toutf8/toutf8.hpp>
 
 namespace {
@@ -22,7 +22,7 @@ std::string readContent(const std::string& fileName) {
     file.exceptions(std::ios::failbit | std::ios::badbit);
     file.open(
         std::filesystem::path{ OPENMW_PROJECT_SOURCE_DIR } / "apps" / "components_tests" / "toutf8" / "data"
-        / Misc::StringUtils::stringToU8String(fileName)
+        / Common::stringToU8String(fileName)
     );
     std::stringstream buffer;
     buffer << file.rdbuf();

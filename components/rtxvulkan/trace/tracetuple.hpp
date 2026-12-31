@@ -7,7 +7,7 @@
 
 #include <components/rtx/shaders/gbuffer.h>
 
-namespace Rtx {
+namespace RtxVulkan {
 struct TraceSubject;
 
 /// Which kernel a tile's surfaces ask of a stage (`Shaders::STAGE_CLASS_*`, by value), in the order each asks
@@ -19,10 +19,10 @@ enum class StageClass : std::uint8_t {
     Relief,
 };
 
-static_assert(static_cast<std::uint32_t>(StageClass::Plain) == Shaders::STAGE_CLASS_PLAIN);
-static_assert(static_cast<std::uint32_t>(StageClass::Maps) == Shaders::STAGE_CLASS_MAPS);
-static_assert(static_cast<std::uint32_t>(StageClass::Relief) == Shaders::STAGE_CLASS_RELIEF);
-static_assert(static_cast<std::uint32_t>(StageClass::Relief) + 1 == Shaders::STAGE_CLASSES);
+static_assert(static_cast<std::uint32_t>(StageClass::Plain) == Rtx::Shaders::STAGE_CLASS_PLAIN);
+static_assert(static_cast<std::uint32_t>(StageClass::Maps) == Rtx::Shaders::STAGE_CLASS_MAPS);
+static_assert(static_cast<std::uint32_t>(StageClass::Relief) == Rtx::Shaders::STAGE_CLASS_RELIEF);
+static_assert(static_cast<std::uint32_t>(StageClass::Relief) + 1 == Rtx::Shaders::STAGE_CLASSES);
 
 /// What a trace can be told at compile time, and so what keys a kernel: whether it has a sea, and the most a
 /// surface of it asks. Each is only ever less than the whole where the shader's own test already answers no, so
@@ -47,20 +47,20 @@ struct TraceTuple {
 
     /// Which of a table's `sCount` entries this tuple is.
     constexpr std::uint32_t index() const {
-        return (mSea ? Shaders::STAGE_CLASSES : 0u) + static_cast<std::uint32_t>(mClass);
+        return (mSea ? Rtx::Shaders::STAGE_CLASSES : 0u) + static_cast<std::uint32_t>(mClass);
     }
 
     /// The tuple `index` is the entry of.
     static constexpr TraceTuple at(const std::uint32_t index) {
-        return TraceTuple{ .mSea = index >= Shaders::STAGE_CLASSES,
-            .mClass = static_cast<StageClass>(index % Shaders::STAGE_CLASSES) };
+        return TraceTuple{ .mSea = index >= Rtx::Shaders::STAGE_CLASSES,
+            .mClass = static_cast<StageClass>(index % Rtx::Shaders::STAGE_CLASSES) };
     }
 
     /// What a capture calls this tuple of `kernel`.
     std::string describe(std::string_view kernel) const;
 
-    static constexpr std::uint32_t sCount = 2 * Shaders::STAGE_CLASSES;
+    static constexpr std::uint32_t sCount = 2 * Rtx::Shaders::STAGE_CLASSES;
 
     friend bool operator==(const TraceTuple&, const TraceTuple&) = default;
 };
-} // namespace Rtx
+} // namespace RtxVulkan

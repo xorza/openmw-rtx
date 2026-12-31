@@ -6,7 +6,8 @@
 #include <string_view>
 #include <utility>
 
-#include <components/rtx/options/namedenum.hpp>
+#include <components/common/language/namedenum.hpp>
+#include <components/pixels/textureformat.hpp>
 
 namespace Rtx {
 /// What a texture's texels are: a colour, which the file holds display-encoded and the hardware decodes inside the
@@ -44,6 +45,11 @@ static_assert(sTextureEncodings.mNames.size() == sTextureEncodingCount);
 /// Whether `encoding`'s texels are display-encoded: a colour, converted or as it stands.
 inline constexpr bool isColour(const TextureEncoding encoding) {
     return encoding == TextureEncoding::Colour || encoding == TextureEncoding::ConvertedColour;
+}
+
+/// How the bytes of a texture read as `encoding` stand for light.
+inline constexpr Pixels::Transfer transferOf(const TextureEncoding encoding) {
+    return isColour(encoding) ? Pixels::Transfer::Srgb : Pixels::Transfer::Linear;
 }
 
 /// Whether a slot of `encoding` is made of two files: a classic pair's.

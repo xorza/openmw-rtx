@@ -5,8 +5,8 @@
 #include <string>
 #include <system_error>
 
+#include <components/common/language/result.hpp>
 #include <components/files/istreamptr.hpp>
-#include <components/misc/result.hpp>
 #include <components/platform/filestat.hpp>
 
 namespace VFS {

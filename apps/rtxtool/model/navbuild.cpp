@@ -4,6 +4,7 @@
 #include <span>
 
 #include <apps/rtxtool/instruments/jsontext.hpp>
+#include <components/common/bytes/mebibytes.hpp>
 
 namespace RtxTool {
 namespace {
@@ -70,9 +71,7 @@ std::string describeBuild(const NavBuild& build) {
             sPlaceNames[i], kind.mCount, shareOf(kind.mSum, places.mSum), kind.mMedian, kind.mP99, kind.mMost
         );
     }
-    text += std::format(
-        "{} meshes, {:.1f} MiB stored\n", meshes.mCount, static_cast<double>(build.mStoredBytes) / (1024.0 * 1024.0)
-    );
+    text += std::format("{} meshes, {:.1f} MiB stored\n", meshes.mCount, Common::mebibytes(build.mStoredBytes));
     for (std::size_t i = 0; i < build.mMeshes.size(); ++i) {
         const NavSpread& kind = build.mMeshes[i];
         text += std::format(

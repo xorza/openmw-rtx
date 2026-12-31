@@ -3,16 +3,16 @@
 #include <cstdint>
 #include <span>
 
-#include <osg/Vec3f>
-#include <osg/Vec4f>
+#include <glm/vec3.hpp>
+#include <glm/vec4.hpp>
 
 namespace Rtx {
 /// One vertex of a debug line or triangle: where, about the frame's origin (`SceneOrigin::about`) as the
 /// frame's own eye is, and what colour — with its alpha, display-referred, as the game's own debug drawers
 /// paint them.
 struct DebugVertex {
-    osg::Vec3f mPosition;
-    osg::Vec4f mColour;
+    glm::vec3 mPosition;
+    glm::vec4 mColour;
 
     /// The part of the alpha left where the world stands in front: nought for what a wall hides whole.
     float mHidden = 0.0f;
@@ -26,7 +26,7 @@ struct DebugMesh {
     std::uint64_t mId = 0;
 
     /// Where the space its vertices are laid in begins, about the frame's origin.
-    osg::Vec3f mAt;
+    glm::vec3 mAt;
 
     /// The lines' vertices, `mLineCount` of them, and the triangles' after them.
     std::span<const DebugVertex> mVertices;

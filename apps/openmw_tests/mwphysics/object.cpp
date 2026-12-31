@@ -5,6 +5,7 @@
 #include <BulletCollision/CollisionDispatch/btCollisionObject.h>
 #include <BulletCollision/CollisionShapes/btBoxShape.h>
 #include <LinearMath/btVector3.h>
+#include <glm/vec3.hpp>
 #include <osg/Quat>
 #include <osg/Vec3d>
 
@@ -14,6 +15,7 @@
 #include <apps/openmw/mwphysics/object.hpp>
 #include <apps/openmw/mwworld/livecellref.hpp>
 #include <apps/openmw/mwworld/ptr.hpp>
+#include <components/convert/convert.hpp>
 #include <components/esm3/cellref.hpp>
 #include <components/esm3/loadstat.hpp>
 #include <components/resource/bulletshape.hpp>
@@ -31,7 +33,7 @@ TEST(PhysicsObjectTest, anObjectCollidesAtItsReferencesPlace) {
     ESM::CellRef cellRef;
     cellRef.blank();
     MWWorld::LiveCellRef<ESM::Static> reference(cellRef, &record);
-    const Misc::WorldPosition place(Testing::FarRoom::start() + osg::Vec3d(0.0, 500.0, 0.0));
+    const Measures::WorldPosition place(Convert::toGlm(Testing::FarRoom::start() + osg::Vec3d(0.0, 500.0, 0.0)));
     reference.mData.setWorldPosition(place);
 
     Testing::FarRoom room;
@@ -45,7 +47,7 @@ TEST(PhysicsObjectTest, anObjectCollidesAtItsReferencesPlace) {
     EXPECT_EQ(made, btVector3(place.x(), place.y(), place.z()));
     EXPECT_EQ(object.getTransform().getOrigin(), made);
 
-    const Misc::WorldPosition moved = place + osg::Vec3d(1.0 / 64.0, 0.0, 0.0);
+    const Measures::WorldPosition moved = place + glm::dvec3(1.0 / 64.0, 0.0, 0.0);
     reference.mData.setWorldPosition(moved);
     ASSERT_EQ(reference.mData.getPosition().pos[0], static_cast<float>(place.x()));
     object.updatePosition();

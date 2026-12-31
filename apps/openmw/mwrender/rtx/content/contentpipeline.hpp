@@ -6,7 +6,7 @@
 #include <memory>
 #include <optional>
 
-#include <components/rtx/containers/bufferpool.hpp>
+#include <components/common/containers/bufferpool.hpp>
 #include <components/rtx/mirror/reading/modelderivation.hpp>
 #include <components/rtx/preprocess/imagederivation.hpp>
 #include <components/rtx/preprocess/passkit/contentstats.hpp>
@@ -70,7 +70,7 @@ private:
 
     /// **What the made chains are read into** (`Rtx::TextureHands::sPoolBytes`): ahead of the hands, which hold
     /// its buffers, as this is ahead of residency, whose arrivals do.
-    Rtx::BufferPool mTexelPool{ Rtx::TextureHands::sPoolBytes };
+    BufferPool mTexelPool{ Rtx::TextureHands::sPoolBytes };
 
     /// The content's derived data kept across sessions, or null. First of what asks it, so its going finishes
     /// what they handed it to write.

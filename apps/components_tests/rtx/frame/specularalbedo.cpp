@@ -5,7 +5,7 @@
 
 #include <gtest/gtest.h>
 
-#include <osg/Vec2f>
+#include <glm/vec2.hpp>
 
 #include <apps/components_tests/rtx/support/lobeintegrals.hpp>
 #include <components/rtx/frame/specularalbedo.hpp>
@@ -21,7 +21,7 @@ std::uint32_t firstColumnFrom(float cosine) {
 
 /// The fit Ray Tracing Gems chapter 32 made to a split-sum table, as its scale on the
 /// reflectance at normal incidence and its bias before the green's gate.
-osg::Vec2f splitSumFit(float alpha, float cosine) {
+glm::vec2 splitSumFit(float alpha, float cosine) {
     const float x[4] = { 1.0f, cosine, cosine * cosine, cosine * cosine * cosine };
     const float y[4] = { 1.0f, alpha, alpha * alpha, alpha * alpha * alpha };
 
@@ -34,7 +34,7 @@ osg::Vec2f splitSumFit(float alpha, float cosine) {
         + (9.04401f * x[0] - 16.3174f * x[2] + 9.22949f * x[3]) * y[1]
         + (5.56589f * x[0] + 19.7886f * x[2] - 20.2123f * x[3]) * y[3];
 
-    return osg::Vec2f(std::max(0.0f, scaleOver / scaleUnder), std::max(0.0f, biasOver / biasUnder));
+    return glm::vec2(std::max(0.0f, scaleOver / scaleUnder), std::max(0.0f, biasOver / biasUnder));
 }
 
 /// **The table is the integral of the lobe the shader draws**, against a quadrature that shares nothing
@@ -50,11 +50,11 @@ TEST(RtxSpecularAlbedoTest, theTableIsTheIntegralOfTheLobe) {
         for (const std::uint32_t column : { 4u, 21u, 42u, 63u }) {
             const float roughness = Shaders::specularTableRoughness(row);
             const float cosine = Shaders::specularTableCosine(column);
-            const osg::Vec2f read = specularAlbedoAt(cosine, roughness);
-            const osg::Vec2f expected = Testing::lobeIntegrals(cosine, roughness);
+            const glm::vec2 read = specularAlbedoAt(cosine, roughness);
+            const glm::vec2 expected = Testing::lobeIntegrals(cosine, roughness);
 
-            EXPECT_NEAR(read.x(), expected.x(), 5e-4) << "climbing at " << cosine << ' ' << roughness;
-            EXPECT_NEAR(read.y(), expected.y(), 5e-4) << "whole at " << cosine << ' ' << roughness;
+            EXPECT_NEAR(read.x, expected.x, 5e-4) << "climbing at " << cosine << ' ' << roughness;
+            EXPECT_NEAR(read.y, expected.y, 5e-4) << "whole at " << cosine << ' ' << roughness;
         }
     }
 }
@@ -67,10 +67,10 @@ TEST(RtxSpecularAlbedoTest, theTableIsTheIntegralOfTheLobe) {
 TEST(RtxSpecularAlbedoTest, theSmoothestLobeIsAMirror) {
     for (std::uint32_t column = firstColumnFrom(0.2f); column < Shaders::SPECULAR_TABLE_SIZE; ++column) {
         const float cosine = Shaders::specularTableCosine(column);
-        const osg::Vec2f read = specularAlbedoAt(cosine, Shaders::specularTableRoughness(0));
+        const glm::vec2 read = specularAlbedoAt(cosine, Shaders::specularTableRoughness(0));
 
-        EXPECT_NEAR(read.x(), std::pow(1.0f - cosine, 5.0f), 2.5e-4) << cosine;
-        EXPECT_NEAR(read.y(), 1.0f, 2.5e-4) << cosine;
+        EXPECT_NEAR(read.x, std::pow(1.0f - cosine, 5.0f), 2.5e-4) << cosine;
+        EXPECT_NEAR(read.y, 1.0f, 2.5e-4) << cosine;
     }
 }
 
@@ -84,11 +84,11 @@ TEST(RtxSpecularAlbedoTest, theRayTracingGemsFitLandsNearTheTableAwayFromGrazing
         for (std::uint32_t column = firstColumnFrom(0.5f); column < Shaders::SPECULAR_TABLE_SIZE; ++column) {
             const float roughness = Shaders::specularTableRoughness(row);
             const float cosine = Shaders::specularTableCosine(column);
-            const osg::Vec2f read = specularAlbedoAt(cosine, roughness);
-            const osg::Vec2f fitted = splitSumFit(roughness * roughness, cosine);
+            const glm::vec2 read = specularAlbedoAt(cosine, roughness);
+            const glm::vec2 fitted = splitSumFit(roughness * roughness, cosine);
 
-            EXPECT_NEAR(fitted.x(), read.y() - read.x(), 0.06) << "scale at " << cosine << ' ' << roughness;
-            EXPECT_NEAR(fitted.y(), read.x(), 0.06) << "bias at " << cosine << ' ' << roughness;
+            EXPECT_NEAR(fitted.x, read.y - read.x, 0.06) << "scale at " << cosine << ' ' << roughness;
+            EXPECT_NEAR(fitted.y, read.x, 0.06) << "bias at " << cosine << ' ' << roughness;
         }
     }
 }

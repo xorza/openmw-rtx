@@ -10,14 +10,14 @@
 #include <apps/openmw/mwrender/landmanager.hpp>
 #include <apps/openmw/mwrender/renderer.hpp>
 #include <components/debug/debuglog.hpp>
+#include <components/debug/framestats.hpp>
+#include <components/files/pathhelpers.hpp>
 #include <components/loadinglistener/reporter.hpp>
-#include <components/misc/constants.hpp>
-#include <components/misc/framestats.hpp>
-#include <components/misc/pathhelpers.hpp>
-#include <components/misc/resourcehelpers.hpp>
+#include <components/measures/constants.hpp>
 #include <components/resource/bulletshapemanager.hpp>
 #include <components/resource/cachebudget.hpp>
 #include <components/resource/keyframemanager.hpp>
+#include <components/resource/resourcehelpers.hpp>
 #include <components/resource/resourcesystem.hpp>
 #include <components/resource/scenemanager.hpp>
 #include <components/terrain/view.hpp>
@@ -111,15 +111,15 @@ public:
 
             try {
                 const VFS::Manager& vfs = *mSceneManager->getVFS();
-                mesh = Misc::ResourceHelpers::correctMeshPath(path);
-                mesh = Misc::ResourceHelpers::correctActorModelPath(mesh, &vfs);
+                mesh = Resource::correctMeshPath(path);
+                mesh = Resource::correctActorModelPath(mesh, &vfs);
 
                 if (!vfs.exists(mesh)) {
                     continue;
                 }
 
                 constexpr VFS::Path::ExtensionView nif("nif");
-                if (Misc::getFileName(mesh).starts_with('x') && mesh.extension() == nif) {
+                if (Files::getFileName(mesh).starts_with('x') && mesh.extension() == nif) {
                     kfname = mesh;
                     constexpr VFS::Path::ExtensionView kf("kf");
                     kfname.changeExtension(kf);
@@ -449,7 +449,7 @@ void CellPreloader::clearAllTasks() {
     mPreloadCells.clear();
 }
 
-void CellPreloader::reportStats(std::uint32_t frameNumber, Misc::FrameStats& stats) const {
+void CellPreloader::reportStats(std::uint32_t frameNumber, Debug::FrameStats& stats) const {
     stats.setAttribute(frameNumber, "CellPreloader Count", static_cast<double>(mPreloadCells.size()));
     stats.setAttribute(frameNumber, "CellPreloader Added", static_cast<double>(mAdded));
     stats.setAttribute(frameNumber, "CellPreloader Evicted", static_cast<double>(mEvicted));

@@ -7,10 +7,10 @@
 
 #include <vulkan/vulkan_core.h>
 
-#include <components/misc/bytebuffer.hpp>
+#include <components/common/bytes/bytebuffer.hpp>
 #include <components/rtxvulkan/device/diagnostics/pipelinecache.hpp>
 
-namespace Rtx {
+namespace RtxVulkan {
 namespace {
 /// **A cache that grows while it is read is asked again, and the last short answer is kept**: other threads
 /// compile into the cache between the size and the bytes, the driver answers `VK_INCOMPLETE` with as much as
@@ -46,20 +46,20 @@ TEST(RtxPipelineCacheBlobTest, aGrowingCacheIsAskedAgainAndItsLastShortAnswerKep
     };
 
     Driver still;
-    const std::optional<Misc::ByteBuffer> atOnce = PipelineCache::readBlob(readOf(still));
+    const std::optional<ByteBuffer> atOnce = PipelineCache::readBlob(readOf(still));
     ASSERT_TRUE(atOnce.has_value());
     EXPECT_EQ(atOnce->size(), 8u);
     EXPECT_EQ(still.mReads, 1u);
 
     Driver growing{ .mGrows = 2 };
-    const std::optional<Misc::ByteBuffer> third = PipelineCache::readBlob(readOf(growing));
+    const std::optional<ByteBuffer> third = PipelineCache::readBlob(readOf(growing));
     ASSERT_TRUE(third.has_value());
     EXPECT_EQ(third->size(), 16u);
     EXPECT_EQ(growing.mReads, 3u);
     EXPECT_EQ(std::ranges::count(*third, std::byte{ 0x5A }), 16);
 
     Driver endless{ .mGrows = 100 };
-    const std::optional<Misc::ByteBuffer> shortest = PipelineCache::readBlob(readOf(endless));
+    const std::optional<ByteBuffer> shortest = PipelineCache::readBlob(readOf(endless));
     ASSERT_TRUE(shortest.has_value());
     EXPECT_EQ(endless.mReads, PipelineCache::sReadTries);
     EXPECT_EQ(shortest->size(), 8u + 4u * (PipelineCache::sReadTries - 1))
@@ -77,4 +77,4 @@ TEST(RtxPipelineCacheBlobTest, aGrowingCacheIsAskedAgainAndItsLastShortAnswerKep
     EXPECT_EQ(asked, 2u) << "a refusal asked again";
 }
 } // namespace
-} // namespace Rtx
+} // namespace RtxVulkan

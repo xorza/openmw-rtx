@@ -1,14 +1,15 @@
 #ifndef OPENMW_COMPONENTS_RTXVULKAN_SHADERS_SHARED_SPRITELIGHT_H
 #define OPENMW_COMPONENTS_RTXVULKAN_SHADERS_SHARED_SPRITELIGHT_H
 
-#include <components/rtx/shaders/hosttypes.h>
 #include <components/rtx/shaders/portable.h>
+
+#include "hosttypes.h"
 
 // The sprite light bake's dispatch: what `spritelight.comp` is told about the level it bakes.
 // `Rtx::SpriteLightTexture` says what the bake is and why.
 
 #ifdef RTX_HOST
-namespace Rtx::Shaders {
+namespace RtxVulkan::Shaders {
 #endif
 
 /// Where `spritelight.comp` binds what it reads and writes in set 0, and how many there are.

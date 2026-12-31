@@ -34,7 +34,7 @@ resolves by keeping the seam.
 
 - The optimizer merges in child order, not address order.
 - An exterior map tile keeps its land where the quad tree has not built the chunk yet.
-- `[Video] resolution x/y` is what both renderers draw at, scaled into the window (`Misc::Presentation`). An upstream
+- `[Video] resolution x/y` is what both renderers draw at, scaled into the window (`Framing::Presentation`). An upstream
   settings file's window size moves to the window at the first start; `Settings::Manager::load` runs its migrations on
   every config folder's file, as the harness reads the player's under its own.
 
@@ -77,7 +77,8 @@ Accessors, stamps and hooks on state upstream already keeps:
   (`Loading::Listener::setNote`) and its label in six languages.
 - `SceneManager::setModelPrograms`, so a renderer that compiles no GLSL loads models without programs; `letGo` and
   `removeFromCache`, so the preparation lets a model go with the last job that reads it.
-- `components/settings` names the core's `Upscale` and `MAX_BOUNCE_RAYS`, from two libraries that link nothing back.
+- `components/settings`, the launcher and the settings window name the upscaler's choice and mode out of
+  `components/upscaling`, a library that links nothing back.
 - Both grounds agree on the terrain's height, solved in double. `Platform::init` tunes the heap too.
   `components/platform/filestdio.cpp`, for a system the fork does not build for, is deleted.
 
@@ -143,8 +144,8 @@ old place. Its files that hold behaviour stay off the kept-deleted list for that
 - **What stands in a cell is asked of one place**, as the preparation needs it for a cell that is not loaded:
   `Class::getCollisionType` in place of the `insertObjectPhysics` overrides, `mwphysics/objectcollision`,
   `mwphysics/actorshape` and `mwworld/navigatorcontent`.
-- Its threads run at the normal priority, where upstream lowers them to idle. `Misc::runInParallel`, the shared runner
-  of batches, was the ray tracer's.
+- Its threads run at the normal priority, where upstream lowers them to idle. `Threads::runInParallel`, the shared
+  runner of batches, was the ray tracer's.
 
 Mended with it, all candidates for upstream:
 
@@ -167,7 +168,7 @@ Mended with it, all candidates for upstream:
 Two runs of one seed must draw the same frames (`./omw repeat`), and each of these broke it:
 
 - the wind on a paused frame, held as upstream holds the thunder;
-- `osgParticle::BoxPlacer`, whose `rand` NVIDIA's driver also draws from: `NifOsg::BoxPlacer` draws from `Misc::Rng`;
+- `osgParticle::BoxPlacer`, whose `rand` NVIDIA's driver also draws from: `NifOsg::BoxPlacer` draws from `Common::Rng`;
 - `CopyRigVisitor`, which added a skinned part's pieces by address (a candidate for upstream);
 - the optimizer, which merged only what shared one state object, not what held the same (`LessStateContent`);
 - `Scene::CellStoreCollection`, now a `std::vector` in load order (a candidate for upstream);
@@ -182,7 +183,7 @@ Two runs of one seed must draw the same frames (`./omw repeat`), and each of the
 - A crash note (`Crash::NoteScope`) says what a model's load, a save's load and a cell change were doing.
 - The fatal error box reads `OPENMW_CRASH_DIALOG` and shows after the error is logged: under a harness it waited for a
   click with nothing in the log.
-- `Debug::setupLogging` takes the configured user data folder, for every program's reports and not the game's alone.
+- `Startup::setupLogging` takes the configured user data folder, for every program's reports and not the game's alone.
 - `OPENMW_RECAST_MAX_LOG_LEVEL` goes: `OPENMW_DEBUG_LEVEL` shows the navigator's log too.
 - `crash hang seconds` sets the hang watch's limit, for a machine whose loads outlast it.
 
@@ -215,7 +216,7 @@ Two runs of one seed must draw the same frames (`./omw repeat`), and each of the
   goes.
 - A no-break space is drawn as a space in the game's bitmap fonts: the Russian font holds a letter in its slot, so a
   percentage read "120á".
-- **The launcher's look** (`docs/look.md`): `Platform::Application` dresses it and the wizard, with icons drawn from
+- **The launcher's look** (`docs/look.md`): `QtUtil::Application` dresses it and the wizard, with icons drawn from
   Lucide in place of Oxygen's. Upstream's Windows dark mode goes, with its style sheets. The launcher's window has no
   minimum of its own, and the content selector's game list takes a third of its row.
 - **The launcher downloads DLSS** into `getUserLocalDataPath`: NVIDIA's library is the player's to install.
@@ -237,10 +238,11 @@ Those upstream has an issue for:
 - A digit typed on the keypad also moved the slider under the pointer (#8552).
 - **Far from the world's origin a body walked on a float's grid, and at a speed rounded to it** (#4175,
   `docs/research/2026-12-05-a-far-land-on-a-float-grid.md`), and so did an object a script moved. A place is a double
-  from the physics to the scene node, in a type of its own (`Misc::WorldPosition`), as an `osg::Vec3d` becomes a `Vec3f`
-  with no line saying so. `RefData` owns it, and `ESM::Position` is narrowed from it in one setter. Cost: a merged call
-  of `moveObject` takes the wrapping, `Misc::WorldPosition(pos.asVec3())`; upstream's move to glm (!5795) conflicts; and
-  `SceneUtil::writeScene` writes positions as doubles.
+  from the physics to the scene node, in a type of its own (`Measures::WorldPosition`), as an `osg::Vec3d` becomes a
+  `Vec3f` with no line saying so. `RefData` owns it, and `ESM::Position` is narrowed from it in one setter. It holds
+  glm's vector, which upstream is moving to as well (!5795, !5959), so 23 of upstream's files convert where they meet it
+  through `Convert`, until their own vectors are glm's. Cost: a merged call of `moveObject` takes the wrapping,
+  `Measures::WorldPosition(Convert::toGlm(pos.asVec3()))`, and `SceneUtil::writeScene` writes positions as doubles.
 
 The world:
 
@@ -277,9 +279,10 @@ Files and parsing:
 - `BSAFile::addFile` ruined the archive, or never returned, on a failed stream, an offset past 4 GiB or an empty entry.
 - OSG's COLLADA reader ran past the model into the heap, as it parses its stream as a C string. A COLLADA rig is copied
   with its state set shared, where a deep copy read past an image's buffer on Windows.
-- `Misc::StringUtils::toNumeric` refuses `inf` and `nan`, and `1.5x` and `0x10`, which Clang's stream took.
+- `Common::toNumeric` refuses `inf` and `nan`, and `1.5x` and `0x10`, which Clang's stream took.
 - A post-processing integer is held to `int`'s range before its conversion, as Clang folded the later check away.
-- `extern/Base64`, which read past its table, and `extern/smhasher` are `Misc::decodeBase64` and `Misc::murmurHash3`.
+- `extern/Base64`, which read past its table, and `extern/smhasher` are `Settings::decodeBase64` and
+  `Common::murmurHash3`.
 - The path of the executable was taken from a failed `read_symlink`.
 - The log's listener was replaced with no lock while other threads logged through it.
 - An event type logged in hex left every later number in hex.
@@ -296,10 +299,23 @@ conflict stays where the edits overlap.
   named by `omw lint pragmas`.
 - **`.clang-tidy` over upstream's code too**, its naming kept. Past the mechanical: enums given a zero
   (`ESM::AI_None`), flag enums typed `std::uint32_t`, `std::ranges` in place of one-use comparators,
-  `Platform::userHome` for `getpwuid`, `Misc::ScalableIcon`'s copy registered as the original is, and
+  `Platform::userHome` for `getpwuid`, `QtUtil::ScalableIcon`'s copy registered as the original is, and
   `openmw-iniimporter` without its own `wmain`. Cost: upstream code a merge brings that the checks refuse.
 - **Every conditional the pinned set and the compiler floors decide is unwrapped**: older FFmpeg, Bullet, Qt and MSVC,
   32-bit Windows, GCC's workarounds, and the rasterizer's multiview, GLES and OSG 3.6.5 branches.
+- **What is general stands in `components/common`** and no longer in `components/misc`, its types spelled bare and its
+  functions with `Common::`. `driver/renames.py` names every file and name that moved, and the merge reads upstream
+  through it. It names no library: `rotateVec2f` and `getVectorToLine` lose their OSG overloads, their seven callers
+  converting, and `format` refuses whatever is no scalar in place of MyGUI's string by name. Cost: a comment of
+  upstream's keeps the old name.
+- **What else was in `components/misc` is with its subject**, by the same table, and the folder is gone: its helpers of
+  one subsystem or one owner went to each, and `threads`, `measures` and `framing` are new. What Qt needs of the
+  components is `components/qtutil`, out of `files`, `vfs`, `l10n` and `misc`, as a folder is one library's. Gone, as
+  nothing used them: `strongtypedef`, `typetraits` and `progressreporter`; and `utf8qtextstream`, which asked of
+  `QTextStream` what is its default in Qt 6.
+- **The log, the files and the virtual file system stand below the content loader**, a library each. So what a program
+  starts with left `debug` for `components/startup`, the OpenGL debugging and drawing for `sceneutil`, and the archives
+  `vfs` for `bsa`.
 - **No system branch outside `components/platform`**: `Files::LinuxPath` and `Files::WindowsPath` are one
   `Files::TargetPath`, and `WinMain` stands in `mainwin32.cpp`.
 - Macros became functions or templates, and the vendored OpenAL Soft and GL headers the set's.

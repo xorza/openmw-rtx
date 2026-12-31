@@ -25,8 +25,8 @@
 #include <optional>
 #include <span>
 
+#include <glm/vec3.hpp>
 #include <osg/Vec2i>
-#include <osg/Vec3f>
 
 #include <components/nav/types/areatype.hpp>
 #include <components/nav/types/flags.hpp>
@@ -37,8 +37,8 @@
 namespace Nav {
 /// A way from one place to another that the ground does not show: one way, and searched as a polygon of two corners.
 struct GraphConnection {
-    osg::Vec3f mStart;
-    osg::Vec3f mEnd;
+    glm::vec3 mStart;
+    glm::vec3 mEnd;
     AreaType mArea = AreaType_null;
 };
 
@@ -48,8 +48,8 @@ struct GraphTileSource {
     osg::Vec2i mPlace;
 
     /// The box it lies in.
-    osg::Vec3f mMin;
-    osg::Vec3f mMax;
+    glm::vec3 mMin;
+    glm::vec3 mMax;
 
     /// Of the voxels `mVertices` are told in.
     float mCellSize = 0;
@@ -165,15 +165,15 @@ struct GraphTreeNode {
 
 /// The corners of a polygon.
 struct GraphOutline {
-    std::array<osg::Vec3f, GraphPolygon::sCornersMost> mPlaces;
+    std::array<glm::vec3, GraphPolygon::sCornersMost> mPlaces;
     std::size_t mCount = 0;
 
-    std::span<const osg::Vec3f> get() const { return std::span(mPlaces).first(mCount); }
+    std::span<const glm::vec3> get() const { return std::span(mPlaces).first(mCount); }
 };
 
 /// A place on a polygon.
 struct PlaceOnPolygon {
-    osg::Vec3f mPlace;
+    glm::vec3 mPlace;
 
     /// Whether what it is nearest to is over the polygon, or under it.
     bool mIsOver = false;
@@ -182,7 +182,7 @@ struct PlaceOnPolygon {
 /// The polygon of a tile that is nearest to a place.
 struct NearestPolygon {
     std::uint32_t mPolygon = 0;
-    osg::Vec3f mPlace;
+    glm::vec3 mPlace;
     float mDistanceSquared = 0;
 };
 
@@ -195,9 +195,9 @@ public:
 
     const osg::Vec2i& getPlace() const { return mPlace; }
 
-    const osg::Vec3f& getMin() const { return mMin; }
+    const glm::vec3& getMin() const { return mMin; }
 
-    const osg::Vec3f& getMax() const { return mMax; }
+    const glm::vec3& getMax() const { return mMax; }
 
     float getClimb() const { return mClimb; }
 
@@ -206,7 +206,7 @@ public:
     /// The ground's, and after them one for each of `getConnections`.
     std::span<const GraphPolygon> getPolygons() const { return mPolygons; }
 
-    std::span<const osg::Vec3f> getVertices() const { return mVertices; }
+    std::span<const glm::vec3> getVertices() const { return mVertices; }
 
     std::span<const GraphConnection> getConnections() const { return mConnections; }
 
@@ -215,23 +215,23 @@ public:
     const GraphLink& getLink(const std::uint32_t link) const { return mLinks[link]; }
 
     /// A corner of a polygon.
-    const osg::Vec3f& getCorner(const GraphPolygon& polygon, const std::size_t corner) const {
+    const glm::vec3& getCorner(const GraphPolygon& polygon, const std::size_t corner) const {
         return mVertices[polygon.mVertices[corner]];
     }
 
     /// A corner of a triangle of `polygon`'s.
-    const osg::Vec3f& getCorner(std::uint32_t polygon, const GraphTriangle& triangle, std::size_t corner) const;
+    const glm::vec3& getCorner(std::uint32_t polygon, const GraphTriangle& triangle, std::size_t corner) const;
 
     GraphOutline getOutline(const GraphPolygon& polygon) const;
 
-    PlaceOnPolygon getNearestOn(std::uint32_t polygon, const osg::Vec3f& place) const;
+    PlaceOnPolygon getNearestOn(std::uint32_t polygon, const glm::vec3& place) const;
 
     /// The nearest of the ground's polygons that `include` opens and whose boxes come within `reach` of `place`. None
     /// where the square of its distance is not under `distanceSquaredMost`. One that `place` is over or under is as
     /// near as the step to it is higher than a walker's.
     std::optional<NearestPolygon> findNearest(
-        const osg::Vec3f& place,
-        const osg::Vec3f& reach,
+        const glm::vec3& place,
+        const glm::vec3& reach,
         Flags include,
         float distanceSquaredMost
     ) const;
@@ -244,24 +244,24 @@ public:
     void removeLinks(std::uint8_t side);
 
     /// Puts a corner of a connection's polygon where it meets the ground.
-    void setCorner(const GraphPolygon& connection, const std::size_t corner, const osg::Vec3f& place) {
+    void setCorner(const GraphPolygon& connection, const std::size_t corner, const glm::vec3& place) {
         mVertices[connection.mVertices[corner]] = place;
     }
 
 private:
     osg::Vec2i mPlace;
-    osg::Vec3f mMin;
-    osg::Vec3f mMax;
+    glm::vec3 mMin;
+    glm::vec3 mMax;
     float mCellsPerUnit;
     float mClimb;
     float mRadius;
 
     std::unique_ptr<std::byte[]> mBlock;
-    std::span<osg::Vec3f> mVertices;
+    std::span<glm::vec3> mVertices;
     std::span<GraphPolygon> mPolygons;
     std::span<GraphLink> mLinks;
     std::span<GraphDetail> mDetails;
-    std::span<osg::Vec3f> mDetailVertices;
+    std::span<glm::vec3> mDetailVertices;
     std::span<GraphTriangle> mTriangles;
     std::span<GraphTreeNode> mTree;
     std::span<GraphConnection> mConnections;
@@ -274,11 +274,11 @@ private:
     void copyDetails(const GraphTileSource& source);
     void makeTree(const GraphTileSource& source);
 
-    std::optional<float> getHeightOn(std::uint32_t polygon, const osg::Vec3f& place) const;
+    std::optional<float> getHeightOn(std::uint32_t polygon, const glm::vec3& place) const;
 
     enum class Edges : std::uint8_t { All, Outline };
 
     /// The nearest place on those `edges` of a polygon's triangles.
-    osg::Vec3f getNearestOnEdges(std::uint32_t polygon, const osg::Vec3f& place, Edges edges) const;
+    glm::vec3 getNearestOnEdges(std::uint32_t polygon, const glm::vec3& place, Edges edges) const;
 };
 } // namespace Nav

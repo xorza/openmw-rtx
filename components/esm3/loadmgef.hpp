@@ -8,10 +8,10 @@
 
 #include <glm/vec4.hpp>
 
+#include <components/common/text/algorithm.hpp>
 #include <components/esm/defs.hpp>
 #include <components/esm/path.hpp>
 #include <components/esm/refid.hpp>
-#include <components/misc/strings/algorithm.hpp>
 
 namespace ESM {
 

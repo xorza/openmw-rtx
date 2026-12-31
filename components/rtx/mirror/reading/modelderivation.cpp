@@ -11,8 +11,8 @@
 #include <osg/NodeVisitor>
 #include <osg/ref_ptr>
 
+#include <components/common/language/result.hpp>
 #include <components/contentstore/store.hpp>
-#include <components/misc/result.hpp>
 #include <components/rtx/preprocess/contentpreprocessor.hpp>
 
 #include "meshreader.hpp"

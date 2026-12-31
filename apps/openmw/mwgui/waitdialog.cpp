@@ -19,8 +19,8 @@
 #include <apps/openmw/mwworld/class.hpp>
 #include <apps/openmw/mwworld/datetimemanager.hpp>
 #include <apps/openmw/mwworld/esmstore.hpp>
+#include <components/common/random/rng.hpp>
 #include <components/esm3/loadregn.hpp>
-#include <components/misc/rng.hpp>
 #include <components/settings/values.hpp>
 #include <components/widgets/box.hpp>
 
@@ -178,7 +178,7 @@ void WaitDialog::startWaiting(std::int32_t hoursToWait) {
         if (region != nullptr) {
             if (!region->mSleepList.empty()) {
                 // figure out if player will be woken while sleeping
-                std::int32_t x = Misc::Rng::rollDice(hoursToWait, world->getPrng());
+                std::int32_t x = Common::Rng::rollDice(hoursToWait, world->getPrng());
                 float fSleepRandMod
                     = world->getStore().get<ESM::GameSetting>().find("fSleepRandMod")->mValue.getFloat();
                 if (static_cast<float>(x) < fSleepRandMod * static_cast<float>(hoursToWait)) {

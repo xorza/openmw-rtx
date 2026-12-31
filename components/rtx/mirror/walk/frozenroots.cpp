@@ -8,7 +8,7 @@
 
 #include <osg/Group>
 
-#include <components/rtx/common/maproom.hpp>
+#include <components/common/containers/maproom.hpp>
 
 namespace Rtx {
 FrozenRoots::Face FrozenRoots::Face::of(const osg::Node& root, const osg::Matrix& world, const std::size_t identity) {
@@ -196,7 +196,7 @@ void FrozenRoots::thawUnmet(const std::uint32_t walk, const Holders holders) {
     // them, and the next walk thaws any of it that this one did not meet. `try_emplace` moves nothing where
     // the root is filed already.
     for (auto& [root, arrived] : mArrived) {
-        const bool full = fillsRoom(mFrozen);
+        const bool full = Common::fillsRoom(mFrozen);
         const auto [filed, fresh] = mFrozen.try_emplace(std::move(root), std::move(arrived));
         // One root met twice, as a walk that threw left it and the walk after met it again, files once,
         // and the other's holds go back: no new key, which is what takes room.

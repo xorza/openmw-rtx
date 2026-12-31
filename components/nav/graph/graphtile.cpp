@@ -33,6 +33,8 @@
 #include <type_traits>
 #include <vector>
 
+#include <components/common/math/math.hpp>
+
 #include "planegeometry.hpp"
 
 namespace Nav {
@@ -72,19 +74,19 @@ std::uint16_t getPast(const std::uint16_t source) {
     return GraphPolygon::sBorder | sides[source & 3];
 }
 
-std::array<std::uint16_t, 3> toCells(const osg::Vec3f& fromCorner, const float cellsPerUnit) {
+std::array<std::uint16_t, 3> toCells(const glm::vec3& fromCorner, const float cellsPerUnit) {
     const auto toCell = [&](const float value) {
         return static_cast<std::uint16_t>(std::clamp(value * cellsPerUnit, 0.0f, 65535.0f));
     };
-    return { toCell(fromCorner.x()), toCell(fromCorner.y()), toCell(fromCorner.z()) };
+    return { toCell(fromCorner.x), toCell(fromCorner.y), toCell(fromCorner.z) };
 }
 
-osg::Vec3f getLeast(const osg::Vec3f& a, const osg::Vec3f& b) {
-    return { std::min(a.x(), b.x()), std::min(a.y(), b.y()), std::min(a.z(), b.z()) };
+glm::vec3 getLeast(const glm::vec3& a, const glm::vec3& b) {
+    return { std::min(a.x, b.x), std::min(a.y, b.y), std::min(a.z, b.z) };
 }
 
-osg::Vec3f getMost(const osg::Vec3f& a, const osg::Vec3f& b) {
-    return { std::max(a.x(), b.x()), std::max(a.y(), b.y()), std::max(a.z(), b.z()) };
+glm::vec3 getMost(const glm::vec3& a, const glm::vec3& b) {
+    return { std::max(a.x, b.x), std::max(a.y, b.y), std::max(a.z, b.z) };
 }
 
 /// Writes the tree over `leaves` from `nodes[next]` on, halving them along the longest side of their box.
@@ -122,7 +124,7 @@ struct AskedBox {
     std::array<std::int32_t, 3> mMin{};
     std::array<std::int32_t, 3> mMax{};
 
-    AskedBox(const osg::Vec3f& low, const osg::Vec3f& high, const float cellsPerUnit) {
+    AskedBox(const glm::vec3& low, const glm::vec3& high, const float cellsPerUnit) {
         // Rounded out, to two cells.
         const auto toCell = [&](const float value) {
             return static_cast<std::int32_t>(std::floor(std::clamp(value * cellsPerUnit, -4.0f, 65540.0f)));
@@ -176,16 +178,16 @@ GraphTile::GraphTile(const GraphTileSource& source)
     assert(detailVertices <= std::numeric_limits<std::uint16_t>::max());
 
     mBlock = std::make_unique_for_overwrite<std::byte[]>(
-        getSize<osg::Vec3f>(vertices + detailVertices) + getSize<GraphPolygon>(ground + connections)
+        getSize<glm::vec3>(vertices + detailVertices) + getSize<GraphPolygon>(ground + connections)
         + getSize<GraphLink>(links) + getSize<GraphDetail>(ground) + getSize<GraphTriangle>(triangles)
         + getSize<GraphTreeNode>(nodes) + getSize<GraphConnection>(connections)
     );
     std::byte* at = mBlock.get();
-    mVertices = take<osg::Vec3f>(at, vertices);
+    mVertices = take<glm::vec3>(at, vertices);
     mPolygons = take<GraphPolygon>(at, ground + connections);
     mLinks = take<GraphLink>(at, links);
     mDetails = take<GraphDetail>(at, ground);
-    mDetailVertices = take<osg::Vec3f>(at, detailVertices);
+    mDetailVertices = take<glm::vec3>(at, detailVertices);
     mTriangles = take<GraphTriangle>(at, triangles);
     mTree = take<GraphTreeNode>(at, nodes);
     mConnections = take<GraphConnection>(at, connections);
@@ -215,10 +217,10 @@ void GraphTile::copyPolygons(const GraphTileSource& source) {
     const std::size_t vertices = source.mVertices.size() / 3;
     for (std::size_t i = 0; i < vertices; ++i) {
         const auto vertex = source.mVertices.subspan(3 * i, 3);
-        mVertices[i] = osg::Vec3f(
-            mMin.x() + static_cast<float>(vertex[0]) * source.mCellSize,
-            mMin.y() + static_cast<float>(vertex[1]) * source.mCellHeight,
-            mMin.z() + static_cast<float>(vertex[2]) * source.mCellSize
+        mVertices[i] = glm::vec3(
+            mMin.x + static_cast<float>(vertex[0]) * source.mCellSize,
+            mMin.y + static_cast<float>(vertex[1]) * source.mCellHeight,
+            mMin.z + static_cast<float>(vertex[2]) * source.mCellSize
         );
     }
     for (std::size_t i = 0; i < ground; ++i) {
@@ -255,7 +257,7 @@ void GraphTile::copyDetails(const GraphTileSource& source) {
         mDetails[i].mTriangles = static_cast<std::uint8_t>(from[3]);
         for (std::size_t j = mPolygons[i].mCorners; j < from[1]; ++j) {
             const auto vertex = source.mDetailVertices.subspan(3 * (from[0] + j), 3);
-            mDetailVertices[next++] = osg::Vec3f(vertex[0] + mMin.x(), vertex[1], vertex[2] + mMin.z());
+            mDetailVertices[next++] = glm::vec3(vertex[0] + mMin.x, vertex[1], vertex[2] + mMin.z);
         }
     }
     for (std::size_t i = 0; i < mTriangles.size(); ++i) {
@@ -269,11 +271,11 @@ void GraphTile::makeTree(const GraphTileSource& source) {
     for (std::size_t i = 0; i < leaves.size(); ++i) {
         const auto detail = source.mDetails.subspan(i * sSourceDetailSize, sSourceDetailSize);
         constexpr float most = std::numeric_limits<float>::max();
-        osg::Vec3f min(most, most, most);
-        osg::Vec3f max(-most, -most, -most);
+        glm::vec3 min(most, most, most);
+        glm::vec3 max(-most, -most, -most);
         for (std::size_t j = 0; j < detail[1]; ++j) {
             const auto from = source.mDetailVertices.subspan(3 * (detail[0] + j), 3);
-            const osg::Vec3f vertex(from[0] + mMin.x(), from[1], from[2] + mMin.z());
+            const glm::vec3 vertex(from[0] + mMin.x, from[1], from[2] + mMin.z);
             min = getLeast(min, vertex);
             max = getMost(max, vertex);
         }
@@ -290,7 +292,7 @@ std::span<const GraphTriangle> GraphTile::getTriangles(const std::uint32_t polyg
     return mTriangles.subspan(mDetails[polygon].mFirstTriangle, mDetails[polygon].mTriangles);
 }
 
-const osg::Vec3f& GraphTile::getCorner(
+const glm::vec3& GraphTile::getCorner(
     const std::uint32_t polygon,
     const GraphTriangle& triangle,
     const std::size_t corner
@@ -309,20 +311,20 @@ GraphOutline GraphTile::getOutline(const GraphPolygon& polygon) const {
     return outline;
 }
 
-PlaceOnPolygon GraphTile::getNearestOn(const std::uint32_t polygon, const osg::Vec3f& place) const {
+PlaceOnPolygon GraphTile::getNearestOn(const std::uint32_t polygon, const glm::vec3& place) const {
     const GraphPolygon& on = mPolygons[polygon];
     if (on.isConnection()) {
-        const osg::Vec3f& start = getCorner(on, 0);
-        const osg::Vec3f& end = getCorner(on, 1);
+        const glm::vec3& start = getCorner(on, 0);
+        const glm::vec3& end = getCorner(on, 1);
         return { .mPlace = mix(start, end, getNearestOnSegment(place, start, end).mShare), .mIsOver = false };
     }
     if (const std::optional<float> height = getHeightOn(polygon, place)) {
-        return { .mPlace = osg::Vec3f(place.x(), *height, place.z()), .mIsOver = true };
+        return { .mPlace = glm::vec3(place.x, *height, place.z), .mIsOver = true };
     }
     return { .mPlace = getNearestOnEdges(polygon, place, Edges::Outline), .mIsOver = false };
 }
 
-std::optional<float> GraphTile::getHeightOn(const std::uint32_t polygon, const osg::Vec3f& place) const {
+std::optional<float> GraphTile::getHeightOn(const std::uint32_t polygon, const glm::vec3& place) const {
     if (!isInside(place, getOutline(mPolygons[polygon]).get())) {
         return std::nullopt;
     }
@@ -335,13 +337,13 @@ std::optional<float> GraphTile::getHeightOn(const std::uint32_t polygon, const o
         }
     }
     // Between the triangles by a rounding, or they are too thin to say.
-    return getNearestOnEdges(polygon, place, Edges::All).y();
+    return getNearestOnEdges(polygon, place, Edges::All).y;
 }
 
-osg::Vec3f GraphTile::getNearestOnEdges(const std::uint32_t polygon, const osg::Vec3f& place, const Edges edges) const {
+glm::vec3 GraphTile::getNearestOnEdges(const std::uint32_t polygon, const glm::vec3& place, const Edges edges) const {
     float nearest = std::numeric_limits<float>::max();
-    std::optional<osg::Vec3f> found;
-    const auto look = [&](const osg::Vec3f& a, const osg::Vec3f& b) {
+    std::optional<glm::vec3> found;
+    const auto look = [&](const glm::vec3& a, const glm::vec3& b) {
         const NearestOnSegment on = getNearestOnSegment(place, a, b);
         if (on.mDistanceSquared < nearest) {
             nearest = on.mDistanceSquared;
@@ -370,8 +372,8 @@ osg::Vec3f GraphTile::getNearestOnEdges(const std::uint32_t polygon, const osg::
 }
 
 std::optional<NearestPolygon> GraphTile::findNearest(
-    const osg::Vec3f& place,
-    const osg::Vec3f& reach,
+    const glm::vec3& place,
+    const glm::vec3& reach,
     const Flags include,
     const float distanceSquaredMost
 ) const {
@@ -391,9 +393,9 @@ std::optional<NearestPolygon> GraphTile::findNearest(
             continue;
         }
         const PlaceOnPolygon on = getNearestOn(polygon, place);
-        const osg::Vec3f way = place - on.mPlace;
-        const float step = std::max(0.0f, std::abs(way.y()) - mClimb);
-        const float squared = on.mIsOver ? step * step : way.length2();
+        const glm::vec3 way = place - on.mPlace;
+        const float step = std::max(0.0f, std::abs(way.y) - mClimb);
+        const float squared = on.mIsOver ? step * step : Common::length2(way);
         if (squared < distanceSquared) {
             distanceSquared = squared;
             nearest = { .mPolygon = polygon, .mPlace = on.mPlace, .mDistanceSquared = squared };

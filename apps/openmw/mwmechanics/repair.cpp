@@ -8,8 +8,8 @@
 #include <apps/openmw/mwworld/class.hpp>
 #include <apps/openmw/mwworld/containerstore.hpp>
 #include <apps/openmw/mwworld/esmstore.hpp>
-#include <components/misc/rng.hpp>
-#include <components/misc/strings/format.hpp>
+#include <components/common/random/rng.hpp>
+#include <components/common/text/format.hpp>
 
 #include "actorutil.hpp"
 #include "creaturestats.hpp"
@@ -48,7 +48,7 @@ void Repair::repair(const MWWorld::Ptr& itemToRepair) {
     float x = (0.1f * pcStrength + 0.1f * pcLuck + armorerSkill) * fatigueTerm;
 
     auto& prng = MWBase::Environment::get().getWorld()->getPrng();
-    std::int32_t roll = Misc::Rng::roll0to99(prng);
+    std::int32_t roll = Common::Rng::roll0to99(prng);
     if (static_cast<float>(roll) <= x) {
         auto y = static_cast<std::int32_t>(fRepairAmountMult * toolQuality * static_cast<float>(roll));
         y = std::max(1, y);
@@ -88,7 +88,7 @@ void Repair::repair(const MWWorld::Ptr& itemToRepair) {
                                   ->get<ESM::GameSetting>()
                                   .find("sNotifyMessage51")
                                   ->mValue.getString();
-        message = Misc::StringUtils::format(message, mTool.getClass().getName(mTool));
+        message = Common::format(message, mTool.getClass().getName(mTool));
 
         MWBase::Environment::get().getWindowManager()->messageBox(message);
 

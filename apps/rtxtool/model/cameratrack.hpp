@@ -7,10 +7,10 @@
 #include <span>
 #include <vector>
 
-#include <osg/Vec3f>
+#include <glm/vec3.hpp>
 
-#include <components/misc/worldposition.hpp>
-#include <components/rtx/world/weather.hpp>
+#include <components/measures/worldposition.hpp>
+#include <components/sky/weather.hpp>
 
 #include "camerapath.hpp"
 #include "cruise.hpp"
@@ -24,12 +24,12 @@ struct KeyTiming {
     double mFrame = 0.0;
 
     /// The facing, as `Stand::getRotation` gives it: `(pitch, 0, yaw)` in radians.
-    osg::Vec3f mRotation{};
+    glm::vec3 mRotation{};
 
     /// The hour of the day, from 0 up to 24.
     float mHour = 0.0f;
 
-    Rtx::Weather mWeather = Rtx::Weather::Clear;
+    Sky::Weather mWeather = Sky::Weather::Clear;
 
     /// World units a frame the flight into this key cruises at, as the planner timed it: what a
     /// key the eye flies through is passed at, the slower of its two legs'. Nought into a take's
@@ -39,10 +39,10 @@ struct KeyTiming {
 
 /// Where a track stands at one frame, and under what.
 struct TrackPose {
-    Misc::WorldPosition mEye;
+    Measures::WorldPosition mEye;
 
     /// `(pitch, 0, yaw)` in radians, as `KeyTiming::mRotation`.
-    osg::Vec3f mRotation;
+    glm::vec3 mRotation;
 
     /// Game hours since the take's first frame. Never less than the frame before's, since a
     /// clock asked for a lesser hour runs forward to it the next day.
@@ -50,8 +50,8 @@ struct TrackPose {
 
     /// The weather the sky leaves, the one it goes to, and how far it has crossed, nought to one.
     /// The two are the same where no crossing runs.
-    Rtx::Weather mWeather = Rtx::Weather::Clear;
-    Rtx::Weather mNextWeather = Rtx::Weather::Clear;
+    Sky::Weather mWeather = Sky::Weather::Clear;
+    Sky::Weather mNextWeather = Sky::Weather::Clear;
     float mCrossed = 0.0f;
 };
 
@@ -60,7 +60,7 @@ struct TrackPose {
 /// was. A clock that runs on its own is the world's, at the `timescale` a stop sets (`Schedule::mClockTimes`).
 struct SkyRun {
     /// The weathers turned through, or none for the crossings the keys make.
-    std::vector<Rtx::Weather> mWeathers{};
+    std::vector<Sky::Weather> mWeathers{};
 
     /// Frames each weather stands before the crossing into the next, and frames the crossing
     /// takes, one at least.
@@ -117,7 +117,7 @@ private:
 
     struct Knot {
         double mFrame = 0.0;
-        Rtx::Weather mWeather = Rtx::Weather::Clear;
+        Sky::Weather mWeather = Sky::Weather::Clear;
 
         /// The yaw unwrapped against the knot before and the hours counted forward from the
         /// first, so each channel is continuous.

@@ -2,14 +2,14 @@
 
 #include <vulkan/vulkan_core.h>
 
-#include <components/rtx/options/upscale.hpp>
+#include <components/rtx/frame/upscaledframe.hpp>
 #include <components/rtxvulkan/device/memory/image.hpp>
 #include <components/rtxvulkan/pipeline/computepipeline.hpp>
 #include <components/rtxvulkan/shaders/shared/composite.h>
 
 #include "denoised.hpp"
 
-namespace Rtx {
+namespace RtxVulkan {
 class Device;
 class GBuffer;
 class GpuTimer;
@@ -24,7 +24,7 @@ class GpuTimer;
 class CompositePass {
 public:
     /// @param masks whether the composite writes the masks the upscaler reads.
-    CompositePass(const Device& device, UpscaleMasks masks);
+    CompositePass(const Device& device, Rtx::UpscaleMasks masks);
 
     /// @param buffer must have been handed over, so its writes are visible to this read. Its
     ///        indirect, specular and pane channels are read only where `denoised` names them.
@@ -58,4 +58,4 @@ private:
     /// the shader reads it only where `mShadowed` says it ran.
     Image mNoShadow;
 };
-} // namespace Rtx
+} // namespace RtxVulkan

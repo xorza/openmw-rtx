@@ -1,15 +1,16 @@
 #ifndef OPENMW_COMPONENTS_RTXVULKAN_SHADERS_SHARED_SHAREDEXPONENT_H
 #define OPENMW_COMPONENTS_RTXVULKAN_SHADERS_SHARED_SHAREDEXPONENT_H
 
-#include <components/rtx/shaders/hosttypes.h>
 #include <components/rtx/shaders/portable.h>
+
+#include "hosttypes.h"
 
 // What the shared-exponent probe is handed: colours, for `RtxSharedExponentTest` to read back the
 // word `lib/sharedexponent.glsl` packs each into and the colour it unpacks again. Included verbatim
 // by both sides, for the reason `visibility.h` is.
 
 #ifdef RTX_HOST
-namespace Rtx::Shaders {
+namespace RtxVulkan::Shaders {
 #endif
 
 /// Threads in the probe's workgroup.

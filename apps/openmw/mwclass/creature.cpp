@@ -38,11 +38,12 @@
 #include <apps/openmw/mwworld/localscripts.hpp>
 #include <apps/openmw/mwworld/ptr.hpp>
 #include <apps/openmw/mwworld/worldmodel.hpp>
+#include <components/common/random/rng.hpp>
+#include <components/convert/convert.hpp>
 #include <components/esm3/creaturestate.hpp>
 #include <components/esm3/loadclas.hpp>
 #include <components/esm3/loadcrea.hpp>
 #include <components/esm3/loadsndg.hpp>
-#include <components/misc/rng.hpp>
 #include <components/settings/values.hpp>
 
 #include "classmodel.hpp"
@@ -241,7 +242,7 @@ bool Creature::evaluateHit(const MWWorld::Ptr& ptr, MWWorld::Ptr& victim, osg::V
     hitPosition = result.second;
 
     float hitchance = MWMechanics::getHitChance(ptr, victim, ptr.get<ESM::Creature>()->mBase->mData.mCombat);
-    return static_cast<float>(Misc::Rng::roll0to99(world->getPrng())) < hitchance;
+    return static_cast<float>(Common::Rng::roll0to99(world->getPrng())) < hitchance;
 }
 
 void Creature::hit(
@@ -625,10 +626,10 @@ ESM::RefId Creature::getSoundIdFromSndGen(const MWWorld::Ptr& ptr, std::string_v
 
     auto& prng = MWBase::Environment::get().getWorld()->getPrng();
     if (!sounds.empty()) {
-        return sounds[Misc::Rng::rollDice(sounds.size(), prng)]->mSound;
+        return sounds[Common::Rng::rollDice(sounds.size(), prng)]->mSound;
     }
     if (!fallbacksounds.empty()) {
-        return fallbacksounds[Misc::Rng::rollDice(fallbacksounds.size(), prng)]->mSound;
+        return fallbacksounds[Common::Rng::rollDice(fallbacksounds.size(), prng)]->mSound;
     }
 
     return ESM::RefId();
@@ -819,7 +820,8 @@ void Creature::respawn(const MWWorld::Ptr& ptr) const {
 
             // Reset to original position
             MWBase::Environment::get().getWorld()->moveObject(
-                ptr, ptr.getCell()->getOriginCell(ptr), Misc::WorldPosition(ptr.getCellRef().getPosition().asVec3())
+                ptr, ptr.getCell()->getOriginCell(ptr),
+                Measures::WorldPosition(Convert::toGlm(ptr.getCellRef().getPosition().asVec3()))
             );
             MWBase::Environment::get().getWorld()->rotateObject(
                 ptr, ptr.getCellRef().getPosition().asRotationVec3(), MWBase::RotationFlag_none

@@ -11,15 +11,15 @@
 #include <utility>
 #include <vector>
 
+#include <glm/vec2.hpp>
+#include <glm/vec4.hpp>
 #include <osg/CopyOp>
 #include <osg/Image>
 #include <osg/StateSet>
 #include <osg/Texture2D>
-#include <osg/Vec2f>
-#include <osg/Vec4f>
 
+#include <components/common/containers/runs.hpp>
 #include <components/crashcatcher/crash.hpp>
-#include <components/rtx/containers/runs.hpp>
 #include <components/rtx/image/colour.hpp>
 #include <components/rtx/mirror/reading/extractionstats.hpp>
 #include <components/rtx/mirror/reading/flipbook.hpp>
@@ -343,7 +343,7 @@ TextureIndex MaterialResolver::takeTexture(
     TextureHold& slot = *taken;
     const std::uint64_t room = mScene.textures().getRoomMade();
     const auto bit = static_cast<std::uint32_t>(
-        1u << (static_cast<std::size_t>(encoding) * sTextureWrapCount + static_cast<std::size_t>(use.mWrap))
+        1u << (static_cast<std::size_t>(encoding) * Pixels::sTextureWrapCount + static_cast<std::size_t>(use.mWrap))
     );
     if (slot.empty() && !held.mRefused.stands(bit, room)) {
         // Held, because this entry is the reference. `mTextureOf` says why a slot the map names
@@ -545,10 +545,10 @@ MaterialResolver::Described MaterialResolver::describe(
     // multiplies the whole by the texture, and a white override makes that the material's
     // ambient colour whole. A lighting term and not a colour, so it takes the glow's scale.
     if (described->mAmbientOverride.has_value()) {
-        const osg::Vec3f overridden = decodeColour(*described->mAmbientOverride);
-        const osg::Vec3f& ambient = *material.mAmbientColour;
+        const glm::vec3 overridden = decodeColour(*described->mAmbientOverride);
+        const glm::vec3& ambient = *material.mAmbientColour;
         material.mEmissiveColour
-            += osg::Vec3f(overridden.x() * ambient.x(), overridden.y() * ambient.y(), overridden.z() * ambient.z());
+            += glm::vec3(overridden.x * ambient.x, overridden.y * ambient.y, overridden.z * ambient.z);
     }
 
     // **The heights the relief spans**, the reader's answer where it made one, and the walk over the
@@ -557,7 +557,7 @@ MaterialResolver::Described MaterialResolver::describe(
     if (described->mNormalHeight && material.mNormal != sNoRow && !material.isCutout()) {
         const osg::Image* const normal = described->getTexture(SurfaceMap::Normal);
         const ImageFacts* const facts = reading.mNormalFacts.has_value() ? &*reading.mNormalFacts : takenFacts(normal);
-        material.mRelief = facts != nullptr ? facts->mAlphaRange : AlphaRange{};
+        material.mRelief = facts != nullptr ? facts->mAlphaRange : Pixels::AlphaRange{};
     }
 
     // Scaled about the middle of the texture, then offset, which is what `NifOsg` builds its
@@ -567,9 +567,9 @@ MaterialResolver::Described MaterialResolver::describe(
     material.mDiffuseUnit = described->getUnit(SurfaceMap::Diffuse);
     for (std::size_t unit = 0; unit < material.mUnitTransforms.size(); ++unit) {
         const UnitTransform& stated = described->mUnitTransforms[unit];
-        material.mUnitTransforms[unit] = osg::Vec4f(
-            stated.mScale.x(), stated.mScale.y(), 0.5f * (1.0f - stated.mScale.x()) + stated.mOffset.x(),
-            0.5f * (1.0f - stated.mScale.y()) + stated.mOffset.y()
+        material.mUnitTransforms[unit] = glm::vec4(
+            stated.mScale.x, stated.mScale.y, 0.5f * (1.0f - stated.mScale.x) + stated.mOffset.x,
+            0.5f * (1.0f - stated.mScale.y) + stated.mOffset.y
         );
     }
 
@@ -618,7 +618,7 @@ void MaterialResolver::release(HeldMaterial& held) {
 }
 
 void MaterialResolver::release(HeldTexture& held) {
-    for (std::array<TextureHold, sTextureWrapCount>& slots : held.mSlots) {
+    for (std::array<TextureHold, Pixels::sTextureWrapCount>& slots : held.mSlots) {
         for (TextureHold& slot : slots) {
             mScene.drop(std::move(slot));
         }

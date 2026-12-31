@@ -24,7 +24,7 @@
 #include <components/rtxvulkan/device/queue/uploads.hpp>
 #include <components/testing/death.hpp>
 
-namespace Rtx {
+namespace RtxVulkan {
 namespace {
 // **The host reads the cached kind and AMD's uncached one**, which the buffer markers read after a hang,
 // and no other: the staging kind is write-combined, and the other two are video memory.
@@ -364,4 +364,4 @@ TEST_F(RtxBufferTest, aFillAnUpdateAndABarrierNameTheBufferAsACopyDoes) {
     EXPECT_TRUE(ordered.isIdle());
 }
 } // namespace
-} // namespace Rtx
+} // namespace RtxVulkan

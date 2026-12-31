@@ -5,7 +5,7 @@
 #include <cstdint>
 #include <string>
 
-#include <components/rtx/common/mebibytes.hpp>
+#include <components/common/bytes/mebibytes.hpp>
 
 namespace Rtx {
 struct SceneStats;

@@ -11,7 +11,7 @@
 #include <components/rtxvulkan/pipeline/dispatch.hpp>
 #include <components/rtxvulkan/shaders/shared/glare.h>
 
-namespace Rtx {
+namespace RtxVulkan {
 namespace {
 /// The counts in, the share out.
 constexpr std::array<VkDescriptorSetLayoutBinding, Shaders::SUN_GLARE_BINDINGS> sBindings
@@ -65,7 +65,7 @@ void SunGlarePass::record(
     const bool reset,
     GpuTimer* timer
 ) const {
-    const GpuZone timed(timer, commands, FrameZone::Glare);
+    const GpuZone timed(timer, commands, Rtx::FrameZone::Glare);
 
     // The counts the launch added to. The share this easing moves was last read by the
     // previous frame's curve and written by its easing, both behind the head barrier
@@ -86,4 +86,4 @@ void SunGlarePass::record(
     // The curve reads what the easing wrote.
     mShare.transition(commands, Use::sBufferComputeWrite, Use::sBufferComputeRead);
 }
-} // namespace Rtx
+} // namespace RtxVulkan

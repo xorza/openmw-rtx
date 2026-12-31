@@ -12,7 +12,7 @@
 #include <type_traits>
 #include <typeinfo>
 
-#include <components/misc/endianness.hpp>
+#include <components/common/bytes/endianness.hpp>
 
 #include "istreamptr.hpp"
 
@@ -48,9 +48,9 @@ public:
                 )
             );
         }
-        if constexpr (Misc::IS_BIG_ENDIAN) {
+        if constexpr (Common::IS_BIG_ENDIAN) {
             for (T& value : dest) {
-                Misc::swapEndiannessInplace(value);
+                Common::swapEndiannessInplace(value);
             }
         }
     }

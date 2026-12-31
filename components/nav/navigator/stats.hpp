@@ -7,7 +7,7 @@
 
 #include "tileschedule.hpp"
 
-namespace Misc {
+namespace Debug {
 class FrameStats;
 }
 
@@ -18,5 +18,5 @@ struct Stats {
     TileCacheStats mTiles;
 };
 
-void reportStats(const Stats& stats, std::uint32_t frameNumber, Misc::FrameStats& out);
+void reportStats(const Stats& stats, std::uint32_t frameNumber, Debug::FrameStats& out);
 } // namespace Nav

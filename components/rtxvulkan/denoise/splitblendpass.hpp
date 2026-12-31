@@ -2,11 +2,11 @@
 
 #include <vulkan/vulkan_core.h>
 
-#include <components/rtx/options/upscale.hpp>
+#include <components/rtx/frame/upscaledframe.hpp>
 #include <components/rtxvulkan/pipeline/computepipeline.hpp>
 #include <components/rtxvulkan/shaders/shared/splitblend.h>
 
-namespace Rtx {
+namespace RtxVulkan {
 class Device;
 class GBuffer;
 class Image;
@@ -16,7 +16,7 @@ class Image;
 class SplitBlendPass {
 public:
     /// @param masks whether the blend writes the masks the upscaler reads.
-    SplitBlendPass(const Device& device, UpscaleMasks masks);
+    SplitBlendPass(const Device& device, Rtx::UpscaleMasks masks);
 
     struct Images {
         /// Every pixel's composed light where its field keeps it, as the cascade's composing level stored it
@@ -41,4 +41,4 @@ private:
     PipelineLayout mLayout;
     ComputePipeline<Shaders::SplitBlendConstants> mPipeline;
 };
-} // namespace Rtx
+} // namespace RtxVulkan

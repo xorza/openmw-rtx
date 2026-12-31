@@ -1,11 +1,17 @@
 openmw_add_library(
     openmw-rtx-frame
     DEPENDS
-        openmw-components
+        openmw-common-language
         openmw-rtx-shaders
-        openmw-rtx-common
-        openmw-rtx-options
+        openmw-rtx-base
+        openmw-upscaling
         openmw-rtx-scene
+        openmw-measures
+    PRIVATE_DEPENDS
+        openmw-common-math
+        openmw-crashcatcher
+    LINKS
+        glm::glm
     SOURCES
         camera.cpp
         framepast.cpp
@@ -14,6 +20,7 @@ openmw_add_library(
         lampchanges.cpp
         specularalbedo.cpp
         spritelistsize.cpp
+        upscaledframe.cpp
     HEADERS
         bluenoise.hpp
         camera.hpp
@@ -29,6 +36,7 @@ openmw_add_library(
         specularalbedo.hpp
         spritelistsize.hpp
         surfaceview.hpp
+        upscaledframe.hpp
 )
 openmw_rtx_table(blue-noise rtxbluenoise.cpp openmw-rtx-frame)
 openmw_rtx_table(specular-albedo rtxspecularalbedo.cpp openmw-rtx-frame)

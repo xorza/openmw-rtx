@@ -3,8 +3,8 @@
 #include <cassert>
 #include <utility>
 
+#include <components/common/containers/maproom.hpp>
 #include <components/crashcatcher/crash.hpp>
-#include <components/rtx/common/maproom.hpp>
 
 namespace Rtx {
 namespace {
@@ -20,7 +20,7 @@ CellHolds::CellHolds() {
 
 CellHolds::HeldModel& CellHolds::know(PreparedModel& model) {
     // One search either way: a cell arriving asks this once per model it names.
-    const bool full = fillsRoom(mModels);
+    const bool full = Common::fillsRoom(mModels);
     const auto [at, fresh] = mModels.try_emplace(&model);
     mPastRoom += full && fresh ? 1u : 0u;
     if (fresh) {

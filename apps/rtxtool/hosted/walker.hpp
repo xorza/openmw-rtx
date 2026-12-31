@@ -4,7 +4,7 @@
 #include <string>
 #include <string_view>
 
-#include <osg/Vec3f>
+#include <glm/vec3.hpp>
 
 #include <apps/openmw/mwmechanics/pathfinding.hpp>
 #include <apps/openmw/mwworld/ptr.hpp>
@@ -19,7 +19,7 @@ std::string_view nameOf(MWMechanics::PathOrigin origin);
 /// The actor of `number`, or an empty pointer where it is gone.
 MWWorld::Ptr actorOf(ESM::RefNum number);
 
-osg::Vec3f placeOf(const MWWorld::Ptr& actor);
+glm::vec3 placeOf(const MWWorld::Ptr& actor);
 
 /// The path `actor` walks, or null where it walks none.
 const MWMechanics::PathFinder* pathOf(const MWWorld::Ptr& actor);
@@ -41,7 +41,7 @@ public:
     };
 
     /// Stands one of `who` at `place`, in the player's worldspace.
-    Walker(const ESM::RefId& who, const osg::Vec3f& place);
+    Walker(const ESM::RefId& who, const glm::vec3& place);
 
     ESM::RefNum getNumber() const { return mNumber; }
 

@@ -10,16 +10,16 @@
 
 #include <volk.h>
 
-#include <components/rtx/containers/retiring.hpp>
+#include <components/common/containers/retiring.hpp>
 #include <components/rtx/renderer/devicetraffic.hpp>
-#include <components/rtx/threads/ownedby.hpp>
 #include <components/rtxvulkan/device/lifetime/owned.hpp>
 #include <components/rtxvulkan/device/memory/devicemakers.hpp>
+#include <components/threads/ownedby.hpp>
 
 #include "batch.hpp"
 #include "stagingring.hpp"
 
-namespace Rtx {
+namespace RtxVulkan {
 class LentCommands;
 class ReadStamp;
 class Recording;
@@ -106,9 +106,9 @@ public:
     /// **What crossed between the host and the device since the pool was made**, added to at the one call each
     /// way passes: where a batch stages (`Batch::reserve`), and where an image's read is recorded
     /// (`recordImageRead`).
-    DeviceTraffic& getTraffic() { return mTraffic; }
+    Rtx::DeviceTraffic& getTraffic() { return mTraffic; }
 
-    const DeviceTraffic& getTraffic() const { return mTraffic; }
+    const Rtx::DeviceTraffic& getTraffic() const { return mTraffic; }
 
 private:
     friend class Batch;
@@ -204,7 +204,7 @@ private:
     const LogicalDevice& mDevice;
     Timeline& mTimeline;
     Owned<VkCommandPool, vkDestroyCommandPool> mHandle;
-    OwnedBy mThread;
+    Threads::OwnedBy mThread;
 
     /// Recorded and ended, waiting for the next submit to carry them first: a frame's uploads and builds, a
     /// handful, `sDeferredMost` at the most.
@@ -226,7 +226,7 @@ private:
     std::vector<VkCommandBuffer> mSpare;
 
     StagingRing mStaging;
-    DeviceTraffic mTraffic;
+    Rtx::DeviceTraffic mTraffic;
 
     /// What each batch holds until it ends, lent to each batch in turn, emptied and never freed, so an
     /// arrival's batch allocates nothing once as many batches have been open at once as ever will be —
@@ -320,4 +320,4 @@ void CommandPool::submitAndWait(F&& record) {
     batch.flush();
 }
 
-} // namespace Rtx
+} // namespace RtxVulkan

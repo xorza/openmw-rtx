@@ -1,7 +1,7 @@
 openmw_add_library(
     openmw-rtx-shaders
     LINKS
-        OpenSceneGraph::headers
+        glm::glm
     HEADERS
         brdf.h
         camera.h

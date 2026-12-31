@@ -6,12 +6,12 @@
 #include <span>
 #include <vector>
 
-#include <osg/Vec3f>
+#include <glm/vec3.hpp>
 
+#include <components/common/bytes/bytebuffer.hpp>
+#include <components/common/bytes/valuebytes.hpp>
+#include <components/contentstore/contentcodec.hpp>
 #include <components/contentstore/key.hpp>
-#include <components/misc/bytebuffer.hpp>
-#include <components/misc/valuebytes.hpp>
-#include <components/rtx/preprocess/passkit/contentcodec.hpp>
 #include <components/rtx/preprocess/passkit/contentpass.hpp>
 #include <components/rtx/scene/foldedshape.hpp>
 #include <components/rtx/shaders/tangent.h>
@@ -27,10 +27,10 @@ namespace Rtx {
 class ShapePass {
 public:
     struct Input {
-        std::span<const osg::Vec3f> mPositions;
+        std::span<const glm::vec3> mPositions;
 
         /// Empty where the drawable names none, which nothing is split for.
-        std::span<const osg::Vec3f> mNormals{};
+        std::span<const glm::vec3> mNormals{};
 
         /// As the drawable named them.
         std::span<const std::uint32_t> mTriangles;
@@ -52,7 +52,7 @@ public:
 
         /// `CreaseSplit::Split`'s two: the normals where any changed, and what each added vertex
         /// copies.
-        std::vector<osg::Vec3f>& mNormals;
+        std::vector<glm::vec3>& mNormals;
         std::vector<std::uint32_t>& mSources;
 
         FoldedShape mShape{};
@@ -78,9 +78,11 @@ private:
     ShapeFold mFold;
     CreaseSplit mSplit;
 };
+} // namespace Rtx
 
+namespace ContentStore {
 /// A shape: its three findings in a byte, and in its fourth bit whether the indices are sixteen bits
-/// each, then the kept triangles, the normals as the device's words (`Shaders::packNormal`) and the
+/// each, then the kept triangles, the normals as the device's words (`Rtx::Shaders::packNormal`) and the
 /// added vertices' sources, each a run.
 ///
 /// **Sixteen-bit indices where every vertex is under 65536**, and a normal four bytes and not twelve:
@@ -88,14 +90,14 @@ private:
 /// normals as their words read back (`ShapePass::run`), which every word reads back to
 /// (`aNormalsWordReadsBackToItsDirection`).
 template <>
-struct ContentCodec<ShapePass::Output> {
-    static void encode(const ShapePass::Output& shape, Misc::ByteBuffer& into) {
+struct ContentCodec<Rtx::ShapePass::Output> {
+    static void encode(const Rtx::ShapePass::Output& shape, ByteBuffer& into) {
         const std::uint32_t most = std::max(
             shape.mKept.empty() ? 0u : std::ranges::max(shape.mKept),
             shape.mSources.empty() ? 0u : std::ranges::max(shape.mSources)
         );
         const bool narrow = most <= 0xffffu;
-        Misc::putValue(
+        Common::putValue(
             into,
             static_cast<std::uint8_t>(
                 (shape.mShape.mSheet ? 1u : 0u) | (shape.mShape.mFolded ? 2u : 0u) | (shape.mShape.mPocketed ? 4u : 0u)
@@ -104,40 +106,40 @@ struct ContentCodec<ShapePass::Output> {
         );
         const auto putIndices = [&](const std::vector<std::uint32_t>& indices) {
             if (!narrow) {
-                Misc::putRun(into, std::span<const std::uint32_t>(indices));
+                Common::putRun(into, std::span<const std::uint32_t>(indices));
                 return;
             }
-            Misc::putValue(into, static_cast<std::uint32_t>(indices.size()));
+            Common::putValue(into, static_cast<std::uint32_t>(indices.size()));
             for (const std::uint32_t index : indices) {
-                Misc::putValue(into, static_cast<std::uint16_t>(index));
+                Common::putValue(into, static_cast<std::uint16_t>(index));
             }
         };
         putIndices(shape.mKept);
-        Misc::putValue(into, static_cast<std::uint32_t>(shape.mNormals.size()));
-        for (const osg::Vec3f& normal : shape.mNormals) {
-            Misc::putValue(into, Shaders::packNormal(normal));
+        Common::putValue(into, static_cast<std::uint32_t>(shape.mNormals.size()));
+        for (const glm::vec3& normal : shape.mNormals) {
+            Common::putValue(into, Rtx::Shaders::packNormal(normal));
         }
         putIndices(shape.mSources);
     }
 
-    static bool decode(std::span<const std::byte> from, ShapePass::Output& shape) {
+    static bool decode(std::span<const std::byte> from, Rtx::ShapePass::Output& shape) {
         std::uint8_t findings = 0;
-        if (!Misc::takeValue(from, findings) || findings > 15u) {
+        if (!Common::takeValue(from, findings) || findings > 15u) {
             return false;
         }
         const bool narrow = (findings & 8u) != 0;
         const auto takeIndices = [&](std::vector<std::uint32_t>& indices) {
             if (!narrow) {
-                return Misc::takeRun(from, indices);
+                return Common::takeRun(from, indices);
             }
             std::uint32_t count = 0;
-            if (!Misc::takeValue(from, count) || from.size() / sizeof(std::uint16_t) < count) {
+            if (!Common::takeValue(from, count) || from.size() / sizeof(std::uint16_t) < count) {
                 return false;
             }
             indices.resize(count);
             for (std::uint32_t& index : indices) {
                 std::uint16_t narrowed = 0;
-                if (!Misc::takeValue(from, narrowed)) {
+                if (!Common::takeValue(from, narrowed)) {
                     return false;
                 }
                 index = narrowed;
@@ -145,26 +147,26 @@ struct ContentCodec<ShapePass::Output> {
             return true;
         };
         std::uint32_t normals = 0;
-        if (!takeIndices(shape.mKept) || !Misc::takeValue(from, normals)
+        if (!takeIndices(shape.mKept) || !Common::takeValue(from, normals)
             || from.size() / sizeof(std::uint32_t) < normals) {
             return false;
         }
         shape.mNormals.resize(normals);
-        for (osg::Vec3f& normal : shape.mNormals) {
+        for (glm::vec3& normal : shape.mNormals) {
             std::uint32_t word = 0;
-            if (!Misc::takeValue(from, word)) {
+            if (!Common::takeValue(from, word)) {
                 return false;
             }
-            normal = Shaders::unpackNormal(word);
+            normal = Rtx::Shaders::unpackNormal(word);
         }
         if (!takeIndices(shape.mSources) || !from.empty()) {
             return false;
         }
 
-        shape.mShape = FoldedShape{
+        shape.mShape = Rtx::FoldedShape{
             .mSheet = (findings & 1u) != 0, .mFolded = (findings & 2u) != 0, .mPocketed = (findings & 4u) != 0
         };
         return true;
     }
 };
-} // namespace Rtx
+} // namespace ContentStore

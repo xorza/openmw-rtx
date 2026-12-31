@@ -11,11 +11,11 @@
 #include <variant>
 #include <vector>
 
-#include <components/rtx/common/deviceepoch.hpp>
-#include <components/rtx/common/holdtier.hpp>
-#include <components/rtx/common/index.hpp>
-#include <components/rtx/containers/rowvector.hpp>
-#include <components/rtx/containers/slotledger.hpp>
+#include <components/common/containers/rowindex.hpp>
+#include <components/common/containers/rowvector.hpp>
+#include <components/rtx/base/deviceepoch.hpp>
+#include <components/rtx/base/holdtier.hpp>
+#include <components/rtx/base/index.hpp>
 #include <components/rtx/image/imageshape.hpp>
 #include <components/rtx/image/texturedata.hpp>
 #include <components/rtx/scene/refusal.hpp>
@@ -26,6 +26,7 @@
 #include "residencydevice.hpp"
 #include "residencyop.hpp"
 #include "residencyplan.hpp"
+#include "slotledger.hpp"
 #include "texturefeed.hpp"
 
 namespace Rtx {

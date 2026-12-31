@@ -9,14 +9,18 @@
 #include <string_view>
 #include <utility>
 
+#include <glm/mat3x3.hpp>
+#include <glm/vec3.hpp>
+#include <glm/vec4.hpp>
+#include <osg/Matrixf>
 #include <osg/Vec3f>
-#include <osg/Vec4f>
 #include <osgParticle/Particle>
 #include <osgParticle/ParticleSystem>
 
+#include <components/common/language/result.hpp>
+#include <components/common/math/math.hpp>
+#include <components/convert/convert.hpp>
 #include <components/crashcatcher/crash.hpp>
-#include <components/misc/result.hpp>
-#include <components/rtx/common/finite.hpp>
 #include <components/rtx/image/colour.hpp>
 #include <components/rtx/mirror/reading/extractionstats.hpp>
 #include <components/rtx/mirror/reading/lightbuilder.hpp>
@@ -39,18 +43,18 @@ namespace {
 /// `axis` turned by the rotation one particle carries, composed the way `osgParticle`
 /// composes it — `Matrix::makeRotate(angle.x, X, angle.y, Y, angle.z, Z)` — so a raindrop
 /// leans into the wind exactly as the rasterizer leans it.
-osg::Vec3f leant(const osg::Vec3f& axis, const osg::Vec3f& angle) {
-    if (angle == osg::Vec3f()) {
+glm::vec3 leant(const glm::vec3& axis, const glm::vec3& angle) {
+    if (angle == glm::vec3()) {
         return axis;
     }
 
     osg::Matrixf turn;
     turn.makeRotate(
-        angle.x(), osg::Vec3f(1.0f, 0.0f, 0.0f), angle.y(), osg::Vec3f(0.0f, 1.0f, 0.0f), angle.z(),
+        angle.x, osg::Vec3f(1.0f, 0.0f, 0.0f), angle.y, osg::Vec3f(0.0f, 1.0f, 0.0f), angle.z,
         osg::Vec3f(0.0f, 0.0f, 1.0f)
     );
 
-    return axis * turn;
+    return Common::transformPoint(Convert::toGlm(turn), axis);
 }
 
 /// The image `shading` draws a system's sprites with, described into `described`: null for
@@ -162,7 +166,7 @@ void EmitterResolver::releaseSprite(HeldSprite& held) {
 void EmitterResolver::add(
     const osgParticle::ParticleSystem& particles,
     std::span<const Shading> shading,
-    const osg::Matrixf& place,
+    const glm::mat4& place,
     const std::optional<std::size_t> glow,
     const bool firstPerson
 ) {
@@ -224,7 +228,7 @@ void EmitterResolver::placeSprites(const Pending& pending, const std::span<Glow>
     ExtractionStats& stats = mPass.getStats();
 
     const osgParticle::ParticleSystem& particles = *pending.mParticles;
-    const osg::Matrixf& place = pending.mPlace;
+    const glm::mat4& place = pending.mPlace;
     // Found again rather than remembered from `add`: the other emitters met after it may have
     // grown the map, and a grown map moves every entry. The walk abandons none of them.
     const auto known = mHeld.find(pending.mParticles);
@@ -244,20 +248,20 @@ void EmitterResolver::placeSprites(const Pending& pending, const std::span<Glow>
     // the plane the content picked. Neither the particle's rotation nor the placement can change
     // that length, so it is the emitter's and is taken once.
     const float width = oriented ? particles.getAlignVectorX().length() : 0.0f;
-    const osg::Vec3f authored = oriented ? particles.getAlignVectorY() : osg::Vec3f();
+    const glm::vec3 authored = oriented ? Convert::toGlm(particles.getAlignVectorY()) : glm::vec3();
 
     // Turned by the placement and not scaled by it, because a sprite's radius already
     // carries the scale: the quad reaches `mAxis * mRadius`, so scaling both would square it.
     // A placement that collapses to nothing gives a zero axis, and its sprites have no radius
     // to draw with either.
     const float inverseScale = scale > 0.0f ? 1.0f / scale : 0.0f;
-    const auto orient = [&](const osg::Vec3f& axis) { return osg::Matrixf::transform3x3(axis, place) * inverseScale; };
+    const auto orient = [&](const glm::vec3& along) { return glm::mat3(place) * along * inverseScale; };
 
     // The angle one run of particles shares, and the axis it gave. A shooter fires every
     // particle it makes with the same angle, so a frame of rain is one or two runs — and this is
     // what keeps it from building a rotation matrix per drop.
-    osg::Vec3f angle;
-    osg::Vec3f axis = orient(authored);
+    glm::vec3 angle;
+    glm::vec3 axis = orient(authored);
 
     // What the content's controllers simulated, so a number that is not finite is data: the
     // particle is refused and the emitter's bound measured over the rest. One that is finite
@@ -279,31 +283,31 @@ void EmitterResolver::placeSprites(const Pending& pending, const std::span<Glow>
         // (`HeldSprite::mVertexColour`). A blend that adds whole reads no alpha at all, so its sprite is all there
         // whatever its ramps say, and what it adds is its texture's colour (`EMITTER_ADD_WHOLE`).
         const bool tinted = held.mVertexColour == VertexColour::Tint || held.mVertexColour == VertexColour::Diffuse;
-        const osg::Vec4f vertex = particle.getCurrentColor();
-        const osg::Vec3f colour = tinted ? decodeColour(vertex) : held.mDiffuseColour;
+        const glm::vec4 vertex = Convert::toGlm(particle.getCurrentColor());
+        const glm::vec3 colour = tinted ? decodeColour(vertex) : held.mDiffuseColour;
         // The material's own opacity under a tint as well: the vertex replaces its diffuse,
         // and the `alpha` uniform it carried stands. And the fade, as every fragment the
         // rasterizer draws is multiplied by `alpha * actorFade`.
-        const float opacity = tinted ? vertex.a() * particle.getCurrentAlpha() * held.mOpacity : held.mOpacity;
+        const float opacity = tinted ? vertex.a * particle.getCurrentAlpha() * held.mOpacity : held.mOpacity;
         const float alpha = held.mBlend == BlendKind::AddWhole ? 1.0f : opacity * pending.mFade;
-        if (!std::isfinite(alpha) || !isFinite(colour)) {
+        if (!std::isfinite(alpha) || !Common::isFinite(colour)) {
             return Err{ "a particle's colour is not a finite number" };
         }
         if (!(alpha > 0.0f)) {
             return std::nullopt;
         }
 
-        const osg::Vec3f stood = particle.getPosition() * place;
-        if (!isFinite(stood)) {
+        const glm::vec3 stood = Common::transformPoint(place, Convert::toGlm(particle.getPosition()));
+        if (!Common::isFinite(stood)) {
             return Err{ "a particle's place is not a finite number" };
         }
 
-        if (particle.getAngle() != angle) {
-            angle = particle.getAngle();
+        if (const glm::vec3 turned = Convert::toGlm(particle.getAngle()); turned != angle) {
+            angle = turned;
             axis = orient(leant(authored, angle));
         }
 
-        const float along = axis.length2();
+        const float along = Common::length2(axis);
         if (!std::isfinite(along)) {
             return Err{ "a particle's axis is not a finite number" };
         }

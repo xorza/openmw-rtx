@@ -7,10 +7,12 @@
 
 #include <gtest/gtest.h>
 
+#include <glm/ext/matrix_transform.hpp>
+
 #include <apps/components_tests/rtx/support/geometry.hpp>
 #include <apps/components_tests/rtx/support/nullfeed.hpp>
 #include <components/rtx/frame/camera.hpp>
-#include <components/rtx/options/upscale.hpp>
+#include <components/rtx/gui/guislot.hpp>
 #include <components/rtx/renderer/framedescriber.hpp>
 #include <components/rtx/renderer/framereport.hpp>
 #include <components/rtx/renderer/framesinflight.hpp>
@@ -25,6 +27,7 @@
 #include <components/rtx/scene/slot.hpp>
 #include <components/rtx/shaders/gbuffer.h>
 #include <components/testing/death.hpp>
+#include <components/upscaling/upscaling.hpp>
 #include <components/vfs/pathutil.hpp>
 
 namespace Rtx {
@@ -33,8 +36,8 @@ namespace {
 FrameRequest skied() {
     static const SkyContent sky;
     const std::optional<Viewpoint> view = makeCameraFromView(
-        osg::Matrixd::lookAt(osg::Vec3f(0.0f, -10.0f, 2.0f), osg::Vec3f(), osg::Vec3f(0.0f, 0.0f, 1.0f)), 60.0f, 32, 16,
-        1.0f, 1000.0f
+        glm::lookAt(glm::vec3(0.0f, -10.0f, 2.0f), glm::vec3(), glm::vec3(0.0f, 0.0f, 1.0f)), 60.0f, 32, 16, 1.0f,
+        1000.0f
     );
     EXPECT_TRUE(view.has_value());
     FrameRequest request;
@@ -121,7 +124,7 @@ TEST(RtxNullRendererTest, aFrameIsDescribedAsTheCoreDescribesItAndTheAirHeldIsCa
     EXPECT_EQ(std::memcmp(&traced.mConstants, &expected.mConstants, sizeof(expected.mConstants)), 0);
     ASSERT_TRUE(renderer.finishFrame().has_value());
 
-    const osg::Vec2d held(123.0, -45.0);
+    const glm::dvec2 held(123.0, -45.0);
     renderer.holdAir(AirClock{ .mSky = Sky::SkyClock{ .mSeconds = 0.0 }, .mCarried = held });
     EXPECT_EQ(renderer.renderFrame(skied()).mCarried, held);
 }
@@ -131,10 +134,11 @@ TEST(RtxNullRendererTest, aFrameIsDescribedAsTheCoreDescribesItAndTheAirHeldIsCa
 /// menu turned the upscaler on reports none, collected after it. And the profile holds what
 /// the upscaler the run asked for came to, never `auto`: FSR, with no device to offer DLSS.
 TEST(RtxNullRendererTest, aFrameReportsTheReconstructionItWasTracedUnder) {
-    for (const UpscalerChoice asked : sUpscalerMenu) {
+    for (const Upscaling::UpscalerChoice asked : Upscaling::sUpscalerMenu) {
         RendererOptions options = optionsOf(8, 4);
         options.mRun.mProfile.mUpscaler = asked;
-        EXPECT_EQ(NullRenderer(options).getProfile().mUpscaler, UpscalerChoice::Fsr) << sUpscalerNames.name(asked);
+        EXPECT_EQ(NullRenderer(options).getProfile().mUpscaler, Upscaling::UpscalerChoice::Fsr)
+            << Upscaling::sUpscalerNames.name(asked);
     }
 
     NullRenderer renderer(optionsOf(8, 4));
@@ -146,7 +150,7 @@ TEST(RtxNullRendererTest, aFrameReportsTheReconstructionItWasTracedUnder) {
     raw.mOptions.mReconstruction = ReconstructionRequest{ .mDenoise = false };
     static_cast<void>(renderer.renderFrame(raw));
     static_cast<void>(renderer.renderFrame(skied()));
-    renderer.setUpscale(Upscale::Performance);
+    renderer.setUpscale(Upscaling::Upscale::Performance);
 
     const std::optional<FrameResult> first = renderer.finishFrame();
     const std::optional<FrameResult> second = renderer.finishFrame();
@@ -154,7 +158,8 @@ TEST(RtxNullRendererTest, aFrameReportsTheReconstructionItWasTracedUnder) {
     ASSERT_TRUE(second.has_value());
     EXPECT_EQ(first->mReconstruction.mFilter, LightFilter::None) << "what the frame asked, not the profile";
     EXPECT_EQ(second->mReconstruction.mFilter, LightFilter::Renderer) << "the profile's, where the frame asked nothing";
-    EXPECT_EQ(second->mReconstruction.mUpscale, Upscale::Off) << "the menu after the trace reached the frame";
+    EXPECT_EQ(second->mReconstruction.mUpscale, Upscaling::Upscale::Off)
+        << "the menu after the trace reached the frame";
 }
 
 /// **One residency frame is open at a time**: the report an open zeroes is the one the close adds to the
@@ -297,8 +302,8 @@ TEST(RtxNullRendererTest, theExtentsAndThePictureFollowTheSizeAndTheUpscale) {
 
     // Twelve by six under performance, whose ratio is two: traced at six by three.
     renderer.resize(12, 6);
-    renderer.setUpscale(Upscale::Performance);
-    EXPECT_EQ(renderer.getProfile().mUpscale, Upscale::Performance);
+    renderer.setUpscale(Upscaling::Upscale::Performance);
+    EXPECT_EQ(renderer.getProfile().mUpscale, Upscaling::Upscale::Performance);
     EXPECT_EQ(renderer.getExtents().mRenderWidth, 6u);
     EXPECT_EQ(renderer.getExtents().mRenderHeight, 3u);
     EXPECT_EQ(renderer.getExtents().mOutputWidth, 12u);

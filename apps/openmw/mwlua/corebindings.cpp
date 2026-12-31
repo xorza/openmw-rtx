@@ -9,14 +9,14 @@
 #include <apps/openmw/mwbase/world.hpp>
 #include <apps/openmw/mwworld/datetimemanager.hpp>
 #include <apps/openmw/mwworld/esmstore.hpp>
+#include <components/common/text/algorithm.hpp>
+#include <components/common/text/lower.hpp>
 #include <components/debug/debuglog.hpp>
 #include <components/esm/defs.hpp>
 #include <components/lua/l10n.hpp>
 #include <components/lua/luastate.hpp>
 #include <components/lua/serialization.hpp>
 #include <components/lua/util.hpp>
-#include <components/misc/strings/algorithm.hpp>
-#include <components/misc/strings/lower.hpp>
 #include <components/settings/values.hpp>
 #include <components/version/version.hpp>
 
@@ -38,13 +38,13 @@ sol::table initContentFilesBindings(sol::state_view& lua) {
     const std::vector<std::string>& contentList = MWBase::Environment::get().getWorld()->getContentFiles();
     sol::table list(lua, sol::create);
     for (std::size_t i = 0; i < contentList.size(); ++i) {
-        list[LuaUtil::toLuaIndex(static_cast<std::int64_t>(i))] = Misc::StringUtils::lowerCase(contentList[i]);
+        list[LuaUtil::toLuaIndex(static_cast<std::int64_t>(i))] = Common::lowerCase(contentList[i]);
     }
     sol::table res(lua, sol::create);
     res["list"] = LuaUtil::makeReadOnly(list);
     res["indexOf"] = [&contentList](std::string_view contentFile) -> sol::optional<std::int64_t> {
         for (std::size_t i = 0; i < contentList.size(); ++i) {
-            if (Misc::StringUtils::ciEqual(contentList[i], contentFile)) {
+            if (Common::ciEqual(contentList[i], contentFile)) {
                 return LuaUtil::toLuaIndex(static_cast<std::int64_t>(i));
             }
         }
@@ -52,7 +52,7 @@ sol::table initContentFilesBindings(sol::state_view& lua) {
     };
     res["has"] = [&contentList](std::string_view contentFile) -> bool {
         for (const auto& entry : contentList) {
-            if (Misc::StringUtils::ciEqual(entry, contentFile)) {
+            if (Common::ciEqual(entry, contentFile)) {
                 return true;
             }
         }
@@ -101,7 +101,7 @@ sol::table initCorePackage(const Context& context) {
     api["getFormId"] = [](std::string_view contentFile, std::uint32_t index) -> std::string {
         const std::vector<std::string>& contentList = MWBase::Environment::get().getWorld()->getContentFiles();
         for (std::size_t i = 0; i < contentList.size(); ++i) {
-            if (Misc::StringUtils::ciEqual(contentList[i], contentFile)) {
+            if (Common::ciEqual(contentList[i], contentFile)) {
                 return ESM::RefId(ESM::FormId{ .mIndex = index, .mContentFile = static_cast<std::int32_t>(i) })
                     .serializeText();
             }

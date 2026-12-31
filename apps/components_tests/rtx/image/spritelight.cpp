@@ -6,9 +6,9 @@
 
 #include <apps/components_tests/rtx/support/spritelightbake.hpp>
 #include <apps/components_tests/rtx/support/testtexture.hpp>
+#include <components/pixels/textureformat.hpp>
 #include <components/rtx/image/alphaimage.hpp>
 #include <components/rtx/image/texturedata.hpp>
-#include <components/rtx/image/textureformat.hpp>
 
 namespace Rtx {
 namespace {
@@ -94,7 +94,7 @@ TEST(RtxSpriteLightBakeTest, levelsAreBakedApartAndDescribedBackToBack) {
     const Testing::SpriteLightBake map(alpha);
 
     const TextureData described = map.describe();
-    EXPECT_EQ(described.mFormat, TextureFormat::Rgba8Unorm);
+    EXPECT_EQ(described.mFormat, Pixels::TextureFormat::Rgba8Unorm);
     EXPECT_EQ(described.mWidth, 2u);
     EXPECT_EQ(described.mHeight, 2u);
     ASSERT_EQ(described.mLevels.size(), 2u);

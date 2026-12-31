@@ -6,7 +6,7 @@
 
 #include <vulkan/vulkan_core.h>
 
-#include <components/rtx/common/index.hpp>
+#include <components/rtx/base/index.hpp>
 #include <components/rtx/scene/deformertable.hpp>
 #include <components/rtx/scene/mesh.hpp>
 #include <components/rtx/scene/scenedesc.hpp>
@@ -15,7 +15,7 @@
 #include <components/rtxvulkan/device/queue/frameslots.hpp>
 #include <components/rtxvulkan/device/queue/growablebuffer.hpp>
 
-namespace Rtx {
+namespace RtxVulkan {
 class CommandPool;
 class Batch;
 class Device;
@@ -41,10 +41,10 @@ public:
     SkinTables(
         const Device& device,
         Batch& batch,
-        const SceneDesc& scene,
-        std::span<const MeshIndex> everyMesh,
+        const Rtx::SceneDesc& scene,
+        std::span<const Rtx::MeshIndex> everyMesh,
         std::uint32_t slots,
-        const SceneRoom& room
+        const Rtx::SceneRoom& room
     );
 
     /// Takes in what the scene says arrived: the bind poses of the deforming meshes, the
@@ -53,7 +53,7 @@ public:
     /// may be one a departed mesh held, which a frame on the queue can still be reading — a copy
     /// recorded now runs behind that frame, where a host write would land under it. Ends in the
     /// barrier the dispatch over the arrivals needs.
-    void extend(Batch& batch, const SceneDesc& scene);
+    void extend(Batch& batch, const Rtx::SceneDesc& scene);
 
     /// Waits until nothing on the queue reads or writes `slot`'s poses, ahead of a placement
     /// that writes them from the host. The reader is usually the placement before last's
@@ -67,42 +67,47 @@ public:
     /// the caller waited for, which a mapped write asserts. One write, since a pose stands in
     /// the copy where it stands among the scene's: poses adjacent there are one run, and a
     /// crowd is a handful of copy regions and not one copy a body.
-    void writePoses(const SceneDesc& scene, FrameSlot slot, std::span<const MeshIndex> meshes, Uploads& uploads);
+    void writePoses(
+        const Rtx::SceneDesc& scene,
+        FrameSlot slot,
+        std::span<const Rtx::MeshIndex> meshes,
+        Uploads& uploads
+    );
 
     /// The meshes a placement poses, cleared and refilled by `SkinPass::record` and never freed:
     /// what it writes the poses of before one `order`, and then dispatches over.
-    std::vector<MeshIndex>& getPosing() { return mPosing; }
+    std::vector<Rtx::MeshIndex>& getPosing() { return mPosing; }
 
     /// Where `mesh`'s pose sits in `slot`'s copy, for a dispatch over a pose `extend` staged.
-    VkDeviceAddress getPose(const DeformedBy& mesh, FrameSlot slot) const;
+    VkDeviceAddress getPose(const Rtx::DeformedBy& mesh, FrameSlot slot) const;
 
     /// Where `mesh`'s bind pose starts, in each of the three bind tables.
-    VkDeviceAddress getBindPositions(const DeformedBy& mesh) const;
-    VkDeviceAddress getBindNormals(const DeformedBy& mesh) const;
-    VkDeviceAddress getBindTangents(const DeformedBy& mesh) const;
+    VkDeviceAddress getBindPositions(const Rtx::DeformedBy& mesh) const;
+    VkDeviceAddress getBindNormals(const Rtx::DeformedBy& mesh) const;
+    VkDeviceAddress getBindTangents(const Rtx::DeformedBy& mesh) const;
 
     /// Where a rig's runs and influences start, and where a morph's offsets do.
-    VkDeviceAddress getRuns(const Rig& rig) const;
-    VkDeviceAddress getInfluences(const Rig& rig) const;
-    VkDeviceAddress getMorphOffsets(const Morph& morph) const;
+    VkDeviceAddress getRuns(const Rtx::Rig& rig) const;
+    VkDeviceAddress getInfluences(const Rtx::Rig& rig) const;
+    VkDeviceAddress getMorphOffsets(const Rtx::Morph& morph) const;
 
     VkDeviceSize getBytes() const;
 
 private:
     /// How far the scene's runs reach, in the room's elements.
-    static SceneRoom reachOf(const DeformerTable& deformers);
+    static Rtx::SceneRoom reachOf(const Rtx::DeformerTable& deformers);
 
     /// Grows each table to `reach`, the source tables keeping what they hold.
-    void grow(Batch& batch, const SceneRoom& reach);
+    void grow(Batch& batch, const Rtx::SceneRoom& reach);
 
     /// Stages the bind poses of `meshes`, the runs of `deformers`, and the poses of `posed` into
     /// the first copy. Nothing is ordered here.
     void write(
         Uploads& uploads,
-        const SceneDesc& scene,
-        std::span<const MeshIndex> meshes,
-        std::span<const DeformerIndex> deformers,
-        std::span<const MeshIndex> posed
+        const Rtx::SceneDesc& scene,
+        std::span<const Rtx::MeshIndex> meshes,
+        std::span<const Rtx::DeformerIndex> deformers,
+        std::span<const Rtx::MeshIndex> posed
     );
 
     GrowableBuffer mBindPositions;
@@ -114,10 +119,10 @@ private:
 
     PerSlot<GrowableBuffer> mPoses;
 
-    std::vector<MeshIndex> mPosing;
+    std::vector<Rtx::MeshIndex> mPosing;
 
     /// Cleared and refilled by `writePoses`, never freed: a run a pose, then the runs they join into.
     std::vector<CopyRun> mPoseRuns;
     std::vector<CopyRun> mJoinedRuns;
 };
-} // namespace Rtx
+} // namespace RtxVulkan

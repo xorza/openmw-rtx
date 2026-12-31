@@ -6,7 +6,7 @@
 
 #include <BulletCollision/CollisionShapes/btSphereShape.h>
 
-#include <components/misc/convert.hpp>
+#include <components/convert/convert.hpp>
 
 #include "actor.hpp"
 #include "collisiontype.hpp"
@@ -21,7 +21,7 @@ Projectile::Projectile(
     PhysicsTaskScheduler* scheduler,
     PhysicsSystem* physicssystem
 )
-    : PtrHolder(MWWorld::Ptr(), Misc::WorldPosition(position))
+    : PtrHolder(MWWorld::Ptr(), Measures::WorldPosition(Convert::toGlm(position)))
     , mActive(true)
     , mPhysics(physicssystem)
     , mTaskScheduler(scheduler) {
@@ -36,7 +36,7 @@ Projectile::Projectile(
 
     mPosition = position;
     mPreviousPosition = position;
-    mSimulationPosition = Misc::WorldPosition(position);
+    mSimulationPosition = Measures::WorldPosition(Convert::toGlm(position));
     setCaster(caster);
 
     const std::int32_t collisionMask = CollisionType_World | CollisionType_HeightMap | CollisionType_Actor
@@ -56,7 +56,7 @@ Projectile::~Projectile() {
 void Projectile::updateCollisionObjectPosition() {
     std::scoped_lock lock(mMutex);
     auto& trans = mCollisionObject->getWorldTransform();
-    trans.setOrigin(Misc::Convert::toBullet(mPosition));
+    trans.setOrigin(Convert::toBullet(mPosition));
     mCollisionObject->setWorldTransform(trans);
 }
 

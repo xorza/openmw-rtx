@@ -2,8 +2,8 @@
 
 #include <gtest/gtest.h>
 
-#include <osg/Vec2f>
-#include <osg/Vec3f>
+#include <glm/vec2.hpp>
+#include <glm/vec3.hpp>
 
 #include <components/rtx/frame/camera.hpp>
 #include <components/rtx/frame/frameoptions.hpp>
@@ -21,11 +21,11 @@ namespace {
 /// A statement as a builder leaves it: a camera and the frame's index, and nothing sampled.
 Shaders::VisibilityConstants stated() {
     Shaders::VisibilityConstants frame{};
-    frame.mEyes.mWorld.mBasis.mRight = osg::Vec3f(2.0f, 0.0f, 0.0f);
-    frame.mEyes.mWorld.mBasis.mUp = osg::Vec3f(0.0f, 0.0f, 1.0f);
+    frame.mEyes.mWorld.mBasis.mRight = glm::vec3(2.0f, 0.0f, 0.0f);
+    frame.mEyes.mWorld.mBasis.mUp = glm::vec3(0.0f, 0.0f, 1.0f);
     frame.mEyes.mArms = frame.mEyes.mWorld;
-    frame.mEyes.mArms.mBasis.mRight = osg::Vec3f(3.0f, 0.0f, 0.0f);
-    frame.mOrigin = osg::Vec3f(10.0f, 20.0f, 30.0f);
+    frame.mEyes.mArms.mBasis.mRight = glm::vec3(3.0f, 0.0f, 0.0f);
+    frame.mOrigin = glm::vec3(10.0f, 20.0f, 30.0f);
     frame.mFrame = 4;
     frame.mRayMask = Shaders::MASK_FIRST_PERSON;
     return frame;
@@ -72,16 +72,16 @@ TEST(RtxFrameSamplingTest, everySampledFieldComesFromWhatDecidesIt) {
     };
     const InstanceCounts counts{ .mFirstPerson = 1 };
     Shaders::VisibilityConstants before = stated();
-    before.mEyes.mWorld.mBasis.mForward = osg::Vec3f(0.0f, 1.0f, 0.0f);
-    before.mEyes.mWorld.mJitter = osg::Vec2f(0.375f, -0.125f);
-    const FrameBefore previous{ .mBlock = before, .mEyeMotion = osg::Vec3f(3.0f, 0.0f, 0.0f) };
+    before.mEyes.mWorld.mBasis.mForward = glm::vec3(0.0f, 1.0f, 0.0f);
+    before.mEyes.mWorld.mJitter = glm::vec2(0.375f, -0.125f);
+    const FrameBefore previous{ .mBlock = before, .mEyeMotion = glm::vec3(3.0f, 0.0f, 0.0f) };
 
     const Shaders::VisibilityConstants sampled
         = sampleFrame(stated(), FrameOptions{}, RenderProfile{}, jittering, counts, &previous);
 
     EXPECT_EQ(sampled.mEyes.mWorld.mJitter, haltonJitter(4));
-    EXPECT_FLOAT_EQ(sampled.mEyes.mWorld.mJitter.x(), 0.125f);
-    EXPECT_NEAR(sampled.mEyes.mWorld.mJitter.y(), 7.0f / 9.0f - 0.5f, 1e-6f);
+    EXPECT_FLOAT_EQ(sampled.mEyes.mWorld.mJitter.x, 0.125f);
+    EXPECT_NEAR(sampled.mEyes.mWorld.mJitter.y, 7.0f / 9.0f - 0.5f, 1e-6f);
     EXPECT_EQ(sampled.mEyes.mArms.mJitter, sampled.mEyes.mWorld.mJitter) << "the arms sample where the eye does";
 
     // Under an upscaler's period the index wraps: frame four of three phases is phase one,
@@ -91,8 +91,8 @@ TEST(RtxFrameSamplingTest, everySampledFieldComesFromWhatDecidesIt) {
     const Shaders::VisibilityConstants wrapped
         = sampleFrame(stated(), FrameOptions{}, RenderProfile{}, cycling, counts, &previous);
     EXPECT_EQ(wrapped.mEyes.mWorld.mJitter, haltonJitter(1));
-    EXPECT_FLOAT_EQ(wrapped.mEyes.mWorld.mJitter.x(), -0.25f);
-    EXPECT_NEAR(wrapped.mEyes.mWorld.mJitter.y(), 2.0f / 3.0f - 0.5f, 1e-6f);
+    EXPECT_FLOAT_EQ(wrapped.mEyes.mWorld.mJitter.x, -0.25f);
+    EXPECT_NEAR(wrapped.mEyes.mWorld.mJitter.y, 2.0f / 3.0f - 0.5f, 1e-6f);
     EXPECT_EQ(sampled.mNoise, Shaders::NOISE_WHITE_HASH);
     EXPECT_EQ(sampled.mLevelBias, -0.5f);
     EXPECT_EQ(sampled.mSoftEdgeDither, 1u) << "a world's frames are averaged";
@@ -108,13 +108,13 @@ TEST(RtxFrameSamplingTest, everySampledFieldComesFromWhatDecidesIt) {
         << "a run that names the dither off cuts a world's soft edges as a picture's";
     EXPECT_EQ(sampled.mShadowFloor, 0.125f) << "the run's floor";
     EXPECT_EQ(sampled.mLampCandidates, 3u) << "the run's candidates";
-    EXPECT_EQ(sampled.mArmsSpread, osg::Vec2f(1.5f, 1.0f));
-    EXPECT_EQ(sampled.mUnitRight, osg::Vec3f(1.0f, 0.0f, 0.0f)) << "a right of two, taken unit";
-    EXPECT_EQ(sampled.mUnitUp, osg::Vec3f(0.0f, 0.0f, 1.0f));
+    EXPECT_EQ(sampled.mArmsSpread, glm::vec2(1.5f, 1.0f));
+    EXPECT_EQ(sampled.mUnitRight, glm::vec3(1.0f, 0.0f, 0.0f)) << "a right of two, taken unit";
+    EXPECT_EQ(sampled.mUnitUp, glm::vec3(0.0f, 0.0f, 1.0f));
     EXPECT_EQ(sampled.mArmsInFrame, 1u);
-    EXPECT_EQ(sampled.mCameraMotion, osg::Vec3f(3.0f, 0.0f, 0.0f));
-    EXPECT_EQ(sampled.mPrevious.mForward, osg::Vec3f(0.0f, 1.0f, 0.0f));
-    EXPECT_EQ(sampled.mPreviousJitter, osg::Vec2f(0.375f, -0.125f)) << "where the frame before sampled";
+    EXPECT_EQ(sampled.mCameraMotion, glm::vec3(3.0f, 0.0f, 0.0f));
+    EXPECT_EQ(sampled.mPrevious.mForward, glm::vec3(0.0f, 1.0f, 0.0f));
+    EXPECT_EQ(sampled.mPreviousJitter, glm::vec2(0.375f, -0.125f)) << "where the frame before sampled";
 
     // **What the next frame is handed of this one is where it sampled**, and the eyes where the
     // caller put them: the statement's jitter is nought, this frame's is Halton's fifth.
@@ -124,7 +124,7 @@ TEST(RtxFrameSamplingTest, everySampledFieldComesFromWhatDecidesIt) {
     EXPECT_EQ(kept.mEyes.mWorld.mBasis.mForward, stated().mEyes.mWorld.mBasis.mForward);
     Shaders::VisibilityConstants next = stated();
     next.mFrame = 5;
-    const FrameBefore keptBefore{ .mBlock = kept, .mEyeMotion = osg::Vec3f() };
+    const FrameBefore keptBefore{ .mBlock = kept, .mEyeMotion = glm::vec3() };
     EXPECT_EQ(
         sampleFrame(next, FrameOptions{}, RenderProfile{}, jittering, counts, &keptBefore).mPreviousJitter,
         haltonJitter(4)
@@ -138,8 +138,8 @@ TEST(RtxFrameSamplingTest, everySampledFieldComesFromWhatDecidesIt) {
     // not jitter samples the centre unless the frame states an offset of its own.
     const Shaders::VisibilityConstants picture
         = sampleFrame(stated(), FrameOptions{}, RenderProfile{}, Reconstruction{}, counts, nullptr);
-    EXPECT_EQ(picture.mEyes.mWorld.mJitter, osg::Vec2f());
-    EXPECT_EQ(picture.mCameraMotion, osg::Vec3f());
+    EXPECT_EQ(picture.mEyes.mWorld.mJitter, glm::vec2());
+    EXPECT_EQ(picture.mCameraMotion, glm::vec3());
     EXPECT_EQ(picture.mPreviousJitter, picture.mEyes.mWorld.mJitter) << "no frame before it but itself";
     EXPECT_EQ(picture.mNoise, Shaders::NOISE_BLUE_TILE);
     EXPECT_EQ(picture.mSoftEdgeDither, 0u) << "a picture stands alone, so the eye cuts its soft edges";
@@ -164,9 +164,9 @@ TEST(RtxFrameSamplingTest, everySampledFieldComesFromWhatDecidesIt) {
     EXPECT_EQ(unbounced.mBounceShare, 0.0f) << "and no ray is worth anything";
 
     const Shaders::VisibilityConstants offset = sampleFrame(
-        stated(), FrameOptions{ .mJitter = osg::Vec2f(0.25f, 0.0f) }, RenderProfile{}, Reconstruction{}, counts, nullptr
+        stated(), FrameOptions{ .mJitter = glm::vec2(0.25f, 0.0f) }, RenderProfile{}, Reconstruction{}, counts, nullptr
     );
-    EXPECT_EQ(offset.mEyes.mWorld.mJitter, osg::Vec2f(0.25f, 0.0f));
+    EXPECT_EQ(offset.mEyes.mWorld.mJitter, glm::vec2(0.25f, 0.0f));
 }
 } // namespace
 } // namespace Rtx

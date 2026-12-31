@@ -5,7 +5,7 @@
 #include <cstdint>
 #include <span>
 
-#include <components/rtx/common/align.hpp>
+#include <components/common/bytes/align.hpp>
 #include <components/rtxvulkan/device/device.hpp>
 #include <components/rtxvulkan/device/diagnostics/pipelinereport.hpp>
 #include <components/rtxvulkan/device/memory/memory.hpp>
@@ -15,7 +15,7 @@
 #include "pipeline.hpp"
 #include "shadercode.hpp"
 
-namespace Rtx {
+namespace RtxVulkan {
 Owned<VkPipeline, vkDestroyPipeline> makeTracePipeline(
     const Device& device,
     const ShaderCode& code,
@@ -94,8 +94,9 @@ ShaderBindingTable::ShaderBindingTable(const Device& device, const VkPipeline pi
 
     // The ray generation region's size is its stride, and both are aligned to the base
     // alignment rather than the handle's.
-    const VkDeviceSize stride = alignUp(
-        alignUp(limits.shaderGroupHandleSize, limits.shaderGroupHandleAlignment), limits.shaderGroupBaseAlignment
+    const VkDeviceSize stride = Common::alignUp(
+        Common::alignUp(limits.shaderGroupHandleSize, limits.shaderGroupHandleAlignment),
+        limits.shaderGroupBaseAlignment
     );
 
     // The record is kept here and uploaded by the first launch (`traceRays`): this runs on a
@@ -152,4 +153,4 @@ void ShaderBindingTable::traceRays(
     mTable.nameForNext();
     vkCmdTraceRaysKHR(commands, &mRaygen, &mNone, &mNone, &mNone, width, height, depth);
 }
-} // namespace Rtx
+} // namespace RtxVulkan

@@ -11,10 +11,10 @@
 #include <utility>
 #include <vector>
 
-#include <components/misc/digestwords.hpp>
-#include <components/misc/result.hpp>
+#include <components/common/hash/digestwords.hpp>
+#include <components/common/language/result.hpp>
 #include <components/platform/wholefile.hpp>
-#include <components/rtx/common/shaderset.hpp>
+#include <components/rtx/base/shaderset.hpp>
 #include <components/rtxvulkan/spirv/spirvdigest.hpp>
 #include <components/rtxvulkan/spirv/spirvfile.hpp>
 #include <components/rtxvulkan/spirv/spirvpin.hpp>
@@ -36,12 +36,12 @@ void writeWhole(const std::filesystem::path& path, const std::span<const std::by
 template <class Rewrite>
 void rewriteModule(const std::filesystem::path& path, Rewrite&& rewrite) {
     // Named already: the reader says which file it could not read.
-    const std::vector<std::uint32_t> words = Rtx::readSpirv(path);
+    const std::vector<std::uint32_t> words = RtxVulkan::readSpirv(path);
     std::vector<std::uint32_t> rewritten;
     try {
         rewritten = rewrite(words);
     } catch (const std::exception& error) {
-        throw std::runtime_error(Rtx::spelledPath(path) + ": " + error.what());
+        throw std::runtime_error(RtxVulkan::spelledPath(path) + ": " + error.what());
     }
     writeWhole(path, std::as_bytes(std::span(rewritten)));
 }
@@ -63,14 +63,14 @@ std::string embeddedSource(const std::vector<Module>& modules) {
     for (const Module& module : modules) {
         views.push_back(Rtx::ShaderModule{ .mName = module.mName, .mWords = module.mWords });
     }
-    const Misc::DigestWords digest = Rtx::digestShaders(views);
+    const DigestWords digest = Rtx::digestShaders(views);
 
     std::string text
         = "// Made by the build, by `openmw-rtx-build embed`. Never edited.\n\n"
           "#include <array>\n#include <cstdint>\n\n"
-          "#include <components/rtx/common/shaderset.hpp>\n"
+          "#include <components/rtx/base/shaderset.hpp>\n"
           "#include <components/rtxvulkan/createrenderer.hpp>\n\n"
-          "namespace Rtx\n{\n    namespace\n    {\n";
+          "namespace RtxVulkan\n{\n    namespace\n    {\n";
     for (std::size_t at = 0; at < modules.size(); ++at) {
         const std::vector<std::uint32_t>& words = modules[at].mWords;
         text += std::format("        constinit const std::array<std::uint32_t, {}> sModule{}{{ {{\n", words.size(), at);
@@ -84,30 +84,30 @@ std::string embeddedSource(const std::vector<Module>& modules) {
         text += "        } };\n";
     }
 
-    text += std::format("\n        constinit const std::array<ShaderModule, {}> sModules{{ {{\n", modules.size());
+    text += std::format("\n        constinit const std::array<Rtx::ShaderModule, {}> sModules{{ {{\n", modules.size());
     for (std::size_t at = 0; at < modules.size(); ++at) {
         text += std::format("            {{ \"{}\", sModule{} }},\n", modules[at].mName, at);
     }
     text += "        } };\n\n";
     text += std::format(
-        "        constinit const ShaderSet sShipped{{ .mModules = sModules, "
+        "        constinit const Rtx::ShaderSet sShipped{{ .mModules = sModules, "
         ".mDigest = {{ {{ 0x{:016x}u, 0x{:016x}u }} }}, .mCensus = false }};\n",
         digest[0], digest[1]
     );
-    text += "    }\n\n    const ShaderSet& shippedVulkanShaders()\n    {\n        return sShipped;\n    }\n}\n";
+    text += "    }\n\n    const Rtx::ShaderSet& shippedVulkanShaders()\n    {\n        return sShipped;\n    }\n}\n";
     return text;
 }
 } // namespace
 
 void guard(const Arguments arguments) {
     rewriteModule(std::filesystem::path(arguments[0]), [](const std::vector<std::uint32_t>& words) {
-        return Rtx::guardFloatArithmetic(words);
+        return RtxVulkan::guardFloatArithmetic(words);
     });
 }
 
 void pin(const Arguments arguments) {
     rewriteModule(std::filesystem::path(arguments[0]), [](const std::vector<std::uint32_t>& words) {
-        return Rtx::pinModule(words);
+        return RtxVulkan::pinModule(words);
     });
 }
 
@@ -115,12 +115,12 @@ void embed(const Arguments arguments) {
     std::vector<Module> modules;
     for (const char* const argument : arguments.subspan(1)) {
         const std::filesystem::path path(argument);
-        std::string name = Rtx::spelledPath(path.filename());
+        std::string name = RtxVulkan::spelledPath(path.filename());
         // Spelled into a string literal as it stands, so nothing that would need escaping.
         if (name.find_first_of("\"\\") != std::string::npos) {
             throw std::runtime_error("a module named " + name + ", which a string literal cannot hold as it is");
         }
-        modules.push_back(Module{ .mName = std::move(name), .mWords = Rtx::readSpirv(path) });
+        modules.push_back(Module{ .mName = std::move(name), .mWords = RtxVulkan::readSpirv(path) });
     }
     // By name, which `ShaderSet::find` searches.
     std::ranges::sort(modules, {}, &Module::mName);
@@ -131,7 +131,7 @@ void embed(const Arguments arguments) {
 
 void digest(Arguments /*arguments*/) {
     const std::string disassembly{ std::istreambuf_iterator<char>(std::cin), std::istreambuf_iterator<char>() };
-    const Misc::DigestWords digested = Rtx::digestProgram(disassembly);
-    std::cout << std::format("{:016x}{:016x}\n", digested[0], digested[1]);
+    const DigestWords digested = RtxVulkan::digestProgram(disassembly);
+    std::cout << Common::spellHash(digested) << '\n';
 }
 } // namespace RtxBuild

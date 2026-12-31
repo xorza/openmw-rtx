@@ -1,9 +1,9 @@
 #include <cstdint>
 
 #include <components/esm3/loadligh.hpp>
-#include <components/misc/color.hpp>
-#include <components/misc/finitevalues.hpp>
-#include <components/misc/resourcehelpers.hpp>
+#include <components/lua/color.hpp>
+#include <components/lua/finitevalues.hpp>
+#include <components/resource/resourcehelpers.hpp>
 
 #include "types.hpp"
 #include "usertypeutil.hpp"
@@ -44,12 +44,12 @@ void addUserType(sol::state_view& lua, std::string_view name) {
     Types::addProperty(record, "value", &ESM::Light::mData, &ESM::Light::LHDTstruct::mValue);
     Types::addProperty(record, "duration", &ESM::Light::mData, &ESM::Light::LHDTstruct::mTime);
     Types::addProperty(record, "radius", &ESM::Light::mData, &ESM::Light::LHDTstruct::mRadius);
-    const auto getColor = [](const T& rec) -> Misc::Color {
+    const auto getColor = [](const T& rec) -> LuaUtil::Color {
         const ESM::Light& light = Types::RecordType<T>::asRecord(rec);
-        return Misc::Color::fromRGB(light.mData.mColor);
+        return LuaUtil::Color::fromRGB(light.mData.mColor);
     };
     if constexpr (Types::RecordType<T>::isMutable) {
-        record["color"] = sol::property(std::move(getColor), [](T& rec, const Misc::Color& color) {
+        record["color"] = sol::property(std::move(getColor), [](T& rec, const LuaUtil::Color& color) {
             ESM::Light& light = rec.find();
             light.mData.mColor = color.toRGBA();
         });
@@ -89,7 +89,7 @@ ESM::Light tableToLight(const sol::table& rec) {
         light.mName = rec["name"];
     }
     if (rec["model"] != sol::nil) {
-        light.mModel = Misc::ResourceHelpers::meshPathForESM3(rec["model"].get<std::string_view>());
+        light.mModel = Resource::meshPathForESM3(rec["model"].get<std::string_view>());
     }
     if (rec["icon"] != sol::nil) {
         light.mIcon = rec["icon"].get<std::string_view>();
@@ -99,7 +99,7 @@ ESM::Light tableToLight(const sol::table& rec) {
         light.mScript = ESM::RefId::deserializeText(scriptId);
     }
     if (rec["weight"] != sol::nil) {
-        light.mData.mWeight = rec["weight"].get<Misc::FiniteFloat>();
+        light.mData.mWeight = rec["weight"].get<LuaUtil::FiniteFloat>();
     }
     if (rec["value"] != sol::nil) {
         light.mData.mValue = rec["value"];
@@ -112,8 +112,8 @@ ESM::Light tableToLight(const sol::table& rec) {
     }
     if (rec["color"] != sol::nil) {
         sol::object color = rec["color"];
-        if (color.is<Misc::Color>()) {
-            light.mData.mColor = color.as<Misc::Color>().toRGBA();
+        if (color.is<LuaUtil::Color>()) {
+            light.mData.mColor = color.as<LuaUtil::Color>().toRGBA();
         } else {
             light.mData.mColor = color.as<std::uint32_t>();
         }

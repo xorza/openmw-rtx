@@ -1,12 +1,18 @@
 openmw_add_library(
     openmw-rtxtool-window
     DEPENDS
-        openmw-components
+        openmw-rtxtool-model
+        openmw-platform
+        openmw-threads
     PRIVATE_DEPENDS
+        openmw-common-language
         openmw-rtx-renderer
         openmw-rtx-run
         openmw-rtxtool-instruments
-        openmw-rtxtool-model
+        openmw-crashcatcher
+        openmw-debug
+        openmw-files
+        openmw-startup
     PRIVATE_LINKS
         SDL3::SDL3
     SOURCES

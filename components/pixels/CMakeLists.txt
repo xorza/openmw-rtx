@@ -1,0 +1,35 @@
+# How texels are stored: the formats, their layouts, and the block codecs.
+openmw_add_library(
+    openmw-pixels
+    DEPENDS
+        openmw-crashcatcher
+    LINKS
+        glm::glm
+        OpenSceneGraph::headers
+    PRIVATE_LINKS
+        OpenSceneGraph::osg
+    SOURCES
+        bc1decode.cpp
+        bc1encode.cpp
+        bc7decode.cpp
+        bc7encode.cpp
+        blockalpha.cpp
+        blockdecode.cpp
+        colourblock.cpp
+        textureformat.cpp
+    HEADERS
+        alpharange.hpp
+        bc1.hpp
+        bc1orderings.hpp
+        bc1tables.hpp
+        bc7.hpp
+        bc7format.hpp
+        bc7tables.hpp
+        blockalpha.hpp
+        blockdecode.hpp
+        blocktexels.hpp
+        colourblock.hpp
+        textureformat.hpp
+        texturewrap.hpp
+        vectors.hpp
+)

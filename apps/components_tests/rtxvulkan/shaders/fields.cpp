@@ -6,8 +6,9 @@
 
 #include <components/rtxvulkan/shaders/shared/fields.h>
 
-namespace Rtx {
+namespace RtxVulkan {
 namespace {
+using Rtx::Shaders::uvec2;
 using Shaders::fieldColumns;
 using Shaders::fieldGroupsAcross;
 using Shaders::fieldOf;
@@ -16,7 +17,6 @@ using Shaders::pixelOf;
 using Shaders::storedInField;
 using Shaders::storedOf;
 using Shaders::storedWidth;
-using Shaders::uvec2;
 
 /// **A row of five, by hand.** Each field's half holds three columns. With no swap the first field is the even
 /// pixels of an even row (0, 2 and 4, stored at 0, 1 and 2) and the second the odd ones, 1 and 3, stored at 3
@@ -89,4 +89,4 @@ TEST(RtxFieldsTest, everyPixelIsStoredOnceInItsFieldsHalfAndReadBackAsItself) {
     }
 }
 } // namespace
-} // namespace Rtx
+} // namespace RtxVulkan

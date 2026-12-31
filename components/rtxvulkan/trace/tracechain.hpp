@@ -24,11 +24,11 @@
 #include "fogvolume.hpp"
 #include "spritebin.hpp"
 
-namespace Rtx::Testing {
+namespace RtxVulkan::Testing {
 class RendererProbe;
 }
 
-namespace Rtx {
+namespace RtxVulkan {
 class Device;
 struct TracePasses;
 struct TraceRecording;
@@ -101,7 +101,7 @@ public:
 
     /// What the last `record`'s denoisers wrote, null where a filter did not run on it
     /// (`DenoiseHistory::written`), and every one null where the chain holds no filter.
-    void denoiserWritten(std::array<const Image*, sDenoiserImageCount>& into) const;
+    void denoiserWritten(std::array<const Image*, Rtx::sDenoiserImageCount>& into) const;
 
     /// Records one camera's whole trace, from the discards it opens with to the barrier after
     /// the composite, and hands back what the display reads of it. What the caller keeps is
@@ -147,4 +147,4 @@ private:
     /// trace that makes one fills it.
     Image mSum;
 };
-} // namespace Rtx
+} // namespace RtxVulkan

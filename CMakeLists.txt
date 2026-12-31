@@ -88,7 +88,7 @@ set(RTX_HARNESS_DIR "${PROJECT_BINARY_DIR}/rtxtool")
 # Two shader sets, because the driver keys its cache on the bytes: the renderers read modules without
 # source, which an edited comment leaves unchanged (`RtxTool::DriverCache`), and a profiler reads the
 # same modules with it (`--shader-source`). The first is the one the game compiles in
-# (`Rtx::shippedVulkanShaders`), the probes the tests run beside it.
+# (`RtxVulkan::shippedVulkanShaders`), the probes the tests run beside it.
 set(RTX_SPIRV_DIR "${RTX_HARNESS_DIR}/shaders")
 set(RTX_SPIRV_SOURCE_DIR "${RTX_HARNESS_DIR}/shaders-source")
 

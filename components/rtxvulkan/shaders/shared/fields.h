@@ -1,8 +1,9 @@
 #ifndef OPENMW_COMPONENTS_RTXVULKAN_SHADERS_SHARED_FIELDS_H
 #define OPENMW_COMPONENTS_RTXVULKAN_SHADERS_SHARED_FIELDS_H
 
-#include <components/rtx/shaders/hosttypes.h>
 #include <components/rtx/shaders/portable.h>
+
+#include "hosttypes.h"
 
 // Where a pixel of the frame is stored: the trace and its denoiser keep the frame as two
 // checkerboard fields, each a dense half of the stored image, and one mapping says which pixel is
@@ -10,7 +11,7 @@
 // Quake II RTX's `flat_to_checker` and `checker_to_flat`, with the swap and an odd width spelt out.
 
 #ifdef RTX_HOST
-namespace Rtx::Shaders {
+namespace RtxVulkan::Shaders {
 #endif
 
 /// Which checkerboard field a pixel of the frame is in: the parity of its column and row, which

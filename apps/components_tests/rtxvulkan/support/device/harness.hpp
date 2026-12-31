@@ -8,7 +8,7 @@
 
 #include <gtest/gtest.h>
 
-#include <components/rtx/common/shaderset.hpp>
+#include <components/rtx/base/shaderset.hpp>
 #include <components/rtx/renderer/renderer.hpp>
 #include <components/rtx/renderer/rendereroptions.hpp>
 #include <components/rtxvulkan/device/bringup/instance.hpp>
@@ -18,11 +18,11 @@
 
 #include "rendererprobe.hpp"
 
-namespace Rtx {
+namespace RtxVulkan {
 class VulkanRenderer;
 }
 
-namespace Rtx::Testing {
+namespace RtxVulkan::Testing {
 /// Instance and device for the whole test binary: bring-up costs a good fraction of a second and nothing mutates
 /// it, so paying once is the difference between a suite that gets run and one that does not. Both are held by
 /// pointer so the instance can be built before there is a device to pair it with, and so it is destroyed last.
@@ -83,7 +83,7 @@ enum class Validation {
 /// tuple: `spirv-val` over the module with its specialization constants put in, and what the module asks of the
 /// device. Its bindings, its specialization words and its push block are held against the layout in every
 /// process by the renderer itself (`ShaderCode::stage`), and the build runs `spirv-val` over every module.
-ValidationOptions describeValidation(Validation validation);
+Rtx::ValidationOptions describeValidation(Validation validation);
 
 /// The device every test that drives Vulkan directly shares.
 ///
@@ -110,12 +110,12 @@ std::unique_ptr<Harness> makeHarness(Validation validation);
 /// harness but a measured one reads, so a kernel a test dispatches is the module `check` runs
 /// and every store it makes is counted. With the probes, which only the tests run. Read once, for
 /// the binary's whole run.
-const ShaderSet& getCensusShaders();
+const Rtx::ShaderSet& getCensusShaders();
 
 /// The shaders the game ships and a measured run of the harness reads, with no census: what a test
 /// of what the driver compiled measures, as the counting is the harness's alone. Read once, for the
 /// binary's whole run.
-const ShaderSet& getShippedShaders();
+const Rtx::ShaderSet& getShippedShaders();
 
 /// Where a device this suite makes keeps what it compiled, and what that cache is keyed on.
 ///
@@ -137,7 +137,7 @@ PipelineCacheSpec getPipelineCacheSpec();
 /// no way to tell.
 ///
 /// @param validation unvalidated only for `getUnvalidatedRenderer`, which says why.
-RendererOptions describeRenderer(
+Rtx::RendererOptions describeRenderer(
     std::uint32_t width,
     std::uint32_t height,
     Validation validation = Validation::Validated
@@ -147,7 +147,7 @@ RendererOptions describeRenderer(
 /// making one threw. Before its validation errors are taken for the renderer's making: a kernel
 /// is made on a thread of its own after the constructor returns, and what the layers raise
 /// meanwhile is filed under whoever made the renderer.
-void awaitKernels(Renderer& renderer);
+void awaitKernels(Rtx::Renderer& renderer);
 
 /// The renderer the pixel tests trace through, built once for the binary on the first ask. Throws where it cannot
 /// be built, which fails the test that asked rather than skipping it.
@@ -182,7 +182,8 @@ VulkanRenderer& getUnvalidatedRenderer();
 ///
 /// **The validation errors are drained before the test and reported after it**, the way `RendererTest` does, so
 /// whatever a previous test left behind is not this one's to report. **And the census's stores no frame reported
-/// are reported after it**, as `RendererTest` reports them.
+/// are reported after it**, as `RendererTest` reports them. **And the shared device frees nothing of a previous test's
+/// any more**, so a test counts its memory from a held number that stands still.
 class DeviceTest : public ::testing::Test {
 protected:
     /// **Validated unless a derived fixture says otherwise**, which only a test that counts
@@ -225,7 +226,7 @@ protected:
 
     /// On `renderer`, a fixture's own that outlives every test of it, reset before each test to what
     /// `made` says it was made with.
-    RendererTest(VulkanRenderer& renderer, RunProfile made);
+    RendererTest(VulkanRenderer& renderer, Rtx::RunProfile made);
 
     void SetUp() override;
 
@@ -234,10 +235,10 @@ protected:
     /// A texture of the interface and a picture's scene, **given back as the test ends**, however it ends: the
     /// binary's renderer outlives the test and asserts as it goes that it holds none, which hid every failure
     /// after a test that ended before its drop. Dropped here by a test that asks what the drop does.
-    GuiSlot addGuiTexture(std::uint32_t width, std::uint32_t height);
-    void dropGuiTexture(GuiSlot texture);
-    SceneSlot addViewScene();
-    void dropViewScene(SceneSlot scene);
+    Rtx::GuiSlot addGuiTexture(std::uint32_t width, std::uint32_t height);
+    void dropGuiTexture(Rtx::GuiSlot texture);
+    Rtx::SceneSlot addViewScene();
+    void dropViewScene(Rtx::SceneSlot scene);
 
     /// Waits every frame in flight out and lets its report go.
     void drain();
@@ -255,9 +256,9 @@ protected:
     RendererProbe mProbe;
 
 private:
-    RunProfile mMade;
+    Rtx::RunProfile mMade;
     std::vector<std::string> mErrors;
-    std::vector<GuiSlot> mTextures;
-    std::vector<SceneSlot> mViewScenes;
+    std::vector<Rtx::GuiSlot> mTextures;
+    std::vector<Rtx::SceneSlot> mViewScenes;
 };
-} // namespace Rtx::Testing
+} // namespace RtxVulkan::Testing

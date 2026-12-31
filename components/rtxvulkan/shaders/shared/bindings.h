@@ -1,8 +1,9 @@
 #ifndef OPENMW_COMPONENTS_RTXVULKAN_SHADERS_SHARED_BINDINGS_H
 #define OPENMW_COMPONENTS_RTXVULKAN_SHADERS_SHARED_BINDINGS_H
 
-#include <components/rtx/shaders/hosttypes.h>
 #include <components/rtx/shaders/portable.h>
+
+#include "hosttypes.h"
 
 // Where set 0's inputs are bound, for the shader that declares them and the pass that writes them.
 //
@@ -22,7 +23,7 @@
 // header both languages read stands with the C++ that reads it.
 
 #ifdef RTX_HOST
-namespace Rtx::Shaders {
+namespace RtxVulkan::Shaders {
 #endif
 
 /// The top-level structure every ray is traced against.

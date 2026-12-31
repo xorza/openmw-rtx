@@ -16,18 +16,19 @@
 #include <osg/Texture2D>
 #include <osg/ref_ptr>
 
+#include <components/common/bytes/bytebuffer.hpp>
+#include <components/common/hash/hashcombine.hpp>
+#include <components/common/language/result.hpp>
+#include <components/contentstore/filestamps.hpp>
 #include <components/contentstore/key.hpp>
 #include <components/contentstore/store.hpp>
-#include <components/crashcatcher/crashnote.hpp>
+#include <components/crashcatcher/notes/crashnote.hpp>
 #include <components/debug/debuglog.hpp>
-#include <components/misc/bytebuffer.hpp>
-#include <components/misc/hash.hpp>
-#include <components/misc/result.hpp>
+#include <components/pixels/textureformat.hpp>
 #include <components/platform/heap.hpp>
 #include <components/platform/thread.hpp>
 #include <components/rtx/image/specularlayout.hpp>
 #include <components/rtx/image/textureencoding.hpp>
-#include <components/rtx/image/textureformat.hpp>
 #include <components/rtx/mirror/reading/flipbook.hpp>
 #include <components/rtx/mirror/reading/surfacedescription.hpp>
 #include <components/rtx/mirror/templates/contentsource.hpp>
@@ -41,8 +42,6 @@
 #include <components/rtx/preprocess/texture/filefactspass.hpp>
 #include <components/sceneutil/embeddedimage.hpp>
 #include <components/vfs/pathutil.hpp>
-
-#include "filestamps.hpp"
 
 namespace Rtx {
 /// One thread that walks models and makes chains: the cell reader's walk, whose content makes the chains
@@ -197,13 +196,13 @@ std::filesystem::path ContentPreparation::manifestOf(const ContentStore::Store& 
     return store.getDirectory() / sManifestName;
 }
 
-Misc::JobProgress ContentPreparation::awaitProgress(const std::chrono::milliseconds patience) {
+Threads::JobProgress ContentPreparation::awaitProgress(const std::chrono::milliseconds patience) {
     // **The walks counted, the last held back until every chain is made too**, so a waiter does not
     // take the queue's tail for the end.
     const auto count = static_cast<std::uint32_t>(mWalked.size());
     std::unique_lock lock(mMutex);
     mToWaiter.wait_for(lock, patience, [&] { return mFinished; });
-    return Misc::JobProgress::of(mMade, count, mFinished);
+    return Threads::JobProgress::of(mMade, count, mFinished);
 }
 
 double ContentPreparation::secondsNow() const {
@@ -373,7 +372,7 @@ void ContentPreparation::fileWalks(Hand& hand) {
     if (hand.mWalksEnded.empty()) {
         return;
     }
-    std::optional<Misc::ByteBuffer> laid;
+    std::optional<ByteBuffer> laid;
     {
         const std::unique_lock manifest(mManifestMutex);
         for (const std::size_t at : hand.mWalksEnded) {
@@ -614,9 +613,9 @@ void ContentPreparation::convert(Hand& hand, const ConversionPass::Input& input)
 
 std::size_t ContentPreparation::ChainIdentityHash::operator()(const ChainIdentity& identity) const {
     std::size_t seed = 0;
-    Misc::hashCombine(seed, identity.mImage);
-    Misc::hashCombine(seed, identity.mPartner);
-    Misc::hashCombine(seed, static_cast<std::size_t>(identity.mEncoding));
+    Common::hashCombine(seed, identity.mImage);
+    Common::hashCombine(seed, identity.mPartner);
+    Common::hashCombine(seed, static_cast<std::size_t>(identity.mEncoding));
     return seed;
 }
 

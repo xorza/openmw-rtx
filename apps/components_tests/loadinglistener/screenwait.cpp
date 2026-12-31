@@ -10,7 +10,7 @@
 
 #include <components/loadinglistener/loadinglistener.hpp>
 #include <components/loadinglistener/screenwait.hpp>
-#include <components/misc/jobprogress.hpp>
+#include <components/threads/jobprogress.hpp>
 
 namespace Loading {
 namespace {
@@ -36,10 +36,10 @@ struct Screen final : Listener {
 /// A job that answers the progress scripted for each ask, the last for every ask after, and writes down the
 /// patience it was asked with.
 struct Job {
-    std::vector<Misc::JobProgress> mAnswers;
+    std::vector<Threads::JobProgress> mAnswers;
     std::vector<std::chrono::milliseconds> mPatience = {};
 
-    Misc::JobProgress await(const std::chrono::milliseconds patience) {
+    Threads::JobProgress await(const std::chrono::milliseconds patience) {
         const std::size_t at = std::min(mPatience.size(), mAnswers.size() - 1);
         mPatience.push_back(patience);
         return mAnswers[at];
@@ -60,7 +60,7 @@ constexpr std::uint32_t sNever = 1000;
 /// `setProgress`, which draws only where the bar moved a pixel. The first ask waits for nothing and each
 /// after for the patience; the note is set and taken back; a job done at the first ask touches no screen.
 TEST(ScreenWaitTest, everyReportAsksForADrawAndAQuitLeavesTheWait) {
-    using Progress = Misc::JobProgress;
+    using Progress = Threads::JobProgress;
     using std::chrono::milliseconds;
 
     Screen screen;

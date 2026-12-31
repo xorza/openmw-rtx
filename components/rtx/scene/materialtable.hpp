@@ -8,12 +8,14 @@
 
 #include <boost/unordered/unordered_flat_map.hpp>
 
-#include <components/misc/digestwords.hpp>
-#include <components/rtx/containers/rowvector.hpp>
-#include <components/rtx/containers/runs.hpp>
-#include <components/rtx/containers/scratch.hpp>
-#include <components/rtx/containers/slots.hpp>
+#include <components/common/containers/rowvector.hpp>
+#include <components/common/containers/runs.hpp>
+#include <components/common/containers/scratch.hpp>
+#include <components/common/containers/slots.hpp>
+#include <components/common/hash/digestwords.hpp>
+#include <components/rtx/base/index.hpp>
 
+#include "heldrows.hpp"
 #include "material.hpp"
 #include "sceneroom.hpp"
 #include "textureasks.hpp"
@@ -45,7 +47,7 @@ struct ArrivedRuns {
     void clear() {
         mLayers.clear();
         mMasks.clear();
-        emptyKeeping(mWeights, sKeptBytes / sizeof(float));
+        Common::emptyKeeping(mWeights, sKeptBytes / sizeof(float));
     }
 };
 
@@ -111,10 +113,10 @@ public:
     void keepDigests();
 
     /// What the standing mask at `run` digested to as it arrived (`keepDigests`).
-    const Misc::DigestWords& getMaskDigest(Run run) const;
+    const DigestWords& getMaskDigest(Run run) const;
 
     /// Every standing mask's digest, by its run's offset, in no order (`keepDigests`).
-    const boost::unordered_flat_map<std::uint32_t, Misc::DigestWords>& getMaskDigests() const { return mMaskDigests; }
+    const boost::unordered_flat_map<std::uint32_t, DigestWords>& getMaskDigests() const { return mMaskDigests; }
 
     std::span<const MaterialIndex> getWritten() const { return mWritten.getSlots(); }
 
@@ -266,7 +268,7 @@ private:
     RunAllocator mMaskRuns;
 
     /// Each standing mask's digest by its run's offset, where `keepDigests` asked for them.
-    boost::unordered_flat_map<std::uint32_t, Misc::DigestWords> mMaskDigests;
+    boost::unordered_flat_map<std::uint32_t, DigestWords> mMaskDigests;
     bool mKeepsDigests = false;
 };
 } // namespace Rtx

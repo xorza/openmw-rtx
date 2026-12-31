@@ -4,7 +4,7 @@
 #include <string>
 #include <vector>
 
-#include <components/misc/resourcehelpers.hpp>
+#include <components/resource/resourcehelpers.hpp>
 #include <components/vfs/pathutil.hpp>
 
 #include "esmstore.hpp"
@@ -28,7 +28,7 @@ inline void appendModel(
     std::vector<std::string>& into
 ) {
     into.emplace_back(model.value());
-    const VFS::Path::Normalized animated = Misc::ResourceHelpers::correctActorModelPath(model, &vfs);
+    const VFS::Path::Normalized animated = Resource::correctActorModelPath(model, &vfs);
     if (animated != model) {
         into.emplace_back(animated.value());
     }
@@ -39,7 +39,7 @@ template <ModelRecord Record>
 void appendRecordModels(const ESMStore& store, const VFS::Manager& vfs, std::vector<std::string>& into) {
     for (const Record& record : store.get<Record>()) {
         if (!record.mModel.empty()) {
-            appendModel(Misc::ResourceHelpers::correctMeshPath(record.mModel.getNormalized()), vfs, into);
+            appendModel(Resource::correctMeshPath(record.mModel.getNormalized()), vfs, into);
         }
     }
 }

@@ -18,9 +18,8 @@
 // **C++ needs `inline` and GLSL has no such keyword**: two translation units including one header
 // would otherwise define the same function twice.
 //
-// **What the host takes is the scalar arithmetic and not the shading maths.** A shading language's
-// vectors are OpenSceneGraph's on this side — but a curve a shader is fitted to is a curve a test
-// has to be able to call, and a fit nobody can check is a magic number.
+// **What the host takes is what a test has to call**: a curve a shader is fitted to, since a fit nobody can check is a
+// magic number. The shading maths past that stays the shader's.
 #ifdef RTX_HOST
 #define RTX_SHADER inline
 #else
@@ -49,8 +48,7 @@
 // A member the host leaves zero where an initialiser does not name it, which is what the device
 // reads of a record the host did not fill. C++ says so on the member, so a designated initialiser
 // that names some members is not taken for one that forgot the rest; GLSL has no member
-// initialisers and nothing to say. Not on an array of `vec3` or of a structure: GCC 16.2 stops with
-// an internal error in `gimple_add_tmp_var` on `T{}` of a record that holds one.
+// initialisers and nothing to say.
 #ifdef RTX_HOST
 #define RTX_ZERO = {}
 #else

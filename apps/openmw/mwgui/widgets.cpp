@@ -17,7 +17,7 @@
 #include <components/esm/attr.hpp>
 #include <components/esm3/loadmgef.hpp>
 #include <components/esm3/loadspel.hpp>
-#include <components/misc/resourcehelpers.hpp>
+#include <components/resource/resourcehelpers.hpp>
 #include <components/resource/resourcesystem.hpp>
 
 #include "textcolours.hpp"
@@ -420,7 +420,7 @@ void MWSpellEffect::updateWidgets() {
     mRequestedWidth = mTextWidget->getTextSize().width + sIconOffset;
 
     mImageWidget->setImageTexture(
-        Misc::ResourceHelpers::correctIconPath(
+        Resource::correctIconPath(
             magicEffect->mIcon.getNormalized(), *MWBase::Environment::get().getResourceSystem()->getVFS()
         )
     );

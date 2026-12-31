@@ -15,7 +15,7 @@
 #include <components/rtxvulkan/pipeline/computepipeline.hpp>
 #include <components/rtxvulkan/pipeline/dispatch.hpp>
 
-namespace Rtx::Testing {
+namespace RtxVulkan::Testing {
 /// One storage buffer a probe kernel binds, at `mBinding`.
 struct ProbeBuffer {
     std::uint32_t mBinding;
@@ -57,4 +57,4 @@ void runProbe(
         handOver(commands, Use::sBufferComputeWrite, Use::sBufferHostRead);
     });
 }
-} // namespace Rtx::Testing
+} // namespace RtxVulkan::Testing

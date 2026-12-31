@@ -16,7 +16,7 @@
 #include <components/rtxvulkan/device/queue/imageread.hpp>
 #include <components/rtxvulkan/pipeline/dispatch.hpp>
 
-namespace Rtx {
+namespace RtxVulkan {
 namespace {
 constexpr std::array<VkDescriptorSetLayoutBinding, Shaders::DIGEST_BINDINGS> sBindings{
     VkDescriptorSetLayoutBinding{ Shaders::DIGEST_BIND_IMAGES, VK_DESCRIPTOR_TYPE_STORAGE_IMAGE,
@@ -28,9 +28,9 @@ constexpr std::array<VkDescriptorSetLayoutBinding, Shaders::DIGEST_BINDINGS> sBi
 
 static_assert(Shaders::DIGEST_SLOTS <= DescriptorWrites::sMostImages, "a run of more images than a push carries");
 
-Misc::DigestWords wordsAt(const std::uint32_t* words, const std::size_t image) {
-    const std::uint32_t* const lane = words + image * Shaders::DIGEST_LANES;
-    return Misc::DigestWords{ lane[0] | (std::uint64_t{ lane[1] } << 32), lane[2] | (std::uint64_t{ lane[3] } << 32) };
+DigestWords wordsAt(const std::uint32_t* words, const std::size_t image) {
+    const std::uint32_t* const lane = words + image * Rtx::Shaders::DIGEST_LANES;
+    return DigestWords{ lane[0] | (std::uint64_t{ lane[1] } << 32), lane[2] | (std::uint64_t{ lane[3] } << 32) };
 }
 } // namespace
 
@@ -73,7 +73,7 @@ void DigestPass::record(
         );
     }
 
-    const GpuZone timed(timer, commands, FrameZone::Digest);
+    const GpuZone timed(timer, commands, Rtx::FrameZone::Digest);
 
     // Cleared on the queue; the last frame's copy out of it is behind the head barrier
     // `CommandPool::begin` recorded.
@@ -112,7 +112,7 @@ void DigestPass::record(
     into.orderForHostRead(commands);
 }
 
-void DigestPass::unpack(const Buffer& lanes, FrameDigest& into) {
+void DigestPass::unpack(const Buffer& lanes, Rtx::FrameDigest& into) {
     const auto* const words = static_cast<const std::uint32_t*>(lanes.map());
     for (std::size_t image = 0; image < into.mImages.size(); ++image) {
         into.mImages[image] = wordsAt(words, image);
@@ -120,8 +120,8 @@ void DigestPass::unpack(const Buffer& lanes, FrameDigest& into) {
 
     for (std::size_t image = 0; image < into.mDenoiser.size(); ++image) {
         into.mDenoiser[image] = (into.mDenoiserTaken & (1u << image)) != 0
-            ? wordsAt(words, lanesOf(Shaders::DIGEST_IMAGES + image))
-            : Misc::DigestWords{};
+            ? wordsAt(words, lanesOf(Rtx::Shaders::DIGEST_IMAGES + image))
+            : DigestWords{};
     }
 }
-} // namespace Rtx
+} // namespace RtxVulkan

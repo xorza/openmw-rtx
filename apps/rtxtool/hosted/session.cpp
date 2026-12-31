@@ -26,14 +26,15 @@
 #include <apps/rtxtool/model/placefigures.hpp>
 #include <apps/rtxtool/model/placereport.hpp>
 #include <apps/rtxtool/model/stopdescription.hpp>
+#include <components/common/bytes/mebibytes.hpp>
+#include <components/common/language/result.hpp>
+#include <components/common/time/clock.hpp>
 #include <components/crashcatcher/crash.hpp>
 #include <components/crashcatcher/crashinstall.hpp>
-#include <components/debug/debugging.hpp>
 #include <components/debug/debuglog.hpp>
-#include <components/misc/result.hpp>
 #include <components/platform/process.hpp>
-#include <components/rtx/common/mebibytes.hpp>
 #include <components/rtx/frame/exposurerule.hpp>
+#include <components/startup/logging.hpp>
 
 namespace RtxTool {
 Session::Session(SessionRequest request)
@@ -60,7 +61,7 @@ Session::Session(SessionRequest request)
 
 Session::~Session() {
     if (mListening) {
-        Debug::setLogListener({});
+        Startup::setLogListener({});
     }
 }
 
@@ -96,7 +97,7 @@ std::optional<std::string> Session::adoptStops(std::vector<Stop> stops) {
     mStops = std::move(settled.value());
     // The renderer keeps room for the modes the stated stops name and no other (`rendererSetup`).
     assert(std::ranges::all_of(mStops, [&](const Stop& stop) {
-        const std::vector<Rtx::Upscale>& reserved = mInstalled.mSetup.mRun.mReservedUpscales;
+        const std::vector<Upscaling::Upscale>& reserved = mInstalled.mSetup.mRun.mReservedUpscales;
         return !stop.mSchedule.mUpscale.has_value()
             || std::ranges::find(reserved, *stop.mSchedule.mUpscale) != reserved.end();
     }) && "a stop adopted at a mode the renderer keeps no room for");
@@ -236,7 +237,7 @@ void Session::beginStop() {
         // **The log heard from where the world stands**, in place of the debug window's listener, which a run
         // nobody plays never shows: what the start said before is the start's and stands at no place.
         if (mWatch.has_value()) {
-            Debug::setLogListener([this](const Debug::Level level, std::string_view, const std::string_view text) {
+            Startup::setLogListener([this](const Debug::Level level, std::string_view, const std::string_view text) {
                 mWatch->getLog().hear(level, text);
             });
             mListening = true;
@@ -337,7 +338,7 @@ std::optional<Rtx::ExposureRule> Session::getExposure() const {
     return stop != nullptr ? stop->mSchedule.mExposure : std::nullopt;
 }
 
-std::optional<Rtx::Upscale> Session::getUpscale() const {
+std::optional<Upscaling::Upscale> Session::getUpscale() const {
     const Stop* stop = standingStop();
     return stop != nullptr ? stop->mSchedule.mUpscale : std::nullopt;
 }
@@ -554,7 +555,7 @@ void Session::endStop(const Stop& stop, const MWRender::FrameContext& context, c
                         )
                      << std::format(
                             "  the system's memory read in {:.2f} ms at the most, and the stop's end in {:.2f}",
-                            std::chrono::duration<double, std::milli>(ended.mPeak.mSystemRead).count(), ended.mSampleMs
+                            Common::millisecondsOf(ended.mPeak.mSystemRead), ended.mSampleMs
                         );
     if (mWatch.has_value()) {
         mWatch->endLeg(stop, mRecord.getPlaces().back(), mRecord.takeFailedChecks(), mWorldWatch);
@@ -608,8 +609,8 @@ void Session::finishIfDone() {
             Log(Debug::Info) << std::format(
                 "Host memory at the session's end: private memory {:.1f} MiB in the heaps' regions, {:.1f} MiB in "
                 "{} other regions, the largest {:.1f} MiB, {} of them that large",
-                Rtx::mebibytes(held->mHeaps), Rtx::mebibytes(held->mOther), held->mOtherRegions,
-                Rtx::mebibytes(held->mLargestOther), held->mLargestOtherRegions
+                Common::mebibytes(held->mHeaps), Common::mebibytes(held->mOther), held->mOtherRegions,
+                Common::mebibytes(held->mLargestOther), held->mLargestOtherRegions
             );
         }
     }

@@ -7,8 +7,8 @@
 #include <QMessageBox>
 
 #include <components/files/configurationmanager.hpp>
-#include <components/files/qtconversion.hpp>
-#include <components/misc/scalableicon.hpp>
+#include <components/qtutil/filepath.hpp>
+#include <components/qtutil/scalableicon.hpp>
 
 #include "mainwizard.hpp"
 
@@ -18,13 +18,13 @@ Wizard::InstallationTargetPage::InstallationTargetPage(QWidget* parent, const Fi
     setupUi(this);
     connect(browseButton, &QPushButton::clicked, this, &InstallationTargetPage::browseButtonClicked);
 
-    folderIcon->setIcon(Misc::ScalableIcon::load(":folder"));
+    folderIcon->setIcon(QtUtil::ScalableIcon::load(":folder"));
 
     registerField(QStringLiteral("installation.path*"), targetLineEdit);
 }
 
 void Wizard::InstallationTargetPage::initializePage() {
-    const QDir dir(Files::pathToQString(mCfgMgr.getUserDataPath() / "basedata"));
+    const QDir dir(QtUtil::pathToQString(mCfgMgr.getUserDataPath() / "basedata"));
     targetLineEdit->setText(QDir::toNativeSeparators(dir.absolutePath()));
 }
 

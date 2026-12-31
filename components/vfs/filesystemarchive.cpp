@@ -4,11 +4,11 @@
 #include <filesystem>
 #include <utility>
 
+#include <components/common/text/algorithm.hpp>
 #include <components/debug/debuglog.hpp>
 #include <components/files/constrainedfilestream.hpp>
 #include <components/files/conversion.hpp>
 #include <components/loadinglistener/loadinglistener.hpp>
-#include <components/misc/strings/algorithm.hpp>
 
 #include "pathutil.hpp"
 
@@ -21,7 +21,7 @@ bool isIgnored(const std::filesystem::directory_entry& entry, const std::vector<
         if (directory) {
             ignoredName.remove_suffix(1);
         }
-        return Misc::StringUtils::ciEqual(name, ignoredName) && entry.is_directory() == directory;
+        return Common::ciEqual(name, ignoredName) && entry.is_directory() == directory;
     });
 }
 } // namespace

@@ -3,14 +3,22 @@ openmw_add_library(
     openmw-nav
     DEPENDS
         openmw-components
-        openmw-nav-graph
         openmw-nav-types
         openmw-nav-tile
         openmw-nav-scene
         openmw-nav-store
         openmw-nav-mesh
+        openmw-threads
+        openmw-contentstore
+    PRIVATE_DEPENDS
+        openmw-common-language
+        openmw-nav-graph
+        openmw-platform
+        openmw-debug
     LINKS
         Threads::Threads
+    PRIVATE_LINKS
+        glm::glm
     SOURCES
         bakeplace.cpp
         navigator.cpp

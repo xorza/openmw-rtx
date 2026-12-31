@@ -1,6 +1,6 @@
 #pragma once
 
-#include <osg/Vec3f>
+#include <glm/vec3.hpp>
 
 namespace Sky {
 struct TimeOfDaySettings;
@@ -14,8 +14,8 @@ inline constexpr float sSunDepth = -100.f;
 
 /// The sun's direction at `orbit`, from -1 at one end of its day or night to 1 at the other:
 /// `MWWorld::WeatherManager::update`'s own.
-inline osg::Vec3f sunDirection(float orbit) {
-    return osg::Vec3f(-sSunSwing * orbit, sSunNorthing, sSunDepth);
+inline glm::vec3 sunDirection(float orbit) {
+    return glm::vec3(-sSunSwing * orbit, sSunNorthing, sSunDepth);
 }
 
 /// Whether the sun is drawn at `hour`: `MWWorld::WeatherManager::update`'s own gate, which hides
@@ -32,5 +32,5 @@ float sunDiscAlpha(float hour, const TimeOfDaySettings& times);
 /// Where the disc is drawn for the orbit's `direction`: the direction reversed, its height bent down
 /// as it leaves the zenith by Morrowind's own rule. One statement, because two renderers place the
 /// light and the disc off one direction, and the disc has to be where the shadows say it is.
-osg::Vec3f sunDiscPosition(const osg::Vec3f& direction);
+glm::vec3 sunDiscPosition(const glm::vec3& direction);
 } // namespace Sky

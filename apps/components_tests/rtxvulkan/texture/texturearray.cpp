@@ -19,10 +19,10 @@
 #include <apps/components_tests/rtxvulkan/support/device/heldsubmit.hpp>
 #include <apps/components_tests/rtxvulkan/support/device/hostwritten.hpp>
 #include <apps/components_tests/rtxvulkan/support/device/scenestander.hpp>
-#include <components/rtx/common/index.hpp>
+#include <components/pixels/textureformat.hpp>
+#include <components/rtx/base/index.hpp>
 #include <components/rtx/image/imageshape.hpp>
 #include <components/rtx/image/texturedata.hpp>
-#include <components/rtx/image/textureformat.hpp>
 #include <components/rtx/residency/residencyop.hpp>
 #include <components/rtx/shaders/hosttypes.h>
 #include <components/rtx/shaders/scene.h>
@@ -44,7 +44,7 @@
 #include <components/rtxvulkan/texture/texturepasses.hpp>
 #include <components/testing/death.hpp>
 
-namespace Rtx {
+namespace RtxVulkan {
 namespace {
 class RtxTextureArrayTest : public Testing::DeviceTest {
 protected:
@@ -89,12 +89,12 @@ protected:
     }
 
     /// The operations that stand `arrived` in the world's scene, valid until the next call.
-    std::span<const ResidencyOp> operationsFor(const std::span<const TextureData> arrived) {
-        return mGround->mStander.operationsFor(mGround->mArena, SceneSlot::world(), arrived);
+    std::span<const Rtx::ResidencyOp> operationsFor(const std::span<const Rtx::TextureData> arrived) {
+        return mGround->mStander.operationsFor(mGround->mArena, Rtx::SceneSlot::world(), arrived);
     }
 
     /// Records `ops` on `textures` into `batch`, which rides the next submit.
-    void execute(TextureArray& textures, Batch& batch, const std::span<const ResidencyOp> ops) {
+    void execute(TextureArray& textures, Batch& batch, const std::span<const Rtx::ResidencyOp> ops) {
         textures.execute(
             TextureArray::Executing{ .mBatch = batch,
                 .mPasses = mGround->mPasses,
@@ -102,7 +102,7 @@ protected:
                 .mArena = getDevice().getContent() },
             ops
         );
-        mGround->mStander.handedOver(DeviceEpoch{ .mValue = getDevice().getTimeline().getNext() });
+        mGround->mStander.handedOver(Rtx::DeviceEpoch{ .mValue = getDevice().getTimeline().getNext() });
     }
 
     std::optional<Ground> mGround;
@@ -131,7 +131,7 @@ TEST_F(RtxTextureArrayTest, syncingASetWaitsForTheSubmitThatBoundIt) {
     // only once `sync` has written what it owes. Ahead of the hold, because a flush behind
     // a held submit waits for the hold.
     const std::array<std::uint8_t, 4> white{ 255, 255, 255, 255 };
-    const TextureData arrived = Testing::describeTexel(white, TextureIndex(0));
+    const Rtx::TextureData arrived = Rtx::Testing::describeTexel(white, Rtx::TextureIndex(0));
     Batch arrival(pool);
     execute(textures, arrival, operationsFor(std::span(&arrived, 1)));
     arrival.flush();
@@ -149,7 +149,7 @@ TEST_F(RtxTextureArrayTest, syncingASetWaitsForTheSubmitThatBoundIt) {
 
     // A second arrival, owed to both again once the first set is bound: what `sync` has to
     // write once that set is free. Deferred, so it rides ahead of the held submit.
-    const TextureData second = Testing::describeTexel(white, TextureIndex(1));
+    const Rtx::TextureData second = Rtx::Testing::describeTexel(white, Rtx::TextureIndex(1));
     Batch secondArrival(pool);
     execute(textures, secondArrival, operationsFor(std::span(&second, 1)));
     secondArrival.defer();
@@ -214,16 +214,16 @@ TEST_F(RtxTextureArrayTest, aLoadsStagingStaysAtTheKeptSize) {
     const std::uint64_t finished = device.getTimeline().getKnownFinished();
     pool.getStaging().releaseThrough(finished, finished);
 
-    Testing::TestTexture large;
-    Testing::paintLevels(large, 2048, 2048, 1, "large");
+    Rtx::Testing::TestTexture large;
+    Rtx::Testing::paintLevels(large, 2048, 2048, 1, "large");
     ASSERT_EQ(large.mBytes.size(), std::size_t{ 16 } << 20);
     ASSERT_EQ(sStagingKept, VkDeviceSize{ 64 } << 20) << "the arithmetic above is written against this";
-    std::vector<TextureData> arrived(sFiles, large.mData);
+    std::vector<Rtx::TextureData> arrived(sFiles, large.mData);
     for (std::uint32_t slot = 0; slot < sFiles; ++slot) {
-        arrived[slot].mSlot = TextureIndex(slot);
+        arrived[slot].mSlot = Rtx::TextureIndex(slot);
     }
 
-    const std::span<const ResidencyOp> ops = operationsFor(arrived);
+    const std::span<const Rtx::ResidencyOp> ops = operationsFor(arrived);
     const std::size_t blocks = pool.getStaging().getBlockCount();
     Batch arrival(pool);
     execute(textures, arrival, ops);
@@ -238,17 +238,20 @@ TEST_F(RtxTextureArrayTest, aLoadsStagingStaysAtTheKeptSize) {
 TEST_F(RtxTextureArrayTest, anImagePastTheDevicesSideHasNoPrice) {
     const Device& device = getDevice();
     const std::uint32_t side = std::min(
-        device.getLogical().getPhysicalDevice().getTextureSide(), std::uint32_t{ Shaders::TEXTURE_SIDE_MOST }
+        device.getLogical().getPhysicalDevice().getTextureSide(), std::uint32_t{ Rtx::Shaders::TEXTURE_SIDE_MOST }
     );
-    const std::optional<ContentPrice> within = Texture::price(
-        device, ImageShape{ .mFormat = TextureFormat::Rgba8Unorm, .mWidth = 256, .mHeight = 256, .mLevels = 9 }
+    const std::optional<Rtx::ContentPrice> within = Texture::price(
+        device,
+        Rtx::ImageShape{ .mFormat = Pixels::TextureFormat::Rgba8Unorm, .mWidth = 256, .mHeight = 256, .mLevels = 9 }
     );
     ASSERT_TRUE(within.has_value());
     EXPECT_GE(within->mBytes, 349'524u);
     EXPECT_TRUE(std::has_single_bit(within->mAlignment));
     EXPECT_EQ(
         Texture::price(
-            device, ImageShape{ .mFormat = TextureFormat::Rgba8Unorm, .mWidth = 2 * side, .mHeight = 1, .mLevels = 1 }
+            device,
+            Rtx::ImageShape{
+                .mFormat = Pixels::TextureFormat::Rgba8Unorm, .mWidth = 2 * side, .mHeight = 1, .mLevels = 1 }
         ),
         std::nullopt
     );
@@ -263,14 +266,14 @@ TEST_F(RtxTextureArrayTest, aNormalMapMovedKeepsItsSpread) {
     Device& device = getDevice();
     CommandPool& pool = getPool();
     const TexturePasses& passes = mGround->mPasses;
-    Testing::TestTexture file;
-    Testing::paintLevels(file, 64, 64, 7, "normal map");
+    Rtx::Testing::TestTexture file;
+    Rtx::Testing::paintLevels(file, 64, 64, 7, "normal map");
     for (std::size_t at = 0; at < file.mBytes.size(); at += 4) {
         file.mBytes[at] = static_cast<std::uint8_t>(96 + (at / 4 * 37) % 64);
         file.mBytes[at + 1] = static_cast<std::uint8_t>(96 + (at / 4 * 11) % 64);
         file.mBytes[at + 2] = 255;
     }
-    file.mData.mEncoding = TextureEncoding::Normal;
+    file.mData.mEncoding = Rtx::TextureEncoding::Normal;
     std::vector<VkBufferImageCopy> regions;
 
     const auto record = [&](TextureArrival& arrival) {
@@ -339,33 +342,33 @@ TEST_F(RtxTextureArrayTest, anOperationStandsWhatItSays) {
     CommandPool& pool = getPool();
     const std::unique_ptr<TextureArray> held = makeArray(1);
     TextureArray& textures = *held;
-    const auto run = [&](const std::span<const ResidencyOp> ops) {
+    const auto run = [&](const std::span<const Rtx::ResidencyOp> ops) {
         Batch batch(getPool());
         execute(textures, batch, ops);
         batch.flush();
     };
 
-    EXPECT_NE(textures.getTexels(TextureIndex(0)) & Shaders::TEXTURE_STANDS_IN, 0u);
+    EXPECT_NE(textures.getTexels(Rtx::TextureIndex(0)) & Rtx::Shaders::TEXTURE_STANDS_IN, 0u);
     textures.reserve(3);
     textures.reserve(2);
     ASSERT_EQ(textures.getCount(), 3u) << "an array shrunk under its table";
-    EXPECT_NE(textures.getTexels(TextureIndex(2)) & Shaders::TEXTURE_STANDS_IN, 0u);
-    EXPECT_EQ(textures.getExtent(TextureIndex(2)), textures.getExtent(TextureIndex(0)));
+    EXPECT_NE(textures.getTexels(Rtx::TextureIndex(2)) & Rtx::Shaders::TEXTURE_STANDS_IN, 0u);
+    EXPECT_EQ(textures.getExtent(Rtx::TextureIndex(2)), textures.getExtent(Rtx::TextureIndex(0)));
 
-    Testing::TestTexture file;
-    Testing::paintLevels(file, 64, 64, 7, "file");
-    file.mData.mSlot = TextureIndex(0);
+    Rtx::Testing::TestTexture file;
+    Rtx::Testing::paintLevels(file, 64, 64, 7, "file");
+    file.mData.mSlot = Rtx::TextureIndex(0);
     file.mData.mWant = 1;
-    const std::span<const ResidencyOp> arrived = operationsFor(std::span(&file.mData, 1));
+    const std::span<const Rtx::ResidencyOp> arrived = operationsFor(std::span(&file.mData, 1));
     ASSERT_EQ(arrived.size(), 1u);
-    StandImage tight = std::get<StandImage>(arrived[0]);
+    Rtx::StandImage tight = std::get<Rtx::StandImage>(arrived[0]);
     tight.mBytes = Texture::price(device, Texture::shapeOf(file.mData, 1))->mBytes - 1;
     TestingOpenMW::expectAssertDies(
-        [&] { run(std::array{ ResidencyOp(tight) }); }, "a texture stood past the room its slot gives"
+        [&] { run(std::array{ Rtx::ResidencyOp(tight) }); }, "a texture stood past the room its slot gives"
     );
     run(arrived);
-    EXPECT_EQ(textures.getExtent(TextureIndex(0)), Shaders::uvec2(32, 32));
-    EXPECT_EQ(textures.getTexels(TextureIndex(0)) & Shaders::TEXTURE_STANDS_IN, 0u);
+    EXPECT_EQ(textures.getExtent(Rtx::TextureIndex(0)), Rtx::Shaders::uvec2(32, 32));
+    EXPECT_EQ(textures.getTexels(Rtx::TextureIndex(0)) & Rtx::Shaders::TEXTURE_STANDS_IN, 0u);
     EXPECT_EQ(textures.getHeld().mCount, 1u);
 
     // **What it holds is what stands, at what the device prices it, under what it was made from.**
@@ -377,27 +380,29 @@ TEST_F(RtxTextureArrayTest, anOperationStandsWhatItSays) {
     ASSERT_GT(bytesFrom(1), bytesFrom(2));
 
     // A lowering names the slot it stood in, and copies on the device into another.
-    const std::span<const ResidencyOp> stood = operationsFor({});
+    const std::span<const Rtx::ResidencyOp> stood = operationsFor({});
     ASSERT_TRUE(stood.empty());
-    TextureData lowered = file.mData;
+    Rtx::TextureData lowered = file.mData;
     lowered.mWant = 2;
-    const std::span<const ResidencyOp> restood = operationsFor(std::span(&lowered, 1));
+    const std::span<const Rtx::ResidencyOp> restood = operationsFor(std::span(&lowered, 1));
     ASSERT_EQ(restood.size(), 1u);
-    StandImage lowering = std::get<StandImage>(restood[0]);
+    Rtx::StandImage lowering = std::get<Rtx::StandImage>(restood[0]);
     lowering.mFromLevel = 1;
     lowering.mLevel = 2;
     lowering.mTexels = nullptr;
-    run(std::span<const ResidencyOp>(std::vector<ResidencyOp>{ lowering }));
-    EXPECT_EQ(textures.getExtent(TextureIndex(0)), Shaders::uvec2(16, 16));
+    run(std::span<const Rtx::ResidencyOp>(std::vector<Rtx::ResidencyOp>{ lowering }));
+    EXPECT_EQ(textures.getExtent(Rtx::TextureIndex(0)), Rtx::Shaders::uvec2(16, 16));
     EXPECT_EQ(textures.getHeld().mCount, 1u);
     EXPECT_EQ(textures.getHeld().mBytes, bytesFrom(2));
     EXPECT_EQ(textures.getHeld().mBySource.mFiles, bytesFrom(2));
 
-    const std::vector<ResidencyOp> elsewhere{ DropImage{ .mTexture = TextureIndex(0), .mFrom = *lowering.mFrom } };
+    const std::vector<Rtx::ResidencyOp> elsewhere{ Rtx::DropImage{
+        .mTexture = Rtx::TextureIndex(0), .mFrom = *lowering.mFrom } };
     TestingOpenMW::expectAssertDies([&] { run(elsewhere); }, "a texture dropped from another slot than it stands in");
-    const std::vector<ResidencyOp> drop{ DropImage{ .mTexture = TextureIndex(0), .mFrom = lowering.mTo.mSlot } };
+    const std::vector<Rtx::ResidencyOp> drop{ Rtx::DropImage{
+        .mTexture = Rtx::TextureIndex(0), .mFrom = lowering.mTo.mSlot } };
     run(drop);
-    EXPECT_NE(textures.getTexels(TextureIndex(0)) & Shaders::TEXTURE_STANDS_IN, 0u);
+    EXPECT_NE(textures.getTexels(Rtx::TextureIndex(0)) & Rtx::Shaders::TEXTURE_STANDS_IN, 0u);
     EXPECT_EQ(textures.getHeld().mCount, 0u);
     EXPECT_EQ(textures.getHeld().mBytes, 0u);
     EXPECT_EQ(textures.getHeld().mBySource.mFiles, 0u);
@@ -406,20 +411,20 @@ TEST_F(RtxTextureArrayTest, anOperationStandsWhatItSays) {
     // **A composite that arrives and goes before a placement bakes it is no bake**: its slot holds nothing,
     // and a bake of nothing is nothing to record. While it stands it is counted as a ground's, and the canvas
     // and the blocks a scene's composites are baked through are made with the first and stay.
-    constexpr std::uint32_t extent = Shaders::GROUND_COMPOSITE_EXTENT;
-    const TextureData composite{
-        .mSlot = TextureIndex(1),
-        .mSource = TextureSource::GroundComposite,
-        .mFrom = MaterialIndex(0),
-        .mFormat = TextureFormat::Bc7Srgb,
+    constexpr std::uint32_t extent = Rtx::Shaders::GROUND_COMPOSITE_EXTENT;
+    const Rtx::TextureData composite{
+        .mSlot = Rtx::TextureIndex(1),
+        .mSource = Rtx::TextureSource::GroundComposite,
+        .mFrom = Rtx::MaterialIndex(0),
+        .mFormat = Pixels::TextureFormat::Bc7Srgb,
     };
     const VkDeviceSize compositeBytes = Texture::price(
         device,
-        ImageShape{ .mSource = TextureSource::GroundComposite,
-            .mFormat = TextureFormat::Bc7Srgb,
+        Rtx::ImageShape{ .mSource = Rtx::TextureSource::GroundComposite,
+            .mFormat = Pixels::TextureFormat::Bc7Srgb,
             .mWidth = extent,
             .mHeight = extent,
-            .mLevels = static_cast<std::uint8_t>(levelsTo1x1(extent, extent)) }
+            .mLevels = static_cast<std::uint8_t>(Rtx::levelsTo1x1(extent, extent)) }
     )
                                             ->mBytes;
     const VkDeviceSize canvas = canvasBytes() + canvasBlockBytes();
@@ -430,8 +435,8 @@ TEST_F(RtxTextureArrayTest, anOperationStandsWhatItSays) {
     EXPECT_EQ(textures.getHeld().mBySource.mGroundGloss, 0u);
     EXPECT_EQ(textures.getHeld().mCanvasBytes, canvas);
 
-    constexpr std::array<TextureIndex, 1> gone{ TextureIndex(1) };
-    run(mGround->mStander.operationsFor(mGround->mArena, SceneSlot::world(), {}, gone));
+    constexpr std::array<Rtx::TextureIndex, 1> gone{ Rtx::TextureIndex(1) };
+    run(mGround->mStander.operationsFor(mGround->mArena, Rtx::SceneSlot::world(), {}, gone));
     EXPECT_EQ(textures.getHeld().mCount, 0u);
     EXPECT_EQ(textures.getHeld().mBySource.mGroundComposites, 0u);
     EXPECT_EQ(textures.getHeld().mCanvasBytes, canvas);
@@ -439,8 +444,8 @@ TEST_F(RtxTextureArrayTest, anOperationStandsWhatItSays) {
     syncSet(textures, pool, FrameSlot{});
     const GroundCompositePass ground(device, mGround->mLayout);
     Batch bake(pool);
-    EXPECT_FALSE(textures.bakeComposites(bake.getCommands(), ground, FrameSlot{}, Shaders::GpuTables{}, nullptr));
+    EXPECT_FALSE(textures.bakeComposites(bake.getCommands(), ground, FrameSlot{}, Rtx::Shaders::GpuTables{}, nullptr));
     bake.flush();
 }
 } // namespace
-} // namespace Rtx
+} // namespace RtxVulkan

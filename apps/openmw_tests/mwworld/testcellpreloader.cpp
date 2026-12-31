@@ -23,7 +23,7 @@
 #include <components/esm3/loadcell.hpp>
 #include <components/esm3/readerscache.hpp>
 #include <components/esm4/loadcell.hpp>
-#include <components/misc/constants.hpp>
+#include <components/measures/constants.hpp>
 #include <components/resource/resourcesystem.hpp>
 #include <components/sceneutil/workqueue.hpp>
 #include <components/terrain/view.hpp>

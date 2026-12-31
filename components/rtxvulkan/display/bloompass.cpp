@@ -7,7 +7,7 @@
 #include <optional>
 #include <span>
 
-#include <osg/Vec2f>
+#include <glm/vec2.hpp>
 
 #include <components/rtx/renderer/framezone.hpp>
 #include <components/rtx/shaders/look.h>
@@ -19,7 +19,7 @@
 #include <components/rtxvulkan/pipeline/dispatch.hpp>
 #include <components/rtxvulkan/shaders/shared/bloom.h>
 
-namespace Rtx {
+namespace RtxVulkan {
 namespace {
 /// What is being read, what is being written, and — for a halving — the exposure the Karis
 /// average weighs by. The first is sampled rather than loaded, because both kernels are
@@ -133,7 +133,7 @@ void BloomPass::run(
         .mWidth = target.getWidth(),
         .mHeight = target.getHeight(),
         .mTexel
-        = osg::Vec2f(1.0f / static_cast<float>(source.getWidth()), 1.0f / static_cast<float>(source.getHeight())),
+        = glm::vec2(1.0f / static_cast<float>(source.getWidth()), 1.0f / static_cast<float>(source.getHeight())),
         .mMix = mix,
     };
 
@@ -144,7 +144,7 @@ void BloomPass::run(
 }
 
 void BloomPass::record(VkCommandBuffer commands, const Image& frame, const Buffer& exposure, GpuTimer* timer) const {
-    const GpuZone timed(timer, commands, FrameZone::Bloom);
+    const GpuZone timed(timer, commands, Rtx::FrameZone::Bloom);
 
     assert((frame.getUsage() & VK_IMAGE_USAGE_SAMPLED_BIT) != 0 && "the pyramid samples the frame");
 
@@ -188,7 +188,7 @@ void BloomPass::record(VkCommandBuffer commands, const Image& frame, const Buffe
         }
         between.flush();
 
-        run(commands, mSpreadPipeline, mLevels[level], finer, nullptr, Shaders::BLOOM_SCATTER);
+        run(commands, mSpreadPipeline, mLevels[level], finer, nullptr, Rtx::Shaders::BLOOM_SCATTER);
         written = &finer;
     }
 
@@ -197,4 +197,4 @@ void BloomPass::record(VkCommandBuffer commands, const Image& frame, const Buffe
         handOver(commands, *written);
     }
 }
-} // namespace Rtx
+} // namespace RtxVulkan

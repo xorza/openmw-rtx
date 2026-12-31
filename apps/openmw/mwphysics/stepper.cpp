@@ -5,7 +5,7 @@
 #include <BulletCollision/CollisionDispatch/btCollisionObject.h>
 #include <BulletCollision/CollisionDispatch/btCollisionWorld.h>
 
-#include <components/misc/constants.hpp>
+#include <components/measures/constants.hpp>
 
 #include "collisiontype.hpp"
 #include "constants.hpp"

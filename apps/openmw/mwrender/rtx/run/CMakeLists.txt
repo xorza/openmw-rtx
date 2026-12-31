@@ -1,10 +1,10 @@
 openmw_add_library(
     openmw-rtx-run
     DEPENDS
-        openmw-components
+        openmw-common-language
         openmw-rtx-shaders
-        openmw-rtx-common
-        openmw-rtx-options
+        openmw-rtx-base
+        openmw-upscaling
         openmw-rtx-frame
         openmw-rtx-world
         openmw-rtx-preprocess-passkit
@@ -12,8 +12,14 @@ openmw_add_library(
         openmw-rtx-renderer
         openmw-rtx-mirror-reading
         openmw-rtx-mirror-cells-read
+        openmw-contentstore
     PRIVATE_DEPENDS
         openmw-rtx-vulkan
+        openmw-crash-notes
+        openmw-components
+        openmw-crashcatcher
+    LINKS
+        SDL3::SDL3
     SOURCES
         rtxbackend.cpp
         rtxsettings.cpp

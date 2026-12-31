@@ -5,6 +5,7 @@
 #include <fstream>
 
 #include <apps/openmw/mwbase/environment.hpp>
+#include <components/common/text/lower.hpp>
 #include <components/esm/format.hpp>
 #include <components/esm/gameformat.hpp>
 #include <components/esm3/esmreader.hpp>
@@ -12,7 +13,6 @@
 #include <components/esm4/reader.hpp>
 #include <components/files/conversion.hpp>
 #include <components/files/openfile.hpp>
-#include <components/misc/strings/lower.hpp>
 #include <components/resource/resourcesystem.hpp>
 
 #include "esmstore.hpp"
@@ -60,8 +60,8 @@ void EsmLoader::load(const std::filesystem::path& filepath, std::int32_t& index,
             mStore.load(*reader, listener, mDialogue);
 
             if (!mMasterFileFormat.has_value()
-                && (Misc::StringUtils::ciEndsWith(reader->getName().u8string(), u8".esm")
-                    || Misc::StringUtils::ciEndsWith(reader->getName().u8string(), u8".omwgame"))) {
+                && (Common::ciEndsWith(reader->getName().u8string(), u8".esm")
+                    || Common::ciEndsWith(reader->getName().u8string(), u8".omwgame"))) {
                 mMasterFileFormat = reader->getFormatVersion();
             }
             break;
@@ -78,7 +78,7 @@ void EsmLoader::load(const std::filesystem::path& filepath, std::int32_t& index,
             std::vector<ESM::GameFormat> masterFormats;
             for (const ESM::MasterData& master : reader.getGameFiles()) {
                 masterFormats.push_back(
-                    mGameFormats[static_cast<std::size_t>(mNameToIndex.at(Misc::StringUtils::lowerCase(master.name)))]
+                    mGameFormats[static_cast<std::size_t>(mNameToIndex.at(Common::lowerCase(master.name)))]
                 );
             }
 
@@ -92,7 +92,7 @@ void EsmLoader::load(const std::filesystem::path& filepath, std::int32_t& index,
             break;
         }
     }
-    mNameToIndex[Misc::StringUtils::lowerCase(Files::pathToUnicodeString(filepath.filename()))] = index;
+    mNameToIndex[Common::lowerCase(Files::pathToUnicodeString(filepath.filename()))] = index;
 }
 
 } /* namespace MWWorld */

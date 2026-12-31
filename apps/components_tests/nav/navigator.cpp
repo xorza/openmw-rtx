@@ -994,7 +994,7 @@ TEST_F(DetourNavigatorNavigatorTest, a_wait_tells_how_many_tiles_are_left) {
 
     mNavigator->edit().addHeights(mCellPosition, 8192, HeightfieldPlane{ 0 });
     update(*mNavigator, osg::Vec3f(4096, 4096, 0));
-    Misc::JobProgress progress = mNavigator->awaitRequired(std::chrono::milliseconds::zero());
+    Threads::JobProgress progress = mNavigator->awaitRequired(std::chrono::milliseconds::zero());
     EXPECT_GT(progress.mCount, 0u);
     std::uint32_t made = progress.mMade;
     while (!progress.isDone()) {

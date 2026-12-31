@@ -9,7 +9,6 @@
 #include <cstring>
 #include <deque>
 #include <filesystem>
-#include <format>
 #include <limits>
 #include <optional>
 #include <span>
@@ -22,11 +21,11 @@
 #include <variant>
 #include <vector>
 
+#include <components/common/bytes/bytebuffer.hpp>
+#include <components/common/hash/digestwords.hpp>
+#include <components/common/hash/hashstate.hpp>
 #include <components/debug/debuglog.hpp>
 #include <components/files/conversion.hpp>
-#include <components/misc/bytebuffer.hpp>
-#include <components/misc/digestwords.hpp>
-#include <components/misc/hashstate.hpp>
 #include <components/platform/filestat.hpp>
 #include <components/platform/folder.hpp>
 #include <components/platform/wholefile.hpp>
@@ -51,8 +50,8 @@ struct EntryTrailer {
     std::uint32_t mFormat;
     std::uint32_t mKind;
     std::uint32_t mVersion;
-    Misc::DigestWords mKey;
-    Misc::DigestWords mTableDigest;
+    DigestWords mKey;
+    DigestWords mTableDigest;
     std::uint64_t mPayloadBytes;
     std::uint32_t mSegments;
     std::uint32_t mReserved;
@@ -63,7 +62,7 @@ static_assert(sizeof(EntryTrailer) == 64, "the trailer carries no padding");
 /// One segment of the payload in the table before the trailer: where it ends, and its bytes' digest.
 struct SegmentRecord {
     std::uint64_t mEnd;
-    Misc::DigestWords mDigest;
+    DigestWords mDigest;
 };
 
 static_assert(sizeof(SegmentRecord) == 24, "a segment's record carries no padding");
@@ -164,8 +163,8 @@ Read readTail(
     return readAt(file, fileBytes - sizeof(trailer), std::as_writable_bytes(std::span(&trailer, 1)), failed);
 }
 
-Misc::DigestWords digestOf(std::span<const std::byte> payload) {
-    Misc::HashState state;
+DigestWords digestOf(std::span<const std::byte> payload) {
+    HashState state;
     state.add(payload);
     return state.getWords();
 }
@@ -268,7 +267,7 @@ constexpr std::string_view sMarkerName = "versions";
 /// kind more and the one before it keep each other's folders as two builds of one count do, where a marker
 /// read as none had each retire the other's at every switch.
 std::vector<std::uint32_t> readMarker(const std::filesystem::path& path, const std::uint32_t kinds) {
-    Misc::ByteBuffer read;
+    ByteBuffer read;
     const std::size_t most = sizeof(std::uint32_t) * (3 + std::size_t{ sGenerationsMost } * sKindsMost);
     if (!Platform::readWhole(path, read, most).isOk() || read.size() < 3 * sizeof(std::uint32_t)) {
         return {};
@@ -428,7 +427,7 @@ Store::~Store() {
 }
 
 std::filesystem::path Store::pathIn(const Key& key, const std::uint32_t kind, const std::uint32_t version) const {
-    const std::string name = std::format("{:016x}{:016x}", key.mHash[0], key.mHash[1]);
+    const std::string name = Common::spellHash(key.mHash);
     return mDirectory / std::to_string(kind) / std::to_string(version) / name.substr(0, 2) / name;
 }
 
@@ -477,7 +476,7 @@ bool Store::adopt(const Key& key, const std::uint32_t kind, const std::filesyste
     return false;
 }
 
-bool Store::read(const Key& key, const std::uint32_t kind, const std::uint32_t version, Misc::ByteBuffer& payload) {
+bool Store::read(const Key& key, const std::uint32_t kind, const std::uint32_t version, ByteBuffer& payload) {
     const Asked asked{ .mKey = key, .mKind = kind, .mVersion = version };
     const std::filesystem::path path = pathOf(key, kind);
     Whole whole = readFile(path, asked, payload);
@@ -643,7 +642,7 @@ void Store::write(Filed entry) {
     mMonitor.await([&] { return mQueuedBytes <= most; });
 }
 
-void Store::writeBeside(const std::string_view name, Misc::ByteBuffer bytes) {
+void Store::writeBeside(const std::string_view name, ByteBuffer bytes) {
     assert(!name.empty() && "a file beside the entries with no name");
     assert(name.find_first_of("/\\") == std::string_view::npos && "a file beside the entries, in no folder of them");
     mMonitor.give([&] {
@@ -675,11 +674,11 @@ void Store::flushRetired() {
 
 std::size_t Store::flushFor(const std::chrono::milliseconds patience) {
     std::size_t left = 0;
-    const Misc::Monitor::Awaited awaited = mMonitor.awaitFor(patience, [&] {
+    const Threads::Monitor::Awaited awaited = mMonitor.awaitFor(patience, [&] {
         left = mQueue.size() + static_cast<std::size_t>(mInFlight);
         return left == 0;
     });
-    return awaited == Misc::Monitor::Awaited::StillWaiting ? left : 0;
+    return awaited == Threads::Monitor::Awaited::StillWaiting ? left : 0;
 }
 
 Stats Store::getStats() {
@@ -845,7 +844,7 @@ void Store::retireSome() {
     });
 }
 
-Store::Whole Store::readFile(const std::filesystem::path& path, const Asked& asked, Misc::ByteBuffer& payload) {
+Store::Whole Store::readFile(const std::filesystem::path& path, const Asked& asked, ByteBuffer& payload) {
     // **Bounded before it is read**: a file is untrusted, and one past the most a payload holds is
     // refused on its size, unread rather than allocated for.
     if (const Result<void, Platform::IoError> read

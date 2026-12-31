@@ -1,0 +1,25 @@
+openmw_add_library(
+    openmw-common-containers
+    DEPENDS
+        openmw-common-text
+    SOURCES
+        bufferpool.cpp
+        runs.cpp
+    HEADERS
+        algorithm.hpp
+        bufferpool.hpp
+        classanswers.hpp
+        emptying.hpp
+        leasedpool.hpp
+        letgo.hpp
+        maproom.hpp
+        menu.hpp
+        retiring.hpp
+        rowindex.hpp
+        rowspan.hpp
+        rowvector.hpp
+        runs.hpp
+        scratch.hpp
+        slots.hpp
+        steadymap.hpp
+)

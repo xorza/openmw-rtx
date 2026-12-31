@@ -4,7 +4,7 @@
 #include <cstdint>
 
 #include <components/esm/attr.hpp>
-#include <components/misc/concepts.hpp>
+#include <components/esm/concepts.hpp>
 
 #include "esmreader.hpp"
 #include "esmwriter.hpp"
@@ -33,12 +33,12 @@ void Race::RADTstruct::setAttribute(ESM::RefId attribute, bool male, std::int32_
 
 // Found by argument-dependent lookup, which an unnamed namespace would hide.
 // NOLINTBEGIN(misc-use-anonymous-namespace)
-template <Misc::SameAsWithoutCvref<Race::AttributeValues> T>
+template <ESM::SameAsWithoutCvref<Race::AttributeValues> T>
 static void decompose(T&& v, const auto& f) {
     f(v.mMale, v.mFemale);
 }
 
-template <Misc::SameAsWithoutCvref<Race::RADTstruct> T>
+template <ESM::SameAsWithoutCvref<Race::RADTstruct> T>
 static void decompose(T&& v, const auto& f) {
     f(v.mMaleHeight, v.mFemaleHeight, v.mMaleWeight, v.mFemaleWeight, v.mFlags);
 }

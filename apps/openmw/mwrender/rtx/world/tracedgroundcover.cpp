@@ -20,7 +20,7 @@ std::unique_ptr<Terrain::RefCollector> TracedGroundcover::makeCollector() const 
 }
 
 void TracedGroundcover::collect(
-    const osg::Vec2i& cell,
+    const glm::ivec2& cell,
     Terrain::RefCollector& collector,
     std::vector<Terrain::PagedCellRef>& into
 ) const {
@@ -35,7 +35,7 @@ void TracedGroundcover::collect(
     // a file lists: a cell no file lists read after one that some do read the files of the
     // last.
     reading.mCell.mContextList.clear();
-    mStore.initCell(reading.mCell, cell.x(), cell.y());
+    mStore.initCell(reading.mCell, cell.x, cell.y);
     reading.mKept.clear();
 
     DensityCalculator density(mDensity);
@@ -75,7 +75,7 @@ void TracedGroundcover::collect(
                 }
             }
         } catch (const std::exception& e) {
-            Log(Debug::Warning) << "Failed to collect the groundcover of the cell (" << cell.x() << ", " << cell.y()
+            Log(Debug::Warning) << "Failed to collect the groundcover of the cell (" << cell.x << ", " << cell.y
                                 << "): " << e.what();
         }
     }

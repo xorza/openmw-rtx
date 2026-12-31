@@ -10,8 +10,8 @@
 
 #include <apps/openmw/mwbase/environment.hpp>
 #include <apps/openmw/mwbase/luamanager.hpp>
-#include <components/debug/debugging.hpp>
 #include <components/settings/values.hpp>
+#include <components/startup/logging.hpp>
 
 namespace MWGui {
 
@@ -48,7 +48,7 @@ bool hasPrefix = false;
 
 void DebugWindow::startLogRecording() {
     sLogCircularBuffer.resize(Settings::general().mLogBufferSize);
-    Debug::setLogListener([](Debug::Level level, std::string_view prefix, std::string_view msg) {
+    Startup::setLogListener([](Debug::Level level, std::string_view prefix, std::string_view msg) {
         if (sLogCircularBuffer.empty()) {
             return; // Log viewer is disabled.
         }

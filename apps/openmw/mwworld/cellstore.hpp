@@ -12,13 +12,13 @@
 
 #include <components/esm/refid.hpp>
 #include <components/esm3/fogstate.hpp>
-#include <components/misc/tuplemeta.hpp>
 
 #include "cell.hpp"
 #include "cellreflist.hpp"
 #include "livecellref.hpp"
 #include "ptr.hpp"
 #include "timestamp.hpp"
+#include "tuplemeta.hpp"
 
 namespace ESM {
 class ReadersCache;
@@ -391,8 +391,8 @@ private:
 
     template <typename T>
     static constexpr std::size_t getTypeIndex() {
-        static_assert(Misc::TupleHasType<CellRefList<T>, CellStoreTuple>::value);
-        return Misc::TupleTypeIndex<CellRefList<T>, CellStoreTuple>::value;
+        static_assert(MWWorld::TupleHasType<CellRefList<T>, CellStoreTuple>::value);
+        return MWWorld::TupleTypeIndex<CellRefList<T>, CellStoreTuple>::value;
     }
 
     std::unique_ptr<CellStoreImp> mCellStoreImp;

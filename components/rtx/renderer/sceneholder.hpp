@@ -5,7 +5,7 @@
 #include <span>
 #include <vector>
 
-#include <components/rtx/common/index.hpp>
+#include <components/common/containers/rowindex.hpp>
 #include <components/rtx/residency/residencydevice.hpp>
 #include <components/rtx/scene/refusal.hpp>
 #include <components/rtx/scene/sceneidentities.hpp>

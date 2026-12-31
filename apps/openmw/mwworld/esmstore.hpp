@@ -13,9 +13,9 @@
 #include <components/esm/luascripts.hpp>
 #include <components/esm/refid.hpp>
 #include <components/esm3/loadgmst.hpp>
-#include <components/misc/tuplemeta.hpp>
 
 #include "store.hpp"
+#include "tuplemeta.hpp"
 
 namespace Loading {
 class Listener;
@@ -224,8 +224,8 @@ public:
 private:
     template <typename T>
     static constexpr std::size_t getTypeIndex() {
-        static_assert(Misc::TupleHasType<Store<T>, StoreTuple>::value);
-        return Misc::TupleTypeIndex<Store<T>, StoreTuple>::value;
+        static_assert(MWWorld::TupleHasType<Store<T>, StoreTuple>::value);
+        return MWWorld::TupleTypeIndex<Store<T>, StoreTuple>::value;
     }
 
     std::unique_ptr<ESMStoreImp> mStoreImp;

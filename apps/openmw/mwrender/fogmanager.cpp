@@ -3,8 +3,8 @@
 #include <algorithm>
 
 #include <apps/openmw/mwworld/cell.hpp>
+#include <components/convert/convert.hpp>
 #include <components/fallback/fallback.hpp>
-#include <components/misc/convert.hpp>
 #include <components/sceneutil/util.hpp>
 #include <components/settings/values.hpp>
 
@@ -13,7 +13,7 @@ FogManager::FogManager()
     : mLandFogEnd(std::numeric_limits<float>::max())
     , mUnderwaterFogEnd(std::numeric_limits<float>::max())
     , mFogColor(osg::Vec4f())
-    , mUnderwaterColor(Misc::Convert::toOsg(Fallback::Map::getColour("Water_UnderwaterColor")))
+    , mUnderwaterColor(Convert::toOsg(Fallback::Map::getColour("Water_UnderwaterColor")))
     , mUnderwaterWeight(Fallback::Map::getFloat("Water_UnderwaterColorWeight"))
     , mUnderwaterIndoorFog(Fallback::Map::getFloat("Water_UnderwaterIndoorFog")) {}
 

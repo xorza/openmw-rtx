@@ -6,11 +6,11 @@
 #include <span>
 #include <vector>
 
-#include <osg/BoundingBox>
-#include <osg/Vec2f>
-#include <osg/Vec3f>
+#include <glm/vec2.hpp>
+#include <glm/vec3.hpp>
 
-#include <components/rtx/containers/runs.hpp>
+#include <components/common/containers/runs.hpp>
+#include <components/common/math/aabb.hpp>
 #include <components/rtx/shaders/scene.h>
 
 #include "foldedshape.hpp"
@@ -23,10 +23,10 @@ namespace Rtx {
 /// brings none or as long as `mPositions`; the normals and tangents are `Shaders::packNormal`'s and
 /// `Shaders::packTangent`'s words and the colours halves in linear light.
 struct PackedMesh {
-    std::span<const osg::Vec3f> mPositions;
+    std::span<const glm::vec3> mPositions;
     std::span<const std::uint32_t> mNormals{};
-    std::span<const osg::Vec2f> mTexCoords{};
-    std::span<const osg::Vec2f> mExtraTexCoords{};
+    std::span<const glm::vec2> mTexCoords{};
+    std::span<const glm::vec2> mExtraTexCoords{};
 
     /// `MeshArrays::mUnitSets`.
     std::uint32_t mUnitSets = 0;
@@ -44,7 +44,7 @@ struct PackedMesh {
     FoldedShape mShape{};
 
     /// The box every position fits in.
-    osg::BoundingBoxf mBounds;
+    Common::Aabb<float> mBounds;
 
     /// The least texture it lays on a unit of its surface (`UvDensity`).
     UvDensity mUvDensity{};
@@ -63,7 +63,7 @@ MeshKey sharedIndexKeyOf(std::span<const std::uint32_t> indices);
 
 /// A vertex's colour as the device reads it, three halves, and white where a channel stands past the largest half,
 /// which a hit would multiply into the light as an infinity.
-Shaders::GpuVertexColour packColour(const osg::Vec3f& colour);
+Shaders::GpuVertexColour packColour(const glm::vec3& colour);
 
 /// Where one mesh stands in a `PackedStreams`, with what was made of it there.
 struct PackedRuns {
@@ -77,7 +77,7 @@ struct PackedRuns {
     std::uint32_t mUnitSets = 0;
     std::optional<MeshKey> mSharedIndexKey;
     FoldedShape mShape;
-    osg::BoundingBoxf mBounds;
+    Common::Aabb<float> mBounds;
     UvDensity mUvDensity;
     MeshKey mKey;
 };
@@ -107,10 +107,10 @@ public:
     std::size_t getContentBytes() const;
 
 private:
-    std::vector<osg::Vec3f> mPositions;
+    std::vector<glm::vec3> mPositions;
     std::vector<std::uint32_t> mNormals;
-    std::vector<osg::Vec2f> mTexCoords;
-    std::vector<osg::Vec2f> mExtraTexCoords;
+    std::vector<glm::vec2> mTexCoords;
+    std::vector<glm::vec2> mExtraTexCoords;
     std::vector<Shaders::GpuVertexColour> mColours;
     std::vector<std::uint32_t> mTangents;
     std::vector<std::uint32_t> mIndices;

@@ -58,9 +58,9 @@ public:
     void clear() override;
 
     /// The ring's word: whether the trace draws the cell's ground.
-    bool standsGround(const osg::Vec2i& cell) const override;
+    bool standsGround(const glm::ivec2& cell) const override;
 
-    const Rtx::HeldCell* heldCellAt(const osg::Vec2i& cell) const override;
+    const Rtx::HeldCell* heldCellAt(const glm::ivec2& cell) const override;
     Rtx::PredictedBands& getPredictedBands() const override;
 
 private:

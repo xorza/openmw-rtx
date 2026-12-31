@@ -3,7 +3,7 @@
 #include <optional>
 #include <string_view>
 
-#include <osg/Vec3f>
+#include <glm/vec3.hpp>
 
 #include <apps/rtxtool/model/walk.hpp>
 #include <components/esm/refid.hpp>
@@ -31,7 +31,7 @@ public:
     std::optional<Chosen> choose(std::string_view walker);
 
     /// The largest creature that walks about `where`, or a person where none does.
-    std::optional<Chosen> chooseLargestAbout(const osg::Vec3f& where);
+    std::optional<Chosen> chooseLargestAbout(const glm::vec3& where);
 
 private:
     struct Content {

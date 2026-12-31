@@ -3,7 +3,7 @@
 #include <algorithm>
 #include <cassert>
 
-#include <components/rtx/common/clock.hpp>
+#include <components/common/time/clock.hpp>
 
 namespace MWRender {
 StandWait::StandWait(const std::chrono::steady_clock::duration patience)
@@ -38,7 +38,7 @@ StandWait::Next StandWait::covered(const Covered& after, const std::chrono::stea
 
     // Before the hold's end alone: what stands with the rest was held for the whole of it.
     if (mLeft > 0 && after.mNearLack.lacksNothing() && !mNearStoodMs.has_value()) {
-        mNearStoodMs = Rtx::since(mBegan, now);
+        mNearStoodMs = Common::millisecondsOf(now - mBegan);
     }
     if (mLeft < mLeast) {
         mLeast = mLeft;
@@ -55,12 +55,12 @@ StandWait::Next StandWait::covered(const Covered& after, const std::chrono::stea
     return mLeft >= before ? Next::AwaitCell : Next::CoverAgain;
 }
 
-Misc::JobProgress StandWait::getProgress() const {
-    return Misc::JobProgress::of(mCount - std::min(mLeft, mCount), mCount, mLeft == 0 || mGaveUp);
+Threads::JobProgress StandWait::getProgress() const {
+    return Threads::JobProgress::of(mCount - std::min(mLeft, mCount), mCount, mLeft == 0 || mGaveUp);
 }
 
 Rtx::CrossingHold StandWait::getHold(const std::chrono::steady_clock::time_point now) const {
-    const double heldMs = Rtx::since(mBegan, now);
+    const double heldMs = Common::millisecondsOf(now - mBegan);
     return Rtx::CrossingHold{
         .mMs = heldMs,
         .mNearMs = mNearStoodMs.value_or(heldMs),

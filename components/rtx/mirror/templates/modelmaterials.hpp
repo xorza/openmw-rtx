@@ -8,7 +8,7 @@
 #include <osg/StateSet>
 #include <osg/ref_ptr>
 
-#include <components/rtx/containers/runs.hpp>
+#include <components/common/containers/runs.hpp>
 #include <components/rtx/mirror/reading/flipbook.hpp>
 #include <components/rtx/mirror/reading/materialreading.hpp>
 

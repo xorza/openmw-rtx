@@ -4,12 +4,12 @@
 #include <gtest/gtest.h>
 
 #include <apps/openmw/mwrender/rtx/run/rtxsettings.hpp>
-#include <components/rtx/common/error.hpp>
+#include <components/crashcatcher/notes/inputerror.hpp>
 #include <components/rtx/frame/reconstruction.hpp>
 #include <components/rtx/frame/renderprofile.hpp>
 #include <components/rtx/mirror/cells/read/cellgrid.hpp>
-#include <components/rtx/options/upscale.hpp>
 #include <components/rtx/shaders/gbuffer.h>
+#include <components/upscaling/upscaling.hpp>
 
 namespace MWRender {
 namespace {
@@ -17,8 +17,8 @@ namespace {
 /// or swaps with another shows.
 RtxSettingValues valid() {
     return RtxSettingValues{
-        .mUpscale = Rtx::Upscale::Performance,
-        .mUpscaler = Rtx::UpscalerChoice::Dlss,
+        .mUpscale = Upscaling::Upscale::Performance,
+        .mUpscaler = Upscaling::UpscalerChoice::Dlss,
         .mIndirectLighting = false,
         .mBounceRays = 3,
         .mDistantLandCells = 6.0f,
@@ -40,8 +40,8 @@ RtxSettingValues valid() {
 /// harness alike, since both derive through this.
 TEST(RtxSettingsTest, eachValueReachesItsSettingAndTheCellsTheReach) {
     const RtxSettings derived = RtxSettings::derive(valid());
-    EXPECT_EQ(derived.mUpscale, Rtx::Upscale::Performance);
-    EXPECT_EQ(derived.mUpscaler, Rtx::UpscalerChoice::Dlss);
+    EXPECT_EQ(derived.mUpscale, Upscaling::Upscale::Performance);
+    EXPECT_EQ(derived.mUpscaler, Upscaling::UpscalerChoice::Dlss);
     EXPECT_FALSE(derived.mIndirectLighting);
     EXPECT_EQ(derived.mBounceRays, 3u);
     // Cells and the viewing distance, which a worldspace's grid turns into units: six of
@@ -63,8 +63,8 @@ TEST(RtxSettingsTest, eachValueReachesItsSettingAndTheCellsTheReach) {
     Rtx::RenderProfile profile{ .mRadianceWidth = Rtx::RadianceWidth::Shown };
     profile.mReconstruction.mDenoise = false;
     derived.applyTo(profile);
-    EXPECT_EQ(profile.mUpscale, Rtx::Upscale::Performance);
-    EXPECT_EQ(profile.mUpscaler, Rtx::UpscalerChoice::Dlss);
+    EXPECT_EQ(profile.mUpscale, Upscaling::Upscale::Performance);
+    EXPECT_EQ(profile.mUpscaler, Upscaling::UpscalerChoice::Dlss);
     EXPECT_FALSE(profile.mReconstruction.mSampling.mIndirect);
     EXPECT_EQ(profile.mReconstruction.mSampling.mBounceRays, 3u);
     EXPECT_EQ(profile.mAnisotropy, 8u);
@@ -91,13 +91,13 @@ TEST(RtxSettingsTest, eachValueReachesItsSettingAndTheCellsTheReach) {
     // **No upscaler traces at no mode**, and the mode waits for one: the derivation keeps it, and
     // the profile both hosts trace under holds `Off`.
     RtxSettingValues none = valid();
-    none.mUpscaler = Rtx::UpscalerChoice::Off;
+    none.mUpscaler = Upscaling::UpscalerChoice::Off;
     const RtxSettings unupscaled = RtxSettings::derive(none);
-    EXPECT_EQ(unupscaled.mUpscale, Rtx::Upscale::Performance);
+    EXPECT_EQ(unupscaled.mUpscale, Upscaling::Upscale::Performance);
     Rtx::RenderProfile traced;
     unupscaled.applyTo(traced);
-    EXPECT_EQ(traced.mUpscaler, Rtx::UpscalerChoice::Off);
-    EXPECT_EQ(traced.mUpscale, Rtx::Upscale::Off);
+    EXPECT_EQ(traced.mUpscaler, Upscaling::UpscalerChoice::Off);
+    EXPECT_EQ(traced.mUpscale, Upscaling::Upscale::Off);
 }
 
 /// A gamma that is not a finite number over nought is refused: nought and less raise the
@@ -108,7 +108,7 @@ TEST(RtxSettingsTest, aGammaThatIsNotOverNoughtIsRefused) {
         { 0.0f, -1.0f, std::numeric_limits<float>::quiet_NaN(), std::numeric_limits<float>::infinity() }) {
         RtxSettingValues values = valid();
         values.mGamma = gamma;
-        EXPECT_THROW(RtxSettings::derive(values), Rtx::InputError) << gamma;
+        EXPECT_THROW(RtxSettings::derive(values), Crash::InputError) << gamma;
     }
 
     RtxSettingValues least = valid();
@@ -124,7 +124,7 @@ TEST(RtxSettingsTest, aCountOfBounceRaysOutsideItsRangeIsRefused) {
     for (const std::int32_t rays : { 0, -1, most + 1 }) {
         RtxSettingValues values = valid();
         values.mBounceRays = rays;
-        EXPECT_THROW(RtxSettings::derive(values), Rtx::InputError) << rays;
+        EXPECT_THROW(RtxSettings::derive(values), Crash::InputError) << rays;
     }
 
     for (const std::int32_t rays : { 1, most }) {

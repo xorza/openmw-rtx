@@ -6,7 +6,7 @@
 #include <components/rtxvulkan/pipeline/computepipeline.hpp>
 #include <components/rtxvulkan/shaders/shared/glare.h>
 
-namespace Rtx {
+namespace RtxVulkan {
 class Device;
 class GpuTimer;
 
@@ -48,4 +48,4 @@ private:
     /// Written once at the making and never again.
     Buffer mNoShare;
 };
-} // namespace Rtx
+} // namespace RtxVulkan

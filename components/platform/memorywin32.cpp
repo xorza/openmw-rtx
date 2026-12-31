@@ -4,7 +4,7 @@
 #include <cstdint>
 #include <optional>
 
-#include <components/misc/windows.hpp>
+#include "windows.hpp"
 
 // After the tree's Windows header, whose declarations the SDK's header below assumes.
 #include <psapi.h>

@@ -11,26 +11,25 @@
 #include <utility>
 #include <vector>
 
+#include <components/common/bytes/bytebuffer.hpp>
+#include <components/common/bytes/valuebytes.hpp>
+#include <components/contentstore/filestamps.hpp>
 #include <components/contentstore/key.hpp>
-#include <components/misc/bytebuffer.hpp>
-#include <components/misc/valuebytes.hpp>
 #include <components/vfs/pathutil.hpp>
-
-#include "filestamps.hpp"
 
 namespace Rtx {
 namespace {
-constexpr RecordFileKind sKind{ .mMagic = 0x4d585452, .mFormat = 5, .mName = "prepared" }; // "RTXM"
+constexpr ContentStore::RecordFileKind sKind{ .mMagic = 0x4d585452, .mFormat = 5, .mName = "prepared" }; // "RTXM"
 
 /// The digest of the stamps of `names`, a range of the files' names, in their order.
 template <class Names>
-std::uint64_t digestOfNames(const Names& names, FileStamps& stamps) {
+std::uint64_t digestOfNames(const Names& names, ContentStore::FileStamps& stamps) {
     ContentStore::Digest digest(sKind.mName, sKind.mFormat);
     for (const std::string& name : names) {
         digest.add(std::span<const char>(name));
         // Nought for a file that is not there: one a mod adds then moves the digest.
-        const std::optional<FileStamp> stamp = stamps.stampOf(VFS::Path::NormalizedView(name.c_str()));
-        digest.add(stamp.has_value() ? stamp->mStamp : std::uint64_t{ 0 });
+        const std::optional<ContentStore::VfsStamp> stamp = stamps.stampOf(VFS::Path::NormalizedView(name.c_str()));
+        digest.add(stamp.has_value() ? stamp->mKey.mHash[0] : std::uint64_t{ 0 });
     }
     return digest.getKey().mHash[0];
 }
@@ -43,13 +42,13 @@ bool takeIndices(
     std::uint32_t& first,
     std::uint32_t& count
 ) {
-    if (!Misc::takeValue(from, count) || count > from.size() / sizeof(std::uint32_t)) {
+    if (!Common::takeValue(from, count) || count > from.size() / sizeof(std::uint32_t)) {
         return false;
     }
     first = static_cast<std::uint32_t>(into.size());
     for (std::uint32_t at = 0; at < count; ++at) {
         std::uint32_t index = 0;
-        if (!Misc::takeValue(from, index) || index >= bound) {
+        if (!Common::takeValue(from, index) || index >= bound) {
             return false;
         }
         into.push_back(index);
@@ -60,8 +59,9 @@ bool takeIndices(
 
 PreparationManifest PreparationManifest::read(const std::filesystem::path& path, const std::uint64_t signature) {
     // A manifest that does not read is an empty one, whatever kept it from reading.
-    Misc::ByteBuffer bytes;
-    const std::optional<std::span<const std::byte>> body = RecordFile::read(path, sKind, signature, bytes);
+    ByteBuffer bytes;
+    const std::optional<std::span<const std::byte>> body
+        = ContentStore::RecordFile::read(path, sKind, signature, bytes);
     if (!body.has_value()) {
         return {};
     }
@@ -70,7 +70,7 @@ PreparationManifest PreparationManifest::read(const std::filesystem::path& path,
     // index inside its table: the file is untrusted, and a count read whole would be a gigantic allocation.
     std::span<const std::byte> from = *body;
     std::uint32_t names = 0;
-    if (!Misc::takeValue(from, names) || names > from.size() / sizeof(std::uint32_t)) {
+    if (!Common::takeValue(from, names) || names > from.size() / sizeof(std::uint32_t)) {
         return {};
     }
 
@@ -80,7 +80,7 @@ PreparationManifest PreparationManifest::read(const std::filesystem::path& path,
     // normalized path, whose view throws on one that is not, on the prepare worker, at every start
     // until the file was deleted by hand.
     for (std::uint32_t at = 0; at < names; ++at) {
-        if (!Misc::takeRun(from, name)) {
+        if (!Common::takeRun(from, name)) {
             return {};
         }
         const std::string_view text(name.data(), name.size());
@@ -91,14 +91,14 @@ PreparationManifest PreparationManifest::read(const std::filesystem::path& path,
 
     std::uint32_t keys = 0;
     constexpr std::size_t keyBytes = sizeof(ContentStore::Key) + sizeof(std::uint32_t);
-    if (!Misc::takeValue(from, keys) || keys > from.size() / keyBytes) {
+    if (!Common::takeValue(from, keys) || keys > from.size() / keyBytes) {
         return {};
     }
     for (std::uint32_t at = 0; at < keys; ++at) {
         StoredKey key;
         std::uint32_t pass = 0;
-        if (!Misc::takeValue(from, key.mKey.mHash[0]) || !Misc::takeValue(from, key.mKey.mHash[1])
-            || !Misc::takeValue(from, pass) || pass >= sContentPassCount) {
+        if (!Common::takeValue(from, key.mKey.mHash[0]) || !Common::takeValue(from, key.mKey.mHash[1])
+            || !Common::takeValue(from, pass) || pass >= sContentPassCount) {
             return {};
         }
         key.mPass = static_cast<ContentPassId>(pass);
@@ -107,11 +107,11 @@ PreparationManifest PreparationManifest::read(const std::filesystem::path& path,
         }
     }
 
-    std::optional<StampedRecords<Runs>> entries = StampedRecords<Runs>::decode(
+    std::optional<ContentStore::StampedRecords<Runs>> entries = ContentStore::StampedRecords<Runs>::decode(
         from,
         [&](std::span<const std::byte>& bytesLeft, std::string& model) {
             std::uint32_t index = 0;
-            if (!Misc::takeValue(bytesLeft, index) || index >= names) {
+            if (!Common::takeValue(bytesLeft, index) || index >= names) {
                 return false;
             }
             model = manifest.mNames[index];
@@ -129,7 +129,10 @@ PreparationManifest PreparationManifest::read(const std::filesystem::path& path,
     return manifest;
 }
 
-std::uint64_t PreparationManifest::digestOf(const std::span<const std::string> files, FileStamps& stamps) {
+std::uint64_t PreparationManifest::digestOf(
+    const std::span<const std::string> files,
+    ContentStore::FileStamps& stamps
+) {
     return digestOfNames(files, stamps);
 }
 
@@ -161,7 +164,7 @@ std::uint32_t PreparationManifest::internKey(const StoredKey& key) {
 
 std::vector<PreparationManifest::Entry> PreparationManifest::entriesOf(const std::string_view model) const {
     std::vector<Entry> entries;
-    for (const StampedRecords<Runs>::Record& filed : mEntries.of(model)) {
+    for (const ContentStore::StampedRecords<Runs>::Record& filed : mEntries.of(model)) {
         const Runs& runs = filed.mPayload;
         Entry& entry = entries.emplace_back(Entry{ .mDigest = filed.mStamp, .mFiles = {} });
         entry.mFiles.reserve(runs.mCount);
@@ -179,10 +182,10 @@ std::vector<PreparationManifest::Entry> PreparationManifest::entriesOf(const std
 
 std::optional<std::uint64_t> PreparationManifest::standingDigest(
     const std::string_view model,
-    FileStamps& stamps,
+    ContentStore::FileStamps& stamps,
     ContentStore::Store& store
 ) const {
-    for (const StampedRecords<Runs>::Record& filed : mEntries.of(model)) {
+    for (const ContentStore::StampedRecords<Runs>::Record& filed : mEntries.of(model)) {
         const Runs& runs = filed.mPayload;
         const auto names = std::span(mFiles).subspan(runs.mFirst, runs.mCount)
             | std::views::transform([&](const std::uint32_t at) -> const std::string& { return mNames[at]; });
@@ -230,7 +233,7 @@ void PreparationManifest::dropUnnamed(const std::uint32_t day) {
     mEntries.dropUnnamed(day);
 }
 
-Misc::ByteBuffer PreparationManifest::serialise(const std::uint64_t signature) {
+ByteBuffer PreparationManifest::serialise(const std::uint64_t signature) {
     // The names the entries use, each once, in the order they are first met: a name an entry
     // filed over or dropped named alone stays behind.
     // And the keys likewise.
@@ -248,7 +251,7 @@ Misc::ByteBuffer PreparationManifest::serialise(const std::uint64_t signature) {
           };
     for (const auto& [model, filed] : mEntries) {
         use(written, order, *indexOf(model));
-        for (const StampedRecords<Runs>::Record& one : filed) {
+        for (const ContentStore::StampedRecords<Runs>::Record& one : filed) {
             for (std::uint32_t at = 0; at < one.mPayload.mCount; ++at) {
                 use(written, order, mFiles[one.mPayload.mFirst + at]);
             }
@@ -258,33 +261,33 @@ Misc::ByteBuffer PreparationManifest::serialise(const std::uint64_t signature) {
         }
     }
 
-    Misc::ByteBuffer bytes;
-    RecordFile::begin(bytes, sKind, signature);
-    Misc::putValue(bytes, static_cast<std::uint32_t>(order.size()));
+    ByteBuffer bytes;
+    ContentStore::RecordFile::begin(bytes, sKind, signature);
+    Common::putValue(bytes, static_cast<std::uint32_t>(order.size()));
     for (const std::uint32_t index : order) {
-        Misc::putRun(bytes, std::span<const char>(mNames[index]));
+        Common::putRun(bytes, std::span<const char>(mNames[index]));
     }
-    Misc::putValue(bytes, static_cast<std::uint32_t>(keyOrder.size()));
+    Common::putValue(bytes, static_cast<std::uint32_t>(keyOrder.size()));
     for (const std::uint32_t index : keyOrder) {
-        Misc::putValue(bytes, mKeys[index].mKey.mHash[0]);
-        Misc::putValue(bytes, mKeys[index].mKey.mHash[1]);
-        Misc::putValue(bytes, static_cast<std::uint32_t>(mKeys[index].mPass));
+        Common::putValue(bytes, mKeys[index].mKey.mHash[0]);
+        Common::putValue(bytes, mKeys[index].mKey.mHash[1]);
+        Common::putValue(bytes, static_cast<std::uint32_t>(mKeys[index].mPass));
     }
     mEntries.encode(
         bytes,
-        [&](Misc::ByteBuffer& into, const std::string_view model) { Misc::putValue(into, written[*indexOf(model)]); },
-        [&](Misc::ByteBuffer& into, const Runs& runs) {
-            Misc::putValue(into, runs.mCount);
+        [&](ByteBuffer& into, const std::string_view model) { Common::putValue(into, written[*indexOf(model)]); },
+        [&](ByteBuffer& into, const Runs& runs) {
+            Common::putValue(into, runs.mCount);
             for (std::uint32_t at = 0; at < runs.mCount; ++at) {
-                Misc::putValue(into, written[mFiles[runs.mFirst + at]]);
+                Common::putValue(into, written[mFiles[runs.mFirst + at]]);
             }
-            Misc::putValue(into, runs.mKeysCount);
+            Common::putValue(into, runs.mKeysCount);
             for (std::uint32_t at = 0; at < runs.mKeysCount; ++at) {
-                Misc::putValue(into, keyWritten[mKeyRuns[runs.mKeysFirst + at]]);
+                Common::putValue(into, keyWritten[mKeyRuns[runs.mKeysFirst + at]]);
             }
         }
     );
-    RecordFile::seal(bytes, sKind);
+    ContentStore::RecordFile::seal(bytes, sKind);
     mEntries.markWritten();
     return bytes;
 }

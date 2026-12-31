@@ -12,7 +12,7 @@
 #include <components/rtxvulkan/device/device.hpp>
 #include <components/rtxvulkan/device/memory/image.hpp>
 
-namespace Rtx::Testing {
+namespace RtxVulkan::Testing {
 /// Orders one compute pass over a storage buffer against the next, and against a host read of what the last of
 /// them left.
 ///
@@ -45,4 +45,4 @@ void paintHalves(const Device& device, const Image& image, std::span<const float
 /// An image a pass can be handed as its frame: written as storage, sampled, and copied both
 /// ways, so a test can fill it and read it back. One level.
 Image makeTestImage(const Device& device, VkExtent2D extent, VkFormat format, std::string_view name);
-} // namespace Rtx::Testing
+} // namespace RtxVulkan::Testing

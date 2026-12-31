@@ -11,10 +11,10 @@
 #include <osg/Texture> // IWYU pragma: keep: the S3TC and BPTC formats, which Windows's gl.h lacks
 #include <osg/ref_ptr>
 
+#include <components/pixels/textureformat.hpp>
 #include <components/resource/cachebudget.hpp>
 #include <components/resource/memoryarbiter.hpp>
 #include <components/rtx/image/alphaimage.hpp>
-#include <components/rtx/image/textureformat.hpp>
 #include <components/rtx/preprocess/contentpreprocessor.hpp>
 #include <components/rtx/preprocess/texture/chainadmission.hpp>
 #include <components/rtx/preprocess/texture/chainscratch.hpp>

@@ -7,24 +7,24 @@
 #include <string>
 #include <vector>
 
-#include <osg/Vec2d>
+#include <glm/vec2.hpp>
 
-#include <components/misc/jobprogress.hpp>
-#include <components/rtx/common/cardaddress.hpp>
+#include <components/platform/cardaddress.hpp>
 #include <components/rtx/frame/camera.hpp>
 #include <components/rtx/frame/frameoptions.hpp>
 #include <components/rtx/frame/reconstruction.hpp>
 #include <components/rtx/frame/renderprofile.hpp>
-#include <components/rtx/options/upscale.hpp>
-#include <components/rtx/scene/slot.hpp>
+#include <components/rtx/frame/upscaledframe.hpp>
+#include <components/rtx/gui/guirenderer.hpp>
 #include <components/rtx/shaders/gbuffer.h>
 #include <components/rtx/shaders/visibility.h>
 #include <components/rtx/world/frameworld.hpp>
+#include <components/threads/jobprogress.hpp>
+#include <components/upscaling/upscaling.hpp>
 
 #include "devicetraffic.hpp"
 #include "framereport.hpp"
 #include "framesinflight.hpp"
-#include "guirenderer.hpp"
 #include "memoryprices.hpp"
 #include "memoryreport.hpp"
 #include "picturerenderer.hpp"
@@ -81,7 +81,7 @@ struct FrameRequest {
 /// downwind after it (`FogDrift`), which a harness records to stand the air there again.
 struct FrameTraced {
     Shaders::VisibilityConstants mConstants{};
-    osg::Vec2d mCarried;
+    glm::dvec2 mCarried;
 
     /// Whether the host shows the frame. Not one traced with the eye lost (`FramePast::mEyeLost`), whose glows
     /// were shown at the exposure of the place before and whose fireflies were held under it: the eye metered
@@ -105,7 +105,7 @@ public:
     virtual void resize(std::uint32_t width, std::uint32_t height) = 0;
 
     /// The window is `width` by `height` pixels: the surface follows it, and the frame is shown
-    /// in it as `Misc::present` places it, with black beside it. Called every frame by a host
+    /// in it as `Framing::present` places it, with black beside it. Called every frame by a host
     /// with a window, because a surface that stopped matching the window is remade here; a
     /// renderer with no window has nothing to show and ignores it.
     virtual void showIn(std::uint32_t width, std::uint32_t height) = 0;
@@ -114,7 +114,7 @@ public:
     /// target, so the old extents describe a camera nothing will accept, and lets the world go
     /// where `resize` would. Throws where the mode cannot be reached, and a caller that offers
     /// the mode catches it and stays where it was.
-    virtual void setUpscale(Upscale upscale) = 0;
+    virtual void setUpscale(Upscaling::Upscale upscale) = 0;
 
     /// How the presented image meets the monitor's refresh. Costs the presentation's rebuild, so a
     /// settings-change call and not a frame one.
@@ -152,7 +152,7 @@ public:
     /// threads of its own, and returns without them, so a host shows this on a loading screen.
     /// Every call that traces waits for the kernels it draws with first, so a host that never
     /// asks is right all the same, and held on its first trace instead.
-    virtual Misc::JobProgress awaitKernels(KernelSet set, std::chrono::milliseconds patience) = 0;
+    virtual Threads::JobProgress awaitKernels(KernelSet set, std::chrono::milliseconds patience) = 0;
 
     /// Traces one frame; `standScene` first, which is an assert. Returns before the device has
     /// drawn it, so the caller can place the next one meanwhile, and `finishFrame` reads back
@@ -207,18 +207,18 @@ public:
     virtual std::string describeCard() const = 0;
 
     /// Which card the renderer runs on, for an instrument that reads that card's clock.
-    virtual CardAddress getCardAddress() const = 0;
+    virtual Platform::Gpu::CardAddress getCardAddress() const = 0;
 
     /// The knobs the frames are traced under now: what the renderer was made with, and then
     /// whatever a setting moved since. The one copy, so a stop that writes a picture by the
     /// same rules reads the rules the game draws by.
     virtual const RenderProfile& getProfile() const = 0;
 
-    /// The upscalers a menu may offer under this renderer, `offeredUpscalers`' answer for its
+    /// The upscalers a menu may offer under this renderer, `Upscaling::offeredUpscalers`' answer for its
     /// device: DLSS where the build has it, the card is NVIDIA's and the player's library is
     /// installed, and not where this renderer's attempt at it was refused. Asked by the settings window, which
     /// would otherwise ask the system's adapters and not the one this renderer draws on.
-    virtual std::span<const UpscalerChoice> getUpscalers() const = 0;
+    virtual std::span<const Upscaling::UpscalerChoice> getUpscalers() const = 0;
 
     /// What the upscaler this renderer resolved its choice to takes from the trace, which decides
     /// who filters the light (`Reconstruction::resolve`): asked by a harness that refuses a run whose

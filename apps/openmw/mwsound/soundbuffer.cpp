@@ -9,13 +9,13 @@
 
 #include <apps/openmw/mwbase/environment.hpp>
 #include <apps/openmw/mwworld/esmstore.hpp>
+#include <components/common/random/rng.hpp>
 #include <components/debug/debuglog.hpp>
 #include <components/esm3/loadsoun.hpp>
 #include <components/esm4/loadsndr.hpp>
 #include <components/esm4/loadsopm.hpp>
 #include <components/esm4/loadsoun.hpp>
-#include <components/misc/resourcehelpers.hpp>
-#include <components/misc/rng.hpp>
+#include <components/resource/resourcehelpers.hpp>
 #include <components/resource/resourcesystem.hpp>
 #include <components/settings/values.hpp>
 #include <components/vfs/manager.hpp>
@@ -51,7 +51,7 @@ std::pair<float, float> calculateESM4Distances(float minDistance, float maxDista
 }
 
 VFS::Path::Normalized correctESM4SoundPath(std::string_view file) {
-    return Misc::ResourceHelpers::correctResourcePath(
+    return Resource::correctResourcePath(
         { { soundDir } }, VFS::Path::toNormalized(file), *MWBase::Environment::get().getResourceSystem()->getVFS(),
         esm4SoundExts
     );
@@ -74,7 +74,7 @@ VFS::Path::Normalized getESM4SoundPath(std::string_view fileOrFolder) {
     if (variations.empty()) {
         return {};
     }
-    return variations[Misc::Rng::rollDice(variations.size())];
+    return variations[Common::Rng::rollDice(variations.size())];
 }
 
 struct AudioParams {
@@ -265,7 +265,7 @@ SoundBuffer* SoundBufferPool::insertSound(const ESM::RefId& soundId, const ESM::
     max = std::max(min, max);
 
     SoundBuffer& sfx = mSoundBuffers.emplace_back(
-        Misc::ResourceHelpers::correctSoundPath(VFS::Path::toNormalized(sound.mSound)), volume, min, max
+        Resource::correctSoundPath(VFS::Path::toNormalized(sound.mSound)), volume, min, max
     );
 
     mBufferNameMap.emplace(soundId, &sfx);
@@ -302,7 +302,7 @@ SoundBuffer* SoundBufferPool::insertSound(const ESM::RefId& soundId, const ESM4:
     std::pair<float, float> range = calculateESM4Distances(0.f, 0.f);
     if (const ESM4::SoundReference* played = findSoundRefDescriptor(sound)) {
         const std::vector<std::string>& variations = played->mAlternateSoundFiles;
-        path = correctESM4SoundPath(variations[Misc::Rng::rollDice(variations.size())]);
+        path = correctESM4SoundPath(variations[Common::Rng::rollDice(variations.size())]);
         volume = calculateVolumeFromStaticAttenuation(played->mData.mStaticAttenuation);
 
         const auto& outputModels = MWBase::Environment::get().getESMStore()->get<ESM4::SoundOutputModel>();

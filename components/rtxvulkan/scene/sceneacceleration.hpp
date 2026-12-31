@@ -5,10 +5,11 @@
 #include <span>
 #include <vector>
 
-#include <osg/Vec3f>
+#include <glm/vec3.hpp>
 #include <vulkan/vulkan_core.h>
 
-#include <components/rtx/common/index.hpp>
+#include <components/common/containers/rowindex.hpp>
+#include <components/rtx/base/index.hpp>
 #include <components/rtx/scene/instancerecord.hpp>
 #include <components/rtx/scene/refusal.hpp>
 #include <components/rtx/scene/sceneorigin.hpp>
@@ -27,17 +28,20 @@
 #include "toplevelplan.hpp"
 
 namespace Rtx {
+class SceneDesc;
+} // namespace Rtx
+
+namespace RtxVulkan {
 class CommandPool;
 class Batch;
 class GpuTimer;
 class Device;
-class SceneDesc;
 class Uploads;
 struct Placing;
 
 /// The neutral transform in Vulkan's storage: three rows of four, which is exactly what
 /// `Transform3x4` holds. The transposition that matters happened in `toTransform3x4`, once.
-VkTransformMatrixKHR toVulkanTransform(const Transform3x4& transform);
+VkTransformMatrixKHR toVulkanTransform(const Rtx::Transform3x4& transform);
 
 /// Every acceleration structure a scene needs: the top level over the instances, the refit that
 /// keeps a deforming mesh's structure over its pose, and the rows both are built from. The
@@ -57,8 +61,8 @@ public:
     SceneAcceleration(
         const Device& device,
         Batch& batch,
-        const SceneDesc& scene,
-        std::span<const MeshIndex> everyMesh,
+        const Rtx::SceneDesc& scene,
+        std::span<const Rtx::MeshIndex> everyMesh,
         std::uint32_t slots,
         std::uint32_t placementRoom
     );
@@ -74,8 +78,8 @@ public:
     void build(
         Batch& batch,
         Uploads& uploads,
-        const SceneDesc& scene,
-        RowSpan<const InstanceRecord, PlacementIndex> records,
+        const Rtx::SceneDesc& scene,
+        RowSpan<const Rtx::InstanceRecord, Rtx::PlacementIndex> records,
         const TopLevelPackPass& pack
     );
 
@@ -90,9 +94,9 @@ public:
     ///        this is driven by. `records` is handed in rather than made here because
     ///        `SceneBuffers` needs the same rows.
     bool place(
-        const SceneDesc& scene,
-        RowSpan<const InstanceRecord, PlacementIndex> records,
-        std::span<const PlacementIndex> changed,
+        const Rtx::SceneDesc& scene,
+        RowSpan<const Rtx::InstanceRecord, Rtx::PlacementIndex> records,
+        std::span<const Rtx::PlacementIndex> changed,
         const TopLevelPackPass& pack,
         const Placing& placing
     );
@@ -104,7 +108,7 @@ public:
     /// Takes in the geometry of the meshes the scene says arrived. Every structure already built stays where it
     /// is. Safe with frames in flight, because nothing it writes is room one of them holds; `check` under
     /// synchronization validation says so.
-    void extend(Batch& batch, const SceneDesc& scene);
+    void extend(Batch& batch, const Rtx::SceneDesc& scene);
 
     /// **Does residency's operations on structures** (`BottomLevelStore::execute`): a body's built over the first
     /// copy of the poses as `extend` and the skin pass left it, a static mesh's over `positions`. A structure
@@ -116,14 +120,16 @@ public:
     void standStructures(
         Batch& batch,
         const ContentArena& arena,
-        const SceneDesc& scene,
+        const Rtx::SceneDesc& scene,
         const BlockRun& positions,
         GpuTimer* timer,
-        std::span<const ResidencyOp> ops
+        std::span<const Rtx::ResidencyOp> ops
     );
 
     /// `BottomLevelStore::readAnswers`.
-    void readAnswers(const SceneSlot scene, std::vector<TightSize>& into) { mBottomLevel.readAnswers(scene, into); }
+    void readAnswers(const Rtx::SceneSlot scene, std::vector<Rtx::TightSize>& into) {
+        mBottomLevel.readAnswers(scene, into);
+    }
 
     VkAccelerationStructureKHR getTopLevel() const { return mTopLevel.getHandle(); }
 
@@ -135,7 +141,7 @@ public:
 
     /// The poses, for the pass that writes a deforming mesh's vertices into a slot's copy of
     /// them — and their account, which is what tells that pass which meshes each copy owes.
-    SlotBlocks<MeshIndex>& getPoses() { return mPoses; }
+    SlotBlocks<Rtx::MeshIndex>& getPoses() { return mPoses; }
 
     /// Where `slot`'s copy keeps its poses, as a shader reads them at a hit: every deforming
     /// mesh as this frame traces it. And the copy `slot` does not trace, which by the account
@@ -164,7 +170,7 @@ public:
 
     VkDeviceSize getCompactableNowBytes() const { return mBottomLevel.getCompactableNowBytes(); }
 
-    const StructureTightness& getTightness() const { return mBottomLevel.getTightness(); }
+    const Rtx::StructureTightness& getTightness() const { return mBottomLevel.getTightness(); }
 
     VkDeviceSize getMovedOutBytes() const { return mBottomLevel.getMovedOutBytes(); }
 
@@ -189,12 +195,12 @@ private:
     /// Reserves room for the scene's geometry and copies in the runs `meshes` names. Per mesh
     /// and not per scene, because that is what an arrival is: the blocks already hold
     /// everything else.
-    void writeGeometry(Batch& batch, const SceneDesc& scene, std::span<const MeshIndex> meshes);
+    void writeGeometry(Batch& batch, const Rtx::SceneDesc& scene, std::span<const Rtx::MeshIndex> meshes);
 
     /// Fills the refit build infos over the scratch `sizeRefitScratch` made. Leaves `mRefit`
     /// holding exactly this frame's rebuilds, which is what both the caller and `recordRefit`
     /// read.
-    void prepareRefit(const SceneDesc& scene, FrameSlot slot);
+    void prepareRefit(const Rtx::SceneDesc& scene, FrameSlot slot);
 
     /// Grows the refit scratch to what any placement's refit can ask of it: every standing
     /// structure built to be refitted updated at once, with the one the rota builds whole taking
@@ -205,7 +211,7 @@ private:
 
     /// What `mesh`'s place in this placement's refit works in: a whole build's scratch for the
     /// one the rota picked, an update's for the rest.
-    VkDeviceSize refitScratchOf(MeshIndex mesh) const {
+    VkDeviceSize refitScratchOf(Rtx::MeshIndex mesh) const {
         return mBottomLevel.getScratchFor(
             mesh,
             mesh == mRebuilt ? VK_BUILD_ACCELERATION_STRUCTURE_MODE_BUILD_KHR
@@ -214,17 +220,20 @@ private:
     }
 
     /// Brings the host rows up to what `changed` names, and to whatever the table grew by.
-    void writeRows(RowSpan<const InstanceRecord, PlacementIndex> records, std::span<const PlacementIndex> changed);
+    void writeRows(
+        RowSpan<const Rtx::InstanceRecord, Rtx::PlacementIndex> records,
+        std::span<const Rtx::PlacementIndex> changed
+    );
 
     /// Everything the top-level build needs before a command buffer exists: `slot`'s copy of the
     /// rows paid and each block's first place written for its packing, both through `uploads`,
     /// which the caller orders ahead of the build, the structure and its scratch made again
     /// where the count grew, and the build pointed at `slot`'s packed rows. `writeRows` first,
     /// which is what leaves the copy owing anything.
-    void prepareTopLevel(const SceneDesc& scene, FrameSlot slot, Uploads& uploads);
+    void prepareTopLevel(const Rtx::SceneDesc& scene, FrameSlot slot, Uploads& uploads);
 
     /// Writes one row from its record, and counts it in its block where it places an instance.
-    void placeRow(PlacementIndex slot, const InstanceRecord& record);
+    void placeRow(Rtx::PlacementIndex slot, const Rtx::InstanceRecord& record);
 
     /// Whether the top level is built to be updated (`DriverProfile::mUpdatesTopLevel`).
     bool updatesTopLevel() const;
@@ -238,16 +247,16 @@ private:
     void recordTopLevel(
         VkCommandBuffer commands,
         const TopLevelPackPass& pack,
-        const SceneOrigin& about,
+        const Rtx::SceneOrigin& about,
         GpuTimer* timer
     );
 
     /// Writes again the row of every placement of `meshes`, whose structures stand somewhere they did not when
     /// the rows were last written: built, copied, or dropped.
     void placeMeshes(
-        const SceneDesc& scene,
-        RowSpan<const InstanceRecord, PlacementIndex> records,
-        std::span<const MeshIndex> meshes
+        const Rtx::SceneDesc& scene,
+        RowSpan<const Rtx::InstanceRecord, Rtx::PlacementIndex> records,
+        std::span<const Rtx::MeshIndex> meshes
     );
 
     const Device& mDevice;
@@ -260,14 +269,14 @@ private:
     /// poses it was given: a pose is on the device and nowhere else. A hit on a body reads its
     /// triangle's corners out of the copy this frame traces (`trianglePositions`), and where it
     /// stood on the previous frame out of the other (`GpuTables::mPreviousPoseBlocks`).
-    SlotBlocks<MeshIndex> mPoses;
+    SlotBlocks<Rtx::MeshIndex> mPoses;
 
     /// How many placements this has prepared that posed something, which is the clock the
     /// rebuild rota reads: a placement that poses nothing refits nothing and is not a tick of
     /// it. And which posed mesh the last one built whole.
     std::uint64_t mPlacements = 0;
     std::uint64_t mRebuildCount = 0;
-    MeshIndex mRebuilt = sNoRow;
+    Rtx::MeshIndex mRebuilt = sNoRow;
 
     BlockedBuffer mIndices;
 
@@ -276,7 +285,7 @@ private:
     /// The rows by slot, one copy per frame in flight, which the packing reads the top level's
     /// rows out of. A gap is an inactive row — a reference of nought — and not a row left out,
     /// because a row's index is the slot a hit reads back.
-    SlotTable<TopLevelPackPass::Row, PlacementIndex> mRowTable;
+    SlotTable<TopLevelPackPass::Row, Rtx::PlacementIndex> mRowTable;
 
     /// Whether the next placement leaves the top level, updates it or builds it (`TopLevelPlan`): what it was last
     /// recorded over.
@@ -337,10 +346,10 @@ private:
 
     /// The deformed meshes a refit rebuilds: every one the scene posed that has a structure,
     /// because one the device had no room for is left out. Refilled per placement.
-    std::vector<MeshIndex> mRefitting;
+    std::vector<Rtx::MeshIndex> mRefitting;
 
     /// The top level's size, assigned as it is sized and never added to: the bottom levels are counted by their
     /// store.
     VkDeviceSize mTopLevelBytes = 0;
 };
-} // namespace Rtx
+} // namespace RtxVulkan

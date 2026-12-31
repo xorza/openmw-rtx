@@ -7,7 +7,7 @@
 
 #include <intrin.h>
 
-#include <components/misc/windows.hpp>
+#include <components/platform/windows.hpp>
 
 #include "crashtestssystem.hpp"
 

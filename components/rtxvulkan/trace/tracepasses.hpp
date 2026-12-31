@@ -1,6 +1,6 @@
 #pragma once
 
-#include <components/rtx/options/upscale.hpp>
+#include <components/rtx/frame/upscaledframe.hpp>
 #include <components/rtxvulkan/denoise/compositepass.hpp>
 #include <components/rtxvulkan/denoise/denoisepasses.hpp>
 #include <components/rtxvulkan/device/lifetime/handles.hpp>
@@ -9,7 +9,7 @@
 #include "traceinputs.hpp"
 #include "tracekernels.hpp"
 
-namespace Rtx {
+namespace RtxVulkan {
 class Device;
 
 /// What every chain shares, whichever camera it is for: the layouts every `GBuffer` and every `FogVolume` is shaped
@@ -26,7 +26,7 @@ struct TracePasses {
         const SetLayout& textureLayout,
         bool counting,
         bool specialize,
-        UpscaleMasks masks
+        Rtx::UpscaleMasks masks
     );
 
     /// Pinned: the trace's inputs keep the channel and volume layouts beside them by reference, and the
@@ -37,7 +37,7 @@ struct TracePasses {
 
     /// Whether the trace writes the masks the upscaler reads, which every chain keeps whole or a
     /// texel wide by (`ChannelKeeping::mMasks`).
-    const UpscaleMasks mMasks;
+    const Rtx::UpscaleMasks mMasks;
 
     SetLayout mChannels;
     SetLayout mFog;
@@ -58,4 +58,4 @@ struct TracePasses {
 
     DenoisePasses mDenoise;
 };
-} // namespace Rtx
+} // namespace RtxVulkan

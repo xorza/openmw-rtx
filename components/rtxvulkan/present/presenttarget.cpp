@@ -7,7 +7,7 @@
 #include <components/rtxvulkan/device/queue/commands.hpp>
 #include <components/rtxvulkan/device/queue/imageread.hpp>
 
-namespace Rtx {
+namespace RtxVulkan {
 namespace {
 /// The curve writes the picture as a storage image, the debug lines are drawn over it, the
 /// interface samples it, and a read back copies it.
@@ -121,4 +121,4 @@ void PresentTarget::recordRead(CommandPool& pool, const VkCommandBuffer commands
     mPicture.transition(commands, Use::sComputeRead, sResting);
     pool.getTraffic().mReadBackBytes += getReadBytes();
 }
-} // namespace Rtx
+} // namespace RtxVulkan

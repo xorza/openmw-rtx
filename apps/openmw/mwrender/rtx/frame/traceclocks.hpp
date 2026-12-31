@@ -15,7 +15,7 @@ struct TracedSeconds {
 /// world moved in that the eye adapts over.
 class TraceClocks {
 public:
-    /// Stamps a traced frame at `host` on the host's clock (`Misc::LoopClock::getNow`) and `world` on
+    /// Stamps a traced frame at `host` on the host's clock (`MWRender::LoopClock::getNow`) and `world` on
     /// the world's (the frame's simulation time, which a pause stops).
     ///
     /// @return how far each moved since the trace before, nought on the first.

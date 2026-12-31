@@ -38,8 +38,10 @@
 #include <apps/openmw/mwrender/camera.hpp>
 #include <apps/openmw/mwrender/landmanager.hpp>
 #include <apps/openmw/mwrender/renderingmanager.hpp>
-#include <components/crashcatcher/crashnote.hpp>
+#include <components/convert/convert.hpp>
+#include <components/crashcatcher/notes/crashnote.hpp>
 #include <components/debug/debuglog.hpp>
+#include <components/esm/coordinateconverter.hpp>
 #include <components/esm/esmbridge.hpp>
 #include <components/esm/esmterrain.hpp>
 #include <components/esm/util.hpp>
@@ -49,10 +51,7 @@
 #include <components/esm3/loadpgrd.hpp>
 #include <components/esm3/transport.hpp>
 #include <components/loadinglistener/loadinglistener.hpp>
-#include <components/misc/constants.hpp>
-#include <components/misc/convert.hpp>
-#include <components/misc/coordinateconverter.hpp>
-#include <components/misc/resourcehelpers.hpp>
+#include <components/measures/constants.hpp>
 #include <components/nav/debugdraw/debug.hpp> // IWYU pragma: keep: AgentBounds' operator<<, which a log line's template calls
 #include <components/nav/navigator/navigator.hpp>
 #include <components/nav/scene/scene.hpp>
@@ -62,6 +61,7 @@
 #include <components/nav/types/link.hpp>
 #include <components/nav/types/objectid.hpp>
 #include <components/resource/bulletshape.hpp>
+#include <components/resource/resourcehelpers.hpp>
 #include <components/resource/resourcesystem.hpp>
 #include <components/resource/scenemanager.hpp>
 #include <components/sceneutil/positionattitudetransform.hpp>
@@ -106,7 +106,7 @@ osg::Quat makeInverseNodeRotation(const MWWorld::Ptr& ptr) {
 
 osg::Quat makeDirectNodeRotation(const MWWorld::Ptr& ptr) {
     const auto& pos = ptr.getRefData().getPosition();
-    return ptr.getClass().isActor() ? makeActorOsgQuat(pos) : Misc::Convert::makeOsgQuat(pos);
+    return ptr.getClass().isActor() ? makeActorOsgQuat(pos) : Convert::makeOsgQuat(pos);
 }
 
 osg::Quat makeNodeRotation(const MWWorld::Ptr& ptr, RotationOrder order) {
@@ -182,9 +182,9 @@ void setLowestPoint(MWWorld::LowestPoints& lowestPoints, const MWPhysics::Object
 
 /// The edges of `pathgrid`, whose points are told from the corner of `cell`.
 std::vector<Nav::Link> makeNavigatorLinks(const ESM::Cell& cell, const ESM::Pathgrid& pathgrid) {
-    const Misc::CoordinateConverter converter = Misc::makeCoordinateConverter(cell);
+    const ESM::CoordinateConverter converter = ESM::makeCoordinateConverter(cell);
     const auto place = [&](const std::size_t point) {
-        return Misc::Convert::makeOsgVec3f(converter.toWorldPoint(pathgrid.mPoints[point]));
+        return Convert::makeOsgVec3f(converter.toWorldPoint(pathgrid.mPoints[point]));
     };
     std::vector<Nav::Link> links;
     links.reserve(pathgrid.mEdges.size());
@@ -225,17 +225,17 @@ void addObject(
 
             const auto transform = object->getTransform();
             const btTransform closedDoorTransform(
-                Misc::Convert::makeBulletQuaternion(ptr.getCellRef().getPosition()), transform.getOrigin()
+                Convert::makeBulletQuaternion(ptr.getCellRef().getPosition()), transform.getOrigin()
             );
 
-            const auto start = Misc::Convert::makeOsgVec3f(closedDoorTransform(center + toPoint));
+            const auto start = Convert::makeOsgVec3f(closedDoorTransform(center + toPoint));
             const auto startPoint = physics.castRay(
                 start, start - osg::Vec3f(0, 0, 1000), { ptr }, {},
                 MWPhysics::CollisionType_World | MWPhysics::CollisionType_HeightMap | MWPhysics::CollisionType_Water
             );
             const auto connectionStart = startPoint.mHit ? startPoint.mHitPos : start;
 
-            const auto end = Misc::Convert::makeOsgVec3f(closedDoorTransform(center - toPoint));
+            const auto end = Convert::makeOsgVec3f(closedDoorTransform(center - toPoint));
             const auto endPoint = physics.castRay(
                 end, end - osg::Vec3f(0, 0, 1000), { ptr }, {},
                 MWPhysics::CollisionType_World | MWPhysics::CollisionType_HeightMap | MWPhysics::CollisionType_Water
@@ -396,7 +396,7 @@ void Scene::update(float duration) {
         );
         mRendering.standWhole(
             MWRender::WorldChange::Crossing, mWorld.getWorldModel().getExterior(mChangeCellGridRequest->mCellIndex),
-            Misc::WorldPosition(mChangeCellGridRequest->mPosition)
+            Measures::WorldPosition(Convert::toGlm(mChangeCellGridRequest->mPosition))
         );
         mChangeCellGridRequest.reset();
     }
@@ -885,7 +885,7 @@ void Scene::changePlayerCell(CellStore& cell, const ESM::Position& pos, bool adj
     }
 
     if (adjustPlayerPos) {
-        mWorld.moveObject(player, Misc::WorldPosition(pos.asVec3()));
+        mWorld.moveObject(player, Measures::WorldPosition(Convert::toGlm(pos.asVec3())));
         mWorld.rotateObject(player, pos.asRotationVec3());
 
         player.getClass().adjustPosition(player, true);
@@ -964,7 +964,7 @@ void Scene::changeToInteriorCell(
     Loading::ScopedLoad load(loadingListener);
 
     if (mCurrentCell == &cell) {
-        mWorld.moveObject(mWorld.getPlayerPtr(), Misc::WorldPosition(position.asVec3()));
+        mWorld.moveObject(mWorld.getPlayerPtr(), Measures::WorldPosition(Convert::toGlm(position.asVec3())));
         mWorld.rotateObject(mWorld.getPlayerPtr(), position.asRotationVec3());
 
         if (adjustPlayerPos) {
@@ -1009,7 +1009,7 @@ void Scene::changeToInteriorCell(
 
     mCellLoaded = true;
 
-    mRendering.standWhole(MWRender::WorldChange::Cut, cell, Misc::WorldPosition(position.asVec3()));
+    mRendering.standWhole(MWRender::WorldChange::Cut, cell, Measures::WorldPosition(Convert::toGlm(position.asVec3())));
 
     if (useFading) {
         MWBase::Environment::get().getWindowManager()->fadeScreenIn(0.5);
@@ -1043,7 +1043,9 @@ void Scene::changeToExteriorCell(
     // scene's cell, and the cell left, a room or none at all on a game's first load, stood no exterior cell before
     // the first frame.
     changePlayerCell(current, position, adjustPlayerPos);
-    mRendering.standWhole(MWRender::WorldChange::Cut, current, Misc::WorldPosition(position.asVec3()));
+    mRendering.standWhole(
+        MWRender::WorldChange::Cut, current, Measures::WorldPosition(Convert::toGlm(position.asVec3()))
+    );
 
     if (changeEvent) {
         MWBase::Environment::get().getWindowManager()->fadeScreenIn(0.5);
@@ -1140,9 +1142,7 @@ private:
 
 void Scene::preload(const std::string& mesh, bool useAnim) {
     const VFS::Path::Normalized meshPath = useAnim
-        ? Misc::ResourceHelpers::correctActorModelPath(
-              VFS::Path::toNormalized(mesh), mRendering.getResourceSystem()->getVFS()
-          )
+        ? Resource::correctActorModelPath(VFS::Path::toNormalized(mesh), mRendering.getResourceSystem()->getVFS())
         : VFS::Path::toNormalized(mesh);
 
     if (mRendering.getResourceSystem()->getSceneManager()->checkLoaded(meshPath, mRendering.getReferenceTime())) {
@@ -1394,7 +1394,7 @@ void Scene::preloadFastTravelDestinations(
     }
 }
 
-void Scene::reportStats(std::uint32_t frameNumber, Misc::FrameStats& stats) const {
+void Scene::reportStats(std::uint32_t frameNumber, Debug::FrameStats& stats) const {
     mPreloader->reportStats(frameNumber, stats);
 }
 } // namespace MWWorld

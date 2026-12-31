@@ -16,6 +16,8 @@
 #include <apps/openmw/mwscript/visibilitygates.hpp>
 #include <apps/openmw/mwscript/visibilityrun.hpp>
 #include <apps/openmw/mwworld/esmstore.hpp>
+#include <components/common/text/algorithm.hpp>
+#include <components/common/text/lower.hpp>
 #include <components/compiler/context.hpp>
 #include <components/compiler/extensions.hpp>
 #include <components/compiler/extensions0.hpp>
@@ -28,8 +30,6 @@
 #include <components/esm3/loadscpt.hpp>
 #include <components/esm3/loadstat.hpp>
 #include <components/interpreter/program.hpp>
-#include <components/misc/strings/algorithm.hpp>
-#include <components/misc/strings/lower.hpp>
 #include <components/terrain/pagedcellref.hpp>
 #include <components/testing/allocations.hpp>
 
@@ -91,7 +91,7 @@ End
 class GlobalsContext final : public TestCompilerContext {
 public:
     char getGlobalType(const std::string& name) const override {
-        using Misc::StringUtils::ciEqual;
+        using Common::ciEqual;
         if (ciEqual(name, "gamehour")) {
             return 'f';
         }
@@ -138,9 +138,9 @@ public:
 
     /// Both as the game compares them, without regard to case: a name a script spells in its own
     /// case reads the entry a test wrote in lower case, whatever spelling the process interned first.
-    std::map<std::string, std::int32_t, Misc::StringUtils::CiComp> mGlobals;
-    std::map<std::string, std::int32_t, Misc::StringUtils::CiComp> mLongs;
-    std::map<std::string, float, Misc::StringUtils::CiComp> mFloats;
+    std::map<std::string, std::int32_t, CiComp> mGlobals;
+    std::map<std::string, std::int32_t, CiComp> mLongs;
+    std::map<std::string, float, CiComp> mFloats;
     std::map<ESM::RefId, std::int32_t> mJournal;
 };
 
@@ -584,7 +584,7 @@ TEST_F(VisibilityGatesTest, aScriptGatesWhatItTogglesBesideItAndMovesWithItsInpu
     // A report names each script once, where it first appears, with what each of its gates decides. In
     // lower case, since an id is spelled as whichever test made it first spelled it.
     EXPECT_EQ(
-        Misc::StringUtils::lowerCase(gates.describe(std::vector<std::uint32_t>{ stage, plank, ghost, plankB })),
+        Common::lowerCase(gates.describe(std::vector<std::uint32_t>{ stage, plank, ghost, plankB })),
         R"("strong1_construct" (its own); "thirsk" ("plank", "plank_b"); "ghostfencescript" (its own))"
     );
     EXPECT_EQ(gates.describe(std::vector<std::uint32_t>{}), "");

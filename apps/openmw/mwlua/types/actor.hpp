@@ -7,12 +7,12 @@
 #include <apps/openmw/mwbase/environment.hpp>
 #include <apps/openmw/mwlua/context.hpp>
 #include <apps/openmw/mwworld/esmstore.hpp>
+#include <components/convert/convert.hpp>
 #include <components/esm/defs.hpp>
 #include <components/esm3/loadclas.hpp>
 #include <components/esm3/loadnpc.hpp>
 #include <components/lua/luastate.hpp>
 #include <components/lua/utilpackage.hpp>
-#include <components/misc/convert.hpp>
 #include <components/resource/resourcesystem.hpp>
 
 #include "servicesoffered.hpp"
@@ -56,8 +56,8 @@ void addActorServicesBindings(sol::usertype<T>& record, const Context& context) 
                 } else {
                     cellId = ESM::RefId::stringRefId(dest.mCellName);
                 }
-                travelDest["rotation"] = LuaUtil::asTransform(Misc::Convert::makeGlmQuat(dest.mPos.rot));
-                travelDest["position"] = Misc::Convert::toGlm(dest.mPos.asVec3());
+                travelDest["rotation"] = LuaUtil::asTransform(Convert::makeGlmQuat(dest.mPos.rot));
+                travelDest["position"] = Convert::toGlm(dest.mPos.asVec3());
                 travelDest["cellId"] = cellId.serializeText();
 
                 travelDests[index] = LuaUtil::makeReadOnly(travelDest);

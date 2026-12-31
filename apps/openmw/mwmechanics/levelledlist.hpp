@@ -3,7 +3,7 @@
 #include <cstdint>
 #include <optional>
 
-#include <components/misc/rng.hpp>
+#include <components/common/random/rng.hpp>
 
 namespace ESM {
 struct LevelledListBase;
@@ -16,7 +16,7 @@ namespace MWMechanics {
 ESM::RefId getLevelledItem(
     const ESM::LevelledListBase* levItem,
     bool creature,
-    Misc::Rng::Generator& prng,
+    Common::Rng::Generator& prng,
     std::optional<std::int32_t> level = {}
 );
 

@@ -11,7 +11,7 @@
 #include <vulkan/vulkan_core.h>
 
 #include <apps/components_tests/rtxvulkan/support/device/harness.hpp>
-#include <components/rtx/common/error.hpp>
+#include <components/crashcatcher/notes/inputerror.hpp>
 #include <components/rtxvulkan/createrenderer.hpp>
 #include <components/rtxvulkan/device/bringup/instance.hpp>
 #include <components/rtxvulkan/device/bringup/physicaldevice.hpp>
@@ -24,7 +24,7 @@
 #include <components/rtxvulkan/pipeline/pipeline.hpp>
 #include <components/testing/death.hpp>
 
-namespace Rtx {
+namespace RtxVulkan {
 namespace {
 /// Nothing of its own — a name, because `TEST_F` takes one identifier and prints it as the
 /// suite this test is reported under.
@@ -66,7 +66,7 @@ TEST_F(RtxComputePipelineTest, aMissingShaderLeavesNothingBehindOnTheDevice) {
         const PipelineLayout layout = computeLayout<float>(*device, bindings);
         EXPECT_THROW(
             ComputePipeline<float>(*device, { .mLayout = layout, .mModule = "no-such.comp.spv", .mName = "scratch" }),
-            InputError
+            Crash::InputError
         );
     }
 
@@ -137,4 +137,4 @@ TEST_F(RtxComputePipelineTest, descriptorWritesTakeTheTableTheyAreMadeAgainst) {
     );
 }
 } // namespace
-} // namespace Rtx
+} // namespace RtxVulkan

@@ -3,8 +3,7 @@
 #include <cassert>
 #include <utility>
 
-#include <osg/Vec3d>
-#include <osg/Vec3f>
+#include <glm/vec3.hpp>
 
 #include <components/rtx/frame/camera.hpp>
 #include <components/rtx/frame/framesampling.hpp>
@@ -63,9 +62,9 @@ std::optional<FrameBefore> FrameDescriber::reprojectingFrom(
     // **The two floats first and the corners' whole tiles after, never either eye in the world**: a double
     // holds both differences where the sum of a float and a far corner would round, so two frames about one
     // corner move by what their two floats differ by, and the narrowing is the one rounding.
-    const osg::Vec3d between = origin.getWorld() - mPrevious->mAbout.getWorld();
-    const osg::Vec3d moved = osg::Vec3d(stated.mOrigin) - osg::Vec3d(mPrevious->mBlock.mOrigin) + between;
-    return FrameBefore{ .mBlock = mPrevious->mBlock, .mEyeMotion = osg::Vec3f(moved) };
+    const glm::dvec3 between = origin.getWorld() - mPrevious->mAbout.getWorld();
+    const glm::dvec3 moved = glm::dvec3(stated.mOrigin) - glm::dvec3(mPrevious->mBlock.mOrigin) + between;
+    return FrameBefore{ .mBlock = mPrevious->mBlock, .mEyeMotion = glm::vec3(moved) };
 }
 
 void FrameDescriber::traced(

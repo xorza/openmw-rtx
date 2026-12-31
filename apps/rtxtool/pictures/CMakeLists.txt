@@ -1,13 +1,17 @@
 openmw_add_library(
     openmw-rtxtool-pictures
     DEPENDS
-        openmw-components
+        openmw-common-language
         openmw-rtx-shaders
         openmw-rtx-frame
         openmw-rtxtool-instruments
         openmw-rtxtool-model
     PRIVATE_DEPENDS
         openmw-rtx-image
+        openmw-files
+        openmw-startup
+    PRIVATE_LINKS
+        glm::glm
     SOURCES
         compare.cpp
         noise.cpp

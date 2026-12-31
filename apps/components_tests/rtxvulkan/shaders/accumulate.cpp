@@ -2,7 +2,7 @@
 
 #include <components/rtxvulkan/shaders/shared/accumulate.h>
 
-namespace Rtx {
+namespace RtxVulkan {
 namespace {
 /// **How far the slow mean is moved toward the fast one, by hand.** `antilagShare(slow, fast, low, high)` with
 /// the box `[low, high]` grown to hold `fast`:
@@ -109,4 +109,4 @@ TEST(RtxAccumulateClampTest, aShortHistorysVarianceIsTheMomentsAroundIt) {
     EXPECT_EQ(Shaders::momentVariance(2.0f, 3.9f), 0.0f);
 }
 } // namespace
-} // namespace Rtx
+} // namespace RtxVulkan

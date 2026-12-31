@@ -10,10 +10,10 @@
 #include <osg/Image>
 #include <osg/ref_ptr>
 
+#include <components/common/containers/letgo.hpp>
 #include <components/crashcatcher/crash.hpp>
 #include <components/resource/imagemanager.hpp>
-#include <components/rtx/common/letgo.hpp>
-#include <components/rtx/renderer/guirenderer.hpp>
+#include <components/rtx/gui/guirenderer.hpp>
 #include <components/vfs/pathutil.hpp>
 
 namespace MyGUIRtx {
@@ -116,7 +116,7 @@ void Texture::unlock() {
     if (!getSlot().isNone()) {
         widen();
     }
-    Rtx::letGoOf(mPixels);
+    Common::letGoOf(mPixels);
 }
 
 void Texture::widen() {

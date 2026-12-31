@@ -1,0 +1,21 @@
+# What a program starts with: its log, and the crash catcher over its `main`.
+openmw_add_library(
+    openmw-startup
+    UPSTREAM
+    DEPENDS
+        openmw-debug
+        openmw-threads
+    PRIVATE_DEPENDS
+        openmw-common-language
+        openmw-common-text
+        openmw-crashcatcher
+        openmw-files
+        openmw-platform
+        openmw-version
+    PRIVATE_LINKS
+        SDL3::SDL3
+    SOURCES
+        logging.cpp
+    HEADERS
+        logging.hpp
+)

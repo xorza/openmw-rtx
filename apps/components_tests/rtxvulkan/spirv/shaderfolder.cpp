@@ -11,13 +11,13 @@
 
 #include <gtest/gtest.h>
 
-#include <components/rtx/common/error.hpp>
-#include <components/rtx/common/shaderset.hpp>
+#include <components/crashcatcher/notes/inputerror.hpp>
+#include <components/rtx/base/shaderset.hpp>
 #include <components/rtxvulkan/createrenderer.hpp>
 #include <components/rtxvulkan/spirv/shaderfolder.hpp>
 #include <components/testing/util.hpp>
 
-namespace Rtx {
+namespace RtxVulkan {
 namespace {
 constexpr std::uint32_t sMagic = 0x07230203;
 
@@ -37,7 +37,7 @@ TEST(RtxShaderFolderTest, everyModuleIsReadInNameOrderWithTheDigestOfItsModules)
     writeModule(folder / "notes.txt", { 9 });
 
     const ShaderFolder read(folder, true);
-    const ShaderSet& set = read.getSet();
+    const Rtx::ShaderSet& set = read.getSet();
     ASSERT_EQ(set.mModules.size(), 2u);
     EXPECT_EQ(set.mModules[0].mName, "a.comp.spv");
     EXPECT_EQ(set.mModules[1].mName, "b.comp.spv");
@@ -54,18 +54,18 @@ TEST(RtxShaderFolderTest, everyModuleIsReadInNameOrderWithTheDigestOfItsModules)
 
     constexpr std::array<std::uint32_t, 3> first{ sMagic, 1, 1 };
     constexpr std::array<std::uint32_t, 2> second{ sMagic, 2 };
-    const std::array<ShaderModule, 2> inMemory{ { { "a.comp.spv", first }, { "b.comp.spv", second } } };
-    EXPECT_EQ(set.mDigest, digestShaders(inMemory));
+    const std::array<Rtx::ShaderModule, 2> inMemory{ { { "a.comp.spv", first }, { "b.comp.spv", second } } };
+    EXPECT_EQ(set.mDigest, Rtx::digestShaders(inMemory));
 }
 
 /// A folder that is not there, or a file in it that is no module, is refused rather than read as a set
 /// without it, which would fail at the first pipeline that names the module.
 TEST(RtxShaderFolderTest, aMissingFolderOrAFileThatIsNoModuleIsRefused) {
     const std::filesystem::path root = TestingOpenMW::currentTestDirPath();
-    EXPECT_THROW(ShaderFolder(root / "missing", false), InputError);
+    EXPECT_THROW(ShaderFolder(root / "missing", false), Crash::InputError);
 
     writeModule(root / "broken" / "a.spv", { 1, 2 });
-    EXPECT_THROW(ShaderFolder(root / "broken", false), InputError);
+    EXPECT_THROW(ShaderFolder(root / "broken", false), Crash::InputError);
 }
 
 /// **The game's compiled-in set is the stripped folder without the probes**, word for word, under the digest
@@ -73,13 +73,13 @@ TEST(RtxShaderFolderTest, aMissingFolderOrAFileThatIsNoModuleIsRefused) {
 /// nothing only the tests run.
 TEST(RtxShaderFolderTest, theGamesSetIsTheStrippedFolderWithoutTheProbes) {
     const ShaderFolder folder(std::filesystem::path(OPENMW_RTX_SHADER_DIR), false);
-    const ShaderSet& shipped = shippedVulkanShaders();
+    const Rtx::ShaderSet& shipped = shippedVulkanShaders();
     EXPECT_FALSE(shipped.mCensus);
-    EXPECT_EQ(shipped.mDigest, digestShaders(shipped.mModules));
+    EXPECT_EQ(shipped.mDigest, Rtx::digestShaders(shipped.mModules));
 
     std::vector<std::string_view> left;
-    for (const ShaderModule& module : folder.getSet().mModules) {
-        const ShaderModule* const embedded = shipped.find(module.mName);
+    for (const Rtx::ShaderModule& module : folder.getSet().mModules) {
+        const Rtx::ShaderModule* const embedded = shipped.find(module.mName);
         if (embedded == nullptr) {
             left.push_back(module.mName);
         } else {
@@ -95,4 +95,4 @@ TEST(RtxShaderFolderTest, theGamesSetIsTheStrippedFolderWithoutTheProbes) {
     EXPECT_EQ(shipped.mModules.size() + left.size(), folder.getSet().mModules.size());
 }
 } // namespace
-} // namespace Rtx
+} // namespace RtxVulkan

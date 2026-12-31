@@ -7,7 +7,7 @@
 #include <components/rtxvulkan/device/bringup/result.hpp>
 #include <components/rtxvulkan/device/lifetime/handles.hpp>
 
-namespace Rtx {
+namespace RtxVulkan {
 class Device;
 
 /// What the presentation engine signals once it let go of a swapchain image, where the device
@@ -38,4 +38,4 @@ private:
     Fence mFence;
     bool mOwed = false;
 };
-} // namespace Rtx
+} // namespace RtxVulkan

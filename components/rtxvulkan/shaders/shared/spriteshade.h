@@ -1,13 +1,14 @@
 #ifndef OPENMW_COMPONENTS_RTXVULKAN_SHADERS_SHARED_SPRITESHADE_H
 #define OPENMW_COMPONENTS_RTXVULKAN_SHADERS_SHARED_SPRITESHADE_H
 
-#include <components/rtx/shaders/hosttypes.h>
 #include <components/rtx/shaders/portable.h>
 
 // `<cstddef>` for the `offsetof` the pinned layout below is checked with, last because only the
 // host has it.
 #ifdef RTX_HOST
 #include <cstddef>
+
+#include "hosttypes.h"
 #endif
 
 // How many layers of its own emitter stand between each sprite and a light, counted each frame.
@@ -49,7 +50,7 @@
 // this has none of.
 
 #ifdef RTX_HOST
-namespace Rtx::Shaders {
+namespace RtxVulkan::Shaders {
 #endif
 
 /// How many lights each emitter is shaded against, which is what the dispatch and the order

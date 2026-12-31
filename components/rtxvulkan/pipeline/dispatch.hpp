@@ -17,7 +17,7 @@
 #include "computepipeline.hpp"
 #include "pipeline.hpp"
 
-namespace Rtx {
+namespace RtxVulkan {
 /// How many workgroups of `workgroup` lanes cover `extent` of them. One statement for every
 /// pass, because a dispatch that fell a group short would leave a stripe of the frame
 /// untouched — and a rounding written once is one a test can hold.
@@ -263,4 +263,4 @@ void dispatch(
     pipeline.push(commands, constants);
     vkCmdDispatch(commands, groups.mX, groups.mY, groups.mZ);
 }
-} // namespace Rtx
+} // namespace RtxVulkan

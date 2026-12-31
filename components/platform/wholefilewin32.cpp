@@ -2,10 +2,9 @@
 #include <cstddef>
 #include <cstdint>
 
-#include <components/misc/windows.hpp>
-
 #include "uniquehold.hpp"
 #include "wholefilesystem.hpp"
+#include "windows.hpp"
 
 namespace Platform::WholeFileSystem {
 namespace {

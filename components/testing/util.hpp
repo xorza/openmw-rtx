@@ -10,7 +10,7 @@
 
 #include <gtest/gtest.h>
 
-#include <components/misc/strings/conversion.hpp>
+#include <components/common/text/conversion.hpp>
 #include <components/platform/process.hpp>
 #include <components/vfs/archive.hpp>
 #include <components/vfs/file.hpp>
@@ -32,7 +32,7 @@ inline std::filesystem::path outputDir() {
 
 inline std::filesystem::path outputFilePath(std::string_view name) {
     std::filesystem::path dir = outputDir();
-    return dir / Misc::StringUtils::stringToU8String(name);
+    return dir / Common::stringToU8String(name);
 }
 
 inline std::filesystem::path outputDirPath(const std::filesystem::path& subpath) {

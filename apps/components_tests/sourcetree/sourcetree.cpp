@@ -1,7 +1,6 @@
 #include "sourcetree.hpp"
 
 #include <algorithm>
-#include <array>
 #include <cctype>
 #include <cstdint>
 #include <fstream>
@@ -18,24 +17,16 @@ const std::filesystem::path& sourceRoot() {
 }
 
 namespace {
-constexpr std::array<std::string_view, 4> sPartsOfComponents{ "components/contentstore", "components/crashcatcher",
-    "components/graphite", "components/platform" };
-
 bool isUnder(const std::string_view path, const std::string_view folder) {
     return path.size() > folder.size() && path.starts_with(folder) && path[folder.size()] == '/';
 }
 } // namespace
 
-bool isPartOfComponents(const std::string_view path) {
-    return std::ranges::any_of(sPartsOfComponents, [&](const std::string_view part) { return isUnder(path, part); });
-}
-
 std::vector<std::filesystem::path> forkFolders() {
     constexpr std::string_view game = "apps/openmw";
     std::set<std::string, std::less<>> folders{ "apps/rtxbuild" };
-    folders.insert(sPartsOfComponents.begin(), sPartsOfComponents.end());
     for (const Library& library : readLibraries()) {
-        if (library.mFolder.empty() || library.mFolder == game) {
+        if (library.mIsUpstream) {
             continue;
         }
         // `components/rtx` for `components/rtx/scene`, but the game's folders are upstream's around the fork's.
@@ -165,14 +156,15 @@ std::vector<Library> readLibraries() {
         for (std::string field; std::getline(split, field, ';');) {
             fields.push_back(field);
         }
-        if (fields.size() < 2) {
+        if (fields.size() < 3) {
             continue;
         }
         libraries.push_back(
             Library{ .mTarget = fields[0],
                 .mFolder = fields[1],
+                .mIsUpstream = fields[2] == "upstream",
                 .mDepends = std::vector<std::string>(
-                    fields.begin() + std::min<std::ptrdiff_t>(3, std::ssize(fields)), fields.end()
+                    fields.begin() + std::min<std::ptrdiff_t>(4, std::ssize(fields)), fields.end()
                 ) }
         );
     }

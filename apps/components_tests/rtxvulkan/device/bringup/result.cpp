@@ -7,11 +7,11 @@
 
 #include <vulkan/vulkan_core.h>
 
-#include <components/rtx/common/error.hpp>
+#include <components/rtx/base/error.hpp>
 #include <components/rtx/renderer/memoryreport.hpp>
 #include <components/rtxvulkan/device/bringup/result.hpp>
 
-namespace Rtx {
+namespace RtxVulkan {
 namespace {
 /// A teardown lets nothing out, whatever it was handed.
 ///
@@ -20,7 +20,7 @@ namespace {
 /// fault description it had just built. So this asks about the kind of throw this tree does not make as well
 /// as the kind it does.
 TEST(RtxResultTest, aTearDownLetsNothingOutWhateverItWasHanded) {
-    EXPECT_NO_THROW(tearDown("a teardown raised", [] { throw DeviceError("the device was lost"); }));
+    EXPECT_NO_THROW(tearDown("a teardown raised", [] { throw Rtx::DeviceError("the device was lost"); }));
     // A plain value thrown on purpose.
     // NOLINTNEXTLINE(bugprone-std-exception-baseclass)
     EXPECT_NO_THROW(tearDown("a teardown raised", [] { throw 7; }));
@@ -146,7 +146,7 @@ TEST(RtxResultTest, anEnumerationThatNeverSettlesEndsAndNamesItself) {
     try {
         enumerateVk<std::int32_t>("a driver that never settles", aDriverWhoseListGrows(3, 1000));
         ADD_FAILURE() << "the enumeration returned, so a list that never settles looks like one that did";
-    } catch (const DeviceError& e) {
+    } catch (const Rtx::DeviceError& e) {
         EXPECT_NE(std::string(e.what()).find("a driver that never settles"), std::string::npos) << e.what();
         EXPECT_NE(std::string(e.what()).find(std::to_string(sEnumerationTries)), std::string::npos) << e.what();
     }
@@ -155,10 +155,10 @@ TEST(RtxResultTest, anEnumerationThatNeverSettlesEndsAndNamesItself) {
 /// **A lost device names what was in flight**: the submits after the last the host knew
 /// finished, by their timeline values, and every heap; none in flight says so.
 TEST(RtxResultTest, aLostDeviceNamesWhatWasInFlight) {
-    MemoryReport memory;
+    Rtx::MemoryReport memory;
     memory.mHeapCount = 1;
-    memory.mHeaps[0] = HeapUse{ .mSize = 1ull << 30, .mReserved = 1ull << 20, .mLive = 1ull << 20 };
-    const std::string heaps = describeMemory(memory);
+    memory.mHeaps[0] = Rtx::HeapUse{ .mSize = 1ull << 30, .mReserved = 1ull << 20, .mLive = 1ull << 20 };
+    const std::string heaps = Rtx::describeMemory(memory);
     EXPECT_EQ(
         describeInFlight(1207, 1204, memory),
         "\nsubmits in flight: 3, 1205 to 1207 (1204 known finished)\nvideo memory:\n" + heaps
@@ -166,4 +166,4 @@ TEST(RtxResultTest, aLostDeviceNamesWhatWasInFlight) {
     EXPECT_EQ(describeInFlight(12, 12, memory), "\nsubmits in flight: 0 (12 known finished)\nvideo memory:\n" + heaps);
 }
 } // namespace
-} // namespace Rtx
+} // namespace RtxVulkan

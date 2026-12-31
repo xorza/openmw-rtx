@@ -74,7 +74,7 @@ install(FILES "${PROJECT_SOURCE_DIR}/files/openmw.cfg.local" TYPE SYSCONF RENAME
 # **The resources by name, each one a program reads at run time** (`files/` stages more, for the rasterizer
 # and the tests). The virtual file system without what only the rasterizer reads: its post-processing
 # shaders, which no frame of the ray tracer's runs, and its water's normal map. The ray tracer's shaders are
-# compiled into the game (`Rtx::shippedVulkanShaders`). Refused: the folder whole minus what is known unused, which
+# compiled into the game (`RtxVulkan::shippedVulkanShaders`). Refused: the folder whole minus what is known unused, which
 # would ship whatever folder upstream adds next.
 set(resources "${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/resources")
 install(FILES "${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/gamecontrollerdb.txt" TYPE SYSCONF COMPONENT game)

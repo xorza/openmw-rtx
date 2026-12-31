@@ -20,7 +20,7 @@
 
 struct SDL_Window;
 
-namespace Rtx {
+namespace RtxVulkan {
 class Device;
 class Image;
 
@@ -44,12 +44,12 @@ public:
         const Device& device,
         std::unique_ptr<Surface> surface,
         SDL_Window* window,
-        VerticalSync verticalSync,
+        Rtx::VerticalSync verticalSync,
         bool hdr
     );
     ~Presenter();
 
-    /// Blits `frame` onto the next swapchain image where `Misc::present` places it, black beside
+    /// Blits `frame` onto the next swapchain image where `Framing::present` places it, black beside
     /// it, and queues it, rewritten in place for the display first where the swapchain is HDR10's: taken in
     /// `frameAt`, the use `first` leaves it in, and left in `PresentTarget::sResting`. A surface that no longer
     /// matches the window is not an error: the swapchain is marked stale, the one record of it, and `wantsResize`
@@ -138,7 +138,7 @@ public:
     /// a caller's drain of a handed-over batch. Not `rebuild`, because that clears a staleness a
     /// window that changed size meanwhile still owes.
     template <class BeforeRebuild>
-    bool setVerticalSync(VerticalSync mode, BeforeRebuild&& beforeRebuild) {
+    bool setVerticalSync(Rtx::VerticalSync mode, BeforeRebuild&& beforeRebuild) {
         // A lost surface takes the setting with the rebuild that makes it again.
         if (!mSwapchain.setVerticalSync(mode) || mFit == Fit::Lost) {
             return false;
@@ -278,4 +278,4 @@ private:
     };
     Suboptimal mSuboptimal = Suboptimal::None;
 };
-} // namespace Rtx
+} // namespace RtxVulkan

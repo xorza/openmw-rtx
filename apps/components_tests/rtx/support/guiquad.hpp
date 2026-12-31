@@ -6,8 +6,8 @@
 #include <cstring>
 #include <span>
 
-#include <components/rtx/renderer/guirenderer.hpp>
-#include <components/rtx/scene/slot.hpp>
+#include <components/rtx/gui/guirenderer.hpp>
+#include <components/rtx/gui/guislot.hpp>
 
 namespace Rtx::Testing {
 /// A rectangle of a texture, four bytes a pixel, tightly packed, row zero first: `lend` and

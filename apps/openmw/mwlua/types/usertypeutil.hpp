@@ -5,7 +5,7 @@
 #include <apps/openmw/mwbase/environment.hpp>
 #include <apps/openmw/mwlua/contentbindings.hpp>
 #include <components/esm/path.hpp>
-#include <components/misc/finitevalues.hpp>
+#include <components/lua/finitevalues.hpp>
 #include <components/resource/resourcesystem.hpp>
 
 #include "modelproperty.hpp"
@@ -57,7 +57,7 @@ template <class Type, std::floating_point Float>
 struct Setter<Type, Float> {
     template <class Accessor>
     auto operator()(Accessor&& accessor) const {
-        return [=](Type& rec, Misc::FiniteValue<Float> value) { accessor(rec) = value; };
+        return [=](Type& rec, LuaUtil::FiniteValue<Float> value) { accessor(rec) = value; };
     }
 };
 
@@ -169,7 +169,7 @@ void addIconProperty(sol::usertype<T>& type) {
     if constexpr (RecordType<T>::isMutable) {
         type["icon"] = sol::property(
             [vfs](const T& mutRec) -> std::string {
-                return Misc::ResourceHelpers::correctIconPath(mutRec.find().mIcon.getNormalized(), *vfs);
+                return Resource::correctIconPath(mutRec.find().mIcon.getNormalized(), *vfs);
             },
             [](T& mutRec, std::string_view path) {
                 auto& recordValue = mutRec.find();
@@ -178,7 +178,7 @@ void addIconProperty(sol::usertype<T>& type) {
         );
     } else {
         type["icon"] = sol::readonly_property([vfs](const T& rec) -> std::string {
-            return Misc::ResourceHelpers::correctIconPath(rec.mIcon.getNormalized(), *vfs);
+            return Resource::correctIconPath(rec.mIcon.getNormalized(), *vfs);
         });
     }
 }

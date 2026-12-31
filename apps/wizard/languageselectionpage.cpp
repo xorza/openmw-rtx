@@ -2,7 +2,7 @@
 
 #include <cstdint>
 
-#include <components/misc/scalableicon.hpp>
+#include <components/qtutil/scalableicon.hpp>
 
 #include "mainwizard.hpp"
 
@@ -12,7 +12,7 @@ Wizard::LanguageSelectionPage::LanguageSelectionPage(QWidget* parent)
 
     setupUi(this);
 
-    flagIcon->setIcon(Misc::ScalableIcon::load(":preferences-desktop-locale"));
+    flagIcon->setIcon(QtUtil::ScalableIcon::load(":preferences-desktop-locale"));
 
     registerField(QStringLiteral("installation.language"), languageComboBox, "currentData", "currentDataChanged");
 

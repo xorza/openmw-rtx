@@ -4,9 +4,10 @@
 #include <optional>
 #include <stdexcept>
 
-#include <osg/Matrixf>
-#include <osg/Vec2f>
-#include <osg/Vec3f>
+#include <glm/ext/matrix_transform.hpp>
+#include <glm/mat4x4.hpp>
+#include <glm/vec2.hpp>
+#include <glm/vec3.hpp>
 
 #include <components/rtx/frame/camera.hpp>
 #include <components/rtx/shaders/visibility.h>
@@ -19,22 +20,22 @@ namespace Rtx::Testing {
 inline const Shaders::SkyRamp sHemisphereRamp{
     .mBottom = 0.0f,
     .mTop = 1.0f,
-    .mLow = osg::Vec2f(1.0f, 0.0f),
-    .mStep = osg::Vec2f(-1.0f, 1.0f),
+    .mLow = glm::vec2(1.0f, 0.0f),
+    .mStep = glm::vec2(-1.0f, 1.0f),
 };
 
 /// A pinhole camera at `origin` looking `along`, which need not be a unit vector, with the
 /// world's +Z up: a view matrix and `makeCameraFromView`, which is how the game builds one.
 /// Throws for a direction of nought or along the world's up, which leave no basis.
 inline Shaders::VisibilityConstants makeCameraAlong(
-    const osg::Vec3f& origin,
-    const osg::Vec3f& along,
+    const glm::vec3& origin,
+    const glm::vec3& along,
     float verticalFovDegrees,
     std::uint32_t width,
     std::uint32_t height,
     float far
 ) {
-    const osg::Matrixf view = osg::Matrixf::lookAt(origin, origin + along, osg::Vec3f(0.0f, 0.0f, 1.0f));
+    const glm::mat4 view = glm::lookAt(origin, origin + along, glm::vec3(0.0f, 0.0f, 1.0f));
     const std::optional<Viewpoint> camera
         = makeCameraFromView(view, verticalFovDegrees, width, height, sNearPlane, far);
     if (!camera.has_value()) {
@@ -48,8 +49,8 @@ inline Shaders::VisibilityConstants makeCameraAlong(
 
 /// The same, looking at `target`.
 inline Shaders::VisibilityConstants makeCamera(
-    const osg::Vec3f& origin,
-    const osg::Vec3f& target,
+    const glm::vec3& origin,
+    const glm::vec3& target,
     float verticalFovDegrees,
     std::uint32_t width,
     std::uint32_t height,
@@ -62,9 +63,9 @@ inline Shaders::VisibilityConstants makeCamera(
 /// being down in every camera `makeCamera` makes. What a test whose light is its own lamps,
 /// or nothing, starts from.
 inline void unlit(Shaders::VisibilityConstants& camera) {
-    camera.mSkyHorizon = osg::Vec3f();
-    camera.mSkyZenith = osg::Vec3f();
-    camera.mSun.mIrradiance = osg::Vec3f();
-    camera.mAmbient = osg::Vec3f();
+    camera.mSkyHorizon = glm::vec3();
+    camera.mSkyZenith = glm::vec3();
+    camera.mSun.mIrradiance = glm::vec3();
+    camera.mAmbient = glm::vec3();
 }
 } // namespace Rtx::Testing

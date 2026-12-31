@@ -9,9 +9,9 @@
 #include <tuple>
 
 #include <boost/geometry/geometry.hpp> // IWYU pragma: keep: the strategies the R-tree's queries instantiate
-#include <osg/Vec2d>
+#include <glm/vec2.hpp>
 
-#include <components/misc/convert.hpp>
+#include <components/convert/convert.hpp>
 #include <components/nav/tile/settingsutils.hpp>
 #include <components/nav/tile/tilebounds.hpp>
 
@@ -112,7 +112,7 @@ void SceneEdit::setLinks(const ObjectId owner, const std::span<const Link> links
     std::vector<Scene::PlacedLink>& placed = mScene.mLinks[owner];
     placed.reserve(links.size());
     for (const Link& link : links) {
-        const osg::Vec3f start = toNavMeshCoordinates(mScene.mSettings, link.mStart);
+        const glm::vec3 start = toNavMeshCoordinates(mScene.mSettings, link.mStart);
         placed.push_back({ .mTile = getTilePosition(mScene.mSettings, start), .mLink = link });
     }
     std::ranges::for_each(placed, noteChange);
@@ -227,7 +227,7 @@ void SceneEdit::takeChanged(std::vector<TileRange>& changed) {
 
 bool Scene::gather(const TilePosition& tile, GatherBuffers& buffers, TileGeometry& geometry) const {
     const TileBounds box = makeTileBoxWithBorder(mSettings);
-    const osg::Vec2d corner = osg::Vec2d(tile.x(), tile.y()) * getRealTileSize(mSettings);
+    const glm::dvec2 corner = glm::dvec2(tile.x(), tile.y()) * double{ getRealTileSize(mSettings) };
     buffers.mFound.clear();
     buffers.mParts.clear();
     buffers.mLand.clear();
@@ -346,8 +346,7 @@ TileRange Scene::findTiles(const std::span<const ShapePart> parts) const {
     for (const ShapePart& part : parts) {
         // One that stands at no number stands nowhere.
         if (part.mLowest.x() <= part.mHighest.x() && part.mLowest.y() <= part.mHighest.y()) {
-            const TileBounds bounds{ .mMin = Misc::Convert::toOsgXY(part.mLowest),
-                .mMax = Misc::Convert::toOsgXY(part.mHighest) };
+            const TileBounds bounds{ .mMin = Convert::toGlmXY(part.mLowest), .mMax = Convert::toGlmXY(part.mHighest) };
             tiles = getUnion(tiles, getTilesReaching(mSettings, bounds));
         }
     }
@@ -355,7 +354,7 @@ TileRange Scene::findTiles(const std::span<const ShapePart> parts) const {
 }
 
 TileRange Scene::findTiles(const osg::Vec2i& cell, const std::int32_t cellSize) const {
-    return getTilesReaching(mSettings, makeCellBounds(cell, cellSize, osg::Vec2d()));
+    return getTilesReaching(mSettings, makeCellBounds(cell, cellSize, glm::dvec2()));
 }
 
 void Scene::collectParts(const ObjectShape& shape, const btTransform& transform, std::vector<ShapePart>& parts) {

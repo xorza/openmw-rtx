@@ -11,10 +11,11 @@
 #include <thread>
 #include <type_traits>
 
+#include <components/common/text/algorithm.hpp>
+#include <components/common/text/conversion.hpp>
+#include <components/crashcatcher/notes/inputerror.hpp>
 #include <components/files/configurationmanager.hpp>
-#include <components/misc/constants.hpp>
-#include <components/misc/strings/algorithm.hpp>
-#include <components/misc/strings/conversion.hpp>
+#include <components/measures/constants.hpp>
 #include <components/sdlutil/vsyncmode.hpp>
 #include <components/settings/categories.hpp>
 #include <components/settings/parser.hpp>
@@ -46,9 +47,9 @@ T ShippedDefaults::get(const Settings::SettingValue<T>& setting) const {
     if constexpr (std::is_same_v<T, std::string>) {
         return text;
     } else if constexpr (std::is_same_v<T, bool>) {
-        return Misc::StringUtils::ciEqual(text, "true");
+        return Common::ciEqual(text, "true");
     } else {
-        if (const std::optional<T> number = Misc::StringUtils::toNumeric<T>(text)) {
+        if (const std::optional<T> number = Common::toNumeric<T>(text)) {
             return *number;
         }
 
@@ -88,7 +89,8 @@ MWRender::RtxSettingValues measuredSettings(const ShippedDefaults& shipped, cons
 
 MWRender::RtxSettingValues touredSettings(const ShippedDefaults& shipped, MWRender::RtxSettingValues measured) {
     measured.mUpscale = sTourUpscale;
-    measured.mUpscaler = Rtx::sUpscalerNames.require(shipped.getText(Settings::rtx().mUpscaler), "an upscaler");
+    measured.mUpscaler
+        = Crash::require(Upscaling::sUpscalerNames, shipped.getText(Settings::rtx().mUpscaler), "an upscaler");
     measured.mDistantLandCells = sTourCells;
     measured.mViewingDistance = sTourCells * static_cast<float>(Constants::CellSizeInUnits);
     return measured;

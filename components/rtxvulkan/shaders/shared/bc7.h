@@ -1,14 +1,15 @@
 #ifndef OPENMW_COMPONENTS_RTXVULKAN_SHADERS_SHARED_BC7_H
 #define OPENMW_COMPONENTS_RTXVULKAN_SHADERS_SHARED_BC7_H
 
-#include <components/rtx/shaders/hosttypes.h>
 #include <components/rtx/shaders/portable.h>
+
+#include "hosttypes.h"
 
 // The BC7 encoder's dispatch: what `bc7encode.comp` is told about the chain it encodes, and the one
 // mode it writes. What it shares with the other encoders is `blockencode.h`'s.
 
 #ifdef RTX_HOST
-namespace Rtx::Shaders {
+namespace RtxVulkan::Shaders {
 #endif
 
 /// The bytes a block is stored in.
@@ -30,7 +31,7 @@ const uint BC7_WEIGHT_TOTAL = 64u;
 const uint BC7_SINGLE_INDEX = 7u;
 
 /// One image's chain, which is one dispatch: a lane a block, the levels' blocks one after
-/// another, each level's row by row (`Rtx::BlockChain`), and each level's lanes whole workgroups
+/// another, each level's row by row (`RtxVulkan::BlockChain`), and each level's lanes whole workgroups
 /// of their own, so a workgroup reads one level.
 struct Bc7Constants {
     /// The first level's texels across and down; each level after is half, never under one.

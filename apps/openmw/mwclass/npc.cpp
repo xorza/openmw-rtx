@@ -45,15 +45,16 @@
 #include <apps/openmw/mwworld/localscripts.hpp>
 #include <apps/openmw/mwworld/ptr.hpp>
 #include <apps/openmw/mwworld/worldmodel.hpp>
+#include <components/common/random/rng.hpp>
+#include <components/convert/convert.hpp>
 #include <components/esm3/loadbody.hpp>
 #include <components/esm3/loadclas.hpp>
 #include <components/esm3/loadmgef.hpp>
 #include <components/esm3/loadnpc.hpp>
 #include <components/esm3/loadrace.hpp>
 #include <components/esm3/npcstate.hpp>
-#include <components/misc/constants.hpp>
-#include <components/misc/resourcehelpers.hpp>
-#include <components/misc/rng.hpp>
+#include <components/measures/constants.hpp>
+#include <components/resource/resourcehelpers.hpp>
 #include <components/settings/values.hpp>
 #include <components/vfs/pathutil.hpp>
 
@@ -558,7 +559,7 @@ bool Npc::evaluateHit(const MWWorld::Ptr& ptr, MWWorld::Ptr& victim, osg::Vec3f&
 
     float hitchance = MWMechanics::getHitChance(ptr, victim, static_cast<std::int32_t>(getSkill(ptr, weapskill)));
 
-    return static_cast<float>(Misc::Rng::roll0to99(world->getPrng())) < hitchance;
+    return static_cast<float>(Common::Rng::roll0to99(world->getPrng())) < hitchance;
 }
 
 void Npc::hit(
@@ -1308,7 +1309,8 @@ void Npc::respawn(const MWWorld::Ptr& ptr) const {
 
             // Reset to original position
             MWBase::Environment::get().getWorld()->moveObject(
-                ptr, ptr.getCell()->getOriginCell(ptr), Misc::WorldPosition(ptr.getCellRef().getPosition().asVec3())
+                ptr, ptr.getCell()->getOriginCell(ptr),
+                Measures::WorldPosition(Convert::toGlm(ptr.getCellRef().getPosition().asVec3()))
             );
             MWBase::Environment::get().getWorld()->rotateObject(
                 ptr, ptr.getCellRef().getPosition().asRotationVec3(), MWBase::RotationFlag_none

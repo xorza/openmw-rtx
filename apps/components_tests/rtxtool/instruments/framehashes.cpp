@@ -15,19 +15,19 @@
 #include <apps/components_tests/rtx/support/refusal.hpp>
 #include <apps/rtxtool/instruments/framehashes.hpp>
 #include <apps/rtxtool/instruments/scenedigest.hpp>
-#include <components/rtx/options/upscale.hpp>
 #include <components/rtx/renderer/channel.hpp>
 #include <components/rtx/renderer/framedigest.hpp>
 #include <components/rtx/renderer/framereport.hpp>
 #include <components/testing/death.hpp>
 #include <components/testing/util.hpp>
+#include <components/upscaling/upscaling.hpp>
 
 namespace RtxTool {
 namespace {
 constexpr std::uint8_t sPixels[] = { 1, 2, 3, 4 };
 constexpr std::uint8_t sOtherPixels[] = { 1, 2, 3, 5 };
 
-Misc::DigestWords hashOf(const std::uint64_t seed) {
+DigestWords hashOf(const std::uint64_t seed) {
     return { seed, seed * 7 + 1 };
 }
 
@@ -69,7 +69,7 @@ struct Finished {
     std::uint64_t mFrame = 0;
     std::span<const std::uint8_t> mPixels;
     Rtx::FrameDigest mDigest;
-    Rtx::Upscale mUpscale = Rtx::Upscale::Off;
+    Upscaling::Upscale mUpscale = Upscaling::Upscale::Off;
     bool mDenoised = false;
 
     Rtx::FrameResult result() const {
@@ -89,7 +89,7 @@ void add(
     const std::span<const std::uint8_t> pixels,
     const ScenePartDigests& parts,
     const Rtx::FrameDigest& digest = digestOf(100),
-    const Rtx::Upscale upscale = Rtx::Upscale::Off
+    const Upscaling::Upscale upscale = Upscaling::Upscale::Off
 ) {
     run.note("somewhere", frame, frame, parts);
     run.picture(Finished{ .mFrame = frame, .mPixels = pixels, .mDigest = digest, .mUpscale = upscale }.result());
@@ -99,14 +99,14 @@ FrameHashes runOf(
     const ScenePartDigests& parts,
     const std::span<const std::uint8_t> pixels,
     const Rtx::FrameDigest& digest = digestOf(100),
-    const Rtx::Upscale upscale = Rtx::Upscale::Off
+    const Upscaling::Upscale upscale = Upscaling::Upscale::Off
 ) {
     FrameHashes run;
     add(run, 1, pixels, parts, digest, upscale);
     return run;
 }
 
-FrameHashes plainRun(const Rtx::Upscale upscale = Rtx::Upscale::Off) {
+FrameHashes plainRun(const Upscaling::Upscale upscale = Upscaling::Upscale::Off) {
     return runOf(partsOf(100), sPixels, digestOf(100), upscale);
 }
 
@@ -238,9 +238,9 @@ TEST(RtxFrameHashesTest, aPictureThatMovedAloneSaysTheSceneDidNot) {
 }
 
 TEST(RtxFrameHashesTest, aPictureThatMovedPastAnUpscalerIsReportedAndNeverAVerdict) {
-    const FrameHashes::ViewDifference difference = onlyView(
-        runOf(partsOf(100), sOtherPixels, digestOf(100), Rtx::Upscale::Quality).against(plainRun(Rtx::Upscale::Quality))
-    );
+    const FrameHashes::ViewDifference difference
+        = onlyView(runOf(partsOf(100), sOtherPixels, digestOf(100), Upscaling::Upscale::Quality)
+                .against(plainRun(Upscaling::Upscale::Quality)));
 
     EXPECT_TRUE(difference.mDiffering.empty()) << "the picture is the upscaler's";
     EXPECT_EQ(difference.mReconstructedDiffering, std::vector<std::uint32_t>{ 1u });
@@ -254,7 +254,7 @@ TEST(RtxFrameHashesTest, aPictureThatMovedPastAnUpscalerIsReportedAndNeverAVerdi
     // And either run past an upscaler is enough: a reference drawn without one and a run
     // drawn with one are two configurations, which is its own finding.
     const FrameHashes::ViewDifference mixed
-        = onlyView(runOf(partsOf(100), sOtherPixels, digestOf(100), Rtx::Upscale::Quality).against(plainRun()));
+        = onlyView(runOf(partsOf(100), sOtherPixels, digestOf(100), Upscaling::Upscale::Quality).against(plainRun()));
     EXPECT_TRUE(mixed.mDiffering.empty());
     EXPECT_EQ(mixed.mReconstructedDiffering, std::vector<std::uint32_t>{ 1u });
     EXPECT_EQ(mixed.mConfigurationDiffering, 1u);
@@ -370,8 +370,9 @@ TEST(RtxFrameHashesTest, aTraceThatMovedIsTheVerdictWhateverThePictureDid) {
     moved.mImages[Rtx::indexOf(Rtx::Channel::Albedo)] = hashOf(4242);
 
     // The same picture, past an upscaler: the trace column alone says the run moved.
-    const FrameHashes::ViewDifference difference
-        = onlyView(runOf(partsOf(100), sPixels, moved, Rtx::Upscale::Quality).against(plainRun(Rtx::Upscale::Quality)));
+    const FrameHashes::ViewDifference difference = onlyView(
+        runOf(partsOf(100), sPixels, moved, Upscaling::Upscale::Quality).against(plainRun(Upscaling::Upscale::Quality))
+    );
 
     EXPECT_EQ(difference.mTraceDiffering, std::vector<std::uint32_t>{ 1u });
     EXPECT_TRUE(difference.mDiffering.empty());
@@ -459,12 +460,12 @@ TEST(RtxFrameHashesTest, aViewNamedWithACommaIsRefusedAsItIsWritten) {
 TEST(RtxFrameHashesTest, aRunSurvivesTheFileItIsWrittenTo) {
     const std::filesystem::path file = TestingOpenMW::currentTestDirPath() / "hashes-test.csv";
 
-    ASSERT_TRUE(plainRun(Rtx::Upscale::Quality).write(file).isOk());
+    ASSERT_TRUE(plainRun(Upscaling::Upscale::Quality).write(file).isOk());
     const FrameHashes read = FrameHashes::read(file);
 
     ASSERT_EQ(read.frameCount(), 1u);
 
-    const FrameHashes::ViewDifference against = onlyView(plainRun(Rtx::Upscale::Quality).against(read));
+    const FrameHashes::ViewDifference against = onlyView(plainRun(Upscaling::Upscale::Quality).against(read));
     EXPECT_TRUE(against.same());
     EXPECT_TRUE(against.mSceneDiffering.empty());
     EXPECT_EQ(against.mConfigurationDiffering, 0u) << "what reconstructed the picture survived the file";
@@ -473,7 +474,7 @@ TEST(RtxFrameHashesTest, aRunSurvivesTheFileItIsWrittenTo) {
     Rtx::FrameDigest moved = digestOf(100);
     moved.mImages[Rtx::indexOf(Rtx::Channel::Direct)] = hashOf(4242);
     EXPECT_EQ(
-        onlyView(runOf(partsOf(100), sPixels, moved, Rtx::Upscale::Quality).against(read))
+        onlyView(runOf(partsOf(100), sPixels, moved, Upscaling::Upscale::Quality).against(read))
             .mTracedDiffering[Rtx::indexOf(Rtx::Channel::Direct)],
         1u
     );

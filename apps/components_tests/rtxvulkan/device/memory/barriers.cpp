@@ -16,7 +16,7 @@
 #include <components/rtxvulkan/device/queue/imageread.hpp>
 #include <components/testing/death.hpp>
 
-namespace Rtx {
+namespace RtxVulkan {
 namespace {
 struct RtxBarriersTest : Testing::DeviceTest {};
 
@@ -92,8 +92,8 @@ TEST_F(RtxBarriersTest, aBarrierThatMovesNoLayoutIsMergedIntoOneMemoryBarrier) {
     // **And the G-buffer's channels leave `UNDEFINED` as one command**, where a batch of
     // sixteen emitted two: sixteen, and then three.
     std::vector<Image> channels;
-    channels.reserve(Shaders::CHANNEL_COUNT);
-    for (std::uint32_t at = 0; at < Shaders::CHANNEL_COUNT; ++at) {
+    channels.reserve(Rtx::Shaders::CHANNEL_COUNT);
+    for (std::uint32_t at = 0; at < Rtx::Shaders::CHANNEL_COUNT; ++at) {
         channels.emplace_back(
             MemoryUse::Essential, device.getMakers(),
             ImageDescription{ .mWidth = 1, .mHeight = 1, .mFormat = VK_FORMAT_R8G8B8A8_UNORM, .mUsage = usage },
@@ -189,4 +189,4 @@ TEST_F(RtxBarriersTest, aClearInTheGeneralLayoutWritesEveryTexel) {
     }
 }
 } // namespace
-} // namespace Rtx
+} // namespace RtxVulkan

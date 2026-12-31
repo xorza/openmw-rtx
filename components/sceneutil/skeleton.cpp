@@ -5,8 +5,8 @@
 
 #include <osg/MatrixTransform>
 
+#include <components/common/text/lower.hpp>
 #include <components/debug/debuglog.hpp>
-#include <components/misc/strings/lower.hpp>
 
 namespace SceneUtil {
 
@@ -21,7 +21,7 @@ public:
 
     void apply(osg::MatrixTransform& node) override {
         mPath.push_back(&node);
-        mCache.emplace(Misc::StringUtils::lowerCase(node.getName()), mPath);
+        mCache.emplace(Common::lowerCase(node.getName()), mPath);
         traverse(node);
         mPath.pop_back();
     }
@@ -54,7 +54,7 @@ Bone* Skeleton::getBone(const std::string& name) {
         mBoneCacheInit = true;
     }
 
-    auto found = mBoneCache.find(Misc::StringUtils::lowerCase(name));
+    auto found = mBoneCache.find(Common::lowerCase(name));
     if (found == mBoneCache.end()) {
         return nullptr;
     }

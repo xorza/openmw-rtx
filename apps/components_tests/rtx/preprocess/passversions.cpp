@@ -6,20 +6,21 @@
 
 #include <gtest/gtest.h>
 
+#include <glm/vec3.hpp>
 #include <osg/GL>
 #include <osg/Image>
 #include <osg/Texture> // IWYU pragma: keep: the S3TC and BPTC formats, which Windows's gl.h lacks
-#include <osg/Vec3f>
 #include <osg/ref_ptr>
 
-#include <apps/components_tests/rtx/support/bc7block.hpp>
+#include <apps/components_tests/pixels/bc7block.hpp>
 #include <apps/components_tests/rtx/support/pooledchain.hpp>
+#include <components/common/bytes/bytebuffer.hpp>
+#include <components/common/math/math.hpp>
+#include <components/contentstore/contentcodec.hpp>
 #include <components/contentstore/key.hpp>
-#include <components/misc/bytebuffer.hpp>
 #include <components/rtx/image/imagefacts.hpp>
 #include <components/rtx/image/textureencoding.hpp>
 #include <components/rtx/preprocess/contentpreprocessor.hpp>
-#include <components/rtx/preprocess/passkit/contentcodec.hpp>
 #include <components/rtx/preprocess/shape/shapepass.hpp>
 #include <components/rtx/preprocess/texture/chainpass.hpp>
 #include <components/rtx/preprocess/texture/conversionpass.hpp>
@@ -31,8 +32,8 @@ namespace {
 /// What a stored pass computed, as its codec files it, hashed: one output's word.
 template <class Output>
 std::uint64_t digestOf(const Output& output) {
-    Misc::ByteBuffer payload;
-    ContentCodec<Output>::encode(output, payload);
+    ByteBuffer payload;
+    ContentStore::ContentCodec<Output>::encode(output, payload);
     ContentStore::Digest digest("guard", 0);
     digest.add(std::span<const std::byte>(payload));
     return digest.getKey().mHash[0];
@@ -42,8 +43,8 @@ std::uint64_t digestOf(const Output& output) {
 /// the split cuts at every edge. **Its cut normals are the faces' axes exactly**, a piece's two
 /// triangles being coplanar, so no system's `acos` moves the digest by its last bit.
 struct SmoothCube {
-    std::array<osg::Vec3f, 8> mPositions;
-    std::array<osg::Vec3f, 8> mNormals;
+    std::array<glm::vec3, 8> mPositions;
+    std::array<glm::vec3, 8> mNormals;
     std::array<std::uint32_t, 36> mTriangles{ 0, 2, 1, 0, 3, 2, 4, 5, 6, 4, 6, 7, 0, 1, 5, 0, 5, 4, 1, 2, 6, 1, 6, 5, 2,
         3, 7, 2, 7, 6, 3, 0, 4, 3, 4, 7 };
 
@@ -52,9 +53,9 @@ struct SmoothCube {
             const float x = (vertex == 1 || vertex == 2 || vertex == 5 || vertex == 6) ? 1.0f : 0.0f;
             const float y = (vertex == 2 || vertex == 3 || vertex == 6 || vertex == 7) ? 1.0f : 0.0f;
             const float z = vertex >= 4 ? 1.0f : 0.0f;
-            mPositions[vertex] = osg::Vec3f(x, y, z);
-            osg::Vec3f normal(x * 2.0f - 1.0f, y * 2.0f - 1.0f, z * 2.0f - 1.0f);
-            normal.normalize();
+            mPositions[vertex] = glm::vec3(x, y, z);
+            glm::vec3 normal(x * 2.0f - 1.0f, y * 2.0f - 1.0f, z * 2.0f - 1.0f);
+            Common::normalizeInPlace(normal);
             mNormals[vertex] = normal;
         }
     }
@@ -92,11 +93,11 @@ osg::ref_ptr<osg::Image> makeTwoChannelImage() {
     return TestingOpenMW::makeImageOf("textures/tx_guard_bc5.dds", 4, 4, GL_COMPRESSED_RED_GREEN_RGTC2_EXT, bytes);
 }
 
-/// The block the image tests share (`Testing::sharedBc7Block`) as a four-by-four sheet of BC7.
+/// The block the image tests share (`Pixels::Testing::sharedBc7Block`) as a four-by-four sheet of BC7.
 osg::ref_ptr<osg::Image> makeBc7Image() {
     return TestingOpenMW::makeImageOf(
         "textures/tx_shared_bc7.dds", 4, 4, GL_COMPRESSED_SRGB_ALPHA_BPTC_UNORM,
-        TestingOpenMW::fileBytesOf(Testing::sharedBc7Block())
+        TestingOpenMW::fileBytesOf(Pixels::Testing::sharedBc7Block())
     );
 }
 
@@ -113,7 +114,7 @@ TEST(RtxPassVersionsTest, everyStoredPassComputesWhatItsVersionRecords) {
 
     const SmoothCube cube;
     std::vector<std::uint32_t> kept;
-    std::vector<osg::Vec3f> normals;
+    std::vector<glm::vec3> normals;
     std::vector<std::uint32_t> sources;
     ShapePass::Output shape{ .mKept = kept, .mNormals = normals, .mSources = sources };
     content.shape(

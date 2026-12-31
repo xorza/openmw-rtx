@@ -6,7 +6,7 @@
 #include <osgShadow/ShadowSettings>
 #include <osgShadow/ShadowedScene>
 
-#include <components/misc/strings/algorithm.hpp>
+#include <components/common/text/algorithm.hpp>
 #include <components/settings/categories/shadows.hpp>
 #include <components/stereo/stereomanager.hpp>
 
@@ -60,9 +60,9 @@ void ShadowManager::setupShadowSettings(
     mShadowSettings->setMinimumShadowMapNearFarRatio(settings.mMinimumLispsmNearFarRatio);
 
     const std::string& computeSceneBounds = settings.mComputeSceneBounds;
-    if (Misc::StringUtils::ciEqual(computeSceneBounds, "primitives")) {
+    if (Common::ciEqual(computeSceneBounds, "primitives")) {
         mShadowSettings->setComputeNearFarModeOverride(osg::CullSettings::COMPUTE_NEAR_FAR_USING_PRIMITIVES);
-    } else if (Misc::StringUtils::ciEqual(computeSceneBounds, "bounds")) {
+    } else if (Common::ciEqual(computeSceneBounds, "bounds")) {
         mShadowSettings->setComputeNearFarModeOverride(osg::CullSettings::COMPUTE_NEAR_FAR_USING_BOUNDING_VOLUMES);
     } else {
         mShadowSettings->setComputeNearFarModeOverride(osg::CullSettings::DO_NOT_COMPUTE_NEAR_FAR);

@@ -7,6 +7,9 @@
 
 #include <gtest/gtest.h>
 
+#include <glm/mat4x4.hpp>
+#include <glm/vec3.hpp>
+#include <glm/vec4.hpp>
 #include <osg/Array>
 #include <osg/BlendFunc>
 #include <osg/GL>
@@ -16,7 +19,6 @@
 #include <osg/Material>
 #include <osg/Matrix>
 #include <osg/MatrixTransform>
-#include <osg/Matrixd>
 #include <osg/Node>
 #include <osg/Referenced>
 #include <osg/StateAttribute>
@@ -30,6 +32,7 @@
 
 #include <apps/components_tests/rtx/support/graph.hpp>
 #include <apps/components_tests/rtx/support/graphlight.hpp>
+#include <components/convert/convert.hpp>
 #include <components/esm3/loadligh.hpp>
 #include <components/rtx/mirror/reading/extractionstats.hpp>
 #include <components/rtx/mirror/reading/lightbuilder.hpp>
@@ -93,7 +96,7 @@ TEST_F(RtxSceneExtractorTest, aLightIsSizedByTheRadiusTheContentStates) {
     ASSERT_EQ(mScene.lights().size(), 2u);
     const std::span<const Rtx::Light> lights = mScene.lights();
     EXPECT_NEAR(lights[0].mReach, 328.0f, 0.01f);
-    EXPECT_FLOAT_EQ(lights[0].mIntensity.x(), sWhiteLampAtHundred);
+    EXPECT_FLOAT_EQ(lights[0].mIntensity.x, sWhiteLampAtHundred);
     EXPECT_NEAR(lights[1].mReach, 260.0f, 0.01f) << "the bolt's own sixty-six";
 
     EXPECT_EQ(lights[0].mTraits, Shaders::lightTraits(Shaders::LIGHT_LAMP, Shaders::MASK_STATIC));
@@ -154,10 +157,10 @@ TEST_F(RtxSceneExtractorTest, anEffectsGlowingSheetsLightTheWorldAsOneLamp) {
     EXPECT_EQ(stats.mLights, 1u);
     ASSERT_EQ(mScene.lights().size(), 1u);
     const Rtx::Light& lamp = mScene.lights().front();
-    EXPECT_NEAR(lamp.mIntensity.x(), 251327.0f, 4.0f);
-    EXPECT_NEAR(lamp.mIntensity.y(), 54254.0f, 4.0f);
-    EXPECT_FLOAT_EQ(lamp.mIntensity.z(), 0.0f);
-    EXPECT_EQ(lamp.mPosition, osg::Vec3f(1050.0f, 50.0f, 0.0f));
+    EXPECT_NEAR(lamp.mIntensity.x, 251327.0f, 4.0f);
+    EXPECT_NEAR(lamp.mIntensity.y, 54254.0f, 4.0f);
+    EXPECT_FLOAT_EQ(lamp.mIntensity.z, 0.0f);
+    EXPECT_EQ(lamp.mPosition, glm::vec3(1050.0f, 50.0f, 0.0f));
     EXPECT_FLOAT_EQ(lamp.mSourceRadius, 50.0f);
     EXPECT_EQ(lamp.mClearance, lamp.mSourceRadius);
     EXPECT_FLOAT_EQ(lamp.mReach, 800.0f);
@@ -168,7 +171,7 @@ TEST_F(RtxSceneExtractorTest, anEffectsGlowingSheetsLightTheWorldAsOneLamp) {
     ASSERT_EQ(mScene.materials().getRows().size(), 3u);
     for (const Rtx::Material& worn : mScene.materials().getRows()) {
         if (worn.isAdditive()) {
-            EXPECT_NEAR(worn.mDiffuseMean.y(), 0.21586f, 1e-5f);
+            EXPECT_NEAR(worn.mDiffuseMean.y, 0.21586f, 1e-5f);
         }
     }
 
@@ -176,7 +179,7 @@ TEST_F(RtxSceneExtractorTest, anEffectsGlowingSheetsLightTheWorldAsOneLamp) {
     mScene.clearPlacement();
     walk(*stood);
     ASSERT_EQ(mScene.lights().size(), 1u);
-    EXPECT_NEAR(mScene.lights().front().mIntensity.x(), 251327.0f, 4.0f);
+    EXPECT_NEAR(mScene.lights().front().mIntensity.x, 251327.0f, 4.0f);
 
     mScene.clearPlacement();
     walk(*makeSheet(GL_ONE));
@@ -185,10 +188,10 @@ TEST_F(RtxSceneExtractorTest, anEffectsGlowingSheetsLightTheWorldAsOneLamp) {
     // **About the scene's origin, as everything a walk describes anew is**: from the corner a tile east
     // of the world's own the same ball stands 8,192 less along x.
     mScene.clearPlacement();
-    mScene.setOrigin(SceneOrigin::nearest(Misc::WorldPosition(8192.0, 0.0, 0.0)));
+    mScene.setOrigin(SceneOrigin::nearest(Measures::WorldPosition(8192.0, 0.0, 0.0)));
     walk(*stood);
     ASSERT_EQ(mScene.lights().size(), 1u);
-    EXPECT_EQ(mScene.lights().front().mPosition, osg::Vec3f(-7142.0f, 50.0f, 0.0f));
+    EXPECT_EQ(mScene.lights().front().mPosition, glm::vec3(-7142.0f, 50.0f, 0.0f));
     EXPECT_FLOAT_EQ(mScene.lights().front().mSourceRadius, 50.0f);
 }
 
@@ -243,10 +246,10 @@ TEST_F(RtxSceneExtractorTest, anEffectsFlamesLightTheWorldAsItsLampUnlessTheGame
     EXPECT_EQ(stats.mEmitters, 1u);
     ASSERT_EQ(mScene.lights().size(), 1u);
     const Rtx::Light& lamp = mScene.lights().front();
-    EXPECT_NEAR(lamp.mIntensity.x(), 416.0f, 1e-2f);
-    EXPECT_NEAR(lamp.mIntensity.y(), 40.937f, 1e-2f);
-    EXPECT_FLOAT_EQ(lamp.mIntensity.z(), 0.0f);
-    EXPECT_EQ(lamp.mPosition, osg::Vec3f(100.0f, 0.0f, 12.0f));
+    EXPECT_NEAR(lamp.mIntensity.x, 416.0f, 1e-2f);
+    EXPECT_NEAR(lamp.mIntensity.y, 40.937f, 1e-2f);
+    EXPECT_FLOAT_EQ(lamp.mIntensity.z, 0.0f);
+    EXPECT_EQ(lamp.mPosition, glm::vec3(100.0f, 0.0f, 12.0f));
     EXPECT_FLOAT_EQ(lamp.mSourceRadius, 8.0f);
     EXPECT_EQ(lamp.mClearance, lamp.mSourceRadius);
     EXPECT_FLOAT_EQ(lamp.mReach, 128.0f);
@@ -276,9 +279,9 @@ TEST_F(RtxSceneExtractorTest, anEffectsFlamesLightTheWorldAsItsLampUnlessTheGame
         mScene.clearPlacement();
         walk(*wholeEffect);
         ASSERT_EQ(mScene.lights().size(), 1u);
-        EXPECT_NEAR(mScene.lights().front().mIntensity.x(), 1280.0f, 1e-1f)
+        EXPECT_NEAR(mScene.lights().front().mIntensity.x, 1280.0f, 1e-1f)
             << "a flame that adds whole lit by its mean premultiplied";
-        EXPECT_NEAR(mScene.lights().front().mIntensity.y(), 80.856f, 1e-2f);
+        EXPECT_NEAR(mScene.lights().front().mIntensity.y, 80.856f, 1e-2f);
     }
 
     osg::ref_ptr<osg::Group> bolt = new osg::Group;
@@ -290,7 +293,7 @@ TEST_F(RtxSceneExtractorTest, anEffectsFlamesLightTheWorldAsItsLampUnlessTheGame
     stats = walk(*bolt);
     EXPECT_EQ(stats.mLights, 1u);
     ASSERT_EQ(mScene.lights().size(), 1u);
-    EXPECT_NEAR(mScene.lights().front().mIntensity.x(), 3421.2f, 0.1f) << "the bolt's own, and no glow";
+    EXPECT_NEAR(mScene.lights().front().mIntensity.x, 3421.2f, 0.1f) << "the bolt's own, and no glow";
     EXPECT_NEAR(mScene.lights().front().mReach, 260.0f, 0.01f);
     EXPECT_EQ(Shaders::lightFill(mScene.lights().front().mTraits), 0.0f);
 
@@ -317,7 +320,7 @@ TEST_F(RtxSceneExtractorTest, anEffectsFlamesLightTheWorldAsItsLampUnlessTheGame
     stats = walk(*outer);
     EXPECT_EQ(stats.mLights, 1u);
     ASSERT_EQ(mScene.lights().size(), 1u);
-    EXPECT_NEAR(mScene.lights().front().mIntensity.x(), 416.0f, 1e-2f) << "the flames' glow, once";
+    EXPECT_NEAR(mScene.lights().front().mIntensity.x, 416.0f, 1e-2f) << "the flames' glow, once";
 }
 
 /// **What the walk asks a `LightSource` is what it radiates, and of what it hangs on only its kind.**
@@ -350,10 +353,10 @@ TEST_F(RtxSceneExtractorTest, aLightIsMirroredForWhatItRadiatesRatherThanForWhat
     ASSERT_EQ(mScene.lights().size(), 3u);
 
     const std::span<const Rtx::Light> lights = mScene.lights();
-    EXPECT_EQ(lights[0].mPosition, osg::Vec3f(10.0f, 20.0f, 30.0f)) << "a light stood somewhere else";
-    EXPECT_EQ(lights[1].mPosition, osg::Vec3f(10.0f, 20.0f, 30.0f)) << "a light stood somewhere else";
+    EXPECT_EQ(lights[0].mPosition, glm::vec3(10.0f, 20.0f, 30.0f)) << "a light stood somewhere else";
+    EXPECT_EQ(lights[1].mPosition, glm::vec3(10.0f, 20.0f, 30.0f)) << "a light stood somewhere else";
 
-    EXPECT_NEAR(lights[0].mIntensity.x(), sWhiteLampAtHundred, 0.01f);
+    EXPECT_NEAR(lights[0].mIntensity.x, sWhiteLampAtHundred, 0.01f);
     EXPECT_EQ(lights[1].mIntensity, lights[0].mIntensity) << "an empty model dimmed the light hanging on it";
     EXPECT_EQ(lights[1].mReach, lights[0].mReach);
     EXPECT_EQ(lights[1].mSourceRadius, lights[0].mSourceRadius);
@@ -365,7 +368,7 @@ TEST_F(RtxSceneExtractorTest, aLightIsMirroredForWhatItRadiatesRatherThanForWhat
     // up, inside its bearer. `makeSpellLight` says why.
     EXPECT_EQ(lights[2].mIntensity, lights[0].mIntensity);
     EXPECT_EQ(Shaders::lightFill(lights[2].mTraits), 0.0f);
-    EXPECT_EQ(lights[2].mPosition, osg::Vec3f(10.0f, 20.0f, 94.0f)) << "the lamp stands inside the bearer";
+    EXPECT_EQ(lights[2].mPosition, glm::vec3(10.0f, 20.0f, 94.0f)) << "the lamp stands inside the bearer";
     EXPECT_EQ(lights[2].mSourceRadius, lights[0].mSourceRadius);
     EXPECT_EQ(lights[2].mReach, lights[0].mReach);
 
@@ -375,12 +378,12 @@ TEST_F(RtxSceneExtractorTest, aLightIsMirroredForWhatItRadiatesRatherThanForWhat
     // **Each about the scene's origin**: from the corner a tile east and two north of the world's own,
     // (8,192, 16,384), the three stand 8,182 west and 16,364 south of it, the spell's 64 up as before.
     mScene.clearPlacement();
-    mScene.setOrigin(SceneOrigin::nearest(Misc::WorldPosition(8192.0, 16384.0, 0.0)));
+    mScene.setOrigin(SceneOrigin::nearest(Measures::WorldPosition(8192.0, 16384.0, 0.0)));
     walk(*where);
     ASSERT_EQ(mScene.lights().size(), 3u);
-    EXPECT_EQ(mScene.lights()[0].mPosition, osg::Vec3f(-8182.0f, -16364.0f, 30.0f));
-    EXPECT_EQ(mScene.lights()[1].mPosition, osg::Vec3f(-8182.0f, -16364.0f, 30.0f));
-    EXPECT_EQ(mScene.lights()[2].mPosition, osg::Vec3f(-8182.0f, -16364.0f, 94.0f));
+    EXPECT_EQ(mScene.lights()[0].mPosition, glm::vec3(-8182.0f, -16364.0f, 30.0f));
+    EXPECT_EQ(mScene.lights()[1].mPosition, glm::vec3(-8182.0f, -16364.0f, 30.0f));
+    EXPECT_EQ(mScene.lights()[2].mPosition, glm::vec3(-8182.0f, -16364.0f, 94.0f));
 }
 
 /// **A lamp whose model holds nothing drawn is a lamp with no body** (`Shaders::LIGHT_BODILESS`), by the mark
@@ -431,11 +434,11 @@ TEST_F(RtxSceneExtractorTest, aLampWhoseModelHoldsNothingDrawnIsALampWithNoBody)
 /// of its radius: 512 is a source of 32. A lantern whose light hangs 30 up, in a glass 20 by 20 by 24 on a
 /// pole 100 tall beside it, opens to half of 24.
 TEST_F(RtxSceneExtractorTest, aLampsShadowsOpenToWhatGlowsInItsModel) {
-    const auto box = [](const osg::Vec3f& middle, const osg::Vec3f& size, osg::StateAttribute* material) {
+    const auto box = [](const glm::vec3& middle, const glm::vec3& size, osg::StateAttribute* material) {
         osg::ref_ptr<osg::Vec3Array> corners = new osg::Vec3Array;
         for (const float z : { -0.5f, 0.5f }) {
             for (const float side : { -0.5f, 0.5f }) {
-                corners->push_back(middle + osg::componentMultiply(size, osg::Vec3f(side, side, z)));
+                corners->push_back(Convert::toOsg(middle + size * glm::vec3(side, side, z)));
             }
         }
         osg::ref_ptr<osg::Geometry> made = makeQuad();
@@ -452,43 +455,42 @@ TEST_F(RtxSceneExtractorTest, aLampsShadowsOpenToWhatGlowsInItsModel) {
         );
     };
     // Its emission is its vertices' colours, whatever the material states beside them.
-    const auto byVertex
-        = [&box](const osg::Vec3f& at, const osg::Vec3f& size, osg::Array* colours, const float stated) {
-              osg::ref_ptr<osg::Geometry> made = box(
-                  at, size,
-                  new SceneUtil::Material(
-                      SceneUtil::MaterialConfig{ .mEmission = osg::Vec4f(stated, stated, stated, 1.0f),
-                          .mVertexColorMode = SceneUtil::VertexColorModes::Emission }
-                  )
-              );
-              made->setColorArray(colours, osg::Array::BIND_PER_VERTEX);
-              return made;
-          };
+    const auto byVertex = [&box](const glm::vec3& at, const glm::vec3& size, osg::Array* colours, const float stated) {
+        osg::ref_ptr<osg::Geometry> made = box(
+            at, size,
+            new SceneUtil::Material(
+                SceneUtil::MaterialConfig{ .mEmission = osg::Vec4f(stated, stated, stated, 1.0f),
+                    .mVertexColorMode = SceneUtil::VertexColorModes::Emission }
+            )
+        );
+        made->setColorArray(colours, osg::Array::BIND_PER_VERTEX);
+        return made;
+    };
     const auto oneLit = []<class Colours>(osg::ref_ptr<Colours> colours) {
         colours->back().z() = 1;
         return colours;
     };
-    const osg::Vec3f middle(0.0f, 0.0f, 30.0f);
-    const osg::Vec3f glass(20.0f, 20.0f, 24.0f);
+    const glm::vec3 middle(0.0f, 0.0f, 30.0f);
+    const glm::vec3 glass(20.0f, 20.0f, 24.0f);
 
     struct Hung {
         const char* mWhat;
         float mOpens;
         float mHangs = 30.0f;
-        osg::Vec3f mGlass{ 20.0f, 20.0f, 24.0f };
+        glm::vec3 mGlass{ 20.0f, 20.0f, 24.0f };
         osg::ref_ptr<osg::Geometry> mBeside{};
         float mOwnScale = 1.0f;
         float mPlacedScale = 1.0f;
         bool mLightGone = false;
     };
 
-    osg::ref_ptr<osg::Geometry> hidden = box(middle, osg::Vec3f(4.0f, 4.0f, 4.0f), painted(1.0f, 1.0f));
+    osg::ref_ptr<osg::Geometry> hidden = box(middle, glm::vec3(4.0f, 4.0f, 4.0f), painted(1.0f, 1.0f));
     hidden->setNodeMask(0);
     osg::ref_ptr<osg::Material> plain = new osg::Material;
     plain->setEmission(osg::Material::FRONT_AND_BACK, osg::Vec4f(0.0f, 0.0f, 1.0f, 1.0f));
-    const osg::Vec3f paper(6.0f, 6.0f, 16.0f);
+    const glm::vec3 paper(6.0f, 6.0f, 16.0f);
     // Off the light, or the paper would be the smallest shape round it and answer 8 either way.
-    const osg::Vec3f clear(0.0f, 0.0f, 40.0f);
+    const glm::vec3 clear(0.0f, 0.0f, 40.0f);
 
     const std::array rows{
         Hung{ .mWhat = "the glass the light hangs in", .mOpens = 12.0f },
@@ -512,7 +514,7 @@ TEST_F(RtxSceneExtractorTest, aLampsShadowsOpenToWhatGlowsInItsModel) {
             .mWhat = "a wider shape round the glass", .mOpens = 12.0f, .mBeside = box(middle, glass * 2.0f, nullptr) },
         Hung{ .mWhat = "a flat sheet through the light",
             .mOpens = 12.0f,
-            .mBeside = box(middle, osg::Vec3f(4.0f, 4.0f, 0.0f), nullptr) },
+            .mBeside = box(middle, glm::vec3(4.0f, 4.0f, 0.0f), nullptr) },
         Hung{ .mWhat = "a shape the file hides", .mOpens = 12.0f, .mBeside = hidden },
         Hung{ .mWhat = "a flame over its stand", .mOpens = 32.0f, .mHangs = 90.0f },
         Hung{ .mWhat = "a glass wider than the flame", .mOpens = 32.0f, .mGlass = glass * 10.0f },
@@ -522,7 +524,7 @@ TEST_F(RtxSceneExtractorTest, aLampsShadowsOpenToWhatGlowsInItsModel) {
         SCOPED_TRACE(row.mWhat);
         const osg::Vec3f own(row.mOwnScale, row.mOwnScale, row.mOwnScale);
         osg::ref_ptr<osg::MatrixTransform> lantern = new osg::MatrixTransform(osg::Matrix::scale(own));
-        lantern->addChild(box(osg::Vec3f(40.0f, 0.0f, 50.0f), osg::Vec3f(8.0f, 8.0f, 100.0f), nullptr));
+        lantern->addChild(box(glm::vec3(40.0f, 0.0f, 50.0f), glm::vec3(8.0f, 8.0f, 100.0f), nullptr));
         lantern->addChild(box(middle, row.mGlass, nullptr));
         if (row.mBeside != nullptr) {
             lantern->addChild(row.mBeside);
@@ -600,9 +602,9 @@ TEST_F(RtxSceneExtractorTest, aLightsOwnModelIsALampBodyAndNothingElseIs) {
     EXPECT_FALSE(rows[PlacementIndex(3)].mInstance.mLampBody) << "a marker whose light has gone";
 
     ASSERT_EQ(mScene.lights().size(), 2u) << "one lamp a light, and no second for its marker";
-    EXPECT_EQ(mScene.lights()[0].mPosition, osg::Vec3f(0.0f, 0.0f, 30.0f));
-    EXPECT_GT(mScene.lights()[0].mIntensity.x(), 0.0f);
-    EXPECT_LT(mScene.lights()[1].mIntensity.x(), 0.0f);
+    EXPECT_EQ(mScene.lights()[0].mPosition, glm::vec3(0.0f, 0.0f, 30.0f));
+    EXPECT_GT(mScene.lights()[0].mIntensity.x, 0.0f);
+    EXPECT_LT(mScene.lights()[1].mIntensity.x, 0.0f);
 
     // **A light hung again in the same group marks it again**, in place of the first marker.
     const osg::ref_ptr<SceneUtil::LightSource> again = makeLightSource(100.0f, osg::Vec4f(1, 1, 1, 1));
@@ -642,7 +644,7 @@ TEST_F(RtxSceneExtractorTest, particleEmittersKeepFirstPersonOwnershipWithoutCha
             mScene.clearPlacement();
             walk(*root);
             ASSERT_EQ(mScene.sprites().size(), 1u);
-            EXPECT_EQ(mScene.sprites().front().mColour, osg::Vec3f(1, 1, 1));
+            EXPECT_EQ(mScene.sprites().front().mColour, glm::vec3(1, 1, 1));
             EXPECT_FLOAT_EQ(mScene.sprites().front().mAlpha, 1.0f);
             ASSERT_EQ(mScene.emitters().size(), 1u);
             EXPECT_EQ((mScene.emitters().front().mFlags & Shaders::EMITTER_FIRST_PERSON) != 0u, firstPerson);
@@ -751,12 +753,12 @@ TEST_F(RtxSceneExtractorTest, aWalkMirrorsALampAtTheInstantItWasToldRatherThanAt
         WalkContext context{};
         SceneExtractor extractor(scene, context, sSubjectExtractorRoom, HoldTier::Shown);
         extractor.stepClock(seconds, 0.0);
-        extractor.extract(*lamp, osg::Matrixd::identity(), 0);
+        extractor.extract(*lamp, glm::dmat4(1.0), 0);
 
         const std::span<const Rtx::Light> lights = scene.lights();
         EXPECT_EQ(lights.size(), 1u);
 
-        return lights.empty() ? 0.0f : lights[0].mIntensity.x();
+        return lights.empty() ? 0.0f : lights[0].mIntensity.x;
     };
 
     float deepest = 0.0f;

@@ -6,10 +6,11 @@
 #include <cstdint>
 #include <numbers>
 
-#include <osg/Vec2d>
-#include <osg/Vec2f>
+#include <glm/geometric.hpp>
+#include <glm/vec2.hpp>
 
-#include <components/misc/worldposition.hpp>
+#include <components/common/math/math.hpp>
+#include <components/measures/worldposition.hpp>
 #include <components/rtx/shaders/scene.h>
 
 #include "wavespectrum.hpp"
@@ -35,7 +36,7 @@ std::uint32_t scramble(std::uint32_t seed) {
 /// A pair of standard normals, by Box-Muller off two hashes — what makes a spectrum a sea
 /// rather than a shape: an amplitude drawn at its expected value everywhere gives a surface
 /// whose every wave crests together.
-osg::Vec2f gaussians(std::uint32_t index) {
+glm::vec2 gaussians(std::uint32_t index) {
     // Away from zero on both, because the logarithm below is the one thing that cannot take
     // it. `scramble` reaches zero once in four thousand million and this costs nothing.
     const float first = (static_cast<float>(scramble(index) >> 8) + 0.5f) / 16777216.0f;
@@ -44,7 +45,7 @@ osg::Vec2f gaussians(std::uint32_t index) {
     const float radius = std::sqrt(-2.0f * std::log(first));
     const float angle = Shaders::TAU * second;
 
-    return osg::Vec2f(radius * std::cos(angle), radius * std::sin(angle));
+    return glm::vec2(radius * std::cos(angle), radius * std::sin(angle));
 }
 
 /// How fast the dispersion relation carries a wavenumber into a frequency, `dw/dk` — the
@@ -69,29 +70,29 @@ float spreadAt(float spread, float angle) {
 /// The wavevector entry `at` of `cascade` stands for, in radians a world unit: the one
 /// statement of which entry is which wave, for the draw, the curvature and the slope alike.
 /// In double, because the sums over it run to tens of thousands of terms.
-osg::Vec2d wavevectorAt(const WaveCascade& cascade, const std::size_t at) {
+glm::dvec2 wavevectorAt(const WaveCascade& cascade, const std::size_t at) {
     const double step = double{ Shaders::TAU } / double{ cascade.mTile.mExtent };
     const std::int32_t half = static_cast<std::int32_t>(cascade.mTile.mGrid) / 2;
     const std::int32_t row = static_cast<std::int32_t>(at / cascade.mTile.mGrid) - half;
     const std::int32_t column = static_cast<std::int32_t>(at % cascade.mTile.mGrid) - half;
 
-    return osg::Vec2d(step * column, step * row);
+    return glm::dvec2(step * column, step * row);
 }
 
 /// `(cos, sin)` of `TAU steps / WAVE_GRID`, for up to a quarter turn of steps, off whichever
 /// axis is nearer. So the axes are exact, where `cos` of a rounded `PI / 2` is not nought,
 /// and an entry and its mirror about the eighth are the same two numbers swapped.
-osg::Vec2d quarterPhasor(std::size_t steps) {
+glm::dvec2 quarterPhasor(std::size_t steps) {
     constexpr std::size_t eighth = Shaders::WAVE_GRID / 8;
     const auto angleOf
         = [](std::size_t of) { return 2.0 * std::numbers::pi * static_cast<double>(of) / Shaders::WAVE_GRID; };
 
     if (steps <= eighth) {
-        return osg::Vec2d(std::cos(angleOf(steps)), std::sin(angleOf(steps)));
+        return glm::dvec2(std::cos(angleOf(steps)), std::sin(angleOf(steps)));
     }
 
     const double rest = angleOf(2 * eighth - steps);
-    return osg::Vec2d(std::sin(rest), std::cos(rest));
+    return glm::dvec2(std::sin(rest), std::cos(rest));
 }
 } // namespace
 
@@ -108,7 +109,7 @@ std::array<WaveCascade, Shaders::WAVE_CASCADES> makeWaveCascades(const SeaState&
 
         const std::size_t count = cascade.mTile.mGrid * cascade.mTile.mGrid;
 
-        cascade.mAmplitudes.assign(count, osg::Vec2f());
+        cascade.mAmplitudes.assign(count, glm::vec2());
         cascade.mTurnRates.assign(count, 0.0f);
 
         // What this tile can hold: a wave longer than its width is not periodic in it, and one
@@ -121,9 +122,9 @@ std::array<WaveCascade, Shaders::WAVE_CASCADES> makeWaveCascades(const SeaState&
         const float step = Shaders::TAU / cascade.mTile.mExtent;
 
         for (std::size_t at = 0; at < count; ++at) {
-            const osg::Vec2f wavevector(wavevectorAt(cascade, at));
+            const glm::vec2 wavevector(wavevectorAt(cascade, at));
 
-            const float wavenumber = wavevector.length();
+            const float wavenumber = glm::length(wavevector);
             if (!(wavenumber > 0.0f)) {
                 continue;
             }
@@ -138,7 +139,7 @@ std::array<WaveCascade, Shaders::WAVE_CASCADES> makeWaveCascades(const SeaState&
             // Spread about +X, the sea's own frame and never the wind's, because the wind
             // turns through a transition; the shader turns the tiles by `mSeaHeading` where
             // it samples them.
-            const float angle = std::atan2(wavevector.y(), wavevector.x());
+            const float angle = std::atan2(wavevector.y, wavevector.x);
 
             // The spectrum over wavevectors: the density over frequency, carried across by
             // the dispersion relation's own slope, spread over directions, and divided by
@@ -160,7 +161,7 @@ std::array<WaveCascade, Shaders::WAVE_CASCADES> makeWaveCascades(const SeaState&
 
             // Twice, because a wavevector and its opposite both carry it and the two draws
             // are independent — the convention `wavecolumns.comp` is written against.
-            variance += 2.0 * double{ cascade.mAmplitudes[at].length2() };
+            variance += 2.0 * double{ Common::length2(cascade.mAmplitudes[at]) };
         }
     }
 
@@ -171,7 +172,7 @@ std::array<WaveCascade, Shaders::WAVE_CASCADES> makeWaveCascades(const SeaState&
     const float scale = variance > 0.0 ? static_cast<float>(double{ wanted } / std::sqrt(variance)) : 0.0f;
 
     for (WaveCascade& cascade : cascades) {
-        for (osg::Vec2f& amplitude : cascade.mAmplitudes) {
+        for (glm::vec2& amplitude : cascade.mAmplitudes) {
             amplitude *= scale;
         }
     }
@@ -212,8 +213,8 @@ WaveCurvature waveCurvature(const std::array<WaveCascade, Shaders::WAVE_CASCADES
             const std::size_t row = at / cascade.mTile.mGrid;
             const std::size_t column = at % cascade.mTile.mGrid;
 
-            const double squared = wavevectorAt(cascade, at).length2();
-            const double weight = 2.0 * double{ cascade.mAmplitudes[at].length2() } * squared * squared;
+            const double squared = Common::length2(wavevectorAt(cascade, at));
+            const double weight = 2.0 * double{ Common::length2(cascade.mAmplitudes[at]) } * squared * squared;
 
             // The sea's own curvature, before any of the sampling above takes its share — so
             // that `WATER_CAUSTIC_FOLD` means the same thing whatever level a pixel reads.
@@ -248,34 +249,35 @@ float waveSlope(const std::array<WaveCascade, Shaders::WAVE_CASCADES>& cascades)
 
     for (const WaveCascade& cascade : cascades) {
         for (std::size_t at = 0; at < cascade.mAmplitudes.size(); ++at) {
-            squared += 2.0 * double{ cascade.mAmplitudes[at].length2() } * wavevectorAt(cascade, at).length2();
+            squared += 2.0 * double{ Common::length2(cascade.mAmplitudes[at]) }
+                * Common::length2(wavevectorAt(cascade, at));
         }
     }
 
     return static_cast<float>(std::sqrt(squared));
 }
 
-std::array<osg::Vec2f, Shaders::WAVE_TWIDDLES> waveTwiddles() {
+std::array<glm::vec2, Shaders::WAVE_TWIDDLES> waveTwiddles() {
     constexpr std::size_t quarter = Shaders::WAVE_GRID / 4;
 
-    std::array<osg::Vec2f, Shaders::WAVE_TWIDDLES> twiddles;
+    std::array<glm::vec2, Shaders::WAVE_TWIDDLES> twiddles;
     for (std::size_t k = 0; k < twiddles.size(); ++k) {
         // Past a quarter turn is a quarter turn times `i`, which swaps and negates exactly.
-        const osg::Vec2d near = quarterPhasor(k <= quarter ? k : k - quarter);
-        const osg::Vec2d phasor = k <= quarter ? near : osg::Vec2d(-near.y(), near.x());
-        twiddles[k] = osg::Vec2f(static_cast<float>(phasor.x()), static_cast<float>(phasor.y()));
+        const glm::dvec2 near = quarterPhasor(k <= quarter ? k : k - quarter);
+        const glm::dvec2 phasor = k <= quarter ? near : glm::dvec2(-near.y, near.x);
+        twiddles[k] = glm::vec2(static_cast<float>(phasor.x), static_cast<float>(phasor.y));
     }
     return twiddles;
 }
 
-osg::Vec2f waveAnchor(const SceneOrigin& origin, const osg::Vec2f& heading, const float extent) {
+glm::vec2 waveAnchor(const SceneOrigin& origin, const glm::vec2& heading, const float extent) {
     // `seaLocal`'s turn, in double.
-    const Misc::WorldPosition from = origin.getWorld();
-    const double hx = heading.x();
-    const double hy = heading.y();
-    const osg::Vec2d tiles(
+    const Measures::WorldPosition from = origin.getWorld();
+    const double hx = heading.x;
+    const double hy = heading.y;
+    const glm::dvec2 tiles(
         (hx * from.x() + hy * from.y()) / double{ extent }, (hx * from.y() - hy * from.x()) / double{ extent }
     );
-    return osg::Vec2f(partOfTile(tiles.x()), partOfTile(tiles.y()));
+    return glm::vec2(partOfTile(tiles.x), partOfTile(tiles.y));
 }
 } // namespace Rtx

@@ -9,10 +9,10 @@
 #include <span>
 #include <string_view>
 
+#include <glm/mat4x4.hpp>
 #include <osg/Drawable>
 #include <osg/FrameStamp>
 #include <osg/Matrix>
-#include <osg/Matrixd>
 #include <osg/NodeVisitor>
 #include <osg/Sequence>
 #include <osg/StateSet>
@@ -22,11 +22,12 @@
 #include <osgParticle/ParticleSystem>
 #include <osgParticle/ParticleSystemUpdater>
 
-#include <components/crashcatcher/crashnote.hpp>
-#include <components/misc/result.hpp>
-#include <components/misc/worldposition.hpp>
+#include <components/common/language/result.hpp>
+#include <components/common/math/math.hpp>
+#include <components/convert/convert.hpp>
+#include <components/crashcatcher/notes/crashnote.hpp>
+#include <components/measures/worldposition.hpp>
 #include <components/nifosg/autotransform.hpp>
-#include <components/rtx/common/finite.hpp>
 #include <components/rtx/mirror/reading/billboardfacing.hpp>
 #include <components/rtx/mirror/reading/lightbuilder.hpp>
 #include <components/rtx/mirror/reading/meshreader.hpp>
@@ -101,7 +102,7 @@ public:
     /// @param freezes whether the reference roots this walk meets may be frozen and passed: the world walk's, which
     ///        is the one walked again every frame over the same graph.
     void begin(
-        const osg::Matrixd& root,
+        const glm::dmat4& root,
         const WalkTold& told,
         std::uint32_t traversal,
         std::size_t identity,
@@ -153,7 +154,7 @@ private:
     /// Where the node being visited stands in the world, in the doubles the graph composes it in: what
     /// outlives the frame keeps it so (`WorldTransform`), and what the frame describes anew narrows it about
     /// the scene's origin (`SceneOrigin::about`), each once.
-    osg::Matrixd placed() const { return mHere * mRoot; }
+    glm::dmat4 placed() const { return mRoot * Convert::toGlm(mHere); }
 
     /// Whether `node` jumped, or stands under a node that did: asked of its identity where
     /// the game stamped one, and of nothing while nothing jumped.
@@ -216,7 +217,7 @@ private:
 
     WalkGlows mInside;
 
-    osg::Matrixd mRoot;
+    glm::dmat4 mRoot;
     std::size_t mFrame = 0;
 
     /// The last number this walk posed at, so a caller handing back a stale one is caught.
@@ -276,7 +277,7 @@ SceneExtractor::Traversal::Traversal(SceneExtractor& extractor, const NodeKinds&
 }
 
 void SceneExtractor::Traversal::begin(
-    const osg::Matrixd& root,
+    const glm::dmat4& root,
     const WalkTold& told,
     const std::uint32_t traversal,
     const std::size_t identity,
@@ -443,7 +444,7 @@ void SceneExtractor::Traversal::enterWalked(osg::Node& node, const std::size_t i
         mLampBody = light != nullptr && givesLight(*light);
         mGlowRadius = light != nullptr ? marker->getGlowRadius() : std::nullopt;
         if (mGlowRadius.has_value()) {
-            *mGlowRadius *= placedScale(osg::Matrixf(placed()));
+            *mGlowRadius *= placedScale(glm::mat4(placed()));
         }
     }
     // **A first-person root keeps its subtree whatever is marked inside it**: the rasterizer
@@ -551,7 +552,7 @@ void SceneExtractor::Traversal::enterTransform(osg::Transform& node, const std::
     // under a cull visitor and this walk is none: `computeMatrix` would keep whatever rotation a cull last left,
     // which here is the one the file was authored with.
     if (const auto* billboard = as<NifOsg::AutoTransform>(kind, NodeKind::Billboard, node); billboard != nullptr) {
-        mHere.preMult(facingEye(*billboard, above * mRoot, mEye));
+        mHere.preMult(Convert::toOsg(facingEye(*billboard, mRoot * Convert::toGlm(above), mEye)));
     } else {
         node.computeLocalToWorldMatrix(mHere, this);
     }
@@ -642,7 +643,7 @@ void SceneExtractor::stepClock(double seconds, double step) {
 
 ExtractionStats SceneExtractor::extract(
     const osg::Node& node,
-    const osg::Matrixd& transform,
+    const glm::dmat4& transform,
     std::size_t anchor,
     const WalkTold& told
 ) {
@@ -651,7 +652,7 @@ ExtractionStats SceneExtractor::extract(
 
 ExtractionStats SceneExtractor::extractPrecipitation(
     const osg::Node* fall,
-    const Misc::WorldPosition& eye,
+    const Measures::WorldPosition& eye,
     const std::size_t anchor,
     const WalkTold& told
 ) {
@@ -659,7 +660,7 @@ ExtractionStats SceneExtractor::extractPrecipitation(
         return {};
     }
 
-    return walk(*fall, osg::Matrixd::translate(eye.fromOrigin()), anchor, told, Placed::Falling);
+    return walk(*fall, glm::translate(glm::dmat4(1.0), eye.fromOrigin()), anchor, told, Placed::Falling);
 }
 
 SceneExtractor::WalkGuard::WalkGuard(SceneExtractor& extractor, ExtractionStats& stats, const Placed placed)
@@ -688,7 +689,7 @@ SceneExtractor::WorldWalk::WorldWalk(
 )
     : mExtractor(extractor) {
     mWalking.emplace(mExtractor, mStats, Placed::Standing);
-    mExtractor.openWalk(root, osg::Matrixd::identity(), anchor, told, Walks::World);
+    mExtractor.openWalk(root, glm::dmat4(1.0), anchor, told, Walks::World);
 }
 
 SceneExtractor::WorldWalk::~WorldWalk() {
@@ -706,7 +707,7 @@ ExtractionStats SceneExtractor::WorldWalk::close() {
 
 ExtractionStats SceneExtractor::walk(
     const osg::Node& node,
-    const osg::Matrixd& transform,
+    const glm::dmat4& transform,
     const std::size_t anchor,
     const WalkTold& told,
     const Placed placed
@@ -720,7 +721,7 @@ ExtractionStats SceneExtractor::walk(
 
 void SceneExtractor::openWalk(
     const osg::Node& node,
-    const osg::Matrixd& transform,
+    const glm::dmat4& transform,
     const std::size_t anchor,
     const WalkTold& told,
     const Walks walks
@@ -857,19 +858,19 @@ StateSetAnimator::Animation SceneExtractor::animate(osg::Node& node, const std::
 
 void SceneExtractor::addLight(
     const SceneUtil::LightSource& source,
-    const osg::Matrixd& place,
+    const glm::dmat4& place,
     double simulationTime,
     WalkGlows& glows,
     const InstanceClass owner,
     const std::optional<float> glowRadius
 ) {
-    const osg::Vec3f position = mScene.getOrigin().about(Misc::WorldPosition(place.getTrans()));
+    const glm::vec3 position = mScene.getOrigin().about(Measures::WorldPosition(glm::dvec3(place[3])));
 
     // The recorded colours and this frame's scalars, never the colours the rasterizer draws
     // from (`lightColour`). `LightSource::getEmpty` drops no light: it means the model this light
     // hangs on has no geometry, which is a rasterizer's reason to skip a light, and a `LIGH`
     // whose mesh is empty still burns, as a lamp with no body.
-    const osg::Vec3f colour = lightColour(source, simulationTime);
+    const glm::vec3 colour = lightColour(source, simulationTime);
 
     // The radius the content states, and not the cut-off the rasterizer widened it to: a
     // bolt's is its spell's area, which `ProjectileManager` writes there.
@@ -924,7 +925,7 @@ bool SceneExtractor::addDrawable(
     const osg::Drawable& drawable,
     const std::size_t who,
     const std::span<const Shading> shading,
-    const osg::Matrixd& place,
+    const glm::dmat4& place,
     const InstanceClass what,
     WalkGlows& glows,
     const bool jumped,
@@ -936,7 +937,7 @@ bool SceneExtractor::addDrawable(
     // What the frame describes anew of this drawable — its sprites, its sheet's glow — is described about the
     // scene's origin; a placement keeps the world's place.
     const WorldTransform stands(place);
-    const osg::Matrixf about = mScene.getOrigin().about(stands);
+    const glm::mat4 about = mScene.getOrigin().about(stands);
 
     // Asked before the geometry, because a particle system is an `osg::Drawable` with no
     // triangles in it at all: its sprites *are* the drawing, and they leave here as a run of
@@ -956,7 +957,7 @@ bool SceneExtractor::addDrawable(
     // **A place that is not finite stands nothing**, as a sprite's and a lamp's do not: a NaN
     // in the top level is a structure the trace walks to no answer, every frame it stands. No
     // frozen key, because no resolver met the drawable and a freeze has nothing of it to hold.
-    if (!isFinite(about)) {
+    if (!Common::isFinite(about)) {
         mScene.refusals().refuse(Refused::Mesh, drawable.getName(), "its place is not a finite number");
         return false;
     }

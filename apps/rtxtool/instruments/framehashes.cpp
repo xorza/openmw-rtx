@@ -13,14 +13,14 @@
 #include <string_view>
 #include <utility>
 
+#include <components/common/hash/digestwords.hpp>
+#include <components/common/hash/hashstate.hpp>
 #include <components/crashcatcher/crash.hpp>
+#include <components/crashcatcher/notes/inputerror.hpp>
 #include <components/files/conversion.hpp>
-#include <components/misc/hashstate.hpp>
 #include <components/platform/wholefile.hpp>
-#include <components/rtx/common/error.hpp>
 #include <components/rtx/renderer/framereport.hpp>
 
-#include "digest.hpp"
 #include "numberof.hpp"
 #include "reportfile.hpp"
 
@@ -170,8 +170,8 @@ void describeUnjudged(const FrameHashes::ViewDifference& difference, std::vector
 
 /// The numbers the frame handed the reconstruction, as one column: what a wrong sign on
 /// the jitter or a reset that never clears would move, and nothing in an image would.
-Misc::DigestWords digestHanded(const Rtx::FrameDigest& digest) {
-    Misc::HashState words;
+DigestWords digestHanded(const Rtx::FrameDigest& digest) {
+    HashState words;
     words.add(digest.mJitterX);
     words.add(digest.mJitterY);
     words.add(digest.mFrameDeltaMs);
@@ -200,7 +200,7 @@ std::optional<FrameHashes::Pictured> FrameHashes::picture(const Rtx::FrameResult
 
     assert(finished.mDigest.has_value() && "a frame read back without the digest the same option asks for");
 
-    Misc::HashState digest;
+    HashState digest;
     digest.add(finished.mPixels);
     row->mHash = digest.getWords();
 
@@ -247,16 +247,16 @@ Result<void, std::string> FrameHashes::write(const std::filesystem::path& file) 
     out << headerLine() << '\n';
 
     for (const Frame& held : mFrames) {
-        out << held.mView << ',' << held.mFrame << ',' << Rtx::sUpscaleNames.name(held.mUpscale) << ','
-            << spellDenoised(held.mDenoised) << ',' << spellHash(held.mHash);
-        for (const Misc::DigestWords& column : held.mTraced) {
-            out << ',' << spellHash(column);
+        out << held.mView << ',' << held.mFrame << ',' << Upscaling::sUpscaleNames.name(held.mUpscale) << ','
+            << spellDenoised(held.mDenoised) << ',' << Common::spellHash(held.mHash);
+        for (const DigestWords& column : held.mTraced) {
+            out << ',' << Common::spellHash(column);
         }
-        for (const std::optional<Misc::DigestWords>& image : held.mDenoiser) {
-            out << ',' << (image.has_value() ? spellHash(*image) : std::string(sNotWritten));
+        for (const std::optional<DigestWords>& image : held.mDenoiser) {
+            out << ',' << (image.has_value() ? Common::spellHash(*image) : std::string(sNotWritten));
         }
-        for (const Misc::DigestWords& part : held.mParts) {
-            out << ',' << spellHash(part);
+        for (const DigestWords& part : held.mParts) {
+            out << ',' << Common::spellHash(part);
         }
 
         out << '\n';
@@ -272,7 +272,7 @@ FrameHashes FrameHashes::read(const std::filesystem::path& file) {
     std::string text;
     if (const Result<void, Platform::IoError> read = Platform::readWhole(file, text, Platform::sUnbounded);
         !read.isOk()) {
-        throw Rtx::InputError(
+        throw Crash::InputError(
             "could not read " + Files::pathToUnicodeString(file) + ": " + read.error().mCode.message()
         );
     }
@@ -282,8 +282,9 @@ FrameHashes FrameHashes::read(const std::filesystem::path& file) {
 FrameHashes FrameHashes::parse(std::string text, const std::string_view source) {
     std::istringstream in(std::move(text));
 
-    const auto fail
-        = [&](const std::string& line) { return Rtx::InputError("cannot read " + std::string(source) + ": " + line); };
+    const auto fail = [&](const std::string& line) {
+        return Crash::InputError("cannot read " + std::string(source) + ": " + line);
+    };
 
     std::string line;
 
@@ -294,7 +295,7 @@ FrameHashes FrameHashes::parse(std::string text, const std::string_view source) 
         throw fail(line);
     }
 
-    const auto readHash = [](const std::string_view field, Misc::DigestWords& into) {
+    const auto readHash = [](const std::string_view field, DigestWords& into) {
         if (field.size() != 32) {
             return false;
         }
@@ -342,7 +343,7 @@ FrameHashes FrameHashes::parse(std::string text, const std::string_view source) 
         }
         frame.mFrame = *number;
 
-        const std::optional<Rtx::Upscale> upscale = Rtx::sUpscaleNames.named(fields[2]);
+        const std::optional<Upscaling::Upscale> upscale = Upscaling::sUpscaleNames.named(fields[2]);
         if (!upscale.has_value()) {
             throw fail(line);
         }
@@ -512,7 +513,7 @@ std::vector<FrameHashes::ViewDifference> FrameHashes::against(const FrameHashes&
         // one build are allowed to disagree about it. Where both were denoised, it is the
         // composed frame's.
         const bool pictureMoved = found->mHash != held.mHash;
-        const bool upscaled = Rtx::upscales(found->mUpscale) || Rtx::upscales(held.mUpscale);
+        const bool upscaled = Upscaling::upscales(found->mUpscale) || Upscaling::upscales(held.mUpscale);
         if (pictureMoved && upscaled) {
             difference.mReconstructedDiffering.push_back(held.mFrame);
         } else if (pictureMoved && !denoised) {

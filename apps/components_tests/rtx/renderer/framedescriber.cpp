@@ -4,8 +4,9 @@
 
 #include <gtest/gtest.h>
 
-#include <osg/Matrixd>
-#include <osg/Vec3f>
+#include <glm/ext/matrix_transform.hpp>
+#include <glm/mat4x4.hpp>
+#include <glm/vec3.hpp>
 
 #include <components/rtx/frame/camera.hpp>
 #include <components/rtx/frame/framepast.hpp>
@@ -20,9 +21,8 @@
 namespace Rtx {
 namespace {
 Viewpoint viewpoint() {
-    const osg::Matrixd view = osg::Matrixd::lookAt(
-        osg::Vec3f(0.0f, -10.0f, 2.0f), osg::Vec3f(0.0f, 0.0f, 0.0f), osg::Vec3f(0.0f, 0.0f, 1.0f)
-    );
+    const glm::dmat4 view
+        = glm::lookAt(glm::vec3(0.0f, -10.0f, 2.0f), glm::vec3(0.0f, 0.0f, 0.0f), glm::vec3(0.0f, 0.0f, 1.0f));
     const std::optional<Viewpoint> made = makeCameraFromView(view, 60.0f, 32, 16, 1.0f, 1000.0f);
     EXPECT_TRUE(made.has_value());
     return *made;
@@ -54,7 +54,7 @@ TEST(RtxFrameDescriberTest, aFramesPastIsWhatWasLostSinceTheLastTraceAndIsSpent)
     const std::optional<FrameBefore> before = describer.reprojectingFrom(kept, stated, SceneOrigin());
     ASSERT_TRUE(before.has_value());
     EXPECT_EQ(before->mBlock.mFrame, 7u);
-    EXPECT_EQ(before->mEyeMotion, osg::Vec3f()) << "an eye that stood";
+    EXPECT_EQ(before->mEyeMotion, glm::vec3()) << "an eye that stood";
 
     const FramePast cut = describer.takePast(HistoryLoss::Cut);
     EXPECT_TRUE(cut.mReprojectionLost && cut.mEyeLost);
@@ -88,12 +88,12 @@ TEST(RtxFrameDescriberTest, aFramesPastIsWhatWasLostSinceTheLastTraceAndIsSpent)
 /// it is past the half tile and nearest the corner a tile west, -974,848, which it stands 4,095.25
 /// east of. The blocks' own eyes differ by 8,191.125 and the eye moved 0.875, three up.
 TEST(RtxFrameDescriberTest, theEyesMotionIsTakenInTheWorldAcrossAChangeOfOrigin) {
-    const Misc::WorldPosition before(-970751.875, 98304.0, 100.0);
-    const Misc::WorldPosition after(-970752.75, 98304.0, 103.0);
+    const Measures::WorldPosition before(-970751.875, 98304.0, 100.0);
+    const Measures::WorldPosition after(-970752.75, 98304.0, 103.0);
     const SceneOrigin held = SceneOrigin::nearest(before);
     const SceneOrigin taken = SceneOrigin::nearest(after);
-    ASSERT_EQ(held.getWorld(), Misc::WorldPosition(-966656.0, 98304.0, 0.0));
-    ASSERT_EQ(taken.getWorld(), Misc::WorldPosition(-974848.0, 98304.0, 0.0));
+    ASSERT_EQ(held.getWorld(), Measures::WorldPosition(-966656.0, 98304.0, 0.0));
+    ASSERT_EQ(taken.getWorld(), Measures::WorldPosition(-974848.0, 98304.0, 0.0));
 
     FrameDescriber describer;
     const SkyContent sky;
@@ -103,23 +103,23 @@ TEST(RtxFrameDescriberTest, theEyesMotionIsTakenInTheWorldAcrossAChangeOfOrigin)
 
     request.mView.mEye = before;
     const FrameTraced first = describer.describe(request, held).mTraced;
-    EXPECT_EQ(first.mConstants.mOrigin, osg::Vec3f(-4095.875f, 0.0f, 100.0f));
+    EXPECT_EQ(first.mConstants.mOrigin, glm::vec3(-4095.875f, 0.0f, 100.0f));
     std::ignore = describer.takePast(HistoryLoss::None);
     describer.traced(first.mConstants, first.mConstants, held);
 
     request.mView.mEye = after;
     const FrameTraced second = describer.describe(request, taken).mTraced;
-    EXPECT_EQ(second.mConstants.mOrigin, osg::Vec3f(4095.25f, 0.0f, 103.0f));
+    EXPECT_EQ(second.mConstants.mOrigin, glm::vec3(4095.25f, 0.0f, 103.0f));
 
     const std::optional<FrameBefore> past
         = describer.reprojectingFrom(describer.takePast(HistoryLoss::None), second.mConstants, taken);
     ASSERT_TRUE(past.has_value());
-    EXPECT_EQ(past->mEyeMotion, osg::Vec3f(-0.875f, 0.0f, 3.0f));
+    EXPECT_EQ(past->mEyeMotion, glm::vec3(-0.875f, 0.0f, 3.0f));
     EXPECT_EQ(past->mBlock.mOrigin, first.mConstants.mOrigin) << "the block the frame before was laid about";
 
     // The same blocks said to be about one origin are an eye that came 8,191.125 east.
     EXPECT_EQ(
-        describer.reprojectingFrom(FramePast{}, second.mConstants, held)->mEyeMotion, osg::Vec3f(8191.125f, 0.0f, 3.0f)
+        describer.reprojectingFrom(FramePast{}, second.mConstants, held)->mEyeMotion, glm::vec3(8191.125f, 0.0f, 3.0f)
     );
 }
 
@@ -147,15 +147,15 @@ TEST(RtxFrameDescriberTest, aPictureIsItsViewpointUnderItsOwnLight) {
     options.mClear = { 0.0f, 0.0f, 0.0f, 0.5f };
     options.mRayMask = Shaders::MASK_STATIC;
     options.mLamps = false;
-    options.mLight = PictureLight{ .mDirection = osg::Vec3f(0.0f, 0.0f, 1.0f),
-        .mIrradiance = osg::Vec3f(3.0f, 2.0f, 1.0f),
-        .mAmbient = osg::Vec3f(0.25f, 0.5f, 0.75f) };
+    options.mLight = PictureLight{ .mDirection = glm::vec3(0.0f, 0.0f, 1.0f),
+        .mIrradiance = glm::vec3(3.0f, 2.0f, 1.0f),
+        .mAmbient = glm::vec3(0.25f, 0.5f, 0.75f) };
 
     const Shaders::VisibilityConstants pictured = FrameDescriber::describePicture(viewpoint(), SceneOrigin(), options);
-    const Shaders::SkySource sun = Shaders::sunSource(osg::Vec3f(0.0f, 0.0f, 1.0f), osg::Vec3f(3.0f, 2.0f, 1.0f));
+    const Shaders::SkySource sun = Shaders::sunSource(glm::vec3(0.0f, 0.0f, 1.0f), glm::vec3(3.0f, 2.0f, 1.0f));
     EXPECT_EQ(pictured.mSun.mDirection, sun.mDirection);
     EXPECT_EQ(pictured.mSun.mIrradiance, sun.mIrradiance);
-    EXPECT_EQ(pictured.mAmbient, osg::Vec3f(0.25f, 0.5f, 0.75f));
+    EXPECT_EQ(pictured.mAmbient, glm::vec3(0.25f, 0.5f, 0.75f));
     EXPECT_EQ(pictured.mNoSkyShadows, 1u);
     EXPECT_EQ(pictured.mTransparentBackground, 1u);
     EXPECT_EQ(pictured.mRayMask, Shaders::MASK_STATIC);

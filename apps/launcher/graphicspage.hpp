@@ -5,8 +5,8 @@
 #include <span>
 
 #include <components/dlss/dlss.hpp>
-#include <components/rtx/options/upscale.hpp>
 #include <components/settings/windowmode.hpp>
+#include <components/upscaling/upscaling.hpp>
 
 #include "ui_graphicspage.h"
 
@@ -52,9 +52,9 @@ private:
 
     QVector<QStringList> mResolutionsPerScreen;
 
-    /// What the upscaler box lists, a prefix of `Rtx::sUpscalerMenu`: DLSS where the build has
+    /// What the upscaler box lists, a prefix of `Upscaling::sUpscalerMenu`: DLSS where the build has
     /// it and the machine has an NVIDIA adapter.
-    std::span<const Rtx::UpscalerChoice> mUpscalers;
+    std::span<const Upscaling::UpscalerChoice> mUpscalers;
 
     DlssLibrary::Folders mDlssFolders;
     QNetworkAccessManager* mNetwork = nullptr;

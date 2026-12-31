@@ -19,6 +19,8 @@
 
 #include <MyGUI_ITexture.h>
 #include <SDL3/SDL_video.h>
+#include <glm/gtc/matrix_inverse.hpp>
+#include <glm/vec2.hpp>
 #include <osg/Camera>
 #include <osg/FrameStamp>
 #include <osg/GL>
@@ -32,6 +34,7 @@
 #include <apps/openmw/mwbase/environment.hpp>
 #include <apps/openmw/mwbase/statemanager.hpp>
 #include <apps/openmw/mwrender/ground.hpp>
+#include <apps/openmw/mwrender/loopclock.hpp>
 #include <apps/openmw/mwrender/mapoverlay.hpp>
 #include <apps/openmw/mwrender/offscreenview.hpp>
 #include <apps/openmw/mwrender/rtx/content/contentmodels.hpp>
@@ -51,17 +54,17 @@
 #include <apps/openmw/mwworld/cellstore.hpp>
 #include <apps/openmw/mwworld/esmstore.hpp>
 #include <apps/openmw/mwworld/ptr.hpp>
+#include <components/common/time/clock.hpp>
 #include <components/contentstore/store.hpp>
+#include <components/convert/convert.hpp>
 #include <components/crashcatcher/crash.hpp>
 #include <components/crashcatcher/crashinstall.hpp>
-#include <components/crashcatcher/crashnote.hpp>
+#include <components/crashcatcher/notes/crashnote.hpp>
 #include <components/debug/debuglog.hpp>
 #include <components/esm3/loadcell.hpp>
+#include <components/framing/presentation.hpp>
 #include <components/loadinglistener/loadinglistener.hpp>
 #include <components/loadinglistener/screenwait.hpp>
-#include <components/misc/frameclock.hpp>
-#include <components/misc/jobprogress.hpp>
-#include <components/misc/presentation.hpp>
 #include <components/myguiplatform/myguiplatform.hpp>
 #include <components/myguirtx/rendermanager.hpp>
 #include <components/platform/heap.hpp>
@@ -69,14 +72,13 @@
 #include <components/resource/memoryarbiter.hpp>
 #include <components/resource/resourcesystem.hpp>
 #include <components/resource/scenemanager.hpp>
-#include <components/rtx/common/clock.hpp>
-#include <components/rtx/common/shaderset.hpp>
+#include <components/rtx/base/frameextents.hpp>
+#include <components/rtx/base/shaderset.hpp>
 #include <components/rtx/frame/camera.hpp>
 #include <components/rtx/frame/frameoptions.hpp>
+#include <components/rtx/frame/upscaledframe.hpp>
 #include <components/rtx/mirror/reading/modelderivation.hpp>
 #include <components/rtx/mirror/walk/poseupdate.hpp>
-#include <components/rtx/options/frameextents.hpp>
-#include <components/rtx/options/upscale.hpp>
 #include <components/rtx/preprocess/contentpreprocessor.hpp>
 #include <components/rtx/preprocess/imagederivation.hpp>
 #include <components/rtx/preprocess/texturehands.hpp>
@@ -96,6 +98,8 @@
 #include <components/settings/categories.hpp>
 #include <components/settings/values.hpp>
 #include <components/shader/automaps.hpp>
+#include <components/threads/jobprogress.hpp>
+#include <components/upscaling/upscaling.hpp>
 #include <components/vfs/pathutil.hpp>
 
 #include "rtxsupport.hpp"
@@ -162,7 +166,7 @@ RtxRenderer::RtxRenderer(const RendererSpec& spec, const RtxSetup* const run, co
     constexpr auto smallest = static_cast<std::int32_t>(Rtx::sSmallestFrameSide);
     constexpr auto largest = static_cast<std::int32_t>(Rtx::sLargestFrameSide);
     boundFrame(
-        Misc::FrameBounds{ .mSmallest = osg::Vec2i(smallest, smallest), .mLargest = osg::Vec2i(largest, largest) }
+        Framing::FrameBounds{ .mSmallest = osg::Vec2i(smallest, smallest), .mLargest = osg::Vec2i(largest, largest) }
     );
     presentIn(mWindow.readSize());
     options.mWidth = static_cast<std::uint32_t>(getPresentation().mFrame.x());
@@ -223,7 +227,7 @@ RtxRenderer::RtxRenderer(const RendererSpec& spec, const RtxSetup* const run, co
     );
 }
 
-Rtx::CardAddress RtxRenderer::getCardAddress() const {
+Platform::Gpu::CardAddress RtxRenderer::getCardAddress() const {
     return mRenderer->getCardAddress();
 }
 
@@ -499,7 +503,7 @@ double RtxRenderer::drawViews() {
     const std::chrono::steady_clock::time_point began = std::chrono::steady_clock::now();
     mViews.draw(sWorldViewsPerFrame, getFrameStamp(), mMirror.getRing(), mPictureReleases);
     mMirror.release(mPictureReleases);
-    return Rtx::since(began, std::chrono::steady_clock::now());
+    return Common::millisecondsOf(std::chrono::steady_clock::now() - began);
 }
 
 RtxRenderer::Arrivals RtxRenderer::arrivalsOfRun() const {
@@ -661,7 +665,7 @@ void RtxRenderer::prepareContent(const MWWorld::ESMStore& store, Loading::Listen
                             kept->flushFor(patience), std::numeric_limits<std::uint32_t>::max() - 1
                         ));
                         most = std::max(most, left);
-                        return Misc::JobProgress::of(most - left, most, left == 0);
+                        return Threads::JobProgress::of(most - left, most, left == 0);
                     },
                 .mQuits = quits }
         );
@@ -682,9 +686,9 @@ void RtxRenderer::standWhole(
     const Crash::NoteScope noted("standing the world whole around where the cells changed");
 
     // The eye where the change stands it, turned as the camera is.
-    osg::Matrixd eye = osg::Matrixd::inverse(getCamera().getViewMatrix());
-    eye.setTrans(changed.mPosition.fromOrigin());
-    const osg::Matrixd view = osg::Matrixd::inverse(eye);
+    glm::dmat4 eye = glm::affineInverse(Convert::toGlm(getCamera().getViewMatrix()));
+    eye[3] = glm::dvec4(changed.mPosition.fromOrigin(), 1.0);
+    const glm::dmat4 view = glm::affineInverse(eye);
 
     // **A change that waits for what is near alone** asks nothing of the hand-over: the distant geometry arriving
     // behind it extends every one, which it would wait out.
@@ -764,7 +768,7 @@ void RtxRenderer::standWhole(
     }
 }
 
-void RtxRenderer::coverFrame(const SceneFrame& frame, const osg::Matrixd& view, FrameReport& report) {
+void RtxRenderer::coverFrame(const SceneFrame& frame, const glm::dmat4& view, FrameReport& report) {
     mPhase.step(Phase::Walking, Phase::Between);
 
     openResidency(arrivalsOfRun(), std::chrono::duration<double>(getLoopClock().getStep()));
@@ -869,7 +873,7 @@ std::string_view RtxRenderer::setLiveShaderReload(bool /*enabled*/) noexcept {
     return sKernelsCompiledIn;
 }
 
-std::span<const Rtx::UpscalerChoice> RtxRenderer::getUpscalers() const noexcept {
+std::span<const Upscaling::UpscalerChoice> RtxRenderer::getUpscalers() const noexcept {
     return mRenderer->getUpscalers();
 }
 
@@ -995,7 +999,7 @@ void RtxRenderer::drawFrame(const SceneFrame& frame, const AsideSpan& aside) {
 
     // Where the eye stands, as the update traversal settled it on the camera this renderer
     // adopted: read here, at the one moment it is this frame's.
-    const osg::Matrixd view = getCamera().getViewMatrix();
+    const glm::dmat4 view = Convert::toGlm(getCamera().getViewMatrix());
 
     // The benchmark's `walk ms` row means the whole mirror: the walk and the sweep behind it.
     {
@@ -1003,7 +1007,7 @@ void RtxRenderer::drawFrame(const SceneFrame& frame, const AsideSpan& aside) {
 
         const std::chrono::steady_clock::time_point walked = std::chrono::steady_clock::now();
         mWalked.mFound = mMirror.mirror(frame, view);
-        report.mSpend.at(Rtx::Timing::Walk) = Rtx::since(walked, std::chrono::steady_clock::now());
+        report.mSpend.at(Rtx::Timing::Walk) = Common::millisecondsOf(std::chrono::steady_clock::now() - walked);
         report.mSpend.at(Rtx::Timing::Preprocess) = mWalked.mFound.mPreprocessed.mOnFrame.getMs();
 
         // The same graph again, which should add nothing; only a run that asked pays for the largest cost
@@ -1053,7 +1057,7 @@ void RtxRenderer::drawFrame(const SceneFrame& frame, const AsideSpan& aside) {
     leaveWorldFrame(report.mSpend);
 }
 
-bool RtxRenderer::traceWorld(const SceneFrame& frame, const osg::Matrixd& view, FrameReport& report) {
+bool RtxRenderer::traceWorld(const SceneFrame& frame, const glm::dmat4& view, FrameReport& report) {
     if (mMirror.getScene().placements().getCounts().mPlaced == 0) {
         return false;
     }
@@ -1107,7 +1111,7 @@ void RtxRenderer::finishBehind(FrameReport& report) {
     // and destroys what that frame last read. The wait is this frame's whichever frame it waited for.
     const std::chrono::steady_clock::time_point finishing = std::chrono::steady_clock::now();
     report.mResult = mRenderer->collectFrame();
-    report.mSpend.at(Rtx::Timing::Finish) = Rtx::since(finishing, std::chrono::steady_clock::now());
+    report.mSpend.at(Rtx::Timing::Finish) = Common::millisecondsOf(std::chrono::steady_clock::now() - finishing);
     report.mSpend.at(Rtx::Timing::Wait) = report.mResult.has_value() ? report.mResult->mWaitMs : 0.0;
 }
 
@@ -1115,7 +1119,7 @@ void RtxRenderer::handOver(const SceneFrame& frame, FrameReport& report) {
     // Placed, appended or rebuilt: the decision is the harness's too, written once (`Rtx::handScene`).
     const std::chrono::steady_clock::time_point handing = std::chrono::steady_clock::now();
     const Rtx::SceneUpload handed = mMirror.hand(*mRenderer, *mResidency, mContent.getHands(), report.mSpend);
-    report.mSpend.at(Rtx::Timing::Place) = Rtx::since(handing, std::chrono::steady_clock::now());
+    report.mSpend.at(Rtx::Timing::Place) = Common::millisecondsOf(std::chrono::steady_clock::now() - handing);
     report.mUpload = handed;
     report.mCellsToStand = mMirror.getRing().getCellsToStand();
     report.mResidency = mResidency->getReport();
@@ -1134,7 +1138,7 @@ void RtxRenderer::handOver(const SceneFrame& frame, FrameReport& report) {
     }
 }
 
-std::optional<Rtx::FrameRequest> RtxRenderer::describeTrace(const SceneFrame& frame, const osg::Matrixd& view) {
+std::optional<Rtx::FrameRequest> RtxRenderer::describeTrace(const SceneFrame& frame, const glm::dmat4& view) {
     const std::optional<Rtx::Viewpoint> camera = mEyeReader.read(frame.mEye, view, mRenderer->getExtents());
     if (!camera.has_value()) {
         return std::nullopt;
@@ -1209,7 +1213,7 @@ void RtxRenderer::trace(const SceneFrame& frame, Rtx::FrameRequest request, Fram
     report.mConstants = traced.mConstants;
     report.mAir = Rtx::AirClock{ .mSky = mSky.getClock(), .mCarried = traced.mCarried };
 
-    report.mSpend.at(Rtx::Timing::Trace) = Rtx::since(tracing, std::chrono::steady_clock::now());
+    report.mSpend.at(Rtx::Timing::Trace) = Common::millisecondsOf(std::chrono::steady_clock::now() - tracing);
 
     report.mWalked = mWalked;
     report.mHeldAtCrossing = std::exchange(mHeldAtCrossing, std::nullopt);

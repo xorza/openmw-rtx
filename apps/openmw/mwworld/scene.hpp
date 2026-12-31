@@ -10,7 +10,7 @@
 #include <osg/Vec4i>
 
 #include <components/esm/exteriorcelllocation.hpp>
-#include <components/misc/constants.hpp>
+#include <components/measures/constants.hpp>
 
 #include "lowestpoints.hpp"
 #include "positioncellgrid.hpp"
@@ -20,7 +20,7 @@ namespace osg {
 class Vec3f;
 }
 
-namespace Misc {
+namespace Debug {
 class FrameStats;
 }
 
@@ -210,6 +210,6 @@ public:
     void testExteriorCells();
     void testInteriorCells();
 
-    void reportStats(std::uint32_t frameNumber, Misc::FrameStats& stats) const;
+    void reportStats(std::uint32_t frameNumber, Debug::FrameStats& stats) const;
 };
 } // namespace MWWorld

@@ -11,7 +11,7 @@
 #include <components/rtxvulkan/device/memory/buffer.hpp>
 #include <components/rtxvulkan/device/memory/image.hpp>
 
-namespace Rtx {
+namespace RtxVulkan {
 class CommandPool;
 
 /// Where a batch put an upload's bytes: the buffer holding them, and how far into it they
@@ -173,4 +173,4 @@ template <class T>
 Buffer uploadBuffer(Batch& batch, std::span<const T> data, VkBufferUsageFlags usage, std::string_view name) {
     return uploadBuffer(batch, std::as_bytes(data), usage, name);
 }
-} // namespace Rtx
+} // namespace RtxVulkan

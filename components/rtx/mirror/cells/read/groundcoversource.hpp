@@ -3,7 +3,7 @@
 #include <memory>
 #include <vector>
 
-#include <osg/Vec2i>
+#include <glm/vec2.hpp>
 
 #include <components/esm/refid.hpp>
 #include <components/terrain/objectstorage.hpp>
@@ -27,7 +27,7 @@ public:
     /// Appends the references of the exterior cell at `cell` the density keeps, in the order of
     /// their numbers, read with the `collector` the caller had made.
     virtual void collect(
-        const osg::Vec2i& cell,
+        const glm::ivec2& cell,
         Terrain::RefCollector& collector,
         std::vector<Terrain::PagedCellRef>& into
     ) const = 0;

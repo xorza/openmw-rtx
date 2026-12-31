@@ -8,20 +8,20 @@
 #include <string>
 #include <vector>
 
-#include <components/misc/jobprogress.hpp>
-#include <components/rtx/common/cardaddress.hpp>
-#include <components/rtx/common/index.hpp>
+#include <components/common/containers/rowindex.hpp>
+#include <components/platform/cardaddress.hpp>
+#include <components/rtx/base/frameextents.hpp>
 #include <components/rtx/frame/frameoptions.hpp>
 #include <components/rtx/frame/framepast.hpp>
 #include <components/rtx/frame/lampchanges.hpp>
 #include <components/rtx/frame/reconstruction.hpp>
 #include <components/rtx/frame/renderprofile.hpp>
+#include <components/rtx/frame/upscaledframe.hpp>
+#include <components/rtx/gui/guirenderer.hpp>
+#include <components/rtx/gui/guislot.hpp>
 #include <components/rtx/image/texturedata.hpp>
-#include <components/rtx/options/frameextents.hpp>
-#include <components/rtx/options/upscale.hpp>
 #include <components/rtx/renderer/framedescriber.hpp>
 #include <components/rtx/renderer/framereport.hpp>
-#include <components/rtx/renderer/guirenderer.hpp>
 #include <components/rtx/renderer/memoryreport.hpp>
 #include <components/rtx/renderer/renderer.hpp>
 #include <components/rtx/renderer/rendereroptions.hpp>
@@ -50,25 +50,27 @@
 #include <components/rtxvulkan/trace/tracepasses.hpp>
 #include <components/rtxvulkan/upscale/upscaler.hpp>
 #include <components/rtxvulkan/upscale/upscalerhost.hpp>
+#include <components/threads/jobprogress.hpp>
+#include <components/upscaling/upscaling.hpp>
 
 #include "framering.hpp"
 #include "frametracer.hpp"
 #include "picturetracer.hpp"
 
-namespace Rtx::Testing {
+namespace RtxVulkan::Testing {
 class RendererProbe;
 }
 
-namespace Rtx {
+namespace RtxVulkan {
 class Presenter;
 class Surface;
 
 /// `Renderer` over Vulkan.
-class VulkanRenderer final : public Renderer {
+class VulkanRenderer final : public Rtx::Renderer {
 public:
     /// Throws `Unsupported` where this machine cannot run it and `DeviceError` where the device
     /// failed. `createVulkanRenderer` is how a host makes one.
-    explicit VulkanRenderer(const RendererOptions& options);
+    explicit VulkanRenderer(const Rtx::RendererOptions& options);
     ~VulkanRenderer() override;
 
     /// Pinned: its passes hold references to its device and to one another.
@@ -79,32 +81,36 @@ public:
 
     std::string describeCard() const override { return mDevice.getLogical().getPhysicalDevice().describeCard(); }
 
-    CardAddress getCardAddress() const override;
+    Platform::Gpu::CardAddress getCardAddress() const override;
     bool isValidating() const override;
 
-    ArenaIndex arenaOf(SlotKind kind) const override;
-    std::optional<ContentPrice> priceImage(const ImageShape& shape) const override;
-    ContentPrice priceStructure(const StructureShape& shape) const override;
-    ContentBudget openFrame(DeviceEvents& events) override;
-    DeviceEpoch handOver(SceneSlot slot, const SceneDesc& scene, std::span<const ResidencyOp> ops) override;
-    DeviceEpoch retireEpoch() const override;
-    void acquireBlock(BlockIndex block, ArenaIndex arena, std::uint64_t bytes) override;
-    void releaseBlock(BlockIndex block) override;
+    Rtx::ArenaIndex arenaOf(Rtx::SlotKind kind) const override;
+    std::optional<Rtx::ContentPrice> priceImage(const Rtx::ImageShape& shape) const override;
+    Rtx::ContentPrice priceStructure(const Rtx::StructureShape& shape) const override;
+    Rtx::ContentBudget openFrame(Rtx::DeviceEvents& events) override;
+    Rtx::DeviceEpoch handOver(
+        Rtx::SceneSlot slot,
+        const Rtx::SceneDesc& scene,
+        std::span<const Rtx::ResidencyOp> ops
+    ) override;
+    Rtx::DeviceEpoch retireEpoch() const override;
+    void acquireBlock(Rtx::BlockIndex block, Rtx::ArenaIndex arena, std::uint64_t bytes) override;
+    void releaseBlock(Rtx::BlockIndex block) override;
     void awaitBlocks() override;
-    void standScene(SceneSlot slot, const SceneDesc& scene) override;
-    SceneHeld describeHeld(SceneSlot slot) const override;
-    SceneStats getSceneStats() const override;
-    MemoryReport getMemoryReport() const override;
-    DeviceTraffic getTraffic() const override;
-    MemoryPrices priceMemory() const override;
-    std::vector<CopyRate> measureCopies() override;
+    void standScene(Rtx::SceneSlot slot, const Rtx::SceneDesc& scene) override;
+    Rtx::SceneHeld describeHeld(Rtx::SceneSlot slot) const override;
+    Rtx::SceneStats getSceneStats() const override;
+    Rtx::MemoryReport getMemoryReport() const override;
+    Rtx::DeviceTraffic getTraffic() const override;
+    Rtx::MemoryPrices priceMemory() const override;
+    std::vector<Rtx::CopyRate> measureCopies() override;
     std::optional<std::uint64_t> getSystemHeld() const override;
     void setSystemBound(std::optional<std::uint64_t> bound) override;
     void resize(std::uint32_t width, std::uint32_t height) override;
     void showIn(std::uint32_t width, std::uint32_t height) override;
-    void setUpscale(Upscale upscale) override;
+    void setUpscale(Upscaling::Upscale upscale) override;
 
-    void setVerticalSync(VerticalSync mode) override;
+    void setVerticalSync(Rtx::VerticalSync mode) override;
     void setAnisotropy(std::uint32_t anisotropy) override;
     void setGamma(float gamma) override;
     void setHdr(bool hdr) override;
@@ -112,44 +118,44 @@ public:
     void setIndirectLighting(bool traced) override;
     void setBounceRays(std::uint32_t rays) override;
     void skipFrame() override;
-    FrameExtents getExtents() const override;
+    Rtx::FrameExtents getExtents() const override;
 
-    const RenderProfile& getProfile() const override { return mProfile; }
+    const Rtx::RenderProfile& getProfile() const override { return mProfile; }
 
-    std::span<const UpscalerChoice> getUpscalers() const override { return mUpscalers; }
+    std::span<const Upscaling::UpscalerChoice> getUpscalers() const override { return mUpscalers; }
 
-    UpscalerInput getUpscalerInput() const override { return mUpscaler.getInput(); }
+    Rtx::UpscalerInput getUpscalerInput() const override { return mUpscaler.getInput(); }
 
-    Misc::JobProgress awaitKernels(KernelSet set, std::chrono::milliseconds patience) override;
-    FrameTraced renderFrame(const FrameRequest& request) override;
-    void holdAir(const AirClock& air) override;
+    Threads::JobProgress awaitKernels(Rtx::KernelSet set, std::chrono::milliseconds patience) override;
+    Rtx::FrameTraced renderFrame(const Rtx::FrameRequest& request) override;
+    void holdAir(const Rtx::AirClock& air) override;
     std::uint64_t getFrameCount() const override;
-    std::optional<FrameResult> finishFrame() override;
-    std::optional<FrameResult> collectFrame() override;
+    std::optional<Rtx::FrameResult> finishFrame() override;
+    std::optional<Rtx::FrameResult> collectFrame() override;
     void presentFrame() override;
     void awaitPresented() override;
 
-    SceneSlot addViewScene() override;
+    Rtx::SceneSlot addViewScene() override;
     void reservePicture(std::uint32_t width, std::uint32_t height) override;
-    void dropViewScene(SceneSlot scene) override;
+    void dropViewScene(Rtx::SceneSlot scene) override;
 
-    GuiSlot addGuiTexture(std::uint32_t width, std::uint32_t height) override;
-    std::span<std::uint8_t> lendGuiTexture(GuiSlot texture, const GuiRegion& region) override;
-    void sendGuiTexture(GuiSlot texture) override;
-    void dropGuiTexture(GuiSlot texture) override;
-    void drawGui(std::span<const GuiVertex> vertices, std::span<const GuiBatch> batches) override;
+    Rtx::GuiSlot addGuiTexture(std::uint32_t width, std::uint32_t height) override;
+    std::span<std::uint8_t> lendGuiTexture(Rtx::GuiSlot texture, const Rtx::GuiRegion& region) override;
+    void sendGuiTexture(Rtx::GuiSlot texture) override;
+    void dropGuiTexture(Rtx::GuiSlot texture) override;
+    void drawGui(std::span<const Rtx::GuiVertex> vertices, std::span<const Rtx::GuiBatch> batches) override;
     bool traceGuiTexture(
-        GuiSlot texture,
-        SceneSlot scene,
-        const Viewpoint& view,
-        const GuiTraceOptions& options
+        Rtx::GuiSlot texture,
+        Rtx::SceneSlot scene,
+        const Rtx::Viewpoint& view,
+        const Rtx::GuiTraceOptions& options
     ) override;
-    bool takeGuiCopy(GuiSlot texture, std::span<std::uint8_t> into) override;
+    bool takeGuiCopy(Rtx::GuiSlot texture, std::span<std::uint8_t> into) override;
     void finishGuiTraces() override;
     void readPixels(std::vector<std::uint8_t>& pixels) override;
     void readShownPixels(std::vector<std::uint8_t>& pixels) override;
     void readDeepPixels(std::vector<std::uint16_t>& samples) override;
-    std::optional<NotFiniteFrame> takeNotFiniteFrame() override;
+    std::optional<Rtx::NotFiniteFrame> takeNotFiniteFrame() override;
 
 private:
     /// What a test asks of this backend and a game never does, defined in the test tree, so
@@ -160,18 +166,18 @@ private:
     /// the world, and what a test of one field traces directly. Every field `sampleFrame` writes is
     /// left at nought.
     void traceFrame(
-        const Shaders::VisibilityConstants& camera,
-        const FrameOptions& options,
-        const WorldOptions& described = {}
+        const Rtx::Shaders::VisibilityConstants& camera,
+        const Rtx::FrameOptions& options,
+        const Rtx::WorldOptions& described = {}
     );
 
     /// The same, for a picture inside the interface, from a block the viewpoint's
     /// `traceGuiTexture` lays its options over.
     bool tracePicture(
-        GuiSlot texture,
-        SceneSlot scene,
-        const Shaders::VisibilityConstants& camera,
-        const GuiTraceOptions& options
+        Rtx::GuiSlot texture,
+        Rtx::SceneSlot scene,
+        const Rtx::Shaders::VisibilityConstants& camera,
+        const Rtx::GuiTraceOptions& options
     );
 
     /// @param width, height what the frame is presented at. What it is traced at is the
@@ -196,7 +202,7 @@ private:
 
     /// The same scene with its instances and lights somewhere else and its actors in a new pose: rebuilds only what
     /// says where things are, plus the structure of each mesh `getDeformed` names. The last part of a hand-over.
-    void place(SceneSlot slot, const SceneDesc& scene);
+    void place(Rtx::SceneSlot slot, const Rtx::SceneDesc& scene);
 
     /// The one way the queue is emptied: everything given to it and everything waiting finished,
     /// everything buried let go. The order is load-bearing — the interface's batch and the deferred
@@ -208,7 +214,7 @@ private:
     /// Whether a frame is upscaled, which is the mode alone: the upscaler's pipelines are built
     /// with the renderer whatever the mode, and `createTargets` makes its images where a mode
     /// upscales and lets them go where it does not.
-    bool upscaling() const { return upscales(mProfile.mUpscale); }
+    bool upscaling() const { return Upscaling::upscales(mProfile.mUpscale); }
 
     // Declaration order is destruction order reversed, and everything below the device is built
     // on it.
@@ -229,9 +235,9 @@ private:
     /// so the mode and not this says whether a frame is upscaled.
     Upscaler mUpscaler;
 
-    /// `getUpscalers`' answer, a prefix of `sUpscalerMenu`: DLSS where it runs or was not tried and
+    /// `getUpscalers`' answer, a prefix of `Upscaling::sUpscalerMenu`: DLSS where it runs or was not tried and
     /// every fact for it holds (`offersDlss`).
-    std::span<const UpscalerChoice> mUpscalers;
+    std::span<const Upscaling::UpscalerChoice> mUpscalers;
 
     /// Whether the frame this builds counts for the host. `RendererOptions::mReporting` says why
     /// the game's does not.
@@ -250,7 +256,7 @@ private:
     /// What the run decided once, read where each knob is used. `mUpscale` is a setting and not a frame
     /// option because `setUpscale` rebuilds every target; what a frame carries (the reconstruction
     /// request, the exposure, the sample) is read off its own blocks instead.
-    RenderProfile mProfile;
+    Rtx::RenderProfile mProfile;
 
     /// One over `mProfile.mGamma`, which the display curve is handed: worked out where the
     /// gamma is set rather than on every frame.
@@ -294,7 +300,7 @@ private:
     /// What each frame is described with and carries to the next: the air's drift, what this
     /// renderer's own events cost the next traced frame — a new extent, a new world, the first
     /// frame of all — and the camera the last frame was traced with.
-    FrameDescriber mDescriber;
+    Rtx::FrameDescriber mDescriber;
 
     /// Everything between a finished trace and a target, for the frame and for every picture
     /// inside the interface.
@@ -304,7 +310,7 @@ private:
 
     /// The world's lamps as each placement left them, and as the last frame was traced under: what the
     /// bounce's history is dropped by where a lamp moved.
-    LampChanges mLampChanges;
+    Rtx::LampChanges mLampChanges;
 
     /// After the passes above, which every scene holds by reference.
     SceneSlots mScenes;
@@ -324,7 +330,7 @@ private:
     VkExtent2D mPictureRoom{ .width = 0, .height = 0 };
 
     /// `RunProfile::mReservedUpscales`, which `createTargets` reserves the frame's room for.
-    std::vector<Upscale> mReservedUpscales;
+    std::vector<Upscaling::Upscale> mReservedUpscales;
 
     /// Null where nothing asked for a window. After `mTarget`, so it is destroyed before it:
     /// its command buffers blit out of the image, and its destructor waits for the device to
@@ -332,4 +338,4 @@ private:
     /// names an image before the image goes.
     std::unique_ptr<Presenter> mPresenter;
 };
-} // namespace Rtx
+} // namespace RtxVulkan

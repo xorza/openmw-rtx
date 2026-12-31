@@ -18,7 +18,7 @@
 #include <apps/openmw/mwworld/esmstore.hpp>
 #include <components/esm3/loadclas.hpp>
 #include <components/lua/luastate.hpp>
-#include <components/misc/resourcehelpers.hpp>
+#include <components/resource/resourcehelpers.hpp>
 
 #include "context.hpp"
 #include "localscripts.hpp"
@@ -573,7 +573,8 @@ void setSkillGainFromTable(ESM::Skill& skill, const sol::object& value) {
         const std::size_t length = table.size();
         skill.mData.mUseValue.fill(0.f);
         for (std::size_t i = 0; i < skill.mData.mUseValue.size() && i < length; ++i) {
-            skill.mData.mUseValue[i] = table.get<Misc::FiniteFloat>(LuaUtil::toLuaIndex(static_cast<std::int64_t>(i)));
+            skill.mData.mUseValue[i]
+                = table.get<LuaUtil::FiniteFloat>(LuaUtil::toLuaIndex(static_cast<std::int64_t>(i)));
         }
     }
 }
@@ -631,7 +632,7 @@ void addSkillType(sol::state_view& lua, std::string_view name) {
             return values[index - 1];
         };
         gainT[sol::meta_function::new_index]
-            = [](MutableSkillGain& array, std::uint32_t index, Misc::FiniteFloat value) {
+            = [](MutableSkillGain& array, std::uint32_t index, LuaUtil::FiniteFloat value) {
                   auto& values = array.find();
                   if (index == 0 || index > values.size()) {
                       throw std::runtime_error("index out of range");
@@ -844,7 +845,7 @@ ESM::Attribute tableToAttribute(const sol::table& rec) {
         attribute.mName = rec["name"];
     }
     if (rec["werewolfValue"] != sol::nil) {
-        attribute.mWerewolfValue = rec["werewolfValue"].get<Misc::FiniteFloat>();
+        attribute.mWerewolfValue = rec["werewolfValue"].get<LuaUtil::FiniteFloat>();
     }
     return attribute;
 }
@@ -865,7 +866,7 @@ ESM::Skill tableToSkill(const sol::table& rec) {
         skill.mIcon = rec["icon"].get<std::string_view>();
     }
     if (rec["werewolfValue"] != sol::nil) {
-        skill.mWerewolfValue = rec["werewolfValue"].get<Misc::FiniteFloat>();
+        skill.mWerewolfValue = rec["werewolfValue"].get<LuaUtil::FiniteFloat>();
     }
     if (rec["attribute"] != sol::nil) {
         skill.mData.mAttribute = ESM::RefId::deserializeText(rec["attribute"].get<std::string_view>());

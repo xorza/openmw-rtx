@@ -7,7 +7,7 @@
 
 #include <gtest/gtest.h>
 
-#include <osg/Vec3f>
+#include <glm/vec3.hpp>
 #include <volk.h>
 
 #include <apps/components_tests/rtxvulkan/support/device/harness.hpp>
@@ -33,7 +33,7 @@
 #include <components/rtxvulkan/texture/texturearrival.hpp>
 #include <components/rtxvulkan/texture/texturepasses.hpp>
 
-namespace Rtx {
+namespace RtxVulkan {
 namespace {
 /// Greys from a dark one to a lamp's, and one past any display's peak.
 constexpr std::array sGreys{ 0.05f, 0.3f, 1.0f, 3.0f, 40.0f };
@@ -67,7 +67,8 @@ struct RtxTonePassTest : Testing::DeviceTest {
         const Buffer exposure = Testing::hostWritten(getPool(), std::span<const float>(&one, 1), storage);
         const Buffer sun = Testing::hostWritten(getPool(), std::span<const float>(&one, 1), storage);
         const Buffer noise = Testing::hostWritten(
-            getPool(), std::span<const std::uint32_t>(sBlueNoise), storage | VK_BUFFER_USAGE_SHADER_DEVICE_ADDRESS_BIT
+            getPool(), std::span<const std::uint32_t>(Rtx::sBlueNoise),
+            storage | VK_BUFFER_USAGE_SHADER_DEVICE_ADDRESS_BIT
         );
 
         const TexturePasses passes(device);
@@ -88,8 +89,8 @@ struct RtxTonePassTest : Testing::DeviceTest {
         constants.mBackdrop = Shaders::BACKDROP_STARS;
         constants.mCamera.mWidth = extent.width;
         constants.mCamera.mHeight = extent.height;
-        constants.mStars.mTexture = Shaders::NO_TEXTURE;
-        constants.mGlareColour = osg::Vec3f(1.0f, 1.0f, 1.0f);
+        constants.mStars.mTexture = Rtx::Shaders::NO_TEXTURE;
+        constants.mGlareColour = glm::vec3(1.0f, 1.0f, 1.0f);
         constants.mGlareAmount = asked.mGlare;
         constants.mInverseGamma = asked.mInverseGamma;
         constants.mHeadroom = asked.mHeadroom;
@@ -122,8 +123,8 @@ struct RtxTonePassTest : Testing::DeviceTest {
 
     /// The display value `grey` owes under `headroom`: the grade, the curve, and the encoding past white.
     static float owed(const float grey, const float headroom) {
-        const float graded = grey * Shaders::contrastScale(grey, Shaders::TONE_CONTRAST);
-        return Shaders::encodeSrgb(Shaders::toneMapGrey(graded, headroom));
+        const float graded = grey * Rtx::Shaders::contrastScale(grey, Rtx::Shaders::TONE_CONTRAST);
+        return Rtx::Shaders::encodeSrgb(Rtx::Shaders::toneMapGrey(graded, headroom));
     }
 };
 
@@ -135,7 +136,7 @@ TEST_F(RtxTonePassTest, lightRisesOverWhiteUnderTheHeadroom) {
         ASSERT_EQ(reds.size(), sGreys.size());
         for (std::size_t at = 0; at < sGreys.size(); ++at) {
             EXPECT_NEAR(reds[at], owed(sGreys[at], headroom), 2.0e-3f) << sGreys[at] << " at " << headroom;
-            EXPECT_LE(reds[at], Shaders::encodeSrgb(headroom));
+            EXPECT_LE(reds[at], Rtx::Shaders::encodeSrgb(headroom));
         }
     }
     EXPECT_EQ(shown({ .mHeadroom = 5.0f })[0], shown({ .mHeadroom = 1.0f })[0]);
@@ -155,4 +156,4 @@ TEST_F(RtxTonePassTest, theGlareAndTheGammaEndAtWhite) {
     EXPECT_NEAR(lifted[4], owed(sGreys[4], 5.0f), 2.0e-3f) << "the gamma moved a light over white";
 }
 } // namespace
-} // namespace Rtx
+} // namespace RtxVulkan

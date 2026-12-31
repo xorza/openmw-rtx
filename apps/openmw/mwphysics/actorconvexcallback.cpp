@@ -4,7 +4,7 @@
 
 #include <BulletCollision/CollisionDispatch/btCollisionObject.h>
 
-#include <components/misc/convert.hpp>
+#include <components/convert/convert.hpp>
 
 #include "collisiontype.hpp"
 #include "contacttestwrapper.h"
@@ -54,9 +54,9 @@ btScalar ActorConvexCallback::addSingleResult(
         );
 
         if (isOverlapping.mOverlapping) {
-            auto originA = Misc::Convert::toOsg(mMe->getWorldTransform().getOrigin());
-            auto originB = Misc::Convert::toOsg(convexResult.m_hitCollisionObject->getWorldTransform().getOrigin());
-            osg::Vec3f motion = Misc::Convert::toOsg(mMotion);
+            auto originA = Convert::toOsg(mMe->getWorldTransform().getOrigin());
+            auto originB = Convert::toOsg(convexResult.m_hitCollisionObject->getWorldTransform().getOrigin());
+            osg::Vec3f motion = Convert::toOsg(mMotion);
             osg::Vec3f normal = (originA - originB);
             normal.z() = 0;
             normal.normalize();
@@ -67,7 +67,7 @@ btScalar ActorConvexCallback::addSingleResult(
             // couldn't figure it out. Possibly a stair stepping or ground ejection bug.
             if (normal * motion > 0.0f) {
                 convexResult.m_hitFraction = 0.0f;
-                convexResult.m_hitNormalLocal = Misc::Convert::toBullet(normal);
+                convexResult.m_hitNormalLocal = Convert::toBullet(normal);
                 return ClosestConvexResultCallback::addSingleResult(convexResult, true);
             }
             return 1;

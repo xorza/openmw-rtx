@@ -27,6 +27,7 @@
 
 #include <apps/openmw/mwrender/framesaside.hpp>
 #include <apps/openmw/mwrender/ground.hpp>
+#include <apps/openmw/mwrender/loopclock.hpp>
 #include <apps/openmw/mwrender/mapoverlay.hpp>
 #include <apps/openmw/mwrender/offscreenview.hpp>
 #include <apps/openmw/mwrender/renderer.hpp>
@@ -36,15 +37,15 @@
 #include <apps/openmw/mwrender/rtx/rtxstart.hpp>
 #include <apps/openmw/mwrender/vismask.hpp>
 #include <apps/openmw_tests/settingscope.hpp>
-#include <components/misc/frameclock.hpp>
+#include <components/crashcatcher/notes/inputerror.hpp>
 #include <components/myguiplatform/myguiplatform.hpp>
 #include <components/resource/resourcesystem.hpp>
-#include <components/rtx/common/error.hpp>
-#include <components/rtx/options/upscale.hpp>
+#include <components/rtx/base/error.hpp>
 #include <components/sceneutil/unrefqueue.hpp>
 #include <components/sdlutil/vsyncmode.hpp>
 #include <components/settings/categories.hpp>
 #include <components/settings/values.hpp>
+#include <components/upscaling/upscaling.hpp>
 #include <components/vfs/pathutil.hpp>
 
 namespace MWRender {
@@ -63,7 +64,7 @@ constexpr RenderSupport sSupport(sDeclared, sDeclaredModes);
 class RecordingRenderer final : public Renderer {
 public:
     /// Paced by `clock`, which outlives it, at `frameRateLimit`, nought for none.
-    explicit RecordingRenderer(Misc::LoopClock& clock, const float frameRateLimit = 0.0f)
+    explicit RecordingRenderer(MWRender::LoopClock& clock, const float frameRateLimit = 0.0f)
         : Renderer(RendererSpec{ .mClock = clock, .mFrameRateLimit = frameRateLimit }) {}
 
     /// Whether the world was to be drawn, at each `applyWorldShown`.
@@ -129,7 +130,9 @@ public:
 
     const RenderSupport& support() const override { return sSupport; }
 
-    std::span<const Rtx::UpscalerChoice> getUpscalers() const override { return Rtx::offeredUpscalers(false); }
+    std::span<const Upscaling::UpscalerChoice> getUpscalers() const override {
+        return Upscaling::offeredUpscalers(false);
+    }
 
     bool offersHdr() const override { return false; }
 
@@ -178,7 +181,7 @@ TEST(RendererTest, aRendererIsHandedTheChangedSettingsItsDeclarationHonours) {
         "Wireframe Rendering -> not available under this renderer: no wireframe here"
     ) << "what the console says in place of a state";
 
-    Misc::LoopClock wall;
+    MWRender::LoopClock wall;
     RecordingRenderer renderer(wall);
     renderer.processChangedSettings(
         { { "Water", "refraction" }, { "Water", "shader" }, { "RTX", "upscale" }, { "Camera", "field of view" } }
@@ -199,7 +202,7 @@ TEST(RendererTest, aRendererIsHandedTheChangedSettingsItsDeclarationHonours) {
 TEST(RendererTest, aCoverAndTwsAreTwoReasonsAndTwoAnswers) {
     constexpr std::uint32_t hidden = ~sToggleWorldMask;
 
-    Misc::LoopClock wall;
+    MWRender::LoopClock wall;
     RecordingRenderer renderer(wall);
     EXPECT_EQ(renderer.worldViewMask(), ~0u);
 
@@ -244,7 +247,7 @@ TEST(RendererTest, awaitFrameSleepsToTheLimitAndAnswersIt) {
     // making and the frame, never by a number of milliseconds: the limiter measures from its making,
     // and an ASan runner held a frame 3.6 ms whose limiter it had made 1.4 ms before.
     const Clock::time_point made = Clock::now();
-    Misc::LoopClock wall;
+    MWRender::LoopClock wall;
     RecordingRenderer renderer(wall, 200.0f);
     const Clock::time_point began = Clock::now();
     const Clock::duration stood = renderer.awaitFrame();
@@ -271,7 +274,7 @@ TEST(RendererTest, awaitFrameSleepsToTheLimitAndAnswersIt) {
 /// advance at the frame's own simulation time, so the frame the caller is in the middle of
 /// is numbered right whether or not the window is shown.
 TEST(RendererTest, aHiddenGuiFrameDrawsNothingAndAdvancesAsADrawnOne) {
-    Misc::LoopClock wall;
+    MWRender::LoopClock wall;
     RecordingRenderer renderer(wall);
     const osg::ref_ptr<osg::Camera> camera = new osg::Camera;
     const osg::ref_ptr<osg::FrameStamp> stamp = new osg::FrameStamp;
@@ -293,7 +296,7 @@ TEST(RendererTest, aHiddenGuiFrameDrawsNothingAndAdvancesAsADrawnOne) {
 TEST(RendererTest, thePresentationIsAppliedWhenItMovesAndOnlyThen) {
     const TestingOpenMW::SettingScope<std::int32_t> width(Settings::video().mResolutionX, 0);
     const TestingOpenMW::SettingScope<std::int32_t> height(Settings::video().mResolutionY, 0);
-    Misc::LoopClock wall;
+    MWRender::LoopClock wall;
     RecordingRenderer renderer(wall);
 
     renderer.presentIn(osg::Vec2i(1920, 1080));
@@ -334,7 +337,7 @@ union UnbuiltWorld {
 /// whose constructor throws after the attach, a reset, an end of scope, and an assignment
 /// over it. A moved-from attachment detaches nothing.
 TEST(RendererTest, aWorldIsDetachedOnceByWhateverEndsItsAttachment) {
-    Misc::LoopClock wall;
+    MWRender::LoopClock wall;
     RecordingRenderer renderer(wall);
     UnbuiltWorld unbuilt;
     const osg::ref_ptr<osg::Group> root = new osg::Group;
@@ -382,7 +385,7 @@ TEST(RendererTest, aWorldIsDetachedOnceByWhateverEndsItsAttachment) {
 /// it kept 32.
 TEST(RendererTest, aRendererStatesOneGraphicsContext) {
     osg::DisplaySettings::instance()->setMaxNumberOfGraphicsContexts(32);
-    Misc::LoopClock wall;
+    MWRender::LoopClock wall;
     const RecordingRenderer renderer(wall);
     EXPECT_EQ(osg::DisplaySettings::instance()->getMaxNumberOfGraphicsContexts(), 1u);
 }
@@ -419,7 +422,7 @@ TEST(MWRenderStartFailureTest, everyFailureOfTheRayTracerEndsTheStart) {
         };
     };
 
-    Misc::LoopClock wall;
+    MWRender::LoopClock wall;
     const std::unique_ptr<Renderer> started = startRenderer(
         [&asked, &wall]() -> std::unique_ptr<Renderer> {
             ++asked;
@@ -441,7 +444,7 @@ TEST(MWRenderStartFailureTest, everyFailureOfTheRayTracerEndsTheStart) {
         EXPECT_EQ(asked, 1) << "asked once after \"" << thrown.what() << "\"";
     };
     endsWith(Rtx::Unsupported("no ray tracing device"));
-    endsWith(Rtx::InputError("no shader module"));
+    endsWith(Crash::InputError("no shader module"));
     endsWith(Rtx::DeviceError("out of memory"));
 }
 } // namespace

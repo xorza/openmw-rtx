@@ -18,10 +18,10 @@
 #include <volk.h>
 
 #include <apps/components_tests/rtxvulkan/support/device/harness.hpp>
+#include <components/common/bytes/bytebuffer.hpp>
+#include <components/common/hash/digestwords.hpp>
+#include <components/common/language/result.hpp>
 #include <components/files/conversion.hpp>
-#include <components/misc/bytebuffer.hpp>
-#include <components/misc/digestwords.hpp>
-#include <components/misc/result.hpp>
 #include <components/rtxvulkan/device/bringup/physicaldevice.hpp>
 #include <components/rtxvulkan/device/bringup/requirements.hpp>
 #include <components/rtxvulkan/device/device.hpp>
@@ -29,7 +29,7 @@
 #include <components/testing/death.hpp>
 #include <components/testing/util.hpp>
 
-namespace Rtx {
+namespace RtxVulkan {
 namespace {
 struct RtxPipelineCacheTest : Testing::DeviceTest {
     /// The blob the driver would save, which every leg below is built from.
@@ -38,7 +38,7 @@ struct RtxPipelineCacheTest : Testing::DeviceTest {
     /// header and the size and nothing between them, while the suite's device holds what the renderer
     /// compiled, copied per leg and four times over inside one. And `sMostBytes` is 256 MiB, so a live cache
     /// past that would make the leg that grows a blob one byte past it write off the end of its own buffer.
-    Misc::ByteBuffer deviceBlob() {
+    ByteBuffer deviceBlob() {
         const VkDevice device = getDevice().getLogical().getHandle();
         const VkPipelineCacheCreateInfo nothing{ .sType = VK_STRUCTURE_TYPE_PIPELINE_CACHE_CREATE_INFO,
             .pNext = nullptr,
@@ -53,7 +53,7 @@ struct RtxPipelineCacheTest : Testing::DeviceTest {
         std::size_t bytes = 0;
         EXPECT_EQ(vkGetPipelineCacheData(device, empty.get(), &bytes, nullptr), VK_SUCCESS);
 
-        Misc::ByteBuffer blob(bytes);
+        ByteBuffer blob(bytes);
         EXPECT_EQ(vkGetPipelineCacheData(device, empty.get(), &bytes, blob.data()), VK_SUCCESS);
 
         return blob;
@@ -143,7 +143,7 @@ TEST_F(RtxPipelineCacheTest, aSavedCacheIsOnTheDiskAndASecondSaveWritesNothing) 
 TEST_F(RtxPipelineCacheTest, whatTheDriverWritesIsWhatTheLoaderTakesBack) {
     ASSERT_NE(getDevice().getPipelineCache(), VK_NULL_HANDLE) << "the device made a pipeline cache";
 
-    const Misc::ByteBuffer blob = deviceBlob();
+    const ByteBuffer blob = deviceBlob();
 
     // Even a cache nothing was compiled into carries its header, which is all this reads.
     ASSERT_GE(blob.size(), std::size_t{ 32 }) << "a blob is at least a header";
@@ -165,27 +165,27 @@ TEST_F(RtxPipelineCacheTest, whatTheDriverWritesIsWhatTheLoaderTakesBack) {
 /// **The last one is the leg the driver has no opinion about.** A blob this driver wrote is read back however
 /// large it has grown, so the size is the only thing left to refuse it for.
 TEST_F(RtxPipelineCacheTest, aBlobThisRunWillNotSeedFromIsRefused) {
-    const Misc::ByteBuffer blob = deviceBlob();
+    const ByteBuffer blob = deviceBlob();
     const VkPhysicalDeviceProperties& properties = deviceProperties();
     ASSERT_TRUE(PipelineCache::accepts(blob, properties).isOk());
 
     // A header of another length, in its first word.
-    Misc::ByteBuffer foreign = blob;
+    ByteBuffer foreign = blob;
     foreign.at(0) ^= std::byte{ 0xFF };
     EXPECT_EQ(PipelineCache::accepts(foreign, properties).error(), "has no header of the one version Vulkan defines");
 
     // Another vendor's, at byte eight of the header.
-    Misc::ByteBuffer elsewhere = blob;
+    ByteBuffer elsewhere = blob;
     elsewhere.at(8) ^= std::byte{ 0xFF };
     EXPECT_EQ(PipelineCache::accepts(elsewhere, properties).error(), "was written for another vendor's device");
 
     // The other card of the vendor, at byte twelve.
-    Misc::ByteBuffer otherCard = blob;
+    ByteBuffer otherCard = blob;
     otherCard.at(12) ^= std::byte{ 0xFF };
     EXPECT_EQ(PipelineCache::accepts(otherCard, properties).error(), "was written for another device");
 
     // The same driver after an update, which is what the UUID is for.
-    Misc::ByteBuffer updated = blob;
+    ByteBuffer updated = blob;
     updated.at(16) ^= std::byte{ 0xFF };
     EXPECT_EQ(PipelineCache::accepts(updated, properties).error(), "was written by another driver build");
 
@@ -194,7 +194,7 @@ TEST_F(RtxPipelineCacheTest, aBlobThisRunWillNotSeedFromIsRefused) {
         << "a torn header";
     EXPECT_EQ(PipelineCache::accepts({}, properties).error(), "is shorter than a cache header") << "nothing at all";
 
-    Misc::ByteBuffer grown(PipelineCache::sMostBytes + 1, std::byte{ 0 });
+    ByteBuffer grown(PipelineCache::sMostBytes + 1, std::byte{ 0 });
     std::ranges::copy(blob, grown.begin());
     EXPECT_EQ(PipelineCache::accepts(grown, properties).error(), "is larger than a cache is kept")
         << "one byte past what is kept";
@@ -289,10 +289,10 @@ TEST_F(RtxPipelineCacheTest, theNameCarriesTheShadersAndOtherCachesAreKeptToABou
     const std::filesystem::path scratch = TestingOpenMW::currentTestDirPath() / "cache-test";
 
     const std::filesystem::path cacheDirectory = scratch / "cache";
-    const Misc::DigestWords shaders = getDevice().getShaders().mDigest;
-    const Misc::DigestWords edited{ shaders[0], shaders[1] ^ 1 };
+    const DigestWords shaders = getDevice().getShaders().mDigest;
+    const DigestWords edited{ shaders[0], shaders[1] ^ 1 };
 
-    const auto only = [&](const Misc::DigestWords& digest) {
+    const auto only = [&](const DigestWords& digest) {
         const PipelineCache cache(
             getDevice().getLogical().getHandle(), deviceProperties(), PipelineCacheSpec{ .mDirectory = cacheDirectory },
             digest
@@ -361,4 +361,4 @@ TEST_F(RtxPipelineCacheTest, theNameCarriesTheShadersAndOtherCachesAreKeptToABou
     EXPECT_EQ(filesIn(cacheDirectory).size(), 6u) << "a spec with no directory touched the directory";
 }
 } // namespace
-} // namespace Rtx
+} // namespace RtxVulkan

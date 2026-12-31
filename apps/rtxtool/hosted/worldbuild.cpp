@@ -15,12 +15,12 @@
 #include <apps/openmw/mwbase/world.hpp>
 #include <apps/openmw/mwworld/navmeshplaces.hpp>
 #include <apps/openmw/mwworld/navmeshpreparation.hpp>
-#include <apps/rtxtool/instruments/digest.hpp>
+#include <components/common/hash/digestwords.hpp>
+#include <components/common/hash/hashstate.hpp>
+#include <components/common/time/clock.hpp>
 #include <components/contentstore/key.hpp>
 #include <components/crashcatcher/crashinstall.hpp>
 #include <components/esm3/readerscache.hpp>
-#include <components/misc/digestwords.hpp>
-#include <components/misc/hashstate.hpp>
 #include <components/nav/navigator/navigator.hpp>
 #include <components/nav/store/placeindex.hpp>
 #include <components/nav/store/tilepack.hpp>
@@ -40,7 +40,7 @@ constexpr std::size_t indexOf(const Kind kind) {
 
 /// Reads every tile of `places` back out of `store`, once, into the figures of `build` that are the tiles' own.
 void readBack(Nav::TileStore& store, const std::span<const Nav::StoredPlace> places, NavBuild& build) {
-    std::map<ContentStore::Key, Misc::DigestWords> digests;
+    std::map<ContentStore::Key, DigestWords> digests;
     std::array<std::vector<double>, indexOf(NavMeshKind::Count)> polygons;
     for (const Nav::StoredPlace& place : places) {
         const Nav::TilePack pack = store.readPlace(place.mKey);
@@ -51,7 +51,7 @@ void readBack(Nav::TileStore& store, const std::span<const Nav::StoredPlace> pla
             if (!isFirst || mesh == nullptr) {
                 continue;
             }
-            Misc::HashState bytes;
+            HashState bytes;
             bytes.add(mesh->getBytes());
             digest->second = bytes.getWords();
             const std::span<const std::uint8_t> areas = mesh->view().mAreas;
@@ -62,12 +62,12 @@ void readBack(Nav::TileStore& store, const std::span<const Nav::StoredPlace> pla
     }
 
     // By key, as which thread was at a place first is chance.
-    Misc::HashState digest;
+    HashState digest;
     for (const auto& [key, bytes] : digests) {
         digest.add(key);
         digest.add(bytes);
     }
-    build.mDigest = spellHash(digest.getWords());
+    build.mDigest = Common::spellHash(digest.getWords());
     for (std::size_t kind = 0; kind < polygons.size(); ++kind) {
         build.mMeshes[kind] = NavSpread::of(polygons[kind]);
     }
@@ -118,7 +118,7 @@ NavBuild buildWorld(const CellAddress& only, const std::uint32_t every, const st
         for (std::size_t i = 0; i < places.size(); ++i) {
             const bool isRoom = std::holds_alternative<MWWorld::InteriorPlace>(places[i]);
             took[indexOf(isRoom ? NavPlaceKind::Room : NavPlaceKind::Outdoors)].push_back(
-                std::chrono::duration<double, std::milli>(preparation.getTimes()[i]).count()
+                Common::millisecondsOf(preparation.getTimes()[i])
             );
         }
         for (std::size_t kind = 0; kind < took.size(); ++kind) {

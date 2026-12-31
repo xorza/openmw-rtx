@@ -6,9 +6,9 @@
 
 #include <vulkan/vulkan_core.h>
 
-#include <components/rtx/containers/retiring.hpp>
+#include <components/common/containers/retiring.hpp>
 
-namespace Rtx {
+namespace RtxVulkan {
 class LogicalDevice;
 class Timeline;
 
@@ -75,4 +75,4 @@ private:
 
     Retiring<BuriedHandle> mHeld;
 };
-} // namespace Rtx
+} // namespace RtxVulkan

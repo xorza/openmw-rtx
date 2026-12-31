@@ -10,12 +10,14 @@
 #include <utility>
 #include <vector>
 
-#include <osg/Vec2i>
+#include <glm/vec2.hpp>
 
 #include <apps/openmw/mwbase/environment.hpp>
 #include <apps/openmw/mwbase/world.hpp>
 #include <apps/openmw/mwworld/esmstore.hpp>
 #include <apps/openmw/mwworld/store.hpp>
+#include <components/common/text/lower.hpp>
+#include <components/convert/convert.hpp>
 #include <components/debug/debuglog.hpp>
 #include <components/esm/position.hpp>
 #include <components/esm/refid.hpp>
@@ -25,8 +27,7 @@
 #include <components/esm3/loadland.hpp>
 #include <components/esm3/readerscache.hpp>
 #include <components/esm3/refnum.hpp>
-#include <components/misc/strings/lower.hpp>
-#include <components/misc/worldposition.hpp>
+#include <components/measures/worldposition.hpp>
 
 namespace RtxTool {
 namespace {
@@ -78,7 +79,7 @@ std::uint32_t referencesIn(
             }
             held.insert(ref.mRefNum);
             if (ref.mTeleport && !ref.mDestCell.empty()) {
-                entered.insert(Misc::StringUtils::lowerCase(ref.mDestCell));
+                entered.insert(Common::lowerCase(ref.mDestCell));
             }
         }
     }
@@ -97,7 +98,7 @@ WorldMap readWorldMap() {
     ESM::Land::LandData data;
     for (const ESM::Land& land : store.get<ESM::Land>()) {
         if (const std::optional<float> highest = highestOf(land, readers, data)) {
-            map.mLand.push_back(LandCell{ .mCell = osg::Vec2i(land.mX, land.mY), .mHighest = *highest });
+            map.mLand.push_back(LandCell{ .mCell = glm::ivec2(land.mX, land.mY), .mHighest = *highest });
         }
     }
 
@@ -122,21 +123,21 @@ WorldMap readWorldMap() {
         );
     }
     for (Room& room : rooms) {
-        if (entered.contains(Misc::StringUtils::lowerCase(room.mName))) {
+        if (entered.contains(Common::lowerCase(room.mName))) {
             map.mRooms.push_back(std::move(room));
         } else {
             ++map.mRoomsNoDoorEnters;
         }
     }
 
-    map.mEyeIn = [](const std::string_view room) -> std::optional<Misc::WorldPosition> {
+    map.mEyeIn = [](const std::string_view room) -> std::optional<Measures::WorldPosition> {
         // A room `coc` cannot stand a player in is no room a tour can show.
         ESM::Position where{};
         if (MWBase::Environment::get().getWorld()->findInteriorPosition(room, where).empty()) {
             Log(Debug::Warning) << "Tour: no place to stand in \"" << room << "\", left out";
             return std::nullopt;
         }
-        return Misc::WorldPosition(where.asVec3()) + osg::Vec3d(0.0, 0.0, double{ sEyeOverFeet });
+        return Measures::WorldPosition(Convert::toGlm(where.asVec3())) + glm::dvec3(0.0, 0.0, double{ sEyeOverFeet });
     };
     return map;
 }

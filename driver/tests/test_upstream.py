@@ -138,6 +138,18 @@ class UpstreamTest(unittest.TestCase):
         self.assertEqual(self.git("log", "-1", "--format=%s"), "Merge upstream/master into ours")
         self.assertEqual(self.merge(), "the branch holds all of upstream's master\n")
 
+    def test_a_file_the_table_renames_is_merged_by_the_forks_name_however_little_is_alike(self):
+        rows = {"named/a.cpp": "ours/z.cpp"}
+        self.enterContext(mock.patch.object(upstream.renames, "path", side_effect=lambda name: rows.get(name, name)))
+        self.theirs({"named/a.cpp": source(1, 2, 3, 4, spaced=True)})
+        self.assertEqual(self.merge(), "files left to resolve: 0\n")
+        self.git("commit", "-q", "-m", "merge")
+        self.commit({"ours/z.cpp": source(1) + "// Nothing else is as it was.\n" * 20 + source(4)})
+
+        self.theirs({"named/a.cpp": source(10, 2, 3, 4, spaced=True)})
+        self.assertIn("ours/z.cpp", self.merge())
+        self.assertEqual(self.diff("--name-status", str(self.root / "named/a.cpp")).split("\t")[-1], "ours/z.cpp\n")
+
     def test_a_file_upstream_moved_takes_the_forks_edit_with_it(self):
         self.theirs({"both.cpp": None, "moved/both.cpp": source(1, 2, 3, spaced=True)})
         self.merge()

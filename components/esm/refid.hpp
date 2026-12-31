@@ -9,7 +9,7 @@
 #include <type_traits>
 #include <variant>
 
-#include <components/misc/notnullptr.hpp>
+#include <components/common/language/notnullptr.hpp>
 
 #include "esm3exteriorcellrefid.hpp"
 #include "formid.hpp"

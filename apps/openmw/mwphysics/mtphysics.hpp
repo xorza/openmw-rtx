@@ -12,13 +12,13 @@
 
 #include <BulletCollision/CollisionDispatch/btCollisionWorld.h>
 
-#include <components/misc/budgetmeasurement.hpp>
-#include <components/misc/framestats.hpp>
+#include <components/debug/framestats.hpp>
 
+#include "budgetmeasurement.hpp"
 #include "physicssystem.hpp"
 #include "ptrholder.hpp"
 
-namespace Misc {
+namespace MWPhysics {
 class Barrier;
 }
 
@@ -30,7 +30,7 @@ enum class LockingPolicy {
 };
 
 /// Where a holder is shown `timeAccum` of a step's `physicsDt` past the earlier of its last two steps.
-Misc::WorldPosition interpolateMovements(const PtrHolder& ptr, float timeAccum, float physicsDt);
+Measures::WorldPosition interpolateMovements(const PtrHolder& ptr, float timeAccum, float physicsDt);
 
 class PhysicsTaskScheduler {
 public:
@@ -45,9 +45,9 @@ public:
     void applyQueuedMovements(
         float& timeAccum,
         std::vector<Simulation>& simulations,
-        Misc::FrameClock::time_point statsEpoch,
+        Debug::FrameClock::time_point statsEpoch,
         std::uint32_t frameNumber,
-        Misc::FrameStats& stats
+        Debug::FrameStats& stats
     );
 
     void resetSimulation(const ActorMap& actors);
@@ -97,7 +97,7 @@ private:
     void refreshLOSCache();
     void updateAabbs();
     void updatePtrAabb(const std::shared_ptr<PtrHolder>& ptr);
-    void updateStats(Misc::FrameClock::time_point statsEpoch, std::uint32_t frameNumber, Misc::FrameStats& stats);
+    void updateStats(Debug::FrameClock::time_point statsEpoch, std::uint32_t frameNumber, Debug::FrameStats& stats);
     std::tuple<std::uint32_t, float> calculateStepConfig(float timeAccum) const;
     void afterPreStep();
     void afterPostStep();
@@ -107,9 +107,9 @@ private:
     void prepareWork(
         float& timeAccum,
         std::vector<Simulation>& simulations,
-        Misc::FrameClock::time_point statsEpoch,
+        Debug::FrameClock::time_point statsEpoch,
         std::uint32_t frameNumber,
-        Misc::FrameStats& stats
+        Debug::FrameStats& stats
     );
 
     std::unique_ptr<WorldFrameData> mWorldFrameData;
@@ -123,9 +123,9 @@ private:
     std::set<std::weak_ptr<PtrHolder>, std::owner_less<std::weak_ptr<PtrHolder>>> mUpdateAabb;
 
     // TODO: use std::experimental::flex_barrier or std::barrier once it becomes a thing
-    std::unique_ptr<Misc::Barrier> mPreStepBarrier;
-    std::unique_ptr<Misc::Barrier> mPostStepBarrier;
-    std::unique_ptr<Misc::Barrier> mPostSimBarrier;
+    std::unique_ptr<MWPhysics::Barrier> mPreStepBarrier;
+    std::unique_ptr<MWPhysics::Barrier> mPostStepBarrier;
+    std::unique_ptr<MWPhysics::Barrier> mPostSimBarrier;
 
     LockingPolicy mLockingPolicy;
     std::uint32_t mNumThreads;
@@ -146,13 +146,13 @@ private:
     std::atomic<std::uint32_t> mCollisionFrame{ 0 };
 
     std::uint32_t mPrevStepCount = 1;
-    Misc::BudgetMeasurement mBudget;
-    Misc::BudgetMeasurement mAsyncBudget;
+    MWPhysics::BudgetMeasurement mBudget;
+    MWPhysics::BudgetMeasurement mAsyncBudget;
     std::uint32_t mBudgetCursor = 0;
-    Misc::FrameClock::time_point mAsyncStartTime;
-    Misc::FrameClock::time_point mTimeBegin;
-    Misc::FrameClock::time_point mTimeEnd;
-    Misc::FrameClock::time_point mStatsEpoch;
+    Debug::FrameClock::time_point mAsyncStartTime;
+    Debug::FrameClock::time_point mTimeBegin;
+    Debug::FrameClock::time_point mTimeEnd;
+    Debug::FrameClock::time_point mStatsEpoch;
 
     std::unique_ptr<WorkersSync> mWorkersSync;
 };

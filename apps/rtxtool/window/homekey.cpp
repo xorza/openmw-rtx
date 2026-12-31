@@ -16,14 +16,14 @@
 #include <apps/rtxtool/instruments/png.hpp>
 #include <apps/rtxtool/model/place.hpp>
 #include <apps/rtxtool/model/stopdescription.hpp>
+#include <components/common/language/result.hpp>
 #include <components/crashcatcher/crash.hpp>
-#include <components/debug/debugging.hpp>
 #include <components/debug/debuglog.hpp>
 #include <components/files/conversion.hpp>
-#include <components/misc/result.hpp>
 #include <components/platform/appendfile.hpp>
 #include <components/platform/thread.hpp>
 #include <components/rtx/renderer/framereport.hpp>
+#include <components/startup/logging.hpp>
 
 namespace RtxTool {
 HomeKey::HomeKey(std::filesystem::path keys, std::filesystem::path pictures)
@@ -78,7 +78,7 @@ void HomeKey::answer(const Place* left, const MWRender::FrameReport& report, con
     mFrame.reset();
 
     if (!found) {
-        Debug::getRawStdout() << mNote << "# picture not taken: the device did not copy this frame\n" << std::flush;
+        Startup::getRawStdout() << mNote << "# picture not taken: the device did not copy this frame\n" << std::flush;
         return;
     }
 
@@ -136,7 +136,7 @@ HomeKey::Darkroom* HomeKey::firstIn(const RoomState state) {
 void HomeKey::collect() {
     mMonitor.under([this] {
         while (Darkroom* const room = firstIn(RoomState::Developed)) {
-            Debug::getRawStdout() << room->mNote << room->mSaid << std::flush;
+            Startup::getRawStdout() << room->mNote << room->mSaid << std::flush;
             room->mState = RoomState::Empty;
         }
     });

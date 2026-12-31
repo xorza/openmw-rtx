@@ -6,10 +6,10 @@
 
 #include <volk.h>
 
-#include <components/rtx/threads/ownedby.hpp>
 #include <components/rtxvulkan/device/bringup/handled.hpp>
+#include <components/threads/ownedby.hpp>
 
-namespace Rtx {
+namespace RtxVulkan {
 class LogicalDevice;
 
 /// The timeline semaphore the queue's clock is, starting at nought.
@@ -87,6 +87,6 @@ private:
     /// the clock, only to what is known of it.
     mutable std::uint64_t mFinished = 0;
 
-    OwnedBy mThread;
+    Threads::OwnedBy mThread;
 };
-} // namespace Rtx
+} // namespace RtxVulkan

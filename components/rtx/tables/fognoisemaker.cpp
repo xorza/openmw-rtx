@@ -8,9 +8,9 @@
 #include <cstdint>
 #include <vector>
 
-#include <osg/Vec3f>
+#include <glm/vec3.hpp>
 
-#include <components/rtx/common/tableshapes.hpp>
+#include <components/rtx/base/tableshapes.hpp>
 #include <components/rtx/shaders/scene.h>
 
 namespace Rtx {
@@ -32,15 +32,15 @@ std::int32_t wrapped(std::int32_t v, std::int32_t period) {
 /// The eight corners around a point blended by its fractions, each corner's value asked of
 /// `at(dx, dy, dz)`.
 template <class Corner>
-float trilinear(const osg::Vec3f& fraction, const Corner& at) {
+float trilinear(const glm::vec3& fraction, const Corner& at) {
     float total = 0.0f;
     for (std::int32_t corner = 0; corner < 8; ++corner) {
         const std::int32_t dx = corner & 1;
         const std::int32_t dy = (corner >> 1) & 1;
         const std::int32_t dz = (corner >> 2) & 1;
 
-        const float weight = (dx != 0 ? fraction.x() : 1.0f - fraction.x())
-            * (dy != 0 ? fraction.y() : 1.0f - fraction.y()) * (dz != 0 ? fraction.z() : 1.0f - fraction.z());
+        const float weight = (dx != 0 ? fraction.x : 1.0f - fraction.x) * (dy != 0 ? fraction.y : 1.0f - fraction.y)
+            * (dz != 0 ? fraction.z : 1.0f - fraction.z);
         total += at(dx, dy, dz) * weight;
     }
 
@@ -67,15 +67,15 @@ float valueAt(std::int32_t x, std::int32_t y, std::int32_t z, std::int32_t perio
 /// Trilinear value noise at `at`, on a lattice that repeats every `period` cells along every
 /// axis — the reference renderer's own `fog_noise`, smoothstepped so the lattice does not
 /// show as a grid of creases.
-float noiseAt(const osg::Vec3f& at, std::int32_t period, std::uint32_t seed) {
-    const auto x0 = static_cast<std::int32_t>(std::floor(at.x()));
-    const auto y0 = static_cast<std::int32_t>(std::floor(at.y()));
-    const auto z0 = static_cast<std::int32_t>(std::floor(at.z()));
+float noiseAt(const glm::vec3& at, std::int32_t period, std::uint32_t seed) {
+    const auto x0 = static_cast<std::int32_t>(std::floor(at.x));
+    const auto y0 = static_cast<std::int32_t>(std::floor(at.y));
+    const auto z0 = static_cast<std::int32_t>(std::floor(at.z));
 
     const auto smooth = [](float t) { return t * t * (3.0f - 2.0f * t); };
-    const osg::Vec3f f(
-        smooth(at.x() - static_cast<float>(x0)), smooth(at.y() - static_cast<float>(y0)),
-        smooth(at.z() - static_cast<float>(z0))
+    const glm::vec3 f(
+        smooth(at.x - static_cast<float>(x0)), smooth(at.y - static_cast<float>(y0)),
+        smooth(at.z - static_cast<float>(z0))
     );
 
     return trilinear(f, [&](std::int32_t dx, std::int32_t dy, std::int32_t dz) {
@@ -85,15 +85,15 @@ float noiseAt(const osg::Vec3f& at, std::int32_t period, std::uint32_t seed) {
 
 /// What a trilinear sampler hands back at `at`, in texels, over a wrapping level of `size`
 /// texels a side with each texel's own value at its centre.
-float sampledAt(const std::vector<float>& field, std::int32_t size, const osg::Vec3f& at) {
-    const osg::Vec3f grid(at.x() - 0.5f, at.y() - 0.5f, at.z() - 0.5f);
+float sampledAt(const std::vector<float>& field, std::int32_t size, const glm::vec3& at) {
+    const glm::vec3 grid(at.x - 0.5f, at.y - 0.5f, at.z - 0.5f);
 
-    const auto x0 = static_cast<std::int32_t>(std::floor(grid.x()));
-    const auto y0 = static_cast<std::int32_t>(std::floor(grid.y()));
-    const auto z0 = static_cast<std::int32_t>(std::floor(grid.z()));
+    const auto x0 = static_cast<std::int32_t>(std::floor(grid.x));
+    const auto y0 = static_cast<std::int32_t>(std::floor(grid.y));
+    const auto z0 = static_cast<std::int32_t>(std::floor(grid.z));
 
-    const osg::Vec3f f(
-        grid.x() - static_cast<float>(x0), grid.y() - static_cast<float>(y0), grid.z() - static_cast<float>(z0)
+    const glm::vec3 f(
+        grid.x - static_cast<float>(x0), grid.y - static_cast<float>(y0), grid.z - static_cast<float>(z0)
     );
 
     return trilinear(f, [&](std::int32_t dx, std::int32_t dy, std::int32_t dz) {
@@ -123,7 +123,7 @@ void normalise(std::vector<float>& field, std::int32_t size) {
                         for (const float u : taps) {
                             const double read = double{ sampledAt(
                                 field, size,
-                                osg::Vec3f(
+                                glm::vec3(
                                     static_cast<float>(x) + u, static_cast<float>(y) + v, static_cast<float>(z) + w
                                 )
                             ) };
@@ -190,7 +190,7 @@ std::vector<std::uint8_t> makeFogNoise() {
             for (std::int32_t y = 0; y < sSize; ++y) {
                 for (std::int32_t x = 0; x < sSize; ++x) {
                     // The texel's centre, which is where a sampler puts the texel's own value.
-                    const osg::Vec3f unit(
+                    const glm::vec3 unit(
                         (static_cast<float>(x) + 0.5f) / static_cast<float>(sSize),
                         (static_cast<float>(y) + 0.5f) / static_cast<float>(sSize),
                         (static_cast<float>(z) + 0.5f) / static_cast<float>(sSize)

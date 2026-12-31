@@ -13,8 +13,11 @@
 #include "faultreport.hpp"
 
 namespace Rtx {
-class GpuZone;
 class GpuZones;
+} // namespace Rtx
+
+namespace RtxVulkan {
+class GpuZone;
 class ZoneCounters;
 
 /// Timestamps written into the command stream, so a frame can say where its device time went, where a
@@ -40,7 +43,7 @@ public:
 
     /// What the zones measured, in the order they were opened, into `into`. The caller waited
     /// for every submit the zones were recorded into.
-    void resolve(GpuZones& into);
+    void resolve(Rtx::GpuZones& into);
 
     // Read by the tests and by nothing else.
     /// The queries the zones write, two a zone in the order they were opened.
@@ -52,7 +55,7 @@ private:
 
     /// Opens a zone. Also names the region for a capture, where the build and the instance
     /// carry the labels.
-    void open(VkCommandBuffer commands, FrameZone zone);
+    void open(VkCommandBuffer commands, Rtx::FrameZone zone);
 
     /// Closes the zone `open` started. Every open is closed before the next is opened.
     void close(VkCommandBuffer commands);
@@ -77,7 +80,7 @@ private:
 
     /// The first of the two queries bracketing a zone.
     struct Zone {
-        FrameZone mZone = FrameZone::Count;
+        Rtx::FrameZone mZone = Rtx::FrameZone::Count;
         std::uint32_t mFirstQuery = 0;
     };
 
@@ -85,7 +88,7 @@ private:
     std::uint64_t mFrame = 0;
 
     /// How often this frame opened each zone, which `open` holds to `frameOpensMax`.
-    std::array<std::uint8_t, sFrameZoneCount> mOpens{};
+    std::array<std::uint8_t, Rtx::sFrameZoneCount> mOpens{};
 
     /// Which of `mZones` is open, or `mZones.size()` for none.
     std::size_t mOpen = 0;
@@ -98,7 +101,7 @@ private:
 /// after it is made in a block of its own.
 class [[nodiscard]] GpuZone {
 public:
-    GpuZone(GpuTimer* timer, VkCommandBuffer commands, FrameZone zone)
+    GpuZone(GpuTimer* timer, VkCommandBuffer commands, Rtx::FrameZone zone)
         : mTimer(timer)
         , mCommands(commands) {
         if (mTimer != nullptr) {
@@ -119,4 +122,4 @@ private:
     GpuTimer* const mTimer;
     const VkCommandBuffer mCommands;
 };
-} // namespace Rtx
+} // namespace RtxVulkan

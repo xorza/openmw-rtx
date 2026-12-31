@@ -9,12 +9,12 @@
 #include <string_view>
 #include <vector>
 
-#include <components/misc/result.hpp>
-#include <components/rtx/options/upscale.hpp>
+#include <components/common/language/result.hpp>
 #include <components/rtx/renderer/channel.hpp>
 #include <components/rtx/renderer/denoiserimage.hpp>
 #include <components/rtx/renderer/framedigest.hpp>
 #include <components/rtx/shaders/digest.h>
+#include <components/upscaling/upscaling.hpp>
 
 #include "scenedigest.hpp"
 
@@ -56,12 +56,12 @@ constexpr std::string_view tracedName(const std::size_t column) {
 /// difference there alone is reported beside the verdict, and `shot` holds the picture to within a level.
 class FrameHashes {
 public:
-    /// Reads what a previous run wrote, out of `file`. Throws `Rtx::InputError` where it cannot be read
+    /// Reads what a previous run wrote, out of `file`. Throws `Crash::InputError` where it cannot be read
     /// (`parse`).
     static FrameHashes read(const std::filesystem::path& file);
 
     /// Reads a table a previous run wrote, `text`, which `source` names in what is refused. Throws
-    /// `Rtx::InputError` where it will not parse, so a truncated reference is a failure and not a run that
+    /// `Crash::InputError` where it will not parse, so a truncated reference is a failure and not a run that
     /// silently matches nothing.
     static FrameHashes parse(std::string text, std::string_view source);
 
@@ -165,7 +165,7 @@ public:
     /// differs from that frame in its surface or its motion. Traced with the same sample, the
     /// two are one frame however the eye's soft edges and the light were drawn, so a difference
     /// is other code: the driver swapping in one that computes an operation the build leaves to
-    /// the device otherwise (`Rtx::pinModule`). Nothing where `view` has no pictured frame to hold it against,
+    /// the device otherwise (`RtxVulkan::pinModule`). Nothing where `view` has no pictured frame to hold it against,
     /// which is no answer that it stood.
     std::optional<bool> probeMoved(std::string_view view, const Rtx::FrameDigest& probe) const;
 
@@ -175,14 +175,14 @@ private:
         std::uint32_t mFrame = 0;
 
         /// What reconstructed the picture, so a comparison knows whose it is.
-        Rtx::Upscale mUpscale = Rtx::Upscale::Off;
+        Upscaling::Upscale mUpscale = Upscaling::Upscale::Off;
         bool mDenoised = false;
 
-        Misc::DigestWords mHash{};
-        std::array<Misc::DigestWords, sTracedColumns> mTraced{};
+        DigestWords mHash{};
+        std::array<DigestWords, sTracedColumns> mTraced{};
 
         /// What the denoiser left, nothing of an image its filter did not run on this frame.
-        std::array<std::optional<Misc::DigestWords>, Rtx::sDenoiserImageCount> mDenoiser{};
+        std::array<std::optional<DigestWords>, Rtx::sDenoiserImageCount> mDenoiser{};
         ScenePartDigests mParts{};
 
         /// The renderer's own number for the frame, for `picture` alone; not written.

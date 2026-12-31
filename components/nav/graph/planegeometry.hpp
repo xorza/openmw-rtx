@@ -22,21 +22,21 @@
 #include <optional>
 #include <span>
 
-#include <osg/Vec3f>
+#include <glm/vec3.hpp>
 
 namespace Nav {
 /// All of it seen from above, along y. A height is carried along where a place is answered, and read by none.
 
-inline float cross(const osg::Vec3f& a, const osg::Vec3f& b) {
-    return a.z() * b.x() - a.x() * b.z();
+inline float cross(const glm::vec3& a, const glm::vec3& b) {
+    return a.z * b.x - a.x * b.z;
 }
 
 /// Twice the area of a triangle, above nought where `c` lies to the left of the line from `a` to `b`.
-inline float getSignedArea(const osg::Vec3f& a, const osg::Vec3f& b, const osg::Vec3f& c) {
+inline float getSignedArea(const glm::vec3& a, const glm::vec3& b, const glm::vec3& c) {
     return cross(b - a, c - a);
 }
 
-inline osg::Vec3f mix(const osg::Vec3f& a, const osg::Vec3f& b, const float share) {
+inline glm::vec3 mix(const glm::vec3& a, const glm::vec3& b, const float share) {
     return a + (b - a) * share;
 }
 
@@ -46,16 +46,16 @@ struct NearestOnSegment {
     float mDistanceSquared = 0;
 };
 
-NearestOnSegment getNearestOnSegment(const osg::Vec3f& place, const osg::Vec3f& a, const osg::Vec3f& b);
+NearestOnSegment getNearestOnSegment(const glm::vec3& place, const glm::vec3& a, const glm::vec3& b);
 
 /// How far along the segment from `c` to `d` the line through `a` and `b` meets its line. None where they run along
 /// each other.
-std::optional<float> getCrossing(const osg::Vec3f& a, const osg::Vec3f& b, const osg::Vec3f& c, const osg::Vec3f& d);
+std::optional<float> getCrossing(const glm::vec3& a, const glm::vec3& b, const glm::vec3& c, const glm::vec3& d);
 
-bool isInside(const osg::Vec3f& place, std::span<const osg::Vec3f> polygon);
+bool isInside(const glm::vec3& place, std::span<const glm::vec3> polygon);
 
 /// The height of a triangle at `place`, or none where that is not over it.
-std::optional<float> getHeight(const osg::Vec3f& place, const osg::Vec3f& a, const osg::Vec3f& b, const osg::Vec3f& c);
+std::optional<float> getHeight(const glm::vec3& place, const glm::vec3& a, const glm::vec3& b, const glm::vec3& c);
 
 /// Where a segment leaves a polygon.
 struct Exit {
@@ -66,8 +66,8 @@ struct Exit {
 };
 
 /// None where the segment and `polygon`, which bulges everywhere, have no point in common.
-std::optional<Exit> findExit(const osg::Vec3f& from, const osg::Vec3f& to, std::span<const osg::Vec3f> polygon);
+std::optional<Exit> findExit(const glm::vec3& from, const glm::vec3& to, std::span<const glm::vec3> polygon);
 
 /// A place in `polygon`, which bulges everywhere: any as likely as another for `a` and `b` any from nought to one.
-osg::Vec3f getPlaceIn(std::span<const osg::Vec3f> polygon, float a, float b);
+glm::vec3 getPlaceIn(std::span<const glm::vec3> polygon, float a, float b);
 } // namespace Nav

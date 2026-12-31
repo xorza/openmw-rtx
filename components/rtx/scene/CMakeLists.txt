@@ -1,12 +1,24 @@
 openmw_add_library(
     openmw-rtx-scene
     DEPENDS
-        openmw-components
+        openmw-common-containers
+        openmw-common-hash
+        openmw-common-language
         openmw-rtx-shaders
-        openmw-rtx-common
-        openmw-rtx-containers
-        openmw-rtx-threads
+        openmw-rtx-base
+        openmw-threads
         openmw-rtx-image
+        openmw-measures
+        openmw-vfs
+        openmw-pixels
+    PRIVATE_DEPENDS
+        openmw-common-math
+        openmw-crashcatcher
+        openmw-debug
+    LINKS
+        glm::glm
+        Boost::headers
+        OpenSceneGraph::osg
     SOURCES
         compositequeue.cpp
         deformertable.cpp
@@ -28,6 +40,7 @@ openmw_add_library(
         compositequeue.hpp
         deformertable.hpp
         foldedshape.hpp
+        heldrows.hpp
         instancerecord.hpp
         levelasks.hpp
         light.hpp

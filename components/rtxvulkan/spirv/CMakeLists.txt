@@ -26,10 +26,12 @@ unset(_openmw_spirv_fma)
 openmw_add_library(
     openmw-rtx-spirv
     DEPENDS
-        openmw-rtx-common
-    PRIVATE_LINKS
-        openmw-platform-io
+        openmw-common-hash
+        openmw-rtx-base
         openmw-crash-notes
+    PRIVATE_DEPENDS
+        openmw-common-bytes
+        openmw-platform
     SOURCES
         shaderfolder.cpp
         spirvdigest.cpp

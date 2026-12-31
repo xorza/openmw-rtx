@@ -16,7 +16,7 @@
 
 #include "temporalturns.hpp"
 
-namespace Rtx {
+namespace RtxVulkan {
 class Device;
 
 /// Every image one camera's denoisers keep, named once: the table in `denoisehistory.cpp` gives
@@ -108,7 +108,7 @@ public:
 
     /// Takes the frame's time since the one before into the smoothed frame time the histories' spans are
     /// counted in frames by, and answers it (`Rtx::HistoryLength`).
-    const HistoryLength& advanceLength(float sinceLast) {
+    const Rtx::HistoryLength& advanceLength(float sinceLast) {
         mLength.advance(sinceLast);
         return mLength;
     }
@@ -213,7 +213,7 @@ public:
     /// where its filter did not run, or its level of the cascade did not: the image then holds no filter's
     /// answer, but an older frame's, what another image left in its memory, or the light a sea's split pixels
     /// are blended from (`AtrousPass::Composing::mSplits`), which the composed frame shows.
-    void written(std::array<const Image*, sDenoiserImageCount>& into) const;
+    void written(std::array<const Image*, Rtx::sDenoiserImageCount>& into) const;
 
     AccumulateImages accumulate(const TemporalTurns::Step& step) const;
     ShadowImages shadow(ShadowField field, const TemporalTurns::Step& step) const;
@@ -243,9 +243,9 @@ private:
 
     /// Started again by `resize`, so the first frame after one reads no image nothing wrote.
     TemporalTurns mTurns;
-    HistoryLength mLength;
+    Rtx::HistoryLength mLength;
 
     /// What `turn` last handed out, which `written` reads.
     TemporalTurns::Step mLast;
 };
-} // namespace Rtx
+} // namespace RtxVulkan

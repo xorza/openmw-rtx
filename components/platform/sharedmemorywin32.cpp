@@ -6,7 +6,7 @@
 #include <string>
 #include <string_view>
 
-#include <components/misc/windows.hpp>
+#include "windows.hpp"
 
 namespace Platform {
 namespace {

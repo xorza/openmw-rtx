@@ -276,7 +276,7 @@ public:
     bool isRunning(const MWWorld::Ptr& ptr) override;
     bool isSneaking(const MWWorld::Ptr& ptr) override;
 
-    void reportStats(std::uint32_t frameNumber, Misc::FrameStats& stats) const override;
+    void reportStats(std::uint32_t frameNumber, Debug::FrameStats& stats) const override;
 
     std::int32_t getGreetingTimer(const MWWorld::Ptr& ptr) const override;
     float getAngleToPlayer(const MWWorld::Ptr& ptr) const override;

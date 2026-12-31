@@ -7,9 +7,9 @@
 #include <tuple>
 #include <vector>
 
+#include <components/common/text/algorithm.hpp>
+#include <components/convert/convert.hpp>
 #include <components/debug/debuglog.hpp>
-#include <components/misc/convert.hpp>
-#include <components/misc/strings/algorithm.hpp>
 #include <components/nif/extra.hpp>
 #include <components/nif/nifstream.hpp>
 #include <components/nif/node.hpp>
@@ -83,7 +83,7 @@ std::shared_ptr<Resource::BulletShape> BulletNifLoader::load(Nif::FileView nif) 
 
 // Find a bounding box in the node hierarchy to use for actor collision
 bool BulletNifLoader::findBoundingBox(const Nif::NiAVObject& node) {
-    if (Misc::StringUtils::ciEqual(node.mName, "Bounding Box")) {
+    if (Common::ciEqual(node.mName, "Bounding Box")) {
         if (node.mBounds.mType == Nif::BoundingVolume::Type::BOX_BV
             && std::ranges::all_of(node.mBounds.mBox.mExtents._v, [](float extent) { return extent > 0.f; })) {
             mShape->mCollisionBox.mExtents = node.mBounds.mBox.mExtents;
@@ -143,7 +143,7 @@ void BulletNifLoader::handleRoot(Nif::FileView nif, const Nif::NiAVObject& node,
                 // Editor marker flag
                 if (sd->mData == "MRK") {
                     args.mHasTriMarkers = true;
-                } else if (Misc::StringUtils::ciStartsWith(sd->mData, "NC")) {
+                } else if (Common::ciStartsWith(sd->mData, "NC")) {
                     // NC prefix is case-insensitive but the second C in NCC flag needs be uppercase.
 
                     // Collide only with camera.
@@ -255,12 +255,12 @@ void BulletNifLoader::handleGeometry(
     HandleNodeArgs args
 ) {
     // This flag comes from BSXFlags
-    if (args.mHasMarkers && Misc::StringUtils::ciStartsWith(geometry.mName, "EditorMarker")) {
+    if (args.mHasMarkers && Common::ciStartsWith(geometry.mName, "EditorMarker")) {
         return;
     }
 
     // This flag comes from Morrowind
-    if (args.mHasTriMarkers && Misc::StringUtils::ciStartsWith(geometry.mName, "Tri EditorMarker")) {
+    if (args.mHasTriMarkers && Common::ciStartsWith(geometry.mName, "Tri EditorMarker")) {
         return;
     }
 
@@ -292,19 +292,19 @@ void BulletNifLoader::handleGeometry(
 
     if (childShape->getShapeType() == TRIANGLE_MESH_SHAPE_PROXYTYPE) {
         auto scaledShape = std::make_unique<Resource::ScaledTriangleMeshShape>(
-            static_cast<btBvhTriangleMeshShape*>(childShape.get()), Misc::Convert::toBullet(transform.getScale())
+            static_cast<btBvhTriangleMeshShape*>(childShape.get()), Convert::toBullet(transform.getScale())
         );
         std::ignore = childShape.release();
 
         childShape = std::move(scaledShape);
     } else {
-        childShape->setLocalScaling(Misc::Convert::toBullet(transform.getScale()));
+        childShape->setLocalScaling(Convert::toBullet(transform.getScale()));
     }
 
     transform.orthoNormalize(transform);
 
     btTransform trans;
-    trans.setOrigin(Misc::Convert::toBullet(transform.getTrans()));
+    trans.setOrigin(Convert::toBullet(transform.getTrans()));
     for (std::int32_t i = 0; i < 3; ++i) {
         for (std::int32_t j = 0; j < 3; ++j) {
             trans.getBasis()[i][j] = transform(j, i);

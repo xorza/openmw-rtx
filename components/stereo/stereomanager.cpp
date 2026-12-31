@@ -10,7 +10,7 @@
 #include <osgViewer/Renderer>
 #include <osgViewer/Viewer>
 
-#include <components/misc/constants.hpp>
+#include <components/measures/constants.hpp>
 #include <components/sceneutil/depth.hpp>
 #include <components/sceneutil/statesetupdater.hpp>
 

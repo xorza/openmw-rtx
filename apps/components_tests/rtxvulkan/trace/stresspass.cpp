@@ -18,7 +18,7 @@
 #include <components/rtxvulkan/shaders/shared/counts.h>
 #include <components/rtxvulkan/trace/stresspass.hpp>
 
-namespace Rtx {
+namespace RtxVulkan {
 namespace {
 struct RtxStressPassTest : Testing::DeviceTest {
     /// One frame of `hold`: recorded, waited out and read, as the zone measured it, in
@@ -30,7 +30,7 @@ struct RtxStressPassTest : Testing::DeviceTest {
             counts.orderForHostRead(commands);
         });
 
-        GpuZones zones;
+        Rtx::GpuZones zones;
         timer.resolve(zones);
         if (zones.spans().empty()) {
             return 0.0;
@@ -101,4 +101,4 @@ TEST_F(RtxStressPassTest, theHoldIsTheTimeAskedOnEveryFrameWhateverTheCardsClock
     EXPECT_NEAR(rate, 1.0, 0.15) << "the loop's clock and the queue's timestamps run at two rates";
 }
 } // namespace
-} // namespace Rtx
+} // namespace RtxVulkan

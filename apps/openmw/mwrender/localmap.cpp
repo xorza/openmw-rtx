@@ -36,7 +36,7 @@
 #include <components/debug/debuglog.hpp>
 #include <components/esm3/fogstate.hpp>
 #include <components/files/memorystream.hpp>
-#include <components/misc/constants.hpp>
+#include <components/measures/constants.hpp>
 #include <components/myguiplatform/guirendermanager.hpp>
 #include <components/sceneutil/imageregion.hpp>
 #include <components/sceneutil/offscreenframing.hpp>

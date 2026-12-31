@@ -29,14 +29,14 @@
 #include <components/crashcatcher/crash.hpp>
 #include <components/crashcatcher/crashanswering.hpp>
 #include <components/crashcatcher/crashinstall.hpp>
-#include <components/crashcatcher/crashnote.hpp>
 #include <components/crashcatcher/crashsummary.hpp>
-#include <components/debug/debugging.hpp>
+#include <components/crashcatcher/notes/crashnote.hpp>
 #include <components/debug/debuglog.hpp>
 #include <components/files/conversion.hpp>
 #include <components/platform/process.hpp>
 #include <components/platform/thread.hpp>
 #include <components/platform/wholefile.hpp>
+#include <components/startup/logging.hpp>
 
 #include "crashtestssystem.hpp"
 #include "zipreader.hpp"
@@ -181,7 +181,7 @@ void stopUntilHangLogged(const std::filesystem::path& folder) {
 /// log with, the one the monitor's summaries have to survive.
 std::int32_t run(std::string_view mode, const std::filesystem::path& folder) {
     std::filesystem::create_directories(folder);
-    Debug::setupLogging(folder, folder / "configured", "crash-tests");
+    Startup::setupLogging(folder, folder / "configured", "crash-tests");
     Crash::setHangLimit(std::chrono::seconds(2));
     Crash::annotate("mode", mode);
     const Crash::NoteScope noted("running the mode \"{}\"", mode);
@@ -709,7 +709,7 @@ int main(std::int32_t argc, char* argv[]) {
         }
         CrashTests::prepareModeOfThisSystem(mode);
 
-        const std::int32_t ended = Debug::wrapApplication(
+        const std::int32_t ended = Startup::wrapApplication(
             [](std::int32_t, char* arguments[]) {
                 return CrashTests::run(arguments[1], std::filesystem::absolute(arguments[2]));
             },

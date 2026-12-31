@@ -5,7 +5,7 @@
 #include <components/rtxvulkan/pipeline/computepipeline.hpp>
 #include <components/rtxvulkan/shaders/shared/hdr.h>
 
-namespace Rtx {
+namespace RtxVulkan {
 class Buffer;
 class Device;
 class Image;
@@ -34,4 +34,4 @@ private:
     PipelineLayout mLayout;
     ComputePipeline<Shaders::SdrReadConstants> mPipeline;
 };
-} // namespace Rtx
+} // namespace RtxVulkan

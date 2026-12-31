@@ -11,7 +11,7 @@
 #include <apps/openmw/mwworld/livecellref.hpp>
 #include <apps/openmw/mwworld/ptr.hpp>
 #include <components/esm3/loadnpc.hpp>
-#include <components/misc/worldposition.hpp>
+#include <components/measures/worldposition.hpp>
 
 #include "shore.hpp"
 
@@ -28,8 +28,8 @@ const auto sEveryoneWades = [](const MWWorld::ConstPtr&) { return true; };
 /// out, at a 256th short of a float along x and a 512th past one along y, the ring stands on no float.
 TEST(WaterWakesTest, aStrikeNearTheSurfaceRingsWhereItLandedOnce) {
     WaterWakes wakes;
-    wakes.strike(Misc::WorldPosition(10.0, -5.0, 81.0));
-    wakes.strike(Misc::WorldPosition(30.0, 40.0, 120.0));
+    wakes.strike(Measures::WorldPosition(10.0, -5.0, 81.0));
+    wakes.strike(Measures::WorldPosition(30.0, 40.0, 120.0));
 
     const std::span<const WaterRing> rings = wakes.decide(sWater, true, sNobodyWades);
     ASSERT_EQ(rings.size(), 1u);
@@ -37,7 +37,7 @@ TEST(WaterWakesTest, aStrikeNearTheSurfaceRingsWhereItLandedOnce) {
 
     EXPECT_TRUE(wakes.decide(sWater, true, sNobodyWades).empty()) << "a strike rang twice";
 
-    wakes.strike(Misc::WorldPosition(-966934.37109375, 94475.689453125, 100.0));
+    wakes.strike(Measures::WorldPosition(-966934.37109375, 94475.689453125, 100.0));
     const std::span<const WaterRing> far = wakes.decide(sWater, true, sNobodyWades);
     ASSERT_EQ(far.size(), 1u);
     EXPECT_EQ(far[0].mAt, osg::Vec2d(-966934.37109375, 94475.689453125));
@@ -47,16 +47,16 @@ TEST(WaterWakesTest, aStrikeNearTheSurfaceRingsWhereItLandedOnce) {
 /// frame it runs again; hidden water drops them, as a world not drawn does (`dropStrikes`).
 TEST(WaterWakesTest, aStillFrameKeepsItsStrikesAndHiddenWaterDropsThem) {
     WaterWakes wakes;
-    wakes.strike(Misc::WorldPosition(1.0, 2.0, 100.0));
+    wakes.strike(Measures::WorldPosition(1.0, 2.0, 100.0));
     EXPECT_TRUE(wakes.decide(sWater, false, sEveryoneWades).empty());
     EXPECT_EQ(wakes.decide(sWater, true, sNobodyWades).size(), 1u) << "the still frame lost its strike";
 
-    wakes.strike(Misc::WorldPosition(1.0, 2.0, 100.0));
+    wakes.strike(Measures::WorldPosition(1.0, 2.0, 100.0));
     const WaterState hidden{ .mHeight = 100.0f, .mEnabled = true, .mToggled = false };
     EXPECT_TRUE(wakes.decide(hidden, true, sEveryoneWades).empty());
     EXPECT_TRUE(wakes.decide(sWater, true, sNobodyWades).empty()) << "hidden water kept a strike";
 
-    wakes.strike(Misc::WorldPosition(1.0, 2.0, 100.0));
+    wakes.strike(Measures::WorldPosition(1.0, 2.0, 100.0));
     wakes.dropStrikes();
     EXPECT_TRUE(wakes.decide(sWater, true, sNobodyWades).empty()) << "a dropped strike rang";
 }
@@ -67,9 +67,9 @@ TEST(WaterWakesTest, aStillFrameKeepsItsStrikesAndHiddenWaterDropsThem) {
 /// in no cell is asked nothing.
 TEST(WaterWakesTest, anActorThatWadesRingsWhereItStandsEveryFrame) {
     Shore shore;
-    MWWorld::LiveCellRef<ESM::NPC> wader = shore.standing(Misc::WorldPosition(-966934.37109375, 8.5, 90.0));
-    MWWorld::LiveCellRef<ESM::NPC> dry = shore.standing(Misc::WorldPosition(4.0, 5.0, 300.0));
-    MWWorld::LiveCellRef<ESM::NPC> nowhere = shore.standing(Misc::WorldPosition(7.0, 7.0, 100.0));
+    MWWorld::LiveCellRef<ESM::NPC> wader = shore.standing(Measures::WorldPosition(-966934.37109375, 8.5, 90.0));
+    MWWorld::LiveCellRef<ESM::NPC> dry = shore.standing(Measures::WorldPosition(4.0, 5.0, 300.0));
+    MWWorld::LiveCellRef<ESM::NPC> nowhere = shore.standing(Measures::WorldPosition(7.0, 7.0, 100.0));
     const MWWorld::Ptr wading(&wader, &*shore.mNear);
     const MWWorld::Ptr parched(&dry, &*shore.mNear);
 
@@ -100,11 +100,11 @@ TEST(WaterWakesTest, anActorThatWadesRingsWhereItStandsEveryFrame) {
 /// handle names. The moved actor is another reference in the other cell, as `CellStore::moveTo` makes it.
 TEST(WaterWakesTest, anActorMovedToAnotherCellOutlastsTheCellItLeft) {
     Shore shore;
-    MWWorld::LiveCellRef<ESM::NPC> before = shore.standing(Misc::WorldPosition(1.0, 1.0, 100.0));
-    MWWorld::LiveCellRef<ESM::NPC> after = shore.standing(Misc::WorldPosition(9000.0, 1.0, 100.0));
-    MWWorld::LiveCellRef<ESM::NPC> stayed = shore.standing(Misc::WorldPosition(2.0, 2.0, 100.0));
-    MWWorld::LiveCellRef<ESM::NPC> played = shore.standing(Misc::WorldPosition(3.0, 3.0, 100.0));
-    MWWorld::LiveCellRef<ESM::NPC> stranger = shore.standing(Misc::WorldPosition(4.0, 4.0, 100.0));
+    MWWorld::LiveCellRef<ESM::NPC> before = shore.standing(Measures::WorldPosition(1.0, 1.0, 100.0));
+    MWWorld::LiveCellRef<ESM::NPC> after = shore.standing(Measures::WorldPosition(9000.0, 1.0, 100.0));
+    MWWorld::LiveCellRef<ESM::NPC> stayed = shore.standing(Measures::WorldPosition(2.0, 2.0, 100.0));
+    MWWorld::LiveCellRef<ESM::NPC> played = shore.standing(Measures::WorldPosition(3.0, 3.0, 100.0));
+    MWWorld::LiveCellRef<ESM::NPC> stranger = shore.standing(Measures::WorldPosition(4.0, 4.0, 100.0));
     const MWWorld::Ptr player(&played, &*shore.mNear);
 
     WaterWakes wakes;

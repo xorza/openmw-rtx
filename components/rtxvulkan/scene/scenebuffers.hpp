@@ -5,13 +5,14 @@
 #include <span>
 #include <vector>
 
-#include <osg/Vec2f>
-#include <osg/Vec3f>
+#include <glm/vec2.hpp>
+#include <glm/vec3.hpp>
 #include <vulkan/vulkan_core.h>
 
-#include <components/rtx/common/index.hpp>
-#include <components/rtx/containers/rowvector.hpp>
-#include <components/rtx/containers/slots.hpp>
+#include <components/common/containers/rowindex.hpp>
+#include <components/common/containers/rowvector.hpp>
+#include <components/common/containers/slots.hpp>
+#include <components/rtx/base/index.hpp>
 #include <components/rtx/scene/instancerecord.hpp>
 #include <components/rtx/scene/lightgrid.hpp>
 #include <components/rtx/scene/material.hpp>
@@ -30,13 +31,16 @@
 #include "spritesource.hpp"
 
 namespace Rtx {
+class SceneDesc;
+} // namespace Rtx
+
+namespace RtxVulkan {
 /// A row of the device's table of the units' transforms (`Shaders::GpuUnitTransforms`).
 using UnitTransformIndex = RowIndex<struct UnitTransformRows>;
 
 class CommandPool;
 class Device;
 class GpuTimer;
-class SceneDesc;
 
 /// The tables a shader reads at a hit: the attributes, and the mesh, instance and material
 /// tables to find them through, and the static positions a hit reads its corners from, which the
@@ -50,11 +54,11 @@ public:
     SceneBuffers(
         const Device& device,
         Batch& batch,
-        const SceneDesc& scene,
-        std::span<const MeshIndex> everyMesh,
-        RowSpan<const InstanceRecord, PlacementIndex> records,
+        const Rtx::SceneDesc& scene,
+        std::span<const Rtx::MeshIndex> everyMesh,
+        RowSpan<const Rtx::InstanceRecord, Rtx::PlacementIndex> records,
         std::uint32_t slots,
-        const SceneRoom& room
+        const Rtx::SceneRoom& room
     );
 
     /// Takes in the attributes of the meshes the scene says arrived, and the layer and mask
@@ -62,7 +66,7 @@ public:
     /// departure needs nothing here. Through `batch`, with frames in flight: a run an arrival
     /// was given may be one a departed material held, which a frame can still be reading. Ends
     /// in the barrier whatever reads them needs.
-    void extend(Batch& batch, const SceneDesc& scene);
+    void extend(Batch& batch, const Rtx::SceneDesc& scene);
 
     /// Rewrites what a moving world changes — where things are and what is lit — leaving what
     /// it is made of alone: rebuilding all of it is tens of milliseconds on a nine-by-nine
@@ -76,9 +80,9 @@ public:
     /// @param changed the slots `updateInstanceRecords` wrote, which is the one list the rows
     ///        are driven by.
     void place(
-        const SceneDesc& scene,
-        RowSpan<const InstanceRecord, PlacementIndex> records,
-        std::span<const PlacementIndex> changed,
+        const Rtx::SceneDesc& scene,
+        RowSpan<const Rtx::InstanceRecord, Rtx::PlacementIndex> records,
+        std::span<const Rtx::PlacementIndex> changed,
         FrameSlot slot,
         Uploads& uploads
     );
@@ -94,7 +98,7 @@ public:
 
     /// Where the lamps were binned, for the frame's block the pass writes: its geometry rides
     /// there, beside the sea's, and only the lists it made are tables.
-    const LightGrid& getLightGrid() const { return mLightGrid; }
+    const Rtx::LightGrid& getLightGrid() const { return mLightGrid; }
 
     /// The static meshes' positions, which their structures are built over and their hits read.
     const BlockRun& getPositions() const { return mPositions.getRun(); }
@@ -113,7 +117,7 @@ public:
     /// the vertex attributes a table of addresses, one per block (`BlockedBuffer`). The
     /// blue-noise tile, the index blocks and the sprite bin's two are not the scene's and write
     /// their own.
-    void describeTables(FrameSlot slot, Shaders::GpuTables& into) const;
+    void describeTables(FrameSlot slot, Rtx::Shaders::GpuTables& into) const;
 
     /// What the tables take, the vertex attributes left out, and what those take (`SceneStats::mGeometryBytes`).
     VkDeviceSize getBytes() const;
@@ -133,7 +137,7 @@ private:
         /// where the grid was made again or either buffer was.
         GrowableBuffer mLightCells;
         GrowableBuffer mLightList;
-        RowDebt<LightCellIndex> mLightCellsOwed;
+        RowDebt<Rtx::LightCellIndex> mLightCellsOwed;
 
         /// The sprites as the scene placed them, unshaded: what a trace's `SpriteBin` copies
         /// and shades for its own sun. Never read by a shader directly.
@@ -161,7 +165,7 @@ private:
     /// Reserves room for the scene's attributes, copies in the runs `meshes` names — a deforming
     /// mesh's normals into the posed blocks — and stages their rows of the mesh table. Per mesh
     /// and not per scene, because that is what an arrival is. Nothing is ordered here.
-    void writeMeshes(Uploads& uploads, const SceneDesc& scene, std::span<const MeshIndex> meshes);
+    void writeMeshes(Uploads& uploads, const Rtx::SceneDesc& scene, std::span<const Rtx::MeshIndex> meshes);
 
     /// Which runs `writeMaterialRuns` stages: every one, for a table a scene is made with, or what
     /// arrived since the last clear.
@@ -172,14 +176,14 @@ private:
 
     /// Stages the layer and mask runs `runs` names, a table grown past its room first by a copy of
     /// what it holds. What it stages is not ordered here.
-    void writeMaterialRuns(Uploads& uploads, const SceneDesc& scene, Runs runs);
+    void writeMaterialRuns(Uploads& uploads, const Rtx::SceneDesc& scene, Runs runs);
 
     /// Writes the material rows `slot`'s copy owes.
-    void shade(const SceneDesc& scene, FrameSlot slot, Uploads& uploads);
+    void shade(const Rtx::SceneDesc& scene, FrameSlot slot, Uploads& uploads);
 
     /// The row of the units' transforms `written`, the material at `material`, is read through, taken, rewritten or
     /// given back as it now reads one or not (`Material::readsUnitTransforms`): nothing where it reads none.
-    std::optional<UnitTransformIndex> transformsOf(MaterialRecordIndex material, const Material& written);
+    std::optional<UnitTransformIndex> transformsOf(Rtx::MaterialRecordIndex material, const Rtx::Material& written);
 
     // What the scene is made of, written on arrival and read by every frame: one copy, because
     // an arrival writes it on the queue, behind every frame in flight.
@@ -206,12 +210,12 @@ private:
     /// and a slot handed out again has its row staged behind the frame in flight that still
     /// traces the mesh that was there. `mMeshRows` is what it is staged from, whole where it grew.
     GrowableBuffer mMeshTable;
-    RowVector<Shaders::GpuMesh, MeshIndex> mMeshRows;
+    RowVector<Rtx::Shaders::GpuMesh, Rtx::MeshIndex> mMeshRows;
 
     // Host-written and rewritten from `place`, not uploaded once.
     PerSlot<Tables> mTables;
 
-    std::vector<Shaders::GpuPresence> mPresenceScratch;
+    std::vector<Rtx::Shaders::GpuPresence> mPresenceScratch;
 
     /// Cleared and refilled by `place`, never freed: the light cells a copy owes in order, and
     /// the runs of the cells' table and of the list they write.
@@ -228,22 +232,22 @@ private:
     /// What a hit turns its slot into: the mesh, the material, the opacity and the motion. Its
     /// own table rather than a field of `Tables`, because the copies and what each of them
     /// still owes are one thing and belong to one object (`SlotTable`).
-    SlotTable<Shaders::GpuInstance, PlacementIndex> mInstanceTable;
+    SlotTable<Rtx::Shaders::GpuInstance, Rtx::PlacementIndex> mInstanceTable;
 
     /// The untextured material a placement with none wears, and every material the scene holds
     /// a row after it — `Shaders::MATERIAL_ROW_FIRST`.
-    SlotTable<Shaders::GpuMaterial, MaterialRecordIndex> mMaterialTable;
+    SlotTable<Rtx::Shaders::GpuMaterial, Rtx::MaterialRecordIndex> mMaterialTable;
 
     /// Beside each material's row, at its index, the maps a mod's surfaces bind past the diffuse
     /// (`Shaders::GpuMaterialMaps`).
-    SlotTable<Shaders::GpuMaterialMaps, MaterialRecordIndex> mMaterialMapTable;
+    SlotTable<Rtx::Shaders::GpuMaterialMaps, Rtx::MaterialRecordIndex> mMaterialMapTable;
 
     /// The units' transforms of the materials that read their own (`Shaders::GpuUnitTransforms`), a row each named
     /// from its maps' row, the first row nobody's; which row each material's is, where it has one; and the rows
     /// given back, which the next material to need one takes first (`transformsOf`). As many rows at the most as
     /// the material table has.
-    SlotTable<Shaders::GpuUnitTransforms, UnitTransformIndex> mUnitTransformTable;
-    RowVector<UnitTransformIndex, MaterialRecordIndex> mTransformsOf;
+    SlotTable<Rtx::Shaders::GpuUnitTransforms, UnitTransformIndex> mUnitTransformTable;
+    RowVector<UnitTransformIndex, Rtx::MaterialRecordIndex> mTransformsOf;
     SlotPool<UnitTransformIndex> mFreeTransforms;
 
     /// A standing mesh's normals in the shared blocks, by its vertex offset, and a deforming
@@ -258,6 +262,6 @@ private:
     JoinedBlocks mTangents;
 
     /// Kept because the pass writes its geometry into the frame's block, which no table carries.
-    LightGrid mLightGrid;
+    Rtx::LightGrid mLightGrid;
 };
-} // namespace Rtx
+} // namespace RtxVulkan

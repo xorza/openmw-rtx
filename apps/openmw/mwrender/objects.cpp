@@ -5,8 +5,8 @@
 
 #include <apps/openmw/mwworld/class.hpp>
 #include <apps/openmw/mwworld/ptr.hpp>
-#include <components/misc/resourcehelpers.hpp>
-#include <components/misc/strings/algorithm.hpp>
+#include <components/common/text/algorithm.hpp>
+#include <components/resource/resourcehelpers.hpp>
 #include <components/sceneutil/positionattitudetransform.hpp>
 #include <components/sceneutil/stableidentity.hpp>
 #include <components/sceneutil/unrefqueue.hpp>
@@ -79,9 +79,8 @@ void Objects::insertModel(const MWWorld::Ptr& ptr, const std::string& mesh, bool
     bool animated = ptr.getClass().useAnim();
     std::string animationMesh = mesh;
     if (animated && !mesh.empty()) {
-        animationMesh
-            = Misc::ResourceHelpers::correctActorModelPath(VFS::Path::toNormalized(mesh), mResourceSystem->getVFS());
-        if (animationMesh == mesh && Misc::StringUtils::ciEndsWith(animationMesh, ".nif")) {
+        animationMesh = Resource::correctActorModelPath(VFS::Path::toNormalized(mesh), mResourceSystem->getVFS());
+        if (animationMesh == mesh && Common::ciEndsWith(animationMesh, ".nif")) {
             animated = false;
         }
     }
@@ -97,8 +96,8 @@ void Objects::insertCreature(const MWWorld::Ptr& ptr, const std::string& mesh, b
 
     bool animated = true;
     std::string animationMesh
-        = Misc::ResourceHelpers::correctActorModelPath(VFS::Path::toNormalized(mesh), mResourceSystem->getVFS());
-    if (animationMesh == mesh && Misc::StringUtils::ciEndsWith(animationMesh, ".nif")) {
+        = Resource::correctActorModelPath(VFS::Path::toNormalized(mesh), mResourceSystem->getVFS());
+    if (animationMesh == mesh && Common::ciEndsWith(animationMesh, ".nif")) {
         animated = false;
     }
 

@@ -3,16 +3,18 @@
 #include <cassert>
 #include <cstddef>
 #include <cstdint>
+#include <span>
 #include <utility>
 
+#include <glm/vec3.hpp>
 #include <osg/Array>
 #include <osg/GL>
 #include <osg/Image>
 #include <osg/PrimitiveSet>
-#include <osg/Vec3f>
 #include <osg/Vec4ub>
 #include <osg/ref_ptr>
 
+#include <components/convert/convert.hpp>
 #include <components/esm/exteriorcelllocation.hpp>
 #include <components/esm/util.hpp>
 #include <components/rtx/image/colour.hpp>
@@ -65,26 +67,26 @@ GroundReader::GroundReader(Terrain::Storage& storage, const ESM::RefId worldspac
     mQuadIndexKey = sharedIndexKeyOf(mQuadIndices);
 }
 
-osg::Vec4f GroundReader::diffuseTransform(const std::int32_t tileCount) {
+glm::vec4 GroundReader::diffuseTransform(const std::int32_t tileCount) {
     const auto tiles = static_cast<float>(tileCount);
-    return osg::Vec4f(tiles, tiles, 0.0f, 0.0f);
+    return glm::vec4(tiles, tiles, 0.0f, 0.0f);
 }
 
-osg::Vec4f GroundReader::maskTransform(const std::int32_t tileCount) {
+glm::vec4 GroundReader::maskTransform(const std::int32_t tileCount) {
     const auto tiles = static_cast<float>(tileCount);
     const float scale = tiles / (tiles + 1.0f);
     const float nudge = 1.0f / tiles / 4.0f;
 
     // `T(0.5) · S(scale) · T(-0.5) · T(nudge, -nudge)` applied to a row vector, which is the
     // order `preMult` composes them in there: the nudge first, then the scale about the centre.
-    return osg::Vec4f(scale, scale, (nudge - 0.5f) * scale + 0.5f, (-nudge - 0.5f) * scale + 0.5f);
+    return glm::vec4(scale, scale, (nudge - 0.5f) * scale + 0.5f, (-nudge - 0.5f) * scale + 0.5f);
 }
 
 void GroundReader::copyGrid(
     Terrain::BufferCache& buffers,
     const std::uint32_t verts,
     std::vector<std::uint32_t>& indices,
-    std::vector<osg::Vec2f>& corners
+    std::vector<glm::vec2>& corners
 ) {
     // The rasterizer's own triangles and corners, with no stitching flags: a vertex is
     // `col * verts + row`, which is the order `fillVertexBuffers` writes them in, and the
@@ -98,26 +100,28 @@ void GroundReader::copyGrid(
     }
 
     const osg::ref_ptr<osg::Vec2Array> uvs = buffers.getUVBuffer(verts);
-    corners.assign(uvs->begin(), uvs->end());
+    const std::span<const glm::vec2> read = Convert::asGlm(uvs->asVector());
+    corners.assign(read.begin(), read.end());
 }
 
-void GroundReader::read(const osg::Vec2i& cell, PreparedGround& into) {
+void GroundReader::read(const glm::ivec2& cell, PreparedGround& into) {
     // Emptied before anything can return: what the layers report is this cell's, and a cell
     // that stands nothing has none.
     mBlendmaps.clear();
     mLayerInfos.clear();
 
-    const osg::Vec2f centre(static_cast<float>(cell.x()) + 0.5f, static_cast<float>(cell.y()) + 0.5f);
-    into.mOrigin = osg::Vec3f(centre.x() * mCellSize, centre.y() * mCellSize, 0.0f);
+    const glm::vec2 centre(static_cast<float>(cell.x) + 0.5f, static_cast<float>(cell.y) + 0.5f);
+    into.mOrigin = glm::vec3(centre.x * mCellSize, centre.y * mCellSize, 0.0f);
 
-    const ESM::ExteriorCellLocation location(cell.x(), cell.y(), mWorldspace);
+    const ESM::ExteriorCellLocation location(cell.x, cell.y, mWorldspace);
     if (mStorage.hasData(location)) {
-        mStorage.fillVertexBuffers(0, 1.0f, centre, mWorldspace, *mPositions, *mNormals, *mColours);
+        mStorage.fillVertexBuffers(0, 1.0f, Convert::toOsg(centre), mWorldspace, *mPositions, *mNormals, *mColours);
         assert(mPositions->size() == mVerts * mVerts);
 
-        into.mPositions.assign(mPositions->begin(), mPositions->end());
+        const std::span<const glm::vec3> laid = Convert::asGlm(mPositions->asVector());
+        into.mPositions.assign(laid.begin(), laid.end());
         into.mNormals.reserve(mNormals->size());
-        for (const osg::Vec3f& normal : *mNormals) {
+        for (const glm::vec3& normal : Convert::asGlm(mNormals->asVector())) {
             into.mNormals.push_back(Shaders::packNormal(normal));
         }
         into.mTexCoords = mGridCorners;
@@ -140,13 +144,13 @@ void GroundReader::read(const osg::Vec2i& cell, PreparedGround& into) {
             return;
         }
 
-        const float height = mStorage.getHeightAt(into.mOrigin, mWorldspace);
-        for (const osg::Vec2f& corner : mQuadCorners) {
-            into.mPositions.emplace_back((corner.x() - 0.5f) * mCellSize, (corner.y() - 0.5f) * mCellSize, height);
-            into.mNormals.push_back(Shaders::packNormal(osg::Vec3f(0.0f, 0.0f, 1.0f)));
+        const float height = mStorage.getHeightAt(Convert::toOsg(into.mOrigin), mWorldspace);
+        for (const glm::vec2& corner : mQuadCorners) {
+            into.mPositions.emplace_back((corner.x - 0.5f) * mCellSize, (corner.y - 0.5f) * mCellSize, height);
+            into.mNormals.push_back(Shaders::packNormal(glm::vec3(0.0f, 0.0f, 1.0f)));
 
             // A cell with no record carries no `VCLR`, and white is what tints nothing.
-            into.mColours.push_back(packColour(osg::Vec3f(1.0f, 1.0f, 1.0f)));
+            into.mColours.push_back(packColour(glm::vec3(1.0f, 1.0f, 1.0f)));
         }
 
         into.mTexCoords = mQuadCorners;
@@ -155,7 +159,7 @@ void GroundReader::read(const osg::Vec2i& cell, PreparedGround& into) {
     }
 
     // Bounded and keyed here, on the reader's thread, and not where the frame adopts it.
-    for (const osg::Vec3f& position : into.mPositions) {
+    for (const glm::vec3& position : into.mPositions) {
         into.mBounds.expandBy(position);
     }
     into.mUvDensity = uvDensityOf(into.mPositions, into.mTexCoords, {}, into.mIndices);
@@ -165,7 +169,7 @@ void GroundReader::read(const osg::Vec2i& cell, PreparedGround& into) {
 
     // The layers as the chunk manager reads them, one blend map per ground type where there
     // is more than one, and none where a single type covers the cell.
-    mStorage.getBlendmaps(1.0f, centre, mBlendmaps, mLayerInfos, mWorldspace);
+    mStorage.getBlendmaps(1.0f, Convert::toOsg(centre), mBlendmaps, mLayerInfos, mWorldspace);
     assert(mBlendmaps.empty() || mBlendmaps.size() == mLayerInfos.size());
 
     for (std::size_t index = 0; index < mLayerInfos.size(); ++index) {

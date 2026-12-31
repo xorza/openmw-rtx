@@ -9,7 +9,7 @@
 #include <string_view>
 
 #include <apps/rtxtool/model/frameuse.hpp>
-#include <components/rtx/common/holdtier.hpp>
+#include <components/rtx/base/holdtier.hpp>
 #include <components/rtx/frame/reconstruction.hpp>
 #include <components/rtx/frame/renderprofile.hpp>
 

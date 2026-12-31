@@ -10,7 +10,7 @@
 
 #include <apps/components_tests/rtx/support/countingrenderer.hpp>
 #include <components/myguirtx/paintedmirror.hpp>
-#include <components/rtx/renderer/guirenderer.hpp>
+#include <components/rtx/gui/guirenderer.hpp>
 #include <components/sceneutil/imageregion.hpp>
 #include <components/sceneutil/paintedtexture.hpp>
 #include <components/testing/image.hpp>

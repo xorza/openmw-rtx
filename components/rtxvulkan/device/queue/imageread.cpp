@@ -3,15 +3,15 @@
 #include <cassert>
 #include <cstring>
 
+#include <components/common/math/halffloat.hpp>
 #include <components/crashcatcher/crash.hpp>
-#include <components/rtx/common/halffloat.hpp>
 #include <components/rtxvulkan/device/bringup/formats.hpp>
 #include <components/rtxvulkan/device/memory/buffer.hpp>
 
 #include "commands.hpp"
 #include "growablebuffer.hpp"
 
-namespace Rtx {
+namespace RtxVulkan {
 void recordImageRead(
     CommandPool& pool,
     const VkCommandBuffer commands,
@@ -93,7 +93,7 @@ void readImageFloats(CommandPool& pool, const Image& image, const VkImageLayout 
             for (std::size_t at = 0; at < values.size(); ++at) {
                 std::uint16_t half = 0;
                 std::memcpy(&half, bytes.data() + at * sizeof(half), sizeof(half));
-                values[at] = fromHalf(half);
+                values[at] = Common::fromHalf(half);
             }
 
             return;
@@ -155,4 +155,4 @@ Image makeStandIn(
 
     return made;
 }
-} // namespace Rtx
+} // namespace RtxVulkan

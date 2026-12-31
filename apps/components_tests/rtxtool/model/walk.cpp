@@ -6,7 +6,7 @@
 
 #include <gtest/gtest.h>
 
-#include <osg/Vec3f>
+#include <glm/vec3.hpp>
 
 #include <apps/rtxtool/model/blockfile.hpp>
 #include <apps/rtxtool/model/walk.hpp>
@@ -31,42 +31,40 @@ std::string refusalOf(const std::string& text) {
 /// 60 units a step leaves the 64 about the last place every other step, so it is never stuck; once it stands still,
 /// the tenth second is the one that says so, and a push of 65 units on the ninth starts the count again.
 TEST(RtxWalkTest, aWalkIsStuckOnceItGetsNowhere) {
-    const osg::Vec3f far(9000.0f, 0.0f, 0.0f);
-    WalkWatch watch(osg::Vec3f(), far, 100.0f);
+    const glm::vec3 far(9000.0f, 0.0f, 0.0f);
+    WalkWatch watch(glm::vec3(), far, 100.0f);
     for (std::int32_t second = 1; second <= 30; ++second) {
-        const osg::Vec3f at(60.0f * static_cast<float>(second), 0.0f, 0.0f);
+        const glm::vec3 at(60.0f * static_cast<float>(second), 0.0f, 0.0f);
         ASSERT_EQ(watch.step(at, true, 1.0f), WalkEnd::Walking) << second;
     }
     EXPECT_EQ(watch.getSeconds(), 30.0f);
 
-    WalkWatch still(osg::Vec3f(5.0f, 0.0f, 0.0f), far, 100.0f);
+    WalkWatch still(glm::vec3(5.0f, 0.0f, 0.0f), far, 100.0f);
     for (std::int32_t second = 1; second <= 9; ++second) {
-        ASSERT_EQ(still.step(osg::Vec3f(69.0f, 0.0f, 0.0f), true, 1.0f), WalkEnd::Walking) << second;
+        ASSERT_EQ(still.step(glm::vec3(69.0f, 0.0f, 0.0f), true, 1.0f), WalkEnd::Walking) << second;
     }
-    EXPECT_EQ(still.step(osg::Vec3f(70.0f, 0.0f, 0.0f), true, 1.0f), WalkEnd::Walking) << "65 from where it set out";
+    EXPECT_EQ(still.step(glm::vec3(70.0f, 0.0f, 0.0f), true, 1.0f), WalkEnd::Walking) << "65 from where it set out";
     for (std::int32_t second = 1; second <= 9; ++second) {
-        ASSERT_EQ(still.step(osg::Vec3f(70.0f, 0.0f, 0.0f), true, 1.0f), WalkEnd::Walking) << second;
+        ASSERT_EQ(still.step(glm::vec3(70.0f, 0.0f, 0.0f), true, 1.0f), WalkEnd::Walking) << second;
     }
-    EXPECT_EQ(still.step(osg::Vec3f(70.0f, 0.0f, 0.0f), true, 1.0f), WalkEnd::Stuck);
+    EXPECT_EQ(still.step(glm::vec3(70.0f, 0.0f, 0.0f), true, 1.0f), WalkEnd::Stuck);
 }
 
 /// One that travels no more has arrived within its reach of the goal, 100 along the ground here whatever the height,
 /// and given up past it. One that only goes round in circles is let go of at three minutes.
 TEST(RtxWalkTest, aWalkerThatStopsHasArrivedOrGivenUp) {
-    const osg::Vec3f goal(1000.0f, 0.0f, 0.0f);
+    const glm::vec3 goal(1000.0f, 0.0f, 0.0f);
     EXPECT_EQ(
-        WalkWatch(osg::Vec3f(), goal, 100.0f).step(osg::Vec3f(1060.0f, 80.0f, 500.0f), false, 1.0f), WalkEnd::Arrived
+        WalkWatch(glm::vec3(), goal, 100.0f).step(glm::vec3(1060.0f, 80.0f, 500.0f), false, 1.0f), WalkEnd::Arrived
     ) << "60 and 80 are 100";
-    EXPECT_EQ(
-        WalkWatch(osg::Vec3f(), goal, 100.0f).step(osg::Vec3f(1061.0f, 80.0f, 0.0f), false, 1.0f), WalkEnd::GaveUp
-    );
+    EXPECT_EQ(WalkWatch(glm::vec3(), goal, 100.0f).step(glm::vec3(1061.0f, 80.0f, 0.0f), false, 1.0f), WalkEnd::GaveUp);
 
-    WalkWatch round(osg::Vec3f(), goal, 100.0f);
+    WalkWatch round(glm::vec3(), goal, 100.0f);
     for (std::int32_t second = 1; second < 180; ++second) {
-        const osg::Vec3f at(second % 2 == 0 ? 0.0f : 200.0f, 0.0f, 0.0f);
+        const glm::vec3 at(second % 2 == 0 ? 0.0f : 200.0f, 0.0f, 0.0f);
         ASSERT_EQ(round.step(at, true, 1.0f), WalkEnd::Walking) << second;
     }
-    EXPECT_EQ(round.step(osg::Vec3f(), true, 1.0f), WalkEnd::OutOfTime);
+    EXPECT_EQ(round.step(glm::vec3(), true, 1.0f), WalkEnd::OutOfTime);
 }
 
 /// A walk is written as a section the list reads back to the bit, what came of it a comment over its fields.
@@ -74,8 +72,8 @@ TEST(RtxWalkTest, aWalkIsWrittenAsItsFileReadsIt) {
     const Walk walk{ .mName = "balmora-guar",
         .mCell = CellAddress::exterior(-3, -2),
         .mWalker = "guar",
-        .mFrom = osg::Vec3f(-22528.1f, 0.5f, 100.0f),
-        .mTo = osg::Vec3f(1.0f, 2.0f, 3.0f) };
+        .mFrom = glm::vec3(-22528.1f, 0.5f, 100.0f),
+        .mTo = glm::vec3(1.0f, 2.0f, 3.0f) };
     const std::string text = describeWalk(walk, "arrived after 3.0 s");
     EXPECT_EQ(
         text,

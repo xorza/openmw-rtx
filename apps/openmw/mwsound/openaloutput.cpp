@@ -18,13 +18,13 @@
 
 #include <AL/efx-presets.h>
 
+#include <components/common/math/math.hpp>
 #include <components/debug/debuglog.hpp>
-#include <components/misc/constants.hpp>
-#include <components/misc/math.hpp>
-#include <components/misc/resourcehelpers.hpp>
-#include <components/misc/thread.hpp>
+#include <components/measures/constants.hpp>
+#include <components/resource/resourcehelpers.hpp>
 #include <components/settings/values.hpp>
 
+#include "idlepriority.hpp"
 #include "loudness.hpp"
 #include "sound.hpp"
 #include "sounddecoder.hpp"
@@ -395,7 +395,7 @@ private:
     std::thread mThread;
 
     void run() {
-        Misc::setCurrentThreadIdlePriority();
+        MWSound::setCurrentThreadIdlePriority();
         std::unique_lock<std::mutex> lock(mMutex);
         while (!mQuitNow) {
             {
@@ -984,7 +984,7 @@ std::pair<Sound_Handle, std::size_t> OpenALOutput::loadSound(VFS::Path::Normaliz
 
     try {
         DecoderPtr decoder = mManager.getDecoder();
-        decoder->open(Misc::ResourceHelpers::correctSoundPath(fname, *decoder->mResourceMgr));
+        decoder->open(Resource::correctSoundPath(fname, *decoder->mResourceMgr));
 
         ChannelConfig chans{};
         SampleType type{};
@@ -1113,7 +1113,7 @@ void OpenALOutput::initCommon3D(
         alSourcei(source, AL_SOURCE_SPATIALIZE_SOFT, AL_TRUE);
     }
 
-    if (Misc::distance2(pos, mListenerPos) > maxdist * maxdist) {
+    if (Common::distance2(pos, mListenerPos) > maxdist * maxdist) {
         gain = 0.0f;
     }
     if (useenv) {

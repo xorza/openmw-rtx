@@ -10,13 +10,13 @@
 
 #include <vulkan/vulkan_core.h>
 
-#include <components/rtx/containers/emptying.hpp>
+#include <components/common/containers/emptying.hpp>
 
 #include "image.hpp"
 #include "imageuse.hpp"
 #include "memory.hpp"
 
-namespace Rtx {
+namespace RtxVulkan {
 class LogicalDevice;
 
 /// Where in a frame's fixed order an image is in use: its first step to its last, both included.
@@ -74,7 +74,7 @@ public:
     ImageArena(ImageArena&& other) noexcept = default;
 
     ImageArena& operator=(ImageArena&& other) noexcept {
-        takeOver(*this, std::move(other));
+        Common::takeOver(*this, std::move(other));
         return *this;
     }
 
@@ -152,4 +152,4 @@ private:
     std::size_t mFirst = 0;
     std::size_t mCount = 0;
 };
-} // namespace Rtx
+} // namespace RtxVulkan

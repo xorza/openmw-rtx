@@ -16,7 +16,6 @@
 #include <osg/Vec3f>
 
 #include <components/esm/refid.hpp>
-#include <components/misc/jobprogress.hpp>
 #include <components/nav/scene/scene.hpp>
 #include <components/nav/store/placeindex.hpp>
 #include <components/nav/store/tilecache.hpp>
@@ -26,6 +25,7 @@
 #include <components/nav/types/agentbounds.hpp>
 #include <components/nav/types/cellgridbounds.hpp>
 #include <components/nav/types/objectid.hpp>
+#include <components/threads/jobprogress.hpp>
 
 #include "settings.hpp"
 #include "stats.hpp"
@@ -72,7 +72,7 @@ public:
 
     /// Waits up to `patience` for the tiles near the player that are to be built where a mesh has no ground (`wait
     /// until min distance to player`), and tells how many are there of those lacking since the last `update`.
-    Misc::JobProgress awaitRequired(std::chrono::milliseconds patience);
+    Threads::JobProgress awaitRequired(std::chrono::milliseconds patience);
 
     /// Waits until every tile is as the scene is.
     void awaitAll();

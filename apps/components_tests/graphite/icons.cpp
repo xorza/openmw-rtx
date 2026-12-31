@@ -16,7 +16,7 @@
 #include <components/files/conversion.hpp>
 #include <components/graphite/look.hpp>
 #include <components/graphite/palette.hpp>
-#include <components/misc/scalableicon.hpp>
+#include <components/qtutil/scalableicon.hpp>
 
 #include "offscreen.hpp"
 
@@ -55,7 +55,7 @@ TEST(GraphiteIconsTest, theFallbackGlyphsAreDrawnInThePalettesInk) {
     }
 }
 
-/// **The toolbar's pages, the data mark and the wizard's icons are templates `Misc::ScalableIcon`
+/// **The toolbar's pages, the data mark and the wizard's icons are templates `QtUtil::ScalableIcon`
 /// recolours**, in its own ink, so they draw in the palette's text whatever it is: every solid pixel
 /// of one drawn under the look is `mText`.
 TEST(GraphiteIconsTest, theTemplateIconsAreOnesTheScalableIconRecolours) {
@@ -71,7 +71,7 @@ TEST(GraphiteIconsTest, theTemplateIconsAreOnesTheScalableIconRecolours) {
         EXPECT_TRUE(svg.startsWith(QStringLiteral("<?xml"))) << name << ": the icon loads as a plain file";
         EXPECT_EQ(coloursOf(svg), std::vector<std::string>{ "#4d4d4d" }) << name;
 
-        const QImage drawn = Misc::ScalableIcon::load(QString::fromStdString(Files::pathToUnicodeString(file)))
+        const QImage drawn = QtUtil::ScalableIcon::load(QString::fromStdString(Files::pathToUnicodeString(file)))
                                  .pixmap(48, 48)
                                  .toImage()
                                  .convertToFormat(QImage::Format_ARGB32);

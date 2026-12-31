@@ -12,10 +12,10 @@
 
 #include <osg/Math>
 
-#include <components/misc/worldposition.hpp>
+#include <components/measures/worldposition.hpp>
 #include <components/rtx/frame/renderprofile.hpp>
-#include <components/rtx/options/upscale.hpp>
-#include <components/rtx/world/weather.hpp>
+#include <components/sky/weather.hpp>
+#include <components/upscaling/upscaling.hpp>
 
 #include "hourdescription.hpp"
 
@@ -46,27 +46,27 @@ std::string slugOf(std::string_view cell) {
 } // namespace
 
 float bearingOf(const Stand& stand) {
-    const float degrees = osg::RadiansToDegrees(stand.getRotation().z());
+    const float degrees = osg::RadiansToDegrees(stand.getRotation().z);
     return degrees < 0.0f ? degrees + 360.0f : degrees;
 }
 
 float climbOf(const Stand& stand) {
-    return osg::RadiansToDegrees(-stand.getRotation().x());
+    return osg::RadiansToDegrees(-stand.getRotation().x);
 }
 
 std::string describeSpot(const Place& place) {
-    const Misc::WorldPosition& eye = *place.mStand.mEye;
+    const Measures::WorldPosition& eye = *place.mStand.mEye;
 
     return std::format(
         "# {} at {:.0f}, {:.0f}, {:.0f} — bearing {:.0f}°, climb {:.0f}° — day {}, {}, {}\n",
         place.mStand.mCell.getSpelling(), eye.x(), eye.y(), eye.z(), bearingOf(place.mStand), climbOf(place.mStand),
         place.mSky.mDay.value_or(0), describeHour(place.mSky.mHour.value_or(sDefaultHour)),
-        Rtx::nameOf(place.mSky.mWeather.value_or(sDefaultWeather))
+        Sky::nameOf(place.mSky.mWeather.value_or(sDefaultWeather))
     );
 }
 
 std::string describeAir(const Rtx::AirClock& air) {
-    return std::format("{},{},{},{}", air.mSky.mSeconds, air.mSky.mCloudScroll, air.mCarried.x(), air.mCarried.y());
+    return std::format("{},{},{},{}", air.mSky.mSeconds, air.mSky.mCloudScroll, air.mCarried.x, air.mCarried.y);
 }
 
 std::string describeId(const Place& place) {
@@ -80,8 +80,8 @@ std::string describeBlock(const Place& place) {
         block += std::format("note = {}\n", place.mNote);
     }
 
-    const Misc::WorldPosition& eye = *place.mStand.mEye;
-    const Misc::WorldPosition look = place.mStand.getLook();
+    const Measures::WorldPosition& eye = *place.mStand.mEye;
+    const Measures::WorldPosition look = place.mStand.getLook();
     block += std::format(
         "cell = {}\npos = {}, {}, {}\nlook = {}, {}, {}\n", place.mStand.mCell.getSpelling(), eye.x(), eye.y(), eye.z(),
         look.x(), look.y(), look.z()
@@ -95,7 +95,7 @@ std::string describeBlock(const Place& place) {
     }
 
     if (place.mSky.mWeather.has_value() && *place.mSky.mWeather != sDefaultWeather) {
-        block += std::format("weather = {}\n", Rtx::nameOf(*place.mSky.mWeather));
+        block += std::format("weather = {}\n", Sky::nameOf(*place.mSky.mWeather));
     }
 
     if (!place.mStand.mLamps) {
@@ -116,8 +116,8 @@ std::string describeBlock(const Place& place) {
 }
 
 std::string describeCommand(const Place& place) {
-    const Misc::WorldPosition& eye = *place.mStand.mEye;
-    const Misc::WorldPosition look = place.mStand.getLook();
+    const Measures::WorldPosition& eye = *place.mStand.mEye;
+    const Measures::WorldPosition look = place.mStand.getLook();
 
     // Quoted, because an interior's name has spaces and commas in it; `=` on every switch,
     // because a leading minus reads as an option otherwise, as `--pos`'s help says.
@@ -125,7 +125,7 @@ std::string describeCommand(const Place& place) {
         "# openmw-rtxtool view --cell=\"{}\" --pos={},{},{} --look={},{},{} --hour={} --day={} --weather={}",
         place.mStand.mCell.getSpelling(), eye.x(), eye.y(), eye.z(), look.x(), look.y(), look.z(),
         place.mSky.mHour.value_or(sDefaultHour), place.mSky.mDay.value_or(0),
-        Rtx::nameOf(place.mSky.mWeather.value_or(sDefaultWeather))
+        Sky::nameOf(place.mSky.mWeather.value_or(sDefaultWeather))
     );
 
     if (place.mSky.mAir.has_value()) {
@@ -153,7 +153,7 @@ std::string describeStanding(const Place& place) {
 }
 
 std::string_view describeUpscaler(const Rtx::RenderProfile& profile) {
-    return Rtx::upscales(profile.mUpscale) ? Rtx::sUpscalerNames.name(profile.mUpscaler) : "no";
+    return Upscaling::upscales(profile.mUpscale) ? Upscaling::sUpscalerNames.name(profile.mUpscaler) : "no";
 }
 
 std::string_view writeSkyNote(const std::span<char> room, const SkyNote& note) {

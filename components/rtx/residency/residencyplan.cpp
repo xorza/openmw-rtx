@@ -148,7 +148,7 @@ PlanResult ResidencyPlan::run(
             texture.mPlanned.reset();
             texture.mBake = sNoRow;
         }
-        for (const TextureIndex row : everyRow<TextureIndex>(scene.mTextures.size())) {
+        for (const TextureIndex row : Common::everyRow<TextureIndex>(scene.mTextures.size())) {
             const TexturePlanRow& bake = scene.mTextures[row];
             if (bake.mKind != PlanRowKind::Weighed || bake.mBakedFrom == sNoRow || !isDemanded(bake.mTier)
                 || bake.mLevels == 0) {
@@ -164,7 +164,7 @@ PlanResult ResidencyPlan::run(
     // 1. What is demanded, at what it wants: a texture at its want, or the first level under it the device prices,
     // with its bake; a structure in the class it stands or will stand in.
     for (const PlanScene& scene : scenes) {
-        for (const TextureIndex row : everyRow<TextureIndex>(scene.mTextures.size())) {
+        for (const TextureIndex row : Common::everyRow<TextureIndex>(scene.mTextures.size())) {
             TexturePlanRow& texture = scene.mTextures[row];
             if (texture.mKind != PlanRowKind::Weighed || !isDemanded(texture.mTier) || texture.mBakedFrom != sNoRow
                 || texture.mLevels == 0) {
@@ -252,7 +252,7 @@ void ResidencyPlan::offerLowering(const Planning& planning, const std::uint8_t s
 
 void ResidencyPlan::offerLowerings(const Planning& planning) {
     for (std::size_t sceneAt = 0; sceneAt < planning.mScenes.size(); ++sceneAt) {
-        for (const TextureIndex row : everyRow<TextureIndex>(planning.mScenes[sceneAt].mTextures.size())) {
+        for (const TextureIndex row : Common::everyRow<TextureIndex>(planning.mScenes[sceneAt].mTextures.size())) {
             offerLowering(planning, static_cast<std::uint8_t>(sceneAt), row);
         }
     }
@@ -305,7 +305,7 @@ void ResidencyPlan::settleBetweenWatermarks(
     const auto settle = [&](const bool keepAlone) {
         std::size_t at = 0;
         for (const PlanScene& scene : planning.mScenes) {
-            for (const TextureIndex row : everyRow<TextureIndex>(scene.mTextures.size())) {
+            for (const TextureIndex row : Common::everyRow<TextureIndex>(scene.mTextures.size())) {
                 const std::optional<std::uint8_t> keep = mKeep[at++];
                 const TexturePlanRow& texture = scene.mTextures[row];
                 if (!keep.has_value() || !texture.mPlanned.has_value()) {
@@ -332,7 +332,7 @@ void ResidencyPlan::starve(const Planning& planning, const std::uint64_t capByte
     for (std::size_t sceneAt = 0; sceneAt < planning.mScenes.size(); ++sceneAt) {
         const PlanScene& scene = planning.mScenes[sceneAt];
         const auto at = static_cast<std::uint8_t>(sceneAt);
-        for (const TextureIndex row : everyRow<TextureIndex>(scene.mTextures.size())) {
+        for (const TextureIndex row : Common::everyRow<TextureIndex>(scene.mTextures.size())) {
             if (const TexturePlanRow& texture = scene.mTextures[row];
                 texture.mPlanned.has_value() && texture.mBakedFrom == sNoRow) {
                 mWeighed.push_back(
@@ -343,7 +343,7 @@ void ResidencyPlan::starve(const Planning& planning, const std::uint64_t capByte
                 );
             }
         }
-        for (const MeshIndex row : everyRow<MeshIndex>(scene.mStructures.size())) {
+        for (const MeshIndex row : Common::everyRow<MeshIndex>(scene.mStructures.size())) {
             if (const StructurePlanRow& structure = scene.mStructures[row]; structure.mPlanned) {
                 mWeighed.push_back(
                     Weighed{ .mTier = structure.mTier,
@@ -395,7 +395,7 @@ void ResidencyPlan::keepCache(const Planning& planning, const std::uint64_t capB
     for (std::size_t sceneAt = 0; sceneAt < planning.mScenes.size(); ++sceneAt) {
         const PlanScene& scene = planning.mScenes[sceneAt];
         const auto at = static_cast<std::uint8_t>(sceneAt);
-        for (const TextureIndex row : everyRow<TextureIndex>(scene.mTextures.size())) {
+        for (const TextureIndex row : Common::everyRow<TextureIndex>(scene.mTextures.size())) {
             const TexturePlanRow& texture = scene.mTextures[row];
             if (texture.mKind == PlanRowKind::Empty || !texture.mStanding.has_value()) {
                 continue;
@@ -410,7 +410,7 @@ void ResidencyPlan::keepCache(const Planning& planning, const std::uint64_t capB
                 Weighed{ .mTier = texture.mTier, .mKey = texture.mLastHeld, .mScene = at, .mRow = row.at() }
             );
         }
-        for (const MeshIndex row : everyRow<MeshIndex>(scene.mStructures.size())) {
+        for (const MeshIndex row : Common::everyRow<MeshIndex>(scene.mStructures.size())) {
             if (const StructurePlanRow& structure = scene.mStructures[row];
                 structure.mKind != PlanRowKind::Empty && !isDemanded(structure.mTier) && structure.mStands) {
                 mWeighed.push_back(

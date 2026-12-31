@@ -2,7 +2,7 @@
 
 #include <components/rtxvulkan/device/lifetime/graveyard.hpp>
 
-namespace Rtx {
+namespace RtxVulkan {
 class LogicalDevice;
 class MemoryAllocator;
 class Timeline;
@@ -27,4 +27,4 @@ private:
     Graveyard* mGraveyard;
     MemoryAllocator* mMemory;
 };
-} // namespace Rtx
+} // namespace RtxVulkan

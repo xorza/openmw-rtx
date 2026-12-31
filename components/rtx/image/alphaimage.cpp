@@ -10,46 +10,47 @@
 
 #include <osg/Image>
 
+#include <components/common/language/result.hpp>
 #include <components/crashcatcher/crash.hpp>
-#include <components/misc/result.hpp>
-#include <components/rtx/blockcodec/bc7.hpp>
-#include <components/rtx/blockcodec/blockalpha.hpp>
-#include <components/rtx/blockcodec/blocktexels.hpp>
-#include <components/rtx/blockcodec/colourblock.hpp>
+#include <components/pixels/bc7.hpp>
+#include <components/pixels/blockalpha.hpp>
+#include <components/pixels/blocktexels.hpp>
+#include <components/pixels/colourblock.hpp>
+#include <components/pixels/textureformat.hpp>
 
 #include "imagedescription.hpp"
-#include "textureformat.hpp"
 
 namespace Rtx {
 namespace {
 /// One block's alpha, whichever format it is in, `bytes` the whole block. The palette is built once for the
 /// block and not once for each of its sixteen texels, which is what a decode of every level of every sprite
 /// pays for otherwise.
-void decodeBlock(TextureFormat format, std::span<const std::byte> bytes, BlockAlpha& into) {
+void decodeBlock(Pixels::TextureFormat format, std::span<const std::byte> bytes, Pixels::BlockAlpha& into) {
     switch (format) {
-        case TextureFormat::Bc1RgbaSrgb:
-        case TextureFormat::Bc1RgbaUnorm: {
+        case Pixels::TextureFormat::Bc1RgbaSrgb:
+        case Pixels::TextureFormat::Bc1RgbaUnorm: {
             // BC1 has no alpha channel — it has a fourth palette entry that means
             // "nothing here", and only when the endpoints are stored ascending.
-            const ColourBlock read = ColourBlock::read(bytes.first<8>(), Bc1Palette::ThreeOrFour);
+            const Pixels::ColourBlock read
+                = Pixels::ColourBlock::read(bytes.first<8>(), Pixels::Bc1Palette::ThreeOrFour);
             for (std::size_t texel = 0; texel < into.size(); ++texel) {
                 into[texel] = read.isTransparent(texel) ? 0 : 255;
             }
             return;
         }
         // BC2 and BC3 put their eight bytes of alpha first.
-        case TextureFormat::Bc2Srgb:
-        case TextureFormat::Bc2Unorm:
-            decodeBc2Alpha(bytes.first<8>(), into);
+        case Pixels::TextureFormat::Bc2Srgb:
+        case Pixels::TextureFormat::Bc2Unorm:
+            Pixels::decodeBc2Alpha(bytes.first<8>(), into);
             return;
-        case TextureFormat::Bc3Srgb:
-        case TextureFormat::Bc3Unorm:
-            decodeBc3Alpha(bytes.first<8>(), into);
+        case Pixels::TextureFormat::Bc3Srgb:
+        case Pixels::TextureFormat::Bc3Unorm:
+            Pixels::decodeBc3Alpha(bytes.first<8>(), into);
             return;
-        case TextureFormat::Bc7Srgb:
-        case TextureFormat::Bc7Unorm: {
-            BlockTexels texels;
-            decodeBc7(bytes.first<16>(), texels);
+        case Pixels::TextureFormat::Bc7Srgb:
+        case Pixels::TextureFormat::Bc7Unorm: {
+            Pixels::BlockTexels texels;
+            Pixels::decodeBc7(bytes.first<16>(), texels);
             for (std::size_t texel = 0; texel < into.size(); ++texel) {
                 into[texel] = texels[texel * 4 + 3];
             }
@@ -57,45 +58,45 @@ void decodeBlock(TextureFormat format, std::span<const std::byte> bytes, BlockAl
         }
 
         // One and two channels of data, whose alpha a sampler hands as one.
-        case TextureFormat::Bc4Unorm:
-        case TextureFormat::Bc5Unorm:
+        case Pixels::TextureFormat::Bc4Unorm:
+        case Pixels::TextureFormat::Bc5Unorm:
             into.fill(255);
             return;
 
         // Never a block: `forEachAlpha` reads a loose level itself, and `describeImage` widens or refuses the
         // rest, so one arriving here is a contract broken and not a file.
-        case TextureFormat::Rgba8Unorm:
-        case TextureFormat::Rgba8Srgb:
-        case TextureFormat::Bgra8Srgb:
-        case TextureFormat::Bgra8Unorm:
-        case TextureFormat::Rgb565:
-        case TextureFormat::Argb1555:
-        case TextureFormat::Xrgb1555:
-        case TextureFormat::Argb4444:
-        case TextureFormat::Xrgb4444:
-        case TextureFormat::Rgb8:
-        case TextureFormat::Bgr8:
-        case TextureFormat::Xbgr8:
-        case TextureFormat::Xrgb8:
-        case TextureFormat::Luminance:
-        case TextureFormat::LuminanceAlpha:
-        case TextureFormat::Alpha8:
-        case TextureFormat::Red8:
-        case TextureFormat::Rg8:
-        case TextureFormat::Rgba16:
-        case TextureFormat::Luminance16:
-        case TextureFormat::LuminanceAlpha16:
-        case TextureFormat::Red16:
-        case TextureFormat::Rg16:
-        case TextureFormat::Red16f:
-        case TextureFormat::Rg16f:
-        case TextureFormat::Rgb16f:
-        case TextureFormat::Rgba16f:
-        case TextureFormat::Red32f:
-        case TextureFormat::Rg32f:
-        case TextureFormat::Rgb32f:
-        case TextureFormat::Rgba32f:
-        case TextureFormat::Unnamed:
+        case Pixels::TextureFormat::Rgba8Unorm:
+        case Pixels::TextureFormat::Rgba8Srgb:
+        case Pixels::TextureFormat::Bgra8Srgb:
+        case Pixels::TextureFormat::Bgra8Unorm:
+        case Pixels::TextureFormat::Rgb565:
+        case Pixels::TextureFormat::Argb1555:
+        case Pixels::TextureFormat::Xrgb1555:
+        case Pixels::TextureFormat::Argb4444:
+        case Pixels::TextureFormat::Xrgb4444:
+        case Pixels::TextureFormat::Rgb8:
+        case Pixels::TextureFormat::Bgr8:
+        case Pixels::TextureFormat::Xbgr8:
+        case Pixels::TextureFormat::Xrgb8:
+        case Pixels::TextureFormat::Luminance:
+        case Pixels::TextureFormat::LuminanceAlpha:
+        case Pixels::TextureFormat::Alpha8:
+        case Pixels::TextureFormat::Red8:
+        case Pixels::TextureFormat::Rg8:
+        case Pixels::TextureFormat::Rgba16:
+        case Pixels::TextureFormat::Luminance16:
+        case Pixels::TextureFormat::LuminanceAlpha16:
+        case Pixels::TextureFormat::Red16:
+        case Pixels::TextureFormat::Rg16:
+        case Pixels::TextureFormat::Red16f:
+        case Pixels::TextureFormat::Rg16f:
+        case Pixels::TextureFormat::Rgb16f:
+        case Pixels::TextureFormat::Rgba16f:
+        case Pixels::TextureFormat::Red32f:
+        case Pixels::TextureFormat::Rg32f:
+        case Pixels::TextureFormat::Rgb32f:
+        case Pixels::TextureFormat::Rgba32f:
+        case Pixels::TextureFormat::Unnamed:
             break;
     }
 
@@ -109,13 +110,13 @@ void decodeBlock(TextureFormat format, std::span<const std::byte> bytes, BlockAl
 /// whether `visit` stopped it.
 template <class Visit>
 bool forEachAlpha(
-    TextureFormat format,
+    Pixels::TextureFormat format,
     std::span<const std::byte> bytes,
     std::uint32_t width,
     std::uint32_t height,
     Visit visit
 ) {
-    const TexelLayout layout = layoutOf(format);
+    const Pixels::TexelLayout layout = layoutOf(format);
     const MipLevel level{ .mOffset = 0, .mWidth = width, .mHeight = height };
 
     if (!layout.isBlocked()) {
@@ -136,7 +137,7 @@ bool forEachAlpha(
 
     const std::uint32_t blocksAcross = (width + 3) / 4;
     const std::uint32_t blocksDown = (height + 3) / 4;
-    BlockAlpha alphas;
+    Pixels::BlockAlpha alphas;
 
     for (std::uint32_t row = 0; row < blocksDown; ++row) {
         for (std::uint32_t column = 0; column < blocksAcross; ++column) {
@@ -162,7 +163,7 @@ bool forEachAlpha(
 
 /// One level's alpha, decoded into `into` in row order.
 void decodeLevel(
-    TextureFormat format,
+    Pixels::TextureFormat format,
     std::span<const std::byte> bytes,
     std::uint32_t width,
     std::uint32_t height,
@@ -179,7 +180,7 @@ void AlphaImage::build(const TextureData& texture) {
     assert(texture.levelsFit() && "an alpha read of a description short of its bytes");
     mValues.clear();
 
-    const std::size_t texels = mShape.layOutLike(texture.mLevels, TexelLayout{ .mBytes = 1 });
+    const std::size_t texels = mShape.layOutLike(texture.mLevels, Pixels::TexelLayout{ .mBytes = 1 });
     if (texels == 0) {
         return;
     }
@@ -244,10 +245,10 @@ float cutMisstates(const TextureData& finest) {
     return painted == 0 ? 0.0f : static_cast<float>(static_cast<double>(misstated) / static_cast<double>(painted));
 }
 
-AlphaRange alphaRange(const TextureData& finest) {
+Pixels::AlphaRange alphaRange(const TextureData& finest) {
     assert(finest.levelsFit() && "an alpha read of a description short of its bytes");
     const MipLevel& level = finest.mLevels.front();
-    AlphaRange range{ .mLow = 255, .mHigh = 0 };
+    Pixels::AlphaRange range{ .mLow = 255, .mHigh = 0 };
     forEachAlpha(
         finest.mFormat, finest.bytesOf(0), level.mWidth, level.mHeight,
         [&](std::uint32_t, std::uint32_t, std::uint8_t alpha) {
@@ -259,7 +260,7 @@ AlphaRange alphaRange(const TextureData& finest) {
 
     // A level of no texels holds no alpha, and bounds nothing tighter than the whole range.
     if (range.mLow > range.mHigh) {
-        return AlphaRange{};
+        return Pixels::AlphaRange{};
     }
 
     return range;

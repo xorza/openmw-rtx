@@ -6,6 +6,7 @@
 #include <apps/openmw/mwbase/world.hpp>
 #include <apps/openmw/mwmechanics/actorutil.hpp>
 #include <apps/openmw/mwmechanics/creaturestats.hpp>
+#include <components/convert/convert.hpp>
 #include <components/esm3/loadmgef.hpp>
 
 #include "cellstore.hpp"
@@ -54,7 +55,8 @@ void ActionTeleport::teleport(const Ptr& actor) {
             return;
         }
         teleported = world->moveObject(
-            actor, &worldModel->getCell(mCellId), Misc::WorldPosition(mPosition.asVec3()), true, true
+            actor, &worldModel->getCell(mCellId), Measures::WorldPosition(Convert::toGlm(mPosition.asVec3())), true,
+            true
         );
     }
 

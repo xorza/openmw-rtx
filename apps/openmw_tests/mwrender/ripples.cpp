@@ -35,8 +35,8 @@ std::optional<float> constantIn(std::string_view source, std::string_view name) 
 /// can include neither `RipplesSurface` nor the rasterizer's shader, so each restated figure is held
 /// here to its source (the surface's constants, `applySprings` as the shader file spells them).
 TEST(RtxRipplesTest, theTracesFieldIsTheRasterizersOwn) {
-    EXPECT_EQ(Rtx::Shaders::RIPPLE_GRID, RipplesSurface::sRTTSize);
-    EXPECT_EQ(Rtx::Shaders::RIPPLE_TEXEL, RipplesSurface::sWorldScaleFactor);
+    EXPECT_EQ(RtxVulkan::Shaders::RIPPLE_GRID, RipplesSurface::sRTTSize);
+    EXPECT_EQ(RtxVulkan::Shaders::RIPPLE_TEXEL, RipplesSurface::sWorldScaleFactor);
 
     std::ifstream file(
         std::filesystem::path{ OPENMW_PROJECT_SOURCE_DIR } / "files" / "shaders" / "lib" / "water" / "ripples.glsl"
@@ -44,9 +44,9 @@ TEST(RtxRipplesTest, theTracesFieldIsTheRasterizersOwn) {
     ASSERT_TRUE(file.is_open());
     const std::string source{ std::istreambuf_iterator<char>(file), std::istreambuf_iterator<char>() };
 
-    EXPECT_EQ(constantIn(source, "a"), Rtx::Shaders::RIPPLE_STIFFNESS);
-    EXPECT_EQ(constantIn(source, "udamp"), Rtx::Shaders::RIPPLE_HEIGHT_DAMPING);
-    EXPECT_EQ(constantIn(source, "vdamp"), Rtx::Shaders::RIPPLE_VELOCITY_DAMPING);
+    EXPECT_EQ(constantIn(source, "a"), RtxVulkan::Shaders::RIPPLE_STIFFNESS);
+    EXPECT_EQ(constantIn(source, "udamp"), RtxVulkan::Shaders::RIPPLE_HEIGHT_DAMPING);
+    EXPECT_EQ(constantIn(source, "vdamp"), RtxVulkan::Shaders::RIPPLE_VELOCITY_DAMPING);
     EXPECT_EQ(constantIn(source, "nothing"), std::nullopt) << "a name the shader does not declare";
 }
 } // namespace

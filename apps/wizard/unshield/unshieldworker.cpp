@@ -14,7 +14,7 @@
 #include <QStringList>
 
 #include <components/files/pathinside.hpp>
-#include <components/files/qtconversion.hpp>
+#include <components/qtutil/filepath.hpp>
 
 Wizard::UnshieldWorker::UnshieldWorker(qint64 expectedMorrowindBsaSize, QObject* parent)
     : QObject(parent)
@@ -155,7 +155,7 @@ bool Wizard::UnshieldWorker::setupSettings() {
         return false;
     }
 
-    const auto iniPath = Files::pathFromQString(getIniPath());
+    const auto iniPath = QtUtil::pathFromQString(getIniPath());
     std::ifstream file(iniPath);
     if (file.fail()) {
         emit error(
@@ -175,7 +175,7 @@ bool Wizard::UnshieldWorker::writeSettings() {
         return false;
     }
 
-    const auto iniPath = Files::pathFromQString(getIniPath());
+    const auto iniPath = QtUtil::pathFromQString(getIniPath());
     std::ifstream file(iniPath);
     if (file.fail()) {
         emit error(
@@ -754,11 +754,11 @@ bool Wizard::UnshieldWorker::extractFile(
     name.append(QString::fromUtf8(unshield_file_name(unshield, index)));
 
     const std::optional<std::filesystem::path> inside
-        = Files::pathInside(Files::pathFromQString(destination), name.toStdString());
+        = Files::pathInside(QtUtil::pathFromQString(destination), name.toStdString());
     if (!inside.has_value()) {
         return false;
     }
-    const QString path = Files::pathToQString(*inside);
+    const QString path = QtUtil::pathToQString(*inside);
 
     // Ensure the target path exists
     QDir dir;

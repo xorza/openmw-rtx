@@ -5,6 +5,8 @@
 
 #include <gtest/gtest.h>
 
+#include <glm/vec2.hpp>
+#include <glm/vec3.hpp>
 #include <osg/Array>
 #include <osg/GL>
 #include <osg/Geometry>
@@ -12,15 +14,14 @@
 #include <osg/Image>
 #include <osg/Node>
 #include <osg/Vec2i>
-#include <osg/Vec3f>
 #include <osg/ref_ptr>
 
 #include <apps/components_tests/rtx/support/fakecontent.hpp>
 #include <apps/components_tests/rtx/support/geometry.hpp>
+#include <components/common/language/result.hpp>
 #include <components/esm3/loadcell.hpp>
 #include <components/esm3/refnum.hpp>
-#include <components/misc/result.hpp>
-#include <components/rtx/image/alpharange.hpp>
+#include <components/pixels/alpharange.hpp>
 #include <components/rtx/mirror/cells/read/cellreader.hpp>
 #include <components/rtx/mirror/cells/read/cellworld.hpp>
 #include <components/rtx/mirror/cells/read/preparedcell.hpp>
@@ -71,7 +72,7 @@ TEST(RtxCellReaderTest, aRecordsModelPathIsBuiltOnceWhateverNamesIt) {
     for (std::uint32_t at = 0; at < 3; ++at) {
         storage.mPlaced.push_back(
             Placed{
-                .mCell = osg::Vec2i(0, 0), .mModel = "face", .mRefNum = ESM::RefNum{ .mIndex = at, .mContentFile = 0 } }
+                .mCell = glm::ivec2(0, 0), .mModel = "face", .mRefNum = ESM::RefNum{ .mIndex = at, .mContentFile = 0 } }
         );
     }
     ShortMorph content;
@@ -83,7 +84,7 @@ TEST(RtxCellReaderTest, aRecordsModelPathIsBuiltOnceWhateverNamesIt) {
             .mWorldspace = ESM::Cell::sDefaultWorldspaceId }
     );
     for (std::int32_t pass = 0; pass < 3; ++pass) {
-        reader.giveBack(reader.read(osg::Vec2i(0, 0), {}));
+        reader.giveBack(reader.read(glm::ivec2(0, 0), {}));
     }
 
     EXPECT_EQ(storage.mModelsAsked, 1) << "the storage was asked for a record's model more than once";
@@ -109,9 +110,9 @@ TEST(RtxCellReaderTest, aLayerHoldsItsFilesImageWhileItsCellIsLent) {
             .mWorldspace = ESM::Cell::sDefaultWorldspaceId }
     );
 
-    PreparedCell& west = reader.read(osg::Vec2i(0, 0), {});
+    PreparedCell& west = reader.read(glm::ivec2(0, 0), {});
     EXPECT_EQ(content.mImages.getOpened(), 3u) << "grass, rock and the rock's normal map";
-    PreparedCell& east = reader.read(osg::Vec2i(1, 0), {});
+    PreparedCell& east = reader.read(glm::ivec2(1, 0), {});
     EXPECT_EQ(content.mImages.getOpened(), 6u) << "each layer of each cell asks the content";
 
     ASSERT_EQ(east.mGround.mLayers.size(), 2u);
@@ -126,7 +127,7 @@ TEST(RtxCellReaderTest, aLayerHoldsItsFilesImageWhileItsCellIsLent) {
     ASSERT_NE(rock.mNormalImage, nullptr);
     EXPECT_EQ(rock.mNormalImage->getFileName(), "textures/rock_nh.dds");
     ASSERT_TRUE(rock.mRelief.has_value()) << "an `_nh` of four channels carries a height";
-    EXPECT_EQ(*rock.mRelief, (AlphaRange{ .mLow = 128, .mHigh = 128 })) << "the grey every texel holds";
+    EXPECT_EQ(*rock.mRelief, (Pixels::AlphaRange{ .mLow = 128, .mHigh = 128 })) << "the grey every texel holds";
     EXPECT_FALSE(grass.mRelief.has_value());
     EXPECT_TRUE(grass.mNormalPath.empty());
     EXPECT_EQ(grass.mNormalImage, nullptr);
@@ -137,7 +138,7 @@ TEST(RtxCellReaderTest, aLayerHoldsItsFilesImageWhileItsCellIsLent) {
     EXPECT_EQ(looseGrass->referenceCount(), unheld) << "a cell given back still holds its layers' images";
 
     content.mImages.lose("textures/grass.dds");
-    PreparedCell& again = reader.read(osg::Vec2i(0, 0), {});
+    PreparedCell& again = reader.read(glm::ivec2(0, 0), {});
     EXPECT_EQ(content.mImages.getOpened(), 9u);
     ASSERT_EQ(again.mGround.mLayers.size(), 2u);
     EXPECT_EQ(again.mGround.mLayers[0].mImage, nullptr);
@@ -155,12 +156,12 @@ TEST(RtxCellReaderTest, aLayerHoldsItsFilesImageWhileItsCellIsLent) {
 TEST(RtxCellReaderTest, aModelsRoomIsCountedLentThenSpareAndNeverBoth) {
     TestingOpenMW::FakeLand land;
     FewStatics storage;
-    storage.mPlaced.push_back(Placed{ .mCell = osg::Vec2i(0, 0), .mModel = "tree.nif" });
-    storage.mPlaced.push_back(Placed{ .mCell = osg::Vec2i(0, 0), .mModel = "broken.nif" });
+    storage.mPlaced.push_back(Placed{ .mCell = glm::ivec2(0, 0), .mModel = "tree.nif" });
+    storage.mPlaced.push_back(Placed{ .mCell = glm::ivec2(0, 0), .mModel = "broken.nif" });
     storage.mPlaced.push_back(
-        Placed{ .mCell = osg::Vec2i(0, 0),
+        Placed{ .mCell = glm::ivec2(0, 0),
             .mModel = "fern.nif",
-            .mPosition = osg::Vec3f(std::numeric_limits<float>::quiet_NaN(), 0.0f, 0.0f) }
+            .mPosition = glm::vec3(std::numeric_limits<float>::quiet_NaN(), 0.0f, 0.0f) }
     );
     FewContent content;
     CellReader reader(
@@ -174,7 +175,7 @@ TEST(RtxCellReaderTest, aModelsRoomIsCountedLentThenSpareAndNeverBoth) {
     EXPECT_EQ(none.mLentModels + none.mSpareModels, 0u);
     EXPECT_EQ(none.mLentBytes + none.mSpareBytes, 0u);
 
-    PreparedCell& cell = reader.read(osg::Vec2i(0, 0), {});
+    PreparedCell& cell = reader.read(glm::ivec2(0, 0), {});
     ASSERT_EQ(cell.mModels.size(), 1u);
     ASSERT_EQ(cell.mRefusals.size(), 2u) << "the broken model, and the fern at no number";
     EXPECT_EQ(cell.mRefusals[1].mName, "meshes/fern.nif");
@@ -194,7 +195,7 @@ TEST(RtxCellReaderTest, aModelsRoomIsCountedLentThenSpareAndNeverBoth) {
     EXPECT_EQ(lent.mSpareBytes, 0u);
     // What it fills of the room: its positions among it, and never past the room.
     EXPECT_EQ(lent.mLentContentBytes, tree.getContentBytes());
-    EXPECT_GE(lent.mLentContentBytes, positions * sizeof(osg::Vec3f));
+    EXPECT_GE(lent.mLentContentBytes, positions * sizeof(glm::vec3));
     EXPECT_LE(lent.mLentContentBytes, lent.mLentBytes);
     EXPECT_LE(lent.mFiledContentBytes, lent.mFiledBytes);
 
@@ -220,7 +221,7 @@ TEST(RtxCellReaderTest, aModelsRoomIsCountedLentThenSpareAndNeverBoth) {
 TEST(RtxCellReaderTest, aModelTheWalkRefusesLeavesNoSpareTakenAndNoTemplateHeld) {
     TestingOpenMW::FakeLand land;
     FewStatics storage;
-    storage.mPlaced.push_back(Placed{ .mCell = osg::Vec2i(0, 0), .mModel = "face" });
+    storage.mPlaced.push_back(Placed{ .mCell = glm::ivec2(0, 0), .mModel = "face" });
     ShortMorph content;
 
     CellReader reader(
@@ -232,7 +233,7 @@ TEST(RtxCellReaderTest, aModelTheWalkRefusesLeavesNoSpareTakenAndNoTemplateHeld)
 
     const std::int32_t held = content.mFace->referenceCount();
     for (std::int32_t pass = 0; pass < 3; ++pass) {
-        PreparedCell& cell = reader.read(osg::Vec2i(0, 0), {});
+        PreparedCell& cell = reader.read(glm::ivec2(0, 0), {});
         EXPECT_TRUE(cell.mModels.empty()) << "a model the walk refused was named";
         EXPECT_TRUE(cell.mRefs.empty());
         reader.giveBack(cell);

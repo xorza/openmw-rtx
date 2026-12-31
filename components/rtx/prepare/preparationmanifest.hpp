@@ -11,26 +11,28 @@
 #include <unordered_map>
 #include <vector>
 
+#include <components/common/bytes/bytebuffer.hpp>
 #include <components/contentstore/key.hpp>
+#include <components/contentstore/stampedrecords.hpp>
 #include <components/contentstore/store.hpp>
-#include <components/misc/bytebuffer.hpp>
 #include <components/rtx/preprocess/passkit/contentpass.hpp>
-#include <components/rtx/preprocess/passkit/stampedrecords.hpp>
+
+namespace ContentStore {
+class FileStamps;
+}
 
 namespace Rtx {
-class FileStamps;
-
 /// What the preparations read, model by model: the files each model's walk read and a digest of
 /// their stamps, so a start where a model's files stand as they were walks it no more, as ccache's
 /// direct mode trusts a file's stat for its manifest (`docs/content.md`, "The preparation
 /// is incremental by each file's stamp; the lookup is by content"). Kept in one file beside the
-/// store, read whole at the start and laid whole as the run goes (`serialise`, `RecordWrites`); a file of
+/// store, read whole at the start and laid whole as the run goes (`serialise`, `ContentStore::RecordWrites`); a file of
 /// another format or signature, or one that does not read whole, is an empty manifest.
 ///
-/// **Every content list's models, each until no run named it for `sRecordUnnamedDaysMost` days**, so a
+/// **Every content list's models, each until no run named it for `ContentStore::sRecordUnnamedDaysMost` days**, so a
 /// switch between two profiles walks neither again. **A model's entries, one for each set of files it
-/// was walked from** (`StampedRecords`, the digest of their stamps an entry's stamp), as ccache's manifest
-/// does: two installs resolve one model to archives whose stamps differ, and one entry would be filed over by
+/// was walked from** (`ContentStore::StampedRecords`, the digest of their stamps an entry's stamp), as ccache's
+/// manifest does: two installs resolve one model to archives whose stamps differ, and one entry would be filed over by
 /// each start. Each name is held once, the files being indices into one table.
 ///
 /// **A model stands only where the store holds every entry its walk made or found**, as an action
@@ -66,7 +68,7 @@ public:
     static PreparationManifest read(const std::filesystem::path& path, std::uint64_t signature);
 
     /// The digest of `files`' stamps now, in their order.
-    static std::uint64_t digestOf(std::span<const std::string> files, FileStamps& stamps);
+    static std::uint64_t digestOf(std::span<const std::string> files, ContentStore::FileStamps& stamps);
 
     /// `model`'s entries as they were filed, by their digests, none where it has none.
     std::vector<Entry> entriesOf(std::string_view model) const;
@@ -76,18 +78,18 @@ public:
     /// where no entry stands. Safe from any thread while nothing files an entry.
     std::optional<std::uint64_t> standingDigest(
         std::string_view model,
-        FileStamps& stamps,
+        ContentStore::FileStamps& stamps,
         ContentStore::Store& store
     ) const;
 
     /// Files `entry` under `model`, named on `day`: in place of the entry of its digest where `model` has one, and
-    /// after its others, the least recently named dropped past `sRecordsPerKeyMost`.
+    /// after its others, the least recently named dropped past `ContentStore::sRecordsPerKeyMost`.
     void keep(std::string_view model, const Entry& entry, std::uint32_t day);
 
     /// Marks `model`'s entry of `digest`, which stood as it was walked, named on `day`: a change once a day.
     void name(std::string_view model, std::uint64_t digest, std::uint32_t day);
 
-    /// Drops every entry no run named in the `sRecordUnnamedDaysMost` days before `day`.
+    /// Drops every entry no run named in the `ContentStore::sRecordUnnamedDaysMost` days before `day`.
     void dropUnnamed(std::uint32_t day);
 
     /// Whether an entry was filed, named on another day or dropped since it was read or last laid: what a write
@@ -96,7 +98,7 @@ public:
 
     /// The manifest's file under `signature` as its entries stand, each name and key they use once, which then
     /// count as written.
-    Misc::ByteBuffer serialise(std::uint64_t signature);
+    ByteBuffer serialise(std::uint64_t signature);
 
     std::size_t size() const { return mEntries.size(); }
 
@@ -123,7 +125,7 @@ private:
     std::unordered_map<std::string_view, std::uint32_t> mNameIndex;
 
     /// By the model's name, each of its own digest.
-    StampedRecords<Runs> mEntries;
+    ContentStore::StampedRecords<Runs> mEntries;
 
     /// Every entry's files, a run each, as indices into `mNames`: an entry filed over leaves its
     /// old run, which the next write leaves out, so the runs hold at most each run's twice.

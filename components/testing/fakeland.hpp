@@ -24,11 +24,11 @@
 #include <osg/Vec4ub>
 #include <osg/ref_ptr>
 
+#include <components/common/language/result.hpp>
 #include <components/esm/exteriorcelllocation.hpp>
 #include <components/esm/refid.hpp>
 #include <components/esm3/loadland.hpp>
-#include <components/misc/constants.hpp>
-#include <components/misc/result.hpp>
+#include <components/measures/constants.hpp>
 #include <components/terrain/defs.hpp>
 #include <components/terrain/storage.hpp>
 #include <components/vfs/pathutil.hpp>

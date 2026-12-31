@@ -5,12 +5,15 @@
 #include <limits>
 #include <optional>
 
-#include <osg/Math>
-#include <osg/Matrixd>
+#include <glm/geometric.hpp>
+#include <glm/gtc/matrix_inverse.hpp>
+#include <glm/mat4x4.hpp>
+#include <glm/trigonometric.hpp>
 
+#include <components/common/math/math.hpp>
 #include <components/crashcatcher/crash.hpp>
-#include <components/misc/worldposition.hpp>
-#include <components/rtx/common/radicalinverse.hpp>
+#include <components/measures/worldposition.hpp>
+#include <components/rtx/base/radicalinverse.hpp>
 #include <components/rtx/shaders/camera.h>
 #include <components/rtx/shaders/look.h>
 #include <components/rtx/shaders/scene.h>
@@ -28,7 +31,7 @@ struct Spread {
 };
 
 Spread spreadOf(float verticalFovDegrees, std::uint32_t width, std::uint32_t height) {
-    const float halfHeight = std::tan(osg::DegreesToRadians(verticalFovDegrees) * 0.5f);
+    const float halfHeight = std::tan(glm::radians(verticalFovDegrees) * 0.5f);
 
     return Spread{
         .mHalfWidth = halfHeight * static_cast<float>(width) / static_cast<float>(height),
@@ -77,23 +80,10 @@ Shaders::VisibilityConstants beforeWorld() {
     return constants;
 }
 
-/// **Inverted in double**, as the walk inverts the same matrix for the same eye: the view's
-/// translation is `-R t` with `|t|` near 10^5 in an exterior, where a float inverse carries
-/// an error of a hundredth of a unit that changes with the rotation alone, and a turn of the
-/// head moved the camera.
-std::optional<ViewBasis> basisOf(const osg::Matrixd& view) {
-    osg::Matrixd world;
-    if (!world.invert(view)) {
-        return std::nullopt;
-    }
-
-    return viewBasisOf(world);
-}
-
 /// The one recipe both projections share: the eye and its axes out of `view`, the image
 /// plane's half extents and the angle a pixel covers out of `spread`.
 std::optional<Viewpoint> cameraAt(
-    const osg::Matrixd& view,
+    const glm::dmat4& view,
     const Spread& spread,
     const bool orthographic,
     std::uint32_t width,
@@ -103,7 +93,10 @@ std::optional<Viewpoint> cameraAt(
 ) {
     assert(width > 0 && height > 0);
 
-    const std::optional<ViewBasis> basis = basisOf(view);
+    // **Inverted in double**, as the walk inverts the same matrix for the same eye: the view's translation is `-R t`
+    // with `|t|` near 10^5 in an exterior, where a float inverse carries an error of a hundredth of a unit that
+    // changes with the rotation alone, and a turn of the head moved the camera.
+    const std::optional<ViewBasis> basis = viewBasisOf(glm::affineInverse(view));
     if (!basis.has_value()) {
         return std::nullopt;
     }
@@ -138,25 +131,24 @@ Shaders::VisibilityConstants constantsFor(const Viewpoint& view, const SceneOrig
     return constants;
 }
 
-std::optional<ViewBasis> viewBasisOf(const osg::Matrixd& world) {
-    // The rows of the inverse are the eye's axes written in world coordinates, and its
+std::optional<ViewBasis> viewBasisOf(const glm::dmat4& world) {
+    // The inverse of a view that has none, an eye looking at itself or straight down along the up it was given, divides
+    // by a determinant of nought and holds no finite number.
+    if (!Common::isFinite(world)) {
+        return std::nullopt;
+    }
+
+    // The columns of the inverse are the eye's axes written in world coordinates, and its
     // translation is where the eye stands.
     ViewBasis basis{
-        .mEye = Misc::WorldPosition(world.getTrans()),
-        .mForward = -osg::Vec3f(
-            static_cast<float>(world(2, 0)), static_cast<float>(world(2, 1)), static_cast<float>(world(2, 2))
-        ),
-        .mRight
-        = osg::Vec3f(static_cast<float>(world(0, 0)), static_cast<float>(world(0, 1)), static_cast<float>(world(0, 2))),
-        .mUp
-        = osg::Vec3f(static_cast<float>(world(1, 0)), static_cast<float>(world(1, 1)), static_cast<float>(world(1, 2))),
+        .mEye = Measures::WorldPosition(glm::dvec3(world[3])),
+        .mForward = -glm::vec3(world[2]),
+        .mRight = glm::vec3(world[0]),
+        .mUp = glm::vec3(world[1]),
     };
 
-    // **Not `<= 0`, which NaN passes.** `osg::Matrixd::invert` inverts a singular view — an eye
-    // looking at itself, or straight down along the up it was given — into NaN and says it
-    // succeeded, and every axis of it then normalises to a length of NaN.
-    if (!(basis.mForward.normalize() > 0.f) || !(basis.mRight.normalize() > 0.f) || !(basis.mUp.normalize() > 0.f)
-        || basis.mEye.fromOrigin().isNaN()) {
+    if (Common::normalizeInPlace(basis.mForward) == 0.0f || Common::normalizeInPlace(basis.mRight) == 0.0f
+        || Common::normalizeInPlace(basis.mUp) == 0.0f) {
         return std::nullopt;
     }
 
@@ -177,34 +169,34 @@ std::optional<Shaders::Camera> cameraAtFieldOfView(const Shaders::Camera& camera
     const Spread spread = spreadOf(verticalFovDegrees, camera.mWidth, camera.mHeight);
 
     Shaders::Camera widened = camera;
-    widened.mBasis.mRight = camera.mBasis.mRight * (spread.mHalfWidth / camera.mBasis.mRight.length());
-    widened.mBasis.mUp = camera.mBasis.mUp * (spread.mHalfHeight / camera.mBasis.mUp.length());
+    widened.mBasis.mRight = camera.mBasis.mRight * (spread.mHalfWidth / glm::length(camera.mBasis.mRight));
+    widened.mBasis.mUp = camera.mBasis.mUp * (spread.mHalfHeight / glm::length(camera.mBasis.mUp));
     widened.mSpreadAngle = spread.mAngle;
 
     return widened;
 }
 
-void shiftPicture(Shaders::Camera& camera, const osg::Vec2f& shift) {
+void shiftPicture(Shaders::Camera& camera, const glm::vec2& shift) {
     // The picture's y runs down, as `rayAt` indexes it.
-    camera.mBasis.mCentre = osg::Vec2f(shift.x(), -shift.y());
+    camera.mBasis.mCentre = glm::vec2(shift.x, -shift.y);
 }
 
 Shaders::ScreenBasis screenBasisOf(const Shaders::Basis& basis) {
     // Nought where the division would be nought by nought: a frame with no eye before it
     // carries a basis of nought, and the shader reads its forward of nought as no answer.
-    const float right = basis.mRight * basis.mRight;
-    const float up = basis.mUp * basis.mUp;
+    const float right = glm::dot(basis.mRight, basis.mRight);
+    const float up = glm::dot(basis.mUp, basis.mUp);
 
     return Shaders::ScreenBasis{
         .mForward = basis.mForward,
-        .mAcross = right > 0.0f ? basis.mRight / right : osg::Vec3f(),
-        .mDown = up > 0.0f ? -basis.mUp / up : osg::Vec3f(),
+        .mAcross = right > 0.0f ? basis.mRight / right : glm::vec3(),
+        .mDown = up > 0.0f ? -basis.mUp / up : glm::vec3(),
         .mCentre = basis.mCentre,
     };
 }
 
 std::optional<Viewpoint> makeCameraFromView(
-    const osg::Matrixd& view,
+    const glm::dmat4& view,
     float verticalFovDegrees,
     std::uint32_t width,
     std::uint32_t height,
@@ -219,7 +211,7 @@ std::optional<Viewpoint> makeCameraFromView(
 }
 
 std::optional<Viewpoint> makeOrthographicCameraFromView(
-    const osg::Matrixd& view,
+    const glm::dmat4& view,
     float worldWidth,
     float worldHeight,
     std::uint32_t width,
@@ -238,13 +230,13 @@ std::optional<Viewpoint> makeOrthographicCameraFromView(
     );
 }
 
-osg::Vec2f haltonJitter(std::uint32_t index) {
+glm::vec2 haltonJitter(std::uint32_t index) {
     // Counted from one, because the sequence's zeroth term is the origin — a frame that sampled
     // the pixel's corner would contribute nothing an unjittered frame did not.
     const std::uint32_t term = index + 1;
 
     // Centred, so the offsets straddle the pixel centre rather than filling the quadrant below
     // and to the right of it.
-    return osg::Vec2f(radicalInverse(term, 2) - 0.5f, radicalInverse(term, 3) - 0.5f);
+    return glm::vec2(radicalInverse(term, 2) - 0.5f, radicalInverse(term, 3) - 0.5f);
 }
 } // namespace Rtx

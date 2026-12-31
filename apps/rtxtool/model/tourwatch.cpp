@@ -12,7 +12,7 @@
 #include <utility>
 #include <vector>
 
-#include <components/misc/constants.hpp>
+#include <components/measures/constants.hpp>
 #include <components/rtx/renderer/framereport.hpp>
 #include <components/rtx/renderer/framespend.hpp>
 #include <components/rtx/renderer/worldlack.hpp>
@@ -46,9 +46,9 @@ void TourWatch::begin(const Stop& stop, const WorldStands stands) {
     mLastMs = 0.0;
     mLastActive.clear();
     mColumns.clear();
-    for (const osg::Vec2i& cell : stop.mActions.mCovers) {
-        if (std::ranges::find(mColumns, cell.x(), &ColumnSeen::mColumn) == mColumns.end()) {
-            mColumns.push_back(ColumnSeen{ .mColumn = cell.x() });
+    for (const glm::ivec2& cell : stop.mActions.mCovers) {
+        if (std::ranges::find(mColumns, cell.x, &ColumnSeen::mColumn) == mColumns.end()) {
+            mColumns.push_back(ColumnSeen{ .mColumn = cell.x });
         }
     }
     mSlow = 0;
@@ -317,13 +317,13 @@ void TourWatch::endLeg(
         mTable.add(FindingKind::SlowFrames, mLeg, *mSlowWorst, FindingMet{ .mMs = mSlowWorstMs, .mNote = figures });
     }
 
-    for (const osg::Vec2i& cell : stop.mActions.mCovers) {
-        const auto seen = std::ranges::find(mColumns, cell.x(), &ColumnSeen::mColumn);
+    for (const glm::ivec2& cell : stop.mActions.mCovers) {
+        const auto seen = std::ranges::find(mColumns, cell.x, &ColumnSeen::mColumn);
         assert(seen != mColumns.end() && "a cell the leg covers whose column the leg did not begin with");
         if (seen->mCoveringFrames == 0) {
             add(FindingKind::Outrun,
-                std::format("cell {},{} never stood whole while the player was in its column", cell.x(), cell.y()),
-                places, FindingMet{ .mNote = seen->describe() });
+                std::format("cell {},{} never stood whole while the player was in its column", cell.x, cell.y), places,
+                FindingMet{ .mNote = seen->describe() });
         }
     }
 }

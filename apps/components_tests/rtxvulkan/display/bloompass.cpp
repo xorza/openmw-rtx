@@ -22,7 +22,7 @@
 #include <components/rtxvulkan/display/bloompass.hpp>
 #include <components/rtxvulkan/shaders/shared/bloom.h>
 
-namespace Rtx {
+namespace RtxVulkan {
 namespace {
 /// Big enough for every level `BLOOM_LEVELS` asks for: six halvings of 320 by 256 end at
 /// 5 by 4, which is the last one no narrower than `BLOOM_NARROWEST`.
@@ -355,16 +355,16 @@ TEST_F(RtxBloomPassTest, aFrameTooSmallToHalveGetsNoPyramid) {
     timer.beginFrame();
     device.getPool().submitAndWait([&](VkCommandBuffer commands) {
         small.mBloom.record(commands, small.mFrame, small.mExposure, &timer);
-        const GpuZone after(&timer, commands, FrameZone::Tone);
+        const GpuZone after(&timer, commands, Rtx::FrameZone::Tone);
     });
-    GpuZones zones;
+    Rtx::GpuZones zones;
     timer.resolve(zones);
     if (zones.spans().empty()) {
         GTEST_SKIP() << "this device cannot write timestamps";
     }
     ASSERT_EQ(zones.spans().size(), 2u);
-    EXPECT_EQ(zones.spans()[0].mZone, FrameZone::Bloom);
-    EXPECT_EQ(zones.spans()[1].mZone, FrameZone::Tone);
+    EXPECT_EQ(zones.spans()[0].mZone, Rtx::FrameZone::Bloom);
+    EXPECT_EQ(zones.spans()[1].mZone, Rtx::FrameZone::Tone);
 }
 } // namespace
-} // namespace Rtx
+} // namespace RtxVulkan

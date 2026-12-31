@@ -7,14 +7,14 @@
 #include <string>
 #include <string_view>
 
-#include <components/misc/strings/lower.hpp>
+#include <components/common/text/lower.hpp>
 
 namespace VFS::Path {
 inline constexpr char separator = '/';
 inline constexpr char extensionSeparator = '.';
 
 [[nodiscard]] inline constexpr char normalize(char c) {
-    return c == '\\' ? separator : Misc::StringUtils::toLower(c);
+    return c == '\\' ? separator : Common::toLower(c);
 }
 
 [[nodiscard]] inline constexpr bool isNormalized(std::string_view name) {

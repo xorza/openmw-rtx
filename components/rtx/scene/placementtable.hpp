@@ -3,9 +3,10 @@
 #include <span>
 #include <vector>
 
-#include <components/rtx/common/index.hpp>
-#include <components/rtx/containers/rowvector.hpp>
-#include <components/rtx/containers/slots.hpp>
+#include <components/common/containers/rowindex.hpp>
+#include <components/common/containers/rowvector.hpp>
+#include <components/common/containers/slots.hpp>
+#include <components/rtx/base/index.hpp>
 #include <components/rtx/shaders/scene.h>
 
 #include "material.hpp"
@@ -127,7 +128,7 @@ public:
     template <class Visit>
     void forEachPlaced(Visit&& visit) const {
         const RowSpan<const PlacementRow, PlacementIndex> rows = mRows.getRows();
-        for (const PlacementIndex slot : everyRow<PlacementIndex>(rows.size())) {
+        for (const PlacementIndex slot : Common::everyRow<PlacementIndex>(rows.size())) {
             if (mRows.isLive(slot)) {
                 visit(slot, rows[slot]);
             }

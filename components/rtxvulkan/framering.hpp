@@ -8,12 +8,12 @@
 
 #include <vulkan/vulkan_core.h>
 
+#include <components/common/language/stepped.hpp>
 #include <components/rtx/frame/reconstruction.hpp>
 #include <components/rtx/renderer/framedigest.hpp>
 #include <components/rtx/renderer/framereport.hpp>
 #include <components/rtx/renderer/renderer.hpp>
 #include <components/rtx/renderer/rendereroptions.hpp>
-#include <components/rtx/threads/stepped.hpp>
 #include <components/rtxvulkan/device/diagnostics/gputimer.hpp>
 #include <components/rtxvulkan/device/memory/buffer.hpp>
 #include <components/rtxvulkan/device/queue/commands.hpp>
@@ -23,7 +23,7 @@
 #include <components/rtxvulkan/frame/digestpass.hpp>
 #include <components/rtxvulkan/frame/notfinitekeep.hpp>
 
-namespace Rtx {
+namespace RtxVulkan {
 class Device;
 class PresentTarget;
 
@@ -40,7 +40,7 @@ enum class FrameState {
 struct FrameRecord {
     /// @param reporting whether its zones write timestamps and it may carry a digest
     ///        (`RendererOptions::mReporting`).
-    FrameRecord(const Device& device, Reporting reporting);
+    FrameRecord(const Device& device, Rtx::Reporting reporting);
 
     /// The placements' commands and the trace's, submitted apart because a picture inside
     /// the interface is traced between the two. Only the trace's value is waited on: it is
@@ -78,7 +78,7 @@ struct FrameRecord {
     /// those.
     std::uint32_t mCountedRays = 0;
 
-    Reconstruction mReconstruction;
+    Rtx::Reconstruction mReconstruction;
 
     /// The debug lines' vertices, rewritten every frame that draws any and grown to the busiest
     /// frame so far, in the frame's own commands: the slot is the frame's, so a write lands
@@ -93,7 +93,7 @@ struct FrameRecord {
     /// the report carries: what `FrameRing::readDigest` was told while the frame was recorded,
     /// the words once it is waited for, and nothing for a frame that did not ask.
     Buffer mDigestLanes;
-    std::optional<FrameDigest> mDigest;
+    std::optional<Rtx::FrameDigest> mDigest;
 };
 
 /// The frames in flight, and the discipline that keeps them apart: two slots, and the CPU
@@ -107,7 +107,7 @@ public:
     /// @param reporting whether a frame's zones write timestamps, and whether a frame may digest
     ///        what it traced, `readDigest`, which the digest's pass is made for
     ///        (`RendererOptions::mReporting`).
-    FrameRing(const Device& device, Reporting reporting);
+    FrameRing(const Device& device, Rtx::Reporting reporting);
 
     FrameRing(const FrameRing&) = delete;
     FrameRing& operator=(const FrameRing&) = delete;
@@ -142,7 +142,7 @@ public:
         VkCommandBuffer commands,
         const DigestImages& images,
         std::uint32_t sampleFrame,
-        const FrameDigest& facts,
+        const Rtx::FrameDigest& facts,
         GpuTimer* timer
     );
 
@@ -155,7 +155,7 @@ public:
     void keepNotFinite(VkCommandBuffer commands, const DigestImages& images, std::uint32_t sampleFrame);
 
     /// What the device kept (`Renderer::takeNotFiniteFrame`), with every frame in flight waited out first.
-    std::optional<NotFiniteFrame> takeNotFiniteFrame();
+    std::optional<Rtx::NotFiniteFrame> takeNotFiniteFrame();
 
     /// The recording of `frame`'s trace, begun on the frame's own buffer. An exception that
     /// leaves it unsubmitted ends the renderer: the passes recorded into it already took their
@@ -176,11 +176,11 @@ public:
 
     /// The oldest report in hand, waiting a frame out for one where there is none —
     /// `Renderer::finishFrame`.
-    std::optional<FrameResult> finishFrame();
+    std::optional<Rtx::FrameResult> finishFrame();
 
     /// The oldest report in hand, waiting only where the ring has no room for the next frame
     /// — `Renderer::collectFrame`.
-    std::optional<FrameResult> collectFrame();
+    std::optional<Rtx::FrameResult> collectFrame();
 
     /// Waits for every frame in flight. What a rebuild, a resize and a wait on the pictures
     /// inside the interface do first. Not an arrival, which is written behind the frames in
@@ -195,7 +195,7 @@ public:
     /// for the ring's frames since the last call, whatever collected their reports, and drops
     /// every uncollected report: what a test asks as it ends, so one that never read a report's
     /// stores is not passed and the next reads nothing from before it.
-    NotFinite takeCountedStores();
+    Rtx::NotFinite takeCountedStores();
 
 private:
     /// The slot of the frame being recorded, with whatever last used it finished. It does not
@@ -228,7 +228,7 @@ private:
 
     void close(FrameRecord& frame, bool traced, Recording&& world);
 
-    std::optional<FrameResult> takeReport();
+    std::optional<Rtx::FrameResult> takeReport();
 
     const Device& mDevice;
 
@@ -254,17 +254,17 @@ private:
     /// What frames have come to and nothing has asked for yet: a ring of `sFrameSlots`, the oldest at
     /// `mReportsFirst` and `mReportCount` of them held. A caller that stopped asking is not a reason to
     /// grow, and the oldest is the one furthest from what it asks about next, so `finishOldest` drops it.
-    std::array<FrameResult, sFrameSlots> mReports{};
+    std::array<Rtx::FrameResult, sFrameSlots> mReports{};
     std::uint32_t mReportsFirst = 0;
     std::uint32_t mReportCount = 0;
 
     /// The stores not finite of the reports dropped since the ring last made one, which the
     /// next report it makes carries: each is a logic error, and a caller that stopped asking
     /// for a while has not stopped asking whether a frame stored one.
-    NotFinite mDropped;
+    Rtx::NotFinite mDropped;
 
     /// The stores not finite of every frame since `takeCountedStores` last took them, each once,
     /// whatever became of its report.
-    NotFinite mCounted;
+    Rtx::NotFinite mCounted;
 };
-} // namespace Rtx
+} // namespace RtxVulkan

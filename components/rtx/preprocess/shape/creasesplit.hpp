@@ -6,7 +6,7 @@
 #include <span>
 #include <vector>
 
-#include <osg/Vec3f>
+#include <glm/vec3.hpp>
 
 #include "probetable.hpp"
 
@@ -49,15 +49,15 @@ public:
     /// The faces a mesh's model holds beside it, in the mesh's own space: the other shapes'
     /// positions, the normals the content wrote them, and their triangles over those positions.
     struct Beside {
-        std::span<const osg::Vec3f> mPositions;
-        std::span<const osg::Vec3f> mNormals;
+        std::span<const glm::vec3> mPositions;
+        std::span<const glm::vec3> mNormals;
         std::span<const std::uint32_t> mTriangles;
     };
 
     /// What a split writes, into the caller's buffers.
     struct Split {
         /// One normal a vertex, the added ones last — empty where nothing changed.
-        std::vector<osg::Vec3f>& mNormals;
+        std::vector<glm::vec3>& mNormals;
 
         /// For each vertex past the input's, which of the input's it copies — empty where no
         /// vertex was added.
@@ -80,8 +80,8 @@ public:
     /// `beside` them, into `split`, and rewrites the triangles of every corner that moved to an
     /// added vertex.
     void split(
-        std::span<const osg::Vec3f> positions,
-        std::span<const osg::Vec3f> normals,
+        std::span<const glm::vec3> positions,
+        std::span<const glm::vec3> normals,
         std::vector<std::uint32_t>& triangles,
         const Beside& beside,
         Split& split
@@ -98,15 +98,15 @@ private:
     /// Gives every vertex the number of its position, equal positions one number: Morrowind
     /// splits a vertex at every UV seam, so a crease is found across copies of one point.
     /// Answers how many positions there are.
-    std::uint32_t weld(std::span<const osg::Vec3f> positions);
+    std::uint32_t weld(std::span<const glm::vec3> positions);
 
     /// Cuts `fan` — one position's corners — into pieces and moves every one of the mesh's own
     /// corners in a cut group to its piece's normal and vertex. `positions` and `normals` hold
     /// the mesh's `ownVertices` and then those beside it.
     void cutFan(
         std::span<const std::uint32_t> fan,
-        std::span<const osg::Vec3f> positions,
-        std::span<const osg::Vec3f> normals,
+        std::span<const glm::vec3> positions,
+        std::span<const glm::vec3> normals,
         std::size_t ownVertices,
         std::vector<std::uint32_t>& triangles,
         Split& split
@@ -116,7 +116,7 @@ private:
     std::uint32_t pieceOf(std::uint32_t corner);
 
     /// Each triangle's unit normal, nought for one with no area, and twice its area.
-    std::vector<osg::Vec3f> mFaces;
+    std::vector<glm::vec3> mFaces;
     std::vector<float> mTwiceAreas;
 
     /// Each vertex's position number, and the table that numbers them.
@@ -138,8 +138,8 @@ private:
     std::size_t mOwnCorners = 0;
 
     /// The mesh's positions and normals and then those beside it, where anything is beside it.
-    std::vector<osg::Vec3f> mPositions;
-    std::vector<osg::Vec3f> mNormals;
+    std::vector<glm::vec3> mPositions;
+    std::vector<glm::vec3> mNormals;
 
     /// Whether a smoothing group's faces stand in one plane, which keeps what the content wrote,
     /// or bend, which reweighs it.
@@ -154,8 +154,8 @@ private:
     std::vector<std::uint32_t> mGroup;
     std::vector<std::uint32_t> mParent;
     std::vector<GroupState> mGroupState;
-    std::vector<osg::Vec3f> mGroupPlane;
-    std::vector<osg::Vec3f> mPieceNormal;
+    std::vector<glm::vec3> mGroupPlane;
+    std::vector<glm::vec3> mPieceNormal;
 
     /// A corner of the fan under a key of two numbers, sorted by both and then by its place:
     /// its group and a neighbouring position, to find the corners across an edge, or its vertex

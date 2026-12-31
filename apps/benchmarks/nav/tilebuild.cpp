@@ -12,9 +12,8 @@
 #include <benchmark/benchmark.h> // IWYU pragma: keep: the library's one public header
 
 #include <apps/components_tests/nav/voxelscene.hpp>
+#include <components/common/hash/hashstate.hpp>
 #include <components/contentstore/key.hpp>
-#include <components/misc/hashstate.hpp>
-#include <components/misc/parallel.hpp>
 #include <components/nav/graph/graphtile.hpp>
 #include <components/nav/store/tilekey.hpp>
 #include <components/nav/tile/buildpolygons.hpp>
@@ -24,6 +23,7 @@
 #include <components/nav/tile/tileposition.hpp>
 #include <components/nav/tile/voxelfield.hpp>
 #include <components/platform/process.hpp>
+#include <components/threads/parallel.hpp>
 
 #include "benches.hpp"
 #include "workload.hpp"
@@ -64,7 +64,7 @@ GraphTile makeJoinable(
     return std::move(made.value());
 }
 
-std::string spell(const Misc::HashState& digest) {
+std::string spell(const HashState& digest) {
     return std::format("{:016x}", digest.getWords()[0]);
 }
 
@@ -74,8 +74,8 @@ std::shared_ptr<const Prepared> prepare(std::shared_ptr<const Workload> workload
     const std::vector<CorpusTile>& tiles = prepared->mWorkload->mTiles;
     const BuildSettings& settings = prepared->mSettings;
     prepared->mBuilt.resize(tiles.size());
-    Misc::runInParallel(
-        "prepare", tiles.size(), Misc::Hands::Every, std::stop_token{}, [] { return 0; },
+    Threads::runInParallel(
+        "prepare", tiles.size(), Threads::Hands::Every, std::stop_token{}, [] { return 0; },
         [&](const std::size_t at) {
             Built& built = prepared->mBuilt[at];
             auto field = fillVoxels(tiles[at].mGeometry, settings);
@@ -93,8 +93,8 @@ std::shared_ptr<const Prepared> prepare(std::shared_ptr<const Workload> workload
         }
     );
 
-    Misc::HashState given;
-    Misc::HashState made;
+    HashState given;
+    HashState made;
     for (std::size_t i = 0; i < tiles.size(); ++i) {
         given.add(digestGeometry(tiles[i].mGeometry, settings).mHash);
         for (std::size_t size = 0; size < tiles[i].mSizes.size(); ++size) {

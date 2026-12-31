@@ -4,15 +4,15 @@
 #include <cassert>
 #include <span>
 
-#include <components/crashcatcher/crashnote.hpp>
+#include <components/crashcatcher/notes/crashnote.hpp>
 #include <components/debug/debuglog.hpp>
-#include <components/rtx/common/error.hpp>
+#include <components/rtx/base/error.hpp>
 
 #include "extensionfilter.hpp"
 #include "instance.hpp"
 #include "lossreporter.hpp"
 
-namespace Rtx {
+namespace RtxVulkan {
 namespace {
 /// What a report says of a device nobody answers for.
 constexpr const char* sNoReporter = "\nthe device was being made or taken apart";
@@ -189,7 +189,7 @@ LogicalDevice::LogicalDevice(const Instance& instance, PhysicalDevice&& physical
 PFN_vkVoidFunction LogicalDevice::loadEntry(const char* const name) const {
     const PFN_vkVoidFunction entry = vkGetDeviceProcAddr(mHandle.get(), name);
     if (entry == nullptr) {
-        throw Unsupported(
+        throw Rtx::Unsupported(
             std::string("the driver advertises the extension providing ") + name + " but does not dispatch it"
         );
     }
@@ -257,7 +257,7 @@ void checkVk(const LogicalDevice& device, VkResult result, const char* call) {
         deviceFailed(message + device.describeLoss());
     }
 
-    throw DeviceError(message);
+    throw Rtx::DeviceError(message);
 }
 
 void checkVkWait(const LogicalDevice& device, const VkResult result, const char* what, const std::uint64_t patience) {
@@ -271,4 +271,4 @@ void checkVkWait(const LogicalDevice& device, const VkResult result, const char*
 void awaitVk(const LogicalDevice& device, VkFence fence, const char* what, std::uint64_t patience) {
     checkVkWait(device, vkWaitForFences(device.getHandle(), 1, &fence, VK_TRUE, patience), what, patience);
 }
-} // namespace Rtx
+} // namespace RtxVulkan

@@ -12,18 +12,20 @@
 #include <utility>
 #include <variant>
 
+#include <glm/mat4x4.hpp>
 #include <osg/Array>
-#include <osg/BoundingBox>
 #include <osg/BoundingSphere>
 #include <osg/GL>
 #include <osg/Geometry>
 #include <osg/Matrix>
 #include <osg/Matrixf>
 
+#include <components/common/language/result.hpp>
+#include <components/common/math/aabb.hpp>
+#include <components/common/math/math.hpp>
+#include <components/convert/convert.hpp>
 #include <components/crashcatcher/crash.hpp>
-#include <components/crashcatcher/crashnote.hpp>
-#include <components/misc/result.hpp>
-#include <components/rtx/common/finite.hpp>
+#include <components/crashcatcher/notes/crashnote.hpp>
 #include <components/rtx/mirror/reading/extractionstats.hpp>
 #include <components/rtx/scene/deformertable.hpp>
 #include <components/rtx/scene/instancerecord.hpp>
@@ -50,15 +52,15 @@ std::size_t vertexCountOf(const osg::Geometry& geometry) {
 /// The box a drawable's own bound reaches, in its own space — off the sphere, because
 /// `RigGeometry::updateBounds` writes its sphere straight into the drawable and asking for
 /// the box would overwrite what it worked out from the bone spheres.
-osg::BoundingBoxf reachOf(const osg::Drawable& drawable) {
+Common::Aabb<float> reachOf(const osg::Drawable& drawable) {
     const osg::BoundingSphere& sphere = drawable.getBound();
     if (!sphere.valid()) {
-        return osg::BoundingBoxf();
+        return {};
     }
 
-    const osg::Vec3f centre(sphere.center());
-    const osg::Vec3f reach(sphere.radius(), sphere.radius(), sphere.radius());
-    return osg::BoundingBoxf(centre - reach, centre + reach);
+    const glm::vec3 centre(Convert::toGlm(sphere.center()));
+    const glm::vec3 reach(sphere.radius(), sphere.radius(), sphere.radius());
+    return { .mMin = centre - reach, .mMax = centre + reach };
 }
 
 } // namespace
@@ -355,8 +357,8 @@ void MeshResolver::pose(const MeshIndex mesh, const DrawableRead& read, Extracti
         // none, draws its source: every bone and the skin's transform the identity, which the
         // blend of a skin's weights leaves where the source has it.
         if (bones.empty()) {
-            mBoneScratch.assign(skin.mBones.size(), toGpuBone(osg::Matrixf::identity()));
-            packRig(toGpuBone(osg::Matrixf::identity()), mBoneScratch, mPoseScratch);
+            mBoneScratch.assign(skin.mBones.size(), toGpuBone(glm::mat4(1.0f)));
+            packRig(toGpuBone(glm::mat4(1.0f)), mBoneScratch, mPoseScratch);
             mScene.pose(mesh, mPoseScratch, reachOf(rig));
             ++stats.mUnskinned;
             ++stats.mDeformed;
@@ -368,29 +370,30 @@ void MeshResolver::pose(const MeshIndex mesh, const DrawableRead& read, Extracti
         // the kernel to apply once to their blend (`packRig` says why not into each). From the matrices the update
         // traversal left: a skeleton it skipped is one whose bones did not move. A bone the skeleton lacks is rows
         // of nought, as `cull` skips it.
-        osg::Matrixf transform = skin.mTransform;
+        glm::mat4 transform = Convert::toGlm(skin.mTransform);
         if (const osg::RefMatrix* skinToSkel = rig.getSkinToSkelMatrix()) {
-            transform = (*skinToSkel) * skin.mTransform;
+            transform = Convert::toGlm(osg::Matrixf((*skinToSkel) * skin.mTransform));
         }
 
         mBoneScratch.clear();
         mBoneScratch.reserve(bones.size());
-        bool finite = isFinite(transform);
+        bool finite = Common::isFinite(transform);
         for (std::size_t at = 0; at < bones.size(); ++at) {
             if (bones[at] == nullptr) {
                 mBoneScratch.push_back(Shaders::GpuBone{});
                 continue;
             }
 
-            const osg::Matrixf bone = skin.mBones[at].mInvBindMatrix * bones[at]->mMatrixInSkeletonSpace;
-            finite = finite && isFinite(bone);
+            const glm::mat4 bone
+                = Convert::toGlm(osg::Matrixf(skin.mBones[at].mInvBindMatrix * bones[at]->mMatrixInSkeletonSpace));
+            finite = finite && Common::isFinite(bone);
             mBoneScratch.push_back(toGpuBone(bone));
         }
 
         // A body never posed is held at zeroed rows, which stand every vertex a bone moves at
         // the origin, and nothing is drawn of them.
         if (!finite) {
-            holdPose(mesh, rig, osg::BoundingBoxf(osg::Vec3f(), osg::Vec3f()));
+            holdPose(mesh, rig, Common::Aabb<float>{ .mMin = glm::vec3(), .mMax = glm::vec3() });
         } else {
             packRig(toGpuBone(transform), mBoneScratch, mPoseScratch);
             mScene.pose(mesh, mPoseScratch, reachOf(rig));
@@ -418,7 +421,7 @@ void MeshResolver::pose(const MeshIndex mesh, const DrawableRead& read, Extracti
     ++stats.mDeformed;
 }
 
-void MeshResolver::holdPose(const MeshIndex mesh, const osg::Drawable& drawable, const osg::BoundingBoxf& first) {
+void MeshResolver::holdPose(const MeshIndex mesh, const osg::Drawable& drawable, const Common::Aabb<float>& first) {
     // **A pose that is not a finite number keeps the last one**, because the engine animated it from content.
     // Carried, it is a store that is not finite in the deforming kernel and a refit that changes which triangles
     // are active, which an update may not. A body held a frame is the nearest the trace can come without building
@@ -498,22 +501,20 @@ Result<MorphSpec, std::string> MeshResolver::readMorph(const SceneUtil::MorphGeo
     // Every target's offsets laid end to end, the base's included as a run of zeroes so a
     // weight indexes the table and the drawable the same way. A target shorter than the base
     // is read as far as it goes, which a zero past its end is.
-    mOffsetScratch.assign(vertices * targets.size(), osg::Vec3f());
+    mOffsetScratch.assign(vertices * targets.size(), glm::vec3());
     for (std::size_t target = 1; target < targets.size(); ++target) {
-        const osg::Vec3Array* offsets = targets[target].getOffsets();
-        if (offsets == nullptr) {
+        const osg::Vec3Array* stated = targets[target].getOffsets();
+        if (stated == nullptr) {
             continue;
         }
 
-        const std::size_t count = std::min<std::size_t>(offsets->size(), vertices);
-        const auto read = offsets->begin();
-        if (!std::all_of(read, read + static_cast<std::ptrdiff_t>(count), [](const osg::Vec3f& offset) {
-                return isFinite(offset);
-            })) {
+        const std::span<const glm::vec3> whole = Convert::asGlm(stated->asVector());
+        const std::span<const glm::vec3> offsets = whole.first(std::min(whole.size(), vertices));
+        if (!std::ranges::all_of(offsets, [](const glm::vec3& offset) { return Common::isFinite(offset); })) {
             return Err{ std::string("a target's offsets are not finite numbers") };
         }
 
-        std::copy_n(read, count, mOffsetScratch.begin() + static_cast<std::ptrdiff_t>(target * vertices));
+        std::ranges::copy(offsets, mOffsetScratch.begin() + static_cast<std::ptrdiff_t>(target * vertices));
     }
 
     return MorphSpec{ .mOffsets = mOffsetScratch, .mTargets = static_cast<std::uint32_t>(targets.size()) };

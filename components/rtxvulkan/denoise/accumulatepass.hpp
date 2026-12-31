@@ -11,7 +11,7 @@
 #include "denoiseframe.hpp"
 #include "denoisehistory.hpp"
 
-namespace Rtx {
+namespace RtxVulkan {
 class Device;
 class GBuffer;
 
@@ -60,4 +60,4 @@ private:
     /// buffer serves every frame and every chain.
     Buffer mLampChanges;
 };
-} // namespace Rtx
+} // namespace RtxVulkan

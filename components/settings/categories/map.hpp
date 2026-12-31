@@ -4,7 +4,7 @@
 #include <string>
 #include <string_view>
 
-#include <components/misc/constants.hpp>
+#include <components/measures/constants.hpp>
 #include <components/settings/sanitizerimpl.hpp>
 #include <components/settings/settingvalue.hpp>
 

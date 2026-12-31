@@ -4,7 +4,7 @@
 #include <functional>
 #include <utility>
 
-#include <components/misc/valuebytes.hpp>
+#include <components/common/bytes/valuebytes.hpp>
 
 namespace Nav {
 PlaceIndex::PlaceIndex(const std::span<const StoredPlace> places) {
@@ -27,9 +27,9 @@ std::optional<PlaceIndex> PlaceIndex::parse(std::span<const std::byte> bytes) {
     std::vector<ContentStore::Key> places;
     std::vector<ContentStore::Key> tiles;
     std::vector<std::uint32_t> placeOfTile;
-    const bool reads = Misc::takeValue(bytes, placeCount) && Misc::takeValue(bytes, tileCount)
-        && Misc::takeValues(bytes, placeCount, places) && Misc::takeValues(bytes, tileCount, tiles)
-        && Misc::takeValues(bytes, tileCount, placeOfTile) && bytes.empty()
+    const bool reads = Common::takeValue(bytes, placeCount) && Common::takeValue(bytes, tileCount)
+        && Common::takeValues(bytes, placeCount, places) && Common::takeValues(bytes, tileCount, tiles)
+        && Common::takeValues(bytes, tileCount, placeOfTile) && bytes.empty()
         && std::ranges::adjacent_find(tiles, std::greater_equal{}) == tiles.end()
         && std::ranges::all_of(placeOfTile, [&](const std::uint32_t place) { return place < placeCount; });
     if (!reads) {
@@ -45,7 +45,7 @@ std::optional<PlaceIndex> PlaceIndex::parse(std::span<const std::byte> bytes) {
     return index;
 }
 
-Misc::ByteBuffer PlaceIndex::getBytes() const {
+ByteBuffer PlaceIndex::getBytes() const {
     std::vector<ContentStore::Key> tiles;
     std::vector<std::uint32_t> placeOfTile;
     tiles.reserve(mTiles.size());
@@ -54,12 +54,12 @@ Misc::ByteBuffer PlaceIndex::getBytes() const {
         tiles.push_back(tile.mKey);
         placeOfTile.push_back(tile.mPlace);
     }
-    Misc::ByteBuffer bytes;
-    Misc::putValue(bytes, std::uint64_t{ mPlaces.size() });
-    Misc::putValue(bytes, std::uint64_t{ tiles.size() });
-    Misc::putValues(bytes, std::span<const ContentStore::Key>(mPlaces));
-    Misc::putValues(bytes, std::span<const ContentStore::Key>(tiles));
-    Misc::putValues(bytes, std::span<const std::uint32_t>(placeOfTile));
+    ByteBuffer bytes;
+    Common::putValue(bytes, std::uint64_t{ mPlaces.size() });
+    Common::putValue(bytes, std::uint64_t{ tiles.size() });
+    Common::putValues(bytes, std::span<const ContentStore::Key>(mPlaces));
+    Common::putValues(bytes, std::span<const ContentStore::Key>(tiles));
+    Common::putValues(bytes, std::span<const std::uint32_t>(placeOfTile));
     return bytes;
 }
 

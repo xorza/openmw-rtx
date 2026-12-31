@@ -10,7 +10,7 @@
 #include <osg/Vec2f>
 
 #include <components/esm3/custommarkerstate.hpp>
-#include <components/misc/constants.hpp>
+#include <components/measures/constants.hpp>
 
 #include "windowpinnablebase.hpp"
 

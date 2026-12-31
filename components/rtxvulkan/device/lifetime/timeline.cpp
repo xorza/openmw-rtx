@@ -6,7 +6,7 @@
 
 #include <components/rtxvulkan/device/bringup/logicaldevice.hpp>
 
-namespace Rtx {
+namespace RtxVulkan {
 Immediate<VkSemaphore, vkDestroySemaphore> makeTimelineSemaphore(
     const LogicalDevice& device,
     const std::string_view name
@@ -70,4 +70,4 @@ VkSemaphoreSubmitInfo Timeline::signal(const std::uint64_t value) const {
         .deviceIndex = 0,
     };
 }
-} // namespace Rtx
+} // namespace RtxVulkan

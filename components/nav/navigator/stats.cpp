@@ -2,10 +2,10 @@
 
 #include <cstdint>
 
-#include <components/misc/framestats.hpp>
+#include <components/debug/framestats.hpp>
 
 namespace Nav {
-void reportStats(const Stats& stats, const std::uint32_t frameNumber, Misc::FrameStats& out) {
+void reportStats(const Stats& stats, const std::uint32_t frameNumber, Debug::FrameStats& out) {
     out.setAttribute(frameNumber, "NavMesh Waiting", static_cast<double>(stats.mSchedule.mWaiting));
     out.setAttribute(frameNumber, "NavMesh Delayed", static_cast<double>(stats.mSchedule.mDelayed));
     out.setAttribute(frameNumber, "NavMesh Processing", static_cast<double>(stats.mSchedule.mAtWork));

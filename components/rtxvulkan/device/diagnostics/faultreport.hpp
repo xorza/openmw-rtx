@@ -12,7 +12,7 @@
 
 #include "markerring.hpp"
 
-namespace Rtx {
+namespace RtxVulkan {
 class BufferMarkers;
 class LogicalDevice;
 
@@ -92,4 +92,4 @@ private:
     /// What each number handed to the queue names, for both routes.
     MarkerRing mRing;
 };
-} // namespace Rtx
+} // namespace RtxVulkan

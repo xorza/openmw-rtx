@@ -25,13 +25,13 @@
 #include "tracerecording.hpp"
 #include "wavepass.hpp"
 
-namespace Rtx {
+namespace RtxVulkan {
 namespace {
 /// What the composite writes the frame into, in its own order and at its own width.
 ImageDescription composedDescription(
     const std::uint32_t width,
     const std::uint32_t height,
-    const RadianceWidth radiance
+    const Rtx::RadianceWidth radiance
 ) {
     return ImageDescription{ .mWidth = width,
         .mHeight = height,
@@ -45,7 +45,7 @@ ImageDescription composedDescription(
 ImageDescription canvasDescription(
     const std::uint32_t width,
     const std::uint32_t height,
-    const RadianceWidth radiance
+    const Rtx::RadianceWidth radiance
 ) {
     return ImageDescription{ .mWidth = width,
         .mHeight = height,
@@ -166,7 +166,7 @@ std::size_t TraceChain::getSharedCount(const RendererFilter filter) {
     return GBuffer::sStageImages + scratchCountOf(filter) + 1;
 }
 
-void TraceChain::denoiserWritten(std::array<const Image*, sDenoiserImageCount>& into) const {
+void TraceChain::denoiserWritten(std::array<const Image*, Rtx::sDenoiserImageCount>& into) const {
     if (mDenoise.has_value()) {
         mDenoise->written(into);
     } else {
@@ -181,7 +181,8 @@ VkDeviceSize TraceChain::sumBytesAt(const Device& device, const std::uint32_t wi
 TraceResult TraceChain::record(const VkCommandBuffer commands, const TraceRecording& what) {
     assert(isBuilt() && "a trace into a chain that has no extent");
     assert(
-        (mShape.mPast == TracePast::Kept || (what.mPastLost && what.mSampled.mPrevious.mForward == Shaders::vec3()))
+        (mShape.mPast == TracePast::Kept
+            || (what.mPastLost && what.mSampled.mPrevious.mForward == Rtx::Shaders::vec3()))
         && "a trace that reads a past, into a chain that keeps one image a pair"
     );
 
@@ -233,12 +234,12 @@ TraceResult TraceChain::record(const VkCommandBuffer commands, const TraceRecord
     // which the bin just said by whether a puff is lit: its volume rests for one nothing reads it in, whose
     // next trace then has no history.
     mChannels->turn(what.mSampled.mEyes.mWorld.mWidth, what.mSampled.mEyes.mWorld.mHeight);
-    std::uint32_t air = (what.mSampled.mFogExtinction > 0.0f ? Shaders::AIR_SCATTERS : 0u)
-        | (tables.mLitPuffs || what.mSubject.mSeenThrough ? Shaders::AIR_LIGHTS : 0u);
+    std::uint32_t air = (what.mSampled.mFogExtinction > 0.0f ? Rtx::Shaders::AIR_SCATTERS : 0u)
+        | (tables.mLitPuffs || what.mSubject.mSeenThrough ? Rtx::Shaders::AIR_LIGHTS : 0u);
     if (air == 0) {
         mFogVolume->rest();
     } else if (mFogVolume->turn()) {
-        air |= Shaders::AIR_HISTORY;
+        air |= Rtx::Shaders::AIR_HISTORY;
     }
     const VisibilityInputs inputs{ .mSubject = what.mSubject,
         .mChannels = *mChannels,
@@ -247,7 +248,7 @@ TraceResult TraceChain::record(const VkCommandBuffer commands, const TraceRecord
         .mSprites = tables,
         .mAir = air };
 
-    const bool denoised = what.mReconstruction.mFilter == LightFilter::Renderer;
+    const bool denoised = what.mReconstruction.mFilter == Rtx::LightFilter::Renderer;
     assert((!denoised || mDenoise.has_value()) && "the renderer's filter asked of a chain that keeps none");
     assert((what.mSampled.mPaneTracks != 0u) == (mShape.mFilter == RendererFilter::Runs)
             && "a frame that stores the pane filter's tracks where the chain keeps them a texel wide, or the other "
@@ -369,4 +370,4 @@ TraceResult TraceChain::record(const VkCommandBuffer commands, const TraceRecord
         .mColour = HandedImage{ .mImage = mComposed, .mLeftAs = Use::sAnyGeneralRead },
         .mCanvas = HandedImage{ .mImage = mCanvas[0], .mLeftAs = mCanvas.firstUseOf(0) } };
 }
-} // namespace Rtx
+} // namespace RtxVulkan

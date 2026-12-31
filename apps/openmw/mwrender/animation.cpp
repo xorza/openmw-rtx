@@ -52,22 +52,22 @@
 #include <apps/openmw/mwworld/esmstore.hpp>
 #include <apps/openmw/mwworld/livecellref.hpp>
 #include <apps/openmw/mwworld/movementdirection.hpp>
+#include <components/common/text/algorithm.hpp>
+#include <components/common/text/lower.hpp>
+#include <components/convert/convert.hpp>
 #include <components/debug/debuglog.hpp>
 #include <components/esm3/loadcont.hpp>
 #include <components/esm3/loadcrea.hpp>
 #include <components/esm3/loadnpc.hpp>
 #include <components/esm3/loadrace.hpp>
 #include <components/esm4/loadligh.hpp>
-#include <components/misc/constants.hpp>
-#include <components/misc/convert.hpp>
-#include <components/misc/pathhelpers.hpp>
-#include <components/misc/resourcehelpers.hpp>
-#include <components/misc/strings/algorithm.hpp>
-#include <components/misc/strings/lower.hpp>
+#include <components/files/pathhelpers.hpp>
+#include <components/measures/constants.hpp>
 #include <components/nifosg/matrixtransform.hpp>
 #include <components/nifosg/particle.hpp>
 #include <components/resource/animblendrulesmanager.hpp>
 #include <components/resource/keyframemanager.hpp>
+#include <components/resource/resourcehelpers.hpp>
 #include <components/resource/scenemanager.hpp>
 #include <components/sceneutil/animblendrules.hpp>
 #include <components/sceneutil/controller.hpp>
@@ -624,7 +624,7 @@ std::shared_ptr<Animation::AnimSource> Animation::addSingleAnimSource(
     const NodeMap& nodeMap = getNodeMap();
     const auto& controllerMap = animsrc->mKeyframes->mKeyframeControllers;
     for (const auto& entry : controllerMap) {
-        std::string bonename = Misc::StringUtils::lowerCase(entry.first);
+        std::string bonename = Common::lowerCase(entry.first);
         auto found = nodeMap.find(bonename);
         if (found == nodeMap.end()) {
             Log(Debug::Warning) << "Warning: addAnimSource: can't find bone '" + bonename << "' in " << baseModel
@@ -664,7 +664,7 @@ std::shared_ptr<Animation::AnimSource> Animation::addSingleAnimSource(
                 continue;
             }
             for (const auto& entry : controllerMap) {
-                if (Misc::StringUtils::ciEqual(entry.first, name)) {
+                if (Common::ciEqual(entry.first, name)) {
                     mAccumRoot = found->second;
                     break;
                 }
@@ -1229,7 +1229,7 @@ float Animation::getVelocity(std::string_view groupname) const {
 
     const AnimSource::ControllerMap& ctrls = (*animsrc)->mControllerMap[0];
     for (const auto& ctrl : ctrls) {
-        if (Misc::StringUtils::ciEqual(ctrl.first, mAccumRoot->getName())) {
+        if (Common::ciEqual(ctrl.first, mAccumRoot->getName())) {
             velocity = calcAnimVelocity(keys, ctrl.second, mAccumulate, groupname);
             break;
         }
@@ -1247,7 +1247,7 @@ float Animation::getVelocity(std::string_view groupname) const {
 
             const AnimSource::ControllerMap& ctrls2 = (*animiter)->mControllerMap[0];
             for (const auto& entry : ctrls2) {
-                if (Misc::StringUtils::ciEqual(entry.first, mAccumRoot->getName())) {
+                if (Common::ciEqual(entry.first, mAccumRoot->getName())) {
                     velocity = calcAnimVelocity(keys2, entry.second, mAccumulate, groupname);
                     break;
                 }
@@ -1420,7 +1420,7 @@ void injectCustomBones(
     animationPath.replace(animationPath.size() - 4, 4, "/");
 
     for (const VFS::Path::Normalized& name : resourceSystem->getVFS()->getRecursiveDirectoryIterator(animationPath)) {
-        if (Misc::getFileExtension(name) == "nif") {
+        if (Files::getFileExtension(name) == "nif") {
             loadBonesFromFile(node, name, resourceSystem);
         }
     }
@@ -1518,7 +1518,7 @@ void Animation::setObjectRoot(const std::string& model, bool forceskeleton, bool
                 const bool isFemale = !ref->mBase->isMale();
                 const bool werewolf = false;
 
-                defaultSkeleton = Misc::ResourceHelpers::correctActorModelPath(
+                defaultSkeleton = Resource::correctActorModelPath(
                     VFS::Path::toNormalized(getActorSkeleton(firstPerson, isFemale, isBeast, werewolf)),
                     mResourceSystem->getVFS()
                 );
@@ -1554,7 +1554,7 @@ void Animation::setObjectRoot(const std::string& model, bool forceskeleton, bool
 
     // osgAnimation formats with skeletons should have their nodemap be bone instances
     // FIXME: better way to detect osgAnimation here instead of relying on extension?
-    mRequiresBoneMap = mSkeleton != nullptr && !Misc::StringUtils::ciEndsWith(model, ".nif");
+    mRequiresBoneMap = mSkeleton != nullptr && !Common::ciEndsWith(model, ".nif");
 
     if (previousStateset) {
         mObjectRoot->setStateSet(previousStateset);
@@ -1590,7 +1590,7 @@ osg::Group* Animation::getOrCreateObjectRoot() {
 }
 
 void Animation::addSpellCastGlow(const glm::vec4& glmColor, float glowDuration) {
-    const osg::Vec4f color = Misc::Convert::toOsg(glmColor);
+    const osg::Vec4f color = Convert::toOsg(glmColor);
     if (!mGlowUpdater || (mGlowUpdater->isDone() || (mGlowUpdater->isPermanentGlowUpdater() == true))) {
         if (mGlowUpdater && mGlowUpdater->isDone()) {
             mObjectRoot->removeUpdateCallback(mGlowUpdater);

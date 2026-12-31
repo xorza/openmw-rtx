@@ -4,7 +4,7 @@
 #include <stdexcept>
 #include <type_traits>
 
-#include <components/misc/strings/lower.hpp>
+#include <components/common/text/lower.hpp>
 
 namespace {
 template <typename T1, typename T2>
@@ -249,7 +249,7 @@ bool MWDialogue::SelectWrapper::selectCompare(bool value) const {
 }
 
 std::string MWDialogue::SelectWrapper::getName() const {
-    return Misc::StringUtils::lowerCase(mSelect.mVariable);
+    return Common::lowerCase(mSelect.mVariable);
 }
 
 std::string_view MWDialogue::SelectWrapper::getCellName() const {

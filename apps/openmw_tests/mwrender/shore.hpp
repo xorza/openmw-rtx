@@ -12,7 +12,7 @@
 #include <components/esm3/loadcell.hpp>
 #include <components/esm3/loadnpc.hpp>
 #include <components/esm3/readerscache.hpp>
-#include <components/misc/worldposition.hpp>
+#include <components/measures/worldposition.hpp>
 
 namespace MWRender {
 /// Two cells and the actors that stand in them: references of one record, each a handle with its cell.
@@ -30,7 +30,7 @@ struct Shore {
     }
 
     /// A reference standing at `at`, which no float holds where its figures are not one.
-    MWWorld::LiveCellRef<ESM::NPC> standing(const Misc::WorldPosition& at) const {
+    MWWorld::LiveCellRef<ESM::NPC> standing(const Measures::WorldPosition& at) const {
         MWWorld::LiveCellRef<ESM::NPC> reference(mPlaced, &mNpc);
         reference.mData.setWorldPosition(at);
         return reference;

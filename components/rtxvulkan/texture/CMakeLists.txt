@@ -1,23 +1,30 @@
 openmw_add_library(
     openmw-rtx-vulkan-texture
     DEPENDS
-        openmw-components
+        openmw-common-containers
+        openmw-common-language
         openmw-rtx-shaders
-        openmw-rtx-common
-        openmw-rtx-containers
+        openmw-rtx-base
         openmw-rtx-image
         openmw-rtx-scene
         openmw-rtx-residency
-        openmw-rtx-renderer
         openmw-rtx-vulkan-shared
         openmw-rtx-vulkan-pipeline
         openmw-rtx-vulkan-device-lifetime
         openmw-rtx-vulkan-device-memory
         openmw-rtx-vulkan-device-queue
+        openmw-pixels
     PRIVATE_DEPENDS
+        openmw-common-bytes
         openmw-rtx-vulkan-device-bringup
         openmw-rtx-vulkan-device-diagnostics
         openmw-rtx-vulkan-device
+        openmw-rtx-renderer
+        openmw-crash-notes
+        openmw-crashcatcher
+        openmw-debug
+    LINKS
+        glm::glm
     SOURCES
         bc7encodepass.cpp
         blockencode.cpp

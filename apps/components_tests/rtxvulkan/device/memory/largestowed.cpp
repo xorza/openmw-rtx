@@ -2,7 +2,7 @@
 
 #include <components/rtxvulkan/device/memory/largestowed.hpp>
 
-namespace Rtx {
+namespace RtxVulkan {
 namespace {
 /// **The largest figure any owner owes, and not their sum**: owners of 64, 128 and 32 leave 128; the 128 owing
 /// 16 instead leaves 64; two owners of one figure stand apart, so one taking its figure back leaves the
@@ -34,4 +34,4 @@ TEST(RtxLargestOwedTest, isTheLargestOneOwnerOwesWhateverTheOthersOwe) {
     EXPECT_EQ(owed.largest(), 0u) << "every owner owing nothing";
 }
 } // namespace
-} // namespace Rtx
+} // namespace RtxVulkan

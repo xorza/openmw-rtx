@@ -6,7 +6,7 @@
 
 #include <gtest/gtest.h>
 
-#include <components/misc/strings/conversion.hpp>
+#include <components/common/text/conversion.hpp>
 #include <components/settings/parser.hpp>
 #include <components/settings/sanitizerimpl.hpp>
 #include <components/settings/settings.hpp>
@@ -183,7 +183,7 @@ struct SettingsVectorDefaultsTest : SettingsVectorsTest {
         SettingsFileParser parser;
         parser.loadSettingsFile(
             std::filesystem::path{ OPENMW_PROJECT_SOURCE_DIR } / "files"
-                / Misc::StringUtils::stringToU8String("settings-default.cfg"),
+                / Common::stringToU8String("settings-default.cfg"),
             Manager::mDefaultSettings
         );
     }

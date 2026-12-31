@@ -6,7 +6,7 @@
 #include <apps/openmw/mwbase/mechanicsmanager.hpp>
 #include <apps/openmw/mwbase/world.hpp>
 #include <apps/openmw/mwworld/class.hpp>
-#include <components/misc/rng.hpp>
+#include <components/common/random/rng.hpp>
 
 #include "actorutil.hpp"
 #include "creaturestats.hpp"
@@ -82,7 +82,7 @@ bool MWMechanics::AiAvoidDoor::isStuck(const osg::Vec3f& actorPos) const {
 
 void MWMechanics::AiAvoidDoor::adjustDirection() {
     auto& prng = MWBase::Environment::get().getWorld()->getPrng();
-    mDirection = Misc::Rng::rollDice(MAX_DIRECTIONS, prng);
+    mDirection = Common::Rng::rollDice(MAX_DIRECTIONS, prng);
 }
 
 float MWMechanics::AiAvoidDoor::getAdjustedAngle() const {

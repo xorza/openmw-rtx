@@ -2,7 +2,7 @@
 
 #include <cstdint>
 
-namespace Rtx {
+namespace RtxVulkan {
 /// Whether a chain keeps what a trace leaves for the next one to read: the denoisers' histories
 /// and the air's.
 ///
@@ -12,4 +12,4 @@ enum class TracePast : std::uint8_t {
     Kept,
     Dropped,
 };
-} // namespace Rtx
+} // namespace RtxVulkan

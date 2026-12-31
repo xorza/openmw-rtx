@@ -9,9 +9,9 @@
 #include <vector>
 
 #include <components/crashcatcher/crash.hpp>
-#include <components/crashcatcher/crashnote.hpp>
+#include <components/crashcatcher/notes/crashnote.hpp>
 #include <components/debug/debuglog.hpp>
-#include <components/misc/constants.hpp>
+#include <components/measures/constants.hpp>
 #include <components/rtx/frame/camera.hpp>
 #include <components/rtx/mirror/cells/read/cellgrid.hpp>
 #include <components/rtx/mirror/cells/read/preparedcell.hpp>
@@ -100,7 +100,7 @@ std::uint32_t CellStreamer::getCellsToShow(const HoldTier through) const {
         return 0;
     }
     std::uint32_t lacking = 0;
-    mAsked->mGrid.forEachCellWithin(mAsked->mEye, mAround.mReach, [&](const osg::Vec2i& cell) {
+    mAsked->mGrid.forEachCellWithin(mAsked->mEye, mAround.mReach, [&](const glm::ivec2& cell) {
         lacking += !mPlacer.holds(cell) && tierOf(cell) <= through ? 1u : 0u;
     });
     return lacking;
@@ -119,7 +119,7 @@ std::uint32_t CellStreamer::getCellsToStand() const {
     return mBandCells - mBandHeld + mGrassBandCells - mGrassBandHeld;
 }
 
-bool CellStreamer::waitsUnder(const osg::Vec2f& low, const osg::Vec2f& high) const {
+bool CellStreamer::waitsUnder(const glm::vec2& low, const glm::vec2& high) const {
     if (mBandCells == 0 || !mAsked.has_value()) {
         return false;
     }
@@ -130,9 +130,9 @@ bool CellStreamer::waitsUnder(const osg::Vec2f& low, const osg::Vec2f& high) con
     const float side = grid.getCellSize();
     const auto first = [&](float at) { return static_cast<std::int32_t>(std::floor(at / side)); };
     const auto last = [&](float at) { return static_cast<std::int32_t>(std::ceil(at / side)) - 1; };
-    for (std::int32_t x = first(low.x()); x <= last(high.x()); ++x) {
-        for (std::int32_t y = first(low.y()); y <= last(high.y()); ++y) {
-            const osg::Vec2i cell(x, y);
+    for (std::int32_t x = first(low.x); x <= last(high.x); ++x) {
+        for (std::int32_t y = first(low.y); y <= last(high.y); ++y) {
+            const glm::ivec2 cell(x, y);
             if (grid.withinReach(cell, mAsked->mEye, mAsked->mBand) && !mPlacer.holds(cell)) {
                 return true;
             }
@@ -165,7 +165,7 @@ void CellStreamer::adoptModels(Prepared& prepared) {
 std::uint32_t CellStreamer::countHeldInBand() const {
     std::uint32_t held = 0;
     if (mBandCells > 0 && mAsked.has_value()) {
-        mAround.mWorld.mGrid.forEachCellWithin(mAsked->mEye, mAsked->mBand, [&](const osg::Vec2i& cell) {
+        mAround.mWorld.mGrid.forEachCellWithin(mAsked->mEye, mAsked->mBand, [&](const glm::ivec2& cell) {
             held += mPlacer.holds(cell) ? 1 : 0;
         });
     }
@@ -175,7 +175,7 @@ std::uint32_t CellStreamer::countHeldInBand() const {
 std::uint32_t CellStreamer::countGrassHeldInBand() const {
     std::uint32_t held = 0;
     if (mGrassBandCells > 0 && mAsked.has_value()) {
-        mAround.mWorld.mGrid.forEachCellWithin(mAsked->mEye, mAsked->mGrassBand, [&](const osg::Vec2i& cell) {
+        mAround.mWorld.mGrid.forEachCellWithin(mAsked->mEye, mAsked->mGrassBand, [&](const glm::ivec2& cell) {
             held += mPlacer.holdsGrass(cell) ? 1 : 0;
         });
     }
@@ -215,9 +215,9 @@ bool CellStreamer::serves(const CellTarget& asked, const CellTarget& target) {
         return false;
     }
     const float step = sFollowShare * target.mGrid.getCellSize();
-    const auto near = [&](const osg::Vec3f& from, const osg::Vec3f& to) {
-        const float x = to.x() - from.x();
-        const float y = to.y() - from.y();
+    const auto near = [&](const glm::vec3& from, const glm::vec3& to) {
+        const float x = to.x - from.x;
+        const float y = to.y - from.y;
         return x * x + y * y < step * step;
     };
     if (!near(asked.mEye, target.mEye)) {
@@ -255,25 +255,25 @@ void CellStreamer::retarget(const CellTarget& target) {
         [&](const HeldGrass& held) { return target.keepsGrass(held.mCell); },
         [&](const HeldGrass& held) { letGo(held.mModels); }
     );
-    mPlacer.retierGrounds([&](const osg::Vec2i& cell) { return tierOf(cell); });
+    mPlacer.retierGrounds([&](const glm::ivec2& cell) { return tierOf(cell); });
 
     mBandCells = 0;
     mBandHeld = 0;
-    grid.forEachCellWithin(target.mEye, target.mBand, [&](const osg::Vec2i& cell) {
+    grid.forEachCellWithin(target.mEye, target.mBand, [&](const glm::ivec2& cell) {
         ++mBandCells;
         mBandHeld += mPlacer.holds(cell) ? 1u : 0u;
     });
     mGrassBandCells = 0;
     mGrassBandHeld = 0;
     if (target.mGrassBand > 0.0f) {
-        grid.forEachCellWithin(target.mEye, target.mGrassBand, [&](const osg::Vec2i& cell) {
+        grid.forEachCellWithin(target.mEye, target.mGrassBand, [&](const glm::ivec2& cell) {
             ++mGrassBandCells;
             mGrassBandHeld += mPlacer.holdsGrass(cell) ? 1u : 0u;
         });
     }
 }
 
-HoldTier CellStreamer::tierOf(const osg::Vec2i& cell) const {
+HoldTier CellStreamer::tierOf(const glm::ivec2& cell) const {
     assert(mAsked.has_value() && "a ground's tier asked with no band");
     // Past the reach by what the eye may have moved since it was asked: a ground the eye sees is never held as
     // one it does not.
@@ -316,7 +316,7 @@ void CellStreamer::adoptRead(const std::size_t frame) {
 }
 
 void CellStreamer::adopt(PreparedCell& cell) {
-    const Crash::NoteScope noted("adopting the cell {}, {}", cell.mCell.x(), cell.mCell.y());
+    const Crash::NoteScope noted("adopting the cell {}, {}", cell.mCell.x, cell.mCell.y);
     // **Never a second copy**: the table reads a cell once while a band holds it, and a copy adopted twice would
     // stand every reference twice.
     Crash::contract(!mPlacer.holds(cell.mCell), "the supply handed over a cell the ring already had");
@@ -339,7 +339,7 @@ void CellStreamer::adopt(PreparedCell& cell) {
 }
 
 void CellStreamer::adopt(PreparedGrass& grass) {
-    const Crash::NoteScope noted("adopting the groundcover of the cell {}, {}", grass.mCell.x(), grass.mCell.y());
+    const Crash::NoteScope noted("adopting the groundcover of the cell {}, {}", grass.mCell.x, grass.mCell.y);
     Crash::contract(!mPlacer.holdsGrass(grass.mCell), "the supply handed over a cell's grass the ring already had");
     adoptModels(grass);
 
@@ -439,7 +439,7 @@ void CellStreamer::walkRings(ExtractionStats& stats, const std::size_t frame, co
         // read no held cell.
         if (mAsked.has_value()) {
             mSupply.withdraw();
-            mPlacer.retierGrounds([](const osg::Vec2i&) { return HoldTier::Kept; });
+            mPlacer.retierGrounds([](const glm::ivec2&) { return HoldTier::Kept; });
             mPlacer.dropSlots();
         }
         standNothing();

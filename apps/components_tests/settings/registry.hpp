@@ -2,7 +2,7 @@
 
 #include <filesystem>
 
-#include <components/misc/strings/conversion.hpp>
+#include <components/common/text/conversion.hpp>
 #include <components/settings/parser.hpp>
 #include <components/settings/settings.hpp>
 #include <components/settings/values.hpp>
@@ -14,8 +14,7 @@ inline void standShippedSettings() {
     Manager::clear();
     SettingsFileParser parser;
     parser.loadSettingsFile(
-        std::filesystem::path{ OPENMW_PROJECT_SOURCE_DIR } / "files"
-            / Misc::StringUtils::stringToU8String("settings-default.cfg"),
+        std::filesystem::path{ OPENMW_PROJECT_SOURCE_DIR } / "files" / Common::stringToU8String("settings-default.cfg"),
         Manager::mDefaultSettings
     );
     StaticValues::initDefaults();

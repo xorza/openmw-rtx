@@ -6,7 +6,7 @@
 #include <string>
 #include <vector>
 
-#include <osg/Vec3f>
+#include <glm/vec3.hpp>
 
 #include "walk.hpp"
 
@@ -32,7 +32,7 @@ struct EdgesAsked {
 
     /// The walker's size by its name, and what that came to in this content.
     std::string mWalker;
-    osg::Vec3f mHalfExtents;
+    glm::vec3 mHalfExtents;
 
     std::uint32_t mAsked = 0;
 

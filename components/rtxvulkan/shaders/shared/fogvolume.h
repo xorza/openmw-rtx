@@ -1,10 +1,11 @@
 #ifndef OPENMW_COMPONENTS_RTXVULKAN_SHADERS_SHARED_FOGVOLUME_H
 #define OPENMW_COMPONENTS_RTXVULKAN_SHADERS_SHARED_FOGVOLUME_H
 
-#include <components/rtx/shaders/hosttypes.h>
 #include <components/rtx/shaders/portable.h>
 #include <components/rtx/shaders/sky.h>
 #include <components/rtx/shaders/storageformat.h>
+
+#include "hosttypes.h"
 
 // What the fog volume's images are made of and where each one is bound, said once for both sides
 // that have to agree. `gbuffer.h` says what a channel costs when its format and its image's drift.
@@ -44,7 +45,7 @@
 // the layout and the writes cannot disagree about which kind a binding is.
 
 #ifdef RTX_HOST
-namespace Rtx::Shaders {
+namespace RtxVulkan::Shaders {
 #endif
 
 /// Whether `fogscatter.comp` rounds each history value at random into its half before it stores

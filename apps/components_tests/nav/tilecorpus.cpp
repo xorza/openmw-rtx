@@ -6,8 +6,8 @@
 
 #include <gtest/gtest.h>
 
+#include <components/common/bytes/bytebuffer.hpp>
 #include <components/contentstore/key.hpp>
-#include <components/misc/bytebuffer.hpp>
 #include <components/nav/corpus/tilecorpus.hpp>
 #include <components/nav/store/tilekey.hpp>
 #include <components/nav/types/areatype.hpp>
@@ -35,8 +35,8 @@ std::filesystem::path getPath() {
     return TestingOpenMW::outputFilePathWithSubDir("tiles.bin");
 }
 
-Misc::ByteBuffer readBytes() {
-    Misc::ByteBuffer bytes;
+ByteBuffer readBytes() {
+    ByteBuffer bytes;
     EXPECT_TRUE(Platform::readWhole(getPath(), bytes, Platform::sUnbounded).isOk());
     return bytes;
 }
@@ -79,7 +79,7 @@ TEST(NavTileCorpusTest, aCorpusReadBackIsWhatWasWritten) {
 /// builds other than the one that wrote it.
 TEST(NavTileCorpusTest, aCorpusIsTheSameBytesUnderOneForm) {
     ASSERT_TRUE(writeCorpus(getPath(), makeTiles()).isOk());
-    const Misc::ByteBuffer bytes = readBytes();
+    const ByteBuffer bytes = readBytes();
     ContentStore::Digest digest("bytes", 0);
     digest.add(std::span<const std::byte>(bytes));
     EXPECT_EQ(digest.getKey().mHash[0], 0xb00a5262129fc893u);
@@ -91,14 +91,14 @@ TEST(NavTileCorpusTest, whatIsNoWholeCorpusIsRefused) {
     EXPECT_EQ(missing.error(), CorpusError::Unreadable);
 
     ASSERT_TRUE(writeCorpus(getPath(), makeTiles()).isOk());
-    const Misc::ByteBuffer whole = readBytes();
+    const ByteBuffer whole = readBytes();
     EXPECT_EQ(readRefused(std::span(whole).first(0)), CorpusError::Unknown);
     EXPECT_EQ(readRefused(std::span(whole).first(31)), CorpusError::Unknown) << "under a header";
     EXPECT_EQ(readRefused(std::span(whole).first(32)), CorpusError::Damaged) << "a header alone";
     EXPECT_EQ(readRefused(std::span(whole).first(whole.size() - 1)), CorpusError::Damaged);
 
     const auto change = [&](const std::size_t at) {
-        Misc::ByteBuffer bytes = whole;
+        ByteBuffer bytes = whole;
         bytes[at] ^= std::byte{ 1 };
         return readRefused(bytes);
     };

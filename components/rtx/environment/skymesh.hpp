@@ -2,8 +2,8 @@
 
 #include <vector>
 
+#include <glm/vec3.hpp>
 #include <osg/Node>
-#include <osg/Vec3f>
 
 namespace osg {
 class Geometry;
@@ -17,5 +17,5 @@ namespace Rtx {
 /// down under a root rotation of `diag(1, -1, -1)`.
 ///
 /// @return false where `geometry` holds no `osg::Vec3Array`, having appended nothing.
-bool placedVertices(const osg::Geometry& geometry, const osg::NodePath& path, std::vector<osg::Vec3f>& into);
+bool placedVertices(const osg::Geometry& geometry, const osg::NodePath& path, std::vector<glm::vec3>& into);
 } // namespace Rtx

@@ -6,7 +6,7 @@
 
 #include <components/rtx/shaders/camera.h>
 
-namespace Rtx {
+namespace RtxVulkan {
 class GpuTimer;
 class Image;
 class TraceInputs;
@@ -48,7 +48,7 @@ struct PuffComposite {
 
     /// The frame's eyes as the trace cast them, at the traced extent; the composite is handed them on the
     /// shown grid.
-    const Shaders::Eyes& mEyes;
+    const Rtx::Shaders::Eyes& mEyes;
 
     /// How much of `mShown` the picture is, from its corner: the whole of a frame's, and a picture's own size
     /// inside an image that may be larger.
@@ -62,4 +62,4 @@ struct PuffComposite {
 /// the layer the trace left in `Channel::Puffs`. After whatever denoised and upscaled the frame, because neither
 /// should touch a particle (`spritecomposite.rgen`).
 void recordSpriteComposite(VkCommandBuffer commands, const PuffComposite& what);
-} // namespace Rtx
+} // namespace RtxVulkan

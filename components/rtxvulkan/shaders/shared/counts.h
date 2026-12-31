@@ -1,8 +1,9 @@
 #ifndef OPENMW_COMPONENTS_RTXVULKAN_SHADERS_SHARED_COUNTS_H
 #define OPENMW_COMPONENTS_RTXVULKAN_SHADERS_SHARED_COUNTS_H
 
-#include <components/rtx/shaders/hosttypes.h>
 #include <components/rtx/shaders/portable.h>
+
+#include "hosttypes.h"
 
 // What a frame counts on the device for the host to read once the frame is waited for. One block
 // for the frame, so the frame that clears it, the passes that write it and the ring that reads it
@@ -10,7 +11,7 @@
 // `visibility.h` is.
 
 #ifdef RTX_HOST
-namespace Rtx::Shaders {
+namespace RtxVulkan::Shaders {
 #endif
 
 struct FrameCounts {
@@ -46,7 +47,7 @@ const uint CENSUS_KERNELS = 96u;
 /// and only in the layouts of a device that counts (`PipelineLayout`).
 const uint BIND_CENSUS = 31u;
 
-/// The module's own word of the census, which `Rtx::Specialization` hands every stage a
+/// The module's own word of the census, which `RtxVulkan::Specialization` hands every stage a
 /// counting device makes: numbered past every pass's own constants, which count up from nought.
 const uint SPEC_CENSUS_KERNEL = 1000u;
 

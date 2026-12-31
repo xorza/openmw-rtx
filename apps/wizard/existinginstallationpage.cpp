@@ -7,7 +7,7 @@
 #include <QFileInfo>
 #include <QMessageBox>
 
-#include <components/misc/scalableicon.hpp>
+#include <components/qtutil/scalableicon.hpp>
 
 #include "mainwizard.hpp"
 
@@ -47,7 +47,7 @@ Wizard::ExistingInstallationPage::ExistingInstallationPage(QWidget* parent)
 
     setupUi(this);
 
-    browseButton->setIcon(Misc::ScalableIcon::load(":folder"));
+    browseButton->setIcon(QtUtil::ScalableIcon::load(":folder"));
     connect(browseButton, &QPushButton::clicked, this, &ExistingInstallationPage::browseButtonClicked);
 
     // Add a placeholder item to the list of installations

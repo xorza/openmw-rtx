@@ -6,9 +6,10 @@
 
 #include <gtest/gtest.h>
 
+#include <glm/geometric.hpp>
+#include <glm/vec3.hpp>
 #include <osg/GL>
 #include <osg/Texture> // IWYU pragma: keep: the S3TC and BPTC formats, which Windows's gl.h lacks
-#include <osg/Vec3f>
 
 #include <apps/components_tests/rtx/support/doubledcard.hpp>
 #include <components/contentstore/key.hpp>
@@ -32,17 +33,17 @@ TEST(RtxContentCacheTest, aKeptShapeIsHandedBackWhole) {
     };
     const ContentStore::Key key{ .mHash = { 1, 2 } };
 
-    const osg::Vec3f rounded = Shaders::unpackNormal(Shaders::packNormal(osg::Vec3f(0.5f, 0.25f, -1.0f)));
-    EXPECT_NEAR(rounded.length(), 1.0f, 1e-6f);
+    const glm::vec3 rounded = Shaders::unpackNormal(Shaders::packNormal(glm::vec3(0.5f, 0.25f, -1.0f)));
+    EXPECT_NEAR(glm::length(rounded), 1.0f, 1e-6f);
     std::vector<std::uint32_t> kept{ 0, 1, 2 };
-    std::vector<osg::Vec3f> normals(8, rounded);
+    std::vector<glm::vec3> normals(8, rounded);
     std::vector<std::uint32_t> sources;
     const ShapePass::Output output{ .mKept = kept, .mNormals = normals, .mSources = sources };
     cache.keep<ShapePass>(key, input, output);
     store.flush();
 
     std::vector<std::uint32_t> foundKept;
-    std::vector<osg::Vec3f> foundNormals;
+    std::vector<glm::vec3> foundNormals;
     std::vector<std::uint32_t> foundSources;
     ShapePass::Output found{ .mKept = foundKept, .mNormals = foundNormals, .mSources = foundSources };
     ASSERT_TRUE(cache.find<ShapePass>(key, input, found));

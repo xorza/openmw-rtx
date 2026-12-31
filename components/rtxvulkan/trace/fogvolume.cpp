@@ -9,7 +9,7 @@
 #include <string_view>
 #include <vector>
 
-#include <components/rtx/common/tableshapes.hpp>
+#include <components/rtx/base/tableshapes.hpp>
 #include <components/rtx/renderer/framezone.hpp>
 #include <components/rtx/shaders/scene.h>
 #include <components/rtx/shaders/sky.h>
@@ -31,34 +31,34 @@
 
 #include "tracekernels.hpp"
 
-namespace Rtx {
-FogTile::FogTile(const Device& device, const FogField noise)
+namespace RtxVulkan {
+FogTile::FogTile(const Device& device, const Rtx::FogField noise)
     : mField(
           MemoryUse::Essential,
           device.getMakers(),
-          ImageDescription{ .mWidth = Shaders::FOG_FIELD_SIZE,
-              .mHeight = Shaders::FOG_FIELD_SIZE,
+          ImageDescription{ .mWidth = Rtx::Shaders::FOG_FIELD_SIZE,
+              .mHeight = Rtx::Shaders::FOG_FIELD_SIZE,
               .mFormat = VK_FORMAT_R8G8_UNORM,
               .mUsage = VK_IMAGE_USAGE_TRANSFER_DST_BIT | VK_IMAGE_USAGE_SAMPLED_BIT,
-              .mMipLevels = Shaders::FOG_FIELD_LEVELS,
-              .mDepth = Shaders::FOG_FIELD_SIZE },
+              .mMipLevels = Rtx::Shaders::FOG_FIELD_LEVELS,
+              .mDepth = Rtx::Shaders::FOG_FIELD_SIZE },
           "fog field"
       )
     , mSampler(makeContentSampler(device.getGraveyard(), "fog field")) {
     describe(device, noise);
 }
 
-void FogTile::describe(const Device& device, const FogField noise) {
+void FogTile::describe(const Device& device, const Rtx::FogField noise) {
     // Every level uploaded rather than halved from the one above, because each is stretched
     // back to one spread (`sFogNoise`). Seventy-three kilobytes, once.
     std::vector<VkBufferImageCopy> regions;
-    regions.reserve(Shaders::FOG_FIELD_LEVELS);
-    for (std::uint32_t level = 0; level < Shaders::FOG_FIELD_LEVELS; ++level) {
-        assert(mField.getWidthAt(level) == fogFieldSideAt(level));
-        assert(mField.getHeightAt(level) == fogFieldSideAt(level));
-        assert(mField.getDepthAt(level) == fogFieldSideAt(level));
+    regions.reserve(Rtx::Shaders::FOG_FIELD_LEVELS);
+    for (std::uint32_t level = 0; level < Rtx::Shaders::FOG_FIELD_LEVELS; ++level) {
+        assert(mField.getWidthAt(level) == Rtx::fogFieldSideAt(level));
+        assert(mField.getHeightAt(level) == Rtx::fogFieldSideAt(level));
+        assert(mField.getDepthAt(level) == Rtx::fogFieldSideAt(level));
         regions.push_back(wholeLevel(
-            fogFieldOffsetAt(level), level,
+            Rtx::fogFieldOffsetAt(level), level,
             VkExtent3D{ mField.getWidthAt(level), mField.getHeightAt(level), mField.getDepthAt(level) }
         ));
     }
@@ -78,14 +78,14 @@ constexpr VkFormat sFormat = toVulkanFormat(FOG_VOLUME_FORMAT);
 /// its own blend: `FOG_HISTORY_FORMAT` says why a half is a history only rounded at random.
 constexpr VkFormat sHistoryFormat = toVulkanFormat(FOG_HISTORY_FORMAT);
 static_assert(
-    !Shaders::mayRoundTowardNought(FOG_HISTORY_FORMAT) || Shaders::FOG_HISTORY_ROUNDED_AT_RANDOM,
+    !Rtx::Shaders::mayRoundTowardNought(FOG_HISTORY_FORMAT) || Shaders::FOG_HISTORY_ROUNDED_AT_RANDOM,
     "a history read back into its own blend is stored where a store may round toward nought"
 );
 
 /// The same for the eye's own lamp answer (`FogVolume::mEyeSeeing`).
 constexpr VkFormat sEyeSeeingFormat = toVulkanFormat(FOG_EYE_SEEING_FORMAT);
 static_assert(
-    !Shaders::mayRoundTowardNought(FOG_EYE_SEEING_FORMAT) || Shaders::FOG_HISTORY_ROUNDED_AT_RANDOM,
+    !Rtx::Shaders::mayRoundTowardNought(FOG_EYE_SEEING_FORMAT) || Shaders::FOG_HISTORY_ROUNDED_AT_RANDOM,
     "a history read back into its own blend is stored where a store may round toward nought"
 );
 
@@ -106,7 +106,7 @@ constexpr bool sampledAt(std::uint32_t binding) {
 }
 
 std::uint32_t columnsFor(std::uint32_t pixels) {
-    return groupsFor(pixels, Shaders::FOG_VOLUME_SCALE);
+    return groupsFor(pixels, Rtx::Shaders::FOG_VOLUME_SCALE);
 }
 
 /// The volume's images, in the order `FogVolume` declares them.
@@ -146,20 +146,20 @@ constexpr ImageUse sWriteAndSample{ .mLayout = VK_IMAGE_LAYOUT_GENERAL,
     .mAccess = VK_ACCESS_2_SHADER_STORAGE_WRITE_BIT | VK_ACCESS_2_SHADER_SAMPLED_READ_BIT };
 
 constexpr std::array<FogImageKind, static_cast<std::size_t>(FogImage::ColumnMoons) + 1> sFogImages{ {
-    { sHistoryFormat, sUsage, Shaders::FOG_VOLUME_SLICES, "fog scatter 0" },
-    { sHistoryFormat, sUsage, Shaders::FOG_VOLUME_SLICES, "fog scatter 1" },
-    { sHistoryFormat, sUsage, Shaders::FOG_VOLUME_SLICES, "fog sunward 0" },
-    { sHistoryFormat, sUsage, Shaders::FOG_VOLUME_SLICES, "fog sunward 1" },
-    { sEyeSeeingFormat, sUsage, Shaders::FOG_VOLUME_SLICES, "fog eye seeing 0" },
-    { sEyeSeeingFormat, sUsage, Shaders::FOG_VOLUME_SLICES, "fog eye seeing 1" },
-    { sFormat, sUsage, Shaders::FOG_VOLUME_SLICES, "fog lamps" },
-    { sFormat, sUsage, Shaders::FOG_VOLUME_SLICES, "fog air" },
-    { toVulkanFormat(FOG_SUNWARD_FORMAT), sUsage, Shaders::FOG_VOLUME_SLICES, "fog air sunward" },
-    { sFormat, sUsage, Shaders::FOG_VOLUME_SLICES, "fog slice" },
-    { toVulkanFormat(FOG_SUNWARD_FORMAT), sUsage, Shaders::FOG_VOLUME_SLICES, "fog slice sunward" },
-    { sFormat, sUsage, Shaders::FOG_VOLUME_SLICES, "fog seeing" },
+    { sHistoryFormat, sUsage, Rtx::Shaders::FOG_VOLUME_SLICES, "fog scatter 0" },
+    { sHistoryFormat, sUsage, Rtx::Shaders::FOG_VOLUME_SLICES, "fog scatter 1" },
+    { sHistoryFormat, sUsage, Rtx::Shaders::FOG_VOLUME_SLICES, "fog sunward 0" },
+    { sHistoryFormat, sUsage, Rtx::Shaders::FOG_VOLUME_SLICES, "fog sunward 1" },
+    { sEyeSeeingFormat, sUsage, Rtx::Shaders::FOG_VOLUME_SLICES, "fog eye seeing 0" },
+    { sEyeSeeingFormat, sUsage, Rtx::Shaders::FOG_VOLUME_SLICES, "fog eye seeing 1" },
+    { sFormat, sUsage, Rtx::Shaders::FOG_VOLUME_SLICES, "fog lamps" },
+    { sFormat, sUsage, Rtx::Shaders::FOG_VOLUME_SLICES, "fog air" },
+    { toVulkanFormat(FOG_SUNWARD_FORMAT), sUsage, Rtx::Shaders::FOG_VOLUME_SLICES, "fog air sunward" },
+    { sFormat, sUsage, Rtx::Shaders::FOG_VOLUME_SLICES, "fog slice" },
+    { toVulkanFormat(FOG_SUNWARD_FORMAT), sUsage, Rtx::Shaders::FOG_VOLUME_SLICES, "fog slice sunward" },
+    { sFormat, sUsage, Rtx::Shaders::FOG_VOLUME_SLICES, "fog seeing" },
     { toVulkanFormat(FOG_DEPTH_FORMAT), sColumnUsage, 1, "fog column depth" },
-    { toVulkanFormat(FOG_MOONS_FORMAT), sColumnUsage, Shaders::MOON_COUNT, "fog column moons" },
+    { toVulkanFormat(FOG_MOONS_FORMAT), sColumnUsage, Rtx::Shaders::MOON_COUNT, "fog column moons" },
 } };
 
 static_assert(
@@ -315,7 +315,7 @@ FogVolume::FogVolume(
 }
 
 void FogVolume::record(const VkCommandBuffer commands, const Passes& passes) const {
-    if ((passes.mAir & (Shaders::AIR_SCATTERS | Shaders::AIR_LIGHTS)) == 0) {
+    if ((passes.mAir & (Rtx::Shaders::AIR_SCATTERS | Rtx::Shaders::AIR_LIGHTS)) == 0) {
         return;
     }
 
@@ -342,7 +342,7 @@ void FogVolume::record(const VkCommandBuffer commands, const Passes& passes) con
 
     // Each zone ends before the barrier after it, so a barrier's wait is no zone's time.
     {
-        const GpuZone timed(passes.mTimer, commands, FrameZone::Air);
+        const GpuZone timed(passes.mTimer, commands, Rtx::FrameZone::Air);
 
         // Where each column's ray stops, before anything is drawn along it. One ray a column, and the froxels
         // of the column keep their draws short of the answer.
@@ -363,7 +363,9 @@ void FogVolume::record(const VkCommandBuffer commands, const Passes& passes) con
 
         bind(commands, passes.mKernels.fogScatter(passes.mTuple));
         const Groups blocks = Groups::covering(traced.width, traced.height, Shaders::FOG_BLOCK_COLUMNS);
-        vkCmdDispatch(commands, blocks.mX, blocks.mY, groupsFor(Shaders::FOG_VOLUME_SLICES, Shaders::FOG_BLOCK_SLICES));
+        vkCmdDispatch(
+            commands, blocks.mX, blocks.mY, groupsFor(Rtx::Shaders::FOG_VOLUME_SLICES, Shaders::FOG_BLOCK_SLICES)
+        );
     }
 
     {
@@ -379,7 +381,7 @@ void FogVolume::record(const VkCommandBuffer commands, const Passes& passes) con
     }
 
     {
-        const GpuZone timed(passes.mTimer, commands, FrameZone::Column);
+        const GpuZone timed(passes.mTimer, commands, Rtx::FrameZone::Column);
 
         const ComputePipeline<Shaders::StageConstants>& integrate = passes.mKernels.fogIntegrate();
         bind(commands, integrate);
@@ -396,4 +398,4 @@ void FogVolume::record(const VkCommandBuffer commands, const Passes& passes) con
     }
     barriers.flush();
 }
-} // namespace Rtx
+} // namespace RtxVulkan

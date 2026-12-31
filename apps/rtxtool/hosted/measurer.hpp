@@ -14,9 +14,9 @@
 #include <apps/rtxtool/model/benchrun.hpp>
 #include <apps/rtxtool/model/measurewindow.hpp>
 #include <apps/rtxtool/model/placefigures.hpp>
-#include <components/rtx/common/cardaddress.hpp>
-#include <components/rtx/containers/scratch.hpp>
-#include <components/rtx/options/frameextents.hpp>
+#include <components/common/containers/scratch.hpp>
+#include <components/platform/cardaddress.hpp>
+#include <components/rtx/base/frameextents.hpp>
 #include <components/rtx/renderer/framereport.hpp>
 #include <components/rtx/renderer/framespend.hpp>
 #include <components/rtx/renderer/renderer.hpp>
@@ -60,7 +60,7 @@ public:
     /// Starts watching `card`, the renderer's, once the renderer stands: before the content
     /// loads, so the window before the first stop holds the load, at the card's idle clock,
     /// where a desktop that is drawing shows plainest.
-    void watchCard(const Rtx::CardAddress& card) { mCardWatch.watch(card); }
+    void watchCard(const Platform::Gpu::CardAddress& card) { mCardWatch.watch(card); }
 
     /// Starts counting `stop`, with the player where the stager put them.
     /// @param stands whether the stop's world is waited for (`Session::standsAt`).
@@ -183,7 +183,7 @@ private:
 
         /// Empties it for the next stop, keeping the room the frame series and the zones' rows grew. Every field
         /// not named is reset by being unnamed, so a field added is reset whether or not its author remembered.
-        void restart() { Rtx::reuseKeeping(*this, &Progress::mSamples, &Progress::mGpu); }
+        void restart() { Common::reuseKeeping(*this, &Progress::mSamples, &Progress::mGpu); }
     };
 
     const SessionRequest& mRequest;

@@ -7,24 +7,24 @@
 #include <system_error>
 #include <unordered_set>
 
-#include <components/misc/guarded.hpp>
-#include <components/misc/strings/algorithm.hpp>
-#include <components/misc/utf8stream.hpp>
+#include <components/common/text/algorithm.hpp>
+#include <components/common/text/utf8stream.hpp>
+#include <components/threads/guarded.hpp>
 
 #include "serializerefid.hpp"
 
 namespace ESM {
 namespace {
-using StringsSet = std::unordered_set<std::string, Misc::StringUtils::CiHash, Misc::StringUtils::CiEqual>;
+using StringsSet = std::unordered_set<std::string, CiHash, CiEqual>;
 
 const std::string emptyString;
 
-Misc::ScopeGuarded<StringsSet>& getRefIds() {
-    static Misc::ScopeGuarded<StringsSet> refIds;
+Threads::ScopeGuarded<StringsSet>& getRefIds() {
+    static Threads::ScopeGuarded<StringsSet> refIds;
     return refIds;
 }
 
-Misc::NotNullPtr<const std::string> getOrInsertString(std::string_view id) {
+NotNullPtr<const std::string> getOrInsertString(std::string_view id) {
     const auto locked = getRefIds().lock();
     auto it = locked->find(id);
     if (it == locked->end()) {
@@ -53,19 +53,19 @@ StringRefId::StringRefId(std::string_view value)
     : mValue(getOrInsertString(value)) {}
 
 bool StringRefId::operator==(std::string_view rhs) const noexcept {
-    return Misc::StringUtils::ciEqual(*mValue, rhs);
+    return Common::ciEqual(*mValue, rhs);
 }
 
 bool StringRefId::operator<(StringRefId rhs) const noexcept {
-    return Misc::StringUtils::ciLess(*mValue, *rhs.mValue);
+    return Common::ciLess(*mValue, *rhs.mValue);
 }
 
 bool operator<(StringRefId lhs, std::string_view rhs) noexcept {
-    return Misc::StringUtils::ciLess(*lhs.mValue, rhs);
+    return Common::ciLess(*lhs.mValue, rhs);
 }
 
 bool operator<(std::string_view lhs, StringRefId rhs) noexcept {
-    return Misc::StringUtils::ciLess(lhs, *rhs.mValue);
+    return Common::ciLess(lhs, *rhs.mValue);
 }
 
 std::ostream& operator<<(std::ostream& stream, StringRefId value) {
@@ -105,15 +105,15 @@ std::string StringRefId::toDebugString() const {
 }
 
 bool StringRefId::startsWith(std::string_view prefix) const {
-    return Misc::StringUtils::ciStartsWith(*mValue, prefix);
+    return Common::ciStartsWith(*mValue, prefix);
 }
 
 bool StringRefId::endsWith(std::string_view suffix) const {
-    return Misc::StringUtils::ciEndsWith(*mValue, suffix);
+    return Common::ciEndsWith(*mValue, suffix);
 }
 
 bool StringRefId::contains(std::string_view subString) const {
-    return Misc::StringUtils::ciFind(*mValue, subString) != std::string_view::npos;
+    return Common::ciFind(*mValue, subString) != std::string_view::npos;
 }
 
 std::optional<StringRefId> StringRefId::deserializeExisting(std::string_view value) {

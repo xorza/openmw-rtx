@@ -8,8 +8,10 @@
 #include <optional>
 #include <tuple>
 
-#include <osg/Vec3d>
-#include <osg/Vec3f>
+#include <glm/geometric.hpp>
+#include <glm/vec3.hpp>
+
+#include <components/common/math/glmcompare.hpp> // IWYU pragma: keep: glm's operator<=>, which the comparisons call
 
 namespace Rtx {
 namespace {
@@ -23,8 +25,8 @@ bool byPlace(const GpuLampSphere& a, const GpuLampSphere& b) {
 }
 
 /// How far from `eye` the light of `sphere` begins: nought inside its reach.
-float nearness(const GpuLampSphere& sphere, const osg::Vec3f& eye) {
-    return std::max((sphere.mCentre - eye).length() - sphere.mReach, 0.0f);
+float nearness(const GpuLampSphere& sphere, const glm::vec3& eye) {
+    return std::max(glm::length(sphere.mCentre - eye) - sphere.mReach, 0.0f);
 }
 
 /// No lamp where `sphere` is: what a change from or to nothing stands for, at the same place so the
@@ -64,12 +66,12 @@ void LampChanges::see(const std::span<const Light> lights, const SceneOrigin& or
 }
 
 void LampChanges::carrySpent() {
-    const osg::Vec3d shift = mSpentAbout.getWorld() - mSeenAbout.getWorld();
+    const glm::dvec3 shift = mSpentAbout.getWorld() - mSeenAbout.getWorld();
     const auto widest
-        = [](const osg::Vec3f& at) { return std::max({ std::abs(at.x()), std::abs(at.y()), std::abs(at.z()) }); };
+        = [](const glm::vec3& at) { return std::max({ std::abs(at.x), std::abs(at.y), std::abs(at.z) }); };
 
     for (GpuLampSphere& spent : mSpent) {
-        const osg::Vec3f carried(osg::Vec3d(spent.mCentre) + shift);
+        const glm::vec3 carried(glm::dvec3(spent.mCentre) + shift);
 
         // A float's step at a coordinate is no more than the coordinate times the epsilon, and the three
         // halves of one come to under two.
@@ -77,17 +79,16 @@ void LampChanges::carrySpent() {
             = 2.0f * std::numeric_limits<float>::epsilon() * std::max(widest(spent.mCentre), widest(carried));
 
         // Sorted by `byPlace`, which is by `x` first.
-        const auto first = std::ranges::lower_bound(mSeen, carried.x() - within, {}, [](const GpuLampSphere& lamp) {
-            return lamp.mCentre.x();
+        const auto first = std::ranges::lower_bound(mSeen, carried.x - within, {}, [](const GpuLampSphere& lamp) {
+            return lamp.mCentre.x;
         });
         const auto last
-            = std::upper_bound(first, mSeen.end(), carried.x() + within, [](const float x, const GpuLampSphere& lamp) {
-                  return x < lamp.mCentre.x();
+            = std::upper_bound(first, mSeen.end(), carried.x + within, [](const float x, const GpuLampSphere& lamp) {
+                  return x < lamp.mCentre.x;
               });
         const auto stands = std::find_if(first, last, [&](const GpuLampSphere& seen) {
-            return std::abs(seen.mCentre.y() - carried.y()) <= within
-                && std::abs(seen.mCentre.z() - carried.z()) <= within && seen.mReach == spent.mReach
-                && seen.mSource == spent.mSource;
+            return std::abs(seen.mCentre.y - carried.y) <= within && std::abs(seen.mCentre.z - carried.z) <= within
+                && seen.mReach == spent.mReach && seen.mSource == spent.mSource;
         });
         spent.mCentre = stands != last ? stands->mCentre : carried;
     }
@@ -96,7 +97,7 @@ void LampChanges::carrySpent() {
     mSpentAbout = mSeenAbout;
 }
 
-std::span<const GpuLampChange> LampChanges::spend(const osg::Vec3f& eye) {
+std::span<const GpuLampChange> LampChanges::spend(const glm::vec3& eye) {
     std::ranges::sort(mSeen, byPlace);
     if (mSpentAbout != mSeenAbout) {
         carrySpent();
@@ -125,7 +126,7 @@ std::span<const GpuLampChange> LampChanges::spend(const osg::Vec3f& eye) {
         std::optional<std::size_t> partner;
         float partnerDistance = std::numeric_limits<float>::infinity();
         for (std::size_t came = 0; came < mCame.size(); ++came) {
-            const float distance = (mCame[came].mCentre - went.mCentre).length();
+            const float distance = glm::length(mCame[came].mCentre - went.mCentre);
             if (!mPaired[came] && distance < went.mReach + mCame[came].mReach && distance < partnerDistance) {
                 partner = came;
                 partnerDistance = distance;

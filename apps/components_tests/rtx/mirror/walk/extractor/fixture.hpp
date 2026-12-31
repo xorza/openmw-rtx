@@ -9,6 +9,9 @@
 
 #include <gtest/gtest.h>
 
+#include <glm/mat4x4.hpp>
+#include <glm/vec3.hpp>
+#include <glm/vec4.hpp>
 #include <osg/BlendFunc>
 #include <osg/GL>
 #include <osg/Geometry>
@@ -16,7 +19,6 @@
 #include <osg/Image>
 #include <osg/Matrix>
 #include <osg/MatrixTransform>
-#include <osg/Matrixd>
 #include <osg/Matrixf>
 #include <osg/Node>
 #include <osg/NodeVisitor>
@@ -31,6 +33,7 @@
 
 #include <apps/components_tests/rtx/support/graph.hpp>
 #include <components/nifosg/nifloader.hpp>
+#include <components/rtx/base/index.hpp>
 #include <components/rtx/mirror/reading/extractionstats.hpp>
 #include <components/rtx/mirror/walk/sceneextractor.hpp>
 #include <components/rtx/scene/scenedesc.hpp>
@@ -136,7 +139,7 @@ protected:
     /// @param frame the game's own, which only a test about a semi-active skeleton needs.
     ExtractionStats walk(const osg::Node& node, std::size_t anchor = 0, std::size_t frame = 0) {
         return mExtractor.extract(
-            node, osg::Matrixd::identity(), anchor, WalkTold{ .mFrame = frame, .mEye = mEye, .mJumped = mJumped }
+            node, glm::dmat4(1.0), anchor, WalkTold{ .mFrame = frame, .mEye = mEye, .mJumped = mJumped }
         );
     }
 
@@ -160,7 +163,7 @@ protected:
 
 /// Where the walk put instance `index`: the origin of its own space, carried through the
 /// transform the walk gave it.
-inline osg::Vec3f placedAt(const Rtx::SceneDesc& scene, Rtx::PlacementIndex index) {
+inline glm::vec3 placedAt(const Rtx::SceneDesc& scene, Rtx::PlacementIndex index) {
     return scene.placements().getRows()[index].mInstance.mTransform.getTrans().narrowed();
 }
 
@@ -245,14 +248,14 @@ public:
 ///
 /// @param where the caller's line, so a failure reports there rather than here.
 inline void expectRed(
-    const osg::Vec3f& colour,
+    const glm::vec3& colour,
     float red,
     std::source_location where = std::source_location::current()
 ) {
     const ::testing::ScopedTrace trace(where.file_name(), static_cast<std::int32_t>(where.line()), "expectRed");
 
-    EXPECT_NEAR(colour.x(), red, 1e-6f);
-    EXPECT_EQ(colour.y(), 0.0f);
-    EXPECT_EQ(colour.z(), 0.0f);
+    EXPECT_NEAR(colour.x, red, 1e-6f);
+    EXPECT_EQ(colour.y, 0.0f);
+    EXPECT_EQ(colour.z, 0.0f);
 }
 } // namespace Rtx::Testing

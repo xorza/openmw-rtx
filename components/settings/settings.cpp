@@ -9,10 +9,10 @@
 #include <stdexcept>
 #include <string>
 
+#include <components/common/text/algorithm.hpp>
+#include <components/common/text/conversion.hpp>
 #include <components/debug/debuglog.hpp>
 #include <components/files/configurationmanager.hpp>
-#include <components/misc/strings/algorithm.hpp>
-#include <components/misc/strings/conversion.hpp>
 
 #include "migration.hpp"
 #include "parser.hpp"
@@ -20,12 +20,12 @@
 
 namespace Settings {
 namespace {
-/// What `Misc::StringUtils::toNumeric` reads, which is a finite number for a floating-point
+/// What `Common::toNumeric` reads, which is a finite number for a floating-point
 /// setting, or a throw naming the setting: a value no number stands for is refused rather
 /// than carried into whatever reads it.
 template <class T>
 T parseNumberFromSetting(const std::string& value, std::string_view setting, std::string_view category) {
-    if (const std::optional<T> number = Misc::StringUtils::toNumeric<T>(value)) {
+    if (const std::optional<T> number = Common::toNumeric<T>(value)) {
         return *number;
     }
 
@@ -161,9 +161,9 @@ std::vector<std::string> Manager::getStringArray(std::string_view setting, std::
         return values;
     }
 
-    Misc::StringUtils::split(value, values, ",");
+    Common::split(value, values, ",");
     for (auto& item : values) {
-        Misc::StringUtils::trim(item);
+        Common::trim(item);
     }
     return values;
 }
@@ -206,18 +206,18 @@ unsigned long long Manager::getUnsignedLongLong(std::string_view setting, std::s
 
 bool Manager::getBool(std::string_view setting, std::string_view category) {
     const std::string& string = getString(setting, category);
-    return Misc::StringUtils::ciEqual(string, "true");
+    return Common::ciEqual(string, "true");
 }
 
 glm::vec2 Manager::getVector2(std::string_view setting, std::string_view category) {
     const std::string& value = getString(setting, category);
 
     std::vector<std::string> components;
-    Misc::StringUtils::split(value, components);
+    Common::split(value, components);
 
     if (components.size() == 2) {
-        auto x = Misc::StringUtils::toNumeric<float>(components[0]);
-        auto y = Misc::StringUtils::toNumeric<float>(components[1]);
+        auto x = Common::toNumeric<float>(components[0]);
+        auto y = Common::toNumeric<float>(components[1]);
 
         if (x && y) {
             return { x.value(), y.value() };
@@ -231,12 +231,12 @@ glm::vec3 Manager::getVector3(std::string_view setting, std::string_view categor
     const std::string& value = getString(setting, category);
 
     std::vector<std::string> components;
-    Misc::StringUtils::split(value, components);
+    Common::split(value, components);
 
     if (components.size() == 3) {
-        auto x = Misc::StringUtils::toNumeric<float>(components[0]);
-        auto y = Misc::StringUtils::toNumeric<float>(components[1]);
-        auto z = Misc::StringUtils::toNumeric<float>(components[2]);
+        auto x = Common::toNumeric<float>(components[0]);
+        auto y = Common::toNumeric<float>(components[1]);
+        auto z = Common::toNumeric<float>(components[2]);
 
         if (x && y && z) {
             return { x.value(), y.value(), z.value() };
@@ -271,7 +271,7 @@ void Manager::setStringArray(
     // TODO: escape delimeters, new line characters, etc.
     for (std::size_t i = 0; i < value.size(); ++i) {
         std::string item = value[i];
-        Misc::StringUtils::trim(item);
+        Common::trim(item);
         stream << item;
 
         if (i < value.size() - 1) {
@@ -408,12 +408,12 @@ void Manager::set(std::string_view setting, std::string_view category, SDLUtil::
     setInt(setting, category, static_cast<std::int32_t>(value));
 }
 
-void Manager::set(std::string_view setting, std::string_view category, Rtx::Upscale value) {
-    setString(setting, category, std::string(Rtx::sUpscaleModeNames.name(value)));
+void Manager::set(std::string_view setting, std::string_view category, Upscaling::Upscale value) {
+    setString(setting, category, std::string(Upscaling::sUpscaleModeNames.name(value)));
 }
 
-void Manager::set(std::string_view setting, std::string_view category, Rtx::UpscalerChoice value) {
-    setString(setting, category, std::string(Rtx::sUpscalerNames.name(value)));
+void Manager::set(std::string_view setting, std::string_view category, Upscaling::UpscalerChoice value) {
+    setString(setting, category, std::string(Upscaling::sUpscalerNames.name(value)));
 }
 
 void Manager::recordInit(std::string_view setting, std::string_view category) {
@@ -443,16 +443,16 @@ GyroscopeAxis parseGyroscopeAxis(std::string_view value) {
     throw std::runtime_error("Invalid gyroscope axis: " + std::string(value));
 }
 
-Rtx::UpscalerChoice readUpscalerChoice(std::string_view setting, std::string_view category) {
+Upscaling::UpscalerChoice readUpscalerChoice(std::string_view setting, std::string_view category) {
     const std::string& held = Manager::getString(setting, category);
-    if (const std::optional<Rtx::UpscalerChoice> choice = Rtx::sUpscalerNames.named(held)) {
+    if (const std::optional<Upscaling::UpscalerChoice> choice = Upscaling::sUpscalerNames.named(held)) {
         return *choice;
     }
 
     Log(Debug::Warning) << "[" << category << "] " << setting << " = \"" << held << "\" is not an upscaler ("
-                        << Rtx::sUpscalerNames.list() << "), so " << Rtx::sUpscalerNames.name(Rtx::sUpscalerUnread)
-                        << " is used";
-    return Rtx::sUpscalerUnread;
+                        << Upscaling::sUpscalerNames.list() << "), so "
+                        << Upscaling::sUpscalerNames.name(Upscaling::sUpscalerUnread) << " is used";
+    return Upscaling::sUpscalerUnread;
 }
 
 NavMeshRenderMode parseNavMeshRenderMode(std::string_view value) {

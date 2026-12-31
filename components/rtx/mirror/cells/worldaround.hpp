@@ -1,7 +1,7 @@
 #pragma once
 
-#include <osg/Vec3f>
-#include <osg/Vec4i>
+#include <glm/vec3.hpp>
+#include <glm/vec4.hpp>
 
 #include <components/rtx/mirror/cells/read/cellworld.hpp>
 #include <components/rtx/mirror/templates/nightday.hpp>
@@ -23,7 +23,7 @@ struct WorldAround {
     CellWorld mWorld;
 
     /// Where the eye is, which decides every ring.
-    osg::Vec3f mEye;
+    glm::vec3 mEye;
 
     /// How far out anything is stood, in units — `CellGrid::reachOf`. Told rather than asked,
     /// so this library reads no settings. Nought stands nothing.
@@ -36,7 +36,7 @@ struct WorldAround {
 
     /// The cells the game has stood for itself, as `Terrain::World` states them: minimum
     /// inclusive, maximum exclusive.
-    osg::Vec4i mActiveGrid;
+    glm::ivec4 mActiveGrid;
 
     /// Whether the eye stands in the exterior worldspace, which is where a distant world is.
     /// False in an interior cell, whose coordinates belong to another space — a quasi-exterior

@@ -20,10 +20,10 @@
 #include <osg/Vec3f>
 #include <osg/Vec4f>
 
+#include <components/common/bytes/endianness.hpp>
+#include <components/common/math/halffloat.hpp>
 #include <components/files/istreamptr.hpp>
 #include <components/files/utils.hpp>
-#include <components/misc/endianness.hpp>
-#include <components/misc/float16.hpp>
 
 #include "niftypes.hpp"
 
@@ -37,9 +37,7 @@ class Reader;
 
 template <std::size_t numInstances, typename T>
 inline void readBufferOfType(Files::IStreamPtr& pIStream, T* dest) {
-    static_assert(
-        std::is_arithmetic_v<T> || std::is_same_v<T, Misc::float16_t>, "Buffer element type is not arithmetic"
-    );
+    static_assert(std::is_arithmetic_v<T> || std::is_same_v<T, HalfFloat>, "Buffer element type is not arithmetic");
     static_assert(!std::is_same_v<T, bool>, "Buffer element type is boolean");
     pIStream->read(reinterpret_cast<char*>(dest), static_cast<std::streamsize>(numInstances * sizeof(T)));
     if (pIStream->fail()) {
@@ -50,9 +48,9 @@ inline void readBufferOfType(Files::IStreamPtr& pIStream, T* dest) {
             )
         );
     }
-    if constexpr (Misc::IS_BIG_ENDIAN) {
+    if constexpr (Common::IS_BIG_ENDIAN) {
         for (std::size_t i = 0; i < numInstances; i++) {
-            Misc::swapEndiannessInplace(dest[i]);
+            Common::swapEndiannessInplace(dest[i]);
         }
     }
 }
@@ -64,9 +62,7 @@ inline void readBufferOfType(Files::IStreamPtr& pIStream, T (&dest)[numInstances
 
 template <typename T>
 inline void readDynamicBufferOfType(Files::IStreamPtr& pIStream, T* dest, std::size_t numInstances) {
-    static_assert(
-        std::is_arithmetic_v<T> || std::is_same_v<T, Misc::float16_t>, "Buffer element type is not arithmetic"
-    );
+    static_assert(std::is_arithmetic_v<T> || std::is_same_v<T, HalfFloat>, "Buffer element type is not arithmetic");
     static_assert(!std::is_same_v<T, bool>, "Buffer element type is boolean");
     pIStream->read(reinterpret_cast<char*>(dest), static_cast<std::streamsize>(numInstances * sizeof(T)));
     if (pIStream->fail()) {
@@ -77,9 +73,9 @@ inline void readDynamicBufferOfType(Files::IStreamPtr& pIStream, T* dest, std::s
             )
         );
     }
-    if constexpr (Misc::IS_BIG_ENDIAN) {
+    if constexpr (Common::IS_BIG_ENDIAN) {
         for (std::size_t i = 0; i < numInstances; i++) {
-            Misc::swapEndiannessInplace(dest[i]);
+            Common::swapEndiannessInplace(dest[i]);
         }
     }
 }

@@ -209,7 +209,7 @@ FogSlice fogSliceAt(vec2 across, float depth)
 
 /// What the weather's own air takes out of what is behind it, and what it puts in on the way.
 ///
-/// Read out of `Rtx::FogVolume` rather than marched: the field, the sources and the arithmetic are
+/// Read out of `RtxVulkan::FogVolume` rather than marched: the field, the sources and the arithmetic are
 /// `fogscatter.comp`'s, but a column of the frustum answers for `FOG_VOLUME_SCALE` squared pixels instead of
 /// each paying for its own twenty-four steps and eight sun probes.
 ///
@@ -220,7 +220,7 @@ FogSlice fogSliceAt(vec2 across, float depth)
 /// a surface exactly on a slice's far edge reads exactly what that slice accumulated.
 ///
 /// The sun is put back here and not stored: `fogVolumeSunward` holds its transport with the irradiance and
-/// phase taken off, so the blaze around a low sun keeps the pixel's own angle. `Rtx::FogVolume` says why
+/// phase taken off, so the blaze around a low sun keeps the pixel's own angle. `RtxVulkan::FogVolume` says why
 /// the moons do not.
 vec4 fogVolumeAlong(uvec2 pixel, vec3 direction, float distance)
 {

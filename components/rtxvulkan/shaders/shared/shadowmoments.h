@@ -1,8 +1,9 @@
 #ifndef OPENMW_COMPONENTS_RTXVULKAN_SHADERS_SHARED_SHADOWMOMENTS_H
 #define OPENMW_COMPONENTS_RTXVULKAN_SHADERS_SHARED_SHADOWMOMENTS_H
 
-#include <components/rtx/shaders/hosttypes.h>
 #include <components/rtx/shaders/portable.h>
+
+#include "hosttypes.h"
 
 // What the shadow-moments probe is handed: a run of bits for each lane and a damping of the count
 // for each frame, for `RtxShadowWordTest` to read back where `updatedShadowMoments` takes each lane's
@@ -10,7 +11,7 @@
 // Included verbatim by both sides, for the reason `visibility.h` is.
 
 #ifdef RTX_HOST
-namespace Rtx::Shaders {
+namespace RtxVulkan::Shaders {
 #endif
 
 /// Threads in the probe's workgroup.

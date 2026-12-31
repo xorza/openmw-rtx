@@ -20,7 +20,7 @@
 #include <components/rtxvulkan/shaders/shared/shadow.h>
 #include <components/rtxvulkan/shaders/shared/temporallayer.h>
 
-namespace Rtx {
+namespace RtxVulkan {
 namespace {
 constexpr VkImageUsageFlags sStorage = VK_IMAGE_USAGE_STORAGE_BIT;
 
@@ -70,7 +70,7 @@ enum class Grid : std::uint8_t {
 struct Declared {
     DenoiseImage mImage;
     std::string_view mName;
-    Shaders::StorageFormat mFormat;
+    Rtx::Shaders::StorageFormat mFormat;
     Role mRole;
 
     /// Two halves, the last frame's and this one's (`TemporalTurns::Step`), where one dispatch reads
@@ -89,7 +89,7 @@ struct Declared {
 
     /// The image of the frame's digest it is hashed as (`DenoiserImage`), where the digest takes it: this
     /// frame's half of a pair, or the one image.
-    std::optional<DenoiserImage> mDigested = std::nullopt;
+    std::optional<Rtx::DenoiserImage> mDigested = std::nullopt;
 
     /// What runs beside `mFilter` on a frame that writes the image: for the narrow pair the cascade's levels
     /// after the first, which run with a bounce alone (`AtrousPass::recordLevels`).
@@ -98,35 +98,35 @@ struct Declared {
 
 constexpr std::array<Declared, sDenoiseImages> sDeclared{ {
     { DenoiseImage::Colour, "accumulate-colour", ACCUMULATE_COLOUR, Role::FedBack, false, Grid::Pixels, sReadAndWrite,
-        Temporal::Accumulate, Store::RoundedAtRandom, DenoiserImage::WaveletHistory },
+        Temporal::Accumulate, Store::RoundedAtRandom, Rtx::DenoiserImage::WaveletHistory },
     { DenoiseImage::Moments, "accumulate-moments", ACCUMULATE_MOMENTS, Role::FedBack, true, Grid::Pixels, sStorage,
-        Temporal::Accumulate, Store::RoundedAtRandom, DenoiserImage::AccumulateMoments },
+        Temporal::Accumulate, Store::RoundedAtRandom, Rtx::DenoiserImage::AccumulateMoments },
     // And the second narrow level's target, rounded to the nearest, after the first level
     // has read it (`AtrousPass::record`).
     { DenoiseImage::Blended, "accumulate-blended", ATROUS_CHANNEL, Role::InLoop, false, Grid::Pixels, sReadAndWrite,
-        Temporal::Accumulate, Store::RoundedAtRandom, DenoiserImage::WaveletBlend },
+        Temporal::Accumulate, Store::RoundedAtRandom, Rtx::DenoiserImage::WaveletBlend },
     { DenoiseImage::Narrow, "atrous-narrow", ATROUS_CHANNEL, Role::Scratch, false, Grid::Pixels, sReadAndWrite,
-        Temporal::Accumulate, Store::RoundedToNearest, DenoiserImage::WaveletNarrow, Temporal::Fill },
+        Temporal::Accumulate, Store::RoundedToNearest, Rtx::DenoiserImage::WaveletNarrow, Temporal::Fill },
     { DenoiseImage::Fill, "accumulate-fill", ACCUMULATE_COLOUR, Role::FedBack, false, Grid::Pixels, sReadAndWrite,
-        Temporal::Accumulate, Store::RoundedAtRandom, DenoiserImage::WaveletFillHistory },
+        Temporal::Accumulate, Store::RoundedAtRandom, Rtx::DenoiserImage::WaveletFillHistory },
     { DenoiseImage::FillBlended, "accumulate-fill-blended", ATROUS_CHANNEL, Role::InLoop, false, Grid::Pixels,
-        sReadAndWrite, Temporal::Accumulate, Store::RoundedAtRandom, DenoiserImage::WaveletFillBlend },
+        sReadAndWrite, Temporal::Accumulate, Store::RoundedAtRandom, Rtx::DenoiserImage::WaveletFillBlend },
     { DenoiseImage::FillNarrow, "atrous-fill-narrow", ATROUS_CHANNEL, Role::Scratch, false, Grid::Pixels, sReadAndWrite,
-        Temporal::Accumulate, Store::RoundedToNearest, DenoiserImage::WaveletFillNarrow, Temporal::Fill },
+        Temporal::Accumulate, Store::RoundedToNearest, Rtx::DenoiserImage::WaveletFillNarrow, Temporal::Fill },
     { DenoiseImage::Fast, "accumulate-fast", ACCUMULATE_FAST, Role::FedBack, false, Grid::Pixels, sStorage,
-        Temporal::Accumulate, Store::AsComputed, DenoiserImage::AccumulateFast },
+        Temporal::Accumulate, Store::AsComputed, Rtx::DenoiserImage::AccumulateFast },
     { DenoiseImage::FastBlended, "accumulate-fast-blended", ACCUMULATE_FAST, Role::InLoop, false, Grid::Pixels,
         sStorage, Temporal::Accumulate },
     { DenoiseImage::SkyShadowMoments, "sky-shadow-moments", SHADOW_MOMENTS, Role::FedBack, true, Grid::Pixels, sStorage,
-        Temporal::SkyShadow, Store::RoundedAtRandom, DenoiserImage::SkyShadowMoments },
+        Temporal::SkyShadow, Store::RoundedAtRandom, Rtx::DenoiserImage::SkyShadowMoments },
     { DenoiseImage::SkyShadowHistory, "sky-shadow-history", SHADOW_REPROJECTED, Role::FedBack, false, Grid::Pixels,
-        sStorage, Temporal::SkyShadow, Store::RoundedAtRandom, DenoiserImage::SkyShadowLevel0 },
+        sStorage, Temporal::SkyShadow, Store::RoundedAtRandom, Rtx::DenoiserImage::SkyShadowLevel0 },
     // And the second filter level's target, rounded to the nearest, after the first level has
     // read it (`shadowfilter.comp`).
     { DenoiseImage::SkyShadowScratch, "sky-shadow-scratch", SHADOW_REPROJECTED, Role::InLoop, false, Grid::Pixels,
-        sStorage, Temporal::SkyShadow, Store::RoundedAtRandom, DenoiserImage::SkyShadowLevel1 },
+        sStorage, Temporal::SkyShadow, Store::RoundedAtRandom, Rtx::DenoiserImage::SkyShadowLevel1 },
     { DenoiseImage::SkyShadowVisibility, "sky-shadow-visibility", SHADOW_VISIBILITY, Role::Scratch, false, Grid::Pixels,
-        sStorage, Temporal::SkyShadow, Store::AsComputed, DenoiserImage::SkyShadowLevel2 },
+        sStorage, Temporal::SkyShadow, Store::AsComputed, Rtx::DenoiserImage::SkyShadowLevel2 },
     { DenoiseImage::SkyShadowTiles, "sky-shadow-tiles", SHADOW_TILES, Role::Scratch, false, Grid::ShadowTiles, sStorage,
         Temporal::SkyShadow },
     { DenoiseImage::SkyShadowPenumbra, "sky-shadow-penumbra", SHADOW_PENUMBRA_TILES, Role::Scratch, false,
@@ -134,15 +134,15 @@ constexpr std::array<Declared, sDenoiseImages> sDeclared{ {
     { DenoiseImage::SkyShadowMask, "sky-shadow-mask", SHADOW_MASK, Role::Scratch, false, Grid::ShadowMask, sStorage,
         Temporal::SkyShadow },
     { DenoiseImage::LampShadowMoments, "lamp-shadow-moments", SHADOW_MOMENTS, Role::FedBack, true, Grid::Pixels,
-        sStorage, Temporal::LampShadow, Store::RoundedAtRandom, DenoiserImage::LampShadowMoments },
+        sStorage, Temporal::LampShadow, Store::RoundedAtRandom, Rtx::DenoiserImage::LampShadowMoments },
     { DenoiseImage::LampShadowHistory, "lamp-shadow-history", SHADOW_REPROJECTED, Role::FedBack, false, Grid::Pixels,
-        sStorage, Temporal::LampShadow, Store::RoundedAtRandom, DenoiserImage::LampShadowLevel0 },
+        sStorage, Temporal::LampShadow, Store::RoundedAtRandom, Rtx::DenoiserImage::LampShadowLevel0 },
     // And the second filter level's target, rounded to the nearest, after the first level has
     // read it (`shadowfilter.comp`).
     { DenoiseImage::LampShadowScratch, "lamp-shadow-scratch", SHADOW_REPROJECTED, Role::InLoop, false, Grid::Pixels,
-        sStorage, Temporal::LampShadow, Store::RoundedAtRandom, DenoiserImage::LampShadowLevel1 },
+        sStorage, Temporal::LampShadow, Store::RoundedAtRandom, Rtx::DenoiserImage::LampShadowLevel1 },
     { DenoiseImage::LampShadowVisibility, "lamp-shadow-visibility", SHADOW_VISIBILITY, Role::Scratch, false,
-        Grid::Pixels, sStorage, Temporal::LampShadow, Store::AsComputed, DenoiserImage::LampShadowLevel2 },
+        Grid::Pixels, sStorage, Temporal::LampShadow, Store::AsComputed, Rtx::DenoiserImage::LampShadowLevel2 },
     { DenoiseImage::LampShadowTiles, "lamp-shadow-tiles", SHADOW_TILES, Role::Scratch, false, Grid::ShadowTiles,
         sStorage, Temporal::LampShadow },
     { DenoiseImage::LampShadowPenumbra, "lamp-shadow-penumbra", SHADOW_PENUMBRA_TILES, Role::Scratch, false,
@@ -150,15 +150,15 @@ constexpr std::array<Declared, sDenoiseImages> sDeclared{ {
     { DenoiseImage::LampShadowMask, "lamp-shadow-mask", SHADOW_MASK, Role::Scratch, false, Grid::ShadowMask, sStorage,
         Temporal::LampShadow },
     { DenoiseImage::SpecularMean, "specular-mean", TEMPORAL_LAYER_MEAN, Role::FedBack, true, Grid::Pixels, sStorage,
-        Temporal::Specular, Store::RoundedAtRandom, DenoiserImage::SpecularMean },
+        Temporal::Specular, Store::RoundedAtRandom, Rtx::DenoiserImage::SpecularMean },
     { DenoiseImage::SpecularFast, "specular-fast", HISTORY_CLAMP_FAST, Role::FedBack, false, Grid::Pixels, sStorage,
-        Temporal::Specular, Store::AsComputed, DenoiserImage::SpecularFast },
+        Temporal::Specular, Store::AsComputed, Rtx::DenoiserImage::SpecularFast },
     { DenoiseImage::SpecularFastBlended, "specular-fast-blended", HISTORY_CLAMP_FAST, Role::InLoop, false, Grid::Pixels,
         sStorage, Temporal::Specular },
     { DenoiseImage::PaneMean, "pane-mean", TEMPORAL_LAYER_MEAN, Role::FedBack, true, Grid::Pixels, sStorage,
-        Temporal::Pane, Store::RoundedAtRandom, DenoiserImage::PaneMean },
+        Temporal::Pane, Store::RoundedAtRandom, Rtx::DenoiserImage::PaneMean },
     { DenoiseImage::PaneFast, "pane-fast", HISTORY_CLAMP_FAST, Role::FedBack, false, Grid::Pixels, sStorage,
-        Temporal::Pane, Store::AsComputed, DenoiserImage::PaneFast },
+        Temporal::Pane, Store::AsComputed, Rtx::DenoiserImage::PaneFast },
     { DenoiseImage::PaneFastBlended, "pane-fast-blended", HISTORY_CLAMP_FAST, Role::InLoop, false, Grid::Pixels,
         sStorage, Temporal::Pane },
     { DenoiseImage::HistoryMatch, "history-match", ACCUMULATE_MATCH, Role::Scratch, false, Grid::Pixels, sStorage,
@@ -167,7 +167,7 @@ constexpr std::array<Declared, sDenoiseImages> sDeclared{ {
 
 /// Whether every image the digest takes is named by one row and no more.
 constexpr bool everyDigestedIsNamedOnce() {
-    std::array<std::uint32_t, sDenoiserImageCount> named{};
+    std::array<std::uint32_t, Rtx::sDenoiserImageCount> named{};
     for (const Declared& row : sDeclared) {
         if (row.mDigested.has_value()) {
             ++named[static_cast<std::size_t>(*row.mDigested)];
@@ -190,7 +190,7 @@ constexpr bool inOrder() {
 constexpr bool loopsKeepTheirPrecision() {
     for (const Declared& declared : sDeclared) {
         if ((declared.mRole == Role::FedBack || declared.mRole == Role::InLoop)
-            && Shaders::mayRoundTowardNought(declared.mFormat) && declared.mStore != Store::RoundedAtRandom) {
+            && Rtx::Shaders::mayRoundTowardNought(declared.mFormat) && declared.mStore != Store::RoundedAtRandom) {
             return false;
         }
     }
@@ -383,7 +383,7 @@ TemporalTurns::Step DenoiseHistory::turn(const TemporalFlags& runs, const std::u
     return step;
 }
 
-void DenoiseHistory::written(std::array<const Image*, sDenoiserImageCount>& into) const {
+void DenoiseHistory::written(std::array<const Image*, Rtx::sDenoiserImageCount>& into) const {
     // Each row says which of the digest's images it is, and the table holds every one named once
     // (`everyDigestedIsNamedOnce`): nothing where what writes the row's did not run.
     for (const Declared& row : sDeclared) {
@@ -496,4 +496,4 @@ DenoiseHistory::LayerImages DenoiseHistory::pane(const TemporalTurns::Step& step
         .mFresh = step.mFresh[Temporal::Pane],
     };
 }
-} // namespace Rtx
+} // namespace RtxVulkan

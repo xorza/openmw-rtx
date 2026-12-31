@@ -14,8 +14,7 @@
 #include <gtest/gtest.h>
 
 #include <apps/components_tests/rtxvulkan/support/device/harness.hpp>
-#include <components/misc/jobprogress.hpp>
-#include <components/rtx/common/error.hpp>
+#include <components/crashcatcher/notes/inputerror.hpp>
 #include <components/rtxvulkan/device/bringup/instance.hpp>
 #include <components/rtxvulkan/device/bringup/physicaldevice.hpp>
 #include <components/rtxvulkan/device/device.hpp>
@@ -31,8 +30,9 @@
 #include <components/rtxvulkan/trace/tracetuple.hpp>
 #include <components/rtxvulkan/vulkanrenderer.hpp>
 #include <components/testing/bound.hpp>
+#include <components/threads/jobprogress.hpp>
 
-namespace Rtx {
+namespace RtxVulkan {
 namespace {
 /// **Every tuple compiled once for the binary**, and read by every test that reads the
 /// specialized table: two tests that each made it compiled every tuple twice, 57 s between them.
@@ -110,7 +110,7 @@ TEST_F(RtxVisibilityKernelsTest, theKernelsAreCountedAsTheyLandAndTheCountEndsWi
     const TraceKernels pass(getDevice(), inputs.layouts(), KernelOptions{ .mSpecialize = false });
     constexpr std::uint32_t drawing = 10 + 1 + 5;
 
-    Misc::JobProgress progress = pass.await(KernelSet::Drawing, std::chrono::milliseconds::zero());
+    Threads::JobProgress progress = pass.await(Rtx::KernelSet::Drawing, std::chrono::milliseconds::zero());
     const TestingOpenMW::WaitBound bound(TestingOpenMW::sColdPatience);
     while (!progress.isDone()) {
         ASSERT_FALSE(bound.passed()) << progress.mMade << " of " << progress.mCount << " kernels made";
@@ -118,26 +118,26 @@ TEST_F(RtxVisibilityKernelsTest, theKernelsAreCountedAsTheyLandAndTheCountEndsWi
         ASSERT_LT(progress.mMade, progress.mCount);
 
         const std::uint32_t before = progress.mMade;
-        progress = pass.await(KernelSet::Drawing, std::chrono::milliseconds(1));
+        progress = pass.await(Rtx::KernelSet::Drawing, std::chrono::milliseconds(1));
         ASSERT_GE(progress.mMade, before);
     }
 
     EXPECT_EQ(progress.mMade, drawing);
     EXPECT_EQ(progress.mCount, drawing);
-    EXPECT_NO_THROW(pass.await(KernelSet::Every, std::chrono::hours(1)));
+    EXPECT_NO_THROW(pass.await(Rtx::KernelSet::Every, std::chrono::hours(1)));
 
     // A pass that specializes nothing has nothing behind the full tuple to wait for.
-    const Misc::JobProgress unspecialized = pass.await(KernelSet::Every, std::chrono::milliseconds::zero());
+    const Threads::JobProgress unspecialized = pass.await(Rtx::KernelSet::Every, std::chrono::milliseconds::zero());
     EXPECT_EQ(unspecialized.mMade, drawing);
     EXPECT_EQ(unspecialized.mCount, drawing);
 
     ASSERT_TRUE(Testing::getRenderer().getProfile().mSpecializeKernels);
-    const Misc::JobProgress first
-        = Testing::getRenderer().awaitKernels(KernelSet::Drawing, std::chrono::milliseconds::zero());
+    const Threads::JobProgress first
+        = Testing::getRenderer().awaitKernels(Rtx::KernelSet::Drawing, std::chrono::milliseconds::zero());
     EXPECT_EQ(first.mMade, drawing);
     EXPECT_EQ(first.mCount, drawing);
-    const Misc::JobProgress every
-        = Testing::getRenderer().awaitKernels(KernelSet::Every, std::chrono::milliseconds::zero());
+    const Threads::JobProgress every
+        = Testing::getRenderer().awaitKernels(Rtx::KernelSet::Every, std::chrono::milliseconds::zero());
     EXPECT_EQ(every.mMade, drawing + 5u);
     EXPECT_EQ(every.mCount, drawing + 5u);
 }
@@ -505,7 +505,8 @@ TEST_F(RtxVisibilityKernelsTest, tuplesAStageReadsAlikeShareItsPipeline) {
 TEST_F(RtxVisibilityKernelsTest, aKernelThatCannotBeMadeIsThrownToEveryAsk) {
     const Instance& instance = *mHarness.mInstance;
     const Device empty(
-        instance, PhysicalDevice::select(instance.getHandle(), {}), ShaderSet{}, PipelineCacheSpec{}, DeviceReport{}
+        instance, PhysicalDevice::select(instance.getHandle(), {}), Rtx::ShaderSet{}, PipelineCacheSpec{},
+        DeviceReport{}
     );
     const SetLayout textures = TextureArray::describeLayout(empty);
     const SetLayout channels = GBuffer::describeLayout(empty);
@@ -513,9 +514,9 @@ TEST_F(RtxVisibilityKernelsTest, aKernelThatCannotBeMadeIsThrownToEveryAsk) {
     const TraceInputs inputs(empty, textures, channels, volume);
     const TraceKernels pass(empty, inputs.layouts(), KernelOptions{});
 
-    EXPECT_THROW(pass.await(KernelSet::Drawing, std::chrono::hours(1)), InputError);
-    EXPECT_THROW(pass.await(KernelSet::Drawing, std::chrono::hours(1)), InputError);
-    EXPECT_THROW(pass.await(KernelSet::Every, std::chrono::milliseconds::zero()), InputError);
+    EXPECT_THROW(pass.await(Rtx::KernelSet::Drawing, std::chrono::hours(1)), Crash::InputError);
+    EXPECT_THROW(pass.await(Rtx::KernelSet::Drawing, std::chrono::hours(1)), Crash::InputError);
+    EXPECT_THROW(pass.await(Rtx::KernelSet::Every, std::chrono::milliseconds::zero()), Crash::InputError);
 }
 } // namespace
-} // namespace Rtx
+} // namespace RtxVulkan

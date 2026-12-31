@@ -9,12 +9,13 @@
 #include <span>
 #include <vector>
 
+#include <glm/gtc/matrix_inverse.hpp>
+#include <glm/mat4x4.hpp>
+#include <glm/vec3.hpp>
 #include <osg/Geometry>
-#include <osg/Matrixd>
 #include <osg/Node>
 #include <osg/PositionAttitudeTransform>
 #include <osg/Referenced>
-#include <osg/Vec3f>
 #include <osg/ref_ptr>
 
 #include <apps/openmw/mwrender/rtx/run/mirrorknobs.hpp>
@@ -26,9 +27,10 @@
 #include <apps/openmw/mwworld/cellstore.hpp>
 #include <apps/openmw/mwworld/weather.hpp>
 #include <components/contentstore/store.hpp>
+#include <components/convert/convert.hpp>
 #include <components/esm/refid.hpp>
 #include <components/esm3/loadcell.hpp>
-#include <components/misc/worldposition.hpp>
+#include <components/measures/worldposition.hpp>
 #include <components/nifosg/nifloader.hpp>
 #include <components/resource/resourcesystem.hpp>
 #include <components/resource/scenemanager.hpp>
@@ -241,7 +243,7 @@ Rtx::ContentMemory WorldMirror::getContentMemory() {
 
 void WorldMirror::standSea(const MWWorld::CellStore& cell) {
     const MWWorld::Cell& stood = *cell.getCell();
-    mSeaCentre = stood.isExterior() ? seaCentre(stood.getGridX(), stood.getGridY()) : osg::Vec2f(0.f, 0.f);
+    mSeaCentre = stood.isExterior() ? Convert::toGlm(seaCentre(stood.getGridX(), stood.getGridY())) : glm::vec2();
 }
 
 void WorldMirror::setViewMask(const std::uint32_t view) {
@@ -249,7 +251,7 @@ void WorldMirror::setViewMask(const std::uint32_t view) {
     mExtractor.setTraversalMask(mTraversal);
 }
 
-Rtx::ExtractionStats WorldMirror::mirror(const SceneFrame& frame, const osg::Matrixd& view) {
+Rtx::ExtractionStats WorldMirror::mirror(const SceneFrame& frame, const glm::dmat4& view) {
     const std::size_t frameNumber = frame.mWhen.getFrameNumber();
 
     // Whatever the loader hides with has to be inside what this mask excludes. A loader nobody has told
@@ -270,8 +272,8 @@ Rtx::ExtractionStats WorldMirror::mirror(const SceneFrame& frame, const osg::Mat
 
     // What the weather drops, walked as a second root, because the sky's mask keeps the world
     // walk out of that subtree: the same systems the rasterizer draws, stood at the eye.
-    const osg::Matrixd inverseView = osg::Matrixd::inverse(view);
-    const Misc::WorldPosition eye(inverseView.getTrans());
+    const glm::dmat4 inverseView = glm::affineInverse(view);
+    const Measures::WorldPosition eye{ glm::dvec3(inverseView[3]) };
     mEye = eye.narrowed();
 
     // Before anything is described, since every list the walk refills is described about it.
@@ -285,9 +287,9 @@ Rtx::ExtractionStats WorldMirror::mirror(const SceneFrame& frame, const osg::Mat
 
     // The sea, where the frame says there is one: hidden by its mask otherwise, as the
     // rasterizer's `updateVisible` hid the same plane, so the walk leaves no placement of it.
-    mSea->setPosition(osg::Vec3f(mSeaCentre.x(), mSeaCentre.y(), frame.mWorld.mWater.mHeight));
+    mSea->setPosition(osg::Vec3f(mSeaCentre.x, mSeaCentre.y, frame.mWorld.mWater.mHeight));
     mSea->setNodeMask(frame.mWorld.mWater.isShown() ? ~0u : 0u);
-    mExtractor.extract(*mSea, osg::Matrixd::identity(), Anchor::Sea, told);
+    mExtractor.extract(*mSea, glm::dmat4(1.0), Anchor::Sea, told);
 
     // The eye, the reach, the world's own grid, the hour and the day-night mode, said once to
     // the ring: what the game has stood for itself is what the ring may not stand again, and
@@ -316,7 +318,7 @@ Rtx::ExtractionStats WorldMirror::mirror(const SceneFrame& frame, const osg::Mat
             .mEye = mEye,
             .mReach = getReach(),
             .mGroundcoverReach = mKnobs.mGroundcoverReach,
-            .mActiveGrid = frame.mTerrain.getActiveGrid(),
+            .mActiveGrid = Convert::toGlm(frame.mTerrain.getActiveGrid()),
             .mExterior = frame.mWorld.mLocation == Location::Exterior,
             .mSimulationTime = frame.mWhen.getSimulationTime(),
             .mNightDay = nightDayOf(frame.mWorld),
@@ -354,7 +356,7 @@ Rtx::ExtractionStats WorldMirror::mirror(const SceneFrame& frame, const osg::Mat
 
 void WorldMirror::addRipples(const std::span<const WaterRing> rings) {
     for (const WaterRing& ring : rings) {
-        mScene.addRipple(Rtx::RippleImpulse{ .mAt = ring.mAt, .mSize = ring.mSize });
+        mScene.addRipple(Rtx::RippleImpulse{ .mAt = Convert::toGlm(ring.mAt), .mSize = ring.mSize });
     }
 }
 

@@ -17,7 +17,7 @@
 #include "pipelinecode.hpp"
 #include "pipelinetally.hpp"
 
-namespace Rtx {
+namespace RtxVulkan {
 namespace {
 void logSummaryOf(const std::string_view what, const PipelineSummary& summary) {
     Log(Debug::Info) << what << ": " << describePipelines(summary);
@@ -342,4 +342,4 @@ void PipelineReport::writeCode(
         mCode->write(name, copy, executable, executables, text);
     }
 }
-} // namespace Rtx
+} // namespace RtxVulkan

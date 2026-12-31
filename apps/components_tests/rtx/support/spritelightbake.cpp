@@ -5,8 +5,8 @@
 #include <cmath>
 #include <cstddef>
 
+#include <components/pixels/textureformat.hpp>
 #include <components/rtx/image/alphaimage.hpp>
-#include <components/rtx/image/textureformat.hpp>
 
 namespace Rtx::Testing {
 namespace {
@@ -27,7 +27,7 @@ std::uint8_t quantize(float transmittance) {
 } // namespace
 
 SpriteLightBake::SpriteLightBake(const AlphaImage& alpha) {
-    mTexture.openLike(alpha.getShape().mLevels, TextureFormat::Rgba8Unorm, TextureEncoding::Colour);
+    mTexture.openLike(alpha.getShape().mLevels, Pixels::TextureFormat::Rgba8Unorm, TextureEncoding::Colour);
     mTexture.setName("sprite light");
 
     const std::uint32_t count = alpha.getLevelCount();

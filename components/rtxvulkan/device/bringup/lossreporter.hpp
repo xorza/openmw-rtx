@@ -2,7 +2,7 @@
 
 #include <string>
 
-namespace Rtx {
+namespace RtxVulkan {
 /// **What a lost or a stalled device was doing**, asked by the failed call that found it. Whoever owns the clock,
 /// the memory and the queue's markers answers, which the logical device knows nothing of.
 class LossReporter {
@@ -21,4 +21,4 @@ protected:
     LossReporter& operator=(const LossReporter&) = default;
     ~LossReporter() = default;
 };
-} // namespace Rtx
+} // namespace RtxVulkan

@@ -57,9 +57,8 @@
 #include <apps/openmw/profile.hpp>
 #include <components/crashcatcher/crash.hpp>
 #include <components/debug/debuglog.hpp>
-#include <components/debug/gldebug.hpp>
 #include <components/esm3/loadcell.hpp>
-#include <components/misc/presentation.hpp>
+#include <components/framing/presentation.hpp>
 #include <components/myguiplatform/myguiplatform.hpp>
 #include <components/myguiplatform/myguirendermanager.hpp>
 #include <components/myguiplatform/myguitexture.hpp>
@@ -69,6 +68,7 @@
 #include <components/resource/stats.hpp>
 #include <components/sceneutil/color.hpp>
 #include <components/sceneutil/depth.hpp>
+#include <components/sceneutil/gldebug.hpp>
 #include <components/sceneutil/glextensions.hpp>
 #include <components/sceneutil/lightmanager.hpp>
 #include <components/sceneutil/screencapture.hpp>
@@ -219,8 +219,8 @@ void GlRenderer::createWindow() {
     realizeOperations->add(identifyOp);
     realizeOperations->add(new SceneUtil::GetGLExtensionsOperation());
 
-    if (Debug::shouldDebugOpenGL()) {
-        realizeOperations->add(new Debug::EnableGLDebugOperation());
+    if (SceneUtil::shouldDebugOpenGL()) {
+        realizeOperations->add(new SceneUtil::EnableGLDebugOperation());
     }
 
     realizeOperations->add(mSelectDepthFormatOperation);
@@ -693,7 +693,7 @@ void GlRenderer::saveScreenshot() {
         mScreenshot = new FrameCapture(getScreenshotWriter());
     }
 
-    const Misc::Presentation& presentation = getPresentation();
+    const Framing::Presentation& presentation = getPresentation();
     mScreenshot->arm(mFrameFbo, presentation.mFrame);
 
     // Set again for each shot, because `ScreenshotManager` takes the main camera's final draw for
@@ -727,8 +727,8 @@ const RenderSupport& GlRenderer::support() const {
     return glSupport();
 }
 
-std::span<const Rtx::UpscalerChoice> GlRenderer::getUpscalers() const {
-    return Rtx::offeredUpscalers(false);
+std::span<const Upscaling::UpscalerChoice> GlRenderer::getUpscalers() const {
+    return Upscaling::offeredUpscalers(false);
 }
 
 bool GlRenderer::offersHdr() const {
@@ -978,7 +978,7 @@ void GlRenderer::placeFrame() {
         return;
     }
 
-    const Misc::Presentation& presentation = getPresentation();
+    const Framing::Presentation& presentation = getPresentation();
     const auto toFloat
         = [](const osg::Vec2i& v) { return osg::Vec2f(static_cast<float>(v.x()), static_cast<float>(v.y())); };
     const osg::Vec2f drawable = toFloat(presentation.mDrawable);

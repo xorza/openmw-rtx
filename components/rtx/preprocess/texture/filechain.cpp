@@ -7,10 +7,10 @@
 
 #include <osg/Image>
 
+#include <components/pixels/textureformat.hpp>
 #include <components/rtx/image/chainbuild.hpp>
 #include <components/rtx/image/imagedescription.hpp>
 #include <components/rtx/image/madelayout.hpp>
-#include <components/rtx/image/textureformat.hpp>
 
 #include "chainpass.hpp"
 #include "conversionpass.hpp"
@@ -32,8 +32,8 @@ ImageShape shapeOfLayout(const MadeLayout& layout, const TextureEncoding encodin
 } // namespace
 
 bool isChainMade(const osg::Image& file, const TextureEncoding encoding) {
-    const TextureFormat format = readFormat(file, encoding);
-    if (!isUploadable(format) && !isWidened(format)) {
+    const Pixels::TextureFormat format = readFormat(file, transferOf(encoding));
+    if (!Pixels::isUploadable(format) && !Pixels::isWidened(format)) {
         return false;
     }
     // A side no build lays makes no chain, as the run finds of its texels (`ChainBuild::rebuilds`): planned
@@ -48,7 +48,7 @@ bool isChainMade(const osg::Image& file, const TextureEncoding encoding) {
 }
 
 ImageShape shapeOfFile(const osg::Image& file, const osg::Image* const partner, const TextureEncoding encoding) {
-    const TextureFormat own = readFormat(file, encoding);
+    const Pixels::TextureFormat own = readFormat(file, transferOf(encoding));
     const ImageShape stands{ .mSource = TextureSource::File,
         .mFormat = own,
         .mWidth = static_cast<std::uint32_t>(std::max(file.s(), 1)),

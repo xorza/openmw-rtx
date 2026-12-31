@@ -6,7 +6,7 @@
 
 #include <apps/openmw/mwbase/windowmanager.hpp>
 #include <apps/openmw/mwworld/class.hpp>
-#include <components/misc/notnullptr.hpp>
+#include <components/common/language/notnullptr.hpp>
 
 #include "inventorywindow.hpp"
 #include "itemmodel.hpp"
@@ -65,7 +65,7 @@ public:
     }
 
 private:
-    Misc::NotNullPtr<WindowManager> mWindowManager;
+    NotNullPtr<WindowManager> mWindowManager;
     std::unordered_set<ItemView*> mTargets;
 };
 } // namespace MWGui

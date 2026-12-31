@@ -8,10 +8,10 @@
 #include <utility>
 #include <vector>
 
-#include <components/misc/digestwords.hpp>
-#include <components/rtx/common/index.hpp>
-#include <components/rtx/containers/rowvector.hpp>
-#include <components/rtx/options/namedenum.hpp>
+#include <components/common/containers/rowvector.hpp>
+#include <components/common/hash/digestwords.hpp>
+#include <components/common/language/namedenum.hpp>
+#include <components/rtx/base/index.hpp>
 #include <components/rtx/renderer/framedigest.hpp>
 #include <components/rtx/shaders/visibility.h>
 
@@ -73,8 +73,8 @@ enum class ScenePart : std::size_t {
 };
 
 /// What a hashes file's header spells for each part, in column order: the header is written from this table and
-/// a column is indexed by the enumerator, so the two must agree, which `Rtx::NamedEnum` checks.
-inline constexpr Rtx::NamedEnum sSceneParts{ std::array{
+/// a column is indexed by the enumerator, so the two must agree, which `NamedEnum` checks.
+inline constexpr NamedEnum sSceneParts{ std::array{
     std::pair{ ScenePart::Positions, std::string_view("positions") },
     std::pair{ ScenePart::Normals, std::string_view("normals") },
     std::pair{ ScenePart::TexCoords, std::string_view("texcoords") },
@@ -103,7 +103,7 @@ constexpr std::string_view nameOf(const ScenePart part) {
 }
 
 /// A digest of every part, indexed by `ScenePart`.
-using ScenePartDigests = std::array<Misc::DigestWords, static_cast<std::size_t>(ScenePart::Count)>;
+using ScenePartDigests = std::array<DigestWords, static_cast<std::size_t>(ScenePart::Count)>;
 
 /// Digests each part of a scene on its own, as the renderer reads it: every table in order and the shared
 /// geometry buffers included, which answers "is this the same buffer", and beside them the content, which
@@ -128,14 +128,14 @@ private:
     /// `ScenePart::Content`, each placement's mesh by its shape in `mShapes`.
     void digestContent(const Rtx::SceneDesc& scene);
 
-    void take(ScenePart part, const Misc::DigestWords& words) { mParts[static_cast<std::size_t>(part)] = words; }
+    void take(ScenePart part, const DigestWords& words) { mParts[static_cast<std::size_t>(part)] = words; }
 
     ScenePartDigests mParts{};
 
     /// Each mesh slot's shape, its triangles as a multiset and what poses it, as `MeshTable::getRevision` stood
     /// at `mShapesRevision`: what every placement of the mesh is made of, made once a mesh and not once a
     /// placement a frame.
-    Rtx::RowVector<Misc::DigestWords, Rtx::MeshIndex> mShapes;
+    RowVector<DigestWords, Rtx::MeshIndex> mShapes;
     std::optional<std::uint64_t> mShapesRevision;
 
     /// A column's rows laid end to end, hashed once, and the standing masks' offsets in order. Cleared and
@@ -154,9 +154,9 @@ ScenePartDigests digestParts(const Rtx::SceneDesc& scene);
 /// multiset of its triangles and its pose; each lamp, emitter with its sprites and ripple from what it is.
 /// Blind to the layout, which `digestLayout` stands beside it for. Textures by their paths.
 /// `ScenePart::Content` of `parts`.
-Misc::DigestWords digestScene(const ScenePartDigests& parts);
+DigestWords digestScene(const ScenePartDigests& parts);
 
 /// One number for the whole layout, every part but the content, for a caller with one line to print; a report
 /// with room for the columns names them instead.
-Misc::DigestWords digestLayout(const ScenePartDigests& parts);
+DigestWords digestLayout(const ScenePartDigests& parts);
 } // namespace RtxTool

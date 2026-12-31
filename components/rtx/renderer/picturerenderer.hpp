@@ -4,9 +4,10 @@
 #include <cstdint>
 #include <span>
 
-#include <osg/Vec3f>
+#include <glm/vec3.hpp>
 
 #include <components/rtx/frame/camera.hpp>
+#include <components/rtx/gui/guislot.hpp>
 #include <components/rtx/scene/slot.hpp>
 #include <components/rtx/shaders/visibility.h>
 
@@ -18,9 +19,9 @@ namespace Rtx {
 /// with no sky source's shadow, the doll's and the map's alike, as the rasterizer draws them.
 struct PictureLight {
     /// Toward the sun, unit, or nought for none.
-    osg::Vec3f mDirection;
-    osg::Vec3f mIrradiance;
-    osg::Vec3f mAmbient;
+    glm::vec3 mDirection;
+    glm::vec3 mIrradiance;
+    glm::vec3 mAmbient;
 };
 
 /// What a picture inside the interface is asked for, beyond where its camera stands. How much

@@ -7,7 +7,7 @@
 #include <components/rtxvulkan/pipeline/computepipeline.hpp>
 #include <components/rtxvulkan/shaders/shared/spritelight.h>
 
-namespace Rtx {
+namespace RtxVulkan {
 class Device;
 class Image;
 
@@ -35,4 +35,4 @@ private:
     PipelineLayout mLayout;
     ComputePipeline<Shaders::SpriteLightConstants> mPipeline;
 };
-} // namespace Rtx
+} // namespace RtxVulkan

@@ -37,7 +37,7 @@
 #include <components/esm/exteriorcelllocation.hpp>
 #include <components/esm/gameformat.hpp>
 #include <components/esm/refid.hpp>
-#include <components/misc/constants.hpp>
+#include <components/measures/constants.hpp>
 
 #include "cellcommon.hpp"
 #include "lighting.hpp"

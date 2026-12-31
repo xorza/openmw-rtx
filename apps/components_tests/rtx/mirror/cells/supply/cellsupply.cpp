@@ -5,8 +5,8 @@
 
 #include <gtest/gtest.h>
 
-#include <osg/Vec2i>
-#include <osg/Vec3f>
+#include <glm/vec2.hpp>
+#include <glm/vec3.hpp>
 
 #include <apps/components_tests/rtx/support/fakecontent.hpp>
 #include <components/esm3/loadcell.hpp>
@@ -49,7 +49,7 @@ TEST(RtxCellSupplyTest, whatIsGivenBackIsHandedAtOnceIntoRoomTheReaderMade) {
     const auto ask = [&](const std::int32_t column) {
         supply.retarget(
             CellTarget{ .mGrid = CellGrid(sCellSize),
-                .mEye = osg::Vec3f((static_cast<float>(column) + 0.5f) * sCellSize, 0.5f * sCellSize, 0.0f),
+                .mEye = glm::vec3((static_cast<float>(column) + 0.5f) * sCellSize, 0.5f * sCellSize, 0.0f),
                 .mBand = 0.25f * sCellSize,
                 .mKept = 1.25f * sCellSize,
                 .mGrassBand = 0.0f,
@@ -134,11 +134,10 @@ TEST(RtxCellSupplyTest, aReadNoBandKeepsAsItEndsIsGivenBackAndTheReaderReadsOn) 
     );
 
     // A band of the eye's cell alone.
-    const auto at = [&](const osg::Vec2i& cell) {
+    const auto at = [&](const glm::ivec2& cell) {
         return CellTarget{ .mGrid = CellGrid(sCellSize),
-            .mEye = osg::Vec3f(
-                (static_cast<float>(cell.x()) + 0.5f) * sCellSize, (static_cast<float>(cell.y()) + 0.5f) * sCellSize,
-                0.0f
+            .mEye = glm::vec3(
+                (static_cast<float>(cell.x) + 0.5f) * sCellSize, (static_cast<float>(cell.y) + 0.5f) * sCellSize, 0.0f
             ),
             .mBand = 0.25f * sCellSize,
             .mKept = 1.25f * sCellSize,
@@ -149,10 +148,10 @@ TEST(RtxCellSupplyTest, aReadNoBandKeepsAsItEndsIsGivenBackAndTheReaderReadsOn) 
     };
     CellsDropped dropped;
     EXPECT_FALSE(supply.awaitFiledFor(std::chrono::milliseconds(0))) << "nothing asked, nothing on its way";
-    supply.retarget(at(osg::Vec2i(0, 0)), dropped);
+    supply.retarget(at(glm::ivec2(0, 0)), dropped);
     ASSERT_TRUE(content.mEntered.try_acquire_for(TestingOpenMW::sHandOverPatience)) << "the reader never read";
     EXPECT_FALSE(supply.awaitFiledFor(std::chrono::milliseconds(1))) << "a read in hand, and none filed yet";
-    supply.retarget(at(osg::Vec2i(10, 0)), dropped);
+    supply.retarget(at(glm::ivec2(10, 0)), dropped);
     EXPECT_TRUE(dropped.mCells.empty());
     content.mLetGo.release();
 
@@ -165,7 +164,7 @@ TEST(RtxCellSupplyTest, aReadNoBandKeepsAsItEndsIsGivenBackAndTheReaderReadsOn) 
     std::vector<PreparedGrass*> grass;
     supply.collectFiled(read, grass);
     ASSERT_EQ(read.size(), 1u) << "the cell in hand was handed";
-    EXPECT_EQ(read[0]->mCell, osg::Vec2i(10, 0));
+    EXPECT_EQ(read[0]->mCell, glm::ivec2(10, 0));
     EXPECT_TRUE(grass.empty());
     EXPECT_EQ(supply.adoptCell(), read[0]);
     supply.giveBack().mCells.push_back(read[0]);

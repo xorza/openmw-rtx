@@ -4,7 +4,7 @@
 
 #include <vulkan/vulkan_core.h>
 
-#include <components/rtx/options/upscale.hpp>
+#include <components/rtx/frame/upscaledframe.hpp>
 #include <components/rtxvulkan/device/memory/image.hpp>
 #include <components/rtxvulkan/pipeline/computepipeline.hpp>
 #include <components/rtxvulkan/shaders/shared/atrous.h>
@@ -12,7 +12,7 @@
 #include "denoiseframe.hpp"
 #include "denoisehistory.hpp"
 
-namespace Rtx {
+namespace RtxVulkan {
 class Device;
 class GBuffer;
 class GpuTimer;
@@ -25,7 +25,7 @@ class GpuTimer;
 class AtrousPass {
 public:
     /// @param masks whether the composing level writes the masks the upscaler reads.
-    AtrousPass(const Device& device, UpscaleMasks masks);
+    AtrousPass(const Device& device, Rtx::UpscaleMasks masks);
 
     /// Where the last level left the bounce and its fill.
     struct Filtered {
@@ -113,4 +113,4 @@ private:
     /// What a shadow field that did not run is bound as, which the composing level never reads.
     Image mNoShadow;
 };
-} // namespace Rtx
+} // namespace RtxVulkan

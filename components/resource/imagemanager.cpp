@@ -8,7 +8,7 @@
 #include <osgDB/Registry>
 
 #include <components/debug/debuglog.hpp>
-#include <components/misc/pathhelpers.hpp>
+#include <components/files/pathhelpers.hpp>
 #include <components/sceneutil/glextensions.hpp>
 #include <components/vfs/manager.hpp>
 #include <components/vfs/pathutil.hpp>
@@ -89,7 +89,7 @@ osg::ref_ptr<osg::Image> ImageManager::readImage(VFS::Path::NormalizedView path,
         return mWarningImage;
     }
 
-    std::string ext(Misc::getFileExtension(path.value()));
+    std::string ext(Files::getFileExtension(path.value()));
 
     // Non-standard, but Morrowind supports this
     if (ext == "targa") {

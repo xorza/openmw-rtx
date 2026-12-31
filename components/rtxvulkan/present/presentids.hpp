@@ -5,7 +5,7 @@
 #include <cstdint>
 #include <optional>
 
-namespace Rtx {
+namespace RtxVulkan {
 /// The ids the presents of one swapchain handle carry, and which of them a frame waits for
 /// (`Swapchain::awaitLatency`). A handle's own, so a new handle starts a new one.
 class PresentIds {
@@ -44,4 +44,4 @@ private:
     /// What `takeAwaited` answered last; nought where it answered none.
     std::uint64_t mAwaited = 0;
 };
-} // namespace Rtx
+} // namespace RtxVulkan

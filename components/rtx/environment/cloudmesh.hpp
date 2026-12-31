@@ -2,7 +2,7 @@
 
 #include <string>
 
-#include <components/misc/result.hpp>
+#include <components/common/language/result.hpp>
 #include <components/rtx/world/cloudshell.hpp>
 #include <components/vfs/pathutil.hpp>
 

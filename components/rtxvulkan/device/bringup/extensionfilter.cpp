@@ -2,7 +2,7 @@
 
 #include <algorithm>
 
-namespace Rtx {
+namespace RtxVulkan {
 std::vector<std::string> filterOfferedExtensions(
     const std::span<const std::string> requested,
     const std::span<const std::string_view> offered
@@ -16,4 +16,4 @@ std::vector<std::string> filterOfferedExtensions(
     }
     return kept;
 }
-} // namespace Rtx
+} // namespace RtxVulkan

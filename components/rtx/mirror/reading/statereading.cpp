@@ -10,6 +10,8 @@
 #include <system_error>
 #include <utility>
 
+#include <glm/mat4x4.hpp>
+#include <glm/vec4.hpp>
 #include <osg/AlphaFunc>
 #include <osg/BlendEquation>
 #include <osg/BlendFunc>
@@ -25,8 +27,11 @@
 #include <osg/Stencil>
 #include <osg/Texture>
 #include <osg/Uniform>
+#include <osg/Vec2f>
 #include <osg/Vec4f>
 
+#include <components/convert/convert.hpp>
+#include <components/rtx/image/imagedescription.hpp>
 #include <components/rtx/scene/surface.hpp>
 #include <components/rtx/shaders/scene.h>
 #include <components/sceneutil/material.hpp>
@@ -60,8 +65,8 @@ VertexColour vertexColourOf(SceneUtil::VertexColorModes mode) {
     return VertexColour::None;
 }
 
-EncodedColour stated(const osg::Vec4f& colour) {
-    return EncodedColour{ .mRed = colour.r(), .mGreen = colour.g(), .mBlue = colour.b() };
+EncodedColour stated(const glm::vec4& colour) {
+    return EncodedColour{ .mRed = colour.r, .mGreen = colour.g, .mBlue = colour.b };
 }
 
 /// The role a sampler uniform gives `unit`, or nothing where none names it. The terrain
@@ -321,7 +326,7 @@ void readMode(
 
 void readColours(const osg::StateAttribute& attribute, SurfaceDescription& material) {
     if (const auto* own = dynamic_cast<const SceneUtil::Material*>(&attribute)) {
-        const osg::Vec4f diffuse = own->getDiffuse();
+        const glm::vec4 diffuse = Convert::toGlm(own->getDiffuse());
         const SceneUtil::VertexColorModes mode = own->getVertexColorMode();
 
         // Under these two the rasterizer's diffuse is the vertex colour whole, its alpha
@@ -331,9 +336,9 @@ void readColours(const osg::StateAttribute& attribute, SurfaceDescription& mater
             = mode == SceneUtil::VertexColorModes::AmbientAndDiffuse || mode == SceneUtil::VertexColorModes::Diffuse;
 
         material.mDiffuseColour = stated(diffuse);
-        material.mOpacity = vertexDiffuse ? 1.0f : diffuse.a();
-        material.mAmbientColour = stated(own->getAmbient());
-        material.mEmissiveColour = stated(own->getEmission());
+        material.mOpacity = vertexDiffuse ? 1.0f : diffuse.a;
+        material.mAmbientColour = stated(Convert::toGlm(own->getAmbient()));
+        material.mEmissiveColour = stated(Convert::toGlm(own->getEmission()));
         material.mEmissiveMult = own->getEmissiveMultiplier();
         material.mVertexColour = vertexColourOf(mode);
         return;
@@ -343,11 +348,11 @@ void readColours(const osg::StateAttribute& attribute, SurfaceDescription& mater
     // material — carries OpenSceneGraph's own, which has no emissive multiplier and no
     // vertex-colour mode of the content's kind.
     if (const auto* plain = dynamic_cast<const osg::Material*>(&attribute)) {
-        const osg::Vec4f diffuse = plain->getDiffuse(osg::Material::FRONT);
+        const glm::vec4 diffuse = Convert::toGlm(plain->getDiffuse(osg::Material::FRONT));
         material.mDiffuseColour = stated(diffuse);
-        material.mOpacity = diffuse.a();
-        material.mAmbientColour = stated(plain->getAmbient(osg::Material::FRONT));
-        material.mEmissiveColour = stated(plain->getEmission(osg::Material::FRONT));
+        material.mOpacity = diffuse.a;
+        material.mAmbientColour = stated(Convert::toGlm(plain->getAmbient(osg::Material::FRONT)));
+        material.mEmissiveColour = stated(Convert::toGlm(plain->getEmission(osg::Material::FRONT)));
     }
 }
 
@@ -366,19 +371,20 @@ void readTransforms(const osg::StateSet& stateSet, SurfaceDescription& material,
             continue;
         }
 
-        osg::Matrixf transform;
-        if (!at->second.first->get(transform)) {
+        osg::Matrixf read;
+        if (!at->second.first->get(read)) {
             continue;
         }
+        const glm::mat4 transform = Convert::toGlm(read);
 
         // The matrix `NifOsg::UVController` builds: scaled about the middle of the texture and
         // then offset, `(p - o) * s + o + t` with `o` at a half. Undone here to the two numbers
         // it was built from, which are what a renderer that samples rather than binds wants.
-        const float scaleU = transform(0, 0);
-        const float scaleV = transform(1, 1);
+        const float scaleU = transform[0][0];
+        const float scaleV = transform[1][1];
         material.mUnitTransforms[unit] = UnitTransform{
-            .mScale = osg::Vec2f(scaleU, scaleV),
-            .mOffset = osg::Vec2f(transform(3, 0) - 0.5f * (1.0f - scaleU), transform(3, 1) - 0.5f * (1.0f - scaleV)),
+            .mScale = glm::vec2(scaleU, scaleV),
+            .mOffset = glm::vec2(transform[3][0] - 0.5f * (1.0f - scaleU), transform[3][1] - 0.5f * (1.0f - scaleV)),
         };
     }
 }
@@ -511,7 +517,7 @@ bool describeStateSet(const osg::StateSet& stateSet, SurfaceDescription& materia
         if (SurfaceLocks::takes(locks.mEnvironmentColour, tint->second)) {
             osg::Vec4f colour;
             if (tint->first->get(colour)) {
-                material.mEnvironmentColour = stated(colour);
+                material.mEnvironmentColour = stated(Convert::toGlm(colour));
             }
         }
     }
@@ -521,13 +527,16 @@ bool describeStateSet(const osg::StateSet& stateSet, SurfaceDescription& materia
         if (SurfaceLocks::takes(locks.mBumpMatrix, matrix->second)) {
             osg::Matrix2 read;
             if (matrix->first->get(read)) {
-                material.mBumpMatrix = osg::Vec4f(read(0, 0), read(0, 1), read(1, 0), read(1, 1));
+                material.mBumpMatrix = glm::vec4(read(0, 0), read(0, 1), read(1, 0), read(1, 1));
             }
         }
     }
     if (const osg::StateSet::RefUniformPair* luma = findUniform(stateSet, "envMapLumaBias")) {
         if (SurfaceLocks::takes(locks.mBumpLuma, luma->second)) {
-            luma->first->get(material.mBumpLuma);
+            osg::Vec2f read;
+            if (luma->first->get(read)) {
+                material.mBumpLuma = Convert::toGlm(read);
+            }
         }
     }
 
@@ -536,7 +545,7 @@ bool describeStateSet(const osg::StateSet& stateSet, SurfaceDescription& materia
         if (SurfaceLocks::takes(locks.mAmbientOverride, ambient->second)) {
             osg::Vec4f colour;
             if (ambient->first->get(colour)) {
-                material.mAmbientOverride = stated(colour);
+                material.mAmbientOverride = stated(Convert::toGlm(colour));
             }
         }
     }

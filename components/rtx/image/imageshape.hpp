@@ -3,9 +3,10 @@
 #include <algorithm>
 #include <cstdint>
 
+#include <components/pixels/textureformat.hpp>
+
 #include "texturedata.hpp"
 #include "textureencoding.hpp"
-#include "textureformat.hpp"
 
 namespace Rtx {
 /// **What a texture's image is, as a device makes and prices it**: what makes it, its format, its sides, its
@@ -14,7 +15,7 @@ namespace Rtx {
 struct ImageShape {
     /// What makes it: a file's levels uploaded, or a bake the device writes.
     TextureSource mSource = TextureSource::File;
-    TextureFormat mFormat = TextureFormat::Unnamed;
+    Pixels::TextureFormat mFormat = Pixels::TextureFormat::Unnamed;
     std::uint32_t mWidth = 0;
     std::uint32_t mHeight = 0;
     std::uint8_t mLevels = 0;

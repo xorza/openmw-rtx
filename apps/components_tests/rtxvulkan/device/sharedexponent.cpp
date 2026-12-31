@@ -6,7 +6,7 @@
 
 #include <gtest/gtest.h>
 
-#include <osg/Vec3f>
+#include <glm/vec3.hpp>
 #include <vulkan/vulkan_core.h>
 
 #include <apps/components_tests/rtxvulkan/support/device/harness.hpp>
@@ -16,16 +16,16 @@
 #include <components/rtxvulkan/device/memory/buffer.hpp>
 #include <components/rtxvulkan/shaders/shared/sharedexponent.h>
 
-namespace Rtx {
+namespace RtxVulkan {
 namespace {
 /// What the probe made of each colour: its word, and the colour the word holds.
 struct Packed {
     std::vector<std::uint32_t> mWords;
-    std::vector<osg::Vec3f> mColours;
+    std::vector<glm::vec3> mColours;
 };
 
 struct RtxSharedExponentTest : Testing::DeviceTest {
-    Packed pack(std::span<const osg::Vec3f> colours) {
+    Packed pack(std::span<const glm::vec3> colours) {
         const Device& device = getDevice();
         const auto count = static_cast<std::uint32_t>(colours.size());
 
@@ -47,10 +47,10 @@ struct RtxSharedExponentTest : Testing::DeviceTest {
         );
 
         const auto* wordsOut = static_cast<const std::uint32_t*>(words.map());
-        const auto* coloursOut = static_cast<const osg::Vec3f*>(out.map());
+        const auto* coloursOut = static_cast<const glm::vec3*>(out.map());
         return Packed{
             .mWords = std::vector<std::uint32_t>(wordsOut, wordsOut + count),
-            .mColours = std::vector<osg::Vec3f>(coloursOut, coloursOut + count),
+            .mColours = std::vector<glm::vec3>(coloursOut, coloursOut + count),
         };
     }
 };
@@ -73,11 +73,11 @@ constexpr std::uint32_t wordOf(std::uint32_t r, std::uint32_t g, std::uint32_t b
 ///   nought.
 TEST_F(RtxSharedExponentTest, aColourIsNineBitsAChannelUnderTheExponentOfItsBrightest) {
     const std::array colours{
-        osg::Vec3f(1.0f, 0.5f, 0.25f),
-        osg::Vec3f(0.9995f, 0.0f, 0.0f),
-        osg::Vec3f(1.0f, std::ldexp(1.0f, -10), 0.0f),
-        osg::Vec3f(-1.0f, 1.0e6f, 0.0f),
-        osg::Vec3f(std::ldexp(1.0f, -24), std::ldexp(1.0f, -26), 0.0f),
+        glm::vec3(1.0f, 0.5f, 0.25f),
+        glm::vec3(0.9995f, 0.0f, 0.0f),
+        glm::vec3(1.0f, std::ldexp(1.0f, -10), 0.0f),
+        glm::vec3(-1.0f, 1.0e6f, 0.0f),
+        glm::vec3(std::ldexp(1.0f, -24), std::ldexp(1.0f, -26), 0.0f),
     };
     const Packed packed = pack(colours);
 
@@ -85,16 +85,16 @@ TEST_F(RtxSharedExponentTest, aColourIsNineBitsAChannelUnderTheExponentOfItsBrig
     EXPECT_EQ(packed.mColours[0], colours[0]) << "an exact colour did not come back to the bit";
 
     EXPECT_EQ(packed.mWords[1], wordOf(256, 0, 0, 1)) << "the carry to 512 kept its exponent";
-    EXPECT_EQ(packed.mColours[1], osg::Vec3f(1.0f, 0.0f, 0.0f));
+    EXPECT_EQ(packed.mColours[1], glm::vec3(1.0f, 0.0f, 0.0f));
 
     EXPECT_EQ(packed.mWords[2], wordOf(256, 0, 0, 1));
-    EXPECT_EQ(packed.mColours[2], osg::Vec3f(1.0f, 0.0f, 0.0f));
+    EXPECT_EQ(packed.mColours[2], glm::vec3(1.0f, 0.0f, 0.0f));
 
     EXPECT_EQ(packed.mWords[3], wordOf(0, 511, 0, 16));
-    EXPECT_EQ(packed.mColours[3], osg::Vec3f(0.0f, 65408.0f, 0.0f));
+    EXPECT_EQ(packed.mColours[3], glm::vec3(0.0f, 65408.0f, 0.0f));
 
     EXPECT_EQ(packed.mWords[4], wordOf(1, 0, 0, -15));
-    EXPECT_EQ(packed.mColours[4], osg::Vec3f(std::ldexp(1.0f, -24), 0.0f, 0.0f));
+    EXPECT_EQ(packed.mColours[4], glm::vec3(std::ldexp(1.0f, -24), 0.0f, 0.0f));
 }
 } // namespace
-} // namespace Rtx
+} // namespace RtxVulkan

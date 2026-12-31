@@ -6,12 +6,12 @@
 
 #include <vulkan/vulkan_core.h>
 
-#include <components/rtx/common/index.hpp>
+#include <components/common/containers/rowindex.hpp>
 #include <components/rtxvulkan/device/memory/buffer.hpp>
 
 #include "batch.hpp"
 
-namespace Rtx {
+namespace RtxVulkan {
 /// Appends `run` to `into`, as part of the last run where it carries that run on in both what it
 /// is written from and where it lands, and nothing for a run of no bytes.
 void appendRun(std::vector<CopyRun>& into, const CopyRun& run);
@@ -68,4 +68,4 @@ private:
     /// Whether a copy was recorded since the last `order`.
     bool mUnordered = false;
 };
-} // namespace Rtx
+} // namespace RtxVulkan

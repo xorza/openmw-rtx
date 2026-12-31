@@ -5,9 +5,11 @@
 #include <cmath>
 #include <cstddef>
 
-#include <components/rtx/options/upscale.hpp>
+#include <components/rtx/frame/upscaledframe.hpp>
+#include <components/rtx/gui/guislot.hpp>
 #include <components/rtx/scene/scenedesc.hpp>
 #include <components/rtx/shaders/gbuffer.h>
+#include <components/upscaling/upscaling.hpp>
 
 #include "framereport.hpp"
 #include "rendereroptions.hpp"
@@ -18,7 +20,7 @@ NullRenderer::NullRenderer(const RendererOptions& options)
     , mProfile(options.mRun.mProfile)
     , mExtents(extentsFor(options.mWidth, options.mHeight, options.mRun.mProfile.mUpscale)) {
     // FSR whatever was asked: a renderer with no device offers no DLSS (`getUpscalers`).
-    mProfile.mUpscaler = UpscalerChoice::Fsr;
+    mProfile.mUpscaler = Upscaling::UpscalerChoice::Fsr;
 }
 
 bool NullRenderer::holds(const SceneSlot slot) const {
@@ -141,7 +143,7 @@ void NullRenderer::resize(const std::uint32_t width, const std::uint32_t height)
     mExtents = extentsFor(width, height, mProfile.mUpscale);
 }
 
-void NullRenderer::setUpscale(const Upscale upscale) {
+void NullRenderer::setUpscale(const Upscaling::Upscale upscale) {
     mProfile.mUpscale = upscale;
     mExtents = extentsFor(mExtents.mOutputWidth, mExtents.mOutputHeight, upscale);
 }
@@ -215,7 +217,7 @@ MemoryPrices NullRenderer::priceMemory() const {
     // No device charges anything over the texels: each texture at its texels' bytes, up to a side of 4096, and
     // no structure priced, as none is built.
     MemoryPrices prices;
-    for (const TextureFormat format : sPricedFormats) {
+    for (const Pixels::TextureFormat format : sPricedFormats) {
         for (std::uint32_t side = 1; side <= 4096; side *= 2) {
             const std::uint64_t bytes = chainTexelBytes(format, side);
             prices.mTextures.push_back(

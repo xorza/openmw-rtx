@@ -3,7 +3,7 @@
 #include "normalspreadpass.hpp"
 #include "spritelightpass.hpp"
 
-namespace Rtx {
+namespace RtxVulkan {
 class Device;
 
 /// The dispatches a texture is made with as it arrives, which the renderer owns once and every
@@ -16,4 +16,4 @@ struct TexturePasses {
     NormalSpreadPass mSpread;
     SpriteLightPass mBake;
 };
-} // namespace Rtx
+} // namespace RtxVulkan

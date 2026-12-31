@@ -12,8 +12,8 @@
 #include <osg/NodeVisitor>
 #include <osg/ref_ptr>
 
-#include <components/misc/result.hpp>
-#include <components/rtx/containers/runs.hpp>
+#include <components/common/containers/runs.hpp>
+#include <components/common/language/result.hpp>
 #include <components/rtx/mirror/reading/flipbook.hpp>
 #include <components/rtx/mirror/reading/materialreading.hpp>
 #include <components/rtx/mirror/reading/meshreader.hpp>

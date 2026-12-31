@@ -3,8 +3,8 @@
 #include <cstddef>
 #include <mutex>
 
+#include <components/common/containers/leasedpool.hpp>
 #include <components/resource/scenemanager.hpp>
-#include <components/rtx/containers/leasedpool.hpp>
 #include <components/rtx/preprocess/passkit/contentstats.hpp>
 
 namespace ContentStore {

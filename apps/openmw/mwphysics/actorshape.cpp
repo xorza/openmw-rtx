@@ -7,9 +7,9 @@
 #include <apps/openmw/mwworld/class.hpp>
 #include <apps/openmw/mwworld/ptr.hpp>
 #include <components/debug/debuglog.hpp>
-#include <components/misc/resourcehelpers.hpp>
 #include <components/resource/bulletshape.hpp>
 #include <components/resource/bulletshapemanager.hpp>
+#include <components/resource/resourcehelpers.hpp>
 
 namespace MWPhysics {
 std::shared_ptr<const Resource::BulletShape> loadActorShape(
@@ -18,7 +18,7 @@ std::shared_ptr<const Resource::BulletShape> loadActorShape(
     Resource::BulletShapeManager& shapes,
     const VFS::Manager& vfs
 ) {
-    const VFS::Path::Normalized animationMesh = Misc::ResourceHelpers::correctActorModelPath(model, &vfs);
+    const VFS::Path::Normalized animationMesh = Resource::correctActorModelPath(model, &vfs);
     std::shared_ptr<const Resource::BulletShape> shape = shapes.getShape(animationMesh);
 
     // Try to get shape from basic model as fallback for creatures

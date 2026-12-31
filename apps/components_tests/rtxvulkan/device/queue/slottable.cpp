@@ -15,7 +15,7 @@
 #include <apps/components_tests/rtxvulkan/support/device/harness.hpp>
 #include <apps/components_tests/rtxvulkan/support/device/heldsubmit.hpp>
 #include <apps/components_tests/rtxvulkan/support/device/hostwritten.hpp>
-#include <components/rtx/common/index.hpp>
+#include <components/common/containers/rowindex.hpp>
 #include <components/rtxvulkan/device/lifetime/graveyard.hpp>
 #include <components/rtxvulkan/device/lifetime/timeline.hpp>
 #include <components/rtxvulkan/device/queue/batch.hpp>
@@ -26,7 +26,7 @@
 #include <components/rtxvulkan/device/queue/slottable.hpp>
 #include <components/rtxvulkan/device/queue/uploads.hpp>
 
-namespace Rtx {
+namespace RtxVulkan {
 namespace {
 struct TestRow {
     std::uint32_t mValue = 0;
@@ -155,7 +155,7 @@ TEST_F(RtxSlotTableTest, aCopyOwesEveryRowWrittenSinceItWasLastPaid) {
 TEST_F(RtxSlotTableTest, aSyncedCopyHoldsTheRowsTheHostWrote) {
     SlotTable<TestRow, Row> table(getDevice().getMakers(), 2, VK_BUFFER_USAGE_TRANSFER_SRC_BIT, "test");
     table.grow(8);
-    for (const Row at : everyRow<Row>(8)) {
+    for (const Row at : Common::everyRow<Row>(8)) {
         table.write(at).mValue = 100 + at.at();
     }
     syncTable(table, 0);
@@ -422,4 +422,4 @@ TEST_F(RtxSlotTableTest, syncingWaitsForTheSubmitThatTookTheCopysAddress) {
     sync(0);
 }
 } // namespace
-} // namespace Rtx
+} // namespace RtxVulkan

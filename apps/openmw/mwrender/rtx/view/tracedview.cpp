@@ -12,15 +12,17 @@
 
 #include <MyGUI_ITexture.h>
 #include <MyGUI_RenderFormat.h>
+#include <glm/gtc/matrix_inverse.hpp>
+#include <glm/vec3.hpp>
 #include <osg/GL>
 #include <osg/Image>
-#include <osg/Vec3f>
 
 #include <apps/openmw/mwrender/rtx/world/classmasks.hpp>
+#include <components/convert/convert.hpp>
 #include <components/myguirtx/rendermanager.hpp>
 #include <components/myguirtx/texture.hpp>
+#include <components/rtx/base/frameextents.hpp>
 #include <components/rtx/mirror/cells/cellstreamer.hpp>
-#include <components/rtx/options/frameextents.hpp>
 #include <components/rtx/renderer/frameimage.hpp>
 #include <components/sceneutil/offscreenframing.hpp>
 
@@ -49,7 +51,7 @@ Rtx::ViewRequest requestFor(const OffscreenViewSpec& spec, ViewKind kind) {
         .mLamps = described.mLamps,
         .mFraming = spec.mFraming,
         .mLight = spec.mSun,
-        .mClear = spec.mClearColour,
+        .mClear = Convert::toGlm(spec.mClearColour),
         .mRowOrder = Rtx::RowOrder::BottomFirst,
         .mSubject = subject,
         .mSubjectMask = spec.mMask,
@@ -98,16 +100,16 @@ std::optional<TracedView::Footprint> TracedView::footprintFromAbove() const {
     }
 
     // Where the eye stands is the inverse view's translation; the box is centred on it.
-    const osg::Vec3f eye = Misc::WorldPosition(osg::Matrixd::inverse(mTrace.getView()).getTrans()).narrowed();
-    const osg::Vec2f half(box->mWidth * 0.5f, box->mHeight * 0.5f);
-    const osg::Vec2f centre(eye.x(), eye.y());
+    const glm::vec3 eye = Measures::WorldPosition(glm::dvec3(glm::affineInverse(mTrace.getView())[3])).narrowed();
+    const glm::vec2 half(box->mWidth * 0.5f, box->mHeight * 0.5f);
+    const glm::vec2 centre(eye.x, eye.y);
     return Footprint{ .mLow = centre - half, .mHigh = centre + half };
 }
 
-bool TracedView::coversFromAbove(const osg::Vec2f& over) const {
+bool TracedView::coversFromAbove(const glm::vec2& over) const {
     const std::optional<Footprint> footprint = footprintFromAbove();
-    return footprint.has_value() && footprint->mLow.x() <= over.x() && over.x() <= footprint->mHigh.x()
-        && footprint->mLow.y() <= over.y() && over.y() <= footprint->mHigh.y();
+    return footprint.has_value() && footprint->mLow.x <= over.x && over.x <= footprint->mHigh.x
+        && footprint->mLow.y <= over.y && over.y <= footprint->mHigh.y;
 }
 
 bool TracedView::waitsForGround(const Rtx::CellStreamer& ring) const {

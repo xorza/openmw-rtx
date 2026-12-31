@@ -11,7 +11,7 @@
 
 #include "upscalerhost.hpp"
 
-namespace Rtx {
+namespace RtxVulkan {
 Upscaler::Backend Upscaler::makeBackend(
     const Device& device,
     const UpscalerHost& host,
@@ -20,11 +20,11 @@ Upscaler::Backend Upscaler::makeBackend(
     // Each backend is made in place and returned as it is, which the backends, pinned to their
     // device, need: a prvalue initialises the member with no move.
     switch (host.getChoice()) {
-        case UpscalerChoice::Off:
+        case Upscaling::UpscalerChoice::Off:
             return Backend(std::in_place_type<NoUpscaler>);
-        case UpscalerChoice::Fsr:
+        case Upscaling::UpscalerChoice::Fsr:
             return Backend(std::in_place_type<FsrUpscaler>, device);
-        case UpscalerChoice::Dlss:
+        case Upscaling::UpscalerChoice::Dlss:
             break;
     }
 
@@ -38,15 +38,15 @@ Upscaler::Upscaler(const Device& device, const UpscalerHost& host)
     , mBackend(makeBackend(device, host, mDlss)) {}
 
 // Each of the four is the backend's own statement of itself, read off whichever stands.
-UpscalerChoice Upscaler::getChoice() const {
+Upscaling::UpscalerChoice Upscaler::getChoice() const {
     return std::visit([](const auto& backend) { return std::remove_cvref_t<decltype(backend)>::sChoice; }, mBackend);
 }
 
-UpscaleMasks Upscaler::getMasks() const {
+Rtx::UpscaleMasks Upscaler::getMasks() const {
     return std::visit([](const auto& backend) { return std::remove_cvref_t<decltype(backend)>::sMasks; }, mBackend);
 }
 
-UpscalerInput Upscaler::getInput() const {
+Rtx::UpscalerInput Upscaler::getInput() const {
     return std::visit([](const auto& backend) { return std::remove_cvref_t<decltype(backend)>::sInput; }, mBackend);
 }
 
@@ -54,15 +54,19 @@ std::optional<std::string_view> Upscaler::getRuntimeResources() const {
     return std::visit([](const auto& backend) { return backend.getRuntimeResources(); }, mBackend);
 }
 
-FrameExtents Upscaler::extentsFor(const std::uint32_t width, const std::uint32_t height, const Upscale mode) const {
+Rtx::FrameExtents Upscaler::extentsFor(
+    const std::uint32_t width,
+    const std::uint32_t height,
+    const Upscaling::Upscale mode
+) const {
     return std::visit([&](const auto& backend) { return backend.extentsFor(width, height, mode); }, mBackend);
 }
 
-void Upscaler::prepare(const Upscale mode, const VkExtent2D render, const VkExtent2D output) {
+void Upscaler::prepare(const Upscaling::Upscale mode, const VkExtent2D render, const VkExtent2D output) {
     std::visit([&](auto& backend) { backend.prepare(mode, render, output); }, mBackend);
 }
 
-void Upscaler::measure(const Upscale mode, const VkExtent2D render, const VkExtent2D output) {
+void Upscaler::measure(const Upscaling::Upscale mode, const VkExtent2D render, const VkExtent2D output) {
     std::visit([&](auto& backend) { backend.measure(mode, render, output); }, mBackend);
 }
 
@@ -70,7 +74,12 @@ VkDeviceSize Upscaler::getHeldOutside() const {
     return std::visit([](const auto& backend) { return backend.getHeldOutside(); }, mBackend);
 }
 
-void Upscaler::resize(const Upscale mode, const VkExtent2D render, const VkExtent2D output, const ArenaRun& shared) {
+void Upscaler::resize(
+    const Upscaling::Upscale mode,
+    const VkExtent2D render,
+    const VkExtent2D output,
+    const ArenaRun& shared
+) {
     std::visit([&](auto& backend) { backend.resize(mode, render, output, shared); }, mBackend);
 }
 
@@ -115,4 +124,4 @@ HandedImage Upscaler::record(const VkCommandBuffer commands, const UpscaleInputs
 std::string_view Upscaler::describe() const {
     return std::visit([](const auto& backend) { return std::decay_t<decltype(backend)>::describe(); }, mBackend);
 }
-} // namespace Rtx
+} // namespace RtxVulkan

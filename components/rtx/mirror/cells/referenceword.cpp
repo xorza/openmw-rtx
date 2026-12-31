@@ -32,11 +32,7 @@ bool ReferenceWord::blacklist(const ESM::RefNum refnum) {
     return true;
 }
 
-ReferenceWord::MovedEntry ReferenceWord::move(
-    const ESM::RefNum refnum,
-    const osg::Matrixf& transform,
-    const bool away
-) {
+ReferenceWord::MovedEntry ReferenceWord::move(const ESM::RefNum refnum, const glm::mat4& transform, const bool away) {
     auto at = std::ranges::lower_bound(mMoved, refnum, std::less<>{}, &Moved::mRefNum);
     const bool known = at != mMoved.end() && at->mRefNum == refnum;
     if (!known) {

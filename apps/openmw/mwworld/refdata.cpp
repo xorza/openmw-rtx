@@ -4,6 +4,7 @@
 
 #include <apps/openmw/mwbase/world.hpp>
 #include <apps/openmw/mwlua/localscripts.hpp>
+#include <components/convert/convert.hpp>
 #include <components/esm3/objectstate.hpp>
 #include <components/esm4/loadachr.hpp>
 #include <components/esm4/loadrefr.hpp>
@@ -65,14 +66,14 @@ RefData::RefData()
 RefData::RefData(const ESM::CellRef& cellRef)
     : mBaseNode(nullptr)
     , mPosition(cellRef.mPos)
-    , mWorldPosition(mPosition.asVec3())
+    , mWorldPosition(Convert::toGlm(mPosition.asVec3()))
     , mCustomData(nullptr)
     , mEnabled(true) {}
 
 RefData::RefData(const ESM4::Reference& ref)
     : mBaseNode(nullptr)
     , mPosition(ref.mPos)
-    , mWorldPosition(mPosition.asVec3())
+    , mWorldPosition(Convert::toGlm(mPosition.asVec3()))
     , mCustomData(nullptr)
     , mDeletedByContentFile(ref.mFlags & ESM4::Rec_Deleted)
     , mEnabled(!(ref.mFlags & ESM4::Rec_Disabled)) {}
@@ -80,7 +81,7 @@ RefData::RefData(const ESM4::Reference& ref)
 RefData::RefData(const ESM4::ActorCharacter& ref)
     : mBaseNode(nullptr)
     , mPosition(ref.mPos)
-    , mWorldPosition(mPosition.asVec3())
+    , mWorldPosition(Convert::toGlm(mPosition.asVec3()))
     , mCustomData(nullptr)
     , mDeletedByContentFile(ref.mFlags & ESM4::Rec_Deleted)
     , mEnabled(!(ref.mFlags & ESM4::Rec_Disabled)) {}
@@ -88,7 +89,7 @@ RefData::RefData(const ESM4::ActorCharacter& ref)
 RefData::RefData(const ESM::ObjectState& objectState, bool deletedByContentFile)
     : mBaseNode(nullptr)
     , mPosition(objectState.mPosition)
-    , mWorldPosition(mPosition.asVec3())
+    , mWorldPosition(Convert::toGlm(mPosition.asVec3()))
     , mAnimationState(objectState.mAnimationState)
     , mCustomData(nullptr)
     , mFlags(objectState.mFlags) // Loading from a savegame -> assume changed
@@ -220,13 +221,13 @@ void RefData::disable() {
 void RefData::setPosition(const ESM::Position& pos) {
     mChanged = true;
     mPosition = pos;
-    mWorldPosition = Misc::WorldPosition(pos.asVec3());
+    mWorldPosition = Measures::WorldPosition(Convert::toGlm(pos.asVec3()));
 }
 
-void RefData::setWorldPosition(const Misc::WorldPosition& position) {
+void RefData::setWorldPosition(const Measures::WorldPosition& position) {
     mChanged = true;
     mWorldPosition = position;
-    const osg::Vec3f narrowed = position.narrowed();
+    const osg::Vec3f narrowed = Convert::toOsg(position.narrowed());
     mPosition.pos[0] = narrowed.x();
     mPosition.pos[1] = narrowed.y();
     mPosition.pos[2] = narrowed.z();

@@ -7,7 +7,7 @@
 
 #include <vulkan/vulkan_core.h>
 
-#include <components/rtx/image/textureformat.hpp>
+#include <components/pixels/textureformat.hpp>
 #include <components/rtx/renderer/memoryprices.hpp>
 #include <components/rtx/scene/mesh.hpp>
 #include <components/rtxvulkan/device/bringup/formats.hpp>
@@ -24,17 +24,17 @@
 #include <components/rtxvulkan/scene/bottomlevelstore.hpp>
 #include <components/rtxvulkan/scene/structurebuild.hpp>
 
-namespace Rtx {
-MemoryPrices priceMemory(const Device& device) {
+namespace RtxVulkan {
+Rtx::MemoryPrices priceMemory(const Device& device) {
     // What the card states of itself was asked once, where it was chosen (`PhysicalDevice`).
     const DeviceProperties& card = device.getLogical().getPhysicalDevice().getProperties();
-    MemoryPrices prices;
+    Rtx::MemoryPrices prices;
 
     const VkPhysicalDeviceMemoryProperties& memory = card.mMemory;
     for (std::uint32_t type = 0; type < memory.memoryTypeCount; ++type) {
         const VkMemoryType& kind = memory.memoryTypes[type];
         prices.mKinds.push_back(
-            MemoryKind{
+            Rtx::MemoryKind{
                 .mHeap = kind.heapIndex,
                 .mHeapBytes = memory.memoryHeaps[kind.heapIndex].size,
                 .mOnDevice = (kind.propertyFlags & VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT) != 0,
@@ -50,7 +50,7 @@ MemoryPrices priceMemory(const Device& device) {
         = Buffer::requirementsFor(device.getLogical(), sContentBlockBytes, sStructureStorageUsage).memoryTypeBits;
 
     const std::uint32_t sideMost = device.getLogical().getPhysicalDevice().getTextureSide();
-    for (const TextureFormat format : sPricedFormats) {
+    for (const Pixels::TextureFormat format : Rtx::sPricedFormats) {
         for (std::uint32_t side = 1; side <= sideMost; side *= 2) {
             const VkMemoryRequirements asked = Image::requirementsFor(
                 device.getLogical(),
@@ -58,13 +58,13 @@ MemoryPrices priceMemory(const Device& device) {
                     .mHeight = side,
                     .mFormat = toVulkanFormat(format),
                     .mUsage = sUploadedTextureUsage,
-                    .mMipLevels = chainLevels(side) }
+                    .mMipLevels = Rtx::chainLevels(side) }
             );
             prices.mTextures.push_back(
-                TexturePrice{ .mFormat = format,
+                Rtx::TexturePrice{ .mFormat = format,
                     .mSide = side,
-                    .mLevels = chainLevels(side),
-                    .mTexelBytes = chainTexelBytes(format, side),
+                    .mLevels = Rtx::chainLevels(side),
+                    .mTexelBytes = Rtx::chainTexelBytes(format, side),
                     .mBytes = asked.size,
                     .mAlignment = asked.alignment,
                     .mKinds = asked.memoryTypeBits }
@@ -72,27 +72,28 @@ MemoryPrices priceMemory(const Device& device) {
         }
     }
 
-    for (const std::uint32_t triangles : sPricedTriangles) {
+    for (const std::uint32_t triangles : Rtx::sPricedTriangles) {
         // Two vertices and one more a triangle, as a strip shares them: a mesh's corners are shared by about two
         // triangles each, and the driver sizes by the triangles.
-        MeshRange mesh;
+        Rtx::MeshRange mesh;
         mesh.mVertices.mCount = triangles + 2;
         mesh.mIndices.mCount = 3 * triangles;
         const VkAccelerationStructureGeometryKHR geometry = describeTriangles(mesh, 0, 0);
         const StructureSizes sizes
             = sizesOf(device, describeBottomLevelBuild(geometry, StructureMotion::Still), triangles);
         prices.mStructures.push_back(
-            StructurePrice{ .mTriangles = triangles, .mBytes = sizes.mStructure, .mScratchBytes = sizes.mBuildScratch }
+            Rtx::StructurePrice{
+                .mTriangles = triangles, .mBytes = sizes.mStructure, .mScratchBytes = sizes.mBuildScratch }
         );
     }
     return prices;
 }
 
-std::vector<CopyRate> measureCopies(Device& device) {
+std::vector<Rtx::CopyRate> measureCopies(Device& device) {
     const VkPhysicalDeviceLimits& limits
         = device.getLogical().getPhysicalDevice().getProperties().mProperties2.properties.limits;
     const std::uint32_t bits = device.getLogical().getPhysicalDevice().getTimestampBits();
-    std::vector<CopyRate> rates;
+    std::vector<Rtx::CopyRate> rates;
     if (bits == 0 || limits.timestampPeriod <= 0.0f) {
         return rates;
     }
@@ -108,16 +109,17 @@ std::vector<CopyRate> measureCopies(Device& device) {
     };
     const QueryPool clock = QueryPool::make(device.getGraveyard(), vkCreateQueryPool, timed, "vkCreateQueryPool");
 
-    for (const std::uint32_t side : sCopiedSides) {
-        const std::uint32_t levels = chainLevels(side);
+    for (const std::uint32_t side : Rtx::sCopiedSides) {
+        const std::uint32_t levels = Rtx::chainLevels(side);
         const ImageDescription chain{ .mWidth = side,
             .mHeight = side,
-            .mFormat = toVulkanFormat(TextureFormat::Bc7Srgb),
+            .mFormat = toVulkanFormat(Pixels::TextureFormat::Bc7Srgb),
             .mUsage = sUploadedTextureUsage,
             .mMipLevels = levels };
-        const std::uint64_t chainBytes = chainTexelBytes(TextureFormat::Bc7Srgb, side);
+        const std::uint64_t chainBytes = Rtx::chainTexelBytes(Pixels::TextureFormat::Bc7Srgb, side);
         // Four at least, so a side whose chain is most of the run is still more than one copy.
-        const auto copies = static_cast<std::uint32_t>(std::clamp<std::uint64_t>(sCopiedBytes / chainBytes, 4, 2048));
+        const auto copies
+            = static_cast<std::uint32_t>(std::clamp<std::uint64_t>(Rtx::sCopiedBytes / chainBytes, 4, 2048));
 
         const Image source(MemoryUse::Essential, device.getMakers(), chain, "copied chain");
         std::vector<Image> into;
@@ -177,7 +179,7 @@ std::vector<CopyRate> measureCopies(Device& device) {
         );
         const std::uint64_t ticks = ((stamps[1] & mask) - (stamps[0] & mask)) & mask;
         rates.push_back(
-            CopyRate{ .mSide = side,
+            Rtx::CopyRate{ .mSide = side,
                 .mCopies = copies,
                 .mBytes = chainBytes * copies,
                 .mMs = static_cast<double>(ticks) * static_cast<double>(limits.timestampPeriod) / 1.0e6 }
@@ -185,4 +187,4 @@ std::vector<CopyRate> measureCopies(Device& device) {
     }
     return rates;
 }
-} // namespace Rtx
+} // namespace RtxVulkan

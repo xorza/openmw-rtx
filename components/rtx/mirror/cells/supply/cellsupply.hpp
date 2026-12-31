@@ -6,11 +6,11 @@
 #include <optional>
 #include <vector>
 
-#include <components/misc/monitor.hpp>
 #include <components/platform/thread.hpp>
 #include <components/rtx/mirror/cells/read/cellworld.hpp>
 #include <components/rtx/mirror/cells/read/readermemory.hpp>
-#include <components/rtx/threads/ownedby.hpp>
+#include <components/threads/monitor.hpp>
+#include <components/threads/ownedby.hpp>
 
 #include "cellreturns.hpp"
 #include "celltable.hpp"
@@ -106,14 +106,14 @@ private:
 
     /// Which thread `mReturning` belongs to. The frame's, and `mOnFrame.check()` is what says so at each of the
     /// calls that touch it.
-    OwnedBy mOnFrame;
+    Threads::OwnedBy mOnFrame;
 
     /// What the frame is collecting to hand back.
     CellReturns mReturning;
 
     /// The lock between the frame and the reader, and the two waits across it. It guards the
     /// three below and nothing else.
-    Misc::Monitor mMonitor;
+    Threads::Monitor mMonitor;
 
     CellTable mTable;
 

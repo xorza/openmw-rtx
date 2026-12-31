@@ -7,7 +7,7 @@
 #include <components/rtxvulkan/pipeline/graphicspipeline.hpp>
 #include <components/rtxvulkan/shaders/shared/line.h>
 
-namespace Rtx {
+namespace RtxVulkan {
 class Device;
 class GpuTimer;
 class Image;
@@ -58,4 +58,4 @@ private:
     GraphicsPipeline<Shaders::LineConstants> mLines;
     GraphicsPipeline<Shaders::LineConstants> mTriangles;
 };
-} // namespace Rtx
+} // namespace RtxVulkan

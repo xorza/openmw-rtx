@@ -7,11 +7,11 @@
 
 #include <gtest/gtest.h>
 
-#include <osg/Vec4f>
+#include <glm/vec4.hpp>
 
 #include <apps/components_tests/rtx/support/geometry.hpp>
-#include <components/rtx/common/holdtier.hpp>
-#include <components/rtx/common/index.hpp>
+#include <components/rtx/base/holdtier.hpp>
+#include <components/rtx/base/index.hpp>
 #include <components/rtx/scene/levelasks.hpp>
 #include <components/rtx/scene/material.hpp>
 #include <components/rtx/scene/materialtable.hpp>
@@ -119,7 +119,7 @@ TEST(RtxTextureAsksTest, aTextureIsWantedFromTheFinestLevelItsReadersAsk) {
 
     // A transform that lays twice the texture each way stretches its area by 4: an offset of 11, level 13.
     Material stretched = scene.materials().getRows()[material];
-    stretched.mUnitTransforms[0] = osg::Vec4f(2.0f, 2.0f, 0.0f, 0.0f);
+    stretched.mUnitTransforms[0] = glm::vec4(2.0f, 2.0f, 0.0f, 0.0f);
     scene.setMaterial(material, stretched);
     EXPECT_EQ(textures.getWant(first), 13u);
 
@@ -205,7 +205,7 @@ TEST(RtxTextureAsksTest, aMaterialsFramesAreHeldAtItsTierAndAskedAsTheMapTheyTur
     // A transform that stretches the unit's area by 4 moves each frame read through it one level, and the
     // sheet none.
     Material stretched = scene.materials().getRows()[material];
-    stretched.mUnitTransforms[0] = osg::Vec4f(2.0f, 2.0f, 0.0f, 0.0f);
+    stretched.mUnitTransforms[0] = glm::vec4(2.0f, 2.0f, 0.0f, 0.0f);
     scene.setMaterial(material, stretched);
     EXPECT_EQ(textures.getWant(next), 13u);
     EXPECT_EQ(textures.getWant(last), 11u);
@@ -213,7 +213,7 @@ TEST(RtxTextureAsksTest, aMaterialsFramesAreHeldAtItsTierAndAskedAsTheMapTheyTur
 
     // A transform that scrolls stretches nothing: no frame's level moves.
     Material scrolled = stretched;
-    scrolled.mUnitTransforms[0] = osg::Vec4f(2.0f, 2.0f, 0.25f, 0.5f);
+    scrolled.mUnitTransforms[0] = glm::vec4(2.0f, 2.0f, 0.25f, 0.5f);
     scene.setMaterial(material, scrolled);
     EXPECT_EQ(textures.getWant(next), 13u);
     EXPECT_EQ(textures.getWant(last), 11u);

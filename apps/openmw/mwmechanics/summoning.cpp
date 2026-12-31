@@ -14,7 +14,7 @@
 #include <components/esm/refid.hpp>
 #include <components/esm3/loadmgef.hpp>
 #include <components/esm3/loadstat.hpp>
-#include <components/misc/resourcehelpers.hpp>
+#include <components/resource/resourcehelpers.hpp>
 
 #include "aifollow.hpp"
 #include "creaturestats.hpp"
@@ -127,9 +127,7 @@ ESM::RefNum summonCreature(ESM::RefId effectId, const MWWorld::Ptr& summoner) {
                 const ESM::Static* fx
                     = world->getStore().get<ESM::Static>().search(ESM::RefId::stringRefId("VFX_Summon_Start"));
                 if (fx) {
-                    anim->addEffect(
-                        Misc::ResourceHelpers::correctMeshPath(fx->mModel.getNormalized()).value(), "", false
-                    );
+                    anim->addEffect(Resource::correctMeshPath(fx->mModel.getNormalized()).value(), "", false);
                 }
             }
         } catch (std::exception& e) {

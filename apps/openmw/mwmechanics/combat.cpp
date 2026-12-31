@@ -16,11 +16,11 @@
 #include <apps/openmw/mwworld/esmstore.hpp>
 #include <apps/openmw/mwworld/globals.hpp>
 #include <apps/openmw/mwworld/inventorystore.hpp>
+#include <components/common/random/rng.hpp>
 #include <components/esm3/loadcrea.hpp>
 #include <components/esm3/loadench.hpp>
 #include <components/esm3/loadmgef.hpp>
 #include <components/esm3/loadsoun.hpp>
-#include <components/misc/rng.hpp>
 #include <components/sceneutil/positionattitudetransform.hpp>
 #include <components/settings/values.hpp>
 
@@ -147,7 +147,7 @@ bool blockMeleeAttack(
         = std::clamp(static_cast<std::int32_t>(blockerTerm - attackerTerm), iBlockMinChance, iBlockMaxChance);
 
     auto& prng = MWBase::Environment::get().getWorld()->getPrng();
-    if (Misc::Rng::roll0to99(prng) < x) {
+    if (Common::Rng::roll0to99(prng) < x) {
         MWBase::SoundManager* sndMgr = MWBase::Environment::get().getSoundManager();
         const ESM::RefId skill = shield->getClass().getEquipmentSkill(*shield);
         if (skill == ESM::Skill::LightArmor) {
@@ -266,7 +266,8 @@ void projectileHit(
 
         auto skillValue = static_cast<std::int32_t>(attacker.getClass().getSkill(attacker, weaponSkill));
 
-        if (static_cast<float>(Misc::Rng::roll0to99(world->getPrng())) >= getHitChance(attacker, victim, skillValue)) {
+        if (static_cast<float>(Common::Rng::roll0to99(world->getPrng()))
+            >= getHitChance(attacker, victim, skillValue)) {
             MWBase::Environment::get().getLuaManager()->onHit(
                 attacker, victim, weapon, projectile, 0, attackStrength, attackWindUp, damage, false, hitPosition,
                 false, MWMechanics::DamageSourceType::Ranged
@@ -399,7 +400,7 @@ void applyElementalShields(const MWWorld::Ptr& attacker, const MWWorld::Ptr& vic
 
         saveTerm *= 1.25f * normalisedFatigue;
 
-        float x = std::max(0.f, saveTerm - static_cast<float>(Misc::Rng::roll0to99(prng)));
+        float x = std::max(0.f, saveTerm - static_cast<float>(Common::Rng::roll0to99(prng)));
 
         ESM::RefId element = ESM::MagicEffect::FireDamage;
         if (elementalShieldEffect == ESM::MagicEffect::LightningShield) {
@@ -541,7 +542,7 @@ void getHandToHandDamage(
     } else if (!healthdmg) {
         static const std::array<ESM::RefId, 2> sounds
             = { ESM::RefId::stringRefId("Hand To Hand Hit"), ESM::RefId::stringRefId("Hand To Hand Hit 2") };
-        sndMgr->playSound3D(victim, sounds[Misc::Rng::rollDice(sounds.size(), prng)], 1.0f, 1.0f);
+        sndMgr->playSound3D(victim, sounds[Common::Rng::rollDice(sounds.size(), prng)], 1.0f, 1.0f);
     }
 }
 
@@ -782,9 +783,9 @@ std::pair<MWWorld::Ptr, osg::Vec3f> getHitContact(const MWWorld::Ptr& actor, flo
 
         hitPos = resultPos + dirToActor * world->getHalfExtents(result).y();
         // -25% to 25% of width
-        float xOffset = Misc::Rng::deviate(0.f, 0.25f, world->getPrng());
+        float xOffset = Common::Rng::deviate(0.f, 0.25f, world->getPrng());
         // 20% to 100% of height
-        float zOffset = Misc::Rng::deviate(0.6f, 0.4f, world->getPrng());
+        float zOffset = Common::Rng::deviate(0.6f, 0.4f, world->getPrng());
         hitPos.x() += world->getHalfExtents(result).x() * 2.f * xOffset;
         hitPos.z() += world->getHalfExtents(result).z() * 2.f * zOffset;
     }

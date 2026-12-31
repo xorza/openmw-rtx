@@ -4,14 +4,14 @@
 #include <gtest/gtest.h>
 
 #include <apps/rtxtool/model/skycrossing.hpp>
-#include <components/rtx/world/weather.hpp>
+#include <components/sky/weather.hpp>
 
 namespace RtxTool {
 namespace {
-constexpr Rtx::Weather sClear = Rtx::Weather::Clear;
-constexpr Rtx::Weather sCloudy = Rtx::Weather::Cloudy;
-constexpr Rtx::Weather sRain = Rtx::Weather::Rain;
-constexpr Rtx::Weather sSnow = Rtx::Weather::Snow;
+constexpr Sky::Weather sClear = Sky::Weather::Clear;
+constexpr Sky::Weather sCloudy = Sky::Weather::Cloudy;
+constexpr Sky::Weather sRain = Sky::Weather::Rain;
+constexpr Sky::Weather sSnow = Sky::Weather::Snow;
 
 /// **A press during a crossing turns it at once, and the weather that shows most keeps its
 /// share.** The sky shows `1 - c` of the one it leaves and `c` of the one it goes to.
@@ -117,7 +117,7 @@ TEST(RtxSkyCrossingTest, aCrossingRunsAtTheClocksSpeedAndLandsWhereItWent) {
 /// Cloudy is Rain and one on from Rain is Clear; one back from Clear is Rain. A weather the
 /// list does not hold, Snow, is before its first going on and after its last going back.
 TEST(RtxSkyCrossingTest, aKeyStepsFromTheLastWeatherAskedFor) {
-    const std::array<Rtx::Weather, 3> rolled{ sClear, sCloudy, sRain };
+    const std::array<Sky::Weather, 3> rolled{ sClear, sCloudy, sRain };
 
     const SkyCrossing cloudy(sCloudy, sCloudy, 0.0f);
     EXPECT_EQ(cloudy.stepAmong(rolled, 1), 2u);

@@ -39,7 +39,7 @@ struct AutoMapRules {
 /// Appends to `into` every file the loaders may lead `diffuse`, a diffuse map's file name, to under
 /// `rules`, whether or not one stands there: the files the maps attached beside it depend on. That
 /// includes the normal map an Oblivion model's loader looks for whatever `rules` say
-/// (`Misc::ResourceHelpers::getAutoNormalMapNameForTES4`).
+/// (`Resource::getAutoNormalMapNameForTES4`).
 void appendCompanionPaths(const AutoMapRules& rules, std::string_view diffuse, std::vector<std::string>& into);
 
 /// Runs `adjust` on the geometry a skinned or morphed `drawable` is drawn from, and sets that

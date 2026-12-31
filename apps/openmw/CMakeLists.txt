@@ -245,6 +245,7 @@ target_sources(
                 mwgui/enchantingdialog.hpp
                 mwgui/exposedwindow.hpp
                 mwgui/formatting.hpp
+                mwgui/frameratelimiter.hpp
                 mwgui/hud.hpp
                 mwgui/inventoryitemmodel.hpp
                 mwgui/inventorytabsoverlay.hpp
@@ -567,6 +568,7 @@ target_sources(
                 mwmechanics/obstacle.hpp
                 mwmechanics/pathfinding.hpp
                 mwmechanics/pathgrid.hpp
+                mwmechanics/pathgridutils.hpp
                 mwmechanics/pickpocket.hpp
                 mwmechanics/recharge.hpp
                 mwmechanics/repair.hpp
@@ -582,6 +584,7 @@ target_sources(
                 mwmechanics/stat.hpp
                 mwmechanics/steering.hpp
                 mwmechanics/summoning.hpp
+                mwmechanics/timer.hpp
                 mwmechanics/typedaipackage.hpp
                 mwmechanics/weaponpriority.hpp
                 mwmechanics/weapontype.hpp
@@ -612,6 +615,8 @@ target_sources(
                 mwphysics/actor.hpp
                 mwphysics/actorconvexcallback.hpp
                 mwphysics/actorshape.hpp
+                mwphysics/barrier.hpp
+                mwphysics/budgetmeasurement.hpp
                 mwphysics/closestnotmerayresultcallback.hpp
                 mwphysics/collisiontype.hpp
                 mwphysics/constants.hpp
@@ -733,6 +738,7 @@ target_sources(
                 mwrender/groundcoverdensity.hpp
                 mwrender/landmanager.hpp
                 mwrender/localmap.hpp
+                mwrender/loopclock.hpp
                 mwrender/luminancecalculator.hpp
                 mwrender/mapoverlay.hpp
                 mwrender/navmesh.hpp
@@ -839,6 +845,7 @@ target_sources(
     PRIVATE
         mwsound/ffmpegdecoder.cpp
         mwsound/headcache.cpp
+        mwsound/idlepriority.cpp
         mwsound/loudness.cpp
         mwsound/movieaudiofactory.cpp
         mwsound/openaloutput.cpp
@@ -853,8 +860,10 @@ target_sources(
                 mwsound/constants.hpp
                 mwsound/ffmpegdecoder.hpp
                 mwsound/headcache.hpp
+                mwsound/idlepriority.hpp
                 mwsound/loudness.hpp
                 mwsound/movieaudiofactory.hpp
+                mwsound/objectpool.hpp
                 mwsound/openaloutput.hpp
                 mwsound/regionsoundselector.hpp
                 mwsound/sound.hpp
@@ -1002,9 +1011,45 @@ target_sources(
                 mwworld/spellcaststate.hpp
                 mwworld/store.hpp
                 mwworld/timestamp.hpp
+                mwworld/tuplehelpers.hpp
+                mwworld/tuplemeta.hpp
                 mwworld/weather.hpp
                 mwworld/worldimp.hpp
                 mwworld/worldmodel.hpp
+)
+
+# Of the ray tracer, nothing but the choices the settings window offers.
+set(game_depends
+    openmw-common-bytes
+    openmw-common-containers
+    openmw-common-language
+    openmw-common-math
+    openmw-common-random
+    openmw-common-text
+    openmw-platform
+    openmw-threads
+    openmw-measures
+    openmw-framing
+    openmw-version
+    openmw-debug
+    openmw-fallback
+    openmw-files
+    openmw-loadinglistener
+    openmw-vfs
+    openmw-crash-notes
+    openmw-crashcatcher
+    openmw-startup
+    openmw-contentstore
+    openmw-components
+    openmw-nav-types
+    openmw-nav-tile
+    openmw-nav-scene
+    openmw-nav-store
+    openmw-nav-mesh
+    openmw-nav
+    openmw-nav-debugdraw
+    openmw-sky
+    openmw-upscaling
 )
 
 # `PUBLIC`: `mwsound/ffmpegdecoder.hpp` names FFmpeg's types, and the game's headers OpenSceneGraph's,
@@ -1026,33 +1071,10 @@ target_link_libraries(
         SDL3::SDL3
         osg-ffmpeg-videoplayer
         oics
-        openmw-components
-        openmw-nav-types
-        openmw-nav-tile
-        openmw-nav-scene
-        openmw-nav-store
-        openmw-nav-mesh
-        openmw-nav
-        openmw-nav-debugdraw
-        openmw-sky
-        openmw-rtx-options
+        ${game_depends}
         Threads::Threads
 )
-# The navigator, and nothing of the ray tracer but the choices the settings window offers.
-openmw_record_library(
-    openmw-lib
-    apps/openmw
-    openmw-components
-    openmw-nav-types
-    openmw-nav-tile
-    openmw-nav-scene
-    openmw-nav-store
-    openmw-nav-mesh
-    openmw-nav
-    openmw-nav-debugdraw
-    openmw-sky
-    openmw-rtx-options
-)
+openmw_record_library(openmw-lib apps/openmw upstream ${game_depends})
 
 add_subdirectory(mwrender/rtx)
 

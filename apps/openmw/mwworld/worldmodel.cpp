@@ -342,7 +342,7 @@ CellStore* WorldModel::findCell(std::string_view name, bool forceLoad) const {
             }
         }
 
-        if (Misc::StringUtils::ciEqual(resolvedName, name)) {
+        if (Common::ciEqual(resolvedName, name)) {
             cell = &(*it);
             break;
         }

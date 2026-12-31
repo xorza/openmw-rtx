@@ -9,9 +9,9 @@
 #include <glm/ext/vector_float3.hpp>
 #include <glm/ext/vector_float4.hpp>
 
-#include <components/misc/color.hpp>
-#include <components/misc/endianness.hpp>
+#include <components/common/bytes/endianness.hpp>
 
+#include "color.hpp"
 #include "luastate.hpp"
 #include "utilpackage.hpp"
 
@@ -49,7 +49,7 @@ void appendType(BinaryData& out, SerializedType type) {
 
 template <typename T>
 void appendValue(BinaryData& out, T v) {
-    v = Misc::toLittleEndian(v);
+    v = Common::toLittleEndian(v);
     out.append(reinterpret_cast<const char*>(&v), sizeof(v));
 }
 
@@ -63,7 +63,7 @@ T getValue(std::string_view& binaryData) {
     // NOLINTNEXTLINE(bugprone-suspicious-stringview-data-usage)
     std::memcpy(&v, binaryData.data(), sizeof(T));
     binaryData = binaryData.substr(sizeof(T));
-    return Misc::fromLittleEndian(v);
+    return Common::fromLittleEndian(v);
 }
 
 void appendString(BinaryData& out, std::string_view str) {
@@ -98,8 +98,8 @@ void UserdataSerializer::append(BinaryData& out, std::string_view typeName, cons
 
 void UserdataSerializer::appendRefNum(BinaryData& out, ESM::RefNum refnum) {
     static_assert(sizeof(ESM::RefNum) == 8);
-    refnum.mIndex = Misc::toLittleEndian(refnum.mIndex);
-    refnum.mContentFile = Misc::toLittleEndian(refnum.mContentFile);
+    refnum.mIndex = Common::toLittleEndian(refnum.mIndex);
+    refnum.mContentFile = Common::toLittleEndian(refnum.mContentFile);
     append(out, sRefNumTypeName, &refnum, sizeof(ESM::RefNum));
 }
 
@@ -126,8 +126,8 @@ ESM::RefNum UserdataSerializer::loadRefNum(std::string_view data) {
     }
     ESM::RefNum refnum;
     std::memcpy(&refnum, data.data(), sizeof(ESM::RefNum));
-    refnum.mIndex = Misc::fromLittleEndian(refnum.mIndex);
-    refnum.mContentFile = Misc::fromLittleEndian(refnum.mContentFile);
+    refnum.mIndex = Common::fromLittleEndian(refnum.mIndex);
+    refnum.mContentFile = Common::fromLittleEndian(refnum.mContentFile);
     return refnum;
 }
 
@@ -182,9 +182,9 @@ void serializeUserdata(BinaryData& out, const sol::userdata& data, const Userdat
         appendValue<double>(out, v.w);
         return;
     }
-    if (data.is<Misc::Color>()) {
+    if (data.is<LuaUtil::Color>()) {
         appendType(out, SerializedType::COLOR);
-        Misc::Color v = data.as<Misc::Color>();
+        LuaUtil::Color v = data.as<LuaUtil::Color>();
         appendValue<float>(out, v.r());
         appendValue<float>(out, v.g());
         appendValue<float>(out, v.b());
@@ -345,7 +345,7 @@ void deserializeImpl(
             auto g = getValue<float>(binaryData);
             auto b = getValue<float>(binaryData);
             auto a = getValue<float>(binaryData);
-            sol::stack::push<Misc::Color>(lua, Misc::Color(r, g, b, a));
+            sol::stack::push<LuaUtil::Color>(lua, LuaUtil::Color(r, g, b, a));
             return;
         }
     }

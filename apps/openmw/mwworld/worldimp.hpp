@@ -5,14 +5,15 @@
 #include <cstdint>
 #include <memory>
 
+#include <osg/Vec3d>
 #include <osg/ref_ptr>
 
 #include <apps/openmw/mwbase/world.hpp>
 #include <apps/openmw/mwphysics/raycasting.hpp>
+#include <components/common/random/rng.hpp>
 #include <components/debug/debuglog.hpp>
+#include <components/debug/framestats.hpp>
 #include <components/esm3/readerscache.hpp>
-#include <components/misc/framestats.hpp>
-#include <components/misc/rng.hpp>
 #include <components/settings/settings.hpp>
 #include <components/vfs/pathutil.hpp>
 
@@ -89,7 +90,7 @@ private:
     GroundcoverStore mGroundcoverStore;
     LocalScripts mLocalScripts;
     MWWorld::Globals mGlobalVariables;
-    Misc::Rng::Generator mPrng;
+    Common::Rng::Generator mPrng;
     WorldModel mWorldModel;
     std::vector<ESM::GameFormat> mGameFormats; // the game formats of esm files
 
@@ -176,7 +177,7 @@ private:
     Ptr moveObject(
         const Ptr& ptr,
         CellStore* newCell,
-        const Misc::WorldPosition& position,
+        const Measures::WorldPosition& position,
         bool movePhysics,
         bool keepActive,
         MoveKind kind
@@ -198,9 +199,9 @@ private:
 
     void doPhysics(
         float duration,
-        Misc::FrameClock::time_point statsEpoch,
+        Debug::FrameClock::time_point statsEpoch,
         std::uint32_t frameNumber,
-        Misc::FrameStats& stats
+        Debug::FrameStats& stats
     );
     ///< Run physics simulation and modify \a world accordingly.
 
@@ -452,7 +453,7 @@ public:
 
     MWWorld::Ptr moveObject(
         const Ptr& ptr,
-        const Misc::WorldPosition& position,
+        const Measures::WorldPosition& position,
         bool movePhysics = true,
         bool moveToActive = false
     ) override;
@@ -461,7 +462,7 @@ public:
     MWWorld::Ptr moveObject(
         const Ptr& ptr,
         CellStore* newCell,
-        const Misc::WorldPosition& position,
+        const Measures::WorldPosition& position,
         bool movePhysics = true,
         bool keepActive = false
     ) override;
@@ -533,9 +534,9 @@ public:
     void updatePhysics(
         float duration,
         bool paused,
-        Misc::FrameClock::time_point statsEpoch,
+        Debug::FrameClock::time_point statsEpoch,
         std::uint32_t frameNumber,
-        Misc::FrameStats& stats
+        Debug::FrameStats& stats
     );
 
     void updateFocusObject();
@@ -826,11 +827,11 @@ public:
 
     bool isAreaOccupiedByOtherActor(const MWWorld::ConstPtr& actor, const osg::Vec3f& position) const override;
 
-    void reportStats(std::uint32_t frameNumber, Misc::FrameStats& stats) const override;
+    void reportStats(std::uint32_t frameNumber, Debug::FrameStats& stats) const override;
 
     std::vector<MWWorld::Ptr> getAll(const ESM::RefId& id) override;
 
-    Misc::Rng::Generator& getPrng() override;
+    Common::Rng::Generator& getPrng() override;
 
     MWRender::RenderingManager* getRenderingManager() override { return mRendering.get(); }
 

@@ -1,17 +1,17 @@
 #ifndef OPENMW_COMPONENTS_RTXVULKAN_SHADERS_SHARED_TRACECONSTANTS_H
 #define OPENMW_COMPONENTS_RTXVULKAN_SHADERS_SHARED_TRACECONSTANTS_H
 
-#include <components/rtx/shaders/hosttypes.h>
 #include <components/rtx/shaders/portable.h>
 
 #include "fields.h"
+#include "hosttypes.h"
 
 // What the trace's kernels are built from beside their shaders: the specialization constants, the
 // workgroup and its tile lists, the bound on a walk, and what an instance's shader-table offset
 // says. Included verbatim by both sides, for the reason `visibility.h` is.
 
 #ifdef RTX_HOST
-namespace Rtx::Shaders {
+namespace RtxVulkan::Shaders {
 #endif
 
 /// The trace's specialization constants, by `constant_id`: the frame's tuple, which every kernel

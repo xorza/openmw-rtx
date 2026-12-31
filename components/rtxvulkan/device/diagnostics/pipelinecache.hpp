@@ -10,12 +10,12 @@
 
 #include <volk.h>
 
-#include <components/misc/bytebuffer.hpp>
-#include <components/misc/digestwords.hpp>
-#include <components/misc/result.hpp>
+#include <components/common/bytes/bytebuffer.hpp>
+#include <components/common/hash/digestwords.hpp>
+#include <components/common/language/result.hpp>
 #include <components/rtxvulkan/device/lifetime/owned.hpp>
 
-namespace Rtx {
+namespace RtxVulkan {
 /// Where a pipeline cache is kept.
 struct PipelineCacheSpec {
     /// The directory the file goes in, made if it is not there. Empty keeps no cache at all, file
@@ -46,7 +46,7 @@ public:
         VkDevice device,
         const VkPhysicalDeviceProperties& properties,
         const PipelineCacheSpec& spec,
-        const Misc::DigestWords& shaders
+        const DigestWords& shaders
     );
     ~PipelineCache();
 
@@ -72,7 +72,7 @@ public:
     /// `VK_INCOMPLETE` with as much as fits, which the specification makes a valid cache of the pipelines it
     /// holds: asked again `sReadTries` times for the whole, and the last short one kept where none came whole,
     /// since the start's save runs while the tuples still compile and once dropped it there. Public for its test.
-    static std::optional<Misc::ByteBuffer> readBlob(const BlobRead& read);
+    static std::optional<ByteBuffer> readBlob(const BlobRead& read);
 
     /// The most a blob may hold before a run throws it away — a backstop, not the eviction. Well
     /// clear of the largest live set, since a cap that trips on a working cache drops it every run.
@@ -90,8 +90,8 @@ public:
     /// A cache file as `read` took it: its bytes, the blob all of them past the header, and the blob's
     /// digest, which the read checked against the header's.
     struct Stored {
-        Misc::ByteBuffer mFile;
-        Misc::DigestWords mDigest{};
+        ByteBuffer mFile;
+        DigestWords mDigest{};
 
         /// Nothing where there was no file.
         std::span<const std::byte> getBlob() const;
@@ -123,6 +123,6 @@ private:
     /// What was loaded or last written, by length and digest so a run that compiled nothing new
     /// rewrites nothing. Not the blob: tens of megabytes held all session for one comparison.
     std::size_t mKeptBytes = 0;
-    Misc::DigestWords mKeptDigest{};
+    DigestWords mKeptDigest{};
 };
-} // namespace Rtx
+} // namespace RtxVulkan

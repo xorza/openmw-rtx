@@ -12,9 +12,9 @@
 #include <apps/openmw/mwbase/soundmanager.hpp>
 #include <apps/openmw/mwrender/skystate.hpp>
 #include <apps/openmw/mwrender/skyutil.hpp>
+#include <components/common/random/rng.hpp>
 #include <components/esm/refid.hpp>
 #include <components/fallback/fallback.hpp>
-#include <components/misc/rng.hpp>
 #include <components/sky/timeofday.hpp>
 #include <components/vfs/pathutil.hpp>
 
@@ -169,7 +169,7 @@ public:
 /// wind starts. **No step on a paused frame**, as `Weather::calculateThunder` strikes none:
 /// `WeatherManager::update` keeps nothing a paused frame computes, so the draw would only use up the world's
 /// generator, which a save keeps, and shake the paused sky.
-float windSpeedAfter(const Weather& weather, float currentSpeed, bool paused, Misc::Rng::Generator& prng);
+float windSpeedAfter(const Weather& weather, float currentSpeed, bool paused, Common::Rng::Generator& prng);
 
 class WeatherStore;
 

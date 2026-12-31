@@ -2,7 +2,7 @@
 
 #include <components/rtxvulkan/device/memory/memory.hpp>
 
-namespace Rtx {
+namespace RtxVulkan {
 namespace {
 /// **Under pressure the frame's own memory goes last**: the content arena stands below the frame's and
 /// essential memory, which stand at the half the library gives every block outside a pool, so a target with an
@@ -14,4 +14,4 @@ TEST(RtxMemoryPriorityTest, essentialMemoryStandsAboveContent) {
     EXPECT_EQ(memoryPriorityOf(MemoryUse::Content), 0.25f);
 }
 } // namespace
-} // namespace Rtx
+} // namespace RtxVulkan

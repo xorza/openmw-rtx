@@ -22,13 +22,9 @@ namespace TestingOpenMW {
 /// The tree's root, the build's own.
 const std::filesystem::path& sourceRoot();
 
-/// Whether `path`, from the tree's root, is of a folder of the fork's that is part of `openmw-components`, whose other
-/// folders are upstream's.
-bool isPartOfComponents(std::string_view path);
-
-/// **Every folder of the fork's own C++**, none inside another: the library graph's but the game's, and what stands
-/// inside `openmw-components` or beside the graph. A folder that holds libraries is named whole, so that one of its
-/// own that is no library's is read too. Upstream's code is not brought in line with the fork's conventions.
+/// **Every folder of the fork's own C++**, none inside another: those of the libraries the graph says are the fork's,
+/// and what stands beside the graph. A folder that holds libraries is named whole, so that one of its own that is no
+/// library's is read too. Upstream's code is not brought in line with the fork's conventions.
 std::vector<std::filesystem::path> forkFolders();
 
 /// `path` with forward slashes and as UTF-8, as a tree path is written in a list.
@@ -107,16 +103,17 @@ void PrintTo(const LineRule& rule, std::ostream* out);
 /// A rule's name, which its test is told apart by.
 std::string nameOfRule(const ::testing::TestParamInfo<LineRule>& info);
 
-/// A library of the graph: its target, its folder from the tree's root, or nothing where nothing holds its includes,
-/// and the targets it depends on.
+/// A library of the graph: its target, its folder from the tree's root, or nothing for `openmw-components`, whether the
+/// folder is upstream's, and the targets it depends on.
 struct Library {
     std::string mTarget;
     std::string mFolder;
+    bool mIsUpstream = false;
     std::vector<std::string> mDepends;
 };
 
-/// The graph as CMake wrote it (`cmake/Libraries.cmake`), a line a library: its target, its folder, its
-/// archive, and what it depends on.
+/// The graph as CMake wrote it (`cmake/Libraries.cmake`), a line a library: its target, its folder, whose
+/// code it holds, its archive, and what it depends on.
 std::vector<Library> readLibraries();
 
 /// The tests that read the tree, which a suite of them shares.

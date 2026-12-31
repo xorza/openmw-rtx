@@ -9,10 +9,10 @@
 #include <string_view>
 #include <vector>
 
-#include <osg/Vec2i>
+#include <glm/vec2.hpp>
 
-#include <components/misc/worldposition.hpp>
-#include <components/rtx/world/weather.hpp>
+#include <components/measures/worldposition.hpp>
+#include <components/sky/weather.hpp>
 
 #include "benchrun.hpp"
 #include "camerapath.hpp"
@@ -22,7 +22,7 @@
 namespace RtxTool {
 /// One exterior cell the content gives land, and the highest its ground stands.
 struct LandCell {
-    osg::Vec2i mCell;
+    glm::ivec2 mCell;
     float mHighest = 0.0f;
 };
 
@@ -48,7 +48,7 @@ struct WorldMap {
     /// finds no place in it. **Asked of the rooms a plan visits and of no other**, since the game answers by
     /// loading the room and never lets a cell store go (`docs/harness.md`, "A tour asks the game a place to
     /// stand in the rooms it visits and in no other").
-    std::function<std::optional<Misc::WorldPosition>(std::string_view room)> mEyeIn;
+    std::function<std::optional<Measures::WorldPosition>(std::string_view room)> mEyeIn;
 
     /// The rooms left out because no door leads into them: a content's test cells, and what only a script
     /// reaches.
@@ -134,7 +134,7 @@ struct TourLeg {
     bool mContinues = false;
 
     /// The cells the leg covers, each standing in the active grid while it flies: a land leg's.
-    std::vector<osg::Vec2i> mCells{};
+    std::vector<glm::ivec2> mCells{};
 
     /// The room a room's leg turns in, among the map's.
     std::optional<std::uint32_t> mRoom{};
@@ -169,7 +169,7 @@ struct TourPlan {
     std::vector<TourLeg> mLegs{};
 
     /// The weathers the sky turns through, round and round (`weatherCircuit`).
-    std::vector<Rtx::Weather> mCircuit{};
+    std::vector<Sky::Weather> mCircuit{};
 
     /// The rooms each content file that adds any gives, in load order.
     std::vector<FileVisits> mVisits{};
@@ -180,7 +180,7 @@ struct TourPlan {
 
     std::size_t mLandCells = 0;
     std::uint32_t mRoomsNoDoorEnters = 0;
-    osg::Vec2i mExtent{};
+    glm::ivec2 mExtent{};
 
     /// The sky the tour runs over a leg beginning at the tour's `first` frame: `mCircuit`, at the pacing's pace.
     SkyRun skyRunFrom(std::uint32_t first) const;
@@ -189,7 +189,7 @@ struct TourPlan {
 /// The ten weathers in an order whose consecutive pairs, the last back to the first, are every ordered pair of
 /// two different weathers once: an Euler circuit of the complete digraph on them (Hierholzer's, from `Clear`, the
 /// lowest weather left first), so ninety crossings cover every change the sky can make.
-std::vector<Rtx::Weather> weatherCircuit();
+std::vector<Sky::Weather> weatherCircuit();
 
 /// How many rooms each of `rooms` files is visited at: its share of `total` by the rooms it adds, rounded, never
 /// under `least` nor over what it has. Proportional allocation with a minimum a stratum.

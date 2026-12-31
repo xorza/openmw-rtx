@@ -11,7 +11,7 @@
 #include <components/interpreter/interpreter.hpp>
 #include <components/interpreter/opcodes.hpp>
 #include <components/interpreter/runtime.hpp>
-#include <components/misc/resourcehelpers.hpp>
+#include <components/resource/resourcehelpers.hpp>
 #include <components/settings/values.hpp>
 
 #include "interpretercontext.hpp"
@@ -34,7 +34,7 @@ public:
         std::string_view text = runtime.getStringLiteral(runtime[0].mInteger);
         runtime.pop();
 
-        MWBase::Environment::get().getSoundManager()->say(ptr, Misc::ResourceHelpers::correctSoundPath(file));
+        MWBase::Environment::get().getSoundManager()->say(ptr, Resource::correctSoundPath(file));
 
         if (Settings::gui().mSubtitles) {
             context.messageBox(text);
@@ -59,7 +59,7 @@ public:
         runtime.pop();
 
         MWBase::Environment::get().getSoundManager()->streamMusic(
-            Misc::ResourceHelpers::correctMusicPath(music), MWSound::MusicType::MWScript
+            Resource::correctMusicPath(music), MWSound::MusicType::MWScript
         );
     }
 };

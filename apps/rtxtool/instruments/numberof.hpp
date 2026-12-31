@@ -7,10 +7,10 @@
 #include <string_view>
 #include <type_traits>
 
-#include <components/misc/strings/conversion.hpp>
+#include <components/common/text/conversion.hpp>
 
 namespace RtxTool {
-/// The number the whole of `text` spells, by `Misc::StringUtils::toNumeric`'s rules: nothing where
+/// The number the whole of `text` spells, by `Common::toNumeric`'s rules: nothing where
 /// anything but the number is in it, as a value somebody typed for one field is read, and a
 /// floating-point number only where it is finite.
 template <typename T>
@@ -21,7 +21,7 @@ std::optional<T> numberOf(std::string_view text) {
         return std::nullopt;
     }
 
-    return Misc::StringUtils::toNumeric<T>(text);
+    return Common::toNumeric<T>(text);
 }
 
 /// The integer the whole of `text` spells in `base`, in that base's digits and nothing else: no

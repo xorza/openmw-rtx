@@ -12,6 +12,7 @@
 #include <string_view>
 #include <vector>
 
+#include <glm/vec4.hpp>
 #include <osg/Array>
 #include <osg/Drawable>
 #include <osg/Geometry>
@@ -20,16 +21,17 @@
 #include <osg/TriangleIndexFunctor>
 #include <osg/UserDataContainer>
 #include <osg/ValueObject>
-#include <osg/Vec4f>
 
-#include <components/misc/osguservalues.hpp>
-#include <components/rtx/common/finite.hpp>
+#include <components/common/math/aabb.hpp>
+#include <components/common/math/math.hpp>
+#include <components/convert/convert.hpp>
 #include <components/rtx/image/colour.hpp>
 #include <components/rtx/preprocess/contentpreprocessor.hpp>
 #include <components/rtx/preprocess/shape/creasesplit.hpp>
 #include <components/rtx/preprocess/shape/shapepass.hpp>
 #include <components/rtx/shaders/scene.h>
 #include <components/sceneutil/morphgeometry.hpp>
+#include <components/sceneutil/osguservalues.hpp>
 #include <components/sceneutil/riggeometry.hpp>
 #include <components/shader/automaps.hpp>
 
@@ -81,8 +83,8 @@ std::span<const T> withCopies(
 /// is not finite samples whichever texel the driver picks, and nought is the one every driver picks. Copied
 /// only where one is, so a mesh written well is read in place.
 template <class T>
-std::span<const T> finiteOrNone(const std::vector<T>& given, std::vector<T>& scratch) {
-    const auto finite = [](const T& value) { return isFinite(value); };
+std::span<const T> finiteOrNone(const std::span<const T> given, std::vector<T>& scratch) {
+    const auto finite = [](const T& value) { return Common::isFinite(value); };
     if (std::ranges::all_of(given, finite)) {
         return given;
     }
@@ -98,10 +100,10 @@ std::span<const T> finiteOrNone(const std::vector<T>& given, std::vector<T>& scr
 /// `sets`' coordinates laid set after set, each every vertex's and then those of the split's copies of
 /// `sources`, each one that is not finite read as none as `finiteOrNone` reads it:
 /// `MeshArrays::mExtraTexCoords`.
-std::span<const osg::Vec2f> laidSetAfterSet(
+std::span<const glm::vec2> laidSetAfterSet(
     std::span<const osg::Vec2Array* const> sets,
     std::span<const std::uint32_t> sources,
-    std::vector<osg::Vec2f>& scratch
+    std::vector<glm::vec2>& scratch
 ) {
     scratch.clear();
     if (sets.empty()) {
@@ -112,8 +114,8 @@ std::span<const osg::Vec2f> laidSetAfterSet(
     scratch.reserve((vertices + sources.size()) * sets.size());
     for (const osg::Vec2Array* set : sets) {
         const auto take = [&](const std::size_t vertex) {
-            const osg::Vec2f coord = (*set)[vertex];
-            scratch.push_back(isFinite(coord) ? coord : osg::Vec2f());
+            const glm::vec2 coord = Convert::toGlm((*set)[vertex]);
+            scratch.push_back(Common::isFinite(coord) ? coord : glm::vec2());
         };
         for (std::size_t vertex = 0; vertex < vertices; ++vertex) {
             take(vertex);
@@ -145,13 +147,13 @@ struct TriangleCollector {
 };
 
 struct VertexArrays {
-    std::span<const osg::Vec3f> mPositions;
+    std::span<const glm::vec3> mPositions;
 
     /// Empty only where the geometry names no normal at all. A per-vertex array is taken as
     /// it stands and a single overall one is spread across the vertices, which is the same
     /// answer at every point of a flat surface; a normal that is not finite is read as none
     /// (`finiteOrNone`).
-    std::span<const osg::Vec3f> mNormals;
+    std::span<const glm::vec3> mNormals;
 };
 
 /// The array as a `Vec3Array`, or null where it is anything else. `osg::Array` states its
@@ -179,7 +181,7 @@ Result<void, std::string> checkLength(std::string_view what, std::size_t named, 
 /// @param scratch for an overall normal spread across the vertices, or normals that are not
 ///        all finite. Refilled here and borrowed by the returned span, so it has to outlive
 ///        the read.
-Result<VertexArrays, std::string> readVertices(const osg::Geometry& geometry, std::vector<osg::Vec3f>& scratch) {
+Result<VertexArrays, std::string> readVertices(const osg::Geometry& geometry, std::vector<glm::vec3>& scratch) {
     VertexArrays arrays;
 
     // No array is no geometry, which the game draws nothing for either; an array of a type
@@ -194,7 +196,7 @@ Result<VertexArrays, std::string> readVertices(const osg::Geometry& geometry, st
         return Err{ "its vertices are not three floats each" };
     }
 
-    arrays.mPositions = std::span(positions->asVector());
+    arrays.mPositions = Convert::asGlm(positions->asVector());
 
     const osg::Array* named = geometry.getNormalArray();
     if (named == nullptr || named->getNumElements() == 0) {
@@ -211,8 +213,8 @@ Result<VertexArrays, std::string> readVertices(const osg::Geometry& geometry, st
     // Element nought whatever the array's length, as OpenGL reads an overall array and as
     // `readColours` reads one.
     if (normals->getBinding() == osg::Array::BIND_OVERALL) {
-        const osg::Vec3f& overall = normals->at(0);
-        scratch.assign(positions->size(), isFinite(overall) ? overall : osg::Vec3f());
+        const glm::vec3 overall = Convert::toGlm(normals->at(0));
+        scratch.assign(positions->size(), Common::isFinite(overall) ? overall : glm::vec3());
         arrays.mNormals = std::span(scratch);
         return arrays;
     }
@@ -222,7 +224,7 @@ Result<VertexArrays, std::string> readVertices(const osg::Geometry& geometry, st
         return Err{ matched.error() };
     }
 
-    arrays.mNormals = finiteOrNone(normals->asVector(), scratch);
+    arrays.mNormals = finiteOrNone(Convert::asGlm(normals->asVector()), scratch);
     return arrays;
 }
 
@@ -267,14 +269,14 @@ Result<const osg::Vec2Array*, std::string> readTexCoords(
 ///
 /// @param scratch for tangents that are not all finite, borrowed as `readVertices` borrows
 ///        its own.
-Result<std::span<const osg::Vec4f>, std::string> readTangents(
+Result<std::span<const glm::vec4>, std::string> readTangents(
     const osg::Geometry& geometry,
     std::size_t vertices,
-    std::vector<osg::Vec4f>& scratch
+    std::vector<glm::vec4>& scratch
 ) {
     const osg::Array* named = geometry.getTexCoordArray(Shader::sTangentUnit);
     if (named == nullptr || named->getNumElements() == 0) {
-        return std::span<const osg::Vec4f>();
+        return std::span<const glm::vec4>();
     }
 
     if (named->getType() != osg::Array::Vec4ArrayType) {
@@ -287,7 +289,7 @@ Result<std::span<const osg::Vec4f>, std::string> readTangents(
         return Err{ matched.error() };
     }
 
-    return finiteOrNone(tangents->asVector(), scratch);
+    return finiteOrNone(Convert::asGlm(tangents->asVector()), scratch);
 }
 
 /// A geometry's per-vertex colours, decoded into `scratch` and spanned from it. Empty where the geometry names
@@ -299,14 +301,14 @@ Result<std::span<const osg::Vec4f>, std::string> readTangents(
 ///
 /// @param vertices how many the geometry holds, which an array that is not overall has to match —
 ///        `checkLength`.
-Result<std::span<const osg::Vec3f>, std::string> readColours(
+Result<std::span<const glm::vec3>, std::string> readColours(
     const osg::Geometry& geometry,
     const std::size_t vertices,
-    std::vector<osg::Vec3f>& scratch
+    std::vector<glm::vec3>& scratch
 ) {
     const osg::Array* colours = geometry.getColorArray();
     if (colours == nullptr || colours->getNumElements() == 0) {
-        return std::span<const osg::Vec3f>();
+        return std::span<const glm::vec3>();
     }
 
     const bool overall = colours->getBinding() == osg::Array::BIND_OVERALL;
@@ -318,8 +320,8 @@ Result<std::span<const osg::Vec3f>, std::string> readColours(
     }
 
     const auto decoded = [](const auto& encoded) {
-        const osg::Vec3f colour = decodeColour(encoded);
-        return isFinite(colour) ? colour : osg::Vec3f(1.0f, 1.0f, 1.0f);
+        const glm::vec3 colour = decodeColour(encoded);
+        return Common::isFinite(colour) ? colour : glm::vec3(1.0f, 1.0f, 1.0f);
     };
     const auto decodeAll = [&](const auto& array) {
         if (overall) {
@@ -336,7 +338,7 @@ Result<std::span<const osg::Vec3f>, std::string> readColours(
 
     switch (colours->getType()) {
         case osg::Array::Vec4ArrayType:
-            decodeAll(static_cast<const osg::Vec4Array&>(*colours));
+            decodeAll(Convert::asGlm(static_cast<const osg::Vec4Array&>(*colours).asVector()));
             break;
         case osg::Array::Vec4ubArrayType:
             decodeAll(static_cast<const osg::Vec4ubArray&>(*colours));
@@ -345,7 +347,7 @@ Result<std::span<const osg::Vec3f>, std::string> readColours(
             return Err{ "its colours are neither four floats nor four bytes each" };
     }
 
-    return std::span<const osg::Vec3f>(scratch);
+    return std::span<const glm::vec3>(scratch);
 }
 } // namespace
 
@@ -376,12 +378,12 @@ DrawableRead readDrawable(const osg::Drawable& drawable, const NodeKind kind, co
     return DrawableRead{};
 }
 
-std::span<const osg::Vec3f> morphBase(const SceneUtil::MorphGeometry& morph) {
+std::span<const glm::vec3> morphBase(const SceneUtil::MorphGeometry& morph) {
     // The source geometry's own array is what `NifOsg` built the drawable from and the two agree
     // in every file it builds, so the length is asserted where it is read against the source.
     const osg::Vec3Array* base = morph.getMorphTarget(0).getOffsets();
     assert(base != nullptr && "a morph whose base is no array");
-    return std::span(base->asVector());
+    return Convert::asGlm(base->asVector());
 }
 
 /// Every geometry under a model, with where it stands in the model's space and whether anything
@@ -442,7 +444,7 @@ MeshReader::~MeshReader() = default;
 const osg::Node* modelOf(const std::span<osg::Node* const> path) {
     for (auto at : std::views::reverse(path)) {
         const osg::UserDataContainer* data = at->getUserDataContainer();
-        if (data != nullptr && data->getUserObject(Misc::OsgUserValues::sFilePath) != nullptr) {
+        if (data != nullptr && data->getUserObject(SceneUtil::OsgUserValues::sFilePath) != nullptr) {
             return at;
         }
     }
@@ -453,7 +455,7 @@ const osg::Node* modelOf(const std::span<osg::Node* const> path) {
 std::string_view modelNameOf(const osg::Node& model) {
     const osg::UserDataContainer* data = model.getUserDataContainer();
     const auto* path = data != nullptr
-        ? dynamic_cast<const osg::StringValueObject*>(data->getUserObject(Misc::OsgUserValues::sFilePath))
+        ? dynamic_cast<const osg::StringValueObject*>(data->getUserObject(SceneUtil::OsgUserValues::sFilePath))
         : nullptr;
     return path != nullptr ? std::string_view(path->getValue()) : std::string_view(model.getName());
 }
@@ -473,7 +475,7 @@ const MeshReader::ShapeFaces& MeshReader::facesOf(const osg::Geometry& geometry)
     }
 
     const VertexArrays& arrays = vertices.value();
-    if (!std::ranges::all_of(arrays.mPositions, [](const osg::Vec3f& position) { return isFinite(position); })) {
+    if (!std::ranges::all_of(arrays.mPositions, [](const glm::vec3& position) { return Common::isFinite(position); })) {
         return faces;
     }
 
@@ -490,7 +492,7 @@ const MeshReader::ShapeFaces& MeshReader::facesOf(const osg::Geometry& geometry)
     faces.mTriangles = Run{ .mOffset = static_cast<std::uint32_t>(mFaceTriangles.size()),
         .mCount = static_cast<std::uint32_t>(mBesideCollectScratch.size()) };
     mFaceTriangles.insert(mFaceTriangles.end(), mBesideCollectScratch.begin(), mBesideCollectScratch.end());
-    for (const osg::Vec3f& position : arrays.mPositions) {
+    for (const glm::vec3& position : arrays.mPositions) {
         faces.mBox.expandBy(position);
     }
     faces.mUsable = true;
@@ -515,7 +517,7 @@ void MeshReader::letGoOfModel(Released& released) {
     forgetFaces();
 }
 
-void MeshReader::gatherBeside(const osg::Node& model, const osg::Geometry& self, const osg::BoundingBoxf& reach) {
+void MeshReader::gatherBeside(const osg::Node& model, const osg::Geometry& self, const Common::Aabb<float>& reach) {
     mBesidePositions.clear();
     mBesideNormals.clear();
     mBesideTriangles.clear();
@@ -545,13 +547,13 @@ void MeshReader::gatherBeside(const osg::Node& model, const osg::Geometry& self,
             continue;
         }
 
-        const std::span<const osg::Vec3f> positions
+        const std::span<const glm::vec3> positions
             = std::span(mFacePositions).subspan(faces.mVertices.mOffset, faces.mVertices.mCount);
-        if (!std::ranges::any_of(positions, [&](const osg::Vec3f& position) { return reach.contains(position); })) {
+        if (!std::ranges::any_of(positions, [&](const glm::vec3& position) { return reach.contains(position); })) {
             continue;
         }
 
-        const std::span<const osg::Vec3f> normals
+        const std::span<const glm::vec3> normals
             = std::span(mFaceNormals).subspan(faces.mVertices.mOffset, faces.mVertices.mCount);
         const std::span<const std::uint32_t> triangles
             = std::span(mFaceTriangles).subspan(faces.mTriangles.mOffset, faces.mTriangles.mCount);
@@ -609,7 +611,7 @@ Result<MeshRead, std::string> MeshReader::read(
     // A morph starts from its base target and not from the source's array, because that is
     // what `MorphGeometry::cull` starts from. The normals and everything else are the source's.
     if (read.mDeform == Deform::Morph) {
-        const std::span<const osg::Vec3f> base = morphBase(*read.mMorph);
+        const std::span<const glm::vec3> base = morphBase(*read.mMorph);
         if (base.size() != arrays.mPositions.size()) {
             return Err{ "its base target has " + std::to_string(base.size()) + " vertices for "
                 + std::to_string(arrays.mPositions.size()) };
@@ -625,7 +627,7 @@ Result<MeshRead, std::string> MeshReader::read(
     // **A vertex that is not a finite number refuses the face.** On the device a NaN in a vertex's first component
     // makes its triangle inactive, in any other component it is undefined, and a skin or a morph would pose it into
     // a store that is not finite and a refit that changes what is active.
-    if (!std::ranges::all_of(arrays.mPositions, [](const osg::Vec3f& position) { return isFinite(position); })) {
+    if (!std::ranges::all_of(arrays.mPositions, [](const glm::vec3& position) { return Common::isFinite(position); })) {
         return Err{ std::string("its vertices are not finite numbers") };
     }
 
@@ -682,13 +684,12 @@ Result<MeshRead, std::string> MeshReader::read(
 
     // The source geometry's colours even for a morph, whose positions came from its base
     // target: a morph moves vertices and does not repaint them.
-    const Result<std::span<const osg::Vec3f>, std::string> colours = readColours(geometry, count, mColourScratch);
+    const Result<std::span<const glm::vec3>, std::string> colours = readColours(geometry, count, mColourScratch);
     if (!colours.isOk()) {
         return Err{ colours.error() };
     }
 
-    const Result<std::span<const osg::Vec4f>, std::string> tangents
-        = readTangents(geometry, count, mReadTangentScratch);
+    const Result<std::span<const glm::vec4>, std::string> tangents = readTangents(geometry, count, mReadTangentScratch);
     if (!tangents.isOk()) {
         return Err{ tangents.error() };
     }
@@ -707,8 +708,8 @@ Result<MeshRead, std::string> MeshReader::read(
     const bool splits = read.mDeform == Deform::None;
     CreaseSplit::Beside beside;
     if (model != nullptr && splits && !arrays.mNormals.empty()) {
-        osg::BoundingBoxf reach;
-        for (const osg::Vec3f& position : arrays.mPositions) {
+        Common::Aabb<float> reach;
+        for (const glm::vec3& position : arrays.mPositions) {
             reach.expandBy(position);
         }
 
@@ -733,7 +734,7 @@ Result<MeshRead, std::string> MeshReader::read(
     ShapePass::digest(shape, digest);
     into.mShapeKey = digest.getKey();
     std::span<const std::uint32_t> kept;
-    std::span<const osg::Vec3f> splitNormals;
+    std::span<const glm::vec3> splitNormals;
     std::span<const std::uint32_t> sources;
     if (const ModelFold* const fold = ModelFold::of(geometry); fold != nullptr && fold->mInput == into.mShapeKey) {
         kept = fold->mKept;
@@ -755,8 +756,9 @@ Result<MeshRead, std::string> MeshReader::read(
         .mPositions = withCopies(arrays.mPositions, sources, mPositionScratch),
         .mNormals = splitNormals.empty() ? arrays.mNormals : splitNormals,
         .mTexCoords = withCopies(
-            texCoords.value() != nullptr ? finiteOrNone(texCoords.value()->asVector(), mReadTexCoordScratch)
-                                         : std::span<const osg::Vec2f>(),
+            texCoords.value() != nullptr
+                ? finiteOrNone(Convert::asGlm(texCoords.value()->asVector()), mReadTexCoordScratch)
+                : std::span<const glm::vec2>(),
             sources, mTexCoordScratch
         ),
         .mExtraTexCoords = laidSetAfterSet(std::span(extras).first(extraCount), sources, mExtraTexCoordScratch),

@@ -11,8 +11,8 @@
 #include <volk.h>
 
 #include <apps/components_tests/rtxvulkan/support/device/harness.hpp>
-#include <components/rtx/common/error.hpp>
-#include <components/rtx/common/shaderset.hpp>
+#include <components/crashcatcher/notes/inputerror.hpp>
+#include <components/rtx/base/shaderset.hpp>
 #include <components/rtxvulkan/device/bringup/bindingtable.hpp>
 #include <components/rtxvulkan/device/bringup/driverprofile.hpp>
 #include <components/rtxvulkan/device/bringup/physicaldevice.hpp>
@@ -24,7 +24,7 @@
 #include <components/rtxvulkan/spirv/spirvinterface.hpp>
 #include <components/testing/death.hpp>
 
-namespace Rtx {
+namespace RtxVulkan {
 namespace {
 using RtxShaderCodeTest = Testing::DeviceTest;
 
@@ -76,7 +76,7 @@ struct ModuleTables {
 };
 
 ModuleTables tablesOf(const Device& device, const char* module) {
-    const ShaderModule* const found = device.getShaders().find(module);
+    const Rtx::ShaderModule* const found = device.getShaders().find(module);
     if (found == nullptr) {
         ADD_FAILURE() << "no module " << module << " in the device's shaders";
         return {};
@@ -155,7 +155,7 @@ TEST_F(RtxShaderCodeTest, aFileIsReadOnceAndEveryStageNamingItSharesTheRead) {
     for (const auto& [stage, file, copied] : { std::tuple{ emitters, "spriteemitters.rgen.spv", false },
              std::tuple{ visibility, "visibility.comp.spv", rewritten } }) {
         const VkShaderModuleCreateInfo& read = codeOf(device, stage);
-        const ShaderModule* const module = device.getShaders().find(file);
+        const Rtx::ShaderModule* const module = device.getShaders().find(file);
         ASSERT_NE(module, nullptr) << file;
         EXPECT_EQ(read.codeSize, (module->mWords.size() - (copied ? 3 : 0)) * sizeof(std::uint32_t)) << file;
         EXPECT_EQ(read.pCode == module->mWords.data(), !copied) << file;
@@ -173,7 +173,7 @@ TEST_F(RtxShaderCodeTest, aFileIsReadOnceAndEveryStageNamingItSharesTheRead) {
 /// code was not made to read is a contract broken.
 TEST_F(RtxShaderCodeTest, aFileThatIsNotSpirvIsRejectedRatherThanHandedToTheDriver) {
     constexpr std::array<std::string_view, 1> missing{ "there-is-no-such-shader.spv" };
-    EXPECT_THROW(ShaderCode(*mHarness.mDevice, missing), InputError);
+    EXPECT_THROW(ShaderCode(*mHarness.mDevice, missing), Crash::InputError);
 
     const ShaderCode none(*mHarness.mDevice, {});
     TestingOpenMW::expectDies(
@@ -220,4 +220,4 @@ TEST_F(RtxShaderCodeTest, aStageWhoseModuleDisagreesWithItsLayoutEndsTheProcessN
     );
 }
 } // namespace
-} // namespace Rtx
+} // namespace RtxVulkan

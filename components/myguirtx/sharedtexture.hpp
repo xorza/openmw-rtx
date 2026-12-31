@@ -4,7 +4,7 @@
 
 #include <osg/ref_ptr>
 
-#include <components/rtx/renderer/guirenderer.hpp>
+#include <components/rtx/gui/guirenderer.hpp>
 
 #include "mirrortexture.hpp"
 

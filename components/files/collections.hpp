@@ -30,6 +30,6 @@ public:
 private:
     Files::PathContainer mDirectories;
 
-    mutable std::map<std::string, MultiDirCollection, Misc::StringUtils::CiComp> mCollections;
+    mutable std::map<std::string, MultiDirCollection, CiComp> mCollections;
 };
 } // namespace Files

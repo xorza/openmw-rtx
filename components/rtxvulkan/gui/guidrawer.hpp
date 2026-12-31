@@ -7,7 +7,7 @@
 
 #include <vulkan/vulkan_core.h>
 
-#include <components/rtx/renderer/guirenderer.hpp>
+#include <components/rtx/gui/guirenderer.hpp>
 #include <components/rtxvulkan/device/memory/imageuse.hpp>
 #include <components/rtxvulkan/device/queue/commands.hpp>
 #include <components/rtxvulkan/device/queue/frameslots.hpp>
@@ -16,7 +16,7 @@
 #include "guipass.hpp"
 #include "guitextures.hpp"
 
-namespace Rtx {
+namespace RtxVulkan {
 class Device;
 class Image;
 class Presenter;
@@ -39,7 +39,7 @@ public:
 
     /// Takes `batches` of `vertices` for the next draw, replacing a draw taken and never
     /// recorded: a frame that was not shown.
-    void prepare(std::span<const GuiVertex> vertices, std::span<const GuiBatch> batches);
+    void prepare(std::span<const Rtx::GuiVertex> vertices, std::span<const Rtx::GuiBatch> batches);
 
     /// Whether a draw was taken and not yet recorded.
     bool isPrepared() const { return mPrepared; }
@@ -94,4 +94,4 @@ private:
 
     bool mPrepared = false;
 };
-} // namespace Rtx
+} // namespace RtxVulkan

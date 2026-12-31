@@ -15,8 +15,8 @@
 #include <apps/components_tests/rtx/support/testtexture.hpp>
 #include <apps/components_tests/rtxvulkan/support/device/harness.hpp>
 #include <apps/components_tests/rtxvulkan/support/device/readback.hpp>
+#include <components/rtx/gui/guirenderer.hpp>
 #include <components/rtx/image/texturedata.hpp>
-#include <components/rtx/renderer/guirenderer.hpp>
 #include <components/rtxvulkan/device/memory/buffer.hpp>
 #include <components/rtxvulkan/device/memory/image.hpp>
 #include <components/rtxvulkan/device/memory/imageuse.hpp>
@@ -31,7 +31,7 @@
 #include <components/rtxvulkan/texture/texturearrival.hpp>
 #include <components/rtxvulkan/texture/texturepasses.hpp>
 
-namespace Rtx {
+namespace RtxVulkan {
 namespace {
 constexpr std::uint32_t sExtent = 8;
 
@@ -60,7 +60,7 @@ protected:
     /// the pixels. Four bytes each, row zero at the top. The picture is the pass's first
     /// draw, as `GuiDrawer` makes it, ahead of `vertices` and `draws`.
     void drawAndRead(
-        std::span<const GuiVertex> vertices,
+        std::span<const Rtx::GuiVertex> vertices,
         std::span<const GuiDraw> draws,
         std::vector<std::uint8_t>& pixels
     ) {
@@ -84,9 +84,9 @@ protected:
             "gui test target"
         );
 
-        const std::array<GuiVertex, 6> backdrop
-            = Testing::makeGuiQuad(-1.0f, 1.0f, 1.0f, -1.0f, Testing::packColour(255, 255, 255, 255));
-        std::vector<GuiVertex> all(backdrop.begin(), backdrop.end());
+        const std::array<Rtx::GuiVertex, 6> backdrop
+            = Rtx::Testing::makeGuiQuad(-1.0f, 1.0f, 1.0f, -1.0f, Rtx::Testing::packColour(255, 255, 255, 255));
+        std::vector<Rtx::GuiVertex> all(backdrop.begin(), backdrop.end());
         all.insert(all.end(), vertices.begin(), vertices.end());
 
         std::vector<GuiDraw> shifted{ GuiDraw{ .mTexture = picture.getView(),
@@ -101,7 +101,7 @@ protected:
 
         Batch upload(getPool());
         const Buffer buffer
-            = uploadBuffer(upload, std::span<const GuiVertex>(all), VK_BUFFER_USAGE_VERTEX_BUFFER_BIT, "test");
+            = uploadBuffer(upload, std::span<const Rtx::GuiVertex>(all), VK_BUFFER_USAGE_VERTEX_BUFFER_BIT, "test");
         upload.flush();
 
         getPool().submitAndWait([&](VkCommandBuffer commands) {
@@ -124,7 +124,7 @@ protected:
     /// A texture on the device, waited for. The renderer records these into a batch it
     /// flushes once for a whole cell; a test wants the one texture ready on the next line.
     /// Its shading map is estimated as the renderer's would be, and read by nothing here.
-    Texture makeTexture(const TextureData& data, std::string_view name) {
+    Texture makeTexture(const Rtx::TextureData& data, std::string_view name) {
         const TexturePasses passes(getDevice());
 
         Batch upload(getPool());
@@ -146,10 +146,10 @@ protected:
 /// and what it leaves of the destination `255 * 127/255 = 127`, so the blend has no rounding to argue about,
 /// and the right half says the draw stayed inside its own triangles.
 TEST_F(RtxGuiPassTest, aHalfTransparentQuadBlendsOverWhatWasAlreadyThere) {
-    const Texture texture = makeTexture(Testing::describeTexel(sWhiteTexel), "white");
+    const Texture texture = makeTexture(Rtx::Testing::describeTexel(sWhiteTexel), "white");
 
-    const std::array<GuiVertex, 6> quad
-        = Testing::makeGuiQuad(-1.0f, 1.0f, 0.0f, -1.0f, Testing::packColour(255, 0, 0, 128));
+    const std::array<Rtx::GuiVertex, 6> quad
+        = Rtx::Testing::makeGuiQuad(-1.0f, 1.0f, 0.0f, -1.0f, Rtx::Testing::packColour(255, 0, 0, 128));
     const std::array<GuiDraw, 1> draws{ GuiDraw{ texture.getView(), 0, static_cast<std::uint32_t>(quad.size()) } };
 
     std::vector<std::uint8_t> pixels;
@@ -168,12 +168,12 @@ TEST_F(RtxGuiPassTest, aHalfTransparentQuadBlendsOverWhatWasAlreadyThere) {
 /// projection that keeps it, so every dialogue's text was clipped away whole. The shader drops the z, so a
 /// quad at minus one, at plus two and at nought are one quad.
 TEST_F(RtxGuiPassTest, aQuadIsDrawnAtAnyDepth) {
-    const Texture texture = makeTexture(Testing::describeTexel(sWhiteTexel), "white");
+    const Texture texture = makeTexture(Rtx::Testing::describeTexel(sWhiteTexel), "white");
 
     for (const float depth : { -1.0f, 2.0f, 0.0f }) {
-        std::array<GuiVertex, 6> quad
-            = Testing::makeGuiQuad(-1.0f, 1.0f, 0.0f, -1.0f, Testing::packColour(255, 0, 0, 255));
-        for (GuiVertex& vertex : quad) {
+        std::array<Rtx::GuiVertex, 6> quad
+            = Rtx::Testing::makeGuiQuad(-1.0f, 1.0f, 0.0f, -1.0f, Rtx::Testing::packColour(255, 0, 0, 255));
+        for (Rtx::GuiVertex& vertex : quad) {
             vertex.mZ = depth;
         }
 
@@ -215,13 +215,13 @@ TEST_F(RtxGuiPassTest, theTexturesFirstRowLandsAtTheTopOfTheFrame) {
         255,
         255,
     };
-    Testing::TestTexture corners;
-    Testing::paintFlat(corners, 2, sCorners, "corners");
+    Rtx::Testing::TestTexture corners;
+    Rtx::Testing::paintFlat(corners, 2, sCorners, "corners");
     const Texture texture = makeTexture(corners.mData, "corners");
 
     // The whole frame, opaque white so the texture passes through the multiply unchanged.
-    const std::array<GuiVertex, 6> quad
-        = Testing::makeGuiQuad(-1.0f, 1.0f, 1.0f, -1.0f, Testing::packColour(255, 255, 255, 255));
+    const std::array<Rtx::GuiVertex, 6> quad
+        = Rtx::Testing::makeGuiQuad(-1.0f, 1.0f, 1.0f, -1.0f, Rtx::Testing::packColour(255, 255, 255, 255));
     const std::array<GuiDraw, 1> draws{ GuiDraw{ texture.getView(), 0, static_cast<std::uint32_t>(quad.size()) } };
 
     std::vector<std::uint8_t> pixels;
@@ -242,15 +242,15 @@ TEST_F(RtxGuiPassTest, theTexturesFirstRowLandsAtTheTopOfTheFrame) {
 /// them draws a font in wood panelling.
 TEST_F(RtxGuiPassTest, eachBatchIsDrawnWithItsOwnTexture) {
     constexpr std::array<std::uint8_t, 4> sGreenTexel{ 0, 255, 0, 255 };
-    const Texture whiteTexture = makeTexture(Testing::describeTexel(sWhiteTexel), "white");
-    const Texture greenTexture = makeTexture(Testing::describeTexel(sGreenTexel), "green");
+    const Texture whiteTexture = makeTexture(Rtx::Testing::describeTexel(sWhiteTexel), "white");
+    const Texture greenTexture = makeTexture(Rtx::Testing::describeTexel(sGreenTexel), "green");
 
-    const std::array<GuiVertex, 6> left
-        = Testing::makeGuiQuad(-1.0f, 1.0f, 0.0f, -1.0f, Testing::packColour(255, 0, 0, 255));
-    const std::array<GuiVertex, 6> right
-        = Testing::makeGuiQuad(0.0f, 1.0f, 1.0f, -1.0f, Testing::packColour(255, 255, 255, 255));
+    const std::array<Rtx::GuiVertex, 6> left
+        = Rtx::Testing::makeGuiQuad(-1.0f, 1.0f, 0.0f, -1.0f, Rtx::Testing::packColour(255, 0, 0, 255));
+    const std::array<Rtx::GuiVertex, 6> right
+        = Rtx::Testing::makeGuiQuad(0.0f, 1.0f, 1.0f, -1.0f, Rtx::Testing::packColour(255, 255, 255, 255));
 
-    std::array<GuiVertex, 12> vertices{};
+    std::array<Rtx::GuiVertex, 12> vertices{};
     std::ranges::copy(left, vertices.begin());
     std::ranges::copy(right, vertices.begin() + left.size());
 
@@ -277,14 +277,14 @@ TEST_F(RtxGuiPassTest, eachBatchIsDrawnWithItsOwnTexture) {
 /// the blue already there is what separates them: `Over` keeps `255 * 127/255 = 127` of it, `Additive` all
 /// 255.
 TEST_F(RtxGuiPassTest, anAdditiveBatchAddsToTheFrameWhereAnOverOneReplacesIt) {
-    const Texture texture = makeTexture(Testing::describeTexel(sWhiteTexel), "white");
+    const Texture texture = makeTexture(Rtx::Testing::describeTexel(sWhiteTexel), "white");
 
-    const std::array<GuiVertex, 6> left
-        = Testing::makeGuiQuad(-1.0f, 1.0f, 0.0f, -1.0f, Testing::packColour(255, 0, 0, 128));
-    const std::array<GuiVertex, 6> right
-        = Testing::makeGuiQuad(0.0f, 1.0f, 1.0f, -1.0f, Testing::packColour(255, 0, 0, 128));
+    const std::array<Rtx::GuiVertex, 6> left
+        = Rtx::Testing::makeGuiQuad(-1.0f, 1.0f, 0.0f, -1.0f, Rtx::Testing::packColour(255, 0, 0, 128));
+    const std::array<Rtx::GuiVertex, 6> right
+        = Rtx::Testing::makeGuiQuad(0.0f, 1.0f, 1.0f, -1.0f, Rtx::Testing::packColour(255, 0, 0, 128));
 
-    std::array<GuiVertex, 12> vertices{};
+    std::array<Rtx::GuiVertex, 12> vertices{};
     std::ranges::copy(left, vertices.begin());
     std::ranges::copy(right, vertices.begin() + left.size());
 
@@ -305,8 +305,8 @@ TEST_F(RtxGuiPassTest, anAdditiveBatchAddsToTheFrameWhereAnOverOneReplacesIt) {
 
 /// Nothing to draw over the picture draws the picture alone.
 TEST_F(RtxGuiPassTest, aFrameWithNoBatchesShowsThePictureAlone) {
-    const std::array<GuiVertex, 6> quad
-        = Testing::makeGuiQuad(-1.0f, 1.0f, 1.0f, -1.0f, Testing::packColour(255, 0, 0, 255));
+    const std::array<Rtx::GuiVertex, 6> quad
+        = Rtx::Testing::makeGuiQuad(-1.0f, 1.0f, 1.0f, -1.0f, Rtx::Testing::packColour(255, 0, 0, 255));
 
     std::vector<std::uint8_t> pixels;
     ASSERT_NO_FATAL_FAILURE(drawAndRead(quad, {}, pixels));
@@ -318,4 +318,4 @@ TEST_F(RtxGuiPassTest, aFrameWithNoBatchesShowsThePictureAlone) {
     }
 }
 } // namespace
-} // namespace Rtx
+} // namespace RtxVulkan

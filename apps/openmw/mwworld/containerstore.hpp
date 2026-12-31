@@ -7,6 +7,7 @@
 #include <memory>
 #include <utility>
 
+#include <components/common/random/rng.hpp>
 #include <components/esm3/loadalch.hpp>
 #include <components/esm3/loadappa.hpp>
 #include <components/esm3/loadarmo.hpp>
@@ -19,7 +20,6 @@
 #include <components/esm3/loadprob.hpp>
 #include <components/esm3/loadrepa.hpp>
 #include <components/esm3/loadweap.hpp>
-#include <components/misc/rng.hpp>
 
 #include "cellreflist.hpp"
 #include "ptr.hpp"
@@ -300,14 +300,14 @@ private:
         const ESM::RefId& id,
         const ESM::RefId& owner,
         std::int32_t count,
-        Misc::Rng::Generator* prng,
+        Common::Rng::Generator* prng,
         bool topLevel = true
     );
     void addInitialItemImp(
         const MWWorld::Ptr& ptr,
         const ESM::RefId& owner,
         std::int32_t count,
-        Misc::Rng::Generator* prng,
+        Common::Rng::Generator* prng,
         bool topLevel = true
     );
 
@@ -431,7 +431,7 @@ public:
     virtual bool stacks(const ConstPtr& ptr1, const ConstPtr& ptr2) const;
     ///< @return true if the two specified objects can stack with each other
 
-    void fill(const ESM::InventoryList& items, const ESM::RefId& owner, Misc::Rng::Generator& prng);
+    void fill(const ESM::InventoryList& items, const ESM::RefId& owner, Common::Rng::Generator& prng);
     ///< Insert items into *this.
 
     void fillNonRandom(const ESM::InventoryList& items, const ESM::RefId& owner, std::uint32_t seed);

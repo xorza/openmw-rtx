@@ -7,21 +7,21 @@
 
 #include <vulkan/vulkan_core.h>
 
-#include <components/rtx/containers/slots.hpp>
-#include <components/rtx/renderer/guirenderer.hpp>
-#include <components/rtx/scene/slot.hpp>
+#include <components/common/containers/slots.hpp>
+#include <components/rtx/gui/guirenderer.hpp>
+#include <components/rtx/gui/guislot.hpp>
 #include <components/rtxvulkan/device/memory/image.hpp>
 #include <components/rtxvulkan/device/memory/imageuse.hpp>
 #include <components/rtxvulkan/device/queue/batch.hpp>
 #include <components/rtxvulkan/device/queue/growablebuffer.hpp>
 #include <components/rtxvulkan/pipeline/graphicspipeline.hpp>
 
-namespace Rtx {
+namespace RtxVulkan {
 class Device;
 
 /// Every texture the GUI draws with, addressed by slot — a font atlas, a skin sheet, a map, a
 /// video frame — nothing like the scene's bindless array. A slot a texture gave back is taken
-/// over before the table grows (`Rtx::SlotPool`). Nothing here waits on the frame path: writes
+/// over before the table grows (`SlotPool`). Nothing here waits on the frame path: writes
 /// are recorded into a batch to go ahead of whatever submits next, because readers need the
 /// copies ordered, and waiting for them finished would wait for the whole traced frame;
 /// `finish` is the exception. A texture rests in `VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL`
@@ -34,31 +34,31 @@ public:
     ~GuiTextures();
 
     /// A slot holding a texture of this size, cleared to nothing.
-    GuiSlot add(std::uint32_t width, std::uint32_t height);
+    Rtx::GuiSlot add(std::uint32_t width, std::uint32_t height);
 
     /// Bytes for a rectangle of a texture, to be filled and then handed back with `send` — the
     /// memory the copy will read, so a video frame does not cross main memory twice. The
     /// rectangle must lie inside the texture and only one may be lent at a time (asserts). The
     /// span is `height` rows of `width` four-byte pixels, tightly packed, row zero first, and
     /// stops being writable at `send`. Write-combined: do not read it back.
-    std::span<std::uint8_t> lend(GuiSlot slot, const GuiRegion& region);
+    std::span<std::uint8_t> lend(Rtx::GuiSlot slot, const Rtx::GuiRegion& region);
 
     /// Records the copy of what `lend` handed out. Nothing has run when this returns.
-    void send(GuiSlot slot);
+    void send(Rtx::GuiSlot slot);
 
     /// What the texture in `slot` holds: straight until a writer through `writeWith` says
     /// otherwise, which is how the pass knows to lay a traced picture down premultiplied.
-    AlphaForm alphaOf(GuiSlot slot) const {
+    AlphaForm alphaOf(Rtx::GuiSlot slot) const {
         assert(holds(slot) && "the form of a slot nothing holds");
         return mEntries[slot.at()].mForm;
     }
 
-    void drop(GuiSlot slot);
+    void drop(Rtx::GuiSlot slot);
 
     /// What the pass samples of a slot that holds a texture.
-    VkImageView getView(GuiSlot slot) const;
+    VkImageView getView(Rtx::GuiSlot slot) const;
 
-    bool holds(GuiSlot slot) const {
+    bool holds(Rtx::GuiSlot slot) const {
         return !slot.isNone() && slot.at() < mEntries.size() && !mEntries[slot.at()].mImage.isEmpty();
     }
 
@@ -74,7 +74,7 @@ public:
     ///
     /// @param form what the caller writes, which the slot then holds — `alphaOf`.
     template <class Record>
-    void writeWith(GuiSlot slot, AlphaForm form, VkCommandBuffer commands, Record&& record) {
+    void writeWith(Rtx::GuiSlot slot, AlphaForm form, VkCommandBuffer commands, Record&& record) {
         // First, and whatever the caller has already recorded into `commands`: what is pending
         // here writes this image, and left in the batch it would reach the queue after the
         // buffer being recorded rather than before it.
@@ -94,19 +94,19 @@ public:
     }
 
     /// The whole texture in main memory, four bytes a pixel. Costs a transfer off the device.
-    void read(GuiSlot slot, std::vector<std::uint8_t>& pixels);
+    void read(Rtx::GuiSlot slot, std::vector<std::uint8_t>& pixels);
 
     /// Records a copy of the whole texture into a host-readable buffer kept for the slot, after
     /// whatever `commands` already holds, stamped with the timeline value the next submit
     /// signals: the copy rides that submit, so it costs no submit or wait of its own. `takeCopy`
     /// hands the bytes over once the queue has passed that value. A buffer this replaces is
     /// buried, because a batch recorded against the old one may not have run.
-    void readBackWith(GuiSlot slot, VkCommandBuffer commands);
+    void readBackWith(Rtx::GuiSlot slot, VkCommandBuffer commands);
 
     /// Copies what `readBackWith` left for `slot` into `into`, and answers whether it did:
     /// false until the host has waited past the submit the copy rode, and never a wait, because
     /// the caller asks again next frame. False too where nothing was ever asked of the slot.
-    bool takeCopy(GuiSlot slot, std::span<std::uint8_t> into);
+    bool takeCopy(Rtx::GuiSlot slot, std::span<std::uint8_t> into);
 
     /// Submits what has been recorded, and what was already handed over, and waits for both —
     /// for a resize and shutdown, where there is no next submit.
@@ -142,8 +142,8 @@ private:
 
     /// What `lend` handed bytes out of, until `send` records the copy back: a run of the
     /// batch's staging, which the batch gives back stamped with the submit its copies ride.
-    GuiSlot mLentSlot;
-    GuiRegion mLentRegion;
+    Rtx::GuiSlot mLentSlot;
+    Rtx::GuiRegion mLentRegion;
     StagingRun mLentRun;
 
     /// Last, so that it is destroyed first: what it has recorded names images that must still
@@ -152,4 +152,4 @@ private:
     /// it, because the copy recorded against it may not have run. `lend` lends from its staging.
     Batch mBatch;
 };
-} // namespace Rtx
+} // namespace RtxVulkan

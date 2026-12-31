@@ -5,7 +5,7 @@
 #include <cstdint>
 #include <span>
 
-#include <components/rtx/common/tableshapes.hpp>
+#include <components/rtx/base/tableshapes.hpp>
 
 namespace Rtx {
 /// A fog field as the device takes it: every level end to end, the full one first, two channels a

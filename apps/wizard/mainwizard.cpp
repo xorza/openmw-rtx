@@ -10,10 +10,9 @@
 #include <QProcess>
 
 #include <components/debug/debuglog.hpp>
-#include <components/files/qtconfigpath.hpp>
-#include <components/files/qtconversion.hpp>
-#include <components/misc/utf8qtextstream.hpp>
 #include <components/process/processinvoker.hpp>
+#include <components/qtutil/configpath.hpp>
+#include <components/qtutil/filepath.hpp>
 
 #include "componentselectionpage.hpp"
 #include "conclusionpage.hpp"
@@ -48,7 +47,7 @@ Wizard::MainWizard::MainWizard(Files::ConfigurationManager&& cfgMgr, QWidget* pa
 
     std::filesystem::create_directories(mCfgMgr.getUserConfigPath());
 
-    const QString userPath(Files::pathToQString(mCfgMgr.getUserConfigPath()));
+    const QString userPath(QtUtil::pathToQString(mCfgMgr.getUserConfigPath()));
     if (!QDir(userPath).exists()) {
         const QString title = tr("Error creating OpenMW configuration directory");
         const QString message = tr(
@@ -68,7 +67,7 @@ Wizard::MainWizard::MainWizard(Files::ConfigurationManager&& cfgMgr, QWidget* pa
     setupPages();
 
     for (const std::filesystem::path& installationPath : mCfgMgr.getInstallPaths()) {
-        addInstallation(Files::pathToQString(installationPath / "Data Files"));
+        addInstallation(QtUtil::pathToQString(installationPath / "Data Files"));
     }
 }
 
@@ -83,7 +82,7 @@ void Wizard::MainWizard::setupGameSettings() {
 
     // Load the user config file first, separately
     // So we can write it properly, uncontaminated
-    const QString path(Files::getUserConfigPathQString(mCfgMgr));
+    const QString path(QtUtil::getUserConfigPathQString(mCfgMgr));
     QFile file(path);
 
     qDebug() << "Loading config file:" << path.toUtf8().constData();
@@ -95,14 +94,13 @@ void Wizard::MainWizard::setupGameSettings() {
             return;
         }
         QTextStream stream(&file);
-        Misc::ensureUtf8Encoding(stream);
 
         mGameSettings.readUserFile(stream, QFileInfo(path).dir().path());
         file.close();
     }
 
     // Now the rest
-    const QStringList paths = Files::getActiveConfigPathsQString(mCfgMgr);
+    const QStringList paths = QtUtil::getActiveConfigPathsQString(mCfgMgr);
 
     for (const QString& path2 : paths) {
         qDebug() << "Loading config file:" << path2.toUtf8().constData();
@@ -115,7 +113,6 @@ void Wizard::MainWizard::setupGameSettings() {
                 return;
             }
             QTextStream stream(&file);
-            Misc::ensureUtf8Encoding(stream);
 
             mGameSettings.readFile(stream, QFileInfo(path2).dir().path());
             file.close();
@@ -125,7 +122,7 @@ void Wizard::MainWizard::setupGameSettings() {
 
 void Wizard::MainWizard::setupLauncherSettings() {
     const std::filesystem::path configPath = mCfgMgr.getUserConfigPath();
-    const QString path(Files::pathToQString(configPath / Config::LauncherSettings::sLauncherConfigFileName));
+    const QString path(QtUtil::pathToQString(configPath / Config::LauncherSettings::sLauncherConfigFileName));
 
     QFile file(path);
 
@@ -144,7 +141,6 @@ void Wizard::MainWizard::setupLauncherSettings() {
             return;
         }
         QTextStream stream(&file);
-        Misc::ensureUtf8Encoding(stream);
 
         mLauncherSettings.readFile(stream);
     }
@@ -163,7 +159,7 @@ void Wizard::MainWizard::runSettingsImporter() {
     const QString path(field(QStringLiteral("installation.path")).toString());
     const bool retailDisc(field(QStringLiteral("installation.retailDisc")).toBool());
 
-    QFile file(Files::getUserConfigPathQString(mCfgMgr));
+    QFile file(QtUtil::getUserConfigPathQString(mCfgMgr));
 
     // Construct the arguments to run the importer
     QStringList arguments;
@@ -191,7 +187,7 @@ void Wizard::MainWizard::runSettingsImporter() {
     }
 
     arguments.append(QStringLiteral("--cfg"));
-    arguments.append(Files::getUserConfigPathQString(mCfgMgr));
+    arguments.append(QtUtil::getUserConfigPathQString(mCfgMgr));
 
     if (!mImporterInvoker->startProcess(QStringLiteral("openmw-iniimporter"), arguments, false)) {
         return qApp->quit();
@@ -280,7 +276,7 @@ void Wizard::MainWizard::writeSettings() {
     }
 
     // Game settings
-    QFile file(Files::getUserConfigPathQString(mCfgMgr));
+    QFile file(QtUtil::getUserConfigPathQString(mCfgMgr));
 
     const QString writeTitle = tr("Error writing OpenMW configuration file");
     const QString writeMessage = tr(
@@ -300,7 +296,7 @@ void Wizard::MainWizard::writeSettings() {
 
     // Launcher settings
     file.setFileName(
-        Files::pathToQString(mCfgMgr.getUserConfigPath() / Config::LauncherSettings::sLauncherConfigFileName)
+        QtUtil::pathToQString(mCfgMgr.getUserConfigPath() / Config::LauncherSettings::sLauncherConfigFileName)
     );
 
     if (!file.open(QIODevice::ReadWrite | QIODevice::Text | QIODevice::Truncate)) {
@@ -310,7 +306,6 @@ void Wizard::MainWizard::writeSettings() {
     }
 
     QTextStream stream(&file);
-    Misc::ensureUtf8Encoding(stream);
 
     mLauncherSettings.writeFile(stream);
     file.close();

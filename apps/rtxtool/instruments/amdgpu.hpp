@@ -8,7 +8,7 @@
 #include <string_view>
 #include <vector>
 
-#include <components/rtx/common/cardaddress.hpp>
+#include <components/platform/cardaddress.hpp>
 
 #include "cardsample.hpp"
 #include "gpuclock.hpp"
@@ -27,10 +27,10 @@ public:
 
     /// The AMD card at `card` among `devices`, which is `sDevices` but in a test, or nothing
     /// where no AMD card stands there. Nothing is read until `readClock`.
-    static std::optional<AmdGpu> at(const std::filesystem::path& devices, const Rtx::PciAddress& card);
+    static std::optional<AmdGpu> at(const std::filesystem::path& devices, const Platform::Gpu::PciAddress& card);
 
     /// `card` as the kernel names its folder: `0000:03:00.0`.
-    static std::string folderName(const Rtx::PciAddress& card);
+    static std::string folderName(const Platform::Gpu::PciAddress& card);
 
     /// Why the report names no holder of an AMD card: amdgpu keeps no samples, so the three below say so.
     std::string_view describeUnsampled() const { return "amdgpu keeps no process samples for a card"; }

@@ -1,0 +1,28 @@
+# What is derived from the content, kept on disk across sessions.
+openmw_add_library(
+    openmw-contentstore
+    DEPENDS
+        openmw-common-bytes
+        openmw-common-hash
+        openmw-common-text
+        openmw-platform
+        openmw-threads
+        openmw-vfs
+    PRIVATE_DEPENDS
+        openmw-common-language
+        openmw-debug
+        openmw-files
+    SOURCES
+        filestamps.cpp
+        key.cpp
+        stampedrecords.cpp
+        store.cpp
+        vfsstamp.cpp
+    HEADERS
+        contentcodec.hpp
+        filestamps.hpp
+        key.hpp
+        stampedrecords.hpp
+        store.hpp
+        vfsstamp.hpp
+)

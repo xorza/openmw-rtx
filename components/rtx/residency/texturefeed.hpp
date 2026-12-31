@@ -13,12 +13,13 @@
 #include <osg/Image>
 #include <osg/ref_ptr>
 
-#include <components/rtx/common/index.hpp>
-#include <components/rtx/containers/bufferpool.hpp>
+#include <components/common/containers/bufferpool.hpp>
+#include <components/common/containers/rowindex.hpp>
+#include <components/pixels/textureformat.hpp>
+#include <components/rtx/base/index.hpp>
 #include <components/rtx/image/imageshape.hpp>
 #include <components/rtx/image/texturedata.hpp>
 #include <components/rtx/image/textureencoding.hpp>
-#include <components/rtx/image/textureformat.hpp>
 #include <components/rtx/scene/refusal.hpp>
 
 namespace Rtx {

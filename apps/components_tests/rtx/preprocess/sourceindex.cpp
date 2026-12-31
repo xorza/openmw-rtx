@@ -17,14 +17,14 @@
 #include <osg/Image>
 #include <osg/Texture> // IWYU pragma: keep: the S3TC formats, which Windows's gl.h lacks
 
+#include <components/common/bytes/bytebuffer.hpp>
 #include <components/contentstore/key.hpp>
-#include <components/misc/bytebuffer.hpp>
+#include <components/contentstore/stampedrecords.hpp>
 #include <components/platform/wholefile.hpp>
 #include <components/resource/imageheader.hpp>
 #include <components/rtx/image/imagefacts.hpp>
 #include <components/rtx/image/specularlayout.hpp>
 #include <components/rtx/preprocess/passkit/headerderived.hpp>
-#include <components/rtx/preprocess/passkit/stampedrecords.hpp>
 #include <components/rtx/preprocess/sourceindex.hpp>
 #include <components/testing/util.hpp>
 
@@ -46,7 +46,7 @@ SourceRecord recordOf(const std::uint64_t stamp) {
             .mFacts = ImageFacts{ .mReachesSolid = stamp % 2 == 0,
                 .mCutMisstates = static_cast<float>(stamp % 7) / 8.0f,
                 .mMean = MeanTexel{},
-                .mAlphaRange = AlphaRange{ .mLow = 3, .mHigh = static_cast<std::uint8_t>(stamp) },
+                .mAlphaRange = Pixels::AlphaRange{ .mLow = 3, .mHigh = static_cast<std::uint8_t>(stamp) },
                 .mSpecularLayout = SpecularLayout::Classic } } };
 }
 
@@ -106,7 +106,7 @@ TEST(RtxSourceIndexTest, anIndexIsTheSameBytesUnderOneFormat) {
     SourceIndex index(TestingOpenMW::currentTestDirPath() / "sources.index");
     index.file("textures/a.dds", 10, recordOf(10), 100);
     index.file("textures/a.dds", 11, recordOf(11), 101);
-    const Misc::ByteBuffer bytes = index.serialise();
+    const ByteBuffer bytes = index.serialise();
     constexpr std::size_t head = 2 * sizeof(std::uint32_t) + sizeof(std::uint64_t);
     ASSERT_GT(bytes.size(), head + sizeof(ContentStore::Key));
     ContentStore::Digest digest("bytes", 0);
@@ -167,36 +167,36 @@ TEST(RtxSourceIndexTest, aFileIsSettledOnceItsLastWriteIsATickOfAnyClockBehindIt
 /// texels, which halve to two levels, reads as no record; sealed again as it was laid, it reads as one.
 TEST(RtxSourceIndexTest, anIndexThatDoesNotReadWholeOrHoldsNoImagesShapeIsEmpty) {
     const std::filesystem::path path = TestingOpenMW::currentTestDirPath() / "sources.index";
-    Misc::ByteBuffer bytes;
+    ByteBuffer bytes;
     {
         SourceIndex index(path);
         index.file("textures/a.dds", 10, recordOf(10), 100);
         bytes = index.serialise();
     }
-    const auto sizeOf = [&](const Misc::ByteBuffer& file) {
+    const auto sizeOf = [&](const ByteBuffer& file) {
         write(path, file);
         return SourceIndex(path).size();
     };
     ASSERT_EQ(sizeOf(bytes), 1u) << "the file as laid";
 
-    Misc::ByteBuffer changed = bytes;
+    ByteBuffer changed = bytes;
     changed[20] ^= std::byte{ 1 };
     EXPECT_EQ(sizeOf(changed), 0u) << "a byte changed";
-    Misc::ByteBuffer cut = bytes;
+    ByteBuffer cut = bytes;
     cut.pop_back();
     EXPECT_EQ(sizeOf(cut), 0u) << "cut short";
 
     // The magic, the format and the signature; a count of paths; the path, a count and its fourteen
     // characters; a count of records; the stamp and the day; then the shape: its width first, its packing
     // after six values of four bytes, and the two offsets a byte and nine values of four after the width.
-    constexpr RecordFileKind kind{ .mMagic = 0x53585452, .mFormat = 2, .mName = "sources" };
+    constexpr ContentStore::RecordFileKind kind{ .mMagic = 0x53585452, .mFormat = 2, .mName = "sources" };
     constexpr std::size_t widthAt = 16 + 4 + 4 + 14 + 1 + 8 + 4;
     constexpr std::size_t packingAt = widthAt + 6 * 4;
     constexpr std::size_t offsetsAt = widthAt + 8 * 4 + 1 + 4;
     const auto sealedWith = [&](const std::size_t at, const std::uint8_t value) {
-        Misc::ByteBuffer file(bytes.begin(), bytes.end() - 16);
+        ByteBuffer file(bytes.begin(), bytes.end() - 16);
         file[at] = std::byte{ value };
-        RecordFile::seal(file, kind);
+        ContentStore::RecordFile::seal(file, kind);
         return file;
     };
     ASSERT_EQ(bytes[widthAt], std::byte{ 8 }) << "the layout this test reads is the one laid";
@@ -211,10 +211,10 @@ TEST(RtxSourceIndexTest, anIndexThatDoesNotReadWholeOrHoldsNoImagesShapeIsEmpty)
 
     // Sides of two texels halve to two levels, one offset: the record's two are a level too many. Its height
     // stands four bytes after its width.
-    Misc::ByteBuffer small(bytes.begin(), bytes.end() - 16);
+    ByteBuffer small(bytes.begin(), bytes.end() - 16);
     small[widthAt] = std::byte{ 2 };
     small[widthAt + 4] = std::byte{ 2 };
-    RecordFile::seal(small, kind);
+    ContentStore::RecordFile::seal(small, kind);
     EXPECT_EQ(sizeOf(small), 0u) << "more levels than its sides halve to";
 }
 } // namespace

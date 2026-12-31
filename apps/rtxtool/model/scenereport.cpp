@@ -6,16 +6,18 @@
 #include <string>
 #include <utility>
 
-#include <osg/Vec2f>
-#include <osg/Vec3f>
+#include <glm/vec2.hpp>
+#include <glm/vec3.hpp>
 
 #include <apps/openmw/mwrender/rtx/run/framereport.hpp>
-#include <apps/rtxtool/instruments/digest.hpp>
 #include <apps/rtxtool/instruments/scenedigest.hpp>
+#include <components/common/containers/rowindex.hpp>
+#include <components/common/hash/digestwords.hpp>
+#include <components/common/math/math.hpp>
 #include <components/contentstore/store.hpp>
-#include <components/rtx/common/index.hpp>
+#include <components/pixels/textureformat.hpp>
+#include <components/rtx/base/index.hpp>
 #include <components/rtx/image/formatcensus.hpp>
-#include <components/rtx/image/textureformat.hpp>
 #include <components/rtx/mirror/reading/extractionstats.hpp>
 #include <components/rtx/preprocess/passkit/contentpass.hpp>
 #include <components/rtx/preprocess/passkit/contentstats.hpp>
@@ -37,8 +39,8 @@ std::string describeScene(const Rtx::SceneDesc& scene, const MWRender::WalkRepor
     // What the device's streams hold, by the runs handed out: the host keeps none of it past a hand-over.
     const std::size_t vertices = scene.meshes().getVertexRuns().getUsed();
     const std::size_t colourBytes = vertices * sizeof(Rtx::Shaders::GpuVertexColour);
-    const std::size_t geometryBytes = vertices * (sizeof(osg::Vec3f) + 2 * sizeof(std::uint32_t) + sizeof(osg::Vec2f))
-        + colourBytes + std::size_t{ scene.meshes().getExtraRuns().getUsed() } * sizeof(osg::Vec2f)
+    const std::size_t geometryBytes = vertices * (sizeof(glm::vec3) + 2 * sizeof(std::uint32_t) + sizeof(glm::vec2))
+        + colourBytes + std::size_t{ scene.meshes().getExtraRuns().getUsed() } * sizeof(glm::vec2)
         + std::size_t{ scene.meshes().getIndexRuns().getUsed() } * sizeof(std::uint32_t);
 
     out += (std::format(
@@ -56,23 +58,23 @@ std::string describeScene(const Rtx::SceneDesc& scene, const MWRender::WalkRepor
         "  laid out as:          {}\n",
         scene.placements().getCounts().mPlaced, stats.mDistantStatics, stats.mGroundCells, stats.mGroundcover,
         scene.meshes().getRows().size(), scene.materials().getRows().size(), scene.textures().getRows().size(),
-        scene.meshes().getTriangleCount(), geometryBytes / 1024, colourBytes / 1024, spellHash(digestScene(parts)),
-        spellHash(digestLayout(parts))
+        scene.meshes().getTriangleCount(), geometryBytes / 1024, colourBytes / 1024,
+        Common::spellHash(digestScene(parts)), Common::spellHash(digestLayout(parts))
     ));
 
     // The images the standing slots keep, off the table that keeps them.
     const Rtx::FormatCensus& formats = scene.textures().getFormats();
     for (std::size_t at = 0; at < formats.mMet.size(); ++at) {
         const Rtx::FormatCount& count = formats.mMet[at];
-        const auto format = static_cast<Rtx::TextureFormat>(at);
+        const auto format = static_cast<Pixels::TextureFormat>(at);
 
         if (count.mMipped > 0) {
-            out += (std::format("  {} x {}, with mips\n", count.mMipped, Rtx::nameOf(format)));
+            out += (std::format("  {} x {}, with mips\n", count.mMipped, Pixels::nameOf(format)));
         }
         if (count.mMet > count.mMipped) {
-            out += (std::format("  {} x {}, one level\n", count.mMet - count.mMipped, Rtx::nameOf(format)));
+            out += (std::format("  {} x {}, one level\n", count.mMet - count.mMipped, Pixels::nameOf(format)));
         }
-        if (count.mMet > 0 && format == Rtx::TextureFormat::Unnamed) {
+        if (count.mMet > 0 && format == Pixels::TextureFormat::Unnamed) {
             out += (std::format("    which was pixel format {}\n", formats.mUnnamed));
         }
     }
@@ -91,7 +93,7 @@ std::string describeScene(const Rtx::SceneDesc& scene, const MWRender::WalkRepor
     std::uint32_t normalMapped = 0;
     std::uint32_t specularMapped = 0;
     const auto glows = [](const Rtx::Material& material) {
-        return material.mEmissiveColour.length2() > 0.0f || material.mEmissive != Rtx::sNoRow;
+        return Common::length2(material.mEmissiveColour) > 0.0f || material.mEmissive != sNoRow;
     };
     for (const Rtx::Material& material : scene.materials().getRows()) {
         cutouts += material.isCutout() ? 1 : 0;
@@ -100,8 +102,8 @@ std::string describeScene(const Rtx::SceneDesc& scene, const MWRender::WalkRepor
         media += material.isMedium() ? 1 : 0;
         glowing += glows(material) ? 1 : 0;
         flattened += material.mFlatten == Rtx::GroundFlattening::Every ? 1 : 0;
-        normalMapped += material.mNormal != Rtx::sNoRow ? 1 : 0;
-        specularMapped += material.mSpecular != Rtx::sNoRow ? 1 : 0;
+        normalMapped += material.mNormal != sNoRow ? 1 : 0;
+        specularMapped += material.mSpecular != sNoRow ? 1 : 0;
     }
 
     // The models of lights that give light, and which of them glow: what the bounce takes no glow
@@ -112,14 +114,14 @@ std::string describeScene(const Rtx::SceneDesc& scene, const MWRender::WalkRepor
     std::uint32_t seeThrough = 0;
     scene.placements().forEachPlaced([&](Rtx::PlacementIndex, const Rtx::PlacementRow& row) {
         const Rtx::MaterialIndex worn = row.mInstance.mMaterial;
-        ambientApart += worn != Rtx::sNoRow && scene.materials().getRows()[worn].hasAmbientApart() ? 1 : 0;
+        ambientApart += worn != sNoRow && scene.materials().getRows()[worn].hasAmbientApart() ? 1 : 0;
         seeThrough += row.mWorn.placedAt(row.mInstance.mOpacity).mTranslucent ? 1 : 0;
         if (!row.mInstance.mLampBody) {
             return;
         }
         ++lampBodies;
         const Rtx::MaterialIndex material = row.mInstance.mMaterial;
-        glowingBodies += material != Rtx::sNoRow && glows(scene.materials().getRows()[material]) ? 1 : 0;
+        glowingBodies += material != sNoRow && glows(scene.materials().getRows()[material]) ? 1 : 0;
     });
 
     std::uint32_t sheets = 0;
@@ -192,13 +194,13 @@ std::string describeScene(const Rtx::SceneDesc& scene, const MWRender::WalkRepor
             out += (std::format(
                 "  {:<8}{:<12} {:>7} asked, {:>7} found, {:>9.1f} ms keying "
                 "{:>8.1f} MiB, {:>9.1f} ms reading found, {:>9.1f} ms running\n",
-                thread, name, counted.mAsked, counted.mHits, counted.mKeyMs, Rtx::mebibytes(counted.mKeyBytes),
+                thread, name, counted.mAsked, counted.mHits, counted.mKeyMs, Common::mebibytes(counted.mKeyBytes),
                 counted.mFoundMs, counted.mRunMs
             ));
         }
         out += (std::format(
             "  {:<8}{:<12} {:>7} keyed by their texels, {:>8.1f} MiB read\n", thread, "files", passes->mFileKeys.mAsked,
-            Rtx::mebibytes(passes->mFileKeys.mKeyBytes)
+            Common::mebibytes(passes->mFileKeys.mKeyBytes)
         ));
     }
 

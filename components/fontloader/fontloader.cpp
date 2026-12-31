@@ -26,9 +26,9 @@
 #include <osg/Image>
 #include <osgDB/WriteFile>
 
+#include <components/common/text/algorithm.hpp>
 #include <components/debug/debuglog.hpp>
 #include <components/fallback/fallback.hpp>
-#include <components/misc/strings/algorithm.hpp>
 #include <components/myguiplatform/scalinglayer.hpp>
 #include <components/vfs/manager.hpp>
 
@@ -248,12 +248,12 @@ void FontLoader::loadFonts() {
 
     // Use our TrueType fonts as a fallback.
     if (!MyGUI::ResourceManager::getInstance().isExist(defaultFontId.mValue)
-        && !Misc::StringUtils::ciEqual(defaultFont, "MysticCards")) {
+        && !Common::ciEqual(defaultFont, "MysticCards")) {
         loadFont(defaultFontId, "MysticCards");
     }
 
     if (!MyGUI::ResourceManager::getInstance().isExist(scrollFontId.mValue)
-        && !Misc::StringUtils::ciEqual(scrollFont, "DemonicLetters")) {
+        && !Common::ciEqual(scrollFont, "DemonicLetters")) {
         loadFont(scrollFontId, "DemonicLetters");
     }
 }
@@ -764,7 +764,7 @@ std::uint32_t FontLoader::resolutionOf(const TrueTypeFace& face, const FontFit& 
 }
 
 std::string_view FontLoader::getFontForFace(std::string_view face) {
-    if (Misc::StringUtils::ciEqual(face, "daedric")) {
+    if (Common::ciEqual(face, "daedric")) {
         return "ScrollFont";
     }
 

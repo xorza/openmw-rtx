@@ -20,8 +20,8 @@
 #include <apps/components_tests/rtx/support/worldwalk.hpp>
 #include <components/esm3/loadcell.hpp>
 #include <components/nifosg/controller.hpp>
-#include <components/rtx/common/holdtier.hpp>
-#include <components/rtx/common/index.hpp>
+#include <components/rtx/base/holdtier.hpp>
+#include <components/rtx/base/index.hpp>
 #include <components/rtx/mirror/cells/cellstreamer.hpp>
 #include <components/rtx/mirror/cells/materialsahead.hpp>
 #include <components/rtx/mirror/cells/worldaround.hpp>

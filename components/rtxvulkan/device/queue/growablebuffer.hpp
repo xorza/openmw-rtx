@@ -8,7 +8,7 @@
 #include <components/rtxvulkan/device/memory/devicemakers.hpp>
 #include <components/rtxvulkan/device/memory/owedgrowth.hpp>
 
-namespace Rtx {
+namespace RtxVulkan {
 class Batch;
 
 /// **What a buffer that grows with its batch is made at for a batch that needs `needed`**, where it holds `held`
@@ -86,4 +86,4 @@ private:
     /// Twice what a doubling table holds, its next growth's, where it stands in video memory (`OwedGrowth`).
     OwedGrowth mOwed;
 };
-} // namespace Rtx
+} // namespace RtxVulkan

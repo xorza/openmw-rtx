@@ -81,7 +81,7 @@ std::span<const T> spanAt(const std::span<const std::byte> bytes, const std::siz
 }
 
 template <class T>
-void write(Misc::ByteBuffer& bytes, const std::size_t at, const std::span<const T> values) {
+void write(ByteBuffer& bytes, const std::size_t at, const std::span<const T> values) {
     if (!values.empty()) {
         std::memcpy(bytes.data() + at, values.data(), values.size_bytes());
     }
@@ -195,10 +195,10 @@ TileMesh::TileMesh(const TileMeshView& view) {
     write(mBytes, layout.mDetailTriangles, view.mDetailTriangles);
 }
 
-TileMesh::TileMesh(Unchecked, Misc::ByteBuffer bytes)
+TileMesh::TileMesh(Unchecked, ByteBuffer bytes)
     : mBytes(std::move(bytes)) {}
 
-std::optional<TileMesh> TileMesh::parse(Misc::ByteBuffer bytes) {
+std::optional<TileMesh> TileMesh::parse(ByteBuffer bytes) {
     if (bytes.size() < sizeof(Header) || makeLayout(readHeader(bytes)).mSize != bytes.size()) {
         return std::nullopt;
     }

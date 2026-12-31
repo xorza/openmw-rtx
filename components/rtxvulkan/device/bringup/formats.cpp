@@ -2,7 +2,7 @@
 
 #include <components/crashcatcher/crash.hpp>
 
-namespace Rtx {
+namespace RtxVulkan {
 FormatInfo formatInfoOf(const VkFormat format) {
     for (const StorageFormatRow& row : sStorageFormats) {
         if (row.mVulkan == format) {
@@ -23,67 +23,67 @@ FormatInfo formatInfoOf(const VkFormat format) {
     Crash::fatal("no read-back is recorded for this image format");
 }
 
-VkFormat toVulkanFormat(TextureFormat format) {
+VkFormat toVulkanFormat(Pixels::TextureFormat format) {
     switch (format) {
-        case TextureFormat::Bc1RgbaSrgb:
+        case Pixels::TextureFormat::Bc1RgbaSrgb:
             return VK_FORMAT_BC1_RGBA_SRGB_BLOCK;
-        case TextureFormat::Bc2Srgb:
+        case Pixels::TextureFormat::Bc2Srgb:
             return VK_FORMAT_BC2_SRGB_BLOCK;
-        case TextureFormat::Bc3Srgb:
+        case Pixels::TextureFormat::Bc3Srgb:
             return VK_FORMAT_BC3_SRGB_BLOCK;
-        case TextureFormat::Rgba8Unorm:
+        case Pixels::TextureFormat::Rgba8Unorm:
             return VK_FORMAT_R8G8B8A8_UNORM;
-        case TextureFormat::Rgba8Srgb:
+        case Pixels::TextureFormat::Rgba8Srgb:
             return VK_FORMAT_R8G8B8A8_SRGB;
-        case TextureFormat::Bgra8Srgb:
+        case Pixels::TextureFormat::Bgra8Srgb:
             return VK_FORMAT_B8G8R8A8_SRGB;
-        case TextureFormat::Bc1RgbaUnorm:
+        case Pixels::TextureFormat::Bc1RgbaUnorm:
             return VK_FORMAT_BC1_RGBA_UNORM_BLOCK;
-        case TextureFormat::Bc2Unorm:
+        case Pixels::TextureFormat::Bc2Unorm:
             return VK_FORMAT_BC2_UNORM_BLOCK;
-        case TextureFormat::Bc3Unorm:
+        case Pixels::TextureFormat::Bc3Unorm:
             return VK_FORMAT_BC3_UNORM_BLOCK;
-        case TextureFormat::Bgra8Unorm:
+        case Pixels::TextureFormat::Bgra8Unorm:
             return VK_FORMAT_B8G8R8A8_UNORM;
-        case TextureFormat::Bc5Unorm:
+        case Pixels::TextureFormat::Bc5Unorm:
             return VK_FORMAT_BC5_UNORM_BLOCK;
-        case TextureFormat::Bc4Unorm:
+        case Pixels::TextureFormat::Bc4Unorm:
             return VK_FORMAT_BC4_UNORM_BLOCK;
-        case TextureFormat::Bc7Srgb:
+        case Pixels::TextureFormat::Bc7Srgb:
             return VK_FORMAT_BC7_SRGB_BLOCK;
-        case TextureFormat::Bc7Unorm:
+        case Pixels::TextureFormat::Bc7Unorm:
             return VK_FORMAT_BC7_UNORM_BLOCK;
 
         // Never uploaded: `describeImage` widens these to RGBA8 and refuses the rest, so one
         // arriving here is a contract broken and not a file.
-        case TextureFormat::Rgb565:
-        case TextureFormat::Argb1555:
-        case TextureFormat::Xrgb1555:
-        case TextureFormat::Argb4444:
-        case TextureFormat::Xrgb4444:
-        case TextureFormat::Rgb8:
-        case TextureFormat::Bgr8:
-        case TextureFormat::Xbgr8:
-        case TextureFormat::Xrgb8:
-        case TextureFormat::Luminance:
-        case TextureFormat::LuminanceAlpha:
-        case TextureFormat::Alpha8:
-        case TextureFormat::Red8:
-        case TextureFormat::Rg8:
-        case TextureFormat::Rgba16:
-        case TextureFormat::Luminance16:
-        case TextureFormat::LuminanceAlpha16:
-        case TextureFormat::Red16:
-        case TextureFormat::Rg16:
-        case TextureFormat::Red16f:
-        case TextureFormat::Rg16f:
-        case TextureFormat::Rgb16f:
-        case TextureFormat::Rgba16f:
-        case TextureFormat::Red32f:
-        case TextureFormat::Rg32f:
-        case TextureFormat::Rgb32f:
-        case TextureFormat::Rgba32f:
-        case TextureFormat::Unnamed:
+        case Pixels::TextureFormat::Rgb565:
+        case Pixels::TextureFormat::Argb1555:
+        case Pixels::TextureFormat::Xrgb1555:
+        case Pixels::TextureFormat::Argb4444:
+        case Pixels::TextureFormat::Xrgb4444:
+        case Pixels::TextureFormat::Rgb8:
+        case Pixels::TextureFormat::Bgr8:
+        case Pixels::TextureFormat::Xbgr8:
+        case Pixels::TextureFormat::Xrgb8:
+        case Pixels::TextureFormat::Luminance:
+        case Pixels::TextureFormat::LuminanceAlpha:
+        case Pixels::TextureFormat::Alpha8:
+        case Pixels::TextureFormat::Red8:
+        case Pixels::TextureFormat::Rg8:
+        case Pixels::TextureFormat::Rgba16:
+        case Pixels::TextureFormat::Luminance16:
+        case Pixels::TextureFormat::LuminanceAlpha16:
+        case Pixels::TextureFormat::Red16:
+        case Pixels::TextureFormat::Rg16:
+        case Pixels::TextureFormat::Red16f:
+        case Pixels::TextureFormat::Rg16f:
+        case Pixels::TextureFormat::Rgb16f:
+        case Pixels::TextureFormat::Rgba16f:
+        case Pixels::TextureFormat::Red32f:
+        case Pixels::TextureFormat::Rg32f:
+        case Pixels::TextureFormat::Rgb32f:
+        case Pixels::TextureFormat::Rgba32f:
+        case Pixels::TextureFormat::Unnamed:
             break;
     }
 
@@ -91,4 +91,4 @@ VkFormat toVulkanFormat(TextureFormat format) {
     // creating an image with a format nobody chose.
     Crash::fatal("a texture format this renderer does not upload");
 }
-} // namespace Rtx
+} // namespace RtxVulkan

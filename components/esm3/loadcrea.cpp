@@ -5,7 +5,7 @@
 #include <cstdint>
 
 #include <components/debug/debuglog.hpp>
-#include <components/misc/concepts.hpp>
+#include <components/esm/concepts.hpp>
 
 #include "esmreader.hpp"
 #include "esmwriter.hpp"
@@ -67,13 +67,13 @@ void fromBinary(const EsmNPDTstruct& src, Creature::NPDTstruct& dst) {
 
 // Found by argument-dependent lookup, which an unnamed namespace would hide.
 // NOLINTBEGIN(misc-use-anonymous-namespace)
-template <Misc::SameAsWithoutCvref<EsmNPDTstruct> T>
+template <ESM::SameAsWithoutCvref<EsmNPDTstruct> T>
 static void decompose(T&& v, const auto& f) {
     f(v.mType, v.mLevel, v.mAttributes, v.mHealth, v.mMana, v.mFatigue, v.mSoul, v.mCombat, v.mMagic, v.mStealth,
         v.mAttack, v.mGold);
 }
 
-template <Misc::SameAsWithoutCvref<Creature::NPDTstruct> T>
+template <ESM::SameAsWithoutCvref<Creature::NPDTstruct> T>
 static void decompose(T&& v, const auto& f) {
     f(v.mType, v.mLevel, v.mHealth, v.mMana, v.mFatigue, v.mSoul, v.mCombat, v.mMagic, v.mStealth, v.mAttack, v.mGold);
 }

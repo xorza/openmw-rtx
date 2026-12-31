@@ -11,8 +11,8 @@
 #include <osg/StateSet>
 
 #include <apps/openmw/mwbase/environment.hpp>
+#include <components/convert/convert.hpp>
 #include <components/debug/debuglog.hpp>
-#include <components/misc/convert.hpp>
 #include <components/resource/resourcesystem.hpp>
 #include <components/resource/scenemanager.hpp>
 #include <components/sceneutil/depth.hpp>
@@ -125,8 +125,8 @@ void DebugDrawer::flushLines() {
 }
 
 void DebugDrawer::drawLine(const btVector3& from, const btVector3& to, const btVector3& color) {
-    mLinesVertices->push_back(Misc::Convert::toOsg(from));
-    mLinesVertices->push_back(Misc::Convert::toOsg(to));
+    mLinesVertices->push_back(Convert::toOsg(from));
+    mLinesVertices->push_back(Convert::toOsg(to));
     mLinesColors->push_back({ 1, 1, 1, 1 });
     mLinesColors->push_back({ 1, 1, 1, 1 });
 }
@@ -138,17 +138,17 @@ void DebugDrawer::drawTriangle(
     const btVector3& color,
     btScalar
 ) {
-    mTrisVertices->push_back(Misc::Convert::toOsg(v0));
-    mTrisVertices->push_back(Misc::Convert::toOsg(v1));
-    mTrisVertices->push_back(Misc::Convert::toOsg(v2));
+    mTrisVertices->push_back(Convert::toOsg(v0));
+    mTrisVertices->push_back(Convert::toOsg(v1));
+    mTrisVertices->push_back(Convert::toOsg(v2));
 }
 
 void DebugDrawer::showCollisions() {
     const auto now = std::chrono::steady_clock::now();
     for (auto& [from, to, created] : mCollisionViews) {
         if (now - created < std::chrono::seconds(2)) {
-            mLinesVertices->push_back(Misc::Convert::toOsg(from));
-            mLinesVertices->push_back(Misc::Convert::toOsg(to));
+            mLinesVertices->push_back(Convert::toOsg(from));
+            mLinesVertices->push_back(Convert::toOsg(to));
             mLinesColors->push_back({ 1, 0, 0, 1 });
             mLinesColors->push_back({ 1, 0, 0, 1 });
         }
@@ -163,9 +163,8 @@ void DebugDrawer::showCollisions() {
 }
 
 void DebugDrawer::drawSphere(btScalar radius, const btTransform& transform, const btVector3& color) {
-    auto* geom = new osg::ShapeDrawable(
-        new osg::Sphere(Misc::Convert::toOsg(transform.getOrigin()), static_cast<float>(radius))
-    );
+    auto* geom
+        = new osg::ShapeDrawable(new osg::Sphere(Convert::toOsg(transform.getOrigin()), static_cast<float>(radius)));
     geom->setColor(osg::Vec4(1, 1, 1, 1));
     mShapesRoot->addChild(geom);
 }

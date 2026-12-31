@@ -3,7 +3,7 @@
 #include <ranges>
 #include <utility>
 
-#include <components/misc/strings/algorithm.hpp>
+#include <components/common/text/algorithm.hpp>
 
 #include "conversion.hpp"
 
@@ -33,7 +33,7 @@ std::filesystem::path Collections::getPath(std::string_view file) const {
             const auto& path = iter2.path();
             const auto str = Files::pathToUnicodeString(path.filename());
 
-            if (Misc::StringUtils::ciEqual(file, str)) {
+            if (Common::ciEqual(file, str)) {
                 return path;
             }
         }
@@ -48,7 +48,7 @@ bool Collections::doesExist(std::string_view file) const {
             const auto& path = iter2.path();
             const auto str = Files::pathToUnicodeString(path.filename());
 
-            if (Misc::StringUtils::ciEqual(file, str)) {
+            if (Common::ciEqual(file, str)) {
                 return true;
             }
         }

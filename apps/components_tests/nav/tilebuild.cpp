@@ -12,6 +12,7 @@
 
 #include <gtest/gtest.h>
 
+#include <glm/vec3.hpp>
 #include <osg/Vec3f>
 
 #include <components/nav/tile/agentvoxels.hpp>
@@ -352,7 +353,7 @@ TEST(NavTileBuildTest, whatCannotBeCountedInVoxelsIsAnError) {
     const BuildSettings settings = makeGameSettings();
     const auto fill = [&](const float height) {
         std::vector<GroundTriangle> triangles{ { .mArea = AreaType_ground,
-            .mVertices = { osg::Vec3f(0, 0, height), osg::Vec3f(0, 9, 0), osg::Vec3f() } } };
+            .mVertices = { glm::vec3(0, 0, height), glm::vec3(0, 9, 0), glm::vec3() } } };
         std::vector<GroundTriangle> land;
         TileGeometry geometry;
         setGround(geometry, land, triangles);
@@ -372,7 +373,7 @@ TEST(NavTileBuildTest, whatCannotBeCountedInVoxelsIsAnError) {
         const auto low = fillVoxels(tall.gather(0), settings);
         const auto level = static_cast<float>(65532 + past + sPerson.mSwimDepth);
         const std::vector<WaterPlane> high{
-            { .mMin = osg::Vec2f(-1e6f, -1e6f), .mMax = osg::Vec2f(1e6f, 1e6f), .mLevel = (level + 0.5f) * sVoxel }
+            { .mMin = glm::vec2(-1e6f, -1e6f), .mMax = glm::vec2(1e6f, 1e6f), .mLevel = (level + 0.5f) * sVoxel }
         };
         EXPECT_EQ(buildPolygons(low.value(), high, sPerson, settings).isOk(), past == 0);
         tall.addFloor(sFloor, sFloor, 65532 + past);
@@ -454,20 +455,20 @@ TEST(NavTileGeometryTest, theOrderThingsCameInDoesNotMatter) {
 }
 
 TEST(NavTileGeometryTest, aSharedCornerIsKeptOnceAndATriangleOfNoNumberLeftOut) {
-    const osg::Vec3f a(0, 0, 0);
-    const osg::Vec3f b(1, 0, 0);
-    const osg::Vec3f c(0, 1, 0);
-    const osg::Vec3f d(1, 1, 5);
-    const osg::Vec3f none(std::numeric_limits<float>::quiet_NaN(), 0, 0);
+    const glm::vec3 a(0, 0, 0);
+    const glm::vec3 b(1, 0, 0);
+    const glm::vec3 c(0, 1, 0);
+    const glm::vec3 d(1, 1, 5);
+    const glm::vec3 none(std::numeric_limits<float>::quiet_NaN(), 0, 0);
     // The land comes first, though its area sorts behind the object's.
     std::vector<GroundTriangle> land{ { .mArea = AreaType_ground, .mVertices = { b, d, c } },
         { .mArea = AreaType_ground, .mVertices = { a, none, c } } };
-    std::vector<GroundTriangle> objects{ { .mArea = AreaType_null, .mVertices = { osg::Vec3f(-0.0f, 0, 0), b, c } },
+    std::vector<GroundTriangle> objects{ { .mArea = AreaType_null, .mVertices = { glm::vec3(-0.0f, 0, 0), b, c } },
         { .mArea = AreaType_null, .mVertices = { b, none, c } } };
     TileGeometry geometry;
     setGround(geometry, land, objects);
-    EXPECT_EQ(geometry.mVertices, (std::vector<osg::Vec3f>{ { 0, 0, 0 }, { 0, 1, 0 }, { 1, 0, 0 }, { 1, 1, 5 } }));
-    EXPECT_FALSE(std::signbit(geometry.mVertices[0].x()));
+    EXPECT_EQ(geometry.mVertices, (std::vector<glm::vec3>{ { 0, 0, 0 }, { 0, 1, 0 }, { 1, 0, 0 }, { 1, 1, 5 } }));
+    EXPECT_FALSE(std::signbit(geometry.mVertices[0].x));
     EXPECT_EQ(geometry.mIndices, (std::vector<std::int32_t>{ 2, 3, 1, 0, 2, 1 }));
     EXPECT_EQ(geometry.mAreas, (std::vector<AreaType>{ AreaType_ground, AreaType_null }));
     EXPECT_EQ(geometry.mLandTriangles, 1u);

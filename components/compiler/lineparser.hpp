@@ -4,8 +4,8 @@
 #include <string>
 #include <vector>
 
+#include <components/common/text/messageformatparser.hpp>
 #include <components/interpreter/types.hpp>
-#include <components/misc/messageformatparser.hpp>
 
 #include "exprparser.hpp"
 #include "parser.hpp"
@@ -85,7 +85,7 @@ public:
     ///< Reset parser to clean state.
 };
 
-class GetArgumentsFromMessageFormat : public ::Misc::MessageFormatParser {
+class GetArgumentsFromMessageFormat : public MessageFormatParser {
 private:
     std::string mArguments;
 
@@ -103,7 +103,7 @@ protected:
 public:
     void process(std::string_view message) override {
         mArguments.clear();
-        ::Misc::MessageFormatParser::process(message);
+        MessageFormatParser::process(message);
     }
 
     std::string getArguments() const { return mArguments; }

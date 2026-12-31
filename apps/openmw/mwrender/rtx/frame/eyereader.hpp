@@ -3,10 +3,10 @@
 #include <optional>
 #include <string_view>
 
-#include <osg/Matrixd>
+#include <glm/mat4x4.hpp>
 
+#include <components/rtx/base/frameextents.hpp>
 #include <components/rtx/frame/camera.hpp>
-#include <components/rtx/options/frameextents.hpp>
 
 namespace MWRender {
 struct EyeState;
@@ -18,7 +18,7 @@ public:
     /// settled it and what the game says of the `eye`. Nothing for a camera with no basis to look along or a field
     /// of view outside 0 to 180 degrees, said the first time alone: a camera nobody filled in and a real defect
     /// look identical from here until it is said how often it happens.
-    std::optional<Rtx::Viewpoint> read(const EyeState& eye, const osg::Matrixd& view, const Rtx::FrameExtents& extents);
+    std::optional<Rtx::Viewpoint> read(const EyeState& eye, const glm::dmat4& view, const Rtx::FrameExtents& extents);
 
 private:
     void refuse(std::string_view why);

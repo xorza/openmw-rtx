@@ -2,9 +2,9 @@
 
 #include <apps/openmw/mwbase/environment.hpp>
 #include <components/esm3/loadweap.hpp>
+#include <components/lua/finitevalues.hpp>
 #include <components/lua/luastate.hpp>
-#include <components/misc/finitevalues.hpp>
-#include <components/misc/resourcehelpers.hpp>
+#include <components/resource/resourcehelpers.hpp>
 #include <components/resource/resourcesystem.hpp>
 
 #include "modelproperty.hpp"
@@ -29,7 +29,7 @@ ESM::Weapon tableToWeapon(const sol::table& rec) {
         weapon.mName = rec["name"];
     }
     if (rec["model"] != sol::nil) {
-        weapon.mModel = Misc::ResourceHelpers::meshPathForESM3(rec["model"].get<std::string_view>());
+        weapon.mModel = Resource::meshPathForESM3(rec["model"].get<std::string_view>());
     }
     if (rec["icon"] != sol::nil) {
         weapon.mIcon = rec["icon"].get<std::string_view>();
@@ -66,7 +66,7 @@ ESM::Weapon tableToWeapon(const sol::table& rec) {
         weapon.mData.mType = weaponTypeId;
     }
     if (rec["weight"] != sol::nil) {
-        weapon.mData.mWeight = rec["weight"].get<Misc::FiniteFloat>();
+        weapon.mData.mWeight = rec["weight"].get<LuaUtil::FiniteFloat>();
     }
     if (rec["value"] != sol::nil) {
         weapon.mData.mValue = rec["value"];
@@ -75,10 +75,10 @@ ESM::Weapon tableToWeapon(const sol::table& rec) {
         weapon.mData.mHealth = rec["health"];
     }
     if (rec["speed"] != sol::nil) {
-        weapon.mData.mSpeed = rec["speed"].get<Misc::FiniteFloat>();
+        weapon.mData.mSpeed = rec["speed"].get<LuaUtil::FiniteFloat>();
     }
     if (rec["reach"] != sol::nil) {
-        weapon.mData.mReach = rec["reach"].get<Misc::FiniteFloat>();
+        weapon.mData.mReach = rec["reach"].get<LuaUtil::FiniteFloat>();
     }
     if (rec["enchantCapacity"] != sol::nil) {
         weapon.mData.mEnchant = static_cast<std::uint16_t>(std::round(rec["enchantCapacity"].get<float>() * 10));
@@ -145,7 +145,7 @@ void addWeaponBindings(sol::table weapon, const Context& context) {
     record["name"] = sol::readonly_property([](const ESM::Weapon& rec) -> std::string { return rec.mName; });
     addModelProperty(record);
     record["icon"] = sol::readonly_property([vfs](const ESM::Weapon& rec) -> std::string {
-        return Misc::ResourceHelpers::correctIconPath(rec.mIcon.getNormalized(), *vfs);
+        return Resource::correctIconPath(rec.mIcon.getNormalized(), *vfs);
     });
     record["enchant"] = sol::readonly_property([](const ESM::Weapon& rec) -> ESM::RefId { return rec.mEnchant; });
     record["mwscript"] = sol::readonly_property([](const ESM::Weapon& rec) -> ESM::RefId { return rec.mScript; });

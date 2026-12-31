@@ -6,6 +6,7 @@
 #include <system_error>
 #include <vector>
 
+#include <components/common/language/result.hpp>
 #include <components/contentstore/vfsstamp.hpp>
 #include <components/esm3/loadacti.hpp>
 #include <components/esm3/loadcont.hpp>
@@ -14,7 +15,6 @@
 #include <components/esm3/loadligh.hpp>
 #include <components/esm3/loadstat.hpp>
 #include <components/files/conversion.hpp>
-#include <components/misc/result.hpp>
 #include <components/nav/store/tilekey.hpp>
 #include <components/nav/store/tilestore.hpp>
 #include <components/nav/tile/buildsettings.hpp>

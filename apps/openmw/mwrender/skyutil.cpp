@@ -18,8 +18,8 @@
 
 #include <apps/openmw/mwbase/environment.hpp>
 #include <apps/openmw/mwworld/weather.hpp>
+#include <components/convert/convert.hpp>
 #include <components/fallback/fallback.hpp>
-#include <components/misc/convert.hpp>
 #include <components/resource/imagemanager.hpp>
 #include <components/resource/scenemanager.hpp>
 #include <components/sceneutil/depth.hpp>
@@ -310,7 +310,7 @@ public:
     )
         : OcclusionCallback(std::move(oqnVisible), std::move(oqnTotal))
         , mSunTransform(std::move(sunTransform)) {
-        mColor = Misc::Convert::toOsg(Fallback::Map::getColour("Weather_Sun_Glare_Fader_Color"));
+        mColor = Convert::toOsg(Fallback::Map::getColour("Weather_Sun_Glare_Fader_Color"));
         mSunGlareFaderMax = Fallback::Map::getFloat("Weather_Sun_Glare_Fader_Max");
         mSunGlareFaderAngleMax = Fallback::Map::getFloat("Weather_Sun_Glare_Fader_Angle_Max");
 
@@ -1042,7 +1042,7 @@ void ModVertexAlphaVisitor::apply(osg::Geometry& geometry) {
             case ModVertexAlphaVisitor::Stars: {
                 if (geometry.getColorArray()) {
                     auto* origColors = static_cast<osg::Vec4Array*>(geometry.getColorArray());
-                    alpha = Sky::starVertexShown((*origColors)[i]) ? 1.f : 0.f;
+                    alpha = Sky::starVertexShown(Convert::toGlm((*origColors)[i])) ? 1.f : 0.f;
                 } else {
                     alpha = 1.f;
                 }

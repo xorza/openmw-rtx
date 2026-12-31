@@ -3,7 +3,7 @@
 #include <components/rtx/renderer/channel.hpp>
 #include <components/rtxvulkan/frame/gbuffer.hpp>
 
-namespace Rtx {
+namespace RtxVulkan {
 class Image;
 
 /// Where the light a filter can take ended up, for the composite: each filter's answer, or the
@@ -24,12 +24,12 @@ struct Denoised {
     ///
     /// @param bounced whether a bounce was traced: where none was, the fill is the bounce whole.
     static Denoised unfiltered(const GBuffer& channels, bool bounced) {
-        return Denoised{ .mIndirect = channels.get(Channel::Indirect),
-            .mFill = channels.get(bounced ? Channel::Fill : Channel::Indirect),
-            .mSpecular = channels.get(Channel::Specular),
-            .mPane = channels.get(Channel::Pane),
+        return Denoised{ .mIndirect = channels.get(Rtx::Channel::Indirect),
+            .mFill = channels.get(bounced ? Rtx::Channel::Fill : Rtx::Channel::Indirect),
+            .mSpecular = channels.get(Rtx::Channel::Specular),
+            .mPane = channels.get(Rtx::Channel::Pane),
             .mSkyShadow = nullptr,
             .mLampShadow = nullptr };
     }
 };
-} // namespace Rtx
+} // namespace RtxVulkan

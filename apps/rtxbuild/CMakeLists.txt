@@ -22,7 +22,7 @@ target_link_libraries(
     PRIVATE
         openmw-rtx-spirv
         openmw-rtx-tablemakers
-        openmw-platform-io
+        openmw-platform
 )
 
 add_executable(openmw-rtx-build main.cpp)

@@ -6,7 +6,7 @@
 
 #include <components/rtxvulkan/device/diagnostics/faultreport.hpp>
 
-namespace Rtx {
+namespace RtxVulkan {
 namespace {
 /// **A lost device's report, line for line**: what the driver said and the addresses and the
 /// vendor's codes it gave, each address by what it was used for; and each stage's checkpoint,
@@ -51,4 +51,4 @@ TEST(RtxFaultReportTest, aFaultAndItsCheckpointsAreSaidLineForLine) {
     );
 }
 } // namespace
-} // namespace Rtx
+} // namespace RtxVulkan

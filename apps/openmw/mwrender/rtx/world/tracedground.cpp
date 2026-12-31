@@ -2,7 +2,7 @@
 
 #include <cstdint>
 
-#include <osg/Vec3f>
+#include <glm/vec3.hpp>
 
 #include <apps/openmw/mwworld/cell.hpp>
 #include <apps/openmw/mwworld/cellstore.hpp>
@@ -40,11 +40,11 @@ TracedGround::TracedGround(
     : mTerrain(spec.mSceneRoot, spec.mWorldRoot, spec.mStorage, scenes, *this, nodeMask, spec.mWorldspace)
     , mRing(ring) {}
 
-bool TracedGround::standsGround(const osg::Vec2i& cell) const {
+bool TracedGround::standsGround(const glm::ivec2& cell) const {
     return mRing.standsGround(cell);
 }
 
-const Rtx::HeldCell* TracedGround::heldCellAt(const osg::Vec2i& cell) const {
+const Rtx::HeldCell* TracedGround::heldCellAt(const glm::ivec2& cell) const {
     return mRing.heldCellAt(cell);
 }
 
@@ -92,7 +92,7 @@ void TracedGround::blacklistReference(std::int32_t type, const MWWorld::ConstPtr
     mRing.moveReference(
         refnum,
         Rtx::ReferencePlace{ .mPosition = now.getRefData().getWorldPosition().narrowed(),
-            .mRotation = osg::Vec3f(position.rot[0], position.rot[1], position.rot[2]),
+            .mRotation = glm::vec3(position.rot[0], position.rot[1], position.rot[2]),
             .mScale = now.getCellRef().getScale() },
         standsAway(sameWorldspace, position, now.getCellRef().getPosition(), worldspace)
             ? Rtx::ReferenceStands::Away

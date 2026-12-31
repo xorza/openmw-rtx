@@ -11,14 +11,14 @@
 #include <apps/openmw/mwphysics/physicssystem.hpp>
 #include <apps/openmw/mwworld/livecellref.hpp>
 #include <apps/openmw/mwworld/worldimp.hpp>
+#include <components/debug/framestats.hpp>
 #include <components/esm3/loadstat.hpp>
-#include <components/misc/framestats.hpp>
 #include <components/resource/resourcesystem.hpp>
 #include <components/testing/util.hpp>
 
 namespace MWPhysics {
 namespace {
-struct NoFrameStats : Misc::FrameStats {
+struct NoFrameStats : Debug::FrameStats {
     bool collectStats(const std::string&) const override { return false; }
 
     void setAttribute(std::uint32_t, const std::string&, double) override {}

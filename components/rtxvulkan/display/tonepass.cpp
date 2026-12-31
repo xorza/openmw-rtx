@@ -3,7 +3,7 @@
 #include <array>
 #include <cassert>
 
-#include <osg/Vec2f>
+#include <glm/vec2.hpp>
 
 #include <components/rtx/renderer/framezone.hpp>
 #include <components/rtx/shaders/look.h>
@@ -17,7 +17,7 @@
 #include <components/rtxvulkan/shaders/shared/bloom.h>
 #include <components/rtxvulkan/shaders/shared/tone.h>
 
-namespace Rtx {
+namespace RtxVulkan {
 namespace {
 /// The frame in, the picture out, what the star field is drawn through, the one float the
 /// curve scales by, the bloom pyramid the lens is spread from, the one float the glare
@@ -40,7 +40,7 @@ TonePass::TonePass(const Device& device, const SetLayout& textureLayout)
     , mNoBloom(makeStandIn(device.getPool(), toVulkanFormat(BLOOM_LEVEL), VK_IMAGE_USAGE_SAMPLED_BIT, "no-bloom")) {}
 
 void TonePass::record(VkCommandBuffer commands, const Tone& what, GpuTimer* timer) const {
-    const GpuZone timed(timer, commands, FrameZone::Tone);
+    const GpuZone timed(timer, commands, Rtx::FrameZone::Tone);
 
     const Image& colour = what.mColour;
     const Buffer& exposure = what.mExposure;
@@ -58,9 +58,9 @@ void TonePass::record(VkCommandBuffer commands, const Tone& what, GpuTimer* time
     // no pyramid behind it is a sampled stand-in mixed into the picture, and the one place that
     // knows which was bound is here.
     const Image& spread = bloom != nullptr ? *bloom : mNoBloom;
-    constants.mBloom = bloom != nullptr ? Shaders::BLOOM_STRENGTH : 0.0f;
+    constants.mBloom = bloom != nullptr ? Rtx::Shaders::BLOOM_STRENGTH : 0.0f;
     constants.mBloomTexel
-        = osg::Vec2f(1.0f / static_cast<float>(spread.getWidth()), 1.0f / static_cast<float>(spread.getHeight()));
+        = glm::vec2(1.0f / static_cast<float>(spread.getWidth()), 1.0f / static_cast<float>(spread.getHeight()));
 
     DescriptorWrites writes(mPipeline);
     writes.image(Shaders::TONE_BIND_COLOUR, colour.describeStorage());
@@ -80,4 +80,4 @@ void TonePass::record(VkCommandBuffer commands, const Tone& what, GpuTimer* time
         Groups::covering(constants.mCamera.mWidth, constants.mCamera.mHeight, Shaders::TONE_WORKGROUP)
     );
 }
-} // namespace Rtx
+} // namespace RtxVulkan

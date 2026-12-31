@@ -8,9 +8,9 @@
 #include <variant>
 #include <vector>
 
-#include <osg/Vec2i>
-#include <osg/Vec3f>
-#include <osg/Vec4i>
+#include <glm/vec2.hpp>
+#include <glm/vec3.hpp>
+#include <glm/vec4.hpp>
 
 #include <components/rtx/mirror/cells/read/cellgrid.hpp>
 
@@ -53,7 +53,7 @@ using CellStage = std::variant<Unwanted, Wanted, Reading, Read<Prepared>, Adopte
 
 /// One cell's two reads, each a stage the reader and the frame move it through in turn.
 struct CellRecord {
-    osg::Vec2i mCell;
+    glm::ivec2 mCell;
     CellStage<PreparedCell> mCellStage;
     CellStage<PreparedGrass> mGrassStage;
 
@@ -65,7 +65,7 @@ struct CellRecord {
 
 /// A read the reader took.
 struct CellPick {
-    osg::Vec2i mCell;
+    glm::ivec2 mCell;
     ReadKind mKind = ReadKind::Cell;
 };
 
@@ -80,7 +80,7 @@ struct CellTarget {
     static constexpr std::size_t sCentresMost = 2;
 
     CellGrid mGrid;
-    osg::Vec3f mEye;
+    glm::vec3 mEye;
     float mBand = 0.0f;
     float mKept = 0.0f;
     float mGrassBand = 0.0f;
@@ -88,33 +88,33 @@ struct CellTarget {
 
     /// Where the game predicts the eye will stand (`PredictedBands`): the first `mPredictedCount`, the nearest
     /// the eye first, and the rest as they were made, so two targets of the same centres compare equal.
-    std::array<osg::Vec3f, sCentresMost> mPredicted{};
+    std::array<glm::vec3, sCentresMost> mPredicted{};
     std::uint8_t mPredictedCount = 0;
 
     /// The cells the game stands for itself (`WorldAround::mActiveGrid`), whose ground is held `HoldTier::Near`.
-    osg::Vec4i mActiveGrid;
+    glm::ivec4 mActiveGrid;
 
     bool operator==(const CellTarget& other) const = default;
 
-    std::span<const osg::Vec3f> predicted() const { return std::span(mPredicted).first(mPredictedCount); }
+    std::span<const glm::vec3> predicted() const { return std::span(mPredicted).first(mPredictedCount); }
 
     /// Keeps the `sCentresMost` of `centres` nearest `mEye` over the ground, the nearest first and the earlier of
     /// two as near; the eye is set before it.
-    void predict(std::span<const osg::Vec3f> centres);
+    void predict(std::span<const glm::vec3> centres);
 
     /// Whether a band wants `cell` read, and whether one keeps it: what the table and the placer let go of by.
-    bool wants(const osg::Vec2i& cell) const { return within(cell, mBand); }
+    bool wants(const glm::ivec2& cell) const { return within(cell, mBand); }
 
-    bool keeps(const osg::Vec2i& cell) const { return within(cell, mKept); }
+    bool keeps(const glm::ivec2& cell) const { return within(cell, mKept); }
 
     /// The same of its groundcover, about the eye alone.
-    bool wantsGrass(const osg::Vec2i& cell) const { return nearEye(cell, mGrassBand); }
+    bool wantsGrass(const glm::ivec2& cell) const { return nearEye(cell, mGrassBand); }
 
-    bool keepsGrass(const osg::Vec2i& cell) const { return nearEye(cell, mGrassKept); }
+    bool keepsGrass(const glm::ivec2& cell) const { return nearEye(cell, mGrassKept); }
 
     /// Whether `cell` is within `radius` of the eye, and of the eye or a predicted centre.
-    bool nearEye(const osg::Vec2i& cell, float radius) const;
-    bool within(const osg::Vec2i& cell, float radius) const;
+    bool nearEye(const glm::ivec2& cell, float radius) const;
+    bool within(const glm::ivec2& cell, float radius) const;
 };
 
 /// What a retarget let go of that the frame knew: each still read and never adopted, the frame's holds on its

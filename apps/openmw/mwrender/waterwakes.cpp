@@ -31,7 +31,7 @@ void WaterWakes::removeCell(const MWWorld::CellStore& cell, const MWWorld::Ptr& 
     });
 }
 
-void WaterWakes::strike(const Misc::WorldPosition& at) {
+void WaterWakes::strike(const Measures::WorldPosition& at) {
     mStrikes.push_back(at);
 }
 
@@ -47,12 +47,12 @@ bool WaterWakes::beginRings(const WaterState& water, const bool simulated) {
     return true;
 }
 
-void WaterWakes::press(const Misc::WorldPosition& at) {
+void WaterWakes::press(const Measures::WorldPosition& at) {
     mRings.push_back(WaterRing{ .mAt = osg::Vec2d(at.x(), at.y()), .mSize = sRippleSize });
 }
 
 void WaterWakes::pressStrikes(const WaterState& water) {
-    for (const Misc::WorldPosition& strike : mStrikes) {
+    for (const Measures::WorldPosition& strike : mStrikes) {
         if (strikesWater(static_cast<float>(strike.z()), water.mHeight)) {
             press(strike);
         }

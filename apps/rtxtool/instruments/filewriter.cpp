@@ -6,8 +6,8 @@
 #include <utility>
 #include <vector>
 
+#include <components/common/language/result.hpp>
 #include <components/files/conversion.hpp>
-#include <components/misc/result.hpp>
 #include <components/platform/appendfile.hpp>
 #include <components/platform/thread.hpp>
 

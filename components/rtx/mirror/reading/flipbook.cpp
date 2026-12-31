@@ -15,8 +15,8 @@
 #include <osg/Texture>
 #include <osg/ref_ptr>
 
+#include <components/common/containers/runs.hpp>
 #include <components/nifosg/controller.hpp>
-#include <components/rtx/containers/runs.hpp>
 #include <components/sceneutil/statesetupdater.hpp>
 #include <components/sceneutil/util.hpp>
 

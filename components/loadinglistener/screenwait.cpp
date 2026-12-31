@@ -4,13 +4,13 @@
 #include <chrono>
 #include <cstdint>
 
-#include <components/misc/jobprogress.hpp>
+#include <components/threads/jobprogress.hpp>
 
 #include "loadinglistener.hpp"
 
 namespace Loading {
 ScreenWait awaitOnScreen(Listener& listener, const ScreenWaitAsk& ask) {
-    Misc::JobProgress progress = ask.mAwait(std::chrono::milliseconds::zero());
+    Threads::JobProgress progress = ask.mAwait(std::chrono::milliseconds::zero());
     if (progress.isDone()) {
         return ScreenWait::Done;
     }

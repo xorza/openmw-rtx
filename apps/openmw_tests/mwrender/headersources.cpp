@@ -14,12 +14,12 @@
 
 #include <apps/openmw/mwrender/rtx/content/headersources.hpp>
 #include <apps/openmw/mwrender/rtx/content/keptsources.hpp>
+#include <components/contentstore/stampedrecords.hpp>
 #include <components/contentstore/store.hpp>
 #include <components/resource/imageheader.hpp>
 #include <components/rtx/preprocess/contentpreprocessor.hpp>
 #include <components/rtx/preprocess/imagederivation.hpp>
 #include <components/rtx/preprocess/passkit/headerderived.hpp>
-#include <components/rtx/preprocess/passkit/stampedrecords.hpp>
 #include <components/rtx/preprocess/sourceindex.hpp>
 #include <components/testing/image.hpp>
 #include <components/testing/util.hpp>
@@ -105,7 +105,7 @@ TEST(RtxHeaderSourcesTest, aHeaderComesFromItsRecordWhichIsWrittenAsTheSessionGo
     EXPECT_EQ(Rtx::SourceIndex(index).size(), 1u) << "the unsettled file filed under nothing";
 
     {
-        KeptSources kept(store, day + Rtx::sRecordUnnamedDaysMost);
+        KeptSources kept(store, day + ContentStore::sRecordUnnamedDaysMost);
         HeaderSources next(*vfs, derivation, &kept);
         const Resource::HeaderLookup found = next.find(known);
         ASSERT_TRUE(found.mFound.has_value());
@@ -118,10 +118,10 @@ TEST(RtxHeaderSourcesTest, aHeaderComesFromItsRecordWhichIsWrittenAsTheSessionGo
     // the first's, which a session of the day after would else drop as 31 days unnamed. One 30 days after
     // that naming keeps it still, and one 31 days after it drops it as it ends.
     store.flush();
-    constexpr std::uint32_t named = day + Rtx::sRecordUnnamedDaysMost;
+    constexpr std::uint32_t named = day + ContentStore::sRecordUnnamedDaysMost;
     for (const auto& [later, records] :
-        { std::pair{ named + 1, 1u }, std::pair{ named + Rtx::sRecordUnnamedDaysMost, 1u },
-            std::pair{ named + Rtx::sRecordUnnamedDaysMost + 1, 0u } }) {
+        { std::pair{ named + 1, 1u }, std::pair{ named + ContentStore::sRecordUnnamedDaysMost, 1u },
+            std::pair{ named + ContentStore::sRecordUnnamedDaysMost + 1, 0u } }) {
         {
             const KeptSources kept(store, later);
         }

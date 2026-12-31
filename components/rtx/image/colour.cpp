@@ -70,25 +70,25 @@ float toEncoded(float linear) {
     return std::clamp(Shaders::encodeSrgb(linear), 0.0f, 1.0f);
 }
 
-osg::Vec3f toLinear(const osg::Vec3f& encoded) {
-    return osg::Vec3f(toLinear(encoded.x()), toLinear(encoded.y()), toLinear(encoded.z()));
+glm::vec3 toLinear(const glm::vec3& encoded) {
+    return glm::vec3(toLinear(encoded.x), toLinear(encoded.y), toLinear(encoded.z));
 }
 
-osg::Vec3f decodeColour(const osg::Vec4f& encoded) {
-    return toLinear(osg::Vec3f(encoded.x(), encoded.y(), encoded.z()));
+glm::vec3 decodeColour(const glm::vec4& encoded) {
+    return toLinear(glm::vec3(encoded.x, encoded.y, encoded.z));
 }
 
-osg::Vec3f decodeColour(const osg::Vec4ub& encoded) {
-    return osg::Vec3f(toLinear(encoded.r()), toLinear(encoded.g()), toLinear(encoded.b()));
+glm::vec3 decodeColour(const osg::Vec4ub& encoded) {
+    return glm::vec3(toLinear(encoded.r()), toLinear(encoded.g()), toLinear(encoded.b()));
 }
 
-osg::Vec3f decodeColour(const EncodedColour& encoded) {
-    return toLinear(osg::Vec3f(encoded.mRed, encoded.mGreen, encoded.mBlue));
+glm::vec3 decodeColour(const EncodedColour& encoded) {
+    return toLinear(glm::vec3(encoded.mRed, encoded.mGreen, encoded.mBlue));
 }
 
-osg::Vec3f decodeColour(std::uint32_t packed) {
+glm::vec3 decodeColour(std::uint32_t packed) {
     const auto channel = [](std::uint32_t bits) { return toLinear(static_cast<std::uint8_t>(bits & 0xFFu)); };
 
-    return osg::Vec3f(channel(packed), channel(packed >> 8), channel(packed >> 16));
+    return glm::vec3(channel(packed), channel(packed >> 8), channel(packed >> 16));
 }
 } // namespace Rtx

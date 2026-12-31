@@ -27,7 +27,7 @@
 #include <components/rtxvulkan/shaders/shared/probe.h>
 #include <components/testing/util.hpp>
 
-namespace Rtx {
+namespace RtxVulkan {
 namespace {
 /// Where each invocation writes what its launch index was.
 constexpr std::array<VkDescriptorSetLayoutBinding, 1> sBindings{
@@ -131,4 +131,4 @@ TEST_F(RtxTracePipelineTest, aLaunchsCodeIsAskedOfItsTextFormsAlone) {
     }
 }
 } // namespace
-} // namespace Rtx
+} // namespace RtxVulkan

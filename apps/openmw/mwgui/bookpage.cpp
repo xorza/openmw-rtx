@@ -7,7 +7,7 @@
 #include <optional>
 #include <utility>
 
-#include <components/misc/utf8stream.hpp>
+#include <components/common/text/utf8stream.hpp>
 #include <components/sceneutil/depth.hpp>
 #include <components/widgets/fontusers.hpp>
 

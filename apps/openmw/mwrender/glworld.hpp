@@ -20,7 +20,7 @@ namespace osgViewer {
 class Viewer;
 }
 
-namespace Debug {
+namespace SceneUtil {
 struct DebugDrawer;
 }
 
@@ -126,7 +126,7 @@ private:
     std::unique_ptr<SceneUtil::ShadowManager> mShadowManager;
     std::map<std::string, std::string> mAppliedShadowDefines;
 
-    osg::ref_ptr<Debug::DebugDrawer> mDebugDraw;
+    osg::ref_ptr<SceneUtil::DebugDrawer> mDebugDraw;
 
     osg::ref_ptr<SceneUtil::StateUpdater> mStateUpdater;
     osg::ref_ptr<SceneUtil::SharedUniformStateUpdater> mSharedUniformStateUpdater;

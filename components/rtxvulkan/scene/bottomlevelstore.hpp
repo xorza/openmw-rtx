@@ -7,13 +7,14 @@
 
 #include <vulkan/vulkan_core.h>
 
-#include <components/rtx/common/index.hpp>
-#include <components/rtx/containers/rowvector.hpp>
-#include <components/rtx/containers/slotledger.hpp>
-#include <components/rtx/containers/slots.hpp>
+#include <components/common/containers/rowindex.hpp>
+#include <components/common/containers/rowvector.hpp>
+#include <components/common/containers/slots.hpp>
+#include <components/rtx/base/index.hpp>
 #include <components/rtx/renderer/structuretightness.hpp>
 #include <components/rtx/residency/residencydevice.hpp>
 #include <components/rtx/residency/residencyop.hpp>
+#include <components/rtx/residency/slotledger.hpp>
 #include <components/rtx/scene/slot.hpp>
 #include <components/rtxvulkan/device/lifetime/handles.hpp>
 #include <components/rtxvulkan/device/memory/accelerationstructure.hpp>
@@ -23,11 +24,14 @@
 #include "structurebuild.hpp"
 
 namespace Rtx {
+class SceneDesc;
+} // namespace Rtx
+
+namespace RtxVulkan {
 class Batch;
 class ContentArena;
 class Device;
 class GpuTimer;
-class SceneDesc;
 
 /// A list consumed from the front in the order it was filled, its consumed front let go of at
 /// each `settle`. **Bounded by what is outstanding**: emptied only once drained, a backlog that
@@ -78,7 +82,7 @@ class BottomLevelStore {
 public:
     /// What a structure of `shape` takes as built, the driver's answer for its counts, at the offset alignment
     /// a structure's range starts at (`ResidencyDevice::priceStructure`).
-    static ContentPrice price(const Device& device, const StructureShape& shape);
+    static Rtx::ContentPrice price(const Device& device, const Rtx::StructureShape& shape);
 
     /// @param buildRoom what one run of builds may work in: `sStructureBuildRoom`, and less for a test that
     ///        splits a few meshes into runs.
@@ -104,15 +108,15 @@ public:
     /// **Does what `ops` name of structures**, in their slots: drops, then copies, then builds, each built loose
     /// structure asked what it would come to tight. The meshes whose structures were made, moved or dropped join
     /// `getChanged`, whose placements the caller writes again.
-    void execute(const Executing& executing, const SceneDesc& scene, std::span<const ResidencyOp> ops);
+    void execute(const Executing& executing, const Rtx::SceneDesc& scene, std::span<const Rtx::ResidencyOp> ops);
 
     /// **Appends the tight size of every structure whose question has run**, as `scene`'s, and forgets each: what
     /// residency copies a structure tight by. Read once the host has waited past the submit that carried the
     /// question, so which frame answers is a function of the frames and not of the clock.
-    void readAnswers(SceneSlot scene, std::vector<TightSize>& into);
+    void readAnswers(Rtx::SceneSlot scene, std::vector<Rtx::TightSize>& into);
 
     /// The meshes `execute` made, moved or dropped a structure of since the last `clearChanged`.
-    std::span<const MeshIndex> getChanged() const { return mChanged.getSlots(); }
+    std::span<const Rtx::MeshIndex> getChanged() const { return mChanged.getSlots(); }
 
     void clearChanged() { mChanged.clear(); }
 
@@ -123,20 +127,22 @@ public:
     std::size_t size() const { return mRows.size(); }
 
     /// Whether `mesh` is a row this has been handed, built or not.
-    bool holds(const MeshIndex mesh) const { return mRows.holds(mesh); }
+    bool holds(const Rtx::MeshIndex mesh) const { return mRows.holds(mesh); }
 
     /// Whether `mesh` has a structure: not where its slot is free, where it holds no triangle, or where
     /// residency stands none of it.
-    bool stands(const MeshIndex mesh) const { return mRows.holds(mesh) && !mRows[mesh].mStructure.isEmpty(); }
+    bool stands(const Rtx::MeshIndex mesh) const { return mRows.holds(mesh) && !mRows[mesh].mStructure.isEmpty(); }
 
-    VkAccelerationStructureKHR getStructure(const MeshIndex mesh) const { return mRows[mesh].mStructure.getHandle(); }
+    VkAccelerationStructureKHR getStructure(const Rtx::MeshIndex mesh) const {
+        return mRows[mesh].mStructure.getHandle();
+    }
 
     /// Nought where none stands.
-    VkDeviceAddress getAddress(const MeshIndex mesh) const { return mRows[mesh].mStructure.getAddress(); }
+    VkDeviceAddress getAddress(const Rtx::MeshIndex mesh) const { return mRows[mesh].mStructure.getAddress(); }
 
     /// Whether `mesh`'s structure was built with `ALLOW_UPDATE`, which is whether the scene's mesh deformed at
     /// the time it was built — `MeshRange::mDeformed`. False where no structure stands.
-    bool isUpdatable(const MeshIndex mesh) const { return mRows[mesh].mUpdatable; }
+    bool isUpdatable(const Rtx::MeshIndex mesh) const { return mRows[mesh].mUpdatable; }
 
     /// What a refit of every structure that can be refit works in at once, each at the aligned end of the one
     /// before, and the rota's pick in a whole build's room where an update's was: what the refit's scratch is
@@ -145,7 +151,7 @@ public:
 
     /// What `mesh`'s place in a refit works in: a whole build's scratch for a rebuild from nothing, an update's
     /// for the rest, as the store asked the driver when it was built.
-    VkDeviceSize getScratchFor(const MeshIndex mesh, const VkBuildAccelerationStructureModeKHR mode) const {
+    VkDeviceSize getScratchFor(const Rtx::MeshIndex mesh, const VkBuildAccelerationStructureModeKHR mode) const {
         return mode == VK_BUILD_ACCELERATION_STRUCTURE_MODE_BUILD_KHR ? mRows[mesh].mBuildScratch
                                                                       : mRows[mesh].mUpdateScratch;
     }
@@ -156,7 +162,7 @@ public:
     /// through it pays for as long as the body lives; one a placement, so no frame carries two and every frame
     /// carries the same (a threshold made frames alternate between one and none). Noted as built at
     /// `placement`.
-    MeshIndex pickRebuild(std::span<const MeshIndex> posed, std::uint64_t placement);
+    Rtx::MeshIndex pickRebuild(std::span<const Rtx::MeshIndex> posed, std::uint64_t placement);
 
     /// What the standing structures take, each at what it was built or copied at.
     VkDeviceSize getLiveBytes() const { return mLiveBytes; }
@@ -172,7 +178,7 @@ public:
     VkDeviceSize getCompactableNowBytes() const { return mCompactableNow; }
 
     /// What every structure answered so far came to tight against as first built, by its triangles.
-    const StructureTightness& getTightness() const { return mTightness; }
+    const Rtx::StructureTightness& getTightness() const { return mTightness; }
 
     /// What the structures cloned out of a draining slab came to, since the store was made.
     VkDeviceSize getMovedOutBytes() const { return mMovedOut; }
@@ -192,7 +198,7 @@ private:
     /// One question recorded, in the order they were, so the ones ready to read are a prefix.
     /// `mAt` is the timeline value the batch it was recorded into rides.
     struct Ask {
-        MeshIndex mSlot = sNoRow;
+        Rtx::MeshIndex mSlot = sNoRow;
         std::uint64_t mAt = 0;
     };
 
@@ -202,7 +208,7 @@ private:
         AccelerationStructure mStructure;
 
         /// The slot it stands in and the tenant it was built for, which an operation names.
-        Slot mSlot{};
+        Rtx::Slot mSlot{};
         std::uint32_t mGeneration = 0;
 
         /// What it was built or copied at, what its question answered, and its triangles.
@@ -225,9 +231,9 @@ private:
         std::uint64_t mAskedAt = 0;
     };
 
-    void drop(const DropStructure& op);
-    void copy(VkCommandBuffer commands, const ContentArena& arena, const CopyStructure& op);
-    void build(const Executing& executing, const SceneDesc& scene);
+    void drop(const Rtx::DropStructure& op);
+    void copy(VkCommandBuffer commands, const ContentArena& arena, const Rtx::CopyStructure& op);
+    void build(const Executing& executing, const Rtx::SceneDesc& scene);
 
     /// Records the compaction question for every loose structure not yet asked about.
     void askWhatCompactionWouldSave(VkCommandBuffer commands);
@@ -248,13 +254,13 @@ private:
 
     /// Buries `slot`'s structure and forgets what the compaction knew about it, ahead of the slot being built
     /// again or given back. Idempotent: a slot holding nothing buries nothing.
-    void retire(MeshIndex slot);
+    void retire(Rtx::MeshIndex slot);
 
     const Device& mDevice;
     const VkDeviceSize mBuildRoom;
 
     /// One row per mesh slot, grown with the mesh table.
-    RowVector<Row, MeshIndex> mRows;
+    RowVector<Row, Rtx::MeshIndex> mRows;
 
     /// What a run of builds works in. Kept across builds rather than made per arrival, settling at
     /// the largest run — the build room, or one mesh past it — and grown by a replacement that
@@ -274,7 +280,7 @@ private:
     };
 
     /// Refilled per hand-over: the builds its operations name, and one row each in that order.
-    std::vector<BuildStructure> mBuilds;
+    std::vector<Rtx::BuildStructure> mBuilds;
     std::vector<BuildRow> mBuilding;
 
     /// Where each run of builds ends in `mBuilding`, the last at its end.
@@ -287,10 +293,10 @@ private:
     std::uint32_t mCompactablePool = 0;
 
     /// The refittable meshes, kept as each slot is built and retired.
-    SlotSet<MeshIndex> mRefittable;
+    SlotSet<Rtx::MeshIndex> mRefittable;
 
     /// The slots built loose and not yet asked about, which is the whole of what the next question names.
-    std::vector<MeshIndex> mLoose;
+    std::vector<Rtx::MeshIndex> mLoose;
 
     /// The questions outstanding, oldest first.
     Backlog<Ask> mAsked;
@@ -300,12 +306,12 @@ private:
     std::vector<VkDeviceSize> mReadScratch;
 
     /// The meshes whose structures were made, moved or dropped (`getChanged`).
-    SlotSet<MeshIndex> mChanged;
+    SlotSet<Rtx::MeshIndex> mChanged;
 
     VkDeviceSize mLiveBytes = 0;
     VkDeviceSize mCompactableNow = 0;
     VkDeviceSize mCompactableTight = 0;
-    StructureTightness mTightness;
+    Rtx::StructureTightness mTightness;
     VkDeviceSize mMovedOut = 0;
 };
-} // namespace Rtx
+} // namespace RtxVulkan

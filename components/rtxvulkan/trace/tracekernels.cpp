@@ -11,14 +11,14 @@
 #include <thread>
 
 #include <components/crashcatcher/crash.hpp>
-#include <components/misc/parallel.hpp>
 #include <components/rtxvulkan/device/bringup/validation.hpp>
 #include <components/rtxvulkan/device/device.hpp>
 #include <components/rtxvulkan/spirv/spirvinterface.hpp>
+#include <components/threads/parallel.hpp>
 
 #include "tracesubject.hpp"
 
-namespace Rtx {
+namespace RtxVulkan {
 namespace {
 /// What a hand makes: a stage's kernel of a tuple, the froxels' of a sea, or one no tuple changes.
 enum class KernelKind : std::uint8_t {
@@ -129,7 +129,7 @@ TraceKernels::TraceKernels(const Device& device, const TraceLayouts& layouts, co
     , mDrawn(mDrawnPromise.get_future().share()) {
     // Off the caller's thread, because the full tuple takes ten seconds cold and every tuple a minute.
     const std::uint32_t count = sDrawing + (options.mSpecialize ? TraceTuple::sCount - 1 : 0);
-    mCompiling.start("kernel compile", count, [this](const std::stop_token& stop, Misc::Job& job) {
+    mCompiling.start("kernel compile", count, [this](const std::stop_token& stop, Threads::Job& job) {
         try {
             compileDrawing(stop, job);
         } catch (...) {
@@ -145,7 +145,7 @@ TraceKernels::TraceKernels(const Device& device, const TraceLayouts& layouts, co
     });
 }
 
-void TraceKernels::compileDrawing(const std::stop_token& stop, Misc::Job& job) {
+void TraceKernels::compileDrawing(const std::stop_token& stop, Threads::Job& job) {
     const std::vector<std::string_view> modules = everyModule();
     mCode.emplace(mDevice, modules);
 
@@ -187,8 +187,8 @@ void TraceKernels::compileDrawing(const std::stop_token& stop, Misc::Job& job) {
     // The layers report on the thread that made the call, and the log files by thread, so a hand's validation
     // error is filed under the thread that asked for these kernels: one left under a hand is one nobody
     // collects.
-    Misc::runInParallel(
-        "compile hand", slots.size(), Misc::Hands::Every, stop,
+    Threads::runInParallel(
+        "compile hand", slots.size(), Threads::Hands::Every, stop,
         [caller = mCaller, log = mDevice.getLogical().getValidationLog()] { return AdoptedThread(log, caller); },
         [&](const std::size_t at) {
             make(slots[at]);
@@ -203,7 +203,7 @@ void TraceKernels::compileDrawing(const std::stop_token& stop, Misc::Job& job) {
     mMade[whole].store(true, std::memory_order_release);
 }
 
-void TraceKernels::compileTuples(const std::stop_token& stop, Misc::Job& job) {
+void TraceKernels::compileTuples(const std::stop_token& stop, Threads::Job& job) {
     // Every kernel a tuple names that the drawing set did not make, each once, with the tuples that wait on it:
     // a kernel two tuples read alike is one turn's.
     std::vector<Slot> slots;
@@ -287,8 +287,8 @@ void TraceKernels::compileTuples(const std::stop_token& stop, Misc::Job& job) {
 
     // On half the hands: the game runs meanwhile, and half the processors are its. A kernel a turn, so a stop
     // waits for one compile and not a tuple's, and a tuple is made when the last kernel it names lands.
-    Misc::runInParallel(
-        "tuple hand", slots.size(), Misc::Hands::Half, stop,
+    Threads::runInParallel(
+        "tuple hand", slots.size(), Threads::Hands::Half, stop,
         [caller = mCaller, log = mDevice.getLogical().getValidationLog()] { return AdoptedThread(log, caller); },
         [&](std::size_t) {
             const std::size_t at = claim();
@@ -345,7 +345,7 @@ void TraceKernels::make(const Slot& slot) {
             // finiteness count watches, so each counts under the same word.
             std::array<std::uint32_t, Shaders::SPEC_COUNT> words = wordsOf(tuple);
             words[Shaders::SPEC_COUNTING] = mOptions.mCounting ? 1u : 0u;
-            words[Shaders::SPEC_UPSCALE_MASKS] = mOptions.mMasks == UpscaleMasks::Written ? 1u : 0u;
+            words[Shaders::SPEC_UPSCALE_MASKS] = mOptions.mMasks == Rtx::UpscaleMasks::Written ? 1u : 0u;
             words[Shaders::SPEC_WATER_STAGE] = stage == Stage::Water ? 1u : 0u;
             const std::string name
                 = tupled(mCanonical[slot.mStage]) ? tuple.describe(row.mName) : std::string(row.mName);
@@ -365,7 +365,7 @@ void TraceKernels::make(const Slot& slot) {
         case KernelKind::Scatter: {
             std::array<std::uint32_t, Shaders::SPEC_COUNT> words = wordsOf(tuple);
             words[Shaders::SPEC_COUNTING] = mOptions.mCounting ? 1u : 0u;
-            words[Shaders::SPEC_UPSCALE_MASKS] = mOptions.mMasks == UpscaleMasks::Written ? 1u : 0u;
+            words[Shaders::SPEC_UPSCALE_MASKS] = mOptions.mMasks == Rtx::UpscaleMasks::Written ? 1u : 0u;
             mScatter[tuple.mSea ? 1 : 0] = dispatch(
                 sScatterModule, tuple.mSea ? "fog scatter sea" : "fog scatter", words, SubgroupSize::ThirtyTwo
             );
@@ -381,7 +381,7 @@ void TraceKernels::make(const Slot& slot) {
             mSpriteEmitters = launch(single().mModule, single().mName, sWholeTuple);
             return;
         case KernelKind::Composite:
-            mSpriteComposite = std::make_unique<TracePipeline<Shaders::PuffConstants>>(
+            mSpriteComposite = std::make_unique<TracePipeline<Rtx::Shaders::PuffConstants>>(
                 mDevice, *mCode,
                 TracePipelineSpec{ .mLayout = mLayouts.mComposite,
                     .mRaygen = single().mModule,
@@ -411,7 +411,7 @@ TraceTuple TraceKernels::tupleFor(const TraceSubject& subject) const {
     return TraceTuple{};
 }
 
-Misc::JobProgress TraceKernels::await(const KernelSet set, const std::chrono::milliseconds patience) const {
+Threads::JobProgress TraceKernels::await(const Rtx::KernelSet set, const std::chrono::milliseconds patience) const {
     // **The drawing set's failure is every set's, from the moment it is known**: the job that threw it states
     // its own failure only once the throw has left it, and a bounded ask in between read a compile still running
     // and threw nothing.
@@ -419,15 +419,15 @@ Misc::JobProgress TraceKernels::await(const KernelSet set, const std::chrono::mi
         mDrawn.get();
     }
 
-    if (set == KernelSet::Every || !mOptions.mSpecialize) {
+    if (set == Rtx::KernelSet::Every || !mOptions.mSpecialize) {
         return mCompiling.waitFor(patience);
     }
 
     if (mDrawn.wait_for(patience) == std::future_status::ready) {
         mDrawn.get();
-        return Misc::JobProgress{ .mMade = sDrawing, .mCount = sDrawing };
+        return Threads::JobProgress{ .mMade = sDrawing, .mCount = sDrawing };
     }
-    return Misc::JobProgress::of(mCompiling.waitFor(std::chrono::milliseconds::zero()).mMade, sDrawing, false);
+    return Threads::JobProgress::of(mCompiling.waitFor(std::chrono::milliseconds::zero()).mMade, sDrawing, false);
 }
 
 const ComputePipeline<Shaders::StageConstants>& TraceKernels::stage(const Stage stage, const TraceTuple tuple) const {
@@ -473,7 +473,7 @@ const TracePipeline<NoConstants>& TraceKernels::launch(const Launch launch) cons
     return *mSpriteEmitters;
 }
 
-const TracePipeline<Shaders::PuffConstants>& TraceKernels::spriteComposite() const {
+const TracePipeline<Rtx::Shaders::PuffConstants>& TraceKernels::spriteComposite() const {
     assert(isMade(TraceTuple{}) && "a kernel read before the drawing set stood");
     return *mSpriteComposite;
 }
@@ -526,4 +526,4 @@ void TraceKernels::list(std::vector<NamedKernel>& out) const {
         out.push_back(NamedKernel{ .mName = row.mName, .mPipeline = singleOf(row.mKind), .mTuple = whole });
     }
 }
-} // namespace Rtx
+} // namespace RtxVulkan

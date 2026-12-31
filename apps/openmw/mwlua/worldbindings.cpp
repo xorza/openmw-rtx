@@ -15,6 +15,7 @@
 #include <apps/openmw/mwworld/manualref.hpp>
 #include <apps/openmw/mwworld/store.hpp>
 #include <apps/openmw/mwworld/worldmodel.hpp>
+#include <components/convert/convert.hpp>
 #include <components/esm3/loadacti.hpp>
 #include <components/esm3/loadalch.hpp>
 #include <components/esm3/loadarmo.hpp>
@@ -33,9 +34,8 @@
 #include <components/esm3/loadspel.hpp>
 #include <components/esm3/loadstat.hpp>
 #include <components/esm3/loadweap.hpp>
+#include <components/lua/finitevalues.hpp>
 #include <components/lua/luastate.hpp>
-#include <components/misc/convert.hpp>
-#include <components/misc/finitevalues.hpp>
 
 #include "animationbindings.hpp"
 #include "context.hpp"
@@ -67,9 +67,9 @@ void checkGameInitialized(LuaUtil::LuaState* lua) {
 }
 
 void addWorldTimeBindings(sol::table& api, const Context& context) {
-    using Misc::FiniteFloat;
+    using LuaUtil::FiniteFloat;
 
-    Misc::NotNullPtr<MWBase::World> world = MWBase::Environment::get().getWorld();
+    NotNullPtr<MWBase::World> world = MWBase::Environment::get().getWorld();
     MWWorld::DateTimeManager* timeManager = world->getTimeManager();
 
     api["advanceTime"] = [context, world](const FiniteFloat hours) {
@@ -165,11 +165,9 @@ sol::table initWorldPackage(const Context& context) {
     api["activeActors"] = GObjectList{ objectLists->getActorsInScene() };
     api["players"] = GObjectList{ objectLists->getPlayers() };
 
-    api["getObjectsInRange"] = [](const glm::vec3& position, Misc::FiniteFloat range) -> GObjectList {
+    api["getObjectsInRange"] = [](const glm::vec3& position, LuaUtil::FiniteFloat range) -> GObjectList {
         std::vector<MWWorld::Ptr> objects;
-        MWBase::Environment::get().getMechanicsManager()->getObjectsInRange(
-            Misc::Convert::toOsg(position), range, objects
-        );
+        MWBase::Environment::get().getMechanicsManager()->getObjectsInRange(Convert::toOsg(position), range, objects);
         GObjectList objList;
         objList.mIds = std::make_shared<std::vector<ObjectId>>();
         objList.mIds->reserve(objects.size());

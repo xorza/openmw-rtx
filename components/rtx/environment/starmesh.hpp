@@ -3,7 +3,7 @@
 #include <string>
 #include <vector>
 
-#include <components/misc/result.hpp>
+#include <components/common/language/result.hpp>
 #include <components/rtx/scene/rowhold.hpp>
 #include <components/rtx/world/nightsky.hpp>
 #include <components/vfs/pathutil.hpp>

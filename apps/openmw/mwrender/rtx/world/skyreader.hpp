@@ -2,7 +2,7 @@
 
 #include <vector>
 
-#include <osg/Vec3f>
+#include <glm/vec3.hpp>
 
 #include <components/rtx/environment/skybuilder.hpp>
 #include <components/rtx/scene/rowhold.hpp>
@@ -117,7 +117,7 @@ private:
 
     /// What a script paints Secunda, `Moons_Script_Color` decoded, read once as the
     /// rasterizer's `SkyManager` reads it. `WorldState::mMoonRed` says when.
-    osg::Vec3f mMoonPaint;
+    glm::vec3 mMoonPaint;
 
     /// The sun glare fader, read once, as `SunGlareCallback` reads it.
     Sky::SunGlareFader mGlare;
@@ -127,6 +127,6 @@ private:
 
     /// The water's scattering albedo, `Water_UnderwaterColor` at `Water_UnderwaterColorWeight`,
     /// read once: `WATER_SCATTER_SHIPPED` says what it is.
-    osg::Vec3f mWaterScatter;
+    glm::vec3 mWaterScatter;
 };
 } // namespace MWRender

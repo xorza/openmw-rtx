@@ -8,7 +8,7 @@
 #include <string_view>
 #include <vector>
 
-#include <components/misc/result.hpp>
+#include <components/common/language/result.hpp>
 
 #include "crashanswering.hpp"
 

@@ -12,15 +12,15 @@
 #include <osg/Image>
 #include <osg/ref_ptr>
 
+#include <components/common/bytes/bytebuffer.hpp>
+#include <components/common/bytes/valuebytes.hpp>
+#include <components/common/containers/letgo.hpp>
+#include <components/contentstore/contentcodec.hpp>
 #include <components/contentstore/key.hpp>
-#include <components/misc/bytebuffer.hpp>
-#include <components/misc/valuebytes.hpp>
-#include <components/rtx/common/letgo.hpp>
+#include <components/pixels/textureformat.hpp>
 #include <components/rtx/image/chainbuild.hpp>
 #include <components/rtx/image/madelayout.hpp>
 #include <components/rtx/image/textureencoding.hpp>
-#include <components/rtx/image/textureformat.hpp>
-#include <components/rtx/preprocess/passkit/contentcodec.hpp>
 #include <components/rtx/preprocess/passkit/contentpass.hpp>
 #include <components/rtx/preprocess/passkit/filekeys.hpp>
 #include <components/rtx/preprocess/passkit/texelreads.hpp>
@@ -48,7 +48,7 @@ inline constexpr std::uint32_t sLargestBc7ChainSide = 512;
 /// A chain `ChainPass` made, and in which form.
 struct MadeChain {
     ChainForm mForm = ChainForm::Stands;
-    Misc::ByteBuffer mBytes{};
+    ByteBuffer mBytes{};
 
     /// Why the run made nothing, where the file's texels were not its header's (`readTexels`): no chain of the
     /// file, which nothing files under the file's key.
@@ -140,7 +140,13 @@ public:
     /// `formOfHeader` read: whether it carried one level (`chainless`), whether its largest side is within
     /// `sLargestBc7ChainSide` (`small`), and whether its finest holds a cut (`ChainBuild::holdsCut`), which only
     /// its texels tell. A format `ChainBuild` does not rebuild makes nothing, whatever this answers.
-    static ChainForm formOf(TextureFormat format, TextureEncoding encoding, bool chainless, bool small, bool cut);
+    static ChainForm formOf(
+        Pixels::TextureFormat format,
+        TextureEncoding encoding,
+        bool chainless,
+        bool small,
+        bool cut
+    );
 
     /// The form a run of `input` makes as its file's header tells it, its finest taken to hold no cut.
     static ChainForm formOfHeader(const Input& input);
@@ -170,8 +176,8 @@ public:
     /// Gives the laid levels' room back.
     void letGo() {
         release();
-        letGoOf(mLevels);
-        letGoOf(mTexels);
+        Common::letGoOf(mLevels);
+        Common::letGoOf(mTexels);
     }
 
 private:
@@ -190,41 +196,43 @@ private:
     FileKeys& mKeys;
     TexelReads& mReads;
 };
+} // namespace Rtx
 
+namespace ContentStore {
 /// A made chain: its bytes as they stand, then its form's byte.
 ///
 /// **The form last, so a read takes the payload whole** (`take`): the bytes become the chain's by a
 /// move and a resize, where a byte at the front moved every byte after it.
 template <>
-struct ContentCodec<MadeChain> {
-    static void encode(const MadeChain& chain, Misc::ByteBuffer& into) {
+struct ContentCodec<Rtx::MadeChain> {
+    static void encode(const Rtx::MadeChain& chain, ByteBuffer& into) {
         into.reserve(into.size() + chain.mBytes.size() + 1);
         into.insert(into.end(), chain.mBytes.begin(), chain.mBytes.end());
-        Misc::putValue(into, static_cast<std::uint8_t>(chain.mForm));
+        Common::putValue(into, static_cast<std::uint8_t>(chain.mForm));
     }
 
     /// The same of a chain nobody reads again, its bytes moved into an empty payload rather than copied:
     /// a chain is tens of megabytes at the most.
-    static void encode(MadeChain&& chain, Misc::ByteBuffer& into) {
+    static void encode(Rtx::MadeChain&& chain, ByteBuffer& into) {
         assert(into.empty() && "a chain moved into a payload that holds something");
         into = std::move(chain.mBytes);
-        chain.mBytes = Misc::ByteBuffer();
-        Misc::putValue(into, static_cast<std::uint8_t>(chain.mForm));
+        chain.mBytes = ByteBuffer();
+        Common::putValue(into, static_cast<std::uint8_t>(chain.mForm));
     }
 
-    static bool decode(Misc::ByteBuffer& payload, MadeChain& chain) {
+    static bool decode(ByteBuffer& payload, Rtx::MadeChain& chain) {
         if (payload.empty()) {
             return false;
         }
         const auto form = std::to_integer<std::uint8_t>(payload.back());
-        if (form > static_cast<std::uint8_t>(ChainForm::Own)) {
+        if (form > static_cast<std::uint8_t>(Rtx::ChainForm::Own)) {
             return false;
         }
         payload.pop_back();
-        chain.mForm = static_cast<ChainForm>(form);
+        chain.mForm = static_cast<Rtx::ChainForm>(form);
         chain.mBytes = std::move(payload);
         payload.clear();
         return true;
     }
 };
-} // namespace Rtx
+} // namespace ContentStore

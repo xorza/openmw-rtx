@@ -184,12 +184,12 @@ float Renderer::openNestedFrame() {
 void Renderer::presentIn(const osg::Vec2i& drawable) {
     const osg::Vec2i asked
         = mNative ? osg::Vec2i() : osg::Vec2i(Settings::video().mResolutionX, Settings::video().mResolutionY);
-    const Misc::Presentation presentation = Misc::present(asked, drawable, mFrameBounds);
+    const Framing::Presentation presentation = Framing::present(asked, drawable, mFrameBounds);
     if (presentation == mPresentation) {
         return;
     }
 
-    if (const osg::Vec2i wanted = Misc::askedFrame(asked, presentation.mDrawable);
+    if (const osg::Vec2i wanted = Framing::askedFrame(asked, presentation.mDrawable);
         !mToldBounded && presentation.mFrame != wanted) {
         mToldBounded = true;
         Log(Debug::Warning) << "A frame of " << wanted.x() << "x" << wanted.y()

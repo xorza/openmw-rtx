@@ -119,8 +119,8 @@ TEST(RtxRunSetupTest, theLogSaysEveryKnobOfTheRun) {
     measured.mRun.mValidation.mLevel = Rtx::ValidationLevel::Sync;
     measured.mRun.mValidation.mWatchSubmits = true;
     measured.mRun.mValidation.mBreadcrumbs = true;
-    measured.mRun.mProfile.mUpscale = Rtx::Upscale::Quality;
-    measured.mRun.mProfile.mUpscaler = Rtx::UpscalerChoice::Dlss;
+    measured.mRun.mProfile.mUpscale = Upscaling::Upscale::Quality;
+    measured.mRun.mProfile.mUpscaler = Upscaling::UpscalerChoice::Dlss;
     measured.mRun.mProfile.mReconstruction.mSampling.mIndirect = false;
     measured.mRun.mProfile.mAnisotropy = 8;
     measured.mRun.mProfile.mGamma = 1.5f;

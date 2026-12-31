@@ -21,7 +21,7 @@
 #include <components/rtxvulkan/texture/bc7encodepass.hpp>
 #include <components/rtxvulkan/texture/blockchain.hpp>
 
-namespace Rtx {
+namespace RtxVulkan {
 namespace {
 constexpr std::uint32_t sWidth = 8;
 constexpr std::uint32_t sHeight = 4;
@@ -284,9 +284,9 @@ TEST_F(RtxBc7EncodePassTest, aBlockOfTwoColoursAcrossTheDiagonalComesBackExactly
     }
 }
 } // namespace
-} // namespace Rtx
+} // namespace RtxVulkan
 
-namespace Rtx {
+namespace RtxVulkan {
 namespace {
 /// **Every level of a chain is encoded in its own place, in the one dispatch**: a chain from 8 by 4 to one
 /// texel, each level one colour of its own, comes back each level exactly, the last three each a block that
@@ -321,4 +321,4 @@ TEST_F(RtxBc7EncodePassTest, everyLevelOfAChainIsEncodedInItsOwnPlace) {
     }
 }
 } // namespace
-} // namespace Rtx
+} // namespace RtxVulkan

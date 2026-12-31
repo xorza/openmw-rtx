@@ -14,7 +14,7 @@
 #include <sol/state_view.hpp>
 #include <yaml-cpp/yaml.h>
 
-#include <components/misc/strings/algorithm.hpp>
+#include <components/common/text/algorithm.hpp>
 
 namespace LuaUtil {
 namespace {
@@ -209,11 +209,11 @@ sol::object getScalar(const YAML::Node& node, const sol::state_view& lua) {
             return sol::make_object<double>(lua, std::numeric_limits<double>::infinity());
         }
         case ScalarType::Boolean: {
-            if (Misc::StringUtils::ciEqual(value, "true")) {
+            if (Common::ciEqual(value, "true")) {
                 return sol::make_object<bool>(lua, true);
             }
 
-            if (Misc::StringUtils::ciEqual(value, "false")) {
+            if (Common::ciEqual(value, "false")) {
                 return sol::make_object<bool>(lua, false);
             }
 

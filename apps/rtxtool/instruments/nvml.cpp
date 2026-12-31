@@ -33,7 +33,7 @@ bool load(const Platform::Library::ScopedHandle& library, Function& into, const 
 }
 } // namespace
 
-Nvml::Nvml(const Rtx::PciAddress& card) {
+Nvml::Nvml(const Platform::Gpu::PciAddress& card) {
     static_assert(sizeof(RawSample) == 32, "nvmlProcessUtilizationSample_t is thirty-two bytes");
 
     for (const char* const name : sLibraryNames) {
@@ -184,7 +184,7 @@ void Nvml::nameProcess(const std::uint32_t pid, std::string& into) const {
     into = executableOf(name.data());
 }
 
-std::string Nvml::busId(const Rtx::PciAddress& card) {
+std::string Nvml::busId(const Platform::Gpu::PciAddress& card) {
     return std::format("{:08x}:{:02x}:{:02x}.{:x}", card.mDomain, card.mBus, card.mDevice, card.mFunction);
 }
 

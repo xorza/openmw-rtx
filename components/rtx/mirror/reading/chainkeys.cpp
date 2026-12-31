@@ -9,7 +9,7 @@
 #include <osg/StateSet>
 #include <osg/ref_ptr>
 
-#include <components/rtx/common/maproom.hpp>
+#include <components/common/containers/maproom.hpp>
 
 namespace Rtx {
 std::size_t ChainKeys::PairHash::operator()(const Pair& pair) const {
@@ -18,7 +18,7 @@ std::size_t ChainKeys::PairHash::operator()(const Pair& pair) const {
 }
 
 const osg::StateSet* ChainKeys::under(const osg::StateSet& above, const osg::StateSet& stateSet) {
-    const bool full = fillsRoom(mKeys);
+    const bool full = Common::fillsRoom(mKeys);
     const auto [entry, fresh] = mKeys.try_emplace(Pair{ .mAbove = &above, .mOwn = &stateSet });
     mPastRoom += full && fresh ? 1u : 0u;
     if (fresh) {

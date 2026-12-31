@@ -16,23 +16,24 @@
 
 #include <gtest/gtest.h>
 
-#include <osg/BoundingBox>
-#include <osg/Matrixf>
-#include <osg/Vec2f>
-#include <osg/Vec3f>
-#include <osg/Vec4f>
+#include <glm/ext/matrix_transform.hpp>
+#include <glm/mat4x4.hpp>
+#include <glm/vec2.hpp>
+#include <glm/vec3.hpp>
+#include <glm/vec4.hpp>
 
 #include <apps/components_tests/rtx/support/geometry.hpp>
 #include <apps/components_tests/rtx/support/layers.hpp>
 #include <apps/components_tests/rtx/support/sceneholds.hpp>
 #include <apps/components_tests/rtx/support/testtexture.hpp>
-#include <components/misc/digestwords.hpp>
-#include <components/misc/hashstate.hpp>
-#include <components/misc/result.hpp>
-#include <components/rtx/containers/runs.hpp>
+#include <components/common/containers/runs.hpp>
+#include <components/common/hash/digestwords.hpp>
+#include <components/common/hash/hashstate.hpp>
+#include <components/common/language/result.hpp>
+#include <components/common/math/aabb.hpp>
+#include <components/pixels/texturewrap.hpp>
 #include <components/rtx/image/formatcensus.hpp>
 #include <components/rtx/image/textureencoding.hpp>
-#include <components/rtx/image/texturewrap.hpp>
 #include <components/rtx/mirror/reading/lightbuilder.hpp>
 #include <components/rtx/scene/deformertable.hpp>
 #include <components/rtx/scene/foldedshape.hpp>
@@ -60,13 +61,13 @@
 namespace Rtx {
 namespace {
 /// The runs a list names, as a vector a matcher can compare.
-std::vector<Rtx::Run> runs(std::span<const Rtx::Run> spans) {
-    return std::vector<Rtx::Run>(spans.begin(), spans.end());
+std::vector<::Run> runs(std::span<const ::Run> spans) {
+    return std::vector<::Run>(spans.begin(), spans.end());
 }
 
 /// The runs of masks that arrived, in the order they did.
-std::vector<Rtx::Run> runs(std::span<const Rtx::ArrivedMask> masks) {
-    std::vector<Rtx::Run> out;
+std::vector<::Run> runs(std::span<const Rtx::ArrivedMask> masks) {
+    std::vector<::Run> out;
     for (const Rtx::ArrivedMask& mask : masks) {
         out.push_back(mask.mRun);
     }
@@ -114,10 +115,10 @@ TEST(RtxSceneDescTest, aMoveCarriesTheIdentityAndLeavesTheSourceAFreshOne) {
 /// **What a repeated run rests on** (`orderLights` says why): the order must be total over what a
 /// light *is*. Every step below raises exactly one field and leaves every earlier one alone, so a
 /// field dropped from the comparator makes two rows equal and they come back in the opposite
-/// order. The four rows at the front are the same statement about `osg::Vec3f`'s lexicographic order.
+/// order. The four rows at the front are the same statement about `glm::vec3`'s lexicographic order.
 TEST(RtxSceneDescTest, everyFieldOfALightTakesItsTurnInTheOrder) {
     SceneIdentities identities;
-    const osg::Vec3f one{ 1.0f, 1.0f, 1.0f };
+    const glm::vec3 one{ 1.0f, 1.0f, 1.0f };
 
     // Ascending, and each row names only what it raises: everything else a `Light` carries
     // starts at nothing.
@@ -167,13 +168,13 @@ TEST(RtxSceneDescTest, meshesThatShareTheirIndicesNameOneRunOfThem) {
     SceneIdentities identities;
     SceneDesc scene(identities);
     scene.keepDigests();
-    const std::array<osg::Vec3f, 4> raised{ osg::Vec3f(0.0f, 0.0f, 1.0f), osg::Vec3f(1.0f, 0.0f, 1.0f),
-        osg::Vec3f(1.0f, 1.0f, 1.0f), osg::Vec3f(0.0f, 1.0f, 1.0f) };
-    const std::array<osg::Vec3f, 4> higher{ osg::Vec3f(0.0f, 0.0f, 2.0f), osg::Vec3f(1.0f, 0.0f, 2.0f),
-        osg::Vec3f(1.0f, 1.0f, 2.0f), osg::Vec3f(0.0f, 1.0f, 2.0f) };
-    const std::array<osg::Vec3f, 4> highest{ osg::Vec3f(0.0f, 0.0f, 3.0f), osg::Vec3f(1.0f, 0.0f, 3.0f),
-        osg::Vec3f(1.0f, 1.0f, 3.0f), osg::Vec3f(0.0f, 1.0f, 3.0f) };
-    const auto shared = [&](std::span<const osg::Vec3f> positions) {
+    const std::array<glm::vec3, 4> raised{ glm::vec3(0.0f, 0.0f, 1.0f), glm::vec3(1.0f, 0.0f, 1.0f),
+        glm::vec3(1.0f, 1.0f, 1.0f), glm::vec3(0.0f, 1.0f, 1.0f) };
+    const std::array<glm::vec3, 4> higher{ glm::vec3(0.0f, 0.0f, 2.0f), glm::vec3(1.0f, 0.0f, 2.0f),
+        glm::vec3(1.0f, 1.0f, 2.0f), glm::vec3(0.0f, 1.0f, 2.0f) };
+    const std::array<glm::vec3, 4> highest{ glm::vec3(0.0f, 0.0f, 3.0f), glm::vec3(1.0f, 0.0f, 3.0f),
+        glm::vec3(1.0f, 1.0f, 3.0f), glm::vec3(0.0f, 1.0f, 3.0f) };
+    const auto shared = [&](std::span<const glm::vec3> positions) {
         return Testing::addMesh(
             scene, MeshArrays{ .mPositions = positions, .mIndices = Testing::sQuadIndices, .mSharedIndices = true },
             FoldedShape{}
@@ -195,7 +196,7 @@ TEST(RtxSceneDescTest, meshesThatShareTheirIndicesNameOneRunOfThem) {
 
     // A sharer's digest is of its indices whole, however many meshes name the run.
     EXPECT_EQ(scene.meshes().getDigest(first).mIndices, scene.meshes().getDigest(second).mIndices);
-    EXPECT_NE(scene.meshes().getDigest(second).mIndices, Misc::DigestWords{});
+    EXPECT_NE(scene.meshes().getDigest(second).mIndices, DigestWords{});
     EXPECT_NE(scene.meshes().getDigest(first).mPositions, scene.meshes().getDigest(second).mPositions);
     EXPECT_NE(scene.meshes().getDigest(first).mTriangles, scene.meshes().getDigest(second).mTriangles);
     scene.clearArrivals();
@@ -221,8 +222,8 @@ TEST(RtxSceneDescTest, meshesThatShareTheirIndicesNameOneRunOfThem) {
 
     // The run arrives whichever of its meshes stays: the one that made it freed before the hand-over, the
     // run is still to be written for the other; both freed, nothing of it is.
-    const std::array<osg::Vec3f, 4> lowest{ osg::Vec3f(0.0f, 0.0f, -1.0f), osg::Vec3f(1.0f, 0.0f, -1.0f),
-        osg::Vec3f(1.0f, 1.0f, -1.0f), osg::Vec3f(0.0f, 1.0f, -1.0f) };
+    const std::array<glm::vec3, 4> lowest{ glm::vec3(0.0f, 0.0f, -1.0f), glm::vec3(1.0f, 0.0f, -1.0f),
+        glm::vec3(1.0f, 1.0f, -1.0f), glm::vec3(0.0f, 1.0f, -1.0f) };
     const MeshIndex maker = shared(highest);
     const MeshIndex stays = shared(lowest);
     Testing::letGoMesh(scene, maker);
@@ -237,8 +238,8 @@ TEST(RtxSceneDescTest, aMeshRemembersWhereItsVerticesWent) {
     SceneDesc scene(identities);
 
     // A quad, and one a unit above it: one geometry is one mesh (`SceneDesc::addMesh`).
-    const std::array<osg::Vec3f, 4> raised{ osg::Vec3f(0.0f, 0.0f, 1.0f), osg::Vec3f(1.0f, 0.0f, 1.0f),
-        osg::Vec3f(1.0f, 1.0f, 1.0f), osg::Vec3f(0.0f, 1.0f, 1.0f) };
+    const std::array<glm::vec3, 4> raised{ glm::vec3(0.0f, 0.0f, 1.0f), glm::vec3(1.0f, 0.0f, 1.0f),
+        glm::vec3(1.0f, 1.0f, 1.0f), glm::vec3(0.0f, 1.0f, 1.0f) };
     const MeshIndex first = Testing::addQuadMesh(scene);
     const MeshIndex second = Testing::addQuadMesh(scene, raised);
 
@@ -252,12 +253,12 @@ TEST(RtxSceneDescTest, aMeshRemembersWhereItsVerticesWent) {
     EXPECT_EQ(scene.meshes().getRows()[MeshIndex(1)].mVertices.mOffset, 4u);
     EXPECT_EQ(scene.meshes().getRows()[MeshIndex(1)].mIndices.mOffset, 6u);
 
-    EXPECT_EQ(scene.meshes().getArrival(second).mPositions[2], osg::Vec3f(1.0f, 1.0f, 1.0f));
+    EXPECT_EQ(scene.meshes().getArrival(second).mPositions[2], glm::vec3(1.0f, 1.0f, 1.0f));
     EXPECT_EQ(scene.meshes().getArrival(second).mIndices[5], 3u);
 
     // The box, read off the vertices as they arrive: a unit quad's runs from the origin
     // to (1, 1, 0).
-    EXPECT_EQ(scene.meshes().getRows()[first].mBounds, osg::BoundingBoxf(osg::Vec3f(), osg::Vec3f(1.0f, 1.0f, 0.0f)));
+    EXPECT_EQ(scene.meshes().getRows()[first].mBounds, Common::Aabb<float>(glm::vec3(), glm::vec3(1.0f, 1.0f, 0.0f)));
 
     // And whether the caller found it doubled for its back, which the scene keeps and
     // never works out for itself.
@@ -272,8 +273,8 @@ TEST(RtxSceneDescTest, aMeshRemembersWhereItsVerticesWent) {
 
     // The UV density its reader measured, which the row keeps (`UvDensity`): a unit quad laid over twice the
     // texture across, its first set 2 on each unit, the second it lacks read at the finest level, nought.
-    const std::array coords{ osg::Vec2f(0.0f, 0.0f), osg::Vec2f(2.0f, 0.0f), osg::Vec2f(2.0f, 1.0f),
-        osg::Vec2f(0.0f, 1.0f) };
+    const std::array coords{ glm::vec2(0.0f, 0.0f), glm::vec2(2.0f, 0.0f), glm::vec2(2.0f, 1.0f),
+        glm::vec2(0.0f, 1.0f) };
     const MeshIndex laid = Testing::addMesh(
         scene, MeshArrays{ .mPositions = raised, .mTexCoords = coords, .mIndices = Testing::sQuadIndices }
     );
@@ -287,10 +288,10 @@ TEST(RtxSceneDescTest, theAttributeBuffersStayParallelWhenAMeshBringsNoAttribute
     SceneDesc scene(identities);
 
     const std::array sNormals{
-        osg::Vec3f(0.0f, 0.0f, 1.0f),
-        osg::Vec3f(0.0f, 0.0f, 1.0f),
-        osg::Vec3f(0.0f, 0.0f, 1.0f),
-        osg::Vec3f(0.0f, 0.0f, 1.0f),
+        glm::vec3(0.0f, 0.0f, 1.0f),
+        glm::vec3(0.0f, 0.0f, 1.0f),
+        glm::vec3(0.0f, 0.0f, 1.0f),
+        glm::vec3(0.0f, 0.0f, 1.0f),
     };
 
     Testing::addQuadMesh(scene);
@@ -309,10 +310,10 @@ TEST(RtxSceneDescTest, theAttributeBuffersStayParallelWhenAMeshBringsNoAttribute
     // none holds the word nought, "the triangle's plane", and white, `0x3C00` a half.
     const MeshGeometry normalled = scene.meshes().getArrival(withNormals);
     EXPECT_EQ(normalled.mNormals[0], 0x9FFFBFFFu);
-    EXPECT_EQ(Shaders::unpackNormal(normalled.mNormals[0]), osg::Vec3f(0.0f, 0.0f, 1.0f));
+    EXPECT_EQ(Shaders::unpackNormal(normalled.mNormals[0]), glm::vec3(0.0f, 0.0f, 1.0f));
     EXPECT_EQ(bare.mNormals[0], 0u);
     EXPECT_EQ(bare.mTangents[3], 0u);
-    EXPECT_EQ(bare.mTexCoords[3], osg::Vec2f());
+    EXPECT_EQ(bare.mTexCoords[3], glm::vec2());
     EXPECT_EQ(bare.mColours[3].mRedGreen, 0x3C003C00u);
     EXPECT_EQ(bare.mColours[3].mBlue, 0x3C00u);
 }
@@ -323,9 +324,9 @@ TEST(RtxSceneDescTest, theAttributeBuffersStayParallelWhenAMeshBringsNoAttribute
 TEST(RtxSceneDescTest, aColourIsKeptAsThreeHalves) {
     SceneIdentities identities;
     SceneDesc scene(identities);
-    const std::array<osg::Vec3f, 4> colours{ osg::Vec3f(2.5f, 0.0003f, 1.0f / 3.0f),
-        osg::Vec3f(2.5f, 0.0003f, 1.0f / 3.0f), osg::Vec3f(2.5f, 0.0003f, 1.0f / 3.0f),
-        osg::Vec3f(2.5f, 0.0003f, 1.0f / 3.0f) };
+    const std::array<glm::vec3, 4> colours{ glm::vec3(2.5f, 0.0003f, 1.0f / 3.0f),
+        glm::vec3(2.5f, 0.0003f, 1.0f / 3.0f), glm::vec3(2.5f, 0.0003f, 1.0f / 3.0f),
+        glm::vec3(2.5f, 0.0003f, 1.0f / 3.0f) };
     const MeshIndex slot = Testing::addMesh(
         scene, MeshArrays{ .mPositions = Testing::sUnitQuad, .mColours = colours, .mIndices = Testing::sQuadIndices }
     );
@@ -336,8 +337,8 @@ TEST(RtxSceneDescTest, aColourIsKeptAsThreeHalves) {
 
     // Past the largest half, 65504, a channel would be an infinity, and the colour is read as
     // white, "no tint", as one that is not a number is; just under it stays itself, `0x7BFF`.
-    const std::array<osg::Vec3f, 4> past{ osg::Vec3f(1e6f, 0.0f, 0.0f), osg::Vec3f(0.0f, 65504.0f, 0.0f),
-        osg::Vec3f(0.0f, 0.0f, 0.0f), osg::Vec3f(0.0f, 0.0f, 0.0f) };
+    const std::array<glm::vec3, 4> past{ glm::vec3(1e6f, 0.0f, 0.0f), glm::vec3(0.0f, 65504.0f, 0.0f),
+        glm::vec3(0.0f, 0.0f, 0.0f), glm::vec3(0.0f, 0.0f, 0.0f) };
     const MeshIndex pastSlot = Testing::addMesh(
         scene, MeshArrays{ .mPositions = Testing::sUnitQuad, .mColours = past, .mIndices = Testing::sQuadIndices }
     );
@@ -396,21 +397,21 @@ TEST(RtxSceneDescTest, aTextureIsAddedOnceHoweverOftenItIsAskedFor) {
 
     // **One file bound as data is another slot**, because the encoding is the image's
     // format, and asking again is that slot.
-    const TextureIndex stoneData = scene.textures().add(stone, TextureWrap::Repeat, TextureEncoding::Data);
+    const TextureIndex stoneData = scene.textures().add(stone, Pixels::TextureWrap::Repeat, TextureEncoding::Data);
     EXPECT_EQ(stoneData, TextureIndex(2));
-    EXPECT_EQ(scene.textures().add(stone, TextureWrap::Repeat, TextureEncoding::Data), stoneData);
+    EXPECT_EQ(scene.textures().add(stone, Pixels::TextureWrap::Repeat, TextureEncoding::Data), stoneData);
     EXPECT_EQ(scene.textures().getRows()[stoneData].mEncoding, TextureEncoding::Data);
     EXPECT_EQ(scene.textures().getRows()[TextureIndex(0)].mEncoding, TextureEncoding::Colour);
 
     constexpr VFS::Path::NormalizedView normal("textures/tx_stone_01_n.dds");
-    const TextureIndex normalOnly = scene.textures().add(normal, TextureWrap::Repeat, TextureEncoding::Normal);
+    const TextureIndex normalOnly = scene.textures().add(normal, Pixels::TextureWrap::Repeat, TextureEncoding::Normal);
 
     // The file leaves the lookup with its last slot of either encoding, and not before.
     TextureHold colour = scene.holdTexture(TextureIndex(0), HoldTier::Shown);
     TextureHold data = scene.holdTexture(stoneData, HoldTier::Shown);
     TextureHold normalMap = scene.holdTexture(normalOnly, HoldTier::Shown);
     scene.drop(std::move(colour));
-    EXPECT_EQ(scene.textures().add(stone, TextureWrap::Repeat, TextureEncoding::Data), stoneData);
+    EXPECT_EQ(scene.textures().add(stone, Pixels::TextureWrap::Repeat, TextureEncoding::Data), stoneData);
     scene.drop(std::move(data));
     EXPECT_FALSE(scene.textures().isLive(stoneData));
     EXPECT_FALSE(scene.textures().isLive(TextureIndex(0)));
@@ -483,10 +484,11 @@ TEST(RtxSceneDescTest, aFullTextureTableRefusesTheNextTextureAndCountsIt) {
     // lookup the take then files it under.
     textures.setStanding(TextureIndex(9), true);
     scene.drop(scene.holdTexture(TextureIndex(9), HoldTier::Shown));
-    EXPECT_EQ(textures.add(names[9], TextureWrap::Clamp), TextureIndex(9));
+    EXPECT_EQ(textures.add(names[9], Pixels::TextureWrap::Clamp), TextureIndex(9));
     EXPECT_EQ(Testing::findFile(textures, names[9]), TextureIndex(9));
-    EXPECT_EQ(textures.add(names[9], TextureWrap::Clamp), TextureIndex(9)) << "filed under the wrap it was taken under";
-    EXPECT_EQ(textures.add(names[9], TextureWrap::Repeat), sNoRow) << "the slot it rested in is gone";
+    EXPECT_EQ(textures.add(names[9], Pixels::TextureWrap::Clamp), TextureIndex(9))
+        << "filed under the wrap it was taken under";
+    EXPECT_EQ(textures.add(names[9], Pixels::TextureWrap::Repeat), sNoRow) << "the slot it rested in is gone";
 }
 
 /// **The slots that rest are filed by their slots within one batch**, whatever order a sweep dropped
@@ -531,11 +533,11 @@ TEST(RtxSceneDescTest, theCountsAreWhatTheBuffersHold) {
     SceneIdentities identities;
     // Three quads at three heights, each a mesh of its own: one geometry is one mesh (`SceneDesc::addMesh`).
     const auto quadAtHeight = [](const float z) {
-        return std::array<osg::Vec3f, 4>{ osg::Vec3f(0.0f, 0.0f, z), osg::Vec3f(1.0f, 0.0f, z),
-            osg::Vec3f(1.0f, 1.0f, z), osg::Vec3f(0.0f, 1.0f, z) };
+        return std::array<glm::vec3, 4>{ glm::vec3(0.0f, 0.0f, z), glm::vec3(1.0f, 0.0f, z), glm::vec3(1.0f, 1.0f, z),
+            glm::vec3(0.0f, 1.0f, z) };
     };
-    const std::array<osg::Vec3f, 4> second = quadAtHeight(1.0f);
-    const std::array<osg::Vec3f, 4> third = quadAtHeight(2.0f);
+    const std::array<glm::vec3, 4> second = quadAtHeight(1.0f);
+    const std::array<glm::vec3, 4> third = quadAtHeight(2.0f);
 
     SceneDesc scene(identities);
     Testing::addQuadMesh(scene);
@@ -601,7 +603,7 @@ TEST(RtxSceneDescTest, onlyAMaterialWithAMaskToReadIsTracedAsACutout) {
 /// diffuse's**, as a replacer's window scrolls its light on unit nought and stands its frame on unit two: the
 /// diffuse's own transform is the diffuse's unit's, and a moved unit nothing reads asks for nothing.
 TEST(RtxSceneDescTest, aMaterialReadsItsOwnTransformsOnlyAtTheUnitsAMapItHoldsIsMovedApartFromTheDiffuse) {
-    const osg::Vec4f scrolled(1.0f, 1.0f, 0.0f, 0.25f);
+    const glm::vec4 scrolled(1.0f, 1.0f, 0.0f, 0.25f);
     Material window{ .mDiffuse = TextureIndex(1), .mDark = TextureIndex(2), .mDarkUnit = 2 };
     EXPECT_EQ(window.getUnitsApart(), 0u);
     EXPECT_FALSE(window.readsUnitTransforms());
@@ -618,12 +620,12 @@ TEST(RtxSceneDescTest, aMaterialReadsItsOwnTransformsOnlyAtTheUnitsAMapItHoldsIs
     EXPECT_TRUE(window.readsUnitTransforms()) << "and on another set than the diffuse's, through its own row";
     EXPECT_TRUE(window.readsMapsRow());
 
-    window.mUnitTransforms[3] = osg::Vec4f(2.0f, 2.0f, 0.0f, 0.0f);
+    window.mUnitTransforms[3] = glm::vec4(2.0f, 2.0f, 0.0f, 0.0f);
     EXPECT_EQ(window.getUnitsApart(), 0u) << "a unit no map stands at";
 
     // The diffuse's unit is whichever the content bound it at.
     window.mDiffuseUnit = 3;
-    EXPECT_EQ(window.getTextureTransform(), osg::Vec4f(2.0f, 2.0f, 0.0f, 0.0f));
+    EXPECT_EQ(window.getTextureTransform(), glm::vec4(2.0f, 2.0f, 0.0f, 0.0f));
     EXPECT_EQ(window.getUnitsApart(), 1u << 2);
 
     // A unit a glow stands at as well, apart from the dark map's.
@@ -786,11 +788,11 @@ class RtxSkinnedMeshTest : public ::testing::Test {
 protected:
     /// An upward normal per corner, so a pose that rewrote one would be read. Outliving every
     /// mesh made of it, because `MeshArrays` holds spans and `addMesh` copies from them.
-    inline static const std::array<osg::Vec3f, 4> sUpward{
-        osg::Vec3f(0.0f, 0.0f, 1.0f),
-        osg::Vec3f(0.0f, 0.0f, 1.0f),
-        osg::Vec3f(0.0f, 0.0f, 1.0f),
-        osg::Vec3f(0.0f, 0.0f, 1.0f),
+    inline static const std::array<glm::vec3, 4> sUpward{
+        glm::vec3(0.0f, 0.0f, 1.0f),
+        glm::vec3(0.0f, 0.0f, 1.0f),
+        glm::vec3(0.0f, 0.0f, 1.0f),
+        glm::vec3(0.0f, 0.0f, 1.0f),
     };
 
     /// The first skin brings the rig; every one after stands on it.
@@ -808,7 +810,7 @@ protected:
 
     const std::array<Shaders::GpuBone, 1> mAtFive{ Testing::boneUp(5.0f) };
     const std::array<Shaders::GpuBone, 1> mAtSeven{ Testing::boneUp(7.0f) };
-    const osg::BoundingBoxf mReach{ osg::Vec3f(0.0f, 0.0f, 5.0f), osg::Vec3f(1.0f, 1.0f, 5.0f) };
+    const Common::Aabb<float> mReach{ glm::vec3(0.0f, 0.0f, 5.0f), glm::vec3(1.0f, 1.0f, 5.0f) };
 
 private:
     static MeshArrays quad() {
@@ -858,14 +860,14 @@ TEST_F(RtxSkinnedMeshTest, aPoseNamesItsMeshOncePerFrameAndLeavesEveryVertexAlon
     EXPECT_TRUE(mScene.meshes().getRows()[mMoving].mDeformed.value().mPosed);
     EXPECT_FALSE(mScene.meshes().getRows()[mOther].mDeformed.value().mPosed);
     EXPECT_EQ(mScene.meshes().getDeformed()[0], mMoving);
-    EXPECT_EQ(boneAt(mScene.getMeshPose(mMoving), 0).mRows[2], osg::Vec4f(0.0f, 0.0f, 1.0f, 5.0f));
+    EXPECT_EQ(boneAt(mScene.getMeshPose(mMoving), 0).mRows[2], glm::vec4(0.0f, 0.0f, 1.0f, 5.0f));
     EXPECT_EQ(mScene.meshes().getRows()[mMoving].mBounds, mReach) << "the reach is the caller's and not the bind's";
 
     // The bind pose stays where it arrived, and so does everything beside it.
     EXPECT_EQ(mScene.meshes().getVertexRuns().getEnd(), 12u);
     EXPECT_EQ(mScene.meshes().getRows()[mMoving].mVertices.mOffset, 4u);
-    EXPECT_EQ(mScene.meshes().getArrival(mMoving).mPositions[2], osg::Vec3f(1.0f, 1.0f, 0.0f));
-    EXPECT_EQ(mScene.meshes().getArrival(mStill).mPositions[2], osg::Vec3f(1.0f, 1.0f, 0.0f));
+    EXPECT_EQ(mScene.meshes().getArrival(mMoving).mPositions[2], glm::vec3(1.0f, 1.0f, 0.0f));
+    EXPECT_EQ(mScene.meshes().getArrival(mStill).mPositions[2], glm::vec3(1.0f, 1.0f, 0.0f));
     EXPECT_EQ(boneAt(mScene.getMeshPose(mOther), 0), Shaders::GpuBone{}) << "the neighbour's rows are untouched";
 
     // The list is a frame's worth, so it goes when the frame's placements do.
@@ -881,8 +883,8 @@ TEST_F(RtxSkinnedMeshTest, aPoseNamesItsMeshOncePerFrameAndLeavesEveryVertexAlon
     Testing::poseRig(mScene, mMoving, mAtSeven, mReach);
     Testing::poseRig(mScene, mOther, mAtFive, mReach);
     EXPECT_EQ(sorted(mScene.meshes().getDeformed()), (std::vector{ mMoving, mOther }));
-    EXPECT_EQ(boneAt(mScene.getMeshPose(mMoving), 0).mRows[2], osg::Vec4f(0.0f, 0.0f, 1.0f, 7.0f));
-    EXPECT_EQ(boneAt(mScene.getMeshPose(mOther), 0).mRows[2], osg::Vec4f(0.0f, 0.0f, 1.0f, 5.0f));
+    EXPECT_EQ(boneAt(mScene.getMeshPose(mMoving), 0).mRows[2], glm::vec4(0.0f, 0.0f, 1.0f, 7.0f));
+    EXPECT_EQ(boneAt(mScene.getMeshPose(mOther), 0).mRows[2], glm::vec4(0.0f, 0.0f, 1.0f, 5.0f));
 
     // **A mesh that stands holds no pose**, to write or to read.
     TestingOpenMW::expectAssertDies(
@@ -921,7 +923,7 @@ TEST_F(RtxSkinnedMeshTest, aRigGoesWithTheLastMeshOnItAndTheNextSkinTakesItsSlot
     EXPECT_TRUE(mScene.meshes().getDeformed().empty()) << "a slot given back still named a structure to refit";
 
     // The next skin brings its rig, which takes the freed slot and runs; its mesh is `mMoving`
-    // and not `mOther` because `Rtx::SlotRows` answers with the lowest free slot, so which of
+    // and not `mOther` because `SlotRows` answers with the lowest free slot, so which of
     // the two arrives next is not the sweep's to decide.
     const DeformedMesh next = addFirstSkin();
     EXPECT_EQ(next.mDeformer, mRig) << "the freed rig slot is the one handed out";
@@ -942,7 +944,7 @@ TEST_F(RtxSkinnedMeshTest, aRigGoesWithTheLastMeshOnItAndTheNextSkinTakesItsSlot
 
 /// **A rig slot goes back onto a heap and not onto a stack**, which one freed slot cannot tell.
 /// Rigs are given back in their *meshes'* order: the first rig has a second mesh after the
-/// second rig's only one, so the free list is handed `1` and then `0`. `Rtx::SlotRows` answers
+/// second rig's only one, so the free list is handed `1` and then `0`. `SlotRows` answers
 /// with the lowest, so the next rig lands in slot 0; a stack would answer with slot 1.
 TEST(RtxSceneDescTest, aFreedRigSlotIsHandedOutLowestFirstHoweverItsMeshesWent) {
     SceneIdentities identities;
@@ -983,7 +985,7 @@ TEST(RtxSceneDescTest, aFreedRigSlotIsHandedOutLowestFirstHoweverItsMeshesWent) 
 TEST(RtxSceneDescTest, aStaticMeshIsItsContentAndRests) {
     SceneIdentities identities;
     SceneDesc scene(identities);
-    const std::array<osg::Vec3f, 4> raised = Testing::unitQuadAt(1.0f);
+    const std::array<glm::vec3, 4> raised = Testing::unitQuadAt(1.0f);
     const MeshIndex quad = Testing::addQuadMesh(scene);
     EXPECT_EQ(Testing::addQuadMesh(scene), quad) << "one geometry made two meshes";
     const MeshIndex other = Testing::addQuadMesh(scene, raised);
@@ -1155,8 +1157,9 @@ TEST(RtxSceneDescTest, aBakesSourceRestsUntilTheBakeGoes) {
     const auto fileOf = [&](const TextureIndex slot) -> const FileTexture& {
         return std::get<FileTexture>(scene.textures().getRows()[slot].mSource);
     };
-    const FormatCount& counted = scene.textures().getFormats().mMet[static_cast<std::size_t>(TextureFormat::Rgba8Srgb)];
-    EXPECT_EQ(fileOf(fire).mFormat, TextureFormat::Rgba8Srgb);
+    const FormatCount& counted
+        = scene.textures().getFormats().mMet[static_cast<std::size_t>(Pixels::TextureFormat::Rgba8Srgb)];
+    EXPECT_EQ(fileOf(fire).mFormat, Pixels::TextureFormat::Rgba8Srgb);
     EXPECT_EQ(counted.mMet, 2u);
 
     scene.drop(std::move(fireHold));
@@ -1164,12 +1167,12 @@ TEST(RtxSceneDescTest, aBakesSourceRestsUntilTheBakeGoes) {
     scene.compact();
     ASSERT_EQ(scene.textures().getResting().getCount(), 2u);
     EXPECT_EQ(fileOf(fire).mImage, nullptr);
-    EXPECT_EQ(fileOf(fire).mFormat, TextureFormat::Unnamed) << "a format kept of an image let go";
+    EXPECT_EQ(fileOf(fire).mFormat, Pixels::TextureFormat::Unnamed) << "a format kept of an image let go";
     EXPECT_EQ(counted.mMet, 0u);
 
     TextureHold woken = scene.takeTexture(HoldTier::Shown, VFS::Path::NormalizedView("textures/other.dds"), *images[1]);
     ASSERT_EQ(woken.get(), other);
-    EXPECT_EQ(fileOf(other).mFormat, TextureFormat::Rgba8Srgb) << "the image it woke with, unread";
+    EXPECT_EQ(fileOf(other).mFormat, Pixels::TextureFormat::Rgba8Srgb) << "the image it woke with, unread";
     EXPECT_EQ(counted.mMet, 1u);
     scene.drop(std::move(woken));
     scene.compact();
@@ -1205,7 +1208,7 @@ TEST(RtxSceneDescTest, aBakesSourceRestsUntilTheBakeGoes) {
 }
 
 /// **Every table hands out its lowest free slot, however its slots were given back**
-/// (`Rtx::SlotRows`). A slot is the custom index a hit reads and the row a material is looked up
+/// (`SlotRows`). A slot is the custom index a hit reads and the row a material is looked up
 /// in, and the top-level structure is built in slot order, so which free slot an arrival takes
 /// must be a function of what is standing, never of the order a sweep dropped in.
 /// Three orders on each table, because "lowest" and "last freed" agree wherever the frees run upwards.
@@ -1243,8 +1246,8 @@ TEST(RtxSceneDescTest, everyTableHandsOutItsLowestFreeSlotHoweverTheSlotsWereFre
         float height = 0.0f;
         const auto add = [&] {
             height += 1.0f;
-            const std::array<osg::Vec3f, 4> corners{ osg::Vec3f(0.0f, 0.0f, height), osg::Vec3f(1.0f, 0.0f, height),
-                osg::Vec3f(1.0f, 1.0f, height), osg::Vec3f(0.0f, 1.0f, height) };
+            const std::array<glm::vec3, 4> corners{ glm::vec3(0.0f, 0.0f, height), glm::vec3(1.0f, 0.0f, height),
+                glm::vec3(1.0f, 1.0f, height), glm::vec3(0.0f, 1.0f, height) };
             return Testing::addQuadMesh(scene, corners);
         };
         for (std::uint32_t at = 0; at < sFilled; ++at) {
@@ -1364,9 +1367,9 @@ TEST(RtxSceneDescTest, aMorphedMeshHoldsItsTargetsAndNamesItselfOncePerPose) {
     SceneIdentities identities;
     SceneDesc scene(identities);
 
-    std::array<osg::Vec3f, 8> offsets{};
+    std::array<glm::vec3, 8> offsets{};
     for (std::size_t vertex = 4; vertex < 8; ++vertex) {
-        offsets[vertex] = osg::Vec3f(0.0f, 0.0f, 1.0f);
+        offsets[vertex] = glm::vec3(0.0f, 0.0f, 1.0f);
     }
 
     const MeshArrays quad{ .mPositions = Testing::sUnitQuad, .mIndices = Testing::sQuadIndices };
@@ -1378,7 +1381,7 @@ TEST(RtxSceneDescTest, aMorphedMeshHoldsItsTargetsAndNamesItselfOncePerPose) {
     EXPECT_EQ(std::get<Morph>(scene.deformers().getRows()[morph].mBy).mTargets, 2u);
     EXPECT_EQ(vertexCountOf(scene.deformers().getRows()[morph]), 4u);
     EXPECT_EQ(scene.deformers().getMorphOffsets().size(), 8u);
-    EXPECT_EQ(scene.deformers().getMorphOffsets()[6], osg::Vec3f(0.0f, 0.0f, 1.0f));
+    EXPECT_EQ(scene.deformers().getMorphOffsets()[6], glm::vec3(0.0f, 0.0f, 1.0f));
     EXPECT_EQ(sorted(scene.deformers().getArrived()), (std::vector{ morph }));
 
     EXPECT_EQ(scene.deformers().kindOf(scene.meshes().getRows()[face]), Deform::Morph);
@@ -1387,7 +1390,7 @@ TEST(RtxSceneDescTest, aMorphedMeshHoldsItsTargetsAndNamesItselfOncePerPose) {
     EXPECT_EQ(scene.deformers().getBindVertexCount(), 4u);
 
     const std::array smiling{ 1.0f, 0.5f };
-    const osg::BoundingBoxf reach(osg::Vec3f(0.0f, 0.0f, 0.0f), osg::Vec3f(1.0f, 1.0f, 0.5f));
+    const Common::Aabb<float> reach(glm::vec3(0.0f, 0.0f, 0.0f), glm::vec3(1.0f, 1.0f, 0.5f));
     Testing::poseMorph(scene, face, smiling, reach);
     Testing::poseMorph(scene, face, smiling, reach);
     EXPECT_EQ(sorted(scene.meshes().getDeformed()), (std::vector{ face }));
@@ -1414,7 +1417,7 @@ TEST(RtxSceneDescTest, aMorphOfFiveTargetsTakesTwoWordsZeroPastTheLastWeight) {
     SceneIdentities identities;
     SceneDesc scene(identities);
 
-    const std::vector<osg::Vec3f> offsets(20, osg::Vec3f(0.0f, 0.0f, 1.0f));
+    const std::vector<glm::vec3> offsets(20, glm::vec3(0.0f, 0.0f, 1.0f));
     const DeformedMesh added = Testing::addMesh(
         scene, MeshArrays{ .mPositions = Testing::sUnitQuad, .mIndices = Testing::sQuadIndices }, {},
         MorphSpec{ .mOffsets = offsets, .mTargets = 5 }
@@ -1426,7 +1429,7 @@ TEST(RtxSceneDescTest, aMorphOfFiveTargetsTakesTwoWordsZeroPastTheLastWeight) {
     ASSERT_EQ(scene.deformers().getPoses().size(), 2u);
 
     const std::array weights{ 1.0f, 0.125f, 0.25f, 0.375f, 0.5f };
-    const osg::BoundingBoxf reach(osg::Vec3f(), osg::Vec3f(1.0f, 1.0f, 1.0f));
+    const Common::Aabb<float> reach(glm::vec3(), glm::vec3(1.0f, 1.0f, 1.0f));
     Testing::poseMorph(scene, face, weights, reach);
 
     const std::span<const PoseWord> pose = scene.getMeshPose(face);
@@ -1489,7 +1492,7 @@ TEST(RtxSceneDescTest, theCountsFollowEachPlacementAsItIsStoodFadedReclassedAndD
     const MeshIndex mesh = Testing::addQuadMesh(scene);
     const TextureIndex leaf = scene.textures().add(VFS::Path::NormalizedView("textures/leaf.dds"));
     const TextureIndex ripples = scene.textures().add(
-        VFS::Path::NormalizedView("textures/ripples_n.dds"), TextureWrap::Repeat, TextureEncoding::Normal
+        VFS::Path::NormalizedView("textures/ripples_n.dds"), Pixels::TextureWrap::Repeat, TextureEncoding::Normal
     );
 
     // A cutout: blended, all there, with a diffuse map to read a mask out of.
@@ -1558,7 +1561,7 @@ TEST(RtxSceneDescTest, theCountsFollowEachPlacementAsItIsStoodFadedReclassedAndD
     }
     // The ripples' slot went back when the sea let go of them, so they are asked for again.
     const TextureIndex normal = scene.textures().add(
-        VFS::Path::NormalizedView("textures/ripples_n.dds"), TextureWrap::Repeat, TextureEncoding::Normal
+        VFS::Path::NormalizedView("textures/ripples_n.dds"), Pixels::TextureWrap::Repeat, TextureEncoding::Normal
     );
     scene.setMaterial(foliage, Material{ .mDiffuse = leaf, .mNormal = normal, .mDetail = leaf });
     EXPECT_EQ(counts().mModMapped, 1u);
@@ -1575,10 +1578,10 @@ TEST(RtxSceneDescTest, aReclassOrAMeshReachesOnlyItsOwnPlacements) {
     SceneDesc scene(identities);
     const MeshIndex mesh = Testing::addQuadMesh(scene);
     // Three meshes of their own, at three heights: one geometry is one mesh (`SceneDesc::addMesh`).
-    const std::array<osg::Vec3f, 4> raised{ osg::Vec3f(0.0f, 0.0f, 1.0f), osg::Vec3f(1.0f, 0.0f, 1.0f),
-        osg::Vec3f(1.0f, 1.0f, 1.0f), osg::Vec3f(0.0f, 1.0f, 1.0f) };
-    const std::array<osg::Vec3f, 4> higher{ osg::Vec3f(0.0f, 0.0f, 2.0f), osg::Vec3f(1.0f, 0.0f, 2.0f),
-        osg::Vec3f(1.0f, 1.0f, 2.0f), osg::Vec3f(0.0f, 1.0f, 2.0f) };
+    const std::array<glm::vec3, 4> raised{ glm::vec3(0.0f, 0.0f, 1.0f), glm::vec3(1.0f, 0.0f, 1.0f),
+        glm::vec3(1.0f, 1.0f, 1.0f), glm::vec3(0.0f, 1.0f, 1.0f) };
+    const std::array<glm::vec3, 4> higher{ glm::vec3(0.0f, 0.0f, 2.0f), glm::vec3(1.0f, 0.0f, 2.0f),
+        glm::vec3(1.0f, 1.0f, 2.0f), glm::vec3(0.0f, 1.0f, 2.0f) };
     const MeshIndex other = Testing::addQuadMesh(scene, raised);
     const MeshIndex unplaced = Testing::addQuadMesh(scene, higher);
     const MaterialIndex glass = scene.addMaterial(Material{ .mOpacity = 0.5f, .mAlphaMode = AlphaMode::Blend });
@@ -1677,7 +1680,7 @@ TEST(RtxSceneDescTest, aRowIsReportedWhenAPlacementIsPlacedMovedFadedDroppedOrRe
     // A material crossing opaque re-classes every placement wearing it; a texture scrolling
     // under it re-classes none.
     Material worn = scene.materials().getRows()[glass];
-    worn.mUnitTransforms[0] = osg::Vec4f(1.0f, 1.0f, 0.25f, 0.0f);
+    worn.mUnitTransforms[0] = glm::vec4(1.0f, 1.0f, 0.25f, 0.0f);
     scene.setMaterial(glass, worn);
     EXPECT_TRUE(scene.placements().getMoved().empty()) << "a texture scrolling reported the placements wearing it";
 
@@ -1689,7 +1692,9 @@ TEST(RtxSceneDescTest, aRowIsReportedWhenAPlacementIsPlacedMovedFadedDroppedOrRe
     // A move and a fade in the same frame are one row, named once: it is written whole, so a
     // second name would write it again for nothing.
     const WorldTransform stood = scene.placements().getRows()[two].mInstance.mTransform;
-    scene.placements().move(two, WorldTransform(osg::Matrixf::translate(0.0f, 0.0f, 5.0f)), Stander::Walk);
+    scene.placements().move(
+        two, WorldTransform(glm::translate(glm::mat4(1.0f), glm::vec3(0.0f, 0.0f, 5.0f))), Stander::Walk
+    );
     scene.placements().fade(two, 0.25f);
     EXPECT_EQ(sorted(scene.placements().getMoved()), (std::vector{ two }));
     EXPECT_EQ(scene.placements().getRows()[two].mPrevious, stood) << "a move forgot where it was";
@@ -1698,7 +1703,7 @@ TEST(RtxSceneDescTest, aRowIsReportedWhenAPlacementIsPlacedMovedFadedDroppedOrRe
 
     // **A jump is a row to write with no motion**: where the slot stood is where it stands,
     // so a history at its new pixels is refused. A jump to where it stands is nothing.
-    const WorldTransform landed(osg::Matrixf::translate(4000.0f, 0.0f, 5.0f));
+    const WorldTransform landed(glm::translate(glm::mat4(1.0f), glm::vec3(4000.0f, 0.0f, 5.0f)));
     EXPECT_TRUE(scene.placements().jump(two, landed));
     EXPECT_EQ(sorted(scene.placements().getMoved()), (std::vector{ two }));
     EXPECT_EQ(scene.placements().getRows()[two].mInstance.mTransform, landed);
@@ -1710,7 +1715,7 @@ TEST(RtxSceneDescTest, aRowIsReportedWhenAPlacementIsPlacedMovedFadedDroppedOrRe
 
     // **And a jump to where a walk moved it, with no hand-over between, is motionless too**: the walk's
     // step is no motion once the slot is said to have jumped there.
-    const WorldTransform further(osg::Matrixf::translate(4100.0f, 0.0f, 5.0f));
+    const WorldTransform further(glm::translate(glm::mat4(1.0f), glm::vec3(4100.0f, 0.0f, 5.0f)));
     EXPECT_TRUE(scene.placements().move(two, further, Stander::Walk));
     EXPECT_FALSE(scene.placements().jump(two, further)) << "it already stands there";
     EXPECT_EQ(scene.placements().getRows()[two].mPrevious, further) << "the walk's step carried as motion";
@@ -1734,7 +1739,7 @@ TEST(RtxSceneDescTest, aRowIsReportedWhenAPlacementIsPlacedMovedFadedDroppedOrRe
 
     // **A scene taken about another origin names no row to write**: a row is laid about a corner of
     // its own (`InstanceRecord::mAbout`). Ten tiles along x.
-    const SceneOrigin away = SceneOrigin::nearest(Misc::WorldPosition(81920.0, 0.0, 0.0));
+    const SceneOrigin away = SceneOrigin::nearest(Measures::WorldPosition(81920.0, 0.0, 0.0));
     scene.setOrigin(away);
     EXPECT_EQ(scene.getOrigin(), away);
     EXPECT_TRUE(scene.placements().getMoved().empty()) << "a row written again for the frame's origin";
@@ -1750,22 +1755,22 @@ TEST(RtxSceneDescTest, anEmitterCarriesItsSpritesAndTheSphereThatHoldsThem) {
     const TextureIndex lighting = scene.textures().addSpriteLight(texture);
 
     const std::array sPlume{
-        Sprite{ .mPosition = osg::Vec3f(0.0f, 0.0f, 0.0f),
+        Sprite{ .mPosition = glm::vec3(0.0f, 0.0f, 0.0f),
             .mRadius = 1.0f,
-            .mColour = osg::Vec3f(1.0f, 1.0f, 1.0f),
+            .mColour = glm::vec3(1.0f, 1.0f, 1.0f),
             .mAlpha = 1.0f },
-        Sprite{ .mPosition = osg::Vec3f(0.0f, 0.0f, 0.0f),
+        Sprite{ .mPosition = glm::vec3(0.0f, 0.0f, 0.0f),
             .mRadius = 1.0f,
-            .mColour = osg::Vec3f(1.0f, 1.0f, 1.0f),
+            .mColour = glm::vec3(1.0f, 1.0f, 1.0f),
             .mAlpha = 1.0f },
-        Sprite{ .mPosition = osg::Vec3f(4.0f, 0.0f, 0.0f),
+        Sprite{ .mPosition = glm::vec3(4.0f, 0.0f, 0.0f),
             .mRadius = 1.0f,
-            .mColour = osg::Vec3f(1.0f, 1.0f, 1.0f),
+            .mColour = glm::vec3(1.0f, 1.0f, 1.0f),
             .mAlpha = 1.0f },
     };
-    const std::array sSmoke{ Sprite{ .mPosition = osg::Vec3f(0.0f, 0.0f, 10.0f),
+    const std::array sSmoke{ Sprite{ .mPosition = glm::vec3(0.0f, 0.0f, 10.0f),
         .mRadius = 2.0f,
-        .mColour = osg::Vec3f(1.0f, 1.0f, 1.0f),
+        .mColour = glm::vec3(1.0f, 1.0f, 1.0f),
         .mAlpha = 1.0f } };
 
     scene.addEmitter(sPlume, EmitterSpec{ .mTexture = texture, .mBlend = BlendKind::Add, .mLighting = lighting });
@@ -1782,18 +1787,18 @@ TEST(RtxSceneDescTest, anEmitterCarriesItsSpritesAndTheSphereThatHoldsThem) {
     // Named once the adds are done, for the reason `SceneDesc`'s spans give.
     const std::span<const SpriteEmitter> made = scene.emitters();
 
-    EXPECT_EQ(made[0].mCentre, osg::Vec3f(2.0f, 0.0f, 0.0f));
+    EXPECT_EQ(made[0].mCentre, glm::vec3(2.0f, 0.0f, 0.0f));
     EXPECT_FLOAT_EQ(made[0].mReach, 3.0f);
-    EXPECT_EQ(spritesOf(made[0]), (Rtx::Run{ .mOffset = 0, .mCount = 3 }));
+    EXPECT_EQ(spritesOf(made[0]), (::Run{ .mOffset = 0, .mCount = 3 }));
     EXPECT_EQ(made[0].mTexture, texture.at());
     EXPECT_EQ(made[0].mLighting, lighting.at());
     EXPECT_TRUE(made[0].isAdditive());
 
-    EXPECT_EQ(spritesOf(made[1]), (Rtx::Run{ .mOffset = 3, .mCount = 1 }));
+    EXPECT_EQ(spritesOf(made[1]), (::Run{ .mOffset = 3, .mCount = 1 }));
     EXPECT_FALSE(made[1].isAdditive()) << "the blend the file asked for is what tells the two apart";
     EXPECT_EQ(made[1].mLighting, Shaders::NO_TEXTURE) << "an emitter with no bake is lit as a card";
     EXPECT_EQ(scene.sprites().size(), 4u);
-    EXPECT_EQ(scene.sprites()[3].mPosition, osg::Vec3f(0.0f, 0.0f, 10.0f));
+    EXPECT_EQ(scene.sprites()[3].mPosition, glm::vec3(0.0f, 0.0f, 10.0f));
 
     // Each sprite names the emitter that placed it, which the scene alone knows.
     EXPECT_EQ(scene.sprites()[0].mEmitter, 0u);
@@ -1821,22 +1826,22 @@ TEST(RtxSceneDescTest, aFixedSpriteReachesByItsOwnAxesAndAnEyeFacingOneByItsRadi
 
     // Facing the eye: a disc, and the reach is the radius.
     const std::array disc{ Sprite{
-        .mPosition = osg::Vec3f(), .mRadius = 10.0f, .mColour = osg::Vec3f(1.0f, 1.0f, 1.0f), .mAlpha = 1.0f } };
+        .mPosition = glm::vec3(), .mRadius = 10.0f, .mColour = glm::vec3(1.0f, 1.0f, 1.0f), .mAlpha = 1.0f } };
 
     // Morrowind's own rain shape. The quad runs `+-0.1 * 10` across and `+-1 * 10` down, so
     // its corner is `|(0.1, 0, -1)| * 10 = 10.0499` from the middle — and that, not the ten,
     // is what has to fit in the sphere.
-    const std::array streak{ Sprite{ .mPosition = osg::Vec3f(),
+    const std::array streak{ Sprite{ .mPosition = glm::vec3(),
         .mRadius = 10.0f,
-        .mAxis = osg::Vec3f(0.0f, 0.0f, -1.0f),
-        .mColour = osg::Vec3f(1.0f, 1.0f, 1.0f),
+        .mAxis = glm::vec3(0.0f, 0.0f, -1.0f),
+        .mColour = glm::vec3(1.0f, 1.0f, 1.0f),
         .mAlpha = 1.0f } };
 
     // The same streak leant by the wind, which is what the last claim below is measured on.
-    const std::array leant{ Sprite{ .mPosition = osg::Vec3f(),
+    const std::array leant{ Sprite{ .mPosition = glm::vec3(),
         .mRadius = 10.0f,
-        .mAxis = osg::Vec3f(0.0f, 0.5f, -0.8660254f),
-        .mColour = osg::Vec3f(1.0f, 1.0f, 1.0f),
+        .mAxis = glm::vec3(0.0f, 0.5f, -0.8660254f),
+        .mColour = glm::vec3(1.0f, 1.0f, 1.0f),
         .mAlpha = 1.0f } };
 
     // **Every add before any read**, for the reason `SceneDesc`'s spans give: a row named
@@ -1862,10 +1867,10 @@ TEST(RtxSceneDescTest, aFixedSpriteReachesByItsOwnAxesAndAnEyeFacingOneByItsRadi
 }
 
 /// The unit quad lifted to `z`, so a mesh can be told apart by what came back out of it.
-std::array<osg::Vec3f, 4> quadAt(float z) {
-    std::array<osg::Vec3f, 4> lifted = Testing::sUnitQuad;
-    for (osg::Vec3f& vertex : lifted) {
-        vertex.z() = z;
+std::array<glm::vec3, 4> quadAt(float z) {
+    std::array<glm::vec3, 4> lifted = Testing::sUnitQuad;
+    for (glm::vec3& vertex : lifted) {
+        vertex.z = z;
     }
 
     return lifted;
@@ -1873,10 +1878,10 @@ std::array<osg::Vec3f, 4> quadAt(float z) {
 
 /// The unit triangle lifted the same way, so that a mesh beside the quads has a length of
 /// its own to be packed against.
-std::array<osg::Vec3f, 3> triangleAt(float z) {
-    std::array<osg::Vec3f, 3> lifted = Testing::sUnitTriangle;
-    for (osg::Vec3f& vertex : lifted) {
-        vertex.z() = z;
+std::array<glm::vec3, 3> triangleAt(float z) {
+    std::array<glm::vec3, 3> lifted = Testing::sUnitTriangle;
+    for (glm::vec3& vertex : lifted) {
+        vertex.z = z;
     }
 
     return lifted;
@@ -1908,8 +1913,8 @@ TEST(RtxSceneDescTest, aFreedMeshKeepsItsSlotAndTheNextThatFitsTakesIt) {
     EXPECT_EQ(scene.meshes().getVertexRuns().getEnd(), 11u);
     EXPECT_EQ(scene.meshes().getIndexRuns().getEnd(), 15u);
     EXPECT_EQ(scene.meshes().getRows()[last].mVertices.mOffset, 7u);
-    EXPECT_EQ(scene.meshes().getArrival(first).mPositions[0].z(), 0.0f);
-    EXPECT_EQ(scene.meshes().getArrival(last).mPositions[0].z(), 2.0f);
+    EXPECT_EQ(scene.meshes().getArrival(first).mPositions[0].z, 0.0f);
+    EXPECT_EQ(scene.meshes().getArrival(last).mPositions[0].z, 2.0f);
 
     // The freed one describes nothing until something takes it, so a backend that walks the
     // table builds a structure over no triangles rather than over somebody else's.
@@ -1937,7 +1942,7 @@ TEST(RtxSceneDescTest, aFreedMeshKeepsItsSlotAndTheNextThatFitsTakesIt) {
     EXPECT_GT(scene.getStructureRevision().mMeshes, was.mMeshes) << "a slot taken over holds different geometry";
 
     // And the last mesh is still where it was, which a compaction is what would break.
-    EXPECT_EQ(scene.meshes().getArrival(last).mPositions[0].z(), 2.0f);
+    EXPECT_EQ(scene.meshes().getArrival(last).mPositions[0].z, 2.0f);
 
     // **Taking the slot back moves it the other way**, which is what lets a backend apply
     // the two lists in either order: this slot is built and not then destroyed, whichever
@@ -2010,13 +2015,13 @@ TEST(RtxSceneDescTest, roomGivenBackIsMergedAndReused) {
 
     // Eight vertices and twelve indices, which is two quads' worth in one mesh; each somewhere of its own, as
     // every mesh here is, since a static mesh is the one its content is (`SceneDesc::addMesh`).
-    std::vector<std::vector<osg::Vec3f>> bigs;
+    std::vector<std::vector<glm::vec3>> bigs;
     std::vector<std::uint32_t> bigIndices;
     const auto big = [&](const float at) {
-        std::vector<osg::Vec3f>& positions = bigs.emplace_back();
+        std::vector<glm::vec3>& positions = bigs.emplace_back();
         bigIndices.clear();
         for (std::int32_t copy = 0; copy < 2; ++copy) {
-            for (const osg::Vec3f& vertex : quadAt(at + static_cast<float>(copy))) {
+            for (const glm::vec3& vertex : quadAt(at + static_cast<float>(copy))) {
                 positions.push_back(vertex);
             }
             for (const std::uint32_t index : Testing::sQuadIndices) {
@@ -2026,7 +2031,7 @@ TEST(RtxSceneDescTest, roomGivenBackIsMergedAndReused) {
         return Testing::addMesh(scene, MeshArrays{ .mPositions = positions, .mIndices = bigIndices });
     };
     const auto quad = [&](const float at) {
-        const std::array<osg::Vec3f, 4> corners = quadAt(at);
+        const std::array<glm::vec3, 4> corners = quadAt(at);
         return Testing::addQuadMesh(scene, corners);
     };
 
@@ -2058,7 +2063,7 @@ TEST(RtxSceneDescTest, roomGivenBackIsMergedAndReused) {
     EXPECT_EQ(scene.meshes().getRows()[again].mVertices.mOffset, 4u);
     EXPECT_EQ(scene.meshes().getVertexRuns().getEnd(), vertices) << "a mesh that fitted a hole appended anyway";
 
-    // Both freed slots have been taken, the lower one first — `Rtx::SlotRows` says why a
+    // Both freed slots have been taken, the lower one first — `SlotRows` says why a
     // table answers with the lowest and never with the last one given back.
     EXPECT_EQ(front, roomy);
     EXPECT_EQ(again, snug);
@@ -2079,14 +2084,14 @@ TEST(RtxSceneDescTest, aReusedSlotDoesNotInheritTheAttributesOfWhatStoodInIt) {
     SceneDesc scene(identities);
     const MeshTable& meshes = scene.meshes();
 
-    const std::array<osg::Vec3f, 4> normals{ osg::Vec3f(1.0f, 0.0f, 0.0f), osg::Vec3f(1.0f, 0.0f, 0.0f),
-        osg::Vec3f(1.0f, 0.0f, 0.0f), osg::Vec3f(1.0f, 0.0f, 0.0f) };
-    const std::array<osg::Vec2f, 4> uvs{ osg::Vec2f(0.5f, 0.5f), osg::Vec2f(0.5f, 0.5f), osg::Vec2f(0.5f, 0.5f),
-        osg::Vec2f(0.5f, 0.5f) };
-    const std::array<osg::Vec3f, 4> colours{ osg::Vec3f(0.25f, 0.0f, 0.0f), osg::Vec3f(0.25f, 0.0f, 0.0f),
-        osg::Vec3f(0.25f, 0.0f, 0.0f), osg::Vec3f(0.25f, 0.0f, 0.0f) };
-    const std::array<osg::Vec4f, 4> tangents{ osg::Vec4f(0.0f, 1.0f, 0.0f, 1.0f), osg::Vec4f(0.0f, 1.0f, 0.0f, 1.0f),
-        osg::Vec4f(0.0f, 1.0f, 0.0f, 1.0f), osg::Vec4f(0.0f, 1.0f, 0.0f, 1.0f) };
+    const std::array<glm::vec3, 4> normals{ glm::vec3(1.0f, 0.0f, 0.0f), glm::vec3(1.0f, 0.0f, 0.0f),
+        glm::vec3(1.0f, 0.0f, 0.0f), glm::vec3(1.0f, 0.0f, 0.0f) };
+    const std::array<glm::vec2, 4> uvs{ glm::vec2(0.5f, 0.5f), glm::vec2(0.5f, 0.5f), glm::vec2(0.5f, 0.5f),
+        glm::vec2(0.5f, 0.5f) };
+    const std::array<glm::vec3, 4> colours{ glm::vec3(0.25f, 0.0f, 0.0f), glm::vec3(0.25f, 0.0f, 0.0f),
+        glm::vec3(0.25f, 0.0f, 0.0f), glm::vec3(0.25f, 0.0f, 0.0f) };
+    const std::array<glm::vec4, 4> tangents{ glm::vec4(0.0f, 1.0f, 0.0f, 1.0f), glm::vec4(0.0f, 1.0f, 0.0f, 1.0f),
+        glm::vec4(0.0f, 1.0f, 0.0f, 1.0f), glm::vec4(0.0f, 1.0f, 0.0f, 1.0f) };
 
     const MeshIndex slot = Testing::addMesh(
         scene,
@@ -2117,7 +2122,7 @@ TEST(RtxSceneDescTest, aReusedSlotDoesNotInheritTheAttributesOfWhatStoodInIt) {
 
     const MeshGeometry second = meshes.getArrival(slot);
     EXPECT_EQ(second.mNormals[0], 0u) << "the slot kept the last tenant's normals";
-    EXPECT_EQ(second.mTexCoords[0], osg::Vec2f());
+    EXPECT_EQ(second.mTexCoords[0], glm::vec2());
     EXPECT_EQ(second.mColours[0].mRedGreen, 0x3C003C00u)
         << "the slot kept the last tenant's tint: white is the half `0x3C00` thrice";
     EXPECT_EQ(second.mColours[0].mBlue, 0x3C00u);
@@ -2156,14 +2161,14 @@ struct ReleasedTerrain {
 
     ReleasedTerrain() {
         const std::array droppedLayers{ Testing::layerOf(mGround, mScene.materials().addMask(sGroundWeights), 2, 2) };
-        const Rtx::Run droppedRun = mScene.materials().addLayers(droppedLayers);
+        const ::Run droppedRun = mScene.materials().addLayers(droppedLayers);
         mDropped = mScene.addMaterial(Material{ .mKind = MaterialKind::Terrain, .mLayers = droppedRun });
 
         mPlain = mScene.addMaterial(Material{ .mDiffuse = mStone });
 
         const std::array keptLayers{ Testing::layerOf(mSand, mScene.materials().addMask(sSandWeights), 3, 3),
             Testing::layerOf(mMoss) };
-        const Rtx::Run keptRun = mScene.materials().addLayers(keptLayers);
+        const ::Run keptRun = mScene.materials().addLayers(keptLayers);
         mKept = mScene.addMaterial(Material{ .mKind = MaterialKind::Terrain, .mLayers = keptRun });
 
         mLayersBefore = mScene.materials().getLayers().size();
@@ -2190,7 +2195,7 @@ TEST(RtxSceneDescTest, releasingAMaterialGivesBackItsLayersAndMasks) {
     // Every survivor is at the index it was given, which is what nothing moving means.
     EXPECT_EQ(scene.materials().getRows().size(), 3u);
     EXPECT_EQ(scene.materials().getRows()[terrain.mPlain].mDiffuse, terrain.mStone);
-    EXPECT_EQ(scene.materials().getRows()[terrain.mKept].mLayers, (Rtx::Run{ .mOffset = 1, .mCount = 2 }));
+    EXPECT_EQ(scene.materials().getRows()[terrain.mKept].mLayers, (::Run{ .mOffset = 1, .mCount = 2 }));
 
     EXPECT_EQ(scene.materials().getLayers().size(), terrain.mLayersBefore)
         << "the tables never shrink, they are reused in place";
@@ -2204,10 +2209,10 @@ TEST(RtxSceneDescTest, releasingAMaterialGivesBackItsLayersAndMasks) {
     const std::array arrivingLayers{
         Testing::layerOf(terrain.mMoss, scene.materials().addMask(ReleasedTerrain::sGroundWeights), 2, 2)
     };
-    const Rtx::Run arrivingRun = scene.materials().addLayers(arrivingLayers);
+    const ::Run arrivingRun = scene.materials().addLayers(arrivingLayers);
 
-    EXPECT_EQ(maskOf(arrivingLayers[0]), (Rtx::Run{ .mOffset = 0, .mCount = 4 })) << "the freed mask run";
-    EXPECT_EQ(arrivingRun, (Rtx::Run{ .mOffset = 0, .mCount = 1 })) << "the freed layer run";
+    EXPECT_EQ(maskOf(arrivingLayers[0]), (::Run{ .mOffset = 0, .mCount = 4 })) << "the freed mask run";
+    EXPECT_EQ(arrivingRun, (::Run{ .mOffset = 0, .mCount = 1 })) << "the freed layer run";
     EXPECT_EQ(scene.materials().getLayers().size(), terrain.mLayersBefore)
         << "the layer table grew past a hole that fitted";
     EXPECT_EQ(scene.materials().getMaskRuns().getEnd(), terrain.mMasksBefore)
@@ -2307,11 +2312,10 @@ TEST(RtxSceneDescTest, layersAndMasksArriveAsTheRunsTheyWerePlacedIn) {
     SceneDesc scene(identities);
 
     const std::array<float, 4> weights{ 1.0f, 0.0f, 0.0f, 1.0f };
-    const Rtx::Run mask = scene.materials().addMask(weights);
-    EXPECT_EQ(mask, (Rtx::Run{ .mOffset = 0, .mCount = 4 }));
+    const ::Run mask = scene.materials().addMask(weights);
+    EXPECT_EQ(mask, (::Run{ .mOffset = 0, .mCount = 4 }));
     EXPECT_EQ(
-        runs(scene.materials().getArrivedRuns().mMasks),
-        (std::vector<Rtx::Run>{ Rtx::Run{ .mOffset = 0, .mCount = 4 } })
+        runs(scene.materials().getArrivedRuns().mMasks), (std::vector<::Run>{ ::Run{ .mOffset = 0, .mCount = 4 } })
     );
     {
         const ArrivedRuns& arrived = scene.materials().getArrivedRuns();
@@ -2327,9 +2331,9 @@ TEST(RtxSceneDescTest, layersAndMasksArriveAsTheRunsTheyWerePlacedIn) {
         Testing::layerOf(sNoRow, mask, 2, 2),
         Testing::layerOf(sNoRow),
     };
-    const Rtx::Run run = scene.materials().addLayers(layers);
-    EXPECT_EQ(run, (Rtx::Run{ .mOffset = 0, .mCount = 2 }));
-    EXPECT_EQ(runs(scene.materials().getArrivedRuns().mLayers), (std::vector<Rtx::Run>{ run }));
+    const ::Run run = scene.materials().addLayers(layers);
+    EXPECT_EQ(run, (::Run{ .mOffset = 0, .mCount = 2 }));
+    EXPECT_EQ(runs(scene.materials().getArrivedRuns().mLayers), (std::vector<::Run>{ run }));
 
     const MaterialIndex chunk = scene.addMaterial(Material{ .mKind = MaterialKind::Terrain, .mLayers = run });
     scene.clearArrivals();
@@ -2346,17 +2350,15 @@ TEST(RtxSceneDescTest, layersAndMasksArriveAsTheRunsTheyWerePlacedIn) {
 
     // A second chunk lands past the first: its runs are its own and say where they are.
     const std::array<float, 2> more{ 0.5f, 0.5f };
-    EXPECT_EQ(scene.materials().addMask(more), (Rtx::Run{ .mOffset = 4, .mCount = 2 }));
+    EXPECT_EQ(scene.materials().addMask(more), (::Run{ .mOffset = 4, .mCount = 2 }));
     EXPECT_EQ(
-        runs(scene.materials().getArrivedRuns().mMasks),
-        (std::vector<Rtx::Run>{ Rtx::Run{ .mOffset = 4, .mCount = 2 } })
+        runs(scene.materials().getArrivedRuns().mMasks), (std::vector<::Run>{ ::Run{ .mOffset = 4, .mCount = 2 } })
     );
 
-    const std::array one{ Testing::layerOf(sNoRow, Rtx::Run{ .mOffset = 4, .mCount = 2 }, 2, 1) };
-    EXPECT_EQ(scene.materials().addLayers(one), (Rtx::Run{ .mOffset = 2, .mCount = 1 }));
+    const std::array one{ Testing::layerOf(sNoRow, ::Run{ .mOffset = 4, .mCount = 2 }, 2, 1) };
+    EXPECT_EQ(scene.materials().addLayers(one), (::Run{ .mOffset = 2, .mCount = 1 }));
     EXPECT_EQ(
-        runs(scene.materials().getArrivedRuns().mLayers),
-        (std::vector<Rtx::Run>{ Rtx::Run{ .mOffset = 2, .mCount = 1 } })
+        runs(scene.materials().getArrivedRuns().mLayers), (std::vector<::Run>{ ::Run{ .mOffset = 2, .mCount = 1 } })
     );
     scene.clearArrivals();
 
@@ -2368,23 +2370,22 @@ TEST(RtxSceneDescTest, layersAndMasksArriveAsTheRunsTheyWerePlacedIn) {
     EXPECT_TRUE(scene.materials().getArrivedRuns().mLayers.empty());
     EXPECT_TRUE(scene.materials().getWritten().empty());
 
-    EXPECT_EQ(scene.materials().addMask(weights), (Rtx::Run{ .mOffset = 0, .mCount = 4 }))
+    EXPECT_EQ(scene.materials().addMask(weights), (::Run{ .mOffset = 0, .mCount = 4 }))
         << "the freed run was not the one handed out";
     EXPECT_EQ(
-        runs(scene.materials().getArrivedRuns().mMasks),
-        (std::vector<Rtx::Run>{ Rtx::Run{ .mOffset = 0, .mCount = 4 } })
+        runs(scene.materials().getArrivedRuns().mMasks), (std::vector<::Run>{ ::Run{ .mOffset = 0, .mCount = 4 } })
     );
 
     // **A mask and a layer run let go of before their hand-over are staged by none**: their room is the next
     // arrival's, which two copies into one range would race for.
-    const std::array again{ Testing::layerOf(sNoRow, Rtx::Run{ .mOffset = 0, .mCount = 4 }, 2, 2) };
+    const std::array again{ Testing::layerOf(sNoRow, ::Run{ .mOffset = 0, .mCount = 4 }, 2, 2) };
     const MaterialIndex gone
         = scene.addMaterial(Material{ .mKind = MaterialKind::Terrain, .mLayers = scene.materials().addLayers(again) });
     Testing::letGoMaterial(scene, gone);
     EXPECT_TRUE(scene.materials().getArrivedRuns().mMasks.empty()) << "a mask let go of was left to be staged";
     EXPECT_TRUE(scene.materials().getArrivedRuns().mLayers.empty()) << "a layer run let go of was left to be staged";
     const std::array<float, 4> other{ 0.25f, 0.25f, 0.25f, 0.25f };
-    EXPECT_EQ(scene.materials().addMask(other), (Rtx::Run{ .mOffset = 0, .mCount = 4 }));
+    EXPECT_EQ(scene.materials().addMask(other), (::Run{ .mOffset = 0, .mCount = 4 }));
     const ArrivedRuns& arrived = scene.materials().getArrivedRuns();
     ASSERT_EQ(arrived.mMasks.size(), 1u);
     EXPECT_EQ(arrived.weightsOf(arrived.mMasks[0])[0], 0.25f) << "the arrival in the hole staged another's weights";
@@ -2397,7 +2398,7 @@ TEST(RtxSceneDescTest, aLayerWithNoMaskGivesBackNoOthersMask) {
     SceneDesc scene(identities);
     scene.keepDigests();
     const std::array<float, 4> weights{ 1.0f, 0.0f, 0.0f, 1.0f };
-    const Rtx::Run mask = scene.materials().addMask(weights);
+    const ::Run mask = scene.materials().addMask(weights);
     ASSERT_EQ(mask.mOffset, 0u);
     const std::array masked{ Testing::layerOf(sNoRow, mask, 2, 2) };
     const MaterialIndex kept
@@ -2412,7 +2413,7 @@ TEST(RtxSceneDescTest, aLayerWithNoMaskGivesBackNoOthersMask) {
     EXPECT_EQ(scene.materials().getMaskDigests().size(), 1u) << "a maskless layer took another's digest";
     EXPECT_EQ(scene.materials().getMaskRuns().getUsed(), 4u) << "a maskless layer gave back another's room";
     EXPECT_EQ(scene.materials().getArrivedRuns().mMasks.size(), 1u);
-    Misc::HashState expected;
+    HashState expected;
     expected.add(std::span<const float>(weights));
     EXPECT_EQ(scene.materials().getMaskDigest(mask), expected.getWords());
     Testing::letGoMaterial(scene, kept);
@@ -2458,8 +2459,8 @@ static_assert(sizeof(MeshHold) <= 2 * sizeof(MeshIndex), "a hold is the index it
 TEST(RtxSceneDescTest, aMeshOrAPoseWithANumberThatIsNotFiniteDies) {
     SceneIdentities identities;
     const float nan = std::numeric_limits<float>::quiet_NaN();
-    const std::array<osg::Vec3f, 4> placed{ osg::Vec3f(0.0f, 0.0f, 0.0f), osg::Vec3f(1.0f, nan, 0.0f),
-        osg::Vec3f(1.0f, 1.0f, 0.0f), osg::Vec3f(0.0f, 1.0f, 0.0f) };
+    const std::array<glm::vec3, 4> placed{ glm::vec3(0.0f, 0.0f, 0.0f), glm::vec3(1.0f, nan, 0.0f),
+        glm::vec3(1.0f, 1.0f, 0.0f), glm::vec3(0.0f, 1.0f, 0.0f) };
     TestingOpenMW::expectAssertDies(
         [&] {
             SceneDesc scene(identities);
@@ -2468,8 +2469,8 @@ TEST(RtxSceneDescTest, aMeshOrAPoseWithANumberThatIsNotFiniteDies) {
         "a vertex that is not finite"
     );
 
-    const std::array<osg::Vec3f, 4> tints{ osg::Vec3f(1.0f, 1.0f, 1.0f), osg::Vec3f(1.0f, 1.0f, 1.0f),
-        osg::Vec3f(1.0f, 1.0f, std::numeric_limits<float>::infinity()), osg::Vec3f(1.0f, 1.0f, 1.0f) };
+    const std::array<glm::vec3, 4> tints{ glm::vec3(1.0f, 1.0f, 1.0f), glm::vec3(1.0f, 1.0f, 1.0f),
+        glm::vec3(1.0f, 1.0f, std::numeric_limits<float>::infinity()), glm::vec3(1.0f, 1.0f, 1.0f) };
     TestingOpenMW::expectAssertDies(
         [&] {
             SceneDesc scene(identities);
@@ -2481,8 +2482,8 @@ TEST(RtxSceneDescTest, aMeshOrAPoseWithANumberThatIsNotFiniteDies) {
         "a colour that is not finite"
     );
 
-    std::array<osg::Vec3f, 8> offsets{};
-    offsets[5] = osg::Vec3f(0.0f, nan, 0.0f);
+    std::array<glm::vec3, 8> offsets{};
+    offsets[5] = glm::vec3(0.0f, nan, 0.0f);
     TestingOpenMW::expectAssertDies(
         [&] {
             SceneDesc scene(identities);
@@ -2497,20 +2498,20 @@ TEST(RtxSceneDescTest, aMeshOrAPoseWithANumberThatIsNotFiniteDies) {
     TestingOpenMW::expectAssertDies(
         [&] {
             SceneDesc scene(identities);
-            const std::array<osg::Vec3f, 8> still{};
+            const std::array<glm::vec3, 8> still{};
             const MeshIndex face = Testing::addMesh(
                 scene, MeshArrays{ .mPositions = Testing::sUnitQuad, .mIndices = Testing::sQuadIndices }, {},
                 MorphSpec{ .mOffsets = still, .mTargets = 2 }
             )
                                        .mMesh;
             const std::array weights{ 1.0f, nan };
-            Testing::poseMorph(scene, face, weights, osg::BoundingBoxf(osg::Vec3f(), osg::Vec3f(1.0f, 1.0f, 1.0f)));
+            Testing::poseMorph(scene, face, weights, Common::Aabb<float>(glm::vec3(), glm::vec3(1.0f, 1.0f, 1.0f)));
         },
         "a pose that is not finite"
     );
 
-    const std::array<osg::Vec3f, 4> normals{ osg::Vec3f(0.0f, 0.0f, 1.0f), osg::Vec3f(nan, 0.0f, 1.0f),
-        osg::Vec3f(0.0f, 0.0f, 1.0f), osg::Vec3f(0.0f, 0.0f, 1.0f) };
+    const std::array<glm::vec3, 4> normals{ glm::vec3(0.0f, 0.0f, 1.0f), glm::vec3(nan, 0.0f, 1.0f),
+        glm::vec3(0.0f, 0.0f, 1.0f), glm::vec3(0.0f, 0.0f, 1.0f) };
     TestingOpenMW::expectAssertDies(
         [&] {
             SceneDesc scene(identities);
@@ -2522,8 +2523,8 @@ TEST(RtxSceneDescTest, aMeshOrAPoseWithANumberThatIsNotFiniteDies) {
         "a normal that is not finite"
     );
 
-    const std::array<osg::Vec4f, 4> tangents{ osg::Vec4f(1.0f, 0.0f, 0.0f, 1.0f), osg::Vec4f(1.0f, 0.0f, 0.0f, 1.0f),
-        osg::Vec4f(1.0f, 0.0f, 0.0f, nan), osg::Vec4f(1.0f, 0.0f, 0.0f, 1.0f) };
+    const std::array<glm::vec4, 4> tangents{ glm::vec4(1.0f, 0.0f, 0.0f, 1.0f), glm::vec4(1.0f, 0.0f, 0.0f, 1.0f),
+        glm::vec4(1.0f, 0.0f, 0.0f, nan), glm::vec4(1.0f, 0.0f, 0.0f, 1.0f) };
     TestingOpenMW::expectAssertDies(
         [&] {
             SceneDesc scene(identities);
@@ -2535,8 +2536,8 @@ TEST(RtxSceneDescTest, aMeshOrAPoseWithANumberThatIsNotFiniteDies) {
         "a tangent that is not finite"
     );
 
-    const std::array<osg::Vec2f, 4> coords{ osg::Vec2f(), osg::Vec2f(1.0f, 0.0f),
-        osg::Vec2f(1.0f, std::numeric_limits<float>::infinity()), osg::Vec2f(0.0f, 1.0f) };
+    const std::array<glm::vec2, 4> coords{ glm::vec2(), glm::vec2(1.0f, 0.0f),
+        glm::vec2(1.0f, std::numeric_limits<float>::infinity()), glm::vec2(0.0f, 1.0f) };
     TestingOpenMW::expectAssertDies(
         [&] {
             SceneDesc scene(identities);
@@ -2624,20 +2625,19 @@ TEST(RtxSceneDescTest, aFreedRowLeavesTheListsTheWalkFilled) {
     const MeshIndex going = Testing::addQuadMesh(scene);
 
     scene.addLight(
-        Light{ .mPosition = osg::Vec3f(1.0f, 2.0f, 3.0f), .mIntensity = osg::Vec3f(4.0f, 5.0f, 6.0f), .mReach = 256.0f }
+        Light{ .mPosition = glm::vec3(1.0f, 2.0f, 3.0f), .mIntensity = glm::vec3(4.0f, 5.0f, 6.0f), .mReach = 256.0f }
     );
     scene.addLight(
-        Light{
-            .mPosition = osg::Vec3f(-7.0f, 8.0f, 9.0f), .mIntensity = osg::Vec3f(1.0f, 1.0f, 1.0f), .mReach = 512.0f }
+        Light{ .mPosition = glm::vec3(-7.0f, 8.0f, 9.0f), .mIntensity = glm::vec3(1.0f, 1.0f, 1.0f), .mReach = 512.0f }
     );
 
     Testing::letGoMesh(scene, going);
     ASSERT_FALSE(scene.meshes().isLive(going)) << "the second mesh should have gone";
 
     ASSERT_EQ(scene.lights().size(), 2u) << "a free emptied the light table the walk had just filled";
-    EXPECT_EQ(scene.lights()[0].mPosition, osg::Vec3f(1.0f, 2.0f, 3.0f));
+    EXPECT_EQ(scene.lights()[0].mPosition, glm::vec3(1.0f, 2.0f, 3.0f));
     EXPECT_EQ(scene.lights()[0].mReach, 256.0f);
-    EXPECT_EQ(scene.lights()[1].mPosition, osg::Vec3f(-7.0f, 8.0f, 9.0f));
+    EXPECT_EQ(scene.lights()[1].mPosition, glm::vec3(-7.0f, 8.0f, 9.0f));
     EXPECT_EQ(scene.lights()[1].mReach, 512.0f);
 
     // Emptying them is still `clearPlacement`'s, which is what the next walk begins with.
@@ -2659,13 +2659,13 @@ TEST(RtxSceneDescTest, aTextureGoesWithTheLastMaterialThatNamesIt) {
     // them, and a slot missing from it would be freed under the material that wears it. A
     // ground layer's normal map is held beside the layer's diffuse, for the same reason.
     const TextureIndex normal = scene.textures().add(
-        VFS::Path::NormalizedView("textures/tx_stone_n.dds"), TextureWrap::Repeat, TextureEncoding::Normal
+        VFS::Path::NormalizedView("textures/tx_stone_n.dds"), Pixels::TextureWrap::Repeat, TextureEncoding::Normal
     );
     const TextureIndex specular = scene.textures().add(
-        VFS::Path::NormalizedView("textures/tx_stone_spec.dds"), TextureWrap::Repeat, TextureEncoding::Data
+        VFS::Path::NormalizedView("textures/tx_stone_spec.dds"), Pixels::TextureWrap::Repeat, TextureEncoding::Data
     );
     const TextureIndex layerNormal = scene.textures().add(
-        VFS::Path::NormalizedView("textures/tx_sand_nh.dds"), TextureWrap::Repeat, TextureEncoding::Normal
+        VFS::Path::NormalizedView("textures/tx_sand_nh.dds"), Pixels::TextureWrap::Repeat, TextureEncoding::Normal
     );
 
     const MaterialIndex first = scene.addMaterial(Material{ .mDiffuse = shared });
@@ -2700,7 +2700,7 @@ TEST(RtxSceneDescTest, aTextureGoesWithTheLastMaterialThatNamesIt) {
 TEST(RtxSceneDescTest, aLightAddedAfterTheHandOverDies) {
     SceneIdentities identities;
     SceneDesc scene(identities);
-    const std::optional<Light> light = makeLight(osg::Vec3f(1.0f, 1.0f, 1.0f), 10.0f, osg::Vec3f()).value();
+    const std::optional<Light> light = makeLight(glm::vec3(1.0f, 1.0f, 1.0f), 10.0f, glm::vec3()).value();
     ASSERT_TRUE(light.has_value());
 
     scene.addLight(*light);
@@ -2769,7 +2769,7 @@ TEST(RtxSceneDescTest, anImageThatIsNotAFileTakesASlotAndGivesItBack) {
     EXPECT_TRUE(pathOf(scene.textures().getRows()[baked]).empty()) << "it came from no file";
     EXPECT_EQ(std::get<GroundTexture>(scene.textures().getRows()[baked].mSource).mGroundOf, MaterialIndex(2));
     EXPECT_EQ(scene.textures().getRows()[baked].mEncoding, TextureEncoding::Colour);
-    EXPECT_EQ(scene.textures().getRows()[baked].mWrap, TextureWrap::Clamp);
+    EXPECT_EQ(scene.textures().getRows()[baked].mWrap, Pixels::TextureWrap::Clamp);
 
     // The material is what makes two asks for the same ground share one slot.
     EXPECT_EQ(scene.textures().addGround(MaterialIndex(2), GroundMap::Albedo), baked)
@@ -2919,7 +2919,7 @@ TEST(RtxSceneDescTest, aMeshNeverStraddlesABlockAndTheTailItSkippedIsReused) {
 
     // One buffer, sliced. A block is a quarter of a million vertices and three separate
     // copies of that is memory this test has no use for.
-    const std::vector<osg::Vec3f> room(MeshTable::sVertexBlock);
+    const std::vector<glm::vec3> room(MeshTable::sVertexBlock);
     const std::array<std::uint32_t, 3> triangle{ 0, 1, 2 };
 
     const auto vertices = [&](std::size_t count) { return std::span(room).first(count); };
@@ -2958,7 +2958,7 @@ TEST(RtxSceneDescTest, aMeshNeverStraddlesABlockAndTheTailItSkippedIsReused) {
 /// takes (`MeshTable::checkFits`, `SceneDesc::checkPoses`) and a reader asks before `addMesh`.
 TEST(RtxSceneDescTest, aMeshLongerThanABlockIsRefusedByName) {
     SceneIdentities identities;
-    const std::vector<osg::Vec3f> tooMany(MeshTable::sVertexBlock + 1);
+    const std::vector<glm::vec3> tooMany(MeshTable::sVertexBlock + 1);
     const std::array<std::uint32_t, 3> triangle{ 0, 1, 2 };
 
     const Result<void, std::string> pastABlock
@@ -2978,7 +2978,7 @@ TEST(RtxSceneDescTest, aMeshLongerThanABlockIsRefusedByName) {
     // **The sets past the first are one run too**: two over half a block of vertices are past it, two over
     // half a block exactly are not.
     const std::size_t half = MeshTable::sVertexBlock / 2;
-    const std::vector<osg::Vec2f> twoSets(2 * (half + 1));
+    const std::vector<glm::vec2> twoSets(2 * (half + 1));
     const Result<void, std::string> setsPastABlock = MeshTable::checkFits(
         MeshArrays{ .mPositions = std::span(tooMany).first(half + 1), .mExtraTexCoords = twoSets, .mIndices = triangle }
     );
@@ -3023,38 +3023,37 @@ TEST(RtxSceneDescTest, aRegionsExtentLeavesOutTheSeaAndStopsAtItsOwnEdge) {
     // One unit square at the origin, and a sheet ten thousand across under everything.
     scene.addInstance(MeshInstance{ .mMesh = quad, .mMaterial = ground });
     scene.addInstance(
-        MeshInstance{ .mTransform = WorldTransform(osg::Matrixf::scale(10000.0f, 10000.0f, 1.0f)),
+        MeshInstance{ .mTransform = WorldTransform(glm::scale(glm::mat4(1.0f), glm::vec3(10000.0f, 10000.0f, 1.0f))),
             .mMesh = quad,
             .mMaterial = sea }
     );
 
-    const osg::BoundingBoxf everywhere(-1e9f, -1e9f, -1e9f, 1e9f, 1e9f, 1e9f);
-    const osg::BoundingBoxf content = scene.getContentBoundsWithin(everywhere);
+    const Common::Aabb<float> everywhere{ .mMin = glm::vec3(-1e9f), .mMax = glm::vec3(1e9f) };
+    const Common::Aabb<float> content = scene.getContentBoundsWithin(everywhere);
 
-    ASSERT_TRUE(content.valid());
-    EXPECT_FLOAT_EQ(content.xMax(), 1.0f) << "the sea was framed";
-    EXPECT_FLOAT_EQ(content.yMax(), 1.0f);
+    ASSERT_FALSE(content.isEmpty());
+    EXPECT_FLOAT_EQ(content.mMax.x, 1.0f) << "the sea was framed";
+    EXPECT_FLOAT_EQ(content.mMax.y, 1.0f);
 
     // **And the region clips.** A chunk straddling the edge contributes where it overlaps
     // rather than dragging the answer out by its whole width, which is what keeps a view of
     // one cell from framing the four cells of ground that reach into it.
     const MeshIndex wide = Testing::addQuadMesh(scene);
     scene.addInstance(
-        MeshInstance{
-            .mTransform = WorldTransform(osg::Matrixf::scale(100.0f, 1.0f, 1.0f)), .mMesh = wide, .mMaterial = ground }
+        MeshInstance{ .mTransform = WorldTransform(glm::scale(glm::mat4(1.0f), glm::vec3(100.0f, 1.0f, 1.0f))),
+            .mMesh = wide,
+            .mMaterial = ground }
     );
 
-    const osg::BoundingBoxf narrow(-1.0f, -1.0f, -1.0f, 4.0f, 4.0f, 4.0f);
-    const osg::BoundingBoxf clipped = scene.getContentBoundsWithin(narrow);
+    const Common::Aabb<float> narrow{ .mMin = glm::vec3(-1.0f), .mMax = glm::vec3(4.0f) };
+    const Common::Aabb<float> clipped = scene.getContentBoundsWithin(narrow);
 
-    ASSERT_TRUE(clipped.valid());
-    EXPECT_FLOAT_EQ(clipped.xMax(), 4.0f) << "a chunk reaching past the edge widened the region";
+    ASSERT_FALSE(clipped.isEmpty());
+    EXPECT_FLOAT_EQ(clipped.mMax.x, 4.0f) << "a chunk reaching past the edge widened the region";
 
     // Nothing stands out there, and an empty answer is what says so rather than a box at the
     // origin that a camera would then be placed from.
-    EXPECT_FALSE(
-        scene.getContentBoundsWithin(osg::BoundingBoxf(500.0f, 500.0f, 500.0f, 600.0f, 600.0f, 600.0f)).valid()
-    );
+    EXPECT_TRUE(scene.getContentBoundsWithin({ .mMin = glm::vec3(500.0f), .mMax = glm::vec3(600.0f) }).isEmpty());
 }
 
 /// A mesh's extent follows whatever was written into it, by either writer.
@@ -3074,24 +3073,24 @@ TEST(RtxSceneDescTest, aMeshesExtentFollowsWhateverWasWrittenIntoIt) {
     const PlacementIndex placed = scene.addInstance(MeshInstance{ .mMesh = quad, .mMaterial = material });
 
     // The unit square in the xy plane that the fixture is.
-    const osg::BoundingBoxf everywhere(-1e9f, -1e9f, -1e9f, 1e9f, 1e9f, 1e9f);
-    EXPECT_FLOAT_EQ(scene.getContentBoundsWithin(everywhere).xMin(), 0.0f);
-    EXPECT_FLOAT_EQ(scene.getContentBoundsWithin(everywhere).xMax(), 1.0f);
+    const Common::Aabb<float> everywhere{ .mMin = glm::vec3(-1e9f), .mMax = glm::vec3(1e9f) };
+    EXPECT_FLOAT_EQ(scene.getContentBoundsWithin(everywhere).mMin.x, 0.0f);
+    EXPECT_FLOAT_EQ(scene.getContentBoundsWithin(everywhere).mMax.x, 1.0f);
 
     // The same square three units along x, which is what a pose is: the count a deforming
     // mesh keeps and the places it keeps none of, with the reach the caller read.
-    const std::array along{ toGpuBone(osg::Matrixf::translate(3.0f, 0.0f, 0.0f)) };
-    Testing::poseRig(scene, quad, along, osg::BoundingBoxf(osg::Vec3f(3.0f, 0.0f, 0.0f), osg::Vec3f(4.0f, 1.0f, 0.0f)));
+    const std::array along{ toGpuBone(glm::translate(glm::mat4(1.0f), glm::vec3(3.0f, 0.0f, 0.0f))) };
+    Testing::poseRig(scene, quad, along, Common::Aabb<float>(glm::vec3(3.0f, 0.0f, 0.0f), glm::vec3(4.0f, 1.0f, 0.0f)));
 
-    EXPECT_FLOAT_EQ(scene.getContentBoundsWithin(everywhere).xMin(), 3.0f)
+    EXPECT_FLOAT_EQ(scene.getContentBoundsWithin(everywhere).mMin.x, 3.0f)
         << "the extent stayed where the first pose put it";
-    EXPECT_FLOAT_EQ(scene.getContentBoundsWithin(everywhere).xMax(), 4.0f);
+    EXPECT_FLOAT_EQ(scene.getContentBoundsWithin(everywhere).mMax.x, 4.0f);
 
     // And a slot handed back reaches nowhere: an empty answer is what a camera is not
     // placed from. The placement's drop gives back the last hold on its mesh.
     scene.dropInstance(placed, Stander::Walk);
     ASSERT_FALSE(scene.meshes().isLive(quad));
-    EXPECT_FALSE(scene.getContentBoundsWithin(everywhere).valid());
+    EXPECT_TRUE(scene.getContentBoundsWithin(everywhere).isEmpty());
 }
 
 } // namespace

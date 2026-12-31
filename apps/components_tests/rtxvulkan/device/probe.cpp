@@ -9,8 +9,8 @@
 
 #include <gtest/gtest.h>
 
-#include <osg/Vec3f>
-#include <osg/Vec4f>
+#include <glm/vec3.hpp>
+#include <glm/vec4.hpp>
 #include <vulkan/vulkan_core.h>
 
 #include <apps/components_tests/rtxvulkan/support/device/harness.hpp>
@@ -25,7 +25,7 @@
 #include <components/rtxvulkan/pipeline/dispatch.hpp>
 #include <components/rtxvulkan/shaders/shared/probe.h>
 
-namespace Rtx {
+namespace RtxVulkan {
 namespace {
 /// The pattern in, every reading out, the addresses of its blocks, the two addresses a
 /// uniform block carries, and the rows out.
@@ -56,8 +56,8 @@ constexpr VkBufferUsageFlags sUsage = VK_BUFFER_USAGE_STORAGE_BUFFER_BIT | VK_BU
 /// What the device is asked to read back. Every value is a sum of powers of two, so it survives the trip
 /// exactly and an equality comparison is about the hardware, not rounding. The three channels differ in
 /// magnitude and one is negative, so a reading that swapped or shifted components cannot pass.
-std::vector<osg::Vec3f> makePattern() {
-    std::vector<osg::Vec3f> pattern;
+std::vector<glm::vec3> makePattern() {
+    std::vector<glm::vec3> pattern;
     pattern.reserve(sCount);
     for (std::uint32_t at = 0; at < sCount; ++at) {
         const auto index = static_cast<float>(at);
@@ -75,9 +75,9 @@ std::vector<Shaders::ProbeRow> makeRows() {
         const auto index = static_cast<float>(at);
         rows.push_back(
             Shaders::ProbeRow{
-                .mA = osg::Vec4f(index * 0.5f + 1.0f, -index * 0.25f - 2.0f, index * 0.125f + 0.375f, index),
-                .mB = osg::Vec4f(index + 1024.0f, -index * 2.0f, index * 0.0625f, -index - 0.5f),
-                .mC = osg::Vec4f(index * 4.0f + 3.0f, index * 0.5f - 1.0f, -index * 0.125f, index + 0.75f),
+                .mA = glm::vec4(index * 0.5f + 1.0f, -index * 0.25f - 2.0f, index * 0.125f + 0.375f, index),
+                .mB = glm::vec4(index + 1024.0f, -index * 2.0f, index * 0.0625f, -index - 0.5f),
+                .mC = glm::vec4(index * 4.0f + 3.0f, index * 0.5f - 1.0f, -index * 0.125f, index + 0.75f),
             }
         );
     }
@@ -105,7 +105,7 @@ using Place = Buffer (*)(const Device&, CommandPool&, std::span<const std::byte>
 
 /// Everything the probe wrote: the four readings of the pattern end to end, and the rows.
 struct Readings {
-    std::vector<osg::Vec3f> mValues;
+    std::vector<glm::vec3> mValues;
     std::vector<Shaders::ProbeRow> mRows;
 };
 
@@ -122,7 +122,7 @@ Readings runProbe(
     const Buffer& addresses
 ) {
     const Buffer readings = Buffer::readBack(
-        device.getMakers(), sizeof(osg::Vec3f) * sCount * Shaders::PROBE_READINGS, VK_BUFFER_USAGE_STORAGE_BUFFER_BIT,
+        device.getMakers(), sizeof(glm::vec3) * sCount * Shaders::PROBE_READINGS, VK_BUFFER_USAGE_STORAGE_BUFFER_BIT,
         "test"
     );
     const Buffer rowReadings = Buffer::readBack(
@@ -151,16 +151,16 @@ Readings runProbe(
 
     Readings read;
     read.mValues.resize(static_cast<std::size_t>(sCount) * Shaders::PROBE_READINGS);
-    std::memcpy(read.mValues.data(), readings.map(), read.mValues.size() * sizeof(osg::Vec3f));
+    std::memcpy(read.mValues.data(), readings.map(), read.mValues.size() * sizeof(glm::vec3));
     read.mRows.resize(sCount);
     std::memcpy(read.mRows.data(), rowReadings.map(), read.mRows.size() * sizeof(Shaders::ProbeRow));
 
     return read;
 }
 
-std::string describe(const osg::Vec4f& value) {
-    return std::to_string(value.x()) + ", " + std::to_string(value.y()) + ", " + std::to_string(value.z()) + ", "
-        + std::to_string(value.w());
+std::string describe(const glm::vec4& value) {
+    return std::to_string(value.x) + ", " + std::to_string(value.y) + ", " + std::to_string(value.z) + ", "
+        + std::to_string(value.w);
 }
 
 /// One memory kind, every reading, against the patterns.
@@ -168,19 +168,19 @@ void expectEveryReadingAgrees(
     const Device& device,
     const ComputePipeline<Shaders::ProbeConstants>& pipeline,
     CommandPool& pool,
-    const std::vector<osg::Vec3f>& pattern,
+    const std::vector<glm::vec3>& pattern,
     const std::vector<Shaders::ProbeRow>& rows,
     Place place,
     const std::string& memory
 ) {
-    const Buffer whole = place(device, pool, std::as_bytes(std::span<const osg::Vec3f>(pattern)));
+    const Buffer whole = place(device, pool, std::as_bytes(std::span<const glm::vec3>(pattern)));
 
     // The same pattern again, cut into separate buffers at separate addresses.
     std::vector<Buffer> blocks;
     std::vector<VkDeviceAddress> addresses;
     for (std::uint32_t start = 0; start < sCount; start += sBlock) {
-        const std::span<const osg::Vec3f> part
-            = std::span<const osg::Vec3f>(pattern).subspan(start, std::min(sBlock, sCount - start));
+        const std::span<const glm::vec3> part
+            = std::span<const glm::vec3>(pattern).subspan(start, std::min(sBlock, sCount - start));
         blocks.push_back(place(device, pool, std::as_bytes(part)));
         addresses.push_back(blocks.back().getDeviceAddress());
     }
@@ -212,10 +212,10 @@ void expectEveryReadingAgrees(
 
     for (std::uint32_t reading = 0; reading < Shaders::PROBE_READINGS; ++reading) {
         for (std::uint32_t at = 0; at < sCount; ++at) {
-            const osg::Vec3f& got = read.mValues[reading * sCount + at];
+            const glm::vec3& got = read.mValues[reading * sCount + at];
             EXPECT_EQ(got, pattern[at]) << sHow[reading] << " read element " << at << " of " << memory << " memory as "
-                                        << got.x() << ", " << got.y() << ", " << got.z() << " rather than "
-                                        << pattern[at].x() << ", " << pattern[at].y() << ", " << pattern[at].z();
+                                        << got.x << ", " << got.y << ", " << got.z << " rather than " << pattern[at].x
+                                        << ", " << pattern[at].y << ", " << pattern[at].z;
         }
     }
 
@@ -250,11 +250,11 @@ TEST_F(RtxProbeTest, aPointerAndADescriptorReadTheSameBytes) {
     ASSERT_EQ(pipeline.getPushRange().size, sizeof(Shaders::ProbeConstants));
     CommandPool& pool = getPool();
 
-    const std::vector<osg::Vec3f> pattern = makePattern();
+    const std::vector<glm::vec3> pattern = makePattern();
     const std::vector<Shaders::ProbeRow> rows = makeRows();
 
     expectEveryReadingAgrees(device, pipeline, pool, pattern, rows, placeHostWritten, "host-written");
     expectEveryReadingAgrees(device, pipeline, pool, pattern, rows, placeStaged, "device-local");
 }
 } // namespace
-} // namespace Rtx
+} // namespace RtxVulkan

@@ -8,7 +8,7 @@
 
 #include <components/crashcatcher/crash.hpp>
 
-namespace Rtx {
+namespace RtxVulkan {
 namespace {
 /// What the loader names every message of its own with, where a layer names its own.
 constexpr std::string_view sLoaderMessage = "Loader Message";
@@ -127,4 +127,4 @@ std::string LoaderLayers::summarize() const {
 void LoaderLayers::annotate() const {
     Crash::annotate("layers", summarize());
 }
-} // namespace Rtx
+} // namespace RtxVulkan

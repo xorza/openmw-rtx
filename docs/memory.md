@@ -89,7 +89,7 @@ What of the content stands on the device, decided in the core (`Rtx::Residency`)
 - **A sprite's light bake is planned as one with its source**.
 - **Texels come from a feed, taken in the order asked** (`TextureFeed`, `TextureHands`), so two processes stand one
   image on one frame.
-- **A made chain is handed over in a buffer of a bounded pool, read a segment at a time** (`Rtx::BufferPool`), as
+- **A made chain is handed over in a buffer of a bounded pool, read a segment at a time** (`BufferPool`), as
   DirectStorage reads into a bounded staging buffer.
 - **A request is admitted with the room its texels take** *(user)* (`TextureHands::ask`, `BufferPool::reserve`): no
   thread waits on the pool, and a request with no room is asked again first (GitHub #77).

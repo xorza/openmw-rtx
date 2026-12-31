@@ -35,11 +35,11 @@
 #include "fogvolume.hpp"
 #include "tracemedia.hpp"
 
-namespace Rtx {
+namespace RtxVulkan {
 namespace {
 /// Whether every table has an address, and each is aligned as the reference that reads it
 /// declares. Debug-only, through the assert that calls it.
-[[maybe_unused]] bool everyTableAddressed(const Shaders::GpuTables& tables) {
+[[maybe_unused]] bool everyTableAddressed(const Rtx::Shaders::GpuTables& tables) {
     const auto at = [](std::uint64_t address, std::uint32_t align) { return address != 0 && address % align == 0; };
 
     return at(tables.mNormalBlocks, Shaders::TABLE_ALIGN_BLOCKS)
@@ -70,8 +70,8 @@ constexpr auto sStorage = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER;
 /// the two unconditionally — `CloudDeck::mBlend` — so a deck with a sheet and no sheet
 /// ahead is a read of the bindless array at a slot nothing holds, which loses the device.
 /// Debug-only, through the assert that calls it.
-[[maybe_unused]] bool deckNamesBothSheets(const Shaders::CloudDeck& deck) {
-    return deck.mTexture == Shaders::NO_TEXTURE || deck.mNext != Shaders::NO_TEXTURE;
+[[maybe_unused]] bool deckNamesBothSheets(const Rtx::Shaders::CloudDeck& deck) {
+    return deck.mTexture == Rtx::Shaders::NO_TEXTURE || deck.mNext != Rtx::Shaders::NO_TEXTURE;
 }
 
 /// The structure, the hit counter, the frame itself, the sea and the fog's field, in the
@@ -108,7 +108,7 @@ constexpr std::array<VkDescriptorSetLayoutBinding, Shaders::BIND_COUNT> sBinding
     for (const std::uint32_t binding : { Shaders::BIND_WAVE_SURFACE, Shaders::BIND_WAVE_CURVATURE }) {
         declared[binding] = VkDescriptorSetLayoutBinding{ .binding = binding,
             .descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,
-            .descriptorCount = Shaders::WAVE_CASCADES,
+            .descriptorCount = Rtx::Shaders::WAVE_CASCADES,
             .stageFlags = sStages,
             .pImmutableSamplers = nullptr };
     }
@@ -186,12 +186,12 @@ TraceInputs::TraceInputs(
     const SetLayout& channels,
     const SetLayout& volume
 )
-    : mBlueNoise(uploadTable(device.getPool(), std::as_bytes(std::span(sBlueNoise)), "blue noise"))
-    , mSpecularAlbedo(uploadTable(device.getPool(), std::as_bytes(std::span(sSpecularAlbedo)), "specular albedo"))
+    : mBlueNoise(uploadTable(device.getPool(), std::as_bytes(std::span(Rtx::sBlueNoise)), "blue noise"))
+    , mSpecularAlbedo(uploadTable(device.getPool(), std::as_bytes(std::span(Rtx::sSpecularAlbedo)), "specular albedo"))
     , mConstants(
           Buffer::deviceLocal(
               device.getMakers(),
-              sizeof(Shaders::VisibilityConstants),
+              sizeof(Rtx::Shaders::VisibilityConstants),
               VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT,
               "frame constants"
           )
@@ -211,7 +211,7 @@ TraceInputs::TraceInputs(
           )
       )
     , mComposite(
-          traceLayout<Shaders::PuffConstants>(
+          traceLayout<Rtx::Shaders::PuffConstants>(
               device,
               sCompositeBindings,
               SharedSetLayouts{ .mTextures = &textures, .mChannels = &channels, .mVolume = &volume }
@@ -221,18 +221,18 @@ TraceInputs::TraceInputs(
 void TraceInputs::write(
     const VkCommandBuffer commands,
     const VisibilityInputs& inputs,
-    const Shaders::VisibilityConstants& constants
+    const Rtx::Shaders::VisibilityConstants& constants
 ) const {
     const DeviceScene& scene = inputs.mSubject.mScene;
-    Shaders::VisibilityConstants described = constants;
+    Rtx::Shaders::VisibilityConstants described = constants;
 
-    described.mScreen = screenBasisOf(described.mEyes.mWorld.mBasis);
-    described.mPreviousScreen = screenBasisOf(described.mPrevious);
+    described.mScreen = Rtx::screenBasisOf(described.mEyes.mWorld.mBasis);
+    described.mPreviousScreen = Rtx::screenBasisOf(described.mPrevious);
     inputs.mSubject.mMedia.describeFrame(scene.getOrigin(), described);
 
     // And where the lamps were binned, off the tables the placement built, for the same reason.
-    const LightGrid& lamps = scene.getBuffers().getLightGrid();
-    described.mLightGrid = Shaders::GpuLightGrid{
+    const Rtx::LightGrid& lamps = scene.getBuffers().getLightGrid();
+    described.mLightGrid = Rtx::Shaders::GpuLightGrid{
         .mOrigin = lamps.getOrigin(),
         .mInverseCell = lamps.getInverseCell(),
         .mSize = lamps.getSize(),
@@ -241,11 +241,11 @@ void TraceInputs::write(
 
     // And how many froxels stand in front of the camera, off the volume that holds them, so the
     // three shaders that divide by it stop asking the driver for a number the host already has.
-    described.mFogColumns = Shaders::uvec2(inputs.mFogVolume.getColumns(), inputs.mFogVolume.getRows());
+    described.mFogColumns = Rtx::Shaders::uvec2(inputs.mFogVolume.getColumns(), inputs.mFogVolume.getRows());
     const VkExtent2D traced = inputs.mFogVolume.tracedFor(
         VkExtent2D{ .width = described.mEyes.mWorld.mWidth, .height = described.mEyes.mWorld.mHeight }
     );
-    described.mFogTraced = Shaders::uvec2(traced.width, traced.height);
+    described.mFogTraced = Rtx::Shaders::uvec2(traced.width, traced.height);
 
     // And where every table is. Every address read here names a buffer that is alive when the
     // trace runs, because the placement buried what it displaced in the graveyard and nothing
@@ -260,7 +260,7 @@ void TraceInputs::write(
     described.mTables.mEmitterFrames = sprites.mEmitterFrames;
     described.mTables.mSpriteTileList = sprites.mTileList;
     described.mTables.mSpritePresence = sprites.mPresence;
-    described.mPuffsInFrame = sprites.mPuffs ? Shaders::PUFFS_DRAWN : 0u;
+    described.mPuffsInFrame = sprites.mPuffs ? Rtx::Shaders::PUFFS_DRAWN : 0u;
     described.mAir = inputs.mAir;
     described.mLobed = inputs.mSubject.mMapped ? 1u : 0u;
 
@@ -269,7 +269,8 @@ void TraceInputs::write(
     const GBuffer& channels = inputs.mChannels;
     described.mTables.mLampLists = channels.getLampLists().addressFor();
     described.mTables.mLampListsOut = channels.getLampListsOut().addressFor();
-    described.mLampListsHeld = channels.holdsLampLists() && described.mPrevious.mForward != Shaders::vec3() ? 1u : 0u;
+    described.mLampListsHeld
+        = channels.holdsLampLists() && described.mPrevious.mForward != Rtx::Shaders::vec3() ? 1u : 0u;
 
     // And what the frame is shown at, which a glow is shown by (`shownWhiteAt`).
     described.mTables.mShownExposure = inputs.mExposure.addressFor();
@@ -325,4 +326,4 @@ void TraceInputs::pushComposite(
     pushDescriptors(commands, target, writes);
     bindSets(commands, target, sharedOf(inputs));
 }
-} // namespace Rtx
+} // namespace RtxVulkan

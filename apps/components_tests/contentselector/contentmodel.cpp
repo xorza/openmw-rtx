@@ -10,7 +10,7 @@
 #include <apps/components_tests/graphite/offscreen.hpp>
 #include <components/contentselector/model/contentmodel.hpp>
 #include <components/contentselector/model/esmfile.hpp>
-#include <components/files/qtconversion.hpp>
+#include <components/qtutil/filepath.hpp>
 #include <components/testing/util.hpp>
 
 namespace ContentSelectorModel {
@@ -37,14 +37,14 @@ TEST(ContentModelTest, aContentListKeepsTheFilesNoDataFolderHoldsInItsOrder) {
     QIcon warning;
     QIcon error;
     ContentModel model(nullptr, warning, error, true);
-    model.addFiles(Files::pathToQString(first), false);
+    model.addFiles(QtUtil::pathToQString(first), false);
     model.setContentList({ "Morrowind.esm", "kept.omwscripts", "late.omwscripts" });
     EXPECT_EQ(
         checkedNames(model), (QStringList{ "Morrowind.esm missing", "kept.omwscripts", "late.omwscripts missing" })
     );
 
     std::ofstream(later / "late.omwscripts") << "";
-    model.addFiles(Files::pathToQString(later), false);
+    model.addFiles(QtUtil::pathToQString(later), false);
     EXPECT_EQ(checkedNames(model), (QStringList{ "Morrowind.esm missing", "kept.omwscripts", "late.omwscripts" }));
 
     ContentModel ordered(nullptr, warning, error, true);

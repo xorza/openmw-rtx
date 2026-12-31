@@ -9,11 +9,12 @@
 #include <string>
 #include <utility>
 
+#include <components/common/text/algorithm.hpp>
 #include <components/debug/debuglog.hpp>
 #include <components/files/conversion.hpp>
-#include <components/misc/base64.hpp>
-#include <components/misc/strings/algorithm.hpp>
 #include <components/platform/wholefile.hpp>
+
+#include "base64.hpp"
 
 void Settings::SettingsFileParser::loadSettingsFile(
     const std::filesystem::path& file,
@@ -29,7 +30,7 @@ void Settings::SettingsFileParser::loadSettingsFile(
     std::istringstream decodedStream;
     if (base64Encoded) {
         std::string base64String(std::istreambuf_iterator<char>(fstream), {});
-        std::optional<std::string> decodedString = Misc::decodeBase64(base64String);
+        std::optional<std::string> decodedString = Settings::decodeBase64(base64String);
         if (!decodedString) {
             fail("Could not decode Base64 file");
         }
@@ -61,7 +62,7 @@ void Settings::SettingsFileParser::loadSettingsFile(
             }
 
             currentCategory = line.substr(i + 1, end - (i + 1));
-            Misc::StringUtils::trim(currentCategory);
+            Common::trim(currentCategory);
             i = end + 1;
         }
 
@@ -79,11 +80,11 @@ void Settings::SettingsFileParser::loadSettingsFile(
         }
 
         std::string setting = line.substr(i, (settingEnd - i));
-        Misc::StringUtils::trim(setting);
+        Common::trim(setting);
 
         std::size_t valueBegin = settingEnd + 1;
         std::string value = line.substr(valueBegin);
-        Misc::StringUtils::trim(value);
+        Common::trim(value);
 
         if (overrideExisting) {
             settings[std::make_pair(currentCategory, setting)] = std::move(value);
@@ -192,7 +193,7 @@ void Settings::SettingsFileParser::saveSettingsFile(
 
             // Update the current category.
             currentCategory = line.substr(i + 1, end - (i + 1));
-            Misc::StringUtils::trim(currentCategory);
+            Common::trim(currentCategory);
 
             // Write the (new) current category to the file.
             ostream << "[" << currentCategory << "]" << std::endl;
@@ -227,12 +228,12 @@ void Settings::SettingsFileParser::saveSettingsFile(
             continue;
         }
         std::string setting = line.substr(i, (settingEnd - i));
-        Misc::StringUtils::trim(setting);
+        Common::trim(setting);
 
         // Get the existing value so we can see if we've changed it.
         std::size_t valueBegin = settingEnd + 1;
         std::string value = line.substr(valueBegin);
-        Misc::StringUtils::trim(value);
+        Common::trim(value);
 
         // Construct the setting map key to determine whether the setting has already been
         // written to the file.

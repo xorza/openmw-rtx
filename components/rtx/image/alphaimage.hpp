@@ -6,9 +6,10 @@
 #include <optional>
 #include <vector>
 
-#include <osg/Vec3f>
+#include <glm/vec3.hpp>
 
-#include "alpharange.hpp"
+#include <components/pixels/alpharange.hpp>
+
 #include "texturedata.hpp"
 
 namespace osg {
@@ -72,7 +73,7 @@ struct TexelScratch {
 
     /// A band of colours, `readLightBand`'s, for a reader that takes the colour beside the
     /// alpha (`meanTexel`).
-    std::vector<osg::Vec3f> mColours;
+    std::vector<glm::vec3> mColours;
 };
 
 /// `image`'s finest level as `reachesSolid` and `meanTexel` read it, described into `scratch`'s buffers
@@ -100,5 +101,5 @@ float cutMisstates(const TextureData& finest);
 /// map's relief spans, which bound the march through it. Every texel, read off each block's palette
 /// and indices with nothing decoded into an image. The finest level alone, as for the facts above:
 /// a coarser level's texel is a mean of finer ones, so it stands inside their range.
-AlphaRange alphaRange(const TextureData& finest);
+Pixels::AlphaRange alphaRange(const TextureData& finest);
 } // namespace Rtx

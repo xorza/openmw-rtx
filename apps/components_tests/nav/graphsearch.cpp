@@ -7,6 +7,7 @@
 
 #include <gtest/gtest.h>
 
+#include <glm/vec3.hpp>
 #include <osg/Vec2i>
 #include <osg/Vec3f>
 
@@ -36,13 +37,13 @@ struct NavGraphSearchTest : testing::Test, Tests::SmallMesh {
         put({ 0, 0 }, scene);
     }
 
-    osg::Vec3f toMesh(const osg::Vec3f& place) const { return toNavMeshCoordinates(mSettings, place); }
+    glm::vec3 toMesh(const osg::Vec3f& place) const { return toNavMeshCoordinates(mSettings, place); }
 };
 
 /// What a script hands over reaches a search as it is.
 TEST_F(NavGraphSearchTest, aPlaceThatIsNotFiniteIsOnNoPolygon) {
-    const osg::Vec3f good = toMesh(at(64, 64));
-    const osg::Vec3f reach(1, 1, 1);
+    const glm::vec3 good = toMesh(at(64, 64));
+    const glm::vec3 reach(1, 1, 1);
     const auto queries = mMesh.query();
     const GraphSearch search(queries->getGraph(), sNodesMost);
     const std::optional<GraphPlace> from = search.findNearest(good, reach, mWalk);
@@ -51,9 +52,9 @@ TEST_F(NavGraphSearchTest, aPlaceThatIsNotFiniteIsOnNoPolygon) {
 
     for (const float wrong : { std::numeric_limits<float>::quiet_NaN(), std::numeric_limits<float>::infinity() }) {
         for (std::int32_t axis = 0; axis < 3; ++axis) {
-            osg::Vec3f place = good;
+            glm::vec3 place = good;
             place[axis] = wrong;
-            osg::Vec3f far = reach;
+            glm::vec3 far = reach;
             far[axis] = wrong;
             EXPECT_FALSE(search.findNearest(place, reach, mWalk).has_value()) << wrong << ' ' << axis;
             EXPECT_FALSE(search.findNearest(good, far, mWalk).has_value()) << wrong << ' ' << axis;
@@ -64,7 +65,7 @@ TEST_F(NavGraphSearchTest, aPlaceThatIsNotFiniteIsOnNoPolygon) {
 
 /// A span with room for less than there is gets the first of it, and an empty one nothing.
 TEST_F(NavGraphSearchTest, anAnswerLongerThanItsRoomIsCutAtItsEnd) {
-    const osg::Vec3f reach(1, 1, 1);
+    const glm::vec3 reach(1, 1, 1);
     Tests::VoxelScene floor;
     floor.addFloor({ -16, 144 }, { -16, 144 }, 0);
     for (std::int32_t x = 0; x < 3; ++x) {
@@ -88,7 +89,7 @@ TEST_F(NavGraphSearchTest, anAnswerLongerThanItsRoomIsCutAtItsEnd) {
     EXPECT_TRUE(search.findPath(from, to, mWalk, {}).empty());
 
     // Over a bare floor the way is straight, and its corners are its ends.
-    std::array<osg::Vec3f, 4> corners{};
+    std::array<glm::vec3, 4> corners{};
     ASSERT_EQ(search.findCorners(from.mPlace, to.mPlace, path, corners), 2u);
     EXPECT_EQ(corners[0], from.mPlace);
     EXPECT_EQ(corners[1], to.mPlace);
@@ -98,9 +99,9 @@ TEST_F(NavGraphSearchTest, anAnswerLongerThanItsRoomIsCutAtItsEnd) {
     // A line goes over as many polygons as a search looks at, each tile one here.
     for (std::int32_t tiles = 1; tiles <= 3; ++tiles) {
         const GraphSearch few(queries->getGraph(), static_cast<std::size_t>(tiles));
-        const osg::Vec3f hit = few.raycast(from, to.mPlace, mWalk).value();
-        const float end = tiles == 3 ? to.mPlace.x() : toMesh(at(static_cast<float>(tiles * 128), 0)).x();
-        EXPECT_NEAR(hit.x(), end, 1e-3f) << tiles;
+        const glm::vec3 hit = few.raycast(from, to.mPlace, mWalk).value();
+        const float end = tiles == 3 ? to.mPlace.x : toMesh(at(static_cast<float>(tiles * 128), 0)).x;
+        EXPECT_NEAR(hit.x, end, 1e-3f) << tiles;
     }
 }
 
@@ -111,9 +112,9 @@ TEST_F(NavGraphSearchTest, theCornerOfATileIsNoPolygons) {
     put({ 0, 0 }, scene);
     const auto queries = mMesh.query();
     const GraphSearch search(queries->getGraph(), sNodesMost);
-    const osg::Vec3f reach(1, 1, 1);
+    const glm::vec3 reach(1, 1, 1);
     EXPECT_TRUE(search.findNearest(toMesh(at(96, 96)), reach, mWalk).has_value());
-    const osg::Vec3f corner = queries->getGraph().getTile(queries->getGraph().findAt({ 0, 0 }).value())->getMin();
+    const glm::vec3 corner = queries->getGraph().getTile(queries->getGraph().findAt({ 0, 0 }).value())->getMin();
     EXPECT_FALSE(search.findNearest(corner, reach, mWalk).has_value());
 }
 
@@ -124,24 +125,24 @@ TEST_F(NavGraphSearchTest, aReachPastAllTheGroundLooksAtTheTilesThereAre) {
     put({ -2, 1 }, floor);
     const auto queries = mMesh.query();
     const GraphSearch search(queries->getGraph(), sNodesMost);
-    const auto isOn = [&](const osg::Vec3f& place, const float reach, const osg::Vec2i& tile) {
-        const auto found = search.findNearest(place, osg::Vec3f(reach, reach, reach), mWalk);
+    const auto isOn = [&](const glm::vec3& place, const float reach, const osg::Vec2i& tile) {
+        const auto found = search.findNearest(place, glm::vec3(reach, reach, reach), mWalk);
         return found.has_value()
             && queries->getGraph().getIndices(found->mPolygon).mTile == queries->getGraph().findAt(tile).value();
     };
     for (const float reach : { 1e6f, 1e18f, std::numeric_limits<float>::max() }) {
-        EXPECT_TRUE(isOn(osg::Vec3f(1000, 0, 0), reach, { 0, 0 })) << reach;
-        EXPECT_TRUE(isOn(osg::Vec3f(-1000, 0, 0), reach, { -2, 1 })) << reach;
+        EXPECT_TRUE(isOn(glm::vec3(1000, 0, 0), reach, { 0, 0 })) << reach;
+        EXPECT_TRUE(isOn(glm::vec3(-1000, 0, 0), reach, { -2, 1 })) << reach;
     }
-    EXPECT_FALSE(isOn(osg::Vec3f(1e30f, 0, 0), 1, { 0, 0 }));
-    EXPECT_FALSE(isOn(osg::Vec3f(0, 0, -1e30f), 1, { 0, 0 }));
+    EXPECT_FALSE(isOn(glm::vec3(1e30f, 0, 0), 1, { 0, 0 }));
+    EXPECT_FALSE(isOn(glm::vec3(0, 0, -1e30f), 1, { 0, 0 }));
 }
 
 /// A radius of nothing is a circle too.
 TEST_F(NavGraphSearchTest, aRandomPlaceIsAskedOfACircle) {
     const auto queries = mMesh.query();
     GraphSearch search(queries->getGraph(), sNodesMost);
-    const GraphPlace around = search.findNearest(toMesh(at(64, 64)), osg::Vec3f(1, 1, 1), mWalk).value();
+    const GraphPlace around = search.findNearest(toMesh(at(64, 64)), glm::vec3(1, 1, 1), mWalk).value();
     float (*const half)() = [] { return 0.5f; };
     EXPECT_TRUE(search.findRandomNear(around, 0, mWalk, half).has_value());
     EXPECT_FALSE(search.findRandomNear(around, -1, mWalk, half).has_value());

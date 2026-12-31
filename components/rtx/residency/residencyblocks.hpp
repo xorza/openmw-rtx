@@ -6,7 +6,7 @@
 #include <cstdint>
 #include <optional>
 
-#include <components/rtx/containers/slotledger.hpp>
+#include "slotledger.hpp"
 
 namespace Rtx {
 class PlanCounts;

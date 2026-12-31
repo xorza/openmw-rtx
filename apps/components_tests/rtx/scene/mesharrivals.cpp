@@ -3,7 +3,7 @@
 
 #include <gtest/gtest.h>
 
-#include <osg/Vec3f>
+#include <glm/vec3.hpp>
 
 #include <components/rtx/scene/mesharrivals.hpp>
 #include <components/testing/allocations.hpp>
@@ -20,8 +20,8 @@ void arrive(
 ) {
     const MeshArrivals::Filling into
         = arrivals.add(mesh, MeshArrivals::Lengths{ .mVertices = vertices, .mIndices = indices });
-    for (osg::Vec3f& position : into.mPositions) {
-        position = osg::Vec3f(x, 0.0f, 0.0f);
+    for (glm::vec3& position : into.mPositions) {
+        position = glm::vec3(x, 0.0f, 0.0f);
     }
     for (std::uint32_t at = 0; at < indices; ++at) {
         into.mIndices[at] = at;
@@ -44,14 +44,14 @@ TEST(RtxMeshArrivalsTest, eachSlotAnswersItsLastArrival) {
     EXPECT_EQ(first.mNormals.size(), 4u);
     EXPECT_EQ(first.mColours.size(), 4u);
     EXPECT_TRUE(first.mExtraTexCoords.empty());
-    EXPECT_EQ(first.mPositions[3].x(), 1.0f);
+    EXPECT_EQ(first.mPositions[3].x, 1.0f);
     EXPECT_EQ(first.mIndices.size(), 3u);
-    EXPECT_EQ(arrivals.of(MeshIndex(3)).mPositions[0].x(), 2.0f) << "the second arrival read the first's run";
+    EXPECT_EQ(arrivals.of(MeshIndex(3)).mPositions[0].x, 2.0f) << "the second arrival read the first's run";
     EXPECT_TRUE(arrivals.of(MeshIndex(3)).mIndices.empty()) << "an arrival that brought no indices";
 
     arrive(arrivals, MeshIndex(0), 5, 7.0f);
     EXPECT_EQ(arrivals.of(MeshIndex(0)).mPositions.size(), 5u);
-    EXPECT_EQ(arrivals.of(MeshIndex(0)).mPositions[4].x(), 7.0f) << "a slot answered an arrival it stood again for";
+    EXPECT_EQ(arrivals.of(MeshIndex(0)).mPositions[4].x, 7.0f) << "a slot answered an arrival it stood again for";
 
     arrivals.forget(MeshIndex(3));
     EXPECT_FALSE(arrivals.holds(MeshIndex(3)));
@@ -86,7 +86,7 @@ TEST(RtxMeshArrivalsTest, aClearKeepsTheRoomUpToItsBound) {
         }),
         0u
     ) << "a second hand-over of the same size allocated";
-    EXPECT_EQ(arrivals.of(MeshIndex(0)).mPositions[0].x(), 4.0f);
+    EXPECT_EQ(arrivals.of(MeshIndex(0)).mPositions[0].x, 4.0f);
 
     arrivals.clear();
     MeshArrivals grown(72'000);
@@ -96,7 +96,7 @@ TEST(RtxMeshArrivalsTest, aClearKeepsTheRoomUpToItsBound) {
     EXPECT_EQ(grown.getBytes(), std::size_t{ 72'000 }) << "a clear past the bound did not cut back to it";
     EXPECT_EQ(TestingOpenMW::allocationsIn([&] { arrive(grown, MeshIndex(2), 2000, 6.0f, 0); }), 0u)
         << "a crossing inside the bound grew a stream";
-    EXPECT_EQ(grown.of(MeshIndex(2)).mPositions[1999].x(), 6.0f);
+    EXPECT_EQ(grown.of(MeshIndex(2)).mPositions[1999].x, 6.0f);
 }
 } // namespace
 } // namespace Rtx

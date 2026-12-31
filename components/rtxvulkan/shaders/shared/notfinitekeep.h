@@ -2,10 +2,10 @@
 #define OPENMW_COMPONENTS_RTXVULKAN_SHADERS_SHARED_NOTFINITEKEEP_H
 
 #include <components/rtx/shaders/digest.h>
-#include <components/rtx/shaders/hosttypes.h>
 #include <components/rtx/shaders/portable.h>
 
 #include "channeldigest.h"
+#include "hosttypes.h"
 
 // What a counting device keeps of the first frame whose census counted a store that was not finite
 // by the time the digest's images were read (`NotFiniteKeep`): the frame's images around the first
@@ -15,7 +15,7 @@
 // frame but the one kept.
 
 #ifdef RTX_HOST
-namespace Rtx::Shaders {
+namespace RtxVulkan::Shaders {
 #endif
 
 /// Where the three modules bind what they read and write in set 0: the frame's images in the digest's

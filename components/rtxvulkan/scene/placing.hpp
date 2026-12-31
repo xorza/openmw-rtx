@@ -4,7 +4,7 @@
 
 #include <components/rtxvulkan/device/queue/frameslots.hpp>
 
-namespace Rtx {
+namespace RtxVulkan {
 class GpuTimer;
 class Uploads;
 
@@ -26,4 +26,4 @@ struct Placing {
     /// ahead of `mCommands`' submit: what `mCommands` records after an `order` reads them.
     Uploads& mUploads;
 };
-} // namespace Rtx
+} // namespace RtxVulkan

@@ -8,14 +8,14 @@
 #include <span>
 #include <vector>
 
-#include <osg/Vec3f>
+#include <glm/vec3.hpp>
 
-#include <components/rtx/blockcodec/bc7.hpp>
-#include <components/rtx/blockcodec/blocktexels.hpp>
-#include <components/rtx/blockcodec/colourblock.hpp>
+#include <components/pixels/bc7.hpp>
+#include <components/pixels/blocktexels.hpp>
+#include <components/pixels/colourblock.hpp>
+#include <components/pixels/textureformat.hpp>
 
 #include "texturedata.hpp"
-#include "textureformat.hpp"
 
 namespace Rtx {
 struct TexelScratch;
@@ -25,7 +25,7 @@ struct TexelScratch;
 inline std::span<const std::byte, 8> colourHalfAt(
     const std::span<const std::byte> bytes,
     const std::size_t block,
-    const TexelLayout& layout
+    const Pixels::TexelLayout& layout
 ) {
     return bytes.subspan(block + (layout.mBytes - 8)).first<8>();
 }
@@ -34,25 +34,25 @@ inline std::span<const std::byte, 8> colourHalfAt(
 /// in red, green and blue order whichever order the format states them in: a reader that took
 /// one order for both draws the sky with its red and blue swapped. Defined here because a walk of a
 /// loose level asks it once a texel.
-inline osg::Vec3f looseColourAt(const TextureData& texture, const std::size_t at) {
+inline glm::vec3 looseColourAt(const TextureData& texture, const std::size_t at) {
     assert(layoutOf(texture.mFormat).mBytes == 4 && "a loose texel read as four bytes that is not");
     const auto channel = [&](std::size_t offset) {
         return static_cast<float>(std::to_integer<std::uint32_t>(texture.mBytes[at + offset])) / 255.0f;
     };
 
     // The two loose spellings differ only in which end the three colours are stated from.
-    if (isBgr(texture.mFormat)) {
-        return osg::Vec3f(channel(2), channel(1), channel(0));
+    if (Pixels::isBgr(texture.mFormat)) {
+        return glm::vec3(channel(2), channel(1), channel(0));
     }
 
-    return osg::Vec3f(channel(0), channel(1), channel(2));
+    return glm::vec3(channel(0), channel(1), channel(2));
 }
 
 /// The loose texel `x`, `y` of `level`, whose format `layout` lays.
-inline osg::Vec3f looseTexel(
+inline glm::vec3 looseTexel(
     const TextureData& texture,
     const MipLevel& level,
-    const TexelLayout& layout,
+    const Pixels::TexelLayout& layout,
     const std::uint32_t x,
     const std::uint32_t y
 ) {
@@ -60,30 +60,30 @@ inline osg::Vec3f looseTexel(
 }
 
 /// The colours of the block at `column` and `band` of `level`, counted in blocks.
-inline ColourBlock colourBlockAt(
+inline Pixels::ColourBlock colourBlockAt(
     const TextureData& texture,
     const MipLevel& level,
-    const TexelLayout& layout,
+    const Pixels::TexelLayout& layout,
     const std::uint32_t column,
     const std::uint32_t band
 ) {
-    return ColourBlock::read(
+    return Pixels::ColourBlock::read(
         colourHalfAt(texture.mBytes, level.blockOffset(column, band, layout.mBytes), layout),
-        isBc1(texture.mFormat) ? Bc1Palette::ThreeOrFour : Bc1Palette::FourColours
+        Pixels::isBc1(texture.mFormat) ? Pixels::Bc1Palette::ThreeOrFour : Pixels::Bc1Palette::FourColours
     );
 }
 
 /// The sixteen texels of the BC7 block at `column` and `band` of `level`, counted in blocks, decoded whole
-/// (`decodeBc7`): RGBA8 along rows from the top left.
-inline BlockTexels bc7BlockAt(
+/// (`Pixels::decodeBc7`): RGBA8 along rows from the top left.
+inline Pixels::BlockTexels bc7BlockAt(
     const TextureData& texture,
     const MipLevel& level,
     const std::uint32_t column,
     const std::uint32_t band
 ) {
-    assert(isBc7(texture.mFormat) && "a block decoded as BC7 that is not");
-    BlockTexels texels;
-    decodeBc7(
+    assert(Pixels::isBc7(texture.mFormat) && "a block decoded as BC7 that is not");
+    Pixels::BlockTexels texels;
+    Pixels::decodeBc7(
         texture.mBytes.subspan(level.blockOffset(column, band, layoutOf(texture.mFormat).mBytes)).first<16>(), texels
     );
     return texels;
@@ -91,13 +91,13 @@ inline BlockTexels bc7BlockAt(
 
 /// The three colours of texel `texel` of a decoded block, counting along rows from the top left, a byte each
 /// over 255 as a loose texel's are (`looseColourAt`).
-inline osg::Vec3f decodedColourAt(const BlockTexels& texels, const std::size_t texel) {
+inline glm::vec3 decodedColourAt(const Pixels::BlockTexels& texels, const std::size_t texel) {
     const auto channel = [&](std::size_t offset) { return static_cast<float>(texels[texel * 4 + offset]) / 255.0f; };
-    return osg::Vec3f(channel(0), channel(1), channel(2));
+    return glm::vec3(channel(0), channel(1), channel(2));
 }
 
 /// Whether `texelAt` and `readTexelBand` can read `texture`'s colour: a description that carries
-/// its own bytes, in a BC1, BC2, BC3 or BC7 block or four loose bytes (`ColourRead`). A bake and a composite
+/// its own bytes, in a BC1, BC2, BC3 or BC7 block or four loose bytes (`Pixels::ColourRead`). A bake and a composite
 /// carry no bytes, since the device makes them, and BC5 holds two data channels and no colour.
 bool readsColour(const TextureData& texture);
 
@@ -105,7 +105,7 @@ bool readsColour(const TextureData& texture);
 /// turns it into light. For a reader of a scattered few: a texel of a block decodes the whole
 /// block, and a reader of every texel takes `readTexelBand`. `texture` is one `readsColour`
 /// answers yes for, and `x` and `y` lie inside `level`.
-osg::Vec3f texelAt(const TextureData& texture, const MipLevel& level, std::uint32_t x, std::uint32_t y);
+glm::vec3 texelAt(const TextureData& texture, const MipLevel& level, std::uint32_t x, std::uint32_t y);
 
 /// How many rows band `band` of `level` holds: four, and fewer at the level's bottom edge.
 constexpr std::uint32_t bandRows(const MipLevel& level, std::uint32_t band) {
@@ -122,7 +122,7 @@ constexpr std::uint32_t bandRows(const MipLevel& level, std::uint32_t band) {
 /// nowhere. A block's texels are placed before the next block's. `texture` is one `readsColour` answers yes
 /// for.
 ///
-/// @param turn `std::array<T, 4>(const std::array<osg::Vec3f, 4>&)`
+/// @param turn `std::array<T, 4>(const std::array<glm::vec3, 4>&)`
 template <class Turn, class Place>
 void walkBand(const TextureData& texture, const MipLevel& level, const std::uint32_t band, Turn turn, Place place) {
     assert(readsColour(texture) && "a band read of a texture with no colour to read");
@@ -130,13 +130,13 @@ void walkBand(const TextureData& texture, const MipLevel& level, const std::uint
     const std::uint32_t rows = bandRows(level, band);
     const std::uint32_t width = level.mWidth;
 
-    const TexelLayout layout = layoutOf(texture.mFormat);
-    const ColourRead read = colourReadOf(texture.mFormat);
-    if (read == ColourRead::Texel) {
+    const Pixels::TexelLayout layout = layoutOf(texture.mFormat);
+    const Pixels::ColourRead read = Pixels::colourReadOf(texture.mFormat);
+    if (read == Pixels::ColourRead::Texel) {
         for (std::uint32_t row = 0; row < rows; ++row) {
             for (std::uint32_t first = 0; first < width; first += 4) {
                 const std::uint32_t across = std::min(width - first, 4u);
-                std::array<osg::Vec3f, 4> stored;
+                std::array<glm::vec3, 4> stored;
                 for (std::uint32_t x = 0; x < across; ++x) {
                     stored[x] = looseTexel(texture, level, layout, first + x, band * 4 + row);
                 }
@@ -150,12 +150,12 @@ void walkBand(const TextureData& texture, const MipLevel& level, const std::uint
     }
 
     const std::uint32_t columns = (width + 3) / 4;
-    if (read == ColourRead::Block) {
+    if (read == Pixels::ColourRead::Block) {
         for (std::uint32_t column = 0; column < columns; ++column) {
-            const BlockTexels texels = bc7BlockAt(texture, level, column, band);
+            const Pixels::BlockTexels texels = bc7BlockAt(texture, level, column, band);
             const std::uint32_t across = std::min(width - column * 4, 4u);
             for (std::uint32_t row = 0; row < rows; ++row) {
-                std::array<osg::Vec3f, 4> stored;
+                std::array<glm::vec3, 4> stored;
                 for (std::uint32_t x = 0; x < across; ++x) {
                     stored[x] = decodedColourAt(texels, std::size_t{ row } * 4 + x);
                 }
@@ -169,7 +169,7 @@ void walkBand(const TextureData& texture, const MipLevel& level, const std::uint
     }
 
     for (std::uint32_t column = 0; column < columns; ++column) {
-        const ColourBlock block = colourBlockAt(texture, level, layout, column, band);
+        const Pixels::ColourBlock block = colourBlockAt(texture, level, layout, column, band);
         const auto turned = turn(block.mPalette);
 
         const std::uint32_t across = std::min(width - column * 4, 4u);
@@ -186,32 +186,22 @@ void walkBand(const TextureData& texture, const MipLevel& level, const std::uint
 /// `texelAt`'s to the bit. `texture` is one `readsColour` answers yes for.
 ///
 /// @param into refilled with `level.mWidth` texels a row.
-void readTexelBand(
-    const TextureData& texture,
-    const MipLevel& level,
-    std::uint32_t band,
-    std::vector<osg::Vec3f>& into
-);
+void readTexelBand(const TextureData& texture, const MipLevel& level, std::uint32_t band, std::vector<glm::vec3>& into);
 
 /// The same band in light, `Rtx::toLinear` of each texel: a block's four palette entries are
 /// turned once, where a texel at a time turned up to sixteen, and an interpolated entry is
 /// never a stored byte the table answers.
-void readLightBand(
-    const TextureData& texture,
-    const MipLevel& level,
-    std::uint32_t band,
-    std::vector<osg::Vec3f>& into
-);
+void readLightBand(const TextureData& texture, const MipLevel& level, std::uint32_t band, std::vector<glm::vec3>& into);
 
 /// What one texel of an image is worth on average.
 struct MeanTexel {
     /// The mean colour, linear and premultiplied by its own alpha — what a sheet is worth as a
     /// light, since it is drawn as `rgb * a` over a known piece of sky.
-    osg::Vec3f mColour;
+    glm::vec3 mColour;
 
     /// The mean colour with the alpha unread — what a sheet is worth where it adds whole,
     /// `BlendKind::AddWhole`, which reads none.
-    osg::Vec3f mWhole;
+    glm::vec3 mWhole;
 
     /// The mean of its own alpha — what tells a wisp from a lid, since a few bright clouds over
     /// an empty sky average to the same colour as a solid grey one.
@@ -220,7 +210,7 @@ struct MeanTexel {
     /// The mean of what that alpha calls solid: `mColour` with the cover divided back out, which
     /// is what a texel is read as a ratio to where the painting is used for its shape. Nothing
     /// where nothing is painted.
-    osg::Vec3f opaque() const;
+    glm::vec3 opaque() const;
 };
 
 /// Averages a finest level `describeFinest` gave, every texel and not a sample, because a mean

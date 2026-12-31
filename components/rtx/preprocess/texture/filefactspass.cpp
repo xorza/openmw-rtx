@@ -7,9 +7,9 @@
 
 #include <osg/Image>
 
+#include <components/pixels/textureformat.hpp>
 #include <components/resource/imageheader.hpp>
 #include <components/rtx/image/alphaimage.hpp>
-#include <components/rtx/image/textureformat.hpp>
 
 namespace Rtx {
 FinestTexels::FinestTexels(TexelScratch& scratch)
@@ -56,9 +56,9 @@ ImageFacts factsOf(const std::optional<TextureData>& finest, TexelScratch& scrat
     double spread = 0.0;
     for (std::uint32_t row = 0; row < level.mHeight; row += 4) {
         readTexelBand(texture, level, row / 4, scratch.mColours);
-        for (const osg::Vec3f& texel : scratch.mColours) {
+        for (const glm::vec3& texel : scratch.mColours) {
             spread += static_cast<double>(
-                std::max({ texel.x(), texel.y(), texel.z() }) - std::min({ texel.x(), texel.y(), texel.z() })
+                std::max({ texel.x, texel.y, texel.z }) - std::min({ texel.x, texel.y, texel.z })
             );
         }
     }

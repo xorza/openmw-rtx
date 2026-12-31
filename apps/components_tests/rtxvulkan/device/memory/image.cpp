@@ -9,7 +9,7 @@
 #include <components/rtxvulkan/device/memory/image.hpp>
 #include <components/rtxvulkan/device/memory/memory.hpp>
 
-namespace Rtx {
+namespace RtxVulkan {
 namespace {
 struct RtxImageTest : Testing::DeviceTest {};
 
@@ -55,4 +55,4 @@ TEST_F(RtxImageTest, aMovedImageLeavesADefaultMadeHusk) {
     expectHusk(second, "moved by assignment");
 }
 } // namespace
-} // namespace Rtx
+} // namespace RtxVulkan

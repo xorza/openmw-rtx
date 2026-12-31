@@ -6,12 +6,15 @@
 #include <optional>
 
 #include <components/crashcatcher/crash.hpp>
-#include <components/rtx/common/error.hpp>
+#include <components/crashcatcher/notes/inputerror.hpp>
 #include <components/rtx/renderer/framereport.hpp>
 #include <components/rtxvulkan/device/memory/imageuse.hpp>
 
-namespace Rtx {
-static_assert(Shaders::CENSUS_KERNELS <= sMaxCensusKernels, "a census telling apart more modules than a report holds");
+namespace RtxVulkan {
+static_assert(
+    Shaders::CENSUS_KERNELS <= Rtx::sMaxCensusKernels,
+    "a census telling apart more modules than a report holds"
+);
 
 namespace {
 constexpr std::string_view sSpirv = ".spv";
@@ -21,7 +24,7 @@ std::string_view withoutSpirv(const std::string_view module) {
 }
 } // namespace
 
-NotFiniteCensus::NotFiniteCensus(const DeviceMakers makers, const ShaderSet& shaders)
+NotFiniteCensus::NotFiniteCensus(const DeviceMakers makers, const Rtx::ShaderSet& shaders)
     : mWords(
           Buffer::readBack(
               makers,
@@ -33,7 +36,7 @@ NotFiniteCensus::NotFiniteCensus(const DeviceMakers makers, const ShaderSet& sha
     // Nought before the first frame clears it: a module may count while the renderer loads.
     std::memset(mWords.map(), 0, sBytes);
 
-    for (const ShaderModule& module : shaders.mModules) {
+    for (const Rtx::ShaderModule& module : shaders.mModules) {
         Crash::contract(mNamed < Shaders::CENSUS_KERNELS, "more shader modules than the census tells apart");
         mNames[mNamed++] = std::string(withoutSpirv(module.mName));
     }
@@ -46,7 +49,7 @@ std::uint32_t NotFiniteCensus::kernelOf(const std::string_view module) const {
     const auto end = mNames.begin() + mNamed;
     const auto found = std::lower_bound(mNames.begin(), end, name);
     if (found == end || *found != name) {
-        throw InputError(std::format("no shader module {} in the device's shaders", module));
+        throw Crash::InputError(std::format("no shader module {} in the device's shaders", module));
     }
 
     return static_cast<std::uint32_t>(found - mNames.begin());
@@ -60,16 +63,17 @@ void NotFiniteCensus::record(const VkCommandBuffer commands, const Buffer& into)
     mWords.transition(commands, Use::sBufferClearWrite, Use::sBufferAnyReadWrite);
 }
 
-void NotFiniteCensus::readInto(const Buffer& copied, NotFinite& into) const {
+void NotFiniteCensus::readInto(const Buffer& copied, Rtx::NotFinite& into) const {
     const auto* const stores = static_cast<const Shaders::Census*>(copied.map());
     for (std::uint32_t kernel = 0; kernel < mNamed; ++kernel) {
         const std::uint32_t first = stores->mFirst[kernel];
         into.add(
             mNames[kernel], stores->mNotFinite[kernel],
-            first == 0
-                ? std::nullopt
-                : std::optional(NotFiniteAt{ .mX = Shaders::censusFirstX(first), .mY = Shaders::censusFirstY(first) })
+            first == 0 ? std::nullopt
+                       : std::optional(
+                             Rtx::NotFiniteAt{ .mX = Shaders::censusFirstX(first), .mY = Shaders::censusFirstY(first) }
+                         )
         );
     }
 }
-} // namespace Rtx
+} // namespace RtxVulkan

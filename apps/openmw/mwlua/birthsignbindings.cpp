@@ -3,7 +3,7 @@
 #include <apps/openmw/mwbase/environment.hpp>
 #include <components/esm3/loadbsgn.hpp>
 #include <components/lua/luastate.hpp>
-#include <components/misc/resourcehelpers.hpp>
+#include <components/resource/resourcehelpers.hpp>
 #include <components/resource/resourcesystem.hpp>
 
 #include "idcollectionbindings.hpp"
@@ -29,7 +29,7 @@ sol::table initBirthSignRecordBindings(const Context& context) {
         = sol::readonly_property([](const ESM::BirthSign& rec) -> std::string_view { return rec.mDescription; });
     auto vfs = MWBase::Environment::get().getResourceSystem()->getVFS();
     signT["texture"] = sol::readonly_property([vfs](const ESM::BirthSign& rec) -> std::string {
-        return Misc::ResourceHelpers::correctTexturePath(rec.mTexture.getNormalized(), *vfs);
+        return Resource::correctTexturePath(rec.mTexture.getNormalized(), *vfs);
     });
     signT["spells"] = sol::readonly_property([lua](const ESM::BirthSign& rec) -> sol::table {
         return createReadOnlyRefIdTable(lua, rec.mPowers.mList);

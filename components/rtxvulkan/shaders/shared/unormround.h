@@ -1,15 +1,16 @@
 #ifndef OPENMW_COMPONENTS_RTXVULKAN_SHADERS_SHARED_UNORMROUND_H
 #define OPENMW_COMPONENTS_RTXVULKAN_SHADERS_SHARED_UNORMROUND_H
 
-#include <components/rtx/shaders/hosttypes.h>
 #include <components/rtx/shaders/portable.h>
+
+#include "hosttypes.h"
 
 // What the unorm-rounding probe is handed: floats and random words, for `RtxHalfStoreTest` to read
 // back how `lib/shadowword.glsl` rounds and packs each. Included verbatim by both sides, for the
 // reason `visibility.h` is.
 
 #ifdef RTX_HOST
-namespace Rtx::Shaders {
+namespace RtxVulkan::Shaders {
 #endif
 
 /// Threads in the probe's workgroup.

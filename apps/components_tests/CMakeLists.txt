@@ -9,6 +9,7 @@ target_sources(
         bsa/testbsafile.cpp
         bsa/testcompressedbsafile.cpp
         contentstore/key.cpp
+        contentstore/stampedrecords.cpp
         contentstore/store.cpp
         crashcatcher/crashhangwatch.cpp
         crashcatcher/crashmonitorrequests.cpp
@@ -84,27 +85,29 @@ target_sources(
         lua/testutilpackage.cpp
         lua/testyaml.cpp
         main.cpp
-        misc/compression.cpp
-        misc/cstringview.cpp
-        misc/frameclock.cpp
-        misc/base64.cpp
-        misc/hashstate.cpp
-        misc/job.cpp
-        misc/monitor.cpp
-        misc/murmurhash3.cpp
-        misc/parallel.cpp
-        misc/presentation.cpp
-        misc/progressreporter.cpp
-        misc/testconvertglm.cpp
-        misc/testendianness.cpp
-        misc/testglmexperimental.cpp
-        misc/testglmio.cpp
-        misc/testmathutil.cpp
-        misc/testosgglmequivalence.cpp
-        misc/testresourcehelpers.cpp
-        misc/teststringops.cpp
-        misc/valuebytes.cpp
-        misc/worldposition.cpp
+        nav/compression.cpp
+        common/language/cstringview.cpp
+        settings/base64.cpp
+        common/hash/hashstate.cpp
+        threads/job.cpp
+        threads/ownedby.cpp
+        threads/monitor.cpp
+        common/hash/murmurhash3.cpp
+        threads/parallel.cpp
+        framing/presentation.cpp
+        convert/scenegraph.cpp
+        convert/testconvertglm.cpp
+        common/bytes/endianness.cpp
+        lua/testglmexperimental.cpp
+        common/math/aabb.cpp
+        common/math/glmio.cpp
+        common/math/math.cpp
+        common/math/mathutil.cpp
+        common/math/osgequivalence.cpp
+        resource/testresourcehelpers.cpp
+        common/text/algorithm.cpp
+        common/bytes/valuebytes.cpp
+        measures/worldposition.cpp
         myguirtx/guiinstance.cpp
         myguirtx/paintedmirror.cpp
         myguirtx/sharedtexture.cpp
@@ -115,6 +118,9 @@ target_sources(
         nifosg/testnifloader.cpp
         nifosg/testparticle.cpp
         nifosg/testpathinterpolator.cpp
+        pixels/bc1.cpp
+        pixels/bc7.cpp
+        pixels/blockdecode.cpp
         platform/appendfile.cpp
         platform/file.cpp
         platform/filestat.cpp
@@ -237,7 +243,9 @@ target_link_libraries(
         GTest::gtest
         GTest::gmock
         openmw-components
+        openmw-contentstore
         openmw-dlss
+        openmw-startup
         openmw-nav
         openmw-nav-corpus
         openmw-nav-debugdraw

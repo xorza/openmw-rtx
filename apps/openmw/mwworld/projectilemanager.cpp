@@ -27,6 +27,7 @@
 #include <apps/openmw/mwrender/util.hpp>
 #include <apps/openmw/mwrender/vismask.hpp>
 #include <apps/openmw/mwsound/sound.hpp>
+#include <components/convert/convert.hpp>
 #include <components/debug/debuglog.hpp>
 #include <components/esm/quaternion.hpp>
 #include <components/esm/vector3.hpp>
@@ -37,9 +38,8 @@
 #include <components/esm3/loadmgef.hpp>
 #include <components/esm3/loadrace.hpp>
 #include <components/esm3/projectilestate.hpp>
-#include <components/misc/constants.hpp>
-#include <components/misc/convert.hpp>
-#include <components/misc/resourcehelpers.hpp>
+#include <components/measures/constants.hpp>
+#include <components/resource/resourcehelpers.hpp>
 #include <components/resource/resourcesystem.hpp>
 #include <components/resource/scenemanager.hpp>
 #include <components/sceneutil/controller.hpp>
@@ -191,7 +191,7 @@ osg::Vec4 getMagicBoltLightDiffuseColor(const ESM::EffectList& effects) {
     for (const ESM::IndexedENAMstruct& enam : effects.mList) {
         const ESM::MagicEffect* magicEffect
             = MWBase::Environment::get().getESMStore()->get<ESM::MagicEffect>().find(enam.mData.mEffectID);
-        lightDiffuseColor += Misc::Convert::toOsg(magicEffect->getColor());
+        lightDiffuseColor += Convert::toOsg(magicEffect->getColor());
     }
     std::size_t numberOfEffects = effects.mList.size();
     lightDiffuseColor /= static_cast<float>(numberOfEffects);
@@ -302,7 +302,7 @@ void ProjectileManager::createModel(
             attachTo->accept(findVisitor);
             if (findVisitor.mFoundNode) {
                 mResourceSystem->getSceneManager()->getInstance(
-                    Misc::ResourceHelpers::correctMeshPath(weapon->mModel.getNormalized()), findVisitor.mFoundNode
+                    Resource::correctMeshPath(weapon->mModel.getNormalized()), findVisitor.mFoundNode
                 );
             }
         }
@@ -416,7 +416,7 @@ void ProjectileManager::launchMagicBolt(
     MWBase::SoundManager* sndMgr = MWBase::Environment::get().getSoundManager();
     for (const auto& soundid : state.mSoundIds) {
         MWBase::Sound* sound = sndMgr->playSound3D(
-            Misc::Convert::toGlm(pos), soundid, 1.0f, 1.0f, MWSound::Type::Sfx, MWSound::PlayMode::Loop
+            Convert::toGlm(pos), soundid, 1.0f, 1.0f, MWSound::Type::Sfx, MWSound::PlayMode::Loop
         );
         if (sound) {
             state.mSounds.push_back(sound);
@@ -426,9 +426,7 @@ void ProjectileManager::launchMagicBolt(
     // in case there are multiple effects, the model is a dummy without geometry. Use the second effect for physics
     // shape
     if (state.mIdMagic.size() > 1) {
-        model = Misc::ResourceHelpers::correctMeshPath(
-            esmStore.get<ESM::Weapon>().find(state.mIdMagic[1])->mModel.getNormalized()
-        );
+        model = Resource::correctMeshPath(esmStore.get<ESM::Weapon>().find(state.mIdMagic[1])->mModel.getNormalized());
     }
     state.mProjectileId = mPhysics->addProjectile(caster, pos, model, true);
     state.mToDelete = false;
@@ -549,7 +547,7 @@ void ProjectileManager::moveMagicBolts(float duration) {
         update(magicBoltState, duration);
 
         for (const auto& sound : magicBoltState.mSounds) {
-            sound->setVelocity(Misc::Convert::toGlm(direction * speed));
+            sound->setVelocity(Convert::toGlm(direction * speed));
         }
 
         // For AI actors, get combat targets to use in the ray cast. Only those targets will return a positive hit
@@ -603,7 +601,7 @@ void ProjectileManager::processHits() {
         auto* projectile = mPhysics->getProjectile(projectileState.mProjectileId);
 
         const auto pos = projectile->getSimulationPosition();
-        projectileState.mNode->setPosition(pos.fromOrigin());
+        projectileState.mNode->setPosition(Convert::toOsg(pos.fromOrigin()));
 
         if (projectile->isActive()) {
             continue;
@@ -628,10 +626,10 @@ void ProjectileManager::processHits() {
             }
         }
 
-        const auto hitPosition = Misc::Convert::toOsg(projectile->getHitPosition());
+        const auto hitPosition = Convert::toOsg(projectile->getHitPosition());
 
         if (projectile->getHitWater()) {
-            mRendering->emitWaterRipple(Misc::WorldPosition(hitPosition));
+            mRendering->emitWaterRipple(Measures::WorldPosition(Convert::toGlm(hitPosition)));
         }
 
         MWMechanics::projectileHit(
@@ -649,16 +647,16 @@ void ProjectileManager::processHits() {
         auto* projectile = mPhysics->getProjectile(magicBoltState.mProjectileId);
 
         const auto pos = projectile->getSimulationPosition();
-        magicBoltState.mNode->setPosition(pos.fromOrigin());
+        magicBoltState.mNode->setPosition(Convert::toOsg(pos.fromOrigin()));
         for (const auto& sound : magicBoltState.mSounds) {
-            sound->setPosition(Misc::Convert::toGlm(pos.narrowed()));
+            sound->setPosition(pos.narrowed());
         }
 
         const Ptr caster = magicBoltState.getCaster();
 
         const MWBase::World& world = *MWBase::Environment::get().getWorld();
         const bool active = projectile->isActive();
-        if (active && !world.isUnderwater(caster.getCell(), pos.narrowed())) {
+        if (active && !world.isUnderwater(caster.getCell(), Convert::toOsg(pos.narrowed()))) {
             continue;
         }
 
@@ -666,10 +664,10 @@ void ProjectileManager::processHits() {
 
         assert(target != caster);
 
-        const Misc::WorldPosition hitAt
-            = !active ? Misc::WorldPosition(Misc::Convert::toOsg(projectile->getHitPosition())) : pos;
-        auto hitPos = hitAt.narrowed();
-        auto hitNormal = Misc::Convert::makeOsgVec3f(projectile->getHitNormal());
+        const Measures::WorldPosition hitAt
+            = !active ? Measures::WorldPosition(Convert::toGlm(projectile->getHitPosition())) : pos;
+        auto hitPos = Convert::toOsg(hitAt.narrowed());
+        auto hitNormal = Convert::makeOsgVec3f(projectile->getHitNormal());
 
         if (projectile->getHitWater()) {
             mRendering->emitWaterRipple(hitAt);

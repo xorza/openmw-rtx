@@ -7,7 +7,7 @@
 #include <string_view>
 #include <system_error>
 
-#include <components/misc/windows.hpp>
+#include "windows.hpp"
 
 namespace Platform {
 void nameThisThread(std::string_view name) {

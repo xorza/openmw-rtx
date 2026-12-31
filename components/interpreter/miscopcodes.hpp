@@ -7,14 +7,14 @@
 #include <string>
 #include <vector>
 
-#include <components/misc/messageformatparser.hpp>
+#include <components/common/text/messageformatparser.hpp>
 
 #include "defines.hpp"
 #include "opcodes.hpp"
 #include "runtime.hpp"
 
 namespace Interpreter {
-class RuntimeMessageFormatter : public Misc::MessageFormatParser {
+class RuntimeMessageFormatter : public MessageFormatParser {
 private:
     std::string mFormattedMessage;
     Runtime& mRuntime;

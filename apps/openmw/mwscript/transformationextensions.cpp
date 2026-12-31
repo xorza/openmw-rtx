@@ -16,6 +16,7 @@
 #include <apps/openmw/mwworld/scene.hpp>
 #include <apps/openmw/mwworld/worldmodel.hpp>
 #include <components/compiler/opcodes.hpp>
+#include <components/convert/convert.hpp>
 #include <components/debug/debuglog.hpp>
 #include <components/esm/util.hpp>
 #include <components/esm3/loadcell.hpp>
@@ -268,7 +269,7 @@ public:
         // Note: SetPos does not skip weather transitions in vanilla engine, so we do not call
         // setTeleported(true) here.
 
-        const osg::Vec3d curPos = ptr.getRefData().getWorldPosition().fromOrigin();
+        const osg::Vec3d curPos = Convert::toOsg(ptr.getRefData().getWorldPosition().fromOrigin());
         osg::Vec3d newPos = curPos;
         if (axis == "x") {
             newPos[0] = pos;
@@ -378,7 +379,7 @@ public:
         }
 
         MWWorld::Ptr base = ptr;
-        ptr = world->moveObject(ptr, store, Misc::WorldPosition(x, y, z));
+        ptr = world->moveObject(ptr, store, Measures::WorldPosition(x, y, z));
         dynamic_cast<MWScript::InterpreterContext&>(runtime.getContext()).updatePtr(base, ptr);
 
         auto rot = ptr.getRefData().getPosition().asRotationVec3();
@@ -430,9 +431,9 @@ public:
         MWWorld::Ptr base = ptr;
         if (isPlayer) {
             MWWorld::CellStore* cell = &MWBase::Environment::get().getWorldModel()->getExterior(location);
-            ptr = world->moveObject(ptr, cell, Misc::WorldPosition(x, y, z));
+            ptr = world->moveObject(ptr, cell, Measures::WorldPosition(x, y, z));
         } else {
-            ptr = world->moveObject(ptr, Misc::WorldPosition(x, y, z), true, true);
+            ptr = world->moveObject(ptr, Measures::WorldPosition(x, y, z), true, true);
         }
         dynamic_cast<MWScript::InterpreterContext&>(runtime.getContext()).updatePtr(base, ptr);
 
@@ -651,7 +652,7 @@ public:
             .updatePtr(
                 ptr,
                 MWBase::Environment::get().getWorld()->moveObject(
-                    ptr, Misc::WorldPosition(ptr.getCellRef().getPosition().asVec3())
+                    ptr, Measures::WorldPosition(Convert::toGlm(ptr.getCellRef().getPosition().asVec3()))
                 )
             );
     }

@@ -4,13 +4,9 @@
 #include <chrono>
 #include <utility>
 
-namespace MWRender {
-namespace {
-double millisecondsOf(const FrameLedger::Clock::duration span) {
-    return std::chrono::duration<double, std::milli>(span).count();
-}
-} // namespace
+#include <components/common/time/clock.hpp>
 
+namespace MWRender {
 FrameLedger::Arrival FrameLedger::arrive(
     const Clock::time_point now,
     const AsideSpan& aside,
@@ -33,12 +29,12 @@ FrameLedger::Arrival FrameLedger::arrive(
     assert(interface >= Clock::duration::zero());
 
     Arrival arrival;
-    arrival.mSpend.at(Rtx::Timing::Frame) = millisecondsOf(now - mBehind->mArrived);
-    arrival.mSpend.at(Rtx::Timing::Update) = millisecondsOf(update);
-    arrival.mSpend.at(Rtx::Timing::Interface) = millisecondsOf(interface);
-    arrival.mSpend.at(Rtx::Timing::Hidden) = millisecondsOf(aside.mHidden);
-    arrival.mSpend.at(Rtx::Timing::Sleep) = millisecondsOf(held);
-    arrival.mSpend.at(Rtx::Timing::Present) = millisecondsOf(presents);
+    arrival.mSpend.at(Rtx::Timing::Frame) = Common::millisecondsOf(now - mBehind->mArrived);
+    arrival.mSpend.at(Rtx::Timing::Update) = Common::millisecondsOf(update);
+    arrival.mSpend.at(Rtx::Timing::Interface) = Common::millisecondsOf(interface);
+    arrival.mSpend.at(Rtx::Timing::Hidden) = Common::millisecondsOf(aside.mHidden);
+    arrival.mSpend.at(Rtx::Timing::Sleep) = Common::millisecondsOf(held);
+    arrival.mSpend.at(Rtx::Timing::Present) = Common::millisecondsOf(presents);
     arrival.mClosed = mBehind->mSpend.closedBy(arrival.mSpend);
     return arrival;
 }

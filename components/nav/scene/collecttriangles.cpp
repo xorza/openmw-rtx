@@ -16,7 +16,7 @@
 
 #include <components/bullethelpers/processtrianglecallback.hpp>
 #include <components/bullethelpers/transformboundingbox.hpp>
-#include <components/misc/convert.hpp>
+#include <components/convert/convert.hpp>
 #include <components/nav/tile/tilebounds.hpp>
 #include <components/nav/tile/tilegeometry.hpp>
 
@@ -33,8 +33,7 @@ void addTriangle(
 ) {
     triangles.push_back(
         { .mArea = area,
-            .mVertices = { Misc::Convert::makeOsgVec3f(first), Misc::Convert::makeOsgVec3f(second),
-                Misc::Convert::makeOsgVec3f(third) } }
+            .mVertices = { Convert::makeGlmVec3(first), Convert::makeGlmVec3(second), Convert::makeGlmVec3(third) } }
     );
 }
 
@@ -51,10 +50,10 @@ std::pair<btVector3, btVector3> removeScale(const btVector3& lowest, const btVec
 }
 
 void collectPlane(const float height, const TileBounds& bounds, std::vector<GroundTriangle>& triangles) {
-    const osg::Vec3f low(bounds.mMin.x(), bounds.mMin.y(), height);
-    const osg::Vec3f high(bounds.mMax.x(), bounds.mMax.y(), height);
-    const osg::Vec3f left(bounds.mMin.x(), bounds.mMax.y(), height);
-    const osg::Vec3f right(bounds.mMax.x(), bounds.mMin.y(), height);
+    const glm::vec3 low(bounds.mMin.x, bounds.mMin.y, height);
+    const glm::vec3 high(bounds.mMax.x, bounds.mMax.y, height);
+    const glm::vec3 left(bounds.mMin.x, bounds.mMax.y, height);
+    const glm::vec3 right(bounds.mMax.x, bounds.mMin.y, height);
     triangles.push_back({ .mArea = AreaType_ground, .mVertices = { low, left, high } });
     triangles.push_back({ .mArea = AreaType_ground, .mVertices = { low, high, right } });
 }
@@ -63,14 +62,14 @@ void collectSurface(
     const CellLand& land,
     const HeightfieldSurface& surface,
     const TileBounds& box,
-    const osg::Vec2d& corner,
+    const glm::dvec2& corner,
     std::vector<GroundTriangle>& triangles
 ) {
     const auto squares = static_cast<std::int32_t>(surface.mSize) - 1;
     const double step = static_cast<double>(land.mCellSize) / squares;
     // The land's own corner, from the tile's.
-    const double lowX = static_cast<double>(land.mCell.x()) * land.mCellSize - corner.x();
-    const double lowY = static_cast<double>(land.mCell.y()) * land.mCellSize - corner.y();
+    const double lowX = static_cast<double>(land.mCell.x()) * land.mCellSize - corner.x;
+    const double lowY = static_cast<double>(land.mCell.y()) * land.mCellSize - corner.y;
     const auto begin = [&](const double from) {
         return static_cast<std::int32_t>(std::clamp<double>(std::floor(from / step), 0, squares));
     };
@@ -78,20 +77,20 @@ void collectSurface(
         return static_cast<std::int32_t>(std::clamp<double>(std::ceil(to / step), 0, squares));
     };
     const auto at = [&](const std::int32_t x, const std::int32_t y) {
-        return osg::Vec3f(
+        return glm::vec3(
             static_cast<float>(lowX + x * step), static_cast<float>(lowY + y * step),
             surface.mHeights[static_cast<std::size_t>(y) * surface.mSize + static_cast<std::size_t>(x)]
         );
     };
 
-    const std::int32_t endX = end(box.mMax.x() - lowX);
-    const std::int32_t endY = end(box.mMax.y() - lowY);
-    for (std::int32_t y = begin(box.mMin.y() - lowY); y < endY; ++y) {
-        for (std::int32_t x = begin(box.mMin.x() - lowX); x < endX; ++x) {
-            const osg::Vec3f low = at(x, y);
-            const osg::Vec3f high = at(x + 1, y + 1);
-            const osg::Vec3f left = at(x, y + 1);
-            const osg::Vec3f right = at(x + 1, y);
+    const std::int32_t endX = end(box.mMax.x - lowX);
+    const std::int32_t endY = end(box.mMax.y - lowY);
+    for (std::int32_t y = begin(box.mMin.y - lowY); y < endY; ++y) {
+        for (std::int32_t x = begin(box.mMin.x - lowX); x < endX; ++x) {
+            const glm::vec3 low = at(x, y);
+            const glm::vec3 high = at(x + 1, y + 1);
+            const glm::vec3 left = at(x, y + 1);
+            const glm::vec3 right = at(x + 1, y);
             const bool isEven = (x + y) % 2 == 0;
             triangles.push_back({ .mArea = AreaType_ground, .mVertices = { low, left, isEven ? high : right } });
             triangles.push_back({ .mArea = AreaType_ground, .mVertices = { isEven ? low : left, high, right } });
@@ -103,13 +102,13 @@ void collectSurface(
 void collectTriangles(
     const ShapePart& part,
     const TileBounds& box,
-    const osg::Vec2d& corner,
+    const glm::dvec2& corner,
     std::vector<GroundTriangle>& triangles
 ) {
     // Past the part's own heights, as a flat floor's lie on its box's side.
-    const btVector3 lowest(box.mMin.x(), box.mMin.y(), part.mLowest.z() - 1);
-    const btVector3 highest(box.mMax.x(), box.mMax.y(), part.mHighest.z() + 1);
-    const btVector3 shift(corner.x(), corner.y(), 0);
+    const btVector3 lowest(box.mMin.x, box.mMin.y, part.mLowest.z() - 1);
+    const btVector3 highest(box.mMax.x, box.mMax.y, part.mHighest.z() + 1);
+    const btVector3 shift(corner.x, corner.y, 0);
     if (!TestAabbAgainstAabb2(lowest, highest, part.mLowest - shift, part.mHighest - shift)) {
         return;
     }
@@ -151,7 +150,7 @@ void collectTriangles(
 void collectTriangles(
     const CellLand& land,
     const TileBounds& box,
-    const osg::Vec2d& corner,
+    const glm::dvec2& corner,
     std::vector<GroundTriangle>& triangles
 ) {
     if (const auto* const surface = std::get_if<HeightfieldSurface>(&land.mHeights)) {

@@ -10,6 +10,8 @@
 #include <system_error>
 #include <utility>
 
+#include <components/common/math/math.hpp>
+
 #include "blockfile.hpp"
 
 namespace RtxTool {
@@ -108,8 +110,9 @@ std::vector<EdgeWorse> findCrossed(const std::span<const EdgesAsked> asked) {
     for (const auto& [cell, places] : cells) {
         for (const EdgesAsked* const small : places) {
             for (const EdgesAsked* const large : places) {
-                const osg::Vec3f more = large->mHalfExtents - small->mHalfExtents;
-                if (small == large || more.x() < 0.0f || more.y() < 0.0f || more.z() < 0.0f || more.length2() == 0.0f) {
+                const glm::vec3 more = large->mHalfExtents - small->mHalfExtents;
+                if (small == large || more.x < 0.0f || more.y < 0.0f || more.z < 0.0f
+                    || Common::length2(more) == 0.0f) {
                     continue;
                 }
                 for (const GridEdge& edge : small->mLost) {
@@ -127,8 +130,8 @@ std::string describeEdges(const std::span<const EdgesAsked> asked) {
     std::string text;
     for (const EdgesAsked& place : asked) {
         text += std::format(
-            "[{}]\nwalker = {}\nhalf = {}, {}, {}\nasked = {}\n", place.mCell, place.mWalker, place.mHalfExtents.x(),
-            place.mHalfExtents.y(), place.mHalfExtents.z(), place.mAsked
+            "[{}]\nwalker = {}\nhalf = {}, {}, {}\nasked = {}\n", place.mCell, place.mWalker, place.mHalfExtents.x,
+            place.mHalfExtents.y, place.mHalfExtents.z, place.mAsked
         );
         if (!place.mLost.empty()) {
             text += "lost = " + listed(place.mLost) + '\n';

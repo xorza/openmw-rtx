@@ -13,7 +13,7 @@
 #include <volk.h>
 
 #include <components/crashcatcher/crash.hpp>
-#include <components/rtx/common/error.hpp>
+#include <components/rtx/base/error.hpp>
 #include <components/rtxvulkan/device/bringup/logicaldevice.hpp>
 #include <components/rtxvulkan/device/bringup/physicaldevice.hpp>
 #include <components/rtxvulkan/device/bringup/requirements.hpp>
@@ -30,7 +30,7 @@
 #define VMA_DYNAMIC_VULKAN_FUNCTIONS 1
 #include <vk_mem_alloc.h>
 
-namespace Rtx {
+namespace RtxVulkan {
 namespace {
 /// A request for memory of `properties` in the types `memoryTypesFor` names on `memory`,
 /// for `use`. The priority is read only for an allocation of its own; one in a block has
@@ -187,7 +187,7 @@ std::uint32_t memoryTypesFor(const VkPhysicalDeviceMemoryProperties& memory, con
 ContentTypes contentTypesOf(const VkPhysicalDeviceMemoryProperties& memory) {
     const std::uint32_t types = memoryTypesFor(memory, VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT);
     if (types == 0) {
-        throw Unsupported("no memory type is video memory alone among those this device offers");
+        throw Rtx::Unsupported("no memory type is video memory alone among those this device offers");
     }
 
     return ContentTypes{ .mTypes = types, .mHeap = memory.memoryTypes[std::countr_zero(types)].heapIndex };
@@ -221,11 +221,11 @@ std::string describeRefusedTake(
     const VkDeviceSize bytes,
     const MemoryUse use,
     const std::string_view name,
-    const MemoryReport& report
+    const Rtx::MemoryReport& report
 ) {
     return std::format(
         "vmaAllocateMemory answered {} for {} bytes of {} memory for \"{}\"; video memory:\n{}", resultName(result),
-        bytes, nameOf(use), name, describeMemory(report)
+        bytes, nameOf(use), name, Rtx::describeMemory(report)
     );
 }
 
@@ -239,12 +239,12 @@ void MemoryAllocator::checkTaken(
     // A memory type nobody offers is a wrong request on hardware that qualifies, and everything
     // else is the device's.
     if (result == VK_ERROR_FEATURE_NOT_PRESENT) {
-        throw Unsupported(
+        throw Rtx::Unsupported(
             "no memory type has properties " + std::to_string(properties) + " among those this device offers"
         );
     }
     if (result != VK_SUCCESS) {
-        throw DeviceError(describeRefusedTake(result, bytes, use, name, reportHeaps()));
+        throw Rtx::DeviceError(describeRefusedTake(result, bytes, use, name, reportHeaps()));
     }
 }
 
@@ -463,16 +463,18 @@ std::size_t MemoryAllocator::getBlockCount() const {
     return blocks;
 }
 
-MemoryReport MemoryAllocator::reportHeaps() const {
-    MemoryReport out;
-    static_assert(MemoryReport::sMaxHeaps == VK_MAX_MEMORY_HEAPS, "the report's room is every heap a device states");
-    out.mHeapCount = std::min<std::uint32_t>(mMemory.memoryHeapCount, MemoryReport::sMaxHeaps);
+Rtx::MemoryReport MemoryAllocator::reportHeaps() const {
+    Rtx::MemoryReport out;
+    static_assert(
+        Rtx::MemoryReport::sMaxHeaps == VK_MAX_MEMORY_HEAPS, "the report's room is every heap a device states"
+    );
+    out.mHeapCount = std::min<std::uint32_t>(mMemory.memoryHeapCount, Rtx::MemoryReport::sMaxHeaps);
 
     VmaBudget budgets[VK_MAX_MEMORY_HEAPS]{};
     vmaGetHeapBudgets(mLibrary.get(), budgets);
 
     for (std::uint32_t heap = 0; heap < out.mHeapCount; ++heap) {
-        HeapUse& use = out.mHeaps[heap];
+        Rtx::HeapUse& use = out.mHeaps[heap];
         use.mSize = mMemory.memoryHeaps[heap].size;
         use.mDeviceLocal = (mMemory.memoryHeaps[heap].flags & VK_MEMORY_HEAP_DEVICE_LOCAL_BIT) != 0;
         use.mReserved = budgets[heap].statistics.blockBytes;
@@ -488,4 +490,4 @@ MemoryReport MemoryAllocator::reportHeaps() const {
     }
     return out;
 }
-} // namespace Rtx
+} // namespace RtxVulkan

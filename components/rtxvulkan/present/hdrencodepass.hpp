@@ -8,7 +8,7 @@
 #include <components/rtxvulkan/pipeline/computepipeline.hpp>
 #include <components/rtxvulkan/shaders/shared/hdr.h>
 
-namespace Rtx {
+namespace RtxVulkan {
 class Device;
 class Image;
 struct HdrDisplay;
@@ -29,4 +29,4 @@ private:
     PipelineLayout mLayout;
     ComputePipeline<Shaders::HdrEncodeConstants> mPipeline;
 };
-} // namespace Rtx
+} // namespace RtxVulkan

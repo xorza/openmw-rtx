@@ -8,6 +8,7 @@
 
 #include <vulkan/vulkan_core.h>
 
+#include <components/rtx/base/index.hpp>
 #include <components/rtxvulkan/device/memory/devicemakers.hpp>
 
 #include "blockrun.hpp"
@@ -15,7 +16,7 @@
 #include "frameslots.hpp"
 #include "slottable.hpp"
 
-namespace Rtx {
+namespace RtxVulkan {
 class Batch;
 
 /// Blocks every frame slot shares and blocks each slot owns, resolved through one table of block
@@ -46,7 +47,7 @@ public:
 
     /// A slot's own blocks, as `SlotBlocks` keeps them: by element from nought, which the
     /// table resolves from `ownFirst`.
-    SlotBlocks<MeshIndex, BlockRun>& getOwn() { return mOwn; }
+    SlotBlocks<Rtx::MeshIndex, BlockRun>& getOwn() { return mOwn; }
 
     /// `BlockTable::getAddress`, of `slot`'s table.
     VkDeviceAddress getTableAddress(FrameSlot slot) const { return mTables.at(slot).getAddress(); }
@@ -61,7 +62,7 @@ private:
 
     std::uint32_t mOwnFirst;
     BlockRun mShared;
-    SlotBlocks<MeshIndex, BlockRun> mOwn;
+    SlotBlocks<Rtx::MeshIndex, BlockRun> mOwn;
     PerSlot<BlockTable> mTables;
 
     /// What a table was written of: how many blocks each side held.
@@ -71,4 +72,4 @@ private:
     /// Cleared and refilled for each table, never freed.
     std::vector<VkDeviceAddress> mAddresses;
 };
-} // namespace Rtx
+} // namespace RtxVulkan

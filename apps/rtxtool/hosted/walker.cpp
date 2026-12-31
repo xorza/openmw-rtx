@@ -18,6 +18,7 @@
 #include <apps/openmw/mwworld/class.hpp>
 #include <apps/openmw/mwworld/manualref.hpp>
 #include <apps/openmw/mwworld/worldmodel.hpp>
+#include <components/convert/convert.hpp>
 #include <components/esm/position.hpp>
 #include <components/esm/util.hpp>
 
@@ -38,8 +39,8 @@ MWWorld::Ptr actorOf(const ESM::RefNum number) {
     return actor.isEmpty() || !actor.isInCell() || actor.getCellRef().getCount() == 0 ? MWWorld::Ptr() : actor;
 }
 
-osg::Vec3f placeOf(const MWWorld::Ptr& actor) {
-    return actor.getRefData().getPosition().asVec3();
+glm::vec3 placeOf(const MWWorld::Ptr& actor) {
+    return Convert::toGlm(actor.getRefData().getPosition().asVec3());
 }
 
 const MWMechanics::PathFinder* pathOf(const MWWorld::Ptr& actor) {
@@ -51,19 +52,19 @@ const MWMechanics::PathFinder* pathOf(const MWWorld::Ptr& actor) {
     return path.getAnswer().has_value() ? &path : nullptr;
 }
 
-Walker::Walker(const ESM::RefId& who, const osg::Vec3f& place) {
+Walker::Walker(const ESM::RefId& who, const glm::vec3& place) {
     MWBase::World& world = *MWBase::Environment::get().getWorld();
     MWWorld::CellStore* cell = world.getPlayerPtr().getCell();
     if (cell->isExterior()) {
         cell = &MWBase::Environment::get().getWorldModel()->getExterior(
-            ESM::positionToExteriorCellLocation(place.x(), place.y(), cell->getCell()->getWorldSpace())
+            ESM::positionToExteriorCellLocation(place.x, place.y, cell->getCell()->getWorldSpace())
         );
     }
 
     ESM::Position position{};
-    position.pos[0] = place.x();
-    position.pos[1] = place.y();
-    position.pos[2] = place.z();
+    position.pos[0] = place.x;
+    position.pos[1] = place.y;
+    position.pos[2] = place.z;
     MWWorld::ManualRef reference(*MWBase::Environment::get().getESMStore(), who);
     reference.getPtr().getCellRef().setPosition(position);
     const MWWorld::Ptr placed = world.placeObject(reference.getPtr(), cell, position);
@@ -82,7 +83,7 @@ void Walker::send(Walk walk) {
     const MWWorld::Ptr actor = get();
     MWMechanics::AiSequence& packages = actor.getClass().getCreatureStats(actor).getAiSequence();
     packages.clear();
-    packages.stack(MWMechanics::AiTravel(walk.mTo.x(), walk.mTo.y(), walk.mTo.z(), false), actor);
+    packages.stack(MWMechanics::AiTravel(walk.mTo.x, walk.mTo.y, walk.mTo.z, false), actor);
 
     walk.mFrom = placeOf(actor);
     const float reach = sTravelEnds + MWBase::Environment::get().getWorld()->getHalfExtents(actor).z();

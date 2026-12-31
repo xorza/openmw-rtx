@@ -23,14 +23,14 @@
 #include <apps/openmw/mwworld/class.hpp>
 #include <apps/openmw/mwworld/esmstore.hpp>
 #include <apps/openmw/mwworld/player.hpp>
+#include <components/common/text/conversion.hpp>
+#include <components/convert/convert.hpp>
 #include <components/crashcatcher/crash.hpp>
 #include <components/debug/debuglog.hpp>
 #include <components/esm3/loadgmst.hpp>
 #include <components/esm3/loadmgef.hpp>
-#include <components/misc/convert.hpp>
-#include <components/misc/resourcehelpers.hpp>
-#include <components/misc/strings/conversion.hpp>
 #include <components/resource/bulletshapemanager.hpp>
+#include <components/resource/resourcehelpers.hpp>
 #include <components/resource/resourcesystem.hpp>
 #include <components/settings/values.hpp>
 
@@ -116,8 +116,7 @@ PhysicsSystem::PhysicsSystem(
 
     // Check if a user decided to override a physics system FPS
     if (const char* env = getenv("OPENMW_PHYSICS_FPS")) {
-        if (const auto physFramerate = Misc::StringUtils::toNumeric<float>(env);
-            physFramerate.has_value() && *physFramerate > 0) {
+        if (const auto physFramerate = Common::toNumeric<float>(env); physFramerate.has_value() && *physFramerate > 0) {
             mPhysicsDt = 1.f / *physFramerate;
             Log(Debug::Warning) << "Warning: using custom physics framerate (" << *physFramerate << " FPS).";
         }
@@ -197,8 +196,8 @@ RayCastingResult PhysicsSystem::castRay(
         result.mHit = false;
         return result;
     }
-    btVector3 btFrom = Misc::Convert::toBullet(from);
-    btVector3 btTo = Misc::Convert::toBullet(to);
+    btVector3 btFrom = Convert::toBullet(from);
+    btVector3 btTo = Convert::toBullet(to);
 
     std::vector<const btCollisionObject*> ignoreList;
     std::vector<const btCollisionObject*> targetCollisionObjects;
@@ -235,8 +234,8 @@ RayCastingResult PhysicsSystem::castRay(
     RayCastingResult result;
     result.mHit = resultCallback.hasHit();
     if (resultCallback.hasHit()) {
-        result.mHitPos = Misc::Convert::toOsg(resultCallback.m_hitPointWorld);
-        result.mHitNormal = Misc::Convert::toOsg(resultCallback.m_hitNormalWorld);
+        result.mHitPos = Convert::toOsg(resultCallback.m_hitPointWorld);
+        result.mHitNormal = Convert::toOsg(resultCallback.m_hitNormalWorld);
         if (auto* ptrHolder = static_cast<PtrHolder*>(resultCallback.m_collisionObject->getUserPointer())) {
             result.mHitObject = ptrHolder->getPtr();
         }
@@ -251,7 +250,7 @@ RayCastingResult PhysicsSystem::castSphere(
     std::int32_t mask,
     std::int32_t group
 ) const {
-    btCollisionWorld::ClosestConvexResultCallback callback(Misc::Convert::toBullet(from), Misc::Convert::toBullet(to));
+    btCollisionWorld::ClosestConvexResultCallback callback(Convert::toBullet(from), Convert::toBullet(to));
     callback.m_collisionFilterGroup = group;
     callback.m_collisionFilterMask = mask;
 
@@ -259,15 +258,14 @@ RayCastingResult PhysicsSystem::castSphere(
     const btQuaternion btrot = btQuaternion::getIdentity();
 
     mTaskScheduler->convexSweepTest(
-        &shape, btTransform(btrot, Misc::Convert::toBullet(from)), btTransform(btrot, Misc::Convert::toBullet(to)),
-        callback
+        &shape, btTransform(btrot, Convert::toBullet(from)), btTransform(btrot, Convert::toBullet(to)), callback
     );
 
     RayCastingResult result;
     result.mHit = callback.hasHit();
     if (result.mHit) {
-        result.mHitPos = Misc::Convert::toOsg(callback.m_hitPointWorld);
-        result.mHitNormal = Misc::Convert::toOsg(callback.m_hitNormalWorld);
+        result.mHitPos = Convert::toOsg(callback.m_hitPointWorld);
+        result.mHitNormal = Convert::toOsg(callback.m_hitNormalWorld);
         if (auto* ptrHolder = static_cast<PtrHolder*>(callback.m_hitCollisionObject->getUserPointer())) {
             result.mHitObject = ptrHolder->getPtr();
         }
@@ -329,7 +327,7 @@ osg::BoundingBox PhysicsSystem::getBoundingBox(const MWWorld::ConstPtr& object) 
     }
     btVector3 min, max;
     mTaskScheduler->getAabb(physobject->getCollisionObject(), min, max);
-    return osg::BoundingBox(Misc::Convert::toOsg(min), Misc::Convert::toOsg(max));
+    return osg::BoundingBox(Convert::toOsg(min), Convert::toOsg(max));
 }
 
 osg::Vec3f PhysicsSystem::getCollisionObjectPosition(const MWWorld::ConstPtr& actor) const {
@@ -373,9 +371,9 @@ std::vector<MWWorld::Ptr> PhysicsSystem::getCollisions(
     return actors;
 }
 
-Misc::WorldPosition PhysicsSystem::traceDown(
+Measures::WorldPosition PhysicsSystem::traceDown(
     const MWWorld::Ptr& ptr,
-    const Misc::WorldPosition& position,
+    const Measures::WorldPosition& position,
     float maxHeight
 ) {
     auto found = mActors.find(ptr.mRef);
@@ -667,9 +665,9 @@ void PhysicsSystem::prepareSimulation(bool willSimulate, std::vector<Simulation>
 void PhysicsSystem::stepSimulation(
     float dt,
     bool skipSimulation,
-    Misc::FrameClock::time_point statsEpoch,
+    Debug::FrameClock::time_point statsEpoch,
     std::uint32_t frameNumber,
-    Misc::FrameStats& stats
+    Debug::FrameStats& stats
 ) {
     for (auto& [animatedObject, changed] : mAnimatedObjects) {
         if (animatedObject->animateCollisionShapes(mGetNodeTransformRelativeToBase)) {
@@ -815,7 +813,7 @@ bool PhysicsSystem::isAreaOccupiedByOtherActor(
     if (const auto it = mActors.find(actor); it != mActors.end()) {
         ignoredObject = it->second->getCollisionObject();
     }
-    const btVector3 bulletPosition = Misc::Convert::toBullet(position);
+    const btVector3 bulletPosition = Convert::toBullet(position);
     const btVector3 aabbMin = bulletPosition - btVector3(radius, radius, radius);
     const btVector3 aabbMax = bulletPosition + btVector3(radius, radius, radius);
     const std::int32_t mask = MWPhysics::CollisionType_Actor;
@@ -825,7 +823,7 @@ bool PhysicsSystem::isAreaOccupiedByOtherActor(
     return callback.getResult();
 }
 
-void PhysicsSystem::reportStats(std::uint32_t frameNumber, Misc::FrameStats& stats) const {
+void PhysicsSystem::reportStats(std::uint32_t frameNumber, Debug::FrameStats& stats) const {
     stats.setAttribute(frameNumber, "Physics Actors", static_cast<double>(mActors.size()));
     stats.setAttribute(frameNumber, "Physics Objects", static_cast<double>(mObjects.size()));
     stats.setAttribute(frameNumber, "Physics Projectiles", static_cast<double>(mProjectiles.size()));

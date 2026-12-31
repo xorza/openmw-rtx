@@ -8,15 +8,15 @@
 #include <span>
 #include <vector>
 
-#include <components/rtx/common/index.hpp>
-#include <components/rtx/containers/rowvector.hpp>
+#include <components/common/containers/rowvector.hpp>
+#include <components/rtx/base/frameextents.hpp>
+#include <components/rtx/base/index.hpp>
 #include <components/rtx/frame/frameoptions.hpp>
 #include <components/rtx/frame/reconstruction.hpp>
 #include <components/rtx/frame/renderprofile.hpp>
+#include <components/rtx/gui/guirenderer.hpp>
+#include <components/rtx/gui/guislot.hpp>
 #include <components/rtx/image/texturedata.hpp>
-#include <components/rtx/options/frameextents.hpp>
-#include <components/rtx/options/upscale.hpp>
-#include <components/rtx/renderer/guirenderer.hpp>
 #include <components/rtx/renderer/nullrenderer.hpp>
 #include <components/rtx/renderer/renderer.hpp>
 #include <components/rtx/renderer/rendereroptions.hpp>
@@ -25,6 +25,7 @@
 #include <components/rtx/scene/scenedesc.hpp>
 #include <components/rtx/scene/slot.hpp>
 #include <components/rtx/shaders/visibility.h>
+#include <components/upscaling/upscaling.hpp>
 
 #include "firsttexel.hpp"
 
@@ -82,7 +83,7 @@ public:
     /// How long `slot`'s texture array stands: its scene's table.
     std::uint32_t textureCountOf(Rtx::SceneSlot slot) const { return countAt(slot); }
 
-    void setUpscale(Upscale upscale) override { mProfile.mUpscale = upscale; }
+    void setUpscale(Upscaling::Upscale upscale) override { mProfile.mUpscale = upscale; }
 
     Rtx::FrameExtents getExtents() const override { return mExtents; }
 
@@ -229,7 +230,7 @@ public:
     std::vector<std::uint64_t> mDescribedBytes;
 
     /// What each slot was last described as, by slot, across every hand-over.
-    Rtx::RowVector<Rtx::TextureSource, Rtx::TextureIndex> mDescribedSources;
+    RowVector<Rtx::TextureSource, Rtx::TextureIndex> mDescribedSources;
 
     /// Which slots the last hand-over stood from texels, in the order it stood them.
     std::vector<Rtx::TextureIndex> mDescribedSlots;

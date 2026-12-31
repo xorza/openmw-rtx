@@ -24,7 +24,7 @@
 #include <components/rtxvulkan/present/presenttarget.hpp>
 #include <components/testing/death.hpp>
 
-namespace Rtx {
+namespace RtxVulkan {
 namespace {
 /// What essential memory holds on every heap: a host-written buffer stands on the video heap
 /// of a card with its own memory and on a host heap of one that shares the system's, as the
@@ -55,7 +55,7 @@ struct RtxFrameRingTest : Testing::DeviceTest {
 /// about to record into is the oldest frame's, and the next drain waits that frame alone while the newer one
 /// is still tracing. The ring is filled first, and `FrameState::Submitted` says a frame is still on the queue.
 TEST_F(RtxFrameRingTest, theSlotHandedOutForRecordingIsNotOneAFrameInFlightHolds) {
-    FrameRing ring(getDevice(), Reporting::Measured);
+    FrameRing ring(getDevice(), Rtx::Reporting::Measured);
 
     // Filled to the brim: nothing collects, so every frame stays in flight, exactly as
     // a watched window (`view`) leaves the ring.
@@ -96,7 +96,7 @@ TEST_F(RtxFrameRingTest, aBurialOutlivesEverySubmitMadeBeforeItAndEndsInOrder) {
     // The device's graveyard is shared with every test before this one and with what the
     // ring made, so it is emptied after both: the counts below are of this test's burials
     // alone.
-    FrameRing ring(getDevice(), Reporting::Measured);
+    FrameRing ring(getDevice(), Rtx::Reporting::Measured);
     Graveyard& graveyard = getDevice().getGraveyard();
     getDevice().getPool().waitIdle();
     getDevice().getPool().collectIdle();
@@ -165,7 +165,7 @@ TEST_F(RtxFrameRingTest, aBurialOutlivesEverySubmitMadeBeforeItAndEndsInOrder) {
 /// after's to write over.
 TEST_F(RtxFrameRingTest, aPictureStandsPastTheFrameThatTakesItsSlot) {
     const Device& device = getDevice();
-    FrameRing ring(device, Reporting::Measured);
+    FrameRing ring(device, Rtx::Reporting::Measured);
 
     constexpr std::array<std::uint8_t, 4> picture{ 1, 2, 3, 4 };
     constexpr std::array<std::uint8_t, 4> other{ 5, 6, 7, 8 };
@@ -190,7 +190,7 @@ TEST_F(RtxFrameRingTest, aPictureStandsPastTheFrameThatTakesItsSlot) {
     submitEmpty(ring);
 
     // Collected before the frame that takes its slot, as the renderer does.
-    const std::optional<FrameResult> came = ring.collectFrame();
+    const std::optional<Rtx::FrameResult> came = ring.collectFrame();
     ASSERT_TRUE(came.has_value());
     EXPECT_EQ(came->mFrame, 0u);
     ASSERT_EQ(came->mPixels.size(), picture.size());
@@ -202,12 +202,12 @@ TEST_F(RtxFrameRingTest, aPictureStandsPastTheFrameThatTakesItsSlot) {
     EXPECT_EQ(third.mReadBackBytes, 0u);
     leave(third, other);
 
-    const std::optional<FrameResult> next = ring.finishFrame();
+    const std::optional<Rtx::FrameResult> next = ring.finishFrame();
     ASSERT_TRUE(next.has_value());
     EXPECT_EQ(next->mFrame, 1u);
     EXPECT_TRUE(next->mPixels.empty()) << "a frame that asked for no picture came back with one";
 
-    const std::optional<FrameResult> after = ring.finishFrame();
+    const std::optional<Rtx::FrameResult> after = ring.finishFrame();
     ASSERT_TRUE(after.has_value());
     EXPECT_EQ(after->mFrame, 2u);
     ASSERT_EQ(after->mPixels.size(), other.size());
@@ -224,7 +224,7 @@ TEST_F(RtxFrameRingTest, aPictureStandsPastTheFrameThatTakesItsSlot) {
 /// other. The first frame's report is still held three frames on, where the picture's memory comes round
 /// again; taken, the memory is the frame's to write.
 TEST_F(RtxFrameRingTest, aPictureIsNotWrittenOverOneAReportStillSpans) {
-    FrameRing ring(getDevice(), Reporting::Measured);
+    FrameRing ring(getDevice(), Rtx::Reporting::Measured);
     PresentTarget target;
     target.resize(getDevice(), VkExtent2D{ 1, 1 }, PictureRange::Sdr);
     const auto read = [&](FrameRecord& frame) {
@@ -242,7 +242,7 @@ TEST_F(RtxFrameRingTest, aPictureIsNotWrittenOverOneAReportStillSpans) {
 
     FrameRecord& frame = ring.begin();
     TestingOpenMW::expectAssertDies([&] { read(frame); }, "a picture written over one a report not yet taken spans");
-    const std::optional<FrameResult> first = ring.collectFrame();
+    const std::optional<Rtx::FrameResult> first = ring.collectFrame();
     ASSERT_TRUE(first.has_value());
     EXPECT_EQ(first->mFrame, 0u);
     read(frame);
@@ -257,7 +257,7 @@ TEST_F(RtxFrameRingTest, anExceptionInsideARecordedFrameReachesTheCallerAndLeave
     struct Thrown {};
 
     for (const bool traced : { true, false }) {
-        FrameRing ring(getDevice(), Reporting::Measured);
+        FrameRing ring(getDevice(), Rtx::Reporting::Measured);
         FrameRecord& frame = ring.begin();
         EXPECT_THROW(
             {
@@ -286,7 +286,7 @@ TEST_F(RtxFrameRingTest, anExceptionInsideARecordedFrameReachesTheCallerAndLeave
 /// skipped frame is numbered and waited for and comes back with no report, so the traced frame after three of
 /// them is the one report, under the number it was submitted with.
 TEST_F(RtxFrameRingTest, aSkippedFrameClosesAndComesBackWithNoReport) {
-    FrameRing ring(getDevice(), Reporting::Measured);
+    FrameRing ring(getDevice(), Rtx::Reporting::Measured);
 
     constexpr std::uint64_t skipped = 3;
     for (std::uint64_t at = 0; at < skipped; ++at) {
@@ -302,10 +302,10 @@ TEST_F(RtxFrameRingTest, aSkippedFrameClosesAndComesBackWithNoReport) {
     EXPECT_EQ(ring.getRecording(), skipped) << "a skipped frame went unnumbered";
 
     submitEmpty(ring);
-    const std::optional<FrameResult> traced = ring.finishFrame();
+    const std::optional<Rtx::FrameResult> traced = ring.finishFrame();
     ASSERT_TRUE(traced.has_value()) << "the skipped frames stood in front of the traced one";
     EXPECT_EQ(traced->mFrame, skipped);
     EXPECT_FALSE(ring.finishFrame().has_value()) << "a skipped frame came back with a report";
 }
 } // namespace
-} // namespace Rtx
+} // namespace RtxVulkan

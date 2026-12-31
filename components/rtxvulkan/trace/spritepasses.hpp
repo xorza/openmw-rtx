@@ -6,7 +6,7 @@
 #include <components/rtxvulkan/shaders/shared/spritebin.h>
 #include <components/rtxvulkan/shaders/shared/spriteshade.h>
 
-namespace Rtx {
+namespace RtxVulkan {
 class Buffer;
 class Device;
 class GpuTimer;
@@ -35,7 +35,7 @@ public:
 
     /// `camera`'s image-plane axes as the binning reads them, `SpriteBinConstants::mFrame`: unit,
     /// and the half-extents its basis scaled them by.
-    static Shaders::SpriteBinFrame frameOf(const Shaders::Camera& camera);
+    static Shaders::SpriteBinFrame frameOf(const Rtx::Shaders::Camera& camera);
 
 private:
     /// The three kernels' one layout: each is pushed the bin's constants and binds nothing of its own.
@@ -61,4 +61,4 @@ private:
     PipelineLayout mShadeLayout;
     ComputePipeline<Shaders::SpriteShadeConstants> mShade;
 };
-} // namespace Rtx
+} // namespace RtxVulkan

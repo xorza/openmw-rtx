@@ -6,9 +6,9 @@
 #include <utility>
 #include <vector>
 
+#include <components/common/language/result.hpp>
 #include <components/contentstore/key.hpp>
 #include <components/debug/debuglog.hpp>
-#include <components/misc/result.hpp>
 #include <components/nav/scene/scene.hpp>
 #include <components/nav/store/placeindex.hpp>
 #include <components/nav/store/tilekey.hpp>

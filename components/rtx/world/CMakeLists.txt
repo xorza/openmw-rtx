@@ -1,13 +1,17 @@
 openmw_add_library(
     openmw-rtx-world
     DEPENDS
-        openmw-components
+        openmw-common-containers
         openmw-sky
         openmw-rtx-shaders
-        openmw-rtx-common
-        openmw-rtx-options
+        openmw-rtx-base
         openmw-rtx-image
         openmw-rtx-scene
+        openmw-measures
+    PRIVATE_DEPENDS
+        openmw-common-math
+    LINKS
+        glm::glm
     SOURCES
         atmosphere.cpp
         fogbuilder.cpp
@@ -18,7 +22,6 @@ openmw_add_library(
         sunglare.cpp
         wavecascade.cpp
         wavespectrum.cpp
-        weather.cpp
     HEADERS
         atmosphere.hpp
         cloudshell.hpp
@@ -32,6 +35,5 @@ openmw_add_library(
         sunglare.hpp
         wavecascade.hpp
         wavespectrum.hpp
-        weather.hpp
 )
 openmw_rtx_table(fog-noise rtxfognoise.cpp openmw-rtx-world)

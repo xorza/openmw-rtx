@@ -10,11 +10,11 @@
 #include <glm/vec3.hpp>
 
 #include <apps/openmw/mwbase/soundmanager.hpp>
+#include <components/common/text/algorithm.hpp>
 #include <components/fallback/fallback.hpp>
-#include <components/misc/objectpool.hpp>
-#include <components/misc/strings/algorithm.hpp>
 #include <components/settings/settings.hpp>
 
+#include "objectpool.hpp"
 #include "regionsoundselector.hpp"
 #include "soundbuffer.hpp"
 #include "type.hpp"
@@ -46,8 +46,8 @@ class Stream;
 class HeadCache;
 class WarmQueue;
 
-using SoundPtr = Misc::ObjectPtr<Sound>;
-using StreamPtr = Misc::ObjectPtr<Stream>;
+using SoundPtr = MWSound::ObjectPtr<Sound>;
+using StreamPtr = MWSound::ObjectPtr<Stream>;
 
 class SoundManager : public MWBase::SoundManager {
     const VFS::Manager* mVFS;
@@ -62,9 +62,9 @@ class SoundManager : public MWBase::SoundManager {
 
     SoundBufferPool mSoundBuffers;
 
-    Misc::ObjectPool<Sound> mSounds;
+    MWSound::ObjectPool<Sound> mSounds;
 
-    Misc::ObjectPool<Stream> mStreams;
+    MWSound::ObjectPool<Stream> mStreams;
 
     using SoundBufferRefPair = std::pair<SoundPtr, SoundBuffer*>;
     using SoundBufferRefPairList = std::vector<SoundBufferRefPair>;

@@ -6,7 +6,7 @@
 #include <string>
 #include <string_view>
 
-#include <components/misc/strings/algorithm.hpp>
+#include <components/common/text/algorithm.hpp>
 
 namespace Files::Wine {
 namespace Impl {
@@ -31,7 +31,7 @@ inline std::filesystem::path searchRegistryPath(
             }
 
             isRegEntry = line.find(subKey) != std::string::npos;
-        } else if (isRegEntry && Misc::StringUtils::ciStartsWith(line, valueName)) {
+        } else if (isRegEntry && Common::ciStartsWith(line, valueName)) {
             std::string path = line.substr(valueName.size(), line.rfind('"') - valueName.size());
             if (path.empty()) {
                 break;
@@ -56,7 +56,7 @@ inline std::filesystem::path searchRegistryPath(
                 ++it;
             }
             // Change drive letter to lowercase, so we could use ~/.wine/dosdevices symlinks
-            path[0] = Misc::StringUtils::toLower(path[0]);
+            path[0] = Common::toLower(path[0]);
             std::filesystem::path installPath = dosdevicesPath / path;
 
             if (std::filesystem::is_directory(installPath)) {

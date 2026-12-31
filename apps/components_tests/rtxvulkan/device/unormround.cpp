@@ -31,7 +31,7 @@
 #include <components/rtxvulkan/shaders/shared/unormmean.h>
 #include <components/rtxvulkan/shaders/shared/unormround.h>
 
-namespace Rtx {
+namespace RtxVulkan {
 namespace {
 /// The word a shader rounds to the nearest step with, `UNORM16_NEAREST`.
 constexpr std::uint32_t sNearest = 0x7fffffu;
@@ -399,4 +399,4 @@ TEST_F(RtxShadowWordTest, aFieldsMomentsAreWelfordsUnderTheCapAndRunningMeansPas
     EXPECT_NEAR(varianceApart / lanes, 0.0, 1e-4) << "the packed variance drifted";
 }
 } // namespace
-} // namespace Rtx
+} // namespace RtxVulkan

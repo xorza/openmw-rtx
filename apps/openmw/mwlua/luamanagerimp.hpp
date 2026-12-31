@@ -7,12 +7,12 @@
 
 #include <apps/openmw/mwbase/luamanager.hpp>
 #include <apps/openmw/mwbase/windowmanager.hpp>
+#include <components/lua/color.hpp>
 #include <components/lua/inputactions.hpp>
 #include <components/lua/luastate.hpp>
 #include <components/lua/scripttracker.hpp>
 #include <components/lua/storage.hpp>
 #include <components/lua_ui/resources.hpp>
-#include <components/misc/color.hpp>
 
 #include "engineevents.hpp"
 #include "globalscripts.hpp"
@@ -23,7 +23,7 @@
 #include "object.hpp"
 #include "objectlists.hpp"
 
-namespace Misc {
+namespace Debug {
 class FrameStats;
 }
 
@@ -190,7 +190,7 @@ public:
         mUIMessages.emplace_back(message, mode);
     }
 
-    void addInGameConsoleMessage(const std::string& msg, const Misc::Color& color) {
+    void addInGameConsoleMessage(const std::string& msg, const LuaUtil::Color& color) {
         mInGameConsoleMessages.push_back({ msg, color });
     }
 
@@ -242,7 +242,7 @@ public:
 
     bool isProcessingInputEvents() const { return mProcessingInputEvents; }
 
-    void reportStats(std::uint32_t frameNumber, Misc::FrameStats& stats) const;
+    void reportStats(std::uint32_t frameNumber, Debug::FrameStats& stats) const;
     std::string formatResourceUsageStats() const override;
 
     LuaUtil::InputAction::Registry& inputActions() { return mInputActions; }
@@ -324,7 +324,7 @@ private:
     std::vector<DelayedAction> mActionQueue;
     std::optional<DelayedAction> mTeleportPlayerAction;
     std::vector<std::pair<std::string, MWGui::ShowInDialogueMode>> mUIMessages;
-    std::vector<std::pair<std::string, Misc::Color>> mInGameConsoleMessages;
+    std::vector<std::pair<std::string, LuaUtil::Color>> mInGameConsoleMessages;
     std::optional<ObjectId> mDelayedUiModeChangedArg;
 
     LuaUtil::LuaStorage mGlobalStorage;

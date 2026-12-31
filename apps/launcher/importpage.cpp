@@ -8,7 +8,7 @@
 #include <QMessageBox>
 
 #include <components/files/configurationmanager.hpp>
-#include <components/files/qtconversion.hpp>
+#include <components/qtutil/filepath.hpp>
 
 using namespace Process;
 
@@ -130,7 +130,7 @@ void Launcher::ImportPage::on_importerButton_clicked() {
     arguments.append(QString("--ini"));
     arguments.append(settingsComboBox->currentText());
     arguments.append(QString("--cfg"));
-    arguments.append(Files::pathToQString(path));
+    arguments.append(QtUtil::pathToQString(path));
 
     qDebug() << "arguments " << arguments;
 

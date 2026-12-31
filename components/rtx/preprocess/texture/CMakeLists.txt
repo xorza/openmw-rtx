@@ -1,11 +1,19 @@
 openmw_add_library(
     openmw-rtx-preprocess-texture
     DEPENDS
-        openmw-components
-        openmw-rtx-shaders
-        openmw-rtx-common
+        openmw-common-bytes
+        openmw-common-containers
         openmw-rtx-image
         openmw-rtx-preprocess-passkit
+        openmw-contentstore
+        openmw-pixels
+    PRIVATE_DEPENDS
+        openmw-common-language
+        openmw-rtx-shaders
+        openmw-components
+        openmw-debug
+    LINKS
+        OpenSceneGraph::osg
     SOURCES
         chainadmission.cpp
         chainpass.cpp

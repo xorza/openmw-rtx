@@ -15,7 +15,7 @@
 #include <components/rtxvulkan/trace/stagesteps.hpp>
 #include <components/rtxvulkan/trace/tracetuple.hpp>
 
-namespace Rtx {
+namespace RtxVulkan {
 namespace {
 /// **A tuple is one of six, dense**: a sea or none by the three classes, each its own index and the index
 /// its own tuple, the whole tuple the last. A relief without the maps has no spelling, so no table over
@@ -124,7 +124,7 @@ TEST(RtxTraceStagesTest, everyRowNamesAShippedModuleAndTheRaysRowsStandTogether)
 /// bounce and landing open theirs once a ray.
 TEST(RtxTraceStagesTest, aFramesStepsOpenAZoneOnceARunOfThem) {
     struct Run {
-        FrameZone mZone;
+        Rtx::FrameZone mZone;
         std::vector<StageStep> mSteps;
     };
 
@@ -161,15 +161,15 @@ TEST(RtxTraceStagesTest, aFramesStepsOpenAZoneOnceARunOfThem) {
         expectRuns(
             StageFrame{ .mTuple = { .mSea = true }, .mSunUp = true, .mBounceRays = 2 },
             {
-                { FrameZone::Trace, { { Stage::Visibility, 0 } } },
-                { FrameZone::Water, { { Stage::Water, 0 } } },
-                { FrameZone::Direct, lit },
-                { FrameZone::Media, { { Stage::Media, 0 } } },
-                { FrameZone::Panes, { { Stage::Panes, 0 } } },
-                { FrameZone::Bounce, { { Stage::Bounce, 0 } } },
-                { FrameZone::Landing, { { Stage::Landing, 0 } } },
-                { FrameZone::Bounce, { { Stage::Bounce, 1 } } },
-                { FrameZone::Landing, { { Stage::Landing, 1 } } },
+                { Rtx::FrameZone::Trace, { { Stage::Visibility, 0 } } },
+                { Rtx::FrameZone::Water, { { Stage::Water, 0 } } },
+                { Rtx::FrameZone::Direct, lit },
+                { Rtx::FrameZone::Media, { { Stage::Media, 0 } } },
+                { Rtx::FrameZone::Panes, { { Stage::Panes, 0 } } },
+                { Rtx::FrameZone::Bounce, { { Stage::Bounce, 0 } } },
+                { Rtx::FrameZone::Landing, { { Stage::Landing, 0 } } },
+                { Rtx::FrameZone::Bounce, { { Stage::Bounce, 1 } } },
+                { Rtx::FrameZone::Landing, { { Stage::Landing, 1 } } },
             }
         );
     }
@@ -178,20 +178,20 @@ TEST(RtxTraceStagesTest, aFramesStepsOpenAZoneOnceARunOfThem) {
         expectRuns(
             StageFrame{ .mTuple = { .mSea = false }, .mSunUp = true, .mBounceRays = 0 },
             {
-                { FrameZone::Trace, { { Stage::Visibility, 0 } } },
-                { FrameZone::Direct, lit },
-                { FrameZone::Panes, { { Stage::Panes, 0 } } },
-                { FrameZone::Bounce, { { Stage::Unbounced, 0 } } },
+                { Rtx::FrameZone::Trace, { { Stage::Visibility, 0 } } },
+                { Rtx::FrameZone::Direct, lit },
+                { Rtx::FrameZone::Panes, { { Stage::Panes, 0 } } },
+                { Rtx::FrameZone::Bounce, { { Stage::Unbounced, 0 } } },
             }
         );
     }
 
-    EXPECT_EQ(StageSteps::sMax, 8u + 2u * Shaders::MAX_BOUNCE_RAYS)
+    EXPECT_EQ(StageSteps::sMax, 8u + 2u * Rtx::Shaders::MAX_BOUNCE_RAYS)
         << "eight rows a frame records once and two it records a bounce ray";
     EXPECT_EQ(
-        stepsOf(StageFrame{ .mTuple = {}, .mSunUp = true, .mBounceRays = Shaders::MAX_BOUNCE_RAYS }).get().size(),
-        7u + 2u * Shaders::MAX_BOUNCE_RAYS
+        stepsOf(StageFrame{ .mTuple = {}, .mSunUp = true, .mBounceRays = Rtx::Shaders::MAX_BOUNCE_RAYS }).get().size(),
+        7u + 2u * Rtx::Shaders::MAX_BOUNCE_RAYS
     ) << "the fullest frame: every row but the ambient's";
 }
 } // namespace
-} // namespace Rtx
+} // namespace RtxVulkan

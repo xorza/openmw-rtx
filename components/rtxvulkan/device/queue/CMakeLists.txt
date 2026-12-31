@@ -1,15 +1,19 @@
 openmw_add_library(
     openmw-rtx-vulkan-device-queue
     DEPENDS
-        openmw-rtx-common
-        openmw-rtx-containers
-        openmw-rtx-threads
+        openmw-common-containers
+        openmw-threads
         openmw-rtx-renderer
         openmw-rtx-vulkan-device-lifetime
         openmw-rtx-vulkan-device-memory
+        openmw-rtx-base
     PRIVATE_DEPENDS
-        openmw-components
+        openmw-common-bytes
+        openmw-common-math
         openmw-rtx-vulkan-device-bringup
+        openmw-crash-notes
+        openmw-crashcatcher
+        openmw-debug
     LINKS
         openmw-rtx-vulkan-api
     SOURCES

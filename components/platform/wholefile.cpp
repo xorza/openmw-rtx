@@ -48,11 +48,9 @@ Result<void, IoError> writeThrough(
 }
 } // namespace
 
-Result<void, IoError> readWhole(const std::filesystem::path& path, Misc::ByteBuffer& into, const std::size_t most) {
+Result<void, IoError> readWhole(const std::filesystem::path& path, ByteBuffer& into, const std::size_t most) {
     into.clear();
-    return WholeFileSystem::read(
-        path, WholeFileSystem::Sink{ .mGrow = &grow<Misc::ByteBuffer>, .mBuffer = &into }, most
-    );
+    return WholeFileSystem::read(path, WholeFileSystem::Sink{ .mGrow = &grow<ByteBuffer>, .mBuffer = &into }, most);
 }
 
 Result<void, IoError> readWhole(const std::filesystem::path& path, std::string& into, const std::size_t most) {

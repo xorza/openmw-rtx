@@ -2,16 +2,20 @@ openmw_add_library(
     openmw-rtx-game-content
     OBJECTS
     DEPENDS
+        openmw-common-containers
         openmw-components
-        openmw-rtx-common
-        openmw-rtx-containers
         openmw-rtx-preprocess-passkit
         openmw-rtx-preprocess
         openmw-rtx-mirror-reading
         openmw-rtx-prepare
         openmw-rtx-game-world
+        openmw-threads
+        openmw-contentstore
+        openmw-vfs
     PRIVATE_DEPENDS
+        openmw-common-bytes
         openmw-lib
+        openmw-debug
     SOURCES
         contentmodels.cpp
         contentpipeline.cpp

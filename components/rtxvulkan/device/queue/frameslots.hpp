@@ -8,13 +8,13 @@
 #include <type_traits>
 #include <utility>
 
-#include <components/rtx/common/index.hpp>
-#include <components/rtx/containers/slots.hpp>
+#include <components/common/containers/rowindex.hpp>
+#include <components/common/containers/slots.hpp>
 #include <components/rtx/renderer/framesinflight.hpp>
 
-namespace Rtx {
+namespace RtxVulkan {
 /// How many copies there are of every table a frame writes: one for each frame in flight.
-inline constexpr std::uint32_t sFrameSlots = sFramesInFlight;
+inline constexpr std::uint32_t sFrameSlots = Rtx::sFramesInFlight;
 
 /// Which copy of a double-buffered table a frame writes. A type and not a `std::uint32_t`,
 /// because a scene slot, a GUI texture and this were one spelling between them — and
@@ -136,4 +136,4 @@ private:
     /// the rows a frame touches.
     SlotSet<I> mRows;
 };
-} // namespace Rtx
+} // namespace RtxVulkan

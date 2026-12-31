@@ -4,8 +4,9 @@
 #include <span>
 #include <vector>
 
-#include <osg/BoundingBox>
-#include <osg/Vec3f>
+#include <glm/vec3.hpp>
+
+#include <components/common/math/aabb.hpp>
 
 namespace Rtx {
 /// A tree over a shape's triangles, for the questions `ShapeFold` asks of a pocket: what a
@@ -25,37 +26,37 @@ public:
     /// Builds over the triangles `indices` names, leaving out any with no area. Both spans are
     /// read again by every query, so they have to outlive the queries made before the next
     /// build.
-    void build(std::span<const osg::Vec3f> positions, std::span<const std::uint32_t> indices);
+    void build(std::span<const glm::vec3> positions, std::span<const std::uint32_t> indices);
 
     /// The box every triangle with an area stands in, invalid where none has one.
-    const osg::BoundingBoxf& getBounds() const;
+    const Common::Aabb<float>& getBounds() const;
 
     /// Triangle `t`'s unit normal, or nought where it has no area.
-    const osg::Vec3f& getNormal(std::uint32_t t) const { return mNormals[t]; }
+    const glm::vec3& getNormal(std::uint32_t t) const { return mNormals[t]; }
 
     /// What the ray from `from` along triangle `t`'s own normal meets first, further than
     /// `nearest` and no further than `reach`, of the triangles whose normals lie within `facing`
     /// of its reverse — the cosine between the two normals under which a triangle faces it.
-    Facing firstFacing(std::uint32_t t, const osg::Vec3f& from, float nearest, float reach, float facing);
+    Facing firstFacing(std::uint32_t t, const glm::vec3& from, float nearest, float reach, float facing);
 
     /// The generalized winding number of the whole shape at `point`: exact near it, and each
     /// far node's dipole beyond.
-    double windingAt(const osg::Vec3f& point);
+    double windingAt(const glm::vec3& point);
 
     /// Fills `into` with the triangles with an area whose boxes touch `box`, in no set order.
-    void touching(const osg::BoundingBoxf& box, std::vector<std::uint32_t>& into);
+    void touching(const Common::Aabb<float>& box, std::vector<std::uint32_t>& into);
 
 private:
     struct Node {
-        osg::BoundingBoxf mBox;
+        Common::Aabb<float> mBox;
 
         /// The node's triangles' centroid, weighted by area, and the farthest corner from it.
-        osg::Vec3f mCentre;
+        glm::vec3 mCentre;
         float mRadius = 0.0f;
 
         /// The sum of the node's triangles' area vectors — each its normal times its area —
         /// which is the whole of the node seen from far off.
-        osg::Vec3f mDipole;
+        glm::vec3 mDipole;
 
         /// A leaf's first triangle in `mOrder` and how many, or an inner node's first child,
         /// whose sibling follows it, and nought.
@@ -63,17 +64,17 @@ private:
         std::uint32_t mCount = 0;
     };
 
-    const osg::Vec3f& corner(std::uint32_t t, std::int32_t which) const {
+    const glm::vec3& corner(std::uint32_t t, std::int32_t which) const {
         return mPositions[mIndices[3 * t + static_cast<std::uint32_t>(which)]];
     }
 
-    std::span<const osg::Vec3f> mPositions;
+    std::span<const glm::vec3> mPositions;
     std::span<const std::uint32_t> mIndices;
 
     /// Per triangle: its unit normal, or nought for one with no area, its area and its centroid.
-    std::vector<osg::Vec3f> mNormals;
+    std::vector<glm::vec3> mNormals;
     std::vector<float> mAreas;
-    std::vector<osg::Vec3f> mCentroids;
+    std::vector<glm::vec3> mCentroids;
 
     std::vector<Node> mNodes;
 

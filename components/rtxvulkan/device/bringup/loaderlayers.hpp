@@ -8,7 +8,7 @@
 #include <volk.h>
 #include <vulkan/vk_platform.h>
 
-namespace Rtx {
+namespace RtxVulkan {
 /// A layer the loader put between the instance and the driver, and the library it loaded it from.
 struct InsertedLayer {
     std::string mName;
@@ -64,4 +64,4 @@ private:
     std::vector<InsertedLayer> mInserted;
     bool mHeard = false;
 };
-} // namespace Rtx
+} // namespace RtxVulkan

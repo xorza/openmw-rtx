@@ -5,7 +5,7 @@
 #include <components/esm3/effectlist.hpp> // IWYU pragma: keep: the effect list whole, which sol's container traits read
 #include <components/esm3/loadingr.hpp>
 #include <components/lua/util.hpp>
-#include <components/misc/resourcehelpers.hpp>
+#include <components/resource/resourcehelpers.hpp>
 
 #include "types.hpp"
 #include "usertypeutil.hpp"
@@ -165,7 +165,7 @@ ESM::Ingredient tableToIngredient(const sol::table& rec) {
         ingred.mName = rec["name"];
     }
     if (rec["model"] != sol::nil) {
-        ingred.mModel = Misc::ResourceHelpers::meshPathForESM3(rec["model"].get<std::string_view>());
+        ingred.mModel = Resource::meshPathForESM3(rec["model"].get<std::string_view>());
     }
     if (rec["mwscript"] != sol::nil) {
         std::string_view scriptId = rec["mwscript"].get<std::string_view>();
@@ -175,7 +175,7 @@ ESM::Ingredient tableToIngredient(const sol::table& rec) {
         ingred.mIcon = rec["icon"].get<std::string_view>();
     }
     if (rec["weight"] != sol::nil) {
-        ingred.mData.mWeight = rec["weight"].get<Misc::FiniteFloat>();
+        ingred.mData.mWeight = rec["weight"].get<LuaUtil::FiniteFloat>();
     }
     if (rec["value"] != sol::nil) {
         ingred.mData.mValue = rec["value"];

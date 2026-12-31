@@ -13,7 +13,7 @@
 
 #include <components/rtxvulkan/device/bringup/driverprofile.hpp>
 
-namespace Rtx {
+namespace RtxVulkan {
 class LogicalDevice;
 class PipelineCodeFolder;
 class PipelineTally;
@@ -130,4 +130,4 @@ private:
     std::unique_ptr<PipelineTally> mTally;
     bool mSummarised = false;
 };
-} // namespace Rtx
+} // namespace RtxVulkan

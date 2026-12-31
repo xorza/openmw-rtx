@@ -4,9 +4,8 @@
 #include <limits>
 #include <optional>
 
-#include <osg/Vec2d>
-#include <osg/Vec2f>
-#include <osg/Vec3f>
+#include <glm/vec2.hpp>
+#include <glm/vec3.hpp>
 
 #include <components/rtx/scene/sceneorigin.hpp>
 #include <components/rtx/shaders/scene.h>
@@ -51,7 +50,7 @@ struct WorldReading {
 
     /// The colour the content settles its water's murk at, which the water scatters back:
     /// `Shaders::VisibilityConstants::mWaterScatter`.
-    osg::Vec3f mWaterScatter = Shaders::WATER_SCATTER_SHIPPED;
+    glm::vec3 mWaterScatter = Shaders::WATER_SCATTER_SHIPPED;
 
     /// What the water moves by, and what the sky does: the simulation's seconds and the sky's own
     /// clock, two because a sped-up sky is a time-lapse and sped-up water is noise. Both double, since
@@ -72,7 +71,7 @@ struct WorldReading {
 
     /// What Night-Eye adds to the ambient, in the engine's colour values: the frame block's
     /// (`Shaders::VisibilityConstants::mNightEye`).
-    osg::Vec3f mNightEye{};
+    glm::vec3 mNightEye{};
 };
 
 /// What a frame's world decides beside its block: what the display chain washes and lifts the
@@ -104,18 +103,18 @@ public:
     /// `wind` — `Fog::mWind`, in the units `FOG_GALE` converts. The first call moves nothing,
     /// and the clock never runs backwards: `Sky::skyStep` holds it under a negative
     /// `timescale`, and the host only ever adds to it.
-    void advance(const osg::Vec2f& heading, float wind, double seconds);
+    void advance(const glm::vec2& heading, float wind, double seconds);
 
-    const osg::Vec2d& get() const { return mCarried; }
+    const glm::dvec2& get() const { return mCarried; }
 
     /// Stands the air at `carried` as of `seconds` of the sky's clock, so the next `advance` at
     /// that clock moves nothing and the one after carries it on from there.
-    void hold(const osg::Vec2d& carried, double seconds);
+    void hold(const glm::dvec2& carried, double seconds);
 
 private:
     /// In double, because it grows without bound: after ten hours of storm a float's step
     /// across it is two units against the twelve a frame carries it.
-    osg::Vec2d mCarried;
+    glm::dvec2 mCarried;
     std::optional<double> mLastSeconds;
 };
 
@@ -125,21 +124,21 @@ private:
 /// change of weather on the way changed the wind.
 struct AirClock {
     Sky::SkyClock mSky;
-    osg::Vec2d mCarried{};
+    glm::dvec2 mCarried{};
 };
 
 /// `seconds` as two floats whose sum is it, for a shader to reduce exactly (`turnsAt`): the
 /// nearest float, and the nearest float to what that left over. What they carry together is
 /// good to a nanosecond after years, where one float resolves a quarter of a frame after ten
 /// hours.
-osg::Vec2f splitSeconds(double seconds);
+glm::vec2 splitSeconds(double seconds);
 
 /// Where each scale of the fog's field is read from, `Shaders::VisibilityConstants::mFogOffsets`:
 /// the churn over `skySeconds`, the air `carried` downwind and where the scene's `origin` stands in the
 /// world, which the field is laid over, turned as the scale is turned, reduced against the scale's tile in
 /// double and handed over as a fraction of it.
-std::array<osg::Vec3f, Shaders::FOG_SCALES> fogOffsets(
-    const osg::Vec2d& carried,
+std::array<glm::vec3, Shaders::FOG_SCALES> fogOffsets(
+    const glm::dvec2& carried,
     double skySeconds,
     const SceneOrigin& origin
 );

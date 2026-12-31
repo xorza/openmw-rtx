@@ -13,7 +13,7 @@
 #include <components/rtxvulkan/pipeline/dispatch.hpp>
 #include <components/rtxvulkan/shaders/shared/stress.h>
 
-namespace Rtx {
+namespace RtxVulkan {
 namespace {
 constexpr std::array<VkDescriptorSetLayoutBinding, Shaders::STRESS_BINDINGS> sBindings
     = computeBindings<Shaders::STRESS_BINDINGS>(VK_DESCRIPTOR_TYPE_STORAGE_BUFFER);
@@ -43,10 +43,10 @@ StressPass::StressPass(const Device& device, const double milliseconds)
     , mTicks(ticksFor(device.getLogical().getPhysicalDevice(), milliseconds)) {}
 
 void StressPass::record(VkCommandBuffer commands, const Buffer& counts, GpuTimer* timer) {
-    const GpuZone timed(timer, commands, FrameZone::Stress);
+    const GpuZone timed(timer, commands, Rtx::FrameZone::Stress);
 
     DescriptorWrites writes(mPipeline);
     writes.buffer(Shaders::STRESS_BIND_COUNTS, counts.describe());
     dispatch(commands, mPipeline, writes, Shaders::StressConstants{ .mTicks = mTicks }, Groups{});
 }
-} // namespace Rtx
+} // namespace RtxVulkan

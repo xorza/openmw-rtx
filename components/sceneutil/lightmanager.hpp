@@ -16,7 +16,7 @@
 #include <osg/observer_ptr>
 #include <osgUtil/CullVisitor>
 
-#include <components/misc/constants.hpp>
+#include <components/measures/constants.hpp>
 #include <components/resource/resourcesystem.hpp>
 
 #include "clusteredlighting.hpp"

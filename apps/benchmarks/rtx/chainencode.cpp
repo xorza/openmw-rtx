@@ -27,22 +27,23 @@
 #include <osgDB/ReaderWriter>
 #include <osgDB/Registry>
 
+#include <components/common/bytes/bytebuffer.hpp>
+#include <components/common/hash/digestwords.hpp>
+#include <components/common/hash/hashstate.hpp>
+#include <components/common/language/result.hpp>
+#include <components/common/text/lower.hpp>
 #include <components/files/conversion.hpp>
-#include <components/misc/bytebuffer.hpp>
-#include <components/misc/hashstate.hpp>
-#include <components/misc/result.hpp>
-#include <components/misc/strings/lower.hpp>
-#include <components/rtx/blockcodec/bc1.hpp>
-#include <components/rtx/blockcodec/bc7.hpp>
-#include <components/rtx/blockcodec/blocktexels.hpp>
-#include <components/rtx/blockcodec/colourblock.hpp>
+#include <components/pixels/bc1.hpp>
+#include <components/pixels/bc7.hpp>
+#include <components/pixels/blockdecode.hpp>
+#include <components/pixels/blocktexels.hpp>
+#include <components/pixels/colourblock.hpp>
+#include <components/pixels/textureformat.hpp>
 #include <components/rtx/image/alphaimage.hpp>
-#include <components/rtx/image/blockdecode.hpp>
 #include <components/rtx/image/chainbuild.hpp>
 #include <components/rtx/image/imagedescription.hpp>
 #include <components/rtx/image/texturedata.hpp>
 #include <components/rtx/image/textureencoding.hpp>
-#include <components/rtx/image/textureformat.hpp>
 #include <components/rtx/preprocess/passkit/contentstats.hpp>
 #include <components/rtx/preprocess/passkit/filekeys.hpp>
 #include <components/rtx/preprocess/passkit/texelreads.hpp>
@@ -131,7 +132,7 @@ constexpr TextureEncoding encodingOf(ChainKind kind) {
 /// map with where a player has set no other: a normal map (`_n`, `_nh`) to the normals', a specular
 /// one (`_spec`) to the data maps', and every other file to the colours'.
 bool isNamedAs(ChainKind kind, const std::filesystem::path& path) {
-    const std::string stem = Misc::StringUtils::lowerCase(Files::pathToUnicodeString(path.stem()));
+    const std::string stem = Common::lowerCase(Files::pathToUnicodeString(path.stem()));
     const bool normal = stem.ends_with("_n") || stem.ends_with("_nh");
     const bool data = stem.ends_with("_spec");
     switch (kind) {
@@ -156,7 +157,7 @@ bool isColourBuiltInBc7(const TextureData& file) {
     if (!layoutOf(file.mFormat).isBlocked() || std::max(finest.mWidth, finest.mHeight) <= sLargestBc7ChainSide) {
         return true;
     }
-    if (!isBc1(file.mFormat)) {
+    if (!Pixels::isBc1(file.mFormat)) {
         return false;
     }
 
@@ -182,7 +183,7 @@ public:
         : mKind(kind)
         , mImage(std::move(image)) {
         const Result<TextureData, std::string> described = describeImage(*mImage, encodingOf(mKind), mLevels, mTexels);
-        if (!described.isOk() || (mKind == ChainKind::DataBc1 && !isBc1(described.value().mFormat))
+        if (!described.isOk() || (mKind == ChainKind::DataBc1 && !Pixels::isBc1(described.value().mFormat))
             || (mKind == ChainKind::ColourBc7 && !isColourBuiltInBc7(described.value()))) {
             return;
         }
@@ -236,7 +237,7 @@ public:
     /// from, summed over every level and each of `countChannels`: what the encoding lost.
     std::uint64_t measureSquaredError() const {
         assert(isMadeAsItsKind() && "an error measured of a chain the pass made another way");
-        const TextureFormat made
+        const Pixels::TextureFormat made
             = ChainPass::madeLayout({ .mImage = *mImage, .mEncoding = encodingOf(mKind) }, mMade.mForm)->mFormat;
         std::uint64_t squares = 0;
         std::vector<std::uint8_t> decoded;
@@ -270,7 +271,7 @@ public:
     /// Appends the built chain to `into` as the pass encodes its kind's: in the file's own format, its
     /// finest as the file holds it above the levels built (`ChainBuild::encode`), or in BC7
     /// (`ChainBuild::encodeBc7`).
-    void encode(Misc::ByteBuffer& into) const {
+    void encode(ByteBuffer& into) const {
         assert(isMadeAsItsKind() && "a chain encoded that the pass made another way");
         if (mMade.mForm == ChainForm::Own) {
             const std::span<const std::byte> held = mFile->bytesOf(0);
@@ -285,15 +286,16 @@ private:
     /// One made level's blocks as RGBA8, rows tight, the blocks past its edge cut off.
     void decodeLevel(std::span<const std::byte> blocks, const MipLevel& laid, std::span<std::uint8_t> into) const {
         if (mMade.mForm == ChainForm::Own) {
-            [[maybe_unused]] const bool read = decodeBlocks(mFile->mFormat, blocks, laid.mWidth, laid.mHeight, into);
+            [[maybe_unused]] const bool read
+                = Pixels::decodeBlocks(mFile->mFormat, blocks, laid.mWidth, laid.mHeight, into);
             assert(read && "a made chain that does not decode as the file's format");
             return;
         }
 
         const std::uint32_t across = (laid.mWidth + 3) / 4;
         for (std::size_t block = 0; block < blocks.size() / 16; ++block) {
-            BlockTexels sixteen;
-            decodeBc7(blocks.subspan(block * 16).first<16>(), sixteen);
+            Pixels::BlockTexels sixteen;
+            Pixels::decodeBc7(blocks.subspan(block * 16).first<16>(), sixteen);
             const auto bx = static_cast<std::uint32_t>(block % across) * 4;
             const auto by = static_cast<std::uint32_t>(block / across) * 4;
             for (std::uint32_t y = by; y < std::min(by + 4, laid.mHeight); ++y) {
@@ -332,7 +334,7 @@ struct Corpus {
     std::size_t mSamples = 0;
 
     /// Every byte the pass made of the files, in their order.
-    Misc::HashState mMade{};
+    HashState mMade{};
 
     /// Adds `image` where the pass makes its whole chain the corpus's way, and leaves it out where not.
     void add(osg::ref_ptr<const osg::Image> image) {
@@ -351,8 +353,8 @@ struct Corpus {
 
     std::string describe() const {
         return std::format(
-            "{} files, {:.2f} Mtexel, made {:016x}{:016x}", mChains.size(), static_cast<double>(mTexels) / 1.0e6,
-            mMade.getWords()[0], mMade.getWords()[1]
+            "{} files, {:.2f} Mtexel, made {}", mChains.size(), static_cast<double>(mTexels) / 1.0e6,
+            Common::spellHash(mMade.getWords())
         );
     }
 
@@ -375,7 +377,7 @@ std::vector<std::filesystem::path> listTextures(const std::filesystem::path& fol
              folder, std::filesystem::directory_options::skip_permission_denied
          )) {
         if (entry.is_regular_file()
-            && Misc::StringUtils::lowerCase(Files::pathToUnicodeString(entry.path().extension())) == ".dds") {
+            && Common::lowerCase(Files::pathToUnicodeString(entry.path().extension())) == ".dds") {
             paths.push_back(entry.path());
         }
     }
@@ -508,7 +510,7 @@ osg::ref_ptr<const osg::Image> makePicture(
                     );
                 }
                 std::array<std::uint8_t, 8> encoded{};
-                encodeBc1(block, Bc1Palette::FourColours, std::as_writable_bytes(std::span(encoded)));
+                Pixels::encodeBc1(block, Pixels::Bc1Palette::FourColours, std::as_writable_bytes(std::span(encoded)));
                 file.insert(file.end(), encoded.begin(), encoded.end());
             }
         }
@@ -634,7 +636,7 @@ void buildChains(benchmark::State& state, const Corpus& corpus) {
 /// The encoder alone: every built chain of the corpus encoded, which is the chain the pass made of it,
 /// byte for byte.
 void encodeChains(benchmark::State& state, const Corpus& corpus) {
-    Misc::ByteBuffer made;
+    ByteBuffer made;
     for ([[maybe_unused]] auto _ : state) {
         for (const std::unique_ptr<CorpusChain>& chain : corpus.mChains) {
             made.clear();

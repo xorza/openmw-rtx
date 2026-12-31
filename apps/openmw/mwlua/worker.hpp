@@ -6,7 +6,7 @@
 #include <optional>
 #include <thread>
 
-#include <components/misc/framestats.hpp>
+#include <components/debug/framestats.hpp>
 
 namespace MWLua {
 class LuaManager;
@@ -17,9 +17,9 @@ public:
 
     ~Worker();
 
-    void allowUpdate(Misc::FrameClock::time_point statsEpoch, std::uint32_t frameNumber, Misc::FrameStats& stats);
+    void allowUpdate(Debug::FrameClock::time_point statsEpoch, std::uint32_t frameNumber, Debug::FrameStats& stats);
 
-    void finishUpdate(Misc::FrameClock::time_point statsEpoch, std::uint32_t frameNumber, Misc::FrameStats& stats);
+    void finishUpdate(Debug::FrameClock::time_point statsEpoch, std::uint32_t frameNumber, Debug::FrameStats& stats);
 
     // Starts incremental garbage collection on the Lua thread. Runs in small
     // steps until finishGc() is called or a full collection cycle completes.
@@ -35,12 +35,12 @@ public:
 
 private:
     struct UpdateRequest {
-        Misc::FrameClock::time_point mStatsEpoch;
+        Debug::FrameClock::time_point mStatsEpoch;
         std::uint32_t mFrameNumber;
-        Misc::FrameStats* mStats;
+        Debug::FrameStats* mStats;
     };
 
-    void update(Misc::FrameClock::time_point statsEpoch, std::uint32_t frameNumber, Misc::FrameStats& stats);
+    void update(Debug::FrameClock::time_point statsEpoch, std::uint32_t frameNumber, Debug::FrameStats& stats);
 
     void run() noexcept;
 

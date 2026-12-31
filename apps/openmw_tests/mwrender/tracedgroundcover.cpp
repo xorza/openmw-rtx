@@ -8,7 +8,8 @@
 
 #include <gtest/gtest.h>
 
-#include <osg/Vec2i>
+#include <glm/vec2.hpp>
+#include <glm/vec3.hpp>
 #include <osg/Vec3f>
 
 #include <apps/openmw/mwrender/rtx/world/tracedgroundcover.hpp>
@@ -30,8 +31,8 @@ namespace {
 struct Plant {
     std::uint32_t mIndex = 0;
     bool mDeleted = false;
-    osg::Vec3f mPosition{};
-    osg::Vec3f mRotation{};
+    glm::vec3 mPosition{};
+    glm::vec3 mRotation{};
     float mScale = 1.0f;
 };
 
@@ -109,8 +110,8 @@ protected:
                     { .mIndex = 4 },
                     { .mIndex = 3, .mDeleted = true },
                     { .mIndex = 2,
-                        .mPosition = osg::Vec3f(100.0f, 200.0f, 300.0f),
-                        .mRotation = osg::Vec3f(0.25f, 0.5f, 0.75f),
+                        .mPosition = glm::vec3(100.0f, 200.0f, 300.0f),
+                        .mRotation = glm::vec3(0.25f, 0.5f, 0.75f),
                         .mScale = 2.0f },
                     { .mIndex = 1 },
                 }
@@ -127,7 +128,7 @@ protected:
     }
 
     /// The numbers of the references `density` keeps in `cell`, in the order handed on.
-    std::vector<std::uint32_t> kept(float density, const osg::Vec2i& cell) {
+    std::vector<std::uint32_t> kept(float density, const glm::ivec2& cell) {
         const TracedGroundcover groundcover(mStore, density, true);
         const std::unique_ptr<Terrain::RefCollector> collector = groundcover.makeCollector();
         std::vector<Terrain::PagedCellRef> refs;
@@ -155,10 +156,10 @@ protected:
 /// the half (2, 3) left over would have kept 7 and 9. **And reads only its own files**: a
 /// cell no file lists, after (-1, 0), stands nothing.
 TEST_F(TracedGroundcoverTest, theDensityKeepsTheRasterizersPlantsCellByCell) {
-    EXPECT_EQ(kept(1.0f, osg::Vec2i(2, 3)), (std::vector<std::uint32_t>{ 1, 2, 4, 5, 6 }))
+    EXPECT_EQ(kept(1.0f, glm::ivec2(2, 3)), (std::vector<std::uint32_t>{ 1, 2, 4, 5, 6 }))
         << "every plant but the deleted one, by number";
-    EXPECT_EQ(kept(0.5f, osg::Vec2i(2, 3)), (std::vector<std::uint32_t>{ 2, 5 }));
-    EXPECT_EQ(kept(0.0f, osg::Vec2i(2, 3)), std::vector<std::uint32_t>{});
+    EXPECT_EQ(kept(0.5f, glm::ivec2(2, 3)), (std::vector<std::uint32_t>{ 2, 5 }));
+    EXPECT_EQ(kept(0.0f, glm::ivec2(2, 3)), std::vector<std::uint32_t>{});
 
     // One source read through two collectors, as a frame's source is by a reader made again: each reads the
     // cells as its own, whatever the other read last.
@@ -166,19 +167,19 @@ TEST_F(TracedGroundcoverTest, theDensityKeepsTheRasterizersPlantsCellByCell) {
     const std::unique_ptr<Terrain::RefCollector> collector = groundcover.makeCollector();
     const std::unique_ptr<Terrain::RefCollector> another = groundcover.makeCollector();
     std::vector<Terrain::PagedCellRef> refs;
-    groundcover.collect(osg::Vec2i(2, 3), *collector, refs);
+    groundcover.collect(glm::ivec2(2, 3), *collector, refs);
     refs.clear();
-    groundcover.collect(osg::Vec2i(-1, 0), *another, refs);
+    groundcover.collect(glm::ivec2(-1, 0), *another, refs);
     ASSERT_EQ(refs.size(), 2u);
     refs.clear();
-    groundcover.collect(osg::Vec2i(-1, 0), *collector, refs);
+    groundcover.collect(glm::ivec2(-1, 0), *collector, refs);
     ASSERT_EQ(refs.size(), 2u);
     EXPECT_EQ(refs[0].mRefNum.mIndex, 8u);
     EXPECT_EQ(refs[1].mRefNum.mIndex, 10u);
 
-    EXPECT_EQ(kept(1.0f, osg::Vec2i(0, 0)), std::vector<std::uint32_t>{}) << "a cell no file lists";
+    EXPECT_EQ(kept(1.0f, glm::ivec2(0, 0)), std::vector<std::uint32_t>{}) << "a cell no file lists";
     refs.clear();
-    groundcover.collect(osg::Vec2i(0, 0), *collector, refs);
+    groundcover.collect(glm::ivec2(0, 0), *collector, refs);
     EXPECT_TRUE(refs.empty()) << "a cell no file lists, read after one a file does, stood the last one's plants";
 }
 
@@ -188,7 +189,7 @@ TEST_F(TracedGroundcoverTest, aPlantKeepsItsPlacementAndItsRecordItsModel) {
     const TracedGroundcover groundcover(mStore, 1.0f, true);
     const std::unique_ptr<Terrain::RefCollector> collector = groundcover.makeCollector();
     std::vector<Terrain::PagedCellRef> refs;
-    groundcover.collect(osg::Vec2i(2, 3), *collector, refs);
+    groundcover.collect(glm::ivec2(2, 3), *collector, refs);
     ASSERT_EQ(refs.size(), 5u);
 
     const Terrain::PagedCellRef& placed = refs[1];

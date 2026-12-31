@@ -7,14 +7,15 @@ add_subdirectory(diagnostics)
 openmw_add_library(
     openmw-rtx-vulkan-device
     DEPENDS
-        openmw-rtx-common
+        openmw-rtx-base
         openmw-rtx-vulkan-device-bringup
         openmw-rtx-vulkan-device-lifetime
         openmw-rtx-vulkan-device-memory
         openmw-rtx-vulkan-device-queue
         openmw-rtx-vulkan-device-diagnostics
     PRIVATE_DEPENDS
-        openmw-components
+        openmw-crashcatcher
+        openmw-debug
     LINKS
         openmw-rtx-vulkan-api
     SOURCES

@@ -41,7 +41,7 @@ SpellBuyingWindow::SpellBuyingWindow()
 }
 
 bool SpellBuyingWindow::sortSpells(const ESM::Spell* left, const ESM::Spell* right) {
-    return Misc::StringUtils::ciLess(left->mName, right->mName);
+    return Common::ciLess(left->mName, right->mName);
 }
 
 void SpellBuyingWindow::addSpell(const ESM::Spell& spell) {

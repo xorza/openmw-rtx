@@ -6,7 +6,7 @@
 #include <utility>
 #include <vector>
 
-#include <components/crashcatcher/crashnote.hpp>
+#include <components/crashcatcher/notes/crashnote.hpp>
 #include <components/rtx/mirror/cells/read/cellreader.hpp>
 #include <components/rtx/mirror/cells/read/preparedcell.hpp>
 #include <components/rtx/mirror/cells/read/preparedgrass.hpp>
@@ -71,7 +71,7 @@ void CellSupply::awaitOwed(const ReadKind kind) {
 bool CellSupply::awaitFiledFor(const std::chrono::milliseconds patience) {
     mOnFrame.check();
 
-    return mMonitor.awaitFor(patience, [&] { return mTable.hasRead(); }) == Misc::Monitor::Awaited::Ready;
+    return mMonitor.awaitFor(patience, [&] { return mTable.hasRead(); }) == Threads::Monitor::Awaited::Ready;
 }
 
 void CellSupply::collectFiled(std::vector<PreparedCell*>& cells, std::vector<PreparedGrass*>& grass) {
@@ -193,12 +193,12 @@ void CellSupply::file(const CellPick& pick, Prepared& made, const std::stop_toke
 
 void CellSupply::read(const CellPick& pick, const std::stop_token& stop) {
     if (pick.mKind == ReadKind::Grass) {
-        const Crash::NoteScope noted("reading the groundcover of the cell {}, {}", pick.mCell.x(), pick.mCell.y());
+        const Crash::NoteScope noted("reading the groundcover of the cell {}, {}", pick.mCell.x, pick.mCell.y);
         file(pick, mReader->readGrass(pick.mCell, stop), stop);
         return;
     }
 
-    const Crash::NoteScope noted("reading the cell {}, {}", pick.mCell.x(), pick.mCell.y());
+    const Crash::NoteScope noted("reading the cell {}, {}", pick.mCell.x, pick.mCell.y);
     file(pick, mReader->read(pick.mCell, stop), stop);
 }
 } // namespace Rtx

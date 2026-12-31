@@ -8,7 +8,7 @@
 #include <components/rtxvulkan/pipeline/computepipeline.hpp>
 #include <components/rtxvulkan/shaders/shared/stress.h>
 
-namespace Rtx {
+namespace RtxVulkan {
 class Device;
 class GpuTimer;
 
@@ -49,4 +49,4 @@ private:
 
     std::uint32_t mTicks = 0;
 };
-} // namespace Rtx
+} // namespace RtxVulkan

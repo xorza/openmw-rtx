@@ -18,6 +18,7 @@
 
 #include <gtest/gtest.h>
 
+#include <glm/vec3.hpp>
 #include <osg/GL>
 #include <osg/Geode>
 #include <osg/Geometry>
@@ -27,8 +28,10 @@
 #include <osg/ref_ptr>
 
 #include <apps/components_tests/rtx/support/graph.hpp>
+#include <components/contentstore/filestamps.hpp>
+#include <components/contentstore/stampedrecords.hpp>
 #include <components/contentstore/store.hpp>
-#include <components/misc/jobprogress.hpp>
+#include <components/contentstore/vfsstamp.hpp>
 #include <components/nifosg/controller.hpp>
 #include <components/resource/cachebudget.hpp>
 #include <components/resource/memoryarbiter.hpp>
@@ -36,19 +39,18 @@
 #include <components/rtx/mirror/reading/surfacedescription.hpp>
 #include <components/rtx/mirror/templates/contentsource.hpp>
 #include <components/rtx/prepare/contentpreparation.hpp>
-#include <components/rtx/prepare/filestamps.hpp>
 #include <components/rtx/prepare/preparationmanifest.hpp>
 #include <components/rtx/preprocess/contentpreprocessor.hpp>
 #include <components/rtx/preprocess/passkit/contentpass.hpp>
-#include <components/rtx/preprocess/passkit/stampedrecords.hpp>
 #include <components/testing/bound.hpp>
 #include <components/testing/image.hpp>
 #include <components/testing/util.hpp>
+#include <components/threads/jobprogress.hpp>
 
 namespace Rtx {
 namespace {
 /// Two models, any a test adds, and the stamps of their files, which a test moves.
-class TwoModels final : public ContentSource, public FileStamps {
+class TwoModels final : public ContentSource, public ContentStore::FileStamps {
 public:
     TwoModels() {
         // A normal map both models wear, carrying a chain whose second level is black, so
@@ -64,8 +66,8 @@ public:
         osg::ref_ptr<osg::Geometry> raised = Testing::makeQuad();
         raised->setVertexArray(
             Testing::makePositions(
-                { osg::Vec3f(0.0f, 0.0f, 1.0f), osg::Vec3f(2.0f, 0.0f, 1.0f), osg::Vec3f(2.0f, 2.0f, 1.0f),
-                    osg::Vec3f(0.0f, 2.0f, 1.0f) }
+                { glm::vec3(0.0f, 0.0f, 1.0f), glm::vec3(2.0f, 0.0f, 1.0f), glm::vec3(2.0f, 2.0f, 1.0f),
+                    glm::vec3(0.0f, 2.0f, 1.0f) }
             )
         );
         mB = modelOf(raised, "textures/tx_b.dds");
@@ -102,9 +104,9 @@ public:
         return std::exchange(mLetGo, {});
     }
 
-    std::optional<FileStamp> stampOf(VFS::Path::NormalizedView path) override {
+    std::optional<ContentStore::VfsStamp> stampOf(VFS::Path::NormalizedView path) override {
         const auto found = mStamps.find(std::string(path.value()));
-        return FileStamp{ .mStamp = found != mStamps.end() ? found->second : 1 };
+        return ContentStore::VfsStamp{ .mKey{ .mHash{ found != mStamps.end() ? found->second : 1 } } };
     }
 
     std::map<std::string, std::uint64_t> mStamps;
@@ -145,7 +147,7 @@ struct Prepared {
 
 void awaitDone(ContentPreparation& preparation) {
     const TestingOpenMW::WaitBound bound(TestingOpenMW::sColdPatience);
-    for (Misc::JobProgress progress = preparation.awaitProgress(std::chrono::milliseconds(100)); !progress.isDone();
+    for (Threads::JobProgress progress = preparation.awaitProgress(std::chrono::milliseconds(100)); !progress.isDone();
         progress = preparation.awaitProgress(std::chrono::milliseconds(100))) {
         if (bound.passed()) {
             ADD_FAILURE() << "the preparation was " << progress.mMade << " of " << progress.mCount
@@ -277,7 +279,7 @@ TEST(RtxContentPreparationTest, aModelIsWalkedOnceAndAgainOnlyOnceAFileItReadMov
         << "another list's model stands, by both its entries";
     EXPECT_EQ(prepare(setup, both).mWalked, 0u) << "a switch back walks nothing";
     PreparationSetup monthOn = setup;
-    monthOn.mDay = setup.mDay + sRecordUnnamedDaysMost;
+    monthOn.mDay = setup.mDay + ContentStore::sRecordUnnamedDaysMost;
     prepare(monthOn, { "meshes/a.nif" });
     EXPECT_EQ(PreparationManifest::read(manifest, ContentPreparation::signatureOf(setup)).size(), 3u)
         << "named 30 days ago";

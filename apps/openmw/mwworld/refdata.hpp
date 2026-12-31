@@ -11,7 +11,7 @@
 #include <components/esm/position.hpp>
 #include <components/esm/refid.hpp>
 #include <components/esm3/animationstate.hpp>
-#include <components/misc/worldposition.hpp>
+#include <components/measures/worldposition.hpp>
 
 #include "customdata.hpp"
 
@@ -47,7 +47,7 @@ class RefData {
     /// own.
     ESM::Position mPosition;
     /// Where the reference stands in the world.
-    Misc::WorldPosition mWorldPosition;
+    Measures::WorldPosition mWorldPosition;
     ESM::AnimationState mAnimationState;
     std::unique_ptr<CustomData> mCustomData;
     std::uint32_t mFlags{};
@@ -136,9 +136,9 @@ public:
     const ESM::Position& getPosition() const;
 
     /// A position computed at run time, which the record's is narrowed from.
-    void setWorldPosition(const Misc::WorldPosition& position);
+    void setWorldPosition(const Measures::WorldPosition& position);
 
-    const Misc::WorldPosition& getWorldPosition() const { return mWorldPosition; }
+    const Measures::WorldPosition& getWorldPosition() const { return mWorldPosition; }
 
     /// A rotation alone, which leaves the world position as it is.
     void setRotation(const osg::Vec3f& rotation);

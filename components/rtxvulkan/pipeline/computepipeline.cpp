@@ -8,7 +8,7 @@
 
 #include "shadercode.hpp"
 
-namespace Rtx {
+namespace RtxVulkan {
 Owned<VkPipeline, vkDestroyPipeline> makeComputePipeline(const Device& device, const ComputePipelineSpec& spec) {
     const std::array<std::string_view, 1> modules{ spec.mModule };
     const ShaderCode code(device, modules);
@@ -70,4 +70,4 @@ Owned<VkPipeline, vkDestroyPipeline> makeComputePipeline(
     creation.finish(handle.get());
     return handle;
 }
-} // namespace Rtx
+} // namespace RtxVulkan

@@ -8,7 +8,7 @@
 
 #include "batch.hpp"
 
-namespace Rtx {
+namespace RtxVulkan {
 JoinedBlocks::JoinedBlocks(
     const DeviceMakers makers,
     const std::uint32_t slots,
@@ -69,4 +69,4 @@ VkDeviceSize JoinedBlocks::getBytes() const {
 
     return total;
 }
-} // namespace Rtx
+} // namespace RtxVulkan

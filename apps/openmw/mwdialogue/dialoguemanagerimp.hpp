@@ -10,10 +10,10 @@
 #include <apps/openmw/mwbase/dialoguemanager.hpp>
 #include <apps/openmw/mwscript/compilercontext.hpp>
 #include <apps/openmw/mwworld/ptr.hpp>
+#include <components/common/text/algorithm.hpp>
 #include <components/compiler/streamerrorhandler.hpp>
 #include <components/esm3/loadinfo.hpp>
 #include <components/interpreter/program.hpp>
-#include <components/misc/strings/algorithm.hpp>
 #include <components/translation/translation.hpp>
 
 #include "keywordsearch.hpp"

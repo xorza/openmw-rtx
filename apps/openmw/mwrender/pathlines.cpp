@@ -7,7 +7,7 @@
 #include <osg/Vec4f>
 
 #include <apps/openmw/mwmechanics/pathfinding.hpp>
-#include <components/misc/constants.hpp>
+#include <components/measures/constants.hpp>
 #include <components/nav/debugdraw/navigationcolours.hpp>
 #include <components/sceneutil/util.hpp>
 

@@ -25,11 +25,11 @@ float sunDiscAlpha(const float hour, const TimeOfDaySettings& times) {
     return 1.f;
 }
 
-osg::Vec3f sunDiscPosition(const osg::Vec3f& direction) {
-    osg::Vec3f position = -direction;
+glm::vec3 sunDiscPosition(const glm::vec3& direction) {
+    glm::vec3 position = -direction;
 
     // This is based on the exterior sun orbit and won't make sense for interiors, see WeatherManager::update
-    position.z() = sSunSwing - std::abs(position.x());
+    position.z = sSunSwing - std::abs(position.x);
 
     return position;
 }

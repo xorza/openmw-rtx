@@ -5,6 +5,7 @@
 #include <span>
 #include <vector>
 
+#include <glm/vec3.hpp>
 #include <osg/Vec3f>
 
 #include <components/nav/graph/graphsearch.hpp>
@@ -83,15 +84,15 @@ private:
     GraphSearch mNearest;
 
     std::vector<PolygonRef> mPolygons;
-    std::vector<osg::Vec3f> mCorners;
+    std::vector<glm::vec3> mCorners;
 
     /// `findPath`, with what it found until it failed left in `path`.
     FoundPath search(const osg::Vec3f& halfExtents, const PathRequest& request, std::vector<osg::Vec3f>& path);
 
     /// Adds the corners of the way over `polygons` to `path`, but for the first where that is the last way's end.
     bool addCorners(
-        const osg::Vec3f& from,
-        const osg::Vec3f& to,
+        const glm::vec3& from,
+        const glm::vec3& to,
         std::span<const PolygonRef> polygons,
         std::vector<osg::Vec3f>& path
     );

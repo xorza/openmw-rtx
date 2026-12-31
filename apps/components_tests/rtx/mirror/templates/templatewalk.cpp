@@ -11,6 +11,10 @@
 
 #include <gtest/gtest.h>
 
+#include <glm/ext/matrix_transform.hpp>
+#include <glm/mat4x4.hpp>
+#include <glm/vec3.hpp>
+#include <glm/vec4.hpp>
 #include <osg/Array>
 #include <osg/Drawable>
 #include <osg/FrontFace>
@@ -20,7 +24,7 @@
 #include <osg/Material>
 #include <osg/Matrix>
 #include <osg/MatrixTransform>
-#include <osg/Matrixf>
+#include <osg/Matrixd>
 #include <osg/Node>
 #include <osg/PolygonMode>
 #include <osg/PrimitiveSet>
@@ -34,13 +38,15 @@
 #include <osg/ref_ptr>
 
 #include <apps/components_tests/rtx/support/graph.hpp>
+#include <components/common/containers/runs.hpp>
+#include <components/common/hash/digestwords.hpp>
+#include <components/common/hash/hashstate.hpp>
+#include <components/common/math/math.hpp>
 #include <components/contentstore/store.hpp>
-#include <components/misc/constants.hpp>
-#include <components/misc/digestwords.hpp>
-#include <components/misc/hashstate.hpp>
+#include <components/convert/convert.hpp>
+#include <components/measures/constants.hpp>
 #include <components/nifosg/autotransform.hpp>
 #include <components/nifosg/controller.hpp>
-#include <components/rtx/containers/runs.hpp>
 #include <components/rtx/image/colour.hpp>
 #include <components/rtx/mirror/reading/flipbook.hpp>
 #include <components/rtx/mirror/reading/materialreading.hpp>
@@ -149,26 +155,26 @@ TEST(RtxTemplateWalkTest, aTemplateIsWalkedByTheFrameWalksRulesForWhatStandsStil
     ASSERT_TRUE(model.mParts[0].mMaterial.mDescribed.has_value());
     EXPECT_EQ(model.mParts[0].mMaterial.mDescribed->mDiffuseColour, (EncodedColour{ 0.25f, 0.5f, 0.75f }))
         << "and the root's state set was in force at it";
-    EXPECT_EQ(osg::Vec3f() * model.mParts[0].mLocal, osg::Vec3f(10.0f, 0.0f, 0.0f))
+    EXPECT_EQ(Common::transformPoint(model.mParts[0].mLocal, glm::vec3()), glm::vec3(10.0f, 0.0f, 0.0f))
         << "moved by the transform above it";
-    EXPECT_EQ(model.mParts[0].mRuns.mVertices, (Rtx::Run{ .mOffset = 0, .mCount = 4 }));
+    EXPECT_EQ(model.mParts[0].mRuns.mVertices, (::Run{ .mOffset = 0, .mCount = 4 }));
 
     EXPECT_EQ(model.mParts[1].mDrawable, second.get()) << "the frame the sequence stands on, unstepped";
     ASSERT_EQ(model.chainOf(model.mParts[1]).size(), 1u);
     EXPECT_EQ(model.chainOf(model.mParts[1])[0], rootState) << "nearest last, and the root is all there is";
-    EXPECT_EQ(model.mParts[1].mRuns.mVertices, (Rtx::Run{ .mOffset = 4, .mCount = 4 }));
+    EXPECT_EQ(model.mParts[1].mRuns.mVertices, (::Run{ .mOffset = 4, .mCount = 4 }));
 
     EXPECT_EQ(model.mParts[2].mDrawable, near.get());
     EXPECT_EQ(model.mParts[0].mRuns.mTangents.mCount, 0u);
     EXPECT_EQ(model.mParts[1].mRuns.mTangents.mCount, 0u);
-    EXPECT_EQ(model.mParts[2].mRuns.mTangents, (Rtx::Run{ .mOffset = 0, .mCount = 4 }));
+    EXPECT_EQ(model.mParts[2].mRuns.mTangents, (::Run{ .mOffset = 0, .mCount = 4 }));
     const PackedMesh nearReading = model.readingOf(model.mParts[2]);
     ASSERT_EQ(nearReading.mTangents.size(), 4u);
     for (std::size_t vertex = 0; vertex < 4; ++vertex) {
-        const osg::Vec4f& tangent = (*tangents)[vertex];
+        const glm::vec4 tangent = Convert::toGlm((*tangents)[vertex]);
         EXPECT_EQ(
             nearReading.mTangents[vertex],
-            Shaders::packTangent(osg::Vec3f(tangent.x(), tangent.y(), tangent.z()), tangent.w() < 0.0f)
+            Shaders::packTangent(glm::vec3(tangent.x, tangent.y, tangent.z), tangent.w < 0.0f)
         ) << vertex;
     }
 
@@ -311,21 +317,24 @@ TEST(RtxTemplateWalkTest, aPartUnderABillboardIsReadAsTheTurnsItStandsUnder) {
     const std::span<const PreparedTurn> turns = model.turnsOf(*under.mTurns);
     ASSERT_EQ(turns.size(), 2u);
     EXPECT_EQ(turns[0].mBillboard, outer.get());
-    EXPECT_EQ(turns[0].mAbove, osg::Matrixf::translate(0.0f, 0.0f, 40.0f)) << "the lift, in the template";
+    EXPECT_EQ(turns[0].mAbove, glm::translate(glm::mat4(1.0f), glm::vec3(0.0f, 0.0f, 40.0f)))
+        << "the lift, in the template";
     EXPECT_EQ(turns[1].mBillboard, inner.get());
-    EXPECT_EQ(turns[1].mAbove, osg::Matrixf::translate(0.0f, 5.0f, 0.0f)) << "the step, below the outer";
-    EXPECT_EQ(under.mTurns->mBelow, osg::Matrixf::translate(3.0f, 0.0f, 0.0f)) << "the sheet's own step";
+    EXPECT_EQ(turns[1].mAbove, glm::translate(glm::mat4(1.0f), glm::vec3(0.0f, 5.0f, 0.0f)))
+        << "the step, below the outer";
+    EXPECT_EQ(under.mTurns->mBelow, glm::translate(glm::mat4(1.0f), glm::vec3(3.0f, 0.0f, 0.0f)))
+        << "the sheet's own step";
 
     // As authored: the sheet's origin, 3 along x, 2 up and 5 along y, is (3, 5, 2) under the outer billboard,
     // which turns it a quarter about z to (-5, 3, 2) and stands it 10 along x, under the lift's 40 up: (5, 3,
     // 42). To a float's steps, which the quarter turn's sine and cosine round to.
-    const osg::Vec3f authored = osg::Vec3f() * under.mLocal;
-    EXPECT_NEAR(authored.x(), 5.0f, 1e-5f);
-    EXPECT_NEAR(authored.y(), 3.0f, 1e-5f);
-    EXPECT_NEAR(authored.z(), 42.0f, 1e-5f);
+    const glm::vec3 authored = Common::transformPoint(under.mLocal, glm::vec3());
+    EXPECT_NEAR(authored.x, 5.0f, 1e-5f);
+    EXPECT_NEAR(authored.y, 3.0f, 1e-5f);
+    EXPECT_NEAR(authored.z, 42.0f, 1e-5f);
 
     EXPECT_FALSE(beside.mTurns.has_value()) << "a part under no billboard turns by nothing";
-    EXPECT_EQ(beside.mLocal, osg::Matrixf::translate(0.0f, 0.0f, 40.0f));
+    EXPECT_EQ(beside.mLocal, glm::translate(glm::mat4(1.0f), glm::vec3(0.0f, 0.0f, 40.0f)));
     EXPECT_EQ(model.mTurns.size(), 2u) << "the turned part's two, and none for the part beside";
 }
 
@@ -342,7 +351,7 @@ TEST(RtxTemplateWalkTest, aMeshThisCannotBuildIsLeftOutAndItsModelStands) {
     // **And lines, which the reader refuses for both walks**, where this one dropped them in
     // silence and the frame's said why.
     osg::ref_ptr<osg::Geometry> rope = new osg::Geometry;
-    rope->setVertexArray(makePositions({ osg::Vec3f(0.0f, 0.0f, 0.0f), osg::Vec3f(1.0f, 0.0f, 0.0f) }));
+    rope->setVertexArray(makePositions({ glm::vec3(0.0f, 0.0f, 0.0f), glm::vec3(1.0f, 0.0f, 0.0f) }));
     rope->addPrimitiveSet(new osg::DrawArrays(GL_LINES, 0, 2));
 
     // **And faces a wireframe draws as lines**, the repack's test room's helper cubes, which the frame's walk
@@ -353,9 +362,8 @@ TEST(RtxTemplateWalkTest, aMeshThisCannotBuildIsLeftOutAndItsModelStands) {
     );
     // **And a part whose place in the model is not a number**, which the frame's walk refuses
     // at the top level and this one let through into every placement of it.
-    osg::ref_ptr<osg::MatrixTransform> nowhere = new osg::MatrixTransform(
-        osg::Matrixd::translate(osg::Vec3d(std::numeric_limits<double>::quiet_NaN(), 0.0, 0.0))
-    );
+    osg::ref_ptr<osg::MatrixTransform> nowhere
+        = new osg::MatrixTransform(osg::Matrixd::translate(std::numeric_limits<double>::quiet_NaN(), 0.0, 0.0));
     nowhere->addChild(makeQuad());
 
     ThreadContent content;
@@ -380,7 +388,7 @@ TEST(RtxTemplateWalkTest, aMeshThisCannotBuildIsLeftOutAndItsModelStands) {
         EXPECT_EQ(model.mRefused, why);
         ASSERT_EQ(model.mParts.size(), 1u) << "the model was refused whole";
         EXPECT_EQ(model.mParts[0].mDrawable, kept.get());
-        EXPECT_EQ(model.mParts[0].mRuns.mVertices, (Rtx::Run{ .mOffset = 0, .mCount = 4 }))
+        EXPECT_EQ(model.mParts[0].mRuns.mVertices, (::Run{ .mOffset = 0, .mCount = 4 }))
             << "the refused mesh left arrays behind";
 
         const osg::ref_ptr<osg::Geometry> quad = makeQuad();
@@ -520,13 +528,13 @@ TEST(RtxTemplateWalkTest, aWalksKeysAreItsVersions) {
     ASSERT_FALSE(keys.empty()) << "the walk filed nothing, so this holds nothing";
 
     std::ranges::sort(keys, [](const StoredKey& a, const StoredKey& b) { return a.mKey.mHash < b.mKey.mHash; });
-    Misc::HashState digest;
+    HashState digest;
     for (const StoredKey& key : keys) {
         digest.add(key.mKey.mHash);
         digest.add(static_cast<std::uint32_t>(key.mPass));
     }
     EXPECT_EQ(TemplateWalk::sVersion, 3u);
-    EXPECT_EQ(digest.getWords(), (Misc::DigestWords{ 0xaa8b88f7d9e35441, 0xd180a10ed8f25845 }))
+    EXPECT_EQ(digest.getWords(), (DigestWords{ 0xaa8b88f7d9e35441, 0xd180a10ed8f25845 }))
         << keys.size() << " keys: the walk files other keys, so move `TemplateWalk::sVersion` with this digest";
 }
 } // namespace

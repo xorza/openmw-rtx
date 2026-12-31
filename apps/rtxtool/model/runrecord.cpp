@@ -12,11 +12,11 @@
 #include <utility>
 #include <vector>
 
+#include <components/common/bytes/mebibytes.hpp>
+#include <components/common/language/asserts.hpp>
 #include <components/files/conversion.hpp>
-#include <components/misc/asserts.hpp>
 #include <components/platform/folder.hpp>
 #include <components/platform/process.hpp>
-#include <components/rtx/common/mebibytes.hpp>
 #include <components/rtx/renderer/memoryreport.hpp>
 
 #include "placefigures.hpp"
@@ -68,7 +68,7 @@ std::string describePeaks(const std::vector<BenchPlace>& places) {
         = peakOf(places, [](const BenchPlace& place) { return heldByUse(place.mHeld.mDevice.mUses); })) {
         out += std::format(
             "the device held at most {:.1f} MiB by use, at {}: {}\n",
-            Rtx::mebibytes(heldByUse(peak->mHeld.mDevice.mUses)), peak->mView,
+            Common::mebibytes(heldByUse(peak->mHeld.mDevice.mUses)), peak->mView,
             Rtx::describeUses(peak->mHeld.mDevice.mUses)
         );
     }
@@ -84,7 +84,7 @@ std::string describePeaks(const std::vector<BenchPlace>& places) {
             content.mVertexEnd / 1e6, content.mIndexEnd / 1e6, peak->mView, content.mRestingVertices / 1e6,
             content.mRestingIndices / 1e6, (content.mVertexEnd - content.mVerticesUsed) / 1e6,
             (content.mIndexEnd - content.mIndicesUsed) / 1e6, content.mVertexHoles, content.mIndexHoles,
-            Rtx::mebibytes(content.mGeometryBytes), Rtx::mebibytes(peak->mHeld.mScene.mGeometryBytes)
+            Common::mebibytes(content.mGeometryBytes), Common::mebibytes(peak->mHeld.mScene.mGeometryBytes)
         );
     }
 
@@ -102,8 +102,8 @@ std::string describePeaks(const std::vector<BenchPlace>& places) {
         const Rtx::ReaderMemory& reader = peak->mHeld.mContent.mReader;
         out += std::format(
             "the reader held at most {:.1f} MiB of room for {:.1f} MiB of models, at {}\n",
-            Rtx::mebibytes(readerRoomOf(reader)), Rtx::mebibytes(reader.mLentContentBytes + reader.mFiledContentBytes),
-            peak->mView
+            Common::mebibytes(readerRoomOf(reader)),
+            Common::mebibytes(reader.mLentContentBytes + reader.mFiledContentBytes), peak->mView
         );
     }
 
@@ -128,7 +128,7 @@ void removeEarlier(const std::filesystem::path& earlier) {
 void RunRecord::begin(const SessionRequest& request, const Counters& start) {
     mStart = start;
     mHeader.mSuite = request.mSuite;
-    mHeader.mAsserts = Misc::sAssertsOn;
+    mHeader.mAsserts = Common::sAssertsOn;
     mHeader.mSession = Platform::Process::desktopSession();
     mHeader.mUse = request.mUse;
     mHeader.mIdentity = request.mIdentity;

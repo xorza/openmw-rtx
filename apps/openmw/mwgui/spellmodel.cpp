@@ -13,10 +13,10 @@
 #include <apps/openmw/mwworld/class.hpp>
 #include <apps/openmw/mwworld/esmstore.hpp>
 #include <apps/openmw/mwworld/inventorystore.hpp>
+#include <components/common/text/utf8stream.hpp>
 #include <components/debug/debuglog.hpp>
 #include <components/esm3/loadench.hpp>
 #include <components/esm3/loadmgef.hpp>
-#include <components/misc/utf8stream.hpp>
 
 namespace {
 
@@ -24,7 +24,7 @@ bool sortSpells(const MWGui::Spell& left, const MWGui::Spell& right) {
     if (left.mType != right.mType) {
         return left.mType < right.mType;
     }
-    return Misc::StringUtils::ciLess(left.mName, right.mName);
+    return Common::ciLess(left.mName, right.mName);
 }
 
 } // namespace

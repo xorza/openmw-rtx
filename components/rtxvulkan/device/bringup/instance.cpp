@@ -10,9 +10,9 @@
 #include <utility>
 #include <vector>
 
-#include <components/crashcatcher/crashnote.hpp>
+#include <components/crashcatcher/notes/crashnote.hpp>
 #include <components/debug/debuglog.hpp>
-#include <components/rtx/common/error.hpp>
+#include <components/rtx/base/error.hpp>
 #include <components/rtx/renderer/rendereroptions.hpp>
 
 #include "requirements.hpp"
@@ -22,7 +22,7 @@
 #define VOLK_IMPLEMENTATION
 #include <volk.h>
 
-namespace Rtx {
+namespace RtxVulkan {
 namespace {
 constexpr const char* sValidationLayer = "VK_LAYER_KHRONOS_validation";
 
@@ -75,7 +75,7 @@ std::vector<const char*> surfaceMaintenanceAmong(const std::span<const VkExtensi
     return taken;
 }
 
-LayerAsk askOfLayer(const ValidationOptions& options) {
+LayerAsk askOfLayer(const Rtx::ValidationOptions& options) {
     LayerAsk ask;
 
     // **Synchronization validation and GPU-assisted validation are never loaded together**: the two
@@ -84,17 +84,17 @@ LayerAsk askOfLayer(const ValidationOptions& options) {
     // own arguments at about half the frame rate, and the layer asks not to be run beside the core
     // checks, so neither is a default.
     switch (options.mLevel) {
-        case ValidationLevel::Off:
-        case ValidationLevel::On:
+        case Rtx::ValidationLevel::Off:
+        case Rtx::ValidationLevel::On:
             break;
-        case ValidationLevel::Sync:
+        case Rtx::ValidationLevel::Sync:
             ask.mEnabled = VK_VALIDATION_FEATURE_ENABLE_SYNCHRONIZATION_VALIDATION_EXT;
             // Without this, synchronization validation cannot see a compute shader's accesses at
             // all: with the cascade's barriers taken out, five runs of a doll write five
             // different pictures and the layer reports nothing until this is set.
             ask.mSetting = "syncval_shader_accesses_heuristic";
             break;
-        case ValidationLevel::Gpu:
+        case Rtx::ValidationLevel::Gpu:
             ask.mEnabled = VK_VALIDATION_FEATURE_ENABLE_GPU_ASSISTED_EXT;
             // Hands reads past the end of a buffer to the hardware's robust buffer access rather than
             // GPU-AV's instrumentation, which the layer itself warns is very slow with this many storage
@@ -108,7 +108,7 @@ LayerAsk askOfLayer(const ValidationOptions& options) {
     // **The layer's shader checks**: `spirv-val` over each module with a pipeline's specialization constants put
     // in, and the module against the pipeline. The layer keeps what it checked by a module's code alone, so every
     // tuple of a kernel is checked again at every start, which is what a caller that leaves them out is spared.
-    if (options.mShaders == ShaderValidation::Skipped) {
+    if (options.mShaders == Rtx::ShaderValidation::Skipped) {
         ask.mDisabled = VK_VALIDATION_FEATURE_DISABLE_SHADERS_EXT;
     }
 
@@ -116,7 +116,7 @@ LayerAsk askOfLayer(const ValidationOptions& options) {
 }
 
 Instance::Instance(
-    const ValidationOptions& options,
+    const Rtx::ValidationOptions& options,
     const std::span<const char* const> surfaceExtensions,
     const std::span<const std::string> extraExtensions
 )
@@ -158,7 +158,7 @@ Instance::Instance(
     // Validation reaches us only through the messenger, so without the extension it would run
     // and report nothing — worse than not running at all, because the clean output would read
     // as a pass.
-    const bool wanted = options.mLevel != ValidationLevel::Off;
+    const bool wanted = options.mLevel != Rtx::ValidationLevel::Off;
     const bool validation = wanted && debugUtils && hasLayer(sValidationLayer);
     if (wanted && !validation) {
         const std::string missing = std::string(sValidationLayer) + " or " + VK_EXT_DEBUG_UTILS_EXTENSION_NAME;
@@ -167,7 +167,7 @@ Instance::Instance(
         // nothing, or a gate reads an empty validation log as a clean pass. A build
         // that merely switched the layers on by default still warns.
         if (options.mDemanded) {
-            throw Unsupported("Vulkan validation was asked for and " + missing + " is missing");
+            throw Rtx::Unsupported("Vulkan validation was asked for and " + missing + " is missing");
         }
 
         Log(Debug::Warning) << "Vulkan validation was requested but " << missing << " is missing.";
@@ -282,7 +282,7 @@ Instance::Instance(
     };
     for (const auto& [name, held] : sameForEvery) {
         if (vkGetInstanceProcAddr(mHandle.get(), name) != held) {
-            throw Unsupported(
+            throw Rtx::Unsupported(
                 std::string("the Vulkan loader answers ") + name
                 + " differently for each instance, which this renderer does not support"
             );
@@ -297,7 +297,7 @@ Instance::Instance(
             vkGetInstanceProcAddr(mHandle.get(), "vkDestroyDebugUtilsMessengerEXT")
         );
         if (create == nullptr || destroy == nullptr) {
-            throw Unsupported("the validation layer is loaded but the debug messenger's entry points are missing");
+            throw Rtx::Unsupported("the validation layer is loaded but the debug messenger's entry points are missing");
         }
 
         VkDebugUtilsMessengerEXT messenger = VK_NULL_HANDLE;
@@ -315,10 +315,10 @@ std::uint32_t Instance::getLoaderVersion() {
 std::uint32_t Instance::requireLoader() {
     const std::uint32_t version = getLoaderVersion();
     if (version == 0) {
-        throw Unsupported("there is no Vulkan loader on this system: the graphics driver installs it");
+        throw Rtx::Unsupported("there is no Vulkan loader on this system: the graphics driver installs it");
     }
     if (version < sApiVersion) {
-        throw Unsupported("the Vulkan loader offers " + versionString(version) + ", and this renderer is written "
+        throw Rtx::Unsupported("the Vulkan loader offers " + versionString(version) + ", and this renderer is written "
                 "against " + versionString(sApiVersion));
     }
     return version;
@@ -327,11 +327,11 @@ std::uint32_t Instance::requireLoader() {
 void Instance::requireSurface() {
     requireLoader();
     if (!offers(loaderExtensions(), VK_KHR_SURFACE_EXTENSION_NAME)) {
-        throw Unsupported("no Vulkan driver is installed that presents to a window");
+        throw Rtx::Unsupported("no Vulkan driver is installed that presents to a window");
     }
 }
 
 bool Instance::hasExtension(const std::string_view name) const {
     return std::ranges::find(mExtensions, name) != mExtensions.end();
 }
-} // namespace Rtx
+} // namespace RtxVulkan

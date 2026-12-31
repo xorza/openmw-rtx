@@ -1,6 +1,6 @@
 #include "userhome.hpp"
 
-// `<Windows.h>` and not the tree's `components/misc/windows.hpp`, which takes away the `far` that
+// `<Windows.h>` and not the tree's `windows.hpp`, which takes away the `far` that
 // the shell's `FAR` spells. First, since the shell's headers assume its declarations.
 #include <Windows.h>
 #include <knownfolders.h>

@@ -8,7 +8,7 @@
 #include <format>
 #include <limits>
 
-#include <components/misc/strings/algorithm.hpp>
+#include <components/common/text/algorithm.hpp>
 
 namespace Fx {
 namespace Lexer {
@@ -297,7 +297,7 @@ Token Lexer::scanNumber() {
 
     bool isDefinitelyAFloat = false;
     // GLSL allows floats to end on f/F
-    if (endPtr != mTail && Misc::StringUtils::toLower(*endPtr) == 'f') {
+    if (endPtr != mTail && Common::toLower(*endPtr) == 'f') {
         isDefinitelyAFloat = true;
         ++endPtr;
     }
@@ -310,7 +310,7 @@ Token Lexer::scanNumber() {
         return Literal{ literal };
     }
     // Disallow hex notation (not allowed in GLSL so confusing to partially allow)
-    if (Misc::StringUtils::ciStartsWith(literal, "0x") || Misc::StringUtils::ciStartsWith(literal, "-0x")) {
+    if (Common::ciStartsWith(literal, "0x") || Common::ciStartsWith(literal, "-0x")) {
         return Literal{ literal };
     }
 

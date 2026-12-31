@@ -7,17 +7,17 @@
 
 #include <gtest/gtest.h>
 
+#include <glm/vec4.hpp>
 #include <osg/GL>
 #include <osg/Image>
 #include <osg/Texture2D>
-#include <osg/Vec4f>
 #include <osg/observer_ptr>
 #include <osg/ref_ptr>
 
 #include <apps/components_tests/rtx/support/countingrenderer.hpp>
 #include <components/myguirtx/sharedtexture.hpp>
-#include <components/rtx/renderer/guirenderer.hpp>
-#include <components/rtx/scene/slot.hpp>
+#include <components/rtx/gui/guirenderer.hpp>
+#include <components/rtx/gui/guislot.hpp>
 #include <components/testing/image.hpp>
 
 namespace MyGUIRtx {

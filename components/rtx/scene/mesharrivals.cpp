@@ -7,7 +7,7 @@
 #include <span>
 #include <vector>
 
-#include <components/rtx/containers/scratch.hpp>
+#include <components/common/containers/scratch.hpp>
 
 #include "uvdensity.hpp"
 
@@ -116,7 +116,7 @@ void MeshArrivals::clear() {
     // world brings decide the split and not a guess made here.
     const std::size_t held = getBytes();
     const auto empty = [&]<class T>(std::vector<T>& values) {
-        emptyKeeping(values, held > mKeptBytes ? values.capacity() * mKeptBytes / held : values.capacity());
+        Common::emptyKeeping(values, held > mKeptBytes ? values.capacity() * mKeptBytes / held : values.capacity());
     };
     empty(mPositions);
     empty(mNormals);

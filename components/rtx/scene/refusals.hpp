@@ -8,7 +8,7 @@
 #include <tuple>
 #include <vector>
 
-#include <components/rtx/containers/slots.hpp>
+#include <components/common/containers/slots.hpp>
 
 #include "refusal.hpp"
 

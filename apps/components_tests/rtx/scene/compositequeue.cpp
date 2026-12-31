@@ -8,8 +8,9 @@
 
 #include <apps/components_tests/rtx/support/layers.hpp>
 #include <apps/components_tests/rtx/support/sceneholds.hpp>
-#include <components/rtx/common/index.hpp>
-#include <components/rtx/containers/runs.hpp>
+#include <components/common/containers/rowindex.hpp>
+#include <components/common/containers/runs.hpp>
+#include <components/rtx/base/index.hpp>
 #include <components/rtx/image/textureencoding.hpp>
 #include <components/rtx/scene/compositequeue.hpp>
 #include <components/rtx/scene/material.hpp>
@@ -211,7 +212,7 @@ TEST(RtxCompositeQueueTest, aQueueMadeWithItsRoomClosesOverAnAskReplacedBeforeIt
     // its ask is another: at the same run it is the ask that waits already.
     const std::array held{ Testing::layerOf(sNoRow), Testing::layerOf(sNoRow) };
     for (std::size_t turn = 0; turn < 2; ++turn) {
-        const Rtx::Run before = scene.materials().getRows()[chunks[0]].mLayers;
+        const ::Run before = scene.materials().getRows()[chunks[0]].mLayers;
         Testing::letGoMaterial(scene, chunks[0]);
         ASSERT_EQ(scene.materials().addLayers(held), before);
         ASSERT_EQ(addChunk(scene, paths[6 + turn * 2], paths[7 + turn * 2]), chunks[0])

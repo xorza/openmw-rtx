@@ -9,18 +9,19 @@
 
 #include <gtest/gtest.h>
 
+#include <glm/ext/matrix_transform.hpp>
+#include <glm/mat4x4.hpp>
+#include <glm/vec2.hpp>
+#include <glm/vec3.hpp>
 #include <osg/Math>
-#include <osg/Matrixf>
-#include <osg/Vec2d>
-#include <osg/Vec2f>
-#include <osg/Vec3f>
 
 #include <apps/components_tests/rtx/support/geometry.hpp>
 #include <apps/components_tests/rtx/support/statistics.hpp>
 #include <apps/components_tests/rtx/support/testcamera.hpp>
 #include <apps/components_tests/rtx/support/testtexture.hpp>
 #include <apps/components_tests/rtx/support/wavemoments.hpp>
-#include <components/rtx/common/index.hpp>
+#include <components/common/math/math.hpp>
+#include <components/rtx/base/index.hpp>
 #include <components/rtx/frame/camera.hpp>
 #include <components/rtx/image/texturedata.hpp>
 #include <components/rtx/scene/material.hpp>
@@ -40,13 +41,13 @@
 
 #include "fixture.hpp"
 
-namespace Rtx::Testing {
+namespace RtxVulkan::Testing {
 namespace {
 /// How far a field varies, as a fraction of its own mean: the measure every water pattern here is judged
 /// by, because what a caustic or a shaft is asked to have is structure and not brightness, which a
 /// ratio against a flat sea has already divided out.
 float contrastOf(const std::vector<float>& field) {
-    const float mean = meanOf(field);
+    const float mean = Rtx::Testing::meanOf(field);
 
     float spread = 0.0f;
     for (const float value : field) {
@@ -61,14 +62,14 @@ float contrastOf(const std::vector<float>& field) {
 /// so it carries the slope a mip of that width averaged away, never all of it unless the cone reaches
 /// the coarsest level; this is the shader's own question and not the size of the answer. The lobe is the
 /// cone the roughness those slopes stand for fills, `ggxConeWidth`, as a solid's lobe is.
-float lobeOf(const SeaState& sea, float footprint) {
+float lobeOf(const Rtx::SeaState& sea, float footprint) {
     float unresolved = 0.0f;
-    for (const WaveCascade& cascade : makeWaveCascades(sea)) {
-        unresolved += Testing::lostSlopeOf(cascade, footprint);
+    for (const Rtx::WaveCascade& cascade : Rtx::makeWaveCascades(sea)) {
+        unresolved += Rtx::Testing::lostSlopeOf(cascade, footprint);
     }
 
-    const float roughness = Shaders::slopeRoughness(unresolved);
-    return Shaders::ggxConeWidth(roughness * roughness, Shaders::BOUNCE_SPREAD);
+    const float roughness = Rtx::Shaders::slopeRoughness(unresolved);
+    return Rtx::Shaders::ggxConeWidth(roughness * roughness, Rtx::Shaders::BOUNCE_SPREAD);
 }
 
 /// A shaft is the surface's own lens carried along the ray, and nothing else. `ColumnRun` integrates
@@ -84,18 +85,18 @@ float lobeOf(const SeaState& sea, float footprint) {
 /// caustic is exactly one everywhere, so it renders the closed form, while a real one redistributes
 /// that same light. The pattern is the difference between them and the total is not.
 TEST_F(RtxVisibilityTest, theSunsBeamUnderWaterCarriesTheSurfacesPattern) {
-    SceneIdentities identities;
+    Rtx::SceneIdentities identities;
     constexpr std::uint32_t size = 48;
     constexpr std::size_t count = std::size_t{ size } * size;
 
-    const SceneDesc scene = makeFlooded(identities, 4000.0f, 2000.0f);
+    const Rtx::SceneDesc scene = makeFlooded(identities, 4000.0f, 2000.0f);
 
     // Seven metres under a sun all but overhead, looking all but straight up at it — well
     // inside the share `WATER_SHAFT_FLOOR` asks for, and at a depth a shaft happens at. Twenty
     // metres down there is little pattern left in the water to carry.
-    const auto lookUp = [&](const SeaState& sea) {
-        Shaders::VisibilityConstants camera = Testing::makeCamera(
-            osg::Vec3f(0.0f, -0.05f, -500.0f), osg::Vec3f(0.0f, 0.0f, -490.0f), 60.0f, size, size, 10000.0f
+    const auto lookUp = [&](const Rtx::SeaState& sea) {
+        Rtx::Shaders::VisibilityConstants camera = Rtx::Testing::makeCamera(
+            glm::vec3(0.0f, -0.05f, -500.0f), glm::vec3(0.0f, 0.0f, -490.0f), 60.0f, size, size, 10000.0f
         );
         litThroughWater(camera);
 
@@ -110,8 +111,8 @@ TEST_F(RtxVisibilityTest, theSunsBeamUnderWaterCarriesTheSurfacesPattern) {
         return field;
     };
 
-    const std::vector<float> flat = lookUp(SeaState{ .mSignificantHeight = 0.0f });
-    const std::vector<float> running = lookUp(SeaState{});
+    const std::vector<float> flat = lookUp(Rtx::SeaState{ .mSignificantHeight = 0.0f });
+    const std::vector<float> running = lookUp(Rtx::SeaState{});
 
     std::vector<float> ratio;
     ratio.reserve(count);
@@ -124,7 +125,7 @@ TEST_F(RtxVisibilityTest, theSunsBeamUnderWaterCarriesTheSurfacesPattern) {
     // geometry and leaves the lens alone. A flat sea's own caustic is exactly one everywhere, so the
     // ratio would be a field of ones.
     EXPECT_GT(contrastOf(ratio), 0.03f) << "measured 0.057, where a flat sea gives nought";
-    EXPECT_NEAR(meanOf(ratio), 1.0f, 0.06f) << "measured 0.963: the shaft moves light and makes none";
+    EXPECT_NEAR(Rtx::Testing::meanOf(ratio), 1.0f, 0.06f) << "measured 0.963: the shaft moves light and makes none";
 }
 
 /// A shaft is blocked by what stands over the water, and the gap is where the sun enters. A submerged
@@ -141,21 +142,21 @@ TEST_F(RtxVisibilityTest, theSunsBeamUnderWaterCarriesTheSurfacesPattern) {
 /// 500 units down-sun of itself; the second lid is placed against those two displacements. Nothing
 /// else is in the frame (no bed, a black sky, no ambient, no disc), so the shaft is alone.
 TEST_F(RtxVisibilityTest, aShaftIsBlockedByWhatStandsOverTheWaterWhereTheSunEnters) {
-    SceneIdentities identities;
+    Rtx::SceneIdentities identities;
     constexpr std::uint32_t size = 48;
     constexpr std::size_t count = std::size_t{ size } * size;
     constexpr float eye = 500.0f;
 
     // Straight up from under the surface, which is where the phase function puts the beam.
     // A hair off the vertical, which `makeCamera` insists on.
-    const auto shaft = [&](const std::optional<std::array<osg::Vec3f, 4>>& lid) {
-        SceneDesc scene = makeOpenWater(identities, 4000.0f);
+    const auto shaft = [&](const std::optional<std::array<glm::vec3, 4>>& lid) {
+        Rtx::SceneDesc scene = makeOpenWater(identities, 4000.0f);
         if (lid.has_value()) {
-            addQuad(scene, *lid);
+            Rtx::Testing::addQuad(scene, *lid);
         }
 
-        Shaders::VisibilityConstants camera = Testing::makeCamera(
-            osg::Vec3f(0.0f, -0.05f, -eye), osg::Vec3f(0.0f, 0.0f, -eye + 10.0f), 60.0f, size, size, 10000.0f
+        Rtx::Shaders::VisibilityConstants camera = Rtx::Testing::makeCamera(
+            glm::vec3(0.0f, -0.05f, -eye), glm::vec3(0.0f, 0.0f, -eye + 10.0f), 60.0f, size, size, 10000.0f
         );
         litThroughWater(camera, osg::DegreesToRadians(45.0f));
 
@@ -171,28 +172,28 @@ TEST_F(RtxVisibilityTest, aShaftIsBlockedByWhatStandsOverTheWaterWhereTheSunEnte
 
     // Well clear of the water, and wider than anything the frame reaches.
     constexpr float over = 500.0f;
-    const std::array<osg::Vec3f, 4> everything = sheetAt(4000.0f, over);
+    const std::array<glm::vec3, 4> everything = Rtx::Testing::sheetAt(4000.0f, over);
 
     // A ray leaving the water toward a sun 45 degrees over passes this height 500 units
     // up-sun of where it started, so a lid here shadows the water 500 units down-sun of
     // itself. Up-sun is toward -y: that is where the sun stands, and its light travels +y.
     const auto strip = [](float from, float to) {
-        return std::array<osg::Vec3f, 4>{
-            osg::Vec3f(-4000.0f, from, over),
-            osg::Vec3f(4000.0f, from, over),
-            osg::Vec3f(4000.0f, to, over),
-            osg::Vec3f(-4000.0f, to, over),
+        return std::array<glm::vec3, 4>{
+            glm::vec3(-4000.0f, from, over),
+            glm::vec3(4000.0f, from, over),
+            glm::vec3(4000.0f, to, over),
+            glm::vec3(-4000.0f, to, over),
         };
     };
 
     // Its shadow lands on the water between 320 and 150 units up-sun of the eye's column,
     // which is where the light entered for the deeper half of the march.
-    const std::array<osg::Vec3f, 4> shadowing = strip(-820.0f, -650.0f);
+    const std::array<glm::vec3, 4> shadowing = strip(-820.0f, -650.0f);
 
     // The same strip of water, with the lid over it rather than over its light. Nothing here
     // shadows anything the frame can see, and a shader that looked straight up would find
     // this in the way.
-    const std::array<osg::Vec3f, 4> overhead = strip(-320.0f, -150.0f);
+    const std::array<glm::vec3, 4> overhead = strip(-320.0f, -150.0f);
 
     const float open = shaft(std::nullopt);
     const float covered = shaft(everything);
@@ -232,33 +233,33 @@ TEST_F(RtxVisibilityTest, aShaftIsBlockedByWhatStandsOverTheWaterWhereTheSunEnte
 /// in front of the layer goes out with the rest; in its closed form alone the layer's column would
 /// keep that share of the open frame.
 TEST_F(RtxVisibilityTest, aLayerUnderTheWaterTakesItsColumnsShaftsFromTheMediaStage) {
-    SceneIdentities identities;
+    Rtx::SceneIdentities identities;
     constexpr std::uint32_t size = 48;
     constexpr std::size_t count = std::size_t{ size } * size;
     constexpr float eye = 500.0f;
 
     const auto shaft = [&](bool layered, bool lidded) {
-        SceneDesc scene = makeOpenWater(identities, 4000.0f);
+        Rtx::SceneDesc scene = makeOpenWater(identities, 4000.0f);
         if (lidded) {
-            addQuad(scene, sheetAt(4000.0f, 500.0f));
+            Rtx::Testing::addQuad(scene, Rtx::Testing::sheetAt(4000.0f, 500.0f));
         }
         if (layered) {
             // Wound to face down, toward the eye under it.
-            const std::array<osg::Vec3f, 4> up = sheetAt(4000.0f, -eye / 2.0f);
-            addQuad(
+            const std::array<glm::vec3, 4> up = Rtx::Testing::sheetAt(4000.0f, -eye / 2.0f);
+            Rtx::Testing::addQuad(
                 scene, std::array{ up[3], up[2], up[1], up[0] },
                 scene.addMaterial(
-                    Material{
-                        .mDiffuseColour = osg::Vec3f(0.0f, 0.0f, 0.0f),
+                    Rtx::Material{
+                        .mDiffuseColour = glm::vec3(0.0f, 0.0f, 0.0f),
                         .mOpacity = 0.5f,
-                        .mAlphaMode = AlphaMode::Blend,
+                        .mAlphaMode = Rtx::AlphaMode::Blend,
                     }
                 )
             );
         }
 
-        Shaders::VisibilityConstants camera = Testing::makeCamera(
-            osg::Vec3f(0.0f, -0.05f, -eye), osg::Vec3f(0.0f, 0.0f, -eye + 10.0f), 60.0f, size, size, 10000.0f
+        Rtx::Shaders::VisibilityConstants camera = Rtx::Testing::makeCamera(
+            glm::vec3(0.0f, -0.05f, -eye), glm::vec3(0.0f, 0.0f, -eye + 10.0f), 60.0f, size, size, 10000.0f
         );
         litThroughWater(camera, osg::DegreesToRadians(45.0f));
 
@@ -291,7 +292,7 @@ TEST_F(RtxVisibilityTest, aLayerUnderTheWaterTakesItsColumnsShaftsFromTheMediaSt
 /// cosine and geometry. Looked at from underneath, so no wavy surface stands between the eye and the
 /// bed: from above, what the waves do to the view would be mixed into what they do to the light.
 TEST_F(RtxVisibilityTest, theWavesGatherSunlightOntoTheBedWithoutMakingAnyOfIt) {
-    SceneIdentities identities;
+    Rtx::SceneIdentities identities;
     constexpr std::uint32_t size = 256;
     constexpr std::size_t count = std::size_t{ size } * size;
     constexpr float span = 1080.0f;
@@ -303,18 +304,18 @@ TEST_F(RtxVisibilityTest, theWavesGatherSunlightOntoTheBedWithoutMakingAnyOfIt) 
     // every mean carried about ten per cent of sampling error, five times what the tolerances below
     // allow. The span and pixel count move together so the footprint stays 4.2 units and the level the
     // caustic reads does not move.
-    const auto render = [&](float depth, const SeaState& sea, float seconds) {
-        const SceneDesc scene = makeFlooded(identities, 4000.0f, depth);
+    const auto render = [&](float depth, const Rtx::SeaState& sea, float seconds) {
+        const Rtx::SceneDesc scene = makeFlooded(identities, 4000.0f, depth);
 
-        const osg::Matrixf view = osg::Matrixf::lookAt(
-            osg::Vec3f(0.0f, 0.0f, -1.0f), osg::Vec3f(0.0f, 0.0f, -depth), osg::Vec3f(0.0f, 1.0f, 0.0f)
+        const glm::mat4 view
+            = glm::lookAt(glm::vec3(0.0f, 0.0f, -1.0f), glm::vec3(0.0f, 0.0f, -depth), glm::vec3(0.0f, 1.0f, 0.0f));
+        Rtx::Shaders::VisibilityConstants camera = Rtx::constantsFor(
+            Rtx::makeOrthographicCameraFromView(view, span, span, size, size, 0.5f, 100000.0f).value(),
+            Rtx::SceneOrigin()
         );
-        Shaders::VisibilityConstants camera = constantsFor(
-            makeOrthographicCameraFromView(view, span, span, size, size, 0.5f, 100000.0f).value(), SceneOrigin()
-        );
-        camera.mSkyRamp = Testing::sHemisphereRamp;
+        camera.mSkyRamp = Rtx::Testing::sHemisphereRamp;
         litThroughWater(camera);
-        camera.mWaterTime = splitSeconds(seconds);
+        camera.mWaterTime = Rtx::splitSeconds(seconds);
 
         const Frame image = shoot(scene, {}, camera, size, { .mSea = sea });
 
@@ -335,8 +336,8 @@ TEST_F(RtxVisibilityTest, theWavesGatherSunlightOntoTheBedWithoutMakingAnyOfIt) 
     // still sea is already bright in blue, and red is gone.
     const auto causticField = [&](float depth, float seconds = 0.0f) {
         // The still sea does not move, so one baseline serves whatever the clock says.
-        const std::vector<float> still = render(depth, SeaState{ .mSignificantHeight = 0.0f }, 0.0f);
-        const std::vector<float> running = render(depth, SeaState{}, seconds);
+        const std::vector<float> still = render(depth, Rtx::SeaState{ .mSignificantHeight = 0.0f }, 0.0f);
+        const std::vector<float> running = render(depth, Rtx::SeaState{}, seconds);
 
         std::vector<float> field;
         field.reserve(count);
@@ -350,7 +351,7 @@ TEST_F(RtxVisibilityTest, theWavesGatherSunlightOntoTheBedWithoutMakingAnyOfIt) 
     // Two metres down, where a caustic is at its sharpest.
     const std::vector<float> shallow = causticField(140.0f);
     const auto [dimmest, brightest] = std::ranges::minmax_element(shallow);
-    const float mean = meanOf(shallow);
+    const float mean = Rtx::Testing::meanOf(shallow);
 
     // Measured over this patch: the brightest place on the bed is gathered to 1.32 of what
     // a flat sea would put there and the dimmest thinned to 0.72, so the pattern is bold
@@ -382,8 +383,8 @@ TEST_F(RtxVisibilityTest, theWavesGatherSunlightOntoTheBedWithoutMakingAnyOfIt) 
     // saturates at a metre of depth and the read level keeps coarsening past it, so the estimator's
     // excess runs from 13 per cent at one metre to 32 at twenty, and one curve in the resolved fold
     // follows all of it. The fade moves nothing either way, since it blends toward one.
-    EXPECT_NEAR(meanOf(deeper), 1.0f, 0.02f) << "measured 1.002, six metres down";
-    EXPECT_NEAR(meanOf(deepest), 1.0f, 0.02f) << "and 0.999 at twenty";
+    EXPECT_NEAR(Rtx::Testing::meanOf(deeper), 1.0f, 0.02f) << "measured 1.002, six metres down";
+    EXPECT_NEAR(Rtx::Testing::meanOf(deepest), 1.0f, 0.02f) << "and 0.999 at twenty";
 
     // How bold the pattern is and how fast it moves are the two halves of one choice. The spectrum's
     // short cutoff is a limit in time and not in space: the waves that focus hardest are the shortest,
@@ -458,7 +459,7 @@ TEST_F(RtxVisibilityTest, theWavesGatherSunlightOntoTheBedWithoutMakingAnyOfIt) 
 /// it ten times wider in one. The irradiance is small because nothing here has an exposure stage and
 /// the real thing saturates on sight.
 TEST_F(RtxVisibilityTest, theSunsDiscCarriesItsIrradianceHoweverWideThePixelThatFindsIt) {
-    SceneIdentities identities;
+    Rtx::SceneIdentities identities;
     constexpr std::uint32_t size = 64;
     constexpr float irradiance = 4.0e-5f;
 
@@ -470,18 +471,18 @@ TEST_F(RtxVisibilityTest, theSunsDiscCarriesItsIrradianceHoweverWideThePixelThat
 
     // Looking straight at a sun 45 degrees up, from clear of the only thing in the scene.
     const auto lookAtTheSun = [&](float fov) {
-        Shaders::VisibilityConstants camera = Testing::makeCamera(
-            osg::Vec3f(0.0f, -500.0f, 0.0f), osg::Vec3f(0.0f, -501.0f, 1.0f), fov, size, size, 10000.0f
+        Rtx::Shaders::VisibilityConstants camera = Rtx::Testing::makeCamera(
+            glm::vec3(0.0f, -500.0f, 0.0f), glm::vec3(0.0f, -501.0f, 1.0f), fov, size, size, 10000.0f
         );
-        camera.mSun = Shaders::sunSource(
-            sunStandingAt(osg::DegreesToRadians(45.0f)), osg::Vec3f(irradiance, irradiance, irradiance)
+        camera.mSun = Rtx::Shaders::sunSource(
+            sunStandingAt(osg::DegreesToRadians(45.0f)), glm::vec3(irradiance, irradiance, irradiance)
         );
 
         // **The disc is drawn because there is light, which is one fact and not two.** What
         // it is painted with is still its own colour, and white is the plain noon of it.
-        camera.mSunDiscColour = osg::Vec3f(1.0f, 1.0f, 1.0f);
+        camera.mSunDiscColour = glm::vec3(1.0f, 1.0f, 1.0f);
 
-        const SceneDesc scene = makeWall(identities);
+        const Rtx::SceneDesc scene = makeWall(identities);
         const Frame frame = shoot(scene, {}, camera, size);
 
         // A pixel's solid angle is its side squared at these angles: the frame is two
@@ -500,8 +501,8 @@ TEST_F(RtxVisibilityTest, theSunsDiscCarriesItsIrradianceHoweverWideThePixelThat
     // radius `r` subtends `pi * (2 sin(r / 2))^2`, and the disc's radiance is the sun's
     // irradiance spread over it.
     const auto capRadiance = [&](float spreadAngle) {
-        const float edge = 2.0f * std::sin(0.5f * (Shaders::SUN_ANGULAR_RADIUS + 0.5f * spreadAngle));
-        return irradiance / (0.5f * Shaders::TAU * edge * edge);
+        const float edge = 2.0f * std::sin(0.5f * (Rtx::Shaders::SUN_ANGULAR_RADIUS + 0.5f * spreadAngle));
+        return irradiance / (0.5f * Rtx::Shaders::TAU * edge * edge);
     };
 
     // A byte is worth about 0.006 of a linear value up here, so that is the tolerance.
@@ -533,7 +534,7 @@ TEST_F(RtxVisibilityTest, theSunsDiscCarriesItsIrradianceHoweverWideThePixelThat
 /// it into a road. Far enough out that the cone cannot resolve the waves; water and sky only, so every
 /// byte is the sun off the surface, the refraction ray leaving through the bottom and coming back black.
 TEST_F(RtxVisibilityTest, aRoughSeaSpreadsTheSunIntoARoadAndAFlatOneShowsOneDot) {
-    SceneIdentities identities;
+    Rtx::SceneIdentities identities;
     constexpr std::uint32_t size = 64;
     constexpr float irradiance = 1.0e-3f;
 
@@ -542,25 +543,25 @@ TEST_F(RtxVisibilityTest, aRoughSeaSpreadsTheSunIntoARoadAndAFlatOneShowsOneDot)
         std::size_t mLit;
     };
 
-    const auto road = [&](const SeaState& sea) {
-        const osg::Vec3f eye(0.0f, 0.0f, 6000.0f);
-        const osg::Vec3f at(0.0f, 14000.0f, 0.0f);
+    const auto road = [&](const Rtx::SeaState& sea) {
+        const glm::vec3 eye(0.0f, 0.0f, 6000.0f);
+        const glm::vec3 at(0.0f, 14000.0f, 0.0f);
 
-        Shaders::VisibilityConstants camera = Testing::makeCamera(eye, at, 20.0f, size, size, 1000000.0f);
+        Rtx::Shaders::VisibilityConstants camera = Rtx::Testing::makeCamera(eye, at, 20.0f, size, size, 1000000.0f);
 
         // The sun put exactly where the centre pixel's reflection points, which is the view
         // mirrored in the water's plane and then reversed into a direction of travel. Off
         // the top of the frame by twice the camera's own tilt, so the disc in the sky and
         // the disc in the water are never in the same picture.
-        osg::Vec3f view = at - eye;
-        view.normalize();
-        camera.mSun = Shaders::sunSource(
-            osg::Vec3f(view.x(), view.y(), -view.z()), osg::Vec3f(irradiance, irradiance, irradiance)
+        glm::vec3 view = at - eye;
+        Common::normalizeInPlace(view);
+        camera.mSun = Rtx::Shaders::sunSource(
+            glm::vec3(view.x, view.y, -view.z), glm::vec3(irradiance, irradiance, irradiance)
         );
-        camera.mSunDiscColour = osg::Vec3f(1.0f, 1.0f, 1.0f);
+        camera.mSunDiscColour = glm::vec3(1.0f, 1.0f, 1.0f);
         camera.mWaterLevel = 0.0f;
 
-        const SceneDesc scene = makeOpenWater(identities, 20000.0f);
+        const Rtx::SceneDesc scene = makeOpenWater(identities, 20000.0f);
         const Frame frame = shoot(scene, {}, camera, size, { .mSea = sea });
 
         Road found{ .mPeak = 0, .mLit = 0 };
@@ -572,7 +573,7 @@ TEST_F(RtxVisibilityTest, aRoughSeaSpreadsTheSunIntoARoadAndAFlatOneShowsOneDot)
     };
 
     // A flat sea is a mirror and shows the sun once: four pixels of 4,096, at 202 of 255.
-    const Road still = road(SeaState{ .mSignificantHeight = 0.0f });
+    const Road still = road(Rtx::SeaState{ .mSignificantHeight = 0.0f });
     EXPECT_LT(still.mLit, 20u) << "measured 4 pixels: a mirror shows one dot";
     EXPECT_GT(still.mPeak, 150) << "measured 202: and shows it at full strength";
 
@@ -580,7 +581,7 @@ TEST_F(RtxVisibilityTest, aRoughSeaSpreadsTheSunIntoARoadAndAFlatOneShowsOneDot)
     // at a peak of 23. **Over two hundred times the area at a ninth the strength**, which is
     // a road rather than a spark. The road is as wide as the lobe the lost slopes stand for,
     // `ggxConeWidth` of their roughness, which is the solids' own cone.
-    const Road running = road(SeaState{});
+    const Road running = road(Rtx::SeaState{});
     EXPECT_GT(running.mLit, 500u) << "measured 884 pixels: the sun spread across the water";
     EXPECT_LT(running.mPeak, 60) << "measured 23: and no pixel of it near the mirror's";
 }
@@ -597,34 +598,34 @@ TEST_F(RtxVisibilityTest, aRoughSeaSpreadsTheSunIntoARoadAndAFlatOneShowsOneDot)
 /// sky, and open water with no bed for a turned refraction to land elsewhere on. The water's own march
 /// is jittered, so eight frames are averaged and the two compared within a few bytes.
 TEST_F(RtxVisibilityTest, theSeaRunsTheWayTheWindBlows) {
-    SceneIdentities identities;
+    Rtx::SceneIdentities identities;
     constexpr std::uint32_t size = 64;
     constexpr float across = 2000.0f;
 
-    const auto looking = [&](const osg::Vec2f& heading, std::vector<std::uint8_t>& pixels) {
-        const osg::Matrixf view = osg::Matrixf::lookAt(
-            osg::Vec3f(0.0f, 0.0f, 500.0f), osg::Vec3f(0.0f, 0.0f, 0.0f), osg::Vec3f(0.0f, 1.0f, 0.0f)
-        );
-        Shaders::VisibilityConstants camera = constantsFor(
-            makeOrthographicCameraFromView(view, across, across, size, size, 1.0f, 100000.0f).value(), SceneOrigin()
+    const auto looking = [&](const glm::vec2& heading, std::vector<std::uint8_t>& pixels) {
+        const glm::mat4 view
+            = glm::lookAt(glm::vec3(0.0f, 0.0f, 500.0f), glm::vec3(0.0f, 0.0f, 0.0f), glm::vec3(0.0f, 1.0f, 0.0f));
+        Rtx::Shaders::VisibilityConstants camera = Rtx::constantsFor(
+            Rtx::makeOrthographicCameraFromView(view, across, across, size, size, 1.0f, 100000.0f).value(),
+            Rtx::SceneOrigin()
         );
 
-        camera.mSun = Shaders::sunSource(osg::Vec3f(0.0f, 0.0f, 1.0f), osg::Vec3f(4.0f, 4.0f, 4.0f));
-        camera.mSunDiscColour = osg::Vec3f(1.0f, 1.0f, 1.0f);
-        camera.mSkyHorizon = osg::Vec3f(0.5f, 0.5f, 0.5f);
+        camera.mSun = Rtx::Shaders::sunSource(glm::vec3(0.0f, 0.0f, 1.0f), glm::vec3(4.0f, 4.0f, 4.0f));
+        camera.mSunDiscColour = glm::vec3(1.0f, 1.0f, 1.0f);
+        camera.mSkyHorizon = glm::vec3(0.5f, 0.5f, 0.5f);
         camera.mSkyZenith = camera.mSkyHorizon;
         camera.mWaterLevel = 0.0f;
-        camera.mWaterTime = splitSeconds(3.0);
+        camera.mWaterTime = Rtx::splitSeconds(3.0);
         camera.mSeaHeading = heading;
 
-        const SceneDesc scene = makeOpenWater(identities, 20000.0f);
+        const Rtx::SceneDesc scene = makeOpenWater(identities, 20000.0f);
         pixels = shoot(scene, {}, camera, size, { .mFrames = 8 }).bytes();
     };
 
     std::vector<std::uint8_t> east;
     std::vector<std::uint8_t> north;
-    looking(osg::Vec2f(1.0f, 0.0f), east);
-    looking(osg::Vec2f(0.0f, 1.0f), north);
+    looking(glm::vec2(1.0f, 0.0f), east);
+    looking(glm::vec2(0.0f, 1.0f), north);
 
     // The two are pictures of a running sea and not of a mirror, or a turn would show nothing.
     std::size_t varied = 0;
@@ -662,18 +663,18 @@ TEST_F(RtxVisibilityTest, theSeaRunsTheWayTheWindBlows) {
 /// its turned partner were placed 1e-4 apart, which tipped the second cascade's 8-bit bilinear weight
 /// on the lines where it sat at its rounding point (1.4 per cent on RADV).
 TEST_F(RtxVisibilityTest, aWakesCausticTurnsWithTheSeaItRidesOn) {
-    SceneIdentities identities;
+    Rtx::SceneIdentities identities;
     constexpr std::uint32_t size = 64;
     constexpr float across = 240.0f;
     constexpr float depth = 140.0f;
 
-    const auto looking = [&](const osg::Vec2f& heading) {
-        SceneDesc scene = makeFlooded(identities, 256.0f, depth);
-        const osg::Matrixf view = osg::Matrixf::lookAt(
-            osg::Vec3f(0.0f, 0.0f, -1.0f), osg::Vec3f(0.0f, 0.0f, -depth), osg::Vec3f(0.0f, 1.0f, 0.0f)
-        );
-        Shaders::VisibilityConstants camera = constantsFor(
-            makeOrthographicCameraFromView(view, across, across, size, size, 0.5f, 100000.0f).value(), SceneOrigin()
+    const auto looking = [&](const glm::vec2& heading) {
+        Rtx::SceneDesc scene = makeFlooded(identities, 256.0f, depth);
+        const glm::mat4 view
+            = glm::lookAt(glm::vec3(0.0f, 0.0f, -1.0f), glm::vec3(0.0f, 0.0f, -depth), glm::vec3(0.0f, 1.0f, 0.0f));
+        Rtx::Shaders::VisibilityConstants camera = Rtx::constantsFor(
+            Rtx::makeOrthographicCameraFromView(view, across, across, size, size, 0.5f, 100000.0f).value(),
+            Rtx::SceneOrigin()
         );
         litThroughWater(camera, 0.0f);
         camera.mSeaHeading = heading;
@@ -685,7 +686,7 @@ TEST_F(RtxVisibilityTest, aWakesCausticTurnsWithTheSeaItRidesOn) {
             .mWaterStep = 1.0f / Shaders::RIPPLE_STEP_RATE,
             .mSetScene = false };
         shoot(scene, {}, camera, size, stand);
-        scene.addRipple(RippleImpulse{ .mAt = osg::Vec2d(), .mSize = 12.0f });
+        scene.addRipple(Rtx::RippleImpulse{ .mAt = glm::dvec2(), .mSize = 12.0f });
         const Frame frame = shoot(scene, {}, camera, size, run);
         std::vector<float> green;
         green.reserve(std::size_t{ size } * size);
@@ -695,9 +696,9 @@ TEST_F(RtxVisibilityTest, aWakesCausticTurnsWithTheSeaItRidesOn) {
         return green;
     };
 
-    const std::vector<float> east = looking(osg::Vec2f(1.0f, 0.0f));
-    const std::vector<float> north = looking(osg::Vec2f(0.0f, 1.0f));
-    const float mean = meanOf(east);
+    const std::vector<float> east = looking(glm::vec2(1.0f, 0.0f));
+    const std::vector<float> north = looking(glm::vec2(0.0f, 1.0f));
+    const float mean = Rtx::Testing::meanOf(east);
     ASSERT_GT(mean, 0.0f) << "a bed that shows nothing proves nothing";
 
     float turned = 0.0f;
@@ -728,38 +729,38 @@ TEST_F(RtxVisibilityTest, aWakesCausticTurnsWithTheSeaItRidesOn) {
 /// a flat sea shows spreads into a road. A snowy frame is the plumbing's business and not the
 /// shader's: `mRainOnWater` is nought for snow before the frame is built (`Precipitation::getRainOnWater`).
 TEST_F(RtxVisibilityTest, rainRingsTheWaterUnderTheEyeAndRoughensItFarOff) {
-    SceneIdentities identities;
+    Rtx::SceneIdentities identities;
     constexpr std::uint32_t size = 64;
     constexpr std::size_t pixelCount = std::size_t{ size } * size;
     constexpr float irradiance = 1.0e-3f;
 
     // A flat sea, the eye at `eye` looking at `at`, and either a graded sky with no sun or
     // the road test's sun at the centre pixel's mirror under a black sky.
-    const auto render = [&](const osg::Vec3f& eye, const osg::Vec3f& at, bool sunlit, float rain, float time,
+    const auto render = [&](const glm::vec3& eye, const glm::vec3& at, bool sunlit, float rain, float time,
                             std::vector<std::uint8_t>& pixels) {
-        Shaders::VisibilityConstants camera = Testing::makeCamera(eye, at, 20.0f, size, size, 1000000.0f);
+        Rtx::Shaders::VisibilityConstants camera = Rtx::Testing::makeCamera(eye, at, 20.0f, size, size, 1000000.0f);
 
         if (sunlit) {
-            osg::Vec3f view = at - eye;
-            view.normalize();
-            camera.mSun = Shaders::sunSource(
-                osg::Vec3f(view.x(), view.y(), -view.z()), osg::Vec3f(irradiance, irradiance, irradiance)
+            glm::vec3 view = at - eye;
+            Common::normalizeInPlace(view);
+            camera.mSun = Rtx::Shaders::sunSource(
+                glm::vec3(view.x, view.y, -view.z), glm::vec3(irradiance, irradiance, irradiance)
             );
-            camera.mSunDiscColour = osg::Vec3f(1.0f, 1.0f, 1.0f);
-            camera.mSkyHorizon = osg::Vec3f();
-            camera.mSkyZenith = osg::Vec3f();
+            camera.mSunDiscColour = glm::vec3(1.0f, 1.0f, 1.0f);
+            camera.mSkyHorizon = glm::vec3();
+            camera.mSkyZenith = glm::vec3();
         } else {
-            camera.mSun.mIrradiance = osg::Vec3f();
-            camera.mSkyHorizon = osg::Vec3f(0.1f, 0.1f, 0.1f);
-            camera.mSkyZenith = osg::Vec3f(0.9f, 0.9f, 0.9f);
+            camera.mSun.mIrradiance = glm::vec3();
+            camera.mSkyHorizon = glm::vec3(0.1f, 0.1f, 0.1f);
+            camera.mSkyZenith = glm::vec3(0.9f, 0.9f, 0.9f);
         }
 
         camera.mWaterLevel = 0.0f;
         camera.mRainOnWater = rain;
-        camera.mWaterTime = splitSeconds(time);
+        camera.mWaterTime = Rtx::splitSeconds(time);
 
-        const SceneDesc scene = makeOpenWater(identities, 20000.0f);
-        pixels = shoot(scene, {}, camera, size, { .mSea = SeaState{ .mSignificantHeight = 0.0f } }).bytes();
+        const Rtx::SceneDesc scene = makeOpenWater(identities, 20000.0f);
+        pixels = shoot(scene, {}, camera, size, { .mSea = Rtx::SeaState{ .mSignificantHeight = 0.0f } }).bytes();
     };
 
     const auto differing = [](const std::vector<std::uint8_t>& a, const std::vector<std::uint8_t>& b) {
@@ -770,8 +771,8 @@ TEST_F(RtxVisibilityTest, rainRingsTheWaterUnderTheEyeAndRoughensItFarOff) {
         return count;
     };
 
-    const osg::Vec3f near(0.0f, 0.0f, 40.0f);
-    const osg::Vec3f nearAt(0.0f, 100.0f, 0.0f);
+    const glm::vec3 near(0.0f, 0.0f, 40.0f);
+    const glm::vec3 nearAt(0.0f, 100.0f, 0.0f);
 
     std::vector<std::uint8_t> dry;
     std::vector<std::uint8_t> dryLater;
@@ -786,8 +787,8 @@ TEST_F(RtxVisibilityTest, rainRingsTheWaterUnderTheEyeAndRoughensItFarOff) {
     EXPECT_GT(differing(raining, dry), pixelCount / 20) << "the rings tilt the sky's reflection";
     EXPECT_GT(differing(rainingLater, raining), pixelCount / 20) << "a fifth of a second on, elsewhere";
 
-    const osg::Vec3f far(0.0f, 0.0f, 6000.0f);
-    const osg::Vec3f farAt(0.0f, 14000.0f, 0.0f);
+    const glm::vec3 far(0.0f, 0.0f, 6000.0f);
+    const glm::vec3 farAt(0.0f, 14000.0f, 0.0f);
 
     const auto lit = [](const std::vector<std::uint8_t>& pixels) {
         std::size_t count = 0;
@@ -817,7 +818,7 @@ TEST_F(RtxVisibilityTest, rainRingsTheWaterUnderTheEyeAndRoughensItFarOff) {
 /// spectrum's variance is still carried as roughness, leaving the cone's width as the only difference
 /// from a still sea, and a ladder of mips on the bed to read it off.
 TEST_F(RtxVisibilityTest, waterTooFineToResolveWidensTheConeItRefractsThrough) {
-    SceneIdentities identities;
+    Rtx::SceneIdentities identities;
     constexpr std::uint32_t size = 64;
     constexpr float height = 12000.0f;
     constexpr float depth = 1500.0f;
@@ -827,13 +828,13 @@ TEST_F(RtxVisibilityTest, waterTooFineToResolveWidensTheConeItRefractsThrough) {
     // leaves a pixel of margin at each edge — no cone in the patch straddles the rim.
     constexpr std::uint32_t across = 5;
 
-    TestTexture ladder;
-    paintMipLadder(ladder);
-    const std::span<const TextureData> textures(&ladder.mData, 1);
+    Rtx::Testing::TestTexture ladder;
+    Rtx::Testing::paintMipLadder(ladder);
+    const std::span<const Rtx::TextureData> textures(&ladder.mData, 1);
 
     // A fifth of a degree off the vertical, which is the least `makeCamera` will take.
-    Shaders::VisibilityConstants camera = Testing::makeCamera(
-        osg::Vec3f(0.0f, -50.0f, height), osg::Vec3f(0.0f, 0.0f, -depth), 20.0f, size, size, 100000.0f
+    Rtx::Shaders::VisibilityConstants camera = Rtx::Testing::makeCamera(
+        glm::vec3(0.0f, -50.0f, height), glm::vec3(0.0f, 0.0f, -depth), 20.0f, size, size, 100000.0f
     );
     camera.mWaterLevel = 0.0f;
 
@@ -848,27 +849,32 @@ TEST_F(RtxVisibilityTest, waterTooFineToResolveWidensTheConeItRefractsThrough) {
     // not the byte: one byte of the display curve is 0.08 of a mip level here, four times the tolerance
     // below. The mean of the cones rather than of their levels, because a level is a logarithm and what
     // the prediction below names is a width.
-    const auto coneOver = [&](const SeaState& sea) {
-        SceneDesc scene = makeOpenWater(identities, 4000.0f);
+    const auto coneOver = [&](const Rtx::SeaState& sea) {
+        Rtx::SceneDesc scene = makeOpenWater(identities, 4000.0f);
 
-        const MeshIndex bed = Testing::addMesh(
-            scene, MeshArrays{ .mPositions = sheetAt(500.0f, -depth), .mTexCoords = sQuadUv, .mIndices = sQuadIndices }
+        const Rtx::MeshIndex bed = Rtx::Testing::addMesh(
+            scene,
+            Rtx::MeshArrays{ .mPositions = Rtx::Testing::sheetAt(500.0f, -depth),
+                .mTexCoords = Rtx::Testing::sQuadUv,
+                .mIndices = Rtx::Testing::sQuadIndices }
         );
-        const MaterialIndex glow
-            = scene.addMaterial(Material{ .mEmissive = scene.textures().add(VFS::Path::NormalizedView("ladder.dds")) });
-        scene.addInstance(MeshInstance{ .mMesh = bed, .mMaterial = glow });
+        const Rtx::MaterialIndex glow = scene.addMaterial(
+            Rtx::Material{ .mEmissive = scene.textures().add(VFS::Path::NormalizedView("ladder.dds")) }
+        );
+        scene.addInstance(Rtx::MeshInstance{ .mMesh = bed, .mMaterial = glow });
 
         const Frame frame = shoot(scene, textures, camera, size, { .mSea = sea });
 
         // Back out everything between the texture and the radiance: what the eye sees a glow at, the
         // water the glow crossed on its way up, and the two per cent the surface reflected.
         const float carried
-            = shownWhite() * std::exp(-Shaders::WATER_EXTINCTION[1] * depth) * (1.0f - Shaders::WATER_F0);
+            = shownWhite() * std::exp(-Rtx::Shaders::WATER_EXTINCTION[1] * depth) * (1.0f - Rtx::Shaders::WATER_F0);
 
         float total = 0.0f;
         for (std::uint32_t y = size / 2 - across; y <= size / 2 + across; ++y) {
             for (std::uint32_t x = size / 2 - across; x <= size / 2 + across; ++x) {
-                total += std::exp2(ladderLevel(frame.at((std::size_t{ y } * size + x) * 4 + 1) / carried));
+                total
+                    += std::exp2(Rtx::Testing::ladderLevel(frame.at((std::size_t{ y } * size + x) * 4 + 1) / carried));
             }
         }
 
@@ -885,12 +891,12 @@ TEST_F(RtxVisibilityTest, waterTooFineToResolveWidensTheConeItRefractsThrough) {
     const float footprint = camera.mEyes.mWorld.mSpreadAngle * height;
 
     const auto coneAtBed = [&](float lobe) {
-        const float bent = Shaders::refractedConeWidth(lobe, Shaders::WATER_IOR, false);
+        const float bent = Rtx::Shaders::refractedConeWidth(lobe, Rtx::Shaders::WATER_IOR, false);
         return footprint + (camera.mEyes.mWorld.mSpreadAngle + bent) * depth;
     };
 
-    const SeaState fine{ .mSignificantHeight = 3.0f, .mPeakWavelength = 64.0f };
-    const float still = coneOver(SeaState{ .mSignificantHeight = 0.0f });
+    const Rtx::SeaState fine{ .mSignificantHeight = 3.0f, .mPeakWavelength = 64.0f };
+    const float still = coneOver(Rtx::SeaState{ .mSignificantHeight = 0.0f });
     const float ruffled = coneOver(fine);
 
     // The ladder has seven levels and the readout is only meaningful off both ends of it.
@@ -916,4 +922,4 @@ TEST_F(RtxVisibilityTest, waterTooFineToResolveWidensTheConeItRefractsThrough) {
         << "the cone widened by the lobe the sea's lost slopes stand for";
 }
 } // namespace
-} // namespace Rtx::Testing
+} // namespace RtxVulkan::Testing

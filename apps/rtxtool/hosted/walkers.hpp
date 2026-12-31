@@ -6,7 +6,7 @@
 #include <string>
 #include <vector>
 
-#include <osg/Vec3f>
+#include <glm/vec3.hpp>
 
 #include <apps/openmw/mwmechanics/pathfinding.hpp>
 #include <apps/openmw/mwworld/ptr.hpp>
@@ -38,16 +38,16 @@ public:
 private:
     /// What the middle of the picture looks at: a place, and the actor there if any.
     struct Aimed {
-        osg::Vec3f mPlace;
+        glm::vec3 mPlace;
         MWWorld::Ptr mActor;
     };
 
     static std::optional<Aimed> aim();
 
     /// Stands the walker of `size` at `place` in place of the one before, or none where the content has none.
-    void stand(WalkerSize size, const osg::Vec3f& place);
+    void stand(WalkerSize size, const glm::vec3& place);
 
-    void send(WalkerSize size, const osg::Vec3f& goal, const Place& standing);
+    void send(WalkerSize size, const glm::vec3& goal, const Place& standing);
 
     WalkerChoice mChoice;
     std::array<std::optional<Walker>, sWalkerSizeCount> mWalkers;

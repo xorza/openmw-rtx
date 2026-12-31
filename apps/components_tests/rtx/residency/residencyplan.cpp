@@ -8,11 +8,12 @@
 
 #include <gtest/gtest.h>
 
-#include <components/rtx/common/holdtier.hpp>
-#include <components/rtx/common/index.hpp>
-#include <components/rtx/containers/rowspan.hpp>
-#include <components/rtx/containers/slotledger.hpp>
+#include <components/common/containers/rowindex.hpp>
+#include <components/common/containers/rowspan.hpp>
+#include <components/rtx/base/holdtier.hpp>
+#include <components/rtx/base/index.hpp>
 #include <components/rtx/residency/residencyplan.hpp>
+#include <components/rtx/residency/slotledger.hpp>
 
 namespace Rtx {
 namespace {

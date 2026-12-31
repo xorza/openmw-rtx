@@ -20,7 +20,7 @@ struct AiWander;
 }
 } // namespace ESM
 
-namespace Misc {
+namespace ESM {
 class CoordinateConverter;
 }
 
@@ -188,7 +188,7 @@ private:
         const ESM::Pathgrid* pathGrid,
         std::size_t pointIndex,
         AiWanderStorage& storage,
-        const Misc::CoordinateConverter& converter
+        const ESM::CoordinateConverter& converter
     );
 
     void addPositionBetweenPathgridPoints(

@@ -5,8 +5,8 @@
 #include <span>
 #include <vector>
 
+#include <components/common/language/result.hpp>
 #include <components/contentstore/key.hpp>
-#include <components/misc/result.hpp>
 #include <components/nav/tile/agentvoxels.hpp>
 #include <components/nav/tile/tilegeometry.hpp>
 #include <components/platform/wholefile.hpp>

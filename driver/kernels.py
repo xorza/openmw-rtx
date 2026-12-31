@@ -1,7 +1,7 @@
 """`omw [flavour] kernels [--against=<file>]`: one digest per shader and tuple of its constants, the exact answer to
 "does this change move a frame" asked of the shaders, not of a run the driver compiles. Each module is specialized to
 every tuple (`domains`), optimized, stripped and digested by `openmw-rtx-build digest`, which names ids by what they
-are (`Rtx::digestProgram`); with `--against`, the tuples that moved are named and the status says whether any did.
+are (`RtxVulkan::digestProgram`); with `--against`, the tuples that moved are named and the status says whether any did.
 
 **The spec-constant operations are folded before `-O`**, which holds no pass that folds `!HAS_MAPS`. Float
 arithmetic marked `NoContraction` stays unfolded, which can only make a tuple move that did not.

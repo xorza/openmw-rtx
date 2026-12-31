@@ -12,8 +12,8 @@
 #include <utility>
 #include <vector>
 
-#include <components/rtx/common/holdtier.hpp>
-#include <components/rtx/common/index.hpp>
+#include <components/common/containers/rowindex.hpp>
+#include <components/rtx/base/holdtier.hpp>
 #include <components/rtx/mirror/templates/modelmaterials.hpp>
 #include <components/rtx/mirror/templates/templatewalk.hpp>
 #include <components/rtx/mirror/walk/materialresolver.hpp>

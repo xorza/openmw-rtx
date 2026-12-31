@@ -4,9 +4,9 @@
 #include <optional>
 
 #include <components/rtx/mirror/cells/read/cellgrid.hpp>
-#include <components/rtx/options/upscale.hpp>
 #include <components/rtx/renderer/verticalsync.hpp>
 #include <components/settings/categories.hpp>
+#include <components/upscaling/upscaling.hpp>
 
 namespace Rtx {
 class Renderer;
@@ -20,7 +20,7 @@ struct RtxSettings;
 class FrameSettings {
 public:
     /// @param upscale what the run upscales by until the menu moves it.
-    explicit FrameSettings(Rtx::Upscale upscale)
+    explicit FrameSettings(Upscaling::Upscale upscale)
         : mUpscale(upscale) {}
 
     /// Takes what `changed` names off `settings`, and says it in the log.
@@ -32,7 +32,7 @@ public:
     [[nodiscard]] std::optional<Rtx::LandReach> take(
         const Settings::CategorySettingVector& changed,
         const RtxSettings& settings,
-        Rtx::UpscalerChoice standing
+        Upscaling::UpscalerChoice standing
     );
 
     void setVerticalSync(Rtx::VerticalSync mode) { mPending.mVerticalSync = mode; }
@@ -41,7 +41,7 @@ public:
     /// since the last call, once.
     ///
     /// @param stopUpscale what the run's stop upscales by in place of the settings (`RtxRun::getUpscale`).
-    void apply(Rtx::Renderer& renderer, std::optional<Rtx::Upscale> stopUpscale);
+    void apply(Rtx::Renderer& renderer, std::optional<Upscaling::Upscale> stopUpscale);
 
 private:
     struct Pending {
@@ -53,7 +53,7 @@ private:
         std::optional<Rtx::VerticalSync> mVerticalSync;
     };
 
-    Rtx::Upscale mUpscale;
+    Upscaling::Upscale mUpscale;
     Pending mPending;
 };
 } // namespace MWRender

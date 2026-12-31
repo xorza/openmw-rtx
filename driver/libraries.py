@@ -22,10 +22,10 @@ class Library:
 
 
 def graph(text: str) -> dict[str, Library]:
-    """`libraries.txt` by target: `target;folder;archive;dependency…` a line."""
+    """`libraries.txt` by target: `target;folder;owner;archive;dependency…` a line."""
     libraries = {}
     for line in text.splitlines():
-        target, _, archive, *depends = line.split(";")
+        target, _, _, archive, *depends = line.split(";")
         libraries[target] = Library(archive, tuple(depends))
     return libraries
 

@@ -1,6 +1,6 @@
 #pragma once
 
-#include <components/rtx/containers/runs.hpp>
+#include <components/common/containers/runs.hpp>
 #include <components/rtx/shaders/scene.h>
 
 namespace Rtx {

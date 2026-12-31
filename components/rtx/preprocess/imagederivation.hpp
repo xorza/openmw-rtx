@@ -5,7 +5,7 @@
 
 #include <osg/ref_ptr>
 
-#include <components/rtx/containers/leasedpool.hpp>
+#include <components/common/containers/leasedpool.hpp>
 #include <components/rtx/preprocess/passkit/contentstats.hpp>
 #include <components/rtx/preprocess/passkit/headerderived.hpp>
 

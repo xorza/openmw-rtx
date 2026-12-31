@@ -12,8 +12,8 @@
 
 #include <vulkan/vulkan_core.h>
 
-#include <components/rtx/common/index.hpp>
-#include <components/rtx/containers/slots.hpp>
+#include <components/common/containers/rowindex.hpp>
+#include <components/common/containers/slots.hpp>
 #include <components/rtxvulkan/device/lifetime/timeline.hpp>
 #include <components/rtxvulkan/device/memory/buffer.hpp>
 
@@ -24,7 +24,7 @@
 #include "growablebuffer.hpp"
 #include "uploads.hpp"
 
-namespace Rtx {
+namespace RtxVulkan {
 /// One host-side table and one device copy of it per frame in flight. A copy is behind because
 /// something wrote a row, and for no other reason: `write` marks the row owed by every copy and `sync`
 /// pays one copy's debt, in one place, where a debt derived from the scene's change lists replayed at
@@ -287,4 +287,4 @@ private:
     /// "everything" here to owe. Cleared and refilled, never freed.
     PerSlot<SlotSet<I>> mOwed;
 };
-} // namespace Rtx
+} // namespace RtxVulkan

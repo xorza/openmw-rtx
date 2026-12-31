@@ -6,7 +6,7 @@
 #include <osg/Vec2f>
 #include <osg/ref_ptr>
 
-#include <components/misc/constants.hpp>
+#include <components/measures/constants.hpp>
 #include <components/sceneutil/waterutil.hpp>
 
 namespace MWRender {

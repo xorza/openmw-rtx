@@ -5,7 +5,7 @@
 #include <components/rtx/shaders/camera.h>
 #include <components/rtxvulkan/device/memory/image.hpp>
 
-namespace Rtx {
+namespace RtxVulkan {
 /// Everything one reconstruction reads. Every image is created with `VK_IMAGE_USAGE_SAMPLED_BIT`,
 /// since an upscaler samples all of them.
 struct UpscaleInputs {
@@ -38,10 +38,10 @@ struct UpscaleInputs {
     const Image& mMasks;
 
     /// The two eyes the trace sampled through, jitter and all.
-    Shaders::Eyes mEyes;
+    Rtx::Shaders::Eyes mEyes;
 
     /// Where inside its pixel the previous frame sampled: `VisibilityConstants::mPreviousJitter`.
-    Shaders::vec2 mPreviousJitter;
+    Rtx::Shaders::vec2 mPreviousJitter;
 
     /// `VisibilityConstants::mFrame`, which says how the channels' fields lie.
     std::uint32_t mFrame = 0;
@@ -52,4 +52,4 @@ struct UpscaleInputs {
     /// How long since the previous frame, in seconds, or nought where there was none.
     float mSeconds = 0.0f;
 };
-} // namespace Rtx
+} // namespace RtxVulkan

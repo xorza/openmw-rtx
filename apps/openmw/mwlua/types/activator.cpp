@@ -1,5 +1,5 @@
 #include <components/esm3/loadacti.hpp>
-#include <components/misc/resourcehelpers.hpp>
+#include <components/resource/resourcehelpers.hpp>
 
 #include "types.hpp"
 #include "usertypeutil.hpp"
@@ -32,7 +32,7 @@ ESM::Activator tableToActivator(const sol::table& rec) {
         activator.mName = rec["name"];
     }
     if (rec["model"] != sol::nil) {
-        activator.mModel = Misc::ResourceHelpers::meshPathForESM3(rec["model"].get<std::string_view>());
+        activator.mModel = Resource::meshPathForESM3(rec["model"].get<std::string_view>());
     }
     if (rec["mwscript"] != sol::nil) {
         std::string_view scriptId = rec["mwscript"].get<std::string_view>();

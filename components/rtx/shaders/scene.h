@@ -25,7 +25,7 @@ const uint NO_TEXTURE = 0xFFFFFFFFu;
 /// On the device and not in the rows, because the backend decides as textures come and go.
 const uint TEXTURE_STANDS_IN = 0x80000000u;
 
-/// Where a slot's texel word holds the wrap its file states (`Rtx::TextureWrap`): the two bits
+/// Where a slot's texel word holds the wrap its file states (`Pixels::TextureWrap`): the two bits
 /// under `TEXTURE_STANDS_IN`, in the word a level's read already loads for `coneLod`.
 const uint TEXTURE_WRAP_SHIFT = 29u;
 
@@ -65,7 +65,7 @@ const uint GROUND_COMPOSITE_EXTENT = 512u;
 /// holds a device address into it. A shader resolves an id with `id / BLOCK` and `id % BLOCK`.
 /// **Bounded below by the largest run one mesh can ask for**, as a run may not straddle a block;
 /// a 65×65 terrain chunk leaves four orders of headroom. The tail of a block too short for the
-/// next run is handed out again by `Rtx::RunAllocator`. Three megabytes of positions a block.
+/// next run is handed out again by `RunAllocator`. Three megabytes of positions a block.
 const uint VERTEX_BLOCK = 256u * 1024u;
 
 /// The block a deforming mesh's normals and tangents start at among the ids a frame slot's tables
@@ -569,7 +569,7 @@ const float TANGENT_STEP = 1.0f / float(TANGENT_STEPS);
 /// A vertex's colour in linear light: red and green as two half floats in one word, low half
 /// first as `packHalf2x16` lays them, and blue in the low half of the other. **Halves**: a third
 /// of the bytes every hit reads, and unlike normalized words they hold a content file's colour
-/// past one, to eleven bits. `Rtx::MeshTable` packs it (`Rtx::toHalf`).
+/// past one, to eleven bits. `Rtx::MeshTable` packs it (`Common::toHalf`).
 struct GpuVertexColour {
     uint mRedGreen;
     uint mBlue;

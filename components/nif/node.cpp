@@ -6,8 +6,8 @@
 
 #include <BulletCollision/CollisionShapes/btTriangleMesh.h>
 
-#include <components/misc/convert.hpp>
-#include <components/misc/strings/algorithm.hpp>
+#include <components/common/text/algorithm.hpp>
+#include <components/convert/convert.hpp>
 #include <components/resource/bulletshape.hpp>
 
 #include "data.hpp"
@@ -22,7 +22,7 @@ void triBasedGeomToBtTriangleMesh(btTriangleMesh& mesh, const Nif::NiTriBasedGeo
     const std::vector<osg::Vec3f>& vertices = data.mVertices;
     mesh.preallocateVertices(static_cast<std::int32_t>(vertices.size()));
     for (const osg::Vec3f& vertex : vertices) {
-        mesh.findOrAddVertex(Misc::Convert::toBullet(vertex), false);
+        mesh.findOrAddVertex(Convert::toBullet(vertex), false);
     }
 
     mesh.preallocateIndices(static_cast<std::int32_t>(data.mNumTriangles) * 3);
@@ -37,9 +37,9 @@ void bsVertDataToBtTriangleMesh(
     // FIXME: copying vertices/indices individually is unreasonable
     mesh.preallocateVertices(static_cast<std::int32_t>(data.size()));
     for (const auto& elem : data) {
-        const osg::Vec3f vertex = fullPrecision ? Misc::Convert::makeOsgVec3f(elem.mVertex.ptr())
-                                                : Misc::Convert::makeOsgVec3f(elem.mHalfVertex.data());
-        mesh.findOrAddVertex(Misc::Convert::toBullet(vertex), false);
+        const osg::Vec3f vertex = fullPrecision ? Convert::makeOsgVec3f(elem.mVertex.ptr())
+                                                : Convert::makeOsgVec3f(elem.mHalfVertex.data());
+        mesh.findOrAddVertex(Convert::toBullet(vertex), false);
     }
     mesh.preallocateIndices(numIndices);
 }
@@ -194,7 +194,7 @@ void NiNode::read(NIFStream* nif) {
     // FIXME: if node 0 is *not* the only root node, this must not happen.
     // FIXME: doing this here is awful.
     // We want to do this on world scene graph level rather than local scene graph level.
-    if (mRecordIndex == 0 && !Misc::StringUtils::ciEqual(mName, "bip01")) {
+    if (mRecordIndex == 0 && !Common::ciEqual(mName, "bip01")) {
         mTransform = Nif::NiTransform::getIdentity();
     }
 }

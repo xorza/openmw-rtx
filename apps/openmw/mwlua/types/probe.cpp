@@ -1,5 +1,5 @@
 #include <components/esm3/loadprob.hpp>
-#include <components/misc/resourcehelpers.hpp>
+#include <components/resource/resourcehelpers.hpp>
 
 #include "types.hpp"
 #include "usertypeutil.hpp"
@@ -36,7 +36,7 @@ ESM::Probe tableToProbe(const sol::table& rec) {
         probe.mName = rec["name"];
     }
     if (rec["model"] != sol::nil) {
-        probe.mModel = Misc::ResourceHelpers::meshPathForESM3(rec["model"].get<std::string_view>());
+        probe.mModel = Resource::meshPathForESM3(rec["model"].get<std::string_view>());
     }
     if (rec["mwscript"] != sol::nil) {
         std::string_view scriptId = rec["mwscript"].get<std::string_view>();
@@ -52,10 +52,10 @@ ESM::Probe tableToProbe(const sol::table& rec) {
         probe.mData.mValue = rec["value"];
     }
     if (rec["weight"] != sol::nil) {
-        probe.mData.mWeight = rec["weight"].get<Misc::FiniteFloat>();
+        probe.mData.mWeight = rec["weight"].get<LuaUtil::FiniteFloat>();
     }
     if (rec["quality"] != sol::nil) {
-        probe.mData.mQuality = rec["quality"].get<Misc::FiniteFloat>();
+        probe.mData.mQuality = rec["quality"].get<LuaUtil::FiniteFloat>();
     }
     return probe;
 }

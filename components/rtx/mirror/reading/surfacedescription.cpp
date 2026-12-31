@@ -16,8 +16,9 @@ bool clamps(const osg::Texture::WrapMode mode) {
 
 TextureUse textureUseOf(const osg::Texture& texture) {
     return TextureUse{ .mImage = texture.getImage(0),
-        .mWrap
-        = textureWrapOf(clamps(texture.getWrap(osg::Texture::WRAP_S)), clamps(texture.getWrap(osg::Texture::WRAP_T))) };
+        .mWrap = Pixels::textureWrapOf(
+            clamps(texture.getWrap(osg::Texture::WRAP_S)), clamps(texture.getWrap(osg::Texture::WRAP_T))
+        ) };
 }
 
 void SurfaceDescription::setTexture(SurfaceMap map, const osg::Texture* texture) {

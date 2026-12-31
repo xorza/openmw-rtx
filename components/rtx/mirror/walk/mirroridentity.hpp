@@ -10,9 +10,9 @@
 
 #include <osg/ref_ptr>
 
-#include <components/rtx/common/index.hpp>
-#include <components/rtx/common/maproom.hpp>
-#include <components/rtx/containers/steadymap.hpp>
+#include <components/common/containers/maproom.hpp>
+#include <components/common/containers/rowindex.hpp>
+#include <components/common/containers/steadymap.hpp>
 #include <components/rtx/mirror/reading/mirrorpass.hpp>
 #include <components/rtx/mirror/reading/released.hpp>
 
@@ -158,7 +158,7 @@ public:
         held.mReach.mEpoch = mPass.mEpoch;
         held.mReach.mHolds = 0;
 
-        const bool full = fillsRoom(mKnown);
+        const bool full = Common::fillsRoom(mKnown);
         const auto [entry, arrived] = mKnown.try_emplace(key, std::move(held));
         assert(arrived && "an identity the map already held, added again");
         mPastRoom += full ? 1u : 0u;
@@ -173,7 +173,7 @@ public:
     Arrival reach(const Key& key) {
         freshen();
 
-        const bool full = fillsRoom(mKnown);
+        const bool full = Common::fillsRoom(mKnown);
         const auto [entry, arrived] = mKnown.try_emplace(key);
         mPastRoom += full && arrived ? 1u : 0u;
         Value& held = entry->second;

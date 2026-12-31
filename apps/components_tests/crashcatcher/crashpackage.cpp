@@ -13,9 +13,9 @@
 
 #include <gtest/gtest.h>
 
+#include <components/common/language/result.hpp>
 #include <components/crashcatcher/crashpackage.hpp>
 #include <components/files/conversion.hpp>
-#include <components/misc/result.hpp>
 #include <components/platform/process.hpp>
 
 #include "zipreader.hpp"

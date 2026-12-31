@@ -23,10 +23,13 @@
 #include <cstdint>
 #include <utility>
 
+#include <glm/geometric.hpp>
+#include <glm/vec3.hpp>
 #include <osg/Group>
 #include <osg/Math>
 #include <osg/PolygonOffset>
 
+#include <components/common/math/math.hpp>
 #include <components/sceneutil/depth.hpp>
 #include <components/sceneutil/material.hpp>
 #include <components/sceneutil/util.hpp>
@@ -49,22 +52,22 @@ void DebugDraw::begin(const osg::PrimitiveSet::Mode mode) {
     mColors = new osg::Vec4Array;
 }
 
-void DebugDraw::addVertex(const osg::Vec3f& position, const std::uint32_t colour) {
-    const osg::Vec3f place(position.x(), position.z(), position.y());
+void DebugDraw::addVertex(const glm::vec3& position, const std::uint32_t colour) {
+    const osg::Vec3f place(position.x, position.z, position.y);
     mVertices->push_back(place * mRecastInvertedScaleFactor + mShift);
     mColors->push_back(SceneUtil::colourFromRGBA(colour));
 }
 
-void DebugDraw::addLine(const osg::Vec3f& from, const osg::Vec3f& to, const std::uint32_t colour) {
+void DebugDraw::addLine(const glm::vec3& from, const glm::vec3& to, const std::uint32_t colour) {
     addVertex(from, colour);
     addVertex(to, colour);
 }
 
-void DebugDraw::addCircle(const osg::Vec3f& centre, const float radius, const std::uint32_t colour) {
+void DebugDraw::addCircle(const glm::vec3& centre, const float radius, const std::uint32_t colour) {
     constexpr std::int32_t segments = 40;
     const auto at = [&](const std::int32_t segment) {
         const float angle = static_cast<float>(segment) / segments * 2 * osg::PIf;
-        return centre + osg::Vec3f(std::cos(angle), 0, std::sin(angle)) * radius;
+        return centre + glm::vec3(std::cos(angle), 0, std::sin(angle)) * radius;
     };
     for (std::int32_t i = 0; i < segments; ++i) {
         addLine(at(i), at(i + 1), colour);
@@ -72,31 +75,31 @@ void DebugDraw::addCircle(const osg::Vec3f& centre, const float radius, const st
 }
 
 void DebugDraw::addArc(
-    const osg::Vec3f& from,
-    const osg::Vec3f& to,
+    const glm::vec3& from,
+    const glm::vec3& to,
     const float rise,
     const float arrowSize,
     const std::uint32_t colour
 ) {
     constexpr std::int32_t segments = 8;
     constexpr float margin = 0.05f;
-    const osg::Vec3f way = to - from;
-    const float height = way.length() * rise;
+    const glm::vec3 way = to - from;
+    const float height = glm::length(way) * rise;
     const auto at = [&](const float share) {
         const float offMiddle = share * 2 - 1;
-        return from + way * share + osg::Vec3f(0, height * (1 - offMiddle * offMiddle), 0);
+        return from + way * share + glm::vec3(0, height * (1 - offMiddle * offMiddle), 0);
     };
     constexpr float step = (1 - 2 * margin) / segments;
     for (std::int32_t i = 0; i < segments; ++i) {
         addLine(at(margin + static_cast<float>(i) * step), at(margin + static_cast<float>(i + 1) * step), colour);
     }
 
-    const osg::Vec3f tip = at(1 - margin);
-    osg::Vec3f back = at(1 - 2 * margin) - tip;
-    if (back.normalize() < 0.001f) {
+    const glm::vec3 tip = at(1 - margin);
+    glm::vec3 back = at(1 - 2 * margin) - tip;
+    if (Common::normalizeInPlace(back) < 0.001f) {
         return;
     }
-    const osg::Vec3f aside = osg::Vec3f(0, 1, 0) ^ back;
+    const glm::vec3 aside = glm::cross(glm::vec3(0, 1, 0), back);
     addLine(tip, tip + back * arrowSize + aside * (arrowSize / 3), colour);
     addLine(tip, tip + back * arrowSize - aside * (arrowSize / 3), colour);
 }

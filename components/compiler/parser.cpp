@@ -2,7 +2,7 @@
 
 #include <cstdint>
 
-#include <components/misc/strings/lower.hpp>
+#include <components/common/text/lower.hpp>
 
 #include "errorhandler.hpp"
 #include "exception.hpp"
@@ -42,7 +42,7 @@ const Context& Parser::getContext() const {
 }
 
 std::string Parser::toLower(const std::string& name) {
-    std::string lowerCase = Misc::StringUtils::lowerCase(name);
+    std::string lowerCase = Common::lowerCase(name);
 
     return lowerCase;
 }

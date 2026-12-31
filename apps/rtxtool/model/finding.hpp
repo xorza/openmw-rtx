@@ -12,8 +12,8 @@
 #include <utility>
 #include <vector>
 
-#include <components/misc/strings/algorithm.hpp>
-#include <components/rtx/world/weather.hpp>
+#include <components/common/text/algorithm.hpp>
+#include <components/sky/weather.hpp>
 
 #include "benchrun.hpp"
 #include "exitstatus.hpp"
@@ -24,8 +24,8 @@
 namespace RtxTool {
 /// The sky a finding was met under, as it crossed from one weather to the next.
 struct FindingSky {
-    Rtx::Weather mLeft = Rtx::Weather::Clear;
-    Rtx::Weather mArriving = Rtx::Weather::Clear;
+    Sky::Weather mLeft = Sky::Weather::Clear;
+    Sky::Weather mArriving = Sky::Weather::Clear;
     float mCrossed = 0.0f;
 };
 
@@ -105,7 +105,7 @@ private:
     bool hasRoom(FindingKind kind) const;
 
     /// Asked by a view, so a lookup builds no string.
-    using DetailIndex = std::unordered_map<std::string, std::uint32_t, Misc::StringUtils::StringHash, std::equal_to<>>;
+    using DetailIndex = std::unordered_map<std::string, std::uint32_t, StringHash, std::equal_to<>>;
 
     Expectations mExpected;
     std::vector<Finding> mFindings;

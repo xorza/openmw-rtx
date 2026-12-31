@@ -18,12 +18,12 @@
 #include <apps/openmw/mwworld/inventorystore.hpp>
 #include <apps/openmw/mwworld/player.hpp>
 #include <apps/openmw/mwworld/worldmodel.hpp>
+#include <components/common/random/rng.hpp>
 #include <components/esm3/loadcrea.hpp>
 #include <components/esm3/loadench.hpp>
 #include <components/esm3/loadmgef.hpp>
 #include <components/esm3/loadstat.hpp>
-#include <components/misc/resourcehelpers.hpp>
-#include <components/misc/rng.hpp>
+#include <components/resource/resourcehelpers.hpp>
 #include <components/settings/values.hpp>
 
 #include "actorutil.hpp"
@@ -43,7 +43,7 @@ float roll(const ESM::ActiveEffect& effect) {
     auto& prng = MWBase::Environment::get().getWorld()->getPrng();
     return effect.mMinMagnitude
         + static_cast<float>(
-            Misc::Rng::rollDice(static_cast<std::int32_t>(effect.mMaxMagnitude - effect.mMinMagnitude + 1), prng)
+            Common::Rng::rollDice(static_cast<std::int32_t>(effect.mMaxMagnitude - effect.mMinMagnitude + 1), prng)
         );
 }
 
@@ -301,8 +301,7 @@ void absorbSpell(
     const ESM::Static* absorbStatic = esmStore.get<ESM::Static>().find(ESM::RefId::stringRefId("VFX_Absorb"));
     MWRender::Animation* animation = MWBase::Environment::get().getWorld()->getAnimation(target);
     if (animation && !absorbStatic->mModel.empty()) {
-        const VFS::Path::Normalized absorbStaticModel
-            = Misc::ResourceHelpers::correctMeshPath(absorbStatic->mModel.getNormalized());
+        const VFS::Path::Normalized absorbStaticModel = Resource::correctMeshPath(absorbStatic->mModel.getNormalized());
         animation->addEffect(absorbStaticModel.value(), ESM::MagicEffect::SpellAbsorption.getValue(), false);
     }
 
@@ -347,11 +346,11 @@ MWMechanics::MagicApplicationResult::Type applyProtections(
                         continue;
                     }
                     if (activeEffect.mEffectId == ESM::MagicEffect::Reflect) {
-                        if (canReflect && static_cast<float>(Misc::Rng::roll0to99(prng)) < activeEffect.mMagnitude) {
+                        if (canReflect && static_cast<float>(Common::Rng::roll0to99(prng)) < activeEffect.mMagnitude) {
                             return MWMechanics::MagicApplicationResult::Type::REFLECTED;
                         }
                     } else if (activeEffect.mEffectId == ESM::MagicEffect::SpellAbsorption) {
-                        if (canAbsorb && static_cast<float>(Misc::Rng::roll0to99(prng)) < activeEffect.mMagnitude) {
+                        if (canAbsorb && static_cast<float>(Common::Rng::roll0to99(prng)) < activeEffect.mMagnitude) {
                             absorbSpell(spellParams, caster, target);
                             return MWMechanics::MagicApplicationResult::Type::REMOVED;
                         }
@@ -461,7 +460,7 @@ ESM::ActiveEffect::Flags applyActorMagicEffect(
                     const ESM::Spell* spell = params.getSpell();
                     if (spell && spell->mData.mType == ESM::Spell::ST_Spell) {
                         auto& prng = MWBase::Environment::get().getWorld()->getPrng();
-                        return static_cast<float>(Misc::Rng::roll0to99(prng)) < magnitude;
+                        return static_cast<float>(Common::Rng::roll0to99(prng)) < magnitude;
                     }
                 }
                 return false;
@@ -483,8 +482,7 @@ ESM::ActiveEffect::Flags applyActorMagicEffect(
                 const ESM::Static* fx
                     = world->getStore().get<ESM::Static>().search(ESM::RefId::stringRefId("VFX_Summon_end"));
                 if (fx != nullptr) {
-                    const VFS::Path::Normalized fxModel
-                        = Misc::ResourceHelpers::correctMeshPath(fx->mModel.getNormalized());
+                    const VFS::Path::Normalized fxModel = Resource::correctMeshPath(fx->mModel.getNormalized());
                     anim->addEffect(fxModel.value(), "");
                 }
             }

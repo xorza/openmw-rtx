@@ -8,10 +8,10 @@
 #include <optional>
 #include <string_view>
 
-#include <components/misc/bytebuffer.hpp>
+#include <components/common/bytes/bytebuffer.hpp>
+#include <components/contentstore/stampedrecords.hpp>
 #include <components/resource/imageheader.hpp>
 #include <components/rtx/preprocess/passkit/headerderived.hpp>
-#include <components/rtx/preprocess/passkit/stampedrecords.hpp>
 
 namespace Rtx {
 /// What a source file came to where it was last read: the header's shape, and what was derived of its texels.
@@ -20,12 +20,12 @@ struct SourceRecord {
     FileFacts mFacts;
 };
 
-/// **Every source texture's record, by its path and its stamp** (`StampedRecords`), so a session whose files
-/// stood as they were makes each header from its record with no read of its file
+/// **Every source texture's record, by its path and its stamp** (`ContentStore::StampedRecords`), so a session whose
+/// files stood as they were makes each header from its record with no read of its file
 /// (`Resource::HeaderDeriver::find`), as Git's index answers a file whose stat stands and ccache's direct mode
 /// trusts its manifest. Kept in one file beside the store, read whole at the start and laid whole as the session
-/// goes (`serialise`, `RecordWrites`); a file of another format or signature, or one that does not read whole,
-/// is an empty index.
+/// goes (`serialise`, `ContentStore::RecordWrites`); a file of another format or signature, or one that does not read
+/// whole, is an empty index.
 ///
 /// **A record is filed only of a file its stamp cannot hide a later write of** (`isSettled`): a record answers
 /// what the renderer shows of the file, where every other lookup is keyed by the bytes, so a stamp that lies is a
@@ -66,22 +66,22 @@ public:
     /// Files `record` under `path` at `stamp`, the stamp of a settled file, named on `day`.
     void file(std::string_view path, std::uint64_t stamp, const SourceRecord& record, std::uint32_t day);
 
-    /// Drops every record no run named in the `sRecordUnnamedDaysMost` days before `day`.
+    /// Drops every record no run named in the `ContentStore::sRecordUnnamedDaysMost` days before `day`.
     void dropUnnamed(std::uint32_t day);
 
     /// Whether a record was filed, named on another day or dropped since the index was read or last laid.
     bool isChanged() const;
 
     /// The index's file as its records stand, which then count as written. **Laid under the lock and written
-    /// out of it, by its caller** (`RecordWrites`): a find waits out the laying, a pass over the records in
-    /// memory, ten milliseconds or so for a large content list's hundred thousand, and never the disk.
-    Misc::ByteBuffer serialise();
+    /// out of it, by its caller** (`ContentStore::RecordWrites`): a find waits out the laying, a pass over the records
+    /// in memory, ten milliseconds or so for a large content list's hundred thousand, and never the disk.
+    ByteBuffer serialise();
 
     std::size_t size() const;
 
 private:
     mutable std::mutex mMutex;
-    StampedRecords<SourceRecord> mRecords;
+    ContentStore::StampedRecords<SourceRecord> mRecords;
 
     /// What the last file laid came to, which the next is reserved at.
     std::size_t mLaidBytes = 0;

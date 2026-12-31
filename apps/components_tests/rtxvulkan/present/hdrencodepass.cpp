@@ -20,7 +20,7 @@
 #include <components/rtxvulkan/present/presenttarget.hpp>
 #include <components/rtxvulkan/shaders/shared/hdr.h>
 
-namespace Rtx {
+namespace RtxVulkan {
 namespace {
 /// Two hundred nits of white under a peak of eight hundred.
 constexpr HdrDisplay sDisplay{ .mWhiteNits = 200.0f, .mHeadroom = 4.0f };
@@ -59,7 +59,7 @@ TEST_F(RtxHdrEncodePassTest, eachValueIsWrittenAtItsOwnLight) {
     const float red = sDisplay.mWhiteNits;
     const float dark = 0.274640f;
     const float half = 43.527528f;
-    const float over = Shaders::decodeSrgb(1.5f) * sDisplay.mWhiteNits;
+    const float over = Rtx::Shaders::decodeSrgb(1.5f) * sDisplay.mWhiteNits;
     const std::array rows{
         Row{ { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f } },
         Row{ { -0.5f, -0.5f, -0.5f }, { 0.0f, 0.0f, 0.0f } },
@@ -84,7 +84,8 @@ TEST_F(RtxHdrEncodePassTest, eachValueIsWrittenAtItsOwnLight) {
     for (std::size_t at = 0; at < rows.size(); ++at) {
         for (std::size_t channel = 0; channel < 3; ++channel) {
             EXPECT_NEAR(
-                signal[at * 4 + channel], Shaders::encodePq(rows[at].mNits[channel] / Shaders::PQ_PEAK_NITS), tolerance
+                signal[at * 4 + channel], Rtx::Shaders::encodePq(rows[at].mNits[channel] / Rtx::Shaders::PQ_PEAK_NITS),
+                tolerance
             ) << "pixel "
               << at << ", channel " << channel;
         }
@@ -109,10 +110,11 @@ TEST_F(RtxHdrEncodePassTest, theDitherTurnsAndKeepsTheMean) {
         most = std::max(most, first[at]);
     }
     const double mean = sum / (static_cast<double>(extent.width) * extent.height);
-    const float value = Shaders::encodePq(Shaders::shownLight(0.5f) * sDisplay.mWhiteNits / Shaders::PQ_PEAK_NITS);
+    const float value
+        = Rtx::Shaders::encodePq(Rtx::Shaders::shownLight(0.5f) * sDisplay.mWhiteNits / Rtx::Shaders::PQ_PEAK_NITS);
     EXPECT_NEAR(mean, value, 0.05 * Shaders::HDR_DITHER_STEP);
     EXPECT_GT(most - least, Shaders::HDR_DITHER_STEP) << "a frame of one value was not dithered";
     EXPECT_NE(first, second) << "the dither stood still";
 }
 } // namespace
-} // namespace Rtx
+} // namespace RtxVulkan

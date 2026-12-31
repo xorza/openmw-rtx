@@ -5,7 +5,7 @@
 
 #include <apps/openmw/mwworld/timestamp.hpp>
 #include <apps/openmw/mwworld/weather.hpp>
-#include <components/misc/rng.hpp>
+#include <components/common/random/rng.hpp>
 #include <components/vfs/pathutil.hpp>
 
 namespace MWWorld {
@@ -1380,25 +1380,25 @@ MWWorld::Weather windy(const float windSpeed, const bool rains) {
 /// -4.86 from 30 stays in the band, and from 20.5 would leave it.
 TEST(MWWorldWeatherTest, aPausedFrameStepsNoWindAndDrawsNothing) {
     const MWWorld::Weather clear = windy(5.0f, false);
-    const Misc::Rng::Generator seeded(16838); // NOLINT(bugprone-random-generator-seed): the steps on record
-    Misc::Rng::Generator byHand = seeded;
-    const float u = Misc::Rng::rollClosedProbability(byHand);
+    const Common::Rng::Generator seeded(16838); // NOLINT(bugprone-random-generator-seed): the steps on record
+    Common::Rng::Generator byHand = seeded;
+    const float u = Common::Rng::rollClosedProbability(byHand);
 
-    Misc::Rng::Generator paused = seeded;
+    Common::Rng::Generator paused = seeded;
     EXPECT_EQ(MWWorld::windSpeedAfter(clear, 30.0f, true, paused), 30.0f);
     EXPECT_EQ(MWWorld::windSpeedAfter(clear, 0.0f, true, paused), 40.0f) << "a still wind starts at its gusts'";
     EXPECT_EQ(paused, seeded) << "a paused frame drew from the world's generator";
 
-    Misc::Rng::Generator running = seeded;
+    Common::Rng::Generator running = seeded;
     const float stepped = MWWorld::windSpeedAfter(clear, 30.0f, false, running);
     EXPECT_EQ(stepped, (u - 0.5f) * 1.0f * 40.0f + 30.0f);
     EXPECT_NE(stepped, 30.0f);
     EXPECT_EQ(running, byHand) << "a running frame draws once";
 
-    Misc::Rng::Generator rainy = seeded;
+    Common::Rng::Generator rainy = seeded;
     EXPECT_EQ(MWWorld::windSpeedAfter(windy(5.0f, true), 30.0f, false, rainy), (u - 0.5f) * 0.5f * 40.0f + 30.0f);
 
-    Misc::Rng::Generator low = seeded;
+    Common::Rng::Generator low = seeded;
     EXPECT_EQ(MWWorld::windSpeedAfter(clear, 20.5f, false, low), 20.5f) << "a step out of the band is not taken";
     EXPECT_EQ(low, byHand);
 }

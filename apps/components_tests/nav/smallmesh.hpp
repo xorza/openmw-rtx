@@ -6,6 +6,7 @@
 #include <span>
 #include <utility>
 
+#include <glm/vec3.hpp>
 #include <osg/Vec3f>
 
 #include <components/nav/graph/graphsearch.hpp>
@@ -58,11 +59,11 @@ struct SmallMesh {
 
     /// The polygon of the ground at `place`.
     PolygonRef getPolygon(const osg::Vec3f& place) const {
-        const osg::Vec3f where = toNavMeshCoordinates(mSettings, place);
+        const glm::vec3 where = toNavMeshCoordinates(mSettings, place);
         const SearchFilter filter(Flag_walk | Flag_swim | Flag_openDoor | Flag_usePathgrid);
         const auto queries = mMesh.query();
         const GraphSearch search(queries->getGraph(), 1);
-        const std::optional<GraphPlace> on = search.findNearest(where, osg::Vec3f(1, 1, 1), filter);
+        const std::optional<GraphPlace> on = search.findNearest(where, glm::vec3(1, 1, 1), filter);
         assert(on.has_value() && "no ground there");
         return on->mPolygon;
     }

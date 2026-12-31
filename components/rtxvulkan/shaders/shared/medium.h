@@ -2,9 +2,10 @@
 #define OPENMW_COMPONENTS_RTXVULKAN_SHADERS_SHARED_MEDIUM_H
 
 #include <components/rtx/shaders/brdf.h>
-#include <components/rtx/shaders/hosttypes.h>
 #include <components/rtx/shaders/look.h>
 #include <components/rtx/shaders/portable.h>
+
+#include "hosttypes.h"
 
 // What a stretch of a participating medium does to a source spread along it: the one closed form
 // the fog's froxels and the water's column both integrate a stretch by, and the stretches each
@@ -12,7 +13,7 @@
 // each closed form against the integral it stands for.
 
 #ifdef RTX_HOST
-namespace Rtx::Shaders {
+namespace RtxVulkan::Shaders {
 #endif
 
 /// What a stretch of optical depth `x` keeps of a source spread evenly along it, per unit of its

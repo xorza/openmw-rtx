@@ -11,7 +11,7 @@
 #include <apps/rtxtool/instruments/png.hpp>
 #include <apps/rtxtool/model/exitstatus.hpp>
 #include <apps/rtxtool/model/pictureshelf.hpp>
-#include <components/misc/result.hpp>
+#include <components/common/language/result.hpp>
 
 namespace RtxTool {
 

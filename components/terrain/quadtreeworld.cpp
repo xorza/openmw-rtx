@@ -7,9 +7,9 @@
 #include <osg/ShapeDrawable>
 #include <osgUtil/CullVisitor>
 
+#include <components/common/math/mathutil.hpp>
 #include <components/esm/util.hpp>
 #include <components/loadinglistener/reporter.hpp>
-#include <components/misc/mathutil.hpp>
 #include <components/resource/resourcesystem.hpp>
 #include <components/sceneutil/material.hpp>
 #include <components/sceneutil/positionattitudetransform.hpp>
@@ -136,7 +136,7 @@ public:
 
         // Dividing a quad tree only works well for powers of two, so round up to
         // the nearest one
-        std::int32_t size = Misc::nextPowerOfTwo(std::max(origSizeX, origSizeY));
+        std::int32_t size = Common::nextPowerOfTwo(std::max(origSizeX, origSizeY));
 
         float centerX = (mMinX + mMaxX) / 2.f + static_cast<float>((size - origSizeX)) / 2.f;
         float centerY = (mMinY + mMaxY) / 2.f + static_cast<float>((size - origSizeY)) / 2.f;

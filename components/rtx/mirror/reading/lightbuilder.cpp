@@ -7,12 +7,13 @@
 #include <numbers>
 #include <span>
 
-#include <osg/BoundingBox>
+#include <glm/mat4x4.hpp>
+#include <glm/vec4.hpp>
 #include <osg/BoundingSphere>
-#include <osg/Matrixf>
-#include <osg/Vec4f>
 
-#include <components/rtx/common/finite.hpp>
+#include <components/common/math/aabb.hpp>
+#include <components/common/math/math.hpp>
+#include <components/convert/convert.hpp>
 #include <components/rtx/image/colour.hpp>
 #include <components/rtx/scene/material.hpp>
 #include <components/rtx/scene/mesh.hpp>
@@ -152,12 +153,12 @@ float flame(double simulationTime, float top, float phase) {
 /// A light's diffuse in light, with its sign: `SceneUtil::createLightSource` negates a
 /// subtracting record's encoded colour, and the curve is the magnitude's, as the record
 /// overload decodes it.
-osg::Vec3f decodeSigned(const osg::Vec4f& encoded) {
-    const osg::Vec3f magnitude
-        = decodeColour(osg::Vec4f(std::abs(encoded.x()), std::abs(encoded.y()), std::abs(encoded.z()), encoded.w()));
-    return osg::Vec3f(
-        std::copysign(magnitude.x(), encoded.x()), std::copysign(magnitude.y(), encoded.y()),
-        std::copysign(magnitude.z(), encoded.z())
+glm::vec3 decodeSigned(const glm::vec4& encoded) {
+    const glm::vec3 magnitude
+        = decodeColour(glm::vec4(std::abs(encoded.x), std::abs(encoded.y), std::abs(encoded.z), encoded.w));
+    return glm::vec3(
+        std::copysign(magnitude.x, encoded.x), std::copysign(magnitude.y, encoded.y),
+        std::copysign(magnitude.z, encoded.z)
     );
 }
 
@@ -166,7 +167,7 @@ osg::Vec3f decodeSigned(const osg::Vec4f& encoded) {
 /// refused: the grid sized around it would double its cell for ever, and the light would
 /// shade every surface it reached to NaN.
 Result<std::optional<Light>, std::string_view> finiteOnly(const Light& lamp) {
-    if (!isFinite(lamp.mPosition) || !isFinite(lamp.mIntensity) || !std::isfinite(lamp.mReach)
+    if (!Common::isFinite(lamp.mPosition) || !Common::isFinite(lamp.mIntensity) || !std::isfinite(lamp.mReach)
         || !std::isfinite(lamp.mSourceRadius) || !std::isfinite(lamp.mShadowRadius)
         || !std::isfinite(lamp.mClearance)) {
         return Err{ "a number it is made of is not finite" };
@@ -177,9 +178,9 @@ Result<std::optional<Light>, std::string_view> finiteOnly(const Light& lamp) {
 } // namespace
 
 Result<std::optional<Light>, std::string_view> makeLight(
-    const osg::Vec3f& colour,
+    const glm::vec3& colour,
     float radius,
-    const osg::Vec3f& position
+    const glm::vec3& position
 ) {
     // A light of no size lights nothing in the game either. One that is not a number at all
     // goes on to be refused with the rest of what is not finite.
@@ -191,8 +192,8 @@ Result<std::optional<Light>, std::string_view> makeLight(
     // `SceneUtil::createLightSource` builds out of a `Negative` record and what the record
     // overload builds to match: `Shaders::GpuLight::mIntensity` says what the trace does with
     // one. A colour that gives in one channel and takes in another is no record's.
-    const bool takes = colour.x() < 0.0f || colour.y() < 0.0f || colour.z() < 0.0f;
-    if (takes && (colour.x() > 0.0f || colour.y() > 0.0f || colour.z() > 0.0f)) {
+    const bool takes = colour.x < 0.0f || colour.y < 0.0f || colour.z < 0.0f;
+    if (takes && (colour.x > 0.0f || colour.y > 0.0f || colour.z > 0.0f)) {
         return Err{ "it gives light in one colour and takes it away in another" };
     }
 
@@ -217,13 +218,13 @@ Result<std::optional<Light>, std::string_view> makeLight(
 }
 
 Result<std::optional<Light>, std::string_view> makeSpellLight(
-    const osg::Vec3f& colour,
+    const glm::vec3& colour,
     const float radius,
-    const osg::Vec3f& position
+    const glm::vec3& position
 ) {
-    const osg::Vec3f clamped(std::min(colour.x(), 1.0f), std::min(colour.y(), 1.0f), std::min(colour.z(), 1.0f));
+    const glm::vec3 clamped(std::min(colour.x, 1.0f), std::min(colour.y, 1.0f), std::min(colour.z, 1.0f));
     Result<std::optional<Light>, std::string_view> made
-        = makeLight(clamped, radius, position + osg::Vec3f(0.0f, 0.0f, sSpellLightLift));
+        = makeLight(clamped, radius, position + glm::vec3(0.0f, 0.0f, sSpellLightLift));
     if (made.isOk() && made.value().has_value()) {
         capShadow(*made.value(), sSpellShadowMost);
     }
@@ -244,15 +245,13 @@ bool givesLight(const SceneUtil::LightSource& source) {
     // controller writes the flicker into the light's own diffuse every frame.
     const SceneUtil::LightController* animation = source.getController();
     const SceneUtil::Light& light = *source.getLight(0);
-    const osg::Vec4f diffuse = animation != nullptr ? animation->getDiffuse() : light.getDiffuse();
-    const osg::Vec4f ambient = light.getAmbient();
+    const glm::vec4 diffuse = Convert::toGlm(animation != nullptr ? animation->getDiffuse() : light.getDiffuse());
+    const glm::vec4 ambient = Convert::toGlm(light.getAmbient());
     bool gives = false;
     bool takes = false;
     for (std::int32_t channel = 0; channel < 3; ++channel) {
-        gives = gives || diffuse[static_cast<std::uint32_t>(channel)] > 0.0f
-            || ambient[static_cast<std::uint32_t>(channel)] > 0.0f;
-        takes = takes || diffuse[static_cast<std::uint32_t>(channel)] < 0.0f
-            || ambient[static_cast<std::uint32_t>(channel)] < 0.0f;
+        gives = gives || diffuse[channel] > 0.0f || ambient[channel] > 0.0f;
+        takes = takes || diffuse[channel] < 0.0f || ambient[channel] < 0.0f;
     }
     return gives && !takes;
 }
@@ -264,11 +263,11 @@ bool givesLight(const SceneUtil::LightCommon& record) {
 
 bool isSpellLight(const SceneUtil::LightSource& source) {
     const SceneUtil::Light& light = *source.getLight(0);
-    const osg::Vec4f diffuse = light.getDiffuse();
-    const osg::Vec4f ambient = light.getAmbient();
+    const glm::vec4 diffuse = Convert::toGlm(light.getDiffuse());
+    const glm::vec4 ambient = Convert::toGlm(light.getAmbient());
 
-    return diffuse.x() == 0.0f && diffuse.y() == 0.0f && diffuse.z() == 0.0f
-        && (ambient.x() > 0.0f || ambient.y() > 0.0f || ambient.z() > 0.0f);
+    return diffuse.x == 0.0f && diffuse.y == 0.0f && diffuse.z == 0.0f
+        && (ambient.x > 0.0f || ambient.y > 0.0f || ambient.z > 0.0f);
 }
 
 float lightBrightness(SceneUtil::LightController::LightType type, std::int32_t id, double simulationTime) {
@@ -293,8 +292,8 @@ float lightBrightness(SceneUtil::LightController::LightType type, std::int32_t i
     return 1.0f;
 }
 
-void Glow::addSheet(const Material& worn, const osg::BoundingBoxf& box, const osg::Matrixf& place, const float fade) {
-    if (!worn.isAdditive() || !box.valid()) {
+void Glow::addSheet(const Material& worn, const Common::Aabb<float>& box, const glm::mat4& place, const float fade) {
+    if (!worn.isAdditive() || box.isEmpty()) {
         return;
     }
 
@@ -303,17 +302,17 @@ void Glow::addSheet(const Material& worn, const osg::BoundingBoxf& box, const os
     // texel's own alpha is already in the mean.
     const float opacity = worn.mBlend == BlendKind::AddWhole ? 1.0f : worn.mOpacity * fade;
 
-    const osg::Vec3f tinted = osg::componentMultiply(worn.mDiffuseMean, worn.mDiffuseColour) * opacity;
-    mRadiance += osg::componentMultiply(tinted, worn.mEmissiveColour) * Shaders::EMISSIVE_INTENSITY;
+    const glm::vec3 tinted = (worn.mDiffuseMean * worn.mDiffuseColour) * opacity;
+    mRadiance += (tinted * worn.mEmissiveColour) * Shaders::EMISSIVE_INTENSITY;
 
-    const osg::Vec3f half = (box._max - box._min) * 0.5f;
-    const float radius = std::max({ half.x(), half.y(), half.z() }) * placedScale(place);
-    const osg::BoundingSpheref stood(box.center() * place, radius);
+    const glm::vec3 half = box.size() * 0.5f;
+    const float radius = std::max({ half.x, half.y, half.z }) * placedScale(place);
+    const osg::BoundingSpheref stood(Convert::toOsg(Common::transformPoint(place, box.center())), radius);
     mSheets.expandBy(stood);
     mBall.expandBy(stood);
 }
 
-void Glow::addSprites(const SpriteEmitter& emitter, const std::span<const Sprite> sprites, const osg::Vec3f& mean) {
+void Glow::addSprites(const SpriteEmitter& emitter, const std::span<const Sprite> sprites, const glm::vec3& mean) {
     assert(sprites.size() == emitter.mCount && "an emitter handed sprites that are not its own");
 
     if (!emitter.isAdditive() || sprites.empty()) {
@@ -321,13 +320,13 @@ void Glow::addSprites(const SpriteEmitter& emitter, const std::span<const Sprite
     }
 
     // `r^2 * L` a sprite, with the pi of the disc's area put on once by `makeLight`.
-    osg::Vec3f discs;
+    glm::vec3 discs;
     for (const Sprite& sprite : sprites) {
-        discs += osg::componentMultiply(mean, sprite.mColour) * (sprite.mAlpha * sprite.mRadius * sprite.mRadius);
+        discs += (mean * sprite.mColour) * (sprite.mAlpha * sprite.mRadius * sprite.mRadius);
     }
 
     mDiscs += discs * Shaders::SUNLIT_WHITE;
-    mBall.expandBy(osg::BoundingSpheref(emitter.mCentre, emitter.mReach));
+    mBall.expandBy(osg::BoundingSpheref(Convert::toOsg(emitter.mCentre), emitter.mReach));
 }
 
 Result<std::optional<Light>, std::string_view> Glow::makeLight() const {
@@ -337,12 +336,12 @@ Result<std::optional<Light>, std::string_view> Glow::makeLight() const {
         return std::nullopt;
     }
 
-    osg::Vec3f intensity = mDiscs * Shaders::PI;
+    glm::vec3 intensity = mDiscs * Shaders::PI;
     if (mSheets.valid()) {
         intensity += mRadiance * (2.0f * Shaders::PI * mSheets.radius() * mSheets.radius());
     }
 
-    if (intensity == osg::Vec3f()) {
+    if (intensity == glm::vec3()) {
         return std::nullopt;
     }
 
@@ -352,7 +351,7 @@ Result<std::optional<Light>, std::string_view> Glow::makeLight() const {
     const float radius = mBall.radius();
     return finiteOnly(
         Light{
-            .mPosition = mBall.center(),
+            .mPosition = Convert::toGlm(mBall.center()),
             .mIntensity = intensity * sGlowGain,
             .mReach = radius * sGlowReachScale,
             .mSourceRadius = radius,
@@ -363,13 +362,13 @@ Result<std::optional<Light>, std::string_view> Glow::makeLight() const {
     );
 }
 
-osg::Vec3f lightColour(const SceneUtil::LightSource& source, double simulationTime) {
+glm::vec3 lightColour(const SceneUtil::LightSource& source, double simulationTime) {
     const SceneUtil::LightController* animation = source.getController();
 
     // The controller's colours where there is one, and the light's own where there is not: the
     // glow of a Light spell is built by hand and has no controller.
     const SceneUtil::Light& light = *source.getLight(0);
-    const osg::Vec4f diffuse = animation != nullptr ? animation->getDiffuse() : light.getDiffuse();
+    const glm::vec4 diffuse = Convert::toGlm(animation != nullptr ? animation->getDiffuse() : light.getDiffuse());
 
     const float brightness
         = animation != nullptr ? lightBrightness(animation->getType(), source.getId(), simulationTime) : 1.0f;
@@ -379,7 +378,7 @@ osg::Vec3f lightColour(const SceneUtil::LightSource& source, double simulationTi
     // a Light spell burns at full strength up to the frame the actor's node mask cuts.
     const float fade = source.getActorFade();
 
-    return decodeSigned(diffuse) * (brightness * fade) + decodeColour(light.getAmbient()) * fade;
+    return decodeSigned(diffuse) * (brightness * fade) + decodeColour(Convert::toGlm(light.getAmbient())) * fade;
 }
 
 bool castsWherePlaced(const SceneUtil::LightCommon& record) {
@@ -406,7 +405,7 @@ SceneUtil::LightController::LightType animationOf(const SceneUtil::LightCommon& 
 
 Result<std::optional<Light>, std::string_view> makeLight(
     const SceneUtil::LightCommon& record,
-    const osg::Vec3f& position,
+    const glm::vec3& position,
     const double simulationTime,
     const std::int32_t id
 ) {
@@ -417,7 +416,7 @@ Result<std::optional<Light>, std::string_view> makeLight(
     // Described the way the graph describes it, so the test above answers for both: the two
     // negate on opposite sides of the sRGB conversion, so what they agree on is the sign, which
     // is the whole of what a refusal reads.
-    const osg::Vec3f recorded = decodeColour(record.mColor);
+    const glm::vec3 recorded = decodeColour(Convert::toGlm(record.mColor));
     const float brightness = lightBrightness(animationOf(record), id, simulationTime);
 
     // The minimum scene light radius is 16 in Morrowind, which `createLightSource` applies

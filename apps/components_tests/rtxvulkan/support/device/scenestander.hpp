@@ -6,21 +6,25 @@
 #include <span>
 #include <vector>
 
-#include <components/rtx/common/deviceepoch.hpp>
-#include <components/rtx/containers/slotledger.hpp>
+#include <components/rtx/base/deviceepoch.hpp>
+#include <components/rtx/base/index.hpp>
 #include <components/rtx/image/imageshape.hpp>
 #include <components/rtx/image/texturedata.hpp>
 #include <components/rtx/residency/residencydevice.hpp>
 #include <components/rtx/residency/residencyop.hpp>
+#include <components/rtx/residency/slotledger.hpp>
 #include <components/rtx/scene/slot.hpp>
 
 namespace Rtx {
-class Device;
 class SceneDesc;
 class SceneHolder;
 } // namespace Rtx
 
-namespace Rtx::Testing {
+namespace RtxVulkan {
+class Device;
+} // namespace RtxVulkan
+
+namespace RtxVulkan::Testing {
 /// **What a GPU test stands a scene's textures and structures with**: the textures it describes and every mesh's
 /// structure stood whole in slots of a ledger of its own, as residency would issue them, with no plan, cap or feed
 /// between — a test of what the device makes of an operation, not of what residency decides. Each texture from its
@@ -28,7 +32,7 @@ namespace Rtx::Testing {
 /// renderer, kept across the tests that share it.
 class SceneStander {
 public:
-    explicit SceneStander(ResidencyDevice& device);
+    explicit SceneStander(Rtx::ResidencyDevice& device);
 
     SceneStander(const SceneStander&) = delete;
     SceneStander& operator=(const SceneStander&) = delete;
@@ -38,38 +42,43 @@ public:
 
     /// The slot's first build, then every mesh's structure and `textures` stood and the scene placed where there
     /// are any: what stood of the slot's last scene retires.
-    void setScene(SceneHolder& holder, SceneSlot slot, const SceneDesc& scene, std::span<const TextureData> textures);
+    void setScene(
+        Rtx::SceneHolder& holder,
+        Rtx::SceneSlot slot,
+        const Rtx::SceneDesc& scene,
+        std::span<const Rtx::TextureData> textures
+    );
 
     /// `arrived` stood by the next `placeScene`, beside what arrived in the scene.
-    void extendScene(SceneSlot slot, const SceneDesc& scene, std::span<const TextureData> arrived);
+    void extendScene(Rtx::SceneSlot slot, const Rtx::SceneDesc& scene, std::span<const Rtx::TextureData> arrived);
 
     /// One hand-over: what arrived appended, its meshes' structures built and the freed meshes' dropped, what
     /// `extendScene` queued stood, and the scene placed.
-    void placeScene(SceneHolder& holder, SceneSlot slot, const SceneDesc& scene);
+    void placeScene(Rtx::SceneHolder& holder, Rtx::SceneSlot slot, const Rtx::SceneDesc& scene);
 
     /// **The operations that stand `textures` in `slot`'s scene**, and drop what stood of `freed`, valid until the
     /// next call, for a caller that executes them itself (`TextureArray::execute`); `handedOver` then says the
     /// epoch they rode.
-    std::span<const ResidencyOp> operationsFor(
-        ResidencyDevice& device,
-        SceneSlot slot,
-        std::span<const TextureData> textures,
-        std::span<const TextureIndex> freed = {}
+    std::span<const Rtx::ResidencyOp> operationsFor(
+        Rtx::ResidencyDevice& device,
+        Rtx::SceneSlot slot,
+        std::span<const Rtx::TextureData> textures,
+        std::span<const Rtx::TextureIndex> freed = {}
     );
-    void handedOver(DeviceEpoch epoch);
+    void handedOver(Rtx::DeviceEpoch epoch);
 
 private:
     struct Standing {
-        SceneSlot mScene;
-        TextureIndex mTexture = sNoRow;
-        Slot mSlot;
-        ImageShape mShape;
+        Rtx::SceneSlot mScene;
+        Rtx::TextureIndex mTexture = sNoRow;
+        Rtx::Slot mSlot;
+        Rtx::ImageShape mShape;
     };
 
     struct StructureStanding {
-        SceneSlot mScene;
-        MeshIndex mMesh = sNoRow;
-        Slot mSlot;
+        Rtx::SceneSlot mScene;
+        Rtx::MeshIndex mMesh = sNoRow;
+        Rtx::Slot mSlot;
     };
 
     /// What a slot's hand-overs last read of its scene's meshes: the revision, and the count of freed rows.
@@ -80,47 +89,52 @@ private:
 
     /// Appends to `mOps` the drops of what stood of the meshes `scene` freed since `seen`, and the builds of those
     /// that arrived, or of every mesh it holds where `every`.
-    void structureOperations(SceneSlot slot, const SceneDesc& scene, MeshesSeen& seen, bool every);
-    void buildStructure(SceneSlot slot, const SceneDesc& scene, MeshIndex mesh);
+    void structureOperations(Rtx::SceneSlot slot, const Rtx::SceneDesc& scene, MeshesSeen& seen, bool every);
+    void buildStructure(Rtx::SceneSlot slot, const Rtx::SceneDesc& scene, Rtx::MeshIndex mesh);
 
     /// Opens a frame: what finished collected, blocks arrived, the device's events read.
-    void openFrame(ResidencyDevice& device);
+    void openFrame(Rtx::ResidencyDevice& device);
 
     /// A slot of `of` reserved, asking the device for a block and waiting for it where none has room.
-    Slot reserveSlot(ResidencyDevice& device, ClassIndex of);
-    Slot reserve(
-        ResidencyDevice& device,
-        ClassIndex of,
-        SceneSlot scene,
-        TextureIndex texture,
-        const ImageShape& shape
+    Rtx::Slot reserveSlot(Rtx::ResidencyDevice& device, Rtx::ClassIndex of);
+    Rtx::Slot reserve(
+        Rtx::ResidencyDevice& device,
+        Rtx::ClassIndex of,
+        Rtx::SceneSlot scene,
+        Rtx::TextureIndex texture,
+        const Rtx::ImageShape& shape
     );
 
     /// One hand-over of what `extendScene` queued, dropping what stood of `freed`.
-    void handOver(SceneHolder& holder, SceneSlot slot, const SceneDesc& scene, std::span<const TextureIndex> freed);
+    void handOver(
+        Rtx::SceneHolder& holder,
+        Rtx::SceneSlot slot,
+        const Rtx::SceneDesc& scene,
+        std::span<const Rtx::TextureIndex> freed
+    );
 
     /// Lets every slot of `scene` go, or only `texture`'s, retired at the epoch the next hand-over rides.
-    void letGo(SceneSlot scene, TextureIndex texture);
+    void letGo(Rtx::SceneSlot scene, Rtx::TextureIndex texture);
 
-    ResidencyDevice& mDevice;
-    SlotLedger mLedger;
-    std::vector<BlockIndex> mBlocks;
-    DeviceEvents mEvents;
-    DeviceEpoch mLast;
+    Rtx::ResidencyDevice& mDevice;
+    Rtx::SlotLedger mLedger;
+    std::vector<Rtx::BlockIndex> mBlocks;
+    Rtx::DeviceEvents mEvents;
+    Rtx::DeviceEpoch mLast;
     std::vector<Standing> mStanding;
     std::vector<StructureStanding> mStructures;
 
     /// What the next hand-over stands, each a copy of the test's description spanning the test's storage.
     struct Queued {
-        SceneSlot mScene;
-        TextureData mTexels;
+        Rtx::SceneSlot mScene;
+        Rtx::TextureData mTexels;
     };
 
     std::vector<Queued> mQueued;
-    std::vector<TextureData> mArrived;
-    std::vector<TextureData> mTexels;
-    std::vector<ResidencyOp> mOps;
-    std::vector<Slot> mFreed;
+    std::vector<Rtx::TextureData> mArrived;
+    std::vector<Rtx::TextureData> mTexels;
+    std::vector<Rtx::ResidencyOp> mOps;
+    std::vector<Rtx::Slot> mFreed;
     std::uint32_t mNextOwner = 0;
 
     /// The scene's count of freed slots as each slot's hand-over last read it, and its meshes, the world's first.
@@ -129,32 +143,36 @@ private:
 };
 
 /// The stander kept beside `renderer`, one a renderer the binary shares.
-SceneStander& standerOf(ResidencyDevice& renderer);
+SceneStander& standerOf(Rtx::ResidencyDevice& renderer);
 
 /// Lets every stander go, giving its blocks back: before the renderers they stand on go.
 void releaseStanders();
 
 /// Lets `renderer`'s go, where it has one: before a renderer of a suite's own goes.
-void releaseStanderOf(const ResidencyDevice& renderer);
+void releaseStanderOf(const Rtx::ResidencyDevice& renderer);
 
 /// **The device's content arena as a device residency hands operations to**, for a test that stands textures in an
 /// array of its own and executes them itself: prices and blocks the device's, and no scene to hand over.
-class ArenaDevice final : public ResidencyDevice {
+class ArenaDevice final : public Rtx::ResidencyDevice {
 public:
     explicit ArenaDevice(const Device& device)
         : mDevice(device) {}
 
-    ArenaIndex arenaOf(SlotKind kind) const override;
-    std::optional<ContentPrice> priceImage(const ImageShape& shape) const override;
-    ContentPrice priceStructure(const StructureShape& shape) const override;
-    ContentBudget openFrame(DeviceEvents& events) override;
-    DeviceEpoch handOver(SceneSlot slot, const SceneDesc& scene, std::span<const ResidencyOp> ops) override;
-    DeviceEpoch retireEpoch() const override;
-    void acquireBlock(BlockIndex block, ArenaIndex arena, std::uint64_t bytes) override;
-    void releaseBlock(BlockIndex block) override;
+    Rtx::ArenaIndex arenaOf(Rtx::SlotKind kind) const override;
+    std::optional<Rtx::ContentPrice> priceImage(const Rtx::ImageShape& shape) const override;
+    Rtx::ContentPrice priceStructure(const Rtx::StructureShape& shape) const override;
+    Rtx::ContentBudget openFrame(Rtx::DeviceEvents& events) override;
+    Rtx::DeviceEpoch handOver(
+        Rtx::SceneSlot slot,
+        const Rtx::SceneDesc& scene,
+        std::span<const Rtx::ResidencyOp> ops
+    ) override;
+    Rtx::DeviceEpoch retireEpoch() const override;
+    void acquireBlock(Rtx::BlockIndex block, Rtx::ArenaIndex arena, std::uint64_t bytes) override;
+    void releaseBlock(Rtx::BlockIndex block) override;
     void awaitBlocks() override;
 
 private:
     const Device& mDevice;
 };
-} // namespace Rtx::Testing
+} // namespace RtxVulkan::Testing

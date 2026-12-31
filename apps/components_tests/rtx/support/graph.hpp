@@ -5,6 +5,7 @@
 #include <string>
 #include <string_view>
 
+#include <glm/vec3.hpp>
 #include <osg/Array>
 #include <osg/Geometry>
 #include <osg/Image>
@@ -16,16 +17,17 @@
 #include <osg/Vec3f>
 #include <osg/ref_ptr>
 
+#include <components/convert/convert.hpp>
 #include <components/rtx/mirror/reading/surfacedescription.hpp>
 #include <components/rtx/scene/meshtable.hpp>
 #include <components/sceneutil/material.hpp>
 #include <components/sceneutil/texturetype.hpp>
 
 namespace Rtx::Testing {
-inline osg::ref_ptr<osg::Vec3Array> makePositions(std::initializer_list<osg::Vec3f> values) {
+inline osg::ref_ptr<osg::Vec3Array> makePositions(std::initializer_list<glm::vec3> values) {
     osg::ref_ptr<osg::Vec3Array> positions = new osg::Vec3Array;
-    for (const osg::Vec3f& value : values) {
-        positions->push_back(value);
+    for (const glm::vec3& value : values) {
+        positions->push_back(Convert::toOsg(value));
     }
     return positions;
 }
@@ -84,10 +86,10 @@ inline osg::ref_ptr<osg::Geometry> makeQuad(const float z = 0.0f) {
     osg::ref_ptr<osg::Geometry> geometry = new osg::Geometry;
     geometry->setVertexArray(makePositions(
         {
-            osg::Vec3f(0.0f, 0.0f, z),
-            osg::Vec3f(1.0f, 0.0f, z),
-            osg::Vec3f(1.0f, 1.0f, z),
-            osg::Vec3f(0.0f, 1.0f, z),
+            glm::vec3(0.0f, 0.0f, z),
+            glm::vec3(1.0f, 0.0f, z),
+            glm::vec3(1.0f, 1.0f, z),
+            glm::vec3(0.0f, 1.0f, z),
         }
     ));
     geometry->addPrimitiveSet(makeTriangles({ 0, 1, 2, 0, 2, 3 }));

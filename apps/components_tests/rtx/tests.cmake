@@ -4,26 +4,23 @@
 target_sources(
     components-tests
     PRIVATE
-        rtx/blockcodec/bc1.cpp
-        rtx/blockcodec/bc7.cpp
-        rtx/common/align.cpp
-        rtx/containers/bufferpool.cpp
-        rtx/common/error.cpp
-        rtx/common/halffloat.cpp
-        rtx/containers/leasedpool.cpp
-        rtx/containers/steadymap.cpp
-        rtx/containers/classanswers.cpp
-        rtx/containers/emptying.cpp
-        rtx/options/namedenum.cpp
-        rtx/threads/ownedby.cpp
-        rtx/common/radicalinverse.cpp
-        rtx/containers/rows.cpp
-        rtx/containers/runs.cpp
-        rtx/containers/retiring.cpp
-        rtx/containers/slotledger.cpp
-        rtx/containers/scratch.cpp
-        rtx/containers/slots.cpp
-        rtx/threads/stepped.cpp
+        common/bytes/align.cpp
+        common/containers/bufferpool.cpp
+        rtx/base/error.cpp
+        common/math/halffloat.cpp
+        common/containers/leasedpool.cpp
+        common/containers/steadymap.cpp
+        common/containers/classanswers.cpp
+        common/containers/emptying.cpp
+        common/language/namedenum.cpp
+        rtx/base/radicalinverse.cpp
+        common/containers/rows.cpp
+        common/containers/runs.cpp
+        common/containers/retiring.cpp
+        rtx/residency/slotledger.cpp
+        common/containers/scratch.cpp
+        common/containers/slots.cpp
+        common/language/stepped.cpp
         rtx/environment/atmospheremesh.cpp
         rtx/environment/cloudmesh.cpp
         rtx/environment/skybuilder.cpp
@@ -41,7 +38,6 @@ target_sources(
         rtx/frame/specularalbedo.cpp
         rtx/frame/spritelistsize.cpp
         rtx/image/alphaimage.cpp
-        rtx/image/blockdecode.cpp
         rtx/image/chainbuild.cpp
         rtx/image/colour.cpp
         rtx/image/spritelight.cpp
@@ -92,7 +88,6 @@ target_sources(
         rtx/preprocess/shape/creasesplit.cpp
         rtx/preprocess/shape/shapefold.cpp
         rtx/preprocess/sourceindex.cpp
-        rtx/preprocess/passkit/stampedrecords.cpp
         rtx/preprocess/texture/chainadmission.cpp
         rtx/preprocess/texture/chainpass.cpp
         rtx/preprocess/texturehands.cpp
@@ -109,8 +104,9 @@ target_sources(
         rtx/renderer/notfinite.cpp
         rtx/renderer/nullrenderer.cpp
         rtx/renderer/sceneuploader.cpp
-        rtx/common/shaderset.cpp
+        rtx/base/shaderset.cpp
         rtx/scene/compositequeue.cpp
+        rtx/scene/heldrows.cpp
         rtx/scene/instancerecord.cpp
         rtx/scene/lightgrid.cpp
         rtx/scene/mesharrivals.cpp
@@ -448,6 +444,7 @@ target_link_libraries(
         GTest::gmock
         openmw-components
         openmw-dlss
+        openmw-startup
         openmw-sky
         openmw-myguirtx
         openmw-rtx-vulkan

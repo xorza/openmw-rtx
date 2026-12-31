@@ -16,8 +16,8 @@
 
 #include <spirv/unified1/spirv.hpp>
 
+#include <components/crashcatcher/notes/inputerror.hpp>
 #include <components/files/conversion.hpp>
-#include <components/rtx/common/error.hpp>
 #include <components/rtx/shaders/gbuffer.h>
 #include <components/rtx/shaders/storageformat.h>
 #include <components/rtxvulkan/device/bringup/formats.hpp>
@@ -32,7 +32,7 @@
 #include <components/rtxvulkan/spirv/spirvfile.hpp>
 #include <components/rtxvulkan/spirv/spirvinterface.hpp>
 
-namespace Rtx {
+namespace RtxVulkan {
 namespace {
 ModuleInterface interfaceOf(const char* module, const char* directory = OPENMW_RTX_SHADER_DIR) {
     return readInterface(readSpirv(std::filesystem::path(directory) / module));
@@ -399,25 +399,25 @@ TEST(RtxSpirvInterfaceTest, aRowADeviceMayLackIsStoredInByAModule) {
 
     struct Spelled {
         spv::ImageFormat mSpirv;
-        Shaders::StorageFormat mStorage;
+        Rtx::Shaders::StorageFormat mStorage;
     };
 
     constexpr std::array sSpelled{
-        Spelled{ spv::ImageFormatRgba8, Shaders::StorageFormat::Rgba8 },
-        Spelled{ spv::ImageFormatR8, Shaders::StorageFormat::R8 },
-        Spelled{ spv::ImageFormatRg8, Shaders::StorageFormat::Rg8 },
-        Spelled{ spv::ImageFormatR16, Shaders::StorageFormat::R16 },
-        Spelled{ spv::ImageFormatR16f, Shaders::StorageFormat::R16f },
-        Spelled{ spv::ImageFormatR32f, Shaders::StorageFormat::R32f },
-        Spelled{ spv::ImageFormatR32ui, Shaders::StorageFormat::R32ui },
-        Spelled{ spv::ImageFormatRg16f, Shaders::StorageFormat::Rg16f },
-        Spelled{ spv::ImageFormatRg32f, Shaders::StorageFormat::Rg32f },
-        Spelled{ spv::ImageFormatRg32ui, Shaders::StorageFormat::Rg32ui },
-        Spelled{ spv::ImageFormatRgba16, Shaders::StorageFormat::Rgba16 },
-        Spelled{ spv::ImageFormatRgba16f, Shaders::StorageFormat::Rgba16f },
-        Spelled{ spv::ImageFormatRgba32f, Shaders::StorageFormat::Rgba32f },
-        Spelled{ spv::ImageFormatRgba32ui, Shaders::StorageFormat::Rgba32ui },
-        Spelled{ spv::ImageFormatR8ui, Shaders::StorageFormat::R8ui },
+        Spelled{ spv::ImageFormatRgba8, Rtx::Shaders::StorageFormat::Rgba8 },
+        Spelled{ spv::ImageFormatR8, Rtx::Shaders::StorageFormat::R8 },
+        Spelled{ spv::ImageFormatRg8, Rtx::Shaders::StorageFormat::Rg8 },
+        Spelled{ spv::ImageFormatR16, Rtx::Shaders::StorageFormat::R16 },
+        Spelled{ spv::ImageFormatR16f, Rtx::Shaders::StorageFormat::R16f },
+        Spelled{ spv::ImageFormatR32f, Rtx::Shaders::StorageFormat::R32f },
+        Spelled{ spv::ImageFormatR32ui, Rtx::Shaders::StorageFormat::R32ui },
+        Spelled{ spv::ImageFormatRg16f, Rtx::Shaders::StorageFormat::Rg16f },
+        Spelled{ spv::ImageFormatRg32f, Rtx::Shaders::StorageFormat::Rg32f },
+        Spelled{ spv::ImageFormatRg32ui, Rtx::Shaders::StorageFormat::Rg32ui },
+        Spelled{ spv::ImageFormatRgba16, Rtx::Shaders::StorageFormat::Rgba16 },
+        Spelled{ spv::ImageFormatRgba16f, Rtx::Shaders::StorageFormat::Rgba16f },
+        Spelled{ spv::ImageFormatRgba32f, Rtx::Shaders::StorageFormat::Rgba32f },
+        Spelled{ spv::ImageFormatRgba32ui, Rtx::Shaders::StorageFormat::Rgba32ui },
+        Spelled{ spv::ImageFormatR8ui, Rtx::Shaders::StorageFormat::R8ui },
     };
     ASSERT_EQ(sSpelled.size(), sStorageFormats.size());
 
@@ -440,7 +440,7 @@ TEST(RtxSpirvInterfaceTest, aRowADeviceMayLackIsStoredInByAModule) {
         });
     });
 
-    for (const Shaders::StorageFormat undeclared : sStoredUndeclared) {
+    for (const Rtx::Shaders::StorageFormat undeclared : sStoredUndeclared) {
         EXPECT_FALSE(stored[static_cast<std::size_t>(undeclared)])
             << rowOf(undeclared).mQualifier << " is declared by a module, and named here for nothing";
         stored[static_cast<std::size_t>(undeclared)] = true;
@@ -492,7 +492,7 @@ TEST(RtxSpirvInterfaceTest, onlyTheTracesStagesBindItsStageImages) {
     forEachShippedModule([&](const std::string& name, const std::vector<std::uint32_t>& words) {
         const ModuleInterface read = readInterface(words);
         if (std::ranges::any_of(read.mBindings, [](const ModuleBinding& bound) {
-                return bound.mSet == Shaders::SET_CHANNELS && Shaders::isStageImage(bound.mBinding);
+                return bound.mSet == Shaders::SET_CHANNELS && Rtx::Shaders::isStageImage(bound.mBinding);
             })) {
             binding.push_back(name);
         }
@@ -522,7 +522,7 @@ TEST(RtxSpirvInterfaceTest, aStructureAndAnArrayOfNoLengthAreReadAsWhatTheyAre) 
     })) << "no array of the textures' samplers";
 
     const std::vector<std::uint32_t> notAModule{ 1u, 2u, 3u, 4u, 5u };
-    EXPECT_THROW(readInterface(notAModule), InputError);
+    EXPECT_THROW(readInterface(notAModule), Crash::InputError);
 
     // **A module cut short is refused as the installation's**, as its file is: the pane
     // filter's words to the first word of its first instruction longer than one, whose length
@@ -533,7 +533,7 @@ TEST(RtxSpirvInterfaceTest, aStructureAndAnArrayOfNoLengthAreReadAsWhatTheyAre) 
         at += cut[at] >> 16;
     }
     cut.resize(at + 1);
-    EXPECT_THROW(readInterface(cut), InputError);
+    EXPECT_THROW(readInterface(cut), Crash::InputError);
 
     // **An instruction shorter than its opcode is refused, and not read past**: a module that
     // ends in a decoration of a set with no set in it, a type with no id, and a variable with
@@ -545,7 +545,7 @@ TEST(RtxSpirvInterfaceTest, aStructureAndAnArrayOfNoLengthAreReadAsWhatTheyAre) 
              std::vector<std::uint32_t>{ (2u << 16) | spv::OpVariable, 7u } }) {
         std::vector<std::uint32_t> shortened = header;
         shortened.insert(shortened.end(), last.begin(), last.end());
-        EXPECT_THROW(readInterface(shortened), InputError) << "opcode " << (last[0] & 0xffffu);
+        EXPECT_THROW(readInterface(shortened), Crash::InputError) << "opcode " << (last[0] & 0xffffu);
     }
     std::vector<std::uint32_t> whole = header;
     whole.insert(whole.end(), { (4u << 16) | spv::OpDecorate, 1u, set, 0u });
@@ -565,7 +565,7 @@ TEST(RtxSpirvInterfaceTest, aStructureAndAnArrayOfNoLengthAreReadAsWhatTheyAre) 
         { (5u << 16) | spv::OpMemberDecorate, 1u, static_cast<std::uint32_t>(header.size() + 5), spv::DecorationOffset,
             0u }
     );
-    EXPECT_THROW(readInterface(farMember), InputError) << "a member past the module";
+    EXPECT_THROW(readInterface(farMember), Crash::InputError) << "a member past the module";
 }
 
 /// **The rest of a module's interface reads as its GLSL states it**: the line pass's vertex stage reads a
@@ -684,8 +684,8 @@ TEST(RtxSpirvInterfaceTest, aBlockNestedPastItsDeepestOrRoundACycleIsRefused) {
 
     // The block and 63 structures in it: the float, the 64th level, is the deepest read.
     EXPECT_EQ(readInterface(module(sTypeDepthMost, false)).mPushEnd, std::optional<std::uint32_t>(4u));
-    EXPECT_THROW(readInterface(module(sTypeDepthMost + 1, false)), InputError) << "a level past the deepest";
-    EXPECT_THROW(readInterface(module(1, true)), InputError) << "a structure that holds itself";
+    EXPECT_THROW(readInterface(module(sTypeDepthMost + 1, false)), Crash::InputError) << "a level past the deepest";
+    EXPECT_THROW(readInterface(module(1, true)), Crash::InputError) << "a structure that holds itself";
 }
 
 /// **A layout C++ cannot mirror is refused**: a structure of a 64-bit address at nought and a `uint` at eight
@@ -728,8 +728,8 @@ TEST(RtxSpirvInterfaceTest, aLayoutCppCannotMirrorIsRefused) {
 
     EXPECT_EQ(readInterface(module(16, 16)).mPushEnd, std::optional<std::uint32_t>(64u + 16u + 12u))
         << "the layout C++ has";
-    EXPECT_THROW(readInterface(module(12, 16)), InputError) << "a member in the padding C++ gives a structure";
-    EXPECT_THROW(readInterface(module(16, 12)), InputError) << "an array strided short of C++'s";
+    EXPECT_THROW(readInterface(module(12, 16)), Crash::InputError) << "a member in the padding C++ gives a structure";
+    EXPECT_THROW(readInterface(module(16, 12)), Crash::InputError) << "an array strided short of C++'s";
 }
 
 /// **A module no compiler wrote is refused where it is read, and never read past**: an instruction shorter
@@ -765,7 +765,7 @@ TEST(RtxSpirvInterfaceTest, anInstructionCutShortAndAMemberTheStructureLacksAreR
     const auto refusal = [&](const std::vector<std::uint32_t>& decoration) -> std::string {
         try {
             readInterface(module({ decoration }));
-        } catch (const InputError& refused) {
+        } catch (const Crash::InputError& refused) {
             return refused.what();
         }
         return "read";
@@ -791,4 +791,4 @@ TEST(RtxSpirvInterfaceTest, anInstructionCutShortAndAMemberTheStructureLacksAreR
     );
 }
 } // namespace
-} // namespace Rtx
+} // namespace RtxVulkan

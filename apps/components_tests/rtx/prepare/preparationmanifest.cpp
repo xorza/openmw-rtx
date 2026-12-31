@@ -14,14 +14,15 @@
 
 #include <gtest/gtest.h>
 
+#include <components/common/bytes/bytebuffer.hpp>
+#include <components/contentstore/filestamps.hpp>
+#include <components/contentstore/stampedrecords.hpp>
 #include <components/contentstore/store.hpp>
-#include <components/misc/bytebuffer.hpp>
+#include <components/contentstore/vfsstamp.hpp>
 #include <components/platform/wholefile.hpp>
-#include <components/rtx/prepare/filestamps.hpp>
 #include <components/rtx/prepare/preparationmanifest.hpp>
 #include <components/rtx/preprocess/contentpreprocessor.hpp>
 #include <components/rtx/preprocess/passkit/contentpass.hpp>
-#include <components/rtx/preprocess/passkit/stampedrecords.hpp>
 #include <components/testing/util.hpp>
 #include <components/vfs/pathutil.hpp>
 
@@ -30,7 +31,7 @@ namespace {
 constexpr std::uint64_t sSignature = 0x1234;
 
 /// The manifest's kind, as its file states it, and its digest's bytes at a file's end.
-constexpr RecordFileKind sKind{ .mMagic = 0x4d585452, .mFormat = 5, .mName = "prepared" };
+constexpr ContentStore::RecordFileKind sKind{ .mMagic = 0x4d585452, .mFormat = 5, .mName = "prepared" };
 constexpr std::size_t sDigestBytes = 16;
 
 void write(const std::filesystem::path& path, const std::span<const std::byte> bytes) {
@@ -38,27 +39,27 @@ void write(const std::filesystem::path& path, const std::span<const std::byte> b
 }
 
 /// Writes `manifest` at `path` as it stands, and answers the file's bytes less its digest.
-Misc::ByteBuffer writeAt(const std::filesystem::path& path, PreparationManifest& manifest) {
-    Misc::ByteBuffer bytes = manifest.serialise(sSignature);
+ByteBuffer writeAt(const std::filesystem::path& path, PreparationManifest& manifest) {
+    ByteBuffer bytes = manifest.serialise(sSignature);
     write(path, bytes);
     bytes.resize(bytes.size() - sDigestBytes);
     return bytes;
 }
 
 /// How many entries the manifest read from `unsealed`, sealed and written at `path`, holds.
-std::size_t sizeOfSealed(const std::filesystem::path& path, Misc::ByteBuffer unsealed) {
-    RecordFile::seal(unsealed, sKind);
+std::size_t sizeOfSealed(const std::filesystem::path& path, ByteBuffer unsealed) {
+    ContentStore::RecordFile::seal(unsealed, sKind);
     write(path, unsealed);
     return PreparationManifest::read(path, sSignature).size();
 }
 
 template <class T>
-void patch(Misc::ByteBuffer& bytes, const std::size_t at, const T value) {
+void patch(ByteBuffer& bytes, const std::size_t at, const T value) {
     std::memcpy(bytes.data() + at, &value, sizeof(T));
 }
 
 template <class T>
-T valueAt(const Misc::ByteBuffer& bytes, const std::size_t at) {
+T valueAt(const ByteBuffer& bytes, const std::size_t at) {
     T value{};
     std::memcpy(&value, bytes.data() + at, sizeof(T));
     return value;
@@ -97,7 +98,7 @@ TEST(RtxPreparationManifestTest, aManifestIsReadBackUnderItsSignatureAloneEachNa
         3
     );
     EXPECT_TRUE(written.isChanged());
-    const Misc::ByteBuffer laid = writeAt(path, written);
+    const ByteBuffer laid = writeAt(path, written);
     EXPECT_FALSE(written.isChanged()) << "laid, its entries count as written";
 
     const PreparationManifest read = PreparationManifest::read(path, sSignature);
@@ -125,21 +126,21 @@ TEST(RtxPreparationManifestTest, aManifestIsReadBackUnderItsSignatureAloneEachNa
 /// **Each path's stamp is asked of the source once**: three asks of one path and one of another
 /// ask the source twice, and each answer is the source's, the path's length plus forty.
 TEST(RtxKeptStampsTest, eachPathIsStampedOnce) {
-    struct Counted final : FileStamps {
-        std::optional<FileStamp> stampOf(VFS::Path::NormalizedView path) override {
+    struct Counted final : ContentStore::FileStamps {
+        std::optional<ContentStore::VfsStamp> stampOf(VFS::Path::NormalizedView path) override {
             ++mAsked;
-            return FileStamp{ .mStamp = path.value().size() + 40 };
+            return ContentStore::VfsStamp{ .mKey{ .mHash{ path.value().size() + 40 } } };
         }
 
         std::size_t mAsked = 0;
     };
 
     Counted source;
-    KeptStamps kept(source);
-    EXPECT_EQ(kept.stampOf(VFS::Path::NormalizedView("textures/a.dds"))->mStamp, 54u);
-    EXPECT_EQ(kept.stampOf(VFS::Path::NormalizedView("textures/a.dds"))->mStamp, 54u);
-    EXPECT_EQ(kept.stampOf(VFS::Path::NormalizedView("meshes/b.nif"))->mStamp, 52u);
-    EXPECT_EQ(kept.stampOf(VFS::Path::NormalizedView("textures/a.dds"))->mStamp, 54u);
+    ContentStore::KeptStamps kept(source);
+    EXPECT_EQ(kept.stampOf(VFS::Path::NormalizedView("textures/a.dds"))->mKey.mHash[0], 54u);
+    EXPECT_EQ(kept.stampOf(VFS::Path::NormalizedView("textures/a.dds"))->mKey.mHash[0], 54u);
+    EXPECT_EQ(kept.stampOf(VFS::Path::NormalizedView("meshes/b.nif"))->mKey.mHash[0], 52u);
+    EXPECT_EQ(kept.stampOf(VFS::Path::NormalizedView("textures/a.dds"))->mKey.mHash[0], 54u);
     EXPECT_EQ(source.mAsked, 2u);
 }
 
@@ -147,21 +148,21 @@ TEST(RtxKeptStampsTest, eachPathIsStampedOnce) {
 /// source that never answers alike twice, as a file written between the two asks. Each path is one stamp on
 /// both, asked of the source twice at the most, and nothing on both for the path no file stands at.
 TEST(RtxKeptStampsTest, twoThreadsHaveOneStampOfAPath) {
-    struct Moving final : FileStamps {
-        std::optional<FileStamp> stampOf(VFS::Path::NormalizedView path) override {
+    struct Moving final : ContentStore::FileStamps {
+        std::optional<ContentStore::VfsStamp> stampOf(VFS::Path::NormalizedView path) override {
             const std::uint64_t asked = mAsked.fetch_add(1, std::memory_order_relaxed);
             std::this_thread::yield();
             if (path.value() == "textures/7.dds") {
                 return std::nullopt;
             }
-            return FileStamp{ .mStamp = asked + 1 };
+            return ContentStore::VfsStamp{ .mKey{ .mHash{ asked + 1 } } };
         }
 
         std::atomic<std::uint64_t> mAsked{ 0 };
     };
 
     Moving source;
-    KeptStamps kept(source);
+    ContentStore::KeptStamps kept(source);
     constexpr std::size_t paths = 200;
     std::latch both(2);
     std::array<std::vector<std::uint64_t>, 2> stamps;
@@ -172,8 +173,9 @@ TEST(RtxKeptStampsTest, twoThreadsHaveOneStampOfAPath) {
                 both.arrive_and_wait();
                 for (std::size_t index = 0; index < paths; ++index) {
                     const std::string path = "textures/" + std::to_string(index) + ".dds";
-                    const std::optional<FileStamp> stamp = kept.stampOf(VFS::Path::NormalizedView(path.c_str()));
-                    stamps[at].push_back(stamp.has_value() ? stamp->mStamp : 0);
+                    const std::optional<ContentStore::VfsStamp> stamp
+                        = kept.stampOf(VFS::Path::NormalizedView(path.c_str()));
+                    stamps[at].push_back(stamp.has_value() ? stamp->mKey.mHash[0] : 0);
                 }
             });
         }
@@ -193,9 +195,9 @@ TEST(RtxPreparationManifestTest, aFileThatClaimsMoreThanItHoldsReadsAsEmpty) {
     const std::filesystem::path path = TestingOpenMW::currentTestDirPath() / "prepared.manifest";
     PreparationManifest written;
     written.keep("m", PreparationManifest::Entry{ .mDigest = 1, .mFiles = { "f" }, .mKeys = { sOwn } }, 0);
-    const Misc::ByteBuffer bytes = writeAt(path, written);
+    const ByteBuffer bytes = writeAt(path, written);
     const auto patched = [&](const std::size_t at, const std::uint32_t value) {
-        Misc::ByteBuffer copy = bytes;
+        ByteBuffer copy = bytes;
         patch(copy, at, value);
         return sizeOfSealed(path, std::move(copy));
     };
@@ -215,19 +217,19 @@ TEST(RtxPreparationManifestTest, aFileThatClaimsMoreThanItHoldsReadsAsEmpty) {
 
     // **And a name no path of the game's spells**: the first name's one character made a
     // capital, which a normalized path never holds, and the digest's view would throw on.
-    Misc::ByteBuffer upper = bytes;
+    ByteBuffer upper = bytes;
     ASSERT_EQ(upper[namesAt + 4 + 4], std::byte{ 'm' }) << "the layout this test reads is the one laid";
     upper[namesAt + 4 + 4] = std::byte{ 'M' };
     EXPECT_EQ(sizeOfSealed(path, std::move(upper)), 0u) << "a name not normalized";
 
     // **And a file whose digest does not hold**, the bytes as laid under a digest of nought.
-    Misc::ByteBuffer unsealed = bytes;
+    ByteBuffer unsealed = bytes;
     unsealed.resize(unsealed.size() + sDigestBytes, std::byte{ 0 });
     write(path, unsealed);
     EXPECT_EQ(PreparationManifest::read(path, sSignature).size(), 0u);
 }
 
-/// **A model is kept until no run named it for `sRecordUnnamedDaysMost` days, and a naming is a change
+/// **A model is kept until no run named it for `ContentStore::sRecordUnnamedDaysMost` days, and a naming is a change
 /// once a day**: named on day 11 where it was filed on day 10, the manifest changed, and named on
 /// day 11 again it did not; dropped on day 42, 31 days on, and kept on day 41.
 TEST(RtxPreparationManifestTest, aModelStandsUntilNoRunNamedItForAMonth) {
@@ -248,17 +250,19 @@ TEST(RtxPreparationManifestTest, aModelStandsUntilNoRunNamedItForAMonth) {
     PreparationManifest again = PreparationManifest::read(path, sSignature);
     again.name("m", 1, 11);
     EXPECT_FALSE(again.isChanged());
-    again.dropUnnamed(11 + sRecordUnnamedDaysMost);
+    again.dropUnnamed(11 + ContentStore::sRecordUnnamedDaysMost);
     EXPECT_EQ(again.size(), 1u);
     EXPECT_FALSE(again.isChanged());
-    again.dropUnnamed(12 + sRecordUnnamedDaysMost);
+    again.dropUnnamed(12 + ContentStore::sRecordUnnamedDaysMost);
     EXPECT_EQ(again.size(), 0u);
     EXPECT_TRUE(again.isChanged());
 }
 
 /// Every file stamped `mStamp`, which a test moves to say a file changed.
-struct FixedStamps final : FileStamps {
-    std::optional<FileStamp> stampOf(VFS::Path::NormalizedView) override { return FileStamp{ .mStamp = mStamp }; }
+struct FixedStamps final : ContentStore::FileStamps {
+    std::optional<ContentStore::VfsStamp> stampOf(VFS::Path::NormalizedView) override {
+        return ContentStore::VfsStamp{ .mKey{ .mHash{ mStamp } } };
+    }
 
     std::uint64_t mStamp = 5;
 };
@@ -274,7 +278,7 @@ TEST(RtxPreparationManifestTest, aModelStandsOnlyWhereTheStoreHoldsEveryKeyItFil
             ContentStore::Filed{ .mKey = key.mKey,
                 .mKind = storeKindOf(ContentPassId::FileFacts),
                 .mVersion = FileFactsPass::sVersion,
-                .mPayload = Misc::ByteBuffer{ std::byte{ 1 } },
+                .mPayload = ByteBuffer{ std::byte{ 1 } },
                 .mSegmentEnds = {} }
         );
     }
@@ -305,14 +309,16 @@ TEST(RtxPreparationManifestTest, aModelStandsOnlyWhereTheStoreHoldsEveryKeyItFil
     EXPECT_FALSE(manifest.standingDigest("meshes/m.nif", stamps, reopened).has_value()) << "a stamp that moved";
 }
 
-/// **A model walked from two installs stands from either, and holds at most `sRecordsPerKeyMost`
+/// **A model walked from two installs stands from either, and holds at most `ContentStore::sRecordsPerKeyMost`
 /// entries**: the same files stamped by two installs' archives are two entries, each standing while
 /// its install's stamps are the ones answered, read back as written; a model re-walked from files of a
 /// digest it has replaces that entry; past the bound the least recently named goes, the earlier filed
 /// of two named the same day.
 TEST(RtxPreparationManifestTest, aModelStandsFromEveryInstallItWasWalkedFrom) {
-    struct Install final : FileStamps {
-        std::optional<FileStamp> stampOf(VFS::Path::NormalizedView) override { return FileStamp{ .mStamp = mStamp }; }
+    struct Install final : ContentStore::FileStamps {
+        std::optional<ContentStore::VfsStamp> stampOf(VFS::Path::NormalizedView) override {
+            return ContentStore::VfsStamp{ .mKey{ .mHash{ mStamp } } };
+        }
 
         std::uint64_t mStamp = 0;
     };
@@ -352,7 +358,7 @@ TEST(RtxPreparationManifestTest, aModelStandsFromEveryInstallItWasWalkedFrom) {
         ContentStore::Filed{ .mKey = sOwn.mKey,
             .mKind = storeKindOf(ContentPassId::FileFacts),
             .mVersion = FileFactsPass::sVersion,
-            .mPayload = Misc::ByteBuffer{ std::byte{ 1 } },
+            .mPayload = ByteBuffer{ std::byte{ 1 } },
             .mSegmentEnds = {} }
     );
     store.flush();
@@ -364,7 +370,7 @@ TEST(RtxPreparationManifestTest, aModelStandsFromEveryInstallItWasWalkedFrom) {
 
     // Installs 300 and 400 fill the bound of four, and 500 passes it: the repack's entry, named on day 2,
     // goes, and the vanilla one, named on day 3, stays.
-    static_assert(sRecordsPerKeyMost == 4);
+    static_assert(ContentStore::sRecordsPerKeyMost == 4);
     manifest.keep("meshes/m.nif", filed(300), 4);
     manifest.keep("meshes/m.nif", filed(400), 4);
     EXPECT_EQ(manifest.size(), 4u);
@@ -395,29 +401,30 @@ TEST(RtxPreparationManifestTest, aFileWithTooManyOrRepeatedEntriesForAModelReads
     PreparationManifest written;
     written.keep("m", PreparationManifest::Entry{ .mDigest = 1, .mFiles = { "f" } }, 0);
     written.keep("m", PreparationManifest::Entry{ .mDigest = 2, .mFiles = { "f" } }, 0);
-    const Misc::ByteBuffer bytes = writeAt(path, written);
+    const ByteBuffer bytes = writeAt(path, written);
     ASSERT_EQ(PreparationManifest::read(path, sSignature).size(), 2u) << "the file as laid";
 
     // The entries close the file, each its digest, its day, one file and no keys: 8 + 4 + 4 + 4 + 4 bytes,
     // after the count of them in a byte. The second's digest made the first's is two entries of one digest.
     constexpr std::size_t entryBytes = 8 + 4 + 4 + 4 + 4;
     ASSERT_EQ(bytes[bytes.size() - 2 * entryBytes - 1], std::byte{ 2 }) << "the layout this test reads is the one laid";
-    Misc::ByteBuffer repeated = bytes;
+    ByteBuffer repeated = bytes;
     patch(repeated, repeated.size() - entryBytes, valueAt<std::uint64_t>(bytes, bytes.size() - 2 * entryBytes));
     EXPECT_EQ(sizeOfSealed(path, std::move(repeated)), 0u);
 
     PreparationManifest full;
-    for (std::uint64_t digest = 1; digest <= sRecordsPerKeyMost; ++digest) {
+    for (std::uint64_t digest = 1; digest <= ContentStore::sRecordsPerKeyMost; ++digest) {
         full.keep("m", PreparationManifest::Entry{ .mDigest = digest, .mFiles = { "f" } }, 0);
     }
     // One entry more, a copy of the last with a digest of its own, and the count of entries one up.
-    Misc::ByteBuffer more = writeAt(path, full);
-    const std::size_t countAt = more.size() - sRecordsPerKeyMost * entryBytes - 1;
-    ASSERT_EQ(more[countAt], std::byte{ sRecordsPerKeyMost }) << "the layout this test reads is the one laid";
-    const Misc::ByteBuffer last(more.end() - entryBytes, more.end());
+    ByteBuffer more = writeAt(path, full);
+    const std::size_t countAt = more.size() - ContentStore::sRecordsPerKeyMost * entryBytes - 1;
+    ASSERT_EQ(more[countAt], std::byte{ ContentStore::sRecordsPerKeyMost })
+        << "the layout this test reads is the one laid";
+    const ByteBuffer last(more.end() - entryBytes, more.end());
     more.insert(more.end(), last.begin(), last.end());
     patch(more, more.size() - entryBytes, std::uint64_t{ 99 });
-    more[countAt] = std::byte{ sRecordsPerKeyMost + 1 };
+    more[countAt] = std::byte{ ContentStore::sRecordsPerKeyMost + 1 };
     EXPECT_EQ(sizeOfSealed(path, std::move(more)), 0u);
 }
 } // namespace

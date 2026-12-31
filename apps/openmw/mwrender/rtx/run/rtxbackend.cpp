@@ -1,7 +1,7 @@
 #include "rtxbackend.hpp"
 
 #include <components/crashcatcher/crash.hpp>
-#include <components/rtx/common/shaderset.hpp>
+#include <components/rtx/base/shaderset.hpp>
 #include <components/rtx/renderer/nullrenderer.hpp>
 #include <components/rtx/renderer/renderer.hpp>
 #include <components/rtx/renderer/rendereroptions.hpp>
@@ -11,7 +11,7 @@ namespace MWRender {
 SDL_WindowFlags surfaceFlagsOf(const RtxBackend backend) {
     switch (backend) {
         case RtxBackend::Vulkan:
-            return Rtx::vulkanWindowFlags();
+            return RtxVulkan::vulkanWindowFlags();
         case RtxBackend::Null:
             return SDL_WindowFlags{ 0 };
     }
@@ -22,7 +22,7 @@ const Rtx::ShaderSet& shippedShadersOf(const RtxBackend backend) {
     static constexpr Rtx::ShaderSet sNone{};
     switch (backend) {
         case RtxBackend::Vulkan:
-            return Rtx::shippedVulkanShaders();
+            return RtxVulkan::shippedVulkanShaders();
         case RtxBackend::Null:
             return sNone;
     }
@@ -32,7 +32,7 @@ const Rtx::ShaderSet& shippedShadersOf(const RtxBackend backend) {
 std::unique_ptr<Rtx::Renderer> createBackend(const RtxBackend backend, const Rtx::RendererOptions& options) {
     switch (backend) {
         case RtxBackend::Vulkan:
-            return Rtx::createVulkanRenderer(options);
+            return RtxVulkan::createVulkanRenderer(options);
         case RtxBackend::Null:
             return std::make_unique<Rtx::NullRenderer>(options);
     }

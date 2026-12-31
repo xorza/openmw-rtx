@@ -8,11 +8,11 @@
 #include <apps/openmw/mwbase/environment.hpp>
 #include <apps/openmw/mwworld/esmstore.hpp>
 #include <apps/openmw/mwworld/store.hpp>
-#include <components/misc/tuplehelpers.hpp>
+#include <apps/openmw/mwworld/tuplehelpers.hpp>
 
 namespace MWLua {
 template <class T>
-concept StoredRecord = Misc::TupleHasType<MWWorld::Store<T>, MWWorld::ESMStore::StoreTuple>::value
+concept StoredRecord = MWWorld::TupleHasType<MWWorld::Store<T>, MWWorld::ESMStore::StoreTuple>::value
     && std::derived_from<MWWorld::Store<T>, MWWorld::TypedDynamicStore<T>>;
 
 template <StoredRecord T>

@@ -5,7 +5,7 @@
 #include <chrono>
 #include <cstdint>
 
-#include <components/misc/windows.hpp>
+#include "windows.hpp"
 
 namespace Platform {
 namespace {

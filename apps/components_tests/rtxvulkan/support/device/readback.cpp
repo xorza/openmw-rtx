@@ -11,7 +11,7 @@
 
 #include <volk.h>
 
-#include <components/rtx/common/halffloat.hpp>
+#include <components/common/math/halffloat.hpp>
 #include <components/rtxvulkan/device/device.hpp>
 #include <components/rtxvulkan/device/memory/barriers.hpp>
 #include <components/rtxvulkan/device/memory/buffer.hpp>
@@ -20,7 +20,7 @@
 #include <components/rtxvulkan/device/queue/commands.hpp>
 #include <components/rtxvulkan/device/queue/imageread.hpp>
 
-namespace Rtx::Testing {
+namespace RtxVulkan::Testing {
 namespace {
 /// One half float, as the number it stands for.
 ///
@@ -72,7 +72,7 @@ void paintHalves(const Device& device, const Image& image, const std::span<const
     std::vector<std::uint16_t> halves;
     halves.reserve(values.size());
     for (const float value : values) {
-        halves.push_back(toHalf(value));
+        halves.push_back(Common::toHalf(value));
     }
     const std::span<const std::uint16_t> texels(halves);
     const Buffer staging
@@ -102,4 +102,4 @@ std::vector<float> readHalves(const Device& device, const Image& image, const st
 
     return values;
 }
-} // namespace Rtx::Testing
+} // namespace RtxVulkan::Testing

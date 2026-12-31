@@ -4,9 +4,9 @@
 
 #include <gtest/gtest.h>
 
-#include <osg/Vec2i>
-#include <osg/Vec3f>
-#include <osg/Vec4i>
+#include <glm/vec2.hpp>
+#include <glm/vec3.hpp>
+#include <glm/vec4.hpp>
 
 #include <components/rtx/mirror/cells/read/cellgrid.hpp>
 
@@ -31,30 +31,30 @@ TEST(RtxCellGridTest, aCellIsInReachWhereItsNearestPointIsNearerThanTheReach) {
         // From the centre of cell (0, 0): a cell three over has its near side 2.5 cells away
         // and a cell four over 3.5, so both are in at four cells; the corner (3, 3) is
         // sqrt(2) * 2.5 = 3.54 away and in, and (4, 4) is 4.95 away and out.
-        const osg::Vec3f centre(0.5f * cell, 0.5f * cell, 0.0f);
-        EXPECT_EQ(grid.distanceSquaredTo(osg::Vec2i(0, 0), centre), 0.0f) << "the eye's own cell";
-        EXPECT_FLOAT_EQ(grid.distanceSquaredTo(osg::Vec2i(3, 0), centre), 2.5f * 2.5f * cell * cell);
-        EXPECT_FLOAT_EQ(grid.distanceSquaredTo(osg::Vec2i(-3, 0), centre), 2.5f * 2.5f * cell * cell) << "symmetric";
-        EXPECT_FLOAT_EQ(grid.distanceSquaredTo(osg::Vec2i(3, 3), centre), 2.0f * 2.5f * 2.5f * cell * cell);
-        EXPECT_TRUE(grid.withinReach(osg::Vec2i(4, 0), centre, 4.0f * cell));
-        EXPECT_TRUE(grid.withinReach(osg::Vec2i(3, 3), centre, 4.0f * cell));
-        EXPECT_FALSE(grid.withinReach(osg::Vec2i(4, 4), centre, 4.0f * cell)) << "a corner the square took";
-        EXPECT_FALSE(grid.withinReach(osg::Vec2i(5, 0), centre, 4.0f * cell)) << "4.5 cells away";
+        const glm::vec3 centre(0.5f * cell, 0.5f * cell, 0.0f);
+        EXPECT_EQ(grid.distanceSquaredTo(glm::ivec2(0, 0), centre), 0.0f) << "the eye's own cell";
+        EXPECT_FLOAT_EQ(grid.distanceSquaredTo(glm::ivec2(3, 0), centre), 2.5f * 2.5f * cell * cell);
+        EXPECT_FLOAT_EQ(grid.distanceSquaredTo(glm::ivec2(-3, 0), centre), 2.5f * 2.5f * cell * cell) << "symmetric";
+        EXPECT_FLOAT_EQ(grid.distanceSquaredTo(glm::ivec2(3, 3), centre), 2.0f * 2.5f * 2.5f * cell * cell);
+        EXPECT_TRUE(grid.withinReach(glm::ivec2(4, 0), centre, 4.0f * cell));
+        EXPECT_TRUE(grid.withinReach(glm::ivec2(3, 3), centre, 4.0f * cell));
+        EXPECT_FALSE(grid.withinReach(glm::ivec2(4, 4), centre, 4.0f * cell)) << "a corner the square took";
+        EXPECT_FALSE(grid.withinReach(glm::ivec2(5, 0), centre, 4.0f * cell)) << "4.5 cells away";
 
         // From a cell corner, the rim: cell (6, 0) begins exactly six cells away and cell
         // (-7, 0) ends there, and neither is nearer than six.
-        const osg::Vec3f corner;
-        EXPECT_FLOAT_EQ(grid.distanceSquaredTo(osg::Vec2i(6, 0), corner), 36.0f * cell * cell);
-        EXPECT_FLOAT_EQ(grid.distanceSquaredTo(osg::Vec2i(-7, 0), corner), 36.0f * cell * cell);
-        EXPECT_FALSE(grid.withinReach(osg::Vec2i(6, 0), corner, 6.0f * cell));
-        EXPECT_FALSE(grid.withinReach(osg::Vec2i(-7, 0), corner, 6.0f * cell));
-        EXPECT_TRUE(grid.withinReach(osg::Vec2i(5, 0), corner, 6.0f * cell));
-        EXPECT_TRUE(grid.withinReach(osg::Vec2i(-6, 0), corner, 6.0f * cell));
+        const glm::vec3 corner;
+        EXPECT_FLOAT_EQ(grid.distanceSquaredTo(glm::ivec2(6, 0), corner), 36.0f * cell * cell);
+        EXPECT_FLOAT_EQ(grid.distanceSquaredTo(glm::ivec2(-7, 0), corner), 36.0f * cell * cell);
+        EXPECT_FALSE(grid.withinReach(glm::ivec2(6, 0), corner, 6.0f * cell));
+        EXPECT_FALSE(grid.withinReach(glm::ivec2(-7, 0), corner, 6.0f * cell));
+        EXPECT_TRUE(grid.withinReach(glm::ivec2(5, 0), corner, 6.0f * cell));
+        EXPECT_TRUE(grid.withinReach(glm::ivec2(-6, 0), corner, 6.0f * cell));
 
         // And the eye's height plays no part: the rings are a disc on the ground.
         EXPECT_EQ(
-            grid.distanceSquaredTo(osg::Vec2i(3, 0), centre + osg::Vec3f(0.0f, 0.0f, 5000.0f)),
-            grid.distanceSquaredTo(osg::Vec2i(3, 0), centre)
+            grid.distanceSquaredTo(glm::ivec2(3, 0), centre + glm::vec3(0.0f, 0.0f, 5000.0f)),
+            grid.distanceSquaredTo(glm::ivec2(3, 0), centre)
         );
     }
 }
@@ -66,11 +66,11 @@ TEST(RtxCellGridTest, aPositionStandsInTheCellBelowItOnBothAxes) {
     for (const float cell : sCellSizes) {
         SCOPED_TRACE(cell);
         const CellGrid grid(cell);
-        EXPECT_EQ(grid.cellOf(osg::Vec3f(0.0f, 0.0f, 0.0f)), osg::Vec2i(0, 0));
-        EXPECT_EQ(grid.cellOf(osg::Vec3f(cell - 1.0f, 0.0f, 0.0f)), osg::Vec2i(0, 0));
-        EXPECT_EQ(grid.cellOf(osg::Vec3f(cell, 0.0f, 0.0f)), osg::Vec2i(1, 0)) << "the seam is the cell above";
-        EXPECT_EQ(grid.cellOf(osg::Vec3f(-1.0f, -1.0f, 0.0f)), osg::Vec2i(-1, -1)) << "not truncated towards nought";
-        EXPECT_EQ(grid.cellOf(osg::Vec3f(2.5f * cell, -3.5f * cell, 9000.0f)), osg::Vec2i(2, -4))
+        EXPECT_EQ(grid.cellOf(glm::vec3(0.0f, 0.0f, 0.0f)), glm::ivec2(0, 0));
+        EXPECT_EQ(grid.cellOf(glm::vec3(cell - 1.0f, 0.0f, 0.0f)), glm::ivec2(0, 0));
+        EXPECT_EQ(grid.cellOf(glm::vec3(cell, 0.0f, 0.0f)), glm::ivec2(1, 0)) << "the seam is the cell above";
+        EXPECT_EQ(grid.cellOf(glm::vec3(-1.0f, -1.0f, 0.0f)), glm::ivec2(-1, -1)) << "not truncated towards nought";
+        EXPECT_EQ(grid.cellOf(glm::vec3(2.5f * cell, -3.5f * cell, 9000.0f)), glm::ivec2(2, -4))
             << "and the height plays no part";
     }
 }
@@ -81,16 +81,16 @@ TEST(RtxCellGridTest, theWalkOverTheDiscIsExactlyTheCellsInReachInOneOrder) {
     for (const float cell : sCellSizes) {
         SCOPED_TRACE(cell);
         const CellGrid grid(cell);
-        const osg::Vec3f eye(0.5f * cell, 0.5f * cell, 0.0f);
+        const glm::vec3 eye(0.5f * cell, 0.5f * cell, 0.0f);
         const float reach = 2.0f * cell;
 
-        std::vector<osg::Vec2i> walked;
-        grid.forEachCellWithin(eye, reach, [&](const osg::Vec2i& at) { walked.push_back(at); });
+        std::vector<glm::ivec2> walked;
+        grid.forEachCellWithin(eye, reach, [&](const glm::ivec2& at) { walked.push_back(at); });
 
         // Every cell of the bounding square that is in reach, by hand: the square runs from
         // (-2, -2) to (2, 2), and of its 25 cells the four corners stand sqrt(2) * 1.5 = 2.12
         // cells away and are out.
-        std::vector<osg::Vec2i> expected;
+        std::vector<glm::ivec2> expected;
         for (std::int32_t x = -2; x <= 2; ++x) {
             for (std::int32_t y = -2; y <= 2; ++y) {
                 if (!((x == -2 || x == 2) && (y == -2 || y == 2))) {
@@ -111,34 +111,34 @@ TEST(RtxCellGridTest, theSquaresOwnDistanceIsTheLargerAxisAndNeverLongerThanTheP
     for (const float cell : sCellSizes) {
         SCOPED_TRACE(cell);
         const CellGrid grid(cell);
-        const osg::Vec3f centre(0.5f * cell, 0.5f * cell, 0.0f);
+        const glm::vec3 centre(0.5f * cell, 0.5f * cell, 0.0f);
 
-        EXPECT_EQ(grid.chebyshevDistanceTo(osg::Vec2i(0, 0), centre), 0.0f);
-        EXPECT_FLOAT_EQ(grid.chebyshevDistanceTo(osg::Vec2i(3, 0), centre), 2.5f * cell);
-        EXPECT_FLOAT_EQ(grid.chebyshevDistanceTo(osg::Vec2i(3, 3), centre), 2.5f * cell)
+        EXPECT_EQ(grid.chebyshevDistanceTo(glm::ivec2(0, 0), centre), 0.0f);
+        EXPECT_FLOAT_EQ(grid.chebyshevDistanceTo(glm::ivec2(3, 0), centre), 2.5f * cell);
+        EXPECT_FLOAT_EQ(grid.chebyshevDistanceTo(glm::ivec2(3, 3), centre), 2.5f * cell)
             << "the corner is as far as the side, by the square's metric";
-        EXPECT_FLOAT_EQ(grid.chebyshevDistanceTo(osg::Vec2i(-3, 2), centre), 2.5f * cell);
+        EXPECT_FLOAT_EQ(grid.chebyshevDistanceTo(glm::ivec2(-3, 2), centre), 2.5f * cell);
 
         // Against the plane's: equal on an axis, shorter off it.
-        const float side = grid.chebyshevDistanceTo(osg::Vec2i(3, 0), centre);
-        EXPECT_FLOAT_EQ(side * side, grid.distanceSquaredTo(osg::Vec2i(3, 0), centre));
-        const float corner = grid.chebyshevDistanceTo(osg::Vec2i(3, 3), centre);
-        EXPECT_LT(corner * corner, grid.distanceSquaredTo(osg::Vec2i(3, 3), centre));
+        const float side = grid.chebyshevDistanceTo(glm::ivec2(3, 0), centre);
+        EXPECT_FLOAT_EQ(side * side, grid.distanceSquaredTo(glm::ivec2(3, 0), centre));
+        const float corner = grid.chebyshevDistanceTo(glm::ivec2(3, 3), centre);
+        EXPECT_LT(corner * corner, grid.distanceSquaredTo(glm::ivec2(3, 3), centre));
     }
 }
 
 /// The active grid is stated as `Terrain::World` states it — minimum inclusive, maximum
 /// exclusive — and a cell on the far edge is outside it.
 TEST(RtxCellGridTest, theActiveGridIsInclusiveBelowAndExclusiveAbove) {
-    const osg::Vec4i grid(-1, -1, 2, 2);
+    const glm::ivec4 grid(-1, -1, 2, 2);
 
-    EXPECT_TRUE(inActiveGrid(osg::Vec2i(-1, -1), grid));
-    EXPECT_TRUE(inActiveGrid(osg::Vec2i(1, 1), grid));
-    EXPECT_TRUE(inActiveGrid(osg::Vec2i(0, 0), grid));
-    EXPECT_FALSE(inActiveGrid(osg::Vec2i(2, 0), grid)) << "the maximum is exclusive";
-    EXPECT_FALSE(inActiveGrid(osg::Vec2i(0, 2), grid));
-    EXPECT_FALSE(inActiveGrid(osg::Vec2i(-2, 0), grid));
-    EXPECT_FALSE(inActiveGrid(osg::Vec2i(0, -2), grid));
+    EXPECT_TRUE(inActiveGrid(glm::ivec2(-1, -1), grid));
+    EXPECT_TRUE(inActiveGrid(glm::ivec2(1, 1), grid));
+    EXPECT_TRUE(inActiveGrid(glm::ivec2(0, 0), grid));
+    EXPECT_FALSE(inActiveGrid(glm::ivec2(2, 0), grid)) << "the maximum is exclusive";
+    EXPECT_FALSE(inActiveGrid(glm::ivec2(0, 2), grid));
+    EXPECT_FALSE(inActiveGrid(glm::ivec2(-2, 0), grid));
+    EXPECT_FALSE(inActiveGrid(glm::ivec2(0, -2), grid));
 }
 
 /// The reach is the setting's cells of the grid's own width, and nought hands the decision
@@ -167,9 +167,9 @@ TEST(RtxCellGridTest, theReachIsCellsOfTheGridsWidthOrTheViewingDistanceWhereNon
 /// reader builds under it there: a ring that measured by the fixed width asked for cell 5,
 /// whose land stands at x = 20480.
 TEST(RtxCellGridTest, anEyeStandsInTheCellOfItsWorldspacesOwnWidth) {
-    const osg::Vec3f eye(40960.0f, 0.0f, 0.0f);
-    EXPECT_EQ(CellGrid().cellOf(eye), osg::Vec2i(5, 0));
-    EXPECT_EQ(CellGrid(4096.0f).cellOf(eye), osg::Vec2i(10, 0));
+    const glm::vec3 eye(40960.0f, 0.0f, 0.0f);
+    EXPECT_EQ(CellGrid().cellOf(eye), glm::ivec2(5, 0));
+    EXPECT_EQ(CellGrid(4096.0f).cellOf(eye), glm::ivec2(10, 0));
     EXPECT_EQ(CellGrid().getCellSize(), 8192.0f) << "Morrowind's, by default";
 }
 } // namespace

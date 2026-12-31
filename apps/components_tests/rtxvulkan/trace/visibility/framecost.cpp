@@ -9,8 +9,9 @@
 
 #include <gtest/gtest.h>
 
-#include <osg/Matrixf>
-#include <osg/Vec3f>
+#include <glm/ext/matrix_transform.hpp>
+#include <glm/mat4x4.hpp>
+#include <glm/vec3.hpp>
 #include <volk.h>
 
 #include <apps/components_tests/rtx/support/geometry.hpp>
@@ -18,11 +19,11 @@
 #include <apps/components_tests/rtxvulkan/support/device/harness.hpp>
 #include <apps/components_tests/rtxvulkan/support/device/rendererprobe.hpp>
 #include <apps/components_tests/rtxvulkan/support/device/scenestander.hpp>
-#include <components/rtx/common/index.hpp>
+#include <components/pixels/textureformat.hpp>
+#include <components/rtx/base/index.hpp>
 #include <components/rtx/frame/frameoptions.hpp>
 #include <components/rtx/frame/reconstruction.hpp>
 #include <components/rtx/image/texturedata.hpp>
-#include <components/rtx/image/textureformat.hpp>
 #include <components/rtx/scene/deformertable.hpp>
 #include <components/rtx/scene/mesh.hpp>
 #include <components/rtx/scene/scenedesc.hpp>
@@ -43,7 +44,7 @@
 
 #include "fixture.hpp"
 
-namespace Rtx::Testing {
+namespace RtxVulkan::Testing {
 namespace {
 /// Nothing here loads the validation layers, because they allocate and this is what counts allocations.
 /// The frame is measured through `getUnvalidatedRenderer`, which the fixture does not supply; the
@@ -71,7 +72,7 @@ struct RtxFrameCostTest : DeviceTest {
 /// mark. The camera stands still through all five, which is what pins them. Warmed first, because the
 /// first of anything legitimately allocates (descriptor pools, driver caches, command buffer size).
 TEST_F(RtxFrameCostTest, aWarmRendererDrawsAStillFrameWithoutTheHeap) {
-    SceneIdentities identities;
+    Rtx::SceneIdentities identities;
     constexpr std::uint32_t size = 64;
     constexpr std::int32_t warmUpFrames = 16;
     constexpr std::int32_t measuredFrames = 32;
@@ -85,21 +86,26 @@ TEST_F(RtxFrameCostTest, aWarmRendererDrawsAStillFrameWithoutTheHeap) {
 
     // A wall to trace, and a second one behind it skinned to one bone so that there is a body
     // to pose.
-    SceneDesc scene = makeWall(identities);
-    const MeshIndex body = addOneBoneBody(scene, MeshArrays{ .mPositions = sWallQuad, .mIndices = sQuadIndices }).mMesh;
+    Rtx::SceneDesc scene = makeWall(identities);
+    const Rtx::MeshIndex body = Rtx::Testing::addOneBoneBody(
+        scene, Rtx::MeshArrays{ .mPositions = Rtx::Testing::sWallQuad, .mIndices = Rtx::Testing::sQuadIndices }
+    )
+                                    .mMesh;
     scene.addInstance(
-        MeshInstance{ .mTransform = WorldTransform(osg::Matrixf::translate(0.0f, 100.0f, 0.0f)), .mMesh = body }
+        Rtx::MeshInstance{
+            .mTransform = Rtx::WorldTransform(glm::translate(glm::mat4(1.0f), glm::vec3(0.0f, 100.0f, 0.0f))),
+            .mMesh = body }
     );
-    poseByOneBone(scene, body, sWallQuad, osg::Matrixf::identity());
-    const TextureIndex puff = scene.textures().add(VFS::Path::NormalizedView("puff.dds"));
+    Rtx::Testing::poseByOneBone(scene, body, Rtx::Testing::sWallQuad, glm::mat4(1.0f));
+    const Rtx::TextureIndex puff = scene.textures().add(VFS::Path::NormalizedView("puff.dds"));
 
     renderer.resize(size, size);
     Testing::standerOf(renderer).setScene(renderer, Rtx::SceneSlot::world(), scene, {});
 
-    Shaders::VisibilityConstants camera = Testing::makeCamera(
-        osg::Vec3f(0.0f, -100.0f, 0.0f), osg::Vec3f(0.0f, 0.0f, 0.0f), 60.0f, size, size, 10000.0f
+    Rtx::Shaders::VisibilityConstants camera = Rtx::Testing::makeCamera(
+        glm::vec3(0.0f, -100.0f, 0.0f), glm::vec3(0.0f, 0.0f, 0.0f), 60.0f, size, size, 10000.0f
     );
-    camera.mSun.mIrradiance = osg::Vec3f(2.0f, 2.0f, 2.0f);
+    camera.mSun.mIrradiance = glm::vec3(2.0f, 2.0f, 2.0f);
 
     // The sampler's own frame, which advances across every leg: two legs handed the same one
     // would be two legs drawing one picture, and a renderer that noticed could skip work this
@@ -109,13 +115,13 @@ TEST_F(RtxFrameCostTest, aWarmRendererDrawsAStillFrameWithoutTheHeap) {
 
     // What the game's walk does to a body every frame: a new pose, placed. Its words in a scratch the walk
     // keeps, as the game's resolver keeps its own, so what a measured frame allocates is the renderer's.
-    std::vector<PoseWord> words;
+    std::vector<Rtx::PoseWord> words;
     const auto walk = [&] {
         walked += 1.0f;
         scene.clearPlacement();
-        const osg::Matrixf bone = osg::Matrixf::translate(0.0f, walked, 0.0f);
-        packRig(toGpuBone(osg::Matrixf::identity()), std::array{ toGpuBone(bone) }, words);
-        scene.pose(body, words, reachUnder(sWallQuad, bone));
+        const glm::mat4 bone = glm::translate(glm::mat4(1.0f), glm::vec3(0.0f, walked, 0.0f));
+        Rtx::packRig(Rtx::toGpuBone(glm::mat4(1.0f)), std::array{ Rtx::toGpuBone(bone) }, words);
+        scene.pose(body, words, Rtx::Testing::reachUnder(Rtx::Testing::sWallQuad, bone));
         Testing::standerOf(renderer).placeScene(renderer, Rtx::SceneSlot::world(), scene);
     };
 
@@ -123,28 +129,28 @@ TEST_F(RtxFrameCostTest, aWarmRendererDrawsAStillFrameWithoutTheHeap) {
     // each: the warm-up sets the mark and the measured frames stay under it.
     constexpr std::uint32_t mostSprites = 64;
     std::uint32_t storm = 0;
-    std::vector<Sprite> sprites;
+    std::vector<Rtx::Sprite> sprites;
     sprites.reserve(std::size_t{ 2 } * mostSprites);
     const auto rain = [&](std::uint32_t count) {
         sprites.clear();
         for (std::uint32_t at = 0; at < count; ++at) {
             sprites.push_back(
-                Sprite{ .mPosition = osg::Vec3f(static_cast<float>(at) - 32.0f, 50.0f, 0.0f),
+                Rtx::Sprite{ .mPosition = glm::vec3(static_cast<float>(at) - 32.0f, 50.0f, 0.0f),
                     .mRadius = 2.0f,
-                    .mColour = osg::Vec3f(1.0f, 1.0f, 1.0f),
+                    .mColour = glm::vec3(1.0f, 1.0f, 1.0f),
                     .mAlpha = 0.5f }
             );
         }
 
         scene.clearPlacement();
-        scene.addEmitter(sprites, EmitterSpec{ .mTexture = puff, .mBlend = BlendKind::Over });
+        scene.addEmitter(sprites, Rtx::EmitterSpec{ .mTexture = puff, .mBlend = Rtx::BlendKind::Over });
         Testing::standerOf(renderer).placeScene(renderer, Rtx::SceneSlot::world(), scene);
     };
     const auto thicken = [&] { rain(mostSprites - storm++ % mostSprites); };
 
     const auto still = [] {};
 
-    const auto measure = [&](const char* what, const FrameOptions& options, const auto& change) {
+    const auto measure = [&](const char* what, const Rtx::FrameOptions& options, const auto& change) {
         const auto frame = [&] {
             change();
 
@@ -167,16 +173,23 @@ TEST_F(RtxFrameCostTest, aWarmRendererDrawsAStillFrameWithoutTheHeap) {
             << what << ": " << spent << " allocations across " << measuredFrames << " frames";
     };
 
-    measure("a plain frame", FrameOptions{ .mReconstruction = ReconstructionRequest{ .mDenoise = false } }, still);
-    measure("a filtered frame", FrameOptions{ .mReconstruction = ReconstructionRequest{ .mDenoise = true } }, still);
+    measure(
+        "a plain frame", Rtx::FrameOptions{ .mReconstruction = Rtx::ReconstructionRequest{ .mDenoise = false } }, still
+    );
+    measure(
+        "a filtered frame", Rtx::FrameOptions{ .mReconstruction = Rtx::ReconstructionRequest{ .mDenoise = true } },
+        still
+    );
     measure(
         "an accumulating frame",
-        FrameOptions{ .mAccumulate = 1, .mReconstruction = ReconstructionRequest{ .mDenoise = true } }, still
+        Rtx::FrameOptions{ .mAccumulate = 1, .mReconstruction = Rtx::ReconstructionRequest{ .mDenoise = true } }, still
     );
-    measure("a body walking", FrameOptions{ .mReconstruction = ReconstructionRequest{ .mDenoise = true } }, walk);
     measure(
-        "a storm thickening and thinning", FrameOptions{ .mReconstruction = ReconstructionRequest{ .mDenoise = true } },
-        thicken
+        "a body walking", Rtx::FrameOptions{ .mReconstruction = Rtx::ReconstructionRequest{ .mDenoise = true } }, walk
+    );
+    measure(
+        "a storm thickening and thinning",
+        Rtx::FrameOptions{ .mReconstruction = Rtx::ReconstructionRequest{ .mDenoise = true } }, thicken
     );
 
     // **And one that keeps thickening, a new high every frame.** Past sixty-four every table
@@ -187,7 +200,7 @@ TEST_F(RtxFrameCostTest, aWarmRendererDrawsAStillFrameWithoutTheHeap) {
     const auto rise = [&] {
         rain(++rising);
         camera.mFrame = index++;
-        RendererProbe(renderer).traceFrame(camera, FrameOptions{});
+        RendererProbe(renderer).traceFrame(camera, Rtx::FrameOptions{});
         renderer.finishFrame();
     };
     for (std::int32_t i = 0; i < 32; ++i) {
@@ -308,20 +321,20 @@ public:
 /// command: the timer's are reset from the host as the frame begins. For a frame nothing filters and for a
 /// filtered one, whose cascade composes it.
 TEST_F(RtxFrameCostTest, aWarmFrameStatesItsInputsTwiceAndBarriersNoChannel) {
-    SceneIdentities identities;
+    Rtx::SceneIdentities identities;
     constexpr std::uint32_t size = 64;
     VulkanRenderer& renderer = getUnvalidatedRenderer();
     RendererProbe probe(renderer);
-    SceneDesc scene = makeWall(identities);
+    Rtx::SceneDesc scene = makeWall(identities);
     renderer.resize(size, size);
     Testing::standerOf(renderer).setScene(renderer, Rtx::SceneSlot::world(), scene, {});
 
-    Shaders::VisibilityConstants camera = Testing::makeCamera(
-        osg::Vec3f(0.0f, -100.0f, 0.0f), osg::Vec3f(0.0f, 0.0f, 0.0f), 60.0f, size, size, 10000.0f
+    Rtx::Shaders::VisibilityConstants camera = Rtx::Testing::makeCamera(
+        glm::vec3(0.0f, -100.0f, 0.0f), glm::vec3(0.0f, 0.0f, 0.0f), 60.0f, size, size, 10000.0f
     );
-    camera.mSun.mIrradiance = osg::Vec3f(2.0f, 2.0f, 2.0f);
+    camera.mSun.mIrradiance = glm::vec3(2.0f, 2.0f, 2.0f);
     std::uint32_t index = 0;
-    const auto frame = [&](const FrameOptions& options) {
+    const auto frame = [&](const Rtx::FrameOptions& options) {
         camera.mFrame = index++;
         probe.traceFrame(camera, options);
         renderer.finishFrame();
@@ -331,7 +344,7 @@ TEST_F(RtxFrameCostTest, aWarmFrameStatesItsInputsTwiceAndBarriersNoChannel) {
     const std::array<VkPipelineLayout, 2> traced{ layouts.mStages.getHandle(), layouts.mLaunches.getHandle() };
     for (const bool denoise : { false, true }) {
         SCOPED_TRACE(denoise ? "filtered" : "unfiltered");
-        const FrameOptions options{ .mReconstruction = ReconstructionRequest{ .mDenoise = denoise } };
+        const Rtx::FrameOptions options{ .mReconstruction = Rtx::ReconstructionRequest{ .mDenoise = denoise } };
 
         // Warm: the first frame lays the channels out, and two turn each held pair once.
         for (std::int32_t i = 0; i < 3; ++i) {
@@ -340,11 +353,11 @@ TEST_F(RtxFrameCostTest, aWarmFrameStatesItsInputsTwiceAndBarriersNoChannel) {
 
         const GBuffer& channels = probe.getChain().getChannels();
         std::vector<VkImage> watched;
-        watched.reserve(sEveryChannel.size() + 2);
-        for (const Channel channel : sEveryChannel) {
+        watched.reserve(Rtx::sEveryChannel.size() + 2);
+        for (const Rtx::Channel channel : Rtx::sEveryChannel) {
             watched.push_back(channels.get(channel).getHandle());
         }
-        for (const Channel held : { Channel::Surface, Channel::PaneSurface }) {
+        for (const Rtx::Channel held : { Rtx::Channel::Surface, Rtx::Channel::PaneSurface }) {
             watched.push_back(channels.getHeld(held).getHandle());
         }
 
@@ -369,7 +382,7 @@ TEST_F(RtxFrameCostTest, aTextureArrivingCostsWhatATextureIs) {
 
     // What one texture is allowed: two images (each a `unique_ptr` for a device object), the staging
     // buffer, and the names those carry, which a build that names objects makes strings for
-    // (`Rtx::sDebugNames`), measured at five apiece; the sixth is the batch's and the graveyard's lists.
+    // (`RtxVulkan::sDebugNames`), measured at five apiece; the sixth is the batch's and the graveyard's lists.
     // Nothing may grow per texture, and a seventh is a buffer somebody made per arrival.
     constexpr std::size_t budgetPerTexture = 6;
 
@@ -378,12 +391,12 @@ TEST_F(RtxFrameCostTest, aTextureArrivingCostsWhatATextureIs) {
 
     // Flat and uncompressed, so the description is exact arithmetic rather than a file.
     const std::vector<std::uint8_t> texels(std::size_t{ extent } * extent * 4, 0xFF);
-    const std::array<MipLevel, 1> levels{ MipLevel{ 0, extent, extent } };
+    const std::array<Rtx::MipLevel, 1> levels{ Rtx::MipLevel{ 0, extent, extent } };
 
-    const auto describe = [&](TextureIndex slot) {
-        return TextureData{
+    const auto describe = [&](Rtx::TextureIndex slot) {
+        return Rtx::TextureData{
             .mSlot = slot,
-            .mFormat = TextureFormat::Rgba8Unorm,
+            .mFormat = Pixels::TextureFormat::Rgba8Unorm,
             .mWidth = extent,
             .mHeight = extent,
             .mBytes = std::as_bytes(std::span(texels)),
@@ -401,19 +414,19 @@ TEST_F(RtxFrameCostTest, aTextureArrivingCostsWhatATextureIs) {
     TextureArray array(device, setup, layout, passes, rooms, slots);
     setup.flush();
 
-    const auto arrive = [&](Batch& batch, TextureIndex slot) {
-        const TextureData described = describe(slot);
+    const auto arrive = [&](Batch& batch, Rtx::TextureIndex slot) {
+        const Rtx::TextureData described = describe(slot);
         array.execute(
             TextureArray::Executing{
                 .mBatch = batch, .mPasses = passes, .mArrival = rooms, .mArena = device.getContent() },
-            stander.operationsFor(arena, SceneSlot::world(), std::span(&described, 1))
+            stander.operationsFor(arena, Rtx::SceneSlot::world(), std::span(&described, 1))
         );
-        stander.handedOver(DeviceEpoch{ .mValue = device.getTimeline().getNext() });
+        stander.handedOver(Rtx::DeviceEpoch{ .mValue = device.getTimeline().getNext() });
     };
 
     {
         Batch warm(pool);
-        arrive(warm, TextureIndex(0));
+        arrive(warm, Rtx::TextureIndex(0));
         warm.flush();
     }
 
@@ -424,7 +437,7 @@ TEST_F(RtxFrameCostTest, aTextureArrivingCostsWhatATextureIs) {
 
     const std::size_t spent = TestingOpenMW::allocationsIn([&] {
         for (std::uint32_t slot = 1; slot <= measured; ++slot) {
-            arrive(batch, TextureIndex(slot));
+            arrive(batch, Rtx::TextureIndex(slot));
         }
     });
 
@@ -436,4 +449,4 @@ TEST_F(RtxFrameCostTest, aTextureArrivingCostsWhatATextureIs) {
     EXPECT_EQ(array.getHeld().mCount, measured + 1);
 }
 } // namespace
-} // namespace Rtx::Testing
+} // namespace RtxVulkan::Testing

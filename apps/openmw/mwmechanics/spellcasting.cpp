@@ -20,6 +20,9 @@
 #include <apps/openmw/mwworld/class.hpp>
 #include <apps/openmw/mwworld/containerstore.hpp> // IWYU pragma: keep: the store whole, which a Ptr hands out
 #include <apps/openmw/mwworld/esmstore.hpp>
+#include <components/common/random/rng.hpp>
+#include <components/common/text/format.hpp>
+#include <components/convert/convert.hpp>
 #include <components/esm/defs.hpp>
 #include <components/esm3/activespells.hpp>
 #include <components/esm3/loadalch.hpp>
@@ -28,11 +31,8 @@
 #include <components/esm3/loadmgef.hpp>
 #include <components/esm3/loadstat.hpp>
 #include <components/esm3/loadweap.hpp>
-#include <components/misc/constants.hpp>
-#include <components/misc/convert.hpp>
-#include <components/misc/resourcehelpers.hpp>
-#include <components/misc/rng.hpp>
-#include <components/misc/strings/format.hpp>
+#include <components/measures/constants.hpp>
+#include <components/resource/resourcehelpers.hpp>
 #include <components/vfs/pathutil.hpp>
 
 #include "activespells.hpp"
@@ -93,14 +93,13 @@ void CastSpell::explodeSpell(
         if (effectInfo.mData.mArea <= 0) {
             if (effectInfo.mData.mRange == ESM::RT_Target) {
                 world->spawnEffect(
-                    Misc::ResourceHelpers::correctMeshPath(areaStatic->mModel.getNormalized()), texture, mHitPosition,
-                    1.0f
+                    Resource::correctMeshPath(areaStatic->mModel.getNormalized()), texture, mHitPosition, 1.0f
                 );
             }
             continue;
         }
         world->spawnEffect(
-            Misc::ResourceHelpers::correctMeshPath(areaStatic->mModel.getNormalized()), texture, mHitPosition,
+            Resource::correctMeshPath(areaStatic->mModel.getNormalized()), texture, mHitPosition,
             static_cast<float>(effectInfo.mData.mArea * 2)
         );
 
@@ -108,10 +107,10 @@ void CastSpell::explodeSpell(
         {
             MWBase::SoundManager* sndMgr = MWBase::Environment::get().getSoundManager();
             if (!effect->mAreaSound.empty()) {
-                sndMgr->playSound3D(Misc::Convert::toGlm(mHitPosition), effect->mAreaSound, 1.0f, 1.0f);
+                sndMgr->playSound3D(Convert::toGlm(mHitPosition), effect->mAreaSound, 1.0f, 1.0f);
             } else {
                 sndMgr->playSound3D(
-                    Misc::Convert::toGlm(mHitPosition),
+                    Convert::toGlm(mHitPosition),
                     world->getStore().get<ESM::Skill>().find(effect->mData.mSchool)->mSchool->mAreaSound, 1.0f, 1.0f
                 );
             }
@@ -380,7 +379,7 @@ bool CastSpell::cast(const ESM::Spell* spell) {
             // Check success
             float successChance = getSpellSuccessChance(spell, mCaster, nullptr, true, false);
             auto& prng = MWBase::Environment::get().getWorld()->getPrng();
-            if (static_cast<float>(Misc::Rng::roll0to99(prng)) >= successChance) {
+            if (static_cast<float>(Common::Rng::roll0to99(prng)) >= successChance) {
                 if (mCaster == getPlayer()) {
                     MWBase::Environment::get().getWindowManager()->messageBox("#{sMagicSkillFail}");
                 }
@@ -442,7 +441,7 @@ bool CastSpell::cast(const ESM::Ingredient* ingredient) {
                                   ->get<ESM::GameSetting>()
                                   .find("sNotifyMessage50")
                                   ->mValue.getString();
-        message = Misc::StringUtils::format(message, ingredient->mName);
+        message = Common::format(message, ingredient->mName);
         MWBase::Environment::get().getWindowManager()->messageBox(message);
     }
 
@@ -472,8 +471,7 @@ void CastSpell::playSpellCastingEffects(const std::vector<ESM::IndexedENAMstruct
             castStatic = store.get<ESM::Static>().find(ESM::RefId::stringRefId("VFX_DefaultCast"));
         }
 
-        VFS::Path::Normalized castStaticModel
-            = Misc::ResourceHelpers::correctMeshPath(castStatic->mModel.getNormalized());
+        VFS::Path::Normalized castStaticModel = Resource::correctMeshPath(castStatic->mModel.getNormalized());
 
         // check if the effect was already added
         if (std::ranges::find(addedEffects, castStaticModel) != addedEffects.end()) {
@@ -558,8 +556,7 @@ void playEffects(const MWWorld::Ptr& target, const ESM::MagicEffect& magicEffect
     if (anim && !castStatic->mModel.empty()) {
         // Don't play particle VFX unless the effect is new or it should be looping.
         if (playNonLooping || loop) {
-            const VFS::Path::Normalized castStaticModel
-                = Misc::ResourceHelpers::correctMeshPath(castStatic->mModel.getNormalized());
+            const VFS::Path::Normalized castStaticModel = Resource::correctMeshPath(castStatic->mModel.getNormalized());
             anim->addEffect(
                 castStaticModel.value(), magicEffect.mId.getRefIdString(), loop, {}, magicEffect.mParticle.getOriginal()
             );

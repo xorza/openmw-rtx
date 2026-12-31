@@ -4,7 +4,7 @@
 #include <cstdint>
 
 #include <components/esm/attr.hpp>
-#include <components/misc/concepts.hpp>
+#include <components/esm/concepts.hpp>
 
 #include "esmreader.hpp"
 #include "esmwriter.hpp"
@@ -61,7 +61,7 @@ void fromBinary(const EsmSKDTstruct& src, Skill::SKDTstruct& dst) {
     }
 }
 
-template <Misc::SameAsWithoutCvref<EsmSKDTstruct> T>
+template <ESM::SameAsWithoutCvref<EsmSKDTstruct> T>
 void decompose(T&& v, const auto& f) {
     f(v.mAttribute, v.mSpecialization, v.mUseValue);
 }

@@ -1,6 +1,6 @@
 # What decoding a BC7 file's blocks costs — 2026-11-30
 
-What the host pays to read a BC7 file's texels through its readers (`Rtx::decodeBc7`), against the BC3 block it reads
+What the host pays to read a BC7 file's texels through its readers (`Pixels::decodeBc7`), against the BC3 block it reads
 today and the BC7 encoding it already pays for a file's coarser levels.
 
 ## Measured

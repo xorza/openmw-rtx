@@ -8,7 +8,7 @@
 #include <span>
 #include <vector>
 
-#include <osg/Vec2f>
+#include <glm/vec2.hpp>
 
 #include <components/nav/polygons/contours.hpp>
 #include <components/nav/polygons/heightdetail.hpp>
@@ -81,8 +81,8 @@ std::vector<WaterSheet> findSheets(
     sheets.reserve(water.size());
     for (const WaterPlane& plane : water) {
         const WaterSheet sheet{ .mVoxel = getSwimVoxel(plane, size, settings),
-            .mColumns = getColumns(plane.mMin.x(), plane.mMax.x(), field.get().mShape.mAcross, settings),
-            .mRows = getColumns(plane.mMin.y(), plane.mMax.y(), field.get().mShape.mRows, settings) };
+            .mColumns = getColumns(plane.mMin.x, plane.mMax.x, field.get().mShape.mAcross, settings),
+            .mRows = getColumns(plane.mMin.y, plane.mMax.y, field.get().mShape.mRows, settings) };
         if (isInTheOpen(sheet, field)) {
             sheets.push_back(sheet);
         }
@@ -111,8 +111,8 @@ Result<SolidField, BuildError> addWater(
     }
 
     FieldShape shape = field.get().mShape;
-    shape.mLeast.y() = static_cast<float>(bottom) * settings.mCellHeight;
-    shape.mMost.y() = static_cast<float>(top + 1) * settings.mCellHeight;
+    shape.mLeast.y = static_cast<float>(bottom) * settings.mCellHeight;
+    shape.mMost.y = static_cast<float>(top + 1) * settings.mCellHeight;
     SolidBuilder solid
         = field.holdsGround() ? SolidBuilder(shape, field.get(), field.getBottom() - bottom) : SolidBuilder(shape);
     const std::int32_t climb = getClimbVoxels(settings);
@@ -184,8 +184,8 @@ Result<TileMesh, BuildError> buildPolygons(
         .mEdgeErrorMost = settings.mMaxSimplificationError };
     const HeightDetail detail = addHeightDetail(*mesh, open, heights);
     return TileMesh(
-        TileMeshView{ .mMinHeight = open.mShape.mLeast.y(),
-            .mMaxHeight = open.mShape.mMost.y(),
+        TileMeshView{ .mMinHeight = open.mShape.mLeast.y,
+            .mMaxHeight = open.mShape.mMost.y,
             .mDetailMeshes = detail.mMeshes,
             .mDetailVertices = detail.mVertices,
             .mVertices = mesh->mVertices,

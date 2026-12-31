@@ -1,15 +1,16 @@
 #ifndef OPENMW_COMPONENTS_RTXVULKAN_SHADERS_SHARED_COMPOSITE_H
 #define OPENMW_COMPONENTS_RTXVULKAN_SHADERS_SHARED_COMPOSITE_H
 
-#include <components/rtx/shaders/hosttypes.h>
 #include <components/rtx/shaders/portable.h>
 #include <components/rtx/shaders/storageformat.h>
+
+#include "hosttypes.h"
 
 // What the last pass needs to turn the trace's separate channels back into one picture. Included
 // verbatim by both sides, for the reason `visibility.h` is.
 
 #ifdef RTX_HOST
-namespace Rtx::Shaders {
+namespace RtxVulkan::Shaders {
 #endif
 
 /// Where `composite.comp` binds what it reads and writes in set 0, and how many there are. The

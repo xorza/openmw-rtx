@@ -11,7 +11,7 @@
 #include <osg/ref_ptr>
 #include <osgUtil/IncrementalCompileOperation>
 
-#include <components/misc/worldposition.hpp>
+#include <components/measures/worldposition.hpp>
 #include <components/settings/settings.hpp>
 #include <components/vfs/pathutil.hpp>
 
@@ -164,7 +164,7 @@ public:
     void updatePtr(const MWWorld::Ptr& old, const MWWorld::Ptr& updated);
 
     void rotateObject(const MWWorld::Ptr& ptr, const osg::Quat& rot);
-    void moveObject(const MWWorld::Ptr& ptr, const Misc::WorldPosition& pos);
+    void moveObject(const MWWorld::Ptr& ptr, const Measures::WorldPosition& pos);
     void scaleObject(const MWWorld::Ptr& ptr, const osg::Vec3f& scale);
 
     void removeObject(const MWWorld::Ptr& ptr);
@@ -262,7 +262,7 @@ public:
     /// `Renderer::standWhole`, over the world as it stands, still, under the window manager's loading screen, once
     /// the scene stands in `destination`: the frame is described from the scene's cell, and one still the cell
     /// left described a room's world going outdoors, whose cells the ray tracer then stood after the wait.
-    void standWhole(WorldChange change, const MWWorld::CellStore& destination, const Misc::WorldPosition& position);
+    void standWhole(WorldChange change, const MWWorld::CellStore& destination, const Measures::WorldPosition& position);
 
     Animation* getAnimation(const MWWorld::Ptr& ptr);
     const Animation* getAnimation(const MWWorld::ConstPtr& ptr) const;
@@ -271,7 +271,7 @@ public:
 
     void addWaterRippleEmitter(const MWWorld::Ptr& ptr);
     void removeWaterRippleEmitter(const MWWorld::Ptr& ptr);
-    void emitWaterRipple(const Misc::WorldPosition& pos);
+    void emitWaterRipple(const Measures::WorldPosition& pos);
 
     void updatePlayerPtr(const MWWorld::Ptr& ptr);
 

@@ -5,13 +5,13 @@
 #include <cstddef>
 #include <cstdint>
 
-#include <osg/Vec3f>
-#include <osg/Vec4f>
+#include <glm/vec3.hpp>
+#include <glm/vec4.hpp>
 #include <osg/Vec4ub>
 
 namespace Rtx {
 /// A colour as a content file states one: three channels from nought to one, display-encoded.
-/// A type, because the space is the whole of what a reader gets wrong: an `osg::Vec3f` says
+/// A type, because the space is the whole of what a reader gets wrong: a `glm::vec3` says
 /// nothing about which side of `Rtx::decodeColour` a value is on. No arithmetic, on purpose —
 /// a gain belongs past the decode, where the numbers are light.
 struct EncodedColour {
@@ -76,7 +76,7 @@ inline float toLinear(std::uint8_t encoded) {
 }
 
 /// The same over the three channels of a colour, which is how most of them arrive.
-osg::Vec3f toLinear(const osg::Vec3f& encoded);
+glm::vec3 toLinear(const glm::vec3& encoded);
 
 /// The byte nearest `value * 255`, held to nought and 255: `std::lround`'s answer for every finite
 /// value, a NaN nought, and no libm call, which no compiler inlines and a chain asks once a channel.
@@ -98,16 +98,16 @@ inline std::byte encodedByte(float linear) {
 /// entering this renderer takes it: the game states four components and the trace holds three
 /// in light, so the narrowing and the decode are one step, and a particle's ramp cannot reach
 /// the sprite table in the space the file wrote it.
-osg::Vec3f decodeColour(std::uint32_t packed);
+glm::vec3 decodeColour(std::uint32_t packed);
 
 /// The same decode, for a colour something else has already unpacked to `[0, 1]`. What the
 /// game hands over is display-encoded too: OpenMW's own renderer never converts. The alpha is
 /// dropped.
-osg::Vec3f decodeColour(const osg::Vec4f& encoded);
+glm::vec3 decodeColour(const glm::vec4& encoded);
 
 /// The same again, for the four bytes `NifOsg` and `Terrain` write a vertex colour as.
-osg::Vec3f decodeColour(const osg::Vec4ub& encoded);
+glm::vec3 decodeColour(const osg::Vec4ub& encoded);
 
 /// And for what a content file said a surface is, which carries its space in its type.
-osg::Vec3f decodeColour(const EncodedColour& encoded);
+glm::vec3 decodeColour(const EncodedColour& encoded);
 } // namespace Rtx

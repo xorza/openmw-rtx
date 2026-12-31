@@ -4,7 +4,7 @@
 #include <cstdint>
 #include <optional>
 
-#include <osg/Vec3f>
+#include <glm/vec3.hpp>
 
 #include <components/contentstore/store.hpp>
 #include <components/rtx/frame/reconstruction.hpp>

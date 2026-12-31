@@ -10,8 +10,8 @@
 
 #include <gtest/gtest.h>
 
-#include <components/crashcatcher/crashnote.hpp>
 #include <components/crashcatcher/crashsummary.hpp>
+#include <components/crashcatcher/notes/crashnote.hpp>
 
 namespace {
 Crash::NoteCopy noteOf(std::uint64_t thread, const char* text, bool whole = true) {

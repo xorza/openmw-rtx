@@ -6,7 +6,11 @@
 #include <limits>
 
 namespace Rtx {
-std::size_t MipPyramid::layOutTo1x1(const std::uint32_t width, const std::uint32_t height, const TexelLayout& laid) {
+std::size_t MipPyramid::layOutTo1x1(
+    const std::uint32_t width,
+    const std::uint32_t height,
+    const Pixels::TexelLayout& laid
+) {
     mLevels.clear();
 
     if (width == 0 || height == 0) {
@@ -37,7 +41,7 @@ std::size_t MipPyramid::layOutTo1x1(const std::uint32_t width, const std::uint32
     return bytes;
 }
 
-std::size_t MipPyramid::layOutLike(const std::span<const MipLevel> shape, const TexelLayout& laid) {
+std::size_t MipPyramid::layOutLike(const std::span<const MipLevel> shape, const Pixels::TexelLayout& laid) {
     mLevels.clear();
     mLevels.reserve(shape.size());
 
@@ -59,7 +63,7 @@ std::size_t MipPyramid::layOutLike(const std::span<const MipLevel> shape, const 
 }
 
 bool TextureData::levelsFit() const {
-    const TexelLayout layout = layoutOf(mFormat);
+    const Pixels::TexelLayout layout = layoutOf(mFormat);
     const std::size_t run = mBytes.size();
     return std::ranges::all_of(mLevels, [&](const MipLevel& level) {
         return level.mOffset <= run && layout.levelBytes(level.mWidth, level.mHeight) <= run - level.mOffset;
@@ -68,7 +72,7 @@ bool TextureData::levelsFit() const {
 
 std::size_t TextureData::bytesFrom(const std::uint32_t level) const {
     assert(level < mLevels.size() && "a level past the end of the chain");
-    const TexelLayout layout = layoutOf(mFormat);
+    const Pixels::TexelLayout layout = layoutOf(mFormat);
     std::size_t bytes = 0;
     for (const MipLevel& from : mLevels.subspan(level)) {
         bytes += layout.levelBytes(from.mWidth, from.mHeight);

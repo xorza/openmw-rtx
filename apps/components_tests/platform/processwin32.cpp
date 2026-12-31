@@ -8,9 +8,9 @@
 #include <gtest/gtest.h>
 
 #include <components/files/conversion.hpp>
-#include <components/misc/windows.hpp>
 #include <components/platform/memory.hpp>
 #include <components/platform/process.hpp>
+#include <components/platform/windows.hpp>
 #include <components/testing/util.hpp>
 
 namespace {

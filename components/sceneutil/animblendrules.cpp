@@ -8,9 +8,9 @@
 
 #include <yaml-cpp/yaml.h>
 
+#include <components/common/text/algorithm.hpp>
+#include <components/common/text/lower.hpp>
 #include <components/debug/debuglog.hpp>
-#include <components/misc/strings/algorithm.hpp>
-#include <components/misc/strings/lower.hpp>
 
 namespace SceneUtil {
 namespace {
@@ -19,16 +19,16 @@ std::pair<std::string, std::string> splitRuleName(std::string full) {
     std::string key;
     std::size_t delimiterInd = full.find(':');
 
-    Misc::StringUtils::lowerCaseInPlace(full);
+    Common::lowerCaseInPlace(full);
 
     if (delimiterInd == std::string::npos) {
         group = std::move(full);
-        Misc::StringUtils::trim(group);
+        Common::trim(group);
     } else {
         group = full.substr(0, delimiterInd);
         key = full.substr(delimiterInd + 1);
-        Misc::StringUtils::trim(group);
-        Misc::StringUtils::trim(key);
+        Common::trim(group);
+        Common::trim(key);
     }
     return std::make_pair(group, key);
 }
@@ -115,10 +115,10 @@ std::optional<BlendRule> AnimBlendRules::findBlendingRule(
     std::string toGroup,
     std::string toKey
 ) const {
-    Misc::StringUtils::lowerCaseInPlace(fromGroup);
-    Misc::StringUtils::lowerCaseInPlace(fromKey);
-    Misc::StringUtils::lowerCaseInPlace(toGroup);
-    Misc::StringUtils::lowerCaseInPlace(toKey);
+    Common::lowerCaseInPlace(fromGroup);
+    Common::lowerCaseInPlace(fromKey);
+    Common::lowerCaseInPlace(toGroup);
+    Common::lowerCaseInPlace(toKey);
     for (const auto& rule : std::views::reverse(mRules)) {
         bool fromMatch = false;
         bool toMatch = false;

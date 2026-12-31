@@ -5,10 +5,11 @@
 #include <optional>
 
 #include <SDL3/SDL_video.h>
+#include <glm/vec2.hpp>
 #include <osg/Vec2i>
 
-#include <components/misc/cstringview.hpp>
-#include <components/misc/presentation.hpp>
+#include <components/common/language/cstringview.hpp>
+#include <components/framing/presentation.hpp>
 
 namespace osg {
 class Camera;
@@ -27,7 +28,7 @@ public:
     /// `surface`, what the backend presents to (`surfaceFlagsOf`), or none for a window no frame
     /// is shown in; `hidden` is a headless run, the same window with nobody watching. Throws
     /// where SDL refuses.
-    RtxWindow(std::optional<SDL_WindowFlags> surface, bool hidden, std::optional<osg::Vec2i> pixels);
+    RtxWindow(std::optional<SDL_WindowFlags> surface, bool hidden, std::optional<glm::ivec2> pixels);
 
     /// Whether SDL's video driver has a display a frame can be shown on: every driver but `offscreen`.
     /// Where it has none the window takes no surface and the backend makes no presenter but traces every
@@ -43,18 +44,18 @@ public:
     osg::Vec2i readSize() const;
 
     /// Sizes the trace, the surface and the viewport to `presentation`, `now` being the host's
-    /// clock (`Misc::LoopClock::getNow`): at once where the frame alone moved, and once the
+    /// clock (`MWRender::LoopClock::getNow`): at once where the frame alone moved, and once the
     /// window has kept one size for `sSettleSeconds` where the window moved. Asked every frame,
     /// because a surface that stopped matching the window is remade by the call it makes.
-    void fit(Rtx::Renderer& renderer, osg::Camera& camera, const Misc::Presentation& presentation, double now);
+    void fit(Rtx::Renderer& renderer, osg::Camera& camera, const Framing::Presentation& presentation, double now);
 
     /// Sizes the trace, the surface and the viewport to `presentation`, now: what `fit` does
     /// once the window settles, and what a renderer just made does before any frame has a
     /// clock.
-    void apply(Rtx::Renderer& renderer, osg::Camera& camera, const Misc::Presentation& presentation);
+    void apply(Rtx::Renderer& renderer, osg::Camera& camera, const Framing::Presentation& presentation);
 
     /// Writes the title, where somebody can see it: a hidden window keeps whatever it had.
-    void setTitle(Misc::CStringView title);
+    void setTitle(CStringView title);
 
 private:
     std::unique_ptr<SDL_Window, void (*)(SDL_Window*)> mWindow{ nullptr, SDL_DestroyWindow };

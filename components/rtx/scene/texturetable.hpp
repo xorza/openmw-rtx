@@ -15,15 +15,16 @@
 #include <osg/Image>
 #include <osg/ref_ptr>
 
-#include <components/rtx/common/index.hpp>
-#include <components/rtx/containers/rowvector.hpp>
-#include <components/rtx/containers/slots.hpp>
-#include <components/rtx/containers/steadymap.hpp>
+#include <components/common/containers/rowindex.hpp>
+#include <components/common/containers/rowvector.hpp>
+#include <components/common/containers/slots.hpp>
+#include <components/common/containers/steadymap.hpp>
+#include <components/pixels/textureformat.hpp>
+#include <components/pixels/texturewrap.hpp>
+#include <components/rtx/base/index.hpp>
 #include <components/rtx/image/formatcensus.hpp>
 #include <components/rtx/image/texturedata.hpp>
 #include <components/rtx/image/textureencoding.hpp>
-#include <components/rtx/image/textureformat.hpp>
-#include <components/rtx/image/texturewrap.hpp>
 #include <components/rtx/shaders/scene.h>
 #include <components/vfs/pathutil.hpp>
 
@@ -48,8 +49,8 @@ struct FileTexture {
     osg::ref_ptr<const osg::Image> mPartner{};
 
     /// `mImage`'s format as the row's encoding reads it, read when the image is taken.
-    /// `TextureFormat::Unnamed` where there is no image.
-    TextureFormat mFormat = TextureFormat::Unnamed;
+    /// `Pixels::TextureFormat::Unnamed` where there is no image.
+    Pixels::TextureFormat mFormat = Pixels::TextureFormat::Unnamed;
 
     /// The light bake made of the slot (`TextureTable::addSpriteLight`), or `sNoRow`.
     TextureIndex mSpriteLight = sNoRow;
@@ -101,7 +102,7 @@ struct GroundTexture {
 struct TextureRow {
     std::variant<FileTexture, SpriteLightTexture, GroundTexture> mSource;
 
-    TextureWrap mWrap = TextureWrap::Repeat;
+    Pixels::TextureWrap mWrap = Pixels::TextureWrap::Repeat;
 
     /// What the slot is read as: a file's as it was taken, a bake's as its source makes it.
     TextureEncoding mEncoding = TextureEncoding::Colour;
@@ -145,7 +146,7 @@ std::string nameOf(const TextureRow& row);
 /// **A slot is a file, its wrap and its encoding.** The same file bound clamped and bound
 /// repeating is two slots, because the wrap is the sampler's and a sampler is per slot; the
 /// same file bound as a colour and as data is two, because the encoding is the image's format.
-/// A file names up to twelve, one per `TextureWrap` and `TextureEncoding`.
+/// A file names up to twelve, one per `Pixels::TextureWrap` and `TextureEncoding`.
 class TextureTable : public ResidentRows<TextureRow, TextureIndex> {
 public:
     /// How many slots stand at once: the bindless array's, less the one its neutral texel
@@ -175,7 +176,7 @@ public:
     TextureIndex add(
         VFS::Path::NormalizedView path,
         const osg::Image* image,
-        TextureWrap wrap = TextureWrap::Repeat,
+        Pixels::TextureWrap wrap = Pixels::TextureWrap::Repeat,
         TextureEncoding encoding = TextureEncoding::Colour,
         const osg::Image* partner = nullptr
     );
@@ -184,7 +185,7 @@ public:
     /// as a test does.
     TextureIndex add(
         VFS::Path::NormalizedView path,
-        TextureWrap wrap = TextureWrap::Repeat,
+        Pixels::TextureWrap wrap = Pixels::TextureWrap::Repeat,
         TextureEncoding encoding = TextureEncoding::Colour
     ) {
         return add(path, nullptr, wrap, encoding);
@@ -257,7 +258,7 @@ private:
         HoldTier tier,
         VFS::Path::NormalizedView path,
         const osg::Image& image,
-        TextureWrap wrap = TextureWrap::Repeat,
+        Pixels::TextureWrap wrap = Pixels::TextureWrap::Repeat,
         TextureEncoding encoding = TextureEncoding::Colour,
         const osg::Image* partner = nullptr
     );
@@ -307,7 +308,7 @@ private:
     TextureIndex takeSlot(TextureRow row);
 
     /// The slot a file holds under each encoding and wrap, `sNoRow` where it holds none.
-    using FileSlots = std::array<std::array<TextureIndex, sTextureWrapCount>, sTextureEncodingCount>;
+    using FileSlots = std::array<std::array<TextureIndex, Pixels::sTextureWrapCount>, sTextureEncodingCount>;
 
     SlotChanges<TextureIndex> mChanges;
 
@@ -370,6 +371,6 @@ private:
     std::uint32_t mBits = 0;
     std::uint64_t mAt = 0;
 
-    static_assert(sTextureEncodingCount * sTextureWrapCount <= 32, "a take of every encoding and wrap a bit");
+    static_assert(sTextureEncodingCount * Pixels::sTextureWrapCount <= 32, "a take of every encoding and wrap a bit");
 };
 } // namespace Rtx

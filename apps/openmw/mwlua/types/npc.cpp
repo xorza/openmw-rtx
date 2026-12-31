@@ -16,7 +16,7 @@
 #include <components/esm3/loadnpc.hpp>
 #include <components/lua/luastate.hpp>
 #include <components/lua/util.hpp>
-#include <components/misc/resourcehelpers.hpp>
+#include <components/resource/resourcehelpers.hpp>
 
 #include "actor.hpp"
 #include "modelproperty.hpp"
@@ -60,7 +60,7 @@ ESM::NPC tableToNPC(const sol::table& rec) {
         npc.mName = rec["name"];
     }
     if (rec["model"] != sol::nil) {
-        npc.mModel = Misc::ResourceHelpers::meshPathForESM3(rec["model"].get<std::string_view>());
+        npc.mModel = Resource::meshPathForESM3(rec["model"].get<std::string_view>());
     }
     if (rec["mwscript"] != sol::nil) {
         npc.mScript = ESM::RefId::deserializeText(rec["mwscript"].get<std::string_view>());

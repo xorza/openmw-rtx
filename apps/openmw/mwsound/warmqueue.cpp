@@ -1,10 +1,10 @@
 #include "warmqueue.hpp"
 
 #include <components/debug/debuglog.hpp>
-#include <components/misc/thread.hpp>
 
 #include "ffmpegdecoder.hpp"
 #include "headcache.hpp"
+#include "idlepriority.hpp"
 
 namespace MWSound {
 WarmQueue::WarmQueue(const VFS::Manager& vfs, HeadCache& cache)
@@ -54,7 +54,7 @@ void WarmQueue::push(VFS::Path::Normalized path, bool urgent, bool wholeFile) {
 }
 
 void WarmQueue::run() noexcept {
-    Misc::setCurrentThreadIdlePriority();
+    MWSound::setCurrentThreadIdlePriority();
     while (true) {
         std::unique_lock<std::mutex> lock(mMutex);
         mCV.wait(lock, [&] { return mQuit || !mQueue.empty(); });

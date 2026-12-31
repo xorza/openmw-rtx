@@ -5,12 +5,12 @@
 #include <boost/program_options/options_description.hpp>
 #include <boost/program_options/variables_map.hpp>
 
-#include <components/debug/debugging.hpp>
 #include <components/files/configurationmanager.hpp>
-#include <components/files/qtconversion.hpp>
-#include <components/l10n/qttranslations.hpp>
-#include <components/platform/application.hpp>
 #include <components/platform/platform.hpp>
+#include <components/qtutil/application.hpp>
+#include <components/qtutil/filepath.hpp>
+#include <components/qtutil/translations.hpp>
+#include <components/startup/logging.hpp>
 
 #include "maindialog.hpp"
 
@@ -24,19 +24,19 @@ std::int32_t runLauncher(std::int32_t argc, char* argv[]) {
     configurationManager.addCommonOptions(description);
     configurationManager.readConfiguration(variables, description, true);
 
-    Debug::setupLogging(configurationManager.getLogPath(), configurationManager.getUserDataPath(), "Launcher");
+    Startup::setupLogging(configurationManager.getLogPath(), configurationManager.getUserDataPath(), "Launcher");
 
     try {
-        Platform::Application app(argc, argv);
+        QtUtil::Application app(argc, argv);
 
         app.setDesktopFileName("org.openmw.launcher");
 
         QString resourcesPath(".");
         if (!variables["resources"].empty()) {
-            resourcesPath = Files::pathToQString(variables["resources"].as<Files::MaybeQuotedPath>().u8string());
+            resourcesPath = QtUtil::pathToQString(variables["resources"].as<Files::MaybeQuotedPath>().u8string());
         }
 
-        L10n::installQtTranslations(app, "launcher", resourcesPath);
+        QtUtil::installQtTranslations(app, "launcher", resourcesPath);
 
         Launcher::MainDialog mainWin(configurationManager);
 
@@ -60,5 +60,5 @@ std::int32_t runLauncher(std::int32_t argc, char* argv[]) {
 } // namespace
 
 int main(std::int32_t argc, char* argv[]) {
-    return Debug::wrapApplication(runLauncher, argc, argv, "Launcher");
+    return Startup::wrapApplication(runLauncher, argc, argv, "Launcher");
 }

@@ -34,6 +34,8 @@
 #include <apps/openmw/mwworld/inventorystore.hpp>
 #include <apps/openmw/mwworld/manualref.hpp>
 #include <apps/openmw/mwworld/player.hpp>
+#include <components/common/random/rng.hpp>
+#include <components/common/text/conversion.hpp>
 #include <components/compiler/extensions.hpp>
 #include <components/compiler/locals.hpp>
 #include <components/compiler/opcodes.hpp>
@@ -63,10 +65,8 @@
 #include <components/interpreter/interpreter.hpp>
 #include <components/interpreter/opcodes.hpp>
 #include <components/interpreter/runtime.hpp>
-#include <components/misc/resourcehelpers.hpp>
-#include <components/misc/rng.hpp>
-#include <components/misc/strings/conversion.hpp>
 #include <components/platform/localtime.hpp>
+#include <components/resource/resourcehelpers.hpp>
 #include <components/resource/resourcesystem.hpp>
 #include <components/resource/scenemanager.hpp>
 #include <components/vfs/manager.hpp>
@@ -138,7 +138,7 @@ public:
         }
 
         auto& prng = MWBase::Environment::get().getWorld()->getPrng();
-        runtime.push(static_cast<Interpreter::Type_Float>(::Misc::Rng::rollDice(limit, prng))); // [o, limit)
+        runtime.push(static_cast<Interpreter::Type_Float>(Common::Rng::rollDice(limit, prng))); // [o, limit)
     }
 };
 
@@ -527,8 +527,7 @@ public:
 
         ESM::RefId key;
 
-        if (const auto k = ::Misc::StringUtils::toNumeric<std::int64_t>(effectName);
-            k.has_value() && *k >= 0 && *k <= 32767) {
+        if (const auto k = Common::toNumeric<std::int64_t>(effectName); k.has_value() && *k >= 0 && *k <= 32767) {
             key = ESM::MagicEffect::indexToRefId(static_cast<std::int32_t>(*k));
         } else {
             key = ESM::MagicEffect::effectGmstIdToRefId(effectName);
@@ -1031,7 +1030,7 @@ class OpShowVars : public Interpreter::Opcode0 {
         auto& context = runtime.getContext();
         std::vector<std::string> names = context.getGlobals();
 
-        std::ranges::sort(names, ::Misc::StringUtils::ciLess);
+        std::ranges::sort(names, Common::ciLess);
 
         auto printVariable = [&str, &context](const std::string& name, char type) {
             str << "\n " << name << " = ";
@@ -1297,7 +1296,7 @@ public:
             msg << "Coordinates: " << pos.x() << " " << pos.y() << " " << pos.z() << std::endl;
             auto vfs = MWBase::Environment::get().getResourceSystem()->getVFS();
             const VFS::Path::Normalized model
-                = ::Misc::ResourceHelpers::correctActorModelPath(ptr.getClass().getCorrectedModel(ptr), vfs);
+                = Resource::correctActorModelPath(ptr.getClass().getCorrectedModel(ptr), vfs);
             msg << "Model: " << model.value() << std::endl;
             if (!model.empty()) {
                 const std::string archive = vfs->getArchive(model);

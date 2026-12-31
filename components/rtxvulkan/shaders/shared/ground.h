@@ -1,8 +1,9 @@
 #ifndef OPENMW_COMPONENTS_RTXVULKAN_SHADERS_SHARED_GROUND_H
 #define OPENMW_COMPONENTS_RTXVULKAN_SHADERS_SHARED_GROUND_H
 
-#include <components/rtx/shaders/hosttypes.h>
 #include <components/rtx/shaders/portable.h>
+
+#include "hosttypes.h"
 
 // A chunk of ground flattened into one texture — the shading LOD: a distant chunk carries every
 // ground type in many cells, and distant hits are most of the pixels; a near chunk's is what its
@@ -11,7 +12,7 @@
 // written in, and what it is told is here.
 
 #ifdef RTX_HOST
-namespace Rtx::Shaders {
+namespace RtxVulkan::Shaders {
 #endif
 
 /// Where `groundcomposite.comp` binds what it reads and writes in set 0, and how many there

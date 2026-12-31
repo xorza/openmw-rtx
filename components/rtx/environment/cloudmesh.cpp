@@ -8,13 +8,14 @@
 #include <string>
 #include <vector>
 
+#include <glm/vec2.hpp>
+#include <glm/vec3.hpp>
 #include <osg/Array>
 #include <osg/Geometry>
 #include <osg/NodeVisitor>
-#include <osg/Vec2f>
-#include <osg/Vec3f>
 
-#include <components/misc/result.hpp>
+#include <components/common/language/result.hpp>
+#include <components/convert/convert.hpp>
 #include <components/resource/scenemanager.hpp>
 #include <components/rtx/shaders/look.h>
 #include <components/sky/vertexrules.hpp>
@@ -48,7 +49,7 @@ public:
         mAlphas.reserve(mAlphas.size() + coords->size());
 
         for (std::size_t i = 0; i < coords->size(); ++i) {
-            mCoords.push_back((*coords)[i]);
+            mCoords.push_back(Convert::toGlm((*coords)[i]));
 
             // The engine's rows, applied here rather than read: it writes by vertex index
             // and nothing in the file records what it wrote.
@@ -61,8 +62,8 @@ public:
         }
     }
 
-    std::vector<osg::Vec3f> mPlaced;
-    std::vector<osg::Vec2f> mCoords;
+    std::vector<glm::vec3> mPlaced;
+    std::vector<glm::vec2> mCoords;
 
     /// What `ModVertexAlphaVisitor::Clouds` would paint each of them with.
     std::vector<float> mAlphas;
@@ -77,17 +78,17 @@ struct Sagitta {
 /// The one every vertex agrees on, or nothing where they described no layer at all. Least
 /// squares over `z = h - k r²`, because a cap closed by hand has no vertex at the middle;
 /// over Morrowind's own cap the fit lands within 2.4% of each of its four rings.
-std::optional<Sagitta> fitSurface(const std::vector<osg::Vec3f>& placed) {
+std::optional<Sagitta> fitSurface(const std::vector<glm::vec3>& placed) {
     double count = 0.0;
     double squared = 0.0;
     double quartic = 0.0;
     double raised = 0.0;
     double weighted = 0.0;
 
-    for (const osg::Vec3f& vertex : placed) {
-        const double x = vertex.x();
-        const double y = vertex.y();
-        const double z = vertex.z();
+    for (const glm::vec3& vertex : placed) {
+        const double x = vertex.x;
+        const double y = vertex.y;
+        const double z = vertex.z;
         const double radius = x * x + y * y;
 
         count += 1.0;
@@ -123,11 +124,11 @@ std::optional<Sagitta> fitSurface(const std::vector<osg::Vec3f>& placed) {
 /// How much sheet a unit of ground is worth, signed by which way up the sheet is laid, or
 /// nothing where the coordinates described no map: the determinant of the two-by-two the
 /// vertices describe, because a turned tiling is the same tiling.
-std::optional<double> sheetRate(const std::vector<osg::Vec3f>& placed, const std::vector<osg::Vec2f>& coords) {
-    std::vector<osg::Vec2f> ground;
+std::optional<double> sheetRate(const std::vector<glm::vec3>& placed, const std::vector<glm::vec2>& coords) {
+    std::vector<glm::vec2> ground;
     ground.reserve(placed.size());
-    for (const osg::Vec3f& vertex : placed) {
-        ground.emplace_back(vertex.x(), vertex.y());
+    for (const glm::vec3& vertex : placed) {
+        ground.emplace_back(vertex.x, vertex.y);
     }
 
     const std::optional<SheetFit> fit = fitSheet(ground, coords);
@@ -135,7 +136,7 @@ std::optional<double> sheetRate(const std::vector<osg::Vec3f>& placed, const std
         return std::nullopt;
     }
 
-    const double area = fit->mAlongU.x() * fit->mAlongV.y() - fit->mAlongU.y() * fit->mAlongV.x();
+    const double area = fit->mAlongU.x * fit->mAlongV.y - fit->mAlongU.y * fit->mAlongV.x;
     const double rate = std::sqrt(std::abs(area));
     if (!(rate > 0.0)) {
         return std::nullopt;
@@ -146,10 +147,10 @@ std::optional<double> sheetRate(const std::vector<osg::Vec3f>& placed, const std
 
 /// The three radii the engine's fade turns on, in the units the vertices were modelled in,
 /// reduced from the alpha it paints rather than from the ring count.
-osg::Vec3f fadeRadii(const std::vector<osg::Vec3f>& placed, const std::vector<float>& alphas) {
-    osg::Vec3f reach;
+glm::vec3 fadeRadii(const std::vector<glm::vec3>& placed, const std::vector<float>& alphas) {
+    glm::vec3 reach;
     for (std::size_t i = 0; i < placed.size(); ++i) {
-        const float radius = std::hypot(placed[i].x(), placed[i].y());
+        const float radius = std::hypot(placed[i].x, placed[i].y);
         const std::size_t band = alphas[i] >= 1.0f ? 0u : alphas[i] > 0.0f ? 1u : 2u;
 
         reach[static_cast<std::int32_t>(band)] = std::max(reach[static_cast<std::int32_t>(band)], radius);
@@ -185,7 +186,7 @@ CloudShell readCloudShell(const osg::Node& mesh) {
     }
 
     return CloudShell{
-        .mTiles = osg::Vec2f(
+        .mTiles = glm::vec2(
             static_cast<float>(surface->mHeight * std::abs(*rate)), static_cast<float>(surface->mHeight * *rate)
         ),
         .mCurvature = static_cast<float>(surface->mCurvature * surface->mHeight),

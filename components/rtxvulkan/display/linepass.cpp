@@ -22,7 +22,7 @@
 #include "debugmeshes.hpp"
 #include "tonepass.hpp"
 
-namespace Rtx {
+namespace RtxVulkan {
 namespace {
 constexpr std::string_view sLineVertex = "wideline.vert.spv";
 constexpr std::string_view sTriangleVertex = "line.vert.spv";
@@ -40,10 +40,10 @@ constexpr std::array<VkDescriptorSetLayoutBinding, 1> sBindings{
 
 /// A triangle's corner is a vertex, and a line's two ends are an instance.
 constexpr std::array<VkVertexInputBindingDescription, 1> sTriangleBindings{
-    VkVertexInputBindingDescription{ 0, sizeof(DebugVertex), VK_VERTEX_INPUT_RATE_VERTEX },
+    VkVertexInputBindingDescription{ 0, sizeof(Rtx::DebugVertex), VK_VERTEX_INPUT_RATE_VERTEX },
 };
 constexpr std::array<VkVertexInputBindingDescription, 1> sLineBindings{
-    VkVertexInputBindingDescription{ 0, 2 * sizeof(DebugVertex), VK_VERTEX_INPUT_RATE_INSTANCE },
+    VkVertexInputBindingDescription{ 0, 2 * sizeof(Rtx::DebugVertex), VK_VERTEX_INPUT_RATE_INSTANCE },
 };
 
 /// Where a `DebugVertex` that is the `end`th of a binding's is read from.
@@ -51,14 +51,14 @@ constexpr std::array<VkVertexInputAttributeDescription, Shaders::LINE_ATTRIBUTES
     const std::uint32_t end
 ) {
     const std::uint32_t location = end * Shaders::LINE_ATTRIBUTES;
-    const std::uint32_t offset = end * static_cast<std::uint32_t>(sizeof(DebugVertex));
+    const std::uint32_t offset = end * static_cast<std::uint32_t>(sizeof(Rtx::DebugVertex));
     return {
         VkVertexInputAttributeDescription{ location + Shaders::LINE_ATTRIBUTE_POSITION, 0, VK_FORMAT_R32G32B32_SFLOAT,
-            offset + static_cast<std::uint32_t>(offsetof(DebugVertex, mPosition)) },
+            offset + static_cast<std::uint32_t>(offsetof(Rtx::DebugVertex, mPosition)) },
         VkVertexInputAttributeDescription{ location + Shaders::LINE_ATTRIBUTE_COLOUR, 0, VK_FORMAT_R32G32B32A32_SFLOAT,
-            offset + static_cast<std::uint32_t>(offsetof(DebugVertex, mColour)) },
+            offset + static_cast<std::uint32_t>(offsetof(Rtx::DebugVertex, mColour)) },
         VkVertexInputAttributeDescription{ location + Shaders::LINE_ATTRIBUTE_HIDDEN, 0, VK_FORMAT_R32_SFLOAT,
-            offset + static_cast<std::uint32_t>(offsetof(DebugVertex, mHidden)) },
+            offset + static_cast<std::uint32_t>(offsetof(Rtx::DebugVertex, mHidden)) },
     };
 }
 
@@ -112,17 +112,17 @@ void LinePass::record(const VkCommandBuffer commands, const Lines& what, GpuTime
     const Shaders::LineConstants& constants = what.mConstants;
 
     assert(
-        constants.mExtent.x() == target.getWidth() && constants.mExtent.y() == target.getHeight()
+        constants.mExtent.x == target.getWidth() && constants.mExtent.y == target.getHeight()
         && "lines on a grid other than the target's"
     );
     assert(
-        channelWidth(Channel::Surface, constants.mTraced.x()) == surface.getWidth()
-        && constants.mTraced.y() == surface.getHeight() && "a traced extent other than the surface channel's"
+        channelWidth(Rtx::Channel::Surface, constants.mTraced.x) == surface.getWidth()
+        && constants.mTraced.y == surface.getHeight() && "a traced extent other than the surface channel's"
     );
 
     assert(!what.mDraws.empty());
 
-    const GpuZone timed(timer, commands, FrameZone::Lines);
+    const GpuZone timed(timer, commands, Rtx::FrameZone::Lines);
 
     // Both vertex stages write Vulkan's own clip space, `+Y` down as the picture is indexed.
     beginDrawingOver(commands, target, ClipUp::Down, Underneath::Kept);
@@ -166,4 +166,4 @@ void LinePass::record(const VkCommandBuffer commands, const Lines& what, GpuTime
 
     vkCmdEndRendering(commands);
 }
-} // namespace Rtx
+} // namespace RtxVulkan

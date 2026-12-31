@@ -6,14 +6,15 @@
 #include <utility>
 #include <vector>
 
-#include <osg/BoundingBox>
 #include <osg/Image>
 
-#include <components/misc/result.hpp>
-#include <components/rtx/common/index.hpp>
+#include <components/common/containers/rowindex.hpp>
+#include <components/common/language/result.hpp>
+#include <components/common/language/stepped.hpp>
+#include <components/common/math/aabb.hpp>
+#include <components/pixels/texturewrap.hpp>
+#include <components/rtx/base/index.hpp>
 #include <components/rtx/image/textureencoding.hpp>
-#include <components/rtx/image/texturewrap.hpp>
-#include <components/rtx/threads/stepped.hpp>
 #include <components/vfs/pathutil.hpp>
 
 #include "deformertable.hpp"
@@ -133,7 +134,7 @@ public:
     /// pose. The words must be as many as the deformer's pose takes. The mesh joins
     /// `getDeformed` for the frame unless nothing moved: words equal to the ones already held
     /// write nothing, so an actor standing still costs no dispatch and no refit.
-    void pose(MeshIndex mesh, std::span<const PoseWord> words, const osg::BoundingBoxf& bounds);
+    void pose(MeshIndex mesh, std::span<const PoseWord> words, const Common::Aabb<float>& bounds);
 
     /// Puts `material` in a slot of the material table, holding every texture it names, and
     /// returns it. The one way in: a material names textures, and what crosses two tables is
@@ -181,7 +182,7 @@ public:
     ReadingHold takeReading(
         VFS::Path::NormalizedView path,
         const osg::Image& image,
-        TextureWrap wrap = TextureWrap::Repeat
+        Pixels::TextureWrap wrap = Pixels::TextureWrap::Repeat
     );
     ReadingHold holdReading(TextureIndex texture);
     void drop(ReadingHold&& hold);
@@ -207,7 +208,7 @@ public:
         HoldTier tier,
         VFS::Path::NormalizedView path,
         const osg::Image& image,
-        TextureWrap wrap = TextureWrap::Repeat,
+        Pixels::TextureWrap wrap = Pixels::TextureWrap::Repeat,
         TextureEncoding encoding = TextureEncoding::Colour,
         const osg::Image* partner = nullptr
     );
@@ -316,7 +317,7 @@ public:
     /// out: the sea is one sheet a hundred and fifty cells across, so a caller asking how far the
     /// ground reaches would clear any threshold at every coastline.
     /// Both boxes are in the scene's space.
-    osg::BoundingBoxf getContentBoundsWithin(const osg::BoundingBoxf& region) const;
+    Common::Aabb<float> getContentBoundsWithin(const Common::Aabb<float>& region) const;
 
     /// Sorts the lights so that a frame's own order is a fact about the world. `handScene`
     /// makes it at the one point every path passes, because a walk may run twice — which is

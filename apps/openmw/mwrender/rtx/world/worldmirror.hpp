@@ -5,11 +5,11 @@
 #include <span>
 #include <vector>
 
-#include <osg/Matrixd>
+#include <glm/mat4x4.hpp>
+#include <glm/vec2.hpp>
+#include <glm/vec3.hpp>
 #include <osg/Node>
 #include <osg/PositionAttitudeTransform>
-#include <osg/Vec2f>
-#include <osg/Vec3f>
 #include <osg/ref_ptr>
 
 #include <apps/openmw/mwrender/rtx/run/mirrorknobs.hpp>
@@ -103,7 +103,7 @@ public:
     ///
     /// @param view the camera's view matrix as the update traversal settled it, which the
     ///        frame does not carry: `EyeState` says why.
-    Rtx::ExtractionStats mirror(const SceneFrame& frame, const osg::Matrixd& view);
+    Rtx::ExtractionStats mirror(const SceneFrame& frame, const glm::dmat4& view);
 
     /// What the eye resolves (`Rtx::Sight`), which the next `mirror` tells the ring: the frame's camera is made
     /// after the walk, so the ring asks by the last one, and a frame with none yet asks the finest.
@@ -144,7 +144,7 @@ public:
     void setReach(const Rtx::LandReach& reach) { mKnobs.mReach = reach; }
 
     /// Where the last walk stood the rings: the camera's eye, which is not the player's feet.
-    const osg::Vec3f& getEye() const { return mEye; }
+    const glm::vec3& getEye() const { return mEye; }
 
     /// What the eye sees of the world, `Renderer::worldViewMask`: the world walk leaves the player's own
     /// model and the actors out where the mask does, as the rasterizer culls them.
@@ -205,7 +205,7 @@ private:
     /// knows a sea from a floor, stood at the frame's water height and hidden where the frame
     /// says there is none. Made once; a frame moves it.
     osg::ref_ptr<osg::PositionAttitudeTransform> mSea;
-    osg::Vec2f mSeaCentre;
+    glm::vec2 mSeaCentre;
 
     /// The cells themselves: their ground off the land records, their statics as instances
     /// of their templates, and their lamps. After the scene, which it adopts into.
@@ -215,7 +215,7 @@ private:
     /// because only a world has ground and a chunk waits past the frame that asked for it.
     Rtx::CompositeQueue mComposites{ mScene.getRoom() };
     Rtx::CellGrid mGrid;
-    osg::Vec3f mEye;
+    glm::vec3 mEye;
     Rtx::Sight mSight{};
 };
 } // namespace MWRender

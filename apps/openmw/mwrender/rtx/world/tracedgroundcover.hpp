@@ -4,7 +4,7 @@
 #include <vector>
 
 #include <boost/container/flat_map.hpp>
-#include <osg/Vec2i>
+#include <glm/vec2.hpp>
 
 #include <components/esm/refid.hpp>
 #include <components/esm3/cellref.hpp>
@@ -37,7 +37,7 @@ public:
     std::unique_ptr<Terrain::RefCollector> makeCollector() const override;
 
     void collect(
-        const osg::Vec2i& cell,
+        const glm::ivec2& cell,
         Terrain::RefCollector& collector,
         std::vector<Terrain::PagedCellRef>& into
     ) const override;

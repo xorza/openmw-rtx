@@ -9,10 +9,9 @@
 #include <span>
 #include <utility>
 
-#include <osg/Vec2d>
-#include <osg/Vec2f>
-#include <osg/Vec2i>
+#include <glm/vec2.hpp>
 
+#include <components/common/math/math.hpp>
 #include <components/rtx/renderer/framezone.hpp>
 #include <components/rtx/shaders/wave.h>
 #include <components/rtxvulkan/device/bringup/formats.hpp>
@@ -27,7 +26,7 @@
 #include <components/rtxvulkan/pipeline/pipeline.hpp>
 #include <components/rtxvulkan/shaders/shared/ripple.h>
 
-namespace Rtx {
+namespace RtxVulkan {
 namespace {
 /// The field a step reads, the one it writes, and the impulses it presses.
 constexpr std::array<VkDescriptorSetLayoutBinding, Shaders::RIPPLE_STEP_BINDINGS> sStepBindings{
@@ -91,7 +90,7 @@ RipplePass::RipplePass(const Device& device)
         .mHeight = sGrid,
         .mFormat = toVulkanFormat(WAVE_TILE_FORMAT),
         .mUsage = tileUsage,
-        .mMipLevels = levelsTo1x1(sGrid, sGrid) };
+        .mMipLevels = Rtx::levelsTo1x1(sGrid, sGrid) };
 
     mFields[0] = Image(MemoryUse::Essential, device.getMakers(), fieldImage, "ripple field 0");
     mFields[1] = Image(MemoryUse::Essential, device.getMakers(), fieldImage, "ripple field 1");
@@ -114,25 +113,24 @@ RipplePass::RipplePass(const Device& device)
     });
 }
 
-osg::Vec2i RipplePass::windowOf(const osg::Vec2d& eye) {
+glm::ivec2 RipplePass::windowOf(const glm::dvec2& eye) {
     const auto texel = [](const double along) {
         return static_cast<std::int32_t>(std::floor(along / double{ Shaders::RIPPLE_TEXEL }))
             - static_cast<std::int32_t>(sGrid / 2);
     };
 
-    return osg::Vec2i(texel(eye.x()), texel(eye.y()));
+    return glm::ivec2(texel(eye.x), texel(eye.y));
 }
 
-osg::Vec2d RipplePass::originOf(const osg::Vec2i& window) {
-    return osg::Vec2d(static_cast<double>(window.x()), static_cast<double>(window.y()))
-        * double{ Shaders::RIPPLE_TEXEL };
+glm::dvec2 RipplePass::originOf(const glm::ivec2& window) {
+    return glm::dvec2(static_cast<double>(window.x), static_cast<double>(window.y)) * double{ Shaders::RIPPLE_TEXEL };
 }
 
 void RipplePass::record(const VkCommandBuffer commands, const Frame& frame) {
     Uploads& uploads = frame.mUploads;
     const FrameSlot slot = frame.mSlot;
-    const std::span<const RippleImpulse> impulses = frame.mImpulses;
-    const osg::Vec2d& eye = frame.mEye;
+    const std::span<const Rtx::RippleImpulse> impulses = frame.mImpulses;
+    const glm::dvec2& eye = frame.mEye;
     const double waterSeconds = frame.mWaterSeconds;
     GpuTimer* const timer = frame.mTimer;
 
@@ -189,17 +187,17 @@ void RipplePass::record(const VkCommandBuffer commands, const Frame& frame) {
     // The window this frame's eye would stand, which a kept impulse's ring must reach: the step
     // that presses it may stand the window a few texels on, where a ring that misses it presses
     // no texel.
-    const osg::Vec2i window = windowOf(eye);
+    const glm::ivec2 window = windowOf(eye);
     const auto grid = static_cast<float>(sGrid);
 
     // **In the window's texels, the difference taken in the world's doubles and narrowed once**: within the
     // window a float holds a texel's part to a ten-thousandth, where the world's coordinate of a far land
     // held it to a sixteenth of a unit.
-    const auto inTexels = [](const osg::Vec2d& at, const osg::Vec2i& from) {
-        const osg::Vec2d texels = (at - originOf(from)) / double{ Shaders::RIPPLE_TEXEL };
-        return osg::Vec2f(static_cast<float>(texels.x()), static_cast<float>(texels.y()));
+    const auto inTexels = [](const glm::dvec2& at, const glm::ivec2& from) {
+        const glm::dvec2 texels = (at - originOf(from)) / double{ Shaders::RIPPLE_TEXEL };
+        return glm::vec2(static_cast<float>(texels.x), static_cast<float>(texels.y));
     };
-    const osg::Vec2f eyeAt = inTexels(eye, window);
+    const glm::vec2 eyeAt = inTexels(eye, window);
 
     // **Past what the buffer holds, the nearest the eye, and of two as near the one the game gave
     // first**, kept in a heap of the buffer's size whose top is the one to give up: a crowded
@@ -208,19 +206,19 @@ void RipplePass::record(const VkCommandBuffer commands, const Frame& frame) {
     const auto nearer = [](const Candidate& left, const Candidate& right) {
         return left.mDistance != right.mDistance ? left.mDistance < right.mDistance : left.mOrder < right.mOrder;
     };
-    for (const RippleImpulse& impulse : impulses) {
+    for (const Rtx::RippleImpulse& impulse : impulses) {
         // Asked as whether it reaches, so an impulse at no place, a NaN the world handed on,
         // reaches nothing: pressed, it would be NaN in every texel of the window.
-        const osg::Vec2f at = inTexels(impulse.mAt, window);
+        const glm::vec2 at = inTexels(impulse.mAt, window);
         const float reach = 2.0f * impulse.mSize / Shaders::RIPPLE_TEXEL;
-        const bool reaches = at.x() + reach > 0.5f && at.x() - reach < grid - 0.5f && at.y() + reach > 0.5f
-            && at.y() - reach < grid - 0.5f;
+        const bool reaches
+            = at.x + reach > 0.5f && at.x - reach < grid - 0.5f && at.y + reach > 0.5f && at.y - reach < grid - 0.5f;
         if (!reaches) {
             continue;
         }
 
         const Candidate candidate{
-            .mDistance = (at - eyeAt).length2(), .mOrder = mOrder++, .mImpulse = impulse, .mPress = press
+            .mDistance = Common::length2(at - eyeAt), .mOrder = mOrder++, .mImpulse = impulse, .mPress = press
         };
         if (mCandidates.size() < Shaders::RIPPLE_IMPULSES_MOST) {
             mCandidates.push_back(candidate);
@@ -239,7 +237,7 @@ void RipplePass::record(const VkCommandBuffer commands, const Frame& frame) {
 
     // The window follows the eye by whole texels, and the step reads the old field at the
     // offset the window moved by.
-    const osg::Vec2i shift = window - mWindow;
+    const glm::ivec2 shift = window - mWindow;
     mWindow = window;
 
     std::ranges::sort(mCandidates, {}, &Candidate::mOrder);
@@ -263,7 +261,7 @@ void RipplePass::record(const VkCommandBuffer commands, const Frame& frame) {
         mPressedAt = mFrames;
     }
 
-    const GpuZone timed(timer, commands, FrameZone::Ripples);
+    const GpuZone timed(timer, commands, Rtx::FrameZone::Ripples);
 
     Buffer& impulseBuffer = mImpulses.at(slot);
     if (!mImpulseScratch.empty()) {
@@ -291,7 +289,7 @@ void RipplePass::record(const VkCommandBuffer commands, const Frame& frame) {
         writes.buffer(Shaders::RIPPLE_STEP_BIND_MOVING, moving.describe());
 
         const Shaders::RippleStepConstants stepped{
-            .mShift = at == 0 ? shift : osg::Vec2i(),
+            .mShift = at == 0 ? shift : glm::ivec2(),
             .mCount = at == 0 ? static_cast<std::uint32_t>(mImpulseScratch.size()) : 0u,
             .mReport = at + 1 == steps ? 1u : 0u,
         };
@@ -325,4 +323,4 @@ void RipplePass::record(const VkCommandBuffer commands, const Frame& frame) {
 
     mMips.record(commands, std::array<const Image*, 2>{ &mSurface, &mCurvature });
 }
-} // namespace Rtx
+} // namespace RtxVulkan

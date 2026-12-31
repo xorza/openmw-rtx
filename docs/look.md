@@ -20,7 +20,7 @@ The decisions behind it. The colours are in `components/graphite/palette.hpp`, a
 - **Menus and tooltips are square**: a rounded top-level window is translucent and draws black corners without a
   compositor.
 - **Scroll bars have no arrows and are never transient.**
-- **Lucide's line icons on every system**, recoloured to the palette's text (`Misc::ScalableIcon`). A dialog's buttons
+- **Lucide's line icons on every system**, recoloured to the palette's text (`QtUtil::ScalableIcon`). A dialog's buttons
   carry none.
 - **No frame within a frame**: a group box with no title draws none, as KDE's and Apple's guidelines advise.
 - **A selected row is a fill and the accent's pill at its start**, as Fluent 2 marks one. Refused: the tint, a muddy

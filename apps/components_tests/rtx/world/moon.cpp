@@ -8,10 +8,11 @@
 
 #include <gtest/gtest.h>
 
+#include <glm/geometric.hpp>
+#include <glm/vec3.hpp>
 #include <osg/GL>
 #include <osg/Image>
 #include <osg/Math>
-#include <osg/Vec3f>
 #include <osg/ref_ptr>
 
 #include <apps/components_tests/rtx/support/heldimages.hpp>
@@ -29,6 +30,7 @@
 #include <components/rtx/shaders/scene.h>
 #include <components/rtx/shaders/sky.h>
 #include <components/rtx/world/moon.hpp>
+#include <components/sky/moon.hpp>
 #include <components/sky/moonstate.hpp>
 #include <components/testing/allocations.hpp>
 #include <components/testing/image.hpp>
@@ -37,16 +39,16 @@
 namespace Rtx {
 namespace {
 /// How this renderer weighs a colour into a brightness, which is what a level is measured in.
-float luminanceOf(const osg::Vec3f& linear) {
-    return linear * Shaders::LUMINANCE_WEIGHTS;
+float luminanceOf(const glm::vec3& linear) {
+    return glm::dot(linear, Shaders::LUMINANCE_WEIGHTS);
 }
 
 /// Both moons as wide as the run is configured to draw them, and wearing no portrait: what
 /// `addMoonFaces` makes of the configured sizes, with no scene to hold the faces in.
 MoonFaces configured() {
     MoonFaces faces;
-    faces.of(Moon::Masser).mRadius = moonAngularRadius(Fallback::Map::getFloat("Moons_Masser_Size"));
-    faces.of(Moon::Secunda).mRadius = moonAngularRadius(Fallback::Map::getFloat("Moons_Secunda_Size"));
+    faces.of(Sky::Moon::Masser).mRadius = moonAngularRadius(Fallback::Map::getFloat("Moons_Masser_Size"));
+    faces.of(Sky::Moon::Secunda).mRadius = moonAngularRadius(Fallback::Map::getFloat("Moons_Secunda_Size"));
     return faces;
 }
 
@@ -55,8 +57,8 @@ MoonFaces configured() {
 /// **Two facts and two tests.** How much light a moon of that size and albedo delivers is one
 /// question, and what the air between it and the eye leaves of that is another — so the
 /// tests about the first divide the second out rather than carrying it in their numbers.
-osg::Vec3f sentBy(const MoonPlacement& moon) {
-    return osg::componentDivide(moon.mIrradiance, moon.mThroughAir);
+glm::vec3 sentBy(const MoonPlacement& moon) {
+    return moon.mIrradiance / moon.mThroughAir;
 }
 
 /// A moon is as wide as the renderer the game already has draws it.
@@ -88,8 +90,8 @@ TEST(RtxMoonBuilderTest, aMoonIsAsWideAsTheGameDrawsIt) {
         at[2] = 0;
         at[3] = 255;
     }
-    portrait->setFileName(std::string(moonFaceOf(Moon::Masser).value()));
-    images.hold(moonFaceOf(Moon::Masser), portrait);
+    portrait->setFileName(std::string(moonFaceOf(Sky::Moon::Masser).value()));
+    images.hold(moonFaceOf(Sky::Moon::Masser), portrait);
 
     SceneDesc scene(identities);
     ThreadContent content;
@@ -98,15 +100,15 @@ TEST(RtxMoonBuilderTest, aMoonIsAsWideAsTheGameDrawsIt) {
 
     // **A face that opens is lit as it is painted, and one that does not as the shipped
     // portrait**: an opaque red face averages red, and Secunda's keeps the shipped mean.
-    EXPECT_EQ(faces.of(Moon::Masser).mMean, osg::Vec3f(1.0f, 0.0f, 0.0f)) << "a replaced portrait's own colour";
-    EXPECT_EQ(faces.of(Moon::Secunda).mMean, sShippedSecundaFace);
-    EXPECT_EQ(placeMoon(faces, Moon::Masser, 47.0f, 35.0f, 0.0f, 1.0f).mColour, osg::Vec3f(1.0f, 0.0f, 0.0f));
+    EXPECT_EQ(faces.of(Sky::Moon::Masser).mMean, glm::vec3(1.0f, 0.0f, 0.0f)) << "a replaced portrait's own colour";
+    EXPECT_EQ(faces.of(Sky::Moon::Secunda).mMean, sShippedSecundaFace);
+    EXPECT_EQ(placeMoon(faces, Sky::Moon::Masser, 47.0f, 35.0f, 0.0f, 1.0f).mColour, glm::vec3(1.0f, 0.0f, 0.0f));
     EXPECT_EQ(holds.size(), 1u) << "a hold on the face that opened";
-    EXPECT_EQ(faces.of(Moon::Masser).mRadius, moonAngularRadius(masser)) << "the size it was handed";
-    EXPECT_EQ(faces.of(Moon::Secunda).mRadius, moonAngularRadius(secunda));
-    EXPECT_EQ(imageOf(scene.textures().getRows()[faces.of(Moon::Masser).mSlot]), portrait)
+    EXPECT_EQ(faces.of(Sky::Moon::Masser).mRadius, moonAngularRadius(masser)) << "the size it was handed";
+    EXPECT_EQ(faces.of(Sky::Moon::Secunda).mRadius, moonAngularRadius(secunda));
+    EXPECT_EQ(imageOf(scene.textures().getRows()[faces.of(Sky::Moon::Masser).mSlot]), portrait)
         << "the portrait was not kept";
-    EXPECT_EQ(faces.of(Moon::Secunda).mSlot, sNoRow);
+    EXPECT_EQ(faces.of(Sky::Moon::Secunda).mSlot, sNoRow);
     EXPECT_EQ(scene.refusals().count(Refused::SkyLayer), 1u) << "the face that did not open";
     scene.drop(holds);
     EXPECT_TRUE(scene.isEmpty());
@@ -117,13 +119,13 @@ TEST(RtxMoonBuilderTest, aMoonIsAsWideAsTheGameDrawsIt) {
     SceneDesc broken(identities);
     std::vector<ReadingHold> brokenHolds;
     const MoonFaces unsized = addMoonFaces(broken, images, MoonSizes{ -3.0f, 0.0f }, content, brokenHolds);
-    EXPECT_EQ(unsized.of(Moon::Masser).mRadius, 0.0f);
-    EXPECT_EQ(unsized.of(Moon::Secunda).mRadius, 0.0f);
+    EXPECT_EQ(unsized.of(Sky::Moon::Masser).mRadius, 0.0f);
+    EXPECT_EQ(unsized.of(Sky::Moon::Secunda).mRadius, 0.0f);
     EXPECT_EQ(broken.refusals().count(Refused::Moon), 1u) << "Masser, and not Secunda";
     broken.drop(brokenHolds);
 
-    EXPECT_NEAR(configured().of(Moon::Masser).mRadius, 0.181881f, 1e-6f) << "the seeded 94";
-    EXPECT_NEAR(configured().of(Moon::Secunda).mRadius, 0.078102f, 1e-6f) << "the seeded 40";
+    EXPECT_NEAR(configured().of(Sky::Moon::Masser).mRadius, 0.181881f, 1e-6f) << "the seeded 94";
+    EXPECT_NEAR(configured().of(Sky::Moon::Secunda).mRadius, 0.078102f, 1e-6f) << "the seeded 40";
 }
 
 /// The direction is the arc tipped up from the horizon and swung about the zenith.
@@ -132,45 +134,45 @@ TEST(RtxMoonBuilderTest, aMoonIsAsWideAsTheGameDrawsIt) {
 /// and only their rising points differ — so their paths cross. `MWWorld::MoonModel` is what
 /// says which angles an hour comes to; this is what a moon *is* once they are known.
 TEST(RtxMoonBuilderTest, aMoonStandsWhereItsArcAndItsOffsetPutIt) {
-    const MoonPlacement risen = placeMoon(configured(), Moon::Masser, 0.0f, 35.0f, 0.0f, 1.0f);
-    EXPECT_NEAR(risen.mDirection.z(), 0.0f, 1e-6f) << "no height at the horizon it rises from";
+    const MoonPlacement risen = placeMoon(configured(), Sky::Moon::Masser, 0.0f, 35.0f, 0.0f, 1.0f);
+    EXPECT_NEAR(risen.mDirection.z, 0.0f, 1e-6f) << "no height at the horizon it rises from";
 
     constexpr float sAlong = 47.0f;
     constexpr float sOffset = 35.0f;
-    const MoonPlacement up = placeMoon(configured(), Moon::Masser, sAlong, sOffset, 0.0f, 1.0f);
+    const MoonPlacement up = placeMoon(configured(), Sky::Moon::Masser, sAlong, sOffset, 0.0f, 1.0f);
 
     const float along = osg::DegreesToRadians(sAlong);
     const float swung = osg::DegreesToRadians(sOffset);
 
     // Due north swung about the zenith, at the cosine of the arc: `(-cos a sin o, cos a cos
     // o, sin a)`. The height is the sine of the arc and the offset does not enter it.
-    EXPECT_NEAR(up.mDirection.z(), std::sin(along), 1e-5f);
-    EXPECT_NEAR(up.mDirection.x(), -std::cos(along) * std::sin(swung), 1e-5f);
-    EXPECT_NEAR(up.mDirection.y(), std::cos(along) * std::cos(swung), 1e-5f);
+    EXPECT_NEAR(up.mDirection.z, std::sin(along), 1e-5f);
+    EXPECT_NEAR(up.mDirection.x, -std::cos(along) * std::sin(swung), 1e-5f);
+    EXPECT_NEAR(up.mDirection.y, std::cos(along) * std::cos(swung), 1e-5f);
 
     // A wider swing puts the same arc somewhere else, which is what separates the two moons.
-    const MoonPlacement other = placeMoon(configured(), Moon::Secunda, sAlong, 50.0f, 0.0f, 1.0f);
-    EXPECT_GT(std::abs(other.mDirection.x() - up.mDirection.x()), 0.1f);
+    const MoonPlacement other = placeMoon(configured(), Sky::Moon::Secunda, sAlong, 50.0f, 0.0f, 1.0f);
+    EXPECT_GT(std::abs(other.mDirection.x - up.mDirection.x), 0.1f);
 }
 
 /// The face is a frame, not a billboard: three unit vectors at right angles to each other.
 TEST(RtxMoonBuilderTest, theFaceStandsSquareToWhereTheMoonIs) {
     for (const float along : { 8.0f, 47.0f, 94.0f }) {
-        const MoonPlacement at = placeMoon(configured(), Moon::Masser, along, 35.0f, 0.0f, 1.0f);
-        EXPECT_NEAR(at.mDirection.length(), 1.0f, 1e-5f) << "along " << along;
-        EXPECT_NEAR(at.mRight.length(), 1.0f, 1e-5f) << "along " << along;
-        EXPECT_NEAR(at.mUp.length(), 1.0f, 1e-5f) << "along " << along;
+        const MoonPlacement at = placeMoon(configured(), Sky::Moon::Masser, along, 35.0f, 0.0f, 1.0f);
+        EXPECT_NEAR(glm::length(at.mDirection), 1.0f, 1e-5f) << "along " << along;
+        EXPECT_NEAR(glm::length(at.mRight), 1.0f, 1e-5f) << "along " << along;
+        EXPECT_NEAR(glm::length(at.mUp), 1.0f, 1e-5f) << "along " << along;
 
-        EXPECT_NEAR(at.mRight * at.mUp, 0.0f, 1e-5f) << "along " << along;
-        EXPECT_NEAR(at.mRight * at.mDirection, 0.0f, 1e-5f) << "along " << along;
-        EXPECT_NEAR(at.mUp * at.mDirection, 0.0f, 1e-5f) << "along " << along;
+        EXPECT_NEAR(glm::dot(at.mRight, at.mUp), 0.0f, 1e-5f) << "along " << along;
+        EXPECT_NEAR(glm::dot(at.mRight, at.mDirection), 0.0f, 1e-5f) << "along " << along;
+        EXPECT_NEAR(glm::dot(at.mUp, at.mDirection), 0.0f, 1e-5f) << "along " << along;
     }
 
     // **And it turns against the horizon as the moon crosses**, which is what a locked moon
     // does and what a billboard does not: the face's up is not the world's.
-    const osg::Vec3f early = placeMoon(configured(), Moon::Masser, 8.0f, 35.0f, 0.0f, 1.0f).mUp;
-    const osg::Vec3f late = placeMoon(configured(), Moon::Masser, 94.0f, 35.0f, 0.0f, 1.0f).mUp;
-    EXPECT_LT(early * late, 0.99f) << "the portrait would be pinned to the horizon";
+    const glm::vec3 early = placeMoon(configured(), Sky::Moon::Masser, 8.0f, 35.0f, 0.0f, 1.0f).mUp;
+    const glm::vec3 late = placeMoon(configured(), Sky::Moon::Masser, 94.0f, 35.0f, 0.0f, 1.0f).mUp;
+    EXPECT_LT(glm::dot(early, late), 0.99f) << "the portrait would be pinned to the horizon";
 }
 
 /// A moon that is not on its arc is not drawn, nor one of no size, and the weather has the
@@ -189,19 +191,19 @@ TEST(RtxMoonBuilderTest, aMoonOffItsArcIsNotDrawnAndTheWeatherDimsOneThatIs) {
         EXPECT_EQ(moonAngularRadius(size), 0.0f) << "a size of " << size;
     }
 
-    const MoonPlacement unsized = placeMoon(MoonFaces{}, Moon::Masser, 47.0f, 35.0f, 0.0f, 1.0f);
+    const MoonPlacement unsized = placeMoon(MoonFaces{}, Sky::Moon::Masser, 47.0f, 35.0f, 0.0f, 1.0f);
     EXPECT_EQ(unsized.mAngularRadius, 0.0f);
     EXPECT_EQ(unsized.mAlpha, 0.0f) << "the one test the sky makes before it divides by the limb";
-    EXPECT_EQ(unsized.mIrradiance, osg::Vec3f()) << "and a disc of no size lights nothing";
-    EXPECT_EQ(describeMoon(unsized, osg::Vec3f(0.0f, 0.0f, 1.0f)).mSource.mLimb, 0.0f);
+    EXPECT_EQ(unsized.mIrradiance, glm::vec3()) << "and a disc of no size lights nothing";
+    EXPECT_EQ(describeMoon(unsized, glm::vec3(0.0f, 0.0f, 1.0f)).mSource.mLimb, 0.0f);
 
     // **Nought until it is on its arc**, which the engine states by leaving the angle there
     // until a moon rises and returning it there once it sets.
-    EXPECT_EQ(placeMoon(configured(), Moon::Masser, 0.0f, 35.0f, 0.0f, 1.0f).mAlpha, 0.0f);
+    EXPECT_EQ(placeMoon(configured(), Sky::Moon::Masser, 0.0f, 35.0f, 0.0f, 1.0f).mAlpha, 0.0f);
 
-    EXPECT_FLOAT_EQ(placeMoon(configured(), Moon::Masser, 47.0f, 35.0f, 0.0f, 0.5f).mAlpha, 0.5f);
-    EXPECT_FLOAT_EQ(placeMoon(configured(), Moon::Masser, 47.0f, 35.0f, 0.0f, 0.25f).mAlpha, 0.25f);
-    EXPECT_EQ(placeMoon(configured(), Moon::Masser, 47.0f, 35.0f, 0.0f, 0.0f).mIrradiance, osg::Vec3f())
+    EXPECT_FLOAT_EQ(placeMoon(configured(), Sky::Moon::Masser, 47.0f, 35.0f, 0.0f, 0.5f).mAlpha, 0.5f);
+    EXPECT_FLOAT_EQ(placeMoon(configured(), Sky::Moon::Masser, 47.0f, 35.0f, 0.0f, 0.25f).mAlpha, 0.25f);
+    EXPECT_EQ(placeMoon(configured(), Sky::Moon::Masser, 47.0f, 35.0f, 0.0f, 0.0f).mIrradiance, glm::vec3())
         << "a thunderstorm";
 }
 
@@ -215,22 +217,22 @@ TEST(RtxMoonBuilderTest, aMoonOffItsArcIsNotDrawnAndTheWeatherDimsOneThatIs) {
 /// **Eight degrees up is inside the arc the engine draws nothing over** — an hour after
 /// Masser rises, by `MWWorld::MoonModel`'s clock.
 TEST(RtxMoonBuilderTest, aMoonRisesOutOfTheHorizonRatherThanArrivingAboveIt) {
-    const MoonPlacement low = placeMoon(configured(), Moon::Masser, 7.826f, 35.0f, 0.0f, 1.0f);
-    EXPECT_NEAR(osg::RadiansToDegrees(std::asin(low.mDirection.z())), 7.826f, 0.01f);
+    const MoonPlacement low = placeMoon(configured(), Sky::Moon::Masser, 7.826f, 35.0f, 0.0f, 1.0f);
+    EXPECT_NEAR(osg::RadiansToDegrees(std::asin(low.mDirection.z)), 7.826f, 0.01f);
 
     EXPECT_FLOAT_EQ(low.mAlpha, 1.0f) << "the engine's own arc gate is still in the way";
     EXPECT_GT(luminanceOf(low.mIrradiance), 0.0f) << "and it lights nothing down there";
 
     // Reddened, not merely dimmed: eight degrees is 6.6 air masses, which leaves a fifth of
     // the blue against two thirds of the red.
-    EXPECT_LT(low.mThroughAir.z(), 0.5f * low.mThroughAir.y());
-    EXPECT_LT(low.mThroughAir.y(), low.mThroughAir.x());
+    EXPECT_LT(low.mThroughAir.z, 0.5f * low.mThroughAir.y);
+    EXPECT_LT(low.mThroughAir.y, low.mThroughAir.x);
 
     // And it keeps climbing into itself, with no step anywhere along the way.
     float below = 0.0f;
     for (std::int32_t step = 1; step <= 90; ++step) {
         const MoonPlacement at
-            = placeMoon(configured(), Moon::Masser, static_cast<float>(step), 35.0f, 0.0f, /*alpha=*/1.0f);
+            = placeMoon(configured(), Sky::Moon::Masser, static_cast<float>(step), 35.0f, 0.0f, /*alpha=*/1.0f);
         const float carried = luminanceOf(at.mThroughAir);
 
         EXPECT_GT(carried, below) << "at " << step << " degrees along";
@@ -239,9 +241,9 @@ TEST(RtxMoonBuilderTest, aMoonRisesOutOfTheHorizonRatherThanArrivingAboveIt) {
 
     // A moon that is not on its arc is not in the sky, which the engine says by leaving the
     // angle at nought both before it rises and after it sets.
-    const MoonPlacement down = placeMoon(configured(), Moon::Masser, 0.0f, 35.0f, 0.0f, /*alpha=*/1.0f);
+    const MoonPlacement down = placeMoon(configured(), Sky::Moon::Masser, 0.0f, 35.0f, 0.0f, /*alpha=*/1.0f);
     EXPECT_EQ(down.mAlpha, 0.0f);
-    EXPECT_EQ(down.mIrradiance, osg::Vec3f());
+    EXPECT_EQ(down.mIrradiance, glm::vec3());
 }
 
 /// A painted phase is an angle: zero at full, pi at new, and an eighth of a turn a step.
@@ -252,7 +254,7 @@ TEST(RtxMoonBuilderTest, aMoonRisesOutOfTheHorizonRatherThanArrivingAboveIt) {
 /// becomes.
 TEST(RtxMoonBuilderTest, aPaintedPhaseIsAnAngleFromFull) {
     const auto angleOf = [](const Sky::MoonPhase phase) {
-        return placeMoon(configured(), Moon::Masser, 47.0f, 35.0f, static_cast<float>(phase), 1.0f).mPhaseAngle;
+        return placeMoon(configured(), Sky::Moon::Masser, 47.0f, 35.0f, static_cast<float>(phase), 1.0f).mPhaseAngle;
     };
 
     EXPECT_FLOAT_EQ(angleOf(Sky::MoonPhase::Full), 0.0f) << "full";
@@ -263,7 +265,9 @@ TEST(RtxMoonBuilderTest, aPaintedPhaseIsAnAngleFromFull) {
 
     // And a count between two painted phases is the angle between them, so the terminator
     // runs on between the faces rather than stepping at each.
-    EXPECT_FLOAT_EQ(placeMoon(configured(), Moon::Masser, 47.0f, 35.0f, 2.5f, 1.0f).mPhaseAngle, 0.625f * osg::PIf);
+    EXPECT_FLOAT_EQ(
+        placeMoon(configured(), Sky::Moon::Masser, 47.0f, 35.0f, 2.5f, 1.0f).mPhaseAngle, 0.625f * osg::PIf
+    );
 
     // **The lit share is the cosine, and it is what the shader carves the terminator with.**
     // Full is all of it, the two quarters are half, and new is none.
@@ -288,27 +292,27 @@ TEST(RtxMoonBuilderTest, aPaintedPhaseIsAnAngleFromFull) {
 /// `1 - 1.71 + 1.9602 - 1.06434 = 0.18586`; and past its root, at new, nought.
 TEST(RtxMoonBuilderTest, theDiscIsHandedTheLightThePhaseAndTheSunMake) {
     MoonPlacement moon;
-    moon.mDirection = osg::Vec3f(0.0f, 0.0f, 1.0f);
-    moon.mRight = osg::Vec3f(1.0f, 0.0f, 0.0f);
-    moon.mUp = osg::Vec3f(0.0f, 1.0f, 0.0f);
+    moon.mDirection = glm::vec3(0.0f, 0.0f, 1.0f);
+    moon.mRight = glm::vec3(1.0f, 0.0f, 0.0f);
+    moon.mUp = glm::vec3(0.0f, 1.0f, 0.0f);
 
-    const osg::Vec3f sun(0.6f, 0.8f, 0.0f);
-    const auto described = [&](float phaseAngle, const osg::Vec3f& towardSun) {
+    const glm::vec3 sun(0.6f, 0.8f, 0.0f);
+    const auto described = [&](float phaseAngle, const glm::vec3& towardSun) {
         moon.mPhaseAngle = phaseAngle;
         return describeMoon(moon, towardSun);
     };
-    const auto expectNear = [](const osg::Vec3f& got, const osg::Vec3f& expected, std::string_view what) {
+    const auto expectNear = [](const glm::vec3& got, const glm::vec3& expected, std::string_view what) {
         for (std::int32_t axis = 0; axis < 3; ++axis) {
             EXPECT_NEAR(got[axis], expected[axis], 1e-6f) << what << ", axis " << axis;
         }
     };
 
     const Shaders::MoonDisc full = described(0.0f, sun);
-    expectNear(full.mLitFrom, osg::Vec3f(0.0f, 0.0f, 1.0f), "full");
+    expectNear(full.mLitFrom, glm::vec3(0.0f, 0.0f, 1.0f), "full");
     EXPECT_EQ(full.mLunar, 1.0f);
 
     const Shaders::MoonDisc quarter = described(0.5f * osg::PIf, sun);
-    expectNear(quarter.mLitFrom, osg::Vec3f(0.6f, 0.8f, 0.0f), "a quarter");
+    expectNear(quarter.mLitFrom, glm::vec3(0.6f, 0.8f, 0.0f), "a quarter");
     EXPECT_NEAR(quarter.mLunar, 0.18586f, 1e-5f);
 
     // **Waxing and waning are the same light from the sun's own side.** The first quarter,
@@ -316,17 +320,17 @@ TEST(RtxMoonBuilderTest, theDiscIsHandedTheLightThePhaseAndTheSunMake) {
     // and shaded by the same law, so the waxing half must not clamp to Lambert or turn its lit
     // limb away from the sun.
     const Shaders::MoonDisc waxing = described(1.5f * osg::PIf, sun);
-    expectNear(waxing.mLitFrom, osg::Vec3f(0.6f, 0.8f, 0.0f), "the other quarter");
+    expectNear(waxing.mLitFrom, glm::vec3(0.6f, 0.8f, 0.0f), "the other quarter");
     EXPECT_NEAR(waxing.mLunar, quarter.mLunar, 1e-6f);
     EXPECT_NEAR(described(1.75f * osg::PIf, sun).mLunar, 0.5020075f, 1e-5f) << "a waxing gibbous";
     EXPECT_EQ(described(2.0f * osg::PIf, sun).mLunar, 1.0f)
         << "a whole turn round, which an unspecified phase is, is full";
     expectNear(
-        described(0.5f * osg::PIf, osg::Vec3f(0.8f, -0.6f, 0.0f)).mLitFrom, osg::Vec3f(0.8f, -0.6f, 0.0f),
+        described(0.5f * osg::PIf, glm::vec3(0.8f, -0.6f, 0.0f)).mLitFrom, glm::vec3(0.8f, -0.6f, 0.0f),
         "a quarter under another sun"
     );
     expectNear(
-        described(0.5f * osg::PIf, osg::Vec3f(0.0f, 0.0f, 1.0f)).mLitFrom, osg::Vec3f(1.0f, 0.0f, 0.0f),
+        described(0.5f * osg::PIf, glm::vec3(0.0f, 0.0f, 1.0f)).mLitFrom, glm::vec3(1.0f, 0.0f, 0.0f),
         "a sun behind the moon"
     );
 
@@ -348,15 +352,15 @@ TEST(RtxMoonBuilderTest, theDiscIsHandedTheLightThePhaseAndTheSunMake) {
 /// speak for one moon, and this is the one it speaks for.
 TEST(RtxMoonBuilderTest, aFullMasserDeliversWhatALitDiscOfItsSizeDoes) {
     const float radiance = Shaders::DAYLIGHT * Shaders::MOON_ALBEDO * Shaders::INV_PI;
-    const float sine = std::sin(configured().of(Moon::Masser).mRadius);
+    const float sine = std::sin(configured().of(Sky::Moon::Masser).mRadius);
     const float facing = radiance * osg::PIf * sine * sine;
 
-    const MoonPlacement full = placeMoon(configured(), Moon::Masser, 90.0f, 35.0f, 0.0f, /*alpha=*/1.0f);
+    const MoonPlacement full = placeMoon(configured(), Sky::Moon::Masser, 90.0f, 35.0f, 0.0f, /*alpha=*/1.0f);
     EXPECT_NEAR(luminanceOf(sentBy(full)), facing, 1e-6f);
 
     // And it is red, which is the only reason to draw Masser rather than a bright dot: its
     // portrait averages 0.0332 against 0.0099, and the light it reflects carries that.
-    EXPECT_GT(full.mIrradiance.x(), 3.0f * full.mIrradiance.y());
+    EXPECT_GT(full.mIrradiance.x, 3.0f * full.mIrradiance.y);
 }
 
 /// A portrait that hides a moon, painted black or clear, takes that moon's light and leaves
@@ -367,17 +371,17 @@ TEST(RtxMoonBuilderTest, aFullMasserDeliversWhatALitDiscOfItsSizeDoes) {
 /// which the fade's nought turns into NaN by day as well as by night.
 TEST(RtxMoonBuilderTest, aHiddenMasserLightsNothingAndSecundaAsBefore) {
     MoonFaces hidden = configured();
-    hidden.of(Moon::Masser).mMean = osg::Vec3f();
+    hidden.of(Sky::Moon::Masser).mMean = glm::vec3();
 
-    const MoonPlacement masser = placeMoon(hidden, Moon::Masser, 90.0f, 35.0f, 0.0f, /*alpha=*/1.0f);
-    EXPECT_EQ(masser.mIrradiance, osg::Vec3f());
+    const MoonPlacement masser = placeMoon(hidden, Sky::Moon::Masser, 90.0f, 35.0f, 0.0f, /*alpha=*/1.0f);
+    EXPECT_EQ(masser.mIrradiance, glm::vec3());
 
-    const MoonPlacement before = placeMoon(configured(), Moon::Secunda, 90.0f, -50.0f, 0.0f, /*alpha=*/1.0f);
-    const MoonPlacement after = placeMoon(hidden, Moon::Secunda, 90.0f, -50.0f, 0.0f, /*alpha=*/1.0f);
+    const MoonPlacement before = placeMoon(configured(), Sky::Moon::Secunda, 90.0f, -50.0f, 0.0f, /*alpha=*/1.0f);
+    const MoonPlacement after = placeMoon(hidden, Sky::Moon::Secunda, 90.0f, -50.0f, 0.0f, /*alpha=*/1.0f);
     EXPECT_EQ(after.mIrradiance, before.mIrradiance);
 
-    const MoonPlacement faded = placeMoon(hidden, Moon::Masser, 90.0f, 35.0f, 0.0f, /*alpha=*/0.0f);
-    EXPECT_EQ(faded.mIrradiance, osg::Vec3f()) << "a fade of nought over a tint of NaN";
+    const MoonPlacement faded = placeMoon(hidden, Sky::Moon::Masser, 90.0f, 35.0f, 0.0f, /*alpha=*/0.0f);
+    EXPECT_EQ(faded.mIrradiance, glm::vec3()) << "a fade of nought over a tint of NaN";
 }
 
 /// The same formula, asked about the moon everyone can check.
@@ -399,7 +403,7 @@ TEST(RtxMoonBuilderTest, theSameLawPutsARealMoonWhereThePhotometryDoes) {
     // The Moon's own 0.12 stands against the photometry, whatever `MOON_ALBEDO` was raised to.
     EXPECT_NEAR(share(osg::DegreesToRadians(0.2593f)) * (0.12f / Shaders::MOON_ALBEDO), 1.0f / 407000.0f, 1e-8f);
 
-    const float masser = share(configured().of(Moon::Masser).mRadius);
+    const float masser = share(configured().of(Sky::Moon::Masser).mRadius);
     EXPECT_NEAR(masser, 0.0098152f, 1e-7f);
     EXPECT_NEAR(masser / share(osg::DegreesToRadians(0.2593f)), 1597.43f, 0.01f);
 }
@@ -416,11 +420,11 @@ TEST(RtxMoonBuilderTest, theSameLawPutsARealMoonWhereThePhotometryDoes) {
 /// the share is 0.1861 and what Secunda delivers is 0.4724 of Masser; at OpenMW's 55 and 20
 /// both are something else and the ratio between them is the same 2.54.
 TEST(RtxMoonBuilderTest, secundaDeliversTheShareOfTheSkyItCovers) {
-    const MoonPlacement masser = placeMoon(configured(), Moon::Masser, 90.0f, 35.0f, 0.0f, /*alpha=*/1.0f);
-    const MoonPlacement secunda = placeMoon(configured(), Moon::Secunda, 90.0f, -50.0f, 0.0f, /*alpha=*/1.0f);
+    const MoonPlacement masser = placeMoon(configured(), Sky::Moon::Masser, 90.0f, 35.0f, 0.0f, /*alpha=*/1.0f);
+    const MoonPlacement secunda = placeMoon(configured(), Sky::Moon::Secunda, 90.0f, -50.0f, 0.0f, /*alpha=*/1.0f);
 
-    const float wide = std::sin(configured().of(Moon::Masser).mRadius);
-    const float narrow = std::sin(configured().of(Moon::Secunda).mRadius);
+    const float wide = std::sin(configured().of(Sky::Moon::Masser).mRadius);
+    const float narrow = std::sin(configured().of(Sky::Moon::Secunda).mRadius);
     const float covered = (narrow * narrow) / (wide * wide);
     EXPECT_LT(covered, 1.0f) << "Secunda is the smaller of the two, whatever the sizes say";
 
@@ -428,7 +432,7 @@ TEST(RtxMoonBuilderTest, secundaDeliversTheShareOfTheSkyItCovers) {
     EXPECT_NEAR(delivered / covered, 2.54f, 1e-2f) << "the paler portrait, over the sky it covers";
 
     // The pale light of the two, where Masser's is red.
-    EXPECT_LT(secunda.mIrradiance.x(), 1.4f * secunda.mIrradiance.y());
+    EXPECT_LT(secunda.mIrradiance.x, 1.4f * secunda.mIrradiance.y);
 }
 
 /// A quarter moon lights a tenth of what a full one does, and a new one lights nothing.
@@ -441,7 +445,8 @@ TEST(RtxMoonBuilderTest, secundaDeliversTheShareOfTheSkyItCovers) {
 TEST(RtxMoonBuilderTest, aQuarterMoonLightsATenthOfWhatAFullOneDoes) {
     const auto lightAt = [](Sky::MoonPhase phase) {
         return luminanceOf(
-            placeMoon(configured(), Moon::Masser, 90.0f, 35.0f, static_cast<float>(phase), /*alpha=*/1.0f).mIrradiance
+            placeMoon(configured(), Sky::Moon::Masser, 90.0f, 35.0f, static_cast<float>(phase), /*alpha=*/1.0f)
+                .mIrradiance
         );
     };
 
@@ -466,11 +471,11 @@ TEST(RtxMoonBuilderTest, aQuarterMoonLightsATenthOfWhatAFullOneDoes) {
 /// game fades both moons over the hours around dawn, and what a shader reads to decide
 /// whether a moon is worth a ray is this being nothing.
 TEST(RtxMoonBuilderTest, aFadedMoonLightsNothing) {
-    EXPECT_EQ(placeMoon(configured(), Moon::Masser, 90.0f, 35.0f, 0.0f, /*alpha=*/0.0f).mIrradiance, osg::Vec3f());
+    EXPECT_EQ(placeMoon(configured(), Sky::Moon::Masser, 90.0f, 35.0f, 0.0f, /*alpha=*/0.0f).mIrradiance, glm::vec3());
 
     // The fade is a plain multiplier on it, so half hidden is half lit.
-    const MoonPlacement full = placeMoon(configured(), Moon::Masser, 90.0f, 35.0f, 0.0f, /*alpha=*/1.0f);
-    const MoonPlacement half = placeMoon(configured(), Moon::Masser, 90.0f, 35.0f, 0.0f, /*alpha=*/0.5f);
+    const MoonPlacement full = placeMoon(configured(), Sky::Moon::Masser, 90.0f, 35.0f, 0.0f, /*alpha=*/1.0f);
+    const MoonPlacement half = placeMoon(configured(), Sky::Moon::Masser, 90.0f, 35.0f, 0.0f, /*alpha=*/0.5f);
     EXPECT_NEAR(luminanceOf(half.mIrradiance), 0.5f * luminanceOf(full.mIrradiance), 1e-7f);
 }
 
@@ -478,16 +483,16 @@ TEST(RtxMoonBuilderTest, aFadedMoonLightsNothing) {
 /// shader and over what the placement delivers here, and a placement nobody painted is
 /// white through both.
 TEST(RtxMoonBuilderTest, aPaintedMoonLightsWhatItIsPainted) {
-    MoonPlacement secunda = placeMoon(configured(), Moon::Secunda, 90.0f, 50.0f, 0.0f, /*alpha=*/1.0f);
-    const Shaders::MoonDisc plain = describeMoon(secunda, osg::Vec3f(0.0f, 0.0f, 1.0f));
-    EXPECT_EQ(plain.mPaint, osg::Vec3f(1.0f, 1.0f, 1.0f));
+    MoonPlacement secunda = placeMoon(configured(), Sky::Moon::Secunda, 90.0f, 50.0f, 0.0f, /*alpha=*/1.0f);
+    const Shaders::MoonDisc plain = describeMoon(secunda, glm::vec3(0.0f, 0.0f, 1.0f));
+    EXPECT_EQ(plain.mPaint, glm::vec3(1.0f, 1.0f, 1.0f));
     EXPECT_EQ(plain.mSource.mIrradiance, secunda.mIrradiance);
 
-    secunda.mPaint = osg::Vec3f(1.0f, 0.25f, 0.0f);
-    const Shaders::MoonDisc painted = describeMoon(secunda, osg::Vec3f(0.0f, 0.0f, 1.0f));
+    secunda.mPaint = glm::vec3(1.0f, 0.25f, 0.0f);
+    const Shaders::MoonDisc painted = describeMoon(secunda, glm::vec3(0.0f, 0.0f, 1.0f));
     EXPECT_EQ(painted.mPaint, secunda.mPaint);
-    EXPECT_EQ(painted.mSource.mIrradiance, osg::componentMultiply(secunda.mIrradiance, secunda.mPaint));
-    EXPECT_EQ(painted.mSource.mIrradiance.z(), 0.0f) << "a moon painted with no blue lights with none";
+    EXPECT_EQ(painted.mSource.mIrradiance, (secunda.mIrradiance * secunda.mPaint));
+    EXPECT_EQ(painted.mSource.mIrradiance.z, 0.0f) << "a moon painted with no blue lights with none";
 }
 
 /// Placing a moon goes to the heap not at all, and answers the same either way.
@@ -497,11 +502,11 @@ TEST(RtxMoonBuilderTest, aPaintedMoonLightsWhatItIsPainted) {
 /// number that is fixed for the run.
 TEST(RtxMoonBuilderTest, placingAMoonReadsNothingItHasAlreadyRead) {
     const MoonFaces moons = configured();
-    const MoonPlacement first = placeMoon(moons, Moon::Masser, 47.0f, 35.0f, 3.0f, 1.0f);
+    const MoonPlacement first = placeMoon(moons, Sky::Moon::Masser, 47.0f, 35.0f, 3.0f, 1.0f);
 
     MoonPlacement again{};
     EXPECT_EQ(
-        TestingOpenMW::allocationsIn([&] { again = placeMoon(moons, Moon::Masser, 47.0f, 35.0f, 3.0f, 1.0f); }), 0u
+        TestingOpenMW::allocationsIn([&] { again = placeMoon(moons, Sky::Moon::Masser, 47.0f, 35.0f, 3.0f, 1.0f); }), 0u
     ) << "allocations to place a moon";
 
     EXPECT_EQ(again.mDirection, first.mDirection);

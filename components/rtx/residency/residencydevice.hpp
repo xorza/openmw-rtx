@@ -6,14 +6,15 @@
 #include <variant>
 #include <vector>
 
-#include <components/rtx/common/deviceepoch.hpp>
-#include <components/rtx/common/index.hpp>
-#include <components/rtx/containers/slotledger.hpp>
+#include <components/common/containers/rowindex.hpp>
+#include <components/rtx/base/deviceepoch.hpp>
+#include <components/rtx/base/index.hpp>
 #include <components/rtx/image/imageshape.hpp>
 #include <components/rtx/scene/refusal.hpp>
 #include <components/rtx/scene/slot.hpp>
 
 #include "residencyop.hpp"
+#include "slotledger.hpp"
 #include "texturefeed.hpp"
 
 namespace Rtx {

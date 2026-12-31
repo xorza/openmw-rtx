@@ -10,7 +10,7 @@
 #include <components/rtxvulkan/frame/gbuffer.hpp>
 #include <components/rtxvulkan/pipeline/dispatch.hpp>
 
-namespace Rtx {
+namespace RtxVulkan {
 namespace {
 constexpr std::array<VkDescriptorSetLayoutBinding, Shaders::SHADOW_MASK_BINDINGS> sMaskBindings
     = computeBindings<Shaders::SHADOW_MASK_BINDINGS>(VK_DESCRIPTOR_TYPE_STORAGE_IMAGE);
@@ -91,20 +91,21 @@ void ShadowPass::recordMask(
     const GBuffer& buffer,
     const DenoiseFrame& frame
 ) const {
-    const Shaders::Camera& camera = frame.mSampled.mEyes.mWorld;
+    const Rtx::Shaders::Camera& camera = frame.mSampled.mEyes.mWorld;
     assert(images.mVisibility.getWidth() >= camera.mWidth);
     assert(images.mVisibility.getHeight() >= camera.mHeight);
     assert(buffer.getWidth() >= camera.mWidth);
     assert(buffer.getHeight() >= camera.mHeight);
 
-    const Image& shadowed = buffer.get(images.mField == ShadowField::Sky ? Channel::Shadowed : Channel::Lamped);
+    const Image& shadowed
+        = buffer.get(images.mField == ShadowField::Sky ? Rtx::Channel::Shadowed : Rtx::Channel::Lamped);
 
     DescriptorWrites writes(mMask);
     writes.image(Shaders::SHADOW_MASK_BIND_SHADOWED, shadowed.describeStorage());
-    writes.image(Shaders::SHADOW_MASK_BIND_SURFACE, buffer.get(Channel::Surface).describeStorage());
+    writes.image(Shaders::SHADOW_MASK_BIND_SURFACE, buffer.get(Rtx::Channel::Surface).describeStorage());
     writes.image(Shaders::SHADOW_MASK_BIND_MASK, images.mMask.describeStorage());
     writes.image(Shaders::SHADOW_MASK_BIND_PENUMBRA_TILES, images.mPenumbra.describeStorage());
-    writes.image(Shaders::SHADOW_MASK_BIND_SHARE, buffer.get(Channel::LampedShare).describeStorage());
+    writes.image(Shaders::SHADOW_MASK_BIND_SHARE, buffer.get(Rtx::Channel::LampedShare).describeStorage());
 
     dispatch(
         commands, mMask, writes,
@@ -122,13 +123,13 @@ void ShadowPass::recordTiles(
     const GBuffer& buffer,
     const DenoiseFrame& frame
 ) const {
-    const Shaders::Camera& camera = frame.mSampled.mEyes.mWorld;
+    const Rtx::Shaders::Camera& camera = frame.mSampled.mEyes.mWorld;
 
     // The sky's value is its rays' bit, and the lamps' the share of their light (`CHANNEL_LAMPED_SHARE`).
     const ComputePipeline<Shaders::ShadowTilesConstants>& tiles
         = images.mField == ShadowField::Sky ? mTiles : mFractionTiles;
     DescriptorWrites writes(tiles);
-    writes.image(Shaders::SHADOW_TILES_BIND_MOTION, buffer.get(Channel::Motion).describeStorage());
+    writes.image(Shaders::SHADOW_TILES_BIND_MOTION, buffer.get(Rtx::Channel::Motion).describeStorage());
     writes.image(Shaders::SHADOW_TILES_BIND_HISTORY, images.mHistory.describeStorage());
     writes.image(Shaders::SHADOW_TILES_BIND_MOMENTS_BEFORE, images.mMomentsBefore.describeStorage());
     writes.image(Shaders::SHADOW_TILES_BIND_MOMENTS, images.mMoments.describeStorage());
@@ -137,7 +138,7 @@ void ShadowPass::recordTiles(
     writes.image(Shaders::SHADOW_TILES_BIND_MASK, images.mMask.describeStorage());
     writes.image(Shaders::SHADOW_TILES_BIND_PENUMBRA_TILES, images.mPenumbra.describeStorage());
     writes.image(Shaders::SHADOW_TILES_BIND_MATCH, images.mMatch.describeStorage());
-    writes.image(Shaders::SHADOW_TILES_BIND_SHARE, buffer.get(Channel::LampedShare).describeStorage());
+    writes.image(Shaders::SHADOW_TILES_BIND_SHARE, buffer.get(Rtx::Channel::LampedShare).describeStorage());
 
     const Shaders::ShadowTilesConstants constants{
         .mWidth = camera.mWidth,
@@ -163,13 +164,13 @@ void ShadowPass::recordLevel(
 ) const {
     assert(level < Shaders::SHADOW_FILTER_LEVELS);
     assert(filtering != 0u && filtering < (1u << sShadowFields) && "a level over no field, or one there is none of");
-    const Shaders::Camera& camera = frame.mSampled.mEyes.mWorld;
+    const Rtx::Shaders::Camera& camera = frame.mSampled.mEyes.mWorld;
     const ComputePipeline<Shaders::ShadowFilterConstants>& filter = mFilters[level][filtering - 1u];
 
     // Every field's images bound, the ones the module does not filter as well: a binding the
     // module names is one the push must write.
     DescriptorWrites writes(filter);
-    writes.image(Shaders::SHADOW_FILTER_BIND_SURFACE, buffer.get(Channel::Surface).describeStorage());
+    writes.image(Shaders::SHADOW_FILTER_BIND_SURFACE, buffer.get(Rtx::Channel::Surface).describeStorage());
     // The SDK's order: the temporal blend into the first level, whose answer is the history the
     // next frame reads; the second back into the scratch, which a cleared tile leaves holding the
     // temporal pass's exact value; and the third into what the composite reads. In the table's
@@ -197,4 +198,4 @@ void ShadowPass::recordLevel(
         Groups::covering(camera.mWidth, camera.mHeight, Shaders::SHADOW_WORKGROUP)
     );
 }
-} // namespace Rtx
+} // namespace RtxVulkan

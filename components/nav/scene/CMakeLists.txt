@@ -7,6 +7,9 @@ openmw_add_library(
     PRIVATE_DEPENDS
         openmw-components
     LINKS
+        glm::glm
+        Boost::headers
+        OpenSceneGraph::osg
         Bullet::Bullet
     SOURCES
         collecttriangles.cpp

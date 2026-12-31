@@ -9,15 +9,13 @@
 
 #include <gtest/gtest.h>
 
+#include <glm/ext/matrix_transform.hpp>
+#include <glm/mat4x4.hpp>
+#include <glm/trigonometric.hpp>
+#include <glm/vec2.hpp>
+#include <glm/vec3.hpp>
+#include <glm/vec4.hpp>
 #include <osg/Math>
-#include <osg/Matrixd>
-#include <osg/Matrixf>
-#include <osg/Vec2f>
-#include <osg/Vec2i>
-#include <osg/Vec3d>
-#include <osg/Vec3f>
-#include <osg/Vec3i>
-#include <osg/Vec4f>
 
 #include <apps/components_tests/rtx/support/displaycurve.hpp>
 #include <apps/components_tests/rtx/support/geometry.hpp>
@@ -25,7 +23,10 @@
 #include <apps/components_tests/rtx/support/testcamera.hpp>
 #include <apps/components_tests/rtx/support/testtexture.hpp>
 #include <apps/components_tests/rtxvulkan/support/device/scenestander.hpp>
-#include <components/rtx/common/index.hpp>
+#include <components/common/containers/rowindex.hpp>
+#include <components/common/math/math.hpp>
+#include <components/pixels/texturewrap.hpp>
+#include <components/rtx/base/index.hpp>
 #include <components/rtx/frame/camera.hpp>
 #include <components/rtx/frame/debuglines.hpp>
 #include <components/rtx/frame/frameoptions.hpp>
@@ -33,8 +34,6 @@
 #include <components/rtx/frame/surfaceview.hpp>
 #include <components/rtx/image/texturedata.hpp>
 #include <components/rtx/image/textureencoding.hpp>
-#include <components/rtx/image/texturewrap.hpp>
-#include <components/rtx/options/upscale.hpp>
 #include <components/rtx/renderer/channel.hpp>
 #include <components/rtx/scene/material.hpp>
 #include <components/rtx/scene/mesh.hpp>
@@ -50,44 +49,45 @@
 #include <components/rtx/shaders/visibility.h>
 #include <components/rtxvulkan/shaders/shared/exposure.h>
 #include <components/rtxvulkan/trace/tracetuple.hpp>
+#include <components/upscaling/upscaling.hpp>
 #include <components/vfs/pathutil.hpp>
 
 #include "fixture.hpp"
 
-namespace Rtx::Testing {
+namespace RtxVulkan::Testing {
 namespace {
 /// A mesh moved by its instance and a mesh whose vertices were already moved must render to the same
 /// bytes. The transform path has a unit test, but every other test here places its geometry with the
 /// identity, so a transposed rotation would sail through them; this puts a rotation through the
 /// acceleration structure and compares against arithmetic done on the CPU.
 TEST_F(RtxVisibilityTest, aRotatedInstanceRendersAsIfItsVerticesHadBeenMoved) {
-    SceneIdentities identities;
-    const osg::Matrixf transform = osg::Matrixf::scale(1.5f, 1.5f, 1.5f)
-        * osg::Matrixf::rotate(osg::DegreesToRadians(37.0f), osg::Vec3f(0.3f, -0.5f, 0.8f))
-        * osg::Matrixf::translate(11.0f, -23.0f, 5.0f);
+    Rtx::SceneIdentities identities;
+    const glm::mat4 transform = glm::translate(glm::mat4(1.0f), glm::vec3(11.0f, -23.0f, 5.0f))
+        * glm::rotate(glm::mat4(1.0f), glm::radians(37.0f), glm::vec3(0.3f, -0.5f, 0.8f))
+        * glm::scale(glm::mat4(1.0f), glm::vec3(1.5f, 1.5f, 1.5f));
 
     const std::array local{
-        osg::Vec3f(-120.0f, 0.0f, -80.0f),
-        osg::Vec3f(120.0f, 0.0f, -80.0f),
-        osg::Vec3f(90.0f, 0.0f, 110.0f),
-        osg::Vec3f(-140.0f, 0.0f, 60.0f),
+        glm::vec3(-120.0f, 0.0f, -80.0f),
+        glm::vec3(120.0f, 0.0f, -80.0f),
+        glm::vec3(90.0f, 0.0f, 110.0f),
+        glm::vec3(-140.0f, 0.0f, 60.0f),
     };
 
-    SceneDesc placedByInstance(identities);
-    addQuad(placedByInstance, local, std::nullopt, transform);
+    Rtx::SceneDesc placedByInstance(identities);
+    Rtx::Testing::addQuad(placedByInstance, local, std::nullopt, transform);
 
-    std::array<osg::Vec3f, 4> moved{};
+    std::array<glm::vec3, 4> moved{};
     for (std::size_t i = 0; i < local.size(); ++i) {
-        moved[i] = local[i] * transform;
+        moved[i] = Common::transformPoint(transform, local[i]);
     }
 
-    SceneDesc placedByVertex(identities);
-    addQuad(placedByVertex, moved);
+    Rtx::SceneDesc placedByVertex(identities);
+    Rtx::Testing::addQuad(placedByVertex, moved);
 
     constexpr std::uint32_t size = 64;
-    const osg::Vec3f centre(11.0f, -23.0f, 5.0f);
-    const Shaders::VisibilityConstants camera
-        = Testing::makeCamera(centre - osg::Vec3f(0.0f, 260.0f, 0.0f), centre, 60.0f, size, size, 10000.0f);
+    const glm::vec3 centre(11.0f, -23.0f, 5.0f);
+    const Rtx::Shaders::VisibilityConstants camera
+        = Rtx::Testing::makeCamera(centre - glm::vec3(0.0f, 260.0f, 0.0f), centre, 60.0f, size, size, 10000.0f);
 
     Frame byInstance;
     Frame byVertex;
@@ -110,30 +110,31 @@ TEST_F(RtxVisibilityTest, aRotatedInstanceRendersAsIfItsVerticesHadBeenMoved) {
 /// hundred units there, `p` in 28..35, **64 hits**; that the two differ is the point, since a parallel
 /// ray that quietly fanned out would still fill a plausible-looking image.
 TEST_F(RtxVisibilityTest, anOrthographicCameraSendsItsRaysParallelRatherThanThroughAnEye) {
-    SceneIdentities identities;
+    Rtx::SceneIdentities identities;
     constexpr std::uint32_t size = 64;
 
-    SceneDesc scene(identities);
-    addQuad(scene, sheetAt(25.0f, -100.0f));
+    Rtx::SceneDesc scene(identities);
+    Rtx::Testing::addQuad(scene, Rtx::Testing::sheetAt(25.0f, -100.0f));
 
     // Straight down from a hundred units up, so the sheet is two hundred below the eye.
     // `lookAt` needs an up vector that is not the view direction; +Y is the map's own.
-    const osg::Matrixf view
-        = osg::Matrixf::lookAt(osg::Vec3f(0.0f, 0.0f, 100.0f), osg::Vec3f(), osg::Vec3f(0.0f, 1.0f, 0.0f));
+    const glm::mat4 view = glm::lookAt(glm::vec3(0.0f, 0.0f, 100.0f), glm::vec3(), glm::vec3(0.0f, 1.0f, 0.0f));
 
     Frame frame;
 
     frame = shoot(
         scene, {},
-        constantsFor(
-            makeOrthographicCameraFromView(view, 200.0f, 200.0f, size, size, 1.0f, 10000.0f).value(), SceneOrigin()
+        Rtx::constantsFor(
+            Rtx::makeOrthographicCameraFromView(view, 200.0f, 200.0f, size, size, 1.0f, 10000.0f).value(),
+            Rtx::SceneOrigin()
         ),
         size
     );
     const std::uint32_t parallel = frame.mHits;
 
     frame = shoot(
-        scene, {}, constantsFor(makeCameraFromView(view, 90.0f, size, size, 1.0f, 10000.0f).value(), SceneOrigin()),
+        scene, {},
+        Rtx::constantsFor(Rtx::makeCameraFromView(view, 90.0f, size, size, 1.0f, 10000.0f).value(), Rtx::SceneOrigin()),
         size
     );
     const std::uint32_t pinhole = frame.mHits;
@@ -168,10 +169,10 @@ TEST_F(RtxVisibilityTest, aFrameDrawnThroughTheWholeTupleIsTheFrameItsOwnTupleDr
 
     for (const bool sea : { false, true }) {
         SCOPED_TRACE(sea ? "with a sea" : "with no sea");
-        SceneIdentities identities;
-        const SceneDesc scene = sea ? makeFlooded(identities, 4000.0f, 200.0f) : makeWall(identities);
-        Shaders::VisibilityConstants camera
-            = sea ? grazingTheWater(size) : wallCamera(size, osg::Vec3f(2.0f, 1.5f, 1.0f));
+        Rtx::SceneIdentities identities;
+        const Rtx::SceneDesc scene = sea ? makeFlooded(identities, 4000.0f, 200.0f) : makeWall(identities);
+        Rtx::Shaders::VisibilityConstants camera
+            = sea ? grazingTheWater(size) : wallCamera(size, glm::vec3(2.0f, 1.5f, 1.0f));
         if (sea) {
             litThroughWater(camera);
         }
@@ -195,16 +196,16 @@ TEST_F(RtxVisibilityTest, aFrameDrawnThroughTheWholeTupleIsTheFrameItsOwnTupleDr
 /// The same scene with the camera turned around. Nothing is in front of it, so nothing is hit
 /// — the check that the pass reports geometry rather than reporting that it ran.
 TEST_F(RtxVisibilityTest, aCameraFacingAwayHitsNothingAndTheImageIsAllSky) {
-    SceneIdentities identities;
+    Rtx::SceneIdentities identities;
     constexpr std::uint32_t size = 64;
-    Shaders::VisibilityConstants camera = Testing::makeCamera(
-        osg::Vec3f(0.0f, -100.0f, 0.0f), osg::Vec3f(0.0f, -200.0f, 0.0f), 60.0f, size, size, 10000.0f
+    Rtx::Shaders::VisibilityConstants camera = Rtx::Testing::makeCamera(
+        glm::vec3(0.0f, -100.0f, 0.0f), glm::vec3(0.0f, -200.0f, 0.0f), 60.0f, size, size, 10000.0f
     );
 
     // A sky with green in it and nothing else, so that "this is sky" and "this is the
     // grey wall" cannot be confused: the wall is grey through every channel.
-    camera.mSkyHorizon = osg::Vec3f(0.0f, 0.25f, 0.0f);
-    camera.mSkyZenith = osg::Vec3f(0.0f, 0.25f, 0.0f);
+    camera.mSkyHorizon = glm::vec3(0.0f, 0.25f, 0.0f);
+    camera.mSkyZenith = glm::vec3(0.0f, 0.25f, 0.0f);
 
     const Frame frame = shoot(makeWall(identities), {}, camera, size);
     EXPECT_EQ(frame.mHits, 0u);
@@ -225,13 +226,13 @@ TEST_F(RtxVisibilityTest, aCameraFacingAwayHitsNothingAndTheImageIsAllSky) {
 /// map is its material's colour, as the game draws one: the texel under it is white, so a wall with no
 /// material at all is 255.
 TEST_F(RtxVisibilityTest, aWallLargerThanTheFrameIsHitByEveryRay) {
-    SceneIdentities identities;
+    Rtx::SceneIdentities identities;
     constexpr std::uint32_t size = 64;
-    Shaders::VisibilityConstants camera = Testing::makeCamera(
-        osg::Vec3f(0.0f, -100.0f, 0.0f), osg::Vec3f(0.0f, 0.0f, 0.0f), 60.0f, size, size, 10000.0f
+    Rtx::Shaders::VisibilityConstants camera = Rtx::Testing::makeCamera(
+        glm::vec3(0.0f, -100.0f, 0.0f), glm::vec3(0.0f, 0.0f, 0.0f), 60.0f, size, size, 10000.0f
     );
 
-    const Frame frame = shoot(makeWall(identities), {}, camera, size, Shot{ .mShow = SurfaceView::Albedo });
+    const Frame frame = shoot(makeWall(identities), {}, camera, size, Shot{ .mShow = Rtx::SurfaceView::Albedo });
     EXPECT_EQ(frame.mHits, size * size);
 
     ASSERT_EQ(frame.mRadiance.size(), std::size_t{ size } * size * 4);
@@ -241,9 +242,9 @@ TEST_F(RtxVisibilityTest, aWallLargerThanTheFrameIsHitByEveryRay) {
         ASSERT_NEAR(frame.byte(i + 2), 187, 1) << "blue at pixel " << i / 4;
     }
 
-    SceneDesc bare(identities);
-    addQuad(bare, sWallQuad, sNoRow);
-    const Frame white = shoot(bare, {}, camera, size, Shot{ .mShow = SurfaceView::Albedo });
+    Rtx::SceneDesc bare(identities);
+    Rtx::Testing::addQuad(bare, Rtx::Testing::sWallQuad, sNoRow);
+    const Frame white = shoot(bare, {}, camera, size, Shot{ .mShow = Rtx::SurfaceView::Albedo });
     for (std::size_t channel = 0; channel < 3; ++channel) {
         EXPECT_EQ(white.byte(centreValueOf(size) + channel), 255) << "channel " << channel;
     }
@@ -266,13 +267,13 @@ TEST_F(RtxVisibilityTest, aWallLargerThanTheFrameIsHitByEveryRay) {
     // Worked out from the dials and not written as 123, so a look tuned in `look.h` leaves this test
     // holding the arithmetic and not the old look.
     const float metered = Shaders::binLuminance(static_cast<float>(Shaders::luminanceBin(0.5f)));
-    const float exposure = std::exp2(Shaders::EXPOSURE_COMPENSATION)
-        * std::pow(Shaders::EXPOSURE_KEY / metered, Shaders::EXPOSURE_ADAPTATION);
-    const float exposed = 0.5f * std::clamp(exposure, Shaders::EXPOSURE_MIN, Shaders::EXPOSURE_MAX);
-    const std::uint8_t expected = displayedGrey(exposed);
+    const float exposure = std::exp2(Rtx::Shaders::EXPOSURE_COMPENSATION)
+        * std::pow(Rtx::Shaders::EXPOSURE_KEY / metered, Rtx::Shaders::EXPOSURE_ADAPTATION);
+    const float exposed = 0.5f * std::clamp(exposure, Rtx::Shaders::EXPOSURE_MIN, Rtx::Shaders::EXPOSURE_MAX);
+    const std::uint8_t expected = Rtx::Testing::displayedGrey(exposed);
 
     std::vector<std::uint8_t> measured;
-    renderPicture(makeWall(identities), {}, camera, size, measured, Shot{ .mShow = SurfaceView::Albedo });
+    renderPicture(makeWall(identities), {}, camera, size, measured, Shot{ .mShow = Rtx::SurfaceView::Albedo });
 
     ASSERT_EQ(measured.size(), frame.mRadiance.size());
     for (std::size_t i = 0; i < measured.size(); i += 4) {
@@ -287,26 +288,27 @@ TEST_F(RtxVisibilityTest, aWallLargerThanTheFrameIsHitByEveryRay) {
 /// that stays is hit by every ray, as its own indices would have it; with the run riding its maker's arrival
 /// the wall's structure was built over indices nothing wrote.
 TEST_F(RtxVisibilityTest, aSharedIndexRunIsWrittenThoughTheMeshThatMadeItWent) {
-    SceneIdentities identities;
+    Rtx::SceneIdentities identities;
     constexpr std::uint32_t size = 16;
-    const Shaders::VisibilityConstants camera = Testing::makeCamera(
-        osg::Vec3f(0.0f, -100.0f, 0.0f), osg::Vec3f(0.0f, 0.0f, 0.0f), 60.0f, size, size, 10000.0f
+    const Rtx::Shaders::VisibilityConstants camera = Rtx::Testing::makeCamera(
+        glm::vec3(0.0f, -100.0f, 0.0f), glm::vec3(0.0f, 0.0f, 0.0f), 60.0f, size, size, 10000.0f
     );
 
-    SceneDesc scene(identities);
-    const auto shared = [&](std::span<const osg::Vec3f> corners) {
-        return Testing::addMesh(
-            scene, MeshArrays{ .mPositions = corners, .mIndices = Testing::sQuadIndices, .mSharedIndices = true }
+    Rtx::SceneDesc scene(identities);
+    const auto shared = [&](std::span<const glm::vec3> corners) {
+        return Rtx::Testing::addMesh(
+            scene,
+            Rtx::MeshArrays{ .mPositions = corners, .mIndices = Rtx::Testing::sQuadIndices, .mSharedIndices = true }
         );
     };
-    const MeshIndex maker = shared(Testing::sUnitQuad);
-    const MeshIndex wall = shared(sWallQuad);
-    scene.addInstance(MeshInstance{ .mMesh = wall, .mMaterial = Testing::addGrey(scene) });
-    Testing::letGoMesh(scene, maker);
+    const Rtx::MeshIndex maker = shared(Rtx::Testing::sUnitQuad);
+    const Rtx::MeshIndex wall = shared(Rtx::Testing::sWallQuad);
+    scene.addInstance(Rtx::MeshInstance{ .mMesh = wall, .mMaterial = Rtx::Testing::addGrey(scene) });
+    Rtx::Testing::letGoMesh(scene, maker);
     scene.compact();
     ASSERT_EQ(scene.meshes().getRows()[wall].mIndices.mCount, 6u);
 
-    EXPECT_EQ(shoot(scene, {}, camera, size, Shot{ .mShow = SurfaceView::Albedo }).mHits, size * size);
+    EXPECT_EQ(shoot(scene, {}, camera, size, Shot{ .mShow = Rtx::SurfaceView::Albedo }).mHits, size * size);
 }
 
 /// The player's gamma over the picture: every byte where the picture at a gamma of one says it can be,
@@ -316,11 +318,11 @@ TEST_F(RtxVisibilityTest, aSharedIndexRunIsWrittenThoughTheMeshThatMadeItWent) {
 /// way. The exposures run the wall from its darks, where a gamma does most, to its middle.
 TEST_F(RtxVisibilityTest, theGammaRaisesEveryByteToThePowerOfOneOverIt) {
     constexpr std::uint32_t size = 16;
-    const Shaders::VisibilityConstants camera = wallCamera(size, osg::Vec3f(1.0f, 1.0f, 1.0f));
+    const Rtx::Shaders::VisibilityConstants camera = wallCamera(size, glm::vec3(1.0f, 1.0f, 1.0f));
 
     bool lifted = false;
     for (const float exposure : { 0.01f, 0.05f, 0.25f, 1.0f }) {
-        SceneIdentities identities;
+        Rtx::SceneIdentities identities;
         std::vector<std::uint8_t> plain;
         shoot(makeWall(identities), {}, camera, size, Shot{ .mExposure = exposure });
         mRenderer.readPixels(plain);
@@ -358,15 +360,15 @@ TEST_F(RtxVisibilityTest, theGammaRaisesEveryByteToThePowerOfOneOverIt) {
 /// a hundredth equals one after a frame at one, where a pyramid weighed by what the buffer held from
 /// the frame before differs at the rim.
 TEST_F(RtxVisibilityTest, theBloomWeighsAFrameByItsOwnExposure) {
-    SceneIdentities identities;
+    Rtx::SceneIdentities identities;
     constexpr std::uint32_t size = 32;
 
-    SceneDesc scene(identities);
-    addQuad(scene, uprightQuadAt(20.0f, 0.0f));
+    Rtx::SceneDesc scene(identities);
+    Rtx::Testing::addQuad(scene, Rtx::Testing::uprightQuadAt(20.0f, 0.0f));
 
-    Shaders::VisibilityConstants camera = wallCamera(size, osg::Vec3f(8.0f, 8.0f, 8.0f));
-    camera.mSkyHorizon = osg::Vec3f();
-    camera.mSkyZenith = osg::Vec3f();
+    Rtx::Shaders::VisibilityConstants camera = wallCamera(size, glm::vec3(8.0f, 8.0f, 8.0f));
+    camera.mSkyHorizon = glm::vec3();
+    camera.mSkyZenith = glm::vec3();
 
     const auto after = [&](const float before) {
         shoot(scene, {}, camera, size, Shot{ .mExposure = before });
@@ -398,22 +400,22 @@ TEST_F(RtxVisibilityTest, theBloomWeighsAFrameByItsOwnExposure) {
 /// stored, and the three must rise with the exposure, three tenths of a step apart. Undithered, all
 /// three are one byte, 110.
 TEST_F(RtxVisibilityTest, theDitherKeepsAFlatGreysMeanInsideItsByte) {
-    SceneIdentities identities;
-    constexpr std::uint32_t size = Shaders::BLUE_NOISE_EXTENT;
+    Rtx::SceneIdentities identities;
+    constexpr std::uint32_t size = Rtx::Shaders::BLUE_NOISE_EXTENT;
     constexpr std::uint32_t frames = 4;
-    const Shaders::VisibilityConstants camera = Testing::makeCamera(
-        osg::Vec3f(0.0f, -100.0f, 0.0f), osg::Vec3f(0.0f, 0.0f, 0.0f), 60.0f, size, size, 10000.0f
+    const Rtx::Shaders::VisibilityConstants camera = Rtx::Testing::makeCamera(
+        glm::vec3(0.0f, -100.0f, 0.0f), glm::vec3(0.0f, 0.0f, 0.0f), 60.0f, size, size, 10000.0f
     );
-    SceneDesc bare(identities);
-    addQuad(bare, sWallQuad, sNoRow);
+    Rtx::SceneDesc bare(identities);
+    Rtx::Testing::addQuad(bare, Rtx::Testing::sWallQuad, sNoRow);
 
     constexpr std::int32_t byte = 110;
     double previousMean = 0.0;
     for (const float level : { 109.7f, 110.0f, 110.3f }) {
-        const float exposure = Testing::greyForLevel(level);
+        const float exposure = Rtx::Testing::greyForLevel(level);
 
         std::vector<std::uint8_t> plain;
-        shoot(bare, {}, camera, size, Shot{ .mExposure = exposure, .mShow = SurfaceView::Albedo });
+        shoot(bare, {}, camera, size, Shot{ .mExposure = exposure, .mShow = Rtx::SurfaceView::Albedo });
         mRenderer.readPixels(plain);
         ASSERT_EQ(plain.size(), std::size_t{ size } * size * 4);
         for (std::size_t i = 0; i < plain.size(); ++i) {
@@ -430,7 +432,7 @@ TEST_F(RtxVisibilityTest, theDitherKeepsAFlatGreysMeanInsideItsByte) {
             Shot{ .mFrames = frames,
                 .mAverage = false,
                 .mExposure = exposure,
-                .mShow = SurfaceView::Albedo,
+                .mShow = Rtx::SurfaceView::Albedo,
                 .mDither = true,
                 .mEachFrame = [&](const Frame&) {
                     mRenderer.readPixels(pixels);
@@ -471,21 +473,21 @@ TEST_F(RtxVisibilityTest, theDitherKeepsAFlatGreysMeanInsideItsByte) {
 /// by the host's curve: they rise where the bytes stand still. With the dither on the bytes scatter and
 /// the samples do not, the second store being undithered.
 TEST_F(RtxVisibilityTest, aSummedFramesPictureIsWrittenAtSixteenBitsBesideItsBytes) {
-    SceneIdentities identities;
+    Rtx::SceneIdentities identities;
     constexpr std::uint32_t size = 16;
-    const Shaders::VisibilityConstants camera = Testing::makeCamera(
-        osg::Vec3f(0.0f, -100.0f, 0.0f), osg::Vec3f(0.0f, 0.0f, 0.0f), 60.0f, size, size, 10000.0f
+    const Rtx::Shaders::VisibilityConstants camera = Rtx::Testing::makeCamera(
+        glm::vec3(0.0f, -100.0f, 0.0f), glm::vec3(0.0f, 0.0f, 0.0f), 60.0f, size, size, 10000.0f
     );
-    SceneDesc bare(identities);
-    addQuad(bare, sWallQuad, sNoRow);
+    Rtx::SceneDesc bare(identities);
+    Rtx::Testing::addQuad(bare, Rtx::Testing::sWallQuad, sNoRow);
 
     std::int32_t previous = 0;
     std::size_t scattered = 0;
     for (const float level : { 109.7f, 110.0f, 110.3f }) {
-        const float exposure = Testing::greyForLevel(level);
+        const float exposure = Rtx::Testing::greyForLevel(level);
         shoot(
             bare, {}, camera, size,
-            Shot{ .mFrames = 2, .mExposure = exposure, .mShow = SurfaceView::Albedo, .mDither = true }
+            Shot{ .mFrames = 2, .mExposure = exposure, .mShow = Rtx::SurfaceView::Albedo, .mDither = true }
         );
 
         std::vector<std::uint8_t> bytes;
@@ -517,12 +519,12 @@ TEST_F(RtxVisibilityTest, aSummedFramesPictureIsWrittenAtSixteenBitsBesideItsByt
     std::vector<std::uint16_t> samples;
     mRenderer.readPixels(bytes);
     mRenderer.readDeepPixels(samples);
-    mRenderer.setUpscale(Upscale::Quality);
+    mRenderer.setUpscale(Upscaling::Upscale::Quality);
     std::vector<std::uint8_t> kept;
     std::vector<std::uint16_t> keptSamples;
     mRenderer.readPixels(kept);
     mRenderer.readDeepPixels(keptSamples);
-    mRenderer.setUpscale(Upscale::Off);
+    mRenderer.setUpscale(Upscaling::Upscale::Off);
     EXPECT_EQ(kept, bytes) << "a change of mode blanked the picture";
     EXPECT_EQ(keptSamples, samples) << "a change of mode dropped the sixteen-bit picture";
 }
@@ -531,23 +533,23 @@ TEST_F(RtxVisibilityTest, aSummedFramesPictureIsWrittenAtSixteenBitsBesideItsByt
 /// is 115.47 units tall at a hundred units, so a wall 60 across covers 60 / 115.47 of the image in each
 /// direction: 0.5196 squared, 27.0% of 4096 pixels, 1106, give or take the pixels the edge falls inside.
 TEST_F(RtxVisibilityTest, aWallSmallerThanTheFrameCoversTheAreaItSubtends) {
-    SceneIdentities identities;
+    Rtx::SceneIdentities identities;
     constexpr std::uint32_t size = 64;
 
-    const std::array positions = uprightQuadAt(30.0f, 0.0f);
+    const std::array positions = Rtx::Testing::uprightQuadAt(30.0f, 0.0f);
 
-    SceneDesc scene(identities);
-    const MeshIndex mesh = addQuadMesh(scene, positions);
-    scene.addInstance(MeshInstance{ .mMesh = mesh });
+    Rtx::SceneDesc scene(identities);
+    const Rtx::MeshIndex mesh = Rtx::Testing::addQuadMesh(scene, positions);
+    scene.addInstance(Rtx::MeshInstance{ .mMesh = mesh });
 
-    const Shaders::VisibilityConstants camera = Testing::makeCamera(
-        osg::Vec3f(0.0f, -100.0f, 0.0f), osg::Vec3f(0.0f, 0.0f, 0.0f), 60.0f, size, size, 10000.0f
+    const Rtx::Shaders::VisibilityConstants camera = Rtx::Testing::makeCamera(
+        glm::vec3(0.0f, -100.0f, 0.0f), glm::vec3(0.0f, 0.0f, 0.0f), 60.0f, size, size, 10000.0f
     );
 
     const Frame frame = shoot(scene, {}, camera, size);
     const std::uint32_t hits = frame.mHits;
 
-    const float covered = 30.0f / sCardHalfExtent;
+    const float covered = 30.0f / Rtx::Testing::sCardHalfExtent;
     const auto expected = static_cast<std::uint32_t>(covered * covered * size * size);
 
     // Within a pixel of edge on each side of a 33-pixel square.
@@ -560,7 +562,7 @@ TEST_F(RtxVisibilityTest, aWallSmallerThanTheFrameCoversTheAreaItSubtends) {
 /// covering the left half of the frame, and a sample point moved right, loses exactly one column of
 /// hits. Half a pixel exactly, so the answer is a whole column and no pixel lands on the boundary.
 TEST_F(RtxVisibilityTest, theJitterMovesTheSampleTheWayTheImageIsIndexed) {
-    SceneIdentities identities;
+    Rtx::SceneIdentities identities;
     constexpr std::uint32_t size = 64;
 
     // The frame is 2 * 100 * tan(30) = 115.47 units across at the wall, which is 1.8042 to
@@ -569,21 +571,21 @@ TEST_F(RtxVisibilityTest, theJitterMovesTheSampleTheWayTheImageIsIndexed) {
     // of it, and a half-pixel move takes exactly one column across it.
     constexpr float edge = 0.4510f;
     const std::array half{
-        osg::Vec3f(-4000.0f, 0.0f, -4000.0f),
-        osg::Vec3f(edge, 0.0f, -4000.0f),
-        osg::Vec3f(edge, 0.0f, 4000.0f),
-        osg::Vec3f(-4000.0f, 0.0f, 4000.0f),
+        glm::vec3(-4000.0f, 0.0f, -4000.0f),
+        glm::vec3(edge, 0.0f, -4000.0f),
+        glm::vec3(edge, 0.0f, 4000.0f),
+        glm::vec3(-4000.0f, 0.0f, 4000.0f),
     };
 
-    SceneDesc scene(identities);
-    addQuad(scene, half);
+    Rtx::SceneDesc scene(identities);
+    Rtx::Testing::addQuad(scene, half);
 
-    Shaders::VisibilityConstants camera = Testing::makeCamera(
-        osg::Vec3f(0.0f, -100.0f, 0.0f), osg::Vec3f(0.0f, 0.0f, 0.0f), 60.0f, size, size, 10000.0f
+    Rtx::Shaders::VisibilityConstants camera = Rtx::Testing::makeCamera(
+        glm::vec3(0.0f, -100.0f, 0.0f), glm::vec3(0.0f, 0.0f, 0.0f), 60.0f, size, size, 10000.0f
     );
 
     const auto covered = [&](float acrossX) {
-        const Frame frame = shoot(scene, {}, camera, size, Shot{ .mOffset = osg::Vec2f(acrossX, 0.0f) });
+        const Frame frame = shoot(scene, {}, camera, size, Shot{ .mOffset = glm::vec2(acrossX, 0.0f) });
         return frame.mHits;
     };
 
@@ -601,9 +603,9 @@ TEST_F(RtxVisibilityTest, theJitterMovesTheSampleTheWayTheImageIsIndexed) {
     // **A shifted picture moves the other way round**: the wall with it. One pixel in clip
     // units is two over the 64 across, and the edge then stands a pixel and a quarter right
     // of the centre line, or three quarters left of it.
-    shiftPicture(camera.mEyes.mWorld, osg::Vec2f(2.0f / size, 0.0f));
+    Rtx::shiftPicture(camera.mEyes.mWorld, glm::vec2(2.0f / size, 0.0f));
     EXPECT_EQ(covered(0.0f), centred + size) << "the picture a pixel right";
-    shiftPicture(camera.mEyes.mWorld, osg::Vec2f(-2.0f / size, 0.0f));
+    Rtx::shiftPicture(camera.mEyes.mWorld, glm::vec2(-2.0f / size, 0.0f));
     EXPECT_EQ(covered(0.0f), centred - size) << "and a pixel left";
 }
 
@@ -614,28 +616,28 @@ TEST_F(RtxVisibilityTest, theJitterMovesTheSampleTheWayTheImageIsIndexed) {
 /// same point. The edge is a quarter of a pixel off the centre line, so the column it crosses is three
 /// quarters wall and one quarter sky and cannot come out as either.
 TEST_F(RtxVisibilityTest, jitteredFramesAverageIntoAnAntialiasedEdge) {
-    SceneIdentities identities;
+    Rtx::SceneIdentities identities;
     constexpr std::uint32_t size = 64;
     constexpr float edge = 0.4510f;
 
     const std::array half{
-        osg::Vec3f(-4000.0f, 0.0f, -4000.0f),
-        osg::Vec3f(edge, 0.0f, -4000.0f),
-        osg::Vec3f(edge, 0.0f, 4000.0f),
-        osg::Vec3f(-4000.0f, 0.0f, 4000.0f),
+        glm::vec3(-4000.0f, 0.0f, -4000.0f),
+        glm::vec3(edge, 0.0f, -4000.0f),
+        glm::vec3(edge, 0.0f, 4000.0f),
+        glm::vec3(-4000.0f, 0.0f, 4000.0f),
     };
 
-    SceneDesc scene(identities);
-    addQuad(scene, half);
+    Rtx::SceneDesc scene(identities);
+    Rtx::Testing::addQuad(scene, half);
 
-    Shaders::VisibilityConstants camera = Testing::makeCamera(
-        osg::Vec3f(0.0f, -100.0f, 0.0f), osg::Vec3f(0.0f, 0.0f, 0.0f), 60.0f, size, size, 10000.0f
+    Rtx::Shaders::VisibilityConstants camera = Rtx::Testing::makeCamera(
+        glm::vec3(0.0f, -100.0f, 0.0f), glm::vec3(0.0f, 0.0f, 0.0f), 60.0f, size, size, 10000.0f
     );
 
     // Green sky, so the wall's grey and the sky cannot be confused, and a pixel that mixed
     // them reads as neither.
-    camera.mSkyHorizon = osg::Vec3f(0.0f, 0.25f, 0.0f);
-    camera.mSkyZenith = osg::Vec3f(0.0f, 0.25f, 0.0f);
+    camera.mSkyHorizon = glm::vec3(0.0f, 0.25f, 0.0f);
+    camera.mSkyZenith = glm::vec3(0.0f, 0.25f, 0.0f);
 
     // The last column the wall covers, and the first one past it.
     constexpr std::size_t row = std::size_t{ size / 2 } * size;
@@ -643,9 +645,10 @@ TEST_F(RtxVisibilityTest, jitteredFramesAverageIntoAnAntialiasedEdge) {
         return static_cast<std::int32_t>(drawn.byte((row + column) * 4));
     };
 
-    const Frame hard = shoot(scene, {}, camera, size, { .mFrames = 16, .mShow = SurfaceView::Albedo });
+    const Frame hard = shoot(scene, {}, camera, size, { .mFrames = 16, .mShow = Rtx::SurfaceView::Albedo });
 
-    const Frame soft = shoot(scene, {}, camera, size, { .mFrames = 16, .mJitter = true, .mShow = SurfaceView::Albedo });
+    const Frame soft
+        = shoot(scene, {}, camera, size, { .mFrames = 16, .mJitter = true, .mShow = Rtx::SurfaceView::Albedo });
 
     // Unjittered, every one of the sixteen samples the same point, so the two columns are
     // the wall's byte and the sky's with nothing between them.
@@ -677,49 +680,50 @@ TEST_F(RtxVisibilityTest, jitteredFramesAverageIntoAnAntialiasedEdge) {
 /// sixty-degree world. `mArmsSpread` is `1 / tan(30)`, so the old screen position is
 /// `(s / d) / tan(30) / (1 / tan(30)) = s / d`, 0.64 pixels where the world's plane would read 1.1085.
 TEST_F(RtxVisibilityTest, aMotionVectorSaysWhereItsSurfaceWasAndNotWhereTheWorldIs) {
-    SceneIdentities identities;
+    Rtx::SceneIdentities identities;
     constexpr std::uint32_t size = 64;
     constexpr std::size_t centre = centreOf(size);
 
     /// The centre pixel's motion after the camera moves from `somewhere`, looking along +y,
     /// to `somewhere + eye` looking at `somewhere + at`.
-    const auto motionFrom = [&](const osg::Vec3f& somewhere, float away, const osg::Vec3f& eye, const osg::Vec3f& at) {
-        SceneDesc scene(identities);
-        std::array<osg::Vec3f, 4> wall = wallAt(away);
-        for (osg::Vec3f& corner : wall) {
+    const auto motionFrom = [&](const glm::vec3& somewhere, float away, const glm::vec3& eye, const glm::vec3& at) {
+        Rtx::SceneDesc scene(identities);
+        std::array<glm::vec3, 4> wall = Rtx::Testing::wallAt(away);
+        for (glm::vec3& corner : wall) {
             corner += somewhere;
         }
 
-        addQuad(scene, wall);
+        Rtx::Testing::addQuad(scene, wall);
 
-        const Shaders::VisibilityConstants first
-            = Testing::makeCamera(somewhere, somewhere + osg::Vec3f(0.0f, 100.0f, 0.0f), 60.0f, size, size, 1000000.0f);
+        const Rtx::Shaders::VisibilityConstants first = Rtx::Testing::makeCamera(
+            somewhere, somewhere + glm::vec3(0.0f, 100.0f, 0.0f), 60.0f, size, size, 1000000.0f
+        );
 
         const Frame frame = shoot(scene, {}, first, size);
         EXPECT_EQ(frame.mHits, size * size) << "at " << away;
 
         mProbe.traceFrame(
-            Testing::makeCamera(somewhere + eye, somewhere + at, 60.0f, size, size, 1000000.0f), FrameOptions{}
+            Rtx::Testing::makeCamera(somewhere + eye, somewhere + at, 60.0f, size, size, 1000000.0f),
+            Rtx::FrameOptions{}
         );
 
         std::vector<float> motion;
-        mProbe.readChannel(Channel::Motion, motion);
-        return osg::Vec3f(motion[centre * 4], motion[centre * 4 + 1], motion[centre * 4 + 2]);
+        mProbe.readChannel(Rtx::Channel::Motion, motion);
+        return glm::vec3(motion[centre * 4], motion[centre * 4 + 1], motion[centre * 4 + 2]);
     };
 
     /// The same, at the origin, where a formulation that subtracts world points still works.
-    const auto motionAt = [&](float away, const osg::Vec3f& eye, const osg::Vec3f& at) {
-        return motionFrom(osg::Vec3f(), away, eye, at);
-    };
+    const auto motionAt
+        = [&](float away, const glm::vec3& eye, const glm::vec3& at) { return motionFrom(glm::vec3(), away, eye, at); };
 
     // **A still camera.** An unproject followed by a project with a float rounding between
     // them, so this is not exactly zero and must not be far from it.
     {
-        const osg::Vec3f held = motionAt(200.0f, osg::Vec3f(), osg::Vec3f(0.0f, 100.0f, 0.0f));
+        const glm::vec3 held = motionAt(200.0f, glm::vec3(), glm::vec3(0.0f, 100.0f, 0.0f));
 
-        EXPECT_NEAR(held.x(), 0.0f, 1e-3f) << "a frame that did not move";
-        EXPECT_NEAR(held.y(), 0.0f, 1e-3f);
-        EXPECT_EQ(held.z(), 0.0f) << "and its distance is its history's to the bit";
+        EXPECT_NEAR(held.x, 0.0f, 1e-3f) << "a frame that did not move";
+        EXPECT_NEAR(held.y, 0.0f, 1e-3f);
+        EXPECT_EQ(held.z, 0.0f) << "and its distance is its history's to the bit";
     }
 
     // A still eye standing on a surface, which a ray meets at a distance of nought: the offset and the
@@ -727,16 +731,16 @@ TEST_F(RtxVisibilityTest, aMotionVectorSaysWhereItsSurfaceWasAndNotWhereTheWorld
     // `shoot` holds that no module stored a value that is not finite. Whether a ray commits a hit at
     // nought is the driver's: AMD's Windows driver commits every one here, NVIDIA's none.
     {
-        SceneDesc scene(identities);
-        addQuad(scene, wallAt(0.0f));
+        Rtx::SceneDesc scene(identities);
+        Rtx::Testing::addQuad(scene, Rtx::Testing::wallAt(0.0f));
 
         shoot(
-            scene, {}, Testing::makeCamera(osg::Vec3f(), osg::Vec3f(0.0f, 100.0f, 0.0f), 60.0f, size, size, 1000000.0f),
-            size
+            scene, {},
+            Rtx::Testing::makeCamera(glm::vec3(), glm::vec3(0.0f, 100.0f, 0.0f), 60.0f, size, size, 1000000.0f), size
         );
 
         std::vector<float> motion;
-        mProbe.readChannel(Channel::Motion, motion);
+        mProbe.readChannel(Rtx::Channel::Motion, motion);
         EXPECT_EQ(motion[centre * 4 + 2], 0.0f) << "a surface at the eye stands where its history did";
     }
 
@@ -746,23 +750,25 @@ TEST_F(RtxVisibilityTest, aMotionVectorSaysWhereItsSurfaceWasAndNotWhereTheWorld
     // compared against does not. Two different terms of the sequence, since a wrong answer that was the
     // same both frames would hold an upscaler's history in one wrong place rather than shake it.
     {
-        SceneDesc scene(identities);
-        addQuad(scene, wallAt(200.0f));
+        Rtx::SceneDesc scene(identities);
+        Rtx::Testing::addQuad(scene, Rtx::Testing::wallAt(200.0f));
 
-        const Shaders::VisibilityConstants camera
-            = Testing::makeCamera(osg::Vec3f(), osg::Vec3f(0.0f, 100.0f, 0.0f), 60.0f, size, size, 1000000.0f);
+        const Rtx::Shaders::VisibilityConstants camera
+            = Rtx::Testing::makeCamera(glm::vec3(), glm::vec3(0.0f, 100.0f, 0.0f), 60.0f, size, size, 1000000.0f);
 
         mRenderer.resize(size, size);
         Testing::standerOf(mRenderer).setScene(mRenderer, Rtx::SceneSlot::world(), scene, {});
 
         for (const std::uint32_t frame : { 1u, 2u }) {
-            Shaders::VisibilityConstants sampled = camera;
+            Rtx::Shaders::VisibilityConstants sampled = camera;
             sampled.mFrame = frame;
-            mProbe.traceFrame(sampled, FrameOptions{ .mReconstruction = ReconstructionRequest{ .mJitter = true } });
+            mProbe.traceFrame(
+                sampled, Rtx::FrameOptions{ .mReconstruction = Rtx::ReconstructionRequest{ .mJitter = true } }
+            );
         }
 
         std::vector<float> motion;
-        mProbe.readChannel(Channel::Motion, motion);
+        mProbe.readChannel(Rtx::Channel::Motion, motion);
 
         // A quarter pixel and better than a third: the second and third Halton terms, which
         // is what a reprojection that carried the jitter would report here.
@@ -772,14 +778,14 @@ TEST_F(RtxVisibilityTest, aMotionVectorSaysWhereItsSurfaceWasAndNotWhereTheWorld
         // **And a still camera whose picture a script shifted**, which the previous eye
         // carries: a reprojection through the axis alone would put the surface three
         // pixels across and two down from where it stands.
-        Shaders::VisibilityConstants shifted = camera;
-        shiftPicture(shifted.mEyes.mWorld, osg::Vec2f(6.0f / size, 4.0f / size));
+        Rtx::Shaders::VisibilityConstants shifted = camera;
+        Rtx::shiftPicture(shifted.mEyes.mWorld, glm::vec2(6.0f / size, 4.0f / size));
         for (const std::uint32_t frame : { 1u, 2u }) {
             shifted.mFrame = frame;
-            mProbe.traceFrame(shifted, FrameOptions{});
+            mProbe.traceFrame(shifted, Rtx::FrameOptions{});
         }
 
-        mProbe.readChannel(Channel::Motion, motion);
+        mProbe.readChannel(Rtx::Channel::Motion, motion);
         EXPECT_NEAR(motion[centre * 4], 0.0f, 1e-3f) << "a shifted frame that did not move";
         EXPECT_NEAR(motion[centre * 4 + 1], 0.0f, 1e-3f);
     }
@@ -787,8 +793,8 @@ TEST_F(RtxVisibilityTest, aMotionVectorSaysWhereItsSurfaceWasAndNotWhereTheWorld
     // **A camera that steps**, four units along +x. The point now straight ahead was to the
     // right of the old eye, so it comes back positive, and twice as far away halves it.
     {
-        const float near = motionAt(200.0f, osg::Vec3f(4.0f, 0.0f, 0.0f), osg::Vec3f(4.0f, 100.0f, 0.0f)).x();
-        const float far = motionAt(400.0f, osg::Vec3f(4.0f, 0.0f, 0.0f), osg::Vec3f(4.0f, 100.0f, 0.0f)).x();
+        const float near = motionAt(200.0f, glm::vec3(4.0f, 0.0f, 0.0f), glm::vec3(4.0f, 100.0f, 0.0f)).x;
+        const float far = motionAt(400.0f, glm::vec3(4.0f, 0.0f, 0.0f), glm::vec3(4.0f, 100.0f, 0.0f)).x;
 
         EXPECT_NEAR(near, 1.1085f, 0.02f) << "two hundred units away";
         EXPECT_NEAR(far, 0.5543f, 0.02f) << "and four hundred";
@@ -799,12 +805,11 @@ TEST_F(RtxVisibilityTest, aMotionVectorSaysWhereItsSurfaceWasAndNotWhereTheWorld
     // `196 sqrt(1 + 2a²)` = 196.0159 off the eye and `sqrt(200² + 2 (196a)²)` = 200.0156 off
     // the last one: 3.9997 farther, which is what the history's distance was measured at.
     {
-        const osg::Vec3f walked(0.0f, 4.0f, 0.0f);
-        const float nearer = motionAt(200.0f, walked, walked + osg::Vec3f(0.0f, 100.0f, 0.0f)).z();
-        const float out = motionFrom(
-            osg::Vec3f(100000.0f, 100000.0f, 0.0f), 200.0f, walked, walked + osg::Vec3f(0.0f, 100.0f, 0.0f)
-        )
-                              .z();
+        const glm::vec3 walked(0.0f, 4.0f, 0.0f);
+        const float nearer = motionAt(200.0f, walked, walked + glm::vec3(0.0f, 100.0f, 0.0f)).z;
+        const float out
+            = motionFrom(glm::vec3(100000.0f, 100000.0f, 0.0f), 200.0f, walked, walked + glm::vec3(0.0f, 100.0f, 0.0f))
+                  .z;
 
         EXPECT_NEAR(nearer, 3.9997f, 0.002f) << "the wall came four units nearer";
         EXPECT_EQ(out, nearer) << "and as near a long way from the origin";
@@ -820,38 +825,38 @@ TEST_F(RtxVisibilityTest, aMotionVectorSaysWhereItsSurfaceWasAndNotWhereTheWorld
     // prove the formulation necessary. It would catch a reprojection that built world-space clip
     // coordinates, whose intermediates really are six figures long.
     {
-        const osg::Vec3f somewhere(100000.0f, 100000.0f, 0.0f);
-        const float near
-            = motionFrom(somewhere, 200.0f, osg::Vec3f(4.0f, 0.0f, 0.0f), osg::Vec3f(4.0f, 100.0f, 0.0f)).x();
+        const glm::vec3 somewhere(100000.0f, 100000.0f, 0.0f);
+        const float near = motionFrom(somewhere, 200.0f, glm::vec3(4.0f, 0.0f, 0.0f), glm::vec3(4.0f, 100.0f, 0.0f)).x;
 
         EXPECT_NEAR(near, 1.1085f, 0.02f) << "the same two hundred units, a long way from the origin";
     }
 
     {
-        SceneDesc scene(identities);
+        Rtx::SceneDesc scene(identities);
         scene.addInstance(
-            MeshInstance{ .mMesh = addQuadMesh(scene, wallAt(200.0f)), .mClass = InstanceClass::FirstPerson }
+            Rtx::MeshInstance{ .mMesh = Rtx::Testing::addQuadMesh(scene, Rtx::Testing::wallAt(200.0f)),
+                .mClass = Rtx::InstanceClass::FirstPerson }
         );
 
-        Shaders::VisibilityConstants first
-            = Testing::makeCamera(osg::Vec3f(), osg::Vec3f(0.0f, 100.0f, 0.0f), 60.0f, size, size, 1000000.0f);
-        first.mEyes.mArms = cameraAtFieldOfView(first.mEyes.mWorld, 90.0f).value();
+        Rtx::Shaders::VisibilityConstants first
+            = Rtx::Testing::makeCamera(glm::vec3(), glm::vec3(0.0f, 100.0f, 0.0f), 60.0f, size, size, 1000000.0f);
+        first.mEyes.mArms = Rtx::cameraAtFieldOfView(first.mEyes.mWorld, 90.0f).value();
         shoot(scene, {}, first, size);
 
-        Shaders::VisibilityConstants stepped = Testing::makeCamera(
-            osg::Vec3f(4.0f, 0.0f, 0.0f), osg::Vec3f(4.0f, 100.0f, 0.0f), 60.0f, size, size, 1000000.0f
+        Rtx::Shaders::VisibilityConstants stepped = Rtx::Testing::makeCamera(
+            glm::vec3(4.0f, 0.0f, 0.0f), glm::vec3(4.0f, 100.0f, 0.0f), 60.0f, size, size, 1000000.0f
         );
-        stepped.mEyes.mArms = cameraAtFieldOfView(stepped.mEyes.mWorld, 90.0f).value();
-        mProbe.traceFrame(stepped, FrameOptions{});
+        stepped.mEyes.mArms = Rtx::cameraAtFieldOfView(stepped.mEyes.mWorld, 90.0f).value();
+        mProbe.traceFrame(stepped, Rtx::FrameOptions{});
 
         std::vector<float> motion;
-        mProbe.readChannel(Channel::Motion, motion);
+        mProbe.readChannel(Rtx::Channel::Motion, motion);
         std::vector<float> surface;
-        mProbe.readChannel(Channel::Surface, surface);
+        mProbe.readChannel(Rtx::Channel::Surface, surface);
 
         // The centre pixel's ray leans `0.5 / 32` of the half width off the axis either way,
         // which at ninety degrees is `200 sqrt(1 + 2 (1 / 64)^2)` = 200.0488 units.
-        EXPECT_NEAR(Shaders::surfaceDistance(surface[centre * 2 + 1]), 200.0488f, 0.01f)
+        EXPECT_NEAR(Rtx::Shaders::surfaceDistance(surface[centre * 2 + 1]), 200.0488f, 0.01f)
             << "the arms' eye did not find the wall";
         EXPECT_TRUE(std::signbit(surface[centre * 2 + 1])) << "the pixel does not say the arms' eye cast it";
         EXPECT_NEAR(motion[centre * 4], 0.64f, 0.02f) << "the arms reprojected through the world's plane";
@@ -864,24 +869,25 @@ TEST_F(RtxVisibilityTest, aMotionVectorSaysWhereItsSurfaceWasAndNotWhereTheWorld
     // through the world's plane is `(1 / 64) / tan(30)` = 0.0271 of a half width, `0.0271 * 32` = 0.866 of
     // a pixel where the ray's own centre is 0.5: a motion of 0.366 of a pixel under a still camera.
     {
-        SceneDesc scene(identities);
+        Rtx::SceneDesc scene(identities);
         scene.addInstance(
-            MeshInstance{
-                .mMesh = addQuadMesh(scene, wallAt(200.0f)), .mOpacity = 0.5f, .mClass = InstanceClass::FirstPerson }
+            Rtx::MeshInstance{ .mMesh = Rtx::Testing::addQuadMesh(scene, Rtx::Testing::wallAt(200.0f)),
+                .mOpacity = 0.5f,
+                .mClass = Rtx::InstanceClass::FirstPerson }
         );
 
-        Shaders::VisibilityConstants still
-            = Testing::makeCamera(osg::Vec3f(), osg::Vec3f(0.0f, 100.0f, 0.0f), 60.0f, size, size, 1000000.0f);
-        still.mEyes.mArms = cameraAtFieldOfView(still.mEyes.mWorld, 90.0f).value();
+        Rtx::Shaders::VisibilityConstants still
+            = Rtx::Testing::makeCamera(glm::vec3(), glm::vec3(0.0f, 100.0f, 0.0f), 60.0f, size, size, 1000000.0f);
+        still.mEyes.mArms = Rtx::cameraAtFieldOfView(still.mEyes.mWorld, 90.0f).value();
         shoot(scene, {}, still, size);
-        mProbe.traceFrame(still, FrameOptions{});
+        mProbe.traceFrame(still, Rtx::FrameOptions{});
 
         std::vector<float> motion;
-        mProbe.readChannel(Channel::Motion, motion);
+        mProbe.readChannel(Rtx::Channel::Motion, motion);
         std::vector<float> surface;
-        mProbe.readChannel(Channel::Surface, surface);
+        mProbe.readChannel(Rtx::Channel::Surface, surface);
 
-        EXPECT_EQ(surface[centre * 2], Shaders::SURFACE_NO_NORMAL)
+        EXPECT_EQ(surface[centre * 2], Rtx::Shaders::SURFACE_NO_NORMAL)
             << "the ray peeled the arm and found nothing behind it";
         EXPECT_NEAR(motion[centre * 4], 0.0f, 1e-3f) << "the sky past the arms reprojected through the world's plane";
         EXPECT_NEAR(motion[centre * 4 + 1], 0.0f, 1e-3f);
@@ -890,9 +896,9 @@ TEST_F(RtxVisibilityTest, aMotionVectorSaysWhereItsSurfaceWasAndNotWhereTheWorld
     // **A camera that only turns**, about its own position and by the same angle whichever
     // wall it is looking at. Distance has no say in what a rotation does.
     {
-        const osg::Vec3f turned(20.0f, 100.0f, 0.0f);
-        const float near = motionAt(200.0f, osg::Vec3f(), turned).x();
-        const float far = motionAt(400.0f, osg::Vec3f(), turned).x();
+        const glm::vec3 turned(20.0f, 100.0f, 0.0f);
+        const float near = motionAt(200.0f, glm::vec3(), turned).x;
+        const float far = motionAt(400.0f, glm::vec3(), turned).x;
 
         EXPECT_GT(std::abs(near), 1.0f) << "the image slid";
         EXPECT_LT(std::abs(near), size) << "and stayed on screen";
@@ -920,87 +926,92 @@ TEST_F(RtxVisibilityTest, aMotionVectorSaysWhereItsSurfaceWasAndNotWhereTheWorld
 /// `55.426 * 10 / 200.04` = 2.771 pixels. No row is written for it
 /// (`aRowIsLaidAboutTheCornerNearestItsOwnPlace`).
 TEST_F(RtxVisibilityTest, aRowLaidAboutAnotherCornerThanTheFramesIsTracedAndReprojectedWhereItStands) {
-    SceneIdentities identities;
+    Rtx::SceneIdentities identities;
     constexpr std::uint32_t size = 64;
     constexpr std::size_t centre = centreOf(size);
 
-    const Misc::WorldPosition corner(-118.0 * SceneOrigin::sTile, 12.0 * SceneOrigin::sTile, 0.0);
-    const Misc::WorldPosition stands = corner + osg::Vec3d(4100.0, 0.0, 0.0);
-    ASSERT_EQ(SceneOrigin::nearest(stands).getTile(), osg::Vec2i(-117, 12));
+    const Measures::WorldPosition corner(-118.0 * Rtx::SceneOrigin::sTile, 12.0 * Rtx::SceneOrigin::sTile, 0.0);
+    const Measures::WorldPosition stands = corner + glm::dvec3(4100.0, 0.0, 0.0);
+    ASSERT_EQ(Rtx::SceneOrigin::nearest(stands).getTile(), glm::ivec2(-117, 12));
 
-    const auto cameraAt = [&](const Misc::WorldPosition& eye) {
-        const osg::Matrixd view = osg::Matrixd::lookAt(
-            eye.fromOrigin(), (eye + osg::Vec3d(0.0, 100.0, 0.0)).fromOrigin(), osg::Vec3d(0.0, 0.0, 1.0)
+    const auto cameraAt = [&](const Measures::WorldPosition& eye) {
+        const glm::dmat4 view = glm::lookAt(
+            eye.fromOrigin(), (eye + glm::dvec3(0.0, 100.0, 0.0)).fromOrigin(), glm::dvec3(0.0, 0.0, 1.0)
         );
-        Shaders::VisibilityConstants camera = constantsFor(
-            makeCameraFromView(view, 60.0f, size, size, sNearPlane, 1000000.0f).value(), SceneOrigin::nearest(eye)
+        Rtx::Shaders::VisibilityConstants camera = Rtx::constantsFor(
+            Rtx::makeCameraFromView(view, 60.0f, size, size, Rtx::sNearPlane, 1000000.0f).value(),
+            Rtx::SceneOrigin::nearest(eye)
         );
-        camera.mSkyRamp = Testing::sHemisphereRamp;
+        camera.mSkyRamp = Rtx::Testing::sHemisphereRamp;
         return camera;
     };
 
     struct Seen {
-        osg::Vec3f mMotion;
+        glm::vec3 mMotion;
         float mDistance = 0.0f;
     };
 
     const auto seen = [&] {
         std::vector<float> motion;
-        mProbe.readChannel(Channel::Motion, motion);
+        mProbe.readChannel(Rtx::Channel::Motion, motion);
         std::vector<float> surface;
-        mProbe.readChannel(Channel::Surface, surface);
-        return Seen{ .mMotion = osg::Vec3f(motion[centre * 4], motion[centre * 4 + 1], motion[centre * 4 + 2]),
-            .mDistance = Shaders::surfaceDistance(surface[centre * 2 + 1]) };
+        mProbe.readChannel(Rtx::Channel::Surface, surface);
+        return Seen{ .mMotion = glm::vec3(motion[centre * 4], motion[centre * 4 + 1], motion[centre * 4 + 2]),
+            .mDistance = Rtx::Shaders::surfaceDistance(surface[centre * 2 + 1]) };
     };
 
-    SceneDesc scene(identities);
-    const PlacementIndex wall = scene.addInstance(
-        MeshInstance{
-            .mTransform = WorldTransform(osg::Matrixd::translate(stands.fromOrigin())),
-            .mMesh = addQuadMesh(scene, wallAt(200.0f)),
+    Rtx::SceneDesc scene(identities);
+    const Rtx::PlacementIndex wall = scene.addInstance(
+        Rtx::MeshInstance{
+            .mTransform = Rtx::WorldTransform(glm::translate(glm::dmat4(1.0), stands.fromOrigin())),
+            .mMesh = Rtx::Testing::addQuadMesh(scene, Rtx::Testing::wallAt(200.0f)),
         }
     );
 
-    const Misc::WorldPosition eye = corner + osg::Vec3d(4090.0, 0.0, 0.0);
-    scene.setOrigin(SceneOrigin::nearest(eye));
-    ASSERT_EQ(scene.getOrigin().getTile(), osg::Vec2i(-118, 12));
-    const Shaders::VisibilityConstants still = cameraAt(eye);
-    EXPECT_EQ(still.mOrigin, osg::Vec3f(4090.0f, 0.0f, 0.0f));
-    EXPECT_EQ(still.mOriginTile, osg::Vec2i(-118, 12));
+    const Measures::WorldPosition eye = corner + glm::dvec3(4090.0, 0.0, 0.0);
+    scene.setOrigin(Rtx::SceneOrigin::nearest(eye));
+    ASSERT_EQ(scene.getOrigin().getTile(), glm::ivec2(-118, 12));
+    const Rtx::Shaders::VisibilityConstants still = cameraAt(eye);
+    EXPECT_EQ(still.mOrigin, glm::vec3(4090.0f, 0.0f, 0.0f));
+    EXPECT_EQ(still.mOriginTile, glm::ivec2(-118, 12));
 
     EXPECT_EQ(shoot(scene, {}, still, size).mHits, size * size) << "the wall is not where its row says";
     EXPECT_NEAR(seen().mDistance, 200.0163f, 0.01f);
-    mProbe.traceFrame(still, FrameOptions{});
-    EXPECT_EQ(seen().mMotion.z(), 0.0f) << "a row that stood still, about a corner that is not the frame's";
+    mProbe.traceFrame(still, Rtx::FrameOptions{});
+    EXPECT_EQ(seen().mMotion.z, 0.0f) << "a row that stood still, about a corner that is not the frame's";
 
     scene.placements().move(
-        wall, WorldTransform(osg::Matrixd::rotate(0.02, 0.0, 0.0, 1.0) * osg::Matrixd::translate(stands.fromOrigin())),
-        Stander::Walk
+        wall,
+        Rtx::WorldTransform(
+            glm::translate(glm::dmat4(1.0), stands.fromOrigin())
+            * glm::rotate(glm::dmat4(1.0), 0.02, glm::dvec3(0.0, 0.0, 1.0))
+        ),
+        Rtx::Stander::Walk
     );
     Testing::standerOf(mRenderer).placeScene(mRenderer, Rtx::SceneSlot::world(), scene);
     scene.placements().advance();
-    mProbe.traceFrame(still, FrameOptions{});
+    mProbe.traceFrame(still, Rtx::FrameOptions{});
     const Seen turned = seen();
-    EXPECT_NEAR(turned.mMotion.x(), 1.108f, 0.02f) << "the turn, carried about the row's own corner";
-    EXPECT_NEAR(turned.mMotion.y(), 0.0f, 0.02f);
+    EXPECT_NEAR(turned.mMotion.x, 1.108f, 0.02f) << "the turn, carried about the row's own corner";
+    EXPECT_NEAR(turned.mMotion.y, 0.0f, 0.02f);
     EXPECT_NEAR(turned.mDistance, 199.86f, 0.05f);
 
     // The frame after, the row settled where it turned to.
     Testing::standerOf(mRenderer).placeScene(mRenderer, Rtx::SceneSlot::world(), scene);
     scene.placements().advance();
-    mProbe.traceFrame(still, FrameOptions{});
+    mProbe.traceFrame(still, Rtx::FrameOptions{});
 
-    const Misc::WorldPosition stepped = eye + osg::Vec3d(10.0, 0.0, 0.0);
-    scene.setOrigin(SceneOrigin::nearest(stepped));
-    ASSERT_EQ(scene.getOrigin().getTile(), osg::Vec2i(-117, 12));
-    const Shaders::VisibilityConstants across = cameraAt(stepped);
-    EXPECT_EQ(across.mOrigin, osg::Vec3f(-4092.0f, 0.0f, 0.0f));
+    const Measures::WorldPosition stepped = eye + glm::dvec3(10.0, 0.0, 0.0);
+    scene.setOrigin(Rtx::SceneOrigin::nearest(stepped));
+    ASSERT_EQ(scene.getOrigin().getTile(), glm::ivec2(-117, 12));
+    const Rtx::Shaders::VisibilityConstants across = cameraAt(stepped);
+    EXPECT_EQ(across.mOrigin, glm::vec3(-4092.0f, 0.0f, 0.0f));
     Testing::standerOf(mRenderer).placeScene(mRenderer, Rtx::SceneSlot::world(), scene);
     scene.placements().advance();
-    mProbe.traceFrame(across, FrameOptions{});
+    mProbe.traceFrame(across, Rtx::FrameOptions{});
     const Seen walked = seen();
-    EXPECT_NEAR(walked.mMotion.x(), 2.771f, 0.02f) << "the step, across two corners";
-    EXPECT_NEAR(walked.mMotion.y(), 0.0f, 0.02f);
+    EXPECT_NEAR(walked.mMotion.x, 2.771f, 0.02f) << "the step, across two corners";
+    EXPECT_NEAR(walked.mMotion.y, 0.0f, 0.02f);
     EXPECT_NEAR(walked.mDistance, 200.06f, 0.05f);
 }
 
@@ -1012,7 +1023,7 @@ TEST_F(RtxVisibilityTest, aRowLaidAboutAnotherCornerThanTheFramesIsTracedAndRepr
 /// not). The claim is exact: under a rotation about the eye a point lands on screen by its direction
 /// and not its distance, so the sky and a wall at any distance move by the same number of pixels.
 TEST_F(RtxVisibilityTest, theSkyReprojectsByTheTurnAloneAndAWallAtAnyDistanceAgrees) {
-    SceneIdentities identities;
+    Rtx::SceneIdentities identities;
     constexpr std::uint32_t size = 64;
     constexpr std::size_t centre = centreOf(size);
 
@@ -1020,32 +1031,32 @@ TEST_F(RtxVisibilityTest, theSkyReprojectsByTheTurnAloneAndAWallAtAnyDistanceAgr
     /// looking at `at`, with a wall `away` units along that axis. A negative `away` puts it behind the
     /// eye: a frame of nothing but sky, which is not a scene with nothing in it, since a renderer with
     /// no geometry has no acceleration structure to trace.
-    const auto motion = [&](float away, const osg::Vec3f& eye, const osg::Vec3f& at) {
-        const std::array wall = wallAt(away);
+    const auto motion = [&](float away, const glm::vec3& eye, const glm::vec3& at) {
+        const std::array wall = Rtx::Testing::wallAt(away);
 
-        SceneDesc scene(identities);
-        addQuad(scene, wall);
+        Rtx::SceneDesc scene(identities);
+        Rtx::Testing::addQuad(scene, wall);
 
-        const Shaders::VisibilityConstants first
-            = Testing::makeCamera(osg::Vec3f(), osg::Vec3f(0.0f, 100.0f, 0.0f), 60.0f, size, size, 1000000.0f);
+        const Rtx::Shaders::VisibilityConstants first
+            = Rtx::Testing::makeCamera(glm::vec3(), glm::vec3(0.0f, 100.0f, 0.0f), 60.0f, size, size, 1000000.0f);
 
         const Frame frame = shoot(scene, {}, first, size);
         const std::uint32_t hit = frame.mHits;
         EXPECT_EQ(hit, away > 0.0f ? size * size : 0u) << "the frame is all wall or all sky";
 
-        mProbe.traceFrame(Testing::makeCamera(eye, at, 60.0f, size, size, 1000000.0f), FrameOptions{});
+        mProbe.traceFrame(Rtx::Testing::makeCamera(eye, at, 60.0f, size, size, 1000000.0f), Rtx::FrameOptions{});
 
         std::vector<float> moved;
-        mProbe.readChannel(Channel::Motion, moved);
-        return osg::Vec2f(moved[centre * 4], moved[centre * 4 + 1]);
+        mProbe.readChannel(Rtx::Channel::Motion, moved);
+        return glm::vec2(moved[centre * 4], moved[centre * 4 + 1]);
     };
 
     // **A camera that only turns.** Twenty units across a hundred out is a little over eleven
     // degrees, and every one of these three lands on the same pixel offset.
-    const osg::Vec3f turned(20.0f, 100.0f, 0.0f);
-    const float sky = motion(-500.0f, osg::Vec3f(), turned).x();
-    const float near = motion(200.0f, osg::Vec3f(), turned).x();
-    const float far = motion(400.0f, osg::Vec3f(), turned).x();
+    const glm::vec3 turned(20.0f, 100.0f, 0.0f);
+    const float sky = motion(-500.0f, glm::vec3(), turned).x;
+    const float near = motion(200.0f, glm::vec3(), turned).x;
+    const float far = motion(400.0f, glm::vec3(), turned).x;
 
     EXPECT_GT(std::abs(sky), 1.0f) << "the sky slid, which storing nothing could never say";
     EXPECT_LT(std::abs(sky), size) << "and stayed on screen";
@@ -1054,16 +1065,16 @@ TEST_F(RtxVisibilityTest, theSkyReprojectsByTheTurnAloneAndAWallAtAnyDistanceAgr
 
     // **A camera that only walks.** Now the distances part company and the sky is the one
     // that does not move: it is infinitely far, so a step sideways is nothing beside it.
-    const osg::Vec3f aside(40.0f, 0.0f, 0.0f);
-    const float walkedSky = motion(-500.0f, aside, aside + osg::Vec3f(0.0f, 100.0f, 0.0f)).x();
-    const float walkedNear = motion(200.0f, aside, aside + osg::Vec3f(0.0f, 100.0f, 0.0f)).x();
+    const glm::vec3 aside(40.0f, 0.0f, 0.0f);
+    const float walkedSky = motion(-500.0f, aside, aside + glm::vec3(0.0f, 100.0f, 0.0f)).x;
+    const float walkedNear = motion(200.0f, aside, aside + glm::vec3(0.0f, 100.0f, 0.0f)).x;
 
     EXPECT_NEAR(walkedSky, 0.0f, 1e-3f) << "the sky is where it was";
     EXPECT_GT(std::abs(walkedNear), 1.0f) << "and the wall is not";
 
     // And a camera that did nothing moves nothing, sky included — an unproject and a project
     // with a rounding between them.
-    EXPECT_NEAR(motion(-500.0f, osg::Vec3f(), osg::Vec3f(0.0f, 100.0f, 0.0f)).x(), 0.0f, 1e-3f);
+    EXPECT_NEAR(motion(-500.0f, glm::vec3(), glm::vec3(0.0f, 100.0f, 0.0f)).x, 0.0f, 1e-3f);
 }
 
 /// The two answers the surface channel carries, against hand-computed values for both.
@@ -1079,7 +1090,7 @@ TEST_F(RtxVisibilityTest, theSkyReprojectsByTheTurnAloneAndAWallAtAnyDistanceAgr
 /// `1 / sqrt(1 + 2 (0.984375 tan 30°)^2) = 1 / 1.2829652`. The corner reads 1.2829652 times the
 /// centre's distance; the centre pixel is itself half a pixel off-axis, the 1.0000814 below.
 TEST_F(RtxVisibilityTest, theSurfaceChannelHoldsTheNormalsCodeAndTheDistanceAlongTheRay) {
-    SceneIdentities identities;
+    Rtx::SceneIdentities identities;
     constexpr std::uint32_t size = 64;
     constexpr float far = 100000.0f;
 
@@ -1088,20 +1099,20 @@ TEST_F(RtxVisibilityTest, theSurfaceChannelHoldsTheNormalsCodeAndTheDistanceAlon
     constexpr std::size_t centre = centreOf(size) * stride;
     constexpr float cornerCosine = 1.2829652f;
     constexpr float centreCosine = 1.0000814f;
-    const float facing = Shaders::packSurfaceNormal(osg::Vec3f(0.0f, -1.0f, 0.0f));
+    const float facing = Rtx::Shaders::packSurfaceNormal(glm::vec3(0.0f, -1.0f, 0.0f));
 
     const auto surfaceOf = [&](float away) {
-        SceneDesc scene(identities);
-        addQuad(scene, wallAt(away));
+        Rtx::SceneDesc scene(identities);
+        Rtx::Testing::addQuad(scene, Rtx::Testing::wallAt(away));
 
-        const Shaders::VisibilityConstants camera
-            = Testing::makeCamera(osg::Vec3f(), osg::Vec3f(0.0f, 100.0f, 0.0f), 60.0f, size, size, far);
+        const Rtx::Shaders::VisibilityConstants camera
+            = Rtx::Testing::makeCamera(glm::vec3(), glm::vec3(0.0f, 100.0f, 0.0f), 60.0f, size, size, far);
 
         const Frame frame = shoot(scene, {}, camera, size);
         EXPECT_EQ(frame.mHits, size * size);
 
         std::vector<float> surface;
-        mProbe.readChannel(Channel::Surface, surface);
+        mProbe.readChannel(Rtx::Channel::Surface, surface);
         return surface;
     };
 
@@ -1113,7 +1124,7 @@ TEST_F(RtxVisibilityTest, theSurfaceChannelHoldsTheNormalsCodeAndTheDistanceAlon
 
         EXPECT_EQ(surface[centre], facing) << "at " << away;
         EXPECT_EQ(surface[corner], facing) << "the corner of the same wall, at " << away;
-        EXPECT_EQ(Shaders::unpackSurfaceNormal(surface[centre]), osg::Vec3f(0.0f, -1.0f, 0.0f));
+        EXPECT_EQ(Rtx::Shaders::unpackSurfaceNormal(surface[centre]), glm::vec3(0.0f, -1.0f, 0.0f));
 
         EXPECT_NEAR(surface[centre + 1], away * centreCosine, away * 1e-3f) << "distance at the centre";
         EXPECT_NEAR(surface[corner + 1], away * cornerCosine, away * 1e-3f) << "distance at the corner";
@@ -1121,19 +1132,19 @@ TEST_F(RtxVisibilityTest, theSurfaceChannelHoldsTheNormalsCodeAndTheDistanceAlon
 
     // A ray that hit nothing has no normal and is as far away as anything can be.
     {
-        SceneDesc scene(identities);
-        addQuad(scene, wallAt(200.0f));
+        Rtx::SceneDesc scene(identities);
+        Rtx::Testing::addQuad(scene, Rtx::Testing::wallAt(200.0f));
 
-        const Shaders::VisibilityConstants away
-            = Testing::makeCamera(osg::Vec3f(), osg::Vec3f(0.0f, -100.0f, 0.0f), 60.0f, size, size, far);
+        const Rtx::Shaders::VisibilityConstants away
+            = Rtx::Testing::makeCamera(glm::vec3(), glm::vec3(0.0f, -100.0f, 0.0f), 60.0f, size, size, far);
 
         const Frame frame = shoot(scene, {}, away, size);
         EXPECT_EQ(frame.mHits, 0u);
 
         std::vector<float> surface;
-        mProbe.readChannel(Channel::Surface, surface);
+        mProbe.readChannel(Rtx::Channel::Surface, surface);
         for (std::size_t i = 0; i < surface.size(); i += stride) {
-            ASSERT_EQ(surface[i], Shaders::SURFACE_NO_NORMAL) << "normal at " << i / stride;
+            ASSERT_EQ(surface[i], Rtx::Shaders::SURFACE_NO_NORMAL) << "normal at " << i / stride;
             ASSERT_EQ(surface[i + 1], far) << "distance at " << i / stride;
         }
     }
@@ -1148,47 +1159,52 @@ TEST_F(RtxVisibilityTest, theSurfaceChannelHoldsTheNormalsCodeAndTheDistanceAlon
 /// the hit count, since it names where the new triangles are. Its 1.0000814 is the centre pixel's
 /// half-pixel offset from the view axis, worked out in the surface test above.
 TEST_F(RtxVisibilityTest, aDeformedMeshIsTracedAgainstItsNewVerticesWithoutRebuildingTheScene) {
-    SceneIdentities identities;
+    Rtx::SceneIdentities identities;
     constexpr std::uint32_t size = 64;
     constexpr std::size_t centre = centreOf(size) * 2 + 1;
     constexpr float far = 100000.0f;
     constexpr float centreCosine = 1.0000814f;
 
-    const Shaders::VisibilityConstants camera
-        = Testing::makeCamera(osg::Vec3f(), osg::Vec3f(0.0f, 100.0f, 0.0f), 60.0f, size, size, far);
+    const Rtx::Shaders::VisibilityConstants camera
+        = Rtx::Testing::makeCamera(glm::vec3(), glm::vec3(0.0f, 100.0f, 0.0f), 60.0f, size, size, far);
 
-    SceneDesc scene(identities);
-    const MeshIndex wall
-        = addOneBoneBody(scene, MeshArrays{ .mPositions = wallAt(200.0f), .mIndices = sQuadIndices }).mMesh;
-    scene.addInstance(MeshInstance{ .mMesh = wall });
-    poseByOneBone(scene, wall, wallAt(200.0f), osg::Matrixf::identity());
+    Rtx::SceneDesc scene(identities);
+    const Rtx::MeshIndex wall = Rtx::Testing::addOneBoneBody(
+        scene, Rtx::MeshArrays{ .mPositions = Rtx::Testing::wallAt(200.0f), .mIndices = Rtx::Testing::sQuadIndices }
+    )
+                                    .mMesh;
+    scene.addInstance(Rtx::MeshInstance{ .mMesh = wall });
+    Rtx::Testing::poseByOneBone(scene, wall, Rtx::Testing::wallAt(200.0f), glm::mat4(1.0f));
 
     const Frame frame = shoot(scene, {}, camera, size);
     ASSERT_EQ(frame.mHits, size * size);
 
     std::vector<float> surface;
-    mProbe.readChannel(Channel::Surface, surface);
+    mProbe.readChannel(Rtx::Channel::Surface, surface);
     ASSERT_NEAR(surface[centre], 200.0f * centreCosine, 0.2f) << "where it was built";
 
     /// Moves the wall's bone `away` units off its bind pose and replaces the scene's
     /// placement, exactly as a frame of the game does: clear, re-walk, hand it back.
     const auto deformTo = [&](float away) {
         scene.clearPlacement();
-        poseByOneBone(scene, wall, wallAt(200.0f), osg::Matrixf::translate(0.0f, away - 200.0f, 0.0f));
-        scene.addInstance(MeshInstance{ .mMesh = wall });
+        Rtx::Testing::poseByOneBone(
+            scene, wall, Rtx::Testing::wallAt(200.0f),
+            glm::translate(glm::mat4(1.0f), glm::vec3(0.0f, away - 200.0f, 0.0f))
+        );
+        scene.addInstance(Rtx::MeshInstance{ .mMesh = wall });
         Testing::standerOf(mRenderer).placeScene(mRenderer, Rtx::SceneSlot::world(), scene);
     };
 
     deformTo(400.0f);
-    mProbe.traceFrame(camera, FrameOptions{});
+    mProbe.traceFrame(camera, Rtx::FrameOptions{});
     EXPECT_EQ(mRenderer.finishFrame().value().mHits, size * size);
 
-    mProbe.readChannel(Channel::Surface, surface);
+    mProbe.readChannel(Rtx::Channel::Surface, surface);
     EXPECT_NEAR(surface[centre], 400.0f * centreCosine, 0.4f) << "and the structure followed its vertices";
 
     // Behind the eye, where a wall that was never rebuilt would still be filling the frame.
     deformTo(-1000.0f);
-    mProbe.traceFrame(camera, FrameOptions{});
+    mProbe.traceFrame(camera, Rtx::FrameOptions{});
     EXPECT_EQ(mRenderer.finishFrame().value().mHits, 0u);
 }
 
@@ -1203,26 +1219,26 @@ TEST_F(RtxVisibilityTest, aDeformedMeshIsTracedAgainstItsNewVerticesWithoutRebui
 /// keeps a half of its alpha where it is hidden is half way to red there. A line lies over a face, whichever stands
 /// nearer.
 TEST_F(RtxVisibilityTest, aDebugLineIsDrawnInFrontOfTheTraceAndNotBehindIt) {
-    SceneIdentities identities;
+    Rtx::SceneIdentities identities;
     constexpr std::uint32_t size = 33;
     constexpr std::size_t middle = centreValueOf(size);
     constexpr std::size_t low = (std::size_t{ 28 } * size + size / 2) * 4;
 
-    const SceneDesc scene = makeWall(identities);
-    const Shaders::VisibilityConstants camera
-        = wallCamera(size, osg::Vec3f(2.0f, 2.0f, 2.0f), osg::Vec3f(0.0f, -100.0f, 0.0f), osg::Vec3f(0.0f, 0.0f, 0.0f));
+    const Rtx::SceneDesc scene = makeWall(identities);
+    const Rtx::Shaders::VisibilityConstants camera
+        = wallCamera(size, glm::vec3(2.0f, 2.0f, 2.0f), glm::vec3(0.0f, -100.0f, 0.0f), glm::vec3(0.0f, 0.0f, 0.0f));
 
-    const auto shown = [&](float ahead, std::span<const DebugVertex> triangles, float red = 1.0f, float gamma = 1.0f,
-                           float hidden = 0.0f) {
+    const auto shown = [&](float ahead, std::span<const Rtx::DebugVertex> triangles, float red = 1.0f,
+                           float gamma = 1.0f, float hidden = 0.0f) {
         // Half a unit under the eye's own height: fifty ahead that is three tenths of a
         // pixel under the middle row's centre, so the line rasterizes on that row and not
         // on the boundary between two.
-        const std::array<DebugVertex, 2> line{
-            DebugVertex{ .mPosition = osg::Vec3f(-500.0f, -100.0f + ahead, -0.5f),
-                .mColour = osg::Vec4f(red, 0.0f, 0.0f, 1.0f),
+        const std::array<Rtx::DebugVertex, 2> line{
+            Rtx::DebugVertex{ .mPosition = glm::vec3(-500.0f, -100.0f + ahead, -0.5f),
+                .mColour = glm::vec4(red, 0.0f, 0.0f, 1.0f),
                 .mHidden = hidden },
-            DebugVertex{ .mPosition = osg::Vec3f(500.0f, -100.0f + ahead, -0.5f),
-                .mColour = osg::Vec4f(red, 0.0f, 0.0f, 1.0f),
+            Rtx::DebugVertex{ .mPosition = glm::vec3(500.0f, -100.0f + ahead, -0.5f),
+                .mColour = glm::vec4(red, 0.0f, 0.0f, 1.0f),
                 .mHidden = hidden },
         };
         shoot(scene, {}, camera, size, Shot{ .mGamma = gamma, .mDebug = { .mLines = line, .mTriangles = triangles } });
@@ -1254,10 +1270,13 @@ TEST_F(RtxVisibilityTest, aDebugLineIsDrawnInFrontOfTheTraceAndNotBehindIt) {
 
     // A triangle over the lower half, fifty ahead, at a quarter alpha: over what the wall
     // encodes to, a quarter of the way to red.
-    const std::array<DebugVertex, 3> lower{
-        DebugVertex{ .mPosition = osg::Vec3f(-500.0f, -50.0f, -2.0f), .mColour = osg::Vec4f(1.0f, 0.0f, 0.0f, 0.25f) },
-        DebugVertex{ .mPosition = osg::Vec3f(500.0f, -50.0f, -2.0f), .mColour = osg::Vec4f(1.0f, 0.0f, 0.0f, 0.25f) },
-        DebugVertex{ .mPosition = osg::Vec3f(0.0f, -50.0f, -500.0f), .mColour = osg::Vec4f(1.0f, 0.0f, 0.0f, 0.25f) },
+    const std::array<Rtx::DebugVertex, 3> lower{
+        Rtx::DebugVertex{
+            .mPosition = glm::vec3(-500.0f, -50.0f, -2.0f), .mColour = glm::vec4(1.0f, 0.0f, 0.0f, 0.25f) },
+        Rtx::DebugVertex{
+            .mPosition = glm::vec3(500.0f, -50.0f, -2.0f), .mColour = glm::vec4(1.0f, 0.0f, 0.0f, 0.25f) },
+        Rtx::DebugVertex{
+            .mPosition = glm::vec3(0.0f, -50.0f, -500.0f), .mColour = glm::vec4(1.0f, 0.0f, 0.0f, 0.25f) },
     };
     const std::vector<std::uint8_t> filled = shown(150.0f, lower);
     EXPECT_NEAR(std::int32_t{ filled[low] }, static_cast<std::int32_t>(0.75f * bare[low] + 0.25f * 255.0f), 1)
@@ -1266,11 +1285,11 @@ TEST_F(RtxVisibilityTest, aDebugLineIsDrawnInFrontOfTheTraceAndNotBehindIt) {
     EXPECT_EQ(filled[middle], bare[middle]) << "the triangle reached a row above it";
 
     // A green face over the whole picture, nearer than the line: the line is drawn over it.
-    const osg::Vec4f green(0.0f, 1.0f, 0.0f, 1.0f);
-    const std::array<DebugVertex, 3> nearer{
-        DebugVertex{ .mPosition = osg::Vec3f(-500.0f, -60.0f, -500.0f), .mColour = green },
-        DebugVertex{ .mPosition = osg::Vec3f(500.0f, -60.0f, -500.0f), .mColour = green },
-        DebugVertex{ .mPosition = osg::Vec3f(0.0f, -60.0f, 500.0f), .mColour = green },
+    const glm::vec4 green(0.0f, 1.0f, 0.0f, 1.0f);
+    const std::array<Rtx::DebugVertex, 3> nearer{
+        Rtx::DebugVertex{ .mPosition = glm::vec3(-500.0f, -60.0f, -500.0f), .mColour = green },
+        Rtx::DebugVertex{ .mPosition = glm::vec3(500.0f, -60.0f, -500.0f), .mColour = green },
+        Rtx::DebugVertex{ .mPosition = glm::vec3(0.0f, -60.0f, 500.0f), .mColour = green },
     };
     const std::vector<std::uint8_t> over = shown(50.0f, nearer);
     EXPECT_EQ(std::int32_t{ over[low + 1] }, 255) << "the face is not in the picture";
@@ -1293,41 +1312,41 @@ TEST_F(RtxVisibilityTest, aStillDebugMeshIsTakenOnce) {
     constexpr std::uint32_t size = 9;
     constexpr std::size_t middle = centreValueOf(size);
 
-    SceneIdentities identities;
-    const SceneDesc scene = makeWall(identities);
-    const Shaders::VisibilityConstants camera
-        = wallCamera(size, osg::Vec3f(2.0f, 2.0f, 2.0f), osg::Vec3f(0.0f, -100.0f, 0.0f), osg::Vec3f(0.0f, 0.0f, 0.0f));
+    Rtx::SceneIdentities identities;
+    const Rtx::SceneDesc scene = makeWall(identities);
+    const Rtx::Shaders::VisibilityConstants camera
+        = wallCamera(size, glm::vec3(2.0f, 2.0f, 2.0f), glm::vec3(0.0f, -100.0f, 0.0f), glm::vec3(0.0f, 0.0f, 0.0f));
 
-    const auto faceOf = [](const osg::Vec4f& colour) {
-        return std::array<DebugVertex, 3>{
-            DebugVertex{ .mPosition = osg::Vec3f(-500.0f, 50.0f, -500.0f), .mColour = colour },
-            DebugVertex{ .mPosition = osg::Vec3f(500.0f, 50.0f, -500.0f), .mColour = colour },
-            DebugVertex{ .mPosition = osg::Vec3f(0.0f, 50.0f, 500.0f), .mColour = colour },
+    const auto faceOf = [](const glm::vec4& colour) {
+        return std::array<Rtx::DebugVertex, 3>{
+            Rtx::DebugVertex{ .mPosition = glm::vec3(-500.0f, 50.0f, -500.0f), .mColour = colour },
+            Rtx::DebugVertex{ .mPosition = glm::vec3(500.0f, 50.0f, -500.0f), .mColour = colour },
+            Rtx::DebugVertex{ .mPosition = glm::vec3(0.0f, 50.0f, 500.0f), .mColour = colour },
         };
     };
-    const std::array<DebugVertex, 3> red = faceOf(osg::Vec4f(1.0f, 0.0f, 0.0f, 1.0f));
-    const std::array<DebugVertex, 3> green = faceOf(osg::Vec4f(0.0f, 1.0f, 0.0f, 1.0f));
+    const std::array<Rtx::DebugVertex, 3> red = faceOf(glm::vec4(1.0f, 0.0f, 0.0f, 1.0f));
+    const std::array<Rtx::DebugVertex, 3> green = faceOf(glm::vec4(0.0f, 1.0f, 0.0f, 1.0f));
 
-    const auto middleWith = [&](const std::span<const DebugMesh> meshes) {
+    const auto middleWith = [&](const std::span<const Rtx::DebugMesh> meshes) {
         shoot(scene, {}, camera, size, Shot{ .mDebug = { .mMeshes = meshes } });
         std::vector<std::uint8_t> pixels;
         mRenderer.readPixels(pixels);
-        return osg::Vec3i(pixels[middle], pixels[middle + 1], pixels[middle + 2]);
+        return glm::ivec3(pixels[middle], pixels[middle + 1], pixels[middle + 2]);
     };
-    const auto middleOf = [&](const std::uint64_t id, const std::array<DebugVertex, 3>& face, const float along) {
-        const std::array<DebugMesh, 1> meshes{ DebugMesh{
-            .mId = id, .mAt = osg::Vec3f(0.0f, along, 0.0f), .mVertices = face, .mLineCount = 0 } };
+    const auto middleOf = [&](const std::uint64_t id, const std::array<Rtx::DebugVertex, 3>& face, const float along) {
+        const std::array<Rtx::DebugMesh, 1> meshes{ Rtx::DebugMesh{
+            .mId = id, .mAt = glm::vec3(0.0f, along, 0.0f), .mVertices = face, .mLineCount = 0 } };
         return middleWith(meshes);
     };
 
-    const osg::Vec3i bare = middleWith({});
-    ASSERT_EQ(bare.x(), bare.y()) << "the wall is not grey";
+    const glm::ivec3 bare = middleWith({});
+    ASSERT_EQ(bare.x, bare.y) << "the wall is not grey";
 
-    EXPECT_EQ(middleOf(7, red, -100.0f), osg::Vec3i(255, 0, 0));
-    EXPECT_EQ(middleOf(7, green, -100.0f), osg::Vec3i(255, 0, 0)) << "the mesh was read again";
+    EXPECT_EQ(middleOf(7, red, -100.0f), glm::ivec3(255, 0, 0));
+    EXPECT_EQ(middleOf(7, green, -100.0f), glm::ivec3(255, 0, 0)) << "the mesh was read again";
     EXPECT_EQ(middleOf(7, green, 0.0f), bare) << "behind the wall";
-    EXPECT_EQ(middleOf(8, green, -100.0f), osg::Vec3i(0, 255, 0));
-    EXPECT_EQ(middleOf(7, green, -100.0f), osg::Vec3i(0, 255, 0)) << "the mesh outlived the frame that left it out";
+    EXPECT_EQ(middleOf(8, green, -100.0f), glm::ivec3(0, 255, 0));
+    EXPECT_EQ(middleOf(7, green, -100.0f), glm::ivec3(0, 255, 0)) << "the mesh outlived the frame that left it out";
     EXPECT_EQ(middleWith({}), bare);
 }
 
@@ -1339,25 +1358,25 @@ TEST_F(RtxVisibilityTest, aDebugFaceUnderTheWaterIsDrawnWhole) {
     constexpr std::uint32_t size = 16;
     constexpr float extent = 4000.0f;
 
-    const Shaders::VisibilityConstants camera = wallCamera(
-        size, osg::Vec3f(2.0f, 2.0f, 2.0f), osg::Vec3f(0.0f, -100.0f, 200.0f), osg::Vec3f(0.0f, 0.0f, 0.0f)
-    );
-    SceneIdentities identities;
-    SceneDesc scene = makeOpenWater(identities, extent);
-    addQuad(
-        scene, sheetAt(extent, -50.0f), scene.addMaterial(Material{ .mDiffuseColour = osg::Vec3f(0.0f, 0.0f, 0.0f) })
+    const Rtx::Shaders::VisibilityConstants camera
+        = wallCamera(size, glm::vec3(2.0f, 2.0f, 2.0f), glm::vec3(0.0f, -100.0f, 200.0f), glm::vec3(0.0f, 0.0f, 0.0f));
+    Rtx::SceneIdentities identities;
+    Rtx::SceneDesc scene = makeOpenWater(identities, extent);
+    Rtx::Testing::addQuad(
+        scene, Rtx::Testing::sheetAt(extent, -50.0f),
+        scene.addMaterial(Rtx::Material{ .mDiffuseColour = glm::vec3(0.0f, 0.0f, 0.0f) })
     );
 
     const auto redPixels = [&](const float depth) {
-        const osg::Vec4f red(1.0f, 0.0f, 0.0f, 1.0f);
-        const std::array<DebugVertex, 3> face{
-            DebugVertex{ .mPosition = osg::Vec3f(-extent, -extent, -depth), .mColour = red },
-            DebugVertex{ .mPosition = osg::Vec3f(extent, -extent, -depth), .mColour = red },
-            DebugVertex{ .mPosition = osg::Vec3f(0.0f, extent, -depth), .mColour = red },
+        const glm::vec4 red(1.0f, 0.0f, 0.0f, 1.0f);
+        const std::array<Rtx::DebugVertex, 3> face{
+            Rtx::DebugVertex{ .mPosition = glm::vec3(-extent, -extent, -depth), .mColour = red },
+            Rtx::DebugVertex{ .mPosition = glm::vec3(extent, -extent, -depth), .mColour = red },
+            Rtx::DebugVertex{ .mPosition = glm::vec3(0.0f, extent, -depth), .mColour = red },
         };
         shoot(
             scene, {}, camera, size,
-            Shot{ .mSea = SeaState{ .mSignificantHeight = 0.0f }, .mDebug = { .mTriangles = face } }
+            Shot{ .mSea = Rtx::SeaState{ .mSignificantHeight = 0.0f }, .mDebug = { .mTriangles = face } }
         );
         std::vector<std::uint8_t> pixels;
         mRenderer.readPixels(pixels);
@@ -1387,7 +1406,7 @@ TEST_F(RtxVisibilityTest, aDebugFaceUnderTheWaterIsDrawnWhole) {
 /// the thirty-degree eye's ray, to the bit, where the arms' ray carried on past the pane would find
 /// nothing, and every other pixel's depth is the depth the frame has with no arm in it.
 TEST_F(RtxVisibilityTest, theArmsAreSeenThroughTheirOwnEyeAndInFrontOfEverything) {
-    SceneIdentities identities;
+    Rtx::SceneIdentities identities;
     constexpr std::uint32_t size = 33;
     constexpr std::size_t row = size / 2;
     constexpr std::size_t column = 26;
@@ -1396,40 +1415,45 @@ TEST_F(RtxVisibilityTest, theArmsAreSeenThroughTheirOwnEyeAndInFrontOfEverything
 
     constexpr std::array<std::uint8_t, 4> sGrey{ 128, 128, 128, 255 };
     constexpr std::array<std::uint8_t, 4> sRed{ 255, 0, 0, 255 };
-    const std::array<TextureData, 2> textures{ describeTexel(sGrey, TextureIndex(0)),
-        describeTexel(sRed, TextureIndex(1)) };
+    const std::array<Rtx::TextureData, 2> textures{ Rtx::Testing::describeTexel(sGrey, Rtx::TextureIndex(0)),
+        Rtx::Testing::describeTexel(sRed, Rtx::TextureIndex(1)) };
 
-    const std::array<osg::Vec3f, 4> pane{
-        osg::Vec3f(60.0f, 100.0f, -20.0f),
-        osg::Vec3f(80.0f, 100.0f, -20.0f),
-        osg::Vec3f(80.0f, 100.0f, 20.0f),
-        osg::Vec3f(60.0f, 100.0f, 20.0f),
+    const std::array<glm::vec3, 4> pane{
+        glm::vec3(60.0f, 100.0f, -20.0f),
+        glm::vec3(80.0f, 100.0f, -20.0f),
+        glm::vec3(80.0f, 100.0f, 20.0f),
+        glm::vec3(60.0f, 100.0f, 20.0f),
     };
 
     const auto sceneWith = [&](float fade) {
-        SceneDesc scene(identities);
-        const TextureIndex grey = scene.textures().add(VFS::Path::NormalizedView("grey.dds"));
-        const TextureIndex red = scene.textures().add(VFS::Path::NormalizedView("red.dds"));
+        Rtx::SceneDesc scene(identities);
+        const Rtx::TextureIndex grey = scene.textures().add(VFS::Path::NormalizedView("grey.dds"));
+        const Rtx::TextureIndex red = scene.textures().add(VFS::Path::NormalizedView("red.dds"));
         scene.addInstance(
-            MeshInstance{
-                .mMesh = Testing::addMesh(
-                    scene, MeshArrays{ .mPositions = sWallQuad, .mTexCoords = sQuadUv, .mIndices = sQuadIndices }
-                ),
-                .mMaterial = scene.addMaterial(Material{ .mDiffuse = grey }) }
+            Rtx::MeshInstance{ .mMesh = Rtx::Testing::addMesh(
+                                   scene,
+                                   Rtx::MeshArrays{ .mPositions = Rtx::Testing::sWallQuad,
+                                       .mTexCoords = Rtx::Testing::sQuadUv,
+                                       .mIndices = Rtx::Testing::sQuadIndices }
+                               ),
+                .mMaterial = scene.addMaterial(Rtx::Material{ .mDiffuse = grey }) }
         );
         scene.addInstance(
-            MeshInstance{ .mMesh = Testing::addMesh(
-                              scene, MeshArrays{ .mPositions = pane, .mTexCoords = sQuadUv, .mIndices = sQuadIndices }
-                          ),
-                .mMaterial = scene.addMaterial(Material{ .mDiffuse = red }),
+            Rtx::MeshInstance{ .mMesh = Rtx::Testing::addMesh(
+                                   scene,
+                                   Rtx::MeshArrays{ .mPositions = pane,
+                                       .mTexCoords = Rtx::Testing::sQuadUv,
+                                       .mIndices = Rtx::Testing::sQuadIndices }
+                               ),
+                .mMaterial = scene.addMaterial(Rtx::Material{ .mDiffuse = red }),
                 .mOpacity = fade,
-                .mClass = InstanceClass::FirstPerson }
+                .mClass = Rtx::InstanceClass::FirstPerson }
         );
         return scene;
     };
 
-    Shaders::VisibilityConstants camera = Testing::makeCamera(
-        osg::Vec3f(0.0f, -100.0f, 0.0f), osg::Vec3f(0.0f, 0.0f, 0.0f), 30.0f, size, size, 10000.0f
+    Rtx::Shaders::VisibilityConstants camera = Rtx::Testing::makeCamera(
+        glm::vec3(0.0f, -100.0f, 0.0f), glm::vec3(0.0f, 0.0f, 0.0f), 30.0f, size, size, 10000.0f
     );
 
     struct Seen {
@@ -1445,19 +1469,19 @@ TEST_F(RtxVisibilityTest, theArmsAreSeenThroughTheirOwnEyeAndInFrontOfEverything
         std::vector<float> mSurface{};
     };
 
-    const auto seenWith = [&](const Shaders::Camera& arms, float fade = 1.0f) {
+    const auto seenWith = [&](const Rtx::Shaders::Camera& arms, float fade = 1.0f) {
         camera.mEyes.mArms = arms;
 
-        const Frame frame = shoot(sceneWith(fade), textures, camera, size, Shot{ .mShow = SurfaceView::Albedo });
+        const Frame frame = shoot(sceneWith(fade), textures, camera, size, Shot{ .mShow = Rtx::SurfaceView::Albedo });
         EXPECT_EQ(frame.mHits, size * size);
 
         Seen seen{
             .mArm = { frame.byte(arm * 4), frame.byte(arm * 4 + 1), frame.byte(arm * 4 + 2) },
             .mMiddle = { frame.byte(centre * 4), frame.byte(centre * 4 + 1), frame.byte(centre * 4 + 2) },
         };
-        mProbe.readChannel(Channel::Surface, seen.mSurface);
-        seen.mArmDistance = Shaders::surfaceDistance(seen.mSurface[arm * 2 + 1]);
-        seen.mMiddleDistance = Shaders::surfaceDistance(seen.mSurface[centre * 2 + 1]);
+        mProbe.readChannel(Rtx::Channel::Surface, seen.mSurface);
+        seen.mArmDistance = Rtx::Shaders::surfaceDistance(seen.mSurface[arm * 2 + 1]);
+        seen.mMiddleDistance = Rtx::Shaders::surfaceDistance(seen.mSurface[centre * 2 + 1]);
         seen.mArmOnArms = std::signbit(seen.mSurface[arm * 2 + 1]);
 
         return seen;
@@ -1468,7 +1492,7 @@ TEST_F(RtxVisibilityTest, theArmsAreSeenThroughTheirOwnEyeAndInFrontOfEverything
     EXPECT_FALSE(narrow.mArmOnArms) << "a pixel the arms miss says the arms' eye cast it";
     EXPECT_NEAR(narrow.mMiddleDistance, 100.0f, 0.01f);
 
-    const Seen wide = seenWith(cameraAtFieldOfView(camera.mEyes.mWorld, 60.0f).value());
+    const Seen wide = seenWith(Rtx::cameraAtFieldOfView(camera.mEyes.mWorld, 60.0f).value());
     EXPECT_GT(std::int32_t{ wide.mArm[0] }, 200) << "the arms' eye did not see the pane";
     EXPECT_TRUE(wide.mArmOnArms);
     EXPECT_LT(std::int32_t{ wide.mArm[1] }, 50) << "the arms' eye saw something other than the pane";
@@ -1481,7 +1505,7 @@ TEST_F(RtxVisibilityTest, theArmsAreSeenThroughTheirOwnEyeAndInFrontOfEverything
     EXPECT_NEAR(wide.mArmDistance, 200.0f * std::sqrt(1.0f + across * across), 0.05f)
         << "the pane stands a hundred units behind the wall, and is drawn in front of it";
 
-    const Seen faded = seenWith(cameraAtFieldOfView(camera.mEyes.mWorld, 60.0f).value(), 0.5f);
+    const Seen faded = seenWith(Rtx::cameraAtFieldOfView(camera.mEyes.mWorld, 60.0f).value(), 0.5f);
     EXPECT_EQ(faded.mArmDistance, narrow.mArmDistance)
         << "the world behind a see-through arm was not the world's eye's";
     EXPECT_FALSE(faded.mArmOnArms);
@@ -1497,52 +1521,53 @@ TEST_F(RtxVisibilityTest, theArmsAreSeenThroughTheirOwnEyeAndInFrontOfEverything
 /// bit, and widening the arms' own eye moves it (the world's spread, three times the arms', read the
 /// ladder a level and a half coarser).
 TEST_F(RtxVisibilityTest, aGlossyArmReflectsThroughTheArmsOwnCone) {
-    SceneIdentities identities;
+    Rtx::SceneIdentities identities;
     constexpr std::uint32_t size = 33;
     constexpr std::size_t centre = centreOf(size);
 
     constexpr std::array<std::uint8_t, 4> white{ 255, 255, 255, 255 };
     constexpr std::array<std::uint8_t, 4> mirror{ 255, 26, 255, 255 };
-    Testing::TestTexture ladder;
-    Testing::paintMipLadder(ladder);
-    std::array<TextureData, 3> textures{ describeTexel(white, TextureIndex(0)), describeTexel(mirror, TextureIndex(1)),
-        ladder.mData };
-    textures[2].mSlot = TextureIndex(2);
+    Rtx::Testing::TestTexture ladder;
+    Rtx::Testing::paintMipLadder(ladder);
+    std::array<Rtx::TextureData, 3> textures{ Rtx::Testing::describeTexel(white, Rtx::TextureIndex(0)),
+        Rtx::Testing::describeTexel(mirror, Rtx::TextureIndex(1)), ladder.mData };
+    textures[2].mSlot = Rtx::TextureIndex(2);
 
-    SceneDesc scene(identities);
-    const TextureIndex diffuse = scene.textures().add(VFS::Path::NormalizedView("white.dds"));
-    const TextureIndex map
-        = scene.textures().add(VFS::Path::NormalizedView("white_spec.dds"), TextureWrap::Repeat, TextureEncoding::Data);
-    const TextureIndex painted = scene.textures().add(VFS::Path::NormalizedView("ladder.dds"));
+    Rtx::SceneDesc scene(identities);
+    const Rtx::TextureIndex diffuse = scene.textures().add(VFS::Path::NormalizedView("white.dds"));
+    const Rtx::TextureIndex map = scene.textures().add(
+        VFS::Path::NormalizedView("white_spec.dds"), Pixels::TextureWrap::Repeat, Rtx::TextureEncoding::Data
+    );
+    const Rtx::TextureIndex painted = scene.textures().add(VFS::Path::NormalizedView("ladder.dds"));
     scene.addInstance(
-        MeshInstance{
-            .mMesh = Testing::addMesh(
-                scene,
-                MeshArrays{
-                    .mPositions = uprightQuadAt(40.0f, 100.0f), .mTexCoords = sQuadUv, .mIndices = sQuadIndices }
-            ),
-            .mMaterial = scene.addMaterial(Material{ .mDiffuse = diffuse, .mSpecular = map, .mTwoSided = true }),
-            .mClass = InstanceClass::FirstPerson }
+        Rtx::MeshInstance{ .mMesh = Rtx::Testing::addMesh(
+                               scene,
+                               Rtx::MeshArrays{ .mPositions = Rtx::Testing::uprightQuadAt(40.0f, 100.0f),
+                                   .mTexCoords = Rtx::Testing::sQuadUv,
+                                   .mIndices = Rtx::Testing::sQuadIndices }
+                           ),
+            .mMaterial = scene.addMaterial(Rtx::Material{ .mDiffuse = diffuse, .mSpecular = map, .mTwoSided = true }),
+            .mClass = Rtx::InstanceClass::FirstPerson }
     );
     scene.addInstance(
-        MeshInstance{
-            .mMesh = Testing::addMesh(
-                scene,
-                MeshArrays{
-                    .mPositions = uprightQuadAt(400.0f, -500.0f), .mTexCoords = sQuadUv, .mIndices = sQuadIndices }
-            ),
-            .mMaterial = scene.addMaterial(Material{ .mDiffuse = painted, .mTwoSided = true }) }
+        Rtx::MeshInstance{ .mMesh = Rtx::Testing::addMesh(
+                               scene,
+                               Rtx::MeshArrays{ .mPositions = Rtx::Testing::uprightQuadAt(400.0f, -500.0f),
+                                   .mTexCoords = Rtx::Testing::sQuadUv,
+                                   .mIndices = Rtx::Testing::sQuadIndices }
+                           ),
+            .mMaterial = scene.addMaterial(Rtx::Material{ .mDiffuse = painted, .mTwoSided = true }) }
     );
 
     const auto reflectedWith = [&](float world, float arms) {
-        Shaders::VisibilityConstants camera = Testing::makeCamera(
-            osg::Vec3f(0.0f, -100.0f, 0.0f), osg::Vec3f(0.0f, 0.0f, 0.0f), world, size, size, 10000.0f
+        Rtx::Shaders::VisibilityConstants camera = Rtx::Testing::makeCamera(
+            glm::vec3(0.0f, -100.0f, 0.0f), glm::vec3(0.0f, 0.0f, 0.0f), world, size, size, 10000.0f
         );
-        camera.mEyes.mArms = cameraAtFieldOfView(camera.mEyes.mWorld, arms).value();
-        camera.mSkyHorizon = osg::Vec3f();
-        camera.mSkyZenith = osg::Vec3f();
-        camera.mSun.mIrradiance = osg::Vec3f();
-        camera.mAmbient = osg::Vec3f(1.0f, 1.0f, 1.0f);
+        camera.mEyes.mArms = Rtx::cameraAtFieldOfView(camera.mEyes.mWorld, arms).value();
+        camera.mSkyHorizon = glm::vec3();
+        camera.mSkyZenith = glm::vec3();
+        camera.mSun.mIrradiance = glm::vec3();
+        camera.mAmbient = glm::vec3(1.0f, 1.0f, 1.0f);
         camera.mAmbientFromSky = 0.0f;
 
         const Frame frame = shoot(scene, textures, camera, size);
@@ -1556,4 +1581,4 @@ TEST_F(RtxVisibilityTest, aGlossyArmReflectsThroughTheArmsOwnCone) {
     EXPECT_NE(reflectedWith(30.0f, 60.0f), narrow) << "the arms' own cone reached no level of the ladder";
 }
 } // namespace
-} // namespace Rtx::Testing
+} // namespace RtxVulkan::Testing

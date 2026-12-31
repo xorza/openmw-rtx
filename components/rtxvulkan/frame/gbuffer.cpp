@@ -10,8 +10,9 @@
 #include <tuple>
 
 #include <components/crashcatcher/crash.hpp>
+#include <components/rtx/base/frameextents.hpp>
 #include <components/rtx/frame/renderprofile.hpp>
-#include <components/rtx/options/frameextents.hpp>
+#include <components/rtx/frame/upscaledframe.hpp>
 #include <components/rtx/shaders/gbuffer.h>
 #include <components/rtx/shaders/scene.h>
 #include <components/rtxvulkan/device/bringup/bindingtable.hpp>
@@ -26,7 +27,7 @@
 #include "framestep.hpp"
 #include "rendererfilter.hpp"
 
-namespace Rtx {
+namespace RtxVulkan {
 namespace {
 /// Half floats, because an albedo is a fraction. The diffuse albedos take it too, which
 /// needed measuring: quantising a per-pixel constant is a systematic error on the indirect
@@ -72,29 +73,29 @@ struct ChannelFormat {
 /// What each channel is made of, at its own index, placed by name so a channel added to
 /// `Rtx::Channel` and forgotten here is a compile error rather than an image bound at the
 /// wrong number. The radiance channels take the run's width and the rest are fixed.
-ChannelFormat formatOf(const Channel channel, const RadianceWidth width) {
+ChannelFormat formatOf(const Rtx::Channel channel, const Rtx::RadianceWidth width) {
     static constexpr auto sFormats = [] {
-        std::array<ChannelFormat, sChannelCount> every{};
-        every[indexOf(Channel::Direct)] = { .mFormat = VK_FORMAT_UNDEFINED, .mUsage = sReadable };
-        every[indexOf(Channel::Indirect)] = { .mFormat = VK_FORMAT_UNDEFINED, .mUsage = sReadable };
-        every[indexOf(Channel::Albedo)] = { .mFormat = sAlbedo, .mUsage = sReadable };
-        every[indexOf(Channel::Surface)] = { .mFormat = sSurface, .mUsage = sReadable };
-        every[indexOf(Channel::Motion)] = { .mFormat = sMotion, .mUsage = sReadable };
-        every[indexOf(Channel::Backdrop)] = { .mFormat = sBackdrop, .mUsage = sUsage };
-        every[indexOf(Channel::Puffs)] = { .mFormat = sLayer, .mUsage = sUsage };
-        every[indexOf(Channel::Shadowed)] = { .mFormat = VK_FORMAT_UNDEFINED, .mUsage = sReadable };
-        every[indexOf(Channel::Specular)] = { .mFormat = VK_FORMAT_UNDEFINED, .mUsage = sReadable };
-        every[indexOf(Channel::Pane)] = { .mFormat = VK_FORMAT_UNDEFINED, .mUsage = sReadable };
-        every[indexOf(Channel::PaneAlbedo)] = { .mFormat = sAlbedo, .mUsage = sReadable };
-        every[indexOf(Channel::PaneSurface)] = { .mFormat = sSurface, .mUsage = sReadable };
-        every[indexOf(Channel::PaneMotion)] = { .mFormat = sMotion, .mUsage = sReadable };
-        every[indexOf(Channel::UpscaleMasks)] = { .mFormat = sUpscaleMasks, .mUsage = sReadable };
-        every[indexOf(Channel::Fill)] = { .mFormat = VK_FORMAT_UNDEFINED, .mUsage = sReadable };
-        every[indexOf(Channel::AmbientAlbedo)] = { .mFormat = sAlbedo, .mUsage = sReadable };
-        every[indexOf(Channel::Lift)] = { .mFormat = VK_FORMAT_UNDEFINED, .mUsage = sReadable };
-        every[indexOf(Channel::SpecularAlbedo)] = { .mFormat = sAlbedo, .mUsage = sReadable };
-        every[indexOf(Channel::Lamped)] = { .mFormat = VK_FORMAT_UNDEFINED, .mUsage = sReadable };
-        every[indexOf(Channel::LampedShare)] = { .mFormat = sLampedShare, .mUsage = sReadable };
+        std::array<ChannelFormat, Rtx::sChannelCount> every{};
+        every[Rtx::indexOf(Rtx::Channel::Direct)] = { .mFormat = VK_FORMAT_UNDEFINED, .mUsage = sReadable };
+        every[Rtx::indexOf(Rtx::Channel::Indirect)] = { .mFormat = VK_FORMAT_UNDEFINED, .mUsage = sReadable };
+        every[Rtx::indexOf(Rtx::Channel::Albedo)] = { .mFormat = sAlbedo, .mUsage = sReadable };
+        every[Rtx::indexOf(Rtx::Channel::Surface)] = { .mFormat = sSurface, .mUsage = sReadable };
+        every[Rtx::indexOf(Rtx::Channel::Motion)] = { .mFormat = sMotion, .mUsage = sReadable };
+        every[Rtx::indexOf(Rtx::Channel::Backdrop)] = { .mFormat = sBackdrop, .mUsage = sUsage };
+        every[Rtx::indexOf(Rtx::Channel::Puffs)] = { .mFormat = sLayer, .mUsage = sUsage };
+        every[Rtx::indexOf(Rtx::Channel::Shadowed)] = { .mFormat = VK_FORMAT_UNDEFINED, .mUsage = sReadable };
+        every[Rtx::indexOf(Rtx::Channel::Specular)] = { .mFormat = VK_FORMAT_UNDEFINED, .mUsage = sReadable };
+        every[Rtx::indexOf(Rtx::Channel::Pane)] = { .mFormat = VK_FORMAT_UNDEFINED, .mUsage = sReadable };
+        every[Rtx::indexOf(Rtx::Channel::PaneAlbedo)] = { .mFormat = sAlbedo, .mUsage = sReadable };
+        every[Rtx::indexOf(Rtx::Channel::PaneSurface)] = { .mFormat = sSurface, .mUsage = sReadable };
+        every[Rtx::indexOf(Rtx::Channel::PaneMotion)] = { .mFormat = sMotion, .mUsage = sReadable };
+        every[Rtx::indexOf(Rtx::Channel::UpscaleMasks)] = { .mFormat = sUpscaleMasks, .mUsage = sReadable };
+        every[Rtx::indexOf(Rtx::Channel::Fill)] = { .mFormat = VK_FORMAT_UNDEFINED, .mUsage = sReadable };
+        every[Rtx::indexOf(Rtx::Channel::AmbientAlbedo)] = { .mFormat = sAlbedo, .mUsage = sReadable };
+        every[Rtx::indexOf(Rtx::Channel::Lift)] = { .mFormat = VK_FORMAT_UNDEFINED, .mUsage = sReadable };
+        every[Rtx::indexOf(Rtx::Channel::SpecularAlbedo)] = { .mFormat = sAlbedo, .mUsage = sReadable };
+        every[Rtx::indexOf(Rtx::Channel::Lamped)] = { .mFormat = VK_FORMAT_UNDEFINED, .mUsage = sReadable };
+        every[Rtx::indexOf(Rtx::Channel::LampedShare)] = { .mFormat = sLampedShare, .mUsage = sReadable };
 
         return every;
     }();
@@ -104,7 +105,7 @@ ChannelFormat formatOf(const Channel channel, const RadianceWidth width) {
         "a channel the format table did not fill"
     );
 
-    ChannelFormat described = sFormats[indexOf(channel)];
+    ChannelFormat described = sFormats[Rtx::indexOf(channel)];
     if (described.mFormat == VK_FORMAT_UNDEFINED) {
         described.mFormat = radianceFormat(width);
     }
@@ -121,14 +122,14 @@ ChannelFormat formatOf(const Channel channel, const RadianceWidth width) {
 /// What a trace writes into a channel `ChannelWrites` may leave out, where it has nothing to
 /// say: no puff, nought colour wholly let through; no fill, nought; and no lobe, nought at
 /// `SPECULAR_NO_LOBE` under an albedo of one.
-VkClearColorValue nothingOf(const Channel channel) {
+VkClearColorValue nothingOf(const Rtx::Channel channel) {
     switch (channel) {
-        case Channel::Puffs:
-        case Channel::Fill:
+        case Rtx::Channel::Puffs:
+        case Rtx::Channel::Fill:
             return VkClearColorValue{ .float32 = { 0.0f, 0.0f, 0.0f, 1.0f } };
-        case Channel::Specular:
-            return VkClearColorValue{ .float32 = { 0.0f, 0.0f, 0.0f, Shaders::SPECULAR_NO_LOBE } };
-        case Channel::SpecularAlbedo:
+        case Rtx::Channel::Specular:
+            return VkClearColorValue{ .float32 = { 0.0f, 0.0f, 0.0f, Rtx::Shaders::SPECULAR_NO_LOBE } };
+        case Rtx::Channel::SpecularAlbedo:
             return VkClearColorValue{ .float32 = { 1.0f, 1.0f, 1.0f, 1.0f } };
         default:
             break;
@@ -139,10 +140,10 @@ VkClearColorValue nothingOf(const Channel channel) {
 
 /// The channels whose frame before every temporal filter reads (`GBuffer::getHeld`), at their
 /// index in `GBuffer::mOthers`.
-constexpr std::array sHeldChannels{ Channel::Surface, Channel::PaneSurface };
+constexpr std::array sHeldChannels{ Rtx::Channel::Surface, Rtx::Channel::PaneSurface };
 
 /// `channel`'s index among `sHeldChannels`, or none.
-constexpr std::optional<std::size_t> heldIndexOf(const Channel channel) {
+constexpr std::optional<std::size_t> heldIndexOf(const Rtx::Channel channel) {
     for (std::size_t at = 0; at < sHeldChannels.size(); ++at) {
         if (sHeldChannels[at] == channel) {
             return at;
@@ -154,10 +155,10 @@ constexpr std::optional<std::size_t> heldIndexOf(const Channel channel) {
 /// `channel`'s image at a frame `width` by `height`, or a texel where `keeping` keeps it no wider,
 /// which every set still binds.
 ImageDescription descriptionOf(
-    const Channel channel,
+    const Rtx::Channel channel,
     const std::uint32_t width,
     const std::uint32_t height,
-    const RadianceWidth radiance,
+    const Rtx::RadianceWidth radiance,
     const ChannelKeeping& keeping
 ) {
     const ChannelFormat described = formatOf(channel, radiance);
@@ -179,7 +180,7 @@ enum class StageRead {
 /// it, and which frames read it at all.
 struct StageDeclared {
     std::uint32_t mBinding;
-    Shaders::StorageFormat mFormat;
+    Rtx::Shaders::StorageFormat mFormat;
     std::string_view mName;
     FrameStep mLast = FrameStep::Trace;
     StageRead mRead = StageRead::EveryFrame;
@@ -189,24 +190,26 @@ struct StageDeclared {
 /// to the pass that composes the frame, which weighs the upscaler's masks out of it
 /// (`storeUpscaleMasks`).
 constexpr std::array<StageDeclared, GBuffer::sStageImages> sStages{ {
-    { Shaders::STAGE_RECORD, GBUFFER_STAGE_RECORD, "stage record", FrameStep::Denoise },
-    { Shaders::STAGE_THROUGHPUT, GBUFFER_STAGE_THROUGHPUT, "stage throughput" },
-    { Shaders::STAGE_LIFT, GBUFFER_STAGE_LIFT, "stage lift" },
-    { Shaders::STAGE_HIT, GBUFFER_STAGE_HIT, "stage hit" },
-    { Shaders::STAGE_RAY, GBUFFER_STAGE_RAY, "stage ray" },
-    { Shaders::STAGE_BOUNCE, GBUFFER_STAGE_BOUNCE, "stage bounce" },
-    { Shaders::STAGE_LANDING_HIT, GBUFFER_STAGE_HIT, "stage landing hit", FrameStep::Trace, StageRead::SeveralRays },
-    { Shaders::STAGE_LANDING_RAY, GBUFFER_STAGE_RAY, "stage landing ray", FrameStep::Trace, StageRead::SeveralRays },
-    { Shaders::STAGE_RELIEF, GBUFFER_STAGE_RELIEF, "stage relief" },
-    { Shaders::STAGE_SHAFTS, GBUFFER_STAGE_SHAFTS, "stage shafts" },
-    { Shaders::STAGE_LAMPS_SEEN, GBUFFER_STAGE_LAMPS_SEEN, "stage lamps seen" },
-    { Shaders::STAGE_PAINT, GBUFFER_STAGE_PAINT, "stage paint" },
+    { Rtx::Shaders::STAGE_RECORD, GBUFFER_STAGE_RECORD, "stage record", FrameStep::Denoise },
+    { Rtx::Shaders::STAGE_THROUGHPUT, GBUFFER_STAGE_THROUGHPUT, "stage throughput" },
+    { Rtx::Shaders::STAGE_LIFT, GBUFFER_STAGE_LIFT, "stage lift" },
+    { Rtx::Shaders::STAGE_HIT, GBUFFER_STAGE_HIT, "stage hit" },
+    { Rtx::Shaders::STAGE_RAY, GBUFFER_STAGE_RAY, "stage ray" },
+    { Rtx::Shaders::STAGE_BOUNCE, GBUFFER_STAGE_BOUNCE, "stage bounce" },
+    { Rtx::Shaders::STAGE_LANDING_HIT, GBUFFER_STAGE_HIT, "stage landing hit", FrameStep::Trace,
+        StageRead::SeveralRays },
+    { Rtx::Shaders::STAGE_LANDING_RAY, GBUFFER_STAGE_RAY, "stage landing ray", FrameStep::Trace,
+        StageRead::SeveralRays },
+    { Rtx::Shaders::STAGE_RELIEF, GBUFFER_STAGE_RELIEF, "stage relief" },
+    { Rtx::Shaders::STAGE_SHAFTS, GBUFFER_STAGE_SHAFTS, "stage shafts" },
+    { Rtx::Shaders::STAGE_LAMPS_SEEN, GBUFFER_STAGE_LAMPS_SEEN, "stage lamps seen" },
+    { Rtx::Shaders::STAGE_PAINT, GBUFFER_STAGE_PAINT, "stage paint" },
 } };
 
 constexpr bool stagesInOrder() {
     std::uint32_t binding = GBuffer::sFirstStage;
     for (const StageDeclared& declared : sStages) {
-        if (!Shaders::isStageImage(binding)) {
+        if (!Rtx::Shaders::isStageImage(binding)) {
             ++binding;
         }
         if (declared.mBinding != binding) {
@@ -214,7 +217,7 @@ constexpr bool stagesInOrder() {
         }
         ++binding;
     }
-    return binding == Shaders::CHANNEL_SET_BINDINGS;
+    return binding == Rtx::Shaders::CHANNEL_SET_BINDINGS;
 }
 
 static_assert(stagesInOrder(), "the stage table holds every stage image in the order of its binding");
@@ -238,9 +241,9 @@ ImageDescription stageDescriptionOf(
 /// The bytes of the stage lists for a frame `width` by `height`: the head, a word a tile of
 /// each tile list (`stageTileCount`), and a word a pixel for the landings'.
 VkDeviceSize stageTilesBytes(const std::uint32_t width, const std::uint32_t height) {
-    static_assert(sLargestFrameSide - 1u <= Shaders::LANDING_ROW_MASK);
-    return VkDeviceSize{ Shaders::STAGE_TILES_HEAD_WORDS + Shaders::STAGE_LISTS * Shaders::stageTileCount(width, height)
-        + width * height }
+    static_assert(Rtx::sLargestFrameSide - 1u <= Shaders::LANDING_ROW_MASK);
+    return VkDeviceSize{ Rtx::Shaders::STAGE_TILES_HEAD_WORDS
+        + Rtx::Shaders::STAGE_LISTS * Shaders::stageTileCount(width, height) + width * height }
     * sizeof(std::uint32_t);
 }
 
@@ -252,8 +255,8 @@ constexpr VkBufferUsageFlags sTileUsage = VK_BUFFER_USAGE_STORAGE_BUFFER_BIT | V
 
 /// The bytes of a frame's lamp lists, `LAMP_LIST_WORDS` words a tile of a frame `width` by `height`.
 VkDeviceSize lampListBytes(const std::uint32_t width, const std::uint32_t height) {
-    return VkDeviceSize{ groupsFor(width, Shaders::LAMP_LIST_TILE) } * groupsFor(height, Shaders::LAMP_LIST_TILE)
-        * Shaders::LAMP_LIST_WORDS * sizeof(std::uint32_t);
+    return VkDeviceSize{ groupsFor(width, Rtx::Shaders::LAMP_LIST_TILE) }
+    * groupsFor(height, Rtx::Shaders::LAMP_LIST_TILE) * Rtx::Shaders::LAMP_LIST_WORDS * sizeof(std::uint32_t);
 }
 
 /// What the lamp lists are made for: a table the trace reaches by its address, and a copy's source, which
@@ -271,12 +274,12 @@ constexpr BufferUse sTileReaders{ .mStage
 /// Channel `c` binds at `indexOf(c)` (`gbuffer.h`'s `CHANNEL_*`), the stage images after them
 /// at `STAGE_*`, and the tile lists, a storage buffer, last. Both stages, because the fog's
 /// and the sprites' launches share the layout. One table serves the layout and its pool.
-constexpr std::array<VkDescriptorSetLayoutBinding, Shaders::CHANNEL_SET_BINDINGS> sBindings = [] {
-    std::array<VkDescriptorSetLayoutBinding, Shaders::CHANNEL_SET_BINDINGS> bindings{};
+constexpr std::array<VkDescriptorSetLayoutBinding, Rtx::Shaders::CHANNEL_SET_BINDINGS> sBindings = [] {
+    std::array<VkDescriptorSetLayoutBinding, Rtx::Shaders::CHANNEL_SET_BINDINGS> bindings{};
     for (std::uint32_t channel = 0; channel < bindings.size(); ++channel) {
         bindings[channel] = VkDescriptorSetLayoutBinding{ .binding = channel,
-            .descriptorType
-            = channel == Shaders::STAGE_TILES ? VK_DESCRIPTOR_TYPE_STORAGE_BUFFER : VK_DESCRIPTOR_TYPE_STORAGE_IMAGE,
+            .descriptorType = channel == Rtx::Shaders::STAGE_TILES ? VK_DESCRIPTOR_TYPE_STORAGE_BUFFER
+                                                                   : VK_DESCRIPTOR_TYPE_STORAGE_IMAGE,
             .descriptorCount = 1,
             .stageFlags = VK_SHADER_STAGE_COMPUTE_BIT | VK_SHADER_STAGE_RAYGEN_BIT_KHR,
             .pImmutableSamplers = nullptr };
@@ -291,7 +294,7 @@ GBuffer::GBuffer(
     const SetLayout& layout,
     const std::uint32_t width,
     const std::uint32_t height,
-    const RadianceWidth radiance,
+    const Rtx::RadianceWidth radiance,
     const ChannelKeeping& keeping,
     const ArenaRun& stages
 )
@@ -325,10 +328,10 @@ GBuffer::GBuffer(
     , mKeeping(keeping) {
     static_assert(sHeldChannels.size() == std::tuple_size_v<decltype(mOthers)>, "a held channel with no image");
 
-    for (const Channel channel : sEveryChannel) {
-        mChannels[indexOf(channel)] = Image(
+    for (const Rtx::Channel channel : Rtx::sEveryChannel) {
+        mChannels[Rtx::indexOf(channel)] = Image(
             MemoryUse::Frame, device.getMakers(), descriptionOf(channel, width, height, radiance, keeping),
-            channelName(channel)
+            Rtx::channelName(channel)
         );
     }
 
@@ -336,7 +339,7 @@ GBuffer::GBuffer(
         for (std::size_t at = 0; at < sHeldChannels.size(); ++at) {
             mOthers[at] = Image(
                 MemoryUse::Frame, device.getMakers(),
-                descriptionOf(sHeldChannels[at], width, height, radiance, keeping), channelName(sHeldChannels[at])
+                descriptionOf(sHeldChannels[at], width, height, radiance, keeping), Rtx::channelName(sHeldChannels[at])
             );
         }
     }
@@ -367,15 +370,15 @@ void GBuffer::place(const Device& device, const SetLayout& layout, const ArenaRu
     // channel as the first does. Written whole, as a set's writes go in its bindings' order.
     for (std::uint32_t set = 0; set < mSet.getCount(); ++set) {
         DescriptorWrites writes(layout, mSet.get(set));
-        for (const Channel channel : sEveryChannel) {
+        for (const Rtx::Channel channel : Rtx::sEveryChannel) {
             const std::optional<std::size_t> held = heldIndexOf(channel);
-            const Image& bound = set == 1 && held.has_value() ? mOthers[*held] : mChannels[indexOf(channel)];
-            writes.image(indexOf(channel), bound.describeStorage());
+            const Image& bound = set == 1 && held.has_value() ? mOthers[*held] : mChannels[Rtx::indexOf(channel)];
+            writes.image(Rtx::indexOf(channel), bound.describeStorage());
         }
         // In the bindings' order: the tile lists stand between the stage images and the relief.
         for (std::size_t at = 0; at < sStages.size(); ++at) {
-            if (sStages[at].mBinding == Shaders::STAGE_TILES + 1) {
-                writes.buffer(Shaders::STAGE_TILES, mStageTiles.describe());
+            if (sStages[at].mBinding == Rtx::Shaders::STAGE_TILES + 1) {
+                writes.buffer(Rtx::Shaders::STAGE_TILES, mStageTiles.describe());
             }
             writes.image(sStages[at].mBinding, mStages[at].describeStorage());
         }
@@ -384,17 +387,17 @@ void GBuffer::place(const Device& device, const SetLayout& layout, const ArenaRu
 }
 
 static_assert(
-    !Shaders::channelInFields(Shaders::CHANNEL_BACKDROP),
+    !Rtx::Shaders::channelInFields(Rtx::Shaders::CHANNEL_BACKDROP),
     "the G-buffer reads the frame's extent off the backdrop, which a field would widen"
 );
 
-bool ChannelKeeping::keepsWhole(const Channel channel) const {
+bool ChannelKeeping::keepsWhole(const Rtx::Channel channel) const {
     switch (channel) {
-        case Channel::PaneSurface:
-        case Channel::PaneMotion:
+        case Rtx::Channel::PaneSurface:
+        case Rtx::Channel::PaneMotion:
             return mFilter == RendererFilter::Runs;
-        case Channel::UpscaleMasks:
-            return mMasks == UpscaleMasks::Written;
+        case Rtx::Channel::UpscaleMasks:
+            return mMasks == Rtx::UpscaleMasks::Written;
         default:
             return true;
     }
@@ -404,11 +407,11 @@ VkDeviceSize GBuffer::bytesAt(
     const Device& device,
     const std::uint32_t width,
     const std::uint32_t height,
-    const RadianceWidth radiance,
+    const Rtx::RadianceWidth radiance,
     const ChannelKeeping& keeping
 ) {
     VkDeviceSize bytes = 0;
-    for (const Channel channel : sEveryChannel) {
+    for (const Rtx::Channel channel : Rtx::sEveryChannel) {
         bytes += Image::bytesFor(device.getLogical(), descriptionOf(channel, width, height, radiance, keeping))
             * (keeping.keepsHeld() && heldIndexOf(channel).has_value() ? 2 : 1);
     }
@@ -418,43 +421,46 @@ VkDeviceSize GBuffer::bytesAt(
         * Buffer::bytesFor(device.getLogical(), BufferKind::DeviceLocal, lampListBytes(width, height), sLampListUsage);
 }
 
-const Image& GBuffer::get(const Channel channel) const {
+const Image& GBuffer::get(const Rtx::Channel channel) const {
     const std::optional<std::size_t> held = heldIndexOf(channel);
-    return held.has_value() && mNow == 1 ? mOthers[*held] : mChannels[indexOf(channel)];
+    return held.has_value() && mNow == 1 ? mOthers[*held] : mChannels[Rtx::indexOf(channel)];
 }
 
-const Image& GBuffer::getHeld(const Channel channel) const {
+const Image& GBuffer::getHeld(const Rtx::Channel channel) const {
     const std::optional<std::size_t> held = heldIndexOf(channel);
     assert(held.has_value() && "the frame before of a channel no temporal filter reads");
     if (mOthers[*held].isEmpty()) {
-        return mChannels[indexOf(channel)];
+        return mChannels[Rtx::indexOf(channel)];
     }
-    return mNow == 1 ? mChannels[indexOf(channel)] : mOthers[*held];
+    return mNow == 1 ? mChannels[Rtx::indexOf(channel)] : mOthers[*held];
 }
 
 const Image& GBuffer::getStageRecord() const {
-    return mStages[Shaders::STAGE_RECORD - sFirstStage];
+    return mStages[Rtx::Shaders::STAGE_RECORD - sFirstStage];
 }
 
 bool GBuffer::holdsLandingsApart() const {
-    return mStages[Shaders::STAGE_LANDING_HIT - sFirstStage].getWidth() > 1;
+    return mStages[Rtx::Shaders::STAGE_LANDING_HIT - sFirstStage].getWidth() > 1;
 }
 
 // One command a hand-over and not two: a run past the batch's room emits what it holds.
 static_assert(
-    Shaders::CHANNEL_SET_BINDINGS <= Barriers::sMostImages,
+    Rtx::Shaders::CHANNEL_SET_BINDINGS <= Barriers::sMostImages,
     "the G-buffer's channels overflow one barrier batch"
 );
-static_assert(Shaders::CHANNEL_SET_BINDINGS <= BindingTable::sMost, "the G-buffer's set overflows a binding table");
+static_assert(
+    Rtx::Shaders::CHANNEL_SET_BINDINGS <= BindingTable::sMost,
+    "the G-buffer's set overflows a binding table"
+);
 
-bool ChannelWrites::writes(const Channel channel) const {
+bool ChannelWrites::writes(const Rtx::Channel channel) const {
     switch (channel) {
-        case Channel::Puffs:
+        case Rtx::Channel::Puffs:
             return mPuffs;
-        case Channel::Fill:
+        case Rtx::Channel::Fill:
             return mFill;
-        case Channel::Specular:
-        case Channel::SpecularAlbedo:
+        case Rtx::Channel::Specular:
+        case Rtx::Channel::SpecularAlbedo:
             return mLobe;
         default:
             return true;
@@ -470,19 +476,19 @@ void GBuffer::begin(VkCommandBuffer commands, const ChannelWrites writes) {
     // a binding states it all the same.
     Barriers barriers(commands);
     if (!mLaidOut) {
-        for (const Channel channel : sEveryChannel) {
+        for (const Rtx::Channel channel : Rtx::sEveryChannel) {
             get(channel).addTransition(barriers, Use::sUndefined, Use::sComputeWrite);
         }
         if (!mOthers.front().isEmpty()) {
-            for (const Channel channel : sHeldChannels) {
+            for (const Rtx::Channel channel : sHeldChannels) {
                 getHeld(channel).addTransition(barriers, Use::sUndefined, Use::sComputeRead);
             }
         }
         mLaidOut = true;
     }
-    for (const Channel channel : sEveryChannel) {
+    for (const Rtx::Channel channel : Rtx::sEveryChannel) {
         if (writes.writes(channel)) {
-            mHoldsNothing[indexOf(channel)] = false;
+            mHoldsNothing[Rtx::indexOf(channel)] = false;
         }
     }
 
@@ -494,9 +500,9 @@ void GBuffer::begin(VkCommandBuffer commands, const ChannelWrites writes) {
 
     // **The lists start empty**: each list's dispatch at no group across, no row down and one
     // deep, which the trace and the bounce count up as they append, and nothing listed.
-    constexpr std::array<std::uint32_t, Shaders::STAGE_TILES_HEAD_WORDS> sEmpty = [] {
-        std::array<std::uint32_t, Shaders::STAGE_TILES_HEAD_WORDS> words{};
-        for (std::uint32_t dispatch = 0; dispatch < Shaders::STAGE_DISPATCHES; ++dispatch) {
+    constexpr std::array<std::uint32_t, Rtx::Shaders::STAGE_TILES_HEAD_WORDS> sEmpty = [] {
+        std::array<std::uint32_t, Rtx::Shaders::STAGE_TILES_HEAD_WORDS> words{};
+        for (std::uint32_t dispatch = 0; dispatch < Rtx::Shaders::STAGE_DISPATCHES; ++dispatch) {
             words[4 * dispatch + 2] = 1u;
         }
         return words;
@@ -506,10 +512,10 @@ void GBuffer::begin(VkCommandBuffer commands, const ChannelWrites writes) {
     // Left as a write of the trace's, so `handOver` orders it for the readers as it orders what
     // the trace wrote. Rare: a scene that wears no map, or a frame no puff is met in, is so for
     // every frame until it changes.
-    for (const Channel channel : sEveryChannel) {
-        if (!writes.writes(channel) && !mHoldsNothing[indexOf(channel)]) {
+    for (const Rtx::Channel channel : Rtx::sEveryChannel) {
+        if (!writes.writes(channel) && !mHoldsNothing[Rtx::indexOf(channel)]) {
             get(channel).clear(commands, Use::sUndefined, nothingOf(channel), Use::sComputeWrite);
-            mHoldsNothing[indexOf(channel)] = true;
+            mHoldsNothing[Rtx::indexOf(channel)] = true;
         }
     }
 }
@@ -529,7 +535,7 @@ void GBuffer::turn(const std::uint32_t width, const std::uint32_t height) {
 }
 
 void GBuffer::handToStage(VkCommandBuffer commands) {
-    Rtx::handOver(
+    RtxVulkan::handOver(
         commands, Use::sBufferComputeWrite,
         BufferUse{ VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT | VK_PIPELINE_STAGE_2_DRAW_INDIRECT_BIT,
             VK_ACCESS_2_SHADER_STORAGE_READ_BIT | VK_ACCESS_2_SHADER_STORAGE_WRITE_BIT
@@ -548,7 +554,7 @@ void GBuffer::handOver(VkCommandBuffer commands) const {
     // itself. Sampled as well as loaded, because an upscaler samples what it is handed. **One
     // dependency over all of them**, the stage's record among them: each rests in `GENERAL`, so a
     // barrier an image stated the one order some twenty times.
-    Rtx::handOver(
+    RtxVulkan::handOver(
         commands, Use::sBufferComputeWrite, BufferUse{ Use::sAnyShaderRead.mStage, Use::sAnyShaderRead.mAccess }
     );
 }
@@ -556,4 +562,4 @@ void GBuffer::handOver(VkCommandBuffer commands) const {
 SetLayout GBuffer::describeLayout(const Device& device) {
     return makeSetLayout(device.getGraveyard(), sBindings);
 }
-} // namespace Rtx
+} // namespace RtxVulkan

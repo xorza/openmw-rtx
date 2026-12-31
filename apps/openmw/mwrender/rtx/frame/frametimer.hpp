@@ -5,7 +5,7 @@
 #include <string>
 #include <string_view>
 
-#include <components/misc/cstringview.hpp>
+#include <components/common/language/cstringview.hpp>
 
 namespace MWRender {
 /// What the renderer says of its own speed in the window's title, a second at a time.
@@ -27,7 +27,7 @@ public:
     /// the text is written into this object's own string, made with room for `sTitleLengthMost`.
     ///
     /// @param note what the run says of where it stands, after the rest, or empty for nothing.
-    Misc::CStringView writeTitle(std::string_view note);
+    CStringView writeTitle(std::string_view note);
 
 private:
     static std::string reserveTitle();

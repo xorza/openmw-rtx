@@ -16,7 +16,7 @@
 #include <components/rtxvulkan/shaders/shared/composite.h>
 #include <components/rtxvulkan/shaders/shared/shadow.h>
 
-namespace Rtx {
+namespace RtxVulkan {
 namespace {
 /// The channels in, the frame written, the shadow denoiser's two answers and the running
 /// sum — all storage images, all pushed.
@@ -26,10 +26,10 @@ constexpr std::array<VkDescriptorSetLayoutBinding, Shaders::COMPOSITE_BINDINGS> 
 ComputePipeline<Shaders::CompositeConstants> makeComposite(
     const Device& device,
     const PipelineLayout& layout,
-    const UpscaleMasks masks
+    const Rtx::UpscaleMasks masks
 ) {
     std::array<std::uint32_t, Shaders::COMPOSITE_SPEC_COUNT> specialization{};
-    specialization[Shaders::COMPOSITE_SPEC_UPSCALE_MASKS] = masks == UpscaleMasks::Written ? VK_TRUE : VK_FALSE;
+    specialization[Shaders::COMPOSITE_SPEC_UPSCALE_MASKS] = masks == Rtx::UpscaleMasks::Written ? VK_TRUE : VK_FALSE;
     return ComputePipeline<Shaders::CompositeConstants>(
         device,
         { .mLayout = layout, .mModule = "composite.comp.spv", .mName = "composite", .mSpecialization = specialization }
@@ -37,7 +37,7 @@ ComputePipeline<Shaders::CompositeConstants> makeComposite(
 }
 } // namespace
 
-CompositePass::CompositePass(const Device& device, const UpscaleMasks masks)
+CompositePass::CompositePass(const Device& device, const Rtx::UpscaleMasks masks)
     : mLayout(computeLayout<Shaders::CompositeConstants>(device, sBindings))
     , mPipeline(makeComposite(device, mLayout, masks))
     , mNoSum(makeStandIn(device.getPool(), toVulkanFormat(COMPOSITE_SUM_FORMAT), VK_IMAGE_USAGE_STORAGE_BIT, "no-sum"))
@@ -54,7 +54,7 @@ void CompositePass::record(
     const Image& composed,
     GpuTimer* timer
 ) const {
-    const GpuZone timed(timer, commands, FrameZone::Composite);
+    const GpuZone timed(timer, commands, Rtx::FrameZone::Composite);
 
     assert(constants.mShadowed == 0 && "the shadow is the denoiser's to say, and not the caller's");
     constants.mShadowed = (denoised.mSkyShadow != nullptr ? Shaders::COMPOSITE_SHADOWED_SKY : 0u)
@@ -92,30 +92,30 @@ void CompositePass::record(
     const Image& lampShadow = denoised.mLampShadow != nullptr ? *denoised.mLampShadow : mNoShadow;
 
     DescriptorWrites writes(mPipeline);
-    writes.image(Shaders::COMPOSITE_BIND_DIRECT, buffer.get(Channel::Direct).describeStorage());
+    writes.image(Shaders::COMPOSITE_BIND_DIRECT, buffer.get(Rtx::Channel::Direct).describeStorage());
     writes.image(Shaders::COMPOSITE_BIND_INDIRECT, indirect.describeStorage());
-    writes.image(Shaders::COMPOSITE_BIND_ALBEDO, buffer.get(Channel::Albedo).describeStorage());
+    writes.image(Shaders::COMPOSITE_BIND_ALBEDO, buffer.get(Rtx::Channel::Albedo).describeStorage());
     writes.image(Shaders::COMPOSITE_BIND_SUM, bound.describeStorage());
-    writes.image(Shaders::COMPOSITE_BIND_SHADOWED, buffer.get(Channel::Shadowed).describeStorage());
+    writes.image(Shaders::COMPOSITE_BIND_SHADOWED, buffer.get(Rtx::Channel::Shadowed).describeStorage());
     writes.image(Shaders::COMPOSITE_BIND_SHADOW, skyShadow.describeStorage());
     writes.image(Shaders::COMPOSITE_BIND_SPECULAR, specular.describeStorage());
     writes.image(Shaders::COMPOSITE_BIND_PANE, pane.describeStorage());
-    writes.image(Shaders::COMPOSITE_BIND_PANE_ALBEDO, buffer.get(Channel::PaneAlbedo).describeStorage());
+    writes.image(Shaders::COMPOSITE_BIND_PANE_ALBEDO, buffer.get(Rtx::Channel::PaneAlbedo).describeStorage());
     writes.image(Shaders::COMPOSITE_BIND_FILL, fill.describeStorage());
-    writes.image(Shaders::COMPOSITE_BIND_AMBIENT_ALBEDO, buffer.get(Channel::AmbientAlbedo).describeStorage());
-    writes.image(Shaders::COMPOSITE_BIND_SPECULAR_ALBEDO, buffer.get(Channel::SpecularAlbedo).describeStorage());
-    writes.image(Shaders::COMPOSITE_BIND_LAMPED, buffer.get(Channel::Lamped).describeStorage());
+    writes.image(Shaders::COMPOSITE_BIND_AMBIENT_ALBEDO, buffer.get(Rtx::Channel::AmbientAlbedo).describeStorage());
+    writes.image(Shaders::COMPOSITE_BIND_SPECULAR_ALBEDO, buffer.get(Rtx::Channel::SpecularAlbedo).describeStorage());
+    writes.image(Shaders::COMPOSITE_BIND_LAMPED, buffer.get(Rtx::Channel::Lamped).describeStorage());
     writes.image(Shaders::COMPOSITE_BIND_LAMP_SHADOW, lampShadow.describeStorage());
     writes.image(Shaders::COMPOSITE_BIND_COMPOSED, composed.describeStorage());
-    writes.image(Shaders::COMPOSITE_BIND_MOTION, buffer.get(Channel::Motion).describeStorage());
+    writes.image(Shaders::COMPOSITE_BIND_MOTION, buffer.get(Rtx::Channel::Motion).describeStorage());
     writes.image(Shaders::COMPOSITE_BIND_STAGE_RECORD, buffer.getStageRecord().describeStorage());
-    writes.image(Shaders::COMPOSITE_BIND_UPSCALE_MASKS, buffer.get(Channel::UpscaleMasks).describeStorage());
-    writes.image(Shaders::COMPOSITE_BIND_LAMPED_SHARE, buffer.get(Channel::LampedShare).describeStorage());
-    writes.image(Shaders::COMPOSITE_BIND_LIFT, buffer.get(Channel::Lift).describeStorage());
+    writes.image(Shaders::COMPOSITE_BIND_UPSCALE_MASKS, buffer.get(Rtx::Channel::UpscaleMasks).describeStorage());
+    writes.image(Shaders::COMPOSITE_BIND_LAMPED_SHARE, buffer.get(Rtx::Channel::LampedShare).describeStorage());
+    writes.image(Shaders::COMPOSITE_BIND_LIFT, buffer.get(Rtx::Channel::Lift).describeStorage());
 
     dispatch(
         commands, mPipeline, writes, constants,
         Groups::covering(constants.mWidth, constants.mHeight, Shaders::COMPOSITE_WORKGROUP)
     );
 }
-} // namespace Rtx
+} // namespace RtxVulkan

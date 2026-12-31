@@ -4,8 +4,8 @@
 #include <cstdint>
 #include <span>
 
-#include <osg/Vec2f>
-#include <osg/Vec3f>
+#include <glm/vec2.hpp>
+#include <glm/vec3.hpp>
 
 namespace Rtx {
 /// How many sets of texture coordinates past the first `extra` coordinates hold over `vertices` vertices, laid set
@@ -36,9 +36,9 @@ struct UvDensity {
 /// long as `positions`, and through each of the sets past it `extra` lays set after set
 /// (`MeshArrays::mExtraTexCoords`).
 UvDensity uvDensityOf(
-    std::span<const osg::Vec3f> positions,
-    std::span<const osg::Vec2f> first,
-    std::span<const osg::Vec2f> extra,
+    std::span<const glm::vec3> positions,
+    std::span<const glm::vec2> first,
+    std::span<const glm::vec2> extra,
     std::span<const std::uint32_t> indices
 );
 } // namespace Rtx

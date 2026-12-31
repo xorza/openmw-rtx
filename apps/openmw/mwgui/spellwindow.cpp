@@ -20,9 +20,9 @@
 #include <apps/openmw/mwworld/esmstore.hpp>
 #include <apps/openmw/mwworld/inventorystore.hpp>
 #include <apps/openmw/mwworld/player.hpp>
+#include <components/common/text/format.hpp>
 #include <components/esm3/loadbsgn.hpp>
 #include <components/esm3/loadrace.hpp>
-#include <components/misc/strings/format.hpp>
 #include <components/settings/values.hpp>
 
 #include "confirmationdialog.hpp"
@@ -167,7 +167,7 @@ void SpellWindow::askDeleteSpell(const ESM::RefId& spellId) {
         mSpellToDelete = spellId;
         ConfirmationDialog* dialog = windowManager->getConfirmationDialog();
         std::string question{ windowManager->getGameSettingString("sQuestionDeleteSpell", "Delete %s?") };
-        question = Misc::StringUtils::format(question, spell->mName);
+        question = Common::format(question, spell->mName);
         dialog->askForConfirmation(question);
         dialog->eventOkClicked.clear();
         dialog->eventOkClicked += MyGUI::newDelegate(this, &SpellWindow::onDeleteSpellAccept);

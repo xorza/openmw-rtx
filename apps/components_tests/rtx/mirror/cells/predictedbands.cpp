@@ -2,7 +2,7 @@
 
 #include <gtest/gtest.h>
 
-#include <osg/Vec3f>
+#include <glm/vec3.hpp>
 
 #include <components/rtx/mirror/cells/predictedbands.hpp>
 
@@ -16,25 +16,25 @@ TEST(RtxPredictedBandsTest, aSlotHoldsACentreFromItsPreloadToItsResetAndIsTakenA
     const PredictedBands::Slot first = bands.open();
     const PredictedBands::Slot second = bands.open();
     EXPECT_NE(first, second);
-    std::vector<osg::Vec3f> centres;
+    std::vector<glm::vec3> centres;
     bands.collect(centres);
     EXPECT_TRUE(centres.empty()) << "a view made predicts nothing";
 
-    bands.place(first, osg::Vec3f(1.0f, 2.0f, 3.0f));
-    bands.place(second, osg::Vec3f(4.0f, 5.0f, 6.0f));
+    bands.place(first, glm::vec3(1.0f, 2.0f, 3.0f));
+    bands.place(second, glm::vec3(4.0f, 5.0f, 6.0f));
     bands.collect(centres);
-    EXPECT_EQ(centres, (std::vector<osg::Vec3f>{ osg::Vec3f(1.0f, 2.0f, 3.0f), osg::Vec3f(4.0f, 5.0f, 6.0f) }));
+    EXPECT_EQ(centres, (std::vector<glm::vec3>{ glm::vec3(1.0f, 2.0f, 3.0f), glm::vec3(4.0f, 5.0f, 6.0f) }));
 
     bands.clear(first);
     centres.clear();
     bands.collect(centres);
-    EXPECT_EQ(centres, std::vector<osg::Vec3f>{ osg::Vec3f(4.0f, 5.0f, 6.0f) }) << "a view reset";
+    EXPECT_EQ(centres, std::vector<glm::vec3>{ glm::vec3(4.0f, 5.0f, 6.0f) }) << "a view reset";
 
     bands.close(first);
     EXPECT_EQ(bands.open(), first) << "the slot let go of, taken again";
     centres.clear();
     bands.collect(centres);
-    EXPECT_EQ(centres, std::vector<osg::Vec3f>{ osg::Vec3f(4.0f, 5.0f, 6.0f) }) << "and empty until preloaded";
+    EXPECT_EQ(centres, std::vector<glm::vec3>{ glm::vec3(4.0f, 5.0f, 6.0f) }) << "and empty until preloaded";
 }
 } // namespace
 } // namespace Rtx

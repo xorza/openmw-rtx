@@ -11,7 +11,7 @@
 #include <components/rtxvulkan/device/memory/image.hpp>
 #include <components/rtxvulkan/device/memory/imageuse.hpp>
 
-namespace Rtx {
+namespace RtxVulkan {
 class Buffer;
 class CommandPool;
 class GrowableBuffer;
@@ -61,4 +61,4 @@ void readImageFloats(CommandPool& pool, const Image& image, VkImageLayout layout
 /// frame. Laid out once by `usage` and never moved again. Submits and waits, so it belongs to a
 /// pass's construction rather than to a frame.
 Image makeStandIn(CommandPool& pool, VkFormat format, VkImageUsageFlags usage, std::string_view name);
-} // namespace Rtx
+} // namespace RtxVulkan

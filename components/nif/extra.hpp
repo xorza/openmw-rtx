@@ -49,7 +49,7 @@ using NiFloatsExtraData = TypedVectorExtra<float>;
 using NiIntegersExtraData = TypedVectorExtra<std::uint32_t>;
 
 using BSEyeCenterExtraData = TypedVectorExtra<float>;
-using BSPositionData = TypedVectorExtra<Misc::float16_t>;
+using BSPositionData = TypedVectorExtra<HalfFloat>;
 using BSWArray = TypedVectorExtra<std::int32_t>;
 
 // Distinct from NiBinaryExtraData, uses mRecordSize as its size

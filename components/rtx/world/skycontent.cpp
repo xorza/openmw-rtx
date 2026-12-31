@@ -6,8 +6,9 @@
 #include <cstddef>
 #include <string_view>
 
-#include <osg/Vec2f>
+#include <glm/vec2.hpp>
 
+#include <components/common/math/math.hpp>
 #include <components/rtx/shaders/look.h>
 #include <components/rtx/shaders/scene.h>
 #include <components/rtx/shaders/sky.h>
@@ -28,7 +29,7 @@ Shaders::StarField noStars() {
 
 Shaders::SkyPatch noPatch() {
     Shaders::SkyPatch none{};
-    none.mDirection = osg::Vec3f(0.0f, 0.0f, 1.0f);
+    none.mDirection = glm::vec3(0.0f, 0.0f, 1.0f);
     none.mCosine = 1.0f;
     none.mTexture = Shaders::NO_TEXTURE;
 
@@ -39,10 +40,10 @@ namespace {
 /// Where a storm drives, as the pair a rotation about the zenith is written with: for a unit
 /// `(x, y)` measured from north the cosine and the sine are `y` and `x`. A direction nobody
 /// set is zero rather than north, so the shader is given north instead.
-osg::Vec2f bearingOf(const osg::Vec3f& storm) {
-    const osg::Vec2f flat(storm.y(), storm.x());
+glm::vec2 bearingOf(const glm::vec3& storm) {
+    const glm::vec2 flat(storm.y, storm.x);
 
-    return flat.length2() > 0.0f ? flat : osg::Vec2f(1.0f, 0.0f);
+    return Common::length2(flat) > 0.0f ? flat : glm::vec2(1.0f, 0.0f);
 }
 
 } // namespace
@@ -64,19 +65,19 @@ const CloudSheet* SkyContent::drawable(std::uint32_t sheet) const {
     return &mSheets[sheet];
 }
 
-DeckLight deckLight(const Sun& sun, const osg::Vec3f& skyMean, std::span<const MoonPlacement, 2> moons) {
+DeckLight deckLight(const Sun& sun, const glm::vec3& skyMean, std::span<const MoonPlacement, 2> moons) {
     // A layer under a hemisphere of radiance `L` receives `pi L` and spreads what leaves its base over
     // the hemisphere below, so what comes back is `T * pi L / pi`: a deck is a fraction of the sky it
     // hides.
-    const osg::Vec3f fromSky = skyMean * Shaders::CLOUD_TRANSMISSION;
+    const glm::vec3 fromSky = skyMean * Shaders::CLOUD_TRANSMISSION;
 
     // The layer is flat and the light is not overhead, so what lands is `E cos`, and what leaves the
     // base is that spread over the lower hemisphere.
-    const auto sentDown = [](const osg::Vec3f& irradiance, const osg::Vec3f& towards) {
-        return irradiance * (std::max(towards.z(), 0.0f) * Shaders::INV_PI * Shaders::CLOUD_TRANSMISSION);
+    const auto sentDown = [](const glm::vec3& irradiance, const glm::vec3& towards) {
+        return irradiance * (std::max(towards.z, 0.0f) * Shaders::INV_PI * Shaders::CLOUD_TRANSMISSION);
     };
 
-    osg::Vec3f direct = sentDown(sun.mIrradiance, sun.mPosition);
+    glm::vec3 direct = sentDown(sun.mIrradiance, sun.mPosition);
     for (const MoonPlacement& moon : moons) {
         direct += sentDown(moon.getPaintedIrradiance(), moon.mDirection);
     }
@@ -101,11 +102,11 @@ Shaders::CloudDeck describeClouds(const CloudCrossing& clouds, const DeckLight& 
     const CloudSheet* const first = near != nullptr ? near : ahead;
     const CloudSheet* const second = ahead != nullptr ? ahead : near;
     const bool crosses = near != nullptr && ahead != nullptr;
-    const bool shaped = textures.mShell.mTiles.x() > 0.0f;
+    const bool shaped = textures.mShell.mTiles.x > 0.0f;
     const auto crossing = [&](float from, float to) { return crosses ? from * (1.0f - blend) + to * blend : from; };
 
-    const osg::Vec3f& storm = near != nullptr ? clouds.mDirection : clouds.mNextDirection;
-    const osg::Vec3f& stormAhead = ahead != nullptr ? clouds.mNextDirection : clouds.mDirection;
+    const glm::vec3& storm = near != nullptr ? clouds.mDirection : clouds.mNextDirection;
+    const glm::vec3& stormAhead = ahead != nullptr ? clouds.mNextDirection : clouds.mDirection;
     const float opacity = first == nullptr || !shaped ? 0.0f : near != nullptr ? 1.0f : blend;
 
     return Shaders::CloudDeck{
@@ -175,8 +176,8 @@ void describePatches(
         // about the zenith, which is what the engine gives the whole night node.
         const float cosine = std::cos(turn);
         const float sine = std::sin(turn);
-        const auto turned = [&](const osg::Vec3f& flat) {
-            return osg::Vec3f(flat.x() * cosine - flat.y() * sine, flat.x() * sine + flat.y() * cosine, flat.z());
+        const auto turned = [&](const glm::vec3& flat) {
+            return glm::vec3(flat.x * cosine - flat.y * sine, flat.x * sine + flat.y * cosine, flat.z);
         };
 
         // **The plane about the zenith turns with the sphere and the one along the horizon slides**: a
@@ -187,7 +188,7 @@ void describePatches(
             .mDown = placed.mOverhead ? turned(placed.mDown) : placed.mDown,
             .mLow = placed.mLow,
             .mHigh = placed.mHigh,
-            .mAzimuth = std::atan2(placed.mDirection.y(), placed.mDirection.x()) + turn,
+            .mAzimuth = std::atan2(placed.mDirection.y, placed.mDirection.x) + turn,
             .mOverhead = placed.mOverhead ? 1u : 0u,
             .mRadiance = placed.mRadiance,
             .mTexture = placed.mTexture.at() };

@@ -6,15 +6,20 @@
 #include <optional>
 #include <variant>
 
+#include <glm/geometric.hpp>
+#include <glm/gtc/matrix_inverse.hpp>
+#include <glm/mat4x4.hpp>
+#include <glm/vec2.hpp>
+#include <glm/vec3.hpp>
 #include <osg/FrameStamp>
-#include <osg/Matrixd>
 #include <osg/NodeVisitor>
-#include <osg/Vec2f>
-#include <osg/Vec3f>
 #include <osgUtil/IntersectionVisitor>
 #include <osgUtil/LineSegmentIntersector>
 
+#include <components/common/math/math.hpp>
+#include <components/convert/convert.hpp>
 #include <components/rtx/frame/camera.hpp>
+#include <components/rtx/gui/guislot.hpp>
 #include <components/rtx/image/colour.hpp>
 #include <components/rtx/mirror/reading/released.hpp>
 #include <components/rtx/mirror/walk/posecull.hpp>
@@ -26,7 +31,7 @@
 
 namespace Rtx {
 namespace {
-osg::Vec3f irradianceOf(const osg::Vec4f& colour) {
+glm::vec3 irradianceOf(const glm::vec4& colour) {
     return decodeColour(colour) * std::numbers::pi_v<float>;
 }
 } // namespace
@@ -67,7 +72,7 @@ const SceneDesc* OffscreenTrace::getScene() const {
     return mSubject != nullptr ? mSubject->mScene.get() : nullptr;
 }
 
-void OffscreenTrace::setView(const osg::Matrixd& view) {
+void OffscreenTrace::setView(const glm::dmat4& view) {
     mView = view;
 }
 
@@ -158,8 +163,8 @@ bool OffscreenTrace::rebuildSubject(const osg::FrameStamp& posing, Released& rel
     // runs here and no traversal number gates it. And the picture's own eye, for whatever in the subject
     // turns to face one.
     subject.mExtractor->extract(
-        *subject.mNode, osg::Matrixd::identity(), 0,
-        WalkTold{ .mFrame = subject.mPosedFrame, .mEye = viewBasisOf(osg::Matrixd::inverse(mView)) }
+        *subject.mNode, glm::dmat4(1.0), 0,
+        WalkTold{ .mFrame = subject.mPosedFrame, .mEye = viewBasisOf(glm::affineInverse(mView)) }
     );
 
     // The sweep is what takes the parts that came off. It is sound for the same reason it is
@@ -191,22 +196,22 @@ bool OffscreenTrace::traceInto(const GuiSlot texture, const Copy copy) {
 
     // Where the light stands, unit, in the sense `ViewRequest::mLight` states it and the
     // trace takes it.
-    osg::Vec3f sun = mRequest.mLight.mDirection;
-    if (sun.length2() > 0.f) {
-        sun.normalize();
+    glm::vec3 sun = Convert::toGlm(mRequest.mLight.mDirection);
+    if (Common::length2(sun) > 0.f) {
+        Common::normalizeInPlace(sun);
     }
 
-    const osg::Vec4f& clear = mRequest.mClear;
+    const glm::vec4& clear = mRequest.mClear;
     return mHost.mRenderer.traceGuiTexture(
         texture, mSubject != nullptr ? mSubject->mSlot.get() : SceneSlot::world(), *camera,
         GuiTraceOptions{
-            .mClear = { clear.r(), clear.g(), clear.b(), clear.a() },
+            .mClear = { clear.r, clear.g, clear.b, clear.a },
             .mReadBack = copy == Copy::Kept,
             .mRayMask = mRequest.mRayMask,
             .mLamps = mRequest.mLamps,
             .mLight = PictureLight{ .mDirection = sun,
-                .mIrradiance = irradianceOf(mRequest.mLight.mDiffuse),
-                .mAmbient = irradianceOf(mRequest.mLight.mAmbient) },
+                .mIrradiance = irradianceOf(Convert::toGlm(mRequest.mLight.mDiffuse)),
+                .mAmbient = irradianceOf(Convert::toGlm(mRequest.mLight.mAmbient)) },
         }
     );
 }
@@ -234,15 +239,16 @@ bool OffscreenTrace::pick(float x, float y, osg::NodePath& hit) {
     // The trace's own rule, so a picture framed orthographically is picked along its parallel rays and
     // not fanned out from its eye: near plane to far, which a ray reaches at the distance its slant
     // from the forward stretches it to.
-    const Shaders::Ray ray = Shaders::rayAcross(camera->mEyes.mWorld, osg::Vec2f(x, y));
-    const osg::Vec3d from = (camera->mEye + osg::Vec3d(ray.mOffset)).fromOrigin();
-    osg::Vec3f forward = camera->mEyes.mWorld.mBasis.mForward;
-    forward.normalize();
-    const float slant = ray.mDirection * forward;
+    const Shaders::Ray ray = Shaders::rayAcross(camera->mEyes.mWorld, glm::vec2(x, y));
+    const glm::dvec3 from = (camera->mEye + glm::dvec3(ray.mOffset)).fromOrigin();
+    glm::vec3 forward = camera->mEyes.mWorld.mBasis.mForward;
+    Common::normalizeInPlace(forward);
+    const float slant = glm::dot(ray.mDirection, forward);
 
     osg::ref_ptr<osgUtil::LineSegmentIntersector> intersector = new osgUtil::LineSegmentIntersector(
-        osgUtil::Intersector::MODEL, from + osg::Vec3d(ray.mDirection * (mRequest.mFraming.mNear / slant)),
-        from + osg::Vec3d(ray.mDirection * (mRequest.mFraming.mFar / slant))
+        osgUtil::Intersector::MODEL,
+        Convert::toOsg(from + glm::dvec3(ray.mDirection * (mRequest.mFraming.mNear / slant))),
+        Convert::toOsg(from + glm::dvec3(ray.mDirection * (mRequest.mFraming.mFar / slant)))
     );
     intersector->setIntersectionLimit(osgUtil::LineSegmentIntersector::LIMIT_NEAREST);
 

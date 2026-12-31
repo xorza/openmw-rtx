@@ -3,9 +3,10 @@
 
 #include <gtest/gtest.h>
 
+#include <glm/vec3.hpp>
 #include <osg/Math>
-#include <osg/Vec3f>
 
+#include <components/common/math/math.hpp>
 #include <components/rtx/world/skylight.hpp>
 #include <components/sky/timeofday.hpp>
 
@@ -43,10 +44,10 @@ TEST(RtxSunDescentTest, theDiscFallsAtTheRateTheWeatherManagersArcWalksAt) {
 
     const auto elevationAt = [&times](float hour) {
         const float orbit = 1.0f - 2.0f * (hour - times.mNightEnd) / (times.mNightStart - times.mNightEnd);
-        osg::Vec3f position(400.0f * orbit, -75.0f, 0.0f);
-        position.z() = 400.0f - std::abs(position.x());
-        position.normalize();
-        return std::asin(position.z());
+        glm::vec3 position(400.0f * orbit, -75.0f, 0.0f);
+        position.z = 400.0f - std::abs(position.x);
+        Common::normalizeInPlace(position);
+        return std::asin(position.z);
     };
 
     constexpr float step = 0.01f;

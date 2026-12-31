@@ -31,7 +31,11 @@ Worker::~Worker() {
     }
 }
 
-void Worker::allowUpdate(Misc::FrameClock::time_point statsEpoch, std::uint32_t frameNumber, Misc::FrameStats& stats) {
+void Worker::allowUpdate(
+    Debug::FrameClock::time_point statsEpoch,
+    std::uint32_t frameNumber,
+    Debug::FrameStats& stats
+) {
     if (!mThread) {
         return;
     }
@@ -42,7 +46,11 @@ void Worker::allowUpdate(Misc::FrameClock::time_point statsEpoch, std::uint32_t 
     mCV.notify_one();
 }
 
-void Worker::finishUpdate(Misc::FrameClock::time_point statsEpoch, std::uint32_t frameNumber, Misc::FrameStats& stats) {
+void Worker::finishUpdate(
+    Debug::FrameClock::time_point statsEpoch,
+    std::uint32_t frameNumber,
+    Debug::FrameStats& stats
+) {
     if (mThread) {
         std::unique_lock<std::mutex> lk(mMutex);
         mCV.wait(lk, [&] { return !mUpdateRequest.has_value(); });
@@ -87,7 +95,7 @@ void Worker::join() {
     }
 }
 
-void Worker::update(Misc::FrameClock::time_point statsEpoch, std::uint32_t frameNumber, Misc::FrameStats& stats) {
+void Worker::update(Debug::FrameClock::time_point statsEpoch, std::uint32_t frameNumber, Debug::FrameStats& stats) {
     OMW::ScopedProfile<OMW::UserStatsType::Lua> profile(statsEpoch, frameNumber, stats);
 
     mManager.update();

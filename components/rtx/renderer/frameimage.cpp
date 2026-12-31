@@ -13,7 +13,7 @@
 #include <osg/GL>
 #include <osg/Vec2i>
 
-#include <components/misc/presentation.hpp>
+#include <components/framing/presentation.hpp>
 
 namespace Rtx {
 namespace {
@@ -94,9 +94,9 @@ osg::ref_ptr<osg::Image> frameImage(
 
     // **The middle of the frame at the asked aspect, averaged over the area each pixel covers**:
     // cut by the rule `MWRender::ScreenshotManager` cuts the rasterizer's thumbnail by
-    // (`Misc::cropToAspect`, in whole numbers where it works in double), and scaled. A pixel nearest
+    // (`Framing::cropToAspect`, in whole numbers where it works in double), and scaled. A pixel nearest
     // its centre sampled one texel in sixty of a 4K frame.
-    const Misc::Crop crop = Misc::cropToAspect(osg::Vec2i(wide, tall), osg::Vec2i(width, height));
+    const Framing::Crop crop = Framing::cropToAspect(osg::Vec2i(wide, tall), osg::Vec2i(width, height));
 
     // **A row at a time, in the order the frame lies in memory**: each row of the image sums the crop's rows that
     // row covers, each read along its length, into one row of sums the width of the image.

@@ -20,16 +20,16 @@
 #include <client/simple_string_dictionary.h>
 #include <util/misc/tri_state.h>
 
+#include <components/common/language/result.hpp>
+#include <components/crashcatcher/notes/crashnote.hpp>
 #include <components/debug/debuglog.hpp>
 #include <components/files/conversion.hpp>
-#include <components/misc/result.hpp>
 #include <components/platform/process.hpp>
 
 #include "crash.hpp"
 #include "crashhangwatch.hpp"
 #include "crashinstall.hpp"
 #include "crashmonitorarguments.hpp"
-#include "crashnote.hpp"
 #include "crashpadclientsystem.hpp"
 #include "crashpage.hpp"
 #include "crashsummary.hpp"

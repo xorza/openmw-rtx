@@ -5,8 +5,11 @@
 #include <iterator>
 #include <ostream>
 
+#include <glm/geometric.hpp>
+#include <glm/vec3.hpp>
 #include <osg/Quat>
 #include <osg/Vec3d>
+#include <osg/Vec3f>
 
 #include <apps/openmw/mwbase/environment.hpp>
 #include <apps/openmw/mwbase/mechanicsmanager.hpp>
@@ -23,9 +26,10 @@
 #include <apps/openmw/mwworld/datetimemanager.hpp>
 #include <apps/rtxtool/model/place.hpp>
 #include <apps/rtxtool/model/stopdescription.hpp>
-#include <components/debug/debugging.hpp>
+#include <components/convert/convert.hpp>
 #include <components/debug/debuglog.hpp>
 #include <components/settings/values.hpp>
+#include <components/startup/logging.hpp>
 
 namespace RtxTool {
 namespace {
@@ -34,11 +38,12 @@ constexpr float sReach = 20000.0f;
 
 constexpr std::size_t sOriginCount = 7;
 
-float lengthOf(const osg::Vec3f& from, const MWMechanics::PathFinder& path) {
+float lengthOf(const glm::vec3& from, const MWMechanics::PathFinder& path) {
     float length = 0.0f;
-    osg::Vec3f last = from;
-    for (const osg::Vec3f& point : path.getPath()) {
-        length += (point - last).length();
+    glm::vec3 last = from;
+    for (const osg::Vec3f& reached : path.getPath()) {
+        const glm::vec3 point = Convert::toGlm(reached);
+        length += glm::length(point - last);
         last = point;
     }
     return length;
@@ -61,10 +66,10 @@ std::optional<Walkers::Aimed> Walkers::aim() {
     if (!met.mHitObject.isEmpty() && met.mHitObject.getClass().isActor()) {
         return Aimed{ .mPlace = placeOf(met.mHitObject), .mActor = met.mHitObject };
     }
-    return Aimed{ .mPlace = met.mHitPos, .mActor = {} };
+    return Aimed{ .mPlace = Convert::toGlm(met.mHitPos), .mActor = {} };
 }
 
-void Walkers::stand(const WalkerSize size, const osg::Vec3f& place) {
+void Walkers::stand(const WalkerSize size, const glm::vec3& place) {
     std::optional<Walker>& walker = mWalkers[static_cast<std::size_t>(size)];
     if (walker.has_value()) {
         walker->remove();
@@ -80,7 +85,7 @@ void Walkers::stand(const WalkerSize size, const osg::Vec3f& place) {
     walker.emplace(who->mId, place);
 }
 
-void Walkers::send(const WalkerSize size, const osg::Vec3f& goal, const Place& standing) {
+void Walkers::send(const WalkerSize size, const glm::vec3& goal, const Place& standing) {
     std::optional<Walker>& walker = mWalkers[static_cast<std::size_t>(size)];
     if (!walker.has_value() || walker->get().isEmpty()) {
         // One not stood anywhere sets out from under the eye.
@@ -94,7 +99,7 @@ void Walkers::send(const WalkerSize size, const osg::Vec3f& goal, const Place& s
             Log(Debug::Warning) << "No walker sets out: there is no ground under the eye";
             return;
         }
-        stand(size, ground.mHitPos);
+        stand(size, Convert::toGlm(ground.mHitPos));
         if (!walker.has_value()) {
             return;
         }
@@ -174,13 +179,15 @@ void Walkers::step() {
         view.mWalkers.push_back(walker->getNumber());
         if (walker->isWalking()) {
             if (const std::optional<Walker::Ended> ended = walker->step(seconds); ended.has_value()) {
-                Debug::getRawStdout() << describeWalk(ended->mWalk, describeEnd(*ended)) << std::flush;
+                Startup::getRawStdout() << describeWalk(ended->mWalk, describeEnd(*ended)) << std::flush;
             }
         } else if (view.mMesh && aimed.has_value() && aimed->mActor != actor) {
-            const osg::Vec3f goal = aimed->mPlace;
-            MWMechanics::AiTravel plan(goal.x(), goal.y(), goal.z(), false);
-            plan.lookForPath(actor, goal);
-            view.mPlanned.push_back(MWRender::PlannedPath{ .mFrom = placeOf(actor), .mPath = plan.getPathFinder() });
+            const glm::vec3 goal = aimed->mPlace;
+            MWMechanics::AiTravel plan(goal.x, goal.y, goal.z, false);
+            plan.lookForPath(actor, Convert::toOsg(goal));
+            view.mPlanned.push_back(
+                MWRender::PlannedPath{ .mFrom = Convert::toOsg(placeOf(actor)), .mPath = plan.getPathFinder() }
+            );
         }
     }
 }
@@ -194,17 +201,17 @@ void Walkers::describe(std::string& title) {
 
     const MWWorld::Ptr chosen = view.mChosen.has_value() ? actorOf(*view.mChosen) : MWWorld::Ptr();
     if (!chosen.isEmpty()) {
-        const osg::Vec3f half = world.getHalfExtents(chosen);
+        const glm::vec3 half = Convert::toGlm(world.getHalfExtents(chosen));
         std::format_to(
             std::back_inserter(title), " - {} {:.0f}×{:.0f}×{:.0f}", chosen.getCellRef().getRefId().toString(),
-            2.0f * half.x(), 2.0f * half.y(), 2.0f * half.z()
+            2.0f * half.x, 2.0f * half.y, 2.0f * half.z
         );
-        const osg::Vec3f from = placeOf(chosen);
+        const glm::vec3 from = placeOf(chosen);
         const MWMechanics::PathFinder* path = pathOf(chosen);
         if (path == nullptr || path->getAnswer()->mArrived) {
             path = nullptr;
             for (const MWRender::PlannedPath& planned : view.mPlanned) {
-                if (planned.mFrom == from) {
+                if (planned.mFrom == Convert::toOsg(from)) {
                     path = &planned.mPath;
                 }
             }
@@ -221,7 +228,8 @@ void Walkers::describe(std::string& title) {
         std::array<std::uint32_t, sOriginCount> counts{};
         mActors.clear();
         MWBase::Environment::get().getMechanicsManager()->getActorsInRange(
-            placeOf(world.getPlayerPtr()), static_cast<float>(Settings::game().mActorsProcessingRange), mActors
+            Convert::toOsg(placeOf(world.getPlayerPtr())), static_cast<float>(Settings::game().mActorsProcessingRange),
+            mActors
         );
         for (const MWWorld::Ptr& actor : mActors) {
             if (const MWMechanics::PathFinder* const path = pathOf(actor);

@@ -4,7 +4,7 @@
 #include <string_view>
 
 #include <apps/openmw/mwrender/framesaside.hpp>
-#include <components/misc/cstringview.hpp>
+#include <components/common/language/cstringview.hpp>
 #include <components/rtx/renderer/framespend.hpp>
 #include <components/rtx/renderer/frametimehistogram.hpp>
 
@@ -37,7 +37,7 @@ public:
     /// `FrameTimer::addFrame` and `FrameTimer::writeTitle`.
     bool addToTitle(double frameMs) { return mTimer.addFrame(frameMs); }
 
-    Misc::CStringView writeTitle(std::string_view note) { return mTimer.writeTitle(note); }
+    CStringView writeTitle(std::string_view note) { return mTimer.writeTitle(note); }
 
     /// Ends the stretch, as a cut or a change of worldspace does, and starts the next.
     ///

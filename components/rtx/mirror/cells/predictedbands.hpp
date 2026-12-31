@@ -4,10 +4,10 @@
 #include <optional>
 #include <vector>
 
-#include <osg/Vec3f>
+#include <glm/vec3.hpp>
 
-#include <components/rtx/common/index.hpp>
-#include <components/rtx/containers/slots.hpp>
+#include <components/common/containers/rowindex.hpp>
+#include <components/common/containers/slots.hpp>
 
 namespace Rtx {
 /// **Where the game predicts the eye will stand**, a centre a band of cells the streamer stands hidden around: one
@@ -23,7 +23,7 @@ public:
     Slot open();
 
     /// The centre the slot's view was preloaded around. Any thread.
-    void place(Slot slot, const osg::Vec3f& centre);
+    void place(Slot slot, const glm::vec3& centre);
 
     /// No centre, for a view reset. Any thread.
     void clear(Slot slot);
@@ -32,16 +32,16 @@ public:
     void close(Slot slot);
 
     /// Appends every centre a slot holds, in the slots' order.
-    void collect(std::vector<osg::Vec3f>& into) const;
+    void collect(std::vector<glm::vec3>& into) const;
 
 private:
     /// `slot`'s centre, an open slot's.
-    std::optional<osg::Vec3f>& centreOf(Slot slot);
+    std::optional<glm::vec3>& centreOf(Slot slot);
 
     mutable std::mutex mMutex;
 
     /// One a slot ever opened, and the slots no view holds, each of no centre.
-    std::vector<std::optional<osg::Vec3f>> mCentres;
+    std::vector<std::optional<glm::vec3>> mCentres;
     SlotPool<Slot> mFree;
 };
 } // namespace Rtx

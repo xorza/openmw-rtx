@@ -3,8 +3,9 @@
 #include <array>
 #include <cstdint>
 
+#include <components/pixels/textureformat.hpp>
+
 #include "texturedata.hpp"
-#include "textureformat.hpp"
 
 namespace Rtx {
 /// How many textures of one format stand, and how many of those brought mips.
@@ -13,12 +14,12 @@ struct FormatCount {
     std::uint32_t mMipped = 0;
 };
 
-/// What the textures a scene stands turned out to be, one entry per `TextureFormat`, counted
+/// What the textures a scene stands turned out to be, one entry per `Pixels::TextureFormat`, counted
 /// by enumerator and named at the end, because naming one where it is met builds a
 /// `std::string` on the frame path. Its own struct because the unnamed format is the last one
 /// seen rather than a total.
 struct FormatCensus {
-    std::array<FormatCount, sTextureFormatCount> mMet{};
+    std::array<FormatCount, Pixels::sTextureFormatCount> mMet{};
 
     /// The pixel format the `Unnamed` count last stood for, or zero — the whole of what makes
     /// that count worth printing, because a format nothing names is a canary and the reader's
@@ -27,9 +28,9 @@ struct FormatCensus {
 
     /// Counts a texture of `format`, and whether it brought mips.
     /// @param pixelFormat the image's own, which `mUnnamed` keeps for an unnamed format.
-    void count(TextureFormat format, bool mipped, std::uint32_t pixelFormat);
+    void count(Pixels::TextureFormat format, bool mipped, std::uint32_t pixelFormat);
 
     /// Takes back what `count` added for the same format and mips.
-    void discount(TextureFormat format, bool mipped);
+    void discount(Pixels::TextureFormat format, bool mipped);
 };
 } // namespace Rtx

@@ -12,9 +12,10 @@
 #include <osg/ref_ptr>
 
 #include <apps/components_tests/rtx/support/graph.hpp>
-#include <components/rtx/common/index.hpp>
+#include <components/common/containers/rowindex.hpp>
+#include <components/pixels/textureformat.hpp>
+#include <components/rtx/base/index.hpp>
 #include <components/rtx/image/formatcensus.hpp>
-#include <components/rtx/image/textureformat.hpp>
 #include <components/rtx/mirror/reading/extractionstats.hpp>
 #include <components/rtx/preprocess/passkit/contentpass.hpp>
 #include <components/rtx/preprocess/passkit/contentstats.hpp>
@@ -38,7 +39,7 @@ TEST_F(RtxSceneExtractorTest, anUndescribedSurfaceIsCountedRatherThanGuessedAt) 
     EXPECT_EQ(stats.mUndescribedSurfaces, 1u);
     EXPECT_EQ(stats.mInstances, 1u) << "the geometry is still placed; only its shading is unknown";
     ASSERT_EQ(mScene.materials().getRows().size(), 1u);
-    EXPECT_EQ(mScene.materials().getRows()[MaterialIndex(0)].mDiffuse, Rtx::sNoRow);
+    EXPECT_EQ(mScene.materials().getRows()[MaterialIndex(0)].mDiffuse, sNoRow);
 }
 
 /// A walk computes from the content through the extractor's own preprocessor: a quad met
@@ -85,12 +86,12 @@ TEST_F(RtxSceneExtractorTest, texturesAreCountedByFormatAndByWhetherTheyBroughtM
     mExtractor.retire();
 
     const FormatCensus& census = mScene.textures().getFormats();
-    const FormatCount& blocks = census.mMet[static_cast<std::size_t>(TextureFormat::Bc1RgbaSrgb)];
+    const FormatCount& blocks = census.mMet[static_cast<std::size_t>(Pixels::TextureFormat::Bc1RgbaSrgb)];
     EXPECT_EQ(blocks.mMet, 2u);
     EXPECT_EQ(blocks.mMipped, 1u) << "one of the two brought a chain";
-    EXPECT_EQ(census.mMet[static_cast<std::size_t>(TextureFormat::Unnamed)].mMet, 0u);
+    EXPECT_EQ(census.mMet[static_cast<std::size_t>(Pixels::TextureFormat::Unnamed)].mMet, 0u);
     for (const TextureRow& row : mScene.textures().getRows()) {
-        EXPECT_EQ(std::get<FileTexture>(row.mSource).mFormat, TextureFormat::Bc1RgbaSrgb)
+        EXPECT_EQ(std::get<FileTexture>(row.mSource).mFormat, Pixels::TextureFormat::Bc1RgbaSrgb)
             << pathOf(row) << ": the row and the census disagree";
     }
 

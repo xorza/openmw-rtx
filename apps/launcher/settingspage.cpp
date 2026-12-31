@@ -13,7 +13,7 @@
 
 #include <apps/launcher/utils/openalutil.hpp>
 #include <components/config/gamesettings.hpp>
-#include <components/files/qtconversion.hpp>
+#include <components/qtutil/filepath.hpp>
 #include <components/settings/values.hpp>
 
 namespace {
@@ -332,7 +332,7 @@ void Launcher::SettingsPage::populateLoadedConfigs() {
     configsList->clear();
 
     for (const auto& path : mCfgMgr.getActiveConfigPaths()) {
-        QString configPath = QDir(Files::pathToQString(path)).absolutePath();
+        QString configPath = QDir(QtUtil::pathToQString(path)).absolutePath();
         QString toolTipText;
 
         bool isMainUserConfig = path == mCfgMgr.getUserConfigPath();
@@ -359,7 +359,7 @@ void Launcher::SettingsPage::populateLoadedConfigs() {
         } else {
             Config::SettingValue configSetting;
             for (const auto& v : mGameSettings.values(QString("config"))) {
-                if (Files::pathFromQString(v.value) == path) {
+                if (QtUtil::pathFromQString(v.value) == path) {
                     configSetting = v;
                     break;
                 }
@@ -398,7 +398,7 @@ void Launcher::SettingsPage::populateLoadedConfigs() {
                 auto* fileItem = new QTreeWidgetItem(configItem);
                 fileItem->setText(0, fileType.name);
 
-                QUrl url = QUrl::fromLocalFile(Files::pathToQString(path / fileType.name));
+                QUrl url = QUrl::fromLocalFile(QtUtil::pathToQString(path / fileType.name));
 
                 fileItem->setData(0, Role_ThisFile, url);
                 fileItem->setData(0, fileType.itemDataRole, url);

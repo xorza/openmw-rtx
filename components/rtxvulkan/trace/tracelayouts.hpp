@@ -2,7 +2,7 @@
 
 #include <cstdint>
 
-namespace Rtx {
+namespace RtxVulkan {
 class PipelineLayout;
 
 /// Which of the trace's layouts a push is made against, and so which bind point it stands at.
@@ -26,4 +26,4 @@ struct TraceLayouts {
     /// `Shaders::PuffConstants`.
     const PipelineLayout& mComposite;
 };
-} // namespace Rtx
+} // namespace RtxVulkan

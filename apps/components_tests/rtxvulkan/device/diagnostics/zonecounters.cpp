@@ -8,7 +8,7 @@
 #include <components/rtx/renderer/framereport.hpp>
 #include <components/rtxvulkan/device/diagnostics/zonecounters.hpp>
 
-namespace Rtx {
+namespace RtxVulkan {
 namespace {
 /// **Each counter in the driver's order that a zone can read and that still shares the one pass.** Of six, the
 /// fourth cannot share a pass with the third and the fifth takes two alone, so 0, 1, 2 and 5 are read; with
@@ -30,12 +30,12 @@ TEST(RtxZoneCountersTest, theCountersReadAreTheOnesThatShareOnePass) {
     EXPECT_EQ(chosen, (std::vector<std::uint32_t>{ 0, 2, 5 })) << "a counter scoped to a command buffer";
 
     ZoneCounters::pickOnePass(20, every, [](std::span<const std::uint32_t>) { return 1u; }, chosen);
-    ASSERT_EQ(chosen.size(), sMaxZoneCounters);
+    ASSERT_EQ(chosen.size(), Rtx::sMaxZoneCounters);
     EXPECT_EQ(chosen.front(), 0u);
-    EXPECT_EQ(chosen.back(), sMaxZoneCounters - 1);
+    EXPECT_EQ(chosen.back(), Rtx::sMaxZoneCounters - 1);
 
     ZoneCounters::pickOnePass(0, every, passesOf, chosen);
     EXPECT_TRUE(chosen.empty()) << "a driver that offers none reads none";
 }
 } // namespace
-} // namespace Rtx
+} // namespace RtxVulkan

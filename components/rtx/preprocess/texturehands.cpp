@@ -9,11 +9,11 @@
 #include <variant>
 
 #include <components/contentstore/store.hpp>
+#include <components/pixels/textureformat.hpp>
 #include <components/platform/thread.hpp>
 #include <components/resource/imageheader.hpp>
 #include <components/rtx/image/imagedescription.hpp>
 #include <components/rtx/image/madelayout.hpp>
-#include <components/rtx/image/textureformat.hpp>
 #include <components/rtx/preprocess/passkit/texelreads.hpp>
 #include <components/rtx/preprocess/texture/chainpass.hpp>
 #include <components/rtx/preprocess/texture/conversionpass.hpp>
@@ -59,7 +59,7 @@ private:
 
 /// What a file's own texels are handed over as, from its header alone.
 struct FilePlan {
-    TextureFormat mFormat{};
+    Pixels::TextureFormat mFormat{};
     std::uint32_t mLevels = 0;
 
     /// What they are laid in, or nought where they are uploaded as the file holds them.
@@ -71,7 +71,7 @@ Result<FilePlan, std::string> planFile(const osg::Image& file, const TextureEnco
     if (Result<void, std::string> uploadable = checkUploadable(file, encoding); !uploadable.isOk()) {
         return Err{ std::move(uploadable).error() };
     }
-    const TextureFormat format = readFormat(file, encoding);
+    const Pixels::TextureFormat format = readFormat(file, transferOf(encoding));
     return FilePlan{
         .mFormat = format, .mLevels = std::max(levelCountOf(file), 1u), .mLaidBytes = laidBytes(file, format)
     };
@@ -247,7 +247,7 @@ ContentStats TextureHands::takeStats() {
 }
 
 std::size_t TextureHands::getScratchBytes() {
-    // Until no hand is in a turn, its letting go among it (`Misc::Monitor::serve`'s `idle`).
+    // Until no hand is in a turn, its letting go among it (`Threads::Monitor::serve`'s `idle`).
     mMonitor.await([] { return false; });
     assert(isIdle() && "a hand's scratch asked while it works");
     std::size_t bytes = 0;
@@ -313,7 +313,8 @@ FeedOutcome TextureHands::make(Hand& hand, const FeedRequest& request, PoolCredi
         // **A slot whose texels the trace cannot read as the file holds them stands only as made**: a normal map
         // of two channels (`decodeNormal`) and a classic `_spec`, whose chain was not made.
         if (encoding == TextureEncoding::ConvertedSpecular
-            || (encoding == TextureEncoding::Normal && readFormat(file, encoding) == TextureFormat::Bc5Unorm)) {
+            || (encoding == TextureEncoding::Normal
+                && readFormat(file, transferOf(encoding)) == Pixels::TextureFormat::Bc5Unorm)) {
             if (unadmitted) {
                 return FeedDeferred{};
             }

@@ -4,7 +4,7 @@
 
 #include <gtest/gtest.h>
 
-#include <components/rtx/image/textureformat.hpp>
+#include <components/pixels/textureformat.hpp>
 #include <components/rtx/renderer/memoryprices.hpp>
 #include <components/rtx/renderer/nullrenderer.hpp>
 #include <components/rtx/renderer/rendereroptions.hpp>
@@ -16,11 +16,11 @@ namespace {
 /// 16 + 4 + 1 texels, 84 bytes; a single texel is one block, or four bytes. The levels are the side's
 /// halvings and itself.
 TEST(RtxMemoryPricesTest, aChainsTexelsAreEveryLevelsDownToOneTexel) {
-    EXPECT_EQ(chainTexelBytes(TextureFormat::Bc1RgbaSrgb, 8), 56u);
-    EXPECT_EQ(chainTexelBytes(TextureFormat::Bc3Srgb, 8), 112u);
-    EXPECT_EQ(chainTexelBytes(TextureFormat::Rgba8Srgb, 4), 84u);
-    EXPECT_EQ(chainTexelBytes(TextureFormat::Bc1RgbaSrgb, 1), 8u);
-    EXPECT_EQ(chainTexelBytes(TextureFormat::Rgba8Srgb, 1), 4u);
+    EXPECT_EQ(chainTexelBytes(Pixels::TextureFormat::Bc1RgbaSrgb, 8), 56u);
+    EXPECT_EQ(chainTexelBytes(Pixels::TextureFormat::Bc3Srgb, 8), 112u);
+    EXPECT_EQ(chainTexelBytes(Pixels::TextureFormat::Rgba8Srgb, 4), 84u);
+    EXPECT_EQ(chainTexelBytes(Pixels::TextureFormat::Bc1RgbaSrgb, 1), 8u);
+    EXPECT_EQ(chainTexelBytes(Pixels::TextureFormat::Rgba8Srgb, 1), 4u);
 
     EXPECT_EQ(chainLevels(1), 1u);
     EXPECT_EQ(chainLevels(2), 2u);
@@ -37,7 +37,7 @@ TEST(RtxMemoryPricesTest, theReportIsALineAPrice) {
     prices.mStructureKinds = 0b10;
     prices.mAllocationsMost = 4096;
     prices.mGranularity = 1024;
-    prices.mTextures = { TexturePrice{ .mFormat = TextureFormat::Bc1RgbaSrgb,
+    prices.mTextures = { TexturePrice{ .mFormat = Pixels::TextureFormat::Bc1RgbaSrgb,
         .mSide = 64,
         .mLevels = 7,
         .mTexelBytes = 2768,
@@ -46,7 +46,7 @@ TEST(RtxMemoryPricesTest, theReportIsALineAPrice) {
         .mKinds = 0b11 } };
     prices.mStructures = { StructurePrice{ .mTriangles = 1024, .mBytes = 65536, .mScratchBytes = 4096 } };
 
-    const std::string name(nameOf(TextureFormat::Bc1RgbaSrgb));
+    const std::string name(nameOf(Pixels::TextureFormat::Bc1RgbaSrgb));
     EXPECT_EQ(describe(prices),
                 "kinds of memory\n"
                 "   0  heap 1, 65536 MiB, mapped by the host\n"

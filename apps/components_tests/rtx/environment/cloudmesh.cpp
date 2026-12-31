@@ -6,6 +6,9 @@
 
 #include <gtest/gtest.h>
 
+#include <glm/geometric.hpp>
+#include <glm/vec2.hpp>
+#include <glm/vec3.hpp>
 #include <osg/Array>
 #include <osg/Geometry>
 #include <osg/Group>
@@ -17,7 +20,9 @@
 #include <osg/ref_ptr>
 
 #include <apps/components_tests/rtx/support/emptyscenes.hpp>
-#include <components/misc/result.hpp>
+#include <components/common/language/result.hpp>
+#include <components/common/math/math.hpp>
+#include <components/convert/convert.hpp>
 #include <components/rtx/environment/cloudmesh.hpp>
 #include <components/rtx/shaders/look.h>
 #include <components/rtx/world/cloudshell.hpp>
@@ -44,7 +49,7 @@ osg::ref_ptr<osg::Geometry> makeLayer(
     float curvature = sCurvature,
     float tile = sTile,
     float handedness = -1.0f,
-    const osg::Vec2f& origin = osg::Vec2f(),
+    const glm::vec2& origin = glm::vec2(),
     std::int32_t perRing = 16
 ) {
     osg::ref_ptr<osg::Vec3Array> vertices = new osg::Vec3Array;
@@ -52,10 +57,10 @@ osg::ref_ptr<osg::Geometry> makeLayer(
 
     const auto put = [&](float radius, std::int32_t step) {
         const float turn = 2.0f * osg::PIf * static_cast<float>(step) / static_cast<float>(perRing);
-        const osg::Vec2f at(radius * std::cos(turn), radius * std::sin(turn));
+        const glm::vec2 at(radius * std::cos(turn), radius * std::sin(turn));
 
-        vertices->push_back(osg::Vec3f(at.x(), at.y(), height - curvature * radius * radius));
-        coords->push_back(origin + osg::Vec2f(at.x() / tile, handedness * at.y() / tile));
+        vertices->push_back(osg::Vec3f(at.x, at.y, height - curvature * radius * radius));
+        coords->push_back(Convert::toOsg(origin + glm::vec2(at.x / tile, handedness * at.y / tile)));
     };
 
     put(200.0f, 0);
@@ -78,7 +83,7 @@ osg::ref_ptr<osg::Geometry> makeLayer(
 
 /// How much deck the shader draws at a crossing radius. `cloudDeck` in `sky.glsl`.
 float fadesTo(const CloudShell& shell, float reach) {
-    if (reach >= shell.mRings.z()) {
+    if (reach >= shell.mRings.z) {
         return 0.0f;
     }
 
@@ -86,24 +91,24 @@ float fadesTo(const CloudShell& shell, float reach) {
         return from + (to - from) * (at / std::max(over, 1.0e-6f));
     };
 
-    if (reach <= shell.mRings.x()) {
+    if (reach <= shell.mRings.x) {
         return 1.0f;
     }
 
-    if (reach <= shell.mRings.y()) {
-        return ramp(1.0f, Shaders::CLOUD_RING_ALPHA, reach - shell.mRings.x(), shell.mRings.y() - shell.mRings.x());
+    if (reach <= shell.mRings.y) {
+        return ramp(1.0f, Shaders::CLOUD_RING_ALPHA, reach - shell.mRings.x, shell.mRings.y - shell.mRings.x);
     }
 
-    return ramp(Shaders::CLOUD_RING_ALPHA, 0.0f, reach - shell.mRings.y(), shell.mRings.z() - shell.mRings.y());
+    return ramp(Shaders::CLOUD_RING_ALPHA, 0.0f, reach - shell.mRings.y, shell.mRings.z - shell.mRings.y);
 }
 
 /// Where the shader puts a direction, in sheet coordinates. `cloudDeck` in `sky.glsl`, without
 /// the storm's turn and the scroll.
-osg::Vec2f landsAt(const CloudShell& shell, const osg::Vec3f& direction) {
-    const osg::Vec2f plane(direction.x() / direction.z(), direction.y() / direction.z());
-    const float fallen = 2.0f / (1.0f + std::sqrt(1.0f + 4.0f * shell.mCurvature * (plane * plane)));
+glm::vec2 landsAt(const CloudShell& shell, const glm::vec3& direction) {
+    const glm::vec2 plane(direction.x / direction.z, direction.y / direction.z);
+    const float fallen = 2.0f / (1.0f + std::sqrt(1.0f + 4.0f * shell.mCurvature * glm::dot(plane, plane)));
 
-    return osg::Vec2f(plane.x() * shell.mTiles.x(), plane.y() * shell.mTiles.y()) * fallen;
+    return glm::vec2(plane.x * shell.mTiles.x, plane.y * shell.mTiles.y) * fallen;
 }
 
 /// The two numbers are what the mesh says, and both of them are ratios.
@@ -113,17 +118,17 @@ osg::Vec2f landsAt(const CloudShell& shell, const osg::Vec3f& direction) {
 TEST(RtxCloudShellTest, aLayerIsAHeightInTilesAndACurvature) {
     const CloudShell shell = readCloudShell(*makeLayer());
 
-    EXPECT_NEAR(shell.mTiles.x(), 0.75f, 1.0e-4f);
-    EXPECT_NEAR(shell.mTiles.y(), -0.75f, 1.0e-4f) << "the sheet was read the wrong way up";
+    EXPECT_NEAR(shell.mTiles.x, 0.75f, 1.0e-4f);
+    EXPECT_NEAR(shell.mTiles.y, -0.75f, 1.0e-4f) << "the sheet was read the wrong way up";
     EXPECT_NEAR(shell.mCurvature, 0.06f, 1.0e-5f);
 
     // Laid the other way up, which is a sheet a replaced mesh may hand over.
     const CloudShell mirrored = readCloudShell(*makeLayer(sHeight, sCurvature, sTile, /*handedness=*/1.0f));
-    EXPECT_NEAR(mirrored.mTiles.y(), 0.75f, 1.0e-4f);
+    EXPECT_NEAR(mirrored.mTiles.y, 0.75f, 1.0e-4f);
 
     // And where in the sheet the mesh happened to start is not part of either number.
-    const CloudShell shifted = readCloudShell(*makeLayer(sHeight, sCurvature, sTile, -1.0f, osg::Vec2f(2.5f, -1.5f)));
-    EXPECT_NEAR(shifted.mTiles.x(), 0.75f, 1.0e-4f);
+    const CloudShell shifted = readCloudShell(*makeLayer(sHeight, sCurvature, sTile, -1.0f, glm::vec2(2.5f, -1.5f)));
+    EXPECT_NEAR(shifted.mTiles.x, 0.75f, 1.0e-4f);
     EXPECT_NEAR(shifted.mCurvature, 0.06f, 1.0e-5f);
 }
 
@@ -138,19 +143,21 @@ TEST(RtxCloudShellTest, aRayLandsWhereTheMeshPinsTheSheet) {
     osg::ref_ptr<osg::Geometry> layer = makeLayer();
     const CloudShell shell = readCloudShell(*layer);
 
-    const auto& vertices = *static_cast<const osg::Vec3Array*>(layer->getVertexArray());
-    const auto& coords = *static_cast<const osg::Vec2Array*>(layer->getTexCoordArray(0));
+    const std::span<const glm::vec3> vertices
+        = Convert::asGlm(static_cast<const osg::Vec3Array*>(layer->getVertexArray())->asVector());
+    const std::span<const glm::vec2> coords
+        = Convert::asGlm(static_cast<const osg::Vec2Array*>(layer->getTexCoordArray(0))->asVector());
 
     float furthest = 0.0f;
     for (std::size_t i = 0; i < vertices.size(); ++i) {
-        osg::Vec3f direction = vertices[i];
-        direction.normalize();
+        glm::vec3 direction = vertices[i];
+        Common::normalizeInPlace(direction);
 
-        const osg::Vec2f landed = landsAt(shell, direction);
-        EXPECT_NEAR(landed.x(), coords[i].x(), 1.0e-3f) << "vertex " << i;
-        EXPECT_NEAR(landed.y(), coords[i].y(), 1.0e-3f) << "vertex " << i;
+        const glm::vec2 landed = landsAt(shell, direction);
+        EXPECT_NEAR(landed.x, coords[i].x, 1.0e-3f) << "vertex " << i;
+        EXPECT_NEAR(landed.y, coords[i].y, 1.0e-3f) << "vertex " << i;
 
-        furthest = std::max(furthest, coords[i].length());
+        furthest = std::max(furthest, glm::length(coords[i]));
     }
 
     // The outermost ring is 800 units out on a 400-unit tile, and every ring is somewhere the
@@ -168,9 +175,9 @@ TEST(RtxCloudShellTest, aRayLandsWhereTheMeshPinsTheSheet) {
 TEST(RtxCloudShellTest, theDeckEndsWhereTheEnginesOwnAlphaEndsIt) {
     const CloudShell shell = readCloudShell(*makeLayer());
 
-    EXPECT_NEAR(shell.mRings.x(), 1.0f, 1.0e-4f);
-    EXPECT_NEAR(shell.mRings.y(), 1.5f, 1.0e-4f);
-    EXPECT_NEAR(shell.mRings.z(), 2.0f, 1.0e-4f);
+    EXPECT_NEAR(shell.mRings.x, 1.0f, 1.0e-4f);
+    EXPECT_NEAR(shell.mRings.y, 1.5f, 1.0e-4f);
+    EXPECT_NEAR(shell.mRings.z, 2.0f, 1.0e-4f);
 
     EXPECT_EQ(fadesTo(shell, 0.0f), 1.0f) << "straight up";
     EXPECT_EQ(fadesTo(shell, 1.0f), 1.0f) << "and out to the last whole ring";
@@ -200,10 +207,10 @@ TEST(RtxCloudShellTest, theDeckEndsWhereTheEnginesOwnAlphaEndsIt) {
 /// own rim at full strength and stops, because a band nobody painted reaches no further than the
 /// one inside it.
 TEST(RtxCloudShellTest, aMeshTheRuleDoesNotReachIsDeckToItsRim) {
-    const CloudShell shell = readCloudShell(*makeLayer(sHeight, sCurvature, sTile, -1.0f, osg::Vec2f(), /*perRing=*/8));
-    EXPECT_NEAR(shell.mRings.x(), 2.0f, 1.0e-4f);
-    EXPECT_EQ(shell.mRings.x(), shell.mRings.y());
-    EXPECT_EQ(shell.mRings.y(), shell.mRings.z());
+    const CloudShell shell = readCloudShell(*makeLayer(sHeight, sCurvature, sTile, -1.0f, glm::vec2(), /*perRing=*/8));
+    EXPECT_NEAR(shell.mRings.x, 2.0f, 1.0e-4f);
+    EXPECT_EQ(shell.mRings.x, shell.mRings.y);
+    EXPECT_EQ(shell.mRings.y, shell.mRings.z);
 
     EXPECT_EQ(fadesTo(shell, 1.9f), 1.0f);
     EXPECT_EQ(fadesTo(shell, 2.0f), 0.0f);
@@ -221,7 +228,7 @@ TEST(RtxCloudShellTest, theTransformOverAMeshIsPartOfWhereItHangs) {
 
     // 285 over the same 400-unit tile, and the curvature it stands against comes down with it.
     const CloudShell dropped = readCloudShell(*lowered);
-    EXPECT_NEAR(dropped.mTiles.x(), 0.7125f, 1.0e-4f);
+    EXPECT_NEAR(dropped.mTiles.x, 0.7125f, 1.0e-4f);
     EXPECT_NEAR(dropped.mCurvature, 0.057f, 1.0e-5f);
 
     osg::ref_ptr<osg::MatrixTransform> enlarged = new osg::MatrixTransform;
@@ -229,7 +236,7 @@ TEST(RtxCloudShellTest, theTransformOverAMeshIsPartOfWhereItHangs) {
     enlarged->addChild(makeLayer());
 
     const CloudShell doubled = readCloudShell(*enlarged);
-    EXPECT_NEAR(doubled.mTiles.x(), 0.75f, 1.0e-4f) << "the scale the mesh was modelled at got in";
+    EXPECT_NEAR(doubled.mTiles.x, 0.75f, 1.0e-4f) << "the scale the mesh was modelled at got in";
     EXPECT_NEAR(doubled.mCurvature, 0.06f, 1.0e-5f);
 }
 
@@ -237,15 +244,15 @@ TEST(RtxCloudShellTest, theTransformOverAMeshIsPartOfWhereItHangs) {
 TEST(RtxCloudShellTest, aFlatSheetIsTheSameLayerWithNoCurve) {
     const CloudShell flat = readCloudShell(*makeLayer(sHeight, /*curvature=*/0.0f));
 
-    EXPECT_NEAR(flat.mTiles.x(), 0.75f, 1.0e-4f);
+    EXPECT_NEAR(flat.mTiles.x, 0.75f, 1.0e-4f);
     EXPECT_EQ(flat.mCurvature, 0.0f);
 
     // Straight up it makes no difference at all, and lower down it is the whole difference. At
     // forty-five degrees the plane lands at 0.75 and the layer at `0.75 · 2 / (1 + sqrt(1.24))`,
     // which is 0.7097; by fifteen degrees, where `t` is 3.732, the two are 2.799 against 1.815.
-    const osg::Vec3f slanted(std::sqrt(0.5f), 0.0f, std::sqrt(0.5f));
-    EXPECT_NEAR(landsAt(flat, slanted).x(), 0.75f, 1.0e-4f);
-    EXPECT_NEAR(landsAt(readCloudShell(*makeLayer()), slanted).x(), 0.70970f, 1.0e-4f);
+    const glm::vec3 slanted(std::sqrt(0.5f), 0.0f, std::sqrt(0.5f));
+    EXPECT_NEAR(landsAt(flat, slanted).x, 0.75f, 1.0e-4f);
+    EXPECT_NEAR(landsAt(readCloudShell(*makeLayer()), slanted).x, 0.70970f, 1.0e-4f);
 
     // A mesh that rises as it recedes is not a layer over anything, and is taken as the flat one.
     const CloudShell domed = readCloudShell(*makeLayer(sHeight, /*curvature=*/-0.0002f));
@@ -255,12 +262,12 @@ TEST(RtxCloudShellTest, aFlatSheetIsTheSameLayerWithNoCurve) {
 /// A mesh with nothing in it hangs nothing, rather than dividing by what it did not say.
 TEST(RtxCloudShellTest, aMeshThatSaysNothingHangsNoLayer) {
     const osg::ref_ptr<osg::Group> empty = new osg::Group;
-    EXPECT_EQ(readCloudShell(*empty).mTiles, osg::Vec2f());
+    EXPECT_EQ(readCloudShell(*empty).mTiles, glm::vec2());
 
     osg::ref_ptr<osg::Geometry> bare = new osg::Geometry;
     bare->setVertexArray(new osg::Vec3Array);
     bare->setTexCoordArray(0, new osg::Vec2Array);
-    EXPECT_EQ(readCloudShell(*bare).mTiles, osg::Vec2f());
+    EXPECT_EQ(readCloudShell(*bare).mTiles, glm::vec2());
 
     // One ring at one radius: every vertex agrees about the height, so there is no curvature to
     // read and the fit would divide by their agreement.
@@ -275,7 +282,7 @@ TEST(RtxCloudShellTest, aMeshThatSaysNothingHangsNoLayer) {
     osg::ref_ptr<osg::Geometry> flat = new osg::Geometry;
     flat->setVertexArray(ring);
     flat->setTexCoordArray(0, coords);
-    EXPECT_EQ(readCloudShell(*flat).mTiles, osg::Vec2f());
+    EXPECT_EQ(readCloudShell(*flat).mTiles, glm::vec2());
 }
 
 /// A mesh the archives do not hold is a gap in the content, and it is refused rather than

@@ -40,24 +40,24 @@
 #include <apps/rtxtool/model/placereport.hpp>
 #include <apps/rtxtool/model/premises.hpp>
 #include <apps/rtxtool/model/runrecord.hpp>
+#include <components/common/language/result.hpp>
+#include <components/common/time/clock.hpp>
 #include <components/crashcatcher/crash.hpp>
 #include <components/debug/debuglog.hpp>
 #include <components/files/conversion.hpp>
-#include <components/misc/result.hpp>
 #include <components/nav/navigator/navigator.hpp>
 #include <components/platform/heap.hpp>
 #include <components/platform/memory.hpp>
 #include <components/platform/process.hpp>
 #include <components/resource/memoryarbiter.hpp>
 #include <components/resource/resourcesystem.hpp>
-#include <components/rtx/common/clock.hpp>
-#include <components/rtx/options/frameextents.hpp>
+#include <components/rtx/base/frameextents.hpp>
 #include <components/rtx/renderer/framereport.hpp>
 #include <components/rtx/renderer/framespend.hpp>
 #include <components/rtx/renderer/renderer.hpp>
 #include <components/rtx/renderer/sceneuploader.hpp>
 #include <components/rtx/residency/residency.hpp>
-#include <components/rtx/world/weather.hpp>
+#include <components/sky/weather.hpp>
 
 #include "checks.hpp"
 #include "stager.hpp"
@@ -505,8 +505,8 @@ BenchPlace Measurer::finish(
     // at its closing hour under its opening sky.
     const MWBase::World& world = *MWBase::Environment::get().getWorld();
     place.mHour = world.getTimeStamp().getHour();
-    const std::optional<Rtx::Weather> weather = Rtx::weatherOfScriptId(world.getCurrentWeatherScriptId());
-    place.mWeather = weather.has_value() ? Rtx::nameOf(*weather) : std::string_view();
+    const std::optional<Sky::Weather> weather = Sky::weatherOfScriptId(world.getCurrentWeatherScriptId());
+    place.mWeather = weather.has_value() ? Sky::nameOf(*weather) : std::string_view();
     place.mFrames = mProgress.mSamples.size();
     place.mWallSeconds = mProgress.mWallMs / 1000.0;
     for (std::size_t at = 0; at < Rtx::sTimingCount; ++at) {
@@ -541,7 +541,7 @@ BenchPlace Measurer::finish(
         .mDevice = renderer.getTraffic(),
         .mStore = report.mWalked.mStore,
         .mCaches = caches.mAsked };
-    place.mSampleMs = Rtx::since(sampling, std::chrono::steady_clock::now());
+    place.mSampleMs = Common::millisecondsOf(std::chrono::steady_clock::now() - sampling);
     place.mGpu.assign(zones.begin(), zones.end());
     place.mCounterNames.assign(mProgress.mGpu.counterNames().begin(), mProgress.mGpu.counterNames().end());
 

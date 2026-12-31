@@ -10,21 +10,23 @@
 
 #include <gtest/gtest.h>
 
+#include <glm/geometric.hpp>
+#include <glm/vec3.hpp>
 #include <osg/Math>
-#include <osg/Vec3f>
 
 #include <apps/openmw/mwrender/rtx/run/runsetup.hpp>
 #include <apps/rtxtool/model/benchrun.hpp>
 #include <apps/rtxtool/model/camerapath.hpp>
 #include <apps/rtxtool/model/cameratrack.hpp>
 #include <apps/rtxtool/model/placereport.hpp>
-#include <components/misc/result.hpp>
-#include <components/misc/worldposition.hpp>
+#include <components/common/language/result.hpp>
+#include <components/measures/worldposition.hpp>
 #include <components/rtx/frame/reconstruction.hpp>
 #include <components/rtx/frame/renderprofile.hpp>
-#include <components/rtx/options/upscale.hpp>
+#include <components/rtx/frame/upscaledframe.hpp>
 #include <components/rtx/renderer/framereport.hpp>
-#include <components/rtx/world/weather.hpp>
+#include <components/sky/weather.hpp>
+#include <components/upscaling/upscaling.hpp>
 
 namespace RtxTool {
 namespace {
@@ -52,25 +54,25 @@ TEST(RtxBenchRunTest, aPairOfIntegersIsAnExteriorAndAnythingElseAnInteriorsName)
 
 /// The rotation a stand hands the game's body, in the game's own angles.
 TEST(RtxBenchRunTest, aStandsRotationIsTheBodysYawClockwiseFromNorthAndPitchNegativeUp) {
-    const Misc::WorldPosition eye(10.0, 20.0, 30.0);
+    const Measures::WorldPosition eye(10.0, 20.0, 30.0);
 
-    const Stand north{ .mEye = eye, .mLook = eye + osg::Vec3d(0.0, 100.0, 0.0) };
-    EXPECT_EQ(north.getRotation(), osg::Vec3f(0.0f, 0.0f, 0.0f));
+    const Stand north{ .mEye = eye, .mLook = eye + glm::dvec3(0.0, 100.0, 0.0) };
+    EXPECT_EQ(north.getRotation(), glm::vec3(0.0f, 0.0f, 0.0f));
 
-    const Stand east{ .mEye = eye, .mLook = eye + osg::Vec3d(100.0, 0.0, 0.0) };
-    EXPECT_NEAR(east.getRotation().z(), osg::PI_2, 1e-6);
-    EXPECT_NEAR(east.getRotation().x(), 0.0f, 1e-6f);
+    const Stand east{ .mEye = eye, .mLook = eye + glm::dvec3(100.0, 0.0, 0.0) };
+    EXPECT_NEAR(east.getRotation().z, osg::PI_2, 1e-6);
+    EXPECT_NEAR(east.getRotation().x, 0.0f, 1e-6f);
 
-    const Stand up{ .mEye = eye, .mLook = eye + osg::Vec3d(0.0, 0.0, 100.0) };
-    EXPECT_NEAR(up.getRotation().x(), -osg::PI_2, 1e-6);
+    const Stand up{ .mEye = eye, .mLook = eye + glm::dvec3(0.0, 0.0, 100.0) };
+    EXPECT_NEAR(up.getRotation().x, -osg::PI_2, 1e-6);
 
     // A stand with no look faces north, as `getLook` says.
     Stand bare{ .mEye = eye };
-    EXPECT_EQ(bare.getRotation(), osg::Vec3f(0.0f, 0.0f, 0.0f));
+    EXPECT_EQ(bare.getRotation(), glm::vec3(0.0f, 0.0f, 0.0f));
 
     // A look is taken over an eye and refused without one, where it would be dropped.
-    EXPECT_TRUE(bare.lookAt(eye + osg::Vec3d(100.0, 0.0, 0.0)));
-    EXPECT_NEAR(bare.getRotation().z(), osg::PI_2, 1e-6);
+    EXPECT_TRUE(bare.lookAt(eye + glm::dvec3(100.0, 0.0, 0.0)));
+    EXPECT_NEAR(bare.getRotation().z, osg::PI_2, 1e-6);
     Stand blind{ .mCell = CellAddress("-2,-9") };
     EXPECT_FALSE(blind.lookAt(eye));
     EXPECT_FALSE(blind.mLook.has_value());
@@ -78,10 +80,10 @@ TEST(RtxBenchRunTest, aStandsRotationIsTheBodysYawClockwiseFromNorthAndPitchNega
     // **A stand a hundred cells out faces the point it names**: a float steps by a sixteenth there, and
     // this look is a thirty-second east and north of the eye, north-east. In floats the look's x rounds
     // onto the eye's or a sixteenth off it, due north or 63° east of it.
-    const Misc::WorldPosition far(-966934.375, 94475.6875, 8477.25);
-    const Stand farNorthEast{ .mEye = far, .mLook = far + osg::Vec3d(0.03125, 0.03125, 0.0) };
-    EXPECT_EQ(farNorthEast.getRotation().z(), std::atan2(1.0f, 1.0f));
-    EXPECT_EQ(farNorthEast.getRotation().x(), 0.0f);
+    const Measures::WorldPosition far(-966934.375, 94475.6875, 8477.25);
+    const Stand farNorthEast{ .mEye = far, .mLook = far + glm::dvec3(0.03125, 0.03125, 0.0) };
+    EXPECT_EQ(farNorthEast.getRotation().z, std::atan2(1.0f, 1.0f));
+    EXPECT_EQ(farNorthEast.getRotation().x, 0.0f);
 }
 
 /// The ship at Seyda Neen, by hand: forward (-4411, 2767, -120) is 5208.4 long, so the yaw
@@ -89,14 +91,14 @@ TEST(RtxBenchRunTest, aStandsRotationIsTheBodysYawClockwiseFromNorthAndPitchNega
 /// -asin(-120 / 5208.4) = +0.02304 rad, a climb of -1.32°.
 TEST(RtxBenchRunTest, theShipsStandFacesTheTownAndDipsALittle) {
     const Stand ship{
-        .mEye = Misc::WorldPosition(-8292.0, -73376.0, 320.0),
-        .mLook = Misc::WorldPosition(-12703.0, -70609.0, 200.0),
+        .mEye = Measures::WorldPosition(-8292.0, -73376.0, 320.0),
+        .mLook = Measures::WorldPosition(-12703.0, -70609.0, 200.0),
     };
-    const osg::Vec3f rotation = ship.getRotation();
+    const glm::vec3 rotation = ship.getRotation();
 
-    EXPECT_NEAR(rotation.z(), -1.01055f, 1e-4f);
-    EXPECT_NEAR(rotation.x(), 0.02304f, 1e-4f);
-    EXPECT_EQ(rotation.y(), 0.0f);
+    EXPECT_NEAR(rotation.z, -1.01055f, 1e-4f);
+    EXPECT_NEAR(rotation.x, 0.02304f, 1e-4f);
+    EXPECT_EQ(rotation.y, 0.0f);
 }
 
 /// What `CameraDriver::standWhereThePlayerIs` rebuilds from a body's rotation is the
@@ -104,17 +106,17 @@ TEST(RtxBenchRunTest, theShipsStandFacesTheTownAndDipsALittle) {
 /// forward is (-4411, 2767, -120) / 5208.4 = (-0.8469, 0.5313, -0.0230).
 TEST(RtxBenchRunTest, aBodysRotationReadsBackAsTheStandThatMadeIt) {
     const Stand stand{
-        .mEye = Misc::WorldPosition(-8292.0, -73376.0, 320.0),
-        .mLook = Misc::WorldPosition(-12703.0, -70609.0, 200.0),
+        .mEye = Measures::WorldPosition(-8292.0, -73376.0, 320.0),
+        .mLook = Measures::WorldPosition(-12703.0, -70609.0, 200.0),
     };
-    const osg::Vec3f forward = Stand::forwardOf(stand.getRotation());
+    const glm::vec3 forward = Stand::forwardOf(stand.getRotation());
 
-    EXPECT_NEAR(forward.x(), -0.8469f, 1e-4f);
-    EXPECT_NEAR(forward.y(), 0.5313f, 1e-4f);
-    EXPECT_NEAR(forward.z(), -0.0230f, 1e-4f);
-    EXPECT_NEAR(forward.length(), 1.0f, 1e-6f);
+    EXPECT_NEAR(forward.x, -0.8469f, 1e-4f);
+    EXPECT_NEAR(forward.y, 0.5313f, 1e-4f);
+    EXPECT_NEAR(forward.z, -0.0230f, 1e-4f);
+    EXPECT_NEAR(glm::length(forward), 1.0f, 1e-6f);
 
-    EXPECT_EQ(Stand::forwardOf(osg::Vec3f()), osg::Vec3f(0.0f, 1.0f, 0.0f));
+    EXPECT_EQ(Stand::forwardOf(glm::vec3()), glm::vec3(0.0f, 1.0f, 0.0f));
 }
 
 /// **A flight comes in from the stand's left and from behind it, and arrives on the last
@@ -124,8 +126,8 @@ TEST(RtxBenchRunTest, aBodysRotationReadsBackAsTheStandThatMadeIt) {
 /// a walk of 150 each are one flight of 150 √2 = 212.132 units, at 438.894 a second.
 TEST(RtxBenchRunTest, aFlightComesInFromTheStandsLeftAndFromBehindAndArrivesOnTheLastFrame) {
     const Stand north{ .mCell = CellAddress("Balmora"),
-        .mEye = Misc::WorldPosition(100.0, 200.0, 300.0),
-        .mLook = Misc::WorldPosition(100.0, 1200.0, 300.0) };
+        .mEye = Measures::WorldPosition(100.0, 200.0, 300.0),
+        .mLook = Measures::WorldPosition(100.0, 1200.0, 300.0) };
     const Approach fromWest = north.approachFrom(150.0f, 0.0f, 1.0f / 60.0f, 30);
     EXPECT_EQ(fromWest.mFrom.mCell.getSpelling(), "Balmora");
     EXPECT_NEAR(fromWest.mFrom.mEye->x(), -50.0f, 1e-4f);
@@ -150,17 +152,17 @@ TEST(RtxBenchRunTest, aFlightComesInFromTheStandsLeftAndFromBehindAndArrivesOnTh
     armed.mArms = "iron longsword";
     EXPECT_EQ(armed.approachFrom(150.0f, 0.0f, 1.0f / 60.0f, 30).mFrom.mArms, "iron longsword");
 
-    const Stand east{ .mEye = Misc::WorldPosition(100.0, 200.0, 300.0),
-        .mLook = Misc::WorldPosition(1100.0, 200.0, 300.0) };
-    const Misc::WorldPosition fromNorth = *east.approachFrom(150.0f, 0.0f, 1.0f / 60.0f, 30).mFrom.mEye;
+    const Stand east{ .mEye = Measures::WorldPosition(100.0, 200.0, 300.0),
+        .mLook = Measures::WorldPosition(1100.0, 200.0, 300.0) };
+    const Measures::WorldPosition fromNorth = *east.approachFrom(150.0f, 0.0f, 1.0f / 60.0f, 30).mFrom.mEye;
     EXPECT_NEAR(fromNorth.x(), 100.0f, 1e-4f);
     EXPECT_NEAR(fromNorth.y(), 350.0f, 1e-4f);
 
     // Along the level of the yaw, whatever the pitch: a stand looking down walks as far.
-    EXPECT_NEAR((north.getLevelAhead() - osg::Vec3f(0.0f, 1.0f, 0.0f)).length(), 0.0f, 1e-6f);
-    const Stand down{ .mEye = Misc::WorldPosition(100.0, 200.0, 300.0),
-        .mLook = Misc::WorldPosition(100.0, 1200.0, -700.0) };
-    const Misc::WorldPosition fromSouth = *down.approachFrom(0.0f, 150.0f, 1.0f / 60.0f, 30).mFrom.mEye;
+    EXPECT_NEAR(glm::length(north.getLevelAhead() - glm::vec3(0.0f, 1.0f, 0.0f)), 0.0f, 1e-6f);
+    const Stand down{ .mEye = Measures::WorldPosition(100.0, 200.0, 300.0),
+        .mLook = Measures::WorldPosition(100.0, 1200.0, -700.0) };
+    const Measures::WorldPosition fromSouth = *down.approachFrom(0.0f, 150.0f, 1.0f / 60.0f, 30).mFrom.mEye;
     EXPECT_NEAR(fromSouth.x(), 100.0f, 1e-4f);
     EXPECT_NEAR(fromSouth.y(), 50.0f, 1e-4f);
     EXPECT_NEAR(fromSouth.z(), 300.0f, 1e-4f);
@@ -169,11 +171,11 @@ TEST(RtxBenchRunTest, aFlightComesInFromTheStandsLeftAndFromBehindAndArrivesOnTh
 
     // **A flight a hundred cells out leaves from where the arithmetic says**: a thirty-second west of an
     // eye facing north, which no float holds there.
-    const Stand far{ .mEye = Misc::WorldPosition(-966934.375, 94475.6875, 8477.25),
-        .mLook = Misc::WorldPosition(-966934.375, 95475.6875, 8477.25) };
+    const Stand far{ .mEye = Measures::WorldPosition(-966934.375, 94475.6875, 8477.25),
+        .mLook = Measures::WorldPosition(-966934.375, 95475.6875, 8477.25) };
     EXPECT_EQ(
         *far.approachFrom(0.03125f, 0.0f, 1.0f / 60.0f, 30).mFrom.mEye,
-        Misc::WorldPosition(-966934.40625, 94475.6875, 8477.25)
+        Measures::WorldPosition(-966934.40625, 94475.6875, 8477.25)
     );
 
     // Twice as far in the same frames is twice as fast: the distance matters, and a strafe
@@ -193,7 +195,7 @@ TEST(RtxBenchRunTest, everyCheckIsNamedAndSaysWhenItMayBeAsked) {
     }
 
     Stop still;
-    still.mPlace.mStand.mEye = Misc::WorldPosition(1.0, 2.0, 3.0);
+    still.mPlace.mStand.mEye = Measures::WorldPosition(1.0, 2.0, 3.0);
     Rtx::RenderProfile unheld;
     Rtx::RenderProfile held = unheld;
     held.mStressOverlapMs = 8.0;
@@ -211,8 +213,8 @@ TEST(RtxBenchRunTest, everyCheckIsNamedAndSaysWhenItMayBeAsked) {
 
     // A take's flight leaves the camera where its track ends, with cells arriving under it.
     Stop tracked = still;
-    const std::vector<PathPoint> points{ PathPoint{ .mEye = Misc::WorldPosition(1, 2, 3), .mRests = true },
-        PathPoint{ .mEye = Misc::WorldPosition(100, 2, 3), .mRests = true } };
+    const std::vector<PathPoint> points{ PathPoint{ .mEye = Measures::WorldPosition(1, 2, 3), .mRests = true },
+        PathPoint{ .mEye = Measures::WorldPosition(100, 2, 3), .mRests = true } };
     const std::vector<KeyTiming> timings{ KeyTiming{ .mFrame = 0.0 }, KeyTiming{ .mFrame = 10.0 } };
     tracked.mSchedule.mMotion.emplace<CameraTrack>(CameraPath(points), timings);
     EXPECT_FALSE(canAsk(Check::CameraStands, tracked, unheld)) << "the eye ends where the track does";
@@ -220,13 +222,13 @@ TEST(RtxBenchRunTest, everyCheckIsNamedAndSaysWhenItMayBeAsked) {
     EXPECT_TRUE(canAsk(Check::Finite, tracked, unheld));
 
     Stop stormy = still;
-    stormy.mPlace.mSky.mWeather = Rtx::Weather::Thunderstorm;
+    stormy.mPlace.mSky.mWeather = Sky::Weather::Thunderstorm;
     EXPECT_TRUE(canAsk(Check::SkyNamed, stormy, unheld));
-    stormy.mSchedule.mTurnThrough = { Rtx::Weather::Clear };
+    stormy.mSchedule.mTurnThrough = { Sky::Weather::Clear };
     EXPECT_FALSE(canAsk(Check::SkyNamed, stormy, unheld)) << "a turn stands under each weather in its time";
 
     Stop routed = still;
-    routed.mSchedule.mMotion = Route{ .mTo = Misc::WorldPosition(100.0, 0.0, 0.0), .mSpeed = 10.0f };
+    routed.mSchedule.mMotion = Route{ .mTo = Measures::WorldPosition(100.0, 0.0, 0.0), .mSpeed = 10.0f };
     EXPECT_TRUE(canAsk(Check::CrossingsAppend, routed, unheld));
     EXPECT_FALSE(canAsk(Check::FramesOverlap, routed, unheld)) << "an arrival drains the ring";
     EXPECT_FALSE(canAsk(Check::CameraStands, routed, unheld)) << "a route leaves the camera elsewhere";
@@ -337,19 +339,20 @@ TEST(RtxBenchRunTest, aKeptFrameReadsAsItsImagesFirstsAndWindows) {
 /// none reserves its own alone. The rest of the setup is the request's.
 TEST(RtxBenchRunTest, aRunReservesItsOwnUpscaleAndEveryOneAStopTakes) {
     SessionRequest request;
-    request.mSetup.mRun.mProfile.mUpscale = Rtx::Upscale::Quality;
+    request.mSetup.mRun.mProfile.mUpscale = Upscaling::Upscale::Quality;
     request.mSetup.mRun.mMemoryBudget = 6004ull << 20;
     request.mStops.resize(5);
-    EXPECT_EQ(request.rendererSetup().mRun.mReservedUpscales, std::vector{ Rtx::Upscale::Quality });
+    EXPECT_EQ(request.rendererSetup().mRun.mReservedUpscales, std::vector{ Upscaling::Upscale::Quality });
 
-    request.mStops[0].mSchedule.mUpscale = Rtx::Upscale::Off;
-    request.mStops[2].mSchedule.mUpscale = Rtx::Upscale::Native;
-    request.mStops[4].mSchedule.mUpscale = Rtx::Upscale::Off;
+    request.mStops[0].mSchedule.mUpscale = Upscaling::Upscale::Off;
+    request.mStops[2].mSchedule.mUpscale = Upscaling::Upscale::Native;
+    request.mStops[4].mSchedule.mUpscale = Upscaling::Upscale::Off;
     const MWRender::RunSetup setup = request.rendererSetup();
     EXPECT_EQ(
-        setup.mRun.mReservedUpscales, (std::vector{ Rtx::Upscale::Off, Rtx::Upscale::Quality, Rtx::Upscale::Native })
+        setup.mRun.mReservedUpscales,
+        (std::vector{ Upscaling::Upscale::Off, Upscaling::Upscale::Quality, Upscaling::Upscale::Native })
     );
-    EXPECT_EQ(setup.mRun.mProfile.mUpscale, Rtx::Upscale::Quality);
+    EXPECT_EQ(setup.mRun.mProfile.mUpscale, Upscaling::Upscale::Quality);
     EXPECT_EQ(setup.mRun.mMemoryBudget, std::optional<std::uint64_t>(6004ull << 20));
     EXPECT_TRUE(request.mSetup.mRun.mReservedUpscales.empty()) << "the request's own setup was changed";
 }
@@ -367,11 +370,11 @@ TEST(RtxBenchRunTest, stopsAskingUnfilteredLightOfADenoisingUpscalerAreRefused) 
     };
 
     Rtx::RenderProfile profile;
-    profile.mUpscale = Rtx::Upscale::Quality;
+    profile.mUpscale = Upscaling::Upscale::Quality;
     std::vector<Stop> stops(2);
     stops[0].mPlace.mName = "pier";
     stops[1].mPlace.mName = "pier-reference";
-    stops[1].mSchedule.mUpscale = Rtx::Upscale::Off;
+    stops[1].mSchedule.mUpscale = Upscaling::Upscale::Off;
     stops[1].mSchedule.mReconstruction = Rtx::ReconstructionRequest{ .mDenoise = false };
     EXPECT_EQ(refusal(stops, profile, Rtx::UpscalerInput::Noisy), std::nullopt)
         << "an unfiltered truth with nothing upscaling";
@@ -405,13 +408,13 @@ TEST(RtxBenchRunTest, stopsAskingUnfilteredLightOfADenoisingUpscalerAreRefused) 
     EXPECT_EQ(refusal(legs, profile, Rtx::UpscalerInput::Filtered), std::nullopt);
 
     Rtx::RenderProfile unscaled = profile;
-    unscaled.mUpscale = Rtx::Upscale::Off;
+    unscaled.mUpscale = Upscaling::Upscale::Off;
     EXPECT_EQ(refusalOf(unscaled, Rtx::UpscalerInput::Noisy), std::nullopt) << "nothing upscales";
 
     profile.mReconstruction.mDenoise = true;
     EXPECT_EQ(refusalOf(profile, Rtx::UpscalerInput::Noisy), std::nullopt) << "a run that filters";
     EXPECT_EQ(refusal(legs, profile, Rtx::UpscalerInput::Noisy), std::nullopt) << "a tour that filters";
-    stops[1].mSchedule.mUpscale = Rtx::Upscale::Native;
+    stops[1].mSchedule.mUpscale = Upscaling::Upscale::Native;
     EXPECT_NE(refusal(stops, profile, Rtx::UpscalerInput::Noisy), std::nullopt)
         << "a stop's own unfiltered request at a mode of its own that upscales";
     EXPECT_EQ(refusal(stops, profile, Rtx::UpscalerInput::Filtered), std::nullopt);

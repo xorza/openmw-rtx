@@ -3,7 +3,7 @@
 
 #include <gtest/gtest.h>
 
-#include <components/rtx/containers/runs.hpp>
+#include <components/common/containers/runs.hpp>
 #include <components/rtx/scene/pathchars.hpp>
 #include <components/testing/allocations.hpp>
 
@@ -20,13 +20,13 @@ TEST(RtxPathCharsTest, aPathKeptStandsWhereItWasLaidUntilItIsGivenBack) {
     const PathChars::Kept two = chars.keep("textures/b");
     EXPECT_EQ(one.mPath, "textures/a.");
     EXPECT_NE(one.mPath.data(), first.data()) << "a view of the caller's own characters";
-    EXPECT_EQ(one.mRun, (Rtx::Run{ .mOffset = 0, .mCount = 11 }));
-    EXPECT_EQ(two.mRun, (Rtx::Run{ .mOffset = 11, .mCount = 10 }));
+    EXPECT_EQ(one.mRun, (::Run{ .mOffset = 0, .mCount = 11 }));
+    EXPECT_EQ(two.mRun, (::Run{ .mOffset = 11, .mCount = 10 }));
     EXPECT_EQ(two.mPath.data(), one.mPath.data() + 11);
 
     const std::string whole(PathChars::sBlock, 'x');
     const PathChars::Kept block = chars.keep(whole);
-    EXPECT_EQ(block.mRun, (Rtx::Run{ .mOffset = PathChars::sBlock, .mCount = PathChars::sBlock }));
+    EXPECT_EQ(block.mRun, (::Run{ .mOffset = PathChars::sBlock, .mCount = PathChars::sBlock }));
     EXPECT_EQ(block.mPath, whole);
     EXPECT_EQ(one.mPath, "textures/a.") << "a block made moved a path kept";
     EXPECT_EQ(two.mPath, "textures/b");

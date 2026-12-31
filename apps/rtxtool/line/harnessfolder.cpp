@@ -54,6 +54,6 @@ HarnessShaders::HarnessShaders(const Verb verb, const bool source, const std::fi
 }
 
 const Rtx::ShaderSet& HarnessShaders::getSet() const {
-    return mFolder.has_value() ? mFolder->getSet() : Rtx::shippedVulkanShaders();
+    return mFolder.has_value() ? mFolder->getSet() : RtxVulkan::shippedVulkanShaders();
 }
 } // namespace RtxTool

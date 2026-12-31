@@ -22,7 +22,7 @@
 #include <cstdint>
 #include <vector>
 
-#include <osg/Vec3f>
+#include <glm/vec3.hpp>
 
 namespace Nav {
 /// The columns of a field and where they stand. The second axis is up in all of the library, as a tile is stored.
@@ -32,8 +32,8 @@ struct FieldShape {
 
     /// How many of the columns on each side belong to the tiles beside this one.
     std::int32_t mBorder = 0;
-    osg::Vec3f mLeast;
-    osg::Vec3f mMost;
+    glm::vec3 mLeast;
+    glm::vec3 mMost;
     float mCellSide = 0.0f;
     float mCellHeight = 0.0f;
 

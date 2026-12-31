@@ -38,7 +38,7 @@
 #include <components/esm3/loadmgef.hpp>
 #include <components/interpreter/defines.hpp>
 #include <components/interpreter/interpreter.hpp>
-#include <components/misc/resourcehelpers.hpp>
+#include <components/resource/resourcehelpers.hpp>
 #include <components/settings/values.hpp>
 
 #include "filter.hpp"
@@ -359,7 +359,7 @@ std::list<std::string> DialogueManager::getAvailableTopics() {
     }
 
     // sort again, because the previous sort was case-sensitive
-    keywordList.sort(Misc::StringUtils::ciLess);
+    keywordList.sort(Common::ciLess);
     return keywordList;
 }
 
@@ -585,7 +585,7 @@ bool DialogueManager::say(const MWWorld::Ptr& actor, const ESM::RefId& topic) {
             winMgr->messageBox(info->mResponse);
         }
         if (!info->mSound.empty()) {
-            sndMgr->say(actor, Misc::ResourceHelpers::correctSoundPath(VFS::Path::Normalized(info->mSound)));
+            sndMgr->say(actor, Resource::correctSoundPath(VFS::Path::Normalized(info->mSound)));
         }
         if (!info->mResultScript.empty()) {
             executeScript(info->mResultScript, actor);

@@ -21,7 +21,7 @@ void MadeLayout::lay(const std::span<MipLevel> levels) const {
     assert(levels.size() == mCount && "a table of another length than the chain's levels");
     assert(bytes() <= std::numeric_limits<std::uint32_t>::max() && "a level past a 32-bit offset");
 
-    const TexelLayout laid = layoutOf(mFormat);
+    const Pixels::TexelLayout laid = layoutOf(mFormat);
     std::size_t offset = 0;
     for (std::uint32_t level = 0; level < mCount; ++level) {
         const bool held = level >= mFirst;

@@ -1,11 +1,14 @@
 openmw_add_library(
     openmw-rtx-preprocess-shape
     DEPENDS
-        openmw-components
+        openmw-common-bytes
+        openmw-common-math
         openmw-rtx-shaders
-        openmw-rtx-containers
         openmw-rtx-scene
         openmw-rtx-preprocess-passkit
+        openmw-contentstore
+    LINKS
+        glm::glm
     SOURCES
         creasesplit.cpp
         pockettree.cpp
@@ -16,6 +19,7 @@ openmw_add_library(
         creasesplit.hpp
         facecross.hpp
         pockettree.hpp
+        pointhash.hpp
         probetable.hpp
         shapefold.hpp
         shapepass.hpp

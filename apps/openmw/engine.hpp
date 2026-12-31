@@ -8,11 +8,11 @@
 #include <osg/ref_ptr>
 
 #include <apps/openmw/mwbase/environment.hpp>
+#include <apps/openmw/mwrender/loopclock.hpp>
 #include <components/compiler/extensions.hpp>
 #include <components/debug/debuglog.hpp>
 #include <components/esm/refid.hpp>
 #include <components/files/collections.hpp>
-#include <components/misc/frameclock.hpp>
 #include <components/settings/settings.hpp>
 #include <components/translation/translation.hpp>
 
@@ -39,7 +39,7 @@ class LuaManager;
 class Worker;
 } // namespace MWLua
 
-namespace Misc {
+namespace Debug {
 class FrameStats;
 }
 
@@ -107,7 +107,7 @@ public:
     virtual std::unique_ptr<MWRender::Renderer> createRenderer(const MWRender::RendererSpec& spec) = 0;
 
     /// How long every frame stands for, in seconds, or nothing to follow the wall: what the
-    /// engine's clock is made with (`Misc::LoopClock`).
+    /// engine's clock is made with (`MWRender::LoopClock`).
     virtual std::optional<float> getFrameStep() const { return std::nullopt; }
 
     /// The one point in the frame where the world is the calling thread's alone, for a host
@@ -160,7 +160,7 @@ class Engine {
     std::unique_ptr<MWState::StateManager> mStateManager;
     std::unique_ptr<MWLua::LuaManager> mLuaManager;
     // Outlives mLuaWorker, which reports into it from its own thread
-    std::unique_ptr<Misc::FrameStats> mFrameStats;
+    std::unique_ptr<Debug::FrameStats> mFrameStats;
     std::unique_ptr<MWLua::Worker> mLuaWorker;
     std::unique_ptr<L10n::Manager> mL10nManager;
     MWBase::Environment mEnvironment;
@@ -188,7 +188,7 @@ class Engine {
     // Grab mouse?
     bool mGrab = true;
     EngineHost* mHost = nullptr;
-    Misc::LoopClock mClock;
+    MWRender::LoopClock mClock;
 
     bool mExportFonts = false;
     std::uint32_t mRandomSeed = 0;

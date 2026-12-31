@@ -5,10 +5,12 @@ openmw_add_library(
         openmw-nav-types
         openmw-nav-tile
     PRIVATE_DEPENDS
+        openmw-common-math
         openmw-components
         openmw-nav-graph
         openmw-nav-mesh
     LINKS
+        glm::glm
         OpenSceneGraph::osg
     SOURCES
         debug.cpp

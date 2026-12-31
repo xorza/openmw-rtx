@@ -25,7 +25,9 @@
 #include <apps/openmw/mwworld/ptr.hpp>
 #include <apps/openmw/mwworld/scene.hpp>
 #include <apps/openmw/mwworld/worldmodel.hpp>
+#include <components/convert/convert.hpp>
 #include <components/debug/debuglog.hpp>
+#include <components/debug/framestats.hpp>
 #include <components/esm/luascripts.hpp>
 #include <components/esm3/effectlist.hpp>
 #include <components/esm3/esmreader.hpp>
@@ -34,8 +36,6 @@
 #include <components/lua/util.hpp>
 #include <components/lua_ui/registerscriptsettings.hpp>
 #include <components/lua_ui/util.hpp>
-#include <components/misc/convert.hpp>
-#include <components/misc/framestats.hpp>
 #include <components/settings/values.hpp>
 
 #include "luabindings.hpp"
@@ -623,8 +623,8 @@ void LuaManager::magicProjectileHit(
         sol::table hitResult = view.newTable();
         sol::table spellcast = view.newTable();
         hitResult["hit"] = true;
-        hitResult["hitPos"] = Misc::Convert::toGlm(position);
-        hitResult["hitNormal"] = Misc::Convert::toGlm(normal);
+        hitResult["hitPos"] = Convert::toGlm(position);
+        hitResult["hitNormal"] = Convert::toGlm(normal);
         if (!victim.isEmpty()) {
             hitResult["hitObject"] = GObject(victim);
         }
@@ -659,8 +659,8 @@ void LuaManager::objectDropped(
     mEngineEvents.addToQueue(
         EngineEvents::OnDropped{ .mObject = getId(object),
             .mActor = getId(actor),
-            .mPosition = Misc::Convert::toGlm(position),
-            .mRotation = LuaUtil::asTransform(Misc::Convert::toGlm(rotation)) }
+            .mPosition = Convert::toGlm(position),
+            .mRotation = LuaUtil::asTransform(Convert::toGlm(rotation)) }
     );
 }
 
@@ -674,8 +674,8 @@ void LuaManager::objectPlaced(
     mEngineEvents.addToQueue(
         EngineEvents::OnPlaced{ .mObject = getId(object),
             .mActor = getId(actor),
-            .mPosition = Misc::Convert::toGlm(position),
-            .mRotation = LuaUtil::asTransform(Misc::Convert::toGlm(rotation)) }
+            .mPosition = Convert::toGlm(position),
+            .mRotation = LuaUtil::asTransform(Convert::toGlm(rotation)) }
     );
 }
 
@@ -810,7 +810,7 @@ void LuaManager::onHit(
         data["strength"] = attackStrength;
         data["windUp"] = attackWindUp;
         data["damage"] = damageTable;
-        data["hitPos"] = Misc::Convert::toGlm(hitPos);
+        data["hitPos"] = Convert::toGlm(hitPos);
         data["successful"] = successful;
         switch (sourceType) {
             case MWMechanics::DamageSourceType::Unspecified:
@@ -1119,7 +1119,7 @@ void LuaManager::addTeleportPlayerAction(std::function<void()> action) {
     mTeleportPlayerAction = DelayedAction(&mLua, std::move(action), "TeleportPlayer");
 }
 
-void LuaManager::reportStats(std::uint32_t frameNumber, Misc::FrameStats& stats) const {
+void LuaManager::reportStats(std::uint32_t frameNumber, Debug::FrameStats& stats) const {
     stats.setAttribute(frameNumber, "Lua UsedMemory", static_cast<double>(mLua.getTotalMemoryUsage()));
 }
 

@@ -9,9 +9,9 @@
 #include <vector>
 
 #include <SDL3/SDL_video.h>
-#include <osg/Matrixd>
+#include <glm/mat4x4.hpp>
+#include <glm/vec3.hpp>
 #include <osg/Timer>
-#include <osg/Vec3f>
 #include <osg/ref_ptr>
 
 #include <apps/openmw/mwrender/ground.hpp>
@@ -27,20 +27,22 @@
 #include <apps/openmw/mwrender/rtx/world/debugwalk.hpp>
 #include <apps/openmw/mwrender/rtx/world/skyreader.hpp>
 #include <apps/openmw/mwrender/rtx/world/worldmirror.hpp>
+#include <components/common/language/stepped.hpp>
 #include <components/esm/refid.hpp>
-#include <components/rtx/common/cardaddress.hpp>
+#include <components/platform/cardaddress.hpp>
+#include <components/rtx/base/frameextents.hpp>
 #include <components/rtx/frame/framepast.hpp>
+#include <components/rtx/frame/upscaledframe.hpp>
 #include <components/rtx/mirror/reading/released.hpp>
 #include <components/rtx/mirror/reading/walkcontext.hpp>
 #include <components/rtx/mirror/walk/drawableposer.hpp>
-#include <components/rtx/options/frameextents.hpp>
 #include <components/rtx/renderer/frameimage.hpp>
 #include <components/rtx/renderer/framespend.hpp>
 #include <components/rtx/renderer/renderer.hpp>
 #include <components/rtx/scene/sceneidentities.hpp>
-#include <components/rtx/threads/stepped.hpp>
 #include <components/sdlutil/vsyncmode.hpp>
 #include <components/settings/categories.hpp>
+#include <components/upscaling/upscaling.hpp>
 #include <components/vfs/pathutil.hpp>
 
 #include "rtxrun.hpp"
@@ -104,7 +106,7 @@ public:
     RtxRenderer& operator=(const RtxRenderer&) = delete;
 
     /// Which card the backend runs on, for the harness's card watch.
-    Rtx::CardAddress getCardAddress() const;
+    Platform::Gpu::CardAddress getCardAddress() const;
 
     /// What the backend's upscaler takes from the trace, for a harness that refuses a run its
     /// upscaler cannot trace (`Rtx::Renderer::getUpscalerInput`).
@@ -196,7 +198,7 @@ public:
     std::string_view functionKey(std::int32_t index, SDLUtil::KeyChange change) noexcept override;
     std::string_view reloadShaders() noexcept override;
     std::string_view setLiveShaderReload(bool enabled) noexcept override;
-    std::span<const Rtx::UpscalerChoice> getUpscalers() const noexcept override;
+    std::span<const Upscaling::UpscalerChoice> getUpscalers() const noexcept override;
     bool offersHdr() const noexcept override;
 
     std::unique_ptr<MyGUIPlatform::Platform> createGuiPlatform(
@@ -331,12 +333,12 @@ private:
     /// camera with no roll) are no reason not to present, so they end here and not in `renderFrame`.
     ///
     /// @return whether a frame was traced, which the run's hook is then told of.
-    [[nodiscard]] bool traceWorld(const SceneFrame& frame, const osg::Matrixd& view, FrameReport& report);
+    [[nodiscard]] bool traceWorld(const SceneFrame& frame, const glm::dmat4& view, FrameReport& report);
 
     /// One frame under a cover: the world walked from `view` and handed over, residency's frame opened and closed,
     /// and no trace and no present. What `standWhole` loops, the frame stamp advanced before each, so the ring
     /// adopts on every one.
-    void coverFrame(const SceneFrame& frame, const osg::Matrixd& view, FrameReport& report);
+    void coverFrame(const SceneFrame& frame, const glm::dmat4& view, FrameReport& report);
 
     /// Whether a frame takes what the feed and the device have ready, or waits for every texel and block asked.
     enum class Arrivals : std::uint8_t {
@@ -359,7 +361,7 @@ private:
 
     /// The eye's half of the frame, which is the host's to say; the world's half is `trace`'s. Nothing for
     /// a camera refused (`EyeReader`).
-    std::optional<Rtx::FrameRequest> describeTrace(const SceneFrame& frame, const osg::Matrixd& view);
+    std::optional<Rtx::FrameRequest> describeTrace(const SceneFrame& frame, const glm::dmat4& view);
 
     /// Traces one frame from `request`, with the world the frame stands in read into it, and
     /// closes the report with what it came to.
@@ -397,7 +399,7 @@ private:
     /// arrival to close, so what that frame measures is the game's own loop and never the renderer's tail.
     void leaveWorldFrame(const Rtx::FrameSpend& spent);
 
-    Rtx::Stepped<Phase> mPhase{ Phase::Between };
+    Stepped<Phase> mPhase{ Phase::Between };
 
     ViewQueue mViews;
 

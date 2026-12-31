@@ -7,13 +7,14 @@
 #include <optional>
 #include <utility>
 
-#include <osg/Vec2f>
-#include <osg/Vec3f>
-#include <osg/Vec4f>
+#include <glm/vec2.hpp>
+#include <glm/vec3.hpp>
+#include <glm/vec4.hpp>
 
-#include <components/rtx/common/index.hpp>
-#include <components/rtx/containers/runs.hpp>
-#include <components/rtx/image/alpharange.hpp>
+#include <components/common/containers/rowindex.hpp>
+#include <components/common/containers/runs.hpp>
+#include <components/pixels/alpharange.hpp>
+#include <components/rtx/base/index.hpp>
 #include <components/rtx/shaders/look.h>
 #include <components/rtx/shaders/scene.h>
 
@@ -102,7 +103,7 @@ struct Material {
     /// is tinted by, in linear light. `sNoRow` for the surfaces that carry none, which is
     /// nearly all of them.
     TextureIndex mEnvironment = sNoRow;
-    osg::Vec3f mEnvironmentColour{ 1.0f, 1.0f, 1.0f };
+    glm::vec3 mEnvironmentColour{ 1.0f, 1.0f, 1.0f };
 
     /// A map the albedo is multiplied by, read at the texture unit the content bound it at,
     /// because half the vanilla dark maps read the geometry's second set of coordinates and
@@ -130,8 +131,8 @@ struct Material {
     /// (`clamp(b * x + y)`), and a gloss map the sheet is multiplied by.
     TextureIndex mBump = sNoRow;
     std::uint8_t mBumpUnit = 0;
-    osg::Vec4f mBumpMatrix{ 0.0f, 0.0f, 0.0f, 0.0f };
-    osg::Vec2f mBumpLuma{ 0.0f, 0.0f };
+    glm::vec4 mBumpMatrix{ 0.0f, 0.0f, 0.0f, 0.0f };
+    glm::vec2 mBumpLuma{ 0.0f, 0.0f };
     TextureIndex mGloss = sNoRow;
     std::uint8_t mGlossUnit = 0;
 
@@ -143,21 +144,21 @@ struct Material {
     /// **Never on a cutout**, which the rasterizer does not spare: a hole is found by the
     /// traversal's test, which has no eye to shift toward, and a surface that shifted where it
     /// shades and not where it is cut would put the leaf and the hole in different places.
-    std::optional<AlphaRange> mRelief{};
+    std::optional<Pixels::AlphaRange> mRelief{};
 
     /// What the texture is tinted by, in linear light. Three channels and not the record's
     /// four: the alpha beside it is `mOpacity` and is not a colour.
-    osg::Vec3f mDiffuseColour{ 1.0f, 1.0f, 1.0f };
+    glm::vec3 mDiffuseColour{ 1.0f, 1.0f, 1.0f };
 
     /// What the texture is tinted by under the fill, in linear light: the record's ambient
     /// colour, which the rasterizer lights by the cell's ambient as it lights `mDiffuseColour` by
     /// the lamps and the sun — `texture × (D × lit + A × ambient + E)`. Under it the trace's fill
     /// and the ambient at a path's end; a bounce of a lamp's light stays the diffuse's. Nothing
     /// where nothing stated one: its diffuse stands for it, `getAmbientColour`.
-    std::optional<osg::Vec3f> mAmbientColour{};
+    std::optional<glm::vec3> mAmbientColour{};
 
     /// What the fill is reflected by: the stated ambient colour, or the diffuse where none is.
-    osg::Vec3f getAmbientColour() const { return mAmbientColour.value_or(mDiffuseColour); }
+    glm::vec3 getAmbientColour() const { return mAmbientColour.value_or(mDiffuseColour); }
 
     /// Whether the fill reflects off this surface otherwise than the bounce does: an ambient
     /// colour apart from the diffuse, or a vertex colour that replaces one of the two and not the
@@ -170,7 +171,7 @@ struct Material {
 
     /// How much the surface glows on its own, with the material's own multiplier folded in,
     /// because the game's own shader only ever uses their product.
-    osg::Vec3f mEmissiveColour{ 0.0f, 0.0f, 0.0f };
+    glm::vec3 mEmissiveColour{ 0.0f, 0.0f, 0.0f };
 
     /// How much of the surface is there, as the content stated it and before its texture is
     /// read. One for everything that is all there, which is nearly everything.
@@ -207,16 +208,16 @@ struct Material {
     /// `setMaterial` rewrites, and not on the instance. **A unit's own**, as `NifOsg::UVController` writes the
     /// matrix of the units reading the set it animates and no other (`texMat<unit>`), and a map reads its own
     /// unit's: a replacer's window scrolls a mask over its first set and leaves the pane on its third still.
-    std::array<osg::Vec4f, Shaders::MATERIAL_UNITS> mUnitTransforms = identityTransforms();
+    std::array<glm::vec4, Shaders::MATERIAL_UNITS> mUnitTransforms = identityTransforms();
 
-    static std::array<osg::Vec4f, Shaders::MATERIAL_UNITS> identityTransforms() {
-        std::array<osg::Vec4f, Shaders::MATERIAL_UNITS> identity;
-        identity.fill(osg::Vec4f(1.0f, 1.0f, 0.0f, 0.0f));
+    static std::array<glm::vec4, Shaders::MATERIAL_UNITS> identityTransforms() {
+        std::array<glm::vec4, Shaders::MATERIAL_UNITS> identity;
+        identity.fill(glm::vec4(1.0f, 1.0f, 0.0f, 0.0f));
         return identity;
     }
 
     /// What the diffuse, and the companions read at its place, are read through.
-    const osg::Vec4f& getTextureTransform() const { return mUnitTransforms[mDiffuseUnit]; }
+    const glm::vec4& getTextureTransform() const { return mUnitTransforms[mDiffuseUnit]; }
 
     /// The units, a bit each, a map past the diffuse stands at whose transform is not the diffuse's, which the
     /// device reads off the material's own row of them (`Shaders::GpuMaterialMaps::mTransforms`): none where every
@@ -262,7 +263,7 @@ struct Material {
     /// does not — `ImageFacts::mMean`. Read for an additive material and nothing else, because what
     /// asks is a magic effect's glow, and left at the untextured white for one with no map,
     /// which is what its sheets are drawn with. Nought for a map nothing here can decode.
-    osg::Vec3f mDiffuseMean = Shaders::UNTEXTURED_ALBEDO;
+    glm::vec3 mDiffuseMean = Shaders::UNTEXTURED_ALBEDO;
 
     /// For telling a rewrite from a no-op: a state set with a controller on it is re-read every
     /// frame and usually says exactly what it said last time.
@@ -493,7 +494,7 @@ inline constexpr std::array<MaterialMapField, 10> sMaterialMaps{ {
 } };
 
 inline std::uint16_t Material::getUnitsApart() const {
-    const osg::Vec4f& diffuse = getTextureTransform();
+    const glm::vec4& diffuse = getTextureTransform();
     std::uint16_t apart = 0;
     for (const MaterialMapField& map : sMaterialMaps) {
         if (map.mOwnUnit && this->*map.mMap != sNoRow && mUnitTransforms[this->*map.mUnit] != diffuse) {
@@ -506,7 +507,7 @@ inline std::uint16_t Material::getUnitsApart() const {
 inline bool Material::readsUnitTransforms() const {
     return std::ranges::any_of(sMaterialMaps, [&](const MaterialMapField& map) {
         return map.mOwnUnit && this->*map.mMap != sNoRow
-            && mUnitTransforms[this->*map.mUnit] != osg::Vec4f(1.0f, 1.0f, 0.0f, 0.0f);
+            && mUnitTransforms[this->*map.mUnit] != glm::vec4(1.0f, 1.0f, 0.0f, 0.0f);
     });
 }
 
@@ -540,8 +541,8 @@ inline MaterialLayer wholeLayer() {
         .mMaskOffset = 0,
         .mMaskWidth = 0,
         .mMaskHeight = 0,
-        .mDiffuseTransform = osg::Vec4f(1.0f, 1.0f, 0.0f, 0.0f),
-        .mMaskTransform = osg::Vec4f(1.0f, 1.0f, 0.0f, 0.0f),
+        .mDiffuseTransform = glm::vec4(1.0f, 1.0f, 0.0f, 0.0f),
+        .mMaskTransform = glm::vec4(1.0f, 1.0f, 0.0f, 0.0f),
         .mNormal = Shaders::NO_TEXTURE,
         .mFlags = 0,
     };

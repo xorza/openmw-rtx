@@ -4,6 +4,10 @@
 
 #include <gtest/gtest.h>
 
+#include <glm/mat4x4.hpp>
+#include <glm/vec2.hpp>
+#include <glm/vec3.hpp>
+#include <glm/vec4.hpp>
 #include <osg/AlphaFunc>
 #include <osg/BlendFunc>
 #include <osg/CopyOp>
@@ -25,10 +29,10 @@
 #include <osg/Vec4f>
 #include <osg/ref_ptr>
 
+#include <components/pixels/texturewrap.hpp>
 #include <components/rtx/image/colour.hpp>
 #include <components/rtx/image/specularlayout.hpp>
 #include <components/rtx/image/textureencoding.hpp>
-#include <components/rtx/image/texturewrap.hpp>
 #include <components/rtx/mirror/reading/statereading.hpp>
 #include <components/rtx/mirror/reading/surfacedescription.hpp>
 #include <components/rtx/scene/surface.hpp>
@@ -430,25 +434,25 @@ TEST(RtxStateReadingTest, theWrapComesOffTheTextureAndAnImageAloneRepeats) {
 
     SurfaceDescription material;
     material.setTexture(SurfaceMap::Diffuse, clamped.get());
-    EXPECT_EQ(material.getTextureUse(SurfaceMap::Diffuse).mWrap, TextureWrap::Clamp);
+    EXPECT_EQ(material.getTextureUse(SurfaceMap::Diffuse).mWrap, Pixels::TextureWrap::Clamp);
     EXPECT_EQ(material.getTexture(SurfaceMap::Diffuse), image.get());
 
     material.setTexture(SurfaceMap::Diffuse, alongT.get());
-    EXPECT_EQ(material.getTextureUse(SurfaceMap::Diffuse).mWrap, TextureWrap::ClampT);
+    EXPECT_EQ(material.getTextureUse(SurfaceMap::Diffuse).mWrap, Pixels::TextureWrap::ClampT);
 
     material.setTexture(SurfaceMap::Diffuse, mirrored.get());
-    EXPECT_EQ(material.getTextureUse(SurfaceMap::Diffuse).mWrap, TextureWrap::Repeat);
+    EXPECT_EQ(material.getTextureUse(SurfaceMap::Diffuse).mWrap, Pixels::TextureWrap::Repeat);
 
     material.setTexture(SurfaceMap::Diffuse, image.get());
-    EXPECT_EQ(material.getTextureUse(SurfaceMap::Diffuse).mWrap, TextureWrap::Repeat);
+    EXPECT_EQ(material.getTextureUse(SurfaceMap::Diffuse).mWrap, Pixels::TextureWrap::Repeat);
 
     material.setTexture(SurfaceMap::Diffuse, static_cast<const osg::Texture*>(nullptr));
     EXPECT_EQ(material.getTexture(SurfaceMap::Diffuse), nullptr);
 
-    EXPECT_EQ(textureWrapOf(true, false), TextureWrap::ClampS);
-    EXPECT_TRUE(clampsS(TextureWrap::ClampS));
-    EXPECT_FALSE(clampsT(TextureWrap::ClampS));
-    EXPECT_TRUE(clampsT(TextureWrap::Clamp));
+    EXPECT_EQ(Pixels::textureWrapOf(true, false), Pixels::TextureWrap::ClampS);
+    EXPECT_TRUE(Pixels::clampsS(Pixels::TextureWrap::ClampS));
+    EXPECT_FALSE(Pixels::clampsT(Pixels::TextureWrap::ClampS));
+    EXPECT_TRUE(Pixels::clampsT(Pixels::TextureWrap::Clamp));
 }
 
 /// How a blend composites comes off the function's factors: a destination of `ONE` adds,
@@ -592,8 +596,8 @@ TEST(RtxStateReadingTest, theEnvironmentTintTheAmbientOverrideAndTheDarkUnitAreR
     EXPECT_EQ(bump.getUnit(SurfaceMap::Decal), 4);
     EXPECT_EQ(bump.getUnit(SurfaceMap::Bump), 5);
     EXPECT_EQ(bump.getUnit(SurfaceMap::Gloss), 6);
-    EXPECT_EQ(bump.mBumpMatrix, osg::Vec4f(0.5f, -0.25f, 0.125f, 2.0f));
-    EXPECT_EQ(bump.mBumpLuma, osg::Vec2f(0.75f, 0.0625f));
+    EXPECT_EQ(bump.mBumpMatrix, glm::vec4(0.5f, -0.25f, 0.125f, 2.0f));
+    EXPECT_EQ(bump.mBumpLuma, glm::vec2(0.75f, 0.0625f));
     for (const SurfaceMap map : { SurfaceMap::Detail, SurfaceMap::Decal, SurfaceMap::Bump, SurfaceMap::Gloss }) {
         EXPECT_NE(bump.getTexture(map), nullptr) << static_cast<std::int32_t>(map);
     }
@@ -631,11 +635,11 @@ TEST(RtxStateReadingTest, theTextureTransformIsUndoneToWhatTheControllerBuiltItF
 
     SurfaceDescription material;
     describeStateSet(*state, material);
-    EXPECT_EQ(material.mUnitTransforms[0].mScale, osg::Vec2f(2.0f, 4.0f));
-    EXPECT_EQ(material.mUnitTransforms[0].mOffset, osg::Vec2f(-0.25f, 0.5f));
+    EXPECT_EQ(material.mUnitTransforms[0].mScale, glm::vec2(2.0f, 4.0f));
+    EXPECT_EQ(material.mUnitTransforms[0].mOffset, glm::vec2(-0.25f, 0.5f));
     EXPECT_EQ(material.mUnitTransforms[1], UnitTransform{}) << "a unit no matrix names";
-    EXPECT_EQ(material.mUnitTransforms[2].mScale, osg::Vec2f(1.0f, 1.0f));
-    EXPECT_EQ(material.mUnitTransforms[2].mOffset, osg::Vec2f(0.0f, 0.75f));
+    EXPECT_EQ(material.mUnitTransforms[2].mScale, glm::vec2(1.0f, 1.0f));
+    EXPECT_EQ(material.mUnitTransforms[2].mOffset, glm::vec2(0.0f, 0.75f));
 }
 
 /// A surface emits by any one of the five things `glowOf` adds past the light it

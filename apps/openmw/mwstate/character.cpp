@@ -12,12 +12,12 @@
 #include <tuple>
 #include <utility>
 
+#include <components/common/text/algorithm.hpp>
+#include <components/common/text/utf8stream.hpp>
 #include <components/debug/debuglog.hpp>
 #include <components/esm/defs.hpp>
 #include <components/esm3/esmreader.hpp>
 #include <components/files/conversion.hpp>
-#include <components/misc/strings/algorithm.hpp>
-#include <components/misc/utf8stream.hpp>
 
 namespace {
 constexpr std::string_view saveExtension = ".omwsave";
@@ -42,7 +42,7 @@ bool MWState::operator<(const Character& left, const Character& right) {
 
 std::string_view MWState::getFirstGameFile(const std::vector<std::string>& contentFiles) {
     for (const std::string& c : contentFiles) {
-        if (Misc::StringUtils::ciEndsWith(c, ".esm") || Misc::StringUtils::ciEndsWith(c, ".omwgame")) {
+        if (Common::ciEndsWith(c, ".esm") || Common::ciEndsWith(c, ".omwgame")) {
             return c;
         }
     }
@@ -65,7 +65,7 @@ void MWState::Character::addSlot(const std::filesystem::path& path, const std::s
 
     slot.mProfile.load(reader);
 
-    if (!Misc::StringUtils::ciEqual(getFirstGameFile(slot.mProfile.mContentFiles), game)) {
+    if (!Common::ciEqual(getFirstGameFile(slot.mProfile.mContentFiles), game)) {
         return; // this file is for a different game -> ignore
     }
 
@@ -112,7 +112,7 @@ MWState::Character::Character(std::filesystem::path saves, const std::string& ga
     } else {
         for (const auto& iter : std::filesystem::directory_iterator(mPath)) {
             // Skip files that aren't saves, e.g. a temporary file left by an interrupted save.
-            if (!Misc::StringUtils::ciEndsWith(Files::pathToUnicodeString(iter.path().filename()), saveExtension)) {
+            if (!Common::ciEndsWith(Files::pathToUnicodeString(iter.path().filename()), saveExtension)) {
                 continue;
             }
 

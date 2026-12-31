@@ -5,25 +5,25 @@
 #include <cstdlib>
 #include <cstring>
 
-#include <components/rtx/blockcodec/bc1.hpp>
-#include <components/rtx/blockcodec/bc7.hpp>
-#include <components/rtx/blockcodec/blocktexels.hpp>
-#include <components/rtx/blockcodec/colourblock.hpp>
+#include <components/pixels/bc1.hpp>
+#include <components/pixels/bc7.hpp>
+#include <components/pixels/blocktexels.hpp>
+#include <components/pixels/colourblock.hpp>
 
 namespace Rtx::Testing {
-Texel firstTexelOf(const TextureFormat format, const std::span<const std::byte> bytes) {
+Texel firstTexelOf(const Pixels::TextureFormat format, const std::span<const std::byte> bytes) {
     Texel texel{};
     if (bytes.size() < std::size_t{ layoutOf(format).mBytes }) {
         ADD_FAILURE() << "a level of " << bytes.size() << " bytes, short of its format's block or texel";
         return texel;
     }
-    if (format == TextureFormat::Bc7Srgb || format == TextureFormat::Bc7Unorm) {
-        BlockTexels block;
-        decodeBc7(bytes.first<16>(), block);
+    if (format == Pixels::TextureFormat::Bc7Srgb || format == Pixels::TextureFormat::Bc7Unorm) {
+        Pixels::BlockTexels block;
+        Pixels::decodeBc7(bytes.first<16>(), block);
         std::memcpy(texel.data(), block.data(), texel.size());
-    } else if (isBc1(format)) {
-        BlockTexels block;
-        decodeBc1(bytes.first<8>(), Bc1Palette::ThreeOrFour, block);
+    } else if (Pixels::isBc1(format)) {
+        Pixels::BlockTexels block;
+        Pixels::decodeBc1(bytes.first<8>(), Pixels::Bc1Palette::ThreeOrFour, block);
         std::memcpy(texel.data(), block.data(), texel.size());
     } else {
         std::memcpy(texel.data(), bytes.data(), texel.size());

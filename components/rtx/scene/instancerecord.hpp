@@ -4,10 +4,11 @@
 #include <cstdint>
 #include <vector>
 
-#include <osg/Matrixf>
+#include <glm/mat4x4.hpp>
 
-#include <components/rtx/common/index.hpp>
-#include <components/rtx/containers/rowvector.hpp>
+#include <components/common/containers/rowindex.hpp>
+#include <components/common/containers/rowvector.hpp>
+#include <components/rtx/base/index.hpp>
 #include <components/rtx/shaders/skinning.h>
 
 #include "material.hpp"
@@ -23,11 +24,11 @@ struct Transform3x4 {
     bool operator==(const Transform3x4& other) const = default;
 };
 
-Transform3x4 toTransform3x4(const osg::Matrixf& matrix);
+Transform3x4 toTransform3x4(const glm::mat4& matrix);
 
 /// A bone's pose as the skinning kernel reads it: the same three rows, packed once here so a bone
 /// and an instance's motion cannot disagree about which way round a matrix goes.
-Shaders::GpuBone toGpuBone(const osg::Matrixf& matrix);
+Shaders::GpuBone toGpuBone(const glm::mat4& matrix);
 
 /// One row of the top-level acceleration structure, with every decision already taken: which
 /// rays may see a surface and whether traversal has to stop are answers about Morrowind's

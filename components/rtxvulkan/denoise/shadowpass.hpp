@@ -11,7 +11,7 @@
 #include "denoiseframe.hpp"
 #include "denoisehistory.hpp"
 
-namespace Rtx {
+namespace RtxVulkan {
 class Device;
 class GBuffer;
 class Image;
@@ -78,4 +78,4 @@ private:
         = std::array<ComputePipeline<Shaders::ShadowFilterConstants>, (1u << Shaders::SHADOW_FIELD_COUNT) - 1u>;
     std::array<FieldFilters, Shaders::SHADOW_FILTER_LEVELS> mFilters;
 };
-} // namespace Rtx
+} // namespace RtxVulkan

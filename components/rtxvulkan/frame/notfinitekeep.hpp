@@ -14,7 +14,7 @@
 
 #include "digestimages.hpp"
 
-namespace Rtx {
+namespace RtxVulkan {
 class Device;
 
 /// What a counting device keeps of the first frame whose census counted a store that was not finite by
@@ -39,7 +39,7 @@ public:
 
     /// What a frame `record` recorded kept since the last call, once every frame that could have kept it
     /// was waited out, and nothing where none has; the next frame that stores one is kept after it.
-    std::optional<NotFiniteFrame> take();
+    std::optional<Rtx::NotFiniteFrame> take();
 
 private:
     /// The gate's layout, and the one the find and the keep share.
@@ -58,4 +58,4 @@ private:
     Image mNoFloats;
     Image mNoWords;
 };
-} // namespace Rtx
+} // namespace RtxVulkan

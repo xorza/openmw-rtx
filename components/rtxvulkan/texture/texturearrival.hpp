@@ -11,7 +11,7 @@
 #include <components/rtxvulkan/device/queue/batch.hpp>
 #include <components/rtxvulkan/device/queue/growablebuffer.hpp>
 
-namespace Rtx {
+namespace RtxVulkan {
 class Barriers;
 class Device;
 class GpuTimer;
@@ -133,4 +133,4 @@ private:
 
     std::size_t mRecordedBarriers = 0;
 };
-} // namespace Rtx
+} // namespace RtxVulkan

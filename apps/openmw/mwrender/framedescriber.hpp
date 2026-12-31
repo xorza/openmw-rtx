@@ -14,7 +14,7 @@
 #include <osg/Vec4f>
 
 #include <apps/openmw/mwworld/ptr.hpp>
-#include <components/misc/worldposition.hpp>
+#include <components/measures/worldposition.hpp>
 #include <components/sceneutil/stableidentity.hpp>
 
 #include "sceneframe.hpp"
@@ -56,7 +56,7 @@ struct FrameSources {
     const FogManager& mFog;
 
     /// Where the eye stands, for the water's answer.
-    Misc::WorldPosition mEyePosition;
+    Measures::WorldPosition mEyePosition;
 
     const Precipitation& mPrecipitation;
     Terrain::World& mTerrain;

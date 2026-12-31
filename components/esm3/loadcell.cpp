@@ -8,7 +8,7 @@
 #include <string>
 
 #include <components/debug/debuglog.hpp>
-#include <components/misc/concepts.hpp>
+#include <components/esm/concepts.hpp>
 
 #include "esmreader.hpp"
 #include "esmwriter.hpp"
@@ -48,12 +48,12 @@ const StringRefId Cell::sDefaultWorldspaceId("sys::default");
 
 // Found by argument-dependent lookup, which an unnamed namespace would hide.
 // NOLINTBEGIN(misc-use-anonymous-namespace)
-template <Misc::SameAsWithoutCvref<Cell::DATAstruct> T>
+template <ESM::SameAsWithoutCvref<Cell::DATAstruct> T>
 static void decompose(T&& v, const auto& f) {
     f(v.mFlags, v.mX, v.mY);
 }
 
-template <Misc::SameAsWithoutCvref<Cell::AMBIstruct> T>
+template <ESM::SameAsWithoutCvref<Cell::AMBIstruct> T>
 static void decompose(T&& v, const auto& f) {
     f(v.mAmbient, v.mSunlight, v.mFog, v.mFogDensity);
 }

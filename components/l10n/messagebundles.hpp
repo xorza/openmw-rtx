@@ -10,7 +10,7 @@
 #include <unicode/locid.h>
 #include <unicode/msgfmt.h>
 
-#include <components/misc/strings/algorithm.hpp>
+#include <components/common/text/algorithm.hpp>
 
 namespace L10n {
 struct GmstMessageFormat {
@@ -69,7 +69,7 @@ public:
 
 private:
     template <class T>
-    using StringMap = std::unordered_map<std::string, T, Misc::StringUtils::StringHash, std::equal_to<>>;
+    using StringMap = std::unordered_map<std::string, T, StringHash, std::equal_to<>>;
     // icu::Locale isn't hashable (or comparable), so we use the string form instead, which is canonicalized
     mutable StringMap<StringMap<icu::MessageFormat>> mBundles;
     mutable StringMap<GmstMessageFormat> mGmsts;

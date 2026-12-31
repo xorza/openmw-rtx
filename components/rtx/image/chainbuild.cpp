@@ -9,34 +9,34 @@
 #include <limits>
 #include <span>
 
-#include <components/rtx/blockcodec/bc1.hpp>
-#include <components/rtx/blockcodec/bc7.hpp>
-#include <components/rtx/blockcodec/blockalpha.hpp>
-#include <components/rtx/blockcodec/blocktexels.hpp>
-#include <components/rtx/blockcodec/colourblock.hpp>
-#include <components/rtx/common/letgo.hpp>
+#include <components/common/containers/letgo.hpp>
+#include <components/pixels/bc1.hpp>
+#include <components/pixels/bc7.hpp>
+#include <components/pixels/blockalpha.hpp>
+#include <components/pixels/blocktexels.hpp>
+#include <components/pixels/colourblock.hpp>
+#include <components/pixels/textureformat.hpp>
 #include <components/rtx/shaders/halving.h>
 #include <components/rtx/shaders/scene.h>
 
 #include "colour.hpp"
 #include "texels.hpp"
-#include "textureformat.hpp"
 
 namespace Rtx {
 namespace {
 constexpr std::size_t sTexel = 4;
 
-bool isBc2(TextureFormat format) {
-    return format == TextureFormat::Bc2Srgb || format == TextureFormat::Bc2Unorm;
+bool isBc2(Pixels::TextureFormat format) {
+    return format == Pixels::TextureFormat::Bc2Srgb || format == Pixels::TextureFormat::Bc2Unorm;
 }
 
-bool isBc3(TextureFormat format) {
-    return format == TextureFormat::Bc3Srgb || format == TextureFormat::Bc3Unorm;
+bool isBc3(Pixels::TextureFormat format) {
+    return format == Pixels::TextureFormat::Bc3Srgb || format == Pixels::TextureFormat::Bc3Unorm;
 }
 
-bool isLoose(TextureFormat format) {
-    return format == TextureFormat::Rgba8Srgb || format == TextureFormat::Rgba8Unorm
-        || format == TextureFormat::Bgra8Srgb || format == TextureFormat::Bgra8Unorm;
+bool isLoose(Pixels::TextureFormat format) {
+    return format == Pixels::TextureFormat::Rgba8Srgb || format == Pixels::TextureFormat::Rgba8Unorm
+        || format == Pixels::TextureFormat::Bgra8Srgb || format == Pixels::TextureFormat::Bgra8Unorm;
 }
 
 /// Four normals worked together, a component an array: **every step is written a lane at a time
@@ -47,7 +47,7 @@ struct FourNormals {
     std::array<float, 4> mY{};
     std::array<float, 4> mZ{};
 
-    osg::Vec3f at(std::size_t lane) const { return osg::Vec3f(mX[lane], mY[lane], mZ[lane]); }
+    glm::vec3 at(std::size_t lane) const { return glm::vec3(mX[lane], mY[lane], mZ[lane]); }
 };
 
 /// The direction each of four decoded normals points, and straight up where one points none: a
@@ -101,7 +101,12 @@ constexpr std::array<float, 256> sUnitOfByte = [] {
 
 /// The sixteen texels of block `bx`, `by` of `level`, RGBA, the edge's texel standing in for a
 /// texel past a level smaller than a block, as a block-compressed file pads it.
-BlockTexels blockAt(std::span<const std::byte> texels, const MipLevel& level, std::uint32_t bx, std::uint32_t by) {
+Pixels::BlockTexels blockAt(
+    std::span<const std::byte> texels,
+    const MipLevel& level,
+    std::uint32_t bx,
+    std::uint32_t by
+) {
     std::array<std::uint8_t, 64> block{};
     for (std::uint32_t y = 0; y < 4; ++y) {
         for (std::uint32_t x = 0; x < 4; ++x) {
@@ -136,10 +141,10 @@ ChainBuild::Scratch ChainBuild::scratchOf(
     // A normal map is read through no band: its texels are laid as its blocks are read.
     if (encoding == TextureEncoding::Normal) {
         for (std::uint32_t level = 0; level < levels; ++level) {
-            scratch.mRing += std::size_t{ sRingRows } * std::max(width >> level, 1u) * sizeof(osg::Vec4f);
+            scratch.mRing += std::size_t{ sRingRows } * std::max(width >> level, 1u) * sizeof(glm::vec4);
         }
     } else {
-        scratch.mBand = std::size_t{ width } * 4 * sizeof(osg::Vec3f);
+        scratch.mBand = std::size_t{ width } * 4 * sizeof(glm::vec3);
     }
     return scratch;
 }
@@ -147,27 +152,28 @@ ChainBuild::Scratch ChainBuild::scratchOf(
 ChainBuild::Scratch ChainBuild::capacity() const {
     return Scratch{ .mAlpha = mAlpha.capacity(),
         .mTexels = mTexels.capacity(),
-        .mBand = mBand.capacity() * sizeof(osg::Vec3f),
-        .mRing = mRing.capacity() * sizeof(osg::Vec4f) };
+        .mBand = mBand.capacity() * sizeof(glm::vec3),
+        .mRing = mRing.capacity() * sizeof(glm::vec4) };
 }
 
 void ChainBuild::letGo() {
     mAlpha = AlphaImage();
-    letGoOf(mBand);
-    letGoOf(mRing);
-    letGoOf(mRingAt);
-    letGoOf(mBoxed);
-    letGoOf(mTexels);
-    letGoOf(mLevels);
+    Common::letGoOf(mBand);
+    Common::letGoOf(mRing);
+    Common::letGoOf(mRingAt);
+    Common::letGoOf(mBoxed);
+    Common::letGoOf(mTexels);
+    Common::letGoOf(mLevels);
 }
 
 bool ChainBuild::rebuilds(const TextureData& file) {
-    const TextureFormat format = file.mFormat;
+    const Pixels::TextureFormat format = file.mFormat;
     const MipLevel& finest = file.mLevels.front();
-    const bool normalBc5 = format == TextureFormat::Bc5Unorm && file.mEncoding == TextureEncoding::Normal;
+    const bool normalBc5 = format == Pixels::TextureFormat::Bc5Unorm && file.mEncoding == TextureEncoding::Normal;
     return std::size_t{ finest.mWidth } * finest.mHeight > 1 && buildsAt(finest.mWidth, finest.mHeight)
         && file.levelsFit()
-        && (isBc1(format) || isBc2(format) || isBc3(format) || isBc7(format) || isLoose(format) || normalBc5);
+        && (Pixels::isBc1(format) || isBc2(format) || isBc3(format) || Pixels::isBc7(format) || isLoose(format)
+            || normalBc5);
 }
 
 bool ChainBuild::buildsAt(const std::uint32_t width, const std::uint32_t height) {
@@ -215,7 +221,7 @@ void ChainBuild::build(const TextureData& file, const std::uint32_t levels) {
         readTexelBand(first, top, row / 4, mBand);
         for (std::uint32_t y = row; y < row + mBand.size() / top.mWidth; ++y) {
             for (std::uint32_t x = 0; x < top.mWidth; ++x) {
-                const osg::Vec3f& colour = mBand[std::size_t{ y - row } * top.mWidth + x];
+                const glm::vec3& colour = mBand[std::size_t{ y - row } * top.mWidth + x];
                 const std::size_t into = mLevels[0].texelOffset(x, y, sTexel);
                 for (std::int32_t channel = 0; channel < 3; ++channel) {
                     mTexels[into + static_cast<std::size_t>(channel)] = unitByte(colour[channel]);
@@ -226,7 +232,7 @@ void ChainBuild::build(const TextureData& file, const std::uint32_t levels) {
     }
 
     const DisplayCurve& curve = DisplayCurve::get();
-    const bool encoded = isSrgb(file.mFormat);
+    const bool encoded = Pixels::isSrgb(file.mFormat);
     const bool coverage = isColour(file.mEncoding);
     for (std::size_t at = 1; at < mLevels.size(); ++at) {
         const MipLevel& above = mLevels[at - 1];
@@ -236,8 +242,8 @@ void ChainBuild::build(const TextureData& file, const std::uint32_t levels) {
                 const Shaders::AxisTaps across = Shaders::axisTaps(x, above.mWidth);
                 const Shaders::AxisTaps down = Shaders::axisTaps(y, above.mHeight);
 
-                osg::Vec3f weighed;
-                osg::Vec3f even;
+                glm::vec3 weighed;
+                glm::vec3 even;
                 float painted = 0.0f;
                 for (const std::uint32_t dy : { 0u, 1u, 2u }) {
                     for (const std::uint32_t dx : { 0u, 1u, 2u }) {
@@ -256,7 +262,7 @@ void ChainBuild::build(const TextureData& file, const std::uint32_t levels) {
                                            : static_cast<float>(stored(offset)) / 255.0f;
                         };
 
-                        const osg::Vec3f texel(channel(0), channel(1), channel(2));
+                        const glm::vec3 texel(channel(0), channel(1), channel(2));
                         const float alpha = static_cast<float>(stored(3)) / 255.0f;
                         even += texel * weight;
                         weighed += texel * (alpha * weight);
@@ -264,7 +270,7 @@ void ChainBuild::build(const TextureData& file, const std::uint32_t levels) {
                     }
                 }
 
-                const osg::Vec3f mean = coverage && painted > 0.0f ? weighed / painted : even;
+                const glm::vec3 mean = coverage && painted > 0.0f ? weighed / painted : even;
                 const std::size_t into = level.texelOffset(x, y, sTexel);
                 for (std::int32_t channel = 0; channel < 3; ++channel) {
                     mTexels[into + static_cast<std::size_t>(channel)]
@@ -301,7 +307,7 @@ void ChainBuild::buildNormals(const TextureData& first) {
     // once a texel, since a level's bytes are written between, which a compiler must take to move
     // everything a row is found from.
     struct LaidRow {
-        osg::Vec4f* mMeans = nullptr;
+        glm::vec4* mMeans = nullptr;
         std::byte* mTexels = nullptr;
     };
 
@@ -311,9 +317,9 @@ void ChainBuild::buildNormals(const TextureData& first) {
 
     // A texel laid: its mean in the ring, with the height its byte decodes to, and in the level the
     // direction of that mean, `direction`, with the height beside it.
-    const auto lay = [](const LaidRow& row, std::uint32_t x, const osg::Vec3f& mean,
+    const auto lay = [](const LaidRow& row, std::uint32_t x, const glm::vec3& mean,
                          const std::array<std::byte, 3>& direction, std::byte height) {
-        row.mMeans[x] = osg::Vec4f(mean, sUnitOfByte[std::to_integer<std::size_t>(height)]);
+        row.mMeans[x] = glm::vec4(mean, sUnitOfByte[std::to_integer<std::size_t>(height)]);
         std::byte* const texel = row.mTexels + std::size_t{ x } * sTexel;
         std::ranges::copy(direction, texel);
         texel[3] = height;
@@ -328,7 +334,7 @@ void ChainBuild::buildNormals(const TextureData& first) {
         const MipLevel& level = mLevels[at];
         const MipLevel& above = mLevels[at - 1];
         const Shaders::AxisTaps down = Shaders::axisTaps(y, above.mHeight);
-        const std::array<const osg::Vec4f*, 3> rows{ ringRow(at - 1, std::min(down.mFirst, above.mHeight - 1)),
+        const std::array<const glm::vec4*, 3> rows{ ringRow(at - 1, std::min(down.mFirst, above.mHeight - 1)),
             ringRow(at - 1, std::min(down.mFirst + 1, above.mHeight - 1)),
             ringRow(at - 1, std::min(down.mFirst + 2, above.mHeight - 1)) };
         const LaidRow under = rowOf(at, y);
@@ -336,7 +342,7 @@ void ChainBuild::buildNormals(const TextureData& first) {
             // Four texels' boxes, and their directions together: past the level's edge a mean of
             // nought, whose direction is laid nowhere.
             const std::uint32_t count = std::min(level.mWidth - first, 4u);
-            std::array<osg::Vec4f, 4> boxed;
+            std::array<glm::vec4, 4> boxed;
             FourNormals means;
             for (std::uint32_t lane = 0; lane < count; ++lane) {
                 const Shaders::AxisTaps across = Shaders::axisTaps(first + lane, above.mWidth);
@@ -347,13 +353,13 @@ void ChainBuild::buildNormals(const TextureData& first) {
                                 * down.mWeights[static_cast<std::int32_t>(dy)]);
                     }
                 }
-                means.mX[lane] = boxed[lane].x();
-                means.mY[lane] = boxed[lane].y();
-                means.mZ[lane] = boxed[lane].z();
+                means.mX[lane] = boxed[lane].x;
+                means.mY[lane] = boxed[lane].y;
+                means.mZ[lane] = boxed[lane].z;
             }
             const std::array<std::array<std::byte, 3>, 4> directions = layDirections(means);
             for (std::uint32_t lane = 0; lane < count; ++lane) {
-                lay(under, first + lane, means.at(lane), directions[lane], unitByte(boxed[lane].w()));
+                lay(under, first + lane, means.at(lane), directions[lane], unitByte(boxed[lane].w));
             }
         }
     };
@@ -381,7 +387,7 @@ void ChainBuild::buildNormals(const TextureData& first) {
     // one's unit normal and the direction that is laid as, which is the unit normal's own direction
     // again. Its height is the file's alpha, the byte a height of that byte over 255 is laid as.
     struct Turned {
-        osg::Vec3f mUnit;
+        glm::vec3 mUnit;
         std::array<std::byte, 3> mDirection{};
     };
 
@@ -410,16 +416,16 @@ void ChainBuild::buildNormals(const TextureData& first) {
     // Three channels decoded as `2 c − 1`, a block's palette turned and not its texels; and a map of
     // two its blue raised from the other two, as a sampler of the map would have, a block's row
     // turned at once.
-    if (first.mFormat == TextureFormat::Bc5Unorm) {
-        const TexelLayout layout = layoutOf(first.mFormat);
+    if (first.mFormat == Pixels::TextureFormat::Bc5Unorm) {
+        const Pixels::TexelLayout layout = layoutOf(first.mFormat);
         for (std::uint32_t by = 0; by < (top.mHeight + 3) / 4; ++by) {
             const std::array<LaidRow, 4> rows = bandOf(by);
             for (std::uint32_t bx = 0; bx < (top.mWidth + 3) / 4; ++bx) {
                 const auto block = first.mBytes.subspan(top.blockOffset(bx, by, layout.mBytes)).first<16>();
-                BlockAlpha red;
-                BlockAlpha green;
-                decodeBc3Alpha(block.first<8>(), red);
-                decodeBc3Alpha(block.last<8>(), green);
+                Pixels::BlockAlpha red;
+                Pixels::BlockAlpha green;
+                Pixels::decodeBc3Alpha(block.first<8>(), red);
+                Pixels::decodeBc3Alpha(block.last<8>(), green);
                 for (std::uint32_t y = by * 4; y < std::min(by * 4 + 4, top.mHeight); ++y) {
                     FourNormals decoded;
                     for (std::size_t lane = 0; lane < 4; ++lane) {
@@ -443,12 +449,12 @@ void ChainBuild::buildNormals(const TextureData& first) {
             const std::array<LaidRow, 4> rows = bandOf(band);
             walkBand(
                 first, top, band,
-                [&](const std::array<osg::Vec3f, 4>& stored) {
+                [&](const std::array<glm::vec3, 4>& stored) {
                     FourNormals decoded;
                     for (std::size_t lane = 0; lane < 4; ++lane) {
-                        decoded.mX[lane] = stored[lane].x() * 2.0f - 1.0f;
-                        decoded.mY[lane] = stored[lane].y() * 2.0f - 1.0f;
-                        decoded.mZ[lane] = stored[lane].z() * 2.0f - 1.0f;
+                        decoded.mX[lane] = stored[lane].x * 2.0f - 1.0f;
+                        decoded.mY[lane] = stored[lane].y * 2.0f - 1.0f;
+                        decoded.mZ[lane] = stored[lane].z * 2.0f - 1.0f;
                     }
                     return turn(decoded);
                 },
@@ -462,7 +468,7 @@ void ChainBuild::buildNormals(const TextureData& first) {
 }
 
 bool ChainBuild::holdsCut(const TextureData& finest) const {
-    if (!isBc1(finest.mFormat)) {
+    if (!Pixels::isBc1(finest.mFormat)) {
         return false;
     }
 
@@ -477,14 +483,15 @@ bool ChainBuild::holdsCut(const TextureData& finest) const {
     return false;
 }
 
-void ChainBuild::encodeBc7(const TextureEncoding encoding, Misc::ByteBuffer& into) const {
+void ChainBuild::encodeBc7(const TextureEncoding encoding, ByteBuffer& into) const {
     encodeLevelsBc7(encoding, mLevels, [&](std::uint32_t at) { return getTexels(at); }, false, into);
 }
 
-void ChainBuild::encodeOwnBc7(const TextureData& file, Misc::ByteBuffer& into) {
+void ChainBuild::encodeOwnBc7(const TextureData& file, ByteBuffer& into) {
     assert(isLoose(file.mFormat) && "own levels encoded of a file whose bytes are not its texels");
     encodeLevelsBc7(
-        file.mEncoding, file.mLevels, [&](std::uint32_t at) { return file.bytesOf(at); }, isBgr(file.mFormat), into
+        file.mEncoding, file.mLevels, [&](std::uint32_t at) { return file.bytesOf(at); }, Pixels::isBgr(file.mFormat),
+        into
     );
 }
 
@@ -494,13 +501,15 @@ void ChainBuild::encodeLevelsBc7(
     const std::span<const MipLevel> levels,
     const TexelsOf& texelsOf,
     const bool bgr,
-    Misc::ByteBuffer& into
+    ByteBuffer& into
 ) {
-    const Bc7Error error = isSrgb(bc7FormatOf(encoding)) ? Bc7Error::LumaAndChroma : Bc7Error::EachChannel;
+    const Pixels::Bc7Error error = Pixels::isSrgb(Pixels::bc7FormatOf(transferOf(encoding)))
+        ? Pixels::Bc7Error::LumaAndChroma
+        : Pixels::Bc7Error::EachChannel;
 
     // **The whole chain's room at once**: grown a level at a time, the buffer reallocated and copied
     // at each level and kept up to twice the chain.
-    const TexelLayout layout = layoutOf(bc7FormatOf(encoding));
+    const Pixels::TexelLayout layout = layoutOf(Pixels::bc7FormatOf(transferOf(encoding)));
     std::size_t total = 0;
     for (const MipLevel& level : levels) {
         total += layout.levelBytes(level.mWidth, level.mHeight);
@@ -516,7 +525,7 @@ void ChainBuild::encodeLevelsBc7(
         into.resize(start + layout.levelBytes(level.mWidth, level.mHeight));
         for (std::uint32_t by = 0; by < down; ++by) {
             for (std::uint32_t bx = 0; bx < across; ++bx) {
-                BlockTexels block = blockAt(texels, level, bx, by);
+                Pixels::BlockTexels block = blockAt(texels, level, bx, by);
                 if (bgr) {
                     for (std::size_t texel = 0; texel < 16; ++texel) {
                         std::swap(block[texel * sTexel], block[texel * sTexel + 2]);
@@ -526,16 +535,16 @@ void ChainBuild::encodeLevelsBc7(
                 // **A normal map's block in one mode**, as DirectXTex's `TEX_COMPRESS_BC7_QUICK` narrows by mode: 5
                 // where it holds a height, 6 where it holds none. Five times the full search's speed
                 // (`docs/content.md`, "A normal map is whole in BC7, in one encoding").
-                Bc7Modes modes = Bc7Modes::Every;
+                Pixels::Bc7Modes modes = Pixels::Bc7Modes::Every;
                 if (encoding == TextureEncoding::Normal) {
                     bool height = false;
                     for (std::size_t texel = 0; texel < 16; ++texel) {
                         height = height || block[texel * sTexel + 3] < 255;
                     }
-                    modes = height ? Bc7Modes::Mode5Alone : Bc7Modes::Mode6Alone;
+                    modes = height ? Pixels::Bc7Modes::Mode5Alone : Pixels::Bc7Modes::Mode6Alone;
                 }
                 const std::size_t offset = start + (std::size_t{ by } * across + bx) * layout.mBytes;
-                Rtx::encodeBc7(block, modes, error, std::span(into).subspan(offset).first<16>());
+                Pixels::encodeBc7(block, modes, error, std::span(into).subspan(offset).first<16>());
             }
         }
     }
@@ -546,16 +555,19 @@ std::span<const std::byte> ChainBuild::getTexels(std::uint32_t level) const {
     return std::span(mTexels).subspan(at.mOffset, std::size_t{ at.mWidth } * at.mHeight * sTexel);
 }
 
-void ChainBuild::encode(const TextureData& file, const std::uint32_t from, Misc::ByteBuffer& into) const {
+void ChainBuild::encode(const TextureData& file, const std::uint32_t from, ByteBuffer& into) const {
     assert(mLevels.size() >= file.mLevels.size() && "a chain encoded for a file it was not built of");
     assert(!isLoose(file.mFormat) && "a loose file's chain is made in BC7");
     assert(from <= getLevelCount() && "levels encoded from past the chain");
 
     // **A BC7 file's levels in BC7, as `encodeBc7` encodes a chain**: its format is the one its slot's encoding
     // reads BC7 as (`readFormat`).
-    const TextureFormat format = file.mFormat;
-    if (isBc7(format)) {
-        assert(format == bc7FormatOf(file.mEncoding) && "a BC7 file read otherwise than its slot reads BC7");
+    const Pixels::TextureFormat format = file.mFormat;
+    if (Pixels::isBc7(format)) {
+        assert(
+            format == Pixels::bc7FormatOf(transferOf(file.mEncoding))
+            && "a BC7 file read otherwise than its slot reads BC7"
+        );
         encodeLevelsBc7(
             file.mEncoding, std::span(mLevels).subspan(from), [&](std::uint32_t at) { return getTexels(from + at); },
             false, into
@@ -564,7 +576,7 @@ void ChainBuild::encode(const TextureData& file, const std::uint32_t from, Misc:
     }
 
     // The room of every level encoded at once, for `encodeBc7`'s reason.
-    const TexelLayout layout = layoutOf(format);
+    const Pixels::TexelLayout layout = layoutOf(format);
     const std::size_t blockBytes = layout.mBytes;
     const auto levelBytes = [&](const MipLevel& level) { return layout.levelBytes(level.mWidth, level.mHeight); };
     std::size_t total = 0;
@@ -582,20 +594,20 @@ void ChainBuild::encode(const TextureData& file, const std::uint32_t from, Misc:
         const std::uint32_t down = (level.mHeight + 3) / 4;
         for (std::uint32_t by = 0; by < down; ++by) {
             for (std::uint32_t bx = 0; bx < across; ++bx) {
-                const BlockTexels block = blockAt(texels, level, bx, by);
+                const Pixels::BlockTexels block = blockAt(texels, level, bx, by);
                 const std::span<std::byte> target
                     = std::span(into).subspan(start + (std::size_t{ by } * across + bx) * blockBytes, blockBytes);
 
-                if (isBc1(format)) {
-                    encodeBc1(block, Bc1Palette::ThreeOrFour, target.first<8>());
+                if (Pixels::isBc1(format)) {
+                    Pixels::encodeBc1(block, Pixels::Bc1Palette::ThreeOrFour, target.first<8>());
                     continue;
                 }
                 if (isBc3(format)) {
-                    encodeBc3Alpha(block, target.first<8>());
+                    Pixels::encodeBc3Alpha(block, target.first<8>());
                 } else {
-                    encodeBc2Alpha(block, target.first<8>());
+                    Pixels::encodeBc2Alpha(block, target.first<8>());
                 }
-                encodeBc1(block, Bc1Palette::FourColours, target.last<8>());
+                Pixels::encodeBc1(block, Pixels::Bc1Palette::FourColours, target.last<8>());
             }
         }
     }

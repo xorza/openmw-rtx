@@ -1,16 +1,17 @@
 #ifndef OPENMW_COMPONENTS_RTXVULKAN_SHADERS_SHARED_WAVETRANSFORM_H
 #define OPENMW_COMPONENTS_RTXVULKAN_SHADERS_SHARED_WAVETRANSFORM_H
 
-#include <components/rtx/shaders/hosttypes.h>
 #include <components/rtx/shaders/portable.h>
 #include <components/rtx/shaders/wave.h>
+
+#include "hosttypes.h"
 
 // The sea's transform on the device, `waverows.comp` and `wavecolumns.comp`: where each binds what it
 // reads and writes, how wide its workgroups are, and what each dispatch is told. `wave.h` says what
 // a tile is.
 
 #ifdef RTX_HOST
-namespace Rtx::Shaders {
+namespace RtxVulkan::Shaders {
 #endif
 
 /// Where `waverows.comp` binds what it reads and writes in set 0, and how many there are. The

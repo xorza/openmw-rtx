@@ -11,7 +11,7 @@
 
 #include <gtest/gtest.h>
 
-#include <components/misc/bytebuffer.hpp>
+#include <components/common/bytes/bytebuffer.hpp>
 #include <components/platform/wholefile.hpp>
 #include <components/testing/util.hpp>
 
@@ -39,7 +39,7 @@ TEST(PlatformWholeFileTest, aFileIsReadBackAsItsPartsWereWritten) {
         const std::array<std::span<const std::byte>, 3> parts{ bytesOf("ab"), bytesOf(""), bytesOf(zeroed) };
         ASSERT_TRUE(Platform::writeWhole(path, parts, durability).isOk());
 
-        Misc::ByteBuffer read;
+        ByteBuffer read;
         ASSERT_TRUE(Platform::readWhole(path, read, Platform::sUnbounded).isOk());
         const std::string_view expected("abc\0d", 5);
         EXPECT_EQ(std::string_view(reinterpret_cast<const char*>(read.data()), read.size()), expected);
@@ -92,7 +92,7 @@ TEST(PlatformWholeFileTest, aFilePastTheBoundIsTooLarge) {
     const std::filesystem::path path = TestingOpenMW::currentTestDirPath() / "four.bin";
     ASSERT_TRUE(Platform::writeWhole(path, std::string_view("1234"), Platform::Durability::Whole).isOk());
 
-    Misc::ByteBuffer bytes;
+    ByteBuffer bytes;
     ASSERT_TRUE(Platform::readWhole(path, bytes, 4).isOk());
     EXPECT_EQ(bytes.size(), 4u);
 

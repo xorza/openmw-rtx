@@ -11,10 +11,11 @@
 #include <string_view>
 #include <vector>
 
+#include <components/common/language/namedenum.hpp>
+#include <components/rtx/base/frameextents.hpp>
 #include <components/rtx/frame/reconstruction.hpp>
 #include <components/rtx/frame/renderprofile.hpp>
-#include <components/rtx/options/frameextents.hpp>
-#include <components/rtx/options/namedenum.hpp>
+#include <components/rtx/frame/upscaledframe.hpp>
 #include <components/rtx/renderer/framereport.hpp>
 
 #include "placereport.hpp"
@@ -97,7 +98,7 @@ constexpr std::array<Check, sChecks.size()> sEvery = [] {
 
 // With `checkHolds`'s switch, which names every enumerator and no default, a
 // check added to the enum stops the build until it has a row here and an answer there.
-static_assert(Rtx::coversFromNought(sEvery), "every Check has one row in sChecks, and the rows are the enumerators");
+static_assert(Common::coversFromNought(sEvery), "every Check has one row in sChecks, and the rows are the enumerators");
 
 const CheckRow& rowOf(const Check check) {
     const auto found = std::ranges::find_if(sChecks, [check](const CheckRow& row) { return row.mCheck == check; });
@@ -146,7 +147,7 @@ namespace {
 /// Why `who` cannot be traced at `upscale` with `asked` under an upscaler that takes `input`, or nothing.
 std::optional<std::string> refusalAt(
     const std::string_view who,
-    const Rtx::Upscale upscale,
+    const Upscaling::Upscale upscale,
     const Rtx::ReconstructionRequest& asked,
     const Rtx::UpscalerInput input
 ) {
@@ -156,7 +157,7 @@ std::optional<std::string> refusalAt(
     return std::format(
         "{} asks for the light unfiltered at the {} mode, and the upscaler filters the "
         "light itself there: name --filter=true or another --upscaler",
-        who, Rtx::sUpscaleNames.name(upscale)
+        who, Upscaling::sUpscaleNames.name(upscale)
     );
 }
 } // namespace
@@ -196,7 +197,7 @@ Result<std::vector<Stop>, std::string> settleStops(
 
 MWRender::RunSetup SessionRequest::rendererSetup() const {
     MWRender::RunSetup setup = mSetup;
-    std::vector<Rtx::Upscale>& reserved = setup.mRun.mReservedUpscales;
+    std::vector<Upscaling::Upscale>& reserved = setup.mRun.mReservedUpscales;
     reserved.assign(1, setup.mRun.mProfile.mUpscale);
     for (const Stop& stop : mStops) {
         if (stop.mSchedule.mUpscale.has_value()) {

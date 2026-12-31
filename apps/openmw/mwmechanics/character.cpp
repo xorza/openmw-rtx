@@ -52,17 +52,18 @@
 #include <apps/openmw/mwworld/player.hpp>
 #include <apps/openmw/mwworld/spellcaststate.hpp>
 #include <apps/openmw/mwworld/store.hpp>
+#include <components/common/math/mathutil.hpp>
+#include <components/common/random/rng.hpp>
+#include <components/common/text/algorithm.hpp>
+#include <components/common/text/conversion.hpp>
+#include <components/convert/convert.hpp>
 #include <components/esm3/animationstate.hpp>
 #include <components/esm3/loadcrea.hpp>
 #include <components/esm3/loadench.hpp>
 #include <components/esm3/loadrace.hpp>
 #include <components/esm3/loadsoun.hpp>
 #include <components/esm3/loadstat.hpp>
-#include <components/misc/mathutil.hpp>
-#include <components/misc/resourcehelpers.hpp>
-#include <components/misc/rng.hpp>
-#include <components/misc/strings/algorithm.hpp>
-#include <components/misc/strings/conversion.hpp>
+#include <components/resource/resourcehelpers.hpp>
 #include <components/sceneutil/positionattitudetransform.hpp>
 #include <components/sceneutil/textkeymap.hpp>
 #include <components/settings/values.hpp>
@@ -334,7 +335,7 @@ std::string CharacterController::chooseRandomGroup(const std::string& prefix, st
         ++numAnims;
     }
 
-    std::int32_t roll = Misc::Rng::rollDice(numAnims, prng) + 1; // [1, numAnims]
+    std::int32_t roll = Common::Rng::rollDice(numAnims, prng) + 1; // [1, numAnims]
     if (num) {
         *num = roll;
     }
@@ -798,7 +799,7 @@ void CharacterController::refreshIdleAnims(CharacterState idle, bool force) {
             // play until the Loop Stop key 2 to 5 times, then play until the Stop key
             // this replicates original engine behavior for the "Idle1h" 1st-person animation
             auto& prng = MWBase::Environment::get().getWorld()->getPrng();
-            numLoops = 1 + static_cast<std::size_t>(Misc::Rng::rollDice(4, prng));
+            numLoops = 1 + static_cast<std::size_t>(Common::Rng::rollDice(4, prng));
         }
     }
 
@@ -1017,15 +1018,15 @@ void CharacterController::handleTextKey(
 
         if (soundgen.find(' ') != std::string::npos) {
             std::vector<std::string_view> tokens;
-            Misc::StringUtils::split(soundgen, tokens);
+            Common::split(soundgen, tokens);
             soundgen = tokens[0];
 
             if (tokens.size() >= 2) {
-                volume = Misc::StringUtils::toNumeric<float>(tokens[1], volume);
+                volume = Common::toNumeric<float>(tokens[1], volume);
             }
 
             if (tokens.size() >= 3) {
-                pitch = Misc::StringUtils::toNumeric<float>(tokens[2], pitch);
+                pitch = Common::toNumeric<float>(tokens[2], pitch);
             }
         }
 
@@ -1234,7 +1235,7 @@ void CharacterController::prepareHit() {
     mAttackStrength = calculateWindUp();
     mAttackWindUp = mAttackStrength;
     if (mAttackStrength == -1.f) {
-        mAttackStrength = std::min(1.f, 0.1f + Misc::Rng::rollClosedProbability(prng));
+        mAttackStrength = std::min(1.f, 0.1f + Common::Rng::rollClosedProbability(prng));
     }
     ESM::WeaponType::Class weapclass = getWeaponType(mWeaponTypeId)->mWeaponClass;
     if (weapclass != ESM::WeaponType::Ranged) {
@@ -1562,7 +1563,7 @@ bool CharacterController::updateWeaponState() {
                                 = world->getStore().get<ESM::Static>().find(ESM::RefId::stringRefId("VFX_Hands"));
 
                             const VFS::Path::Normalized castStaticModel
-                                = Misc::ResourceHelpers::correctMeshPath(castStatic->mModel.getNormalized());
+                                = Resource::correctMeshPath(castStatic->mModel.getNormalized());
 
                             if (mAnimation->getNode("Bip01 L Hand")) {
                                 mAnimation->addEffect(
@@ -2015,8 +2016,8 @@ void CharacterController::update(float duration) {
         const bool smoothMovement = Settings::game().mSmoothMovement;
         if (smoothMovement) {
             float angle = mPtr.getRefData().getPosition().rot[2];
-            osg::Vec2f targetSpeed
-                = Misc::rotateVec2f(osg::Vec2f(vec.x(), vec.y()), -angle) * movementSettings.mSpeedFactor;
+            osg::Vec2f targetSpeed = Convert::toOsg(Common::rotateVec2f(glm::vec2(vec.x(), vec.y()), -angle))
+                * movementSettings.mSpeedFactor;
             osg::Vec2f delta = targetSpeed - mSmoothedSpeed;
             float speedDelta = movementSettings.mSpeedFactor - mSmoothedSpeed.length();
             float deltaLen = delta.length();
@@ -2044,7 +2045,7 @@ void CharacterController::update(float duration) {
             }
             mSmoothedSpeed += delta;
 
-            osg::Vec2f newSpeed = Misc::rotateVec2f(mSmoothedSpeed, angle);
+            osg::Vec2f newSpeed = Convert::toOsg(Common::rotateVec2f(Convert::toGlm(mSmoothedSpeed), angle));
             movementSettings.mSpeedFactor = newSpeed.normalize();
             vec.x() = newSpeed.x();
             vec.y() = newSpeed.y();
@@ -2954,7 +2955,7 @@ void CharacterController::setAIAttackType(std::string_view attackType) {
 
 std::string_view CharacterController::getRandomAttackType() {
     MWBase::World* world = MWBase::Environment::get().getWorld();
-    float random = Misc::Rng::rollProbability(world->getPrng());
+    float random = Common::Rng::rollProbability(world->getPrng());
     if (random >= 2 / 3.f) {
         return "thrust";
     }
@@ -3083,7 +3084,7 @@ void CharacterController::updateHeadTracking(float duration) {
 
         zAngleRadians = std::atan2(actorDirection.x(), actorDirection.y()) - std::atan2(direction.x(), direction.y());
         zAngleRadians = static_cast<float>(
-            Misc::normalizeAngle(zAngleRadians - mAnimation->getHeadYaw()) + mAnimation->getHeadYaw()
+            Common::normalizeAngle(zAngleRadians - mAnimation->getHeadYaw()) + mAnimation->getHeadYaw()
         );
         zAngleRadians *= (1 - direction.z() * direction.z());
         xAngleRadians = std::asin(direction.z());

@@ -1,23 +1,30 @@
 openmw_add_library(
     openmw-rtx-vulkan-upscale
     DEPENDS
-        openmw-components
         openmw-dlss
         openmw-rtx-shaders
-        openmw-rtx-common
-        openmw-rtx-options
-        openmw-rtx-image
-        openmw-rtx-renderer
+        openmw-upscaling
         openmw-rtx-vulkan-shared
         openmw-rtx-vulkan-pipeline
-        openmw-rtx-vulkan-frame
         openmw-rtx-vulkan-device-bringup
         openmw-rtx-vulkan-device-lifetime
         openmw-rtx-vulkan-device-memory
+        openmw-platform
+        openmw-debug
+        openmw-rtx-base
+        openmw-rtx-frame
     PRIVATE_DEPENDS
         openmw-rtx-vulkan-device-queue
         openmw-rtx-vulkan-device-diagnostics
         openmw-rtx-vulkan-device
+        openmw-rtx-image
+        openmw-rtx-renderer
+        openmw-rtx-vulkan-frame
+        openmw-crash-notes
+        openmw-crashcatcher
+        openmw-version
+    PRIVATE_LINKS
+        glm::glm
     SOURCES
         dlssapplication.cpp
         dlssupscaler.cpp

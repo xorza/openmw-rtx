@@ -6,7 +6,7 @@
 #include <string_view>
 #include <utility>
 
-#include <components/rtx/options/namedenum.hpp>
+#include <components/common/language/namedenum.hpp>
 #include <components/rtx/shaders/gbuffer.h>
 
 namespace Rtx {

@@ -16,7 +16,7 @@
 #include "traceinputs.hpp"
 #include "tracesubject.hpp"
 
-namespace Rtx {
+namespace RtxVulkan {
 class GpuTimer;
 class Image;
 
@@ -41,12 +41,12 @@ struct TraceRecording {
     /// The camera as this trace will sample it — the jitter, the previous basis, the medium and
     /// the layer decision are already in it. What the composite covers is its extent. Borrowed:
     /// the frame block is copied once, where the trace writes it (`TraceInputs::write`).
-    const Shaders::VisibilityConstants& mSampled;
+    const Rtx::Shaders::VisibilityConstants& mSampled;
 
     /// What puts this trace back together, of which the chain reads whether the denoisers run,
     /// what the trace makes of its bounce, and so whether the trace composes the frame itself.
     /// Borrowed, as `mSampled` is.
-    const Reconstruction& mReconstruction;
+    const Rtx::Reconstruction& mReconstruction;
 
     /// What the frame before was shown at, one float (`DisplayChain::getFrameExposure`), or a picture's
     /// one: what the denoiser holds a firefly's sample against (`ACCUMULATE_FIREFLY_CEILING`).
@@ -62,7 +62,7 @@ struct TraceRecording {
 
     /// The lamps that changed since the frame before was traced (`Rtx::LampChanges::spend`), relative to the
     /// eye, which the accumulator drops its history by: none for a picture, which keeps no history.
-    std::span<const Shaders::GpuLampChange> mLampChanges{};
+    std::span<const Rtx::Shaders::GpuLampChange> mLampChanges{};
 
     /// Whether the camera has no past to reproject from: a picture never has one, and a frame
     /// after a jump no motion vector can describe has lost it. Then `mSampled` carries a basis
@@ -85,4 +85,4 @@ struct TraceResult {
     /// what it discards from at its first use: the chain's arena holds it over the display alone.
     HandedImage mCanvas;
 };
-} // namespace Rtx
+} // namespace RtxVulkan

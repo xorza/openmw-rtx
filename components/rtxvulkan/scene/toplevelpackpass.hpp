@@ -3,14 +3,14 @@
 #include <cstddef>
 #include <cstdint>
 
-#include <osg/Vec2i>
+#include <glm/vec2.hpp>
 #include <vulkan/vulkan_core.h>
 
 #include <components/rtx/scene/sceneorigin.hpp>
 #include <components/rtxvulkan/pipeline/computepipeline.hpp>
 #include <components/rtxvulkan/shaders/shared/toplevelpack.h>
 
-namespace Rtx {
+namespace RtxVulkan {
 class Device;
 
 /// Packs a top level's rows for its build: the rows that place an instance, in slot order, and
@@ -24,7 +24,7 @@ public:
     /// (`InstanceRecord::mAbout`, `SceneOrigin::getTile`) and not about the frame's.
     struct Row {
         VkAccelerationStructureInstanceKHR mInstance{};
-        osg::Vec2i mTile;
+        glm::ivec2 mTile;
 
         /// The rest of the row's last word, named and nought: a row is compared and copied by its bytes.
         std::uint64_t mUnused = 0;
@@ -37,7 +37,7 @@ public:
         VkDeviceAddress mPacked = 0;
         VkDeviceAddress mStarts = 0;
         std::uint32_t mCount = 0;
-        SceneOrigin mAbout;
+        Rtx::SceneOrigin mAbout;
     };
 
     /// Records the packing and orders its writes against the build that reads them. The rows
@@ -64,4 +64,4 @@ static_assert(
     offsetof(TopLevelPackPass::Row, mTile) == std::size_t{ Shaders::TOP_LEVEL_ABOUT_WORD } * sTopLevelWordBytes,
     "a row's corner where the packing reads it"
 );
-} // namespace Rtx
+} // namespace RtxVulkan

@@ -2,7 +2,7 @@
 #include <apps/openmw/mwworld/esmstore.hpp>
 #include <components/esm3/loadcrea.hpp>
 #include <components/esm3/loadmisc.hpp>
-#include <components/misc/resourcehelpers.hpp>
+#include <components/resource/resourcehelpers.hpp>
 
 #include "types.hpp"
 #include "usertypeutil.hpp"
@@ -41,7 +41,7 @@ ESM::Miscellaneous tableToMisc(const sol::table& rec) {
         misc.mName = rec["name"];
     }
     if (rec["model"] != sol::nil) {
-        misc.mModel = Misc::ResourceHelpers::meshPathForESM3(rec["model"].get<std::string_view>());
+        misc.mModel = Resource::meshPathForESM3(rec["model"].get<std::string_view>());
     }
     if (rec["icon"] != sol::nil) {
         misc.mIcon = rec["icon"].get<std::string_view>();
@@ -51,7 +51,7 @@ ESM::Miscellaneous tableToMisc(const sol::table& rec) {
         misc.mScript = ESM::RefId::deserializeText(scriptId);
     }
     if (rec["weight"] != sol::nil) {
-        misc.mData.mWeight = rec["weight"].get<Misc::FiniteFloat>();
+        misc.mData.mWeight = rec["weight"].get<LuaUtil::FiniteFloat>();
     }
     if (rec["value"] != sol::nil) {
         misc.mData.mValue = rec["value"];

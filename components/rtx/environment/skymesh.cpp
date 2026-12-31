@@ -2,23 +2,26 @@
 
 #include <vector>
 
+#include <glm/mat4x4.hpp>
+#include <glm/vec3.hpp>
 #include <osg/Array>
 #include <osg/Geometry>
-#include <osg/Matrixf>
 #include <osg/Transform>
-#include <osg/Vec3f>
+
+#include <components/common/math/math.hpp>
+#include <components/convert/convert.hpp>
 
 namespace Rtx {
-bool placedVertices(const osg::Geometry& geometry, const osg::NodePath& path, std::vector<osg::Vec3f>& into) {
+bool placedVertices(const osg::Geometry& geometry, const osg::NodePath& path, std::vector<glm::vec3>& into) {
     const auto* vertices = dynamic_cast<const osg::Vec3Array*>(geometry.getVertexArray());
     if (vertices == nullptr) {
         return false;
     }
 
-    const osg::Matrixf placed = osg::computeLocalToWorld(path);
+    const glm::mat4 placed(Convert::toGlm(osg::computeLocalToWorld(path)));
     into.reserve(into.size() + vertices->size());
-    for (const osg::Vec3f& vertex : *vertices) {
-        into.push_back(placed.preMult(vertex));
+    for (const glm::vec3& vertex : Convert::asGlm(vertices->asVector())) {
+        into.push_back(Common::transformPoint(placed, vertex));
     }
     return true;
 }

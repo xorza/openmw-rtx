@@ -12,9 +12,9 @@
 #include <apps/openmw/mwrender/renderer.hpp>
 #include <apps/openmw/mwrender/renderingmanager.hpp>
 #include <apps/openmw/mwrender/rendersupport.hpp>
+#include <components/convert/convert.hpp>
 #include <components/debug/debuglog.hpp>
 #include <components/lua/util.hpp>
-#include <components/misc/convert.hpp>
 
 #include "MyGUI_LanguageManager.h"
 #include "context.hpp"
@@ -95,7 +95,7 @@ typename UniformType<T>::Type toUniform(const T& value) {
     if constexpr (std::is_same_v<T, typename UniformType<T>::Type>) {
         return value;
     } else {
-        return Misc::Convert::toOsg(value);
+        return Convert::toOsg(value);
     }
 }
 

@@ -10,6 +10,11 @@
 
 #include <gtest/gtest.h>
 
+#include <glm/ext/matrix_transform.hpp>
+#include <glm/gtc/matrix_inverse.hpp>
+#include <glm/mat4x4.hpp>
+#include <glm/vec2.hpp>
+#include <glm/vec3.hpp>
 #include <osg/Array>
 #include <osg/FrontFace>
 #include <osg/Geometry>
@@ -18,8 +23,6 @@
 #include <osg/Math>
 #include <osg/Matrix>
 #include <osg/MatrixTransform>
-#include <osg/Matrixd>
-#include <osg/Matrixf>
 #include <osg/Node>
 #include <osg/NodeVisitor>
 #include <osg/PolygonMode>
@@ -34,9 +37,9 @@
 #include <osg/ref_ptr>
 
 #include <apps/components_tests/rtx/support/graph.hpp>
+#include <components/common/math/math.hpp>
 #include <components/nif/niftypes.hpp>
 #include <components/nifosg/autotransform.hpp>
-#include <components/rtx/common/finite.hpp>
 #include <components/rtx/frame/camera.hpp>
 #include <components/rtx/mirror/reading/extractionstats.hpp>
 #include <components/rtx/mirror/walk/sceneextractor.hpp>
@@ -160,9 +163,9 @@ TEST_F(RtxSceneExtractorTest, aFlipbookShowsOneFrameAndThisWalkIsWhatAdvancesIt)
         WalkContext context{};
         SceneExtractor extractor(scene, context, sSubjectExtractorRoom, HoldTier::Shown);
         extractor.stepClock(seconds, 0.0);
-        extractor.extract(*frames, osg::Matrixd::identity(), 0);
+        extractor.extract(*frames, glm::dmat4(1.0), 0);
 
-        std::vector<osg::Vec3f> placed;
+        std::vector<glm::vec3> placed;
         for (const PlacementRow& row : scene.placements().getRows()) {
             placed.push_back(row.mInstance.mTransform.getTrans().narrowed());
         }
@@ -170,9 +173,9 @@ TEST_F(RtxSceneExtractorTest, aFlipbookShowsOneFrameAndThisWalkIsWhatAdvancesIt)
         return placed;
     };
 
-    EXPECT_EQ(shownAt(0.0), std::vector<osg::Vec3f>{ osg::Vec3f(10.0f, 0.0f, 0.0f) })
+    EXPECT_EQ(shownAt(0.0), std::vector<glm::vec3>{ glm::vec3(10.0f, 0.0f, 0.0f) })
         << "the first frame alone, and not both of them";
-    EXPECT_EQ(shownAt(1.5), std::vector<osg::Vec3f>{ osg::Vec3f(0.0f, 20.0f, 0.0f) })
+    EXPECT_EQ(shownAt(1.5), std::vector<glm::vec3>{ glm::vec3(0.0f, 20.0f, 0.0f) })
         << "and a second later the clock has moved on to the other";
 }
 
@@ -205,7 +208,7 @@ TEST_F(RtxSceneExtractorTest, aWalkLeavesOutWhatTheMaskItWasGivenExcludes) {
             extractor.setTraversalMask(*mask);
         }
 
-        return extractor.extract(*root, osg::Matrixd::identity(), 0).mInstances;
+        return extractor.extract(*root, glm::dmat4(1.0), 0).mInstances;
     };
 
     EXPECT_EQ(instancesUnder(~marked), 1u) << "the marked subtree is not in the picture";
@@ -236,8 +239,8 @@ TEST_F(RtxSceneExtractorTest, sharedGeometryIsOneMeshPlacedTwice) {
     ASSERT_EQ(placed.size(), 2u);
     EXPECT_EQ(placed[PlacementIndex(0)].mInstance.mMesh, placed[PlacementIndex(1)].mInstance.mMesh);
 
-    EXPECT_EQ(placedAt(mScene, PlacementIndex(0)), osg::Vec3f(10.0f, 0.0f, 0.0f));
-    EXPECT_EQ(placedAt(mScene, PlacementIndex(1)), osg::Vec3f(0.0f, 20.0f, 0.0f));
+    EXPECT_EQ(placedAt(mScene, PlacementIndex(0)), glm::vec3(10.0f, 0.0f, 0.0f));
+    EXPECT_EQ(placedAt(mScene, PlacementIndex(1)), glm::vec3(0.0f, 20.0f, 0.0f));
 }
 
 /// **A branch a switch has turned off is not in the picture, and `osg::Switch::traverse` does not say so**:
@@ -262,7 +265,7 @@ TEST_F(RtxSceneExtractorTest, onlyTheBranchASwitchHasOnIsMirrored) {
     EXPECT_EQ(noon.mMeshesAdded, 1u);
     EXPECT_EQ(noon.mInstances, 1u);
     ASSERT_EQ(mScene.placements().getRows().size(), 1u);
-    EXPECT_EQ(placedAt(mScene, PlacementIndex(0)), osg::Vec3f(10.0f, 0.0f, 0.0f));
+    EXPECT_EQ(placedAt(mScene, PlacementIndex(0)), glm::vec3(10.0f, 0.0f, 0.0f));
 
     root->setSingleChildOn(1);
     mScene.clearPlacement();
@@ -279,7 +282,7 @@ TEST_F(RtxSceneExtractorTest, onlyTheBranchASwitchHasOnIsMirrored) {
     ASSERT_EQ(mScene.placements().getRows().size(), 2u);
     EXPECT_FALSE(mScene.placements().isPlaced(PlacementIndex(0))) << "the day branch outlived the sweep";
     ASSERT_TRUE(mScene.placements().isPlaced(PlacementIndex(1)));
-    EXPECT_EQ(placedAt(mScene, PlacementIndex(1)), osg::Vec3f(0.0f, 20.0f, 0.0f));
+    EXPECT_EQ(placedAt(mScene, PlacementIndex(1)), glm::vec3(0.0f, 20.0f, 0.0f));
 }
 
 /// **An LOD stands its nearest level and nothing else, wherever the eye is**, and `osg::LOD::traverse` does
@@ -300,21 +303,23 @@ TEST_F(RtxSceneExtractorTest, onlyTheNearestLevelOfAnLodIsMirrored) {
     EXPECT_EQ(stats.mMeshesAdded, 1u) << "the far level was read";
     EXPECT_EQ(stats.mInstances, 1u);
     ASSERT_EQ(mScene.placements().getRows().size(), 1u);
-    EXPECT_EQ(placedAt(mScene, PlacementIndex(0)), osg::Vec3f(0.0f, 20.0f, 0.0f)) << "the far level stands";
+    EXPECT_EQ(placedAt(mScene, PlacementIndex(0)), glm::vec3(0.0f, 20.0f, 0.0f)) << "the far level stands";
 }
 
 TEST_F(RtxSceneExtractorTest, theRootTransformIsAppliedAfterTheGraphsOwn) {
     osg::ref_ptr<osg::MatrixTransform> inner = new osg::MatrixTransform(osg::Matrix::scale(2.0, 2.0, 2.0));
     inner->addChild(makeQuad());
 
-    mExtractor.extract(*inner, osg::Matrixf::translate(0.0f, 0.0f, 5.0f), 0);
+    mExtractor.extract(*inner, glm::translate(glm::mat4(1.0f), glm::vec3(0.0f, 0.0f, 5.0f)), 0);
 
     // The quad's (1,1,0) corner doubles to (2,2,0), then rises by five.
     ASSERT_EQ(mScene.placements().getRows().size(), 1u);
     EXPECT_EQ(
-        osg::Vec3f(1.0f, 1.0f, 0.0f)
-            * SceneOrigin().about(mScene.placements().getRows()[PlacementIndex(0)].mInstance.mTransform),
-        osg::Vec3f(2.0f, 2.0f, 5.0f)
+        Common::transformPoint(
+            SceneOrigin().about(mScene.placements().getRows()[PlacementIndex(0)].mInstance.mTransform),
+            glm::vec3(1.0f, 1.0f, 0.0f)
+        ),
+        glm::vec3(2.0f, 2.0f, 5.0f)
     );
 }
 
@@ -334,23 +339,22 @@ TEST_F(RtxSceneExtractorTest, nestedTransformsComposeFromTheRootDownwards) {
     walk(*scale);
 
     ASSERT_EQ(mScene.placements().getRows().size(), 1u);
-    const osg::Matrixf place
-        = SceneOrigin().about(mScene.placements().getRows()[PlacementIndex(0)].mInstance.mTransform);
+    const glm::mat4 place = SceneOrigin().about(mScene.placements().getRows()[PlacementIndex(0)].mInstance.mTransform);
 
     // (1,0,0) shifts to (4,0,0), turns to (0,4,0), and scales to (0,8,0). Order is the whole
     // of what this asserts: composed the other way round it would be (0,2,0) moved to
     // (3,2,0), which is a different point and a plausible-looking one.
-    const osg::Vec3f corner = osg::Vec3f(1.0f, 0.0f, 0.0f) * place;
-    EXPECT_NEAR(corner.x(), 0.0f, 1e-4f);
-    EXPECT_NEAR(corner.y(), 8.0f, 1e-4f);
-    EXPECT_NEAR(corner.z(), 0.0f, 1e-4f);
+    const glm::vec3 corner = Common::transformPoint(place, glm::vec3(1.0f, 0.0f, 0.0f));
+    EXPECT_NEAR(corner.x, 0.0f, 1e-4f);
+    EXPECT_NEAR(corner.y, 8.0f, 1e-4f);
+    EXPECT_NEAR(corner.z, 0.0f, 1e-4f);
 
     // And the origin lands where only the outer two act on the shift: (3,0,0) turned is
     // (0,3,0), scaled is (0,6,0).
-    const osg::Vec3f origin = osg::Vec3f(0.0f, 0.0f, 0.0f) * place;
-    EXPECT_NEAR(origin.x(), 0.0f, 1e-4f);
-    EXPECT_NEAR(origin.y(), 6.0f, 1e-4f);
-    EXPECT_NEAR(origin.z(), 0.0f, 1e-4f);
+    const glm::vec3 origin = Common::transformPoint(place, glm::vec3(0.0f, 0.0f, 0.0f));
+    EXPECT_NEAR(origin.x, 0.0f, 1e-4f);
+    EXPECT_NEAR(origin.y, 6.0f, 1e-4f);
+    EXPECT_NEAR(origin.z, 0.0f, 1e-4f);
 }
 
 /// A transform that reads the visitor it is handed, as `MWRender::CameraRelativeTransform` does to catch the
@@ -380,7 +384,7 @@ TEST_F(RtxSceneExtractorTest, aTransformThatReadsTheVisitorIsGivenOne) {
 
     // And it still placed what was under it, at the transform it asked for.
     ASSERT_EQ(mScene.placements().getCounts().mPlaced, 1u);
-    EXPECT_EQ(placedAt(mScene, PlacementIndex(0)), osg::Vec3f(0.0f, 0.0f, 4.0f));
+    EXPECT_EQ(placedAt(mScene, PlacementIndex(0)), glm::vec3(0.0f, 0.0f, 4.0f));
 }
 
 /// A billboard turns toward the eye the walk was told, and stays where it stands under a walk told none.
@@ -409,40 +413,39 @@ TEST_F(RtxSceneExtractorTest, aBillboardTurnsTowardTheEyeTheWalkWasTold) {
         mScene.clearPlacement();
         walk(*parent, 0, frame);
         EXPECT_EQ(mScene.placements().getCounts().mPlaced, 1u);
-        const osg::Matrixf place
+        const glm::mat4 place
             = SceneOrigin().about(mScene.placements().getRows()[PlacementIndex(0)].mInstance.mTransform);
         return std::pair(
-            osg::Matrixf::transform3x3(osg::Vec3f(0.0f, 0.0f, 1.0f), place),
-            osg::Matrixf::transform3x3(osg::Vec3f(0.0f, 1.0f, 0.0f), place)
+            glm::mat3(place) * glm::vec3(0.0f, 0.0f, 1.0f), glm::mat3(place) * glm::vec3(0.0f, 1.0f, 0.0f)
         );
     };
 
-    const auto expectAxis = [](const osg::Vec3f& axis, const osg::Vec3f& wanted, const char* what) {
-        EXPECT_NEAR(axis.x(), wanted.x(), 1e-5f) << what;
-        EXPECT_NEAR(axis.y(), wanted.y(), 1e-5f) << what;
-        EXPECT_NEAR(axis.z(), wanted.z(), 1e-5f) << what;
+    const auto expectAxis = [](const glm::vec3& axis, const glm::vec3& wanted, const char* what) {
+        EXPECT_NEAR(axis.x, wanted.x, 1e-5f) << what;
+        EXPECT_NEAR(axis.y, wanted.y, 1e-5f) << what;
+        EXPECT_NEAR(axis.z, wanted.z, 1e-5f) << what;
     };
 
     // No eye: the parent's quarter turn and nothing else, so the node's z stays z and its y
     // turns to -x.
     const auto [stillZ, stillY] = axesUnder(std::nullopt, 1);
-    expectAxis(stillZ, osg::Vec3f(0.0f, 0.0f, 1.0f), "z under no eye");
-    expectAxis(stillY, osg::Vec3f(-1.0f, 0.0f, 0.0f), "y under no eye");
+    expectAxis(stillZ, glm::vec3(0.0f, 0.0f, 1.0f), "z under no eye");
+    expectAxis(stillY, glm::vec3(-1.0f, 0.0f, 0.0f), "y under no eye");
 
     // An eye looking along +y with z up: the node's z lands on the look and its y on the up,
     // whatever the parent did.
     const auto [towardY, upZ] = axesUnder(
-        ViewBasis{ .mEye = Misc::WorldPosition(0.0, -100.0, 0.0), .mForward = osg::Vec3f(0.0f, 1.0f, 0.0f) }, 2
+        ViewBasis{ .mEye = Measures::WorldPosition(0.0, -100.0, 0.0), .mForward = glm::vec3(0.0f, 1.0f, 0.0f) }, 2
     );
-    expectAxis(towardY, osg::Vec3f(0.0f, 1.0f, 0.0f), "z toward an eye looking along y");
-    expectAxis(upZ, osg::Vec3f(0.0f, 0.0f, 1.0f), "y up for an eye looking along y");
+    expectAxis(towardY, glm::vec3(0.0f, 1.0f, 0.0f), "z toward an eye looking along y");
+    expectAxis(upZ, glm::vec3(0.0f, 0.0f, 1.0f), "y up for an eye looking along y");
 
     // And an eye looking along -x turns it the other way.
     const auto [towardX, upStill] = axesUnder(
-        ViewBasis{ .mEye = Misc::WorldPosition(100.0, 0.0, 0.0), .mForward = osg::Vec3f(-1.0f, 0.0f, 0.0f) }, 3
+        ViewBasis{ .mEye = Measures::WorldPosition(100.0, 0.0, 0.0), .mForward = glm::vec3(-1.0f, 0.0f, 0.0f) }, 3
     );
-    expectAxis(towardX, osg::Vec3f(-1.0f, 0.0f, 0.0f), "z toward an eye looking along -x");
-    expectAxis(upStill, osg::Vec3f(0.0f, 0.0f, 1.0f), "y up for an eye looking along -x");
+    expectAxis(towardX, glm::vec3(-1.0f, 0.0f, 0.0f), "z toward an eye looking along -x");
+    expectAxis(upStill, glm::vec3(0.0f, 0.0f, 1.0f), "y up for an eye looking along -x");
 }
 
 /// **A place that is not finite stands nothing, and a billboard under a scale of nought stands where it was
@@ -475,12 +478,13 @@ TEST_F(RtxSceneExtractorTest, aPlaceThatIsNotFiniteStandsNothingAndABillboardWit
     collapsed->addChild(billboard);
 
     mEye = std::optional<ViewBasis>(ViewBasis{
-        .mEye = Misc::WorldPosition(0.0, -100.0, 0.0), .mForward = osg::Vec3f(0.0f, 1.0f, 0.0f) });
+        .mEye = Measures::WorldPosition(0.0, -100.0, 0.0), .mForward = glm::vec3(0.0f, 1.0f, 0.0f) });
     mScene.clearPlacement();
     walk(*collapsed, 0, 3);
     ASSERT_EQ(mScene.placements().getCounts().mPlaced, 1u);
-    EXPECT_TRUE(isFinite(SceneOrigin().about(mScene.placements().getRows()[PlacementIndex(0)].mInstance.mTransform)))
-        << "a billboard with no inverse was placed through one";
+    EXPECT_TRUE(
+        Common::isFinite(SceneOrigin().about(mScene.placements().getRows()[PlacementIndex(0)].mInstance.mTransform))
+    ) << "a billboard with no inverse was placed through one";
     EXPECT_EQ(mScene.refusals().count(Refused::Mesh), 1u) << "a quad of no size was refused";
     mExtractor.retire();
     EXPECT_TRUE(mScene.isConsistent());
@@ -488,22 +492,22 @@ TEST_F(RtxSceneExtractorTest, aPlaceThatIsNotFiniteStandsNothingAndABillboardWit
 
 /// The basis a view matrix stands is its inverse's translation, its own +X, -Z and +Y.
 TEST(RtxViewBasisTest, aBasisIsReadOffTheInverseOfAViewMatrix) {
-    const osg::Matrixd view
-        = osg::Matrixd::lookAt(osg::Vec3d(10.0, -50.0, 5.0), osg::Vec3d(10.0, 50.0, 5.0), osg::Vec3d(0.0, 0.0, 1.0));
-    const ViewBasis eye = viewBasisOf(osg::Matrixd::inverse(view)).value();
+    const glm::dmat4 view
+        = glm::lookAt(glm::dvec3(10.0, -50.0, 5.0), glm::dvec3(10.0, 50.0, 5.0), glm::dvec3(0.0, 0.0, 1.0));
+    const ViewBasis eye = viewBasisOf(glm::affineInverse(view)).value();
 
     EXPECT_NEAR(eye.mEye.x(), 10.0, 1e-4);
     EXPECT_NEAR(eye.mEye.y(), -50.0, 1e-4);
     EXPECT_NEAR(eye.mEye.z(), 5.0, 1e-4);
-    EXPECT_NEAR(eye.mForward.x(), 0.0f, 1e-5f);
-    EXPECT_NEAR(eye.mForward.y(), 1.0f, 1e-5f);
-    EXPECT_NEAR(eye.mForward.z(), 0.0f, 1e-5f);
-    EXPECT_NEAR(eye.mRight.x(), 1.0f, 1e-5f);
-    EXPECT_NEAR(eye.mRight.y(), 0.0f, 1e-5f);
-    EXPECT_NEAR(eye.mRight.z(), 0.0f, 1e-5f);
-    EXPECT_NEAR(eye.mUp.x(), 0.0f, 1e-5f);
-    EXPECT_NEAR(eye.mUp.y(), 0.0f, 1e-5f);
-    EXPECT_NEAR(eye.mUp.z(), 1.0f, 1e-5f);
+    EXPECT_NEAR(eye.mForward.x, 0.0f, 1e-5f);
+    EXPECT_NEAR(eye.mForward.y, 1.0f, 1e-5f);
+    EXPECT_NEAR(eye.mForward.z, 0.0f, 1e-5f);
+    EXPECT_NEAR(eye.mRight.x, 1.0f, 1e-5f);
+    EXPECT_NEAR(eye.mRight.y, 0.0f, 1e-5f);
+    EXPECT_NEAR(eye.mRight.z, 0.0f, 1e-5f);
+    EXPECT_NEAR(eye.mUp.x, 0.0f, 1e-5f);
+    EXPECT_NEAR(eye.mUp.y, 0.0f, 1e-5f);
+    EXPECT_NEAR(eye.mUp.z, 1.0f, 1e-5f);
 }
 
 /// An absolute reference frame replaces what is above it rather than adding to it, which is
@@ -528,10 +532,10 @@ TEST_F(RtxSceneExtractorTest, anAbsoluteFrameDiscardsTheTransformsAboveIt) {
     ASSERT_EQ(mScene.placements().getRows().size(), 2u);
 
     // The absolute one stands at its own translation and nowhere near the hundred above it.
-    EXPECT_EQ(placedAt(mScene, PlacementIndex(0)), osg::Vec3f(0.0f, 0.0f, 7.0f));
+    EXPECT_EQ(placedAt(mScene, PlacementIndex(0)), glm::vec3(0.0f, 0.0f, 7.0f));
 
     // The relative one carries it.
-    EXPECT_EQ(placedAt(mScene, PlacementIndex(1)), osg::Vec3f(100.0f, 100.0f, 107.0f));
+    EXPECT_EQ(placedAt(mScene, PlacementIndex(1)), glm::vec3(100.0f, 100.0f, 107.0f));
 }
 
 /// The property the incremental mirror rests on: nothing changed, so nothing is added.
@@ -573,21 +577,21 @@ TEST_F(RtxSceneExtractorTest, oneTemplateWalkedUnderTwoAnchorsIsTwoPlacements) {
     osg::ref_ptr<osg::Group> shared = new osg::Group;
     shared->addChild(makeQuad());
 
-    mExtractor.extract(*shared, osg::Matrixf::translate(10.0f, 0.0f, 0.0f), 1);
-    mExtractor.extract(*shared, osg::Matrixf::translate(0.0f, 20.0f, 0.0f), 2);
+    mExtractor.extract(*shared, glm::translate(glm::mat4(1.0f), glm::vec3(10.0f, 0.0f, 0.0f)), 1);
+    mExtractor.extract(*shared, glm::translate(glm::mat4(1.0f), glm::vec3(0.0f, 20.0f, 0.0f)), 2);
 
     ASSERT_EQ(mScene.placements().getCounts().mPlaced, 2u);
     EXPECT_EQ(mScene.meshes().getRows().size(), 1u) << "one model is still one mesh";
 
-    EXPECT_EQ(placedAt(mScene, PlacementIndex(0)), osg::Vec3f(10.0f, 0.0f, 0.0f));
-    EXPECT_EQ(placedAt(mScene, PlacementIndex(1)), osg::Vec3f(0.0f, 20.0f, 0.0f));
+    EXPECT_EQ(placedAt(mScene, PlacementIndex(0)), glm::vec3(10.0f, 0.0f, 0.0f));
+    EXPECT_EQ(placedAt(mScene, PlacementIndex(1)), glm::vec3(0.0f, 20.0f, 0.0f));
 
     // And they keep their own histories. Moving one must leave the other reporting nothing —
     // sharing a slot would have the still one inherit the mover's previous transform and
     // smear across the frame.
     mScene.placements().advance();
-    mExtractor.extract(*shared, osg::Matrixf::translate(11.0f, 0.0f, 0.0f), 1);
-    mExtractor.extract(*shared, osg::Matrixf::translate(0.0f, 20.0f, 0.0f), 2);
+    mExtractor.extract(*shared, glm::translate(glm::mat4(1.0f), glm::vec3(11.0f, 0.0f, 0.0f)), 1);
+    mExtractor.extract(*shared, glm::translate(glm::mat4(1.0f), glm::vec3(0.0f, 20.0f, 0.0f)), 2);
 
     ASSERT_EQ(mScene.placements().getMoved().size(), 1u);
     EXPECT_EQ(mScene.placements().getMoved()[0], PlacementIndex(0));
@@ -660,8 +664,8 @@ TEST_F(RtxSceneExtractorTest, textureCoordinatesAreReadOnlyWhereTheArrayIsAPairP
     refused->setTexCoordArray(
         0,
         makePositions(
-            { osg::Vec3f(0.0f, 0.0f, 0.0f), osg::Vec3f(1.0f, 0.5f, 0.0f), osg::Vec3f(1.0f, 1.0f, 0.0f),
-                osg::Vec3f(0.0f, 1.0f, 0.0f) }
+            { glm::vec3(0.0f, 0.0f, 0.0f), glm::vec3(1.0f, 0.5f, 0.0f), glm::vec3(1.0f, 1.0f, 0.0f),
+                glm::vec3(0.0f, 1.0f, 0.0f) }
         )
     );
 
@@ -669,13 +673,13 @@ TEST_F(RtxSceneExtractorTest, textureCoordinatesAreReadOnlyWhereTheArrayIsAPairP
     root->addChild(read);
     root->addChild(refused);
 
-    mExtractor.extract(*root, osg::Matrixd::identity(), 1);
+    mExtractor.extract(*root, glm::dmat4(1.0), 1);
 
     const Rtx::MeshTable& meshes = mScene.meshes();
     ASSERT_EQ(meshes.getRows().size(), 1u);
-    const std::span<const osg::Vec2f> coords = meshes.getArrival(MeshIndex(0)).mTexCoords;
+    const std::span<const glm::vec2> coords = meshes.getArrival(MeshIndex(0)).mTexCoords;
     ASSERT_EQ(coords.size(), 4u);
-    EXPECT_EQ(coords[1], osg::Vec2f(1.0f, 0.5f)) << "a pair per vertex is read";
+    EXPECT_EQ(coords[1], glm::vec2(1.0f, 0.5f)) << "a pair per vertex is read";
     EXPECT_EQ(mScene.refusals().count(Refused::Mesh), 1u) << "three components are no texture coordinate";
 }
 
@@ -705,17 +709,17 @@ TEST_F(RtxSceneExtractorTest, aJumpedNodeStandsWithNoMotionAndItsSiblingMovesAsB
     mScene.clearPlacement();
     walk(*root, 0, 1);
 
-    const auto rowAt = [&](const osg::Vec3f& where) -> const PlacementRow& {
+    const auto rowAt = [&](const glm::vec3& where) -> const PlacementRow& {
         for (const PlacementRow& row : mScene.placements().getRows()) {
-            if (row.mInstance.mTransform.getTrans() == Misc::WorldPosition(where)) {
+            if (row.mInstance.mTransform.getTrans() == Measures::WorldPosition(where)) {
                 return row;
             }
         }
         throw std::runtime_error("no placement stands there");
     };
-    EXPECT_EQ(rowAt(osg::Vec3f(4000.0f, 0.0f, 0.0f)).mPrevious.getTrans(), Misc::WorldPosition(4000.0, 0.0, 0.0))
+    EXPECT_EQ(rowAt(glm::vec3(4000.0f, 0.0f, 0.0f)).mPrevious.getTrans(), Measures::WorldPosition(4000.0, 0.0, 0.0))
         << "the jump carried its step as motion";
-    EXPECT_EQ(rowAt(osg::Vec3f(0.0f, 2.0f, 0.0f)).mPrevious.getTrans(), Misc::WorldPosition(0.0, 1.0, 0.0))
+    EXPECT_EQ(rowAt(glm::vec3(0.0f, 2.0f, 0.0f)).mPrevious.getTrans(), Measures::WorldPosition(0.0, 1.0, 0.0))
         << "a sibling of the jump lost its motion";
     mScene.placements().advance();
 
@@ -723,7 +727,7 @@ TEST_F(RtxSceneExtractorTest, aJumpedNodeStandsWithNoMotionAndItsSiblingMovesAsB
     mJumped = {};
     mScene.clearPlacement();
     walk(*root, 0, 2);
-    EXPECT_EQ(rowAt(osg::Vec3f(4001.0f, 0.0f, 0.0f)).mPrevious.getTrans(), Misc::WorldPosition(4000.0, 0.0, 0.0))
+    EXPECT_EQ(rowAt(glm::vec3(4001.0f, 0.0f, 0.0f)).mPrevious.getTrans(), Measures::WorldPosition(4000.0, 0.0, 0.0))
         << "a jump outlived the walk it was told for";
 }
 } // namespace

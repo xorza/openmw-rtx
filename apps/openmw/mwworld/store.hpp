@@ -9,6 +9,8 @@
 #include <unordered_map>
 #include <vector>
 
+#include <components/common/random/rng.hpp>
+#include <components/common/text/algorithm.hpp>
 #include <components/esm/attr.hpp>
 #include <components/esm/path.hpp>
 #include <components/esm/refid.hpp>
@@ -25,8 +27,6 @@
 #include <components/esm4/loadcell.hpp>
 #include <components/esm4/loadland.hpp>
 #include <components/esm4/loadrefr.hpp>
-#include <components/misc/rng.hpp>
-#include <components/misc/strings/algorithm.hpp>
 
 namespace ESM {
 struct LandTexture;
@@ -212,7 +212,7 @@ public:
     bool isDynamic(const Id& id) const;
 
     /** Returns a random record that starts with the named ID, or nullptr if not found. */
-    const T* searchRandom(const std::string_view prefix, Misc::Rng::Generator& prng) const;
+    const T* searchRandom(const std::string_view prefix, Common::Rng::Generator& prng) const;
 
     // calls `search` and throws an exception if not found
     const T* find(const Id& id) const;
@@ -281,7 +281,7 @@ public:
 
 template <>
 class Store<ESM4::Cell> : public TypedDynamicStore<ESM4::Cell> {
-    std::unordered_map<std::string, ESM4::Cell*, Misc::StringUtils::CiHash, Misc::StringUtils::CiEqual> mCellNameIndex;
+    std::unordered_map<std::string, ESM4::Cell*, CiHash, CiEqual> mCellNameIndex;
     std::unordered_map<ESM::ExteriorCellLocation, ESM4::Cell*> mExteriors;
 
 public:
@@ -355,8 +355,7 @@ private:
 
 template <>
 class Store<ESM::Cell> : public DynamicStore {
-    using DynamicInt
-        = std::unordered_map<std::string, ESM::Cell*, Misc::StringUtils::CiHash, Misc::StringUtils::CiEqual>;
+    using DynamicInt = std::unordered_map<std::string, ESM::Cell*, CiHash, CiEqual>;
 
     using DynamicExt = std::map<std::pair<std::int32_t, std::int32_t>, ESM::Cell*>;
 

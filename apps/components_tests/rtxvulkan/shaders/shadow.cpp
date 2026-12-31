@@ -8,7 +8,7 @@
 #include <components/rtx/shaders/gbuffer.h>
 #include <components/rtxvulkan/shaders/shared/shadow.h>
 
-namespace Rtx {
+namespace RtxVulkan {
 namespace {
 /// **Every count from one to the whole word, against the masks written out.** The full word is
 /// the case a left shift leaves undefined, and the classification's row reaches it where
@@ -44,24 +44,25 @@ TEST(RtxShadowTest, theLocalKernelIsTheGaussianCorrectlyRounded) {
 }
 
 TEST(RtxShadowTest, theDrawnAndTheClearPenumbraStandPastEveryReach) {
-    EXPECT_GT(Shaders::SHADOW_PENUMBRA_DRAWN, static_cast<float>(1u << (Shaders::SHADOW_FILTER_LEVELS - 1u)));
-    EXPECT_GT(Shaders::SHADOW_PENUMBRA_DRAWN, 1.0f);
-    EXPECT_GT(Shaders::SHADOW_PENUMBRA_CLEAR, Shaders::SHADOW_PENUMBRA_DRAWN);
-    EXPECT_EQ(Shaders::SHADOW_PENUMBRA_CLEAR, 65504.0f) << "the largest finite half";
+    EXPECT_GT(Rtx::Shaders::SHADOW_PENUMBRA_DRAWN, static_cast<float>(1u << (Shaders::SHADOW_FILTER_LEVELS - 1u)));
+    EXPECT_GT(Rtx::Shaders::SHADOW_PENUMBRA_DRAWN, 1.0f);
+    EXPECT_GT(Rtx::Shaders::SHADOW_PENUMBRA_CLEAR, Rtx::Shaders::SHADOW_PENUMBRA_DRAWN);
+    EXPECT_EQ(Rtx::Shaders::SHADOW_PENUMBRA_CLEAR, 65504.0f) << "the largest finite half";
 }
 
 /// **The alpha carries the bit in its sign and the penumbra whole**, both marks and a radius
 /// of nought among them: closed at nought is `-0.0`, which reads closed, where `+0.0` would
 /// have read open.
 TEST(RtxShadowTest, aShadowAlphaCarriesTheBitInItsSignAndThePenumbraWhole) {
-    for (const float penumbra : { 0.0f, 0.375f, Shaders::SHADOW_PENUMBRA_DRAWN, Shaders::SHADOW_PENUMBRA_CLEAR }) {
+    for (const float penumbra :
+        { 0.0f, 0.375f, Rtx::Shaders::SHADOW_PENUMBRA_DRAWN, Rtx::Shaders::SHADOW_PENUMBRA_CLEAR }) {
         for (const bool open : { false, true }) {
-            const float alpha = Shaders::packShadowAlpha(open, penumbra);
-            EXPECT_EQ(Testing::shadowOpen(alpha), open) << penumbra;
-            EXPECT_EQ(Shaders::shadowPenumbra(alpha), penumbra) << penumbra << (open ? " open" : " closed");
+            const float alpha = Rtx::Shaders::packShadowAlpha(open, penumbra);
+            EXPECT_EQ(Rtx::Testing::shadowOpen(alpha), open) << penumbra;
+            EXPECT_EQ(Rtx::Shaders::shadowPenumbra(alpha), penumbra) << penumbra << (open ? " open" : " closed");
         }
     }
-    EXPECT_TRUE(std::signbit(Shaders::packShadowAlpha(false, 0.0f))) << "a closed ray at nought";
+    EXPECT_TRUE(std::signbit(Rtx::Shaders::packShadowAlpha(false, 0.0f))) << "a closed ray at nought";
 }
 
 /// **The lamps' share through the sixteen-bit unorm that holds it.** Where no surface has a lobe it is held as
@@ -71,23 +72,23 @@ TEST(RtxShadowTest, aShadowAlphaCarriesTheBitInItsSignAndThePenumbraWhole) {
 TEST(RtxShadowTest, theLampsShareIsHeldWholeAtNoughtAndOneAndBelowNoughtWhereASurfaceHasALobe) {
     const auto stepOf = [](const float held) { return std::lround(held * 65535.0f); };
     const auto throughTheUnorm = [&](const float share, const bool lobed) {
-        return Shaders::unpackLampedShare(
-            static_cast<float>(stepOf(Shaders::packLampedShare(share, lobed))) / 65535.0f, lobed
+        return Rtx::Shaders::unpackLampedShare(
+            static_cast<float>(stepOf(Rtx::Shaders::packLampedShare(share, lobed))) / 65535.0f, lobed
         );
     };
 
     for (const float share : { 0.0f, 0.25f, 1.0f }) {
-        EXPECT_EQ(Shaders::packLampedShare(share, false), share);
+        EXPECT_EQ(Rtx::Shaders::packLampedShare(share, false), share);
     }
 
-    EXPECT_EQ(stepOf(Shaders::packLampedShare(0.0f, true)), 61166);
-    EXPECT_EQ(stepOf(Shaders::packLampedShare(1.0f, true)), 65535);
-    EXPECT_EQ(stepOf(Shaders::packLampedShare(-14.0f, true)), 0);
-    EXPECT_EQ(Shaders::packLampedShare(1.0f, true), 1.0f) << "which the mask pass asks an open pixel by";
+    EXPECT_EQ(stepOf(Rtx::Shaders::packLampedShare(0.0f, true)), 61166);
+    EXPECT_EQ(stepOf(Rtx::Shaders::packLampedShare(1.0f, true)), 65535);
+    EXPECT_EQ(stepOf(Rtx::Shaders::packLampedShare(-14.0f, true)), 0);
+    EXPECT_EQ(Rtx::Shaders::packLampedShare(1.0f, true), 1.0f) << "which the mask pass asks an open pixel by";
 
     EXPECT_EQ(throughTheUnorm(1.0f, true), 1.0f);
     EXPECT_NEAR(throughTheUnorm(0.0f, true), 0.0f, 0x1p-19f) << "an ulp of 14/15, times the span";
     EXPECT_NEAR(throughTheUnorm(-3.0f, true), -3.0f, 0.5f * 15.0f / 65535.0f + 0x1p-19f) << "half a step";
 }
 } // namespace
-} // namespace Rtx
+} // namespace RtxVulkan

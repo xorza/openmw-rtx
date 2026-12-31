@@ -10,18 +10,20 @@
 #include <vulkan/vulkan_core.h>
 
 #include <components/dlss/dlss.hpp>
-#include <components/rtx/options/upscale.hpp>
+#include <components/rtx/base/frameextents.hpp>
+#include <components/rtx/frame/upscaledframe.hpp>
 #include <components/rtxvulkan/device/memory/image.hpp>
 #include <components/rtxvulkan/device/memory/imagearena.hpp>
+#include <components/upscaling/upscaling.hpp>
 
 #include "featurebytes.hpp"
 #include "upscaleinputs.hpp"
 
-namespace Rtx::Dlss {
+namespace RtxVulkan::Dlss {
 class Application;
 }
 
-namespace Rtx {
+namespace RtxVulkan {
 class Device;
 struct DriverProfile;
 class GpuTimer;
@@ -66,9 +68,9 @@ public:
 
     /// What this backend is, and what the frame is told of it (`Upscaler`): it reads no mask of the trace's and
     /// filters the noisy light itself.
-    static constexpr UpscalerChoice sChoice = UpscalerChoice::Dlss;
-    static constexpr UpscaleMasks sMasks = UpscaleMasks::Skipped;
-    static constexpr UpscalerInput sInput = UpscalerInput::Noisy;
+    static constexpr Upscaling::UpscalerChoice sChoice = Upscaling::UpscalerChoice::Dlss;
+    static constexpr Rtx::UpscaleMasks sMasks = Rtx::UpscaleMasks::Skipped;
+    static constexpr Rtx::UpscalerInput sInput = Rtx::UpscalerInput::Noisy;
 
     /// The prefix NGX names the images and buffers it makes by, which the renderer orders nothing of.
     static std::optional<std::string_view> getRuntimeResources();
@@ -80,23 +82,23 @@ public:
     /// upscales, as the feature is made for, since Ray Reconstruction takes no extent but the one it gives
     /// (DLSS-RR Integration Guide 3.3), and the output where it does not. Throws `DeviceError` where NGX gives
     /// none.
-    FrameExtents extentsFor(std::uint32_t width, std::uint32_t height, Upscale mode) const;
+    Rtx::FrameExtents extentsFor(std::uint32_t width, std::uint32_t height, Upscaling::Upscale mode) const;
 
     /// Makes the feature at `mode`'s quality for one pair of extents, where it does not stand at
     /// them already, and measures what NGX holds for it (`bytesAt`): **ahead of the frame's
     /// reserve as it stands exactly**, which counts it, and after the room made for it by what was
     /// measured before. Starts a history of its own. Throws `DeviceError` where NGX
     /// refuses the feature, which the constructor's own feature showed it would make.
-    void prepare(Upscale mode, VkExtent2D render, VkExtent2D output);
+    void prepare(Upscaling::Upscale mode, VkExtent2D render, VkExtent2D output);
 
     /// Measures what a feature at `mode` and these extents holds, for a reserve kept for a mode the
     /// run moves to (`RunProfile::mReservedUpscales`), by making one and letting it go; once per
     /// mode and extents at one output.
-    void measure(Upscale mode, VkExtent2D render, VkExtent2D output);
+    void measure(Upscaling::Upscale mode, VkExtent2D render, VkExtent2D output);
 
     /// Takes `shared`, the images `declareShared` declared, as the frame's arena placed them, for
     /// the feature `prepare` made at these extents.
-    void resize(Upscale mode, VkExtent2D render, VkExtent2D output, const ArenaRun& shared);
+    void resize(Upscaling::Upscale mode, VkExtent2D render, VkExtent2D output, const ArenaRun& shared);
 
     /// The images a reconstruction at these extents places in the frame's arena: the upscaled
     /// output, which the display reads, and the depth, the motion and the three guides the guide
@@ -141,7 +143,12 @@ private:
 
     /// Makes a feature at `mode` and these extents and answers what NGX holds for it: the stats
     /// after it stands less the stats before, so a feature standing beside it is not counted.
-    VkDeviceSize makeAndMeasure(Upscale mode, VkExtent2D render, VkExtent2D output, std::unique_ptr<Targets>& into);
+    VkDeviceSize makeAndMeasure(
+        Upscaling::Upscale mode,
+        VkExtent2D render,
+        VkExtent2D output,
+        std::unique_ptr<Targets>& into
+    );
 
     static std::unique_ptr<Context> makeContext(const Device& device, const Dlss::Application& application);
 
@@ -160,4 +167,4 @@ private:
 
     bool mFresh = true;
 };
-} // namespace Rtx
+} // namespace RtxVulkan

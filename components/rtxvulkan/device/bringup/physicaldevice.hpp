@@ -11,12 +11,12 @@
 
 #include <vulkan/vulkan_core.h>
 
-#include <components/rtx/common/cardaddress.hpp>
+#include <components/platform/cardaddress.hpp>
 
 #include "driverprofile.hpp"
 #include "requirements.hpp"
 
-namespace Rtx {
+namespace RtxVulkan {
 /// One device the loader listed, as selection found it: what stops this renderer running on it,
 /// empty where nothing does, and what a log names it by.
 struct SurveyedDevice {
@@ -141,7 +141,7 @@ public:
     }
 
     /// The device's vendor, and where it stands on the PCI bus where the driver says.
-    CardAddress getAddress() const;
+    Platform::Gpu::CardAddress getAddress() const;
 
     /// Whether this device offers `name`, one of the options' extensions.
     bool hasOptionalExtension(const char* name) const;
@@ -164,4 +164,4 @@ private:
 
     std::vector<std::string> mOffered;
 };
-} // namespace Rtx
+} // namespace RtxVulkan

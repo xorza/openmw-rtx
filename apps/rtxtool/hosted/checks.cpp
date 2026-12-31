@@ -13,9 +13,10 @@
 #include <string>
 #include <vector>
 
-#include <osg/BoundingBox>
-#include <osg/Math>
-#include <osg/Vec2i>
+#include <glm/geometric.hpp>
+#include <glm/trigonometric.hpp>
+#include <glm/vec2.hpp>
+#include <glm/vec3.hpp>
 #include <osg/Vec3f>
 
 #include <apps/openmw/mwbase/environment.hpp>
@@ -34,10 +35,13 @@
 #include <apps/rtxtool/model/placefigures.hpp>
 #include <apps/rtxtool/model/placereport.hpp>
 #include <apps/rtxtool/model/runrecord.hpp>
+#include <components/common/math/aabb.hpp>
+#include <components/common/math/math.hpp>
+#include <components/convert/convert.hpp>
 #include <components/esm3/refnum.hpp>
-#include <components/misc/constants.hpp>
-#include <components/misc/worldposition.hpp>
-#include <components/rtx/common/holdtier.hpp>
+#include <components/measures/constants.hpp>
+#include <components/measures/worldposition.hpp>
+#include <components/rtx/base/holdtier.hpp>
 #include <components/rtx/mirror/cells/cellplacer.hpp>
 #include <components/rtx/mirror/cells/cellstreamer.hpp>
 #include <components/rtx/mirror/cells/read/cellgrid.hpp>
@@ -49,7 +53,7 @@
 #include <components/rtx/scene/refusals.hpp>
 #include <components/rtx/scene/scenedesc.hpp>
 #include <components/rtx/scene/texturetable.hpp>
-#include <components/rtx/world/weather.hpp>
+#include <components/sky/weather.hpp>
 
 namespace RtxTool {
 namespace {
@@ -123,18 +127,16 @@ bool checkHolds(
             // `getContentBoundsWithin` leaves a backdrop out and clips what it meets, which is exactly the
             // ground this is about.
             // About the scene's origin, as the boxes it is held against are.
-            const osg::Vec3f eye = scene.getOrigin().about(
+            const glm::vec3 eye = scene.getOrigin().about(
                 MWBase::Environment::get().getWorld()->getPlayerPtr().getRefData().getWorldPosition()
             );
             const float reach = context.mMirror.getReach();
             const float sky = std::numeric_limits<float>::max();
-            const osg::BoundingBoxf region(
-                eye.x() - reach, eye.y() - reach, -sky, eye.x() + reach, eye.y() + reach, sky
-            );
+            const Common::Aabb<float> region{ .mMin = glm::vec3(eye.x - reach, eye.y - reach, -sky),
+                .mMax = glm::vec3(eye.x + reach, eye.y + reach, sky) };
 
-            const osg::BoundingBoxf bounds = scene.getContentBoundsWithin(region);
-            const float widest
-                = bounds.valid() ? std::max(bounds.xMax() - bounds.xMin(), bounds.yMax() - bounds.yMin()) : 0.0f;
+            const Common::Aabb<float> bounds = scene.getContentBoundsWithin(region);
+            const float widest = bounds.isEmpty() ? 0.0f : std::max(bounds.size().x, bounds.size().y);
 
             found = std::format(
                 "the ground spans {:.0f} units against an active grid {:.0f} wide", widest, sActiveGridWidth
@@ -150,7 +152,7 @@ bool checkHolds(
             const bool outdoors = MWBase::Environment::get().getWorld()->isCellExterior();
             std::uint32_t expected = 0;
             context.mMirror.getGrid().forEachCellWithin(
-                context.mMirror.getEye(), context.mMirror.getReach(), [&](const osg::Vec2i&) { ++expected; }
+                context.mMirror.getEye(), context.mMirror.getReach(), [&](const glm::ivec2&) { ++expected; }
             );
 
             // **Short by no more than one cell a frame leaves it, and never under the player**: a stop that
@@ -171,14 +173,13 @@ bool checkHolds(
         }
 
         case Check::LightsNotDoubled: {
-            std::vector<osg::Vec3f> where;
+            std::vector<glm::vec3> where;
             where.reserve(scene.lights().size());
             for (const Rtx::Light& light : scene.lights()) {
                 where.push_back(light.mPosition);
             }
 
-            // `osg::Vec3f` orders lexicographically already, which is what a sort for
-            // duplicates needs and what its own `operator<` promises.
+            // By x, y and z in turn (`glmcompare.hpp`), so that two at one point stand side by side.
             std::ranges::sort(where, std::less<>{});
 
             const auto doubled = std::ranges::adjacent_find(where);
@@ -317,12 +318,12 @@ bool checkHolds(
             // `canAsk` asks this only of a stop that names its weather.
             assert(facts.mWeather.has_value());
             const MWBase::World& world = *MWBase::Environment::get().getWorld();
-            const std::optional<Rtx::Weather> standing = Rtx::weatherOfScriptId(world.getCurrentWeatherScriptId());
-            const std::optional<Rtx::Weather> next = Rtx::weatherOfScriptId(world.getNextWeatherScriptId());
+            const std::optional<Sky::Weather> standing = Sky::weatherOfScriptId(world.getCurrentWeatherScriptId());
+            const std::optional<Sky::Weather> next = Sky::weatherOfScriptId(world.getNextWeatherScriptId());
             found = std::format(
-                "under {}{}, named {}", standing.has_value() ? Rtx::nameOf(*standing) : "no weather",
-                next.has_value() ? std::format(" crossing into {}", Rtx::nameOf(*next)) : std::string(),
-                Rtx::nameOf(*facts.mWeather)
+                "under {}{}, named {}", standing.has_value() ? Sky::nameOf(*standing) : "no weather",
+                next.has_value() ? std::format(" crossing into {}", Sky::nameOf(*next)) : std::string(),
+                Sky::nameOf(*facts.mWeather)
             );
             return standing == facts.mWeather && !next.has_value();
         }
@@ -341,18 +342,18 @@ bool checkHolds(
             // same object: a check against that would agree with itself however far either had
             // drifted from what the stop asked for.
             const MWRender::Camera& camera = *MWBase::Environment::get().getWorld()->getRenderingManager()->getCamera();
-            const Misc::WorldPosition eye(camera.getPosition());
-            const osg::Vec3f forward = camera.getOrient() * osg::Vec3f(0.0f, 1.0f, 0.0f);
+            const Measures::WorldPosition eye(Convert::toGlm(camera.getPosition()));
+            const glm::vec3 forward = Convert::toGlm(camera.getOrient() * osg::Vec3f(0.0f, 1.0f, 0.0f));
 
-            osg::Vec3f asked(stand.getLook() - *stand.mEye);
-            asked.normalize();
+            glm::vec3 asked(stand.getLook() - *stand.mEye);
+            Common::normalizeInPlace(asked);
 
             // A tenth of a unit and a tenth of a degree: the eye is set from the view file
             // outright, and the aim goes out through a pitch and a yaw and comes back through a
             // quaternion, so what survives is float rounding rather than a tolerance on a
             // measurement.
-            const auto slipped = static_cast<float>((eye - *stand.mEye).length());
-            const float turned = osg::RadiansToDegrees(std::acos(std::clamp(forward * asked, -1.0f, 1.0f)));
+            const auto slipped = static_cast<float>(glm::length(eye - *stand.mEye));
+            const float turned = glm::degrees(std::acos(std::clamp(glm::dot(forward, asked), -1.0f, 1.0f)));
 
             found = std::format("the eye stands {:.2f} units and {:.2f}° from what the stop asked", slipped, turned);
             return slipped < 0.1f && turned < 0.1f;

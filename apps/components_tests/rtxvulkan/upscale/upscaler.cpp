@@ -5,7 +5,7 @@
 
 #include <components/rtxvulkan/upscale/upscaler.hpp>
 
-namespace Rtx {
+namespace RtxVulkan {
 namespace {
 /// A menu offers DLSS where every fact for it holds, before it was made or once it runs, and
 /// nowhere else.
@@ -26,4 +26,4 @@ TEST(RtxUpscalerTest, aMenuOffersDlssWhereEveryFactForItHolds) {
     }
 }
 } // namespace
-} // namespace Rtx
+} // namespace RtxVulkan

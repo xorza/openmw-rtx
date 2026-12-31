@@ -10,19 +10,20 @@
 
 #include <gtest/gtest.h>
 
-#include <osg/Vec2d>
-#include <osg/Vec3f>
+#include <glm/vec2.hpp>
+#include <glm/vec3.hpp>
 #include <vulkan/vulkan_core.h>
 
 #include <apps/components_tests/rtx/support/geometry.hpp>
 #include <apps/components_tests/rtx/support/testcamera.hpp>
 #include <apps/components_tests/rtx/support/testtexture.hpp>
 #include <apps/components_tests/rtxvulkan/support/device/scenestander.hpp>
-#include <components/rtx/common/index.hpp>
+#include <components/rtx/base/frameextents.hpp>
+#include <components/rtx/base/index.hpp>
 #include <components/rtx/frame/exposurerule.hpp>
 #include <components/rtx/frame/frameoptions.hpp>
+#include <components/rtx/frame/upscaledframe.hpp>
 #include <components/rtx/image/texturedata.hpp>
-#include <components/rtx/options/upscale.hpp>
 #include <components/rtx/renderer/channel.hpp>
 #include <components/rtx/renderer/rendereroptions.hpp>
 #include <components/rtx/scene/scenedesc.hpp>
@@ -39,21 +40,22 @@
 #include <components/rtxvulkan/upscale/upscaler.hpp>
 #include <components/rtxvulkan/upscale/upscalerhost.hpp>
 #include <components/rtxvulkan/vulkanrenderer.hpp>
+#include <components/upscaling/upscaling.hpp>
 #include <components/vfs/pathutil.hpp>
 
 #include "fixture.hpp"
 
-namespace Rtx::Testing {
+namespace RtxVulkan::Testing {
 namespace {
 /// Puts the shared renderer back to no upscaling however the test ends, since every other
 /// test traces through it at `off`.
 struct UpscaleFor {
-    UpscaleFor(VulkanRenderer& renderer, Upscale mode)
+    UpscaleFor(VulkanRenderer& renderer, Upscaling::Upscale mode)
         : mRenderer(renderer) {
         mRenderer.setUpscale(mode);
     }
 
-    ~UpscaleFor() { mRenderer.setUpscale(Upscale::Off); }
+    ~UpscaleFor() { mRenderer.setUpscale(Upscaling::Upscale::Off); }
 
     UpscaleFor(const UpscaleFor&) = delete;
     UpscaleFor& operator=(const UpscaleFor&) = delete;
@@ -63,19 +65,19 @@ struct UpscaleFor {
 
 /// A floor under an overhead sun and a black sky: every pixel the same radiance, whatever
 /// the jitter samples.
-SceneDesc evenFloor(SceneIdentities& identities) {
-    SceneDesc scene(identities);
-    addQuad(scene, sheetAt(4000.0f, 0.0f));
+Rtx::SceneDesc evenFloor(Rtx::SceneIdentities& identities) {
+    Rtx::SceneDesc scene(identities);
+    Rtx::Testing::addQuad(scene, Rtx::Testing::sheetAt(4000.0f, 0.0f));
     return scene;
 }
 
-Shaders::VisibilityConstants overTheFloor(std::uint32_t size) {
-    Shaders::VisibilityConstants camera = Testing::makeCamera(
-        osg::Vec3f(0.0f, -1.0f, 300.0f), osg::Vec3f(0.0f, 0.0f, 0.0f), 60.0f, size, size, 100000.0f
+Rtx::Shaders::VisibilityConstants overTheFloor(std::uint32_t size) {
+    Rtx::Shaders::VisibilityConstants camera = Rtx::Testing::makeCamera(
+        glm::vec3(0.0f, -1.0f, 300.0f), glm::vec3(0.0f, 0.0f, 0.0f), 60.0f, size, size, 100000.0f
     );
-    camera.mSkyHorizon = osg::Vec3f();
-    camera.mSkyZenith = osg::Vec3f();
-    camera.mSun = Shaders::sunSource(osg::Vec3f(0.0f, 0.0f, 1.0f), osg::Vec3f(2.0f, 2.0f, 2.0f));
+    camera.mSkyHorizon = glm::vec3();
+    camera.mSkyZenith = glm::vec3();
+    camera.mSun = Rtx::Shaders::sunSource(glm::vec3(0.0f, 0.0f, 1.0f), glm::vec3(2.0f, 2.0f, 2.0f));
     return camera;
 }
 
@@ -93,30 +95,30 @@ Shaders::VisibilityConstants overTheFloor(std::uint32_t size) {
 /// pyramid has five levels where the pass declares six: what `Upscaler::record` binds in place
 /// of the sixth.
 TEST_F(RtxSettlingTest, aStillPictureHoldsStillThroughEveryUpscale) {
-    SceneIdentities identities;
+    Rtx::SceneIdentities identities;
     constexpr std::uint32_t size = 96;
     constexpr std::uint32_t frames = 32;
-    SceneDesc scene(identities);
-    addQuad(scene, sheetAt(100.0f, 0.0f));
+    Rtx::SceneDesc scene(identities);
+    Rtx::Testing::addQuad(scene, Rtx::Testing::sheetAt(100.0f, 0.0f));
 
-    for (const Upscale mode :
-        { Upscale::Native, Upscale::Quality, Upscale::Balanced, Upscale::Performance, Upscale::UltraPerformance }) {
-        SCOPED_TRACE(sUpscaleNames.name(mode));
+    for (const Upscaling::Upscale mode : { Upscaling::Upscale::Native, Upscaling::Upscale::Quality,
+             Upscaling::Upscale::Balanced, Upscaling::Upscale::Performance, Upscaling::Upscale::UltraPerformance }) {
+        SCOPED_TRACE(Upscaling::sUpscaleNames.name(mode));
         mRenderer.resize(size, size);
         const UpscaleFor upscale(mRenderer, mode);
         Testing::standerOf(mRenderer).setScene(mRenderer, Rtx::SceneSlot::world(), scene, {});
 
         // The camera the trace is handed is built for the render extent, which is the mode's:
         // square, as the output is.
-        const Shaders::VisibilityConstants camera = overTheFloor(mRenderer.getExtents().mRenderWidth);
+        const Rtx::Shaders::VisibilityConstants camera = overTheFloor(mRenderer.getExtents().mRenderWidth);
 
-        osg::Vec2d lowest(1e9, 1e9);
-        osg::Vec2d highest(-1e9, -1e9);
+        glm::dvec2 lowest(1e9, 1e9);
+        glm::dvec2 highest(-1e9, -1e9);
         std::vector<std::uint8_t> pixels;
         for (std::uint32_t at = 0; at < frames; ++at) {
-            Shaders::VisibilityConstants sampled = camera;
+            Rtx::Shaders::VisibilityConstants sampled = camera;
             sampled.mFrame = at;
-            mProbe.traceFrame(sampled, FrameOptions{ .mExposure = FixedExposure{ 1.0f } });
+            mProbe.traceFrame(sampled, Rtx::FrameOptions{ .mExposure = Rtx::FixedExposure{ 1.0f } });
             ASSERT_TRUE(mRenderer.finishFrame().has_value());
             if (at < frames / 2) {
                 continue;
@@ -124,23 +126,23 @@ TEST_F(RtxSettlingTest, aStillPictureHoldsStillThroughEveryUpscale) {
 
             mRenderer.readPixels(pixels);
             double sum = 0.0;
-            osg::Vec2d weighted;
+            glm::dvec2 weighted;
             for (std::uint32_t y = 0; y < size; ++y) {
                 for (std::uint32_t x = 0; x < size; ++x) {
                     const double lit = pixels[(y * size + x) * 4 + 1];
                     sum += lit;
-                    weighted += osg::Vec2d(x, y) * lit;
+                    weighted += glm::dvec2(x, y) * lit;
                 }
             }
             ASSERT_GT(sum, 0.0) << "a floor that shows nothing proves nothing";
 
-            const osg::Vec2d centroid = weighted / sum;
-            lowest = osg::Vec2d(std::min(lowest.x(), centroid.x()), std::min(lowest.y(), centroid.y()));
-            highest = osg::Vec2d(std::max(highest.x(), centroid.x()), std::max(highest.y(), centroid.y()));
+            const glm::dvec2 centroid = weighted / sum;
+            lowest = glm::dvec2(std::min(lowest.x, centroid.x), std::min(lowest.y, centroid.y));
+            highest = glm::dvec2(std::max(highest.x, centroid.x), std::max(highest.y, centroid.y));
         }
 
-        EXPECT_LE(highest.x() - lowest.x(), 0.25) << "the picture moved across";
-        EXPECT_LE(highest.y() - lowest.y(), 0.25) << "the picture moved down";
+        EXPECT_LE(highest.x - lowest.x, 0.25) << "the picture moved across";
+        EXPECT_LE(highest.y - lowest.y, 0.25) << "the picture moved down";
     }
 }
 
@@ -148,22 +150,22 @@ TEST_F(RtxSettlingTest, aStillPictureHoldsStillThroughEveryUpscale) {
 /// `sSmallestFrameSide`, which ultra performance traces at one pixel, and nothing between the
 /// trace and the upscaler may come to an extent of nought there.
 TEST_F(RtxVisibilityTest, theSmallestFrameDrawsInEveryUpscale) {
-    SceneIdentities identities;
-    constexpr std::uint32_t side = sSmallestFrameSide;
-    SceneDesc scene(identities);
-    addQuad(scene, sheetAt(100.0f, 0.0f));
+    Rtx::SceneIdentities identities;
+    constexpr std::uint32_t side = Rtx::sSmallestFrameSide;
+    Rtx::SceneDesc scene(identities);
+    Rtx::Testing::addQuad(scene, Rtx::Testing::sheetAt(100.0f, 0.0f));
 
-    for (const Upscale mode : sUpscaleMenu) {
-        SCOPED_TRACE(sUpscaleNames.name(mode));
+    for (const Upscaling::Upscale mode : Upscaling::sUpscaleMenu) {
+        SCOPED_TRACE(Upscaling::sUpscaleNames.name(mode));
         mRenderer.resize(side, side);
         const UpscaleFor upscale(mRenderer, mode);
         Testing::standerOf(mRenderer).setScene(mRenderer, Rtx::SceneSlot::world(), scene, {});
 
-        const Shaders::VisibilityConstants camera = overTheFloor(mRenderer.getExtents().mRenderWidth);
+        const Rtx::Shaders::VisibilityConstants camera = overTheFloor(mRenderer.getExtents().mRenderWidth);
         for (std::uint32_t at = 0; at < 4; ++at) {
-            Shaders::VisibilityConstants sampled = camera;
+            Rtx::Shaders::VisibilityConstants sampled = camera;
             sampled.mFrame = at;
-            mProbe.traceFrame(sampled, FrameOptions{ .mExposure = FixedExposure{ 1.0f } });
+            mProbe.traceFrame(sampled, Rtx::FrameOptions{ .mExposure = Rtx::FixedExposure{ 1.0f } });
             ASSERT_TRUE(mRenderer.finishFrame().has_value());
         }
 
@@ -191,49 +193,49 @@ TEST_F(RtxVisibilityTest, theSmallestFrameDrawsInEveryUpscale) {
 /// traced pixel's jittered one — would hide the puff on the frames whose sample landed left
 /// of the edge.
 TEST_F(RtxVisibilityTest, anUpscaledPuffBehindAPostIsHiddenWhereTheTracedCentreMeetsIt) {
-    SceneIdentities identities;
+    Rtx::SceneIdentities identities;
     constexpr std::uint32_t size = 48;
     constexpr std::uint32_t frames = 64;
     constexpr std::uint32_t row = size / 2;
     constexpr float edge = 3.0f;
 
     constexpr std::array<std::uint8_t, 4> white{ 255, 255, 255, 255 };
-    const std::array<TextureData, 1> textures{ describeTexel(white) };
+    const std::array<Rtx::TextureData, 1> textures{ Rtx::Testing::describeTexel(white) };
 
-    SceneDesc scene(identities);
-    const TextureIndex cut = scene.textures().add(VFS::Path::NormalizedView("sprite.dds"));
-    const std::array<Sprite, 1> sprites{ Sprite{ .mPosition = osg::Vec3f(0.0f, 400.0f, 0.0f),
+    Rtx::SceneDesc scene(identities);
+    const Rtx::TextureIndex cut = scene.textures().add(VFS::Path::NormalizedView("sprite.dds"));
+    const std::array<Rtx::Sprite, 1> sprites{ Rtx::Sprite{ .mPosition = glm::vec3(0.0f, 400.0f, 0.0f),
         .mRadius = 60.0f,
-        .mColour = osg::Vec3f(1.0f, 1.0f, 1.0f),
+        .mColour = glm::vec3(1.0f, 1.0f, 1.0f),
         .mAlpha = 1.0f } };
-    scene.addEmitter(sprites, EmitterSpec{ .mTexture = cut, .mBlend = BlendKind::Over });
-    addQuad(
+    scene.addEmitter(sprites, Rtx::EmitterSpec{ .mTexture = cut, .mBlend = Rtx::BlendKind::Over });
+    Rtx::Testing::addQuad(
         scene,
-        std::array{ osg::Vec3f(-500.0f, 200.0f, -500.0f), osg::Vec3f(edge, 200.0f, -500.0f),
-            osg::Vec3f(edge, 200.0f, 500.0f), osg::Vec3f(-500.0f, 200.0f, 500.0f) }
+        std::array{ glm::vec3(-500.0f, 200.0f, -500.0f), glm::vec3(edge, 200.0f, -500.0f),
+            glm::vec3(edge, 200.0f, 500.0f), glm::vec3(-500.0f, 200.0f, 500.0f) }
     );
 
     mRenderer.resize(size, size);
-    const UpscaleFor upscale(mRenderer, Upscale::Quality);
+    const UpscaleFor upscale(mRenderer, Upscaling::Upscale::Quality);
     setWorld(scene, textures);
     ASSERT_EQ(mRenderer.getExtents().mRenderWidth, 32u) << "the figures above are for 32 traced pixels";
 
-    Shaders::VisibilityConstants camera = Testing::makeCameraAlong(
-        osg::Vec3f(0.0f, 0.0f, 0.0f), osg::Vec3f(0.0f, 1.0f, 0.0f), 60.0f, mRenderer.getExtents().mRenderWidth,
+    Rtx::Shaders::VisibilityConstants camera = Rtx::Testing::makeCameraAlong(
+        glm::vec3(0.0f, 0.0f, 0.0f), glm::vec3(0.0f, 1.0f, 0.0f), 60.0f, mRenderer.getExtents().mRenderWidth,
         mRenderer.getExtents().mRenderHeight, 100000.0f
     );
-    camera.mSkyHorizon = osg::Vec3f();
-    camera.mSkyZenith = osg::Vec3f();
+    camera.mSkyHorizon = glm::vec3();
+    camera.mSkyZenith = glm::vec3();
     camera.mAmbientFromSky = 0.0f;
-    camera.mAmbient = osg::Vec3f();
-    camera.mSun = Shaders::sunSource(osg::Vec3f(0.0f, 0.0f, 1.0f), osg::Vec3f(4.0f, 4.0f, 4.0f));
+    camera.mAmbient = glm::vec3();
+    camera.mSun = Rtx::Shaders::sunSource(glm::vec3(0.0f, 0.0f, 1.0f), glm::vec3(4.0f, 4.0f, 4.0f));
 
     std::vector<std::uint8_t> pixels;
     const auto green = [&](std::uint32_t x) { return static_cast<float>(pixels[(row * size + x) * 4 + 1]); };
     for (std::uint32_t at = 0; at < frames; ++at) {
-        Shaders::VisibilityConstants sampled = camera;
+        Rtx::Shaders::VisibilityConstants sampled = camera;
         sampled.mFrame = at;
-        mProbe.traceFrame(sampled, FrameOptions{ .mExposure = FixedExposure{ 1.0f } });
+        mProbe.traceFrame(sampled, Rtx::FrameOptions{ .mExposure = Rtx::FixedExposure{ 1.0f } });
         ASSERT_TRUE(mRenderer.finishFrame().has_value());
         if (at < frames / 2) {
             continue;
@@ -250,22 +252,22 @@ TEST_F(RtxVisibilityTest, anUpscaledPuffBehindAPostIsHiddenWhereTheTracedCentreM
 
 // Uniform colour survives 24 jittered frames to within one display byte, including the last pixel.
 TEST_F(RtxVisibilityTest, aUniformFloorReconstructsToItselfInWholeAndPartialGroups) {
-    SceneIdentities identities;
-    const SceneDesc scene = evenFloor(identities);
+    Rtx::SceneIdentities identities;
+    const Rtx::SceneDesc scene = evenFloor(identities);
     constexpr std::uint32_t aligned = 64;
     static_assert(aligned % Shaders::FSR_ACCUMULATE_WIDTH == 0);
     static_assert(aligned % Shaders::FSR_ACCUMULATE_HEIGHT == 0);
     for (const std::uint32_t size : { aligned, aligned + 1u }) {
-        const Shaders::VisibilityConstants camera = overTheFloor(size);
+        const Rtx::Shaders::VisibilityConstants camera = overTheFloor(size);
 
         std::vector<std::uint8_t> plain;
-        shoot(scene, {}, camera, size, { .mFrames = 24, .mAverage = false, .mLoss = HistoryLoss::Cut });
+        shoot(scene, {}, camera, size, { .mFrames = 24, .mAverage = false, .mLoss = Rtx::HistoryLoss::Cut });
         mRenderer.readPixels(plain);
 
         std::vector<std::uint8_t> upscaled;
         {
-            const UpscaleFor native(mRenderer, Upscale::Native);
-            shoot(scene, {}, camera, size, { .mFrames = 24, .mAverage = false, .mLoss = HistoryLoss::Cut });
+            const UpscaleFor native(mRenderer, Upscaling::Upscale::Native);
+            shoot(scene, {}, camera, size, { .mFrames = 24, .mAverage = false, .mLoss = Rtx::HistoryLoss::Cut });
             mRenderer.readPixels(upscaled);
         }
 
@@ -291,7 +293,7 @@ TEST_F(RtxVisibilityTest, aUniformFloorReconstructsToItselfInWholeAndPartialGrou
 /// back onto the frame. The right band, ten columns that the post never reaches, must come
 /// out as it does with no post at all.
 TEST_F(RtxVisibilityTest, whatEntersAtTheLeftEdgeLeavesTheRightEdgesHistoryAlone) {
-    SceneIdentities identities;
+    Rtx::SceneIdentities identities;
     constexpr std::uint32_t size = 60;
     constexpr std::uint32_t frames = 24;
     constexpr std::uint32_t band = 10;
@@ -299,47 +301,47 @@ TEST_F(RtxVisibilityTest, whatEntersAtTheLeftEdgeLeavesTheRightEdgesHistoryAlone
     static_assert(size % Shaders::FSR_WORKGROUP != 0, "a frame of whole workgroups has no thread past it");
 
     const auto sceneOf = [&](bool withPost) {
-        SceneDesc scene(identities);
+        Rtx::SceneDesc scene(identities);
         for (std::int32_t at = -20; at < 20; ++at) {
             const float left = 100.0f * static_cast<float>(at);
-            addQuad(
+            Rtx::Testing::addQuad(
                 scene,
-                std::array{ osg::Vec3f(left, 2000.0f, -2000.0f), osg::Vec3f(left + 50.0f, 2000.0f, -2000.0f),
-                    osg::Vec3f(left + 50.0f, 2000.0f, 2000.0f), osg::Vec3f(left, 2000.0f, 2000.0f) }
+                std::array{ glm::vec3(left, 2000.0f, -2000.0f), glm::vec3(left + 50.0f, 2000.0f, -2000.0f),
+                    glm::vec3(left + 50.0f, 2000.0f, 2000.0f), glm::vec3(left, 2000.0f, 2000.0f) }
             );
         }
         const float postEdge = -step * static_cast<float>(frames - 1);
         if (withPost) {
-            addQuad(
+            Rtx::Testing::addQuad(
                 scene,
-                std::array{ osg::Vec3f(-3000.0f, 50.0f, -500.0f), osg::Vec3f(postEdge, 50.0f, -500.0f),
-                    osg::Vec3f(postEdge, 50.0f, 500.0f), osg::Vec3f(-3000.0f, 50.0f, 500.0f) }
+                std::array{ glm::vec3(-3000.0f, 50.0f, -500.0f), glm::vec3(postEdge, 50.0f, -500.0f),
+                    glm::vec3(postEdge, 50.0f, 500.0f), glm::vec3(-3000.0f, 50.0f, 500.0f) }
             );
         }
         return scene;
     };
 
     mRenderer.resize(size, size);
-    const UpscaleFor native(mRenderer, Upscale::Native);
-    const auto run = [&](const SceneDesc& scene) {
+    const UpscaleFor native(mRenderer, Upscaling::Upscale::Native);
+    const auto run = [&](const Rtx::SceneDesc& scene) {
         Testing::standerOf(mRenderer).setScene(mRenderer, Rtx::SceneSlot::world(), scene, {});
         for (std::uint32_t at = 0; at < frames; ++at) {
-            Shaders::VisibilityConstants camera = Testing::makeCameraAlong(
-                osg::Vec3f(-step * static_cast<float>(at), 0.0f, 0.0f), osg::Vec3f(0.0f, 1.0f, 0.0f), 60.0f, size, size,
+            Rtx::Shaders::VisibilityConstants camera = Rtx::Testing::makeCameraAlong(
+                glm::vec3(-step * static_cast<float>(at), 0.0f, 0.0f), glm::vec3(0.0f, 1.0f, 0.0f), 60.0f, size, size,
                 100000.0f
             );
-            camera.mSkyHorizon = osg::Vec3f();
-            camera.mSkyZenith = osg::Vec3f();
+            camera.mSkyHorizon = glm::vec3();
+            camera.mSkyZenith = glm::vec3();
             camera.mAmbientFromSky = 0.0f;
-            camera.mAmbient = osg::Vec3f();
-            camera.mSun = Shaders::sunSource(
-                osg::Vec3f(0.0f, -1.0f, 1.0f) / std::numbers::sqrt2_v<float>, osg::Vec3f(2.0f, 2.0f, 2.0f)
+            camera.mAmbient = glm::vec3();
+            camera.mSun = Rtx::Shaders::sunSource(
+                glm::vec3(0.0f, -1.0f, 1.0f) / std::numbers::sqrt2_v<float>, glm::vec3(2.0f, 2.0f, 2.0f)
             );
             camera.mFrame = at;
             mProbe.traceFrame(
                 camera,
-                FrameOptions{
-                    .mLoss = at == 0 ? HistoryLoss::Cut : HistoryLoss::None, .mExposure = FixedExposure{ 1.0f } }
+                Rtx::FrameOptions{ .mLoss = at == 0 ? Rtx::HistoryLoss::Cut : Rtx::HistoryLoss::None,
+                    .mExposure = Rtx::FixedExposure{ 1.0f } }
             );
             EXPECT_TRUE(mRenderer.finishFrame().has_value());
         }
@@ -370,19 +372,20 @@ TEST_F(RtxVisibilityTest, whatEntersAtTheLeftEdgeLeavesTheRightEdgesHistoryAlone
 /// it, and native again stands them both at 64.
 TEST_F(RtxVisibilityTest, aChangeOfModeMakesAgainOnlyWhatItMoved) {
     mRenderer.resize(64, 64);
-    const VkImage off = mProbe.getChain().getChannels().get(Channel::Surface).getHandle();
+    const VkImage off = mProbe.getChain().getChannels().get(Rtx::Channel::Surface).getHandle();
     const Upscaler& upscaler = mProbe.getUpscaler();
 
-    const UpscaleFor upscale(mRenderer, Upscale::Native);
-    EXPECT_EQ(mProbe.getChain().getChannels().get(Channel::Surface).getHandle(), off) << "native made the chain again";
+    const UpscaleFor upscale(mRenderer, Upscaling::Upscale::Native);
+    EXPECT_EQ(mProbe.getChain().getChannels().get(Rtx::Channel::Surface).getHandle(), off)
+        << "native made the chain again";
     EXPECT_TRUE(upscaler.isAt({ 64, 64 }, { 64, 64 }));
 
-    mRenderer.setUpscale(Upscale::Quality);
+    mRenderer.setUpscale(Upscaling::Upscale::Quality);
     EXPECT_EQ(mProbe.getChain().getShape().mExtent.width, 42u);
     EXPECT_EQ(mProbe.getChain().getShape().mExtent.height, 42u);
     EXPECT_TRUE(upscaler.isAt({ 42, 42 }, { 64, 64 }));
 
-    mRenderer.setUpscale(Upscale::Native);
+    mRenderer.setUpscale(Upscaling::Upscale::Native);
     EXPECT_EQ(mProbe.getChain().getShape().mExtent.width, 64u);
     EXPECT_TRUE(upscaler.isAt({ 64, 64 }, { 64, 64 }));
 }
@@ -391,15 +394,15 @@ TEST_F(RtxVisibilityTest, aChangeOfModeMakesAgainOnlyWhatItMoved) {
 /// reset, byte for byte: the upscaler's history, its atomics and its pyramid leave nothing
 /// to the order its lanes ran in, which is what `repeat` holds the rest of the frame to.
 TEST_F(RtxVisibilityTest, theSameFramesUpscaleToTheSamePicture) {
-    SceneIdentities identities;
+    Rtx::SceneIdentities identities;
     constexpr std::uint32_t size = 64;
-    SceneDesc scene = evenFloor(identities);
-    addQuad(scene, sheetAt(40.0f, 120.0f));
-    const Shaders::VisibilityConstants camera = overTheFloor(size);
+    Rtx::SceneDesc scene = evenFloor(identities);
+    Rtx::Testing::addQuad(scene, Rtx::Testing::sheetAt(40.0f, 120.0f));
+    const Rtx::Shaders::VisibilityConstants camera = overTheFloor(size);
 
-    const UpscaleFor native(mRenderer, Upscale::Native);
+    const UpscaleFor native(mRenderer, Upscaling::Upscale::Native);
     const auto run = [&] {
-        shoot(scene, {}, camera, size, { .mFrames = 24, .mAverage = false, .mLoss = HistoryLoss::Cut });
+        shoot(scene, {}, camera, size, { .mFrames = 24, .mAverage = false, .mLoss = Rtx::HistoryLoss::Cut });
         std::vector<std::uint8_t> pixels;
         mRenderer.readPixels(pixels);
         return pixels;
@@ -418,26 +421,26 @@ TEST_F(RtxUpscalerChoiceTest, eachChoiceMakesTheUpscalerItNamesAndOffMakesNone) 
     const DriverProfile& driver = getDevice().getLogical().getPhysicalDevice().getDriver();
     const DlssAvailability facts = driver.mNgx ? DlssAvailability::NotInstalled : DlssAvailability::NotNvidia;
 
-    const UpscalerHost off(UpscalerChoice::Off, HostFolders{});
+    const UpscalerHost off(Upscaling::UpscalerChoice::Off, Rtx::HostFolders{});
     const Upscaler none(getDevice(), off);
-    EXPECT_EQ(none.getChoice(), UpscalerChoice::Off);
-    EXPECT_EQ(none.getMasks(), UpscaleMasks::Skipped);
-    EXPECT_EQ(none.getInput(), UpscalerInput::Filtered);
+    EXPECT_EQ(none.getChoice(), Upscaling::UpscalerChoice::Off);
+    EXPECT_EQ(none.getMasks(), Rtx::UpscaleMasks::Skipped);
+    EXPECT_EQ(none.getInput(), Rtx::UpscalerInput::Filtered);
     EXPECT_EQ(none.getRuntimeResources(), std::nullopt);
     EXPECT_EQ(none.describe(), "none");
     EXPECT_FALSE(none.isBuilt());
     EXPECT_EQ(none.getSharedCount(), 0u);
     EXPECT_EQ(none.getHeldOutside(), 0u);
-    const FrameExtents native = none.extentsFor(320, 180, Upscale::Off);
+    const Rtx::FrameExtents native = none.extentsFor(320, 180, Upscaling::Upscale::Off);
     EXPECT_EQ(native.mRenderWidth, 320u);
     EXPECT_EQ(native.mRenderHeight, 180u);
     EXPECT_EQ(none.getDlss(), facts) << "no attempt made, the facts stand";
 
-    const UpscalerHost chosen(UpscalerChoice::Fsr, HostFolders{});
+    const UpscalerHost chosen(Upscaling::UpscalerChoice::Fsr, Rtx::HostFolders{});
     const Upscaler fsr(getDevice(), chosen);
-    EXPECT_EQ(fsr.getChoice(), UpscalerChoice::Fsr);
-    EXPECT_EQ(fsr.getMasks(), UpscaleMasks::Written);
-    EXPECT_EQ(fsr.getInput(), UpscalerInput::Filtered);
+    EXPECT_EQ(fsr.getChoice(), Upscaling::UpscalerChoice::Fsr);
+    EXPECT_EQ(fsr.getMasks(), Rtx::UpscaleMasks::Written);
+    EXPECT_EQ(fsr.getInput(), Rtx::UpscalerInput::Filtered);
     EXPECT_EQ(fsr.getRuntimeResources(), std::nullopt);
     EXPECT_NE(fsr.describe(), none.describe());
 
@@ -451,4 +454,4 @@ TEST_F(RtxUpscalerChoiceTest, eachChoiceMakesTheUpscalerItNamesAndOffMakesNone) 
     }
 }
 } // namespace
-} // namespace Rtx::Testing
+} // namespace RtxVulkan::Testing

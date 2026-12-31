@@ -19,10 +19,10 @@ float zenithShareOf(const Shaders::SkyRamp& ramp) {
     // and the cosine-weighted mean is `2 ∫ z t dz = 2 ∫ s c t de`. Writing the numerator as
     // `α Q + β Q'` over the denominator `Q` makes `t = α + β Q' / Q`, whose two terms integrate
     // to `α s² / 2` and `β · tiltedLog`.
-    const double a = ramp.mLow.x();
-    const double b = ramp.mLow.y();
-    const double d = ramp.mStep.x();
-    const double c = ramp.mStep.y();
+    const double a = ramp.mLow.x;
+    const double b = ramp.mLow.y;
+    const double d = ramp.mStep.x;
+    const double c = ramp.mStep.y;
     const double r2 = c * c + d * d;
     const double alpha = (-a * d - b * c) / r2;
     const double beta = (b * d - a * c) / r2;

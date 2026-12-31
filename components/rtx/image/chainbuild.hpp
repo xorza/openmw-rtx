@@ -5,10 +5,10 @@
 #include <span>
 #include <vector>
 
-#include <osg/Vec3f>
-#include <osg/Vec4f>
+#include <glm/vec3.hpp>
+#include <glm/vec4.hpp>
 
-#include <components/misc/bytebuffer.hpp>
+#include <components/common/bytes/bytebuffer.hpp>
 
 #include "alphaimage.hpp"
 #include "texturedata.hpp"
@@ -71,17 +71,17 @@ public:
     /// `file`'s format, and from 0 for a whole chain in it. `build` of `file`, to its own level count
     /// or, for a file of one level, to a texel. A loose file's chain is made in BC7 (`encodeBc7`), and a BC7
     /// file's own format is BC7, its levels encoded as `encodeBc7` encodes them.
-    void encode(const TextureData& file, std::uint32_t from, Misc::ByteBuffer& into) const;
+    void encode(const TextureData& file, std::uint32_t from, ByteBuffer& into) const;
 
-    /// Appends every built level, the finest first, to `into` in BC7 as `encoding` (`bc7FormatOf`),
+    /// Appends every built level, the finest first, to `into` in BC7 as `encoding` (`Pixels::bc7FormatOf`),
     /// laid as a file lays its levels: a colour's error weighed as the eye sees it, a map of data's
     /// channel for channel, and a normal map's block in one mode, by whether it holds a height.
-    void encodeBc7(TextureEncoding encoding, Misc::ByteBuffer& into) const;
+    void encodeBc7(TextureEncoding encoding, ByteBuffer& into) const;
 
     /// Appends a loose `file`'s own levels to `into` in BC7, as `encodeBc7` encodes the built ones:
     /// its bytes are its texels, read where they lie, in red, green, blue and alpha where the file
     /// lays them blue first, and no level made again.
-    static void encodeOwnBc7(const TextureData& file, Misc::ByteBuffer& into);
+    static void encodeOwnBc7(const TextureData& file, ByteBuffer& into);
 
     std::uint32_t getLevelCount() const { return static_cast<std::uint32_t>(mLevels.size()); }
 
@@ -99,14 +99,14 @@ private:
         std::span<const MipLevel> levels,
         const TexelsOf& texelsOf,
         bool bgr,
-        Misc::ByteBuffer& into
+        ByteBuffer& into
     );
 
     /// `build` of a normal map: the levels laid, the finest's alpha read.
     void buildNormals(const TextureData& first);
 
     AlphaImage mAlpha;
-    std::vector<osg::Vec3f> mBand;
+    std::vector<glm::vec3> mBand;
 
     /// How many of a level's rows a normal map's build holds at once: the finest's band of four the
     /// reader decodes, and the two before it the box of the level under reads.
@@ -116,7 +116,7 @@ private:
     /// the finest's unit normals, and under it the unnormalised mean of the finest unit normals each
     /// texel covers; and in each one's fourth the height its texel's byte decodes to, so the box of
     /// the level under reads a texel as one value of four.
-    std::vector<osg::Vec4f> mRing;
+    std::vector<glm::vec4> mRing;
     std::vector<std::size_t> mRingAt;
 
     /// How many rows of each level a normal map's build has boxed.

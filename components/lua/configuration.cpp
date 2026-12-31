@@ -8,9 +8,9 @@
 #include <sstream>
 #include <utility>
 
+#include <components/common/text/algorithm.hpp>
 #include <components/esm3/esmreader.hpp>
 #include <components/esm3/esmwriter.hpp>
-#include <components/misc/strings/algorithm.hpp>
 
 namespace LuaUtil {
 
@@ -249,7 +249,7 @@ void parseOMWScripts(ESM::LuaScriptsCfg& cfg, std::string_view data) {
             line = line.substr(0, line.size() - 1);
         }
 
-        if (!Misc::StringUtils::ciEndsWith(line, ".lua")) {
+        if (!Common::ciEndsWith(line, ".lua")) {
             throw std::runtime_error(std::format("Lua script should have suffix '.lua', got: {}", line.substr(0, 300)));
         }
 

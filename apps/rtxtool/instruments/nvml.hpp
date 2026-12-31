@@ -5,9 +5,9 @@
 #include <string_view>
 #include <vector>
 
+#include <components/platform/cardaddress.hpp>
 #include <components/platform/library.hpp>
 #include <components/platform/uniquehold.hpp>
-#include <components/rtx/common/cardaddress.hpp>
 
 #include "cardsample.hpp"
 #include "gpuclock.hpp"
@@ -21,7 +21,7 @@ namespace RtxTool {
 class Nvml {
 public:
     /// Opens the library and the card at `card`.
-    explicit Nvml(const Rtx::PciAddress& card);
+    explicit Nvml(const Platform::Gpu::PciAddress& card);
     Nvml(const Nvml&) = delete;
     Nvml& operator=(const Nvml&) = delete;
     ~Nvml() = default;
@@ -61,7 +61,7 @@ public:
     static std::string_view executableOf(std::string_view called);
 
     /// `card` as NVML spells a bus id: `00000000:01:00.0`.
-    static std::string busId(const Rtx::PciAddress& card);
+    static std::string busId(const Platform::Gpu::PciAddress& card);
 
 private:
     /// `nvmlProcessUtilizationSample_t`, laid out as the driver writes it.

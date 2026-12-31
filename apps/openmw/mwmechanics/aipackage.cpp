@@ -12,9 +12,9 @@
 #include <apps/openmw/mwworld/containerstore.hpp>
 #include <apps/openmw/mwworld/esmstore.hpp>
 #include <apps/openmw/mwworld/worldmodel.hpp>
+#include <components/esm/coordinateconverter.hpp>
 #include <components/esm3/loadcell.hpp>
 #include <components/esm3/loadland.hpp>
-#include <components/misc/coordinateconverter.hpp>
 #include <components/nav/types/agentbounds.hpp>
 #include <components/settings/values.hpp>
 
@@ -95,7 +95,7 @@ bool MWMechanics::AiPackage::pathTo(
     float endTolerance,
     Nav::Reach reach
 ) {
-    const Misc::TimerStatus timerStatus = mReaction.update(duration);
+    const MWMechanics::TimerStatus timerStatus = mReaction.update(duration);
 
     const osg::Vec3f position = actor.getRefData().getPosition().asVec3(); // position of the actor
     MWBase::World* world = MWBase::Environment::get().getWorld();
@@ -118,7 +118,7 @@ bool MWMechanics::AiPackage::pathTo(
     const bool isDestReached = (distToTarget <= destTolerance);
     const bool actorCanMoveByZ = canActorMoveByZAxis(actor);
 
-    if (!isDestReached && timerStatus == Misc::TimerStatus::Elapsed) {
+    if (!isDestReached && timerStatus == MWMechanics::TimerStatus::Elapsed) {
         if (canOpenDoors(actor)) {
             openDoors(actor);
         }
@@ -171,10 +171,10 @@ bool MWMechanics::AiPackage::pathTo(
     if (actorCanMoveByZ) {
         updateFlags |= PathFinder::UpdateFlag_CanMoveByZ;
     }
-    if (timerStatus == Misc::TimerStatus::Elapsed && smoothMovement) {
+    if (timerStatus == MWMechanics::TimerStatus::Elapsed && smoothMovement) {
         updateFlags |= PathFinder::UpdateFlag_ShortenIfAlmostStraight;
     }
-    if (timerStatus == Misc::TimerStatus::Elapsed) {
+    if (timerStatus == MWMechanics::TimerStatus::Elapsed) {
         updateFlags |= PathFinder::UpdateFlag_RemoveLoops;
     }
 
@@ -396,7 +396,7 @@ bool MWMechanics::AiPackage::isNearInactiveCell(osg::Vec3f position) {
     const MWWorld::Cell* playerCell = getPlayer().getCell()->getCell();
     if (playerCell->isExterior()) {
         // get actor's distance from origin of center cell
-        Misc::makeCoordinateConverter(*playerCell).toLocal(position);
+        ESM::makeCoordinateConverter(*playerCell).toLocal(position);
 
         // currently assumes 3 x 3 grid for exterior cells, with player at center cell.
         // AI shuts down actors before they reach edges of 3 x 3 grid.

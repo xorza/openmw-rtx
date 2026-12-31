@@ -19,7 +19,7 @@
 #include <apps/openmw/mwworld/ptr.hpp>
 #include <components/esm3/loadnpc.hpp>
 #include <components/esm3/loadweap.hpp>
-#include <components/misc/constants.hpp>
+#include <components/measures/constants.hpp>
 #include <components/settings/values.hpp>
 
 #include "classmodel.hpp"

@@ -1,0 +1,9 @@
+openmw_add_library(
+    openmw-common-bytes
+    HEADERS
+        align.hpp
+        bytebuffer.hpp
+        endianness.hpp
+        mebibytes.hpp
+        valuebytes.hpp
+)

@@ -131,7 +131,7 @@ void PingPongCanvas::drawImplementation(osg::RenderInfo& renderInfo) const {
 
     if (filtered.empty() || !mPostprocessing) {
         // Into the destination where there is one, as every draw below ends: the frame a window
-        // shows scaled where the two differ (`Misc::Presentation`). Drawn into whatever the
+        // shows scaled where the two differ (`Framing::Presentation`). Drawn into whatever the
         // camera had bound, the world stood in the window outside the frame, under the frame.
         if (mDestinationFBO) {
             mDestinationFBO->apply(state, osg::FrameBufferObject::READ_DRAW_FRAMEBUFFER);

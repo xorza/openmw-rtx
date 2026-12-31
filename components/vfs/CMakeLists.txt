@@ -1,0 +1,24 @@
+# The virtual file system: one tree of the game's files over every folder and archive that holds them.
+openmw_add_library(
+    openmw-vfs
+    UPSTREAM
+    DEPENDS
+        openmw-common-language
+        openmw-common-text
+        openmw-files
+        openmw-platform
+    PRIVATE_DEPENDS
+        openmw-debug
+        openmw-loadinglistener
+    SOURCES
+        filesystemarchive.cpp
+        manager.cpp
+    HEADERS
+        archive.hpp
+        file.hpp
+        filemap.hpp
+        filesystemarchive.hpp
+        manager.hpp
+        pathutil.hpp
+        recursivedirectoryiterator.hpp
+)

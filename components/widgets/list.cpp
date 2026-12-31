@@ -9,7 +9,7 @@
 #include <MyGUI_Gui.h>
 #include <MyGUI_ImageBox.h>
 
-#include <components/misc/strings/algorithm.hpp>
+#include <components/common/text/algorithm.hpp>
 
 namespace Gui {
 
@@ -120,7 +120,7 @@ const std::string& MWList::getItemNameAt(std::size_t at) {
 void MWList::sort() {
     // A special case for separators is not needed for now
     std::ranges::sort(mItems, [](const auto& left, const auto& right) {
-        return Misc::StringUtils::ciLess(left.mName, right.mName);
+        return Common::ciLess(left.mName, right.mName);
     });
 }
 

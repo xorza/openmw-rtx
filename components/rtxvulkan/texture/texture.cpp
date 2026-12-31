@@ -13,11 +13,11 @@
 
 #include <volk.h>
 
+#include <components/common/bytes/align.hpp>
 #include <components/crashcatcher/crash.hpp>
-#include <components/crashcatcher/crashnote.hpp>
+#include <components/crashcatcher/notes/crashnote.hpp>
 #include <components/debug/debuglog.hpp>
-#include <components/rtx/common/align.hpp>
-#include <components/rtx/common/index.hpp>
+#include <components/rtx/base/index.hpp>
 #include <components/rtx/image/imagedescription.hpp>
 #include <components/rtx/image/textureencoding.hpp>
 #include <components/rtx/renderer/framezone.hpp>
@@ -40,7 +40,7 @@
 #include "texturecost.hpp"
 #include "texturepasses.hpp"
 
-namespace Rtx {
+namespace RtxVulkan {
 namespace {
 /// What a written texture is stored as, which is what the shaders that write it declare.
 constexpr VkFormat sWrittenFormat = toVulkanFormat(TEXTURE_WRITTEN_FORMAT);
@@ -49,7 +49,7 @@ constexpr VkFormat sWrittenFormat = toVulkanFormat(TEXTURE_WRITTEN_FORMAT);
 /// because whether the trace reads it through the curve is a fact about the content (a bake is lighting). A
 /// dispatch stores through `sWrittenFormat`, the same bytes with the curve off, so a description may name that
 /// or its twin under the curve and nothing else.
-VkFormat writtenAs(const TextureFormat format) {
+VkFormat writtenAs(const Pixels::TextureFormat format) {
     const VkFormat image = toVulkanFormat(format);
     Crash::contract(
         withoutCurve(image) == sWrittenFormat, "a texture described in a format its dispatch does not store"
@@ -69,20 +69,22 @@ constexpr std::array<VkDescriptorSetLayoutBinding, 2> sBindings{
     VkDescriptorSetLayoutBinding{
         Shaders::TEXTURE_BIND_SAMPLERS, VK_DESCRIPTOR_TYPE_SAMPLER, Shaders::TEXTURE_SAMPLERS, sStages, nullptr },
     VkDescriptorSetLayoutBinding{ Shaders::TEXTURE_BIND_IMAGES, VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE,
-        Shaders::TEXTURE_SLOTS * Shaders::TEXTURE_IMAGES_A_SLOT, sStages, nullptr },
+        Rtx::Shaders::TEXTURE_SLOTS * Shaders::TEXTURE_IMAGES_A_SLOT, sStages, nullptr },
 };
 
 static_assert(Shaders::TEXTURE_BIND_SAMPLERS < Shaders::TEXTURE_BIND_IMAGES);
 static_assert(
-    Shaders::companionImageOf(Shaders::TEXTURE_NEUTRAL)
-    < std::uint64_t{ Shaders::TEXTURE_SLOTS } * Shaders::TEXTURE_IMAGES_A_SLOT
+    Shaders::companionImageOf(Rtx::Shaders::TEXTURE_NEUTRAL)
+    < std::uint64_t{ Rtx::Shaders::TEXTURE_SLOTS } * Shaders::TEXTURE_IMAGES_A_SLOT
 );
 
-static_assert(Shaders::TEXTURE_SAMPLERS_ALONG == sTextureWrapCount);
-static_assert(Shaders::TEXTURE_SAMPLERS == 2 * sTextureWrapCount);
-static_assert(Shaders::TEXTURE_TEXELS >> Shaders::TEXTURE_WRAP_SHIFT == 0);
-static_assert(sTextureWrapCount << Shaders::TEXTURE_WRAP_SHIFT == Shaders::TEXTURE_STANDS_IN);
-static_assert(std::uint64_t{ Shaders::TEXTURE_SIDE_MOST } * Shaders::TEXTURE_SIDE_MOST <= Shaders::TEXTURE_TEXELS);
+static_assert(Shaders::TEXTURE_SAMPLERS_ALONG == Pixels::sTextureWrapCount);
+static_assert(Shaders::TEXTURE_SAMPLERS == 2 * Pixels::sTextureWrapCount);
+static_assert(Rtx::Shaders::TEXTURE_TEXELS >> Rtx::Shaders::TEXTURE_WRAP_SHIFT == 0);
+static_assert(Pixels::sTextureWrapCount << Rtx::Shaders::TEXTURE_WRAP_SHIFT == Rtx::Shaders::TEXTURE_STANDS_IN);
+static_assert(
+    std::uint64_t{ Rtx::Shaders::TEXTURE_SIDE_MOST } * Rtx::Shaders::TEXTURE_SIDE_MOST <= Rtx::Shaders::TEXTURE_TEXELS
+);
 
 /// `sampler` as a sampler descriptor takes it.
 constexpr VkDescriptorImageInfo describeSampler(const VkSampler sampler) {
@@ -91,18 +93,27 @@ constexpr VkDescriptorImageInfo describeSampler(const VkSampler sampler) {
     };
 }
 
-/// One footprint sampler per `TextureWrap`, indexed by it, filtering by `anisotropy`.
-std::array<Sampler, sTextureWrapCount> makeFootprintSamplers(const Device& device, const std::uint32_t anisotropy) {
-    return { makeFootprintSampler(device.getGraveyard(), "textures along repeating", TextureWrap::Repeat, anisotropy),
-        makeFootprintSampler(device.getGraveyard(), "textures along clamped along s", TextureWrap::ClampS, anisotropy),
-        makeFootprintSampler(device.getGraveyard(), "textures along clamped along t", TextureWrap::ClampT, anisotropy),
-        makeFootprintSampler(device.getGraveyard(), "textures along clamped", TextureWrap::Clamp, anisotropy) };
+/// One footprint sampler per `Pixels::TextureWrap`, indexed by it, filtering by `anisotropy`.
+std::array<Sampler, Pixels::sTextureWrapCount> makeFootprintSamplers(
+    const Device& device,
+    const std::uint32_t anisotropy
+) {
+    return { makeFootprintSampler(
+                 device.getGraveyard(), "textures along repeating", Pixels::TextureWrap::Repeat, anisotropy
+             ),
+        makeFootprintSampler(
+            device.getGraveyard(), "textures along clamped along s", Pixels::TextureWrap::ClampS, anisotropy
+        ),
+        makeFootprintSampler(
+            device.getGraveyard(), "textures along clamped along t", Pixels::TextureWrap::ClampT, anisotropy
+        ),
+        makeFootprintSampler(device.getGraveyard(), "textures along clamped", Pixels::TextureWrap::Clamp, anisotropy) };
 }
 } // namespace
 
 namespace {
 /// What an image of `shape` is made as.
-ImageDescription describeImage(const ImageShape& shape) {
+ImageDescription describeImage(const Rtx::ImageShape& shape) {
     ImageDescription image{ .mWidth = shape.mWidth,
         .mHeight = shape.mHeight,
         .mFormat = toVulkanFormat(shape.mFormat),
@@ -110,7 +121,7 @@ ImageDescription describeImage(const ImageShape& shape) {
         .mMipLevels = shape.mLevels };
     // A bake the device writes is created as the format its description states and stored through the one
     // its dispatch declares.
-    if (shape.mSource == TextureSource::SpriteBake) {
+    if (shape.mSource == Rtx::TextureSource::SpriteBake) {
         image.mFormat = writtenAs(shape.mFormat);
         image.mUsage = sWrittenTextureUsage;
         image.mStorageFormat = sWrittenFormat;
@@ -119,10 +130,10 @@ ImageDescription describeImage(const ImageShape& shape) {
 }
 
 /// What stands beside an image of `shape`, nothing where nothing does.
-std::optional<ImageDescription> describeBeside(const ImageShape& shape) {
+std::optional<ImageDescription> describeBeside(const Rtx::ImageShape& shape) {
     // A normal map's spread, `NormalSpreadPass`'s: a byte a texel from half the map's sides down to one
     // texel, sampled and written by the pass a level at a time.
-    if (shape.mCompanion != TextureCompanion::Spread) {
+    if (shape.mCompanion != Rtx::TextureCompanion::Spread) {
         return std::nullopt;
     }
     const std::uint32_t across = std::max(shape.mWidth / 2, 1u);
@@ -131,23 +142,24 @@ std::optional<ImageDescription> describeBeside(const ImageShape& shape) {
         .mHeight = down,
         .mFormat = toVulkanFormat(NORMAL_SPREAD_FORMAT),
         .mUsage = sWrittenTextureUsage,
-        .mMipLevels = levelsTo1x1(across, down) };
+        .mMipLevels = Rtx::levelsTo1x1(across, down) };
 }
 } // namespace
 
-std::optional<TextureLayout> Texture::layOut(const Device& device, const ImageShape& shape) {
+std::optional<TextureLayout> Texture::layOut(const Device& device, const Rtx::ImageShape& shape) {
     const std::uint32_t side
-        = std::min(device.getLogical().getPhysicalDevice().getTextureSide(), Shaders::TEXTURE_SIDE_MOST);
-    if (shape.mFormat == TextureFormat::Unnamed || shape.mLevels == 0 || shape.mWidth > side || shape.mHeight > side) {
+        = std::min(device.getLogical().getPhysicalDevice().getTextureSide(), Rtx::Shaders::TEXTURE_SIDE_MOST);
+    if (shape.mFormat == Pixels::TextureFormat::Unnamed || shape.mLevels == 0 || shape.mWidth > side
+        || shape.mHeight > side) {
         return std::nullopt;
     }
 
     TextureLayout layout{ .mImage = describeImage(shape), .mCompanion = std::nullopt, .mPrice = {} };
     const VkMemoryRequirements image = Image::requirementsFor(device.getLogical(), layout.mImage);
-    layout.mPrice = ContentPrice{ .mBytes = image.size, .mAlignment = image.alignment };
+    layout.mPrice = Rtx::ContentPrice{ .mBytes = image.size, .mAlignment = image.alignment };
     if (const std::optional<ImageDescription> companion = describeBeside(shape)) {
         const VkMemoryRequirements beside = Image::requirementsFor(device.getLogical(), *companion);
-        const VkDeviceSize offset = alignUp(image.size, beside.alignment);
+        const VkDeviceSize offset = Common::alignUp(image.size, beside.alignment);
         layout.mCompanion = TextureLayout::Beside{ .mImage = *companion, .mOffset = offset };
         layout.mPrice.mBytes = offset + beside.size;
         layout.mPrice.mAlignment = std::max(layout.mPrice.mAlignment, beside.alignment);
@@ -155,15 +167,15 @@ std::optional<TextureLayout> Texture::layOut(const Device& device, const ImageSh
     return layout;
 }
 
-std::optional<ContentPrice> Texture::price(const Device& device, const ImageShape& shape) {
+std::optional<Rtx::ContentPrice> Texture::price(const Device& device, const Rtx::ImageShape& shape) {
     const std::optional<TextureLayout> layout = layOut(device, shape);
     return layout.has_value() ? std::optional(layout->mPrice) : std::nullopt;
 }
 
-ImageShape Texture::shapeOf(const TextureData& data, const std::uint32_t first) {
+Rtx::ImageShape Texture::shapeOf(const Rtx::TextureData& data, const std::uint32_t first) {
     assert(first < data.mLevels.size() && "a texture begun past the file's last level");
-    const MipLevel& top = data.mLevels[first];
-    return ImageShape{ .mSource = TextureSource::File,
+    const Rtx::MipLevel& top = data.mLevels[first];
+    return Rtx::ImageShape{ .mSource = Rtx::TextureSource::File,
         .mFormat = data.mFormat,
         .mWidth = top.mWidth,
         .mHeight = top.mHeight,
@@ -171,7 +183,12 @@ ImageShape Texture::shapeOf(const TextureData& data, const std::uint32_t first) 
         .mCompanion = data.getCompanion() };
 }
 
-void Texture::make(const Device& device, const ImageShape& shape, std::string_view name, const TexturePlace& place) {
+void Texture::make(
+    const Device& device,
+    const Rtx::ImageShape& shape,
+    std::string_view name,
+    const TexturePlace& place
+) {
     assert(isEmpty() && "a texture stood over one that stands");
     const std::optional<TextureLayout> laid = layOut(device, shape);
     assert(laid.has_value() && "a texture made of a shape the device takes no image of");
@@ -206,7 +223,7 @@ void Texture::standFile(
     const Device& device,
     Batch& batch,
     TextureArrival& arrival,
-    const TextureData& data,
+    const Rtx::TextureData& data,
     const std::uint32_t first,
     std::string_view name,
     std::vector<VkBufferImageCopy>& regions,
@@ -222,7 +239,7 @@ void Texture::standFile(
     regions.reserve(levels);
     std::size_t laid = 0;
     for (std::uint32_t level = 0; level < levels; ++level) {
-        const MipLevel& from = data.mLevels[first + level];
+        const Rtx::MipLevel& from = data.mLevels[first + level];
         regions.push_back(wholeLevel(laid, level, VkExtent3D{ from.mWidth, from.mHeight, 1 }));
         laid += data.bytesOf(first + level).size();
     }
@@ -273,20 +290,20 @@ void Texture::standBake(
     const Device& device,
     TextureArrival& arrival,
     const Texture& source,
-    const TextureFormat format,
+    const Pixels::TextureFormat format,
     std::string_view name,
     const TexturePlace& place
 ) {
     assert(!source.isEmpty());
-    ImageShape shape = source.mShape;
-    shape.mSource = TextureSource::SpriteBake;
+    Rtx::ImageShape shape = source.mShape;
+    shape.mSource = Rtx::TextureSource::SpriteBake;
     shape.mFormat = format;
-    shape.mCompanion = TextureCompanion::Neutral;
+    shape.mCompanion = Rtx::TextureCompanion::Neutral;
     make(device, shape, name, place);
 
     // Clamped, because a bake is one image whose coordinates run edge to edge — what
     // `TextureTable::addSpriteLight` says of its row.
-    mWrap = TextureWrap::Clamp;
+    mWrap = Pixels::TextureWrap::Clamp;
     arrival.bake(source.mImage, mImage);
 }
 
@@ -299,28 +316,28 @@ void Texture::standComposite(
     // A chain to one texel, which the bake's encoder copies in whole. Which of a ground's two maps it is is the
     // caller's to say and never read off the format, which follows from it.
     assert(
-        (map.mSource == TextureSource::GroundComposite || map.mSource == TextureSource::GroundGloss)
+        (map.mSource == Rtx::TextureSource::GroundComposite || map.mSource == Rtx::TextureSource::GroundGloss)
         && "a composite stood for a texture that is no ground's map"
     );
-    const TextureFormat format = map.mFormat;
+    const Pixels::TextureFormat format = map.mFormat;
     Crash::contract(
-        format == TextureFormat::Bc7Srgb || format == TextureFormat::Bc7Unorm,
+        format == Pixels::TextureFormat::Bc7Srgb || format == Pixels::TextureFormat::Bc7Unorm,
         "a composite described in a format its encoder does not write"
     );
-    constexpr std::uint32_t extent = Shaders::GROUND_COMPOSITE_EXTENT;
+    constexpr std::uint32_t extent = Rtx::Shaders::GROUND_COMPOSITE_EXTENT;
     make(
         device,
-        ImageShape{ .mSource = map.mSource,
+        Rtx::ImageShape{ .mSource = map.mSource,
             .mFormat = format,
             .mWidth = extent,
             .mHeight = extent,
-            .mLevels = static_cast<std::uint8_t>(levelsTo1x1(extent, extent)) },
+            .mLevels = static_cast<std::uint8_t>(Rtx::levelsTo1x1(extent, extent)) },
         name, place
     );
 
     // Clamped, because a composite is one image whose coordinates run edge to edge — what
     // `TextureTable::addGround` says of its row.
-    mWrap = TextureWrap::Clamp;
+    mWrap = Pixels::TextureWrap::Clamp;
 }
 
 void Texture::standColour(
@@ -328,7 +345,7 @@ void Texture::standColour(
     Batch& batch,
     TextureArrival& arrival,
     const std::string_view name,
-    const osg::Vec4f& colour
+    const glm::vec4& colour
 ) {
     assert(isEmpty() && "a texture stood over one that stands");
 
@@ -339,7 +356,7 @@ void Texture::standColour(
         name
     );
 
-    const std::array<float, 4> texel{ colour.x(), colour.y(), colour.z(), colour.w() };
+    const std::array<float, 4> texel{ colour.x, colour.y, colour.z, colour.w };
     const std::array<VkBufferImageCopy, 1> regions{ wholeLevel(0, 0, VkExtent3D{ 1, 1, 1 }) };
     arrival.upload(batch.stage(std::as_bytes(std::span<const float>(texel)), StagedFor::Image), mImage, regions);
 
@@ -376,12 +393,12 @@ TextureArray::TextureArray(
     const std::uint32_t anisotropy
 )
     : mDevice(device)
-    , mSamplers{ makeContentSampler(device.getGraveyard(), "textures repeating", TextureWrap::Repeat),
-        makeContentSampler(device.getGraveyard(), "textures clamped along s", TextureWrap::ClampS),
-        makeContentSampler(device.getGraveyard(), "textures clamped along t", TextureWrap::ClampT),
-        makeContentSampler(device.getGraveyard(), "textures clamped", TextureWrap::Clamp) }
+    , mSamplers{ makeContentSampler(device.getGraveyard(), "textures repeating", Pixels::TextureWrap::Repeat),
+        makeContentSampler(device.getGraveyard(), "textures clamped along s", Pixels::TextureWrap::ClampS),
+        makeContentSampler(device.getGraveyard(), "textures clamped along t", Pixels::TextureWrap::ClampT),
+        makeContentSampler(device.getGraveyard(), "textures clamped", Pixels::TextureWrap::Clamp) }
     , mFootprintSamplers(makeFootprintSamplers(device, anisotropy))
-    , mSideLimit(std::min(device.getLogical().getPhysicalDevice().getTextureSide(), Shaders::TEXTURE_SIDE_MOST))
+    , mSideLimit(std::min(device.getLogical().getPhysicalDevice().getTextureSide(), Rtx::Shaders::TEXTURE_SIDE_MOST))
     , mTexels(device.getMakers(), sFrameSlots, VK_BUFFER_USAGE_SHADER_DEVICE_ADDRESS_BIT, "texture texels")
     // Allocated at the maximum the layout declares, not at what this scene brought: the maximum's pool is paid
     // once (`sBindings`), and an operation only ever owes the slots it touched.
@@ -394,23 +411,26 @@ TextureArray::TextureArray(
       ) {
     mNeutral.standColour(
         device, batch, arrival, "neutral texel",
-        osg::Vec4f(Shaders::UNTEXTURED_ALBEDO.x(), Shaders::UNTEXTURED_ALBEDO.y(), Shaders::UNTEXTURED_ALBEDO.z(), 1.0f)
+        glm::vec4(
+            Rtx::Shaders::UNTEXTURED_ALBEDO.x, Rtx::Shaders::UNTEXTURED_ALBEDO.y, Rtx::Shaders::UNTEXTURED_ALBEDO.z,
+            1.0f
+        )
     );
 
     // Essential: what every slot draws that stands nothing yet.
-    mStandIn.standFile(device, batch, arrival, describeStandIn(), 0, "stand-in", mRegionScratch, TexturePlace{});
+    mStandIn.standFile(device, batch, arrival, Rtx::describeStandIn(), 0, "stand-in", mRegionScratch, TexturePlace{});
     arrival.record(batch, passes, nullptr);
 
     // The last slot is the neutral texel's. `TextureTable` refuses a slot past it, so a scene that reaches it is a
     // table that broke that rule.
-    Crash::contract(slots <= Shaders::TEXTURE_NEUTRAL, "a scene with more textures than its table may hand out");
+    Crash::contract(slots <= Rtx::Shaders::TEXTURE_NEUTRAL, "a scene with more textures than its table may hand out");
 
     // The neutral texel's count, and nought for every slot nothing stands, which no material names. Owed to every
     // copy and every set from the start: written by the `sync` before the first placement that binds them.
-    mTexels.grow(Shaders::TEXTURE_SLOTS);
-    mTexels.write(TextureIndex(Shaders::TEXTURE_NEUTRAL)) = 1;
-    for (SlotSet<TextureIndex>& owed : mOwed.live()) {
-        owed.addMakingRoom(TextureIndex(Shaders::TEXTURE_NEUTRAL));
+    mTexels.grow(Rtx::Shaders::TEXTURE_SLOTS);
+    mTexels.write(Rtx::TextureIndex(Rtx::Shaders::TEXTURE_NEUTRAL)) = 1;
+    for (SlotSet<Rtx::TextureIndex>& owed : mOwed.live()) {
+        owed.addMakingRoom(Rtx::TextureIndex(Rtx::Shaders::TEXTURE_NEUTRAL));
     }
 
     writeSamplers();
@@ -418,22 +438,22 @@ TextureArray::TextureArray(
 }
 
 void TextureArray::reserve(const std::size_t slots) {
-    Crash::contract(slots <= Shaders::TEXTURE_NEUTRAL, "a texture slot past what its table may hand out");
+    Crash::contract(slots <= Rtx::Shaders::TEXTURE_NEUTRAL, "a texture slot past what its table may hand out");
     const std::size_t held = mSlots.size();
     if (slots <= held) {
         return;
     }
     mSlots.resize(slots);
-    for (const TextureIndex at : rowsBetween<TextureIndex>(held, slots)) {
+    for (const Rtx::TextureIndex at : Common::rowsBetween<Rtx::TextureIndex>(held, slots)) {
         owe(at);
     }
 }
 
-void TextureArray::execute(const Executing& executing, std::span<const ResidencyOp> ops) {
-    for (const ResidencyOp& op : ops) {
-        if (const auto* standing = std::get_if<StandImage>(&op)) {
+void TextureArray::execute(const Executing& executing, std::span<const Rtx::ResidencyOp> ops) {
+    for (const Rtx::ResidencyOp& op : ops) {
+        if (const auto* standing = std::get_if<Rtx::StandImage>(&op)) {
             stand(executing, *standing);
-        } else if (const auto* dropping = std::get_if<DropImage>(&op)) {
+        } else if (const auto* dropping = std::get_if<Rtx::DropImage>(&op)) {
             assert(mSlots.holds(dropping->mTexture) && "a texture dropped from a slot the array never had");
             Slot& slot = mSlots[dropping->mTexture];
             assert(!(slot.mTexture == nullptr) && "a texture dropped that stands nothing");
@@ -456,7 +476,7 @@ void TextureArray::replace(Slot& slot) {
     }
 }
 
-void TextureArray::stand(const Executing& executing, const StandImage& stand) {
+void TextureArray::stand(const Executing& executing, const Rtx::StandImage& stand) {
     reserve(std::size_t{ stand.mTexture.at() } + 1);
     Slot& slot = mSlots[stand.mTexture];
     if (stand.mFrom.has_value()) {
@@ -486,10 +506,10 @@ void TextureArray::stand(const Executing& executing, const StandImage& stand) {
         assert(stand.mLevel >= stand.mFromLevel && "a move to a finer level than stands");
         slot.mTexture->standMovedDown(mDevice, executing.mArrival, *was, stand.mLevel - stand.mFromLevel, name, place);
     } else {
-        const TextureData& texels = *stand.mTexels;
+        const Rtx::TextureData& texels = *stand.mTexels;
         slot.mSource = texels.mSource;
         switch (texels.mSource) {
-            case TextureSource::File:
+            case Rtx::TextureSource::File:
                 // Every level from the one planned: the feed hands a file's whole chain. **Recorded and flushed
                 // where what the files staged reaches the kept size**, between two whole files, so a load's staging
                 // stays bounded: a PBR world's build staged 1.4 GiB in one batch.
@@ -501,8 +521,8 @@ void TextureArray::stand(const Executing& executing, const StandImage& stand) {
                     executing.mBatch.flush();
                 }
                 break;
-            case TextureSource::SpriteBake: {
-                const TextureIndex source = std::get<TextureIndex>(texels.mFrom);
+            case Rtx::TextureSource::SpriteBake: {
+                const Rtx::TextureIndex source = std::get<Rtx::TextureIndex>(texels.mFrom);
                 Crash::contract(
                     mSlots.holds(source) && !(mSlots[source].mTexture == nullptr),
                     "a sprite light bake names a source that does not stand"
@@ -512,23 +532,23 @@ void TextureArray::stand(const Executing& executing, const StandImage& stand) {
                 );
                 break;
             }
-            case TextureSource::GroundComposite:
-            case TextureSource::GroundGloss:
+            case Rtx::TextureSource::GroundComposite:
+            case Rtx::TextureSource::GroundGloss:
                 makeCanvas(texels.mSource);
                 slot.mTexture->standComposite(
                     mDevice, GroundMapStood{ .mSource = texels.mSource, .mFormat = texels.mFormat }, name, place
                 );
                 mPendingComposites.push_back(
                     PendingComposite{ .mSlot = stand.mTexture,
-                        .mMaterial = std::get<MaterialIndex>(texels.mFrom),
-                        .mOutput = texels.mSource == TextureSource::GroundGloss ? Shaders::GROUND_COMPOSITE_GLOSS
-                                                                                : Shaders::GROUND_COMPOSITE_ALBEDO,
+                        .mMaterial = std::get<Rtx::MaterialIndex>(texels.mFrom),
+                        .mOutput = texels.mSource == Rtx::TextureSource::GroundGloss ? Shaders::GROUND_COMPOSITE_GLOSS
+                                                                                     : Shaders::GROUND_COMPOSITE_ALBEDO,
                         .mReadsAt = mPendingReads.size(),
                         .mReadsCount = texels.mReads.size() }
                 );
                 mPendingReads.insert(mPendingReads.end(), texels.mReads.begin(), texels.mReads.end());
                 break;
-            case TextureSource::StandIn:
+            case Rtx::TextureSource::StandIn:
                 Crash::fatal("a stand-in stood rather than drawn as the one the array holds");
         }
     }
@@ -542,12 +562,12 @@ void TextureArray::stand(const Executing& executing, const StandImage& stand) {
     owe(stand.mTexture);
 }
 
-void TextureArray::makeCanvas(const TextureSource source) {
+void TextureArray::makeCanvas(const Rtx::TextureSource source) {
     if (!mCanvas.mBlocks.has_value()) {
         mCanvas.mBlocks.emplace(GroundCompositePass::makeBlocks(mDevice, "composite blocks"));
         mHeld.mCanvasBytes += canvasBlockBytes();
     }
-    const bool gloss = source == TextureSource::GroundGloss;
+    const bool gloss = source == Rtx::TextureSource::GroundGloss;
     std::optional<Image>& canvas = gloss ? mCanvas.mGloss : mCanvas.mAlbedo;
     if (!canvas.has_value()) {
         canvas.emplace(GroundCompositePass::makeCanvas(mDevice, gloss, gloss ? "gloss canvas" : "composite canvas"));
@@ -576,24 +596,24 @@ void TextureArray::count(const Slot& slot) {
     bytesBySource(mHeld, slot) += slot.mTexture->getBytes();
 }
 
-void TextureArray::owe(const TextureIndex at) {
+void TextureArray::owe(const Rtx::TextureIndex at) {
     // How many texels the slot now holds, for `coneLod`, the wrap that picks its sampler, and
     // whether they are the stand-in's, which every reader of an optional map asks —
     // `TEXTURE_STANDS_IN`. Owed to every copy beside the descriptor owed to every set.
     const Slot& slot = mSlots[at];
     const Texture& standing = standingIn(slot);
     const std::uint32_t texels = standing.getImage().getWidth() * standing.getImage().getHeight();
-    assert(texels <= Shaders::TEXTURE_TEXELS && "a texel count that reaches the wrap");
-    mTexels.write(at) = texels | (static_cast<std::uint32_t>(standing.getWrap()) << Shaders::TEXTURE_WRAP_SHIFT)
-        | (slot.mTexture == nullptr ? Shaders::TEXTURE_STANDS_IN : 0u);
+    assert(texels <= Rtx::Shaders::TEXTURE_TEXELS && "a texel count that reaches the wrap");
+    mTexels.write(at) = texels | (static_cast<std::uint32_t>(standing.getWrap()) << Rtx::Shaders::TEXTURE_WRAP_SHIFT)
+        | (slot.mTexture == nullptr ? Rtx::Shaders::TEXTURE_STANDS_IN : 0u);
 
-    for (SlotSet<TextureIndex>& owed : mOwed.live()) {
+    for (SlotSet<Rtx::TextureIndex>& owed : mOwed.live()) {
         owed.addMakingRoom(at);
     }
 }
 
 void TextureArray::checkReads(const PendingComposite& pending) const {
-    for (const TextureIndex read : std::span(mPendingReads).subspan(pending.mReadsAt, pending.mReadsCount)) {
+    for (const Rtx::TextureIndex read : std::span(mPendingReads).subspan(pending.mReadsAt, pending.mReadsCount)) {
         const bool standsIn = read.at() >= mSlots.size() || mSlots[read].mTexture == nullptr;
         if (!standsIn) {
             continue;
@@ -621,7 +641,7 @@ void TextureArray::finishReads(CommandPool& pool, const FrameSlot slot) const {
 void TextureArray::sync(const FrameSlot slot, Uploads& uploads) {
     mTexels.sync(slot, uploads);
 
-    SlotSet<TextureIndex>& owed = mOwed.at(slot);
+    SlotSet<Rtx::TextureIndex>& owed = mOwed.at(slot);
     if (owed.empty()) {
         return;
     }
@@ -631,7 +651,7 @@ void TextureArray::sync(const FrameSlot slot, Uploads& uploads) {
     // One write per slot and per array rather than one over a range: the arrivals are wherever
     // the scene's free list put them, and a run is no longer what they are. Reserved before
     // any write points into it, since a write names its image by address.
-    const std::span<const TextureIndex> slots = owed.getSlots();
+    const std::span<const Rtx::TextureIndex> slots = owed.getSlots();
     const std::size_t writes = 2 * slots.size();
     mImageScratch.clear();
     mWriteScratch.clear();
@@ -640,10 +660,10 @@ void TextureArray::sync(const FrameSlot slot, Uploads& uploads) {
 
     const VkDescriptorSet set = mSets.get(slot.get());
 
-    for (const TextureIndex at : slots) {
+    for (const Rtx::TextureIndex at : slots) {
         // The neutral texel and the stand-in stand beside the array; a slot owed and since dropped draws the
         // stand-in again.
-        const Texture& held = at.at() == Shaders::TEXTURE_NEUTRAL ? mNeutral : standingIn(mSlots[at]);
+        const Texture& held = at.at() == Rtx::Shaders::TEXTURE_NEUTRAL ? mNeutral : standingIn(mSlots[at]);
         assert(!held.isEmpty() && "a slot that draws nothing");
 
         queueWrite(
@@ -668,14 +688,14 @@ bool TextureArray::bakeComposites(
     const VkCommandBuffer commands,
     const GroundCompositePass& pass,
     const FrameSlot slot,
-    const Shaders::GpuTables& tables,
+    const Rtx::Shaders::GpuTables& tables,
     GpuTimer* const timer
 ) {
     if (mPendingComposites.empty()) {
         return false;
     }
 
-    const GpuZone timed(timer, commands, FrameZone::Ground);
+    const GpuZone timed(timer, commands, Rtx::FrameZone::Ground);
 
     // A chunk's two images next to each other, so the one sum writes both: they arrive as two
     // textures, in one hand-over or in two.
@@ -686,7 +706,7 @@ bool TextureArray::bakeComposites(
     bool baked = false;
     const VkDescriptorSet set = getSet(slot);
     for (std::size_t at = 0; at < mPendingComposites.size();) {
-        const MaterialIndex material = mPendingComposites[at].mMaterial;
+        const Rtx::MaterialIndex material = mPendingComposites[at].mMaterial;
         const Image* albedo = nullptr;
         const Image* gloss = nullptr;
         std::uint32_t outputs = 0;
@@ -723,7 +743,7 @@ bool TextureArray::bakeComposites(
                 .mMaterials = tables.mMaterials,
                 .mLayers = tables.mLayers,
                 .mMasks = tables.mMasks,
-                .mMaterial = materialRecordOf(material).at(),
+                .mMaterial = Rtx::materialRecordOf(material).at(),
                 .mOutputs = outputs,
                 .mTexels = tables.mTextureTexels,
             }
@@ -761,7 +781,7 @@ void TextureArray::writeSamplers() {
             && "samplers written under a submit still bound to their set"
         );
         const VkDescriptorSet set = mSets.get(copy);
-        for (std::size_t wrap = 0; wrap < sTextureWrapCount; ++wrap) {
+        for (std::size_t wrap = 0; wrap < Pixels::sTextureWrapCount; ++wrap) {
             const auto at = static_cast<std::uint32_t>(wrap);
             queueWrite(
                 set, Shaders::TEXTURE_BIND_SAMPLERS, at, VK_DESCRIPTOR_TYPE_SAMPLER,
@@ -805,30 +825,30 @@ void TextureArray::queueWrite(
     );
 }
 
-Shaders::uvec2 TextureArray::getExtent(const TextureIndex slot) const {
+Rtx::Shaders::uvec2 TextureArray::getExtent(const Rtx::TextureIndex slot) const {
     assert(mSlots.holds(slot) && "the extent of a slot the array does not have");
     const Image& image = standingIn(mSlots[slot]).getImage();
-    return Shaders::uvec2(image.getWidth(), image.getHeight());
+    return Rtx::Shaders::uvec2(image.getWidth(), image.getHeight());
 }
 
-const Image& TextureArray::getImage(const TextureIndex slot) const {
+const Image& TextureArray::getImage(const Rtx::TextureIndex slot) const {
     assert(mSlots.holds(slot) && "the image of a slot the array does not have");
     return standingIn(mSlots[slot]).getImage();
 }
 
 std::uint64_t& TextureArray::bytesBySource(TexturesHeld& held, const Slot& slot) {
     switch (slot.mSource) {
-        case TextureSource::File:
+        case Rtx::TextureSource::File:
             return held.mBySource.mFiles;
-        case TextureSource::SpriteBake:
+        case Rtx::TextureSource::SpriteBake:
             return held.mBySource.mSpriteBakes;
-        case TextureSource::GroundComposite:
+        case Rtx::TextureSource::GroundComposite:
             return held.mBySource.mGroundComposites;
-        case TextureSource::GroundGloss:
+        case Rtx::TextureSource::GroundGloss:
             return held.mBySource.mGroundGloss;
-        case TextureSource::StandIn:
+        case Rtx::TextureSource::StandIn:
             break;
     }
     Crash::fatal("a stand-in's slot counted as a texture of its own");
 }
-} // namespace Rtx
+} // namespace RtxVulkan

@@ -1,5 +1,5 @@
 #include <components/esm4/loadterm.hpp>
-#include <components/misc/resourcehelpers.hpp>
+#include <components/resource/resourcehelpers.hpp>
 
 #include "modelproperty.hpp"
 #include "types.hpp"

@@ -8,14 +8,14 @@
 #include <utility>
 #include <vector>
 
-#include <osg/Matrixf>
-#include <osg/Vec2i>
-#include <osg/Vec4i>
+#include <glm/mat4x4.hpp>
+#include <glm/vec2.hpp>
+#include <glm/vec4.hpp>
 
+#include <components/common/containers/scratch.hpp>
+#include <components/common/containers/slots.hpp>
 #include <components/esm3/refnum.hpp>
-#include <components/rtx/common/holdtier.hpp>
-#include <components/rtx/containers/scratch.hpp>
-#include <components/rtx/containers/slots.hpp>
+#include <components/rtx/base/holdtier.hpp>
 #include <components/rtx/frame/camera.hpp>
 #include <components/rtx/mirror/cells/read/preparedcell.hpp>
 #include <components/rtx/mirror/cells/read/preparedgrass.hpp>
@@ -115,7 +115,7 @@ public:
     void holdCell(const PreparedCell& cell, const WorldAround& around, ExtractionStats& stats, CellHolds& holds);
 
     /// Whether a cell at `cell` is held.
-    bool holds(const osg::Vec2i& cell) const { return mCells.contains(cell); }
+    bool holds(const glm::ivec2& cell) const { return mCells.contains(cell); }
 
     /// Holds every held cell's ground at the tier `tierOf(cell)` answers: `Shown` in the band a load waits on,
     /// `Hidden` in a predicted band, `Kept` past the bands or with the eye indoors, so the plan lowers and leaves
@@ -128,17 +128,17 @@ public:
     }
 
     /// `retierGrounds` for the held cell at `cell` alone, as it is adopted: its ground is held `Kept` until this.
-    void retierGround(const osg::Vec2i& cell, HoldTier tier);
+    void retierGround(const glm::ivec2& cell, HoldTier tier);
 
     /// The tier the ground of the cell at `cell` is held at, `Unheld` where none stands.
-    HoldTier getGroundTier(const osg::Vec2i& cell) const;
+    HoldTier getGroundTier(const glm::ivec2& cell) const;
 
     /// Holds the groundcover of `grass.mCell` from now on: a placement a part of each plant, as
     /// `holds` adopted its models. Nothing stands until a `place`.
     void holdGrass(const PreparedGrass& grass, CellHolds& holds);
 
     /// Whether the groundcover of the cell at `cell` is held.
-    bool holdsGrass(const osg::Vec2i& cell) const { return mGrass.contains(cell); }
+    bool holdsGrass(const glm::ivec2& cell) const { return mGrass.contains(cell); }
 
     /// `dropUnless` for the cells' groundcover: its placements out of the top level, then
     /// `letGo(grass)`, and its vectors kept for the next.
@@ -150,10 +150,10 @@ public:
 
     /// Whether the ground of the cell at `cell` stands in the top level: held, read with land,
     /// and in the reach.
-    bool standsGround(const osg::Vec2i& cell) const;
+    bool standsGround(const glm::ivec2& cell) const;
 
     /// The placements of the cell at `cell`, standing or not, and none where it is not held.
-    const HeldCell* heldCellAt(const osg::Vec2i& cell) const { return mCells.find(cell); }
+    const HeldCell* heldCellAt(const glm::ivec2& cell) const { return mCells.find(cell); }
 
     /// Lets go of every held cell `keep` refuses: its placements out of the top level, then
     /// `letGo(cell)` — for what the ring lent it — then its ground and its rows, whose sweep
@@ -181,7 +181,7 @@ public:
     /// @return how many lamps were stood.
     std::uint32_t place(
         const WorldAround& around,
-        std::span<const osg::Vec3f> predicted,
+        std::span<const glm::vec3> predicted,
         const std::optional<ViewBasis>& eye
     );
 
@@ -192,7 +192,7 @@ public:
     /// the active grid. **Where the cell is active the game has run the reference's script**, so the verdict is
     /// what the script left it as; otherwise the gate's run is not the script's first frame and the distance shows
     /// a stage the cell takes down as it loads.
-    void collectGateVerdicts(const osg::Vec4i& activeGrid, std::vector<GateVerdict>& into) const;
+    void collectGateVerdicts(const glm::ivec4& activeGrid, std::vector<GateVerdict>& into) const;
 
     /// How many statics, how many grounds and how many plants' parts stand in the top level.
     std::uint32_t getPlaced() const { return mPlaced; }
@@ -214,7 +214,7 @@ public:
 
     /// What the held cells hold against what stands, by each cell's distance from `eye`, the eye's cell. A walk
     /// of every placement, for a report.
-    RingStanding countStanding(const osg::Vec2i& eye) const;
+    RingStanding countStanding(const glm::ivec2& eye) const;
 
 private:
     /// `dropUnless` and `dropGrassUnless`, over `held`, each row that went left spare with its vectors' room; a
@@ -235,11 +235,7 @@ private:
 
     /// Where `part` of `model` stands while its reference stands at `reference`: its place in the model, turned to
     /// the last eye where it stands under a billboard.
-    WorldTransform standingOf(
-        const PreparedModel& model,
-        const PreparedPart& part,
-        const osg::Matrixf& reference
-    ) const;
+    WorldTransform standingOf(const PreparedModel& model, const PreparedPart& part, const glm::mat4& reference) const;
 
     /// Turns each of `turned`'s placements in `placements`, a cell's or its grass's, to the last eye, and moves
     /// those that stand.
@@ -268,7 +264,7 @@ private:
     bool standsAsHeld(const HeldGrass& grass, const WorldAround& around) const;
 
     /// Whether a cell's groundcover stands where the eye is now.
-    static bool showsGrass(const osg::Vec2i& cell, const WorldAround& around);
+    static bool showsGrass(const glm::ivec2& cell, const WorldAround& around);
 
     /// Takes a cell's groundcover out of the top level, keeping it.
     void dropSlots(HeldGrass& grass);
@@ -297,7 +293,7 @@ private:
     /// Stands every placement and the light of `refnum` in `cell` through `transform`, or
     /// through the content's own where it is null, and away where `away` says, restanding what
     /// stood. Whether `cell` holds any of it.
-    bool standAt(HeldCell& cell, ESM::RefNum refnum, const osg::Matrixf* transform, bool away);
+    bool standAt(HeldCell& cell, ESM::RefNum refnum, const glm::mat4* transform, bool away);
 
     /// Stands or drops `stood` as `wanted` says, counting it in `standing`.
     void restand(Stood& stood, bool wanted, std::uint32_t& standing);

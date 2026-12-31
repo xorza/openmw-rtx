@@ -15,11 +15,11 @@
 #include <glm/gtc/quaternion.hpp>
 #include <glm/matrix.hpp>
 
+#include <components/common/math/mathutil.hpp>
+#include <components/common/text/algorithm.hpp>
 #include <components/lua/shapes/box.hpp>
-#include <components/misc/color.hpp>
-#include <components/misc/mathutil.hpp>
-#include <components/misc/strings/algorithm.hpp>
 
+#include "color.hpp"
 #include "luastate.hpp"
 #include "util.hpp"
 
@@ -40,7 +40,7 @@ template <>
 struct is_automagical<LuaUtil::Vec4> : std::false_type {};
 
 template <>
-struct is_automagical<Misc::Color> : std::false_type {};
+struct is_automagical<LuaUtil::Color> : std::false_type {};
 
 template <>
 struct is_automagical<LuaUtil::TransformM> : std::false_type {};
@@ -178,7 +178,7 @@ sol::table initUtilPackage(lua_State* state) {
     util["vector2"] = [](float x, float y) { return Vec2(x, y); };
     sol::usertype<Vec2> vec2Type = lua.new_usertype<Vec2>("Vec2");
     addVectorMethods<Vec2>(vec2Type);
-    vec2Type["rotate"] = [](const Vec2& v, float angle) { return Misc::rotateVec2f(v, angle); };
+    vec2Type["rotate"] = [](const Vec2& v, float angle) { return Common::rotateVec2f(v, angle); };
 
     // Lua bindings for Vec3
     util["vector3"] = [](float x, float y, float z) { return Vec3(x, y, z); };
@@ -221,21 +221,21 @@ sol::table initUtilPackage(lua_State* state) {
     };
 
     // Lua bindings for Color
-    sol::usertype<Misc::Color> colorType = lua.new_usertype<Misc::Color>("Color");
-    colorType["r"] = sol::readonly_property([](const Misc::Color& c) { return c.r(); });
-    colorType["g"] = sol::readonly_property([](const Misc::Color& c) { return c.g(); });
-    colorType["b"] = sol::readonly_property([](const Misc::Color& c) { return c.b(); });
-    colorType["a"] = sol::readonly_property([](const Misc::Color& c) { return c.a(); });
-    colorType[sol::meta_function::to_string] = [](const Misc::Color& c) { return c.toString(); };
-    colorType["asRgba"] = [](const Misc::Color& c) { return Vec4(c.r(), c.g(), c.b(), c.a()); };
-    colorType["asRgb"] = [](const Misc::Color& c) { return Vec3(c.r(), c.g(), c.b()); };
-    colorType["asHex"] = [](const Misc::Color& c) { return c.toHex(); };
-    colorType[sol::meta_function::equal_to] = [](const Misc::Color& a, const Misc::Color& b) { return a == b; };
+    sol::usertype<LuaUtil::Color> colorType = lua.new_usertype<LuaUtil::Color>("Color");
+    colorType["r"] = sol::readonly_property([](const LuaUtil::Color& c) { return c.r(); });
+    colorType["g"] = sol::readonly_property([](const LuaUtil::Color& c) { return c.g(); });
+    colorType["b"] = sol::readonly_property([](const LuaUtil::Color& c) { return c.b(); });
+    colorType["a"] = sol::readonly_property([](const LuaUtil::Color& c) { return c.a(); });
+    colorType[sol::meta_function::to_string] = [](const LuaUtil::Color& c) { return c.toString(); };
+    colorType["asRgba"] = [](const LuaUtil::Color& c) { return Vec4(c.r(), c.g(), c.b(), c.a()); };
+    colorType["asRgb"] = [](const LuaUtil::Color& c) { return Vec3(c.r(), c.g(), c.b()); };
+    colorType["asHex"] = [](const LuaUtil::Color& c) { return c.toHex(); };
+    colorType[sol::meta_function::equal_to] = [](const LuaUtil::Color& a, const LuaUtil::Color& b) { return a == b; };
 
     sol::table color(lua, sol::create);
-    color["rgba"] = [](float r, float g, float b, float a) { return Misc::Color(r, g, b, a); };
-    color["rgb"] = [](float r, float g, float b) { return Misc::Color(r, g, b, 1); };
-    color["hex"] = [](std::string_view hex) { return Misc::Color::fromHex(hex); };
+    color["rgba"] = [](float r, float g, float b, float a) { return LuaUtil::Color(r, g, b, a); };
+    color["rgb"] = [](float r, float g, float b) { return LuaUtil::Color(r, g, b, 1); };
+    color["hex"] = [](std::string_view hex) { return LuaUtil::Color::fromHex(hex); };
     color["commaString"] = [](std::string_view str) {
         auto wrongChars = std::count_if(str.begin(), str.end(), [](std::uint8_t c) {
             return !std::isdigit(c) && c != ' ' && c != ',';
@@ -246,7 +246,7 @@ sol::table initUtilPackage(lua_State* state) {
         }
 
         std::vector<std::string> rgba;
-        Misc::StringUtils::split(str, rgba, ",");
+        Common::split(str, rgba, ",");
         if (rgba.size() != 3 && rgba.size() != 4) {
             throw std::runtime_error("Invalid comma-separated color: " + std::string(str));
         }
@@ -255,7 +255,7 @@ sol::table initUtilPackage(lua_State* state) {
             rgba.push_back("255");
         }
 
-        return Misc::Color(
+        return LuaUtil::Color(
             static_cast<float>(MyGUI::utility::parseInt(rgba[0])) / 255.f,
             static_cast<float>(MyGUI::utility::parseInt(rgba[1])) / 255.f,
             static_cast<float>(MyGUI::utility::parseInt(rgba[2])) / 255.f,
@@ -334,19 +334,19 @@ sol::table initUtilPackage(lua_State* state) {
         return TransformM{ glm::inverse(m.mM) };
     };
     transMType["getYaw"] = [](const TransformM& m) {
-        const glm::vec3 angles = Misc::toEulerAnglesXZ(m.mM);
+        const glm::vec3 angles = Common::toEulerAnglesXZ(m.mM);
         return angles.z;
     };
     transMType["getPitch"] = [](const TransformM& m) {
-        const glm::vec3 angles = Misc::toEulerAnglesXZ(m.mM);
+        const glm::vec3 angles = Common::toEulerAnglesXZ(m.mM);
         return angles.x;
     };
     transMType["getAnglesXZ"] = [](const TransformM& m) {
-        const glm::vec3 angles = Misc::toEulerAnglesXZ(m.mM);
+        const glm::vec3 angles = Common::toEulerAnglesXZ(m.mM);
         return std::make_tuple(angles.x, angles.z);
     };
     transMType["getAnglesZYX"] = [](const TransformM& m) {
-        const glm::vec3 angles = Misc::toEulerAnglesZYX(m.mM);
+        const glm::vec3 angles = Common::toEulerAnglesZYX(m.mM);
         return std::make_tuple(angles.z, angles.y, angles.x);
     };
 
@@ -366,19 +366,19 @@ sol::table initUtilPackage(lua_State* state) {
     transQType["apply"] = [](const TransformQ& a, const Vec3& b) { return a.mQ * b; };
     transQType["inverse"] = [](const TransformQ& q) { return TransformQ{ glm::inverse(q.mQ) }; };
     transQType["getYaw"] = [](const TransformQ& q) {
-        const glm::vec3 angles = Misc::toEulerAnglesXZ(q.mQ);
+        const glm::vec3 angles = Common::toEulerAnglesXZ(q.mQ);
         return angles.z;
     };
     transQType["getPitch"] = [](const TransformQ& q) {
-        const glm::vec3 angles = Misc::toEulerAnglesXZ(q.mQ);
+        const glm::vec3 angles = Common::toEulerAnglesXZ(q.mQ);
         return angles.x;
     };
     transQType["getAnglesXZ"] = [](const TransformQ& q) {
-        const glm::vec3 angles = Misc::toEulerAnglesXZ(q.mQ);
+        const glm::vec3 angles = Common::toEulerAnglesXZ(q.mQ);
         return std::make_tuple(angles.x, angles.z);
     };
     transQType["getAnglesZYX"] = [](const TransformQ& q) {
-        const glm::vec3 angles = Misc::toEulerAnglesZYX(q.mQ);
+        const glm::vec3 angles = Common::toEulerAnglesZYX(q.mQ);
         return std::make_tuple(angles.z, angles.y, angles.x);
     };
 

@@ -5,7 +5,7 @@
 #include <vector>
 
 #include <apps/openmw/mwworld/ptr.hpp>
-#include <components/misc/worldposition.hpp>
+#include <components/measures/worldposition.hpp>
 
 #include "sceneframe.hpp"
 
@@ -33,7 +33,7 @@ public:
 
     /// Something struck the water at `at`, where it landed whole: pressed on the next frame decided, where it
     /// is near enough the surface (`strikesWater`).
-    void strike(const Misc::WorldPosition& at);
+    void strike(const Measures::WorldPosition& at);
 
     /// Forgets the strikes not yet pressed: the worldspace changed, or nothing shows the world.
     void dropStrikes() { mStrikes.clear(); }
@@ -61,11 +61,11 @@ private:
     /// Clears the frame's rings; whether any is to be pressed.
     bool beginRings(const WaterState& water, bool simulated);
 
-    void press(const Misc::WorldPosition& at);
+    void press(const Measures::WorldPosition& at);
     void pressStrikes(const WaterState& water);
 
     std::vector<MWWorld::ConstPtr> mActors;
-    std::vector<Misc::WorldPosition> mStrikes;
+    std::vector<Measures::WorldPosition> mStrikes;
     std::vector<WaterRing> mRings;
 };
 } // namespace MWRender

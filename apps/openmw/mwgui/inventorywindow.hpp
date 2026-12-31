@@ -7,7 +7,7 @@
 #include <osg/Vec2i>
 
 #include <apps/openmw/mwworld/ptr.hpp>
-#include <components/misc/notnullptr.hpp>
+#include <components/common/language/notnullptr.hpp>
 
 #include "mode.hpp"
 #include "windowpinnablebase.hpp"
@@ -84,8 +84,8 @@ protected:
     void setActiveControllerWindow(bool active) override;
 
 private:
-    Misc::NotNullPtr<DragAndDrop> mDragAndDrop;
-    Misc::NotNullPtr<ItemTransfer> mItemTransfer;
+    NotNullPtr<DragAndDrop> mDragAndDrop;
+    NotNullPtr<ItemTransfer> mItemTransfer;
 
     std::int32_t mSelectedItem = -1;
 

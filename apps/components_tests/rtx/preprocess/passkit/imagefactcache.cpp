@@ -7,21 +7,21 @@
 
 #include <gtest/gtest.h>
 
+#include <glm/vec3.hpp>
 #include <osg/GL>
 #include <osg/Image>
 #include <osg/Texture> // IWYU pragma: keep: the S3TC, RGTC and BPTC formats, which Windows's gl.h lacks
-#include <osg/Vec3f>
 #include <osg/ref_ptr>
 
 #include <apps/components_tests/rtx/support/derivedheaders.hpp>
+#include <components/common/language/result.hpp>
 #include <components/contentstore/key.hpp>
-#include <components/misc/result.hpp>
+#include <components/pixels/textureformat.hpp>
 #include <components/resource/cachebudget.hpp>
 #include <components/resource/imageheader.hpp>
 #include <components/resource/imagemanager.hpp>
 #include <components/rtx/image/imagedescription.hpp>
 #include <components/rtx/image/texels.hpp>
-#include <components/rtx/image/textureformat.hpp>
 #include <components/rtx/preprocess/contentpreprocessor.hpp>
 #include <components/rtx/preprocess/passkit/contentpass.hpp>
 #include <components/rtx/preprocess/passkit/contentstats.hpp>
@@ -99,7 +99,7 @@ TEST(RtxImageFactCacheTest, aFileIsReadOnceAndFoundByItsName) {
     osg::ref_ptr<osg::Image> red = makeSheetImage({ 255, 0, 0, 255, 255, 0, 0, 255, 255, 0, 0, 255, 255, 0, 0, 255 });
     red->setFileName("Textures\\VFX_Fire.dds");
     const ImageFacts& first = thread.factsOf(*red);
-    EXPECT_NEAR(first.mMean.mColour.x(), 1.0f, 1e-5f);
+    EXPECT_NEAR(first.mMean.mColour.x, 1.0f, 1e-5f);
     EXPECT_TRUE(first.mReachesSolid);
     EXPECT_EQ(thread.mFacts.size(), 1u);
     const ContentStats stats = thread.mPreprocessor.takeStats();

@@ -8,11 +8,11 @@
 #include <components/rtxvulkan/device/memory/image.hpp>
 #include <components/rtxvulkan/shaders/shared/fields.h>
 
-namespace Rtx {
+namespace RtxVulkan {
 DigestImages::DigestImages(
-    const std::array<const Image*, Shaders::DIGEST_IMAGES>& channels,
+    const std::array<const Image*, Rtx::Shaders::DIGEST_IMAGES>& channels,
     const std::uint32_t channelsInFields,
-    const std::array<const Image*, sDenoiserImageCount>& denoiser,
+    const std::array<const Image*, Rtx::sDenoiserImageCount>& denoiser,
     const VkExtent2D extent
 )
     : mExtent(extent) {
@@ -31,7 +31,7 @@ DigestImages::DigestImages(
     }
 
     for (std::size_t at = 0; at < denoiser.size(); ++at) {
-        const std::size_t image = Shaders::DIGEST_IMAGES + at;
+        const std::size_t image = Rtx::Shaders::DIGEST_IMAGES + at;
         const Slot slot = slotOf(image);
         const Image* const held = denoiser[at];
         assert((held == nullptr || reaches(*held, true)) && "a read past an image's edge");
@@ -83,4 +83,4 @@ DigestImages::Run DigestImages::run(const std::uint32_t run, const Image& noFloa
     }
     return out;
 }
-} // namespace Rtx
+} // namespace RtxVulkan

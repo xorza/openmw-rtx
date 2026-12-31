@@ -12,16 +12,15 @@
 #include <components/debug/debuglog.hpp>
 #include <components/dlss/dlss.hpp>
 #include <components/files/configurationmanager.hpp>
-#include <components/files/qtconfigpath.hpp>
-#include <components/files/qtconversion.hpp>
-#include <components/misc/helpviewer.hpp>
-#include <components/misc/scalableicon.hpp>
-#include <components/misc/utf8qtextstream.hpp>
+#include <components/qtutil/configpath.hpp>
+#include <components/qtutil/filepath.hpp>
+#include <components/qtutil/scalableicon.hpp>
 #include <components/settings/settings.hpp>
 #include <components/version/version.hpp>
 
 #include "datafilespage.hpp"
 #include "graphicspage.hpp"
+#include "helpviewer.hpp"
 #include "importpage.hpp"
 #include "settingspage.hpp"
 
@@ -107,10 +106,10 @@ void Launcher::MainDialog::createIcons() {
     // The launcher's own glyphs on every system, in the look's ink: a system's theme draws its icons for
     // its own scheme, which is not the look's.
     QIcon::setThemeName("fallback");
-    dataAction->setIcon(Misc::ScalableIcon::load(":/icons/pages/data.svg"));
-    graphicsAction->setIcon(Misc::ScalableIcon::load(":/icons/pages/display.svg"));
-    settingsAction->setIcon(Misc::ScalableIcon::load(":/icons/pages/settings.svg"));
-    importAction->setIcon(Misc::ScalableIcon::load(":/icons/pages/import.svg"));
+    dataAction->setIcon(QtUtil::ScalableIcon::load(":/icons/pages/data.svg"));
+    graphicsAction->setIcon(QtUtil::ScalableIcon::load(":/icons/pages/display.svg"));
+    settingsAction->setIcon(QtUtil::ScalableIcon::load(":/icons/pages/settings.svg"));
+    importAction->setIcon(QtUtil::ScalableIcon::load(":/icons/pages/import.svg"));
 
     connect(dataAction, &QAction::triggered, this, &MainDialog::enableDataPage);
     connect(graphicsAction, &QAction::triggered, this, &MainDialog::enableGraphicsPage);
@@ -160,7 +159,7 @@ Launcher::FirstRunDialogResult Launcher::MainDialog::showFirstRunDialog() {
                 tr("Error creating OpenMW configuration directory: code %0").arg(ec.value()),
                 tr("<br><b>Could not create directory %0</b><br><br>"
                    "%1<br>")
-                    .arg(Files::pathToQString(userConfigDir).toHtmlEscaped())
+                    .arg(QtUtil::pathToQString(userConfigDir).toHtmlEscaped())
                     .arg(QString::fromStdString(ec.message()).toHtmlEscaped())
             );
             return FirstRunDialogResultFailure;
@@ -320,7 +319,7 @@ bool Launcher::MainDialog::setupLauncherSettings() {
 
     // Launcher settings
     const QString path
-        = Files::pathToQString(mCfgMgr.getUserConfigPath() / Config::LauncherSettings::sLauncherConfigFileName);
+        = QtUtil::pathToQString(mCfgMgr.getUserConfigPath() / Config::LauncherSettings::sLauncherConfigFileName);
 
     if (!QFile::exists(path)) {
         return true;
@@ -342,14 +341,13 @@ bool Launcher::MainDialog::setupLauncherSettings() {
     }
 
     QTextStream stream(&file);
-    Misc::ensureUtf8Encoding(stream);
 
     mLauncherSettings.readFile(stream);
     file.close();
 
     // Launcher settings backup
     file.setFileName(
-        Files::pathToQString(mCfgMgr.getUserConfigPath() / Config::LauncherSettings::sLauncherConfigBackupFileName)
+        QtUtil::pathToQString(mCfgMgr.getUserConfigPath() / Config::LauncherSettings::sLauncherConfigBackupFileName)
     );
 
     // Read from the backup only if the watchdog is unset and the backup exists
@@ -373,7 +371,6 @@ bool Launcher::MainDialog::setupLauncherSettings() {
     }
 
     QTextStream backupStream(&file);
-    Misc::ensureUtf8Encoding(backupStream);
 
     mLauncherSettings.readFile(backupStream, true); // Restore missing settings
     file.close();
@@ -401,7 +398,6 @@ bool Launcher::MainDialog::setupGameSettings() {
                 return {};
             }
             QTextStream stream(&file);
-            Misc::ensureUtf8Encoding(stream);
 
             (mGameSettings.*reader)(stream, QFileInfo(path).dir().path(), ignoreContent);
             file.close();
@@ -412,11 +408,11 @@ bool Launcher::MainDialog::setupGameSettings() {
 
     // Load the user config file first, separately
     // So we can write it properly, uncontaminated
-    if (!loadFile(Files::getUserConfigPathQString(mCfgMgr), &Config::GameSettings::readUserFile)) {
+    if (!loadFile(QtUtil::getUserConfigPathQString(mCfgMgr), &Config::GameSettings::readUserFile)) {
         return false;
     }
 
-    for (const auto& path : Files::getActiveConfigPathsQString(mCfgMgr)) {
+    for (const auto& path : QtUtil::getActiveConfigPathsQString(mCfgMgr)) {
         Log(Debug::Info) << "Loading config file: " << path.toUtf8().constData();
         if (!loadFile(path, &Config::GameSettings::readFile)) {
             return false;
@@ -522,7 +518,7 @@ bool Launcher::MainDialog::writeSettings() {
                 tr("Error creating OpenMW configuration directory: code %0").arg(ec.value()),
                 tr("<br><b>Could not create directory %0</b><br><br>"
                    "%1<br>")
-                    .arg(Files::pathToQString(userPath).toHtmlEscaped())
+                    .arg(QtUtil::pathToQString(userPath).toHtmlEscaped())
                     .arg(QString::fromStdString(ec.message()).toHtmlEscaped())
             );
             return false;
@@ -553,14 +549,14 @@ bool Launcher::MainDialog::writeSettings() {
         Settings::Manager::saveUser(settingsPath);
     } catch (std::exception& e) {
         const QString msg = QStringLiteral("<br><b>Error writing settings.cfg</b><br><br>%1<br><br>%2")
-                                .arg(Files::pathToQString(settingsPath).toHtmlEscaped())
+                                .arg(QtUtil::pathToQString(settingsPath).toHtmlEscaped())
                                 .arg(QString::fromUtf8(e.what()).toHtmlEscaped());
         cfgError(tr("Error writing user settings file"), msg);
         return false;
     }
 
     // Launcher settings
-    file.setFileName(Files::pathToQString(userPath / Config::LauncherSettings::sLauncherConfigFileName));
+    file.setFileName(QtUtil::pathToQString(userPath / Config::LauncherSettings::sLauncherConfigFileName));
 
     if (!file.open(QIODevice::ReadWrite | QIODevice::Text | QIODevice::Truncate)) {
         // File cannot be opened or created
@@ -575,13 +571,12 @@ bool Launcher::MainDialog::writeSettings() {
     }
 
     QTextStream stream(&file);
-    Misc::ensureUtf8Encoding(stream);
 
     mLauncherSettings.writeFile(stream);
     file.close();
 
     // Launcher settings backup
-    file.setFileName(Files::pathToQString(userPath / Config::LauncherSettings::sLauncherConfigBackupFileName));
+    file.setFileName(QtUtil::pathToQString(userPath / Config::LauncherSettings::sLauncherConfigBackupFileName));
 
     if (!file.open(QIODevice::ReadWrite | QIODevice::Text | QIODevice::Truncate)) {
         // File cannot be opened or created
@@ -596,7 +591,6 @@ bool Launcher::MainDialog::writeSettings() {
     }
 
     QTextStream backupStream(&file);
-    Misc::ensureUtf8Encoding(backupStream);
 
     backupStream << "# Backup file written automatically by the OpenMW launcher. Do not edit or rename.\n"
                     "# Your settings are located in launcher.cfg\n";
@@ -655,5 +649,5 @@ void Launcher::MainDialog::play() {
 }
 
 void Launcher::MainDialog::help() {
-    Misc::HelpViewer::openHelp({});
+    Launcher::HelpViewer::openHelp({});
 }

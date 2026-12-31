@@ -17,7 +17,7 @@
 #include <components/rtxvulkan/present/presenter.hpp>
 #include <components/rtxvulkan/present/presenttarget.hpp>
 
-namespace Rtx {
+namespace RtxVulkan {
 GuiDrawer::GuiDrawer(const Device& device)
     : mDevice(device)
     , mTextures(device)
@@ -35,7 +35,7 @@ void GuiDrawer::drawInto(const VkFormat format) {
     }
 }
 
-void GuiDrawer::prepare(std::span<const GuiVertex> vertices, std::span<const GuiBatch> batches) {
+void GuiDrawer::prepare(std::span<const Rtx::GuiVertex> vertices, std::span<const Rtx::GuiBatch> batches) {
     // The interface prepared two prepares ago drew out of this slot, if anything drew it, and the vertices
     // carry the submit that bound them: that passed is what says they may be written over.
     mSlot = FrameSlot{ static_cast<std::uint32_t>(mPrepares++ % sFrameSlots) };
@@ -45,13 +45,13 @@ void GuiDrawer::prepare(std::span<const GuiVertex> vertices, std::span<const Gui
     // The picture first, over the whole of what is shown and replacing it, and the interface's
     // own vertices after it. White, so the draw hands the picture on as it is.
     constexpr std::uint32_t sWhite = 0xFFFFFFFFu;
-    const std::array<GuiVertex, 6> backdrop{
-        GuiVertex{ -1.0f, 1.0f, 0.0f, sWhite, 0.0f, 0.0f },
-        GuiVertex{ -1.0f, -1.0f, 0.0f, sWhite, 0.0f, 1.0f },
-        GuiVertex{ 1.0f, -1.0f, 0.0f, sWhite, 1.0f, 1.0f },
-        GuiVertex{ -1.0f, 1.0f, 0.0f, sWhite, 0.0f, 0.0f },
-        GuiVertex{ 1.0f, -1.0f, 0.0f, sWhite, 1.0f, 1.0f },
-        GuiVertex{ 1.0f, 1.0f, 0.0f, sWhite, 1.0f, 0.0f },
+    const std::array<Rtx::GuiVertex, 6> backdrop{
+        Rtx::GuiVertex{ -1.0f, 1.0f, 0.0f, sWhite, 0.0f, 0.0f },
+        Rtx::GuiVertex{ -1.0f, -1.0f, 0.0f, sWhite, 0.0f, 1.0f },
+        Rtx::GuiVertex{ 1.0f, -1.0f, 0.0f, sWhite, 1.0f, 1.0f },
+        Rtx::GuiVertex{ -1.0f, 1.0f, 0.0f, sWhite, 0.0f, 0.0f },
+        Rtx::GuiVertex{ 1.0f, -1.0f, 0.0f, sWhite, 1.0f, 1.0f },
+        Rtx::GuiVertex{ 1.0f, 1.0f, 0.0f, sWhite, 1.0f, 0.0f },
     };
     const auto first = static_cast<std::uint32_t>(backdrop.size());
 
@@ -60,7 +60,7 @@ void GuiDrawer::prepare(std::span<const GuiVertex> vertices, std::span<const Gui
     slot.mVertices.ensure(std::span(backdrop).size_bytes() + vertices.size_bytes());
     Batch written(mDevice.getPool());
     Uploads uploads(written);
-    uploads.write(slot.mVertices.get(), 0, std::span<const GuiVertex>(backdrop));
+    uploads.write(slot.mVertices.get(), 0, std::span<const Rtx::GuiVertex>(backdrop));
     uploads.write(slot.mVertices.get(), std::span(backdrop).size_bytes(), vertices);
     uploads.order();
     written.defer();
@@ -79,14 +79,14 @@ void GuiDrawer::prepare(std::span<const GuiVertex> vertices, std::span<const Gui
     );
     // Every upload recorded so far goes ahead of the submit that draws, before a view of what it wrote is read.
     mTextures.handOver();
-    for (const GuiBatch& batch : batches) {
+    for (const Rtx::GuiBatch& batch : batches) {
         // A slot nothing holds would be a null descriptor, which is undefined and not blank.
         assert(mTextures.holds(batch.mTexture) && "a batch names a texture this renderer does not hold");
         mDraws.push_back(
             GuiDraw{ .mTexture = mTextures.getView(batch.mTexture),
                 .mFirstVertex = first + batch.mFirstVertex,
                 .mVertexCount = batch.mVertexCount,
-                .mBlend = batch.mBlend == GuiBlend::Additive ? Blend::Additive : Blend::Over,
+                .mBlend = batch.mBlend == Rtx::GuiBlend::Additive ? Blend::Additive : Blend::Over,
                 .mSource = mTextures.alphaOf(batch.mTexture) }
         );
     }
@@ -135,4 +135,4 @@ void GuiDrawer::submit(const Image& picture, const Image& shown) {
     record(recording.get(), picture, shown, PresentTarget::sResting);
     std::move(recording).submit();
 }
-} // namespace Rtx
+} // namespace RtxVulkan

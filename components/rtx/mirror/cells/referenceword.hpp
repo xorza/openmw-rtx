@@ -5,8 +5,8 @@
 #include <span>
 #include <vector>
 
-#include <osg/Matrixf>
-#include <osg/Vec2i>
+#include <glm/mat4x4.hpp>
+#include <glm/vec2.hpp>
 
 #include <components/esm3/refnum.hpp>
 #include <components/rtx/mirror/templates/nightday.hpp>
@@ -25,9 +25,9 @@ public:
     /// one cell that holds any of it, found once it is held (`mHome`, the placer's to write).
     struct Moved {
         ESM::RefNum mRefNum;
-        osg::Matrixf mTransform;
+        glm::mat4 mTransform;
         bool mAway = false;
-        std::optional<osg::Vec2i> mHome;
+        std::optional<glm::ivec2> mHome;
     };
 
     /// What `move` answers: the reference's entry, and whether the game had moved it before.
@@ -43,7 +43,7 @@ public:
     bool blacklist(ESM::RefNum refnum);
 
     /// The game holds the reference at `transform` now, or `away`, in another cell than the content's.
-    MovedEntry move(ESM::RefNum refnum, const osg::Matrixf& transform, bool away);
+    MovedEntry move(ESM::RefNum refnum, const glm::mat4& transform, bool away);
 
     /// What a visibility gate says of the references behind it.
     void setGate(std::uint32_t gate, Terrain::GateState state);

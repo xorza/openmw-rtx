@@ -15,7 +15,7 @@
 
 #include "tracetuple.hpp"
 
-namespace Rtx {
+namespace RtxVulkan {
 class GpuTimer;
 class TraceKernels;
 
@@ -26,11 +26,11 @@ class Device;
 class FogTile {
 public:
     /// Submits the upload of `noise` and waits for it. Not on the frame path.
-    FogTile(const Device& device, FogField noise);
+    FogTile(const Device& device, Rtx::FogField noise);
 
     /// Draws `noise` over the field, every level, and waits for it: for a test that states the
     /// field a trace reads. Nothing may be in flight.
-    void describe(const Device& device, FogField noise);
+    void describe(const Device& device, Rtx::FogField noise);
 
     /// The shape a coverage band is cut out of, and a second field decorrelated from it.
     const Image& getField() const { return mField; }
@@ -188,4 +188,4 @@ private:
 
     DescriptorSets mSets;
 };
-} // namespace Rtx
+} // namespace RtxVulkan

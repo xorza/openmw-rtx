@@ -5,10 +5,10 @@
 #include <span>
 #include <string>
 
-#include <components/misc/result.hpp>
+#include <components/common/language/result.hpp>
+#include <components/pixels/textureformat.hpp>
 #include <components/rtx/image/imagedescription.hpp>
 #include <components/rtx/image/texturedata.hpp>
-#include <components/rtx/image/textureformat.hpp>
 
 namespace Rtx {
 void ChainPass::describe(const Input& input) {
@@ -99,7 +99,8 @@ void ChainPass::run(const Input& input, Output& output) {
         const bool cut = built && mChain.holdsCut(file);
         output.mForm = formOf(file.mFormat, file.mEncoding, plan.mChainless, plan.isSmall(), cut);
         // **Room for one byte past the chain**, the form's, which its stored payload ends with
-        // (`ContentCodec<MadeChain>`): a chain reserved exactly was reallocated and copied whole to append it.
+        // (`ContentStore::ContentCodec<MadeChain>`): a chain reserved exactly was reallocated and copied whole to
+        // append it.
         if (const std::optional<MadeLayout> made = madeLayout(input, output.mForm)) {
             output.mBytes.reserve(made->offsetOf(made->mCount) + 1);
         }
@@ -132,7 +133,7 @@ void ChainPass::run(const Input& input, Output& output) {
 }
 
 ChainForm ChainPass::formOf(
-    const TextureFormat format,
+    const Pixels::TextureFormat format,
     const TextureEncoding encoding,
     const bool chainless,
     const bool small,
@@ -145,7 +146,7 @@ ChainForm ChainPass::formOf(
 
     // `docs/content.md`, "A BC7 file's chain keeps its finest as the file holds it". It holds no cut, BC1's
     // alone.
-    if (isBc7(format)) {
+    if (Pixels::isBc7(format)) {
         return built ? ChainForm::Own : ChainForm::Stands;
     }
 
@@ -157,7 +158,9 @@ ChainForm ChainPass::formOf(
 
 ChainForm ChainPass::formOfHeader(const Input& input) {
     const ChainPlan plan = ChainPlan::of(input.mImage, input.mEncoding);
-    return formOf(readFormat(input.mImage, input.mEncoding), input.mEncoding, plan.mChainless, plan.isSmall(), false);
+    return formOf(
+        readFormat(input.mImage, transferOf(input.mEncoding)), input.mEncoding, plan.mChainless, plan.isSmall(), false
+    );
 }
 
 bool fillsLayout(const std::optional<MadeLayout>& layout, const ChainForm form, const std::size_t bytes) {
@@ -174,12 +177,12 @@ std::optional<MadeLayout> ChainPass::madeLayout(const Input& input, const ChainF
     }
 
     const ChainPlan plan = ChainPlan::of(image, input.mEncoding);
-    const TextureFormat own = readFormat(image, input.mEncoding);
+    const Pixels::TextureFormat own = readFormat(image, transferOf(input.mEncoding));
     const MadeLayout whole{ .mWidth = plan.mWidth, .mHeight = plan.mHeight, .mCount = plan.mLevels };
     switch (form) {
         case ChainForm::Bc7: {
             MadeLayout bc7 = whole;
-            bc7.mFormat = bc7FormatOf(input.mEncoding);
+            bc7.mFormat = Pixels::bc7FormatOf(transferOf(input.mEncoding));
             return bc7;
         }
         case ChainForm::Own: {
@@ -221,12 +224,12 @@ bool ChainPass::fits(const Input& input, const Output& output) {
 
 ChainScratch ChainPass::scratchOf(const Input& input) {
     const osg::Image& image = input.mImage;
-    const TextureFormat format = readFormat(image, input.mEncoding);
+    const Pixels::TextureFormat format = readFormat(image, transferOf(input.mEncoding));
     ChainScratch scratch;
     scratch[ChainBuffer::File] = laidBytes(image, format);
 
     // A file the description refuses builds and makes nothing (`checkUploadable`).
-    if (image.s() <= 0 || image.t() <= 0 || (!isUploadable(format) && !isWidened(format))) {
+    if (image.s() <= 0 || image.t() <= 0 || (!Pixels::isUploadable(format) && !Pixels::isWidened(format))) {
         return scratch;
     }
 
@@ -240,8 +243,9 @@ ChainScratch ChainPass::scratchOf(const Input& input) {
     // Whole in BC7, or whole in the file's own block format, the larger: a loose file is made in BC7
     // alone.
     const std::uint32_t levels = plan.mBuilt ? plan.mLevels : plan.mFileLevels;
-    const TexelLayout own = layoutOf(format);
-    const std::size_t asBc7 = layoutOf(bc7FormatOf(input.mEncoding)).chainBytes(width, height, levels);
+    const Pixels::TexelLayout own = layoutOf(format);
+    const std::size_t asBc7
+        = layoutOf(Pixels::bc7FormatOf(transferOf(input.mEncoding))).chainBytes(width, height, levels);
     scratch[ChainBuffer::Made] = (own.isBlocked() ? std::max(asBc7, own.chainBytes(width, height, levels)) : asBc7) + 1;
     return scratch;
 }

@@ -5,7 +5,7 @@
 #include <limits>
 #include <string>
 
-#include <components/rtx/common/clock.hpp>
+#include <components/common/time/clock.hpp>
 #include <components/rtx/scene/compositequeue.hpp>
 #include <components/rtx/scene/refusal.hpp>
 #include <components/rtx/scene/refusals.hpp>
@@ -63,7 +63,7 @@ SceneUpload handScene(SceneHolder& scenes, const SceneHanding& handing) {
     const std::size_t baked
         = handing.mComposites != nullptr ? handing.mComposites->advance(scene, ResidentLayers(residency, slot)) : 0;
     const std::chrono::steady_clock::time_point gathered = std::chrono::steady_clock::now();
-    timed.at(Timing::Bake) = since(began, gathered);
+    timed.at(Timing::Bake) = Common::millisecondsOf(gathered - began);
 
     // **A slot built anew holds nothing residency stood of the scene before**, so nothing rests on it and nothing
     // of it stands; one that stands keeps what rests within its bound.
@@ -110,7 +110,7 @@ SceneUpload handScene(SceneHolder& scenes, const SceneHanding& handing) {
     for (const Residency::StructureStandingChange& change : handed.mMeshes) {
         scene.standMesh(change.mMesh, change.mStands);
     }
-    timed.at(Timing::Upload) = since(gathered, std::chrono::steady_clock::now());
+    timed.at(Timing::Upload) = Common::millisecondsOf(std::chrono::steady_clock::now() - gathered);
 
     // **The array's own limit, met where a texture was added and not where one stands**: one refusal for what
     // this hand-over could not take, the text built once.

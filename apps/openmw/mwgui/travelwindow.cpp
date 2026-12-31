@@ -19,10 +19,10 @@
 #include <apps/openmw/mwworld/esmstore.hpp>
 #include <apps/openmw/mwworld/store.hpp>
 #include <apps/openmw/mwworld/worldmodel.hpp>
+#include <components/common/text/conversion.hpp>
 #include <components/debug/debuglog.hpp>
 #include <components/esm3/loadcrea.hpp>
 #include <components/esm3/loadgmst.hpp>
-#include <components/misc/strings/conversion.hpp>
 #include <components/settings/values.hpp>
 
 namespace MWGui {
@@ -166,7 +166,7 @@ void TravelWindow::setPtr(const MWWorld::Ptr& actor) {
 }
 
 void TravelWindow::onTravelButtonClick(MyGUI::Widget* sender) {
-    const auto price = Misc::StringUtils::toNumeric<std::int32_t>(sender->getUserString("price"), 0);
+    const auto price = Common::toNumeric<std::int32_t>(sender->getUserString("price"), 0);
 
     MWWorld::Ptr player = MWMechanics::getPlayer();
     std::int32_t playerGold = player.getClass().getContainerStore(player).count(MWWorld::ContainerStore::sGoldId);

@@ -29,7 +29,7 @@
 #include <components/rtxvulkan/device/queue/batch.hpp>
 #include <components/rtxvulkan/device/queue/growablebuffer.hpp>
 
-namespace Rtx {
+namespace RtxVulkan {
 namespace {
 /// **Each test starts with nothing buried and the driver's figures fresh**: a range an earlier test let
 /// go stays counted until a collection gives it back, and the library's usage is its own tally since the
@@ -257,10 +257,10 @@ TEST_F(RtxMemoryTest, theReportCountsWhatWasReservedAndWhatIsLive) {
     MemoryAllocator& memory = getDevice().getMemory();
     MemoryBudget& budget = getDevice().getBudget();
 
-    const MemoryReport before = budget.report();
+    const Rtx::MemoryReport before = budget.report();
     ASSERT_GT(before.mHeapCount, 0u) << "a device with no memory heaps";
 
-    const auto live = [](const MemoryReport& report) {
+    const auto live = [](const Rtx::MemoryReport& report) {
         std::uint64_t total = 0;
         for (std::uint32_t heap = 0; heap < report.mHeapCount; ++heap) {
             total += report.mHeaps[heap].mLive;
@@ -274,13 +274,13 @@ TEST_F(RtxMemoryTest, theReportCountsWhatWasReservedAndWhatIsLive) {
     constexpr VkDeviceSize wanted = 4 * 1024 * 1024;
     const Bound held = bind(getDevice(), wanted, VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT);
 
-    const MemoryReport during = budget.report();
+    const Rtx::MemoryReport during = budget.report();
     EXPECT_EQ(during.mHeapCount, before.mHeapCount);
     EXPECT_GE(live(during), live(before) + wanted)
         << "a range of " << wanted << " bytes did not show in the live figure";
 
     for (std::uint32_t heap = 0; heap < during.mHeapCount; ++heap) {
-        const HeapUse& use = during.mHeaps[heap];
+        const Rtx::HeapUse& use = during.mHeaps[heap];
         EXPECT_LE(use.mLive, use.mReserved) << "heap " << heap << " holds more than it reserved";
         EXPECT_LE(use.mReserved, use.mSize) << "heap " << heap << " reserved more than it has";
         EXPECT_EQ(use.mBlocks == 0, use.mReserved == 0) << "heap " << heap << " counted blocks and no bytes";
@@ -300,7 +300,7 @@ TEST_F(RtxMemoryTest, theReportStatesEveryHeapAsTheDeviceDoes) {
     const VkPhysicalDeviceMemoryProperties& properties
         = getDevice().getLogical().getPhysicalDevice().getProperties().mMemory;
 
-    const MemoryReport report = getDevice().getBudget().report();
+    const Rtx::MemoryReport report = getDevice().getBudget().report();
     ASSERT_EQ(report.mHeapCount, properties.memoryHeapCount);
     for (std::uint32_t heap = 0; heap < report.mHeapCount; ++heap) {
         EXPECT_EQ(report.mHeaps[heap].mSize, properties.memoryHeaps[heap].size) << "heap " << heap;
@@ -386,10 +386,10 @@ TEST_F(RtxMemoryTest, theArenasCapKeepsRoomForTheLargestEssentialGrowthAndTheFra
     const VkDeviceSize reserve = budget.getFrameReserve();
     budget.reserveFrame(frame);
     EXPECT_EQ(budget.getOwedOutside(), essential) << "a reserve the targets fill owes nothing more";
-    const VkDeviceSize targeted = budget.contentCap(SlotLayout{}.mChunkBytes);
+    const VkDeviceSize targeted = budget.contentCap(Rtx::SlotLayout{}.mChunkBytes);
     budget.reserveFrame(frame + 2 * sContentBlockBytes);
     EXPECT_EQ(budget.getOwedOutside(), essential + 2 * sContentBlockBytes);
-    EXPECT_EQ(targeted - budget.contentCap(SlotLayout{}.mChunkBytes), 2 * sContentBlockBytes)
+    EXPECT_EQ(targeted - budget.contentCap(Rtx::SlotLayout{}.mChunkBytes), 2 * sContentBlockBytes)
         << "the reserve beyond the targets";
     budget.reserveFrame(reserve);
     device.getPool().waitIdle();
@@ -448,7 +448,7 @@ TEST_F(RtxMemoryTest, aSupplyThatEndsGivesBackEveryBlockItMade) {
     {
         ChunkSupply supply(memory);
         for (std::uint32_t block = 0; block < 3; ++block) {
-            supply.ask(BlockIndex(block), type, megabyte);
+            supply.ask(Rtx::BlockIndex(block), type, megabyte);
         }
         supply.awaitIdle();
         EXPECT_TRUE(supply.isIdle());
@@ -470,7 +470,7 @@ TEST_F(RtxMemoryTest, aSupplyThatEndsGivesBackEveryBlockItMade) {
         EXPECT_EQ(memory.getHeld(heap, MemoryUse::Content), before);
 
         for (std::uint32_t block = 3; block < 8; ++block) {
-            supply.ask(BlockIndex(block), type, megabyte);
+            supply.ask(Rtx::BlockIndex(block), type, megabyte);
         }
     }
     EXPECT_EQ(memory.getHeld(heap, MemoryUse::Content), before) << "a block made and left with the supply";
@@ -514,28 +514,28 @@ TEST_F(RtxMemoryTest, aBlockPastWhatTheHeapIsHeldToIsRefusedByName) {
     MemoryBudget& budget = getDevice().getBudget();
     ContentArena& arena = getDevice().getContent();
     const auto type = static_cast<std::uint32_t>(std::countr_zero(memory.getContentTypes()));
-    const ArenaIndex images = arena.arenaOf(SlotKind::Image);
+    const Rtx::ArenaIndex images = arena.arenaOf(Rtx::SlotKind::Image);
     constexpr VkDeviceSize megabyte = VkDeviceSize{ 1 } << 20;
-    std::vector<BlockIndex> arrived;
-    std::vector<BlockIndex> refused;
+    std::vector<Rtx::BlockIndex> arrived;
+    std::vector<Rtx::BlockIndex> refused;
     {
         const Testing::BudgetLimit limit(budget, VkDeviceSize{ 1 });
         EXPECT_FALSE(memory.takeBlock(type, megabyte).has_value());
-        arena.acquire(BlockIndex(0), images, megabyte);
+        arena.acquire(Rtx::BlockIndex(0), images, megabyte);
         arena.awaitIdle();
         arena.collect(arrived, refused);
     }
     EXPECT_TRUE(arrived.empty());
-    EXPECT_EQ(refused, std::vector{ BlockIndex(0) });
+    EXPECT_EQ(refused, std::vector{ Rtx::BlockIndex(0) });
 
     refused.clear();
-    arena.acquire(BlockIndex(0), images, megabyte);
+    arena.acquire(Rtx::BlockIndex(0), images, megabyte);
     arena.awaitIdle();
     arena.collect(arrived, refused);
-    EXPECT_EQ(arrived, std::vector{ BlockIndex(0) });
+    EXPECT_EQ(arrived, std::vector{ Rtx::BlockIndex(0) });
     EXPECT_TRUE(refused.empty());
-    EXPECT_EQ(arena.getBlock(BlockIndex(0)).getSize(), megabyte);
-    arena.release(BlockIndex(0));
+    EXPECT_EQ(arena.getBlock(Rtx::BlockIndex(0)).getSize(), megabyte);
+    arena.release(Rtx::BlockIndex(0));
     arena.awaitIdle();
 }
 
@@ -600,4 +600,4 @@ TEST_F(RtxMemoryTest, whatEachUseHoldsIsItsRangesExactly) {
     EXPECT_EQ(held()[1], before[1]) << "a range given back was still counted";
 }
 } // namespace
-} // namespace Rtx
+} // namespace RtxVulkan

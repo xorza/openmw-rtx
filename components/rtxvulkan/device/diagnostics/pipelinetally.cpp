@@ -5,7 +5,7 @@
 #include <format>
 #include <utility>
 
-namespace Rtx {
+namespace RtxVulkan {
 PipelineTally::PipelineTally(const std::chrono::steady_clock::time_point start, const std::uint64_t scratchFreeBytes)
     : mScratchFreeBytes(scratchFreeBytes)
     , mStart(start) {}
@@ -89,4 +89,4 @@ std::string describeSpills(const PipelineSummary& summary) {
     }
     return line;
 }
-} // namespace Rtx
+} // namespace RtxVulkan

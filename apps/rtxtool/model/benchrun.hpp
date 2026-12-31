@@ -9,22 +9,23 @@
 #include <string_view>
 #include <vector>
 
-#include <osg/Vec2i>
-#include <osg/Vec3f>
+#include <glm/vec2.hpp>
+#include <glm/vec3.hpp>
 
 #include <apps/openmw/mwrender/rtx/run/runsetup.hpp>
-#include <components/misc/result.hpp>
-#include <components/misc/worldposition.hpp>
+#include <components/common/language/result.hpp>
+#include <components/measures/worldposition.hpp>
+#include <components/rtx/base/frameextents.hpp>
 #include <components/rtx/frame/exposurerule.hpp>
 #include <components/rtx/frame/reconstruction.hpp>
 #include <components/rtx/frame/renderprofile.hpp>
-#include <components/rtx/options/frameextents.hpp>
-#include <components/rtx/options/upscale.hpp>
+#include <components/rtx/frame/upscaledframe.hpp>
 #include <components/rtx/renderer/framereport.hpp>
 #include <components/rtx/renderer/renderer.hpp>
 #include <components/rtx/shaders/look.h>
 #include <components/rtx/world/frameworld.hpp>
-#include <components/rtx/world/weather.hpp>
+#include <components/sky/weather.hpp>
+#include <components/upscaling/upscaling.hpp>
 
 #include "benchspec.hpp"
 #include "cameratrack.hpp"
@@ -203,12 +204,12 @@ struct Schedule {
 
     /// What the stop upscales by in place of the run's mode, or nothing for the run's:
     /// `MWRender::RtxRun::getUpscale`.
-    std::optional<Rtx::Upscale> mUpscale{};
+    std::optional<Upscaling::Upscale> mUpscale{};
 
     /// Weathers to turn the sky through while the stop runs, in order and round again, as
     /// transitions: what the renderer has to survive is an emitter freed on an ordinary frame.
     /// Asking for it stops the run being a benchmark.
-    std::vector<Rtx::Weather> mTurnThrough{};
+    std::vector<Sky::Weather> mTurnThrough{};
 
     /// The game clock's speed over the stop's measured frames as a multiple of the game's own, run by the world
     /// itself through its `timescale` as a player's game runs it, and held over the frames ahead of them; or
@@ -312,7 +313,7 @@ struct Actions {
     /// The exterior cells the stop must cover: each is covered once a frame lacked nothing of the world while
     /// the player was in its column, and one the flight outran is a finding (`FindingKind::Outrun`). A tour's
     /// land leg's.
-    std::vector<osg::Vec2i> mCovers;
+    std::vector<glm::ivec2> mCovers;
 
     /// Where the stop stands in a soak: the first pass, or the same flight flown again at the run's end, whose
     /// figures are held against the first's (`FindingKind::Growth`). A tour's first land leg and its closing leg.
@@ -516,7 +517,7 @@ Result<std::vector<Stop>, std::string> settleStops(
 /// names one: what a picture of a place is taken at. Not the hour a budget is written against
 /// — a low sun doubles the trace — which is why the views the target is judged on fix `hour`.
 inline constexpr float sDefaultHour = 12.0f;
-inline constexpr Rtx::Weather sDefaultWeather = Rtx::Weather::Clear;
+inline constexpr Sky::Weather sDefaultWeather = Sky::Weather::Clear;
 
 /// How many frames a picture warms up over once the world stands whole, so it shows what a player standing
 /// there sees and every draw of it is a frame of its own: every command but `bench`, and a film's take after

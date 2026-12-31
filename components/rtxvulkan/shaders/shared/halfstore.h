@@ -1,8 +1,9 @@
 #ifndef OPENMW_COMPONENTS_RTXVULKAN_SHADERS_SHARED_HALFSTORE_H
 #define OPENMW_COMPONENTS_RTXVULKAN_SHADERS_SHARED_HALFSTORE_H
 
-#include <components/rtx/shaders/hosttypes.h>
 #include <components/rtx/shaders/portable.h>
+
+#include "hosttypes.h"
 
 // What the half-store probe is handed. Included verbatim by both sides, for the reason
 // `visibility.h` is.
@@ -15,7 +16,7 @@
 // shader's own rounding to the nearest half** (`nearestHalf`), which a store then keeps exactly.
 
 #ifdef RTX_HOST
-namespace Rtx::Shaders {
+namespace RtxVulkan::Shaders {
 #endif
 
 /// Threads in the probe's workgroup.

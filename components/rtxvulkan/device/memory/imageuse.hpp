@@ -4,7 +4,7 @@
 
 #include <vulkan/vulkan_core.h>
 
-namespace Rtx {
+namespace RtxVulkan {
 /// One side of an image barrier: the layout an image is in, and the stage and access that last
 /// touched it or will next. A transition names two of these rather than seven flags, and the
 /// pairs a pass reaches for are named once below.
@@ -228,4 +228,4 @@ constexpr VkMemoryBarrier2 memoryBarrier(const BufferUse& from, const BufferUse&
         .dstAccessMask = to.mAccess,
     };
 }
-} // namespace Rtx
+} // namespace RtxVulkan

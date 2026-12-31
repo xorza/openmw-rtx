@@ -4,12 +4,12 @@
 
 #include <gtest/gtest.h>
 
-#include <osg/BoundingBox>
-#include <osg/Vec3f>
-#include <osg/Vec4f>
+#include <glm/vec3.hpp>
+#include <glm/vec4.hpp>
 
 #include <apps/components_tests/rtx/support/geometry.hpp>
-#include <components/rtx/containers/runs.hpp>
+#include <components/common/containers/runs.hpp>
+#include <components/common/math/aabb.hpp>
 #include <components/rtx/scene/foldedshape.hpp>
 #include <components/rtx/scene/mesh.hpp>
 #include <components/rtx/scene/packedstreams.hpp>
@@ -21,10 +21,10 @@ namespace {
 /// `0x9FFFBFFF` (`RtxSceneDescTest`), a quarter to the half `0x3400` and white to `0x3C00`; the box is the
 /// positions'. Two meshes laid end to end each read back their own runs.
 TEST(RtxPackedStreamsTest, aMeshIsPackedBoundedAndKeyedWhereItIsRead) {
-    const std::array normals{ osg::Vec3f(0.0f, 0.0f, 1.0f), osg::Vec3f(0.0f, 0.0f, 1.0f), osg::Vec3f(0.0f, 0.0f, 1.0f),
-        osg::Vec3f(0.0f, 0.0f, 1.0f) };
-    const std::array colours{ osg::Vec3f(0.25f, 1.0f, 1.0f), osg::Vec3f(1.0f, 1.0f, 1.0f), osg::Vec3f(1.0f, 1.0f, 1.0f),
-        osg::Vec3f(1.0f, 1.0f, 1.0f) };
+    const std::array normals{ glm::vec3(0.0f, 0.0f, 1.0f), glm::vec3(0.0f, 0.0f, 1.0f), glm::vec3(0.0f, 0.0f, 1.0f),
+        glm::vec3(0.0f, 0.0f, 1.0f) };
+    const std::array colours{ glm::vec3(0.25f, 1.0f, 1.0f), glm::vec3(1.0f, 1.0f, 1.0f), glm::vec3(1.0f, 1.0f, 1.0f),
+        glm::vec3(1.0f, 1.0f, 1.0f) };
 
     PackedStreams streams;
     const PackedRuns first = streams.append(
@@ -47,12 +47,12 @@ TEST(RtxPackedStreamsTest, aMeshIsPackedBoundedAndKeyedWhereItIsRead) {
     EXPECT_TRUE(one.mTexCoords.empty()) << "a stream the mesh brought none of";
     EXPECT_TRUE(one.mTangents.empty());
     EXPECT_TRUE(one.mShape.mSheet);
-    EXPECT_EQ(one.mBounds, osg::BoundingBoxf(osg::Vec3f(), osg::Vec3f(1.0f, 1.0f, 0.0f)));
+    EXPECT_EQ(one.mBounds, Common::Aabb<float>(glm::vec3(), glm::vec3(1.0f, 1.0f, 0.0f)));
     EXPECT_EQ(one.mUvDensity, uvDensityOf(Testing::sUnitQuad, {}, {}, Testing::sQuadIndices))
         << "measured where it is read, a mesh of no coordinates asking the finest";
 
-    EXPECT_EQ(second.mVertices, (Rtx::Run{ .mOffset = 4, .mCount = 4 }));
-    EXPECT_EQ(second.mIndices, (Rtx::Run{ .mOffset = 6, .mCount = 6 }));
+    EXPECT_EQ(second.mVertices, (::Run{ .mOffset = 4, .mCount = 4 }));
+    EXPECT_EQ(second.mIndices, (::Run{ .mOffset = 6, .mCount = 6 }));
     EXPECT_TRUE(second.mNormals.empty());
     EXPECT_EQ(streams.of(second).mPositions[2], Testing::sUnitQuad[2]);
 
@@ -91,7 +91,7 @@ TEST(RtxPackedStreamsTest, aMeshIsPackedBoundedAndKeyedWhereItIsRead) {
 /// **Tangents that all pack to nought are none**, a generator's of no length: the mesh carries an empty
 /// stream, and keys as one that brought none. One that is not nought keeps them all.
 TEST(RtxPackedStreamsTest, tangentsThatAllPackToNoughtAreNone) {
-    const std::array<osg::Vec4f, 4> none{};
+    const std::array<glm::vec4, 4> none{};
     PackedStreams streams;
     const PackedRuns flat = streams.append(
         MeshArrays{ .mPositions = Testing::sUnitQuad, .mTangents = none, .mIndices = Testing::sQuadIndices },
@@ -103,8 +103,8 @@ TEST(RtxPackedStreamsTest, tangentsThatAllPackToNoughtAreNone) {
     EXPECT_TRUE(flat.mTangents.empty());
     EXPECT_EQ(flat.mKey, bare.mKey);
 
-    std::array<osg::Vec4f, 4> one{};
-    one[2] = osg::Vec4f(0.0f, 1.0f, 0.0f, 1.0f);
+    std::array<glm::vec4, 4> one{};
+    one[2] = glm::vec4(0.0f, 1.0f, 0.0f, 1.0f);
     const PackedRuns lit = streams.append(
         MeshArrays{ .mPositions = Testing::sUnitQuad, .mTangents = one, .mIndices = Testing::sQuadIndices },
         FoldedShape{}
@@ -120,7 +120,7 @@ TEST(RtxPackedStreamsTest, tangentsThatAllPackToNoughtAreNone) {
 /// indices of 4, and ten quads after a clear leave ten times that room behind it.
 TEST(RtxPackedStreamsTest, aTrimShrinksWhatTheContentFillsLessThanHalfOf) {
     const MeshArrays quad{ .mPositions = Testing::sUnitQuad, .mIndices = Testing::sQuadIndices };
-    constexpr std::size_t quadBytes = 4 * sizeof(osg::Vec3f) + 6 * sizeof(std::uint32_t);
+    constexpr std::size_t quadBytes = 4 * sizeof(glm::vec3) + 6 * sizeof(std::uint32_t);
     PackedStreams streams;
     for (std::int32_t copy = 0; copy < 10; ++copy) {
         streams.append(quad, {});

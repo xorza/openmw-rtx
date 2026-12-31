@@ -3,11 +3,11 @@
 #include <gmock/gmock.h>
 #include <gtest/gtest.h>
 
-#include <components/misc/strings/conversion.hpp>
-#include <components/rtx/common/error.hpp>
-#include <components/rtx/options/upscale.hpp>
+#include <components/common/text/conversion.hpp>
+#include <components/crashcatcher/notes/inputerror.hpp>
 #include <components/settings/parser.hpp>
 #include <components/settings/values.hpp>
+#include <components/upscaling/upscaling.hpp>
 
 namespace Settings {
 namespace {
@@ -15,7 +15,7 @@ using namespace testing;
 
 struct SettingsValuesTest : Test {
     const std::filesystem::path mSettingsDefaultPath = std::filesystem::path{ OPENMW_PROJECT_SOURCE_DIR } / "files"
-        / Misc::StringUtils::stringToU8String("settings-default.cfg");
+        / Common::stringToU8String("settings-default.cfg");
 
     SettingsValuesTest() {
         Manager::mDefaultSettings.clear();
@@ -71,13 +71,13 @@ TEST_F(SettingsValuesTest, constructorShouldThrowOnVectorComponentThatIsNotFinit
 /// and `off` is no mode but the upscaler's own choice. **An upscaler the list does not hold is
 /// FSR** (`sUpscalerUnread`), the shipped default: a file an older build wrote holds `auto`.
 TEST_F(SettingsValuesTest, constructorShouldReadAModeByItsSpellingAndRefuseOneItLacks) {
-    for (const auto& [mode, spelling] : Rtx::sUpscaleModeNames.mNames) {
+    for (const auto& [mode, spelling] : Upscaling::sUpscaleModeNames.mNames) {
         Manager::mUserSettings[std::make_pair("RTX", "upscale")] = std::string(spelling);
         Index index;
         Values values(index);
         EXPECT_EQ(values.mRTX.mUpscale.get(), mode) << spelling;
     }
-    for (const auto& [upscaler, spelling] : Rtx::sUpscalerNames.mNames) {
+    for (const auto& [upscaler, spelling] : Upscaling::sUpscalerNames.mNames) {
         Manager::mUserSettings[std::make_pair("RTX", "upscaler")] = std::string(spelling);
         Index index;
         Values values(index);
@@ -87,25 +87,26 @@ TEST_F(SettingsValuesTest, constructorShouldReadAModeByItsSpellingAndRefuseOneIt
     {
         Index index;
         Values values(index);
-        values.mRTX.mUpscale.set(Rtx::Upscale::UltraPerformance);
+        values.mRTX.mUpscale.set(Upscaling::Upscale::UltraPerformance);
         EXPECT_EQ(Manager::mUserSettings.at({ "RTX", "upscale" }), "ultraperformance");
-        values.mRTX.mUpscaler.set(Rtx::UpscalerChoice::Dlss);
+        values.mRTX.mUpscaler.set(Upscaling::UpscalerChoice::Dlss);
         EXPECT_EQ(Manager::mUserSettings.at({ "RTX", "upscaler" }), "dlss");
     }
 
-    EXPECT_EQ(Manager::mDefaultSettings.at({ "RTX", "upscaler" }), Rtx::sUpscalerNames.name(Rtx::sUpscalerUnread))
-        << "what an unread upscaler is read as is the shipped default";
+    EXPECT_EQ(
+        Manager::mDefaultSettings.at({ "RTX", "upscaler" }), Upscaling::sUpscalerNames.name(Upscaling::sUpscalerUnread)
+    ) << "what an unread upscaler is read as is the shipped default";
     for (const char* const unread : { "auto", "Fsr", "" }) {
         Manager::mUserSettings[std::make_pair("RTX", "upscaler")] = unread;
         Index index;
         Values values(index);
-        EXPECT_EQ(values.mRTX.mUpscaler.get(), Rtx::UpscalerChoice::Fsr) << unread;
+        EXPECT_EQ(values.mRTX.mUpscaler.get(), Upscaling::UpscalerChoice::Fsr) << unread;
     }
 
     for (const char* const refused : { "Quality", "off" }) {
         Manager::mUserSettings[std::make_pair("RTX", "upscale")] = refused;
         Index index;
-        EXPECT_THROW([&] { Values values(index); }(), Rtx::InputError) << refused;
+        EXPECT_THROW([&] { Values values(index); }(), Crash::InputError) << refused;
     }
 }
 

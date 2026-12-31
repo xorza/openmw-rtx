@@ -70,12 +70,12 @@ public:
 
 private:
     bool filterMatches(std::string_view name) const {
-        if (Misc::StringUtils::ciStartsWith(name, mFilter)) {
+        if (Common::ciStartsWith(name, mFilter)) {
             return true;
         }
         constexpr std::string_view prefix = "tri ";
-        if (Misc::StringUtils::ciStartsWith(name, prefix)) {
-            return Misc::StringUtils::ciStartsWith(name.substr(prefix.size()), mFilter);
+        if (Common::ciStartsWith(name, prefix)) {
+            return Common::ciStartsWith(name.substr(prefix.size()), mFilter);
         }
         return false;
     }

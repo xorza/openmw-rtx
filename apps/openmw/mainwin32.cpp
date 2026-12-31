@@ -1,7 +1,7 @@
 #include <cstdint>
 #include <cstdlib>
 
-#include <components/misc/windows.hpp>
+#include <components/platform/windows.hpp>
 
 #include "entry.hpp"
 

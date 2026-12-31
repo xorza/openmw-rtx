@@ -5,6 +5,7 @@ target_sources(
     PRIVATE
         datafilespage.cpp
         graphicspage.cpp
+        helpviewer.cpp
         importpage.cpp
         main.cpp
         maindialog.cpp
@@ -24,6 +25,7 @@ target_sources(
             FILES
                 datafilespage.hpp
                 graphicspage.hpp
+                helpviewer.hpp
                 importpage.hpp
                 maindialog.hpp
                 sdlinit.hpp
@@ -58,7 +60,10 @@ target_link_libraries(
         SDL3::SDL3
         OpenAL::OpenAL
         openmw-components-qt
+        openmw-startup
+        openmw-common-containers
         openmw-dlss
+        openmw-framing
         openmw-graphite
         Qt::Widgets
         Qt::Core

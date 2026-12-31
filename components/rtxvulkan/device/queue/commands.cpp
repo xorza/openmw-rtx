@@ -11,7 +11,7 @@
 #include <thread>
 #include <utility>
 
-#include <components/crashcatcher/crashnote.hpp>
+#include <components/crashcatcher/notes/crashnote.hpp>
 #include <components/debug/debuglog.hpp>
 #include <components/rtxvulkan/device/bringup/logicaldevice.hpp>
 #include <components/rtxvulkan/device/bringup/result.hpp>
@@ -23,7 +23,7 @@
 #include <components/rtxvulkan/device/memory/imageuse.hpp>
 #include <components/rtxvulkan/device/memory/memory.hpp>
 
-namespace Rtx {
+namespace RtxVulkan {
 namespace {
 /// Waits for what `poll` answers for — `VK_SUCCESS` once done, `VK_NOT_READY` while it runs, an
 /// error where the asking failed, which ends as a device that failed — and logs how long `what` ran to its
@@ -490,4 +490,4 @@ void CommandPool::endAndWait(VkCommandBuffer commands) {
     mRetiring.hold(value, commands);
     waitFor(value, "a one-off submit");
 }
-} // namespace Rtx
+} // namespace RtxVulkan

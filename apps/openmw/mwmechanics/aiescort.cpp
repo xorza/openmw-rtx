@@ -99,7 +99,7 @@ bool AiEscort::execute(
         }
     }
 
-    if (!mCellId.empty() && !Misc::StringUtils::ciEqual(mCellId, actor.getCell()->getCell()->getNameId())) {
+    if (!mCellId.empty() && !Common::ciEqual(mCellId, actor.getCell()->getCell()->getNameId())) {
         return false; // Not in the correct cell, pause and rely on the player to go back through a teleport door
     }
 

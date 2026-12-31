@@ -2,7 +2,7 @@
 
 #include <optional>
 
-#include <osg/Matrixd>
+#include <glm/mat4x4.hpp>
 
 namespace NifOsg {
 class AutoTransform;
@@ -17,9 +17,9 @@ struct ViewBasis;
 /// the ring's (`CellPlacer`), so a billboard the game loads faces where it faced before its cell loaded. At the
 /// rotation the file was authored with where there is no eye, or the parent's frame has no inverse, a scale of
 /// nought above it, as a visitor that is no cull's finds it.
-osg::Matrixd facingEye(
+glm::dmat4 facingEye(
     const NifOsg::AutoTransform& billboard,
-    const osg::Matrixd& parentToWorld,
+    const glm::dmat4& parentToWorld,
     const std::optional<ViewBasis>& eye
 );
 } // namespace Rtx

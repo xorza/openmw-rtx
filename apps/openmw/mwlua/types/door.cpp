@@ -1,11 +1,11 @@
 #include <apps/openmw/mwlua/localscripts.hpp>
 #include <apps/openmw/mwworld/class.hpp>
 #include <apps/openmw/mwworld/worldmodel.hpp>
+#include <components/convert/convert.hpp>
 #include <components/esm3/loaddoor.hpp>
 #include <components/esm4/loaddoor.hpp>
 #include <components/lua/utilpackage.hpp>
-#include <components/misc/convert.hpp>
-#include <components/misc/resourcehelpers.hpp>
+#include <components/resource/resourcehelpers.hpp>
 
 #include "types.hpp"
 #include "usertypeutil.hpp"
@@ -50,7 +50,7 @@ ESM::Door tableToDoor(const sol::table& rec) {
         door.mName = rec["name"];
     }
     if (rec["model"] != sol::nil) {
-        door.mModel = Misc::ResourceHelpers::meshPathForESM3(rec["model"].get<std::string_view>());
+        door.mModel = Resource::meshPathForESM3(rec["model"].get<std::string_view>());
     }
     addPropertyFromTable(rec, "mwscript", door.mScript);
     addPropertyFromTable(rec, "openSound", door.mOpenSound);
@@ -122,11 +122,10 @@ void addDoorBindings(sol::table door, const Context& context) {
         }
     };
     door["isTeleport"] = [](const Object& o) { return doorPtr(o).getCellRef().getTeleport(); };
-    door["destPosition"] = [](const Object& o) -> glm::vec3 {
-        return Misc::Convert::toGlm(doorPtr(o).getCellRef().getDoorDest().asVec3());
-    };
+    door["destPosition"]
+        = [](const Object& o) -> glm::vec3 { return Convert::toGlm(doorPtr(o).getCellRef().getDoorDest().asVec3()); };
     door["destRotation"] = [](const Object& o) -> LuaUtil::TransformQ {
-        return { Misc::Convert::makeGlmQuat(doorPtr(o).getCellRef().getDoorDest().rot) };
+        return { Convert::makeGlmQuat(doorPtr(o).getCellRef().getDoorDest().rot) };
     };
     door["destCell"] = [](sol::this_state thisState, const Object& o) -> sol::object {
         const MWWorld::CellRef& cellRef = doorPtr(o).getCellRef();
@@ -150,11 +149,10 @@ void addDoorBindings(sol::table door, const Context& context) {
 
 void addESM4DoorBindings(sol::table door, const Context& context) {
     door["isTeleport"] = [](const Object& o) { return door4Ptr(o).getCellRef().getTeleport(); };
-    door["destPosition"] = [](const Object& o) -> glm::vec3 {
-        return Misc::Convert::toGlm(door4Ptr(o).getCellRef().getDoorDest().asVec3());
-    };
+    door["destPosition"]
+        = [](const Object& o) -> glm::vec3 { return Convert::toGlm(door4Ptr(o).getCellRef().getDoorDest().asVec3()); };
     door["destRotation"] = [](const Object& o) -> LuaUtil::TransformQ {
-        return { Misc::Convert::makeGlmQuat(door4Ptr(o).getCellRef().getDoorDest().rot) };
+        return { Convert::makeGlmQuat(door4Ptr(o).getCellRef().getDoorDest().rot) };
     };
     door["destCell"] = [](sol::this_state lua, const Object& o) -> sol::object {
         const MWWorld::CellRef& cellRef = door4Ptr(o).getCellRef();

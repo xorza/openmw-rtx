@@ -11,7 +11,7 @@
 #include <apps/openmw/mwbase/windowmanager.hpp>
 #include <apps/openmw/mwworld/class.hpp>
 #include <components/debug/debuglog.hpp>
-#include <components/misc/resourcehelpers.hpp>
+#include <components/resource/resourcehelpers.hpp>
 #include <components/resource/resourcesystem.hpp>
 #include <components/settings/values.hpp>
 #include <components/vfs/manager.hpp>
@@ -139,11 +139,11 @@ void ItemWidget::setIcon(const MWWorld::Ptr& ptr) {
         icon = defaultIcon;
     }
     const VFS::Manager* const vfs = MWBase::Environment::get().getResourceSystem()->getVFS();
-    VFS::Path::Normalized invIcon = Misc::ResourceHelpers::correctIconPath(icon, *vfs);
+    VFS::Path::Normalized invIcon = Resource::correctIconPath(icon, *vfs);
     if (!vfs->exists(invIcon)) {
         Log(Debug::Error) << "Failed to open image: '" << invIcon << "' not found, falling back to '"
                           << defaultIcon.value() << "'";
-        invIcon = Misc::ResourceHelpers::correctIconPath(defaultIcon, *vfs);
+        invIcon = Resource::correctIconPath(defaultIcon, *vfs);
     }
     setIcon(invIcon);
 }

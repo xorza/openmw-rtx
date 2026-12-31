@@ -16,6 +16,7 @@
 #include <apps/rtxtool/instruments/jsontext.hpp>
 #include <apps/rtxtool/instruments/resourcecaches.hpp>
 #include <apps/rtxtool/instruments/threadcounters.hpp>
+#include <components/common/time/clock.hpp>
 #include <components/contentstore/store.hpp>
 #include <components/platform/process.hpp>
 #include <components/rtx/mirror/cells/contentmemory.hpp>
@@ -372,7 +373,7 @@ std::string asJson(const PlaceHeld& held) {
 std::string asJson(const PlacePeak& peak, const std::optional<HostMemory>& host) {
     return std::format(
         R"({{"residency": {}, "systemReadMs": {}, "hostResidentSinceStart": {}}})", asJson(peak.mResidency),
-        jsonNumber(std::chrono::duration<double, std::milli>(peak.mSystemRead).count(), 3),
+        jsonNumber(Common::millisecondsOf(peak.mSystemRead), 3),
         host.has_value() ? std::format("{}", host->mMemory.mResidentMost) : std::string("null")
     );
 }

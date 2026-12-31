@@ -2,7 +2,7 @@
 
 #include <components/platform/gpu.hpp>
 
-namespace Rtx {
+namespace RtxVulkan {
 namespace {
 StatisticNames statisticNamesOf(const VkDriverId driver) {
     switch (driver) {
@@ -33,4 +33,4 @@ DriverProfile DriverProfile::of(const std::uint32_t vendorId, const VkDriverId d
         .mReconvergesRayQueries = driver != VK_DRIVER_ID_AMD_PROPRIETARY,
         .mUpdatesTopLevel = driver != VK_DRIVER_ID_MESA_RADV };
 }
-} // namespace Rtx
+} // namespace RtxVulkan

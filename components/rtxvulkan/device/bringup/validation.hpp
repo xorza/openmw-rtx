@@ -8,7 +8,7 @@
 
 #include <vulkan/vulkan_core.h>
 
-namespace Rtx {
+namespace RtxVulkan {
 struct ValidationMessage {
     std::string mText;
 
@@ -98,4 +98,4 @@ private:
 /// it can be chained into `VkInstanceCreateInfo::pNext`, which is what catches errors raised
 /// by `vkCreateInstance` and `vkDestroyInstance` themselves.
 VkDebugUtilsMessengerCreateInfoEXT makeMessengerCreateInfo(ValidationLog& log);
-} // namespace Rtx
+} // namespace RtxVulkan

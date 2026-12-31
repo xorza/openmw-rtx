@@ -9,15 +9,15 @@
 #include <components/debug/debuglog.hpp>
 #include <components/rtx/frame/renderprofile.hpp>
 #include <components/rtx/mirror/cells/read/cellgrid.hpp>
-#include <components/rtx/options/upscale.hpp>
 #include <components/rtx/renderer/renderer.hpp>
 #include <components/settings/categories.hpp>
+#include <components/upscaling/upscaling.hpp>
 
 namespace MWRender {
 std::optional<Rtx::LandReach> FrameSettings::take(
     const Settings::CategorySettingVector& changed,
     const RtxSettings& settings,
-    const Rtx::UpscalerChoice standing
+    const Upscaling::UpscalerChoice standing
 ) {
     const bool indirect = changed.contains({ "RTX", "indirect lighting" });
     const bool bounceRays = changed.contains({ "RTX", "bounce rays" });
@@ -27,7 +27,7 @@ std::optional<Rtx::LandReach> FrameSettings::take(
     const bool gamma = changed.contains({ "Video", "gamma" });
     const bool hdr = changed.contains({ "RTX", "hdr" });
 
-    if (changed.contains({ "RTX", "upscale" }) && standing != Rtx::UpscalerChoice::Off) {
+    if (changed.contains({ "RTX", "upscale" }) && standing != Upscaling::UpscalerChoice::Off) {
         mUpscale = settings.mUpscale;
     }
     if (anisotropy) {
@@ -72,8 +72,8 @@ std::optional<Rtx::LandReach> FrameSettings::take(
     return reach ? std::optional(settings.mMirror.mReach) : std::nullopt;
 }
 
-void FrameSettings::apply(Rtx::Renderer& renderer, const std::optional<Rtx::Upscale> stopUpscale) {
-    if (const Rtx::Upscale wanted = stopUpscale.value_or(mUpscale); wanted != renderer.getProfile().mUpscale) {
+void FrameSettings::apply(Rtx::Renderer& renderer, const std::optional<Upscaling::Upscale> stopUpscale) {
+    if (const Upscaling::Upscale wanted = stopUpscale.value_or(mUpscale); wanted != renderer.getProfile().mUpscale) {
         renderer.setUpscale(wanted);
     }
 

@@ -4,7 +4,7 @@
 
 #include <components/rtxvulkan/device/bringup/logicaldevice.hpp>
 
-namespace Rtx {
+namespace RtxVulkan {
 DescriptorSets::DescriptorSets(
     Graveyard& graveyard,
     const std::span<const VkDescriptorSetLayoutBinding> bindings,
@@ -62,4 +62,4 @@ void updateSets(const LogicalDevice& device, const std::span<const VkWriteDescri
 
     vkUpdateDescriptorSets(device.getHandle(), static_cast<std::uint32_t>(writes.size()), writes.data(), 0, nullptr);
 }
-} // namespace Rtx
+} // namespace RtxVulkan

@@ -9,6 +9,7 @@
 
 #include <gtest/gtest.h>
 
+#include <glm/vec3.hpp>
 #include <osg/Callback>
 #include <osg/Geometry>
 #include <osg/Group>
@@ -24,7 +25,7 @@
 
 #include <apps/components_tests/rtx/support/graph.hpp>
 #include <apps/components_tests/rtx/support/worldwalk.hpp>
-#include <components/rtx/containers/steadymap.hpp>
+#include <components/common/containers/steadymap.hpp>
 #include <components/rtx/mirror/cells/cellstreamer.hpp>
 #include <components/rtx/mirror/cells/worldaround.hpp>
 #include <components/rtx/mirror/reading/extractionstats.hpp>
@@ -67,8 +68,8 @@ protected:
     }
 
     /// Where the one placement standing stands.
-    osg::Vec3f standing() const {
-        osg::Vec3f found(-1.0f, -1.0f, -1.0f);
+    glm::vec3 standing() const {
+        glm::vec3 found(-1.0f, -1.0f, -1.0f);
         mScene.placements().forEachPlaced([&](PlacementIndex, const PlacementRow& row) {
             found = row.mInstance.mTransform.getTrans().narrowed();
         });
@@ -101,19 +102,19 @@ TEST_F(RtxFrozenSubtreeTest, aStillReferenceIsPassedAndKeptAndAMovedOneIsWalkedA
         EXPECT_EQ(passed.mInstances, 1u) << "a passed reference was not counted";
         EXPECT_EQ(passed.mPassedFrozen, 1u) << "what a pass stood was not counted";
         EXPECT_EQ(mScene.placements().getCounts().mPlaced, 1u) << "a sweep dropped what a hold keeps";
-        EXPECT_EQ(standing(), osg::Vec3f(10.0f, 0.0f, 0.0f));
+        EXPECT_EQ(standing(), glm::vec3(10.0f, 0.0f, 0.0f));
     }
 
     reference->setMatrix(osg::Matrix::translate(0.0f, 20.0f, 0.0f));
     const ExtractionStats moved = frame();
     EXPECT_EQ(moved.mMeshesReused, 1u) << "a moved reference was passed";
     EXPECT_EQ(moved.mPassedFrozen, 0u);
-    EXPECT_EQ(standing(), osg::Vec3f(0.0f, 20.0f, 0.0f));
+    EXPECT_EQ(standing(), glm::vec3(0.0f, 20.0f, 0.0f));
 
     EXPECT_EQ(frame().mMeshesReused, 1u) << "it froze on the frame it moved";
     const ExtractionStats refrozen = frame();
     EXPECT_EQ(refrozen.mMeshesReused, 0u) << "it did not freeze where it went";
-    EXPECT_EQ(standing(), osg::Vec3f(0.0f, 20.0f, 0.0f));
+    EXPECT_EQ(standing(), glm::vec3(0.0f, 20.0f, 0.0f));
 
     mCell->removeChild(reference);
     frame();
@@ -137,7 +138,7 @@ TEST_F(RtxFrozenSubtreeTest, aReferenceWithAPlaceThatIsNotFiniteFreezesHoldingNo
         const ExtractionStats passed = frame();
         EXPECT_EQ(passed.mPassedFrozen, 1u) << "the reference did not freeze";
         EXPECT_EQ(mScene.placements().getCounts().mPlaced, 1u);
-        EXPECT_EQ(standing(), osg::Vec3f(10.0f, 0.0f, 0.0f));
+        EXPECT_EQ(standing(), glm::vec3(10.0f, 0.0f, 0.0f));
         EXPECT_EQ(mScene.refusals().count(Refused::Mesh), 1u);
     }
 
@@ -268,13 +269,13 @@ TEST_F(RtxFrozenSubtreeTest, aReferenceMovedOnEveryFrameIsWalkedAndFreezesOnceIt
     for (std::int32_t step = 1; step <= 4; ++step) {
         reference->setMatrix(osg::Matrix::translate(static_cast<float>(step), 0.0f, 0.0f));
         EXPECT_EQ(frame().mMeshesReused, 1u) << "step " << step << " passed a moving reference";
-        EXPECT_EQ(standing(), osg::Vec3f(static_cast<float>(step), 0.0f, 0.0f)) << "step " << step;
+        EXPECT_EQ(standing(), glm::vec3(static_cast<float>(step), 0.0f, 0.0f)) << "step " << step;
         EXPECT_EQ(mScene.placements().getCounts().mPlaced, 1u) << "step " << step;
     }
 
     EXPECT_EQ(frame().mMeshesReused, 1u) << "it froze on a frame it moved";
     EXPECT_EQ(frame().mMeshesReused, 0u) << "standing still, it did not freeze";
-    EXPECT_EQ(standing(), osg::Vec3f(4.0f, 0.0f, 0.0f));
+    EXPECT_EQ(standing(), glm::vec3(4.0f, 0.0f, 0.0f));
 }
 
 /// **A controller under a node the walk does not see keeps its reference walked**, and what
@@ -317,7 +318,7 @@ TEST_F(RtxFrozenSubtreeTest, aFrozenRootWhosePlaceMovesIsWalkedAgain) {
     frame();
     std::vector<float> standingAt;
     mScene.placements().forEachPlaced([&](PlacementIndex, const PlacementRow& row) {
-        standingAt.push_back((row.mInstance.mTransform.getTrans().narrowed()).x());
+        standingAt.push_back((row.mInstance.mTransform.getTrans().narrowed()).x);
     });
     std::ranges::sort(standingAt);
     EXPECT_EQ(standingAt, (std::vector<float>{ 10.0f, 20.0f })) << "the two that stayed did not both stand";

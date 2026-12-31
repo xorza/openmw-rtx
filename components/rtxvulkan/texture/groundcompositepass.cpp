@@ -21,7 +21,7 @@
 
 #include "blockchain.hpp"
 
-namespace Rtx {
+namespace RtxVulkan {
 namespace {
 /// The two finest levels, out.
 constexpr std::array<VkDescriptorSetLayoutBinding, Shaders::GROUND_COMPOSITE_BINDINGS> sBindings{
@@ -69,8 +69,8 @@ void GroundCompositePass::record(
         }
 
         assert(
-            image->getWidth() == Shaders::GROUND_COMPOSITE_EXTENT
-            && image->getHeight() == Shaders::GROUND_COMPOSITE_EXTENT && "a composite of another size"
+            image->getWidth() == Rtx::Shaders::GROUND_COMPOSITE_EXTENT
+            && image->getHeight() == Rtx::Shaders::GROUND_COMPOSITE_EXTENT && "a composite of another size"
         );
         image->transition(commands, Use::sUndefined, Use::sComputeWrite);
         written[count++] = image;
@@ -94,7 +94,8 @@ void GroundCompositePass::record(
     dispatch(
         commands, mPipeline, writes, chunk,
         Groups::covering(
-            Shaders::GROUND_COMPOSITE_EXTENT, Shaders::GROUND_COMPOSITE_EXTENT, Shaders::GROUND_COMPOSITE_WORKGROUP
+            Rtx::Shaders::GROUND_COMPOSITE_EXTENT, Rtx::Shaders::GROUND_COMPOSITE_EXTENT,
+            Shaders::GROUND_COMPOSITE_WORKGROUP
         )
     );
 
@@ -104,7 +105,7 @@ void GroundCompositePass::record(
 }
 
 Image GroundCompositePass::makeCanvas(const Device& device, const bool gloss, std::string_view name) {
-    constexpr std::uint32_t extent = Shaders::GROUND_COMPOSITE_EXTENT;
+    constexpr std::uint32_t extent = Rtx::Shaders::GROUND_COMPOSITE_EXTENT;
     constexpr VkFormat stored = toVulkanFormat(TEXTURE_WRITTEN_FORMAT);
     return Image(
         MemoryUse::Essential, device.getMakers(),
@@ -112,17 +113,17 @@ Image GroundCompositePass::makeCanvas(const Device& device, const bool gloss, st
             .mHeight = extent,
             .mFormat = gloss ? stored : withCurve(stored),
             .mUsage = VK_IMAGE_USAGE_STORAGE_BIT | VK_IMAGE_USAGE_SAMPLED_BIT | VK_IMAGE_USAGE_TRANSFER_SRC_BIT,
-            .mMipLevels = levelsTo1x1(extent, extent),
+            .mMipLevels = Rtx::levelsTo1x1(extent, extent),
             .mStorageFormat = stored },
         name
     );
 }
 
 Buffer GroundCompositePass::makeBlocks(const Device& device, std::string_view name) {
-    constexpr std::uint32_t extent = Shaders::GROUND_COMPOSITE_EXTENT;
+    constexpr std::uint32_t extent = Rtx::Shaders::GROUND_COMPOSITE_EXTENT;
     return Buffer::make(
         MemoryUse::Essential, device.getMakers(), BufferKind::DeviceLocal,
-        BlockChain::of(extent, extent, levelsTo1x1(extent, extent), Shaders::BC7_BLOCK_BYTES).mBytes,
+        BlockChain::of(extent, extent, Rtx::levelsTo1x1(extent, extent), Shaders::BC7_BLOCK_BYTES).mBytes,
         VK_BUFFER_USAGE_STORAGE_BUFFER_BIT | VK_BUFFER_USAGE_TRANSFER_SRC_BIT, name
     );
 }
@@ -138,4 +139,4 @@ void GroundCompositePass::encode(
     // Opaque: the bake stores an alpha of one in both images, and the ground is read as a solid.
     mEncode.record(commands, canvas, blocks, target, false);
 }
-} // namespace Rtx
+} // namespace RtxVulkan

@@ -18,21 +18,21 @@
 #include <apps/rtxtool/model/tour.hpp>
 #include <components/fallback/validate.hpp>
 #include <components/files/multidircollection.hpp>
-#include <components/misc/worldposition.hpp>
+#include <components/measures/worldposition.hpp>
 #include <components/rtx/frame/exposurerule.hpp>
 #include <components/rtx/frame/reconstruction.hpp>
 #include <components/rtx/frame/surfaceview.hpp>
-#include <components/rtx/options/upscale.hpp>
 #include <components/rtx/renderer/renderer.hpp>
 #include <components/rtx/renderer/rendereroptions.hpp>
 #include <components/rtx/world/frameworld.hpp>
-#include <components/rtx/world/weather.hpp>
+#include <components/sky/weather.hpp>
+#include <components/upscaling/upscaling.hpp>
 
 namespace RtxTool {
 /// What a frame is upscaled by when nobody names a mode. The one knob whose default is the
 /// harness's own and not `settings-default.cfg`'s. Quality rather than Performance, so a plain
 /// run is the renderer with everything on and not one that quietly quartered its pixels.
-inline constexpr Rtx::Upscale sUpscaleByDefault = Rtx::Upscale::Quality;
+inline constexpr Upscaling::Upscale sUpscaleByDefault = Upscaling::Upscale::Quality;
 
 /// An option's value, and whether the line or a configuration file named it rather than leaving
 /// it at its default: what a verb reads where it answers an option nobody named another way.
@@ -98,11 +98,11 @@ struct ToolLine {
         float mFieldOfView = 0.0f;
         Named<std::int32_t> mDay;
 
-        Named<Rtx::Upscale> mUpscale{ .mValue = sUpscaleByDefault };
+        Named<Upscaling::Upscale> mUpscale{ .mValue = sUpscaleByDefault };
 
         /// `--upscaler`: which backend runs, FSR by default so a measured picture does not
         /// change with the card it was measured on.
-        Named<Rtx::UpscalerChoice> mUpscaler{ .mValue = Rtx::UpscalerChoice::Fsr };
+        Named<Upscaling::UpscalerChoice> mUpscaler{ .mValue = Upscaling::UpscalerChoice::Fsr };
 
         std::optional<bool> mGrass;
         std::optional<float> mDistantCells;
@@ -150,8 +150,8 @@ struct ToolLine {
         /// `--view`, `--cell`, `--pos` and `--look`: the one place a line names.
         std::string mView;
         CellAddress mCell;
-        std::optional<Misc::WorldPosition> mPos;
-        std::optional<Misc::WorldPosition> mLook;
+        std::optional<Measures::WorldPosition> mPos;
+        std::optional<Measures::WorldPosition> mLook;
 
         /// `--views`, split, or nothing where the line names none: `all` is every view, and a list
         /// that names none is refused (`chooseViews`). And `--suite`.
@@ -165,11 +165,11 @@ struct ToolLine {
     /// The sky the line names over every place it stages.
     struct Sky {
         std::optional<float> mHour;
-        std::optional<Rtx::Weather> mWeather;
+        std::optional<::Sky::Weather> mWeather;
         std::optional<Rtx::AirClock> mAir;
 
         /// `--turn-weather`, in its order.
-        std::vector<Rtx::Weather> mTurn;
+        std::vector<::Sky::Weather> mTurn;
     };
 
     /// What every run reads off the line beside its places: `sessionFor`.

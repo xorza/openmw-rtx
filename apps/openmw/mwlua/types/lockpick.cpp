@@ -1,5 +1,5 @@
 #include <components/esm3/loadlock.hpp>
-#include <components/misc/resourcehelpers.hpp>
+#include <components/resource/resourcehelpers.hpp>
 
 #include "types.hpp"
 #include "usertypeutil.hpp"
@@ -36,7 +36,7 @@ ESM::Lockpick tableToLockpick(const sol::table& rec) {
         pick.mName = rec["name"];
     }
     if (rec["model"] != sol::nil) {
-        pick.mModel = Misc::ResourceHelpers::meshPathForESM3(rec["model"].get<std::string_view>());
+        pick.mModel = Resource::meshPathForESM3(rec["model"].get<std::string_view>());
     }
     if (rec["mwscript"] != sol::nil) {
         std::string_view scriptId = rec["mwscript"].get<std::string_view>();
@@ -52,10 +52,10 @@ ESM::Lockpick tableToLockpick(const sol::table& rec) {
         pick.mData.mValue = rec["value"];
     }
     if (rec["weight"] != sol::nil) {
-        pick.mData.mWeight = rec["weight"].get<Misc::FiniteFloat>();
+        pick.mData.mWeight = rec["weight"].get<LuaUtil::FiniteFloat>();
     }
     if (rec["quality"] != sol::nil) {
-        pick.mData.mQuality = rec["quality"].get<Misc::FiniteFloat>();
+        pick.mData.mQuality = rec["quality"].get<LuaUtil::FiniteFloat>();
     }
     return pick;
 }

@@ -2,7 +2,7 @@
 
 #include <cstdint>
 
-#include <components/misc/concepts.hpp>
+#include <components/esm/concepts.hpp>
 
 #include "esmreader.hpp"
 #include "esmwriter.hpp"
@@ -34,12 +34,12 @@ void fromBinary(const EsmBKDTstruct& src, Book::BKDTstruct& dst) {
 
 // Found by argument-dependent lookup, which an unnamed namespace would hide.
 // NOLINTBEGIN(misc-use-anonymous-namespace)
-template <Misc::SameAsWithoutCvref<EsmBKDTstruct> T>
+template <ESM::SameAsWithoutCvref<EsmBKDTstruct> T>
 static void decompose(T&& v, const auto& f) {
     f(v.mWeight, v.mValue, v.mIsScroll, v.mSkillId, v.mEnchant);
 }
 
-template <Misc::SameAsWithoutCvref<Book::BKDTstruct> T>
+template <ESM::SameAsWithoutCvref<Book::BKDTstruct> T>
 static void decompose(T&& v, const auto& f) {
     f(v.mWeight, v.mValue, v.mIsScroll, v.mEnchant);
 }

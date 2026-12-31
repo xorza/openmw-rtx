@@ -13,8 +13,8 @@
 #include <apps/openmw/mwworld/class.hpp>
 #include <apps/openmw/mwworld/containerstore.hpp>
 #include <apps/openmw/mwworld/esmstore.hpp>
+#include <components/common/text/format.hpp>
 #include <components/esm3/loadgmst.hpp>
-#include <components/misc/strings/format.hpp>
 #include <components/settings/values.hpp>
 
 #include "itemselection.hpp"
@@ -326,7 +326,7 @@ void EnchantingDialog::onBuyButtonClicked(MyGUI::Widget* /*sender*/) {
                                       ->get<ESM::GameSetting>()
                                       .find("sNotifyMessage49")
                                       ->mValue.getString();
-                msg = Misc::StringUtils::format(msg, item.getClass().getName(item));
+                msg = Common::format(msg, item.getClass().getName(item));
                 MWBase::Environment::get().getWindowManager()->messageBox(msg);
 
                 MWBase::Environment::get().getMechanicsManager()->confiscateStolenItemToOwner(player, item, mPtr, 1);

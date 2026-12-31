@@ -9,10 +9,10 @@
 #include <osg/Transform>
 #include <osg/TriangleFunctor>
 
-#include <components/misc/convert.hpp>
-#include <components/misc/osguservalues.hpp>
-#include <components/misc/pathhelpers.hpp>
+#include <components/convert/convert.hpp>
+#include <components/files/pathhelpers.hpp>
 #include <components/nifbullet/bulletnifloader.hpp>
+#include <components/sceneutil/osguservalues.hpp>
 #include <components/sceneutil/visitor.hpp>
 #include <components/vfs/manager.hpp>
 #include <components/vfs/pathutil.hpp>
@@ -44,8 +44,8 @@ struct GetTriangleFunctor {
     {
         if (mTriMesh) {
             mTriMesh->addTriangle(
-                Misc::Convert::toBullet(mMatrix.preMult(v1)), Misc::Convert::toBullet(mMatrix.preMult(v2)),
-                Misc::Convert::toBullet(mMatrix.preMult(v3))
+                Convert::toBullet(mMatrix.preMult(v1)), Convert::toBullet(mMatrix.preMult(v2)),
+                Convert::toBullet(mMatrix.preMult(v3))
             );
         }
     }
@@ -120,7 +120,7 @@ std::shared_ptr<const BulletShape> BulletShapeManager::getShape(VFS::Path::Norma
 Loaded<std::shared_ptr<const BulletShape>> BulletShapeManager::load(VFS::Path::NormalizedView name) {
     std::shared_ptr<BulletShape> shape;
 
-    const std::string_view ext = Misc::getFileExtension(name.value());
+    const std::string_view ext = Files::getFileExtension(name.value());
     if (ext == "nif") {
         NifBullet::BulletNifLoader loader;
         shape = loader.load(*mNifFileManager->get(name));
@@ -160,7 +160,7 @@ Loaded<std::shared_ptr<const BulletShape>> BulletShapeManager::load(VFS::Path::N
 
         if (shape != nullptr) {
             shape->mFileName = name;
-            constNode->getUserValue(Misc::OsgUserValues::sFileHash, shape->mFileHash);
+            constNode->getUserValue(SceneUtil::OsgUserValues::sFileHash, shape->mFileHash);
         }
     }
 

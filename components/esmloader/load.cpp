@@ -25,9 +25,9 @@
 #include <components/esm3/readerscache.hpp>
 #include <components/files/collections.hpp>
 #include <components/files/multidircollection.hpp>
+#include <components/files/pathhelpers.hpp>
 #include <components/loadinglistener/loadinglistener.hpp>
-#include <components/misc/pathhelpers.hpp>
-#include <components/misc/resourcehelpers.hpp>
+#include <components/resource/resourcehelpers.hpp>
 
 #include "esmdata.hpp"
 #include "lessbyid.hpp"
@@ -65,7 +65,7 @@ void loadRecord(ESM::ESMReader& reader, Records<T>& records) {
     T record;
     bool deleted = false;
     record.load(reader, deleted);
-    if (Misc::ResourceHelpers::isHiddenMarker(record.mId)) {
+    if (Resource::isHiddenMarker(record.mId)) {
         return;
     }
     records.emplace_back(deleted, std::move(record));
@@ -192,7 +192,7 @@ ShallowContent shallowLoad(
 ) {
     ShallowContent result;
 
-    const std::set<std::string_view, Misc::StringUtils::CiComp> supportedFormats{
+    const std::set<std::string_view, CiComp> supportedFormats{
         "esm",
         "esp",
         "omwgame",
@@ -202,7 +202,7 @@ ShallowContent shallowLoad(
 
     if (listener != nullptr) {
         const auto isSupported
-            = [&](const std::string& file) { return supportedFormats.contains(Misc::getFileExtension(file)); };
+            = [&](const std::string& file) { return supportedFormats.contains(Files::getFileExtension(file)); };
         listener->setItems(
             static_cast<std::size_t>(std::ranges::count_if(contentFiles, isSupported)), Loading::ItemBar::PerItem
         );
@@ -210,7 +210,7 @@ ShallowContent shallowLoad(
 
     for (std::size_t i = 0; i < contentFiles.size(); ++i) {
         const std::string& file = contentFiles[i];
-        const std::string_view extension = Misc::getFileExtension(file);
+        const std::string_view extension = Files::getFileExtension(file);
 
         if (!supportedFormats.contains(extension)) {
             Log(Debug::Warning) << "Skipping unsupported content file: " << file;

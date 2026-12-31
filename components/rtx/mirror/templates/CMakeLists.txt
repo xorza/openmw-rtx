@@ -1,12 +1,19 @@
 openmw_add_library(
     openmw-rtx-mirror-templates
     DEPENDS
-        openmw-components
-        openmw-rtx-common
-        openmw-rtx-containers
+        openmw-common-containers
+        openmw-common-language
         openmw-rtx-scene
         openmw-rtx-preprocess
         openmw-rtx-mirror-reading
+        openmw-vfs
+    PRIVATE_DEPENDS
+        openmw-common-math
+        openmw-crash-notes
+        openmw-measures
+        openmw-components
+    LINKS
+        OpenSceneGraph::osg
     SOURCES
         templatewalk.cpp
     HEADERS

@@ -2,10 +2,11 @@
 
 #include <array>
 
-#include <osg/Vec2f>
-#include <osg/Vec3f>
+#include <glm/vec2.hpp>
+#include <glm/vec3.hpp>
 
-#include <components/rtx/common/index.hpp>
+#include <components/common/containers/rowindex.hpp>
+#include <components/rtx/base/index.hpp>
 #include <components/rtx/shaders/sky.h>
 
 namespace Rtx {
@@ -19,15 +20,15 @@ struct NightSky {
         TextureIndex mTexture = sNoRow;
 
         /// Where its middle points, and how far its furthest corner reaches from there in radians.
-        osg::Vec3f mDirection{ 0.0f, 0.0f, 1.0f };
+        glm::vec3 mDirection{ 0.0f, 0.0f, 1.0f };
         float mAngularRadius = 0.0f;
 
         /// Which plane the sheet is laid straight in, and how.
         bool mOverhead = false;
-        osg::Vec3f mAcross{};
-        osg::Vec3f mDown{};
-        osg::Vec2f mLow{};
-        osg::Vec2f mHigh{};
+        glm::vec3 mAcross{};
+        glm::vec3 mDown{};
+        glm::vec2 mLow{};
+        glm::vec2 mHigh{};
 
         /// `Shaders::STAR_RADIANCE` of a constellation, `Shaders::NEBULA_RADIANCE` of a wash.
         float mRadiance = 0.0f;
@@ -52,6 +53,6 @@ struct NightSky {
     /// sheet's mean texel times the share of the hemisphere it covers, so the nebulae light a bounce
     /// that escapes. A mean, because a cosine lobe is a hemisphere and the mean over the whole sky is
     /// the term a diffuse gather wants; read once at load.
-    osg::Vec3f mGlow;
+    glm::vec3 mGlow;
 };
 } // namespace Rtx

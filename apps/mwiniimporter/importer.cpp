@@ -7,10 +7,10 @@
 #include <fstream>
 #include <iostream>
 
+#include <components/common/text/algorithm.hpp>
 #include <components/esm3/esmreader.hpp>
 #include <components/files/conversion.hpp>
-#include <components/misc/strings/algorithm.hpp>
-#include <components/misc/timeconvert.hpp>
+#include <components/platform/timeconvert.hpp>
 
 namespace {
 // from configfileparser.cpp
@@ -479,7 +479,7 @@ std::vector<std::string>::iterator MwIniImporter::findString(
     const std::string& string
 ) {
     return std::ranges::find_if(source, [&string](const std::string& sourceString) {
-        return Misc::StringUtils::ciEqual(sourceString, string);
+        return Common::ciEqual(sourceString, string);
     });
 }
 
@@ -523,7 +523,7 @@ void MwIniImporter::importGameFiles(
         }
 
         for (const std::string& file : it->second) {
-            if (Misc::StringUtils::ciEndsWith(file, "esm") || Misc::StringUtils::ciEndsWith(file, "esp")) {
+            if (Common::ciEndsWith(file, "esm") || Common::ciEndsWith(file, "esp")) {
                 bool found = false;
                 for (auto& dataPath : dataPaths) {
                     std::filesystem::path path = dataPath / file;
@@ -602,10 +602,10 @@ std::time_t MwIniImporter::lastWriteTime(const std::filesystem::path& filename, 
     if (std::filesystem::exists(filename)) {
         std::filesystem::path resolved = std::filesystem::canonical(filename);
         const auto time = std::filesystem::last_write_time(resolved);
-        writeTime = Misc::toTimeT(time);
+        writeTime = Platform::toTimeT(time);
 
         // print timestamp
-        const auto str = Misc::fileTimeToString(time, "%x %X");
+        const auto str = Platform::fileTimeToString(time, "%x %X");
         if (!str.empty()) {
             std::cout << "content file: " << resolved << " timestamp = (" << writeTime << ") " << str << std::endl;
         }

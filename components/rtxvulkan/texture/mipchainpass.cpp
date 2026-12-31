@@ -14,7 +14,7 @@
 #include <components/rtxvulkan/device/queue/commands.hpp>
 #include <components/rtxvulkan/pipeline/dispatch.hpp>
 
-namespace Rtx {
+namespace RtxVulkan {
 namespace {
 /// The first level read, the chain's counter, and a level written each.
 constexpr std::array<VkDescriptorSetLayoutBinding, Shaders::MIPCHAIN_BINDINGS> sBindings = [] {
@@ -105,4 +105,4 @@ void MipChainPass::record(const VkCommandBuffer commands, const std::span<const 
     }
     sampled.flush();
 }
-} // namespace Rtx
+} // namespace RtxVulkan

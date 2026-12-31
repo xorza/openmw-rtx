@@ -2,7 +2,6 @@
 #define OPENMW_COMPONENTS_RTXVULKAN_SHADERS_SHARED_TONE_H
 
 #include <components/rtx/shaders/camera.h>
-#include <components/rtx/shaders/hosttypes.h>
 #include <components/rtx/shaders/portable.h>
 #include <components/rtx/shaders/sky.h>
 #include <components/rtx/shaders/storageformat.h>
@@ -11,12 +10,14 @@
 // host has it.
 #ifdef RTX_HOST
 #include <cstddef>
+
+#include "hosttypes.h"
 #endif
 
 // What the display pass needs. Included verbatim by both sides, for the reason `sky.h` is.
 
 #ifdef RTX_HOST
-namespace Rtx::Shaders {
+namespace RtxVulkan::Shaders {
 #endif
 
 /// Where `tone.comp` binds what it reads and writes in set 0, and how many there are. The

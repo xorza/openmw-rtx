@@ -3,10 +3,14 @@
 #include <algorithm>
 #include <cmath>
 
-#include <osg/Math>
-#include <osg/Quat>
-#include <osg/Vec2f>
+#include <glm/ext/quaternion_float.hpp>
+#include <glm/ext/quaternion_trigonometric.hpp>
+#include <glm/ext/scalar_constants.hpp>
+#include <glm/geometric.hpp>
+#include <glm/trigonometric.hpp>
+#include <glm/vec2.hpp>
 
+#include <components/common/math/math.hpp>
 #include <components/rtx/shaders/colour.h>
 #include <components/rtx/shaders/look.h>
 #include <components/rtx/shaders/scene.h>
@@ -20,8 +24,8 @@ namespace {
 /// `Shaders::MOON_ALBEDO` is the albedo of exactly one moon. Normalised on the shipped portrait
 /// and not the one that opened, because a replacement that hides a moon paints it black or clear,
 /// and a ratio to its nought is no light.
-osg::Vec3f tintOf(const MoonFaces& faces, Moon moon) {
-    static const float masser = sShippedMasserFace * Shaders::LUMINANCE_WEIGHTS;
+glm::vec3 tintOf(const MoonFaces& faces, Sky::Moon moon) {
+    static const float masser = glm::dot(sShippedMasserFace, Shaders::LUMINANCE_WEIGHTS);
     return faces.of(moon).mMean / masser;
 }
 
@@ -40,16 +44,16 @@ float deliveredBy(float angularRadius) {
 /// the continuous phase and leave a full moon a hair off nought; wrapped first, so a whole turn
 /// stands where it lands.
 float foldedPhase(const float phaseAngle) {
-    const float wrapped = std::fmod(phaseAngle, 2.0f * osg::PIf);
+    const float wrapped = std::fmod(phaseAngle, 2.0f * glm::pi<float>());
 
-    return wrapped <= osg::PIf ? wrapped : 2.0f * osg::PIf - wrapped;
+    return wrapped <= glm::pi<float>() ? wrapped : 2.0f * glm::pi<float>() - wrapped;
 }
 
 /// How much light a moon at `phaseAngle` sends, against a full one: the measured law, not the
 /// geometry, which is off by a factor of five because the surface shadows itself everywhere but at
 /// opposition. Allen's fit, `dm = 0.026|a| + 4e-9 a^4` in degrees, puts a half moon at 0.09.
 float phaseLaw(float phaseAngle) {
-    const float degrees = osg::RadiansToDegrees(foldedPhase(phaseAngle));
+    const float degrees = glm::degrees(foldedPhase(phaseAngle));
     const float dim = 0.026f * degrees + 4.0e-9f * degrees * degrees * degrees * degrees;
 
     return std::pow(10.0f, -0.4f * dim);
@@ -59,26 +63,26 @@ float phaseLaw(float phaseAngle) {
 /// toward `towardSun`: tilted out of the eye by the folded phase, and turned about it until
 /// the lit limb points at the sun, waxing or waning. A sun along the moon's own line has no
 /// side to point at, and the limb stays on `mRight`.
-osg::Vec3f litFrom(const MoonPlacement& placement, const osg::Vec3f& towardSun) {
-    const osg::Vec2f toward(towardSun * placement.mRight, towardSun * placement.mUp);
-    const float length = toward.length();
-    const osg::Vec2f turn = length > 0.0f ? toward / length : osg::Vec2f(1.0f, 0.0f);
+glm::vec3 litFrom(const MoonPlacement& placement, const glm::vec3& towardSun) {
+    const glm::vec2 toward(glm::dot(towardSun, placement.mRight), glm::dot(towardSun, placement.mUp));
+    const float length = glm::length(toward);
+    const glm::vec2 turn = length > 0.0f ? toward / length : glm::vec2(1.0f, 0.0f);
     const float phase = foldedPhase(placement.mPhaseAngle);
     const float lean = std::sin(phase);
 
-    return osg::Vec3f(lean * turn.x(), lean * turn.y(), std::cos(phase));
+    return glm::vec3(lean * turn.x, lean * turn.y, std::cos(phase));
 }
 
 /// McEwen's weight of lunar-Lambert against Lambert at `phaseAngle`: his own cubic, in the
 /// folded phase in degrees, held between nought and one.
 float lunarShare(float phaseAngle) {
-    const float phase = osg::RadiansToDegrees(foldedPhase(phaseAngle));
+    const float phase = glm::degrees(foldedPhase(phaseAngle));
 
     return std::clamp(1.0f - 0.019f * phase + 0.000242f * phase * phase - 1.46e-6f * phase * phase * phase, 0.0f, 1.0f);
 }
 } // namespace
 
-Shaders::MoonDisc describeMoon(const MoonPlacement& placement, const osg::Vec3f& towardSun) {
+Shaders::MoonDisc describeMoon(const MoonPlacement& placement, const glm::vec3& towardSun) {
     return Shaders::MoonDisc{
         .mSource = Shaders::skySource(placement.mDirection, placement.getPaintedIrradiance(), placement.mAngularRadius),
         .mRight = placement.mRight,
@@ -104,7 +108,7 @@ float moonAngularRadius(float size) {
 
 MoonPlacement placeMoon(
     const MoonFaces& faces,
-    Moon moon,
+    Sky::Moon moon,
     float alongArcDegrees,
     float axisOffsetDegrees,
     float phaseEighths,
@@ -112,28 +116,28 @@ MoonPlacement placeMoon(
 ) {
     const float angularRadius = faces.of(moon).mRadius;
 
-    // `Moon::setState`'s own two rotations (`apps/openmw/mwrender/skyutil.cpp`): the arc
+    // `Sky::Moon::setState`'s own two rotations (`apps/openmw/mwrender/skyutil.cpp`): the arc
     // tips the moon up from the horizon about +X, and the axis offset swings that whole arc
     // about the zenith so the two moons rise in different places and their paths cross.
-    const float alongArc = osg::DegreesToRadians(alongArcDegrees);
-    const float aboutZenith = osg::DegreesToRadians(axisOffsetDegrees);
+    const float alongArc = glm::radians(alongArcDegrees);
+    const float aboutZenith = glm::radians(axisOffsetDegrees);
 
-    const osg::Quat arc(alongArc, osg::Vec3f(1.0f, 0.0f, 0.0f));
-    const osg::Quat swing(aboutZenith, osg::Vec3f(0.0f, 0.0f, 1.0f));
+    const glm::quat arc = glm::angleAxis(alongArc, glm::vec3(1.0f, 0.0f, 0.0f));
+    const glm::quat swing = glm::angleAxis(aboutZenith, glm::vec3(0.0f, 0.0f, 1.0f));
 
     // The face's own attitude, not a billboard's: the game's quad starts facing down, so the quarter
     // turn leaves the portrait upright against the moon's arc rather than the horizon.
-    const osg::Quat attitude = osg::Quat(alongArc - 0.5f * osg::PIf, osg::Vec3f(1.0f, 0.0f, 0.0f)) * swing;
+    const glm::quat attitude = swing * glm::angleAxis(alongArc - 0.5f * glm::pi<float>(), glm::vec3(1.0f, 0.0f, 0.0f));
 
     MoonPlacement placement{
-        .mDirection = arc * swing * osg::Vec3f(0.0f, 1.0f, 0.0f),
-        .mRight = attitude * osg::Vec3f(1.0f, 0.0f, 0.0f),
-        .mUp = attitude * osg::Vec3f(0.0f, 1.0f, 0.0f),
+        .mDirection = swing * arc * glm::vec3(0.0f, 1.0f, 0.0f),
+        .mRight = attitude * glm::vec3(1.0f, 0.0f, 0.0f),
+        .mUp = attitude * glm::vec3(0.0f, 1.0f, 0.0f),
         .mAngularRadius = angularRadius,
 
         // Eight painted phases are eight steps of a half turn each way from full, so the count is
         // the angle, and the sign of its sine is the limb the light is on.
-        .mPhaseAngle = phaseEighths * 0.25f * osg::PIf,
+        .mPhaseAngle = phaseEighths * 0.25f * glm::pi<float>(),
 
         // Nought until it is on its arc, which the engine states by leaving the angle there until a
         // moon rises and after it sets; nothing else says a moon that is down is not on the horizon.
@@ -146,18 +150,18 @@ MoonPlacement placeMoon(
         .mColour = faces.of(moon).mMean,
     };
 
-    placement.mDirection.normalize();
-    placement.mRight.normalize();
-    placement.mUp.normalize();
+    Common::normalizeInPlace(placement.mDirection);
+    Common::normalizeInPlace(placement.mRight);
+    Common::normalizeInPlace(placement.mUp);
 
     // The air, over what it shows and what it sends alike, read off the direction and not the arc:
     // the slant path is measured on an elevation, and the two agree only because this arc runs
     // through the zenith.
-    placement.mThroughAir = airTransmittance(placement.mDirection.z());
+    placement.mThroughAir = airTransmittance(placement.mDirection.z);
 
-    const osg::Vec3f lit
+    const glm::vec3 lit
         = tintOf(faces, moon) * (deliveredBy(angularRadius) * phaseLaw(placement.mPhaseAngle) * placement.mAlpha);
-    placement.mIrradiance = osg::componentMultiply(lit, placement.mThroughAir);
+    placement.mIrradiance = lit * placement.mThroughAir;
 
     return placement;
 }

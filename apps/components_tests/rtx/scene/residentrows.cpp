@@ -3,8 +3,8 @@
 
 #include <gtest/gtest.h>
 
-#include <components/rtx/common/holdtier.hpp>
-#include <components/rtx/common/index.hpp>
+#include <components/common/containers/rowindex.hpp>
+#include <components/rtx/base/holdtier.hpp>
 #include <components/rtx/scene/residentrows.hpp>
 #include <components/rtx/scene/restqueue.hpp>
 #include <components/testing/death.hpp>

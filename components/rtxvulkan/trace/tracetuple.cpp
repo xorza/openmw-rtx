@@ -2,7 +2,7 @@
 
 #include "tracesubject.hpp"
 
-namespace Rtx {
+namespace RtxVulkan {
 TraceTuple TraceTuple::resolve(const TraceSubject& subject) {
     // A relief is read through a normal map, so a scene with none has none to march.
     return TraceTuple{
@@ -26,4 +26,4 @@ std::string TraceTuple::describe(const std::string_view kernel) const {
     }
     return name;
 }
-} // namespace Rtx
+} // namespace RtxVulkan

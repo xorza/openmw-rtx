@@ -14,8 +14,8 @@
 #include <apps/openmw/mwworld/cellstore.hpp>
 #include <apps/openmw/mwworld/esmstore.hpp>
 #include <components/debug/debuglog.hpp>
+#include <components/esm/coordinateconverter.hpp>
 #include <components/esm3/loadpgrd.hpp>
-#include <components/misc/coordinateconverter.hpp>
 #include <components/resource/resourcesystem.hpp>
 #include <components/resource/scenemanager.hpp>
 #include <components/sceneutil/pathgridutil.hpp>
@@ -96,7 +96,7 @@ void Pathgrid::enableCellPathgrid(const MWWorld::CellStore* store) {
     }
 
     osg::Vec3f cellPathGridPos(0, 0, 0);
-    Misc::makeCoordinateConverter(*store->getCell()).toWorld(cellPathGridPos);
+    ESM::makeCoordinateConverter(*store->getCell()).toWorld(cellPathGridPos);
 
     osg::ref_ptr<osg::PositionAttitudeTransform> cellPathGrid = new osg::PositionAttitudeTransform;
     cellPathGrid->setPosition(cellPathGridPos);

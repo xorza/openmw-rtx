@@ -2,7 +2,7 @@
 
 #include <span>
 
-#include <components/misc/result.hpp>
+#include <components/common/language/result.hpp>
 #include <components/nav/graph/graphtile.hpp>
 
 #include "builderror.hpp"

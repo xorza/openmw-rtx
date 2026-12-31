@@ -8,11 +8,13 @@
 #include <string_view>
 #include <utility>
 
-#include <components/rtx/options/frameextents.hpp>
-#include <components/rtx/options/namedenum.hpp>
-#include <components/rtx/options/upscale.hpp>
+#include <components/common/language/namedenum.hpp>
+#include <components/rtx/base/frameextents.hpp>
 #include <components/rtx/shaders/gbuffer.h>
 #include <components/rtx/shaders/look.h>
+#include <components/upscaling/upscaling.hpp>
+
+#include "upscaledframe.hpp"
 
 namespace Rtx {
 /// Where the trace's per-pixel draws come from — the shadow ray's place on the source, the
@@ -192,7 +194,7 @@ struct Reconstruction {
     LightFilter mFilter = LightFilter::None;
 
     /// What upscaled the frame: off wherever nothing did.
-    Upscale mUpscale = Upscale::Off;
+    Upscaling::Upscale mUpscale = Upscaling::Upscale::Off;
 
     /// Whether the primary ray moved inside its pixel this frame. Always under an upscaler:
     /// reconstruction across several frames of one sample point is reconstruction from one
@@ -238,7 +240,7 @@ struct Reconstruction {
     bool mSoftEdgeDither = false;
 
     /// Whether an upscaler reconstructed the frame.
-    bool upscaled() const { return upscales(mUpscale); }
+    bool upscaled() const { return Upscaling::upscales(mUpscale); }
 
     bool operator==(const Reconstruction& other) const = default;
 
@@ -251,12 +253,12 @@ struct Reconstruction {
     /// @param extents what the frame is traced at and shown at, read only under an upscaler
     ///        and only for its widths, since the pixels are square.
     static Reconstruction resolve(
-        const Upscale upscale,
+        const Upscaling::Upscale upscale,
         const UpscalerInput input,
         const ReconstructionRequest& asked,
         const FrameExtents& extents
     ) {
-        const bool upscaled = upscales(upscale);
+        const bool upscaled = Upscaling::upscales(upscale);
         const bool renderer = rendererFilters(upscale, input);
         assert((asked.mDenoise || renderer) && "an unfiltered frame under an upscaler that filters the light");
 

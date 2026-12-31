@@ -17,11 +17,11 @@
 #include <components/contentstore/key.hpp>
 #include <components/crashcatcher/crashinstall.hpp>
 #include <components/esm3/readerscache.hpp>
-#include <components/misc/parallel.hpp>
 #include <components/nav/navigator/bakeplace.hpp>
 #include <components/nav/navigator/navigator.hpp>
 #include <components/nav/tile/agentvoxels.hpp>
 #include <components/nav/tile/buildsettings.hpp>
+#include <components/threads/parallel.hpp>
 
 #include "navplaces.hpp"
 
@@ -40,8 +40,8 @@ std::vector<Nav::CorpusTile> gatherCorpus(const CellAddress& only, const std::ui
     std::mutex mutex;
     std::map<ContentStore::Key, Nav::CorpusTile> tiles;
     const Crash::HangPause waiting;
-    Misc::runInParallel(
-        "corpus", places.size(), Misc::Hands::Every, std::stop_token{}, [] { return 0; },
+    Threads::runInParallel(
+        "corpus", places.size(), Threads::Hands::Every, std::stop_token{}, [] { return 0; },
         [&](const std::size_t at) {
             const std::unique_ptr<const MWWorld::LoadedPlace> place = loader.load(places[at], std::stop_token{});
             std::optional<std::vector<Nav::Ground>> grounds

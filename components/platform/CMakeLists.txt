@@ -1,118 +1,60 @@
-# What systems answer differently, one header each and a file a system: `openmw-platform-io` on its own,
-# and the rest part of `openmw-components`.
-
-# **A file read and written whole, and the process it is written by**, a library of its own: the build's own
-# tools (`openmw_rtx_table`) write through it, and they link no more of the components than this.
-add_library(openmw-platform-io STATIC)
-target_sources(
-    openmw-platform-io
-    PRIVATE
-        folder.cpp
-        linuxtext.cpp
-        wholefile.cpp
-    PUBLIC
-        FILE_SET HEADERS
-            BASE_DIRS
-                "${PROJECT_SOURCE_DIR}"
-            FILES
-                folder.hpp
-                linuxtext.hpp
-                process.hpp
-                wholefile.hpp
-                wholefilesystem.hpp
-)
+# **What systems answer differently**, one header each and a file a system, over nothing but `components/common`: the
+# build's own tools stand on it as the game does.
 if(WIN32)
-    target_sources(
-        openmw-platform-io
-        PRIVATE
-            processwin32.cpp
-            wholefilewin32.cpp
+    set(system_sources
+        appendfilewin32.cpp
+        fifowin32.cpp
+        filestatwin32.cpp
+        filewin32.cpp
+        gpuwin32.cpp
+        heapwin32.cpp
+        librarywin32.cpp
+        localtimewin32.cpp
+        memorywin32.cpp
+        platformwin32.cpp
+        processholdwin32.cpp
+        processwin32.cpp
+        sharedmemorywin32.cpp
+        threadwin32.cpp
+        userhomewin32.cpp
+        wholefilewin32.cpp
     )
-    # The session a run stands in (`Platform::Process::desktopSession`), which no default library answers.
-    target_link_libraries(openmw-platform-io PUBLIC wtsapi32)
-elseif(LINUX)
-    target_sources(
-        openmw-platform-io
-        PRIVATE
-            kernelfilelinux.cpp
-            processlinux.cpp
-            wholefileposix.cpp
-        PUBLIC
-            FILE_SET HEADERS
-                FILES
-                    kernelfilelinux.hpp
-    )
-endif()
-
-target_sources(
-    openmw-components
-    PRIVATE
-        glibctext.cpp
-        integerwidths.cpp
-        thread.cpp
-    PUBLIC
-        FILE_SET HEADERS
-            FILES
-                appendfile.hpp
-                fifo.hpp
-                file.hpp
-                filestat.hpp
-                glibctext.hpp
-                gpu.hpp
-                heap.hpp
-                library.hpp
-                localtime.hpp
-                memory.hpp
-                platform.hpp
-                processhold.hpp
-                sharedmemory.hpp
-                thread.hpp
-                uniquehold.hpp
-                userhome.hpp
-)
-if(WIN32)
-    target_sources(
-        openmw-components
-        PRIVATE
-            appendfilewin32.cpp
-            fifowin32.cpp
-            filestatwin32.cpp
-            filewin32.cpp
-            gpu.cpp
-            gpuwin32.cpp
-            heapwin32.cpp
-            librarywin32.cpp
-            localtimewin32.cpp
-            memorywin32.cpp
-            platformwin32.cpp
-            processholdwin32.cpp
-            sharedmemorywin32.cpp
-            threadwin32.cpp
-            userhomewin32.cpp
+    set(system_headers "")
+    # The session a run stands in (`Platform::Process::desktopSession`), and `DXGI`, which names the display adapters the
+    # launcher asks about before Vulkan exists.
+    set(system_libraries
+        wtsapi32
+        dxgi
     )
 elseif(LINUX)
-    target_sources(
-        openmw-components
-        PRIVATE
-            appendfileposix.cpp
-            fifoposix.cpp
-            fileposix.cpp
-            filestatposix.cpp
-            gpu.cpp
-            gpulinux.cpp
-            heapposix.cpp
-            libraryposix.cpp
-            localtimeposix.cpp
-            memorylinux.cpp
-            platformposix.cpp
-            processholdlinux.cpp
-            sharedmemoryposix.cpp
-            threadlinux.cpp
-            userhomeposix.cpp
-        PUBLIC
-            FILE_SET HEADERS
-                FILES
-                    processholdlinux.hpp
+    set(system_sources
+        appendfileposix.cpp
+        fifoposix.cpp
+        fileposix.cpp
+        filestatposix.cpp
+        gpulinux.cpp
+        heapposix.cpp
+        kernelfilelinux.cpp
+        libraryposix.cpp
+        localtimeposix.cpp
+        memorylinux.cpp
+        platformposix.cpp
+        processholdlinux.cpp
+        processlinux.cpp
+        sharedmemoryposix.cpp
+        threadlinux.cpp
+        userhomeposix.cpp
+        wholefileposix.cpp
+    )
+    set(system_headers
+        kernelfilelinux.hpp
+        processholdlinux.hpp
+    )
+    set(system_libraries
+        # `dlopen` for `libraryposix.cpp` and `dlsym` for `heapposix.cpp`, on the C libraries that keep them out of libc.
+        ${CMAKE_DL_LIBS}
+        # `shm_open` for `sharedmemoryposix.cpp`, in librt before glibc 2.34: the release base's is 2.28.
+        rt
     )
 else()
     message(
@@ -121,6 +63,53 @@ else()
         "${CMAKE_SYSTEM_NAME} needs files of its own in components/platform"
     )
 endif()
+openmw_add_library(
+    openmw-platform
+    DEPENDS
+        openmw-common-bytes
+        openmw-common-language
+    PRIVATE_DEPENDS
+        openmw-common-text
+    LINKS
+        Threads::Threads
+    PRIVATE_LINKS
+        ${system_libraries}
+    SOURCES
+        folder.cpp
+        glibctext.cpp
+        gpu.cpp
+        integerwidths.cpp
+        linuxtext.cpp
+        thread.cpp
+        wholefile.cpp
+        ${system_sources}
+    HEADERS
+        appendfile.hpp
+        cardaddress.hpp
+        fifo.hpp
+        file.hpp
+        filestat.hpp
+        folder.hpp
+        glibctext.hpp
+        gpu.hpp
+        heap.hpp
+        library.hpp
+        linuxtext.hpp
+        localtime.hpp
+        memory.hpp
+        platform.hpp
+        process.hpp
+        processhold.hpp
+        sharedmemory.hpp
+        thread.hpp
+        timeconvert.hpp
+        uniquehold.hpp
+        userhome.hpp
+        wholefile.hpp
+        wholefilesystem.hpp
+        windows.hpp
+        ${system_headers}
+)
 
 # **What every program of ThreadSanitizer's flavour links, and no other flavour compiles** (`tsanlookuplinux.cpp`):
 # its objects and no archive, as nothing calls the one function it defines, which a library's lookup finds in the

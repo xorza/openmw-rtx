@@ -22,22 +22,26 @@
 #include <cmath>
 #include <cstdint>
 
-#include <osg/Vec2f>
-#include <osg/Vec2i>
-#include <osg/Vec2ui>
-#include <osg/Vec3f>
-#include <osg/Vec3ui>
-#include <osg/Vec4f>
+#include <glm/common.hpp>
+#include <glm/geometric.hpp>
+#include <glm/vec2.hpp>
+#include <glm/vec3.hpp>
+#include <glm/vec4.hpp>
 
 namespace Rtx::Shaders {
-using vec2 = osg::Vec2f;
-using vec3 = osg::Vec3f;
-using vec4 = osg::Vec4f;
-using ivec2 = osg::Vec2i;
-using uvec2 = osg::Vec2ui;
-using uvec3 = osg::Vec3ui;
+using ivec2 = glm::ivec2;
+using uvec2 = glm::uvec2;
+using uvec3 = glm::uvec3;
+using vec2 = glm::vec2;
+using vec3 = glm::vec3;
+using vec4 = glm::vec4;
 using uint = std::uint32_t;
 using uint64 = std::uint64_t;
+
+// **Packed as the scalar layout reads them**, nothing between the components and each at any multiple of four: glm's
+// aligned types, which a define of its own puts under these names, would move every member behind one.
+static_assert(sizeof(vec3) == 3 * sizeof(float) && alignof(vec3) == alignof(float));
+static_assert(sizeof(vec4) == 4 * sizeof(float) && alignof(vec4) == alignof(float));
 
 // **The builtins a shared scalar curve spells**, so that a curve a test has to call reads on
 // this side as it does in the shader: GLSL's `abs`, `atan(y_over_x)`, `clamp(x, lo, hi)`,
@@ -55,26 +59,9 @@ using std::pow;
 using std::sin;
 using std::sqrt;
 
-/// GLSL's `normalize`, which OpenSceneGraph spells as a member that changes its vector: a
-/// shared function that draws a direction reads its components as `v[i]` on both sides and
-/// calls this.
-inline vec3 normalize(const vec3& v) {
-    return v * (1.0f / std::sqrt(v * v));
-}
-
-inline vec2 normalize(const vec2& v) {
-    return v * (1.0f / std::sqrt(v * v));
-}
-
-/// GLSL's `mix`, in the order the device's pinning rounds it (`spirvpin.hpp`):
-/// `x (1 - a) + y a`.
-inline float mix(float x, float y, float a) {
-    return x * (1.0f - a) + y * a;
-}
-
-inline vec3 mix(const vec3& x, const vec3& y, float a) {
-    return vec3(mix(x[0], y[0], a), mix(x[1], y[1], a), mix(x[2], y[2], a));
-}
+// Those of a vector, which glm rounds as the device's pinning does (`spirvpin.hpp`): `mix` is `x (1 - a) + y a`.
+using glm::mix;
+using glm::normalize;
 } // namespace Rtx::Shaders
 
 #else

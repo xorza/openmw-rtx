@@ -20,8 +20,8 @@
 #include <apps/openmw/mwworld/class.hpp>
 #include <apps/openmw/mwworld/containerstore.hpp>
 #include <apps/openmw/mwworld/esmstore.hpp>
-#include <components/misc/rng.hpp>
-#include <components/misc/strings/format.hpp>
+#include <components/common/random/rng.hpp>
+#include <components/common/text/format.hpp>
 #include <components/settings/values.hpp>
 #include <components/widgets/numericeditbox.hpp>
 
@@ -88,7 +88,7 @@ bool haggle(
         + static_cast<float>(static_cast<std::int32_t>(pcTerm - npcTerm));
 
     auto& prng = MWBase::Environment::get().getWorld()->getPrng();
-    std::int32_t roll = Misc::Rng::rollDice(100, prng) + 1;
+    std::int32_t roll = Common::Rng::rollDice(100, prng) + 1;
 
     // reject if roll fails
     // (or if player tries to buy things and get money)
@@ -403,7 +403,7 @@ void TradeWindow::onOfferButtonClicked(MyGUI::Widget* /*sender*/) {
                 itemStack.mBase.getCellRef().getRefId(), mPtr
             )) {
             std::string msg = gmst.find("sNotifyMessage49")->mValue.getString();
-            msg = Misc::StringUtils::format(msg, itemStack.mBase.getClass().getName(itemStack.mBase));
+            msg = Common::format(msg, itemStack.mBase.getClass().getName(itemStack.mBase));
             MWBase::Environment::get().getWindowManager()->messageBox(msg);
 
             MWBase::Environment::get().getMechanicsManager()->confiscateStolenItemToOwner(

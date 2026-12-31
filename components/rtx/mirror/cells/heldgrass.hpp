@@ -4,9 +4,9 @@
 #include <cassert>
 #include <vector>
 
-#include <osg/Vec2i>
+#include <glm/vec2.hpp>
 
-#include <components/rtx/containers/scratch.hpp>
+#include <components/common/containers/scratch.hpp>
 #include <components/rtx/mirror/templates/nightday.hpp>
 #include <components/rtx/mirror/templates/preparedmodel.hpp>
 #include <components/rtx/scene/rowhold.hpp>
@@ -29,7 +29,7 @@ struct GrassPlacement {
 /// No size rule, no gate and no script: a plant is small everywhere, and no script names a
 /// reference of a groundcover file. Its vectors are kept when it is dropped, as a cell's are.
 struct HeldGrass {
-    osg::Vec2i mCell;
+    glm::ivec2 mCell;
 
     std::vector<GrassPlacement> mPlacements;
 
@@ -52,7 +52,9 @@ struct HeldGrass {
         }) && "a cell's grass reused with something still standing");
 
         assert(mAsked.empty() && "a cell's grass reused with its asks still standing");
-        reuseKeeping(*this, &HeldGrass::mPlacements, &HeldGrass::mTurned, &HeldGrass::mModels, &HeldGrass::mAsked);
+        Common::reuseKeeping(
+            *this, &HeldGrass::mPlacements, &HeldGrass::mTurned, &HeldGrass::mModels, &HeldGrass::mAsked
+        );
     }
 };
 } // namespace Rtx

@@ -68,6 +68,6 @@ public:
 private:
     ContentStore::Store mStore;
 
-    void write(const ContentStore::Key& key, std::uint32_t kind, Misc::ByteBuffer payload);
+    void write(const ContentStore::Key& key, std::uint32_t kind, ByteBuffer payload);
 };
 } // namespace Nav

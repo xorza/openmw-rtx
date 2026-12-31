@@ -2,9 +2,10 @@
 #define OPENMW_COMPONENTS_RTXVULKAN_SHADERS_SHARED_SPRITEBIN_H
 
 #include <components/rtx/shaders/camera.h>
-#include <components/rtx/shaders/hosttypes.h>
 #include <components/rtx/shaders/portable.h>
 #include <components/rtx/shaders/scene.h>
+
+#include "hosttypes.h"
 
 // What bins the sprite layer into the screen's tiles on the device, as both sides see it.
 //
@@ -21,7 +22,7 @@
 // fills its own run by walking the sprites in order, so no atomic ever decides where an entry lands.
 
 #ifdef RTX_HOST
-namespace Rtx::Shaders {
+namespace RtxVulkan::Shaders {
 #endif
 
 /// Lanes that share one sprite in the pass that counts its tiles.

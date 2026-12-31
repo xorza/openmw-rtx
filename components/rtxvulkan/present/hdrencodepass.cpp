@@ -13,7 +13,7 @@
 
 #include "hdrdisplay.hpp"
 
-namespace Rtx {
+namespace RtxVulkan {
 namespace {
 constexpr std::array<VkDescriptorSetLayoutBinding, Shaders::HDR_ENCODE_BINDINGS> sBindings{
     computeBinding(Shaders::HDR_ENCODE_BIND_SHOWN, VK_DESCRIPTOR_TYPE_STORAGE_IMAGE),
@@ -21,7 +21,7 @@ constexpr std::array<VkDescriptorSetLayoutBinding, Shaders::HDR_ENCODE_BINDINGS>
 }
 
 HdrEncodePass::HdrEncodePass(const Device& device)
-    : mBlueNoise(uploadTable(device.getPool(), std::as_bytes(std::span(sBlueNoise)), "hdr dither"))
+    : mBlueNoise(uploadTable(device.getPool(), std::as_bytes(std::span(Rtx::sBlueNoise)), "hdr dither"))
     , mLayout(computeLayout<Shaders::HdrEncodeConstants>(device, sBindings))
     , mPipeline(device, { .mLayout = mLayout, .mModule = "hdrencode.comp.spv", .mName = "hdr encode" }) {}
 
@@ -40,11 +40,11 @@ void HdrEncodePass::record(
             .mBlueNoise = mBlueNoise.addressFor(),
             .mWidth = shown.getWidth(),
             .mHeight = shown.getHeight(),
-            .mWhite = display.mWhiteNits / Shaders::PQ_PEAK_NITS,
+            .mWhite = display.mWhiteNits / Rtx::Shaders::PQ_PEAK_NITS,
             .mHeadroom = display.mHeadroom,
             .mFrame = present,
         },
         Groups::covering(shown.getWidth(), shown.getHeight(), Shaders::HDR_WORKGROUP)
     );
 }
-} // namespace Rtx
+} // namespace RtxVulkan

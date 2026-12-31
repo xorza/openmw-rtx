@@ -1,16 +1,17 @@
 #ifndef OPENMW_COMPONENTS_RTXVULKAN_SHADERS_SHARED_BLOOM_H
 #define OPENMW_COMPONENTS_RTXVULKAN_SHADERS_SHARED_BLOOM_H
 
-#include <components/rtx/shaders/hosttypes.h>
 #include <components/rtx/shaders/look.h>
 #include <components/rtx/shaders/portable.h>
 #include <components/rtx/shaders/storageformat.h>
+
+#include "hosttypes.h"
 
 // What the lens does with the light the frame already has. Included verbatim by both sides, for the
 // reason `visibility.h` is.
 
 #ifdef RTX_HOST
-namespace Rtx::Shaders {
+namespace RtxVulkan::Shaders {
 #endif
 
 /// Where `bloomdown.comp` and `bloomup.comp` bind what they read and write in set 0, and how

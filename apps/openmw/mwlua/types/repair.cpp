@@ -1,5 +1,5 @@
 #include <components/esm3/loadrepa.hpp>
-#include <components/misc/resourcehelpers.hpp>
+#include <components/resource/resourcehelpers.hpp>
 
 #include "types.hpp"
 #include "usertypeutil.hpp"
@@ -36,7 +36,7 @@ ESM::Repair tableToRepair(const sol::table& rec) {
         repair.mName = rec["name"];
     }
     if (rec["model"] != sol::nil) {
-        repair.mModel = Misc::ResourceHelpers::meshPathForESM3(rec["model"].get<std::string_view>());
+        repair.mModel = Resource::meshPathForESM3(rec["model"].get<std::string_view>());
     }
     if (rec["mwscript"] != sol::nil) {
         std::string_view scriptId = rec["mwscript"].get<std::string_view>();
@@ -52,10 +52,10 @@ ESM::Repair tableToRepair(const sol::table& rec) {
         repair.mData.mValue = rec["value"];
     }
     if (rec["weight"] != sol::nil) {
-        repair.mData.mWeight = rec["weight"].get<Misc::FiniteFloat>();
+        repair.mData.mWeight = rec["weight"].get<LuaUtil::FiniteFloat>();
     }
     if (rec["quality"] != sol::nil) {
-        repair.mData.mQuality = rec["quality"].get<Misc::FiniteFloat>();
+        repair.mData.mQuality = rec["quality"].get<LuaUtil::FiniteFloat>();
     }
     return repair;
 }

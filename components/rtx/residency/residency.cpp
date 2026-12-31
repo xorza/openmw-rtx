@@ -13,8 +13,8 @@
 #include <variant>
 #include <vector>
 
+#include <components/pixels/textureformat.hpp>
 #include <components/rtx/image/imagedescription.hpp>
-#include <components/rtx/image/textureformat.hpp>
 #include <components/rtx/preprocess/texture/filechain.hpp>
 #include <components/rtx/scene/material.hpp>
 #include <components/rtx/scene/materialtable.hpp>
@@ -416,7 +416,7 @@ void Residency::stand(Scene& scene, const MeshIndex row, const StructureStanding
 }
 
 bool Residency::mirrors(const Scene& scene) {
-    for (const TextureIndex row : everyRow<TextureIndex>(scene.mTextures.size())) {
+    for (const TextureIndex row : Common::everyRow<TextureIndex>(scene.mTextures.size())) {
         const TextureResident& texture = scene.mTextures[row];
         const TexturePlanRow& plan = scene.mTexturePlans[row];
         if (plan.mStanding != standingLevelOf(texture) || plan.mLevels != texture.mShape.mLevels
@@ -424,7 +424,7 @@ bool Residency::mirrors(const Scene& scene) {
             return false;
         }
     }
-    for (const MeshIndex row : everyRow<MeshIndex>(scene.mStructures.size())) {
+    for (const MeshIndex row : Common::everyRow<MeshIndex>(scene.mStructures.size())) {
         const StructureResident& structure = scene.mStructures[row];
         const StructurePlanRow& plan = scene.mStructurePlans[row];
         if (plan.mStands != slotOf(structure).has_value() || plan.mClass != structureClassOf(structure)) {
@@ -497,7 +497,7 @@ std::optional<std::string> Residency::describeShape(
         }
         // **A file in the wrong slot says so**, as the upload's own check words it: a normal map's BC5 read
         // as a colour is a known format, not an unreadable file.
-        if (file->mFormat == TextureFormat::Unnamed) {
+        if (file->mFormat == Pixels::TextureFormat::Unnamed) {
             const Result<void, std::string> uploadable = checkUploadable(*file->mImage, described.mEncoding);
             return failed(
                 uploadable.isOk() ? std::string("its format is not one this renderer uploads") : uploadable.error()
@@ -523,7 +523,7 @@ std::optional<std::string> Residency::describeShape(
         shapeTexture(
             scene, row,
             ImageShape{ .mSource = gloss ? TextureSource::GroundGloss : TextureSource::GroundComposite,
-                .mFormat = gloss ? TextureFormat::Bc7Unorm : TextureFormat::Bc7Srgb,
+                .mFormat = gloss ? Pixels::TextureFormat::Bc7Unorm : Pixels::TextureFormat::Bc7Srgb,
                 .mWidth = extent,
                 .mHeight = extent,
                 .mLevels = static_cast<std::uint8_t>(levelsTo1x1(extent, extent)) },
@@ -636,7 +636,7 @@ void Residency::syncTextures(Scene& scene, const HandOver& handing) {
 
     // **A sprite's light bake is shaped as its source stands**, read once every source is synced: a bake whose
     // source went is a bake of nothing.
-    for (const TextureIndex row : everyRow<TextureIndex>(scene.mTextures.size())) {
+    for (const TextureIndex row : Common::everyRow<TextureIndex>(scene.mTextures.size())) {
         TexturePlanRow& bake = scene.mTexturePlans[row];
         if (bake.mKind != PlanRowKind::Weighed || bake.mBakedFrom == sNoRow) {
             continue;
@@ -657,7 +657,7 @@ void Residency::syncTextures(Scene& scene, const HandOver& handing) {
         }
         ImageShape shape = scene.mTextures[from].mShape;
         shape.mSource = TextureSource::SpriteBake;
-        shape.mFormat = TextureFormat::Rgba8Unorm;
+        shape.mFormat = Pixels::TextureFormat::Rgba8Unorm;
         shape.mCompanion = TextureCompanion::Neutral;
         if (shape == scene.mTextures[row].mShape) {
             continue;
@@ -798,7 +798,7 @@ bool Residency::ensureRoom(const ClassIndex of, const std::optional<Slot> leavin
 }
 
 void Residency::issueDrops(Scene& scene, TextureFeed& feed) {
-    for (const TextureIndex row : everyRow<TextureIndex>(scene.mTextures.size())) {
+    for (const TextureIndex row : Common::everyRow<TextureIndex>(scene.mTextures.size())) {
         if (const TexturePlanRow& plan = scene.mTexturePlans[row];
             plan.mKind != PlanRowKind::Weighed || plan.mPlanned.has_value()) {
             continue;
@@ -819,7 +819,7 @@ void Residency::issueDrops(Scene& scene, TextureFeed& feed) {
         }
         stand(scene, row, NotStanding{});
     }
-    for (const MeshIndex row : everyRow<MeshIndex>(scene.mStructures.size())) {
+    for (const MeshIndex row : Common::everyRow<MeshIndex>(scene.mStructures.size())) {
         if (const StructurePlanRow& plan = scene.mStructurePlans[row]; plan.mPlanned || !plan.mStands) {
             continue;
         }
@@ -833,7 +833,7 @@ void Residency::issueDrops(Scene& scene, TextureFeed& feed) {
 void Residency::issueLowerings(Scene& scene, TextureFeed& feed, const Shares& shares) {
     // A plan that moved while texels were on their way asks again for what it gives now; what stands meanwhile
     // stands on.
-    for (const TextureIndex row : everyRow<TextureIndex>(scene.mTextures.size())) {
+    for (const TextureIndex row : Common::everyRow<TextureIndex>(scene.mTextures.size())) {
         const auto* arriving = std::get_if<TextureArriving>(&scene.mTextures[row].mStanding);
         if (arriving == nullptr || scene.mTexturePlans[row].mPlanned == arriving->mToLevel) {
             continue;
@@ -845,7 +845,7 @@ void Residency::issueLowerings(Scene& scene, TextureFeed& feed, const Shares& sh
     }
 
     // Lowerings, which make room: the coarser levels copied on the device into a slot of their class.
-    for (const TextureIndex row : everyRow<TextureIndex>(scene.mTextures.size())) {
+    for (const TextureIndex row : Common::everyRow<TextureIndex>(scene.mTextures.size())) {
         const TexturePlanRow& plan = scene.mTexturePlans[row];
         if (!plan.mPlanned.has_value() || !plan.mStanding.has_value() || *plan.mPlanned <= *plan.mStanding) {
             continue;
@@ -968,7 +968,7 @@ std::size_t Residency::describeBake(const SceneDesc& described, const Scene& sce
     if (const TextureIndex from = scene.mTexturePlans[row].mBakedFrom; from != sNoRow) {
         bake.mSource = TextureSource::SpriteBake;
         bake.mFrom = from;
-        bake.mFormat = TextureFormat::Rgba8Unorm;
+        bake.mFormat = Pixels::TextureFormat::Rgba8Unorm;
     } else {
         // The layers' diffuse slots the bake reads, the neutral texel a full table gave a layer aside.
         const std::size_t at = mBakeReads.size();
@@ -1009,7 +1009,7 @@ void Residency::issueArrivals(Scene& scene, const HandOver& handing) {
     FeedRoom room = FeedRoom::Open;
     bool slotless = false;
     for (const HoldTier tier : sDemandedTiers) {
-        for (const TextureIndex row : everyRow<TextureIndex>(scene.mTextures.size())) {
+        for (const TextureIndex row : Common::everyRow<TextureIndex>(scene.mTextures.size())) {
             const TexturePlanRow& plan = scene.mTexturePlans[row];
             if (plan.mTier != tier || !plan.mPlanned.has_value()) {
                 continue;
@@ -1127,7 +1127,7 @@ void Residency::issueArrivals(Scene& scene, const HandOver& handing) {
 
 void Residency::issueStructures(Scene& scene, const Shares& shares) {
     for (const HoldTier tier : sDemandedTiers) {
-        for (const MeshIndex row : everyRow<MeshIndex>(scene.mStructures.size())) {
+        for (const MeshIndex row : Common::everyRow<MeshIndex>(scene.mStructures.size())) {
             if (const StructurePlanRow& plan = scene.mStructurePlans[row]; plan.mTier != tier || !plan.mPlanned) {
                 continue;
             }
@@ -1255,7 +1255,7 @@ Residency::HandedOver Residency::handOver(const HandOver& handing) {
     mReport.mSlots = mLedger.count();
 
     std::uint32_t levelSteps = 0;
-    for (const TextureIndex row : everyRow<TextureIndex>(scene.mTextures.size())) {
+    for (const TextureIndex row : Common::everyRow<TextureIndex>(scene.mTextures.size())) {
         TextureResident& texture = scene.mTextures[row];
         const TexturePlanRow& plan = scene.mTexturePlans[row];
         const bool live = plan.mKind != PlanRowKind::Empty;
@@ -1271,7 +1271,7 @@ Residency::HandedOver Residency::handOver(const HandOver& handing) {
             : 0u;
         texture.mLevelReported = level;
     }
-    for (const MeshIndex row : everyRow<MeshIndex>(scene.mStructures.size())) {
+    for (const MeshIndex row : Common::everyRow<MeshIndex>(scene.mStructures.size())) {
         StructureResident& structure = scene.mStructures[row];
         const StructurePlanRow& plan = scene.mStructurePlans[row];
         const bool live = plan.mKind != PlanRowKind::Empty;
@@ -1292,7 +1292,7 @@ Residency::HandedOver Residency::handOver(const HandOver& handing) {
 
 SceneLack Residency::lackOf(const Scene& scene, const SceneDesc& described) const {
     SceneLack lack;
-    for (const TextureIndex row : everyRow<TextureIndex>(scene.mTextures.size())) {
+    for (const TextureIndex row : Common::everyRow<TextureIndex>(scene.mTextures.size())) {
         // **What is shown, and nothing held hidden**: a predicted band's ground and what is asked ahead of a
         // cell (`MaterialsAhead`) stand nothing in nobody's sight, and counted, a crossing waited for them and
         // a frame that drew every texture in view was told as one that drew stand-ins.
@@ -1391,7 +1391,7 @@ bool Residency::owes(const SceneSlot slot) const {
         || std::ranges::any_of(scene->mStructurePlans, structureWaits)) {
         return true;
     }
-    return std::ranges::any_of(everyRow<MeshIndex>(scene->mStructures.size()), [&](const MeshIndex row) {
+    return std::ranges::any_of(Common::everyRow<MeshIndex>(scene->mStructures.size()), [&](const MeshIndex row) {
         return structureTightens(scene->mStructures[row], scene->mStructurePlans[row]);
     });
 }

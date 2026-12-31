@@ -592,7 +592,7 @@ std::int32_t CreatureStats::getAwarenessRoll() {
         return mAwarenessRoll;
     }
     auto& prng = MWBase::Environment::get().getWorld()->getPrng();
-    mAwarenessRoll = Misc::Rng::roll0to99(prng);
+    mAwarenessRoll = Common::Rng::roll0to99(prng);
     return mAwarenessRoll;
 }
 } // namespace MWMechanics

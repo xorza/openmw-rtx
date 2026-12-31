@@ -7,19 +7,19 @@
 #include <string_view>
 #include <utility>
 
+#include <glm/vec2.hpp>
+#include <glm/vec3.hpp>
+#include <glm/vec4.hpp>
 #include <osg/Image>
-#include <osg/Vec2f>
-#include <osg/Vec3f>
-#include <osg/Vec4f>
 #include <osg/ref_ptr>
 
+#include <components/common/language/namedenum.hpp>
+#include <components/pixels/textureformat.hpp>
+#include <components/pixels/texturewrap.hpp>
 #include <components/rtx/image/colour.hpp>
 #include <components/rtx/image/specularlayout.hpp>
 #include <components/rtx/image/texels.hpp>
 #include <components/rtx/image/textureencoding.hpp>
-#include <components/rtx/image/textureformat.hpp>
-#include <components/rtx/image/texturewrap.hpp>
-#include <components/rtx/options/namedenum.hpp>
 #include <components/rtx/scene/surface.hpp>
 #include <components/rtx/shaders/scene.h>
 
@@ -165,7 +165,7 @@ constexpr SurfaceMap mapOf(const TextureRole role) {
 /// states a clamp, and a renderer that read the image alone repeated every banner's edge.
 struct TextureUse {
     osg::ref_ptr<const osg::Image> mImage;
-    TextureWrap mWrap = TextureWrap::Repeat;
+    Pixels::TextureWrap mWrap = Pixels::TextureWrap::Repeat;
 
     const osg::Image* get() const { return mImage.get(); }
 
@@ -178,7 +178,7 @@ TextureUse textureUseOf(const osg::Texture& texture);
 /// What one texel of a sheet adds on average under `blend`: weighted by its own alpha where the
 /// blend reads one, and whole where `AddWhole` reads none. One rule for whatever draws the
 /// sheet, a material's surface or an emitter's sprites.
-inline osg::Vec3f meanUnder(const MeanTexel& mean, const BlendKind blend) {
+inline glm::vec3 meanUnder(const MeanTexel& mean, const BlendKind blend) {
     return blend == BlendKind::AddWhole ? mean.mWhole : mean.mColour;
 }
 
@@ -186,8 +186,8 @@ inline osg::Vec3f meanUnder(const MeanTexel& mean, const BlendKind blend) {
 /// texture, then offset. The resolved translation, because a `BSShaderProperty` and a `NiUVController` negate
 /// different components of what they record.
 struct UnitTransform {
-    osg::Vec2f mScale{ 1.0f, 1.0f };
-    osg::Vec2f mOffset{ 0.0f, 0.0f };
+    glm::vec2 mScale{ 1.0f, 1.0f };
+    glm::vec2 mOffset{ 0.0f, 0.0f };
 
     bool operator==(const UnitTransform&) const = default;
 };
@@ -224,8 +224,8 @@ struct SurfaceDescription {
     /// (`bumpMapMatrix`, the matrix's four entries row by row), and its blue times the first of the luma
     /// pair plus the second (`envMapLumaBias`). Nought where no uniform says otherwise, as an unset uniform
     /// reads.
-    osg::Vec4f mBumpMatrix{ 0.0f, 0.0f, 0.0f, 0.0f };
-    osg::Vec2f mBumpLuma{ 0.0f, 0.0f };
+    glm::vec4 mBumpMatrix{ 0.0f, 0.0f, 0.0f, 0.0f };
+    glm::vec2 mBumpLuma{ 0.0f, 0.0f };
 
     /// What the environment map is tinted by: `envMapColor`, which `NifOsg` sets to white
     /// under a `NiTextureEffect` and `SceneUtil::GlowUpdater` to the enchantment's colour.
@@ -321,7 +321,7 @@ struct SurfaceDescription {
     const osg::Image* partnerOf(SurfaceMap map, SpecularLayout specular) const;
 
     /// Repeating, which is what a caller that has no texture to read a wrap off means.
-    void setTexture(SurfaceMap map, const osg::Image* image, TextureWrap wrap = TextureWrap::Repeat) {
+    void setTexture(SurfaceMap map, const osg::Image* image, Pixels::TextureWrap wrap = Pixels::TextureWrap::Repeat) {
         mTextures[static_cast<std::size_t>(map)] = TextureUse{ .mImage = image, .mWrap = wrap };
     }
 

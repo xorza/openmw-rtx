@@ -3,7 +3,7 @@
 #include <cstdint>
 #include <vector>
 
-#include <components/misc/result.hpp>
+#include <components/common/language/result.hpp>
 #include <components/nav/polygons/solidfield.hpp>
 
 #include "builderror.hpp"

@@ -14,7 +14,7 @@
 #include "hdrdisplay.hpp"
 #include "presentids.hpp"
 
-namespace Rtx {
+namespace RtxVulkan {
 /// The format a swapchain is made in, of what the surface offers: a plain unsigned-normalised
 /// one in the sRGB colour space, or the first where none is. Throws `Unsupported` where the
 /// surface offers none.
@@ -39,7 +39,7 @@ VkHdrMetadataEXT hdrMetadataOf(const HdrDisplay& display);
 /// stands behind it for a surface with no mailbox; `Adaptive` is FIFO that tears when a frame
 /// misses its refresh, as the rasterizer's does through SDL; `On` is FIFO, which every surface
 /// has, and FIFO ends every list.
-VkPresentModeKHR presentModeFor(std::span<const VkPresentModeKHR> modes, VerticalSync mode);
+VkPresentModeKHR presentModeFor(std::span<const VkPresentModeKHR> modes, Rtx::VerticalSync mode);
 
 class Device;
 class PresentFence;
@@ -102,7 +102,7 @@ public:
         const Device& device,
         const Surface& surface,
         VkExtent2D extent,
-        VerticalSync verticalSync,
+        Rtx::VerticalSync verticalSync,
         const std::optional<HdrDisplay>& hdr
     );
 
@@ -144,7 +144,7 @@ public:
     /// Says how the presented image should meet the refresh, and answers whether that changed
     /// the present mode, which is what says a rebuild is owed. A setting and not a mode,
     /// because two settings collapse onto one mode where a driver is missing the other.
-    bool setVerticalSync(VerticalSync mode);
+    bool setVerticalSync(Rtx::VerticalSync mode);
 
     /// Says what display to present HDR10 for, or nothing for sRGB, and answers whether that changed the format,
     /// which is what says a rebuild is owed. Nothing where the surface offers no HDR10. A display of another
@@ -194,11 +194,11 @@ private:
     std::vector<VkPresentModeKHR> mPresentModes;
     std::vector<VkSurfaceFormatKHR> mFormats;
 
-    VerticalSync mVerticalSync;
+    Rtx::VerticalSync mVerticalSync;
     VkExtent2D mExtent{};
     std::vector<VkImage> mImages;
 
     /// The handle's own, so they start again with it.
     PresentIds mIds;
 };
-} // namespace Rtx
+} // namespace RtxVulkan

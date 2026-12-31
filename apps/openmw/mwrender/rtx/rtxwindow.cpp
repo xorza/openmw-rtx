@@ -9,9 +9,10 @@
 #include <osg/Camera>
 
 #include <apps/openmw/mwrender/renderer.hpp>
+#include <components/convert/convert.hpp>
 #include <components/crashcatcher/crash.hpp>
-#include <components/rtx/common/error.hpp>
-#include <components/rtx/options/frameextents.hpp>
+#include <components/rtx/base/error.hpp>
+#include <components/rtx/base/frameextents.hpp>
 #include <components/rtx/renderer/renderer.hpp>
 #include <components/sdlutil/sdlvideowrapper.hpp>
 
@@ -27,11 +28,14 @@ constexpr double sSettleSeconds = 0.1;
 RtxWindow::RtxWindow(
     const std::optional<SDL_WindowFlags> surface,
     const bool hidden,
-    const std::optional<osg::Vec2i> pixels
+    const std::optional<glm::ivec2> pixels
 )
     : mHasSurface(surface.has_value()) {
     // The backend's own flags, and no `SDL_GL_SetAttribute`: no GL context is ever made.
-    mWindow.reset(openWindow(surface.value_or(SDL_WindowFlags{ 0 }), pixels));
+    mWindow.reset(openWindow(
+        surface.value_or(SDL_WindowFlags{ 0 }),
+        pixels.has_value() ? std::optional(Convert::toOsg(*pixels)) : std::nullopt
+    ));
     if (mWindow == nullptr) {
         throw Rtx::Unsupported(std::string("the window could not be made: ") + SDL_GetError());
     }
@@ -52,12 +56,12 @@ RtxWindow::RtxWindow(
         return;
     }
     SDL_SyncWindow(mWindow.get());
-    if (readSize() == *pixels) {
+    if (readSize() == Convert::toOsg(*pixels)) {
         return;
     }
     const float density = SDLUtil::pixelDensity(mWindow.get());
     SDL_SetWindowSize(
-        mWindow.get(), SDLUtil::windowPoints(pixels->x(), density), SDLUtil::windowPoints(pixels->y(), density)
+        mWindow.get(), SDLUtil::windowPoints(pixels->x, density), SDLUtil::windowPoints(pixels->y, density)
     );
     SDL_SyncWindow(mWindow.get());
 }
@@ -76,7 +80,7 @@ osg::Vec2i RtxWindow::readSize() const {
 void RtxWindow::fit(
     Rtx::Renderer& renderer,
     osg::Camera& camera,
-    const Misc::Presentation& presentation,
+    const Framing::Presentation& presentation,
     const double now
 ) {
     if (presentation.mDrawable != mAskedDrawable) {
@@ -91,7 +95,7 @@ void RtxWindow::fit(
     apply(renderer, camera, presentation);
 }
 
-void RtxWindow::apply(Rtx::Renderer& renderer, osg::Camera& camera, const Misc::Presentation& presentation) {
+void RtxWindow::apply(Rtx::Renderer& renderer, osg::Camera& camera, const Framing::Presentation& presentation) {
     mAskedDrawable = presentation.mDrawable;
 
     renderer.showIn(
@@ -108,7 +112,7 @@ void RtxWindow::apply(Rtx::Renderer& renderer, osg::Camera& camera, const Misc::
     );
 }
 
-void RtxWindow::setTitle(const Misc::CStringView title) {
+void RtxWindow::setTitle(const CStringView title) {
     if ((SDL_GetWindowFlags(mWindow.get()) & SDL_WINDOW_HIDDEN) != 0) {
         return;
     }

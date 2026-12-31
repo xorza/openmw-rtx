@@ -7,12 +7,12 @@
 #include <span>
 #include <string>
 
-#include <components/misc/result.hpp>
-#include <components/rtx/common/letgo.hpp>
+#include <components/common/containers/letgo.hpp>
+#include <components/common/language/result.hpp>
+#include <components/pixels/textureformat.hpp>
 #include <components/rtx/image/colour.hpp>
 #include <components/rtx/image/imagedescription.hpp>
 #include <components/rtx/image/texels.hpp>
-#include <components/rtx/image/textureformat.hpp>
 #include <components/rtx/shaders/brdf.h>
 #include <components/rtx/shaders/look.h>
 
@@ -22,10 +22,8 @@ namespace {
 constexpr float sEpsilon = 1e-6f;
 
 /// Khronos' perceived brightness: `sqrt(0.299 r² + 0.587 g² + 0.114 b²)`.
-float perceivedBrightness(const osg::Vec3f& colour) {
-    return std::sqrt(
-        0.299f * colour.x() * colour.x() + 0.587f * colour.y() * colour.y() + 0.114f * colour.z() * colour.z()
-    );
+float perceivedBrightness(const glm::vec3& colour) {
+    return std::sqrt(0.299f * colour.x * colour.x + 0.587f * colour.y * colour.y + 0.114f * colour.z * colour.z);
 }
 
 /// Khronos' `solveMetallic`: the root of the quadratic the brightness of the base colour that
@@ -57,18 +55,18 @@ TextureData finestOf(const TextureData& file) {
 }
 } // namespace
 
-ConvertedTexel convertTexel(const osg::Vec3f& diffuse, const osg::Vec3f& specular) {
+ConvertedTexel convertTexel(const glm::vec3& diffuse, const glm::vec3& specular) {
     const float dielectric = Shaders::DIELECTRIC_F0;
-    const float oneMinusSpecularStrength = 1.0f - std::max({ specular.x(), specular.y(), specular.z() });
+    const float oneMinusSpecularStrength = 1.0f - std::max({ specular.x, specular.y, specular.z });
     const float metal
         = solveMetallic(perceivedBrightness(diffuse), perceivedBrightness(specular), oneMinusSpecularStrength);
 
-    const osg::Vec3f fromDiffuse
+    const glm::vec3 fromDiffuse
         = diffuse * (oneMinusSpecularStrength / (1.0f - dielectric) / std::max(1.0f - metal, sEpsilon));
-    const osg::Vec3f fromSpecular
-        = (specular - osg::Vec3f(dielectric, dielectric, dielectric) * (1.0f - metal)) / std::max(metal, sEpsilon);
+    const glm::vec3 fromSpecular
+        = (specular - glm::vec3(dielectric, dielectric, dielectric) * (1.0f - metal)) / std::max(metal, sEpsilon);
     const float blend = metal * metal;
-    osg::Vec3f base = fromDiffuse * (1.0f - blend) + fromSpecular * blend;
+    glm::vec3 base = fromDiffuse * (1.0f - blend) + fromSpecular * blend;
     for (std::int32_t channel = 0; channel < 3; ++channel) {
         base[channel] = std::clamp(base[channel], 0.0f, 1.0f);
     }
@@ -163,13 +161,13 @@ void ConversionPass::run(const Input& input, Output& output) {
                 const std::uint32_t sy = colour ? nearest(y, own.mHeight, shine.mHeight) : y;
 
                 const std::size_t from = (std::size_t{ dy } * paintedLevel.mWidth + dx) * 4;
-                osg::Vec3f light;
+                glm::vec3 light;
                 for (std::int32_t channel = 0; channel < 3; ++channel) {
                     light[channel] = curve.toLinear(
                         std::to_integer<std::uint8_t>(painted[from + static_cast<std::size_t>(channel)])
                     );
                 }
-                const osg::Vec3f highlight = toLinear(mHighlights[std::size_t{ sy } * shine.mWidth + sx]);
+                const glm::vec3 highlight = toLinear(mHighlights[std::size_t{ sy } * shine.mWidth + sx]);
                 const ConvertedTexel converted = convertTexel(light, highlight);
 
                 const std::size_t into = (std::size_t{ y } * own.mWidth + x) * 4;
@@ -192,7 +190,7 @@ void ConversionPass::run(const Input& input, Output& output) {
         // The chain of the converted finest, to a texel, as a file of four loose bytes.
         mConvertedLevel.assign(1, MipLevel{ .mOffset = 0, .mWidth = own.mWidth, .mHeight = own.mHeight });
         const TextureData made{
-            .mFormat = colour ? TextureFormat::Rgba8Srgb : TextureFormat::Rgba8Unorm,
+            .mFormat = colour ? Pixels::TextureFormat::Rgba8Srgb : Pixels::TextureFormat::Rgba8Unorm,
             .mEncoding = colour ? TextureEncoding::Colour : TextureEncoding::Data,
             .mWidth = own.mWidth,
             .mHeight = own.mHeight,
@@ -234,12 +232,12 @@ std::optional<MadeLayout> ConversionPass::madeLayout(const Input& input, const C
     const auto height = static_cast<std::uint32_t>(image.t());
     MadeLayout laid{ .mWidth = width, .mHeight = height, .mCount = levelsTo1x1(width, height) };
     if (form == ChainForm::Bc7) {
-        laid.mFormat = bc7FormatOf(input.mEncoding);
+        laid.mFormat = Pixels::bc7FormatOf(transferOf(input.mEncoding));
         return laid;
     }
 
     // A base colour in the diffuse's own block format, as `run` keeps it.
-    const TextureFormat own = readFormat(image, input.mEncoding);
+    const Pixels::TextureFormat own = readFormat(image, transferOf(input.mEncoding));
     if (form != ChainForm::Own || input.mEncoding != TextureEncoding::ConvertedColour || !layoutOf(own).isBlocked()) {
         return std::nullopt;
     }
@@ -259,13 +257,13 @@ ChainScratch ConversionPass::scratchOf(const Input& input) {
     const bool colour = input.mEncoding == TextureEncoding::ConvertedColour;
     const osg::Image& diffuse = colour ? input.mImage : input.mPartner;
     const osg::Image& specular = colour ? input.mPartner : input.mImage;
-    const TextureFormat diffuseFormat = readFormat(diffuse, TextureEncoding::Colour);
+    const Pixels::TextureFormat diffuseFormat = readFormat(diffuse, Pixels::Transfer::Srgb);
 
     ChainScratch scratch;
     scratch[ChainBuffer::DiffuseFile] = laidBytes(diffuse, diffuseFormat);
-    scratch[ChainBuffer::SpecularFile] = laidBytes(specular, readFormat(specular, TextureEncoding::Colour));
+    scratch[ChainBuffer::SpecularFile] = laidBytes(specular, readFormat(specular, Pixels::Transfer::Srgb));
     if (diffuse.s() <= 0 || diffuse.t() <= 0 || specular.s() <= 0 || specular.t() <= 0
-        || (!isUploadable(diffuseFormat) && !isWidened(diffuseFormat))) {
+        || (!Pixels::isUploadable(diffuseFormat) && !Pixels::isWidened(diffuseFormat))) {
         return scratch;
     }
 
@@ -275,8 +273,8 @@ ChainScratch ConversionPass::scratchOf(const Input& input) {
     const auto shineHeight = static_cast<std::uint32_t>(specular.t());
     const std::size_t shineTexels = std::size_t{ shineWidth } * shineHeight;
     scratch[ChainBuffer::Gloss] = shineTexels;
-    scratch[ChainBuffer::SpecularBand] = std::size_t{ shineWidth } * 4 * sizeof(osg::Vec3f);
-    scratch[ChainBuffer::Highlights] = shineTexels * sizeof(osg::Vec3f);
+    scratch[ChainBuffer::SpecularBand] = std::size_t{ shineWidth } * 4 * sizeof(glm::vec3);
+    scratch[ChainBuffer::Highlights] = shineTexels * sizeof(glm::vec3);
 
     // The converted level is the slot's own file's finest, and its chain is built to a texel over the
     // diffuse's decoded finest: the build holds the larger of the two.
@@ -293,8 +291,9 @@ ChainScratch ConversionPass::scratchOf(const Input& input) {
     scratch.setBuild(build);
 
     // Whole in BC7, or whole in the diffuse's block format, the larger.
-    const TexelLayout own = layoutOf(diffuseFormat);
-    const std::size_t asBc7 = layoutOf(bc7FormatOf(input.mEncoding)).chainBytes(ownWidth, ownHeight, levels);
+    const Pixels::TexelLayout own = layoutOf(diffuseFormat);
+    const std::size_t asBc7
+        = layoutOf(Pixels::bc7FormatOf(transferOf(input.mEncoding))).chainBytes(ownWidth, ownHeight, levels);
     const std::size_t asOwn = colour && own.isBlocked() ? own.chainBytes(ownWidth, ownHeight, levels) : 0;
     scratch[ChainBuffer::Made] = std::max(asBc7, asOwn) + 1;
     return scratch;
@@ -305,23 +304,23 @@ ChainScratch ConversionPass::capacity() const {
     scratch[ChainBuffer::DiffuseFile] = mDiffuseTexels.capacity();
     scratch[ChainBuffer::SpecularFile] = mSpecularTexels.capacity();
     scratch[ChainBuffer::Gloss] = mGloss.capacity();
-    scratch[ChainBuffer::SpecularBand] = mBand.capacity() * sizeof(osg::Vec3f);
-    scratch[ChainBuffer::Highlights] = mHighlights.capacity() * sizeof(osg::Vec3f);
+    scratch[ChainBuffer::SpecularBand] = mBand.capacity() * sizeof(glm::vec3);
+    scratch[ChainBuffer::Highlights] = mHighlights.capacity() * sizeof(glm::vec3);
     scratch[ChainBuffer::Converted] = mConverted.capacity();
     return scratch;
 }
 
 void ConversionPass::letGo() {
     release();
-    letGoOf(mDiffuseLevels);
-    letGoOf(mDiffuseTexels);
-    letGoOf(mSpecularLevels);
-    letGoOf(mSpecularTexels);
+    Common::letGoOf(mDiffuseLevels);
+    Common::letGoOf(mDiffuseTexels);
+    Common::letGoOf(mSpecularLevels);
+    Common::letGoOf(mSpecularTexels);
     mGloss = AlphaImage();
-    letGoOf(mBand);
-    letGoOf(mHighlights);
-    letGoOf(mConverted);
-    letGoOf(mConvertedLevel);
+    Common::letGoOf(mBand);
+    Common::letGoOf(mHighlights);
+    Common::letGoOf(mConverted);
+    Common::letGoOf(mConvertedLevel);
 }
 
 void ConversionPass::release() {

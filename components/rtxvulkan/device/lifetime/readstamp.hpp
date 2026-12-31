@@ -4,7 +4,7 @@
 
 #include "timeline.hpp"
 
-namespace Rtx {
+namespace RtxVulkan {
 /// The submits that name a resource, as the values they signal on the queue's timeline — what
 /// a host write or read of the resource waits for, because a host write over a submit still
 /// reading is the one hazard the layers cannot see. Held by a buffer, and by a scene's
@@ -55,4 +55,4 @@ private:
     mutable std::uint64_t mPrevious = 0;
     mutable std::uint64_t mNewest = 0;
 };
-} // namespace Rtx
+} // namespace RtxVulkan

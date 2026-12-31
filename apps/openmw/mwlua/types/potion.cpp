@@ -1,7 +1,7 @@
 #include <apps/openmw/mwlua/magictypebindings.hpp>
 #include <components/esm3/loadalch.hpp>
-#include <components/misc/finitevalues.hpp>
-#include <components/misc/resourcehelpers.hpp>
+#include <components/lua/finitevalues.hpp>
+#include <components/resource/resourcehelpers.hpp>
 
 #include "types.hpp"
 #include "usertypeutil.hpp"
@@ -14,7 +14,7 @@ ESM::Potion tableToPotion(const sol::table& rec) {
         potion.mName = rec["name"];
     }
     if (rec["model"] != sol::nil) {
-        potion.mModel = Misc::ResourceHelpers::meshPathForESM3(rec["model"].get<std::string_view>());
+        potion.mModel = Resource::meshPathForESM3(rec["model"].get<std::string_view>());
     }
     if (rec["icon"] != sol::nil) {
         potion.mIcon = rec["icon"].get<std::string_view>();
@@ -24,7 +24,7 @@ ESM::Potion tableToPotion(const sol::table& rec) {
         potion.mScript = ESM::RefId::deserializeText(scriptId);
     }
     if (rec["weight"] != sol::nil) {
-        potion.mData.mWeight = rec["weight"].get<Misc::FiniteFloat>();
+        potion.mData.mWeight = rec["weight"].get<LuaUtil::FiniteFloat>();
     }
     if (rec["value"] != sol::nil) {
         potion.mData.mValue = rec["value"];

@@ -40,7 +40,7 @@ bool FrameTimer::addFrame(const double frameMs) {
     return true;
 }
 
-Misc::CStringView FrameTimer::writeTitle(const std::string_view note) {
+CStringView FrameTimer::writeTitle(const std::string_view note) {
     // Within the room the string was made with, so a title never allocates.
     const auto room = [&] { return static_cast<std::ptrdiff_t>(sTitleLengthMost - mTitle.size()); };
     mTitle.clear();

@@ -6,6 +6,7 @@
 #include <apps/openmw/mwbase/mechanicsmanager.hpp>
 #include <apps/openmw/mwbase/world.hpp>
 #include <apps/openmw/mwworld/class.hpp>
+#include <components/convert/convert.hpp>
 #include <components/esm3/aisequence.hpp>
 
 #include "character.hpp"
@@ -121,7 +122,7 @@ void AiTravel::fastForward(const MWWorld::Ptr& actor, AiState& state) {
     }
     // does not do any validation on the travel target (whether it's in air, inside collision geometry, etc),
     // that is the user's responsibility
-    MWBase::Environment::get().getWorld()->moveObject(actor, Misc::WorldPosition(pos));
+    MWBase::Environment::get().getWorld()->moveObject(actor, Measures::WorldPosition(Convert::toGlm(pos)));
     actor.getClass().adjustPosition(actor, false);
     reset();
 }

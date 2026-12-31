@@ -9,6 +9,8 @@
 #include <string_view>
 #include <vector>
 
+#include <glm/geometric.hpp>
+
 #include <apps/openmw/mwbase/environment.hpp>
 #include <apps/openmw/mwbase/world.hpp>
 #include <apps/openmw/mwrender/camera.hpp>
@@ -23,13 +25,15 @@
 #include <apps/rtxtool/model/benchrun.hpp>
 #include <apps/rtxtool/model/cameratrack.hpp>
 #include <apps/rtxtool/model/skycrossing.hpp>
+#include <components/common/math/math.hpp>
+#include <components/convert/convert.hpp>
 #include <components/crashcatcher/crash.hpp>
 #include <components/debug/debuglog.hpp>
 #include <components/esm/position.hpp>
 #include <components/esm3/loadregn.hpp>
 #include <components/fallback/fallback.hpp>
-#include <components/misc/worldposition.hpp>
-#include <components/rtx/world/weather.hpp>
+#include <components/measures/worldposition.hpp>
+#include <components/sky/weather.hpp>
 
 #include "gameclock.hpp"
 
@@ -127,9 +131,9 @@ void CameraDriver::turnSkyBy(const Stop& stop, const std::int32_t steps, const b
         return;
     }
 
-    std::vector<Rtx::Weather> rolled;
-    for (std::size_t at = 0; at < Rtx::sWeatherCount; ++at) {
-        if (const auto weather = static_cast<Rtx::Weather>(at); chanceOf(*record, weather) > 0) {
+    std::vector<Sky::Weather> rolled;
+    for (std::size_t at = 0; at < Sky::sWeatherCount; ++at) {
+        if (const auto weather = static_cast<Sky::Weather>(at); chanceOf(*record, weather) > 0) {
             rolled.push_back(weather);
         }
     }
@@ -141,7 +145,7 @@ void CameraDriver::turnSkyBy(const Stop& stop, const std::int32_t steps, const b
 
     SkyCrossing& sky = takeSky();
     const std::size_t at = sky.stepAmong(rolled, steps);
-    const Rtx::Weather chosen = rolled[at];
+    const Sky::Weather chosen = rolled[at];
 
     const bool stopped = !(clock.getScale() > 0.0f);
     if (atOnce || stopped) {
@@ -153,14 +157,14 @@ void CameraDriver::turnSkyBy(const Stop& stop, const std::int32_t steps, const b
 
     const std::string_view how = atOnce ? "at once" : stopped ? "at once under the stopped clock" : "arriving";
     Log(Debug::Info) << std::format(
-        "Ray tracing session: {} {}, {} of {} the region rolls, {}%", Rtx::nameOf(chosen), how, at + 1, rolled.size(),
+        "Ray tracing session: {} {}, {} of {} the region rolls, {}%", Sky::nameOf(chosen), how, at + 1, rolled.size(),
         chanceOf(*record, chosen)
     );
 }
 
 void CameraDriver::beginSky(const Stop& stop) {
-    const std::optional<Rtx::Weather>& named = stop.mPlace.mSky.mWeather;
-    const std::vector<Rtx::Weather>& through = stop.mSchedule.mTurnThrough;
+    const std::optional<Sky::Weather>& named = stop.mPlace.mSky.mWeather;
+    const std::vector<Sky::Weather>& through = stop.mSchedule.mTurnThrough;
     if (!named.has_value() && through.empty()) {
         return;
     }
@@ -195,9 +199,9 @@ void CameraDriver::crossSky(const Stop& stop, const float seconds, const GameClo
     holdSky(mSky->getWeather(), mSky->getNextWeather(), mSky->getCrossed());
 }
 
-void CameraDriver::holdSky(const Rtx::Weather weather, const Rtx::Weather next, const float crossed) {
+void CameraDriver::holdSky(const Sky::Weather weather, const Sky::Weather next, const float crossed) {
     MWBase::Environment::get().getWorld()->holdWeather(
-        ESM::Weather::indexToRefId(Rtx::scriptIdOf(weather)), ESM::Weather::indexToRefId(Rtx::scriptIdOf(next)), crossed
+        ESM::Weather::indexToRefId(Sky::scriptIdOf(weather)), ESM::Weather::indexToRefId(Sky::scriptIdOf(next)), crossed
     );
 }
 
@@ -211,34 +215,34 @@ SkyCrossing& CameraDriver::takeSky() {
 
 SkyCrossing CameraDriver::skyOfTheWorld() {
     const MWBase::World& world = *MWBase::Environment::get().getWorld();
-    const std::optional<Rtx::Weather> current = Rtx::weatherOfScriptId(world.getCurrentWeatherScriptId());
+    const std::optional<Sky::Weather> current = Sky::weatherOfScriptId(world.getCurrentWeatherScriptId());
     Crash::contract(current.has_value(), "the world stands under a weather past the ten");
-    const std::optional<Rtx::Weather> next = Rtx::weatherOfScriptId(world.getNextWeatherScriptId());
+    const std::optional<Sky::Weather> next = Sky::weatherOfScriptId(world.getNextWeatherScriptId());
 
     // The factor the world counts down from one, so what has crossed counts up.
     return SkyCrossing(*current, next.value_or(*current), std::max(1.0f - world.getWeatherTransition(), 0.0f));
 }
 
-float CameraDriver::transitionDeltaOf(const Rtx::Weather weather) {
+float CameraDriver::transitionDeltaOf(const Sky::Weather weather) {
     // What the world reads for the same weather (`MWWorld::Weather::mTransitionDelta`).
-    return Fallback::Map::getFloat(std::format("Weather_{}_Transition_Delta", Rtx::nameOf(weather)));
+    return Fallback::Map::getFloat(std::format("Weather_{}_Transition_Delta", Sky::nameOf(weather)));
 }
 
-std::int32_t CameraDriver::chanceOf(const ESM::Region& region, const Rtx::Weather weather) {
-    const auto found = region.mData.mProbabilities.find(ESM::Weather::indexToRefId(Rtx::scriptIdOf(weather)));
+std::int32_t CameraDriver::chanceOf(const ESM::Region& region, const Sky::Weather weather) {
+    const auto found = region.mData.mProbabilities.find(ESM::Weather::indexToRefId(Sky::scriptIdOf(weather)));
     return found != region.mData.mProbabilities.end() ? found->second : 0;
 }
 
 void CameraDriver::fly(const Route& route, const float step) {
     // **Measured from `mFlown` and never from the player**, which says why.
-    osg::Vec3d along = route.mTo - mFlown;
-    const double left = along.length();
+    glm::dvec3 along = route.mTo - mFlown;
+    const double left = glm::length(along);
     if (left <= 0.0) {
         mArrived = true;
         return;
     }
 
-    along.normalize();
+    Common::normalizeInPlace(along);
 
     // Off the frame index and not the clock, as the world is stepped: a camera advanced by how long the
     // last frame took crosses its boundaries somewhere else on every machine. The height is the line's
@@ -254,7 +258,7 @@ void CameraDriver::fly(const Route& route, const float step) {
 }
 
 void CameraDriver::turnWeather(const Stop& stop, const float step) {
-    const std::vector<Rtx::Weather>& through = stop.mSchedule.mTurnThrough;
+    const std::vector<Sky::Weather>& through = stop.mSchedule.mTurnThrough;
     if (through.size() < 2) {
         return;
     }
@@ -287,7 +291,7 @@ void CameraDriver::aim(const Stop& stop) {
         return;
     }
 
-    const osg::Vec3f rotation = facingOf(stop);
+    const glm::vec3 rotation = facingOf(stop);
     if (throughArms(stop)) {
         showInView(MWRender::Mask_Player, true);
         aimThroughBody(mFlown, rotation);
@@ -298,13 +302,13 @@ void CameraDriver::aim(const Stop& stop) {
     aimCamera(mFlown, rotation);
 }
 
-osg::Vec3f CameraDriver::facingOf(const Stop& stop) const {
+glm::vec3 CameraDriver::facingOf(const Stop& stop) const {
     if (stop.mSchedule.getTrack() != nullptr) {
         return mFacing;
     }
 
     const Route* const route = stop.mSchedule.getRoute();
-    const Misc::WorldPosition look = route != nullptr ? route->mLookTo : mFlown + (mFromLook - mFrom);
+    const Measures::WorldPosition look = route != nullptr ? route->mLookTo : mFlown + (mFromLook - mFrom);
     return Stand{ .mCell = {}, .mEye = mFlown, .mLook = look }.getRotation();
 }
 
@@ -313,11 +317,11 @@ bool CameraDriver::throughArms(const Stop& stop) {
 }
 
 float CameraDriver::getTravelled(const Route& route) const {
-    const double whole = (route.mTo - mFrom).length();
-    return whole > 0.0 ? static_cast<float>(std::clamp((mFlown - mFrom).length() / whole, 0.0, 1.0)) : 1.0f;
+    const double whole = glm::length(route.mTo - mFrom);
+    return whole > 0.0 ? static_cast<float>(std::clamp(glm::length(mFlown - mFrom) / whole, 0.0, 1.0)) : 1.0f;
 }
 
-void CameraDriver::standAt(const Misc::WorldPosition& eye, const Misc::WorldPosition& look) {
+void CameraDriver::standAt(const Measures::WorldPosition& eye, const Measures::WorldPosition& look) {
     mFrom = eye;
     mFromLook = look;
     mFlown = eye;
@@ -329,8 +333,8 @@ void CameraDriver::standWhereThePlayerIs() {
     const MWWorld::Ptr player = MWBase::Environment::get().getWorld()->getPlayerPtr();
     const ESM::Position& stood = player.getRefData().getPosition();
 
-    const Misc::WorldPosition eye = player.getRefData().getWorldPosition();
-    standAt(eye, eye + osg::Vec3d(Stand::forwardOf(stood.asRotationVec3())));
+    const Measures::WorldPosition eye = player.getRefData().getWorldPosition();
+    standAt(eye, eye + glm::dvec3(Stand::forwardOf(Convert::toGlm(stood.asRotationVec3()))));
 }
 
 void CameraDriver::settleBody() {
@@ -340,18 +344,20 @@ void CameraDriver::settleBody() {
     // and the second puts it on the stop's eye to the bit. Ended where it is exact or a correction brought
     // it no closer, as then something else (in a window, the player) is moving the body.
     MWBase::World& world = *MWBase::Environment::get().getWorld();
-    const osg::Vec3f off(*mSettling - Misc::WorldPosition(world.getRenderingManager()->getCamera()->getPosition()));
-    const float left = off.length2();
+    const glm::vec3 off(
+        *mSettling - Measures::WorldPosition(Convert::toGlm(world.getRenderingManager()->getCamera()->getPosition()))
+    );
+    const float left = Common::length2(off);
     if (left == 0.0f || !(left < mSettleLeft)) {
         mSettling.reset();
         return;
     }
 
     mSettleLeft = left;
-    world.moveObjectBy(world.getPlayerPtr(), off, true);
+    world.moveObjectBy(world.getPlayerPtr(), Convert::toOsg(off), true);
 }
 
-void CameraDriver::moveBodyTo(const Misc::WorldPosition& eye) {
+void CameraDriver::moveBodyTo(const Measures::WorldPosition& eye) {
     MWBase::World& world = *MWBase::Environment::get().getWorld();
     const MWWorld::Ptr player = world.getPlayerPtr();
 
@@ -360,7 +366,7 @@ void CameraDriver::moveBodyTo(const Misc::WorldPosition& eye) {
     // copy is written back over it on the next step. **From the body's place and not its record's**,
     // whose float stands up to half a step of its grid off it: an offset taken from the record leaves the
     // body creeping about the eye by that much.
-    world.moveObjectBy(player, eye - player.getRefData().getWorldPosition(), true);
+    world.moveObjectBy(player, Convert::toOsg(eye - player.getRefData().getWorldPosition()), true);
 }
 
 void CameraDriver::showInView(const std::uint32_t classes, const bool shown) {
@@ -372,22 +378,22 @@ void CameraDriver::showInView(const std::uint32_t classes, const bool shown) {
     }
 }
 
-void CameraDriver::aimCamera(const Misc::WorldPosition& eye, const osg::Vec3f& rotation) {
+void CameraDriver::aimCamera(const Measures::WorldPosition& eye, const glm::vec3& rotation) {
     MWRender::Camera* camera = MWBase::Environment::get().getWorld()->getRenderingManager()->getCamera();
 
     // **A static camera and not the player's own.** Nothing tracks the body, nothing rotates
     // to its facing and nothing casts a ray to keep the eye out of a wall, which is what a view
     // file's coordinates mean. It does not hold on its own, for the reason `aim` gives.
     camera->setMode(MWRender::Camera::Mode::Static);
-    camera->setStaticPosition(eye.fromOrigin());
+    camera->setStaticPosition(Convert::toOsg(eye.fromOrigin()));
 
     // The body's rotation, negated into the camera's own angles the way
     // `Camera::rotateCameraToTrackingPtr` negates a tracked body's.
-    camera->setPitch(-rotation.x(), true);
-    camera->setYaw(-rotation.z(), true);
+    camera->setPitch(-rotation.x, true);
+    camera->setYaw(-rotation.z, true);
 }
 
-void CameraDriver::aimThroughBody(const Misc::WorldPosition& eye, const osg::Vec3f& rotation) {
+void CameraDriver::aimThroughBody(const Measures::WorldPosition& eye, const glm::vec3& rotation) {
     MWBase::World& world = *MWBase::Environment::get().getWorld();
     MWRender::Camera* camera = world.getRenderingManager()->getCamera();
     const MWWorld::Ptr player = world.getPlayerPtr();
@@ -399,17 +405,17 @@ void CameraDriver::aimThroughBody(const Misc::WorldPosition& eye, const osg::Vec
 
     // The body turned and not only the eye, because a first-person camera follows the body's
     // facing and the arms its pitch.
-    world.rotateObject(player, rotation);
-    camera->setPitch(-rotation.x(), true);
-    camera->setYaw(-rotation.z(), true);
+    world.rotateObject(player, Convert::toOsg(rotation));
+    camera->setPitch(-rotation.x, true);
+    camera->setYaw(-rotation.z, true);
 
     // **Moved by how far the eye stands off, as `settleBody` moves a window's**, since the eye is
     // the head's and follows the body an update behind; on every frame and not until it is
     // exact, because a route or a track moves where it has to stand. The first frame of a stop
     // reads the eye the last stop left, and the second stands it.
-    const osg::Vec3f off(eye - Misc::WorldPosition(camera->getPosition()));
-    if (off.length2() > 0.0f) {
-        world.moveObjectBy(player, off, true);
+    const glm::vec3 off(eye - Measures::WorldPosition(Convert::toGlm(camera->getPosition())));
+    if (Common::length2(off) > 0.0f) {
+        world.moveObjectBy(player, Convert::toOsg(off), true);
     }
 }
 } // namespace RtxTool

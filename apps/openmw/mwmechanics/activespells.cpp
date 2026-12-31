@@ -17,7 +17,7 @@
 #include <components/esm3/loadench.hpp>
 #include <components/esm3/loadmgef.hpp>
 #include <components/esm3/loadstat.hpp>
-#include <components/misc/resourcehelpers.hpp>
+#include <components/resource/resourcehelpers.hpp>
 #include <components/settings/values.hpp>
 
 #include "actorutil.hpp"
@@ -402,7 +402,7 @@ bool ActiveSpells::updateActiveSpell(
         MWRender::Animation* animation = MWBase::Environment::get().getWorld()->getAnimation(ptr);
         if (animation && !reflectStatic->mModel.empty()) {
             const VFS::Path::Normalized reflectStaticModel
-                = Misc::ResourceHelpers::correctMeshPath(reflectStatic->mModel.getNormalized());
+                = Resource::correctMeshPath(reflectStatic->mModel.getNormalized());
             animation->addEffect(reflectStaticModel, ESM::MagicEffect::Reflect.getValue(), false);
         }
         auto reflectCaster = Settings::game().mClassicReflectedAbsorbSpellsBehavior ? caster : ptr;

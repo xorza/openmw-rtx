@@ -5,7 +5,7 @@
 
 #include <volk.h>
 
-namespace Rtx {
+namespace RtxVulkan {
 void Barriers::add(const VkImageMemoryBarrier2& barrier) {
     assert(!mImages.empty() && "image barriers into no room");
     if (mImageCount == mImages.size()) {
@@ -59,4 +59,4 @@ void Barriers::flush() {
     mBufferCount = 0;
     mHasMemory = false;
 }
-} // namespace Rtx
+} // namespace RtxVulkan

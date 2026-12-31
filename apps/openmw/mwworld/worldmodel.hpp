@@ -8,8 +8,8 @@
 #include <string_view>
 #include <unordered_map>
 
+#include <components/common/containers/algorithm.hpp>
 #include <components/esm/exteriorcelllocation.hpp>
-#include <components/misc/algorithm.hpp>
 
 #include "cellstore.hpp"
 #include "ptr.hpp"
@@ -108,7 +108,7 @@ private:
     MWWorld::ESMStore& mStore;
     ESM::ReadersCache& mReaders;
     mutable std::unordered_map<ESM::RefId, CellStore> mCells;
-    mutable std::map<std::string, CellStore*, Misc::StringUtils::CiComp> mInteriors;
+    mutable std::map<std::string, CellStore*, CiComp> mInteriors;
     mutable std::map<ESM::ExteriorCellLocation, CellStore*> mExteriors;
     ESM::Cell mDraftCell;
     std::vector<std::pair<ESM::RefId, CellStore*>> mIdCache;

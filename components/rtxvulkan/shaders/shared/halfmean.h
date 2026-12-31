@@ -1,8 +1,9 @@
 #ifndef OPENMW_COMPONENTS_RTXVULKAN_SHADERS_SHARED_HALFMEAN_H
 #define OPENMW_COMPONENTS_RTXVULKAN_SHADERS_SHARED_HALFMEAN_H
 
-#include <components/rtx/shaders/hosttypes.h>
 #include <components/rtx/shaders/portable.h>
+
+#include "hosttypes.h"
 
 // What the half-mean probe is handed: a running mean kept in a half-float image, blended toward a
 // target once a dispatch, as a history is blended once a frame, and stored either as it is or rounded
@@ -10,7 +11,7 @@
 // is.
 
 #ifdef RTX_HOST
-namespace Rtx::Shaders {
+namespace RtxVulkan::Shaders {
 #endif
 
 /// Threads in the probe's workgroup.

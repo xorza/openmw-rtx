@@ -13,7 +13,7 @@
 #include <apps/rtxtool/model/benchrun.hpp>
 #include <apps/rtxtool/pictures/picturemean.hpp>
 #include <components/rtx/renderer/renderer.hpp>
-#include <components/rtx/world/weather.hpp>
+#include <components/sky/weather.hpp>
 
 #include "checks.hpp"
 

@@ -4,8 +4,8 @@
 #include <cstdint>
 
 #include <components/esm/attr.hpp>
+#include <components/esm/concepts.hpp>
 #include <components/esm/defs.hpp>
-#include <components/misc/concepts.hpp>
 
 #include "esmreader.hpp"
 #include "esmwriter.hpp"
@@ -52,13 +52,13 @@ void fromBinary(const EsmCLDTstruct& src, Class::CLDTstruct& dst) {
 
 // Found by argument-dependent lookup, which an unnamed namespace would hide.
 // NOLINTBEGIN(misc-use-anonymous-namespace)
-template <Misc::SameAsWithoutCvref<EsmCLDTstruct> T>
+template <ESM::SameAsWithoutCvref<EsmCLDTstruct> T>
 static void decompose(T&& v, const auto& f) {
     char padding[] = { 0, 0, 0 };
     f(v.mAttribute, v.mSpecialization, v.mSkills, v.mIsPlayable, padding, v.mServices);
 }
 
-template <Misc::SameAsWithoutCvref<Class::CLDTstruct> T>
+template <ESM::SameAsWithoutCvref<Class::CLDTstruct> T>
 static void decompose(T&& v, const auto& f) {
     f(v.mSpecialization, v.mIsPlayable, v.mServices);
 }

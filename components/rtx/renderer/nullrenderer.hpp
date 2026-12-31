@@ -8,22 +8,24 @@
 #include <string>
 #include <vector>
 
-#include <components/misc/jobprogress.hpp>
-#include <components/rtx/common/cardaddress.hpp>
-#include <components/rtx/common/index.hpp>
-#include <components/rtx/containers/slots.hpp>
+#include <components/common/containers/rowindex.hpp>
+#include <components/common/containers/slots.hpp>
+#include <components/platform/cardaddress.hpp>
+#include <components/rtx/base/frameextents.hpp>
 #include <components/rtx/frame/reconstruction.hpp>
 #include <components/rtx/frame/renderprofile.hpp>
+#include <components/rtx/frame/upscaledframe.hpp>
+#include <components/rtx/gui/guirenderer.hpp>
+#include <components/rtx/gui/guislot.hpp>
 #include <components/rtx/image/texturedata.hpp>
-#include <components/rtx/options/frameextents.hpp>
-#include <components/rtx/options/upscale.hpp>
 #include <components/rtx/scene/refusal.hpp>
 #include <components/rtx/scene/slot.hpp>
+#include <components/threads/jobprogress.hpp>
+#include <components/upscaling/upscaling.hpp>
 
 #include "framedescriber.hpp"
 #include "framereport.hpp"
 #include "framesinflight.hpp"
-#include "guirenderer.hpp"
 #include "memoryreport.hpp"
 #include "nulldevice.hpp"
 #include "picturerenderer.hpp"
@@ -94,7 +96,7 @@ public:
 
     void showIn(std::uint32_t, std::uint32_t) override {}
 
-    void setUpscale(Upscale upscale) override;
+    void setUpscale(Upscaling::Upscale upscale) override;
 
     void setVerticalSync(VerticalSync) override {}
 
@@ -109,7 +111,7 @@ public:
     void setIndirectLighting(bool traced) override;
     void setBounceRays(std::uint32_t rays) override;
 
-    Misc::JobProgress awaitKernels(KernelSet, std::chrono::milliseconds) override { return {}; }
+    Threads::JobProgress awaitKernels(KernelSet, std::chrono::milliseconds) override { return {}; }
 
     FrameTraced renderFrame(const FrameRequest& request) override;
 
@@ -130,11 +132,13 @@ public:
 
     std::string describeCard() const override { return "no card"; }
 
-    CardAddress getCardAddress() const override { return {}; }
+    Platform::Gpu::CardAddress getCardAddress() const override { return {}; }
 
     const RenderProfile& getProfile() const override { return mProfile; }
 
-    std::span<const UpscalerChoice> getUpscalers() const override { return offeredUpscalers(false); }
+    std::span<const Upscaling::UpscalerChoice> getUpscalers() const override {
+        return Upscaling::offeredUpscalers(false);
+    }
 
     UpscalerInput getUpscalerInput() const override { return UpscalerInput::Filtered; }
 

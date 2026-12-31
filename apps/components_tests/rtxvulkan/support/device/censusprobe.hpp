@@ -6,7 +6,7 @@
 #include <components/rtxvulkan/device/diagnostics/notfinitecensus.hpp>
 #include <components/rtxvulkan/shaders/shared/counts.h>
 
-namespace Rtx::Testing {
+namespace RtxVulkan::Testing {
 /// What a test writes into the device's census, which the device's modules alone write otherwise: stores
 /// counted against a module, as a pass that stored a value not finite leaves them, and the census cleared
 /// again for the teardown, which reports every store nothing took. Host writes between submits, which the
@@ -27,4 +27,4 @@ private:
 
     const NotFiniteCensus& mCensus;
 };
-} // namespace Rtx::Testing
+} // namespace RtxVulkan::Testing

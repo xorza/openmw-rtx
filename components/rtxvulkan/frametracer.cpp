@@ -9,7 +9,7 @@
 #include <components/rtxvulkan/frame/rendererfilter.hpp>
 #include <components/rtxvulkan/frame/tracepast.hpp>
 
-namespace Rtx {
+namespace RtxVulkan {
 FrameTracer::FrameTracer(const Device& device, const TracePasses& passes)
     : mDevice(device)
     , mChain(device, passes, sFrameSlots) {}
@@ -17,7 +17,7 @@ FrameTracer::FrameTracer(const Device& device, const TracePasses& passes)
 FrameTracer::Shape FrameTracer::shapeOf(
     const VkExtent2D render,
     const VkExtent2D output,
-    const RenderProfile& profile,
+    const Rtx::RenderProfile& profile,
     const Upscaler& upscaler
 ) {
     return Shape{
@@ -34,7 +34,7 @@ FrameTracer::Shape FrameTracer::shapeOf(
 
 void FrameTracer::declare(const Shape& shape, const Upscaler& upscaler, std::vector<ArenaImage>& into) {
     TraceChain::declareShared(shape.mChain, shape.mBounceRays, into);
-    if (upscales(shape.mUpscale)) {
+    if (Upscaling::upscales(shape.mUpscale)) {
         upscaler.declareShared(shape.mChain.mExtent, shape.mOutput, into);
     }
 }
@@ -47,7 +47,7 @@ VkDeviceSize FrameTracer::bytesAt(
 ) {
     VkDeviceSize bytes
         = TraceChain::bytesAt(device, shape.mChain) + ImageArena::bytesFor(device.getLogical(), declared);
-    if (upscales(shape.mUpscale)) {
+    if (Upscaling::upscales(shape.mUpscale)) {
         bytes += upscaler.bytesAt(shape.mChain.mExtent, shape.mOutput);
     }
     return bytes;
@@ -64,8 +64,8 @@ FrameTracer::Moves FrameTracer::movesTo(
         .mRenderExtent = differ(shape.mChain.mExtent, mShape.mChain.mExtent),
         .mOutputExtent = differ(shape.mOutput, mShape.mOutput),
         .mTrace = mChain.isBuilt() && shape.mChain != mChain.getShape(),
-        .mUpscaler
-        = upscaler.isBuilt() && !(upscales(shape.mUpscale) && upscaler.isAt(shape.mChain.mExtent, shape.mOutput)),
+        .mUpscaler = upscaler.isBuilt()
+            && !(Upscaling::upscales(shape.mUpscale) && upscaler.isAt(shape.mChain.mExtent, shape.mOutput)),
         .mArena = declared != mDeclared,
     };
 }
@@ -104,10 +104,10 @@ void FrameTracer::resize(
 
     // An upscaler a mode turned off keeps nothing but its pipelines: its images went with the
     // mode, as `release` let them go.
-    if (upscales(shape.mUpscale)) {
+    if (Upscaling::upscales(shape.mUpscale)) {
         upscaler.resize(
             shape.mUpscale, shape.mChain.mExtent, shape.mOutput, ArenaRun(mArena, chained, upscaler.getSharedCount())
         );
     }
 }
-} // namespace Rtx
+} // namespace RtxVulkan

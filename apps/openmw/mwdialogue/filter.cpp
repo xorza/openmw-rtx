@@ -195,7 +195,7 @@ bool MWDialogue::Filter::testPlayer(const ESM::DialInfo& info) const {
     if (!info.mCell.empty()) {
         // supports partial matches, just like getPcCell
         std::string_view playerCell = MWBase::Environment::get().getWorld()->getCellName(player.getCell());
-        if (!Misc::StringUtils::ciStartsWith(playerCell, info.mCell.getRefIdString())) {
+        if (!Common::ciStartsWith(playerCell, info.mCell.getRefIdString())) {
             return false;
         }
     }
@@ -593,7 +593,7 @@ bool MWDialogue::Filter::getSelectStructBoolean(const SelectWrapper& select) con
 
         case ESM::DialogueCondition::Function_NotCell: {
             std::string_view actorCell = MWBase::Environment::get().getWorld()->getCellName(mActor.getCell());
-            return !Misc::StringUtils::ciStartsWith(actorCell, select.getCellName());
+            return !Common::ciStartsWith(actorCell, select.getCellName());
         }
         case ESM::DialogueCondition::Function_SameSex:
             if (!mActor.getClass().isNpc()) {

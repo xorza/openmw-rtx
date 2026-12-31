@@ -3,10 +3,9 @@
 
 #include <gtest/gtest.h>
 
-#include <osg/Vec3f>
-#include <osg/Vec4f>
+#include <glm/vec3.hpp>
+#include <glm/vec4.hpp>
 
-#include <components/esm3/loadcell.hpp>
 #include <components/rtx/image/colour.hpp>
 #include <components/rtx/shaders/look.h>
 #include <components/rtx/shaders/scene.h>
@@ -14,7 +13,7 @@
 #include <components/rtx/shaders/visibility.h>
 #include <components/rtx/world/fogbuilder.hpp>
 #include <components/rtx/world/skylight.hpp>
-#include <components/rtx/world/weather.hpp>
+#include <components/sky/weather.hpp>
 
 namespace Rtx {
 namespace {
@@ -22,14 +21,14 @@ namespace {
 /// a day's with nothing. A fog of 0.12 is lifted to 0.25, which decodes to
 /// `((0.25 + 0.055) / 1.055)^2.4` = 0.050876, and one past white is held at it.
 TEST(RtxSkylightTest, aNightsDeckIsPaintedAndADaysIsNot) {
-    const osg::Vec4f fog(0.12f, 0.95f, 0.12f, 1.0f);
-    const osg::Vec3f night = nightCloudGlow(fog, 0.0f);
-    EXPECT_NEAR(night.x(), 0.050876f * Shaders::CLOUD_NIGHT_GLOW, 1.0e-5f);
-    EXPECT_FLOAT_EQ(night.y(), Shaders::CLOUD_NIGHT_GLOW);
-    EXPECT_EQ(night.z(), night.x());
+    const glm::vec4 fog(0.12f, 0.95f, 0.12f, 1.0f);
+    const glm::vec3 night = nightCloudGlow(fog, 0.0f);
+    EXPECT_NEAR(night.x, 0.050876f * Shaders::CLOUD_NIGHT_GLOW, 1.0e-5f);
+    EXPECT_FLOAT_EQ(night.y, Shaders::CLOUD_NIGHT_GLOW);
+    EXPECT_EQ(night.z, night.x);
 
     EXPECT_EQ(nightCloudGlow(fog, 0.75f), night * 0.25f) << "a dusk's fades as the sun comes to the layer";
-    EXPECT_EQ(nightCloudGlow(fog, 1.0f), osg::Vec3f()) << "a day's deck was painted over its light";
+    EXPECT_EQ(nightCloudGlow(fog, 1.0f), glm::vec3()) << "a day's deck was painted over its light";
 }
 
 /// A sun below the horizon is not a sun, in either term.
@@ -41,9 +40,9 @@ TEST(RtxSkylightTest, aNightsDeckIsPaintedAndADaysIsNot) {
 /// a shadow cast at an hour when nothing was drawn at all. `makeSkylight` is the only way to
 /// build one, and there is nothing it can be handed that says the incoherent thing.
 TEST(RtxSkylightTest, aSunBelowTheHorizonLightsNothingInEitherTerm) {
-    const osg::Vec3f up(0.0f, 0.0f, 1.0f);
-    const osg::Vec3f blue(0.05f, 0.12f, 0.44f); ///< what `Sun_Night_Color` decodes to
-    const osg::Vec3f room(0.01f, 0.011f, 0.013f);
+    const glm::vec3 up(0.0f, 0.0f, 1.0f);
+    const glm::vec3 blue(0.05f, 0.12f, 0.44f); ///< what `Sun_Night_Color` decodes to
+    const glm::vec3 room(0.01f, 0.011f, 0.013f);
 
     const auto at = [&](float share) {
         return makeSkylight(SkyReading{ .mSunPosition = up, .mSunShare = share, .mSunColour = blue, .mAmbient = room });
@@ -51,7 +50,7 @@ TEST(RtxSkylightTest, aSunBelowTheHorizonLightsNothingInEitherTerm) {
 
     // **Nothing at all when there is no sun**, and it is the irradiance that says so, since
     // that is the one thing every use of the sun downstream is gated on.
-    EXPECT_EQ(at(0.0f).mSun.mIrradiance, osg::Vec3f());
+    EXPECT_EQ(at(0.0f).mSun.mIrradiance, glm::vec3());
 
     // The whole of it when there is, on the shared sun-to-sky scale.
     EXPECT_EQ(at(1.0f).mSun.mIrradiance, blue * Rtx::Shaders::DAYLIGHT);
@@ -69,7 +68,7 @@ TEST(RtxSkylightTest, aSunBelowTheHorizonLightsNothingInEitherTerm) {
     EXPECT_EQ(at(1.0f).mAmbient, room) << "and a day's is untouched";
 
     // Half set: `2 * 0.5 * 0.5` is a half of a quarter of the irradiance over pi.
-    const osg::Vec3f half = blue * Rtx::Shaders::DAYLIGHT * (0.5f * 0.25f / Rtx::Shaders::PI);
+    const glm::vec3 half = blue * Rtx::Shaders::DAYLIGHT * (0.5f * 0.25f / Rtx::Shaders::PI);
     for (std::int32_t channel = 0; channel < 3; ++channel) {
         EXPECT_NEAR(at(0.5f).mAmbient[channel], (room + half)[channel], 1e-6f);
     }
@@ -92,10 +91,10 @@ TEST(RtxSkylightTest, aSunBelowTheHorizonLightsNothingInEitherTerm) {
             .mSunShare = 1.0f,
             .mSunColour = blue,
             .mAmbient = room,
-            .mDiscColour = osg::Vec3f(1.0f, 1.0f, 1.0f),
+            .mDiscColour = glm::vec3(1.0f, 1.0f, 1.0f),
             .mGlare = 0.25f }
     );
-    EXPECT_EQ(overcast.mSun.mDiscColour, osg::Vec3f(0.25f, 0.25f, 0.25f));
+    EXPECT_EQ(overcast.mSun.mDiscColour, glm::vec3(0.25f, 0.25f, 0.25f));
     EXPECT_EQ(overcast.mSun.mIrradiance, blue * Rtx::Shaders::DAYLIGHT) << "and lights the same";
 
     // **The same weather read twice, at two shares.** A cloud deck stands above the ground's
@@ -106,7 +105,7 @@ TEST(RtxSkylightTest, aSunBelowTheHorizonLightsNothingInEitherTerm) {
             .mSunPosition = up, .mSunShare = 0.0f, .mSunShareAloft = 0.25f, .mSunColour = blue, .mAmbient = room }
     );
 
-    EXPECT_EQ(dusk.mSun.mIrradiance, osg::Vec3f()) << "the ground has lost it";
+    EXPECT_EQ(dusk.mSun.mIrradiance, glm::vec3()) << "the ground has lost it";
     EXPECT_EQ(dusk.mSunAloft.mIrradiance, blue * (0.25f * Rtx::Shaders::DAYLIGHT));
     EXPECT_EQ(dusk.mSunAloft.mPosition, dusk.mSun.mPosition);
     EXPECT_EQ(dusk.mSunAloft.mDiscColour, dusk.mSun.mDiscColour);
@@ -137,7 +136,7 @@ TEST(RtxSkylightTest, aSunBelowTheHorizonLightsNothingInEitherTerm) {
             * std::pow(std::sqrt(gain), Rtx::Shaders::EXPOSURE_ADAPTATION - 1.0f)
             * std::exp2(Rtx::Shaders::EXPOSURE_LIT_STOPS * 0.5f)
     );
-    EXPECT_EQ(at(0.0f).mExposureBias, exposureBias(osg::Vec3f(), room)) << "a night's bias is the hour's alone";
+    EXPECT_EQ(at(0.0f).mExposureBias, exposureBias(glm::vec3(), room)) << "a night's bias is the hour's alone";
     EXPECT_EQ(at(0.5f).mSurfaceAmbient, at(0.5f).mAmbient) << "out of doors the surface's ambient is the sky";
     EXPECT_EQ(at(0.5f).mWaterAmbient, at(0.5f).mAmbient) << "and the water's";
 }
@@ -149,31 +148,31 @@ TEST(RtxSkylightTest, aSunBelowTheHorizonLightsNothingInEitherTerm) {
 /// renderer. A table of this renderer's own that drifted from it would put an ashstorm's
 /// sky over a rainstorm without anything failing to compile, so there is none.
 TEST(RtxSkylightTest, aWeatherNameIndexesTheOrderTheEngineRegistersThemIn) {
-    EXPECT_EQ(weatherNamed("Clear"), Weather::Clear);
-    EXPECT_EQ(weatherNamed("Cloudy"), Weather::Cloudy);
-    EXPECT_EQ(weatherNamed("Foggy"), Weather::Foggy);
-    EXPECT_EQ(weatherNamed("Overcast"), Weather::Overcast);
-    EXPECT_EQ(weatherNamed("Rain"), Weather::Rain);
-    EXPECT_EQ(weatherNamed("Thunderstorm"), Weather::Thunderstorm);
-    EXPECT_EQ(weatherNamed("Ashstorm"), Weather::Ashstorm);
-    EXPECT_EQ(weatherNamed("Blight"), Weather::Blight);
-    EXPECT_EQ(weatherNamed("Snow"), Weather::Snow);
-    EXPECT_EQ(weatherNamed("Blizzard"), Weather::Blizzard);
+    EXPECT_EQ(Sky::weatherNamed("Clear"), Sky::Weather::Clear);
+    EXPECT_EQ(Sky::weatherNamed("Cloudy"), Sky::Weather::Cloudy);
+    EXPECT_EQ(Sky::weatherNamed("Foggy"), Sky::Weather::Foggy);
+    EXPECT_EQ(Sky::weatherNamed("Overcast"), Sky::Weather::Overcast);
+    EXPECT_EQ(Sky::weatherNamed("Rain"), Sky::Weather::Rain);
+    EXPECT_EQ(Sky::weatherNamed("Thunderstorm"), Sky::Weather::Thunderstorm);
+    EXPECT_EQ(Sky::weatherNamed("Ashstorm"), Sky::Weather::Ashstorm);
+    EXPECT_EQ(Sky::weatherNamed("Blight"), Sky::Weather::Blight);
+    EXPECT_EQ(Sky::weatherNamed("Snow"), Sky::Weather::Snow);
+    EXPECT_EQ(Sky::weatherNamed("Blizzard"), Sky::Weather::Blizzard);
 
-    EXPECT_FALSE(weatherNamed("Drizzle").has_value());
+    EXPECT_FALSE(Sky::weatherNamed("Drizzle").has_value());
 
     // **Any case, as the game reads a weather's id**, and the name each weather spells is
     // `ESM::Weather`'s own, which is the one spelling a `Weather_<name>_*` key is made of.
-    EXPECT_EQ(weatherNamed("clear"), Weather::Clear);
-    EXPECT_EQ(weatherNamed("ASHSTORM"), Weather::Ashstorm);
-    EXPECT_EQ(nameOf(Weather::Ashstorm), "Ashstorm");
-    EXPECT_FALSE(weatherNamed("").has_value());
+    EXPECT_EQ(Sky::weatherNamed("clear"), Sky::Weather::Clear);
+    EXPECT_EQ(Sky::weatherNamed("ASHSTORM"), Sky::Weather::Ashstorm);
+    EXPECT_EQ(nameOf(Sky::Weather::Ashstorm), "Ashstorm");
+    EXPECT_FALSE(Sky::weatherNamed("").has_value());
 
     // **A script id is the same count**, and one past the ten, or the game's "none", is none.
-    EXPECT_EQ(weatherOfScriptId(scriptIdOf(Weather::Blight)), Weather::Blight);
-    EXPECT_EQ(weatherOfScriptId(9), Weather::Blizzard);
-    EXPECT_FALSE(weatherOfScriptId(10).has_value()) << "past the ten";
-    EXPECT_FALSE(weatherOfScriptId(-1).has_value()) << "no weather arriving";
+    EXPECT_EQ(Sky::weatherOfScriptId(Sky::scriptIdOf(Sky::Weather::Blight)), Sky::Weather::Blight);
+    EXPECT_EQ(Sky::weatherOfScriptId(9), Sky::Weather::Blizzard);
+    EXPECT_FALSE(Sky::weatherOfScriptId(10).has_value()) << "past the ten";
+    EXPECT_FALSE(Sky::weatherOfScriptId(-1).has_value()) << "no weather arriving";
 }
 
 /// **The sun's cone is three degrees, and its limb is that angle's sine**, by the rule a
@@ -181,7 +180,7 @@ TEST(RtxSkylightTest, aWeatherNameIndexesTheOrderTheEngineRegistersThemIn) {
 /// within a step.
 TEST(RtxSkylightTest, theSunsShadowConeIsThreeDegreesAndItsLimbIsItsSine) {
     EXPECT_EQ(Rtx::Shaders::SUN_SHADOW_RADIUS, static_cast<float>(3.0 * 3.14159265358979 / 180.0));
-    const float limb = Rtx::Shaders::sunSource(osg::Vec3f(0.0f, 0.0f, 1.0f), osg::Vec3f(1.0f, 1.0f, 1.0f)).mLimb;
+    const float limb = Rtx::Shaders::sunSource(glm::vec3(0.0f, 0.0f, 1.0f), glm::vec3(1.0f, 1.0f, 1.0f)).mLimb;
     EXPECT_EQ(limb, std::sin(Rtx::Shaders::SUN_SHADOW_RADIUS));
     EXPECT_NEAR(limb, 0.0523360f, 1e-7f);
 }
@@ -194,18 +193,18 @@ TEST(RtxSkylightTest, theSunsShadowConeIsThreeDegreesAndItsLimbIsItsSine) {
 TEST(RtxSkylightTest, theHourHoldsAnExposureBackAndANoonDoesNot) {
     // A full sun's worth of light is the hour the bias leaves alone, and anything past it is
     // held at one: an hour is allowed to darken a frame and never to open it.
-    EXPECT_FLOAT_EQ(exposureBias(osg::Vec3f(8.0f, 8.0f, 8.0f), osg::Vec3f()), 1.0f);
-    EXPECT_FLOAT_EQ(exposureBias(osg::Vec3f(80.0f, 80.0f, 80.0f), osg::Vec3f()), 1.0f);
+    EXPECT_FLOAT_EQ(exposureBias(glm::vec3(8.0f, 8.0f, 8.0f), glm::vec3()), 1.0f);
+    EXPECT_FLOAT_EQ(exposureBias(glm::vec3(80.0f, 80.0f, 80.0f), glm::vec3()), 1.0f);
 
     // A clear midnight: no sun at all, and the weather's own night ambient, which comes to
     // 0.0168 by luminance. `(0.0168 / 8)^0.314 = 0.14428`, which is the two stops and four
     // fifths the exponent comes to.
-    EXPECT_NEAR(exposureBias(osg::Vec3f(), osg::Vec3f(0.0168f, 0.0168f, 0.0168f)), 0.14428f, 1e-4f);
+    EXPECT_NEAR(exposureBias(glm::vec3(), glm::vec3(0.0168f, 0.0168f, 0.0168f)), 0.14428f, 1e-4f);
 
     // And it only ever moves one way, so no hour is darker in the picture than a darker one.
     float darker = 0.0f;
     for (const float level : { 0.01f, 0.1f, 1.0f, 4.0f, 8.0f }) {
-        const float bias = exposureBias(osg::Vec3f(level, level, level), osg::Vec3f());
+        const float bias = exposureBias(glm::vec3(level, level, level), glm::vec3());
         EXPECT_GT(bias, darker) << "at a level of " << level;
         darker = bias;
     }
@@ -221,24 +220,24 @@ TEST(RtxSkylightTest, theHourHoldsAnExposureBackAndANoonDoesNot) {
 TEST(RtxSkylightTest, theAirTakesABodyOutAsItGoesDown) {
     // Overhead: one air mass, so the depths come through as they are. A ninth of the green
     // goes even there, which is the price a full moon at the zenith pays.
-    const osg::Vec3f zenith = airTransmittance(1.0f);
-    EXPECT_NEAR(zenith.x(), 0.9340f, 1e-4f);
-    EXPECT_NEAR(zenith.y(), 0.9073f, 1e-4f);
-    EXPECT_NEAR(zenith.z(), 0.8015f, 1e-4f);
+    const glm::vec3 zenith = airTransmittance(1.0f);
+    EXPECT_NEAR(zenith.x, 0.9340f, 1e-4f);
+    EXPECT_NEAR(zenith.y, 0.9073f, 1e-4f);
+    EXPECT_NEAR(zenith.z, 0.8015f, 1e-4f);
 
     // Thirty degrees is 1.9943 air masses, which is where a moon is most of the way to
     // itself.
-    const osg::Vec3f third = airTransmittance(0.5f);
-    EXPECT_NEAR(third.x(), 0.8727f, 1e-4f);
-    EXPECT_NEAR(third.y(), 0.8236f, 1e-4f);
-    EXPECT_NEAR(third.z(), 0.6432f, 1e-4f);
+    const glm::vec3 third = airTransmittance(0.5f);
+    EXPECT_NEAR(third.x, 0.8727f, 1e-4f);
+    EXPECT_NEAR(third.y, 0.8236f, 1e-4f);
+    EXPECT_NEAR(third.z, 0.6432f, 1e-4f);
 
     // The horizon is 37.92 of them, and blue does not survive it: three parts in ten
     // thousand against a thirteenth of the red.
-    const osg::Vec3f edge = airTransmittance(0.0f);
-    EXPECT_NEAR(edge.x(), 0.0750f, 1e-4f);
-    EXPECT_NEAR(edge.y(), 0.0250f, 1e-4f);
-    EXPECT_NEAR(edge.z(), 0.000226f, 1e-6f);
+    const glm::vec3 edge = airTransmittance(0.0f);
+    EXPECT_NEAR(edge.x, 0.0750f, 1e-4f);
+    EXPECT_NEAR(edge.y, 0.0250f, 1e-4f);
+    EXPECT_NEAR(edge.z, 0.000226f, 1e-6f);
 
     // Below the horizon there is no slant path to measure, so it holds at the horizon's own
     // rather than taking a root of a negative angle.
@@ -247,7 +246,7 @@ TEST(RtxSkylightTest, theAirTakesABodyOutAsItGoesDown) {
     // And it only ever rises, which is what keeps a body from brightening as it sets.
     float below = 0.0f;
     for (std::int32_t step = 0; step <= 64; ++step) {
-        const float carried = airTransmittance(static_cast<float>(step) / 64.0f).y();
+        const float carried = airTransmittance(static_cast<float>(step) / 64.0f).y;
         EXPECT_GT(carried, below) << "at a height of " << static_cast<float>(step) / 64.0f;
         below = carried;
     }
@@ -261,11 +260,11 @@ TEST(RtxSkylightTest, theAirTakesABodyOutAsItGoesDown) {
 /// against the second's 0.0030. A renderer that lights the ground by tracing the sky is short
 /// by the difference, which is the whole of what this makes up.
 TEST(RtxSkylightTest, aNightsSkyLightsWithMoreThanItIsDrawnWith) {
-    const auto grey = [](float value) { return osg::Vec3f(value, value, value); };
+    const auto grey = [](float value) { return glm::vec3(value, value, value); };
     // An atmosphere that shows a surface facing the sky three quarters of the zenith colour.
     constexpr float share = 0.75f;
     const auto filled = [&](float horizon, float zenith, float sheets, float ambient) {
-        return skyBudget(grey(horizon), grey(zenith), share, grey(sheets), grey(ambient)).mFill.x();
+        return skyBudget(grey(horizon), grey(zenith), share, grey(sheets), grey(ambient)).mFill.x;
     };
 
     // The gradient delivers what a uniform sky of `h / 4 + 3z / 4` would, so a horizon of
@@ -279,8 +278,8 @@ TEST(RtxSkylightTest, aNightsSkyLightsWithMoreThanItIsDrawnWith) {
 
     // The share is what weighs the two: none of the zenith is the horizon's 0.3 alone, and
     // all of it the zenith's 0.6.
-    EXPECT_NEAR(skyBudget(grey(0.3f), grey(0.6f), 0.0f, grey(0.0f), grey(0.8f)).mFill.x(), 0.5f, 1e-6f);
-    EXPECT_NEAR(skyBudget(grey(0.3f), grey(0.6f), 1.0f, grey(0.0f), grey(0.8f)).mFill.x(), 0.2f, 1e-6f);
+    EXPECT_NEAR(skyBudget(grey(0.3f), grey(0.6f), 0.0f, grey(0.0f), grey(0.8f)).mFill.x, 0.5f, 1e-6f);
+    EXPECT_NEAR(skyBudget(grey(0.3f), grey(0.6f), 1.0f, grey(0.0f), grey(0.8f)).mFill.x, 0.2f, 1e-6f);
 
     // A sky that already carries the ambient asks for nothing, and one that outruns it does
     // not ask for less than nothing.
@@ -295,17 +294,17 @@ TEST(RtxSkylightTest, aNightsSkyLightsWithMoreThanItIsDrawnWith) {
 
     // And it asks per channel: a red ambient over a grey sky fills the red alone rather than
     // lifting the whole of it.
-    const SkyBudget tinted = skyBudget(grey(0.5f), grey(0.5f), share, osg::Vec3f(), osg::Vec3f(0.9f, 0.5f, 0.1f));
-    EXPECT_NEAR(tinted.mFill.x(), 0.4f, 1e-6f);
-    EXPECT_EQ(tinted.mFill.y(), 0.0f);
-    EXPECT_EQ(tinted.mFill.z(), 0.0f);
+    const SkyBudget tinted = skyBudget(grey(0.5f), grey(0.5f), share, glm::vec3(), glm::vec3(0.9f, 0.5f, 0.1f));
+    EXPECT_NEAR(tinted.mFill.x, 0.4f, 1e-6f);
+    EXPECT_EQ(tinted.mFill.y, 0.0f);
+    EXPECT_EQ(tinted.mFill.z, 0.0f);
 
     // **And the mean beside it is the whole of what the sky delivers**, fill and all — which
     // is what a cloud deck hangs under. The sky carries 0.5 by itself, so the red channel
     // reaches the 0.9 its ambient asks for and the other two stay at what the sky is.
-    EXPECT_NEAR(tinted.mMean.x(), 0.9f, 1e-6f);
-    EXPECT_NEAR(tinted.mMean.y(), 0.5f, 1e-6f);
-    EXPECT_NEAR(tinted.mMean.z(), 0.5f, 1e-6f);
+    EXPECT_NEAR(tinted.mMean.x, 0.9f, 1e-6f);
+    EXPECT_NEAR(tinted.mMean.y, 0.5f, 1e-6f);
+    EXPECT_NEAR(tinted.mMean.z, 0.5f, 1e-6f);
 }
 
 /// The sky settles its bias out of the terms it built, not the ones it was handed.
@@ -315,16 +314,16 @@ TEST(RtxSkylightTest, aNightsSkyLightsWithMoreThanItIsDrawnWith) {
 /// the spread — so a bias taken before it would hold a sunset back as though it were a
 /// night. `theHourHoldsAnExposureBackAndANoonDoesNot` is what the curve itself is pinned by.
 TEST(RtxSkylightTest, theSkySettlesItsBiasAfterTheDuskSpreadRatherThanBefore) {
-    const osg::Vec3f recorded(0.05f, 0.05f, 0.05f);
+    const glm::vec3 recorded(0.05f, 0.05f, 0.05f);
 
     const Skylight dusk = makeSkylight(
-        SkyReading{ .mSunPosition = osg::Vec3f(0.0f, 0.0f, 1.0f),
+        SkyReading{ .mSunPosition = glm::vec3(0.0f, 0.0f, 1.0f),
             .mSunShare = 0.5f,
-            .mSunColour = osg::Vec3f(1.0f, 1.0f, 1.0f),
+            .mSunColour = glm::vec3(1.0f, 1.0f, 1.0f),
             .mAmbient = recorded }
     );
 
-    ASSERT_GT(dusk.mAmbient.x(), recorded.x()) << "the spread moved nothing, so the order decides nothing";
+    ASSERT_GT(dusk.mAmbient.x, recorded.x) << "the spread moved nothing, so the order decides nothing";
 
     // Adapted to the half-risen day's gain in full as well, which is the same factor either way.
     const float adapted = std::pow(dusk.mDaylightGain, Rtx::Shaders::EXPOSURE_ADAPTATION - 1.0f)
@@ -335,8 +334,8 @@ TEST(RtxSkylightTest, theSkySettlesItsBiasAfterTheDuskSpreadRatherThanBefore) {
 
 /// A room's `AMBI` record, as Berandas, Propylon Chamber writes it: ambient `15, 15, 15`,
 /// sunlight `10, 16, 16`, fog `15, 21, 21` at a depth of one. Red is the low byte.
-ESM::Cell::AMBIstruct makeRoom(std::uint32_t ambient, std::uint32_t sunlight, std::uint32_t fog) {
-    return ESM::Cell::AMBIstruct{ .mAmbient = ambient, .mSunlight = sunlight, .mFog = fog, .mFogDensity = 1.0f };
+RoomReading makeRoom(std::uint32_t ambient, std::uint32_t sunlight, std::uint32_t fog) {
+    return RoomReading{ .mAmbient = ambient, .mSunlight = sunlight, .mFog = fog, .mFogDensity = 1.0f };
 }
 
 /// A room is lit by its own record and by nothing else, and it has no sun in it.
@@ -362,24 +361,24 @@ ESM::Cell::AMBIstruct makeRoom(std::uint32_t ambient, std::uint32_t sunlight, st
 /// twentieth of the sum, `0.00033547` and `0.00040378`, and the water's a half, `0.0033547` and
 /// `0.0040378`.
 TEST(RtxRoomLightTest, aRoomIsLitByItsRecordAndHasNoSunInIt) {
-    const ESM::Cell::AMBIstruct chamber = makeRoom(0x000F0F0F, 0x0010100A, 0x0015150F);
+    const RoomReading chamber = makeRoom(0x000F0F0F, 0x0010100A, 0x0015150F);
     const Daylight room = makeRoomLight(chamber);
 
     // **Nothing anywhere gates a room's sun on a second field**, so a zero irradiance is the
     // whole of it: no direct term, no shadow ray, no disc drawn, and the kernel's `sunUp`
     // answers no. `Sun::mIrradiance` carries that invariant.
-    EXPECT_EQ(room.mLight.mSun.mIrradiance, osg::Vec3f(0.0f, 0.0f, 0.0f));
-    EXPECT_EQ(room.mLight.mSunAloft.mIrradiance, osg::Vec3f(0.0f, 0.0f, 0.0f)) << "and no deck over it";
+    EXPECT_EQ(room.mLight.mSun.mIrradiance, glm::vec3(0.0f, 0.0f, 0.0f));
+    EXPECT_EQ(room.mLight.mSunAloft.mIrradiance, glm::vec3(0.0f, 0.0f, 0.0f)) << "and no deck over it";
 
-    EXPECT_NEAR(room.mLight.mAmbient.x(), 0.0011305f, 1e-6f);
-    EXPECT_NEAR(room.mLight.mAmbient.y(), 0.0013217f, 1e-6f);
-    EXPECT_NEAR(room.mLight.mAmbient.z(), 0.0013217f, 1e-6f);
-    EXPECT_NEAR(room.mLight.mSurfaceAmbient.x(), 0.00023483f, 1e-7f);
-    EXPECT_NEAR(room.mLight.mSurfaceAmbient.y(), 0.00028265f, 1e-7f);
-    EXPECT_NEAR(room.mLight.mSurfaceAmbient.z(), 0.00028265f, 1e-7f) << "blue shares the green byte";
-    EXPECT_NEAR(room.mLight.mWaterAmbient.x(), 0.0033547f, 1e-6f);
-    EXPECT_NEAR(room.mLight.mWaterAmbient.y(), 0.0040378f, 1e-6f);
-    EXPECT_NEAR(room.mLight.mWaterAmbient.z(), 0.0040378f, 1e-6f);
+    EXPECT_NEAR(room.mLight.mAmbient.x, 0.0011305f, 1e-6f);
+    EXPECT_NEAR(room.mLight.mAmbient.y, 0.0013217f, 1e-6f);
+    EXPECT_NEAR(room.mLight.mAmbient.z, 0.0013217f, 1e-6f);
+    EXPECT_NEAR(room.mLight.mSurfaceAmbient.x, 0.00023483f, 1e-7f);
+    EXPECT_NEAR(room.mLight.mSurfaceAmbient.y, 0.00028265f, 1e-7f);
+    EXPECT_NEAR(room.mLight.mSurfaceAmbient.z, 0.00028265f, 1e-7f) << "blue shares the green byte";
+    EXPECT_NEAR(room.mLight.mWaterAmbient.x, 0.0033547f, 1e-6f);
+    EXPECT_NEAR(room.mLight.mWaterAmbient.y, 0.0040378f, 1e-6f);
+    EXPECT_NEAR(room.mLight.mWaterAmbient.z, 0.0040378f, 1e-6f);
 
     EXPECT_EQ(room.mSkyHorizon, decodeColour(0x0015150Fu));
     EXPECT_EQ(room.mSkyZenith, room.mSkyHorizon);
@@ -398,19 +397,16 @@ TEST(RtxRoomLightTest, aRoomIsLitByItsRecordAndHasNoSunInIt) {
     // came from the `AMBI` and not from a floor put under every interior.
     const Daylight unlit = makeRoomLight(makeRoom(0x000F0F0F, 0x00000000, 0x0015150F));
     EXPECT_EQ(unlit.mLight.mAmbient, decodeColour(0x000F0F0Fu) * 0.18f);
-    EXPECT_LT(unlit.mLight.mAmbient.x(), room.mLight.mAmbient.x()) << "and at a landing";
+    EXPECT_LT(unlit.mLight.mAmbient.x, room.mLight.mAmbient.x) << "and at a landing";
     EXPECT_EQ(unlit.mLight.mSurfaceAmbient, decodeColour(0x000F0F0Fu) * 0.035f);
-    EXPECT_LT(unlit.mLight.mSurfaceAmbient.x(), room.mLight.mSurfaceAmbient.x())
-        << "and the sunlight is worth something";
+    EXPECT_LT(unlit.mLight.mSurfaceAmbient.x, room.mLight.mSurfaceAmbient.x) << "and the sunlight is worth something";
 
     // **A cell that wrote no record is a black room**, in the game and here: its `mAmbi` is
     // the zeros the loader left, and both hosts hand those over rather than checking
     // `mHasAmbi` first.
-    ESM::Cell unwritten;
-    unwritten.mHasAmbi = false;
-    const Daylight bare = makeRoomLight(unwritten.mAmbi);
-    EXPECT_EQ(bare.mLight.mSun.mIrradiance, osg::Vec3f(0.0f, 0.0f, 0.0f));
-    EXPECT_EQ(bare.mLight.mAmbient, osg::Vec3f(0.0f, 0.0f, 0.0f));
+    const Daylight bare = makeRoomLight(RoomReading{});
+    EXPECT_EQ(bare.mLight.mSun.mIrradiance, glm::vec3(0.0f, 0.0f, 0.0f));
+    EXPECT_EQ(bare.mLight.mAmbient, glm::vec3(0.0f, 0.0f, 0.0f));
     EXPECT_FLOAT_EQ(bare.mFog.mExtinction, 0.0f);
 }
 } // namespace

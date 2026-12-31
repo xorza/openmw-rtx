@@ -19,15 +19,15 @@
 #include <osg/buffered_value>
 #include <osgViewer/Viewer>
 
+#include <components/common/text/algorithm.hpp>
+#include <components/common/text/conversion.hpp>
 #include <components/debug/debuglog.hpp>
 #include <components/files/conversion.hpp>
-#include <components/misc/pathhelpers.hpp>
-#include <components/misc/strings/algorithm.hpp>
-#include <components/misc/strings/conversion.hpp>
+#include <components/files/pathhelpers.hpp>
 
 namespace {
 osg::Shader::Type getShaderType(const std::string& templateName) {
-    std::string_view ext = Misc::getFileExtension(templateName);
+    std::string_view ext = Files::getFileExtension(templateName);
 
     if (ext == "vert") {
         return osg::Shader::VERTEX;
@@ -76,7 +76,7 @@ std::int32_t getLineNumber(
         std::size_t lineNumberStart = lineDirectivePosition + tag.size() + 1;
         std::size_t lineNumberEnd = source.find_first_not_of("0123456789", lineNumberStart);
         std::string_view lineNumberString = source.substr(lineNumberStart, lineNumberEnd - lineNumberStart);
-        lineNumber = Misc::StringUtils::toNumeric<std::int32_t>(lineNumberString, 2) + offset;
+        lineNumber = Common::toNumeric<std::int32_t>(lineNumberString, 2) + offset;
     } else {
         lineDirectivePosition = 0;
     }
@@ -132,7 +132,7 @@ bool parseIncludes(
         return false;
     }
 
-    Misc::StringUtils::replaceAll(source, "\r\n", "\n");
+    Common::replaceAll(source, "\r\n", "\n");
 
     std::size_t foundPos = 0;
     while ((foundPos = source.find("#include")) != std::string::npos) {
@@ -318,7 +318,7 @@ bool parseForeachDirective(std::string& source, const std::string& templateName,
     std::string_view list = std::string_view(source).substr(listStart, listEnd - listStart);
     std::vector<std::string> listElements;
     if (!list.empty()) {
-        Misc::StringUtils::split(list, listElements, ",");
+        Common::split(list, listElements, ",");
     }
 
     std::size_t contentStart = source.find_first_not_of("\n\r", listEnd);

@@ -11,7 +11,7 @@
 #include <components/rtx/shaders/digest.h>
 #include <components/rtxvulkan/shaders/shared/channeldigest.h>
 
-namespace Rtx {
+namespace RtxVulkan {
 class Image;
 
 /// The frame's images a read of them takes — the digest's (`DigestPass`) and what a counting device keeps
@@ -21,17 +21,19 @@ class Image;
 /// the floats, the channels first, then the words, each image at its place in that order.
 class DigestImages {
 public:
-    static constexpr std::size_t sCount = Shaders::DIGEST_IMAGES + sDenoiserImageCount;
+    static constexpr std::size_t sCount = Rtx::Shaders::DIGEST_IMAGES + Rtx::sDenoiserImageCount;
 
     /// Which of the denoiser's images hold words — fast means, shadow words and moments — which a float
     /// view cannot read, at each one's index. A slot's own and not read off the image, because the layout
     /// binds each kind apart; the constructor holds each image to it.
-    static constexpr std::array<bool, sDenoiserImageCount> sDenoiserWords = [] {
-        std::array<bool, sDenoiserImageCount> words{};
-        for (const DenoiserImage image : { DenoiserImage::AccumulateFast, DenoiserImage::SkyShadowMoments,
-                 DenoiserImage::LampShadowMoments, DenoiserImage::PaneFast, DenoiserImage::SpecularFast,
-                 DenoiserImage::SkyShadowLevel0, DenoiserImage::LampShadowLevel0, DenoiserImage::SkyShadowLevel1,
-                 DenoiserImage::LampShadowLevel1, DenoiserImage::SkyShadowLevel2, DenoiserImage::LampShadowLevel2 }) {
+    static constexpr std::array<bool, Rtx::sDenoiserImageCount> sDenoiserWords = [] {
+        std::array<bool, Rtx::sDenoiserImageCount> words{};
+        for (const Rtx::DenoiserImage image :
+            { Rtx::DenoiserImage::AccumulateFast, Rtx::DenoiserImage::SkyShadowMoments,
+                Rtx::DenoiserImage::LampShadowMoments, Rtx::DenoiserImage::PaneFast, Rtx::DenoiserImage::SpecularFast,
+                Rtx::DenoiserImage::SkyShadowLevel0, Rtx::DenoiserImage::LampShadowLevel0,
+                Rtx::DenoiserImage::SkyShadowLevel1, Rtx::DenoiserImage::LampShadowLevel1,
+                Rtx::DenoiserImage::SkyShadowLevel2, Rtx::DenoiserImage::LampShadowLevel2 }) {
             words[static_cast<std::size_t>(image)] = true;
         }
         return words;
@@ -46,7 +48,7 @@ public:
 
     static constexpr Slot slotOf(const std::size_t image) {
         const auto words = [](const std::size_t at) {
-            return at >= Shaders::DIGEST_IMAGES && sDenoiserWords[at - Shaders::DIGEST_IMAGES];
+            return at >= Rtx::Shaders::DIGEST_IMAGES && sDenoiserWords[at - Rtx::Shaders::DIGEST_IMAGES];
         };
         std::uint32_t before = 0;
         for (std::size_t other = 0; other < image; ++other) {
@@ -81,9 +83,9 @@ public:
     ///        frame lays them, for the channels `channelsInFields` names (a bit at each one's index).
     /// @param denoiser the denoiser's, all in fields, in `GENERAL` as the channels are.
     DigestImages(
-        const std::array<const Image*, Shaders::DIGEST_IMAGES>& channels,
+        const std::array<const Image*, Rtx::Shaders::DIGEST_IMAGES>& channels,
         std::uint32_t channelsInFields,
-        const std::array<const Image*, sDenoiserImageCount>& denoiser,
+        const std::array<const Image*, Rtx::sDenoiserImageCount>& denoiser,
         VkExtent2D extent
     );
 
@@ -103,4 +105,4 @@ private:
     std::uint32_t mDenoiserTaken = 0;
     VkExtent2D mExtent{};
 };
-} // namespace Rtx
+} // namespace RtxVulkan

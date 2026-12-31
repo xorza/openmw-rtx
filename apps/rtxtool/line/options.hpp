@@ -46,7 +46,7 @@ struct ToolOptions {
 
     /// The line `variables` holds, once the configuration filled it, read for `verb` into what
     /// each option means: every spelling refused here, with the option that named it, as a
-    /// `std::runtime_error` or an `Rtx::InputError`. `--frames` beside `--seconds`, `--length`
+    /// `std::runtime_error` or an `Crash::InputError`. `--frames` beside `--seconds`, `--length`
     /// beside `--speed`, and a place named beside `--views` are refused as two answers to one
     /// question.
     ToolLine read(const boost::program_options::variables_map& variables, Verb verb) const;

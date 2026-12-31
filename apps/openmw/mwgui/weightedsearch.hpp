@@ -6,14 +6,14 @@
 #include <string>
 #include <vector>
 
-#include <components/misc/strings/lower.hpp>
+#include <components/common/text/lower.hpp>
 
 namespace MWGui {
 inline std::vector<std::string> generatePatternArray(const std::string& inputString) {
     if (inputString.empty() || inputString.find_first_not_of(' ') == std::string::npos) {
         return std::vector<std::string>();
     }
-    std::string inputStringLowerCase = Misc::StringUtils::lowerCase(inputString);
+    std::string inputStringLowerCase = Common::lowerCase(inputString);
     std::istringstream stringStream(inputStringLowerCase);
     return { std::istream_iterator<std::string>(stringStream), std::istream_iterator<std::string>() };
 }
@@ -23,7 +23,7 @@ inline std::size_t weightedSearch(const std::string& corpus, const std::vector<s
         return 1;
     }
 
-    std::string corpusLowerCase = Misc::StringUtils::lowerCase(corpus);
+    std::string corpusLowerCase = Common::lowerCase(corpus);
 
     std::size_t numberOfMatches = 0;
     for (const std::string& word : patternArray) {

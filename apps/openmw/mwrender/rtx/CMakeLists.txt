@@ -13,11 +13,11 @@ openmw_add_library(
     openmw-rtx-game
     OBJECTS
     DEPENDS
+        openmw-common-language
         openmw-lib
         openmw-components
-        openmw-rtx-common
-        openmw-rtx-options
-        openmw-rtx-threads
+        openmw-rtx-base
+        openmw-upscaling
         openmw-rtx-scene
         openmw-rtx-frame
         openmw-rtx-world
@@ -29,10 +29,21 @@ openmw_add_library(
         openmw-rtx-game-content
         openmw-rtx-game-view
         openmw-rtx-game-frame
+        openmw-framing
+        openmw-vfs
+        openmw-platform
     PRIVATE_DEPENDS
+        openmw-common-time
         openmw-rtx-shaders
         openmw-rtx-preprocess
         openmw-myguirtx
+        openmw-crash-notes
+        openmw-threads
+        openmw-contentstore
+        openmw-crashcatcher
+        openmw-debug
+        openmw-files
+        openmw-loadinglistener
     SOURCES
         playedhost.cpp
         rtxrenderer.cpp

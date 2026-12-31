@@ -26,6 +26,7 @@
 #include <boost/program_options/variables_map.hpp>
 
 #include <apps/openmw/mwworld/store.hpp>
+#include <components/common/text/algorithm.hpp>
 #include <components/esm/defs.hpp>
 #include <components/esm/typetraits.hpp>
 #include <components/esm3/esmreader.hpp>
@@ -35,7 +36,6 @@
 #include <components/files/configurationmanager.hpp>
 #include <components/files/conversion.hpp>
 #include <components/loadinglistener/loadinglistener.hpp>
-#include <components/misc/strings/algorithm.hpp>
 #include <components/testing/util.hpp>
 // Every record type whole, which the type lists below detect a member of: one left incomplete would drop out of the
 // lists unseen.
@@ -138,7 +138,7 @@ protected:
 
         std::vector<std::string> contentFiles = variables["content"].as<std::vector<std::string>>();
         for (auto& contentFile : contentFiles) {
-            if (!Misc::StringUtils::ciEndsWith(contentFile, ".omwscripts")) {
+            if (!Common::ciEndsWith(contentFile, ".omwscripts")) {
                 mContentFiles.push_back(collections.getPath(contentFile));
             }
         }

@@ -8,7 +8,7 @@
 #include <string_view>
 #include <vector>
 
-namespace Rtx {
+namespace RtxVulkan {
 /// Where a pipeline came from, as the driver's creation feedback says.
 enum class PipelineSource : std::uint8_t {
     /// Compiled, past the pipeline cache.
@@ -96,4 +96,4 @@ std::string describePipelines(const PipelineSummary& summary);
 
 /// The warning a summary's spills are logged as, empty where none spills.
 std::string describeSpills(const PipelineSummary& summary);
-} // namespace Rtx
+} // namespace RtxVulkan

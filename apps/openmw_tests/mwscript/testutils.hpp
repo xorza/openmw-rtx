@@ -7,6 +7,7 @@
 #include <utility>
 #include <vector>
 
+#include <components/common/text/algorithm.hpp>
 #include <components/compiler/context.hpp>
 #include <components/compiler/errorhandler.hpp>
 #include <components/compiler/exception.hpp>
@@ -19,7 +20,6 @@
 #include <components/interpreter/installopcodes.hpp>
 #include <components/interpreter/interpreter.hpp>
 #include <components/interpreter/opcodes.hpp>
-#include <components/misc/strings/algorithm.hpp>
 
 namespace MWScriptTesting {
 class TestCompilerContext : public Compiler::Context {

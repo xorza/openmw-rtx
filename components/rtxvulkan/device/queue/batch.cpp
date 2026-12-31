@@ -8,7 +8,7 @@
 #include <utility>
 #include <vector>
 
-#include <components/rtx/common/align.hpp>
+#include <components/common/bytes/align.hpp>
 #include <components/rtxvulkan/device/bringup/result.hpp>
 #include <components/rtxvulkan/device/lifetime/timeline.hpp>
 #include <components/rtxvulkan/device/memory/imageuse.hpp>
@@ -17,7 +17,7 @@
 #include "commands.hpp"
 #include "stagingring.hpp"
 
-namespace Rtx {
+namespace RtxVulkan {
 Batch::Batch(CommandPool& pool)
     : mPool(pool)
     , mHold(pool.takeHold()) {}
@@ -66,9 +66,9 @@ StagingRun Batch::stage(std::span<const std::byte> bytes, const StagedFor staged
 }
 
 StagingLend Batch::reserve(const VkDeviceSize bytes, const StagedFor staged) {
-    DeviceTraffic& traffic = mPool.getTraffic();
+    Rtx::DeviceTraffic& traffic = mPool.getTraffic();
     (staged == StagedFor::Buffer ? traffic.mBufferBytes : traffic.mImageBytes) += bytes;
-    VkDeviceSize at = alignUp(mFilled, sStagingAlignment);
+    VkDeviceSize at = Common::alignUp(mFilled, sStagingAlignment);
 
     std::vector<std::size_t>& blocks = mPool.holdAt(mHold).mBlocks;
     if (blocks.empty() || at + bytes > mPool.getStaging().at(blocks.back()).getSize()) {
@@ -232,4 +232,4 @@ void uploadImage(Batch& batch, Image& image, std::span<const std::byte> bytes, s
     image.transition(commands, Use::sCopyWrite, Use::sTextureSample);
 }
 
-} // namespace Rtx
+} // namespace RtxVulkan

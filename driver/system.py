@@ -12,6 +12,8 @@ from collections.abc import Iterator
 from pathlib import Path
 from typing import IO, NoReturn
 
+from driver import renames
+
 ROOT = Path(__file__).resolve().parents[1]
 # Everything the driver writes, in one ignored folder: the build directories, the pinned tools and the dependency
 # set (`deps`), and the release archives (`dist`).
@@ -251,11 +253,12 @@ def fetch_upstream(root: Path = ROOT, url: str = UPSTREAM_URL) -> None:
 
 
 def files_upstream_lacks(root: Path = ROOT) -> frozenset[str]:
-    """The working tree's files that `UPSTREAM`'s tree lacks at its merge base with `HEAD`, from the root,
-    `/`-separated, the vendored `extern/` aside."""
+    """The working tree's files that `UPSTREAM`'s tree lacks at its merge base with `HEAD`, by any name
+    (`renames`), from the root, `/`-separated, the vendored `extern/` aside."""
     base = output(["git", "-C", root, "merge-base", "HEAD", UPSTREAM]).strip()
     upstream = set(output(["git", "-C", root, "ls-tree", "-r", "-z", "--name-only", base]).split("\0"))
-    return frozenset(name for name in working_tree_files(":(exclude)extern/", root=root) if name not in upstream)
+    return frozenset(name for name in working_tree_files(":(exclude)extern/", root=root)
+                     if renames.was(name) not in upstream)
 
 
 @functools.cache

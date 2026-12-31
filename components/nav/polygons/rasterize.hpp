@@ -22,14 +22,14 @@
 #include <cstdint>
 #include <span>
 
-#include <osg/Vec3f>
+#include <glm/vec3.hpp>
 
 namespace Nav {
 class SolidBuilder;
 
 /// Triangles from the field's own origin, the second axis up.
 struct TriangleView {
-    std::span<const osg::Vec3f> mCorners;
+    std::span<const glm::vec3> mCorners;
 
     /// Three a triangle.
     std::span<const std::int32_t> mIndices;
@@ -49,7 +49,7 @@ struct TriangleView {
 
 /// Makes nought the area of each triangle steeper than `slopeMost` degrees.
 void clearSteep(
-    std::span<const osg::Vec3f> corners,
+    std::span<const glm::vec3> corners,
     std::span<const std::int32_t> indices,
     float slopeMost,
     std::span<std::uint8_t> areas

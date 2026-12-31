@@ -4,13 +4,13 @@
 #include <gtest/gtest.h>
 
 #include <apps/components_tests/settings/registry.hpp>
-#include <components/debug/debugging.hpp>
+#include <components/startup/logging.hpp>
 #include <components/testing/util.hpp>
 
 // An exception here ends the process, which is what this function means.
 // NOLINTNEXTLINE(bugprone-exception-escape)
 int main(std::int32_t argc, char** argv) {
-    Log::sMinDebugLevel = Debug::getDebugLevel();
+    Log::sMinDebugLevel = Startup::getDebugLevel();
 
     Settings::standShippedSettings();
 

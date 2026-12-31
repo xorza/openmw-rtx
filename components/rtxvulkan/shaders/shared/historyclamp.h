@@ -1,10 +1,10 @@
 #ifndef OPENMW_COMPONENTS_RTXVULKAN_SHADERS_SHARED_HISTORYCLAMP_H
 #define OPENMW_COMPONENTS_RTXVULKAN_SHADERS_SHARED_HISTORYCLAMP_H
 
-#include <components/rtx/shaders/hosttypes.h>
 #include <components/rtx/shaders/portable.h>
 #include <components/rtx/shaders/storageformat.h>
 
+#include "hosttypes.h"
 #include "temporallayer.h"
 
 // What the glossy and the pane filters' anti-lag needs: `historyclamp.comp`, which says the shape of
@@ -20,7 +20,7 @@
 #define HISTORY_CLAMP_FAST STORAGE_R32UI
 
 #ifdef RTX_HOST
-namespace Rtx::Shaders {
+namespace RtxVulkan::Shaders {
 #endif
 
 /// Where `historyclamp.comp` binds what it reads and writes in set 0, and how many there are.

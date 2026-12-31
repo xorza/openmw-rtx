@@ -10,11 +10,12 @@
 
 #include <gtest/gtest.h>
 
-#include <osg/Vec3d>
+#include <glm/vec3.hpp>
 #include <volk.h>
 #include <vulkan/vulkan_core.h>
 
 #include <apps/components_tests/rtxvulkan/support/device/harness.hpp>
+#include <components/common/math/math.hpp>
 #include <components/rtx/image/texturedata.hpp>
 #include <components/rtx/shaders/brdf.h>
 #include <components/rtxvulkan/device/device.hpp>
@@ -27,7 +28,7 @@
 #include <components/rtxvulkan/texture/texturearrival.hpp>
 #include <components/rtxvulkan/texture/texturepasses.hpp>
 
-namespace Rtx {
+namespace RtxVulkan {
 namespace {
 /// A map to measure the spread of: its texels, four bytes each unless `mFormat` says
 /// otherwise.
@@ -70,7 +71,7 @@ struct RtxNormalSpreadPassTest : Testing::DeviceTest {
                     .mHeight = down,
                     .mFormat = VK_FORMAT_R8_UNORM,
                     .mUsage = VK_IMAGE_USAGE_STORAGE_BIT | VK_IMAGE_USAGE_SAMPLED_BIT | VK_IMAGE_USAGE_TRANSFER_SRC_BIT,
-                    .mMipLevels = levelsTo1x1(across, down) },
+                    .mMipLevels = Rtx::levelsTo1x1(across, down) },
                 "normal spread test spread"
             );
             const Image& image = images.emplace_back(
@@ -130,22 +131,22 @@ struct RtxNormalSpreadPassTest : Testing::DeviceTest {
 };
 
 /// A texel's normal as the trace decodes it, `2 rgb / 255 - 1`, made unit.
-osg::Vec3d decoded(std::span<const std::uint8_t> texels, std::size_t at) {
-    osg::Vec3d normal;
+glm::dvec3 decoded(std::span<const std::uint8_t> texels, std::size_t at) {
+    glm::dvec3 normal;
     for (std::size_t axis = 0; axis < 3; ++axis) {
         normal[static_cast<std::int32_t>(axis)] = 2.0 * texels[at * 4 + axis] / 255.0 - 1.0;
     }
-    normal.normalize();
+    Common::normalizeInPlace(normal);
     return normal;
 }
 
 /// What four vectors each `loss` short of unit lose between them: the mean of their own and
 /// the variance of the four, `Σ |mᵢ - mⱼ|² / 16` over the six pairs.
-double lossOf(const osg::Vec3d (&vectors)[4], const double (&losses)[4]) {
+double lossOf(const glm::dvec3 (&vectors)[4], const double (&losses)[4]) {
     double apart = 0.0;
     for (std::int32_t one = 0; one < 4; ++one) {
         for (std::int32_t other = one + 1; other < 4; ++other) {
-            apart += (vectors[one] - vectors[other]).length2();
+            apart += Common::length2(vectors[one] - vectors[other]);
         }
     }
     return (losses[0] + losses[1] + losses[2] + losses[3]) / 4.0 + apart / 16.0;
@@ -153,7 +154,7 @@ double lossOf(const osg::Vec3d (&vectors)[4], const double (&losses)[4]) {
 
 /// A lost roughness as the byte it is stored in.
 std::int32_t byteOf(double loss) {
-    const float roughness = Shaders::slopeRoughness(Shaders::normalSpreadSlopes(static_cast<float>(loss)));
+    const float roughness = Rtx::Shaders::slopeRoughness(Rtx::Shaders::normalSpreadSlopes(static_cast<float>(loss)));
     return static_cast<std::int32_t>(std::lround(roughness * 255.0f));
 }
 
@@ -193,12 +194,12 @@ TEST_F(RtxNormalSpreadPassTest, eachLevelLosesWhatItsNormalsDisagreeBy) {
     ASSERT_EQ(spread[1].size(), 1u);
 
     // The host's numbers, from the same bytes: each quarter's mean and loss, then the four's.
-    osg::Vec3d quarterMeans[4];
+    glm::dvec3 quarterMeans[4];
     double quarterLosses[4];
     for (std::size_t quarter = 0; quarter < 4; ++quarter) {
         const std::size_t x = 2 * (quarter % 2);
         const std::size_t y = 2 * (quarter / 2);
-        osg::Vec3d normals[4];
+        glm::dvec3 normals[4];
         for (std::size_t at = 0; at < 4; ++at) {
             normals[at] = decoded(texels, (y + at / 2) * 4 + x + at % 2);
         }
@@ -222,7 +223,7 @@ TEST_F(RtxNormalSpreadPassTest, eachLevelLosesWhatItsNormalsDisagreeBy) {
     for (const std::uint8_t* texel : { flat, flat, right }) {
         line.insert(line.end(), texel, texel + 4);
     }
-    const double third = 2.0 * (decoded(line, 0) - decoded(line, 2)).length2() / 9.0;
+    const double third = 2.0 * Common::length2(decoded(line, 0) - decoded(line, 2)) / 9.0;
     EXPECT_NEAR(third, 0.1289, 1e-4);
     const std::vector<std::vector<std::uint8_t>> spreadLine = spreadOf(line, 3, 1);
     ASSERT_EQ(spreadLine.size(), 1u);
@@ -284,4 +285,4 @@ TEST_F(RtxNormalSpreadPassTest, aTexelThatPointsNowhereStandsInAsTheFlatNormal) 
     EXPECT_EQ(std::int32_t{ spread[0][0] }, 0) << "four that agree lost something";
 }
 } // namespace
-} // namespace Rtx
+} // namespace RtxVulkan

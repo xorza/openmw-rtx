@@ -14,7 +14,7 @@
 
 #include "digestimages.hpp"
 
-namespace Rtx {
+namespace RtxVulkan {
 class Device;
 class GpuTimer;
 
@@ -24,7 +24,7 @@ class GpuTimer;
 class DigestPass {
 public:
     /// What `record` copies into its buffer, which is what that buffer has to have room for.
-    static constexpr VkDeviceSize sBytes = sizeof(std::uint32_t) * DigestImages::sCount * Shaders::DIGEST_LANES;
+    static constexpr VkDeviceSize sBytes = sizeof(std::uint32_t) * DigestImages::sCount * Rtx::Shaders::DIGEST_LANES;
 
     explicit DigestPass(const Device& device);
 
@@ -42,7 +42,7 @@ public:
 
     /// The words `record` copied into `lanes`, into `into`: the channels', and the denoiser's
     /// where `into.mDenoiserTaken` says it took them.
-    static void unpack(const Buffer& lanes, FrameDigest& into);
+    static void unpack(const Buffer& lanes, Rtx::FrameDigest& into);
 
 private:
     /// Where image `image` of the frame's words lie in the lanes, counted in images.
@@ -62,4 +62,4 @@ private:
     Image mNoFloats;
     Image mNoWords;
 };
-} // namespace Rtx
+} // namespace RtxVulkan

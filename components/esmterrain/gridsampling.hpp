@@ -8,7 +8,7 @@
 #include <string>
 #include <utility>
 
-#include <components/misc/mathutil.hpp>
+#include <components/common/math/mathutil.hpp>
 
 namespace ESMTerrain {
 inline std::pair<std::size_t, std::size_t> toCellAndLocal(std::size_t begin, std::size_t global, std::size_t cellSize) {
@@ -62,7 +62,7 @@ void sampleCellGridSimple(
     F&& f
 ) {
     assert(cellSize > 1);
-    assert(Misc::isPowerOfTwo(cellSize - 1));
+    assert(Common::isPowerOfTwo(cellSize - 1));
     assert(sampleSize != 0);
 
     sampleGrid(
@@ -84,15 +84,15 @@ void sampleCellGrid(
     std::size_t distance,
     F&& f
 ) {
-    if (cellSize < 2 || !Misc::isPowerOfTwo(cellSize - 1)) {
+    if (cellSize < 2 || !Common::isPowerOfTwo(cellSize - 1)) {
         throw std::invalid_argument("Invalid cell size for cell grid sampling: " + std::to_string(cellSize));
     }
 
-    if (sampleSize == 0 || !Misc::isPowerOfTwo(sampleSize)) {
+    if (sampleSize == 0 || !Common::isPowerOfTwo(sampleSize)) {
         throw std::invalid_argument("Invalid sample size for cell grid sampling: " + std::to_string(sampleSize));
     }
 
-    if (distance < 2 || !Misc::isPowerOfTwo(distance - 1)) {
+    if (distance < 2 || !Common::isPowerOfTwo(distance - 1)) {
         throw std::invalid_argument("Invalid count for cell grid sampling: " + std::to_string(distance));
     }
 

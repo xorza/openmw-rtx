@@ -8,7 +8,7 @@
 #include <components/rtxvulkan/pipeline/computepipeline.hpp>
 #include <components/rtxvulkan/shaders/shared/mipchain.h>
 
-namespace Rtx {
+namespace RtxVulkan {
 class Device;
 class Image;
 
@@ -42,4 +42,4 @@ private:
     /// and clears nothing.
     Buffer mCounters;
 };
-} // namespace Rtx
+} // namespace RtxVulkan

@@ -3,7 +3,7 @@
 #include <cstddef>
 #include <cstdint>
 
-#include <components/misc/mathutil.hpp>
+#include <components/common/math/mathutil.hpp>
 #include <components/settings/values.hpp>
 #include <components/shader/shadermanager.hpp>
 
@@ -152,8 +152,8 @@ osg::ref_ptr<osg::Texture2D> LuminanceCalculator::getLuminanceTexture(std::size_
 void LuminanceCalculator::dirty(std::int32_t w, std::int32_t h) {
     constexpr std::int32_t minSize = 64;
 
-    mWidth = std::max(minSize, Misc::nextPowerOfTwo(w) / 2);
-    mHeight = std::max(minSize, Misc::nextPowerOfTwo(h) / 2);
+    mWidth = std::max(minSize, Common::nextPowerOfTwo(w) / 2);
+    mHeight = std::max(minSize, Common::nextPowerOfTwo(h) / 2);
 
     mScale = osg::Vec2f(
         static_cast<float>(w) / static_cast<float>(mWidth), static_cast<float>(h) / static_cast<float>(mHeight)

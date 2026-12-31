@@ -9,7 +9,7 @@
 #include <osgParticle/Particle>
 #include <osgParticle/range>
 
-#include <components/misc/rng.hpp>
+#include <components/common/random/rng.hpp>
 #include <components/nifosg/particle.hpp>
 
 namespace {
@@ -35,14 +35,14 @@ TEST(NifOsgBoxPlacerTest, placesByTheEnginesGeneratorAlone) {
     const osg::ref_ptr<NifOsg::BoxPlacer> placer = makeBox();
 
     // The three draws the placer makes, taken by hand: centre plus each range's minimum and its span's share.
-    Misc::Rng::init(7);
-    const float u = Misc::Rng::rollClosedProbability();
-    const float v = Misc::Rng::rollClosedProbability();
-    const float w = Misc::Rng::rollClosedProbability();
+    Common::Rng::init(7);
+    const float u = Common::Rng::rollClosedProbability();
+    const float v = Common::Rng::rollClosedProbability();
+    const float w = Common::Rng::rollClosedProbability();
     const osg::Vec3f expected(100.f + (-1.f + 2.f * u), 0.f + 2.f * v, 10.f + 10.f * w);
 
     // The same C library stream twice, on purpose: a draw the placer took shows as the next number moved.
-    Misc::Rng::init(7);
+    Common::Rng::init(7);
     std::srand(3); // NOLINT(bugprone-random-generator-seed)
     const std::int32_t untouched = std::rand(); // NOLINT(cert-msc50-cpp): the stream the placer must leave alone
     std::srand(3); // NOLINT(bugprone-random-generator-seed)
@@ -50,14 +50,14 @@ TEST(NifOsgBoxPlacerTest, placesByTheEnginesGeneratorAlone) {
     EXPECT_EQ(std::rand(), untouched) << "the placer drew from the C library's generator"; // NOLINT(cert-msc50-cpp)
 
     // The C library's stream drawn from between: the same place.
-    Misc::Rng::init(7);
+    Common::Rng::init(7);
     for (std::int32_t draw = 0; draw < 5; ++draw) {
         std::rand(); // NOLINT(cert-msc50-cpp)
     }
     EXPECT_EQ(placeOne(*placer), expected);
 
     // Another seed of the engine's generator places elsewhere.
-    Misc::Rng::init(8);
+    Common::Rng::init(8);
     EXPECT_NE(placeOne(*placer), expected);
 }
 
@@ -73,9 +73,9 @@ TEST(NifOsgBoxPlacerTest, aCopyIsTheSamePlacer) {
     EXPECT_EQ(copy->getXRange().maximum, 1.f);
     EXPECT_EQ(copy->getZRange().maximum, 20.f);
 
-    Misc::Rng::init(7);
+    Common::Rng::init(7);
     const osg::Vec3f original = placeOne(*placer);
-    Misc::Rng::init(7);
+    Common::Rng::init(7);
     EXPECT_EQ(placeOne(*copy), original);
 }
 } // namespace

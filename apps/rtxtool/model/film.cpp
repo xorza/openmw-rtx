@@ -13,14 +13,15 @@
 #include <utility>
 #include <vector>
 
+#include <glm/geometric.hpp>
+#include <glm/vec3.hpp>
 #include <osg/Math>
-#include <osg/Vec3f>
 
 #include <components/crashcatcher/crash.hpp>
 #include <components/files/conversion.hpp>
 #include <components/platform/folder.hpp>
 #include <components/platform/process.hpp>
-#include <components/rtx/world/weather.hpp>
+#include <components/sky/weather.hpp>
 
 #include "benchrun.hpp"
 #include "benchspec.hpp"
@@ -99,7 +100,7 @@ namespace {
 constexpr std::string_view sFixedFrames
     = "the holds, the stills, what stands on the spot, the keys' own seconds and each take's first frame";
 
-osg::Vec3f rotationOf(const FilmKey& key) {
+glm::vec3 rotationOf(const FilmKey& key) {
     return key.mPlace.mStand.getRotation();
 }
 
@@ -119,7 +120,7 @@ std::optional<FilmCut> cutBetween(const FilmKey& before, const FilmKey& key, flo
         return FilmCut::Interior;
     }
 
-    jump = static_cast<float>((key.getEye() - before.getEye()).length());
+    jump = static_cast<float>(glm::length(key.getEye() - before.getEye()));
     if (jump > cutDistance) {
         return FilmCut::Distance;
     }
@@ -132,10 +133,10 @@ std::optional<FilmCut> cutBetween(const FilmKey& before, const FilmKey& key, flo
 FilmSegment sketchSegment(const FilmKey& from, const FilmKey& to, std::size_t index, const FilmPacing& pacing) {
     FilmSegment segment{ .mTo = index };
 
-    const osg::Vec3f turnFrom = rotationOf(from);
-    const osg::Vec3f turnTo = rotationOf(to);
-    const float yaw = std::abs(shortestTurn(turnFrom.z(), turnTo.z()));
-    const float pitch = std::abs(turnTo.x() - turnFrom.x());
+    const glm::vec3 turnFrom = rotationOf(from);
+    const glm::vec3 turnTo = rotationOf(to);
+    const float yaw = std::abs(shortestTurn(turnFrom.z, turnTo.z));
+    const float pitch = std::abs(turnTo.x - turnFrom.x);
 
     segment.mTurnDegrees = osg::RadiansToDegrees(std::max(yaw, pitch));
     segment.mHours = hoursForward(from.getHour(), to.getHour());
@@ -430,16 +431,16 @@ std::string describeHourAt(const FilmPlan& plan, const std::uint32_t frame, cons
 std::string weatherAt(const FilmPlan& plan, const std::uint32_t frame, const FilmKey& key) {
     const SkyRun run = skyRunOf(plan.mPacing, 0);
     if (run.mWeathers.empty()) {
-        return std::string(Rtx::nameOf(key.getWeather()));
+        return std::string(Sky::nameOf(key.getWeather()));
     }
 
     TrackPose sky;
     run.turnAt(frame, sky);
     if (sky.mNextWeather == sky.mWeather) {
-        return std::string(Rtx::nameOf(sky.mWeather));
+        return std::string(Sky::nameOf(sky.mWeather));
     }
 
-    return std::format("{} → {}", Rtx::nameOf(sky.mWeather), Rtx::nameOf(sky.mNextWeather));
+    return std::format("{} → {}", Sky::nameOf(sky.mWeather), Sky::nameOf(sky.mNextWeather));
 }
 
 std::string_view describeCut(const FilmCut cut) {
@@ -483,7 +484,7 @@ std::string describeChange(
         case FilmPace::Clock:
             return std::format("{:.2f} hours of clock", segment.mHours);
         case FilmPace::Weather:
-            return std::format("the sky crossing into {}", Rtx::nameOf(to.getWeather()));
+            return std::format("the sky crossing into {}", Sky::nameOf(to.getWeather()));
         case FilmPace::Still:
             return "nothing changes";
     }
@@ -789,8 +790,8 @@ std::string describePlan(const FilmPlan& plan) {
     }
     if (!pacing.mTurn.empty()) {
         std::string names;
-        for (const Rtx::Weather weather : pacing.mTurn) {
-            names += std::format("{}{}", names.empty() ? "" : ", ", Rtx::nameOf(weather));
+        for (const Sky::Weather weather : pacing.mTurn) {
+            names += std::format("{}{}", names.empty() ? "" : ", ", Sky::nameOf(weather));
         }
         text += std::format(
             "the weather through {} and round again, each standing {:.1f} s and crossing in {:.1f} s\n", names,

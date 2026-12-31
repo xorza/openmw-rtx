@@ -17,9 +17,9 @@
 #include <sys/prctl.h>
 #include <unistd.h>
 
+#include <components/crashcatcher/notes/crashnote.hpp>
 #include <components/platform/wholefile.hpp>
 
-#include "crashnote.hpp"
 #include "crashpadclientsystem.hpp"
 
 namespace Crash::Client {

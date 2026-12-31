@@ -1,88 +1,33 @@
 # The crash catcher: Crashpad's client in the game, and its handler as the same executable started with
-# `--crash-monitor`, one file to ship, as Chromium does it. Part of `openmw-components`, whose folders
-# report through it and which it reads in turn.
+# `--crash-monitor`, one file to ship, as Chromium does it.
 
-target_sources(
-    openmw-components
-    PRIVATE
-        crashanswering.cpp
-        crashhangwatch.cpp
-        crashmonitorarguments.cpp
-        crashmonitorlog.cpp
-        crashmonitorrequests.cpp
-        crashpackage.cpp
-        crashpage.cpp
-        crashsessionend.cpp
-        crashsummary.cpp
-    PUBLIC
-        FILE_SET HEADERS
-            FILES
-                crash.hpp
-                crashanswering.hpp
-                crashhangwatch.hpp
-                crashimagelinux.hpp
-                crashinstall.hpp
-                crashmonitorarguments.hpp
-                crashmonitorlog.hpp
-                crashmonitorrequests.hpp
-                crashpackage.hpp
-                crashpadclientsystem.hpp
-                crashpadmonitorsystem.hpp
-                crashpadsummarysource.hpp
-                crashpage.hpp
-                crashsessionend.hpp
-                crashsummary.hpp
-                crashuncaught.hpp
-)
-
-# **The crash notes on their own**, a leaf the build's own tools link too: an error the renderer throws
-# carries the thread's note (`Rtx::withNote`), and a tool that throws one links nothing else of this.
-add_library(openmw-crash-notes STATIC crashnote.cpp)
-target_sources(
-    openmw-crash-notes
-    PUBLIC
-        FILE_SET HEADERS
-            BASE_DIRS
-                "${PROJECT_SOURCE_DIR}"
-            FILES
-                crashnote.hpp
-)
-target_link_libraries(openmw-crash-notes PUBLIC openmw-platform-io)
-target_link_libraries(openmw-components PUBLIC openmw-crash-notes)
+add_subdirectory(notes)
 
 # The image the monitor reads, which Linux keeps for it and Windows has no need of.
-if(LINUX)
-    target_sources(openmw-components PRIVATE crashimagelinux.cpp)
-else()
-    target_sources(openmw-components PRIVATE crashimagenone.cpp)
-endif()
-
-target_sources(
-    openmw-components
-    PRIVATE
-        crashpadclient.cpp
-        crashpadmonitor.cpp
-        crashpadsummarysource.cpp
-)
 if(WIN32)
-    target_sources(
-        openmw-components
-        PRIVATE
-            crashpadclientwin32.cpp
-            crashpadmonitorwin32.cpp
+    set(system_sources
+        crashimagenone.cpp
+        crashpadclientwin32.cpp
+        crashpadmonitorwin32.cpp
     )
 else()
-    target_sources(
-        openmw-components
-        PRIVATE
-            crashpadclientposix.cpp
-            crashpadmonitorposix.cpp
+    set(system_sources
+        crashimagelinux.cpp
+        crashpadclientposix.cpp
+        crashpadmonitorposix.cpp
     )
 endif()
-
-target_link_libraries(
-    openmw-components
-    PUBLIC
+openmw_add_library(
+    openmw-crashcatcher
+    DEPENDS
+        openmw-common-language
+        openmw-crash-notes
+        openmw-debug
+        openmw-platform
+    PRIVATE_DEPENDS
+        openmw-common-bytes
+        openmw-files
+    LINKS
         crashpad_client
         crashpad_handler_lib
         crashpad_minidump
@@ -90,8 +35,41 @@ target_link_libraries(
         crashpad_tools
         crashpad_util
         mini_chromium
+        $<$<CXX_COMPILER_ID:MSVC>:crashpad_getopt>
+    PRIVATE_LINKS
+        SDL3::SDL3
+    SOURCES
+        crashanswering.cpp
+        crashhangwatch.cpp
+        crashmonitorarguments.cpp
+        crashmonitorlog.cpp
+        crashmonitorrequests.cpp
+        crashpackage.cpp
+        crashpadclient.cpp
+        crashpadmonitor.cpp
+        crashpadsummarysource.cpp
+        crashpage.cpp
+        crashsessionend.cpp
+        crashsummary.cpp
+        ${system_sources}
+    HEADERS
+        crash.hpp
+        crashanswering.hpp
+        crashhangwatch.hpp
+        crashimagelinux.hpp
+        crashinstall.hpp
+        crashmonitorarguments.hpp
+        crashmonitorlog.hpp
+        crashmonitorrequests.hpp
+        crashpackage.hpp
+        crashpadclientsystem.hpp
+        crashpadmonitorsystem.hpp
+        crashpadsummarysource.hpp
+        crashpage.hpp
+        crashsessionend.hpp
+        crashsummary.hpp
+        crashuncaught.hpp
 )
-target_link_libraries(openmw-components PUBLIC $<$<CXX_COMPILER_ID:MSVC>:crashpad_getopt>)
 
 # What Crashpad defines for its own directory and its headers read: the files that include them see
 # what its library was built with. On the library's own folder, where source properties are read.
@@ -105,7 +83,7 @@ set_property(
         crashpadmonitorposix.cpp
         crashpadmonitorwin32.cpp
         TARGET_DIRECTORY
-        openmw-components
+        openmw-crashcatcher
     APPEND
     PROPERTY
         COMPILE_DEFINITIONS
@@ -125,7 +103,7 @@ if(WIN32)
             RUNTIME_OUTPUT_DIRECTORY
                 "${CMAKE_RUNTIME_OUTPUT_DIRECTORY}"
     )
-    add_dependencies(openmw-components crashpad_wer)
+    add_dependencies(openmw-crashcatcher crashpad_wer)
     # Installed here, at the executables' destination and without its import library: no
     # program links the module, so the runtime dependency set never sees it, and Crashpad's own
     # rule sits under `extern/`, whose `EXCLUDE_FROM_ALL` keeps its install script out of the
@@ -135,7 +113,7 @@ if(WIN32)
         SOURCE
             crashpadclientwin32.cpp
             TARGET_DIRECTORY
-            openmw-components
+            openmw-crashcatcher
         APPEND
         PROPERTY
             COMPILE_DEFINITIONS
@@ -148,7 +126,7 @@ if(LINUX)
     # to it, in `GetCrashpadInfo`, is a store through a pointer *to* volatile, which GCC removes,
     # and a note nothing references stays in the archive: the annotations and every setting on
     # `CrashpadInfo`, the gathered heap among them, went unread. Asked for by name, it links.
-    target_link_options(openmw-components INTERFACE "LINKER:--undefined=CRASHPAD_NOTE_REFERENCE")
+    target_link_options(openmw-crashcatcher INTERFACE "LINKER:--undefined=CRASHPAD_NOTE_REFERENCE")
 
     # **Every thread its own alternate signal stack**, so a stack overflow on a worker is a
     # report and not a second fault inside the handler. Crashpad's wrapper of `pthread_create`
@@ -165,5 +143,5 @@ if(LINUX)
                 OFF
     )
     target_compile_options(openmw-crashpad-threads PRIVATE -w)
-    target_link_libraries(openmw-components PUBLIC $<TARGET_OBJECTS:openmw-crashpad-threads>)
+    target_link_libraries(openmw-crashcatcher PUBLIC $<TARGET_OBJECTS:openmw-crashpad-threads>)
 endif()

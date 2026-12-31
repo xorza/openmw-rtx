@@ -12,21 +12,22 @@
 
 #include <gtest/gtest.h>
 
+#include <glm/vec3.hpp>
 #include <osg/GL>
 #include <osg/Image>
 #include <osg/Texture> // IWYU pragma: keep: the S3TC and BPTC formats, which Windows's gl.h lacks
-#include <osg/Vec3f>
 #include <osg/observer_ptr>
 #include <osg/ref_ptr>
 
 #include <apps/components_tests/rtx/support/doubledcard.hpp>
 #include <apps/components_tests/rtx/support/pooledchain.hpp>
+#include <components/common/bytes/bytebuffer.hpp>
+#include <components/common/containers/bufferpool.hpp>
 #include <components/contentstore/key.hpp>
 #include <components/contentstore/store.hpp>
-#include <components/misc/bytebuffer.hpp>
+#include <components/pixels/textureformat.hpp>
 #include <components/resource/cachebudget.hpp>
 #include <components/resource/memoryarbiter.hpp>
-#include <components/rtx/containers/bufferpool.hpp>
 #include <components/rtx/image/alphaimage.hpp>
 #include <components/rtx/image/chainbuild.hpp>
 #include <components/rtx/image/madelayout.hpp>
@@ -34,7 +35,6 @@
 #include <components/rtx/image/texels.hpp>
 #include <components/rtx/image/texturedata.hpp>
 #include <components/rtx/image/textureencoding.hpp>
-#include <components/rtx/image/textureformat.hpp>
 #include <components/rtx/preprocess/contentpreprocessor.hpp>
 #include <components/rtx/preprocess/passkit/contentpass.hpp>
 #include <components/rtx/preprocess/passkit/contentstats.hpp>
@@ -59,7 +59,7 @@ const std::array<std::uint8_t, 16> sPaint{ 255, 0, 0, 255, 0, 255, 0, 128, 0, 0,
 
 /// The shape pass asked with no normals: the fold alone.
 FoldedShape foldCard(ContentPreprocessor& content, std::vector<std::uint32_t>& kept) {
-    std::vector<osg::Vec3f> normals;
+    std::vector<glm::vec3> normals;
     std::vector<std::uint32_t> sources;
     ShapePass::Output output{ .mKept = kept, .mNormals = normals, .mSources = sources };
     content.shape(
@@ -229,62 +229,64 @@ TEST(RtxContentPreprocessorTest, aShapeIsFoundAgainThroughTheStore) {
 /// index at thirty-two bits.
 TEST(RtxContentCodecTest, aShapeIsReadBackAsItWentAndNothingElseIsAShape) {
     std::vector<std::uint32_t> kept{ 0, 1, 2, 2, 1, 3 };
-    std::vector<osg::Vec3f> normals{ osg::Vec3f(0, 0, 1), osg::Vec3f(0, 1, 0), osg::Vec3f(1, 0, 0),
-        osg::Vec3f(0.5f, 0.25f, -1) };
+    std::vector<glm::vec3> normals{ glm::vec3(0, 0, 1), glm::vec3(0, 1, 0), glm::vec3(1, 0, 0),
+        glm::vec3(0.5f, 0.25f, -1) };
     std::vector<std::uint32_t> sources{ 2 };
     const ShapePass::Output written{ .mKept = kept,
         .mNormals = normals,
         .mSources = sources,
         .mShape = FoldedShape{ .mSheet = false, .mFolded = true, .mPocketed = true } };
-    Misc::ByteBuffer payload;
-    ContentCodec<ShapePass::Output>::encode(written, payload);
+    ByteBuffer payload;
+    ContentStore::ContentCodec<ShapePass::Output>::encode(written, payload);
     // 1 + (4 + 6 × 2) + (4 + 4 × 4) + (4 + 2)
     EXPECT_EQ(payload.size(), 43u);
 
     std::vector<std::uint32_t> readKept{ 9 };
-    std::vector<osg::Vec3f> readNormals;
+    std::vector<glm::vec3> readNormals;
     std::vector<std::uint32_t> readSources{ 7, 7 };
     ShapePass::Output read{ .mKept = readKept, .mNormals = readNormals, .mSources = readSources };
-    ASSERT_TRUE(ContentCodec<ShapePass::Output>::decode(payload, read));
+    ASSERT_TRUE(ContentStore::ContentCodec<ShapePass::Output>::decode(payload, read));
     EXPECT_EQ(readKept, kept);
     ASSERT_EQ(readNormals.size(), normals.size());
     for (std::size_t at = 0; at < normals.size(); ++at) {
         EXPECT_EQ(readNormals[at], Shaders::unpackNormal(Shaders::packNormal(normals[at]))) << at;
     }
-    EXPECT_EQ(readNormals[0], osg::Vec3f(0, 0, 1)) << "an axis is a word exactly";
+    EXPECT_EQ(readNormals[0], glm::vec3(0, 0, 1)) << "an axis is a word exactly";
     EXPECT_EQ(readSources, sources);
     EXPECT_FALSE(read.mShape.mSheet);
     EXPECT_TRUE(read.mShape.mFolded);
     EXPECT_TRUE(read.mShape.mPocketed);
 
-    EXPECT_FALSE(ContentCodec<ShapePass::Output>::decode(std::span(payload).first(payload.size() - 1), read));
-    Misc::ByteBuffer longer = payload;
+    EXPECT_FALSE(
+        ContentStore::ContentCodec<ShapePass::Output>::decode(std::span(payload).first(payload.size() - 1), read)
+    );
+    ByteBuffer longer = payload;
     longer.push_back(std::byte{ 0 });
-    EXPECT_FALSE(ContentCodec<ShapePass::Output>::decode(longer, read));
-    Misc::ByteBuffer fifth{ std::byte{ 16 | 8 } };
+    EXPECT_FALSE(ContentStore::ContentCodec<ShapePass::Output>::decode(longer, read));
+    ByteBuffer fifth{ std::byte{ 16 | 8 } };
     fifth.insert(fifth.end(), payload.begin() + 1, payload.end());
-    EXPECT_FALSE(ContentCodec<ShapePass::Output>::decode(fifth, read));
+    EXPECT_FALSE(ContentStore::ContentCodec<ShapePass::Output>::decode(fifth, read));
 
     std::vector<std::uint32_t> wide{ 0, 1, 65536 };
-    std::vector<osg::Vec3f> noWideNormals;
+    std::vector<glm::vec3> noWideNormals;
     std::vector<std::uint32_t> noWideSources;
-    Misc::ByteBuffer widePayload;
-    ContentCodec<ShapePass::Output>::encode(
+    ByteBuffer widePayload;
+    ContentStore::ContentCodec<ShapePass::Output>::encode(
         ShapePass::Output{ .mKept = wide, .mNormals = noWideNormals, .mSources = noWideSources }, widePayload
     );
     EXPECT_EQ(widePayload.size(), 1u + (4 + 3 * 4) + 4 + 4);
-    ASSERT_TRUE(ContentCodec<ShapePass::Output>::decode(widePayload, read));
+    ASSERT_TRUE(ContentStore::ContentCodec<ShapePass::Output>::decode(widePayload, read));
     EXPECT_EQ(readKept, wide);
 
     // **And a shape with no normals and no added vertex**, two empty runs: 1 + (4 + 12) + 4 + 4.
-    std::vector<osg::Vec3f> noNormals;
+    std::vector<glm::vec3> noNormals;
     std::vector<std::uint32_t> noSources;
-    Misc::ByteBuffer bare;
-    ContentCodec<ShapePass::Output>::encode(
+    ByteBuffer bare;
+    ContentStore::ContentCodec<ShapePass::Output>::encode(
         ShapePass::Output{ .mKept = kept, .mNormals = noNormals, .mSources = noSources }, bare
     );
     EXPECT_EQ(bare.size(), 25u);
-    ASSERT_TRUE(ContentCodec<ShapePass::Output>::decode(bare, read));
+    ASSERT_TRUE(ContentStore::ContentCodec<ShapePass::Output>::decode(bare, read));
     EXPECT_EQ(readKept, kept);
     EXPECT_TRUE(readNormals.empty());
     EXPECT_TRUE(readSources.empty());
@@ -296,28 +298,28 @@ TEST(RtxContentCodecTest, aShapeIsReadBackAsItWentAndNothingElseIsAShape) {
 /// of what the store read. A form past `ChainForm::Own`, and an empty payload, are no chain.
 TEST(RtxContentCodecTest, aMadeChainTakesItsPayloadWhole) {
     const MadeChain written{ .mForm = ChainForm::Bc7,
-        .mBytes = Misc::ByteBuffer{ std::byte{ 7 }, std::byte{ 8 }, std::byte{ 9 } } };
-    Misc::ByteBuffer payload;
-    ContentCodec<MadeChain>::encode(written, payload);
+        .mBytes = ByteBuffer{ std::byte{ 7 }, std::byte{ 8 }, std::byte{ 9 } } };
+    ByteBuffer payload;
+    ContentStore::ContentCodec<MadeChain>::encode(written, payload);
     EXPECT_EQ(
         payload,
-        (Misc::ByteBuffer{
+        (ByteBuffer{
             std::byte{ 7 }, std::byte{ 8 }, std::byte{ 9 }, std::byte{ static_cast<std::uint8_t>(ChainForm::Bc7) } })
     );
 
     const std::byte* const held = payload.data();
     MadeChain read;
-    ASSERT_TRUE(ContentCodec<MadeChain>::decode(payload, read));
+    ASSERT_TRUE(ContentStore::ContentCodec<MadeChain>::decode(payload, read));
     EXPECT_EQ(read.mForm, ChainForm::Bc7);
     EXPECT_EQ(read.mBytes, written.mBytes);
     EXPECT_EQ(read.mBytes.data(), held) << "the chain's bytes are the payload's buffer";
     EXPECT_TRUE(payload.empty());
 
-    Misc::ByteBuffer pastOwn{ std::byte{ 7 }, std::byte{ static_cast<std::uint8_t>(ChainForm::Own) + 1 } };
-    EXPECT_FALSE(ContentCodec<MadeChain>::decode(pastOwn, read));
+    ByteBuffer pastOwn{ std::byte{ 7 }, std::byte{ static_cast<std::uint8_t>(ChainForm::Own) + 1 } };
+    EXPECT_FALSE(ContentStore::ContentCodec<MadeChain>::decode(pastOwn, read));
     EXPECT_EQ(pastOwn.size(), 2u) << "a payload that is no chain is left as it was";
-    Misc::ByteBuffer empty;
-    EXPECT_FALSE(ContentCodec<MadeChain>::decode(empty, read));
+    ByteBuffer empty;
+    EXPECT_FALSE(ContentStore::ContentCodec<MadeChain>::decode(empty, read));
 }
 
 /// **A chain a pass made moves into its payload with no copy**: an 8 by 8 block file's chain, 112 bytes, is
@@ -339,8 +341,8 @@ TEST(RtxContentCodecTest, aChainAPassMadeMovesIntoItsPayloadWithNoCopy) {
 
     const std::byte* const chain = made.mBytes.data();
     const ChainForm form = made.mForm;
-    Misc::ByteBuffer payload;
-    ContentCodec<MadeChain>::encode(std::move(made), payload);
+    ByteBuffer payload;
+    ContentStore::ContentCodec<MadeChain>::encode(std::move(made), payload);
     EXPECT_EQ(payload.data(), chain) << "the chain was copied to append its form";
     ASSERT_EQ(payload.size(), 113u);
     EXPECT_EQ(payload.back(), std::byte{ static_cast<std::uint8_t>(form) });
@@ -370,8 +372,8 @@ TEST(RtxContentPreprocessorTest, theFactsAnswerWhatTheDirectReadingsDo) {
     osg::ref_ptr<osg::Image> odd = TestingOpenMW::makeImage("odd.dds", 2, 2, GL_RGB, GL_UNSIGNED_BYTE_3_3_2);
     const ImageFacts unread = content.facts(*odd);
     EXPECT_TRUE(unread.mReachesSolid);
-    EXPECT_EQ(unread.mMean.mColour, osg::Vec3f());
-    EXPECT_EQ(unread.mAlphaRange, AlphaRange{});
+    EXPECT_EQ(unread.mMean.mColour, glm::vec3());
+    EXPECT_EQ(unread.mAlphaRange, Pixels::AlphaRange{});
     EXPECT_EQ(unread.mSpecularLayout, SpecularLayout::MetalRoughness);
 
     const ContentStats stats = content.takeStats();
@@ -414,17 +416,17 @@ TEST(RtxContentPreprocessorTest, aSpecularMapsLayoutIsItsChannelsSpread) {
 ///   `0.2 · 0.5 / 0.96 / 0.174425 = 0.597200`, and the highlight's,
 ///   `(0.5 − 0.04 · 0.174425) / 0.825575 = 0.597187`, come to 0.5972.
 TEST(RtxContentPreprocessorTest, aClassicTexelIsConvertedAsKhronosConvertsIt) {
-    const ConvertedTexel dielectric = convertTexel(osg::Vec3f(0.5f, 0.5f, 0.5f), osg::Vec3f(0.02f, 0.02f, 0.02f));
+    const ConvertedTexel dielectric = convertTexel(glm::vec3(0.5f, 0.5f, 0.5f), glm::vec3(0.02f, 0.02f, 0.02f));
     EXPECT_EQ(dielectric.mMetal, 0.0f);
-    EXPECT_NEAR(dielectric.mBase.x(), 0.510417f, 1e-5f);
+    EXPECT_NEAR(dielectric.mBase.x, 0.510417f, 1e-5f);
 
-    const ConvertedTexel metal = convertTexel(osg::Vec3f(), osg::Vec3f(1.0f, 1.0f, 1.0f));
+    const ConvertedTexel metal = convertTexel(glm::vec3(), glm::vec3(1.0f, 1.0f, 1.0f));
     EXPECT_NEAR(metal.mMetal, 1.0f, 1e-5f);
-    EXPECT_NEAR(metal.mBase.y(), 1.0f, 1e-5f);
+    EXPECT_NEAR(metal.mBase.y, 1.0f, 1e-5f);
 
-    const ConvertedTexel between = convertTexel(osg::Vec3f(0.2f, 0.2f, 0.2f), osg::Vec3f(0.5f, 0.5f, 0.5f));
+    const ConvertedTexel between = convertTexel(glm::vec3(0.2f, 0.2f, 0.2f), glm::vec3(0.5f, 0.5f, 0.5f));
     EXPECT_NEAR(between.mMetal, 0.825575f, 1e-5f);
-    EXPECT_NEAR(between.mBase.z(), 0.5972f, 1e-4f);
+    EXPECT_NEAR(between.mBase.z, 0.5972f, 1e-4f);
 }
 
 /// What the facts' key reads: its file's key (`hashFile`).
@@ -565,7 +567,7 @@ TEST(RtxContentPreprocessorTest, aPayloadItsCodecCannotReadIsRunAgainAndReplaced
     TexelScratch scratch;
     ContentStore::Digest digest(sContentPasses.name(ContentPassId::FileFacts), FileFactsPass::sVersion);
     digest.add(hashFile(*painted, scratch));
-    const Misc::ByteBuffer broken{ std::byte{ 1 }, std::byte{ 2 }, std::byte{ 3 } };
+    const ByteBuffer broken{ std::byte{ 1 }, std::byte{ 2 }, std::byte{ 3 } };
     store.write(
         ContentStore::Filed{ .mKey = digest.getKey(),
             .mKind = storeKindOf(ContentPassId::FileFacts),
@@ -587,7 +589,7 @@ TEST(RtxContentPreprocessorTest, aPayloadItsCodecCannotReadIsRunAgainAndReplaced
     EXPECT_EQ(stats.mHits, 1u) << "the second, from the run's output";
 
     store.flush();
-    Misc::ByteBuffer filed;
+    ByteBuffer filed;
     ContentStore::Store next(TestingOpenMW::currentTestDirPath() / "store", sContentStorePolicy);
     ASSERT_TRUE(next.read(digest.getKey(), storeKindOf(ContentPassId::FileFacts), FileFactsPass::sVersion, filed));
     EXPECT_EQ(filed.size(), 36u) << "the broken file stood";
@@ -608,7 +610,7 @@ TEST(RtxContentPreprocessorTest, aStoredShapeThatDoesNotFitItsInputIsRunAgain) {
     struct Misfit {
         std::string_view mName;
         std::vector<std::uint32_t> mKept;
-        std::vector<osg::Vec3f> mNormals;
+        std::vector<glm::vec3> mNormals;
         std::vector<std::uint32_t> mSources;
     };
 
@@ -616,15 +618,15 @@ TEST(RtxContentPreprocessorTest, aStoredShapeThatDoesNotFitItsInputIsRunAgain) {
         { "a corner past the vertices", { 0, 1, 8 }, {}, {} },
         { "a triangle cut short", { 0, 1, 2, 0 }, {}, {} },
         { "an added vertex copying none of the input's", { 0, 1, 8 }, {}, { 8 } },
-        { "normals for seven of eight vertices", { 0, 1, 2 }, std::vector<osg::Vec3f>(7), {} },
+        { "normals for seven of eight vertices", { 0, 1, 2 }, std::vector<glm::vec3>(7), {} },
     };
     for (std::size_t at = 0; at < misfits.size(); ++at) {
         const Misfit& misfit = misfits[at];
         std::vector<std::uint32_t> kept = misfit.mKept;
-        std::vector<osg::Vec3f> normals = misfit.mNormals;
+        std::vector<glm::vec3> normals = misfit.mNormals;
         std::vector<std::uint32_t> sources = misfit.mSources;
-        Misc::ByteBuffer payload;
-        ContentCodec<ShapePass::Output>::encode(
+        ByteBuffer payload;
+        ContentStore::ContentCodec<ShapePass::Output>::encode(
             ShapePass::Output{ .mKept = kept, .mNormals = normals, .mSources = sources }, payload
         );
         EXPECT_FALSE(
@@ -656,7 +658,7 @@ TEST(RtxContentPreprocessorTest, aStoredShapeThatDoesNotFitItsInputIsRunAgain) {
 
     // And the card's own output fits it: every corner and every normal its run leaves.
     std::vector<std::uint32_t> kept{ 0, 1, 2, 0, 2, 3 };
-    std::vector<osg::Vec3f> normals(8);
+    std::vector<glm::vec3> normals(8);
     std::vector<std::uint32_t> sources;
     EXPECT_TRUE(ShapePass::fits(input, ShapePass::Output{ .mKept = kept, .mNormals = normals, .mSources = sources }));
     normals.clear();
@@ -672,12 +674,12 @@ TEST(RtxContentPreprocessorTest, aMadeChainIsFiledASegmentALevel) {
     const osg::ref_ptr<osg::Image> single = makeBc1(8, 8, 1);
     const ChainPass::Input input{ .mImage = *single, .mEncoding = TextureEncoding::Colour };
     std::vector<std::uint64_t> ends;
-    ChainPass::segmentEndsOf(input, MadeChain{ .mForm = ChainForm::Bc7, .mBytes = Misc::ByteBuffer(112) }, ends);
+    ChainPass::segmentEndsOf(input, MadeChain{ .mForm = ChainForm::Bc7, .mBytes = ByteBuffer(112) }, ends);
     EXPECT_EQ(ends, (std::vector<std::uint64_t>{ 64, 80, 96, 112, 113 }));
     ends.clear();
     ChainPass::segmentEndsOf(input, MadeChain{}, ends);
     EXPECT_TRUE(ends.empty()) << "a chain that stands";
-    ChainPass::segmentEndsOf(input, MadeChain{ .mForm = ChainForm::Bc7, .mBytes = Misc::ByteBuffer(111) }, ends);
+    ChainPass::segmentEndsOf(input, MadeChain{ .mForm = ChainForm::Bc7, .mBytes = ByteBuffer(111) }, ends);
     EXPECT_TRUE(ends.empty()) << "a chain short of its layout";
 
     const std::filesystem::path folder = TestingOpenMW::currentTestDirPath() / "store";
@@ -707,7 +709,7 @@ TEST(RtxContentPreprocessorTest, aChainIsHandedOverInAPoolsBufferReadFromTheStor
     BufferPool pool(std::size_t{ 1 } << 20);
 
     ContentStore::Store store(folder, sContentStorePolicy);
-    Misc::ByteBuffer madeBytes;
+    ByteBuffer madeBytes;
     const std::byte* buffer = nullptr;
     {
         ContentPreprocessor content(&store);
@@ -732,7 +734,7 @@ TEST(RtxContentPreprocessorTest, aChainIsHandedOverInAPoolsBufferReadFromTheStor
     ASSERT_EQ(content.chain(input, 0, room2, found), Making::Made);
     EXPECT_EQ(found.mForm, ChainForm::Bc7);
     EXPECT_EQ(found.mFirst, 0u);
-    EXPECT_EQ(Misc::ByteBuffer(found.mBytes.bytes().begin(), found.mBytes.bytes().end()), madeBytes);
+    EXPECT_EQ(ByteBuffer(found.mBytes.bytes().begin(), found.mBytes.bytes().end()), madeBytes);
     EXPECT_EQ(found.mBytes.bytes().data(), buffer) << "the buffer given back";
     const PassStats stats = content.takeStats().at(ContentPassId::Chain);
     EXPECT_EQ(stats.mHits, 1u);
@@ -741,7 +743,7 @@ TEST(RtxContentPreprocessorTest, aChainIsHandedOverInAPoolsBufferReadFromTheStor
     // **From the third level asked, the third level's segment on**: its 16 blocks of 16 bytes, then 4, 1, 1 and
     // 1, 256 + 64 + 16 + 16 + 16 = 368 bytes, 4096 + 1024 = 5120 bytes in, read from the file and made alike.
     constexpr MadeLayout sFromThird{
-        .mFormat = TextureFormat::Bc7Srgb, .mWidth = 64, .mHeight = 64, .mCount = 7, .mFirst = 2
+        .mFormat = Pixels::TextureFormat::Bc7Srgb, .mWidth = 64, .mHeight = 64, .mCount = 7, .mFirst = 2
     };
     EXPECT_EQ(sFromThird.offsetOf(2), 5120u);
     EXPECT_EQ(sFromThird.bytes(), 5488u - 5120u);
@@ -750,8 +752,8 @@ TEST(RtxContentPreprocessorTest, aChainIsHandedOverInAPoolsBufferReadFromTheStor
     ASSERT_EQ(content.chain(input, 2, room3, coarse), Making::Made);
     EXPECT_EQ(coarse.mFirst, 2u);
     EXPECT_EQ(
-        Misc::ByteBuffer(coarse.mBytes.bytes().begin(), coarse.mBytes.bytes().end()),
-        Misc::ByteBuffer(madeBytes.begin() + 5120, madeBytes.end())
+        ByteBuffer(coarse.mBytes.bytes().begin(), coarse.mBytes.bytes().end()),
+        ByteBuffer(madeBytes.begin() + 5120, madeBytes.end())
     ) << "the levels read from the file are the levels made";
     coarse = PooledChain();
     ContentPreprocessor alone(nullptr);
@@ -759,8 +761,8 @@ TEST(RtxContentPreprocessorTest, aChainIsHandedOverInAPoolsBufferReadFromTheStor
     ASSERT_EQ(alone.chain(input, 2, room4, coarse), Making::Made);
     EXPECT_EQ(coarse.mFirst, 2u);
     EXPECT_EQ(
-        Misc::ByteBuffer(coarse.mBytes.bytes().begin(), coarse.mBytes.bytes().end()),
-        Misc::ByteBuffer(madeBytes.begin() + 5120, madeBytes.end())
+        ByteBuffer(coarse.mBytes.bytes().begin(), coarse.mBytes.bytes().end()),
+        ByteBuffer(madeBytes.begin() + 5120, madeBytes.end())
     ) << "a chain made hands over from the first level asked as one read does";
     ASSERT_EQ(coarse.mBytes.bytes().size(), sFromThird.bytes());
     std::array<MipLevel, 7> held{};
@@ -821,7 +823,7 @@ TEST(RtxContentPreprocessorTest, aLevelThatFailsItsDigestKeepsItsRoomForTheRun) 
     digest.add(TextureEncoding::Colour);
     BufferPool pool(std::size_t{ 1 } << 20);
 
-    Misc::ByteBuffer madeBytes;
+    ByteBuffer madeBytes;
     std::filesystem::path path;
     {
         ContentStore::Store store(folder, sContentStorePolicy);
@@ -849,7 +851,7 @@ TEST(RtxContentPreprocessorTest, aLevelThatFailsItsDigestKeepsItsRoomForTheRun) 
     PooledChain again;
     PoolCredit room6 = *pool.reserve(112);
     ASSERT_EQ(content.chain(input, 0, room6, again), Making::Made);
-    EXPECT_EQ(Misc::ByteBuffer(again.mBytes.bytes().begin(), again.mBytes.bytes().end()), madeBytes);
+    EXPECT_EQ(ByteBuffer(again.mBytes.bytes().begin(), again.mBytes.bytes().end()), madeBytes);
     EXPECT_EQ(pool.getHeld().mCharged, std::size_t{ 64 } << 10);
     EXPECT_EQ(next.getStats().mRefused, 1u) << "the level's digest";
     EXPECT_EQ(content.takeStats().at(ContentPassId::Chain).mHits, 0u);
@@ -875,9 +877,9 @@ TEST(RtxContentPreprocessorTest, anEntryThatFillsNoLayoutOfItsFileIsDiscardedBef
         pass.digest(input, digest);
     }
 
-    Misc::ByteBuffer payload;
-    ContentCodec<MadeChain>::encode(
-        MadeChain{ .mForm = ChainForm::Bc7, .mBytes = Misc::ByteBuffer(std::size_t{ 200 } << 10) }, payload
+    ByteBuffer payload;
+    ContentStore::ContentCodec<MadeChain>::encode(
+        MadeChain{ .mForm = ChainForm::Bc7, .mBytes = ByteBuffer(std::size_t{ 200 } << 10) }, payload
     );
     ContentStore::Store store(TestingOpenMW::currentTestDirPath() / "store", sContentStorePolicy);
     store.write(
@@ -941,12 +943,12 @@ TEST(RtxContentPreprocessorTest, aStoredChainThatDoesNotFitItsFileIsRunAgain) {
     };
     for (std::size_t at = 0; at < misfits.size(); ++at) {
         const Misfit& misfit = misfits[at];
-        const MadeChain stored{ .mForm = misfit.mForm, .mBytes = Misc::ByteBuffer(misfit.mBytes) };
+        const MadeChain stored{ .mForm = misfit.mForm, .mBytes = ByteBuffer(misfit.mBytes) };
         // A table that misfits lays bytes that fit: the entry's own word, which only its read meets.
         EXPECT_EQ(ChainPass::fits(input, stored), !misfit.mSegmentEnds.empty()) << misfit.mName;
 
-        Misc::ByteBuffer payload;
-        ContentCodec<MadeChain>::encode(stored, payload);
+        ByteBuffer payload;
+        ContentStore::ContentCodec<MadeChain>::encode(stored, payload);
         ContentStore::Store store(
             TestingOpenMW::currentTestDirPath() / ("store" + std::to_string(at)), sContentStorePolicy
         );
@@ -971,12 +973,12 @@ TEST(RtxContentPreprocessorTest, aStoredChainThatDoesNotFitItsFileIsRunAgain) {
         EXPECT_EQ(stats.mHits, 1u) << misfit.mName << ": the second, from the run's output";
     }
 
-    EXPECT_TRUE(ChainPass::fits(input, MadeChain{ .mForm = ChainForm::Bc7, .mBytes = Misc::ByteBuffer(112) }));
+    EXPECT_TRUE(ChainPass::fits(input, MadeChain{ .mForm = ChainForm::Bc7, .mBytes = ByteBuffer(112) }));
 
     const osg::ref_ptr<osg::Image> pair = makeBc1(8, 8, 2);
     const ChainPass::Input data{ .mImage = *pair, .mEncoding = TextureEncoding::Data };
-    EXPECT_TRUE(ChainPass::fits(data, MadeChain{ .mForm = ChainForm::Own, .mBytes = Misc::ByteBuffer(40) }));
-    EXPECT_FALSE(ChainPass::fits(data, MadeChain{ .mForm = ChainForm::Own, .mBytes = Misc::ByteBuffer(8) }))
+    EXPECT_TRUE(ChainPass::fits(data, MadeChain{ .mForm = ChainForm::Own, .mBytes = ByteBuffer(40) }));
+    EXPECT_FALSE(ChainPass::fits(data, MadeChain{ .mForm = ChainForm::Own, .mBytes = ByteBuffer(8) }))
         << "the coarser level alone, which no run makes";
 
     const osg::ref_ptr<osg::Image> loose = makeLoose(8, 8);
@@ -991,9 +993,9 @@ TEST(RtxContentPreprocessorTest, aStoredChainThatDoesNotFitItsFileIsRunAgain) {
     const ConversionPass::Input colour{
         .mImage = *pair, .mPartner = *pair, .mEncoding = TextureEncoding::ConvertedColour
     };
-    EXPECT_TRUE(ConversionPass::fits(colour, MadeChain{ .mForm = ChainForm::Bc7, .mBytes = Misc::ByteBuffer(112) }));
-    EXPECT_TRUE(ConversionPass::fits(colour, MadeChain{ .mForm = ChainForm::Own, .mBytes = Misc::ByteBuffer(56) }));
-    EXPECT_FALSE(ConversionPass::fits(colour, MadeChain{ .mForm = ChainForm::Own, .mBytes = Misc::ByteBuffer(40) }));
+    EXPECT_TRUE(ConversionPass::fits(colour, MadeChain{ .mForm = ChainForm::Bc7, .mBytes = ByteBuffer(112) }));
+    EXPECT_TRUE(ConversionPass::fits(colour, MadeChain{ .mForm = ChainForm::Own, .mBytes = ByteBuffer(56) }));
+    EXPECT_FALSE(ConversionPass::fits(colour, MadeChain{ .mForm = ChainForm::Own, .mBytes = ByteBuffer(40) }));
     const ConversionPass::Input metal{
         .mImage = *pair, .mPartner = *pair, .mEncoding = TextureEncoding::ConvertedSpecular
     };

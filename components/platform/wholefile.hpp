@@ -11,8 +11,8 @@
 #include <system_error>
 #include <vector>
 
-#include <components/misc/bytebuffer.hpp>
-#include <components/misc/result.hpp>
+#include <components/common/bytes/bytebuffer.hpp>
+#include <components/common/language/result.hpp>
 
 /// **A file read whole and a file written whole**, the fork's one way to do either, over
 /// `wholefileposix.cpp` and `wholefilewin32.cpp`, as Rust's `std::fs::read` and `write` and Go's
@@ -97,7 +97,7 @@ inline constexpr std::size_t sUnbounded = std::numeric_limits<std::size_t>::max(
 /// @param most the most bytes the file may hold, past which it is `IoFailure::TooLarge`: refused
 ///        on the size the system states, before anything is allocated for it, where it states one.
 ///        An untrusted file's bound, so a file a fault wrote cannot ask for gigabytes.
-Result<void, IoError> readWhole(const std::filesystem::path& path, Misc::ByteBuffer& into, std::size_t most);
+Result<void, IoError> readWhole(const std::filesystem::path& path, ByteBuffer& into, std::size_t most);
 
 /// The same into a string, for text.
 Result<void, IoError> readWhole(const std::filesystem::path& path, std::string& into, std::size_t most);

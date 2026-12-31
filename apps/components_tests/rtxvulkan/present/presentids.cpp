@@ -6,7 +6,7 @@
 #include <components/rtxvulkan/present/presentids.hpp>
 #include <components/testing/death.hpp>
 
-namespace Rtx {
+namespace RtxVulkan {
 namespace {
 /// **A frame waits for the present before the last the queue took, and for each once.** Nothing until the
 /// queue took two; then 1 after 2, and 2 after 3, each answered once however often it is asked. An id the
@@ -63,4 +63,4 @@ TEST(RtxPresentIdsDeathTest, aPresentIsQueuedOnceAndAfterItsId) {
     );
 }
 } // namespace
-} // namespace Rtx
+} // namespace RtxVulkan

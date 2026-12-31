@@ -11,14 +11,14 @@
 
 #include <vulkan/vulkan_core.h>
 
-#include <components/rtx/containers/slotledger.hpp>
+#include <components/rtx/residency/slotledger.hpp>
 
 #include "memory.hpp"
 
-namespace Rtx {
+namespace RtxVulkan {
 /// A block the supply made, or the device's refusal of it.
 struct BlockMade {
-    BlockIndex mBlock;
+    Rtx::BlockIndex mBlock;
     std::optional<DeviceMemory> mMemory;
 };
 
@@ -42,7 +42,7 @@ public:
     ~ChunkSupply();
 
     /// A block of `bytes` of memory type `type`, answered by a later `take`.
-    void ask(BlockIndex block, std::uint32_t type, VkDeviceSize bytes);
+    void ask(Rtx::BlockIndex block, std::uint32_t type, VkDeviceSize bytes);
 
     /// Frees `block` on the thread: nothing stands in it, and nothing in flight reads it.
     void give(DeviceMemory&& block);
@@ -56,7 +56,7 @@ public:
 
 private:
     struct Ask {
-        BlockIndex mBlock;
+        Rtx::BlockIndex mBlock;
         std::uint32_t mType = 0;
         VkDeviceSize mBytes = 0;
     };
@@ -78,4 +78,4 @@ private:
     /// Declared last, so it is joined before the queues it reads go.
     std::jthread mThread;
 };
-} // namespace Rtx
+} // namespace RtxVulkan

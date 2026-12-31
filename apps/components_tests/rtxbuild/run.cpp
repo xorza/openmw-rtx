@@ -15,9 +15,9 @@
 #include <gtest/gtest.h>
 
 #include <apps/rtxbuild/run.hpp>
+#include <components/common/hash/digestwords.hpp>
 #include <components/files/conversion.hpp>
-#include <components/misc/digestwords.hpp>
-#include <components/rtx/common/shaderset.hpp>
+#include <components/rtx/base/shaderset.hpp>
 #include <components/testing/util.hpp>
 
 namespace RtxBuild {
@@ -111,7 +111,7 @@ TEST(RtxBuildRunTest, embedWritesTheModulesInNameOrderWithTheirSetsDigest) {
     EXPECT_NE(text.find("{ \"a.spv\", sModule0 },\n            { \"b.spv\", sModule1 },"), std::string::npos) << text;
 
     const std::array<Rtx::ShaderModule, 2> modules{ { { "a.spv", first }, { "b.spv", second } } };
-    const Misc::DigestWords digest = Rtx::digestShaders(modules);
+    const DigestWords digest = Rtx::digestShaders(modules);
     EXPECT_NE(text.find(std::format("{{ {{ 0x{:016x}u, 0x{:016x}u }} }}", digest[0], digest[1])), std::string::npos)
         << text;
 }

@@ -15,7 +15,7 @@
 
 #include <components/debug/debuglog.hpp>
 #include <components/nav/types/collisionshapetype.hpp>
-#include <components/rtx/options/upscale.hpp>
+#include <components/upscaling/upscaling.hpp>
 #include <components/vfs/pathutil.hpp>
 
 #include "gyroscopeaxis.hpp"
@@ -163,12 +163,12 @@ inline constexpr SettingValueType getSettingValueType<VFS::Path::Normalized>() {
 }
 
 template <>
-inline constexpr SettingValueType getSettingValueType<Rtx::Upscale>() {
+inline constexpr SettingValueType getSettingValueType<Upscaling::Upscale>() {
     return SettingValueType::Upscale;
 }
 
 template <>
-inline constexpr SettingValueType getSettingValueType<Rtx::UpscalerChoice>() {
+inline constexpr SettingValueType getSettingValueType<Upscaling::UpscalerChoice>() {
     return SettingValueType::Upscaler;
 }
 
@@ -392,7 +392,7 @@ private:
                 return stream;
             } else if constexpr (std::is_same_v<T, glm::vec2> || std::is_same_v<T, glm::vec3>) {
                 // Written by hand, as Manager::setVector2/3 write them, rather than pulling
-                // <components/misc/glmio.hpp> into every settings header.
+                // <components/common/math/glmio.hpp> into every settings header.
                 for (glm::length_t i = 0; i < T::length(); ++i) {
                     if (i != 0) {
                         stream << ' ';

@@ -1,7 +1,7 @@
 #pragma once
 
-#include <osg/Vec2f>
-#include <osg/Vec3f>
+#include <glm/vec2.hpp>
+#include <glm/vec3.hpp>
 
 namespace Rtx {
 /// The surface Morrowind's cloud deck is painted on, read off the mesh the rasterizer draws: a cap of
@@ -12,7 +12,7 @@ namespace Rtx {
 struct CloudShell {
     /// How high the layer hangs over the eye, in texture tiles along each of the sheet's axes. Signed:
     /// Morrowind's `v` is the negative one, or the clouds drift *into* the storm.
-    osg::Vec2f mTiles;
+    glm::vec2 mTiles;
 
     /// How far the layer falls away from the eye, as `k · h`, a pure number. Nought is a flat plane.
     float mCurvature = 0.0f;
@@ -20,6 +20,6 @@ struct CloudShell {
     /// Where the engine's own fade sits, as three radii in texture tiles: the last carrying a whole
     /// deck, the one carrying a quarter, and the rim past which there is none (linear in radius between
     /// rings, `ModVertexAlphaVisitor::Clouds`). On Morrowind's own cap 1.17, 1.72 and 2.50 tiles.
-    osg::Vec3f mRings;
+    glm::vec3 mRings;
 };
 } // namespace Rtx

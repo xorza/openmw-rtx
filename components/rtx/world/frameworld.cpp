@@ -8,10 +8,10 @@
 #include <cstddef>
 #include <cstdint>
 
-#include <osg/Vec2d>
-#include <osg/Vec3d>
+#include <glm/vec2.hpp>
+#include <glm/vec3.hpp>
 
-#include <components/misc/worldposition.hpp>
+#include <components/measures/worldposition.hpp>
 #include <components/rtx/shaders/look.h>
 #include <components/rtx/shaders/scene.h>
 #include <components/rtx/shaders/sky.h>
@@ -19,39 +19,39 @@
 #include "fogbuilder.hpp"
 
 namespace Rtx {
-void FogDrift::advance(const osg::Vec2f& heading, const float wind, const double seconds) {
+void FogDrift::advance(const glm::vec2& heading, const float wind, const double seconds) {
     if (mLastSeconds.has_value()) {
         assert(seconds >= *mLastSeconds && "the clock the air is carried by ran backwards");
-        mCarried += osg::Vec2d(heading) * (static_cast<double>(wind * Shaders::FOG_GALE) * (seconds - *mLastSeconds));
+        mCarried += glm::dvec2(heading) * (static_cast<double>(wind * Shaders::FOG_GALE) * (seconds - *mLastSeconds));
     }
 
     mLastSeconds = seconds;
 }
 
-void FogDrift::hold(const osg::Vec2d& carried, const double seconds) {
+void FogDrift::hold(const glm::dvec2& carried, const double seconds) {
     mCarried = carried;
     mLastSeconds = seconds;
 }
 
-osg::Vec2f splitSeconds(const double seconds) {
+glm::vec2 splitSeconds(const double seconds) {
     const auto high = static_cast<float>(seconds);
-    return osg::Vec2f(high, static_cast<float>(seconds - static_cast<double>(high)));
+    return glm::vec2(high, static_cast<float>(seconds - static_cast<double>(high)));
 }
 
-std::array<osg::Vec3f, Shaders::FOG_SCALES> fogOffsets(
-    const osg::Vec2d& carried,
+std::array<glm::vec3, Shaders::FOG_SCALES> fogOffsets(
+    const glm::dvec2& carried,
     const double skySeconds,
     const SceneOrigin& origin
 ) {
-    const Misc::WorldPosition from = origin.getWorld();
+    const Measures::WorldPosition from = origin.getWorld();
 
     // The shader's own turns, and its tiles stepped as `fogShape` steps them.
-    const std::array<osg::Vec3f, Shaders::FOG_SCALES> churns{ Shaders::FOG_CHURN_COARSE, Shaders::FOG_CHURN_MIDDLE,
+    const std::array<glm::vec3, Shaders::FOG_SCALES> churns{ Shaders::FOG_CHURN_COARSE, Shaders::FOG_CHURN_MIDDLE,
         Shaders::FOG_CHURN_FINE };
-    const std::array<osg::Vec2f, Shaders::FOG_SCALES> turns{ osg::Vec2f(1.0f, 0.0f), Shaders::FOG_TURN_MIDDLE,
+    const std::array<glm::vec2, Shaders::FOG_SCALES> turns{ glm::vec2(1.0f, 0.0f), Shaders::FOG_TURN_MIDDLE,
         Shaders::FOG_TURN_FINE };
 
-    std::array<osg::Vec3f, Shaders::FOG_SCALES> offsets{};
+    std::array<glm::vec3, Shaders::FOG_SCALES> offsets{};
     float tile = Shaders::FOG_TILE;
     for (std::size_t scale = 0; scale < offsets.size(); ++scale) {
         if (scale > 0) {
@@ -62,18 +62,17 @@ std::array<osg::Vec3f, Shaders::FOG_SCALES> fogOffsets(
         // fixed coordinate, so sampling further upwind as the clock runs carries it past. Turned as the
         // scale's read is, because the shader turns the position the drift was taken off. **From the
         // scene's origin**, which the shader's position is taken about.
-        const double c = turns[scale].x();
-        const double s = turns[scale].y();
-        const osg::Vec2d upwind = osg::Vec2d(from.x(), from.y()) - carried;
-        const osg::Vec3d churn(churns[scale]);
-        const osg::Vec3d moved(
-            c * upwind.x() - s * upwind.y() + churn.x() * skySeconds,
-            s * upwind.x() + c * upwind.y() + churn.y() * skySeconds, churn.z() * skySeconds
+        const double c = turns[scale].x;
+        const double s = turns[scale].y;
+        const glm::dvec2 upwind = glm::dvec2(from.x(), from.y()) - carried;
+        const glm::dvec3 churn(churns[scale]);
+        const glm::dvec3 moved(
+            c * upwind.x - s * upwind.y + churn.x * skySeconds, s * upwind.x + c * upwind.y + churn.y * skySeconds,
+            churn.z * skySeconds
         );
 
         const auto wide = double{ tile };
-        offsets[scale]
-            = osg::Vec3f(partOfTile(moved.x() / wide), partOfTile(moved.y() / wide), partOfTile(moved.z() / wide));
+        offsets[scale] = glm::vec3(partOfTile(moved.x / wide), partOfTile(moved.y / wide), partOfTile(moved.z / wide));
     }
 
     return offsets;
@@ -86,7 +85,7 @@ WorldOptions describeWorld(
     const SceneOrigin& origin,
     Shaders::VisibilityConstants& constants
 ) {
-    const Misc::WorldPosition from = origin.getWorld();
+    const Measures::WorldPosition from = origin.getWorld();
 
     const Daylight& day = reading.mDaylight;
 
@@ -101,8 +100,8 @@ WorldOptions describeWorld(
     light.mSurfaceAmbient *= gain;
     light.mWaterAmbient *= gain;
 
-    const osg::Vec3f horizon = day.mSkyHorizon * gain;
-    const osg::Vec3f zenith = day.mSkyZenith * gain;
+    const glm::vec3 horizon = day.mSkyHorizon * gain;
+    const glm::vec3 zenith = day.mSkyZenith * gain;
 
     std::array<MoonPlacement, 2> moons = reading.mMoons;
     for (MoonPlacement& moon : moons) {
@@ -154,9 +153,9 @@ WorldOptions describeWorld(
     if (reading.mOutdoors) {
         constants.mClouds = describeClouds(reading.mClouds, deckLight(light.mSunAloft, budget.mMean, moons), sky);
         constants.mClouds.mGlow = day.mCloudGlow * gain;
-        constants.mClouds.mAnchor = osg::Vec2f(
-            partOfTile(from.x() * double{ constants.mClouds.mPerTile.x() }),
-            partOfTile(from.y() * double{ constants.mClouds.mPerTile.y() })
+        constants.mClouds.mAnchor = glm::vec2(
+            partOfTile(from.x() * double{ constants.mClouds.mPerTile.x }),
+            partOfTile(from.y() * double{ constants.mClouds.mPerTile.y })
         );
 
         describePatches(reading.mStarRoll, sky, constants.mSkyPatches);
@@ -174,9 +173,9 @@ WorldOptions describeWorld(
     // On the deck's own heading, because there is one wind over a landscape. Swapped, because
     // `mBearing` is the cosine and sine of the rotation from north, which for a unit `(x, y)` is
     // `(y, x)`. Integrated, not multiplied by the clock (`FogDrift`).
-    const osg::Vec2f heading(constants.mClouds.mBearing.y(), constants.mClouds.mBearing.x());
+    const glm::vec2 heading(constants.mClouds.mBearing.y, constants.mClouds.mBearing.x);
     drift.advance(heading, air.mWind, reading.mSkySeconds);
-    const std::array<osg::Vec3f, Shaders::FOG_SCALES> offsets = fogOffsets(drift.get(), reading.mSkySeconds, origin);
+    const std::array<glm::vec3, Shaders::FOG_SCALES> offsets = fogOffsets(drift.get(), reading.mSkySeconds, origin);
     std::ranges::copy(offsets, constants.mFogOffsets);
 
     constants.mFogEdge = air.mEdge;
@@ -189,15 +188,15 @@ WorldOptions describeWorld(
     constants.mRainOnWater = reading.mRainOnWater;
 
     // Whole cells as an integer, which a tile's worth of them is exactly, and the rest as its part of one.
-    const osg::Vec2d ringCells(
+    const glm::dvec2 ringCells(
         from.x() / double{ Shaders::RAIN_RING_CELL }, from.y() / double{ Shaders::RAIN_RING_CELL }
     );
-    const osg::Vec2d wholeCells(std::floor(ringCells.x()), std::floor(ringCells.y()));
+    const glm::dvec2 wholeCells(std::floor(ringCells.x), std::floor(ringCells.y));
     constants.mRainRingCells = Shaders::uvec2(
-        std::bit_cast<std::uint32_t>(static_cast<std::int32_t>(wholeCells.x())),
-        std::bit_cast<std::uint32_t>(static_cast<std::int32_t>(wholeCells.y()))
+        std::bit_cast<std::uint32_t>(static_cast<std::int32_t>(wholeCells.x)),
+        std::bit_cast<std::uint32_t>(static_cast<std::int32_t>(wholeCells.y))
     );
-    constants.mRainRingPart = osg::Vec2f(partOfTile(ringCells.x()), partOfTile(ringCells.y()));
+    constants.mRainRingPart = glm::vec2(partOfTile(ringCells.x), partOfTile(ringCells.y));
     constants.mShelterHeight = reading.mShelterHeight;
     constants.mNightEye = reading.mNightEye;
 

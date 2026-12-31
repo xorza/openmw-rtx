@@ -6,11 +6,11 @@
 #include <vulkan/vulkan_core.h>
 
 #include <apps/components_tests/rtx/support/cardmemory.hpp>
-#include <components/rtx/common/error.hpp>
+#include <components/rtx/base/error.hpp>
 #include <components/rtx/renderer/memoryreport.hpp>
 #include <components/rtxvulkan/device/memory/memory.hpp>
 
-namespace Rtx {
+namespace RtxVulkan {
 namespace {
 constexpr VkMemoryPropertyFlags sVideo = VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT;
 constexpr VkMemoryPropertyFlags sStaging = VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT;
@@ -31,9 +31,9 @@ TEST(RtxMemoryTypesTest, eachRequestIsPlacedInTheTypesItsPromiseNames) {
         std::uint32_t mReadBack;
         std::uint32_t mMarkers;
     } cards[] = {
-        { "Turing", Testing::turingMemory(), 1u << 1, 1u << 2, 1u << 3, 0 },
-        { "Ada", Testing::adaMemory(), 1u << 1, 1u << 2, 1u << 3, 0 },
-        { "RDNA 2", Testing::rdna2Memory(), (1u << 0) | (1u << 1), 1u << 2, (1u << 5) | (1u << 6), 1u << 8 },
+        { "Turing", Rtx::Testing::turingMemory(), 1u << 1, 1u << 2, 1u << 3, 0 },
+        { "Ada", Rtx::Testing::adaMemory(), 1u << 1, 1u << 2, 1u << 3, 0 },
+        { "RDNA 2", Rtx::Testing::rdna2Memory(), (1u << 0) | (1u << 1), 1u << 2, (1u << 5) | (1u << 6), 1u << 8 },
     };
 
     for (const auto& card : cards) {
@@ -49,7 +49,7 @@ TEST(RtxMemoryTypesTest, eachRequestIsPlacedInTheTypesItsPromiseNames) {
 /// type where it now stands. A card with nothing but host-visible video memory has no staging-only type, so
 /// staging goes wherever the request's properties are.
 TEST(RtxMemoryTypesTest, theOrderTheDriverListsItsTypesInDecidesNothing) {
-    VkPhysicalDeviceMemoryProperties windowFirst = Testing::turingMemory();
+    VkPhysicalDeviceMemoryProperties windowFirst = Rtx::Testing::turingMemory();
     std::swap(windowFirst.memoryTypes[2], windowFirst.memoryTypes[4]);
     EXPECT_EQ(memoryTypesFor(windowFirst, sStaging), 1u << 4) << "staging in the window";
 
@@ -63,7 +63,7 @@ TEST(RtxMemoryTypesTest, theOrderTheDriverListsItsTypesInDecidesNothing) {
     EXPECT_EQ(memoryTypesFor(shared, sReadBack), 1u << 1);
     EXPECT_EQ(memoryTypesFor(shared, sVideo), (1u << 0) | (1u << 1));
 
-    VkPhysicalDeviceMemoryProperties none = Testing::turingMemory();
+    VkPhysicalDeviceMemoryProperties none = Rtx::Testing::turingMemory();
     none.memoryTypeCount = 2;
     EXPECT_EQ(memoryTypesFor(none, sReadBack), 0u) << "no type has what is asked";
 }
@@ -78,9 +78,9 @@ TEST(RtxMemoryTypesTest, contentIsEveryTypeThatIsVideoMemoryAloneOnItsHeap) {
         VkPhysicalDeviceMemoryProperties mMemory;
         std::uint32_t mTypes;
     } cards[] = {
-        { "Turing", Testing::turingMemory(), 1u << 1 },
-        { "Ada", Testing::adaMemory(), 1u << 1 },
-        { "RDNA 2", Testing::rdna2Memory(), (1u << 0) | (1u << 1) },
+        { "Turing", Rtx::Testing::turingMemory(), 1u << 1 },
+        { "Ada", Rtx::Testing::adaMemory(), 1u << 1 },
+        { "RDNA 2", Rtx::Testing::rdna2Memory(), (1u << 0) | (1u << 1) },
     };
 
     for (const auto& card : cards) {
@@ -94,16 +94,16 @@ TEST(RtxMemoryTypesTest, contentIsEveryTypeThatIsVideoMemoryAloneOnItsHeap) {
     shared.memoryHeaps[0] = VkMemoryHeap{ .size = 8589934592ull, .flags = VK_MEMORY_HEAP_DEVICE_LOCAL_BIT };
     shared.memoryTypeCount = 1;
     shared.memoryTypes[0] = VkMemoryType{ .propertyFlags = sStaging, .heapIndex = 0 };
-    EXPECT_THROW(contentTypesOf(shared), Unsupported) << "no type is video memory";
+    EXPECT_THROW(contentTypesOf(shared), Rtx::Unsupported) << "no type is video memory";
 }
 
 /// **A refused essential allocation names what it was for and how full the card was**: the
 /// library's answer, the bytes, the use and the resource, then every heap as the harness
 /// prints them. Each use by its own name.
 TEST(RtxMemoryTypesTest, aRefusedTakeNamesItsSubjectAndTheHeaps) {
-    MemoryReport report;
+    Rtx::MemoryReport report;
     report.mHeapCount = 1;
-    report.mHeaps[0] = HeapUse{ .mSize = 8ull << 30,
+    report.mHeaps[0] = Rtx::HeapUse{ .mSize = 8ull << 30,
         .mBudget = 0,
         .mHeld = 0,
         .mReserved = 7ull << 30,
@@ -114,10 +114,10 @@ TEST(RtxMemoryTypesTest, aRefusedTakeNamesItsSubjectAndTheHeaps) {
         describeRefusedTake(VK_ERROR_OUT_OF_DEVICE_MEMORY, 268435456, MemoryUse::Essential, "the tables", report),
         "vmaAllocateMemory answered VK_ERROR_OUT_OF_DEVICE_MEMORY for 268435456 bytes of essential memory "
         "for \"the tables\"; video memory:\n"
-            + describeMemory(report)
+            + Rtx::describeMemory(report)
     );
     EXPECT_EQ(
-        describeMemory(report), "  heap  0  device    8192.0 MiB   reserved  7168.0   live  6144.0   96 blocks\n"
+        Rtx::describeMemory(report), "  heap  0  device    8192.0 MiB   reserved  7168.0   live  6144.0   96 blocks\n"
     );
 
     EXPECT_EQ(nameOf(MemoryUse::Frame), "frame");
@@ -125,4 +125,4 @@ TEST(RtxMemoryTypesTest, aRefusedTakeNamesItsSubjectAndTheHeaps) {
     EXPECT_EQ(nameOf(MemoryUse::Content), "content");
 }
 } // namespace
-} // namespace Rtx
+} // namespace RtxVulkan

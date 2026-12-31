@@ -11,7 +11,7 @@
 #include <components/rtxvulkan/device/lifetime/owned.hpp>
 #include <components/rtxvulkan/device/queue/commands.hpp>
 
-namespace Rtx::Testing {
+namespace RtxVulkan::Testing {
 /// A submit the queue cannot start until the host says so: it waits on a timeline semaphore of its own that only
 /// `release` signals.
 ///
@@ -50,4 +50,4 @@ private:
     std::jthread mOpener;
     bool mReleased = false;
 };
-} // namespace Rtx::Testing
+} // namespace RtxVulkan::Testing

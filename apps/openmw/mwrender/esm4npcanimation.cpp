@@ -20,7 +20,7 @@
 #include <components/esm4/loadrace.hpp>
 #include <components/fg/face.hpp>
 #include <components/fg/shape.hpp>
-#include <components/misc/resourcehelpers.hpp>
+#include <components/resource/resourcehelpers.hpp>
 #include <components/resource/resourcesystem.hpp>
 #include <components/resource/scenemanager.hpp>
 #include <components/sceneutil/visitor.hpp>
@@ -98,7 +98,7 @@ Fg::FaceBlueprint makeFaceBlueprint(const ESM4::Npc& traits, const ESM4::Race& r
 
     const auto addPart = [&](VFS::Path::NormalizedView model) {
         if (!model.empty()) {
-            blueprint.mParts.push_back({ Misc::ResourceHelpers::correctMeshPath(model) });
+            blueprint.mParts.push_back({ Resource::correctMeshPath(model) });
         }
     };
 
@@ -152,8 +152,7 @@ std::unordered_set<VFS::Path::Normalized, VFS::Path::Hash, std::equal_to<>> getE
     const MWWorld::ESMStore& store
 ) {
     std::unordered_set<VFS::Path::Normalized, VFS::Path::Hash, std::equal_to<>> modelPaths{};
-    const auto getMeshPath
-        = [](const auto& path) { return Misc::ResourceHelpers::correctMeshPath(VFS::Path::Normalized(path)); };
+    const auto getMeshPath = [](const auto& path) { return Resource::correctMeshPath(VFS::Path::Normalized(path)); };
 
     const auto addModel = [&](const ESM::Path& model) {
         if (!model.empty()) {
@@ -170,7 +169,7 @@ std::unordered_set<VFS::Path::Normalized, VFS::Path::Hash, std::equal_to<>> getE
 
     for (const auto& meshes : sTES4BodyMeshes) {
         for (const auto& mesh : meshes) {
-            modelPaths.insert(Misc::ResourceHelpers::correctMeshPath(mesh));
+            modelPaths.insert(Resource::correctMeshPath(mesh));
         }
     }
     for (const ESM4::Npc& npc : store.get<ESM4::Npc>()) {
@@ -234,7 +233,7 @@ void ESM4NpcAnimation::insertPart(VFS::Path::NormalizedView model) {
     if (model.empty()) {
         return;
     }
-    mResourceSystem->getSceneManager()->getInstance(Misc::ResourceHelpers::correctMeshPath(model), mObjectRoot.get());
+    mResourceSystem->getSceneManager()->getInstance(Resource::correctMeshPath(model), mObjectRoot.get());
 }
 
 void ESM4NpcAnimation::updatePartsTES4(const ESM4::Npc& traits) {

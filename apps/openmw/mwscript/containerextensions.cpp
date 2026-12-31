@@ -18,6 +18,7 @@
 #include <apps/openmw/mwworld/esmstore.hpp>
 #include <apps/openmw/mwworld/inventorystore.hpp>
 #include <apps/openmw/mwworld/manualref.hpp>
+#include <components/common/text/format.hpp>
 #include <components/compiler/opcodes.hpp>
 #include <components/debug/debuglog.hpp>
 #include <components/esm3/loadcrea.hpp>
@@ -27,7 +28,6 @@
 #include <components/interpreter/interpreter.hpp>
 #include <components/interpreter/opcodes.hpp>
 #include <components/interpreter/types.hpp>
-#include <components/misc/strings/format.hpp>
 
 #include "ref.hpp"
 
@@ -159,10 +159,10 @@ public:
             std::string_view itemName = itemPtr.getClass().getName(itemPtr);
             if (count == 1) {
                 msgBox = MyGUI::LanguageManager::getInstance().replaceTags("#{sNotifyMessage60}");
-                msgBox = ::Misc::StringUtils::format(msgBox, itemName);
+                msgBox = Common::format(msgBox, itemName);
             } else {
                 msgBox = MyGUI::LanguageManager::getInstance().replaceTags("#{sNotifyMessage61}");
-                msgBox = ::Misc::StringUtils::format(msgBox, count, itemName);
+                msgBox = Common::format(msgBox, count, itemName);
             }
             MWBase::Environment::get().getWindowManager()->messageBox(msgBox, MWGui::ShowInDialogueMode_Only);
         }
@@ -268,10 +268,10 @@ public:
 
             if (numRemoved > 1) {
                 msgBox = MyGUI::LanguageManager::getInstance().replaceTags("#{sNotifyMessage63}");
-                msgBox = ::Misc::StringUtils::format(msgBox, numRemoved, itemName);
+                msgBox = Common::format(msgBox, numRemoved, itemName);
             } else {
                 msgBox = MyGUI::LanguageManager::getInstance().replaceTags("#{sNotifyMessage62}");
-                msgBox = ::Misc::StringUtils::format(msgBox, itemName);
+                msgBox = Common::format(msgBox, itemName);
             }
             MWBase::Environment::get().getWindowManager()->messageBox(msgBox, MWGui::ShowInDialogueMode_Only);
         }

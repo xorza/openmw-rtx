@@ -2,9 +2,9 @@
 
 #include <apps/openmw/mwbase/environment.hpp>
 #include <components/esm3/loadclot.hpp>
+#include <components/lua/finitevalues.hpp>
 #include <components/lua/luastate.hpp>
-#include <components/misc/finitevalues.hpp>
-#include <components/misc/resourcehelpers.hpp>
+#include <components/resource/resourcehelpers.hpp>
 #include <components/resource/resourcesystem.hpp>
 
 #include "modelproperty.hpp"
@@ -29,7 +29,7 @@ ESM::Clothing tableToClothing(const sol::table& rec) {
         clothing.mName = rec["name"];
     }
     if (rec["model"] != sol::nil) {
-        clothing.mModel = Misc::ResourceHelpers::meshPathForESM3(rec["model"].get<std::string_view>());
+        clothing.mModel = Resource::meshPathForESM3(rec["model"].get<std::string_view>());
     }
     if (rec["icon"] != sol::nil) {
         clothing.mIcon = rec["icon"].get<std::string_view>();
@@ -49,7 +49,7 @@ ESM::Clothing tableToClothing(const sol::table& rec) {
         );
     }
     if (rec["weight"] != sol::nil) {
-        clothing.mData.mWeight = rec["weight"].get<Misc::FiniteFloat>();
+        clothing.mData.mWeight = rec["weight"].get<LuaUtil::FiniteFloat>();
     }
     if (rec["value"] != sol::nil) {
         clothing.mData.mValue = rec["value"];
@@ -101,7 +101,7 @@ void addClothingBindings(sol::table clothing, const Context& context) {
     record["name"] = sol::readonly_property([](const ESM::Clothing& rec) -> std::string { return rec.mName; });
     addModelProperty(record);
     record["icon"] = sol::readonly_property([vfs](const ESM::Clothing& rec) -> std::string {
-        return Misc::ResourceHelpers::correctIconPath(rec.mIcon.getNormalized(), *vfs);
+        return Resource::correctIconPath(rec.mIcon.getNormalized(), *vfs);
     });
     record["enchant"] = sol::readonly_property([](const ESM::Clothing& rec) -> ESM::RefId { return rec.mEnchant; });
     record["mwscript"] = sol::readonly_property([](const ESM::Clothing& rec) -> ESM::RefId { return rec.mScript; });

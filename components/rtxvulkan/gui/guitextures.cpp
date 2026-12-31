@@ -9,9 +9,9 @@
 
 #include <volk.h>
 
-#include <components/crashcatcher/crashnote.hpp>
+#include <components/common/containers/rowindex.hpp>
+#include <components/crashcatcher/notes/crashnote.hpp>
 #include <components/debug/debuglog.hpp>
-#include <components/rtx/common/index.hpp>
 #include <components/rtxvulkan/device/bringup/physicaldevice.hpp>
 #include <components/rtxvulkan/device/device.hpp>
 #include <components/rtxvulkan/device/lifetime/timeline.hpp>
@@ -22,7 +22,7 @@
 #include <components/rtxvulkan/device/queue/commands.hpp>
 #include <components/rtxvulkan/device/queue/imageread.hpp>
 
-namespace Rtx {
+namespace RtxVulkan {
 GuiTextures::GuiTextures(const Device& device)
     : mDevice(device)
     , mBatch(device.getPool()) {}
@@ -33,7 +33,7 @@ GuiTextures::~GuiTextures() {
     })) && "a renderer taken apart with an interface texture's slot still out");
 }
 
-GuiSlot GuiTextures::add(std::uint32_t width, std::uint32_t height) {
+Rtx::GuiSlot GuiTextures::add(std::uint32_t width, std::uint32_t height) {
     const Crash::NoteScope noted("making an interface texture of {}x{}", width, height);
     // **A size no image takes fails that one texture**, as the GL backend's does, and not the
     // game: a mod's interface image past the device's side, or a widget made at nought.
@@ -41,7 +41,7 @@ GuiSlot GuiTextures::add(std::uint32_t width, std::uint32_t height) {
     if (width == 0 || height == 0 || width > side || height > side) {
         Log(Debug::Warning) << "An interface texture of " << width << "x" << height
                             << " is not made: this device's textures are 1 to " << side << " pixels a side";
-        return GuiSlot();
+        return Rtx::GuiSlot();
     }
 
     Image image(
@@ -62,7 +62,7 @@ GuiSlot GuiTextures::add(std::uint32_t width, std::uint32_t height) {
         Entry& entry = mEntries[taken.at()];
         entry.mImage = std::move(image);
         entry.mForm = AlphaForm::Straight;
-        return GuiSlot(taken.at());
+        return Rtx::GuiSlot(taken.at());
     }
 
     mEntries.push_back(
@@ -73,10 +73,10 @@ GuiSlot GuiTextures::add(std::uint32_t width, std::uint32_t height) {
                                "gui read back", GrowableBuffer::Exact{}
                            ) } }
     );
-    return GuiSlot(static_cast<std::uint32_t>(mEntries.size() - 1));
+    return Rtx::GuiSlot(static_cast<std::uint32_t>(mEntries.size() - 1));
 }
 
-std::span<std::uint8_t> GuiTextures::lend(const GuiSlot slot, const GuiRegion& region) {
+std::span<std::uint8_t> GuiTextures::lend(const Rtx::GuiSlot slot, const Rtx::GuiRegion& region) {
     assert(mLentSlot.isNone() && "a second lend before the first was sent");
     assert(holds(slot) && "a write to a slot nothing holds");
     [[maybe_unused]] const Entry& entry = mEntries[slot.at()];
@@ -94,11 +94,11 @@ std::span<std::uint8_t> GuiTextures::lend(const GuiSlot slot, const GuiRegion& r
     return std::span<std::uint8_t>(reinterpret_cast<std::uint8_t*>(lent.mBytes.data()), lent.mBytes.size());
 }
 
-void GuiTextures::send(const GuiSlot slot) {
+void GuiTextures::send(const Rtx::GuiSlot slot) {
     assert(mLentSlot == slot && "a send of a slot nothing was lent for");
 
-    const GuiRegion region = mLentRegion;
-    mLentSlot = GuiSlot();
+    const Rtx::GuiRegion region = mLentRegion;
+    mLentSlot = Rtx::GuiSlot();
 
     if (region.mWidth == 0 || region.mHeight == 0) {
         return;
@@ -143,7 +143,7 @@ void GuiTextures::finish() {
     mDevice.getPool().finishDeferred();
 }
 
-void GuiTextures::drop(const GuiSlot slot) {
+void GuiTextures::drop(const Rtx::GuiSlot slot) {
     assert(holds(slot) && "a slot given back twice");
 
     // Kept on the batch rather than buried here, because a copy recorded against this image
@@ -160,7 +160,7 @@ void GuiTextures::drop(const GuiSlot slot) {
     copy.mRides = Copy::sNever;
 }
 
-void GuiTextures::readBackWith(const GuiSlot slot, const VkCommandBuffer commands) {
+void GuiTextures::readBackWith(const Rtx::GuiSlot slot, const VkCommandBuffer commands) {
     assert(holds(slot) && "a read back of a slot nothing holds");
 
     const Image& image = mEntries[slot.at()].mImage;
@@ -176,7 +176,7 @@ void GuiTextures::readBackWith(const GuiSlot slot, const VkCommandBuffer command
     copy.mRides = mDevice.getTimeline().getNext();
 }
 
-bool GuiTextures::takeCopy(const GuiSlot slot, const std::span<std::uint8_t> into) {
+bool GuiTextures::takeCopy(const Rtx::GuiSlot slot, const std::span<std::uint8_t> into) {
     assert(holds(slot) && "a copy of a slot nothing holds");
 
     const Copy& copy = mEntries[slot.at()].mCopy;
@@ -189,7 +189,7 @@ bool GuiTextures::takeCopy(const GuiSlot slot, const std::span<std::uint8_t> int
     return true;
 }
 
-void GuiTextures::read(const GuiSlot slot, std::vector<std::uint8_t>& pixels) {
+void GuiTextures::read(const Rtx::GuiSlot slot, std::vector<std::uint8_t>& pixels) {
     assert(holds(slot) && "a read of a slot nothing holds");
 
     // The read back submits and waits for itself, and carries what is handed over here ahead of
@@ -199,8 +199,8 @@ void GuiTextures::read(const GuiSlot slot, std::vector<std::uint8_t>& pixels) {
     readImage(mDevice.getPool(), mEntries[slot.at()].mImage, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, pixels);
 }
 
-VkImageView GuiTextures::getView(const GuiSlot slot) const {
+VkImageView GuiTextures::getView(const Rtx::GuiSlot slot) const {
     assert(holds(slot) && "the view of a slot nothing holds");
     return mEntries[slot.at()].mImage.getView();
 }
-} // namespace Rtx
+} // namespace RtxVulkan

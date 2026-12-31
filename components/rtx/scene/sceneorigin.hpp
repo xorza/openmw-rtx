@@ -4,13 +4,11 @@
 #include <cmath>
 #include <cstdint>
 
-#include <osg/Matrixd>
-#include <osg/Matrixf>
-#include <osg/Vec2i>
-#include <osg/Vec3d>
-#include <osg/Vec3f>
+#include <glm/mat4x4.hpp>
+#include <glm/vec2.hpp>
+#include <glm/vec3.hpp>
 
-#include <components/misc/worldposition.hpp>
+#include <components/measures/worldposition.hpp>
 #include <components/rtx/shaders/scene.h>
 
 #include "worldtransform.hpp"
@@ -44,34 +42,34 @@ public:
     ///
     /// A place with no number along an axis, a camera the game handed a number that is none, is laid about
     /// the world's own there.
-    static SceneOrigin nearest(const Misc::WorldPosition& place) {
+    static SceneOrigin nearest(const Measures::WorldPosition& place) {
         return SceneOrigin(tileNearest(place.x()), tileNearest(place.y()));
     }
 
     /// Which tile's corner it is, counted from the world's own.
-    osg::Vec2i getTile() const { return osg::Vec2i(mTileX, mTileY); }
+    glm::ivec2 getTile() const { return glm::ivec2(mTileX, mTileY); }
 
     /// Where it stands in the world.
-    Misc::WorldPosition getWorld() const { return Misc::WorldPosition(mTileX * sTile, mTileY * sTile, 0.0); }
+    Measures::WorldPosition getWorld() const { return Measures::WorldPosition(mTileX * sTile, mTileY * sTile, 0.0); }
 
     /// A place in the world, in the scene's space: **the one narrowing of a place that is drawn**, of its
     /// difference from the origin and never of the place.
-    osg::Vec3f about(const Misc::WorldPosition& world) const { return osg::Vec3f(world - getWorld()); }
+    glm::vec3 about(const Measures::WorldPosition& world) const { return glm::vec3(world - getWorld()); }
 
     /// A place in the scene's space, in the world: to a double's step there, under a billionth of a unit
     /// a hundred cells out.
-    Misc::WorldPosition inWorld(const osg::Vec3f& about) const { return getWorld() + osg::Vec3d(about); }
+    Measures::WorldPosition inWorld(const glm::vec3& about) const { return getWorld() + glm::dvec3(about); }
 
     /// A transform to the world, to the scene's space, before it is narrowed: for what composes or inverts it
     /// first, as a row's motion is `inverse(now) * before` of two of these.
-    osg::Matrixd aboutWide(const WorldTransform& world) const {
-        osg::Matrixd wide = world.toMatrix();
-        wide.setTrans(world.getTrans() - getWorld());
+    glm::dmat4 aboutWide(const WorldTransform& world) const {
+        glm::dmat4 wide = world.toMatrix();
+        wide[3] = glm::dvec4(world.getTrans() - getWorld(), 1.0);
         return wide;
     }
 
     /// A transform to the world, to the scene's space: what a row holds.
-    osg::Matrixf about(const WorldTransform& world) const { return osg::Matrixf(aboutWide(world)); }
+    glm::mat4 about(const WorldTransform& world) const { return glm::mat4(aboutWide(world)); }
 
     bool operator==(const SceneOrigin& other) const = default;
 

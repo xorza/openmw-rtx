@@ -9,7 +9,7 @@
 #include <components/rtxvulkan/pipeline/graphicspipeline.hpp>
 #include <components/rtxvulkan/pipeline/pipeline.hpp>
 
-namespace Rtx {
+namespace RtxVulkan {
 class Buffer;
 class Device;
 class Image;
@@ -81,4 +81,4 @@ private:
     /// wrapping would fetch the glyph next to it.
     Sampler mSampler;
 };
-} // namespace Rtx
+} // namespace RtxVulkan

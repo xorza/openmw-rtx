@@ -1,8 +1,6 @@
 openmw_add_library(
     openmw-rtx-vulkan-present
     DEPENDS
-        openmw-components
-        openmw-rtx-common
         openmw-rtx-renderer
         openmw-rtx-vulkan-shared
         openmw-rtx-vulkan-device-bringup
@@ -14,8 +12,16 @@ openmw_add_library(
         openmw-rtx-frame
         openmw-rtx-shaders
         openmw-rtx-vulkan-device
+        openmw-rtx-base
+        openmw-crash-notes
+        openmw-framing
+        openmw-platform
+        openmw-crashcatcher
+        openmw-debug
     LINKS
         SDL3::SDL3
+    PRIVATE_LINKS
+        OpenSceneGraph::osg
     SOURCES
         hdrdisplay.cpp
         hdrencodepass.cpp

@@ -10,17 +10,17 @@
 
 #include <gtest/gtest.h>
 
-#include <osg/BoundingBox>
-#include <osg/Matrixf>
-#include <osg/Vec2d>
-#include <osg/Vec2f>
-#include <osg/Vec3f>
-#include <osg/Vec4f>
+#include <glm/ext/matrix_transform.hpp>
+#include <glm/mat4x4.hpp>
+#include <glm/vec2.hpp>
+#include <glm/vec3.hpp>
+#include <glm/vec4.hpp>
 
 #include <apps/components_tests/rtx/support/geometry.hpp>
-#include <apps/rtxtool/instruments/digest.hpp>
 #include <apps/rtxtool/instruments/scenedigest.hpp>
-#include <components/rtx/common/index.hpp>
+#include <components/common/hash/digestwords.hpp>
+#include <components/common/math/aabb.hpp>
+#include <components/rtx/base/index.hpp>
 #include <components/rtx/scene/deformertable.hpp>
 #include <components/rtx/scene/instancerecord.hpp>
 #include <components/rtx/scene/light.hpp>
@@ -44,11 +44,11 @@ Rtx::MeshIndex addBox(
     const bool mirrored,
     const float lift = 0.0f,
     const bool shuffled = false,
-    std::span<const osg::Vec4f> tangents = {}
+    std::span<const glm::vec4> tangents = {}
 ) {
-    std::vector<osg::Vec3f> positions;
-    std::vector<osg::Vec3f> normals;
-    std::vector<osg::Vec2f> texCoords;
+    std::vector<glm::vec3> positions;
+    std::vector<glm::vec3> normals;
+    std::vector<glm::vec2> texCoords;
     for (std::int32_t corner = 0; corner < 8; ++corner) {
         const float x = (corner & 1) != 0 ? 143.0f : 124.0f;
         positions.emplace_back(
@@ -88,20 +88,21 @@ void fillBoxes(
     material.mDiffuse = scene.textures().add(VFS::Path::NormalizedView("textures/box.dds"));
     const Rtx::MaterialIndex wearing = scene.addMaterial(material);
 
-    const osg::Matrixf stood = osg::Matrixf::translate(10.0f, 20.0f, 30.0f);
+    const glm::mat4 stood = glm::translate(glm::mat4(1.0f), glm::vec3(10.0f, 20.0f, 30.0f));
     for (std::int32_t which = 0; which < 2; ++which) {
         const bool mirrored = (which == 0) == mirroredFirst;
         Rtx::MeshInstance instance;
-        instance.mTransform
-            = Rtx::WorldTransform(mirrored ? osg::Matrixf::translate(aside, 0.0f, 0.0f) * stood : stood);
+        instance.mTransform = Rtx::WorldTransform(
+            mirrored ? stood * glm::translate(glm::mat4(1.0f), glm::vec3(aside, 0.0f, 0.0f)) : stood
+        );
         instance.mMesh = addBox(scene, mirrored, mirrored ? lift : 0.0f, shuffled);
         instance.mMaterial = wearing;
         scene.addInstance(instance);
     }
 
     Rtx::Light lamp{};
-    lamp.mPosition = osg::Vec3f(1.0f, 2.0f, 3.0f);
-    lamp.mIntensity = osg::Vec3f(4.0f, 5.0f, 6.0f);
+    lamp.mPosition = glm::vec3(1.0f, 2.0f, 3.0f);
+    lamp.mIntensity = glm::vec3(4.0f, 5.0f, 6.0f);
     scene.addLight(lamp);
 }
 
@@ -110,7 +111,7 @@ std::string digestOfBoxes(const bool mirroredFirst, const float lift, const floa
     Rtx::SceneDesc scene(identities);
     scene.keepDigests();
     fillBoxes(scene, mirroredFirst, lift, aside, shuffled);
-    return spellHash(digestScene(digestParts(scene)));
+    return Common::spellHash(digestScene(digestParts(scene)));
 }
 
 std::string layoutOfBoxes(const bool mirroredFirst, const float lift, const float aside, const bool shuffled = false) {
@@ -118,7 +119,7 @@ std::string layoutOfBoxes(const bool mirroredFirst, const float lift, const floa
     Rtx::SceneDesc scene(identities);
     scene.keepDigests();
     fillBoxes(scene, mirroredFirst, lift, aside, shuffled);
-    return spellHash(digestLayout(digestParts(scene)));
+    return Common::spellHash(digestLayout(digestParts(scene)));
 }
 
 /// **Two siblings swapped is one scene, a shape stored in another order is one scene, and
@@ -178,7 +179,7 @@ std::pair<std::string, std::string> digestsOfMaterial(void (*change)(Rtx::Materi
     instance.mMesh = addBox(scene, false);
     scene.addInstance(instance);
 
-    return { spellHash(digestScene(digestParts(scene))), spellHash(digestLayout(digestParts(scene))) };
+    return { Common::spellHash(digestScene(digestParts(scene))), Common::spellHash(digestLayout(digestParts(scene))) };
 }
 
 /// **Every field of a material reaches both digests**, which is what one field list buys.
@@ -193,7 +194,7 @@ TEST(RtxSceneDigestTest, everyMaterialFieldReachesBothDigests) {
              { "flatten", [](Rtx::Material& m) { m.mFlatten = Rtx::GroundFlattening::Every; } },
              { "animated", [](Rtx::Material& m) { m.mAnimated = true; } },
              { "never solid", [](Rtx::Material& m) { m.mDiffuseAlpha = Rtx::DiffuseAlpha::NeverSolid; } },
-             { "relief", [](Rtx::Material& m) { m.mRelief = Rtx::AlphaRange{}; } },
+             { "relief", [](Rtx::Material& m) { m.mRelief = Pixels::AlphaRange{}; } },
              { "detail", [](Rtx::Material& m) { m.mDetail = m.mDiffuse; } },
              { "decal", [](Rtx::Material& m) { m.mDecal = m.mDiffuse; } },
              { "bump", [](Rtx::Material& m) { m.mBump = m.mDiffuse; } },
@@ -205,9 +206,9 @@ TEST(RtxSceneDigestTest, everyMaterialFieldReachesBothDigests) {
     }
 
     // And the heights a relief spans, apart from whether there is one.
-    const auto [whole, wholeLayout] = digestsOfMaterial([](Rtx::Material& m) { m.mRelief = Rtx::AlphaRange{}; });
+    const auto [whole, wholeLayout] = digestsOfMaterial([](Rtx::Material& m) { m.mRelief = Pixels::AlphaRange{}; });
     const auto [spanned, spannedLayout]
-        = digestsOfMaterial([](Rtx::Material& m) { m.mRelief = Rtx::AlphaRange{ .mLow = 21, .mHigh = 175 }; });
+        = digestsOfMaterial([](Rtx::Material& m) { m.mRelief = Pixels::AlphaRange{ .mLow = 21, .mHigh = 175 }; });
     EXPECT_NE(whole, spanned) << "the relief's heights";
     EXPECT_NE(wholeLayout, spannedLayout) << "the relief's heights";
 
@@ -233,12 +234,12 @@ TEST(RtxSceneDigestTest, everyMaterialFieldReachesBothDigests) {
              { "the bump matrix",
                  [](Rtx::Material& m) {
                      wearModMaps(m);
-                     m.mBumpMatrix = osg::Vec4f(0.0f, 0.0f, 0.25f, 0.0f);
+                     m.mBumpMatrix = glm::vec4(0.0f, 0.0f, 0.25f, 0.0f);
                  } },
              { "the bump luma",
                  [](Rtx::Material& m) {
                      wearModMaps(m);
-                     m.mBumpLuma = osg::Vec2f(0.0f, 1.0f);
+                     m.mBumpLuma = glm::vec2(0.0f, 1.0f);
                  } },
              { "the gloss map's unit",
                  [](Rtx::Material& m) {
@@ -254,14 +255,14 @@ TEST(RtxSceneDigestTest, everyMaterialFieldReachesBothDigests) {
 
 /// One box under one placement, its corners carrying `tangents`, digested whole and part by
 /// part.
-std::pair<std::string, ScenePartDigests> digestsOfTangents(std::span<const osg::Vec4f> tangents) {
+std::pair<std::string, ScenePartDigests> digestsOfTangents(std::span<const glm::vec4> tangents) {
     Rtx::SceneIdentities identities;
     Rtx::SceneDesc scene(identities);
     scene.keepDigests();
     Rtx::MeshInstance instance;
     instance.mMesh = addBox(scene, false, 0.0f, false, tangents);
     scene.addInstance(instance);
-    return { spellHash(digestScene(digestParts(scene))), digestParts(scene) };
+    return { Common::spellHash(digestScene(digestParts(scene))), digestParts(scene) };
 }
 
 /// **A tangent moves the normals column, the meshes column and the scene, and no tangent
@@ -272,13 +273,13 @@ std::pair<std::string, ScenePartDigests> digestsOfTangents(std::span<const osg::
 TEST(RtxSceneDigestTest, aTangentMovesTheNormalsAndMeshesColumnsAndNoTangentMovesNothing) {
     const auto [bare, bareParts] = digestsOfTangents({});
 
-    std::array<osg::Vec4f, 8> none{};
+    std::array<glm::vec4, 8> none{};
     const auto [nothing, nothingParts] = digestsOfTangents(none);
     EXPECT_EQ(nothing, bare) << "tangents of no length moved the scene";
     EXPECT_EQ(nothingParts, bareParts) << "tangents of no length moved a column";
 
-    std::array<osg::Vec4f, 8> alongX;
-    alongX.fill(osg::Vec4f(1.0f, 0.0f, 0.0f, 1.0f));
+    std::array<glm::vec4, 8> alongX;
+    alongX.fill(glm::vec4(1.0f, 0.0f, 0.0f, 1.0f));
     const auto [tangent, tangentParts] = digestsOfTangents(alongX);
     EXPECT_NE(tangent, bare);
     for (std::size_t at = 0; at < bareParts.size(); ++at) {
@@ -290,8 +291,8 @@ TEST(RtxSceneDigestTest, aTangentMovesTheNormalsAndMeshesColumnsAndNoTangentMove
     }
 
     // The handedness alone is a change as well.
-    std::array<osg::Vec4f, 8> flipped;
-    flipped.fill(osg::Vec4f(1.0f, 0.0f, 0.0f, -1.0f));
+    std::array<glm::vec4, 8> flipped;
+    flipped.fill(glm::vec4(1.0f, 0.0f, 0.0f, -1.0f));
     const auto [other, otherParts] = digestsOfTangents(flipped);
     EXPECT_NE(other, tangent);
     EXPECT_NE(
@@ -307,9 +308,9 @@ ScenePartDigests partsOfPlume(const bool additive, const bool falls) {
     Rtx::SceneDesc scene(identities);
     scene.keepDigests();
     const Rtx::TextureIndex texture = scene.textures().add(VFS::Path::NormalizedView("textures/puff.dds"));
-    const std::array sprites{ Rtx::Sprite{ .mPosition = osg::Vec3f(1.0f, 2.0f, 3.0f),
+    const std::array sprites{ Rtx::Sprite{ .mPosition = glm::vec3(1.0f, 2.0f, 3.0f),
         .mRadius = 4.0f,
-        .mColour = osg::Vec3f(1.0f, 1.0f, 1.0f),
+        .mColour = glm::vec3(1.0f, 1.0f, 1.0f),
         .mAlpha = 1.0f } };
     scene.addEmitter(
         sprites,
@@ -348,8 +349,8 @@ ScenePartDigests partsOfSkin(const float weight, const float up) {
     const std::array<std::uint32_t, 4> runs{ 1u, 1u, 1u, 1u };
     const std::array influences{ Rtx::Shaders::GpuInfluence{ .mBone = 0, .mWeight = weight } };
 
-    const std::array positions{ osg::Vec3f(), osg::Vec3f(1.0f, 0.0f, 0.0f), osg::Vec3f(1.0f, 1.0f, 0.0f),
-        osg::Vec3f(0.0f, 1.0f, 0.0f) };
+    const std::array positions{ glm::vec3(), glm::vec3(1.0f, 0.0f, 0.0f), glm::vec3(1.0f, 1.0f, 0.0f),
+        glm::vec3(0.0f, 1.0f, 0.0f) };
     const std::array<std::uint32_t, 6> indices{ 0, 1, 2, 0, 2, 3 };
     const Rtx::MeshIndex quad = Rtx::Testing::addMesh(
         scene, Rtx::MeshArrays{ .mPositions = positions, .mIndices = indices }, {},
@@ -359,12 +360,12 @@ ScenePartDigests partsOfSkin(const float weight, const float up) {
 
     scene.addInstance(Rtx::MeshInstance{ .mMesh = quad });
 
-    const std::array bones{ Rtx::toGpuBone(osg::Matrixf::translate(0.0f, 0.0f, up)) };
+    const std::array bones{ Rtx::toGpuBone(glm::translate(glm::mat4(1.0f), glm::vec3(0.0f, 0.0f, up))) };
     std::vector<Rtx::PoseWord> words;
-    Rtx::packRig(Rtx::toGpuBone(osg::Matrixf::identity()), bones, words);
+    Rtx::packRig(Rtx::toGpuBone(glm::mat4(1.0f)), bones, words);
     // One reach whatever the pose, because the reach is the mesh's own row and so the
     // meshes column's: what this asks is what the words move on their own.
-    scene.pose(quad, words, osg::BoundingBoxf(osg::Vec3f(), osg::Vec3f(1.0f, 1.0f, 10.0f)));
+    scene.pose(quad, words, Common::Aabb<float>(glm::vec3(), glm::vec3(1.0f, 1.0f, 10.0f)));
 
     return digestParts(scene);
 }
@@ -397,16 +398,16 @@ std::string contentOfMotion(const bool jumped, const bool rippled) {
     Rtx::MeshInstance instance;
     instance.mMesh = addBox(scene, false);
     const Rtx::PlacementIndex slot = scene.addInstance(instance);
-    const osg::Matrixf there = osg::Matrixf::translate(5.0f, 0.0f, 0.0f);
+    const glm::mat4 there = glm::translate(glm::mat4(1.0f), glm::vec3(5.0f, 0.0f, 0.0f));
     if (jumped) {
         scene.placements().jump(slot, Rtx::WorldTransform(there));
     } else {
         scene.placements().move(slot, Rtx::WorldTransform(there), Rtx::Stander::Walk);
     }
     if (rippled) {
-        scene.addRipple(Rtx::RippleImpulse{ .mAt = osg::Vec2d(1.0, 2.0), .mSize = 3.0f });
+        scene.addRipple(Rtx::RippleImpulse{ .mAt = glm::dvec2(1.0, 2.0), .mSize = 3.0f });
     }
-    return spellHash(digestScene(digestParts(scene)));
+    return Common::spellHash(digestScene(digestParts(scene)));
 }
 
 TEST(RtxSceneDigestTest, wherePlacementsStoodAndTheRipplesAreTheContent) {
@@ -445,8 +446,8 @@ ScenePartDigests partsWith(const Field field) {
     scene.addInstance(instance);
 
     Rtx::Light lamp{};
-    lamp.mPosition = osg::Vec3f(1.0f, 2.0f, 3.0f);
-    lamp.mIntensity = osg::Vec3f(4.0f, 5.0f, 6.0f);
+    lamp.mPosition = glm::vec3(1.0f, 2.0f, 3.0f);
+    lamp.mIntensity = glm::vec3(4.0f, 5.0f, 6.0f);
     lamp.mSourceRadius = field == Field::SourceRadius ? 2.0f : 0.0f;
     lamp.mShadowRadius = field == Field::ShadowRadius ? 2.0f : 0.0f;
     lamp.mClearance = field == Field::Clearance ? 2.0f : 0.0f;
@@ -456,10 +457,10 @@ ScenePartDigests partsWith(const Field field) {
     scene.addLight(lamp);
 
     const Rtx::TextureIndex texture = scene.textures().add(VFS::Path::NormalizedView("textures/rain.dds"));
-    const std::array sprites{ Rtx::Sprite{ .mPosition = osg::Vec3f(1.0f, 2.0f, 3.0f),
+    const std::array sprites{ Rtx::Sprite{ .mPosition = glm::vec3(1.0f, 2.0f, 3.0f),
         .mRadius = 4.0f,
-        .mAxis = osg::Vec3f(0.0f, 0.0f, field == Field::Axis ? -2.0f : -1.0f),
-        .mColour = osg::Vec3f(1.0f, 1.0f, 1.0f),
+        .mAxis = glm::vec3(0.0f, 0.0f, field == Field::Axis ? -2.0f : -1.0f),
+        .mColour = glm::vec3(1.0f, 1.0f, 1.0f),
         .mAlpha = 1.0f } };
     scene.addEmitter(sprites, Rtx::EmitterSpec{ .mTexture = texture, .mBlend = Rtx::BlendKind::Over, .mWidth = 0.1f });
 
@@ -521,7 +522,8 @@ TEST(RtxSceneDigestTest, theGeometrysPartsOutliveTheArrivalsTheyWereMadeFrom) {
     EXPECT_EQ(digester.digest(scene), first) << "a part read the geometry the host let go of";
 
     scene.placements().move(
-        Rtx::PlacementIndex(0), Rtx::WorldTransform(osg::Matrixf::translate(1.0f, 0.0f, 0.0f)), Rtx::Stander::Walk
+        Rtx::PlacementIndex(0), Rtx::WorldTransform(glm::translate(glm::mat4(1.0f), glm::vec3(1.0f, 0.0f, 0.0f))),
+        Rtx::Stander::Walk
     );
     const ScenePartDigests moved = digester.digest(scene);
     EXPECT_EQ(

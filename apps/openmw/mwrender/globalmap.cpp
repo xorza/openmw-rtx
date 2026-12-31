@@ -25,7 +25,7 @@
 #include <components/esm3/globalmap.hpp>
 #include <components/esm3/loadland.hpp>
 #include <components/files/memorystream.hpp>
-#include <components/misc/constants.hpp>
+#include <components/measures/constants.hpp>
 #include <components/myguiplatform/guirendermanager.hpp>
 #include <components/resource/imagemanager.hpp>
 #include <components/resource/resourcesystem.hpp>

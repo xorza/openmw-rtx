@@ -3,12 +3,13 @@
 #include <cstdint>
 #include <optional>
 
-#include <osg/Matrixd>
+#include <glm/mat4x4.hpp>
+#include <glm/vec2.hpp>
 #include <osg/Node>
-#include <osg/Vec2f>
 #include <osg/ref_ptr>
 
 #include <apps/openmw/mwrender/offscreenview.hpp>
+#include <components/convert/convert.hpp>
 #include <components/myguirtx/rendermanager.hpp>
 #include <components/rtx/mirror/reading/walkcontext.hpp>
 #include <components/rtx/scene/sceneidentities.hpp>
@@ -56,7 +57,7 @@ public:
     );
     ~TracedView() override;
 
-    void setView(const osg::Matrixd& view) override { mTrace.setView(view); }
+    void setView(const osg::Matrixd& view) override { mTrace.setView(Convert::toGlm(view)); }
 
     void setExtent(std::int32_t width, std::int32_t height) override;
     void sceneChanged() override;
@@ -83,7 +84,7 @@ public:
 
     /// Whether this is a picture of the world taken straight down over `over`: an orthographic world view
     /// whose footprint holds the point. The harness asks it to find a cell's map tile.
-    bool coversFromAbove(const osg::Vec2f& over) const;
+    bool coversFromAbove(const glm::vec2& over) const;
 
     /// Whether this picture of the world taken straight down still waits for ground under its box: `ring`
     /// holds a cell there in the band it asked for and has not adopted it. A tile taken before then shows
@@ -105,8 +106,8 @@ public:
 private:
     /// The ground a picture taken straight down covers, between its two corners.
     struct Footprint {
-        osg::Vec2f mLow;
-        osg::Vec2f mHigh;
+        glm::vec2 mLow;
+        glm::vec2 mHigh;
     };
 
     /// The footprint of an orthographic world view, centred under the eye, or nothing for any

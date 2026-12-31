@@ -1,45 +1,5 @@
-# Upstream's components, one library: its folders include each other in one cycle, so none is a library of its own. The
-# fork's folders that none of them includes stand apart, a library a folder: the ray tracer's core in `rtx/`, MyGUI's
-# backend above it, `sky/`, `dlss/` and `graphite/`.
-
-# What the version states, configured once but for what Git answers, which `get-version`
-# fills in at every build from Git (`cmake/GitVersion.cmake`): each file from its template, `<name>.in` in
-# `version_templates`, rewritten only where its text moved, so a build after no commit compiles nothing.
-# The copyright year is the configured one or the commit's, whichever is later.
-set(configured_copyright_year "${OPENMW_COPYRIGHT_YEAR}")
-foreach(
-    field
-    IN
-    ITEMS
-        OPENMW_VERSION_COMMITHASH
-        OPENMW_VERSION_TAGHASH
-        OPENMW_RTX_VERSION
-        OPENMW_UPSTREAM_COMMIT
-        OPENMW_COPYRIGHT_YEAR
-)
-    set(${field} "@${field}@")
-endforeach()
-set(version_templates "${CMAKE_CURRENT_BINARY_DIR}/version-templates")
-configure_file(version/version.cpp.in "${version_templates}/version.cpp.in" @ONLY)
-configure_file("${PROJECT_SOURCE_DIR}/files/version.in" "${version_templates}/version.in" @ONLY)
-set(version_cpp "${PROJECT_BINARY_DIR}/components/version/version.cpp")
-set(version_files
-    "${version_cpp}"
-    "${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/resources/version"
-)
-add_custom_target(
-    get-version
-    BYPRODUCTS
-        ${version_files}
-    DEPENDS
-        "${version_templates}/version.cpp.in"
-        "${version_templates}/version.in"
-    COMMAND
-        ${CMAKE_COMMAND} -DGIT_EXECUTABLE=${GIT_EXECUTABLE} -DSOURCE_DIR=${PROJECT_SOURCE_DIR}
-        -DTEMPLATES=${version_templates} "-DFILES=${version_files}" -DOPENMW_COPYRIGHT_YEAR=${configured_copyright_year}
-        -P ${PROJECT_SOURCE_DIR}/cmake/GitVersion.cmake
-    VERBATIM
-)
+# The content loader, one library: upstream's folders that read, build and hold the game's content include each other in
+# one cycle, so none is a library of its own. What stands below it and what stands above is a library a folder.
 
 # The OSG plugins `cmake/Dependencies.cmake` links, each registered by name in one file: a reader's by
 # `USE_OSGPLUGIN`, a serializer library's by `USE_SERIALIZER_WRAPPER_LIBRARY`. `osgdb_osg` holds two
@@ -65,7 +25,6 @@ add_library(openmw-components STATIC)
 target_sources(
     openmw-components
     PRIVATE
-        "${version_cpp}"
         "${PROJECT_BINARY_DIR}/components/resource/osgplugins.cpp"
     PUBLIC
         FILE_SET HEADERS
@@ -132,15 +91,18 @@ target_sources(
         bsa/ba2gnrlfile.cpp
         bsa/bsafile.cpp
         bsa/compressedbsafile.cpp
+        bsa/registerarchives.cpp
     PUBLIC
         FILE_SET HEADERS
             FILES
                 bsa/ba2dx10file.hpp
                 bsa/ba2file.hpp
                 bsa/ba2gnrlfile.hpp
+                bsa/bsaarchive.hpp
                 bsa/bsafile.hpp
                 bsa/compressedbsafile.hpp
                 bsa/memorystream.hpp
+                bsa/registerarchives.hpp
 )
 
 target_sources(
@@ -211,39 +173,7 @@ target_sources(
                 compiler/tokenloc.hpp
 )
 
-target_sources(
-    openmw-components
-    PRIVATE
-        contentstore/key.cpp
-        contentstore/store.cpp
-        contentstore/vfsstamp.cpp
-    PUBLIC
-        FILE_SET HEADERS
-            FILES
-                contentstore/key.hpp
-                contentstore/store.hpp
-                contentstore/vfsstamp.hpp
-)
-
-target_sources(
-    openmw-components
-    PRIVATE
-        debug/debugdraw.cpp
-        debug/debugging.cpp
-        debug/debuglog.cpp
-        debug/gldebug.cpp
-        debug/logbuffer.cpp
-    PUBLIC
-        FILE_SET HEADERS
-            FILES
-                debug/debugdraw.hpp
-                debug/debugging.hpp
-                debug/debuglog.hpp
-                debug/gldebug.hpp
-                debug/logbuffer.hpp
-)
-
-target_sources(openmw-components PRIVATE PUBLIC FILE_SET HEADERS FILES)
+target_sources(openmw-components PUBLIC FILE_SET HEADERS FILES convert/convert.hpp)
 
 target_sources(
     openmw-components
@@ -266,6 +196,8 @@ target_sources(
             FILES
                 esm/attr.hpp
                 esm/common.hpp
+                esm/concepts.hpp
+                esm/coordinateconverter.hpp
                 esm/decompose.hpp
                 esm/defs.hpp
                 esm/esm3exteriorcellrefid.hpp
@@ -692,54 +624,6 @@ target_sources(
 target_sources(
     openmw-components
     PRIVATE
-        fallback/fallback.cpp
-        fallback/validate.cpp
-    PUBLIC
-        FILE_SET HEADERS
-            FILES
-                fallback/fallback.hpp
-                fallback/validate.hpp
-)
-
-target_sources(
-    openmw-components
-    PRIVATE
-        files/binarystream.cpp
-        files/collections.cpp
-        files/configfileparser.cpp
-        files/configurationmanager.cpp
-        files/constrainedfilestreambuf.cpp
-        files/conversion.cpp
-        files/hash.cpp
-        files/multidircollection.cpp
-        files/openfile.cpp
-        files/pathinside.cpp
-    PUBLIC
-        FILE_SET HEADERS
-            FILES
-                files/binarystream.hpp
-                files/collections.hpp
-                files/configfileparser.hpp
-                files/configurationmanager.hpp
-                files/constrainedfilestream.hpp
-                files/constrainedfilestreambuf.hpp
-                files/conversion.hpp
-                files/fixedpath.hpp
-                files/hash.hpp
-                files/istreamptr.hpp
-                files/targetpath.hpp
-                files/memorystream.hpp
-                files/multidircollection.hpp
-                files/openfile.hpp
-                files/pathinside.hpp
-                files/streamwithbuffer.hpp
-                files/utils.hpp
-                files/wineutils.hpp
-)
-
-target_sources(
-    openmw-components
-    PRIVATE
         fontloader/fontloader.cpp
         fontloader/interfacefonts.cpp
     PUBLIC
@@ -810,22 +694,8 @@ target_sources(
 target_sources(
     openmw-components
     PRIVATE
-        loadinglistener/asynclistener.cpp
-        loadinglistener/reporter.cpp
-        loadinglistener/screenwait.cpp
-    PUBLIC
-        FILE_SET HEADERS
-            FILES
-                loadinglistener/asynclistener.hpp
-                loadinglistener/loadinglistener.hpp
-                loadinglistener/reporter.hpp
-                loadinglistener/screenwait.hpp
-)
-
-target_sources(
-    openmw-components
-    PRIVATE
         lua/asyncpackage.cpp
+        lua/color.cpp
         lua/configuration.cpp
         lua/inputactions.cpp
         lua/l10n.cpp
@@ -842,7 +712,9 @@ target_sources(
         FILE_SET HEADERS
             FILES
                 lua/asyncpackage.hpp
+                lua/color.hpp
                 lua/configuration.hpp
+                lua/finitevalues.hpp
                 lua/inputactions.hpp
                 lua/l10n.hpp
                 lua/luastate.hpp
@@ -899,82 +771,7 @@ target_sources(
                 lua_ui/window.hpp
 )
 
-target_sources(
-    openmw-components
-    PRIVATE
-        misc/base64.cpp
-        misc/color.cpp
-        misc/compression.cpp
-        misc/display.cpp
-        misc/messageformatparser.cpp
-        misc/osguservalues.cpp
-        misc/presentation.cpp
-        misc/resourcehelpers.cpp
-        misc/rng.cpp
-        misc/thread.cpp
-    PUBLIC
-        FILE_SET HEADERS
-            FILES
-                misc/algorithm.hpp
-                misc/asserts.hpp
-                misc/barrier.hpp
-                misc/base64.hpp
-                misc/budgetmeasurement.hpp
-                misc/bytebuffer.hpp
-                misc/color.hpp
-                misc/compression.hpp
-                misc/concepts.hpp
-                misc/constants.hpp
-                misc/convert.hpp
-                misc/coordinateconverter.hpp
-                misc/cstringview.hpp
-                misc/digestwords.hpp
-                misc/display.hpp
-                misc/endianness.hpp
-                misc/finitevalues.hpp
-                misc/float16.hpp
-                misc/frameclock.hpp
-                misc/frameratelimiter.hpp
-                misc/framestats.hpp
-                misc/glmcompare.hpp
-                misc/glmio.hpp
-                misc/guarded.hpp
-                misc/hashstate.hpp
-                misc/job.hpp
-                misc/jobprogress.hpp
-                misc/math.hpp
-                misc/mathutil.hpp
-                misc/messageformatparser.hpp
-                misc/monitor.hpp
-                misc/murmurhash3.hpp
-                misc/notnullptr.hpp
-                misc/nouniqueaddress.hpp
-                misc/objectpool.hpp
-                misc/osguservalues.hpp
-                misc/parallel.hpp
-                misc/pathgridutils.hpp
-                misc/pathhelpers.hpp
-                misc/presentation.hpp
-                misc/progressreporter.hpp
-                misc/resourcehelpers.hpp
-                misc/result.hpp
-                misc/rng.hpp
-                misc/strings/algorithm.hpp
-                misc/strings/conversion.hpp
-                misc/strings/format.hpp
-                misc/strings/lower.hpp
-                misc/strongtypedef.hpp
-                misc/thread.hpp
-                misc/timeconvert.hpp
-                misc/timer.hpp
-                misc/tuplehelpers.hpp
-                misc/tuplemeta.hpp
-                misc/typetraits.hpp
-                misc/utf8stream.hpp
-                misc/valuebytes.hpp
-                misc/windows.hpp
-                misc/worldposition.hpp
-)
+target_sources(openmw-components PRIVATE PUBLIC FILE_SET HEADERS FILES)
 
 target_sources(
     openmw-components
@@ -1088,6 +885,7 @@ target_sources(
         resource/keyframemanager.cpp
         resource/memoryarbiter.cpp
         resource/niffilemanager.cpp
+        resource/resourcehelpers.cpp
         resource/resourcesystem.cpp
         resource/scenemanager.cpp
         resource/sptfilemanager.cpp
@@ -1113,6 +911,7 @@ target_sources(
                 resource/multiobjectcache.hpp
                 resource/niffilemanager.hpp
                 resource/objectcache.hpp
+                resource/resourcehelpers.hpp
                 resource/resourcemanager.hpp
                 resource/resourcesystem.hpp
                 resource/scenemanager.hpp
@@ -1132,9 +931,11 @@ target_sources(
         sceneutil/clone.cpp
         sceneutil/color.cpp
         sceneutil/controller.cpp
+        sceneutil/debugdraw.cpp
         sceneutil/depth.cpp
         sceneutil/extradata.cpp
         sceneutil/fog.cpp
+        sceneutil/gldebug.cpp
         sceneutil/glextensions.cpp
         sceneutil/lampglow.cpp
         sceneutil/lightcommon.cpp
@@ -1146,6 +947,7 @@ target_sources(
         sceneutil/mwshadowtechnique.cpp
         sceneutil/optimizer.cpp
         sceneutil/osgacontroller.cpp
+        sceneutil/osguservalues.cpp
         sceneutil/paintedtexture.cpp
         sceneutil/pathgridutil.cpp
         sceneutil/positionattitudetransform.cpp
@@ -1178,11 +980,13 @@ target_sources(
                 sceneutil/color.hpp
                 sceneutil/controller.hpp
                 sceneutil/cullsafeboundsvisitor.hpp
+                sceneutil/debugdraw.hpp
                 sceneutil/defines.hpp
                 sceneutil/depth.hpp
                 sceneutil/embeddedimage.hpp
                 sceneutil/extradata.hpp
                 sceneutil/fog.hpp
+                sceneutil/gldebug.hpp
                 sceneutil/glextensions.hpp
                 sceneutil/imageregion.hpp
                 sceneutil/keyframe.hpp
@@ -1200,6 +1004,7 @@ target_sources(
                 sceneutil/offscreenframing.hpp
                 sceneutil/optimizer.hpp
                 sceneutil/osgacontroller.hpp
+                sceneutil/osguservalues.hpp
                 sceneutil/paintedtexture.hpp
                 sceneutil/pathgridutil.hpp
                 sceneutil/positionattitudetransform.hpp
@@ -1267,6 +1072,7 @@ target_sources(
 target_sources(
     openmw-components
     PRIVATE
+        settings/base64.cpp
         settings/migration.cpp
         settings/parser.cpp
         settings/sanitizerimpl.cpp
@@ -1275,6 +1081,7 @@ target_sources(
     PUBLIC
         FILE_SET HEADERS
             FILES
+                settings/base64.hpp
                 settings/categories.hpp
                 settings/categories/camera.hpp
                 settings/categories/cells.hpp
@@ -1409,28 +1216,6 @@ target_sources(
                 translation/translation.hpp
 )
 
-target_sources(openmw-components PUBLIC FILE_SET HEADERS FILES version/version.hpp)
-
-target_sources(
-    openmw-components
-    PRIVATE
-        vfs/filesystemarchive.cpp
-        vfs/manager.cpp
-        vfs/registerarchives.cpp
-    PUBLIC
-        FILE_SET HEADERS
-            FILES
-                vfs/archive.hpp
-                vfs/bsaarchive.hpp
-                vfs/file.hpp
-                vfs/filemap.hpp
-                vfs/filesystemarchive.hpp
-                vfs/manager.hpp
-                vfs/pathutil.hpp
-                vfs/recursivedirectoryiterator.hpp
-                vfs/registerarchives.hpp
-)
-
 target_sources(
     openmw-components
     PRIVATE
@@ -1465,45 +1250,24 @@ target_sources(
                 widgets/windowcaption.hpp
 )
 
-# Where the system keeps a user's files and the game's install, which `files/fixedpath.hpp` asks of one system's file.
-if(WIN32)
-    target_sources(openmw-components PRIVATE files/targetpathwin32.cpp)
-elseif(LINUX)
-    target_sources(openmw-components PRIVATE files/targetpathlinux.cpp)
-else()
-    message(FATAL_ERROR "${CMAKE_SYSTEM_NAME} needs a file of its own in components/files, as fixedpath.hpp asks")
-endif()
+include("${PROJECT_SOURCE_DIR}/cmake/Libraries.cmake")
 
-add_subdirectory(crashcatcher)
+add_subdirectory(common)
 add_subdirectory(platform)
-
-set_property(
-    SOURCE
-        files/configfileparser.cpp
-    APPEND
-    PROPERTY
-        COMPILE_OPTIONS
-            $<$<CXX_COMPILER_ID:Clang>:-Wno-shadow>
-)
-# The system-wide data and configuration folders `Files::TargetPath` reads on Linux, none in the portable layout every
-# install has: the configuration beside the programs is the global one.
-set_property(
-    SOURCE
-        files/targetpathlinux.cpp
-    APPEND
-    PROPERTY
-        COMPILE_DEFINITIONS
-            "GLOBAL_DATA_PATH=\"\""
-            "GLOBAL_CONFIG_PATH=\"\""
-)
-
-target_compile_definitions(
-    openmw-components
-    PUBLIC
-        # Vulkan's validation layers on unless Release, read as `Rtx::sValidationByDefault`: here, so the game
-        # and the harness agree. 0 or 1, so the constant needs no `#ifdef`.
-        OPENMW_RTX_VALIDATION_BY_DEFAULT=$<IF:$<CONFIG:Release>,0,1>
-)
+add_subdirectory(threads)
+add_subdirectory(measures)
+add_subdirectory(pixels)
+add_subdirectory(upscaling)
+add_subdirectory(framing)
+add_subdirectory(version)
+add_subdirectory(debug)
+add_subdirectory(fallback)
+add_subdirectory(files)
+add_subdirectory(loadinglistener)
+add_subdirectory(vfs)
+add_subdirectory(crashcatcher)
+add_subdirectory(startup)
+add_subdirectory(contentstore)
 
 target_link_libraries(
     openmw-components
@@ -1524,18 +1288,12 @@ target_link_libraries(
         MyGUI::MyGUI
         sol3
         Lua::Lua
-        openmw-platform-io
         glm::glm
         ICU::uc
         ICU::i18n
         ICU::data
         yaml-cpp::yaml-cpp
         Bullet::Bullet
-        # `dlopen` for `platform/libraryposix.cpp` and `dlsym` for `platform/heapposix.cpp`, on the C libraries that
-        # keep them out of libc.
-        ${CMAKE_DL_LIBS}
-        # `shm_open` for `platform/sharedmemoryposix.cpp`, in librt before glibc 2.34: the release base's is 2.28.
-        $<$<PLATFORM_ID:Linux>:rt>
         Threads::Threads
     PRIVATE
         # Named by no header of the components, so a program that includes one links it itself.
@@ -1552,16 +1310,6 @@ target_link_options(
         $<IF:$<CXX_COMPILER_ID:MSVC>,/INCLUDE:openmw_osg_plugins,LINKER:--undefined=openmw_osg_plugins>
 )
 
-if(WIN32)
-    # `DXGI` names the display adapters the launcher asks about before Vulkan exists.
-    target_link_libraries(
-        openmw-components
-        PRIVATE
-            shlwapi
-            dxgi
-    )
-endif()
-
 add_library(openmw-components-qt STATIC)
 target_sources(
     openmw-components-qt
@@ -1573,13 +1321,7 @@ target_sources(
         contentselector/model/modelitem.cpp
         contentselector/view/combobox.cpp
         contentselector/view/contentselector.cpp
-        files/qtconversion.cpp
-        l10n/qttranslations.cpp
-        misc/helpviewer.cpp
-        misc/scalableicon.cpp
-        platform/application.cpp
         process/processinvoker.cpp
-        vfs/qtconversion.cpp
     PUBLIC
         FILE_SET HEADERS
             FILES
@@ -1591,25 +1333,15 @@ target_sources(
                 contentselector/model/modelitem.hpp
                 contentselector/view/combobox.hpp
                 contentselector/view/contentselector.hpp
-                files/qtconfigpath.hpp
-                files/qtconversion.hpp
-                l10n/qttranslations.hpp
-                misc/hash.hpp
-                misc/helpviewer.hpp
-                misc/scalableicon.hpp
-                misc/utf8qtextstream.hpp
-                platform/application.hpp
                 process/processinvoker.hpp
-                vfs/qtconversion.hpp
 )
 target_link_libraries(
     openmw-components-qt
     PUBLIC
         openmw-components
+        openmw-qtutil
         Qt::Widgets
         Qt::Core
-    PRIVATE
-        openmw-graphite
 )
 set_target_properties(
     openmw-components-qt
@@ -1625,24 +1357,35 @@ set_target_properties(
 add_dependencies(openmw-components-qt qm-files)
 
 add_subdirectory(graphite)
+add_subdirectory(qtutil)
 
-# The settings store the ray tracer's choices and the navigator's kinds of body as those name them, in libraries that
-# stand below this one.
-include("${PROJECT_SOURCE_DIR}/cmake/Libraries.cmake")
-target_link_libraries(
-    openmw-components
-    PUBLIC
-        openmw-nav-types
-        openmw-rtx-options
-        openmw-rtx-shaders
-)
-openmw_record_library(
-    openmw-components
-    ""
+# The libraries that stand below this one: what is general, the system, the log, the files and what else a program that
+# loads nothing takes; and the navigator's kinds of body and the ray tracer's choices, which the settings store as those
+# name them.
+set(components_depends
+    openmw-common-bytes
+    openmw-common-containers
+    openmw-common-hash
+    openmw-common-language
+    openmw-common-math
+    openmw-common-random
+    openmw-common-text
+    openmw-platform
+    openmw-threads
+    openmw-measures
+    openmw-version
+    openmw-debug
+    openmw-fallback
+    openmw-files
+    openmw-loadinglistener
+    openmw-vfs
+    openmw-crash-notes
+    openmw-crashcatcher
     openmw-nav-types
-    openmw-rtx-options
-    openmw-rtx-shaders
+    openmw-upscaling
 )
+target_link_libraries(openmw-components PUBLIC ${components_depends})
+openmw_record_library(openmw-components "" upstream ${components_depends})
 
 # The fork's folders over this one, but for `dlss`, which is over the file reads alone.
 add_subdirectory(dlss)

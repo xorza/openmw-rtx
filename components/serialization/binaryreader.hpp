@@ -7,7 +7,7 @@
 #include <stdexcept>
 #include <type_traits>
 
-#include <components/misc/endianness.hpp>
+#include <components/common/bytes/endianness.hpp>
 
 namespace Serialization {
 struct NotEnoughData : std::runtime_error {
@@ -37,7 +37,7 @@ public:
             }
             std::memcpy(&value, mPos, sizeof(T));
             mPos += sizeof(T);
-            value = Misc::toLittleEndian(value);
+            value = Common::toLittleEndian(value);
         } else if constexpr (std::is_pointer_v<T>) {
             value = reinterpret_cast<T>(mPos);
         } else {
@@ -57,8 +57,8 @@ public:
             // Not `memcpy`, undefined on a null pointer even for no bytes: an array of nothing has none.
             std::copy_n(mPos, size, reinterpret_cast<std::byte*>(data));
             mPos += size;
-            if constexpr (!Misc::IS_LITTLE_ENDIAN) {
-                std::for_each(data, data + count, [&](T& v) { v = Misc::fromLittleEndian(v); });
+            if constexpr (!Common::IS_LITTLE_ENDIAN) {
+                std::for_each(data, data + count, [&](T& v) { v = Common::fromLittleEndian(v); });
             }
         } else {
             format(*this, data, count);

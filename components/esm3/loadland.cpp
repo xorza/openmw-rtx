@@ -7,8 +7,8 @@
 #include <limits>
 #include <utility>
 
+#include <components/esm/concepts.hpp>
 #include <components/esm/defs.hpp>
-#include <components/misc/concepts.hpp>
 
 #include "esmreader.hpp"
 #include "esmwriter.hpp"
@@ -20,7 +20,7 @@ struct VHGT {
     std::int8_t mHeightData[LandRecordData::sLandNumVerts];
 };
 
-template <Misc::SameAsWithoutCvref<VHGT> T>
+template <ESM::SameAsWithoutCvref<VHGT> T>
 void decompose(T&& v, const auto& f) {
     char padding[3] = { 0, 0, 0 };
     f(v.mHeightOffset, v.mHeightData, padding);

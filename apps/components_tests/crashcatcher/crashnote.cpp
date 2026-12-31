@@ -14,7 +14,7 @@
 #include <gtest/gtest.h>
 
 #include <components/crashcatcher/crash.hpp>
-#include <components/crashcatcher/crashnote.hpp>
+#include <components/crashcatcher/notes/crashnote.hpp>
 #include <components/platform/process.hpp>
 #include <components/testing/death.hpp>
 

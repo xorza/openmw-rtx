@@ -15,9 +15,9 @@
 #include <osg/GL>
 #include <osg/Image>
 
+#include <components/common/bytes/bytebuffer.hpp>
+#include <components/common/bytes/valuebytes.hpp>
 #include <components/contentstore/key.hpp>
-#include <components/misc/bytebuffer.hpp>
-#include <components/misc/valuebytes.hpp>
 #include <components/rtx/image/texturedata.hpp>
 #include <components/rtx/preprocess/passkit/filekeys.hpp>
 #include <components/rtx/preprocess/texture/filefactspass.hpp>
@@ -25,7 +25,7 @@
 
 namespace Rtx {
 namespace {
-constexpr RecordFileKind sKind{ .mMagic = 0x53585452, .mFormat = 2, .mName = "sources" }; // "RTXS"
+constexpr ContentStore::RecordFileKind sKind{ .mMagic = 0x53585452, .mFormat = 2, .mName = "sources" }; // "RTXS"
 
 /// What the records were made under: the file key's version and the facts', so whichever moves leaves no
 /// record standing.
@@ -36,17 +36,17 @@ std::uint64_t signatureNow() {
     return digest.getKey().mHash[0];
 }
 
-void putShape(Misc::ByteBuffer& into, const Resource::HeaderShape& shape) {
-    Misc::putValue(into, shape.mWidth);
-    Misc::putValue(into, shape.mHeight);
-    Misc::putValue(into, shape.mDepth);
-    Misc::putValue(into, static_cast<std::int32_t>(shape.mInternalFormat));
-    Misc::putValue(into, static_cast<std::uint32_t>(shape.mPixelFormat));
-    Misc::putValue(into, static_cast<std::uint32_t>(shape.mDataType));
-    Misc::putValue(into, shape.mPacking);
-    Misc::putValue(into, shape.mRowLength);
-    Misc::putValue(into, static_cast<std::uint8_t>(shape.mOrigin));
-    Misc::putRun(into, std::span<const osg::Image::MipmapDataType::value_type>(shape.mMipmaps));
+void putShape(ByteBuffer& into, const Resource::HeaderShape& shape) {
+    Common::putValue(into, shape.mWidth);
+    Common::putValue(into, shape.mHeight);
+    Common::putValue(into, shape.mDepth);
+    Common::putValue(into, static_cast<std::int32_t>(shape.mInternalFormat));
+    Common::putValue(into, static_cast<std::uint32_t>(shape.mPixelFormat));
+    Common::putValue(into, static_cast<std::uint32_t>(shape.mDataType));
+    Common::putValue(into, shape.mPacking);
+    Common::putValue(into, shape.mRowLength);
+    Common::putValue(into, static_cast<std::uint8_t>(shape.mOrigin));
+    Common::putRun(into, std::span<const osg::Image::MipmapDataType::value_type>(shape.mMipmaps));
 }
 
 /// **A shape is held to what an image's can be**, as `checkUploadable` holds an image's: sides of a texel at
@@ -58,11 +58,11 @@ bool takeShape(std::span<const std::byte>& from, Resource::HeaderShape& shape) {
     std::uint32_t pixelFormat = 0;
     std::uint32_t dataType = 0;
     std::uint8_t origin = 0;
-    if (!Misc::takeValue(from, shape.mWidth) || !Misc::takeValue(from, shape.mHeight)
-        || !Misc::takeValue(from, shape.mDepth) || !Misc::takeValue(from, internalFormat)
-        || !Misc::takeValue(from, pixelFormat) || !Misc::takeValue(from, dataType)
-        || !Misc::takeValue(from, shape.mPacking) || !Misc::takeValue(from, shape.mRowLength)
-        || !Misc::takeValue(from, origin) || !Misc::takeRun(from, shape.mMipmaps)) {
+    if (!Common::takeValue(from, shape.mWidth) || !Common::takeValue(from, shape.mHeight)
+        || !Common::takeValue(from, shape.mDepth) || !Common::takeValue(from, internalFormat)
+        || !Common::takeValue(from, pixelFormat) || !Common::takeValue(from, dataType)
+        || !Common::takeValue(from, shape.mPacking) || !Common::takeValue(from, shape.mRowLength)
+        || !Common::takeValue(from, origin) || !Common::takeRun(from, shape.mMipmaps)) {
         return false;
     }
     if (shape.mWidth <= 0 || shape.mHeight <= 0 || shape.mDepth <= 0 || shape.mRowLength < 0
@@ -85,24 +85,24 @@ bool takeShape(std::span<const std::byte>& from, Resource::HeaderShape& shape) {
     return true;
 }
 
-/// The bytes `ContentCodec<ImageFacts>` writes, which a record holds as they stand: a byte for whether it
+/// The bytes `ContentStore::ContentCodec<ImageFacts>` writes, which a record holds as they stand: a byte for whether it
 /// reaches solid, one for its layout and two for its alpha's span, then eight floats, its mean's seven and what
 /// a cut misstates.
 constexpr std::size_t sFactsBytes = 36;
 
-void putRecord(Misc::ByteBuffer& into, const SourceRecord& record) {
+void putRecord(ByteBuffer& into, const SourceRecord& record) {
     putShape(into, record.mShape);
-    Misc::putValue(into, record.mFacts.mFile.mHash[0]);
-    Misc::putValue(into, record.mFacts.mFile.mHash[1]);
+    Common::putValue(into, record.mFacts.mFile.mHash[0]);
+    Common::putValue(into, record.mFacts.mFile.mHash[1]);
     [[maybe_unused]] const std::size_t before = into.size();
-    ContentCodec<ImageFacts>::encode(record.mFacts.mFacts, into);
+    ContentStore::ContentCodec<ImageFacts>::encode(record.mFacts.mFacts, into);
     assert(into.size() - before == sFactsBytes && "the facts' codec writes another length than a record holds");
 }
 
 bool takeRecord(std::span<const std::byte>& from, SourceRecord& record) {
-    if (!takeShape(from, record.mShape) || !Misc::takeValue(from, record.mFacts.mFile.mHash[0])
-        || !Misc::takeValue(from, record.mFacts.mFile.mHash[1]) || from.size() < sFactsBytes
-        || !ContentCodec<ImageFacts>::decode(from.first(sFactsBytes), record.mFacts.mFacts)) {
+    if (!takeShape(from, record.mShape) || !Common::takeValue(from, record.mFacts.mFile.mHash[0])
+        || !Common::takeValue(from, record.mFacts.mFile.mHash[1]) || from.size() < sFactsBytes
+        || !ContentStore::ContentCodec<ImageFacts>::decode(from.first(sFactsBytes), record.mFacts.mFacts)) {
         return false;
     }
     from = from.subspan(sFactsBytes);
@@ -112,7 +112,7 @@ bool takeRecord(std::span<const std::byte>& from, SourceRecord& record) {
 /// **A name no path of the game's spells is no index**, as the manifest refuses one.
 bool takePath(std::span<const std::byte>& from, std::string& path) {
     std::vector<char> name;
-    if (!Misc::takeRun(from, name)) {
+    if (!Common::takeRun(from, name)) {
         return false;
     }
     path.assign(name.begin(), name.end());
@@ -121,13 +121,13 @@ bool takePath(std::span<const std::byte>& from, std::string& path) {
 } // namespace
 
 SourceIndex::SourceIndex(const std::filesystem::path& path) {
-    Misc::ByteBuffer bytes;
-    std::optional<std::span<const std::byte>> body = RecordFile::read(path, sKind, signatureNow(), bytes);
+    ByteBuffer bytes;
+    std::optional<std::span<const std::byte>> body = ContentStore::RecordFile::read(path, sKind, signatureNow(), bytes);
     if (!body.has_value()) {
         return;
     }
-    std::optional<StampedRecords<SourceRecord>> read
-        = StampedRecords<SourceRecord>::decode(*body, takePath, takeRecord);
+    std::optional<ContentStore::StampedRecords<SourceRecord>> read
+        = ContentStore::StampedRecords<SourceRecord>::decode(*body, takePath, takeRecord);
     if (!read.has_value() || !body->empty()) {
         return;
     }
@@ -166,23 +166,21 @@ bool SourceIndex::isChanged() const {
     return mRecords.isChanged();
 }
 
-Misc::ByteBuffer SourceIndex::serialise() {
-    Misc::ByteBuffer bytes;
+ByteBuffer SourceIndex::serialise() {
+    ByteBuffer bytes;
     {
         const std::scoped_lock lock(mMutex);
         bytes.reserve(mLaidBytes + mLaidBytes / 8);
-        RecordFile::begin(bytes, sKind, signatureNow());
+        ContentStore::RecordFile::begin(bytes, sKind, signatureNow());
         mRecords.encode(
             bytes,
-            [](Misc::ByteBuffer& into, const std::string_view path) {
-                Misc::putRun(into, std::span<const char>(path));
-            },
+            [](ByteBuffer& into, const std::string_view path) { Common::putRun(into, std::span<const char>(path)); },
             putRecord
         );
         mRecords.markWritten();
         mLaidBytes = bytes.size() + sizeof(ContentStore::Key);
     }
-    RecordFile::seal(bytes, sKind);
+    ContentStore::RecordFile::seal(bytes, sKind);
     return bytes;
 }
 

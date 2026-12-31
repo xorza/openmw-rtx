@@ -5,7 +5,7 @@
 #include <cstdint>
 #include <optional>
 
-namespace Rtx {
+namespace RtxVulkan {
 /// The temporal filters a chain keeps a history for, in the order a frame runs them.
 ///
 /// **The accumulator's is the surface's history and its mean of the bounce**, which every frame
@@ -103,4 +103,4 @@ private:
     /// The number of the last frame turned, nothing before the first.
     std::optional<std::uint32_t> mWritten;
 };
-} // namespace Rtx
+} // namespace RtxVulkan

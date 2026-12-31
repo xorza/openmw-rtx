@@ -23,7 +23,7 @@
 #include <apps/openmw/mwworld/store.hpp>
 #include <components/debug/debuglog.hpp>
 #include <components/esm3/loadgmst.hpp>
-#include <components/misc/resourcehelpers.hpp>
+#include <components/resource/resourcehelpers.hpp>
 #include <components/resource/resourcesystem.hpp>
 #include <components/settings/values.hpp>
 #include <components/widgets/list.hpp>
@@ -203,7 +203,7 @@ void EditEffectDialog::editEffect(ESM::ENAMstruct effect) {
 
 void EditEffectDialog::setMagicEffect(const ESM::MagicEffect* effect) {
     mEffectImage->setImageTexture(
-        Misc::ResourceHelpers::correctIconPath(
+        Resource::correctIconPath(
             effect->mIcon.getNormalized(), *MWBase::Environment::get().getResourceSystem()->getVFS()
         )
     );

@@ -11,7 +11,7 @@
 
 #include "pipeline.hpp"
 
-namespace Rtx {
+namespace RtxVulkan {
 class Device;
 class Image;
 class ShaderCode;
@@ -126,4 +126,4 @@ enum class Underneath {
 /// @param target in `VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL` and made with
 ///        `VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT`, which is asserted.
 void beginDrawingOver(VkCommandBuffer commands, const Image& target, ClipUp up, Underneath underneath);
-} // namespace Rtx
+} // namespace RtxVulkan

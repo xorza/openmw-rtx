@@ -8,8 +8,10 @@
 
 #include <gtest/gtest.h>
 
-#include <osg/Matrixf>
-#include <osg/Vec3f>
+#include <glm/ext/matrix_transform.hpp>
+#include <glm/geometric.hpp>
+#include <glm/mat4x4.hpp>
+#include <glm/vec3.hpp>
 
 #include <apps/components_tests/rtx/support/geometry.hpp>
 #include <apps/components_tests/rtxvulkan/support/device/scenestander.hpp>
@@ -23,7 +25,7 @@
 
 #include "fixture.hpp"
 
-namespace Rtx::Testing {
+namespace RtxVulkan::Testing {
 namespace {
 constexpr std::uint32_t sSize = 96;
 
@@ -59,25 +61,25 @@ struct Trail {
 class RtxBounceTrailTest : public RtxSettlingTest {
 protected:
     Trail trailOf(Blocked blocked, bool antilag) {
-        SceneIdentities identities;
+        Rtx::SceneIdentities identities;
         constexpr std::uint32_t still = 32;
         constexpr std::uint32_t moving = 40;
         constexpr std::uint32_t draws = 2;
         constexpr float step = 4.0f;
         constexpr float width = 40.0f;
 
-        Shaders::VisibilityConstants camera = overheadSun(sSize);
+        Rtx::Shaders::VisibilityConstants camera = overheadSun(sSize);
         if (blocked == Blocked::Sky) {
-            camera.mSun.mIrradiance = osg::Vec3f();
-            camera.mSkyHorizon = osg::Vec3f(0.6f, 0.6f, 0.6f);
-            camera.mSkyZenith = osg::Vec3f(0.6f, 0.6f, 0.6f);
+            camera.mSun.mIrradiance = glm::vec3();
+            camera.mSkyHorizon = glm::vec3(0.6f, 0.6f, 0.6f);
+            camera.mSkyZenith = glm::vec3(0.6f, 0.6f, 0.6f);
             camera.mAmbientFromSky = 1.0f;
         }
 
         const float height = blocked == Blocked::Sky ? 20.0f : 100.0f;
-        SceneDesc scene(identities);
-        addQuad(scene, sheetAt(4000.0f, 0.0f));
-        const PlacementIndex bar = addQuad(scene, roofOver(-100.0f, -100.0f + width, height));
+        Rtx::SceneDesc scene(identities);
+        Rtx::Testing::addQuad(scene, Rtx::Testing::sheetAt(4000.0f, 0.0f));
+        const Rtx::PlacementIndex bar = Rtx::Testing::addQuad(scene, roofOver(-100.0f, -100.0f + width, height));
 
         mRenderer.resize(sSize, sSize);
         Testing::standerOf(mRenderer).setScene(mRenderer, Rtx::SceneSlot::world(), scene, {});
@@ -89,20 +91,24 @@ protected:
                 if (moves && at >= still) {
                     scene.placements().move(
                         bar,
-                        WorldTransform(osg::Matrixf::translate(step * static_cast<float>(at + 1 - still), 0.0f, 0.0f)),
-                        Stander::Walk
+                        Rtx::WorldTransform(
+                            glm::translate(
+                                glm::mat4(1.0f), glm::vec3(step * static_cast<float>(at + 1 - still), 0.0f, 0.0f)
+                            )
+                        ),
+                        Rtx::Stander::Walk
                     );
                     Testing::standerOf(mRenderer).placeScene(mRenderer, Rtx::SceneSlot::world(), scene);
                     scene.placements().advance();
                 }
-                Shaders::VisibilityConstants sampled = camera;
+                Rtx::Shaders::VisibilityConstants sampled = camera;
                 sampled.mFrame = first + at;
                 mProbe.traceFrame(
                     sampled,
-                    FrameOptions{ .mLoss = at == 0 ? HistoryLoss::Cut : HistoryLoss::None,
+                    Rtx::FrameOptions{ .mLoss = at == 0 ? Rtx::HistoryLoss::Cut : Rtx::HistoryLoss::None,
                         .mReconstruction
-                        = ReconstructionRequest{ .mDenoise = true, .mFilters = { .mAntilag = antilag } },
-                        .mExposure = FixedExposure{ 1.0f } }
+                        = Rtx::ReconstructionRequest{ .mDenoise = true, .mFilters = { .mAntilag = antilag } },
+                        .mExposure = Rtx::FixedExposure{ 1.0f } }
                 );
 
                 // **Two frames in flight, as the game keeps them**, and not each waited out:
@@ -126,7 +132,11 @@ protected:
         };
 
         scene.placements().move(
-            bar, WorldTransform(osg::Matrixf::translate(step * static_cast<float>(moving), 0.0f, 0.0f)), Stander::Walk
+            bar,
+            Rtx::WorldTransform(
+                glm::translate(glm::mat4(1.0f), glm::vec3(step * static_cast<float>(moving), 0.0f, 0.0f))
+            ),
+            Rtx::Stander::Walk
         );
         Testing::standerOf(mRenderer).placeScene(mRenderer, Rtx::SceneSlot::world(), scene);
         scene.placements().advance();
@@ -148,7 +158,7 @@ protected:
 
         Trail trail;
         for (std::uint32_t draw = 0; draw < draws; ++draw) {
-            scene.placements().move(bar, WorldTransform(), Stander::Walk);
+            scene.placements().move(bar, Rtx::WorldTransform(), Rtx::Stander::Walk);
             Testing::standerOf(mRenderer).placeScene(mRenderer, Rtx::SceneSlot::world(), scene);
             scene.placements().advance();
             const std::vector<float>& moved = profile(still + moving, 100 + 1000 * draw, true);
@@ -211,7 +221,7 @@ protected:
         std::uint32_t first,
         bool moves,
         float from,
-        const FilterSwitches& filters
+        const Rtx::FilterSwitches& filters
     ) {
         constexpr std::uint32_t still = 32;
         constexpr float step = 4.0f;
@@ -220,20 +230,20 @@ protected:
             const float x = moves && at >= still ? from + step * static_cast<float>(at + 1 - still) : from;
             mScene->clearPlacement();
             mScene->addLight(
-                Light{ .mPosition = osg::Vec3f(x, 0.0f, 30.0f),
-                    .mIntensity = osg::Vec3f(3000.0f, 3000.0f, 3000.0f),
+                Rtx::Light{ .mPosition = glm::vec3(x, 0.0f, 30.0f),
+                    .mIntensity = glm::vec3(3000.0f, 3000.0f, 3000.0f),
                     .mReach = 150.0f }
             );
             Testing::standerOf(mRenderer).placeScene(mRenderer, Rtx::SceneSlot::world(), *mScene);
             mScene->placements().advance();
 
-            Shaders::VisibilityConstants sampled = mCamera;
+            Rtx::Shaders::VisibilityConstants sampled = mCamera;
             sampled.mFrame = first + at;
             mProbe.traceFrame(
                 sampled,
-                FrameOptions{ .mLoss = at == 0 ? HistoryLoss::Cut : HistoryLoss::None,
-                    .mReconstruction = ReconstructionRequest{ .mDenoise = true, .mFilters = filters },
-                    .mExposure = FixedExposure{ 1.0f } }
+                Rtx::FrameOptions{ .mLoss = at == 0 ? Rtx::HistoryLoss::Cut : Rtx::HistoryLoss::None,
+                    .mReconstruction = Rtx::ReconstructionRequest{ .mDenoise = true, .mFilters = filters },
+                    .mExposure = Rtx::FixedExposure{ 1.0f } }
             );
             EXPECT_TRUE(mRenderer.finishFrame().has_value());
         }
@@ -254,7 +264,7 @@ protected:
         return column;
     }
 
-    LampTrail trailOf(const FilterSwitches& filters) {
+    LampTrail trailOf(const Rtx::FilterSwitches& filters) {
         constexpr float start = -80.0f;
         const float end = start + 4.0f * 40.0f;
         const std::vector<float> standing = pictureOf(96, 5000, false, end, filters);
@@ -281,30 +291,30 @@ protected:
 
     void SetUp() override {
         mCamera = overheadSun(sSize);
-        mCamera.mSun.mIrradiance = osg::Vec3f();
-        mCamera.mSkyHorizon = osg::Vec3f();
-        mCamera.mSkyZenith = osg::Vec3f();
-        mCamera.mAmbient = osg::Vec3f();
+        mCamera.mSun.mIrradiance = glm::vec3();
+        mCamera.mSkyHorizon = glm::vec3();
+        mCamera.mSkyZenith = glm::vec3();
+        mCamera.mAmbient = glm::vec3();
 
         mScene.emplace(mIdentities);
-        addQuad(*mScene, sheetAt(4000.0f, 0.0f));
-        addQuad(
+        Rtx::Testing::addQuad(*mScene, Rtx::Testing::sheetAt(4000.0f, 0.0f));
+        Rtx::Testing::addQuad(
             *mScene,
-            std::array<osg::Vec3f, 4>{ osg::Vec3f(-4000.0f, 30.0f, 0.0f), osg::Vec3f(4000.0f, 30.0f, 0.0f),
-                osg::Vec3f(4000.0f, 30.0f, 200.0f), osg::Vec3f(-4000.0f, 30.0f, 200.0f) }
+            std::array<glm::vec3, 4>{ glm::vec3(-4000.0f, 30.0f, 0.0f), glm::vec3(4000.0f, 30.0f, 0.0f),
+                glm::vec3(4000.0f, 30.0f, 200.0f), glm::vec3(-4000.0f, 30.0f, 200.0f) }
         );
-        addQuad(
+        Rtx::Testing::addQuad(
             *mScene,
-            std::array<osg::Vec3f, 4>{ osg::Vec3f(4000.0f, -30.0f, 0.0f), osg::Vec3f(-4000.0f, -30.0f, 0.0f),
-                osg::Vec3f(-4000.0f, -30.0f, 200.0f), osg::Vec3f(4000.0f, -30.0f, 200.0f) }
+            std::array<glm::vec3, 4>{ glm::vec3(4000.0f, -30.0f, 0.0f), glm::vec3(-4000.0f, -30.0f, 0.0f),
+                glm::vec3(-4000.0f, -30.0f, 200.0f), glm::vec3(4000.0f, -30.0f, 200.0f) }
         );
         mRenderer.resize(sSize, sSize);
         Testing::standerOf(mRenderer).setScene(mRenderer, Rtx::SceneSlot::world(), *mScene, {});
     }
 
-    Shaders::VisibilityConstants mCamera;
-    SceneIdentities mIdentities;
-    std::optional<SceneDesc> mScene;
+    Rtx::Shaders::VisibilityConstants mCamera;
+    Rtx::SceneIdentities mIdentities;
+    std::optional<Rtx::SceneDesc> mScene;
 };
 
 /// **The bounce follows a lamp carried down a corridor** (`FilterSwitches::mLampMotion`): the light left
@@ -313,8 +323,8 @@ protected:
 /// antilag's box alone, as wide as a frame's noise, let the trail through
 /// (`ACCUMULATE_LAMP_CHANGE_GAIN` gives the sweep).
 TEST_F(RtxLampTrailTest, theBounceFollowsALampCarriedDownACorridor) {
-    const LampTrail dragged = trailOf(FilterSwitches{ .mLampMotion = false });
-    const LampTrail followed = trailOf(FilterSwitches{ .mLampMotion = true });
+    const LampTrail dragged = trailOf(Rtx::FilterSwitches{ .mLampMotion = false });
+    const LampTrail followed = trailOf(Rtx::FilterSwitches{ .mLampMotion = true });
     EXPECT_GT(dragged.mTail, 0.9f) << "the bounce follows the lamp without it, so this proves nothing";
     EXPECT_LT(followed.mTail, 0.3f);
     EXPECT_LT(followed.mError, 0.75f * dragged.mError);
@@ -323,8 +333,8 @@ TEST_F(RtxLampTrailTest, theBounceFollowsALampCarriedDownACorridor) {
 /// **A lamp that stands still drops nothing**: no lamp changed, so every frame is the frame without the
 /// switch, to the bit.
 TEST_F(RtxLampTrailTest, aLampThatStandsStillDropsNothing) {
-    const std::vector<float> followed = pictureOf(24, 100, false, 0.0f, FilterSwitches{ .mLampMotion = true });
-    const std::vector<float> dragged = pictureOf(24, 100, false, 0.0f, FilterSwitches{ .mLampMotion = false });
+    const std::vector<float> followed = pictureOf(24, 100, false, 0.0f, Rtx::FilterSwitches{ .mLampMotion = true });
+    const std::vector<float> dragged = pictureOf(24, 100, false, 0.0f, Rtx::FilterSwitches{ .mLampMotion = false });
     EXPECT_EQ(followed, dragged);
 }
 
@@ -333,20 +343,20 @@ TEST_F(RtxLampTrailTest, aLampThatStandsStillDropsNothing) {
 class RtxBounceClampTest : public RtxSettlingTest {
 protected:
     static constexpr std::uint32_t sFloorSize = 64;
-    static inline const osg::Vec3f sGrey{ 0.6f, 0.6f, 0.6f };
+    static inline const glm::vec3 sGrey{ 0.6f, 0.6f, 0.6f };
 
     /// The floor's mean radiance in `channel` after each of `frames` frames under a sky of `sky`, filtered by
     /// `filters`.
     std::vector<double> meansOf(
-        const FilterSwitches& filters,
+        const Rtx::FilterSwitches& filters,
         std::uint32_t frames,
         std::uint32_t first,
-        const osg::Vec3f& sky,
+        const glm::vec3& sky,
         bool cut,
         std::size_t channel = 1
     ) {
-        Shaders::VisibilityConstants camera = overheadSun(sFloorSize);
-        camera.mSun.mIrradiance = osg::Vec3f();
+        Rtx::Shaders::VisibilityConstants camera = overheadSun(sFloorSize);
+        camera.mSun.mIrradiance = glm::vec3();
         camera.mSkyHorizon = sky;
         camera.mSkyZenith = sky;
         camera.mAmbientFromSky = 1.0f;
@@ -354,13 +364,13 @@ protected:
         std::vector<double> means;
         std::vector<float> radiance;
         for (std::uint32_t at = 0; at < frames; ++at) {
-            Shaders::VisibilityConstants sampled = camera;
+            Rtx::Shaders::VisibilityConstants sampled = camera;
             sampled.mFrame = first + at;
             mProbe.traceFrame(
                 sampled,
-                FrameOptions{ .mLoss = cut && at == 0 ? HistoryLoss::Cut : HistoryLoss::None,
-                    .mReconstruction = ReconstructionRequest{ .mDenoise = true, .mFilters = filters },
-                    .mExposure = FixedExposure{ 1.0f } }
+                Rtx::FrameOptions{ .mLoss = cut && at == 0 ? Rtx::HistoryLoss::Cut : Rtx::HistoryLoss::None,
+                    .mReconstruction = Rtx::ReconstructionRequest{ .mDenoise = true, .mFilters = filters },
+                    .mExposure = Rtx::FixedExposure{ 1.0f } }
             );
             EXPECT_TRUE(mRenderer.finishFrame().has_value());
             mProbe.readComposite(radiance);
@@ -377,10 +387,10 @@ protected:
     }
 
     void SetUp() override {
-        SceneIdentities identities;
-        SceneDesc scene(identities);
-        addQuad(scene, sheetAt(4000.0f, 0.0f));
-        addQuad(scene, roofOver(-20.0f, 20.0f, 20.0f));
+        Rtx::SceneIdentities identities;
+        Rtx::SceneDesc scene(identities);
+        Rtx::Testing::addQuad(scene, Rtx::Testing::sheetAt(4000.0f, 0.0f));
+        Rtx::Testing::addQuad(scene, roofOver(-20.0f, 20.0f, 20.0f));
         mRenderer.resize(sFloorSize, sFloorSize);
         Testing::standerOf(mRenderer).setScene(mRenderer, Rtx::SceneSlot::world(), scene, {});
     }
@@ -422,7 +432,7 @@ TEST_F(RtxBounceClampTest, theFloorFollowsASkyWhoseLightHalves) {
 /// stands in that ratio.
 TEST_F(RtxBounceClampTest, anUnclampedHistoryDragsForAsLongAsItSpans) {
     const auto excessOf = [&](float seconds) {
-        const FilterSwitches filters{ .mAntilag = false, .mHistorySeconds = seconds };
+        const Rtx::FilterSwitches filters{ .mAntilag = false, .mHistorySeconds = seconds };
         const double before = meansOf(filters, 64, 100, sGrey, true).back();
         const double after = meansOf(filters, 21, 200, sGrey * 0.5f, false).back();
         return after / (0.5 * before) - 1.0;
@@ -440,9 +450,11 @@ TEST_F(RtxBounceClampTest, anUnclampedHistoryDragsForAsLongAsItSpans) {
 /// 30 frames on; without it at 1.253. Under thirty-two frames of history those were 1.077 and
 /// 2.026, and under the luminance box the clamp kept before, 1.941.
 TEST_F(RtxBounceClampTest, theFloorFollowsASkyThatChangesHueAtOneLuminance) {
-    const osg::Vec3f warm(0.9f, 0.5f, 0.3f);
-    const osg::Vec3f cold(0.3f, 0.5f, 2.0668f);
-    ASSERT_NEAR(warm * Shaders::LUMINANCE_WEIGHTS, cold * Shaders::LUMINANCE_WEIGHTS, 1e-4f);
+    const glm::vec3 warm(0.9f, 0.5f, 0.3f);
+    const glm::vec3 cold(0.3f, 0.5f, 2.0668f);
+    ASSERT_NEAR(
+        glm::dot(warm, Rtx::Shaders::LUMINANCE_WEIGHTS), glm::dot(cold, Rtx::Shaders::LUMINANCE_WEIGHTS), 1e-4f
+    );
 
     for (const bool antilag : { true, false }) {
         const double before = meansOf({ .mAntilag = antilag }, 64, 100, warm, true, 0).back();
@@ -456,4 +468,4 @@ TEST_F(RtxBounceClampTest, theFloorFollowsASkyThatChangesHueAtOneLuminance) {
     }
 }
 } // namespace
-} // namespace Rtx::Testing
+} // namespace RtxVulkan::Testing

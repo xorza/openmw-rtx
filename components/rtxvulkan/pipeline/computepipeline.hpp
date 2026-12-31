@@ -11,7 +11,7 @@
 
 #include "pipeline.hpp"
 
-namespace Rtx {
+namespace RtxVulkan {
 class Device;
 class ShaderCode;
 
@@ -82,4 +82,4 @@ public:
     ComputePipeline(const Device& device, const ComputePipelineSpec& spec)
         : TypedPipeline<Constants>(spec.mLayout, makeComputePipeline(device, spec), VK_PIPELINE_BIND_POINT_COMPUTE) {}
 };
-} // namespace Rtx
+} // namespace RtxVulkan

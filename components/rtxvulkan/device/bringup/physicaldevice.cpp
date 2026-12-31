@@ -16,18 +16,19 @@
 
 #include <volk.h>
 
+#include <components/common/bytes/mebibytes.hpp>
 #include <components/crashcatcher/crash.hpp>
 #include <components/debug/debuglog.hpp>
-#include <components/rtx/common/error.hpp>
-#include <components/rtx/common/mebibytes.hpp>
-#include <components/rtx/options/frameextents.hpp>
+#include <components/platform/gpu.hpp>
+#include <components/rtx/base/error.hpp>
+#include <components/rtx/base/frameextents.hpp>
 #include <components/rtx/shaders/scene.h>
 #include <components/rtxvulkan/shaders/shared/sets.h>
 
 #include "requirements.hpp"
 #include "result.hpp"
 
-namespace Rtx {
+namespace RtxVulkan {
 namespace {
 std::vector<std::string> getDeviceExtensions(VkPhysicalDevice device) {
     const std::vector<VkExtensionProperties> properties = enumerateVk<VkExtensionProperties>(
@@ -87,7 +88,7 @@ std::string detailsOf(
         details += std::format(", {} {}", driver->driverName, driver->driverInfo);
     }
     if (memory != nullptr && memory->memoryHeapCount > 0) {
-        details += std::format(", {:.1f} MiB video memory", mebibytes(sumDeviceLocalHeaps(*memory)));
+        details += std::format(", {:.1f} MiB video memory", Common::mebibytes(sumDeviceLocalHeaps(*memory)));
     }
     return details;
 }
@@ -396,7 +397,7 @@ PhysicalDevice::Profile PhysicalDevice::profileOf(
     // in each stage that reads them. A device short of either failed to make the set's layout, a
     // fault at start, where it is refused here by name.
     const VkPhysicalDeviceVulkan12Properties& bound = properties.mVulkan12;
-    constexpr std::uint32_t arrayImages = Shaders::TEXTURE_SLOTS * Shaders::TEXTURE_IMAGES_A_SLOT;
+    constexpr std::uint32_t arrayImages = Rtx::Shaders::TEXTURE_SLOTS * Shaders::TEXTURE_IMAGES_A_SLOT;
     constexpr std::uint32_t arraySamplers = Shaders::TEXTURE_SAMPLERS;
     if (std::min(
             bound.maxDescriptorSetUpdateAfterBindSampledImages, bound.maxPerStageDescriptorUpdateAfterBindSampledImages
@@ -425,8 +426,8 @@ PhysicalDevice::Profile PhysicalDevice::profileOf(
     // The frame is held to `sLargestFrameSide` where its size is decided, before a device is
     // asked, so every device chosen must make an image that large.
     const std::uint32_t side = properties.mProperties2.properties.limits.maxImageDimension2D;
-    if (side < sLargestFrameSide) {
-        profile.mObstacle = std::format("images of {} pixels a side at most, under {}", side, sLargestFrameSide);
+    if (side < Rtx::sLargestFrameSide) {
+        profile.mObstacle = std::format("images of {} pixels a side at most, under {}", side, Rtx::sLargestFrameSide);
         return profile;
     }
 
@@ -496,7 +497,7 @@ PhysicalDevice PhysicalDevice::select(VkInstance instance, const PresentQuery& p
     // machine lacks: a machine to skip, as an empty list is, and no fault.
     std::uint32_t counted = 0;
     if (vkEnumeratePhysicalDevices(instance, &counted, nullptr) == VK_ERROR_INITIALIZATION_FAILED) {
-        throw Unsupported("no Vulkan device is installed");
+        throw Rtx::Unsupported("no Vulkan device is installed");
     }
 
     const std::vector<VkPhysicalDevice> handles = enumerateVk<VkPhysicalDevice>(
@@ -504,7 +505,7 @@ PhysicalDevice PhysicalDevice::select(VkInstance instance, const PresentQuery& p
         [&](std::uint32_t* count, VkPhysicalDevice* into) { return vkEnumeratePhysicalDevices(instance, count, into); }
     );
     if (handles.empty()) {
-        throw Unsupported("no Vulkan device is installed");
+        throw Rtx::Unsupported("no Vulkan device is installed");
     }
 
     std::vector<Candidate> candidates(handles.size());
@@ -515,7 +516,7 @@ PhysicalDevice PhysicalDevice::select(VkInstance instance, const PresentQuery& p
         // every card in the machine, and as a fault to report where it is a machine to skip.
         try {
             candidates[at] = examine(handles[at], presents);
-        } catch (const DeviceError& failure) {
+        } catch (const Rtx::DeviceError& failure) {
             VkPhysicalDeviceProperties plain{};
             vkGetPhysicalDeviceProperties(handles[at], &plain);
             surveyed[at] = SurveyedDevice{ .mName = plain.deviceName,
@@ -536,7 +537,7 @@ PhysicalDevice PhysicalDevice::select(VkInstance instance, const PresentQuery& p
     const std::optional<std::size_t> chosen = chooseDevice(surveyed);
     const std::string survey = describeSurvey(surveyed, chosen);
     if (!chosen.has_value()) {
-        throw Unsupported("no Vulkan device meets this renderer's requirements:\n" + survey);
+        throw Rtx::Unsupported("no Vulkan device meets this renderer's requirements:\n" + survey);
     }
     Log(Debug::Info) << "Vulkan devices\n" << survey;
 
@@ -561,10 +562,12 @@ double PhysicalDevice::timestampMs(const std::uint64_t ticks) const {
         / 1.0e6;
 }
 
-CardAddress PhysicalDevice::getAddress() const {
-    CardAddress address{ .mVendor = mProperties->mProperties2.properties.vendorID, .mPci = std::nullopt };
+Platform::Gpu::CardAddress PhysicalDevice::getAddress() const {
+    Platform::Gpu::CardAddress address{
+        .mVendor = Platform::Gpu::vendorOf(mProperties->mProperties2.properties.vendorID), .mPci = std::nullopt
+    };
     if (const std::optional<VkPhysicalDevicePCIBusInfoPropertiesEXT>& bus = mProperties->mPciBus) {
-        address.mPci = PciAddress{
+        address.mPci = Platform::Gpu::PciAddress{
             .mDomain = bus->pciDomain, .mBus = bus->pciBus, .mDevice = bus->pciDevice, .mFunction = bus->pciFunction
         };
     }
@@ -593,7 +596,7 @@ std::string PhysicalDevice::describe() const {
         << "driver:            " << mProperties->mVulkan12.driverName << ' ' << mProperties->mVulkan12.driverInfo
         << '\n'
         << "Vulkan:            " << versionString(base.apiVersion) << '\n'
-        << "device-local heap: " << std::format("{:.1f}", mebibytes(sumDeviceLocalHeaps(mProperties->mMemory)))
+        << "device-local heap: " << std::format("{:.1f}", Common::mebibytes(sumDeviceLocalHeaps(mProperties->mMemory)))
         << " MiB\n"
         << "queue family:      " << mProfile.mQueueFamily << '\n'
         << "subgroup size:     " << mProperties->mVulkan11.subgroupSize << '\n';
@@ -625,4 +628,4 @@ std::string PhysicalDevice::describe() const {
 
     return out.str();
 }
-} // namespace Rtx
+} // namespace RtxVulkan

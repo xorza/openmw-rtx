@@ -20,7 +20,7 @@
 #include "denoisehistory.hpp"
 #include "temporalturns.hpp"
 
-namespace Rtx {
+namespace RtxVulkan {
 namespace {
 /// Orders every dispatch of one stage against every dispatch of the next, over every image
 /// either reads or writes: one dependency for every family of the stage, since every image a
@@ -57,7 +57,7 @@ const Image& DenoisePasses::clampLayer(
     return images.mMean;
 }
 
-DenoisePasses::DenoisePasses(const Device& device, const UpscaleMasks masks)
+DenoisePasses::DenoisePasses(const Device& device, const Rtx::UpscaleMasks masks)
     : mAccumulate(device)
     , mShadow(device)
     , mHistoryClamp(device)
@@ -97,10 +97,10 @@ std::optional<Denoised> DenoisePasses::recordAll(
     const Image* const composed,
     GpuTimer* const timer
 ) const {
-    const Shaders::VisibilityConstants& sampled = request.mSampled;
+    const Rtx::Shaders::VisibilityConstants& sampled = request.mSampled;
     const bool mapped = request.mMapped;
     const bool lamps = request.mLamps;
-    const Reconstruction& reconstruction = request.mReconstruction;
+    const Rtx::Reconstruction& reconstruction = request.mReconstruction;
     // **Each field of the shadow denoiser only where its source can light anything**: the sky's where
     // the sun or a moon lights, the lamps' where a lamp does. A room with no lamp has neither, and
     // every tile of it would be classified, found to receive nothing and copied through: 0.34 ms of a
@@ -119,7 +119,7 @@ std::optional<Denoised> DenoisePasses::recordAll(
     // but their own.
     TemporalFlags runs;
     runs[Temporal::Accumulate] = true;
-    runs[Temporal::SkyShadow] = Shaders::skySourceLights(sampled);
+    runs[Temporal::SkyShadow] = Rtx::Shaders::skySourceLights(sampled);
     runs[Temporal::LampShadow] = lamps && sampled.mNoLamps == 0u;
     runs[Temporal::Specular] = mapped;
     runs[Temporal::Pane] = true;
@@ -135,7 +135,7 @@ std::optional<Denoised> DenoisePasses::recordAll(
     history.discard(commands, step);
 
     const DenoiseHistory::AccumulateImages accumulated = history.accumulate(step);
-    const HistoryLength& length = history.advanceLength(request.mSinceLast);
+    const Rtx::HistoryLength& length = history.advanceLength(request.mSinceLast);
     const DenoiseFrame frame{
         .mSampled = sampled,
         .mFilters = reconstruction.mFilters,
@@ -143,7 +143,7 @@ std::optional<Denoised> DenoisePasses::recordAll(
         .mHistoryFrames = length.framesIn(reconstruction.mFilters.mHistorySeconds),
         .mLayerHistoryFrames = length.layerFramesIn(reconstruction.mFilters.mLayerHistorySeconds),
         .mLampChanges
-        = reconstruction.mFilters.mLampMotion ? request.mLampChanges : std::span<const Shaders::GpuLampChange>{},
+        = reconstruction.mFilters.mLampMotion ? request.mLampChanges : std::span<const Rtx::Shaders::GpuLampChange>{},
         .mExposure = request.mExposure,
     };
 
@@ -168,7 +168,7 @@ std::optional<Denoised> DenoisePasses::recordAll(
     const DenoiseHistory::LayerImages glossy = history.specular(step);
     const DenoiseHistory::LayerImages layers = history.pane(step);
     {
-        const GpuZone timed(timer, commands, FrameZone::Temporal);
+        const GpuZone timed(timer, commands, Rtx::FrameZone::Temporal);
         mAccumulate.record(commands, accumulated, buffer, frame);
         for (const DenoiseHistory::ShadowImages* field : shadows) {
             mShadow.recordMask(commands, *field, buffer, frame);
@@ -180,10 +180,10 @@ std::optional<Denoised> DenoisePasses::recordAll(
     }
     orderStage(commands);
 
-    const Image* specular = &buffer.get(Channel::Specular);
+    const Image* specular = &buffer.get(Rtx::Channel::Specular);
     const Image* pane = nullptr;
     {
-        const GpuZone timed(timer, commands, FrameZone::Clamp);
+        const GpuZone timed(timer, commands, Rtx::FrameZone::Clamp);
         mAccumulate.recordClamp(commands, accumulated, buffer, frame);
         for (const DenoiseHistory::ShadowImages* field : shadows) {
             mShadow.recordTiles(commands, *field, buffer, frame);
@@ -197,7 +197,7 @@ std::optional<Denoised> DenoisePasses::recordAll(
     const Image* skyShadow = runs[Temporal::SkyShadow] ? &sky.mVisibility : nullptr;
     const Image* lampShadow = runs[Temporal::LampShadow] ? &lamped.mVisibility : nullptr;
     if (!shadows.empty()) {
-        const GpuZone timed(timer, commands, FrameZone::Shadow);
+        const GpuZone timed(timer, commands, Rtx::FrameZone::Shadow);
         const std::uint32_t filtering = (runs[Temporal::SkyShadow] ? 1u << Shaders::SHADOW_FIELD_SKY : 0u)
             | (runs[Temporal::LampShadow] ? 1u << Shaders::SHADOW_FIELD_LAMPS : 0u);
         for (std::uint32_t level = 0; level < Shaders::SHADOW_FILTER_LEVELS; ++level) {
@@ -253,7 +253,7 @@ std::optional<Denoised> DenoisePasses::recordAll(
         );
         if (splits) {
             GBuffer::handToStage(commands);
-            const GpuZone timed(timer, commands, FrameZone::Composite);
+            const GpuZone timed(timer, commands, Rtx::FrameZone::Composite);
             mSplitBlend.record(
                 commands, buffer, SplitBlendPass::Images{ .mLight = accumulated.mNarrow, .mComposed = *composed },
                 Shaders::SplitBlendConstants{ .mWidth = sampled.mEyes.mWorld.mWidth,
@@ -272,4 +272,4 @@ std::optional<Denoised> DenoisePasses::recordAll(
         .mSkyShadow = skyShadow,
         .mLampShadow = lampShadow };
 }
-} // namespace Rtx
+} // namespace RtxVulkan

@@ -3,12 +3,13 @@
 #include <cstddef>
 #include <cstdint>
 
-#include <osg/Matrixd>
-#include <osg/Vec4f>
+#include <glm/gtc/matrix_inverse.hpp>
+#include <glm/mat4x4.hpp>
+#include <glm/vec4.hpp>
 
-#include <components/misc/worldposition.hpp>
-#include <components/rtx/common/finite.hpp>
-#include <components/rtx/common/index.hpp>
+#include <components/common/math/math.hpp>
+#include <components/measures/worldposition.hpp>
+#include <components/rtx/base/index.hpp>
 #include <components/rtx/shaders/scene.h>
 #include <components/rtx/shaders/skinning.h>
 
@@ -24,36 +25,36 @@ constexpr Transform3x4 sStillTransform{
     { { { 1.0f, 0.0f, 0.0f, 0.0f }, { 0.0f, 1.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 1.0f, 0.0f } } }
 };
 
-Transform3x4 inverseOf(const osg::Matrixf& transform) {
-    const osg::Matrixf inverse(osg::Matrixd::inverse(osg::Matrixd(transform)));
-    return isFinite(inverse) ? toTransform3x4(inverse) : Transform3x4{};
+Transform3x4 inverseOf(const glm::mat4& transform) {
+    const glm::mat4 inverse(glm::affineInverse(glm::dmat4(transform)));
+    return Common::isFinite(inverse) ? toTransform3x4(inverse) : Transform3x4{};
 }
 
 /// `transform` with its translation taken `drop` units down the world's up axis.
 WorldTransform loweredBy(const WorldTransform& transform, float drop) {
     WorldTransform lowered = transform;
-    lowered.setTrans(lowered.getTrans() - osg::Vec3d(0.0, 0.0, double{ drop }));
+    lowered.setTrans(lowered.getTrans() - glm::dvec3(0.0, 0.0, double{ drop }));
     return lowered;
 }
 } // namespace
 
-Transform3x4 toTransform3x4(const osg::Matrixf& matrix) {
+Transform3x4 toTransform3x4(const glm::mat4& matrix) {
     Transform3x4 result{};
     for (std::int32_t row = 0; row < 3; ++row) {
         std::array<float, 4>& into = result.mRows[static_cast<std::size_t>(row)];
         for (std::int32_t column = 0; column < 4; ++column) {
-            into[static_cast<std::size_t>(column)] = matrix(column, row);
+            into[static_cast<std::size_t>(column)] = matrix[column][row];
         }
     }
     return result;
 }
 
-Shaders::GpuBone toGpuBone(const osg::Matrixf& matrix) {
+Shaders::GpuBone toGpuBone(const glm::mat4& matrix) {
     const Transform3x4 rows = toTransform3x4(matrix);
 
     Shaders::GpuBone bone;
     for (std::size_t row = 0; row < 3; ++row) {
-        bone.mRows[row] = osg::Vec4f(rows.mRows[row][0], rows.mRows[row][1], rows.mRows[row][2], rows.mRows[row][3]);
+        bone.mRows[row] = glm::vec4(rows.mRows[row][0], rows.mRows[row][1], rows.mRows[row][2], rows.mRows[row][3]);
     }
 
     return bone;
@@ -61,8 +62,8 @@ Shaders::GpuBone toGpuBone(const osg::Matrixf& matrix) {
 
 namespace {
 /// Whether `placement` turns space inside out: a negative determinant of its linear part.
-bool mirrors(const osg::Matrixf& placement) {
-    const auto at = [&](std::int32_t row, std::int32_t column) { return double{ placement(row, column) }; };
+bool mirrors(const glm::mat4& placement) {
+    const auto at = [&](std::int32_t row, std::int32_t column) { return double{ placement[row][column] }; };
     const double determinant = at(0, 0) * (at(1, 1) * at(2, 2) - at(1, 2) * at(2, 1))
         - at(0, 1) * (at(1, 0) * at(2, 2) - at(1, 2) * at(2, 0))
         + at(0, 2) * (at(1, 0) * at(2, 1) - at(1, 1) * at(2, 0));
@@ -91,7 +92,7 @@ InstanceRecord recordOf(const SceneDesc& scene, const PlacementIndex slot) {
     const WorldTransform stands
         = water ? loweredBy(instance.mTransform, Shaders::WATER_TIE_BREAK) : instance.mTransform;
     const SceneOrigin about = SceneOrigin::nearest(stands.getTrans());
-    const osg::Matrixf placement = about.about(stands);
+    const glm::mat4 placement = about.about(stands);
 
     const std::uint32_t kind = water ? Shaders::MASK_WATER : classBit(instance.mClass);
 
@@ -151,20 +152,22 @@ void moveRecord(const SceneDesc& scene, const PlacementIndex slot, InstanceRecor
     // for a frame, and the upscaler would blend whatever it found there into the water.
     WorldTransform previous = row.mPrevious;
     if (row.mWorn.mKind == MaterialKind::Water) {
-        const Misc::WorldPosition& now = instance.mTransform.getTrans();
-        previous.setTrans(Misc::WorldPosition(now.x(), now.y(), previous.getTrans().z()));
+        const Measures::WorldPosition& now = instance.mTransform.getTrans();
+        previous.setTrans(Measures::WorldPosition(now.x(), now.y(), previous.getTrans().z()));
         if (previous == instance.mTransform) {
             return;
         }
     }
 
-    // A part shrunk to a scale of nought has no inverse, and no motion to report: what OSG's
-    // inverse gives it is NaN, which is a history fetched from nowhere. **About the row's corner, as
+    // A part shrunk to a scale of nought has no inverse, and no motion to report: what the
+    // inverse gives it is no number, which is a history fetched from nowhere. **About the row's corner, as
     // the point a shader carries through it is, and in doubles, rounded once**: where the placement
     // stands cancels there and not against a coordinate six figures long.
     const SceneOrigin& about = record.mAbout;
-    const osg::Matrixf motion(osg::Matrixd::inverse(about.aboutWide(instance.mTransform)) * about.aboutWide(previous));
-    if (isFinite(motion)) {
+    const glm::dmat4 stands = about.aboutWide(instance.mTransform);
+    const glm::dmat4 stood = about.aboutWide(previous);
+    const glm::mat4 motion(stood * glm::affineInverse(stands));
+    if (Common::isFinite(motion)) {
         record.mMotion = toTransform3x4(motion);
     }
 }
@@ -177,7 +180,7 @@ void makeInstanceRecords(const SceneDesc& scene, RowVector<InstanceRecord, Place
     const std::size_t slots = scene.placements().getRows().size();
     records.resize(slots);
 
-    for (const PlacementIndex slot : everyRow<PlacementIndex>(slots)) {
+    for (const PlacementIndex slot : Common::everyRow<PlacementIndex>(slots)) {
         records[slot] = recordOf(scene, slot);
     }
 

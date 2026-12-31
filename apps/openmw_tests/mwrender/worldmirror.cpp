@@ -3,6 +3,10 @@
 
 #include <gtest/gtest.h>
 
+#include <glm/ext/matrix_transform.hpp>
+#include <glm/mat4x4.hpp>
+#include <glm/vec2.hpp>
+#include <glm/vec3.hpp>
 #include <osg/Camera>
 #include <osg/FrameStamp>
 #include <osg/GL>
@@ -11,10 +15,7 @@
 #include <osg/Image>
 #include <osg/Matrix>
 #include <osg/MatrixTransform>
-#include <osg/Matrixd>
 #include <osg/Node>
-#include <osg/Vec2i>
-#include <osg/Vec3f>
 #include <osg/ref_ptr>
 
 #include <apps/components_tests/rtx/mirror/walk/extractor/fixture.hpp>
@@ -107,13 +108,13 @@ TEST(RtxWorldMirrorTest, whatTheWalkStoppedFindingIsGoneBeforeTheHandOver) {
     Rtx::SceneIdentities identities;
     Rtx::WalkContext walk;
     WorldMirror mirror(MWRender::MirrorKnobs{}, nullptr, identities, walk);
-    const osg::Matrixd view = osg::Matrixd::identity();
+    const glm::dmat4 view = glm::dmat4(1.0);
 
     const Rtx::ExtractionStats both = mirror.mirror(world.frame(1), view);
     ASSERT_EQ(both.mInstances, 2u);
     ASSERT_EQ(mirror.getScene().placements().getCounts().mPlaced, 2u);
-    ASSERT_EQ(Rtx::Testing::placedAt(mirror.getScene(), Rtx::PlacementIndex(0)), osg::Vec3f(1.0f, 0.0f, 0.0f));
-    ASSERT_EQ(Rtx::Testing::placedAt(mirror.getScene(), Rtx::PlacementIndex(1)), osg::Vec3f(5.0f, 0.0f, 0.0f));
+    ASSERT_EQ(Rtx::Testing::placedAt(mirror.getScene(), Rtx::PlacementIndex(0)), glm::vec3(1.0f, 0.0f, 0.0f));
+    ASSERT_EQ(Rtx::Testing::placedAt(mirror.getScene(), Rtx::PlacementIndex(1)), glm::vec3(5.0f, 0.0f, 0.0f));
 
     // The first goes and the second moves on: one placement, in the first's slot, standing
     // where the second is now — and not that beside the second's old slot at where it was.
@@ -123,7 +124,7 @@ TEST(RtxWorldMirrorTest, whatTheWalkStoppedFindingIsGoneBeforeTheHandOver) {
     EXPECT_EQ(shifted.mInstances, 1u);
     EXPECT_EQ(shifted.mRestood, 0u);
     EXPECT_EQ(mirror.getScene().placements().getCounts().mPlaced, 1u) << "the second's old slot still stands";
-    EXPECT_EQ(Rtx::Testing::placedAt(mirror.getScene(), Rtx::PlacementIndex(0)), osg::Vec3f(9.0f, 0.0f, 0.0f));
+    EXPECT_EQ(Rtx::Testing::placedAt(mirror.getScene(), Rtx::PlacementIndex(0)), glm::vec3(9.0f, 0.0f, 0.0f));
     EXPECT_FALSE(mirror.getScene().placements().isPlaced(Rtx::PlacementIndex(1))) << "the old slot was kept";
 
     // And a body the graph let go of is placed nowhere on the frame it went.
@@ -141,16 +142,16 @@ TEST(RtxWorldMirrorTest, theScenesOriginIsTheCornerNearestTheFramesEye) {
     Rtx::SceneIdentities identities;
     Rtx::WalkContext walk;
     WorldMirror mirror(MWRender::MirrorKnobs{}, nullptr, identities, walk);
-    const auto eyeAt = [](const double east) { return osg::Matrixd::translate(-east, 0.0, 0.0); };
+    const auto eyeAt = [](const double east) { return glm::translate(glm::dmat4(1.0), glm::dvec3(-east, 0.0, 0.0)); };
 
     mirror.mirror(world.frame(1), eyeAt(5000.0));
-    EXPECT_EQ(mirror.getScene().getOrigin().getTile(), osg::Vec2i(1, 0));
+    EXPECT_EQ(mirror.getScene().getOrigin().getTile(), glm::ivec2(1, 0));
 
     mirror.mirror(world.frame(2), eyeAt(3000.0));
     EXPECT_EQ(mirror.getScene().getOrigin(), Rtx::SceneOrigin());
 
     // Where the bodies stand in the world is no origin's.
-    EXPECT_EQ(Rtx::Testing::placedAt(mirror.getScene(), Rtx::PlacementIndex(0)), osg::Vec3f(1.0f, 0.0f, 0.0f));
+    EXPECT_EQ(Rtx::Testing::placedAt(mirror.getScene(), Rtx::PlacementIndex(0)), glm::vec3(1.0f, 0.0f, 0.0f));
 
     // A mirror goes standing nothing.
     world.mRoot->removeChildren(0, world.mRoot->getNumChildren());
@@ -166,7 +167,7 @@ TEST(RtxWorldMirrorTest, whatTheFramesThreadPreprocessedIsCountedOnceByTheNextFr
     Rtx::SceneIdentities identities;
     Rtx::WalkContext walk;
     WorldMirror mirror(MWRender::MirrorKnobs{}, nullptr, identities, walk);
-    const osg::Matrixd view = osg::Matrixd::identity();
+    const glm::dmat4 view = glm::dmat4(1.0);
 
     osg::ref_ptr<osg::Image> sheet = TestingOpenMW::makeImage("textures/sheet.dds", 2, 2);
     std::ignore = walk.mContent.factsOf(*sheet);
@@ -193,7 +194,7 @@ TEST(RtxWorldMirrorTest, theFramesThreadAsksTheStoreNothing) {
     std::filesystem::remove_all(folder);
     TwoBodyFrame world;
     world.mRoot->removeChildren(0, world.mRoot->getNumChildren());
-    const osg::Matrixd view = osg::Matrixd::identity();
+    const glm::dmat4 view = glm::dmat4(1.0);
 
     ContentStore::Store store(folder, Rtx::sContentStorePolicy);
     store.flush();

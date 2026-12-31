@@ -8,7 +8,7 @@
 #include <string_view>
 #include <vector>
 
-#include <components/misc/result.hpp>
+#include <components/common/language/result.hpp>
 #include <components/rtx/renderer/framereport.hpp>
 #include <components/rtx/renderer/framespend.hpp>
 #include <components/rtx/renderer/framezone.hpp>

@@ -15,19 +15,21 @@
 #include <string_view>
 #include <vector>
 
+#include <osg/GL>
 #include <osg/Image>
 #include <osg/ref_ptr>
 
+#include <components/common/math/halffloat.hpp>
 #include <components/crashcatcher/crash.hpp>
-#include <components/crashcatcher/crashnote.hpp>
+#include <components/crashcatcher/notes/crashnote.hpp>
+#include <components/pixels/textureformat.hpp>
 #include <components/resource/imageheader.hpp>
 #include <components/resource/imagemanager.hpp>
-#include <components/rtx/common/halffloat.hpp>
 #include <components/sceneutil/embeddedimage.hpp>
+#include <components/sceneutil/util.hpp>
 #include <components/vfs/pathutil.hpp>
 
 #include "colour.hpp"
-#include "textureformat.hpp"
 
 namespace Rtx {
 namespace {
@@ -40,8 +42,8 @@ std::byte widenChannel(std::uint32_t value, std::uint32_t bits) {
 }
 
 /// Every texel of `from`, little-endian sixteen-bit words of `format`, into `into` as RGBA8.
-void widenWords(TextureFormat format, std::span<const std::byte> from, std::span<std::byte> into) {
-    const ChannelBits bits = traitsOf(format).mPacked;
+void widenWords(Pixels::TextureFormat format, std::span<const std::byte> from, std::span<std::byte> into) {
+    const Pixels::ChannelBits bits = traitsOf(format).mPacked;
     const std::uint32_t greenAt = bits.mBlue;
     const std::uint32_t redAt = greenAt + bits.mGreen;
     const std::uint32_t alphaAt = redAt + bits.mRed;
@@ -61,19 +63,19 @@ void widenWords(TextureFormat format, std::span<const std::byte> from, std::span
 }
 
 /// One channel of a loose texel as the byte nearest what a device samples from it, held to
-/// nought and one: `LooseTexel` says why. A channel that is no number reads nought.
-std::byte channelByte(const ChannelType type, const std::byte* at) {
+/// nought and one: `Pixels::LooseTexel` says why. A channel that is no number reads nought.
+std::byte channelByte(const Pixels::ChannelType type, const std::byte* at) {
     const auto unit = [](float value) { return unitByte(std::isnan(value) ? 0.0f : std::clamp(value, 0.0f, 1.0f)); };
     const auto word = [&](std::size_t byte) { return std::to_integer<std::uint32_t>(at[byte]) << (8 * byte); };
 
     switch (type) {
-        case ChannelType::Unorm8:
+        case Pixels::ChannelType::Unorm8:
             return at[0];
-        case ChannelType::Unorm16:
+        case Pixels::ChannelType::Unorm16:
             return static_cast<std::byte>(((word(0) | word(1)) * 255 + 32767) / 65535);
-        case ChannelType::Half:
-            return unit(fromHalf(static_cast<std::uint16_t>(word(0) | word(1))));
-        case ChannelType::Float:
+        case Pixels::ChannelType::Half:
+            return unit(Common::fromHalf(static_cast<std::uint16_t>(word(0) | word(1))));
+        case Pixels::ChannelType::Float:
             return unit(std::bit_cast<float>(word(0) | word(1) | word(2) | word(3)));
     }
 
@@ -81,10 +83,10 @@ std::byte channelByte(const ChannelType type, const std::byte* at) {
 }
 
 /// Every texel of `from`, loose channels as `loose` states them, into `into` as RGBA8: each of
-/// the four read from the channel `LooseTexel::mFrom` names, and one the file lacks filled as
+/// the four read from the channel `Pixels::LooseTexel::mFrom` names, and one the file lacks filled as
 /// a device samples a format that lacks it, nought for a colour and one for alpha.
 void widenLoose(
-    const LooseTexel& loose,
+    const Pixels::LooseTexel& loose,
     std::size_t bytes,
     std::span<const std::byte> from,
     std::span<std::byte> into
@@ -98,7 +100,7 @@ void widenLoose(
         std::byte* out = &into[texel * 4];
         for (std::size_t channel = 0; channel < 4; ++channel) {
             const std::int8_t source = loose.mFrom[channel];
-            out[channel] = source == LooseTexel::sMissing
+            out[channel] = source == Pixels::LooseTexel::sMissing
                 ? (channel == 3 ? std::byte{ 0xFF } : std::byte{ 0 })
                 : channelByte(loose.mType, in + static_cast<std::size_t>(source) * channelBytes);
         }
@@ -106,16 +108,16 @@ void widenLoose(
 }
 
 /// Every texel of `from`, laid out as `format`, into `into` as RGBA8.
-void widen(TextureFormat format, std::span<const std::byte> from, std::span<std::byte> into) {
-    const FormatTraits& traits = traitsOf(format);
+void widen(Pixels::TextureFormat format, std::span<const std::byte> from, std::span<std::byte> into) {
+    const Pixels::FormatTraits& traits = traitsOf(format);
     switch (traits.mWidening) {
-        case Widening::Packed:
+        case Pixels::Widening::Packed:
             widenWords(format, from, into);
             return;
-        case Widening::Loose:
+        case Pixels::Widening::Loose:
             widenLoose(traits.mLoose, traits.mLayout.mBytes, from, into);
             return;
-        case Widening::None:
+        case Pixels::Widening::None:
             break;
     }
 
@@ -130,17 +132,18 @@ bool slicesAdjoin(const osg::Image& image, const std::uint32_t levels) {
 }
 
 /// `checkUploadable` of a format already read.
-Result<void, std::string> checkFormat(const osg::Image& image, const TextureFormat format) {
+Result<void, std::string> checkFormat(const osg::Image& image, const Pixels::TextureFormat format) {
     // A format of data alone that a colour slot read: named, since the file is a known
     // format in the wrong slot, and not one this renderer cannot upload.
-    if (format == TextureFormat::Unnamed) {
-        if (const TextureFormat data = readFormat(image, TextureEncoding::Data); data != TextureFormat::Unnamed) {
+    if (format == Pixels::TextureFormat::Unnamed) {
+        if (const Pixels::TextureFormat data = readFormat(image, Pixels::Transfer::Linear);
+            data != Pixels::TextureFormat::Unnamed) {
             return Err{ "its format is " + std::string(nameOf(data))
                 + ", which holds no colour, where a colour is read" };
         }
     }
 
-    if (!isUploadable(format) && !isWidened(format)) {
+    if (!Pixels::isUploadable(format) && !Pixels::isWidened(format)) {
         return Err{ "its format is " + std::string(nameOf(format)) + " (" + std::to_string(image.getPixelFormat())
             + "), which this renderer does not upload" };
     }
@@ -202,7 +205,7 @@ TextureData describeStandIn() {
 
     return TextureData{
         .mSource = TextureSource::StandIn,
-        .mFormat = TextureFormat::Bc1RgbaSrgb,
+        .mFormat = Pixels::TextureFormat::Bc1RgbaSrgb,
         .mWidth = 4,
         .mHeight = 4,
         .mBytes = sBlock,
@@ -212,19 +215,23 @@ TextureData describeStandIn() {
 }
 
 Result<void, std::string> checkUploadable(const osg::Image& image, const TextureEncoding encoding) {
-    return checkFormat(image, readFormat(image, encoding));
+    return checkFormat(image, readFormat(image, transferOf(encoding)));
+}
+
+bool carriesHeight(const osg::Image& normalMap) {
+    return SceneUtil::computeUnsizedPixelFormat(normalMap.getPixelFormat()) != GL_RG;
 }
 
 namespace {
 /// How `format` lies once laid into the caller's texels: four bytes a texel where it is one this widens, its
 /// own layout otherwise.
-TexelLayout laidLayoutOf(const TextureFormat format) {
-    return isWidened(format) ? TexelLayout{ .mSide = 1, .mBytes = 4 } : layoutOf(format);
+Pixels::TexelLayout laidLayoutOf(const Pixels::TextureFormat format) {
+    return Pixels::isWidened(format) ? Pixels::TexelLayout{ .mSide = 1, .mBytes = 4 } : layoutOf(format);
 }
 
 /// `laidBytes` for the first `count` levels, which is what `describeLevels` lays.
-std::size_t laidBytesOf(const osg::Image& image, const TextureFormat format, const std::uint32_t count) {
-    if (!isWidened(format) && (!isUploadable(format) || slicesAdjoin(image, count))) {
+std::size_t laidBytesOf(const osg::Image& image, const Pixels::TextureFormat format, const std::uint32_t count) {
+    if (!Pixels::isWidened(format) && (!Pixels::isUploadable(format) || slicesAdjoin(image, count))) {
         return 0;
     }
     if (image.s() <= 0 || image.t() <= 0) {
@@ -237,7 +244,7 @@ std::size_t laidBytesOf(const osg::Image& image, const TextureFormat format, con
 }
 } // namespace
 
-std::size_t laidBytes(const osg::Image& image, const TextureFormat format) {
+std::size_t laidBytes(const osg::Image& image, const Pixels::TextureFormat format) {
     return laidBytesOf(image, format, levelCountOf(image));
 }
 
@@ -247,7 +254,7 @@ Result<TextureData, std::string> describeImage(
     std::vector<MipLevel>& levels,
     std::vector<std::byte>& texels
 ) {
-    return describeImage(image, readFormat(image, encoding), encoding, levels, texels);
+    return describeImage(image, readFormat(image, transferOf(encoding)), encoding, levels, texels);
 }
 
 namespace {
@@ -255,7 +262,7 @@ namespace {
 /// into `levels`. What is laid out is laid into `into`, as long as `laidBytesOf` says of them.
 Result<TextureData, std::string> describeLevels(
     const osg::Image& image,
-    const TextureFormat format,
+    const Pixels::TextureFormat format,
     const TextureEncoding encoding,
     const std::span<MipLevel> levels,
     const std::span<std::byte> into
@@ -277,7 +284,7 @@ Result<TextureData, std::string> describeLevels(
         return Err{ "it states its sides and holds no texels" };
     }
 
-    const TexelLayout layout = layoutOf(format);
+    const Pixels::TexelLayout layout = layoutOf(format);
     const auto width = static_cast<std::uint32_t>(image.s());
     const auto height = static_cast<std::uint32_t>(image.t());
 
@@ -336,7 +343,7 @@ Result<TextureData, std::string> describeLevels(
         .mLevels = levels,
         .mName = name,
     };
-    const bool widened = isWidened(format);
+    const bool widened = Pixels::isWidened(format);
     if (!widened && slicesAdjoin(image, count)) {
         return described;
     }
@@ -364,7 +371,7 @@ Result<TextureData, std::string> describeLevels(
     }
 
     if (widened) {
-        described.mFormat = isColour(encoding) ? TextureFormat::Rgba8Srgb : TextureFormat::Rgba8Unorm;
+        described.mFormat = isColour(encoding) ? Pixels::TextureFormat::Rgba8Srgb : Pixels::TextureFormat::Rgba8Unorm;
     }
     described.mBytes = into;
     return described;
@@ -376,7 +383,7 @@ namespace {
 /// answers an error. Refused before anything is sized by it: the count and the format are the file's.
 Result<TextureData, std::string> appendLevels(
     const osg::Image& image,
-    const TextureFormat format,
+    const Pixels::TextureFormat format,
     const TextureEncoding encoding,
     const std::uint32_t count,
     std::vector<MipLevel>& levels,
@@ -402,7 +409,7 @@ Result<TextureData, std::string> appendLevels(
 
 Result<TextureData, std::string> describeImage(
     const osg::Image& image,
-    const TextureFormat format,
+    const Pixels::TextureFormat format,
     const TextureEncoding encoding,
     std::vector<MipLevel>& levels,
     std::vector<std::byte>& texels
@@ -412,7 +419,7 @@ Result<TextureData, std::string> describeImage(
 
 Result<TextureData, std::string> describeImage(
     const osg::Image& image,
-    const TextureFormat format,
+    const Pixels::TextureFormat format,
     const TextureEncoding encoding,
     const std::span<MipLevel> levels,
     const std::span<std::byte> laid
@@ -427,6 +434,6 @@ Result<TextureData, std::string> describeFinestLevel(
     std::vector<std::byte>& texels
 ) {
     const TextureEncoding encoding = TextureEncoding::Colour;
-    return appendLevels(image, readFormat(image, encoding), encoding, 1, levels, texels);
+    return appendLevels(image, readFormat(image, transferOf(encoding)), encoding, 1, levels, texels);
 }
 } // namespace Rtx

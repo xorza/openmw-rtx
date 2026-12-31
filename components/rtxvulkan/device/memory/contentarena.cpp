@@ -8,7 +8,7 @@
 #include <utility>
 #include <vector>
 
-#include <components/rtx/image/textureformat.hpp>
+#include <components/pixels/textureformat.hpp>
 #include <components/rtxvulkan/device/bringup/formats.hpp>
 #include <components/rtxvulkan/device/bringup/logicaldevice.hpp>
 
@@ -16,14 +16,14 @@
 #include "bufferusage.hpp"
 #include "image.hpp"
 
-namespace Rtx {
+namespace RtxVulkan {
 namespace {
 /// The lowest of `types` that is video memory alone, as content stands in: the arena a kind of resource's
 /// requirements allow.
-ArenaIndex arenaAmong(const std::uint32_t types, const std::uint32_t content) {
+Rtx::ArenaIndex arenaAmong(const std::uint32_t types, const std::uint32_t content) {
     const std::uint32_t allowed = types & content;
     if (allowed == 0) {
-        throw Unsupported(
+        throw Rtx::Unsupported(
             std::format(
                 "no memory type of video memory alone takes the content's resources: "
                 "the resource takes types {:#x}, video memory alone is {:#x}",
@@ -31,7 +31,7 @@ ArenaIndex arenaAmong(const std::uint32_t types, const std::uint32_t content) {
             )
         );
     }
-    return static_cast<ArenaIndex>(std::countr_zero(allowed));
+    return static_cast<Rtx::ArenaIndex>(std::countr_zero(allowed));
 }
 } // namespace
 
@@ -46,14 +46,14 @@ ContentArena::ContentArena(const DeviceMakers makers)
         makers.getDevice(),
         ImageDescription{ .mWidth = 256,
             .mHeight = 256,
-            .mFormat = toVulkanFormat(TextureFormat::Bc7Srgb),
+            .mFormat = toVulkanFormat(Pixels::TextureFormat::Bc7Srgb),
             .mUsage = sUploadedTextureUsage,
             .mMipLevels = 9 }
     );
     const VkMemoryRequirements buffer
         = Buffer::requirementsFor(makers.getDevice(), sContentBlockBytes, sStructureStorageUsage);
-    mArenaOf[static_cast<std::size_t>(SlotKind::Image)] = arenaAmong(image.memoryTypeBits, content);
-    mArenaOf[static_cast<std::size_t>(SlotKind::Buffer)] = arenaAmong(buffer.memoryTypeBits, content);
+    mArenaOf[static_cast<std::size_t>(Rtx::SlotKind::Image)] = arenaAmong(image.memoryTypeBits, content);
+    mArenaOf[static_cast<std::size_t>(Rtx::SlotKind::Buffer)] = arenaAmong(buffer.memoryTypeBits, content);
     mMade.reserve(ChunkSupply::sInFlightMost);
 }
 
@@ -72,10 +72,10 @@ ContentArena::~ContentArena() {
     }
 }
 
-void ContentArena::acquire(const BlockIndex block, const ArenaIndex arena, const VkDeviceSize bytes) {
+void ContentArena::acquire(const Rtx::BlockIndex block, const Rtx::ArenaIndex arena, const VkDeviceSize bytes) {
     mThread.check();
     assert(
-        (arena == arenaOf(SlotKind::Image) || arena == arenaOf(SlotKind::Buffer))
+        (arena == arenaOf(Rtx::SlotKind::Image) || arena == arenaOf(Rtx::SlotKind::Buffer))
         && "a block of an arena content does not stand in"
     );
     if (block.at() >= mBlocks.size()) {
@@ -87,7 +87,7 @@ void ContentArena::acquire(const BlockIndex block, const ArenaIndex arena, const
     mSupply.ask(block, static_cast<std::uint32_t>(arena), bytes);
 }
 
-void ContentArena::release(const BlockIndex block) {
+void ContentArena::release(const Rtx::BlockIndex block) {
     mThread.check();
     assert(mBlocks.holds(block) && "a block given back that the arena holds not");
     assert(mBlocks[block].has_value() && "a block given back that the arena holds not");
@@ -95,7 +95,7 @@ void ContentArena::release(const BlockIndex block) {
     mBlocks[block].reset();
 }
 
-void ContentArena::collect(std::vector<BlockIndex>& arrived, std::vector<BlockIndex>& refused) {
+void ContentArena::collect(std::vector<Rtx::BlockIndex>& arrived, std::vector<Rtx::BlockIndex>& refused) {
     mThread.check();
     const LogicalDevice& device = mGraveyard.getDevice();
     mSupply.take(mMade);
@@ -109,7 +109,7 @@ void ContentArena::collect(std::vector<BlockIndex>& arrived, std::vector<BlockIn
         // **A buffer over the whole block where structures stand in its arena**, a structure's slot a range of
         // it: making a buffer allocates nothing, so one a block costs a handle. Every block of the arena, since a
         // chunk's slabs may be of either kind where images and buffers share the arena.
-        if (mBlockArenas[made.mBlock] == arenaOf(SlotKind::Buffer)) {
+        if (mBlockArenas[made.mBlock] == arenaOf(Rtx::SlotKind::Buffer)) {
             const VkBufferCreateInfo create = Buffer::createInfoOf(stood.mMemory.getSize(), sStructureStorageUsage);
             stood.mBuffer
                 = Owned<VkBuffer, vkDestroyBuffer>::make(mGraveyard, vkCreateBuffer, create, "vkCreateBuffer");
@@ -127,18 +127,18 @@ void ContentArena::collect(std::vector<BlockIndex>& arrived, std::vector<BlockIn
     mMade.clear();
 }
 
-const DeviceMemory& ContentArena::getBlock(const BlockIndex block) const {
+const DeviceMemory& ContentArena::getBlock(const Rtx::BlockIndex block) const {
     mThread.check();
     assert(mBlocks.holds(block) && "a block the arena never asked for");
     assert(mBlocks[block].has_value() && "a block that has not arrived");
     return mBlocks[block]->mMemory;
 }
 
-VkBuffer ContentArena::getBuffer(const BlockIndex block) const {
+VkBuffer ContentArena::getBuffer(const Rtx::BlockIndex block) const {
     mThread.check();
     assert(mBlocks.holds(block) && "a block the arena never asked for");
     assert(mBlocks[block].has_value() && "a block that has not arrived");
     assert(mBlocks[block]->mBuffer.get() != VK_NULL_HANDLE && "a structure in a block of an arena of images");
     return mBlocks[block]->mBuffer.get();
 }
-} // namespace Rtx
+} // namespace RtxVulkan

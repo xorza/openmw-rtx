@@ -11,7 +11,7 @@
 #include <components/rtxvulkan/pipeline/dispatch.hpp>
 #include <components/rtxvulkan/shaders/shared/normalspread.h>
 
-namespace Rtx {
+namespace RtxVulkan {
 namespace {
 /// The map in, the means read and written, the level's spread out.
 constexpr std::array<VkDescriptorSetLayoutBinding, Shaders::NORMALSPREAD_BINDINGS> sBindings{
@@ -100,4 +100,4 @@ void NormalSpreadPass::recordLevel(
         Groups::covering(constants.mWidth, constants.mHeight, Shaders::NORMAL_SPREAD_WORKGROUP)
     );
 }
-} // namespace Rtx
+} // namespace RtxVulkan

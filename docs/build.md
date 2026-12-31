@@ -14,19 +14,19 @@ files, `CMakePresets.json` and `driver` hold how; `.notes/UPSTREAM.md` holds wha
 - **Sources by name.** Refused: globs, `CONFIGURE_DEPENDS` included ([CMake
   Discourse](https://discourse.cmake.org/t/is-glob-still-considered-harmful-with-configure-depends/808)); a unity build,
   where a file sees another's includes.
-- **A library a folder for the fork's code**, and `openmw-components` whole, as upstream's folders include each other in
-  one cycle.
+- **A library a folder**, but for the content loader, `openmw-components`, whose folders include each other in one cycle
+  (`docs/architecture.md`, "The base is libraries, and the content loader is one").
 - **CMake's own names and switches before the tree's**, and never `CMAKE_BUILD_TYPE` in an `if`; `OPENMW_SANITIZER` is
   the one cache entry of the tree's. Refused: `CACHE INTERNAL`; a switch per program.
 - **Third-party code in one file**, `cmake/Dependencies.cmake`: the vcpkg set's packages, and what is compiled from a
   pinned archive with the tree's flags and sanitizer, as ThreadSanitizer sees a lock only in code it instrumented.
   Refused: `FIND_PACKAGE_ARGS`, which took a desk's own versions.
 - **`extern/` holds what the fork takes as it is.** A library the fork has to change for its own ends becomes its own
-  code *(user)*, beside the one part that uses it, or in `components/misc` where several do: cut to what is called, and
-  held to the tree's warnings, lints, asserts and tests like any other. Recast, Detour, rgbcx, MurmurHash3 and Base64
-  went that way. The cost: a later fix of theirs is read and written again by hand, as neither names nor files match.
-  Refused: a changed copy in `extern/`, which nothing checks; a fork of ours, a second repository to keep in step;
-  patches put on at a fetch.
+  code *(user)*, beside the one part that uses it, or in `components/common` where it is general: cut to what is called,
+  and held to the tree's warnings, lints, asserts and tests like any other. Recast, Detour, rgbcx, MurmurHash3 and
+  Base64 went that way. The cost: a later fix of theirs is read and written again by hand, as neither names nor files
+  match. Refused: a changed copy in `extern/`, which nothing checks; a fork of ours, a second repository to keep in
+  step; patches put on at a fetch.
 - **MyGUI is compiled from its own archive, at upstream's version** *(user)*, by a target of the tree's
   (`extern/mygui`): a new version is a URL and a hash, with no set to rebuild, and the sanitizers see inside it. A
   folder, since the fetched code's flags reach a subfolder's targets alone. Refused: its CMake project, which sets
@@ -142,7 +142,12 @@ files, `CMakePresets.json` and `driver` hold how; `.notes/UPSTREAM.md` holds wha
   Nine in ten lines the fork changed in upstream's files are layout, and git tells a moved file by its likeness to the
   one that went. So laid out, a diff shows what changed, and upstream's edit lands in the file the fork moved its own to
   and conflicts only where both changed a line. Refused: a merge driver of git's, which is handed one file at a time,
-  after git has looked for the moved ones; a list of the moves kept by hand, which goes stale.
+  after git has looked for the moved ones; a list of every move kept by hand, which goes stale.
+- **What the fork renamed for all of upstream's code is a rule of the tree's spelling** (`driver/renames.py`): a header
+  that hundreds of files include, and the names that went with it. `omw format` writes the fork's names and refuses the
+  old ones, and the merge reads upstream through the same rule, so neither goes stale unseen. A name moves by itself
+  and not with its namespace, unless all of that went one way. Refused: the old names kept as aliases, a second
+  spelling for good.
 
 ## Dependencies
 

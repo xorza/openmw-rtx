@@ -7,7 +7,7 @@
 
 #include <vulkan/vulkan_core.h>
 
-namespace Rtx {
+namespace RtxVulkan {
 /// The bindings a descriptor set layout was made from, in binding order: the one statement of
 /// each binding's number, type and count, which a write takes its type from and is checked
 /// against. Kept by value in a fixed array, because a layout is made at start-up and read at
@@ -37,4 +37,4 @@ private:
     std::array<VkDescriptorSetLayoutBinding, sMost> mBindings{};
     std::size_t mCount = 0;
 };
-} // namespace Rtx
+} // namespace RtxVulkan

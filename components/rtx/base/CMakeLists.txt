@@ -1,0 +1,17 @@
+openmw_add_library(
+    openmw-rtx-base
+    DEPENDS
+        openmw-common-containers
+        openmw-common-hash
+        openmw-rtx-shaders
+        openmw-crash-notes
+    HEADERS
+        deviceepoch.hpp
+        error.hpp
+        frameextents.hpp
+        holdtier.hpp
+        index.hpp
+        radicalinverse.hpp
+        shaderset.hpp
+        tableshapes.hpp
+)

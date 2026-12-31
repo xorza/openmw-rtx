@@ -6,9 +6,9 @@
 #include <string_view>
 #include <vector>
 
+#include <components/pixels/textureformat.hpp>
 #include <components/rtx/image/texturedata.hpp>
 #include <components/rtx/image/textureencoding.hpp>
-#include <components/rtx/image/textureformat.hpp>
 
 namespace Rtx::Testing {
 /// A four-channel texture this process built and owns, which describes itself the way a file
@@ -17,15 +17,15 @@ namespace Rtx::Testing {
 class OwnedTexture {
 public:
     static constexpr std::size_t sStride = 4;
-    static constexpr TexelLayout sLayout{ .mBytes = sStride };
+    static constexpr Pixels::TexelLayout sLayout{ .mBytes = sStride };
 
     /// Lays out a chain from `width` by `height` down to one texel, and clears its bytes and
     /// its name — a name is the source's and does not survive being opened over. `encoding` is
     /// what the description says the texels are read as, the source's.
-    void openChain(std::uint32_t width, std::uint32_t height, TextureFormat format, TextureEncoding encoding);
+    void openChain(std::uint32_t width, std::uint32_t height, Pixels::TextureFormat format, TextureEncoding encoding);
 
     /// The same, keeping the extents `shape` states rather than halving to one texel.
-    void openLike(std::span<const MipLevel> shape, TextureFormat format, TextureEncoding encoding);
+    void openLike(std::span<const MipLevel> shape, Pixels::TextureFormat format, TextureEncoding encoding);
 
     void reuse();
 
@@ -51,7 +51,7 @@ public:
 private:
     MipPyramid mShape;
     std::vector<std::byte> mBytes;
-    TextureFormat mFormat = TextureFormat::Rgba8Unorm;
+    Pixels::TextureFormat mFormat = Pixels::TextureFormat::Rgba8Unorm;
     TextureEncoding mEncoding = TextureEncoding::Colour;
     std::string_view mName;
 };

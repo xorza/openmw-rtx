@@ -21,7 +21,7 @@
 #include "sunglarepass.hpp"
 #include "tonepass.hpp"
 
-namespace Rtx {
+namespace RtxVulkan {
 class Buffer;
 class Device;
 class GBuffer;
@@ -39,7 +39,7 @@ struct FrameLook {
     /// How the eye scales the frame: adapted off the shown frame at its own rate, and taken outright from
     /// the frame after `loseEye`, or fixed at a scale, or held at the one the frame before ended on. A picture is
     /// measured off nothing, which `ExposurePass::getPictureExposure` says is a buffer of its own.
-    ExposureRule mExposure;
+    Rtx::ExposureRule mExposure;
 
     /// What a measured eye's scale is offset by, `WorldOptions::mExposureBias`.
     float mExposureBias;
@@ -49,7 +49,7 @@ struct FrameLook {
     float mSeconds;
 
     /// The sun glare fader, laid over the sun's share, which eases at the query's own rate.
-    SunGlare mGlare;
+    Rtx::SunGlare mGlare;
 
     /// One over the player's gamma, `ToneConstants::mInverseGamma`.
     float mInverseGamma;
@@ -68,7 +68,7 @@ struct FrameLook {
     /// The debug modes' lines and triangles over the picture, and the slot's own buffer they
     /// are drawn from: the frame behind read its own slot's, so nothing here is written under
     /// a submit.
-    DebugLines mDebug;
+    Rtx::DebugLines mDebug;
     GrowableBuffer& mDebugVertices;
 
     /// What writes `mDebugVertices`, ordered and deferred ahead of the frame's submit by the
@@ -95,7 +95,7 @@ struct Display {
     VkExtent2D mExtent{};
 
     /// The camera the trace sampled, which the curve and the lines are told.
-    const Shaders::VisibilityConstants& mSampled;
+    const Rtx::Shaders::VisibilityConstants& mSampled;
 
     /// What the curve writes into, at least `mExtent` large. Its contents are discarded, because
     /// the curve rewrites it whole.
@@ -148,7 +148,7 @@ public:
     /// What the frame is shown at, ahead of the trace, where `exposure` fixes it (`ExposurePass::recordFixed`): the
     /// trace shows its glows at the exposure the frame is shown at (`shownWhiteAt`), and a measured or held one is
     /// the frame before's already.
-    void recordFixedExposure(VkCommandBuffer commands, const ExposureRule& exposure, GpuTimer* timer) const;
+    void recordFixedExposure(VkCommandBuffer commands, const Rtx::ExposureRule& exposure, GpuTimer* timer) const;
 
     /// What the frame before was shown at (`ExposurePass::getExposure`), which this frame's curve
     /// writes over after the trace where it measures: what the denoiser holds a firefly's sample against,
@@ -201,4 +201,4 @@ private:
     bool mExposureStale = false;
     bool mGlareStale = false;
 };
-} // namespace Rtx
+} // namespace RtxVulkan

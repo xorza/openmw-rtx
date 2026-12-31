@@ -4,9 +4,9 @@
 #include <string>
 #include <vector>
 
+#include <components/common/text/algorithm.hpp>
+#include <components/common/text/conversion.hpp>
 #include <components/debug/debuglog.hpp>
-#include <components/misc/strings/algorithm.hpp>
-#include <components/misc/strings/conversion.hpp>
 
 #include "validate.hpp"
 
@@ -18,9 +18,9 @@ std::map<std::string, std::string, std::less<>> Map::mNonNumericFallbackMap;
 void Map::init(const std::map<std::string, std::string>& fallback) {
     for (const auto& [key, value] : fallback) {
         if (isAllowedIntFallbackKey(key)) {
-            mIntFallbackMap.emplace(key, Misc::StringUtils::toNumeric<std::int32_t>(value, 0));
+            mIntFallbackMap.emplace(key, Common::toNumeric<std::int32_t>(value, 0));
         } else if (isAllowedFloatFallbackKey(key)) {
-            mFloatFallbackMap.emplace(key, Misc::StringUtils::toNumeric<float>(value, 0.0f));
+            mFloatFallbackMap.emplace(key, Common::toNumeric<float>(value, 0.0f));
         } else if (isAllowedNonNumericFallbackKey(key)) {
             mNonNumericFallbackMap.emplace(key, value);
         } else if (!isAllowedUnusedFallbackKey(key)) {
@@ -71,12 +71,12 @@ glm::vec4 Map::getColour(std::string_view fall) {
 
     if (!sum.empty()) {
         std::vector<std::string> ret;
-        Misc::StringUtils::split(sum, ret, ",");
+        Common::split(sum, ret, ",");
 
         if (ret.size() == 3) {
-            const auto r = Misc::StringUtils::toNumeric<float>(ret[0]);
-            const auto g = Misc::StringUtils::toNumeric<float>(ret[1]);
-            const auto b = Misc::StringUtils::toNumeric<float>(ret[2]);
+            const auto r = Common::toNumeric<float>(ret[0]);
+            const auto g = Common::toNumeric<float>(ret[1]);
+            const auto b = Common::toNumeric<float>(ret[2]);
 
             if (r.has_value() && g.has_value() && b.has_value()) {
                 return glm::vec4(*r / 255.0f, *g / 255.0f, *b / 255.0f, 1.0f);

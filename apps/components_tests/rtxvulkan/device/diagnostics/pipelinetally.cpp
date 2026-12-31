@@ -10,7 +10,7 @@
 #include <components/rtxvulkan/device/diagnostics/pipelinereport.hpp>
 #include <components/rtxvulkan/device/diagnostics/pipelinetally.hpp>
 
-namespace Rtx {
+namespace RtxVulkan {
 namespace {
 using std::chrono::milliseconds;
 
@@ -128,4 +128,4 @@ TEST(RtxPipelineReportTest, anExecutablesStatisticsAreSaidInTheDriversWords) {
     EXPECT_EQ(describeStatistics({}, nvidia), "");
 }
 } // namespace
-} // namespace Rtx
+} // namespace RtxVulkan

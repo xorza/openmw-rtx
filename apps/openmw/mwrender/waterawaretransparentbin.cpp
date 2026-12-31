@@ -11,7 +11,7 @@
 #include <osgUtil/RenderStage>
 #include <osgUtil/StateGraph>
 
-#include <components/misc/constants.hpp>
+#include <components/measures/constants.hpp>
 
 #include "opaqueblit.hpp"
 #include "water.hpp"

@@ -5,7 +5,7 @@
 #include <span>
 #include <vector>
 
-namespace Rtx {
+namespace RtxVulkan {
 /// What a module's resource is, as SPIR-V spells it: the half of a descriptor's type the shader
 /// states. A layout states the other half, so the two can be held to each other.
 enum class DescriptorKind : std::uint8_t {
@@ -80,8 +80,8 @@ inline constexpr std::uint32_t sTypeDepthMost = 64;
 
 /// `module`'s interface, in one walk of its words.
 ///
-/// @throws InputError for words that are no module, or a resource, a specialization constant, a
+/// @throws Crash::InputError for words that are no module, or a resource, a specialization constant, a
 ///         push block's member or an input of a type this does not know, naming it, or types nested past
 ///         `sTypeDepthMost`: the module is the installation's, as its file is (`readSpirv`).
 ModuleInterface readInterface(std::span<const std::uint32_t> module);
-} // namespace Rtx
+} // namespace RtxVulkan

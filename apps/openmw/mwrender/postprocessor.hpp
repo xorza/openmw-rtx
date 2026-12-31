@@ -16,10 +16,10 @@
 #include <osg/Texture2D>
 #include <osgViewer/Viewer>
 
+#include <components/common/text/algorithm.hpp>
 #include <components/debug/debuglog.hpp>
 #include <components/fx/stateupdater.hpp>
 #include <components/fx/technique.hpp>
-#include <components/misc/strings/algorithm.hpp>
 
 #include "opaqueblit.hpp"
 #include "pingpongcanvas.hpp"

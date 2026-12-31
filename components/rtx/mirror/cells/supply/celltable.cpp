@@ -10,8 +10,9 @@
 #include <variant>
 #include <vector>
 
+#include <components/common/containers/scratch.hpp>
+#include <components/common/math/glmcompare.hpp> // IWYU pragma: keep: glm's operator<=>, which the sorts call
 #include <components/crashcatcher/crash.hpp>
-#include <components/rtx/containers/scratch.hpp>
 #include <components/rtx/mirror/cells/read/preparedcell.hpp>
 #include <components/rtx/mirror/cells/read/preparedgrass.hpp>
 
@@ -122,7 +123,7 @@ template <class Prepared>
 bool fileAs(
     std::vector<CellRecord>& records,
     CellStage<Prepared> CellRecord::* stageOf,
-    const osg::Vec2i& cell,
+    const glm::ivec2& cell,
     Prepared& read
 ) {
     // A record in hand is never erased, since only one no read holds is.
@@ -169,15 +170,15 @@ void collectAs(
 }
 } // namespace
 
-void CellTarget::predict(const std::span<const osg::Vec3f> centres) {
-    const auto away = [&](const osg::Vec3f& centre) {
-        const float x = centre.x() - mEye.x();
-        const float y = centre.y() - mEye.y();
+void CellTarget::predict(const std::span<const glm::vec3> centres) {
+    const auto away = [&](const glm::vec3& centre) {
+        const float x = centre.x - mEye.x;
+        const float y = centre.y - mEye.y;
         return x * x + y * y;
     };
     mPredicted = {};
     mPredictedCount = 0;
-    for (const osg::Vec3f& centre : centres) {
+    for (const glm::vec3& centre : centres) {
         std::size_t at = mPredictedCount;
         while (at > 0 && away(centre) < away(mPredicted[at - 1])) {
             --at;
@@ -193,12 +194,12 @@ void CellTarget::predict(const std::span<const osg::Vec3f> centres) {
     }
 }
 
-bool CellTarget::nearEye(const osg::Vec2i& cell, const float radius) const {
+bool CellTarget::nearEye(const glm::ivec2& cell, const float radius) const {
     return radius > 0.0f && mGrid.withinReach(cell, mEye, radius);
 }
 
-bool CellTarget::within(const osg::Vec2i& cell, const float radius) const {
-    return nearEye(cell, radius) || (radius > 0.0f && std::ranges::any_of(predicted(), [&](const osg::Vec3f& centre) {
+bool CellTarget::within(const glm::ivec2& cell, const float radius) const {
+    return nearEye(cell, radius) || (radius > 0.0f && std::ranges::any_of(predicted(), [&](const glm::vec3& centre) {
         return mGrid.withinReach(cell, centre, radius);
     }));
 }
@@ -220,7 +221,7 @@ void CellTable::retarget(const CellTarget& target, CellReturns& back, CellsDropp
     const auto byCell = [](const CellRecord& left, const CellRecord& right) { return left.mCell < right.mCell; };
     std::ranges::sort(mRecords, byCell);
     mFresh.clear();
-    const auto meet = [&](const osg::Vec2i& cell) {
+    const auto meet = [&](const glm::ivec2& cell) {
         const bool wanted = target.wants(cell);
         const bool grass = target.wantsGrass(cell);
         const auto record = std::ranges::lower_bound(mRecords, cell, std::less<>{}, &CellRecord::mCell);
@@ -246,7 +247,7 @@ void CellTable::retarget(const CellTarget& target, CellReturns& back, CellsDropp
         grid.forEachCellWithin(target.mEye, widest, meet);
     }
     if (target.mBand > 0.0f) {
-        for (const osg::Vec3f& centre : target.predicted()) {
+        for (const glm::vec3& centre : target.predicted()) {
             grid.forEachCellWithin(centre, target.mBand, meet);
         }
     }
@@ -262,7 +263,7 @@ void CellTable::retarget(const CellTarget& target, CellReturns& back, CellsDropp
         const bool predictedBand = !eyeBand && target.wants(record.mCell);
         float away = grid.distanceSquaredTo(record.mCell, target.mEye);
         if (predictedBand) {
-            for (const osg::Vec3f& centre : target.predicted()) {
+            for (const glm::vec3& centre : target.predicted()) {
                 away = std::min(away, grid.distanceSquaredTo(record.mCell, centre));
             }
         }
@@ -316,8 +317,8 @@ bool CellTable::file(const CellPick& pick, PreparedGrass& read) {
 void CellTable::collectFiled(std::vector<PreparedCell*>& cells, std::vector<PreparedGrass*>& grass) {
     // **Room for every record's read first**: how many the reader filed since the last collect is its clock's,
     // and a list grown by that count reached the heap on a walk no state told from the one before.
-    reserveGrowing(cells, cells.size() + mRecords.size());
-    reserveGrowing(grass, grass.size() + mRecords.size());
+    Common::reserveGrowing(cells, cells.size() + mRecords.size());
+    Common::reserveGrowing(grass, grass.size() + mRecords.size());
     collectAs(mRecords, &CellRecord::mCellStage, cells);
     collectAs(mRecords, &CellRecord::mGrassStage, grass);
 }

@@ -16,7 +16,7 @@
 #include <components/rtxvulkan/pipeline/dispatch.hpp>
 #include <components/rtxvulkan/shaders/shared/accumulate.h>
 
-namespace Rtx {
+namespace RtxVulkan {
 namespace {
 /// Every binding is a storage image. The slow colour histories are read and not written, because
 /// the first wavelet level writes the history this reads next frame — SVGF's feedback.
@@ -98,7 +98,7 @@ AccumulatePass::AccumulatePass(const Device& device)
     , mLampChanges(
           Buffer::deviceLocal(
               device.getMakers(),
-              sizeof(Shaders::GpuLampChange) * Shaders::LAMP_CHANGES_MOST,
+              sizeof(Rtx::Shaders::GpuLampChange) * Rtx::Shaders::LAMP_CHANGES_MOST,
               VK_BUFFER_USAGE_STORAGE_BUFFER_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT,
               "lamp changes"
           )
@@ -110,10 +110,10 @@ void AccumulatePass::record(
     const GBuffer& buffer,
     const DenoiseFrame& frame
 ) const {
-    const Shaders::Camera& camera = frame.mSampled.mEyes.mWorld;
+    const Rtx::Shaders::Camera& camera = frame.mSampled.mEyes.mWorld;
     assert(images.mBlended.getWidth() >= camera.mWidth);
     assert(images.mBlended.getHeight() >= camera.mHeight);
-    assert(frame.mLampChanges.size() <= Shaders::LAMP_CHANGES_MOST);
+    assert(frame.mLampChanges.size() <= Rtx::Shaders::LAMP_CHANGES_MOST);
 
     // Nothing written where nothing changed: the count says how many the shader reads.
     if (!frame.mLampChanges.empty()) {
@@ -122,15 +122,15 @@ void AccumulatePass::record(
 
     const ComputePipeline<Shaders::AccumulateConstants>& pipeline = mPipelines[fillOf(frame)];
     DescriptorWrites writes(pipeline);
-    writes.image(Shaders::ACCUMULATE_BIND_INDIRECT, buffer.get(Channel::Indirect).describeStorage());
-    writes.image(Shaders::ACCUMULATE_BIND_MOTION, buffer.get(Channel::Motion).describeStorage());
-    writes.image(Shaders::ACCUMULATE_BIND_SURFACE, buffer.get(Channel::Surface).describeStorage());
+    writes.image(Shaders::ACCUMULATE_BIND_INDIRECT, buffer.get(Rtx::Channel::Indirect).describeStorage());
+    writes.image(Shaders::ACCUMULATE_BIND_MOTION, buffer.get(Rtx::Channel::Motion).describeStorage());
+    writes.image(Shaders::ACCUMULATE_BIND_SURFACE, buffer.get(Rtx::Channel::Surface).describeStorage());
     writes.image(Shaders::ACCUMULATE_BIND_HISTORY_COLOUR, images.mColour.describeStorage());
-    writes.image(Shaders::ACCUMULATE_BIND_HISTORY_SURFACE, buffer.getHeld(Channel::Surface).describeStorage());
+    writes.image(Shaders::ACCUMULATE_BIND_HISTORY_SURFACE, buffer.getHeld(Rtx::Channel::Surface).describeStorage());
     writes.image(Shaders::ACCUMULATE_BIND_HISTORY_MOMENTS, images.mMomentsBefore.describeStorage());
     writes.image(Shaders::ACCUMULATE_BIND_MOMENTS_OUT, images.mMoments.describeStorage());
     writes.image(Shaders::ACCUMULATE_BIND_BLENDED_OUT, images.mBlended.describeStorage());
-    writes.image(Shaders::ACCUMULATE_BIND_FILL, buffer.get(Channel::Fill).describeStorage());
+    writes.image(Shaders::ACCUMULATE_BIND_FILL, buffer.get(Rtx::Channel::Fill).describeStorage());
     writes.image(Shaders::ACCUMULATE_BIND_HISTORY_FILL, images.mFill.describeStorage());
     writes.image(Shaders::ACCUMULATE_BIND_FILL_BLENDED_OUT, images.mFillBlended.describeStorage());
     writes.image(Shaders::ACCUMULATE_BIND_HISTORY_FAST, images.mFast.describeStorage());
@@ -159,17 +159,17 @@ void AccumulatePass::recordClamp(
     const GBuffer& buffer,
     const DenoiseFrame& frame
 ) const {
-    const Shaders::Camera& camera = frame.mSampled.mEyes.mWorld;
+    const Rtx::Shaders::Camera& camera = frame.mSampled.mEyes.mWorld;
 
     const ComputePipeline<Shaders::AccumulateClampConstants>& clamp
         = mClamps[(frame.mFilters.mAntiFirefly ? 2u : 0u) | fillOf(frame)];
     DescriptorWrites clampWrites(clamp);
-    clampWrites.image(Shaders::ACCUMULATE_CLAMP_BIND_SURFACE, buffer.get(Channel::Surface).describeStorage());
+    clampWrites.image(Shaders::ACCUMULATE_CLAMP_BIND_SURFACE, buffer.get(Rtx::Channel::Surface).describeStorage());
     clampWrites.image(Shaders::ACCUMULATE_CLAMP_BIND_FAST, images.mFastBlended.describeStorage());
     clampWrites.image(Shaders::ACCUMULATE_CLAMP_BIND_BLENDED, images.mBlended.describeStorage());
     clampWrites.image(Shaders::ACCUMULATE_CLAMP_BIND_FILL_BLENDED, images.mFillBlended.describeStorage());
-    clampWrites.image(Shaders::ACCUMULATE_CLAMP_BIND_SAMPLED, buffer.get(Channel::Indirect).describeStorage());
-    clampWrites.image(Shaders::ACCUMULATE_CLAMP_BIND_SAMPLED_FILL, buffer.get(Channel::Fill).describeStorage());
+    clampWrites.image(Shaders::ACCUMULATE_CLAMP_BIND_SAMPLED, buffer.get(Rtx::Channel::Indirect).describeStorage());
+    clampWrites.image(Shaders::ACCUMULATE_CLAMP_BIND_SAMPLED_FILL, buffer.get(Rtx::Channel::Fill).describeStorage());
     clampWrites.image(Shaders::ACCUMULATE_CLAMP_BIND_FAST_OUT, images.mFast.describeStorage());
     clampWrites.image(Shaders::ACCUMULATE_CLAMP_BIND_MOMENTS, images.mMoments.describeStorage());
     clampWrites.buffer(Shaders::ACCUMULATE_CLAMP_BIND_EXPOSURE, frame.mExposure.describe());
@@ -182,4 +182,4 @@ void AccumulatePass::recordClamp(
         Groups::covering(camera.mWidth, camera.mHeight, Shaders::ACCUMULATE_WORKGROUP)
     );
 }
-} // namespace Rtx
+} // namespace RtxVulkan

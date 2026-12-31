@@ -7,7 +7,7 @@
 
 #include <gtest/gtest.h>
 
-#include <osg/Vec3f>
+#include <glm/vec3.hpp>
 
 #include <components/nav/polygons/contours.hpp>
 #include <components/nav/polygons/cornergeometry.hpp>
@@ -25,8 +25,8 @@ Contours trace(const std::span<const std::string_view> rows) {
     SolidBuilder solid(
         { .mAcross = across + 2,
             .mRows = down + 2,
-            .mLeast = osg::Vec3f(),
-            .mMost = osg::Vec3f(static_cast<float>(across + 2), 10.0f, static_cast<float>(down + 2)),
+            .mLeast = glm::vec3(),
+            .mMost = glm::vec3(static_cast<float>(across + 2), 10.0f, static_cast<float>(down + 2)),
             .mCellSide = 1.0f,
             .mCellHeight = 1.0f }
     );

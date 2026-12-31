@@ -22,7 +22,7 @@
 #include <cstdint>
 #include <vector>
 
-#include <osg/Vec3f>
+#include <glm/vec3.hpp>
 
 #include "polygonref.hpp"
 
@@ -34,7 +34,7 @@ struct SearchNode {
     enum class State : std::uint8_t { New, Open, Closed };
 
     /// Where on it the search goes on from.
-    osg::Vec3f mPlace;
+    glm::vec3 mPlace;
 
     /// Of the way there, and with what is left to the goal at the least.
     float mCost = 0;

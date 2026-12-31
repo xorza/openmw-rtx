@@ -24,9 +24,10 @@ What is read from the game's files, what is made of it, and where that is kept (
   stat stands; a record is filed only of a file settled two seconds ([racy-git](https://git-scm.com/docs/racy-git)).
 - **A stamp is a file's size and both its times** *(user)*. Refused: the size and the modification time alone, which a
   copy restores.
-- **The source index and the manifest are one mechanism, and written as the session goes** (`Rtx::StampedRecords`,
-  `research/2026-12-06-the-source-index-held-and-laid.md`). Refused: a write at the owner's end alone, which a crash
-  never reached; a journal, a second format; laying on the store's thread, a callable that outlives the index it reads.
+- **The source index and the manifest are one mechanism, and written as the session goes**
+  (`ContentStore::StampedRecords`, `research/2026-12-06-the-source-index-held-and-laid.md`). Refused: a write at the
+  owner's end alone, which a crash never reached; a journal, a second format; laying on the store's thread, a callable
+  that outlives the index it reads.
 - **A size the content states is checked where it enters and failed as content is** (`FeedFailed`), and texels read
   through a header are held to it there.
 - **A chain the system's memory has no room to make defers its request, and a failure is the file's** (`FeedDeferred`).

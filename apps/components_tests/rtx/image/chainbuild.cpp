@@ -16,21 +16,21 @@
 #include <osg/Texture> // IWYU pragma: keep: the S3TC, RGTC and BPTC formats, which Windows's gl.h lacks
 #include <osg/ref_ptr>
 
-#include <apps/components_tests/rtx/support/bc7block.hpp>
+#include <apps/components_tests/pixels/bc7block.hpp>
 #include <apps/components_tests/rtx/support/firsttexel.hpp>
 #include <apps/components_tests/rtx/support/testtexture.hpp>
-#include <components/misc/bytebuffer.hpp>
-#include <components/misc/digestwords.hpp>
-#include <components/misc/hashstate.hpp>
-#include <components/rtx/blockcodec/bc1.hpp>
-#include <components/rtx/blockcodec/blockalpha.hpp>
-#include <components/rtx/blockcodec/colourblock.hpp>
-#include <components/rtx/image/blockdecode.hpp>
+#include <components/common/bytes/bytebuffer.hpp>
+#include <components/common/hash/digestwords.hpp>
+#include <components/common/hash/hashstate.hpp>
+#include <components/pixels/bc1.hpp>
+#include <components/pixels/blockalpha.hpp>
+#include <components/pixels/blockdecode.hpp>
+#include <components/pixels/colourblock.hpp>
+#include <components/pixels/textureformat.hpp>
 #include <components/rtx/image/chainbuild.hpp>
 #include <components/rtx/image/imagedescription.hpp>
 #include <components/rtx/image/texturedata.hpp>
 #include <components/rtx/image/textureencoding.hpp>
-#include <components/rtx/image/textureformat.hpp>
 #include <components/testing/allocations.hpp>
 #include <components/testing/image.hpp>
 
@@ -182,7 +182,7 @@ TEST(RtxChainBuildTest, anOddExtentIsHalvedByTheBoxOfItsOwnWidth) {
 TEST(RtxChainBuildTest, aDisplayEncodedTextureIsAveragedInLight) {
     Testing::TestTexture pair;
     addLevel(pair, 2, 2, { 255, 255, 255, 255, 0, 0, 0, 255, 255, 255, 255, 255, 0, 0, 0, 255 });
-    pair.describe(2, 2, "pair", TextureFormat::Rgba8Srgb);
+    pair.describe(2, 2, "pair", Pixels::TextureFormat::Rgba8Srgb);
     ChainBuild chain;
     chain.build(pair.mData, 2);
     EXPECT_EQ(channelAt(chain, 1, 0, 0, 0), 188u);
@@ -248,7 +248,7 @@ TEST(RtxChainBuildTest, aNormalMapsChainIsTheDirectionOfTheMeanOfItsUnitNormals)
 
     // Each level one BC7 block, its mode its first byte's lowest set bit: mode 5, which keeps the
     // height apart, for a block that holds one.
-    Misc::ByteBuffer encoded;
+    ByteBuffer encoded;
     chain.encodeBc7(TextureEncoding::Normal, encoded);
     ASSERT_EQ(encoded.size(), 32u);
     EXPECT_EQ(encoded.capacity(), 32u) << "the chain's room taken once, and no more";
@@ -257,7 +257,7 @@ TEST(RtxChainBuildTest, aNormalMapsChainIsTheDirectionOfTheMeanOfItsUnitNormals)
     }
     EXPECT_TRUE(
         Testing::isNear(
-            Testing::firstTexelOf(TextureFormat::Bc7Unorm, std::span(encoded).subspan(16)), texelOf(1, 0), 2
+            Testing::firstTexelOf(Pixels::TextureFormat::Bc7Unorm, std::span(encoded).subspan(16)), texelOf(1, 0), 2
         )
     );
 }
@@ -328,7 +328,7 @@ TEST(RtxChainBuildTest, aMapOfTwoChannelsIsGivenItsBlueAndAMeanOfNoDirectionIsUp
         EXPECT_EQ(std::to_integer<std::int32_t>(first[3]), 255) << "level " << level << ", no height";
     }
 
-    Misc::ByteBuffer opaque;
+    ByteBuffer opaque;
     chain.encodeBc7(TextureEncoding::Normal, opaque);
     EXPECT_EQ(std::to_integer<std::uint32_t>(opaque[0]) & 0x7fu, 0x40u) << "mode 6 for a block with no height";
 
@@ -385,7 +385,7 @@ TEST(RtxChainBuildTest, aBc2ChainsAlphaIsWrittenWhole) {
 
     ChainBuild chain;
     chain.build(file, 2);
-    Misc::ByteBuffer built(16, std::byte{ 0xff });
+    ByteBuffer built(16, std::byte{ 0xff });
     built.clear();
     chain.encode(file, 1, built);
     ASSERT_EQ(built.size(), 16u);
@@ -398,7 +398,7 @@ TEST(RtxChainBuildTest, aBc2ChainsAlphaIsWrittenWhole) {
 /// block whose sixteen texels are one value and one alpha decodes, made again, to that texel within
 /// the encoder's step, and its second level is one block of sixteen bytes, as the file's was. **A BC7 file's
 /// own format is BC7, each level as `encodeBc7` encodes it**: an 8-square colour of four shared blocks
-/// (`Testing::sharedBc7Block`) and a block under them, built to its two levels, encodes its second as the
+/// (`Pixels::Testing::sharedBc7Block`) and a block under them, built to its two levels, encodes its second as the
 /// last block `encodeBc7` makes of the same build.
 TEST(RtxChainBuildTest, aBlockCompressedChainIsEncodedInTheFilesOwnFormat) {
     std::array<std::uint8_t, 64> solid{};
@@ -410,8 +410,8 @@ TEST(RtxChainBuildTest, aBlockCompressedChainIsEncodedInTheFilesOwnFormat) {
     }
     std::vector<std::uint8_t> bytes(32);
     const std::span<std::byte> finestBlock = std::as_writable_bytes(std::span(bytes)).first(16);
-    encodeBc3Alpha(solid, finestBlock.first<8>());
-    encodeBc1(solid, Bc1Palette::FourColours, finestBlock.last<8>());
+    Pixels::encodeBc3Alpha(solid, finestBlock.first<8>());
+    Pixels::encodeBc1(solid, Pixels::Bc1Palette::FourColours, finestBlock.last<8>());
     const osg::ref_ptr<osg::Image> image = makeChained(GL_COMPRESSED_RGBA_S3TC_DXT5_EXT, 4, { 16, 16 }, bytes);
     std::vector<MipLevel> levels;
     std::vector<std::byte> texels;
@@ -421,18 +421,18 @@ TEST(RtxChainBuildTest, aBlockCompressedChainIsEncodedInTheFilesOwnFormat) {
 
     ChainBuild chain;
     chain.build(file, 2);
-    Misc::ByteBuffer built;
+    ByteBuffer built;
     chain.encode(file, 1, built);
     ASSERT_EQ(built.size(), 16u);
     EXPECT_EQ(built.capacity(), 16u) << "the chain's room taken once, and no more";
 
     std::array<std::uint8_t, 64> decoded{};
-    ASSERT_TRUE(decodeBlocks(TextureFormat::Bc3Unorm, built, 4, 4, decoded));
+    ASSERT_TRUE(Pixels::decodeBlocks(Pixels::TextureFormat::Bc3Unorm, built, 4, 4, decoded));
     for (std::size_t channel = 0; channel < 4; ++channel) {
         EXPECT_NEAR(decoded[channel], solid[channel], 4) << "channel " << channel;
     }
 
-    const std::array<std::byte, 16> shared = Testing::sharedBc7Block();
+    const std::array<std::byte, 16> shared = Pixels::Testing::sharedBc7Block();
     std::vector<std::uint8_t> bc7Bytes;
     for (std::size_t block = 0; block < 5; ++block) {
         for (const std::byte byte : shared) {
@@ -443,12 +443,12 @@ TEST(RtxChainBuildTest, aBlockCompressedChainIsEncodedInTheFilesOwnFormat) {
     std::vector<MipLevel> bc7Levels;
     std::vector<std::byte> bc7Texels;
     const TextureData bc7File = describe(*bc7Image, TextureEncoding::Colour, bc7Levels, bc7Texels);
-    ASSERT_EQ(bc7File.mFormat, TextureFormat::Bc7Srgb);
+    ASSERT_EQ(bc7File.mFormat, Pixels::TextureFormat::Bc7Srgb);
     ASSERT_TRUE(ChainBuild::rebuilds(bc7File));
     chain.build(bc7File, 2);
-    Misc::ByteBuffer own;
+    ByteBuffer own;
     chain.encode(bc7File, 1, own);
-    Misc::ByteBuffer whole;
+    ByteBuffer whole;
     chain.encodeBc7(TextureEncoding::Colour, whole);
     ASSERT_EQ(whole.size(), 80u) << "four blocks and one";
     ASSERT_EQ(own.size(), 16u);
@@ -508,8 +508,8 @@ std::vector<std::uint8_t> paintBlocksOfEveryKind() {
     return blocks;
 }
 
-Misc::DigestWords digestOf(const Misc::ByteBuffer& made) {
-    Misc::HashState hash;
+DigestWords digestOf(const ByteBuffer& made) {
+    HashState hash;
     hash.add(std::span<const std::byte>(made));
     return hash.getWords();
 }
@@ -530,14 +530,14 @@ TEST(RtxChainBuildTest, aChainsBlocksAreTheOnesTheSearchMadeATexelAtATime) {
 
     ChainBuild chain;
     chain.build(file, 7);
-    Misc::ByteBuffer made;
+    ByteBuffer made;
     chain.encode(file, 0, made);
     ASSERT_EQ(made.size(), std::size_t{ (256 + 64 + 16 + 4 + 1 + 1 + 1) * 8 });
-    EXPECT_EQ(digestOf(made), (Misc::DigestWords{ 0x9e5a217fc8d37088, 0x6ffad8da7096daaf }));
+    EXPECT_EQ(digestOf(made), (DigestWords{ 0x9e5a217fc8d37088, 0x6ffad8da7096daaf }));
 
     // Blocks no ordering fits whole, any sixteen colours and sixteen a few steps apart by turns, off an integer
     // hash: a block decoded from BC1 is fit at the first try and no ordering is weighed.
-    Misc::ByteBuffer madeOfHardBlocks(64 * 8);
+    ByteBuffer madeOfHardBlocks(64 * 8);
     for (std::uint32_t block = 0; block < 64; ++block) {
         std::array<std::uint8_t, 64> sixteen{};
         for (std::uint32_t byte = 0; byte < 64; ++byte) {
@@ -548,11 +548,12 @@ TEST(RtxChainBuildTest, aChainsBlocksAreTheOnesTheSearchMadeATexelAtATime) {
             const std::uint32_t colour = block % 2 == 0 ? hash & 255u : 96u + block + (hash & 15u);
             sixteen[byte] = byte % 4 == 3 ? std::uint8_t{ 255 } : static_cast<std::uint8_t>(colour);
         }
-        encodeBc1(
-            sixteen, Bc1Palette::ThreeOrFour, std::span(madeOfHardBlocks).subspan(std::size_t{ block } * 8).first<8>()
+        Pixels::encodeBc1(
+            sixteen, Pixels::Bc1Palette::ThreeOrFour,
+            std::span(madeOfHardBlocks).subspan(std::size_t{ block } * 8).first<8>()
         );
     }
-    EXPECT_EQ(digestOf(madeOfHardBlocks), (Misc::DigestWords{ 0x099a639187e4555f, 0xdbc08eb38be40c06 }));
+    EXPECT_EQ(digestOf(madeOfHardBlocks), (DigestWords{ 0x099a639187e4555f, 0xdbc08eb38be40c06 }));
 
     // The same colours under an alpha of nought, as BC3 holds them: a block of four colours always.
     std::vector<std::uint8_t> withAlpha(256 * 16);
@@ -567,10 +568,10 @@ TEST(RtxChainBuildTest, aChainsBlocksAreTheOnesTheSearchMadeATexelAtATime) {
     ASSERT_TRUE(ChainBuild::rebuilds(alphaFile));
 
     chain.build(alphaFile, 7);
-    Misc::ByteBuffer madeWithAlpha;
+    ByteBuffer madeWithAlpha;
     chain.encode(alphaFile, 0, madeWithAlpha);
     ASSERT_EQ(madeWithAlpha.size(), std::size_t{ (256 + 64 + 16 + 4 + 1 + 1 + 1) * 16 });
-    EXPECT_EQ(digestOf(madeWithAlpha), (Misc::DigestWords{ 0x24bcb92424c9e842, 0x318ae1fab5c85126 }));
+    EXPECT_EQ(digestOf(madeWithAlpha), (DigestWords{ 0x24bcb92424c9e842, 0x318ae1fab5c85126 }));
 }
 
 /// `paintBlocksOfEveryKind` as BC3 holds it, under an alpha of every kind by turns, its endpoints and
@@ -622,7 +623,7 @@ TEST(RtxChainBuildTest, aChainsBc7BlocksAreTheOnesTheEncoderMadeAPixelAtATime) {
         GLenum mFormat;
         const std::vector<std::uint8_t>* mBlocks;
         TextureEncoding mEncoding;
-        Misc::DigestWords mDigest;
+        DigestWords mDigest;
     };
 
     const std::array<Made, 6> every{ {
@@ -651,7 +652,7 @@ TEST(RtxChainBuildTest, aChainsBc7BlocksAreTheOnesTheEncoderMadeAPixelAtATime) {
         ASSERT_TRUE(ChainBuild::rebuilds(file));
 
         chain.build(file, 7);
-        Misc::ByteBuffer blocks;
+        ByteBuffer blocks;
         chain.encodeBc7(made.mEncoding, blocks);
         ASSERT_EQ(blocks.size(), std::size_t{ (256 + 64 + 16 + 4 + 1 + 1 + 1) * 16 });
         EXPECT_EQ(digestOf(blocks), made.mDigest);
@@ -709,22 +710,23 @@ TEST(RtxChainBuildTest, aLooseFilesOwnLevelsAreEncodedWholeInBc7WeighedByItsEnco
     std::vector<MipLevel> levels;
     std::vector<std::byte> texels;
     const TextureData file = describe(*image, TextureEncoding::Colour, levels, texels);
-    ASSERT_EQ(file.mFormat, TextureFormat::Bgra8Srgb);
+    ASSERT_EQ(file.mFormat, Pixels::TextureFormat::Bgra8Srgb);
 
-    Misc::ByteBuffer colour;
+    ByteBuffer colour;
     ChainBuild::encodeOwnBc7(file, colour);
     TextureData asData = file;
     asData.mEncoding = TextureEncoding::Data;
-    Misc::ByteBuffer data;
+    ByteBuffer data;
     ChainBuild::encodeOwnBc7(asData, data);
     ASSERT_EQ(colour.size(), 32u);
     ASSERT_EQ(data.size(), 32u);
-    EXPECT_NE(Misc::ByteBuffer(colour.begin(), colour.begin() + 16), Misc::ByteBuffer(data.begin(), data.begin() + 16))
+    EXPECT_NE(ByteBuffer(colour.begin(), colour.begin() + 16), ByteBuffer(data.begin(), data.begin() + 16))
         << "the scatter weighed one way";
-    for (const Misc::ByteBuffer* encoded : { &colour, &data }) {
+    for (const ByteBuffer* encoded : { &colour, &data }) {
         EXPECT_TRUE(
             Testing::isNear(
-                Testing::firstTexelOf(TextureFormat::Bc7Srgb, std::span(*encoded).subspan(16)), { 180, 120, 60, 255 }, 2
+                Testing::firstTexelOf(Pixels::TextureFormat::Bc7Srgb, std::span(*encoded).subspan(16)),
+                { 180, 120, 60, 255 }, 2
             )
         );
     }

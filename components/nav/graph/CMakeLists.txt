@@ -5,7 +5,10 @@ openmw_add_library(
     openmw-nav-graph
     DEPENDS
         openmw-nav-types
+    PRIVATE_DEPENDS
+        openmw-common-math
     LINKS
+        glm::glm
         OpenSceneGraph::osg
     SOURCES
         graphsearch.cpp

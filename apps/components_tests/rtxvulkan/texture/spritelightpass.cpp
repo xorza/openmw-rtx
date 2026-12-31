@@ -21,14 +21,14 @@
 #include <components/rtxvulkan/texture/texturearrival.hpp>
 #include <components/rtxvulkan/texture/texturepasses.hpp>
 
-namespace Rtx {
+namespace RtxVulkan {
 namespace {
 struct RtxSpriteLightPassTest : Testing::DeviceTest {
     /// Uploads `sprite` as the array does, bakes it on the device into a chain of the
     /// test's own, and hands every level of the bake back as bytes, level by level and row
     /// by row, four a texel. The test's own chain and not `Texture`'s, because a bake the
     /// trace samples is never copied back and carries no usage for it.
-    std::vector<std::vector<std::uint8_t>> bakeOf(const TextureData& sprite) {
+    std::vector<std::vector<std::uint8_t>> bakeOf(const Rtx::TextureData& sprite) {
         Device& device = getDevice();
         const TexturePasses passes(device);
 
@@ -68,16 +68,16 @@ struct RtxSpriteLightPassTest : Testing::DeviceTest {
 /// place and a product of a few of them can cross a rounding boundary. **And a sprite six by three**, so its
 /// rows and its columns, which the device walks in stages of their own, are lines of two lengths.
 TEST_F(RtxSpriteLightPassTest, theDeviceBakeIsTheHostsToAByte) {
-    const auto compare = [&](const Testing::TestTexture& sprite, std::size_t levels) {
-        const AlphaImage alpha(sprite.mData);
-        const Testing::SpriteLightBake host(alpha);
+    const auto compare = [&](const Rtx::Testing::TestTexture& sprite, std::size_t levels) {
+        const Rtx::AlphaImage alpha(sprite.mData);
+        const Rtx::Testing::SpriteLightBake host(alpha);
         ASSERT_EQ(host.describe().mLevels.size(), levels);
 
         const std::vector<std::vector<std::uint8_t>> device = bakeOf(sprite.mData);
         ASSERT_EQ(device.size(), levels);
 
         for (std::uint32_t level = 0; level < levels; ++level) {
-            const MipLevel& shape = sprite.mLevels[level];
+            const Rtx::MipLevel& shape = sprite.mLevels[level];
             ASSERT_EQ(device[level].size(), std::size_t{ shape.mWidth } * shape.mHeight * 4) << "level " << level;
 
             for (std::uint32_t y = 0; y < shape.mHeight; ++y) {
@@ -92,13 +92,13 @@ TEST_F(RtxSpriteLightPassTest, theDeviceBakeIsTheHostsToAByte) {
         }
     };
 
-    Testing::TestTexture sprite;
-    Testing::addAlphaLevel(sprite, 4, 4, { 0, 64, 64, 0, 32, 255, 255, 32, 32, 255, 200, 32, 0, 64, 64, 0 });
-    Testing::addAlphaLevel(sprite, 2, 2, { 96, 160, 128, 64 });
+    Rtx::Testing::TestTexture sprite;
+    Rtx::Testing::addAlphaLevel(sprite, 4, 4, { 0, 64, 64, 0, 32, 255, 255, 32, 32, 255, 200, 32, 0, 64, 64, 0 });
+    Rtx::Testing::addAlphaLevel(sprite, 2, 2, { 96, 160, 128, 64 });
     compare(sprite, 2);
 
-    Testing::TestTexture wide;
-    Testing::addAlphaLevel(
+    Rtx::Testing::TestTexture wide;
+    Rtx::Testing::addAlphaLevel(
         wide, 6, 3, { 10, 200, 40, 90, 255, 0, 120, 30, 180, 60, 220, 15, 5, 75, 140, 250, 35, 100 }
     );
     compare(wide, 1);
@@ -112,4 +112,4 @@ TEST_F(RtxSpriteLightPassTest, theDeviceBakeIsTheHostsToAByte) {
     EXPECT_NEAR(std::int32_t{ device[0][0] }, 221, 1);
 }
 } // namespace
-} // namespace Rtx
+} // namespace RtxVulkan

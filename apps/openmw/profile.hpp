@@ -5,7 +5,7 @@
 #include <string>
 #include <utility>
 
-#include <components/misc/framestats.hpp>
+#include <components/debug/framestats.hpp>
 
 namespace OMW {
 struct UserStats {
@@ -102,8 +102,12 @@ void forEachUserStatsValue(F&& f) {
 template <UserStatsType type>
 class ScopedProfile {
 public:
-    explicit ScopedProfile(Misc::FrameClock::time_point statsEpoch, std::uint32_t frameNumber, Misc::FrameStats& stats)
-        : mScopeStart(Misc::FrameClock::now())
+    explicit ScopedProfile(
+        Debug::FrameClock::time_point statsEpoch,
+        std::uint32_t frameNumber,
+        Debug::FrameStats& stats
+    )
+        : mScopeStart(Debug::FrameClock::now())
         , mStatsEpoch(statsEpoch)
         , mFrameNumber(frameNumber)
         , mStats(stats) {}
@@ -116,18 +120,18 @@ public:
             return;
         }
 
-        const Misc::FrameClock::time_point end = Misc::FrameClock::now();
+        const Debug::FrameClock::time_point end = Debug::FrameClock::now();
         const UserStats& stats = UserStatsValue<type>::sValue;
 
-        mStats.setAttribute(mFrameNumber, stats.mBegin, Misc::secondsBetween(mStatsEpoch, mScopeStart));
-        mStats.setAttribute(mFrameNumber, stats.mTaken, Misc::secondsBetween(mScopeStart, end));
-        mStats.setAttribute(mFrameNumber, stats.mEnd, Misc::secondsBetween(mStatsEpoch, end));
+        mStats.setAttribute(mFrameNumber, stats.mBegin, Debug::secondsBetween(mStatsEpoch, mScopeStart));
+        mStats.setAttribute(mFrameNumber, stats.mTaken, Debug::secondsBetween(mScopeStart, end));
+        mStats.setAttribute(mFrameNumber, stats.mEnd, Debug::secondsBetween(mStatsEpoch, end));
     }
 
 private:
-    const Misc::FrameClock::time_point mScopeStart;
-    const Misc::FrameClock::time_point mStatsEpoch;
+    const Debug::FrameClock::time_point mScopeStart;
+    const Debug::FrameClock::time_point mStatsEpoch;
     const std::uint32_t mFrameNumber;
-    Misc::FrameStats& mStats;
+    Debug::FrameStats& mStats;
 };
 } // namespace OMW

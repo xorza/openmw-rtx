@@ -8,18 +8,18 @@
 #include <vector>
 
 #include <boost/unordered/unordered_flat_map.hpp>
-#include <osg/BoundingBox>
+#include <glm/vec2.hpp>
+#include <glm/vec3.hpp>
+#include <glm/vec4.hpp>
 #include <osg/Geometry>
 #include <osg/Matrix>
 #include <osg/Node>
-#include <osg/Vec2f>
-#include <osg/Vec3f>
-#include <osg/Vec4f>
 #include <osg/ref_ptr>
 
+#include <components/common/containers/runs.hpp>
+#include <components/common/language/result.hpp>
+#include <components/common/math/aabb.hpp>
 #include <components/contentstore/key.hpp>
-#include <components/misc/result.hpp>
-#include <components/rtx/containers/runs.hpp>
 #include <components/rtx/preprocess/shape/shapefold.hpp>
 #include <components/rtx/scene/mesh.hpp>
 
@@ -67,14 +67,14 @@ struct DrawableRead {
 DrawableRead readDrawable(const osg::Drawable& drawable, NodeKind kind, std::span<const Shading> shading);
 
 /// A morph's base target, which `MorphGeometry::cull` reads its positions from.
-std::span<const osg::Vec3f> morphBase(const SceneUtil::MorphGeometry& morph);
+std::span<const glm::vec3> morphBase(const SceneUtil::MorphGeometry& morph);
 
 /// The model a walk standing at the end of `path` is inside: the nearest node the loader marked
-/// as a file's root (`Misc::OsgUserValues::sFilePath`), or null where none is. A clone carries
+/// as a file's root (`SceneUtil::OsgUserValues::sFilePath`), or null where none is. A clone carries
 /// its template's mark, so a template and every clone of it answer alike.
 const osg::Node* modelOf(std::span<osg::Node* const> path);
 
-/// What a report calls the model at `model`: the path the loader read it from (`Misc::OsgUserValues::sFilePath`),
+/// What a report calls the model at `model`: the path the loader read it from (`SceneUtil::OsgUserValues::sFilePath`),
 /// or its root's name where it was read from none, as a model built in memory. Valid as long as `model` is.
 std::string_view modelNameOf(const osg::Node& model);
 
@@ -89,7 +89,7 @@ struct MeshReading {
 
     /// What the split made: the normals where it changed any, empty where it changed none, and what each vertex
     /// it added copies, as `ModelFold` keeps them. Valid until the reader's next read.
-    std::span<const osg::Vec3f> mSplitNormals{};
+    std::span<const glm::vec3> mSplitNormals{};
     std::span<const std::uint32_t> mSources{};
 
     /// The key of what the fold read (`ShapePass::digest`), which a kept fold is held against.
@@ -160,7 +160,7 @@ private:
     /// `self` stands and reach into `reach`, `self`'s own box: positions and normals are matched
     /// bit for bit, which only shapes in one space can share. Nothing where `self` moves, or
     /// stands in the model more than once.
-    void gatherBeside(const osg::Node& model, const osg::Geometry& self, const osg::BoundingBoxf& reach);
+    void gatherBeside(const osg::Node& model, const osg::Geometry& self, const Common::Aabb<float>& reach);
 
     /// What `geometry`, a shape of the model `gatherBeside` stands in, comes to as faces beside
     /// another: its runs of `mFacePositions` and `mFaceNormals`, and of `mFaceTriangles` in its own
@@ -171,7 +171,7 @@ private:
         osg::ref_ptr<const osg::Geometry> mGeometry;
         Run mVertices;
         Run mTriangles;
-        osg::BoundingBoxf mBox;
+        Common::Aabb<float> mBox;
         bool mUsable = false;
     };
 
@@ -189,35 +189,35 @@ private:
 
     /// What the shape pass split: the normals where any changed, and the vertex each added one
     /// copies — `ShapePass::Output`.
-    std::vector<osg::Vec3f> mNormalScratch;
+    std::vector<glm::vec3> mNormalScratch;
     std::vector<std::uint32_t> mSourceScratch;
 
     /// A mesh's attributes with the split's added vertices on the end, for a mesh that has any:
     /// the geometry's own arrays cannot grow. Apart from `mColourScratch`, which the copies are
     /// read from.
-    std::vector<osg::Vec3f> mPositionScratch;
-    std::vector<osg::Vec2f> mTexCoordScratch;
-    std::vector<osg::Vec3f> mCopiedColourScratch;
-    std::vector<osg::Vec4f> mTangentScratch;
+    std::vector<glm::vec3> mPositionScratch;
+    std::vector<glm::vec2> mTexCoordScratch;
+    std::vector<glm::vec3> mCopiedColourScratch;
+    std::vector<glm::vec4> mTangentScratch;
 
     /// Where an overall normal is spread across a drawable's vertices, and where normals,
     /// tangents or coordinates with one that is not finite are copied (`finiteOrNone`).
-    std::vector<osg::Vec3f> mReadNormalScratch;
-    std::vector<osg::Vec4f> mReadTangentScratch;
-    std::vector<osg::Vec2f> mReadTexCoordScratch;
+    std::vector<glm::vec3> mReadNormalScratch;
+    std::vector<glm::vec4> mReadTangentScratch;
+    std::vector<glm::vec2> mReadTexCoordScratch;
 
     /// The sets past the first, laid set after set, each with the split's copies after it (`MeshArrays::
     /// mExtraTexCoords`).
-    std::vector<osg::Vec2f> mExtraTexCoordScratch;
+    std::vector<glm::vec2> mExtraTexCoordScratch;
 
     /// The model's shapes, and what stands beside the drawable read: the faces the split cuts
     /// across (`CreaseSplit::Beside`). Refilled per drawable read, like the rest.
     osg::ref_ptr<BesideWalk> mBesideWalk;
     std::vector<ModelShape> mModelShapes;
-    std::vector<osg::Vec3f> mBesidePositions;
-    std::vector<osg::Vec3f> mBesideNormals;
+    std::vector<glm::vec3> mBesidePositions;
+    std::vector<glm::vec3> mBesideNormals;
     std::vector<std::uint32_t> mBesideTriangles;
-    std::vector<osg::Vec3f> mBesideReadScratch;
+    std::vector<glm::vec3> mBesideReadScratch;
     std::vector<std::uint32_t> mBesideCollectScratch;
 
     /// **Each shape of a model read once as faces, however many of its drawables read beside it** (`facesOf`): a
@@ -228,13 +228,13 @@ private:
     osg::ref_ptr<const osg::Node> mFacesOf;
     std::vector<ShapeFaces> mFaces;
     boost::unordered_flat_map<const osg::Geometry*, std::size_t> mFaceIndex;
-    std::vector<osg::Vec3f> mFacePositions;
-    std::vector<osg::Vec3f> mFaceNormals;
+    std::vector<glm::vec3> mFacePositions;
+    std::vector<glm::vec3> mFaceNormals;
     std::vector<std::uint32_t> mFaceTriangles;
 
     /// Where a drawable's colours are decoded to. Always scratch, where the other
     /// attributes are usually the geometry's own arrays: what the file holds is display-encoded
     /// bytes and what a hit interpolates is linear light, so there is nothing to point at.
-    std::vector<osg::Vec3f> mColourScratch;
+    std::vector<glm::vec3> mColourScratch;
 };
 } // namespace Rtx

@@ -2,16 +2,27 @@
 openmw_add_library(
     openmw-sky
     DEPENDS
+        openmw-common-language
+        openmw-fallback
+    PRIVATE_DEPENDS
         openmw-components
+        openmw-crashcatcher
+    LINKS
+        glm::glm
+    PRIVATE_LINKS
+        OpenSceneGraph::osg
     SOURCES
         sundisc.cpp
         sunglarefader.cpp
         timeofday.cpp
+        weather.cpp
     HEADERS
+        moon.hpp
         moonstate.hpp
         skyclock.hpp
         sundisc.hpp
         sunglarefader.hpp
         timeofday.hpp
         vertexrules.hpp
+        weather.hpp
 )

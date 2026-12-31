@@ -4,7 +4,7 @@
 
 #include <gtest/gtest.h>
 
-#include <osg/Vec3f>
+#include <glm/vec3.hpp>
 
 #include <apps/rtxtool/model/blockfile.hpp>
 #include <apps/rtxtool/model/navrecord.hpp>
@@ -12,13 +12,13 @@
 
 namespace RtxTool {
 namespace {
-const osg::Vec3f sSmall(10.0f, 10.0f, 20.0f);
-const osg::Vec3f sPerson(29.5f, 28.5f, 66.5f);
+const glm::vec3 sSmall(10.0f, 10.0f, 20.0f);
+const glm::vec3 sPerson(29.5f, 28.5f, 66.5f);
 
 EdgesAsked asked(
     const std::string& cell,
     const std::string& walker,
-    const osg::Vec3f& half,
+    const glm::vec3& half,
     std::vector<GridEdge> lost,
     std::vector<GridEdge> round = {}
 ) {
@@ -79,7 +79,7 @@ TEST(RtxNavRecordTest, onlyWhatAnsweredBetterBeforeIsWorse) {
 
 /// Only a walker larger in every axis is held against a smaller one: a flat, wide one passes under what stops a person.
 TEST(RtxNavRecordTest, aLargerWalkerPassesNowhereASmallerDoesNot) {
-    const osg::Vec3f flat(40.0f, 40.0f, 15.0f);
+    const glm::vec3 flat(40.0f, 40.0f, 15.0f);
     const std::vector<EdgesAsked> edges{
         asked("a", "smallest", sSmall, { { 0, 1 }, { 1, 2 } }),
         asked("a", "person", sPerson, { { 1, 2 }, { 7, 8 } }),

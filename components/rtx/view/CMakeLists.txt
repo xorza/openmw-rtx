@@ -2,14 +2,17 @@ openmw_add_library(
     openmw-rtx-view
     DEPENDS
         openmw-components
-        openmw-rtx-shaders
-        openmw-rtx-image
         openmw-rtx-scene
         openmw-rtx-frame
-        openmw-rtx-residency
         openmw-rtx-renderer
         openmw-rtx-mirror-reading
+        openmw-rtx-gui
+    PRIVATE_DEPENDS
+        openmw-common-math
+        openmw-rtx-image
         openmw-rtx-mirror-walk
+        openmw-rtx-residency
+        openmw-rtx-shaders
     SOURCES
         offscreentrace.cpp
         viewscene.cpp

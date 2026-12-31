@@ -19,7 +19,7 @@ namespace MWMechanics {
 ESM::RefId getLevelledItem(
     const ESM::LevelledListBase* levItem,
     bool creature,
-    Misc::Rng::Generator& prng,
+    Common::Rng::Generator& prng,
     std::optional<std::int32_t> level
 ) {
     const std::vector<ESM::LevelledListBase::LevelItem>& items = levItem->mList;
@@ -33,7 +33,7 @@ ESM::RefId getLevelledItem(
         level = playerLevel;
     }
 
-    if (Misc::Rng::roll0to99(prng) < levItem->mChanceNone) {
+    if (Common::Rng::roll0to99(prng) < levItem->mChanceNone) {
         return ESM::RefId();
     }
 
@@ -61,7 +61,7 @@ ESM::RefId getLevelledItem(
     if (candidates.empty()) {
         return ESM::RefId();
     }
-    const ESM::RefId& item = *candidates[Misc::Rng::rollDice(candidates.size(), prng)];
+    const ESM::RefId& item = *candidates[Common::Rng::rollDice(candidates.size(), prng)];
 
     // Vanilla doesn't fail on nonexistent items in levelled lists
     if (!MWBase::Environment::get().getESMStore()->find(item)) {

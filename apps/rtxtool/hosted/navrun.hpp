@@ -11,7 +11,7 @@
 #include <utility>
 #include <vector>
 
-#include <osg/Vec3f>
+#include <glm/vec3.hpp>
 
 #include <apps/openmw/engine.hpp>
 #include <apps/openmw/mwrender/rtx/rtxrun.hpp>
@@ -77,7 +77,7 @@ public:
 
     std::optional<Rtx::ExposureRule> getExposure() const override { return std::nullopt; }
 
-    std::optional<Rtx::Upscale> getUpscale() const override { return std::nullopt; }
+    std::optional<Upscaling::Upscale> getUpscale() const override { return std::nullopt; }
 
     bool wantsSecondWalk() const override { return false; }
 

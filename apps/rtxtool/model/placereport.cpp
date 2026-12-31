@@ -16,9 +16,9 @@
 #include <apps/rtxtool/instruments/gpuclock.hpp>
 #include <apps/rtxtool/instruments/resourcecaches.hpp>
 #include <apps/rtxtool/instruments/threadcounters.hpp>
+#include <components/common/bytes/mebibytes.hpp>
 #include <components/contentstore/store.hpp>
 #include <components/platform/process.hpp>
-#include <components/rtx/common/mebibytes.hpp>
 #include <components/rtx/mirror/cells/contentmemory.hpp>
 #include <components/rtx/mirror/cells/read/readermemory.hpp>
 #include <components/rtx/preprocess/passkit/texelreads.hpp>
@@ -133,9 +133,9 @@ std::string describeHostHeld(const Rtx::ContentMemory& content) {
         (content.mVertexEnd - content.mVerticesUsed) / 1e6, content.mVertexEnd / 1e6,
         (content.mIndicesUsed - content.mRestingIndices) / 1e6, content.mRestingIndices / 1e6,
         (content.mIndexEnd - content.mIndicesUsed) / 1e6, content.mIndexEnd / 1e6,
-        Rtx::mebibytes(content.mGeometryBytes), Rtx::mebibytes(reader.mLentBytes), reader.mLentModels,
-        Rtx::mebibytes(reader.mLentContentBytes), Rtx::mebibytes(reader.mSpareBytes), reader.mSpareModels,
-        Rtx::mebibytes(reader.mFiledBytes), reader.mFiledModels, Rtx::mebibytes(reader.mFiledContentBytes),
+        Common::mebibytes(content.mGeometryBytes), Common::mebibytes(reader.mLentBytes), reader.mLentModels,
+        Common::mebibytes(reader.mLentContentBytes), Common::mebibytes(reader.mSpareBytes), reader.mSpareModels,
+        Common::mebibytes(reader.mFiledBytes), reader.mFiledModels, Common::mebibytes(reader.mFiledContentBytes),
         content.mLayerEnd, content.mMaskEnd, content.mRigRunEnd, content.mInfluenceEnd, content.mOffsetEnd,
         content.mPoseEnd, content.mBindVertexEnd, content.mRestingTextures
     );
@@ -174,10 +174,10 @@ std::string describeResidency(const ResidencyMost& most) {
         "  residency at most   ops {}   uploaded {:.1f} MiB   copied {:.1f} MiB   below want {}   "
         "stand-ins {}, {} of them deferred   meshes missing {}   starved {} textures {} meshes   slots {} live {} "
         "retiring   held {:.1f} MiB, {:.1f} of it in no slot, under a cap of {:.1f} MiB at the least\n",
-        most.mOpsIssued, Rtx::mebibytes(most.mBytesUploaded), Rtx::mebibytes(most.mBytesCopied), most.mBelowWant,
+        most.mOpsIssued, Common::mebibytes(most.mBytesUploaded), Common::mebibytes(most.mBytesCopied), most.mBelowWant,
         most.mStandIns, most.mDeferredTextures, most.mMeshesMissing, most.mStarvedTextures, most.mStarvedStructures,
-        most.mSlotsLive, most.mSlotsRetiring, Rtx::mebibytes(most.mBytesHeld), Rtx::mebibytes(most.mBytesUnusedAtMost),
-        Rtx::mebibytes(most.mCapBytesLeast)
+        most.mSlotsLive, most.mSlotsRetiring, Common::mebibytes(most.mBytesHeld),
+        Common::mebibytes(most.mBytesUnusedAtMost), Common::mebibytes(most.mCapBytesLeast)
     );
 }
 
@@ -187,9 +187,9 @@ std::string describeHostMemory(const HostMemory& host) {
     return std::format(
         "  the process held {:.1f} MiB of anonymous memory, {:.1f} MiB of it {}, with {:.1f} MiB of every kind "
         "resident, {:.1f} at the most since it started{}\n",
-        Rtx::mebibytes(memory.anonymousBytes()), Rtx::mebibytes(memory.mAnonymousElsewhere),
+        Common::mebibytes(memory.anonymousBytes()), Common::mebibytes(memory.mAnonymousElsewhere),
         memory.mElsewhereIs == MemoryHeld::Elsewhere::SwappedOut ? "swapped out" : "committed and not resident",
-        Rtx::mebibytes(memory.mResident), Rtx::mebibytes(memory.mResidentMost),
+        Common::mebibytes(memory.mResident), Common::mebibytes(memory.mResidentMost),
         host.mHeap.has_value() ? "; " + describeHeap(*host.mHeap) : std::string()
     );
 }
@@ -207,11 +207,11 @@ std::string describeTraffic(
         "copied {:.1f} MiB, built {} triangles and copied {} structures tight, with {} blocks refused and {} "
         "drains given up, {} frames waiting on another scene; the host staged {:.1f} MiB for buffers and {:.1f} "
         "MiB for images, and read back {:.1f} MiB\n",
-        lead, residency.mFrames, residency.mOpsIssued, Rtx::mebibytes(residency.mBytesUploaded),
-        Rtx::mebibytes(residency.mBytesUploadedAgain), Rtx::mebibytes(residency.mBytesCopied),
+        lead, residency.mFrames, residency.mOpsIssued, Common::mebibytes(residency.mBytesUploaded),
+        Common::mebibytes(residency.mBytesUploadedAgain), Common::mebibytes(residency.mBytesCopied),
         residency.mTrianglesBuilt, residency.mTightCopies, residency.mBlocksRefused, residency.mDrainsAbandoned,
-        residency.mDrainWaitFrames, Rtx::mebibytes(device.mBufferBytes), Rtx::mebibytes(device.mImageBytes),
-        Rtx::mebibytes(device.mReadBackBytes)
+        residency.mDrainWaitFrames, Common::mebibytes(device.mBufferBytes), Common::mebibytes(device.mImageBytes),
+        Common::mebibytes(device.mReadBackBytes)
     );
 }
 
@@ -222,8 +222,8 @@ std::string describeStore(const std::string_view lead, const ContentStore::Stats
     return std::format(
         "{} found {} entries and read {:.1f} MiB of them, missed {}, wrote {} of {:.1f} MiB, dropped {} and "
         "refused {}\n",
-        lead, store.mFound, Rtx::mebibytes(store.mReadBytes), store.mMissed, store.mWritten,
-        Rtx::mebibytes(store.mWrittenBytes), store.mDropped, store.mRefused
+        lead, store.mFound, Common::mebibytes(store.mReadBytes), store.mMissed, store.mWritten,
+        Common::mebibytes(store.mWrittenBytes), store.mDropped, store.mRefused
     );
 }
 
@@ -234,7 +234,7 @@ std::string describeSpent(const std::string_view lead, const Platform::Process::
     using Platform::Process::Usage;
     const auto storage = [&](const std::string_view what, const std::uint64_t Usage::Storage::* const field) {
         return spent.mStorage.has_value()
-            ? std::format(", {:.1f} MiB {}", Rtx::mebibytes((*spent.mStorage).*field), what)
+            ? std::format(", {:.1f} MiB {}", Common::mebibytes((*spent.mStorage).*field), what)
             : std::string();
     };
     // Each of the two a system may say without the other: the storage's own traffic stands alone where no call
@@ -243,15 +243,16 @@ std::string describeSpent(const std::string_view lead, const Platform::Process::
         if (spent.mCalls.has_value()) {
             return std::format(
                 ", read {:.1f} MiB in {} calls{} and wrote {:.1f} MiB in {} calls{}",
-                Rtx::mebibytes(spent.mCalls->mReadBytes), spent.mCalls->mReadCalls,
-                storage("of it from storage", &Usage::Storage::mReadBytes), Rtx::mebibytes(spent.mCalls->mWrittenBytes),
-                spent.mCalls->mWriteCalls, storage("owed to storage", &Usage::Storage::mWrittenBytes)
+                Common::mebibytes(spent.mCalls->mReadBytes), spent.mCalls->mReadCalls,
+                storage("of it from storage", &Usage::Storage::mReadBytes),
+                Common::mebibytes(spent.mCalls->mWrittenBytes), spent.mCalls->mWriteCalls,
+                storage("owed to storage", &Usage::Storage::mWrittenBytes)
             );
         }
         if (spent.mStorage.has_value()) {
             return std::format(
-                ", read {:.1f} MiB from storage and owed it {:.1f} MiB", Rtx::mebibytes(spent.mStorage->mReadBytes),
-                Rtx::mebibytes(spent.mStorage->mWrittenBytes)
+                ", read {:.1f} MiB from storage and owed it {:.1f} MiB", Common::mebibytes(spent.mStorage->mReadBytes),
+                Common::mebibytes(spent.mStorage->mWrittenBytes)
             );
         }
         return {};
@@ -304,8 +305,8 @@ std::string describeStalled(const std::string_view lead, const Platform::Process
         "{} stalled {:.3f} s on memory, {:.3f} of it every task, and {:.3f} s on storage, {:.3f} of "
         "it every task, and swapped {:.1f} MiB in and {:.1f} MiB out\n",
         lead, secondsOf(stalled.mMemorySome), secondsOf(stalled.mMemoryFull), secondsOf(stalled.mStorageSome),
-        secondsOf(stalled.mStorageFull), Rtx::mebibytes(stalled.mSwappedInBytes),
-        Rtx::mebibytes(stalled.mSwappedOutBytes)
+        secondsOf(stalled.mStorageFull), Common::mebibytes(stalled.mSwappedInBytes),
+        Common::mebibytes(stalled.mSwappedOutBytes)
     );
 }
 
@@ -323,7 +324,7 @@ std::string describeTexelReads(const Rtx::TexelReads& reads) {
     for (const auto& [why, name] :
         { std::pair{ Rtx::TexelRead::File, "file" }, std::pair{ Rtx::TexelRead::Partner, "partner" },
             std::pair{ Rtx::TexelRead::Preparation, "preparation" } }) {
-        out += std::format("   {} {} ({:.1f} MiB)", name, reads.count(why), Rtx::mebibytes(reads.bytes(why)));
+        out += std::format("   {} {} ({:.1f} MiB)", name, reads.count(why), Common::mebibytes(reads.bytes(why)));
     }
     out += std::format("   chains found whole {}   cancelled {}\n", reads.mChainsFoundWhole, reads.mCancelled);
     return out;
@@ -359,9 +360,9 @@ std::string describePlace(const BenchPlace& place, const FrameUse use) {
         out += std::format(
             "  the driver: vram {:.1f} of {:.1f} MiB standing, gtt {:.1f} of {:.1f}, moved out of the device's "
             "reach {:.1f}\n",
-            Rtx::mebibytes(held.mDriver->mResidentVram), Rtx::mebibytes(held.mDriver->mTotalVram),
-            Rtx::mebibytes(held.mDriver->mResidentGtt), Rtx::mebibytes(held.mDriver->mTotalGtt),
-            Rtx::mebibytes(held.mDriver->mResidentCpu)
+            Common::mebibytes(held.mDriver->mResidentVram), Common::mebibytes(held.mDriver->mTotalVram),
+            Common::mebibytes(held.mDriver->mResidentGtt), Common::mebibytes(held.mDriver->mTotalGtt),
+            Common::mebibytes(held.mDriver->mResidentCpu)
         );
     }
 

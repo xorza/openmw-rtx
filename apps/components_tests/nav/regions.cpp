@@ -10,7 +10,7 @@
 
 #include <gtest/gtest.h>
 
-#include <osg/Vec3f>
+#include <glm/vec3.hpp>
 
 #include <components/nav/polygons/openfield.hpp>
 #include <components/nav/polygons/regions.hpp>
@@ -29,8 +29,8 @@ public:
               { .mAcross = across + 2,
                   .mRows = rows + 2,
                   .mBorder = border,
-                  .mLeast = osg::Vec3f(),
-                  .mMost = osg::Vec3f(static_cast<float>(across + 2), 1000, static_cast<float>(rows + 2)),
+                  .mLeast = glm::vec3(),
+                  .mMost = glm::vec3(static_cast<float>(across + 2), 1000, static_cast<float>(rows + 2)),
                   .mCellSide = 1.0f,
                   .mCellHeight = 1.0f }
           ) {

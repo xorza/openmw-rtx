@@ -23,10 +23,13 @@
 #include <cstddef>
 #include <cstdint>
 
+#include <glm/geometric.hpp>
+#include <glm/vec3.hpp>
 #include <osg/Group>
 #include <osg/Math>
 #include <osg/Vec3f>
 
+#include <components/common/math/math.hpp>
 #include <components/nav/tile/buildsettings.hpp>
 #include <components/nav/tile/tilegeometry.hpp>
 
@@ -36,8 +39,8 @@
 namespace Nav {
 namespace {
 /// Lit from above and one side, and brown where it is too steep.
-std::uint32_t getColour(const osg::Vec3f& normal, const bool isWalkable) {
-    const auto light = static_cast<std::uint32_t>(220 * (2 + normal.x() + normal.y()) / 4);
+std::uint32_t getColour(const glm::vec3& normal, const bool isWalkable) {
+    const auto light = static_cast<std::uint32_t>(220 * (2 + normal.x + normal.y) / 4);
     if (isWalkable) {
         return NavigationColours::pack(light, light, light);
     }
@@ -58,12 +61,12 @@ osg::ref_ptr<osg::Group> createRecastMeshGroup(
     debugDraw.begin(osg::PrimitiveSet::TRIANGLES);
     for (std::size_t i = 0; i < geometry.mIndices.size(); i += 3) {
         const auto at = [&](const std::size_t place) {
-            const osg::Vec3f& vertex = geometry.mVertices[static_cast<std::size_t>(geometry.mIndices[i + place])];
-            return osg::Vec3f(vertex.x(), vertex.z(), vertex.y());
+            const glm::vec3& vertex = geometry.mVertices[static_cast<std::size_t>(geometry.mIndices[i + place])];
+            return glm::vec3(vertex.x, vertex.z, vertex.y);
         };
-        osg::Vec3f normal = (at(1) - at(0)) ^ (at(2) - at(0));
-        normal.normalize();
-        const std::uint32_t colour = getColour(normal, normal.y() >= leastWalkable);
+        glm::vec3 normal = glm::cross(at(1) - at(0), at(2) - at(0));
+        Common::normalizeInPlace(normal);
+        const std::uint32_t colour = getColour(normal, normal.y >= leastWalkable);
         for (std::size_t j = 0; j < 3; ++j) {
             debugDraw.addVertex(at(j), colour);
         }

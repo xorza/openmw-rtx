@@ -61,6 +61,24 @@ target_sources(
 )
 
 set(hosted_depends
+    openmw-common-language
+    openmw-common-bytes
+    openmw-common-hash
+    openmw-common-math
+    openmw-common-text
+    openmw-common-time
+    openmw-common-random
+    openmw-common-containers
+    openmw-platform
+    openmw-contentstore
+    openmw-crashcatcher
+    openmw-debug
+    openmw-fallback
+    openmw-files
+    openmw-startup
+    openmw-version
+    openmw-threads
+    openmw-measures
     openmw-lib
     openmw-components
     openmw-nav-types
@@ -68,9 +86,9 @@ set(hosted_depends
     openmw-nav-corpus
     openmw-nav-store
     openmw-nav
-    openmw-rtx-common
-    openmw-rtx-options
-    openmw-rtx-containers
+    openmw-sky
+    openmw-upscaling
+    openmw-rtx-base
     openmw-rtx-scene
     openmw-rtx-frame
     openmw-rtx-world
@@ -92,7 +110,7 @@ set(hosted_depends
     openmw-rtxtool-window
 )
 target_link_libraries(openmw-rtxtool PRIVATE ${hosted_depends})
-openmw_record_library(openmw-rtxtool apps/rtxtool ${hosted_depends})
+openmw_record_library(openmw-rtxtool apps/rtxtool fork ${hosted_depends})
 
 if(WIN32)
     target_sources(openmw-rtxtool PRIVATE openmw-rtxtool.manifest)

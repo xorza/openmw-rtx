@@ -5,11 +5,11 @@
 
 #include <vulkan/vulkan_core.h>
 
-#include <components/misc/nouniqueaddress.hpp>
+#include <components/common/language/nouniqueaddress.hpp>
 
 #include "result.hpp"
 
-namespace Rtx {
+namespace RtxVulkan {
 /// A Vulkan handle and how it ends, which is all that tells one kind of handle from another:
 /// `Ending::end` ends it, `Ending::parent` is what a `vkCreateX` takes it from. The one
 /// statement of an owning handle's moves, so the three kinds below share them.
@@ -128,4 +128,4 @@ using Immediate = Handled<Handle, EndedWith<VkDevice, Handle, Entry<Destroy>>>;
 /// last, in the one order.
 template <class Handle, auto& Destroy>
 using Root = Handled<Handle, EndedAlone<Handle, Destroy>>;
-} // namespace Rtx
+} // namespace RtxVulkan

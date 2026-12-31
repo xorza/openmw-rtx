@@ -4,14 +4,14 @@
 #include "shared/blockencode.h"
 
 /// The workgroup's place in a dispatch laid in rows of `gl_NumWorkGroups.x` groups
-/// (`Rtx::Groups::linear`): a count of groups past what one axis is sure to take.
+/// (`RtxVulkan::Groups::linear`): a count of groups past what one axis is sure to take.
 uint linearWorkGroup()
 {
     return gl_WorkGroupID.y * gl_NumWorkGroups.x + gl_WorkGroupID.x;
 }
 
 /// Which block of a chain a lane encodes, every level's blocks one after another and row by row
-/// (`Rtx::BlockChain`), each level's lanes whole workgroups of their own.
+/// (`RtxVulkan::BlockChain`), each level's lanes whole workgroups of their own.
 struct ChainBlock
 {
     uint mLevel;

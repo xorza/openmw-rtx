@@ -6,9 +6,9 @@
 
 #include <vulkan/vulkan_core.h>
 
-#include <components/rtx/options/upscale.hpp>
+#include <components/upscaling/upscaling.hpp>
 
-namespace Rtx {
+namespace RtxVulkan {
 /// **What an upscaler's runtime was measured to hold for its feature, by the extents the feature was made at**:
 /// memory the driver allocates and the allocator does not, known only once a feature stands. One output's
 /// measurements at a time, a mode each at most.
@@ -22,7 +22,7 @@ public:
             return !same(kept.mOutput, output) || same(kept.mRender, render);
         });
         mMeasured.push_back(Measured{ .mRender = render, .mOutput = output, .mBytes = bytes });
-        assert(mMeasured.size() <= sUpscaleMenu.size() && "more features measured at one output than modes");
+        assert(mMeasured.size() <= Upscaling::sUpscaleMenu.size() && "more features measured at one output than modes");
     }
 
     /// Whether a feature at these extents was measured.
@@ -61,4 +61,4 @@ private:
 
     std::vector<Measured> mMeasured;
 };
-} // namespace Rtx
+} // namespace RtxVulkan

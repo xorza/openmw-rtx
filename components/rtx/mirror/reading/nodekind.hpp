@@ -4,7 +4,7 @@
 
 #include <osg/Object>
 
-#include <components/rtx/containers/classanswers.hpp>
+#include <components/common/containers/classanswers.hpp>
 
 namespace Rtx {
 /// The classes the mirror treats specially. Everything else is walked as a plain node.

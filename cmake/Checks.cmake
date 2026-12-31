@@ -92,7 +92,7 @@ else()
             # fires inside OpenSceneGraph's and MyGUI's headers; `-Wdouble-promotion`, which on Clang takes every
             # implicit promotion, not arithmetic's only, and fired 614 times in a tree GCC's passed; and
             # `-Wformat=2`, whose one addition on Clang, `-Wformat-nonliteral`, fires only inside
-            # `Misc::StringUtils::format`, which hands its caller's format on, while a `format` attribute that would
+            # `Common::format`, which hands its caller's format on, while a `format` attribute that would
             # check the callers instead refuses the `std::string` they pass for `%s`.
             -Wnull-dereference
             -Wcast-qual

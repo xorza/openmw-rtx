@@ -4,13 +4,16 @@
 
 #include <gtest/gtest.h>
 
-#include <osg/Matrixd>
+#include <glm/ext/matrix_transform.hpp>
+#include <glm/mat4x4.hpp>
+#include <glm/vec3.hpp>
 #include <osg/Vec2f>
 
 #include <apps/openmw/mwrender/rtx/frame/eyereader.hpp>
 #include <apps/openmw/mwrender/sceneframe.hpp>
+#include <components/convert/convert.hpp>
+#include <components/rtx/base/frameextents.hpp>
 #include <components/rtx/frame/camera.hpp>
-#include <components/rtx/options/frameextents.hpp>
 
 namespace MWRender {
 namespace {
@@ -28,8 +31,8 @@ EyeState eyeOf(const float fieldOfView, const float arms, const osg::Vec2f& shif
 }
 
 /// A view that looks along the world's +Y from (100, 200, 300).
-osg::Matrixd lookingNorth() {
-    return osg::Matrixd::lookAt(osg::Vec3d(100, 200, 300), osg::Vec3d(100, 201, 300), osg::Vec3d(0, 0, 1));
+glm::dmat4 lookingNorth() {
+    return glm::lookAt(glm::dvec3(100, 200, 300), glm::dvec3(100, 201, 300), glm::dvec3(0, 0, 1));
 }
 
 /// **The eye is the camera's at the traced extent, and the arms' the same eye at their own field of view**: the
@@ -44,7 +47,7 @@ TEST(RtxEyeReaderTest, theEyeIsTracedAtTheRenderedExtentAndTheArmsAtTheirOwnFiel
     std::optional<Rtx::Viewpoint> world
         = Rtx::makeCameraFromView(lookingNorth(), 90.0f, 640, 360, Rtx::sNearPlane, Rtx::sFarPlane);
     ASSERT_TRUE(world.has_value());
-    Rtx::shiftPicture(world->mEyes.mWorld, shift);
+    Rtx::shiftPicture(world->mEyes.mWorld, Convert::toGlm(shift));
     const std::optional<Rtx::Shaders::Camera> arms = Rtx::cameraAtFieldOfView(world->mEyes.mWorld, 60.0f);
     ASSERT_TRUE(arms.has_value());
 
@@ -68,7 +71,7 @@ TEST(RtxEyeReaderTest, theEyeIsTracedAtTheRenderedExtentAndTheArmsAtTheirOwnFiel
 /// on its own, and the next good camera is read.
 TEST(RtxEyeReaderTest, aCameraOfNoPictureIsRefusedAndTheNextIsRead) {
     EyeReader reader;
-    EXPECT_FALSE(reader.read(eyeOf(90.0f, 60.0f), osg::Matrixd::scale(0, 0, 0), sExtents).has_value());
+    EXPECT_FALSE(reader.read(eyeOf(90.0f, 60.0f), glm::scale(glm::dmat4(1.0), glm::dvec3(0.0)), sExtents).has_value());
     EXPECT_FALSE(reader.read(eyeOf(0.0f, 60.0f), lookingNorth(), sExtents).has_value());
     EXPECT_FALSE(reader.read(eyeOf(180.0f, 60.0f), lookingNorth(), sExtents).has_value());
     EXPECT_FALSE(reader.read(eyeOf(90.0f, 0.0f), lookingNorth(), sExtents).has_value());

@@ -10,7 +10,7 @@
 #include <components/rtxvulkan/device/memory/barriers.hpp>
 #include <components/rtxvulkan/device/memory/imageuse.hpp>
 
-namespace Rtx {
+namespace RtxVulkan {
 void appendRun(std::vector<CopyRun>& into, const CopyRun& run) {
     if (run.mSize == 0) {
         return;
@@ -98,4 +98,4 @@ void Uploads::order() {
     handOver(mBatch.getCommands(), Use::sBufferCopyWrite, Use::sBufferAnyReadWrite);
     mUnordered = false;
 }
-} // namespace Rtx
+} // namespace RtxVulkan

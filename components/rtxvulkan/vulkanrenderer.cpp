@@ -19,10 +19,9 @@
 #include <vulkan/vulkan_core.h>
 
 #include <components/crashcatcher/crash.hpp>
-#include <components/crashcatcher/crashnote.hpp>
+#include <components/crashcatcher/notes/crashnote.hpp>
 #include <components/debug/debuglog.hpp>
-#include <components/misc/jobprogress.hpp>
-#include <components/misc/worldposition.hpp>
+#include <components/measures/worldposition.hpp>
 #include <components/platform/memory.hpp>
 #include <components/rtx/frame/exposurerule.hpp>
 #include <components/rtx/frame/frameoptions.hpp>
@@ -30,7 +29,8 @@
 #include <components/rtx/frame/framesampling.hpp>
 #include <components/rtx/frame/reconstruction.hpp>
 #include <components/rtx/frame/renderprofile.hpp>
-#include <components/rtx/options/upscale.hpp>
+#include <components/rtx/frame/upscaledframe.hpp>
+#include <components/rtx/gui/guislot.hpp>
 #include <components/rtx/renderer/channel.hpp>
 #include <components/rtx/renderer/denoiserimage.hpp>
 #include <components/rtx/renderer/framedigest.hpp>
@@ -76,10 +76,12 @@
 #include <components/rtxvulkan/trace/tracerecording.hpp>
 #include <components/rtxvulkan/trace/tracesubject.hpp>
 #include <components/rtxvulkan/upscale/upscaler.hpp>
+#include <components/threads/jobprogress.hpp>
+#include <components/upscaling/upscaling.hpp>
 
 #include "memorypricing.hpp"
 
-namespace Rtx {
+namespace RtxVulkan {
 namespace {
 /// What the frame's targets take under `profile` at an output `width` by `height`, shown in `range`, with
 /// the pictures' chain at `pictures`: what `createTargets` makes, including the arena of `declared`
@@ -90,12 +92,12 @@ VkDeviceSize frameAt(
     const std::uint32_t height,
     const PictureRange range,
     const VkExtent2D pictures,
-    const RenderProfile& profile,
+    const Rtx::RenderProfile& profile,
     const Upscaler& upscaler,
     const std::span<const ArenaImage> declared
 ) {
     const VkExtent2D output{ .width = width, .height = height };
-    const FrameExtents extents = upscaler.extentsFor(width, height, profile.mUpscale);
+    const Rtx::FrameExtents extents = upscaler.extentsFor(width, height, profile.mUpscale);
     const VkExtent2D render{ .width = extents.mRenderWidth, .height = extents.mRenderHeight };
     VkDeviceSize bytes = PresentTarget::bytesAt(device, output, range) + DisplayChain::bytesAt(device, width, height)
         + FrameTracer::bytesAt(device, FrameTracer::shapeOf(render, output, profile, upscaler), upscaler, declared);
@@ -107,7 +109,7 @@ VkDeviceSize frameAt(
 
     // **Only a run at the reference's width sums** (`RadianceWidth`): room for the sum is room a
     // player's textures would stand smaller for, 251 MB at 7680 by 2160 in the quality mode.
-    if (profile.mRadianceWidth == RadianceWidth::Summed) {
+    if (profile.mRadianceWidth == Rtx::RadianceWidth::Summed) {
         bytes
             += TraceChain::sumBytesAt(device, render.width, render.height) + PresentTarget::deepBytesAt(device, output);
     }
@@ -116,7 +118,7 @@ VkDeviceSize frameAt(
 
 /// The headless instance's extensions plus whatever SDL asks for, the surface's among them, which
 /// is what tells the device to take a swapchain.
-std::vector<const char*> surfaceExtensionsFor(const RendererOptions& options) {
+std::vector<const char*> surfaceExtensionsFor(const Rtx::RendererOptions& options) {
     if (options.mWindow == nullptr) {
         return {};
     }
@@ -125,8 +127,8 @@ std::vector<const char*> surfaceExtensionsFor(const RendererOptions& options) {
 }
 
 /// Whether the frames report to the host (`RendererOptions::mReporting`).
-bool measured(const RendererOptions& options) {
-    return options.mReporting == Reporting::Measured;
+bool measured(const Rtx::RendererOptions& options) {
+    return options.mReporting == Rtx::Reporting::Measured;
 }
 
 /// Whether a queue family presents to `surface`, or nothing to ask for no window.
@@ -142,7 +144,7 @@ PhysicalDevice::PresentQuery presentsTo(const Surface* surface) {
 }
 } // namespace
 
-VulkanRenderer::VulkanRenderer(const RendererOptions& options)
+VulkanRenderer::VulkanRenderer(const Rtx::RendererOptions& options)
     : mUpscalerHost(options.mRun.mProfile.mUpscaler, options.mHostFolders)
     , mInstance(options.mRun.mValidation, surfaceExtensionsFor(options), mUpscalerHost.instanceExtensions())
     , mSurface(options.mWindow != nullptr ? std::make_unique<Surface>(mInstance, options.mWindow) : nullptr)
@@ -160,7 +162,7 @@ VulkanRenderer::VulkanRenderer(const RendererOptions& options)
                   } }
       )
     , mUpscaler(mDevice, mUpscalerHost)
-    , mUpscalers(offeredUpscalers(offersDlss(mUpscaler.getDlss())))
+    , mUpscalers(Upscaling::offeredUpscalers(offersDlss(mUpscaler.getDlss())))
     , mCounting(measured(options))
     , mProfile(options.mRun.mProfile)
     , mInverseGamma(1.0f / mProfile.mGamma)
@@ -180,14 +182,14 @@ VulkanRenderer::VulkanRenderer(const RendererOptions& options)
     , mTracePasses(mDevice, mScenePasses.mTextureLayout, mCounting, mProfile.mSpecializeKernels, mUpscaler.getMasks())
     , mFrame(mDevice, mTracePasses)
     , mDisplay(mDevice, mTracePasses.mKernels, mTracePasses.mInputs, mScenePasses.mTextureLayout)
-    , mMedia(mDevice, sFogNoise)
+    , mMedia(mDevice, Rtx::sFogNoise)
     , mGui(mDevice)
     , mPictures(mDevice, mTracePasses, mProfile.mRadianceWidth)
     , mReservedUpscales(options.mRun.mReservedUpscales) {
-    if (mProfile.mUpscaler == UpscalerChoice::Off) {
-        assert(mProfile.mUpscale == Upscale::Off && "a mode under no upscaler");
-        assert(std::ranges::all_of(mReservedUpscales, [](Upscale mode) {
-            return mode == Upscale::Off;
+    if (mProfile.mUpscaler == Upscaling::UpscalerChoice::Off) {
+        assert(mProfile.mUpscale == Upscaling::Upscale::Off && "a mode under no upscaler");
+        assert(std::ranges::all_of(mReservedUpscales, [](Upscaling::Upscale mode) {
+            return mode == Upscaling::Upscale::Off;
         }) && "a mode reserved under no upscaler");
     }
     mDevice.getBudget().limit(options.mRun.mMemoryBudget);
@@ -227,9 +229,9 @@ void VulkanRenderer::drain() {
     mDevice.getPool().collectIdle();
 }
 
-void VulkanRenderer::setUpscale(Upscale upscale) {
-    if (mProfile.mUpscaler == UpscalerChoice::Off) {
-        assert(upscale == Upscale::Off && "a mode under no upscaler");
+void VulkanRenderer::setUpscale(Upscaling::Upscale upscale) {
+    if (mProfile.mUpscaler == Upscaling::UpscalerChoice::Off) {
+        assert(upscale == Upscaling::Upscale::Off && "a mode under no upscaler");
     }
     if (upscale == mProfile.mUpscale) {
         return;
@@ -247,11 +249,11 @@ void VulkanRenderer::createTargets(const std::uint32_t width, const std::uint32_
     // What to trace at is the upscaler's answer for the mode, and the output where nothing
     // upscales.
     const VkExtent2D output{ .width = width, .height = height };
-    const FrameExtents extents = mUpscaler.extentsFor(width, height, mProfile.mUpscale);
+    const Rtx::FrameExtents extents = mUpscaler.extentsFor(width, height, mProfile.mUpscale);
     const VkExtent2D render{ .width = extents.mRenderWidth, .height = extents.mRenderHeight };
     const Crash::NoteScope noted(
         "making the frame's targets: {}x{} shown, traced at {}x{}, upscale {}", output.width, output.height,
-        render.width, render.height, sUpscaleNames.name(mProfile.mUpscale)
+        render.width, render.height, Upscaling::sUpscaleNames.name(mProfile.mUpscale)
     );
 
     const FrameTracer::Shape shape = FrameTracer::shapeOf(render, output, mProfile, mUpscaler);
@@ -263,7 +265,7 @@ void VulkanRenderer::createTargets(const std::uint32_t width, const std::uint32_
     // chain made again; a mode that traces and shows at the sizes the last did, through the chain it did, keeps
     // every history.
     if (moves.losesPast()) {
-        mDescriber.lose(FramePast::resized());
+        mDescriber.lose(Rtx::FramePast::resized());
     }
 
     // **Logged where the frame differs from the last one logged or anything is made again**: the mode
@@ -271,10 +273,11 @@ void VulkanRenderer::createTargets(const std::uint32_t width, const std::uint32_
     // serves both; a resize to the size the targets stand at says nothing new.
     std::string frame = std::format(
         "{}x{} shown, traced at {}x{} ({}, {:.1f}% a side), by {}, the light filtered by the {}", output.width,
-        output.height, render.width, render.height, sUpscaleNames.name(mProfile.mUpscale),
+        output.height, render.width, render.height, Upscaling::sUpscaleNames.name(mProfile.mUpscale),
         100.0 * render.width / output.width,
-        mUpscaler.getChoice() == UpscalerChoice::Off ? "no upscaler" : sUpscalerNames.name(mUpscaler.getChoice()),
-        rendererFilters(mProfile.mUpscale, mUpscaler.getInput()) ? "renderer" : "upscaler"
+        mUpscaler.getChoice() == Upscaling::UpscalerChoice::Off ? "no upscaler"
+                                                                : Upscaling::sUpscalerNames.name(mUpscaler.getChoice()),
+        Rtx::rendererFilters(mProfile.mUpscale, mUpscaler.getInput()) ? "renderer" : "upscaler"
     );
     if (frame != mFrameLogged || moves.mTrace || moves.mUpscaler) {
         Log(Debug::Info) << "Frame: " << frame << ", the trace chain " << (moves.mTrace ? "made again" : "kept")
@@ -346,7 +349,7 @@ void VulkanRenderer::reserveFrame(
     // hundreds of megabytes the driver takes outside the allocator. Made after the exact reserve alone, a larger
     // mode on a full card was refused by the driver, where FSR's targets, the allocator's, found the room made.
     memory.holdOutside(mUpscaler.getHeldOutside());
-    if (upscales(mProfile.mUpscale) && !mUpscaler.isAt(render, output)) {
+    if (Upscaling::upscales(mProfile.mUpscale) && !mUpscaler.isAt(render, output)) {
         if (const VkDeviceSize ahead
             = frameAt(mDevice, width, height, range, mPictureRoom, mProfile, mUpscaler, declared);
             ahead > reserved) {
@@ -356,12 +359,12 @@ void VulkanRenderer::reserveFrame(
 
     // The feature's bytes are exact only once it stands. Each mode the run moves to is measured once at this
     // output (`Upscaler::measure`).
-    if (upscales(mProfile.mUpscale)) {
+    if (Upscaling::upscales(mProfile.mUpscale)) {
         mUpscaler.prepare(mProfile.mUpscale, render, output);
     }
-    for (const Upscale mode : mReservedUpscales) {
-        if (upscales(mode) && mode != mProfile.mUpscale) {
-            const FrameExtents its = mUpscaler.extentsFor(width, height, mode);
+    for (const Upscaling::Upscale mode : mReservedUpscales) {
+        if (Upscaling::upscales(mode) && mode != mProfile.mUpscale) {
+            const Rtx::FrameExtents its = mUpscaler.extentsFor(width, height, mode);
             mUpscaler.measure(mode, VkExtent2D{ its.mRenderWidth, its.mRenderHeight }, output);
         }
     }
@@ -371,10 +374,10 @@ void VulkanRenderer::reserveFrame(
     // twice the quality mode's, room an 8 GB card's textures stood smaller for at a 4K output. A run
     // that names its modes reserves for the most of them (`RunProfile::mReservedUpscales`).
     VkDeviceSize most = frameAt(mDevice, width, height, range, mPictureRoom, mProfile, mUpscaler, declared);
-    for (const Upscale mode : mReservedUpscales) {
-        RenderProfile itsProfile = mProfile;
+    for (const Upscaling::Upscale mode : mReservedUpscales) {
+        Rtx::RenderProfile itsProfile = mProfile;
         itsProfile.mUpscale = mode;
-        const FrameExtents its = mUpscaler.extentsFor(width, height, mode);
+        const Rtx::FrameExtents its = mUpscaler.extentsFor(width, height, mode);
         std::vector<ArenaImage> itsDeclared;
         FrameTracer::declare(
             FrameTracer::shapeOf(
@@ -388,7 +391,7 @@ void VulkanRenderer::reserveFrame(
     reserve(most);
 }
 
-CardAddress VulkanRenderer::getCardAddress() const {
+Platform::Gpu::CardAddress VulkanRenderer::getCardAddress() const {
     return mDevice.getLogical().getPhysicalDevice().getAddress();
 }
 
@@ -404,10 +407,10 @@ std::string VulkanRenderer::describeDevice() const {
 
     // What the video memory comes to once the frame's targets stand, and what the system leaves the
     // process beside it: the two figures a report of running short is read against.
-    report += "\nmemory\n" + describeMemory(mDevice.getBudget().report());
+    report += "\nmemory\n" + Rtx::describeMemory(mDevice.getBudget().report());
     const Result<std::uint64_t, Platform::MemoryUnread> system = Platform::availableMemory();
     report += system.isOk()
-        ? std::format("  system memory the process may still take: {:.1f} MiB\n", mebibytes(system.value()))
+        ? std::format("  system memory the process may still take: {:.1f} MiB\n", Common::mebibytes(system.value()))
         : std::string("  system memory the process may still take: not stated\n");
 
     // Reaching here proves the rest: a driver advertising an entry point it cannot dispatch fails
@@ -422,7 +425,7 @@ bool VulkanRenderer::isValidating() const {
     return mInstance.getValidationLog() != nullptr;
 }
 
-void VulkanRenderer::standScene(const SceneSlot slot, const SceneDesc& scene) {
+void VulkanRenderer::standScene(const Rtx::SceneSlot slot, const Rtx::SceneDesc& scene) {
     const Crash::NoteScope noted("building the scene: {} meshes", scene.meshes().getRows().size());
 
     // What the old scene held on the device buries itself, so a picture recorded against it and
@@ -441,7 +444,7 @@ void VulkanRenderer::standScene(const SceneSlot slot, const SceneDesc& scene) {
         // A sum over one scene means nothing over the next, and neither does any history: a motion
         // vector would point into a world that is gone, and its wake would ring on in the new water.
         mFrame.getChain().dropSum();
-        mDescriber.lose(FramePast::everything());
+        mDescriber.lose(Rtx::FramePast::everything());
     }
 
     mDevice.getMemory().refreshBudget(mDevice.getTimeline().getNext());
@@ -473,10 +476,10 @@ void VulkanRenderer::standScene(const SceneSlot slot, const SceneDesc& scene) {
     mLampChanges.see(scene.lights(), scene.getOrigin());
 }
 
-DeviceEpoch VulkanRenderer::handOver(
-    const SceneSlot slot,
-    const SceneDesc& scene,
-    const std::span<const ResidencyOp> ops
+Rtx::DeviceEpoch VulkanRenderer::handOver(
+    const Rtx::SceneSlot slot,
+    const Rtx::SceneDesc& scene,
+    const std::span<const Rtx::ResidencyOp> ops
 ) {
     const Crash::NoteScope noted("handing the scene over: {} operations", ops.size());
 
@@ -511,57 +514,59 @@ DeviceEpoch VulkanRenderer::handOver(
     // **The epoch the operations ride**: the world's placement submitted them, or nothing was left to ride, so the
     // last submit covers them; a picture's placement is deferred, so they ride the next.
     const std::uint64_t next = mDevice.getTimeline().getNext();
-    return DeviceEpoch{ .mValue = slot.isWorld() ? next - 1 : next };
+    return Rtx::DeviceEpoch{ .mValue = slot.isWorld() ? next - 1 : next };
 }
 
-ArenaIndex VulkanRenderer::arenaOf(const SlotKind kind) const {
+Rtx::ArenaIndex VulkanRenderer::arenaOf(const Rtx::SlotKind kind) const {
     return mDevice.getContent().arenaOf(kind);
 }
 
-std::optional<ContentPrice> VulkanRenderer::priceImage(const ImageShape& shape) const {
+std::optional<Rtx::ContentPrice> VulkanRenderer::priceImage(const Rtx::ImageShape& shape) const {
     return Texture::price(mDevice, shape);
 }
 
-ContentPrice VulkanRenderer::priceStructure(const StructureShape& shape) const {
+Rtx::ContentPrice VulkanRenderer::priceStructure(const Rtx::StructureShape& shape) const {
     return BottomLevelStore::price(mDevice, shape);
 }
 
-ContentBudget VulkanRenderer::openFrame(DeviceEvents& events) {
+Rtx::ContentBudget VulkanRenderer::openFrame(Rtx::DeviceEvents& events) {
     events.clear();
     mDevice.getMemory().refreshBudget(mDevice.getTimeline().getNext());
     ContentArena& content = mDevice.getContent();
     content.collect(events.mBlocksArrived, events.mBlocksRefused);
     // What the last wait left, and not what the queue has signalled since (`Timeline`): a slot is free on a frame
     // the frames drawn decide, never the card's speed.
-    events.mFinished = DeviceEpoch{ .mValue = mDevice.getTimeline().getKnownFinished() };
-    mScenes.forEach([&](const SceneSlot slot, DeviceScene& scene) { scene.readAnswers(slot, events.mTightSizes); });
+    events.mFinished = Rtx::DeviceEpoch{ .mValue = mDevice.getTimeline().getKnownFinished() };
+    mScenes.forEach([&](const Rtx::SceneSlot slot, DeviceScene& scene) {
+        scene.readAnswers(slot, events.mTightSizes);
+    });
 
-    return ContentBudget{ .mCapBytes = mDevice.getBudget().contentCap(SlotLayout{}.mChunkBytes) };
+    return Rtx::ContentBudget{ .mCapBytes = mDevice.getBudget().contentCap(Rtx::SlotLayout{}.mChunkBytes) };
 }
 
-void VulkanRenderer::acquireBlock(const BlockIndex block, const ArenaIndex arena, const std::uint64_t bytes) {
+void VulkanRenderer::acquireBlock(const Rtx::BlockIndex block, const Rtx::ArenaIndex arena, const std::uint64_t bytes) {
     mDevice.getContent().acquire(block, arena, bytes);
 }
 
-DeviceEpoch VulkanRenderer::retireEpoch() const {
+Rtx::DeviceEpoch VulkanRenderer::retireEpoch() const {
     // The graveyard's own stamp (`Graveyard::bury`): the scene's images are buried at it as its slot goes.
-    return DeviceEpoch{ .mValue = mDevice.getTimeline().getNext() };
+    return Rtx::DeviceEpoch{ .mValue = mDevice.getTimeline().getNext() };
 }
 
 void VulkanRenderer::awaitBlocks() {
     mDevice.getContent().awaitIdle();
 }
 
-void VulkanRenderer::releaseBlock(const BlockIndex block) {
+void VulkanRenderer::releaseBlock(const Rtx::BlockIndex block) {
     mDevice.getContent().release(block);
 }
 
-SceneHeld VulkanRenderer::describeHeld(const SceneSlot slot) const {
+Rtx::SceneHeld VulkanRenderer::describeHeld(const Rtx::SceneSlot slot) const {
     const DeviceScene* held = mScenes.find(slot);
-    return held != nullptr ? held->describe() : SceneHeld{};
+    return held != nullptr ? held->describe() : Rtx::SceneHeld{};
 }
 
-void VulkanRenderer::place(const SceneSlot slot, const SceneDesc& scene) {
+void VulkanRenderer::place(const Rtx::SceneSlot slot, const Rtx::SceneDesc& scene) {
     DeviceScene& held = mScenes.at(slot);
 
     // The copy the last frame did not trace; not a parity of its own, because a frame need not place.
@@ -643,23 +648,23 @@ void VulkanRenderer::setSystemBound(const std::optional<std::uint64_t> bound) {
     mDevice.getBudget().setSystemBound(bound);
 }
 
-MemoryPrices VulkanRenderer::priceMemory() const {
-    return Rtx::priceMemory(mDevice);
+Rtx::MemoryPrices VulkanRenderer::priceMemory() const {
+    return RtxVulkan::priceMemory(mDevice);
 }
 
-std::vector<CopyRate> VulkanRenderer::measureCopies() {
-    return Rtx::measureCopies(mDevice);
+std::vector<Rtx::CopyRate> VulkanRenderer::measureCopies() {
+    return RtxVulkan::measureCopies(mDevice);
 }
 
-MemoryReport VulkanRenderer::getMemoryReport() const {
+Rtx::MemoryReport VulkanRenderer::getMemoryReport() const {
     return mDevice.getBudget().report();
 }
 
-DeviceTraffic VulkanRenderer::getTraffic() const {
+Rtx::DeviceTraffic VulkanRenderer::getTraffic() const {
     return mDevice.getPool().getTraffic();
 }
 
-void VulkanRenderer::setVerticalSync(VerticalSync mode) {
+void VulkanRenderer::setVerticalSync(Rtx::VerticalSync mode) {
     // Headless: `shot`, `bench` and `check` present to nothing, and a run with no surface has
     // no refresh to meet.
     if (mPresenter == nullptr) {
@@ -680,7 +685,7 @@ void VulkanRenderer::setAnisotropy(const std::uint32_t anisotropy) {
     // change of the vertical sync is.
     mProfile.mAnisotropy = anisotropy;
     drain();
-    mScenes.forEach([&](SceneSlot, DeviceScene& scene) { scene.setAnisotropy(anisotropy); });
+    mScenes.forEach([&](Rtx::SceneSlot, DeviceScene& scene) { scene.setAnisotropy(anisotropy); });
 }
 
 void VulkanRenderer::setGamma(const float gamma) {
@@ -727,7 +732,7 @@ void VulkanRenderer::setIndirectLighting(const bool traced) {
 
 void VulkanRenderer::setBounceRays(const std::uint32_t rays) {
     assert(rays >= 1 && "a count its reader should have refused");
-    assert(rays <= Shaders::MAX_BOUNCE_RAYS && "a count its reader should have refused");
+    assert(rays <= Rtx::Shaders::MAX_BOUNCE_RAYS && "a count its reader should have refused");
 
     const std::uint32_t was = mProfile.mReconstruction.mSampling.mBounceRays;
     mProfile.mReconstruction.mSampling.mBounceRays = rays;
@@ -750,11 +755,11 @@ std::uint64_t VulkanRenderer::getFrameCount() const {
     return mRing.getRecording();
 }
 
-std::optional<FrameResult> VulkanRenderer::finishFrame() {
+std::optional<Rtx::FrameResult> VulkanRenderer::finishFrame() {
     return mRing.finishFrame();
 }
 
-std::optional<FrameResult> VulkanRenderer::collectFrame() {
+std::optional<Rtx::FrameResult> VulkanRenderer::collectFrame() {
     return mRing.collectFrame();
 }
 
@@ -780,23 +785,23 @@ void VulkanRenderer::showIn(std::uint32_t width, std::uint32_t height) {
     followDisplay();
 }
 
-GuiSlot VulkanRenderer::addGuiTexture(std::uint32_t width, std::uint32_t height) {
+Rtx::GuiSlot VulkanRenderer::addGuiTexture(std::uint32_t width, std::uint32_t height) {
     return mGui.getTextures().add(width, height);
 }
 
-std::span<std::uint8_t> VulkanRenderer::lendGuiTexture(const GuiSlot texture, const GuiRegion& region) {
+std::span<std::uint8_t> VulkanRenderer::lendGuiTexture(const Rtx::GuiSlot texture, const Rtx::GuiRegion& region) {
     return mGui.getTextures().lend(texture, region);
 }
 
-void VulkanRenderer::sendGuiTexture(const GuiSlot texture) {
+void VulkanRenderer::sendGuiTexture(const Rtx::GuiSlot texture) {
     mGui.getTextures().send(texture);
 }
 
-void VulkanRenderer::dropGuiTexture(const GuiSlot texture) {
+void VulkanRenderer::dropGuiTexture(const Rtx::GuiSlot texture) {
     mGui.getTextures().drop(texture);
 }
 
-void VulkanRenderer::drawGui(std::span<const GuiVertex> vertices, std::span<const GuiBatch> batches) {
+void VulkanRenderer::drawGui(std::span<const Rtx::GuiVertex> vertices, std::span<const Rtx::GuiBatch> batches) {
     assert(mTarget.isOpen());
 
     // After the frame's submit, and not waited for; drawn with no batches too, since what is shown is
@@ -829,8 +834,8 @@ void VulkanRenderer::awaitPresented() {
     }
 }
 
-FrameExtents VulkanRenderer::getExtents() const {
-    return FrameExtents{
+Rtx::FrameExtents VulkanRenderer::getExtents() const {
+    return Rtx::FrameExtents{
         .mRenderWidth = mFrame.getChain().getShape().mExtent.width,
         .mRenderHeight = mFrame.getChain().getShape().mExtent.height,
         .mOutputWidth = mTarget.getExtent().width,
@@ -838,17 +843,18 @@ FrameExtents VulkanRenderer::getExtents() const {
     };
 }
 
-SceneStats VulkanRenderer::getSceneStats() const {
-    const DeviceScene* const world = mScenes.find(SceneSlot::world());
-    return world != nullptr ? world->getStats() : SceneStats{};
+Rtx::SceneStats VulkanRenderer::getSceneStats() const {
+    const DeviceScene* const world = mScenes.find(Rtx::SceneSlot::world());
+    return world != nullptr ? world->getStats() : Rtx::SceneStats{};
 }
 
-Misc::JobProgress VulkanRenderer::awaitKernels(const KernelSet set, const std::chrono::milliseconds patience) {
-    const Misc::JobProgress progress = mTracePasses.mKernels.await(set, patience);
+Threads::JobProgress VulkanRenderer::awaitKernels(const Rtx::KernelSet set, const std::chrono::milliseconds patience) {
+    const Threads::JobProgress progress = mTracePasses.mKernels.await(set, patience);
 
     // **The cache is written the moment the start's compile is whole**, not only as the device goes, so
     // a crash later in the session keeps it. Once; what compiles after is written at exit.
-    if (!mKernelsSaved && mTracePasses.mKernels.await(KernelSet::Drawing, std::chrono::milliseconds::zero()).isDone()) {
+    if (!mKernelsSaved
+        && mTracePasses.mKernels.await(Rtx::KernelSet::Drawing, std::chrono::milliseconds::zero()).isDone()) {
         mDevice.savePipelineCache();
         mKernelsSaved = true;
     }
@@ -862,21 +868,21 @@ Misc::JobProgress VulkanRenderer::awaitKernels(const KernelSet set, const std::c
     return progress;
 }
 
-FrameTraced VulkanRenderer::renderFrame(const FrameRequest& request) {
-    FrameDescribed described = mDescriber.describe(request, mScenes.at(SceneSlot::world()).getOrigin());
+Rtx::FrameTraced VulkanRenderer::renderFrame(const Rtx::FrameRequest& request) {
+    Rtx::FrameDescribed described = mDescriber.describe(request, mScenes.at(Rtx::SceneSlot::world()).getOrigin());
     traceFrame(described.mTraced.mConstants, request.mOptions, described.mOptions);
     described.mTraced.mShown = mDescriber.showsTaken();
     return described.mTraced;
 }
 
-void VulkanRenderer::holdAir(const AirClock& air) {
+void VulkanRenderer::holdAir(const Rtx::AirClock& air) {
     mDescriber.holdAir(air);
 }
 
 void VulkanRenderer::traceFrame(
-    const Shaders::VisibilityConstants& camera,
-    const FrameOptions& options,
-    const WorldOptions& described
+    const Rtx::Shaders::VisibilityConstants& camera,
+    const Rtx::FrameOptions& options,
+    const Rtx::WorldOptions& described
 ) {
     // A frame that handed nothing over gives the ring a block back where an arrival grew it past what
     // it keeps (`StagingRing::shed`).
@@ -884,11 +890,11 @@ void VulkanRenderer::traceFrame(
         mDevice.getPool().getStaging().shed(sStagingKept, mDevice.getTimeline().getKnownFinished());
     }
 
-    const DeviceScene* const held = mScenes.find(SceneSlot::world());
+    const DeviceScene* const held = mScenes.find(Rtx::SceneSlot::world());
     assert(held != nullptr && "renderFrame before standScene");
     const DeviceScene& world = *held;
     assert(
-        (options.mAccumulate == 0 || mProfile.mRadianceWidth == RadianceWidth::Summed)
+        (options.mAccumulate == 0 || mProfile.mRadianceWidth == Rtx::RadianceWidth::Summed)
         && "a sum of frames in a run that only shows them, whose reserve keeps no room for it"
     );
     TraceChain& chain = mFrame.getChain();
@@ -915,20 +921,20 @@ void VulkanRenderer::traceFrame(
 
     // What reconstructs this frame, decided once: every switch below reads it, and the same value goes
     // back in the frame result, so what a run reports and what it did are one answer.
-    const Reconstruction reconstruction
+    const Rtx::Reconstruction reconstruction
         = mProfile.reconstructionFor(mUpscaler.getInput(), options.mReconstruction, getExtents());
     frame.mReconstruction = reconstruction;
 
     // Every history is worthless after a jump no motion vector can describe: through a door, a
     // reprojection would fetch one room onto another. Spent here, by the frame it describes. The frame after
     // an eye lost is not said: it follows every such loss, whose own line stands a frame above it.
-    const FramePast past = mDescriber.takePast(options.mLoss);
-    if (past.losesAny() && past != FramePast::afterEyeLost()) {
-        Log(Debug::Verbose) << "History reset by " << describe(past);
+    const Rtx::FramePast past = mDescriber.takePast(options.mLoss);
+    if (past.losesAny() && past != Rtx::FramePast::afterEyeLost()) {
+        Log(Debug::Verbose) << "History reset by " << Rtx::describe(past);
     }
 
-    const std::optional<FrameBefore> before = mDescriber.reprojectingFrom(past, camera, world.getOrigin());
-    Shaders::VisibilityConstants sampled = sampleFrame(
+    const std::optional<Rtx::FrameBefore> before = mDescriber.reprojectingFrom(past, camera, world.getOrigin());
+    Rtx::Shaders::VisibilityConstants sampled = Rtx::sampleFrame(
         camera, options, mProfile, reconstruction, world.getCounts(), before.has_value() ? &*before : nullptr
     );
     world.measureStars(sampled.mStars);
@@ -973,16 +979,16 @@ void VulkanRenderer::traceFrame(
     // What walked through the water, stepped before the trace reads it and only where the world
     // stands in a sea: one field under every picture of this frame.
     if (subject.mSea) {
-        const Misc::WorldPosition eye = world.getOrigin().inWorld(camera.mOrigin);
+        const Measures::WorldPosition eye = world.getOrigin().inWorld(camera.mOrigin);
         mMedia.stepRipples(
-            commands, uploads, mRing.getRecordingSlot(), osg::Vec2d(eye.x(), eye.y()), described.mWaterSeconds, &timer
+            commands, uploads, mRing.getRecordingSlot(), glm::dvec2(eye.x(), eye.y()), described.mWaterSeconds, &timer
         );
         mMedia.placeRipples(world.getOrigin(), sampled);
         mMedia.synthesiseSea(commands, sampled.mWaterTime, &timer);
     }
 
     // A fixed exposure is the frame's ahead of the trace, which shows its glows at it.
-    const ExposureRule exposure = options.mExposure.value_or(mProfile.mExposure);
+    const Rtx::ExposureRule exposure = options.mExposure.value_or(mProfile.mExposure);
     mDisplay.recordFixedExposure(commands, exposure, &timer);
 
     Image* const deep = mTarget.beginPicture(
@@ -1012,18 +1018,18 @@ void VulkanRenderer::traceFrame(
     if (options.mReadBack || mRing.keepsNotFinite()) {
         // **The direct channel's slot holds the composed frame**: the picture, in the frame's own
         // order, which is what two runs of one frame are held to (`FrameDigest`).
-        std::array<const Image*, Shaders::DIGEST_IMAGES> digested{};
+        std::array<const Image*, Rtx::Shaders::DIGEST_IMAGES> digested{};
         std::uint32_t inFields = 0;
-        for (const Channel channel : sEveryChannel) {
-            const bool composed = channel == Channel::Direct;
+        for (const Rtx::Channel channel : Rtx::sEveryChannel) {
+            const bool composed = channel == Rtx::Channel::Direct;
             // A channel kept a texel wide holds nothing of the frame's (`ChannelKeeping`).
-            digested[indexOf(channel)] = composed ? &chain.getColour()
-                : channels.keepsWhole(channel)    ? &channels.get(channel)
-                                                  : nullptr;
-            inFields |= !composed && storedInFields(channel) ? 1u << indexOf(channel) : 0u;
+            digested[Rtx::indexOf(channel)] = composed ? &chain.getColour()
+                : channels.keepsWhole(channel)         ? &channels.get(channel)
+                                                       : nullptr;
+            inFields |= !composed && storedInFields(channel) ? 1u << Rtx::indexOf(channel) : 0u;
         }
 
-        std::array<const Image*, sDenoiserImageCount> denoiser{};
+        std::array<const Image*, Rtx::sDenoiserImageCount> denoiser{};
         chain.denoiserWritten(denoiser);
 
         const DigestImages images(
@@ -1032,9 +1038,9 @@ void VulkanRenderer::traceFrame(
         if (options.mReadBack) {
             mRing.readDigest(
                 frame, commands, images, sampled.mFrame,
-                FrameDigest{
-                    .mJitterX = sampled.mEyes.mWorld.mJitter.x(),
-                    .mJitterY = sampled.mEyes.mWorld.mJitter.y(),
+                Rtx::FrameDigest{
+                    .mJitterX = sampled.mEyes.mWorld.mJitter.x,
+                    .mJitterY = sampled.mEyes.mWorld.mJitter.y,
                     .mFrameDeltaMs = sinceLastMs,
                     .mReset = reconstruction.upscaled() && mUpscaler.isFresh() ? 1u : 0u,
                 },
@@ -1057,13 +1063,13 @@ void VulkanRenderer::traceFrame(
             commands,
             UpscaleInputs{
                 .mColour = traced.mColour,
-                .mSurface = channels.get(Channel::Surface),
-                .mMotion = channels.get(Channel::Motion),
-                .mAlbedo = channels.get(Channel::Albedo),
-                .mSpecularAlbedo = channels.get(Channel::SpecularAlbedo),
-                .mSpecular = channels.get(Channel::Specular),
+                .mSurface = channels.get(Rtx::Channel::Surface),
+                .mMotion = channels.get(Rtx::Channel::Motion),
+                .mAlbedo = channels.get(Rtx::Channel::Albedo),
+                .mSpecularAlbedo = channels.get(Rtx::Channel::SpecularAlbedo),
+                .mSpecular = channels.get(Rtx::Channel::Specular),
                 .mLobed = traced.mInputs.mSubject.mMapped,
-                .mMasks = channels.get(Channel::UpscaleMasks),
+                .mMasks = channels.get(Rtx::Channel::UpscaleMasks),
                 .mEyes = sampled.mEyes,
                 .mPreviousJitter = sampled.mPreviousJitter,
                 .mFrame = sampled.mFrame,
@@ -1131,31 +1137,31 @@ void VulkanRenderer::reservePicture(const std::uint32_t width, const std::uint32
     createTargets(output.width, output.height);
 }
 
-SceneSlot VulkanRenderer::addViewScene() {
+Rtx::SceneSlot VulkanRenderer::addViewScene() {
     return mScenes.add();
 }
 
-void VulkanRenderer::dropViewScene(const SceneSlot scene) {
+void VulkanRenderer::dropViewScene(const Rtx::SceneSlot scene) {
     // Not drained: the scene's objects bury themselves, and a drain idles the whole device.
     mScenes.drop(scene);
 }
 
 bool VulkanRenderer::traceGuiTexture(
-    const GuiSlot texture,
-    const SceneSlot scene,
-    const Viewpoint& view,
-    const GuiTraceOptions& options
+    const Rtx::GuiSlot texture,
+    const Rtx::SceneSlot scene,
+    const Rtx::Viewpoint& view,
+    const Rtx::GuiTraceOptions& options
 ) {
     return tracePicture(
-        texture, scene, FrameDescriber::describePicture(view, mScenes.at(scene).getOrigin(), options), options
+        texture, scene, Rtx::FrameDescriber::describePicture(view, mScenes.at(scene).getOrigin(), options), options
     );
 }
 
 bool VulkanRenderer::tracePicture(
-    const GuiSlot texture,
-    const SceneSlot scene,
-    const Shaders::VisibilityConstants& camera,
-    const GuiTraceOptions& options
+    const Rtx::GuiSlot texture,
+    const Rtx::SceneSlot scene,
+    const Rtx::Shaders::VisibilityConstants& camera,
+    const Rtx::GuiTraceOptions& options
 ) {
     assert(mGui.getTextures().holds(texture) && "a trace into a slot nothing holds");
 
@@ -1177,7 +1183,7 @@ bool VulkanRenderer::tracePicture(
     return true;
 }
 
-bool VulkanRenderer::takeGuiCopy(const GuiSlot texture, const std::span<std::uint8_t> into) {
+bool VulkanRenderer::takeGuiCopy(const Rtx::GuiSlot texture, const std::span<std::uint8_t> into) {
     return mGui.getTextures().takeCopy(texture, into);
 }
 
@@ -1204,7 +1210,7 @@ void VulkanRenderer::readShownPixels(std::vector<std::uint8_t>& pixels) {
     readImage(mDevice.getPool(), shown, VK_IMAGE_LAYOUT_GENERAL, mReadBack, std::as_writable_bytes(std::span(pixels)));
 }
 
-std::optional<NotFiniteFrame> VulkanRenderer::takeNotFiniteFrame() {
+std::optional<Rtx::NotFiniteFrame> VulkanRenderer::takeNotFiniteFrame() {
     return mRing.takeNotFiniteFrame();
 }
 
@@ -1215,4 +1221,4 @@ void VulkanRenderer::readDeepPixels(std::vector<std::uint16_t>& samples) {
     samples.resize(bytes / sizeof(std::uint16_t));
     readImage(mDevice.getPool(), deep, VK_IMAGE_LAYOUT_GENERAL, mReadBack, std::as_writable_bytes(std::span(samples)));
 }
-} // namespace Rtx
+} // namespace RtxVulkan

@@ -17,7 +17,7 @@
 #include <apps/openmw/mwworld/player.hpp>
 #include <components/esm3/loadbsgn.hpp>
 #include <components/esm3/loadspel.hpp>
-#include <components/misc/resourcehelpers.hpp>
+#include <components/resource/resourcehelpers.hpp>
 #include <components/resource/resourcesystem.hpp>
 #include <components/settings/values.hpp>
 
@@ -201,7 +201,7 @@ void BirthDialog::updateSpells() {
     const ESM::BirthSign* birth = store.get<ESM::BirthSign>().find(mCurrentBirthId);
 
     mBirthImage->setImageTexture(
-        Misc::ResourceHelpers::correctTexturePath(
+        Resource::correctTexturePath(
             birth->mTexture.getNormalized(), *MWBase::Environment::get().getResourceSystem()->getVFS()
         )
     );

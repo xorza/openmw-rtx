@@ -1,14 +1,22 @@
 openmw_add_library(
     openmw-rtx-image
     DEPENDS
-        openmw-components
+        openmw-common-bytes
+        openmw-common-language
+        openmw-pixels
+        openmw-rtx-base
+        openmw-vfs
+    PRIVATE_DEPENDS
+        openmw-common-containers
+        openmw-common-math
         openmw-rtx-shaders
-        openmw-rtx-blockcodec
-        openmw-rtx-common
-        openmw-rtx-options
+        openmw-crash-notes
+        openmw-components
+        openmw-crashcatcher
+    LINKS
+        OpenSceneGraph::osg
     SOURCES
         alphaimage.cpp
-        blockdecode.cpp
         chainbuild.cpp
         colour.cpp
         formatcensus.cpp
@@ -16,11 +24,8 @@ openmw_add_library(
         madelayout.cpp
         texels.cpp
         texturedata.cpp
-        textureformat.cpp
     HEADERS
         alphaimage.hpp
-        alpharange.hpp
-        blockdecode.hpp
         chainbuild.hpp
         colour.hpp
         formatcensus.hpp
@@ -32,6 +37,4 @@ openmw_add_library(
         texels.hpp
         texturedata.hpp
         textureencoding.hpp
-        textureformat.hpp
-        texturewrap.hpp
 )

@@ -14,7 +14,7 @@
 
 #include <apps/openmw/mwworld/movementdirection.hpp>
 #include <apps/openmw/mwworld/ptr.hpp>
-#include <components/misc/strings/algorithm.hpp>
+#include <components/common/text/algorithm.hpp>
 #include <components/sceneutil/animblendrules.hpp>
 #include <components/sceneutil/controller.hpp>
 #include <components/sceneutil/nodecallback.hpp>
@@ -118,11 +118,7 @@ public:
 
     virtual bool updateCarriedLeftVisible(ESM::RefId weaptype) const { return false; }
 
-    using NodeMap = std::unordered_map<
-        std::string,
-        osg::ref_ptr<osg::MatrixTransform>,
-        Misc::StringUtils::CiHash,
-        Misc::StringUtils::CiEqual>;
+    using NodeMap = std::unordered_map<std::string, osg::ref_ptr<osg::MatrixTransform>, CiHash, CiEqual>;
 
 protected:
     class AnimationTime : public SceneUtil::ControllerSource {

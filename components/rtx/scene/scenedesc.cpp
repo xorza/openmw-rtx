@@ -8,11 +8,15 @@
 #include <tuple>
 #include <utility>
 
+#include <glm/geometric.hpp>
+#include <glm/vec3.hpp>
 #include <osg/Image>
-#include <osg/Vec3f>
 
+#include <components/common/math/aabb.hpp>
+#include <components/common/math/glmcompare.hpp> // IWYU pragma: keep: glm's operator<=>, which the sorts call
+#include <components/common/math/math.hpp>
+#include <components/pixels/texturewrap.hpp>
 #include <components/rtx/image/textureencoding.hpp>
-#include <components/rtx/image/texturewrap.hpp>
 #include <components/rtx/shaders/scene.h>
 #include <components/vfs/pathutil.hpp>
 
@@ -76,7 +80,7 @@ MaterialIndex SceneDesc::addMaterial(const Material& material) {
     return mMaterials.add(mTextures, material);
 }
 
-void SceneDesc::pose(MeshIndex mesh, std::span<const PoseWord> words, const osg::BoundingBoxf& bounds) {
+void SceneDesc::pose(MeshIndex mesh, std::span<const PoseWord> words, const Common::Aabb<float>& bounds) {
     assert(mesh.at() < mMeshes.size());
     const std::optional<DeformedBy>& deformed = mMeshes.getRows()[mesh].mDeformed;
     assert(deformed.has_value() && "a pose for a mesh nothing deforms");
@@ -113,27 +117,27 @@ void SceneDesc::addEmitter(std::span<const Sprite> sprites, const EmitterSpec& s
     // be cut off by a sphere measured on the width.
     const auto spanOf = [width](const Sprite& sprite) {
         assert(
-            (width > 0.0f) == (sprite.mAxis.length2() > 0.0f)
+            (width > 0.0f) == (Common::length2(sprite.mAxis) > 0.0f)
             && "an emitter and its sprites disagree about whether the quads hang in the world"
         );
 
-        return width > 0.0f ? std::sqrt(sprite.mAxis.length2() + width * width) : 1.0f;
+        return width > 0.0f ? std::sqrt(Common::length2(sprite.mAxis) + width * width) : 1.0f;
     };
 
     // The centre of the sprites' own bounding box rather than their mean, and the reach measured
     // off it: a plume is a handful of parcels strung along one axis, and a mean sits where most
     // of them happen to be at this instant rather than where the extent is.
-    osg::BoundingBoxf box;
+    Common::Aabb<float> box;
     for (const Sprite& sprite : sprites) {
         const float rim = sprite.mRadius * spanOf(sprite);
-        box.expandBy(sprite.mPosition - osg::Vec3f(rim, rim, rim));
-        box.expandBy(sprite.mPosition + osg::Vec3f(rim, rim, rim));
+        box.expandBy(sprite.mPosition - glm::vec3(rim, rim, rim));
+        box.expandBy(sprite.mPosition + glm::vec3(rim, rim, rim));
     }
 
-    const osg::Vec3f centre = box.center();
+    const glm::vec3 centre = box.center();
     float reach = 0.0f;
     for (const Sprite& sprite : sprites) {
-        reach = std::max(reach, (sprite.mPosition - centre).length() + sprite.mRadius * spanOf(sprite));
+        reach = std::max(reach, glm::length(sprite.mPosition - centre) + sprite.mRadius * spanOf(sprite));
     }
 
     // Each sprite names the emitter that placed it as it is copied in: this is the one place
@@ -251,7 +255,7 @@ TextureHold SceneDesc::takeTexture(
     const HoldTier tier,
     const VFS::Path::NormalizedView path,
     const osg::Image& image,
-    const TextureWrap wrap,
+    const Pixels::TextureWrap wrap,
     const TextureEncoding encoding,
     const osg::Image* const partner
 ) {
@@ -261,7 +265,7 @@ TextureHold SceneDesc::takeTexture(
 ReadingHold SceneDesc::takeReading(
     const VFS::Path::NormalizedView path,
     const osg::Image& image,
-    const TextureWrap wrap
+    const Pixels::TextureWrap wrap
 ) {
     const TextureIndex slot = mTextures.take(HoldTier::Forced, path, image, wrap);
     mTextures.ask(slot, 0);
@@ -286,25 +290,25 @@ void SceneDesc::drop(ReadingHold&& hold) {
 }
 
 bool SceneDesc::isConsistent() const {
-    for (const MeshIndex slot : everyRow<MeshIndex>(mMeshes.size())) {
+    for (const MeshIndex slot : Common::everyRow<MeshIndex>(mMeshes.size())) {
         if (mMeshes.isLive(slot) && mMeshes.getHolds(slot) == 0 && !mMeshes.getRows()[slot].mRest.mResting) {
             return false;
         }
     }
 
-    for (const MaterialIndex slot : everyRow<MaterialIndex>(mMaterials.size())) {
+    for (const MaterialIndex slot : Common::everyRow<MaterialIndex>(mMaterials.size())) {
         if (mMaterials.isLive(slot) && mMaterials.getHolds(slot) == 0) {
             return false;
         }
     }
 
-    for (const TextureIndex slot : everyRow<TextureIndex>(mTextures.getRows().size())) {
+    for (const TextureIndex slot : Common::everyRow<TextureIndex>(mTextures.getRows().size())) {
         if (mTextures.isLive(slot) && mTextures.getHolds(slot) == 0 && !mTextures.getRows()[slot].mRest.mResting) {
             return false;
         }
     }
 
-    for (const DeformerIndex slot : everyRow<DeformerIndex>(mDeformers.getRows().size())) {
+    for (const DeformerIndex slot : Common::everyRow<DeformerIndex>(mDeformers.getRows().size())) {
         if (mDeformers.isLive(slot) && mDeformers.getHolds(slot) == 0) {
             return false;
         }
@@ -452,8 +456,8 @@ std::span<const PoseWord> SceneDesc::getMeshPose(const MeshIndex mesh) const {
     return mDeformers.getMeshPose(*deformed);
 }
 
-osg::BoundingBoxf SceneDesc::getContentBoundsWithin(const osg::BoundingBoxf& region) const {
-    osg::BoundingBoxf bounds;
+Common::Aabb<float> SceneDesc::getContentBoundsWithin(const Common::Aabb<float>& region) const {
+    Common::Aabb<float> bounds;
     mPlacements.forEachPlaced([&](PlacementIndex, const PlacementRow& row) {
         // What the row keeps of its material, which an instance with none holds as a surface:
         // not a backdrop — the untextured test scenes place those, and a caller framing one
@@ -463,20 +467,11 @@ osg::BoundingBoxf SceneDesc::getContentBoundsWithin(const osg::BoundingBoxf& reg
         }
 
         const MeshInstance& instance = row.mInstance;
-        const osg::BoundingBoxf box = instance.placedBox(mMeshes.getRows()[instance.mMesh].mBounds, mOrigin);
-        if (!box.valid() || !box.intersects(region)) {
-            return;
-        }
+        const Common::Aabb<float> box = instance.placedBox(mMeshes.getRows()[instance.mMesh].mBounds, mOrigin);
 
         // The part inside, so a chunk straddling the edge contributes where it overlaps rather
         // than dragging the answer out by its whole width.
-        bounds.expandBy(
-            osg::BoundingBoxf(
-                std::max(box.xMin(), region.xMin()), std::max(box.yMin(), region.yMin()),
-                std::max(box.zMin(), region.zMin()), std::min(box.xMax(), region.xMax()),
-                std::min(box.yMax(), region.yMax()), std::min(box.zMax(), region.zMax())
-            )
-        );
+        bounds.expandBy(box.intersection(region));
     });
 
     return bounds;

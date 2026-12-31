@@ -4,8 +4,8 @@
 #include <cstddef>
 #include <cstdint>
 
-#include <components/misc/strings/conversion.hpp>
-#include <components/misc/strings/lower.hpp>
+#include <components/common/text/conversion.hpp>
+#include <components/common/text/lower.hpp>
 
 #include "errorhandler.hpp"
 #include "exception.hpp"
@@ -193,7 +193,7 @@ bool Scanner::scanInt(MultiChar& c, Parser& parser, bool& cont) {
     TokenLoc loc(mLoc);
     mLoc.mLiteral.clear();
 
-    cont = parser.parseInt(Misc::StringUtils::toNumeric<std::int32_t>(value, 0), loc, *this);
+    cont = parser.parseInt(Common::toNumeric<std::int32_t>(value, 0), loc, *this);
 
     return true;
 }
@@ -225,7 +225,7 @@ bool Scanner::scanFloat(const std::string& intValue, Parser& parser, bool& cont)
     TokenLoc loc(mLoc);
     mLoc.mLiteral.clear();
 
-    cont = parser.parseFloat(Misc::StringUtils::toNumeric<float>(value, 0.0f), loc, *this);
+    cont = parser.parseFloat(Common::toNumeric<float>(value, 0.0f), loc, *this);
 
     return true;
 }
@@ -276,7 +276,7 @@ bool Scanner::scanName(MultiChar& c, Parser& parser, bool& cont, std::string nam
 
     std::int32_t i = 0;
 
-    std::string lowerCase = Misc::StringUtils::lowerCase(name);
+    std::string lowerCase = Common::lowerCase(name);
     bool isKeyword = false;
     for (; sKeywords[i]; ++i) {
         if (lowerCase == sKeywords[i]) {

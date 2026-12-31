@@ -11,11 +11,11 @@
 #include <variant>
 #include <vector>
 
-#include <components/rtx/common/index.hpp>
+#include <components/pixels/textureformat.hpp>
+#include <components/pixels/texturewrap.hpp>
+#include <components/rtx/base/index.hpp>
 
 #include "textureencoding.hpp"
-#include "textureformat.hpp"
-#include "texturewrap.hpp"
 
 namespace Rtx {
 /// Where one mip level sits in a texture's bytes, and how big it is.
@@ -79,12 +79,12 @@ struct MipPyramid {
 
     /// Lays out a chain from `width` by `height` down to one texel, and answers how many bytes
     /// it needs laid as `laid` says. Every level's offset is in that payload.
-    std::size_t layOutTo1x1(std::uint32_t width, std::uint32_t height, const TexelLayout& laid);
+    std::size_t layOutTo1x1(std::uint32_t width, std::uint32_t height, const Pixels::TexelLayout& laid);
 
     /// Lays out one level per entry of `shape`, keeping their extents and renumbering their
     /// offsets into a payload laid as `laid` says, because the source's offsets are in the
     /// source's payload. Answers how many bytes that needs.
-    std::size_t layOutLike(std::span<const MipLevel> shape, const TexelLayout& laid);
+    std::size_t layOutLike(std::span<const MipLevel> shape, const Pixels::TexelLayout& laid);
 };
 
 /// What stands in a texture slot, which decides what a description carries and how a backend builds it. Stated
@@ -141,7 +141,7 @@ struct TextureData {
 
     /// How the slot is addressed past its edges, which is the sampler a backend binds it
     /// through. The scene's table says, per slot.
-    TextureWrap mWrap = TextureWrap::Repeat;
+    Pixels::TextureWrap mWrap = Pixels::TextureWrap::Repeat;
 
     /// What stands in the slot, which says which of the fields below mean anything.
     TextureSource mSource = TextureSource::File;
@@ -155,7 +155,7 @@ struct TextureData {
     /// made (`CompositeQueue`): a ground composite's or its gloss's layers. Empty under every other source.
     std::span<const TextureIndex> mReads{};
 
-    TextureFormat mFormat = TextureFormat::Bc1RgbaSrgb;
+    Pixels::TextureFormat mFormat = Pixels::TextureFormat::Bc1RgbaSrgb;
 
     /// What the slot's texels are, which the scene's table says per slot and `mFormat` follows.
     TextureEncoding mEncoding = TextureEncoding::Colour;

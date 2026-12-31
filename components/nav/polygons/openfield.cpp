@@ -26,7 +26,7 @@
 #include <limits>
 #include <vector>
 
-#include <osg/Vec3f>
+#include <glm/vec3.hpp>
 
 #include "directions.hpp"
 #include "solidfield.hpp"
@@ -133,8 +133,8 @@ OpenField openGround(const SolidField& solid, const WalkerShape& walker) {
     shape.mRows -= 2 * left;
     shape.mBorder = walker.mBorder;
     const float leftSide = static_cast<float>(left) * shape.mCellSide;
-    shape.mLeast += osg::Vec3f(leftSide, 0, leftSide);
-    shape.mMost += osg::Vec3f(-leftSide, static_cast<float>(walker.mHeight) * shape.mCellHeight, -leftSide);
+    shape.mLeast += glm::vec3(leftSide, 0, leftSide);
+    shape.mMost += glm::vec3(-leftSide, static_cast<float>(walker.mHeight) * shape.mCellHeight, -leftSide);
 
     open.mColumns.reserve(shape.getColumnCount() + 1);
     open.mFloors.reserve(solid.getCount());

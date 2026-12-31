@@ -10,13 +10,13 @@
 #include <apps/openmw/mwworld/actionteleport.hpp>
 #include <apps/openmw/mwworld/cellstore.hpp>
 #include <apps/openmw/mwworld/scene.hpp>
+#include <components/common/text/algorithm.hpp>
 #include <components/compiler/opcodes.hpp>
 #include <components/esm/util.hpp>
 #include <components/interpreter/context.hpp>
 #include <components/interpreter/interpreter.hpp>
 #include <components/interpreter/opcodes.hpp>
 #include <components/interpreter/runtime.hpp>
-#include <components/misc/strings/algorithm.hpp>
 
 namespace MWScript {
 namespace Cell {
@@ -150,7 +150,7 @@ public:
         const MWWorld::CellStore* cell = MWMechanics::getPlayer().getCell();
 
         std::string_view current = MWBase::Environment::get().getWorld()->getCellName(cell);
-        bool match = Misc::StringUtils::ciCompareLen(name, current, name.length()) == 0;
+        bool match = Common::ciCompareLen(name, current, name.length()) == 0;
 
         runtime.push(match ? 1 : 0);
     }

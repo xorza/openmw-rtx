@@ -7,7 +7,7 @@
 #include <string_view>
 #include <vector>
 
-#include <components/misc/result.hpp>
+#include <components/common/language/result.hpp>
 
 namespace RtxTool {
 /// Writes tightly packed 8-bit RGBA, top row first, as a PNG. The renderer writes row zero at

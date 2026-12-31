@@ -8,11 +8,11 @@
 
 #include <spirv/unified1/spirv.hpp>
 
-#include <components/rtx/common/error.hpp>
+#include <components/crashcatcher/notes/inputerror.hpp>
 
 #include "spirvfile.hpp"
 
-namespace Rtx {
+namespace RtxVulkan {
 namespace {
 /// What a module says of one member of a structure: where it starts, and how a matrix in
 /// it is laid out.
@@ -58,7 +58,7 @@ using IdFacts = std::unordered_map<std::uint32_t, Facts>;
 const Facts& factsOf(const IdFacts& ids, const std::uint32_t id, const std::uint32_t owner) {
     const auto found = ids.find(id);
     if (found == ids.end()) {
-        throw InputError(std::format("the type %{} of %{} is defined nowhere", id, owner));
+        throw Crash::InputError(std::format("the type %{} of %{} is defined nowhere", id, owner));
     }
     return found->second;
 }
@@ -67,7 +67,7 @@ const Facts& factsOf(const IdFacts& ids, const std::uint32_t id, const std::uint
 /// instruction is shorter than its opcode's.
 std::uint32_t operandOf(const Facts& facts, const std::size_t index, const std::uint32_t owner) {
     if (index >= facts.mOperands.size()) {
-        throw InputError(
+        throw Crash::InputError(
             std::format(
                 "%{} names a type of opcode {} with no operand {}", owner, static_cast<std::uint32_t>(facts.mOp), index
             )
@@ -124,7 +124,7 @@ ModuleBinding describe(
                 : DescriptorKind::UniformBuffer;
             return binding;
         default:
-            throw InputError(
+            throw Crash::InputError(
                 std::format(
                     "variable %{} binds a resource of opcode {}, which is no descriptor this reads", variable,
                     static_cast<std::uint32_t>(facts->mOp)
@@ -137,7 +137,7 @@ ModuleBinding describe(
 std::uint32_t scalarBytes(const Facts& facts, const std::uint32_t owner) {
     const std::uint32_t width = operandOf(facts, 0, owner);
     if (width == 0 || width % 8 != 0) {
-        throw InputError(std::format("%{} holds a number {} bits wide", owner, width));
+        throw Crash::InputError(std::format("%{} holds a number {} bits wide", owner, width));
     }
     return width / 8;
 }
@@ -152,12 +152,14 @@ struct TypeWalk {
     /// The walk a level further down, refused past `sTypeDepthMost`.
     TypeWalk down() const {
         if (mDepth >= sTypeDepthMost) {
-            throw InputError(std::format("%{} nests its types more than {} levels deep", mOwner, sTypeDepthMost));
+            throw Crash::InputError(
+                std::format("%{} nests its types more than {} levels deep", mOwner, sTypeDepthMost)
+            );
         }
         return TypeWalk{ .mIds = mIds, .mOwner = mOwner, .mDepth = mDepth + 1 };
     }
 
-    const Facts& factsOf(const std::uint32_t type) const { return Rtx::factsOf(mIds, type, mOwner); }
+    const Facts& factsOf(const std::uint32_t type) const { return RtxVulkan::factsOf(mIds, type, mOwner); }
 };
 
 std::uint32_t endOf(const TypeWalk& walk, std::uint32_t structure);
@@ -176,7 +178,7 @@ std::uint32_t extentOf(const TypeWalk& walk, const std::uint32_t type, const Mem
             return operandOf(facts, 1, owner) * extentOf(walk.down(), operandOf(facts, 0, owner), nullptr);
         case spv::OpTypeMatrix: {
             if (member == nullptr || member->mMatrixStride == 0) {
-                throw InputError(std::format("%{} holds a matrix with no stride", owner));
+                throw Crash::InputError(std::format("%{} holds a matrix with no stride", owner));
             }
 
             // Strided between columns, or between rows where it is row-major, and the last
@@ -191,12 +193,12 @@ std::uint32_t extentOf(const TypeWalk& walk, const std::uint32_t type, const Mem
         }
         case spv::OpTypeArray: {
             if (!facts.mArrayStride.has_value()) {
-                throw InputError(std::format("%{} holds an array with no stride", owner));
+                throw Crash::InputError(std::format("%{} holds an array with no stride", owner));
             }
             const Facts& length = walk.factsOf(operandOf(facts, 1, owner));
             const std::uint32_t count = operandOf(length, 0, owner);
             if (count == 0) {
-                throw InputError(std::format("%{} holds an array of no elements", owner));
+                throw Crash::InputError(std::format("%{} holds an array of no elements", owner));
             }
             return (count - 1) * *facts.mArrayStride + extentOf(walk.down(), operandOf(facts, 0, owner), member);
         }
@@ -212,7 +214,7 @@ std::uint32_t extentOf(const TypeWalk& walk, const std::uint32_t type, const Mem
         default:
             break;
     }
-    throw InputError(
+    throw Crash::InputError(
         std::format(
             "%{} holds a member of opcode {}, whose size this does not read", owner,
             static_cast<std::uint32_t>(facts.mOp)
@@ -227,7 +229,7 @@ std::uint32_t endOf(const TypeWalk& walk, const std::uint32_t structure) {
     for (std::size_t at = 0; at < facts.mOperands.size(); ++at) {
         const MemberFacts* const member = at < facts.mMembers.size() ? &facts.mMembers[at] : nullptr;
         if (member == nullptr || !member->mOffset.has_value()) {
-            throw InputError(std::format("%{} holds member {} of %{} at no offset", walk.mOwner, at, structure));
+            throw Crash::InputError(std::format("%{} holds member {} of %{} at no offset", walk.mOwner, at, structure));
         }
         end = std::max(end, *member->mOffset + extentOf(walk.down(), facts.mOperands[at], member));
     }
@@ -257,7 +259,7 @@ std::uint32_t alignmentOf(const TypeWalk& walk, const std::uint32_t type) {
         case spv::OpTypePointer:
             return 8;
         default:
-            throw InputError(
+            throw Crash::InputError(
                 std::format(
                     "%{} holds a member of opcode {}, whose alignment this does not read", walk.mOwner,
                     static_cast<std::uint32_t>(facts.mOp)
@@ -302,7 +304,7 @@ void requireMirrorable(const IdFacts& ids, const std::uint32_t type) {
             const std::uint32_t reach = *facts.mMembers[at].mOffset
                 + mirroredExtentOf(TypeWalk{ .mIds = ids, .mOwner = type }, facts.mOperands[at], &facts.mMembers[at]);
             if (*facts.mMembers[at + 1].mOffset < reach) {
-                throw InputError(
+                throw Crash::InputError(
                     std::format(
                         "member {} of %{} starts at {}, inside the {} bytes C++ gives member {} before it: "
                         "a structure whose size is no multiple of its alignment, which `sizeof` rounds up",
@@ -320,7 +322,7 @@ void requireMirrorable(const IdFacts& ids, const std::uint32_t type) {
         }
         const std::uint32_t mirrored = mirroredExtentOf(TypeWalk{ .mIds = ids, .mOwner = type }, element, nullptr);
         if (*facts.mArrayStride < mirrored) {
-            throw InputError(
+            throw Crash::InputError(
                 std::format(
                     "array %{} is strided by {}, short of the {} C++ strides its structure %{} by: a structure "
                     "whose size is no multiple of its alignment, which `sizeof` rounds up",
@@ -336,7 +338,7 @@ std::uint32_t componentsOf(const IdFacts& ids, const std::uint32_t type, const s
     const Facts& facts = factsOf(ids, type, variable);
     const auto scalar = [&](const Facts& number) {
         if ((number.mOp != spv::OpTypeInt && number.mOp != spv::OpTypeFloat) || scalarBytes(number, variable) != 4) {
-            throw InputError(
+            throw Crash::InputError(
                 std::format("input %{} is of a type that is no 32-bit number or vector of them", variable)
             );
         }
@@ -360,7 +362,7 @@ SpecKind specKindOf(const IdFacts& ids, const std::uint32_t id, const Facts& fac
             return SpecKind::Word;
         }
     }
-    throw InputError(
+    throw Crash::InputError(
         std::format(
             "specialization constant %{} is of opcode {} or of a type that is no 32-bit number", id,
             static_cast<std::uint32_t>(facts.mOp)
@@ -417,7 +419,7 @@ ModuleInterface readInterface(const std::span<const std::uint32_t> module) {
                 // index once the walk is over, and the module's size bounds what is kept until then: a
                 // structure has a word a member.
                 if (index >= module.size()) {
-                    throw InputError(
+                    throw Crash::InputError(
                         std::format(
                             "the instruction at word {} decorates member {} of a module of {} words",
                             instruction.getAt(), index, module.size()
@@ -493,10 +495,10 @@ ModuleInterface readInterface(const std::span<const std::uint32_t> module) {
     for (const std::uint32_t id : memberDecorated) {
         const Facts& facts = ids.at(id);
         if (facts.mOp != spv::OpTypeStruct) {
-            throw InputError(std::format("%{} has a member decorated and is no structure", id));
+            throw Crash::InputError(std::format("%{} has a member decorated and is no structure", id));
         }
         if (facts.mMembers.size() > facts.mOperands.size()) {
-            throw InputError(
+            throw Crash::InputError(
                 std::format(
                     "member {} of %{} is decorated, and the structure has {} members", facts.mMembers.size() - 1, id,
                     facts.mOperands.size()
@@ -520,7 +522,7 @@ ModuleInterface readInterface(const std::span<const std::uint32_t> module) {
         const Facts& facts = ids.at(variable);
         const Facts& pointer = factsOf(ids, facts.mType, variable);
         if (pointer.mOp != spv::OpTypePointer) {
-            throw InputError(std::format("variable %{} is typed by no pointer", variable));
+            throw Crash::InputError(std::format("variable %{} is typed by no pointer", variable));
         }
         const auto storage = static_cast<spv::StorageClass>(operandOf(pointer, 0, variable));
         const std::uint32_t pointee = operandOf(pointer, 1, variable);
@@ -541,4 +543,4 @@ ModuleInterface readInterface(const std::span<const std::uint32_t> module) {
     }
     return interface;
 }
-} // namespace Rtx
+} // namespace RtxVulkan

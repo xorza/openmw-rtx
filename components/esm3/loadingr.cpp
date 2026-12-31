@@ -3,7 +3,7 @@
 #include <cstdint>
 
 #include <components/esm/attr.hpp>
-#include <components/misc/concepts.hpp>
+#include <components/esm/concepts.hpp>
 
 #include "esmreader.hpp"
 #include "esmwriter.hpp"
@@ -44,12 +44,12 @@ void fromBinary(const EsmIRDTstruct& src, Ingredient::IRDTstruct& dst) {
     }
 }
 
-template <Misc::SameAsWithoutCvref<EsmIRDTstruct> T>
+template <ESM::SameAsWithoutCvref<EsmIRDTstruct> T>
 void decompose(T&& v, const auto& f) {
     f(v.mWeight, v.mValue, v.mEffectID, v.mSkills, v.mAttributes);
 }
 
-template <Misc::SameAsWithoutCvref<ValueAndWeight> T>
+template <ESM::SameAsWithoutCvref<ValueAndWeight> T>
 void decompose(T&& v, const auto& f) {
     f(v.mWeight, v.mValue);
 }

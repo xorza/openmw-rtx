@@ -17,7 +17,7 @@
 #include <apps/openmw/mwworld/esmstore.hpp>
 #include <components/debug/debuglog.hpp>
 #include <components/esm3/loadnpc.hpp>
-#include <components/misc/resourcehelpers.hpp>
+#include <components/resource/resourcehelpers.hpp>
 #include <components/resource/resourcesystem.hpp>
 #include <components/settings/values.hpp>
 #include <components/vfs/manager.hpp>
@@ -1076,7 +1076,7 @@ void setClassImage(MyGUI::ImageBox* imageBox, const ESM::RefId& classId) {
     std::string classImage;
     if (const auto* id = classId.getIf<ESM::StringRefId>()) {
         const VFS::Manager* const vfs = MWBase::Environment::get().getResourceSystem()->getVFS();
-        classImage = Misc::ResourceHelpers::correctTexturePath(
+        classImage = Resource::correctTexturePath(
             VFS::Path::toNormalized("textures\\levelup\\" + id->getValue() + ".dds"), *vfs
         );
         if (!vfs->exists(classImage)) {

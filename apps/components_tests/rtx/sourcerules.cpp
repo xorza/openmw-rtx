@@ -130,7 +130,7 @@ std::optional<std::string> destroyCallOn(const std::string_view code) {
 }
 
 const std::array sLineRules{
-    /// **Every Vulkan handle the backend owns is held by `Rtx::Owned`.** `handled.hpp` is the one place
+    /// **Every Vulkan handle the backend owns is held by `RtxVulkan::Owned`.** `handled.hpp` is the one place
     /// `vkDestroyX(device, handle, allocator)` is spelled; a class that spells it itself pays a destructor,
     /// a null check and a `const Device&` member. A loaded destroyer (`mDestroyX`) is matched too. The
     /// surface takes the instance, which `Owned` has no parent of, and ends through a loaded entry point.
@@ -141,7 +141,7 @@ const std::array sLineRules{
         .mAllowedFiles = { "handled.hpp" },
         .mAllowedNames = { "mDestroySurface" },
         .mFix = "hold it as Owned<Handle, vkDestroyX> and delete the destructor" },
-    /// **A handle ended at once is held by `Rtx::Immediate` only where the graveyard cannot outlive it.**
+    /// **A handle ended at once is held by `RtxVulkan::Immediate` only where the graveyard cannot outlive it.**
     /// Everything else is `Owned`, which buries, so a handle a submit may still read is never ended under
     /// it. The three outside it say why where they are declared: the clock's semaphore and the pipeline
     /// cache, which the device takes apart after its graveyard, and the swapchain.
@@ -357,7 +357,7 @@ TEST_F(RtxSourceRulesTest, theCensusHasAWordForEveryModule) {
     }
 
     EXPECT_GT(modules, 0u);
-    EXPECT_LE(modules, Rtx::Shaders::CENSUS_KERNELS);
+    EXPECT_LE(modules, RtxVulkan::Shaders::CENSUS_KERNELS);
 }
 
 /// **A header both languages read stands with the C++ that reads it.** The core's shader

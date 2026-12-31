@@ -1,8 +1,7 @@
 # The ray tracer's API-neutral core: one library a folder, each naming the libraries it includes from
-# in its own `CMakeLists.txt` (`cmake/Libraries.cmake`). No graphics API is on these libraries' include path; the Vulkan backend is its own,
-# `components/rtxvulkan`. `shaders/` holds what C++ and GLSL share, headers alone, over OpenSceneGraph's headers for the
-# vector types `shaders/hosttypes.h` names. `openmw-components` links `options` and `shaders`, whose choices the settings
-# store, so neither they nor `common` link it.
+# in its own `CMakeLists.txt` (`cmake/Libraries.cmake`). No graphics API is on these libraries' include path; the Vulkan
+# backend is its own, `components/rtxvulkan`. `shaders/` holds what C++ and GLSL share, headers alone, over
+# OpenSceneGraph's headers for the vector types `shaders/hosttypes.h` names.
 
 # What the ray tracer would otherwise compute at every start from no content, made by the build and compiled in: a verb
 # of `openmw-rtx-build` writes the table as a source, by its maker in `tables/`, and the source goes into the layer
@@ -26,14 +25,11 @@ function(openmw_rtx_table verb table layer)
 endfunction()
 
 add_subdirectory(shaders)
-add_subdirectory(common)
-add_subdirectory(options)
-add_subdirectory(containers)
-add_subdirectory(threads)
-add_subdirectory(blockcodec)
+add_subdirectory(base)
 add_subdirectory(image)
 add_subdirectory(scene)
 add_subdirectory(frame)
+add_subdirectory(gui)
 add_subdirectory(world)
 add_subdirectory(residency)
 add_subdirectory(preprocess)

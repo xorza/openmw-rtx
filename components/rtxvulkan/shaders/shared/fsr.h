@@ -1,10 +1,10 @@
 #ifndef OPENMW_COMPONENTS_RTXVULKAN_SHADERS_SHARED_FSR_H
 #define OPENMW_COMPONENTS_RTXVULKAN_SHADERS_SHARED_FSR_H
 
-#include <components/rtx/shaders/hosttypes.h>
 #include <components/rtx/shaders/portable.h>
 #include <components/rtx/shaders/storageformat.h>
 
+#include "hosttypes.h"
 #include "upscaleinputs.h"
 
 // What the FSR 3.1.4 port's passes are handed, for both sides that have to agree. Included verbatim
@@ -33,7 +33,7 @@
 #define FSR_OUTPUT_FORMAT STORAGE_RGBA16F
 
 #ifdef RTX_HOST
-namespace Rtx::Shaders {
+namespace RtxVulkan::Shaders {
 #endif
 
 /// The SDK's main constant block, `cbFSR3UPSCALER_t`, field for field and in its order: the

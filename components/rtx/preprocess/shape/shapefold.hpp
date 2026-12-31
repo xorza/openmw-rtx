@@ -5,7 +5,7 @@
 #include <span>
 #include <vector>
 
-#include <osg/Vec3f>
+#include <glm/vec3.hpp>
 
 #include <components/rtx/scene/foldedshape.hpp>
 
@@ -44,7 +44,7 @@ public:
     /// compacting `indices` in place, and says what the shape came to. A twin is matched by
     /// exact equality of positions, because it is a copy and not a remodel. No allocation per
     /// triangle, because a cell crossing folds tens of thousands of triangles a second.
-    FoldedShape fold(std::span<const osg::Vec3f> positions, std::vector<std::uint32_t>& indices);
+    FoldedShape fold(std::span<const glm::vec3> positions, std::vector<std::uint32_t>& indices);
 
 private:
     /// **Made by a `ShapePass` and by nothing else**, so the one way to fold is the one that
@@ -56,7 +56,7 @@ private:
     /// the file happened to start the triangle does not, which is what lets two spellings of one
     /// triangle compare equal.
     struct Corners {
-        osg::Vec3f mCorner[3];
+        glm::vec3 mCorner[3];
 
         bool operator==(const Corners& other) const;
 
@@ -74,17 +74,17 @@ private:
     /// An empty table slot, and the end of a chain.
     static constexpr std::uint32_t sNoEntry = ProbeTable::sEmpty;
 
-    static Corners canonical(const osg::Vec3f& a, const osg::Vec3f& b, const osg::Vec3f& c);
+    static Corners canonical(const glm::vec3& a, const glm::vec3& b, const glm::vec3& c);
 
     /// Drops the later wall of every pocket in `indices`, compacting it in place, and says
     /// whether any went. See the class's own doc.
-    bool dropPockets(std::span<const osg::Vec3f> positions, std::vector<std::uint32_t>& indices);
+    bool dropPockets(std::span<const glm::vec3> positions, std::vector<std::uint32_t>& indices);
 
     /// Whether the rest of the shape stands over every point of triangle `t` within `reach`: the
     /// second sheet of a cloth, which a wall across from a pocket has and a wall a pipe stands
     /// before has not. Asked once a triangle and kept in `mSheathed`.
     bool sheathed(
-        std::span<const osg::Vec3f> positions,
+        std::span<const glm::vec3> positions,
         std::span<const std::uint32_t> indices,
         std::uint32_t t,
         float reach
@@ -95,7 +95,7 @@ private:
     /// after it that is no wall of a pocket and so cannot go. A later wall that might yet go
     /// covers nothing, so what a drop leans on is never dropped after it.
     bool coveredByWhatStays(
-        std::span<const osg::Vec3f> positions,
+        std::span<const glm::vec3> positions,
         std::span<const std::uint32_t> indices,
         std::uint32_t t,
         float reach

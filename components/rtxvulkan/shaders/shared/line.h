@@ -2,8 +2,9 @@
 #define OPENMW_COMPONENTS_RTXVULKAN_SHADERS_SHARED_LINE_H
 
 #include <components/rtx/shaders/camera.h>
-#include <components/rtx/shaders/hosttypes.h>
 #include <components/rtx/shaders/portable.h>
+
+#include "hosttypes.h"
 
 // The debug lines and triangles drawn over the picture: the navmesh, the pathgrid, the actors'
 // paths, the recast mesh and the collision shapes, which the game builds as `osg::Geometry` under
@@ -17,7 +18,7 @@
 // the drawers painted them in.
 
 #ifdef RTX_HOST
-namespace Rtx::Shaders {
+namespace RtxVulkan::Shaders {
 #endif
 
 /// The traced surface channel the fragment stage tests each line's depth against — the pass's

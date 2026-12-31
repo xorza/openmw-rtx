@@ -7,12 +7,12 @@
 
 #include <volk.h>
 
-#include <components/rtx/image/texturewrap.hpp>
+#include <components/pixels/texturewrap.hpp>
 #include <components/rtxvulkan/device/bringup/bindingtable.hpp>
 
 #include "owned.hpp"
 
-namespace Rtx {
+namespace RtxVulkan {
 /// The handles this renderer makes in one place and holds in many, each as its `Owned`: the
 /// type already says what it owns and when it ends, so what is left to say is how one is made.
 using Sampler = Owned<VkSampler, vkDestroySampler>;
@@ -60,15 +60,24 @@ SetLayout makeSetLayout(
 /// — repeating for what tiles, nearly everything, and clamping along whichever axis a banner's or a
 /// flame's sheet stops at.
 Sampler makeTargetSampler(Graveyard& graveyard, std::string_view name);
-Sampler makeContentSampler(Graveyard& graveyard, std::string_view name, TextureWrap wrap = TextureWrap::Repeat);
+Sampler makeContentSampler(
+    Graveyard& graveyard,
+    std::string_view name,
+    Pixels::TextureWrap wrap = Pixels::TextureWrap::Repeat
+);
 
 /// Content as `makeContentSampler` reads it, filtered anisotropically by up to `anisotropy`, or
 /// the most the device takes where that is less: for a read that states its footprint
 /// (`textureGrad`), and for no read that names a level, which the filtering moves. One or less
 /// filters isotropically, at the level of the footprint's long axis.
-Sampler makeFootprintSampler(Graveyard& graveyard, std::string_view name, TextureWrap wrap, std::uint32_t anisotropy);
+Sampler makeFootprintSampler(
+    Graveyard& graveyard,
+    std::string_view name,
+    Pixels::TextureWrap wrap,
+    std::uint32_t anisotropy
+);
 
 /// Linear over the whole chain and nothing past the edge: a field that ends in still water
 /// reads as still water beyond it.
 Sampler makeBorderSampler(Graveyard& graveyard, std::string_view name);
-} // namespace Rtx
+} // namespace RtxVulkan

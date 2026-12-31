@@ -1,9 +1,9 @@
 openmw_add_library(
     openmw-rtx-vulkan-scene
     DEPENDS
+        openmw-common-containers
         openmw-rtx-shaders
-        openmw-rtx-common
-        openmw-rtx-containers
+        openmw-rtx-base
         openmw-rtx-image
         openmw-rtx-scene
         openmw-rtx-residency
@@ -15,8 +15,13 @@ openmw_add_library(
         openmw-rtx-vulkan-device-memory
         openmw-rtx-vulkan-device-queue
     PRIVATE_DEPENDS
+        openmw-common-bytes
         openmw-rtx-vulkan-device-diagnostics
         openmw-rtx-vulkan-device
+        openmw-crash-notes
+        openmw-crashcatcher
+    LINKS
+        glm::glm
     SOURCES
         bottomlevelstore.cpp
         devicescene.cpp

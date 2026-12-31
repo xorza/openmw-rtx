@@ -185,5 +185,64 @@ class IncludesTest(unittest.TestCase):
         self.assertEqual(self.includes(text), text)
 
 
+class RenamesTest(unittest.TestCase):
+    """The table's own rows, on a tree where `misc/rng.hpp` and `misc/strings/lower.hpp` moved and `misc/fresh.hpp`
+    stayed."""
+
+    def setUp(self):
+        root = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        for name in ("components/common/random/rng.hpp", "components/common/text/lower.hpp",
+                     "components/misc/fresh.hpp"):
+            (root / name).parent.mkdir(parents=True, exist_ok=True)
+            (root / name).write_text("")
+        self.exists = Exists(root)
+
+    def renames(self, text: str, name: str = NAME) -> str:
+        return normalized(name, text, rules=["renames"], exists=self.exists)
+
+    def test_a_type_is_spelled_bare_and_the_rest_with_common(self):
+        self.assertEqual(
+            self.renames("Misc::StringUtils::CiComp a; ::Misc::NotNullPtr<int> b; Misc::StringUtils::trim(s);\n"
+                         "Misc::Rng::Generator c; using namespace ::Misc::StringUtils; Misc::float16_t d;\n"
+                         "Misc::swapEndiannessInplaceIf<Misc::IS_BIG_ENDIAN>(v);\n"),
+            "CiComp a; NotNullPtr<int> b; Common::trim(s);\n"
+            "Common::Rng::Generator c; using namespace Common; HalfFloat d;\n"
+            "Common::swapEndiannessInplaceIf<Common::IS_BIG_ENDIAN>(v);\n")
+
+    def test_what_did_not_move_stands(self):
+        for text in ("Misc::Fresh a; Compiler::Misc::sign(b); Misc::signed_(c); Other::Misc::Rng::d;\n",
+                     '// Misc::sign\nauto s = "Misc::sign";\n', "#include <components/misc/fresh.hpp>\n",
+                     "namespace Misc {\n}\n"):
+            with self.subTest(text=text):
+                self.assertEqual(self.renames(text), text)
+
+    def test_an_include_names_the_file_where_it_went(self):
+        for before, now in (("<components/misc/rng.hpp>", "random/rng.hpp"),
+                            ("<components/misc/float16.hpp>", "math/halffloat.hpp"),
+                            ('"components/misc/hash.hpp"', "hash/hashcombine.hpp"),
+                            ('"../../../components/misc/math.hpp"', "math/math.hpp")):
+            with self.subTest(before=before):
+                self.assertEqual(self.renames(f"#include {before}\n"), f"#include <components/common/{now}>\n")
+        # Of the folder it left.
+        self.assertEqual(self.renames('#include "rng.hpp"\n#include "fresh.hpp"\n', "components/misc/new.hpp"),
+                         '#include <components/common/random/rng.hpp>\n#include "fresh.hpp"\n')
+
+    def test_a_moved_file_takes_its_namespace_and_its_neighbours_along(self):
+        self.assertEqual(self.renames('#include "lower.hpp"\n#include "../fresh.hpp"\n'
+                                      "namespace Misc::StringUtils\n{\n}\n", "components/common/text/algorithm.hpp"),
+                         '#include "lower.hpp"\n#include <components/misc/fresh.hpp>\nnamespace Common\n{\n}\n')
+        self.assertEqual(self.renames("namespace Misc\n{\n}\n", "components/common/math/math.hpp"),
+                         "namespace Common\n{\n}\n")
+        # The declaration of another file's type stays in its namespace, and what the file itself holds does not.
+        self.assertEqual(self.renames("namespace VFS\n{\n    class Manager;\n    struct File;\n}\n"
+                                      "namespace VFS\n{\n    class Manager;\n    void f(Manager&);\n}\n",
+                                      "components/bsa/registerarchives.hpp"),
+                         "namespace VFS\n{\n    class Manager;\n    struct File;\n}\n"
+                         "namespace Bsa\n{\n    class Manager;\n    void f(Manager&);\n}\n")
+        # One the fork wrote there is no moved file.
+        self.assertEqual(self.renames("namespace Misc {\n}\n", "components/common/math/new.hpp"),
+                         "namespace Misc {\n}\n")
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -13,11 +13,11 @@
 #include <variant>
 #include <vector>
 
-#include <components/misc/bytebuffer.hpp>
-#include <components/misc/digestwords.hpp>
-#include <components/misc/monitor.hpp>
+#include <components/common/bytes/bytebuffer.hpp>
+#include <components/common/hash/digestwords.hpp>
 #include <components/platform/file.hpp>
 #include <components/platform/thread.hpp>
+#include <components/threads/monitor.hpp>
 
 #include "key.hpp"
 
@@ -111,7 +111,7 @@ struct Filed {
     Key mKey;
     std::uint32_t mKind = 0;
     std::uint32_t mVersion = 0;
-    Misc::ByteBuffer mPayload;
+    ByteBuffer mPayload;
 
     /// Each segment's end, rising, the last the payload's length.
     std::vector<std::uint64_t> mSegmentEnds;
@@ -139,7 +139,7 @@ private:
     Platform::File::ScopedHandle mFile;
     std::uint32_t mSegments = 0;
     std::array<std::uint64_t, sSegmentsMost> mEnds{};
-    std::array<Misc::DigestWords, sSegmentsMost> mDigests{};
+    std::array<DigestWords, sSegmentsMost> mDigests{};
 };
 
 /// What an ask names of the entry it wants, which the file's trailer must state: the store's own, whole in its
@@ -207,7 +207,7 @@ public:
 
     /// The entry `key` filed as `kind` at its own `version`, into `payload`, answering whether a whole one was
     /// there. A refused file is deleted.
-    bool read(const Key& key, std::uint32_t kind, std::uint32_t version, Misc::ByteBuffer& payload);
+    bool read(const Key& key, std::uint32_t kind, std::uint32_t version, ByteBuffer& payload);
 
     /// The entry `key` filed as `kind` at its own `version`, opened for its segments to be read alone, its payload
     /// unread: nothing where none stands, its trailer or its table does not hold, which refuses and deletes the
@@ -232,12 +232,12 @@ public:
     void write(Filed entry);
 
     /// Files `bytes` whole as the file `name` beside the entries (`getDirectory`), on the store's thread and in its
-    /// turn among the entries' writes: a file of records of them (`Rtx::StampedRecords`) lands after every entry
-    /// handed before it. Its caller never waits, as a loader on the frame's thread may be one, and its bytes are
+    /// turn among the entries' writes: a file of records of them (`ContentStore::StampedRecords`) lands after every
+    /// entry handed before it. Its caller never waits, as a loader on the frame's thread may be one, and its bytes are
     /// no part of the queue's bound: **one file of a name waits at the most**, a later one taking the place of
     /// one still in the queue (`Stats::mSuperseded`), so the queue holds a file a name however long its thread
     /// is held. A write that failed is logged and counted as an entry's is.
-    void writeBeside(std::string_view name, Misc::ByteBuffer bytes);
+    void writeBeside(std::string_view name, ByteBuffer bytes);
 
     /// Deletes the entry `key` filed as `kind`, whose payload its owner could not read, on the store's thread: a
     /// write of the entry made again in its place finds no file and writes it.
@@ -269,7 +269,7 @@ private:
 
     struct BesideTask {
         std::string mName;
-        Misc::ByteBuffer mBytes;
+        ByteBuffer mBytes;
     };
 
     struct DiscardTask {
@@ -326,7 +326,7 @@ private:
 
     /// Reads the file at `path` for the entry `asked` into `payload`, and says what came of it; refuses and
     /// deletes a file that is not whole.
-    Whole readFile(const std::filesystem::path& path, const Asked& asked, Misc::ByteBuffer& payload);
+    Whole readFile(const std::filesystem::path& path, const Asked& asked, ByteBuffer& payload);
 
     /// Deletes the file at `path`, which failed `check`, and says so once a session.
     void refuse(const std::filesystem::path& path, std::string_view check);
@@ -339,7 +339,7 @@ private:
     const Policy mPolicy;
 
     /// What the store's thread and every asking thread share, under `mMonitor`.
-    Misc::Monitor mMonitor;
+    Threads::Monitor mMonitor;
     std::deque<Task> mQueue;
     std::size_t mQueuedBytes = 0;
     std::int32_t mInFlight = 0;

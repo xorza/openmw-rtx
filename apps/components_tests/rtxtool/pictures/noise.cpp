@@ -11,10 +11,11 @@
 #include <apps/components_tests/rtx/support/refusal.hpp>
 #include <apps/rtxtool/model/benchrun.hpp>
 #include <apps/rtxtool/pictures/noise.hpp>
-#include <components/misc/worldposition.hpp>
+#include <components/measures/worldposition.hpp>
 #include <components/rtx/frame/exposurerule.hpp>
 #include <components/rtx/frame/reconstruction.hpp>
-#include <components/rtx/options/upscale.hpp>
+#include <components/rtx/frame/upscaledframe.hpp>
+#include <components/upscaling/upscaling.hpp>
 
 namespace RtxTool {
 namespace {
@@ -39,35 +40,35 @@ TEST(RtxNoiseFrameTest, anUnfilteredPictureWarmsOverTheAirsDecay) {
 /// native holds 2, at quality `2 * 921600 / 2073600` = 0.89, held to 1. A cut and a flight
 /// together are refused.
 TEST(RtxNoiseFrameTest, aStrafedBarAveragesAsManyFramesAsTheHistoryCouldHold) {
-    const auto after = [](std::uint32_t frames, Rtx::Upscale mode) {
+    const auto after = [](std::uint32_t frames, Upscaling::Upscale mode) {
         return HeldFrames{ .mAfter = frames, .mMost = sNoiseBarFrames }.under(Rtx::extentsFor(1920, 1080, mode));
     };
 
-    EXPECT_EQ(after(30, Rtx::Upscale::Off), sNoiseBarFrames);
-    EXPECT_EQ(after(30, Rtx::Upscale::Native), sNoiseBarFrames);
-    EXPECT_EQ(after(30, Rtx::Upscale::Quality), 13u);
-    EXPECT_EQ(after(30, Rtx::Upscale::UltraPerformance), 3u);
-    EXPECT_EQ(after(8, Rtx::Upscale::Native), 8u);
-    EXPECT_EQ(after(1, Rtx::Upscale::UltraPerformance), 1u);
+    EXPECT_EQ(after(30, Upscaling::Upscale::Off), sNoiseBarFrames);
+    EXPECT_EQ(after(30, Upscaling::Upscale::Native), sNoiseBarFrames);
+    EXPECT_EQ(after(30, Upscaling::Upscale::Quality), 13u);
+    EXPECT_EQ(after(30, Upscaling::Upscale::UltraPerformance), 3u);
+    EXPECT_EQ(after(8, Upscaling::Upscale::Native), 8u);
+    EXPECT_EQ(after(1, Upscaling::Upscale::UltraPerformance), 1u);
 
     const auto bar = [](std::uint32_t frames) { return HeldFrames{ .mAfter = frames, .mMost = sNoiseBarFrames }; };
     const NoiseFrame standing = noiseFrameFor(0, false).value();
     EXPECT_FALSE(standing.mWarmup.has_value());
     EXPECT_EQ(standing.mBar, bar(130));
-    EXPECT_EQ(after(130, Rtx::Upscale::Native), sNoiseBarFrames);
-    EXPECT_EQ(after(130, Rtx::Upscale::UltraPerformance), 14u);
+    EXPECT_EQ(after(130, Upscaling::Upscale::Native), sNoiseBarFrames);
+    EXPECT_EQ(after(130, Upscaling::Upscale::UltraPerformance), 14u);
     const NoiseFrame flown = noiseFrameFor(0, true).value();
     EXPECT_FALSE(flown.mWarmup.has_value());
     EXPECT_EQ(flown.mBar, bar(30));
     const NoiseFrame first = noiseFrameFor(1, false).value();
     EXPECT_EQ(first.mWarmup, 0u);
     EXPECT_EQ(first.mBar, bar(2));
-    EXPECT_EQ(after(2, Rtx::Upscale::Native), 2u);
-    EXPECT_EQ(after(2, Rtx::Upscale::Quality), 1u);
+    EXPECT_EQ(after(2, Upscaling::Upscale::Native), 2u);
+    EXPECT_EQ(after(2, Upscaling::Upscale::Quality), 1u);
     const NoiseFrame fourth = noiseFrameFor(4, false).value();
     EXPECT_EQ(fourth.mWarmup, 3u);
     EXPECT_EQ(fourth.mBar, bar(5));
-    EXPECT_EQ(after(5, Rtx::Upscale::Native), 5u);
+    EXPECT_EQ(after(5, Upscaling::Upscale::Native), 5u);
     EXPECT_FALSE(noiseFrameFor(2, true).isOk());
 }
 
@@ -75,8 +76,8 @@ TEST(RtxNoiseFrameTest, aStrafedBarAveragesAsManyFramesAsTheHistoryCouldHold) {
 Stop pier() {
     return Stop{ .mPlace = { .mName = "pier",
                      .mStand = { .mCell = CellAddress("Seyda Neen"),
-                         .mEye = Misc::WorldPosition(0, 0, 0),
-                         .mLook = Misc::WorldPosition(0, 100, 0) } } };
+                         .mEye = Measures::WorldPosition(0, 0, 0),
+                         .mLook = Measures::WorldPosition(0, 100, 0) } } };
 }
 
 NoiseAsk askAt(const std::span<const Stop> places) {
@@ -121,7 +122,7 @@ TEST(RtxNoisePlanTest, aPlaceStandingIsFivePicturesEachDrawnApart) {
     EXPECT_EQ(truth.mSchedule.mSpec.mRun, BenchSpan::frames(256u));
     EXPECT_EQ(truth.mSchedule.mSpec.mWarm, BenchSpan::frames(128u));
     EXPECT_EQ(truth.mSchedule.mSampleOffset, 0u);
-    EXPECT_EQ(truth.mSchedule.mUpscale, Rtx::Upscale::Off);
+    EXPECT_EQ(truth.mSchedule.mUpscale, Upscaling::Upscale::Off);
     EXPECT_FALSE(truth.mSchedule.mExposure.has_value()) << "the reference ends on the exposure the rest hold";
     ASSERT_TRUE(truth.mSchedule.mReconstruction.has_value());
     EXPECT_FALSE(truth.mSchedule.mReconstruction->mDenoise);

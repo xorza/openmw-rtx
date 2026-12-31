@@ -39,7 +39,7 @@ void ViewQueue::leaveScene() {
     mRegister.getSchedule().leaveScene();
 }
 
-TracedView* ViewQueue::findWorldView(const osg::Vec2f& over) const {
+TracedView* ViewQueue::findWorldView(const glm::vec2& over) const {
     const std::span<TracedView* const> views = mRegister.getViews();
     const auto found = std::ranges::find_if(views, [&](const TracedView* view) { return view->coversFromAbove(over); });
     return found != views.end() ? *found : nullptr;

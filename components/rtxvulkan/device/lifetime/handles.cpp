@@ -6,7 +6,7 @@
 #include <components/rtxvulkan/device/bringup/logicaldevice.hpp>
 #include <components/rtxvulkan/device/bringup/physicaldevice.hpp>
 
-namespace Rtx {
+namespace RtxVulkan {
 Semaphore makeSemaphore(Graveyard& graveyard) {
     const VkSemaphoreCreateInfo create{
         .sType = VK_STRUCTURE_TYPE_SEMAPHORE_CREATE_INFO, .pNext = nullptr, .flags = 0
@@ -76,11 +76,11 @@ VkSamplerCreateInfo describeLinear(
 }
 
 /// Addressed as the file said: `makeContentSampler`'s shape.
-VkSamplerCreateInfo describeContent(const TextureWrap wrap) {
+VkSamplerCreateInfo describeContent(const Pixels::TextureWrap wrap) {
     return describeLinear(
         VK_SAMPLER_MIPMAP_MODE_LINEAR,
-        clampsS(wrap) ? VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE : VK_SAMPLER_ADDRESS_MODE_REPEAT,
-        clampsT(wrap) ? VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE : VK_SAMPLER_ADDRESS_MODE_REPEAT,
+        Pixels::clampsS(wrap) ? VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE : VK_SAMPLER_ADDRESS_MODE_REPEAT,
+        Pixels::clampsT(wrap) ? VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE : VK_SAMPLER_ADDRESS_MODE_REPEAT,
         VK_SAMPLER_ADDRESS_MODE_REPEAT
     );
 }
@@ -97,14 +97,14 @@ Sampler makeTargetSampler(Graveyard& graveyard, std::string_view name) {
     );
 }
 
-Sampler makeContentSampler(Graveyard& graveyard, std::string_view name, const TextureWrap wrap) {
+Sampler makeContentSampler(Graveyard& graveyard, std::string_view name, const Pixels::TextureWrap wrap) {
     return createSampler(graveyard, describeContent(wrap), name);
 }
 
 Sampler makeFootprintSampler(
     Graveyard& graveyard,
     std::string_view name,
-    const TextureWrap wrap,
+    const Pixels::TextureWrap wrap,
     const std::uint32_t anisotropy
 ) {
     const float most
@@ -127,4 +127,4 @@ Sampler makeBorderSampler(Graveyard& graveyard, std::string_view name) {
         name
     );
 }
-} // namespace Rtx
+} // namespace RtxVulkan

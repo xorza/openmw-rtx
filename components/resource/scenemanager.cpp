@@ -57,16 +57,14 @@
 #include <osgParticle/ParticleSystem>
 #include <osgUtil/IncrementalCompileOperation>
 
-#include <components/crashcatcher/crashnote.hpp>
+#include <components/common/containers/algorithm.hpp>
+#include <components/common/text/algorithm.hpp>
+#include <components/common/text/conversion.hpp>
+#include <components/crashcatcher/notes/crashnote.hpp>
 #include <components/debug/debuglog.hpp>
 #include <components/files/conversion.hpp>
 #include <components/files/memorystream.hpp>
-#include <components/misc/algorithm.hpp>
-#include <components/misc/osguservalues.hpp>
-#include <components/misc/pathhelpers.hpp>
-#include <components/misc/resourcehelpers.hpp>
-#include <components/misc/strings/algorithm.hpp>
-#include <components/misc/strings/conversion.hpp>
+#include <components/files/pathhelpers.hpp>
 #include <components/nif/niffile.hpp>
 #include <components/nifosg/controller.hpp>
 #include <components/nifosg/nifloader.hpp>
@@ -76,6 +74,7 @@
 #include <components/sceneutil/material.hpp>
 #include <components/sceneutil/nodecallback.hpp>
 #include <components/sceneutil/optimizer.hpp>
+#include <components/sceneutil/osguservalues.hpp>
 #include <components/sceneutil/riggeometryosgaextension.hpp>
 #include <components/sceneutil/serialize.hpp>
 #include <components/sceneutil/templateref.hpp>
@@ -95,6 +94,7 @@
 #include "imagemanager.hpp"
 #include "niffilemanager.hpp"
 #include "objectcache.hpp"
+#include "resourcehelpers.hpp"
 #include "resourcemanager.hpp"
 #include "sptfilemanager.hpp"
 
@@ -371,7 +371,7 @@ public:
                     if (descriptionParts.at(0) == "alphatest") {
                         osg::AlphaFunc::ComparisonFunction mode = getTestMode(descriptionParts.at(1));
                         osg::ref_ptr<osg::AlphaFunc> alphaFunc(
-                            new osg::AlphaFunc(mode, Misc::StringUtils::toNumeric<float>(descriptionParts.at(2), 0.0f))
+                            new osg::AlphaFunc(mode, Common::toNumeric<float>(descriptionParts.at(2), 0.0f))
                         );
                         node.getStateSet()->setAttributeAndModes(alphaFunc, osg::StateAttribute::ON);
                     }
@@ -446,14 +446,12 @@ private:
 
         if (autoNormalMaps) {
             bool normalHeight = false;
-            std::optional<VFS::Path::Normalized> mapPath = Misc::ResourceHelpers::getAutoMapName(
-                diffuseMapPath, vfs, NifOsg::Loader::getNormalHeightMapPattern()
-            );
+            std::optional<VFS::Path::Normalized> mapPath
+                = Resource::getAutoMapName(diffuseMapPath, vfs, NifOsg::Loader::getNormalHeightMapPattern());
             if (mapPath) {
                 normalHeight = true;
             } else {
-                mapPath
-                    = Misc::ResourceHelpers::getAutoMapName(diffuseMapPath, vfs, NifOsg::Loader::getNormalMapPattern());
+                mapPath = Resource::getAutoMapName(diffuseMapPath, vfs, NifOsg::Loader::getNormalMapPattern());
             }
             if (mapPath && !hasNamesakeTexture(stateset, *mapPath)) {
                 addTexture(stateset, *diffuseMap, *mapPath, normalHeight ? "normalHeightMap" : "normalMap");
@@ -461,7 +459,7 @@ private:
         }
         if (autoSpecularMaps) {
             if (const auto specularMap
-                = Misc::ResourceHelpers::getAutoMapName(diffuseMapPath, vfs, NifOsg::Loader::getSpecularMapPattern())) {
+                = Resource::getAutoMapName(diffuseMapPath, vfs, NifOsg::Loader::getSpecularMapPattern())) {
                 addTexture(stateset, *diffuseMap, *specularMap, "specularMap");
             }
         }
@@ -517,14 +515,14 @@ public:
     }
 
 private:
-    inline void renameNode(osg::Node& node) { node.setName(Misc::StringUtils::underscoresToSpaces(node.getName())); }
+    inline void renameNode(osg::Node& node) { node.setName(Common::underscoresToSpaces(node.getName())); }
 
     void renameUpdateCallbacks(osg::MatrixTransform& node) {
         osg::Callback* cb = node.getUpdateCallback();
         while (cb) {
             auto* animCb = dynamic_cast<osgAnimation::AnimationUpdateCallback<osg::NodeCallback>*>(cb);
             if (animCb) {
-                std::string newAnimCbName = Misc::StringUtils::underscoresToSpaces(animCb->getName());
+                std::string newAnimCbName = Common::underscoresToSpaces(animCb->getName());
                 animCb->setName(newAnimCbName);
             }
             cb = cb->getNestedCallback();
@@ -539,7 +537,7 @@ private:
 
         std::vector<std::pair<std::string, std::string>> renameList;
         for (const auto& [oldBoneName, _] : *vertexInfluenceMap) {
-            const std::string newBoneName = Misc::StringUtils::underscoresToSpaces(oldBoneName);
+            const std::string newBoneName = Common::underscoresToSpaces(oldBoneName);
             if (newBoneName != oldBoneName) {
                 renameList.emplace_back(oldBoneName, newBoneName);
             }
@@ -558,7 +556,7 @@ private:
             if (animation) {
                 const osgAnimation::ChannelList& channels = animation->getChannels();
                 for (osgAnimation::Channel* channel : channels) {
-                    channel->setTargetName(Misc::StringUtils::underscoresToSpaces(channel->getTargetName()));
+                    channel->setTargetName(Common::underscoresToSpaces(channel->getTargetName()));
                 }
             }
         }
@@ -718,7 +716,7 @@ osg::ref_ptr<osg::Node> loadNonNif(
     std::istream& model,
     Resource::ImageManager* imageManager
 ) {
-    const std::string_view ext = Misc::getFileExtension(normalizedFilename.value());
+    const std::string_view ext = Files::getFileExtension(normalizedFilename.value());
     const bool isColladaFile = ext == "dae";
     osgDB::ReaderWriter* reader = osgDB::Registry::instance()->getReaderWriterForExtension(std::string(ext));
     if (!reader) {
@@ -908,7 +906,7 @@ std::vector<std::string> makeSortedReservedNames() {
         result.push_back(std::move(prefixedName));
     }
 
-    std::ranges::sort(result, Misc::StringUtils::ciLess);
+    std::ranges::sort(result, Common::ciLess);
 
     return result;
 }
@@ -922,7 +920,7 @@ osg::ref_ptr<osg::Node> load(
     Resource::SptFileManager* sptFileManager,
     std::uint32_t& nifVersion
 ) {
-    const std::string_view ext = Misc::getFileExtension(normalizedFilename.value());
+    const std::string_view ext = Files::getFileExtension(normalizedFilename.value());
     if (ext == "nif") {
         const Nif::NIFFilePtr file = nifFileManager->get(normalizedFilename);
         nifVersion = file->mVersion;
@@ -943,7 +941,7 @@ public:
 
         static const std::vector<std::string> reservedNames = makeSortedReservedNames();
 
-        const auto it = Misc::partialBinarySearch(reservedNames.begin(), reservedNames.end(), name);
+        const auto it = Common::partialBinarySearch(reservedNames.begin(), reservedNames.end(), name);
         return it != reservedNames.end();
     }
 
@@ -1152,7 +1150,7 @@ osg::ref_ptr<osg::Node> SceneManager::loadTemplate(VFS::Path::NormalizedView pat
 
     // **The file it was read from, on its root**, which marks the root as a model's and names the model to what
     // reads the scene.
-    loaded->setUserValue(Misc::OsgUserValues::sFilePath, std::string(path.value()));
+    loaded->setUserValue(SceneUtil::OsgUserValues::sFilePath, std::string(path.value()));
     if (mModelDeriver != nullptr) {
         mModelDeriver->derive(*loaded);
     }

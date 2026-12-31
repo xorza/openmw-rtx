@@ -12,7 +12,7 @@
 #include "memory.hpp"
 #include "referencealignment.hpp"
 
-namespace Rtx {
+namespace RtxVulkan {
 namespace {
 /// The memory each kind is made in.
 VkMemoryPropertyFlags propertiesOf(const BufferKind kind) {
@@ -313,4 +313,4 @@ void Buffer::updateInline(
 
     transition(commands, Use::sBufferClearWrite, readers);
 }
-} // namespace Rtx
+} // namespace RtxVulkan

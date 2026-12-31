@@ -16,6 +16,8 @@
 #include <apps/openmw/mwworld/player.hpp>
 #include <apps/openmw/mwworld/scene.hpp>
 #include <apps/openmw/mwworld/worldmodel.hpp>
+#include <components/common/math/mathutil.hpp>
+#include <components/convert/convert.hpp>
 #include <components/esm3/loadfact.hpp>
 #include <components/esm3/loadglob.hpp>
 #include <components/esm3/loadnpc.hpp>
@@ -23,8 +25,6 @@
 #include <components/lua/shapes/box.hpp>
 #include <components/lua/util.hpp>
 #include <components/lua/utilpackage.hpp>
-#include <components/misc/convert.hpp>
-#include <components/misc/mathutil.hpp>
 
 #include "luaevents.hpp"
 #include "luamanagerimp.hpp"
@@ -90,7 +90,7 @@ void teleportPlayer(MWWorld::CellStore* destCell, const osg::Vec3f& pos, const o
     bool differentCell = ptr.getCell() != destCell;
     world->changeToCell(destCell->getCell()->getId(), toPos(pos, rot), false, differentCell);
     MWWorld::Ptr newPtr = world->getPlayerPtr();
-    world->moveObject(newPtr, Misc::WorldPosition(pos));
+    world->moveObject(newPtr, Measures::WorldPosition(Convert::toGlm(pos)));
     world->rotateObject(newPtr, rot);
     if (placeOnGround) {
         world->adjustPosition(newPtr, true);
@@ -126,7 +126,7 @@ void teleportNotPlayer(
         }
         world->addContainerScripts(newPtr, newPtr.getCell());
     } else {
-        newPtr = world->moveObject(ptr, destCell, Misc::WorldPosition(pos));
+        newPtr = world->moveObject(ptr, destCell, Measures::WorldPosition(Convert::toGlm(pos)));
         if (srcCell == destCell) {
             ESM::RefId script = cls.getScript(newPtr);
             if (!script.empty()) {
@@ -174,17 +174,17 @@ void registerObjectList(const std::string& prefix, const Context& context) {
 osg::Vec3f toEulerRotation(const sol::object& transform, bool isActor) {
     if (transform.is<LuaUtil::TransformQ>()) {
         const glm::quat& q = transform.as<LuaUtil::TransformQ>().mQ;
-        return Misc::Convert::toOsg(isActor ? Misc::toEulerAnglesXZ(q) : Misc::toEulerAnglesZYX(q));
+        return Convert::toOsg(isActor ? Common::toEulerAnglesXZ(q) : Common::toEulerAnglesZYX(q));
     }
     const glm::mat4& m = LuaUtil::cast<LuaUtil::TransformM>(transform).mM;
-    return Misc::Convert::toOsg(isActor ? Misc::toEulerAnglesXZ(m) : Misc::toEulerAnglesZYX(m));
+    return Convert::toOsg(isActor ? Common::toEulerAnglesXZ(m) : Common::toEulerAnglesZYX(m));
 }
 
 osg::Quat toQuat(const ESM::Position& pos, bool isActor) {
     if (isActor) {
         return osg::Quat(pos.rot[0], osg::Vec3(-1, 0, 0)) * osg::Quat(pos.rot[2], osg::Vec3(0, 0, -1));
     }
-    return Misc::Convert::makeOsgQuat(pos.rot);
+    return Convert::makeOsgQuat(pos.rot);
 }
 
 template <class ObjectT>
@@ -279,7 +279,7 @@ void addBasicBindings(sol::usertype<ObjectT>& objectT, const Context& context) {
         if (contentFileIndex < 0 || std::cmp_greater_equal(contentFileIndex, contentList.size())) {
             return sol::nullopt;
         }
-        return Misc::StringUtils::lowerCase(contentList[static_cast<std::size_t>(contentFileIndex)]);
+        return Common::lowerCase(contentList[static_cast<std::size_t>(contentFileIndex)]);
     });
     objectT["isValid"] = [](const ObjectT& o) { return !o.ptrOrEmpty().isEmpty(); };
     objectT["recordId"] = sol::readonly_property([](const ObjectT& o) -> std::string {
@@ -320,12 +320,12 @@ void addBasicBindings(sol::usertype<ObjectT>& objectT, const Context& context) {
         return sol::nullopt;
     });
     objectT["position"] = sol::readonly_property([](const ObjectT& o) -> glm::vec3 {
-        return Misc::Convert::toGlm(o.ptr().getRefData().getPosition().asVec3());
+        return Convert::toGlm(o.ptr().getRefData().getPosition().asVec3());
     });
     objectT["scale"]
         = sol::readonly_property([](const ObjectT& o) -> float { return o.ptr().getCellRef().getScale(); });
     objectT["rotation"] = sol::readonly_property([](const ObjectT& o) -> LuaUtil::TransformQ {
-        return { Misc::Convert::toGlm(toQuat(o.ptr().getRefData().getPosition(), o.ptr().getClass().isActor())) };
+        return { Convert::toGlm(toQuat(o.ptr().getRefData().getPosition(), o.ptr().getClass().isActor())) };
     });
     objectT["startingCell"] = sol::readonly_property([](const ObjectT& o) -> sol::optional<Cell<ObjectT>> {
         const MWWorld::Ptr& ptr = o.ptr();
@@ -336,16 +336,16 @@ void addBasicBindings(sol::usertype<ObjectT>& objectT, const Context& context) {
         return sol::nullopt;
     });
     objectT["startingPosition"] = sol::readonly_property([](const ObjectT& o) -> glm::vec3 {
-        return Misc::Convert::toGlm(o.ptr().getCellRef().getPosition().asVec3());
+        return Convert::toGlm(o.ptr().getCellRef().getPosition().asVec3());
     });
     objectT["startingRotation"] = sol::readonly_property([](const ObjectT& o) -> LuaUtil::TransformQ {
-        return { Misc::Convert::toGlm(toQuat(o.ptr().getCellRef().getPosition(), o.ptr().getClass().isActor())) };
+        return { Convert::toGlm(toQuat(o.ptr().getCellRef().getPosition(), o.ptr().getClass().isActor())) };
     });
     objectT["getBoundingBox"] = [](const ObjectT& o) {
         MWRender::RenderingManager* renderingManager = MWBase::Environment::get().getWorld()->getRenderingManager();
         osg::BoundingBox bb = renderingManager->getCullSafeBoundingBox(o.ptr());
-        const glm::vec3 center = Misc::Convert::toGlm(bb.center());
-        const glm::vec3 halfSize = Misc::Convert::toGlm(bb._max) - center;
+        const glm::vec3 center = Convert::toGlm(bb.center());
+        const glm::vec3 halfSize = Convert::toGlm(bb._max) - center;
         return LuaUtil::Box{ center, halfSize };
     };
 
@@ -551,7 +551,7 @@ void addBasicBindings(sol::usertype<ObjectT>& objectT, const Context& context) {
                                   const GObject& object, const sol::object& cellOrName, const glm::vec3& posIn,
                                   const sol::object& options
                               ) {
-            const osg::Vec3f pos = Misc::Convert::toOsg(posIn);
+            const osg::Vec3f pos = Convert::toOsg(posIn);
             MWWorld::CellStore* cell = findCell(cellOrName, pos);
             MWWorld::Ptr ptr = object.ptr();
             std::int32_t count = ptr.getCellRef().getCount();

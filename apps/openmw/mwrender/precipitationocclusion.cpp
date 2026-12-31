@@ -6,7 +6,7 @@
 #include <osgUtil/CullVisitor>
 
 #include <apps/openmw/mwbase/environment.hpp>
-#include <components/misc/constants.hpp>
+#include <components/measures/constants.hpp>
 #include <components/resource/resourcesystem.hpp>
 #include <components/resource/scenemanager.hpp>
 #include <components/sceneutil/depth.hpp>

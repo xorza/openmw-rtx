@@ -5,7 +5,7 @@
 
 #include <components/rtxvulkan/device/diagnostics/markerring.hpp>
 
-namespace Rtx {
+namespace RtxVulkan {
 namespace {
 /// **A marker names the checkpoint it was handed out for, for as long as the ring keeps it.**
 /// The numbers count from one; nought is a word nothing wrote. The 256th number after a
@@ -59,4 +59,4 @@ TEST(RtxMarkerRingTest, aMarkerNamesWhatItWasSetForAfterItsSetterReusedItsStorag
     EXPECT_EQ(*ring.find(second), (Checkpoint{ "trace", sPictureCheckpoint | 8 }));
 }
 } // namespace
-} // namespace Rtx
+} // namespace RtxVulkan

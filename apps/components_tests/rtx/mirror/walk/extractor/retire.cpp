@@ -4,23 +4,24 @@
 
 #include <gtest/gtest.h>
 
+#include <glm/mat4x4.hpp>
+#include <glm/vec3.hpp>
+#include <glm/vec4.hpp>
 #include <osg/Array>
 #include <osg/Geometry>
 #include <osg/Group>
 #include <osg/Matrix>
 #include <osg/MatrixTransform>
-#include <osg/Matrixd>
 #include <osg/Node>
 #include <osg/StateSet>
-#include <osg/Vec3f>
-#include <osg/Vec4f>
 #include <osg/observer_ptr>
 #include <osg/ref_ptr>
 
 #include <apps/components_tests/rtx/support/geometry.hpp>
 #include <apps/components_tests/rtx/support/graph.hpp>
 #include <apps/components_tests/rtx/support/sceneholds.hpp>
-#include <components/rtx/common/index.hpp>
+#include <components/common/containers/rowindex.hpp>
+#include <components/rtx/base/index.hpp>
 #include <components/rtx/mirror/reading/extractionstats.hpp>
 #include <components/rtx/mirror/walk/sceneextractor.hpp>
 #include <components/rtx/scene/deformertable.hpp>
@@ -87,7 +88,7 @@ TEST_F(RtxSceneExtractorTest, aDrawableTheGraphLetGoKeepsItsAddressUntilTheSweep
 
     // Two slots, and the new one carries its own vertices rather than the retired one's.
     ASSERT_EQ(mScene.meshes().getRows().size(), 2u);
-    EXPECT_EQ(mScene.meshes().getArrival(MeshIndex(1)).mPositions[0].z(), 5.0f);
+    EXPECT_EQ(mScene.meshes().getArrival(MeshIndex(1)).mPositions[0].z, 5.0f);
 
     // **And the sweep is what lets go**, into the extractor's sink and not on the frame thread: the drawable
     // outlives its entry by the sink's one reference, until the owner hands the sink to whatever releases the
@@ -137,9 +138,9 @@ TEST_F(RtxSceneExtractorTest, aNodeRebuiltInItsPlaceIsThePlacementItReplaces) {
     EXPECT_EQ(again.mRestood, 0u);
     ASSERT_EQ(mScene.placements().getRows().size(), 1u);
     ASSERT_EQ(mScene.placements().getMoved().size(), 1u);
-    EXPECT_EQ(placedAt(mScene, PlacementIndex(0)), osg::Vec3f(2.0f, 0.0f, 0.0f));
+    EXPECT_EQ(placedAt(mScene, PlacementIndex(0)), glm::vec3(2.0f, 0.0f, 0.0f));
     EXPECT_EQ(
-        mScene.placements().getRows()[PlacementIndex(0)].mPrevious.getTrans(), Misc::WorldPosition(1.0, 0.0, 0.0)
+        mScene.placements().getRows()[PlacementIndex(0)].mPrevious.getTrans(), Measures::WorldPosition(1.0, 0.0, 0.0)
     );
 
     EXPECT_TRUE(mExtractor.retire().empty()) << "nothing went: the placement was carried";
@@ -164,7 +165,7 @@ TEST_F(RtxSceneExtractorTest, aStampedNodeKeepsItsPlacementWhenTheSiblingBeforeI
 
     walk(*root);
     ASSERT_EQ(mScene.placements().getRows().size(), 2u);
-    ASSERT_EQ(placedAt(mScene, PlacementIndex(1)), osg::Vec3f(5.0f, 0.0f, 0.0f));
+    ASSERT_EQ(placedAt(mScene, PlacementIndex(1)), glm::vec3(5.0f, 0.0f, 0.0f));
     ASSERT_TRUE(mExtractor.retire().empty());
     mScene.placements().advance();
 
@@ -178,8 +179,8 @@ TEST_F(RtxSceneExtractorTest, aStampedNodeKeepsItsPlacementWhenTheSiblingBeforeI
         other.setStampDepth(1);
         osg::ref_ptr<osg::Group> swapped = new osg::Group;
         swapped->addChild(second);
-        other.extract(*swapped, osg::Matrixd::identity(), 0, WalkTold{ .mFrame = 0 });
-        ASSERT_EQ(placedAt(otherScene, PlacementIndex(0)), osg::Vec3f(5.0f, 0.0f, 0.0f));
+        other.extract(*swapped, glm::dmat4(1.0), 0, WalkTold{ .mFrame = 0 });
+        ASSERT_EQ(placedAt(otherScene, PlacementIndex(0)), glm::vec3(5.0f, 0.0f, 0.0f));
         EXPECT_EQ(otherScene.placements().getRows()[PlacementIndex(0)].mInstance.mKey, secondKey);
     }
 
@@ -224,7 +225,7 @@ TEST_F(RtxSceneExtractorTest, aStampBelowTheStatedDepthIsNotRead) {
 
     ASSERT_EQ(mScene.placements().getMoved().size(), 1u);
     EXPECT_EQ(mScene.placements().getMoved()[0], PlacementIndex(0));
-    EXPECT_EQ(placedAt(mScene, PlacementIndex(0)), osg::Vec3f(5.0f, 0.0f, 0.0f));
+    EXPECT_EQ(placedAt(mScene, PlacementIndex(0)), glm::vec3(5.0f, 0.0f, 0.0f));
 }
 
 /// **And an unstamped node is known by its place, so a sibling that shifts into another's place takes over
@@ -254,9 +255,9 @@ TEST_F(RtxSceneExtractorTest, anUnstampedNodeIsKnownByItsPlaceAmongItsSiblings) 
     EXPECT_EQ(again.mRestood, 0u);
     ASSERT_EQ(mScene.placements().getMoved().size(), 1u);
     EXPECT_EQ(mScene.placements().getMoved()[0], PlacementIndex(0));
-    EXPECT_EQ(placedAt(mScene, PlacementIndex(0)), osg::Vec3f(5.0f, 0.0f, 0.0f));
+    EXPECT_EQ(placedAt(mScene, PlacementIndex(0)), glm::vec3(5.0f, 0.0f, 0.0f));
     EXPECT_EQ(
-        mScene.placements().getRows()[PlacementIndex(0)].mPrevious.getTrans(), Misc::WorldPosition(1.0, 0.0, 0.0)
+        mScene.placements().getRows()[PlacementIndex(0)].mPrevious.getTrans(), Measures::WorldPosition(1.0, 0.0, 0.0)
     );
 
     mExtractor.retire();
@@ -273,8 +274,8 @@ public:
         , mHolds(scene) {}
 
     void stand() {
-        const std::array<osg::Vec3f, 3> corners{ osg::Vec3f(0.0f, 0.0f, 0.0f), osg::Vec3f(1.0f, 0.0f, 0.0f),
-            osg::Vec3f(0.0f, 1.0f, 0.0f) };
+        const std::array<glm::vec3, 3> corners{ glm::vec3(0.0f, 0.0f, 0.0f), glm::vec3(1.0f, 0.0f, 0.0f),
+            glm::vec3(0.0f, 1.0f, 0.0f) };
         const std::array<std::uint32_t, 3> triangle{ 0, 1, 2 };
 
         mMaterial = mScene.addMaterial(Material{ .mKind = MaterialKind::Terrain });
@@ -310,14 +311,14 @@ TEST_F(RtxSceneExtractorTest, aRowAHoldKeepsIsKeptWhileHeldAndReleasedWhenLetGo)
     ASSERT_EQ(mScene.meshes().getLiveCount(), 1u);
 
     osg::ref_ptr<osg::Group> nothing = new osg::Group;
-    mExtractor.extract(*nothing, osg::Matrixd::identity(), 0, WalkTold{ .mFrame = 1 });
+    mExtractor.extract(*nothing, glm::dmat4(1.0), 0, WalkTold{ .mFrame = 1 });
 
     EXPECT_TRUE(mExtractor.retire().empty()) << "a held row is a survivor";
     EXPECT_EQ(mScene.meshes().getLiveCount(), 1u);
 
     // A second walk with nothing else in it: every map stands whole, and the row still
     // stands.
-    mExtractor.extract(*nothing, osg::Matrixd::identity(), 0, WalkTold{ .mFrame = 2 });
+    mExtractor.extract(*nothing, glm::dmat4(1.0), 0, WalkTold{ .mFrame = 2 });
     EXPECT_TRUE(mExtractor.retire().empty());
     EXPECT_EQ(mScene.meshes().getLiveCount(), 1u);
 
@@ -325,7 +326,7 @@ TEST_F(RtxSceneExtractorTest, aRowAHoldKeepsIsKeptWhileHeldAndReleasedWhenLetGo)
     // after the next walk, whose maps stand whole, counts what went since the last.
     rows.letGo();
     EXPECT_EQ(mScene.meshes().getLiveCount(), 0u) << "the last hold given back is where a row goes";
-    mExtractor.extract(*nothing, osg::Matrixd::identity(), 0, WalkTold{ .mFrame = 3 });
+    mExtractor.extract(*nothing, glm::dmat4(1.0), 0, WalkTold{ .mFrame = 3 });
 
     const Retirement went = mExtractor.retire();
     EXPECT_EQ(went.mMeshes, 1u);
@@ -401,7 +402,7 @@ TEST_F(RtxSceneExtractorTest, aSweepDropsWhatTheWalkNoLongerFindsAndCarriesTheRe
     // leave without renumbering every mesh in the world.
     ASSERT_EQ(mScene.meshes().getRows().size(), 3u);
     EXPECT_EQ(mScene.meshes().getRows()[MeshIndex(1)].mVertices.mCount, 0u) << "the middle slot should be free";
-    EXPECT_EQ(mScene.meshes().getArrival(MeshIndex(2)).mPositions[0].z(), 7.0f) << "a survivor moved";
+    EXPECT_EQ(mScene.meshes().getArrival(MeshIndex(2)).mPositions[0].z, 7.0f) << "a survivor moved";
 
     mScene.clearPlacement();
     const ExtractionStats after = walk(*less);
@@ -476,7 +477,7 @@ TEST_F(RtxSceneExtractorTest, aCellTakenOffTheRootTakesItsActorsAndLeavesItsNeig
     // `RtxRenderer::renderFrame`'s own order, because what this guards against lives
     // between one frame and the next: clear, walk the world, close the frame, sweep.
     mScene.clearPlacement();
-    const ExtractionStats arrived = mExtractor.extract(*root, osg::Matrixd::identity(), 0, WalkTold{ .mFrame = 1 });
+    const ExtractionStats arrived = mExtractor.extract(*root, glm::dmat4(1.0), 0, WalkTold{ .mFrame = 1 });
     mScene.placements().advance();
     ASSERT_TRUE(mExtractor.retire().empty()) << "the walk that found them is the epoch they survive";
 
@@ -494,7 +495,7 @@ TEST_F(RtxSceneExtractorTest, aCellTakenOffTheRootTakesItsActorsAndLeavesItsNeig
     stays.update(2);
 
     mScene.clearPlacement();
-    const ExtractionStats after = mExtractor.extract(*root, osg::Matrixd::identity(), 0, WalkTold{ .mFrame = 2 });
+    const ExtractionStats after = mExtractor.extract(*root, glm::dmat4(1.0), 0, WalkTold{ .mFrame = 2 });
     mScene.placements().advance();
     const Retirement went = mExtractor.retire();
 
@@ -509,7 +510,7 @@ TEST_F(RtxSceneExtractorTest, aCellTakenOffTheRootTakesItsActorsAndLeavesItsNeig
     MeshIndex standing = sNoRow;
     mScene.placements().forEachPlaced([&](PlacementIndex, const PlacementRow& row) { standing = row.mInstance.mMesh; });
     ASSERT_NE(standing, sNoRow);
-    EXPECT_EQ(boneAt(mScene.getMeshPose(standing), 0).mRows[2], osg::Vec4f(0.0f, 0.0f, 1.0f, 11.0f))
+    EXPECT_EQ(boneAt(mScene.getMeshPose(standing), 0).mRows[2], glm::vec4(0.0f, 0.0f, 1.0f, 11.0f))
         << "the sweep kept the actor from the cell that unloaded";
     EXPECT_EQ(mScene.deformers().getRows().size(), 2u) << "a rig is a slot and keeps its index";
     EXPECT_EQ(mScene.deformers().getHolds(mScene.meshes().getRows()[standing].mDeformed.value().mDeformer), 1u)
@@ -534,7 +535,7 @@ TEST_F(RtxSceneExtractorTest, aSlotAbandonedInsideAWalkIsFreedByTheSameFrameThat
 
     actor.update(1);
     mScene.clearPlacement();
-    const ExtractionStats arrived = mExtractor.extract(*root, osg::Matrixd::identity(), 0, WalkTold{ .mFrame = 1 });
+    const ExtractionStats arrived = mExtractor.extract(*root, glm::dmat4(1.0), 0, WalkTold{ .mFrame = 1 });
     mScene.placements().advance();
     ASSERT_TRUE(mExtractor.retire().empty()) << "the walk that found them is the epoch they survive";
 
@@ -549,12 +550,12 @@ TEST_F(RtxSceneExtractorTest, aSlotAbandonedInsideAWalkIsFreedByTheSameFrameThat
     osg::ref_ptr<osg::Geometry> longer = new osg::Geometry;
     longer->setVertexArray(makePositions(
         {
-            osg::Vec3f(0.0f, 0.0f, 0.0f),
-            osg::Vec3f(1.0f, 0.0f, 0.0f),
-            osg::Vec3f(1.0f, 1.0f, 0.0f),
-            osg::Vec3f(0.0f, 1.0f, 0.0f),
-            osg::Vec3f(2.0f, 0.0f, 0.0f),
-            osg::Vec3f(2.0f, 1.0f, 0.0f),
+            glm::vec3(0.0f, 0.0f, 0.0f),
+            glm::vec3(1.0f, 0.0f, 0.0f),
+            glm::vec3(1.0f, 1.0f, 0.0f),
+            glm::vec3(0.0f, 1.0f, 0.0f),
+            glm::vec3(2.0f, 0.0f, 0.0f),
+            glm::vec3(2.0f, 1.0f, 0.0f),
         }
     ));
     longer->addPrimitiveSet(makeTriangles({ 0, 1, 2, 0, 2, 3, 1, 4, 5 }));
@@ -562,7 +563,7 @@ TEST_F(RtxSceneExtractorTest, aSlotAbandonedInsideAWalkIsFreedByTheSameFrameThat
 
     actor.update(2);
     mScene.clearPlacement();
-    const ExtractionStats again = mExtractor.extract(*root, osg::Matrixd::identity(), 0, WalkTold{ .mFrame = 2 });
+    const ExtractionStats again = mExtractor.extract(*root, glm::dmat4(1.0), 0, WalkTold{ .mFrame = 2 });
     mScene.placements().advance();
     const Retirement went = mExtractor.retire();
 
@@ -632,7 +633,7 @@ TEST_F(RtxSceneExtractorTest, whatStandsUnderANamedRootIsPlacedAsItsClass) {
     mExtractor.setClassMask(Rtx::InstanceClass::Effect, sEffect);
     walk(*root);
 
-    Rtx::RowVector<Rtx::InstanceRecord, Rtx::PlacementIndex> records;
+    RowVector<Rtx::InstanceRecord, Rtx::PlacementIndex> records;
     Rtx::makeInstanceRecords(mScene, records);
 
     ASSERT_EQ(records.size(), 5u);
@@ -646,7 +647,7 @@ TEST_F(RtxSceneExtractorTest, whatStandsUnderANamedRootIsPlacedAsItsClass) {
     // five times.
     Rtx::SceneDesc unnamed(identities);
     SceneExtractor silent(unnamed, mContext, sSubjectExtractorRoom, HoldTier::Shown);
-    silent.extract(*root, osg::Matrixd::identity(), 0);
+    silent.extract(*root, glm::dmat4(1.0), 0);
     Rtx::makeInstanceRecords(unnamed, records);
     ASSERT_EQ(records.size(), 5u);
     for (const Rtx::InstanceRecord& record : records) {
@@ -679,7 +680,7 @@ TEST_F(RtxSceneExtractorTest, aSweepTakesTheMaterialsNothingWearsAndTheTexturesT
     ASSERT_EQ(mScene.meshes().getRows().size(), 1u);
     EXPECT_EQ(mScene.meshes().getRows()[MeshIndex(0)].mVertices.mCount, 0u);
     EXPECT_EQ(mScene.materials().getRows().size(), 1u);
-    EXPECT_EQ(mScene.materials().getRows()[MaterialIndex(0)].mDiffuse, Rtx::sNoRow);
+    EXPECT_EQ(mScene.materials().getRows()[MaterialIndex(0)].mDiffuse, sNoRow);
 
     // **The slot stays, and that is deliberate.** It lives in a bindless array a material indexes by position,
     // so reclaiming one renumbers the rest and rebuilds the array, a fifth of a second to save a texture's
@@ -725,7 +726,7 @@ TEST_F(RtxSceneExtractorTest, aPlacementFoundUnderItsPathIsStoodAgainWhereItReso
     mScene.placements().forEachPlaced([&](PlacementIndex, const PlacementRow& row) {
         EXPECT_EQ(row.mInstance.mMaterial, MaterialIndex(1)) << "the placement stands on a material the sweep freed";
     });
-    EXPECT_EQ(mScene.materials().getRows()[MaterialIndex(0)].mDiffuse, Rtx::sNoRow) << "the stone's row was kept";
+    EXPECT_EQ(mScene.materials().getRows()[MaterialIndex(0)].mDiffuse, sNoRow) << "the stone's row was kept";
 }
 
 /// **A walked scene is handed over after its sweep and never before it.** Between the two the scene still

@@ -5,10 +5,9 @@
 #include <span>
 #include <vector>
 
+#include <glm/vec2.hpp>
+#include <glm/vec4.hpp>
 #include <osg/Array>
-#include <osg/Vec2f>
-#include <osg/Vec2i>
-#include <osg/Vec4f>
 #include <osg/ref_ptr>
 
 #include <components/esm/refid.hpp>
@@ -30,17 +29,17 @@ public:
 
     /// Reads the ground of `cell` into `into`, which has been through `reuse`. A layer's textures are named and
     /// not opened, which is the caller's.
-    void read(const osg::Vec2i& cell, PreparedGround& into);
+    void read(const glm::ivec2& cell, PreparedGround& into);
 
     /// Cell texture coordinates to a layer's diffuse texture, which tiles `tileCount` times
     /// across the cell: what `LayerTexMat` in `components/terrain/material.cpp` attaches.
-    static osg::Vec4f diffuseTransform(std::int32_t tileCount);
+    static glm::vec4 diffuseTransform(std::int32_t tileCount);
 
     /// Cell texture coordinates to a layer's blend map, for a map of `tileCount` tiles a side
     /// doubled to match the original game's: what `BlendmapTexMat` attaches, as `uv * xy + zw`.
     /// Derived, because the class that states it is private to `material.cpp`, and a test
     /// asserts the numbers so a change there is a failure here rather than a drift.
-    static osg::Vec4f maskTransform(std::int32_t tileCount);
+    static glm::vec4 maskTransform(std::int32_t tileCount);
 
 private:
     /// Copies the game's own index and corner buffers for a grid `verts` a side, so that a cell
@@ -49,7 +48,7 @@ private:
         Terrain::BufferCache& buffers,
         std::uint32_t verts,
         std::vector<std::uint32_t>& indices,
-        std::vector<osg::Vec2f>& corners
+        std::vector<glm::vec2>& corners
     );
 
     Terrain::Storage& mStorage;
@@ -63,9 +62,9 @@ private:
     /// A cell's grid, and the quad a cell with no land record stands as. Built once: every cell
     /// of one shape shares them, and a prepared cell spans them for as long as this stands.
     std::vector<std::uint32_t> mGridIndices;
-    std::vector<osg::Vec2f> mGridCorners;
+    std::vector<glm::vec2> mGridCorners;
     std::vector<std::uint32_t> mQuadIndices;
-    std::vector<osg::Vec2f> mQuadCorners;
+    std::vector<glm::vec2> mQuadCorners;
 
     /// What each shape's indices are filed under (`sharedIndexKeyOf`), digested once and not a cell.
     MeshKey mGridIndexKey;

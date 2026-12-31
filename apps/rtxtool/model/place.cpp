@@ -7,7 +7,8 @@
 #include <string_view>
 
 #include <apps/rtxtool/instruments/numberof.hpp>
-#include <components/misc/worldposition.hpp>
+#include <components/common/math/math.hpp>
+#include <components/measures/worldposition.hpp>
 
 #include "blockfile.hpp"
 
@@ -39,17 +40,17 @@ CellAddress CellAddress::interior(const std::string_view name) {
     return cell;
 }
 
-Misc::WorldPosition Stand::getLook() const {
+Measures::WorldPosition Stand::getLook() const {
     assert(mEye.has_value());
 
-    if (!mLook.has_value() || (*mLook - *mEye).length2() <= 0.0) {
-        return *mEye + osg::Vec3d(0.0, 1.0, 0.0);
+    if (!mLook.has_value() || Common::length2(*mLook - *mEye) <= 0.0) {
+        return *mEye + glm::dvec3(0.0, 1.0, 0.0);
     }
 
     return *mLook;
 }
 
-bool Stand::lookAt(const Misc::WorldPosition& look) {
+bool Stand::lookAt(const Measures::WorldPosition& look) {
     if (!mEye.has_value()) {
         return false;
     }
@@ -58,38 +59,38 @@ bool Stand::lookAt(const Misc::WorldPosition& look) {
     return true;
 }
 
-osg::Vec3f Stand::getRotation() const {
+glm::vec3 Stand::getRotation() const {
     // The difference in doubles and narrowed once: a facing has no place.
-    osg::Vec3f forward(getLook() - *mEye);
-    forward.normalize();
+    glm::vec3 forward(getLook() - *mEye);
+    Common::normalizeInPlace(forward);
 
     // Clamped because a normalised vector's z can land a bit past one, and `asin` answers a NaN
     // rather than a right angle when it does.
-    return osg::Vec3f(-std::asin(std::clamp(forward.z(), -1.0f, 1.0f)), 0.0f, std::atan2(forward.x(), forward.y()));
+    return glm::vec3(-std::asin(std::clamp(forward.z, -1.0f, 1.0f)), 0.0f, std::atan2(forward.x, forward.y));
 }
 
-osg::Vec3f Stand::forwardOf(const osg::Vec3f& rotation) {
-    const float level = std::cos(rotation.x());
-    return osg::Vec3f(std::sin(rotation.z()) * level, std::cos(rotation.z()) * level, -std::sin(rotation.x()));
+glm::vec3 Stand::forwardOf(const glm::vec3& rotation) {
+    const float level = std::cos(rotation.x);
+    return glm::vec3(std::sin(rotation.z) * level, std::cos(rotation.z) * level, -std::sin(rotation.x));
 }
 
-osg::Vec3f Stand::getLevelAhead() const {
-    const float yaw = getRotation().z();
-    return osg::Vec3f(std::sin(yaw), std::cos(yaw), 0.0f);
+glm::vec3 Stand::getLevelAhead() const {
+    const float yaw = getRotation().z;
+    return glm::vec3(std::sin(yaw), std::cos(yaw), 0.0f);
 }
 
 Approach Stand::approachFrom(const float left, const float behind, const float step, const std::uint32_t frames) const {
     assert(mEye.has_value() && frames >= 2 && step > 0.0f);
 
-    const osg::Vec3f ahead = getLevelAhead();
-    const osg::Vec3f right(ahead.y(), -ahead.x(), 0.0f);
-    const Misc::WorldPosition look = getLook();
+    const glm::vec3 ahead = getLevelAhead();
+    const glm::vec3 right(ahead.y, -ahead.x, 0.0f);
+    const Measures::WorldPosition look = getLook();
 
     // **Arriving at the last frame and not before it**: the route moves the eye at each measured
     // frame, `frames - 1` steps from the first to the last.
     return Approach{
         .mFrom = Stand{ .mCell = mCell,
-            .mEye = *mEye - osg::Vec3d(right * left) - osg::Vec3d(ahead * behind),
+            .mEye = *mEye - glm::dvec3(right * left) - glm::dvec3(ahead * behind),
             .mLook = look,
             .mLamps = mLamps,
             .mArms = mArms },

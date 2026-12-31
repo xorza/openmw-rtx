@@ -8,10 +8,11 @@
 #include <span>
 #include <tuple>
 
-#include <osg/Vec2f>
-#include <osg/Vec3f>
+#include <glm/vec2.hpp>
+#include <glm/vec3.hpp>
 
-#include <components/misc/hashstate.hpp>
+#include <components/common/hash/hashstate.hpp>
+#include <components/common/math/glmcompare.hpp> // IWYU pragma: keep: glm's operator<=>, which the comparisons call
 
 #include "mesharrivals.hpp"
 
@@ -19,9 +20,9 @@ namespace Rtx {
 namespace {
 /// One corner of a triangle, as the picture sees it.
 struct Corner {
-    osg::Vec3f mPosition;
+    glm::vec3 mPosition;
     std::uint32_t mNormal = 0;
-    osg::Vec2f mTexCoord;
+    glm::vec2 mTexCoord;
 
     /// `Shaders::GpuVertexColour`'s two words, which order as a pair.
     std::array<std::uint32_t, 2> mColour{};
@@ -33,7 +34,7 @@ struct Corner {
     }
 };
 
-void addCorner(Misc::HashState& digest, const Corner& corner) {
+void addCorner(HashState& digest, const Corner& corner) {
     digest.add(corner.mPosition);
     digest.add(corner.mNormal);
     digest.add(corner.mTexCoord);
@@ -45,9 +46,9 @@ void addCorner(Misc::HashState& digest, const Corner& corner) {
     }
 }
 
-Misc::DigestWords digestTriangles(const MeshGeometry& geometry) {
+DigestWords digestTriangles(const MeshGeometry& geometry) {
     // Summed, so the order the triangles stand in does not move it.
-    Misc::DigestWords triangles{};
+    DigestWords triangles{};
     const std::span<const std::uint32_t> indices = geometry.mIndices;
     for (std::size_t at = 0; at + 2 < indices.size(); at += 3) {
         std::array<Corner, 3> corners;
@@ -62,7 +63,7 @@ Misc::DigestWords digestTriangles(const MeshGeometry& geometry) {
 
         const auto least = static_cast<std::size_t>(std::ranges::min_element(corners, std::less<>{}) - corners.begin());
 
-        Misc::HashState triangle;
+        HashState triangle;
         for (std::size_t corner = 0; corner < 3; ++corner) {
             addCorner(triangle, corners[(least + corner) % 3]);
         }
@@ -73,21 +74,21 @@ Misc::DigestWords digestTriangles(const MeshGeometry& geometry) {
 }
 
 template <class T>
-Misc::DigestWords wordsOf(const std::span<const T> values) {
-    Misc::HashState digest;
+DigestWords wordsOf(const std::span<const T> values) {
+    HashState digest;
     digest.add(values);
     return digest.getWords();
 }
 } // namespace
 
 MeshDigest digestMesh(const MeshGeometry& geometry) {
-    Misc::HashState normals;
+    HashState normals;
     normals.add(geometry.mNormals);
     if (std::ranges::any_of(geometry.mTangents, [](const std::uint32_t word) { return word != 0; })) {
         normals.add(geometry.mTangents);
     }
 
-    Misc::HashState texCoords;
+    HashState texCoords;
     texCoords.add(geometry.mTexCoords);
     if (!geometry.mExtraTexCoords.empty()) {
         texCoords.add(geometry.mExtraTexCoords);

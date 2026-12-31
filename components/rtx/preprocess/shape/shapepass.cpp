@@ -38,13 +38,13 @@ void ShapePass::run(const Input& input, Output& output) {
     const bool splits = input.mSplits && !output.mShape.mSheet;
     CreaseSplit::Split split{ .mNormals = output.mNormals, .mSources = output.mSources };
     mSplit.split(
-        input.mPositions, splits ? input.mNormals : std::span<const osg::Vec3f>(), output.mKept, input.mBeside, split
+        input.mPositions, splits ? input.mNormals : std::span<const glm::vec3>(), output.mKept, input.mBeside, split
     );
 
     // **The normals as the device's words read them back**, the form the store keeps them in
-    // (`ContentCodec<ShapePass::Output>`): a shape is one output whether a store holds it, it was run
+    // (`ContentStore::ContentCodec<ShapePass::Output>`): a shape is one output whether a store holds it, it was run
     // here, or no store stands at all, where `--content-cache=off` handed the mesh table the floats.
-    for (osg::Vec3f& normal : output.mNormals) {
+    for (glm::vec3& normal : output.mNormals) {
         normal = Shaders::unpackNormal(Shaders::packNormal(normal));
     }
 }

@@ -16,8 +16,8 @@
 #include <osg/Quat>
 
 #include <apps/openmw/mwworld/ptr.hpp>
-#include <components/misc/framestats.hpp>
-#include <components/misc/worldposition.hpp>
+#include <components/debug/framestats.hpp>
+#include <components/measures/worldposition.hpp>
 #include <components/vfs/pathutil.hpp>
 
 #include "collisiontype.hpp"
@@ -196,9 +196,9 @@ public:
     void stepSimulation(
         float dt,
         bool skipSimulation,
-        Misc::FrameClock::time_point statsEpoch,
+        Debug::FrameClock::time_point statsEpoch,
         std::uint32_t frameNumber,
-        Misc::FrameStats& stats
+        Debug::FrameStats& stats
     );
 
     /// Apply new positions to actors
@@ -215,7 +215,11 @@ public:
         std::int32_t collisionGroup,
         std::int32_t collisionMask
     ) const;
-    Misc::WorldPosition traceDown(const MWWorld::Ptr& ptr, const Misc::WorldPosition& position, float maxHeight);
+    Measures::WorldPosition traceDown(
+        const MWWorld::Ptr& ptr,
+        const Measures::WorldPosition& position,
+        float maxHeight
+    );
 
     /// @param ignore Optional, a list of Ptr to ignore in the list of results. targets are actors to filter for,
     /// ignoring all other actors.
@@ -307,7 +311,7 @@ public:
         float radius
     ) const;
 
-    void reportStats(std::uint32_t frameNumber, Misc::FrameStats& stats) const;
+    void reportStats(std::uint32_t frameNumber, Debug::FrameStats& stats) const;
     void reportCollision(const btVector3& position, const btVector3& normal);
 
     float mPhysicsDt = 1.f / 60.f;
@@ -356,6 +360,6 @@ private:
 
     std::size_t mSimulationsCounter = 0;
     std::array<std::vector<Simulation>, 2> mSimulations;
-    std::vector<std::pair<MWWorld::Ptr, Misc::WorldPosition>> mActorsPositions;
+    std::vector<std::pair<MWWorld::Ptr, Measures::WorldPosition>> mActorsPositions;
 };
 } // namespace MWPhysics

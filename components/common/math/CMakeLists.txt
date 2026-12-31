@@ -1,0 +1,12 @@
+openmw_add_library(
+    openmw-common-math
+    LINKS
+        glm::glm
+    HEADERS
+        aabb.hpp
+        glmcompare.hpp
+        glmio.hpp
+        halffloat.hpp
+        math.hpp
+        mathutil.hpp
+)

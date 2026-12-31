@@ -12,7 +12,7 @@
 #include <components/rtxvulkan/device/memory/memory.hpp>
 #include <components/rtxvulkan/device/queue/commands.hpp>
 
-namespace Rtx {
+namespace RtxVulkan {
 namespace {
 using RtxGraveyardTest = Testing::DeviceTest;
 
@@ -59,4 +59,4 @@ TEST_F(RtxGraveyardTest, aBurialOffTheFramesThreadIsHeldUntilItsSubmitHasRun) {
     EXPECT_EQ(memory.getBuriedCount(), 0u) << "ended once every submit it could ride has run";
 }
 } // namespace
-} // namespace Rtx
+} // namespace RtxVulkan

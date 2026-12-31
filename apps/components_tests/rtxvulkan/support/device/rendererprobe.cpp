@@ -32,7 +32,7 @@
 #include <components/rtxvulkan/trace/tracetuple.hpp>
 #include <components/rtxvulkan/vulkanrenderer.hpp>
 
-namespace Rtx::Testing {
+namespace RtxVulkan::Testing {
 const Device& RendererProbe::getDevice() const {
     return mRenderer.mDevice;
 }
@@ -45,7 +45,7 @@ VkExtent2D RendererProbe::getPictureRoom() const {
     return mRenderer.mPictureRoom;
 }
 
-void RendererProbe::setReservedUpscales(std::vector<Upscale> modes) {
+void RendererProbe::setReservedUpscales(std::vector<Upscaling::Upscale> modes) {
     mRenderer.mReservedUpscales = std::move(modes);
     const VkExtent2D output = mRenderer.mTarget.getExtent();
     mRenderer.createTargets(output.width, output.height);
@@ -58,7 +58,7 @@ const TracePasses& RendererProbe::getTracePasses() const {
 void RendererProbe::setTuplesMade(const bool made) {
     TraceKernels& kernels = mRenderer.mTracePasses.mKernels;
     assert(
-        kernels.await(KernelSet::Every, std::chrono::milliseconds::zero()).isDone()
+        kernels.await(Rtx::KernelSet::Every, std::chrono::milliseconds::zero()).isDone()
         && "a tuple said unmade while a hand may still say it made"
     );
     for (std::uint32_t at = 0; at < TraceTuple::sCount; ++at) {
@@ -86,21 +86,21 @@ void RendererProbe::forgetSpriteLists() {
     // The host's own figures alone: a frame in flight reads the list it was recorded with, and the next bin
     // grows it from here.
     for (SpriteBin& bin : mRenderer.mFrame.getChain().mBins) {
-        bin.mListSize = SpriteListSize{};
+        bin.mListSize = Rtx::SpriteListSize{};
         bin.mRecordedSprites.reset();
     }
 }
 
-std::uint32_t RendererProbe::getTextureCount(const SceneSlot slot) const {
+std::uint32_t RendererProbe::getTextureCount(const Rtx::SceneSlot slot) const {
     const DeviceScene* held = mRenderer.mScenes.find(slot);
     return held != nullptr ? held->getTextureCount() : 0;
 }
 
-bool RendererProbe::holdsScene(const SceneSlot slot) const {
+bool RendererProbe::holdsScene(const Rtx::SceneSlot slot) const {
     return mRenderer.mScenes.find(slot) != nullptr;
 }
 
-void RendererProbe::setSea(const SeaState& sea) {
+void RendererProbe::setSea(const Rtx::SeaState& sea) {
     // A frame in flight does not feel another sea's amplitudes drawn: `WavePass::describe`.
     if (sea == mRenderer.mMedia.mWaves.getSea()) {
         return;
@@ -109,12 +109,12 @@ void RendererProbe::setSea(const SeaState& sea) {
     mRenderer.mMedia.mWaves.describe(sea);
 }
 
-void RendererProbe::setFogField(const FogField noise) {
+void RendererProbe::setFogField(const Rtx::FogField noise) {
     mRenderer.drain();
     mRenderer.mMedia.mFog.describe(mRenderer.mDevice, noise);
 }
 
-void RendererProbe::readChannel(const Channel channel, std::vector<float>& values) {
+void RendererProbe::readChannel(const Rtx::Channel channel, std::vector<float>& values) {
     assert(mRenderer.mFrame.getChain().isBuilt());
 
     // One lookup and not a switch of eleven arms. A channel is its binding, and the buffer
@@ -163,7 +163,7 @@ void RendererProbe::readShown(std::vector<std::uint8_t>& pixels) {
     readImage(mRenderer.mDevice.getPool(), mRenderer.mTarget.getShown(), VK_IMAGE_LAYOUT_GENERAL, pixels);
 }
 
-void RendererProbe::readGuiTexture(const GuiSlot texture, std::vector<std::uint8_t>& pixels) {
+void RendererProbe::readGuiTexture(const Rtx::GuiSlot texture, std::vector<std::uint8_t>& pixels) {
     mRenderer.mGui.getTextures().read(texture, pixels);
 }
 
@@ -178,23 +178,23 @@ void RendererProbe::takeValidationErrors(std::vector<std::string>& errors) {
     log->takeErrorsOnThisThread(errors);
 }
 
-NotFinite RendererProbe::takeCountedStores() {
+Rtx::NotFinite RendererProbe::takeCountedStores() {
     return mRenderer.mRing.takeCountedStores();
 }
 
 void RendererProbe::traceFrame(
-    const Shaders::VisibilityConstants& constants,
-    const FrameOptions& options,
-    const WorldOptions& described
+    const Rtx::Shaders::VisibilityConstants& constants,
+    const Rtx::FrameOptions& options,
+    const Rtx::WorldOptions& described
 ) {
     mRenderer.traceFrame(constants, options, described);
 }
 
 bool RendererProbe::tracePicture(
-    const GuiSlot texture,
-    const SceneSlot scene,
-    const Shaders::VisibilityConstants& camera,
-    const GuiTraceOptions& options
+    const Rtx::GuiSlot texture,
+    const Rtx::SceneSlot scene,
+    const Rtx::Shaders::VisibilityConstants& camera,
+    const Rtx::GuiTraceOptions& options
 ) {
     return mRenderer.tracePicture(texture, scene, camera, options);
 }
@@ -230,8 +230,8 @@ void RendererProbe::readFramed(const Image& image, const bool fielded, std::vect
     values.resize(std::size_t{ width } * height * components);
     for (std::uint32_t y = 0; y < height; ++y) {
         for (std::uint32_t x = 0; x < width; ++x) {
-            const Shaders::uvec2 at
-                = fielded ? Shaders::storedOf(Shaders::uvec2(x, y), swap, width) : Shaders::uvec2(x, y);
+            const Rtx::Shaders::uvec2 at
+                = fielded ? Shaders::storedOf(Rtx::Shaders::uvec2(x, y), swap, width) : Rtx::Shaders::uvec2(x, y);
             const std::size_t from = (std::size_t{ at[1] } * image.getWidth() + at[0]) * components;
             const std::size_t to = (std::size_t{ y } * width + x) * components;
             std::copy_n(
@@ -241,4 +241,4 @@ void RendererProbe::readFramed(const Image& image, const bool fielded, std::vect
         }
     }
 }
-} // namespace Rtx::Testing
+} // namespace RtxVulkan::Testing

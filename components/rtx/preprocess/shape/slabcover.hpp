@@ -5,9 +5,8 @@
 #include <span>
 #include <vector>
 
-#include <osg/Vec2d>
-#include <osg/Vec3d>
-#include <osg/Vec3f>
+#include <glm/vec2.hpp>
+#include <glm/vec3.hpp>
 
 namespace Rtx {
 /// Whether a triangle has a surface standing over every point of it: for each point, one of a set
@@ -28,7 +27,7 @@ public:
     /// into more than `sPieces` pieces, so a cover that cuts the triangle that finely never lets
     /// it go.
     bool covers(
-        std::span<const osg::Vec3f> positions,
+        std::span<const glm::vec3> positions,
         std::span<const std::uint32_t> indices,
         std::uint32_t t,
         std::span<const std::uint32_t> candidates,
@@ -42,20 +41,20 @@ public:
 private:
     /// The uncovered remainder, convex pieces in the triangle's plane laid end to end, and the
     /// start of each with a trailing end; and the pieces a cut makes of them.
-    std::vector<osg::Vec2d> mCorners;
+    std::vector<glm::dvec2> mCorners;
     std::vector<std::uint32_t> mStarts;
-    std::vector<osg::Vec2d> mNextCorners;
+    std::vector<glm::dvec2> mNextCorners;
     std::vector<std::uint32_t> mNextStarts;
 
     /// A covering triangle clipped to the slab, in the plane, and a clip's two buffers.
-    std::vector<osg::Vec2d> mCover;
-    std::vector<osg::Vec3d> mSlab;
-    std::vector<osg::Vec3d> mSlabNext;
+    std::vector<glm::dvec2> mCover;
+    std::vector<glm::dvec3> mSlab;
+    std::vector<glm::dvec3> mSlabNext;
 
     /// A piece as the cover's edges cut it: what is left inside the edges so far, what the next
     /// edge leaves inside, and what it cuts off outside.
-    std::vector<osg::Vec2d> mInside;
-    std::vector<osg::Vec2d> mInsideNext;
-    std::vector<osg::Vec2d> mOutside;
+    std::vector<glm::dvec2> mInside;
+    std::vector<glm::dvec2> mInsideNext;
+    std::vector<glm::dvec2> mOutside;
 };
 } // namespace Rtx

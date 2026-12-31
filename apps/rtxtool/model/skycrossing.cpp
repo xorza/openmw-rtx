@@ -5,7 +5,7 @@
 #include <cstdint>
 
 namespace RtxTool {
-SkyCrossing::SkyCrossing(const Rtx::Weather from, const Rtx::Weather to, const float crossed)
+SkyCrossing::SkyCrossing(const Sky::Weather from, const Sky::Weather to, const float crossed)
     : mFrom(from)
     , mTo(to)
     , mCrossed(crossed) {
@@ -17,7 +17,7 @@ SkyCrossing::SkyCrossing(const Rtx::Weather from, const Rtx::Weather to, const f
     }
 }
 
-void SkyCrossing::ask(const Rtx::Weather weather) {
+void SkyCrossing::ask(const Sky::Weather weather) {
     if (weather == mTo) {
         return;
     }
@@ -35,7 +35,7 @@ void SkyCrossing::ask(const Rtx::Weather weather) {
     }
 }
 
-void SkyCrossing::settle(const Rtx::Weather weather) {
+void SkyCrossing::settle(const Sky::Weather weather) {
     mFrom = weather;
     mTo = weather;
     mCrossed = 0.0f;
@@ -54,7 +54,7 @@ void SkyCrossing::advance(const float share) {
     }
 }
 
-std::size_t SkyCrossing::stepAmong(const std::span<const Rtx::Weather> rolled, const std::int32_t steps) const {
+std::size_t SkyCrossing::stepAmong(const std::span<const Sky::Weather> rolled, const std::int32_t steps) const {
     assert(!rolled.empty() && "a step among no weathers");
 
     const auto count = static_cast<std::ptrdiff_t>(rolled.size());

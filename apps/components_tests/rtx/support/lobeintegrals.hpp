@@ -3,9 +3,11 @@
 #include <cmath>
 #include <cstdint>
 
-#include <osg/Vec2f>
-#include <osg/Vec3f>
+#include <glm/geometric.hpp>
+#include <glm/vec2.hpp>
+#include <glm/vec3.hpp>
 
+#include <components/common/math/math.hpp>
 #include <components/rtx/shaders/brdf.h>
 #include <components/rtx/shaders/scene.h>
 
@@ -19,10 +21,10 @@ namespace Rtx::Testing {
 /// **What a frame reflects at a cosine the table holds at its edge.** The table's cells are
 /// integrals at their centres and a lookup holds the outer ones, so a surface seen square on is
 /// compensated off a cosine of 0.984 while its bounce draws the lobe at one.
-inline osg::Vec2f lobeIntegrals(float cosine, float roughness) {
+inline glm::vec2 lobeIntegrals(float cosine, float roughness) {
     constexpr std::uint32_t steps = 500;
     const float alpha = Shaders::ggxAlpha(roughness);
-    const osg::Vec3f eye(std::sqrt(1.0f - cosine * cosine), 0.0f, cosine);
+    const glm::vec3 eye(std::sqrt(1.0f - cosine * cosine), 0.0f, cosine);
 
     double climbing = 0.0;
     double whole = 0.0;
@@ -31,19 +33,19 @@ inline osg::Vec2f lobeIntegrals(float cosine, float roughness) {
         const float lightSine = std::sqrt(1.0f - lightCosine * lightCosine);
         for (std::uint32_t round = 0; round < steps; ++round) {
             const float azimuth = Shaders::PI * (static_cast<float>(round) + 0.5f) / static_cast<float>(steps);
-            const osg::Vec3f light(lightSine * std::cos(azimuth), lightSine * std::sin(azimuth), lightCosine);
-            osg::Vec3f half = eye + light;
-            half.normalize();
+            const glm::vec3 light(lightSine * std::cos(azimuth), lightSine * std::sin(azimuth), lightCosine);
+            glm::vec3 half = eye + light;
+            Common::normalizeInPlace(half);
 
-            const float term = Shaders::ggxDistribution(alpha, half.z())
+            const float term = Shaders::ggxDistribution(alpha, half.z)
                 * Shaders::smithVisibility(alpha, cosine, lightCosine) * lightCosine;
-            climbing += static_cast<double>(term * Shaders::schlickWeight(eye * half));
+            climbing += static_cast<double>(term * Shaders::schlickWeight(glm::dot(eye, half)));
             whole += static_cast<double>(term);
         }
     }
 
     // Each cell of the rule is `d(cos) d(azimuth)` of solid angle, over half the circle twice.
     const double cell = 2.0 * static_cast<double>(Shaders::PI) / (static_cast<double>(steps) * steps);
-    return osg::Vec2f(static_cast<float>(climbing * cell), static_cast<float>(whole * cell));
+    return glm::vec2(static_cast<float>(climbing * cell), static_cast<float>(whole * cell));
 }
 } // namespace Rtx::Testing

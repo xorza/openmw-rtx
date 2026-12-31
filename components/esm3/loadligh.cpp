@@ -1,6 +1,6 @@
 #include "loadligh.hpp"
 
-#include <components/misc/concepts.hpp>
+#include <components/esm/concepts.hpp>
 
 #include "esmreader.hpp"
 #include "esmwriter.hpp"
@@ -8,7 +8,7 @@
 namespace ESM {
 // Found by argument-dependent lookup, which an unnamed namespace would hide.
 // NOLINTBEGIN(misc-use-anonymous-namespace)
-template <Misc::SameAsWithoutCvref<Light::LHDTstruct> T>
+template <ESM::SameAsWithoutCvref<Light::LHDTstruct> T>
 static void decompose(T&& v, const auto& f) {
     f(v.mWeight, v.mValue, v.mTime, v.mRadius, v.mColor, v.mFlags);
 }

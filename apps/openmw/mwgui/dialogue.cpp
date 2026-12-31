@@ -606,7 +606,7 @@ void DialogueWindow::updateTopicsPane() {
     const Translation::Storage& translationStorage = windowManager.getTranslationDataStorage();
 
     for (const auto& keyword : mKeywords) {
-        std::string topicId = Misc::StringUtils::lowerCase(keyword);
+        std::string topicId = Common::lowerCase(keyword);
         mTopicsList->addItem(keyword, sVerticalPadding);
 
         auto t = std::make_unique<Topic>(keyword);

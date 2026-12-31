@@ -5,7 +5,8 @@
 #include <format>
 #include <utility>
 
-#include <osg/Vec2f>
+#include <glm/geometric.hpp>
+#include <glm/vec2.hpp>
 
 #include "blockfile.hpp"
 
@@ -52,8 +53,8 @@ WalkList readWalks(const BlockFile& file) {
 
         CellAddress cell;
         std::string walker(nameOf(WalkerSize::Person));
-        std::optional<osg::Vec3f> from;
-        std::optional<osg::Vec3f> to;
+        std::optional<glm::vec3> from;
+        std::optional<glm::vec3> to;
         bool names = false;
         for (const BlockField& field : block.mFields) {
             if (field.mName == "cell") {
@@ -92,22 +93,22 @@ WalkList readWalks(const BlockFile& file) {
 std::string describeWalk(const Walk& walk, const std::string_view came) {
     return std::format(
         "[{}]\n# {}\ncell = {}\nwalker = {}\nfrom = {}, {}, {}\nto = {}, {}, {}\n", walk.mName, came,
-        walk.mCell.getSpelling(), walk.mWalker, walk.mFrom.x(), walk.mFrom.y(), walk.mFrom.z(), walk.mTo.x(),
-        walk.mTo.y(), walk.mTo.z()
+        walk.mCell.getSpelling(), walk.mWalker, walk.mFrom.x, walk.mFrom.y, walk.mFrom.z, walk.mTo.x, walk.mTo.y,
+        walk.mTo.z
     );
 }
 
-WalkEnd WalkWatch::step(const osg::Vec3f& at, const bool travels, const float seconds) {
+WalkEnd WalkWatch::step(const glm::vec3& at, const bool travels, const float seconds) {
     mSeconds += seconds;
     if (!travels) {
-        const float left = osg::Vec2f(at.x() - mTo.x(), at.y() - mTo.y()).length();
+        const float left = glm::length(glm::vec2(at.x - mTo.x, at.y - mTo.y));
         return left <= mReach ? WalkEnd::Arrived : WalkEnd::GaveUp;
     }
     if (mSeconds >= sSecondsMost) {
         return WalkEnd::OutOfTime;
     }
 
-    if ((at - mAnchor).length() > sStuckWithin) {
+    if (glm::length(at - mAnchor) > sStuckWithin) {
         mAnchor = at;
         mSinceMoved = 0.0f;
         return WalkEnd::Walking;

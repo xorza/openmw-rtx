@@ -10,7 +10,7 @@
 
 #include "tracetuple.hpp"
 
-namespace Rtx {
+namespace RtxVulkan {
 /// A stage of the trace, and its row of `sStages`.
 enum class Stage : std::uint8_t {
     Visibility,
@@ -66,7 +66,7 @@ enum class StageWhen : std::uint8_t {
 struct StageRow {
     std::string_view mModule;
     std::string_view mName;
-    FrameZone mZone;
+    Rtx::FrameZone mZone;
     StageRuns mRuns;
     std::uint32_t mList;
     StageWhen mWhen;
@@ -82,20 +82,23 @@ struct StageRow {
 /// of the frame's bounce rays; and in their place, where no bounce is traced, the ambient's stage, which
 /// writes the channels every pass after it reads.
 inline constexpr std::array<StageRow, 10> sStages{ {
-    { "visibility.comp.spv", "visibility", FrameZone::Trace, StageRuns::Everywhere, 0, StageWhen::Always },
-    { "visibility.comp.spv", "water", FrameZone::Water, StageRuns::List, Shaders::STAGE_LIST_WATER, StageWhen::Sea },
-    { "paint.comp.spv", "paint", FrameZone::Direct, StageRuns::List, Shaders::STAGE_LIST_PAINT, StageWhen::Always },
-    { "direct.comp.spv", "direct", FrameZone::Direct, StageRuns::ClassLists, Shaders::STAGE_LIST_SOLID,
+    { "visibility.comp.spv", "visibility", Rtx::FrameZone::Trace, StageRuns::Everywhere, 0, StageWhen::Always },
+    { "visibility.comp.spv", "water", Rtx::FrameZone::Water, StageRuns::List, Rtx::Shaders::STAGE_LIST_WATER,
+        StageWhen::Sea },
+    { "paint.comp.spv", "paint", Rtx::FrameZone::Direct, StageRuns::List, Rtx::Shaders::STAGE_LIST_PAINT,
         StageWhen::Always },
-    { "lamplists.comp.spv", "lamp lists", FrameZone::Direct, StageRuns::LampTiles, 0, StageWhen::Always },
-    { "media.comp.spv", "media", FrameZone::Media, StageRuns::List, Shaders::STAGE_LIST_MEDIA, StageWhen::SeaUnderSun },
-    { "panes.comp.spv", "panes", FrameZone::Panes, StageRuns::ClassLists, Shaders::STAGE_LIST_PANES,
+    { "direct.comp.spv", "direct", Rtx::FrameZone::Direct, StageRuns::ClassLists, Rtx::Shaders::STAGE_LIST_SOLID,
         StageWhen::Always },
-    { "bounce.comp.spv", "bounce", FrameZone::Bounce, StageRuns::ClassLists, Shaders::STAGE_LIST_SOLID,
+    { "lamplists.comp.spv", "lamp lists", Rtx::FrameZone::Direct, StageRuns::LampTiles, 0, StageWhen::Always },
+    { "media.comp.spv", "media", Rtx::FrameZone::Media, StageRuns::List, Rtx::Shaders::STAGE_LIST_MEDIA,
+        StageWhen::SeaUnderSun },
+    { "panes.comp.spv", "panes", Rtx::FrameZone::Panes, StageRuns::ClassLists, Rtx::Shaders::STAGE_LIST_PANES,
+        StageWhen::Always },
+    { "bounce.comp.spv", "bounce", Rtx::FrameZone::Bounce, StageRuns::ClassLists, Rtx::Shaders::STAGE_LIST_SOLID,
         StageWhen::EachBounceRay },
-    { "landing.comp.spv", "landing", FrameZone::Landing, StageRuns::RayLandings, Shaders::STAGE_DISPATCH_LANDING,
-        StageWhen::EachBounceRay },
-    { "unbounced.comp.spv", "unbounced", FrameZone::Bounce, StageRuns::ClassLists, Shaders::STAGE_LIST_SOLID,
+    { "landing.comp.spv", "landing", Rtx::FrameZone::Landing, StageRuns::RayLandings,
+        Rtx::Shaders::STAGE_DISPATCH_LANDING, StageWhen::EachBounceRay },
+    { "unbounced.comp.spv", "unbounced", Rtx::FrameZone::Bounce, StageRuns::ClassLists, Rtx::Shaders::STAGE_LIST_SOLID,
         StageWhen::NoBounceRay },
 } };
 
@@ -139,4 +142,4 @@ constexpr bool madeFor(const StageWhen when, const TraceTuple tuple) {
         when, StageFrame{ .mTuple = tuple, .mSunUp = true, .mBounceRays = when == StageWhen::NoBounceRay ? 0u : 1u }
     );
 }
-} // namespace Rtx
+} // namespace RtxVulkan

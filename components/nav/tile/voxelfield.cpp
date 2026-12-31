@@ -9,7 +9,7 @@
 #include <utility>
 #include <vector>
 
-#include <osg/Vec3f>
+#include <glm/vec3.hpp>
 
 #include <components/nav/polygons/rasterize.hpp>
 #include <components/nav/polygons/solidbuilder.hpp>
@@ -45,18 +45,18 @@ Result<VoxelField, BuildError> fillVoxels(const TileGeometry& geometry, const Bu
     const float scale = settings.mRecastScaleFactor;
 
     // The polygons' height is the second axis.
-    std::vector<osg::Vec3f> corners;
+    std::vector<glm::vec3> corners;
     corners.reserve(geometry.mVertices.size());
     float lowest = 0.0f;
     float highest = 0.0f;
-    for (const osg::Vec3f& vertex : geometry.mVertices) {
-        const osg::Vec3f corner(vertex.x() * scale, vertex.z() * scale, vertex.y() * scale);
-        if (!(std::abs(corner.x()) < sCoordinateMost) || !(std::abs(corner.y()) < sCoordinateMost)
-            || !(std::abs(corner.z()) < sCoordinateMost)) {
+    for (const glm::vec3& vertex : geometry.mVertices) {
+        const glm::vec3 corner(vertex.x * scale, vertex.z * scale, vertex.y * scale);
+        if (!(std::abs(corner.x) < sCoordinateMost) || !(std::abs(corner.y) < sCoordinateMost)
+            || !(std::abs(corner.z) < sCoordinateMost)) {
             return Err{ BuildError::OutOfRange };
         }
-        lowest = corners.empty() ? corner.y() : std::min(lowest, corner.y());
-        highest = corners.empty() ? corner.y() : std::max(highest, corner.y());
+        lowest = corners.empty() ? corner.y : std::min(lowest, corner.y);
+        highest = corners.empty() ? corner.y : std::max(highest, corner.y);
         corners.push_back(corner);
     }
 
@@ -73,8 +73,8 @@ Result<VoxelField, BuildError> fillVoxels(const TileGeometry& geometry, const Bu
         FieldShape{ .mAcross = across,
             .mRows = across,
             .mBorder = settings.mBorderSize,
-            .mLeast = osg::Vec3f(-border, static_cast<float>(bottom) * settings.mCellHeight, -border),
-            .mMost = osg::Vec3f(side + border, static_cast<float>(top + 1) * settings.mCellHeight, side + border),
+            .mLeast = glm::vec3(-border, static_cast<float>(bottom) * settings.mCellHeight, -border),
+            .mMost = glm::vec3(side + border, static_cast<float>(top + 1) * settings.mCellHeight, side + border),
             .mCellSide = settings.mCellSize,
             .mCellHeight = settings.mCellHeight }
     );

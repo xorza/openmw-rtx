@@ -130,3 +130,9 @@ components/resource/foreachbulletobject.hpp
 components/sceneutil/agentpath.cpp
 components/sceneutil/agentpath.hpp
 components/debug/writeflags.hpp
+components/misc/float16.hpp
+components/misc/strongtypedef.hpp
+components/misc/typetraits.hpp
+components/misc/progressreporter.hpp
+components/misc/utf8qtextstream.hpp
+apps/components_tests/misc/progressreporter.cpp

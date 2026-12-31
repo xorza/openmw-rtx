@@ -1,8 +1,9 @@
 #ifndef OPENMW_COMPONENTS_RTXVULKAN_SHADERS_SHARED_PROBE_H
 #define OPENMW_COMPONENTS_RTXVULKAN_SHADERS_SHARED_PROBE_H
 
-#include <components/rtx/shaders/hosttypes.h>
 #include <components/rtx/shaders/portable.h>
+
+#include "hosttypes.h"
 
 // What a device-behaviour probe is handed. Included verbatim by both sides, for the reason
 // `visibility.h` is.
@@ -13,7 +14,7 @@
 // answered by elimination.
 
 #ifdef RTX_HOST
-namespace Rtx::Shaders {
+namespace RtxVulkan::Shaders {
 #endif
 
 /// Threads in the probe's workgroup.

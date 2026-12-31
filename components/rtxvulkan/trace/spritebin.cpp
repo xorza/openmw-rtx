@@ -15,7 +15,7 @@
 
 #include "spritepasses.hpp"
 
-namespace Rtx {
+namespace RtxVulkan {
 namespace {
 /// What the tile list is made for: a table the device fills, and a copy's source, which costs no memory and
 /// lets a test read back which tiles a bin left unbinned.
@@ -44,32 +44,34 @@ SpriteBin::SpriteBin(const Device& device, const SpriteShadePass& shading, const
 SpriteTables SpriteBin::take(
     const VkCommandBuffer commands,
     const SpriteSource& source,
-    const Shaders::Camera& camera
+    const Rtx::Shaders::Camera& camera
 ) {
     const Timeline& timeline = mDevice.getTimeline();
     const std::uint32_t count = source.mSpriteCount;
-    const VkDeviceSize bytes = VkDeviceSize{ count } * sizeof(Shaders::GpuSprite);
+    const VkDeviceSize bytes = VkDeviceSize{ count } * sizeof(Rtx::Shaders::GpuSprite);
 
     // At twice the high-water mark past it, as every table a frame writes: a storm thickens by a
     // few sprites a frame, and a table sized to each count would be made again on every one.
     mSprites.ensure(bytes);
     mOrder.ensure(VkDeviceSize{ count } * Shaders::SPRITE_SHADE_LIGHTS * sizeof(std::uint64_t));
-    mRects.ensure(VkDeviceSize{ count } * sizeof(Shaders::uvec2));
-    mEmitterFrames.ensure(VkDeviceSize{ source.mEmitterCount } * sizeof(Shaders::GpuEmitterFrame));
-    mPresence.ensure(VkDeviceSize{ Shaders::spriteTilesIn(camera.mWidth, camera.mHeight) } * sizeof(std::uint32_t));
+    mRects.ensure(VkDeviceSize{ count } * sizeof(Rtx::Shaders::uvec2));
+    mEmitterFrames.ensure(VkDeviceSize{ source.mEmitterCount } * sizeof(Rtx::Shaders::GpuEmitterFrame));
+    mPresence.ensure(
+        VkDeviceSize{ Rtx::Shaders::spriteTilesIn(camera.mWidth, camera.mHeight) } * sizeof(std::uint32_t)
+    );
 
     // Sized from what the last bin here said it needed, with room over it, because the need is only known once the
     // tiles are counted on the device. Read where the host has waited past the submit the report rode, so which
     // frame first reads a report is a function of the frames and not of the clock; a bin whose report is not yet
     // waited for keeps its capacity. Here with the rest, because the frame block carries this table's address too.
-    const std::optional<SpriteListSize::Report> reported
+    const std::optional<Rtx::SpriteListSize::Report> reported
         = mRecordedSprites.has_value() && timeline.hasFinished(mReport.getNamedUntil())
         ? std::optional(
-              SpriteListSize::Report{
+              Rtx::SpriteListSize::Report{
                   .mEntries = *static_cast<const std::uint32_t*>(mReport.map()), .mSprites = *mRecordedSprites }
           )
         : std::nullopt;
-    mListSize.sizeFor(Shaders::spriteTilesIn(camera.mWidth, camera.mHeight), count, reported);
+    mListSize.sizeFor(Rtx::Shaders::spriteTilesIn(camera.mWidth, camera.mHeight), count, reported);
 
     // Past the need as the tables above are; the pass is told the capacity the rule gave, which
     // the buffer holds.
@@ -95,15 +97,15 @@ SpriteTables SpriteBin::take(
 
 void SpriteBin::record(VkCommandBuffer commands, const Binning& what) {
     const SpriteSource& source = what.mSource;
-    const osg::Vec3f& origin = what.mSeen.mOrigin;
-    const Shaders::Camera& camera = what.mSeen.mCamera;
-    const std::optional<osg::Vec3f>& toSun = what.mSeen.mToSun;
+    const glm::vec3& origin = what.mSeen.mOrigin;
+    const Rtx::Shaders::Camera& camera = what.mSeen.mCamera;
+    const std::optional<glm::vec3>& toSun = what.mSeen.mToSun;
     const std::uint32_t rayMask = what.mSeen.mRayMask;
     GpuTimer* const timer = what.mTimer;
 
     const std::uint32_t count = source.mSpriteCount;
     assert(
-        mSprites.get().getSize() >= VkDeviceSize{ source.mSpriteCount } * sizeof(Shaders::GpuSprite)
+        mSprites.get().getSize() >= VkDeviceSize{ source.mSpriteCount } * sizeof(Rtx::Shaders::GpuSprite)
         && "a bin recorded over sprites it never took"
     );
 
@@ -113,7 +115,7 @@ void SpriteBin::record(VkCommandBuffer commands, const Binning& what) {
             .mSprites = mSprites.get().addressFor(),
             .mEmitters = source.mEmitters,
             .mOrder = mOrder.get().addressFor(),
-            .mToSun = toSun.value_or(osg::Vec3f()),
+            .mToSun = toSun.value_or(glm::vec3()),
             .mEmitterCount = source.mEmitterCount,
             .mCount = count,
             .mLights = toSun.has_value() ? Shaders::SPRITE_SHADE_LIGHTS : 1u,
@@ -147,4 +149,4 @@ void SpriteBin::record(VkCommandBuffer commands, const Binning& what) {
     mReport.orderForHostRead(commands);
     mRecordedSprites = count;
 }
-} // namespace Rtx
+} // namespace RtxVulkan

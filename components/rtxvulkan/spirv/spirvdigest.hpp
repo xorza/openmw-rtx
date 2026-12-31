@@ -2,9 +2,9 @@
 
 #include <string_view>
 
-#include <components/misc/digestwords.hpp>
+#include <components/common/hash/digestwords.hpp>
 
-namespace Rtx {
+namespace RtxVulkan {
 /// A digest of the program a module holds, read off `spirv-dis --raw-id --no-header`: two modules digest alike when
 /// they hold the same instructions, whatever ids they number them by and in whatever order they declare their
 /// types, constants and variables.
@@ -16,6 +16,6 @@ namespace Rtx {
 /// defines is named by where it is defined. What has no order is sorted. The digest is `MurmurHash3_x64_128`'s, as
 /// `digestShaders`' is. Instructions and not values; debug instructions are skipped.
 ///
-/// Throws `Rtx::InputError` for a line it cannot read and for an id nothing defines, naming it.
-Misc::DigestWords digestProgram(std::string_view disassembly);
-} // namespace Rtx
+/// Throws `Crash::InputError` for a line it cannot read and for an id nothing defines, naming it.
+DigestWords digestProgram(std::string_view disassembly);
+} // namespace RtxVulkan

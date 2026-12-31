@@ -7,8 +7,7 @@
 #include <QRegularExpression>
 
 #include <components/files/configurationmanager.hpp>
-#include <components/files/qtconversion.hpp>
-#include <components/misc/utf8qtextstream.hpp>
+#include <components/qtutil/filepath.hpp>
 
 const char Config::GameSettings::sArchiveKey[] = "fallback-archive";
 const char Config::GameSettings::sContentKey[] = "content";
@@ -273,7 +272,6 @@ bool Config::GameSettings::isOrderedLine(const QString& line) {
 //
 bool Config::GameSettings::writeFileWithComments(QFile& file) {
     QTextStream stream(&file);
-    Misc::ensureUtf8Encoding(stream);
 
     // slurp
     std::vector<QString> fileCopy;
@@ -571,10 +569,11 @@ bool Config::GameSettings::isUserSetting(const SettingValue& settingValue) const
 }
 
 Config::SettingValue Config::GameSettings::processPathSettingValue(const SettingValue& value) {
-    std::filesystem::path path = Files::pathFromQString(value.value);
-    std::filesystem::path basePath = Files::pathFromQString(value.context.isEmpty() ? getUserContext() : value.context);
+    std::filesystem::path path = QtUtil::pathFromQString(value.value);
+    std::filesystem::path basePath
+        = QtUtil::pathFromQString(value.context.isEmpty() ? getUserContext() : value.context);
     mCfgMgr.processPath(path, basePath);
-    return SettingValue{ .value = Files::pathToQString(path),
+    return SettingValue{ .value = QtUtil::pathToQString(path),
         .originalRepresentation = value.originalRepresentation,
         .context = value.context };
 }

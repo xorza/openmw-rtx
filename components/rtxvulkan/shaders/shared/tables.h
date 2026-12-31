@@ -1,14 +1,15 @@
 #ifndef OPENMW_COMPONENTS_RTXVULKAN_SHADERS_SHARED_TABLES_H
 #define OPENMW_COMPONENTS_RTXVULKAN_SHADERS_SHARED_TABLES_H
 
-#include <components/rtx/shaders/hosttypes.h>
 #include <components/rtx/shaders/portable.h>
+
+#include "hosttypes.h"
 
 // How the shaders reach the scene's tables: by address, each through a `buffer_reference` whose
 // alignment is claimed here, for the shader that declares it and the host that checks the claim.
 
 #ifdef RTX_HOST
-namespace Rtx::Shaders {
+namespace RtxVulkan::Shaders {
 #endif
 
 /// What a reference to each table may claim about its address, and so what the host checks.

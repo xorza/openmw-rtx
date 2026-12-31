@@ -2,20 +2,21 @@
 #define OPENMW_COMPONENTS_RTXVULKAN_SHADERS_SHARED_HDR_H
 
 #include <components/rtx/shaders/colour.h>
-#include <components/rtx/shaders/hosttypes.h>
 #include <components/rtx/shaders/portable.h>
 
 // `<cstddef>` for the `offsetof` the pinned layouts below are checked with, last because only the
 // host has it.
 #ifdef RTX_HOST
 #include <cstddef>
+
+#include "hosttypes.h"
 #endif
 
 // What the two passes over a picture brighter than white are told: the one that writes it for an HDR10
 // display, and the one that reads it back as the SDR picture's bytes.
 
 #ifdef RTX_HOST
-namespace Rtx::Shaders {
+namespace RtxVulkan::Shaders {
 #endif
 
 /// Where `hdrencode.comp` and `sdrread.comp` each bind the picture in set 0.

@@ -6,11 +6,11 @@
 #include <type_traits>
 #include <utility>
 
+#include <components/common/bytes/bytebuffer.hpp>
+#include <components/contentstore/contentcodec.hpp>
 #include <components/contentstore/key.hpp>
 #include <components/contentstore/store.hpp>
-#include <components/misc/bytebuffer.hpp>
 
-#include "contentcodec.hpp"
 #include "contentpass.hpp"
 
 namespace Rtx {
@@ -34,12 +34,12 @@ public:
     /// is filed in its place; so is one that reads whole and does not fit `input`
     /// (`Pass::fits`), since the digest says a file is intact and not that it is this input's.
     template <ContentPass Pass>
-        requires StoredOutput<typename Pass::Output>
+        requires ContentStore::StoredOutput<typename Pass::Output>
     bool find(const ContentStore::Key& key, const typename Pass::Input& input, typename Pass::Output& output) {
         if (!mStore->read(key, storeKindOf(Pass::sPass), entryVersionOf<Pass>(input), mPayload)) {
             return false;
         }
-        if (ContentCodec<typename Pass::Output>::decode(mPayload, output) && fits<Pass>(input, output)) {
+        if (ContentStore::ContentCodec<typename Pass::Output>::decode(mPayload, output) && fits<Pass>(input, output)) {
             return true;
         }
         mStore->discard(key, storeKindOf(Pass::sPass));
@@ -82,7 +82,8 @@ public:
     /// lays its output in segments says where they end** (`Pass::segmentEndsOf`, a made chain's levels),
     /// which the store keeps a digest each of.
     template <ContentPass Pass, class Output>
-        requires StoredOutput<typename Pass::Output> && std::same_as<std::remove_cvref_t<Output>, typename Pass::Output>
+        requires ContentStore::StoredOutput<typename Pass::Output>
+        && std::same_as<std::remove_cvref_t<Output>, typename Pass::Output>
     void keep(const ContentStore::Key& key, const typename Pass::Input& input, Output&& output) {
         ContentStore::Filed entry{ .mKey = key,
             .mKind = storeKindOf(Pass::sPass),
@@ -92,7 +93,7 @@ public:
         if constexpr (requires { Pass::segmentEndsOf(input, output, entry.mSegmentEnds); }) {
             Pass::segmentEndsOf(input, output, entry.mSegmentEnds);
         }
-        ContentCodec<typename Pass::Output>::encode(std::forward<Output>(output), entry.mPayload);
+        ContentStore::ContentCodec<typename Pass::Output>::encode(std::forward<Output>(output), entry.mPayload);
         mStore->write(std::move(entry));
     }
 
@@ -110,8 +111,8 @@ private:
     ContentStore::Store* mStore;
 
     /// A payload read, refilled for each, and taken whole by a decoder whose output keeps its bytes
-    /// (`ContentCodec<MadeChain>`): so it holds the largest of the small outputs a thread read, and
+    /// (`ContentStore::ContentCodec<MadeChain>`): so it holds the largest of the small outputs a thread read, and
     /// never a chain.
-    Misc::ByteBuffer mPayload;
+    ByteBuffer mPayload;
 };
 } // namespace Rtx

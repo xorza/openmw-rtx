@@ -5,7 +5,7 @@
 #include <span>
 #include <system_error>
 
-#include <components/misc/result.hpp>
+#include <components/common/language/result.hpp>
 
 #include "wholefile.hpp"
 

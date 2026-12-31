@@ -9,14 +9,16 @@
 #include <string_view>
 #include <vector>
 
+#include <osg/Vec3d>
+
 #include <apps/openmw/mwmechanics/movingtarget.hpp>
 #include <apps/openmw/mwrender/rendermode.hpp>
 #include <apps/openmw/mwworld/doorstate.hpp>
 #include <apps/openmw/mwworld/globalvariablename.hpp>
 #include <apps/openmw/mwworld/ptr.hpp>
 #include <apps/openmw/mwworld/spellcaststate.hpp>
-#include <components/misc/rng.hpp>
-#include <components/misc/worldposition.hpp>
+#include <components/common/random/rng.hpp>
+#include <components/measures/worldposition.hpp>
 #include <components/vfs/pathutil.hpp>
 
 #include "rotationflags.hpp"
@@ -28,7 +30,7 @@ class Matrixf;
 class Quat;
 } // namespace osg
 
-namespace Misc {
+namespace Debug {
 class FrameStats;
 }
 
@@ -287,7 +289,7 @@ public:
 
     virtual MWWorld::Ptr moveObject(
         const MWWorld::Ptr& ptr,
-        const Misc::WorldPosition& position,
+        const Measures::WorldPosition& position,
         bool movePhysics = true,
         bool moveToActive = false
     ) = 0;
@@ -296,7 +298,7 @@ public:
     virtual MWWorld::Ptr moveObject(
         const MWWorld::Ptr& ptr,
         MWWorld::CellStore* newCell,
-        const Misc::WorldPosition& position,
+        const Measures::WorldPosition& position,
         bool movePhysics = true,
         bool keepActive = false
     ) = 0;
@@ -644,11 +646,11 @@ public:
 
     virtual bool isAreaOccupiedByOtherActor(const MWWorld::ConstPtr& actor, const osg::Vec3f& position) const = 0;
 
-    virtual void reportStats(std::uint32_t frameNumber, Misc::FrameStats& stats) const = 0;
+    virtual void reportStats(std::uint32_t frameNumber, Debug::FrameStats& stats) const = 0;
 
     virtual std::vector<MWWorld::Ptr> getAll(const ESM::RefId& id) = 0;
 
-    virtual Misc::Rng::Generator& getPrng() = 0;
+    virtual Common::Rng::Generator& getPrng() = 0;
 
     virtual MWRender::RenderingManager* getRenderingManager() = 0;
 

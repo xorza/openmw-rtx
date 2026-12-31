@@ -1,17 +1,20 @@
 openmw_add_library(
     openmw-rtx-mirror-reading
     DEPENDS
+        openmw-common-containers
+        openmw-common-language
+        openmw-common-math
         openmw-components
         openmw-rtx-shaders
-        openmw-rtx-common
-        openmw-rtx-options
-        openmw-rtx-containers
         openmw-rtx-image
         openmw-rtx-scene
-        openmw-rtx-frame
         openmw-rtx-preprocess-passkit
         openmw-rtx-preprocess-shape
         openmw-rtx-preprocess
+        openmw-contentstore
+        openmw-pixels
+    PRIVATE_DEPENDS
+        openmw-rtx-frame
     SOURCES
         billboardfacing.cpp
         chainkeys.cpp

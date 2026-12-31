@@ -2,7 +2,7 @@
 
 #include <MyGUI_RenderManager.h>
 
-#include <components/misc/strings/algorithm.hpp>
+#include <components/common/text/algorithm.hpp>
 
 namespace MWGui {
 namespace {
@@ -32,10 +32,10 @@ void resizeSkin(MyGUI::xml::ElementPtr node) {
         }
 
         auto basisSkinType = basis->findAttribute("type");
-        if (Misc::StringUtils::ciEqual(basisSkinType, "SimpleText")) {
+        if (Common::ciEqual(basisSkinType, "SimpleText")) {
             continue;
         }
-        bool isTileRect = Misc::StringUtils::ciEqual(basisSkinType, "TileRect");
+        bool isTileRect = Common::ciEqual(basisSkinType, "TileRect");
 
         if (!basis->findAttribute("offset").empty()) {
             continue;

@@ -9,7 +9,7 @@
 #include <osg/GraphicsContext>
 
 #include <components/debug/debuglog.hpp>
-#include <components/debug/gldebug.hpp>
+#include <components/sceneutil/gldebug.hpp>
 #include <components/settings/values.hpp>
 
 #include "renderer.hpp"
@@ -32,7 +32,7 @@ GlWindow::GlWindow(const SDLUtil::VSyncMode vsync) {
     checkSDLError(SDL_GL_SetAttribute(SDL_GL_BLUE_SIZE, 8));
     checkSDLError(SDL_GL_SetAttribute(SDL_GL_ALPHA_SIZE, 0));
     checkSDLError(SDL_GL_SetAttribute(SDL_GL_DEPTH_SIZE, 24));
-    if (Debug::shouldDebugOpenGL()) {
+    if (SceneUtil::shouldDebugOpenGL()) {
         checkSDLError(SDL_GL_SetAttribute(SDL_GL_CONTEXT_FLAGS, SDL_GL_CONTEXT_DEBUG_FLAG));
     }
 

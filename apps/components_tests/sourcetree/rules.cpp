@@ -64,10 +64,13 @@ std::vector<LineRule> lineRules() {
             .mFix = "assert it with TestingOpenMW::expectDies, which keeps its core out of the journal" },
         /// **The preprocessor switches only where nothing else can** (`AGENTS.md`, Conventions): a build flag is
         /// read once into a `constexpr bool`, and code only one build or system has is a file CMake chooses.
+        /// `asserts.hpp` is where the standard's own switch is read, and `nouniqueaddress.hpp` an attribute each
+        /// compiler spells its way.
         LineRule{ .mName = "noFileOfTheForkSwitchesOnThePreprocessor",
             .mPlaces = forkFolders(),
             .mMatch = conditionalOn,
             .mExample = "#ifdef _WIN32",
+            .mAllowedFiles = { "asserts.hpp", "nouniqueaddress.hpp" },
             .mFix = "read the flag once into a constexpr bool, or let CMake choose a file" },
         /// **GPU vendors stand behind one entity** (`AGENTS.md`, Conventions): the driver's identity is read
         /// once, at device creation (`physicaldevice.cpp`), into the profile that answers for it
@@ -124,7 +127,11 @@ TEST_F(SourceTreeTest, aLibraryIncludesFromWhatItNamesAndNothingElse) {
     std::vector<std::string> found;
     std::map<const Library*, std::set<std::string, std::less<>>> used;
     std::vector<std::filesystem::path> roots = forkFolders();
-    roots.push_back(sourceRoot() / "apps" / "openmw");
+    for (const Library& library : libraries) {
+        if (library.mIsUpstream && !library.mFolder.empty()) {
+            roots.push_back(sourceRoot() / library.mFolder);
+        }
+    }
     // A program beside the graph, which nothing includes from.
     std::erase(roots, sourceRoot() / "apps" / "rtxbuild");
     for (const std::filesystem::path& root : roots) {
@@ -134,7 +141,7 @@ TEST_F(SourceTreeTest, aLibraryIncludesFromWhatItNamesAndNothingElse) {
             if (!isCpp(file) || relative == "apps/openmw/main.cpp") {
                 continue;
             }
-            const Library* const from = isPartOfComponents(relative) ? &*components : libraryOf(libraries, relative);
+            const Library* const from = libraryOf(libraries, relative);
             if (from == nullptr) {
                 found.push_back(relative + ": its folder is no library's");
                 continue;
@@ -145,7 +152,11 @@ TEST_F(SourceTreeTest, aLibraryIncludesFromWhatItNamesAndNothingElse) {
                 if (!included.has_value() || included->mQuoted) {
                     continue;
                 }
-                const Library* const to = libraryOf(libraries, included->mPath);
+                const Library* to = libraryOf(libraries, included->mPath);
+                // The content loader is every folder of the components' that is no library's.
+                if (to == nullptr && included->mPath.starts_with("components/")) {
+                    to = &*components;
+                }
                 if (to == nullptr || to == from) {
                     continue;
                 }
@@ -166,7 +177,7 @@ TEST_F(SourceTreeTest, aLibraryIncludesFromWhatItNamesAndNothingElse) {
     for (const Library& library : libraries | std::views::filter(isHeld)) {
         for (const std::string& named : library.mDepends) {
             const auto one = std::ranges::find(libraries, named, &Library::mTarget);
-            if (one != libraries.end() && isHeld(*one) && !used[&library].contains(named)) {
+            if (one != libraries.end() && !used[&library].contains(named)) {
                 found.push_back(library.mTarget + ": depends on " + named + ", which it includes nothing from");
             }
         }

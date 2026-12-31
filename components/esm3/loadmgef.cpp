@@ -3,7 +3,7 @@
 #include <cstddef>
 #include <cstdint>
 
-#include <components/misc/strings/algorithm.hpp>
+#include <components/common/text/algorithm.hpp>
 
 #include "esmreader.hpp"
 #include "esmwriter.hpp"
@@ -739,8 +739,8 @@ std::map<typename Collection::value_type, std::int32_t, Comparator> initToIndexM
 }
 } // namespace
 
-const std::map<std::string_view, std::int32_t, Misc::StringUtils::CiComp> sGmstEffectIdToIndexMap
-    = initToIndexMap(sGmstEffectIds, Misc::StringUtils::CiComp());
+const std::map<std::string_view, std::int32_t, CiComp> sGmstEffectIdToIndexMap
+    = initToIndexMap(sGmstEffectIds, CiComp());
 
 const std::map<RefId, std::int32_t> sMagicEffectIdToIndexMap = initToIndexMap(sMagicEffectIds);
 

@@ -6,7 +6,7 @@
 
 #include <apps/rtxtool/model/benchrun.hpp>
 #include <apps/rtxtool/model/stopdescription.hpp>
-#include <components/debug/debugging.hpp>
+#include <components/startup/logging.hpp>
 
 #include "hostedgame.hpp"
 #include "navrun.hpp"
@@ -37,7 +37,7 @@ SessionResult runHosted(const Command& command, HostedRun run) {
 
     SessionResult result = session.conclude();
 
-    std::ostream& out = Debug::getRawStdout();
+    std::ostream& out = Startup::getRawStdout();
     out << result.mReport;
 
     // **Where it was left, so a session that ended somewhere worth keeping did not lose it.**

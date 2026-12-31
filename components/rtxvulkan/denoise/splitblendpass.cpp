@@ -11,7 +11,7 @@
 #include <components/rtxvulkan/frame/gbuffer.hpp>
 #include <components/rtxvulkan/pipeline/dispatch.hpp>
 
-namespace Rtx {
+namespace RtxVulkan {
 namespace {
 constexpr std::array<VkDescriptorSetLayoutBinding, Shaders::SPLIT_BLEND_BINDINGS> sBindings{
     computeBinding(Shaders::SPLIT_BLEND_BIND_LIGHT, VK_DESCRIPTOR_TYPE_STORAGE_IMAGE),
@@ -25,10 +25,10 @@ constexpr std::array<VkDescriptorSetLayoutBinding, Shaders::SPLIT_BLEND_BINDINGS
 ComputePipeline<Shaders::SplitBlendConstants> makeBlend(
     const Device& device,
     const PipelineLayout& layout,
-    const UpscaleMasks masks
+    const Rtx::UpscaleMasks masks
 ) {
     std::array<std::uint32_t, Shaders::SPLIT_BLEND_SPEC_COUNT> specialization{};
-    specialization[Shaders::SPLIT_BLEND_SPEC_UPSCALE_MASKS] = masks == UpscaleMasks::Written ? VK_TRUE : VK_FALSE;
+    specialization[Shaders::SPLIT_BLEND_SPEC_UPSCALE_MASKS] = masks == Rtx::UpscaleMasks::Written ? VK_TRUE : VK_FALSE;
     return ComputePipeline<Shaders::SplitBlendConstants>(
         device,
         { .mLayout = layout,
@@ -39,7 +39,7 @@ ComputePipeline<Shaders::SplitBlendConstants> makeBlend(
 }
 } // namespace
 
-SplitBlendPass::SplitBlendPass(const Device& device, const UpscaleMasks masks)
+SplitBlendPass::SplitBlendPass(const Device& device, const Rtx::UpscaleMasks masks)
     : mLayout(computeLayout<Shaders::SplitBlendConstants>(device, sBindings))
     , mPipeline(makeBlend(device, mLayout, masks)) {}
 
@@ -59,14 +59,14 @@ void SplitBlendPass::record(
     DescriptorWrites writes(mPipeline);
     writes.image(Shaders::SPLIT_BLEND_BIND_LIGHT, images.mLight.describeStorage());
     writes.image(Shaders::SPLIT_BLEND_BIND_COMPOSED, images.mComposed.describeStorage());
-    writes.image(Shaders::SPLIT_BLEND_BIND_MOTION, buffer.get(Channel::Motion).describeStorage());
+    writes.image(Shaders::SPLIT_BLEND_BIND_MOTION, buffer.get(Rtx::Channel::Motion).describeStorage());
     writes.image(Shaders::SPLIT_BLEND_BIND_STAGE_RECORD, buffer.getStageRecord().describeStorage());
-    writes.image(Shaders::SPLIT_BLEND_BIND_UPSCALE_MASKS, buffer.get(Channel::UpscaleMasks).describeStorage());
+    writes.image(Shaders::SPLIT_BLEND_BIND_UPSCALE_MASKS, buffer.get(Rtx::Channel::UpscaleMasks).describeStorage());
     writes.buffer(Shaders::SPLIT_BLEND_BIND_TILES, buffer.getStageTiles().describe());
 
     bind(commands, mPipeline);
     pushDescriptors(commands, mPipeline, writes);
     mPipeline.push(commands, constants);
-    buffer.dispatchOver(commands, Shaders::STAGE_LIST_WATER);
+    buffer.dispatchOver(commands, Rtx::Shaders::STAGE_LIST_WATER);
 }
-} // namespace Rtx
+} // namespace RtxVulkan

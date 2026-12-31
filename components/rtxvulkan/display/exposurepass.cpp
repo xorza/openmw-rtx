@@ -15,7 +15,7 @@
 #include <components/rtxvulkan/pipeline/dispatch.hpp>
 #include <components/rtxvulkan/shaders/shared/exposure.h>
 
-namespace Rtx {
+namespace RtxVulkan {
 namespace {
 /// The frame and what Night-Eye added to it in, the histogram out.
 constexpr std::array<VkDescriptorSetLayoutBinding, Shaders::HISTOGRAM_BINDINGS> sHistogramBindings{
@@ -68,7 +68,7 @@ ExposurePass::ExposurePass(const Device& device)
     // frame before ended on (`BloomPass::record`, `GpuTables::mShownExposure`), and the first
     // frame has none. A buffer nobody wrote is whatever the allocation held. And a picture's
     // one, written once beside it: video memory, as everything written once is.
-    const float day = Shaders::EXPOSURE_DAY;
+    const float day = Rtx::Shaders::EXPOSURE_DAY;
     const float picture = 1.0f;
     device.getPool().submitAndWait([&](VkCommandBuffer commands) {
         mExposure.updateInline(commands, Use::sBufferComputeReadWrite, std::as_bytes(std::span(&day, 1)));
@@ -77,7 +77,7 @@ ExposurePass::ExposurePass(const Device& device)
 }
 
 void ExposurePass::recordFixed(VkCommandBuffer commands, float value, GpuTimer* timer) const {
-    const GpuZone timed(timer, commands, FrameZone::Exposure);
+    const GpuZone timed(timer, commands, Rtx::FrameZone::Exposure);
 
     // Four bytes, so an inline write into the command buffer rather than a staging copy —
     // ordered against the curve still reading the previous frame's exposure, because two
@@ -91,7 +91,7 @@ void ExposurePass::record(VkCommandBuffer commands, const Metering& what, GpuTim
     assert(what.mLift.getWidth() >= what.mTracedWidth);
     assert(what.mLift.getHeight() >= what.mTracedHeight);
 
-    const GpuZone timed(timer, commands, FrameZone::Exposure);
+    const GpuZone timed(timer, commands, Rtx::FrameZone::Exposure);
 
     // Two frames in flight share these buffers; the previous frame's readers and writers are all
     // behind the head barrier `CommandPool::begin` recorded, so the clear waits for nothing of
@@ -138,4 +138,4 @@ void ExposurePass::record(VkCommandBuffer commands, const Metering& what, GpuTim
     // The curve reads what the reduction wrote.
     mExposure.transition(commands, Use::sBufferComputeWrite, Use::sBufferComputeRead);
 }
-} // namespace Rtx
+} // namespace RtxVulkan

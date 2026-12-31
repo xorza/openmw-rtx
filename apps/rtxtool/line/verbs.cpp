@@ -7,7 +7,7 @@
 #include <string_view>
 #include <utility>
 
-#include <components/rtx/options/namedenum.hpp>
+#include <components/common/language/namedenum.hpp>
 
 namespace RtxTool {
 namespace {
@@ -46,7 +46,7 @@ constexpr std::array<VerbRow, static_cast<std::size_t>(Verb::Count)> sRows{ {
 } };
 
 /// The names, checked where they are declared: each command once, in enum order, no spelling shared.
-constexpr Rtx::NamedEnum sNames{ [] {
+constexpr NamedEnum sNames{ [] {
     std::array<std::pair<Verb, std::string_view>, sRows.size()> names{};
     for (std::size_t at = 0; at < sRows.size(); ++at) {
         names[at] = { sRows[at].mVerb, sRows[at].mName };

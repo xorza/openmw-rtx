@@ -301,7 +301,7 @@ void registerSerializers() {
 
         // ignore the below for now to avoid warning spam
         const char* ignore[] = {
-            "Debug::DebugDrawer",
+            "SceneUtil::DebugDrawer",
             "MWRender::NifAnimBlendController",
             "MWRender::BoneAnimBlendController",
             "MWRender::BoneAnimBlendControllerWrapper",

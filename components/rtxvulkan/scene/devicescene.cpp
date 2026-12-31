@@ -14,19 +14,19 @@
 #include "scenepasses.hpp"
 #include "skinpass.hpp"
 
-namespace Rtx {
+namespace RtxVulkan {
 namespace {
 /// The rows both halves are built from, made before either: `makeInstanceRecords` fills a
 /// vector, and a member is initialised from a value.
-RowVector<InstanceRecord, PlacementIndex> recordsOf(const SceneDesc& scene) {
-    RowVector<InstanceRecord, PlacementIndex> records;
-    makeInstanceRecords(scene, records);
+RowVector<Rtx::InstanceRecord, Rtx::PlacementIndex> recordsOf(const Rtx::SceneDesc& scene) {
+    RowVector<Rtx::InstanceRecord, Rtx::PlacementIndex> records;
+    Rtx::makeInstanceRecords(scene, records);
     return records;
 }
 
-std::vector<MeshIndex> everyMeshOf(const SceneDesc& scene) {
-    std::vector<MeshIndex> every;
-    everyRowInto(scene.meshes().getRows().size(), every);
+std::vector<Rtx::MeshIndex> everyMeshOf(const Rtx::SceneDesc& scene) {
+    std::vector<Rtx::MeshIndex> every;
+    Common::everyRowInto(scene.meshes().getRows().size(), every);
     return every;
 }
 } // namespace
@@ -36,9 +36,9 @@ DeviceScene::DeviceScene(
     Batch& batch,
     const ScenePasses& passes,
     TextureArrival& arrival,
-    const SceneDesc& scene,
+    const Rtx::SceneDesc& scene,
     const std::uint32_t anisotropy,
-    const SceneRoom& room
+    const Rtx::SceneRoom& room
 )
     : mPasses(passes)
     , mRecords(recordsOf(scene))
@@ -82,7 +82,7 @@ DeviceScene::DeviceScene(
     bakeGround(batch.getCommands(), FrameSlot{}, nullptr, uploads);
 }
 
-Skinning DeviceScene::skinning(const SceneDesc& scene, const FrameSlot slot, GpuTimer* const timer) {
+Skinning DeviceScene::skinning(const Rtx::SceneDesc& scene, const FrameSlot slot, GpuTimer* const timer) {
     return Skinning{
         .mScene = scene,
         .mSlot = slot,
@@ -94,7 +94,7 @@ Skinning DeviceScene::skinning(const SceneDesc& scene, const FrameSlot slot, Gpu
     };
 }
 
-void DeviceScene::describeTables(const FrameSlot slot, Shaders::GpuTables& tables) const {
+void DeviceScene::describeTables(const FrameSlot slot, Rtx::Shaders::GpuTables& tables) const {
     mBuffers.describeTables(slot, tables);
     tables.mIndexBlocks = mAcceleration.getIndexBlocks();
     tables.mPoseBlocks = mAcceleration.getPoseBlocks(slot);
@@ -111,12 +111,16 @@ bool DeviceScene::bakeGround(
     // The tables the bake reads, written ahead of it.
     uploads.order();
 
-    Shaders::GpuTables tables{};
+    Rtx::Shaders::GpuTables tables{};
     describeTables(slot, tables);
     return mTextures.bakeComposites(commands, mPasses.mGround, slot, tables, timer);
 }
 
-void DeviceScene::extend(const Extending& extending, const SceneDesc& scene, std::span<const ResidencyOp> ops) {
+void DeviceScene::extend(
+    const Extending& extending,
+    const Rtx::SceneDesc& scene,
+    std::span<const Rtx::ResidencyOp> ops
+) {
     assert(scene.getIdentity() == mBuiltFrom && "an extension of a scene this slot was not built from");
 
     // **The buffers stage both kinds of arrival**: a material's layer and mask runs arrive without a mesh where
@@ -154,12 +158,12 @@ void DeviceScene::extend(const Extending& extending, const SceneDesc& scene, std
     mBuiltStructure = scene.getStructureRevision();
 }
 
-bool DeviceScene::place(const SceneDesc& scene, const Placing& placing) {
+bool DeviceScene::place(const Rtx::SceneDesc& scene, const Placing& placing) {
     assert(scene.getIdentity() == mBuiltFrom && "a placement of a scene this slot was not built from");
 
     // Once, for the slots that changed, and both halves read it: a nine-by-nine exterior is
     // fifty thousand rows with a matrix inverse apiece, and a frame changes a hundred.
-    updateInstanceRecords(scene, mRecords, mChangedRecords);
+    Rtx::updateInstanceRecords(scene, mRecords, mChangedRecords);
 
     // The descriptors this copy's set owes, now that nothing on the queue reads it.
     mTextures.sync(placing.mSlot, placing.mUploads);
@@ -188,9 +192,9 @@ bool DeviceScene::place(const SceneDesc& scene, const Placing& placing) {
     return posed || built || baked;
 }
 
-void DeviceScene::measureStars(Shaders::StarField& stars) const {
-    stars.mExtent = stars.mTexture == Shaders::NO_TEXTURE ? Shaders::uvec2(0, 0)
-                                                          : mTextures.getExtent(TextureIndex(stars.mTexture));
+void DeviceScene::measureStars(Rtx::Shaders::StarField& stars) const {
+    stars.mExtent = stars.mTexture == Rtx::Shaders::NO_TEXTURE ? Rtx::Shaders::uvec2(0, 0)
+                                                               : mTextures.getExtent(Rtx::TextureIndex(stars.mTexture));
 }
 
 void DeviceScene::finishReads(CommandPool& pool, const FrameSlot slot) const {
@@ -200,16 +204,16 @@ void DeviceScene::finishReads(CommandPool& pool, const FrameSlot slot) const {
     mTextures.finishReads(pool, slot);
 }
 
-SceneHeld DeviceScene::describe() const {
-    return SceneHeld{
+Rtx::SceneHeld DeviceScene::describe() const {
+    return Rtx::SceneHeld{
         .mIdentity = mBuiltFrom,
         .mStructureRevision = mBuiltStructure,
         .mOrigin = mOrigin,
     };
 }
 
-SceneStats DeviceScene::getStats() const {
-    SceneStats stats;
+Rtx::SceneStats DeviceScene::getStats() const {
+    Rtx::SceneStats stats;
     stats.mInstances = mCounts;
     stats.mInstanceSlots = mAcceleration.getInstanceSlots();
     stats.mTableBytes = mBuffers.getBytes() + mSkinTables.getBytes();
@@ -233,4 +237,4 @@ SceneStats DeviceScene::getStats() const {
     stats.mTextureBytesBySource.mGroundComposites += textures.mCanvasBytes;
     return stats;
 }
-} // namespace Rtx
+} // namespace RtxVulkan

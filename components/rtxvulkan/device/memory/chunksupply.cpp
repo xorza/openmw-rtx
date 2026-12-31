@@ -9,7 +9,7 @@
 
 #include <components/platform/thread.hpp>
 
-namespace Rtx {
+namespace RtxVulkan {
 ChunkSupply::ChunkSupply(MemoryAllocator& allocator)
     : mAllocator(allocator) {
     mRequests.reserve(sInFlightMost);
@@ -29,7 +29,7 @@ ChunkSupply::~ChunkSupply() {
     }
 }
 
-void ChunkSupply::ask(const BlockIndex block, const std::uint32_t type, const VkDeviceSize bytes) {
+void ChunkSupply::ask(const Rtx::BlockIndex block, const std::uint32_t type, const VkDeviceSize bytes) {
     {
         const std::scoped_lock lock(mMutex);
         assert(mRequests.size() < sInFlightMost && "more blocks asked than an arena holds");
@@ -103,4 +103,4 @@ void ChunkSupply::serve(const std::stop_token& stop) {
         mIdle.notify_all();
     }
 }
-} // namespace Rtx
+} // namespace RtxVulkan

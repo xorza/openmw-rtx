@@ -7,7 +7,7 @@
 #include <components/rtxvulkan/pipeline/computepipeline.hpp>
 #include <components/rtxvulkan/shaders/shared/normalspread.h>
 
-namespace Rtx {
+namespace RtxVulkan {
 class Buffer;
 class Device;
 class Image;
@@ -52,4 +52,4 @@ private:
     /// is bound from.
     VkDeviceSize mAlignment;
 };
-} // namespace Rtx
+} // namespace RtxVulkan

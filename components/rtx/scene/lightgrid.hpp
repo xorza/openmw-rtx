@@ -5,13 +5,12 @@
 #include <span>
 #include <vector>
 
-#include <osg/Vec3f>
-#include <osg/Vec3ui>
-#include <osg/Vec4f>
+#include <glm/vec3.hpp>
+#include <glm/vec4.hpp>
 
-#include <components/rtx/common/index.hpp>
-#include <components/rtx/containers/rowvector.hpp>
-#include <components/rtx/containers/slots.hpp>
+#include <components/common/containers/rowvector.hpp>
+#include <components/common/containers/slots.hpp>
+#include <components/rtx/base/index.hpp>
 #include <components/rtx/shaders/scene.h>
 
 #include "light.hpp"
@@ -38,25 +37,25 @@ public:
 
     /// The cells a sphere touches, as a half-open box of cell coordinates.
     struct CellBox {
-        osg::Vec3ui mLow;
-        osg::Vec3ui mHigh;
+        glm::uvec3 mLow;
+        glm::uvec3 mHigh;
 
         std::size_t getCount() const {
-            return std::size_t{ mHigh.x() - mLow.x() } * (mHigh.y() - mLow.y()) * (mHigh.z() - mLow.z());
+            return std::size_t{ mHigh.x - mLow.x } * (mHigh.y - mLow.y) * (mHigh.z - mLow.z);
         }
 
-        bool contains(const osg::Vec3ui& at) const {
-            return at.x() >= mLow.x() && at.x() < mHigh.x() && at.y() >= mLow.y() && at.y() < mHigh.y()
-                && at.z() >= mLow.z() && at.z() < mHigh.z();
+        bool contains(const glm::uvec3& at) const {
+            return at.x >= mLow.x && at.x < mHigh.x && at.y >= mLow.y && at.y < mHigh.y && at.z >= mLow.z
+                && at.z < mHigh.z;
         }
 
         bool operator==(const CellBox& other) const = default;
     };
 
     /// The corner cell zero starts at, and how many cells the grid is across.
-    const osg::Vec3f& getOrigin() const { return mOrigin; }
+    const glm::vec3& getOrigin() const { return mOrigin; }
 
-    const osg::Vec3ui& getSize() const { return mSize; }
+    const glm::uvec3& getSize() const { return mSize; }
 
     /// One over the cell's side, which is what turns a position into a cell without a divide.
     float getInverseCell() const { return mInverseCell; }
@@ -109,8 +108,8 @@ private:
     /// the size where it is full. False, writing nothing, where the list has no room for that.
     bool enter(LightCellIndex cell, std::uint32_t key, std::uint32_t index);
 
-    osg::Vec3f mOrigin;
-    osg::Vec3ui mSize{ 1u, 1u, 1u };
+    glm::vec3 mOrigin;
+    glm::uvec3 mSize{ 1u, 1u, 1u };
     float mInverseCell = 1.0f;
 
     RowVector<Shaders::GpuLightCell, LightCellIndex> mCells;
@@ -125,7 +124,7 @@ private:
     /// Where each light stood when it was last binned, and how far it reached — `xyz` and `w`,
     /// entry `i` for light `i`, the reach negated for a light that takes light away — and the
     /// cells that put it in. Refilled beside the list and never freed.
-    std::vector<osg::Vec4f> mBinnedOn;
+    std::vector<glm::vec4> mBinnedOn;
     std::vector<CellBox> mBoxes;
 
     bool mMadeAgain = false;

@@ -2,7 +2,6 @@ openmw_add_library(
     openmw-rtx-vulkan-denoise
     DEPENDS
         openmw-rtx-shaders
-        openmw-rtx-options
         openmw-rtx-frame
         openmw-rtx-renderer
         openmw-rtx-vulkan-shared

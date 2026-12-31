@@ -1,6 +1,6 @@
 #pragma once
 
-#include <osg/Vec3f>
+#include <glm/vec3.hpp>
 
 #include <components/rtx/shaders/visibility.h>
 
@@ -19,7 +19,7 @@ struct InstanceCounts;
 /// difference taken on the device, between two points and not two eyes, would be rounding.
 struct FrameBefore {
     const Shaders::VisibilityConstants& mBlock;
-    osg::Vec3f mEyeMotion;
+    glm::vec3 mEyeMotion;
 };
 
 /// A frame as its trace samples it: what the caller stated, and every field that follows from the

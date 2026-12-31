@@ -4,7 +4,7 @@
 
 #include <components/rtxvulkan/device/device.hpp>
 
-namespace Rtx {
+namespace RtxVulkan {
 namespace {
 Fence makeFence(const Device& device) {
     const VkFenceCreateInfo create{ .sType = VK_STRUCTURE_TYPE_FENCE_CREATE_INFO, .pNext = nullptr, .flags = 0 };
@@ -38,4 +38,4 @@ void PresentFence::answered(const VkResult result) {
     mOwed = result == VK_SUCCESS || result == VK_SUBOPTIMAL_KHR || result == VK_ERROR_OUT_OF_DATE_KHR
         || result == VK_ERROR_SURFACE_LOST_KHR;
 }
-} // namespace Rtx
+} // namespace RtxVulkan

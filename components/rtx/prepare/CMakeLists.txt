@@ -1,21 +1,30 @@
 openmw_add_library(
     openmw-rtx-prepare
     DEPENDS
+        openmw-common-bytes
         openmw-components
         openmw-rtx-image
         openmw-rtx-preprocess-passkit
         openmw-rtx-preprocess-texture
-        openmw-rtx-preprocess
+        openmw-platform
+        openmw-threads
+        openmw-contentstore
+    PRIVATE_DEPENDS
+        openmw-common-hash
+        openmw-common-language
         openmw-rtx-mirror-reading
         openmw-rtx-mirror-templates
+        openmw-rtx-preprocess
+        openmw-crash-notes
+        openmw-debug
+        openmw-pixels
+        openmw-vfs
     SOURCES
         contentpreparation.cpp
-        filestamps.cpp
         preparationdispatcher.cpp
         preparationmanifest.cpp
     HEADERS
         contentpreparation.hpp
-        filestamps.hpp
         preparationdispatcher.hpp
         preparationmanifest.hpp
 )

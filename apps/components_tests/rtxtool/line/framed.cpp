@@ -12,7 +12,6 @@
 #include <apps/rtxtool/line/framed.hpp>
 #include <apps/rtxtool/line/toolline.hpp>
 #include <components/rtx/frame/reconstruction.hpp>
-#include <components/rtx/options/upscale.hpp>
 #include <components/sdlutil/vsyncmode.hpp>
 #include <components/settings/categories/camera.hpp>
 #include <components/settings/categories/general.hpp>
@@ -24,6 +23,7 @@
 #include <components/settings/windowmode.hpp>
 #include <components/testing/base64.hpp>
 #include <components/testing/util.hpp>
+#include <components/upscaling/upscaling.hpp>
 
 namespace RtxTool {
 namespace {
@@ -82,14 +82,14 @@ ShippedDefaults everyShipped() {
 /// change with the card or the settings file it was measured beside.
 TEST(RtxFramedTest, aMeasuredRunReadsTheShippedFileButForItsUpscalingAndBounces) {
     ToolLine::Frame line;
-    line.mUpscale = { .mValue = Rtx::Upscale::Balanced, .mNamed = false };
-    line.mUpscaler = { .mValue = Rtx::UpscalerChoice::Fsr, .mNamed = false };
+    line.mUpscale = { .mValue = Upscaling::Upscale::Balanced, .mNamed = false };
+    line.mUpscaler = { .mValue = Upscaling::UpscalerChoice::Fsr, .mNamed = false };
     line.mReconstruction.mSampling.mIndirect = false;
     line.mReconstruction.mSampling.mBounceRays = 2;
 
     const MWRender::RtxSettingValues measured = measuredSettings(everyShipped(), line);
-    EXPECT_EQ(measured.mUpscale, Rtx::Upscale::Balanced);
-    EXPECT_EQ(measured.mUpscaler, Rtx::UpscalerChoice::Fsr);
+    EXPECT_EQ(measured.mUpscale, Upscaling::Upscale::Balanced);
+    EXPECT_EQ(measured.mUpscaler, Upscaling::UpscalerChoice::Fsr);
     EXPECT_FALSE(measured.mIndirectLighting);
     EXPECT_EQ(measured.mBounceRays, 2);
     EXPECT_EQ(measured.mDistantLandCells, 3.5f);
@@ -109,8 +109,8 @@ TEST(RtxFramedTest, aMeasuredRunReadsTheShippedFileButForItsUpscalingAndBounces)
 /// **What the line names is the line's, and the rest the source's**: a window that names nothing is
 /// the player's own, the upscaler among it; one that names every option is the line's in each.
 TEST(RtxFramedTest, whatTheLineNamesIsTheLinesAndTheRestTheSources) {
-    const MWRender::RtxSettingValues player{ .mUpscale = Rtx::Upscale::Performance,
-        .mUpscaler = Rtx::UpscalerChoice::Dlss,
+    const MWRender::RtxSettingValues player{ .mUpscale = Upscaling::Upscale::Performance,
+        .mUpscaler = Upscaling::UpscalerChoice::Dlss,
         .mIndirectLighting = true,
         .mBounceRays = 1,
         .mDistantLandCells = 4.0f,
@@ -120,13 +120,13 @@ TEST(RtxFramedTest, whatTheLineNamesIsTheLinesAndTheRestTheSources) {
         .mHdr = true };
 
     ToolLine::Frame unnamed;
-    unnamed.mUpscale = { .mValue = Rtx::Upscale::Quality, .mNamed = false };
-    unnamed.mUpscaler = { .mValue = Rtx::UpscalerChoice::Fsr, .mNamed = false };
+    unnamed.mUpscale = { .mValue = Upscaling::Upscale::Quality, .mNamed = false };
+    unnamed.mUpscaler = { .mValue = Upscaling::UpscalerChoice::Fsr, .mNamed = false };
     unnamed.mReconstruction.mSampling.mIndirect = false;
     unnamed.mReconstruction.mSampling.mBounceRays = 3;
     const MWRender::RtxSettingValues kept = overLine(unnamed, player);
-    EXPECT_EQ(kept.mUpscale, Rtx::Upscale::Performance);
-    EXPECT_EQ(kept.mUpscaler, Rtx::UpscalerChoice::Dlss);
+    EXPECT_EQ(kept.mUpscale, Upscaling::Upscale::Performance);
+    EXPECT_EQ(kept.mUpscaler, Upscaling::UpscalerChoice::Dlss);
     EXPECT_TRUE(kept.mIndirectLighting);
     EXPECT_EQ(kept.mBounceRays, 1);
     EXPECT_EQ(kept.mDistantLandCells, 4.0f);
@@ -145,8 +145,8 @@ TEST(RtxFramedTest, whatTheLineNamesIsTheLinesAndTheRestTheSources) {
     named.mGamma = 1.5f;
     named.mHdr = false;
     const MWRender::RtxSettingValues taken = overLine(named, player);
-    EXPECT_EQ(taken.mUpscale, Rtx::Upscale::Quality);
-    EXPECT_EQ(taken.mUpscaler, Rtx::UpscalerChoice::Fsr);
+    EXPECT_EQ(taken.mUpscale, Upscaling::Upscale::Quality);
+    EXPECT_EQ(taken.mUpscaler, Upscaling::UpscalerChoice::Fsr);
     EXPECT_FALSE(taken.mIndirectLighting);
     EXPECT_EQ(taken.mBounceRays, 3);
     EXPECT_EQ(taken.mDistantLandCells, 2.5f);

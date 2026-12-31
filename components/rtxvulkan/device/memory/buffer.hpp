@@ -10,8 +10,8 @@
 
 #include <volk.h>
 
-#include <components/misc/result.hpp>
-#include <components/rtx/containers/emptying.hpp>
+#include <components/common/containers/emptying.hpp>
+#include <components/common/language/result.hpp>
 #include <components/rtxvulkan/device/lifetime/owned.hpp>
 #include <components/rtxvulkan/device/lifetime/readstamp.hpp>
 
@@ -19,7 +19,7 @@
 #include "imageuse.hpp"
 #include "memory.hpp"
 
-namespace Rtx {
+namespace RtxVulkan {
 class LogicalDevice;
 
 /// Which memory a buffer is made in — the kinds this renderer uses, named rather than
@@ -126,7 +126,7 @@ public:
 
     /// Buries what this held in the order its going does, then takes `other` as the move does (`takeOver`).
     Buffer& operator=(Buffer&& other) noexcept {
-        takeOver(*this, std::move(other));
+        Common::takeOver(*this, std::move(other));
         return *this;
     }
 
@@ -278,4 +278,4 @@ private:
 
     Emptying<ReadStamp> mRead;
 };
-} // namespace Rtx
+} // namespace RtxVulkan

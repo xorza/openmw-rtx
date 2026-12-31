@@ -3,7 +3,7 @@
 #include <cstddef>
 #include <cstdint>
 
-#include <components/misc/notnullptr.hpp>
+#include <components/common/language/notnullptr.hpp>
 
 #include "itemmodel.hpp"
 #include "referenceinterface.hpp"
@@ -53,8 +53,8 @@ public:
     ItemModel* getModel() { return mModel; }
 
 private:
-    Misc::NotNullPtr<DragAndDrop> mDragAndDrop;
-    Misc::NotNullPtr<ItemTransfer> mItemTransfer;
+    NotNullPtr<DragAndDrop> mDragAndDrop;
+    NotNullPtr<ItemTransfer> mItemTransfer;
 
     MWGui::ItemView* mItemView{};
     SortFilterItemModel* mSortModel = nullptr;

@@ -23,7 +23,7 @@
 #include <components/rtxvulkan/shaders/shared/composite.h>
 #include <components/rtxvulkan/shaders/shared/shadow.h>
 
-namespace Rtx {
+namespace RtxVulkan {
 namespace {
 /// The channel coming in with its variance, the channel going out, the surface (the edges in the
 /// surface, and which eye each pixel's ray left), the fill in and out — whose count the history
@@ -44,8 +44,9 @@ constexpr std::array<VkDescriptorSetLayoutBinding, Shaders::ATROUS_BINDINGS> sBi
 /// leave the other frame's access uncovered.
 constexpr VkAccessFlags2 sReads = VK_ACCESS_2_SHADER_STORAGE_READ_BIT | VK_ACCESS_2_SHADER_SAMPLED_READ_BIT;
 
-constexpr std::array sLevelZones{ FrameZone::Filter0, FrameZone::Filter1, FrameZone::Filter2, FrameZone::Filter3 };
-static_assert(sLevelZones.size() == Shaders::ATROUS_LEVELS, "a zone for every level");
+constexpr std::array sLevelZones{ Rtx::FrameZone::Filter0, Rtx::FrameZone::Filter1, Rtx::FrameZone::Filter2,
+    Rtx::FrameZone::Filter3 };
+static_assert(sLevelZones.size() == Rtx::Shaders::ATROUS_LEVELS, "a zone for every level");
 
 /// The level's own and, after them, the composite's channels and the filters' answers, which the
 /// composing level reads as storage, as the composite does.
@@ -95,13 +96,13 @@ ComputePipeline<Shaders::AtrousConstants> makeComposing(
     const Device& device,
     const PipelineLayout& layout,
     const Reach reach,
-    const UpscaleMasks masks
+    const Rtx::UpscaleMasks masks
 ) {
     std::array<std::uint32_t, Shaders::ATROUS_SPEC_COUNT> specialization{};
     specialization[Shaders::ATROUS_SPEC_WIDE] = reach == Reach::Wide ? VK_TRUE : VK_FALSE;
     // A wide level composes only as the one level of a frame with no bounce, which keeps no fill.
     specialization[Shaders::ATROUS_SPEC_FILL] = reach == Reach::Wide ? VK_FALSE : VK_TRUE;
-    specialization[Shaders::ATROUS_SPEC_UPSCALE_MASKS] = masks == UpscaleMasks::Written ? VK_TRUE : VK_FALSE;
+    specialization[Shaders::ATROUS_SPEC_UPSCALE_MASKS] = masks == Rtx::UpscaleMasks::Written ? VK_TRUE : VK_FALSE;
     return ComputePipeline<Shaders::AtrousConstants>(
         device,
         { .mLayout = layout,
@@ -119,7 +120,7 @@ ComputePipeline<Shaders::AtrousConstants> makeComposing(
 /// pay: what the cache answers for their repeated reads it answers without the fill and barrier.
 } // namespace
 
-AtrousPass::AtrousPass(const Device& device, const UpscaleMasks masks)
+AtrousPass::AtrousPass(const Device& device, const Rtx::UpscaleMasks masks)
     : mLayout(computeLayout<Shaders::AtrousConstants>(device, sBindings))
     , mComposingLayout(computeLayout<Shaders::AtrousConstants>(device, sComposingBindings))
     , mWide(makeLevel(device, mLayout, Reach::Wide, Fill::Apart))
@@ -162,7 +163,7 @@ std::optional<AtrousPass::Filtered> AtrousPass::recordLevels(
     const Composing* composing,
     GpuTimer* timer
 ) const {
-    const Shaders::Camera& camera = frame.mSampled.mEyes.mWorld;
+    const Rtx::Shaders::Camera& camera = frame.mSampled.mEyes.mWorld;
     assert(images.mNarrow.getWidth() >= camera.mWidth);
     assert(images.mNarrow.getHeight() >= camera.mHeight);
     assert(buffer.getWidth() >= camera.mWidth);
@@ -200,7 +201,7 @@ std::optional<AtrousPass::Filtered> AtrousPass::recordLevels(
     // **One level where no bounce is traced**: what is left to filter is a flat ambient under one
     // occlusion ray, which the first level, the accumulator's feedback and its history fix, carries
     // as well as all four (`docs/research/2026-11-05-room-ambient.md`).
-    const std::uint32_t levels = frame.mSampled.mBounceRays == 0 ? 1u : Shaders::ATROUS_LEVELS;
+    const std::uint32_t levels = frame.mSampled.mBounceRays == 0 ? 1u : Rtx::Shaders::ATROUS_LEVELS;
 
     for (std::uint32_t pass = 0; pass < levels; ++pass) {
         const GpuZone timed(timer, commands, sLevelZones[pass]);
@@ -232,18 +233,18 @@ std::optional<AtrousPass::Filtered> AtrousPass::recordLevels(
         DescriptorWrites writes(pipeline);
         writes.image(Shaders::ATROUS_BIND_SOURCE, bounce[source]->describeSampled(VK_NULL_HANDLE));
         writes.image(Shaders::ATROUS_BIND_FILTERED, bounce[target]->describeStorage());
-        writes.image(Shaders::ATROUS_BIND_SURFACE, buffer.get(Channel::Surface).describeSampled(VK_NULL_HANDLE));
+        writes.image(Shaders::ATROUS_BIND_SURFACE, buffer.get(Rtx::Channel::Surface).describeSampled(VK_NULL_HANDLE));
         writes.image(Shaders::ATROUS_BIND_FILL_SOURCE, fill[source]->describeSampled(VK_NULL_HANDLE));
         writes.image(Shaders::ATROUS_BIND_FILL_FILTERED, fill[target]->describeStorage());
         writes.image(Shaders::ATROUS_BIND_FAST, images.mFast.describeStorage());
         if (composes) {
-            writes.image(Shaders::ATROUS_COMPOSE_BIND_DIRECT, buffer.get(Channel::Direct).describeStorage());
-            writes.image(Shaders::ATROUS_COMPOSE_BIND_ALBEDO, buffer.get(Channel::Albedo).describeStorage());
+            writes.image(Shaders::ATROUS_COMPOSE_BIND_DIRECT, buffer.get(Rtx::Channel::Direct).describeStorage());
+            writes.image(Shaders::ATROUS_COMPOSE_BIND_ALBEDO, buffer.get(Rtx::Channel::Albedo).describeStorage());
             writes.image(
-                Shaders::ATROUS_COMPOSE_BIND_AMBIENT_ALBEDO, buffer.get(Channel::AmbientAlbedo).describeStorage()
+                Shaders::ATROUS_COMPOSE_BIND_AMBIENT_ALBEDO, buffer.get(Rtx::Channel::AmbientAlbedo).describeStorage()
             );
-            writes.image(Shaders::ATROUS_COMPOSE_BIND_SHADOWED, buffer.get(Channel::Shadowed).describeStorage());
-            writes.image(Shaders::ATROUS_COMPOSE_BIND_LAMPED, buffer.get(Channel::Lamped).describeStorage());
+            writes.image(Shaders::ATROUS_COMPOSE_BIND_SHADOWED, buffer.get(Rtx::Channel::Shadowed).describeStorage());
+            writes.image(Shaders::ATROUS_COMPOSE_BIND_LAMPED, buffer.get(Rtx::Channel::Lamped).describeStorage());
             writes.image(
                 Shaders::ATROUS_COMPOSE_BIND_SHADOW,
                 (composing->mSkyShadow != nullptr ? *composing->mSkyShadow : mNoShadow).describeStorage()
@@ -254,17 +255,21 @@ std::optional<AtrousPass::Filtered> AtrousPass::recordLevels(
             );
             writes.image(Shaders::ATROUS_COMPOSE_BIND_SPECULAR, composing->mSpecular.describeStorage());
             writes.image(
-                Shaders::ATROUS_COMPOSE_BIND_SPECULAR_ALBEDO, buffer.get(Channel::SpecularAlbedo).describeStorage()
+                Shaders::ATROUS_COMPOSE_BIND_SPECULAR_ALBEDO, buffer.get(Rtx::Channel::SpecularAlbedo).describeStorage()
             );
             writes.image(Shaders::ATROUS_COMPOSE_BIND_PANE, composing->mPane.describeStorage());
-            writes.image(Shaders::ATROUS_COMPOSE_BIND_PANE_ALBEDO, buffer.get(Channel::PaneAlbedo).describeStorage());
-            writes.image(Shaders::ATROUS_COMPOSE_BIND_LIFT, buffer.get(Channel::Lift).describeStorage());
+            writes.image(
+                Shaders::ATROUS_COMPOSE_BIND_PANE_ALBEDO, buffer.get(Rtx::Channel::PaneAlbedo).describeStorage()
+            );
+            writes.image(Shaders::ATROUS_COMPOSE_BIND_LIFT, buffer.get(Rtx::Channel::Lift).describeStorage());
             writes.image(Shaders::ATROUS_COMPOSE_BIND_COMPOSED, composing->mComposed.describeStorage());
             writes.image(Shaders::ATROUS_COMPOSE_BIND_STAGE_RECORD, buffer.getStageRecord().describeStorage());
             writes.image(
-                Shaders::ATROUS_COMPOSE_BIND_UPSCALE_MASKS, buffer.get(Channel::UpscaleMasks).describeStorage()
+                Shaders::ATROUS_COMPOSE_BIND_UPSCALE_MASKS, buffer.get(Rtx::Channel::UpscaleMasks).describeStorage()
             );
-            writes.image(Shaders::ATROUS_COMPOSE_BIND_LAMPED_SHARE, buffer.get(Channel::LampedShare).describeStorage());
+            writes.image(
+                Shaders::ATROUS_COMPOSE_BIND_LAMPED_SHARE, buffer.get(Rtx::Channel::LampedShare).describeStorage()
+            );
 
             // The narrow scratch, which the composing level reads nothing of and writes no level into: the
             // last of four has it for a target it leaves unwritten, and the one level of a frame with no
@@ -278,7 +283,7 @@ std::optional<AtrousPass::Filtered> AtrousPass::recordLevels(
         }
 
         level.mStep = 1u << pass;
-        level.mFixFrames = pass == 0 && frame.mFilters.mHistoryFix ? Shaders::ACCUMULATE_FIX_FRAMES : 0.0f;
+        level.mFixFrames = pass == 0 && frame.mFilters.mHistoryFix ? Rtx::Shaders::ACCUMULATE_FIX_FRAMES : 0.0f;
 
         dispatch(
             commands, pipeline, writes, level,
@@ -313,4 +318,4 @@ std::optional<AtrousPass::Filtered> AtrousPass::recordLevels(
     return Filtered{ .mIndirect = *bounce[source],
         .mFill = frame.mSampled.mBounceRays == 0 ? *bounce[source] : *fill[source] };
 }
-} // namespace Rtx
+} // namespace RtxVulkan

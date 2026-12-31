@@ -13,8 +13,9 @@
 
 #include <gtest/gtest.h>
 
+#include <glm/geometric.hpp>
+#include <glm/vec2.hpp>
 #include <osg/Math>
-#include <osg/Vec2d>
 
 #include <apps/components_tests/rtx/support/refusal.hpp>
 #include <apps/rtxtool/model/benchrun.hpp>
@@ -22,10 +23,10 @@
 #include <apps/rtxtool/model/film.hpp>
 #include <apps/rtxtool/model/stopdescription.hpp>
 #include <components/files/conversion.hpp>
-#include <components/misc/worldposition.hpp>
+#include <components/measures/worldposition.hpp>
 #include <components/platform/process.hpp>
 #include <components/rtx/world/frameworld.hpp>
-#include <components/rtx/world/weather.hpp>
+#include <components/sky/weather.hpp>
 #include <components/testing/util.hpp>
 
 namespace RtxTool {
@@ -42,8 +43,8 @@ std::string refusal(const std::string& text) {
 FilmKey keyAt(
     std::string name,
     const std::string& cell,
-    Misc::WorldPosition eye,
-    osg::Vec3d look = osg::Vec3d(0, 1e4, 0)
+    Measures::WorldPosition eye,
+    glm::dvec3 look = glm::dvec3(0, 1e4, 0)
 ) {
     return FilmKey{ .mPlace = Place{ .mName = std::move(name),
                         .mStand = { .mCell = CellAddress(cell), .mEye = eye, .mLook = eye + look },
@@ -70,15 +71,15 @@ FilmPacing pacingForTests() {
 TEST(RtxFilmTest, homeOutputPastedIsKeys) {
     RtxTool::Place dawn{ .mName = "balmora",
         .mStand = { .mCell = CellAddress("-3,-2"),
-            .mEye = Misc::WorldPosition(-18075.145, -17586.46, 638.41016),
-            .mLook = Misc::WorldPosition(-18625.098, -16765.438, 485.20374) },
+            .mEye = Measures::WorldPosition(-18075.145, -17586.46, 638.41016),
+            .mLook = Measures::WorldPosition(-18625.098, -16765.438, 485.20374) },
         .mSky = { .mHour = 6.5f,
             .mDay = 2,
-            .mWeather = Rtx::Weather::Overcast,
+            .mWeather = Sky::Weather::Overcast,
             .mAir = Rtx::AirClock{ .mSky = { .mSeconds = 36000.123456789, .mCloudScroll = 0.5f },
-                .mCarried = osg::Vec2d(-123456.78901234, 0.1) } } };
+                .mCarried = glm::dvec2(-123456.78901234, 0.1) } } };
     RtxTool::Place noon = dawn;
-    noon.mSky = { .mHour = 12.0f, .mDay = 0, .mWeather = Rtx::Weather::Clear };
+    noon.mSky = { .mHour = 12.0f, .mDay = 0, .mWeather = Sky::Weather::Clear };
 
     const std::vector<FilmKey> keys = read(describeStanding(dawn) + describeStanding(noon) + describeKey(dawn));
     ASSERT_EQ(keys.size(), 3u);
@@ -89,7 +90,7 @@ TEST(RtxFilmTest, homeOutputPastedIsKeys) {
     EXPECT_EQ(keys[0].getEye(), *dawn.mStand.mEye);
     EXPECT_EQ(keys[0].getLook(), *dawn.mStand.mLook);
     EXPECT_EQ(keys[0].getHour(), 6.5f);
-    EXPECT_EQ(keys[0].getWeather(), Rtx::Weather::Overcast);
+    EXPECT_EQ(keys[0].getWeather(), Sky::Weather::Overcast);
     EXPECT_FALSE(keys[0].mPlace.mSky.mDay.has_value())
         << "the block has no day; the command line beside it is a comment";
 
@@ -105,7 +106,7 @@ TEST(RtxFilmTest, homeOutputPastedIsKeys) {
     EXPECT_EQ(keys[2].getEye(), *dawn.mStand.mEye);
     EXPECT_EQ(keys[2].getHour(), 6.5f);
     EXPECT_EQ(keys[2].mPlace.mSky.mDay, 2);
-    EXPECT_EQ(keys[2].getWeather(), Rtx::Weather::Overcast);
+    EXPECT_EQ(keys[2].getWeather(), Sky::Weather::Overcast);
 
     const std::vector<FilmKey> timed
         = read("[a]\ncell = 0,0\npos = 1,2,3\nlook = 4,5,6\nseconds = 2.5\nat = 7.25\nhold = 1\ncut = false\n");
@@ -148,15 +149,15 @@ TEST(RtxFilmTest, aMalformedKeyIsRefusedByItsLine) {
 /// otherwise; a key says so itself where it wants the other.
 TEST(RtxFilmTest, aKeyTooFarOrElsewhereIsACut) {
     std::vector<FilmKey> keys{
-        keyAt("start", "0,0", Misc::WorldPosition(0, 0, 0)),
-        keyAt("near", "0,0", Misc::WorldPosition(1000, 0, 0)),
-        keyAt("inside", "Balmora, Guild of Mages", Misc::WorldPosition(0, 0, 0)),
-        keyAt("same-room", "Balmora, Guild of Mages", Misc::WorldPosition(500, 0, 0)),
-        keyAt("other-room", "Vivec, Arena", Misc::WorldPosition(500, 0, 0)),
-        keyAt("outside", "2,2", Misc::WorldPosition(0, 0, 0)),
-        keyAt("far", "4,2", Misc::WorldPosition(20000, 0, 0)),
-        keyAt("asked", "4,2", Misc::WorldPosition(20100, 0, 0)),
-        keyAt("forbidden", "9,9", Misc::WorldPosition(90000, 0, 0)),
+        keyAt("start", "0,0", Measures::WorldPosition(0, 0, 0)),
+        keyAt("near", "0,0", Measures::WorldPosition(1000, 0, 0)),
+        keyAt("inside", "Balmora, Guild of Mages", Measures::WorldPosition(0, 0, 0)),
+        keyAt("same-room", "Balmora, Guild of Mages", Measures::WorldPosition(500, 0, 0)),
+        keyAt("other-room", "Vivec, Arena", Measures::WorldPosition(500, 0, 0)),
+        keyAt("outside", "2,2", Measures::WorldPosition(0, 0, 0)),
+        keyAt("far", "4,2", Measures::WorldPosition(20000, 0, 0)),
+        keyAt("asked", "4,2", Measures::WorldPosition(20100, 0, 0)),
+        keyAt("forbidden", "9,9", Measures::WorldPosition(90000, 0, 0)),
     };
     keys[7].mCut = true;
     keys[8].mCut = false;
@@ -187,13 +188,13 @@ TEST(RtxFilmTest, aKeyTooFarOrElsewhereIsACut) {
 /// image height, 3.5; three hours at two seconds each, six; a weather crossing, eight;
 /// nothing at all, a still of four; and a key's own seconds over any of them.
 TEST(RtxFilmTest, aFlightTakesItsLengthAndASegmentThatGoesNowhereTheLongestOfItsChanges) {
-    const Misc::WorldPosition spot(0, 0, 0);
-    const osg::Vec3d north(0, 1e4, 0);
-    const osg::Vec3d east(1e4, 0, 0);
+    const Measures::WorldPosition spot(0, 0, 0);
+    const glm::dvec3 north(0, 1e4, 0);
+    const glm::dvec3 east(1e4, 0, 0);
     const float climb = 1e4f * std::tan(osg::DegreesToRadians(30.0f));
-    const osg::Vec3d up(0, 1e4, climb);
-    const osg::Vec3d eastUp(1e4, 0, climb);
-    const Misc::WorldPosition there(1000, 0, 0);
+    const glm::dvec3 up(0, 1e4, climb);
+    const glm::dvec3 eastUp(1e4, 0, climb);
+    const Measures::WorldPosition there(1000, 0, 0);
 
     std::vector<FilmKey> keys{
         keyAt("a", "0,0", spot, north),
@@ -203,14 +204,14 @@ TEST(RtxFilmTest, aFlightTakesItsLengthAndASegmentThatGoesNowhereTheLongestOfIts
         keyAt("later", "0,0", there, eastUp),
         keyAt("rain", "0,0", there, eastUp),
         keyAt("same", "0,0", there, eastUp),
-        keyAt("given", "0,0", Misc::WorldPosition(5000, 0, 0), up),
+        keyAt("given", "0,0", Measures::WorldPosition(5000, 0, 0), up),
     };
     keys[3].mPlace.mSky.mHour = 12.0f;
     for (std::size_t at = 4; at < keys.size(); ++at) {
         keys[at].mPlace.mSky.mHour = 15.0f;
     }
     for (std::size_t at = 5; at < keys.size(); ++at) {
-        keys[at].mPlace.mSky.mWeather = Rtx::Weather::Rain;
+        keys[at].mPlace.mSky.mWeather = Sky::Weather::Rain;
     }
     keys[7].mSeconds = 2.5f;
 
@@ -242,7 +243,7 @@ TEST(RtxFilmTest, aFlightTakesItsLengthAndASegmentThatGoesNowhereTheLongestOfIts
 
     // Forty units and three hours: the flight's 0.4 s, and the clock's six seconds are what
     // it asks and does not get.
-    std::vector<FilmKey> both{ keyAt("a", "0,0", spot), keyAt("b", "0,0", Misc::WorldPosition(40, 0, 0)) };
+    std::vector<FilmKey> both{ keyAt("a", "0,0", spot), keyAt("b", "0,0", Measures::WorldPosition(40, 0, 0)) };
     both[1].mPlace.mSky.mHour = 15.0f;
     const FilmSegment hurried = planFilm(both, pacingForTests()).mTakes[0].mSegments[0];
     EXPECT_DOUBLE_EQ(hurried.mFrames, 4.0);
@@ -258,9 +259,9 @@ TEST(RtxFilmTest, aFlightTakesItsLengthAndASegmentThatGoesNowhereTheLongestOfIts
 /// that length, on either side of the corner's key. The take ends on a whole frame, so its
 /// speed is off the hundred by at most half a frame of its own flight.
 TEST(RtxFilmTest, theEyeCrossesATakeAtOneSpeed) {
-    const std::vector<FilmKey> keys{ keyAt("a", "0,0", Misc::WorldPosition(0, 0, 0)),
-        keyAt("corner", "0,0", Misc::WorldPosition(1000, 0, 0)),
-        keyAt("b", "0,0", Misc::WorldPosition(1000, 1000, 0)) };
+    const std::vector<FilmKey> keys{ keyAt("a", "0,0", Measures::WorldPosition(0, 0, 0)),
+        keyAt("corner", "0,0", Measures::WorldPosition(1000, 0, 0)),
+        keyAt("b", "0,0", Measures::WorldPosition(1000, 1000, 0)) };
     FilmPacing pacing = pacingForTests();
     pacing.mEase = 1.0f;
 
@@ -280,13 +281,13 @@ TEST(RtxFilmTest, theEyeCrossesATakeAtOneSpeed) {
     std::uint32_t checked = 0;
     for (std::uint32_t frame = 10; frame + 10 <= last; ++frame, ++checked) {
         const double along = perFrame * (static_cast<double>(frame) - 5.0);
-        const Misc::WorldPosition expected
+        const Measures::WorldPosition expected
             = along < corner ? take.mPath.at(0, along) : take.mPath.at(1, along - corner);
-        EXPECT_NEAR((track.pose(frame).mEye - expected).length(), 0.0, 1e-3) << "frame " << frame;
+        EXPECT_NEAR(glm::length(track.pose(frame).mEye - expected), 0.0, 1e-3) << "frame " << frame;
     }
     EXPECT_GT(checked, 190u) << "the cruise, both legs of it";
 
-    EXPECT_LT((track.pose(1).mEye - track.pose(0).mEye).length(), perFrame / 10.0) << "setting off from rest";
+    EXPECT_LT(glm::length(track.pose(1).mEye - track.pose(0).mEye), perFrame / 10.0) << "setting off from rest";
 }
 
 /// **A key between a flight and a faster one is passed at the slower speed, and the faster changes
@@ -296,8 +297,9 @@ TEST(RtxFilmTest, theEyeCrossesATakeAtOneSpeed) {
 /// `(5000 − 10 · 10 / 2) / (100 − 5 − 5) = 55`. The eye moves ten units into the key and `10 + 45 ·
 /// 10 · (0.1³ − 0.1⁴ / 2) = 10.4275` out of it, where a leg at its own speed would jump to 52.6.
 TEST(RtxFilmTest, aKeyBetweenAFlightAndAFasterOneIsPassedAtTheSlowerSpeed) {
-    std::vector<FilmKey> keys{ keyAt("a", "0,0", Misc::WorldPosition(0, 0, 0)),
-        keyAt("b", "0,0", Misc::WorldPosition(1000, 0, 0)), keyAt("c", "0,0", Misc::WorldPosition(6000, 0, 0)) };
+    std::vector<FilmKey> keys{ keyAt("a", "0,0", Measures::WorldPosition(0, 0, 0)),
+        keyAt("b", "0,0", Measures::WorldPosition(1000, 0, 0)),
+        keyAt("c", "0,0", Measures::WorldPosition(6000, 0, 0)) };
     keys[2].mSeconds = 10.0f;
     FilmPacing pacing = pacingForTests();
     pacing.mEase = 1.0f;
@@ -333,10 +335,10 @@ TEST(RtxFilmTest, aKeyBetweenAFlightAndAFasterOneIsPassedAtTheSlowerSpeed) {
 /// 199; a default one stands aside, and a named four seconds, ending before the key at five, is refused.
 TEST(RtxFilmTest, aKeysTimeClosesASpan) {
     std::vector<FilmKey> keys{
-        keyAt("a", "0,0", Misc::WorldPosition(0, 0, 0)),
-        keyAt("b", "0,0", Misc::WorldPosition(1000, 0, 0)),
-        keyAt("c", "0,0", Misc::WorldPosition(2000, 0, 0)),
-        keyAt("d", "0,0", Misc::WorldPosition(3000, 0, 0)),
+        keyAt("a", "0,0", Measures::WorldPosition(0, 0, 0)),
+        keyAt("b", "0,0", Measures::WorldPosition(1000, 0, 0)),
+        keyAt("c", "0,0", Measures::WorldPosition(2000, 0, 0)),
+        keyAt("d", "0,0", Measures::WorldPosition(3000, 0, 0)),
     };
     keys[2].mAt = 5.0f;
 
@@ -353,7 +355,7 @@ TEST(RtxFilmTest, aKeysTimeClosesASpan) {
         << describePlan(plan);
 
     std::vector<FilmKey> cut = keys;
-    cut.push_back(keyAt("room", "Vivec, Arena", Misc::WorldPosition(0, 0, 0)));
+    cut.push_back(keyAt("room", "Vivec, Arena", Measures::WorldPosition(0, 0, 0)));
     cut[4].mAt = 20.0f;
     const FilmPlan two = planFilm(cut, pacingForTests());
     ASSERT_EQ(two.mTakes.size(), 2u);
@@ -382,8 +384,8 @@ TEST(RtxFilmTest, aKeysTimeClosesASpan) {
     // A quarter of a second over the step, a tenth in single precision, is 2.5 exactly, and
     // the key is on frame 3, the frames a length of a quarter of a second takes. In double
     // the quotient is a hair under 2.5, and the key was on frame 2.
-    std::vector<FilmKey> quarter{ keyAt("a", "0,0", Misc::WorldPosition(0, 0, 0)),
-        keyAt("b", "0,0", Misc::WorldPosition(100, 0, 0)) };
+    std::vector<FilmKey> quarter{ keyAt("a", "0,0", Measures::WorldPosition(0, 0, 0)),
+        keyAt("b", "0,0", Measures::WorldPosition(100, 0, 0)) };
     quarter[1].mAt = 0.25f;
     EXPECT_EQ(pacingForTests().framesOf(0.25f), 3u);
     EXPECT_EQ(planFilm(quarter, pacingForTests()).mTakes[0].mTimings.back().mFrame, 3.0);
@@ -429,11 +431,11 @@ TEST(RtxFilmTest, aKeysTimeClosesASpan) {
 /// second: 300 frames and the first, and the hold's ten and 500 units' fifty and the first, 362.
 TEST(RtxFilmTest, aLengthSetsTheSpeed) {
     std::vector<FilmKey> keys{
-        keyAt("a", "0,0", Misc::WorldPosition(0, 0, 0)),
-        keyAt("b", "0,0", Misc::WorldPosition(1000, 0, 0)),
-        keyAt("c", "0,0", Misc::WorldPosition(3000, 0, 0)),
-        keyAt("door", "Vivec, Arena", Misc::WorldPosition(0, 0, 0)),
-        keyAt("hall", "Vivec, Arena", Misc::WorldPosition(500, 0, 0)),
+        keyAt("a", "0,0", Measures::WorldPosition(0, 0, 0)),
+        keyAt("b", "0,0", Measures::WorldPosition(1000, 0, 0)),
+        keyAt("c", "0,0", Measures::WorldPosition(3000, 0, 0)),
+        keyAt("door", "Vivec, Arena", Measures::WorldPosition(0, 0, 0)),
+        keyAt("hall", "Vivec, Arena", Measures::WorldPosition(500, 0, 0)),
     };
     keys[3].mHold = 1.0f;
 
@@ -452,8 +454,8 @@ TEST(RtxFilmTest, aLengthSetsTheSpeed) {
     EXPECT_EQ(plan.mTakes[1].mTimings[2].mFrame, 15.0);
 
     std::vector<FilmKey> hop = keys;
-    hop.push_back(keyAt("stair", "Balmora, Guild of Mages", Misc::WorldPosition(0, 0, 0)));
-    hop.push_back(keyAt("step", "Balmora, Guild of Mages", Misc::WorldPosition(5, 0, 0)));
+    hop.push_back(keyAt("stair", "Balmora, Guild of Mages", Measures::WorldPosition(0, 0, 0)));
+    hop.push_back(keyAt("step", "Balmora, Guild of Mages", Measures::WorldPosition(5, 0, 0)));
     const FilmPlan three = planFilm(hop, pacing);
     ASSERT_EQ(three.mTakes.size(), 3u);
     EXPECT_EQ(three.getFrames(), 50u);
@@ -514,10 +516,10 @@ TEST(RtxFilmTest, aLengthSetsTheSpeed) {
 /// is numbered on from the one before; and a stop carries the take whole.
 TEST(RtxFilmTest, takesAreLaidEndToEndAndBecomeStops) {
     std::vector<FilmKey> keys{
-        keyAt("a", "0,0", Misc::WorldPosition(0, 0, 0)),
-        keyAt("b", "0,0", Misc::WorldPosition(1000, 0, 0)),
-        keyAt("c", "0,0", Misc::WorldPosition(2000, 0, 0)),
-        keyAt("room", "Vivec, Arena", Misc::WorldPosition(0, 0, 0)),
+        keyAt("a", "0,0", Measures::WorldPosition(0, 0, 0)),
+        keyAt("b", "0,0", Measures::WorldPosition(1000, 0, 0)),
+        keyAt("c", "0,0", Measures::WorldPosition(2000, 0, 0)),
+        keyAt("room", "Vivec, Arena", Measures::WorldPosition(0, 0, 0)),
     };
     keys[1].mHold = 1.5f;
     keys[3].mPlace.mNote = "the arena";
@@ -572,12 +574,12 @@ TEST(RtxFilmTest, takesAreLaidEndToEndAndBecomeStops) {
 /// The plan a person reads before an hour of rendering.
 TEST(RtxFilmTest, thePlanSaysEveryLengthAndWhy) {
     std::vector<FilmKey> keys{
-        keyAt("dock", "-2,-9", Misc::WorldPosition(0, 0, 0)),
-        keyAt("shore", "-2,-9", Misc::WorldPosition(1000, 0, 0)),
-        keyAt("room", "Vivec, Arena", Misc::WorldPosition(0, 0, 0)),
+        keyAt("dock", "-2,-9", Measures::WorldPosition(0, 0, 0)),
+        keyAt("shore", "-2,-9", Measures::WorldPosition(1000, 0, 0)),
+        keyAt("room", "Vivec, Arena", Measures::WorldPosition(0, 0, 0)),
     };
     keys[1].mPlace.mSky.mHour = 18.0f;
-    keys[1].mPlace.mSky.mWeather = Rtx::Weather::Rain;
+    keys[1].mPlace.mSky.mWeather = Sky::Weather::Rain;
 
     EXPECT_EQ(
         describePlan(planFilm(keys, pacingForTests())),
@@ -602,19 +604,19 @@ TEST(RtxFilmTest, thePlanSaysEveryLengthAndWhy) {
 /// 100 is ten into the second period of ninety, where Rain begins to cross back into Clear.
 TEST(RtxFilmTest, aFilmUnderItsOwnSkyFliesAtTheCamerasPace) {
     std::vector<FilmKey> keys{
-        keyAt("dock", "-2,-9", Misc::WorldPosition(0, 0, 0)),
-        keyAt("shore", "-2,-9", Misc::WorldPosition(1000, 0, 0)),
-        keyAt("room", "Vivec, Arena", Misc::WorldPosition(0, 0, 0)),
+        keyAt("dock", "-2,-9", Measures::WorldPosition(0, 0, 0)),
+        keyAt("shore", "-2,-9", Measures::WorldPosition(1000, 0, 0)),
+        keyAt("room", "Vivec, Arena", Measures::WorldPosition(0, 0, 0)),
     };
     keys[1].mPlace.mSky.mHour = 18.0f;
-    keys[1].mPlace.mSky.mWeather = Rtx::Weather::Rain;
+    keys[1].mPlace.mSky.mWeather = Sky::Weather::Rain;
     keys[2].mPlace.mSky.mDay = 5;
 
     EXPECT_DOUBLE_EQ(planFilm(keys, pacingForTests()).mTakes[0].mSegments[0].mFrames, 100.0) << "under the keys' clock";
 
     FilmPacing pacing = pacingForTests();
     pacing.mClock = 512.0f;
-    pacing.mTurn = { Rtx::Weather::Clear, Rtx::Weather::Rain };
+    pacing.mTurn = { Sky::Weather::Clear, Sky::Weather::Rain };
     pacing.mWeatherHold = 1.0f;
     const FilmPlan plan = planFilm(keys, pacing);
     ASSERT_EQ(plan.mTakes.size(), 2u);

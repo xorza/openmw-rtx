@@ -2,10 +2,13 @@
 openmw_add_library(
     openmw-nav-mesh
     DEPENDS
-        openmw-components
         openmw-nav-graph
         openmw-nav-types
         openmw-nav-tile
+        openmw-threads
+    LINKS
+        glm::glm
+        OpenSceneGraph::osg
     SOURCES
         islands.cpp
         meshqueries.cpp

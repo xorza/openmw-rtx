@@ -4,7 +4,7 @@
 #include <cstdint>
 #include <string_view>
 
-namespace Rtx {
+namespace RtxVulkan {
 /// What a checkpoint on the queue names: the zone a timer opened and the frame it was opened for, so a device
 /// loss can say "frame 83, `tlas`". A value, which `MarkerRing` keeps a copy of: the queue names it by number
 /// and outlives whatever set it. `mName` is a zone's name, a literal.
@@ -55,4 +55,4 @@ private:
     std::array<Checkpoint, sKept> mCheckpoints{};
     std::uint32_t mCount = 0;
 };
-} // namespace Rtx
+} // namespace RtxVulkan

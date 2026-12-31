@@ -12,7 +12,7 @@
 #include "blockrun.hpp"
 #include "blocktable.hpp"
 
-namespace Rtx {
+namespace RtxVulkan {
 class Batch;
 class Uploads;
 
@@ -53,4 +53,4 @@ private:
     std::string mTableName;
     BlockTable mTable;
 };
-} // namespace Rtx
+} // namespace RtxVulkan

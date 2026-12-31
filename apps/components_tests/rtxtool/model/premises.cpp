@@ -7,7 +7,7 @@
 
 #include <gtest/gtest.h>
 
-#include <osg/Vec2i>
+#include <glm/vec2.hpp>
 
 #include <apps/openmw/mwrender/rtx/run/mirrorknobs.hpp>
 #include <apps/openmw/mwrender/rtx/run/runsetup.hpp>
@@ -15,14 +15,14 @@
 #include <apps/rtxtool/model/premises.hpp>
 #include <apps/rtxtool/model/runidentity.hpp>
 #include <components/platform/process.hpp>
-#include <components/rtx/common/holdtier.hpp>
+#include <components/rtx/base/holdtier.hpp>
 #include <components/rtx/frame/exposurerule.hpp>
 #include <components/rtx/frame/reconstruction.hpp>
 #include <components/rtx/frame/renderprofile.hpp>
 #include <components/rtx/frame/surfaceview.hpp>
-#include <components/rtx/options/upscale.hpp>
 #include <components/rtx/renderer/renderer.hpp>
 #include <components/rtx/renderer/rendereroptions.hpp>
+#include <components/upscaling/upscaling.hpp>
 
 namespace RtxTool {
 namespace {
@@ -66,7 +66,7 @@ BenchHeader everyPremise() {
         .mStep = 0.0625f,
         .mExtents = { .mRenderWidth = 960, .mRenderHeight = 540, .mOutputWidth = 1920, .mOutputHeight = 1080 },
         .mReconstruction = Rtx::Reconstruction{ .mFilter = Rtx::LightFilter::Renderer,
-            .mUpscale = Rtx::Upscale::Performance,
+            .mUpscale = Upscaling::Upscale::Performance,
             .mJitter = true,
             .mJitterPhases = 32,
             .mLevelBias = -1.0f,
@@ -97,7 +97,7 @@ BenchHeader everyPremise() {
             .mCensus = true,
             .mContent = { "Morrowind.esm", "a \"mod\".esp" } } };
     Rtx::RunProfile& run = header.mSetup.mRun;
-    run.mProfile.mUpscaler = Rtx::UpscalerChoice::Dlss;
+    run.mProfile.mUpscaler = Upscaling::UpscalerChoice::Dlss;
     run.mProfile.mAnisotropy = 16;
     run.mProfile.mGamma = 2.2f;
     run.mProfile.mHdr = true;
@@ -112,7 +112,7 @@ BenchHeader everyPremise() {
         .mShaders = Rtx::ShaderValidation::Skipped, .mWatchSubmits = true, .mBreadcrumbs = true
     };
     run.mMemoryBudget = 512ull * 1024 * 1024;
-    run.mReservedUpscales = { Rtx::Upscale::Quality, Rtx::Upscale::Native };
+    run.mReservedUpscales = { Upscaling::Upscale::Quality, Upscaling::Upscale::Native };
     run.mPipelineCode = "code";
     run.mZoneCounters = true;
     header.mSetup.mMirror = MWRender::MirrorKnobs{ .mReach = { .mCells = 4.0f, .mViewingDistance = 7168.0f },
@@ -123,7 +123,7 @@ BenchHeader everyPremise() {
         .mGroundcoverLampLit = false,
         .mDigests = true };
     header.mSetup.mHeadless = true;
-    header.mSetup.mWindowPixels = osg::Vec2i(1920, 1080);
+    header.mSetup.mWindowPixels = glm::ivec2(1920, 1080);
     header.mSetup.mInterface = false;
     header.mSetup.mSettled = false;
     header.mSetup.mStandsAtChange = Rtx::HoldTier::Shown;

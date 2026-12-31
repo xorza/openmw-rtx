@@ -1,9 +1,10 @@
 """Upstream's tree beside the fork's: `omw upstream-diff`, what the fork changed in it; `omw upstream-merge`, upstream's
 master merged in; and `omw upstream-sides`, a merge's files as each side has them.
 
-**Each reads upstream laid out as this tree is** (`_laid_out`): its C++ and CMake through the tree's formatter, and
-without what the fork keeps deleted. Nine in ten lines the fork changed in upstream's files are layout, and git tells a
-moved file by its likeness to the one that went, so of upstream as it is written git finds next to nothing moved."""
+**Each reads upstream laid out as this tree is** (`_laid_out`): its C++ and CMake through the tree's formatter, its
+files and names called what the fork calls them (`renames`), and without what the fork keeps deleted. Nine in ten lines
+the fork changed in upstream's files are layout, and git tells any other moved file by its likeness to the one that
+went, so of upstream as it is written git finds next to nothing moved."""
 
 import contextlib
 import os
@@ -14,7 +15,7 @@ import tempfile
 from dataclasses import dataclass, replace
 from pathlib import Path
 
-from driver import formatting
+from driver import formatting, renames
 from driver.system import (
     CMAKE_SOURCES,
     CXX_SOURCES,
@@ -57,8 +58,9 @@ def _merge_base(root: Path, ours: str, theirs: str) -> str:
 
 
 def _laid_out(root: Path, commit: str) -> str:
-    """**`commit`'s tree as the fork would have it**, as a commit on top of it: without what the fork keeps deleted, and
-    its sources laid out, line ends included. The same commit each time for the same tree and formatter."""
+    """**`commit`'s tree as the fork would have it**, as a commit on top of it: without what the fork keeps deleted,
+    each file by the fork's name for it, and its sources laid out, line ends included. The same commit each time for the
+    same tree and formatter."""
     with tempfile.TemporaryDirectory(prefix="omw-upstream-") as folder:
         scratch = Path(folder) / "tree"
         scratch.mkdir()
@@ -73,6 +75,13 @@ def _laid_out(root: Path, commit: str) -> str:
         git("read-tree", commit)
         if kept_deleted := read_text(root / KEPT_DELETED).splitlines():
             git("--literal-pathspecs", "rm", "--cached", "-r", "-f", "-q", "--ignore-unmatch", "--", *kept_deleted)
+        moved: list[str] = []
+        # Each entry is `<mode> <object> <stage>\t<path>`, and a mode of nought takes a path out.
+        for entry in _names(git("ls-files", "-s", "-z")):
+            described, name = entry.split("\t", 1)
+            if (now := renames.path(name)) != name:
+                moved += [f"0 {described.split(' ')[1]}\t{name}", f"{described}\t{now}"]
+        git("update-index", "-z", "--index-info", input="".join(f"{entry}\0" for entry in moved))
 
         sources, cmake = (_names(git("ls-files", "-z", "--", *files)) for files in (CXX_SOURCES, CMAKE_SOURCES))
         listed = "".join(f"{name}\0" for name in [*sources, *cmake])
@@ -115,7 +124,7 @@ def diff(args: list[str], root: Path = ROOT) -> int:
     for named in (named_path(arg) for arg in args if not arg.startswith("-")):
         if not named.is_relative_to(root):
             raise Refusal(f"{named} is outside the tree")
-        paths.append(named.relative_to(root).as_posix())
+        paths.append(renames.path(named.relative_to(root).as_posix()))
     if paths:
         def under(name: str, folder: str) -> bool:
             return folder == "." or name == folder or name.startswith(f"{folder}/")

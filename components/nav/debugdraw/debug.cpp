@@ -6,6 +6,7 @@
 
 #include <osg/io_utils>
 
+#include <components/common/math/glmio.hpp> // IWYU pragma: keep: glm's operator<<, which the bounds are written with
 #include <components/nav/mesh/detoursettings.hpp>
 #include <components/nav/tile/tilerange.hpp>
 

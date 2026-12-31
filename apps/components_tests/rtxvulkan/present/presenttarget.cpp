@@ -20,7 +20,7 @@
 #include <components/rtxvulkan/present/presenttarget.hpp>
 #include <components/testing/death.hpp>
 
-namespace Rtx {
+namespace RtxVulkan {
 namespace {
 struct RtxPresentTargetTest : Testing::DeviceTest {
     std::vector<std::uint8_t> read(const PresentTarget& target) {
@@ -57,11 +57,14 @@ TEST_F(RtxPresentTargetTest, anHdrPictureReadsBackAsSdrsBytes) {
         std::vector<float> owed;
         for (const float light : lights) {
             const auto brought = [&](const float under) {
-                return light < Shaders::TONE_COMPRESSION_START ? light : Shaders::toneBrought(light, under);
+                return light < Rtx::Shaders::TONE_COMPRESSION_START ? light : Rtx::Shaders::toneBrought(light, under);
             };
-            const float shown = Shaders::displayGamma(Shaders::encodeSrgb(brought(headroom)), curve.mInverseGamma);
+            const float shown
+                = Rtx::Shaders::displayGamma(Rtx::Shaders::encodeSrgb(brought(headroom)), curve.mInverseGamma);
             picture.insert(picture.end(), { shown, shown, shown, 1.0f });
-            owed.push_back(Shaders::displayGamma(Shaders::encodeSrgb(brought(1.0f)), curve.mInverseGamma) * 255.0f);
+            owed.push_back(
+                Rtx::Shaders::displayGamma(Rtx::Shaders::encodeSrgb(brought(1.0f)), curve.mInverseGamma) * 255.0f
+            );
         }
         Testing::paintHalves(getDevice(), target.getPicture(), picture);
 
@@ -107,4 +110,4 @@ TEST_F(RtxPresentTargetTest, aRangeMakesTheTargetAgain) {
     EXPECT_GE(hdr - sdr, VkDeviceSize{ 2 * 4 * 1024 * 1024 }) << "four bytes a pixel more in each of two images";
 }
 } // namespace
-} // namespace Rtx
+} // namespace RtxVulkan

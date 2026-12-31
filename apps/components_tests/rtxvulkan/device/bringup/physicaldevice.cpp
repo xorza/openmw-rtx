@@ -17,7 +17,7 @@
 #include <components/rtxvulkan/device/bringup/physicaldevice.hpp>
 #include <components/rtxvulkan/device/bringup/requirements.hpp>
 
-namespace Rtx {
+namespace RtxVulkan {
 namespace {
 /// A queue family that can do everything this renderer submits, and can time it.
 constexpr VkQueueFamilyProperties sWholeQueue{
@@ -48,7 +48,7 @@ void describeTuring(DeviceProperties& properties) {
     properties.mVulkan12.driverID = VK_DRIVER_ID_NVIDIA_PROPRIETARY;
     std::ranges::copy(std::string_view("590.48.01"), properties.mVulkan12.driverInfo);
 
-    properties.mMemory = Testing::turingMemory();
+    properties.mMemory = Rtx::Testing::turingMemory();
 }
 
 /// A high-end NVIDIA laptop GPU, as `openmw-rtxtool info` reports it.
@@ -59,7 +59,7 @@ void describeAda(DeviceProperties& properties) {
     properties.mProperties2.properties.apiVersion = VK_MAKE_API_VERSION(0, 1, 4, 341);
     properties.mVulkan12.driverID = VK_DRIVER_ID_NVIDIA_PROPRIETARY;
 
-    properties.mMemory = Testing::adaMemory();
+    properties.mMemory = Rtx::Testing::adaMemory();
 }
 
 /// An RX 6800 under RADV, as Mesa's drm-shim has it report itself for `NAVI21`.
@@ -67,7 +67,7 @@ void describeRdna2(DeviceProperties& properties) {
     properties.mProperties2.properties.apiVersion = VK_MAKE_API_VERSION(0, 1, 4, 354);
     properties.mVulkan12.driverID = VK_DRIVER_ID_MESA_RADV;
     std::ranges::copy(std::string_view("Mesa 26.2.3"), properties.mVulkan12.driverInfo);
-    properties.mMemory = Testing::rdna2Memory();
+    properties.mMemory = Rtx::Testing::rdna2Memory();
 }
 
 /// Everything a qualifying device answers, so a case below changes one thing and asks what
@@ -483,4 +483,4 @@ TEST(RtxPhysicalDeviceTest, theFirstDiscreteDeviceIsChosenAndTheSurveySaysWhatBe
     EXPECT_EQ(chooseDevice(std::vector<SurveyedDevice>{}), std::nullopt);
 }
 } // namespace
-} // namespace Rtx
+} // namespace RtxVulkan

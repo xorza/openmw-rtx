@@ -14,7 +14,8 @@
 #include <utility>
 #include <vector>
 
-#include <osg/Vec3f>
+#include <glm/geometric.hpp>
+#include <glm/vec3.hpp>
 
 #include <apps/rtxtool/instruments/jsontext.hpp>
 #include <apps/rtxtool/instruments/png.hpp>
@@ -22,10 +23,10 @@
 #include <apps/rtxtool/model/benchrun.hpp>
 #include <apps/rtxtool/model/linerefused.hpp>
 #include <apps/rtxtool/model/pictureshelf.hpp>
-#include <components/debug/debugging.hpp>
+#include <components/common/language/result.hpp>
 #include <components/files/conversion.hpp>
-#include <components/misc/result.hpp>
 #include <components/rtx/frame/exposurerule.hpp>
+#include <components/startup/logging.hpp>
 
 namespace RtxTool {
 namespace {
@@ -67,7 +68,7 @@ ExitStatus judgeNoise(
 ) {
     // A run that measured nothing has not shown that anything is as clean as its bar.
     if (places.empty()) {
-        Debug::getRawStdout() << "  no place was measured\n";
+        Startup::getRawStdout() << "  no place was measured\n";
         return ExitStatus::Failed;
     }
 
@@ -83,7 +84,7 @@ ExitStatus judgeNoise(
         std::ranges::transform(files, pictures.begin(), [&](const auto& file) { return drawn.find(file); });
         const auto unwritten = std::ranges::find(pictures, nullptr);
         if (unwritten != pictures.end()) {
-            Debug::getRawStdout() << std::format(
+            Startup::getRawStdout() << std::format(
                 "  {:<28} {} was not written\n", place,
                 Files::pathToUnicodeString(files[static_cast<std::size_t>(unwritten - pictures.begin())])
             );
@@ -104,7 +105,7 @@ ExitStatus judgeNoise(
         const std::optional<TileNoise> tile = worstTile(single, frameMean, barMean, barLimit);
         if (frame.mMismatched || bar.mMismatched || !frameBias.has_value() || !barBias.has_value()
             || !fireflies.has_value() || !tile.has_value()) {
-            Debug::getRawStdout() << std::format("  {:<28} a picture is of another size than the others\n", place);
+            Startup::getRawStdout() << std::format("  {:<28} a picture is of another size than the others\n", place);
             ++missing;
             continue;
         }
@@ -122,7 +123,7 @@ ExitStatus judgeNoise(
             ++noisier;
         }
 
-        Debug::getRawStdout() << std::format(
+        Startup::getRawStdout() << std::format(
             "  {:<28} noise: frame mean {:.2f} p99 {:.2f}, {} averaged mean {:.2f} p99 {:.2f} — {}; "
             "bias: frame {:.2f}, {} averaged {:.2f}; fireflies {:.2f} in a thousand; worst tile at {},{}: "
             "frame mean {:.2f}, averaged {:.2f}\n",
@@ -133,11 +134,11 @@ ExitStatus judgeNoise(
     }
 
     if (noisier == 0 && missing == 0) {
-        Debug::getRawStdout() << std::format("  every frame is as clean as {} frames averaged\n", barFrames);
+        Startup::getRawStdout() << std::format("  every frame is as clean as {} frames averaged\n", barFrames);
         return ExitStatus::Passed;
     }
 
-    Debug::getRawStdout() << std::format(
+    Startup::getRawStdout() << std::format(
         "  {} of {} frames noisier than {} frames averaged, {} could not be measured\n", noisier, places.size(),
         barFrames, missing
     );
@@ -226,7 +227,7 @@ NoisePlan planNoise(const NoiseAsk& ask) {
     const auto picture
         = [&](const Stop& place, const std::string_view suffix, const std::uint32_t frames, const bool summed,
               const std::optional<Rtx::ReconstructionRequest>& reconstruction,
-              const std::optional<Rtx::ExposureRule>& exposure, const std::optional<Rtx::Upscale> upscale) {
+              const std::optional<Rtx::ExposureRule>& exposure, const std::optional<Upscaling::Upscale> upscale) {
               Stop stop = place;
               stop.mPlace.mName += suffix;
               measureFrames(stop, frames);
@@ -269,8 +270,10 @@ NoisePlan planNoise(const NoiseAsk& ask) {
 
         // An eye that started past the point it faces would fly in facing backwards.
         if (walk < 0.0f
-            && -walk >= osg::Vec3f(place.mPlace.mStand.getLook() - *place.mPlace.mStand.mEye)
-                    * place.mPlace.mStand.getLevelAhead()) {
+            && -walk >= glm::dot(
+                   glm::vec3(place.mPlace.mStand.getLook() - *place.mPlace.mStand.mEye),
+                   place.mPlace.mStand.getLevelAhead()
+               )) {
             throw LineRefused(std::format("--walk={} starts past the point {} faces", walk, place.mPlace.mName));
         }
 
@@ -324,7 +327,7 @@ NoisePlan planNoise(const NoiseAsk& ask) {
         if (reference) {
             Stop truth = picture(
                 place, sNoiseReferenceSuffix, sNoiseReferenceFrames, true, referenceOf(side), std::nullopt,
-                Rtx::Upscale::Off
+                Upscaling::Upscale::Off
             );
             truth.mActions.mCapture->mOf = Actions::Capture::Of::Deep;
             truth.mSchedule.mSampleOffset = offsetAt(0, 0);
@@ -335,7 +338,7 @@ NoisePlan planNoise(const NoiseAsk& ask) {
             const std::uint32_t shortened = sHistoryFrames - sAirFrames;
             // No length of its own here: its frames summed, as many as the frame's history holds samples
             // (`NoiseFrame::mBar`), which the session counts once the renderer has made the run's extents.
-            Stop averaged = picture(place, sNoiseBarSuffix, 0, false, side.unfiltered(), held, Rtx::Upscale::Off);
+            Stop averaged = picture(place, sNoiseBarSuffix, 0, false, side.unfiltered(), held, Upscaling::Upscale::Off);
             averaged.mSchedule.mHeld = leg.mBar;
             averaged.mSchedule.mSpec.mWarm = BenchSpan::frames(sAirFrames);
             averaged.mSchedule.mSampleOffset = offsetAt(1, shortened);

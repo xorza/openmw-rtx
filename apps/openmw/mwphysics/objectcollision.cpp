@@ -4,9 +4,9 @@
 
 #include <apps/openmw/mwworld/class.hpp>
 #include <apps/openmw/mwworld/ptr.hpp>
-#include <components/misc/resourcehelpers.hpp>
 #include <components/resource/bulletshape.hpp>
 #include <components/resource/bulletshapemanager.hpp>
+#include <components/resource/resourcehelpers.hpp>
 
 namespace MWPhysics {
 namespace {
@@ -35,7 +35,7 @@ std::optional<ObjectCollision> loadObjectCollision(
     }
 
     std::shared_ptr<Resource::BulletShapeInstance> shape = ptr.getClass().useAnim()
-        ? shapes.getInstance(Misc::ResourceHelpers::correctActorModelPath(model, &vfs))
+        ? shapes.getInstance(Resource::correctActorModelPath(model, &vfs))
         : shapes.getInstance(model);
     if (shape == nullptr || shape->mCollisionShape == nullptr) {
         return std::nullopt;

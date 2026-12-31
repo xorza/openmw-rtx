@@ -18,7 +18,7 @@ target_compile_definitions(
         VK_NO_PROTOTYPES
         VOLK_NAMESPACE
         # Object names cost one call per object, never per frame, and make a capture readable. 0 or 1, so
-        # `Rtx::sDebugNames` needs no `#ifdef`.
+        # `RtxVulkan::sDebugNames` needs no `#ifdef`.
         OPENMW_RTX_DEBUG_NAMES=$<IF:$<CONFIG:Release>,0,1>
 )
 
@@ -42,6 +42,8 @@ add_subdirectory(gui)
 openmw_add_library(
     openmw-rtx-vulkan
     DEPENDS
+        openmw-common-containers
+        openmw-common-language
         openmw-rtx-renderer
         openmw-rtx-vulkan-device-bringup
         openmw-rtx-vulkan-device-lifetime
@@ -49,26 +51,35 @@ openmw_add_library(
         openmw-rtx-vulkan-device-queue
         openmw-rtx-vulkan-device-diagnostics
         openmw-rtx-vulkan-device
-    PRIVATE_DEPENDS
-        openmw-components
-        openmw-rtx-shaders
-        openmw-rtx-common
-        openmw-rtx-options
-        openmw-rtx-threads
-        openmw-rtx-image
-        openmw-rtx-scene
+        openmw-rtx-base
         openmw-rtx-frame
-        openmw-rtx-world
-        openmw-rtx-vulkan-shared
-        openmw-rtx-vulkan-pipeline
+        openmw-rtx-image
+        openmw-upscaling
+        openmw-rtx-scene
+        openmw-rtx-shaders
+        openmw-rtx-vulkan-display
         openmw-rtx-vulkan-frame
-        openmw-rtx-vulkan-texture
+        openmw-rtx-vulkan-gui
+        openmw-rtx-vulkan-present
         openmw-rtx-vulkan-scene
+        openmw-rtx-vulkan-texture
         openmw-rtx-vulkan-trace
         openmw-rtx-vulkan-upscale
-        openmw-rtx-vulkan-present
-        openmw-rtx-vulkan-display
-        openmw-rtx-vulkan-gui
+        openmw-rtx-world
+        openmw-threads
+        openmw-platform
+        openmw-rtx-gui
+    PRIVATE_DEPENDS
+        openmw-common-time
+        openmw-rtx-vulkan-shared
+        openmw-rtx-vulkan-pipeline
+        openmw-crash-notes
+        openmw-measures
+        openmw-crashcatcher
+        openmw-debug
+        openmw-pixels
+    LINKS
+        SDL3::SDL3
     PRIVATE_LINKS
         SDL3::SDL3
     SOURCES

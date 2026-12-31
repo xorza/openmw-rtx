@@ -11,6 +11,8 @@
 
 #include <gtest/gtest.h>
 
+#include <glm/vec2.hpp>
+#include <glm/vec3.hpp>
 #include <osg/Array>
 #include <osg/GL>
 #include <osg/Geometry>
@@ -26,13 +28,14 @@
 #include <apps/components_tests/rtx/support/emptyscenes.hpp>
 #include <apps/components_tests/rtx/support/heldimages.hpp>
 #include <apps/components_tests/rtx/support/testtexture.hpp>
-#include <components/misc/result.hpp>
+#include <components/common/containers/rowindex.hpp>
+#include <components/common/language/result.hpp>
 #include <components/resource/bgsmfilemanager.hpp>
 #include <components/resource/imagemanager.hpp>
 #include <components/resource/niffilemanager.hpp>
 #include <components/resource/scenemanager.hpp>
 #include <components/resource/sptfilemanager.hpp>
-#include <components/rtx/common/index.hpp>
+#include <components/rtx/base/index.hpp>
 #include <components/rtx/environment/moonfaces.hpp>
 #include <components/rtx/environment/skybuilder.hpp>
 #include <components/rtx/environment/starmesh.hpp>
@@ -49,7 +52,8 @@
 #include <components/rtx/world/nightsky.hpp>
 #include <components/rtx/world/skycontent.hpp>
 #include <components/rtx/world/skylight.hpp>
-#include <components/rtx/world/weather.hpp>
+#include <components/sky/moon.hpp>
+#include <components/sky/weather.hpp>
 #include <components/testing/death.hpp>
 #include <components/testing/image.hpp>
 #include <components/testing/util.hpp>
@@ -60,9 +64,9 @@ namespace Rtx {
 namespace {
 /// A layer to hang a deck on, standing in for what the cloud mesh is read for. Morrowind's
 /// own comes to 0.711 tiles up at a curvature of 0.057; the numbers here are only distinct.
-const Rtx::CloudShell sShell{ .mTiles = osg::Vec2f(0.75f, -0.75f),
+const Rtx::CloudShell sShell{ .mTiles = glm::vec2(0.75f, -0.75f),
     .mCurvature = 0.06f,
-    .mRings = osg::Vec3f(1.0f, 1.5f, 2.0f) };
+    .mRings = glm::vec3(1.0f, 1.5f, 2.0f) };
 
 /// The shipped meshes, and two weathers' sheets with a third naming the first's again: Clear's
 /// and Cloudy's are one file, which the sky holds once, and Overcast's is the other.
@@ -72,9 +76,9 @@ SkySources sources() {
         .mStars = VFS::Path::Normalized("meshes/sky_night_02.nif"),
         .mStarsFallback = VFS::Path::Normalized("meshes/sky_night_01.nif"),
         .mCloudSheets = {} };
-    sources.mCloudSheets[static_cast<std::size_t>(Weather::Clear)] = "Tx_Sky_Clear.dds";
-    sources.mCloudSheets[static_cast<std::size_t>(Weather::Cloudy)] = "Tx_Sky_Clear.dds";
-    sources.mCloudSheets[static_cast<std::size_t>(Weather::Overcast)] = "Tx_Sky_Overcast.dds";
+    sources.mCloudSheets[static_cast<std::size_t>(Sky::Weather::Clear)] = "Tx_Sky_Clear.dds";
+    sources.mCloudSheets[static_cast<std::size_t>(Sky::Weather::Cloudy)] = "Tx_Sky_Clear.dds";
+    sources.mCloudSheets[static_cast<std::size_t>(Sky::Weather::Overcast)] = "Tx_Sky_Overcast.dds";
     return sources;
 }
 
@@ -84,7 +88,7 @@ constexpr std::uint32_t sRain = 1;
 
 /// What a deck radiates, for the tests that are about everything else it carries. Two
 /// distinct colours, so a field written from the wrong one shows.
-const Rtx::DeckLight sLight{ .mLit = osg::Vec3f(0.5f, 0.6f, 0.7f), .mShadowed = osg::Vec3f(0.1f, 0.2f, 0.3f) };
+const Rtx::DeckLight sLight{ .mLit = glm::vec3(0.5f, 0.6f, 0.7f), .mShadowed = glm::vec3(0.1f, 0.2f, 0.3f) };
 
 /// A share of the crossing is passed through, and one the reader should have cleaned is a
 /// broken contract: the builder is handed a share, never a content file's division, and
@@ -95,7 +99,7 @@ TEST(RtxSkyBuilderTest, aCloudBlendIsPassedThroughAndOneOutsideAShareIsAContract
     textures.mSheets.push_back(CloudSheet{ .mName = "tx_sky_rainy.dds", .mTexture = TextureIndex(5) });
     textures.mShell = sShell;
 
-    const osg::Vec3f north(0.0f, 1.0f, 0.0f);
+    const glm::vec3 north(0.0f, 1.0f, 0.0f);
     const auto deck = [&](float blend) {
         return describeClouds(
             Rtx::CloudCrossing{ .mSheet = sClear,
@@ -136,7 +140,7 @@ TEST(RtxSkyBuilderTest, aWeatherWithNoCloudTextureGetsNoDeck) {
     EXPECT_EQ(textures.sheetNamed("tx_bm_sky_snow.dds"), 1u);
     EXPECT_EQ(textures.drawable(1), nullptr);
 
-    const osg::Vec3f north(0.0f, 1.0f, 0.0f);
+    const glm::vec3 north(0.0f, 1.0f, 0.0f);
     const Rtx::Shaders::CloudDeck none = describeClouds(
         Rtx::CloudCrossing{ .mSheet = Rtx::sNoSheet,
             .mNext = Rtx::sNoSheet,
@@ -185,47 +189,47 @@ TEST(RtxSkyBuilderTest, aWeatherWithNoCloudTextureGetsNoDeck) {
 ///
 /// so red comes to 0.752535 lit and 0.1 shadowed, and the other two follow their own terms.
 TEST(RtxSkyBuilderTest, aDeckIsLitByWhatStandsOverIt) {
-    const osg::Vec3f skyMean(0.4f, 0.8f, 1.2f);
+    const glm::vec3 skyMean(0.4f, 0.8f, 1.2f);
 
     Rtx::Sun sun;
-    sun.mPosition = osg::Vec3f(0.0f, 0.0f, 1.0f);
-    sun.mIrradiance = osg::Vec3f(8.0f, 4.0f, 2.0f);
+    sun.mPosition = glm::vec3(0.0f, 0.0f, 1.0f);
+    sun.mIrradiance = glm::vec3(8.0f, 4.0f, 2.0f);
 
     std::array<Rtx::MoonPlacement, 2> moons{};
-    moons[0].mDirection = osg::Vec3f(0.0f, std::sqrt(0.75f), 0.5f);
-    moons[0].mIrradiance = osg::Vec3f(0.4f, 0.8f, 1.2f);
+    moons[0].mDirection = glm::vec3(0.0f, std::sqrt(0.75f), 0.5f);
+    moons[0].mIrradiance = glm::vec3(0.4f, 0.8f, 1.2f);
 
     const Rtx::DeckLight day = Rtx::deckLight(sun, skyMean, moons);
 
-    EXPECT_NEAR(day.mShadowed.x(), 0.1f, 1.0e-6f);
-    EXPECT_NEAR(day.mShadowed.y(), 0.2f, 1.0e-6f);
-    EXPECT_NEAR(day.mShadowed.z(), 0.3f, 1.0e-6f);
+    EXPECT_NEAR(day.mShadowed.x, 0.1f, 1.0e-6f);
+    EXPECT_NEAR(day.mShadowed.y, 0.2f, 1.0e-6f);
+    EXPECT_NEAR(day.mShadowed.z, 0.3f, 1.0e-6f);
 
-    EXPECT_NEAR(day.mLit.x(), 0.752535f, 1.0e-5f);
-    EXPECT_NEAR(day.mLit.y(), 0.550141f, 1.0e-5f);
-    EXPECT_NEAR(day.mLit.z(), 0.506901f, 1.0e-5f);
+    EXPECT_NEAR(day.mLit.x, 0.752535f, 1.0e-5f);
+    EXPECT_NEAR(day.mLit.y, 0.550141f, 1.0e-5f);
+    EXPECT_NEAR(day.mLit.z, 0.506901f, 1.0e-5f);
 
     // **At night the two differ by the moons alone**, which is the case the whole change is
     // for: no sun over the layer, and a deck that is a quarter of the sky it hides.
-    sun.mIrradiance = osg::Vec3f();
+    sun.mIrradiance = glm::vec3();
     const Rtx::DeckLight night = Rtx::deckLight(sun, skyMean, moons);
 
     EXPECT_EQ(night.mShadowed, day.mShadowed);
-    EXPECT_NEAR(night.mLit.x() - night.mShadowed.x(), 0.015915f, 1.0e-5f);
+    EXPECT_NEAR(night.mLit.x - night.mShadowed.x, 0.015915f, 1.0e-5f);
 
     // **A moon painted red lights the deck red**, as it lights the ground: green and blue go
     // with the paint, 0.8 * 0.5 * 0.25 / pi = 0.031831 of green before it.
-    EXPECT_NEAR(night.mLit.y() - night.mShadowed.y(), 0.031831f, 1.0e-5f);
-    moons[0].mPaint = osg::Vec3f(1.0f, 0.0f, 0.0f);
+    EXPECT_NEAR(night.mLit.y - night.mShadowed.y, 0.031831f, 1.0e-5f);
+    moons[0].mPaint = glm::vec3(1.0f, 0.0f, 0.0f);
     const Rtx::DeckLight red = Rtx::deckLight(sun, skyMean, moons);
-    EXPECT_NEAR(red.mLit.x() - red.mShadowed.x(), 0.015915f, 1.0e-5f);
-    EXPECT_EQ(red.mLit.y(), red.mShadowed.y());
-    EXPECT_EQ(red.mLit.z(), red.mShadowed.z());
-    moons[0].mPaint = osg::Vec3f(1.0f, 1.0f, 1.0f);
+    EXPECT_NEAR(red.mLit.x - red.mShadowed.x, 0.015915f, 1.0e-5f);
+    EXPECT_EQ(red.mLit.y, red.mShadowed.y);
+    EXPECT_EQ(red.mLit.z, red.mShadowed.z);
+    moons[0].mPaint = glm::vec3(1.0f, 1.0f, 1.0f);
 
     // A moon under the horizon delivers nothing to a layer over it, and needs no test of its
     // own to say so — the cosine does it.
-    moons[0].mDirection = osg::Vec3f(0.0f, std::sqrt(0.75f), -0.5f);
+    moons[0].mDirection = glm::vec3(0.0f, std::sqrt(0.75f), -0.5f);
     const Rtx::DeckLight down = Rtx::deckLight(sun, skyMean, moons);
 
     EXPECT_EQ(down.mLit, down.mShadowed);
@@ -238,7 +242,7 @@ TEST(RtxSkyBuilderTest, theLayersOwnShapeReachesTheShader) {
     textures.mSheets.push_back(CloudSheet{ .mName = "tx_sky_clear.dds", .mTexture = TextureIndex(3) });
     textures.mShell = sShell;
 
-    const osg::Vec3f north(0.0f, 1.0f, 0.0f);
+    const glm::vec3 north(0.0f, 1.0f, 0.0f);
     const Rtx::Shaders::CloudDeck deck = describeClouds(
         Rtx::CloudCrossing{ .mSheet = sClear,
             .mNext = sClear,
@@ -257,7 +261,7 @@ TEST(RtxSkyBuilderTest, theLayersOwnShapeReachesTheShader) {
     // runs the other way and dropping that mirrors every cloud.
     EXPECT_EQ(deck.mPerTile, sShell.mTiles / Rtx::sCloudAltitude);
     EXPECT_EQ(deck.mAltitude, Rtx::sCloudAltitude);
-    EXPECT_LT(deck.mPerTile.y(), 0.0f);
+    EXPECT_LT(deck.mPerTile.y, 0.0f);
 }
 
 /// Each sheet is turned by its own weather's storm, and the turn is the storm itself.
@@ -273,8 +277,8 @@ TEST(RtxSkyBuilderTest, eachSheetIsTurnedByItsOwnWeathersStorm) {
     textures.mSheets.push_back(CloudSheet{ .mName = "tx_sky_rainy.dds", .mTexture = TextureIndex(5) });
     textures.mShell = sShell;
 
-    const osg::Vec3f north(0.0f, 1.0f, 0.0f);
-    const osg::Vec3f east(1.0f, 0.0f, 0.0f);
+    const glm::vec3 north(0.0f, 1.0f, 0.0f);
+    const glm::vec3 east(1.0f, 0.0f, 0.0f);
 
     const Rtx::Shaders::CloudDeck deck = describeClouds(
         Rtx::CloudCrossing{ .mSheet = sClear,
@@ -286,8 +290,8 @@ TEST(RtxSkyBuilderTest, eachSheetIsTurnedByItsOwnWeathersStorm) {
         sLight, textures
     );
 
-    EXPECT_EQ(deck.mBearing, osg::Vec2f(1.0f, 0.0f)) << "due north is no turn at all";
-    EXPECT_EQ(deck.mNextBearing, osg::Vec2f(0.0f, 1.0f)) << "and due east is a quarter of one";
+    EXPECT_EQ(deck.mBearing, glm::vec2(1.0f, 0.0f)) << "due north is no turn at all";
+    EXPECT_EQ(deck.mNextBearing, glm::vec2(0.0f, 1.0f)) << "and due east is a quarter of one";
 
     // **A direction nobody stated is zero, and a bearing of zero collapses the whole sheet
     // onto one texel.** `WeatherResult` names the weather ahead's storm only while one is
@@ -297,12 +301,12 @@ TEST(RtxSkyBuilderTest, eachSheetIsTurnedByItsOwnWeathersStorm) {
             .mNext = sRain,
             .mBlend = 0.5f,
             .mDirection = north,
-            .mNextDirection = osg::Vec3f(),
+            .mNextDirection = glm::vec3(),
             .mScroll = 0.0f },
         sLight, textures
     );
 
-    EXPECT_EQ(settled.mNextBearing, osg::Vec2f(1.0f, 0.0f)) << "which reads as due north";
+    EXPECT_EQ(settled.mNextBearing, glm::vec2(1.0f, 0.0f)) << "which reads as due north";
 }
 
 /// The level a sheet's texels are read against crosses with the sheet, and falls back with it.
@@ -319,7 +323,7 @@ TEST(RtxSkyBuilderTest, theLevelASheetIsReadAgainstCrossesWithTheSheet) {
     textures.mSheets[sClear].mMean = 0.4f;
     textures.mSheets[sRain].mMean = 0.2f;
 
-    const osg::Vec3f north(0.0f, 1.0f, 0.0f);
+    const glm::vec3 north(0.0f, 1.0f, 0.0f);
     const auto deck = [&](std::uint32_t next, float blend) {
         return describeClouds(
             Rtx::CloudCrossing{ .mSheet = sClear,
@@ -353,7 +357,7 @@ TEST(RtxSkyBuilderTest, aDeckOutOfNoneFadesInAsTheArrivingSheetDoes) {
     textures.mSheets.push_back(CloudSheet{ .mName = "tx_sky_rainy.dds", .mTexture = TextureIndex(5), .mMean = 0.2f });
     textures.mShell = sShell;
 
-    const osg::Vec3f north(0.0f, 1.0f, 0.0f);
+    const glm::vec3 north(0.0f, 1.0f, 0.0f);
     const auto deck = [&](std::uint32_t near, std::uint32_t ahead) {
         return describeClouds(
             Rtx::CloudCrossing{ .mSheet = near,
@@ -436,7 +440,7 @@ TEST(RtxSkyBuilderTest, whatTheSkyHoldsIsGivenBackWhole) {
     VFS::Manager vfs;
     Resource::CacheBudget budget(Resource::CacheBudget::sUnbounded);
     Testing::HeldImages images(&vfs, budget);
-    for (const Moon moon : { Moon::Masser, Moon::Secunda }) {
+    for (const Sky::Moon moon : { Sky::Moon::Masser, Sky::Moon::Secunda }) {
         const osg::ref_ptr<osg::Image> portrait = TestingOpenMW::makeImage("", 2, 2);
         std::fill_n(portrait->data(), 16, std::uint8_t{ 255 });
         portrait->setFileName(std::string(moonFaceOf(moon).value()));
@@ -446,8 +450,8 @@ TEST(RtxSkyBuilderTest, whatTheSkyHoldsIsGivenBackWhole) {
     std::vector<ReadingHold> moonHolds;
     ThreadContent thread;
     const Rtx::MoonFaces moons = Rtx::addMoonFaces(scene, images, Rtx::MoonSizes{ 94.0f, 40.0f }, thread, moonHolds);
-    EXPECT_EQ(scene.textures().getHolds(moons.of(Rtx::Moon::Masser).mSlot), 1u);
-    EXPECT_EQ(scene.textures().getHolds(moons.of(Rtx::Moon::Secunda).mSlot), 1u);
+    EXPECT_EQ(scene.textures().getHolds(moons.of(Sky::Moon::Masser).mSlot), 1u);
+    EXPECT_EQ(scene.textures().getHolds(moons.of(Sky::Moon::Secunda).mSlot), 1u);
 
     // The content as `addSkyContent` would leave it, built by hand: two decks and a night
     // sky of a field and one patch, held once each, and the rest unset.
@@ -675,7 +679,7 @@ TEST(RtxSkyBuilderTest, aSkyMeshTheArchivesDoNotHoldIsNamedAndTheSkyGoesOnWithou
     EXPECT_EQ(scene.refusals().count(Refused::SkyLayer), 5u)
         << "the cloud cap, the atmosphere, the star dome, and the Clear and Overcast decks the sources name";
     EXPECT_EQ(content.mAtmosphere.mZenithShare, 0.0f) << "no atmosphere: the fog colour everywhere";
-    EXPECT_EQ(content.mShell.mTiles, osg::Vec2f()) << "no layer to hang a deck on";
+    EXPECT_EQ(content.mShell.mTiles, glm::vec2()) << "no layer to hang a deck on";
     EXPECT_EQ(content.mNight.mField, sNoRow) << "and no stars";
     for (const NightSky::Patch& patch : content.mNight.mPatches) {
         EXPECT_EQ(patch.mTexture, sNoRow);

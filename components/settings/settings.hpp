@@ -12,9 +12,10 @@
 #include <glm/vec2.hpp>
 #include <glm/vec3.hpp>
 
+#include <components/crashcatcher/notes/inputerror.hpp>
 #include <components/nav/types/collisionshapetype.hpp>
-#include <components/rtx/options/upscale.hpp>
 #include <components/sdlutil/vsyncmode.hpp>
+#include <components/upscaling/upscaling.hpp>
 #include <components/vfs/pathutil.hpp>
 
 #include "categories.hpp"
@@ -123,8 +124,8 @@ public:
     static void set(std::string_view setting, std::string_view category, HrtfMode value);
     static void set(std::string_view setting, std::string_view category, WindowMode value);
     static void set(std::string_view setting, std::string_view category, SDLUtil::VSyncMode value);
-    static void set(std::string_view setting, std::string_view category, Rtx::Upscale value);
-    static void set(std::string_view setting, std::string_view category, Rtx::UpscalerChoice value);
+    static void set(std::string_view setting, std::string_view category, Upscaling::Upscale value);
+    static void set(std::string_view setting, std::string_view category, Upscaling::UpscalerChoice value);
 
 private:
     static std::set<std::pair<std::string_view, std::string_view>> sInitialized;
@@ -256,16 +257,19 @@ inline SDLUtil::VSyncMode Manager::getImpl<SDLUtil::VSyncMode>(std::string_view 
 /// misspelt mode is the player's to correct, and a default chosen here would hide it. An older
 /// build's `off` is moved to the upscaler as the file is read (`migrateUserSettings`).
 template <>
-inline Rtx::Upscale Manager::getImpl<Rtx::Upscale>(std::string_view setting, std::string_view category) {
-    return Rtx::sUpscaleModeNames.require(getString(setting, category), "an upscale mode");
+inline Upscaling::Upscale Manager::getImpl<Upscaling::Upscale>(std::string_view setting, std::string_view category) {
+    return Crash::require(Upscaling::sUpscaleModeNames, getString(setting, category), "an upscale mode");
 }
 
-/// `[RTX] upscaler` by its spelling list, and a name it does not hold as `Rtx::sUpscalerUnread`, said in the
+/// `[RTX] upscaler` by its spelling list, and a name it does not hold as `Upscaling::sUpscalerUnread`, said in the
 /// log, by the user's decision: a file an older build wrote holds `auto`, and a player's game starts anyway.
-Rtx::UpscalerChoice readUpscalerChoice(std::string_view setting, std::string_view category);
+Upscaling::UpscalerChoice readUpscalerChoice(std::string_view setting, std::string_view category);
 
 template <>
-inline Rtx::UpscalerChoice Manager::getImpl<Rtx::UpscalerChoice>(std::string_view setting, std::string_view category) {
+inline Upscaling::UpscalerChoice Manager::getImpl<Upscaling::UpscalerChoice>(
+    std::string_view setting,
+    std::string_view category
+) {
     return readUpscalerChoice(setting, category);
 }
 

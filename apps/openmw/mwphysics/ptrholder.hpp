@@ -8,16 +8,17 @@
 #include <osg/Vec3d>
 
 #include <apps/openmw/mwworld/ptr.hpp>
-#include <components/misc/worldposition.hpp>
+#include <components/convert/convert.hpp>
+#include <components/measures/worldposition.hpp>
 
 namespace MWPhysics {
 class PtrHolder {
 public:
-    explicit PtrHolder(const MWWorld::Ptr& ptr, const Misc::WorldPosition& position)
+    explicit PtrHolder(const MWWorld::Ptr& ptr, const Measures::WorldPosition& position)
         : mPtr(ptr)
         , mSimulationPosition(position)
-        , mPosition(position.fromOrigin())
-        , mPreviousPosition(position.fromOrigin()) {}
+        , mPosition(Convert::toOsg(position.fromOrigin()))
+        , mPreviousPosition(Convert::toOsg(position.fromOrigin())) {}
 
     virtual ~PtrHolder() = default;
 
@@ -31,9 +32,9 @@ public:
 
     osg::Vec3f velocity() { return std::exchange(mVelocity, osg::Vec3f()); }
 
-    void setSimulationPosition(const Misc::WorldPosition& position) { mSimulationPosition = position; }
+    void setSimulationPosition(const Measures::WorldPosition& position) { mSimulationPosition = position; }
 
-    Misc::WorldPosition getSimulationPosition() const { return mSimulationPosition; }
+    Measures::WorldPosition getSimulationPosition() const { return mSimulationPosition; }
 
     void setPosition(const osg::Vec3d& position) {
         mPreviousPosition = mPosition;
@@ -48,7 +49,7 @@ protected:
     MWWorld::Ptr mPtr;
     std::unique_ptr<btCollisionObject> mCollisionObject;
     osg::Vec3f mVelocity;
-    Misc::WorldPosition mSimulationPosition;
+    Measures::WorldPosition mSimulationPosition;
     osg::Vec3d mPosition;
     osg::Vec3d mPreviousPosition;
 };

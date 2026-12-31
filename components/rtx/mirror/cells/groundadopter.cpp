@@ -8,13 +8,13 @@
 #include <span>
 #include <utility>
 
-#include <osg/Matrixd>
-#include <osg/Vec3d>
+#include <glm/mat4x4.hpp>
+#include <glm/vec3.hpp>
 
-#include <components/rtx/containers/runs.hpp>
-#include <components/rtx/image/alpharange.hpp>
+#include <components/common/containers/runs.hpp>
+#include <components/pixels/alpharange.hpp>
+#include <components/pixels/texturewrap.hpp>
 #include <components/rtx/image/textureencoding.hpp>
-#include <components/rtx/image/texturewrap.hpp>
 #include <components/rtx/mirror/cells/read/cellgrid.hpp>
 #include <components/rtx/scene/placementkey.hpp>
 #include <components/rtx/scene/scenedesc.hpp>
@@ -23,7 +23,7 @@
 
 namespace Rtx {
 GroundFlattening GroundAdopter::flatteningOf(
-    const osg::Vec2i& cell,
+    const glm::ivec2& cell,
     const Material& ground,
     const WorldAround& around
 ) {
@@ -36,7 +36,7 @@ GroundFlattening GroundAdopter::flatteningOf(
 
 void GroundAdopter::adopt(
     const PreparedGround& ground,
-    const osg::Vec2i& cell,
+    const glm::ivec2& cell,
     HeldGround& stands,
     const WorldAround& around,
     ExtractionStats& stats
@@ -53,14 +53,15 @@ void GroundAdopter::adopt(
     // The heights every layer with one spans together, which bound the march through the stack's summed
     // relief: the material's relief, as a surface's is its normal map's. The material's and not each
     // layer's, since the march reads the stack's sum and nothing reads a layer's alone.
-    std::optional<AlphaRange> relief;
+    std::optional<Pixels::AlphaRange> relief;
     for (const PreparedLayer& layer : ground.mLayers) {
         MaterialLayer row = layer.mRow;
 
         // A table with no room left names the neutral texel: the device reads a layer's slot
         // with no test, as it reads a material's diffuse.
-        const TextureIndex slot
-            = mScene.textures().add(layer.mPath, layer.mImage.get(), TextureWrap::Repeat, TextureEncoding::Colour);
+        const TextureIndex slot = mScene.textures().add(
+            layer.mPath, layer.mImage.get(), Pixels::TextureWrap::Repeat, TextureEncoding::Colour
+        );
         row.mDiffuse = slot != sNoRow ? slot.at() : Shaders::TEXTURE_NEUTRAL;
 
         // A normal map tiles with the diffuse; one the table has no room for is no normal map,
@@ -68,13 +69,13 @@ void GroundAdopter::adopt(
         const TextureIndex normal = layer.mNormalPath.empty()
             ? sNoRow
             : mScene.textures().add(
-                  layer.mNormalPath, layer.mNormalImage.get(), TextureWrap::Repeat, TextureEncoding::Normal
+                  layer.mNormalPath, layer.mNormalImage.get(), Pixels::TextureWrap::Repeat, TextureEncoding::Normal
               );
         if (normal != sNoRow) {
             row.mNormal = normal.at();
             if (layer.mRelief.has_value()) {
                 row.mFlags |= Shaders::LAYER_PARALLAX;
-                relief = relief.has_value() ? AlphaRange{ .mLow = std::min(relief->mLow, layer.mRelief->mLow),
+                relief = relief.has_value() ? Pixels::AlphaRange{ .mLow = std::min(relief->mLow, layer.mRelief->mLow),
                     .mHigh = std::max(relief->mHigh, layer.mRelief->mHigh) }
                                             : *layer.mRelief;
             }
@@ -97,9 +98,9 @@ void GroundAdopter::adopt(
 
         mLayerScratch.push_back(row);
     }
-    stands.mStood.mTransform = WorldTransform(osg::Matrixd::translate(osg::Vec3d(ground.mOrigin)));
+    stands.mStood.mTransform = WorldTransform(glm::translate(glm::dmat4(1.0), glm::dvec3(ground.mOrigin)));
     stands.mStood.mKey = placementKeyOf(
-        PlacementKeyKind::Ground, { std::bit_cast<std::uint32_t>(cell.x()), std::bit_cast<std::uint32_t>(cell.y()) }
+        PlacementKeyKind::Ground, { std::bit_cast<std::uint32_t>(cell.x), std::bit_cast<std::uint32_t>(cell.y) }
     );
 
     Material material;

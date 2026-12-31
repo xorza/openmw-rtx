@@ -4,8 +4,8 @@
 
 #include <osg/Node>
 
-#include <components/misc/resourcehelpers.hpp>
 #include <components/resource/imagemanager.hpp>
+#include <components/resource/resourcehelpers.hpp>
 #include <components/resource/resourcesystem.hpp>
 #include <components/resource/scenemanager.hpp>
 #include <components/sceneutil/texturetype.hpp>
@@ -47,8 +47,7 @@ void overrideTexture(VFS::Path::NormalizedView texture, Resource::ResourceSystem
     if (texture.empty()) {
         return;
     }
-    const VFS::Path::Normalized correctedTexture
-        = Misc::ResourceHelpers::correctTexturePath(texture, *resourceSystem->getVFS());
+    const VFS::Path::Normalized correctedTexture = Resource::correctTexturePath(texture, *resourceSystem->getVFS());
     // Not sure if wrap settings should be pulled from the overridden texture?
     osg::ref_ptr<osg::Texture2D> tex
         = new osg::Texture2D(resourceSystem->getImageManager()->getModelImage(correctedTexture));

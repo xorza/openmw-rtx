@@ -8,11 +8,11 @@
 #include <apps/openmw/mwworld/class.hpp>
 #include <apps/openmw/mwworld/esmstore.hpp>
 #include <apps/openmw/mwworld/registeredclass.hpp>
+#include <components/common/text/algorithm.hpp>
 #include <components/esm4/inventory.hpp>
 #include <components/esm4/loadsoun.hpp>
 #include <components/esm4/loadstat.hpp>
 #include <components/esm4/loadtree.hpp>
-#include <components/misc/strings/algorithm.hpp>
 #include <components/vfs/pathutil.hpp>
 
 #include "classmodel.hpp"
@@ -99,11 +99,11 @@ bool isFlaggedMarker(const Record& record) {
 }
 
 inline bool isMarkerModel(std::string_view model) {
-    return Misc::StringUtils::ciStartsWith(model, "marker");
+    return Common::ciStartsWith(model, "marker");
 }
 
 inline bool isLodModel(std::string_view model) {
-    return Misc::StringUtils::ciEndsWith(model, "lod.nif");
+    return Common::ciEndsWith(model, "lod.nif");
 }
 } // namespace ESM4Impl
 

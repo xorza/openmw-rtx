@@ -20,7 +20,7 @@
 #include <utility>
 #include <vector>
 
-#include <components/misc/windows.hpp>
+#include "windows.hpp"
 
 // After the tree's Windows header, whose declarations the SDK's headers below assume.
 #include <psapi.h>

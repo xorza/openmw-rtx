@@ -17,11 +17,11 @@
 #include <BulletCollision/CollisionShapes/btBoxShape.h>
 #include <BulletCollision/CollisionShapes/btCompoundShape.h>
 
+#include <components/common/bytes/bytebuffer.hpp>
 #include <components/contentstore/key.hpp>
 #include <components/contentstore/store.hpp>
-#include <components/misc/bytebuffer.hpp>
-#include <components/misc/compression.hpp>
 #include <components/nav/scene/scene.hpp>
+#include <components/nav/store/compression.hpp>
 #include <components/nav/store/placeindex.hpp>
 #include <components/nav/store/tilekey.hpp>
 #include <components/nav/store/tilepack.hpp>
@@ -247,7 +247,7 @@ void writeRaw(
         ContentStore::Filed{ .mKey = key,
             .mKind = kind,
             .mVersion = TileStore::sVersion,
-            .mPayload = Misc::ByteBuffer(payload.begin(), payload.end()),
+            .mPayload = ByteBuffer(payload.begin(), payload.end()),
             .mSegmentEnds = {} }
     );
 }
@@ -264,11 +264,11 @@ std::uint64_t digestRaw(
     const std::uint32_t kind,
     const bool isPacked
 ) {
-    Misc::ByteBuffer payload;
+    ByteBuffer payload;
     EXPECT_TRUE(openRaw(folder).read(key, kind, TileStore::sVersion, payload));
     std::vector<std::byte> bytes(payload.begin(), payload.end());
     if (isPacked) {
-        bytes = Misc::decompress(bytes);
+        bytes = Nav::decompress(bytes);
     }
     ContentStore::Digest digest("bytes", 0);
     digest.add(std::span<const std::byte>(bytes));
@@ -278,7 +278,7 @@ std::uint64_t digestRaw(
 /// Payloads of a whole length and digest that hold no tile, as a fault in this code would write one: the first states a
 /// size past what it could hold, the other unpacks to bytes that are no block.
 std::vector<std::vector<std::byte>> makeSpoiltPayloads() {
-    return { std::vector<std::byte>(64, std::byte{ 7 }), Misc::compress(std::vector<std::byte>(64, std::byte{ 7 })) };
+    return { std::vector<std::byte>(64, std::byte{ 7 }), Nav::compress(std::vector<std::byte>(64, std::byte{ 7 })) };
 }
 
 /// **A tile written is read back whole by another store on the same folder**, one with no mesh like any other, and a
@@ -375,7 +375,7 @@ TEST(DetourNavigatorTileStoreTest, aPlaceThatDoesNotReadIsDiscarded) {
     const std::array<std::uint64_t, 4> cut{ 1, 3, 0, 64 };
     std::vector<std::vector<std::byte>> payloads = makeSpoiltPayloads();
     const std::span<const std::byte> cutBytes = std::as_bytes(std::span(cut));
-    payloads.push_back(Misc::compress(std::vector<std::byte>(cutBytes.begin(), cutBytes.end())));
+    payloads.push_back(Nav::compress(std::vector<std::byte>(cutBytes.begin(), cutBytes.end())));
     for (std::size_t i = 0; i < payloads.size(); ++i) {
         SCOPED_TRACE(i);
         const std::filesystem::path folder = TestingOpenMW::currentTestDirPath() / ("place" + std::to_string(i));

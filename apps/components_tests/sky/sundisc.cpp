@@ -1,6 +1,6 @@
 #include <gtest/gtest.h>
 
-#include <osg/Vec3f>
+#include <glm/vec3.hpp>
 
 #include <components/sky/sundisc.hpp>
 #include <components/sky/timeofday.hpp>
@@ -71,9 +71,9 @@ TEST(SkySunDiscTest, theDiscsAlphaIsTheWeatherManagersOwnRamp) {
 /// noon `(0, 75, -100)` the disc stands at `(0, -75, 400)`; at its edge `(-400, 75, -100)`
 /// the bend takes the whole four hundred off and the disc sits on the horizon.
 TEST(SkySunDiscTest, theDiscIsTheOrbitReversedAndBentTowardTheHorizon) {
-    EXPECT_EQ(sunDiscPosition(osg::Vec3f(0.f, 75.f, -100.f)), osg::Vec3f(0.f, -75.f, 400.f));
-    EXPECT_EQ(sunDiscPosition(osg::Vec3f(-400.f, 75.f, -100.f)), osg::Vec3f(400.f, -75.f, 0.f));
-    EXPECT_EQ(sunDiscPosition(osg::Vec3f(200.f, 75.f, -100.f)), osg::Vec3f(-200.f, -75.f, 200.f));
+    EXPECT_EQ(sunDiscPosition(glm::vec3(0.f, 75.f, -100.f)), glm::vec3(0.f, -75.f, 400.f));
+    EXPECT_EQ(sunDiscPosition(glm::vec3(-400.f, 75.f, -100.f)), glm::vec3(400.f, -75.f, 0.f));
+    EXPECT_EQ(sunDiscPosition(glm::vec3(200.f, 75.f, -100.f)), glm::vec3(-200.f, -75.f, 200.f));
 }
 } // namespace
 } // namespace Sky

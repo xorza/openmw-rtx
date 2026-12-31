@@ -1,14 +1,15 @@
 #ifndef OPENMW_COMPONENTS_RTXVULKAN_SHADERS_SHARED_PINNING_H
 #define OPENMW_COMPONENTS_RTXVULKAN_SHADERS_SHARED_PINNING_H
 
-#include <components/rtx/shaders/hosttypes.h>
 #include <components/rtx/shaders/portable.h>
+
+#include "hosttypes.h"
 
 // What the pinning probe is handed and what it writes back. Included verbatim by both sides, for the
 // reason `visibility.h` is.
 //
 // **The probe is the build's pinning put to the device.** `pinning.comp` computes each operation
-// `Rtx::pinModule` rewrites, the host computes the order the rewrite states with one
+// `RtxVulkan::pinModule` rewrites, the host computes the order the rewrite states with one
 // rounding per step, and the two have to agree to the bit — which they do only where the device
 // keeps every `NoContraction` step apart.
 //
@@ -19,7 +20,7 @@
 // every step the pinning fixed, and nothing the device was left.
 
 #ifdef RTX_HOST
-namespace Rtx::Shaders {
+namespace RtxVulkan::Shaders {
 #endif
 
 /// Threads in the probe's workgroup.

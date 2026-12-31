@@ -1,6 +1,6 @@
 #pragma once
 
-#include <osg/Vec3f>
+#include <glm/vec3.hpp>
 
 #include <components/rtx/shaders/visibility.h>
 #include <components/sky/sunglarefader.hpp>

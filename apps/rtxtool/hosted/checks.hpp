@@ -10,7 +10,7 @@
 #include <apps/rtxtool/model/placefigures.hpp>
 #include <components/rtx/renderer/framereport.hpp>
 #include <components/rtx/renderer/renderer.hpp>
-#include <components/rtx/world/weather.hpp>
+#include <components/sky/weather.hpp>
 
 namespace RtxTool {
 class RunRecord;
@@ -29,7 +29,7 @@ struct StopFacts {
     const Stand& mStand;
 
     /// The weather the stop named, which only `SkyNamed` reads.
-    std::optional<Rtx::Weather> mWeather;
+    std::optional<Sky::Weather> mWeather;
 
     /// How many frames the ring held at each submit, which only `FramesOverlap` reads.
     const Overlap& mOverlap;

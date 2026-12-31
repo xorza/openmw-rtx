@@ -8,11 +8,13 @@
 
 #include <gtest/gtest.h>
 
+#include <glm/geometric.hpp>
+#include <glm/vec3.hpp>
 #include <osg/GL>
 #include <osg/Image>
-#include <osg/Vec3f>
 #include <osg/ref_ptr>
 
+#include <components/common/math/math.hpp>
 #include <components/rtx/renderer/frameimage.hpp>
 #include <components/rtx/shaders/gbuffer.h>
 
@@ -163,7 +165,7 @@ TEST(RtxFrameImageTest, aThumbnailAveragesWhatEachPixelCoversAndIsTheSizeItWasAs
         }
     }
 
-    // **A frame of another aspect is cut to the middle first** (`Misc::cropToAspect`): four
+    // **A frame of another aspect is cut to the middle first** (`Framing::cropToAspect`): four
     // by two asked as two by two keeps columns one and two, which a pixel each takes whole.
     const std::vector<std::uint8_t> wide = makeFrame(4, 2, 10);
     const osg::ref_ptr<osg::Image> cut
@@ -219,19 +221,19 @@ TEST(RtxFrameImageTest, theSurfaceCodeHoldsANormalWithinTheBoundOfItsSteps) {
     using Shaders::packSurfaceNormal;
     using Shaders::unpackSurfaceNormal;
 
-    for (const osg::Vec3f axis :
-        { osg::Vec3f(1.0f, 0.0f, 0.0f), osg::Vec3f(-1.0f, 0.0f, 0.0f), osg::Vec3f(0.0f, 1.0f, 0.0f),
-            osg::Vec3f(0.0f, -1.0f, 0.0f), osg::Vec3f(0.0f, 0.0f, 1.0f), osg::Vec3f(0.0f, 0.0f, -1.0f) }) {
-        EXPECT_EQ(unpackSurfaceNormal(packSurfaceNormal(axis)), axis) << axis.x() << ' ' << axis.y() << ' ' << axis.z();
+    for (const glm::vec3 axis :
+        { glm::vec3(1.0f, 0.0f, 0.0f), glm::vec3(-1.0f, 0.0f, 0.0f), glm::vec3(0.0f, 1.0f, 0.0f),
+            glm::vec3(0.0f, -1.0f, 0.0f), glm::vec3(0.0f, 0.0f, 1.0f), glm::vec3(0.0f, 0.0f, -1.0f) }) {
+        EXPECT_EQ(unpackSurfaceNormal(packSurfaceNormal(axis)), axis) << axis.x << ' ' << axis.y << ' ' << axis.z;
     }
 
-    EXPECT_EQ(packSurfaceNormal(osg::Vec3f()), Shaders::SURFACE_NO_NORMAL);
-    EXPECT_EQ(unpackSurfaceNormal(Shaders::SURFACE_NO_NORMAL), osg::Vec3f());
+    EXPECT_EQ(packSurfaceNormal(glm::vec3()), Shaders::SURFACE_NO_NORMAL);
+    EXPECT_EQ(unpackSurfaceNormal(Shaders::SURFACE_NO_NORMAL), glm::vec3());
 
     // Straight down folds onto the square's far corner, `(1, 1)`, which is the largest code.
-    EXPECT_EQ(packSurfaceNormal(osg::Vec3f(0.0f, 0.0f, -1.0f)), 16773118.0f);
+    EXPECT_EQ(packSurfaceNormal(glm::vec3(0.0f, 0.0f, -1.0f)), 16773118.0f);
     EXPECT_LT(16773118u, 1u << 24);
-    EXPECT_EQ(packSurfaceNormal(osg::Vec3f(0.0f, 0.0f, 1.0f)), 8386559.0f);
+    EXPECT_EQ(packSurfaceNormal(glm::vec3(0.0f, 0.0f, 1.0f)), 8386559.0f);
     static_assert(
         2u * Shaders::SURFACE_NORMAL_STEPS <= Shaders::SURFACE_NORMAL_AXIS_MASK, "an axis's top step past its field"
     );
@@ -244,11 +246,11 @@ TEST(RtxFrameImageTest, theSurfaceCodeHoldsANormalWithinTheBoundOfItsSteps) {
                     continue;
                 }
 
-                osg::Vec3f unit(static_cast<float>(x), static_cast<float>(y), static_cast<float>(z));
-                unit.normalize();
+                glm::vec3 unit(static_cast<float>(x), static_cast<float>(y), static_cast<float>(z));
+                Common::normalizeInPlace(unit);
                 const float code = packSurfaceNormal(unit);
                 EXPECT_EQ(code, std::floor(code)) << "a whole code: " << x << ' ' << y << ' ' << z;
-                EXPECT_LE((unpackSurfaceNormal(code) - unit).length(), bound) << x << ' ' << y << ' ' << z;
+                EXPECT_LE(glm::length(unpackSurfaceNormal(code) - unit), bound) << x << ' ' << y << ' ' << z;
             }
         }
     }

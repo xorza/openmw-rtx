@@ -232,6 +232,8 @@ jobs:
                   git diff -z --name-only --diff-filter=U | tr '\0' '\n' > "$dir/conflicts.txt"
                   git diff -z --cached --name-only --diff-filter=A HEAD | tr '\0' '\n' > "$dir/added.txt"
                   git log --no-merges --format='%h %s' HEAD..MERGE_HEAD > "$dir/upstream-commits.txt"
+                  # Refused is one, and what it names is the agent's to mend.
+                  python3 omw lint general > "$dir/unhomed.txt" || [ "$?" = 1 ]
                   echo "$(wc -l < "$dir/upstream-commits.txt") upstream commits, $(wc -l < "$dir/conflicts.txt") files to resolve"
 
                   { git diff --binary HEAD; git ls-files -z --others --exclude-standard | xargs -0 -r sha256sum --; } \
@@ -277,6 +279,8 @@ jobs:
                             - `conflicts.txt`: the files git could not merge, one a line;
                             - `added.txt`: the files the merge adds, which this fork has not, one a line;
                             - `upstream-commits.txt`: the upstream commits this merge takes, one a line;
+                            - `unhomed.txt`: what upstream adds to its `components/misc` and `Misc::`, which
+                              this fork parted by subject, a line a file and a use;
                             - `stages/<file>.base`, `stages/<file>.fork` and `stages/<file>.upstream`: each
                               conflicted file at the merge base, as this fork has it and as upstream has it,
                               upstream's two in this fork's layout. A side that deleted the file, or a base
@@ -290,6 +294,10 @@ jobs:
                          merge, keep a note of it for the report. Where upstream changes a rule that this fork
                          keeps a second copy of for its own renderer, the copy changes with it, although git
                          shows no conflict there: AGENTS.md says where the ray tracer's side lives.
+                         Give each name `unhomed.txt` lists a home as `docs/architecture.md` parts them
+                         ("A part is named by what it knows"): the rows in `driver/renames.py`, and for a
+                         file, the file written in its new folder and that folder's `CMakeLists.txt`, and its
+                         old path in `removed.txt`, as step 3 says.
                       3. Resolve a file by editing it where it stands, every marker gone. Where the
                          resolution is to delete a file — a conflicted one, or one upstream adds to code this
                          fork removed — write its path as `conflicts.txt` or `added.txt` spells it, on a line

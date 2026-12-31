@@ -10,8 +10,8 @@
 #include <apps/components_tests/rtx/support/pngtext.hpp>
 #include <apps/rtxtool/instruments/png.hpp>
 #include <apps/rtxtool/model/pictureshelf.hpp>
+#include <components/common/language/result.hpp>
 #include <components/files/conversion.hpp>
-#include <components/misc/result.hpp>
 #include <components/testing/death.hpp>
 #include <components/testing/util.hpp>
 

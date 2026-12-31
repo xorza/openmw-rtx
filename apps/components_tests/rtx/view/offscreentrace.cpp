@@ -7,6 +7,9 @@
 
 #include <gtest/gtest.h>
 
+#include <glm/ext/matrix_transform.hpp>
+#include <glm/vec3.hpp>
+#include <glm/vec4.hpp>
 #include <osg/BoundingSphere>
 #include <osg/FrameStamp>
 #include <osg/GL>
@@ -15,10 +18,10 @@
 #include <osg/Image>
 #include <osg/Matrix>
 #include <osg/MatrixTransform>
+#include <osg/Matrixf>
 #include <osg/Node>
 #include <osg/NodeVisitor>
 #include <osg/StateSet>
-#include <osg/Vec3d>
 #include <osg/Vec3f>
 #include <osg/Vec4f>
 #include <osg/ref_ptr>
@@ -27,6 +30,7 @@
 #include <apps/components_tests/rtx/support/firsttexel.hpp>
 #include <apps/components_tests/rtx/support/graph.hpp>
 #include <apps/components_tests/rtx/support/nullfeed.hpp>
+#include <components/rtx/gui/guislot.hpp>
 #include <components/rtx/mirror/reading/released.hpp>
 #include <components/rtx/mirror/reading/walkcontext.hpp>
 #include <components/rtx/preprocess/passkit/contentpass.hpp>
@@ -126,7 +130,7 @@ TEST(RtxOffscreenTraceTest, aPictureHandsItsLightWhatItDrawsAndItsBackdrop) {
             .mLight = { .mDirection = osg::Vec3f(0.f, 0.f, 2.f),
                 .mDiffuse = osg::Vec4f(1.f, 1.f, 1.f, 1.f),
                 .mAmbient = osg::Vec4f(0.f, 0.f, 0.f, 1.f) },
-            .mClear = osg::Vec4f(0.f, 0.f, 0.f, 0.5f) }
+            .mClear = glm::vec4(0.f, 0.f, 0.f, 0.5f) }
     );
     EXPECT_TRUE(world.traceInto(GuiSlot(0), OffscreenTrace::Copy::None)) << "a picture traced said it recorded nothing";
 
@@ -136,10 +140,10 @@ TEST(RtxOffscreenTraceTest, aPictureHandsItsLightWhatItDrawsAndItsBackdrop) {
     EXPECT_EQ(options.mRayMask, Shaders::MASK_STATIC);
     EXPECT_FALSE(options.mLamps);
     EXPECT_EQ(options.mClear[3], 0.5f);
-    EXPECT_EQ(options.mLight.mDirection, osg::Vec3f(0.f, 0.f, 1.f));
+    EXPECT_EQ(options.mLight.mDirection, glm::vec3(0.f, 0.f, 1.f));
     const float pi = std::numbers::pi_v<float>;
-    EXPECT_EQ(options.mLight.mIrradiance, osg::Vec3f(pi, pi, pi));
-    EXPECT_EQ(options.mLight.mAmbient, osg::Vec3f());
+    EXPECT_EQ(options.mLight.mIrradiance, glm::vec3(pi, pi, pi));
+    EXPECT_EQ(options.mLight.mAmbient, glm::vec3());
     EXPECT_EQ(renderer.mTraced->mView.mEyes.mWorld.mWidth, 64u);
 
     // A field of view of nought is no camera, and nothing is traced or said to be.
@@ -526,9 +530,7 @@ TEST(RtxOffscreenTraceTest, aPickMeetsAPartPutOnSinceTheLastRedrawAndLogsNothing
             .mSubject = skeleton.get(),
             .mSubjectMask = sEveryNode }
     );
-    trace.setView(
-        osg::Matrixd::lookAt(osg::Vec3d(0.5, 0.5, 10.0), osg::Vec3d(0.5, 0.5, 0.0), osg::Vec3d(0.0, 1.0, 0.0))
-    );
+    trace.setView(glm::lookAt(glm::dvec3(0.5, 0.5, 10.0), glm::dvec3(0.5, 0.5, 0.0), glm::dvec3(0.0, 1.0, 0.0)));
 
     osg::NodePath hit;
     EXPECT_FALSE(trace.pick(0.0f, 0.0f, hit)) << "picked before there was a picture";

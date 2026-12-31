@@ -13,7 +13,7 @@
 #include <sys/types.h>
 #include <unistd.h>
 
-#include <components/files/conversion.hpp>
+#include <components/common/text/conversion.hpp>
 
 namespace Platform::File {
 
@@ -32,7 +32,7 @@ Handle open(const std::filesystem::path& filename) {
     if (handle == -1) {
         throw std::system_error(
             errno, std::generic_category(),
-            std::string("Failed to open '") + Files::pathToUnicodeString(filename) + "' for reading"
+            std::string("Failed to open '") + Common::u8StringToString(filename.u8string()) + "' for reading"
         );
     }
     return static_cast<Handle>(handle);

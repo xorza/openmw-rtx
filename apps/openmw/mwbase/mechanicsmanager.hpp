@@ -15,7 +15,7 @@ namespace osg {
 class Vec3f;
 }
 
-namespace Misc {
+namespace Debug {
 class FrameStats;
 }
 
@@ -327,7 +327,7 @@ public:
     virtual bool isRunning(const MWWorld::Ptr& ptr) = 0;
     virtual bool isSneaking(const MWWorld::Ptr& ptr) = 0;
 
-    virtual void reportStats(std::uint32_t frameNumber, Misc::FrameStats& stats) const = 0;
+    virtual void reportStats(std::uint32_t frameNumber, Debug::FrameStats& stats) const = 0;
 
     virtual std::int32_t getGreetingTimer(const MWWorld::Ptr& ptr) const = 0;
     virtual float getAngleToPlayer(const MWWorld::Ptr& ptr) const = 0;

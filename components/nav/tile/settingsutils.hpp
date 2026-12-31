@@ -5,7 +5,8 @@
 #include <limits>
 #include <utility>
 
-#include <osg/Vec2f>
+#include <glm/vec2.hpp>
+#include <glm/vec3.hpp>
 #include <osg/Vec3f>
 
 #include "buildsettings.hpp"
@@ -18,24 +19,27 @@ inline float toNavMeshCoordinates(const BuildSettings& settings, float value) {
     return value * settings.mRecastScaleFactor;
 }
 
-inline osg::Vec2f toNavMeshCoordinates(const BuildSettings& settings, osg::Vec2f position) {
+inline glm::vec2 toNavMeshCoordinates(const BuildSettings& settings, glm::vec2 position) {
     return position * settings.mRecastScaleFactor;
 }
 
-inline osg::Vec3f toNavMeshCoordinates(const BuildSettings& settings, osg::Vec3f position) {
-    std::swap(position.y(), position.z());
+inline glm::vec3 toNavMeshCoordinates(const BuildSettings& settings, glm::vec3 position) {
+    std::swap(position.y, position.z);
     return position * settings.mRecastScaleFactor;
+}
+
+/// A place the game asks about, in its own vectors, which end here and begin again below.
+inline glm::vec3 toNavMeshCoordinates(const BuildSettings& settings, const osg::Vec3f& position) {
+    return toNavMeshCoordinates(settings, glm::vec3(position.x(), position.y(), position.z()));
 }
 
 inline float fromNavMeshCoordinates(const BuildSettings& settings, float value) {
     return value / settings.mRecastScaleFactor;
 }
 
-inline osg::Vec3f fromNavMeshCoordinates(const BuildSettings& settings, osg::Vec3f position) {
-    const auto factor = 1.0f / settings.mRecastScaleFactor;
-    position *= factor;
-    std::swap(position.y(), position.z());
-    return position;
+inline osg::Vec3f fromNavMeshCoordinates(const BuildSettings& settings, const glm::vec3& position) {
+    const glm::vec3 scaled = position * (1.0f / settings.mRecastScaleFactor);
+    return osg::Vec3f(scaled.x, scaled.z, scaled.y);
 }
 
 // Returns value in NavMesh coordinates
@@ -55,13 +59,13 @@ inline std::int32_t getTilePosition(const BuildSettings& settings, float positio
 }
 
 // Returns integer tile position for position in navmesh coordinates
-inline TilePosition getTilePosition(const BuildSettings& settings, const osg::Vec2f& position) {
-    return TilePosition(getTilePosition(settings, position.x()), getTilePosition(settings, position.y()));
+inline TilePosition getTilePosition(const BuildSettings& settings, const glm::vec2& position) {
+    return TilePosition(getTilePosition(settings, position.x), getTilePosition(settings, position.y));
 }
 
 // Returns integer tile position for position in navmesh coordinates
-inline TilePosition getTilePosition(const BuildSettings& settings, const osg::Vec3f& position) {
-    return getTilePosition(settings, osg::Vec2f(position.x(), position.z()));
+inline TilePosition getTilePosition(const BuildSettings& settings, const glm::vec3& position) {
+    return getTilePosition(settings, glm::vec2(position.x, position.z));
 }
 
 // Returns border size relative to cell size
@@ -78,17 +82,17 @@ inline float getRealTileSize(const BuildSettings& settings) {
 inline TileBounds makeTileBoxWithBorder(const BuildSettings& settings) {
     const float low = -getBorderSize(settings) / settings.mRecastScaleFactor;
     const float high = (getTileSize(settings) + getBorderSize(settings)) / settings.mRecastScaleFactor;
-    return TileBounds{ .mMin = osg::Vec2f(low, low), .mMax = osg::Vec2f(high, high) };
+    return TileBounds{ .mMin = glm::vec2(low, low), .mMax = glm::vec2(high, high) };
 }
 
 /// The tiles whose middle lies in `bounds`, in the game's units: two that meet at an edge have no tile in common, and
 /// leave none between them.
 inline TileRange getTilesCentredIn(const BuildSettings& settings, const TileBounds& bounds) {
-    const auto getFirstPast = [&](const osg::Vec2f& corner) {
-        const osg::Vec2f position = toNavMeshCoordinates(settings, corner) / getTileSize(settings);
+    const auto getFirstPast = [&](const glm::vec2& corner) {
+        const glm::vec2 position = toNavMeshCoordinates(settings, corner) / getTileSize(settings);
         return TilePosition(
-            static_cast<std::int32_t>(std::ceil(position.x() - 0.5f)),
-            static_cast<std::int32_t>(std::ceil(position.y() - 0.5f))
+            static_cast<std::int32_t>(std::ceil(position.x - 0.5f)),
+            static_cast<std::int32_t>(std::ceil(position.y - 0.5f))
         );
     };
     return TileRange{ .mBegin = getFirstPast(bounds.mMin), .mEnd = getFirstPast(bounds.mMax) };
@@ -97,7 +101,7 @@ inline TileRange getTilesCentredIn(const BuildSettings& settings, const TileBoun
 /// The tiles that what lies in `bounds`, in the game's units, is part of: those whose border it reaches among them.
 inline TileRange getTilesReaching(const BuildSettings& settings, const TileBounds& bounds) {
     const float border = getBorderSize(settings);
-    const osg::Vec2f reach(border, border);
+    const glm::vec2 reach(border, border);
     return TileRange{
         .mBegin = getTilePosition(settings, toNavMeshCoordinates(settings, bounds.mMin) - reach),
         .mEnd = getTilePosition(settings, toNavMeshCoordinates(settings, bounds.mMax) + reach) + TilePosition(1, 1),

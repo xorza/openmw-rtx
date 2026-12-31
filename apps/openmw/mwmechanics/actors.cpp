@@ -21,6 +21,9 @@
 #include <apps/openmw/mwworld/player.hpp>
 #include <apps/openmw/mwworld/scene.hpp>
 #include <apps/openmw/mwworld/worldmodel.hpp>
+#include <components/common/math/mathutil.hpp>
+#include <components/common/random/rng.hpp>
+#include <components/convert/convert.hpp>
 #include <components/debug/debuglog.hpp>
 #include <components/esm3/esmreader.hpp>
 #include <components/esm3/esmwriter.hpp>
@@ -28,10 +31,7 @@
 #include <components/esm3/loadgmst.hpp>
 #include <components/esm3/loadmgef.hpp>
 #include <components/esm3/loadstat.hpp>
-#include <components/misc/convert.hpp>
-#include <components/misc/mathutil.hpp>
-#include <components/misc/resourcehelpers.hpp>
-#include <components/misc/rng.hpp>
+#include <components/resource/resourcehelpers.hpp>
 #include <components/sceneutil/positionattitudetransform.hpp>
 #include <components/settings/values.hpp>
 
@@ -207,13 +207,13 @@ void soulTrap(const MWWorld::Ptr& creature) {
                 = world->getStore().get<ESM::Static>().search(ESM::RefId::stringRefId("VFX_Soul_Trap"));
             if (fx != nullptr) {
                 world->spawnEffect(
-                    Misc::ResourceHelpers::correctMeshPath(fx->mModel.getNormalized()), "",
+                    Resource::correctMeshPath(fx->mModel.getNormalized()), "",
                     creature.getRefData().getPosition().asVec3()
                 );
             }
 
             MWBase::Environment::get().getSoundManager()->playSound3D(
-                Misc::Convert::toGlm(creature.getRefData().getPosition().asVec3()),
+                Convert::toGlm(creature.getRefData().getPosition().asVec3()),
                 ESM::RefId::stringRefId("conjuration hit"), 1.f, 1.f
             );
             return; // remove to get vanilla behaviour
@@ -463,7 +463,7 @@ void Actors::playIdleDialogue(const MWWorld::Ptr& actor) const {
     const float delta = MWBase::Environment::get().getFrameDuration() * 6.f;
     static const float fVoiceIdleOdds
         = world->getStore().get<ESM::GameSetting>().find("fVoiceIdleOdds")->mValue.getFloat();
-    if (Misc::Rng::rollProbability(world->getPrng()) * 10000.f < fVoiceIdleOdds * delta
+    if (Common::Rng::rollProbability(world->getPrng()) * 10000.f < fVoiceIdleOdds * delta
         && world->getLOS(getPlayer(), actor)) {
         MWBase::Environment::get().getDialogueManager()->say(actor, ESM::RefId::stringRefId("idle"));
     }
@@ -603,7 +603,7 @@ void Actors::turnActorToFacePlayer(const MWWorld::Ptr& actor, Actor& actorState,
         float to = dir.y();
         float angle = std::atan2(from, to);
         actorState.setAngleToPlayer(angle);
-        double deltaAngle = Misc::normalizeAngle(angle - actor.getRefData().getPosition().rot[2]);
+        double deltaAngle = Common::normalizeAngle(angle - actor.getRefData().getPosition().rot[2]);
         if (!Settings::game().mSmoothMovement || std::abs(deltaAngle) > osg::DegreesToRadians(60.0)) {
             actorState.setTurningToPlayer(true);
         }
@@ -1397,7 +1397,8 @@ void Actors::predictAndAvoidCollisions(float duration) const {
 
             const osg::Vec3f& otherHalfExtents = otherCached.mHalfExtents;
             const osg::Vec3f deltaPos = otherPtr.getRefData().getPosition().asVec3() - basePos;
-            const osg::Vec2f relPos = Misc::rotateVec2f(osg::Vec2f(deltaPos.x(), deltaPos.y()), baseRotZ);
+            const osg::Vec2f relPos
+                = Convert::toOsg(Common::rotateVec2f(glm::vec2(deltaPos.x(), deltaPos.y()), baseRotZ));
             const float dist = deltaPos.length();
 
             // Ignore actors which are not close enough or come from behind.
@@ -1413,7 +1414,7 @@ void Actors::predictAndAvoidCollisions(float duration) const {
             const osg::Vec3f speed = otherCached.mMovement.asVec3() * otherCached.mMaxSpeed;
             const float rotZ = otherPtr.getRefData().getPosition().rot[2];
             const osg::Vec2f relSpeed
-                = Misc::rotateVec2f(osg::Vec2f(speed.x(), speed.y()), baseRotZ - rotZ) - baseSpeed;
+                = Convert::toOsg(Common::rotateVec2f(glm::vec2(speed.x(), speed.y()), baseRotZ - rotZ)) - baseSpeed;
 
             float collisionDist = minGap + halfExtents.x() + otherHalfExtents.x();
             collisionDist = std::min(collisionDist, relPos.length());
@@ -1544,7 +1545,7 @@ void Actors::update(float duration, bool paused) {
                 }
             }
 
-            const Misc::TimerStatus engageCombatTimerStatus = actor.updateEngageCombatTimer(duration);
+            const MWMechanics::TimerStatus engageCombatTimerStatus = actor.updateEngageCombatTimer(duration);
 
             // For dead actors we need to update looping spell particles
             if (actor.getPtr().getClass().getCreatureStats(actor.getPtr()).isDead()) {
@@ -1572,7 +1573,7 @@ void Actors::update(float duration, bool paused) {
                             // a better solution might be to apply cell changes at the end of the frame
                 }
                 if (aiActive && inProcessingRange) {
-                    if (engageCombatTimerStatus == Misc::TimerStatus::Elapsed) {
+                    if (engageCombatTimerStatus == MWMechanics::TimerStatus::Elapsed) {
                         if (!isPlayer) {
                             adjustCommandedActor(actor.getPtr());
                         }
@@ -1809,8 +1810,7 @@ void Actors::cleanupSummonedCreature(ESM::RefNum creature) const {
         );
         if (fx) {
             MWBase::Environment::get().getWorld()->spawnEffect(
-                Misc::ResourceHelpers::correctMeshPath(fx->mModel.getNormalized()), "",
-                ptr.getRefData().getPosition().asVec3()
+                Resource::correctMeshPath(fx->mModel.getNormalized()), "", ptr.getRefData().getPosition().asVec3()
             );
         }
 

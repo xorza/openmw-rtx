@@ -15,7 +15,7 @@
 #include <apps/rtxtool/model/walk.hpp>
 #include <apps/rtxtool/pictures/compare.hpp>
 #include <apps/rtxtool/pictures/noise.hpp>
-#include <components/rtx/common/shaderset.hpp>
+#include <components/rtx/base/shaderset.hpp>
 
 #include "framed.hpp"
 #include "toolline.hpp"

@@ -5,9 +5,9 @@
 #include <cstdint>
 
 #include <apps/openmw/mwrender/rtx/world/scenecontent.hpp>
-#include <components/misc/jobprogress.hpp>
 #include <components/rtx/prepare/contentpreparation.hpp>
 #include <components/rtx/preprocess/passkit/contentstats.hpp>
+#include <components/threads/jobprogress.hpp>
 
 #include "vfsstamps.hpp"
 
@@ -51,7 +51,7 @@ public:
     ~StorePreparation() = default;
 
     /// How far the preparation came, once it is done or `patience` passed.
-    Misc::JobProgress await(std::chrono::milliseconds patience);
+    Threads::JobProgress await(std::chrono::milliseconds patience);
 
     /// Once `await` says it is done: the manifest written and the threads ended, and what they computed, which
     /// the log is told. The store is still writing what they handed it.

@@ -22,7 +22,7 @@
 #include <apps/openmw/mwworld/worldmodel.hpp>
 #include <components/esm3/loadgmst.hpp>
 #include <components/esm3/loadmgef.hpp>
-#include <components/misc/resourcehelpers.hpp>
+#include <components/resource/resourcehelpers.hpp>
 #include <components/resource/resourcesystem.hpp>
 #include <components/settings/values.hpp>
 
@@ -347,7 +347,7 @@ void HUD::setSelectedSpell(const ESM::RefId& spellId, std::int32_t successChance
         const ESM::MagicEffect* effect = MWBase::Environment::get().getESMStore()->get<ESM::MagicEffect>().find(
             spell->mEffects.mList.front().mData.mEffectID
         );
-        const VFS::Path::Normalized iconPath = Misc::ResourceHelpers::correctBigIconPath(
+        const VFS::Path::Normalized iconPath = Resource::correctBigIconPath(
             effect->mIcon.getNormalized(), *MWBase::Environment::get().getResourceSystem()->getVFS()
         );
         mSpellImage->setSpellIcon(iconPath);

@@ -16,7 +16,7 @@
 #include <components/rtxvulkan/device/bringup/instance.hpp>
 #include <components/rtxvulkan/device/bringup/requirements.hpp>
 
-namespace Rtx {
+namespace RtxVulkan {
 namespace {
 VkExtensionProperties offeredAs(const std::string_view name) {
     VkExtensionProperties offered{};
@@ -381,4 +381,4 @@ TEST(RtxRequirementsTest, theOptionsTakenAreNamedInOrder) {
     EXPECT_EQ(describeTaken(taken), "fault report, present wait, uncached markers");
 }
 } // namespace
-} // namespace Rtx
+} // namespace RtxVulkan

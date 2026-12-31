@@ -8,14 +8,14 @@
 #include <components/rtxvulkan/device/memory/buffer.hpp>
 #include <components/rtxvulkan/shaders/shared/accumulate.h>
 
-namespace Rtx {
+namespace RtxVulkan {
 /// What one frame hands every denoising pass beside the images.
 struct DenoiseFrame {
     /// What the trace sampled: both eyes and the previous frame's basis.
-    const Shaders::VisibilityConstants& mSampled;
+    const Rtx::Shaders::VisibilityConstants& mSampled;
 
     /// `Reconstruction::mFilters`: how the bounce is filtered past the wavelet.
-    FilterSwitches mFilters;
+    Rtx::FilterSwitches mFilters;
 
     /// The number of the frame the histories were written in (`TemporalTurns::Step`).
     std::uint32_t mWrittenBefore{};
@@ -27,7 +27,7 @@ struct DenoiseFrame {
 
     /// The lamps that changed since the frame the histories were written in (`Rtx::LampChanges`), none where
     /// the run asked for the A/B without them (`FilterSwitches::mLampMotion`).
-    std::span<const Shaders::GpuLampChange> mLampChanges;
+    std::span<const Rtx::Shaders::GpuLampChange> mLampChanges;
 
     /// What the frame before was shown at, one float (`DisplayChain::getFrameExposure`).
     const Buffer& mExposure;
@@ -46,4 +46,4 @@ struct DenoiseFrame {
         };
     }
 };
-} // namespace Rtx
+} // namespace RtxVulkan

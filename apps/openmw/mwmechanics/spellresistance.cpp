@@ -4,8 +4,8 @@
 #include <apps/openmw/mwbase/world.hpp>
 #include <apps/openmw/mwworld/class.hpp>
 #include <apps/openmw/mwworld/esmstore.hpp>
+#include <components/common/random/rng.hpp>
 #include <components/esm3/loadmgef.hpp>
-#include <components/misc/rng.hpp>
 
 #include "creaturestats.hpp"
 #include "spellutil.hpp"
@@ -63,7 +63,7 @@ float getEffectResistance(
     }
 
     auto& prng = MWBase::Environment::get().getWorld()->getPrng();
-    float roll = Misc::Rng::rollClosedProbability(prng) * 100;
+    float roll = Common::Rng::rollClosedProbability(prng) * 100;
     if (magicEffect->mData.mFlags & ESM::MagicEffect::NoMagnitude) {
         roll -= resistance;
     }

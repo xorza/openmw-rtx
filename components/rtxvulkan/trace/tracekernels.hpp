@@ -12,9 +12,7 @@
 #include <thread>
 #include <vector>
 
-#include <components/misc/job.hpp>
-#include <components/misc/jobprogress.hpp>
-#include <components/rtx/options/upscale.hpp>
+#include <components/rtx/frame/upscaledframe.hpp>
 #include <components/rtx/renderer/renderer.hpp>
 #include <components/rtxvulkan/pipeline/computepipeline.hpp>
 #include <components/rtxvulkan/pipeline/pipeline.hpp>
@@ -22,16 +20,18 @@
 #include <components/rtxvulkan/pipeline/tracepipeline.hpp>
 #include <components/rtxvulkan/shaders/shared/bindings.h>
 #include <components/rtxvulkan/shaders/shared/traceconstants.h>
+#include <components/threads/job.hpp>
+#include <components/threads/jobprogress.hpp>
 
 #include "stage.hpp"
 #include "tracelayouts.hpp"
 #include "tracetuple.hpp"
 
-namespace Rtx::Testing {
+namespace RtxVulkan::Testing {
 class RendererProbe;
 }
 
-namespace Rtx {
+namespace RtxVulkan {
 class Device;
 struct TraceSubject;
 
@@ -65,7 +65,7 @@ struct KernelOptions {
     bool mSpecialize = true;
 
     /// Whether the kernels write the masks the upscaler reads.
-    UpscaleMasks mMasks = UpscaleMasks::Written;
+    Rtx::UpscaleMasks mMasks = Rtx::UpscaleMasks::Written;
 };
 
 /// Every kernel of the trace, compiled on threads of its own, because the frame path must not be able to
@@ -100,7 +100,7 @@ public:
 
     /// Waits `patience` at most for `set`'s kernels, and says how many are made, every tuple's counted as one;
     /// throws what making one threw. For a host drawing a loading screen while it waits.
-    Misc::JobProgress await(KernelSet set, std::chrono::milliseconds patience) const;
+    Threads::JobProgress await(Rtx::KernelSet set, std::chrono::milliseconds patience) const;
 
     /// `stage`'s kernel of `tuple`, which `tupleFor` answered.
     const ComputePipeline<Shaders::StageConstants>& stage(Stage stage, TraceTuple tuple) const;
@@ -123,7 +123,7 @@ public:
     const TracePipeline<NoConstants>& launch(Launch launch) const;
 
     /// The launch that composites the puffs over the shown frame, which no tuple changes.
-    const TracePipeline<Shaders::PuffConstants>& spriteComposite() const;
+    const TracePipeline<Rtx::Shaders::PuffConstants>& spriteComposite() const;
 
     /// Every kernel made, once the whole compile is over, which this waits for: for what is asked of a kernel
     /// and not of a frame, which is what its compiler made of it (`PipelineReport::compiledUseOf`). A stage's
@@ -138,8 +138,8 @@ private:
     struct Slot;
 
     /// The kernels a frame draws with and, behind them, every other tuple's: the job's two phases.
-    void compileDrawing(const std::stop_token& stop, Misc::Job& job);
-    void compileTuples(const std::stop_token& stop, Misc::Job& job);
+    void compileDrawing(const std::stop_token& stop, Threads::Job& job);
+    void compileTuples(const std::stop_token& stop, Threads::Job& job);
 
     /// Makes the kernel `slot` names into its place in the tables below. On a hand, each slot one hand's.
     void make(const Slot& slot);
@@ -172,7 +172,7 @@ private:
     StagePipeline mDepth;
     LaunchPipeline mSpriteShelter;
     LaunchPipeline mSpriteEmitters;
-    std::unique_ptr<TracePipeline<Shaders::PuffConstants>> mSpriteComposite;
+    std::unique_ptr<TracePipeline<Rtx::Shaders::PuffConstants>> mSpriteComposite;
     StagePipeline mIntegrate;
 
     /// Says a tuple unmade again, for the frame a player's first are: drawn through the whole tuple while its
@@ -193,6 +193,6 @@ private:
 
     /// The compile, counted a kernel at a time through the drawing set and a tuple at a time behind it. Last,
     /// so it is stopped and joined before the tables it fills go.
-    Misc::Job mCompiling;
+    Threads::Job mCompiling;
 };
-} // namespace Rtx
+} // namespace RtxVulkan

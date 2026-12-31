@@ -20,10 +20,10 @@
 #include <spirv/unified1/GLSL.std.450.h>
 #include <spirv/unified1/spirv.hpp>
 
-#include <components/rtx/common/error.hpp>
+#include <components/crashcatcher/notes/inputerror.hpp>
 #include <components/rtxvulkan/spirv/spirvpin.hpp>
 
-namespace Rtx {
+namespace RtxVulkan {
 namespace {
 void append(std::vector<std::uint32_t>& words, spv::Op op, std::initializer_list<std::uint32_t> operands) {
     words.push_back(
@@ -903,7 +903,7 @@ TEST(RtxSpirvPinTest, whatCannotBePinnedIsRefusedByName) {
         try {
             pass.mRun(pass.mModule);
             ADD_FAILURE() << pass.mName << " read an instruction cut short";
-        } catch (const Rtx::InputError& refused) {
+        } catch (const Crash::InputError& refused) {
             EXPECT_NE(std::string_view(refused.what()).find("operands and none at"), std::string_view::npos)
                 << pass.mName << ": " << refused.what();
         }
@@ -919,4 +919,4 @@ TEST(RtxSpirvPinTest, whatCannotBePinnedIsRefusedByName) {
     EXPECT_THROW(pinModule(swapped), std::runtime_error) << "a module in the other byte order";
 }
 } // namespace
-} // namespace Rtx
+} // namespace RtxVulkan

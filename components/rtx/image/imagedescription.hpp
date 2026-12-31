@@ -8,12 +8,12 @@
 #include <osg/Image>
 #include <osg/ref_ptr>
 
-#include <components/misc/result.hpp>
+#include <components/common/language/result.hpp>
+#include <components/pixels/textureformat.hpp>
 #include <components/vfs/pathutil.hpp>
 
 #include "texturedata.hpp"
 #include "textureencoding.hpp"
-#include "textureformat.hpp"
 
 namespace Resource {
 class ImageManager;
@@ -34,6 +34,12 @@ TextureData describeStandIn();
 /// texels is `describeImage`'s to refuse. The name is left to whoever reports it.
 Result<void, std::string> checkUploadable(const osg::Image& image, TextureEncoding encoding = TextureEncoding::Colour);
 
+/// Whether a normal map bound for its height has one: not a map of red and green, BC5 or a
+/// loose one, by the rule the rasterizer's `ShaderVisitor` and `Terrain` turn parallax off by
+/// (`SceneUtil::computeUnsizedPixelFormat`). A sampler hands such a map an alpha of one, so the
+/// shift would be the same everywhere.
+bool carriesHeight(const osg::Image& normalMap);
+
 /// How many of an image's levels a description keeps: as many as the file carries, and no more than
 /// reach a single texel, because a header may count levels past the last one and a device takes no
 /// image with more levels than its size has.
@@ -43,7 +49,7 @@ std::uint32_t levelCountOf(const osg::Image& image);
 /// caller holding earlier descriptions reserves first: a sixteen-bit format widened, or a
 /// volume's first slices gathered. Nought for an image spanned where it is, and for one it
 /// refuses, whose format may have no layout to count by.
-std::size_t laidBytes(const osg::Image& image, TextureFormat format);
+std::size_t laidBytes(const osg::Image& image, Pixels::TextureFormat format);
 
 /// Describes one image, read as `encoding`, for a backend's uploader: the first slice of each level, spanned where
 /// the image holds them back to back in a format uploaded as it is, and laid into `texels` where it does not
@@ -63,7 +69,7 @@ Result<TextureData, std::string> describeImage(
 /// (`readFormat`).
 Result<TextureData, std::string> describeImage(
     const osg::Image& image,
-    TextureFormat format,
+    Pixels::TextureFormat format,
     TextureEncoding encoding,
     std::vector<MipLevel>& levels,
     std::vector<std::byte>& texels
@@ -74,7 +80,7 @@ Result<TextureData, std::string> describeImage(
 /// it lies.
 Result<TextureData, std::string> describeImage(
     const osg::Image& image,
-    TextureFormat format,
+    Pixels::TextureFormat format,
     TextureEncoding encoding,
     std::span<MipLevel> levels,
     std::span<std::byte> laid

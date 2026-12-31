@@ -6,7 +6,7 @@
 #include <components/rtxvulkan/device/queue/batch.hpp>
 #include <components/rtxvulkan/device/queue/uploads.hpp>
 
-namespace Rtx {
+namespace RtxVulkan {
 namespace {
 /// **A debt's rows become one run a stretch of adjacent rows**, so a staged sync is one copy
 /// region a stretch and not one a row: rows 1, 2 and 3 of sixteen bytes are bytes 16 to 64,
@@ -56,4 +56,4 @@ TEST(RtxUploadsTest, aRunJoinsTheLastOnlyWhereBothEndsCarryOn) {
     EXPECT_EQ(runs.back(), (CopyRun{ .mFrom = 16, .mTo = 208, .mSize = 8 })) << "both ends carried on";
 }
 } // namespace
-} // namespace Rtx
+} // namespace RtxVulkan

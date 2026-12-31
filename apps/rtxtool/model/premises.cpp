@@ -16,35 +16,35 @@
 #include <apps/openmw/mwrender/rtx/run/rtxbackend.hpp>
 #include <apps/openmw/mwrender/rtx/run/runsetup.hpp>
 #include <apps/rtxtool/instruments/jsontext.hpp>
+#include <components/common/language/namedenum.hpp>
 #include <components/files/conversion.hpp>
 #include <components/platform/process.hpp>
-#include <components/rtx/common/holdtier.hpp>
+#include <components/rtx/base/holdtier.hpp>
 #include <components/rtx/frame/exposurerule.hpp>
 #include <components/rtx/frame/reconstruction.hpp>
 #include <components/rtx/frame/renderprofile.hpp>
 #include <components/rtx/frame/surfaceview.hpp>
-#include <components/rtx/options/namedenum.hpp>
-#include <components/rtx/options/upscale.hpp>
 #include <components/rtx/renderer/renderer.hpp>
 #include <components/rtx/renderer/rendereroptions.hpp>
+#include <components/upscaling/upscaling.hpp>
 
 #include "heapdescription.hpp"
 
 namespace RtxTool {
 namespace {
-constexpr Rtx::NamedEnum sSessionNames{ std::array{
+constexpr NamedEnum sSessionNames{ std::array{
     std::pair{ Platform::Process::DesktopSession::Console, std::string_view("console") },
     std::pair{ Platform::Process::DesktopSession::Remote, std::string_view("remote") },
 } };
 
-constexpr Rtx::NamedEnum sUseNames{ std::array{
+constexpr NamedEnum sUseNames{ std::array{
     std::pair{ FrameUse::Looked, std::string_view("looked") },
     std::pair{ FrameUse::Filmed, std::string_view("filmed") },
     std::pair{ FrameUse::Timed, std::string_view("timed") },
 } };
 
 /// The tiers a change of cells may hold the session until (`MWRender::RunSetup::mStandsAtChange`).
-constexpr Rtx::NamedEnum sStandNames{ std::array{
+constexpr NamedEnum sStandNames{ std::array{
     std::pair{ Rtx::HoldTier::Forced, std::string_view("forced") },
     std::pair{ Rtx::HoldTier::Near, std::string_view("near") },
     std::pair{ Rtx::HoldTier::Shown, std::string_view("shown") },
@@ -161,8 +161,8 @@ void gather(const Rtx::Reconstruction& resolved, Gathered& into) {
     const auto& [shadowFloor, lampCandidates, indirect, bounceRays, relief, waterInterleave] = sampling;
     const auto& [antilag, historyFix, dualMotion, antiFirefly, lampMotion, history, layerHistory] = filters;
     into.line(
-        "upscale", jsonString(Rtx::sUpscaleNames.name(upscale)),
-        std::format("upscale {}", Rtx::sUpscaleNames.name(upscale))
+        "upscale", jsonString(Upscaling::sUpscaleNames.name(upscale)),
+        std::format("upscale {}", Upscaling::sUpscaleNames.name(upscale))
     );
     into.line(
         "lightFilter", jsonString(Rtx::sLightFilterNames.name(filter)),
@@ -196,8 +196,8 @@ void gather(const Rtx::RenderProfile& profile, Gathered& into) {
     const auto& [asked, upscaler, reconstruction, anisotropy, gamma, hdr, dither, litEnvironmentMaps, show, exposure, holdMs, variants, radiance]
         = profile;
     into.line(
-        "upscaler", jsonString(Rtx::sUpscalerNames.name(upscaler)),
-        std::format("upscaler {}", Rtx::sUpscalerNames.name(upscaler))
+        "upscaler", jsonString(Upscaling::sUpscalerNames.name(upscaler)),
+        std::format("upscaler {}", Upscaling::sUpscalerNames.name(upscaler))
     );
     into.line("anisotropy", std::format("{}", anisotropy), std::format("anisotropy {}", anisotropy));
     into.line("gamma", jsonNumber(gamma, 3), std::format("gamma {:.2f}", gamma));
@@ -253,7 +253,7 @@ void gather(const MWRender::RunSetup& setup, Gathered& into) {
     gather(validation, into);
     into.run("backend", jsonString(MWRender::sRtxBackendNames.name(backend)));
     into.line("window", std::format("{}", !headless));
-    into.line("windowPixels", window.has_value() ? pairOf(window->x(), window->y()) : std::string("null"));
+    into.line("windowPixels", window.has_value() ? pairOf(window->x, window->y) : std::string("null"));
     into.line("interface", std::format("{}", interface));
     into.line("settled", jsonOptional(settled), std::format("walks {}", describeSettled(settled)));
     into.run("standsAtChange", jsonString(sStandNames.name(standsAtChange)));
@@ -268,8 +268,8 @@ void gather(const MWRender::RunSetup& setup, Gathered& into) {
     into.run("everyKernel", std::format("{}", kernels == Rtx::KernelSet::Every));
 
     std::string reserved = "[";
-    for (const Rtx::Upscale upscale : reservedUpscales) {
-        reserved += (reserved.size() == 1 ? "" : ", ") + jsonString(Rtx::sUpscaleNames.name(upscale));
+    for (const Upscaling::Upscale upscale : reservedUpscales) {
+        reserved += (reserved.size() == 1 ? "" : ", ") + jsonString(Upscaling::sUpscaleNames.name(upscale));
     }
     into.line("reservedUpscales", reserved + ']');
     into.line(

@@ -3,7 +3,7 @@
 #include <algorithm>
 #include <cassert>
 
-namespace Rtx {
+namespace RtxVulkan {
 void LargestOwed::change(const VkDeviceSize was, const VkDeviceSize bytes) noexcept {
     if (was == bytes) {
         return;
@@ -21,4 +21,4 @@ void LargestOwed::change(const VkDeviceSize was, const VkDeviceSize bytes) noexc
     }
     mLargest.store(mOwed.empty() ? 0 : mOwed.back(), std::memory_order_relaxed);
 }
-} // namespace Rtx
+} // namespace RtxVulkan

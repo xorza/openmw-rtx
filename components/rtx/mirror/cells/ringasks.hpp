@@ -3,9 +3,9 @@
 #include <span>
 #include <vector>
 
-#include <osg/Vec3f>
+#include <glm/vec3.hpp>
 
-#include <components/rtx/common/index.hpp>
+#include <components/rtx/base/index.hpp>
 
 #include "heldcell.hpp"
 #include "heldgrass.hpp"
@@ -34,7 +34,7 @@ public:
     void askByDistance(
         HeldCell& cell,
         const WorldAround& around,
-        std::span<const osg::Vec3f> predicted,
+        std::span<const glm::vec3> predicted,
         bool sightMoved
     );
 

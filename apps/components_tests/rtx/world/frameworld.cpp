@@ -6,10 +6,9 @@
 
 #include <gtest/gtest.h>
 
+#include <glm/vec2.hpp>
+#include <glm/vec3.hpp>
 #include <osg/Math>
-#include <osg/Vec2d>
-#include <osg/Vec2f>
-#include <osg/Vec3f>
 
 #include <components/rtx/scene/sceneorigin.hpp>
 #include <components/rtx/shaders/look.h>
@@ -33,13 +32,13 @@ SkyContent skyWithSheets() {
     SkyContent textures;
     textures.mSheets.push_back(CloudSheet{ .mName = "tx_sky_clear.dds", .mTexture = TextureIndex(3), .mMean = 0.435f });
     textures.mShell = Rtx::CloudShell{
-        .mTiles = osg::Vec2f(0.75f, -0.75f), .mCurvature = 0.06f, .mRings = osg::Vec3f(1.0f, 1.5f, 2.0f)
+        .mTiles = glm::vec2(0.75f, -0.75f), .mCurvature = 0.06f, .mRings = glm::vec3(1.0f, 1.5f, 2.0f)
     };
     textures.mNight.mField = TextureIndex(5);
     textures.mNight.mTile = 0.25f;
-    textures.mNight.mGlow = osg::Vec3f(0.02f, 0.03f, 0.04f);
+    textures.mNight.mGlow = glm::vec3(0.02f, 0.03f, 0.04f);
     textures.mNight.mPatches[0] = Rtx::NightSky::Patch{
-        .mTexture = TextureIndex(13), .mDirection = osg::Vec3f(0.0f, 1.0f, 0.0f), .mAngularRadius = 0.2f
+        .mTexture = TextureIndex(13), .mDirection = glm::vec3(0.0f, 1.0f, 0.0f), .mAngularRadius = 0.2f
     };
 
     return textures;
@@ -64,20 +63,20 @@ WorldOptions describe(
 WorldReading reading() {
     return WorldReading{
                 .mDaylight = Daylight{
-                    .mLight = { .mSun = { .mPosition = osg::Vec3f(0.0f, 0.0f, 1.0f),
-                                    .mIrradiance = osg::Vec3f(8.0f, 4.0f, 2.0f),
-                                    .mDiscColour = osg::Vec3f(1.0f, 0.8f, 0.65f) },
-                        .mSunAloft = { .mPosition = osg::Vec3f(0.0f, 0.0f, 1.0f),
-                            .mIrradiance = osg::Vec3f(9.0f, 5.0f, 3.0f) },
-                        .mAmbient = osg::Vec3f(0.11f, 0.12f, 0.13f),
-                        .mSurfaceAmbient = osg::Vec3f(0.41f, 0.42f, 0.43f),
-                        .mWaterAmbient = osg::Vec3f(0.51f, 0.52f, 0.53f),
+                    .mLight = { .mSun = { .mPosition = glm::vec3(0.0f, 0.0f, 1.0f),
+                                    .mIrradiance = glm::vec3(8.0f, 4.0f, 2.0f),
+                                    .mDiscColour = glm::vec3(1.0f, 0.8f, 0.65f) },
+                        .mSunAloft = { .mPosition = glm::vec3(0.0f, 0.0f, 1.0f),
+                            .mIrradiance = glm::vec3(9.0f, 5.0f, 3.0f) },
+                        .mAmbient = glm::vec3(0.11f, 0.12f, 0.13f),
+                        .mSurfaceAmbient = glm::vec3(0.41f, 0.42f, 0.43f),
+                        .mWaterAmbient = glm::vec3(0.51f, 0.52f, 0.53f),
                         .mExposureBias = 0.75f },
-                    .mSkyHorizon = osg::Vec3f(0.21f, 0.22f, 0.23f),
-                    .mSkyZenith = osg::Vec3f(0.31f, 0.32f, 0.33f),
+                    .mSkyHorizon = glm::vec3(0.21f, 0.22f, 0.23f),
+                    .mSkyZenith = glm::vec3(0.31f, 0.32f, 0.33f),
                     .mStarFade = 1.0f,
-                    .mCloudGlow = osg::Vec3f(0.015f, 0.025f, 0.035f),
-                    .mFog = { .mColour = osg::Vec3f(0.41f, 0.42f, 0.43f), .mExtinction = 1.5e-4f },
+                    .mCloudGlow = glm::vec3(0.015f, 0.025f, 0.035f),
+                    .mFog = { .mColour = glm::vec3(0.41f, 0.42f, 0.43f), .mExtinction = 1.5e-4f },
                 },
                 .mOutdoors = true,
                 .mGlare = 1.0f,
@@ -88,20 +87,20 @@ WorldReading reading() {
                     .mScroll = 0.25f,
                 },
                 .mWaterLevel = -37.5f,
-                .mWaterScatter = osg::Vec3f(0.07f, 0.11f, 0.13f),
+                .mWaterScatter = glm::vec3(0.07f, 0.11f, 0.13f),
                 .mSeconds = 12.25f,
                 .mSkySeconds = 47.5,
                 .mRainOnWater = 0.35f,
                 .mShelterHeight = 8992.0f,
                 .mSunGlare = SunGlare{
                     .mFader = Sky::SunGlareFader{
-                        .mColour = osg::Vec3f(1.0f, 0.745f, 0.306f),
+                        .mColour = glm::vec3(1.0f, 0.745f, 0.306f),
                         .mMax = 0.5f,
                         .mAngleMax = 0.5236f,
                     },
                     .mFade = 0.25f,
                 },
-                .mNightEye = osg::Vec3f(0.35f, 0.35f, 0.35f),
+                .mNightEye = glm::vec3(0.35f, 0.35f, 0.35f),
             };
 }
 
@@ -117,29 +116,29 @@ WorldReading distinctReading() {
     read.mDaylight.mFog.mLift = 2.75f;
     read.mDaylight.mFog.mWind = 0.45f;
     read.mDaylight.mFog.mEdge = 24576.0f;
-    read.mClouds.mDirection = osg::Vec3f(0.6f, 0.8f, 0.0f);
-    read.mClouds.mNextDirection = osg::Vec3f(0.96f, 0.28f, 0.0f);
+    read.mClouds.mDirection = glm::vec3(0.6f, 0.8f, 0.0f);
+    read.mClouds.mNextDirection = glm::vec3(0.96f, 0.28f, 0.0f);
     read.mClouds.mBlend = 0.25f;
 
     read.mMoons[0] = MoonPlacement{
-        .mDirection = osg::Vec3f(0.0f, 0.0f, 1.0f),
-        .mRight = osg::Vec3f(1.0f, 0.0f, 0.0f),
-        .mUp = osg::Vec3f(0.0f, 1.0f, 0.0f),
+        .mDirection = glm::vec3(0.0f, 0.0f, 1.0f),
+        .mRight = glm::vec3(1.0f, 0.0f, 0.0f),
+        .mUp = glm::vec3(0.0f, 1.0f, 0.0f),
         .mAngularRadius = 0.1676f,
         .mPhaseAngle = 0.25f,
         .mAlpha = 0.5f,
         .mFace = TextureIndex(7),
-        .mColour = osg::Vec3f(0.0332f, 0.0099f, 0.0123f),
+        .mColour = glm::vec3(0.0332f, 0.0099f, 0.0123f),
     };
     read.mMoons[1] = MoonPlacement{
-        .mDirection = osg::Vec3f(0.0f, 1.0f, 0.0f),
-        .mRight = osg::Vec3f(-1.0f, 0.0f, 0.0f),
-        .mUp = osg::Vec3f(0.0f, 0.0f, 1.0f),
+        .mDirection = glm::vec3(0.0f, 1.0f, 0.0f),
+        .mRight = glm::vec3(-1.0f, 0.0f, 0.0f),
+        .mUp = glm::vec3(0.0f, 0.0f, 1.0f),
         .mAngularRadius = 0.0719f,
         .mPhaseAngle = 2.5f,
         .mAlpha = 0.25f,
         .mFace = TextureIndex(9),
-        .mColour = osg::Vec3f(0.0440f, 0.0373f, 0.0295f),
+        .mColour = glm::vec3(0.0440f, 0.0373f, 0.0295f),
     };
 
     return read;
@@ -196,35 +195,35 @@ TEST(RtxFrameWorldTest, everyNumberTheWorldDecidesReachesTheFrame) {
     // one second on, at `FOG_GALE` units a second of wind, it has gone (0.27, 0.36) × 1400.
     // A second of the water's clock carries no air: the wind blows on the sky's. What the
     // frame is handed is that distance and the churn, reduced — `fogOffsets` of both.
-    const auto expectOffsets = [](const Shaders::VisibilityConstants& frame, const osg::Vec2d& carried,
-                                   double skySeconds) {
-        const std::array<osg::Vec3f, Shaders::FOG_SCALES> offsets = fogOffsets(carried, skySeconds, SceneOrigin());
-        for (std::size_t scale = 0; scale < offsets.size(); ++scale) {
-            EXPECT_EQ(frame.mFogOffsets[scale], offsets[scale]) << "scale " << scale;
-        }
-    };
+    const auto expectOffsets
+        = [](const Shaders::VisibilityConstants& frame, const glm::dvec2& carried, double skySeconds) {
+              const std::array<glm::vec3, Shaders::FOG_SCALES> offsets = fogOffsets(carried, skySeconds, SceneOrigin());
+              for (std::size_t scale = 0; scale < offsets.size(); ++scale) {
+                  EXPECT_EQ(frame.mFogOffsets[scale], offsets[scale]) << "scale " << scale;
+              }
+          };
 
-    EXPECT_FLOAT_EQ(constants.mClouds.mBearing.x(), 0.8f);
-    EXPECT_FLOAT_EQ(constants.mClouds.mBearing.y(), 0.6f);
-    EXPECT_EQ(drift.get(), osg::Vec2d());
-    expectOffsets(constants, osg::Vec2d(), read.mSkySeconds);
+    EXPECT_FLOAT_EQ(constants.mClouds.mBearing.x, 0.8f);
+    EXPECT_FLOAT_EQ(constants.mClouds.mBearing.y, 0.6f);
+    EXPECT_EQ(drift.get(), glm::dvec2());
+    expectOffsets(constants, glm::dvec2(), read.mSkySeconds);
 
     WorldReading waterLater = read;
     waterLater.mSeconds = read.mSeconds + 1.0;
     Shaders::VisibilityConstants waterMoved{};
     describe(waterLater, drift, waterMoved);
-    EXPECT_EQ(drift.get(), osg::Vec2d());
+    EXPECT_EQ(drift.get(), glm::dvec2());
 
     WorldReading later = read;
     later.mSkySeconds = read.mSkySeconds + 1.0;
     Shaders::VisibilityConstants blown{};
     describe(later, drift, blown);
-    EXPECT_NEAR(drift.get().x(), 378.0, 1e-3);
-    EXPECT_NEAR(drift.get().y(), 504.0, 1e-3);
+    EXPECT_NEAR(drift.get().x, 378.0, 1e-3);
+    EXPECT_NEAR(drift.get().y, 504.0, 1e-3);
     expectOffsets(blown, drift.get(), later.mSkySeconds);
 
     // **And the sea does not**: it runs the heading the camera set, whatever the storm.
-    EXPECT_EQ(constants.mSeaHeading, osg::Vec2f()) << "a world that turned the sea";
+    EXPECT_EQ(constants.mSeaHeading, glm::vec2()) << "a world that turned the sea";
 
     // A world with no deck over it — a room — has no wind, and its water runs the same fixed
     // way. The fog keeps the distance it was blown, because a door is not a wind: what would
@@ -235,15 +234,15 @@ TEST(RtxFrameWorldTest, everyNumberTheWorldDecidesReachesTheFrame) {
     Shaders::VisibilityConstants becalmed{};
     describe(still, drift, becalmed);
     EXPECT_EQ(becalmed.mSeaHeading, constants.mSeaHeading);
-    EXPECT_NEAR(drift.get().x(), 378.0, 1e-3);
-    EXPECT_NEAR(drift.get().y(), 504.0, 1e-3);
+    EXPECT_NEAR(drift.get().x, 378.0, 1e-3);
+    EXPECT_NEAR(drift.get().y, 504.0, 1e-3);
     expectOffsets(becalmed, drift.get(), still.mSkySeconds);
 
     // **A held air is the air, and the wind carries it on from there**: what a run naming a
     // moment stands in. Held behind the clock the drift had reached, because a moment
     // somebody saw is as often earlier in a session as later. The reading at the held clock
     // moves nothing, and one a second on blows the same (378, 504) from the held point.
-    const osg::Vec2d held(-12345.5, 6789.25);
+    const glm::dvec2 held(-12345.5, 6789.25);
     drift.hold(held, 0.5);
     WorldReading moment = later;
     moment.mSkySeconds = 0.5;
@@ -255,8 +254,8 @@ TEST(RtxFrameWorldTest, everyNumberTheWorldDecidesReachesTheFrame) {
     moment.mSkySeconds = 1.5;
     Shaders::VisibilityConstants carried{};
     describe(moment, drift, carried);
-    EXPECT_NEAR(drift.get().x(), held.x() + 378.0, 1e-3);
-    EXPECT_NEAR(drift.get().y(), held.y() + 504.0, 1e-3);
+    EXPECT_NEAR(drift.get().x, held.x + 378.0, 1e-3);
+    EXPECT_NEAR(drift.get().y, held.y + 504.0, 1e-3);
 
     // **The one field that does not pass through, and it is meant not to.** What the shader
     // is told is where the surface actually is, and the surface is placed a hair under its
@@ -291,8 +290,8 @@ TEST(RtxFrameWorldTest, everyNumberTheWorldDecidesReachesTheFrame) {
     EXPECT_EQ(constants.mClouds.mScroll, read.mClouds.mScroll);
     EXPECT_EQ(constants.mClouds.mCurvature, sky().mShell.mCurvature);
     EXPECT_EQ(constants.mClouds.mRings, sky().mShell.mRings);
-    EXPECT_FLOAT_EQ(constants.mClouds.mNextBearing.x(), 0.28f);
-    EXPECT_FLOAT_EQ(constants.mClouds.mNextBearing.y(), 0.96f);
+    EXPECT_FLOAT_EQ(constants.mClouds.mNextBearing.x, 0.28f);
+    EXPECT_FLOAT_EQ(constants.mClouds.mNextBearing.y, 0.96f);
 
     EXPECT_NE(constants.mSkyPatches[0].mTexture, Rtx::Shaders::NO_TEXTURE) << "no sheet reached the sky";
 
@@ -305,8 +304,7 @@ TEST(RtxFrameWorldTest, everyNumberTheWorldDecidesReachesTheFrame) {
         EXPECT_EQ(disc.mUp, placed.mUp) << "moon " << moon;
         EXPECT_EQ(disc.mColour, placed.mColour) << "moon " << moon;
         EXPECT_FLOAT_EQ(disc.mSource.mLimb, std::sin(placed.mAngularRadius)) << "moon " << moon;
-        EXPECT_EQ(disc.mSource.mIrradiance, osg::componentMultiply(placed.mIrradiance, placed.mPaint))
-            << "moon " << moon;
+        EXPECT_EQ(disc.mSource.mIrradiance, (placed.mIrradiance * placed.mPaint)) << "moon " << moon;
         EXPECT_EQ(disc.mAlpha, placed.mAlpha) << "moon " << moon;
         EXPECT_EQ(disc.mFace, placed.mFace.at()) << "moon " << moon;
     }
@@ -317,8 +315,8 @@ TEST(RtxFrameWorldTest, everyNumberTheWorldDecidesReachesTheFrame) {
     // `(0, sin 2.5, cos 2.5)`. And each keeps McEwen's share at its own phase: 0.25 radians
     // is 14.324°, `1 - 0.27215 + 0.04965 - 0.00429 = 0.77321`; 2.5 is 143.24°, past the
     // cubic's root, so nought.
-    const std::array<osg::Vec3f, 2> litFrom{ osg::Vec3f(std::sin(0.25f), 0.0f, std::cos(0.25f)),
-        osg::Vec3f(0.0f, std::sin(2.5f), std::cos(2.5f)) };
+    const std::array<glm::vec3, 2> litFrom{ glm::vec3(std::sin(0.25f), 0.0f, std::cos(0.25f)),
+        glm::vec3(0.0f, std::sin(2.5f), std::cos(2.5f)) };
     const std::array<float, 2> lunar{ 0.773207f, 0.0f };
     for (std::size_t moon = 0; moon < litFrom.size(); ++moon) {
         for (std::int32_t axis = 0; axis < 3; ++axis) {
@@ -357,7 +355,7 @@ TEST(RtxFrameWorldTest, everyNumberTheWorldDecidesReachesTheFrame) {
     EXPECT_EQ(lifted.mFogColour, constants.mFogColour * 4.0f);
     EXPECT_EQ(lifted.mClouds.mLit, constants.mClouds.mLit * 4.0f);
     EXPECT_EQ(lifted.mClouds.mShadowed, constants.mClouds.mShadowed * 4.0f);
-    EXPECT_EQ(constants.mClouds.mGlow, osg::Vec3f(0.015f, 0.025f, 0.035f));
+    EXPECT_EQ(constants.mClouds.mGlow, glm::vec3(0.015f, 0.025f, 0.035f));
     EXPECT_EQ(lifted.mClouds.mGlow, constants.mClouds.mGlow * 4.0f);
     EXPECT_EQ(lifted.mStars.mFade, constants.mStars.mFade * 4.0f);
     EXPECT_EQ(lifted.mStars.mGlow, constants.mStars.mGlow * 4.0f);
@@ -369,7 +367,7 @@ TEST(RtxFrameWorldTest, everyNumberTheWorldDecidesReachesTheFrame) {
 
     EXPECT_EQ(lifted.mSunDiscColour, constants.mSunDiscColour) << "a colour and not a light";
     EXPECT_EQ(lifted.mFogExtinction, constants.mFogExtinction) << "the air is no thicker by day";
-    ASSERT_GT(constants.mSkyFill.x() + constants.mClouds.mLit.x() + constants.mStars.mGlow.x(), 0.0f)
+    ASSERT_GT(constants.mSkyFill.x + constants.mClouds.mLit.x + constants.mStars.mGlow.x, 0.0f)
         << "nothing the gain reaches was lit, so the gain was not tried";
 }
 
@@ -378,10 +376,10 @@ TEST(RtxFrameWorldTest, everyNumberTheWorldDecidesReachesTheFrame) {
 /// frame with no fader in it — whatever the eye is looking at.
 TEST(RtxFrameWorldTest, theGlareFaderFadesLinearlyOffTheEyesAxis) {
     Shaders::VisibilityConstants frame{};
-    frame.mEyes.mWorld.mBasis.mForward = osg::Vec3f(0.0f, 1.0f, 0.0f);
+    frame.mEyes.mWorld.mBasis.mForward = glm::vec3(0.0f, 1.0f, 0.0f);
     SunGlare fader{
         .mFader
-        = Sky::SunGlareFader{ .mColour = osg::Vec3f(), .mMax = 0.25f, .mAngleMax = osg::DegreesToRadians(30.0f) },
+        = Sky::SunGlareFader{ .mColour = glm::vec3(), .mMax = 0.25f, .mAngleMax = osg::DegreesToRadians(30.0f) },
         .mFade = 2.0f,
     };
 
@@ -389,7 +387,7 @@ TEST(RtxFrameWorldTest, theGlareFaderFadesLinearlyOffTheEyesAxis) {
     // and nought of the most by the fade, 0.25 * 2 = 0.5.
     const auto amountAt = [&](float degrees) {
         const float off = osg::DegreesToRadians(degrees);
-        frame.mSun = Shaders::sunSource(osg::Vec3f(std::sin(off), std::cos(off), 0.0f), osg::Vec3f(1.0f, 1.0f, 1.0f));
+        frame.mSun = Shaders::sunSource(glm::vec3(std::sin(off), std::cos(off), 0.0f), glm::vec3(1.0f, 1.0f, 1.0f));
         return fader.amountFor(frame);
     };
 
@@ -408,13 +406,13 @@ TEST(RtxFrameWorldTest, theGlareFaderFadesLinearlyOffTheEyesAxis) {
 /// 360,000.123 is 360,000.125, and the second float carries the -0.002 the first overshot by.
 /// Nought splits into two noughts, and a clock a float holds whole leaves nothing over.
 TEST(RtxFrameWorldTest, aClockIsHandedOverAsTwoFloatsWhoseSumIsIt) {
-    EXPECT_EQ(splitSeconds(0.0), osg::Vec2f());
-    EXPECT_EQ(splitSeconds(12.25), osg::Vec2f(12.25f, 0.0f));
+    EXPECT_EQ(splitSeconds(0.0), glm::vec2());
+    EXPECT_EQ(splitSeconds(12.25), glm::vec2(12.25f, 0.0f));
 
     constexpr double hundredHours = 360000.123;
-    const osg::Vec2f split = splitSeconds(hundredHours);
-    EXPECT_EQ(split.x(), 360000.125f);
-    EXPECT_NEAR(static_cast<double>(split.x()) + static_cast<double>(split.y()), hundredHours, 1e-9);
+    const glm::vec2 split = splitSeconds(hundredHours);
+    EXPECT_EQ(split.x, 360000.125f);
+    EXPECT_NEAR(static_cast<double>(split.x) + static_cast<double>(split.y), hundredHours, 1e-9);
 }
 
 /// Each scale of the fog is read from where the churn and the turned drift moved it, as a
@@ -426,48 +424,48 @@ TEST(RtxFrameWorldTest, aClockIsHandedOverAsTwoFloatsWhoseSumIsIt) {
 /// takes to (-80, -60): negative, so the fraction is one less 80 and 60 of its tile,
 /// 14400 / 2.27. The coarse scale takes the same drift unturned.
 TEST(RtxFrameWorldTest, theFogIsReadFromWhereTheChurnAndTheDriftMovedItReducedToItsTile) {
-    const std::array<osg::Vec3f, Shaders::FOG_SCALES> churned = fogOffsets(osg::Vec2d(), 1.0, SceneOrigin());
-    EXPECT_FLOAT_EQ(churned[0].x(), 11.0f / 14400.0f);
-    EXPECT_FLOAT_EQ(churned[0].y(), 7.0f / 14400.0f);
-    EXPECT_EQ(churned[0].z(), 0.0f);
+    const std::array<glm::vec3, Shaders::FOG_SCALES> churned = fogOffsets(glm::dvec2(), 1.0, SceneOrigin());
+    EXPECT_FLOAT_EQ(churned[0].x, 11.0f / 14400.0f);
+    EXPECT_FLOAT_EQ(churned[0].y, 7.0f / 14400.0f);
+    EXPECT_EQ(churned[0].z, 0.0f);
 
     const float middleTile = Shaders::FOG_TILE / Shaders::FOG_LACUNARITY;
-    const std::array<osg::Vec3f, Shaders::FOG_SCALES> carried = fogOffsets(osg::Vec2d(100.0, 0.0), 0.0, SceneOrigin());
-    EXPECT_FLOAT_EQ(carried[0].x(), 1.0f - 100.0f / 14400.0f);
-    EXPECT_EQ(carried[0].y(), 0.0f);
-    EXPECT_FLOAT_EQ(carried[1].x(), 1.0f - 80.0f / middleTile);
-    EXPECT_FLOAT_EQ(carried[1].y(), 1.0f - 60.0f / middleTile);
-    EXPECT_EQ(carried[1].z(), 0.0f);
+    const std::array<glm::vec3, Shaders::FOG_SCALES> carried = fogOffsets(glm::dvec2(100.0, 0.0), 0.0, SceneOrigin());
+    EXPECT_FLOAT_EQ(carried[0].x, 1.0f - 100.0f / 14400.0f);
+    EXPECT_EQ(carried[0].y, 0.0f);
+    EXPECT_FLOAT_EQ(carried[1].x, 1.0f - 80.0f / middleTile);
+    EXPECT_FLOAT_EQ(carried[1].y, 1.0f - 60.0f / middleTile);
+    EXPECT_EQ(carried[1].z, 0.0f);
 
     // **And from the scene's origin, which the place a shader reads the air at is taken about.** A tile
     // east of the world's own, the coarse scale reads 8,192 of its 14,400 further along, and the middle
     // one that turned, (6,553.6, 4,915.2) of its 6,343.6: 0.0331 past a whole tile, and 0.7748 of one.
     // Air carried a tile east reads there what stood by the world's own origin.
-    const SceneOrigin east = SceneOrigin::nearest(Misc::WorldPosition(8192.0, 0.0, 0.0));
-    ASSERT_EQ(east.getWorld(), Misc::WorldPosition(8192.0, 0.0, 0.0));
-    const std::array<osg::Vec3f, Shaders::FOG_SCALES> about = fogOffsets(osg::Vec2d(), 0.0, east);
-    EXPECT_FLOAT_EQ(about[0].x(), 8192.0f / 14400.0f);
-    EXPECT_EQ(about[0].y(), 0.0f);
+    const SceneOrigin east = SceneOrigin::nearest(Measures::WorldPosition(8192.0, 0.0, 0.0));
+    ASSERT_EQ(east.getWorld(), Measures::WorldPosition(8192.0, 0.0, 0.0));
+    const std::array<glm::vec3, Shaders::FOG_SCALES> about = fogOffsets(glm::dvec2(), 0.0, east);
+    EXPECT_FLOAT_EQ(about[0].x, 8192.0f / 14400.0f);
+    EXPECT_EQ(about[0].y, 0.0f);
     EXPECT_FLOAT_EQ(
-        about[1].x(), static_cast<float>(double{ Shaders::FOG_TURN_MIDDLE.x() } * 8192.0 / double{ middleTile } - 1.0)
+        about[1].x, static_cast<float>(double{ Shaders::FOG_TURN_MIDDLE.x } * 8192.0 / double{ middleTile } - 1.0)
     );
     EXPECT_FLOAT_EQ(
-        about[1].y(), static_cast<float>(double{ Shaders::FOG_TURN_MIDDLE.y() } * 8192.0 / double{ middleTile })
+        about[1].y, static_cast<float>(double{ Shaders::FOG_TURN_MIDDLE.y } * 8192.0 / double{ middleTile })
     );
-    EXPECT_NEAR(about[1].x(), 0.0331f, 1e-4f);
-    EXPECT_NEAR(about[1].y(), 0.7748f, 1e-4f);
-    EXPECT_EQ(fogOffsets(osg::Vec2d(8192.0, 0.0), 1.0, east), churned);
+    EXPECT_NEAR(about[1].x, 0.0331f, 1e-4f);
+    EXPECT_NEAR(about[1].y, 0.7748f, 1e-4f);
+    EXPECT_EQ(fogOffsets(glm::dvec2(8192.0, 0.0), 1.0, east), churned);
 
     // **A hundred hours in, against long double.** A float holding the churn's
     // 19 × 360,000 = 6.8 million units steps by half a unit, and the drift after a storm of
     // that length is further still; the fraction is what the device is handed instead.
     constexpr double seconds = 360000.123;
-    const osg::Vec2d drift(123456.75, -98765.5);
-    const std::array<osg::Vec3f, Shaders::FOG_SCALES> far = fogOffsets(drift, seconds, SceneOrigin());
+    const glm::dvec2 drift(123456.75, -98765.5);
+    const std::array<glm::vec3, Shaders::FOG_SCALES> far = fogOffsets(drift, seconds, SceneOrigin());
 
-    const std::array<osg::Vec3f, Shaders::FOG_SCALES> churns{ Shaders::FOG_CHURN_COARSE, Shaders::FOG_CHURN_MIDDLE,
+    const std::array<glm::vec3, Shaders::FOG_SCALES> churns{ Shaders::FOG_CHURN_COARSE, Shaders::FOG_CHURN_MIDDLE,
         Shaders::FOG_CHURN_FINE };
-    const std::array<osg::Vec2f, Shaders::FOG_SCALES> turns{ osg::Vec2f(1.0f, 0.0f), Shaders::FOG_TURN_MIDDLE,
+    const std::array<glm::vec2, Shaders::FOG_SCALES> turns{ glm::vec2(1.0f, 0.0f), Shaders::FOG_TURN_MIDDLE,
         Shaders::FOG_TURN_FINE };
     float tile = Shaders::FOG_TILE;
     for (std::size_t scale = 0; scale < far.size(); ++scale) {
@@ -475,13 +473,13 @@ TEST(RtxFrameWorldTest, theFogIsReadFromWhereTheChurnAndTheDriftMovedItReducedTo
             tile /= Shaders::FOG_LACUNARITY;
         }
 
-        const long double c = turns[scale].x();
-        const long double s = turns[scale].y();
+        const long double c = turns[scale].x;
+        const long double s = turns[scale].y;
         const long double t = seconds;
         const std::array<long double, 3> moved{
-            -c * drift.x() + s * drift.y() + churns[scale].x() * t,
-            -s * drift.x() - c * drift.y() + churns[scale].y() * t,
-            churns[scale].z() * t,
+            -c * drift.x + s * drift.y + churns[scale].x * t,
+            -s * drift.x - c * drift.y + churns[scale].y * t,
+            churns[scale].z * t,
         };
         for (std::size_t axis = 0; axis < moved.size(); ++axis) {
             const long double turned = moved[axis] / tile;
@@ -505,25 +503,25 @@ TEST(RtxFrameWorldTest, whatIsLaidOverTheWorldIsHandedWhereTheOriginLiesOnIt) {
     Rtx::Shaders::VisibilityConstants own{};
     describe(read, drift, own);
     EXPECT_EQ(own.mRainRingCells, Shaders::uvec2(0u, 0u));
-    EXPECT_EQ(own.mRainRingPart, osg::Vec2f());
-    EXPECT_EQ(own.mClouds.mAnchor, osg::Vec2f());
+    EXPECT_EQ(own.mRainRingPart, glm::vec2());
+    EXPECT_EQ(own.mClouds.mAnchor, glm::vec2());
 
-    const SceneOrigin corner = SceneOrigin::nearest(Misc::WorldPosition(8192.0, -24576.0, 0.0));
-    ASSERT_EQ(corner.getWorld(), Misc::WorldPosition(8192.0, -24576.0, 0.0));
+    const SceneOrigin corner = SceneOrigin::nearest(Measures::WorldPosition(8192.0, -24576.0, 0.0));
+    ASSERT_EQ(corner.getWorld(), Measures::WorldPosition(8192.0, -24576.0, 0.0));
     FogDrift driftAbout;
     Rtx::Shaders::VisibilityConstants about{};
     describeWorld(read, sky(), driftAbout, corner, about);
 
-    EXPECT_EQ(about.mRainRingCells.x(), 409u);
-    EXPECT_EQ(std::bit_cast<std::int32_t>(about.mRainRingCells.y()), -1229);
-    EXPECT_FLOAT_EQ(about.mRainRingPart.x(), 0.6f);
-    EXPECT_FLOAT_EQ(about.mRainRingPart.y(), 0.2f);
+    EXPECT_EQ(about.mRainRingCells.x, 409u);
+    EXPECT_EQ(std::bit_cast<std::int32_t>(about.mRainRingCells.y), -1229);
+    EXPECT_FLOAT_EQ(about.mRainRingPart.x, 0.6f);
+    EXPECT_FLOAT_EQ(about.mRainRingPart.y, 0.2f);
 
     EXPECT_EQ(about.mClouds.mPerTile, own.mClouds.mPerTile);
-    EXPECT_FLOAT_EQ(about.mClouds.mAnchor.x(), static_cast<float>(8192.0 * double{ own.mClouds.mPerTile.x() }));
-    EXPECT_FLOAT_EQ(about.mClouds.mAnchor.y(), static_cast<float>(-24576.0 * double{ own.mClouds.mPerTile.y() }));
-    EXPECT_NEAR(about.mClouds.mAnchor.x(), 0.17556f, 1e-5f);
-    EXPECT_NEAR(about.mClouds.mAnchor.y(), 0.52669f, 1e-5f);
+    EXPECT_FLOAT_EQ(about.mClouds.mAnchor.x, static_cast<float>(8192.0 * double{ own.mClouds.mPerTile.x }));
+    EXPECT_FLOAT_EQ(about.mClouds.mAnchor.y, static_cast<float>(-24576.0 * double{ own.mClouds.mPerTile.y }));
+    EXPECT_NEAR(about.mClouds.mAnchor.x, 0.17556f, 1e-5f);
+    EXPECT_NEAR(about.mClouds.mAnchor.y, 0.52669f, 1e-5f);
 
     for (std::size_t scale = 0; scale < Shaders::FOG_SCALES; ++scale) {
         EXPECT_EQ(about.mFogOffsets[scale], fogOffsets(driftAbout.get(), read.mSkySeconds, corner)[scale])
@@ -535,7 +533,7 @@ TEST(RtxFrameWorldTest, whatIsLaidOverTheWorldIsHandedWhereTheOriginLiesOnIt) {
     WorldReading room = read;
     room.mOutdoors = false;
     describeWorld(room, sky(), driftAbout, corner, about);
-    EXPECT_EQ(about.mClouds.mAnchor, osg::Vec2f());
+    EXPECT_EQ(about.mClouds.mAnchor, glm::vec2());
 }
 
 /// The camera's half is left exactly as it was found.
@@ -545,10 +543,10 @@ TEST(RtxFrameWorldTest, whatIsLaidOverTheWorldIsHandedWhereTheOriginLiesOnIt) {
 /// that reset it would aim the ashstorm from wherever the last frame stood.
 TEST(RtxFrameWorldTest, theWorldLeavesTheCameraAlone) {
     Rtx::Shaders::VisibilityConstants constants{};
-    constants.mOrigin = osg::Vec3f(1.0f, 2.0f, 3.0f);
-    constants.mEyes.mWorld.mBasis.mForward = osg::Vec3f(0.0f, 1.0f, 0.0f);
-    constants.mEyes.mWorld.mBasis.mRight = osg::Vec3f(1.0f, 0.0f, 0.0f);
-    constants.mEyes.mWorld.mBasis.mUp = osg::Vec3f(0.0f, 0.0f, 1.0f);
+    constants.mOrigin = glm::vec3(1.0f, 2.0f, 3.0f);
+    constants.mEyes.mWorld.mBasis.mForward = glm::vec3(0.0f, 1.0f, 0.0f);
+    constants.mEyes.mWorld.mBasis.mRight = glm::vec3(1.0f, 0.0f, 0.0f);
+    constants.mEyes.mWorld.mBasis.mUp = glm::vec3(0.0f, 0.0f, 1.0f);
     constants.mEyes.mWorld.mWidth = 1280;
     constants.mEyes.mWorld.mHeight = 720;
     constants.mNear = 1.0f;
@@ -561,10 +559,10 @@ TEST(RtxFrameWorldTest, theWorldLeavesTheCameraAlone) {
     FogDrift drift;
     describe(distinctReading(), drift, constants);
 
-    EXPECT_EQ(constants.mOrigin, osg::Vec3f(1.0f, 2.0f, 3.0f));
-    EXPECT_EQ(constants.mEyes.mWorld.mBasis.mForward, osg::Vec3f(0.0f, 1.0f, 0.0f));
-    EXPECT_EQ(constants.mEyes.mWorld.mBasis.mRight, osg::Vec3f(1.0f, 0.0f, 0.0f));
-    EXPECT_EQ(constants.mEyes.mWorld.mBasis.mUp, osg::Vec3f(0.0f, 0.0f, 1.0f));
+    EXPECT_EQ(constants.mOrigin, glm::vec3(1.0f, 2.0f, 3.0f));
+    EXPECT_EQ(constants.mEyes.mWorld.mBasis.mForward, glm::vec3(0.0f, 1.0f, 0.0f));
+    EXPECT_EQ(constants.mEyes.mWorld.mBasis.mRight, glm::vec3(1.0f, 0.0f, 0.0f));
+    EXPECT_EQ(constants.mEyes.mWorld.mBasis.mUp, glm::vec3(0.0f, 0.0f, 1.0f));
     EXPECT_EQ(constants.mEyes.mWorld.mWidth, 1280u);
     EXPECT_EQ(constants.mEyes.mWorld.mHeight, 720u);
     EXPECT_EQ(constants.mNear, 1.0f);
@@ -584,8 +582,8 @@ TEST(RtxFrameWorldTest, aWorldNobodyFilledDrawsNoSunAndNoMoons) {
 
     // **One statement of "no sun", and the disc reads it too.** There is no second field to
     // leave set: a frame with no irradiance draws no disc, casts nothing and lights no haze.
-    EXPECT_EQ(constants.mSun.mIrradiance, osg::Vec3f()) << "no sun, and so no disc of one";
-    EXPECT_EQ(constants.mSunDiscColour, osg::Vec3f(1.0f, 1.0f, 1.0f)) << "a plain white one when there is";
+    EXPECT_EQ(constants.mSun.mIrradiance, glm::vec3()) << "no sun, and so no disc of one";
+    EXPECT_EQ(constants.mSunDiscColour, glm::vec3(1.0f, 1.0f, 1.0f)) << "a plain white one when there is";
     EXPECT_EQ(constants.mMoons[0].mAlpha, 0.0f) << "and no moons";
     EXPECT_EQ(constants.mMoons[0].mFace, Rtx::Shaders::NO_TEXTURE) << "and no portrait to draw";
     EXPECT_EQ(constants.mClouds.mOpacity, 0.0f) << "and no deck over it";
@@ -612,13 +610,13 @@ TEST(RtxFrameWorldTest, aRoomDrawsNoDeckNoStarsNoPatchesAndNoMoons) {
     room.mOutdoors = false;
 
     // A moon a caller left behind: full in the sky, painted, and lighting.
-    room.mMoons[0] = MoonPlacement{ .mDirection = osg::Vec3f(0.0f, 0.0f, 1.0f),
-        .mRight = osg::Vec3f(1.0f, 0.0f, 0.0f),
-        .mUp = osg::Vec3f(0.0f, 1.0f, 0.0f),
+    room.mMoons[0] = MoonPlacement{ .mDirection = glm::vec3(0.0f, 0.0f, 1.0f),
+        .mRight = glm::vec3(1.0f, 0.0f, 0.0f),
+        .mUp = glm::vec3(0.0f, 1.0f, 0.0f),
         .mAngularRadius = 0.1f,
         .mAlpha = 1.0f,
         .mFace = TextureIndex(7),
-        .mIrradiance = osg::Vec3f(0.05f, 0.05f, 0.06f) };
+        .mIrradiance = glm::vec3(0.05f, 0.05f, 0.06f) };
 
     Shaders::VisibilityConstants world{};
     FogDrift drift;
@@ -631,11 +629,11 @@ TEST(RtxFrameWorldTest, aRoomDrawsNoDeckNoStarsNoPatchesAndNoMoons) {
     // **Both halves, because a moon is a disc and a light.** The kernels' `moonsUp` reads the
     // pair, so leaving either would keep a room tracing shadow rays at a body that is not over it.
     EXPECT_EQ(world.mMoons[0].mAlpha, 0.0f) << "no moon drawn in a room";
-    EXPECT_EQ(world.mMoons[0].mSource.mIrradiance, osg::Vec3f()) << "and none lighting one";
+    EXPECT_EQ(world.mMoons[0].mSource.mIrradiance, glm::vec3()) << "and none lighting one";
     EXPECT_EQ(world.mMoons[0].mFace, Rtx::Shaders::NO_TEXTURE) << "and no portrait to draw";
 
     EXPECT_EQ(world.mAmbientFromSky, 0.0f);
-    EXPECT_EQ(world.mSkyFill, osg::Vec3f());
+    EXPECT_EQ(world.mSkyFill, glm::vec3());
 
     EXPECT_EQ(world.mFogColour, room.mDaylight.mFog.mColour) << "a room has no dome for its air to take a colour from";
 
@@ -645,7 +643,7 @@ TEST(RtxFrameWorldTest, aRoomDrawsNoDeckNoStarsNoPatchesAndNoMoons) {
     Shaders::VisibilityConstants open{};
     describe(room, drift, open);
     EXPECT_EQ(open.mMoons[0].mAlpha, 1.0f);
-    EXPECT_EQ(open.mMoons[0].mSource.mIrradiance, osg::Vec3f(0.05f, 0.05f, 0.06f));
+    EXPECT_EQ(open.mMoons[0].mSource.mIrradiance, glm::vec3(0.05f, 0.05f, 0.06f));
     EXPECT_EQ(open.mSkyDrawn, 1u);
 
     // **A sky `tsky` hid is still a sky**: every light and every layer the open one has, and
@@ -731,8 +729,8 @@ TEST(RtxFrameWorldTest, whatTheStarsAddReachesTheDeckThatHangsUnderThem) {
     describe(dark, drift, night);
     describe(starry, drift, stars);
 
-    EXPECT_GT(stars.mStars.mGlow.x(), night.mStars.mGlow.x()) << "the fade decided nothing";
-    EXPECT_GT(stars.mClouds.mShadowed.x(), night.mClouds.mShadowed.x())
+    EXPECT_GT(stars.mStars.mGlow.x, night.mStars.mGlow.x) << "the fade decided nothing";
+    EXPECT_GT(stars.mClouds.mShadowed.x, night.mClouds.mShadowed.x)
         << "the deck was lit out of a sky the stars had not been counted into";
 }
 } // namespace

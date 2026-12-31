@@ -9,10 +9,10 @@
 
 #include <gtest/gtest.h>
 
-#include <osg/Vec3f>
+#include <glm/vec3.hpp>
 
-#include <components/misc/bytebuffer.hpp>
-#include <components/misc/result.hpp>
+#include <components/common/bytes/bytebuffer.hpp>
+#include <components/common/language/result.hpp>
 #include <components/nav/graph/graphsearch.hpp>
 #include <components/nav/graph/graphtile.hpp>
 #include <components/nav/graph/searchfilter.hpp>
@@ -66,14 +66,14 @@ constexpr std::size_t sAreas = sPolygons + 24 * 2;
 constexpr std::size_t sDetailTriangles = sAreas + 2;
 constexpr std::size_t sSize = sDetailTriangles + 16;
 
-Misc::ByteBuffer copyBytes(const TileMesh& mesh) {
+ByteBuffer copyBytes(const TileMesh& mesh) {
     const auto bytes = mesh.getBytes();
-    return Misc::ByteBuffer(bytes.begin(), bytes.end());
+    return ByteBuffer(bytes.begin(), bytes.end());
 }
 
 template <class T>
-Misc::ByteBuffer withValue(const std::size_t at, const T value) {
-    Misc::ByteBuffer bytes = copyBytes(TileMesh(Parts().view()));
+ByteBuffer withValue(const std::size_t at, const T value) {
+    ByteBuffer bytes = copyBytes(TileMesh(Parts().view()));
     std::memcpy(bytes.data() + at, &value, sizeof(value));
     return bytes;
 }
@@ -108,7 +108,7 @@ TEST(NavTileMeshTest, aBlockWithAValueOutOfPlaceIsRefused) {
 
     EXPECT_FALSE(TileMesh::parse({}).has_value());
     for (const std::size_t size : { sHeaderSize - 1, sHeaderSize, sSize - 1, sSize + 1 }) {
-        Misc::ByteBuffer bytes = copyBytes(TileMesh(Parts().view()));
+        ByteBuffer bytes = copyBytes(TileMesh(Parts().view()));
         bytes.resize(size, std::byte{ 0 });
         EXPECT_FALSE(TileMesh::parse(std::move(bytes)).has_value()) << size;
     }
@@ -158,7 +158,7 @@ TEST(NavTileMeshTest, aDamagedBlockIsRefusedOrBuilds) {
     std::size_t refused = 0;
     std::size_t built = 0;
     for (std::size_t i = 0; i < 20000; ++i) {
-        Misc::ByteBuffer bytes = copyBytes(mesh);
+        ByteBuffer bytes = copyBytes(mesh);
         for (std::size_t j = 0; j <= i % 3; ++j) {
             bytes[random() % bytes.size()] = static_cast<std::byte>(random());
         }
@@ -170,7 +170,7 @@ TEST(NavTileMeshTest, aDamagedBlockIsRefusedOrBuilds) {
         const TileGraph graph = makeGraph(makeGraphTile(*parsed, {}, sPerson, TilePosition(0, 0), settings));
         const GraphSearch search(graph, 16);
         ++built;
-        search.findNearest(osg::Vec3f(12, 0, 12), osg::Vec3f(12, 1e30f, 12), SearchFilter(Flag_walk));
+        search.findNearest(glm::vec3(12, 0, 12), glm::vec3(12, 1e30f, 12), SearchFilter(Flag_walk));
     }
     EXPECT_GT(refused, 1000u);
     EXPECT_GT(built, 1000u);
@@ -186,17 +186,17 @@ TEST(NavGraphTileTest, aPolygonWithNoDetailTrianglesIsFoundByItsOutline) {
     ASSERT_TRUE(tile.isOk());
 
     // From x 21.6 to 23.6 and z 0 to 2, at a height of 1.
-    const PlaceOnPolygon beside = tile.value().getNearestOn(0, osg::Vec3f(20, 5, 0.5f));
+    const PlaceOnPolygon beside = tile.value().getNearestOn(0, glm::vec3(20, 5, 0.5f));
     EXPECT_FALSE(beside.mIsOver);
-    EXPECT_NEAR(beside.mPlace.x(), 21.6f, 1e-5f);
-    EXPECT_NEAR(beside.mPlace.y(), 1, 1e-5f);
-    EXPECT_NEAR(beside.mPlace.z(), 0.5f, 1e-5f);
+    EXPECT_NEAR(beside.mPlace.x, 21.6f, 1e-5f);
+    EXPECT_NEAR(beside.mPlace.y, 1, 1e-5f);
+    EXPECT_NEAR(beside.mPlace.z, 0.5f, 1e-5f);
 
-    const PlaceOnPolygon over = tile.value().getNearestOn(0, osg::Vec3f(22, 5, 1));
+    const PlaceOnPolygon over = tile.value().getNearestOn(0, glm::vec3(22, 5, 1));
     EXPECT_TRUE(over.mIsOver);
-    EXPECT_NEAR(over.mPlace.x(), 22, 1e-5f);
-    EXPECT_NEAR(over.mPlace.y(), 1, 1e-5f);
-    EXPECT_NEAR(over.mPlace.z(), 1, 1e-5f);
+    EXPECT_NEAR(over.mPlace.x, 22, 1e-5f);
+    EXPECT_NEAR(over.mPlace.y, 1, 1e-5f);
+    EXPECT_NEAR(over.mPlace.z, 1, 1e-5f);
 }
 
 /// The ground is at the height of 1, where the tile's box begins, which ends at 3: a place under all of it is brought
@@ -209,16 +209,16 @@ TEST(NavGraphTileTest, aPlaceOutOfATilesBoxIsOnWhatItReachesAlone) {
     }
     const auto made = makeGraphTile(TileMesh(parts.view()), {}, sPerson, TilePosition(0, 0), makeGameSettings());
     ASSERT_TRUE(made.isOk());
-    const auto isFound = [&](const osg::Vec3f& place, const osg::Vec3f& reach) {
+    const auto isFound = [&](const glm::vec3& place, const glm::vec3& reach) {
         return made.value().findNearest(place, reach, Flag_walk, std::numeric_limits<float>::max()).has_value();
     };
     // The left square, from x 21.6 to 23.6 and z 0 to 2.
-    EXPECT_TRUE(isFound(osg::Vec3f(22, -3, 1), osg::Vec3f(1, 5, 1)));
-    EXPECT_FALSE(isFound(osg::Vec3f(22, -5, 1), osg::Vec3f(1, 5, 1)));
-    EXPECT_TRUE(isFound(osg::Vec3f(22, 5, 1), osg::Vec3f(1, 5, 1)));
-    EXPECT_FALSE(isFound(osg::Vec3f(22, 7, 1), osg::Vec3f(1, 5, 1)));
-    EXPECT_TRUE(isFound(osg::Vec3f(22, 1, -3), osg::Vec3f(1, 5, 5)));
-    EXPECT_FALSE(isFound(osg::Vec3f(22, 1, -6), osg::Vec3f(1, 5, 5)));
+    EXPECT_TRUE(isFound(glm::vec3(22, -3, 1), glm::vec3(1, 5, 1)));
+    EXPECT_FALSE(isFound(glm::vec3(22, -5, 1), glm::vec3(1, 5, 1)));
+    EXPECT_TRUE(isFound(glm::vec3(22, 5, 1), glm::vec3(1, 5, 1)));
+    EXPECT_FALSE(isFound(glm::vec3(22, 7, 1), glm::vec3(1, 5, 1)));
+    EXPECT_TRUE(isFound(glm::vec3(22, 1, -3), glm::vec3(1, 5, 5)));
+    EXPECT_FALSE(isFound(glm::vec3(22, 1, -6), glm::vec3(1, 5, 5)));
 }
 
 TEST(NavGraphTileTest, aTileStandsAtItsPlaceAndSharesItsBorderToTheBit) {
@@ -233,11 +233,11 @@ TEST(NavGraphTileTest, aTileStandsAtItsPlaceAndSharesItsBorderToTheBit) {
         const GraphTile& tile = left.value();
         EXPECT_EQ(tile.getPlace(), TilePosition(x, 5));
         EXPECT_EQ(tile.getPolygons().size(), 2u);
-        EXPECT_FLOAT_EQ(tile.getMin().x(), static_cast<float>(x) * 25.6f);
-        EXPECT_FLOAT_EQ(tile.getMin().y(), 1.0f);
-        EXPECT_FLOAT_EQ(tile.getMax().y(), 3.0f);
-        EXPECT_FLOAT_EQ(tile.getMin().z(), 128.0f);
-        EXPECT_EQ(tile.getMax().x(), right.value().getMin().x());
+        EXPECT_FLOAT_EQ(tile.getMin().x, static_cast<float>(x) * 25.6f);
+        EXPECT_FLOAT_EQ(tile.getMin().y, 1.0f);
+        EXPECT_FLOAT_EQ(tile.getMax().y, 3.0f);
+        EXPECT_FLOAT_EQ(tile.getMin().z, 128.0f);
+        EXPECT_EQ(tile.getMax().x, right.value().getMin().x);
         EXPECT_FLOAT_EQ(tile.getRadius(), 1.4f);
         EXPECT_FLOAT_EQ(tile.getClimb(), 1.0f);
     }
@@ -254,10 +254,10 @@ TEST(NavGraphTileTest, aPolygonIsFlaggedByItsAreaAndItsDetailMovedWithTheTile) {
 
     // The second triangle of the water ends at the one vertex that is no polygon's corner.
     ASSERT_EQ(tile.getTriangles(1).size(), 2u);
-    const osg::Vec3f& added = tile.getCorner(1, tile.getTriangles(1)[1], 2);
-    EXPECT_FLOAT_EQ(added.x(), 25.6f + 3.0f);
-    EXPECT_FLOAT_EQ(added.y(), 1.0f);
-    EXPECT_FLOAT_EQ(added.z(), -51.2f + 1.0f);
+    const glm::vec3& added = tile.getCorner(1, tile.getTriangles(1)[1], 2);
+    EXPECT_FLOAT_EQ(added.x, 25.6f + 3.0f);
+    EXPECT_FLOAT_EQ(added.y, 1.0f);
+    EXPECT_FLOAT_EQ(added.z, -51.2f + 1.0f);
 }
 
 TEST(NavGraphTileTest, aLinkIsHeldByTheTileItStartsIn) {
@@ -265,7 +265,7 @@ TEST(NavGraphTileTest, aLinkIsHeldByTheTileItStartsIn) {
     const BuildSettings settings = makeGameSettings();
     // A tile is 25.6 to a side in the mesh's units.
     const auto at
-        = [&](const float x, const float height) { return fromNavMeshCoordinates(settings, osg::Vec3f(x, height, 1)); };
+        = [&](const float x, const float height) { return fromNavMeshCoordinates(settings, glm::vec3(x, height, 1)); };
     const Link inside{ .mStart = at(22, 1), .mEnd = at(40, 1), .mArea = AreaType_door };
     const Link outside{ .mStart = at(40, 1), .mEnd = at(22, 1), .mArea = AreaType_door };
     // Over all there is in the tile, whose ground is at 1, by more than a step, which is 1.
@@ -274,8 +274,8 @@ TEST(NavGraphTileTest, aLinkIsHeldByTheTileItStartsIn) {
     const auto made = makeGraphTile(mesh, links, sPerson, TilePosition(0, 0), settings);
     ASSERT_TRUE(made.isOk());
     ASSERT_EQ(made.value().getConnections().size(), 1u);
-    EXPECT_FLOAT_EQ(made.value().getConnections()[0].mStart.x(), 22);
-    EXPECT_FLOAT_EQ(made.value().getConnections()[0].mEnd.x(), 40);
+    EXPECT_FLOAT_EQ(made.value().getConnections()[0].mStart.x, 22);
+    EXPECT_FLOAT_EQ(made.value().getConnections()[0].mEnd.x, 40);
     ASSERT_EQ(made.value().getPolygons().size(), 3u);
     EXPECT_TRUE(made.value().getPolygons()[2].isConnection());
     EXPECT_EQ(made.value().getPolygons()[2].mFlags, Flag_openDoor);

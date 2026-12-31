@@ -4,7 +4,7 @@
 
 #include <vulkan/vulkan_core.h>
 
-#include <components/rtx/common/index.hpp>
+#include <components/rtx/base/index.hpp>
 #include <components/rtx/shaders/skinning.h>
 #include <components/rtxvulkan/device/queue/blockrun.hpp>
 #include <components/rtxvulkan/device/queue/frameslots.hpp>
@@ -16,16 +16,19 @@
 #include "skintables.hpp"
 
 namespace Rtx {
+class SceneDesc;
+} // namespace Rtx
+
+namespace RtxVulkan {
 class Device;
 class GpuTimer;
-class SceneDesc;
 class Uploads;
 
 /// What one scene's posing is done into. A record and not an argument list, because `mPoses`,
 /// `mNormals` and `mTangents` are the same type and the tables they name are not
 /// interchangeable.
 struct Skinning {
-    const SceneDesc& mScene;
+    const Rtx::SceneDesc& mScene;
 
     /// Which copy of the tables is written.
     FrameSlot mSlot;
@@ -35,7 +38,7 @@ struct Skinning {
 
     /// Where the posed vertices, normals and tangents go, each indexed by `DeformedBy::mBindOffset`:
     /// a copy of the vertices a frame in flight, and one of the normals and tangents.
-    SlotBlocks<MeshIndex>& mPoses;
+    SlotBlocks<Rtx::MeshIndex>& mPoses;
     BlockRun& mNormals;
     BlockRun& mTangents;
 
@@ -70,7 +73,7 @@ public:
     /// throws the body from there to where it stands. The arrivals' runs are theirs alone, and
     /// a run a departed mesh held is written behind the frame that read it, since a dispatch
     /// recorded now runs behind it.
-    bool recordArrived(VkCommandBuffer commands, const Skinning& what, std::span<const MeshIndex> arrived) const;
+    bool recordArrived(VkCommandBuffer commands, const Skinning& what, std::span<const Rtx::MeshIndex> arrived) const;
 
 private:
     /// One mesh's dispatch over the pose its copy holds, binding whichever of the two pipelines
@@ -80,7 +83,7 @@ private:
     void pose(
         VkCommandBuffer commands,
         const Skinning& what,
-        MeshIndex index,
+        Rtx::MeshIndex index,
         const BlockRun& into,
         const BlockRun& normalsInto,
         const BlockRun& tangentsInto,
@@ -92,4 +95,4 @@ private:
     PipelineLayout mMorphLayout;
     ComputePipeline<Shaders::MorphConstants> mMorph;
 };
-} // namespace Rtx
+} // namespace RtxVulkan

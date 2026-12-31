@@ -22,7 +22,7 @@
 #include <components/rtxvulkan/display/exposurepass.hpp>
 #include <components/rtxvulkan/shaders/shared/fields.h>
 
-namespace Rtx {
+namespace RtxVulkan {
 namespace {
 struct RtxExposurePassTest : Testing::DeviceTest {
     /// An image of `width` by `height` pixels, every one of them `value` in each channel, left for a
@@ -201,9 +201,9 @@ TEST_F(RtxExposurePassTest, theMeterLeavesOutTheBrightestTenthAndAdaptsInStops) 
 
     const float dark = meterAll(settledOn(even(0.018f)));
     ASSERT_GT(dark, 2.0f * keyed) << "a frame ten times darker wants the eye open";
-    ASSERT_LT(dark, Shaders::EXPOSURE_MAX);
+    ASSERT_LT(dark, Rtx::Shaders::EXPOSURE_MAX);
 
-    const float half = Shaders::EXPOSURE_RISE_SECONDS * std::numbers::ln2_v<float>;
+    const float half = Rtx::Shaders::EXPOSURE_RISE_SECONDS * std::numbers::ln2_v<float>;
     const std::array<Metered, 2> settled = settledOn(even(0.18f));
     const float adapted = meterAll(
         std::array{ settled[0], settled[1], Metered{ .mLuminances = even(0.018f), .mElapsed = half, .mReset = false } }
@@ -214,7 +214,7 @@ TEST_F(RtxExposurePassTest, theMeterLeavesOutTheBrightestTenthAndAdaptsInStops) 
     const float closed = meterAll(
         std::array{ opened[0], opened[1],
             Metered{ .mLuminances = even(0.18f),
-                .mElapsed = Shaders::EXPOSURE_FALL_SECONDS * std::numbers::ln2_v<float>,
+                .mElapsed = Rtx::Shaders::EXPOSURE_FALL_SECONDS * std::numbers::ln2_v<float>,
                 .mReset = false } }
     );
     EXPECT_NEAR(closed, std::sqrt(keyed * dark), std::sqrt(keyed * dark) * 1e-5f) << "half the gap in stops, closing";
@@ -230,14 +230,15 @@ TEST_F(RtxExposurePassTest, theMeterLeavesOutTheBrightestTenthAndAdaptsInStops) 
 /// to the bit, where a target of one opened it by stops on the frames a load begins with.
 TEST_F(RtxExposurePassTest, anEyeWithNoPastTakesWhatItMetersAndABlackFrameHoldsIt) {
     EXPECT_NEAR(
-        Shaders::EXPOSURE_DAY,
-        std::pow(1.0f / Shaders::DAYLIGHT_GAIN, Shaders::EXPOSURE_ADAPTATION) * std::exp2(Shaders::EXPOSURE_LIT_STOPS),
+        Rtx::Shaders::EXPOSURE_DAY,
+        std::pow(1.0f / Rtx::Shaders::DAYLIGHT_GAIN, Rtx::Shaders::EXPOSURE_ADAPTATION)
+            * std::exp2(Rtx::Shaders::EXPOSURE_LIT_STOPS),
         1e-7f
     );
 
     const std::vector<float> room = even(0.018f);
     const float roomed = meterAll(settledOn(room));
-    ASSERT_GT(roomed, 2.0f * Shaders::EXPOSURE_DAY) << "a room wants the eye open past a day";
+    ASSERT_GT(roomed, 2.0f * Rtx::Shaders::EXPOSURE_DAY) << "a room wants the eye open past a day";
     const float atOnce = meterAll(std::array{ Metered{ .mLuminances = room } });
     EXPECT_NEAR(atOnce, roomed, roomed * 1e-5f) << "a frame with no past opened from a day";
 
@@ -253,7 +254,7 @@ TEST_F(RtxExposurePassTest, anEyeWithNoPastTakesWhatItMetersAndABlackFrameHoldsI
         ),
         settled
     ) << "a black frame moved the eye";
-    EXPECT_EQ(meterAll(std::array{ Metered{ .mLuminances = even(0.0f) } }), Shaders::EXPOSURE_DAY)
+    EXPECT_EQ(meterAll(std::array{ Metered{ .mLuminances = even(0.0f) } }), Rtx::Shaders::EXPOSURE_DAY)
         << "a black frame with no past";
 }
 
@@ -264,7 +265,7 @@ TEST_F(RtxExposurePassTest, anEyeWithNoPastTakesWhatItMetersAndABlackFrameHoldsI
 /// to 2,044,079: a mean bin of 0.12 and an exposure of 52 for a frame at a thousand. The top bin stands for
 /// `2^MAX_LOG_LUMINANCE` = 640, which meters `(0.18 / 640)^0.75` = 0.0022 and is held at `EXPOSURE_MIN`.
 TEST_F(RtxExposurePassTest, aFrameTooLargeToSumItsBinsInAWordMetersAsBrightAsItIs) {
-    EXPECT_FLOAT_EQ(meter(4105, 4105, 1000.0f), Shaders::EXPOSURE_MIN);
+    EXPECT_FLOAT_EQ(meter(4105, 4105, 1000.0f), Rtx::Shaders::EXPOSURE_MIN);
 }
 
 /// **The meter takes Night-Eye's lift back off each pixel**, so no exposure adapts it away: a frame at
@@ -275,7 +276,7 @@ TEST_F(RtxExposurePassTest, theMeterTakesNightEyesLiftBackOffWhatItMeasures) {
     const float unlifted = meter(side, side, 0.25f);
     EXPECT_EQ(meter(side, side, 0.75f, 0.5f), unlifted);
     EXPECT_NE(meter(side, side, 0.75f), unlifted) << "the lift must move the frame for its taking back to say anything";
-    EXPECT_EQ(meter(side, side, 0.5f, 0.5f), Shaders::EXPOSURE_DAY) << "a frame the lift alone lit";
+    EXPECT_EQ(meter(side, side, 0.5f, 0.5f), Rtx::Shaders::EXPOSURE_DAY) << "a frame the lift alone lit";
 }
 
 /// **The lift is taken back where the trace stored it**: at the traced pixel under each pixel of a frame an
@@ -290,13 +291,13 @@ TEST_F(RtxExposurePassTest, theMeterTakesTheLiftBackAtTheTracedPixelUnderEachPix
     const std::uint32_t swap = Shaders::fieldSwapOf(number);
     ASSERT_NE(Shaders::fieldSwapOf(number + 1), swap);
     const auto lit
-        = [&](std::uint32_t x, std::uint32_t y) { return Shaders::fieldOf(Shaders::uvec2(x, y), swap) == 0u; };
+        = [&](std::uint32_t x, std::uint32_t y) { return Shaders::fieldOf(Rtx::Shaders::uvec2(x, y), swap) == 0u; };
 
     const std::uint32_t liftWidth = Shaders::storedWidth(traced);
     std::vector<float> lift(std::size_t{ liftWidth } * traced * 4, 0.0f);
     for (std::uint32_t y = 0; y < traced; ++y) {
         for (std::uint32_t x = 0; x < traced; ++x) {
-            const Shaders::uvec2 stored = Shaders::storedOf(Shaders::uvec2(x, y), swap, traced);
+            const Rtx::Shaders::uvec2 stored = Shaders::storedOf(Rtx::Shaders::uvec2(x, y), swap, traced);
             const std::size_t at = (std::size_t{ stored[1] } * liftWidth + stored[0]) * 4;
             for (std::size_t channel = 0; channel < 3; ++channel) {
                 lift[at + channel] = lit(x, y) ? 0.5f : 0.0f;
@@ -308,7 +309,8 @@ TEST_F(RtxExposurePassTest, theMeterTakesTheLiftBackAtTheTracedPixelUnderEachPix
     for (std::uint32_t y = 0; y < shown; ++y) {
         for (std::uint32_t x = 0; x < shown; ++x) {
             const float value = 0.25f
-                + (lit(Shaders::tracedPixelUnder(x, shown, traced), Shaders::tracedPixelUnder(y, shown, traced))
+                + (lit(Rtx::Shaders::tracedPixelUnder(x, shown, traced),
+                       Rtx::Shaders::tracedPixelUnder(y, shown, traced))
                         ? 0.5f
                         : 0.0f);
             frame.insert(frame.end(), { value, value, value, 1.0f });
@@ -323,4 +325,4 @@ TEST_F(RtxExposurePassTest, theMeterTakesTheLiftBackAtTheTracedPixelUnderEachPix
         << "the lift read under the other field's swap";
 }
 } // namespace
-} // namespace Rtx
+} // namespace RtxVulkan

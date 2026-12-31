@@ -6,13 +6,13 @@
 
 #include "fogvolume.hpp"
 
-namespace Rtx {
+namespace RtxVulkan {
 TracePasses::TracePasses(
     const Device& device,
     const SetLayout& textureLayout,
     const bool counting,
     const bool specialize,
-    const UpscaleMasks masks
+    const Rtx::UpscaleMasks masks
 )
     : mMasks(masks)
     , mChannels(GBuffer::describeLayout(device))
@@ -27,4 +27,4 @@ TracePasses::TracePasses(
     , mSpriteBin(device)
     , mSpriteShade(device)
     , mDenoise(device, masks) {}
-} // namespace Rtx
+} // namespace RtxVulkan

@@ -9,7 +9,7 @@
 
 #include <components/rtxvulkan/device/lifetime/owned.hpp>
 
-namespace Rtx {
+namespace RtxVulkan {
 class LogicalDevice;
 
 /// `count` descriptor sets of one layout and the pool they came out of, which is what frees
@@ -42,4 +42,4 @@ private:
 /// Writes `writes` into the sets they name, from the host and at once. Nothing where there are
 /// none, which Vulkan would take but a caller need not ask.
 void updateSets(const LogicalDevice& device, std::span<const VkWriteDescriptorSet> writes);
-} // namespace Rtx
+} // namespace RtxVulkan

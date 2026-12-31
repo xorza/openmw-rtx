@@ -3,11 +3,11 @@
 
 #include <gtest/gtest.h>
 
-#include <components/rtx/common/error.hpp>
+#include <components/rtx/base/error.hpp>
 #include <components/rtxvulkan/present/hdrdisplay.hpp>
 #include <components/rtxvulkan/present/swapchain.hpp>
 
-namespace Rtx {
+namespace RtxVulkan {
 namespace {
 bool operator==(const VkSurfaceFormatKHR& left, const VkSurfaceFormatKHR& right) {
     return left.format == right.format && left.colorSpace == right.colorSpace;
@@ -33,7 +33,7 @@ TEST(RtxSwapchainTest, aFormatIsChosenWithItsColourSpace) {
         { VK_FORMAT_B8G8R8A8_SRGB, sSrgb } };
     EXPECT_TRUE(chooseSurfaceFormat(none) == none.front());
 
-    EXPECT_THROW(chooseSurfaceFormat({}), Unsupported);
+    EXPECT_THROW(chooseSurfaceFormat({}), Rtx::Unsupported);
 }
 
 /// **HDR10 is one format in one colour space**: ten bits in the order every device blits into, under PQ. The
@@ -65,19 +65,20 @@ TEST(RtxSwapchainTest, theMetadataSaysTheDisplaysOwnPeak) {
 TEST(RtxSwapchainTest, eachVerticalSyncAsksForItsModeAndFallsBackToFifo) {
     const struct {
         std::vector<VkPresentModeKHR> mOffered;
-        VerticalSync mAsked;
+        Rtx::VerticalSync mAsked;
         VkPresentModeKHR mChosen;
     } table[] = {
-        { { VK_PRESENT_MODE_FIFO_KHR, VK_PRESENT_MODE_IMMEDIATE_KHR, VK_PRESENT_MODE_MAILBOX_KHR }, VerticalSync::Off,
-            VK_PRESENT_MODE_MAILBOX_KHR },
-        { { VK_PRESENT_MODE_FIFO_KHR, VK_PRESENT_MODE_IMMEDIATE_KHR }, VerticalSync::Off,
+        { { VK_PRESENT_MODE_FIFO_KHR, VK_PRESENT_MODE_IMMEDIATE_KHR, VK_PRESENT_MODE_MAILBOX_KHR },
+            Rtx::VerticalSync::Off, VK_PRESENT_MODE_MAILBOX_KHR },
+        { { VK_PRESENT_MODE_FIFO_KHR, VK_PRESENT_MODE_IMMEDIATE_KHR }, Rtx::VerticalSync::Off,
             VK_PRESENT_MODE_IMMEDIATE_KHR },
-        { { VK_PRESENT_MODE_FIFO_KHR }, VerticalSync::Off, VK_PRESENT_MODE_FIFO_KHR },
-        { { VK_PRESENT_MODE_FIFO_KHR, VK_PRESENT_MODE_FIFO_RELAXED_KHR }, VerticalSync::Adaptive,
+        { { VK_PRESENT_MODE_FIFO_KHR }, Rtx::VerticalSync::Off, VK_PRESENT_MODE_FIFO_KHR },
+        { { VK_PRESENT_MODE_FIFO_KHR, VK_PRESENT_MODE_FIFO_RELAXED_KHR }, Rtx::VerticalSync::Adaptive,
             VK_PRESENT_MODE_FIFO_RELAXED_KHR },
-        { { VK_PRESENT_MODE_FIFO_KHR, VK_PRESENT_MODE_MAILBOX_KHR }, VerticalSync::Adaptive, VK_PRESENT_MODE_FIFO_KHR },
-        { { VK_PRESENT_MODE_MAILBOX_KHR, VK_PRESENT_MODE_FIFO_RELAXED_KHR, VK_PRESENT_MODE_FIFO_KHR }, VerticalSync::On,
+        { { VK_PRESENT_MODE_FIFO_KHR, VK_PRESENT_MODE_MAILBOX_KHR }, Rtx::VerticalSync::Adaptive,
             VK_PRESENT_MODE_FIFO_KHR },
+        { { VK_PRESENT_MODE_MAILBOX_KHR, VK_PRESENT_MODE_FIFO_RELAXED_KHR, VK_PRESENT_MODE_FIFO_KHR },
+            Rtx::VerticalSync::On, VK_PRESENT_MODE_FIFO_KHR },
     };
 
     for (const auto& row : table) {
@@ -86,4 +87,4 @@ TEST(RtxSwapchainTest, eachVerticalSyncAsksForItsModeAndFallsBackToFifo) {
     }
 }
 } // namespace
-} // namespace Rtx
+} // namespace RtxVulkan

@@ -7,7 +7,7 @@
 #include <components/rtxvulkan/device/memory/buffer.hpp>
 #include <components/rtxvulkan/device/memory/devicemakers.hpp>
 
-namespace Rtx {
+namespace RtxVulkan {
 /// AMD's breadcrumbs, `VK_AMD_buffer_marker`, where the driver has no NVIDIA checkpoints: as
 /// each zone opens, its number (`MarkerRing::mark`) is written at the top of the pipe, which the queue passes as it
 /// reaches the zone, and at the bottom, which it passes once everything before the zone is done
@@ -37,4 +37,4 @@ private:
     PFN_vkCmdWriteBufferMarkerAMD mWrite;
     Buffer mWords;
 };
-} // namespace Rtx
+} // namespace RtxVulkan

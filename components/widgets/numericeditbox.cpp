@@ -3,7 +3,7 @@
 
 #include <cstdint>
 
-#include <components/misc/strings/conversion.hpp>
+#include <components/common/text/conversion.hpp>
 
 namespace Gui {
 
@@ -27,7 +27,7 @@ void NumericEditBox::onEditTextChange(MyGUI::EditBox* sender) {
         return;
     }
 
-    if (const auto conversion = Misc::StringUtils::toNumeric<std::int32_t>(newCaption)) {
+    if (const auto conversion = Common::toNumeric<std::int32_t>(newCaption)) {
         mValue = conversion.value();
 
         const std::int32_t capped = std::clamp(mValue, mMinValue, mMaxValue);

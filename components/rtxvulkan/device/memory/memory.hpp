@@ -14,7 +14,7 @@
 
 #include <vulkan/vulkan_core.h>
 
-#include <components/rtx/containers/retiring.hpp>
+#include <components/common/containers/retiring.hpp>
 #include <components/rtx/renderer/memoryreport.hpp>
 
 #include "largestowed.hpp"
@@ -22,7 +22,7 @@
 struct VmaAllocation_T;
 struct VmaAllocator_T;
 
-namespace Rtx {
+namespace RtxVulkan {
 class LogicalDevice;
 class Timeline;
 
@@ -89,7 +89,7 @@ std::string describeRefusedTake(
     VkDeviceSize bytes,
     MemoryUse use,
     std::string_view name,
-    const MemoryReport& report
+    const Rtx::MemoryReport& report
 );
 
 /// What `VK_EXT_memory_priority` is told of the memory a use takes: the order a driver that runs short evicts it
@@ -322,7 +322,7 @@ public:
     /// Every heap of the device, what this allocator took out of each, and what the driver says is left, as the
     /// library states it: no limit laid over it and no uses, which are the device's thread's
     /// (`MemoryBudget::report`). **From any thread**, which is what a refused take describes itself with.
-    MemoryReport reportHeaps() const;
+    Rtx::MemoryReport reportHeaps() const;
 
 private:
     friend class DeviceMemory;
@@ -411,4 +411,4 @@ private:
     /// Whether the device's memory is the system's.
     bool mUnified = false;
 };
-} // namespace Rtx
+} // namespace RtxVulkan

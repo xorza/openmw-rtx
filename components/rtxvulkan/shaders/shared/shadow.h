@@ -3,9 +3,10 @@
 
 #include <components/rtx/shaders/camera.h>
 #include <components/rtx/shaders/gbuffer.h>
-#include <components/rtx/shaders/hosttypes.h>
 #include <components/rtx/shaders/portable.h>
 #include <components/rtx/shaders/storageformat.h>
+
+#include "hosttypes.h"
 
 // What the shadow denoiser needs: a port of AMD's FidelityFX Shadow Denoiser (SDK v1.1.4), over the
 // one bit a field's channel holds per pixel, `CHANNEL_SHADOWED`'s or `CHANNEL_LAMPED`'s. Included verbatim by both
@@ -64,7 +65,7 @@
 #define SHADOW_PENUMBRA_TILES STORAGE_R16F
 
 #ifdef RTX_HOST
-namespace Rtx::Shaders {
+namespace RtxVulkan::Shaders {
 #endif
 
 /// The side of the square of pixels one workgroup of either pass covers, and so of a tile of the

@@ -1,15 +1,22 @@
 openmw_add_library(
     openmw-rtx-mirror-cells-read
     DEPENDS
+        openmw-common-containers
+        openmw-common-math
         openmw-components
         openmw-rtx-shaders
-        openmw-rtx-common
-        openmw-rtx-containers
-        openmw-rtx-image
         openmw-rtx-scene
         openmw-rtx-preprocess-passkit
-        openmw-rtx-mirror-reading
         openmw-rtx-mirror-templates
+        openmw-measures
+        openmw-vfs
+        openmw-pixels
+    PRIVATE_DEPENDS
+        openmw-common-language
+        openmw-rtx-mirror-reading
+        openmw-crash-notes
+        openmw-crashcatcher
+        openmw-rtx-image
     SOURCES
         cellgrid.cpp
         cellreader.cpp

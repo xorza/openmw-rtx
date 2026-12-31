@@ -9,7 +9,7 @@
 #include <components/rtx/shaders/look.h>
 #include <components/rtxvulkan/shaders/shared/medium.h>
 
-namespace Rtx {
+namespace RtxVulkan {
 namespace {
 /// Simpson's rule over `[0, length]` in double, at enough intervals that its own error is
 /// under any tolerance below.
@@ -63,7 +63,7 @@ TEST(RtxMediumTest, aStretchIntegratesTheProductItsFroxelsHold) {
 
     const auto froxel = [&](std::size_t at) {
         Shaders::FogSlice slice;
-        slice.mSource = Shaders::vec3(1.0f, 1.0f, 1.0f) * (density[at] * light[at]);
+        slice.mSource = Rtx::Shaders::vec3(1.0f, 1.0f, 1.0f) * (density[at] * light[at]);
         slice.mDensity = density[at];
         slice.mSunSource = density[at] * light[at];
         return slice;
@@ -95,14 +95,14 @@ TEST(RtxMediumTest, aStretchIntegratesTheProductItsFroxelsHold) {
 
     const auto through = [&](std::int32_t pieces, bool factors) {
         Shaders::FogColumn column;
-        column.mScattered = Shaders::vec3();
+        column.mScattered = Rtx::Shaders::vec3();
         column.mTransmittance = 1.0f;
         column.mSunward = 0.0f;
         for (std::int32_t piece = 0; piece < pieces; ++piece) {
             const float middle = (static_cast<float>(piece) + 0.5f) / static_cast<float>(pieces);
             Shaders::FogSlice slice = Shaders::fogSliceBetween(dense, thin, middle);
             if (factors) {
-                slice.mSunSource = slice.mDensity * Shaders::mix(light[0], light[1], middle);
+                slice.mSunSource = slice.mDensity * Rtx::Shaders::mix(light[0], light[1], middle);
             }
             column = Shaders::fogThrough(column, slice, length / static_cast<float>(pieces), extinction);
         }
@@ -140,13 +140,14 @@ TEST(RtxMediumTest, aStretchIntegratesTheProductItsFroxelsHold) {
 TEST(RtxMediumTest, theWatersColumnGathersItsClosedForm) {
     const float level = std::sqrt(0.5f);
     for (const float path : { 500.0f, 1e-3f }) {
-        for (const Shaders::vec3 direction : { Shaders::vec3(0.0f, 0.0f, -1.0f), Shaders::vec3(level, 0.0f, -level),
-                 Shaders::vec3(1.0f, 0.0f, 0.0f), Shaders::vec3(0.0f, 0.0f, 1.0f) }) {
+        for (const Rtx::Shaders::vec3 direction :
+            { Rtx::Shaders::vec3(0.0f, 0.0f, -1.0f), Rtx::Shaders::vec3(level, 0.0f, -level),
+                Rtx::Shaders::vec3(1.0f, 0.0f, 0.0f), Rtx::Shaders::vec3(0.0f, 0.0f, 1.0f) }) {
             for (const float slant : { 1.0f, 1.3f }) {
-                const Shaders::vec3 gathered = Shaders::gatheredAlong(direction, slant, path);
+                const Rtx::Shaders::vec3 gathered = Shaders::gatheredAlong(direction, slant, path);
                 for (std::size_t channel = 0; channel < 3; ++channel) {
                     const auto extinction
-                        = static_cast<double>(Shaders::WATER_EXTINCTION[static_cast<std::int32_t>(channel)]);
+                        = static_cast<double>(Rtx::Shaders::WATER_EXTINCTION[static_cast<std::int32_t>(channel)]);
                     const double rising = 1.0 - static_cast<double>(slant) * static_cast<double>(direction[2]);
                     const double truth = integral(
                         [&](double t) { return extinction * std::exp(-extinction * rising * t); },
@@ -168,21 +169,21 @@ TEST(RtxMediumTest, theWatersColumnGathersItsClosedForm) {
 /// bends the beam to a sine of `0.70711 / 1.333 = 0.53046`, a cosine of `0.84771`, and the beam's irradiance
 /// is the light's in times `0.70711 / 0.84771 = 0.81539`. On the horizon and under it, nothing gets in.
 TEST(RtxMediumTest, theWaterLetsInWhatItsFresnelDoesNotReflect) {
-    const Shaders::WaterCrossing overhead = Shaders::waterCrossingOf(Shaders::vec3(0.0f, 0.0f, 1.0f));
+    const Shaders::WaterCrossing overhead = Shaders::waterCrossingOf(Rtx::Shaders::vec3(0.0f, 0.0f, 1.0f));
     EXPECT_NEAR(overhead.mInto, 0.979627f, 1e-6f);
     EXPECT_NEAR(overhead.mBeam, 0.979627f, 1e-6f);
 
     const float diagonal = std::sqrt(0.5f);
-    const Shaders::WaterCrossing slant = Shaders::waterCrossingOf(Shaders::vec3(diagonal, 0.0f, diagonal));
+    const Shaders::WaterCrossing slant = Shaders::waterCrossingOf(Rtx::Shaders::vec3(diagonal, 0.0f, diagonal));
     EXPECT_NEAR(slant.mInto, 0.97752f, 1e-5f);
     EXPECT_NEAR(slant.mBeam, 0.81539f, 1e-5f);
 
-    for (const Shaders::vec3 grazing :
-        { Shaders::vec3(1.0f, 0.0f, 0.0f), Shaders::vec3(0.0f, 0.6f, -0.8f), Shaders::vec3(0.0f, 0.0f, -1.0f) }) {
+    for (const Rtx::Shaders::vec3 grazing : { Rtx::Shaders::vec3(1.0f, 0.0f, 0.0f),
+             Rtx::Shaders::vec3(0.0f, 0.6f, -0.8f), Rtx::Shaders::vec3(0.0f, 0.0f, -1.0f) }) {
         const Shaders::WaterCrossing crossing = Shaders::waterCrossingOf(grazing);
         EXPECT_EQ(crossing.mInto, 0.0f);
         EXPECT_EQ(crossing.mBeam, 0.0f);
     }
 }
 } // namespace
-} // namespace Rtx
+} // namespace RtxVulkan

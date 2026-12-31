@@ -7,8 +7,8 @@
 #include <osg/MatrixTransform>
 #include <osgUtil/CullVisitor>
 
+#include <components/common/text/algorithm.hpp>
 #include <components/debug/debuglog.hpp>
-#include <components/misc/strings/algorithm.hpp>
 
 #include "skeleton.hpp"
 #include "util.hpp"
@@ -300,7 +300,7 @@ void RigGeometry::updateSkinToSkelMatrix(const osg::NodePath& nodePath) {
     auto skinRoot = nodePath.end();
     if (!mData->mRootBone.empty()) {
         skinRoot = std::find_if(skeletonRoot, nodePath.end(), [&](const osg::Node* node) {
-            return Misc::StringUtils::ciEqual(node->getName(), mData->mRootBone);
+            return Common::ciEqual(node->getName(), mData->mRootBone);
         });
     }
     if (skinRoot == nodePath.end()) {

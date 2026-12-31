@@ -4,7 +4,7 @@
 #include <utility>
 
 #include <components/lua/luastate.hpp>
-#include <components/misc/resourcehelpers.hpp>
+#include <components/resource/resourcehelpers.hpp>
 
 namespace MWLua {
 namespace ObjectTypeName {
@@ -115,7 +115,7 @@ std::uint32_t getLiveCellRefType(const MWWorld::LiveCellRefBase* ref) {
     if (id == "Player") {
         return ESM::REC_INTERNAL_PLAYER;
     }
-    if (Misc::ResourceHelpers::isHiddenMarker(id)) {
+    if (Resource::isHiddenMarker(id)) {
         return ESM::REC_INTERNAL_MARKER;
     }
     return ref->getType();

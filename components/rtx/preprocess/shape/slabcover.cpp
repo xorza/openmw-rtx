@@ -7,8 +7,11 @@
 #include <cstdint>
 #include <utility>
 
-#include <osg/Vec2d>
-#include <osg/Vec3d>
+#include <glm/geometric.hpp>
+#include <glm/vec2.hpp>
+#include <glm/vec3.hpp>
+
+#include <components/common/math/math.hpp>
 
 namespace Rtx {
 namespace {
@@ -19,25 +22,25 @@ namespace {
 constexpr double sRoundingShare = 1.0e-9;
 
 /// Twice the signed area of a polygon, positive where it winds counter-clockwise.
-double twiceSignedArea(std::span<const osg::Vec2d> polygon) {
+double twiceSignedArea(std::span<const glm::dvec2> polygon) {
     double sum = 0.0;
     for (std::size_t i = 0; i < polygon.size(); ++i) {
-        const osg::Vec2d& p = polygon[i];
-        const osg::Vec2d& q = polygon[(i + 1) % polygon.size()];
-        sum += p.x() * q.y() - q.x() * p.y();
+        const glm::dvec2& p = polygon[i];
+        const glm::dvec2& q = polygon[(i + 1) % polygon.size()];
+        sum += p.x * q.y - q.x * p.y;
     }
     return sum;
 }
 
 /// Keeps the part of `polygon` on the side of the plane of height `height` that `below` names,
 /// into `into`.
-void clipHeight(const std::vector<osg::Vec3d>& polygon, double height, bool below, std::vector<osg::Vec3d>& into) {
+void clipHeight(const std::vector<glm::dvec3>& polygon, double height, bool below, std::vector<glm::dvec3>& into) {
     into.clear();
     for (std::size_t i = 0; i < polygon.size(); ++i) {
-        const osg::Vec3d& p = polygon[i];
-        const osg::Vec3d& q = polygon[(i + 1) % polygon.size()];
-        const double sp = below ? height - p.z() : p.z() - height;
-        const double sq = below ? height - q.z() : q.z() - height;
+        const glm::dvec3& p = polygon[i];
+        const glm::dvec3& q = polygon[(i + 1) % polygon.size()];
+        const double sp = below ? height - p.z : p.z - height;
+        const double sq = below ? height - q.z : q.z - height;
         if (sp >= 0.0) {
             into.push_back(p);
         }
@@ -50,22 +53,22 @@ void clipHeight(const std::vector<osg::Vec3d>& polygon, double height, bool belo
 /// Cuts the convex `polygon` along the line through `from` and `to` into the part on its left,
 /// `inside`, and the part on its right, `outside`.
 void splitByLine(
-    const std::vector<osg::Vec2d>& polygon,
-    const osg::Vec2d& from,
-    const osg::Vec2d& to,
-    std::vector<osg::Vec2d>& inside,
-    std::vector<osg::Vec2d>& outside
+    const std::vector<glm::dvec2>& polygon,
+    const glm::dvec2& from,
+    const glm::dvec2& to,
+    std::vector<glm::dvec2>& inside,
+    std::vector<glm::dvec2>& outside
 ) {
     inside.clear();
     outside.clear();
-    const osg::Vec2d edge = to - from;
-    const auto side = [&](const osg::Vec2d& p) {
-        const osg::Vec2d d = p - from;
-        return edge.x() * d.y() - edge.y() * d.x();
+    const glm::dvec2 edge = to - from;
+    const auto side = [&](const glm::dvec2& p) {
+        const glm::dvec2 d = p - from;
+        return edge.x * d.y - edge.y * d.x;
     };
     for (std::size_t i = 0; i < polygon.size(); ++i) {
-        const osg::Vec2d& p = polygon[i];
-        const osg::Vec2d& q = polygon[(i + 1) % polygon.size()];
+        const glm::dvec2& p = polygon[i];
+        const glm::dvec2& q = polygon[(i + 1) % polygon.size()];
         const double sp = side(p);
         const double sq = side(q);
         if (sp >= 0.0) {
@@ -75,7 +78,7 @@ void splitByLine(
             outside.push_back(p);
         }
         if ((sp > 0.0 && sq < 0.0) || (sp < 0.0 && sq > 0.0)) {
-            const osg::Vec2d cut = p + (q - p) * (sp / (sp - sq));
+            const glm::dvec2 cut = p + (q - p) * (sp / (sp - sq));
             inside.push_back(cut);
             outside.push_back(cut);
         }
@@ -83,55 +86,55 @@ void splitByLine(
 }
 
 struct Box2 {
-    osg::Vec2d mMin;
-    osg::Vec2d mMax;
+    glm::dvec2 mMin;
+    glm::dvec2 mMax;
 };
 
-Box2 boxOf(std::span<const osg::Vec2d> polygon) {
+Box2 boxOf(std::span<const glm::dvec2> polygon) {
     Box2 box{ .mMin = polygon.front(), .mMax = polygon.front() };
-    for (const osg::Vec2d& p : polygon) {
-        box.mMin.set(std::min(box.mMin.x(), p.x()), std::min(box.mMin.y(), p.y()));
-        box.mMax.set(std::max(box.mMax.x(), p.x()), std::max(box.mMax.y(), p.y()));
+    for (const glm::dvec2& p : polygon) {
+        box.mMin = glm::min(box.mMin, p);
+        box.mMax = glm::max(box.mMax, p);
     }
     return box;
 }
 
 bool apart(const Box2& a, const Box2& b) {
-    return a.mMax.x() < b.mMin.x() || b.mMax.x() < a.mMin.x() || a.mMax.y() < b.mMin.y() || b.mMax.y() < a.mMin.y();
+    return a.mMax.x < b.mMin.x || b.mMax.x < a.mMin.x || a.mMax.y < b.mMin.y || b.mMax.y < a.mMin.y;
 }
 } // namespace
 
 bool SlabCover::covers(
-    std::span<const osg::Vec3f> positions,
+    std::span<const glm::vec3> positions,
     std::span<const std::uint32_t> indices,
     const std::uint32_t t,
     std::span<const std::uint32_t> candidates,
     const float reach
 ) {
     const auto corner = [&](std::uint32_t triangle, std::uint32_t which) {
-        return osg::Vec3d(positions[indices[3 * triangle + which]]);
+        return glm::dvec3(positions[indices[3 * triangle + which]]);
     };
 
     // The triangle's own frame: its first edge along x, its normal along z, so a point's height
     // over the plane is its z and its place on the plane its x and y.
-    const osg::Vec3d origin = corner(t, 0);
-    osg::Vec3d normal = (corner(t, 1) - origin) ^ (corner(t, 2) - origin);
-    const double twiceArea = normal.length();
+    const glm::dvec3 origin = corner(t, 0);
+    glm::dvec3 normal = glm::cross(corner(t, 1) - origin, corner(t, 2) - origin);
+    const double twiceArea = glm::length(normal);
     assert(twiceArea > 0.0 && "a triangle with no area has no plane to be covered over");
     normal /= twiceArea;
-    osg::Vec3d along = corner(t, 1) - origin;
-    along.normalize();
-    const osg::Vec3d across = normal ^ along;
-    const auto inFrame = [&](const osg::Vec3d& p) {
-        const osg::Vec3d d = p - origin;
-        return osg::Vec3d(d * along, d * across, d * normal);
+    glm::dvec3 along = corner(t, 1) - origin;
+    Common::normalizeInPlace(along);
+    const glm::dvec3 across = glm::cross(normal, along);
+    const auto inFrame = [&](const glm::dvec3& p) {
+        const glm::dvec3 d = p - origin;
+        return glm::dvec3(glm::dot(d, along), glm::dot(d, across), glm::dot(d, normal));
     };
 
     // Counter-clockwise in its own frame, since the normal is the first edge across the second.
     mCorners.clear();
     for (std::uint32_t which = 0; which < 3; ++which) {
-        const osg::Vec3d p = inFrame(corner(t, which));
-        mCorners.emplace_back(p.x(), p.y());
+        const glm::dvec3 p = inFrame(corner(t, which));
+        mCorners.emplace_back(p.x, p.y);
     }
     mStarts.assign({ 0, 3 });
 
@@ -154,8 +157,8 @@ bool SlabCover::covers(
         }
 
         mCover.clear();
-        for (const osg::Vec3d& p : mSlab) {
-            mCover.emplace_back(p.x(), p.y());
+        for (const glm::dvec3& p : mSlab) {
+            mCover.emplace_back(p.x, p.y);
         }
         const double coverArea = twiceSignedArea(mCover);
         if (std::abs(coverArea) <= tolerance) {
@@ -168,12 +171,12 @@ bool SlabCover::covers(
 
         mNextCorners.clear();
         mNextStarts.assign(1, 0);
-        const auto keep = [&](std::span<const osg::Vec2d> piece) {
+        const auto keep = [&](std::span<const glm::dvec2> piece) {
             mNextCorners.insert(mNextCorners.end(), piece.begin(), piece.end());
             mNextStarts.push_back(static_cast<std::uint32_t>(mNextCorners.size()));
         };
         for (std::size_t piece = 0; piece + 1 < mStarts.size(); ++piece) {
-            const std::span<const osg::Vec2d> corners
+            const std::span<const glm::dvec2> corners
                 = std::span(mCorners).subspan(mStarts[piece], mStarts[piece + 1] - mStarts[piece]);
             if (apart(boxOf(corners), coverBox)) {
                 keep(corners);

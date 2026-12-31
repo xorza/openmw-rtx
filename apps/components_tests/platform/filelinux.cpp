@@ -4,7 +4,7 @@
 
 #include <gtest/gtest.h>
 
-#include <components/misc/result.hpp>
+#include <components/common/language/result.hpp>
 #include <components/platform/file.hpp>
 #include <components/testing/util.hpp>
 

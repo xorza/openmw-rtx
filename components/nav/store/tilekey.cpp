@@ -3,6 +3,8 @@
 #include <cstdint>
 #include <span>
 
+#include <glm/gtc/type_ptr.hpp>
+
 #include <components/nav/tile/agentvoxels.hpp>
 #include <components/nav/tile/buildsettings.hpp>
 #include <components/nav/tile/tilegeometry.hpp>
@@ -34,8 +36,9 @@ ContentStore::Key digestGeometry(const TileGeometry& geometry, const BuildSettin
 
     // The triangles themselves, whatever made them: a model's file, where its object stands, a part's pose.
     digest.add(
-        geometry.mVertices.empty() ? std::span<const float>()
-                                   : std::span(geometry.mVertices.front().ptr(), 3 * geometry.mVertices.size())
+        geometry.mVertices.empty()
+            ? std::span<const float>()
+            : std::span(glm::value_ptr(geometry.mVertices.front()), 3 * geometry.mVertices.size())
     );
     digest.add(std::span<const std::int32_t>(geometry.mIndices));
     digest.add(std::span<const AreaType>(geometry.mAreas));

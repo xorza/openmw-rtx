@@ -33,10 +33,10 @@
 #include <apps/openmw/mwbase/windowmanager.hpp>
 #include <apps/openmw/mwgui/postprocessorhud.hpp>
 #include <components/debug/debuglog.hpp>
+#include <components/files/pathhelpers.hpp>
 #include <components/fx/stateupdater.hpp>
 #include <components/fx/technique.hpp>
 #include <components/fx/types.hpp>
-#include <components/misc/pathhelpers.hpp>
 #include <components/resource/scenemanager.hpp>
 #include <components/sceneutil/depth.hpp>
 #include <components/sceneutil/nodecallback.hpp>
@@ -276,7 +276,7 @@ void PostProcessor::resize() {
 
 void PostProcessor::populateTechniqueFiles() {
     for (const auto& path : mVFS->getRecursiveDirectoryIterator(Fx::Technique::sSubdir)) {
-        std::string_view fileExt = Misc::getFileExtension(path);
+        std::string_view fileExt = Files::getFileExtension(path);
         if (path.parent().parent().empty() && fileExt == Fx::Technique::sExt) {
             mTechniqueFiles.emplace(path);
         }

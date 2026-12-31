@@ -7,6 +7,8 @@
 #include <span>
 #include <string_view>
 
+#include <osg/Vec3d>
+
 #include <apps/openmw/mwbase/environment.hpp>
 #include <apps/openmw/mwbase/world.hpp>
 #include <apps/openmw/mwrender/camera.hpp>
@@ -16,8 +18,9 @@
 #include <apps/openmw/mwworld/ptr.hpp>
 #include <apps/openmw/mwworld/timestamp.hpp>
 #include <apps/rtxtool/model/stopdescription.hpp>
-#include <components/misc/worldposition.hpp>
-#include <components/rtx/world/weather.hpp>
+#include <components/convert/convert.hpp>
+#include <components/measures/worldposition.hpp>
+#include <components/sky/weather.hpp>
 
 namespace RtxTool {
 namespace {
@@ -38,7 +41,7 @@ void StandingNote::take(const Rtx::AirClock& air) {
     const MWRender::Camera& camera = *world.getRenderingManager()->getCamera();
     const MWWorld::TimeStamp now = world.getTimeStamp();
 
-    const Misc::WorldPosition at(camera.getPosition());
+    const Measures::WorldPosition at(Convert::toGlm(camera.getPosition()));
 
     // Assigned field by field into the note it already holds, which `begin` made.
     Place& stood = *mStood;
@@ -59,16 +62,16 @@ void StandingNote::take(const Rtx::AirClock& air) {
     // cells are is a hundredth of a unit, so two points a unit apart name a direction a fifth
     // of a degree out. A view file holds a `look`, and a landmark's distance is what makes one
     // readable.
-    stood.mStand.mLook = at + camera.getOrient() * osg::Vec3d(0.0, sLookAhead, 0.0);
+    stood.mStand.mLook = at + Convert::toGlm(camera.getOrient() * osg::Vec3d(0.0, sLookAhead, 0.0));
     stood.mSky.mHour = now.getHour();
     // Counted from the new game's day, as `--day` and a key's `day` are, so the line read back
     // stands on the day it was noted on.
     stood.mSky.mDay = now.getDay() - mFirstDay;
-    stood.mSky.mWeather = Rtx::weatherOfScriptId(world.getCurrentWeatherScriptId());
+    stood.mSky.mWeather = Sky::weatherOfScriptId(world.getCurrentWeatherScriptId());
 
     // The factor the weather system counts down from one, so what is noted counts up.
-    const std::optional<Rtx::Weather> arriving = Rtx::weatherOfScriptId(world.getNextWeatherScriptId());
-    mArriving = arriving.has_value() ? Rtx::nameOf(*arriving) : std::string_view();
+    const std::optional<Sky::Weather> arriving = Sky::weatherOfScriptId(world.getNextWeatherScriptId());
+    mArriving = arriving.has_value() ? Sky::nameOf(*arriving) : std::string_view();
     mCrossed = 1.0f - world.getWeatherTransition();
 
     stood.mSky.mAir = air;
@@ -87,7 +90,7 @@ std::string_view StandingNote::describeTitle(const std::string_view upscaler) {
     assert(static_cast<std::size_t>(length) < mTitleNote.size() && "the upscaler outgrew the title's room");
     const std::string_view sky = writeSkyNote(
         std::span(end, mTitleNote.data() + mTitleNote.size()),
-        SkyNote{ .mWeather = Rtx::nameOf(left->mSky.mWeather.value()),
+        SkyNote{ .mWeather = Sky::nameOf(left->mSky.mWeather.value()),
             .mArriving = mArriving,
             .mCrossed = mCrossed,
             .mHour = left->mSky.mHour.value() }

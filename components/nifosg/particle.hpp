@@ -99,7 +99,7 @@ private:
     float mLifetimeRandom;
 };
 
-/// `osgParticle::BoxPlacer` drawing from `Misc::Rng`, as `ParticleShooter` does, and not from the C library's
+/// `osgParticle::BoxPlacer` drawing from `Common::Rng`, as `ParticleShooter` does, and not from the C library's
 /// `rand`, which a graphics driver draws from too, on the frame's thread and as often as it likes: a seeded run
 /// would place every particle elsewhere from one run to the next.
 class BoxPlacer : public osgParticle::BoxPlacer {

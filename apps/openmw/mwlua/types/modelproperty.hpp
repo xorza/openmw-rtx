@@ -5,14 +5,14 @@
 
 #include <apps/openmw/mwlua/contentbindings.hpp>
 #include <components/esm/path.hpp>
-#include <components/misc/resourcehelpers.hpp>
+#include <components/resource/resourcehelpers.hpp>
 #include <components/vfs/pathutil.hpp>
 
 namespace MWLua {
 template <class T>
 struct ModelPropertyImpl {
     std::string operator()(const T& recordValue) const {
-        return Misc::ResourceHelpers::correctMeshPath(recordValue.mModel.getNormalized()).value();
+        return Resource::correctMeshPath(recordValue.mModel.getNormalized()).value();
     }
 };
 
@@ -27,7 +27,7 @@ void addMutableModelProperty(sol::usertype<MutableRecord<T>>& recordType) {
         [](const MutableRecord<T>& mutRec) -> std::string { return ModelPropertyImpl<T>{}(mutRec.find()); },
         [](MutableRecord<T>& mutRec, std::string_view path) {
             T& recordValue = mutRec.find();
-            recordValue.mModel = Misc::ResourceHelpers::meshPathForESM3(path);
+            recordValue.mModel = Resource::meshPathForESM3(path);
         }
     );
 }

@@ -9,7 +9,7 @@
 #include <vulkan/vulkan_core.h>
 
 #include <components/rtx/frame/frameoptions.hpp>
-#include <components/rtx/options/upscale.hpp>
+#include <components/rtx/gui/guislot.hpp>
 #include <components/rtx/renderer/channel.hpp>
 #include <components/rtx/renderer/framereport.hpp>
 #include <components/rtx/renderer/picturerenderer.hpp>
@@ -19,19 +19,23 @@
 #include <components/rtx/world/fognoise.hpp>
 #include <components/rtx/world/frameworld.hpp>
 #include <components/rtxvulkan/trace/tracetuple.hpp>
+#include <components/upscaling/upscaling.hpp>
 
 namespace Rtx {
+struct SeaState;
+} // namespace Rtx
+
+namespace RtxVulkan {
 class Buffer;
 class Device;
 class Image;
-struct SeaState;
 class TraceChain;
 struct TracePasses;
 class Upscaler;
 class VulkanRenderer;
-} // namespace Rtx
+} // namespace RtxVulkan
 
-namespace Rtx::Testing {
+namespace RtxVulkan::Testing {
 /// What a test asks of `VulkanRenderer` and a game never does, through the friendship the
 /// renderer grants it, so none of it ships. None is on a frame path: each that reads submits a
 /// copy and waits for it.
@@ -51,7 +55,7 @@ public:
     /// Reserves the frame's room as a renderer made with `modes` as its
     /// `RunProfile::mReservedUpscales` does, from now on: for a test of a run's profile on the
     /// renderer every test shares, which hands it back empty.
-    void setReservedUpscales(std::vector<Upscale> modes);
+    void setReservedUpscales(std::vector<Upscaling::Upscale> modes);
 
     /// The passes every trace runs, for a test that stands a chain up beside the frame's on
     /// pipelines already made.
@@ -79,23 +83,23 @@ public:
     void forgetSpriteLists();
 
     /// How long `slot`'s texture array is, holes included: nought where the slot holds nothing.
-    std::uint32_t getTextureCount(SceneSlot slot) const;
+    std::uint32_t getTextureCount(Rtx::SceneSlot slot) const;
 
     /// Whether `slot` holds a scene the device built.
-    bool holdsScene(SceneSlot slot) const;
+    bool holdsScene(Rtx::SceneSlot slot) const;
 
     /// The sea every scene is traced with, `SeaState{}` until told. Uploads a spectrum, which
     /// a frame in flight does not feel: the one it replaces goes to the graveyard
     /// (`WavePass::describe`).
-    void setSea(const SeaState& sea);
+    void setSea(const Rtx::SeaState& sea);
 
     /// The fog's field every trace reads, `sFogNoise` until told: for a test that states
     /// where the air is banked. Drains the frames in flight first, since each reads the field.
-    void setFogField(FogField noise);
+    void setFogField(Rtx::FogField noise);
 
     /// Copies one of the last frame's g-buffer channels into `values`, tightly packed, widened
     /// to floats whatever the channel holds. The frame's, never a view scene's.
-    void readChannel(Channel channel, std::vector<float>& values);
+    void readChannel(Rtx::Channel channel, std::vector<float>& values);
 
     /// The lamp lists the last frame wrote (`GpuTables::mLampListsOut`) into `words`, `LAMP_LIST_WORDS` a tile,
     /// row by row of tiles.
@@ -124,7 +128,7 @@ public:
 
     /// The whole of a GUI texture as the device holds it, four bytes a pixel, tightly packed,
     /// row zero first.
-    void readGuiTexture(GuiSlot texture, std::vector<std::uint8_t>& pixels);
+    void readGuiTexture(Rtx::GuiSlot texture, std::vector<std::uint8_t>& pixels);
 
     /// Moves whatever the API has complained about since the last call into `errors`, so that
     /// clearing before a test and reading after it are the same call.
@@ -132,21 +136,21 @@ public:
 
     /// `FrameRing::takeCountedStores`: the stores not finite of every frame since the last call,
     /// whatever read its report.
-    NotFinite takeCountedStores();
+    Rtx::NotFinite takeCountedStores();
 
     /// `VulkanRenderer::traceFrame`: a frame traced from a block written whole.
     void traceFrame(
-        const Shaders::VisibilityConstants& constants,
-        const FrameOptions& options,
-        const WorldOptions& described = {}
+        const Rtx::Shaders::VisibilityConstants& constants,
+        const Rtx::FrameOptions& options,
+        const Rtx::WorldOptions& described = {}
     );
 
     /// `VulkanRenderer::tracePicture`: a picture inside the interface from a block written whole.
     bool tracePicture(
-        GuiSlot texture,
-        SceneSlot scene,
-        const Shaders::VisibilityConstants& camera,
-        const GuiTraceOptions& options
+        Rtx::GuiSlot texture,
+        Rtx::SceneSlot scene,
+        const Rtx::Shaders::VisibilityConstants& camera,
+        const Rtx::GuiTraceOptions& options
     );
 
 private:
@@ -159,4 +163,4 @@ private:
 
     VulkanRenderer& mRenderer;
 };
-} // namespace Rtx::Testing
+} // namespace RtxVulkan::Testing

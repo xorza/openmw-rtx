@@ -6,7 +6,7 @@
 #include <apps/openmw/mwbase/world.hpp>
 #include <apps/openmw/mwworld/class.hpp>
 #include <apps/openmw/mwworld/esmstore.hpp>
-#include <components/misc/rng.hpp>
+#include <components/common/random/rng.hpp>
 
 #include "npcstats.hpp"
 
@@ -37,7 +37,7 @@ bool Pickpocket::getDetected(float valueTerm) {
         = MWBase::Environment::get().getESMStore()->get<ESM::GameSetting>().find("iPickMaxChance")->mValue.getInteger();
 
     auto& prng = MWBase::Environment::get().getWorld()->getPrng();
-    std::int32_t roll = Misc::Rng::roll0to99(prng);
+    std::int32_t roll = Common::Rng::roll0to99(prng);
     if (t < pcSneak / static_cast<float>(iPickMinChance)) {
         return (roll > static_cast<std::int32_t>(pcSneak / static_cast<float>(iPickMinChance)));
     }

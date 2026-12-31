@@ -9,7 +9,7 @@
 #include <components/rtxvulkan/device/device.hpp>
 #include <components/rtxvulkan/shaders/shared/counts.h>
 
-namespace Rtx {
+namespace RtxVulkan {
 namespace {
 /// `bindings`, and the census after them where `counted`: past every binding a pass numbers.
 BindingTable withCensus(std::span<const VkDescriptorSetLayoutBinding> bindings, const bool counted) {
@@ -92,4 +92,4 @@ SetTables PipelineLayout::getSetTables() const {
     tables[Shaders::SET_PASS] = &mOwn;
     return tables;
 }
-} // namespace Rtx
+} // namespace RtxVulkan

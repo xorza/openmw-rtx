@@ -4,26 +4,26 @@
 
 #include <gtest/gtest.h>
 
-#include <osg/Vec2f>
-#include <osg/Vec3f>
+#include <glm/vec2.hpp>
+#include <glm/vec3.hpp>
 #include <vulkan/vulkan_core.h>
 
-#include <components/rtx/options/upscale.hpp>
+#include <components/rtx/frame/upscaledframe.hpp>
 #include <components/rtx/shaders/camera.h>
 #include <components/rtx/shaders/hosttypes.h>
 #include <components/rtx/shaders/scene.h>
 #include <components/rtxvulkan/shaders/shared/fsr.h>
 #include <components/rtxvulkan/upscale/fsrframe.hpp>
 
-namespace Rtx {
+namespace RtxVulkan {
 namespace {
 /// A pinhole eye whose image plane at unit distance is 0.75 wide and 0.5 tall either way of
 /// its centre: the tangents of its half angles.
-Shaders::Camera eyeWithJitter(const osg::Vec2f& jitter) {
-    Shaders::Camera camera{};
-    camera.mBasis.mForward = osg::Vec3f(0.0f, 1.0f, 0.0f);
-    camera.mBasis.mRight = osg::Vec3f(0.75f, 0.0f, 0.0f);
-    camera.mBasis.mUp = osg::Vec3f(0.0f, 0.0f, 0.5f);
+Rtx::Shaders::Camera eyeWithJitter(const glm::vec2& jitter) {
+    Rtx::Shaders::Camera camera{};
+    camera.mBasis.mForward = glm::vec3(0.0f, 1.0f, 0.0f);
+    camera.mBasis.mRight = glm::vec3(0.75f, 0.0f, 0.0f);
+    camera.mBasis.mUp = glm::vec3(0.0f, 0.0f, 0.5f);
     camera.mJitter = jitter;
     return camera;
 }
@@ -33,8 +33,8 @@ Shaders::Camera eyeWithJitter(const osg::Vec2f& jitter) {
 FsrFrame::Frame frameAt(
     VkExtent2D render,
     VkExtent2D output,
-    const osg::Vec2f& jitter,
-    const osg::Vec2f& previous = osg::Vec2f(),
+    const glm::vec2& jitter,
+    const glm::vec2& previous = glm::vec2(),
     std::uint32_t phases = 18
 ) {
     return FsrFrame::Frame{
@@ -57,36 +57,36 @@ TEST(RtxFsrFrameTest, aFrameIsTheTracesOwnNumbersInFsrsTerms) {
     FsrFrame state;
     EXPECT_TRUE(state.isFresh()) << "a new context has no history";
     const Shaders::FsrConstants& first
-        = state.advance(frameAt({ .width = 1280, .height = 720 }, { 1920, 1080 }, osg::Vec2f(0.25f, -0.125f)));
+        = state.advance(frameAt({ .width = 1280, .height = 720 }, { 1920, 1080 }, glm::vec2(0.25f, -0.125f)));
     EXPECT_FALSE(state.isFresh()) << "the first frame spends the freshness";
 
-    EXPECT_EQ(first.mRenderSize, Shaders::ivec2(1280, 720));
-    EXPECT_EQ(first.mUpscaleSize, Shaders::ivec2(1920, 1080));
-    EXPECT_EQ(first.mJitter, osg::Vec2f(-0.25f, 0.125f));
-    EXPECT_FLOAT_EQ(first.mMotionVectorScale.x(), 1.0f / 1280.0f);
-    EXPECT_FLOAT_EQ(first.mMotionVectorScale.y(), 1.0f / 720.0f);
-    EXPECT_FLOAT_EQ(first.mDownscaleFactor.x(), 2.0f / 3.0f);
-    EXPECT_FLOAT_EQ(first.mDownscaleFactor.y(), 2.0f / 3.0f);
+    EXPECT_EQ(first.mRenderSize, Rtx::Shaders::ivec2(1280, 720));
+    EXPECT_EQ(first.mUpscaleSize, Rtx::Shaders::ivec2(1920, 1080));
+    EXPECT_EQ(first.mJitter, glm::vec2(-0.25f, 0.125f));
+    EXPECT_FLOAT_EQ(first.mMotionVectorScale.x, 1.0f / 1280.0f);
+    EXPECT_FLOAT_EQ(first.mMotionVectorScale.y, 1.0f / 720.0f);
+    EXPECT_FLOAT_EQ(first.mDownscaleFactor.x, 2.0f / 3.0f);
+    EXPECT_FLOAT_EQ(first.mDownscaleFactor.y, 2.0f / 3.0f);
     EXPECT_EQ(first.mJitterPhases, 18.0f);
     EXPECT_EQ(first.mDeltaTime, 0.016f) << "the seconds handed in, divided by nothing";
     EXPECT_EQ(first.mFrameIndex, 0.0f) << "the first frame has no history";
     EXPECT_FLOAT_EQ(first.mTanHalfFov, 0.75f);
-    EXPECT_FLOAT_EQ(first.mViewSpaceToMetres, 1.0f / Shaders::UNITS_PER_METRE);
-    EXPECT_EQ(first.mDeviceToViewDepth.x(), -FLT_EPSILON);
-    EXPECT_EQ(first.mDeviceToViewDepth.y(), sUpscaleNear);
-    EXPECT_FLOAT_EQ(first.mDeviceToViewDepth.z(), 0.75f);
-    EXPECT_FLOAT_EQ(first.mDeviceToViewDepth.w(), 0.5f);
+    EXPECT_FLOAT_EQ(first.mViewSpaceToMetres, 1.0f / Rtx::Shaders::UNITS_PER_METRE);
+    EXPECT_EQ(first.mDeviceToViewDepth.x, -FLT_EPSILON);
+    EXPECT_EQ(first.mDeviceToViewDepth.y, Rtx::sUpscaleNear);
+    EXPECT_FLOAT_EQ(first.mDeviceToViewDepth.z, 0.75f);
+    EXPECT_FLOAT_EQ(first.mDeviceToViewDepth.w, 0.5f);
     EXPECT_FALSE(state.readsSecond()) << "the SDK's first frame reads the first of each pair";
 
     // The next frame carries this one's extents as the previous ones and the jitter the
     // frame's sampling says came before it, negated, counts one, and turns to the other of
     // each pair.
     const Shaders::FsrConstants& second = state.advance(
-        frameAt({ .width = 1280, .height = 720 }, { 1920, 1080 }, osg::Vec2f(-0.5f, 0.5f), osg::Vec2f(0.25f, -0.125f))
+        frameAt({ .width = 1280, .height = 720 }, { 1920, 1080 }, glm::vec2(-0.5f, 0.5f), glm::vec2(0.25f, -0.125f))
     );
-    EXPECT_EQ(second.mPreviousJitter, osg::Vec2f(-0.25f, 0.125f));
-    EXPECT_EQ(second.mJitter, osg::Vec2f(0.5f, -0.5f));
-    EXPECT_EQ(second.mPreviousRenderSize, Shaders::ivec2(1280, 720));
+    EXPECT_EQ(second.mPreviousJitter, glm::vec2(-0.25f, 0.125f));
+    EXPECT_EQ(second.mJitter, glm::vec2(0.5f, -0.5f));
+    EXPECT_EQ(second.mPreviousRenderSize, Rtx::Shaders::ivec2(1280, 720));
     EXPECT_EQ(second.mFrameIndex, 1.0f);
     EXPECT_TRUE(state.readsSecond());
 
@@ -94,24 +94,24 @@ TEST(RtxFsrFrameTest, aFrameIsTheTracesOwnNumbersInFsrsTerms) {
     state.reset();
     EXPECT_TRUE(state.isFresh());
     const Shaders::FsrConstants& reset = state.advance(
-        frameAt({ .width = 1280, .height = 720 }, { 1920, 1080 }, osg::Vec2f(0.0f, 0.0f), osg::Vec2f(-0.5f, 0.5f))
+        frameAt({ .width = 1280, .height = 720 }, { 1920, 1080 }, glm::vec2(0.0f, 0.0f), glm::vec2(-0.5f, 0.5f))
     );
     EXPECT_EQ(reset.mFrameIndex, 0.0f);
-    EXPECT_EQ(reset.mPreviousJitter, osg::Vec2f(0.5f, -0.5f));
-    EXPECT_EQ(reset.mPreviousRenderSize, Shaders::ivec2(1280, 720));
-    EXPECT_EQ(reset.mPreviousUpscaleSize, Shaders::ivec2(1920, 1080));
+    EXPECT_EQ(reset.mPreviousJitter, glm::vec2(0.5f, -0.5f));
+    EXPECT_EQ(reset.mPreviousRenderSize, Rtx::Shaders::ivec2(1280, 720));
+    EXPECT_EQ(reset.mPreviousUpscaleSize, Rtx::Shaders::ivec2(1920, 1080));
     EXPECT_FALSE(state.readsSecond()) << "a reset does not stop the parity";
-    EXPECT_EQ(state.advance(frameAt({ 1280, 720 }, { 1920, 1080 }, osg::Vec2f())).mFrameIndex, 1.0f);
+    EXPECT_EQ(state.advance(frameAt({ 1280, 720 }, { 1920, 1080 }, glm::vec2())).mFrameIndex, 1.0f);
 
     // A restart is a new context: a first frame that carries nothing, on the first half.
     state.restart();
     EXPECT_TRUE(state.isFresh());
     const Shaders::FsrConstants& restarted
-        = state.advance(frameAt({ .width = 960, .height = 540 }, { 1920, 1080 }, osg::Vec2f(0.25f, 0.25f)));
+        = state.advance(frameAt({ .width = 960, .height = 540 }, { 1920, 1080 }, glm::vec2(0.25f, 0.25f)));
     EXPECT_EQ(restarted.mFrameIndex, 0.0f);
-    EXPECT_EQ(restarted.mPreviousJitter, osg::Vec2f(0.0f, 0.0f));
-    EXPECT_EQ(restarted.mPreviousRenderSize, Shaders::ivec2(0, 0));
-    EXPECT_EQ(restarted.mPreviousUpscaleSize, Shaders::ivec2(0, 0));
+    EXPECT_EQ(restarted.mPreviousJitter, glm::vec2(0.0f, 0.0f));
+    EXPECT_EQ(restarted.mPreviousRenderSize, Rtx::Shaders::ivec2(0, 0));
+    EXPECT_EQ(restarted.mPreviousUpscaleSize, Rtx::Shaders::ivec2(0, 0));
     EXPECT_FALSE(state.readsSecond());
 }
 
@@ -122,12 +122,12 @@ TEST(RtxFsrFrameTest, aFrameIsTheTracesOwnNumbersInFsrsTerms) {
 TEST(RtxFsrFrameTest, theDepthTheCallbacksWriteIsTheViewDepthFsrReadsBack) {
     FsrFrame state;
     const Shaders::FsrConstants& constants
-        = state.advance(frameAt({ .width = 1920, .height = 1080 }, { 1920, 1080 }, osg::Vec2f()));
+        = state.advance(frameAt({ .width = 1920, .height = 1080 }, { 1920, 1080 }, glm::vec2()));
 
     for (const float z : { 1.0f, 30.0f, 700.0f, 20000.0f }) {
-        const float device = sUpscaleNear / z;
-        const float view = constants.mDeviceToViewDepth.y() / (device - constants.mDeviceToViewDepth.x());
-        EXPECT_NEAR(view, z, z * (z * FLT_EPSILON / sUpscaleNear + 1e-6f)) << z;
+        const float device = Rtx::sUpscaleNear / z;
+        const float view = constants.mDeviceToViewDepth.y / (device - constants.mDeviceToViewDepth.x);
+        EXPECT_NEAR(view, z, z * (z * FLT_EPSILON / Rtx::sUpscaleNear + 1e-6f)) << z;
     }
 }
 
@@ -136,21 +136,13 @@ TEST(RtxFsrFrameTest, theDepthTheCallbacksWriteIsTheViewDepthFsrReadsBack) {
 /// hands them in; the extents move with them and are not what is read.
 TEST(RtxFsrFrameTest, aNewPhaseCountIsWalkedToUnlessTheHistoryIsReset) {
     FsrFrame state;
-    EXPECT_EQ(
-        state.advance(frameAt({ 1280, 720 }, { 1920, 1080 }, osg::Vec2f(), osg::Vec2f(), 18)).mJitterPhases, 18.0f
-    );
-    EXPECT_EQ(
-        state.advance(frameAt({ 960, 540 }, { 1920, 1080 }, osg::Vec2f(), osg::Vec2f(), 32)).mJitterPhases, 19.0f
-    );
-    EXPECT_EQ(
-        state.advance(frameAt({ 960, 540 }, { 1920, 1080 }, osg::Vec2f(), osg::Vec2f(), 32)).mJitterPhases, 20.0f
-    );
-    EXPECT_EQ(state.advance(frameAt({ 960, 540 }, { 1920, 1080 }, osg::Vec2f(), osg::Vec2f(), 8)).mJitterPhases, 19.0f)
+    EXPECT_EQ(state.advance(frameAt({ 1280, 720 }, { 1920, 1080 }, glm::vec2(), glm::vec2(), 18)).mJitterPhases, 18.0f);
+    EXPECT_EQ(state.advance(frameAt({ 960, 540 }, { 1920, 1080 }, glm::vec2(), glm::vec2(), 32)).mJitterPhases, 19.0f);
+    EXPECT_EQ(state.advance(frameAt({ 960, 540 }, { 1920, 1080 }, glm::vec2(), glm::vec2(), 32)).mJitterPhases, 20.0f);
+    EXPECT_EQ(state.advance(frameAt({ 960, 540 }, { 1920, 1080 }, glm::vec2(), glm::vec2(), 8)).mJitterPhases, 19.0f)
         << "and a step down where the count asked for fell below";
     state.reset();
-    EXPECT_EQ(
-        state.advance(frameAt({ 960, 540 }, { 1920, 1080 }, osg::Vec2f(), osg::Vec2f(), 32)).mJitterPhases, 32.0f
-    );
+    EXPECT_EQ(state.advance(frameAt({ 960, 540 }, { 1920, 1080 }, glm::vec2(), glm::vec2(), 32)).mJitterPhases, 32.0f);
 }
 
 /// **The pyramids' dispatch is `ffxSpdSetup` over the whole frame, by hand.** A workgroup a
@@ -162,7 +154,7 @@ TEST(RtxFsrFrameTest, thePyramidsCoverTheFrameInSixtyFourPixelTiles) {
     EXPECT_EQ(pyramid.mGroupsY, 17u);
     EXPECT_EQ(pyramid.mConstants.mWorkGroups, 510u);
     EXPECT_EQ(pyramid.mConstants.mMips, 10u);
-    EXPECT_EQ(pyramid.mConstants.mRenderSize, Shaders::uvec2(1920, 1080));
+    EXPECT_EQ(pyramid.mConstants.mRenderSize, Rtx::Shaders::uvec2(1920, 1080));
 }
 
 /// **The half grid keeps a texel where a side halves to none**: 1921 / 2 = 960 and 1081 / 2 =
@@ -180,4 +172,4 @@ TEST(RtxFsrFrameTest, theHalfGridKeepsATexelWhereASideHalvesToNone) {
     EXPECT_EQ(half(64, 1), std::pair(32u, 1u));
 }
 } // namespace
-} // namespace Rtx
+} // namespace RtxVulkan

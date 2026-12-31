@@ -3,11 +3,11 @@
 #include <format>
 #include <utility>
 
+#include <components/common/language/result.hpp>
 #include <components/debug/debuglog.hpp>
-#include <components/misc/result.hpp>
 #include <components/platform/wholefile.hpp>
 
-namespace Rtx {
+namespace RtxVulkan {
 std::filesystem::path pipelineCodeFile(
     const std::filesystem::path& folder,
     const std::string_view pipeline,
@@ -78,4 +78,4 @@ void PipelineCodeFolder::write(
                             << written.error().mCode.message();
     }
 }
-} // namespace Rtx
+} // namespace RtxVulkan

@@ -7,7 +7,7 @@
 
 #include <components/esm/defs.hpp>
 #include <components/esm/esmcommon.hpp>
-#include <components/misc/constants.hpp>
+#include <components/measures/constants.hpp>
 #include <components/vfs/pathutil.hpp>
 
 #include "landrecorddata.hpp"

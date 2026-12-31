@@ -14,7 +14,7 @@
 
 #include "pipelinelayout.hpp"
 
-namespace Rtx {
+namespace RtxVulkan {
 class Device;
 
 /// The first binding a module declares that `sets` — its pipeline layout's, each set as its
@@ -70,7 +70,7 @@ public:
     /// Reads every one of `modules`, each checked for being a whole module, because a truncated
     /// one is otherwise a driver crash with no explanation.
     ///
-    /// @throws InputError where the device's shaders hold no such module or it is not a module.
+    /// @throws Crash::InputError where the device's shaders hold no such module or it is not a module.
     ShaderCode(const Device& device, std::span<const std::string_view> modules);
 
     ShaderCode(const ShaderCode&) = delete;
@@ -132,4 +132,4 @@ private:
     const Device& mDevice;
     std::deque<Read> mRead;
 };
-} // namespace Rtx
+} // namespace RtxVulkan

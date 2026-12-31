@@ -23,11 +23,11 @@
 #include <spirv/unified1/GLSL.std.450.h>
 #include <spirv/unified1/spirv.hpp>
 
-#include <components/rtx/common/error.hpp>
+#include <components/crashcatcher/notes/inputerror.hpp>
 
 #include "spirvfile.hpp"
 
-namespace Rtx {
+namespace RtxVulkan {
 namespace {
 /// An instruction the pass owns and rewrites, read through `operandAt` alone as a module's is through
 /// `Instruction::operand`.
@@ -53,7 +53,7 @@ Layout layoutOf(spv::Op op) {
 
 std::uint32_t operandAt(const OwnedInstruction& instruction, std::size_t at) {
     if (at >= instruction.mOperands.size()) {
-        throw Rtx::InputError(std::format("{} is missing its operand {}", spv::OpToString(instruction.mOp), at));
+        throw Crash::InputError(std::format("{} is missing its operand {}", spv::OpToString(instruction.mOp), at));
     }
     return instruction.mOperands[at];
 }
@@ -552,7 +552,7 @@ void Pinner::read(std::span<const std::uint32_t> words) {
         // the float arithmetic it might hold is exactly what a newer header would name.
         const spv::Op op = read.getOp();
         if (nameOf(op) == "Unknown") {
-            throw Rtx::InputError(
+            throw Crash::InputError(
                 std::format(
                     "opcode {} is newer than the SPIR-V headers this build has, so what it computes cannot "
                     "be pinned; build against the headers that name it",
@@ -1248,7 +1248,7 @@ void Pinner::refuse(const OwnedInstruction& instruction, std::string_view why) c
     if (result.has_value()) {
         what += std::format(" %{}", *result);
     }
-    throw Rtx::InputError(std::format("{} cannot be pinned: {}", what, why));
+    throw Crash::InputError(std::format("{} cannot be pinned: {}", what, why));
 }
 
 std::uint32_t Pinner::fresh() {
@@ -1258,7 +1258,7 @@ std::uint32_t Pinner::fresh() {
 const Type& Pinner::typeNamed(std::uint32_t type) const {
     const auto found = mTypes.find(type);
     if (found == mTypes.end()) {
-        throw Rtx::InputError(std::format("%{} is used as a float, vector or matrix type and is none", type));
+        throw Crash::InputError(std::format("%{} is used as a float, vector or matrix type and is none", type));
     }
     return found->second;
 }
@@ -1266,7 +1266,7 @@ const Type& Pinner::typeNamed(std::uint32_t type) const {
 std::uint32_t Pinner::typeOfValue(std::uint32_t value) const {
     const auto found = mTypeOf.find(value);
     if (found == mTypeOf.end()) {
-        throw Rtx::InputError(std::format("%{} is read and never made", value));
+        throw Crash::InputError(std::format("%{} is read and never made", value));
     }
     return found->second;
 }
@@ -1286,15 +1286,15 @@ std::uint32_t Pinner::scalarOf(const std::uint32_t type) const {
                 at = shape.mPart;
                 break;
             default:
-                throw Rtx::InputError(std::format("%{} is no float, vector or matrix type", type));
+                throw Crash::InputError(std::format("%{} is no float, vector or matrix type", type));
         }
     }
-    throw Rtx::InputError(std::format("%{} nests its scalar deeper than a matrix's", type));
+    throw Crash::InputError(std::format("%{} nests its scalar deeper than a matrix's", type));
 }
 
 std::uint32_t Pinner::floatConstant(std::uint32_t type, float value) {
     if (typeNamed(type).mWidth != 32) {
-        throw Rtx::InputError(
+        throw Crash::InputError(
             std::format(
                 "a rewrite needs a constant of the {}-bit float %{}, and only 32 bits are pinned",
                 typeNamed(type).mWidth, type
@@ -1510,7 +1510,7 @@ std::vector<std::uint32_t> Pinner::split(std::uint32_t value) {
         return { value };
     }
     if (shape.mKind != Kind::Vector) {
-        throw Rtx::InputError(std::format("%{} is read as a float vector and is not one", value));
+        throw Crash::InputError(std::format("%{} is read as a float vector and is not one", value));
     }
 
     std::vector<std::uint32_t> parts;
@@ -1528,7 +1528,7 @@ std::uint32_t Pinner::sumOfProducts(
 ) {
     const std::uint32_t scalar = typeOfValue(left[0]);
     if (typeNamed(scalar).mWidth != 32) {
-        throw Rtx::InputError("a rewrite of a sum of products over a float that is not 32 bits wide");
+        throw Crash::InputError("a rewrite of a sum of products over a float that is not 32 bits wide");
     }
 
     if (left.size() == 1) {
@@ -1609,7 +1609,7 @@ std::vector<std::uint32_t> guardFloatArithmetic(std::span<const std::uint32_t> m
         }
     });
     if (module[1] < 0x00010400u) {
-        throw Rtx::InputError("a module older than SPIR-V 1.4 has no UserSemantic to mark the guard with");
+        throw Crash::InputError("a module older than SPIR-V 1.4 has no UserSemantic to mark the guard with");
     }
 
     const std::size_t split = types.value_or(module.size());
@@ -1651,4 +1651,4 @@ std::vector<std::uint32_t> withoutRayQueryReconvergence(const std::span<const st
     });
     return kept;
 }
-} // namespace Rtx
+} // namespace RtxVulkan

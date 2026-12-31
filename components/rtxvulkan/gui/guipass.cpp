@@ -8,7 +8,7 @@
 
 #include <volk.h>
 
-#include <components/rtx/renderer/guirenderer.hpp>
+#include <components/rtx/gui/guirenderer.hpp>
 #include <components/rtxvulkan/device/device.hpp>
 #include <components/rtxvulkan/device/memory/buffer.hpp>
 #include <components/rtxvulkan/device/memory/image.hpp>
@@ -17,7 +17,7 @@
 #include <components/rtxvulkan/pipeline/shadercode.hpp>
 #include <components/rtxvulkan/shaders/shared/gui.h>
 
-namespace Rtx {
+namespace RtxVulkan {
 namespace {
 /// The two stages every pipeline of the pass runs.
 constexpr std::array<std::string_view, 2> sModules{ "gui.vert.spv", "gui.frag.spv" };
@@ -30,7 +30,7 @@ constexpr std::array<VkDescriptorSetLayoutBinding, 1> sBindings{
 };
 
 constexpr std::array<VkVertexInputBindingDescription, 1> sVertexBindings{
-    VkVertexInputBindingDescription{ 0, sizeof(GuiVertex), VK_VERTEX_INPUT_RATE_VERTEX },
+    VkVertexInputBindingDescription{ 0, sizeof(Rtx::GuiVertex), VK_VERTEX_INPUT_RATE_VERTEX },
 };
 
 /// The colour is four bytes read as a normalised vector by the hardware, which is what
@@ -38,11 +38,11 @@ constexpr std::array<VkVertexInputBindingDescription, 1> sVertexBindings{
 /// is what `R8G8B8A8_UNORM` reads first.
 constexpr std::array<VkVertexInputAttributeDescription, 3> sVertexAttributes{
     VkVertexInputAttributeDescription{
-        Shaders::GUI_ATTRIBUTE_POSITION, 0, VK_FORMAT_R32G32B32_SFLOAT, offsetof(GuiVertex, mX) },
+        Shaders::GUI_ATTRIBUTE_POSITION, 0, VK_FORMAT_R32G32B32_SFLOAT, offsetof(Rtx::GuiVertex, mX) },
     VkVertexInputAttributeDescription{
-        Shaders::GUI_ATTRIBUTE_COLOUR, 0, VK_FORMAT_R8G8B8A8_UNORM, offsetof(GuiVertex, mColour) },
+        Shaders::GUI_ATTRIBUTE_COLOUR, 0, VK_FORMAT_R8G8B8A8_UNORM, offsetof(Rtx::GuiVertex, mColour) },
     VkVertexInputAttributeDescription{
-        Shaders::GUI_ATTRIBUTE_TEXCOORD, 0, VK_FORMAT_R32G32_SFLOAT, offsetof(GuiVertex, mU) }
+        Shaders::GUI_ATTRIBUTE_TEXCOORD, 0, VK_FORMAT_R32G32_SFLOAT, offsetof(Rtx::GuiVertex, mU) }
 };
 
 /// `gui.frag`'s table, which says the texture's `AlphaForm`.
@@ -138,4 +138,4 @@ void GuiPass::record(
 
     vkCmdEndRendering(commands);
 }
-} // namespace Rtx
+} // namespace RtxVulkan

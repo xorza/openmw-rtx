@@ -6,7 +6,7 @@
 #include <glm/vec2.hpp>
 
 #include <components/esm3/loadcell.hpp>
-#include <components/misc/constants.hpp>
+#include <components/measures/constants.hpp>
 
 #include "exteriorcelllocation.hpp"
 #include "refid.hpp"

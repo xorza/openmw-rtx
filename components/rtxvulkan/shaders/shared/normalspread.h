@@ -1,15 +1,16 @@
 #ifndef OPENMW_COMPONENTS_RTXVULKAN_SHADERS_SHARED_NORMALSPREAD_H
 #define OPENMW_COMPONENTS_RTXVULKAN_SHADERS_SHARED_NORMALSPREAD_H
 
-#include <components/rtx/shaders/hosttypes.h>
 #include <components/rtx/shaders/portable.h>
 #include <components/rtx/shaders/storageformat.h>
 
+#include "hosttypes.h"
+
 // A normal map's spread, measured on the device as it arrives: what `normalspread.comp` is told
-// about the level it writes. `Rtx::NormalSpreadPass` says what the spread is and why.
+// about the level it writes. `RtxVulkan::NormalSpreadPass` says what the spread is and why.
 
 #ifdef RTX_HOST
-namespace Rtx::Shaders {
+namespace RtxVulkan::Shaders {
 #endif
 
 /// Where `normalspread.comp` binds what it reads and writes in set 0, and how many there are.
@@ -50,7 +51,7 @@ static_assert(sizeof(NormalSpreadConstants) == 28, "NormalSpreadConstants must b
 #define NORMAL_SPREAD_FORMAT STORAGE_R8
 
 #ifdef RTX_HOST
-namespace Rtx::Shaders {
+namespace RtxVulkan::Shaders {
 #endif
 
 /// The bytes of one texel of the means the chain is built through, a level at a time, with the

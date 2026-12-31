@@ -7,7 +7,7 @@
 
 #include "timeline.hpp"
 
-namespace Rtx {
+namespace RtxVulkan {
 Graveyard::Graveyard(const LogicalDevice& device, const Timeline& timeline)
     : mDevice(device)
     , mTimeline(timeline) {}
@@ -53,4 +53,4 @@ void Graveyard::freeThrough(const std::uint64_t finished) {
         buried.mEnd(mDevice.getHandle(), buried.mHandle);
     });
 }
-} // namespace Rtx
+} // namespace RtxVulkan

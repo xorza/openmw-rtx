@@ -77,7 +77,7 @@ FogSeeing fogSeeingAt(vec3 at)
 /// What a puff of smoke is lit by, per unit of albedo, out of the froxel it stands in.
 ///
 /// **A puff is the same kind of thing the air is, in the same place, so it is lit by the same answers.**
-/// `Rtx::FogVolume` holds, per point and averaged over frames, what a shadow ray found toward the sun, what
+/// `RtxVulkan::FogVolume` holds, per point and averaged over frames, what a shadow ray found toward the sun, what
 /// the one lamp worth a ray delivered and whether it was seen, and what the ambient's ray found over the whole
 /// sphere: two fetches where three rays of the puff's own would be.
 ///

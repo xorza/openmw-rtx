@@ -7,7 +7,7 @@
 #include <string_view>
 #include <utility>
 
-#include <components/misc/strings/algorithm.hpp>
+#include <components/common/text/algorithm.hpp>
 
 namespace ESM {
 namespace {
@@ -24,9 +24,8 @@ constexpr std::pair<std::string_view, GameFormat> gameFormatNames[] = {
 std::istream& operator>>(std::istream& stream, GameFormat& format) {
     std::string name;
     stream >> name;
-    const auto it = std::ranges::find_if(gameFormatNames, [&](const auto& entry) {
-        return Misc::StringUtils::ciEqual(entry.first, name);
-    });
+    const auto it
+        = std::ranges::find_if(gameFormatNames, [&](const auto& entry) { return Common::ciEqual(entry.first, name); });
     if (it == std::end(gameFormatNames)) {
         stream.setstate(std::ios::failbit);
     } else {
@@ -59,7 +58,7 @@ std::optional<GameFormat> getGameFormatFromMasters(
     // Otherwise, find a matching name. Still useful for the ESM tool, which doesn't load masters.
     for (const MasterData& master : masters) {
         for (const auto& [name, format] : ambiguousMainFiles) {
-            if (Misc::StringUtils::ciEqual(master.name, name)) {
+            if (Common::ciEqual(master.name, name)) {
                 return format;
             }
         }

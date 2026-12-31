@@ -9,7 +9,7 @@
 #include <utility>
 #include <vector>
 
-#include "crashnote.hpp"
+#include <components/crashcatcher/notes/crashnote.hpp>
 
 namespace Crash {
 /// The minidump stream the monitor writes the summary into, so the dump carries the text the

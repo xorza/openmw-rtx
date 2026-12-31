@@ -4,6 +4,7 @@
 
 #include <gtest/gtest.h>
 
+#include <glm/vec3.hpp>
 #include <osg/Camera>
 #include <osg/Group>
 #include <osg/Math>
@@ -18,18 +19,19 @@
 #include <apps/openmw/mwrender/skystate.hpp>
 #include <apps/openmw/mwworld/weather.hpp>
 #include <apps/openmw_tests/settingscope.hpp>
+#include <components/common/math/math.hpp>
+#include <components/convert/convert.hpp>
 #include <components/esm3/loadcell.hpp>
 #include <components/fallback/fallback.hpp>
-#include <components/misc/constants.hpp>
-#include <components/misc/convert.hpp>
+#include <components/measures/constants.hpp>
 #include <components/rtx/image/colour.hpp>
 #include <components/rtx/shaders/look.h>
 #include <components/rtx/world/fogbuilder.hpp>
 #include <components/rtx/world/frameworld.hpp>
-#include <components/rtx/world/moon.hpp>
 #include <components/rtx/world/skycontent.hpp>
 #include <components/rtx/world/skylight.hpp>
 #include <components/settings/values.hpp>
+#include <components/sky/moon.hpp>
 #include <components/sky/skyclock.hpp>
 #include <components/sky/sunglarefader.hpp>
 #include <components/vfs/pathutil.hpp>
@@ -112,7 +114,7 @@ TEST(RtxReadWorldTest, aQuasiExteriorTakesTheWeathersSunAndAir) {
     EXPECT_TRUE(quasi.mOutdoors) << "a cell with weather over it is outdoors";
 
     // The sun the symptom was about: there is one at noon, and it is the exterior's.
-    EXPECT_NE(quasi.mDaylight.mLight.mSun.mIrradiance, osg::Vec3f());
+    EXPECT_NE(quasi.mDaylight.mLight.mSun.mIrradiance, glm::vec3());
     EXPECT_EQ(quasi.mDaylight.mLight.mSun.mIrradiance, open.mDaylight.mLight.mSun.mIrradiance);
     EXPECT_EQ(quasi.mDaylight.mLight.mSun.mPosition, open.mDaylight.mLight.mSun.mPosition);
     EXPECT_EQ(quasi.mDaylight.mLight.mAmbient, open.mDaylight.mLight.mAmbient);
@@ -158,10 +160,13 @@ TEST(RtxReadWorldTest, aQuasiExteriorTakesTheWeathersSunAndAir) {
 TEST(RtxReadWorldTest, aNightsDeckIsPaintedWithTheWeathersFog) {
     Standing standing = standingIn(Location::Exterior);
     standing.mSky.mWeather.mFogColor = osg::Vec4f(0.12f, 0.14f, 0.16f, 1.0f);
-    EXPECT_EQ(readFrom(standing).mDaylight.mCloudGlow, osg::Vec3f());
+    EXPECT_EQ(readFrom(standing).mDaylight.mCloudGlow, glm::vec3());
 
     standing.mWorld.mGameHour = 0.0f;
-    EXPECT_EQ(readFrom(standing).mDaylight.mCloudGlow, Rtx::nightCloudGlow(standing.mSky.mWeather.mFogColor, 0.0f));
+    EXPECT_EQ(
+        readFrom(standing).mDaylight.mCloudGlow,
+        Rtx::nightCloudGlow(Convert::toGlm(standing.mSky.mWeather.mFogColor), 0.0f)
+    );
 }
 
 /// Night-Eye leaves the ambient the world stated, to the bit: it lifts the picture in the tone pass and
@@ -184,8 +189,8 @@ TEST(RtxReadWorldTest, nightEyeLeavesTheAmbientTheWorldStated) {
     const Rtx::WorldReading without = readFrom(plain);
     const Rtx::WorldReading with = readFrom(lifted);
     EXPECT_EQ(with.mDaylight.mLight.mAmbient, without.mDaylight.mLight.mAmbient);
-    EXPECT_EQ(with.mNightEye, osg::Vec3f(0.7f, 0.7f, 0.7f));
-    EXPECT_EQ(without.mNightEye, osg::Vec3f());
+    EXPECT_EQ(with.mNightEye, glm::vec3(0.7f, 0.7f, 0.7f));
+    EXPECT_EQ(without.mNightEye, glm::vec3());
 }
 
 /// The disc stands where the orbit's direction puts it, bent toward the horizon by the
@@ -198,13 +203,13 @@ TEST(RtxReadWorldTest, theDiscIsWhereTheOrbitPutsItAndNotWhereTheLightPoints) {
 
     // `(300, -75, 400 - 300)`, unit length: the disc a hundred up where the light is
     // a hundred up too, but the disc's is the bent height and the light's the orbit's.
-    osg::Vec3f disc(300.0f, -75.0f, 100.0f);
-    disc.normalize();
+    glm::vec3 disc(300.0f, -75.0f, 100.0f);
+    Common::normalizeInPlace(disc);
     EXPECT_EQ(readFrom(dusk).mDaylight.mLight.mSun.mPosition, disc);
 
     dusk.mSky.mSunDirection = osg::Vec3f(-100.0f, 75.0f, -100.0f);
-    osg::Vec3f higher(100.0f, -75.0f, 300.0f);
-    higher.normalize();
+    glm::vec3 higher(100.0f, -75.0f, 300.0f);
+    Common::normalizeInPlace(higher);
     EXPECT_EQ(readFrom(dusk).mDaylight.mLight.mSun.mPosition, higher) << "the light did not move, the disc did";
 }
 
@@ -263,7 +268,7 @@ TEST(RtxReadWorldTest, aRoomIsLitByItsOwnRecordAndHasNoSun) {
     const Rtx::WorldReading room = readFrom(cellar);
 
     EXPECT_FALSE(room.mOutdoors);
-    EXPECT_EQ(room.mDaylight.mLight.mSun.mIrradiance, osg::Vec3f()) << "noon reached a cellar";
+    EXPECT_EQ(room.mDaylight.mLight.mSun.mIrradiance, glm::vec3()) << "noon reached a cellar";
     EXPECT_EQ(room.mDaylight.mFog.mUniform, 1.0f);
     EXPECT_EQ(room.mDaylight.mFog.mEdge, 0.0f);
     EXPECT_NEAR(
@@ -305,8 +310,8 @@ TEST(RtxReadWorldTest, theWaterScattersTheColourTheContentSettlesItsMurkAt) {
     Standing standing = standingIn(Location::Exterior);
     standing.mWorld.mWaterFog.mColour = osg::Vec4f(0.5f, 0.5f, 0.5f, 1.0f);
 
-    const osg::Vec3f scatter = readFrom(standing).mWaterScatter;
-    const osg::Vec3f shipped = Rtx::Shaders::WATER_SCATTER_SHIPPED;
+    const glm::vec3 scatter = readFrom(standing).mWaterScatter;
+    const glm::vec3 shipped = Rtx::Shaders::WATER_SCATTER_SHIPPED;
     for (std::int32_t channel = 0; channel < 3; ++channel) {
         EXPECT_FLOAT_EQ(scatter[channel], shipped[channel]) << channel;
     }
@@ -315,13 +320,13 @@ TEST(RtxReadWorldTest, theWaterScattersTheColourTheContentSettlesItsMurkAt) {
 /// The extinction keeps the pairing `look.h` states: the shipped colour peaks in blue, where the water
 /// takes least away, so the two describe one water.
 TEST(RtxReadWorldTest, theShippedWaterColourPeaksWhereTheExtinctionIsLeast) {
-    const osg::Vec3f scatter = Rtx::Shaders::WATER_SCATTER_SHIPPED;
-    const osg::Vec3f extinction = Rtx::Shaders::WATER_EXTINCTION;
-    EXPECT_GT(scatter.z(), scatter.y());
-    EXPECT_GT(scatter.y(), scatter.x());
-    EXPECT_LT(extinction.z(), extinction.y());
-    EXPECT_LT(extinction.y(), extinction.x());
-    EXPECT_FLOAT_EQ(scatter.z(), 37.0f / 255.0f * 0.85f) << "Morrowind's own blue at its weight";
+    const glm::vec3 scatter = Rtx::Shaders::WATER_SCATTER_SHIPPED;
+    const glm::vec3 extinction = Rtx::Shaders::WATER_EXTINCTION;
+    EXPECT_GT(scatter.z, scatter.y);
+    EXPECT_GT(scatter.y, scatter.x);
+    EXPECT_LT(extinction.z, extinction.y);
+    EXPECT_LT(extinction.y, extinction.x);
+    EXPECT_FLOAT_EQ(scatter.z, 37.0f / 255.0f * 0.85f) << "Morrowind's own blue at its weight";
 }
 
 /// The glare fades with the disc through sunrise and sunset, as `SkyManager::setWeather` hands the sun
@@ -339,9 +344,9 @@ TEST(RtxReadWorldTest, theGlareFadesWithTheDisc) {
     EXPECT_FLOAT_EQ(faded.mSunGlare.mFade, 0.25f * whole.mSunGlare.mFade);
 
     const Sky::SunGlareFader& fader = whole.mSunGlare.mFader;
-    EXPECT_EQ(fader.mColour.x(), 1.0f);
-    EXPECT_FLOAT_EQ(fader.mColour.y(), 190.0f / 255.0f);
-    EXPECT_FLOAT_EQ(fader.mColour.z(), 78.0f / 255.0f);
+    EXPECT_EQ(fader.mColour.x, 1.0f);
+    EXPECT_FLOAT_EQ(fader.mColour.y, 190.0f / 255.0f);
+    EXPECT_FLOAT_EQ(fader.mColour.z, 78.0f / 255.0f);
     EXPECT_EQ(fader.mMax, 0.5f);
     EXPECT_FLOAT_EQ(fader.mAngleMax, osg::DegreesToRadians(30.0f));
 }
@@ -350,19 +355,19 @@ TEST(RtxReadWorldTest, theGlareFadesWithTheDisc) {
 /// `SkyManager::setMoonColour` paints it — read off the fallback map the mirror read once,
 /// which is what stands in for the game's own record here.
 TEST(RtxReadWorldTest, theScriptColourPaintsSecundaAlone) {
-    const osg::Vec3f white(1.0f, 1.0f, 1.0f);
-    const osg::Vec3f paint = Rtx::decodeColour(Misc::Convert::toOsg(Fallback::Map::getColour("Moons_Script_Color")));
+    const glm::vec3 white(1.0f, 1.0f, 1.0f);
+    const glm::vec3 paint = Rtx::decodeColour(Fallback::Map::getColour("Moons_Script_Color"));
     ASSERT_NE(paint, white);
 
     Standing standing = standingIn(Location::Exterior);
     standing.mWorld.mMoonRed = true;
 
     const Rtx::WorldReading red = readFrom(standing);
-    EXPECT_EQ(red.mMoons[static_cast<std::size_t>(Rtx::Moon::Masser)].mPaint, white);
-    EXPECT_EQ(red.mMoons[static_cast<std::size_t>(Rtx::Moon::Secunda)].mPaint, paint);
+    EXPECT_EQ(red.mMoons[static_cast<std::size_t>(Sky::Moon::Masser)].mPaint, white);
+    EXPECT_EQ(red.mMoons[static_cast<std::size_t>(Sky::Moon::Secunda)].mPaint, paint);
 
     const Rtx::WorldReading plain = readFrom(standingIn(Location::Exterior));
-    EXPECT_EQ(plain.mMoons[static_cast<std::size_t>(Rtx::Moon::Secunda)].mPaint, white);
+    EXPECT_EQ(plain.mMoons[static_cast<std::size_t>(Sky::Moon::Secunda)].mPaint, white);
 }
 
 /// The cloud blend is cleaned where it enters: `Weather::cloudBlendFactor` divides by

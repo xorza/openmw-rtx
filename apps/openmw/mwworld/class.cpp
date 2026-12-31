@@ -12,7 +12,7 @@
 #include <components/esm3/loadench.hpp>
 #include <components/esm3/loadmgef.hpp>
 #include <components/esm3/loadsoun.hpp>
-#include <components/misc/resourcehelpers.hpp>
+#include <components/resource/resourcehelpers.hpp>
 
 #include "actiontake.hpp"
 #include "containerstore.hpp"
@@ -283,7 +283,7 @@ VFS::Path::NormalizedView Class::getModel(const MWWorld::ConstPtr& ptr) const {
 VFS::Path::Normalized Class::getCorrectedModel(const MWWorld::ConstPtr& ptr) const {
     const VFS::Path::NormalizedView model = getModel(ptr);
     if (!model.empty()) {
-        return Misc::ResourceHelpers::correctMeshPath(model);
+        return Resource::correctMeshPath(model);
     }
     return {};
 }

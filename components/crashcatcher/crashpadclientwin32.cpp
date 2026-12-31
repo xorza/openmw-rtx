@@ -14,9 +14,9 @@
 #include <util/misc/capture_context.h>
 #include <util/win/context_wrappers.h>
 
-#include <components/misc/windows.hpp>
+#include <components/crashcatcher/notes/crashnote.hpp>
+#include <components/platform/windows.hpp>
 
-#include "crashnote.hpp"
 #include "crashpadclientsystem.hpp"
 #include "crashsummary.hpp"
 

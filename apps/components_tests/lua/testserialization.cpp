@@ -9,11 +9,11 @@
 #include <glm/ext/vector_float3.hpp>
 #include <glm/ext/vector_float4.hpp>
 
+#include <components/common/bytes/endianness.hpp>
+#include <components/lua/color.hpp>
 #include <components/lua/luastate.hpp>
 #include <components/lua/serialization.hpp>
 #include <components/lua/utilpackage.hpp>
-#include <components/misc/color.hpp>
-#include <components/misc/endianness.hpp>
 #include <components/testing/expecterror.hpp>
 
 namespace {
@@ -119,14 +119,14 @@ TEST(LuaSerializationTest, Vector) {
 
 TEST(LuaSerializationTest, Color) {
     sol::state lua;
-    Misc::Color color(1, 1, 1, 1);
+    LuaUtil::Color color(1, 1, 1, 1);
 
     {
         std::string serialized = LuaUtil::serialize(sol::make_object(lua, color));
         EXPECT_EQ(serialized.size(), 18); // version, type, 4x float
         sol::object value = LuaUtil::deserialize(lua, serialized);
-        ASSERT_TRUE(value.is<Misc::Color>());
-        EXPECT_EQ(value.as<Misc::Color>(), color);
+        ASSERT_TRUE(value.is<LuaUtil::Color>());
+        EXPECT_EQ(value.as<LuaUtil::Color>(), color);
     }
 }
 
@@ -218,15 +218,15 @@ class TestSerializer final : public LuaUtil::UserdataSerializer {
     bool serialize(LuaUtil::BinaryData& out, const sol::userdata& data) const override {
         if (data.is<TestStruct1>()) {
             TestStruct1 t = data.as<TestStruct1>();
-            t.a = Misc::toLittleEndian(t.a);
-            t.b = Misc::toLittleEndian(t.b);
+            t.a = Common::toLittleEndian(t.a);
+            t.b = Common::toLittleEndian(t.b);
             append(out, "ts1", &t, sizeof(t));
             return true;
         }
         if (data.is<TestStruct2>()) {
             TestStruct2 t = data.as<TestStruct2>();
-            t.a = Misc::toLittleEndian(t.a);
-            t.b = Misc::toLittleEndian(t.b);
+            t.a = Common::toLittleEndian(t.a);
+            t.b = Common::toLittleEndian(t.b);
             append(out, "test_struct2", &t, sizeof(t));
             return true;
         }
@@ -242,8 +242,8 @@ class TestSerializer final : public LuaUtil::UserdataSerializer {
             }
             TestStruct1 t{};
             std::memcpy(&t, binaryData.data(), sizeof(t));
-            t.a = Misc::fromLittleEndian(t.a);
-            t.b = Misc::fromLittleEndian(t.b);
+            t.a = Common::fromLittleEndian(t.a);
+            t.b = Common::fromLittleEndian(t.b);
             sol::stack::push<TestStruct1>(lua, t);
             return true;
         }
@@ -255,8 +255,8 @@ class TestSerializer final : public LuaUtil::UserdataSerializer {
             }
             TestStruct2 t{};
             std::memcpy(&t, binaryData.data(), sizeof(t));
-            t.a = Misc::fromLittleEndian(t.a);
-            t.b = Misc::fromLittleEndian(t.b);
+            t.a = Common::fromLittleEndian(t.a);
+            t.b = Common::fromLittleEndian(t.b);
             sol::stack::push<TestStruct2>(lua, t);
             return true;
         }

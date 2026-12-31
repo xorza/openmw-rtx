@@ -14,7 +14,7 @@
 #include <MyGUI_Types.h>
 
 #include <components/myguiplatform/guirendermanager.hpp>
-#include <components/rtx/renderer/guirenderer.hpp>
+#include <components/rtx/gui/guirenderer.hpp>
 
 namespace Resource {
 class ImageManager;
@@ -125,7 +125,7 @@ public:
     /// **The step is the caller's, because the interface ages with everything else.** MyGUI's own timer
     /// is a wall clock in whole milliseconds, so a run that steps its world by the frame index and its
     /// interface by the wall draws the screen faders at a different strength on the same frame in every
-    /// run. `Misc::LoopClock` is what a caller answers from.
+    /// run. `MWRender::LoopClock` is what a caller answers from.
     void update(float step);
 
     /// Gathers every layer's triangles and hands them to the renderer in one call.

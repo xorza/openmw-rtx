@@ -4,7 +4,7 @@
 
 #include <vulkan/vulkan_core.h>
 
-namespace Rtx {
+namespace RtxVulkan {
 class Buffer;
 
 /// What a placement holds of its sprites, for a bin to copy and shade: the pristine table the
@@ -33,4 +33,4 @@ struct SpriteSource {
         return without;
     }
 };
-} // namespace Rtx
+} // namespace RtxVulkan

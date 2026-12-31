@@ -8,7 +8,7 @@
 
 #include "blockencode.hpp"
 
-namespace Rtx {
+namespace RtxVulkan {
 Bc7EncodePass::Bc7EncodePass(const Device& device)
     : mLayout(computeLayout<Shaders::Bc7Constants>(device, sBlockEncodeBindings))
     , mPipeline(device, { .mLayout = mLayout, .mModule = "bc7encode.comp.spv", .mName = "bc7 encode" })
@@ -49,4 +49,4 @@ void Bc7EncodePass::record(
 
     copyBlocks(commands, blocks, target, chain);
 }
-} // namespace Rtx
+} // namespace RtxVulkan

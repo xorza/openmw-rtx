@@ -10,7 +10,7 @@
 #include "barriers.hpp"
 #include "buffer.hpp"
 
-namespace Rtx {
+namespace RtxVulkan {
 namespace {
 /// The create info of an image of a description, and the list of formats it may point to: pinned,
 /// since the one points into the other. **A second format is a second view of the same bits**, which
@@ -291,4 +291,4 @@ VkBufferImageCopy wholeLevel(const VkDeviceSize offset, const std::uint32_t leve
         .imageExtent = extent,
     };
 }
-} // namespace Rtx
+} // namespace RtxVulkan

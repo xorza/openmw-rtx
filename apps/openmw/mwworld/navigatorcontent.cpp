@@ -11,16 +11,16 @@
 
 #include <apps/openmw/mwphysics/actorshape.hpp>
 #include <apps/openmw/mwphysics/objectcollision.hpp>
+#include <components/convert/convert.hpp>
 #include <components/debug/debuglog.hpp>
 #include <components/esm/defs.hpp>
 #include <components/esm/esmterrain.hpp>
 #include <components/esm/util.hpp>
 #include <components/esm3/loadland.hpp>
 #include <components/esm3/loadlevlist.hpp>
-#include <components/misc/convert.hpp>
-#include <components/misc/resourcehelpers.hpp>
 #include <components/resource/bulletshape.hpp>
 #include <components/resource/bulletshapemanager.hpp>
+#include <components/resource/resourcehelpers.hpp>
 #include <components/settings/values.hpp>
 
 #include "cell.hpp"
@@ -158,7 +158,7 @@ void addNavigatorGround(
 }
 
 VFS::Path::Normalized getSceneModel(const ConstPtr& ptr) {
-    if (Misc::ResourceHelpers::isHiddenMarker(ptr.getCellRef().getRefId())) {
+    if (Resource::isHiddenMarker(ptr.getCellRef().getRefId())) {
         return {};
     }
     return ptr.getClass().getCorrectedModel(ptr);
@@ -206,8 +206,8 @@ void addNavigatorCell(
             const float scale = ptr.getCellRef().getScale();
             collision->mShape->setLocalScaling(btVector3(scale, scale, scale));
             const btTransform transform(
-                Misc::Convert::toBullet(Misc::Convert::makeOsgQuat(ptr.getRefData().getPosition())),
-                Misc::Convert::toBullet(ptr.getRefData().getWorldPosition().fromOrigin())
+                Convert::toBullet(Convert::makeOsgQuat(ptr.getRefData().getPosition())),
+                Convert::toBullet(Convert::toOsg(ptr.getRefData().getWorldPosition().fromOrigin()))
             );
             addNavigatorObject(edit, Nav::ObjectId(ptr.mRef), ptr, collision->mShape, transform);
         } catch (const std::exception& e) {
@@ -254,7 +254,7 @@ std::vector<Nav::AgentVoxels> collectAgentSizes(
 Nav::AgentBounds getDefaultAgentBounds() {
     return Nav::AgentBounds{
         .mShapeType = Settings::game().mActorCollisionShapeType,
-        .mHalfExtents = Misc::Convert::toOsg(Settings::game().mDefaultActorPathfindHalfExtents.get()),
+        .mHalfExtents = Convert::toOsg(Settings::game().mDefaultActorPathfindHalfExtents.get()),
     };
 }
 } // namespace MWWorld

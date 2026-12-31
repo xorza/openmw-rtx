@@ -10,7 +10,7 @@
 #include <components/rtxvulkan/device/diagnostics/pipelinecode.hpp>
 #include <components/testing/util.hpp>
 
-namespace Rtx {
+namespace RtxVulkan {
 namespace {
 /// **A variant's words are one segment, a second pipeline of a name is numbered, and so is a
 /// second executable.** The spaces of `landing sun moons` and the slash and colon a name could
@@ -66,4 +66,4 @@ TEST(RtxPipelineCodeTest, pipelinesThatShareANameWriteBesideEachOther) {
     EXPECT_EQ(written("shadow-filter@3.txt"), "## Assembly — \n\n3\n");
 }
 } // namespace
-} // namespace Rtx
+} // namespace RtxVulkan

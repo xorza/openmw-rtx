@@ -23,8 +23,8 @@
 #include <optional>
 #include <vector>
 
+#include <glm/vec3.hpp>
 #include <osg/Vec2i>
-#include <osg/Vec3f>
 
 #include "graphtile.hpp"
 #include "polygonref.hpp"

@@ -2,10 +2,9 @@
 
 #include <cstdint>
 
-#include <components/rtx/options/upscale.hpp>
-#include <components/rtx/shaders/gbuffer.h>
 #include <components/settings/sanitizerimpl.hpp>
 #include <components/settings/settingvalue.hpp>
+#include <components/upscaling/upscaling.hpp>
 
 namespace Settings {
 /// The ray tracing renderer's own settings, read as they are wanted.
@@ -24,7 +23,7 @@ struct RTXCategory : WithIndex {
     static constexpr float sMinDistantLandCellsInMenu = 4.0f;
 
     /// The most bounce rays the eye's surface may trace, which the trace keeps a landing's list for.
-    static constexpr std::int32_t sMaxBounceRays = static_cast<std::int32_t>(Rtx::Shaders::MAX_BOUNCE_RAYS);
+    static constexpr std::int32_t sMaxBounceRays = 4;
 
     /// How far out from the eye the world is built, in cells: handed to the world mirror where the
     /// renderer is made and again when the menu moves it, so the rings, the air and the map follow one
@@ -33,14 +32,14 @@ struct RTXCategory : WithIndex {
     SettingValue<float> mDistantLandCells{ mIndex, "RTX", "distant land cells",
         makeClampSanitizerFloat(0.0f, sMaxDistantLandCells) };
 
-    /// How hard the upscaler works, as `Rtx::sUpscaleModeNames` spells the modes and read by it at
-    /// load. Changing it rebuilds every target; under no upscaler it waits for one. `Rtx::sUpscaleMenu`
+    /// How hard the upscaler works, as `Upscaling::sUpscaleModeNames` spells the modes and read by it at
+    /// load. Changing it rebuilds every target; under no upscaler it waits for one. `Upscaling::sUpscaleMenu`
     /// is what the launcher and the settings window offer of it.
-    SettingValue<Rtx::Upscale> mUpscale{ mIndex, "RTX", "upscale" };
+    SettingValue<Upscaling::Upscale> mUpscale{ mIndex, "RTX", "upscale" };
 
-    /// Which upscaler does the work, or none, as `Rtx::sUpscalerNames` spells them. Read once where
+    /// Which upscaler does the work, or none, as `Upscaling::sUpscalerNames` spells them. Read once where
     /// the renderer is made, because each brings its own histories and pipelines.
-    SettingValue<Rtx::UpscalerChoice> mUpscaler{ mIndex, "RTX", "upscaler" };
+    SettingValue<Upscaling::UpscalerChoice> mUpscaler{ mIndex, "RTX", "upscaler" };
 
     /// Whether the picture is shown in HDR where the window's display takes it (`Rtx::RenderProfile::mHdr`):
     /// asked, whatever the display, so a window moved to one that does follows.

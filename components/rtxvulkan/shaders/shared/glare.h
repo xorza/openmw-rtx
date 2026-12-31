@@ -1,8 +1,9 @@
 #ifndef OPENMW_COMPONENTS_RTXVULKAN_SHADERS_SHARED_GLARE_H
 #define OPENMW_COMPONENTS_RTXVULKAN_SHADERS_SHARED_GLARE_H
 
-#include <components/rtx/shaders/hosttypes.h>
 #include <components/rtx/shaders/portable.h>
+
+#include "hosttypes.h"
 
 // The sun glare fader: the wash of colour the game lays over the whole picture while the eye is
 // turned toward a sun it can see.
@@ -17,7 +18,7 @@
 // depth; it has the primary rays, and the ones inside the quad's disc say the same thing.
 
 #ifdef RTX_HOST
-namespace Rtx::Shaders {
+namespace RtxVulkan::Shaders {
 #endif
 
 /// Where `sunglare.comp` binds what it reads and writes in set 0, and how many there are. The

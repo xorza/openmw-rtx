@@ -9,15 +9,15 @@
 
 #include <gtest/gtest.h>
 
-#include <osg/Vec4f>
+#include <glm/vec4.hpp>
 #include <vulkan/vulkan_core.h>
 
 #include <apps/components_tests/rtx/support/layers.hpp>
 #include <apps/components_tests/rtx/support/testtexture.hpp>
 #include <apps/components_tests/rtxvulkan/support/device/harness.hpp>
 #include <apps/components_tests/rtxvulkan/support/device/scenestander.hpp>
-#include <components/rtx/containers/rowspan.hpp>
-#include <components/rtx/containers/runs.hpp>
+#include <components/common/containers/rowspan.hpp>
+#include <components/common/containers/runs.hpp>
 #include <components/rtx/image/colour.hpp>
 #include <components/rtx/image/texturedata.hpp>
 #include <components/rtx/scene/material.hpp>
@@ -43,9 +43,9 @@
 #include <components/rtxvulkan/texture/texturepasses.hpp>
 #include <components/vfs/pathutil.hpp>
 
-namespace Rtx {
+namespace RtxVulkan {
 namespace {
-constexpr std::uint32_t sExtent = Shaders::GROUND_COMPOSITE_EXTENT;
+constexpr std::uint32_t sExtent = Rtx::Shaders::GROUND_COMPOSITE_EXTENT;
 
 /// The first level of each image a bake wrote, four bytes a texel as the image stores them:
 /// the albedo display-encoded, the gloss as it is. Empty for an image it was not asked for.
@@ -61,7 +61,7 @@ struct RtxGroundCompositePassTest : Testing::DeviceTest {
     /// chunk. Where `authored`, the ladder's alpha, its grey, is a roughness; `standsIn` describes it as the
     /// stand-in.
     Baked bakeOf(float tiling, std::uint32_t outputs, bool authored, bool standsIn = false) {
-        SceneIdentities identities;
+        Rtx::SceneIdentities identities;
         Device& device = getDevice();
         const TexturePasses passes(device);
         TextureArrival rooms(device);
@@ -69,32 +69,33 @@ struct RtxGroundCompositePassTest : Testing::DeviceTest {
         const GroundCompositePass pass(device, layout);
 
         constexpr std::array<std::uint8_t, 4> red{ 255, 0, 0, 255 };
-        Testing::TestTexture ladder;
-        Testing::paintMipLadder(ladder);
-        std::array<TextureData, 2> textures{ Testing::describeTexel(red, TextureIndex(0)), ladder.mData };
-        textures[1].mSlot = TextureIndex(1);
+        Rtx::Testing::TestTexture ladder;
+        Rtx::Testing::paintMipLadder(ladder);
+        std::array<Rtx::TextureData, 2> textures{ Rtx::Testing::describeTexel(red, Rtx::TextureIndex(0)),
+            ladder.mData };
+        textures[1].mSlot = Rtx::TextureIndex(1);
         if (standsIn) {
-            textures[1].mSource = TextureSource::StandIn;
+            textures[1].mSource = Rtx::TextureSource::StandIn;
         }
 
         constexpr std::array<float, 2> firstMask{ 1.0f, 0.0f };
         constexpr std::array<float, 2> secondMask{ 0.0f, 1.0f };
 
-        SceneDesc scene(identities);
+        Rtx::SceneDesc scene(identities);
         scene.textures().add(VFS::Path::NormalizedView("red.dds"));
         scene.textures().add(VFS::Path::NormalizedView("ladder.dds"));
-        std::array layers{ Testing::layerOf(TextureIndex(0), scene.materials().addMask(firstMask), 2, 1),
-            Testing::layerOf(
-                TextureIndex(1), scene.materials().addMask(secondMask), 2, 1, osg::Vec4f(tiling, tiling, 0.0f, 0.0f)
+        std::array layers{ Rtx::Testing::layerOf(Rtx::TextureIndex(0), scene.materials().addMask(firstMask), 2, 1),
+            Rtx::Testing::layerOf(
+                Rtx::TextureIndex(1), scene.materials().addMask(secondMask), 2, 1, glm::vec4(tiling, tiling, 0.0f, 0.0f)
             ) };
         if (authored) {
-            layers[1].mFlags = Shaders::LAYER_AUTHORED;
+            layers[1].mFlags = Rtx::Shaders::LAYER_AUTHORED;
         }
-        Material chunk;
-        chunk.mKind = MaterialKind::Terrain;
-        chunk.mFlatten = GroundFlattening::Every;
+        Rtx::Material chunk;
+        chunk.mKind = Rtx::MaterialKind::Terrain;
+        chunk.mFlatten = Rtx::GroundFlattening::Every;
         chunk.mLayers = scene.materials().addLayers(layers);
-        const MaterialIndex material = scene.addMaterial(chunk);
+        const Rtx::MaterialIndex material = scene.addMaterial(chunk);
 
         Batch setup(getPool());
         const auto canvasFor = [&](std::uint32_t output, bool isGloss) -> std::optional<Image> {
@@ -111,23 +112,23 @@ struct RtxGroundCompositePassTest : Testing::DeviceTest {
         array.execute(
             TextureArray::Executing{
                 .mBatch = setup, .mPasses = passes, .mArrival = rooms, .mArena = device.getContent() },
-            stander.operationsFor(arena, SceneSlot::world(), textures)
+            stander.operationsFor(arena, Rtx::SceneSlot::world(), textures)
         );
-        stander.handedOver(DeviceEpoch{ .mValue = device.getTimeline().getNext() });
+        stander.handedOver(Rtx::DeviceEpoch{ .mValue = device.getTimeline().getNext() });
         // A layer described as the stand-in draws it, as every slot that stands nothing does.
-        for (const TextureData& texture : textures) {
+        for (const Rtx::TextureData& texture : textures) {
             array.reserve(std::size_t{ texture.mSlot.at() } + 1);
         }
         Uploads uploads(setup);
         array.sync(FrameSlot{}, uploads);
         uploads.order();
-        std::vector<MeshIndex> everyMesh;
+        std::vector<Rtx::MeshIndex> everyMesh;
         const SceneBuffers buffers(
-            device, setup, scene, everyRowInto(scene.meshes().getRows().size(), everyMesh), {}, 1,
-            SceneRoom{ .mPlacements = 1 }
+            device, setup, scene, Common::everyRowInto(scene.meshes().getRows().size(), everyMesh), {}, 1,
+            Rtx::SceneRoom{ .mPlacements = 1 }
         );
 
-        Shaders::GpuTables tables{};
+        Rtx::Shaders::GpuTables tables{};
         buffers.describeTables(FrameSlot{}, tables);
         pass.record(
             setup.getCommands(), array.getSet(FrameSlot{}), albedo.has_value() ? &*albedo : nullptr,
@@ -136,7 +137,7 @@ struct RtxGroundCompositePassTest : Testing::DeviceTest {
                 .mMaterials = tables.mMaterials,
                 .mLayers = tables.mLayers,
                 .mMasks = tables.mMasks,
-                .mMaterial = materialRecordOf(material).at(),
+                .mMaterial = Rtx::materialRecordOf(material).at(),
                 .mOutputs = outputs,
                 .mTexels = array.getTexelsAddress(FrameSlot{}),
             }
@@ -161,7 +162,7 @@ struct RtxGroundCompositePassTest : Testing::DeviceTest {
         const float second = std::clamp(u * 2.0f - 0.5f, 0.0f, 1.0f);
         const float ladder = second * static_cast<float>(grey) / 255.0f;
         const float linear = channel == 0 ? (1.0f - second) + ladder : ladder;
-        return static_cast<std::int32_t>(std::lround(toEncoded(linear) * 255.0f));
+        return static_cast<std::int32_t>(std::lround(Rtx::toEncoded(linear) * 255.0f));
     }
 
     /// The byte the gloss owes texel `x` of a row, in `channel`, with the ladder read at
@@ -251,4 +252,4 @@ TEST_F(RtxGroundCompositePassTest, theCompositeAndItsGlossAreTheStackSummedAtThe
     EXPECT_EQ(std::int32_t{ glossOnce[511 * 4 + 2] }, 0) << "the gloss's blue holds nothing";
 }
 } // namespace
-} // namespace Rtx
+} // namespace RtxVulkan

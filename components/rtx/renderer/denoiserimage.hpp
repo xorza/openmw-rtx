@@ -6,7 +6,7 @@
 #include <string_view>
 #include <utility>
 
-#include <components/rtx/options/namedenum.hpp>
+#include <components/common/language/namedenum.hpp>
 
 namespace Rtx {
 /// What the denoiser leaves of a frame, each stage's answer as the frame ends: what a run's

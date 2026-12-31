@@ -10,8 +10,8 @@
 #include <stack>
 #include <stdexcept>
 
+#include <components/common/text/lower.hpp>
 #include <components/esm/refid.hpp>
-#include <components/misc/strings/lower.hpp>
 
 #include "context.hpp"
 #include "discardparser.hpp"
@@ -195,8 +195,8 @@ std::int32_t ExprParser::parseArguments(const std::string& arguments, Scanner& s
 bool ExprParser::handleMemberAccess(const std::string& name) {
     mMemberOp = false;
 
-    std::string name2 = Misc::StringUtils::lowerCase(name);
-    auto id = ESM::RefId::stringRefId(Misc::StringUtils::lowerCase(mExplicit));
+    std::string name2 = Common::lowerCase(name);
+    auto id = ESM::RefId::stringRefId(Common::lowerCase(mExplicit));
 
     std::pair<char, bool> type = getContext().getMemberType(name2, id);
 
@@ -278,7 +278,7 @@ bool ExprParser::parseName(const std::string& name, const TokenLoc& loc, Scanner
     if (mNextOperand) {
         start();
 
-        std::string name2 = Misc::StringUtils::lowerCase(name);
+        std::string name2 = Common::lowerCase(name);
 
         char type = mLocals.getType(name2);
 
@@ -335,7 +335,7 @@ bool ExprParser::parseKeyword(std::int32_t keyword, const TokenLoc& loc, Scanner
             if (name.size() >= 2 && name[0] == '"' && name[name.size() - 1] == '"') {
                 name = name.substr(1, name.size() - 2);
             }
-            if (isInstruction || mLocals.getType(Misc::StringUtils::lowerCase(name)) != ' ') {
+            if (isInstruction || mLocals.getType(Common::lowerCase(name)) != ' ') {
                 // pretend this is not a keyword
                 return parseName(name, loc, scanner);
             }

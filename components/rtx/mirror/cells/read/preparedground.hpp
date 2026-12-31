@@ -5,15 +5,15 @@
 #include <span>
 #include <vector>
 
-#include <osg/BoundingBox>
+#include <glm/vec2.hpp>
+#include <glm/vec3.hpp>
 #include <osg/Image>
-#include <osg/Vec2f>
-#include <osg/Vec3f>
 #include <osg/ref_ptr>
 
-#include <components/rtx/containers/runs.hpp>
-#include <components/rtx/containers/scratch.hpp>
-#include <components/rtx/image/alpharange.hpp>
+#include <components/common/containers/runs.hpp>
+#include <components/common/containers/scratch.hpp>
+#include <components/common/math/aabb.hpp>
+#include <components/pixels/alpharange.hpp>
 #include <components/rtx/scene/material.hpp>
 #include <components/rtx/scene/mesh.hpp>
 #include <components/rtx/scene/packedstreams.hpp>
@@ -43,7 +43,7 @@ struct PreparedLayer {
 
     /// Where that normal map's alpha is a height — an `_nh` the storage found, and `carriesHeight` —
     /// the heights it spans (`alphaRange`), and nothing where it is no height.
-    std::optional<AlphaRange> mRelief{};
+    std::optional<Pixels::AlphaRange> mRelief{};
 
     /// Whether the storage swapped `_diffusespec` in for the diffuse. What its alpha means is
     /// the layout's to say, and the placer is what knows the layout.
@@ -66,10 +66,10 @@ struct PreparedGround {
     bool mStands = false;
 
     /// The cell's centre in world units, which the positions are relative to.
-    osg::Vec3f mOrigin;
+    glm::vec3 mOrigin;
 
     /// Packed as the scene takes them (`PackedMesh`), on the reader's thread.
-    std::vector<osg::Vec3f> mPositions;
+    std::vector<glm::vec3> mPositions;
     std::vector<std::uint32_t> mNormals;
 
     /// The land's own per-vertex colour, in linear light — `VCLR`, painted over two thirds of
@@ -78,10 +78,10 @@ struct PreparedGround {
 
     /// The reader's own, shared by every cell of one shape: a grid's corners and its
     /// triangulation are the same for every cell.
-    std::span<const osg::Vec2f> mTexCoords;
+    std::span<const glm::vec2> mTexCoords;
     std::span<const std::uint32_t> mIndices;
 
-    osg::BoundingBoxf mBounds;
+    Common::Aabb<float> mBounds;
     UvDensity mUvDensity{};
     MeshKey mKey;
 
@@ -95,7 +95,7 @@ struct PreparedGround {
 
     /// Makes room for the next cell, keeping what the buffers grew.
     void reuse() {
-        reuseKeeping(
+        Common::reuseKeeping(
             *this, &PreparedGround::mPositions, &PreparedGround::mNormals, &PreparedGround::mColours,
             &PreparedGround::mLayers, &PreparedGround::mWeights
         );

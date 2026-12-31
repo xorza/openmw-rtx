@@ -10,7 +10,16 @@ openmw_add_library(
     openmw-testing
     OBJECTS
     DEPENDS
+        openmw-common-language
+        openmw-common-text
         openmw-components
+        openmw-measures
+        openmw-platform
+        openmw-crashcatcher
+        openmw-vfs
+    PRIVATE_DEPENDS
+        openmw-common-bytes
+        openmw-fallback
     LINKS
         GTest::gmock
         GTest::gtest

@@ -20,7 +20,7 @@
 #include <components/esm3/loadbody.hpp>
 #include <components/esm3/loadcell.hpp>
 #include <components/esm3/loadligh.hpp>
-#include <components/misc/resourcehelpers.hpp>
+#include <components/resource/resourcehelpers.hpp>
 #include <components/resource/resourcesystem.hpp>
 #include <components/resource/scenemanager.hpp>
 #include <components/sceneutil/attach.hpp>
@@ -132,7 +132,7 @@ VFS::Path::Normalized ActorAnimation::getShieldMesh(const MWWorld::ConstPtr& shi
                     return VFS::Path::Normalized();
                 }
                 if (!bodypart->mModel.getNormalized().empty()) {
-                    return Misc::ResourceHelpers::correctMeshPath(bodypart->mModel.getNormalized());
+                    return Resource::correctMeshPath(bodypart->mModel.getNormalized());
                 }
             }
         }

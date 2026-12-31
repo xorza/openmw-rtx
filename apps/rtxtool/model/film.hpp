@@ -9,8 +9,8 @@
 #include <string_view>
 #include <vector>
 
-#include <components/misc/worldposition.hpp>
-#include <components/rtx/world/weather.hpp>
+#include <components/measures/worldposition.hpp>
+#include <components/sky/weather.hpp>
 
 #include "benchrun.hpp"
 #include "camerapath.hpp"
@@ -28,13 +28,13 @@ struct FilmKey {
 
     const CellAddress& getCell() const { return mPlace.mStand.mCell; }
 
-    const Misc::WorldPosition& getEye() const { return *mPlace.mStand.mEye; }
+    const Measures::WorldPosition& getEye() const { return *mPlace.mStand.mEye; }
 
-    const Misc::WorldPosition& getLook() const { return *mPlace.mStand.mLook; }
+    const Measures::WorldPosition& getLook() const { return *mPlace.mStand.mLook; }
 
     float getHour() const { return *mPlace.mSky.mHour; }
 
-    Rtx::Weather getWeather() const { return *mPlace.mSky.mWeather; }
+    Sky::Weather getWeather() const { return *mPlace.mSky.mWeather; }
 
     /// How long the flight to this key takes, in place of the length its changes derive.
     std::optional<float> mSeconds{};
@@ -119,7 +119,7 @@ struct FilmPacing {
     /// The weathers the sky turns through over the whole film, round and round, where the
     /// weathers the keys name are left alone and set no segment's length; or none for the keys'
     /// weathers.
-    std::vector<Rtx::Weather> mTurn;
+    std::vector<Sky::Weather> mTurn;
 
     /// How long each weather of `mTurn` stands before the crossing into the next.
     float mWeatherHold = 4.0f;

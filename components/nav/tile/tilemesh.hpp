@@ -5,7 +5,7 @@
 #include <optional>
 #include <span>
 
-#include <components/misc/bytebuffer.hpp>
+#include <components/common/bytes/bytebuffer.hpp>
 
 namespace Nav {
 /// The polygons of one tile: `x` and `y` from the tile's own corner, heights the world's.
@@ -45,7 +45,7 @@ public:
     explicit TileMesh(const TileMeshView& view);
 
     /// The tile `bytes` hold, or nothing where a count or an index in them does not fit the rest.
-    static std::optional<TileMesh> parse(Misc::ByteBuffer bytes);
+    static std::optional<TileMesh> parse(ByteBuffer bytes);
 
     /// Whether there is nothing to walk on: an answer, which is kept as any other.
     bool isEmpty() const { return getPolygonCount() == 0; }
@@ -61,8 +61,8 @@ public:
 private:
     struct Unchecked {};
 
-    TileMesh(Unchecked, Misc::ByteBuffer bytes);
+    TileMesh(Unchecked, ByteBuffer bytes);
 
-    Misc::ByteBuffer mBytes;
+    ByteBuffer mBytes;
 };
 } // namespace Nav

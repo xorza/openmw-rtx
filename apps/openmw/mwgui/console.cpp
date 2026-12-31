@@ -22,6 +22,7 @@
 #include <apps/openmw/mwscript/interpretercontext.hpp>
 #include <apps/openmw/mwworld/class.hpp>
 #include <apps/openmw/mwworld/esmstore.hpp>
+#include <components/common/text/utf8stream.hpp>
 #include <components/compiler/exception.hpp>
 #include <components/compiler/extensions0.hpp>
 #include <components/compiler/lineparser.hpp>
@@ -30,7 +31,6 @@
 #include <components/esm/defs.hpp>
 #include <components/files/conversion.hpp>
 #include <components/interpreter/interpreter.hpp>
-#include <components/misc/utf8stream.hpp>
 #include <components/settings/values.hpp>
 
 #include "textcolours.hpp"
@@ -636,7 +636,7 @@ std::string Console::complete(std::string input, std::vector<std::string>& match
 
         /* Is the beginning of the string different from the input string? If yes skip it. */
         for (std::string::iterator iter = tmp.begin(), iter2 = name.begin(); iter < tmp.end(); ++iter, ++iter2) {
-            if (Misc::StringUtils::toLower(*iter) != Misc::StringUtils::toLower(*iter2)) {
+            if (Common::toLower(*iter) != Common::toLower(*iter2)) {
                 stringDifferent = true;
                 break;
             }
@@ -676,7 +676,7 @@ std::string Console::complete(std::string input, std::vector<std::string>& match
     for (auto iter = matches.front().begin() + static_cast<std::ptrdiff_t>(tmp.length()); iter < matches.front().end();
         ++iter, ++i) {
         for (std::string& match : matches) {
-            if (Misc::StringUtils::toLower(match[i]) != Misc::StringUtils::toLower(*iter)) {
+            if (Common::toLower(match[i]) != Common::toLower(*iter)) {
                 /* Append the longest match to the end of the output string*/
                 output.append(matches.front().substr(0, i));
                 return output;

@@ -13,13 +13,13 @@
 #include "traceinputs.hpp"
 #include "tracekernels.hpp"
 
-namespace Rtx {
+namespace RtxVulkan {
 void recordSpriteShelter(const VkCommandBuffer commands, const SpriteLaunch& sprites) {
     if (sprites.mCount == 0) {
         return;
     }
 
-    const GpuZone timed(sprites.mTimer, commands, FrameZone::Shelter);
+    const GpuZone timed(sprites.mTimer, commands, Rtx::FrameZone::Shelter);
 
     // One invocation a sprite, over the bin's own copy of the list.
     const TracePipeline<NoConstants>& shelter = sprites.mKernels.launch(Launch::SpriteShelter);
@@ -35,7 +35,7 @@ void recordSpriteEmitters(const VkCommandBuffer commands, const SpriteLaunch& em
         return;
     }
 
-    const GpuZone timed(emitters.mTimer, commands, FrameZone::Emitters);
+    const GpuZone timed(emitters.mTimer, commands, Rtx::FrameZone::Emitters);
 
     const TracePipeline<NoConstants>& launch = emitters.mKernels.launch(Launch::SpriteEmitters);
     bind(commands, launch);
@@ -52,21 +52,22 @@ void recordSpriteComposite(const VkCommandBuffer commands, const PuffComposite& 
 
     // Its own zone and not the bin's `sprites`, so a report says what the march at the shown
     // extent costs apart from what binning the sprites over the traced one does.
-    const GpuZone timed(what.mTimer, commands, FrameZone::Puffs);
+    const GpuZone timed(what.mTimer, commands, Rtx::FrameZone::Puffs);
 
-    const TracePipeline<Shaders::PuffConstants>& composite = what.mKernels.spriteComposite();
+    const TracePipeline<Rtx::Shaders::PuffConstants>& composite = what.mKernels.spriteComposite();
     bind(commands, composite);
     what.mInputs.pushComposite(commands, what.mTrace, what.mShown);
     composite.push(
         commands,
-        Shaders::PuffConstants{ .mShown = Shaders::Eyes{
-                                    .mWorld = Shaders::cameraOnGrid(what.mEyes.mWorld, extent.width, extent.height),
-                                    .mArms = Shaders::cameraOnGrid(what.mEyes.mArms, extent.width, extent.height),
-                                } }
+        Rtx::Shaders::PuffConstants{
+            .mShown = Rtx::Shaders::Eyes{
+                .mWorld = Rtx::Shaders::cameraOnGrid(what.mEyes.mWorld, extent.width, extent.height),
+                .mArms = Rtx::Shaders::cameraOnGrid(what.mEyes.mArms, extent.width, extent.height),
+            } }
     );
 
     // One invocation a traced pixel, which composites the shown pixels over it —
     // `spritecomposite.rgen` says why.
     composite.traceRays(commands, what.mEyes.mWorld.mWidth, what.mEyes.mWorld.mHeight);
 }
-} // namespace Rtx
+} // namespace RtxVulkan

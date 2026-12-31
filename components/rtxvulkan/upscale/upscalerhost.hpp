@@ -7,27 +7,30 @@
 #include <vulkan/vulkan_core.h>
 
 #include <components/dlss/dlss.hpp>
-#include <components/rtx/options/upscale.hpp>
+#include <components/upscaling/upscaling.hpp>
 
 #include "dlssapplication.hpp"
 #include "dlssupscaler.hpp"
 
 namespace Rtx {
-struct DriverProfile;
 struct HostFolders;
+} // namespace Rtx
+
+namespace RtxVulkan {
+struct DriverProfile;
 
 /// **What the run's upscaler needs of the instance and of the device before either is made**, since an extension
 /// can be enabled of neither after. Made ahead of the instance and outliving the device: NGX keeps the pointers it
 /// is handed. A run that chose another upscaler asks for nothing, and no folder is made for it.
 class UpscalerHost {
 public:
-    UpscalerHost(UpscalerChoice choice, const HostFolders& folders);
+    UpscalerHost(Upscaling::UpscalerChoice choice, const Rtx::HostFolders& folders);
 
     UpscalerHost(const UpscalerHost&) = delete;
     UpscalerHost& operator=(const UpscalerHost&) = delete;
     ~UpscalerHost() = default;
 
-    UpscalerChoice getChoice() const { return mChoice; }
+    Upscaling::UpscalerChoice getChoice() const { return mChoice; }
 
     /// The instance's extensions the upscaler's runtime needs: each is enabled where the loader offers it.
     std::vector<std::string> instanceExtensions() const;
@@ -46,7 +49,7 @@ public:
     const Dlss::Application& getDlss() const;
 
 private:
-    UpscalerChoice mChoice;
+    Upscaling::UpscalerChoice mChoice;
 
     /// Where DLSS's files are among the host's folders: the runtime folder the launcher downloads the feature
     /// library into, and the game's own.
@@ -54,4 +57,4 @@ private:
 
     std::optional<Dlss::Application> mDlss;
 };
-} // namespace Rtx
+} // namespace RtxVulkan

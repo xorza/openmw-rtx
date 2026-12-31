@@ -4,7 +4,7 @@
 
 #include <BulletCollision/CollisionDispatch/btCollisionObject.h>
 
-#include <components/misc/convert.hpp>
+#include <components/convert/convert.hpp>
 
 #include "ptrholder.hpp"
 
@@ -26,8 +26,8 @@ btScalar ContactTestResultCallback::addSingleResult(
     if (holder) {
         mResult.emplace_back(
             ContactPoint{ .mObject = holder->getPtr(),
-                .mPoint = Misc::Convert::toOsg(cp.m_positionWorldOnB),
-                .mNormal = Misc::Convert::toOsg(cp.m_normalWorldOnB) }
+                .mPoint = Convert::toOsg(cp.m_positionWorldOnB),
+                .mNormal = Convert::toOsg(cp.m_normalWorldOnB) }
         );
     }
     return 0.f;

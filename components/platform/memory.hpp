@@ -3,7 +3,7 @@
 #include <cstdint>
 #include <optional>
 
-#include <components/misc/result.hpp>
+#include <components/common/language/result.hpp>
 
 /// What the system has of memory for this process to take, which each system states by its own call:
 /// one header over `memorylinux.cpp` and `memorywin32.cpp`.

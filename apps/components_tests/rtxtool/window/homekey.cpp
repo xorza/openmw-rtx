@@ -19,10 +19,10 @@
 #include <apps/rtxtool/model/stopdescription.hpp>
 #include <apps/rtxtool/window/homekey.hpp>
 #include <apps/rtxtool/window/keyedge.hpp>
-#include <components/misc/result.hpp>
-#include <components/misc/worldposition.hpp>
-#include <components/rtx/options/frameextents.hpp>
-#include <components/rtx/world/weather.hpp>
+#include <components/common/language/result.hpp>
+#include <components/measures/worldposition.hpp>
+#include <components/rtx/base/frameextents.hpp>
+#include <components/sky/weather.hpp>
 #include <components/testing/util.hpp>
 
 namespace RtxTool {
@@ -33,9 +33,9 @@ constexpr std::array<std::uint8_t, 8> sPixels{ 255, 0, 0, 255, 0, 128, 255, 64 }
 Place noteOf(const std::uint64_t frame) {
     return Place{ .mName = "pier",
         .mStand = { .mCell = CellAddress("-2,-10"),
-            .mEye = Misc::WorldPosition(1, 2, 3),
-            .mLook = Misc::WorldPosition(1, 1002, 3) },
-        .mSky = { .mHour = static_cast<float>(frame), .mDay = 1, .mWeather = Rtx::Weather::Clear } };
+            .mEye = Measures::WorldPosition(1, 2, 3),
+            .mLook = Measures::WorldPosition(1, 1002, 3) },
+        .mSky = { .mHour = static_cast<float>(frame), .mDay = 1, .mWeather = Sky::Weather::Clear } };
 }
 
 /// Frame `frame`, carrying the device's answer for `answered` where it has one, with the

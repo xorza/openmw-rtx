@@ -4,7 +4,7 @@
 #include <components/rtxvulkan/scene/sceneslots.hpp>
 #include <components/testing/death.hpp>
 
-namespace Rtx {
+namespace RtxVulkan {
 namespace {
 /// **A picture's slot still out when the slots are taken apart is named there.** A view that
 /// outlives its renderer holds a scene for nothing, and without this nothing says so. Two
@@ -12,8 +12,8 @@ namespace {
 TEST(RtxSceneSlotsTest, slotsTakenApartWithAPicturesSlotOutDie) {
     {
         SceneSlots slots;
-        const SceneSlot first = slots.add();
-        const SceneSlot second = slots.add();
+        const Rtx::SceneSlot first = slots.add();
+        const Rtx::SceneSlot second = slots.add();
         slots.drop(first);
         slots.drop(second);
     }
@@ -27,4 +27,4 @@ TEST(RtxSceneSlotsTest, slotsTakenApartWithAPicturesSlotOutDie) {
     );
 }
 } // namespace
-} // namespace Rtx
+} // namespace RtxVulkan

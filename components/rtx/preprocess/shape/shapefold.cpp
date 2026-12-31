@@ -6,21 +6,23 @@
 #include <cstdint>
 #include <limits>
 
-#include <osg/BoundingBox>
-#include <osg/Vec3f>
+#include <glm/geometric.hpp>
+#include <glm/vec3.hpp>
 
-#include <components/rtx/containers/pointhash.hpp>
+#include <components/common/math/aabb.hpp>
+
+#include "pointhash.hpp"
 
 namespace Rtx {
 namespace {
-bool before(const osg::Vec3f& a, const osg::Vec3f& b) {
-    if (a.x() != b.x()) {
-        return a.x() < b.x();
+bool before(const glm::vec3& a, const glm::vec3& b) {
+    if (a.x != b.x) {
+        return a.x < b.x;
     }
-    if (a.y() != b.y()) {
-        return a.y() < b.y();
+    if (a.y != b.y) {
+        return a.y < b.y;
     }
-    return a.z() < b.z();
+    return a.z < b.z;
 }
 
 /// How far apart a pocket's two walls stand at most, in the mesh's own units. **The ship's
@@ -62,18 +64,18 @@ constexpr std::uint8_t sWallSamples = 2;
 
 /// The box triangle `t` stands in, grown by `reach` on every side: where a triangle that
 /// covers it within `reach` along its normal has to reach into.
-osg::BoundingBoxf reachOf(
-    std::span<const osg::Vec3f> positions,
+Common::Aabb<float> reachOf(
+    std::span<const glm::vec3> positions,
     std::span<const std::uint32_t> indices,
     std::uint32_t t,
     float reach
 ) {
-    osg::BoundingBoxf box;
+    Common::Aabb<float> box;
     for (std::uint32_t which = 0; which < 3; ++which) {
         box.expandBy(positions[indices[3 * t + which]]);
     }
-    box._min -= osg::Vec3f(reach, reach, reach);
-    box._max += osg::Vec3f(reach, reach, reach);
+    box.mMin -= glm::vec3(reach);
+    box.mMax += glm::vec3(reach);
     return box;
 }
 
@@ -107,8 +109,8 @@ std::size_t ShapeFold::Corners::hash() const {
     return hashPoints(mCorner);
 }
 
-ShapeFold::Corners ShapeFold::canonical(const osg::Vec3f& a, const osg::Vec3f& b, const osg::Vec3f& c) {
-    const osg::Vec3f* corners[3] = { &a, &b, &c };
+ShapeFold::Corners ShapeFold::canonical(const glm::vec3& a, const glm::vec3& b, const glm::vec3& c) {
+    const glm::vec3* corners[3] = { &a, &b, &c };
     std::int32_t least = 0;
     for (std::int32_t i = 1; i < 3; ++i) {
         if (before(*corners[i], *corners[least])) {
@@ -119,19 +121,19 @@ ShapeFold::Corners ShapeFold::canonical(const osg::Vec3f& a, const osg::Vec3f& b
     return Corners{ { *corners[least], *corners[(least + 1) % 3], *corners[(least + 2) % 3] } };
 }
 
-bool ShapeFold::dropPockets(std::span<const osg::Vec3f> positions, std::vector<std::uint32_t>& indices) {
+bool ShapeFold::dropPockets(std::span<const glm::vec3> positions, std::vector<std::uint32_t>& indices) {
     const std::size_t count = indices.size() / 3;
     if (count < 2) {
         return false;
     }
 
     mTree.build(positions, indices);
-    const osg::BoundingBoxf& bounds = mTree.getBounds();
-    if (!bounds.valid()) {
+    const Common::Aabb<float>& bounds = mTree.getBounds();
+    if (bounds.isEmpty()) {
         return false;
     }
 
-    const float diagonal = (bounds._max - bounds._min).length();
+    const float diagonal = glm::length(bounds.size());
     const float reach = std::min(sPocketReach, sPocketShare * diagonal);
     if (!(reach > 0.0f)) {
         return false;
@@ -149,13 +151,13 @@ bool ShapeFold::dropPockets(std::span<const osg::Vec3f> positions, std::vector<s
     mAcrossStarts.assign(count + 1, 0);
     mAcross.clear();
     for (std::uint32_t t = 0; t < count; ++t) {
-        const osg::Vec3f& normal = mTree.getNormal(t);
+        const glm::vec3& normal = mTree.getNormal(t);
 
         // **The centroid first, and the rest only where it opened on a pocket**, since a wall is
         // a triangle whose centroid opens on one and at least one more sample with it — most
         // triangles meet nothing within the reach and cost one ray.
-        const osg::Vec3f centroid = sampleOf(t, sPocketSamples[0]);
-        const PocketTree::Facing wall = normal != osg::Vec3f()
+        const glm::vec3 centroid = sampleOf(t, sPocketSamples[0]);
+        const PocketTree::Facing wall = normal != glm::vec3()
             ? mTree.firstFacing(t, centroid, nearest, reach, sFacing)
             : PocketTree::Facing{ .mDistance = std::numeric_limits<float>::infinity(), .mTriangle = 0 };
         if (wall.mDistance <= reach && mTree.windingAt(centroid + normal * (0.5f * wall.mDistance)) < sInsideOut) {
@@ -163,7 +165,7 @@ bool ShapeFold::dropPockets(std::span<const osg::Vec3f> positions, std::vector<s
             mAcross.push_back(wall.mTriangle);
 
             for (std::size_t sample = 1; sample < sPocketSamples.size(); ++sample) {
-                const osg::Vec3f from = sampleOf(t, sPocketSamples[sample]);
+                const glm::vec3 from = sampleOf(t, sPocketSamples[sample]);
                 const PocketTree::Facing met = mTree.firstFacing(t, from, nearest, reach, sFacing);
                 if (met.mDistance > reach) {
                     continue;
@@ -212,7 +214,7 @@ bool ShapeFold::dropPockets(std::span<const osg::Vec3f> positions, std::vector<s
 }
 
 bool ShapeFold::sheathed(
-    std::span<const osg::Vec3f> positions,
+    std::span<const glm::vec3> positions,
     std::span<const std::uint32_t> indices,
     const std::uint32_t t,
     const float reach
@@ -231,7 +233,7 @@ bool ShapeFold::sheathed(
 }
 
 bool ShapeFold::coveredByWhatStays(
-    std::span<const osg::Vec3f> positions,
+    std::span<const glm::vec3> positions,
     std::span<const std::uint32_t> indices,
     const std::uint32_t t,
     const float reach
@@ -248,7 +250,7 @@ bool ShapeFold::coveredByWhatStays(
     return mCover.covers(positions, indices, t, mCovers, reach);
 }
 
-FoldedShape ShapeFold::fold(std::span<const osg::Vec3f> positions, std::vector<std::uint32_t>& indices) {
+FoldedShape ShapeFold::fold(std::span<const glm::vec3> positions, std::vector<std::uint32_t>& indices) {
     const std::size_t count = indices.size() / 3;
     if (count == 0) {
         return FoldedShape{};

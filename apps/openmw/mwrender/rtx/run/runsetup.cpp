@@ -9,13 +9,14 @@
 #include <optional>
 #include <string>
 
+#include <components/crashcatcher/notes/inputerror.hpp>
 #include <components/rtx/frame/exposurerule.hpp>
 #include <components/rtx/frame/renderprofile.hpp>
 #include <components/rtx/mirror/cells/read/cellgrid.hpp>
-#include <components/rtx/options/upscale.hpp>
 #include <components/rtx/preprocess/passkit/contentpass.hpp>
 #include <components/rtx/renderer/renderer.hpp>
 #include <components/rtx/renderer/rendereroptions.hpp>
+#include <components/upscaling/upscaling.hpp>
 
 #include "rtxbackend.hpp"
 #include "rtxsettings.hpp"
@@ -40,8 +41,8 @@ std::string describe(const RunSetup& setup) {
         "kernels {}, content store {}, video memory {}, resource caches {}, a build that {}validates by default",
         sRtxBackendNames.name(setup.mBackend), setup.mHeadless ? "hidden" : "shown",
         Rtx::sValidationNames.name(validation.mLevel), validation.mWatchSubmits ? " with every submit watched" : "",
-        validation.mBreadcrumbs ? "on" : "off", Rtx::sUpscaleNames.name(run.mProfile.mUpscale),
-        Rtx::sUpscalerNames.name(run.mProfile.mUpscaler),
+        validation.mBreadcrumbs ? "on" : "off", Upscaling::sUpscaleNames.name(run.mProfile.mUpscale),
+        Upscaling::sUpscalerNames.name(run.mProfile.mUpscaler),
         describeIndirectLight(sampling.mIndirect, sampling.mBounceRays), describeReach(mirror.mReach),
         mirror.mDistantStatics ? std::format("on, min size {}", mirror.mMinSize) : std::string("off"),
         mirror.mGroundcoverReach > 0.0f
@@ -104,7 +105,7 @@ RtxBackend askedBackend() {
     if (named == nullptr || *named == '\0') {
         return RtxBackend::Vulkan;
     }
-    return sRtxBackendNames.require(named, "a backend `OPENMW_RTX_BACKEND` names");
+    return Crash::require(sRtxBackendNames, named, "a backend `OPENMW_RTX_BACKEND` names");
 }
 
 RunSetup playedRunSetup(const std::filesystem::path& cachePath) {

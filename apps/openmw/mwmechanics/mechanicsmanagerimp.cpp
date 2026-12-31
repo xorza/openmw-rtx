@@ -31,6 +31,9 @@
 #include <apps/openmw/mwworld/player.hpp>
 #include <apps/openmw/mwworld/ptr.hpp>
 #include <apps/openmw/mwworld/store.hpp>
+#include <components/common/random/rng.hpp>
+#include <components/common/text/lower.hpp>
+#include <components/debug/framestats.hpp>
 #include <components/esm/defs.hpp>
 #include <components/esm/refid.hpp>
 #include <components/esm3/activespells.hpp>
@@ -42,9 +45,6 @@
 #include <components/esm3/loadrace.hpp>
 #include <components/esm3/refnum.hpp>
 #include <components/esm3/stolenitems.hpp>
-#include <components/misc/framestats.hpp>
-#include <components/misc/rng.hpp>
-#include <components/misc/strings/lower.hpp>
 #include <components/sceneutil/positionattitudetransform.hpp>
 #include <components/settings/categories.hpp>
 
@@ -639,7 +639,7 @@ void MechanicsManager::getPersuasionDispositionChange(
     float y = 0;
 
     auto& prng = MWBase::Environment::get().getWorld()->getPrng();
-    std::int32_t roll = Misc::Rng::roll0to99(prng);
+    std::int32_t roll = Common::Rng::roll0to99(prng);
 
     if (type == PT_Admire) {
         target1 = std::max(iPerMinChance, target1);
@@ -874,7 +874,7 @@ std::set<ESM::RefId> makeBoundItemIdCache() {
 
         // All sMagicBound* GMST's should be of type string
         std::string currentGMSTValue = currentSetting.mValue.getString();
-        Misc::StringUtils::lowerCaseInPlace(currentGMSTValue);
+        Common::lowerCaseInPlace(currentGMSTValue);
 
         boundItemIDCache.insert(ESM::RefId::stringRefId(currentGMSTValue));
     }
@@ -1743,7 +1743,7 @@ bool MechanicsManager::awarenessCheck(const MWWorld::Ptr& ptr, const MWWorld::Pt
         return static_cast<float>(observerStats.getAwarenessRoll()) >= target;
     }
     auto& prng = MWBase::Environment::get().getWorld()->getPrng();
-    return static_cast<float>(Misc::Rng::roll0to99(prng)) >= target;
+    return static_cast<float>(Common::Rng::roll0to99(prng)) >= target;
 }
 
 void MechanicsManager::startCombat(
@@ -2034,7 +2034,7 @@ void MechanicsManager::cleanupSummonedCreature(ESM::RefNum creature) {
     mActors.cleanupSummonedCreature(creature);
 }
 
-void MechanicsManager::reportStats(std::uint32_t frameNumber, Misc::FrameStats& stats) const {
+void MechanicsManager::reportStats(std::uint32_t frameNumber, Debug::FrameStats& stats) const {
     stats.setAttribute(frameNumber, "Mechanics Actors", static_cast<double>(mActors.size()));
     stats.setAttribute(frameNumber, "Mechanics Objects", static_cast<double>(mObjects.size()));
 }

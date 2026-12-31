@@ -13,8 +13,8 @@
 #include <osg/Texture2D>
 #include <osg/Texture3D>
 
+#include <components/common/text/algorithm.hpp>
 #include <components/debug/debuglog.hpp>
-#include <components/misc/strings/algorithm.hpp>
 #include <components/resource/imagemanager.hpp>
 #include <components/stereo/multiview.hpp>
 #include <components/vfs/manager.hpp>
@@ -664,7 +664,7 @@ bool Technique::isNext() {
 
 void Technique::parse(std::string&& buffer) {
     mBuffer = std::move(buffer);
-    Misc::StringUtils::replaceAll(mBuffer, "\r\n", "\n");
+    Common::replaceAll(mBuffer, "\r\n", "\n");
     mLexer = std::make_unique<Lexer::Lexer>(mBuffer);
 
     for (auto t = mLexer->next(); !std::holds_alternative<Lexer::Eof>(t); t = mLexer->next()) {
@@ -826,7 +826,7 @@ std::string_view Technique::asLiteral() const {
 FlagsType Technique::parseFlags() {
     auto parseBit = [this](std::string_view term) {
         for (const auto& [identifer, bit] : Constants::TechniqueFlag) {
-            if (Misc::StringUtils::ciEqual(term, identifer)) {
+            if (Common::ciEqual(term, identifer)) {
                 return bit;
             }
         }

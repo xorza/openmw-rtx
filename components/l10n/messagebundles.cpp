@@ -11,8 +11,8 @@
 #include <unicode/errorcode.h>
 #include <yaml-cpp/yaml.h>
 
+#include <components/common/text/messageformatparser.hpp>
 #include <components/debug/debuglog.hpp>
-#include <components/misc/messageformatparser.hpp>
 
 namespace L10n {
 namespace {
@@ -54,7 +54,7 @@ std::optional<icu::MessageFormat> parseMessageFormat(
 }
 
 template <class T>
-using StringMap = std::unordered_map<std::string, T, Misc::StringUtils::StringHash, std::equal_to<>>;
+using StringMap = std::unordered_map<std::string, T, StringHash, std::equal_to<>>;
 
 void loadLocaleYaml(const YAML::Node& data, const icu::Locale& lang, StringMap<icu::MessageFormat>& bundle) {
     const std::string_view localeName = lang.getName();
@@ -91,7 +91,7 @@ void loadGmstYaml(const YAML::Node& data, StringMap<GmstMessageFormat>& gmsts) {
     }
 }
 
-class GmstFormatParser : public Misc::MessageFormatParser {
+class GmstFormatParser : public MessageFormatParser {
     std::array<char, 20> mBuffer{};
     std::string& mOut;
     std::span<const std::string> mVariableNames;

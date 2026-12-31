@@ -3,7 +3,7 @@
 #include <cstdint>
 #include <optional>
 
-#include <osg/Vec3f>
+#include <glm/vec3.hpp>
 #include <vulkan/vulkan_core.h>
 
 #include <components/rtx/frame/spritelistsize.hpp>
@@ -14,11 +14,11 @@
 #include <components/rtxvulkan/device/queue/growablebuffer.hpp>
 #include <components/rtxvulkan/scene/spritesource.hpp>
 
-namespace Rtx::Testing {
+namespace RtxVulkan::Testing {
 class RendererProbe;
 }
 
-namespace Rtx {
+namespace RtxVulkan {
 class Device;
 class GpuTimer;
 class SpriteBinPass;
@@ -30,22 +30,22 @@ class SpriteShadePass;
 /// other.
 struct BinCamera {
     /// Where the eye stands, and the camera whose screen tiles the sprites are binned into.
-    osg::Vec3f mOrigin;
-    Shaders::Camera mCamera;
+    glm::vec3 mOrigin;
+    Rtx::Shaders::Camera mCamera;
 
     /// The classes the camera draws, `VisibilityConstants::mRayMask`.
     std::uint32_t mRayMask = 0;
 
     /// Toward the sun, which the shade lights every sprite by, and nothing where it lights nothing: a
     /// night's frame and a room's, shaded by the sky alone.
-    std::optional<osg::Vec3f> mToSun;
+    std::optional<glm::vec3> mToSun;
 
     /// The four of `asked`, the frame block a caller asked for.
-    static BinCamera of(const Shaders::VisibilityConstants& asked) {
+    static BinCamera of(const Rtx::Shaders::VisibilityConstants& asked) {
         return BinCamera{ .mOrigin = asked.mOrigin,
             .mCamera = asked.mEyes.mWorld,
             .mRayMask = asked.mRayMask,
-            .mToSun = Shaders::lights(asked.mSun) ? std::optional(asked.mSun.mDirection) : std::nullopt };
+            .mToSun = Rtx::Shaders::lights(asked.mSun) ? std::optional(asked.mSun.mDirection) : std::nullopt };
     }
 };
 
@@ -96,7 +96,7 @@ public:
     /// `record`, because the frame block carries the tables' addresses and the shelter launch that zeroes the
     /// sheltered sprites reads the block before the shade reads the sprites.
     /// @return where the tables stand once grown, and what of `source` a puff is drawn and lit as.
-    SpriteTables take(VkCommandBuffer commands, const SpriteSource& source, const Shaders::Camera& camera);
+    SpriteTables take(VkCommandBuffer commands, const SpriteSource& source, const Rtx::Shaders::Camera& camera);
 
     /// Shades the sprites `take` copied against the sun in place, and records the bin of them
     /// into the camera's screen tiles — ahead of the trace that reads the tiles, in the same
@@ -144,6 +144,6 @@ private:
     /// How long `mTileList` is and how much of it a bin may fill. Grown from the report and
     /// never shrunk, so the list settles at its high-water mark like every other table.
     /// `SpriteListSize` says why the two numbers are one object.
-    SpriteListSize mListSize;
+    Rtx::SpriteListSize mListSize;
 };
-} // namespace Rtx
+} // namespace RtxVulkan

@@ -4,9 +4,10 @@
 
 #include <components/rtx/frame/reconstruction.hpp>
 #include <components/rtx/frame/renderprofile.hpp>
-#include <components/rtx/renderer/guirenderer.hpp>
+#include <components/rtx/frame/upscaledframe.hpp>
+#include <components/rtx/gui/guirenderer.hpp>
+#include <components/rtx/gui/guislot.hpp>
 #include <components/rtx/renderer/renderer.hpp>
-#include <components/rtx/scene/slot.hpp>
 #include <components/rtx/shaders/visibility.h>
 #include <components/rtxvulkan/device/diagnostics/faultreport.hpp>
 #include <components/rtxvulkan/device/diagnostics/gputimer.hpp>
@@ -15,7 +16,7 @@
 #include <components/rtxvulkan/device/memory/imagearena.hpp>
 #include <components/rtxvulkan/trace/tracechain.hpp>
 
-namespace Rtx {
+namespace RtxVulkan {
 class Device;
 class DeviceScene;
 class DisplayChain;
@@ -38,7 +39,7 @@ public:
     /// One picture to trace.
     struct Picture {
         /// The texture the picture is copied into, which `holds` the camera's extent.
-        GuiSlot mTexture;
+        Rtx::GuiSlot mTexture;
 
         /// The scene it is of, at the copy its last placement wrote.
         DeviceScene& mScene;
@@ -46,21 +47,21 @@ public:
         /// Whether that is the world, the one scene that can have a wake in it.
         bool mOfWorld = false;
 
-        const Shaders::VisibilityConstants& mCamera;
-        const GuiTraceOptions& mOptions;
-        const RenderProfile& mProfile;
+        const Rtx::Shaders::VisibilityConstants& mCamera;
+        const Rtx::GuiTraceOptions& mOptions;
+        const Rtx::RenderProfile& mProfile;
     };
 
     /// @param passes what the chain traces with, which outlives it.
     /// @param radiance the run's, as the frame's chain has it.
-    PictureTracer(const Device& device, const TracePasses& passes, RadianceWidth radiance);
+    PictureTracer(const Device& device, const TracePasses& passes, Rtx::RadianceWidth radiance);
 
     /// The shape of the pictures' chain at `room`: every picture is traced with its past lost and filtered by
     /// the renderer.
     ///
     /// @param masks whether the trace writes the upscaler's masks (`TracePasses::mMasks`), which a
     ///        picture's composite writes as the frame's does.
-    static ChainShape shapeAt(VkExtent2D room, RadianceWidth radiance, UpscaleMasks masks);
+    static ChainShape shapeAt(VkExtent2D room, Rtx::RadianceWidth radiance, Rtx::UpscaleMasks masks);
 
     /// What the chain of `shape` and the byte image take, which `resize` makes them at.
     static VkDeviceSize bytesAt(const Device& device, const ChainShape& shape);
@@ -100,8 +101,8 @@ private:
     TraceChain mChain;
 
     /// What the chain is shaped by beside its room: the run's width, and the masks its kernels write.
-    RadianceWidth mRadiance;
-    UpscaleMasks mMasks;
+    Rtx::RadianceWidth mRadiance;
+    Rtx::UpscaleMasks mMasks;
 
     /// The picture as bytes, which is what the texture is copied out of. Empty until room is
     /// reserved, and made with the chain.
@@ -120,4 +121,4 @@ private:
     GpuTimer mZones;
     std::uint64_t mPictures = 0;
 };
-} // namespace Rtx
+} // namespace RtxVulkan

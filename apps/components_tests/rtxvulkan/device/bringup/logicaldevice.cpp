@@ -5,13 +5,13 @@
 #include <vulkan/vulkan_core.h>
 
 #include <apps/components_tests/rtxvulkan/support/device/harness.hpp>
-#include <components/rtx/common/error.hpp>
+#include <components/rtx/base/error.hpp>
 #include <components/rtxvulkan/device/bringup/logicaldevice.hpp>
 #include <components/rtxvulkan/device/bringup/lossreporter.hpp>
 #include <components/rtxvulkan/device/bringup/physicaldevice.hpp>
 #include <components/testing/death.hpp>
 
-namespace Rtx {
+namespace RtxVulkan {
 namespace {
 /// A logical device alone, with nothing made on it, as `Device`'s first part stands while the rest are made.
 struct RtxLogicalDeviceTest : Testing::DeviceTest {
@@ -56,7 +56,7 @@ TEST_F(RtxLogicalDeviceTest, aFailureThatLostNothingIsThrownWithoutTheReport) {
     try {
         checkVk(mLogical, VK_ERROR_OUT_OF_HOST_MEMORY, "vkTest");
         FAIL() << "a failure passed for a success";
-    } catch (const DeviceError& raised) {
+    } catch (const Rtx::DeviceError& raised) {
         EXPECT_EQ(std::string(raised.what()), "vkTest failed: VK_ERROR_OUT_OF_HOST_MEMORY (-1)");
     }
 }
@@ -72,7 +72,7 @@ TEST_F(RtxLogicalDeviceTest, twoReportersOfOneDeviceAreAContractBroken) {
 /// An entry point no driver has is a driver that advertises what it does not dispatch.
 TEST_F(RtxLogicalDeviceTest, anEntryPointTheDriverDoesNotDispatchIsUnsupported) {
     EXPECT_NE(mLogical.load<PFN_vkDeviceWaitIdle>("vkDeviceWaitIdle"), nullptr);
-    EXPECT_THROW(mLogical.load<PFN_vkDeviceWaitIdle>("vkNobodyHasThisOMW"), Unsupported);
+    EXPECT_THROW(mLogical.load<PFN_vkDeviceWaitIdle>("vkNobodyHasThisOMW"), Rtx::Unsupported);
 }
 } // namespace
-} // namespace Rtx
+} // namespace RtxVulkan

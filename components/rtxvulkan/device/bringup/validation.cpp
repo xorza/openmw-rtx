@@ -14,7 +14,7 @@
 #include <components/crashcatcher/crash.hpp>
 #include <components/debug/debuglog.hpp>
 
-namespace Rtx {
+namespace RtxVulkan {
 namespace {
 VKAPI_ATTR VkBool32 VKAPI_CALL onMessage(
     VkDebugUtilsMessageSeverityFlagBitsEXT severity,
@@ -147,4 +147,4 @@ VkDebugUtilsMessengerCreateInfoEXT makeMessengerCreateInfo(ValidationLog& log) {
         .pUserData = &log,
     };
 }
-} // namespace Rtx
+} // namespace RtxVulkan

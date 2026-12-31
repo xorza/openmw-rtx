@@ -29,18 +29,19 @@
 #include <apps/openmw/mwworld/scene.hpp>
 #include <apps/openmw/mwworld/weather.hpp>
 #include <apps/openmw/mwworld/worldmodel.hpp>
-#include <components/debug/debugdraw.hpp>
+#include <components/convert/convert.hpp>
 #include <components/debug/debuglog.hpp>
 #include <components/esm3/loadcell.hpp>
 #include <components/esm3/loadland.hpp>
-#include <components/misc/resourcehelpers.hpp>
 #include <components/nav/mesh/navmesh.hpp>
 #include <components/nav/navigator/navigator.hpp>
 #include <components/nifosg/nifloader.hpp>
 #include <components/resource/imagemanager.hpp>
 #include <components/resource/keyframemanager.hpp>
+#include <components/resource/resourcehelpers.hpp>
 #include <components/resource/resourcesystem.hpp>
 #include <components/sceneutil/cullsafeboundsvisitor.hpp>
+#include <components/sceneutil/debugdraw.hpp>
 #include <components/sceneutil/depth.hpp>
 #include <components/sceneutil/lightmanager.hpp>
 #include <components/sceneutil/material.hpp>
@@ -248,7 +249,7 @@ void RenderingManager::preloadCommonAssets(const MWWorld::WeatherStore& weathers
     workItem->mKeyframes.push_back(Settings::models().mXargonianswimknakf);
 
     const VFS::Manager* vfs = mResourceSystem->getVFS();
-    const auto defaultLandTexture = Misc::ResourceHelpers::correctTexturePath(ESM::Land::sDefaultTexture, *vfs);
+    const auto defaultLandTexture = Resource::correctTexturePath(ESM::Land::sDefaultTexture, *vfs);
     workItem->mTextures.emplace_back(defaultLandTexture);
 
     mWorkQueue->addWorkItem(std::move(workItem));
@@ -333,7 +334,7 @@ const osg::Vec4f& RenderingManager::getSunLightPosition() const {
 }
 
 void RenderingManager::setSunDirection(const osg::Vec3f& direction) {
-    const osg::Vec3f position = Sky::sunDiscPosition(direction);
+    const osg::Vec3f position = Convert::toOsg(Sky::sunDiscPosition(Convert::toGlm(direction)));
 
     // The sun is not always synchronized with the sunlight because reasons
     const osg::Vec3f sunlightPos = Settings::shaders().mMatchSunlightToSun ? position : -direction;
@@ -478,7 +479,7 @@ FrameSources RenderingManager::frameSources() {
         .mSun = *mSunLight,
         .mAmbientBeforeNightEye = mAmbientColor,
         .mFog = *mFog,
-        .mEyePosition = Misc::WorldPosition(mCamera->getPosition()),
+        .mEyePosition = Measures::WorldPosition(Convert::toGlm(mCamera->getPosition())),
         .mPrecipitation = *mPrecipitation,
         .mTerrain = *mTerrain,
         .mObjectStorage = mObjectStorage,
@@ -501,7 +502,7 @@ void RenderingManager::describeFrame() {
 void RenderingManager::standWhole(
     const WorldChange change,
     const MWWorld::CellStore& destination,
-    const Misc::WorldPosition& position
+    const Measures::WorldPosition& position
 ) {
     assert(
         MWBase::Environment::get().getWorld()->isCellExterior() == destination.isExterior()
@@ -552,8 +553,8 @@ void RenderingManager::rotateObject(const MWWorld::Ptr& ptr, const osg::Quat& ro
     ptr.getRefData().getBaseNode()->setAttitude(rot);
 }
 
-void RenderingManager::moveObject(const MWWorld::Ptr& ptr, const Misc::WorldPosition& pos) {
-    ptr.getRefData().getBaseNode()->setPosition(pos.fromOrigin());
+void RenderingManager::moveObject(const MWWorld::Ptr& ptr, const Measures::WorldPosition& pos) {
+    ptr.getRefData().getBaseNode()->setPosition(Convert::toOsg(pos.fromOrigin()));
 }
 
 void RenderingManager::scaleObject(const MWWorld::Ptr& ptr, const osg::Vec3f& scale) {
@@ -984,7 +985,7 @@ void RenderingManager::removeWaterRippleEmitter(const MWWorld::Ptr& ptr) {
     mFrame.getWakes().remove(ptr);
 }
 
-void RenderingManager::emitWaterRipple(const Misc::WorldPosition& pos) {
+void RenderingManager::emitWaterRipple(const Measures::WorldPosition& pos) {
     mFrame.getWakes().strike(pos);
 }
 

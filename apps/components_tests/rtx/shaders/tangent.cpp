@@ -5,9 +5,11 @@
 
 #include <gtest/gtest.h>
 
-#include <osg/Vec3f>
-#include <osg/Vec4f>
+#include <glm/geometric.hpp>
+#include <glm/vec3.hpp>
+#include <glm/vec4.hpp>
 
+#include <components/common/math/math.hpp>
 #include <components/rtx/shaders/gbuffer.h>
 #include <components/rtx/shaders/tangent.h>
 
@@ -24,23 +26,23 @@ TEST(RtxTangentTest, theAxesComeBackExactlyWithTheirHandedness) {
     EXPECT_EQ(static_cast<float>(Shaders::TANGENT_STEPS) * Shaders::TANGENT_STEP, 1.0f);
     EXPECT_EQ(static_cast<float>(Shaders::SURFACE_NORMAL_STEPS) * Shaders::SURFACE_NORMAL_STEP, 1.0f);
 
-    EXPECT_EQ(Shaders::packTangent(osg::Vec3f(1.0f, 0.0f, 0.0f), false), 0x9FFFFFFEu);
-    EXPECT_EQ(Shaders::packTangent(osg::Vec3f(1.0f, 0.0f, 0.0f), true), 0xDFFFFFFEu);
+    EXPECT_EQ(Shaders::packTangent(glm::vec3(1.0f, 0.0f, 0.0f), false), 0x9FFFFFFEu);
+    EXPECT_EQ(Shaders::packTangent(glm::vec3(1.0f, 0.0f, 0.0f), true), 0xDFFFFFFEu);
 
     const std::array axes{
-        osg::Vec3f(1.0f, 0.0f, 0.0f),
-        osg::Vec3f(-1.0f, 0.0f, 0.0f),
-        osg::Vec3f(0.0f, 1.0f, 0.0f),
-        osg::Vec3f(0.0f, -1.0f, 0.0f),
-        osg::Vec3f(0.0f, 0.0f, 1.0f),
-        osg::Vec3f(0.0f, 0.0f, -1.0f),
+        glm::vec3(1.0f, 0.0f, 0.0f),
+        glm::vec3(-1.0f, 0.0f, 0.0f),
+        glm::vec3(0.0f, 1.0f, 0.0f),
+        glm::vec3(0.0f, -1.0f, 0.0f),
+        glm::vec3(0.0f, 0.0f, 1.0f),
+        glm::vec3(0.0f, 0.0f, -1.0f),
     };
-    for (const osg::Vec3f& axis : axes) {
+    for (const glm::vec3& axis : axes) {
         for (const float handedness : { 1.0f, -1.0f }) {
             EXPECT_EQ(
-                Shaders::unpackTangent(Shaders::packTangent(axis, handedness < 0.0f)), osg::Vec4f(axis, handedness)
-            ) << axis.x()
-              << ' ' << axis.y() << ' ' << axis.z() << ' ' << handedness;
+                Shaders::unpackTangent(Shaders::packTangent(axis, handedness < 0.0f)), glm::vec4(axis, handedness)
+            ) << axis.x
+              << ' ' << axis.y << ' ' << axis.z << ' ' << handedness;
         }
     }
 }
@@ -53,14 +55,14 @@ TEST(RtxTangentTest, theAxesComeBackExactlyWithTheirHandedness) {
 TEST(RtxTangentTest, noLengthIsNoTangent) {
     constexpr float infinity = std::numeric_limits<float>::infinity();
     constexpr float largest = std::numeric_limits<float>::max();
-    EXPECT_EQ(Shaders::packTangent(osg::Vec3f(0.0f, 0.0f, 0.0f), false), 0u);
-    EXPECT_EQ(Shaders::packTangent(osg::Vec3f(0.0f, 0.0f, 0.0f), true), 0u);
-    EXPECT_EQ(Shaders::packTangent(osg::Vec3f(std::nanf(""), 0.0f, 0.0f), false), 0u);
-    EXPECT_EQ(Shaders::packTangent(osg::Vec3f(infinity, 0.0f, 0.0f), false), 0u);
-    EXPECT_EQ(Shaders::packTangent(osg::Vec3f(0.0f, -infinity, 1.0f), true), 0u);
-    EXPECT_EQ(Shaders::packTangent(osg::Vec3f(largest, largest, 0.0f), false), 0u);
-    EXPECT_NE(Shaders::packTangent(osg::Vec3f(largest, 0.0f, 0.0f), false), 0u) << "the largest is a number";
-    EXPECT_EQ(Shaders::unpackTangent(0u), osg::Vec4f());
+    EXPECT_EQ(Shaders::packTangent(glm::vec3(0.0f, 0.0f, 0.0f), false), 0u);
+    EXPECT_EQ(Shaders::packTangent(glm::vec3(0.0f, 0.0f, 0.0f), true), 0u);
+    EXPECT_EQ(Shaders::packTangent(glm::vec3(std::nanf(""), 0.0f, 0.0f), false), 0u);
+    EXPECT_EQ(Shaders::packTangent(glm::vec3(infinity, 0.0f, 0.0f), false), 0u);
+    EXPECT_EQ(Shaders::packTangent(glm::vec3(0.0f, -infinity, 1.0f), true), 0u);
+    EXPECT_EQ(Shaders::packTangent(glm::vec3(largest, largest, 0.0f), false), 0u);
+    EXPECT_NE(Shaders::packTangent(glm::vec3(largest, 0.0f, 0.0f), false), 0u) << "the largest is a number";
+    EXPECT_EQ(Shaders::unpackTangent(0u), glm::vec4());
 }
 
 /// Every direction with whole coordinates from minus three to three, above and below the
@@ -82,17 +84,17 @@ TEST(RtxTangentTest, everyDirectionComesBackWithinTheBoundOfTheSteps) {
                     continue;
                 }
 
-                const osg::Vec3f direction(static_cast<float>(x), static_cast<float>(y), static_cast<float>(z));
+                const glm::vec3 direction(static_cast<float>(x), static_cast<float>(y), static_cast<float>(z));
                 for (const float handedness : { 1.0f, -1.0f }) {
                     const bool flipped = handedness < 0.0f;
                     const std::uint32_t packed = Shaders::packTangent(direction, flipped);
-                    const osg::Vec4f unpacked = Shaders::unpackTangent(packed);
+                    const glm::vec4 unpacked = Shaders::unpackTangent(packed);
 
-                    osg::Vec3f unit = direction;
-                    unit.normalize();
-                    EXPECT_LE((osg::Vec3f(unpacked.x(), unpacked.y(), unpacked.z()) - unit).length(), bound)
+                    glm::vec3 unit = direction;
+                    Common::normalizeInPlace(unit);
+                    EXPECT_LE(glm::length(glm::vec3(unpacked.x, unpacked.y, unpacked.z) - unit), bound)
                         << x << ' ' << y << ' ' << z;
-                    EXPECT_EQ(unpacked.w(), handedness) << x << ' ' << y << ' ' << z;
+                    EXPECT_EQ(unpacked.w, handedness) << x << ' ' << y << ' ' << z;
                     EXPECT_EQ(Shaders::packTangent(direction * 2.0f, flipped), packed)
                         << "the length was stored: " << x << ' ' << y << ' ' << z;
                 }
@@ -110,7 +112,7 @@ TEST(RtxTangentTest, aNormalsWordReadsBackToItsDirection) {
     constexpr std::uint32_t last = 2 * Shaders::TANGENT_STEPS;
     const auto check = [](std::uint32_t x, std::uint32_t y) {
         const std::uint32_t word = Shaders::TANGENT_PRESENT | x | (y << Shaders::TANGENT_COORDINATE_BITS);
-        const osg::Vec3f direction = Shaders::unpackNormal(word);
+        const glm::vec3 direction = Shaders::unpackNormal(word);
         const std::uint32_t packed = Shaders::packNormal(direction);
         EXPECT_EQ(Shaders::unpackNormal(packed), direction) << x << ", " << y;
         EXPECT_EQ(Shaders::packNormal(Shaders::unpackNormal(packed)), packed) << x << ", " << y;
@@ -132,20 +134,20 @@ TEST(RtxTangentTest, aNormalsWordReadsBackToItsDirection) {
 /// way the normal points, and the direction read back as a tangent's is; a normal of no
 /// length is the word nought, which reads back as the zeros "the triangle's plane" is.
 TEST(RtxTangentTest, aNormalIsATangentWordWithNoHandedness) {
-    EXPECT_EQ(Shaders::packNormal(osg::Vec3f(1.0f, 0.0f, 0.0f)), 0x9FFFFFFEu);
-    EXPECT_EQ(Shaders::packNormal(osg::Vec3f(0.0f, 0.0f, 1.0f)), 0x9FFFBFFFu);
+    EXPECT_EQ(Shaders::packNormal(glm::vec3(1.0f, 0.0f, 0.0f)), 0x9FFFFFFEu);
+    EXPECT_EQ(Shaders::packNormal(glm::vec3(0.0f, 0.0f, 1.0f)), 0x9FFFBFFFu);
     for (std::int32_t x = -2; x <= 2; ++x) {
         for (std::int32_t z = -2; z <= 2; ++z) {
-            const osg::Vec3f direction(static_cast<float>(x), 1.0f, static_cast<float>(z));
+            const glm::vec3 direction(static_cast<float>(x), 1.0f, static_cast<float>(z));
             const std::uint32_t packed = Shaders::packNormal(direction);
             EXPECT_EQ(packed, Shaders::packTangent(direction, false));
             EXPECT_EQ(packed & Shaders::TANGENT_FLIPPED, 0u);
-            const osg::Vec4f tangent = Shaders::unpackTangent(packed);
-            EXPECT_EQ(Shaders::unpackNormal(packed), osg::Vec3f(tangent.x(), tangent.y(), tangent.z()));
+            const glm::vec4 tangent = Shaders::unpackTangent(packed);
+            EXPECT_EQ(Shaders::unpackNormal(packed), glm::vec3(tangent.x, tangent.y, tangent.z));
         }
     }
-    EXPECT_EQ(Shaders::packNormal(osg::Vec3f()), 0u);
-    EXPECT_EQ(Shaders::unpackNormal(0u), osg::Vec3f());
+    EXPECT_EQ(Shaders::packNormal(glm::vec3()), 0u);
+    EXPECT_EQ(Shaders::unpackNormal(0u), glm::vec3());
 }
 } // namespace
 } // namespace Rtx

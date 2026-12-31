@@ -7,8 +7,8 @@
 #include <MyGUI_IRenderTarget.h>
 #include <MyGUI_ITexture.h>
 
-#include <components/rtx/renderer/guirenderer.hpp>
-#include <components/rtx/scene/slot.hpp>
+#include <components/rtx/gui/guirenderer.hpp>
+#include <components/rtx/gui/guislot.hpp>
 
 namespace osg {
 class Image;

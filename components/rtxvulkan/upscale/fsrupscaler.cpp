@@ -32,8 +32,8 @@
 #include <vector>
 
 #include <components/crashcatcher/crash.hpp>
+#include <components/rtx/frame/upscaledframe.hpp>
 #include <components/rtx/image/texturedata.hpp>
-#include <components/rtx/options/upscale.hpp>
 #include <components/rtx/renderer/framezone.hpp>
 #include <components/rtxvulkan/device/bringup/formats.hpp>
 #include <components/rtxvulkan/device/device.hpp>
@@ -45,8 +45,9 @@
 #include <components/rtxvulkan/pipeline/pipeline.hpp>
 #include <components/rtxvulkan/shaders/shared/fsr.h>
 #include <components/rtxvulkan/shaders/shared/upscaleinputs.h>
+#include <components/upscaling/upscaling.hpp>
 
-namespace Rtx {
+namespace RtxVulkan {
 namespace {
 /// Everything a pass binds, by what it is rather than by where it is: `Targets::pick` says
 /// where, which for the paired histories is the frame's parity.
@@ -389,7 +390,7 @@ ImageDescription imageOf(const VkExtent2D extent, const VkFormat format, const s
 ImageDescription descriptionOf(const SharedDeclared& declared, const VkExtent2D render, const VkExtent2D output) {
     const VkExtent2D extent
         = declared.mGrid == Grid::Render ? render : (declared.mGrid == Grid::Half ? FsrFrame::halfOf(render) : output);
-    return imageOf(extent, declared.mFormat, declared.mChain ? levelsTo1x1(extent.width, extent.height) : 1);
+    return imageOf(extent, declared.mFormat, declared.mChain ? Rtx::levelsTo1x1(extent.width, extent.height) : 1);
 }
 
 /// What every pass may do to an image: `sPassWork` in the general layout, which is where the
@@ -500,7 +501,12 @@ std::size_t FsrUpscaler::getSharedCount() {
     return sSharedCount;
 }
 
-void FsrUpscaler::resize(const Upscale, const VkExtent2D render, const VkExtent2D output, const ArenaRun& shared) {
+void FsrUpscaler::resize(
+    const Upscaling::Upscale,
+    const VkExtent2D render,
+    const VkExtent2D output,
+    const ArenaRun& shared
+) {
     assert(render.width > 0 && render.height > 0 && output.width >= render.width && output.height >= render.height);
     assert(shared.size() == sSharedCount && "the upscaler's shared images were not placed as it declared them");
 
@@ -539,7 +545,7 @@ VkDeviceSize FsrUpscaler::bytesAt(const VkExtent2D render, const VkExtent2D outp
 }
 
 HandedImage FsrUpscaler::record(const VkCommandBuffer commands, const UpscaleInputs& inputs, GpuTimer* timer) {
-    const GpuZone timed(timer, commands, FrameZone::Upscale);
+    const GpuZone timed(timer, commands, Rtx::FrameZone::Upscale);
 
     assert(mTargets != nullptr && "an upscale before a resize");
     assert(inputs.mColour.mLeftAs.mLayout == VK_IMAGE_LAYOUT_GENERAL && "FSR samples the colour where it stands");
@@ -560,7 +566,7 @@ HandedImage FsrUpscaler::record(const VkCommandBuffer commands, const UpscaleInp
 
     const Buffer& blocks = mBlocks;
     const Shaders::UpscaleInputConstants inputConstants{
-        .mEyes = inputs.mEyes, .mNear = sUpscaleNear, .mFrame = inputs.mFrame
+        .mEyes = inputs.mEyes, .mNear = Rtx::sUpscaleNear, .mFrame = inputs.mFrame
     };
     std::array<std::byte, Shaders::FSR_BLOCKS_BYTES> blockBytes{};
     const auto place = [&](const std::uint32_t offset, const auto& block) {
@@ -756,4 +762,4 @@ HandedImage FsrUpscaler::record(const VkCommandBuffer commands, const UpscaleInp
         Groups::covering(output.width, output.height, Shaders::FSR_ACCUMULATE_WIDTH, Shaders::FSR_ACCUMULATE_HEIGHT));
     return HandedImage{ .mImage = targets.shared(Shared::Output), .mLeftAs = Use::sComputeReadWrite };
 }
-} // namespace Rtx
+} // namespace RtxVulkan

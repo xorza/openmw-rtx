@@ -6,12 +6,12 @@
 #include <osg/MatrixTransform>
 #include <osgAnimation/Bone>
 
+#include <components/common/text/algorithm.hpp>
 #include <components/debug/debuglog.hpp>
-#include <components/misc/strings/algorithm.hpp>
 
 namespace SceneUtil {
 bool FindByNameVisitor::checkGroup(osg::Group& group) {
-    if (Misc::StringUtils::ciEqual(group.getName(), mNameToFind)) {
+    if (Common::ciEqual(group.getName(), mNameToFind)) {
         mFoundNode = &group;
         return true;
     }
@@ -20,7 +20,7 @@ bool FindByNameVisitor::checkGroup(osg::Group& group) {
 }
 
 void FindByClassVisitor::apply(osg::Node& node) {
-    if (Misc::StringUtils::ciEqual(node.className(), mNameToFind)) {
+    if (Common::ciEqual(node.className(), mNameToFind)) {
         mFoundNodes.push_back(&node);
     }
 
@@ -124,7 +124,7 @@ void RemoveTriBipVisitor::apply(osg::MatrixTransform& node) {
 }
 
 void RemoveTriBipVisitor::applyImpl(osg::Node& node) {
-    if (Misc::StringUtils::ciStartsWith(node.getName(), "tri bip")) {
+    if (Common::ciStartsWith(node.getName(), "tri bip")) {
         osg::Group* parent = static_cast<osg::Group*>(*(getNodePath().end() - 2));
         // Not safe to remove in apply(), since the visitor is still iterating the child list
         mToRemove.emplace_back(&node, parent);

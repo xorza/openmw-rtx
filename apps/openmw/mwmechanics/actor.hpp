@@ -6,11 +6,11 @@
 #include <apps/openmw/mwbase/environment.hpp>
 #include <apps/openmw/mwbase/world.hpp>
 #include <apps/openmw/mwworld/class.hpp>
-#include <components/misc/timer.hpp>
 
 #include "character.hpp"
 #include "creaturestats.hpp"
 #include "greetingstate.hpp"
+#include "timer.hpp"
 
 namespace MWRender {
 class Animation;
@@ -53,7 +53,7 @@ public:
 
     void setTurningToPlayer(bool turning) { mIsTurningToPlayer = turning; }
 
-    Misc::TimerStatus updateEngageCombatTimer(float duration) {
+    MWMechanics::TimerStatus updateEngageCombatTimer(float duration) {
         return mEngageCombat.update(duration, MWBase::Environment::get().getWorld()->getPrng());
     }
 
@@ -73,8 +73,8 @@ private:
     std::int32_t mGreetingTimer{ 0 };
     float mTargetAngleRadians{ 0.f };
     GreetingState mGreetingState{ GreetingState::None };
-    Misc::DeviatingPeriodicTimer mEngageCombat{ 1.0f, 0.25f,
-        Misc::Rng::deviate(0, 0.25f, MWBase::Environment::get().getWorld()->getPrng()) };
+    MWMechanics::DeviatingPeriodicTimer mEngageCombat{ 1.0f, 0.25f,
+        Common::Rng::deviate(0, 0.25f, MWBase::Environment::get().getWorld()->getPrng()) };
     bool mIsTurningToPlayer{ false };
     bool mInvalid{ false };
     bool mPositionAdjusted;

@@ -12,6 +12,7 @@
 #include <apps/openmw/mwmechanics/creaturestats.hpp>
 #include <apps/openmw/mwmechanics/recharge.hpp>
 #include <apps/openmw/mwmechanics/spellutil.hpp>
+#include <components/convert/convert.hpp>
 #include <components/debug/debuglog.hpp>
 #include <components/esm3/actoridconverter.hpp>
 #include <components/esm3/cellref.hpp>
@@ -73,13 +74,13 @@
 #include <components/esm4/loadterm.hpp> // IWYU pragma: keep: the record whole, which the stores' templates instantiate
 #include <components/esm4/loadtree.hpp> // IWYU pragma: keep: the record whole, which the stores' templates instantiate
 #include <components/esm4/loadweap.hpp> // IWYU pragma: keep: the record whole, which the stores' templates instantiate
-#include <components/misc/tuplehelpers.hpp>
 
 #include "class.hpp"
 #include "containerstore.hpp"
 #include "esmstore.hpp"
 #include "magiceffects.hpp"
 #include "ptr.hpp"
+#include "tuplehelpers.hpp"
 #include "worldmodel.hpp"
 
 namespace {
@@ -258,7 +259,9 @@ void readReferenceCollection(
                         || oldpos.rot[0] != newpos.rot[0] || oldpos.rot[1] != newpos.rot[1]
                         || oldpos.rot[2] != newpos.rot[2])
                     && !ptr.getClass().isActor()) {
-                    MWBase::Environment::get().getWorld()->moveObject(ptr, Misc::WorldPosition(newpos.asVec3()));
+                    MWBase::Environment::get().getWorld()->moveObject(
+                        ptr, Measures::WorldPosition(Convert::toGlm(newpos.asVec3()))
+                    );
                 }
                 if (!iter->mData.isEnabled()) {
                     iter->mData.enable();
@@ -364,7 +367,7 @@ struct CellStoreImp {
     static bool forEachInternal(Visitor& visitor, MWWorld::CellStore& cellStore, bool includeDeleted) {
         bool returnValue = true;
 
-        Misc::tupleForEach(cellStore.mCellStoreImp->mRefLists, [&](auto& store) {
+        MWWorld::tupleForEach(cellStore.mCellStoreImp->mRefLists, [&](auto& store) {
             returnValue = returnValue && forEachImp(visitor, store, cellStore, includeDeleted);
         });
 
@@ -907,7 +910,7 @@ void CellStore::loadRef(const ESM4::Reference& ref) {
 
     ESM::RecNameInts foundType = static_cast<ESM::RecNameInts>(store.find(ref.mBaseObj));
 
-    Misc::tupleForEach(this->mCellStoreImp->mRefLists, [this, &ref, &store, foundType](auto& x) {
+    MWWorld::tupleForEach(this->mCellStoreImp->mRefLists, [this, &ref, &store, foundType](auto& x) {
         recNameSwitcher(x, foundType, [this, &ref, &store](auto& storeIn) { storeIn.load(ref, store, *this); });
     });
 }
@@ -916,7 +919,7 @@ void CellStore::loadRef(const ESM4::ActorCharacter& ref) {
     const MWWorld::ESMStore& store = mStore;
     ESM::RecNameInts foundType = static_cast<ESM::RecNameInts>(store.find(ref.mBaseObj));
 
-    Misc::tupleForEach(this->mCellStoreImp->mRefLists, [this, &ref, &store, foundType](auto& x) {
+    MWWorld::tupleForEach(this->mCellStoreImp->mRefLists, [this, &ref, &store, foundType](auto& x) {
         recNameSwitcher(x, foundType, [this, &ref, &store](auto& storeIn) { storeIn.load(ref, store, *this); });
     });
 }
@@ -931,7 +934,7 @@ void CellStore::loadRef(ESM::CellRef& ref, bool deleted, std::map<ESM::RefNum, E
             // refID was modified, make sure we don't end up with duplicated refs
             auto foundType = static_cast<ESM::RecNameInts>(store.find(it->second));
             if (foundType != 0) {
-                Misc::tupleForEach(this->mCellStoreImp->mRefLists, [&ref, foundType](auto& x) {
+                MWWorld::tupleForEach(this->mCellStoreImp->mRefLists, [&ref, foundType](auto& x) {
                     recNameSwitcher(x, foundType, [&ref](auto& storeIn) { storeIn.remove(ref.mRefNum); });
                 });
             }
@@ -941,7 +944,7 @@ void CellStore::loadRef(ESM::CellRef& ref, bool deleted, std::map<ESM::RefNum, E
     auto foundType = static_cast<ESM::RecNameInts>(store.find(ref.mRefID));
     bool handledType = false;
     if (foundType != 0) {
-        Misc::tupleForEach(
+        MWWorld::tupleForEach(
             this->mCellStoreImp->mRefLists,
             [&ref, &deleted, replaceExisting, &store, foundType, &handledType](auto& x) {
                 recNameSwitcher(x, foundType, [&ref, &deleted, replaceExisting, &store, &handledType](auto& storeIn) {
@@ -996,7 +999,7 @@ void CellStore::readFog(ESM::ESMReader& reader) {
 }
 
 void CellStore::writeReferences(ESM::ESMWriter& writer) const {
-    Misc::tupleForEach(this->mCellStoreImp->mRefLists, [&writer](auto& cellRefList) {
+    MWWorld::tupleForEach(this->mCellStoreImp->mRefLists, [&writer](auto& cellRefList) {
         writeReferenceCollection(writer, cellRefList);
     });
 
@@ -1036,7 +1039,7 @@ void CellStore::readReferences(ESM::ESMReader& reader, GetCellStoreCallback* cal
 
         if (type != 0) {
             bool foundCorrespondingStore = false;
-            Misc::tupleForEach(
+            MWWorld::tupleForEach(
                 this->mCellStoreImp->mRefLists, [&reader, this, &cref, &foundCorrespondingStore, type](auto&& x) {
                     recNameSwitcher(
                         x, static_cast<ESM::RecNameInts>(type),

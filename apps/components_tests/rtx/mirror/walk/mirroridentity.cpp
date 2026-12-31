@@ -2,9 +2,9 @@
 
 #include <gtest/gtest.h>
 
-#include <components/rtx/common/index.hpp>
-#include <components/rtx/common/maproom.hpp>
-#include <components/rtx/containers/steadymap.hpp>
+#include <components/common/containers/maproom.hpp>
+#include <components/common/containers/rowindex.hpp>
+#include <components/common/containers/steadymap.hpp>
 #include <components/rtx/mirror/reading/mirrorpass.hpp>
 #include <components/rtx/mirror/walk/mirroridentity.hpp>
 #include <components/testing/death.hpp>
@@ -159,7 +159,7 @@ TEST_F(RtxKeptTest, anEntryPastTheRoomIsCountedAndNoneBeforeIt) {
     beside.reserve(4);
 
     std::int32_t key = 0;
-    while (!fillsRoom(beside)) {
+    while (!Common::fillsRoom(beside)) {
         beside.try_emplace(key, Entry{});
         mKept.add(key++, Entry{});
     }
@@ -173,7 +173,7 @@ TEST_F(RtxKeptTest, anEntryPastTheRoomIsCountedAndNoneBeforeIt) {
     mKept.add(key++, Entry{});
     EXPECT_EQ(mKept.getPastRoom(), 1u);
 
-    while (!fillsRoom(beside)) {
+    while (!Common::fillsRoom(beside)) {
         beside.try_emplace(key, Entry{});
         mKept.reach(key++);
     }

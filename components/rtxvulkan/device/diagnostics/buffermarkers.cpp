@@ -3,7 +3,7 @@
 #include <array>
 #include <cstring>
 
-namespace Rtx {
+namespace RtxVulkan {
 namespace {
 using Words = std::array<std::uint32_t, 2>;
 }
@@ -35,4 +35,4 @@ BufferMarkers::Passed BufferMarkers::read() const {
     std::memcpy(words.data(), mWords.map(), sizeof(words));
     return Passed{ .mTop = words[0], .mBottom = words[1] };
 }
-} // namespace Rtx
+} // namespace RtxVulkan

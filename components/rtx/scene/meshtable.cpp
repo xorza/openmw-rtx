@@ -6,8 +6,10 @@
 #include <optional>
 #include <string>
 
-#include <osg/Vec2f>
-#include <osg/Vec3f>
+#include <glm/vec2.hpp>
+#include <glm/vec3.hpp>
+
+#include <components/common/math/aabb.hpp>
 
 #include "packedstreams.hpp"
 #include "uvdensity.hpp"
@@ -47,7 +49,7 @@ MeshIndex MeshTable::add(DeformerTable& deformers, const PackedMesh& mesh, Defor
         && mesh.mExtraTexCoords.size() <= sVertexBlock && "a mesh past a block, which its reader was to refuse"
     );
 
-    const std::span<const osg::Vec3f> positions = mesh.mPositions;
+    const std::span<const glm::vec3> positions = mesh.mPositions;
     const std::span<const std::uint32_t> indices = mesh.mIndices;
 
     // The rest of the arrays' contract is the packer's (`PackedStreams::append`), where they were read.
@@ -138,10 +140,10 @@ void MeshTable::writeArrival(const MeshIndex mesh, const PackedMesh& packed, con
             std::ranges::copy(brought, into.begin());
         }
     };
-    fill(into.mPositions, packed.mPositions, osg::Vec3f());
-    fill(into.mTexCoords, packed.mTexCoords, osg::Vec2f());
+    fill(into.mPositions, packed.mPositions, glm::vec3());
+    fill(into.mTexCoords, packed.mTexCoords, glm::vec2());
     fill(into.mNormals, packed.mNormals, 0u);
-    fill(into.mColours, packed.mColours, packColour(osg::Vec3f(1.0f, 1.0f, 1.0f)));
+    fill(into.mColours, packed.mColours, packColour(glm::vec3(1.0f, 1.0f, 1.0f)));
     fill(into.mTangents, packed.mTangents, 0u);
     std::ranges::copy(packed.mExtraTexCoords, into.mExtraTexCoords.begin());
     if (bringsIndices) {
@@ -167,7 +169,7 @@ const MeshDigest& MeshTable::getDigest(const MeshIndex mesh) const {
     return mDigests[mesh];
 }
 
-void MeshTable::notePosed(MeshIndex mesh, const osg::BoundingBoxf& bounds) {
+void MeshTable::notePosed(MeshIndex mesh, const Common::Aabb<float>& bounds) {
     MeshRange& range = rowAt(mesh);
     assert(range.mDeformed.has_value() && "a pose noted of a mesh nothing deforms");
     range.mDeformed->mPosed = true;
@@ -276,7 +278,7 @@ void MeshTable::release(DeformerTable& deformers, const MeshIndex mesh) {
     range.mExtraTexCoords.mCount = 0;
     range.mUnitSets = 0;
     range.mTangents = false;
-    range.mBounds = osg::BoundingBoxf();
+    range.mBounds = Common::Aabb<float>();
     range.mUvDensity = UvDensity{};
 
     // A slot given back names no structure to refit, however it was posed this frame: the

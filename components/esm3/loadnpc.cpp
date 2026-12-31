@@ -4,7 +4,7 @@
 #include <cstddef>
 #include <cstdint>
 
-#include <components/misc/concepts.hpp>
+#include <components/esm/concepts.hpp>
 
 #include "esmreader.hpp"
 #include "esmwriter.hpp"
@@ -84,7 +84,7 @@ void readBaseStats(ESMReader& esm, NAME name, std::map<ESM::RefId, std::uint8_t>
 
 // Found by argument-dependent lookup, which an unnamed namespace would hide.
 // NOLINTBEGIN(misc-use-anonymous-namespace)
-template <Misc::SameAsWithoutCvref<EsmNPDTstruct52> T>
+template <ESM::SameAsWithoutCvref<EsmNPDTstruct52> T>
 static void decompose(T&& v, const auto& f) {
     char padding1 = 0;
     char padding2 = 0;
@@ -92,13 +92,13 @@ static void decompose(T&& v, const auto& f) {
         v.mRank, padding2, v.mGold);
 }
 
-template <Misc::SameAsWithoutCvref<NPDTstruct12> T>
+template <ESM::SameAsWithoutCvref<NPDTstruct12> T>
 static void decompose(T&& v, const auto& f) {
     char padding[] = { 0, 0, 0 };
     f(v.mStruct.mLevel, v.mStruct.mDisposition, v.mStruct.mReputation, v.mStruct.mRank, padding, v.mStruct.mGold);
 }
 
-template <Misc::SameAsWithoutCvref<NPC::NPDTstruct52> T>
+template <ESM::SameAsWithoutCvref<NPC::NPDTstruct52> T>
 static void decompose(T&& v, const auto& f) {
     f(v.mLevel, v.mHealth, v.mMana, v.mFatigue, v.mDisposition, v.mReputation, v.mRank, v.mGold);
 }

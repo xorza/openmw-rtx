@@ -4,7 +4,7 @@
 
 #include <vulkan/vulkan_core.h>
 
-#include <components/misc/result.hpp>
+#include <components/common/language/result.hpp>
 #include <components/rtxvulkan/device/memory/buffer.hpp>
 #include <components/rtxvulkan/device/memory/image.hpp>
 #include <components/rtxvulkan/pipeline/computepipeline.hpp>
@@ -13,7 +13,7 @@
 #include "bc7encodepass.hpp"
 #include "mipchainpass.hpp"
 
-namespace Rtx {
+namespace RtxVulkan {
 class Buffer;
 class Device;
 
@@ -66,4 +66,4 @@ private:
     /// somewhere: a chunk whose two images arrived apart is baked once for each.
     Image mNoTarget;
 };
-} // namespace Rtx
+} // namespace RtxVulkan

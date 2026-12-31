@@ -8,11 +8,11 @@
 
 #include <volk.h>
 
-#include <components/rtx/containers/retiring.hpp>
+#include <components/common/containers/retiring.hpp>
 #include <components/rtxvulkan/device/memory/buffer.hpp>
 #include <components/rtxvulkan/device/memory/devicemakers.hpp>
 
-namespace Rtx {
+namespace RtxVulkan {
 
 /// How much staging a batch takes at a time, sized so a town's tens of megabytes of textures
 /// cost a few blocks rather than hundreds of buffers. An upload larger than a block is given a
@@ -146,4 +146,4 @@ private:
     /// holds never moves.
     std::vector<std::size_t> mLetGo;
 };
-} // namespace Rtx
+} // namespace RtxVulkan

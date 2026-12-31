@@ -8,14 +8,16 @@
 #include <span>
 #include <vector>
 
-#include <osg/BoundingBox>
+#include <glm/ext/matrix_transform.hpp>
+#include <glm/mat4x4.hpp>
+#include <glm/vec2.hpp>
+#include <glm/vec3.hpp>
 #include <osg/Image>
 #include <osg/Math>
-#include <osg/Matrixf>
-#include <osg/Vec2f>
-#include <osg/Vec3f>
 
-#include <components/rtx/common/index.hpp>
+#include <components/common/math/aabb.hpp>
+#include <components/common/math/math.hpp>
+#include <components/rtx/base/index.hpp>
 #include <components/rtx/scene/deformertable.hpp>
 #include <components/rtx/scene/instancerecord.hpp>
 #include <components/rtx/scene/material.hpp>
@@ -63,75 +65,75 @@ inline constexpr std::array<std::uint32_t, 6> sQuadIndices{ 0, 1, 2, 0, 2, 3 };
 
 /// The same quad in the same place, showing the other of its two faces: its corners read
 /// backwards, which is the winding `sQuadIndices` reads them at reversed.
-inline std::array<osg::Vec3f, 4> turned(std::array<osg::Vec3f, 4> quad) {
+inline std::array<glm::vec3, 4> turned(std::array<glm::vec3, 4> quad) {
     std::ranges::reverse(quad);
     return quad;
 }
 
 /// A texture laid once across a quad, in the same corner order.
-inline const std::array<osg::Vec2f, 4> sQuadUv{
-    osg::Vec2f(0.0f, 0.0f),
-    osg::Vec2f(1.0f, 0.0f),
-    osg::Vec2f(1.0f, 1.0f),
-    osg::Vec2f(0.0f, 1.0f),
+inline const std::array<glm::vec2, 4> sQuadUv{
+    glm::vec2(0.0f, 0.0f),
+    glm::vec2(1.0f, 0.0f),
+    glm::vec2(1.0f, 1.0f),
+    glm::vec2(0.0f, 1.0f),
 };
 
 /// The unit square in the xy plane, its first corner at the origin, wound the way
 /// `sQuadIndices` reads it.
-inline const std::array<osg::Vec3f, 4> sUnitQuad{
-    osg::Vec3f(0.0f, 0.0f, 0.0f),
-    osg::Vec3f(1.0f, 0.0f, 0.0f),
-    osg::Vec3f(1.0f, 1.0f, 0.0f),
-    osg::Vec3f(0.0f, 1.0f, 0.0f),
+inline const std::array<glm::vec3, 4> sUnitQuad{
+    glm::vec3(0.0f, 0.0f, 0.0f),
+    glm::vec3(1.0f, 0.0f, 0.0f),
+    glm::vec3(1.0f, 1.0f, 0.0f),
+    glm::vec3(0.0f, 1.0f, 0.0f),
 };
 
 /// The unit right triangle in the xy plane, its right angle at the origin, its second corner
 /// along x and its third along y.
-inline const std::array<osg::Vec3f, 3> sUnitTriangle{
-    osg::Vec3f(0.0f, 0.0f, 0.0f),
-    osg::Vec3f(1.0f, 0.0f, 0.0f),
-    osg::Vec3f(0.0f, 1.0f, 0.0f),
+inline const std::array<glm::vec3, 3> sUnitTriangle{
+    glm::vec3(0.0f, 0.0f, 0.0f),
+    glm::vec3(1.0f, 0.0f, 0.0f),
+    glm::vec3(0.0f, 1.0f, 0.0f),
 };
 
 /// One triangle, wound the way its corners were listed.
 inline constexpr std::array<std::uint32_t, 3> sTriangleIndices{ 0, 1, 2 };
 
 /// A level square of `extent` about the origin at height `z`, facing up.
-inline std::array<osg::Vec3f, 4> sheetAt(float extent, float z) {
+inline std::array<glm::vec3, 4> sheetAt(float extent, float z) {
     return {
-        osg::Vec3f(-extent, -extent, z),
-        osg::Vec3f(extent, -extent, z),
-        osg::Vec3f(extent, extent, z),
-        osg::Vec3f(-extent, extent, z),
+        glm::vec3(-extent, -extent, z),
+        glm::vec3(extent, -extent, z),
+        glm::vec3(extent, extent, z),
+        glm::vec3(-extent, extent, z),
     };
 }
 
 /// A square in the xz plane at y = `away`, `halfExtent` either side of `centre` — its x and its
 /// z. Its face points along -Y, back at an eye standing on the negative side and looking along
 /// +Y, which is where every camera in these tests stands.
-inline std::array<osg::Vec3f, 4> uprightQuadAt(float halfExtent, float away, const osg::Vec2f& centre = {}) {
-    const float left = centre.x() - halfExtent;
-    const float right = centre.x() + halfExtent;
-    const float bottom = centre.y() - halfExtent;
-    const float top = centre.y() + halfExtent;
+inline std::array<glm::vec3, 4> uprightQuadAt(float halfExtent, float away, const glm::vec2& centre = {}) {
+    const float left = centre.x - halfExtent;
+    const float right = centre.x + halfExtent;
+    const float bottom = centre.y - halfExtent;
+    const float top = centre.y + halfExtent;
     return {
-        osg::Vec3f(left, away, bottom),
-        osg::Vec3f(right, away, bottom),
-        osg::Vec3f(right, away, top),
-        osg::Vec3f(left, away, top),
+        glm::vec3(left, away, bottom),
+        glm::vec3(right, away, bottom),
+        glm::vec3(right, away, top),
+        glm::vec3(left, away, top),
     };
 }
 
 /// One such square at y = 0, four hundred units across, which is larger than any frame at the
 /// distances most of these tests use.
-inline const std::array<osg::Vec3f, 4> sWallQuad = uprightQuadAt(200.0f, 0.0f);
+inline const std::array<glm::vec3, 4> sWallQuad = uprightQuadAt(200.0f, 0.0f);
 
 /// A wall across the view `away` units ahead of an eye at the origin looking along +Y, and
 /// behind it where `away` is negative — so a frame either hits every pixel or none, which is
 /// what tells the frames apart.
 ///
 /// Sixteen thousand units across, which fills the frame from anywhere these cameras stand.
-inline std::array<osg::Vec3f, 4> wallAt(float away) {
+inline std::array<glm::vec3, 4> wallAt(float away) {
     return uprightQuadAt(8000.0f, away);
 }
 
@@ -143,19 +145,18 @@ inline std::array<osg::Vec3f, 4> wallAt(float away) {
 inline const float sCardHalfExtent = 100.0f * std::tan(osg::DegreesToRadians(30.0f));
 
 /// That card, at y = `away`, so an eye a hundred units in front of it sees nothing else.
-inline std::array<osg::Vec3f, 4> cardAt(float away) {
+inline std::array<glm::vec3, 4> cardAt(float away) {
     return uprightQuadAt(sCardHalfExtent, away);
 }
 
 /// A mesh of one quad of `corners` and nothing else, unplaced.
 /// The unit quad stood `z` up: one at each height is a mesh of its own, where one geometry is one mesh
 /// (`SceneDesc::addMesh`).
-inline std::array<osg::Vec3f, 4> unitQuadAt(const float z) {
-    return { osg::Vec3f(0.0f, 0.0f, z), osg::Vec3f(1.0f, 0.0f, z), osg::Vec3f(1.0f, 1.0f, z),
-        osg::Vec3f(0.0f, 1.0f, z) };
+inline std::array<glm::vec3, 4> unitQuadAt(const float z) {
+    return { glm::vec3(0.0f, 0.0f, z), glm::vec3(1.0f, 0.0f, z), glm::vec3(1.0f, 1.0f, z), glm::vec3(0.0f, 1.0f, z) };
 }
 
-inline MeshIndex addQuadMesh(SceneDesc& scene, std::span<const osg::Vec3f, 4> corners = sUnitQuad) {
+inline MeshIndex addQuadMesh(SceneDesc& scene, std::span<const glm::vec3, 4> corners = sUnitQuad) {
     return Testing::addMesh(scene, MeshArrays{ .mPositions = corners, .mIndices = sQuadIndices });
 }
 
@@ -163,7 +164,7 @@ inline MeshIndex addQuadMesh(SceneDesc& scene, std::span<const osg::Vec3f, 4> co
 /// out by hand are written for. Stated as a material, because a surface with no material is
 /// white, as the game draws one, and a white floor bounces every ray at full strength.
 inline MaterialIndex addGrey(SceneDesc& scene) {
-    return scene.addMaterial(Material{ .mDiffuseColour = osg::Vec3f(0.5f, 0.5f, 0.5f) });
+    return scene.addMaterial(Material{ .mDiffuseColour = glm::vec3(0.5f, 0.5f, 0.5f) });
 }
 
 /// A quad of `corners` placed in `scene` by `transform`, in `material`, or in a grey of its own
@@ -171,9 +172,9 @@ inline MaterialIndex addGrey(SceneDesc& scene) {
 /// placement.
 inline PlacementIndex addQuad(
     SceneDesc& scene,
-    std::span<const osg::Vec3f, 4> corners,
+    std::span<const glm::vec3, 4> corners,
     std::optional<MaterialIndex> material = std::nullopt,
-    const osg::Matrixf& transform = osg::Matrixf::identity()
+    const glm::mat4& transform = glm::mat4(1.0f)
 ) {
     const MaterialIndex worn = material.has_value() ? *material : addGrey(scene);
     const MeshIndex mesh = addQuadMesh(scene, corners);
@@ -197,9 +198,9 @@ struct Model {
 /// stand-in, the description a decision needs, with no content files.
 inline Model addModel(SceneDesc& scene, const VFS::Path::NormalizedView texture, const osg::Image* image = nullptr) {
     const auto z = static_cast<float>(scene.meshes().getRevision());
-    const osg::Vec3f positions[3] = { { 0, 0, z }, { 1, 0, z }, { 0, 1, z } };
-    const osg::Vec3f normals[3] = { { 0, 0, 1 }, { 0, 0, 1 }, { 0, 0, 1 } };
-    const osg::Vec2f uvs[3] = { { 0, 0 }, { 1, 0 }, { 0, 1 } };
+    const glm::vec3 positions[3] = { { 0, 0, z }, { 1, 0, z }, { 0, 1, z } };
+    const glm::vec3 normals[3] = { { 0, 0, 1 }, { 0, 0, 1 }, { 0, 0, 1 } };
+    const glm::vec2 uvs[3] = { { 0, 0 }, { 1, 0 }, { 0, 1 } };
     const std::uint32_t indices[3] = { 0, 1, 2 };
 
     Model made;
@@ -219,7 +220,7 @@ inline Model addModel(SceneDesc& scene, const VFS::Path::NormalizedView texture,
 
 /// A bone standing `z` up.
 inline Shaders::GpuBone boneUp(const float z) {
-    return toGpuBone(osg::Matrixf::translate(0.0f, 0.0f, z));
+    return toGpuBone(glm::translate(glm::mat4(1.0f), glm::vec3(0.0f, 0.0f, z)));
 }
 
 /// A body of `arrays` on a skin of one bone, every weight one, so a pose is the bone's own transform
@@ -237,8 +238,8 @@ inline void poseRig(
     SceneDesc& scene,
     MeshIndex mesh,
     std::span<const Shaders::GpuBone> bones,
-    const osg::BoundingBoxf& reach,
-    const Shaders::GpuBone& transform = toGpuBone(osg::Matrixf::identity())
+    const Common::Aabb<float>& reach,
+    const Shaders::GpuBone& transform = toGpuBone(glm::mat4(1.0f))
 ) {
     std::vector<PoseWord> words;
     packRig(transform, bones, words);
@@ -250,7 +251,7 @@ inline void poseMorph(
     SceneDesc& scene,
     MeshIndex mesh,
     std::span<const float> weights,
-    const osg::BoundingBoxf& reach
+    const Common::Aabb<float>& reach
 ) {
     std::vector<PoseWord> words;
     packWeights(weights, words);
@@ -259,22 +260,17 @@ inline void poseMorph(
 
 /// The box a bind pose's vertices, `bind`, reach carried through `bone`: the caller's, as the game's poser
 /// states a reach, since the host keeps no geometry past a hand-over.
-inline osg::BoundingBoxf reachUnder(std::span<const osg::Vec3f> bind, const osg::Matrixf& bone) {
-    osg::BoundingBoxf reach;
-    for (const osg::Vec3f& vertex : bind) {
-        reach.expandBy(vertex * bone);
+inline Common::Aabb<float> reachUnder(std::span<const glm::vec3> bind, const glm::mat4& bone) {
+    Common::Aabb<float> reach;
+    for (const glm::vec3& vertex : bind) {
+        reach.expandBy(Common::transformPoint(bone, vertex));
     }
     return reach;
 }
 
 /// Poses `mesh`, a mesh on a one-bone rig whose bind pose is `bind`, by `bone`, with the box `bind` reaches
 /// carried through the same transform.
-inline void poseByOneBone(
-    SceneDesc& scene,
-    MeshIndex mesh,
-    std::span<const osg::Vec3f> bind,
-    const osg::Matrixf& bone
-) {
+inline void poseByOneBone(SceneDesc& scene, MeshIndex mesh, std::span<const glm::vec3> bind, const glm::mat4& bone) {
     const std::array rows{ toGpuBone(bone) };
     poseRig(scene, mesh, rows, reachUnder(bind, bone));
 }

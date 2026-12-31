@@ -9,7 +9,7 @@
 #include <components/esm3/loaddial.hpp>
 #include <components/lua/luastate.hpp>
 #include <components/lua/util.hpp>
-#include <components/misc/resourcehelpers.hpp>
+#include <components/resource/resourcehelpers.hpp>
 #include <components/vfs/pathutil.hpp>
 
 #include "context.hpp"
@@ -247,7 +247,7 @@ void prepareBindingsForDialogueRecordInfoListElement(sol::state_view& lua) {
               if (rec.mData.mType == ESM::Dialogue::Type::Journal || rec.mSound.empty()) {
                   return sol::nullopt;
               }
-              return Misc::ResourceHelpers::correctSoundPath(VFS::Path::Normalized(rec.mSound)).value();
+              return Resource::correctSoundPath(VFS::Path::Normalized(rec.mSound)).value();
           });
     recordInfoBindingsClass["resultScript"]
         = sol::readonly_property([](const ESM::DialInfo& rec) -> sol::optional<std::string_view> {
@@ -301,7 +301,7 @@ void prepareBindingsForDialogueConditions(sol::state_view& lua) {
                   case ESM::DialogueCondition::Function::Function_Global:
                   case ESM::DialogueCondition::Function::Function_Local:
                   case ESM::DialogueCondition::Function::Function_NotLocal:
-                      return Misc::StringUtils::lowerCase(condition.mVariable);
+                      return Common::lowerCase(condition.mVariable);
                   default:
                       return {};
               }

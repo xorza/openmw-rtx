@@ -5,11 +5,11 @@
 #include <string>
 #include <vector>
 
+#include <glm/vec3.hpp>
 #include <osg/Geometry>
 #include <osg/NodeVisitor>
-#include <osg/Vec3f>
 
-#include <components/misc/result.hpp>
+#include <components/common/language/result.hpp>
 #include <components/resource/scenemanager.hpp>
 #include <components/sky/vertexrules.hpp>
 #include <components/vfs/manager.hpp>
@@ -24,9 +24,9 @@ struct RingSum {
     double mHeight = 0.0;
     std::size_t mCount = 0;
 
-    void add(const osg::Vec3f& placed) {
-        mRadius += std::hypot(double{ placed.x() }, double{ placed.y() });
-        mHeight += double{ placed.z() };
+    void add(const glm::vec3& placed) {
+        mRadius += std::hypot(double{ placed.x }, double{ placed.y });
+        mHeight += double{ placed.z };
         ++mCount;
     }
 };
@@ -53,7 +53,7 @@ public:
     RingSum mLower;
 
 private:
-    std::vector<osg::Vec3f> mPlaced;
+    std::vector<glm::vec3> mPlaced;
 };
 } // namespace
 
@@ -82,8 +82,8 @@ Atmosphere readAtmosphere(const osg::Node& mesh) {
     const Shaders::SkyRamp ramp{
         .mBottom = static_cast<float>(bottom),
         .mTop = static_cast<float>(top),
-        .mLow = osg::Vec2f(static_cast<float>(lowRadius), static_cast<float>(lowHeight)),
-        .mStep = osg::Vec2f(static_cast<float>(highRadius - lowRadius), static_cast<float>(highHeight - lowHeight)),
+        .mLow = glm::vec2(static_cast<float>(lowRadius), static_cast<float>(lowHeight)),
+        .mStep = glm::vec2(static_cast<float>(highRadius - lowRadius), static_cast<float>(highHeight - lowHeight)),
     };
     return Atmosphere{ .mRamp = ramp, .mZenithShare = zenithShareOf(ramp) };
 }

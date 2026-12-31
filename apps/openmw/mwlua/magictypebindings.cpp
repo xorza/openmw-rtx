@@ -12,8 +12,8 @@
 #include <components/esm3/loadench.hpp>
 #include <components/esm3/loadmgef.hpp>
 #include <components/esm3/loadspel.hpp>
+#include <components/lua/color.hpp>
 #include <components/lua/util.hpp>
-#include <components/misc/color.hpp>
 
 namespace {
 struct MutableEffectsList {
@@ -293,7 +293,7 @@ void setReverseFlagProperty(const sol::table& rec, std::string_view key, std::in
     }
 }
 
-void assignColor(ESM::MagicEffect& effect, const Misc::Color& color) {
+void assignColor(ESM::MagicEffect& effect, const LuaUtil::Color& color) {
     effect.mData.mRed = std::clamp(static_cast<std::int32_t>(color.r() * 255), 0, 255);
     effect.mData.mGreen = std::clamp(static_cast<std::int32_t>(color.g() * 255), 0, 255);
     effect.mData.mBlue = std::clamp(static_cast<std::int32_t>(color.b() * 255), 0, 255);
@@ -324,15 +324,15 @@ void addMagicEffectType(sol::state_view& lua, std::string_view name) {
     Types::addProperty(record, "name", &ESM::MagicEffect::mName);
     Types::addProperty(record, "school", &ESM::MagicEffect::mData, &ESM::MagicEffect::MEDTstruct::mSchool);
     Types::addProperty(record, "baseCost", &ESM::MagicEffect::mData, &ESM::MagicEffect::MEDTstruct::mBaseCost);
-    const auto getColor = [](const T& rec) -> Misc::Color {
+    const auto getColor = [](const T& rec) -> LuaUtil::Color {
         const ESM::MagicEffect& effect = Types::RecordType<T>::asRecord(rec);
-        return Misc::Color(
+        return LuaUtil::Color(
             static_cast<float>(effect.mData.mRed) / 255.f, static_cast<float>(effect.mData.mGreen) / 255.f,
             static_cast<float>(effect.mData.mBlue) / 255.f, 1.f
         );
     };
     if constexpr (Types::RecordType<T>::isMutable) {
-        record["color"] = sol::property(std::move(getColor), [](T& rec, const Misc::Color& color) {
+        record["color"] = sol::property(std::move(getColor), [](T& rec, const LuaUtil::Color& color) {
             ESM::MagicEffect& effect = rec.find();
             assignColor(effect, color);
         });
@@ -524,7 +524,7 @@ ESM::MagicEffect tableToMagicEffect(const sol::table& rec) {
         effect.mData.mBaseCost = rec["baseCost"];
     }
     if (rec["color"] != sol::nil) {
-        const auto color = LuaUtil::cast<Misc::Color>(rec["color"]);
+        const auto color = LuaUtil::cast<LuaUtil::Color>(rec["color"]);
         assignColor(effect, color);
     }
     setReverseFlagProperty(rec, "hasDuration", effect.mData.mFlags, ESM::MagicEffect::NoDuration);

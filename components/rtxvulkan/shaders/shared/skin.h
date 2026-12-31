@@ -1,20 +1,21 @@
 #ifndef OPENMW_COMPONENTS_RTXVULKAN_SHADERS_SHARED_SKIN_H
 #define OPENMW_COMPONENTS_RTXVULKAN_SHADERS_SHARED_SKIN_H
 
-#include <components/rtx/shaders/hosttypes.h>
 #include <components/rtx/shaders/portable.h>
 
 // `<cstddef>` for the `offsetof` the pinned layout below is checked with, last because only the
 // host has it.
 #ifdef RTX_HOST
 #include <cstddef>
+
+#include "hosttypes.h"
 #endif
 
 // What `skin.comp` and `morph.comp` are handed, one dispatch a deformed mesh. `skinning.h` says what
 // a rig is.
 
 #ifdef RTX_HOST
-namespace Rtx::Shaders {
+namespace RtxVulkan::Shaders {
 #endif
 
 /// What one skinned mesh's dispatch is handed: where its bind pose, its rig and its rows are,

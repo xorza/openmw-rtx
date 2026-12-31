@@ -10,7 +10,7 @@
 
 #include "batch.hpp"
 
-namespace Rtx {
+namespace RtxVulkan {
 namespace {
 /// What a buffer holding `held` is made at for `needed`, which it does not hold.
 VkDeviceSize grownBy(const GrowableBuffer::Growth& growth, const VkDeviceSize held, const VkDeviceSize needed) {
@@ -98,4 +98,4 @@ void GrowableBuffer::ensureKeeping(Batch& batch, const VkDeviceSize bytes) {
     // past is not.
     batch.keep(std::move(old));
 }
-} // namespace Rtx
+} // namespace RtxVulkan

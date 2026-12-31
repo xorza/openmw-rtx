@@ -55,13 +55,13 @@ std::optional<osg::Vec3f> MeshQueries::raycast(
     const Flags include
 ) const {
     const SearchFilter filter(include);
-    const osg::Vec3f from = toNavMeshCoordinates(mBuildSettings, start);
+    const glm::vec3 from = toNavMeshCoordinates(mBuildSettings, start);
     const std::optional<GraphPlace> on
         = mWhole.findNearest(from, toNavMeshCoordinates(mBuildSettings, halfExtents), filter);
     if (!on.has_value()) {
         return std::nullopt;
     }
-    const std::optional<osg::Vec3f> last = mWhole.raycast(
+    const std::optional<glm::vec3> last = mWhole.raycast(
         { .mPolygon = on->mPolygon, .mPlace = from }, toNavMeshCoordinates(mBuildSettings, end), filter
     );
     return last.has_value() ? std::optional(fromNavMeshCoordinates(mBuildSettings, *last)) : std::nullopt;
@@ -86,13 +86,13 @@ std::optional<osg::Vec3f> MeshQueries::findRandomNear(
     float (*const random)()
 ) {
     const SearchFilter filter(include);
-    const osg::Vec3f from = toNavMeshCoordinates(mBuildSettings, start);
+    const glm::vec3 from = toNavMeshCoordinates(mBuildSettings, start);
     const std::optional<GraphPlace> on
         = mWhole.findNearest(from, toNavMeshCoordinates(mBuildSettings, halfExtents), filter);
     if (!on.has_value()) {
         return std::nullopt;
     }
-    const std::optional<osg::Vec3f> found = mWhole.findRandomNear(
+    const std::optional<glm::vec3> found = mWhole.findRandomNear(
         { .mPolygon = on->mPolygon, .mPlace = from }, toNavMeshCoordinates(mBuildSettings, radius), filter, random
     );
     return found.has_value() ? std::optional(fromNavMeshCoordinates(mBuildSettings, *found)) : std::nullopt;
@@ -112,16 +112,16 @@ FoundPath MeshQueries::search(
     std::vector<osg::Vec3f>& path
 ) {
     const SearchFilter filter(request.mInclude, request.mCosts);
-    const osg::Vec3f reach = toNavMeshCoordinates(mBuildSettings, halfExtents) * sFloorReach;
+    const glm::vec3 reach = toNavMeshCoordinates(mBuildSettings, halfExtents) * sFloorReach;
     const std::optional<GraphPlace> start
         = mWhole.findNearest(toNavMeshCoordinates(mBuildSettings, request.mStart), reach, filter);
     if (!start.has_value()) {
         return { .mStatus = Status::StartPolygonNotFound };
     }
     const float tolerance = toNavMeshCoordinates(mBuildSettings, request.mEndTolerance);
-    const osg::Vec3f goal = toNavMeshCoordinates(mBuildSettings, request.mEnd);
+    const glm::vec3 goal = toNavMeshCoordinates(mBuildSettings, request.mEnd);
     const std::optional<GraphPlace> end
-        = mWhole.findNearest(goal, reach + osg::Vec3f(tolerance, tolerance, tolerance), filter);
+        = mWhole.findNearest(goal, reach + glm::vec3(tolerance, tolerance, tolerance), filter);
     if (!end.has_value()) {
         return { .mStatus = Status::EndPolygonNotFound };
     }
@@ -161,7 +161,7 @@ FoundPath MeshQueries::search(
         return { .mStatus = Status::PartialPath };
     }
 
-    const osg::Vec3f target = mWhole.getNearestOn(polygons.back(), goal);
+    const glm::vec3 target = mWhole.getNearestOn(polygons.back(), goal);
     if (!addCorners(at.mPlace, target, polygons, path)) {
         return { .mStatus = Status::FindStraightPathFailed };
     }
@@ -170,8 +170,8 @@ FoundPath MeshQueries::search(
 }
 
 bool MeshQueries::addCorners(
-    const osg::Vec3f& from,
-    const osg::Vec3f& to,
+    const glm::vec3& from,
+    const glm::vec3& to,
     const std::span<const PolygonRef> polygons,
     std::vector<osg::Vec3f>& path
 ) {

@@ -13,7 +13,7 @@
 #include <SDL3/SDL_error.h>
 #include <SDL3/SDL_init.h>
 #include <SDL3/SDL_video.h>
-#include <osg/Vec3f>
+#include <glm/vec3.hpp>
 #include <volk.h>
 
 #include <apps/components_tests/rtx/support/geometry.hpp>
@@ -48,7 +48,7 @@
 #include <components/rtxvulkan/vulkanrenderer.hpp>
 #include <components/testing/death.hpp>
 
-namespace Rtx::Testing {
+namespace RtxVulkan::Testing {
 /// A surface that offers no HDR10 while this stands.
 class SurfaceProbe {
 public:
@@ -89,9 +89,9 @@ private:
 
     Surface& mSurface;
 };
-} // namespace Rtx::Testing
+} // namespace RtxVulkan::Testing
 
-namespace Rtx {
+namespace RtxVulkan {
 namespace {
 /// SDL's video on the session's display, and a hidden window on it; why SDL started none,
 /// kept as it said it, before a later call says something else.
@@ -215,7 +215,7 @@ TEST_F(RtxPresenterTest, aLostSurfaceIsMadeAgainAndTheFramesGoOn) {
     PresentTarget target;
     target.resize(*mPresenting->mDevice, extent, PictureRange::Sdr);
     Presenter presenter(
-        *mPresenting->mDevice, std::move(mPresenting->mSurface), mVideo.mWindow, VerticalSync::Off, false
+        *mPresenting->mDevice, std::move(mPresenting->mSurface), mVideo.mWindow, Rtx::VerticalSync::Off, false
     );
     const auto show
         = [&] { return presenter.present(target.getShown(), PresentTarget::sResting, [](VkCommandBuffer) {}); };
@@ -234,11 +234,11 @@ TEST_F(RtxPresenterTest, aLostSurfaceIsMadeAgainAndTheFramesGoOn) {
         // rebuild that makes the surface again takes it: setting it back is then a
         // change of mode.
         bool drained = false;
-        EXPECT_FALSE(presenter.setVerticalSync(VerticalSync::On, [&] { drained = true; }));
+        EXPECT_FALSE(presenter.setVerticalSync(Rtx::VerticalSync::On, [&] { drained = true; }));
         EXPECT_FALSE(drained);
 
         presenter.rebuild(extent);
-        EXPECT_TRUE(presenter.setVerticalSync(VerticalSync::Off, [&] { drained = true; }));
+        EXPECT_TRUE(presenter.setVerticalSync(Rtx::VerticalSync::Off, [&] { drained = true; }));
         EXPECT_TRUE(drained);
         EXPECT_FALSE(presenter.wantsResize(extent));
         std::ignore = show();
@@ -257,7 +257,7 @@ TEST_F(RtxPresenterTest, anInterfaceTakenIsSubmittedWhereItsPresentTakesNoImage)
     const Device& device = *mPresenting->mDevice;
     PresentTarget target;
     target.resize(device, extent, PictureRange::Sdr);
-    Presenter presenter(device, std::move(mPresenting->mSurface), mVideo.mWindow, VerticalSync::Off, false);
+    Presenter presenter(device, std::move(mPresenting->mSurface), mVideo.mWindow, Rtx::VerticalSync::Off, false);
     GuiDrawer gui(device);
     gui.drawInto(PresentTarget::formatOf(PictureRange::Sdr));
     const CommandPool& pool = device.getPool();
@@ -289,7 +289,7 @@ TEST_F(RtxPresenterDeathTest, aSurfaceLostAgainBeforeAFrameShowedEndsTheProcess)
         [&] {
             PresentingDevice presenting(mVideo.mWindow);
             Presenter presenter(
-                *presenting.mDevice, std::move(presenting.mSurface), mVideo.mWindow, VerticalSync::Off, false
+                *presenting.mDevice, std::move(presenting.mSurface), mVideo.mWindow, Rtx::VerticalSync::Off, false
             );
             presenter.surfaceLost();
             presenter.rebuild(VkExtent2D{ .width = 64, .height = 32 });
@@ -308,7 +308,7 @@ TEST_F(RtxPresenterTest, aSuboptimalPresentRebuildsOnceAnExtent) {
     PresentTarget target;
     target.resize(*mPresenting->mDevice, extent, PictureRange::Sdr);
     Presenter presenter(
-        *mPresenting->mDevice, std::move(mPresenting->mSurface), mVideo.mWindow, VerticalSync::Off, false
+        *mPresenting->mDevice, std::move(mPresenting->mSurface), mVideo.mWindow, Rtx::VerticalSync::Off, false
     );
     std::ignore = presenter.present(target.getShown(), PresentTarget::sResting, [](VkCommandBuffer) {});
     EXPECT_FALSE(presenter.wantsResize(extent));
@@ -337,7 +337,7 @@ TEST_F(RtxPresenterTest, aFrameUnderFifoWaitsForThePresentTwoBeforeIt) {
     PresentTarget target;
     target.resize(*mPresenting->mDevice, extent, PictureRange::Sdr);
     Presenter presenter(
-        *mPresenting->mDevice, std::move(mPresenting->mSurface), mVideo.mWindow, VerticalSync::On, false
+        *mPresenting->mDevice, std::move(mPresenting->mSurface), mVideo.mWindow, Rtx::VerticalSync::On, false
     );
 
     constexpr std::int32_t frames = 4;
@@ -364,7 +364,7 @@ TEST_F(RtxPresenterTest, aFrameUnderFifoWaitsForThePresentTwoBeforeIt) {
 TEST_F(RtxPresenterTest, hdrIsFollowedWhereItIsAskedAndOffered) {
     const VkExtent2D extent{ .width = 64, .height = 32 };
     const Device& device = *mPresenting->mDevice;
-    Presenter presenter(device, std::move(mPresenting->mSurface), mVideo.mWindow, VerticalSync::Off, false);
+    Presenter presenter(device, std::move(mPresenting->mSurface), mVideo.mWindow, Rtx::VerticalSync::Off, false);
     EXPECT_FALSE(presenter.getHdr().has_value()) << "HDR nobody asked for";
 
     GuiDrawer gui(device);
@@ -403,7 +403,7 @@ TEST_F(RtxPresenterTest, aRebuildTakesWhatTheSurfaceStillOffers) {
     const VkExtent2D extent{ .width = 64, .height = 32 };
     Surface& surface = *mPresenting->mSurface;
     const HdrDisplay display{ .mWhiteNits = 203.0f, .mHeadroom = 2.0f };
-    Swapchain swapchain(*mPresenting->mDevice, surface, extent, VerticalSync::Off, display);
+    Swapchain swapchain(*mPresenting->mDevice, surface, extent, Rtx::VerticalSync::Off, display);
     if (!swapchain.offersHdr()) {
         GTEST_SKIP() << "the window's surface takes no HDR10";
     }
@@ -428,7 +428,8 @@ TEST_F(RtxPresenterTest, aRebuildTakesWhatTheSurfaceStillOffers) {
 /// already made in it.
 TEST_F(RtxPresenterDeathTest, aRendererFollowsTheSettingWhileItRuns) {
     const VkExtent2D extent{ .width = 64, .height = 32 };
-    RendererOptions options = Testing::describeRenderer(extent.width, extent.height, Testing::Validation::Validated);
+    Rtx::RendererOptions options
+        = Testing::describeRenderer(extent.width, extent.height, Testing::Validation::Validated);
     options.mWindow = mVideo.mWindow;
     options.mRun.mProfile.mHdr = true;
     options.mRun.mProfile.mSpecializeKernels = false;
@@ -444,19 +445,19 @@ TEST_F(RtxPresenterDeathTest, aRendererFollowsTheSettingWhileItRuns) {
 
     // A half decodes to 0.214, which `EMISSIVE_INTENSITY`, 8, makes a glow of 1.7
     // over the whole view.
-    SceneIdentities identities;
-    SceneDesc scene(identities);
-    const MeshIndex wall = Testing::addMesh(
-        scene, MeshArrays{ .mPositions = Testing::wallAt(200.0f), .mIndices = Testing::sQuadIndices }
+    Rtx::SceneIdentities identities;
+    Rtx::SceneDesc scene(identities);
+    const Rtx::MeshIndex wall = Rtx::Testing::addMesh(
+        scene, Rtx::MeshArrays{ .mPositions = Rtx::Testing::wallAt(200.0f), .mIndices = Rtx::Testing::sQuadIndices }
     );
     scene.addInstance(
-        MeshInstance{ .mMesh = wall,
+        Rtx::MeshInstance{ .mMesh = wall,
             .mMaterial
-            = scene.addMaterial(Material{ .mEmissiveColour = osg::Vec3f(0.5f, 0.5f, 0.5f), .mTwoSided = true }) }
+            = scene.addMaterial(Rtx::Material{ .mEmissiveColour = glm::vec3(0.5f, 0.5f, 0.5f), .mTwoSided = true }) }
     );
-    stander.setScene(renderer, SceneSlot::world(), scene, {});
-    const Shaders::VisibilityConstants camera = Testing::makeCamera(
-        osg::Vec3f(), osg::Vec3f(0.0f, 100.0f, 0.0f), 60.0f, extent.width, extent.height, 100000.0f
+    stander.setScene(renderer, Rtx::SceneSlot::world(), scene, {});
+    const Rtx::Shaders::VisibilityConstants camera = Rtx::Testing::makeCamera(
+        glm::vec3(), glm::vec3(0.0f, 100.0f, 0.0f), 60.0f, extent.width, extent.height, 100000.0f
     );
 
     std::vector<std::vector<std::uint8_t>> read;
@@ -465,7 +466,7 @@ TEST_F(RtxPresenterDeathTest, aRendererFollowsTheSettingWhileItRuns) {
         EXPECT_EQ(probe.getPicture().getFormat(), owed(hdr)) << "HDR " << hdr;
         for (std::int32_t frame = 0; frame < 3; ++frame) {
             renderer.showIn(extent.width, extent.height);
-            probe.traceFrame(camera, FrameOptions{});
+            probe.traceFrame(camera, Rtx::FrameOptions{});
             renderer.drawGui({}, {});
             renderer.presentFrame();
             EXPECT_TRUE(renderer.finishFrame().has_value());
@@ -494,4 +495,4 @@ TEST_F(RtxPresenterDeathTest, aRendererFollowsTheSettingWhileItRuns) {
     }
 }
 } // namespace
-} // namespace Rtx
+} // namespace RtxVulkan

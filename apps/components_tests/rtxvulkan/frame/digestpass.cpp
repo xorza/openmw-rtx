@@ -12,7 +12,7 @@
 #include <vulkan/vulkan_core.h>
 
 #include <apps/components_tests/rtxvulkan/support/device/harness.hpp>
-#include <components/misc/digestwords.hpp>
+#include <components/common/hash/digestwords.hpp>
 #include <components/rtx/renderer/denoiserimage.hpp>
 #include <components/rtx/renderer/framedigest.hpp>
 #include <components/rtx/shaders/digest.h>
@@ -24,9 +24,9 @@
 #include <components/rtxvulkan/frame/digestpass.hpp>
 #include <components/rtxvulkan/shaders/shared/fields.h>
 
-namespace Rtx {
+namespace RtxVulkan {
 namespace {
-using Lanes = std::array<std::uint32_t, Shaders::DIGEST_LANES>;
+using Lanes = std::array<std::uint32_t, Rtx::Shaders::DIGEST_LANES>;
 
 /// One texel as the shader sees it after the load: four words of bits, with the channels
 /// the format lacks filled the way an image load fills them — nought, and one for alpha.
@@ -47,9 +47,9 @@ Lanes fold(const std::vector<Texel>& texels, const std::uint32_t width) {
         const auto y = static_cast<std::uint32_t>(at / width);
 
         const std::uint32_t sum
-            = Shaders::digestTexel(texel.mR, texel.mG, texel.mB, texel.mA, x, y, Shaders::DIGEST_SEED_SUM);
+            = Rtx::Shaders::digestTexel(texel.mR, texel.mG, texel.mB, texel.mA, x, y, Rtx::Shaders::DIGEST_SEED_SUM);
         const std::uint32_t xorSeeded
-            = Shaders::digestTexel(texel.mR, texel.mG, texel.mB, texel.mA, x, y, Shaders::DIGEST_SEED_XOR);
+            = Rtx::Shaders::digestTexel(texel.mR, texel.mG, texel.mB, texel.mA, x, y, Rtx::Shaders::DIGEST_SEED_XOR);
 
         lanes[0] += sum;
         lanes[1] ^= sum;
@@ -61,9 +61,8 @@ Lanes fold(const std::vector<Texel>& texels, const std::uint32_t width) {
 }
 
 /// The four lanes as `DigestPass::unpack` reads them, two words.
-Misc::DigestWords wordsOf(const Lanes& lanes) {
-    return Misc::DigestWords{ lanes[0] | (std::uint64_t{ lanes[1] } << 32),
-        lanes[2] | (std::uint64_t{ lanes[3] } << 32) };
+DigestWords wordsOf(const Lanes& lanes) {
+    return DigestWords{ lanes[0] | (std::uint64_t{ lanes[1] } << 32), lanes[2] | (std::uint64_t{ lanes[3] } << 32) };
 }
 
 /// A pattern no two texels share and no row repeats, with signs and a nought in it.
@@ -80,7 +79,7 @@ float valueAt(const std::uint32_t x, const std::uint32_t y, const std::uint32_t 
 /// `DigestPass::unpack` reads them, and how many lanes past the channels' hold anything.
 struct Digested {
     std::vector<Lanes> mChannels;
-    FrameDigest mFrame;
+    Rtx::FrameDigest mFrame;
     std::size_t mDenoiserLanesHeld = 0;
 };
 
@@ -92,7 +91,7 @@ struct RtxDigestPassTest : Testing::DeviceTest {
     /// bit at each one's index, are left null, as a channel kept a texel wide is.
     Digested digest(
         const std::span<Image* const> images,
-        const std::array<const Image*, sDenoiserImageCount>& denoiser = {},
+        const std::array<const Image*, Rtx::sDenoiserImageCount>& denoiser = {},
         const ImageUse& from = Use::sTextureSample,
         const std::uint32_t frame = 0,
         const std::uint32_t holes = 0
@@ -103,7 +102,7 @@ struct RtxDigestPassTest : Testing::DeviceTest {
             device.getMakers(), DigestPass::sBytes, VK_BUFFER_USAGE_TRANSFER_DST_BIT, "digest test lanes"
         );
 
-        std::array<const Image*, Shaders::DIGEST_IMAGES> digested{};
+        std::array<const Image*, Rtx::Shaders::DIGEST_IMAGES> digested{};
         for (std::size_t at = 0; at < digested.size(); ++at) {
             digested[at] = (holes & (1u << at)) != 0 ? nullptr : images[std::min(at, images.size() - 1)];
         }
@@ -125,14 +124,14 @@ struct RtxDigestPassTest : Testing::DeviceTest {
         batch.flush();
 
         const auto* const words = static_cast<const std::uint32_t*>(lanes.map());
-        read.mChannels.resize(Shaders::DIGEST_IMAGES);
+        read.mChannels.resize(Rtx::Shaders::DIGEST_IMAGES);
         for (std::size_t image = 0; image < read.mChannels.size(); ++image) {
-            for (std::size_t lane = 0; lane < Shaders::DIGEST_LANES; ++lane) {
-                read.mChannels[image][lane] = words[image * Shaders::DIGEST_LANES + lane];
+            for (std::size_t lane = 0; lane < Rtx::Shaders::DIGEST_LANES; ++lane) {
+                read.mChannels[image][lane] = words[image * Rtx::Shaders::DIGEST_LANES + lane];
             }
         }
-        for (std::size_t lane = static_cast<std::size_t>(Shaders::DIGEST_IMAGES) * Shaders::DIGEST_LANES;
-            lane < DigestImages::sCount * Shaders::DIGEST_LANES; ++lane) {
+        for (std::size_t lane = static_cast<std::size_t>(Rtx::Shaders::DIGEST_IMAGES) * Rtx::Shaders::DIGEST_LANES;
+            lane < DigestImages::sCount * Rtx::Shaders::DIGEST_LANES; ++lane) {
             read.mDenoiserLanesHeld += words[lane] != 0 ? 1 : 0;
         }
 
@@ -154,7 +153,7 @@ struct RtxDigestPassTest : Testing::DeviceTest {
         std::vector<Value> stored(std::size_t{ Shaders::storedWidth(width) } * height * channels, Value{});
         for (std::uint32_t y = 0; y < height; ++y) {
             for (std::uint32_t x = 0; x < width; ++x) {
-                const Shaders::uvec2 at = Shaders::storedOf(Shaders::uvec2(x, y), swap, width);
+                const Rtx::Shaders::uvec2 at = Shaders::storedOf(Rtx::Shaders::uvec2(x, y), swap, width);
                 for (std::uint32_t c = 0; c < channels; ++c) {
                     stored[(std::size_t{ at[1] } * Shaders::storedWidth(width) + at[0]) * channels + c]
                         = values[(std::size_t{ y } * width + x) * channels + c];
@@ -223,9 +222,9 @@ TEST_F(RtxDigestPassTest, theDeviceDigestIsTheHostsToTheBit) {
     std::array<Image*, 1> once{ &image };
     const Digested digested = digest(once);
     const std::vector<Lanes>& first = digested.mChannels;
-    ASSERT_EQ(first.size(), Shaders::DIGEST_IMAGES);
+    ASSERT_EQ(first.size(), Rtx::Shaders::DIGEST_IMAGES);
     for (std::size_t slot = 0; slot < first.size(); ++slot) {
-        for (std::size_t lane = 0; lane < Shaders::DIGEST_LANES; ++lane) {
+        for (std::size_t lane = 0; lane < Rtx::Shaders::DIGEST_LANES; ++lane) {
             EXPECT_EQ(first[slot][lane], expected[lane]) << "image " << slot << " lane " << lane;
         }
     }
@@ -241,8 +240,8 @@ TEST_F(RtxDigestPassTest, theDeviceDigestIsTheHostsToTheBit) {
 
     EXPECT_EQ(digested.mFrame.mDenoiserTaken, 0u) << "no denoiser image was handed over";
     EXPECT_EQ(digested.mDenoiserLanesHeld, 0u) << "a stand-in folds nothing";
-    for (std::size_t at = 0; at < sDenoiserImageCount; ++at) {
-        EXPECT_EQ(digested.mFrame.mDenoiser[at], Misc::DigestWords{}) << at;
+    for (std::size_t at = 0; at < Rtx::sDenoiserImageCount; ++at) {
+        EXPECT_EQ(digested.mFrame.mDenoiser[at], DigestWords{}) << at;
     }
 }
 
@@ -264,11 +263,11 @@ TEST_F(RtxDigestPassTest, oneTexelMovesTheDigestAndOnlyItsImage) {
 
     std::array<Image*, 3> three{ &same, &other, &moved };
     const std::vector<Lanes> lanes = digest(three).mChannels;
-    ASSERT_EQ(lanes.size(), Shaders::DIGEST_IMAGES);
+    ASSERT_EQ(lanes.size(), Rtx::Shaders::DIGEST_IMAGES);
 
     EXPECT_EQ(lanes[0], lanes[1]) << "two images of the same bits digest the same in different lanes";
     EXPECT_NE(lanes[0], lanes[2]) << "one bit of one texel is a different image";
-    for (std::size_t lane = 0; lane < Shaders::DIGEST_LANES; ++lane) {
+    for (std::size_t lane = 0; lane < Rtx::Shaders::DIGEST_LANES; ++lane) {
         EXPECT_NE(lanes[0][lane], lanes[2][lane]) << "every lane sees the texel, lane " << lane;
     }
 }
@@ -317,30 +316,30 @@ TEST_F(RtxDigestPassTest, aFormatShortOfChannelsIsReadAsTheLoadFillsIt) {
         stored, height, 1, VK_FORMAT_R32_UINT, fielded(width, height, 1, swap, wordValues), "digest test words"
     );
 
-    std::array<const Image*, sDenoiserImageCount> denoiser{};
-    denoiser[static_cast<std::size_t>(DenoiserImage::PaneMean)] = &paneMean;
-    denoiser[static_cast<std::size_t>(DenoiserImage::SkyShadowLevel0)] = &words;
+    std::array<const Image*, Rtx::sDenoiserImageCount> denoiser{};
+    denoiser[static_cast<std::size_t>(Rtx::DenoiserImage::PaneMean)] = &paneMean;
+    denoiser[static_cast<std::size_t>(Rtx::DenoiserImage::SkyShadowLevel0)] = &words;
 
     std::array<Image*, 1> once{ &image };
     const Digested digested = digest(once, denoiser, Use::sTextureSample, frame);
     const std::vector<Lanes>& lanes = digested.mChannels;
-    ASSERT_EQ(lanes.size(), Shaders::DIGEST_IMAGES);
+    ASSERT_EQ(lanes.size(), Rtx::Shaders::DIGEST_IMAGES);
     EXPECT_EQ(lanes[0], fold(texels, width)) << "blue reads as nought and alpha as one";
 
     EXPECT_EQ(
         digested.mFrame.mDenoiserTaken,
-        (1u << static_cast<std::size_t>(DenoiserImage::PaneMean))
-            | (1u << static_cast<std::size_t>(DenoiserImage::SkyShadowLevel0))
+        (1u << static_cast<std::size_t>(Rtx::DenoiserImage::PaneMean))
+            | (1u << static_cast<std::size_t>(Rtx::DenoiserImage::SkyShadowLevel0))
     );
-    EXPECT_EQ(digested.mDenoiserLanesHeld, 2 * Shaders::DIGEST_LANES)
+    EXPECT_EQ(digested.mDenoiserLanesHeld, 2 * Rtx::Shaders::DIGEST_LANES)
         << "the two bound images' lanes and nothing of the stand-ins";
-    for (std::size_t at = 0; at < sDenoiserImageCount; ++at) {
-        const auto named = static_cast<DenoiserImage>(at);
-        const Misc::DigestWords expected = named == DenoiserImage::PaneMean ? wordsOf(fold(texels, width))
-            : named == DenoiserImage::SkyShadowLevel0                       ? wordsOf(fold(wordTexels, width))
-                                                                            : Misc::DigestWords{};
-        EXPECT_EQ(digested.mFrame.mDenoiser[at], expected) << sDenoiserImageNames.name(named);
+    for (std::size_t at = 0; at < Rtx::sDenoiserImageCount; ++at) {
+        const auto named = static_cast<Rtx::DenoiserImage>(at);
+        const DigestWords expected = named == Rtx::DenoiserImage::PaneMean ? wordsOf(fold(texels, width))
+            : named == Rtx::DenoiserImage::SkyShadowLevel0                 ? wordsOf(fold(wordTexels, width))
+                                                                           : DigestWords{};
+        EXPECT_EQ(digested.mFrame.mDenoiser[at], expected) << Rtx::sDenoiserImageNames.name(named);
     }
 }
 } // namespace
-} // namespace Rtx
+} // namespace RtxVulkan

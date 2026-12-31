@@ -2,12 +2,14 @@
 openmw_add_library(
     openmw-nav-corpus
     DEPENDS
-        openmw-components
+        openmw-common-language
         openmw-nav-tile
+        openmw-platform
+        openmw-contentstore
     PRIVATE_DEPENDS
+        openmw-common-bytes
+        openmw-common-hash
         openmw-nav-types
-    LINKS
-        OpenSceneGraph::osg
     SOURCES
         tilecorpus.cpp
     HEADERS

@@ -70,8 +70,12 @@ Checks:
 
   - 'google-build-namespaces'
   - 'google-explicit-constructor'
-  - 'google-global-names-in-headers'
   - 'google-runtime-int'
+
+  # The two queries of `CustomChecks`, below.
+  - 'custom-*'
+  # `custom-using-in-header` in its place, which knows the one kind allowed.
+  - '-google-global-names-in-headers'
 
   - 'misc-confusable-identifiers'
   - 'misc-definitions-in-headers'
@@ -186,6 +190,26 @@ WarningsAsErrors: '*'
 HeaderFilterRegex: '(apps|components)[/\\]'
 # Generated sources are their generator's, and the headers GLSL reads as well spell what GLSL can.
 ExcludeHeaderFilterRegex: '(_autogen[/\\]|[/\\]shaders[/\\].*\.h$)'
+# Written in clang-query's language, which clang-tidy takes under a switch it calls experimental (`tidy.py`): a new
+# clang-tidy may read it otherwise, so its pin moves with each query seen to find its fault again.
+CustomChecks:
+  - Name: glm-length-member
+    Query: |
+      match callExpr(callee(expr(ignoringImpCasts(memberExpr()))), callee(cxxMethodDecl(hasName("length"), ofClass(hasAnyName("::glm::vec", "::glm::mat", "::glm::qua"))))).bind("call")
+    Diagnostic:
+      - BindName: call
+        Message: "how many components it has, whatever they hold: a vector's length is `glm::length(v)`"
+        Level: Warning
+  # A general type is spelled bare (`docs/architecture.md`, "A general type is spelled bare and a general function with
+  # its namespace"), and no other name gets a second home in the root.
+  - Name: using-in-header
+    Query: |
+      match usingDecl(hasDeclContext(translationUnitDecl()), unless(isExpansionInMainFile()), unless(hasAnyUsingShadowDecl(hasTargetDecl(allOf(hasDeclContext(namespaceDecl(hasName("::Common"))), unless(anyOf(functionDecl(), functionTemplateDecl()))))))).bind("using")
+      match usingDirectiveDecl(hasDeclContext(translationUnitDecl()), unless(isExpansionInMainFile())).bind("using")
+    Diagnostic:
+      - BindName: using
+        Message: "a header gives another namespace's name a second home in the root"
+        Level: Warning
 CheckOptions:
   # A script that does not compile has reported why to the error handler before it throws.
   bugprone-empty-catch.AllowEmptyCatchForExceptions: 'Compiler::SourceException'
@@ -211,11 +235,12 @@ CheckOptions:
   cppcoreguidelines-special-member-functions.AllowSoleDefaultDtor: true
   cppcoreguidelines-special-member-functions.AllowImplicitlyDeletedCopyOrMove: true
   cppcoreguidelines-special-member-functions.AllowMissingMoveFunctions: true
-  # A source may lean on its own header for what that header's interface needs (AGENTS.md), which the missing half
-  # does not know. OSG's GL header brings the GL macros through the system's, and MSVC's library and the Windows SDK
-  # declare each name in an inner header the check has no table of; `misc/windows.hpp` is the tree's `Windows.h`.
+  # A source may lean on its own header for what that header's interface needs (AGENTS.md), which the missing half does
+  # not know. glm declares `glm::mat4` in a header under `ext/` that its public one passes on. OSG's GL header brings
+  # the GL macros through the system's, and MSVC's library and the Windows SDK declare each name in an inner header the
+  # check has no table of; `platform/windows.hpp` is the tree's `Windows.h`.
   misc-include-cleaner.MissingIncludes: false
-  misc-include-cleaner.IgnoreHeaders: 'osg[/\\]GL;GL[/\\].*;misc[/\\]windows\.hpp;VC[/\\]Tools[/\\]MSVC[/\\].*;Windows Kits[/\\].*'
+  misc-include-cleaner.IgnoreHeaders: 'glm[/\\](vec|mat)[0-9x]+\.hpp;osg[/\\]GL;GL[/\\].*;platform[/\\]windows\.hpp;VC[/\\]Tools[/\\]MSVC[/\\].*;Windows Kits[/\\].*'
   # A source keeps to itself in an unnamed namespace, never `static`, which the fix would write.
   misc-use-internal-linkage.FixMode: None
   # `int mSize = 0;`, as the tree writes a member's default.

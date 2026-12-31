@@ -12,7 +12,7 @@
 #include "tracelayouts.hpp"
 #include "tracesubject.hpp"
 
-namespace Rtx {
+namespace RtxVulkan {
 class Device;
 class FogVolume;
 class GBuffer;
@@ -76,7 +76,7 @@ public:
     void write(
         VkCommandBuffer commands,
         const VisibilityInputs& inputs,
-        const Shaders::VisibilityConstants& constants
+        const Rtx::Shaders::VisibilityConstants& constants
     ) const;
 
     /// Pushes set 0 and binds the three shared sets against `bind`'s layout, for every kernel of that bind
@@ -99,4 +99,4 @@ private:
     PipelineLayout mLaunches;
     PipelineLayout mComposite;
 };
-} // namespace Rtx
+} // namespace RtxVulkan

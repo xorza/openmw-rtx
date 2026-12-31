@@ -5,11 +5,10 @@
 #include <system_error>
 #include <vector>
 
+#include <components/common/hash/digestwords.hpp>
 #include <components/files/conversion.hpp>
 #include <components/platform/folder.hpp>
 #include <components/platform/process.hpp>
-
-#include "digest.hpp"
 
 namespace RtxTool {
 namespace {
@@ -25,13 +24,9 @@ std::filesystem::path cacheRootOf(const std::filesystem::path& harness, const st
 }
 } // namespace
 
-DriverCache::DriverCache(
-    const std::filesystem::path& harness,
-    const std::string_view name,
-    const Misc::DigestWords& shaders
-)
+DriverCache::DriverCache(const std::filesystem::path& harness, const std::string_view name, const DigestWords& shaders)
     : mRoot(cacheRootOf(harness, name))
-    , mDirectory(mRoot / spellHash(shaders)) {
+    , mDirectory(mRoot / Common::spellHash(shaders)) {
     std::filesystem::create_directories(mDirectory);
 }
 

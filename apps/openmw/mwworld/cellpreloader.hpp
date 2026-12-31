@@ -10,7 +10,7 @@
 
 #include "positioncellgrid.hpp"
 
-namespace Misc {
+namespace Debug {
 class FrameStats;
 }
 
@@ -95,7 +95,7 @@ public:
     bool isTerrainLoaded(const PositionCellGrid& position, double referenceTime) const;
     void setTerrain(Terrain::World* terrain);
 
-    void reportStats(std::uint32_t frameNumber, Misc::FrameStats& stats) const;
+    void reportStats(std::uint32_t frameNumber, Debug::FrameStats& stats) const;
 
 private:
     void clearAllTasks();

@@ -9,10 +9,10 @@ openmw_add_library(
         openmw-rtx-view
         openmw-myguirtx
     PRIVATE_DEPENDS
-        openmw-rtx-options
         openmw-rtx-renderer
         openmw-rtx-mirror-cells
         openmw-rtx-game-world
+        openmw-rtx-base
     SOURCES
         tracedoverlay.cpp
         tracedview.cpp

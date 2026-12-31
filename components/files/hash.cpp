@@ -7,11 +7,11 @@
 #include <span>
 #include <string>
 
-#include <components/misc/hashstate.hpp>
+#include <components/common/hash/hashstate.hpp>
 
 namespace Files {
 std::array<std::uint64_t, 2> getHash(std::string_view fileName, std::istream& stream) {
-    Misc::HashState hash;
+    HashState hash;
     try {
         const auto start = stream.tellg();
         const auto exceptions = stream.exceptions();

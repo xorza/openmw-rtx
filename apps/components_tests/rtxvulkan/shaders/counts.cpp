@@ -2,7 +2,7 @@
 
 #include <components/rtxvulkan/shaders/shared/counts.h>
 
-namespace Rtx::Shaders {
+namespace RtxVulkan::Shaders {
 namespace {
 /// **The census keys the topmost, then the leftmost, invocation largest**, so the largest written is
 /// the first in reading order, and no invocation keys nought, which a cleared census holds for none: a
@@ -28,4 +28,4 @@ TEST(RtxCensusFirstTest, theHostReadsBackTheInvocationTheCensusKeyed) {
     EXPECT_EQ(censusFirstY(censusFirst(65535, 65534)), 65534u);
 }
 } // namespace
-} // namespace Rtx::Shaders
+} // namespace RtxVulkan::Shaders

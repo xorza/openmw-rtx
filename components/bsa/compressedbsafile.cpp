@@ -36,9 +36,9 @@
 #include <zlib.h>
 
 #include <components/files/conversion.hpp>
+#include <components/files/pathhelpers.hpp>
 #include <components/files/streamwithbuffer.hpp>
 #include <components/files/utils.hpp>
-#include <components/misc/pathhelpers.hpp>
 #include <components/vfs/pathutil.hpp>
 
 #include "memorystream.hpp"
@@ -244,7 +244,7 @@ CompressedBSAFile::FileRecord CompressedBSAFile::getFileRecord(std::string_view 
 
     const std::string_view file = path.filename().value();
     std::string_view ext;
-    if (const std::size_t pos = Misc::findExtension(file); pos != std::string_view::npos) {
+    if (const std::size_t pos = Files::findExtension(file); pos != std::string_view::npos) {
         // ext including .
         ext = file;
         ext.remove_prefix(pos);

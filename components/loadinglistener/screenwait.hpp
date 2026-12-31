@@ -5,7 +5,7 @@
 #include <functional>
 #include <string_view>
 
-#include <components/misc/jobprogress.hpp>
+#include <components/threads/jobprogress.hpp>
 
 namespace Loading {
 class Listener;
@@ -26,7 +26,7 @@ struct ScreenWaitAsk {
     std::string_view mNote;
 
     /// How far the job came, once it is done or the patience handed it passed.
-    std::function<Misc::JobProgress(std::chrono::milliseconds)> mAwait;
+    std::function<Threads::JobProgress(std::chrono::milliseconds)> mAwait;
 
     /// Whether the player asked to quit, which the screen's own draw learns of the window.
     std::function<bool()> mQuits;

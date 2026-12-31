@@ -21,11 +21,11 @@
 #include <components/rtxvulkan/device/queue/commands.hpp>
 #include <components/rtxvulkan/trace/wavepass.hpp>
 
-namespace Rtx {
+namespace RtxVulkan {
 namespace {
 /// Runs one synthesis at `seconds` and hands back the pass that holds it.
 void synthesise(WavePass& waves, CommandPool& pool, double seconds) {
-    pool.submitAndWait([&](VkCommandBuffer commands) { waves.record(commands, splitSeconds(seconds), nullptr); });
+    pool.submitAndWait([&](VkCommandBuffer commands) { waves.record(commands, Rtx::splitSeconds(seconds), nullptr); });
 }
 
 struct RtxWavePassTest : Testing::DeviceTest {};
@@ -44,13 +44,13 @@ TEST_F(RtxWavePassTest, theLastLevelOfEachChainIsTheSeaStateItself) {
 
     synthesise(waves, pool, 0.0);
 
-    const SeaState sea;
-    const std::array<WaveCascade, Shaders::WAVE_CASCADES> cascades = makeWaveCascades(sea);
+    const Rtx::SeaState sea;
+    const std::array<Rtx::WaveCascade, Rtx::Shaders::WAVE_CASCADES> cascades = Rtx::makeWaveCascades(sea);
 
     float elevation = 0.0f;
     float slope = 0.0f;
 
-    for (std::size_t cascade = 0; cascade < Shaders::WAVE_CASCADES; ++cascade) {
+    for (std::size_t cascade = 0; cascade < Rtx::Shaders::WAVE_CASCADES; ++cascade) {
         const Image& surface = waves.getSurface(cascade);
 
         const std::uint32_t last = surface.getMipLevels() - 1;
@@ -61,7 +61,7 @@ TEST_F(RtxWavePassTest, theLastLevelOfEachChainIsTheSeaStateItself) {
         // A field of zero mean, which is what a spectrum with no entry at the origin means
         // and what every variance below is taken about. Against the field's own root mean
         // square, so the tolerance is a share of the sea rather than a number of units.
-        const float tilt = std::sqrt(Testing::momentOf(cascades[cascade], 2));
+        const float tilt = std::sqrt(Rtx::Testing::momentOf(cascades[cascade], 2));
         EXPECT_NEAR(mean[0], 0.0f, 0.02f * tilt) << "the mean slope of cascade " << cascade;
 
         slope += mean[2];
@@ -71,10 +71,10 @@ TEST_F(RtxWavePassTest, theLastLevelOfEachChainIsTheSeaStateItself) {
     float wantedElevation = 0.0f;
     float wantedSlope = 0.0f;
     float wantedTrace = 0.0f;
-    for (const WaveCascade& cascade : cascades) {
-        wantedElevation += Testing::momentOf(cascade, 0);
-        wantedSlope += Testing::momentOf(cascade, 2);
-        wantedTrace += Testing::momentOf(cascade, 4);
+    for (const Rtx::WaveCascade& cascade : cascades) {
+        wantedElevation += Rtx::Testing::momentOf(cascade, 0);
+        wantedSlope += Rtx::Testing::momentOf(cascade, 2);
+        wantedTrace += Rtx::Testing::momentOf(cascade, 4);
     }
 
     // **And the number the shader is handed rather than made to fetch.** `mWaveSlope` carries
@@ -109,7 +109,7 @@ TEST_F(RtxWavePassTest, aLevelOfTheChainIsTheMeanOfWhatItCovers) {
     synthesise(waves, pool, 0.0);
 
     // The narrow tile, because the assertion is about the filter and not about the size.
-    constexpr std::size_t cascade = Shaders::WAVE_CASCADES - 1;
+    constexpr std::size_t cascade = Rtx::Shaders::WAVE_CASCADES - 1;
     const Image& surface = waves.getSurface(cascade);
     const std::uint32_t width = surface.getWidth();
 
@@ -162,10 +162,10 @@ TEST_F(RtxWavePassTest, aLevelOfTheChainIsTheMeanOfWhatItCovers) {
 
     // The default state, because that is the one `WavePass` describes itself with when it is
     // built and nothing here has described another.
-    const std::array<WaveCascade, Shaders::WAVE_CASCADES> drawn = makeWaveCascades(SeaState{});
-    const float texel = sWaveTiles[cascade].mExtent / static_cast<float>(sWaveTiles[cascade].mGrid);
+    const std::array<Rtx::WaveCascade, Rtx::Shaders::WAVE_CASCADES> drawn = Rtx::makeWaveCascades(Rtx::SeaState{});
+    const float texel = Rtx::sWaveTiles[cascade].mExtent / static_cast<float>(Rtx::sWaveTiles[cascade].mGrid);
 
-    const float wanted = Testing::lostSlopeOf(drawn[cascade], 2.0f * texel);
+    const float wanted = Rtx::Testing::lostSlopeOf(drawn[cascade], 2.0f * texel);
 
     EXPECT_NEAR(lost, wanted, 0.025f * wanted) << "the slope one halving averaged away";
 }
@@ -192,9 +192,9 @@ TEST_F(RtxWavePassTest, theResolvedCurvatureTableIsWhatASamplerFinds) {
 
     synthesise(waves, pool, 0.0);
 
-    const WaveCurvature& carried = waves.getMoments();
+    const Rtx::WaveCurvature& carried = waves.getMoments();
 
-    for (std::size_t cascade = 0; cascade < Shaders::WAVE_CASCADES; ++cascade) {
+    for (std::size_t cascade = 0; cascade < Rtx::Shaders::WAVE_CASCADES; ++cascade) {
         const Image& curvature = waves.getCurvature(cascade);
 
         for (std::uint32_t level = 0; level < curvature.getMipLevels(); ++level) {
@@ -226,13 +226,15 @@ TEST_F(RtxWavePassTest, theResolvedCurvatureTableIsWhatASamplerFinds) {
 
             const double taps = static_cast<double>(width) * width * inside * inside;
             const auto measured = static_cast<float>(squares / taps);
-            const float wanted = carried.mWhole * carried.mResolved[cascade * Shaders::WAVE_LEVELS + level];
+            const float wanted = carried.mWhole * carried.mResolved[cascade * Rtx::Shaders::WAVE_LEVELS + level];
 
             // A twentieth of the finest level, which is what a half-float chain leaves of a
             // quantity that has been squared: the trace is rounded to eleven bits at every
             // level, and the square doubles what that costs.
-            EXPECT_NEAR(measured, wanted, 0.05f * carried.mWhole * carried.mResolved[cascade * Shaders::WAVE_LEVELS])
-                << "cascade " << cascade << " at level " << level;
+            EXPECT_NEAR(
+                measured, wanted, 0.05f * carried.mWhole * carried.mResolved[cascade * Rtx::Shaders::WAVE_LEVELS]
+            ) << "cascade "
+              << cascade << " at level " << level;
         }
     }
 }
@@ -282,8 +284,8 @@ TEST_F(RtxWavePassTest, theSurfaceAtAnotherMomentIsAnotherSurface) {
 
     // **And the tiles say which moment they hold**, which a trace at that moment reads as
     // they stand rather than synthesising them again: the last one recorded, and no other.
-    EXPECT_TRUE(waves.holds(splitSeconds(0.0)));
-    EXPECT_FALSE(waves.holds(splitSeconds(2.0))) << "the tiles hold the moment before the last";
+    EXPECT_TRUE(waves.holds(Rtx::splitSeconds(0.0)));
+    EXPECT_FALSE(waves.holds(Rtx::splitSeconds(2.0))) << "the tiles hold the moment before the last";
 }
 
 /// A sea described anew holds no moment: its tiles are the last sea's until it is
@@ -291,15 +293,15 @@ TEST_F(RtxWavePassTest, theSurfaceAtAnotherMomentIsAnotherSurface) {
 /// sea it replaced.
 TEST_F(RtxWavePassTest, aSeaDescribedAnewHoldsNoMoment) {
     WavePass waves(getDevice());
-    EXPECT_TRUE(waves.holds(osg::Vec2f())) << "the first frame's tiles, which construction synthesised";
+    EXPECT_TRUE(waves.holds(glm::vec2())) << "the first frame's tiles, which construction synthesised";
 
     synthesise(waves, getPool(), 3.0);
-    ASSERT_TRUE(waves.holds(splitSeconds(3.0)));
+    ASSERT_TRUE(waves.holds(Rtx::splitSeconds(3.0)));
 
-    SeaState rougher;
+    Rtx::SeaState rougher;
     rougher.mSignificantHeight *= 2.0f;
     waves.describe(rougher);
-    EXPECT_FALSE(waves.holds(splitSeconds(3.0))) << "a new sea read as the tiles of the old";
+    EXPECT_FALSE(waves.holds(Rtx::splitSeconds(3.0))) << "a new sea read as the tiles of the old";
 }
 } // namespace
-} // namespace Rtx
+} // namespace RtxVulkan

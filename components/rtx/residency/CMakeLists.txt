@@ -1,16 +1,22 @@
 openmw_add_library(
     openmw-rtx-residency
     DEPENDS
-        openmw-rtx-shaders
-        openmw-rtx-common
-        openmw-rtx-containers
+        openmw-common-containers
+        openmw-rtx-base
         openmw-rtx-image
         openmw-rtx-scene
+        openmw-pixels
+    PRIVATE_DEPENDS
+        openmw-common-bytes
         openmw-rtx-preprocess-texture
+        openmw-rtx-shaders
+    LINKS
+        OpenSceneGraph::osg
     SOURCES
         residency.cpp
         residencyblocks.cpp
         residencyplan.cpp
+        slotledger.cpp
     HEADERS
         missingresidents.hpp
         residency.hpp
@@ -18,5 +24,6 @@ openmw_add_library(
         residencydevice.hpp
         residencyop.hpp
         residencyplan.hpp
+        slotledger.hpp
         texturefeed.hpp
 )

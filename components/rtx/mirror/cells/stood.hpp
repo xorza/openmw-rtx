@@ -2,6 +2,7 @@
 
 #include <cstdint>
 
+#include <components/rtx/base/index.hpp>
 #include <components/rtx/scene/mesh.hpp>
 #include <components/rtx/scene/worldtransform.hpp>
 

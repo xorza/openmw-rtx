@@ -3,6 +3,8 @@
 #include <cassert>
 #include <cstdint>
 
+#include <glm/geometric.hpp>
+
 #include <components/rtx/renderer/framezone.hpp>
 #include <components/rtx/shaders/scene.h>
 #include <components/rtxvulkan/device/device.hpp>
@@ -12,16 +14,16 @@
 #include <components/rtxvulkan/device/memory/imageuse.hpp>
 #include <components/rtxvulkan/pipeline/dispatch.hpp>
 
-namespace Rtx {
+namespace RtxVulkan {
 SpriteBinPass::SpriteBinPass(const Device& device)
     : mLayout(computeLayout<Shaders::SpriteBinConstants>(device, {}))
     , mRects(device, { .mLayout = mLayout, .mModule = "spriterects.comp.spv", .mName = "sprite rects" })
     , mStarts(device, { .mLayout = mLayout, .mModule = "spritestarts.comp.spv", .mName = "sprite starts" })
     , mRuns(device, { .mLayout = mLayout, .mModule = "spriteruns.comp.spv", .mName = "sprite runs" }) {}
 
-Shaders::SpriteBinFrame SpriteBinPass::frameOf(const Shaders::Camera& camera) {
-    const float halfWidth = camera.mBasis.mRight.length();
-    const float halfHeight = camera.mBasis.mUp.length();
+Shaders::SpriteBinFrame SpriteBinPass::frameOf(const Rtx::Shaders::Camera& camera) {
+    const float halfWidth = glm::length(camera.mBasis.mRight);
+    const float halfHeight = glm::length(camera.mBasis.mUp);
     return Shaders::SpriteBinFrame{
         .mRight = camera.mBasis.mRight / halfWidth,
         .mUp = camera.mBasis.mUp / halfHeight,
@@ -44,7 +46,7 @@ void SpriteBinPass::record(
         && bin.mPresences != 0 && bin.mPresence != 0 && "a bin over a table addressed as nothing"
     );
 
-    const std::uint32_t tiles = Shaders::spriteTilesIn(bin.mCamera.mWidth, bin.mCamera.mHeight);
+    const std::uint32_t tiles = Rtx::Shaders::spriteTilesIn(bin.mCamera.mWidth, bin.mCamera.mHeight);
 
     // The one place the list's length and the capacity the shader is told meet: a buffer
     // shorter than their sum is three dispatches writing past the end of it, where a capacity
@@ -54,7 +56,7 @@ void SpriteBinPass::record(
         && "a sprite list shorter than its starts and its capacity together"
     );
 
-    const GpuZone timed(timer, commands, FrameZone::Sprites);
+    const GpuZone timed(timer, commands, Rtx::FrameZone::Sprites);
 
     // The counts start at nothing. The head is `tiles + 1` entries, and the fill is the device's rather than a
     // memset of the host's: it is the one cost that scales with the tile count whatever the sprites do. Whatever
@@ -117,7 +119,7 @@ void SpriteShadePass::record(
         return;
     }
 
-    const GpuZone timed(timer, commands, FrameZone::Shade);
+    const GpuZone timed(timer, commands, Rtx::FrameZone::Shade);
 
     // One workgroup per emitter per light the frame has, and the ones with nothing to do exit at once: the count is
     // tens, so that is cheaper than a host pass that worked out which to launch. Whatever the queue last did to
@@ -128,4 +130,4 @@ void SpriteShadePass::record(
     // The bin reads the sprites next and the trace reads them after that.
     handOver(commands, Use::sBufferComputeWrite, Use::sBufferShaderRead);
 }
-} // namespace Rtx
+} // namespace RtxVulkan

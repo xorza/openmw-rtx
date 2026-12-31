@@ -2,7 +2,7 @@
 
 #include <components/rtxvulkan/device/queue/growablebuffer.hpp>
 
-namespace Rtx {
+namespace RtxVulkan {
 namespace {
 /// **A buffer that grows with its batch doubles within its room.** Holding 10 bytes, a batch needing 8 makes
 /// nothing; one needing 12 makes 20, twice what was held; with a room of 15, 15; one needing 40, past twice and
@@ -15,4 +15,4 @@ TEST(RtxGrownWithinTest, aBufferThatGrowsWithItsBatchDoublesWithinItsRoom) {
     EXPECT_EQ(grownWithin(0, 12, 100), 12u);
 }
 } // namespace
-} // namespace Rtx
+} // namespace RtxVulkan

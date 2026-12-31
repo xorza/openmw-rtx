@@ -6,7 +6,7 @@
 
 #include <components/files/configurationmanager.hpp>
 #include <components/lua_ui/adapter.hpp>
-#include <components/rtx/options/upscale.hpp>
+#include <components/upscaling/upscaling.hpp>
 
 #include "windowbase.hpp"
 
@@ -63,7 +63,7 @@ protected:
     MyGUI::ComboBox* mRayTracingUpscaler{};
     MyGUI::ScrollBar* mRayTracingBounceRays{};
     const MWRender::Renderer& mRenderer;
-    std::span<const Rtx::UpscalerChoice> mUpscalers;
+    std::span<const Upscaling::UpscalerChoice> mUpscalers;
 
     /// `MWRender::Renderer::offersHdr` as the box last showed it.
     bool mHdrOffered = false;

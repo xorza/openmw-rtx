@@ -11,7 +11,7 @@
 #include "pipeline.hpp"
 #include "shadercode.hpp"
 
-namespace Rtx {
+namespace RtxVulkan {
 Owned<VkPipeline, vkDestroyPipeline> makeGraphicsPipeline(
     const Device& device,
     const ShaderCode& code,
@@ -246,4 +246,4 @@ void beginDrawingOver(
     vkCmdSetViewport(commands, 0, 1, &viewport);
     vkCmdSetScissor(commands, 0, 1, &scissor);
 }
-} // namespace Rtx
+} // namespace RtxVulkan

@@ -2,11 +2,12 @@
 #define OPENMW_COMPONENTS_RTXVULKAN_SHADERS_SHARED_UPSCALEINPUTS_H
 
 #include <components/rtx/shaders/camera.h>
-#include <components/rtx/shaders/hosttypes.h>
 #include <components/rtx/shaders/portable.h>
 
+#include "hosttypes.h"
+
 #ifdef RTX_HOST
-namespace Rtx::Shaders {
+namespace RtxVulkan::Shaders {
 #endif
 
 /// What every upscaler's input reads the trace's channels with, for the shader and the host that

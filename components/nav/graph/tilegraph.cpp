@@ -29,7 +29,7 @@
 #include <type_traits>
 #include <utility>
 
-#include <osg/Vec2f>
+#include <glm/vec2.hpp>
 
 namespace Nav {
 namespace {
@@ -40,8 +40,8 @@ constexpr float sBorderSlack = 0.01f;
 
 /// An edge on a border as seen along it: how far along each end is, the lesser first, and how high.
 struct BorderEdge {
-    osg::Vec2f mLow;
-    osg::Vec2f mHigh;
+    glm::vec2 mLow;
+    glm::vec2 mHigh;
 };
 
 /// How many bits tell `values` apart.
@@ -49,31 +49,31 @@ std::uint32_t countBits(const std::int32_t values) {
     return static_cast<std::uint32_t>(std::bit_width(static_cast<std::uint32_t>(std::max(values, 1)) - 1));
 }
 
-float getAlong(const osg::Vec3f& place, const std::uint8_t side) {
-    return runsAlongZ(side) ? place.z() : place.x();
+float getAlong(const glm::vec3& place, const std::uint8_t side) {
+    return runsAlongZ(side) ? place.z : place.x;
 }
 
-float getAcross(const osg::Vec3f& place, const std::uint8_t side) {
-    return runsAlongZ(side) ? place.x() : place.z();
+float getAcross(const glm::vec3& place, const std::uint8_t side) {
+    return runsAlongZ(side) ? place.x : place.z;
 }
 
-BorderEdge makeBorderEdge(const osg::Vec3f& a, const osg::Vec3f& b, const std::uint8_t side) {
-    const osg::Vec2f one(getAlong(a, side), a.y());
-    const osg::Vec2f other(getAlong(b, side), b.y());
-    return one.x() < other.x() ? BorderEdge{ .mLow = one, .mHigh = other } : BorderEdge{ .mLow = other, .mHigh = one };
+BorderEdge makeBorderEdge(const glm::vec3& a, const glm::vec3& b, const std::uint8_t side) {
+    const glm::vec2 one(getAlong(a, side), a.y);
+    const glm::vec2 other(getAlong(b, side), b.y);
+    return one.x < other.x ? BorderEdge{ .mLow = one, .mHigh = other } : BorderEdge{ .mLow = other, .mHigh = one };
 }
 
 /// Whether a walker steps from one to the other somewhere, which it does over a height of `climb`.
 bool meet(const BorderEdge& a, const BorderEdge& b, const float climb) {
-    const float begin = std::max(a.mLow.x() + sBorderSlack, b.mLow.x() + sBorderSlack);
-    const float end = std::min(a.mHigh.x() - sBorderSlack, b.mHigh.x() - sBorderSlack);
+    const float begin = std::max(a.mLow.x + sBorderSlack, b.mLow.x + sBorderSlack);
+    const float end = std::min(a.mHigh.x - sBorderSlack, b.mHigh.x - sBorderSlack);
     if (begin > end) {
         return false;
     }
-    const float slopeA = (a.mHigh.y() - a.mLow.y()) / (a.mHigh.x() - a.mLow.x());
-    const float baseA = a.mLow.y() - slopeA * a.mLow.x();
-    const float slopeB = (b.mHigh.y() - b.mLow.y()) / (b.mHigh.x() - b.mLow.x());
-    const float baseB = b.mLow.y() - slopeB * b.mLow.x();
+    const float slopeA = (a.mHigh.y - a.mLow.y) / (a.mHigh.x - a.mLow.x);
+    const float baseA = a.mLow.y - slopeA * a.mLow.x;
+    const float slopeB = (b.mHigh.y - b.mLow.y) / (b.mHigh.x - b.mLow.x);
+    const float baseB = b.mLow.y - slopeB * b.mLow.x;
     const float stepAtBegin = (slopeB * begin + baseB) - (slopeA * begin + baseA);
     const float stepAtEnd = (slopeB * end + baseB) - (slopeA * end + baseA);
     if (stepAtBegin * stepAtEnd < 0) {
@@ -84,13 +84,12 @@ bool meet(const BorderEdge& a, const BorderEdge& b, const float climb) {
 }
 
 /// Which side of `tile` `place` lies past.
-std::uint8_t getSide(const GraphTile& tile, const osg::Vec3f& place) {
+std::uint8_t getSide(const GraphTile& tile, const glm::vec3& place) {
     const auto getOffset = [](const float at, const float min, const float max) {
         return at >= max ? 1 : at < min ? -1 : 0;
     };
     const osg::Vec2i offset(
-        getOffset(place.x(), tile.getMin().x(), tile.getMax().x()),
-        getOffset(place.z(), tile.getMin().z(), tile.getMax().z())
+        getOffset(place.x, tile.getMin().x, tile.getMax().x), getOffset(place.z, tile.getMin().z, tile.getMax().z)
     );
     for (std::uint8_t side = 0; side < sSides; ++side) {
         if (getStep(side) == offset) {
@@ -102,15 +101,15 @@ std::uint8_t getSide(const GraphTile& tile, const osg::Vec3f& place) {
 
 /// Where a connection's end meets the ground of `tile`: within its walkers' width across, and a step of theirs in
 /// height.
-std::optional<NearestPolygon> findLanding(const GraphTile& tile, const osg::Vec3f& end, const GraphTile& of) {
-    const osg::Vec3f reach(of.getRadius(), of.getClimb(), of.getRadius());
+std::optional<NearestPolygon> findLanding(const GraphTile& tile, const glm::vec3& end, const GraphTile& of) {
+    const glm::vec3 reach(of.getRadius(), of.getClimb(), of.getRadius());
     const std::optional<NearestPolygon> found
         = tile.findNearest(end, reach, sAnyFlags, std::numeric_limits<float>::max());
     if (!found.has_value()) {
         return std::nullopt;
     }
-    const float x = found->mPlace.x() - end.x();
-    const float z = found->mPlace.z() - end.z();
+    const float x = found->mPlace.x - end.x;
+    const float z = found->mPlace.z - end.z;
     return x * x + z * z > of.getRadius() * of.getRadius() ? std::nullopt : found;
 }
 
@@ -264,8 +263,8 @@ void TileGraph::linkBorder(const std::uint32_t from, const std::uint32_t to, con
             if (!polygon.isOnBorder(edge) || polygon.getSide(edge) != side) {
                 continue;
             }
-            const osg::Vec3f& a = tile.getCorner(polygon, edge);
-            const osg::Vec3f& b = tile.getCorner(polygon, (edge + std::size_t{ 1 }) % polygon.mCorners);
+            const glm::vec3& a = tile.getCorner(polygon, edge);
+            const glm::vec3& b = tile.getCorner(polygon, (edge + std::size_t{ 1 }) % polygon.mCorners);
             const BorderEdge own = makeBorderEdge(a, b, side);
             std::uint32_t links = 0;
             for (std::uint32_t j = 0; j < other.getPolygons().size() && links < linksMost; ++j) {
@@ -274,8 +273,8 @@ void TileGraph::linkBorder(const std::uint32_t from, const std::uint32_t to, con
                     if (!past.isOnBorder(pastEdge) || past.getSide(pastEdge) != getOpposite(side)) {
                         continue;
                     }
-                    const osg::Vec3f& c = other.getCorner(past, pastEdge);
-                    const osg::Vec3f& d = other.getCorner(past, (pastEdge + 1) % past.mCorners);
+                    const glm::vec3& c = other.getCorner(past, pastEdge);
+                    const glm::vec3& d = other.getCorner(past, (pastEdge + 1) % past.mCorners);
                     const BorderEdge its = makeBorderEdge(c, d, side);
                     if (std::abs(getAcross(a, side) - getAcross(c, side)) > sBorderSlack
                         || !meet(own, its, other.getClimb())) {
@@ -283,8 +282,8 @@ void TileGraph::linkBorder(const std::uint32_t from, const std::uint32_t to, con
                     }
                     const float along = getAlong(a, side);
                     const float end = getAlong(b, side);
-                    const std::uint8_t one = toShare(std::max(own.mLow.x(), its.mLow.x()), along, end);
-                    const std::uint8_t two = toShare(std::min(own.mHigh.x(), its.mHigh.x()), along, end);
+                    const std::uint8_t one = toShare(std::max(own.mLow.x, its.mLow.x), along, end);
+                    const std::uint8_t two = toShare(std::min(own.mHigh.x, its.mHigh.x), along, end);
                     tile.addLink(
                         i,
                         { .mTo = getRef(to, j),
@@ -306,7 +305,7 @@ void TileGraph::linkEnds(const std::uint32_t from, const std::uint32_t to, const
     const std::size_t ground = tile.getPolygons().size() - tile.getConnections().size();
     for (std::size_t i = 0; i < tile.getConnections().size(); ++i) {
         const auto polygon = static_cast<std::uint32_t>(ground + i);
-        const osg::Vec3f& end = tile.getConnections()[i].mEnd;
+        const glm::vec3& end = tile.getConnections()[i].mEnd;
         const bool isStarted = tile.getPolygons()[polygon].mFirstLink != sNoLink;
         if (!isStarted || getSide(tile, end) != side) {
             continue;

@@ -14,7 +14,7 @@
 
 #include <apps/components_tests/nif/node.hpp>
 #include <components/bullethelpers/processtrianglecallback.hpp>
-#include <components/misc/convert.hpp>
+#include <components/convert/convert.hpp>
 #include <components/nif/data.hpp>
 #include <components/nif/extra.hpp>
 #include <components/nif/node.hpp>
@@ -295,7 +295,7 @@ constexpr VFS::Path::NormalizedView testNif("test.nif");
 constexpr VFS::Path::NormalizedView xtestNif("xtest.nif");
 
 void copy(const btTransform& src, Nif::NiTransform& dst) {
-    dst.mTranslation = Misc::Convert::makeOsgVec3f(src.getOrigin());
+    dst.mTranslation = Convert::makeOsgVec3f(src.getOrigin());
     for (std::int32_t row = 0; row < 3; ++row) {
         for (std::int32_t column = 0; column < 3; ++column) {
             dst.mRotation.mValues[row][column] = static_cast<float>(src.getBasis().getRow(row)[column]);

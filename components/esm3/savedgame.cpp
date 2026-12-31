@@ -4,9 +4,9 @@
 #include <string_view>
 #include <vector>
 
+#include <components/common/text/algorithm.hpp>
+#include <components/esm/concepts.hpp>
 #include <components/esm/defs.hpp>
-#include <components/misc/concepts.hpp>
-#include <components/misc/strings/algorithm.hpp>
 
 #include "esmreader.hpp"
 #include "esmwriter.hpp"
@@ -15,7 +15,7 @@
 namespace ESM {
 // Found by argument-dependent lookup, which an unnamed namespace would hide.
 // NOLINTBEGIN(misc-use-anonymous-namespace)
-template <Misc::SameAsWithoutCvref<EpochTimeStamp> T>
+template <ESM::SameAsWithoutCvref<EpochTimeStamp> T>
 static void decompose(T&& v, const auto& f) {
     f(v.mGameHour, v.mDay, v.mMonth, v.mYear);
 }
@@ -84,7 +84,7 @@ std::vector<std::string_view> SavedGame::getMissingContentFiles(const std::vecto
     std::vector<std::string_view> missingFiles;
     for (const std::string& contentFile : mContentFiles) {
         auto it = std::ranges::find_if(allContentFiles, [&](const std::string& file) {
-            return Misc::StringUtils::ciEqual(file, contentFile);
+            return Common::ciEqual(file, contentFile);
         });
         if (it == allContentFiles.end()) {
             missingFiles.emplace_back(contentFile);

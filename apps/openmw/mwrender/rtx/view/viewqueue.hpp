@@ -2,7 +2,7 @@
 
 #include <cstdint>
 
-#include <osg/Vec2f>
+#include <glm/vec2.hpp>
 
 #include "viewregister.hpp"
 
@@ -60,7 +60,7 @@ public:
 
     /// The picture of the world taken straight down over `over`, or null where none is alive:
     /// the local map's tile of the cell the point is in, found by the renderer that drew it.
-    TracedView* findWorldView(const osg::Vec2f& over) const;
+    TracedView* findWorldView(const glm::vec2& over) const;
 
     /// Finishes every overlay's paints whose pictures have come back: once a frame, after the
     /// frame behind was collected, which is what brought them.

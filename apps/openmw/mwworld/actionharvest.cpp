@@ -10,7 +10,7 @@
 #include <apps/openmw/mwbase/windowmanager.hpp>
 #include <apps/openmw/mwbase/world.hpp>
 #include <apps/openmw/mwrender/animation.hpp>
-#include <components/misc/strings/format.hpp>
+#include <components/common/text/format.hpp>
 
 #include "class.hpp"
 #include "containerstore.hpp"
@@ -67,10 +67,10 @@ void ActionHarvest::executeImp(const MWWorld::Ptr& actor) {
             std::string msgBox;
             if (itemCount == 1) {
                 msgBox = MyGUI::LanguageManager::getInstance().replaceTags("\n#{sNotifyMessage60}");
-                msgBox = Misc::StringUtils::format(msgBox, itemName);
+                msgBox = Common::format(msgBox, itemName);
             } else {
                 msgBox = MyGUI::LanguageManager::getInstance().replaceTags("\n#{sNotifyMessage61}");
-                msgBox = Misc::StringUtils::format(msgBox, itemCount, itemName);
+                msgBox = Common::format(msgBox, itemCount, itemName);
             }
 
             stream << msgBox;

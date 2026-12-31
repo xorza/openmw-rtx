@@ -2,7 +2,7 @@
 
 #include <cstddef>
 
-#include <osg/Vec4f>
+#include <glm/vec4.hpp>
 
 namespace Sky {
 /// Which row of Morrowind's cloud shell vertex `index` stands in, by the order the shell's mesh lists
@@ -38,7 +38,7 @@ inline float atmosphereAlphaOf(const std::size_t index) {
 /// Whether the star dome draws a vertex authored in `colour`: its red exactly one, the one channel
 /// the rule reads, which leaves the dome's bottom ring out. `ModVertexAlphaVisitor::Stars` and
 /// the ray tracer's night sky both read it here.
-inline bool starVertexShown(const osg::Vec4f& colour) {
-    return colour.x() == 1.f;
+inline bool starVertexShown(const glm::vec4& colour) {
+    return colour.x == 1.f;
 }
 } // namespace Sky

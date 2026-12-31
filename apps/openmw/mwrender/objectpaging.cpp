@@ -26,6 +26,7 @@
 #include <apps/openmw/mwbase/world.hpp>
 #include <apps/openmw/mwclass/esm4base.hpp>
 #include <apps/openmw/mwworld/esmstore.hpp>
+#include <components/common/random/rng.hpp>
 #include <components/esm/gameformat.hpp>
 #include <components/esm/path.hpp>
 #include <components/esm3/esmreader.hpp>
@@ -43,10 +44,9 @@
 #include <components/esm4/loadstat.hpp>
 #include <components/esm4/loadtree.hpp>
 #include <components/esm4/loadwrld.hpp>
-#include <components/misc/pathhelpers.hpp>
-#include <components/misc/resourcehelpers.hpp>
-#include <components/misc/rng.hpp>
+#include <components/files/pathhelpers.hpp>
 #include <components/nifosg/autotransform.hpp>
+#include <components/resource/resourcehelpers.hpp>
 #include <components/resource/scenemanager.hpp>
 #include <components/sceneutil/billboardgeometry.hpp>
 #include <components/sceneutil/lightmanager.hpp>
@@ -109,13 +109,13 @@ VFS::Path::Normalized getDistantModel(
 ) {
     // Use name patterns to guess the LOD mesh's name
     if (gameFormat < ESM::GameFormat::TES5) { // TODO: better TES4-FNV handling
-        return Misc::ResourceHelpers::getLODMeshName(gameFormat, model, vfs, lod);
+        return Resource::getLODMeshName(gameFormat, model, vfs, lod);
     }
 
     if (type == ESM::REC_TREE4 && gameFormat == ESM::GameFormat::TES5) {
         // TODO: Replace with LODs from .btt files
         std::string path(model.value());
-        if (const std::size_t pos = Misc::findExtension(path); pos != std::string::npos) {
+        if (const std::size_t pos = Files::findExtension(path); pos != std::string::npos) {
             path.insert(pos, "_lod_flat");
             VFS::Path::Normalized flat(std::move(path));
             if (vfs.exists(flat)) {
@@ -139,7 +139,7 @@ VFS::Path::Normalized getDistantModel(
                 if (levelModel.empty()) {
                     continue;
                 }
-                VFS::Path::Normalized path = Misc::ResourceHelpers::correctMeshPath(VFS::Path::Normalized(levelModel));
+                VFS::Path::Normalized path = Resource::correctMeshPath(VFS::Path::Normalized(levelModel));
                 if (vfs.exists(path)) {
                     return path;
                 }
@@ -499,7 +499,9 @@ public:
 
     void apply(osg::Drawable& node) override {
         osg::ref_ptr<SceneUtil::Material> m(new SceneUtil::Material);
-        osg::Vec4f color(Misc::Rng::rollProbability(), Misc::Rng::rollProbability(), Misc::Rng::rollProbability(), 0.f);
+        osg::Vec4f color(
+            Common::Rng::rollProbability(), Common::Rng::rollProbability(), Common::Rng::rollProbability(), 0.f
+        );
         color.normalize();
         m->setDiffuse(osg::Vec4f(0.1f, 0.1f, 0.1f, 1.f));
         m->setAmbient(osg::Vec4f(0.1f, 0.1f, 0.1f, 1.f));
@@ -854,7 +856,7 @@ osg::ref_ptr<osg::Node> ObjectPaging::createChunk(
             }
         }
 
-        if (Misc::ResourceHelpers::isHiddenMarker(ref.mRefId)) {
+        if (Resource::isHiddenMarker(ref.mRefId)) {
             continue;
         }
 
@@ -874,10 +876,10 @@ osg::ref_ptr<osg::Node> ObjectPaging::createChunk(
             continue;
         }
 
-        model = Misc::ResourceHelpers::correctMeshPath(model);
+        model = Resource::correctMeshPath(model);
 
         if (activeGrid && type != ESM::REC_STAT && type != ESM::REC_STAT4) {
-            model = Misc::ResourceHelpers::correctActorModelPath(model, mSceneManager->getVFS());
+            model = Resource::correctActorModelPath(model, mSceneManager->getVFS());
             constexpr VFS::Path::ExtensionView nif("nif");
             if (model.extension() == nif) {
                 VFS::Path::Normalized kfname = model;

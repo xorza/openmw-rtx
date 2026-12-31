@@ -5,12 +5,12 @@
 #include <vulkan/vulkan_core.h>
 
 #include <components/rtx/renderer/memoryreport.hpp>
-#include <components/rtx/threads/ownedby.hpp>
+#include <components/threads/ownedby.hpp>
 
 #include "contentcap.hpp"
 #include "memory.hpp"
 
-namespace Rtx {
+namespace RtxVulkan {
 /// **What the device's thread decides of the video heap**: the limit a run holds it to, the bound the host's
 /// sampler holds it to, what the frame reserves and what stands for it outside the allocator, and from them the
 /// content arena's cap. Apart from the allocator, which every thread takes memory from: these are written once a
@@ -70,7 +70,7 @@ public:
 
     /// Every heap of the device, what the allocator took out of each, and what the driver says is left under
     /// the limit and the system's bound, with the video heap's memory by use.
-    MemoryReport report() const;
+    Rtx::MemoryReport report() const;
 
 private:
     /// The cap's terms as they stand, with `transitBytes` for what moves.
@@ -79,7 +79,7 @@ private:
     /// `budget` held to the limit and the system's bound, whichever are less.
     VkDeviceSize heldTo(VkDeviceSize budget) const;
 
-    OwnedBy mThread;
+    Threads::OwnedBy mThread;
     MemoryAllocator& mAllocator;
 
     std::optional<VkDeviceSize> mLimit;
@@ -89,4 +89,4 @@ private:
     /// What `holdOutside` was last told.
     VkDeviceSize mHeldOutside = 0;
 };
-} // namespace Rtx
+} // namespace RtxVulkan

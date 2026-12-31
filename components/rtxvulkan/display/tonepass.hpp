@@ -10,7 +10,7 @@
 #include <components/rtxvulkan/present/presenttarget.hpp>
 #include <components/rtxvulkan/shaders/shared/tone.h>
 
-namespace Rtx {
+namespace RtxVulkan {
 class Device;
 class GpuTimer;
 
@@ -80,4 +80,4 @@ private:
     /// What binding four holds where there is no pyramid. `makeStandIn` says why.
     Image mNoBloom;
 };
-} // namespace Rtx
+} // namespace RtxVulkan

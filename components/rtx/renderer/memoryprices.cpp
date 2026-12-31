@@ -7,8 +7,8 @@
 #include <span>
 #include <string>
 
-#include <components/rtx/common/mebibytes.hpp>
-#include <components/rtx/image/textureformat.hpp>
+#include <components/common/bytes/mebibytes.hpp>
+#include <components/pixels/textureformat.hpp>
 
 namespace Rtx {
 namespace {
@@ -24,8 +24,8 @@ std::string describeKinds(const std::uint32_t bits) {
 }
 } // namespace
 
-std::uint64_t chainTexelBytes(const TextureFormat format, const std::uint32_t side) {
-    const TexelLayout layout = layoutOf(format);
+std::uint64_t chainTexelBytes(const Pixels::TextureFormat format, const std::uint32_t side) {
+    const Pixels::TexelLayout layout = layoutOf(format);
     std::uint64_t bytes = 0;
     for (std::uint32_t at = side; at >= 1; at /= 2) {
         bytes += layout.levelBytes(at, at);
@@ -53,7 +53,8 @@ std::string describe(const MemoryPrices& prices) {
     for (std::size_t kind = 0; kind < prices.mKinds.size(); ++kind) {
         text += std::format(
             "  {:>2}  heap {}, {:.0f} MiB{}{}\n", kind, prices.mKinds[kind].mHeap,
-            mebibytes(prices.mKinds[kind].mHeapBytes), prices.mKinds[kind].mOnDevice ? ", the device's own" : "",
+            Common::mebibytes(prices.mKinds[kind].mHeapBytes),
+            prices.mKinds[kind].mOnDevice ? ", the device's own" : "",
             prices.mKinds[kind].mHostVisible ? ", mapped by the host" : ""
         );
     }

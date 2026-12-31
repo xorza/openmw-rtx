@@ -4,7 +4,7 @@
 #include <span>
 #include <vector>
 
-namespace Rtx {
+namespace RtxVulkan {
 /// The module with every float operation's result fixed by the Vulkan specification rather than by whichever
 /// compile of it the driver runs. The build puts every shader through this between the optimizer and `spirv-val`,
 /// so the modules any renderer reads are already pinned.
@@ -60,7 +60,7 @@ namespace Rtx {
 ///   half a division is owed, and one answer on every device. Not where `c` or `1 / c` is not
 ///   a normal float.
 ///
-/// Throws `Rtx::InputError` for a module it cannot read and for an operation it cannot pin — a derivative or a
+/// Throws `Crash::InputError` for a module it cannot read and for an operation it cannot pin — a derivative or a
 /// level of detail worked out from one, an `fma` or the capability to fuse, a relaxed precision, a rounding mode or
 /// other float environment the module sets, an extended instruction set it does not know, an instruction newer than
 /// the SPIR-V headers it was built with, and any instruction that makes a float and that no rule here names —
@@ -74,13 +74,13 @@ std::vector<std::uint32_t> pinModule(std::span<const std::uint32_t> module);
 /// optimizer folds an exponential of constants on the host, exactly, where the driver would fold it its own way
 /// (`shadowLocalWeight`).
 ///
-/// Throws `Rtx::InputError` for a module older than SPIR-V 1.4, which has no `UserSemantic`, and for an
+/// Throws `Crash::InputError` for a module older than SPIR-V 1.4, which has no `UserSemantic`, and for an
 /// instruction shorter than its opcode's.
 std::vector<std::uint32_t> guardFloatArithmetic(std::span<const std::uint32_t> module);
 
 /// The pinned `module` with no `MaximallyReconvergesKHR`, where it declares ray queries, for a driver whose
 /// compiler fails on the two together (`DriverProfile::mReconvergesRayQueries`); any other module as it is.
 ///
-/// Throws `Rtx::InputError` for an instruction shorter than its opcode's.
+/// Throws `Crash::InputError` for an instruction shorter than its opcode's.
 std::vector<std::uint32_t> withoutRayQueryReconvergence(std::span<const std::uint32_t> module);
-} // namespace Rtx
+} // namespace RtxVulkan

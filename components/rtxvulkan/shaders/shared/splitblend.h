@@ -1,14 +1,15 @@
 #ifndef OPENMW_COMPONENTS_RTXVULKAN_SHADERS_SHARED_SPLITBLEND_H
 #define OPENMW_COMPONENTS_RTXVULKAN_SHADERS_SHARED_SPLITBLEND_H
 
-#include <components/rtx/shaders/hosttypes.h>
 #include <components/rtx/shaders/portable.h>
+
+#include "hosttypes.h"
 
 // What the split blend needs: a split water pixel's light blended with its split neighbours', after the
 // cascade composed the frame. Included verbatim by both sides, for the reason `visibility.h` is.
 
 #ifdef RTX_HOST
-namespace Rtx::Shaders {
+namespace RtxVulkan::Shaders {
 #endif
 
 /// Where `splitblend.comp` binds what it reads and writes in set 0, and how many there are.

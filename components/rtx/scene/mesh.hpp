@@ -7,15 +7,18 @@
 #include <optional>
 #include <span>
 
-#include <osg/BoundingBox>
-#include <osg/Matrixf>
-#include <osg/Vec2f>
-#include <osg/Vec3f>
-#include <osg/Vec4f>
+#include <glm/geometric.hpp>
+#include <glm/mat4x4.hpp>
+#include <glm/vec2.hpp>
+#include <glm/vec3.hpp>
+#include <glm/vec4.hpp>
 
-#include <components/misc/digestwords.hpp>
-#include <components/rtx/common/holdtier.hpp>
-#include <components/rtx/containers/runs.hpp>
+#include <components/common/containers/runs.hpp>
+#include <components/common/hash/digestwords.hpp>
+#include <components/common/math/aabb.hpp>
+#include <components/common/math/math.hpp>
+#include <components/rtx/base/holdtier.hpp>
+#include <components/rtx/base/index.hpp>
 #include <components/rtx/shaders/scene.h>
 
 #include "foldedshape.hpp"
@@ -30,19 +33,19 @@ namespace Rtx {
 /// and one vertex id indexes all of them. `mIndices` is mesh-local and a whole number of
 /// triangles.
 struct MeshArrays {
-    std::span<const osg::Vec3f> mPositions;
+    std::span<const glm::vec3> mPositions;
 
     /// Empty where the geometry names no normal, which is read as "use the triangle's plane".
-    std::span<const osg::Vec3f> mNormals{};
+    std::span<const glm::vec3> mNormals{};
 
-    std::span<const osg::Vec2f> mTexCoords{};
+    std::span<const glm::vec2> mTexCoords{};
 
     /// The sets of texture coordinates past the first, laid set after set, as many as `extraSetsOf` says, up to
     /// `Shaders::TEXCOORD_EXTRA_SETS_MOST`; empty for nearly every mesh. The vanilla dark maps read a second on
     /// fourteen of their thirty-six records, and a replacer's window a third (`docs/research/
     /// 2026-11-28-texture-coordinate-sets.md`): a mesh that binds an array other than unit nought's at any unit
     /// carries it here, each distinct array once — `mUnitSets` says which units read which.
-    std::span<const osg::Vec2f> mExtraTexCoords{};
+    std::span<const glm::vec2> mExtraTexCoords{};
 
     /// Which set each texture unit reads, `Shaders::UNIT_SET_BITS` a unit: nought for `mTexCoords`, `k` for the
     /// `k`th of `mExtraTexCoords`. What the geometry bound at each unit, which a material sharing a state set
@@ -52,13 +55,13 @@ struct MeshArrays {
     /// The per-vertex colour, in linear light. Empty is white. Decoded where it is read and not
     /// where it is used, because a blend of display-encoded bytes is not the encoding of the
     /// blend and a hit interpolates across a triangle.
-    std::span<const osg::Vec3f> mColours{};
+    std::span<const glm::vec3> mColours{};
 
     /// The tangent a normal map is read through, with the bitangent's handedness in `w`:
     /// `osgUtil::TangentSpaceGenerator`'s, which `Shader::MapVisitor` builds under a normal map
     /// at load, as the rasterizer's shader visitor does. Empty for a mesh no normal map is read
     /// through.
-    std::span<const osg::Vec4f> mTangents{};
+    std::span<const glm::vec4> mTangents{};
 
     std::span<const std::uint32_t> mIndices{};
 
@@ -151,12 +154,12 @@ struct MeshInstance {
     /// The mesh's own box as this places it about `origin`: the box around its eight corners carried through
     /// the transform, which is eight transforms against a vertex's several hundred. Invalid
     /// where `box` is.
-    osg::BoundingBoxf placedBox(const osg::BoundingBoxf& box, const SceneOrigin& origin) const {
-        osg::BoundingBoxf placed;
-        if (box.valid()) {
-            const osg::Matrixf transform = origin.about(mTransform);
+    Common::Aabb<float> placedBox(const Common::Aabb<float>& box, const SceneOrigin& origin) const {
+        Common::Aabb<float> placed;
+        if (!box.isEmpty()) {
+            const glm::mat4 transform = origin.about(mTransform);
             for (std::uint32_t corner = 0; corner < 8; ++corner) {
-                placed.expandBy(box.corner(corner) * transform);
+                placed.expandBy(Common::transformPoint(transform, box.corner(corner)));
             }
         }
 
@@ -164,17 +167,17 @@ struct MeshInstance {
     }
 };
 
-/// The uniform scale a placement carries, as the length of its first basis row. Morrowind
-/// scales references uniformly, and so does every effect the game stands, so one row says
+/// The uniform scale a placement carries, as the length of its first axis. Morrowind
+/// scales references uniformly, and so does every effect the game stands, so one axis says
 /// what a sprite's size in its system's own units, or a mesh's box in its own, is worth in
 /// the world.
-inline float placedScale(const osg::Matrixf& place) {
-    return osg::Vec3f(place(0, 0), place(0, 1), place(0, 2)).length();
+inline float placedScale(const glm::mat4& place) {
+    return glm::length(glm::vec3(place[0]));
 }
 
 /// The same of a placement as it stands in the world, whose linear part is the row's.
 inline float placedScale(const WorldTransform& place) {
-    return osg::Vec3f(place.linear(0, 0), place.linear(0, 1), place.linear(0, 2)).length();
+    return glm::length(place.linear(0));
 }
 
 /// How a mesh's vertices are re-posed every frame, where they are: by bone rows through a rig,
@@ -190,7 +193,7 @@ enum class Deform : std::uint8_t {
 /// model loaded again after its template left the resource cache, or another model shipping it — and the host keeps
 /// none of it (`docs/memory.md`, "One residency policy for the content").
 struct MeshKey {
-    Misc::DigestWords mWords{};
+    DigestWords mWords{};
 
     bool operator==(const MeshKey& other) const = default;
 };
@@ -262,7 +265,7 @@ struct MeshRange {
     /// slot is free. Taken once as the vertices arrive, and for a mesh that deforms from what
     /// the caller says the pose reaches, because the posed vertices are on the device; that is
     /// what lets a question about where a scene reaches be eight transforms per instance.
-    osg::BoundingBoxf mBounds;
+    Common::Aabb<float> mBounds;
 
     /// The least texture it lays on a unit of its surface, as its reader measured it (`UvDensity`): what a
     /// placement of it asks of its material's textures by its distance.

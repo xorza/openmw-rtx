@@ -1,0 +1,11 @@
+openmw_add_library(
+    openmw-common-language
+    HEADERS
+        asserts.hpp
+        cstringview.hpp
+        namedenum.hpp
+        notnullptr.hpp
+        nouniqueaddress.hpp
+        result.hpp
+        stepped.hpp
+)

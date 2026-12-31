@@ -4,13 +4,15 @@
 #include <optional>
 #include <vector>
 
+#include <glm/mat4x4.hpp>
+#include <glm/vec2.hpp>
+#include <glm/vec3.hpp>
 #include <osg/Matrixf>
-#include <osg/Vec2i>
 #include <osg/Vec3f>
 
+#include <components/common/containers/scratch.hpp>
+#include <components/convert/convert.hpp>
 #include <components/esm3/refnum.hpp>
-#include <components/misc/convert.hpp>
-#include <components/rtx/containers/scratch.hpp>
 #include <components/rtx/preprocess/passkit/contentstats.hpp>
 #include <components/rtx/scene/refusal.hpp>
 #include <components/sceneutil/lightcommon.hpp>
@@ -24,24 +26,24 @@ struct PreparedModel;
 /// Where a reference stands, as the content places it or the game holds it now: what a clone's
 /// transform is composed of (`transformOf`).
 struct ReferencePlace {
-    osg::Vec3f mPosition;
+    glm::vec3 mPosition;
 
     /// About x, y and z, in radians, as `ESM::Position::rot` holds it.
-    osg::Vec3f mRotation;
+    glm::vec3 mRotation;
 
     float mScale = 1.0f;
 };
 
 /// The reference's own space to the world's, composed as the game composes the transform it
 /// stands a clone under: translated, rotated, then scaled.
-inline osg::Matrixf transformOf(const ReferencePlace& place) {
-    const float rotation[3] = { place.mRotation.x(), place.mRotation.y(), place.mRotation.z() };
+inline glm::mat4 transformOf(const ReferencePlace& place) {
+    const float rotation[3] = { place.mRotation.x, place.mRotation.y, place.mRotation.z };
 
     osg::Matrixf transform;
-    transform.preMultTranslate(place.mPosition);
-    transform.preMultRotate(Misc::Convert::makeOsgQuat(rotation));
+    transform.preMultTranslate(Convert::toOsg(place.mPosition));
+    transform.preMultRotate(Convert::makeOsgQuat(rotation));
     transform.preMultScale(osg::Vec3f(place.mScale, place.mScale, place.mScale));
-    return transform;
+    return Convert::toGlm(transform);
 }
 
 /// One reference a prepared cell stands: which of the cell's models, where, and how big.
@@ -53,7 +55,7 @@ struct PreparedRef {
 
     /// The reference's own space to the world's — position, rotation and scale, composed as
     /// the game composes them for the transform it stands a clone under.
-    osg::Matrixf mTransform;
+    glm::mat4 mTransform;
 
     /// The model's radius at the reference's scale, which the size rule reads, and infinite
     /// for a model that emits and for a lamp whose light is carried: a lit window is a point of light
@@ -76,8 +78,8 @@ struct PreparedLight {
     /// The model's `AttachLight` node in the model's own space, which is where the game attaches
     /// the light (`SceneUtil::addLight`), and the origin for a model with none; and the
     /// reference's transform, which stands it in the world.
-    osg::Vec3f mAnchor;
-    osg::Matrixf mTransform;
+    glm::vec3 mAnchor;
+    glm::mat4 mTransform;
 
     ESM::RefNum mRefNum;
 
@@ -99,7 +101,7 @@ struct PreparedLight {
 /// the way the content files stack, the models they name, and the lights the paging never
 /// draws. Owned by the reader and lent to the frame, as a model is.
 struct PreparedCell : Lent {
-    osg::Vec2i mCell;
+    glm::ivec2 mCell;
 
     PreparedGround mGround;
 
@@ -121,7 +123,7 @@ struct PreparedCell : Lent {
     ContentStats mPreprocessed;
 
     void reuse() {
-        reuseKeeping(
+        Common::reuseKeeping(
             *this, &PreparedCell::mGround, &PreparedCell::mModels, &PreparedCell::mRefs, &PreparedCell::mLights,
             &PreparedCell::mRefusals
         );

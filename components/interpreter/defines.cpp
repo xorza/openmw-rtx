@@ -8,13 +8,13 @@
 #include <tuple>
 #include <vector>
 
+#include <components/common/text/algorithm.hpp>
 #include <components/debug/debuglog.hpp>
-#include <components/misc/strings/algorithm.hpp>
 
 namespace {
 
 bool check(std::string_view str, std::string_view escword, std::size_t& i, std::size_t& start) {
-    bool found = Misc::StringUtils::ciStartsWith(str, escword);
+    bool found = Common::ciStartsWith(str, escword);
     if (found) {
         i += escword.length();
         start = i + 1;

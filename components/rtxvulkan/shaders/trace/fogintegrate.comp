@@ -83,7 +83,7 @@ FogSlice sliceAt(ivec2 column, uint slice, ivec2 grid, float surfaces[9], out ve
     averaged = packFogSeeing(seen);
 
     // What the air holds of the lamps, turned toward the eye by the share their phase gives it (`lampsInAir`), and
-    // shadowed by what the eye's own rays found (`Rtx::FogVolume::mEyeSeeing`).
+    // shadowed by what the eye's own rays found (`RtxVulkan::FogVolume::mEyeSeeing`).
     const vec4 lampsHeld = texelFetch(fogLamps, froxel, 0);
     const vec3 lamps = lampsHeld.xyz * (lampsHeld.w * texelFetch(fogEyeSeeing, froxel, 0).x);
     const FogPoint held = unpackFogPoint(point / total, averaged);

@@ -324,12 +324,12 @@ struct BSVertexDesc {
 
 struct BSVertexData {
     osg::Vec4f mVertex; // Bitangent X is stored in the fourth component
-    std::array<Misc::float16_t, 4> mHalfVertex{}; // Ditto
-    std::array<Misc::float16_t, 2> mUV{};
+    std::array<HalfFloat, 4> mHalfVertex{}; // Ditto
+    std::array<HalfFloat, 2> mUV{};
     std::array<std::uint8_t, 4> mNormal{}; // Bitangent Y is stored in the fourth component
     std::array<std::uint8_t, 4> mTangent{}; // Bitangent Z is stored in the fourth component
     std::array<std::uint8_t, 4> mVertColor{};
-    std::array<Misc::float16_t, 4> mBoneWeights{};
+    std::array<HalfFloat, 4> mBoneWeights{};
     std::array<std::uint8_t, 4> mBoneIndices{};
     float mEyeData{};
 
@@ -348,8 +348,8 @@ struct BSTriShape : NiAVObject {
     std::vector<BSVertexData> mVertData;
     std::vector<std::uint16_t> mTriangles;
     std::uint32_t mParticleDataSize{};
-    std::vector<Misc::float16_t> mParticleVerts;
-    std::vector<Misc::float16_t> mParticleNormals;
+    std::vector<HalfFloat> mParticleVerts;
+    std::vector<HalfFloat> mParticleNormals;
     std::vector<std::uint16_t> mParticleTriangles;
 
     void read(NIFStream* nif) override;

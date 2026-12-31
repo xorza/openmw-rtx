@@ -2,8 +2,8 @@
 
 #include <cstdint>
 
+#include <components/common/text/conversion.hpp>
 #include <components/debug/debuglog.hpp>
-#include <components/misc/strings/conversion.hpp>
 
 #include "esmreader.hpp"
 #include "esmwriter.hpp"
@@ -32,7 +32,7 @@ std::optional<DialogueCondition> DialogueCondition::load(ESMReader& esm, ESM::Re
         condition.mIndex = 0;
     }
     if (rule[1] == '1') {
-        auto function = Misc::StringUtils::toNumeric<std::int32_t>(std::string_view{ rule }.substr(2, 2), -1);
+        auto function = Common::toNumeric<std::int32_t>(std::string_view{ rule }.substr(2, 2), -1);
         if (function >= Function_FacReactionLowest && function <= Function_PcWerewolfKills) {
             condition.mFunction = static_cast<Function>(function);
         } else {

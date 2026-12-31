@@ -10,14 +10,14 @@
 
 #include <osg/Image>
 
-#include <components/misc/monitor.hpp>
-#include <components/rtx/containers/bufferpool.hpp>
+#include <components/common/containers/bufferpool.hpp>
+#include <components/pixels/textureformat.hpp>
 #include <components/rtx/image/imageshape.hpp>
 #include <components/rtx/image/textureencoding.hpp>
-#include <components/rtx/image/textureformat.hpp>
 #include <components/rtx/preprocess/passkit/contentstats.hpp>
 #include <components/rtx/preprocess/texture/chainadmission.hpp>
 #include <components/rtx/residency/texturefeed.hpp>
+#include <components/threads/monitor.hpp>
 
 namespace ContentStore {
 class Store;
@@ -140,7 +140,7 @@ private:
     /// What admits a chain any hand makes, against the system's memory less what the others' makings hold.
     ChainAdmission mAdmission;
 
-    Misc::Monitor mMonitor;
+    Threads::Monitor mMonitor;
 
     /// The jobs in the order asked, `mCount` of them from `mFront` on: a ring, so a request allocates nothing.
     std::array<Job, sInFlightMost> mJobs;

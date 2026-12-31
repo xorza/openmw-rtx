@@ -10,18 +10,18 @@
 #include <string_view>
 #include <vector>
 
-#include <osg/Vec4f>
+#include <glm/vec4.hpp>
 #include <vulkan/vulkan_core.h>
 
-#include <components/misc/result.hpp>
-#include <components/rtx/common/index.hpp>
-#include <components/rtx/containers/emptying.hpp>
-#include <components/rtx/containers/rowvector.hpp>
-#include <components/rtx/containers/slots.hpp>
+#include <components/common/containers/emptying.hpp>
+#include <components/common/containers/rowvector.hpp>
+#include <components/common/containers/slots.hpp>
+#include <components/common/language/result.hpp>
+#include <components/pixels/textureformat.hpp>
+#include <components/pixels/texturewrap.hpp>
+#include <components/rtx/base/index.hpp>
 #include <components/rtx/image/imageshape.hpp>
 #include <components/rtx/image/texturedata.hpp>
-#include <components/rtx/image/textureformat.hpp>
-#include <components/rtx/image/texturewrap.hpp>
 #include <components/rtx/residency/residencydevice.hpp>
 #include <components/rtx/residency/residencyop.hpp>
 #include <components/rtx/scene/refusal.hpp>
@@ -38,7 +38,7 @@
 
 #include "texturearrival.hpp"
 
-namespace Rtx {
+namespace RtxVulkan {
 class CommandPool;
 class Batch;
 class Device;
@@ -58,8 +58,8 @@ struct TexturePlace {
 /// Which of a ground's two maps a composite stands as (`TextureSource::GroundComposite` or `GroundGloss`), and
 /// the format its description names for it.
 struct GroundMapStood {
-    TextureSource mSource;
-    TextureFormat mFormat;
+    Rtx::TextureSource mSource;
+    Pixels::TextureFormat mFormat;
 };
 
 /// Where a texture's image and its companion stand in the room one price sizes.
@@ -72,7 +72,7 @@ struct TextureLayout {
 
     ImageDescription mImage;
     std::optional<Beside> mCompanion;
-    ContentPrice mPrice;
+    Rtx::ContentPrice mPrice;
 };
 
 /// A sampled image on the GPU, the levels a content file brought for it, and what was measured on it — two
@@ -87,16 +87,16 @@ public:
 
     /// Where a texture of `shape` stands, the one statement a price and a stand both read; nothing where the
     /// device takes no image of it.
-    static std::optional<TextureLayout> layOut(const Device& device, const ImageShape& shape);
+    static std::optional<TextureLayout> layOut(const Device& device, const Rtx::ImageShape& shape);
 
     /// What a texture of `shape` takes of a slot, its layout's price; nothing where the device takes no image
     /// of it.
-    static std::optional<ContentPrice> price(const Device& device, const ImageShape& shape);
+    static std::optional<Rtx::ContentPrice> price(const Device& device, const Rtx::ImageShape& shape);
 
     /// The shape a file stands as from level `first`, and what the image a texture stands holds.
-    static ImageShape shapeOf(const TextureData& data, std::uint32_t first);
+    static Rtx::ImageShape shapeOf(const Rtx::TextureData& data, std::uint32_t first);
 
-    ImageShape getShape() const { return mShape; }
+    Rtx::ImageShape getShape() const { return mShape; }
 
     /// Stands a texture from its file's bytes in this one, which is empty, from level `first` on, uploaded level by
     /// level at `place`. What makes the texture is `arrival`'s to record, and this stays where it is until then:
@@ -108,7 +108,7 @@ public:
         const Device& device,
         Batch& batch,
         TextureArrival& arrival,
-        const TextureData& data,
+        const Rtx::TextureData& data,
         std::uint32_t first,
         std::string_view name,
         std::vector<VkBufferImageCopy>& regions,
@@ -137,7 +137,7 @@ public:
         const Device& device,
         TextureArrival& arrival,
         const Texture& source,
-        TextureFormat format,
+        Pixels::TextureFormat format,
         std::string_view name,
         const TexturePlace& place
     );
@@ -161,7 +161,7 @@ public:
         Batch& batch,
         TextureArrival& arrival,
         std::string_view name,
-        const osg::Vec4f& colour
+        const glm::vec4& colour
     );
 
     Texture(Texture&&) noexcept = default;
@@ -195,20 +195,20 @@ public:
 
     /// How the file said this is addressed past its edges, which picks the sampler a read of it goes through
     /// (`TEXTURE_WRAP_SHIFT`).
-    TextureWrap getWrap() const { return mWrap; }
+    Pixels::TextureWrap getWrap() const { return mWrap; }
 
     /// What the texture keeps on the device, its companion included.
     VkDeviceSize getBytes() const { return mBytes; }
 
 private:
     /// Makes the image and the companion of `shape` at `place`.
-    void make(const Device& device, const ImageShape& shape, std::string_view name, const TexturePlace& place);
+    void make(const Device& device, const Rtx::ImageShape& shape, std::string_view name, const TexturePlace& place);
 
     Image mImage;
     Image mCompanion;
-    ImageShape mShape;
+    Rtx::ImageShape mShape;
 
-    TextureWrap mWrap = TextureWrap::Repeat;
+    Pixels::TextureWrap mWrap = Pixels::TextureWrap::Repeat;
 
     /// Nought again once moved from: a husk stands nothing, and counted, its bytes were counted twice.
     Emptying<VkDeviceSize> mBytes;
@@ -221,7 +221,7 @@ struct TexturesHeld {
     VkDeviceSize mBytes = 0;
 
     /// `mBytes` by what stands in each slot.
-    TextureSourceBytes mBySource;
+    Rtx::TextureSourceBytes mBySource;
 
     /// The canvases the scene's composites are baked on and the blocks they are encoded through, beside the slots
     /// (`canvasBytes`, `canvasBlockBytes`): nought until the first composite stands.
@@ -274,7 +274,7 @@ public:
     /// names — a file's levels uploaded, a lowering or a move copied on the device, a bake made from its sources —
     /// and each `DropImage` lets its texture go. What a slot held buries itself under the frames that may read it.
     /// The descriptors are owed to every set and written by `sync`.
-    void execute(const Executing& executing, std::span<const ResidencyOp> ops);
+    void execute(const Executing& executing, std::span<const Rtx::ResidencyOp> ops);
 
     /// Grows the array to `slots`, what the scene's table holds: **each slot draws the stand-in from the moment it
     /// is there** and again once what stood in it is dropped, so no slot a material may name waits to be told so
@@ -292,7 +292,7 @@ public:
         VkCommandBuffer commands,
         const GroundCompositePass& pass,
         FrameSlot slot,
-        const Shaders::GpuTables& tables,
+        const Rtx::Shaders::GpuTables& tables,
         GpuTimer* timer
     );
 
@@ -313,13 +313,13 @@ public:
 
     /// `slot`'s word in those counts: how many texels stand in it, with `TEXTURE_STANDS_IN` over the count where
     /// they are the stand-in's.
-    std::uint32_t getTexels(const TextureIndex slot) const { return mTexels.getRows()[slot]; }
+    std::uint32_t getTexels(const Rtx::TextureIndex slot) const { return mTexels.getRows()[slot]; }
 
     /// How many texels across and down stand in `slot`: the stand-in's where it draws the stand-in.
-    Shaders::uvec2 getExtent(TextureIndex slot) const;
+    Rtx::Shaders::uvec2 getExtent(Rtx::TextureIndex slot) const;
 
     /// The image `slot` samples, the stand-in's where it draws the stand-in: read back by the tests.
-    const Image& getImage(TextureIndex slot) const;
+    const Image& getImage(Rtx::TextureIndex slot) const;
 
     /// What the array actually stands.
     const TexturesHeld& getHeld() const { return mHeld; }
@@ -337,17 +337,17 @@ private:
         std::uint32_t mGeneration = 0;
 
         /// What the texture was made from, which `mHeld` counts its bytes under.
-        TextureSource mSource = TextureSource::File;
+        Rtx::TextureSource mSource = Rtx::TextureSource::File;
     };
 
     /// Stands one operation's texture in its slot.
-    void stand(const Executing& executing, const StandImage& stand);
+    void stand(const Executing& executing, const Rtx::StandImage& stand);
 
     /// Lets what `slot` stands go, kept until the arrival records, since its work may copy out of it.
     void replace(Slot& slot);
 
     /// Writes slot `at`'s texel word into every copy's owed row and owes its descriptors to every set.
-    void owe(TextureIndex at);
+    void owe(Rtx::TextureIndex at);
 
     /// Takes what `slot` stands off `mHeld`, before it changes, and counts what it stands after.
     void forget(const Slot& slot);
@@ -383,7 +383,7 @@ private:
     std::vector<std::unique_ptr<Texture>> mReplaced;
 
     /// Indexed by slot.
-    RowVector<Slot, TextureIndex> mSlots;
+    RowVector<Slot, Rtx::TextureIndex> mSlots;
 
     /// What the slots stand, kept by `forget` and `count` around every change to one.
     TexturesHeld mHeld;
@@ -402,10 +402,10 @@ private:
     void writeSamplers();
 
     /// Makes the blocks and the canvas a composite of `source` is baked on, where either is missing.
-    void makeCanvas(TextureSource source);
+    void makeCanvas(Rtx::TextureSource source);
 
-    std::array<Sampler, sTextureWrapCount> mSamplers;
-    std::array<Sampler, sTextureWrapCount> mFootprintSamplers;
+    std::array<Sampler, Pixels::sTextureWrapCount> mSamplers;
+    std::array<Sampler, Pixels::sTextureWrapCount> mFootprintSamplers;
 
     /// The one texel every material with no diffuse names, at `TEXTURE_NEUTRAL` of every set.
     Texture mNeutral;
@@ -417,7 +417,7 @@ private:
 
     /// One word per slot of the array, `TEXTURE_SLOTS` long: how many texels the texture in it holds, which
     /// `coneLod` reads, and `TEXTURE_STANDS_IN` over it where they are the stand-in's. A copy per frame in flight.
-    SlotTable<std::uint32_t, TextureIndex> mTexels;
+    SlotTable<std::uint32_t, Rtx::TextureIndex> mTexels;
 
     /// One set per frame in flight, each image array at the maximum the layout declares.
     DescriptorSets mSets;
@@ -426,13 +426,13 @@ private:
     PerSlot<ReadStamp> mBound;
 
     /// The slots each set has yet to be told, each once however often it was written.
-    PerSlot<SlotSet<TextureIndex>> mOwed;
+    PerSlot<SlotSet<Rtx::TextureIndex>> mOwed;
 
     /// Which composites arrived and stand empty, whose ground each is and which of its two images: what the next
     /// placement bakes. Cleared by `bakeComposites` and never freed.
     struct PendingComposite {
-        TextureIndex mSlot;
-        MaterialIndex mMaterial;
+        Rtx::TextureIndex mSlot;
+        Rtx::MaterialIndex mMaterial;
 
         /// `GROUND_COMPOSITE_ALBEDO` or `GROUND_COMPOSITE_GLOSS`.
         std::uint32_t mOutput = 0;
@@ -443,10 +443,10 @@ private:
     };
 
     std::vector<PendingComposite> mPendingComposites;
-    std::vector<TextureIndex> mPendingReads;
+    std::vector<Rtx::TextureIndex> mPendingReads;
 
     /// Says, in the log and in a debug build's assert, every layer of `pending` that draws the stand-in as its bake
     /// is recorded.
     void checkReads(const PendingComposite& pending) const;
 };
-} // namespace Rtx
+} // namespace RtxVulkan

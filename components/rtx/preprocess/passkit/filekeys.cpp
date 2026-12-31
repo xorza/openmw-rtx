@@ -7,7 +7,7 @@
 
 #include <osg/Image>
 
-#include <components/misc/result.hpp>
+#include <components/common/language/result.hpp>
 #include <components/resource/imageheader.hpp>
 #include <components/rtx/image/alphaimage.hpp>
 #include <components/rtx/image/imagedescription.hpp>

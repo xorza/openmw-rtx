@@ -8,7 +8,10 @@
 #include <numbers>
 #include <utility>
 
-#include <osg/Vec3d>
+#include <glm/geometric.hpp>
+#include <glm/vec3.hpp>
+
+#include <components/common/math/aabb.hpp>
 
 #include "facecross.hpp"
 
@@ -24,69 +27,69 @@ constexpr std::uint32_t sLeafTriangles = 8;
 constexpr float sFarRadii = 2.0f;
 
 /// The box of a tree over no triangle.
-const osg::BoundingBoxf sNoBounds;
+const Common::Aabb<float> sNoBounds;
 
 /// The solid angle the triangle `a`, `b`, `c` subtends from the origin, signed by its
 /// winding (Van Oosterom and Strackee, 1983): the exact term a winding number sums.
-double solidAngle(const osg::Vec3d& a, const osg::Vec3d& b, const osg::Vec3d& c) {
-    const double la = a.length();
-    const double lb = b.length();
-    const double lc = c.length();
-    const double det = a * (b ^ c);
-    const double div = la * lb * lc + (a * b) * lc + (b * c) * la + (c * a) * lb;
+double solidAngle(const glm::dvec3& a, const glm::dvec3& b, const glm::dvec3& c) {
+    const double la = glm::length(a);
+    const double lb = glm::length(b);
+    const double lc = glm::length(c);
+    const double det = glm::dot(a, glm::cross(b, c));
+    const double div = la * lb * lc + glm::dot(a, b) * lc + glm::dot(b, c) * la + glm::dot(c, a) * lb;
     return 2.0 * std::atan2(det, div);
 }
 
 /// Where along `direction` from `origin` the ray meets the triangle `a`, `b`, `c`, from
 /// either side, or infinity where it misses (Moller and Trumbore, 1997).
 float rayMeets(
-    const osg::Vec3f& origin,
-    const osg::Vec3f& direction,
-    const osg::Vec3f& a,
-    const osg::Vec3f& b,
-    const osg::Vec3f& c
+    const glm::vec3& origin,
+    const glm::vec3& direction,
+    const glm::vec3& a,
+    const glm::vec3& b,
+    const glm::vec3& c
 ) {
     constexpr float miss = std::numeric_limits<float>::infinity();
 
-    const osg::Vec3f edge1 = b - a;
-    const osg::Vec3f edge2 = c - a;
-    const osg::Vec3f p = direction ^ edge2;
-    const float det = edge1 * p;
+    const glm::vec3 edge1 = b - a;
+    const glm::vec3 edge2 = c - a;
+    const glm::vec3 p = glm::cross(direction, edge2);
+    const float det = glm::dot(edge1, p);
     if (std::abs(det) <= std::numeric_limits<float>::min()) {
         return miss;
     }
 
     const float inverse = 1.0f / det;
-    const osg::Vec3f s = origin - a;
-    const float u = (s * p) * inverse;
+    const glm::vec3 s = origin - a;
+    const float u = glm::dot(s, p) * inverse;
     if (u < 0.0f || u > 1.0f) {
         return miss;
     }
 
-    const osg::Vec3f q = s ^ edge1;
-    const float v = (direction * q) * inverse;
+    const glm::vec3 q = glm::cross(s, edge1);
+    const float v = glm::dot(direction, q) * inverse;
     if (v < 0.0f || u + v > 1.0f) {
         return miss;
     }
 
-    return (edge2 * q) * inverse;
+    return glm::dot(edge2, q) * inverse;
 }
 
 /// Whether the segment from `from` along `direction` for `length` touches `box`.
-bool segmentTouches(const osg::Vec3f& from, const osg::Vec3f& direction, float length, const osg::BoundingBoxf& box) {
+bool segmentTouches(const glm::vec3& from, const glm::vec3& direction, float length, const Common::Aabb<float>& box) {
     float enter = 0.0f;
     float leave = length;
     for (std::int32_t axis = 0; axis < 3; ++axis) {
         if (direction[axis] == 0.0f) {
-            if (from[axis] < box._min[axis] || from[axis] > box._max[axis]) {
+            if (from[axis] < box.mMin[axis] || from[axis] > box.mMax[axis]) {
                 return false;
             }
             continue;
         }
 
         const float inverse = 1.0f / direction[axis];
-        float near = (box._min[axis] - from[axis]) * inverse;
-        float far = (box._max[axis] - from[axis]) * inverse;
+        float near = (box.mMin[axis] - from[axis]) * inverse;
+        float far = (box.mMax[axis] - from[axis]) * inverse;
         if (near > far) {
             std::swap(near, far);
         }
@@ -100,7 +103,7 @@ bool segmentTouches(const osg::Vec3f& from, const osg::Vec3f& direction, float l
 }
 } // namespace
 
-void PocketTree::build(std::span<const osg::Vec3f> positions, std::span<const std::uint32_t> indices) {
+void PocketTree::build(std::span<const glm::vec3> positions, std::span<const std::uint32_t> indices) {
     mPositions = positions;
     mIndices = indices;
 
@@ -140,8 +143,8 @@ void PocketTree::build(std::span<const osg::Vec3f> positions, std::span<const st
         mStack.pop_back();
 
         Node built;
-        osg::BoundingBoxf centroids;
-        osg::Vec3f weighted;
+        Common::Aabb<float> centroids;
+        glm::vec3 weighted;
         float area = 0.0f;
         for (std::uint32_t at = begin; at < end; ++at) {
             const std::uint32_t t = mOrder[at];
@@ -156,7 +159,7 @@ void PocketTree::build(std::span<const osg::Vec3f> positions, std::span<const st
         built.mCentre = weighted / area;
         for (std::uint32_t at = begin; at < end; ++at) {
             for (std::int32_t which = 0; which < 3; ++which) {
-                built.mRadius = std::max(built.mRadius, (corner(mOrder[at], which) - built.mCentre).length());
+                built.mRadius = std::max(built.mRadius, glm::length(corner(mOrder[at], which) - built.mCentre));
             }
         }
 
@@ -167,9 +170,8 @@ void PocketTree::build(std::span<const osg::Vec3f> positions, std::span<const st
             continue;
         }
 
-        const osg::Vec3f spread = centroids._max - centroids._min;
-        const std::int32_t axis
-            = spread.x() >= spread.y() && spread.x() >= spread.z() ? 0 : (spread.y() >= spread.z() ? 1 : 2);
+        const glm::vec3 spread = centroids.size();
+        const std::int32_t axis = spread.x >= spread.y && spread.x >= spread.z ? 0 : (spread.y >= spread.z ? 1 : 2);
         const std::uint32_t middle = begin + (end - begin) / 2;
         std::nth_element(
             mOrder.begin() + begin, mOrder.begin() + middle, mOrder.begin() + end,
@@ -184,18 +186,18 @@ void PocketTree::build(std::span<const osg::Vec3f> positions, std::span<const st
     }
 }
 
-const osg::BoundingBoxf& PocketTree::getBounds() const {
+const Common::Aabb<float>& PocketTree::getBounds() const {
     return mNodes.empty() ? sNoBounds : mNodes.front().mBox;
 }
 
 PocketTree::Facing PocketTree::firstFacing(
     std::uint32_t t,
-    const osg::Vec3f& from,
+    const glm::vec3& from,
     float nearest,
     float reach,
     float facing
 ) {
-    const osg::Vec3f& normal = mNormals[t];
+    const glm::vec3& normal = mNormals[t];
     Facing met{ .mDistance = std::numeric_limits<float>::infinity(), .mTriangle = 0 };
     if (mNodes.empty()) {
         return met;
@@ -216,7 +218,7 @@ PocketTree::Facing PocketTree::firstFacing(
 
         for (std::uint32_t at = node.mFirst; at < node.mFirst + node.mCount; ++at) {
             const std::uint32_t other = mOrder[at];
-            if (other == t || mNormals[other] * normal >= facing) {
+            if (other == t || glm::dot(mNormals[other], normal) >= facing) {
                 continue;
             }
             const float distance = rayMeets(from, normal, corner(other, 0), corner(other, 1), corner(other, 2));
@@ -228,8 +230,8 @@ PocketTree::Facing PocketTree::firstFacing(
     return met;
 }
 
-double PocketTree::windingAt(const osg::Vec3f& point) {
-    const osg::Vec3d origin(point);
+double PocketTree::windingAt(const glm::vec3& point) {
+    const glm::dvec3 origin(point);
     double sum = 0.0;
     if (mNodes.empty()) {
         return sum;
@@ -240,10 +242,10 @@ double PocketTree::windingAt(const osg::Vec3f& point) {
         const Node& node = mNodes[mStack.back()];
         mStack.pop_back();
 
-        const osg::Vec3d toward = osg::Vec3d(node.mCentre) - origin;
-        const double distance = toward.length();
+        const glm::dvec3 toward = glm::dvec3(node.mCentre) - origin;
+        const double distance = glm::length(toward);
         if (distance > static_cast<double>(sFarRadii * node.mRadius)) {
-            sum += (osg::Vec3d(node.mDipole) * toward) / (distance * distance * distance);
+            sum += glm::dot(glm::dvec3(node.mDipole), toward) / (distance * distance * distance);
             continue;
         }
 
@@ -255,14 +257,14 @@ double PocketTree::windingAt(const osg::Vec3f& point) {
         for (std::uint32_t at = node.mFirst; at < node.mFirst + node.mCount; ++at) {
             const std::uint32_t t = mOrder[at];
             sum += solidAngle(
-                osg::Vec3d(corner(t, 0)) - origin, osg::Vec3d(corner(t, 1)) - origin, osg::Vec3d(corner(t, 2)) - origin
+                glm::dvec3(corner(t, 0)) - origin, glm::dvec3(corner(t, 1)) - origin, glm::dvec3(corner(t, 2)) - origin
             );
         }
     }
     return sum / (4.0 * std::numbers::pi);
 }
 
-void PocketTree::touching(const osg::BoundingBoxf& box, std::vector<std::uint32_t>& into) {
+void PocketTree::touching(const Common::Aabb<float>& box, std::vector<std::uint32_t>& into) {
     into.clear();
     if (mNodes.empty()) {
         return;
@@ -283,7 +285,7 @@ void PocketTree::touching(const osg::BoundingBoxf& box, std::vector<std::uint32_
 
         for (std::uint32_t at = node.mFirst; at < node.mFirst + node.mCount; ++at) {
             const std::uint32_t t = mOrder[at];
-            osg::BoundingBoxf own;
+            Common::Aabb<float> own;
             for (std::int32_t which = 0; which < 3; ++which) {
                 own.expandBy(corner(t, which));
             }

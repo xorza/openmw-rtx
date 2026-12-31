@@ -13,13 +13,13 @@
 #include <volk.h>
 
 #include <apps/components_tests/rtxvulkan/support/testinstance.hpp>
-#include <components/misc/result.hpp>
+#include <components/common/language/result.hpp>
 #include <components/rtx/renderer/rendereroptions.hpp>
 #include <components/rtxvulkan/device/bringup/instance.hpp>
 #include <components/rtxvulkan/device/bringup/loaderlayers.hpp>
 #include <components/rtxvulkan/device/bringup/validation.hpp>
 
-namespace Rtx {
+namespace RtxVulkan {
 namespace {
 /// A profile's labels and a capture's object names are most wanted on a run that carries no layers, so the
 /// extension both come by is enabled apart from them, in every build. Needs its own instance: the shared
@@ -27,7 +27,7 @@ namespace {
 TEST(RtxInstanceTest, objectNamesDoNotNeedTheValidationLayers) {
     // Its own instance rather than the harness's, because what is being asserted is what an
     // unvalidated one carries — and the harness's comes with a device this does not need.
-    const Result<std::unique_ptr<Instance>, std::string> made = Testing::makeInstance(ValidationOptions{});
+    const Result<std::unique_ptr<Instance>, std::string> made = Testing::makeInstance(Rtx::ValidationOptions{});
     if (!made.isOk()) {
         GTEST_SKIP() << made.error();
     }
@@ -52,29 +52,29 @@ TEST(RtxInstanceTest, objectNamesDoNotNeedTheValidationLayers) {
 /// level: under the core checks alone they are all that is asked.
 TEST(RtxInstanceTest, aLevelAsksItsOneCheckAndTheShaderChecksGoOnlyWhereACallerLeavesThemOut) {
     struct Row {
-        ValidationLevel mLevel;
+        Rtx::ValidationLevel mLevel;
         std::optional<VkValidationFeatureEnableEXT> mEnabled;
         std::string_view mSetting;
     };
 
     const std::array rows{
-        Row{ ValidationLevel::Off, std::nullopt, "" },
-        Row{ ValidationLevel::On, std::nullopt, "" },
-        Row{ ValidationLevel::Sync, VK_VALIDATION_FEATURE_ENABLE_SYNCHRONIZATION_VALIDATION_EXT,
+        Row{ Rtx::ValidationLevel::Off, std::nullopt, "" },
+        Row{ Rtx::ValidationLevel::On, std::nullopt, "" },
+        Row{ Rtx::ValidationLevel::Sync, VK_VALIDATION_FEATURE_ENABLE_SYNCHRONIZATION_VALIDATION_EXT,
             "syncval_shader_accesses_heuristic" },
-        Row{ ValidationLevel::Gpu, VK_VALIDATION_FEATURE_ENABLE_GPU_ASSISTED_EXT, "gpuav_force_on_robustness" },
+        Row{ Rtx::ValidationLevel::Gpu, VK_VALIDATION_FEATURE_ENABLE_GPU_ASSISTED_EXT, "gpuav_force_on_robustness" },
     };
 
     for (const Row& row : rows) {
-        SCOPED_TRACE(sValidationNames.name(row.mLevel));
+        SCOPED_TRACE(Rtx::sValidationNames.name(row.mLevel));
 
-        const LayerAsk checked = askOfLayer(ValidationOptions{ .mLevel = row.mLevel });
+        const LayerAsk checked = askOfLayer(Rtx::ValidationOptions{ .mLevel = row.mLevel });
         EXPECT_EQ(checked.mEnabled, row.mEnabled);
         EXPECT_EQ(checked.mSetting == nullptr ? std::string_view() : std::string_view(checked.mSetting), row.mSetting);
         EXPECT_EQ(checked.mDisabled, std::nullopt);
 
         const LayerAsk skipped
-            = askOfLayer(ValidationOptions{ .mLevel = row.mLevel, .mShaders = ShaderValidation::Skipped });
+            = askOfLayer(Rtx::ValidationOptions{ .mLevel = row.mLevel, .mShaders = Rtx::ShaderValidation::Skipped });
         EXPECT_EQ(skipped.mEnabled, checked.mEnabled) << "the shaders' answer moves no finer check";
         EXPECT_EQ(skipped.mSetting, checked.mSetting);
         EXPECT_EQ(skipped.mDisabled, VK_VALIDATION_FEATURE_DISABLE_SHADERS_EXT);
@@ -211,4 +211,4 @@ TEST(RtxInstanceTest, onlyTheLayersErrorsAreValidationErrors) {
     );
 }
 } // namespace
-} // namespace Rtx
+} // namespace RtxVulkan

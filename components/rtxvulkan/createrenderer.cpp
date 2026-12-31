@@ -5,8 +5,8 @@
 
 #include "vulkanrenderer.hpp"
 
-namespace Rtx {
-std::unique_ptr<Renderer> createVulkanRenderer(const RendererOptions& options) {
+namespace RtxVulkan {
+std::unique_ptr<Rtx::Renderer> createVulkanRenderer(const Rtx::RendererOptions& options) {
     return std::make_unique<VulkanRenderer>(options);
 }
 
@@ -17,4 +17,4 @@ SDL_WindowFlags vulkanWindowFlags() {
     Instance::requireSurface();
     return SDL_WINDOW_VULKAN;
 }
-} // namespace Rtx
+} // namespace RtxVulkan

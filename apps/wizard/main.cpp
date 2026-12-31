@@ -4,10 +4,10 @@
 #include <boost/program_options/options_description.hpp>
 #include <boost/program_options/variables_map.hpp>
 
-#include <components/debug/debugging.hpp>
-#include <components/files/qtconversion.hpp>
-#include <components/l10n/qttranslations.hpp>
-#include <components/platform/application.hpp>
+#include <components/qtutil/application.hpp>
+#include <components/qtutil/filepath.hpp>
+#include <components/qtutil/translations.hpp>
+#include <components/startup/logging.hpp>
 
 #include "mainwizard.hpp"
 
@@ -19,19 +19,19 @@ std::int32_t runWizard(std::int32_t argc, char* argv[]) {
     configurationManager.addCommonOptions(description);
     configurationManager.readConfiguration(variables, description, true);
 
-    Debug::setupLogging(configurationManager.getLogPath(), configurationManager.getUserDataPath(), "Wizard");
+    Startup::setupLogging(configurationManager.getLogPath(), configurationManager.getUserDataPath(), "Wizard");
 
-    Platform::Application app(argc, argv);
+    QtUtil::Application app(argc, argv);
 
     // Now we make sure the current dir is set to application path
     QDir dir(QCoreApplication::applicationDirPath());
 
     QString resourcesPath(".");
     if (!variables["resources"].empty()) {
-        resourcesPath = Files::pathToQString(variables["resources"].as<Files::MaybeQuotedPath>().u8string());
+        resourcesPath = QtUtil::pathToQString(variables["resources"].as<Files::MaybeQuotedPath>().u8string());
     }
 
-    L10n::installQtTranslations(app, "wizard", resourcesPath);
+    QtUtil::installQtTranslations(app, "wizard", resourcesPath);
 
     Wizard::MainWizard wizard(std::move(configurationManager));
 
@@ -41,5 +41,5 @@ std::int32_t runWizard(std::int32_t argc, char* argv[]) {
 } // namespace
 
 int main(std::int32_t argc, char* argv[]) {
-    return Debug::wrapApplication(runWizard, argc, argv, "Wizard");
+    return Startup::wrapApplication(runWizard, argc, argv, "Wizard");
 }

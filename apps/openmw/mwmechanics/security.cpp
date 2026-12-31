@@ -9,9 +9,9 @@
 #include <apps/openmw/mwworld/class.hpp>
 #include <apps/openmw/mwworld/containerstore.hpp> // IWYU pragma: keep: the store whole, which a Ptr hands out
 #include <apps/openmw/mwworld/esmstore.hpp>
+#include <components/common/random/rng.hpp>
 #include <components/esm3/loadlock.hpp>
 #include <components/esm3/loadprob.hpp>
-#include <components/misc/rng.hpp>
 
 #include "creaturestats.hpp"
 #include "spellutil.hpp"
@@ -62,7 +62,7 @@ void Security::pickLock(
         resultMessage = "#{sLockImpossible}";
     } else {
         auto& prng = MWBase::Environment::get().getWorld()->getPrng();
-        if (static_cast<float>(Misc::Rng::roll0to99(prng)) <= x) {
+        if (static_cast<float>(Common::Rng::roll0to99(prng)) <= x) {
             lock.getCellRef().unlock();
             resultMessage = "#{sLockSuccess}";
             resultSound = "Open Lock";
@@ -113,7 +113,7 @@ void Security::probeTrap(
         resultMessage = "#{sTrapImpossible}";
     } else {
         auto& prng = MWBase::Environment::get().getWorld()->getPrng();
-        if (static_cast<float>(Misc::Rng::roll0to99(prng)) <= x) {
+        if (static_cast<float>(Common::Rng::roll0to99(prng)) <= x) {
             trap.getCellRef().setTrap(ESM::RefId());
 
             resultSound = "Disarm Trap";

@@ -13,7 +13,6 @@
 #include <apps/openmw/mwbase/windowmanager.hpp>
 #include <apps/openmw/mwbase/world.hpp>
 #include <apps/openmw/mwworld/globals.hpp>
-#include <components/misc/frameratelimiter.hpp>
 #include <components/settings/values.hpp>
 #include <components/vfs/manager.hpp>
 #include <components/vfs/pathutil.hpp>
@@ -21,13 +20,14 @@
 
 #include "backgroundimage.hpp"
 #include "confirmationdialog.hpp"
+#include "frameratelimiter.hpp"
 #include "savegamedialog.hpp"
 #include "videowidget.hpp"
 
 namespace MWGui {
 void MenuVideo::run() {
-    Misc::FrameRateLimiter frameRateLimiter
-        = Misc::makeFrameRateLimiter(MWBase::Environment::get().getFrameRateLimit());
+    MWGui::FrameRateLimiter frameRateLimiter
+        = MWGui::makeFrameRateLimiter(MWBase::Environment::get().getFrameRateLimit());
     const MWBase::WindowManager& windowManager = *MWBase::Environment::get().getWindowManager();
     bool paused = false;
     while (mRunning) {

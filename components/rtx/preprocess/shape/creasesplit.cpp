@@ -5,29 +5,33 @@
 #include <cmath>
 #include <cstddef>
 
-#include <components/rtx/containers/pointhash.hpp>
+#include <glm/geometric.hpp>
+
+#include <components/common/math/glmcompare.hpp> // IWYU pragma: keep: glm's operator<=>, which the sorts call
+#include <components/common/math/math.hpp>
 
 #include "facecross.hpp"
+#include "pointhash.hpp"
 
 namespace Rtx {
 namespace {
 /// The angle a triangle has at `corner`, which with its area is what its face weighs in a
 /// normal there.
-float cornerAngle(const osg::Vec3f& corner, const osg::Vec3f& next, const osg::Vec3f& last) {
-    const osg::Vec3f a = next - corner;
-    const osg::Vec3f b = last - corner;
-    const float lengths = a.length() * b.length();
+float cornerAngle(const glm::vec3& corner, const glm::vec3& next, const glm::vec3& last) {
+    const glm::vec3 a = next - corner;
+    const glm::vec3 b = last - corner;
+    const float lengths = glm::length(a) * glm::length(b);
     if (!(lengths > 0.0f)) {
         return 0.0f;
     }
 
-    return std::acos(std::clamp((a * b) / lengths, -1.0f, 1.0f));
+    return std::acos(std::clamp(glm::dot(a, b) / lengths, -1.0f, 1.0f));
 }
 } // namespace
 
 void CreaseSplit::split(
-    const std::span<const osg::Vec3f> positions,
-    const std::span<const osg::Vec3f> normals,
+    const std::span<const glm::vec3> positions,
+    const std::span<const glm::vec3> normals,
     std::vector<std::uint32_t>& triangles,
     const Beside& beside,
     Split& split
@@ -43,8 +47,8 @@ void CreaseSplit::split(
     // and the faces beside the mesh after them, over vertices numbered past its own.
     mOwnCorners = triangles.size();
     mOriginal.assign(triangles.begin(), triangles.end());
-    std::span<const osg::Vec3f> allPositions = positions;
-    std::span<const osg::Vec3f> allNormals = normals;
+    std::span<const glm::vec3> allPositions = positions;
+    std::span<const glm::vec3> allNormals = normals;
     if (!beside.mTriangles.empty() && beside.mNormals.size() == beside.mPositions.size()) {
         const auto offset = static_cast<std::uint32_t>(positions.size());
         for (const std::uint32_t vertex : beside.mTriangles) {
@@ -106,13 +110,13 @@ void CreaseSplit::split(
     }
 }
 
-std::uint32_t CreaseSplit::weld(const std::span<const osg::Vec3f> positions) {
+std::uint32_t CreaseSplit::weld(const std::span<const glm::vec3> positions) {
     mTable.reset(positions.size());
     mPositionOf.resize(positions.size());
 
     std::uint32_t welded = 0;
     for (std::uint32_t vertex = 0; vertex < positions.size(); ++vertex) {
-        const osg::Vec3f& position = positions[vertex];
+        const glm::vec3& position = positions[vertex];
         for (std::size_t at = mTable.first(hashPoints(std::span(&position, 1)));; at = mTable.next(at)) {
             const std::uint32_t held = mTable[at];
             if (held == ProbeTable::sEmpty) {
@@ -142,8 +146,8 @@ std::uint32_t CreaseSplit::pieceOf(std::uint32_t corner) {
 
 void CreaseSplit::cutFan(
     const std::span<const std::uint32_t> fan,
-    const std::span<const osg::Vec3f> positions,
-    const std::span<const osg::Vec3f> normals,
+    const std::span<const glm::vec3> positions,
+    const std::span<const glm::vec3> normals,
     const std::size_t ownVertices,
     std::vector<std::uint32_t>& triangles,
     Split& split
@@ -152,7 +156,7 @@ void CreaseSplit::cutFan(
     const auto own = [&](std::uint32_t at) { return fan[at] < mOwnCorners; };
     const auto vertexOf = [&](std::uint32_t at) { return mOriginal[fan[at]]; };
     const auto triangleOf = [&](std::uint32_t at) { return fan[at] / 3; };
-    const auto normalOf = [&](std::uint32_t at) -> const osg::Vec3f& { return normals[vertexOf(at)]; };
+    const auto normalOf = [&](std::uint32_t at) -> const glm::vec3& { return normals[vertexOf(at)]; };
 
     // The corner at `ahead` places after `at` in its triangle, as the file wound it.
     const auto neighbour = [&](std::uint32_t at, std::uint32_t ahead) {
@@ -167,12 +171,12 @@ void CreaseSplit::cutFan(
     mGroup.resize(size);
     mParent.resize(size);
     mGroupState.assign(size, GroupState::Flat);
-    mGroupPlane.assign(size, osg::Vec3f());
+    mGroupPlane.assign(size, glm::vec3());
     mOrder.clear();
     for (std::uint32_t at = 0; at < size; ++at) {
         mParent[at] = at;
         mGroup[at] = sNoEntry;
-        if (normalOf(at).length2() > 0.0f) {
+        if (Common::length2(normalOf(at)) > 0.0f) {
             mOrder.push_back(at);
         }
     }
@@ -215,9 +219,9 @@ void CreaseSplit::cutFan(
                     continue;
                 }
 
-                const osg::Vec3f& a = mFaces[triangleOf(i)];
-                const osg::Vec3f& b = mFaces[triangleOf(j)];
-                if (!(a.length2() > 0.0f && b.length2() > 0.0f && a * b < sHardCosine)) {
+                const glm::vec3& a = mFaces[triangleOf(i)];
+                const glm::vec3& b = mFaces[triangleOf(j)];
+                if (!(Common::length2(a) > 0.0f && Common::length2(b) > 0.0f && glm::dot(a, b) < sHardCosine)) {
                     mParent[pieceOf(i)] = pieceOf(j);
                 }
             }
@@ -234,15 +238,15 @@ void CreaseSplit::cutFan(
             continue;
         }
 
-        const osg::Vec3f& face = mFaces[triangleOf(at)];
-        if (!(face.length2() > 0.0f)) {
+        const glm::vec3& face = mFaces[triangleOf(at)];
+        if (!(Common::length2(face) > 0.0f)) {
             continue;
         }
 
-        osg::Vec3f& plane = mGroupPlane[mGroup[at]];
-        if (!(plane.length2() > 0.0f)) {
+        glm::vec3& plane = mGroupPlane[mGroup[at]];
+        if (!(Common::length2(plane) > 0.0f)) {
             plane = face;
-        } else if (plane * face < sPlaneCosine) {
+        } else if (glm::dot(plane, face) < sPlaneCosine) {
             mGroupState[mGroup[at]] = GroupState::Bent;
             anyBent = true;
         }
@@ -260,7 +264,7 @@ void CreaseSplit::cutFan(
     // are placed.
     const auto placed = [&](std::uint32_t at) { return bent(at) && own(at); };
 
-    mPieceNormal.assign(size, osg::Vec3f());
+    mPieceNormal.assign(size, glm::vec3());
     for (std::uint32_t at = 0; at < size; ++at) {
         if (bent(at)) {
             mPieceNormal[pieceOf(at)] += mFaces[triangleOf(at)]
@@ -313,8 +317,8 @@ void CreaseSplit::cutFan(
             continue;
         }
 
-        const osg::Vec3f summed = mPieceNormal[pieceOf(at)];
-        const osg::Vec3f normal = summed.length2() > 0.0f ? summed / summed.length() : normalOf(at);
+        const glm::vec3 summed = mPieceNormal[pieceOf(at)];
+        const glm::vec3 normal = Common::length2(summed) > 0.0f ? summed / glm::length(summed) : normalOf(at);
 
         // The vertex's first piece keeps the vertex, and every other one is a copy of it.
         const std::uint32_t vertex = vertexOf(at);

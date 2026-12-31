@@ -6,12 +6,12 @@
 #include <components/rtx/shaders/brdf.h>
 
 namespace Rtx {
-osg::Vec2f specularAlbedoAt(float cosine, float roughness) {
+glm::vec2 specularAlbedoAt(float cosine, float roughness) {
     const Shaders::SpecularTableTaps taps = Shaders::specularTableTaps(cosine, roughness);
 
     const auto node = [&](std::uint32_t column, std::uint32_t row) {
         const std::size_t at = (std::size_t{ row } * Shaders::SPECULAR_TABLE_SIZE + column) * 2;
-        return osg::Vec2f(sSpecularAlbedo[at], sSpecularAlbedo[at + 1]);
+        return glm::vec2(sSpecularAlbedo[at], sSpecularAlbedo[at + 1]);
     };
 
     return Shaders::specularTableBlend(

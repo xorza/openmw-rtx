@@ -4,7 +4,7 @@
 
 #include <apps/openmw/mwrender/framepacer.hpp>
 #include <apps/openmw/mwrender/framesaside.hpp>
-#include <components/misc/frameclock.hpp>
+#include <apps/openmw/mwrender/loopclock.hpp>
 
 namespace MWRender {
 namespace {
@@ -15,12 +15,12 @@ using namespace std::chrono_literals;
 /// stood.
 TEST(MWRenderFramePacerTest, aLoopFrameStepsAWallClockByWhatStoodAndAStatedOneByItsStep) {
     const FramePacer::TimePoint now{};
-    Misc::LoopClock wall;
+    MWRender::LoopClock wall;
     FramePacer paced(wall, 0.0f, now);
     EXPECT_EQ(paced.openLoop(10ms, now), 0.01);
     EXPECT_EQ(paced.openLoop(300ms, now), 0.2) << "a stall steps the world by 200 ms and no more";
 
-    Misc::LoopClock stated(1.0f / 60.0f);
+    MWRender::LoopClock stated(1.0f / 60.0f);
     FramePacer stepped(stated, 0.0f, now);
     EXPECT_EQ(stepped.openLoop(300ms, now), static_cast<double>(1.0f / 60.0f));
     EXPECT_EQ(stated.getNow(), static_cast<double>(1.0f / 60.0f));
@@ -31,12 +31,12 @@ TEST(MWRenderFramePacerTest, aLoopFrameStepsAWallClockByWhatStoodAndAStatedOneBy
 /// answer.
 TEST(MWRenderFramePacerTest, aNestedFrameStepsAWallClockAndHoldsAStatedOne) {
     const FramePacer::TimePoint now{};
-    Misc::LoopClock wall;
+    MWRender::LoopClock wall;
     FramePacer paced(wall, 0.0f, now);
     EXPECT_EQ(paced.openNested(20ms, now), 0.02f);
     EXPECT_EQ(wall.getStep(), 0.02);
 
-    Misc::LoopClock stated(1.0f / 60.0f);
+    MWRender::LoopClock stated(1.0f / 60.0f);
     FramePacer stepped(stated, 0.0f, now);
     static_cast<void>(stepped.openLoop(0ms, now));
     EXPECT_EQ(stepped.openNested(20ms, now), 0.0f);
@@ -48,7 +48,7 @@ TEST(MWRenderFramePacerTest, aNestedFrameStepsAWallClockAndHoldsAStatedOne) {
 /// ms, and the world's frame after it reads 5 ms of the interface and nothing hidden, once.
 TEST(MWRenderFramePacerTest, theInterfacesFramesBetweenTwoWorldFramesReachTheSecond) {
     const FramePacer::TimePoint start{};
-    Misc::LoopClock wall;
+    MWRender::LoopClock wall;
     FramePacer pacer(wall, 0.0f, start);
     static_cast<void>(pacer.openLoop(0ms, start));
     static_cast<void>(pacer.openNested(0ms, start + 2ms));
@@ -68,7 +68,7 @@ TEST(MWRenderFramePacerTest, theInterfacesFramesBetweenTwoWorldFramesReachTheSec
 /// 22, where a schedule from the wake would wait 4. With no limit nothing waits and what stood is what passed.
 TEST(MWRenderFramePacerTest, aHoldWaitsToADeadlineAPeriodAfterTheLastAndALateFrameStartsAgain) {
     const FramePacer::TimePoint start{};
-    Misc::LoopClock wall;
+    MWRender::LoopClock wall;
     FramePacer pacer(wall, 200.0f, start);
     EXPECT_EQ(pacer.getFrameRateLimit(), 200.0f);
     const auto period = std::chrono::duration_cast<FramePacer::Duration>(std::chrono::duration<float>(0.005f));

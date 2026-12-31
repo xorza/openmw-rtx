@@ -7,12 +7,12 @@
 #include <utility>
 
 #include <components/debug/debuglog.hpp>
-#include <components/misc/parallel.hpp>
 #include <components/nav/navigator/bakeplace.hpp>
+#include <components/threads/parallel.hpp>
 
 namespace MWWorld {
 namespace {
-constexpr Misc::Hands sHands = Misc::Hands::AllButOne;
+constexpr Threads::Hands sHands = Threads::Hands::AllButOne;
 } // namespace
 
 NavMeshPreparation::NavMeshPreparation(Setup setup)
@@ -25,8 +25,8 @@ NavMeshPreparation::NavMeshPreparation(Setup setup)
         return;
     }
     const auto count = static_cast<std::uint32_t>(mBaked.size());
-    mJob.start("navmesh", count, [this](const std::stop_token& stop, Misc::Job& job) {
-        Misc::runInParallel(
+    mJob.start("navmesh", count, [this](const std::stop_token& stop, Threads::Job& job) {
+        Threads::runInParallel(
             "navmesh", mBaked.size(), sHands, stop, [] { return 0; },
             [&](const std::size_t at) {
                 const std::chrono::steady_clock::time_point begun = std::chrono::steady_clock::now();
@@ -38,15 +38,15 @@ NavMeshPreparation::NavMeshPreparation(Setup setup)
     });
 }
 
-Misc::JobProgress NavMeshPreparation::await(const std::chrono::milliseconds patience) {
+Threads::JobProgress NavMeshPreparation::await(const std::chrono::milliseconds patience) {
     const std::chrono::steady_clock::time_point until = std::chrono::steady_clock::now() + patience;
-    const Misc::JobProgress built = mBaked.empty() ? Misc::JobProgress{} : mJob.waitFor(patience);
+    const Threads::JobProgress built = mBaked.empty() ? Threads::JobProgress{} : mJob.waitFor(patience);
 
     // The first rooms are asked of the disk, which has not what is still on its way there.
     const auto left = std::chrono::ceil<std::chrono::milliseconds>(until - std::chrono::steady_clock::now());
     const bool isStored
         = built.isDone() && mSetup.mTiles.flushFor(std::max(left, std::chrono::milliseconds::zero())) == 0;
-    return Misc::JobProgress::of(built.mMade, built.mCount, isStored);
+    return Threads::JobProgress::of(built.mMade, built.mCount, isStored);
 }
 
 Nav::PlaceIndex NavMeshPreparation::finish(const ContentStore::Key& content) {
@@ -62,7 +62,7 @@ Nav::PlaceIndex NavMeshPreparation::finish(const ContentStore::Key& content) {
 }
 
 std::size_t NavMeshPreparation::countThreads() const {
-    return Misc::countHands(sHands, mBaked.size());
+    return Threads::countHands(sHands, mBaked.size());
 }
 
 void NavMeshPreparation::bakeOrWarn(const std::size_t at, const std::stop_token& stop) {

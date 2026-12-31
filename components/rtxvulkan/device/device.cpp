@@ -8,13 +8,13 @@
 #include <components/debug/debuglog.hpp>
 #include <components/rtxvulkan/device/bringup/result.hpp>
 
-namespace Rtx {
+namespace RtxVulkan {
 namespace {
 /// `shaders`, which stand in name order, each name once: `ShaderSet::find` and the census's words both read
 /// them so.
-ShaderSet inNameOrder(ShaderSet shaders) {
+Rtx::ShaderSet inNameOrder(Rtx::ShaderSet shaders) {
     Crash::contract(
-        std::ranges::adjacent_find(shaders.mModules, std::ranges::greater_equal{}, &ShaderModule::mName)
+        std::ranges::adjacent_find(shaders.mModules, std::ranges::greater_equal{}, &Rtx::ShaderModule::mName)
             == shaders.mModules.end(),
         "a shader set out of name order, or naming a module twice"
     );
@@ -25,7 +25,7 @@ ShaderSet inNameOrder(ShaderSet shaders) {
 Device::Device(
     const Instance& instance,
     PhysicalDevice&& physicalDevice,
-    const ShaderSet& shaders,
+    const Rtx::ShaderSet& shaders,
     const PipelineCacheSpec& cache,
     const DeviceReport& report
 )
@@ -83,6 +83,6 @@ std::string Device::describeStall() const {
 }
 
 std::string Device::describeInFlight() const {
-    return Rtx::describeInFlight(mTimeline.getNext() - 1, mTimeline.getKnownFinished(), mMemory.reportHeaps());
+    return RtxVulkan::describeInFlight(mTimeline.getNext() - 1, mTimeline.getKnownFinished(), mMemory.reportHeaps());
 }
-} // namespace Rtx
+} // namespace RtxVulkan

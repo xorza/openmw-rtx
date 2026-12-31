@@ -10,17 +10,19 @@
 
 #include <gtest/gtest.h>
 
-#include <osg/BoundingBox>
+#include <glm/ext/matrix_transform.hpp>
+#include <glm/mat4x4.hpp>
+#include <glm/vec3.hpp>
+#include <glm/vec4.hpp>
 #include <osg/CopyOp>
-#include <osg/Matrixf>
-#include <osg/Vec3f>
 #include <osg/Vec4f>
 #include <osg/ref_ptr>
 
 #include <apps/components_tests/rtx/support/graphlight.hpp>
 #include <apps/components_tests/rtx/support/statistics.hpp>
+#include <components/common/language/result.hpp>
+#include <components/common/math/aabb.hpp>
 #include <components/esm3/loadligh.hpp>
-#include <components/misc/result.hpp>
 #include <components/rtx/mirror/reading/lightbuilder.hpp>
 #include <components/rtx/scene/light.hpp>
 #include <components/rtx/scene/material.hpp>
@@ -214,14 +216,14 @@ TEST(RtxLightBuilderTest, aLightIsDimmedByItsOwnersFade) {
     const osg::ref_ptr<SceneUtil::LightSource> half = Testing::makeLightSource(0.0f, grey, glow);
     half->setActorFade(0.5f);
 
-    EXPECT_NEAR(lightColour(*half, 0.0).x(), lightColour(*full, 0.0).x() * 0.5f, 1e-5f);
+    EXPECT_NEAR(lightColour(*half, 0.0).x, lightColour(*full, 0.0).x * 0.5f, 1e-5f);
 
     // What the distance fade reaches exactly at `actors processing range`, which is the
     // frame before the node mask takes the whole actor out of the picture.
     const osg::ref_ptr<SceneUtil::LightSource> gone = Testing::makeLightSource(0.0f, grey, glow);
     gone->setActorFade(0.0f);
 
-    EXPECT_EQ(lightColour(*gone, 0.0), osg::Vec3f());
+    EXPECT_EQ(lightColour(*gone, 0.0), glm::vec3());
 }
 
 /// A source that radiates in its ambient alone is a Light spell's glow, and one with any
@@ -243,9 +245,9 @@ TEST(RtxLightBuilderTest, anAmbientOnlySourceIsASpellLightAndADiffuseMakesALamp)
     // stood 64 up, inside the body: its colour is clamped at one, so the spell's 1.5 of
     // ambient, which decodes to 2.54, is that lamp exactly, and a colour under one — an
     // actor half faded — is passed through.
-    const osg::Vec3f full(1.0f, 1.0f, 1.0f);
-    const std::optional<Light> spell = makeSpellLight(full * 2.54f, 440.0f, osg::Vec3f(1, 2, 3)).value();
-    const std::optional<Light> lamp = makeLight(full, 440.0f, osg::Vec3f(1, 2, 67)).value();
+    const glm::vec3 full(1.0f, 1.0f, 1.0f);
+    const std::optional<Light> spell = makeSpellLight(full * 2.54f, 440.0f, glm::vec3(1, 2, 3)).value();
+    const std::optional<Light> lamp = makeLight(full, 440.0f, glm::vec3(1, 2, 67)).value();
     ASSERT_TRUE(spell.has_value() && lamp.has_value());
     EXPECT_EQ(spell->mPosition, lamp->mPosition);
     EXPECT_EQ(spell->mIntensity, lamp->mIntensity);
@@ -255,21 +257,20 @@ TEST(RtxLightBuilderTest, anAmbientOnlySourceIsASpellLightAndADiffuseMakesALamp)
     EXPECT_EQ(spell->mClearance, lamp->mClearance);
     EXPECT_EQ(Shaders::lightFill(spell->mTraits), 0.0f) << "the spell lights its bearer from every side";
 
-    const std::optional<Light> faded
-        = makeSpellLight(osg::Vec3f(0.5f, 2.0f, 0.0f), 440.0f, osg::Vec3f(1, 2, 3)).value();
-    EXPECT_EQ(faded->mIntensity, osg::componentMultiply(lamp->mIntensity, osg::Vec3f(0.5f, 1.0f, 0.0f)));
+    const std::optional<Light> faded = makeSpellLight(glm::vec3(0.5f, 2.0f, 0.0f), 440.0f, glm::vec3(1, 2, 3)).value();
+    EXPECT_EQ(faded->mIntensity, (lamp->mIntensity * glm::vec3(0.5f, 1.0f, 0.0f)));
 
     // **However strong the spell, its shadows open to the body and no wider** (GitHub #117), while its
     // falloff and its light stay that lamp's: Light 181 is 3982 units, a sixteenth of which is 248.875.
-    const std::optional<Light> strong = makeSpellLight(full, 3982.0f, osg::Vec3f(1, 2, 3)).value();
-    const std::optional<Light> wide = makeLight(full, 3982.0f, osg::Vec3f(1, 2, 67)).value();
+    const std::optional<Light> strong = makeSpellLight(full, 3982.0f, glm::vec3(1, 2, 3)).value();
+    const std::optional<Light> wide = makeLight(full, 3982.0f, glm::vec3(1, 2, 67)).value();
     EXPECT_EQ(strong->mShadowRadius, 32.0f);
     EXPECT_EQ(strong->mSourceRadius, 248.875f);
     EXPECT_EQ(strong->mIntensity, wide->mIntensity);
     EXPECT_EQ(wide->mShadowRadius, 248.875f) << "a record's lamp was held to a body it has not";
 
-    EXPECT_TRUE(isNothing(makeSpellLight(full, 0.0f, osg::Vec3f()))) << "no size";
-    EXPECT_TRUE(isRefused(makeSpellLight(osg::Vec3f(-1.0f, 1.0f, 1.0f), 440.0f, osg::Vec3f()))) << "negative";
+    EXPECT_TRUE(isNothing(makeSpellLight(full, 0.0f, glm::vec3()))) << "no size";
+    EXPECT_TRUE(isRefused(makeSpellLight(glm::vec3(-1.0f, 1.0f, 1.0f), 440.0f, glm::vec3()))) << "negative";
 }
 
 /// The animation reaches the diffuse and stops there.
@@ -289,14 +290,14 @@ TEST(RtxLightBuilderTest, anAnimationReachesTheDiffuseAndNotTheAmbient) {
     // A pulse turns once in three seconds. Eight samples across it put one of them within an
     // eighth of a turn of the peak, so the deepest is at least `0.35 * cos(pi / 8)` from
     // rest — and every one of them carries the same ambient, which is the point.
-    const osg::Vec3f white = lightColour(*Testing::makeLightSource(0.0f, osg::Vec4f(), osg::Vec4f(1, 1, 1, 1)), 0.0);
+    const glm::vec3 white = lightColour(*Testing::makeLightSource(0.0f, osg::Vec4f(), osg::Vec4f(1, 1, 1, 1)), 0.0);
 
     float deepest = 0.0f;
     for (std::int32_t i = 0; i < 8; ++i) {
-        const osg::Vec3f lit = lightColour(*lamp, static_cast<double>(i) * 0.375);
+        const glm::vec3 lit = lightColour(*lamp, static_cast<double>(i) * 0.375);
 
         // The record's own white, decoded, plus the ambient that does not animate.
-        const float diffuse = lit.x() - white.x();
+        const float diffuse = lit.x - white.x;
         EXPECT_GT(diffuse, 0.0f) << "at sample " << i;
 
         deepest = std::max(deepest, std::abs(diffuse - 1.0f));
@@ -315,20 +316,20 @@ TEST(RtxLightBuilderTest, anAnimationReachesTheDiffuseAndNotTheAmbient) {
 TEST(RtxLightBuilderTest, aGraphLightRadiatesBothItsTermsAndTakesTheRecordsDecode) {
     // 128 of 255 is 0.50196 encoded, and ((0.50196 + 0.055) / 1.055)^2.4 = 0.21586 linear.
     const osg::Vec4f grey(128.0f / 255.0f, 0.0f, 0.0f, 1.0f);
-    EXPECT_NEAR(lightColour(*Testing::makeLightSource(0.0f, grey, osg::Vec4f()), 0.0).x(), 0.21586f, 1e-5f);
+    EXPECT_NEAR(lightColour(*Testing::makeLightSource(0.0f, grey, osg::Vec4f()), 0.0).x, 0.21586f, 1e-5f);
 
     // What `Animation::setLightEffect` builds: nothing in the diffuse, 1.5 in the ambient.
     // ((1.5 + 0.055) / 1.055)^2.4 = 2.53716, and a walk reading the diffuse alone gets zero.
-    const osg::Vec3f glow
+    const glm::vec3 glow
         = lightColour(*Testing::makeLightSource(0.0f, osg::Vec4f(0, 0, 0, 0), osg::Vec4f(1.5f, 1.5f, 1.5f, 1)), 0.0);
-    EXPECT_NEAR(glow.x(), 2.53716f, 1e-4f);
-    EXPECT_NEAR(glow.z(), 2.53716f, 1e-4f);
+    EXPECT_NEAR(glow.x, 2.53716f, 1e-4f);
+    EXPECT_NEAR(glow.z, 2.53716f, 1e-4f);
 
     // Both at once add as light adds, after each is decoded and not before: 0.21586 of red
     // on top of 2.53716 of white.
-    const osg::Vec3f both = lightColour(*Testing::makeLightSource(0.0f, grey, osg::Vec4f(1.5f, 1.5f, 1.5f, 1)), 0.0);
-    EXPECT_NEAR(both.x(), 2.75302f, 1e-4f);
-    EXPECT_NEAR(both.y(), 2.53716f, 1e-4f);
+    const glm::vec3 both = lightColour(*Testing::makeLightSource(0.0f, grey, osg::Vec4f(1.5f, 1.5f, 1.5f, 1)), 0.0);
+    EXPECT_NEAR(both.x, 2.75302f, 1e-4f);
+    EXPECT_NEAR(both.y, 2.53716f, 1e-4f);
 
     // **The property the whole function exists for.** The cell ring reads a cell's `LIGH` records and
     // the walk reads the `SceneUtil::LightSource` nodes the game hangs on the same records; for one
@@ -345,10 +346,9 @@ TEST(RtxLightBuilderTest, aGraphLightRadiatesBothItsTermsAndTakesTheRecordsDecod
                         = SceneUtil::createLightSource(record, ~0u, /*isExterior=*/true, osg::Vec4f(0, 0, 0, 1));
 
                     const std::optional<Rtx::Light> fromRecord
-                        = makeLight(record, osg::Vec3f(1, 2, 3), seconds, graph->getId()).value();
+                        = makeLight(record, glm::vec3(1, 2, 3), seconds, graph->getId()).value();
                     const std::optional<Rtx::Light> fromGraph
-                        = makeLight(lightColour(*graph, seconds), graph->getSourceRadius(), osg::Vec3f(1, 2, 3))
-                              .value();
+                        = makeLight(lightColour(*graph, seconds), graph->getSourceRadius(), glm::vec3(1, 2, 3)).value();
 
                     ASSERT_TRUE(fromRecord.has_value() && fromGraph.has_value())
                         << "packed " << packed << " flags " << flags;
@@ -381,15 +381,14 @@ TEST(RtxLightBuilderTest, aGraphLightRadiatesBothItsTermsAndTakesTheRecordsDecod
 /// glowing part is a fraction of it, the same reading as the intensity's: an emitter of fixed radiance is
 /// brighter by its area, so a lamp four times as bright is twice as wide and its shadows twice as soft.
 TEST(RtxLightBuilderTest, intensityScalesWithTheRecordedRadiusAndReachIsStretchedPastIt) {
-    const std::optional<Rtx::Light> light
-        = makeLight(describe(100, 0x00FFFFFF, 0), osg::Vec3f(1, 2, 3), 0.0, 1).value();
+    const std::optional<Rtx::Light> light = makeLight(describe(100, 0x00FFFFFF, 0), glm::vec3(1, 2, 3), 0.0, 1).value();
 
     ASSERT_TRUE(light.has_value());
-    EXPECT_EQ(light->mPosition, osg::Vec3f(1, 2, 3));
+    EXPECT_EQ(light->mPosition, glm::vec3(1, 2, 3));
 
     // 100 * 100 * 0.25 * pi = 7853.98, and white decodes to one.
-    EXPECT_NEAR(light->mIntensity.x(), 7853.98f, 0.01f);
-    EXPECT_NEAR(light->mIntensity.y(), 7853.98f, 0.01f);
+    EXPECT_NEAR(light->mIntensity.x, 7853.98f, 0.01f);
+    EXPECT_NEAR(light->mIntensity.y, 7853.98f, 0.01f);
 
     // 100 * 2 + 128.
     EXPECT_FLOAT_EQ(light->mReach, 328.0f);
@@ -404,9 +403,9 @@ TEST(RtxLightBuilderTest, intensityScalesWithTheRecordedRadiusAndReachIsStretche
     // Doubling the radius quadruples the brightness, doubles the flame and rather less than
     // doubles the reach: 200 * 200 * 0.25 * pi = 31415.9, 200 / 16 = 12.5, and
     // 200 * 2 + 128 = 528.
-    const std::optional<Rtx::Light> larger = makeLight(describe(200, 0x00FFFFFF, 0), osg::Vec3f(), 0.0, 1).value();
+    const std::optional<Rtx::Light> larger = makeLight(describe(200, 0x00FFFFFF, 0), glm::vec3(), 0.0, 1).value();
     ASSERT_TRUE(larger.has_value());
-    EXPECT_NEAR(larger->mIntensity.x(), 31415.9f, 0.1f);
+    EXPECT_NEAR(larger->mIntensity.x, 31415.9f, 0.1f);
     EXPECT_FLOAT_EQ(larger->mReach, 528.0f);
     EXPECT_FLOAT_EQ(larger->mSourceRadius, 12.5f);
     EXPECT_EQ(larger->mClearance, 0.0f);
@@ -415,7 +414,7 @@ TEST(RtxLightBuilderTest, intensityScalesWithTheRecordedRadiusAndReachIsStretche
     // brighter by its area, so the brightness has to be the square of the size for a candle
     // and a brazier to be the same fire at two scales rather than two arbitrary lamps.
     EXPECT_NEAR(
-        larger->mIntensity.x() / light->mIntensity.x(),
+        larger->mIntensity.x / light->mIntensity.x,
         (larger->mSourceRadius / light->mSourceRadius) * (larger->mSourceRadius / light->mSourceRadius), 1e-4f
     );
 }
@@ -428,27 +427,27 @@ TEST(RtxLightBuilderTest, intensityScalesWithTheRecordedRadiusAndReachIsStretche
 /// `MWClass::Light::insertObjectRendering` withholds a light source for `OffDefault` and nothing else.
 TEST(RtxLightBuilderTest, anUnlitRecordCastsNothingAndACarryableOneBurnsWhereItLies) {
     EXPECT_FALSE(castsWherePlaced(describe(100, 0x00FFFFFF, ESM::Light::OffDefault)));
-    EXPECT_TRUE(isNothing(makeLight(describe(100, 0x00FFFFFF, ESM::Light::OffDefault), osg::Vec3f(), 0.0, 1)));
+    EXPECT_TRUE(isNothing(makeLight(describe(100, 0x00FFFFFF, ESM::Light::OffDefault), glm::vec3(), 0.0, 1)));
 
     const std::optional<Rtx::Light> taking
-        = makeLight(describe(100, 0x00FFFFFF, ESM::Light::Negative), osg::Vec3f(), 0.0, 1).value();
+        = makeLight(describe(100, 0x00FFFFFF, ESM::Light::Negative), glm::vec3(), 0.0, 1).value();
     ASSERT_TRUE(taking.has_value());
-    EXPECT_LT(taking->mIntensity.x(), 0.0f);
+    EXPECT_LT(taking->mIntensity.x, 0.0f);
 
     // The flags that say what a light is or how it animates leave it burning.
     for (const std::int32_t flag :
         { ESM::Light::Carry, ESM::Light::Dynamic, ESM::Light::Flicker, ESM::Light::Fire, ESM::Light::Pulse }) {
         EXPECT_TRUE(castsWherePlaced(describe(100, 0x00FFFFFF, flag))) << "flag " << flag;
-        EXPECT_TRUE(isLamp(makeLight(describe(100, 0x00FFFFFF, flag), osg::Vec3f(), 0.0, 1))) << "flag " << flag;
+        EXPECT_TRUE(isLamp(makeLight(describe(100, 0x00FFFFFF, flag), glm::vec3(), 0.0, 1))) << "flag " << flag;
     }
 
     // A record of no radius is a lamp of sixteen, because that is the least the game
     // stands one at: `createLightSource` lifts every radius to it before the walk reads
     // one back, and the record route reads the same rule.
-    const std::optional<Rtx::Light> least = makeLight(describe(0, 0x00FFFFFF, 0), osg::Vec3f(), 0.0, 1).value();
+    const std::optional<Rtx::Light> least = makeLight(describe(0, 0x00FFFFFF, 0), glm::vec3(), 0.0, 1).value();
     ASSERT_TRUE(least.has_value());
     EXPECT_FLOAT_EQ(least->mSourceRadius, 1.0f);
-    EXPECT_FLOAT_EQ(makeLight(describe(-50, 0x00FFFFFF, 0), osg::Vec3f(), 0.0, 1).value()->mSourceRadius, 1.0f)
+    EXPECT_FLOAT_EQ(makeLight(describe(-50, 0x00FFFFFF, 0), glm::vec3(), 0.0, 1).value()->mSourceRadius, 1.0f)
         << "and so is a record that names less than nothing";
 }
 
@@ -466,18 +465,18 @@ TEST(RtxLightBuilderTest, aLightThatSubtractsIsADarkeningLampByBothRoutes) {
         = SceneUtil::createLightSource(subtracting, Testing::sLightMask, /*isExterior=*/false);
     ASSERT_NE(built, nullptr);
 
-    const osg::Vec3f radiated = lightColour(*built, 0.0);
-    EXPECT_EQ(radiated, osg::Vec3f(-1.0f, -1.0f, -1.0f));
+    const glm::vec3 radiated = lightColour(*built, 0.0);
+    EXPECT_EQ(radiated, glm::vec3(-1.0f, -1.0f, -1.0f));
 
-    const std::optional<Rtx::Light> byGraph = makeLight(radiated, 100.0f, osg::Vec3f()).value();
-    const std::optional<Rtx::Light> byRecord = makeLight(subtracting, osg::Vec3f(), 0.0, 1).value();
+    const std::optional<Rtx::Light> byGraph = makeLight(radiated, 100.0f, glm::vec3()).value();
+    const std::optional<Rtx::Light> byRecord = makeLight(subtracting, glm::vec3(), 0.0, 1).value();
     ASSERT_TRUE(byGraph.has_value());
     ASSERT_TRUE(byRecord.has_value());
     EXPECT_EQ(byGraph->mIntensity, byRecord->mIntensity);
-    EXPECT_FLOAT_EQ(byRecord->mIntensity.x(), -100.0f * 100.0f * 0.25f * Shaders::PI);
+    EXPECT_FLOAT_EQ(byRecord->mIntensity.x, -100.0f * 100.0f * 0.25f * Shaders::PI);
     EXPECT_FLOAT_EQ(byRecord->mReach, 328.0f);
 
-    EXPECT_TRUE(isRefused(makeLight(osg::Vec3f(-1.0f, 1.0f, 0.0f), 100.0f, osg::Vec3f())));
+    EXPECT_TRUE(isRefused(makeLight(glm::vec3(-1.0f, 1.0f, 0.0f), 100.0f, glm::vec3())));
 }
 
 /// **A lamp gives light by its record, and not by this frame's flicker** (`givesLight`): what makes its model
@@ -537,32 +536,32 @@ TEST(RtxLightBuilderTest, aCopiedLampAnswersWithTheControllerItRuns) {
 TEST(RtxLightBuilderTest, aLampOfANumberThatIsNotFiniteIsRefusedByEveryRouteToOne) {
     constexpr float sNaN = std::numeric_limits<float>::quiet_NaN();
     constexpr float sInfinity = std::numeric_limits<float>::infinity();
-    const osg::Vec3f white(1.0f, 1.0f, 1.0f);
+    const glm::vec3 white(1.0f, 1.0f, 1.0f);
 
-    ASSERT_TRUE(isLamp(makeLight(white, 100.0f, osg::Vec3f())));
-    ASSERT_TRUE(isLamp(makeSpellLight(white, 100.0f, osg::Vec3f())));
-    EXPECT_TRUE(isNothing(makeLight(white, 0.0f, osg::Vec3f()))) << "no size is no light in the game either";
-    EXPECT_TRUE(isRefused(makeLight(white, 1.0e20f, osg::Vec3f()))) << "an intensity past the largest float";
-    EXPECT_EQ(makeLight(white, sNaN, osg::Vec3f()).error(), "a number it is made of is not finite");
+    ASSERT_TRUE(isLamp(makeLight(white, 100.0f, glm::vec3())));
+    ASSERT_TRUE(isLamp(makeSpellLight(white, 100.0f, glm::vec3())));
+    EXPECT_TRUE(isNothing(makeLight(white, 0.0f, glm::vec3()))) << "no size is no light in the game either";
+    EXPECT_TRUE(isRefused(makeLight(white, 1.0e20f, glm::vec3()))) << "an intensity past the largest float";
+    EXPECT_EQ(makeLight(white, sNaN, glm::vec3()).error(), "a number it is made of is not finite");
 
     for (const float bad : { sNaN, sInfinity, -sInfinity }) {
-        EXPECT_TRUE(isRefused(makeLight(white, bad, osg::Vec3f()))) << "a radius of " << bad;
-        EXPECT_TRUE(isRefused(makeLight(osg::Vec3f(1.0f, bad, 1.0f), 100.0f, osg::Vec3f()))) << "a colour of " << bad;
-        EXPECT_TRUE(isRefused(makeLight(white, 100.0f, osg::Vec3f(0.0f, 0.0f, bad)))) << "a place of " << bad;
-        EXPECT_TRUE(isRefused(makeSpellLight(white, 100.0f, osg::Vec3f(bad, 0.0f, 0.0f)))) << "a spell at " << bad;
+        EXPECT_TRUE(isRefused(makeLight(white, bad, glm::vec3()))) << "a radius of " << bad;
+        EXPECT_TRUE(isRefused(makeLight(glm::vec3(1.0f, bad, 1.0f), 100.0f, glm::vec3()))) << "a colour of " << bad;
+        EXPECT_TRUE(isRefused(makeLight(white, 100.0f, glm::vec3(0.0f, 0.0f, bad)))) << "a place of " << bad;
+        EXPECT_TRUE(isRefused(makeSpellLight(white, 100.0f, glm::vec3(bad, 0.0f, 0.0f)))) << "a spell at " << bad;
     }
 
     // An effect's flames, one of them a colour the particle system left undefined.
     SpriteEmitter flames{};
-    flames.mCentre = osg::Vec3f(100.0f, 0.0f, 10.0f);
+    flames.mCentre = glm::vec3(100.0f, 0.0f, 10.0f);
     flames.mReach = 8.0f;
     flames.mCount = 1;
     flames.mFlags = Shaders::EMITTER_ADDITIVE;
 
     const std::vector<Sprite> burning{ Sprite{
-        .mPosition = osg::Vec3f(100.0f, 0.0f, 10.0f), .mRadius = 2.0f, .mColour = white, .mAlpha = 1.0f } };
+        .mPosition = glm::vec3(100.0f, 0.0f, 10.0f), .mRadius = 2.0f, .mColour = white, .mAlpha = 1.0f } };
     std::vector<Sprite> undefined = burning;
-    undefined[0].mColour.y() = sNaN;
+    undefined[0].mColour.y = sNaN;
 
     Glow lit;
     lit.addSprites(flames, burning, white);
@@ -590,25 +589,26 @@ TEST(RtxLightBuilderTest, aLampOfANumberThatIsNotFiniteIsRefusedByEveryRouteToOn
 /// twice the first. A sheet that blends over is no glow at all, and an effect of none is
 /// no lamp.
 TEST(RtxLightBuilderTest, anEffectsSheetsAreOneFillLampOfTheirRadianceOverTheirBall) {
-    const osg::BoundingBoxf quad(osg::Vec3f(), osg::Vec3f(1.0f, 1.0f, 0.0f));
-    const osg::Matrixf stood = osg::Matrixf::scale(10.0f, 10.0f, 10.0f) * osg::Matrixf::translate(100.0f, 0.0f, 0.0f);
+    const Common::Aabb<float> quad(glm::vec3(), glm::vec3(1.0f, 1.0f, 0.0f));
+    const glm::mat4 stood = glm::translate(glm::mat4(1.0f), glm::vec3(100.0f, 0.0f, 0.0f))
+        * glm::scale(glm::mat4(1.0f), glm::vec3(10.0f, 10.0f, 10.0f));
 
     Material sheet;
     sheet.mAlphaMode = AlphaMode::Blend;
     sheet.mBlend = BlendKind::Add;
-    sheet.mDiffuseMean = osg::Vec3f(0.5f, 0.25f, 0.0f);
+    sheet.mDiffuseMean = glm::vec3(0.5f, 0.25f, 0.0f);
     sheet.mOpacity = 0.5f;
-    sheet.mEmissiveColour = osg::Vec3f(1.0f, 1.0f, 1.0f);
+    sheet.mEmissiveColour = glm::vec3(1.0f, 1.0f, 1.0f);
 
     Glow glow;
     glow.addSheet(sheet, quad, stood, 1.0f);
 
     std::optional<Light> lamp = glow.makeLight().value();
     ASSERT_TRUE(lamp.has_value());
-    EXPECT_NEAR(lamp->mIntensity.x(), 2.0f * 628.32f, 1e-2f);
-    EXPECT_NEAR(lamp->mIntensity.y(), 628.32f, 1e-2f);
-    EXPECT_FLOAT_EQ(lamp->mIntensity.z(), 0.0f);
-    EXPECT_EQ(lamp->mPosition, osg::Vec3f(105.0f, 5.0f, 0.0f));
+    EXPECT_NEAR(lamp->mIntensity.x, 2.0f * 628.32f, 1e-2f);
+    EXPECT_NEAR(lamp->mIntensity.y, 628.32f, 1e-2f);
+    EXPECT_FLOAT_EQ(lamp->mIntensity.z, 0.0f);
+    EXPECT_EQ(lamp->mPosition, glm::vec3(105.0f, 5.0f, 0.0f));
     EXPECT_FLOAT_EQ(lamp->mSourceRadius, 5.0f);
     EXPECT_EQ(lamp->mShadowRadius, lamp->mSourceRadius);
     EXPECT_EQ(lamp->mClearance, lamp->mSourceRadius);
@@ -618,14 +618,14 @@ TEST(RtxLightBuilderTest, anEffectsSheetsAreOneFillLampOfTheirRadianceOverTheirB
     // The instance's fade weighs the sheet as the material's opacity does.
     Glow faded;
     faded.addSheet(sheet, quad, stood, 0.5f);
-    EXPECT_NEAR(faded.makeLight().value()->mIntensity.x(), 628.32f, 1e-2f);
+    EXPECT_NEAR(faded.makeLight().value()->mIntensity.x, 628.32f, 1e-2f);
 
-    glow.addSheet(sheet, quad, stood * osg::Matrixf::translate(0.0f, 0.0f, 20.0f), 1.0f);
+    glow.addSheet(sheet, quad, glm::translate(glm::mat4(1.0f), glm::vec3(0.0f, 0.0f, 20.0f)) * stood, 1.0f);
     lamp = glow.makeLight().value();
     ASSERT_TRUE(lamp.has_value());
-    EXPECT_NEAR(lamp->mIntensity.x(), 4.0f * 5654.9f, 1.0f);
-    EXPECT_NEAR(lamp->mIntensity.y(), 2.0f * 5654.9f, 1.0f);
-    EXPECT_EQ(lamp->mPosition, osg::Vec3f(105.0f, 5.0f, 10.0f));
+    EXPECT_NEAR(lamp->mIntensity.x, 4.0f * 5654.9f, 1.0f);
+    EXPECT_NEAR(lamp->mIntensity.y, 2.0f * 5654.9f, 1.0f);
+    EXPECT_EQ(lamp->mPosition, glm::vec3(105.0f, 5.0f, 10.0f));
     EXPECT_FLOAT_EQ(lamp->mSourceRadius, 15.0f);
     EXPECT_FLOAT_EQ(lamp->mReach, 240.0f);
 
@@ -633,8 +633,9 @@ TEST(RtxLightBuilderTest, anEffectsSheetsAreOneFillLampOfTheirRadianceOverTheirB
     turned.addSheet(sheet, quad, stood, 1.0f);
     turned.addSheet(
         sheet, quad,
-        osg::Matrixf::translate(-0.5f, -0.5f, 0.0f) * osg::Matrixf::rotate(1.0, osg::Vec3f(0.0f, 0.0f, 1.0f))
-            * osg::Matrixf::translate(0.5f, 0.5f, 0.0f) * stood,
+        stood * glm::translate(glm::mat4(1.0f), glm::vec3(0.5f, 0.5f, 0.0f))
+            * glm::rotate(glm::mat4(1.0f), 1.0f, glm::vec3(0.0f, 0.0f, 1.0f))
+            * glm::translate(glm::mat4(1.0f), glm::vec3(-0.5f, -0.5f, 0.0f)),
         1.0f
     );
     EXPECT_NEAR(turned.makeLight().value()->mSourceRadius, 5.0f, 1e-4f) << "a billboard turning grew the ball";
@@ -643,8 +644,7 @@ TEST(RtxLightBuilderTest, anEffectsSheetsAreOneFillLampOfTheirRadianceOverTheirB
     whole.mBlend = BlendKind::AddWhole;
     Glow unread;
     unread.addSheet(whole, quad, stood, 0.5f);
-    EXPECT_NEAR(unread.makeLight().value()->mIntensity.x(), 4.0f * 628.32f, 1e-2f)
-        << "neither the opacity nor the fade";
+    EXPECT_NEAR(unread.makeLight().value()->mIntensity.x, 4.0f * 628.32f, 1e-2f) << "neither the opacity nor the fade";
 
     Material pane = sheet;
     pane.mBlend = BlendKind::Over;
@@ -678,19 +678,19 @@ TEST(RtxLightBuilderTest, anEffectsSheetsAreOneFillLampOfTheirRadianceOverTheirB
 /// hung a light of its own on is no glow at all, whatever it holds.
 TEST(RtxLightBuilderTest, anEffectsFlamesJoinItsLampAtTheirDiscsWorth) {
     const std::vector<Sprite> sprites{
-        Sprite{ .mPosition = osg::Vec3f(100.0f, 0.0f, 4.0f),
+        Sprite{ .mPosition = glm::vec3(100.0f, 0.0f, 4.0f),
             .mRadius = 6.0f,
-            .mColour = osg::Vec3f(1.0f, 0.5f, 0.0f),
+            .mColour = glm::vec3(1.0f, 0.5f, 0.0f),
             .mAlpha = 0.5f },
-        Sprite{ .mPosition = osg::Vec3f(100.0f, 0.0f, 18.0f),
+        Sprite{ .mPosition = glm::vec3(100.0f, 0.0f, 18.0f),
             .mRadius = 2.0f,
-            .mColour = osg::Vec3f(1.0f, 1.0f, 1.0f),
+            .mColour = glm::vec3(1.0f, 1.0f, 1.0f),
             .mAlpha = 1.0f },
     };
-    const osg::Vec3f mean(0.5f, 0.25f, 0.0f);
+    const glm::vec3 mean(0.5f, 0.25f, 0.0f);
 
     SpriteEmitter flames{};
-    flames.mCentre = osg::Vec3f(100.0f, 0.0f, 10.0f);
+    flames.mCentre = glm::vec3(100.0f, 0.0f, 10.0f);
     flames.mReach = 8.0f;
     flames.mFirst = 0;
     flames.mCount = 2;
@@ -701,10 +701,10 @@ TEST(RtxLightBuilderTest, anEffectsFlamesJoinItsLampAtTheirDiscsWorth) {
 
     std::optional<Light> lamp = glow.makeLight().value();
     ASSERT_TRUE(lamp.has_value());
-    EXPECT_NEAR(lamp->mIntensity.x(), 352.0f, 1e-3f);
-    EXPECT_NEAR(lamp->mIntensity.y(), 104.0f, 1e-3f);
-    EXPECT_FLOAT_EQ(lamp->mIntensity.z(), 0.0f);
-    EXPECT_EQ(lamp->mPosition, osg::Vec3f(100.0f, 0.0f, 10.0f));
+    EXPECT_NEAR(lamp->mIntensity.x, 352.0f, 1e-3f);
+    EXPECT_NEAR(lamp->mIntensity.y, 104.0f, 1e-3f);
+    EXPECT_FLOAT_EQ(lamp->mIntensity.z, 0.0f);
+    EXPECT_EQ(lamp->mPosition, glm::vec3(100.0f, 0.0f, 10.0f));
     EXPECT_FLOAT_EQ(lamp->mSourceRadius, 8.0f);
     EXPECT_EQ(lamp->mClearance, lamp->mSourceRadius);
     EXPECT_FLOAT_EQ(lamp->mReach, 128.0f);
@@ -715,20 +715,22 @@ TEST(RtxLightBuilderTest, anEffectsFlamesJoinItsLampAtTheirDiscsWorth) {
     sheet.mBlend = BlendKind::Add;
     sheet.mDiffuseMean = mean;
     sheet.mOpacity = 0.5f;
-    sheet.mEmissiveColour = osg::Vec3f(1.0f, 1.0f, 1.0f);
+    sheet.mEmissiveColour = glm::vec3(1.0f, 1.0f, 1.0f);
     glow.addSheet(
-        sheet, osg::BoundingBoxf(osg::Vec3f(), osg::Vec3f(1.0f, 1.0f, 0.0f)),
-        osg::Matrixf::scale(10.0f, 10.0f, 10.0f) * osg::Matrixf::translate(100.0f, 0.0f, 0.0f), 1.0f
+        sheet, Common::Aabb<float>(glm::vec3(), glm::vec3(1.0f, 1.0f, 0.0f)),
+        glm::translate(glm::mat4(1.0f), glm::vec3(100.0f, 0.0f, 0.0f))
+            * glm::scale(glm::mat4(1.0f), glm::vec3(10.0f, 10.0f, 10.0f)),
+        1.0f
     );
 
     lamp = glow.makeLight().value();
     ASSERT_TRUE(lamp.has_value());
-    EXPECT_NEAR(lamp->mIntensity.x(), 4.0f * (314.16f + 88.0f), 1e-1f);
-    EXPECT_NEAR(lamp->mIntensity.y(), 4.0f * (157.08f + 26.0f), 1e-1f);
+    EXPECT_NEAR(lamp->mIntensity.x, 4.0f * (314.16f + 88.0f), 1e-1f);
+    EXPECT_NEAR(lamp->mIntensity.y, 4.0f * (157.08f + 26.0f), 1e-1f);
     EXPECT_NEAR(lamp->mSourceRadius, 12.624f, 1e-3f);
-    EXPECT_NEAR(lamp->mPosition.x(), 101.888f, 1e-3f);
-    EXPECT_NEAR(lamp->mPosition.y(), 1.888f, 1e-3f);
-    EXPECT_NEAR(lamp->mPosition.z(), 6.224f, 1e-3f);
+    EXPECT_NEAR(lamp->mPosition.x, 101.888f, 1e-3f);
+    EXPECT_NEAR(lamp->mPosition.y, 1.888f, 1e-3f);
+    EXPECT_NEAR(lamp->mPosition.z, 6.224f, 1e-3f);
     EXPECT_NEAR(lamp->mReach, 16.0f * 12.624f, 1e-2f);
 
     SpriteEmitter smoke = flames;

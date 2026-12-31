@@ -12,9 +12,9 @@
 #include <utility>
 #include <vector>
 
-#include <components/crashcatcher/crashnote.hpp>
+#include <components/crashcatcher/notes/crashnote.hpp>
 #include <components/debug/debuglog.hpp>
-#include <components/rtx/common/error.hpp>
+#include <components/rtx/base/error.hpp>
 #include <components/rtx/renderer/framezone.hpp>
 #include <components/rtxvulkan/device/bringup/driverprofile.hpp>
 #include <components/rtxvulkan/device/bringup/formats.hpp>
@@ -35,7 +35,7 @@
 #include "dlssapplication.hpp"
 #include "ngx.hpp"
 
-namespace Rtx {
+namespace RtxVulkan {
 namespace Ngx = Dlss::Ngx;
 
 namespace {
@@ -96,19 +96,19 @@ constexpr std::uint32_t sProbeSide = 128;
 /// The quality value NGX picks its default preset and memory budget from. The renderer's
 /// mode is the fact; reading it back from the traced extent would be a second route to the
 /// same answer, and a truncated extent can only make it less exact.
-Ngx::Quality qualityOf(const Upscale mode) {
+Ngx::Quality qualityOf(const Upscaling::Upscale mode) {
     switch (mode) {
-        case Upscale::UltraPerformance:
+        case Upscaling::Upscale::UltraPerformance:
             return Ngx::Quality::UltraPerformance;
-        case Upscale::Performance:
+        case Upscaling::Upscale::Performance:
             return Ngx::Quality::MaxPerformance;
-        case Upscale::Balanced:
+        case Upscaling::Upscale::Balanced:
             return Ngx::Quality::Balanced;
-        case Upscale::Quality:
+        case Upscaling::Upscale::Quality:
             return Ngx::Quality::MaxQuality;
-        case Upscale::Native:
+        case Upscaling::Upscale::Native:
             return Ngx::Quality::Dlaa;
-        case Upscale::Off:
+        case Upscaling::Upscale::Off:
             break;
     }
 
@@ -199,7 +199,9 @@ public:
             Ngx::sApiVersion, application.getCommonInfo()
         );
         if (Ngx::failed(init)) {
-            throw UpscalerRefused("NVIDIA DLSS could not initialize NGX: " + resultText(init) + "; " + installHint());
+            throw Rtx::UpscalerRefused(
+                "NVIDIA DLSS could not initialize NGX: " + resultText(init) + "; " + installHint()
+            );
         }
     }
 
@@ -224,7 +226,7 @@ public:
         : mApi(api) {
         const Ngx::Result made = make(&mMap);
         if (Ngx::failed(made) || mMap == nullptr) {
-            throw UpscalerRefused(std::format("NVIDIA DLSS could not make NGX's {}: {}", what, resultText(made)));
+            throw Rtx::UpscalerRefused(std::format("NVIDIA DLSS could not make NGX's {}: {}", what, resultText(made)));
         }
     }
 
@@ -267,7 +269,7 @@ public:
         if (mHandle != nullptr) {
             api.ReleaseFeature(mHandle);
         }
-        throw UpscalerRefused(
+        throw Rtx::UpscalerRefused(
             std::format(
                 "NVIDIA DLSS could not create its feature at {}x{} to {}x{}: {}; {}", create.mRender.width,
                 create.mRender.height, create.mOutput.width, create.mOutput.height, resultText(result), installHint()
@@ -324,7 +326,7 @@ struct DlssUpscaler::Context {
         std::int32_t available = 0;
         if (const Ngx::Result queried = mCapabilities.get().Get(Ngx::sRayReconstructionAvailable, &available);
             Ngx::failed(queried) || available == 0) {
-            throw UpscalerRefused(refusalOf(mCapabilities.get()));
+            throw Rtx::UpscalerRefused(refusalOf(mCapabilities.get()));
         }
 
         // **A library that cannot say what its features hold is refused here**, as the renderer starts,
@@ -332,7 +334,7 @@ struct DlssUpscaler::Context {
         // NOLINTNEXTLINE(google-runtime-int): NGX's type
         unsigned long long held = 0;
         if (const Ngx::Result stated = Ngx::statsBytes(mCapabilities.get(), held); Ngx::failed(stated)) {
-            throw UpscalerRefused(
+            throw Rtx::UpscalerRefused(
                 "NVIDIA DLSS's library does not state what its features hold: " + resultText(stated) + "; "
                 + installHint()
             );
@@ -370,7 +372,7 @@ struct DlssUpscaler::Targets {
     Targets(
         const Context& context,
         const Device& device,
-        const Upscale mode,
+        const Upscaling::Upscale mode,
         const VkExtent2D render,
         const VkExtent2D output
     )
@@ -398,7 +400,7 @@ std::unique_ptr<DlssUpscaler::Context> DlssUpscaler::makeContext(
     // hand it. Both asked before the context's pipeline and buffers are made, so a machine that
     // refuses pays for neither.
     if (!device.getLogical().getPhysicalDevice().getDriver().mNgx) {
-        throw UpscalerRefused(
+        throw Rtx::UpscalerRefused(
             std::format(
                 "NVIDIA DLSS needs an NVIDIA card, and the renderer runs on {}",
                 device.getLogical().getPhysicalDevice().getProperties().mProperties2.properties.deviceName
@@ -408,7 +410,7 @@ std::unique_ptr<DlssUpscaler::Context> DlssUpscaler::makeContext(
 
     const Ngx::Api* const api = Ngx::api();
     if (api == nullptr) {
-        throw UpscalerRefused("NVIDIA DLSS needs the driver's NGX core, which this machine does not have");
+        throw Rtx::UpscalerRefused("NVIDIA DLSS needs the driver's NGX core, which this machine does not have");
     }
     return std::make_unique<Context>(*api, device, application);
 }
@@ -460,8 +462,12 @@ std::size_t DlssUpscaler::getSharedCount() {
     return sShared;
 }
 
-FrameExtents DlssUpscaler::extentsFor(const std::uint32_t width, const std::uint32_t height, const Upscale mode) const {
-    if (!upscales(mode)) {
+Rtx::FrameExtents DlssUpscaler::extentsFor(
+    const std::uint32_t width,
+    const std::uint32_t height,
+    const Upscaling::Upscale mode
+) const {
+    if (!Upscaling::upscales(mode)) {
         return Rtx::extentsFor(width, height, mode);
     }
 
@@ -471,14 +477,14 @@ FrameExtents DlssUpscaler::extentsFor(const std::uint32_t width, const std::uint
     Ngx::OptimalSettings settings;
     const Ngx::Result asked = Ngx::optimalSettings(mContext->mCapabilities.get(), output, qualityOf(mode), settings);
     if (Ngx::failed(asked) || settings.mOptimal.width == 0 || settings.mOptimal.height == 0) {
-        throw DeviceError(
+        throw Rtx::DeviceError(
             std::format(
-                "NVIDIA DLSS gave no extent to trace {} at for {}x{}: {}", sUpscaleNames.name(mode), output.width,
-                output.height, resultText(asked)
+                "NVIDIA DLSS gave no extent to trace {} at for {}x{}: {}", Upscaling::sUpscaleNames.name(mode),
+                output.width, output.height, resultText(asked)
             )
         );
     }
-    return FrameExtents{ .mRenderWidth = settings.mOptimal.width,
+    return Rtx::FrameExtents{ .mRenderWidth = settings.mOptimal.width,
         .mRenderHeight = settings.mOptimal.height,
         .mOutputWidth = width,
         .mOutputHeight = height };
@@ -493,7 +499,7 @@ VkDeviceSize DlssUpscaler::getHeldOutside() const {
 }
 
 VkDeviceSize DlssUpscaler::makeAndMeasure(
-    const Upscale mode,
+    const Upscaling::Upscale mode,
     const VkExtent2D render,
     const VkExtent2D output,
     std::unique_ptr<Targets>& into
@@ -512,23 +518,23 @@ VkDeviceSize DlssUpscaler::makeAndMeasure(
     // extents moved, so nothing stands to fall back to.
     try {
         into = std::make_unique<Targets>(*mContext, mDevice, mode, render, output);
-    } catch (const UpscalerRefused& refused) {
-        throw DeviceError(refused.what());
+    } catch (const Rtx::UpscalerRefused& refused) {
+        throw Rtx::DeviceError(refused.what());
     }
 
     const Ngx::Result now = Ngx::statsBytes(capabilities, after);
     if (Ngx::failed(was) || Ngx::failed(now)) {
-        throw DeviceError("NVIDIA DLSS could not say what its feature holds: " + resultText(now));
+        throw Rtx::DeviceError("NVIDIA DLSS could not say what its feature holds: " + resultText(now));
     }
     // At Info, once a mode's feature is made: a player's log then says what the card held for it.
     Log(Debug::Info) << std::format(
         "NVIDIA DLSS Ray Reconstruction's feature, {} at {}x{} to {}x{}: NGX holds {} bytes, {} before it",
-        sUpscaleNames.name(mode), render.width, render.height, output.width, output.height, after, before
+        Upscaling::sUpscaleNames.name(mode), render.width, render.height, output.width, output.height, after, before
     );
     return after > before ? after - before : 0;
 }
 
-void DlssUpscaler::prepare(const Upscale mode, const VkExtent2D render, const VkExtent2D output) {
+void DlssUpscaler::prepare(const Upscaling::Upscale mode, const VkExtent2D render, const VkExtent2D output) {
     assert(render.width > 0 && render.height > 0 && output.width >= render.width && output.height >= render.height);
     if (isAt(render, output)) {
         return;
@@ -541,7 +547,7 @@ void DlssUpscaler::prepare(const Upscale mode, const VkExtent2D render, const Vk
     mFresh = true;
 }
 
-void DlssUpscaler::measure(const Upscale mode, const VkExtent2D render, const VkExtent2D output) {
+void DlssUpscaler::measure(const Upscaling::Upscale mode, const VkExtent2D render, const VkExtent2D output) {
     if (mMeasured.holds(render, output)) {
         return;
     }
@@ -550,7 +556,12 @@ void DlssUpscaler::measure(const Upscale mode, const VkExtent2D render, const Vk
     mMeasured.remember(render, output, makeAndMeasure(mode, render, output, probe));
 }
 
-void DlssUpscaler::resize(const Upscale, const VkExtent2D render, const VkExtent2D output, const ArenaRun& shared) {
+void DlssUpscaler::resize(
+    const Upscaling::Upscale,
+    const VkExtent2D render,
+    const VkExtent2D output,
+    const ArenaRun& shared
+) {
     assert(shared.size() == sShared && "the DLSS upscaler's shared images were not placed as it declared them");
     assert(isAt(render, output) && "a DLSS resize to extents `prepare` did not make the feature at");
     mTargets->mShared = shared;
@@ -565,7 +576,7 @@ bool DlssUpscaler::isAt(const VkExtent2D render, const VkExtent2D output) const 
 }
 
 HandedImage DlssUpscaler::record(const VkCommandBuffer commands, const UpscaleInputs& inputs, GpuTimer* timer) {
-    const GpuZone timed(timer, commands, FrameZone::Upscale);
+    const GpuZone timed(timer, commands, Rtx::FrameZone::Upscale);
 
     assert(mTargets != nullptr && "a DLSS upscale before a resize");
     assert(mTargets->mShared.size() == sShared && "a DLSS upscale before a resize");
@@ -575,7 +586,7 @@ HandedImage DlssUpscaler::record(const VkCommandBuffer commands, const UpscaleIn
     const Shaders::RrGuideConstants constants{
             .mInputs = Shaders::UpscaleInputConstants{
                 .mEyes = inputs.mEyes,
-                .mNear = sUpscaleNear,
+                .mNear = Rtx::sUpscaleNear,
                 .mFrame = inputs.mFrame,
             },
             .mLobed = inputs.mLobed ? 1u : 0u,
@@ -641,8 +652,8 @@ HandedImage DlssUpscaler::record(const VkCommandBuffer commands, const UpscaleIn
         .mDiffuseAlbedo = &diffuse,
         .mSpecularAlbedo = &specular,
         .mNormalRoughness = &normals,
-        .mJitterX = -inputs.mEyes.mWorld.mJitter.x(),
-        .mJitterY = -inputs.mEyes.mWorld.mJitter.y(),
+        .mJitterX = -inputs.mEyes.mWorld.mJitter.x,
+        .mJitterY = -inputs.mEyes.mWorld.mJitter.y,
         .mRender = targets.mRender,
         .mReset = reset,
         .mFrameMs = inputs.mSeconds * 1000.0f };
@@ -652,7 +663,7 @@ HandedImage DlssUpscaler::record(const VkCommandBuffer commands, const UpscaleIn
         mContext->mApi, commands, targets.mFeature.get(), mContext->mParameters.get(), frame
     );
     if (Ngx::failed(result)) {
-        throw DeviceError(
+        throw Rtx::DeviceError(
             std::format(
                 "NVIDIA DLSS failed to evaluate a frame traced at {}x{}{}: {}", frame.mRender.width,
                 frame.mRender.height, reset ? ", its history reset" : "", resultText(result)
@@ -675,4 +686,4 @@ HandedImage DlssUpscaler::record(const VkCommandBuffer commands, const UpscaleIn
 std::string_view DlssUpscaler::describe() {
     return "NVIDIA DLSS Ray Reconstruction";
 }
-} // namespace Rtx
+} // namespace RtxVulkan

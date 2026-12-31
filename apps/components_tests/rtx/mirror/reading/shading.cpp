@@ -9,7 +9,7 @@
 #include <osg/Uniform>
 #include <osg/ref_ptr>
 
-#include <components/rtx/containers/runs.hpp>
+#include <components/common/containers/runs.hpp>
 #include <components/rtx/mirror/reading/chainkeys.hpp>
 #include <components/rtx/mirror/reading/released.hpp>
 #include <components/rtx/mirror/reading/shading.hpp>
@@ -43,7 +43,7 @@ TEST(RtxShadingTest, aStateSetWithNoUniformInheritsWhatTheChainHad) {
 
     // A controller's copy is animated whether or not a flipbook turns it, and carries the run of those
     // that do.
-    const Rtx::Run flipbooks{ .mOffset = 3, .mCount = 2 };
+    const ::Run flipbooks{ .mOffset = 3, .mCount = 2 };
     const Shading turned
         = Shading::under({}, *bare, Shading::Controlled{ .mRewritten = true, .mFlipbooks = flipbooks }, &keys);
     EXPECT_TRUE(turned.mAnimated);

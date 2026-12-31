@@ -9,9 +9,9 @@
 #include <boost/program_options/options_description.hpp>
 #include <boost/program_options/variables_map.hpp>
 
+#include <components/common/text/conversion.hpp>
 #include <components/debug/debuglog.hpp>
 #include <components/fallback/validate.hpp>
-#include <components/misc/strings/conversion.hpp>
 
 #include "configfileparser.hpp"
 
@@ -450,7 +450,7 @@ std::istream& operator>>(std::istream& istream, MaybeQuotedPath& value) {
         // ampersands, and because it's backwards-compatible with the previous format, which used
         // boost::filesystem::path's operator>>.
         istream >> std::quoted(intermediate, '"', '&');
-        static_cast<std::filesystem::path&>(value) = Misc::StringUtils::stringToU8String(intermediate);
+        static_cast<std::filesystem::path&>(value) = Common::stringToU8String(intermediate);
         if (istream && !istream.eof() && istream.peek() != EOF) {
             std::string remainder{ std::istreambuf_iterator(istream), {} };
             Log(Debug::Warning) << "Trailing data in path setting. Used '" << value << "' but '" << remainder
@@ -458,7 +458,7 @@ std::istream& operator>>(std::istream& istream, MaybeQuotedPath& value) {
         }
     } else {
         std::string intermediate{ std::istreambuf_iterator(istream), {} };
-        static_cast<std::filesystem::path&>(value) = Misc::StringUtils::stringToU8String(intermediate);
+        static_cast<std::filesystem::path&>(value) = Common::stringToU8String(intermediate);
     }
     return istream;
 }

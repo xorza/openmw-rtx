@@ -1,9 +1,10 @@
 #ifndef OPENMW_COMPONENTS_RTXVULKAN_SHADERS_SHARED_SETS_H
 #define OPENMW_COMPONENTS_RTXVULKAN_SHADERS_SHARED_SETS_H
 
-#include <components/rtx/shaders/hosttypes.h>
 #include <components/rtx/shaders/portable.h>
 #include <components/rtx/shaders/scene.h>
+
+#include "hosttypes.h"
 
 // Which descriptor set is which, for the shaders that declare them and the layouts and binds that
 // place them.
@@ -11,8 +12,8 @@
 // **One number per set, shared by both sides**: a literal in the shaders and a place in a list on the host
 // meant the layouts a pipeline was made with, the sets a trace bound and the first set a bind began at had to
 // agree, and the layers caught a disagreement only in a validated run, since the three shared sets happen to
-// hold different descriptor types. `Rtx::SharedSets` names each by what it holds and puts it at the number
-// here, and every stage's module is held to every set its layout names (`Rtx::bindingDisagreement`) in every
+// hold different descriptor types. `RtxVulkan::SharedSets` names each by what it holds and puts it at the number
+// here, and every stage's module is held to every set its layout names (`RtxVulkan::bindingDisagreement`) in every
 // run.
 
 //
@@ -20,7 +21,7 @@
 // reads them.
 
 #ifdef RTX_HOST
-namespace Rtx::Shaders {
+namespace RtxVulkan::Shaders {
 #endif
 
 /// The pass's own bindings, pushed with every dispatch — `bindings.h` and each pass's header
@@ -69,7 +70,7 @@ RTX_CONSTEXPR uint companionImageOf(uint slot) {
     return TEXTURE_SLOTS + slot;
 }
 
-/// The samplers at `TEXTURE_BIND_SAMPLERS`: one per wrap a file states (`Rtx::TextureWrap`),
+/// The samplers at `TEXTURE_BIND_SAMPLERS`: one per wrap a file states (`Pixels::TextureWrap`),
 /// indexed by it, and from `TEXTURE_SAMPLERS_ALONG` the same four filtering along a footprint.
 const uint TEXTURE_SAMPLERS_ALONG = 4;
 const uint TEXTURE_SAMPLERS = 8;

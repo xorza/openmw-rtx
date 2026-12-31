@@ -119,7 +119,7 @@ void ItemChargeView::update() {
     mLines.swap(lines);
 
     std::ranges::stable_sort(mLines, [](const MWGui::ItemChargeView::Line& a, const MWGui::ItemChargeView::Line& b) {
-        return Misc::StringUtils::ciLess(a.mText->getCaption(), b.mText->getCaption());
+        return Common::ciLess(a.mText->getCaption(), b.mText->getCaption());
     });
 
     layoutWidgets();

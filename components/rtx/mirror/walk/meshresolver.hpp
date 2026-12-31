@@ -7,13 +7,15 @@
 #include <string_view>
 #include <vector>
 
+#include <glm/vec3.hpp>
 #include <osg/Drawable>
 #include <osg/Node>
 #include <osg/Referenced>
-#include <osg/Vec3f>
 
-#include <components/misc/result.hpp>
-#include <components/rtx/common/index.hpp>
+#include <components/common/containers/rowindex.hpp>
+#include <components/common/language/result.hpp>
+#include <components/common/math/aabb.hpp>
+#include <components/rtx/base/index.hpp>
 #include <components/rtx/mirror/reading/extractionstats.hpp>
 #include <components/rtx/mirror/reading/meshreader.hpp>
 #include <components/rtx/mirror/reading/mirrorpass.hpp>
@@ -167,7 +169,7 @@ private:
     /// What `pose` writes where the drawable's pose is not a finite number: the pose `mesh`
     /// holds, or for one never posed the zeroed words it stood on, reaching `first`. Refused
     /// under the drawable's name, once.
-    void holdPose(MeshIndex mesh, const osg::Drawable& drawable, const osg::BoundingBoxf& first);
+    void holdPose(MeshIndex mesh, const osg::Drawable& drawable, const Common::Aabb<float>& first);
 
     SceneDesc& mScene;
     const MirrorPass& mPass;
@@ -190,7 +192,7 @@ private:
     // Refilled per rig and per morph, which a crowd is hundreds of.
     std::vector<std::uint32_t> mRunScratch;
     std::vector<Shaders::GpuInfluence> mInfluenceScratch;
-    std::vector<osg::Vec3f> mOffsetScratch;
+    std::vector<glm::vec3> mOffsetScratch;
     std::vector<Shaders::GpuBone> mBoneScratch;
     std::vector<float> mWeightScratch;
     std::vector<PoseWord> mPoseScratch;

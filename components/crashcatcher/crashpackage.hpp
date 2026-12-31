@@ -8,7 +8,7 @@
 #include <string_view>
 #include <vector>
 
-#include <components/misc/result.hpp>
+#include <components/common/language/result.hpp>
 
 namespace Crash {
 /// One file of a package: the file on disk, and its name inside the archive.

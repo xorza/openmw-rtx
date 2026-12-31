@@ -9,6 +9,9 @@
 #include <utility>
 #include <vector>
 
+#include <glm/geometric.hpp>
+#include <glm/vec2.hpp>
+#include <glm/vec3.hpp>
 #include <osg/Array>
 #include <osg/Geometry>
 #include <osg/Math>
@@ -17,12 +20,10 @@
 #include <osg/StateSet>
 #include <osg/Texture2D>
 #include <osg/TriangleIndexFunctor>
-#include <osg/Vec2d>
-#include <osg/Vec2f>
-#include <osg/Vec3d>
-#include <osg/Vec3f>
 
-#include <components/misc/result.hpp>
+#include <components/common/language/result.hpp>
+#include <components/common/math/math.hpp>
+#include <components/convert/convert.hpp>
 #include <components/resource/scenemanager.hpp>
 #include <components/rtx/image/imagefacts.hpp>
 #include <components/rtx/mirror/reading/statereading.hpp>
@@ -52,14 +53,14 @@ struct Layer {
     const osg::Image* mImage = nullptr;
 
     /// The mean of the directions its vertices point, and the angle to the furthest of them.
-    osg::Vec3f mDirection{ 0.0f, 0.0f, 1.0f };
+    glm::vec3 mDirection{ 0.0f, 0.0f, 1.0f };
     float mAngularRadius = 0.0f;
 
     /// Where its texture coordinates run from and to, along each axis separately, because what tells
     /// a field from a patch is that a field repeats in *both* directions: a constellation
     /// overshoots to one and a half tiles on its long axis, where the field runs four by two.
-    osg::Vec2f mUvLow;
-    osg::Vec2f mUvHigh;
+    glm::vec2 mUvLow;
+    glm::vec2 mUvHigh;
 
     /// Nothing where the vertices describe no map in either plane.
     std::optional<Lay> mLay;
@@ -95,8 +96,9 @@ float shortWay(const float turned) {
 }
 
 /// The solid angle of the triangle between three unit directions (Van Oosterom and Strackee 1983).
-float solidAngle(const osg::Vec3f& a, const osg::Vec3f& b, const osg::Vec3f& c) {
-    return 2.0f * std::abs(std::atan2(a * (b ^ c), 1.0f + a * b + b * c + c * a));
+float solidAngle(const glm::vec3& a, const glm::vec3& b, const glm::vec3& c) {
+    return 2.0f
+        * std::abs(std::atan2(glm::dot(a, glm::cross(b, c)), 1.0f + glm::dot(a, b) + glm::dot(b, c) + glm::dot(c, a)));
 }
 
 /// How much sheet one radian is worth, along each edge of a drawable's triangles — against
@@ -104,8 +106,8 @@ float solidAngle(const osg::Vec3f& a, const osg::Vec3f& b, const osg::Vec3f& c) 
 /// `cos(elevation)` and reads a fifth too large. Along a triangle's edges, because the rate
 /// is local and two vertices across a dome are a wrap apart. And the sky they cover between them.
 struct TriangleReadings {
-    const std::vector<osg::Vec3f>* mDirections = nullptr;
-    const osg::Vec2Array* mCoords = nullptr;
+    const std::vector<glm::vec3>* mDirections = nullptr;
+    std::span<const glm::vec2> mCoords;
     const std::vector<Bearing>* mBearings = nullptr;
     std::vector<float> mRates;
     float mSolidAngle = 0.0f;
@@ -133,8 +135,8 @@ struct TriangleReadings {
 
         const float turned = shortWay(to.mAzimuth - from.mAzimuth);
 
-        const float apart = osg::Vec2f(turned, to.mElevation - from.mElevation).length();
-        const float across = ((*mCoords)[i] - (*mCoords)[j]).length();
+        const float apart = glm::length(glm::vec2(turned, to.mElevation - from.mElevation));
+        const float across = glm::length(mCoords[i] - mCoords[j]);
 
         // A degenerate edge says nothing about a rate and would divide by nearly nothing.
         if (apart > 1.0e-3f && across > 1.0e-4f) {
@@ -151,7 +153,7 @@ public:
 
     void apply(osg::Geometry& geometry) override {
         const auto* coords = dynamic_cast<const osg::Vec2Array*>(geometry.getTexCoordArray(0));
-        std::vector<osg::Vec3f>& directions = mDirections;
+        std::vector<glm::vec3>& directions = mDirections;
         directions.clear();
         if (coords == nullptr || !placedVertices(geometry, getNodePath(), directions)
             || directions.size() != coords->size() || directions.empty()) {
@@ -164,36 +166,38 @@ public:
             return;
         }
 
-        for (osg::Vec3f& towards : directions) {
-            if (towards.length2() <= 0.0f) {
+        for (glm::vec3& towards : directions) {
+            if (Common::length2(towards) <= 0.0f) {
                 return;
             }
 
-            towards.normalize();
+            Common::normalizeInPlace(towards);
             layer.mDirection += towards;
         }
 
-        if (layer.mDirection.length2() <= 0.0f) {
+        if (Common::length2(layer.mDirection) <= 0.0f) {
             return;
         }
 
-        layer.mDirection.normalize();
-        for (const osg::Vec3f& towards : directions) {
-            layer.mAngularRadius
-                = std::max(layer.mAngularRadius, std::acos(std::clamp(towards * layer.mDirection, -1.0f, 1.0f)));
+        Common::normalizeInPlace(layer.mDirection);
+        for (const glm::vec3& towards : directions) {
+            layer.mAngularRadius = std::max(
+                layer.mAngularRadius, std::acos(std::clamp(glm::dot(towards, layer.mDirection), -1.0f, 1.0f))
+            );
         }
 
         // Seeded from the first coordinate rather than from nothing, and kept per axis: a
         // sheet whose coordinates all sit above one would otherwise measure its distance
         // from the origin, and one that runs far along a single axis is still a sheet laid
         // once.
-        osg::Vec2f lowest = (*coords)[0];
-        osg::Vec2f highest = (*coords)[0];
-        for (const osg::Vec2f& coord : *coords) {
-            lowest.x() = std::min(lowest.x(), coord.x());
-            lowest.y() = std::min(lowest.y(), coord.y());
-            highest.x() = std::max(highest.x(), coord.x());
-            highest.y() = std::max(highest.y(), coord.y());
+        const std::span<const glm::vec2> unwrapped = Convert::asGlm(coords->asVector());
+        glm::vec2 lowest = unwrapped[0];
+        glm::vec2 highest = unwrapped[0];
+        for (const glm::vec2& coord : unwrapped) {
+            lowest.x = std::min(lowest.x, coord.x);
+            lowest.y = std::min(lowest.y, coord.y);
+            highest.x = std::max(highest.x, coord.x);
+            highest.y = std::max(highest.y, coord.y);
         }
 
         layer.mUvLow = lowest;
@@ -204,17 +208,17 @@ public:
         // the mesh offers.
         std::vector<Bearing> bearings;
         bearings.reserve(directions.size());
-        for (const osg::Vec3f& towards : directions) {
+        for (const glm::vec3& towards : directions) {
             bearings.push_back(
-                Bearing{ .mAzimuth = std::atan2(towards.y(), towards.x()),
-                    .mElevation = std::asin(std::clamp(towards.z(), -1.0f, 1.0f)),
-                    .mDefined = std::abs(towards.z()) < sPoleCosine }
+                Bearing{ .mAzimuth = std::atan2(towards.y, towards.x),
+                    .mElevation = std::asin(std::clamp(towards.z, -1.0f, 1.0f)),
+                    .mDefined = std::abs(towards.z) < sPoleCosine }
             );
         }
 
         osg::TriangleIndexFunctor<TriangleReadings> edges;
         edges.mDirections = &directions;
-        edges.mCoords = coords;
+        edges.mCoords = unwrapped;
         edges.mBearings = &bearings;
         geometry.accept(edges);
 
@@ -229,7 +233,7 @@ public:
         }
 
         layer.mSolidAngle = edges.mSolidAngle;
-        layer.mLay = layFlat(bearings, *coords, layer.mDirection);
+        layer.mLay = layFlat(bearings, unwrapped, layer.mDirection);
         layer.mKeptFrom = keptFrom(geometry, directions);
         mLayers.push_back(layer);
     }
@@ -238,32 +242,31 @@ public:
 
 private:
     /// Each drawable's vertices placed and then turned to directions, refilled for each.
-    std::vector<osg::Vec3f> mDirections;
+    std::vector<glm::vec3> mDirections;
 
     /// Fits the sheet in both planes `Shaders::SkyPatch` can lay it in and keeps the straighter.
     /// Along the horizon only where every vertex has a bearing: a corner at the pole has no
     /// azimuth to be laid at.
     static std::optional<Lay> layFlat(
         const std::vector<Bearing>& bearings,
-        const osg::Vec2Array& coords,
-        const osg::Vec3f& direction
+        const std::span<const glm::vec2> coords,
+        const glm::vec3& direction
     ) {
-        const float middle = std::atan2(direction.y(), direction.x());
-        std::vector<osg::Vec2f> along;
-        std::vector<osg::Vec2f> about;
+        const float middle = std::atan2(direction.y, direction.x);
+        std::vector<glm::vec2> along;
+        std::vector<glm::vec2> about;
         along.reserve(bearings.size());
         about.reserve(bearings.size());
         for (const Bearing& bearing : bearings) {
             along.emplace_back(shortWay(bearing.mAzimuth - middle), bearing.mElevation);
             about.push_back(
-                osg::Vec2f(std::cos(bearing.mAzimuth), std::sin(bearing.mAzimuth)) * (osg::PI_2f - bearing.mElevation)
+                glm::vec2(std::cos(bearing.mAzimuth), std::sin(bearing.mAzimuth)) * (osg::PI_2f - bearing.mElevation)
             );
         }
 
-        const std::vector<osg::Vec2f>& laid = coords.asVector();
         const bool placed = std::ranges::all_of(bearings, [](const Bearing& bearing) { return bearing.mDefined; });
-        const std::optional<SheetFit> horizon = placed ? fitSheet(along, laid) : std::nullopt;
-        const std::optional<SheetFit> zenith = fitSheet(about, laid);
+        const std::optional<SheetFit> horizon = placed ? fitSheet(along, coords) : std::nullopt;
+        const std::optional<SheetFit> zenith = fitSheet(about, coords);
 
         if (zenith.has_value() && (!horizon.has_value() || zenith->mWorst < horizon->mWorst)) {
             return Lay{ .mFit = *zenith, .mOverhead = true };
@@ -304,7 +307,7 @@ private:
     /// The engine draws a vertex of the star dome only where `Sky::starVertexShown` says, and
     /// its bottom ring alone is not shown — so what it keeps begins at the ring above the
     /// horizon. Nothing authored means the whole of it is kept.
-    static float keptFrom(const osg::Geometry& geometry, const std::vector<osg::Vec3f>& directions) {
+    static float keptFrom(const osg::Geometry& geometry, const std::vector<glm::vec3>& directions) {
         const auto* colours = dynamic_cast<const osg::Vec4Array*>(geometry.getColorArray());
         if (colours == nullptr || colours->size() != directions.size()) {
             return 0.0f;
@@ -312,8 +315,8 @@ private:
 
         float lowest = 0.5f * osg::PIf;
         for (std::size_t i = 0; i < directions.size(); ++i) {
-            if (Sky::starVertexShown((*colours)[i])) {
-                lowest = std::min(lowest, std::asin(std::clamp(directions[i].z(), -1.0f, 1.0f)));
+            if (Sky::starVertexShown(Convert::toGlm((*colours)[i]))) {
+                lowest = std::min(lowest, std::asin(std::clamp(directions[i].z, -1.0f, 1.0f)));
             }
         }
 
@@ -328,8 +331,8 @@ constexpr float sTiledSpan = 1.5f;
 
 /// One coordinate as `Shaders::SkyPatch` spells its straight function: the slope and the value at
 /// the plane's origin.
-osg::Vec3f straight(const osg::Vec2d& slope, const double origin) {
-    return osg::Vec3f(osg::Vec3d(slope.x(), slope.y(), origin));
+glm::vec3 straight(const glm::dvec2& slope, const double origin) {
+    return glm::vec3(glm::dvec3(slope.x, slope.y, origin));
 }
 
 /// The sky one tile covers, in radians, from the unwrap's measured rate in tiles a radian.
@@ -359,8 +362,8 @@ NightSky readNightSky(SceneDesc& scene, const osg::Node& mesh, ThreadContent& th
             continue;
         }
 
-        const osg::Vec2f span = layer.mUvHigh - layer.mUvLow;
-        if (std::min(span.x(), span.y()) > sTiledSpan) {
+        const glm::vec2 span = layer.mUvHigh - layer.mUvLow;
+        if (std::min(span.x, span.y) > sTiledSpan) {
             // The first that looks like one and no more: a second is given back at once.
             if (sky.mField != sNoRow) {
                 scene.drop(std::move(held));
@@ -390,15 +393,15 @@ NightSky readNightSky(SceneDesc& scene, const osg::Node& mesh, ThreadContent& th
         // as the field's are, and the thickest nebula Morrowind and Bloodmoon ship stops at a third.
         const ImageFacts& facts = thread.factsOf(*layer.mImage);
         const float radiance = facts.mReachesSolid ? Shaders::STAR_RADIANCE : Shaders::NEBULA_RADIANCE;
-        const osg::Vec2d origin = layer.mLay->mFit.at(osg::Vec2d());
+        const glm::dvec2 origin = layer.mLay->mFit.at(glm::dvec2());
 
         sky.mPatches[next++] = NightSky::Patch{
             .mTexture = slot,
             .mDirection = layer.mDirection,
             .mAngularRadius = layer.mAngularRadius,
             .mOverhead = layer.mLay->mOverhead,
-            .mAcross = straight(layer.mLay->mFit.mAlongU, origin.x()),
-            .mDown = straight(layer.mLay->mFit.mAlongV, origin.y()),
+            .mAcross = straight(layer.mLay->mFit.mAlongU, origin.x),
+            .mDown = straight(layer.mLay->mFit.mAlongV, origin.y),
             .mLow = layer.mUvLow,
             .mHigh = layer.mUvHigh,
             .mRadiance = radiance,

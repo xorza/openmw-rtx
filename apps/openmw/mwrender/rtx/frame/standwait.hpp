@@ -4,9 +4,9 @@
 #include <cstdint>
 #include <optional>
 
-#include <components/misc/jobprogress.hpp>
 #include <components/rtx/renderer/crossinghold.hpp>
 #include <components/rtx/renderer/worldlack.hpp>
+#include <components/threads/jobprogress.hpp>
 
 namespace MWRender {
 /// **The rule of a wait for the world to stand whole**, with no device and no clock of its own: its caller
@@ -52,7 +52,7 @@ public:
     [[nodiscard]] Next covered(const Covered& after, std::chrono::steady_clock::time_point now);
 
     /// How far the wait has come, of what the first cover left: done once whole or given up.
-    Misc::JobProgress getProgress() const;
+    Threads::JobProgress getProgress() const;
 
     /// What the wait held the game for, ended at `now`.
     Rtx::CrossingHold getHold(std::chrono::steady_clock::time_point now) const;

@@ -11,10 +11,10 @@
 
 #include <vulkan/vulkan_core.h>
 
-#include <components/rtx/common/error.hpp>
+#include <components/rtx/base/error.hpp>
 #include <components/rtx/renderer/memoryreport.hpp>
 
-namespace Rtx {
+namespace RtxVulkan {
 /// Name of a `VkResult` as it is spelled in the header, for messages.
 std::string_view resultName(VkResult result);
 
@@ -43,7 +43,7 @@ inline constexpr std::uint64_t sPatience = 10'000'000'000ull;
 /// **What was in flight when the device was lost**, as lines for its report: the submits after
 /// the last the host knew finished, up to the last made, and every heap as `describeMemory`
 /// reads them.
-std::string describeInFlight(std::uint64_t lastSubmitted, std::uint64_t knownFinished, const MemoryReport& memory);
+std::string describeInFlight(std::uint64_t lastSubmitted, std::uint64_t knownFinished, const Rtx::MemoryReport& memory);
 
 /// What a wait that ran out is called.
 std::string timedOut(const char* what, std::uint64_t patience);
@@ -91,7 +91,7 @@ std::vector<T> enumerateChecked(const Check& check, const char* call, Enumerate&
         return into;
     }
 
-    throw DeviceError(neverSettled(call));
+    throw Rtx::DeviceError(neverSettled(call));
 }
 
 /// A list of the instance or a physical device, as `enumerateChecked` asks it.
@@ -120,4 +120,4 @@ void tearDown(std::string_view failure, Work&& work) {
         reportTornDown(failure, "something that is not an exception");
     }
 }
-} // namespace Rtx
+} // namespace RtxVulkan

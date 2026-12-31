@@ -14,10 +14,10 @@
 #include <apps/openmw/mwworld/class.hpp>
 #include <apps/openmw/mwworld/esmstore.hpp>
 #include <apps/openmw/mwworld/worldimp.hpp>
+#include <components/common/text/lower.hpp>
 #include <components/compiler/locals.hpp>
 #include <components/lua/luastate.hpp>
 #include <components/lua/util.hpp>
-#include <components/misc/strings/lower.hpp>
 
 #include "context.hpp"
 #include "luamanagerimp.hpp"
@@ -96,7 +96,7 @@ float getGlobalVariableValue(const std::string_view globalId) {
 }
 
 void setGlobalVariableValue(const std::string_view globalId, float value) {
-    const std::string name = Misc::StringUtils::lowerCase(globalId);
+    const std::string name = Common::lowerCase(globalId);
     char varType = MWBase::Environment::get().getWorld()->getGlobalVariableType(name);
     if (varType == 'f') {
         MWBase::Environment::get().getWorld()->setGlobalFloat(name, value);
@@ -253,7 +253,7 @@ sol::table initMWScriptBindings(const Context& context) {
         = [](MWScriptVariables& s) { return s.mRef.getLocals().getSize(s.mRef.mId); };
     mwscriptVars[sol::meta_function::index] = sol::overload(
         [](MWScriptVariables& s, std::string_view var) -> sol::optional<double> {
-            const std::string name = Misc::StringUtils::lowerCase(var);
+            const std::string name = Common::lowerCase(var);
             if (s.mRef.getLocals().hasVar(s.mRef.mId, name)) {
                 return s.mRef.getLocals().getVarAsDouble(s.mRef.mId, name);
             }
@@ -281,7 +281,7 @@ sol::table initMWScriptBindings(const Context& context) {
     mwscriptVars[sol::meta_function::new_index] = sol::overload(
         [](MWScriptVariables& s, std::string_view var, double val) {
             MWScript::Locals& locals = s.mRef.getLocals();
-            if (!locals.setVar(s.mRef.mId, Misc::StringUtils::lowerCase(var), val)) {
+            if (!locals.setVar(s.mRef.mId, Common::lowerCase(var), val)) {
                 throw std::runtime_error(
                     "No variable \"" + std::string(var) + "\" in mwscript " + s.mRef.mId.toDebugString()
                 );

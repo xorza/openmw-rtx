@@ -14,7 +14,7 @@
 #include <apps/openmw/mwworld/class.hpp>
 #include <apps/openmw/mwworld/esmstore.hpp>
 #include <components/esm3/loadmgef.hpp>
-#include <components/misc/resourcehelpers.hpp>
+#include <components/resource/resourcehelpers.hpp>
 #include <components/resource/resourcesystem.hpp>
 #include <components/settings/values.hpp>
 
@@ -27,7 +27,7 @@ MyGUI::ImageBox* createIcon(MyGUI::Widget& parent, std::string_view name, std::s
 
     const MyGUI::IntCoord coord(0, 0, size, size);
     auto* widget = parent.createWidget<MyGUI::ImageBox>("ImageBox", coord, MyGUI::Align::Default);
-    widget->setImageTexture(Misc::ResourceHelpers::correctIconPath(VFS::Path::toNormalized(icon), vfs));
+    widget->setImageTexture(Resource::correctIconPath(VFS::Path::toNormalized(icon), vfs));
 
     ToolTipInfo tooltipInfo;
     tooltipInfo.caption = name;

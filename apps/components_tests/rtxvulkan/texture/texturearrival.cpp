@@ -14,12 +14,12 @@
 #include <components/rtxvulkan/texture/texturearrival.hpp>
 #include <components/rtxvulkan/texture/texturepasses.hpp>
 
-namespace Rtx {
+namespace RtxVulkan {
 namespace {
 struct RtxTextureArrivalTest : Testing::DeviceTest {
     /// Stands `count` textures of `file` in one run and says how many barrier commands the
     /// run recorded.
-    std::size_t barriersFor(const TextureData& file, std::size_t count) {
+    std::size_t barriersFor(const Rtx::TextureData& file, std::size_t count) {
         Device& device = getDevice();
         const TexturePasses passes(device);
 
@@ -42,10 +42,10 @@ struct RtxTextureArrivalTest : Testing::DeviceTest {
 /// **A run's barriers are its phases', whatever its length.** Colours uploaded take two
 /// commands however many there are: the copies' way in, and their way out to the sampler.
 TEST_F(RtxTextureArrivalTest, aRunsBarriersAreItsPhasesWhateverItsLength) {
-    Testing::TestTexture painted;
-    Testing::paintLevels(painted, 128, 128, 1, "one level");
+    Rtx::Testing::TestTexture painted;
+    Rtx::Testing::paintLevels(painted, 128, 128, 1, "one level");
     EXPECT_EQ(barriersFor(painted.mData, 1), 2u);
     EXPECT_EQ(barriersFor(painted.mData, 8), 2u);
 }
 } // namespace
-} // namespace Rtx
+} // namespace RtxVulkan

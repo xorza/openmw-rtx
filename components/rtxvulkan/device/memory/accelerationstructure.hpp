@@ -5,10 +5,10 @@
 
 #include <volk.h>
 
-#include <components/rtx/containers/emptying.hpp>
+#include <components/common/containers/emptying.hpp>
 #include <components/rtxvulkan/device/lifetime/owned.hpp>
 
-namespace Rtx {
+namespace RtxVulkan {
 class Buffer;
 
 /// A `VkAccelerationStructureKHR` and its device address, made once with its address asked once — a handle lasts
@@ -64,4 +64,4 @@ private:
     /// Nought again once moved from, as the handle is null.
     Emptying<VkDeviceAddress> mAddress;
 };
-} // namespace Rtx
+} // namespace RtxVulkan

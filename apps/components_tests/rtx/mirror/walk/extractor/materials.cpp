@@ -12,6 +12,9 @@
 
 #include <gtest/gtest.h>
 
+#include <glm/mat4x4.hpp>
+#include <glm/vec3.hpp>
+#include <glm/vec4.hpp>
 #include <osg/AlphaFunc>
 #include <osg/BlendFunc>
 #include <osg/FrameStamp>
@@ -21,7 +24,7 @@
 #include <osg/Image>
 #include <osg/Matrix>
 #include <osg/MatrixTransform>
-#include <osg/Matrixd>
+#include <osg/Matrixf>
 #include <osg/Node>
 #include <osg/NodeVisitor>
 #include <osg/PrimitiveSet>
@@ -30,6 +33,7 @@
 #include <osg/Texture2D>
 #include <osg/Texture>
 #include <osg/Uniform>
+#include <osg/Vec2f>
 #include <osg/Vec3f>
 #include <osg/Vec4f>
 #include <osg/observer_ptr>
@@ -39,14 +43,15 @@
 #include <apps/components_tests/rtx/support/graph.hpp>
 #include <apps/components_tests/rtx/support/graphlight.hpp>
 #include <apps/components_tests/rtx/support/sceneholds.hpp>
+#include <components/common/containers/rowindex.hpp>
 #include <components/nifosg/controller.hpp>
+#include <components/pixels/texturewrap.hpp>
 #include <components/resource/resourcesystem.hpp>
 #include <components/resource/scenemanager.hpp>
-#include <components/rtx/common/holdtier.hpp>
-#include <components/rtx/common/index.hpp>
+#include <components/rtx/base/holdtier.hpp>
+#include <components/rtx/base/index.hpp>
 #include <components/rtx/image/specularlayout.hpp>
 #include <components/rtx/image/textureencoding.hpp>
-#include <components/rtx/image/texturewrap.hpp>
 #include <components/rtx/mirror/reading/extractionstats.hpp>
 #include <components/rtx/mirror/reading/lightbuilder.hpp>
 #include <components/rtx/mirror/reading/statereading.hpp>
@@ -107,7 +112,7 @@ TEST_F(RtxSceneExtractorTest, aScrollingSurfaceCarriesItsUvTransformResolvedForT
 
     // 0.5 * (1 - 2) + 0.25 = -0.25, and 0.5 * (1 - 4) - 0.5 = -2.
     EXPECT_EQ(
-        mScene.materials().getRows()[MaterialIndex(0)].getTextureTransform(), osg::Vec4f(2.0f, 4.0f, -0.25f, -2.0f)
+        mScene.materials().getRows()[MaterialIndex(0)].getTextureTransform(), glm::vec4(2.0f, 4.0f, -0.25f, -2.0f)
     );
 }
 
@@ -123,7 +128,7 @@ TEST_F(RtxSceneExtractorTest, aSurfaceThatDoesNotScrollCarriesTheIdentityTransfo
     walk(*root);
 
     ASSERT_EQ(mScene.materials().getRows().size(), 1u);
-    EXPECT_EQ(mScene.materials().getRows()[MaterialIndex(0)].getTextureTransform(), osg::Vec4f(1.0f, 1.0f, 0.0f, 0.0f));
+    EXPECT_EQ(mScene.materials().getRows()[MaterialIndex(0)].getTextureTransform(), glm::vec4(1.0f, 1.0f, 0.0f, 0.0f));
 }
 
 /// The same controller as an update callback, which is how `NifOsg` hangs everything not marked
@@ -200,9 +205,9 @@ TEST_F(RtxSceneExtractorTest, degenerateTrianglesAreDropped) {
     osg::ref_ptr<osg::Geometry> geometry = new osg::Geometry;
     geometry->setVertexArray(makePositions(
         {
-            osg::Vec3f(0.0f, 0.0f, 0.0f),
-            osg::Vec3f(1.0f, 0.0f, 0.0f),
-            osg::Vec3f(1.0f, 1.0f, 0.0f),
+            glm::vec3(0.0f, 0.0f, 0.0f),
+            glm::vec3(1.0f, 0.0f, 0.0f),
+            glm::vec3(1.0f, 1.0f, 0.0f),
         }
     ));
     geometry->addPrimitiveSet(makeTriangles({ 0, 1, 2, 0, 0, 1, 2, 2, 2 }));
@@ -214,7 +219,7 @@ TEST_F(RtxSceneExtractorTest, degenerateTrianglesAreDropped) {
 
 TEST_F(RtxSceneExtractorTest, geometryWithNoTrianglesIsSkippedRatherThanAdded) {
     osg::ref_ptr<osg::Geometry> geometry = new osg::Geometry;
-    geometry->setVertexArray(makePositions({ osg::Vec3f(0.0f, 0.0f, 0.0f) }));
+    geometry->setVertexArray(makePositions({ glm::vec3(0.0f, 0.0f, 0.0f) }));
 
     const ExtractionStats stats = walk(*geometry);
 
@@ -237,7 +242,7 @@ TEST_F(RtxSceneExtractorTest, geometryWithNoTrianglesIsSkippedRatherThanAdded) {
 TEST_F(RtxSceneExtractorTest, linesAreRefusedWhereTheRasterizerDrawsThem) {
     osg::ref_ptr<osg::Geometry> geometry = new osg::Geometry;
     geometry->setName("a rope");
-    geometry->setVertexArray(makePositions({ osg::Vec3f(0.0f, 0.0f, 0.0f), osg::Vec3f(1.0f, 0.0f, 0.0f) }));
+    geometry->setVertexArray(makePositions({ glm::vec3(0.0f, 0.0f, 0.0f), glm::vec3(1.0f, 0.0f, 0.0f) }));
     geometry->addPrimitiveSet(new osg::DrawArrays(GL_LINES, 0, 2));
 
     const ExtractionStats stats = walk(*geometry);
@@ -331,7 +336,7 @@ TEST_F(RtxSceneExtractorTest, aBlendIsACutWhereItsTextureIsAMaskAndAPaneWhereItN
         Rtx::SceneDesc scene(identities);
         WalkContext context{};
         SceneExtractor extractor(scene, context, sSubjectExtractorRoom, HoldTier::Shown);
-        extractor.extract(*quad, osg::Matrixd::identity(), 0);
+        extractor.extract(*quad, glm::dmat4(1.0), 0);
 
         EXPECT_EQ(scene.materials().getRows().size(), 1u);
         return scene.materials().getRows().items().front();
@@ -425,7 +430,7 @@ TEST_F(RtxSceneExtractorTest, aPanesDarkMapTellsTraversalNothingWhateverItsAlpha
         Rtx::SceneDesc scene(identities);
         WalkContext context{};
         SceneExtractor extractor(scene, context, sSubjectExtractorRoom, HoldTier::Shown);
-        extractor.extract(*quadWearing(dark, blend), osg::Matrixd::identity(), 0);
+        extractor.extract(*quadWearing(dark, blend), glm::dmat4(1.0), 0);
         EXPECT_EQ(scene.materials().getRows().size(), 1u);
         return scene.materials().getRows().items().front();
     };
@@ -461,7 +466,7 @@ TEST_F(RtxSceneExtractorTest, anAdditiveSurfaceIsPlacedOnItsOwnMaskAndMetByNothi
         Rtx::SceneDesc scene(identities);
         WalkContext context{};
         SceneExtractor extractor(scene, context, sSubjectExtractorRoom, HoldTier::Shown);
-        extractor.extract(*quad, osg::Matrixd::identity(), 0);
+        extractor.extract(*quad, glm::dmat4(1.0), 0);
 
         EXPECT_EQ(scene.materials().getRows().size(), 1u);
         const Rtx::Material material = scene.materials().getRows().items().front();
@@ -524,28 +529,28 @@ TEST_F(RtxSceneExtractorTest, theAmbientTheGameOverridesJoinsTheGlowByTheMateria
         Rtx::SceneDesc scene(identities);
         WalkContext context{};
         SceneExtractor extractor(scene, context, sSubjectExtractorRoom, HoldTier::Shown);
-        extractor.extract(*quad, osg::Matrixd::identity(), 0);
+        extractor.extract(*quad, glm::dmat4(1.0), 0);
         EXPECT_EQ(scene.materials().getRows().size(), 1u);
         return scene.materials().getRows().items().front();
     };
 
     for (const bool overridden : { true, false }) {
-        const std::optional<osg::Vec3f> ambient = extractOne(overridden).mAmbientColour;
+        const std::optional<glm::vec3> ambient = extractOne(overridden).mAmbientColour;
         ASSERT_TRUE(ambient.has_value()) << "the content stated one";
-        EXPECT_NEAR(ambient->x(), 0.2140411f, 1.0e-6f);
-        EXPECT_FLOAT_EQ(ambient->y(), 1.0f);
-        EXPECT_NEAR(ambient->z(), 0.0508761f, 1.0e-6f);
+        EXPECT_NEAR(ambient->x, 0.2140411f, 1.0e-6f);
+        EXPECT_FLOAT_EQ(ambient->y, 1.0f);
+        EXPECT_NEAR(ambient->z, 0.0508761f, 1.0e-6f);
     }
 
-    const osg::Vec3f lit = extractOne(true).mEmissiveColour;
-    EXPECT_NEAR(lit.x(), 0.1017522f + 0.2140411f, 1.0e-6f);
-    EXPECT_NEAR(lit.y(), 0.1017522f + 1.0f, 1.0e-6f);
-    EXPECT_NEAR(lit.z(), 0.1017522f + 0.0508761f, 1.0e-6f);
+    const glm::vec3 lit = extractOne(true).mEmissiveColour;
+    EXPECT_NEAR(lit.x, 0.1017522f + 0.2140411f, 1.0e-6f);
+    EXPECT_NEAR(lit.y, 0.1017522f + 1.0f, 1.0e-6f);
+    EXPECT_NEAR(lit.z, 0.1017522f + 0.0508761f, 1.0e-6f);
 
-    const osg::Vec3f unlit = extractOne(false).mEmissiveColour;
-    EXPECT_NEAR(unlit.x(), 0.1017522f, 1.0e-6f);
-    EXPECT_NEAR(unlit.y(), 0.1017522f, 1.0e-6f);
-    EXPECT_NEAR(unlit.z(), 0.1017522f, 1.0e-6f);
+    const glm::vec3 unlit = extractOne(false).mEmissiveColour;
+    EXPECT_NEAR(unlit.x, 0.1017522f, 1.0e-6f);
+    EXPECT_NEAR(unlit.y, 0.1017522f, 1.0e-6f);
+    EXPECT_NEAR(unlit.z, 0.1017522f, 1.0e-6f);
 }
 
 /// The environment map, its tint and the dark map with its unit all reach the material,
@@ -570,7 +575,7 @@ TEST_F(RtxSceneExtractorTest, theEnvironmentAndDarkMapsReachTheMaterialAndAWrapI
 
     SurfaceDescription described;
     describeStateSet(state, described);
-    EXPECT_EQ(described.getTextureUse(SurfaceMap::Emissive).mWrap, TextureWrap::Clamp);
+    EXPECT_EQ(described.getTextureUse(SurfaceMap::Emissive).mWrap, Pixels::TextureWrap::Clamp);
     EXPECT_EQ(described.getTexture(SurfaceMap::Emissive), sameFile.get());
     EXPECT_EQ(described.getUnit(SurfaceMap::Emissive), 3);
 
@@ -582,16 +587,16 @@ TEST_F(RtxSceneExtractorTest, theEnvironmentAndDarkMapsReachTheMaterialAndAWrapI
     EXPECT_EQ(material.mDarkUnit, 1);
     EXPECT_EQ(material.mEmissiveUnit, 3);
     EXPECT_NE(material.mEnvironment, sNoRow);
-    EXPECT_NEAR(material.mEnvironmentColour.x(), 1.0f, 1.0e-6f);
-    EXPECT_NEAR(material.mEnvironmentColour.y(), 0.2140411f, 1.0e-6f);
-    EXPECT_NEAR(material.mEnvironmentColour.z(), 0.0f, 1.0e-6f);
+    EXPECT_NEAR(material.mEnvironmentColour.x, 1.0f, 1.0e-6f);
+    EXPECT_NEAR(material.mEnvironmentColour.y, 0.2140411f, 1.0e-6f);
+    EXPECT_NEAR(material.mEnvironmentColour.z, 0.0f, 1.0e-6f);
 
     EXPECT_NE(material.mDiffuse, material.mEmissive) << "one file under two wraps is two slots";
     EXPECT_EQ(
         pathOf(mScene.textures().getRows()[material.mDiffuse]), pathOf(mScene.textures().getRows()[material.mEmissive])
     );
-    EXPECT_EQ(mScene.textures().getRows()[material.mDiffuse].mWrap, TextureWrap::Repeat);
-    EXPECT_EQ(mScene.textures().getRows()[material.mEmissive].mWrap, TextureWrap::Clamp);
+    EXPECT_EQ(mScene.textures().getRows()[material.mDiffuse].mWrap, Pixels::TextureWrap::Repeat);
+    EXPECT_EQ(mScene.textures().getRows()[material.mEmissive].mWrap, Pixels::TextureWrap::Clamp);
     EXPECT_EQ(mScene.textures().getRows().size(), 4u);
 }
 
@@ -631,7 +636,7 @@ TEST_F(RtxSceneExtractorTest, aModsDetailDecalBumpAndGlossMapsReachTheMaterial) 
     EXPECT_EQ(bare.mDecalUnit, 2);
     EXPECT_EQ(bare.mBump, sNoRow) << "a bump map with no environment map to move";
     EXPECT_EQ(bare.mGloss, sNoRow) << "a gloss map with no environment map to scale";
-    EXPECT_EQ(bare.mBumpMatrix, osg::Vec4f()) << "kept with the bump map alone";
+    EXPECT_EQ(bare.mBumpMatrix, glm::vec4()) << "kept with the bump map alone";
     EXPECT_TRUE(bare.getTraversed().mModMapped);
     EXPECT_FALSE(bare.getTraversed().mMapped) << "a mod's maps are not the normal and specular maps' code";
     EXPECT_EQ(mScene.refusals().count(Refused::Surface), 0u);
@@ -641,8 +646,8 @@ TEST_F(RtxSceneExtractorTest, aModsDetailDecalBumpAndGlossMapsReachTheMaterial) 
     EXPECT_EQ(shiny.mBumpUnit, 3);
     EXPECT_NE(shiny.mGloss, sNoRow);
     EXPECT_EQ(shiny.mGlossUnit, 4);
-    EXPECT_EQ(shiny.mBumpMatrix, osg::Vec4f(0.5f, 0.0f, 0.0f, 0.5f));
-    EXPECT_EQ(shiny.mBumpLuma, osg::Vec2f(1.0f, 0.0f));
+    EXPECT_EQ(shiny.mBumpMatrix, glm::vec4(0.5f, 0.0f, 0.0f, 0.5f));
+    EXPECT_EQ(shiny.mBumpLuma, glm::vec2(1.0f, 0.0f));
     EXPECT_EQ(mScene.refusals().count(Refused::Surface), 0u);
 
     // Each read as its encoding says: the bump map as data, the decal a colour as the diffuse is.
@@ -732,7 +737,7 @@ TEST_F(RtxSceneExtractorTest, theCompanionMapsReachTheMaterialAsDataAndTheSpecul
               Rtx::SceneDesc scene(identities);
               WalkContext context{};
               SceneExtractor extractor(scene, context, sSubjectExtractorRoom, HoldTier::Shown);
-              extractor.extract(*quad, osg::Matrixd::identity(), 0);
+              extractor.extract(*quad, glm::dmat4(1.0), 0);
 
               EXPECT_EQ(scene.materials().getRows().size(), 1u);
               Extracted extracted{ .mMaterial = scene.materials().getRows().items().front(),
@@ -840,7 +845,7 @@ TEST_F(RtxSceneExtractorTest, aDiffusePairedWithTwoClassicSpecularMapsIsTwoBaseC
     Rtx::SceneDesc scene(identities);
     WalkContext context{};
     SceneExtractor extractor(scene, context, sSubjectExtractorRoom, HoldTier::Shown);
-    extractor.extract(*both, osg::Matrixd::identity(), 0);
+    extractor.extract(*both, glm::dmat4(1.0), 0);
 
     ASSERT_EQ(scene.materials().getRows().size(), 2u);
     const auto& rows = scene.textures().getRows();
@@ -968,7 +973,7 @@ TEST_F(RtxSceneExtractorTest, anAnimatedMaterialKeepsEveryTextureItHasWorn) {
     walk(*node, 0, 73);
     mExtractor.retire();
 
-    for (const TextureIndex slot : everyRow<TextureIndex>(33)) {
+    for (const TextureIndex slot : Common::everyRow<TextureIndex>(33)) {
         EXPECT_FALSE(mScene.textures().isLive(slot)) << "slot " << slot.at() << " outlived the material";
     }
 }
@@ -1078,7 +1083,7 @@ TEST_F(RtxSceneExtractorTest, aFlipbooksEveryFrameIsHeldFromItsMaterialsFirstFra
         EXPECT_EQ(swapped[at], (MaterialFrame{ .mTexture = TextureIndex(count + at), .mUnit = std::uint8_t{ 0 } }));
     }
     EXPECT_EQ(textures.getLiveCount(), 3u);
-    for (const TextureIndex slot : everyRow<TextureIndex>(count)) {
+    for (const TextureIndex slot : Common::everyRow<TextureIndex>(count)) {
         EXPECT_FALSE(textures.isLive(slot)) << "slot " << slot.at() << " outlived its flipbook";
     }
 
@@ -1448,9 +1453,9 @@ TEST_F(RtxSceneExtractorTest, aSpellCastGlowEndsWhenTheGameSaysAndARecolouredGlo
     osg::ref_ptr<osg::Group> sword = makeShape(shapeState());
     osg::ref_ptr<SceneUtil::GlowUpdater> glow
         = SceneUtil::addEnchantedGlow(sword, &resources, osg::Vec4f(1.0f, 0.0f, 0.0f, 1.0f), -1.0f);
-    EXPECT_EQ(frame(*sword, 5, 13.0).mEnvironmentColour, osg::Vec3f(1.0f, 0.0f, 0.0f));
+    EXPECT_EQ(frame(*sword, 5, 13.0).mEnvironmentColour, glm::vec3(1.0f, 0.0f, 0.0f));
     glow->setColor(osg::Vec4f(0.0f, 0.0f, 1.0f, 1.0f));
-    EXPECT_EQ(frame(*sword, 6, 13.5).mEnvironmentColour, osg::Vec3f(0.0f, 0.0f, 1.0f))
+    EXPECT_EQ(frame(*sword, 6, 13.5).mEnvironmentColour, glm::vec3(0.0f, 0.0f, 1.0f))
         << "the new colour on the frame it was given";
 
     // **A glow that ends on a shape stating nothing else leaves a surface nothing describes, and its sheets
@@ -1526,7 +1531,7 @@ TEST_F(RtxSceneExtractorTest, aGlowAboveAShapeAnimatesItAndLeavesTheSameShapeEls
             both->accept(update);
 
             scene.clearPlacement();
-            extractor.extract(*both, osg::Matrixd::identity(), 0, WalkTold{ .mFrame = frame });
+            extractor.extract(*both, glm::dmat4(1.0), 0, WalkTold{ .mFrame = frame });
 
             ASSERT_EQ(scene.materials().getRows().size(), 2u) << "on frame " << frame << where;
             ASSERT_EQ(scene.placements().getRows().size(), 2u) << "on frame " << frame << where;
@@ -1544,7 +1549,7 @@ TEST_F(RtxSceneExtractorTest, aGlowAboveAShapeAnimatesItAndLeavesTheSameShapeEls
 
             const Rtx::Material& bare = scene.materials().getRows()[plainMaterial];
             EXPECT_FALSE(bare.mAnimated) << "on frame " << frame << where;
-            EXPECT_EQ(bare.mEnvironment, Rtx::sNoRow) << "on frame " << frame << where;
+            EXPECT_EQ(bare.mEnvironment, sNoRow) << "on frame " << frame << where;
             EXPECT_EQ(bare.mDiffuse, glowing.mDiffuse) << "on frame " << frame << where;
 
             extractor.retire();
@@ -1589,7 +1594,7 @@ TEST_F(RtxSceneExtractorTest, aShapeUnderAGlowWearsTheStateSetTheGameReplacedItW
             VFS::Path::NormalizedView(frame < 4 ? "textures/w_sword.dds" : "textures/w_axe.dds")
         ) << "on frame "
           << frame;
-        ASSERT_NE(worn.mEnvironment, Rtx::sNoRow) << "on frame " << frame;
+        ASSERT_NE(worn.mEnvironment, sNoRow) << "on frame " << frame;
         EXPECT_EQ(
             pathOf(mScene.textures().getRows()[worn.mEnvironment]),
             "textures/magicitem/caust" + std::to_string(frame - 1) + ".dds"
@@ -1634,13 +1639,13 @@ TEST_F(RtxSceneExtractorTest, twoGlowsOverOneSharedShapeEachShowTheirOwnSheet) {
             both->accept(update);
 
             scene.clearPlacement();
-            extractor.extract(*both, osg::Matrixd::identity(), 0, WalkTold{ .mFrame = frame });
+            extractor.extract(*both, glm::dmat4(1.0), 0, WalkTold{ .mFrame = frame });
 
             const auto placements = scene.placements().getRows();
             ASSERT_EQ(placements.size(), 2u) << "on frame " << frame << where;
             for (std::size_t at = 0; at < 2; ++at) {
                 const Rtx::Material& worn = scene.materials().getRows()[placements.items()[at].mInstance.mMaterial];
-                ASSERT_NE(worn.mEnvironment, Rtx::sNoRow) << "on frame " << frame << where;
+                ASSERT_NE(worn.mEnvironment, sNoRow) << "on frame " << frame << where;
                 EXPECT_EQ(
                     pathOf(scene.textures().getRows()[worn.mEnvironment]),
                     VFS::Path::Normalized(glows[at]->mSheets[glows[at]->mShown]->getFileName())
@@ -1681,7 +1686,7 @@ TEST_F(RtxSceneExtractorTest, anActorsFadeRidesItsPlacementAndAModelsOwnAlphaDoe
         Rtx::SceneDesc scene(identities);
         WalkContext context{};
         SceneExtractor extractor(scene, context, sSubjectExtractorRoom, HoldTier::Shown);
-        extractor.extract(*parent, osg::Matrixd::identity(), 0);
+        extractor.extract(*parent, glm::dmat4(1.0), 0);
 
         EXPECT_EQ(scene.placements().getRows().size(), 1u);
         EXPECT_EQ(scene.materials().getRows().size(), 1u);
@@ -1691,7 +1696,7 @@ TEST_F(RtxSceneExtractorTest, anActorsFadeRidesItsPlacementAndAModelsOwnAlphaDoe
         EXPECT_EQ(scene.materials().getRows().items().front().mOpacity, opacity)
             << "a shared material took one actor's fade";
 
-        Rtx::RowVector<Rtx::InstanceRecord, Rtx::PlacementIndex> records;
+        RowVector<Rtx::InstanceRecord, Rtx::PlacementIndex> records;
         Rtx::makeInstanceRecords(scene, records);
         EXPECT_EQ(records.size(), 1u);
         // A fade is not a hole: traversal still stops for the placement, as a cutout where
@@ -1727,7 +1732,7 @@ TEST_F(RtxSceneExtractorTest, aPlacementKeepsItsSlotWhileItsFadeChanges) {
 
     walk(*parent);
 
-    Rtx::RowVector<Rtx::InstanceRecord, Rtx::PlacementIndex> records;
+    RowVector<Rtx::InstanceRecord, Rtx::PlacementIndex> records;
     ASSERT_EQ(mScene.placements().getRows().size(), 1u);
     EXPECT_EQ(mScene.placements().getRows().items().front().mInstance.mOpacity, 1.0f);
     Rtx::makeInstanceRecords(mScene, records);
@@ -1748,7 +1753,7 @@ TEST_F(RtxSceneExtractorTest, aPlacementKeepsItsSlotWhileItsFadeChanges) {
 
     Rtx::makeInstanceRecords(mScene, records);
     EXPECT_TRUE(records.items().front().mTranslucent);
-    EXPECT_EQ(records.items().front().mMotion, Rtx::toTransform3x4(osg::Matrixf::identity()))
+    EXPECT_EQ(records.items().front().mMotion, Rtx::toTransform3x4(glm::mat4(1.0f)))
         << "a fade on the spot carried a motion";
 }
 
@@ -1770,17 +1775,17 @@ TEST_F(RtxSceneExtractorTest, anEmissiveMultiplierIsFoldedIntoTheColourItScales)
         Rtx::SceneDesc scene(identities);
         WalkContext context{};
         SceneExtractor extractor(scene, context, sSubjectExtractorRoom, HoldTier::Shown);
-        extractor.extract(*quad, osg::Matrixd::identity(), 0);
+        extractor.extract(*quad, glm::dmat4(1.0), 0);
 
         EXPECT_EQ(scene.materials().getRows().size(), 1u);
         return scene.materials().getRows().items().front().mEmissiveColour;
     };
 
     const auto expectScaled = [&](float multiplier) {
-        const osg::Vec3f got = extractOne(multiplier);
-        EXPECT_NEAR(got.x(), 0.2140411f * multiplier, 1e-6f) << "at " << multiplier;
-        EXPECT_NEAR(got.y(), 0.0508761f * multiplier, 1e-6f) << "at " << multiplier;
-        EXPECT_EQ(got.z(), 0.0f) << "at " << multiplier;
+        const glm::vec3 got = extractOne(multiplier);
+        EXPECT_NEAR(got.x, 0.2140411f * multiplier, 1e-6f) << "at " << multiplier;
+        EXPECT_NEAR(got.y, 0.0508761f * multiplier, 1e-6f) << "at " << multiplier;
+        EXPECT_EQ(got.z, 0.0f) << "at " << multiplier;
     };
 
     expectScaled(2.0f);
@@ -1811,7 +1816,7 @@ TEST_F(RtxSceneExtractorTest, aGlowingSurfaceEarnsNoLampAndARecordDoesTheLightin
         Rtx::SceneDesc scene(identities);
         WalkContext context{};
         SceneExtractor extractor(scene, context, sSubjectExtractorRoom, HoldTier::Shown);
-        extractor.extract(*root, osg::Matrixd::identity(), 0);
+        extractor.extract(*root, glm::dmat4(1.0), 0);
 
         const std::span<const Light> lights = scene.lights();
         return std::vector<Light>(lights.begin(), lights.end());
@@ -1840,7 +1845,7 @@ TEST_F(RtxSceneExtractorTest, aSurfaceIsTwoSidedWhenTheContentSaidSo) {
         Rtx::SceneDesc scene(identities);
         WalkContext context{};
         SceneExtractor extractor(scene, context, sSubjectExtractorRoom, HoldTier::Shown);
-        extractor.extract(*quad, osg::Matrixd::identity(), 0);
+        extractor.extract(*quad, glm::dmat4(1.0), 0);
 
         EXPECT_EQ(scene.materials().getRows().size(), 1u);
         return scene.materials().getRows()[MaterialIndex(0)].mTwoSided;
@@ -1858,14 +1863,14 @@ TEST_F(RtxSceneExtractorTest, aCardDoubledForItsBackIsFoldedToOneCopyAndMarkedAS
     osg::ref_ptr<osg::Geometry> card = new osg::Geometry;
     card->setVertexArray(makePositions(
         {
-            osg::Vec3f(0.0f, 0.0f, 0.0f),
-            osg::Vec3f(1.0f, 0.0f, 0.0f),
-            osg::Vec3f(1.0f, 1.0f, 0.0f),
-            osg::Vec3f(0.0f, 1.0f, 0.0f),
-            osg::Vec3f(0.0f, 0.0f, 0.0f),
-            osg::Vec3f(1.0f, 0.0f, 0.0f),
-            osg::Vec3f(1.0f, 1.0f, 0.0f),
-            osg::Vec3f(0.0f, 1.0f, 0.0f),
+            glm::vec3(0.0f, 0.0f, 0.0f),
+            glm::vec3(1.0f, 0.0f, 0.0f),
+            glm::vec3(1.0f, 1.0f, 0.0f),
+            glm::vec3(0.0f, 1.0f, 0.0f),
+            glm::vec3(0.0f, 0.0f, 0.0f),
+            glm::vec3(1.0f, 0.0f, 0.0f),
+            glm::vec3(1.0f, 1.0f, 0.0f),
+            glm::vec3(0.0f, 1.0f, 0.0f),
         }
     ));
     card->addPrimitiveSet(makeTriangles({ 0, 1, 2, 0, 2, 3, 6, 5, 4, 7, 6, 4 }));
@@ -1885,7 +1890,7 @@ TEST_F(RtxSceneExtractorTest, aCardDoubledForItsBackIsFoldedToOneCopyAndMarkedAS
 
     Rtx::SceneDesc plain(identities);
     SceneExtractor other(plain, mContext, sSubjectExtractorRoom, HoldTier::Shown);
-    other.extract(*quad, osg::Matrixd::identity(), 0);
+    other.extract(*quad, glm::dmat4(1.0), 0);
     EXPECT_FALSE(plain.meshes().getRows()[MeshIndex(0)].mShape.mSheet);
     EXPECT_EQ(plain.meshes().getRows()[MeshIndex(0)].getTriangleCount(), 2u);
 }
@@ -1920,7 +1925,7 @@ TEST_F(RtxSceneExtractorTest, aDrawableTheCallerCallsWaterIsShadedAsWaterAndTheR
     {
         Rtx::SceneDesc scene(identities);
         SceneExtractor silent(scene, mContext, sSubjectExtractorRoom, HoldTier::Shown);
-        silent.extract(*root, osg::Matrixd::identity(), 0);
+        silent.extract(*root, glm::dmat4(1.0), 0);
 
         ASSERT_EQ(scene.materials().getRows().size(), 3u);
         for (const Rtx::Material& material : scene.materials().getRows()) {
@@ -1941,7 +1946,7 @@ TEST_F(RtxSceneExtractorTest, aDrawableTheCallerCallsWaterIsShadedAsWaterAndTheR
     // **What being water is actually for.** A shadow ray has to pass through the surface, or
     // every shallow in the game is lit as though the sea were a wall; the mask is where the
     // record says so, and the material kind is where it comes from.
-    Rtx::RowVector<Rtx::InstanceRecord, Rtx::PlacementIndex> records;
+    RowVector<Rtx::InstanceRecord, Rtx::PlacementIndex> records;
     Rtx::makeInstanceRecords(mScene, records);
 
     ASSERT_EQ(records.size(), 3u);
@@ -2082,7 +2087,7 @@ TEST_F(RtxSceneExtractorTest, aSharedStateSetUnderTwoParentsWearsEachParentsText
     ASSERT_EQ(textures.size(), 2u);
     const auto placements = mScene.placements().getRows();
     ASSERT_EQ(placements.size(), 2u);
-    for (const PlacementIndex at : everyRow<PlacementIndex>(2)) {
+    for (const PlacementIndex at : Common::everyRow<PlacementIndex>(2)) {
         const Material& worn = materials[placements[at].mInstance.mMaterial];
         EXPECT_TRUE(worn.mTwoSided) << "the quad's own state set is in force at " << at.at();
         ASSERT_NE(worn.mDiffuse, sNoRow);
@@ -2186,7 +2191,8 @@ TEST_F(RtxSceneExtractorTest, aRefusedTextureIsAskedAgainOnlyOnceTheTableMakesRo
     for (std::size_t at = 0; at < TextureTable::sCapacity; ++at) {
         const TextureIndex slot = at == clampedSlot
             ? textures.add(
-                  VFS::Path::NormalizedView("textures/tx_banner.dds"), TextureWrap::Clamp, TextureEncoding::Colour
+                  VFS::Path::NormalizedView("textures/tx_banner.dds"), Pixels::TextureWrap::Clamp,
+                  TextureEncoding::Colour
               )
             : textures.add(VFS::Path::Normalized("textures/tx_" + std::to_string(at) + ".dds"));
         ASSERT_EQ(slot.at(), at);

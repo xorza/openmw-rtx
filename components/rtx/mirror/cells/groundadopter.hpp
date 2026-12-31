@@ -2,9 +2,9 @@
 
 #include <vector>
 
-#include <osg/Vec2i>
+#include <glm/vec2.hpp>
 
-#include <components/rtx/common/holdtier.hpp>
+#include <components/rtx/base/holdtier.hpp>
 #include <components/rtx/mirror/cells/read/preparedground.hpp>
 #include <components/rtx/mirror/reading/extractionstats.hpp>
 #include <components/rtx/scene/material.hpp>
@@ -28,7 +28,7 @@ public:
     /// land stands nothing. Held `Kept` until `retier`. `around` says whether it shades from its stack.
     void adopt(
         const PreparedGround& ground,
-        const osg::Vec2i& cell,
+        const glm::ivec2& cell,
         HeldGround& stands,
         const WorldAround& around,
         ExtractionStats& stats
@@ -42,7 +42,7 @@ public:
 
     /// Which hits on a cell's ground, whose material is `ground`, read its stack flattened, where
     /// the eye stands now.
-    static GroundFlattening flatteningOf(const osg::Vec2i& cell, const Material& ground, const WorldAround& around);
+    static GroundFlattening flatteningOf(const glm::ivec2& cell, const Material& ground, const WorldAround& around);
 
 private:
     SceneDesc& mScene;

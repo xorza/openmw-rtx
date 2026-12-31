@@ -8,12 +8,12 @@
 #include <apps/openmw/mwgui/debugwindow.hpp>
 #include <apps/openmw/mwrender/rtx/playedhost.hpp>
 #include <components/crashcatcher/crashinstall.hpp>
-#include <components/debug/debugging.hpp>
 #include <components/fallback/fallback.hpp>
 #include <components/fallback/validate.hpp>
 #include <components/files/configurationmanager.hpp>
 #include <components/platform/platform.hpp>
 #include <components/settings/values.hpp>
+#include <components/startup/logging.hpp>
 #include <components/version/version.hpp>
 
 #include "engine.hpp"
@@ -42,12 +42,12 @@ bool parseOptions(std::int32_t argc, char** argv, OMW::Engine& engine, Files::Co
     bpo::notify(variables);
 
     if (variables.contains("help")) {
-        Debug::getRawStdout() << desc << std::endl;
+        Startup::getRawStdout() << desc << std::endl;
         return false;
     }
 
     if (variables.contains("version")) {
-        Debug::getRawStdout() << Version::getOpenmwVersionDescription() << std::endl;
+        Startup::getRawStdout() << Version::getOpenmwVersionDescription() << std::endl;
         return false;
     }
 
@@ -55,7 +55,7 @@ bool parseOptions(std::int32_t argc, char** argv, OMW::Engine& engine, Files::Co
 
     cfgMgr.readConfiguration(variables, desc);
 
-    Debug::setupLogging(cfgMgr.getLogPath(), cfgMgr.getUserDataPath(), "OpenMW");
+    Startup::setupLogging(cfgMgr.getLogPath(), cfgMgr.getUserDataPath(), "OpenMW");
     Log(Debug::Info) << Version::getOpenmwVersionDescription();
 
     Settings::Manager::load(cfgMgr);
@@ -199,7 +199,7 @@ std::int32_t runApplication(std::int32_t argc, char* argv[]) {
 } // namespace
 
 std::int32_t OMW::runGame(std::int32_t argc, char** argv) {
-    return Debug::wrapApplication(&runApplication, argc, argv, "OpenMW");
+    return Startup::wrapApplication(&runApplication, argc, argv, "OpenMW");
 }
 
 int main(std::int32_t argc, char** argv) {

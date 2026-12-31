@@ -6,7 +6,7 @@
 
 #include <vulkan/vulkan_core.h>
 
-namespace Rtx {
+namespace RtxVulkan {
 /// What a driver's scratch figure counts the bytes of.
 enum class ScratchScope {
     Lane,
@@ -73,4 +73,4 @@ struct DriverProfile {
     /// What a device of `vendorId` running `driver` comes to.
     static DriverProfile of(std::uint32_t vendorId, VkDriverId driver);
 };
-} // namespace Rtx
+} // namespace RtxVulkan

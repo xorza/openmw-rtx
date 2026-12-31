@@ -3,6 +3,8 @@
 
 #include <gtest/gtest.h>
 
+#include <glm/vec3.hpp>
+#include <glm/vec4.hpp>
 #include <osg/Array>
 #include <osg/GL>
 #include <osg/Geometry>
@@ -19,7 +21,8 @@
 
 #include <apps/openmw/mwrender/rtx/world/debugwalk.hpp>
 #include <apps/openmw/mwrender/vismask.hpp>
-#include <components/misc/worldposition.hpp>
+#include <components/convert/convert.hpp>
+#include <components/measures/worldposition.hpp>
 #include <components/rtx/frame/debuglines.hpp>
 #include <components/rtx/scene/sceneorigin.hpp>
 
@@ -101,7 +104,7 @@ TEST(RtxDebugWalkTest, theWalkReadsDebugGeometryByItsTransformAndNothingElse) {
     DebugWalk walk;
     const Rtx::DebugLines shown = walk.walk(*bordered, sView, Rtx::SceneOrigin());
     ASSERT_EQ(shown.mLines.size(), 2u) << "the border under the ground the view keeps";
-    EXPECT_EQ(shown.mLines[1].mPosition, osg::Vec3f(8.0f, 0.0f, 5.0f));
+    EXPECT_EQ(shown.mLines[1].mPosition, glm::vec3(8.0f, 0.0f, 5.0f));
     EXPECT_TRUE(shown.mTriangles.empty()) << "the ground's own mesh is no debug node";
     EXPECT_TRUE(walk.walk(*bordered, sView & ~Mask_Terrain, Rtx::SceneOrigin()).empty()) << "a border under `tws`";
 
@@ -110,23 +113,23 @@ TEST(RtxDebugWalkTest, theWalkReadsDebugGeometryByItsTransformAndNothingElse) {
     // A strip of three is two lines of two vertices, each where the transform put it and
     // each its own colour, opaque where nothing blends.
     ASSERT_EQ(lines.mLines.size(), 4u);
-    EXPECT_EQ(lines.mLines[0].mPosition, osg::Vec3f(100.0f, 0.0f, 0.0f));
-    EXPECT_EQ(lines.mLines[1].mPosition, osg::Vec3f(100.0f, 10.0f, 0.0f));
-    EXPECT_EQ(lines.mLines[2].mPosition, osg::Vec3f(100.0f, 10.0f, 0.0f));
-    EXPECT_EQ(lines.mLines[3].mPosition, osg::Vec3f(100.0f, 20.0f, 0.0f));
-    EXPECT_EQ(lines.mLines[0].mColour, osg::Vec4f(1.0f, 0.0f, 0.0f, 1.0f));
-    EXPECT_EQ(lines.mLines[1].mColour, osg::Vec4f(0.0f, 1.0f, 0.0f, 1.0f));
-    EXPECT_EQ(lines.mLines[3].mColour, osg::Vec4f(0.0f, 0.0f, 1.0f, 1.0f));
+    EXPECT_EQ(lines.mLines[0].mPosition, glm::vec3(100.0f, 0.0f, 0.0f));
+    EXPECT_EQ(lines.mLines[1].mPosition, glm::vec3(100.0f, 10.0f, 0.0f));
+    EXPECT_EQ(lines.mLines[2].mPosition, glm::vec3(100.0f, 10.0f, 0.0f));
+    EXPECT_EQ(lines.mLines[3].mPosition, glm::vec3(100.0f, 20.0f, 0.0f));
+    EXPECT_EQ(lines.mLines[0].mColour, glm::vec4(1.0f, 0.0f, 0.0f, 1.0f));
+    EXPECT_EQ(lines.mLines[1].mColour, glm::vec4(0.0f, 1.0f, 0.0f, 1.0f));
+    EXPECT_EQ(lines.mLines[3].mColour, glm::vec4(0.0f, 0.0f, 1.0f, 1.0f));
     EXPECT_EQ(lines.mLines[0].mHidden, 0.0f) << "an opaque line is not seen through the world";
 
     // A quad is two triangles, and the scene's triangle is not among them. It blends, so its
     // alpha stands.
     ASSERT_EQ(lines.mTriangles.size(), 6u);
-    EXPECT_EQ(lines.mTriangles[0].mPosition, osg::Vec3f(0.0f, 0.0f, 0.0f));
-    EXPECT_EQ(lines.mTriangles[2].mPosition, osg::Vec3f(1.0f, 1.0f, 0.0f));
-    EXPECT_EQ(lines.mTriangles[5].mPosition, osg::Vec3f(0.0f, 1.0f, 0.0f));
+    EXPECT_EQ(lines.mTriangles[0].mPosition, glm::vec3(0.0f, 0.0f, 0.0f));
+    EXPECT_EQ(lines.mTriangles[2].mPosition, glm::vec3(1.0f, 1.0f, 0.0f));
+    EXPECT_EQ(lines.mTriangles[5].mPosition, glm::vec3(0.0f, 1.0f, 0.0f));
     for (const Rtx::DebugVertex& vertex : lines.mTriangles) {
-        EXPECT_EQ(vertex.mColour, osg::Vec4f(0.5f, 0.5f, 0.5f, 0.25f));
+        EXPECT_EQ(vertex.mColour, glm::vec4(0.5f, 0.5f, 0.5f, 0.25f));
         EXPECT_EQ(vertex.mHidden, 0.0f) << "a face kept a trace where the world hides it";
     }
 
@@ -141,7 +144,7 @@ TEST(RtxDebugWalkTest, theWalkReadsDebugGeometryByItsTransformAndNothingElse) {
     const Rtx::DebugLines blended = walk.walk(*paths, sView, Rtx::SceneOrigin());
     ASSERT_EQ(blended.mLines.size(), 2u);
     for (const Rtx::DebugVertex& vertex : blended.mLines) {
-        EXPECT_EQ(vertex.mColour, osg::Vec4f(0.0f, 1.0f, 0.0f, 0.5f));
+        EXPECT_EQ(vertex.mColour, glm::vec4(0.0f, 1.0f, 0.0f, 0.5f));
         EXPECT_EQ(vertex.mHidden, 0.15f);
     }
 
@@ -168,11 +171,12 @@ TEST(RtxDebugWalkTest, theWalkReadsDebugGeometryByItsTransformAndNothingElse) {
 /// less the corner they came to -278.375 and -277.875, and about no corner at all the lines stood a
 /// hundred and eighteen cells from where the frame drew.
 TEST(RtxDebugWalkTest, aVertexIsLaidAboutTheFramesOrigin) {
-    const Misc::WorldPosition stands(-966934.37109375, 94475.6875, 8477.25);
+    const Measures::WorldPosition stands(-966934.37109375, 94475.6875, 8477.25);
     const Rtx::SceneOrigin origin = Rtx::SceneOrigin::nearest(stands);
-    ASSERT_EQ(origin.getWorld(), Misc::WorldPosition(-966656.0, 98304.0, 0.0));
+    ASSERT_EQ(origin.getWorld(), Measures::WorldPosition(-966656.0, 98304.0, 0.0));
 
-    osg::ref_ptr<osg::MatrixTransform> placed = new osg::MatrixTransform(osg::Matrix::translate(stands.fromOrigin()));
+    osg::ref_ptr<osg::MatrixTransform> placed
+        = new osg::MatrixTransform(osg::Matrix::translate(Convert::toOsg(stands.fromOrigin())));
     placed->setNodeMask(Mask_Debug);
     placed->addChild(drawn(
         { osg::Vec3f(0.0f, 0.0f, 0.0f), osg::Vec3f(0.5f, 0.0f, 0.0f) }, { osg::Vec4f(1.0f, 0.0f, 0.0f, 1.0f) }, GL_LINES
@@ -183,8 +187,8 @@ TEST(RtxDebugWalkTest, aVertexIsLaidAboutTheFramesOrigin) {
     DebugWalk walk;
     const Rtx::DebugLines lines = walk.walk(*root, sView, origin);
     ASSERT_EQ(lines.mLines.size(), 2u);
-    EXPECT_EQ(lines.mLines[0].mPosition, osg::Vec3f(-278.37109375f, -3828.3125f, 8477.25f));
-    EXPECT_EQ(lines.mLines[1].mPosition, osg::Vec3f(-277.87109375f, -3828.3125f, 8477.25f));
+    EXPECT_EQ(lines.mLines[0].mPosition, glm::vec3(-278.37109375f, -3828.3125f, 8477.25f));
+    EXPECT_EQ(lines.mLines[1].mPosition, glm::vec3(-277.87109375f, -3828.3125f, 8477.25f));
 
     // The same walk about the world's own corner, as a frame by the origin lays it.
     const Rtx::DebugLines world = walk.walk(*root, sView, Rtx::SceneOrigin());
@@ -227,27 +231,27 @@ TEST(RtxDebugWalkTest, aStillNodeIsTakenApartOnce) {
     const Rtx::DebugMesh far = first.mMeshes[0];
     const Rtx::DebugMesh near = first.mMeshes[1];
     EXPECT_NE(far.mId, near.mId);
-    EXPECT_EQ(far.mAt, osg::Vec3f(8192.0f, 0.0f, 0.0f));
-    EXPECT_EQ(near.mAt, osg::Vec3f());
+    EXPECT_EQ(far.mAt, glm::vec3(8192.0f, 0.0f, 0.0f));
+    EXPECT_EQ(near.mAt, glm::vec3());
     ASSERT_EQ(far.mVertices.size(), 5u);
     EXPECT_EQ(far.mLineCount, 2u);
-    EXPECT_EQ(far.mVertices[1].mPosition, osg::Vec3f(2.0f, 0.0f, 0.0f)) << "the line's end, about its own corner";
-    EXPECT_EQ(far.mVertices[4].mPosition, osg::Vec3f(0.0f, 1.0f, 0.0f)) << "the triangle's last corner";
+    EXPECT_EQ(far.mVertices[1].mPosition, glm::vec3(2.0f, 0.0f, 0.0f)) << "the line's end, about its own corner";
+    EXPECT_EQ(far.mVertices[4].mPosition, glm::vec3(0.0f, 1.0f, 0.0f)) << "the triangle's last corner";
 
     const Rtx::DebugLines second
-        = walk.walk(*root, sView, Rtx::SceneOrigin::nearest(Misc::WorldPosition(8192.0, 8192.0, 0.0)));
+        = walk.walk(*root, sView, Rtx::SceneOrigin::nearest(Measures::WorldPosition(8192.0, 8192.0, 0.0)));
     ASSERT_EQ(second.mMeshes.size(), 2u);
     EXPECT_EQ(second.mMeshes[0].mId, far.mId);
     EXPECT_EQ(second.mMeshes[0].mVertices.data(), far.mVertices.data()) << "taken apart again";
-    EXPECT_EQ(second.mMeshes[0].mAt, osg::Vec3f(0.0f, -8192.0f, 0.0f));
+    EXPECT_EQ(second.mMeshes[0].mAt, glm::vec3(0.0f, -8192.0f, 0.0f));
     EXPECT_EQ(second.mMeshes[1].mId, near.mId);
-    EXPECT_EQ(second.mMeshes[1].mAt, osg::Vec3f(-8192.0f, -8192.0f, 0.0f));
+    EXPECT_EQ(second.mMeshes[1].mAt, glm::vec3(-8192.0f, -8192.0f, 0.0f));
 
     placed->setMatrix(osg::Matrix::translate(8193.0, 0.0, 0.0));
     const Rtx::DebugMesh moved = walk.walk(*root, sView, Rtx::SceneOrigin()).mMeshes[0];
     EXPECT_NE(moved.mId, far.mId);
     ASSERT_EQ(moved.mVertices.size(), 5u);
-    EXPECT_EQ(moved.mVertices[1].mPosition, osg::Vec3f(3.0f, 0.0f, 0.0f));
+    EXPECT_EQ(moved.mVertices[1].mPosition, glm::vec3(3.0f, 0.0f, 0.0f));
 
     placed->replaceChild(tile, makeTile());
     const Rtx::DebugMesh replaced = walk.walk(*root, sView, Rtx::SceneOrigin()).mMeshes[0];
@@ -290,10 +294,10 @@ TEST(RtxDebugWalkTest, aPolygonUnderLineModeIsItsEdges) {
     const Rtx::DebugLines lines = walk.walk(*shapes, sView, Rtx::SceneOrigin());
 
     ASSERT_EQ(lines.mLines.size(), 14u) << "three edges and four sides";
-    EXPECT_EQ(lines.mLines[4].mPosition, osg::Vec3f(0.0f, 1.0f, 0.0f)) << "the triangle closes";
-    EXPECT_EQ(lines.mLines[5].mPosition, osg::Vec3f(0.0f, 0.0f, 0.0f));
-    EXPECT_EQ(lines.mLines[12].mPosition, osg::Vec3f(0.0f, 1.0f, 1.0f)) << "the quad closes, no diagonal";
-    EXPECT_EQ(lines.mLines[13].mPosition, osg::Vec3f(0.0f, 0.0f, 1.0f));
+    EXPECT_EQ(lines.mLines[4].mPosition, glm::vec3(0.0f, 1.0f, 0.0f)) << "the triangle closes";
+    EXPECT_EQ(lines.mLines[5].mPosition, glm::vec3(0.0f, 0.0f, 0.0f));
+    EXPECT_EQ(lines.mLines[12].mPosition, glm::vec3(0.0f, 1.0f, 1.0f)) << "the quad closes, no diagonal";
+    EXPECT_EQ(lines.mLines[13].mPosition, glm::vec3(0.0f, 0.0f, 1.0f));
     EXPECT_EQ(lines.mTriangles.size(), 6u) << "the filled quad, and nothing of the two above it";
 }
 } // namespace

@@ -2,7 +2,7 @@
 
 #include <vulkan/vulkan_core.h>
 
-namespace Rtx {
+namespace RtxVulkan {
 /// What each kind of buffer this renderer makes is created able to do, named once: a usage
 /// re-declared per file is one that drifts where nothing decides.
 ///
@@ -44,4 +44,4 @@ inline constexpr VkBufferUsageFlags sStructureStorageUsage
 /// What a structure's offset in its buffer has to be a multiple of. Vulkan fixes it at 256, and
 /// it is only enough where the buffer itself starts on the boundary, which `Buffer` sees to.
 inline constexpr VkDeviceSize sStructureOffsetAlignment = 256;
-} // namespace Rtx
+} // namespace RtxVulkan

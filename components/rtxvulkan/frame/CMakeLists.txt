@@ -2,7 +2,7 @@ openmw_add_library(
     openmw-rtx-vulkan-frame
     DEPENDS
         openmw-rtx-shaders
-        openmw-rtx-options
+        openmw-upscaling
         openmw-rtx-frame
         openmw-rtx-renderer
         openmw-rtx-vulkan-shared
@@ -14,6 +14,8 @@ openmw_add_library(
         openmw-rtx-vulkan-device-queue
         openmw-rtx-vulkan-device-diagnostics
         openmw-rtx-vulkan-device
+        openmw-crashcatcher
+        openmw-rtx-base
     SOURCES
         digestimages.cpp
         digestpass.cpp

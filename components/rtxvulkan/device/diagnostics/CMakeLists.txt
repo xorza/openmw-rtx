@@ -1,13 +1,21 @@
 openmw_add_library(
     openmw-rtx-vulkan-device-diagnostics
     DEPENDS
-        openmw-components
-        openmw-rtx-common
+        openmw-common-bytes
+        openmw-common-hash
+        openmw-common-language
+        openmw-rtx-base
         openmw-rtx-renderer
         openmw-rtx-vulkan-shared
         openmw-rtx-vulkan-device-bringup
         openmw-rtx-vulkan-device-lifetime
         openmw-rtx-vulkan-device-memory
+    PRIVATE_DEPENDS
+        openmw-crash-notes
+        openmw-platform
+        openmw-crashcatcher
+        openmw-debug
+        openmw-files
     LINKS
         openmw-rtx-vulkan-api
     SOURCES

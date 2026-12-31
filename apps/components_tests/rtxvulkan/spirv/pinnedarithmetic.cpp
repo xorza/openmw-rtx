@@ -12,7 +12,7 @@
 
 #include <gtest/gtest.h>
 
-#include <osg/Vec4f>
+#include <glm/vec4.hpp>
 #include <vulkan/vulkan_core.h>
 
 #include <apps/components_tests/rtxvulkan/support/device/harness.hpp>
@@ -26,7 +26,7 @@
 #include <components/rtxvulkan/pipeline/dispatch.hpp>
 #include <components/rtxvulkan/shaders/shared/pinning.h>
 
-namespace Rtx {
+namespace RtxVulkan {
 namespace {
 constexpr std::array<VkDescriptorSetLayoutBinding, 2> sBindings{
     VkDescriptorSetLayoutBinding{
@@ -45,7 +45,7 @@ using Vec3 = std::array<float, 3>;
 struct Pinned {
     static float dot(const Vec3& a, const Vec3& b) { return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; }
 
-    static float dot4(const osg::Vec4f& a, const osg::Vec4f& b) {
+    static float dot4(const glm::vec4& a, const glm::vec4& b) {
         return a[0] * b[0] + a[1] * b[1] + a[2] * b[2] + a[3] * b[3];
     }
 
@@ -114,8 +114,8 @@ struct Pinned {
     }
 };
 
-Vec3 xyz(const osg::Vec4f& v) {
-    return { v.x(), v.y(), v.z() };
+Vec3 xyz(const glm::vec4& v) {
+    return { v.x, v.y, v.z };
 }
 
 /// What the probe has to write for `one`, in `pinning.comp`'s order, around the cores the
@@ -132,8 +132,8 @@ std::array<float, Shaders::PINNING_RESULTS> expected(
     results[Shaders::PINNING_DOT] = Pinned::dot(a, b);
     results[Shaders::PINNING_DOT_OF_FOUR] = Pinned::dot4(one.mA, one.mB);
     const Vec3 crossed = Pinned::cross(a, b);
-    const Vec3 mixed = Pinned::mix(a, b, one.mC.w());
-    const Vec3 turned = Pinned::turn(a, b, c, { one.mA.w(), one.mB.w(), one.mC.w() });
+    const Vec3 mixed = Pinned::mix(a, b, one.mC.w);
+    const Vec3 turned = Pinned::turn(a, b, c, { one.mA.w, one.mB.w, one.mC.w });
     const Vec3 reflected = Pinned::reflect(a, b);
     const Vec3 facing = Pinned::faceforward(a, b, c);
     for (std::size_t axis = 0; axis < 3; ++axis) {
@@ -143,10 +143,10 @@ std::array<float, Shaders::PINNING_RESULTS> expected(
         results[Shaders::PINNING_REFLECT + axis] = reflected[axis];
         results[Shaders::PINNING_FACEFORWARD + axis] = facing[axis];
     }
-    results[Shaders::PINNING_PRODUCT_AND_SUM] = one.mA.x() * one.mB.x() + one.mC.x();
+    results[Shaders::PINNING_PRODUCT_AND_SUM] = one.mA.x * one.mB.x + one.mC.x;
 
     const Vec3 normalized = Pinned::normalize(a, device[Shaders::PINNING_INVERSE_LENGTH]);
-    const Vec3 refracted = Pinned::refract(a, b, one.mC.w(), device[Shaders::PINNING_ROOT]);
+    const Vec3 refracted = Pinned::refract(a, b, one.mC.w, device[Shaders::PINNING_ROOT]);
     for (std::size_t axis = 0; axis < 3; ++axis) {
         results[Shaders::PINNING_NORMALIZE + axis] = normalized[axis];
         results[Shaders::PINNING_REFRACT + axis] = refracted[axis];
@@ -155,7 +155,7 @@ std::array<float, Shaders::PINNING_RESULTS> expected(
     results[Shaders::PINNING_SMOOTHSTEP] = Pinned::smoothstep(device[Shaders::PINNING_QUOTIENT]);
     results[Shaders::PINNING_QUOTIENT] = device[Shaders::PINNING_QUOTIENT];
     results[Shaders::PINNING_ROOT] = device[Shaders::PINNING_ROOT];
-    results[Shaders::PINNING_MOD] = Pinned::mod(one.mA.y(), one.mB.y(), device[Shaders::PINNING_FLOOR]);
+    results[Shaders::PINNING_MOD] = Pinned::mod(one.mA.y, one.mB.y, device[Shaders::PINNING_FLOOR]);
     results[Shaders::PINNING_FLOOR] = device[Shaders::PINNING_FLOOR];
     return results;
 }
@@ -173,13 +173,13 @@ std::vector<Shaders::PinningCase> makeCases() {
         const auto whole = static_cast<std::int32_t>(state >> 43) - (1 << 20);
         return static_cast<float>(whole) / static_cast<float>(1 << 18);
     };
-    const auto vector = [&] { return osg::Vec4f(draw(), draw(), draw(), draw()); };
+    const auto vector = [&] { return glm::vec4(draw(), draw(), draw(), draw()); };
 
     std::vector<Shaders::PinningCase> cases;
     cases.reserve(sCount);
     while (cases.size() < sCount) {
         const Shaders::PinningCase one{ .mA = vector(), .mB = vector(), .mC = vector() };
-        if (one.mA.x() != one.mB.x() && one.mB.y() != 0.0f) {
+        if (one.mA.x != one.mB.x && one.mB.y != 0.0f) {
             cases.push_back(one);
         }
     }
@@ -296,4 +296,4 @@ TEST_F(RtxPinningTest, theDeviceComputesThePinnedOrderToTheBit) {
     EXPECT_LT(bent, static_cast<std::size_t>(sCount)) << "no case reflects wholly, which refracts nothing";
 }
 } // namespace
-} // namespace Rtx
+} // namespace RtxVulkan

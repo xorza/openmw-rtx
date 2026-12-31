@@ -14,6 +14,7 @@
 
 #include <apps/openmw/mwrender/objectstorage.hpp>
 #include <apps/openmw/mwworld/esmstore.hpp>
+#include <components/common/text/lower.hpp>
 #include <components/compiler/context.hpp>
 #include <components/compiler/errorhandler.hpp>
 #include <components/compiler/exception.hpp>
@@ -28,7 +29,6 @@
 #include <components/esm3/loadligh.hpp>
 #include <components/esm3/loadscpt.hpp>
 #include <components/interpreter/types.hpp>
-#include <components/misc/strings/lower.hpp>
 
 namespace MWScript {
 namespace {
@@ -130,9 +130,7 @@ public:
             mId = name;
             mState = State::Id;
         } else if (mState == State::Member) {
-            mFound.push_back(
-                MemberWrite{ .mId = ESM::RefId::stringRefId(mId), .mLocal = Misc::StringUtils::lowerCase(name) }
-            );
+            mFound.push_back(MemberWrite{ .mId = ESM::RefId::stringRefId(mId), .mLocal = Common::lowerCase(name) });
             mState = State::Line;
         } else {
             mState = State::Line;
@@ -229,7 +227,7 @@ std::vector<double> hourLimitsOf(const Interpreter::Program& program) {
 /// Whether the text can hold either instruction at all, so a script that cannot is never
 /// compiled here: the game compiles a script the first time it runs, and most never do.
 bool mayToggle(std::string_view text) {
-    const std::string lower = Misc::StringUtils::lowerCase(text);
+    const std::string lower = Common::lowerCase(text);
     return lower.find("enable") != std::string::npos || lower.find("disable") != std::string::npos;
 }
 } // namespace

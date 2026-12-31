@@ -8,18 +8,19 @@
 
 #include <gtest/gtest.h>
 
+#include <glm/ext/matrix_transform.hpp>
+#include <glm/mat4x4.hpp>
+#include <glm/vec2.hpp>
+#include <glm/vec3.hpp>
+#include <glm/vec4.hpp>
 #include <osg/Drawable>
 #include <osg/Geometry>
-#include <osg/Matrixf>
 #include <osg/StateSet>
-#include <osg/Vec2i>
-#include <osg/Vec3f>
-#include <osg/Vec4i>
 
 #include <apps/components_tests/rtx/support/geometry.hpp>
 #include <components/esm3/loadligh.hpp>
 #include <components/esm3/refnum.hpp>
-#include <components/misc/constants.hpp>
+#include <components/measures/constants.hpp>
 #include <components/rtx/mirror/cells/cellholds.hpp>
 #include <components/rtx/mirror/cells/cellplacer.hpp>
 #include <components/rtx/mirror/cells/heldcell.hpp>
@@ -47,25 +48,25 @@ constexpr ESM::RefNum sBrazier{ .mIndex = 38, .mContentFile = 1 };
 
 /// A cell of two lamps and nothing else, as a reader hands one over: the lantern behind no gate, the
 /// brazier behind gate 2, each a hundred units above its cell's corner.
-PreparedCell lampsAt(const osg::Vec2i& cell) {
-    const auto column = static_cast<std::uint32_t>(cell.x());
+PreparedCell lampsAt(const glm::ivec2& cell) {
+    const auto column = static_cast<std::uint32_t>(cell.x);
     ESM::Light record;
     record.mData.mRadius = 100;
     record.mData.mColor = 0x00FFFFFF;
     record.mData.mFlags = 0;
 
-    const osg::Vec3f corner(static_cast<float>(cell.x()) * sCellSize, static_cast<float>(cell.y()) * sCellSize, 100.0f);
+    const glm::vec3 corner(static_cast<float>(cell.x) * sCellSize, static_cast<float>(cell.y) * sCellSize, 100.0f);
     PreparedCell prepared;
     prepared.mCell = cell;
     prepared.mLights.push_back(
-        PreparedLight{ .mAnchor = osg::Vec3f(),
-            .mTransform = osg::Matrixf::translate(corner + osg::Vec3f(10.0f, 0.0f, 0.0f)),
+        PreparedLight{ .mAnchor = glm::vec3(),
+            .mTransform = glm::translate(glm::mat4(1.0f), corner + glm::vec3(10.0f, 0.0f, 0.0f)),
             .mRefNum = ESM::RefNum{ .mIndex = 10 * column + 7, .mContentFile = 1 },
             .mRecord = SceneUtil::LightCommon(record) }
     );
     prepared.mLights.push_back(
-        PreparedLight{ .mAnchor = osg::Vec3f(),
-            .mTransform = osg::Matrixf::translate(corner + osg::Vec3f(20.0f, 0.0f, 0.0f)),
+        PreparedLight{ .mAnchor = glm::vec3(),
+            .mTransform = glm::translate(glm::mat4(1.0f), corner + glm::vec3(20.0f, 0.0f, 0.0f)),
             .mRefNum = ESM::RefNum{ .mIndex = 10 * column + 8, .mContentFile = 1 },
             .mGate = 2,
             .mRecord = SceneUtil::LightCommon(record) }
@@ -77,9 +78,9 @@ PreparedCell lampsAt(const osg::Vec2i& cell) {
 WorldAround aroundOrigin() {
     WorldAround around;
     around.mWorld.mGrid = CellGrid(sCellSize);
-    around.mEye = osg::Vec3f(0.5f * sCellSize, 0.5f * sCellSize, 0.0f);
+    around.mEye = glm::vec3(0.5f * sCellSize, 0.5f * sCellSize, 0.0f);
     around.mReach = 4.0f * sCellSize;
-    around.mActiveGrid = osg::Vec4i(-1, -1, 2, 2);
+    around.mActiveGrid = glm::ivec4(-1, -1, 2, 2);
     return around;
 }
 
@@ -129,28 +130,28 @@ TEST(RtxCellPlacerTest, aHeldCellsLampsStandByTheReachTheGridAndTheGamesWord) {
         return stood;
     };
 
-    const PreparedCell far = lampsAt(osg::Vec2i(3, 0));
-    const PreparedCell home = lampsAt(osg::Vec2i(0, 0));
-    const PreparedCell past = lampsAt(osg::Vec2i(9, 0));
+    const PreparedCell far = lampsAt(glm::ivec2(3, 0));
+    const PreparedCell home = lampsAt(glm::ivec2(0, 0));
+    const PreparedCell past = lampsAt(glm::ivec2(9, 0));
     placer.holdCell(far, around, stats, holds);
     placer.holdCell(home, around, stats, holds);
     placer.holdCell(past, around, stats, holds);
     EXPECT_EQ(placer.getHeldCount(), 3u);
-    EXPECT_TRUE(placer.holds(osg::Vec2i(3, 0)));
-    EXPECT_FALSE(placer.holds(osg::Vec2i(4, 0)));
+    EXPECT_TRUE(placer.holds(glm::ivec2(3, 0)));
+    EXPECT_FALSE(placer.holds(glm::ivec2(4, 0)));
     EXPECT_EQ(stats.mMeshesAdded, 0u) << "a cell of no land stood a ground";
-    EXPECT_FALSE(placer.standsGround(osg::Vec2i(3, 0)));
+    EXPECT_FALSE(placer.standsGround(glm::ivec2(3, 0)));
 
     // The far cell's lantern alone: its brazier's gate was never told, the home cell is the game's and the
     // third is past the reach.
     EXPECT_EQ(lit(), 1u);
     ASSERT_EQ(scene.lights().size(), 1u);
-    EXPECT_EQ(scene.lights()[0].mPosition, osg::Vec3f(3.0f * sCellSize + 10.0f, 0.0f, 100.0f));
+    EXPECT_EQ(scene.lights()[0].mPosition, glm::vec3(3.0f * sCellSize + 10.0f, 0.0f, 100.0f));
 
     placer.setGate(2, Terrain::GateState::Open);
     EXPECT_EQ(lit(), 2u);
     std::vector<GateVerdict> verdicts;
-    placer.collectGateVerdicts(osg::Vec4i(3, 0, 4, 1), verdicts);
+    placer.collectGateVerdicts(glm::ivec4(3, 0, 4, 1), verdicts);
     ASSERT_EQ(verdicts.size(), 1u);
     EXPECT_EQ(verdicts[0].mRefNum, sBrazier);
     EXPECT_TRUE(verdicts[0].mStands);
@@ -166,13 +167,13 @@ TEST(RtxCellPlacerTest, aHeldCellsLampsStandByTheReachTheGridAndTheGamesWord) {
 
     // Moved within its cell it lights where the game holds it; moved away it lights nowhere.
     const ReferencePlace swung{
-        .mPosition = osg::Vec3f(3.5f * sCellSize, 64.0f, 300.0f), .mRotation = osg::Vec3f(), .mScale = 1.0f
+        .mPosition = glm::vec3(3.5f * sCellSize, 64.0f, 300.0f), .mRotation = glm::vec3(), .mScale = 1.0f
     };
     placer.moveReference(sLantern, swung, ReferenceStands::InItsCell);
     EXPECT_EQ(lit(), 2u);
     bool found = false;
     for (const Light& light : scene.lights()) {
-        found = found || light.mPosition == osg::Vec3f(3.5f * sCellSize, 64.0f, 300.0f);
+        found = found || light.mPosition == glm::vec3(3.5f * sCellSize, 64.0f, 300.0f);
     }
     EXPECT_TRUE(found) << "the lantern lit where the content placed it";
     placer.moveReference(sLantern, swung, ReferenceStands::Away);
@@ -186,9 +187,9 @@ TEST(RtxCellPlacerTest, aHeldCellsLampsStandByTheReachTheGridAndTheGamesWord) {
     // A new game: the content's place and the content's word, and the gate as the game last told it.
     placer.forgetReferences();
     EXPECT_EQ(lit(), 2u);
-    EXPECT_EQ(scene.lights()[0].mPosition, osg::Vec3f(3.0f * sCellSize + 10.0f, 0.0f, 100.0f));
+    EXPECT_EQ(scene.lights()[0].mPosition, glm::vec3(3.0f * sCellSize + 10.0f, 0.0f, 100.0f));
 
-    EXPECT_EQ(placer.dropUnless([](const HeldCell& cell) { return cell.mCell.x() == 0; }, [](const HeldCell&) {}), 2u);
+    EXPECT_EQ(placer.dropUnless([](const HeldCell& cell) { return cell.mCell.x == 0; }, [](const HeldCell&) {}), 2u);
     EXPECT_EQ(placer.getHeldCount(), 1u);
     EXPECT_EQ(lit(), 0u) << "the game's own cell lit a lamp of the ring's";
     EXPECT_EQ(placer.dropUnless([](const HeldCell&) { return false; }, [](const HeldCell&) {}), 1u);
@@ -287,12 +288,12 @@ TEST(RtxCellPlacerTest, aPartWithNoMeshRowIsNoPlacement) {
     }
 
     PreparedCell cell;
-    cell.mCell = osg::Vec2i(3, 0);
+    cell.mCell = glm::ivec2(3, 0);
     cell.mModels.push_back(&model);
     cell.mRefs.push_back(
         PreparedRef{ .mModel = 0,
             .mRefNum = ESM::RefNum{ .mIndex = 41, .mContentFile = 1 },
-            .mTransform = osg::Matrixf::translate(3.5f * sCellSize, 0.5f * sCellSize, 0.0f),
+            .mTransform = glm::translate(glm::mat4(1.0f), glm::vec3(3.5f * sCellSize, 0.5f * sCellSize, 0.0f)),
             .mRadius = 500.0f }
     );
 

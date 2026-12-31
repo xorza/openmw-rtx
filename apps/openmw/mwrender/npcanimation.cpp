@@ -20,12 +20,12 @@
 #include <apps/openmw/mwworld/class.hpp>
 #include <apps/openmw/mwworld/esmstore.hpp>
 #include <apps/openmw/mwworld/inventorystore.hpp>
+#include <components/common/random/rng.hpp>
 #include <components/debug/debuglog.hpp>
 #include <components/esm3/loadbody.hpp>
 #include <components/esm3/loadmgef.hpp>
 #include <components/esm3/loadrace.hpp>
-#include <components/misc/resourcehelpers.hpp>
-#include <components/misc/rng.hpp>
+#include <components/resource/resourcehelpers.hpp>
 #include <components/resource/resourcesystem.hpp>
 #include <components/resource/scenemanager.hpp>
 #include <components/sceneutil/depth.hpp>
@@ -82,7 +82,7 @@ VFS::Path::Normalized getVampireHead(ESM::RefId race, bool female) {
         return {};
     }
 
-    return Misc::ResourceHelpers::correctMeshPath(vampireHead->mModel.getNormalized());
+    return Resource::correctMeshPath(vampireHead->mModel.getNormalized());
 }
 } // namespace
 
@@ -138,7 +138,7 @@ void HeadAnimationTime::setEnabled(bool enabled) {
 
 void HeadAnimationTime::resetBlinkTimer() {
     auto& prng = MWBase::Environment::get().getWorld()->getPrng();
-    mBlinkTimer = -(2.0f + static_cast<float>(Misc::Rng::rollDice(6, prng)));
+    mBlinkTimer = -(2.0f + static_cast<float>(Common::Rng::rollDice(6, prng)));
 }
 
 void HeadAnimationTime::update(float dt) {
@@ -451,7 +451,7 @@ void NpcAnimation::updateNpcBase() {
     if (!headName.empty()) {
         const ESM::BodyPart* bp = store.get<ESM::BodyPart>().search(headName);
         if (bp) {
-            mHeadModel = Misc::ResourceHelpers::correctMeshPath(bp->mModel.getNormalized());
+            mHeadModel = Resource::correctMeshPath(bp->mModel.getNormalized());
         } else {
             Log(Debug::Warning) << "Warning: Failed to load body part '" << headName << "'";
         }
@@ -460,7 +460,7 @@ void NpcAnimation::updateNpcBase() {
     if (!hairName.empty()) {
         const ESM::BodyPart* bp = store.get<ESM::BodyPart>().search(hairName);
         if (bp) {
-            mHairModel = Misc::ResourceHelpers::correctMeshPath(bp->mModel.getNormalized());
+            mHairModel = Resource::correctMeshPath(bp->mModel.getNormalized());
         } else {
             Log(Debug::Warning) << "Warning: Failed to load body part '" << hairName << "'";
         }
@@ -484,16 +484,16 @@ void NpcAnimation::updateNpcBase() {
         }
     }
 
-    const std::string defaultSkeleton = Misc::ResourceHelpers::correctActorModelPath(
+    const std::string defaultSkeleton = Resource::correctActorModelPath(
         VFS::Path::toNormalized(getActorSkeleton(is1stPerson, isFemale, isBeast, isWerewolf)), mResourceSystem->getVFS()
     );
 
     std::string smodel = defaultSkeleton;
     bool isCustomModel = false;
     if (!is1stPerson && !isWerewolf && !mNpc->mModel.empty()) {
-        const VFS::Path::Normalized model = Misc::ResourceHelpers::correctMeshPath(mNpc->mModel.getNormalized());
+        const VFS::Path::Normalized model = Resource::correctMeshPath(mNpc->mModel.getNormalized());
         isCustomModel = !isDefaultActorSkeleton(model);
-        smodel = Misc::ResourceHelpers::correctActorModelPath(model, mResourceSystem->getVFS());
+        smodel = Resource::correctActorModelPath(model, mResourceSystem->getVFS());
     }
 
     setObjectRoot(smodel, true, true, false);
@@ -638,7 +638,7 @@ void NpcAnimation::updateParts() {
             const ESM::Light* light = part.get<ESM::Light>()->mBase;
             addOrReplaceIndividualPart(
                 ESM::PRT_Shield, MWWorld::InventoryStore::Slot_CarriedLeft, 1,
-                Misc::ResourceHelpers::correctMeshPath(light->mModel.getNormalized()), false, nullptr, true
+                Resource::correctMeshPath(light->mModel.getNormalized()), false, nullptr, true
             );
             if (mObjectParts[ESM::PRT_Shield]) {
                 addExtraLight(mObjectParts[ESM::PRT_Shield]->getNode()->asGroup(), SceneUtil::LightCommon(*light));
@@ -659,7 +659,7 @@ void NpcAnimation::updateParts() {
             if (const ESM::BodyPart* bodypart = parts[static_cast<std::size_t>(part)]) {
                 addOrReplaceIndividualPart(
                     static_cast<ESM::PartReferenceType>(part), -1, 1,
-                    Misc::ResourceHelpers::correctMeshPath(bodypart->mModel.getNormalized())
+                    Resource::correctMeshPath(bodypart->mModel.getNormalized())
                 );
             }
         }
@@ -807,16 +807,16 @@ bool NpcAnimation::addOrReplaceIndividualPart(
 
             if (const SceneUtil::TextKeyMap* keys = SceneUtil::findUserData<SceneUtil::TextKeyMap>(*node)) {
                 for (const auto& key : *keys) {
-                    if (Misc::StringUtils::ciEqual(key.second, "talk: start")) {
+                    if (Common::ciEqual(key.second, "talk: start")) {
                         mHeadAnimationTime->setTalkStart(key.first);
                     }
-                    if (Misc::StringUtils::ciEqual(key.second, "talk: stop")) {
+                    if (Common::ciEqual(key.second, "talk: stop")) {
                         mHeadAnimationTime->setTalkStop(key.first);
                     }
-                    if (Misc::StringUtils::ciEqual(key.second, "blink: start")) {
+                    if (Common::ciEqual(key.second, "blink: start")) {
                         mHeadAnimationTime->setBlinkStart(key.first);
                     }
-                    if (Misc::StringUtils::ciEqual(key.second, "blink: stop")) {
+                    if (Common::ciEqual(key.second, "blink: stop")) {
                         mHeadAnimationTime->setBlinkStop(key.first);
                     }
                 }
@@ -888,7 +888,7 @@ void NpcAnimation::addPartGroup(
         if (bodypart) {
             addOrReplaceIndividualPart(
                 static_cast<ESM::PartReferenceType>(part.mPart), group, priority,
-                Misc::ResourceHelpers::correctMeshPath(bodypart->mModel.getNormalized()), enchantedGlow, glowColor
+                Resource::correctMeshPath(bodypart->mModel.getNormalized()), enchantedGlow, glowColor
             );
         } else {
             reserveIndividualPart(static_cast<ESM::PartReferenceType>(part.mPart), group, priority);

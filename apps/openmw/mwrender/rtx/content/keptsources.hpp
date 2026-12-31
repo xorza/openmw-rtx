@@ -5,7 +5,7 @@
 #include <optional>
 #include <string_view>
 
-#include <components/rtx/preprocess/passkit/stampedrecords.hpp>
+#include <components/contentstore/stampedrecords.hpp>
 #include <components/rtx/preprocess/sourceindex.hpp>
 
 namespace ContentStore {
@@ -13,10 +13,10 @@ class Store;
 }
 
 namespace MWRender {
-/// **The source index and its writes, for as long as its store stands** (`Rtx::SourceIndex`, `Rtx::RecordWrites`):
-/// made once, where each image manager handed over brings header sources of its own (`HeaderSources`), so the
-/// index is read once a session and what one manager's loaders filed the next one finds, with no file read back
-/// that the store's thread may not have written yet. Asked from every loader's thread at once.
+/// **The source index and its writes, for as long as its store stands** (`Rtx::SourceIndex`,
+/// `ContentStore::RecordWrites`): made once, where each image manager handed over brings header sources of its own
+/// (`HeaderSources`), so the index is read once a session and what one manager's loaders filed the next one finds, with
+/// no file read back that the store's thread may not have written yet. Asked from every loader's thread at once.
 class KeptSources {
 public:
     /// The index's file's name beside the store's entries.
@@ -28,7 +28,7 @@ public:
     KeptSources(
         ContentStore::Store& store,
         std::uint32_t day,
-        std::chrono::steady_clock::duration every = Rtx::RecordWrites::sEvery
+        std::chrono::steady_clock::duration every = ContentStore::RecordWrites::sEvery
     );
 
     KeptSources(const KeptSources&) = delete;
@@ -49,7 +49,7 @@ public:
 
 private:
     Rtx::SourceIndex mIndex;
-    Rtx::RecordWrites mWrites;
+    ContentStore::RecordWrites mWrites;
 
     const std::uint32_t mDay;
 };

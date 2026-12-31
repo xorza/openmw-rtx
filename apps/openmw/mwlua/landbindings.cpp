@@ -14,11 +14,11 @@
 #include <apps/openmw/mwworld/cellstore.hpp>
 #include <apps/openmw/mwworld/esmstore.hpp>
 #include <apps/openmw/mwworld/worldmodel.hpp>
+#include <components/convert/convert.hpp>
 #include <components/esm/refid.hpp>
 #include <components/esm/util.hpp>
 #include <components/esmterrain/storage.hpp>
 #include <components/lua/luastate.hpp>
-#include <components/misc/convert.hpp>
 
 #include "context.hpp"
 #include "object.hpp"
@@ -83,11 +83,11 @@ sol::table initCoreLandBindings(const Context& context) {
 
     landApi["getHeightAt"] = [](const glm::vec3& pos, const sol::object& cellOrId) {
         ESM::RefId worldspace = worldspaceAt(cellOrId);
-        return MWBase::Environment::get().getWorld()->getTerrainHeightAt(Misc::Convert::toOsg(pos), worldspace);
+        return MWBase::Environment::get().getWorld()->getTerrainHeightAt(Convert::toOsg(pos), worldspace);
     };
 
     landApi["getTextureAt"] = [lua = lua](const glm::vec3& posIn, const sol::object& cellOrId) {
-        const osg::Vec3f pos = Misc::Convert::toOsg(posIn);
+        const osg::Vec3f pos = Convert::toOsg(posIn);
         sol::variadic_results values;
         const MWWorld::ESMStore& store = *MWBase::Environment::get().getESMStore();
         const MWWorld::Store<ESM::Land>& landStore = store.get<ESM::Land>();

@@ -4,8 +4,10 @@
 #include <cstddef>
 #include <cstdint>
 
+#include <glm/geometric.hpp>
+
 #include <components/crashcatcher/crash.hpp>
-#include <components/misc/worldposition.hpp>
+#include <components/measures/worldposition.hpp>
 
 namespace RtxTool {
 namespace {
@@ -54,17 +56,17 @@ double lengthOver(const Speed& speed, const double from, const double to) {
 
 /// The eye beyond `edge` as seen from `inner`, mirrored: what a curve that ends at `edge`
 /// takes its tangent from, so the tangent there is the chord.
-Misc::WorldPosition mirrored(const Misc::WorldPosition& edge, const Misc::WorldPosition& inner) {
+Measures::WorldPosition mirrored(const Measures::WorldPosition& edge, const Measures::WorldPosition& inner) {
     return edge + (edge - inner);
 }
 } // namespace
 
-Misc::WorldPosition CameraPath::Segment::pointAt(const double u) const {
+Measures::WorldPosition CameraPath::Segment::pointAt(const double u) const {
     return mFrom + (mPowers[0] + (mPowers[1] + mPowers[2] * u) * u) * u;
 }
 
 double CameraPath::Segment::speedAt(const double u) const {
-    return (mPowers[0] + (mPowers[1] * 2.0 + mPowers[2] * (3.0 * u)) * u).length();
+    return glm::length(mPowers[0] + (mPowers[1] * 2.0 + mPowers[2] * (3.0 * u)) * u);
 }
 
 double CameraPath::Segment::lengthTo(const double to) const {
@@ -88,30 +90,30 @@ CameraPath::CameraPath(const std::span<const PathPoint> points) {
     mSegments.resize(count - 1);
     for (std::size_t at = 0; at + 1 < count; ++at) {
         Segment& segment = mSegments[at];
-        const Misc::WorldPosition p1 = eye(at);
-        const Misc::WorldPosition p2 = eye(at + 1);
+        const Measures::WorldPosition p1 = eye(at);
+        const Measures::WorldPosition p2 = eye(at + 1);
         segment.mFrom = p1;
         if (!goes(at)) {
             continue;
         }
 
-        const Misc::WorldPosition p0 = restsAt(at) ? mirrored(p1, p2) : eye(at - 1);
-        const Misc::WorldPosition p3 = restsAt(at + 1) ? mirrored(p2, p1) : eye(at + 2);
+        const Measures::WorldPosition p0 = restsAt(at) ? mirrored(p1, p2) : eye(at - 1);
+        const Measures::WorldPosition p3 = restsAt(at + 1) ? mirrored(p2, p1) : eye(at + 2);
 
         // Centripetal knot intervals, and the tangents Barry and Goldman's pyramid gives at the
         // two inner knots, times the segment's own interval so they are per unit of `u`.
-        const double d01 = std::sqrt((p1 - p0).length());
-        const double d12 = std::sqrt((p2 - p1).length());
-        const double d23 = std::sqrt((p3 - p2).length());
-        const osg::Vec3d m1 = ((p1 - p0) / d01 - (p2 - p0) / (d01 + d12) + (p2 - p1) / d12) * d12;
-        const osg::Vec3d m2 = ((p2 - p1) / d12 - (p3 - p1) / (d12 + d23) + (p3 - p2) / d23) * d12;
+        const double d01 = std::sqrt(glm::length(p1 - p0));
+        const double d12 = std::sqrt(glm::length(p2 - p1));
+        const double d23 = std::sqrt(glm::length(p3 - p2));
+        const glm::dvec3 m1 = ((p1 - p0) / d01 - (p2 - p0) / (d01 + d12) + (p2 - p1) / d12) * d12;
+        const glm::dvec3 m2 = ((p2 - p1) / d12 - (p3 - p1) / (d12 + d23) + (p3 - p2) / d23) * d12;
 
         segment.mPowers = { m1, (p2 - p1) * 3.0 - m1 * 2.0 - m2, (p1 - p2) * 2.0 + m1 + m2 };
         segment.mLength = segment.lengthTo(1.0);
     }
 }
 
-Misc::WorldPosition CameraPath::at(const std::size_t segment, const double along) const {
+Measures::WorldPosition CameraPath::at(const std::size_t segment, const double along) const {
     // A segment's ends are its keys' eyes themselves: the cubic summed at 1 comes to the next eye only to
     // within its rounding, which one compiler lands on the bit and another an ulp off.
     const Segment& piece = mSegments[segment];

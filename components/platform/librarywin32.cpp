@@ -1,6 +1,6 @@
 #include "library.hpp"
 
-#include <components/misc/windows.hpp>
+#include "windows.hpp"
 
 namespace Platform::Library {
 Handle open(const char* name) {

@@ -28,6 +28,8 @@
 #include <apps/openmw/mwworld/esmstore.hpp>
 #include <apps/openmw/mwworld/ptr.hpp>
 #include <apps/openmw/mwworld/timestamp.hpp>
+#include <components/common/math/math.hpp>
+#include <components/convert/convert.hpp>
 #include <components/debug/debuglog.hpp>
 #include <components/esm3/loadcrea.hpp>
 #include <components/esm3/loaddial.hpp>
@@ -40,9 +42,7 @@
 #include <components/esm4/loadsndr.hpp>
 #include <components/esm4/loadsoun.hpp>
 #include <components/fallback/fallback.hpp>
-#include <components/misc/convert.hpp>
-#include <components/misc/math.hpp>
-#include <components/misc/resourcehelpers.hpp>
+#include <components/resource/resourcehelpers.hpp>
 #include <components/sceneutil/textkeymap.hpp>
 #include <components/settings/categories.hpp>
 #include <components/settings/values.hpp>
@@ -75,7 +75,7 @@ constexpr float sAmbientFadeOutDuration = 10.f;
 
 glm::vec3 getHeadPosition(const MWBase::World& world, const MWWorld::ConstPtr& actor) {
     // The translation is the last column of the glm matrix (the last row of the osg one).
-    return glm::vec3(Misc::Convert::toGlm(world.getActorHeadTransform(actor))[3]);
+    return glm::vec3(Convert::toGlm(world.getActorHeadTransform(actor))[3]);
 }
 
 WaterSoundUpdaterSettings makeWaterSoundUpdaterSettings() {
@@ -145,9 +145,7 @@ std::unique_ptr<HeadCache> makeHeadCache(const VFS::Manager& vfs) {
 
 // Match the playback path's resolution.
 VFS::Path::Normalized resolveSoundPath(std::string_view sound, const VFS::Manager& vfs) {
-    return Misc::ResourceHelpers::correctSoundPath(
-        Misc::ResourceHelpers::correctSoundPath(VFS::Path::toNormalized(sound)), vfs
-    );
+    return Resource::correctSoundPath(Resource::correctSoundPath(VFS::Path::toNormalized(sound)), vfs);
 }
 } // namespace
 
@@ -231,7 +229,7 @@ DecoderPtr SoundManager::getStreamDecoder() {
 DecoderPtr SoundManager::loadVoice(VFS::Path::NormalizedView voicefile) {
     try {
         DecoderPtr decoder = getStreamDecoder();
-        decoder->open(Misc::ResourceHelpers::correctSoundPath(voicefile, *decoder->mResourceMgr));
+        decoder->open(Resource::correctSoundPath(voicefile, *decoder->mResourceMgr));
         return decoder;
     } catch (std::exception& e) {
         Log(Debug::Error) << "Failed to load audio from " << voicefile << ": " << e.what();
@@ -489,8 +487,7 @@ bool SoundManager::remove3DSoundAtDistance(PlayMode mode, const MWWorld::ConstPt
         return true;
     }
 
-    const float squaredDist
-        = Misc::distance2(mListenerPos, Misc::Convert::toGlm(ptr.getRefData().getPosition().asVec3()));
+    const float squaredDist = Common::distance2(mListenerPos, Convert::toGlm(ptr.getRefData().getPosition().asVec3()));
     if ((mode & PlayMode::RemoveAtDistance) && squaredDist > sSoundCullDistance * sSoundCullDistance) {
         return true;
     }
@@ -585,8 +582,8 @@ Sound* SoundManager::playSound3D(
     // Only one copy of given sound can be played at time on ptr, so stop previous copy
     stopSound(sfx, ptr);
 
-    const glm::vec3 objpos = Misc::Convert::toGlm(ptr.getRefData().getPosition().asVec3());
-    const float squaredDist = Misc::distance2(mListenerPos, objpos);
+    const glm::vec3 objpos = Convert::toGlm(ptr.getRefData().getPosition().asVec3());
+    const float squaredDist = Common::distance2(mListenerPos, objpos);
 
     bool played = false;
     SoundPtr sound = getSoundRef();
@@ -696,7 +693,7 @@ Sound* SoundManager::playSound3D(
         return nullptr;
     }
 
-    const float squaredDist = Misc::distance2(mListenerPos, initialPos);
+    const float squaredDist = Common::distance2(mListenerPos, initialPos);
 
     SoundPtr sound = getSoundRef();
     sound->init([&] {
@@ -1210,7 +1207,7 @@ void SoundManager::cull3DSound(SoundBase* sound) {
     const float maxDist = sound->getDistanceCull() ? sSoundCullDistance : sound->getMaxDistance();
     const float squaredMaxDist = maxDist * maxDist;
 
-    const float squaredDist = Misc::distance2(mListenerPos, sound->getPosition());
+    const float squaredDist = Common::distance2(mListenerPos, sound->getPosition());
 
     if (squaredDist > squaredMaxDist) {
         // If getDistanceCull() is set, delete the sound after it has faded out
@@ -1274,7 +1271,7 @@ void SoundManager::updateSounds(float duration) {
                 if (!ptr.isEmpty()) {
                     MWBase::World* world = MWBase::Environment::get().getWorld();
                     sound->moveTo(
-                        Misc::Convert::toGlm(ptr.getRefData().getPosition().asVec3()), world->getPhysicsFrameRateDt()
+                        Convert::toGlm(ptr.getRefData().getPosition().asVec3()), world->getPhysicsFrameRateDt()
                     );
                 }
 

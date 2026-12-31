@@ -9,7 +9,7 @@
 #include <components/crashcatcher/crash.hpp>
 #include <components/debug/debuglog.hpp>
 #include <components/files/conversion.hpp>
-#include <components/rtx/common/error.hpp>
+#include <components/rtx/base/error.hpp>
 
 namespace MWRender {
 std::string describeStartFailure(const std::exception& failure, const std::filesystem::path& logFolder) {

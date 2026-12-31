@@ -3,11 +3,11 @@
 #include <algorithm>
 #include <numeric>
 
-#include <components/rtx/common/align.hpp>
-#include <components/rtx/common/error.hpp>
+#include <components/common/bytes/align.hpp>
+#include <components/rtx/base/error.hpp>
 #include <components/rtxvulkan/device/bringup/logicaldevice.hpp>
 
-namespace Rtx {
+namespace RtxVulkan {
 namespace {
 /// What every image of `declared` asks, and the one request covering them all: the layout's
 /// size, the coarsest alignment, and the memory types every image takes.
@@ -33,7 +33,7 @@ Laid layOutOn(const LogicalDevice& device, const std::span<const ArenaImage> dec
     // qualifies — every one is a colour image in optimal tiling — so a device that does is
     // one this was not written for.
     if (laid.mWhole.memoryTypeBits == 0) {
-        throw Unsupported("no memory type takes every image the frame's arena places");
+        throw Rtx::Unsupported("no memory type takes every image the frame's arena places");
     }
 
     laid.mOffsets.resize(declared.size());
@@ -96,7 +96,7 @@ VkDeviceSize ImageArena::layOut(const std::span<const ArenaNeed> needs, const st
         // those that fits would have fitted at the end below it.
         VkDeviceSize best = ~VkDeviceSize{ 0 };
         const auto tryAt = [&](const VkDeviceSize candidate) {
-            const VkDeviceSize offset = alignUp(candidate, need.mAlignment);
+            const VkDeviceSize offset = Common::alignUp(candidate, need.mAlignment);
             if (offset >= best) {
                 return;
             }
@@ -122,4 +122,4 @@ VkDeviceSize ImageArena::layOut(const std::span<const ArenaNeed> needs, const st
 
     return covered;
 }
-} // namespace Rtx
+} // namespace RtxVulkan

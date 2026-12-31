@@ -2,7 +2,7 @@
 
 #include <components/rtxvulkan/frametracer.hpp>
 
-namespace Rtx {
+namespace RtxVulkan {
 namespace {
 /// **A chain made again loses the past as an extent that moved does**: its histories and its air's volume
 /// start empty, at whatever extents. Under an upscaler that filters the light, Native against Off makes the
@@ -17,4 +17,4 @@ TEST(RtxFrameTracerTest, aChainMadeAgainLosesThePastAsAnExtentThatMovedDoes) {
     EXPECT_FALSE((Moves{ .mUpscaler = true, .mArena = true }).losesPast());
 }
 } // namespace
-} // namespace Rtx
+} // namespace RtxVulkan

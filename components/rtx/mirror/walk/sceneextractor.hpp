@@ -10,15 +10,17 @@
 #include <span>
 #include <vector>
 
+#include <glm/mat4x4.hpp>
+#include <glm/vec3.hpp>
 #include <osg/Matrix>
-#include <osg/Matrixd>
 #include <osg/Node>
-#include <osg/Vec3f>
 #include <osg/ref_ptr>
 
-#include <components/misc/worldposition.hpp>
-#include <components/rtx/containers/runs.hpp>
-#include <components/rtx/containers/steadymap.hpp>
+#include <components/common/containers/runs.hpp>
+#include <components/common/containers/steadymap.hpp>
+#include <components/common/language/stepped.hpp>
+#include <components/measures/worldposition.hpp>
+#include <components/rtx/base/index.hpp>
 #include <components/rtx/frame/camera.hpp>
 #include <components/rtx/mirror/reading/chainkeys.hpp>
 #include <components/rtx/mirror/reading/extractionstats.hpp>
@@ -33,7 +35,6 @@
 #include <components/rtx/preprocess/contentpreprocessor.hpp>
 #include <components/rtx/scene/mesh.hpp>
 #include <components/rtx/scene/scenedesc.hpp>
-#include <components/rtx/threads/stepped.hpp>
 
 #include "emitterresolver.hpp"
 #include "frozenroots.hpp"
@@ -198,7 +199,7 @@ public:
     /// @param told what the walk is told of its frame (`WalkTold`), read at this call and kept past it by nothing.
     ExtractionStats extract(
         const osg::Node& node,
-        const osg::Matrixd& transform,
+        const glm::dmat4& transform,
         std::size_t anchor,
         const WalkTold& told = {}
     );
@@ -221,7 +222,7 @@ public:
     ///        by structure.
     ExtractionStats extractPrecipitation(
         const osg::Node* fall,
-        const Misc::WorldPosition& eye,
+        const Measures::WorldPosition& eye,
         std::size_t anchor,
         const WalkTold& told = {}
     );
@@ -342,7 +343,7 @@ private:
     /// @param glowRadius how wide the glowing part of the light's model stands in the world, where it says.
     void addLight(
         const SceneUtil::LightSource& source,
-        const osg::Matrixd& place,
+        const glm::dmat4& place,
         double simulationTime,
         WalkGlows& glows,
         InstanceClass owner,
@@ -377,7 +378,7 @@ private:
         const osg::Drawable& drawable,
         std::size_t who,
         std::span<const Shading> shading,
-        const osg::Matrixd& place,
+        const glm::dmat4& place,
         InstanceClass what,
         WalkGlows& glows,
         bool jumped,
@@ -415,7 +416,7 @@ private:
     /// What every walk begins with, inside its guard: the scene marked, and the graph descended.
     void openWalk(
         const osg::Node& node,
-        const osg::Matrixd& transform,
+        const glm::dmat4& transform,
         std::size_t anchor,
         const WalkTold& told,
         Walks walks
@@ -428,7 +429,7 @@ private:
     /// The walks that stand nothing beside the graph, whole.
     ExtractionStats walk(
         const osg::Node& node,
-        const osg::Matrixd& transform,
+        const glm::dmat4& transform,
         std::size_t anchor,
         const WalkTold& told,
         Placed placed

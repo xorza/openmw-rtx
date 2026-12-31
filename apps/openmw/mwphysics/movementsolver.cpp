@@ -10,8 +10,8 @@
 
 #include <apps/openmw/mwbase/environment.hpp>
 #include <apps/openmw/mwworld/esmstore.hpp>
+#include <components/convert/convert.hpp>
 #include <components/esm3/loadgmst.hpp>
-#include <components/misc/convert.hpp>
 
 #include "actor.hpp"
 #include "collisiontype.hpp"
@@ -34,7 +34,7 @@ bool isActor(const btCollisionObject* obj) {
 class ContactCollectionCallback : public btCollisionWorld::ContactResultCallback {
 public:
     explicit ContactCollectionCallback(const btCollisionObject& me, const osg::Vec3f& velocity)
-        : mVelocity(Misc::Convert::toBullet(velocity)) {
+        : mVelocity(Convert::toBullet(velocity)) {
         assert(isActor(&me));
         m_collisionFilterGroup = me.getBroadphaseHandle()->m_collisionFilterGroup;
         m_collisionFilterMask
@@ -82,15 +82,16 @@ protected:
 };
 } // namespace
 
-Misc::WorldPosition MovementSolver::traceDown(
+Measures::WorldPosition MovementSolver::traceDown(
     const MWWorld::Ptr& ptr,
-    const Misc::WorldPosition& position,
+    const Measures::WorldPosition& position,
     Actor* actor,
     btCollisionWorld* collisionWorld,
     float maxHeight
 ) {
-    const osg::Vec3d offset = actor->getCollisionObjectPosition() - ptr.getRefData().getWorldPosition().fromOrigin();
-    const osg::Vec3d start = position.fromOrigin() + offset;
+    const osg::Vec3d offset
+        = actor->getCollisionObjectPosition() - Convert::toOsg(ptr.getRefData().getWorldPosition().fromOrigin());
+    const osg::Vec3d start = Convert::toOsg(position.fromOrigin()) + offset;
 
     ActorTracer tracer;
     tracer.findGround(actor, start, start - osg::Vec3d(0, 0, maxHeight), collisionWorld);
@@ -104,7 +105,7 @@ Misc::WorldPosition MovementSolver::traceDown(
     // Check if we actually found a valid spawn point (use an infinitely thin ray this time).
     // Required for some broken door destinations in Morrowind.esm, where the spawn point
     // intersects with other geometry if the actor's base is taken into account
-    btVector3 from = Misc::Convert::toBullet(position.fromOrigin());
+    btVector3 from = Convert::toBullet(Convert::toOsg(position.fromOrigin()));
     btVector3 to = from - btVector3(0, 0, maxHeight);
 
     btCollisionWorld::ClosestRayResultCallback resultCallback1(from, to);
@@ -114,17 +115,17 @@ Misc::WorldPosition MovementSolver::traceDown(
     collisionWorld->rayTest(from, to, resultCallback1);
 
     if (resultCallback1.hasHit()
-        && ((Misc::Convert::toOsg(resultCallback1.m_hitPointWorld) - tracer.mEndPos + offset).length2() > 35 * 35
+        && ((Convert::toOsg(resultCallback1.m_hitPointWorld) - tracer.mEndPos + offset).length2() > 35 * 35
             || !isWalkableSlope(tracer.mPlaneNormal))) {
         actor->setOnSlope(!isWalkableSlope(resultCallback1.m_hitNormalWorld));
-        return Misc::WorldPosition(
-            Misc::Convert::toOsg(resultCallback1.m_hitPointWorld) + osg::Vec3d(0.0, 0.0, sGroundOffset)
+        return Measures::WorldPosition(
+            Convert::toGlm(Convert::toOsg(resultCallback1.m_hitPointWorld) + osg::Vec3d(0.0, 0.0, sGroundOffset))
         );
     }
 
     actor->setOnSlope(!isWalkableSlope(tracer.mPlaneNormal));
 
-    return Misc::WorldPosition(tracer.mEndPos - offset + osg::Vec3d(0.0, 0.0, sGroundOffset));
+    return Measures::WorldPosition(Convert::toGlm(tracer.mEndPos - offset + osg::Vec3d(0.0, 0.0, sGroundOffset)));
 }
 
 void MovementSolver::move(
@@ -432,8 +433,8 @@ void MovementSolver::move(
 }
 
 void MovementSolver::move(ProjectileFrameData& projectile, float time, const btCollisionWorld* collisionWorld) {
-    btVector3 btFrom = Misc::Convert::toBullet(projectile.mPosition);
-    btVector3 btTo = Misc::Convert::toBullet(projectile.mPosition + projectile.mMovement * time);
+    btVector3 btFrom = Convert::toBullet(projectile.mPosition);
+    btVector3 btTo = Convert::toBullet(projectile.mPosition + projectile.mMovement * time);
 
     if (btFrom == btTo) {
         return;
@@ -471,8 +472,7 @@ void MovementSolver::move(ProjectileFrameData& projectile, float time, const btC
         projectile.mProjectile->hit(hitObject, resultCallback.m_hitPointWorld, resultCallback.m_hitNormalWorld);
     }
 
-    projectile.mPosition
-        = Misc::Convert::toOsg(projectile.mProjectile->isActive() ? btTo : resultCallback.m_hitPointWorld);
+    projectile.mPosition = Convert::toOsg(projectile.mProjectile->isActive() ? btTo : resultCallback.m_hitPointWorld);
 }
 
 namespace {
@@ -525,8 +525,8 @@ void MovementSolver::unstuck(ActorFrameData& actor, const btCollisionWorld* coll
     btTransform newTransform = oldTransform;
 
     auto gatherContacts = [&](btVector3 newOffset) -> ContactCollectionCallback {
-        goodPosition = refPosition + Misc::Convert::toOsg(addMarginToDelta(newOffset));
-        newTransform.setOrigin(Misc::Convert::toBullet(goodPosition));
+        goodPosition = refPosition + Convert::toOsg(addMarginToDelta(newOffset));
+        newTransform.setOrigin(Convert::toBullet(goodPosition));
         actor.mCollisionObject->setWorldTransform(newTransform);
 
         ContactCollectionCallback callback(*actor.mCollisionObject, velocity);

@@ -1,6 +1,7 @@
 #pragma once
 
-#include "alpharange.hpp"
+#include <components/pixels/alpharange.hpp>
+
 #include "specularlayout.hpp"
 #include "texels.hpp"
 
@@ -22,7 +23,7 @@ struct ImageFacts {
 
     /// The lowest and the highest alpha it holds, as a normal map whose alpha is a height is asked: the heights
     /// its relief spans. The whole byte range for an image no reader here decodes, which bounds whatever it holds.
-    AlphaRange mAlphaRange;
+    Pixels::AlphaRange mAlphaRange;
 
     /// What its channels mean as a `_spec` map. Metal-roughness for an image no reader here decodes, which reads
     /// it as the data it would be.

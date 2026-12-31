@@ -24,6 +24,7 @@
 #include <cstdint>
 #include <optional>
 
+#include <glm/vec3.hpp>
 #include <osg/Group>
 #include <osg/Vec3f>
 #include <osg/ref_ptr>
@@ -76,12 +77,12 @@ std::uint32_t colourOfHeat(const float heat) {
 }
 
 /// Whether `place` is on the line through `a` and `b`, as seen from above.
-bool isOnLine(const osg::Vec3f& place, const osg::Vec3f& a, const osg::Vec3f& b) {
+bool isOnLine(const glm::vec3& place, const glm::vec3& a, const glm::vec3& b) {
     constexpr float slack = 0.01f;
-    const osg::Vec3f line = b - a;
-    const osg::Vec3f way = place - a;
-    const float across = line.x() * way.z() - line.z() * way.x();
-    return across * across < slack * slack * (line.x() * line.x() + line.z() * line.z());
+    const glm::vec3 line = b - a;
+    const glm::vec3 way = place - a;
+    const float across = line.x * way.z - line.z * way.x;
+    return across * across < slack * slack * (line.x * line.x + line.z * line.z);
 }
 
 bool isLinked(const GraphTile& tile, const GraphPolygon& polygon, const std::size_t edge) {
@@ -130,12 +131,12 @@ void drawEdges(DebugDraw& draw, const GraphTile& tile) {
         const GraphPolygon& polygon = tile.getPolygons()[i];
         for (std::size_t edge = 0; edge < polygon.mCorners; ++edge) {
             const std::uint32_t colour = colourOfEdge(tile, polygon, edge);
-            const osg::Vec3f& a = tile.getCorner(polygon, edge);
-            const osg::Vec3f& b = tile.getCorner(polygon, (edge + 1) % polygon.mCorners);
+            const glm::vec3& a = tile.getCorner(polygon, edge);
+            const glm::vec3& b = tile.getCorner(polygon, (edge + 1) % polygon.mCorners);
             for (const GraphTriangle& triangle : tile.getTriangles(i)) {
                 for (std::size_t j = 0; j < 3; ++j) {
-                    const osg::Vec3f& from = tile.getCorner(i, triangle, j);
-                    const osg::Vec3f& to = tile.getCorner(i, triangle, (j + 1) % 3);
+                    const glm::vec3& from = tile.getCorner(i, triangle, j);
+                    const glm::vec3& to = tile.getCorner(i, triangle, (j + 1) % 3);
                     if (triangle.isOutline(j) && isOnLine(from, a, b) && isOnLine(to, a, b)) {
                         draw.addLine(from, to, colour);
                     }
@@ -153,14 +154,14 @@ void drawConnections(DebugDraw& draw, const GraphTile& tile) {
         const GraphConnection& connection = tile.getConnections()[i];
         const GraphPolygon& polygon = tile.getPolygons()[countGround(tile) + i];
         const std::uint32_t colour = Colours::withAlpha(colourOfArea(connection.mArea), 220);
-        const osg::Vec3f ends[]{ connection.mStart, connection.mEnd };
+        const glm::vec3 ends[]{ connection.mStart, connection.mEnd };
         for (std::size_t end = 0; end < 2; ++end) {
             draw.addLine(tile.getCorner(polygon, end), ends[end], colour);
             draw.addCircle(
-                ends[end] + osg::Vec3f(0, 0.1f, 0), tile.getRadius(),
+                ends[end] + glm::vec3(0, 0.1f, 0), tile.getRadius(),
                 isLinked(tile, polygon, end) ? colour : Colours::withAlpha(Colours::pack(220, 32, 16), 196)
             );
-            draw.addLine(ends[end], ends[end] + osg::Vec3f(0, 0.2f, 0), Colours::withAlpha(sEdge, 196));
+            draw.addLine(ends[end], ends[end] + glm::vec3(0, 0.2f, 0), Colours::withAlpha(sEdge, 196));
         }
         draw.addArc(connection.mStart, connection.mEnd, 0.25f, 0.6f, colour);
     }
@@ -169,7 +170,7 @@ void drawConnections(DebugDraw& draw, const GraphTile& tile) {
 
 void drawVertices(DebugDraw& draw, const GraphTile& tile) {
     draw.begin(osg::PrimitiveSet::POINTS);
-    for (const osg::Vec3f& vertex : tile.getVertices()) {
+    for (const glm::vec3& vertex : tile.getVertices()) {
         draw.addVertex(vertex, Colours::withAlpha(Colours::pack(0, 0, 0), 196));
     }
     draw.end();

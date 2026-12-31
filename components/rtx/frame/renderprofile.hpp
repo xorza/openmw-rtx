@@ -3,12 +3,13 @@
 #include <cstdint>
 #include <optional>
 
-#include <components/rtx/options/frameextents.hpp>
-#include <components/rtx/options/upscale.hpp>
+#include <components/rtx/base/frameextents.hpp>
+#include <components/upscaling/upscaling.hpp>
 
 #include "exposurerule.hpp"
 #include "reconstruction.hpp"
 #include "surfaceview.hpp"
+#include "upscaledframe.hpp"
 
 namespace Rtx {
 /// How wide the radiance the trace writes is stored: `direct`, `indirect`, `sunlit`, `specular` and the
@@ -32,12 +33,12 @@ enum class RadianceWidth {
 struct RenderProfile {
     /// What the upscaler is built with, decided once per set of targets: whether one runs, and
     /// at what quality. `Off` wherever `mUpscaler` is, and a menu moves it under an upscaler alone.
-    Upscale mUpscale = Upscale::Off;
+    Upscaling::Upscale mUpscale = Upscaling::Upscale::Off;
 
     /// Which upscaler the renderer is made with, or none, fixed for its life. A harness's profile
     /// that says nothing asks for FSR, so a measured picture does not change with the card it was
     /// measured on; a played session takes its value from `[RTX] upscaler`.
-    UpscalerChoice mUpscaler = UpscalerChoice::Fsr;
+    Upscaling::UpscalerChoice mUpscaler = Upscaling::UpscalerChoice::Fsr;
 
     /// What every frame asks of the reconstruction, before the upscaler has its say —
     /// `Reconstruction::resolve` is the rule. Jitter is off unless something puts the frames

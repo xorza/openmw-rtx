@@ -4,14 +4,14 @@
 
 #include <osg/NodeVisitor>
 
-#include <components/misc/rng.hpp>
+#include <components/common/random/rng.hpp>
 
 #include "lightmanager.hpp"
 
 namespace SceneUtil {
 
 LightController::LightController()
-    : mPhase(0.25f + Misc::Rng::rollClosedProbability() * 0.75f) {}
+    : mPhase(0.25f + Common::Rng::rollClosedProbability() * 0.75f) {}
 
 void LightController::setType(LightController::LightType type) {
     mType = type;
@@ -51,7 +51,7 @@ void LightController::operator()(osg::Node* lightNode, osg::NodeVisitor* nv) {
 
     if (std::abs(mBrightness - mPhase) < speed) {
         if (mType == LT_Flicker || mType == LT_FlickerSlow) {
-            mPhase = 0.25f + Misc::Rng::rollClosedProbability() * 0.75f;
+            mPhase = 0.25f + Common::Rng::rollClosedProbability() * 0.75f;
         } else { // if (mType == LT_Pulse || mType == LT_PulseSlow)
             mPhase = mPhase <= 0.5f ? 1.f : 0.25f;
         }

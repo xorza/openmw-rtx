@@ -18,13 +18,13 @@
 #include <osg/Vec3f>
 #include <osg/ref_ptr>
 
-#include <components/misc/cstringview.hpp>
-#include <components/misc/presentation.hpp>
-#include <components/misc/worldposition.hpp>
-#include <components/rtx/options/upscale.hpp>
+#include <components/common/language/cstringview.hpp>
+#include <components/framing/presentation.hpp>
+#include <components/measures/worldposition.hpp>
 #include <components/sdlutil/graphicslistener.hpp>
 #include <components/sdlutil/vsyncmode.hpp>
 #include <components/settings/categories.hpp>
+#include <components/upscaling/upscaling.hpp>
 #include <components/vfs/pathutil.hpp>
 
 #include "framepacer.hpp"
@@ -60,7 +60,7 @@ namespace Loading {
 class Listener;
 }
 
-namespace Misc {
+namespace MWRender {
 class LoopClock;
 }
 
@@ -96,7 +96,7 @@ struct SceneFrame;
 struct RendererSpec {
     /// The host's clock: what time it is and how long the frame now open stands for, which outlives the renderer.
     /// The ray tracer stamps what it says, which is what makes a stated step a run that repeats.
-    Misc::LoopClock& mClock;
+    MWRender::LoopClock& mClock;
 
     /// `[Video] framerate limit`, in frames a second, or nought for none: the launcher's, not offered while the
     /// game runs.
@@ -178,7 +178,7 @@ public:
     /// Where the frame lands in the window: the frame's size, which is the screen's size to
     /// everything that asks — the GUI, the projection, input, Lua — and the rectangle it is
     /// shown in.
-    const Misc::Presentation& getPresentation() const { return mPresentation; }
+    const Framing::Presentation& getPresentation() const { return mPresentation; }
 
     /// The ground of one worldspace and the distance over it, as this renderer draws them. A
     /// renderer that stands the ground itself hands back a `Terrain::World` that builds nothing,
@@ -454,9 +454,9 @@ public:
     virtual const RenderSupport& support() const = 0;
 
     /// The upscalers the settings window offers under this renderer: the ones its device can
-    /// run (`Rtx::offeredUpscalers`), in the menu's order. Asked of the renderer and not of the
+    /// run (`Upscaling::offeredUpscalers`), in the menu's order. Asked of the renderer and not of the
     /// system's adapters, which name a card this renderer may not draw on.
-    virtual std::span<const Rtx::UpscalerChoice> getUpscalers() const = 0;
+    virtual std::span<const Upscaling::UpscalerChoice> getUpscalers() const = 0;
 
     /// Whether `[RTX] hdr` shows anything now, which the settings window greys its box by: this renderer
     /// presents HDR, and the display the window stands on has it on. The answer follows the window and the
@@ -517,7 +517,7 @@ protected:
     Resource::ResourceSystem& getResources() const;
 
     /// The spec's clock (`RendererSpec::mClock`).
-    const Misc::LoopClock& getLoopClock() const { return mPacer.getClock(); }
+    const MWRender::LoopClock& getLoopClock() const { return mPacer.getClock(); }
 
     /// How long the last `awaitFrame` held the game in the limiter.
     std::chrono::steady_clock::duration getLastHold() const { return mPacer.getLastHold(); }
@@ -539,7 +539,7 @@ protected:
 
     /// The frames this renderer draws, which `presentIn` holds every frame inside: said before
     /// the first `presentIn`, for a renderer that cannot draw every frame a setting can ask.
-    void boundFrame(const Misc::FrameBounds& bounds) { mFrameBounds = bounds; }
+    void boundFrame(const Framing::FrameBounds& bounds) { mFrameBounds = bounds; }
 
     /// `isWorldShown` or `isWorldToggled` has changed; put both where this renderer reads
     /// them from.
@@ -574,8 +574,8 @@ private:
     osg::ref_ptr<osg::Stats> mStats;
     osg::ref_ptr<osg::Group> mTraversalRoot;
     std::uint32_t mViewMask = ~0u;
-    Misc::Presentation mPresentation;
-    Misc::FrameBounds mFrameBounds;
+    Framing::Presentation mPresentation;
+    Framing::FrameBounds mFrameBounds;
 
     /// Whether a frame asked outside `mFrameBounds` was said in the log, which is said once.
     bool mToldBounded = false;
@@ -594,7 +594,7 @@ private:
 
 /// The game window's title, which the ray tracer's frame timer writes its figures after: the fork's name, apart
 /// from an upstream OpenMW's, as the C string a window takes.
-inline constexpr Misc::CStringView sWindowTitle = "OpenMW RTX";
+inline constexpr CStringView sWindowTitle = "OpenMW RTX";
 
 /// The window a renderer draws into, as the video settings ask for it: hidden, on the display
 /// `[Video] screen` names and in its window mode, or null with SDL's error to read. Windowed, it

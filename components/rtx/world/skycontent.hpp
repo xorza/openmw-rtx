@@ -6,9 +6,10 @@
 #include <string_view>
 #include <vector>
 
-#include <osg/Vec3f>
+#include <glm/vec3.hpp>
 
-#include <components/rtx/common/index.hpp>
+#include <components/common/containers/rowindex.hpp>
+#include <components/rtx/base/index.hpp>
 #include <components/rtx/shaders/sky.h>
 
 #include "atmosphere.hpp"
@@ -70,11 +71,11 @@ struct SkyContent {
 /// comes from here.
 struct DeckLight {
     /// What a cloud in full sunlight shows: everything reaching the top of the layer.
-    osg::Vec3f mLit;
+    glm::vec3 mLit;
 
     /// What a cloud in its own shadow shows: the sky alone, which is the light a deck cannot
     /// keep off its own base.
-    osg::Vec3f mShadowed;
+    glm::vec3 mShadowed;
 };
 
 /// The deck and the star field a world with no sky has: nothing to draw, which the shader reads off
@@ -92,7 +93,7 @@ Shaders::SkyPatch noPatch();
 /// @param skyMean what the sky over the deck delivers, as a radiance — `SkyBudget::mMean`.
 /// @param moons both of them, whether or not either is up: a moon that is down delivers nothing
 ///        and needs no test of its own.
-DeckLight deckLight(const Sun& sun, const osg::Vec3f& skyMean, std::span<const MoonPlacement, 2> moons);
+DeckLight deckLight(const Sun& sun, const glm::vec3& skyMean, std::span<const MoonPlacement, 2> moons);
 
 /// Which sheet the deck over the eye wears, which one is arriving, and how the two stand: the
 /// sheets the weather names, `SkyContent::sheetNamed`.
@@ -105,8 +106,8 @@ struct CloudCrossing {
 
     /// Where each weather drives what it carries, which turns its sheet (the engine turns each of its
     /// two cloud meshes by its own weather's storm); a direction nobody stated reads as due north.
-    osg::Vec3f mDirection = osg::Vec3f(0.0f, 1.0f, 0.0f);
-    osg::Vec3f mNextDirection = osg::Vec3f(0.0f, 1.0f, 0.0f);
+    glm::vec3 mDirection = glm::vec3(0.0f, 1.0f, 0.0f);
+    glm::vec3 mNextDirection = glm::vec3(0.0f, 1.0f, 0.0f);
 
     /// How far the deck has scrolled, `Sky::SkyClock::mCloudScroll`, which both sheets share:
     /// the engine sets one texture matrix on both of its cloud updaters.

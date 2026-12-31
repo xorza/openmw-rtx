@@ -4,7 +4,7 @@
 #include <span>
 #include <vector>
 
-#include <osg/BoundingBox>
+#include <components/common/math/aabb.hpp>
 
 namespace Rtx {
 InstanceCounts PlacementTable::shareOf(const PlacementRow& row) {
@@ -198,15 +198,15 @@ void PlacementTable::describePresences(
         const MeshInstance& placed = row.mInstance;
         const InstanceCounts share = shareOf(row);
 
-        const osg::BoundingBoxf box = placed.placedBox(meshes[placed.mMesh].mBounds, origin);
-        if (!box.valid()) {
+        const Common::Aabb<float> box = placed.placedBox(meshes[placed.mMesh].mBounds, origin);
+        if (box.isEmpty()) {
             continue;
         }
 
         into.push_back(
             Shaders::GpuPresence{
                 .mCentre = box.center(),
-                .mRadius = box.radius(),
+                .mRadius = 0.5f * glm::length(box.size()),
                 .mKinds = (share.mAdditive > 0 ? Shaders::PRESENCE_ADDITIVE : 0u)
                     | (share.mMedium > 0 ? Shaders::PRESENCE_MEDIUM : 0u)
                     | (share.mFirstPerson > 0 ? Shaders::PRESENCE_EVERYWHERE : 0u),

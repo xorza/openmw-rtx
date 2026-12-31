@@ -7,7 +7,7 @@
 #include <osg/Node>
 #include <osg/ref_ptr>
 
-#include <components/misc/result.hpp>
+#include <components/common/language/result.hpp>
 #include <components/resource/scenemanager.hpp>
 #include <components/rtx/image/imagedescription.hpp>
 #include <components/vfs/pathutil.hpp>

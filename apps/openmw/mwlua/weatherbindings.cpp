@@ -14,12 +14,12 @@
 #include <apps/openmw/mwworld/esmstore.hpp>
 #include <apps/openmw/mwworld/scene.hpp>
 #include <apps/openmw/mwworld/weather.hpp>
+#include <components/convert/convert.hpp>
 #include <components/esm3/loadregn.hpp>
+#include <components/lua/color.hpp>
+#include <components/lua/finitevalues.hpp>
 #include <components/lua/util.hpp>
-#include <components/misc/color.hpp>
-#include <components/misc/convert.hpp>
-#include <components/misc/finitevalues.hpp>
-#include <components/misc/resourcehelpers.hpp>
+#include <components/resource/resourcehelpers.hpp>
 #include <components/resource/resourcesystem.hpp>
 #include <components/sky/timeofday.hpp>
 
@@ -88,7 +88,7 @@ struct ThunderSoundIds {
 };
 
 bool addPropertyFromTable(const sol::table& rec, std::string_view key, float& property) {
-    auto value = rec[key].get<std::optional<Misc::FiniteFloat>>();
+    auto value = rec[key].get<std::optional<LuaUtil::FiniteFloat>>();
     if (value) {
         property = *value;
         return true;
@@ -97,14 +97,14 @@ bool addPropertyFromTable(const sol::table& rec, std::string_view key, float& pr
 }
 
 void addPropertyFromTable(const sol::table& rec, std::string_view key, osg::Vec3f& property) {
-    auto value = rec[key].get<std::optional<Misc::FiniteVec3f>>();
+    auto value = rec[key].get<std::optional<LuaUtil::FiniteVec3f>>();
     if (value) {
-        property = Misc::Convert::toOsg(*value);
+        property = Convert::toOsg(*value);
     }
 }
 
 bool addPropertyFromTable(const sol::table& rec, std::string_view key, osg::Vec4f& property) {
-    auto value = rec[key].get<std::optional<Misc::Color>>();
+    auto value = rec[key].get<std::optional<LuaUtil::Color>>();
     if (value) {
         property = value->toVec();
         return true;
@@ -205,7 +205,7 @@ struct RecordType<BaseTimeOfDayInterpolator<T>> {
 namespace {
 template <class T>
 void createFloatInterpolator(sol::state_view lua, std::string_view name) {
-    using Misc::FiniteFloat;
+    using LuaUtil::FiniteFloat;
     using RT = Types::RecordType<T>;
 
     auto interT = lua.new_usertype<T>(name);
@@ -230,7 +230,7 @@ void createFloatInterpolator(sol::state_view lua, std::string_view name) {
 
 template <class T>
 void createColorInterpolator(sol::state_view lua, std::string_view name) {
-    using Misc::Color;
+    using LuaUtil::Color;
     using RT = Types::RecordType<T>;
 
     auto interT = lua.new_usertype<T>(name);
@@ -255,8 +255,8 @@ void createColorInterpolator(sol::state_view lua, std::string_view name) {
 
 template <class T>
 void addUserType(sol::state_view& lua, std::string_view name) {
-    using Misc::FiniteFloat;
-    using Misc::FiniteVec3f;
+    using LuaUtil::FiniteFloat;
+    using LuaUtil::FiniteVec3f;
 
     auto vfs = MWBase::Environment::get().getResourceSystem()->getVFS();
 
@@ -281,8 +281,7 @@ void addUserType(sol::state_view& lua, std::string_view name) {
     record["cloudTexture"] = sol::property(
         [](const T& w) -> std::string_view { return RT::asRecord(w).mCloudTexture; },
         [vfs](T& w, std::string_view cloudTexture) {
-            RT::asRecord(w).mCloudTexture
-                = Misc::ResourceHelpers::correctTexturePath(VFS::Path::toNormalized(cloudTexture), *vfs);
+            RT::asRecord(w).mCloudTexture = Resource::correctTexturePath(VFS::Path::toNormalized(cloudTexture), *vfs);
         }
     );
     record["cloudsMaximumPercent"] = sol::property(
@@ -299,9 +298,9 @@ void addUserType(sol::state_view& lua, std::string_view name) {
         [](T& w, bool isStorm) { RT::asRecord(w).mIsStorm = isStorm; }
     );
     record["stormDirection"] = sol::property(
-        [](const T& w) { return Misc::Convert::toGlm(RT::asRecord(w).mStormDirection); },
+        [](const T& w) { return Convert::toGlm(RT::asRecord(w).mStormDirection); },
         [](T& w, const FiniteVec3f& stormDirection) {
-            RT::asRecord(w).mStormDirection = Misc::Convert::toOsg(stormDirection);
+            RT::asRecord(w).mStormDirection = Convert::toOsg(stormDirection);
         }
     );
     record["glareView"] = sol::property(
@@ -360,8 +359,8 @@ void addUserType(sol::state_view& lua, std::string_view name) {
         }
     );
     record["sunDiscSunsetColor"] = sol::property(
-        [](const T& w) { return Misc::Color::fromVec(RT::asRecord(w).mSunDiscSunsetColor); },
-        [](T& w, const Misc::Color& sunDiscSunsetColor) {
+        [](const T& w) { return LuaUtil::Color::fromVec(RT::asRecord(w).mSunDiscSunsetColor); },
+        [](T& w, const LuaUtil::Color& sunDiscSunsetColor) {
             RT::asRecord(w).mSunDiscSunsetColor = sunDiscSunsetColor.toVec();
         }
     );
@@ -409,9 +408,9 @@ void addUserType(sol::state_view& lua, std::string_view name) {
         [](T& w, const FiniteFloat flashDecrement) { RT::asRecord(w).mFlashDecrement = flashDecrement; }
     );
     record["stormParticleRotation"] = sol::property(
-        [](const T& w) { return Misc::Convert::toGlm(RT::asRecord(w).mStormParticleRotation); },
+        [](const T& w) { return Convert::toGlm(RT::asRecord(w).mStormParticleRotation); },
         [](T& w, const FiniteVec3f& stormParticleRotation) {
-            RT::asRecord(w).mStormParticleRotation = Misc::Convert::toOsg(stormParticleRotation);
+            RT::asRecord(w).mStormParticleRotation = Convert::toOsg(stormParticleRotation);
         }
     );
     record["hasRipples"] = sol::property(
@@ -556,7 +555,7 @@ sol::table initCoreWeatherBindings(const Context& context) {
             sunPos.normalize();
 
             // and invert it to get the direction of the sun light
-            return Misc::Convert::toGlm(-sunPos);
+            return Convert::toGlm(-sunPos);
         },
         false
     );
@@ -592,7 +591,7 @@ MWWorld::Weather tableToWeather(const sol::table& rec) {
     addPropertyFromTable(rec, "cloudSpeed", weather.mCloudSpeed);
     if (auto cloudTexture = rec.get<std::optional<std::string_view>>("cloudTexture")) {
         auto vfs = MWBase::Environment::get().getResourceSystem()->getVFS();
-        weather.mCloudTexture = Misc::ResourceHelpers::correctTexturePath(VFS::Path::toNormalized(*cloudTexture), *vfs);
+        weather.mCloudTexture = Resource::correctTexturePath(VFS::Path::toNormalized(*cloudTexture), *vfs);
     }
     addPropertyFromTable(rec, "cloudsMaximumPercent", weather.mCloudsMaximumPercent);
     if (weather.mCloudsMaximumPercent <= 0.f) {
@@ -618,7 +617,7 @@ MWWorld::Weather tableToWeather(const sol::table& rec) {
     addPropertyFromTable(rec, "rainMinHeight", weather.mRainMinHeight);
     addPropertyFromTable(rec, "rainLoopSoundID", weather.mRainLoopSoundID);
     if (rec["sunDiscSunsetColor"] != sol::nil) {
-        weather.mSunDiscSunsetColor = rec.get<Misc::Color>("sunDiscSunsetColor").toVec();
+        weather.mSunDiscSunsetColor = rec.get<LuaUtil::Color>("sunDiscSunsetColor").toVec();
     }
     addPropertyFromTable(rec, "ambientLoopSoundID", weather.mAmbientLoopSoundID);
     if (auto particleEffect = rec.get<std::optional<std::string_view>>("particleEffect")) {

@@ -10,7 +10,7 @@
 
 #include "graveyard.hpp"
 
-namespace Rtx {
+namespace RtxVulkan {
 /// Ends a handle through a graveyard, which knows the device it is made on.
 template <class Handle, auto& Destroy>
 struct Buried {
@@ -48,4 +48,4 @@ struct Buried {
 ///         pointers it fills when the loader is loaded, and are read at the call.
 template <class Handle, auto& Destroy>
 using Owned = Handled<Handle, Buried<Handle, Destroy>>;
-} // namespace Rtx
+} // namespace RtxVulkan

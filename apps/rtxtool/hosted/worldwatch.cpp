@@ -17,9 +17,9 @@
 #include <apps/openmw/mwworld/ptr.hpp>
 #include <apps/openmw/mwworld/scene.hpp>
 #include <apps/rtxtool/model/place.hpp>
-#include <components/misc/constants.hpp>
+#include <components/measures/constants.hpp>
 #include <components/rtx/renderer/framereport.hpp>
-#include <components/rtx/world/weather.hpp>
+#include <components/sky/weather.hpp>
 
 #include "standingnote.hpp"
 
@@ -70,8 +70,8 @@ FindingPlace WorldWatch::read(const std::string_view leg, const std::uint32_t fr
         place.mStood = *stood;
     }
     FindingSky sky;
-    sky.mLeft = Rtx::weatherOfScriptId(world.getCurrentWeatherScriptId()).value_or(Rtx::Weather::Clear);
-    sky.mArriving = Rtx::weatherOfScriptId(world.getNextWeatherScriptId()).value_or(sky.mLeft);
+    sky.mLeft = Sky::weatherOfScriptId(world.getCurrentWeatherScriptId()).value_or(Sky::Weather::Clear);
+    sky.mArriving = Sky::weatherOfScriptId(world.getNextWeatherScriptId()).value_or(sky.mLeft);
     sky.mCrossed = 1.0f - world.getWeatherTransition();
     place.mSky = sky;
     return place;

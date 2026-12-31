@@ -4,7 +4,7 @@
 #include <apps/openmw/mwclass/container.hpp>
 #include <apps/openmw/mwworld/class.hpp>
 #include <apps/openmw/mwworld/worldmodel.hpp>
-#include <components/misc/resourcehelpers.hpp>
+#include <components/resource/resourcehelpers.hpp>
 
 namespace MWLua {
 
@@ -27,7 +27,7 @@ void ObjectLists::clear() {
 ObjectLists::ObjectGroup* ObjectLists::chooseGroup(const MWWorld::Ptr& ptr) {
     // It is important to check `isMarker` first.
     // For example "prisonmarker" has class "Door" despite that it is only an invisible marker.
-    if (Misc::ResourceHelpers::isHiddenMarker(ptr.getCellRef().getRefId())) {
+    if (Resource::isHiddenMarker(ptr.getCellRef().getRefId())) {
         return nullptr;
     }
     const MWWorld::Class& cls = ptr.getClass();

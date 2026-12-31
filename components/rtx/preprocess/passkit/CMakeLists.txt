@@ -1,23 +1,23 @@
 openmw_add_library(
     openmw-rtx-preprocess-passkit
     DEPENDS
+        openmw-common-bytes
+        openmw-common-language
         openmw-components
-        openmw-rtx-options
         openmw-rtx-image
+        openmw-contentstore
+        openmw-vfs
     SOURCES
         contentstats.cpp
         filekeys.cpp
         imagefactcache.cpp
-        stampedrecords.cpp
         texelreads.cpp
     HEADERS
         contentcache.hpp
-        contentcodec.hpp
         contentpass.hpp
         contentstats.hpp
         filekeys.hpp
         headerderived.hpp
         imagefactcache.hpp
-        stampedrecords.hpp
         texelreads.hpp
 )

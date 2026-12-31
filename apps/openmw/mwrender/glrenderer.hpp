@@ -13,10 +13,10 @@
 #include <osg/Vec3f>
 #include <osg/ref_ptr>
 
-#include <components/rtx/options/upscale.hpp>
 #include <components/sdlutil/graphicslistener.hpp>
 #include <components/sdlutil/vsyncmode.hpp>
 #include <components/settings/categories.hpp>
+#include <components/upscaling/upscaling.hpp>
 #include <components/vfs/pathutil.hpp>
 
 #include "ground.hpp"
@@ -122,7 +122,7 @@ public:
 
     void setVSync(SDLUtil::VSyncMode mode) override;
     const RenderSupport& support() const override;
-    std::span<const Rtx::UpscalerChoice> getUpscalers() const override;
+    std::span<const Upscaling::UpscalerChoice> getUpscalers() const override;
     bool offersHdr() const override;
 
     void addCell(const MWWorld::CellStore* cell) override;

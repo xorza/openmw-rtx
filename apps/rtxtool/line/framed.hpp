@@ -8,9 +8,9 @@
 #include <apps/openmw/mwrender/rtx/run/rtxsettings.hpp>
 #include <apps/openmw/mwrender/rtx/run/runsetup.hpp>
 #include <apps/rtxtool/model/benchrun.hpp>
-#include <components/rtx/options/upscale.hpp>
 #include <components/settings/categories.hpp>
 #include <components/settings/settingvalue.hpp>
+#include <components/upscaling/upscaling.hpp>
 
 #include "toolline.hpp"
 
@@ -24,7 +24,7 @@ namespace RtxTool {
 ///
 /// Always, so a hazard that needs two frames in flight shows on the first frame of every run rather than
 /// one run in four: a held queue keeps the device that far behind the host, so every frame is recorded
-/// over a frame still running (`Rtx::StressPass`). Eight is half a frame at the target, so a place is not
+/// over a frame still running (`RtxVulkan::StressPass`). Eight is half a frame at the target, so a place is not
 /// much slower for it.
 inline constexpr double sCheckHoldMs = 8.0;
 
@@ -53,12 +53,12 @@ inline constexpr FrameSize sNavFrame{ .mWidth = 160, .mHeight = 90 };
 /// What every film is made under, and no line chooses another: native, every pixel traced and
 /// the upscaler still reconstructing across frames, because a film is watched and never timed,
 /// and the one picture a person keeps is the best one the renderer draws.
-inline constexpr Rtx::Upscale sFilmUpscale = Rtx::Upscale::Native;
+inline constexpr Upscaling::Upscale sFilmUpscale = Upscaling::Upscale::Native;
 
 /// What a tour is upscaled by where its line names no mode: Balanced, whatever `settings-default.cfg` ships, so a
 /// tour's frame costs what it did when the shipped mode moves; with `sTourFrame`, a small trace that drives the
 /// streaming hardest.
-inline constexpr Rtx::Upscale sTourUpscale = Rtx::Upscale::Balanced;
+inline constexpr Upscaling::Upscale sTourUpscale = Upscaling::Upscale::Balanced;
 
 /// Where a hosted run's frames are presented: what goes into the settings the engine makes its
 /// window from, and nothing the renderer is made with.
@@ -152,7 +152,7 @@ public:
     explicit ShippedDefaults(const std::filesystem::path& file);
 
     /// What the file says of `setting`, the registry's own, read as the game reads its text: a
-    /// number through `Misc::StringUtils::toNumeric`, which refuses one that is not finite, and a
+    /// number through `Common::toNumeric`, which refuses one that is not finite, and a
     /// switch as `true` in any case. Throws naming the setting where the file names none, or the
     /// text is no number. For `float`, `int`, `bool` and `std::string`, the text itself.
     template <class T>

@@ -2,8 +2,8 @@
 
 #include <osg/Vec3f>
 
-#include <components/misc/constants.hpp>
-#include <components/misc/worldposition.hpp>
+#include <components/measures/constants.hpp>
+#include <components/measures/worldposition.hpp>
 
 class btCollisionWorld;
 
@@ -35,9 +35,9 @@ struct WorldFrameData;
 
 class MovementSolver {
 public:
-    static Misc::WorldPosition traceDown(
+    static Measures::WorldPosition traceDown(
         const MWWorld::Ptr& ptr,
-        const Misc::WorldPosition& position,
+        const Measures::WorldPosition& position,
         Actor* actor,
         btCollisionWorld* collisionWorld,
         float maxHeight

@@ -1,6 +1,6 @@
 #pragma once
 
-#include <components/misc/digestwords.hpp>
+#include <components/common/hash/digestwords.hpp>
 
 namespace Rtx {
 struct MeshGeometry;
@@ -11,15 +11,15 @@ struct MeshGeometry;
 struct MeshDigest {
     /// Each stream's run as it stands: what says which stream a difference of layout landed in. The tangents are
     /// the normals' and the coordinates past the first set the first's, each only where the mesh has any.
-    Misc::DigestWords mPositions{};
-    Misc::DigestWords mNormals{};
-    Misc::DigestWords mTexCoords{};
-    Misc::DigestWords mColours{};
-    Misc::DigestWords mIndices{};
+    DigestWords mPositions{};
+    DigestWords mNormals{};
+    DigestWords mTexCoords{};
+    DigestWords mColours{};
+    DigestWords mIndices{};
 
     /// The multiset of its triangles, each turned to start at its least corner, so the winding counts and the
     /// corner it happens to be spelt from does not: its shape, whatever order the content laid it in.
-    Misc::DigestWords mTriangles{};
+    DigestWords mTriangles{};
 };
 
 /// `geometry`'s digests, its indices whole however many meshes share them.

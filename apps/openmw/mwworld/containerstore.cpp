@@ -704,7 +704,7 @@ std::int32_t MWWorld::ContainerStore::remove(
 void MWWorld::ContainerStore::fill(
     const ESM::InventoryList& items,
     const ESM::RefId& owner,
-    Misc::Rng::Generator& prng
+    Common::Rng::Generator& prng
 ) {
     for (const ESM::ContItem& iter : items.mList) {
         addInitialItem(iter.mItem, owner, iter.mCount, &prng);
@@ -732,7 +732,7 @@ void MWWorld::ContainerStore::addInitialItem(
     const ESM::RefId& id,
     const ESM::RefId& owner,
     std::int32_t count,
-    Misc::Rng::Generator* prng,
+    Common::Rng::Generator* prng,
     bool topLevel
 ) {
     if (count == 0) {
@@ -757,7 +757,7 @@ void MWWorld::ContainerStore::addInitialItemImp(
     const MWWorld::Ptr& ptr,
     const ESM::RefId& owner,
     std::int32_t count,
-    Misc::Rng::Generator* prng,
+    Common::Rng::Generator* prng,
     bool topLevel
 ) {
     if (ptr.getType() == ESM::ItemLevList::sRecordId) {
@@ -809,7 +809,7 @@ void MWWorld::ContainerStore::resolve() {
         for (const auto&& ptr : *this) {
             ptr.getCellRef().setCount(0);
         }
-        Misc::Rng::Generator prng{ mSeed };
+        Common::Rng::Generator prng{ mSeed };
         fill(container.get<ESM::Container>()->mBase->mInventory, ESM::RefId(), prng);
         addScripts(*this, container.mCell);
     }
@@ -830,7 +830,7 @@ MWWorld::ResolutionHandle MWWorld::ContainerStore::resolveTemporarily() {
         for (const auto&& ptr : *this) {
             ptr.getCellRef().setCount(0);
         }
-        Misc::Rng::Generator prng{ mSeed };
+        Common::Rng::Generator prng{ mSeed };
         fill(container.get<ESM::Container>()->mBase->mInventory, ESM::RefId(), prng);
         addScripts(*this, container.mCell);
     }

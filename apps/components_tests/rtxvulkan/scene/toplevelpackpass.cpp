@@ -7,7 +7,7 @@
 
 #include <gtest/gtest.h>
 
-#include <osg/Vec2i>
+#include <glm/vec2.hpp>
 #include <vulkan/vulkan_core.h>
 
 #include <apps/components_tests/rtxvulkan/support/device/harness.hpp>
@@ -20,7 +20,7 @@
 #include <components/rtxvulkan/scene/toplevelpackpass.hpp>
 #include <components/rtxvulkan/shaders/shared/toplevelpack.h>
 
-namespace Rtx {
+namespace RtxVulkan {
 namespace {
 struct RtxTopLevelPackPassTest : Testing::DeviceTest {};
 
@@ -50,10 +50,10 @@ TEST_F(RtxTopLevelPackPassTest, theRowsThatPlaceArePackedInSlotOrderAboutTheFram
         return slot == 300 ? std::uint64_t{ 1 } << 40 : std::uint64_t{ slot } + 1;
     };
 
-    const SceneOrigin frame = SceneOrigin::nearest(Misc::WorldPosition(-966934.0, 94475.0, 0.0));
-    ASSERT_EQ(frame.getTile(), osg::Vec2i(-118, 12));
+    const Rtx::SceneOrigin frame = Rtx::SceneOrigin::nearest(Measures::WorldPosition(-966934.0, 94475.0, 0.0));
+    ASSERT_EQ(frame.getTile(), glm::ivec2(-118, 12));
     const auto tilesOff = [](std::uint32_t slot) {
-        return osg::Vec2i(
+        return glm::ivec2(
             slot == 255 ? 1 : static_cast<std::int32_t>(slot % 5) - 2, 3 - static_cast<std::int32_t>(slot % 7)
         );
     };
@@ -82,7 +82,7 @@ TEST_F(RtxTopLevelPackPassTest, theRowsThatPlaceArePackedInSlotOrderAboutTheFram
     std::memset(packed.map(), 0xAB, count * rowBytes);
 
     const TopLevelPackPass pass(device);
-    const auto packAbout = [&](const SceneOrigin& about) {
+    const auto packAbout = [&](const Rtx::SceneOrigin& about) {
         getPool().submitAndWait([&](VkCommandBuffer commands) {
             pass.record(
                 commands,
@@ -103,9 +103,9 @@ TEST_F(RtxTopLevelPackPassTest, theRowsThatPlaceArePackedInSlotOrderAboutTheFram
             VkAccelerationStructureInstanceKHR expected = rows[slot].mInstance;
             expected.transform.matrix[0][3] = slot == 255
                 ? 12288.0f + east
-                : 8192.0f * static_cast<float>(tilesOff(slot).x()) + static_cast<float>(slot) + east;
+                : 8192.0f * static_cast<float>(tilesOff(slot).x) + static_cast<float>(slot) + east;
             expected.transform.matrix[1][3]
-                = 8192.0f * static_cast<float>(tilesOff(slot).y()) + 0.25f * static_cast<float>(slot) + north;
+                = 8192.0f * static_cast<float>(tilesOff(slot).y) + 0.25f * static_cast<float>(slot) + north;
 
             VkAccelerationStructureInstanceKHR row;
             std::memcpy(&row, written + at * rowBytes, sizeof(row));
@@ -127,8 +127,8 @@ TEST_F(RtxTopLevelPackPassTest, theRowsThatPlaceArePackedInSlotOrderAboutTheFram
 
     // 118 tiles west is -966,656 units and 12 north 98,304, where a float steps by a sixteenth and by a
     // 128th and every sum above lands on a step but slot 255's, -954,368.00024 and so -954,368.
-    packAbout(SceneOrigin());
+    packAbout(Rtx::SceneOrigin());
     expectPacked(-966656.0f, 98304.0f, " about the world's own corner");
 }
 } // namespace
-} // namespace Rtx
+} // namespace RtxVulkan

@@ -26,12 +26,12 @@
 #include <snapshot/thread_snapshot.h>
 #include <util/misc/uuid.h>
 
+#include <components/crashcatcher/notes/crashnote.hpp>
 #include <components/debug/debuglog.hpp>
 #include <components/files/conversion.hpp>
 #include <components/platform/userhome.hpp>
 
 #include "crashmonitorlog.hpp"
-#include "crashnote.hpp"
 #include "crashpadmonitorsystem.hpp"
 
 namespace Crash {

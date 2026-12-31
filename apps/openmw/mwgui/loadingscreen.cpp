@@ -25,10 +25,10 @@
 #include <apps/openmw/mwbase/statemanager.hpp>
 #include <apps/openmw/mwbase/windowmanager.hpp>
 #include <apps/openmw/mwrender/renderer.hpp>
+#include <components/common/random/rng.hpp>
+#include <components/common/text/algorithm.hpp>
 #include <components/debug/debuglog.hpp>
-#include <components/misc/pathhelpers.hpp>
-#include <components/misc/rng.hpp>
-#include <components/misc/strings/algorithm.hpp>
+#include <components/files/pathhelpers.hpp>
 #include <components/resource/resourcesystem.hpp>
 #include <components/settings/values.hpp>
 #include <components/vfs/manager.hpp>
@@ -77,7 +77,7 @@ void LoadingScreen::findSplashScreens() {
 
     constexpr VFS::Path::NormalizedView splash("splash/");
     for (const auto& name : mResourceSystem->getVFS()->getRecursiveDirectoryIterator(splash)) {
-        if (isSupportedExtension(Misc::getFileExtension(name))) {
+        if (isSupportedExtension(Files::getFileExtension(name))) {
             mSplashScreens.push_back(name);
         }
     }
@@ -96,7 +96,7 @@ void LoadingScreen::findTextBoxParts(MyGUI::Widget* widget) {
         }
 
         std::vector<std::string_view> names;
-        Misc::StringUtils::split(textBox->getUserString("LoadingParts"), names);
+        Common::split(textBox->getUserString("LoadingParts"), names);
 
         TextBoxParts& textBoxParts = mTextBoxParts.emplace_back(TextBoxParts{ .mTextBox = textBox, .mParts = {} });
         for (std::string_view name : names) {
@@ -287,7 +287,7 @@ void LoadingScreen::loadingOff() {
 
 void LoadingScreen::changeWallpaper() {
     if (!mSplashScreens.empty()) {
-        std::string const& randomSplash = mSplashScreens.at(Misc::Rng::rollDice(mSplashScreens.size()));
+        std::string const& randomSplash = mSplashScreens.at(Common::Rng::rollDice(mSplashScreens.size()));
 
         // TODO: add option (filename pattern?) to use image aspect ratio instead of 4:3
         // we can't do this by default, because the Morrowind splash screens are 1024x1024, but should be displayed

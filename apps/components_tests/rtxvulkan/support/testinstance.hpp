@@ -3,15 +3,15 @@
 #include <memory>
 #include <string>
 
-#include <components/misc/result.hpp>
+#include <components/common/language/result.hpp>
 #include <components/rtx/renderer/renderer.hpp>
 #include <components/rtx/renderer/rendereroptions.hpp>
 
-namespace Rtx {
+namespace RtxVulkan {
 class Instance;
 }
 
-namespace Rtx::Testing {
+namespace RtxVulkan::Testing {
 /// An instance with `options`, or why this machine cannot build one.
 ///
 /// The two ways a machine legitimately has nothing to trace with: no loader, or a loader with no driver behind it,
@@ -23,5 +23,5 @@ namespace Rtx::Testing {
 /// that *does* exist qualifies is a different question, which `PhysicalDevice::select` throws. **The instance the
 /// question was asked with** is returned, not a probe made and dropped before it: a driver's start is a tenth of a
 /// second, which every death test's child paid twice.
-Result<std::unique_ptr<Instance>, std::string> makeInstance(const ValidationOptions& options);
-} // namespace Rtx::Testing
+Result<std::unique_ptr<Instance>, std::string> makeInstance(const Rtx::ValidationOptions& options);
+} // namespace RtxVulkan::Testing

@@ -11,7 +11,7 @@
 #include <components/rtxvulkan/device/memory/imageuse.hpp>
 #include <components/rtxvulkan/pipeline/dispatch.hpp>
 
-namespace Rtx {
+namespace RtxVulkan {
 const std::array<VkDescriptorSetLayoutBinding, Shaders::BLOCK_ENCODE_BINDINGS> sBlockEncodeBindings{
     VkDescriptorSetLayoutBinding{ Shaders::BLOCK_ENCODE_BIND_SOURCE, VK_DESCRIPTOR_TYPE_STORAGE_IMAGE,
         Shaders::BLOCK_ENCODE_MOST_LEVELS, VK_SHADER_STAGE_COMPUTE_BIT, nullptr },
@@ -53,4 +53,4 @@ void copyBlocks(const VkCommandBuffer commands, const Buffer& blocks, const Imag
 
     target.transition(commands, Use::sCopyWrite, Use::sTextureSample);
 }
-} // namespace Rtx
+} // namespace RtxVulkan

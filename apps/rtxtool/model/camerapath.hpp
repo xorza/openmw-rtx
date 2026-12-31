@@ -5,13 +5,13 @@
 #include <span>
 #include <vector>
 
-#include <components/misc/worldposition.hpp>
+#include <components/measures/worldposition.hpp>
 
 namespace RtxTool {
 /// One place a camera's path passes through. Where the eye goes, and nothing of when: that is a track's
 /// (`KeyTiming`).
 struct PathPoint {
-    Misc::WorldPosition mEye;
+    Measures::WorldPosition mEye;
 
     /// Whether the camera stands still here, as on either side of a hold. A path's first and
     /// last points always do.
@@ -58,16 +58,16 @@ public:
     bool restsAt(std::size_t key) const { return mRests[key] != 0; }
 
     /// Where the eye is `along` world units into `segment`, from nought to its length.
-    Misc::WorldPosition at(std::size_t segment, double along) const;
+    Measures::WorldPosition at(std::size_t segment, double along) const;
 
 private:
     /// `from + c₁u + c₂u² + c₃u³`, for `u` from nought at the segment's first eye to one at its last.
     struct Segment {
-        Misc::WorldPosition mFrom;
-        std::array<osg::Vec3d, 3> mPowers;
+        Measures::WorldPosition mFrom;
+        std::array<glm::dvec3, 3> mPowers;
         double mLength = 0.0;
 
-        Misc::WorldPosition pointAt(double u) const;
+        Measures::WorldPosition pointAt(double u) const;
 
         /// How fast the point moves with `u`: the length of the cubic's derivative.
         double speedAt(double u) const;

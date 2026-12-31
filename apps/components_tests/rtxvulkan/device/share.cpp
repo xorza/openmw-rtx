@@ -14,7 +14,7 @@
 #include <components/rtxvulkan/device/memory/buffer.hpp>
 #include <components/rtxvulkan/shaders/shared/share.h>
 
-namespace Rtx {
+namespace RtxVulkan {
 namespace {
 using RtxShareTest = Testing::DeviceTest;
 
@@ -62,4 +62,4 @@ TEST_F(RtxShareTest, aTermIsItsValueInTwentyBitsAndAPastTermIsClamped) {
     }
 }
 } // namespace
-} // namespace Rtx
+} // namespace RtxVulkan

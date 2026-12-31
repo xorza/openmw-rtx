@@ -10,8 +10,8 @@
 #include <osgAnimation/Sampler>
 #include <osgAnimation/UpdateMatrixTransform>
 
-#include <components/misc/strings/algorithm.hpp>
-#include <components/misc/strings/lower.hpp>
+#include <components/common/text/algorithm.hpp>
+#include <components/common/text/lower.hpp>
 #include <components/resource/animation.hpp>
 #include <components/resource/entrybytes.hpp>
 
@@ -55,7 +55,7 @@ void LinkVisitor::apply(osg::Node& node) {
     while (cb) {
         auto* umt = dynamic_cast<osgAnimation::UpdateMatrixTransform*>(cb);
         if (umt) {
-            if (Misc::StringUtils::lowerCase(node.getName()) != "bip01") {
+            if (Common::lowerCase(node.getName()) != "bip01") {
                 link(umt);
             }
         }
@@ -101,7 +101,7 @@ osg::Matrixf OsgAnimationController::getTransformForNode(float time, const std::
         const osgAnimation::ChannelList& channels = mergedAnimationTrack->getChannels();
 
         for (const auto& channel : channels) {
-            if (!Misc::StringUtils::ciEqual(name, channel->getTargetName()) || channel->getName() != "transform") {
+            if (!Common::ciEqual(name, channel->getTargetName()) || channel->getName() != "transform") {
                 continue;
             }
 

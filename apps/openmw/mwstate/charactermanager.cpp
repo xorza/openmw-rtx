@@ -6,7 +6,7 @@
 #include <sstream>
 #include <utility>
 
-#include <components/misc/utf8stream.hpp>
+#include <components/common/text/utf8stream.hpp>
 
 MWState::CharacterManager::CharacterManager(std::filesystem::path saves, const std::vector<std::string>& contentFiles)
     : mPath(std::move(saves))

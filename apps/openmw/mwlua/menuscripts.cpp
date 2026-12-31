@@ -6,8 +6,8 @@
 #include <apps/openmw/mwbase/environment.hpp>
 #include <apps/openmw/mwbase/statemanager.hpp>
 #include <apps/openmw/mwstate/character.hpp>
+#include <components/common/text/lower.hpp>
 #include <components/lua/util.hpp>
-#include <components/misc/strings/lower.hpp>
 
 #include "context.hpp"
 #include "luamanagerimp.hpp"
@@ -120,7 +120,7 @@ sol::table initMenuPackage(const Context& context) {
             sol::table contentFiles(currentState, sol::create);
             for (std::size_t i = 0; i < slot.mProfile.mContentFiles.size(); ++i) {
                 contentFiles[LuaUtil::toLuaIndex(static_cast<std::int64_t>(i))]
-                    = Misc::StringUtils::lowerCase(slot.mProfile.mContentFiles[i]);
+                    = Common::lowerCase(slot.mProfile.mContentFiles[i]);
             }
 
             {

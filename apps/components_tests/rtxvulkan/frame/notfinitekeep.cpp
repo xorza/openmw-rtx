@@ -27,7 +27,7 @@
 #include <components/rtxvulkan/frame/notfinitekeep.hpp>
 #include <components/rtxvulkan/shaders/shared/fields.h>
 
-namespace Rtx {
+namespace RtxVulkan {
 namespace {
 constexpr std::uint32_t sWidth = 24;
 constexpr std::uint32_t sHeight = 16;
@@ -48,8 +48,8 @@ std::array<std::uint32_t, 4> texelAt(std::uint32_t x, std::uint32_t y, std::uint
 }
 
 /// One texel of `image`'s window around `centre`, at `x`, `y` of the window.
-const std::array<std::uint32_t, 4>& windowAt(const NotFiniteImage& image, std::uint32_t x, std::uint32_t y) {
-    return image.mTexels[y * NotFiniteImage::sSide + x];
+const std::array<std::uint32_t, 4>& windowAt(const Rtx::NotFiniteImage& image, std::uint32_t x, std::uint32_t y) {
+    return image.mTexels[y * Rtx::NotFiniteImage::sSide + x];
 }
 
 /// Where an image's texels stand: at their pixels, as the channels but one, or in fields, as the
@@ -66,10 +66,10 @@ struct RtxNotFiniteKeepTest : Testing::DeviceTest {
         const std::uint32_t width = layout == Layout::Fields ? Shaders::storedWidth(sWidth) : sWidth;
         std::vector<std::uint32_t> words(std::size_t{ width } * sHeight * 4);
         const auto texelOf = [&](std::uint32_t x, std::uint32_t y) {
-            const Shaders::uvec2 at = layout == Layout::Fields
-                ? Shaders::storedOf(Shaders::uvec2(x, y), Shaders::fieldSwapOf(0), sWidth)
-                : Shaders::uvec2(x, y);
-            return (std::size_t{ at.y() } * width + at.x()) * 4;
+            const Rtx::Shaders::uvec2 at = layout == Layout::Fields
+                ? Shaders::storedOf(Rtx::Shaders::uvec2(x, y), Shaders::fieldSwapOf(0), sWidth)
+                : Rtx::Shaders::uvec2(x, y);
+            return (std::size_t{ at.y } * width + at.x) * 4;
         };
         for (std::uint32_t y = 0; y < sHeight; ++y) {
             for (std::uint32_t x = 0; x < sWidth; ++x) {
@@ -91,8 +91,9 @@ struct RtxNotFiniteKeepTest : Testing::DeviceTest {
         std::vector<std::uint32_t> values(std::size_t{ stored } * sHeight);
         for (std::uint32_t y = 0; y < sHeight; ++y) {
             for (std::uint32_t x = 0; x < sWidth; ++x) {
-                const Shaders::uvec2 at = Shaders::storedOf(Shaders::uvec2(x, y), Shaders::fieldSwapOf(0), sWidth);
-                values[std::size_t{ at.y() } * stored + at.x()] = sNaN + x + 100 * y;
+                const Rtx::Shaders::uvec2 at
+                    = Shaders::storedOf(Rtx::Shaders::uvec2(x, y), Shaders::fieldSwapOf(0), sWidth);
+                values[std::size_t{ at.y } * stored + at.x] = sNaN + x + 100 * y;
             }
         }
         return upload(stored, VK_FORMAT_R32_UINT, values, "keep test words");
@@ -109,7 +110,7 @@ struct RtxNotFiniteKeepTest : Testing::DeviceTest {
     }
 
     /// Records the keep of `images` as frame `frame`, and takes what it kept.
-    std::optional<NotFiniteFrame> keep(NotFiniteKeep& keep, const DigestImages& images, std::uint64_t frame) {
+    std::optional<Rtx::NotFiniteFrame> keep(NotFiniteKeep& keep, const DigestImages& images, std::uint64_t frame) {
         getPool().submitAndWait([&](const VkCommandBuffer commands) { keep.record(commands, images, frame, 0); });
         return keep.take();
     }
@@ -138,35 +139,35 @@ TEST_F(RtxNotFiniteKeepTest, keepsTheFramesImagesAroundTheFirstImagesFirstTexelN
     const Image moments = floats(4, momentsPoison, Layout::Fields);
     const Image fast = words();
 
-    std::array<const Image*, Shaders::DIGEST_IMAGES> channels{};
-    channels[indexOf(Channel::Direct)] = &composed;
-    channels[indexOf(Channel::Indirect)] = &indirect;
-    channels[indexOf(Channel::Albedo)] = &albedo;
-    channels[indexOf(Channel::Surface)] = &surface;
-    std::array<const Image*, sDenoiserImageCount> denoiser{};
-    denoiser[static_cast<std::size_t>(DenoiserImage::AccumulateMoments)] = &moments;
-    denoiser[static_cast<std::size_t>(DenoiserImage::AccumulateFast)] = &fast;
+    std::array<const Image*, Rtx::Shaders::DIGEST_IMAGES> channels{};
+    channels[Rtx::indexOf(Rtx::Channel::Direct)] = &composed;
+    channels[Rtx::indexOf(Rtx::Channel::Indirect)] = &indirect;
+    channels[Rtx::indexOf(Rtx::Channel::Albedo)] = &albedo;
+    channels[Rtx::indexOf(Rtx::Channel::Surface)] = &surface;
+    std::array<const Image*, Rtx::sDenoiserImageCount> denoiser{};
+    denoiser[static_cast<std::size_t>(Rtx::DenoiserImage::AccumulateMoments)] = &moments;
+    denoiser[static_cast<std::size_t>(Rtx::DenoiserImage::AccumulateFast)] = &fast;
     const DigestImages images(channels, 0, denoiser, VkExtent2D{ sWidth, sHeight });
 
     NotFiniteKeep kept(getDevice());
     EXPECT_EQ(keep(kept, images, 6), std::nullopt) << "a census of nought keeps nothing";
 
     counted.count("atrous.comp", 5);
-    const std::optional<NotFiniteFrame> frame = keep(kept, images, 7);
+    const std::optional<Rtx::NotFiniteFrame> frame = keep(kept, images, 7);
     ASSERT_TRUE(frame.has_value());
     EXPECT_EQ(frame->mFrame, 7u);
     EXPECT_EQ(frame->mWidth, sWidth);
     EXPECT_EQ(frame->mHeight, sHeight);
-    EXPECT_EQ(frame->mCentre, (NotFiniteAt{ .mX = 20, .mY = 9 }))
+    EXPECT_EQ(frame->mCentre, (Rtx::NotFiniteAt{ .mX = 20, .mY = 9 }))
         << "the indirect channel's, the first image in the frame's order, and not the composed frame's";
 
     ASSERT_EQ(frame->mImages.size(), 6u) << "the images the frame had and no other";
-    const NotFiniteImage& keptIndirect = frame->mImages[0];
-    const NotFiniteImage& keptAlbedo = frame->mImages[1];
-    const NotFiniteImage& keptSurface = frame->mImages[2];
-    const NotFiniteImage& keptMoments = frame->mImages[3];
-    const NotFiniteImage& keptFast = frame->mImages[4];
-    const NotFiniteImage& keptComposed = frame->mImages[5];
+    const Rtx::NotFiniteImage& keptIndirect = frame->mImages[0];
+    const Rtx::NotFiniteImage& keptAlbedo = frame->mImages[1];
+    const Rtx::NotFiniteImage& keptSurface = frame->mImages[2];
+    const Rtx::NotFiniteImage& keptMoments = frame->mImages[3];
+    const Rtx::NotFiniteImage& keptFast = frame->mImages[4];
+    const Rtx::NotFiniteImage& keptComposed = frame->mImages[5];
     EXPECT_EQ(keptIndirect.mName, "g-indirect");
     EXPECT_EQ(keptAlbedo.mName, "g-albedo");
     EXPECT_EQ(keptSurface.mName, "g-surface");
@@ -174,13 +175,13 @@ TEST_F(RtxNotFiniteKeepTest, keepsTheFramesImagesAroundTheFirstImagesFirstTexelN
     EXPECT_EQ(keptFast.mName, "accumulate-fast");
     EXPECT_EQ(keptComposed.mName, "composed");
 
-    EXPECT_EQ(keptIndirect.mFirst, (NotFiniteAt{ .mX = 20, .mY = 9 }));
-    EXPECT_EQ(keptAlbedo.mFirst, (NotFiniteAt{ .mX = 1, .mY = 2 }))
+    EXPECT_EQ(keptIndirect.mFirst, (Rtx::NotFiniteAt{ .mX = 20, .mY = 9 }));
+    EXPECT_EQ(keptAlbedo.mFirst, (Rtx::NotFiniteAt{ .mX = 1, .mY = 2 }))
         << "the topmost row's, and the leftmost in it of a NaN and an infinity";
     EXPECT_EQ(keptSurface.mFirst, std::nullopt);
-    EXPECT_EQ(keptMoments.mFirst, (NotFiniteAt{ .mX = 5, .mY = 3 })) << "found through the fields";
+    EXPECT_EQ(keptMoments.mFirst, (Rtx::NotFiniteAt{ .mX = 5, .mY = 3 })) << "found through the fields";
     EXPECT_EQ(keptFast.mFirst, std::nullopt) << "words are never searched, NaN's bits or not";
-    EXPECT_EQ(keptComposed.mFirst, (NotFiniteAt{ .mX = 0, .mY = 0 }));
+    EXPECT_EQ(keptComposed.mFirst, (Rtx::NotFiniteAt{ .mX = 0, .mY = 0 }));
 
     EXPECT_FALSE(keptIndirect.mWords);
     EXPECT_TRUE(keptFast.mWords);
@@ -198,11 +199,11 @@ TEST_F(RtxNotFiniteKeepTest, keepsTheFramesImagesAroundTheFirstImagesFirstTexelN
         << "read through the fields, with what a load of one word fills the rest with";
 
     EXPECT_EQ(kept.take(), std::nullopt) << "taken once";
-    const std::optional<NotFiniteFrame> again = keep(kept, images, 8);
+    const std::optional<Rtx::NotFiniteFrame> again = keep(kept, images, 8);
     ASSERT_TRUE(again.has_value()) << "the next frame that stores one is kept after it";
     EXPECT_EQ(again->mFrame, 8u);
 
     counted.clear();
 }
 } // namespace
-} // namespace Rtx
+} // namespace RtxVulkan

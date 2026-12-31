@@ -8,15 +8,15 @@
 #include <utility>
 
 #include <apps/openmw/mwrender/rtx/world/classmasks.hpp>
+#include <components/common/bytes/mebibytes.hpp>
 #include <components/debug/debuglog.hpp>
-#include <components/misc/jobprogress.hpp>
 #include <components/resource/memoryarbiter.hpp>
 #include <components/resource/resourcesystem.hpp>
 #include <components/resource/scenemanager.hpp>
-#include <components/rtx/common/mebibytes.hpp>
 #include <components/rtx/prepare/contentpreparation.hpp>
 #include <components/rtx/preprocess/passkit/contentpass.hpp>
 #include <components/rtx/preprocess/passkit/contentstats.hpp>
+#include <components/threads/jobprogress.hpp>
 
 namespace MWRender {
 namespace {
@@ -57,7 +57,7 @@ StorePreparation::StorePreparation(const Setup& setup, Rtx::PreparationContent c
           std::move(content)
       ) {}
 
-Misc::JobProgress StorePreparation::await(const std::chrono::milliseconds patience) {
+Threads::JobProgress StorePreparation::await(const std::chrono::milliseconds patience) {
     return mRun.awaitProgress(patience);
 }
 
@@ -77,12 +77,12 @@ Rtx::ContentStats StorePreparation::finish() {
     );
     if (times.mBudget.has_value()) {
         Log(Debug::Info) << std::format(
-            "  its jobs held at most {:.0f} MiB of a budget of {:.0f} MiB", Rtx::mebibytes(times.mHeldMost),
-            Rtx::mebibytes(*times.mBudget)
+            "  its jobs held at most {:.0f} MiB of a budget of {:.0f} MiB", Common::mebibytes(times.mHeldMost),
+            Common::mebibytes(*times.mBudget)
         );
     } else {
         Log(Debug::Info) << std::format(
-            "  its jobs held at most {:.0f} MiB, with no budget the system states", Rtx::mebibytes(times.mHeldMost)
+            "  its jobs held at most {:.0f} MiB, with no budget the system states", Common::mebibytes(times.mHeldMost)
         );
     }
     for (const auto& [pass, name] : Rtx::sContentPasses.mNames) {
@@ -98,7 +98,7 @@ Rtx::ContentStats StorePreparation::finish() {
     if (stats.mFileKeys.mAsked > 0) {
         Log(Debug::Info) << std::format(
             "  {:<12} {:>7} keyed by their texels, {:.1f} MiB read", "files", stats.mFileKeys.mAsked,
-            Rtx::mebibytes(stats.mFileKeys.mKeyBytes)
+            Common::mebibytes(stats.mFileKeys.mKeyBytes)
         );
     }
     return stats;

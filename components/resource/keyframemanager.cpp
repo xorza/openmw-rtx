@@ -9,9 +9,9 @@
 #include <osgAnimation/BasicAnimationManager>
 #include <osgAnimation/Channel>
 
+#include <components/common/text/conversion.hpp>
 #include <components/debug/debuglog.hpp>
 #include <components/files/istreamptr.hpp>
-#include <components/misc/strings/conversion.hpp>
 #include <components/nifosg/nifloader.hpp>
 #include <components/sceneutil/keyframe.hpp>
 #include <components/sceneutil/osgacontroller.hpp>
@@ -37,7 +37,7 @@ double parseTimeSignature(std::string_view line) {
     const std::size_t spacePos = line.find_last_of(' ');
     double time = 0.0;
     if (spacePos != std::string_view::npos && spacePos + 1 < line.size()) {
-        time = Misc::StringUtils::toNumeric<double>(line.substr(spacePos + 1), time);
+        time = Common::toNumeric<double>(line.substr(spacePos + 1), time);
     }
     return time;
 }
@@ -177,7 +177,7 @@ void RetrieveAnimationsVisitor::addKeyframeController(const std::string& name, c
 
 void RetrieveAnimationsVisitor::apply(osg::Node& node) {
     if (node.libraryName() == std::string_view("osgAnimation") && node.className() == std::string_view("Bone")
-        && Misc::StringUtils::lowerCase(node.getName()) == std::string_view("bip01")) {
+        && Common::lowerCase(node.getName()) == std::string_view("bip01")) {
         addKeyframeController("bip01", node); /* Character root */
         addKeyframeController("Bip01 Spine1", node); /* Torso */
         addKeyframeController("Bip01 L Clavicle", node); /* Left arm */

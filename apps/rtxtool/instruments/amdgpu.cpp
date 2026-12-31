@@ -46,7 +46,7 @@ AmdGpu::AmdGpu(std::filesystem::path device, std::filesystem::path temperature)
     mText.reserve(sReadBytes);
 }
 
-std::optional<AmdGpu> AmdGpu::at(const std::filesystem::path& devices, const Rtx::PciAddress& card) {
+std::optional<AmdGpu> AmdGpu::at(const std::filesystem::path& devices, const Platform::Gpu::PciAddress& card) {
     const std::filesystem::path device = devices / folderName(card);
 
     std::string text;
@@ -70,7 +70,7 @@ std::optional<AmdGpu> AmdGpu::at(const std::filesystem::path& devices, const Rtx
     return AmdGpu(device, std::move(temperature));
 }
 
-std::string AmdGpu::folderName(const Rtx::PciAddress& card) {
+std::string AmdGpu::folderName(const Platform::Gpu::PciAddress& card) {
     return std::format("{:04x}:{:02x}:{:02x}.{:x}", card.mDomain, card.mBus, card.mDevice, card.mFunction);
 }
 

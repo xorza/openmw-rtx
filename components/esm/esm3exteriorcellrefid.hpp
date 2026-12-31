@@ -7,7 +7,7 @@
 #include <string>
 #include <utility>
 
-#include <components/misc/hash.hpp>
+#include <components/common/hash/hashcombine.hpp>
 
 namespace ESM {
 class ESM3ExteriorCellRefId {
@@ -48,7 +48,7 @@ namespace std {
 template <>
 struct hash<ESM::ESM3ExteriorCellRefId> {
     std::size_t operator()(ESM::ESM3ExteriorCellRefId value) const noexcept {
-        return Misc::hash2dCoord(value.mX, value.mY);
+        return Common::hash2dCoord(value.mX, value.mY);
     }
 };
 } // namespace std

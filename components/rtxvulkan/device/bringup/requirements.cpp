@@ -8,13 +8,13 @@
 #include <utility>
 #include <vector>
 
-#include <components/rtx/image/textureformat.hpp>
+#include <components/pixels/textureformat.hpp>
 #include <components/rtx/shaders/scene.h>
 #include <components/rtxvulkan/shaders/shared/normalspread.h>
 
 #include "formats.hpp"
 
-namespace Rtx {
+namespace RtxVulkan {
 namespace {
 template <class T>
 void chain(void*& next, T& structure, VkStructureType type) {
@@ -241,7 +241,7 @@ constexpr std::array sRequiredDeviceFeatures{
     RequiredFeature{ "fragmentStoresAndAtomics",
         +[](DeviceFeatures& f) -> VkBool32& { return f.mFeatures2.features.fragmentStoresAndAtomics; } },
 
-    // The queue's one clock, `Rtx::Timeline`.
+    // The queue's one clock, `RtxVulkan::Timeline`.
     RequiredFeature{
         "timelineSemaphore", +[](DeviceFeatures& f) -> VkBool32& { return f.mVulkan12.timelineSemaphore; } },
     RequiredFeature{
@@ -366,9 +366,9 @@ std::span<const RequiredImage> getRequiredTextureImages() {
             }
         };
 
-        for (std::size_t at = 0; at < sTextureFormatCount; ++at) {
-            const auto format = static_cast<TextureFormat>(at);
-            if (!isUploadable(format)) {
+        for (std::size_t at = 0; at < Pixels::sTextureFormatCount; ++at) {
+            const auto format = static_cast<Pixels::TextureFormat>(at);
+            if (!Pixels::isUploadable(format)) {
                 continue;
             }
             const std::string named(traitsOf(format).mName);
@@ -500,4 +500,4 @@ void findMissingFeatures(DeviceFeatures& supported, std::vector<std::string_view
         }
     }
 }
-} // namespace Rtx
+} // namespace RtxVulkan

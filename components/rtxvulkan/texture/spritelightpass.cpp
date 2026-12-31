@@ -8,7 +8,7 @@
 #include <components/rtxvulkan/pipeline/dispatch.hpp>
 #include <components/rtxvulkan/shaders/shared/spritelight.h>
 
-namespace Rtx {
+namespace RtxVulkan {
 namespace {
 /// The source in, one level of the bake out.
 constexpr std::array<VkDescriptorSetLayoutBinding, Shaders::SPRITE_LIGHT_BINDINGS> sBindings{
@@ -49,4 +49,4 @@ void SpriteLightPass::recordStage(
     const std::uint32_t lines = stage == Shaders::SPRITE_LIGHT_ROWS ? constants.mHeight : constants.mWidth;
     dispatch(commands, mPipeline, writes, constants, Groups::along(lines, Shaders::SPRITE_LIGHT_WORKGROUP));
 }
-} // namespace Rtx
+} // namespace RtxVulkan

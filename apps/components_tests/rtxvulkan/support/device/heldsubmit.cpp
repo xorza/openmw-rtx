@@ -12,7 +12,7 @@
 #include <components/rtxvulkan/device/lifetime/timeline.hpp>
 #include <components/rtxvulkan/device/queue/commands.hpp>
 
-namespace Rtx::Testing {
+namespace RtxVulkan::Testing {
 HeldSubmit::HeldSubmit(const Device& device)
     : mDevice(device)
     , mGate(makeTimelineSemaphore(device.getLogical(), "test hold")) {}
@@ -56,4 +56,4 @@ void HeldSubmit::release() {
     };
     checkVk(mDevice.getLogical(), vkSignalSemaphore(mDevice.getLogical().getHandle(), &signal), "vkSignalSemaphore");
 }
-} // namespace Rtx::Testing
+} // namespace RtxVulkan::Testing

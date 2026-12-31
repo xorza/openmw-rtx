@@ -11,7 +11,7 @@
 #include <vector>
 
 #include <components/rtx/mirror/cells/read/cellgrid.hpp>
-#include <components/rtx/world/weather.hpp>
+#include <components/sky/weather.hpp>
 
 #include "blockfile.hpp"
 
@@ -207,7 +207,7 @@ float hourFor(const std::optional<float>& given, const std::optional<float>& fix
     return given.has_value() ? *given : fixed.value_or(sDefaultHour);
 }
 
-Rtx::Weather weatherFor(const std::optional<Rtx::Weather>& given, const std::optional<Rtx::Weather>& fixed) {
+Sky::Weather weatherFor(const std::optional<Sky::Weather>& given, const std::optional<Sky::Weather>& fixed) {
     return given.has_value() ? *given : fixed.value_or(sDefaultWeather);
 }
 } // namespace

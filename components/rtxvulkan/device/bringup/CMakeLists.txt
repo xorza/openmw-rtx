@@ -1,14 +1,19 @@
 openmw_add_library(
     openmw-rtx-vulkan-device-bringup
     DEPENDS
-        openmw-components
+        openmw-common-language
         openmw-rtx-shaders
-        openmw-rtx-common
-        openmw-rtx-options
+        openmw-rtx-base
         openmw-rtx-image
         openmw-rtx-renderer
+        openmw-crashcatcher
+        openmw-pixels
+        openmw-platform
     PRIVATE_DEPENDS
+        openmw-common-bytes
         openmw-rtx-vulkan-shared
+        openmw-crash-notes
+        openmw-debug
     LINKS
         openmw-rtx-vulkan-api
     SOURCES

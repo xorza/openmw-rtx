@@ -4,11 +4,11 @@
 #include <set>
 #include <utility>
 
-#include <osg/Vec2f>
+#include <glm/vec2.hpp>
 
 #include <components/esm3/loadcell.hpp>
 #include <components/esm3/loadland.hpp>
-#include <components/misc/constants.hpp>
+#include <components/measures/constants.hpp>
 #include <components/nav/tile/settingsutils.hpp>
 #include <components/nav/tile/tilebounds.hpp>
 
@@ -45,7 +45,7 @@ std::vector<NavMeshPlace> collectNavMeshPlaces(const ESMStore& store) {
 
 Nav::TileRange getTilesCentredIn(const osg::Vec2i& cell, const Nav::BuildSettings& settings) {
     const auto getCorner = [](const osg::Vec2i& at) {
-        return osg::Vec2f(static_cast<float>(at.x()), static_cast<float>(at.y()))
+        return glm::vec2(static_cast<float>(at.x()), static_cast<float>(at.y()))
             * static_cast<float>(Constants::CellSizeInUnits);
     };
     return Nav::getTilesCentredIn(

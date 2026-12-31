@@ -7,7 +7,7 @@
 #include <components/esm3/readerscache.hpp>
 #include <components/esmloader/esmdata.hpp>
 #include <components/esmloader/load.hpp>
-#include <components/misc/resourcehelpers.hpp>
+#include <components/resource/resourcehelpers.hpp>
 
 #include "store.hpp"
 
@@ -33,7 +33,7 @@ void GroundcoverStore::init(
         if (!model.value().starts_with(prefix)) {
             continue;
         }
-        mMeshCache[stat.mId] = Misc::ResourceHelpers::correctMeshPath(model);
+        mMeshCache[stat.mId] = Resource::correctMeshPath(model);
     }
 
     for (const ESM::Static& stat : content.mStatics) {
@@ -41,7 +41,7 @@ void GroundcoverStore::init(
         if (!model.value().starts_with(prefix)) {
             continue;
         }
-        mMeshCache[stat.mId] = Misc::ResourceHelpers::correctMeshPath(model);
+        mMeshCache[stat.mId] = Resource::correctMeshPath(model);
     }
 
     for (ESM::Cell& cell : content.mCells) {

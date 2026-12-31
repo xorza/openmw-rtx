@@ -5,7 +5,7 @@
 #include <string>
 #include <string_view>
 
-#include <components/rtx/common/shaderset.hpp>
+#include <components/rtx/base/shaderset.hpp>
 #include <components/rtxvulkan/spirv/shaderfolder.hpp>
 
 #include "verbs.hpp"
@@ -38,7 +38,7 @@ std::filesystem::path expectationsFile(std::string_view name);
 class HarnessShaders {
 public:
     /// @param named `--shaders`' folder, or an empty path for the build's own sets.
-    /// @throws Rtx::InputError where a folder's set cannot be read, or `named` is asked with `source` or of
+    /// @throws Crash::InputError where a folder's set cannot be read, or `named` is asked with `source` or of
     ///         a verb that counts, whose modules a plain set's are not.
     HarnessShaders(Verb verb, bool source, const std::filesystem::path& named);
 
@@ -54,6 +54,6 @@ public:
 
 private:
     std::string mName;
-    std::optional<Rtx::ShaderFolder> mFolder;
+    std::optional<RtxVulkan::ShaderFolder> mFolder;
 };
 } // namespace RtxTool

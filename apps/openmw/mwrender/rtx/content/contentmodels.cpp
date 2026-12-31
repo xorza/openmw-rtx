@@ -31,7 +31,7 @@
 #include <components/esm3/loadrepa.hpp>
 #include <components/esm3/loadstat.hpp>
 #include <components/esm3/loadweap.hpp>
-#include <components/misc/resourcehelpers.hpp>
+#include <components/resource/resourcehelpers.hpp>
 #include <components/resource/resourcesystem.hpp>
 #include <components/sceneutil/util.hpp>
 #include <components/settings/values.hpp>
@@ -50,7 +50,7 @@ void addSheaths(const MWWorld::ESMStore& store, const VFS::Manager& vfs, std::ve
             continue;
         }
         const VFS::Path::Normalized sheath(
-            addSuffixBeforeExtension(Misc::ResourceHelpers::correctMeshPath(record.mModel.getNormalized()), "_sh")
+            addSuffixBeforeExtension(Resource::correctMeshPath(record.mModel.getNormalized()), "_sh")
         );
         if (vfs.exists(sheath)) {
             into.emplace_back(sheath.value());
@@ -113,7 +113,7 @@ std::vector<Rtx::PreparationLayer> contentLayers(const MWWorld::ESMStore& store,
     std::vector<Rtx::PreparationLayer> layers;
     const auto add = [&](VFS::Path::NormalizedView texture) {
         const Terrain::LayerInfo info
-            = storage->getLayerInfo(Misc::ResourceHelpers::correctTexturePath(texture, vfs), ESM::GameFormat::TES3);
+            = storage->getLayerInfo(Resource::correctTexturePath(texture, vfs), ESM::GameFormat::TES3);
         layers.push_back(
             Rtx::PreparationLayer{
                 .mDiffuse = std::string(info.mDiffuseMap.value()), .mNormal = std::string(info.mNormalMap.value()) }
@@ -142,9 +142,7 @@ std::vector<std::string> contentTextures(const MWWorld::ESMStore& store, Resourc
     std::vector<std::string> textures;
     for (const ESM::MagicEffect& effect : store.get<ESM::MagicEffect>()) {
         if (!effect.mParticle.empty()) {
-            textures.emplace_back(
-                Misc::ResourceHelpers::correctTexturePath(effect.mParticle.getNormalized(), vfs).value()
-            );
+            textures.emplace_back(Resource::correctTexturePath(effect.mParticle.getNormalized(), vfs).value());
         }
     }
     for (const VFS::Path::Normalized& sheet : SceneUtil::getGlowTextureNames()) {

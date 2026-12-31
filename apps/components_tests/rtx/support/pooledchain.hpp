@@ -5,7 +5,7 @@
 #include <optional>
 #include <utility>
 
-#include <components/rtx/containers/bufferpool.hpp>
+#include <components/common/containers/bufferpool.hpp>
 #include <components/rtx/preprocess/contentpreprocessor.hpp>
 #include <components/rtx/preprocess/texture/chainpass.hpp>
 #include <components/rtx/preprocess/texture/conversionpass.hpp>

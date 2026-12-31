@@ -6,10 +6,10 @@
 #include <cstdint>
 #include <vector>
 
+#include <components/common/containers/bufferpool.hpp>
 #include <components/contentstore/key.hpp>
 #include <components/contentstore/store.hpp>
-#include <components/rtx/containers/bufferpool.hpp>
-#include <components/rtx/image/alpharange.hpp>
+#include <components/pixels/alpharange.hpp>
 #include <components/rtx/image/chainbuild.hpp>
 #include <components/rtx/image/texels.hpp>
 #include <components/rtx/preprocess/passkit/contentcache.hpp>

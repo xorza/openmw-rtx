@@ -1,9 +1,10 @@
 #include "headersources.hpp"
 
+#include <cstdint>
 #include <filesystem>
 #include <optional>
 
-#include <components/rtx/prepare/filestamps.hpp>
+#include <components/contentstore/vfsstamp.hpp>
 #include <components/rtx/preprocess/imagederivation.hpp>
 #include <components/rtx/preprocess/passkit/headerderived.hpp>
 #include <components/rtx/preprocess/sourceindex.hpp>
@@ -25,17 +26,19 @@ Resource::HeaderLookup HeaderSources::find(const VFS::Path::NormalizedView path)
     // stamp it had, which the next session's moves past. And a file written too lately for its stamp to stand
     // for it (`SourceIndex::isSettled`) is read, and what is derived of it filed under nothing.
     const std::filesystem::file_time_type stamped = std::filesystem::file_time_type::clock::now();
-    const std::optional<Rtx::FileStamp> stamp = mStamps.stampOf(path);
+    const std::optional<ContentStore::VfsStamp> stamp = mStamps.stampOf(path);
     if (!stamp.has_value() || !Rtx::SourceIndex::isSettled(stamp->mModified, stamped)) {
         return Resource::HeaderLookup{};
     }
-    const std::optional<Rtx::SourceRecord> record = mKept->find(path.value(), stamp->mStamp);
+    // Its key's first word is what the sources are filed under.
+    const std::uint64_t filedUnder = stamp->mKey.mHash[0];
+    const std::optional<Rtx::SourceRecord> record = mKept->find(path.value(), filedUnder);
     if (!record.has_value()) {
-        return Resource::HeaderLookup{ .mFound = std::nullopt, .mStamp = stamp->mStamp };
+        return Resource::HeaderLookup{ .mFound = std::nullopt, .mStamp = filedUnder };
     }
     return Resource::HeaderLookup{ .mFound
         = Resource::HeaderFound{ .mShape = record->mShape, .mDerived = new Rtx::HeaderDerived(record->mFacts) },
-        .mStamp = stamp->mStamp };
+        .mStamp = filedUnder };
 }
 
 osg::ref_ptr<const osg::Referenced> HeaderSources::derive(const Read& read) {

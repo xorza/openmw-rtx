@@ -6,11 +6,11 @@
 #include <components/rtx/frame/debuglines.hpp>
 #include <components/rtxvulkan/device/queue/batch.hpp>
 
-namespace Rtx {
-void DebugMeshes::follow(const std::span<const DebugMesh> shown, Batch& batch, std::vector<DebugDraw>& draws) {
+namespace RtxVulkan {
+void DebugMeshes::follow(const std::span<const Rtx::DebugMesh> shown, Batch& batch, std::vector<DebugDraw>& draws) {
     ++mFrame;
 
-    for (const DebugMesh& mesh : shown) {
+    for (const Rtx::DebugMesh& mesh : shown) {
         assert(!mesh.mVertices.empty() && "a mesh of nothing");
         assert(mesh.mLineCount <= mesh.mVertices.size());
 
@@ -35,4 +35,4 @@ void DebugMeshes::follow(const std::span<const DebugMesh> shown, Batch& batch, s
 
     std::erase_if(mKept, [this](const auto& entry) { return entry.second.mShownAt != mFrame; });
 }
-} // namespace Rtx
+} // namespace RtxVulkan

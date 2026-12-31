@@ -6,8 +6,8 @@
 #include <string>
 #include <vector>
 
+#include <components/common/text/algorithm.hpp>
 #include <components/esm3/loadglob.hpp>
-#include <components/misc/strings/algorithm.hpp>
 
 #include "globalvariablename.hpp"
 

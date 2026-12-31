@@ -6,6 +6,8 @@
 #include <tuple>
 #include <vector>
 
+#include <osg/Vec3f>
+
 #include <apps/openmw/mwbase/environment.hpp>
 #include <apps/openmw/mwbase/mechanicsmanager.hpp>
 #include <apps/openmw/mwbase/world.hpp>
@@ -14,6 +16,7 @@
 #include <apps/openmw/mwworld/esmstore.hpp>
 #include <apps/openmw/mwworld/manualref.hpp>
 #include <apps/openmw/mwworld/ptr.hpp>
+#include <components/convert/convert.hpp>
 #include <components/esm3/loadcrea.hpp>
 #include <components/esm3/loadnpc.hpp>
 #include <components/nav/navigator/navigator.hpp>
@@ -101,11 +104,11 @@ std::optional<WalkerChoice::Chosen> WalkerChoice::choose(const std::string_view 
     return sizeUp(id, shapes);
 }
 
-std::optional<WalkerChoice::Chosen> WalkerChoice::chooseLargestAbout(const osg::Vec3f& where) {
+std::optional<WalkerChoice::Chosen> WalkerChoice::chooseLargestAbout(const glm::vec3& where) {
     Resource::BulletShapeManager shapes = makeShapes();
     std::optional<Chosen> largest;
     std::vector<MWWorld::Ptr> actors;
-    MWBase::Environment::get().getMechanicsManager()->getActorsInRange(where, sAboutHere, actors);
+    MWBase::Environment::get().getMechanicsManager()->getActorsInRange(Convert::toOsg(where), sAboutHere, actors);
     for (const MWWorld::Ptr& actor : actors) {
         if (actor.getType() != ESM::Creature::sRecordId || !isWalker(*actor.get<ESM::Creature>()->mBase)) {
             continue;

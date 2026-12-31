@@ -2,7 +2,7 @@
 
 #include <cstdint>
 
-#include <components/misc/worldposition.hpp>
+#include <components/measures/worldposition.hpp>
 
 namespace MWRender {
 /// What changed the cells the game holds, which says what a renderer waits on before it shows the world again
@@ -18,6 +18,6 @@ enum class WorldChange : std::uint8_t {
 /// A change of the cells, and the position the eye is to stand at, which the player is moved to only after.
 struct WorldChanged {
     WorldChange mChange = WorldChange::Cut;
-    Misc::WorldPosition mPosition;
+    Measures::WorldPosition mPosition;
 };
 } // namespace MWRender

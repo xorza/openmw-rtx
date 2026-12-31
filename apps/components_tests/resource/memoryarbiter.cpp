@@ -6,7 +6,7 @@
 
 #include <gtest/gtest.h>
 
-#include <components/misc/result.hpp>
+#include <components/common/language/result.hpp>
 #include <components/platform/heap.hpp>
 #include <components/platform/memory.hpp>
 #include <components/resource/budgetedobjectcache.hpp>

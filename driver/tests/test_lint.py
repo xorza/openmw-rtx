@@ -8,7 +8,7 @@ from pathlib import Path
 from unittest import mock
 
 from driver import lint
-from driver.lint import misnamed, unguarded
+from driver.lint import misnamed, spelled_long, unguarded, unhomed
 from driver.system import Refusal, read_text
 
 
@@ -17,6 +17,25 @@ class LintTest(unittest.TestCase):
         names = ["apps/a/foo2.cpp", "apps/a/FooBar.hpp", "apps/a/foo_bar.h", "apps/a/foo.h", "top.cpp"]
         self.assertEqual([line.split(":")[0] for line in misnamed(names)],
                          ["apps/a/FooBar.hpp", "apps/a/foo_bar.h", "top.cpp"])
+
+    def test_a_type_common_gives_the_root_is_spelled_without_its_namespace(self):
+        sources = {
+            "components/common/a/b.hpp": "namespace Common {\nclass B {};\nvoid c();\n}\nusing Common::B;\n",
+            "apps/d.cpp": "B b;\nCommon::c();\nstd::vector<Common::B> bs;\nCommon::Bs other;\n",
+        }
+        self.assertEqual(spelled_long(sources), ["apps/d.cpp:3: `Common::B` is spelled `B`"])
+
+    def test_what_stands_on_upstreams_misc_is_named_and_the_script_compilers_own_is_not(self):
+        text = ("#include <components/misc/new.hpp>\n// Misc::a\nauto a = Misc::b(\"Misc::c\"); Compiler::Misc::d();\n"
+                "namespace Misc\n{\nclass E;\n}\nusing ::Misc::F;\n")
+        self.assertEqual(unhomed({"apps/a/b.cpp": text}),
+                         [f"apps/a/b.cpp:{line}: `{what}` has no row in driver/renames.py" for line, what in (
+                             (1, "components/misc/new.hpp"), (3, "Misc::b"), (4, "namespace Misc"), (8, "Misc::F"))])
+        self.assertEqual(unhomed({"components/compiler/b.cpp": text}),
+                         ["components/compiler/b.cpp:1: `components/misc/new.hpp` has no row in driver/renames.py"])
+        self.assertEqual(unhomed({"components/misc/new.hpp": ""}),
+                         ["components/misc/new.hpp: the fork has no `misc`; give it a home and a row in "
+                          "driver/renames.py"])
 
     def test_a_header_opens_with_pragma_once_and_nothing_else_counts(self):
         headers = {

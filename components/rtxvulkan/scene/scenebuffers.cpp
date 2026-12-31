@@ -7,11 +7,12 @@
 #include <span>
 #include <vector>
 
-#include <osg/Vec4f>
+#include <glm/vec4.hpp>
 
-#include <components/rtx/common/index.hpp>
-#include <components/rtx/containers/rowspan.hpp>
-#include <components/rtx/containers/runs.hpp>
+#include <components/common/containers/rowindex.hpp>
+#include <components/common/containers/rowspan.hpp>
+#include <components/common/containers/runs.hpp>
+#include <components/rtx/base/index.hpp>
 #include <components/rtx/scene/instancerecord.hpp>
 #include <components/rtx/scene/light.hpp>
 #include <components/rtx/scene/material.hpp>
@@ -26,21 +27,21 @@
 #include <components/rtxvulkan/device/queue/batch.hpp>
 #include <components/rtxvulkan/device/queue/uploads.hpp>
 
-namespace Rtx {
+namespace RtxVulkan {
 namespace {
 /// What a material's vertex-colour mode is worth to the shader: one bit, or none. The
 /// shader does a `mix` against a weight, and the host settles which colour the weight picks.
-std::uint32_t vertexColourFlag(const VertexColour colour) {
+std::uint32_t vertexColourFlag(const Rtx::VertexColour colour) {
     switch (colour) {
-        case VertexColour::Tint:
-            return Shaders::MATERIAL_VERTEX_TINT | Shaders::MATERIAL_VERTEX_AMBIENT;
-        case VertexColour::Diffuse:
-            return Shaders::MATERIAL_VERTEX_TINT;
-        case VertexColour::Ambient:
-            return Shaders::MATERIAL_VERTEX_AMBIENT;
-        case VertexColour::Glow:
-            return Shaders::MATERIAL_VERTEX_GLOW;
-        case VertexColour::None:
+        case Rtx::VertexColour::Tint:
+            return Rtx::Shaders::MATERIAL_VERTEX_TINT | Rtx::Shaders::MATERIAL_VERTEX_AMBIENT;
+        case Rtx::VertexColour::Diffuse:
+            return Rtx::Shaders::MATERIAL_VERTEX_TINT;
+        case Rtx::VertexColour::Ambient:
+            return Rtx::Shaders::MATERIAL_VERTEX_AMBIENT;
+        case Rtx::VertexColour::Glow:
+            return Rtx::Shaders::MATERIAL_VERTEX_GLOW;
+        case Rtx::VertexColour::None:
             break;
     }
 
@@ -49,28 +50,31 @@ std::uint32_t vertexColourFlag(const VertexColour colour) {
 
 // The optional maps cross as the scene's own index, so the scene's "none" has to be the one
 // the shaders test for.
-static_assert(TextureIndex(sNoRow).at() == Shaders::NO_TEXTURE, "a material's missing map crosses as a texture");
+static_assert(
+    Rtx::TextureIndex(sNoRow).at() == Rtx::Shaders::NO_TEXTURE,
+    "a material's missing map crosses as a texture"
+);
 
-Shaders::GpuMaterial toGpu(const Material& material) {
+Rtx::Shaders::GpuMaterial toGpu(const Rtx::Material& material) {
     // Every side passes where the material is no cutout, so the shader's comparison agrees
     // with `Material::isCutout`, which decided whether traversal would ever make it. A
     // material with no diffuse names the neutral slot (`TEXTURE_NEUTRAL`) so the shader reads
     // one path, and ground that kept its stack says so with a bit.
     const bool untextured = material.mDiffuse == sNoRow;
-    const AlphaTest test
-        = material.isCutout() ? material.getAlphaTest() : AlphaTest{ .mPasses = Shaders::ALPHA_PASSES_ALL };
-    const Material::Traversed traversed = material.getTraversed();
+    const Rtx::AlphaTest test
+        = material.isCutout() ? material.getAlphaTest() : Rtx::AlphaTest{ .mPasses = Rtx::Shaders::ALPHA_PASSES_ALL };
+    const Rtx::Material::Traversed traversed = material.getTraversed();
     // A soft edge's row carries its floor where the reference stands, its cut being the one every soft
     // edge has (`GpuMaterial::mAlphaReference`).
     if (material.isSoftEdged()) {
-        assert(test.mReference == Shaders::ALPHA_BLEND_CUTOFF);
+        assert(test.mReference == Rtx::Shaders::ALPHA_BLEND_CUTOFF);
     }
 
     const std::uint16_t apart = material.getUnitsApart();
     const auto apartAt
         = [&](const std::uint8_t unit, const std::uint32_t flag) { return ((apart >> unit) & 1u) != 0u ? flag : 0u; };
-    return Shaders::GpuMaterial{
-        .mDiffuse = untextured ? Shaders::TEXTURE_NEUTRAL : material.mDiffuse.at(),
+    return Rtx::Shaders::GpuMaterial{
+        .mDiffuse = untextured ? Rtx::Shaders::TEXTURE_NEUTRAL : material.mDiffuse.at(),
         .mAlphaReference = material.isSoftEdged() ? material.getSoftEdgeFloor() : test.mReference,
 
         // One where the surface is all there, so traversal branches on a number rather than
@@ -80,24 +84,27 @@ Shaders::GpuMaterial toGpu(const Material& material) {
         // `NifOsg::AlphaController` holds at nought would stand at full strength (the rays
         // around the Heart of Lorkhan would shine before the heart is struck).
         .mOpacity = material.isBlended() ? material.mOpacity : 1.0f,
-        .mFlags = (material.isMedium() ? Shaders::MATERIAL_MEDIUM : 0u)
-            | (material.isTranslucent() ? Shaders::MATERIAL_TRANSLUCENT : 0u)
-            | (material.isSoftEdged() ? Shaders::MATERIAL_SOFT_EDGE : 0u)
-            | (untextured && material.mLayers.mCount > 0 ? Shaders::MATERIAL_STACKED : 0u)
-            | (!untextured && material.mLayers.mCount > 0 && material.mFlatten != GroundFlattening::Every
-                    ? Shaders::MATERIAL_STACKED_SEEN
+        .mFlags = (material.isMedium() ? Rtx::Shaders::MATERIAL_MEDIUM : 0u)
+            | (material.isTranslucent() ? Rtx::Shaders::MATERIAL_TRANSLUCENT : 0u)
+            | (material.isSoftEdged() ? Rtx::Shaders::MATERIAL_SOFT_EDGE : 0u)
+            | (untextured && material.mLayers.mCount > 0 ? Rtx::Shaders::MATERIAL_STACKED : 0u)
+            | (!untextured && material.mLayers.mCount > 0 && material.mFlatten != Rtx::GroundFlattening::Every
+                    ? Rtx::Shaders::MATERIAL_STACKED_SEEN
                     : 0u)
-            | (material.mRelief.has_value() ? Shaders::MATERIAL_PARALLAX : 0u)
-            | vertexColourFlag(material.mVertexColour) | (material.mLampLit ? 0u : Shaders::MATERIAL_NO_LAMPS)
-            | (material.readsMapsRow() ? Shaders::MATERIAL_MOD_MAPS : 0u)
-            | (traversed.mMapped ? Shaders::MATERIAL_MAPPED : 0u) | (traversed.mRelief ? Shaders::MATERIAL_RELIEF : 0u)
-            | (material.mGroundcover ? Shaders::MATERIAL_GROUNDCOVER : 0u)
-            | apartAt(material.mDarkUnit, Shaders::MATERIAL_DARK_APART)
-            | apartAt(material.mEmissiveUnit, Shaders::MATERIAL_EMISSIVE_APART)
-            | (material.isAdditive() && material.mBlend == BlendKind::AddWhole ? Shaders::MATERIAL_ADD_WHOLE : 0u)
-            | ((material.mDarkUnit & Shaders::MATERIAL_UNIT_MASK) << Shaders::MATERIAL_DARK_UNIT_SHIFT)
-            | ((material.mEmissiveUnit & Shaders::MATERIAL_UNIT_MASK) << Shaders::MATERIAL_EMISSIVE_UNIT_SHIFT)
-            | (test.mPasses << Shaders::MATERIAL_ALPHA_PASSES_SHIFT),
+            | (material.mRelief.has_value() ? Rtx::Shaders::MATERIAL_PARALLAX : 0u)
+            | vertexColourFlag(material.mVertexColour) | (material.mLampLit ? 0u : Rtx::Shaders::MATERIAL_NO_LAMPS)
+            | (material.readsMapsRow() ? Rtx::Shaders::MATERIAL_MOD_MAPS : 0u)
+            | (traversed.mMapped ? Rtx::Shaders::MATERIAL_MAPPED : 0u)
+            | (traversed.mRelief ? Rtx::Shaders::MATERIAL_RELIEF : 0u)
+            | (material.mGroundcover ? Rtx::Shaders::MATERIAL_GROUNDCOVER : 0u)
+            | apartAt(material.mDarkUnit, Rtx::Shaders::MATERIAL_DARK_APART)
+            | apartAt(material.mEmissiveUnit, Rtx::Shaders::MATERIAL_EMISSIVE_APART)
+            | (material.isAdditive() && material.mBlend == Rtx::BlendKind::AddWhole ? Rtx::Shaders::MATERIAL_ADD_WHOLE
+                                                                                    : 0u)
+            | ((material.mDarkUnit & Rtx::Shaders::MATERIAL_UNIT_MASK) << Rtx::Shaders::MATERIAL_DARK_UNIT_SHIFT)
+            | ((material.mEmissiveUnit & Rtx::Shaders::MATERIAL_UNIT_MASK)
+                << Rtx::Shaders::MATERIAL_EMISSIVE_UNIT_SHIFT)
+            | (test.mPasses << Rtx::Shaders::MATERIAL_ALPHA_PASSES_SHIFT),
         .mTextureTransform = material.getTextureTransform(),
         .mLayerOffset = material.mLayers.mOffset,
         .mLayerCount = material.mLayers.mCount,
@@ -118,26 +125,29 @@ Shaders::GpuMaterial toGpu(const Material& material) {
 
 /// The row beside a material's that holds the maps a mod's surfaces bind past the diffuse
 /// (`Shaders::GpuMaterialMaps`), naming `transforms`, the row of its units' transforms, where it has one.
-Shaders::GpuMaterialMaps toGpuMaps(const Material& material, const std::optional<UnitTransformIndex> transforms) {
-    return Shaders::GpuMaterialMaps{
+Rtx::Shaders::GpuMaterialMaps toGpuMaps(
+    const Rtx::Material& material,
+    const std::optional<UnitTransformIndex> transforms
+) {
+    return Rtx::Shaders::GpuMaterialMaps{
         .mBumpMatrix = material.mBumpMatrix,
         .mBumpLuma = material.mBumpLuma,
         .mDetail = material.mDetail.at(),
         .mDecal = material.mDecal.at(),
         .mBump = material.mBump.at(),
         .mGloss = material.mGloss.at(),
-        .mUnits = ((material.mDetailUnit & Shaders::MATERIAL_UNIT_MASK) << Shaders::MAP_UNIT_DETAIL_SHIFT)
-            | ((material.mDecalUnit & Shaders::MATERIAL_UNIT_MASK) << Shaders::MAP_UNIT_DECAL_SHIFT)
-            | ((material.mBumpUnit & Shaders::MATERIAL_UNIT_MASK) << Shaders::MAP_UNIT_BUMP_SHIFT)
-            | ((material.mGlossUnit & Shaders::MATERIAL_UNIT_MASK) << Shaders::MAP_UNIT_GLOSS_SHIFT)
-            | (std::uint32_t{ material.getUnitsApart() } << Shaders::MAP_UNITS_APART_SHIFT),
-        .mTransforms = transforms.has_value() ? transforms->at() : Shaders::UNIT_TRANSFORMS_NONE,
+        .mUnits = ((material.mDetailUnit & Rtx::Shaders::MATERIAL_UNIT_MASK) << Rtx::Shaders::MAP_UNIT_DETAIL_SHIFT)
+            | ((material.mDecalUnit & Rtx::Shaders::MATERIAL_UNIT_MASK) << Rtx::Shaders::MAP_UNIT_DECAL_SHIFT)
+            | ((material.mBumpUnit & Rtx::Shaders::MATERIAL_UNIT_MASK) << Rtx::Shaders::MAP_UNIT_BUMP_SHIFT)
+            | ((material.mGlossUnit & Rtx::Shaders::MATERIAL_UNIT_MASK) << Rtx::Shaders::MAP_UNIT_GLOSS_SHIFT)
+            | (std::uint32_t{ material.getUnitsApart() } << Rtx::Shaders::MAP_UNITS_APART_SHIFT),
+        .mTransforms = transforms.has_value() ? transforms->at() : Rtx::Shaders::UNIT_TRANSFORMS_NONE,
     };
 }
 
 /// The row of `material`'s units' transforms (`Shaders::GpuUnitTransforms`).
-Shaders::GpuUnitTransforms toGpuTransforms(const Material& material) {
-    Shaders::GpuUnitTransforms row{};
+Rtx::Shaders::GpuUnitTransforms toGpuTransforms(const Rtx::Material& material) {
+    Rtx::Shaders::GpuUnitTransforms row{};
     std::ranges::copy(material.mUnitTransforms, std::begin(row.mUnits));
     return row;
 }
@@ -145,24 +155,24 @@ Shaders::GpuUnitTransforms toGpuTransforms(const Material& material) {
 /// A drawable with no state set has no material, and `sNoRow` is not somewhere the shader
 /// can be allowed to look. One untextured row costs less than a branch per hit, and every
 /// instance that had nothing points at it — `Shaders::MATERIAL_ROW_UNTEXTURED`.
-Shaders::GpuMaterial sentinelMaterial() {
-    return Shaders::GpuMaterial{
-        .mDiffuse = Shaders::TEXTURE_NEUTRAL,
+Rtx::Shaders::GpuMaterial sentinelMaterial() {
+    return Rtx::Shaders::GpuMaterial{
+        .mDiffuse = Rtx::Shaders::TEXTURE_NEUTRAL,
         .mAlphaReference = 0.0f,
         .mOpacity = 1.0f,
-        .mFlags = Shaders::ALPHA_PASSES_ALL << Shaders::MATERIAL_ALPHA_PASSES_SHIFT,
-        .mTextureTransform = osg::Vec4f(1.0f, 1.0f, 0.0f, 0.0f),
+        .mFlags = Rtx::Shaders::ALPHA_PASSES_ALL << Rtx::Shaders::MATERIAL_ALPHA_PASSES_SHIFT,
+        .mTextureTransform = glm::vec4(1.0f, 1.0f, 0.0f, 0.0f),
         .mLayerOffset = 0,
         .mLayerCount = 0,
-        .mEmissive = Shaders::NO_TEXTURE,
-        .mDiffuseColour = osg::Vec3f(1.0f, 1.0f, 1.0f),
-        .mAmbientColour = osg::Vec3f(1.0f, 1.0f, 1.0f),
-        .mEmissiveColour = osg::Vec3f(0.0f, 0.0f, 0.0f),
-        .mEnvironment = Shaders::NO_TEXTURE,
-        .mEnvironmentColour = osg::Vec3f(1.0f, 1.0f, 1.0f),
-        .mDark = Shaders::NO_TEXTURE,
-        .mNormal = Shaders::NO_TEXTURE,
-        .mSpecular = Shaders::NO_TEXTURE,
+        .mEmissive = Rtx::Shaders::NO_TEXTURE,
+        .mDiffuseColour = glm::vec3(1.0f, 1.0f, 1.0f),
+        .mAmbientColour = glm::vec3(1.0f, 1.0f, 1.0f),
+        .mEmissiveColour = glm::vec3(0.0f, 0.0f, 0.0f),
+        .mEnvironment = Rtx::Shaders::NO_TEXTURE,
+        .mEnvironmentColour = glm::vec3(1.0f, 1.0f, 1.0f),
+        .mDark = Rtx::Shaders::NO_TEXTURE,
+        .mNormal = Rtx::Shaders::NO_TEXTURE,
+        .mSpecular = Rtx::Shaders::NO_TEXTURE,
     };
 }
 } // namespace
@@ -170,22 +180,22 @@ Shaders::GpuMaterial sentinelMaterial() {
 SceneBuffers::SceneBuffers(
     const Device& device,
     Batch& batch,
-    const SceneDesc& scene,
-    std::span<const MeshIndex> everyMesh,
-    RowSpan<const InstanceRecord, PlacementIndex> records,
+    const Rtx::SceneDesc& scene,
+    std::span<const Rtx::MeshIndex> everyMesh,
+    RowSpan<const Rtx::InstanceRecord, Rtx::PlacementIndex> records,
     const std::uint32_t slots,
-    const SceneRoom& room
+    const Rtx::SceneRoom& room
 )
-    : mTexCoords(device.getMakers(), Shaders::VERTEX_BLOCK, sizeof(osg::Vec2f), sTableUsage, "uvs")
-    , mExtraTexCoords(device.getMakers(), Shaders::VERTEX_BLOCK, sizeof(osg::Vec2f), sTableUsage, "extra uvs")
+    : mTexCoords(device.getMakers(), Rtx::Shaders::VERTEX_BLOCK, sizeof(glm::vec2), sTableUsage, "uvs")
+    , mExtraTexCoords(device.getMakers(), Rtx::Shaders::VERTEX_BLOCK, sizeof(glm::vec2), sTableUsage, "extra uvs")
     , mColours(
           device.getMakers(),
-          Shaders::VERTEX_BLOCK,
-          sizeof(Shaders::GpuVertexColour),
+          Rtx::Shaders::VERTEX_BLOCK,
+          sizeof(Rtx::Shaders::GpuVertexColour),
           sTableUsage,
           "vertex colours"
       )
-    , mPositions(device.getMakers(), Shaders::VERTEX_BLOCK, sizeof(osg::Vec3f), sBuildInputUsage, "positions")
+    , mPositions(device.getMakers(), Rtx::Shaders::VERTEX_BLOCK, sizeof(glm::vec3), sBuildInputUsage, "positions")
     , mLayers(device.getMakers(), BufferKind::DeviceLocal, sTableKeptUsage, "layers")
     , mMasks(device.getMakers(), BufferKind::DeviceLocal, sTableKeptUsage, "masks")
     , mMeshTable(device.getMakers(), BufferKind::DeviceLocal, sTableFilledUsage, "meshes")
@@ -197,23 +207,23 @@ SceneBuffers::SceneBuffers(
     , mNormals(
           device.getMakers(),
           1,
-          Shaders::VERTEX_BLOCK,
+          Rtx::Shaders::VERTEX_BLOCK,
           sizeof(std::uint32_t),
-          Shaders::POSED_FIRST_BLOCK,
+          Rtx::Shaders::POSED_FIRST_BLOCK,
           sTableUsage,
           "normals"
       )
     , mTangents(
           device.getMakers(),
           1,
-          Shaders::VERTEX_BLOCK,
+          Rtx::Shaders::VERTEX_BLOCK,
           sizeof(std::uint32_t),
-          Shaders::POSED_FIRST_BLOCK,
+          Rtx::Shaders::POSED_FIRST_BLOCK,
           sTableUsage,
           "tangents"
       ) {
     mInstanceTable.reserve(room.mPlacements);
-    mMeshTable.ensure(VkDeviceSize{ room.mMeshes } * sizeof(Shaders::GpuMesh));
+    mMeshTable.ensure(VkDeviceSize{ room.mMeshes } * sizeof(Rtx::Shaders::GpuMesh));
     mMeshRows.reserve(room.mMeshes);
     mMaterialTable.reserve(room.mMaterials);
     mMaterialMapTable.reserve(room.mMaterials);
@@ -221,12 +231,13 @@ SceneBuffers::SceneBuffers(
     // **Every unit untransformed first** (`Shaders::UNIT_TRANSFORMS_NONE`), which every material whose maps read no
     // transform names, and which no material takes.
     mUnitTransformTable.grow(1);
-    Shaders::GpuUnitTransforms& none = mUnitTransformTable.write(UnitTransformIndex(Shaders::UNIT_TRANSFORMS_NONE));
-    std::ranges::fill(none.mUnits, osg::Vec4f(1.0f, 1.0f, 0.0f, 0.0f));
+    Rtx::Shaders::GpuUnitTransforms& none
+        = mUnitTransformTable.write(UnitTransformIndex(Rtx::Shaders::UNIT_TRANSFORMS_NONE));
+    std::ranges::fill(none.mUnits, glm::vec4(1.0f, 1.0f, 0.0f, 0.0f));
 
     // At the room or what the scene reaches, so the first stage copies nothing.
     mLayers.ensure(
-        std::max<VkDeviceSize>(room.mLayers, scene.materials().getLayers().size()) * sizeof(Shaders::GpuLayer)
+        std::max<VkDeviceSize>(room.mLayers, scene.materials().getLayers().size()) * sizeof(Rtx::Shaders::GpuLayer)
     );
     mMasks.ensure(std::max<VkDeviceSize>(room.mMasks, scene.materials().getMaskRuns().getEnd()) * sizeof(float));
     {
@@ -248,7 +259,7 @@ SceneBuffers::SceneBuffers(
     uploads.order();
 }
 
-void SceneBuffers::extend(Batch& batch, const SceneDesc& scene) {
+void SceneBuffers::extend(Batch& batch, const Rtx::SceneDesc& scene) {
     Uploads uploads(batch);
     writeMeshes(uploads, scene, scene.meshes().getArrived());
     writeMaterialRuns(uploads, scene, Runs::Arrived);
@@ -259,7 +270,7 @@ void SceneBuffers::extend(Batch& batch, const SceneDesc& scene) {
     uploads.order();
 }
 
-void SceneBuffers::writeMeshes(Uploads& uploads, const SceneDesc& scene, std::span<const MeshIndex> meshes) {
+void SceneBuffers::writeMeshes(Uploads& uploads, const Rtx::SceneDesc& scene, std::span<const Rtx::MeshIndex> meshes) {
     Batch& batch = uploads.getBatch();
 
     // Whole runs here and a mesh at a time afterwards. Only a skinned body's normals change,
@@ -275,13 +286,13 @@ void SceneBuffers::writeMeshes(Uploads& uploads, const SceneDesc& scene, std::sp
     mTangents.reserve(batch, vertices, posed);
 
     // **Out of the arrivals**, the host's one copy of a mesh, which goes once this hand-over has it.
-    for (const MeshIndex mesh : meshes) {
-        const MeshRange& range = scene.meshes().getRows()[mesh];
+    for (const Rtx::MeshIndex mesh : meshes) {
+        const Rtx::MeshRange& range = scene.meshes().getRows()[mesh];
         if (range.mVertices.empty()) {
             continue;
         }
 
-        const MeshGeometry geometry = scene.meshes().getArrival(mesh);
+        const Rtx::MeshGeometry geometry = scene.meshes().getArrival(mesh);
         if (range.mDeformed.has_value()) {
             mNormals.getOwn().at(FrameSlot{}).writeAt(uploads, range.mDeformed->mBindOffset, geometry.mNormals);
             mTangents.getOwn().at(FrameSlot{}).writeAt(uploads, range.mDeformed->mBindOffset, geometry.mTangents);
@@ -300,17 +311,18 @@ void SceneBuffers::writeMeshes(Uploads& uploads, const SceneDesc& scene, std::sp
     }
 
     mMeshRows.resize(scene.meshes().getRows().size());
-    for (const MeshIndex at : meshes) {
-        const MeshRange& mesh = scene.meshes().getRows()[at];
-        mMeshRows[at] = Shaders::GpuMesh{
+    for (const Rtx::MeshIndex at : meshes) {
+        const Rtx::MeshRange& mesh = scene.meshes().getRows()[at];
+        mMeshRows[at] = Rtx::Shaders::GpuMesh{
             .mVertexOffset = mesh.mVertices.mOffset,
             .mIndexOffset = mesh.mIndices.mOffset,
-            .mShape = (mesh.mShape.mSheet ? Shaders::MESH_SHEET : 0u) | (mesh.mTangents ? Shaders::MESH_TANGENTS : 0u),
-            .mExtraTexCoordOffset = mesh.mExtraTexCoords.empty() ? Shaders::NO_RUN : mesh.mExtraTexCoords.mOffset,
+            .mShape = (mesh.mShape.mSheet ? Rtx::Shaders::MESH_SHEET : 0u)
+                | (mesh.mTangents ? Rtx::Shaders::MESH_TANGENTS : 0u),
+            .mExtraTexCoordOffset = mesh.mExtraTexCoords.empty() ? Rtx::Shaders::NO_RUN : mesh.mExtraTexCoords.mOffset,
             .mVertexCount = mesh.mVertices.mCount,
             .mUnitSets = mesh.mUnitSets,
-            .mBindOffset = mesh.mDeformed.has_value() ? mesh.mDeformed->mBindOffset : Shaders::NO_RUN,
-            .mNormalShift = mesh.mDeformed.has_value() ? Shaders::POSED_FIRST_BLOCK * Shaders::VERTEX_BLOCK
+            .mBindOffset = mesh.mDeformed.has_value() ? mesh.mDeformed->mBindOffset : Rtx::Shaders::NO_RUN,
+            .mNormalShift = mesh.mDeformed.has_value() ? Rtx::Shaders::POSED_FIRST_BLOCK * Rtx::Shaders::VERTEX_BLOCK
                     + mesh.mDeformed->mBindOffset - mesh.mVertices.mOffset
                                                        : 0u,
         };
@@ -318,19 +330,19 @@ void SceneBuffers::writeMeshes(Uploads& uploads, const SceneDesc& scene, std::sp
 
     // Whole where the table was made again, and the rows that arrived otherwise, a run of
     // neighbouring slots one copy: a scene's slots arrive in order where none was freed.
-    if (mMeshTable.ensure(std::max<std::size_t>(mMeshRows.size(), 1) * sizeof(Shaders::GpuMesh))) {
+    if (mMeshTable.ensure(std::max<std::size_t>(mMeshRows.size(), 1) * sizeof(Rtx::Shaders::GpuMesh))) {
         uploads.write(mMeshTable.get(), 0, std::as_bytes(mMeshRows.items()));
         return;
     }
 
-    const std::span<const Shaders::GpuMesh> rows = mMeshRows.items();
+    const std::span<const Rtx::Shaders::GpuMesh> rows = mMeshRows.items();
     for (std::size_t first = 0; first < meshes.size();) {
         std::size_t last = first;
         while (last + 1 < meshes.size() && meshes[last + 1].at() == meshes[last].at() + 1) {
             ++last;
         }
         uploads.write(
-            mMeshTable.get(), VkDeviceSize{ meshes[first].at() } * sizeof(Shaders::GpuMesh),
+            mMeshTable.get(), VkDeviceSize{ meshes[first].at() } * sizeof(Rtx::Shaders::GpuMesh),
             std::as_bytes(rows.subspan(meshes[first].at(), last - first + 1))
         );
         first = last + 1;
@@ -354,8 +366,8 @@ SpriteSource SceneBuffers::describeSprites(const FrameSlot slot) const {
 }
 
 std::optional<UnitTransformIndex> SceneBuffers::transformsOf(
-    const MaterialRecordIndex material,
-    const Material& written
+    const Rtx::MaterialRecordIndex material,
+    const Rtx::Material& written
 ) {
     mTransformsOf.growTo(material, UnitTransformIndex());
     UnitTransformIndex& held = mTransformsOf[material];
@@ -380,31 +392,31 @@ std::optional<UnitTransformIndex> SceneBuffers::transformsOf(
     return held;
 }
 
-void SceneBuffers::shade(const SceneDesc& scene, const FrameSlot slot, Uploads& uploads) {
+void SceneBuffers::shade(const Rtx::SceneDesc& scene, const FrameSlot slot, Uploads& uploads) {
     const auto materials = scene.materials().getRows();
 
     // Every row once, where the table is made, and the rows the scene wrote after: a material
     // added, or one a flipbook rewrote. The untextured row stands first (`MATERIAL_ROW_FIRST`),
     // so a table that grows only appends.
     const bool made = mMaterialTable.size() == 0;
-    mMaterialTable.grow(materials.size() + Shaders::MATERIAL_ROW_FIRST);
-    mMaterialMapTable.grow(materials.size() + Shaders::MATERIAL_ROW_FIRST);
+    mMaterialTable.grow(materials.size() + Rtx::Shaders::MATERIAL_ROW_FIRST);
+    mMaterialMapTable.grow(materials.size() + Rtx::Shaders::MATERIAL_ROW_FIRST);
 
     // Every row of a material at once, so the tables never disagree about one.
-    const auto write = [&](const MaterialRecordIndex row, const Material& material) {
+    const auto write = [&](const Rtx::MaterialRecordIndex row, const Rtx::Material& material) {
         mMaterialTable.write(row) = toGpu(material);
         mMaterialMapTable.write(row) = toGpuMaps(material, transformsOf(row, material));
     };
     if (made) {
-        mMaterialTable.write(MaterialRecordIndex(Shaders::MATERIAL_ROW_UNTEXTURED)) = sentinelMaterial();
-        mMaterialMapTable.write(MaterialRecordIndex(Shaders::MATERIAL_ROW_UNTEXTURED))
-            = toGpuMaps(Material{}, std::nullopt);
-        for (const MaterialIndex at : everyRow<MaterialIndex>(materials.size())) {
-            write(materialRecordOf(at), materials[at]);
+        mMaterialTable.write(Rtx::MaterialRecordIndex(Rtx::Shaders::MATERIAL_ROW_UNTEXTURED)) = sentinelMaterial();
+        mMaterialMapTable.write(Rtx::MaterialRecordIndex(Rtx::Shaders::MATERIAL_ROW_UNTEXTURED))
+            = toGpuMaps(Rtx::Material{}, std::nullopt);
+        for (const Rtx::MaterialIndex at : Common::everyRow<Rtx::MaterialIndex>(materials.size())) {
+            write(Rtx::materialRecordOf(at), materials[at]);
         }
     } else {
-        for (const MaterialIndex at : scene.materials().getWritten()) {
-            write(materialRecordOf(at), materials[at]);
+        for (const Rtx::MaterialIndex at : scene.materials().getWritten()) {
+            write(Rtx::materialRecordOf(at), materials[at]);
         }
     }
 
@@ -418,9 +430,9 @@ void SceneBuffers::shade(const SceneDesc& scene, const FrameSlot slot, Uploads& 
     );
 }
 
-void SceneBuffers::writeMaterialRuns(Uploads& uploads, const SceneDesc& scene, const Runs runs) {
-    const std::span<const MaterialLayer> layers = scene.materials().getLayers();
-    const ArrivedRuns& arrived = scene.materials().getArrivedRuns();
+void SceneBuffers::writeMaterialRuns(Uploads& uploads, const Rtx::SceneDesc& scene, const Runs runs) {
+    const std::span<const Rtx::MaterialLayer> layers = scene.materials().getLayers();
+    const Rtx::ArrivedRuns& arrived = scene.materials().getArrivedRuns();
 
     // On the queue, run by run: a run an arrival was given may still be read by a frame in
     // flight, and the copy recorded here runs behind that frame. A growth keeps what the table
@@ -430,17 +442,17 @@ void SceneBuffers::writeMaterialRuns(Uploads& uploads, const SceneDesc& scene, c
     // arrivals however it is made, the host's one copy of them, and a scene's first hand-over
     // has every mask among them.
     Batch& batch = uploads.getBatch();
-    mLayers.ensureKeeping(batch, layers.size() * sizeof(Shaders::GpuLayer));
+    mLayers.ensureKeeping(batch, layers.size() * sizeof(Rtx::Shaders::GpuLayer));
     mMasks.ensureKeeping(batch, VkDeviceSize{ scene.materials().getMaskRuns().getEnd() } * sizeof(float));
 
     if (runs == Runs::Whole) {
         uploads.write(mLayers.get(), 0, std::as_bytes(layers));
     } else {
         for (const Run run : arrived.mLayers) {
-            uploads.write(mLayers.get(), run.mOffset * sizeof(Shaders::GpuLayer), std::as_bytes(run.in(layers)));
+            uploads.write(mLayers.get(), run.mOffset * sizeof(Rtx::Shaders::GpuLayer), std::as_bytes(run.in(layers)));
         }
     }
-    for (const ArrivedMask& mask : arrived.mMasks) {
+    for (const Rtx::ArrivedMask& mask : arrived.mMasks) {
         uploads.write(mMasks.get(), mask.mRun.mOffset * sizeof(float), std::as_bytes(arrived.weightsOf(mask)));
     }
 
@@ -448,9 +460,9 @@ void SceneBuffers::writeMaterialRuns(Uploads& uploads, const SceneDesc& scene, c
 }
 
 void SceneBuffers::place(
-    const SceneDesc& scene,
-    RowSpan<const InstanceRecord, PlacementIndex> records,
-    std::span<const PlacementIndex> changed,
+    const Rtx::SceneDesc& scene,
+    RowSpan<const Rtx::InstanceRecord, Rtx::PlacementIndex> records,
+    std::span<const Rtx::PlacementIndex> changed,
     const FrameSlot slot,
     Uploads& uploads
 ) {
@@ -464,23 +476,23 @@ void SceneBuffers::place(
     const std::size_t had = mInstanceTable.size();
     mInstanceTable.grow(records.size());
 
-    const auto placeRow = [&](const PlacementIndex at) {
-        const InstanceRecord& record = records[at];
+    const auto placeRow = [&](const Rtx::PlacementIndex at) {
+        const Rtx::InstanceRecord& record = records[at];
         if (!record.mPlaced) {
             return;
         }
 
-        Shaders::GpuInstance& row = mInstanceTable.write(at);
+        Rtx::Shaders::GpuInstance& row = mInstanceTable.write(at);
         row.mMesh = record.mMesh.at();
-        row.mMaterial
-            = record.mMaterial == sNoRow ? Shaders::MATERIAL_ROW_UNTEXTURED : materialRecordOf(record.mMaterial).at();
+        row.mMaterial = record.mMaterial == sNoRow ? Rtx::Shaders::MATERIAL_ROW_UNTEXTURED
+                                                   : Rtx::materialRecordOf(record.mMaterial).at();
         row.mOpacity = record.mOpacity;
-        row.mClass = record.mClass | (record.mLampBody ? Shaders::INSTANCE_LAMP_BODY : 0u)
-            | (record.mKey & Shaders::INSTANCE_KEY_BITS);
+        row.mClass = record.mClass | (record.mLampBody ? Rtx::Shaders::INSTANCE_LAMP_BODY : 0u)
+            | (record.mKey & Rtx::Shaders::INSTANCE_KEY_BITS);
         row.mTile = record.mAbout.getTile();
 
-        const auto rowOf = [](const Transform3x4& transform, const std::size_t r) {
-            return osg::Vec4f(
+        const auto rowOf = [](const Rtx::Transform3x4& transform, const std::size_t r) {
+            return glm::vec4(
                 transform.mRows[r][0], transform.mRows[r][1], transform.mRows[r][2], transform.mRows[r][3]
             );
         };
@@ -495,11 +507,11 @@ void SceneBuffers::place(
     // thousands of placements and a frame moves hundreds; writing every row to change those was
     // a memcpy of megabytes a frame. Which copies are then behind is the table's own answer,
     // and it is the same answer the acceleration structure's rows get from the same list.
-    for (const PlacementIndex at : rowsBetween<PlacementIndex>(had, records.size())) {
+    for (const Rtx::PlacementIndex at : Common::rowsBetween<Rtx::PlacementIndex>(had, records.size())) {
         placeRow(at);
     }
 
-    for (const PlacementIndex at : changed) {
+    for (const Rtx::PlacementIndex at : changed) {
         placeRow(at);
     }
 
@@ -518,13 +530,13 @@ void SceneBuffers::place(
     // copy and never a conversion. Empty ones included: something has to stand at every
     // address the frame carries, and what stops the shader reading an empty table is its count.
     // Grown past each high by twice, because a crowd walking in raises the high a few rows a frame.
-    const std::span<const Light> lights = scene.lights();
-    const std::span<const Shaders::GpuLightCell> lightCells = mLightGrid.getCells();
+    const std::span<const Rtx::Light> lights = scene.lights();
+    const std::span<const Rtx::Shaders::GpuLightCell> lightCells = mLightGrid.getCells();
     const std::span<const std::uint32_t> lightList = mLightGrid.getList();
-    const std::span<const SpriteEmitter> emitters = scene.emitters();
-    const std::span<const Sprite> sprites = scene.sprites();
+    const std::span<const Rtx::SpriteEmitter> emitters = scene.emitters();
+    const std::span<const Rtx::Sprite> sprites = scene.sprites();
     scene.placements().describePresences(scene.meshes().getRows(), scene.getOrigin(), mPresenceScratch);
-    const std::span<const Shaders::GpuPresence> presences = mPresenceScratch;
+    const std::span<const Rtx::Shaders::GpuPresence> presences = mPresenceScratch;
 
     tables.mLights.ensure(lights.size_bytes());
     if (tables.mLightCells.ensure(lightCells.size_bytes())) {
@@ -544,15 +556,15 @@ void SceneBuffers::place(
     } else {
         // Each cell owed and its two runs of the list, in order, as one write a table.
         mCellOrder.clear();
-        for (const LightCellIndex cell : tables.mLightCellsOwed.getRows()) {
+        for (const Rtx::LightCellIndex cell : tables.mLightCellsOwed.getRows()) {
             mCellOrder.push_back(cell.at());
         }
         std::ranges::sort(mCellOrder);
         mCellRuns.clear();
         mListRuns.clear();
-        appendRowRuns(mCellOrder, sizeof(Shaders::GpuLightCell), mCellRuns);
+        appendRowRuns(mCellOrder, sizeof(Rtx::Shaders::GpuLightCell), mCellRuns);
         for (const std::uint32_t cell : mCellOrder) {
-            const Shaders::GpuLightCell& held = lightCells[cell];
+            const Rtx::Shaders::GpuLightCell& held = lightCells[cell];
             for (std::uint32_t key = 0; key < 2; ++key) {
                 const VkDeviceSize at
                     = VkDeviceSize{ held.mFirst[static_cast<std::int32_t>(key)] } * sizeof(std::uint32_t);
@@ -575,8 +587,8 @@ void SceneBuffers::place(
     tables.mSpriteCount = static_cast<std::uint32_t>(sprites.size());
     tables.mEmitterCount = static_cast<std::uint32_t>(emitters.size());
     tables.mLitSpriteCount = 0;
-    for (const SpriteEmitter& emitter : emitters) {
-        tables.mLitSpriteCount += (emitter.mFlags & Shaders::EMITTER_ADDITIVE) == 0u ? emitter.mCount : 0u;
+    for (const Rtx::SpriteEmitter& emitter : emitters) {
+        tables.mLitSpriteCount += (emitter.mFlags & Rtx::Shaders::EMITTER_ADDITIVE) == 0u ? emitter.mCount : 0u;
     }
     uploads.write(tables.mPresences.get(), 0, presences);
     tables.mPresenceCount = static_cast<std::uint32_t>(presences.size());
@@ -600,7 +612,7 @@ void SceneBuffers::finishReads(CommandPool& pool, const FrameSlot slot) const {
     pool.awaitRead(tables.mPresences.get().getReadStamp(), "a trace's bin still reading a copy's presences");
 }
 
-void SceneBuffers::describeTables(const FrameSlot slot, Shaders::GpuTables& into) const {
+void SceneBuffers::describeTables(const FrameSlot slot, Rtx::Shaders::GpuTables& into) const {
     const Tables& tables = mTables.at(slot);
 
     // What the block hands out, the submit it is recorded into reads — which is the next one,
@@ -656,4 +668,4 @@ VkDeviceSize SceneBuffers::getGeometryBytes() const {
     return mTexCoords.getBytes() + mExtraTexCoords.getBytes() + mColours.getBytes() + mPositions.getBytes()
         + mNormals.getBytes() + mTangents.getBytes();
 }
-} // namespace Rtx
+} // namespace RtxVulkan

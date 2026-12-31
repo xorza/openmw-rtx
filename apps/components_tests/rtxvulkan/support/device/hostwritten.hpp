@@ -10,7 +10,7 @@
 #include <components/rtxvulkan/device/queue/commands.hpp>
 #include <components/rtxvulkan/device/queue/uploads.hpp>
 
-namespace Rtx::Testing {
+namespace RtxVulkan::Testing {
 /// `write(uploads)` through a batch of `pool`, ordered and flushed here: host-written tables
 /// written the way the renderer writes them, and on the device when this returns.
 template <class Write>
@@ -45,4 +45,4 @@ void submitAndWaitWriting(CommandPool& pool, Record&& record) {
         written.defer();
     });
 }
-} // namespace Rtx::Testing
+} // namespace RtxVulkan::Testing

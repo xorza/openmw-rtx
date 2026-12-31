@@ -8,11 +8,11 @@
 #include <vulkan/vulkan_core.h>
 
 #include <components/crashcatcher/crash.hpp>
+#include <components/pixels/textureformat.hpp>
 #include <components/rtx/image/texturedata.hpp>
-#include <components/rtx/image/textureformat.hpp>
 #include <components/rtx/shaders/storageformat.h>
 
-namespace Rtx {
+namespace RtxVulkan {
 /// How a read of floats decodes a texel read back to the host: from halves, as floats, from
 /// bytes each a fraction of 255, from sixteen-bit words each a fraction of 65535, or not at all, for
 /// a format only a read of bytes takes.
@@ -37,11 +37,11 @@ struct FormatInfo {
 /// one read here is a contract broken.
 FormatInfo formatInfoOf(VkFormat format);
 
-/// The one place a `TextureFormat` becomes Vulkan's. A colour's cases are sRGB, because the files
+/// The one place a `Pixels::TextureFormat` becomes Vulkan's. A colour's cases are sRGB, because the files
 /// hold display-encoded bytes and the hardware converts them in the filter; data's are UNORM.
 /// Ends the process for a format `describeImage` refuses, because one arriving here is a
 /// contract broken and not a file.
-VkFormat toVulkanFormat(TextureFormat format);
+VkFormat toVulkanFormat(Pixels::TextureFormat format);
 
 /// Whether every device stores images in a format. The Vulkan specification's "Required Format Support" tables
 /// make `VK_FORMAT_FEATURE_STORAGE_IMAGE_BIT` mandatory for some and leave it to the device for the rest, the
@@ -54,7 +54,7 @@ enum class StorageSupport : std::uint8_t {
 
 /// One format a shader declares an image in, as the backend makes and reads it.
 struct StorageFormatRow {
-    Shaders::StorageFormat mStorage;
+    Rtx::Shaders::StorageFormat mStorage;
 
     /// The GLSL layout qualifier a shader declares it by, which a device short of it is told.
     std::string_view mQualifier;
@@ -72,41 +72,41 @@ struct StorageFormatRow {
 /// Every storage format, in `Shaders::StorageFormat`'s order: the one table its Vulkan format,
 /// its texel size and its decode are read off.
 inline constexpr std::array sStorageFormats{
-    StorageFormatRow{ Shaders::StorageFormat::Rgba8, "rgba8", VK_FORMAT_R8G8B8A8_UNORM, { 4, TexelDecode::Unorm8 },
+    StorageFormatRow{ Rtx::Shaders::StorageFormat::Rgba8, "rgba8", VK_FORMAT_R8G8B8A8_UNORM, { 4, TexelDecode::Unorm8 },
         StorageSupport::Mandatory },
-    StorageFormatRow{
-        Shaders::StorageFormat::R8, "r8", VK_FORMAT_R8_UNORM, { 1, TexelDecode::Unorm8 }, StorageSupport::Optional },
-    StorageFormatRow{ Shaders::StorageFormat::Rg8, "rg8", VK_FORMAT_R8G8_UNORM, { 2, TexelDecode::Unorm8 },
+    StorageFormatRow{ Rtx::Shaders::StorageFormat::R8, "r8", VK_FORMAT_R8_UNORM, { 1, TexelDecode::Unorm8 },
         StorageSupport::Optional },
-    StorageFormatRow{ Shaders::StorageFormat::R16, "r16", VK_FORMAT_R16_UNORM, { 2, TexelDecode::Unorm16 },
+    StorageFormatRow{ Rtx::Shaders::StorageFormat::Rg8, "rg8", VK_FORMAT_R8G8_UNORM, { 2, TexelDecode::Unorm8 },
         StorageSupport::Optional },
-    StorageFormatRow{ Shaders::StorageFormat::R16f, "r16f", VK_FORMAT_R16_SFLOAT, { 2, TexelDecode::Half },
+    StorageFormatRow{ Rtx::Shaders::StorageFormat::R16, "r16", VK_FORMAT_R16_UNORM, { 2, TexelDecode::Unorm16 },
         StorageSupport::Optional },
-    StorageFormatRow{ Shaders::StorageFormat::R32f, "r32f", VK_FORMAT_R32_SFLOAT, { 4, TexelDecode::Float },
+    StorageFormatRow{ Rtx::Shaders::StorageFormat::R16f, "r16f", VK_FORMAT_R16_SFLOAT, { 2, TexelDecode::Half },
+        StorageSupport::Optional },
+    StorageFormatRow{ Rtx::Shaders::StorageFormat::R32f, "r32f", VK_FORMAT_R32_SFLOAT, { 4, TexelDecode::Float },
         StorageSupport::Mandatory },
-    StorageFormatRow{ Shaders::StorageFormat::R32ui, "r32ui", VK_FORMAT_R32_UINT, { 4, TexelDecode::Bytes },
+    StorageFormatRow{ Rtx::Shaders::StorageFormat::R32ui, "r32ui", VK_FORMAT_R32_UINT, { 4, TexelDecode::Bytes },
         StorageSupport::Mandatory },
-    StorageFormatRow{ Shaders::StorageFormat::Rg16f, "rg16f", VK_FORMAT_R16G16_SFLOAT, { 4, TexelDecode::Half },
+    StorageFormatRow{ Rtx::Shaders::StorageFormat::Rg16f, "rg16f", VK_FORMAT_R16G16_SFLOAT, { 4, TexelDecode::Half },
         StorageSupport::Optional },
-    StorageFormatRow{ Shaders::StorageFormat::Rg32f, "rg32f", VK_FORMAT_R32G32_SFLOAT, { 8, TexelDecode::Float },
+    StorageFormatRow{ Rtx::Shaders::StorageFormat::Rg32f, "rg32f", VK_FORMAT_R32G32_SFLOAT, { 8, TexelDecode::Float },
         StorageSupport::Mandatory },
-    StorageFormatRow{ Shaders::StorageFormat::Rg32ui, "rg32ui", VK_FORMAT_R32G32_UINT, { 8, TexelDecode::Bytes },
+    StorageFormatRow{ Rtx::Shaders::StorageFormat::Rg32ui, "rg32ui", VK_FORMAT_R32G32_UINT, { 8, TexelDecode::Bytes },
         StorageSupport::Mandatory },
-    StorageFormatRow{ Shaders::StorageFormat::Rgba16, "rgba16", VK_FORMAT_R16G16B16A16_UNORM, { 8, TexelDecode::Bytes },
-        StorageSupport::Optional },
-    StorageFormatRow{ Shaders::StorageFormat::Rgba16f, "rgba16f", VK_FORMAT_R16G16B16A16_SFLOAT,
+    StorageFormatRow{ Rtx::Shaders::StorageFormat::Rgba16, "rgba16", VK_FORMAT_R16G16B16A16_UNORM,
+        { 8, TexelDecode::Bytes }, StorageSupport::Optional },
+    StorageFormatRow{ Rtx::Shaders::StorageFormat::Rgba16f, "rgba16f", VK_FORMAT_R16G16B16A16_SFLOAT,
         { 8, TexelDecode::Half }, StorageSupport::Mandatory },
-    StorageFormatRow{ Shaders::StorageFormat::Rgba32f, "rgba32f", VK_FORMAT_R32G32B32A32_SFLOAT,
+    StorageFormatRow{ Rtx::Shaders::StorageFormat::Rgba32f, "rgba32f", VK_FORMAT_R32G32B32A32_SFLOAT,
         { 16, TexelDecode::Float }, StorageSupport::Mandatory },
-    StorageFormatRow{ Shaders::StorageFormat::Rgba32ui, "rgba32ui", VK_FORMAT_R32G32B32A32_UINT,
+    StorageFormatRow{ Rtx::Shaders::StorageFormat::Rgba32ui, "rgba32ui", VK_FORMAT_R32G32B32A32_UINT,
         { 16, TexelDecode::Bytes }, StorageSupport::Mandatory },
-    StorageFormatRow{
-        Shaders::StorageFormat::R8ui, "r8ui", VK_FORMAT_R8_UINT, { 1, TexelDecode::Bytes }, StorageSupport::Optional },
+    StorageFormatRow{ Rtx::Shaders::StorageFormat::R8ui, "r8ui", VK_FORMAT_R8_UINT, { 1, TexelDecode::Bytes },
+        StorageSupport::Optional },
 };
 
 /// `format`'s row of `sStorageFormats`. Constant, so a format a pass names at namespace scope
 /// stays one.
-constexpr const StorageFormatRow& rowOf(const Shaders::StorageFormat format) {
+constexpr const StorageFormatRow& rowOf(const Rtx::Shaders::StorageFormat format) {
     const StorageFormatRow& row = sStorageFormats.at(static_cast<std::size_t>(format));
     if (row.mStorage != format) {
         Crash::fatal("sStorageFormats is out of Shaders::StorageFormat's order");
@@ -115,7 +115,7 @@ constexpr const StorageFormatRow& rowOf(const Shaders::StorageFormat format) {
 }
 
 /// The one place a shader's declared layout becomes Vulkan's.
-constexpr VkFormat toVulkanFormat(const Shaders::StorageFormat format) {
+constexpr VkFormat toVulkanFormat(const Rtx::Shaders::StorageFormat format) {
     return rowOf(format).mVulkan;
 }
 
@@ -124,7 +124,7 @@ constexpr VkFormat toVulkanFormat(const Shaders::StorageFormat format) {
 constexpr bool holdsWords(const VkFormat format) {
     for (const StorageFormatRow& row : sStorageFormats) {
         if (row.mVulkan == format) {
-            return Shaders::holdsWords(row.mStorage);
+            return Rtx::Shaders::holdsWords(row.mStorage);
         }
     }
     return false;
@@ -179,7 +179,7 @@ inline constexpr VkImageUsageFlags sWrittenTextureUsage = VK_IMAGE_USAGE_STORAGE
     | VK_IMAGE_USAGE_TRANSFER_DST_BIT | VK_IMAGE_USAGE_TRANSFER_SRC_BIT;
 
 /// How many bytes a texel of `format` takes, which is what an image made from it is priced at.
-constexpr std::uint32_t texelBytes(const Shaders::StorageFormat format) {
+constexpr std::uint32_t texelBytes(const Rtx::Shaders::StorageFormat format) {
     return rowOf(format).mInfo.mTexelBytes;
 }
-} // namespace Rtx
+} // namespace RtxVulkan

@@ -5,7 +5,7 @@
 
 #include <components/rtx/scene/sceneorigin.hpp>
 
-namespace Rtx {
+namespace RtxVulkan {
 /// **Whether a placement leaves the top level as it stands, updates it or builds it whole**: the rule alone, over
 /// counts its owner keeps, with no structure and no device, so each case of it is a row of a test.
 ///
@@ -21,7 +21,7 @@ public:
         /// The rows' writes so far (`SlotTable::getWrites`).
         std::uint64_t mWrites = 0;
 
-        SceneOrigin mAbout;
+        Rtx::SceneOrigin mAbout;
 
         /// How many times a row changed anything but where its instance stands.
         std::uint64_t mShapes = 0;
@@ -39,7 +39,7 @@ public:
     /// **Whether the rows moved since the top level was last recorded, and not what a copy owes**: there is one
     /// top level, so a row the copy before was synced with is in it already. A refit alone still records, since
     /// a top level caches the bounds of what it names.
-    bool stands(const std::uint64_t writes, const SceneOrigin& about, const bool refits) const {
+    bool stands(const std::uint64_t writes, const Rtx::SceneOrigin& about, const bool refits) const {
         return !refits && mWrites == writes && mAbout == about;
     }
 
@@ -67,8 +67,8 @@ public:
 private:
     /// None before the first record, which an empty world asks for too.
     std::optional<std::uint64_t> mWrites;
-    SceneOrigin mAbout;
+    Rtx::SceneOrigin mAbout;
     std::optional<std::uint64_t> mShapes;
     std::uint32_t mPlaced = 0;
 };
-} // namespace Rtx
+} // namespace RtxVulkan

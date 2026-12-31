@@ -7,17 +7,19 @@
 
 #include <gtest/gtest.h>
 
+#include <glm/vec2.hpp>
+#include <glm/vec3.hpp>
+#include <glm/vec4.hpp>
 #include <osg/Array>
 #include <osg/GL>
 #include <osg/Image>
 #include <osg/PrimitiveSet>
 #include <osg/Vec2f>
 #include <osg/Vec2i>
-#include <osg/Vec3f>
-#include <osg/Vec4f>
 #include <osg/Vec4ub>
 #include <osg/ref_ptr>
 
+#include <components/convert/convert.hpp>
 #include <components/esm/refid.hpp>
 #include <components/esm3/loadcell.hpp>
 #include <components/esm3/loadland.hpp>
@@ -47,12 +49,12 @@ TEST(RtxGroundReaderTest, aCellIsTheGamesOwnGridCutTheGamesOwnWay) {
     GroundReader reader(land, ESM::Cell::sDefaultWorldspaceId);
 
     PreparedGround ground;
-    reader.read(osg::Vec2i(0, 0), ground);
+    reader.read(glm::ivec2(0, 0), ground);
 
     EXPECT_TRUE(ground.mStands);
     EXPECT_EQ(
         ground.mOrigin,
-        osg::Vec3f(0.5f * TestingOpenMW::FakeLand::sCellSize, 0.5f * TestingOpenMW::FakeLand::sCellSize, 0.0f)
+        glm::vec3(0.5f * TestingOpenMW::FakeLand::sCellSize, 0.5f * TestingOpenMW::FakeLand::sCellSize, 0.0f)
     );
 
     constexpr std::size_t verts = TestingOpenMW::FakeLand::sVerts;
@@ -62,8 +64,8 @@ TEST(RtxGroundReaderTest, aCellIsTheGamesOwnGridCutTheGamesOwnWay) {
     ASSERT_EQ(ground.mColours.size(), verts * verts);
 
     // Column 64, row 0: the eastern edge at the southern corner, by hand.
-    EXPECT_EQ(ground.mPositions[64 * verts], osg::Vec3f(4096.0f, -4096.0f, 8.0f * 64));
-    EXPECT_EQ(ground.mPositions[64 * verts], TestingOpenMW::FakeLand::positionAt(64, 0));
+    EXPECT_EQ(ground.mPositions[64 * verts], glm::vec3(4096.0f, -4096.0f, 8.0f * 64));
+    EXPECT_EQ(ground.mPositions[64 * verts], Convert::toGlm(TestingOpenMW::FakeLand::positionAt(64, 0)));
 
     // **The land's `VCLR`, decoded to light and in the storage's own vertex order.** The
     // same vertex carries 64, 128 and 255, which the sRGB curve takes to 0.05126946,
@@ -85,7 +87,7 @@ TEST(RtxGroundReaderTest, aCellIsTheGamesOwnGridCutTheGamesOwnWay) {
     const osg::ref_ptr<osg::Vec2Array> corners = buffers.getUVBuffer(verts);
     ASSERT_EQ(corners->size(), ground.mTexCoords.size());
     for (std::size_t at = 0; at < corners->size(); ++at) {
-        ASSERT_EQ((*corners)[at], ground.mTexCoords[at]) << "corner " << at;
+        ASSERT_EQ(Convert::toGlm((*corners)[at]), ground.mTexCoords[at]) << "corner " << at;
     }
 
     // Two layers, each tiling sixteen times across the cell, each with the western or the
@@ -95,7 +97,7 @@ TEST(RtxGroundReaderTest, aCellIsTheGamesOwnGridCutTheGamesOwnWay) {
     const PreparedLayer& rock = ground.mLayers[1];
     EXPECT_EQ(grass.mPath, "textures/grass.dds");
     EXPECT_EQ(rock.mPath, "textures/rock_diffusespec.dds");
-    EXPECT_EQ(grass.mRow.mDiffuseTransform, osg::Vec4f(16.0f, 16.0f, 0.0f, 0.0f));
+    EXPECT_EQ(grass.mRow.mDiffuseTransform, glm::vec4(16.0f, 16.0f, 0.0f, 0.0f));
 
     // The rock's maps as the storage named them, its normal map named beside its diffuse
     // and asked for a height; the grass has neither. Named and not opened: the cell reader
@@ -112,11 +114,11 @@ TEST(RtxGroundReaderTest, aCellIsTheGamesOwnGridCutTheGamesOwnWay) {
 
     // `BlendmapTexMat` at sixteen tiles: a scale of 16 / 17 about the centre and a nudge of
     // a quarter texel, which comes to an offset of 0.75 / 17 in x and 0.25 / 17 in y.
-    const osg::Vec4f mask = GroundReader::maskTransform(16);
-    EXPECT_NEAR(mask.x(), 16.0f / 17.0f, 1e-6f);
-    EXPECT_NEAR(mask.y(), 16.0f / 17.0f, 1e-6f);
-    EXPECT_NEAR(mask.z(), 0.75f / 17.0f, 1e-6f);
-    EXPECT_NEAR(mask.w(), 0.25f / 17.0f, 1e-6f);
+    const glm::vec4 mask = GroundReader::maskTransform(16);
+    EXPECT_NEAR(mask.x, 16.0f / 17.0f, 1e-6f);
+    EXPECT_NEAR(mask.y, 16.0f / 17.0f, 1e-6f);
+    EXPECT_NEAR(mask.z, 0.75f / 17.0f, 1e-6f);
+    EXPECT_NEAR(mask.w, 0.25f / 17.0f, 1e-6f);
     EXPECT_EQ(grass.mRow.mMaskTransform, mask);
     EXPECT_EQ(rock.mRow.mMaskTransform, mask);
 
@@ -142,19 +144,19 @@ TEST(RtxGroundReaderTest, aCellWithNoRecordIsAPlaneAtTheDefaultHeight) {
     GroundReader reader(land, ESM::Cell::sDefaultWorldspaceId);
 
     PreparedGround ground;
-    reader.read(osg::Vec2i(1, 0), ground);
+    reader.read(glm::ivec2(1, 0), ground);
 
     EXPECT_TRUE(ground.mStands);
     EXPECT_EQ(
         ground.mOrigin,
-        osg::Vec3f(1.5f * TestingOpenMW::FakeLand::sCellSize, 0.5f * TestingOpenMW::FakeLand::sCellSize, 0.0f)
+        glm::vec3(1.5f * TestingOpenMW::FakeLand::sCellSize, 0.5f * TestingOpenMW::FakeLand::sCellSize, 0.0f)
     );
 
     ASSERT_EQ(ground.mPositions.size(), 4u);
-    for (const osg::Vec3f& corner : ground.mPositions) {
-        EXPECT_EQ(corner.z(), static_cast<float>(ESM::Land::DEFAULT_HEIGHT));
-        EXPECT_EQ(std::abs(corner.x()), 0.5f * TestingOpenMW::FakeLand::sCellSize);
-        EXPECT_EQ(std::abs(corner.y()), 0.5f * TestingOpenMW::FakeLand::sCellSize);
+    for (const glm::vec3& corner : ground.mPositions) {
+        EXPECT_EQ(corner.z, static_cast<float>(ESM::Land::DEFAULT_HEIGHT));
+        EXPECT_EQ(std::abs(corner.x), 0.5f * TestingOpenMW::FakeLand::sCellSize);
+        EXPECT_EQ(std::abs(corner.y), 0.5f * TestingOpenMW::FakeLand::sCellSize);
     }
 
     // A cell with no record has no `VCLR` either, and white is what tints nothing.
@@ -181,12 +183,12 @@ TEST(RtxGroundReaderTest, anEsm4CellWithNoLandKeepsNoLayersOfTheCellBefore) {
     GroundReader reader(land, ESM::RefId::stringRefId("tamriel"));
 
     PreparedGround stood;
-    reader.read(osg::Vec2i(0, 0), stood);
+    reader.read(glm::ivec2(0, 0), stood);
     ASSERT_TRUE(stood.mStands);
     ASSERT_EQ(stood.mLayers.size(), 2u);
 
     PreparedGround empty;
-    reader.read(osg::Vec2i(3, 0), empty);
+    reader.read(glm::ivec2(3, 0), empty);
     EXPECT_FALSE(empty.mStands);
     EXPECT_TRUE(empty.mLayers.empty());
 }
@@ -260,7 +262,7 @@ TEST(RtxGroundReaderTest, aBlendMapReadsTheSameOnTheRowPathAndTheFallback) {
     GroundReader reader(land, ESM::Cell::sDefaultWorldspaceId);
 
     PreparedGround ground;
-    reader.read(osg::Vec2i(0, 0), ground);
+    reader.read(glm::ivec2(0, 0), ground);
     ASSERT_EQ(ground.mLayers.size(), 2u);
 
     const auto readsAs = [&](const PreparedLayer& layer, const osg::Image& image) {

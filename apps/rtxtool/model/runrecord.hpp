@@ -12,7 +12,7 @@
 
 #include <apps/rtxtool/instruments/filewriter.hpp>
 #include <apps/rtxtool/instruments/framehashes.hpp>
-#include <components/misc/result.hpp>
+#include <components/common/language/result.hpp>
 
 #include "benchrun.hpp"
 #include "exitstatus.hpp"

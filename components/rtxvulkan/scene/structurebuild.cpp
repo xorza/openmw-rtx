@@ -3,7 +3,7 @@
 #include <cassert>
 #include <cstdint>
 
-#include <osg/Vec3f>
+#include <glm/vec3.hpp>
 #include <volk.h>
 
 #include <components/rtx/scene/mesh.hpp>
@@ -11,9 +11,9 @@
 #include <components/rtxvulkan/device/memory/barriers.hpp>
 #include <components/rtxvulkan/device/memory/imageuse.hpp>
 
-namespace Rtx {
+namespace RtxVulkan {
 VkAccelerationStructureGeometryKHR describeTriangles(
-    const MeshRange& mesh,
+    const Rtx::MeshRange& mesh,
     const VkDeviceAddress positions,
     const VkDeviceAddress indices
 ) {
@@ -26,7 +26,7 @@ VkAccelerationStructureGeometryKHR describeTriangles(
                               .pNext = nullptr,
                               .vertexFormat = VK_FORMAT_R32G32B32_SFLOAT,
                               .vertexData = { .deviceAddress = positions },
-                              .vertexStride = sizeof(osg::Vec3f),
+                              .vertexStride = sizeof(glm::vec3),
                               .maxVertex = mesh.mVertices.mCount > 0 ? mesh.mVertices.mCount - 1 : 0,
                               .indexType = VK_INDEX_TYPE_UINT32,
                               .indexData = { .deviceAddress = indices },
@@ -99,4 +99,4 @@ void barrierAfterBuild(const VkCommandBuffer commands) {
             VK_ACCESS_2_ACCELERATION_STRUCTURE_READ_BIT_KHR }
     );
 }
-} // namespace Rtx
+} // namespace RtxVulkan

@@ -4,7 +4,7 @@
 
 #include <osg/Vec3f>
 
-#include <components/misc/concepts.hpp>
+#include "concepts.hpp"
 
 namespace ESM {
 // Position and rotation
@@ -34,7 +34,7 @@ bool inline operator!=(const Position& left, const Position& right) noexcept {
         || left.rot[0] != right.rot[0] || left.rot[1] != right.rot[1] || left.rot[2] != right.rot[2];
 }
 
-template <Misc::SameAsWithoutCvref<Position> T>
+template <ESM::SameAsWithoutCvref<Position> T>
 void decompose(T&& v, const auto& f) {
     f(v.pos, v.rot);
 }

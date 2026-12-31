@@ -11,7 +11,7 @@
 #include <apps/openmw/mwbase/world.hpp>
 #include <apps/openmw/mwdialogue/keywordsearch.hpp>
 #include <apps/openmw/mwworld/datetimemanager.hpp>
-#include <components/misc/strings/algorithm.hpp>
+#include <components/common/text/algorithm.hpp>
 #include <components/translation/translation.hpp>
 
 namespace MWGui {
@@ -43,7 +43,7 @@ struct JournalViewModelImpl : JournalViewModel {
             const Translation::Storage& translationStorage = windowManager.getTranslationDataStorage();
 
             for (const auto& [_, topic] : journal->getTopics()) {
-                const std::string topicId = Misc::StringUtils::lowerCase(topic.getName());
+                const std::string topicId = Common::lowerCase(topic.getName());
                 mTopics[topicId] = &topic;
                 mKeywordSearch.seed(translationStorage.topicKeyword(topic.getName()), topicId);
             }
@@ -142,7 +142,7 @@ struct JournalViewModelImpl : JournalViewModel {
     void visitQuestNames(bool activeOnly, std::function<void(std::string_view, bool)> visitor) const override {
         MWBase::Journal* journal = MWBase::Environment::get().getJournal();
 
-        std::set<std::string_view, Misc::StringUtils::CiComp> visitedQuests;
+        std::set<std::string_view, CiComp> visitedQuests;
 
         // Note that for purposes of the journal GUI, quests are identified by the name, not the ID, so several
         // different quest IDs can end up in the same quest log. A quest log should be considered finished
@@ -161,7 +161,7 @@ struct JournalViewModelImpl : JournalViewModel {
             }
 
             bool isFinished = std::ranges::find_if(journal->getQuests(), [&](const auto& pair) {
-                return pair.second.isFinished() && Misc::StringUtils::ciEqual(questName, pair.second.getName());
+                return pair.second.isFinished() && Common::ciEqual(questName, pair.second.getName());
             }) != journal->getQuests().end();
 
             if (activeOnly && isFinished) {
@@ -204,7 +204,7 @@ struct JournalViewModelImpl : JournalViewModel {
         if (!questName.empty()) {
             std::vector<MWDialogue::Quest const*> quests;
             for (const auto& [_, quest] : journal->getQuests()) {
-                if (Misc::StringUtils::ciEqual(quest.getName(), questName)) {
+                if (Common::ciEqual(quest.getName(), questName)) {
                     quests.push_back(&quest);
                 }
             }

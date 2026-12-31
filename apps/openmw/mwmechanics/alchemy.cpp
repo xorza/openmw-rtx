@@ -14,11 +14,11 @@
 #include <apps/openmw/mwworld/class.hpp>
 #include <apps/openmw/mwworld/containerstore.hpp>
 #include <apps/openmw/mwworld/esmstore.hpp>
+#include <components/common/random/rng.hpp>
 #include <components/esm3/loadappa.hpp>
 #include <components/esm3/loadgmst.hpp>
 #include <components/esm3/loadmgef.hpp>
 #include <components/esm3/loadskil.hpp>
-#include <components/misc/rng.hpp>
 
 #include "creaturestats.hpp"
 #include "magiceffects.hpp"
@@ -313,7 +313,7 @@ void MWMechanics::Alchemy::addPotion(const std::string& name) {
     newRecord.mName = name;
 
     auto& prng = MWBase::Environment::get().getWorld()->getPrng();
-    std::int32_t index = Misc::Rng::rollDice(6, prng);
+    std::int32_t index = Common::Rng::rollDice(6, prng);
     assert(index >= 0 && index < 6);
 
     constexpr std::string_view meshes[] = { "standard", "bargain", "cheap", "fresh", "exclusive", "quality" };
@@ -574,7 +574,7 @@ MWMechanics::Alchemy::Result MWMechanics::Alchemy::createSingle() {
         return Result_RandomFailure;
     }
     auto& prng = MWBase::Environment::get().getWorld()->getPrng();
-    if (getAlchemyFactor() < static_cast<float>(Misc::Rng::roll0to99(prng))) {
+    if (getAlchemyFactor() < static_cast<float>(Common::Rng::roll0to99(prng))) {
         removeIngredients();
         return Result_RandomFailure;
     }

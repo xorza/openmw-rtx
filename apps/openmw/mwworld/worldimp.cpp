@@ -42,7 +42,10 @@
 #include <apps/openmw/mwrender/skystate.hpp>
 #include <apps/openmw/mwrender/vismask.hpp>
 #include <apps/openmw/mwscript/globalscripts.hpp>
+#include <components/common/math/mathutil.hpp>
+#include <components/common/random/rng.hpp>
 #include <components/contentstore/key.hpp>
+#include <components/convert/convert.hpp>
 #include <components/debug/debuglog.hpp>
 #include <components/esm3/cellref.hpp>
 #include <components/esm3/esmreader.hpp>
@@ -63,14 +66,10 @@
 #include <components/esmloader/load.hpp>
 #include <components/files/collections.hpp>
 #include <components/files/conversion.hpp>
+#include <components/files/pathhelpers.hpp>
 #include <components/loadinglistener/loadinglistener.hpp>
 #include <components/loadinglistener/screenwait.hpp>
-#include <components/misc/constants.hpp>
-#include <components/misc/convert.hpp>
-#include <components/misc/mathutil.hpp>
-#include <components/misc/pathhelpers.hpp>
-#include <components/misc/resourcehelpers.hpp>
-#include <components/misc/rng.hpp>
+#include <components/measures/constants.hpp>
 #include <components/nav/debugdraw/debug.hpp> // IWYU pragma: keep: the sizes' operator<<, which a log line calls
 #include <components/nav/navigator/navigator.hpp>
 #include <components/nav/navigator/stats.hpp>
@@ -82,6 +81,7 @@
 #include <components/nav/types/objectid.hpp>
 #include <components/platform/heap.hpp>
 #include <components/resource/bulletshape.hpp>
+#include <components/resource/resourcehelpers.hpp>
 #include <components/resource/resourcesystem.hpp>
 #include <components/resource/scenemanager.hpp>
 #include <components/sceneutil/positionattitudetransform.hpp> // IWYU pragma: keep: the transform whole, which the ref_ptr releasing it needs
@@ -143,7 +143,7 @@ struct GameContentLoader : public ContentLoader {
     void addLoader(std::string&& extension, ContentLoader& loader) { mLoaders.emplace(std::move(extension), &loader); }
 
     void load(const std::filesystem::path& filepath, std::int32_t& index, Loading::Listener* listener) override {
-        const auto it = mLoaders.find(Misc::StringUtils::lowerCase(Files::pathToUnicodeString(filepath.extension())));
+        const auto it = mLoaders.find(Common::lowerCase(Files::pathToUnicodeString(filepath.extension())));
         if (it != mLoaders.end()) {
             const auto filename = filepath.filename();
             Log(Debug::Info) << "Loading content file " << filename;
@@ -466,7 +466,7 @@ std::size_t World::countSavedGameCells() const {
 
 void World::write(ESM::ESMWriter& writer, Loading::Listener& progress) const {
     writer.startRecord(ESM::REC_RAND);
-    writer.writeHNOString("RAND", Misc::Rng::serialize(mPrng));
+    writer.writeHNOString("RAND", Common::Rng::serialize(mPrng));
     writer.endRecord(ESM::REC_RAND);
 
     // Active cells could have a dirty fog of war, sync it to the CellStore first
@@ -504,7 +504,7 @@ void World::readRecord(ESM::ESMReader& reader, std::uint32_t type) {
             return;
         case ESM::REC_RAND: {
             auto data = reader.getHNOString("RAND");
-            Misc::Rng::deserialize(data, mPrng);
+            Common::Rng::deserialize(data, mPrng);
         } break;
         case ESM::REC_PLAY:
             if (reader.getFormatVersion() <= ESM::MaxPlayerBeforeCellDataFormatVersion && !mIdsRebuilt) {
@@ -1029,7 +1029,7 @@ void World::undeleteObject(const Ptr& ptr) {
 MWWorld::Ptr World::moveObject(
     const Ptr& ptr,
     CellStore* newCell,
-    const Misc::WorldPosition& position,
+    const Measures::WorldPosition& position,
     bool movePhysics,
     bool keepActive
 ) {
@@ -1043,7 +1043,7 @@ MWWorld::Ptr World::moveObject(
 MWWorld::Ptr World::moveObject(
     const Ptr& ptr,
     CellStore* newCell,
-    const Misc::WorldPosition& position,
+    const Measures::WorldPosition& position,
     bool movePhysics,
     bool keepActive,
     MoveKind kind
@@ -1150,7 +1150,7 @@ MWWorld::Ptr World::moveObject(
     }
 
     if (isPlayer) {
-        mWorldScene->playerMoved(position.narrowed());
+        mWorldScene->playerMoved(Convert::toOsg(position.narrowed()));
     } else {
         mRendering->pagingMovedObject(mStore.find(ptr.getCellRef().getRefId()), ptr, newPtr);
         mWorldScene->removeFromPagedRefs(newPtr);
@@ -1161,11 +1161,11 @@ MWWorld::Ptr World::moveObject(
 
 MWWorld::Ptr World::moveObject(
     const Ptr& ptr,
-    const Misc::WorldPosition& position,
+    const Measures::WorldPosition& position,
     bool movePhysics,
     bool moveToActive
 ) {
-    return moveObject(ptr, cellForMove(ptr, position.narrowed(), moveToActive), position, movePhysics);
+    return moveObject(ptr, cellForMove(ptr, Convert::toOsg(position.narrowed()), moveToActive), position, movePhysics);
 }
 
 CellStore* World::cellForMove(const Ptr& ptr, const osg::Vec3f& position, bool moveToActive) {
@@ -1187,14 +1187,16 @@ CellStore* World::cellForMove(const Ptr& ptr, const osg::Vec3f& position, bool m
 
 MWWorld::Ptr World::moveObjectBy(const Ptr& ptr, const osg::Vec3d& vec, bool moveToActive) {
     auto* actor = mPhysics->getActor(ptr);
-    const Misc::WorldPosition newpos = ptr.getRefData().getWorldPosition() + vec;
+    const Measures::WorldPosition newpos = ptr.getRefData().getWorldPosition() + Convert::toGlm(vec);
     if (actor) {
         actor->adjustPosition(vec);
     }
     if (ptr.getClass().isActor()) {
         return moveObject(ptr, newpos, false, moveToActive && ptr != getPlayerPtr());
     }
-    return moveObject(ptr, cellForMove(ptr, newpos.narrowed(), false), newpos, true, false, MoveKind::Walked);
+    return moveObject(
+        ptr, cellForMove(ptr, Convert::toOsg(newpos.narrowed()), false), newpos, true, false, MoveKind::Walked
+    );
 }
 
 void World::scaleObject(const Ptr& ptr, float scale, bool force) {
@@ -1239,8 +1241,8 @@ void World::rotateObject(const Ptr& ptr, const osg::Vec3f& rot, MWBase::Rotation
          * clamping.
          */
         objRot[0] = std::clamp(objRot[0], -osg::PI_2f, osg::PI_2f);
-        objRot[1] = static_cast<float>(Misc::normalizeAngle(objRot[1]));
-        objRot[2] = static_cast<float>(Misc::normalizeAngle(objRot[2]));
+        objRot[1] = static_cast<float>(Common::normalizeAngle(objRot[1]));
+        objRot[2] = static_cast<float>(Common::normalizeAngle(objRot[2]));
     }
 
     ptr.getRefData().setRotation(pos.asRotationVec3());
@@ -1264,7 +1266,7 @@ void World::adjustPosition(const Ptr& ptr, bool force) {
         return;
     }
 
-    const Misc::WorldPosition stood = ptr.getRefData().getWorldPosition();
+    const Measures::WorldPosition stood = ptr.getRefData().getWorldPosition();
 
     if (!ptr.getRefData().getBaseNode()) {
         // will be adjusted when Ptr's cell becomes active
@@ -1278,7 +1280,7 @@ void World::adjustPosition(const Ptr& ptr, bool force) {
     }
 
     const float terrainHeight = ptr.getCell()->isExterior()
-        ? getTerrainHeightAt(stood.narrowed(), ptr.getCell()->getCell()->getWorldSpace())
+        ? getTerrainHeightAt(Convert::toOsg(stood.narrowed()), ptr.getCell()->getCell()->getWorldSpace())
         : -std::numeric_limits<float>::max();
     // place slightly above terrain. will snap down to ground with code below
     double height = std::max(stood.z(), double{ terrainHeight }) + 20;
@@ -1288,12 +1290,12 @@ void World::adjustPosition(const Ptr& ptr, bool force) {
         && !(ptr.getClass().isPersistent(ptr) && ptr.getClass().getCreatureStats(ptr).isDeathAnimationFinished());
     if (force || !ptr.getClass().isActor() || (!isFlying(ptr) && !swims && isActorCollisionEnabled(ptr))) {
         auto reach = static_cast<float>(ESM::getCellSize(ptr.getCell()->getCell()->getWorldSpace()));
-        const Misc::WorldPosition traced
-            = mPhysics->traceDown(ptr, Misc::WorldPosition(stood.x(), stood.y(), height), reach);
+        const Measures::WorldPosition traced
+            = mPhysics->traceDown(ptr, Measures::WorldPosition(stood.x(), stood.y(), height), reach);
         height = std::min(height, traced.z());
     }
 
-    moveObject(ptr, ptr.getCell(), Misc::WorldPosition(stood.x(), stood.y(), height));
+    moveObject(ptr, ptr.getCell(), Measures::WorldPosition(stood.x(), stood.y(), height));
 }
 
 void World::fixPosition() {
@@ -1326,7 +1328,9 @@ void World::fixPosition() {
     }
     targetPos.z() += distance / 2.f; // move up a bit to get out from geometry, will snap down later
     auto height = static_cast<float>(ESM::getCellSize(actor.getCell()->getCell()->getWorldSpace()));
-    const osg::Vec3f traced = mPhysics->traceDown(actor, Misc::WorldPosition(targetPos), height).narrowed();
+    const osg::Vec3f traced = Convert::toOsg(
+        mPhysics->traceDown(actor, Measures::WorldPosition(Convert::toGlm(targetPos)), height).narrowed()
+    );
     if (traced != pos) {
         esmPos.pos[0] = traced.x();
         esmPos.pos[1] = traced.y();
@@ -1415,7 +1419,7 @@ MWWorld::Ptr World::safePlaceObject(
 void World::queueMovement(const Ptr& ptr, const osg::Vec3f& velocity) {
     mPhysics->queueObjectMovement(ptr, velocity);
     if (ptr == MWMechanics::getPlayer()) {
-        MWBase::Environment::get().getSoundManager()->setListenerVel(Misc::Convert::toGlm(velocity));
+        MWBase::Environment::get().getSoundManager()->setListenerVel(Convert::toGlm(velocity));
     }
 }
 
@@ -1428,9 +1432,9 @@ void World::updateAnimatedCollisionShape(const Ptr& ptr) {
 
 void World::doPhysics(
     float duration,
-    Misc::FrameClock::time_point statsEpoch,
+    Debug::FrameClock::time_point statsEpoch,
     std::uint32_t frameNumber,
-    Misc::FrameStats& stats
+    Debug::FrameStats& stats
 ) {
     processDoors(duration);
     mProjectileManager->update(duration);
@@ -1518,7 +1522,7 @@ bool World::rotateDoor(const Ptr door, MWWorld::DoorState state, float duration)
             auto localPoint = objPos.asVec3() - point;
             osg::Vec3f direction = osg::Quat(diff, osg::Vec3f(0, 0, 1)) * localPoint - localPoint;
             direction.normalize();
-            mPhysics->reportCollision(Misc::Convert::toBullet(point), Misc::Convert::toBullet(normal));
+            mPhysics->reportCollision(Convert::toBullet(point), Convert::toBullet(normal));
             if (direction * normal < 0) { // door is turning away from actor
                 continue;
             }
@@ -1663,9 +1667,9 @@ void World::update(float duration, bool paused) {
 void World::updatePhysics(
     float duration,
     bool paused,
-    Misc::FrameClock::time_point statsEpoch,
+    Debug::FrameClock::time_point statsEpoch,
     std::uint32_t frameNumber,
-    Misc::FrameStats& stats
+    Debug::FrameStats& stats
 ) {
     if (!paused) {
         doPhysics(duration, statsEpoch, frameNumber, stats);
@@ -1733,7 +1737,7 @@ void World::updateSoundListener() {
     bool underwater = isUnderwater(player.getCell(), camera->getPosition());
 
     MWBase::Environment::get().getSoundManager()->setListenerPosDir(
-        Misc::Convert::toGlm(listenerPos), Misc::Convert::toGlm(forward), Misc::Convert::toGlm(up), underwater
+        Convert::toGlm(listenerPos), Convert::toGlm(forward), Convert::toGlm(up), underwater
     );
 }
 
@@ -1990,7 +1994,7 @@ MWWorld::Ptr World::placeObject(
     PCDropped(dropped);
 
     MWBase::Environment::get().getLuaManager()->objectPlaced(
-        dropped, getPlayerPtr(), pos.asVec3(), Misc::Convert::makeOsgQuat(pos.rot)
+        dropped, getPlayerPtr(), pos.asVec3(), Convert::makeOsgQuat(pos.rot)
     );
 
     return dropped;
@@ -2076,7 +2080,7 @@ void World::initObjectInCell(const Ptr& object, CellStore& cell, bool adjustPos)
             pos.pos[0] -= adjust.x();
             pos.pos[1] -= adjust.y();
             pos.pos[2] -= adjust.z();
-            moveObject(object, Misc::WorldPosition(pos.asVec3()));
+            moveObject(object, Measures::WorldPosition(Convert::toGlm(pos.asVec3())));
         }
     }
 }
@@ -2108,7 +2112,7 @@ MWWorld::Ptr World::dropObjectOnGround(const Ptr& actor, const Ptr& object, std:
     }
 
     MWBase::Environment::get().getLuaManager()->objectDropped(
-        dropped, actor, pos.asVec3(), Misc::Convert::makeOsgQuat(pos.rot)
+        dropped, actor, pos.asVec3(), Convert::makeOsgQuat(pos.rot)
     );
 
     return dropped;
@@ -2608,7 +2612,7 @@ void World::enableActorCollision(const MWWorld::Ptr& actor, bool enable) {
 namespace {
 std::optional<ESM::Position> searchMarkerPosition(const CellStore& cellStore, std::string_view editorId) {
     for (const MWWorld::LiveCellRef<ESM4::Static>& stat4 : cellStore.getReadOnlyEsm4Statics().mList) {
-        if (Misc::StringUtils::lowerCase(stat4.mBase->mEditorId) == editorId) {
+        if (Common::lowerCase(stat4.mBase->mEditorId) == editorId) {
             return stat4.mRef.getPosition();
         }
     }
@@ -2827,7 +2831,7 @@ void World::loadContentFiles(
 
     std::int32_t idx = 0;
     for (const std::string& file : content) {
-        const Files::MultiDirCollection& col = fileCollections.getCollection(Misc::getFileExtension(file));
+        const Files::MultiDirCollection& col = fileCollections.getCollection(Files::getFileExtension(file));
         if (col.doesExist(file)) {
             gameContentLoader.load(col.getPath(file), idx, listener);
         } else {
@@ -3049,7 +3053,7 @@ void World::launchProjectile(
     // Bail out if the launch position is underwater
     if (isUnderwater(MWMechanics::getPlayer().getCell(), worldPos)) {
         MWMechanics::projectileHit(actor, Ptr(), bow, projectile, worldPos, attackStrength, attackWindUp);
-        mRendering->emitWaterRipple(Misc::WorldPosition(worldPos));
+        mRendering->emitWaterRipple(Measures::WorldPosition(Convert::toGlm(worldPos)));
         return;
     }
 
@@ -3594,7 +3598,7 @@ void World::spawnRandomCreature(const ESM::RefId& creatureList) {
     const ESM::CreatureLevList* list = mStore.get<ESM::CreatureLevList>().find(creatureList);
 
     static std::int32_t iNumberCreatures = mStore.get<ESM::GameSetting>().find("iNumberCreatures")->mValue.getInteger();
-    std::int32_t numCreatures = 1 + Misc::Rng::rollDice(iNumberCreatures, mPrng); // [1, iNumberCreatures]
+    std::int32_t numCreatures = 1 + Common::Rng::rollDice(iNumberCreatures, mPrng); // [1, iNumberCreatures]
 
     for (std::int32_t i = 0; i < numCreatures; ++i) {
         const ESM::RefId& selectedCreature = MWMechanics::getLevelledItem(list, true, mPrng);
@@ -3636,7 +3640,7 @@ struct ResetActorsVisitor {
             }
 
             const ESM::Position& origPos = ptr.getCellRef().getPosition();
-            mWorld.moveObject(ptr, Misc::WorldPosition(origPos.asVec3()));
+            mWorld.moveObject(ptr, Measures::WorldPosition(Convert::toGlm(origPos.asVec3())));
             mWorld.rotateObject(ptr, origPos.asRotationVec3());
             ptr.getClass().adjustPosition(ptr, true);
         }
@@ -3739,8 +3743,8 @@ bool World::hasCollisionWithDoor(
     object->getShapeInstance()->mCollisionShape->getAabb(btTransform::getIdentity(), aabbMin, aabbMax);
 
     const auto toLocal = object->getTransform().inverse();
-    const auto localFrom = toLocal(Misc::Convert::toBullet(position));
-    const auto localTo = toLocal(Misc::Convert::toBullet(destination));
+    const auto localFrom = toLocal(Convert::toBullet(position));
+    const auto localTo = toLocal(Convert::toBullet(destination));
 
     btScalar hitDistance = 1;
     btVector3 hitNormal;
@@ -3753,7 +3757,7 @@ bool World::isAreaOccupiedByOtherActor(const MWWorld::ConstPtr& actor, const osg
     return mPhysics->isAreaOccupiedByOtherActor(actor.mRef, position, 2 * maxHalfExtent);
 }
 
-void World::reportStats(std::uint32_t frameNumber, Misc::FrameStats& stats) const {
+void World::reportStats(std::uint32_t frameNumber, Debug::FrameStats& stats) const {
     Nav::reportStats(mNavigator->getStats(), frameNumber, stats);
     mPhysics->reportStats(frameNumber, stats);
     mWorldScene->reportStats(frameNumber, stats);
@@ -3763,7 +3767,7 @@ std::vector<MWWorld::Ptr> World::getAll(const ESM::RefId& id) {
     return mWorldModel.getAll(id);
 }
 
-Misc::Rng::Generator& World::getPrng() {
+Common::Rng::Generator& World::getPrng() {
     return mPrng;
 }
 

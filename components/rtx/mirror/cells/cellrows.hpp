@@ -8,7 +8,9 @@
 #include <memory>
 #include <vector>
 
-#include <osg/Vec2i>
+#include <glm/vec2.hpp>
+
+#include <components/common/math/glmcompare.hpp>
 
 namespace Rtx {
 /// **The cells a placer holds: rows that never move, found by cell and walked in the cells' order**, the same
@@ -64,7 +66,7 @@ public:
     CellRows& operator=(const CellRows&) = delete;
     ~CellRows() = default;
 
-    /// The rows held, by cell: `x` and then `y`, as `osg::Vec2i` orders.
+    /// The rows held, by cell: `x` and then `y`, as `glm::ivec2` orders.
     iterator begin() { return iterator(mHeld.data()); }
 
     iterator end() { return iterator(mHeld.data() + mHeld.size()); }
@@ -76,17 +78,17 @@ public:
     std::size_t size() const { return mHeld.size(); }
 
     /// The row held at `cell`, or null.
-    Held* find(const osg::Vec2i& cell) {
+    Held* find(const glm::ivec2& cell) {
         const auto at = lowerBound(cell);
         return at != mHeld.end() && (*at)->mCell == cell ? *at : nullptr;
     }
 
-    const Held* find(const osg::Vec2i& cell) const {
+    const Held* find(const glm::ivec2& cell) const {
         const auto at = lowerBound(cell);
         return at != mHeld.end() && (*at)->mCell == cell ? *at : nullptr;
     }
 
-    bool contains(const osg::Vec2i& cell) const { return find(cell) != nullptr; }
+    bool contains(const glm::ivec2& cell) const { return find(cell) != nullptr; }
 
     /// A row nothing holds, empty and with whatever room its last cell grew, for its holder to fill and then
     /// `hold`: a walk meanwhile does not meet it.
@@ -140,9 +142,9 @@ public:
     }
 
 private:
-    /// Where `cell`'s row stands or would. By `osg::Vec2i`'s own order, which states a less-than and no more.
-    auto lowerBound(const osg::Vec2i& cell) const {
-        return std::lower_bound(mHeld.begin(), mHeld.end(), cell, [](const Held* const row, const osg::Vec2i& at) {
+    /// Where `cell`'s row stands or would. By x and then y (`glmcompare.hpp`).
+    auto lowerBound(const glm::ivec2& cell) const {
+        return std::lower_bound(mHeld.begin(), mHeld.end(), cell, [](const Held* const row, const glm::ivec2& at) {
             return row->mCell < at;
         });
     }

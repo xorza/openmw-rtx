@@ -4,7 +4,7 @@
 
 #include <components/rtxvulkan/pipeline/dispatch.hpp>
 
-namespace Rtx {
+namespace RtxVulkan {
 namespace {
 /// **A workgroup covers its lanes exactly, and one lane past it costs a whole group.** Every compute pass in
 /// this backend launches by this, so a rounding that fell short would leave a stripe of the frame untouched.
@@ -65,4 +65,4 @@ TEST(RtxDispatchTest, aDispatchCoversItsLanesAndNeverFallsShort) {
     expectGroups(Groups::linear(87381, 65535), 65535, 2);
 }
 } // namespace
-} // namespace Rtx
+} // namespace RtxVulkan

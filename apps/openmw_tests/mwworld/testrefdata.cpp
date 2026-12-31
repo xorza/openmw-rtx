@@ -2,7 +2,7 @@
 
 #include <gtest/gtest.h>
 
-#include <osg/Vec3d>
+#include <glm/vec3.hpp>
 #include <osg/Vec3f>
 
 #include <apps/openmw/mwworld/refdata.hpp>
@@ -21,13 +21,13 @@ ESM::CellRef makeRef() {
 
 // A 256th short of a float along x, where a float steps by a sixteenth, and a 512th past one along y,
 // where it steps by a 128th.
-constexpr Misc::WorldPosition sFar(-966934.37109375, 94475.689453125, 8477.25);
+constexpr Measures::WorldPosition sFar(-966934.37109375, 94475.689453125, 8477.25);
 
 /// **A reference stands where its record states until it is moved, and a place it is moved to is kept
 /// whole while the record reads it narrowed**, the rotation as it was.
 TEST(MWWorldRefDataTest, aPlaceIsKeptWholeAndTheRecordReadsItNarrowed) {
     RefData data(makeRef());
-    EXPECT_EQ(data.getWorldPosition(), Misc::WorldPosition(1.5, -2.25, 3.0));
+    EXPECT_EQ(data.getWorldPosition(), Measures::WorldPosition(1.5, -2.25, 3.0));
     EXPECT_FALSE(data.hasChanged());
 
     data.setWorldPosition(sFar);
@@ -36,7 +36,7 @@ TEST(MWWorldRefDataTest, aPlaceIsKeptWholeAndTheRecordReadsItNarrowed) {
     EXPECT_EQ(data.getPosition().asRotationVec3(), osg::Vec3f(0.25f, 0.5f, 0.75f));
     EXPECT_TRUE(data.hasChanged());
 
-    EXPECT_EQ(RefData().getWorldPosition(), Misc::WorldPosition());
+    EXPECT_EQ(RefData().getWorldPosition(), Measures::WorldPosition());
 }
 
 /// **A turn leaves the place**, as a script turns and moves one object on one frame, **and a position a
@@ -55,7 +55,7 @@ TEST(MWWorldRefDataTest, aTurnLeavesThePlaceAndAStatedPositionReplacesIt) {
     EXPECT_TRUE(turned.hasChanged());
 
     data.setPosition(ESM::Position{ .pos = { -966934.3125f, 8.0f, 16.0f }, .rot = { 1.0f, 2.0f, 3.0f } });
-    EXPECT_EQ(data.getWorldPosition(), Misc::WorldPosition(-966934.3125, 8.0, 16.0));
+    EXPECT_EQ(data.getWorldPosition(), Measures::WorldPosition(-966934.3125, 8.0, 16.0));
     EXPECT_EQ(data.getPosition().asRotationVec3(), osg::Vec3f(1.0f, 2.0f, 3.0f));
 }
 
@@ -64,15 +64,15 @@ TEST(MWWorldRefDataTest, aTurnLeavesThePlaceAndAStatedPositionReplacesIt) {
 /// record following a step at a time.
 TEST(MWWorldRefDataTest, movesSmallerThanAFloatsStepAddUp) {
     RefData data(makeRef());
-    data.setWorldPosition(Misc::WorldPosition(-966934.375, 0.0, 0.0));
+    data.setWorldPosition(Measures::WorldPosition(-966934.375, 0.0, 0.0));
     const float offset = 1.0f / 64.0f;
     ASSERT_EQ(data.getPosition().pos[0] + offset, data.getPosition().pos[0]);
 
     for (std::int32_t move = 0; move < 64; ++move) {
-        data.setWorldPosition(data.getWorldPosition() + osg::Vec3d(double{ offset }, 0.0, 0.0));
+        data.setWorldPosition(data.getWorldPosition() + glm::dvec3(double{ offset }, 0.0, 0.0));
     }
 
-    EXPECT_EQ(data.getWorldPosition(), Misc::WorldPosition(-966933.375, 0.0, 0.0));
+    EXPECT_EQ(data.getWorldPosition(), Measures::WorldPosition(-966933.375, 0.0, 0.0));
     EXPECT_EQ(data.getPosition().pos[0], -966933.375f);
 }
 
@@ -93,7 +93,7 @@ TEST(MWWorldRefDataTest, aCopyKeepsThePlaceAndASaveKeepsTheRecord) {
     EXPECT_EQ(state.mPosition.asVec3(), osg::Vec3f(-966934.375f, 94475.6875f, 8477.25f));
 
     const RefData loaded(state, false);
-    EXPECT_EQ(loaded.getWorldPosition(), Misc::WorldPosition(-966934.375, 94475.6875, 8477.25));
+    EXPECT_EQ(loaded.getWorldPosition(), Measures::WorldPosition(-966934.375, 94475.6875, 8477.25));
     EXPECT_EQ(loaded.getPosition().asRotationVec3(), osg::Vec3f(0.25f, 0.5f, 0.75f));
 }
 } // namespace

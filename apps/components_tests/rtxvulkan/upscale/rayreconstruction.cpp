@@ -9,7 +9,7 @@
 
 #include <gtest/gtest.h>
 
-#include <osg/Vec3f>
+#include <glm/vec3.hpp>
 
 #include <apps/components_tests/rtx/support/geometry.hpp>
 #include <apps/components_tests/rtx/support/testcamera.hpp>
@@ -18,11 +18,11 @@
 #include <apps/components_tests/rtxvulkan/support/device/scenestander.hpp>
 #include <components/dlss/dlss.hpp>
 #include <components/platform/gpu.hpp>
+#include <components/rtx/base/frameextents.hpp>
 #include <components/rtx/frame/exposurerule.hpp>
 #include <components/rtx/frame/frameoptions.hpp>
 #include <components/rtx/frame/renderprofile.hpp>
-#include <components/rtx/options/frameextents.hpp>
-#include <components/rtx/options/upscale.hpp>
+#include <components/rtx/frame/upscaledframe.hpp>
 #include <components/rtx/renderer/memoryreport.hpp>
 #include <components/rtx/renderer/rendereroptions.hpp>
 #include <components/rtx/scene/scenedesc.hpp>
@@ -37,29 +37,30 @@
 #include <components/rtxvulkan/upscale/dlssupscaler.hpp>
 #include <components/rtxvulkan/upscale/upscaler.hpp>
 #include <components/rtxvulkan/vulkanrenderer.hpp>
+#include <components/upscaling/upscaling.hpp>
 
-namespace Rtx {
+namespace RtxVulkan {
 namespace {
 using RtxRayReconstructionTest = Testing::DeviceTest;
 
 /// Where the test finds Ray Reconstruction's library: beside the test binary, the folder NGX
 /// searches as the game's own (`DlssLibrary::Folders::mGame`).
-HostFolders libraryFolders() {
-    return HostFolders{ .mUserLocalData = {}, .mGame = std::filesystem::current_path() };
+Rtx::HostFolders libraryFolders() {
+    return Rtx::HostFolders{ .mUserLocalData = {}, .mGame = std::filesystem::current_path() };
 }
 
 constexpr std::uint32_t sWidth = 320;
 constexpr std::uint32_t sHeight = 180;
 
 /// `options` asking for DLSS at `mode`.
-RendererOptions withDlss(RendererOptions options, const Upscale mode) {
-    options.mRun.mProfile.mUpscaler = UpscalerChoice::Dlss;
+Rtx::RendererOptions withDlss(Rtx::RendererOptions options, const Upscaling::Upscale mode) {
+    options.mRun.mProfile.mUpscaler = Upscaling::UpscalerChoice::Dlss;
     options.mRun.mProfile.mUpscale = mode;
     options.mHostFolders = libraryFolders();
     // Shown, as a played run's: a summed run keeps room for a running sum and a deep target
     // that no frame here makes, so the frame would hold less than its reserve for a reason
     // that is not the feature's.
-    options.mRun.mProfile.mRadianceWidth = RadianceWidth::Shown;
+    options.mRun.mProfile.mRadianceWidth = Rtx::RadianceWidth::Shown;
     // One kernel of each stage, and not a tuple each, whose compiling a renderer let go waits
     // out.
     options.mRun.mProfile.mSpecializeKernels = false;
@@ -107,7 +108,9 @@ protected:
         : RendererTest(*sRenderer, made().mRun) {}
 
 private:
-    static RendererOptions made() { return withDlss(Testing::describeRenderer(sWidth, sHeight), Upscale::Quality); }
+    static Rtx::RendererOptions made() {
+        return withDlss(Testing::describeRenderer(sWidth, sHeight), Upscaling::Upscale::Quality);
+    }
 
     static inline std::unique_ptr<VulkanRenderer> sRenderer;
 };
@@ -122,18 +125,20 @@ private:
 /// being the larger of the two modes.
 TEST_F(RtxDlssRendererTest, theFeatureIsFrameMemoryTheReserveKeepsRoomFor) {
     mRenderer.resize(sWidth, sHeight);
-    mProbe.setReservedUpscales({ Upscale::Quality, Upscale::Native });
+    mProbe.setReservedUpscales({ Upscaling::Upscale::Quality, Upscaling::Upscale::Native });
     const Upscaler& upscaler = mProbe.getUpscaler();
-    EXPECT_EQ(mRenderer.getUpscalerInput(), UpscalerInput::Noisy);
-    EXPECT_TRUE(std::ranges::find(mRenderer.getUpscalers(), UpscalerChoice::Dlss) != mRenderer.getUpscalers().end());
+    EXPECT_EQ(mRenderer.getUpscalerInput(), Rtx::UpscalerInput::Noisy);
+    EXPECT_TRUE(
+        std::ranges::find(mRenderer.getUpscalers(), Upscaling::UpscalerChoice::Dlss) != mRenderer.getUpscalers().end()
+    );
 
-    const auto extentsOf = [&](const Upscale mode) {
-        const FrameExtents extents = upscaler.extentsFor(sWidth, sHeight, mode);
+    const auto extentsOf = [&](const Upscaling::Upscale mode) {
+        const Rtx::FrameExtents extents = upscaler.extentsFor(sWidth, sHeight, mode);
         return VkExtent2D{ .width = extents.mRenderWidth, .height = extents.mRenderHeight };
     };
     const VkExtent2D output{ .width = sWidth, .height = sHeight };
-    const VkDeviceSize quality = upscaler.bytesAt(extentsOf(Upscale::Quality), output);
-    const VkDeviceSize native = upscaler.bytesAt(extentsOf(Upscale::Native), output);
+    const VkDeviceSize quality = upscaler.bytesAt(extentsOf(Upscaling::Upscale::Quality), output);
+    const VkDeviceSize native = upscaler.bytesAt(extentsOf(Upscaling::Upscale::Native), output);
     EXPECT_GT(quality, 0u);
     EXPECT_GT(native, quality) << "native reconstructs more pixels than quality";
     EXPECT_EQ(upscaler.getHeldOutside(), quality) << "the running mode's feature stands";
@@ -144,9 +149,9 @@ TEST_F(RtxDlssRendererTest, theFeatureIsFrameMemoryTheReserveKeepsRoomFor) {
     EXPECT_GT(mRenderer.getMemoryReport().mUses.mFrameReserve, mRenderer.getMemoryReport().mUses.mFrame)
         << "room kept for native's larger frame";
 
-    mRenderer.setUpscale(Upscale::Native);
+    mRenderer.setUpscale(Upscaling::Upscale::Native);
     EXPECT_EQ(upscaler.getHeldOutside(), native) << "native's measured beside quality's is native's alone";
-    const MemoryUses uses = mRenderer.getMemoryReport().mUses;
+    const Rtx::MemoryUses uses = mRenderer.getMemoryReport().mUses;
     EXPECT_EQ(uses.mFrame, heldInside() + native);
     EXPECT_EQ(uses.mFrame, uses.mFrameReserve) << "the frame holds what the reserve keeps, the feature among it";
 }
@@ -158,22 +163,22 @@ TEST_F(RtxDlssRendererTest, theFeatureIsFrameMemoryTheReserveKeepsRoomFor) {
 /// native the output. A renderer moved to balanced traces at balanced's.
 TEST_F(RtxDlssRendererTest, theTraceIsAtTheExtentsNgxGivesTheMode) {
     mRenderer.resize(sWidth, sHeight);
-    mRenderer.setUpscale(Upscale::Balanced);
+    mRenderer.setUpscale(Upscaling::Upscale::Balanced);
     const Upscaler& upscaler = mProbe.getUpscaler();
-    const auto traced = [&](const Upscale mode) {
-        const FrameExtents extents = upscaler.extentsFor(sWidth, sHeight, mode);
+    const auto traced = [&](const Upscaling::Upscale mode) {
+        const Rtx::FrameExtents extents = upscaler.extentsFor(sWidth, sHeight, mode);
         EXPECT_EQ(extents.mOutputWidth, sWidth);
         EXPECT_EQ(extents.mOutputHeight, sHeight);
         return std::pair(extents.mRenderWidth, extents.mRenderHeight);
     };
-    EXPECT_EQ(traced(Upscale::Balanced), std::pair(186u, 104u));
-    EXPECT_EQ(traced(Upscale::Quality), std::pair(213u, 120u));
-    EXPECT_EQ(traced(Upscale::Performance), std::pair(160u, 90u));
-    EXPECT_EQ(traced(Upscale::UltraPerformance), std::pair(107u, 60u));
-    EXPECT_EQ(traced(Upscale::Native), std::pair(sWidth, sHeight));
-    EXPECT_EQ(traced(Upscale::Off), std::pair(sWidth, sHeight));
+    EXPECT_EQ(traced(Upscaling::Upscale::Balanced), std::pair(186u, 104u));
+    EXPECT_EQ(traced(Upscaling::Upscale::Quality), std::pair(213u, 120u));
+    EXPECT_EQ(traced(Upscaling::Upscale::Performance), std::pair(160u, 90u));
+    EXPECT_EQ(traced(Upscaling::Upscale::UltraPerformance), std::pair(107u, 60u));
+    EXPECT_EQ(traced(Upscaling::Upscale::Native), std::pair(sWidth, sHeight));
+    EXPECT_EQ(traced(Upscaling::Upscale::Off), std::pair(sWidth, sHeight));
 
-    const FrameExtents running = mRenderer.getExtents();
+    const Rtx::FrameExtents running = mRenderer.getExtents();
     EXPECT_EQ(std::pair(running.mRenderWidth, running.mRenderHeight), std::pair(186u, 104u));
 }
 
@@ -184,20 +189,22 @@ TEST_F(RtxDlssRendererTest, theTraceIsAtTheExtentsNgxGivesTheMode) {
 /// at two thirds), then one at balanced from a cut, read at its 37 by 21 (58% of 64 is 37.1,
 /// of 36 is 20.9), with nothing the layers raise in all of it.
 TEST_F(RtxDlssRendererTest, aFrameLeavesTheCompositeAsTheTraceHandedItThroughACutAndAModeChange) {
-    SceneIdentities identities;
+    Rtx::SceneIdentities identities;
     mRenderer.resize(64, 36);
 
-    SceneDesc scene(identities);
-    Testing::addQuad(scene, Testing::sheetAt(4000.0f, 0.0f));
-    Testing::standerOf(mRenderer).setScene(mRenderer, SceneSlot::world(), scene, {});
+    Rtx::SceneDesc scene(identities);
+    Rtx::Testing::addQuad(scene, Rtx::Testing::sheetAt(4000.0f, 0.0f));
+    Testing::standerOf(mRenderer).setScene(mRenderer, Rtx::SceneSlot::world(), scene, {});
 
     const auto draw = [&] {
-        const FrameExtents extents = mRenderer.getExtents();
-        Shaders::VisibilityConstants camera = Testing::makeCamera(
-            osg::Vec3f(0.0f, -1.0f, 300.0f), osg::Vec3f(), 60.0f, extents.mRenderWidth, extents.mRenderHeight, 100000.0f
+        const Rtx::FrameExtents extents = mRenderer.getExtents();
+        Rtx::Shaders::VisibilityConstants camera = Rtx::Testing::makeCamera(
+            glm::vec3(0.0f, -1.0f, 300.0f), glm::vec3(), 60.0f, extents.mRenderWidth, extents.mRenderHeight, 100000.0f
         );
-        camera.mSun = Shaders::sunSource(osg::Vec3f(0.0f, 0.0f, 1.0f), osg::Vec3f(2.0f, 2.0f, 2.0f));
-        mProbe.traceFrame(camera, FrameOptions{ .mLoss = HistoryLoss::Cut, .mExposure = FixedExposure{ 1.0f } });
+        camera.mSun = Rtx::Shaders::sunSource(glm::vec3(0.0f, 0.0f, 1.0f), glm::vec3(2.0f, 2.0f, 2.0f));
+        mProbe.traceFrame(
+            camera, Rtx::FrameOptions{ .mLoss = Rtx::HistoryLoss::Cut, .mExposure = Rtx::FixedExposure{ 1.0f } }
+        );
         EXPECT_TRUE(mRenderer.finishFrame().has_value());
         std::vector<float> composite;
         mProbe.readComposite(composite);
@@ -207,7 +214,7 @@ TEST_F(RtxDlssRendererTest, aFrameLeavesTheCompositeAsTheTraceHandedItThroughACu
     const auto [quality, qualityRead] = draw();
     EXPECT_EQ(std::pair(quality.mRenderWidth, quality.mRenderHeight), std::pair(43u, 24u));
     EXPECT_EQ(qualityRead, std::size_t{ 43 } * 24 * 4);
-    mRenderer.setUpscale(Upscale::Balanced);
+    mRenderer.setUpscale(Upscaling::Upscale::Balanced);
     const auto [balanced, balancedRead] = draw();
     EXPECT_EQ(std::pair(balanced.mRenderWidth, balanced.mRenderHeight), std::pair(37u, 21u));
     EXPECT_EQ(balancedRead, std::size_t{ 37 } * 21 * 4);
@@ -218,18 +225,18 @@ TEST_F(RtxDlssRendererTest, aFrameLeavesTheCompositeAsTheTraceHandedItThroughACu
 /// at a 1920×1080 output under RR is as large with the five guides as without them.
 TEST_F(RtxRayReconstructionTest, theGuidesStandInTheArenaUnderTheTracesStageImages) {
     const Device& device = getDevice();
-    for (const Upscale mode : sUpscaleMenu) {
-        if (!upscales(mode)) {
+    for (const Upscaling::Upscale mode : Upscaling::sUpscaleMenu) {
+        if (!Upscaling::upscales(mode)) {
             continue;
         }
-        const FrameExtents extents = extentsFor(1920, 1080, mode);
+        const Rtx::FrameExtents extents = Rtx::extentsFor(1920, 1080, mode);
         const VkExtent2D render{ .width = extents.mRenderWidth, .height = extents.mRenderHeight };
         const VkExtent2D output{ .width = 1920, .height = 1080 };
 
         std::vector<ArenaImage> declared;
         TraceChain::declareShared(
-            ChainShape{ .mExtent = render, .mRadiance = RadianceWidth::Shown, .mFilter = RendererFilter::Absent }, 1,
-            declared
+            ChainShape{ .mExtent = render, .mRadiance = Rtx::RadianceWidth::Shown, .mFilter = RendererFilter::Absent },
+            1, declared
         );
         const std::size_t chained = declared.size();
         DlssUpscaler::declareShared(render, output, declared);
@@ -241,8 +248,8 @@ TEST_F(RtxRayReconstructionTest, theGuidesStandInTheArenaUnderTheTracesStageImag
         );
         EXPECT_EQ(
             ImageArena::bytesFor(device.getLogical(), declared), ImageArena::bytesFor(device.getLogical(), unguided)
-        ) << sUpscaleNames.name(mode);
+        ) << Upscaling::sUpscaleNames.name(mode);
     }
 }
 } // namespace
-} // namespace Rtx
+} // namespace RtxVulkan

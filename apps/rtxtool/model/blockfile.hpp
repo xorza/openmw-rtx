@@ -10,17 +10,17 @@
 #include <string_view>
 #include <vector>
 
-#include <components/misc/result.hpp>
-#include <components/misc/worldposition.hpp>
+#include <components/common/language/result.hpp>
+#include <components/measures/worldposition.hpp>
 #include <components/rtx/world/frameworld.hpp>
-#include <components/rtx/world/weather.hpp>
+#include <components/sky/weather.hpp>
 
 namespace RtxTool {
 
 /// The point `x,y,z` spells, with spaces around each number, or nothing where the text is
 /// anything else, empty text included. **It writes no refusal**: the caller knows what was
 /// being read and where, and quotes the text it was given whole.
-std::optional<Misc::WorldPosition> parsePosition(std::string_view text);
+std::optional<Measures::WorldPosition> parsePosition(std::string_view text);
 
 /// The air's clocks `seconds, scroll, x, y` spells — the sky's seconds from nought, the deck's
 /// scroll from nought up to but not including the four texture units it wraps at, and how far
@@ -69,7 +69,7 @@ Result<void, std::string_view> checkDay(std::int32_t day);
 /// The weather the content files name `weather`, or why it is none: the rule a view file and the command line
 /// both refuse by. Where it is read and not at the frame, since a place that quietly stood under another sky
 /// reports a number against a frame nobody asked for.
-Result<Rtx::Weather, std::string_view> readWeather(std::string_view weather);
+Result<Sky::Weather, std::string_view> readWeather(std::string_view weather);
 
 /// The ten weathers, as the content files spell them, comma separated: what a refusal or a
 /// help line lists.
@@ -126,10 +126,10 @@ public:
 
     /// One of the ten weathers the content files name, in any case, so nothing after the file
     /// meets a spelling at all.
-    Rtx::Weather weather(const BlockField& field) const;
+    Sky::Weather weather(const BlockField& field) const;
 
     /// Three numbers separated by commas; an empty value is no point, and not one left unsaid.
-    Misc::WorldPosition point(const BlockField& field) const;
+    Measures::WorldPosition point(const BlockField& field) const;
 
     /// The air's clocks, as `parseAir` reads them.
     Rtx::AirClock air(const BlockField& field) const;

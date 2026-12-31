@@ -1,10 +1,10 @@
 #ifndef OPENMW_COMPONENTS_RTXVULKAN_SHADERS_SHARED_DLSS_H
 #define OPENMW_COMPONENTS_RTXVULKAN_SHADERS_SHARED_DLSS_H
 
-#include <components/rtx/shaders/hosttypes.h>
 #include <components/rtx/shaders/portable.h>
 #include <components/rtx/shaders/storageformat.h>
 
+#include "hosttypes.h"
 #include "upscaleinputs.h"
 
 // What the guide pass of DLSS Ray Reconstruction reads and writes, for the shader and the host that
@@ -23,7 +23,7 @@
 #define RR_GUIDE_FORMAT STORAGE_RGBA16F
 
 #ifdef RTX_HOST
-namespace Rtx::Shaders {
+namespace RtxVulkan::Shaders {
 #endif
 
 /// The guide pass's bindings, in the order the host writes them.

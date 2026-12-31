@@ -142,8 +142,8 @@ void setHWFromTable(ESM::Race& race, HeightWeight type, const sol::object& value
         RaceHeightWeight::set(race, type, false, other.get(false));
     } else {
         auto table = value.as<sol::lua_table>();
-        RaceHeightWeight::set(race, type, true, table.get_or("male", Misc::FiniteFloat(1.f)));
-        RaceHeightWeight::set(race, type, false, table.get_or("female", Misc::FiniteFloat(1.f)));
+        RaceHeightWeight::set(race, type, true, table.get_or("male", LuaUtil::FiniteFloat(1.f)));
+        RaceHeightWeight::set(race, type, false, table.get_or("female", LuaUtil::FiniteFloat(1.f)));
     }
 }
 
@@ -274,11 +274,11 @@ void addUserType(sol::state_view& lua, std::string_view name) {
         auto hwT = lua.new_usertype<RaceHeightWeight>("ESM3_MutableRaceHeightWeight");
         hwT["male"] = sol::property(
             [](const RaceHeightWeight& heightWeight) -> float { return heightWeight.get(true); },
-            [](RaceHeightWeight& heightWeight, Misc::FiniteFloat value) { heightWeight.set(true, value); }
+            [](RaceHeightWeight& heightWeight, LuaUtil::FiniteFloat value) { heightWeight.set(true, value); }
         );
         hwT["female"] = sol::property(
             [](const RaceHeightWeight& heightWeight) -> float { return heightWeight.get(false); },
-            [](RaceHeightWeight& heightWeight, Misc::FiniteFloat value) { heightWeight.set(false, value); }
+            [](RaceHeightWeight& heightWeight, LuaUtil::FiniteFloat value) { heightWeight.set(false, value); }
         );
 
         record["spells"] = sol::property(

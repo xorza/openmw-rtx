@@ -15,11 +15,11 @@
 #include <apps/openmw/mwworld/class.hpp>
 #include <apps/openmw/mwworld/datetimemanager.hpp>
 #include <apps/openmw/mwworld/esmstore.hpp>
+#include <components/common/random/rng.hpp>
+#include <components/convert/convert.hpp>
 #include <components/debug/debuglog.hpp>
+#include <components/esm/coordinateconverter.hpp>
 #include <components/esm3/aisequence.hpp>
-#include <components/misc/coordinateconverter.hpp>
-#include <components/misc/pathgridutils.hpp>
-#include <components/misc/rng.hpp>
 #include <components/nav/navigator/queries.hpp>
 #include <components/nav/types/agentbounds.hpp>
 
@@ -29,6 +29,7 @@
 #include "greetingstate.hpp"
 #include "movement.hpp"
 #include "pathgrid.hpp"
+#include "pathgridutils.hpp"
 
 namespace MWMechanics {
 const std::string_view AiWander::sIdleSelectToGroupName[GroupIndex_MaxIdle - GroupIndex_MinIdle + 1] = {
@@ -63,7 +64,7 @@ inline std::int32_t getCountBeforeReset(const MWWorld::ConstPtr& actor) {
 
 osg::Vec3f getRandomPointAround(const osg::Vec3f& position, const float distance) {
     auto& prng = MWBase::Environment::get().getWorld()->getPrng();
-    const float randomDirection = Misc::Rng::rollClosedProbability(prng) * 2.f * osg::PIf;
+    const float randomDirection = Common::Rng::rollClosedProbability(prng) * 2.f * osg::PIf;
     osg::Matrixf rotation;
     rotation.makeRotate(randomDirection, osg::Vec3f(0.f, 0.f, 1.f));
     return position + osg::Vec3f(distance, 0.f, 0.f) * rotation;
@@ -261,7 +262,7 @@ bool AiWander::execute(
 
     doPerFrameActionsForState(actor, duration, characterController.getSupportedMovementDirections(), storage);
 
-    if (storage.mReaction.update(duration) == Misc::TimerStatus::Waiting) {
+    if (storage.mReaction.update(duration) == MWMechanics::TimerStatus::Waiting) {
         return false;
     }
 
@@ -291,7 +292,7 @@ bool AiWander::reactionTimeActions(const MWWorld::Ptr& actor, AiWanderStorage& s
     auto& prng = world.getPrng();
     if (canActorMoveByZAxis(actor) && mDistance > 0) {
         // Typically want to idle for a short time before the next wander
-        if (Misc::Rng::rollDice(100, prng) >= 92 && storage.mState != AiWanderStorage::Wander_Walking) {
+        if (Common::Rng::rollDice(100, prng) >= 92 && storage.mState != AiWanderStorage::Wander_Walking) {
             wanderNearStart(actor, storage, static_cast<std::int32_t>(mDistance));
         }
 
@@ -301,7 +302,7 @@ bool AiWander::reactionTimeActions(const MWWorld::Ptr& actor, AiWanderStorage& s
     // randomly idle or wander near spawn point
     else if (storage.mAllowedPositions.empty() && mDistance > 0 && !storage.mIsWanderingManually) {
         // Typically want to idle for a short time before the next wander
-        if (Misc::Rng::rollDice(100, prng) >= 96) {
+        if (Common::Rng::rollDice(100, prng) >= 96) {
             wanderNearStart(actor, storage, static_cast<std::int32_t>(mDistance));
         } else {
             storage.setState(AiWanderStorage::Wander_IdleNow);
@@ -362,17 +363,17 @@ void AiWander::wanderNearStart(const MWWorld::Ptr& actor, AiWanderStorage& stora
     const auto navigator = world.getNavigator();
     const Nav::Flags navigatorFlags = getNavigatorFlags(actor);
     const Nav::AreaCosts areaCosts = getAreaCosts(actor, navigatorFlags);
-    Misc::Rng::Generator& prng = world.getPrng();
+    Common::Rng::Generator& prng = world.getPrng();
 
     do {
 
         // Determine a random location within radius of original position
         const float wanderRadius
-            = (0.2f + Misc::Rng::rollClosedProbability(prng) * 0.8f) * static_cast<float>(wanderDistance);
+            = (0.2f + Common::Rng::rollClosedProbability(prng) * 0.8f) * static_cast<float>(wanderDistance);
         if (!isWaterCreature && !isFlyingCreature) {
             // findRandomPointAroundCircle uses wanderDistance as limit for random and not as exact distance
             const auto getRandom
-                = []() { return Misc::Rng::rollProbability(MWBase::Environment::get().getWorld()->getPrng()); };
+                = []() { return Common::Rng::rollProbability(MWBase::Environment::get().getWorld()->getPrng()); };
             auto destination = Nav::findRandomPointAroundCircle(
                 *navigator, agentBounds, mInitialActorPosition, wanderRadius, navigatorFlags, getRandom
             );
@@ -603,8 +604,8 @@ void AiWander::setPathToAnAllowedPosition(
     const ESM::Position& actorPos
 ) {
     MWBase::World& world = *MWBase::Environment::get().getWorld();
-    Misc::Rng::Generator& prng = world.getPrng();
-    const std::size_t randomAllowedPositionIndex = Misc::Rng::rollDice(storage.mAllowedPositions.size(), prng);
+    Common::Rng::Generator& prng = world.getPrng();
+    const std::size_t randomAllowedPositionIndex = Common::Rng::rollDice(storage.mAllowedPositions.size(), prng);
     const osg::Vec3f randomAllowedPosition = storage.mAllowedPositions[randomAllowedPositionIndex];
 
     const osg::Vec3f start = actorPos.asVec3();
@@ -618,10 +619,10 @@ void AiWander::setPathToAnAllowedPosition(
     }
     const PathgridGraph& pathgridGraph = getPathGridGraph(pathgrid);
 
-    const Misc::CoordinateConverter converter = Misc::makeCoordinateConverter(cell);
+    const ESM::CoordinateConverter converter = ESM::makeCoordinateConverter(cell);
     std::deque<ESM::Pathgrid::Point> path = pathgridGraph.aStarSearch(
-        Misc::getClosestPoint(*pathgrid, converter.toLocalVec3(start)),
-        Misc::getClosestPoint(*pathgrid, converter.toLocalVec3(randomAllowedPosition))
+        MWMechanics::getClosestPoint(*pathgrid, converter.toLocalVec3(start)),
+        MWMechanics::getClosestPoint(*pathgrid, converter.toLocalVec3(randomAllowedPosition))
     );
 
     // Choose a different position and delete this one from possible positions because it is uncreachable:
@@ -637,7 +638,7 @@ void AiWander::setPathToAnAllowedPosition(
 
     std::vector<osg::Vec3f> checkpoints(path.size());
     for (std::size_t i = 0; i < path.size(); ++i) {
-        checkpoints[i] = Misc::Convert::makeOsgVec3f(converter.toWorldPoint(path[i]));
+        checkpoints[i] = Convert::makeOsgVec3f(converter.toWorldPoint(path[i]));
     }
 
     const Nav::AgentBounds agentBounds = world.getPathfindingAgentBounds(actor);
@@ -709,14 +710,14 @@ std::uint16_t AiWander::getRandomIdle() const {
     MWBase::World* world = MWBase::Environment::get().getWorld();
     static const float fIdleChanceMultiplier
         = world->getStore().get<ESM::GameSetting>().find("fIdleChanceMultiplier")->mValue.getFloat();
-    if (Misc::Rng::rollClosedProbability(world->getPrng()) > fIdleChanceMultiplier) {
+    if (Common::Rng::rollClosedProbability(world->getPrng()) > fIdleChanceMultiplier) {
         return 0;
     }
 
     std::uint16_t newIdle = 0;
     float maxRoll = 0.f;
     for (std::size_t i = 0; i < mIdle.size(); i++) {
-        float roll = Misc::Rng::rollClosedProbability(world->getPrng()) * 100.f;
+        float roll = Common::Rng::rollClosedProbability(world->getPrng()) * 100.f;
         if (roll <= static_cast<float>(mIdle[i]) && roll > maxRoll) {
             newIdle = static_cast<std::uint16_t>(GroupIndex_MinIdle + i);
             maxRoll = roll;
@@ -743,9 +744,9 @@ void AiWander::fastForward(const MWWorld::Ptr& actor, AiState& state) {
     }
 
     auto& prng = MWBase::Environment::get().getWorld()->getPrng();
-    std::size_t index = Misc::Rng::rollDice(storage.mAllowedPositions.size(), prng);
+    std::size_t index = Common::Rng::rollDice(storage.mAllowedPositions.size(), prng);
     const osg::Vec3f worldDest = storage.mAllowedPositions[index];
-    const Misc::CoordinateConverter converter = Misc::makeCoordinateConverter(*actor.getCell()->getCell());
+    const ESM::CoordinateConverter converter = ESM::makeCoordinateConverter(*actor.getCell()->getCell());
     osg::Vec3f dest = converter.toLocalVec3(worldDest);
 
     const bool isPathGridOccupied = MWBase::Environment::get().getMechanicsManager()->isAnyActorInRange(worldDest, 60);
@@ -763,11 +764,11 @@ void AiWander::fastForward(const MWWorld::Ptr& actor, AiState& state) {
         bool isOccupied = false;
         // AI will try to move the NPC towards every neighboring node until suitable place will be found
         while (!points.empty()) {
-            std::size_t randomIndex = Misc::Rng::rollDice(points.size(), prng);
+            std::size_t randomIndex = Common::Rng::rollDice(points.size(), prng);
             const ESM::Pathgrid::Point& connDest = points[randomIndex];
 
             // add an offset towards random neighboring node
-            osg::Vec3f dir = Misc::Convert::makeOsgVec3f(connDest) - dest;
+            osg::Vec3f dir = Convert::makeOsgVec3f(connDest) - dest;
             const float length = dir.length();
             dir.normalize();
 
@@ -806,7 +807,7 @@ void AiWander::fastForward(const MWWorld::Ptr& actor, AiState& state) {
 
     state.reset();
 
-    MWBase::Environment::get().getWorld()->moveObject(actor, Misc::WorldPosition(dest));
+    MWBase::Environment::get().getWorld()->moveObject(actor, Measures::WorldPosition(Convert::toGlm(dest)));
     actor.getClass().adjustPosition(actor, false);
 }
 
@@ -822,7 +823,7 @@ void AiWander::getNeighbouringNodes(
         return;
     }
 
-    const std::size_t index = Misc::getClosestPoint(*pathgrid, dest);
+    const std::size_t index = MWMechanics::getClosestPoint(*pathgrid, dest);
 
     getPathGridGraph(pathgrid).getNeighbouringPoints(index, points);
 }
@@ -850,22 +851,22 @@ void AiWander::fillAllowedPositions(const MWWorld::Ptr& actor, AiWanderStorage& 
     // ... pathgrids don't usually include water, so swimmers ignore them
     if (mDistance && storage.mCanWanderAlongPathGrid && !actor.getClass().isPureWaterCreature(actor)) {
         // get NPC's position in local (i.e. cell) coordinates
-        const Misc::CoordinateConverter converter = Misc::makeCoordinateConverter(*cellStore->getCell());
+        const ESM::CoordinateConverter converter = ESM::makeCoordinateConverter(*cellStore->getCell());
         const osg::Vec3f npcPos = converter.toLocalVec3(mInitialActorPosition);
 
         // Find closest pathgrid point
-        const std::size_t closestPointIndex = Misc::getClosestPoint(*pathgrid, npcPos);
+        const std::size_t closestPointIndex = MWMechanics::getClosestPoint(*pathgrid, npcPos);
 
         // mAllowedPositions for this actor with pathgrid point indexes based on mDistance
         // and if the point is connected to the closest current point
         // NOTE: mPoints is in local coordinates
         std::size_t pointIndex = 0;
         for (std::size_t counter = 0; counter < pathgrid->mPoints.size(); counter++) {
-            const osg::Vec3f nodePos = Misc::Convert::makeOsgVec3f(pathgrid->mPoints[counter]);
+            const osg::Vec3f nodePos = Convert::makeOsgVec3f(pathgrid->mPoints[counter]);
             if ((npcPos - nodePos).length2() <= static_cast<float>(mDistance * mDistance)
                 && getPathGridGraph(pathgrid).isPointConnected(closestPointIndex, counter)) {
                 storage.mAllowedPositions.push_back(
-                    Misc::Convert::makeOsgVec3f(converter.toWorldPoint(pathgrid->mPoints[counter]))
+                    Convert::makeOsgVec3f(converter.toWorldPoint(pathgrid->mPoints[counter]))
                 );
                 pointIndex = counter;
             }
@@ -890,7 +891,7 @@ void AiWander::addNonPathGridAllowedPoints(
     const ESM::Pathgrid* pathGrid,
     std::size_t pointIndex,
     AiWanderStorage& storage,
-    const Misc::CoordinateConverter& converter
+    const ESM::CoordinateConverter& converter
 ) {
     for (const auto& edge : pathGrid->mEdges) {
         if (edge.mV0 == pointIndex) {
@@ -907,8 +908,8 @@ void AiWander::addPositionBetweenPathgridPoints(
     const ESM::Pathgrid::Point& end,
     AiWanderStorage& storage
 ) {
-    osg::Vec3f vectorStart = Misc::Convert::makeOsgVec3f(start);
-    osg::Vec3f delta = Misc::Convert::makeOsgVec3f(end) - vectorStart;
+    osg::Vec3f vectorStart = Convert::makeOsgVec3f(start);
+    osg::Vec3f delta = Convert::makeOsgVec3f(end) - vectorStart;
     float length = delta.length();
     delta.normalize();
 

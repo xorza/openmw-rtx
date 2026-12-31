@@ -4,7 +4,7 @@
 #include <cassert>
 #include <utility>
 
-namespace Rtx {
+namespace RtxVulkan {
 std::size_t StagingRing::take(const DeviceMakers makers, const VkDeviceSize bytes) {
     const std::optional<std::size_t> fits
         = bestFit(mSpare, [&](const std::size_t block) { return mBlocks[block].getSize(); }, bytes);
@@ -86,4 +86,4 @@ VkDeviceSize StagingRing::getSize(const VkBuffer block) const {
     assert(found != mBlocks.end() && "a staging block the ring never made");
     return found->getSize();
 }
-} // namespace Rtx
+} // namespace RtxVulkan

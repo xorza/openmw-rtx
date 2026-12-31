@@ -6,7 +6,7 @@
 
 #include <gtest/gtest.h>
 
-#include <osg/Vec3f>
+#include <glm/vec3.hpp>
 
 #include <components/nav/polygons/openfield.hpp>
 #include <components/nav/polygons/solidbuilder.hpp>
@@ -20,8 +20,8 @@ public:
         : mBuilder(
               { .mAcross = across,
                   .mRows = rows,
-                  .mLeast = osg::Vec3f(),
-                  .mMost = osg::Vec3f(static_cast<float>(across), 9000, static_cast<float>(rows)),
+                  .mLeast = glm::vec3(),
+                  .mMost = glm::vec3(static_cast<float>(across), 9000, static_cast<float>(rows)),
                   .mCellSide = 1.0f,
                   .mCellHeight = 1.0f }
           ) {}

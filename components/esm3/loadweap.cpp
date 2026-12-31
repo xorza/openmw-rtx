@@ -7,8 +7,8 @@
 #include <stdexcept>
 #include <utility>
 
+#include <components/esm/concepts.hpp>
 #include <components/esm/defs.hpp>
-#include <components/misc/concepts.hpp>
 
 #include "esmreader.hpp"
 #include "esmwriter.hpp"
@@ -101,7 +101,7 @@ void toBinary(const Weapon::WPDTstruct& src, EsmWPDTstruct& dst) {
     dst.mFlags = src.mFlags;
 }
 
-template <Misc::SameAsWithoutCvref<EsmWPDTstruct> T>
+template <ESM::SameAsWithoutCvref<EsmWPDTstruct> T>
 void decompose(T&& v, const auto& f) {
     f(v.mWeight, v.mValue, v.mType, v.mHealth, v.mSpeed, v.mReach, v.mEnchant, v.mChop, v.mSlash, v.mThrust, v.mFlags);
 }

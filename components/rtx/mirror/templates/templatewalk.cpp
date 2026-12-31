@@ -12,18 +12,19 @@
 #include <variant>
 #include <vector>
 
+#include <glm/mat4x4.hpp>
 #include <osg/Drawable>
-#include <osg/Matrixf>
 #include <osg/Sequence>
 #include <osg/StateSet>
 #include <osg/Switch>
 #include <osg/Transform>
 
-#include <components/crashcatcher/crashnote.hpp>
-#include <components/misc/constants.hpp>
+#include <components/common/containers/runs.hpp>
+#include <components/common/math/math.hpp>
+#include <components/convert/convert.hpp>
+#include <components/crashcatcher/notes/crashnote.hpp>
+#include <components/measures/constants.hpp>
 #include <components/nifosg/autotransform.hpp>
-#include <components/rtx/common/finite.hpp>
-#include <components/rtx/containers/runs.hpp>
 #include <components/rtx/mirror/reading/flipbook.hpp>
 #include <components/rtx/mirror/reading/materialreading.hpp>
 #include <components/rtx/mirror/reading/shading.hpp>
@@ -196,7 +197,7 @@ void TemplateWalk::apply(osg::Transform& node) {
 
     auto* const billboard = as<NifOsg::AutoTransform>(mKinds.of(node), NodeKind::Billboard, node);
     if (billboard != nullptr) {
-        mTurnPath.push_back(PreparedTurn{ .mBillboard = billboard, .mAbove = osg::Matrixf(mSinceTurn) });
+        mTurnPath.push_back(PreparedTurn{ .mBillboard = billboard, .mAbove = glm::mat4(Convert::toGlm(mSinceTurn)) });
         mSinceTurn = osg::Matrix();
     } else {
         node.computeLocalToWorldMatrix(mSinceTurn, this);
@@ -259,7 +260,7 @@ void TemplateWalk::take(const osg::Drawable& drawable, PreparedModel& into) {
     // **A place in the model that is not finite stands nothing**, as the frame's walk refuses one
     // (`SceneExtractor`): the reference's own the cell reader checks, and the product of the two is
     // what the top level is built from.
-    if (!isFinite(osg::Matrixf(mHere))) {
+    if (!Common::isFinite(glm::mat4(Convert::toGlm(mHere)))) {
         refuse(into, "its place is not a finite number");
         return;
     }
@@ -278,7 +279,7 @@ void TemplateWalk::take(const osg::Drawable& drawable, PreparedModel& into) {
     chainOf(mShading, into.mChains);
     part.mChain = Run{ .mOffset = chained, .mCount = static_cast<std::uint32_t>(into.mChains.size()) - chained };
     part.mFlipped = takeFlipped(part.mMaterial, into.mFlipped);
-    part.mLocal = osg::Matrixf(mHere);
+    part.mLocal = glm::mat4(Convert::toGlm(mHere));
     part.mClockwise = clockwiseThrough(mShading);
     part.mModes = mModes;
     if (!mTurnPath.empty()) {
@@ -286,7 +287,7 @@ void TemplateWalk::take(const osg::Drawable& drawable, PreparedModel& into) {
         into.mTurns.insert(into.mTurns.end(), mTurnPath.begin(), mTurnPath.end());
         part.mTurns
             = PartTurns{ .mTurns = Run{ .mOffset = turned, .mCount = static_cast<std::uint32_t>(mTurnPath.size()) },
-                  .mBelow = osg::Matrixf(mSinceTurn) };
+                  .mBelow = glm::mat4(Convert::toGlm(mSinceTurn)) };
     }
     into.mEmits = into.mEmits || (part.mMaterial.mDescribed.has_value() && part.mMaterial.mDescribed->emits());
 

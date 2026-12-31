@@ -11,13 +11,14 @@
 #include <string_view>
 #include <vector>
 
-#include <osg/Vec3f>
+#include <glm/geometric.hpp>
+#include <glm/vec3.hpp>
 
-#include <components/debug/debugging.hpp>
+#include <components/common/language/result.hpp>
 #include <components/files/conversion.hpp>
-#include <components/misc/result.hpp>
 #include <components/rtx/image/colour.hpp>
 #include <components/rtx/shaders/colour.h>
+#include <components/startup/logging.hpp>
 
 namespace RtxTool {
 namespace {
@@ -33,7 +34,9 @@ double lightOf(const PngImage& image, const std::size_t at) {
     const auto decoded = [&](const std::size_t channel) {
         return Rtx::Shaders::decodeSrgb(static_cast<float>(image.getSamples()[at + channel]) / 65535.0f);
     };
-    return static_cast<double>(osg::Vec3f(decoded(0), decoded(1), decoded(2)) * Rtx::Shaders::LUMINANCE_WEIGHTS);
+    return static_cast<double>(
+        glm::dot(glm::vec3(decoded(0), decoded(1), decoded(2)), Rtx::Shaders::LUMINANCE_WEIGHTS)
+    );
 }
 
 /// The difference of the pixel whose first sample is `at`: its worst colour channel, on the
@@ -308,14 +311,14 @@ ExitStatus compareRuns(
         return ExitStatus::Passed;
     }
 
-    Debug::getRawStdout() << std::format(
+    Startup::getRawStdout() << std::format(
         "{} {} against {}\n", pictures.size(), pictures.size() == 1 ? "picture" : "pictures",
         Files::pathToUnicodeString(against)
     );
 
     // Asked to compare and given nothing: "nothing moved" would be a pass that compared nothing.
     if (pictures.empty()) {
-        Debug::getRawStdout() << "  this run drew no picture to compare\n";
+        Startup::getRawStdout() << "  this run drew no picture to compare\n";
         return ExitStatus::Failed;
     }
 
@@ -341,7 +344,7 @@ ExitStatus compareRuns(
         const std::string said = !reference.isOk() ? "no reference: " + reference.error()
             : kept == nullptr                      ? std::string("not written")
                                                    : describe(difference);
-        Debug::getRawStdout() << std::format("  {:<36} {}{}\n", picture.mFile, said, note);
+        Startup::getRawStdout() << std::format("  {:<36} {}{}\n", picture.mFile, said, note);
 
         hashed += picture.mRule == PictureRule::Hashed ? 1 : 0;
         moved += verdict == PictureVerdict::Moved ? 1 : 0;
@@ -355,14 +358,14 @@ ExitStatus compareRuns(
         = noisy == 0 ? std::string() : std::format(", {} within the denoiser's noise on this card", noisy);
 
     if (moved == 0 && unmatched == 0) {
-        Debug::getRawStdout() << std::format(
+        Startup::getRawStdout() << std::format(
             "  {}{}{}\n", noisy == 0 ? "every picture judged here is the same" : "no picture judged here moved",
             noiseNote, hashNote
         );
         return ExitStatus::Passed;
     }
 
-    Debug::getRawStdout() << std::format(
+    Startup::getRawStdout() << std::format(
         "  {} of {} pictures moved, {} had nothing to compare against{}{}\n", moved, judged, unmatched, noiseNote,
         hashNote
     );

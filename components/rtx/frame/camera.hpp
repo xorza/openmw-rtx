@@ -3,11 +3,11 @@
 #include <cstdint>
 #include <optional>
 
-#include <osg/Matrixd>
-#include <osg/Vec2f>
-#include <osg/Vec3f>
+#include <glm/mat4x4.hpp>
+#include <glm/vec2.hpp>
+#include <glm/vec3.hpp>
 
-#include <components/misc/worldposition.hpp>
+#include <components/measures/worldposition.hpp>
 #include <components/rtx/scene/sceneorigin.hpp>
 #include <components/rtx/shaders/camera.h>
 #include <components/rtx/shaders/visibility.h>
@@ -29,10 +29,10 @@ constexpr float sNearPlane = 1.0f;
 /// A fresh one looks along +Y with +Z up, which is where OpenSceneGraph's identity view looks.
 struct ViewBasis {
     /// Where the eye stands in the world, in the doubles a view matrix holds it in.
-    Misc::WorldPosition mEye;
-    osg::Vec3f mForward{ 0.0f, 1.0f, 0.0f };
-    osg::Vec3f mRight{ 1.0f, 0.0f, 0.0f };
-    osg::Vec3f mUp{ 0.0f, 0.0f, 1.0f };
+    Measures::WorldPosition mEye;
+    glm::vec3 mForward{ 0.0f, 1.0f, 0.0f };
+    glm::vec3 mRight{ 1.0f, 0.0f, 0.0f };
+    glm::vec3 mUp{ 0.0f, 0.0f, 1.0f };
 };
 
 /// The basis the inverse of a view matrix stands: its translation, and its own +X, -Z and +Y
@@ -40,7 +40,7 @@ struct ViewBasis {
 /// rather than assumed, because a view matrix with a scale in it is a legal one. Nothing where
 /// an axis collapsed: a camera nobody filled in arrives every frame, and a frame skips rather
 /// than unwinds.
-std::optional<ViewBasis> viewBasisOf(const osg::Matrixd& world);
+std::optional<ViewBasis> viewBasisOf(const glm::dmat4& world);
 
 /// Where a frame or a picture is seen from: the eye's place, how far it sees and how near it
 /// starts, and the two eyes — the world's and the arms' — it looks through. What the camera
@@ -49,7 +49,7 @@ std::optional<ViewBasis> viewBasisOf(const osg::Matrixd& world);
 struct Viewpoint {
     /// Where the eye stands in the world. **In doubles, and never about an origin**: a frame's block is
     /// laid about its scene's (`constantsFor`), once.
-    Misc::WorldPosition mEye;
+    Measures::WorldPosition mEye;
     float mNear = sNearPlane;
     float mFar = sFarPlane;
 
@@ -80,18 +80,18 @@ std::optional<Shaders::Camera> cameraAtFieldOfView(const Shaders::Camera& camera
 /// Moves `camera`'s picture by `shift`, in clip units with x right and y up: what a projection
 /// post-multiplied by that translation draws, which is how the game applies a script's
 /// `camera.setProjectionOffset`. `Shaders::Camera::mCentre` holds it in the picture's own axes.
-void shiftPicture(Shaders::Camera& camera, const osg::Vec2f& shift);
+void shiftPicture(Shaders::Camera& camera, const glm::vec2& shift);
 
 /// `basis` read the other way, `Shaders::ScreenBasis`: what a block a projection reads is
 /// handed beside the basis it was worked out from. Nought for a basis of nought.
 Shaders::ScreenBasis screenBasisOf(const Shaders::Basis& basis);
 
-/// A camera from a view matrix in OpenSceneGraph's convention: row vectors, and an eye space
-/// looking down its own -Z. The basis comes out of the matrix rather than from the world's up,
+/// A camera from a view matrix, which takes a point of the world into an eye space looking down its own
+/// -Z, as OpenSceneGraph's and OpenGL's do. The basis comes out of the matrix rather than from the world's up,
 /// which is what lets a map look straight down. Nothing for a matrix that cannot be inverted
 /// or whose basis collapsed, as `viewBasisOf` says, nor for an angle that is not a field of view.
 std::optional<Viewpoint> makeCameraFromView(
-    const osg::Matrixd& view,
+    const glm::dmat4& view,
     float verticalFovDegrees,
     std::uint32_t width,
     std::uint32_t height,
@@ -104,7 +104,7 @@ std::optional<Viewpoint> makeCameraFromView(
 /// centred on the eye. A box with no extent is a caller's contract and not a matrix's, and
 /// `Crash::contract` holds it.
 std::optional<Viewpoint> makeOrthographicCameraFromView(
-    const osg::Matrixd& view,
+    const glm::dmat4& view,
     float worldWidth,
     float worldHeight,
     std::uint32_t width,
@@ -117,5 +117,5 @@ std::optional<Viewpoint> makeOrthographicCameraFromView(
 /// image's axes. Halton in bases two and three — 1/2, 1/4, 3/4, 1/8 and 1/3, 2/3, 1/9 —
 /// because an upscaler reconstructs from the positions a few frames covered between them, and
 /// random draws clump.
-osg::Vec2f haltonJitter(std::uint32_t index);
+glm::vec2 haltonJitter(std::uint32_t index);
 } // namespace Rtx

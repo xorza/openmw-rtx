@@ -5,12 +5,12 @@
 #include <span>
 #include <string_view>
 
-#include <osg/BoundingBox>
+#include <glm/mat4x4.hpp>
+#include <glm/vec3.hpp>
 #include <osg/BoundingSphere>
-#include <osg/Matrixf>
-#include <osg/Vec3f>
 
-#include <components/misc/result.hpp>
+#include <components/common/language/result.hpp>
+#include <components/common/math/aabb.hpp>
 #include <components/rtx/scene/light.hpp>
 #include <components/rtx/scene/sprite.hpp>
 #include <components/sceneutil/lightcontroller.hpp>
@@ -44,7 +44,7 @@ SceneUtil::LightController::LightType animationOf(const SceneUtil::LightCommon& 
 /// changes once, on the frame its cell loads.
 Result<std::optional<Light>, std::string_view> makeLight(
     const SceneUtil::LightCommon& record,
-    const osg::Vec3f& position,
+    const glm::vec3& position,
     double simulationTime,
     std::int32_t id
 );
@@ -54,9 +54,9 @@ Result<std::optional<Light>, std::string_view> makeLight(
 /// candle is. Nothing where `radius` is a number no bigger than nought, and an error where a
 /// channel of `colour` is negative or a number the lamp is made of is not finite.
 Result<std::optional<Light>, std::string_view> makeLight(
-    const osg::Vec3f& colour,
+    const glm::vec3& colour,
     float radius,
-    const osg::Vec3f& position
+    const glm::vec3& position
 );
 
 /// Holds the source `lamp`'s shadows open to no wider than `radius`, and leaves its light as it is.
@@ -89,16 +89,16 @@ bool isSpellLight(const SceneUtil::LightSource& source);
 /// there, and decoded it would be two and a half lamps. Its shadows open to a source no wider than
 /// the body, however strong the spell. None where `makeLight` makes none.
 Result<std::optional<Light>, std::string_view> makeSpellLight(
-    const osg::Vec3f& colour,
+    const glm::vec3& colour,
     float radius,
-    const osg::Vec3f& position
+    const glm::vec3& position
 );
 
 /// What a light in the game's scene graph radiates this frame, in the renderer's units: the
 /// diffuse and the ambient summed, because the content uses both, and decoded, from the
 /// recorded colours and this frame's scalars rather than the colours the frame was written
 /// with, because a flicker applied to display-encoded numbers arrives raised to 2.4.
-osg::Vec3f lightColour(const SceneUtil::LightSource& source, double simulationTime);
+glm::vec3 lightColour(const SceneUtil::LightSource& source, double simulationTime);
 
 /// How much of what a light radiates is arriving at `simulationTime`, as a multiplier on its recorded colour. This
 /// renderer's own animation and not `SceneUtil::LightController`'s, which keeps a random walk's state: a function
@@ -119,7 +119,7 @@ float lightBrightness(SceneUtil::LightController::LightType type, std::int32_t i
 /// which a creature's material states no glow of. `SceneExtractor::flameGlow` opens it.
 struct Glow {
     /// What the sheets radiate, summed, per unit of area — `addSheet` says the arithmetic.
-    osg::Vec3f mRadiance;
+    glm::vec3 mRadiance;
 
     /// The ball every sheet stands in, in the world: the shell `makeLight` has them radiate
     /// from, and the sheets' alone, so a spray of sparks round a burst widens the lamp and not
@@ -129,7 +129,7 @@ struct Glow {
     /// `r^2 L` summed over every sprite, `L` its radiance with a white texel at `SUNLIT_WHITE`:
     /// the discs the flames radiate from short of the pi of a disc's area, which `makeLight`
     /// puts on once.
-    osg::Vec3f mDiscs;
+    glm::vec3 mDiscs;
 
     /// The ball every sheet and every sprite stands in: the lamp's source. Invalid until
     /// something is added.
@@ -160,7 +160,7 @@ struct Glow {
     /// world box of a turning square grows and shrinks by root two as the camera moves, a lamp that moves every
     /// frame, which the light grid rebuilds for. The size the spell states is the size the game drew the burst at:
     /// `CastSpell::explodeSpell` stands the area effect at twice its area, and the ball is what that came to.
-    void addSheet(const Material& worn, const osg::BoundingBoxf& box, const osg::Matrixf& place, float fade);
+    void addSheet(const Material& worn, const Common::Aabb<float>& box, const glm::mat4& place, float fade);
 
     /// Adds one emitter of the effect: `sprites`, which are `emitter`'s, drawn with a texture whose mean texel is
     /// `mean`. Nothing where the emitter does not add.
@@ -174,7 +174,7 @@ struct Glow {
     ///
     /// **The ball is the emitter's own**, `SpriteEmitter::mCentre` and `mReach`, which the scene measured over
     /// these same sprites.
-    void addSprites(const SpriteEmitter& emitter, std::span<const Sprite> sprites, const osg::Vec3f& mean);
+    void addSprites(const SpriteEmitter& emitter, std::span<const Sprite> sprites, const glm::vec3& mean);
 
     /// The lamp this is, or nothing where nothing glowed or the game lit the effect itself: a fill whose ball is
     /// the effect's own, so a burst of fifty feet lights whatever stands inside it from every side and shadows it

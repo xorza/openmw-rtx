@@ -1,16 +1,23 @@
 openmw_add_library(
     openmw-rtx-mirror-walk
     DEPENDS
+        openmw-common-containers
+        openmw-common-language
+        openmw-common-math
         openmw-components
         openmw-rtx-shaders
-        openmw-rtx-common
-        openmw-rtx-containers
-        openmw-rtx-threads
+        openmw-rtx-base
         openmw-rtx-image
         openmw-rtx-scene
         openmw-rtx-frame
         openmw-rtx-preprocess
         openmw-rtx-mirror-reading
+        openmw-measures
+        openmw-pixels
+    PRIVATE_DEPENDS
+        openmw-crash-notes
+        openmw-crashcatcher
+        openmw-vfs
     SOURCES
         drawableposer.cpp
         emitterresolver.cpp

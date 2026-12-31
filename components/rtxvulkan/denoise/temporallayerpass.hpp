@@ -12,7 +12,7 @@
 #include "denoiseframe.hpp"
 #include "denoisehistory.hpp"
 
-namespace Rtx {
+namespace RtxVulkan {
 class Device;
 class GBuffer;
 
@@ -32,9 +32,9 @@ enum class TemporalLayer {
 struct TemporalLayerRow {
     std::string_view mModule;
     std::string_view mName;
-    Channel mSampled;
-    Channel mSurface;
-    Channel mMotion;
+    Rtx::Channel mSampled;
+    Rtx::Channel mSurface;
+    Rtx::Channel mMotion;
     std::uint32_t mClampLayer;
 };
 
@@ -61,4 +61,4 @@ private:
     PipelineLayout mLayout;
     ComputePipeline<Shaders::TemporalLayerConstants> mPipeline;
 };
-} // namespace Rtx
+} // namespace RtxVulkan

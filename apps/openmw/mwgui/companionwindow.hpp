@@ -3,7 +3,7 @@
 #include <cstddef>
 #include <cstdint>
 
-#include <components/misc/notnullptr.hpp>
+#include <components/common/language/notnullptr.hpp>
 
 #include "referenceinterface.hpp"
 #include "windowbase.hpp"
@@ -51,8 +51,8 @@ private:
     std::int32_t mSelectedItem = -1;
     bool mUpdateNextFrame = false;
 
-    Misc::NotNullPtr<DragAndDrop> mDragAndDrop;
-    Misc::NotNullPtr<ItemTransfer> mItemTransfer;
+    NotNullPtr<DragAndDrop> mDragAndDrop;
+    NotNullPtr<ItemTransfer> mItemTransfer;
 
     MyGUI::Button* mCloseButton{};
     MyGUI::EditBox* mFilterEdit{};

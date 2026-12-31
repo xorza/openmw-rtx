@@ -5,7 +5,7 @@
 
 #include <vulkan/vulkan_core.h>
 
-#include <components/rtx/options/upscale.hpp>
+#include <components/rtx/frame/upscaledframe.hpp>
 #include <components/rtx/shaders/scene.h>
 #include <components/rtx/shaders/visibility.h>
 #include <components/rtxvulkan/device/memory/buffer.hpp>
@@ -19,11 +19,14 @@
 #include "temporallayerpass.hpp"
 
 namespace Rtx {
+struct Reconstruction;
+} // namespace Rtx
+
+namespace RtxVulkan {
 class Device;
 class DenoiseHistory;
 class GBuffer;
 class GpuTimer;
-struct Reconstruction;
 
 /// The denoiser: every pass it runs, one set of pipelines for every chain, and the order a frame
 /// runs them in. What differs between chains is the history each keeps — `DenoiseHistory` —
@@ -38,12 +41,12 @@ struct Reconstruction;
 class DenoisePasses {
 public:
     /// @param masks whether the upscaler reads the masks: `AtrousPass` says what it changes.
-    DenoisePasses(const Device& device, UpscaleMasks masks);
+    DenoisePasses(const Device& device, Rtx::UpscaleMasks masks);
 
     /// What the frame asks of the denoisers.
     struct Request {
         /// The camera the trace sampled: both eyes, the previous basis and the far plane.
-        const Shaders::VisibilityConstants& mSampled;
+        const Rtx::Shaders::VisibilityConstants& mSampled;
 
         /// `TraceSubject::mMapped`: whether any surface of the frame has a lobe.
         bool mMapped{};
@@ -56,7 +59,7 @@ public:
 
         /// What puts the frame back together, of which this reads the accumulator's and the
         /// wavelet's switches.
-        const Reconstruction& mReconstruction;
+        const Rtx::Reconstruction& mReconstruction;
 
         /// What the frame before was shown at (`TraceRecording::mExposure`).
         const Buffer& mExposure;
@@ -65,7 +68,7 @@ public:
         float mSinceLast{};
 
         /// The lamps that changed since the frame before (`TraceRecording::mLampChanges`).
-        std::span<const Shaders::GpuLampChange> mLampChanges{};
+        std::span<const Rtx::Shaders::GpuLampChange> mLampChanges{};
     };
 
     /// Records every pass over `buffer`, which must have been handed over, and hands back where
@@ -124,4 +127,4 @@ private:
     AtrousPass mFilter;
     SplitBlendPass mSplitBlend;
 };
-} // namespace Rtx
+} // namespace RtxVulkan

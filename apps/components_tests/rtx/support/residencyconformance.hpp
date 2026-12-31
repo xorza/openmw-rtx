@@ -8,10 +8,10 @@
 
 #include <gtest/gtest.h>
 
-#include <components/rtx/common/deviceepoch.hpp>
-#include <components/rtx/containers/slotledger.hpp>
-#include <components/rtx/image/textureformat.hpp>
+#include <components/pixels/textureformat.hpp>
+#include <components/rtx/base/deviceepoch.hpp>
 #include <components/rtx/residency/residencydevice.hpp>
+#include <components/rtx/residency/slotledger.hpp>
 #include <components/rtx/scene/scenedesc.hpp>
 #include <components/rtx/scene/sceneidentities.hpp>
 #include <components/rtx/scene/slot.hpp>
@@ -59,8 +59,10 @@ TYPED_TEST_SUITE_P(ResidencyDeviceConformance);
 /// the alignment**, which Vulkan promises of neither an image's requirements nor a structure's size: a slot rounds
 /// them up (`SlotLedger::strideFor`).
 TYPED_TEST_P(ResidencyDeviceConformance, pricesAnImageAtLeastItsTexelsAndNothingItCannotTake) {
-    const ImageShape full{ .mFormat = TextureFormat::Rgba8Unorm, .mWidth = 256, .mHeight = 256, .mLevels = 9 };
-    const ImageShape coarser{ .mFormat = TextureFormat::Rgba8Unorm, .mWidth = 128, .mHeight = 128, .mLevels = 8 };
+    const ImageShape full{ .mFormat = Pixels::TextureFormat::Rgba8Unorm, .mWidth = 256, .mHeight = 256, .mLevels = 9 };
+    const ImageShape coarser{
+        .mFormat = Pixels::TextureFormat::Rgba8Unorm, .mWidth = 128, .mHeight = 128, .mLevels = 8
+    };
     const std::optional<ContentPrice> fullPrice = this->mDevice->priceImage(full);
     const std::optional<ContentPrice> coarserPrice = this->mDevice->priceImage(coarser);
     ASSERT_TRUE(fullPrice.has_value());
@@ -71,7 +73,7 @@ TYPED_TEST_P(ResidencyDeviceConformance, pricesAnImageAtLeastItsTexelsAndNothing
 
     EXPECT_EQ(
         this->mDevice->priceImage(
-            ImageShape{ .mFormat = TextureFormat::Unnamed, .mWidth = 256, .mHeight = 256, .mLevels = 9 }
+            ImageShape{ .mFormat = Pixels::TextureFormat::Unnamed, .mWidth = 256, .mHeight = 256, .mLevels = 9 }
         ),
         std::nullopt
     );

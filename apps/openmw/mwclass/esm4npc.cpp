@@ -4,6 +4,7 @@
 
 #include <apps/openmw/mwworld/customdata.hpp>
 #include <apps/openmw/mwworld/esmstore.hpp>
+#include <components/common/random/rng.hpp>
 #include <components/esm4/loadarmo.hpp>
 #include <components/esm4/loadclot.hpp>
 #include <components/esm4/loadlvli.hpp>
@@ -11,8 +12,7 @@
 #include <components/esm4/loadnpc.hpp>
 #include <components/esm4/loadotft.hpp>
 #include <components/esm4/loadrace.hpp>
-#include <components/misc/resourcehelpers.hpp>
-#include <components/misc/rng.hpp>
+#include <components/resource/resourcehelpers.hpp>
 
 #include "esm4base.hpp"
 
@@ -199,8 +199,8 @@ void ESM4Npc::adjustScale(const MWWorld::ConstPtr& ptr, osg::Vec3f& scale, bool 
     float traitHeight = traits.mHeight;
     if (traits.mHeightMax > traitHeight) // FO4
     {
-        Misc::Rng::Generator generator(ptr.getCellRef().getRefNum().mIndex);
-        traitHeight += (traits.mHeightMax - traitHeight) * Misc::Rng::rollProbability(generator);
+        Common::Rng::Generator generator(ptr.getCellRef().getRefNum().mIndex);
+        traitHeight += (traits.mHeightMax - traitHeight) * Common::Rng::rollProbability(generator);
     }
 
     switch (data.mTraits->mGameFormat) {

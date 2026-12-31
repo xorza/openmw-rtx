@@ -6,8 +6,8 @@
 #include <optional>
 #include <variant>
 
-#include <components/rtx/common/align.hpp>
-#include <components/rtx/image/textureformat.hpp>
+#include <components/common/bytes/align.hpp>
+#include <components/pixels/textureformat.hpp>
 
 namespace Rtx {
 NullDevice::NullDevice(const std::uint64_t capBytes, const std::size_t arenas)
@@ -21,24 +21,24 @@ ArenaIndex NullDevice::arenaOf(const SlotKind kind) const {
 }
 
 std::optional<ContentPrice> NullDevice::priceImage(const ImageShape& shape) const {
-    if (shape.mFormat == TextureFormat::Unnamed || shape.mWidth > sSideMost || shape.mHeight > sSideMost
+    if (shape.mFormat == Pixels::TextureFormat::Unnamed || shape.mWidth > sSideMost || shape.mHeight > sSideMost
         || shape.mLevels == 0) {
         return std::nullopt;
     }
     // The texels of every level, as a card charges them before its own granule.
     const std::uint64_t bytes = layoutOf(shape.mFormat).chainBytes(shape.mWidth, shape.mHeight, shape.mLevels);
-    return ContentPrice{ .mBytes = alignUp(bytes, sAlignment), .mAlignment = sAlignment };
+    return ContentPrice{ .mBytes = Common::alignUp(bytes, sAlignment), .mAlignment = sAlignment };
 }
 
 ContentPrice NullDevice::priceStructure(const StructureShape& shape) const {
     // A loose build at 64 bytes a triangle, a refitted one half again.
     const std::uint64_t perTriangle = shape.mRefits ? 96 : 64;
-    return ContentPrice{ .mBytes = alignUp(perTriangle * shape.mTriangles + sAlignment, sAlignment),
+    return ContentPrice{ .mBytes = Common::alignUp(perTriangle * shape.mTriangles + sAlignment, sAlignment),
         .mAlignment = sAlignment };
 }
 
 std::uint64_t NullDevice::tightOf(const std::uint64_t built) {
-    return std::max(alignUp(built / 2, sAlignment), sAlignment);
+    return std::max(Common::alignUp(built / 2, sAlignment), sAlignment);
 }
 
 ContentBudget NullDevice::openFrame(DeviceEvents& events) {

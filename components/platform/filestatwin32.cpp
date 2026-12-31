@@ -5,7 +5,7 @@
 #include <filesystem>
 #include <system_error>
 
-#include <components/misc/windows.hpp>
+#include "windows.hpp"
 
 namespace Platform {
 Result<FileStat, std::error_code> statOf(const std::filesystem::path& path) {

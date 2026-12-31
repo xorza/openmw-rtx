@@ -8,7 +8,7 @@
 #include <apps/components_tests/rtxvulkan/support/device/harness.hpp>
 #include <components/rtx/frame/reconstruction.hpp>
 #include <components/rtx/frame/renderprofile.hpp>
-#include <components/rtx/options/upscale.hpp>
+#include <components/rtx/frame/upscaledframe.hpp>
 #include <components/rtx/renderer/channel.hpp>
 #include <components/rtx/renderer/denoiserimage.hpp>
 #include <components/rtxvulkan/denoise/denoisehistory.hpp>
@@ -26,28 +26,29 @@
 #include <components/rtxvulkan/trace/tracechain.hpp>
 #include <components/rtxvulkan/trace/tracepasses.hpp>
 #include <components/rtxvulkan/vulkanrenderer.hpp>
+#include <components/upscaling/upscaling.hpp>
 
-namespace Rtx {
+namespace RtxVulkan {
 namespace {
 using RtxTraceChainTest = Testing::RendererTest;
 
 /// What the shared passes were built with, which every chain keeps the masks by: FSR's, the
 /// shared renderer's.
-constexpr UpscaleMasks sMasks = UpscaleMasks::Written;
+constexpr Rtx::UpscaleMasks sMasks = Rtx::UpscaleMasks::Written;
 
 /// The arena a chain at this extent takes its shared images from, as a picture's keeps one.
 /// A picture's chain's shape, which every chain below is but for what its test names.
 ChainShape shapeAt(
     const std::uint32_t width,
     const std::uint32_t height,
-    const RadianceWidth radiance,
+    const Rtx::RadianceWidth radiance,
     const RendererFilter filter = RendererFilter::Runs
 ) {
     return ChainShape{ .mExtent = VkExtent2D{ .width = width, .height = height },
         .mRadiance = radiance,
         .mPast = TracePast::Dropped,
         .mFilter = filter,
-        .mMasks = UpscaleMasks::Written };
+        .mMasks = Rtx::UpscaleMasks::Written };
 }
 
 ImageArena arenaFor(const Device& device, const ChainShape& shape) {
@@ -65,16 +66,16 @@ ArenaRun everyOf(const ImageArena& arena) {
 /// stands again at a new width, a new height or with the filter gone, and stores its radiance at the
 /// width it was made with.
 TEST_F(RtxTraceChainTest, aResizeToTheExtentItStandsAtRebuildsNothing) {
-    for (const RadianceWidth radiance : { RadianceWidth::Summed, RadianceWidth::Shown }) {
+    for (const Rtx::RadianceWidth radiance : { Rtx::RadianceWidth::Summed, Rtx::RadianceWidth::Shown }) {
         const Device& device = mProbe.getDevice();
         TraceChain chain(device, mProbe.getTracePasses(), 1);
 
         const ImageArena wide = arenaFor(device, shapeAt(64, 32, radiance));
         chain.resize(shapeAt(64, 32, radiance), everyOf(wide));
-        const VkImage built = chain.getChannels().get(Channel::Surface).getHandle();
+        const VkImage built = chain.getChannels().get(Rtx::Channel::Surface).getHandle();
         EXPECT_EQ(chain.getColour().getFormat(), radianceFormat(radiance));
         chain.resize(shapeAt(64, 32, radiance), everyOf(wide));
-        EXPECT_EQ(chain.getChannels().get(Channel::Surface).getHandle(), built)
+        EXPECT_EQ(chain.getChannels().get(Rtx::Channel::Surface).getHandle(), built)
             << "the same extent made the channels anew";
 
         chain.release();
@@ -91,31 +92,32 @@ TEST_F(RtxTraceChainTest, aResizeToTheExtentItStandsAtRebuildsNothing) {
         const ImageArena bare = arenaFor(device, shapeAt(48, 16, radiance, RendererFilter::Absent));
         chain.resize(shapeAt(48, 16, radiance, RendererFilter::Absent), everyOf(bare));
         EXPECT_EQ(chain.getShape().mFilter, RendererFilter::Absent);
-        for (const Channel channel : { Channel::PaneSurface, Channel::PaneMotion }) {
-            EXPECT_FALSE(chain.getChannels().keepsWhole(channel)) << channelName(channel);
+        for (const Rtx::Channel channel : { Rtx::Channel::PaneSurface, Rtx::Channel::PaneMotion }) {
+            EXPECT_FALSE(chain.getChannels().keepsWhole(channel)) << Rtx::channelName(channel);
             EXPECT_EQ(chain.getChannels().get(channel).getWidth(), 1u) << "the pane filter's tracks, with no filter";
             EXPECT_EQ(chain.getChannels().get(channel).getHeight(), 1u);
         }
-        EXPECT_TRUE(chain.getChannels().keepsWhole(Channel::Surface));
-        std::array<const Image*, sDenoiserImageCount> written{};
+        EXPECT_TRUE(chain.getChannels().keepsWhole(Rtx::Channel::Surface));
+        std::array<const Image*, Rtx::sDenoiserImageCount> written{};
         written.fill(&chain.getColour());
         chain.denoiserWritten(written);
         for (const Image* image : written) {
             EXPECT_EQ(image, nullptr) << "a chain with no filter named an image of one";
         }
 
-        const VkImage unfiltered = chain.getChannels().get(Channel::Surface).getHandle();
+        const VkImage unfiltered = chain.getChannels().get(Rtx::Channel::Surface).getHandle();
         chain.resize(shapeAt(48, 16, radiance, RendererFilter::Absent), everyOf(bare));
-        EXPECT_EQ(chain.getChannels().get(Channel::Surface).getHandle(), unfiltered)
+        EXPECT_EQ(chain.getChannels().get(Rtx::Channel::Surface).getHandle(), unfiltered)
             << "the same extent and filter made the channels anew";
         chain.release();
         chain.resize(shapeAt(48, 16, radiance), everyOf(low));
         EXPECT_EQ(chain.getShape().mFilter, RendererFilter::Runs);
-        EXPECT_EQ(chain.getChannels().get(Channel::PaneSurface).getWidth(), channelWidth(Channel::PaneSurface, 48))
-            << "the pane filter's tracks whole again";
+        EXPECT_EQ(
+            chain.getChannels().get(Rtx::Channel::PaneSurface).getWidth(), channelWidth(Rtx::Channel::PaneSurface, 48)
+        ) << "the pane filter's tracks whole again";
     }
 
-    EXPECT_NE(radianceFormat(RadianceWidth::Summed), radianceFormat(RadianceWidth::Shown))
+    EXPECT_NE(radianceFormat(Rtx::RadianceWidth::Summed), radianceFormat(Rtx::RadianceWidth::Shown))
         << "the two widths store alike, so the format says nothing of which the chain took";
 }
 
@@ -127,9 +129,9 @@ TEST_F(RtxTraceChainTest, aGBufferOfAnOddWidthAnswersTheFramesExtent) {
     GBuffer::declareStages(15, 8, 1, declared);
     const ImageArena stages(device.getMakers(), declared);
     const GBuffer channels(
-        device, mProbe.getTracePasses().mChannels, 15, 8, RadianceWidth::Shown, ChannelKeeping{}, everyOf(stages)
+        device, mProbe.getTracePasses().mChannels, 15, 8, Rtx::RadianceWidth::Shown, ChannelKeeping{}, everyOf(stages)
     );
-    ASSERT_EQ(channels.get(Channel::Direct).getWidth(), 16u) << "a channel in fields, as stored";
+    ASSERT_EQ(channels.get(Rtx::Channel::Direct).getWidth(), 16u) << "a channel in fields, as stored";
     EXPECT_EQ(channels.getWidth(), 15u);
     EXPECT_EQ(channels.getHeight(), 8u);
 }
@@ -146,8 +148,8 @@ TEST_F(RtxTraceChainTest, aFrameHoldsItsHistoriesToTheSurfacesTheFrameBeforeWrot
         GBuffer::declareStages(16, 8, 1, declared);
         const ImageArena stages(device.getMakers(), declared);
         GBuffer channels(
-            device, mProbe.getTracePasses().mChannels, 16, 8, RadianceWidth::Shown, ChannelKeeping{ .mPast = past },
-            everyOf(stages)
+            device, mProbe.getTracePasses().mChannels, 16, 8, Rtx::RadianceWidth::Shown,
+            ChannelKeeping{ .mPast = past }, everyOf(stages)
         );
         const auto turn = [&] {
             Batch batch(device.getPool());
@@ -158,13 +160,13 @@ TEST_F(RtxTraceChainTest, aFrameHoldsItsHistoriesToTheSurfacesTheFrameBeforeWrot
         };
 
         turn();
-        for (const Channel channel : { Channel::Surface, Channel::PaneSurface }) {
+        for (const Rtx::Channel channel : { Rtx::Channel::Surface, Rtx::Channel::PaneSurface }) {
             const Image* const written = &channels.get(channel);
-            const Image* const direct = &channels.get(Channel::Direct);
+            const Image* const direct = &channels.get(Rtx::Channel::Direct);
             const VkDescriptorSet set = channels.getSet();
             turn();
 
-            EXPECT_EQ(&channels.get(Channel::Direct), direct) << "a channel no filter holds to was paired";
+            EXPECT_EQ(&channels.get(Rtx::Channel::Direct), direct) << "a channel no filter holds to was paired";
             if (past == TracePast::Kept) {
                 EXPECT_EQ(&channels.getHeld(channel), written) << "the frame before's surface was not held";
                 EXPECT_NE(&channels.get(channel), written) << "a frame wrote over the surface it holds";
@@ -187,8 +189,8 @@ TEST_F(RtxTraceChainTest, aFirstMoveMovesBothExtentsAndMakesNoChainAgain) {
     const Device& device = mProbe.getDevice();
     const FrameTracer frame(device, mProbe.getTracePasses());
     const Upscaler& upscaler = mProbe.getUpscaler();
-    RenderProfile profile = mRenderer.getProfile();
-    profile.mUpscale = Upscale::Off;
+    Rtx::RenderProfile profile = mRenderer.getProfile();
+    profile.mUpscale = Upscaling::Upscale::Off;
     const FrameTracer::Shape shape
         = FrameTracer::shapeOf(VkExtent2D{ .width = 48, .height = 32 }, VkExtent2D{ 48, 32 }, profile, upscaler);
     EXPECT_EQ(shape.mChain.mExtent.width, 48u);
@@ -220,9 +222,9 @@ TEST_F(RtxTraceChainTest, aFirstMoveMovesBothExtentsAndMakesNoChainAgain) {
 /// whole difference in count.
 TEST_F(RtxTraceChainTest, theFiltersScratchIsDeclaredOnlyWhereItRuns) {
     std::vector<ArenaImage> runs;
-    TraceChain::declareShared(shapeAt(64, 32, RadianceWidth::Shown), 1, runs);
+    TraceChain::declareShared(shapeAt(64, 32, Rtx::RadianceWidth::Shown), 1, runs);
     std::vector<ArenaImage> absent;
-    TraceChain::declareShared(shapeAt(64, 32, RadianceWidth::Shown, RendererFilter::Absent), 1, absent);
+    TraceChain::declareShared(shapeAt(64, 32, Rtx::RadianceWidth::Shown, RendererFilter::Absent), 1, absent);
 
     EXPECT_EQ(runs.size(), TraceChain::getSharedCount(RendererFilter::Runs));
     EXPECT_EQ(absent.size(), TraceChain::getSharedCount(RendererFilter::Absent));
@@ -235,10 +237,10 @@ TEST_F(RtxTraceChainTest, theFiltersScratchIsDeclaredOnlyWhereItRuns) {
 
     // The rule the world's chain is built by: the filter is absent only under an upscaler
     // that takes the noisy light, at a mode that upscales.
-    EXPECT_EQ(rendererFilterUnder(Upscale::Quality, UpscalerInput::Noisy), RendererFilter::Absent);
-    EXPECT_EQ(rendererFilterUnder(Upscale::Native, UpscalerInput::Noisy), RendererFilter::Absent);
-    EXPECT_EQ(rendererFilterUnder(Upscale::Off, UpscalerInput::Noisy), RendererFilter::Runs);
-    EXPECT_EQ(rendererFilterUnder(Upscale::Quality, UpscalerInput::Filtered), RendererFilter::Runs);
+    EXPECT_EQ(rendererFilterUnder(Upscaling::Upscale::Quality, Rtx::UpscalerInput::Noisy), RendererFilter::Absent);
+    EXPECT_EQ(rendererFilterUnder(Upscaling::Upscale::Native, Rtx::UpscalerInput::Noisy), RendererFilter::Absent);
+    EXPECT_EQ(rendererFilterUnder(Upscaling::Upscale::Off, Rtx::UpscalerInput::Noisy), RendererFilter::Runs);
+    EXPECT_EQ(rendererFilterUnder(Upscaling::Upscale::Quality, Rtx::UpscalerInput::Filtered), RendererFilter::Runs);
 }
 
 /// **What a chain says it takes is what it holds once made**, the running sum aside, which
@@ -259,7 +261,7 @@ TEST_F(RtxTraceChainTest, whatAChainSaysItTakesIsWhatItHolds) {
         device.getPool().collectIdle();
     };
 
-    for (const RadianceWidth radiance : { RadianceWidth::Summed, RadianceWidth::Shown }) {
+    for (const Rtx::RadianceWidth radiance : { Rtx::RadianceWidth::Summed, Rtx::RadianceWidth::Shown }) {
         for (const TracePast past : { TracePast::Kept, TracePast::Dropped }) {
             for (const RendererFilter filter : { RendererFilter::Runs, RendererFilter::Absent }) {
                 settle();
@@ -291,7 +293,7 @@ TEST_F(RtxTraceChainTest, whatAChainSaysItTakesIsWhatItHolds) {
     }
 
     constexpr RendererFilter sRuns = RendererFilter::Runs;
-    const auto bytesOf = [&](const std::uint32_t width, const RadianceWidth radiance, const TracePast past) {
+    const auto bytesOf = [&](const std::uint32_t width, const Rtx::RadianceWidth radiance, const TracePast past) {
         return TraceChain::bytesAt(
             device,
             ChainShape{ .mExtent = VkExtent2D{ .width = width, .height = 32 },
@@ -301,19 +303,27 @@ TEST_F(RtxTraceChainTest, whatAChainSaysItTakesIsWhatItHolds) {
                 .mMasks = sMasks }
         );
     };
-    EXPECT_GT(bytesOf(64, RadianceWidth::Summed, TracePast::Kept), bytesOf(48, RadianceWidth::Summed, TracePast::Kept));
-    EXPECT_GT(bytesOf(64, RadianceWidth::Summed, TracePast::Kept), bytesOf(64, RadianceWidth::Shown, TracePast::Kept));
     EXPECT_GT(
-        bytesOf(64, RadianceWidth::Shown, TracePast::Kept), bytesOf(64, RadianceWidth::Shown, TracePast::Dropped)
+        bytesOf(64, Rtx::RadianceWidth::Summed, TracePast::Kept),
+        bytesOf(48, Rtx::RadianceWidth::Summed, TracePast::Kept)
+    );
+    EXPECT_GT(
+        bytesOf(64, Rtx::RadianceWidth::Summed, TracePast::Kept),
+        bytesOf(64, Rtx::RadianceWidth::Shown, TracePast::Kept)
+    );
+    EXPECT_GT(
+        bytesOf(64, Rtx::RadianceWidth::Shown, TracePast::Kept),
+        bytesOf(64, Rtx::RadianceWidth::Shown, TracePast::Dropped)
     );
 
     // **The filter's absence is its histories, the frame before's surfaces and the pane filter's
     // tracks, exactly**: `DenoiseHistory` at the stored width, the G-buffer's held pair where the
     // chain keeps its past, and the nearest layer's surface and motion each a texel wide; its
     // histories and the tracks alone where it drops its past, as a picture's.
-    const auto gbufferAt = [&](const TracePast past, const RendererFilter filter, const UpscaleMasks masks) {
+    const auto gbufferAt = [&](const TracePast past, const RendererFilter filter, const Rtx::UpscaleMasks masks) {
         return GBuffer::bytesAt(
-            device, 64, 32, RadianceWidth::Shown, ChannelKeeping{ .mPast = past, .mFilter = filter, .mMasks = masks }
+            device, 64, 32, Rtx::RadianceWidth::Shown,
+            ChannelKeeping{ .mPast = past, .mFilter = filter, .mMasks = masks }
         );
     };
     const VkDeviceSize heldPair
@@ -326,7 +336,7 @@ TEST_F(RtxTraceChainTest, whatAChainSaysItTakesIsWhatItHolds) {
         return TraceChain::bytesAt(
             device,
             ChainShape{ .mExtent = VkExtent2D{ .width = 64, .height = 32 },
-                .mRadiance = RadianceWidth::Shown,
+                .mRadiance = Rtx::RadianceWidth::Shown,
                 .mPast = past,
                 .mFilter = filter,
                 .mMasks = sMasks }
@@ -344,15 +354,15 @@ TEST_F(RtxTraceChainTest, whatAChainSaysItTakesIsWhatItHolds) {
     // **And the masks only where the upscaler reads them**: whatever the filter, a chain under an
     // upscaler that reads none keeps them a texel wide.
     EXPECT_GT(
-        gbufferAt(TracePast::Kept, sRuns, UpscaleMasks::Written),
-        gbufferAt(TracePast::Kept, sRuns, UpscaleMasks::Skipped)
+        gbufferAt(TracePast::Kept, sRuns, Rtx::UpscaleMasks::Written),
+        gbufferAt(TracePast::Kept, sRuns, Rtx::UpscaleMasks::Skipped)
     );
     EXPECT_EQ(
-        gbufferAt(TracePast::Kept, sRuns, UpscaleMasks::Written)
-            - gbufferAt(TracePast::Kept, sRuns, UpscaleMasks::Skipped),
-        gbufferAt(TracePast::Dropped, RendererFilter::Absent, UpscaleMasks::Written)
-            - gbufferAt(TracePast::Dropped, RendererFilter::Absent, UpscaleMasks::Skipped)
+        gbufferAt(TracePast::Kept, sRuns, Rtx::UpscaleMasks::Written)
+            - gbufferAt(TracePast::Kept, sRuns, Rtx::UpscaleMasks::Skipped),
+        gbufferAt(TracePast::Dropped, RendererFilter::Absent, Rtx::UpscaleMasks::Written)
+            - gbufferAt(TracePast::Dropped, RendererFilter::Absent, Rtx::UpscaleMasks::Skipped)
     );
 }
 } // namespace
-} // namespace Rtx
+} // namespace RtxVulkan

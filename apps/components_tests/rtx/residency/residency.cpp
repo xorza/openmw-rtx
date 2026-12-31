@@ -22,16 +22,16 @@
 #include <apps/components_tests/rtx/support/geometry.hpp>
 #include <apps/components_tests/rtx/support/layers.hpp>
 #include <apps/components_tests/rtx/support/nullfeed.hpp>
-#include <components/rtx/common/holdtier.hpp>
-#include <components/rtx/containers/slotledger.hpp>
+#include <components/pixels/textureformat.hpp>
+#include <components/rtx/base/holdtier.hpp>
 #include <components/rtx/image/imageshape.hpp>
-#include <components/rtx/image/textureformat.hpp>
 #include <components/rtx/renderer/nulldevice.hpp>
 #include <components/rtx/residency/missingresidents.hpp>
 #include <components/rtx/residency/residency.hpp>
 #include <components/rtx/residency/residencyblocks.hpp>
 #include <components/rtx/residency/residencyop.hpp>
 #include <components/rtx/residency/residencyplan.hpp>
+#include <components/rtx/residency/slotledger.hpp>
 #include <components/rtx/scene/material.hpp>
 #include <components/rtx/scene/rowhold.hpp>
 #include <components/rtx/scene/scenedesc.hpp>
@@ -906,10 +906,10 @@ TEST(RtxResidencyTest, texelsMadeInAnotherShapeStandAsTheyAre) {
     ASSERT_EQ(ledger.getSlabPieces(asked), 4u);
 
     ImageShape wider = world.residentOf(widened).mShape;
-    wider.mFormat = TextureFormat::Rgba8Unorm;
+    wider.mFormat = Pixels::TextureFormat::Rgba8Unorm;
     world.mFeed.answerShape(widened, wider);
     ImageShape unnamed = world.residentOf(strange).mShape;
-    unnamed.mFormat = TextureFormat::Unnamed;
+    unnamed.mFormat = Pixels::TextureFormat::Unnamed;
     world.mFeed.answerShape(strange, unnamed);
     world.mFeed.nextFrame();
     world.frames(3);
@@ -1103,7 +1103,7 @@ TEST(RtxResidencyTest, aStructureIsBuiltLooseThenCopiedTight) {
 TEST(RtxResidencyTest, aStructureADrainMovesIsCopiedTightAHandOverLater) {
     World world(sChunk);
     const SlotLedger& ledger = world.mResidency.getLedger();
-    std::vector<osg::Vec3f> positions(2002);
+    std::vector<glm::vec3> positions(2002);
     std::vector<std::uint32_t> indices;
     for (std::uint32_t at = 0; at < 2000; ++at) {
         indices.insert(indices.end(), { at, at + 1, at + 2 });
@@ -1112,7 +1112,7 @@ TEST(RtxResidencyTest, aStructureADrainMovesIsCopiedTightAHandOverLater) {
     for (std::uint32_t mesh = 0; mesh < 9; ++mesh) {
         // One geometry is one mesh, so each stands at a height of its own.
         for (std::size_t at = 0; at < positions.size(); ++at) {
-            positions[at] = osg::Vec3f(static_cast<float>(at), static_cast<float>(at % 2), static_cast<float>(mesh));
+            positions[at] = glm::vec3(static_cast<float>(at), static_cast<float>(at % 2), static_cast<float>(mesh));
         }
         meshes.push_back(Testing::addMesh(world.mScene, MeshArrays{ .mPositions = positions, .mIndices = indices }));
         world.mMeshes.push_back(world.mScene.holdMesh(meshes.back(), HoldTier::Near));

@@ -4,8 +4,8 @@
 #include <cstddef>
 #include <stdexcept>
 
-#include <components/misc/strings/algorithm.hpp>
-#include <components/misc/strings/lower.hpp>
+#include <components/common/text/algorithm.hpp>
+#include <components/common/text/lower.hpp>
 #include <components/translation/translation.hpp>
 
 namespace {
@@ -45,7 +45,7 @@ void KeywordSearch::highlightKeywords(Point beg, Point end, std::vector<Match>& 
 
         const Entry* current = &mRoot;
         for (Point it = i; it != end; ++it) {
-            auto found = current->mChildren.find(Misc::StringUtils::toLower(*it));
+            auto found = current->mChildren.find(Common::toLower(*it));
             if (found == current->mChildren.end()) {
                 break;
             }
@@ -54,7 +54,7 @@ void KeywordSearch::highlightKeywords(Point beg, Point end, std::vector<Match>& 
                 std::string_view remainingText(it + 1, end);
                 std::string_view remainingKeyword
                     = std::string_view(current->mKeyword).substr(static_cast<std::size_t>(it + 1 - i));
-                if (Misc::StringUtils::ciStartsWith(remainingText, remainingKeyword)) {
+                if (Common::ciStartsWith(remainingText, remainingKeyword)) {
                     matches.emplace_back(
                         i, i + static_cast<std::ptrdiff_t>(current->mKeyword.size()), current->mTopicId
                     );
@@ -97,7 +97,7 @@ void KeywordSearch::highlightKeywords(Point beg, Point end, std::vector<Match>& 
 }
 
 void KeywordSearch::buildTrie(std::string_view keyword, std::string_view topicId, std::size_t depth, Entry& entry) {
-    const char ch = Misc::StringUtils::toLower(keyword[depth]);
+    const char ch = Common::toLower(keyword[depth]);
     const auto found = entry.mChildren.find(ch);
 
     if (found == entry.mChildren.end()) {
@@ -106,7 +106,7 @@ void KeywordSearch::buildTrie(std::string_view keyword, std::string_view topicId
     } else {
         if (!found->second.mKeyword.empty()) {
             std::string_view existingKeyword = found->second.mKeyword;
-            if (Misc::StringUtils::ciEqual(keyword, existingKeyword)) {
+            if (Common::ciEqual(keyword, existingKeyword)) {
                 return;
             }
             if (depth >= existingKeyword.size()) {
@@ -159,7 +159,7 @@ std::vector<KeywordSearch::Match> KeywordSearch::parseHyperText(
             const std::string_view id(token.mBeg + 1, token.mEnd - 1);
             token.mTopicId = removePseudoAsterisks(id);
             token.mTopicId.append(id.size() - token.mTopicId.size(), '*');
-            token.mTopicId = Misc::StringUtils::lowerCase(storage.topicStandardForm(token.mTopicId));
+            token.mTopicId = Common::lowerCase(storage.topicStandardForm(token.mTopicId));
 
             matches.push_back(std::move(token));
 

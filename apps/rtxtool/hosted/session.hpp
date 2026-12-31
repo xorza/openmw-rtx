@@ -22,9 +22,8 @@
 #include <apps/rtxtool/window/skykeys.hpp>
 #include <components/rtx/frame/exposurerule.hpp>
 #include <components/rtx/frame/reconstruction.hpp>
-#include <components/rtx/options/frameextents.hpp>
-#include <components/rtx/options/upscale.hpp>
 #include <components/rtx/world/frameworld.hpp>
+#include <components/upscaling/upscaling.hpp>
 
 #include "cameradriver.hpp"
 #include "gameclock.hpp"
@@ -75,7 +74,7 @@ public:
     std::uint32_t getAccumulated() const override;
     std::optional<Rtx::ReconstructionRequest> getReconstruction() const override;
     std::optional<Rtx::ExposureRule> getExposure() const override;
-    std::optional<Rtx::Upscale> getUpscale() const override;
+    std::optional<Upscaling::Upscale> getUpscale() const override;
     bool wantsSecondWalk() const override;
     bool wantsFrameCopy() const override;
     std::optional<Rtx::AirClock> getHeldAir() const override;

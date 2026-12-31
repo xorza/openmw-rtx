@@ -2,7 +2,7 @@
 
 #include <components/esm3/loadappa.hpp>
 #include <components/lua/luastate.hpp>
-#include <components/misc/resourcehelpers.hpp>
+#include <components/resource/resourcehelpers.hpp>
 
 #include "types.hpp"
 #include "usertypeutil.hpp"
@@ -71,7 +71,7 @@ ESM::Apparatus tableToApparatus(const sol::table& rec) {
         apparatus.mName = rec["name"];
     }
     if (rec["model"] != sol::nil) {
-        apparatus.mModel = Misc::ResourceHelpers::meshPathForESM3(rec["model"].get<std::string_view>());
+        apparatus.mModel = Resource::meshPathForESM3(rec["model"].get<std::string_view>());
     }
     if (rec["icon"] != sol::nil) {
         apparatus.mIcon = rec["icon"].get<std::string_view>();
@@ -84,10 +84,10 @@ ESM::Apparatus tableToApparatus(const sol::table& rec) {
     }
     validateApparatusType(apparatus.mData.mType);
     if (rec["quality"] != sol::nil) {
-        apparatus.mData.mQuality = rec["quality"].get<Misc::FiniteFloat>();
+        apparatus.mData.mQuality = rec["quality"].get<LuaUtil::FiniteFloat>();
     }
     if (rec["weight"] != sol::nil) {
-        apparatus.mData.mWeight = rec["weight"].get<Misc::FiniteFloat>();
+        apparatus.mData.mWeight = rec["weight"].get<LuaUtil::FiniteFloat>();
     }
     if (rec["value"] != sol::nil) {
         apparatus.mData.mValue = rec["value"];

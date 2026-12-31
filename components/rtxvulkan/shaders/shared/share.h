@@ -1,15 +1,16 @@
 #ifndef OPENMW_COMPONENTS_RTXVULKAN_SHADERS_SHARED_SHARE_H
 #define OPENMW_COMPONENTS_RTXVULKAN_SHADERS_SHARED_SHARE_H
 
-#include <components/rtx/shaders/hosttypes.h>
 #include <components/rtx/shaders/portable.h>
+
+#include "hosttypes.h"
 
 // What the share probe is handed: floats, for `RtxShareTest` to read back what `lib/share.glsl`
 // makes of each as a term and as a term added to itself. Included verbatim by both sides, for the
 // reason `visibility.h` is.
 
 #ifdef RTX_HOST
-namespace Rtx::Shaders {
+namespace RtxVulkan::Shaders {
 #endif
 
 /// Threads in the probe's workgroup.

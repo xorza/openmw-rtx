@@ -8,17 +8,17 @@
 
 #include <vulkan/vulkan_core.h>
 
-#include <components/rtx/options/frameextents.hpp>
+#include <components/rtx/base/frameextents.hpp>
 #include <components/rtxvulkan/device/memory/imagearena.hpp>
 #include <components/rtxvulkan/frame/gbuffer.hpp>
 #include <components/rtxvulkan/shaders/shared/traceconstants.h>
 
-namespace Rtx {
+namespace RtxVulkan {
 namespace {
 TEST(RtxGBufferStagesTest, aLandingKeepsBothCoordinatesAndItsDrawInOneWord) {
-    constexpr std::uint32_t last = sLargestFrameSide - 1;
-    const std::array pixels{ Shaders::uvec2(0, 0), Shaders::uvec2(last, 0), Shaders::uvec2(0, last),
-        Shaders::uvec2(291, 1110), Shaders::uvec2(last, last) };
+    constexpr std::uint32_t last = Rtx::sLargestFrameSide - 1;
+    const std::array pixels{ Rtx::Shaders::uvec2(0, 0), Rtx::Shaders::uvec2(last, 0), Rtx::Shaders::uvec2(0, last),
+        Rtx::Shaders::uvec2(291, 1110), Rtx::Shaders::uvec2(last, last) };
 
     struct Draw {
         std::uint32_t mKind;
@@ -31,9 +31,9 @@ TEST(RtxGBufferStagesTest, aLandingKeepsBothCoordinatesAndItsDrawInOneWord) {
             Draw{ Shaders::LANDING_WEIGHTED_DIFFUSE, 0x80000000u, true },
             Draw{ Shaders::LANDING_SPECULAR, 0xc0000000u, true } }) {
         EXPECT_EQ(Shaders::usesBounceWeight(draw.mKind), draw.mStoredWeight);
-        for (const Shaders::uvec2& pixel : pixels) {
+        for (const Rtx::Shaders::uvec2& pixel : pixels) {
             const std::uint32_t word = Shaders::packLanding(pixel, draw.mKind);
-            const std::uint32_t coordinates = pixel.x() | (pixel.y() << 16);
+            const std::uint32_t coordinates = pixel.x | (pixel.y << 16);
             EXPECT_EQ(word, coordinates | draw.mBits);
             EXPECT_EQ(Shaders::landingPixel(word), pixel);
             EXPECT_EQ(Shaders::landingKind(word), draw.mKind);
@@ -42,12 +42,12 @@ TEST(RtxGBufferStagesTest, aLandingKeepsBothCoordinatesAndItsDrawInOneWord) {
 }
 
 TEST(RtxGBufferStagesTest, onlyAFrameOfSeveralBounceRaysHoldsTheLandingsOwnImages) {
-    constexpr std::size_t solid = Shaders::STAGE_HIT - GBuffer::sFirstStage;
-    constexpr std::size_t ray = Shaders::STAGE_RAY - GBuffer::sFirstStage;
-    constexpr std::size_t landing = Shaders::STAGE_LANDING_HIT - GBuffer::sFirstStage;
-    constexpr std::size_t incident = Shaders::STAGE_LANDING_RAY - GBuffer::sFirstStage;
+    constexpr std::size_t solid = Rtx::Shaders::STAGE_HIT - GBuffer::sFirstStage;
+    constexpr std::size_t ray = Rtx::Shaders::STAGE_RAY - GBuffer::sFirstStage;
+    constexpr std::size_t landing = Rtx::Shaders::STAGE_LANDING_HIT - GBuffer::sFirstStage;
+    constexpr std::size_t incident = Rtx::Shaders::STAGE_LANDING_RAY - GBuffer::sFirstStage;
     std::vector<ArenaImage> stages;
-    for (const std::uint32_t rays : { 0u, 1u, 2u, Shaders::MAX_BOUNCE_RAYS }) {
+    for (const std::uint32_t rays : { 0u, 1u, 2u, Rtx::Shaders::MAX_BOUNCE_RAYS }) {
         SCOPED_TRACE(rays);
         stages.clear();
         GBuffer::declareStages(15, 8, rays, stages);
@@ -71,4 +71,4 @@ TEST(RtxGBufferStagesTest, onlyAFrameOfSeveralBounceRaysHoldsTheLandingsOwnImage
     }
 }
 } // namespace
-} // namespace Rtx
+} // namespace RtxVulkan

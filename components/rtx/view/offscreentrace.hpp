@@ -5,17 +5,17 @@
 #include <optional>
 #include <span>
 
-#include <osg/Matrixd>
+#include <glm/mat4x4.hpp>
+#include <glm/vec4.hpp>
 #include <osg/Node>
-#include <osg/Vec4f>
 #include <osg/ref_ptr>
 
 #include <components/rtx/frame/camera.hpp>
+#include <components/rtx/gui/guislot.hpp>
 #include <components/rtx/mirror/reading/walkcontext.hpp>
 #include <components/rtx/renderer/frameimage.hpp>
 #include <components/rtx/renderer/picturerenderer.hpp>
 #include <components/rtx/renderer/sceneuploader.hpp>
-#include <components/rtx/scene/slot.hpp>
 #include <components/sceneutil/offscreenframing.hpp>
 
 #include "viewscene.hpp"
@@ -57,7 +57,7 @@ struct ViewRequest {
 
     /// What the picture is left as where nothing was hit. An alpha below one is the whole of
     /// "the picture stops here".
-    osg::Vec4f mClear{};
+    glm::vec4 mClear{};
 
     /// Which end of the picture the trace writes first — a delivery convention: `MWRender::
     /// OffscreenView::getTexture` promises rows bottom-first, as an OpenGL render-to-texture
@@ -110,7 +110,7 @@ public:
     ~OffscreenTrace();
 
     /// Where the picture is taken from. Takes effect on the next trace.
-    void setView(const osg::Matrixd& view);
+    void setView(const glm::dmat4& view);
 
     /// Fill only this much of the picture, from its top-left corner, and leave the rest at the
     /// clear colour. Clamped to the size this was made at. For the inventory doll, whose window
@@ -126,7 +126,7 @@ public:
     /// `setView` last said: what says which piece of the world a tile is a picture of.
     const SceneUtil::Framing& getFraming() const { return mRequest.mFraming; }
 
-    const osg::Matrixd& getView() const { return mView; }
+    const glm::dmat4& getView() const { return mView; }
 
     std::uint32_t getHeight() const { return mRequest.mHeight; }
 
@@ -234,7 +234,7 @@ private:
     /// clamped against, and the camera is built from the rest at every trace.
     ViewRequest mRequest;
 
-    osg::Matrixd mView;
+    glm::dmat4 mView;
 
     /// How much of the picture is filled, from its top-left corner.
     std::uint32_t mExtentWidth = 0;

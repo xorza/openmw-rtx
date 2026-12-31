@@ -12,7 +12,7 @@
 #include <sys/types.h>
 #include <unistd.h>
 
-#include <components/files/conversion.hpp>
+#include <components/common/text/conversion.hpp>
 
 #include "file.hpp"
 
@@ -24,7 +24,7 @@ File::Handle openForWriting(const std::filesystem::path& path) {
     if (handle == -1) {
         throw std::system_error(
             errno, std::generic_category(),
-            std::string("Failed to open '") + Files::pathToUnicodeString(path) + "' for writing"
+            std::string("Failed to open '") + Common::u8StringToString(path.u8string()) + "' for writing"
         );
     }
     return static_cast<File::Handle>(handle);

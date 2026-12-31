@@ -28,9 +28,9 @@
 #include <components/contentselector/model/esmfile.hpp>
 #include <components/contentselector/view/contentselector.hpp>
 #include <components/files/configurationmanager.hpp>
-#include <components/files/qtconversion.hpp>
-#include <components/misc/scalableicon.hpp>
-#include <components/vfs/qtconversion.hpp>
+#include <components/qtutil/filepath.hpp>
+#include <components/qtutil/scalableicon.hpp>
+#include <components/qtutil/vfspath.hpp>
 
 const char* Launcher::DataFilesPage::mDefaultContentListName = "Default";
 
@@ -338,7 +338,7 @@ void Launcher::DataFilesPage::populateFileViews(const QString& contentModelName)
         directories.insert(0, { resourcesVfs });
     }
 
-    const QIcon containsDataIcon = Misc::ScalableIcon::load(":/icons/marks/contains-data.svg");
+    const QIcon containsDataIcon = QtUtil::ScalableIcon::load(":/icons/marks/contains-data.svg");
 
     QProgressDialog progressBar("Adding data directories", {}, 0, static_cast<std::int32_t>(directories.size()), this);
     progressBar.setWindowModality(Qt::WindowModal);
@@ -897,18 +897,18 @@ void Launcher::DataFilesPage::addArchivesFromDir(const QString& path) {
 
     std::unordered_set<VFS::Path::Normalized, VFS::Path::Hash> archives;
     for (std::int32_t i = 0; i < ui.archiveListWidget->count(); ++i) {
-        archives.insert(VFS::Path::normalizedFromQString(ui.archiveListWidget->item(i)->text()));
+        archives.insert(QtUtil::normalizedFromQString(ui.archiveListWidget->item(i)->text()));
     }
 
     for (const auto& fileinfo : dir.entryInfoList(archiveFilter)) {
         const auto absPath = fileinfo.absoluteFilePath();
-        if (Bsa::BSAFile::detectVersion(Files::pathFromQString(absPath)) == Bsa::BsaVersion::Unknown) {
+        if (Bsa::BSAFile::detectVersion(QtUtil::pathFromQString(absPath)) == Bsa::BsaVersion::Unknown) {
             continue;
         }
 
         const auto fileName = fileinfo.fileName();
 
-        if (archives.insert(VFS::Path::normalizedFromQString(fileName)).second) {
+        if (archives.insert(QtUtil::normalizedFromQString(fileName)).second) {
             addArchive(fileName, Qt::Unchecked);
         }
     }

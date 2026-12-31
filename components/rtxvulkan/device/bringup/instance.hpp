@@ -18,6 +18,9 @@
 
 namespace Rtx {
 struct ValidationOptions;
+} // namespace Rtx
+
+namespace RtxVulkan {
 
 /// What a run's validation asks of the layer once it is loaded: at most one finer check with the one setting of
 /// the layer's own it needs, the two finer checks never together, and at most one part of the core checks left
@@ -34,7 +37,7 @@ struct LayerAsk {
 /// What `options` asks of the layer: its level's finer check, and its shader checks off where
 /// `ValidationOptions::mShaders` leaves them to another run. Read by an instance that loaded the layer and by
 /// no other.
-LayerAsk askOfLayer(const ValidationOptions& options);
+LayerAsk askOfLayer(const Rtx::ValidationOptions& options);
 
 /// What the device half of swapchain maintenance rests on, among what the loader offers: every spelling of the
 /// surface's half it has, and the extended surface query both rest on, or nothing where it lacks either. A present
@@ -54,7 +57,7 @@ public:
     ///        the loader offers it and left out where it does not, so `auto` can fall back to
     ///        the other upscaler; the feature then refuses where it is created, naming why.
     Instance(
-        const ValidationOptions& options,
+        const Rtx::ValidationOptions& options,
         std::span<const char* const> surfaceExtensions,
         std::span<const std::string> extraExtensions = {}
     );
@@ -123,4 +126,4 @@ private:
         mMessenger;
     std::uint32_t mApiVersion = 0;
 };
-} // namespace Rtx
+} // namespace RtxVulkan

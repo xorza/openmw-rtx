@@ -1,16 +1,19 @@
 openmw_add_library(
     openmw-rtx-vulkan-pipeline
     DEPENDS
-        openmw-rtx-common
         openmw-rtx-spirv
         openmw-rtx-vulkan-shared
         openmw-rtx-vulkan-device-bringup
         openmw-rtx-vulkan-device-lifetime
         openmw-rtx-vulkan-device-memory
+        openmw-crash-notes
     PRIVATE_DEPENDS
+        openmw-common-bytes
         openmw-rtx-vulkan-device-queue
         openmw-rtx-vulkan-device-diagnostics
         openmw-rtx-vulkan-device
+        openmw-rtx-base
+        openmw-crashcatcher
     SOURCES
         computepipeline.cpp
         dispatch.cpp

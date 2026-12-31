@@ -13,8 +13,9 @@
 #include <fcntl.h>
 #include <io.h>
 
-#include <components/files/conversion.hpp>
-#include <components/misc/windows.hpp>
+#include <components/common/text/conversion.hpp>
+
+#include "windows.hpp"
 
 namespace Platform::File {
 namespace {
@@ -36,7 +37,7 @@ Handle open(const std::filesystem::path& filename) {
         const DWORD error = GetLastError();
         throw std::system_error(
             static_cast<std::int32_t>(error), std::system_category(),
-            std::format("Failed to open '{}' for reading", Files::pathToUnicodeString(filename))
+            std::format("Failed to open '{}' for reading", Common::u8StringToString(filename.u8string()))
         );
     }
     return static_cast<Handle>(reinterpret_cast<std::intptr_t>(handle));

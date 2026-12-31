@@ -4,7 +4,7 @@
 #include <cstdint>
 #include <span>
 
-#include <components/rtx/world/weather.hpp>
+#include <components/sky/weather.hpp>
 
 namespace RtxTool {
 /// How long a sky asked to turn takes to cross into each weather, in seconds of world, which is also how often
@@ -25,7 +25,7 @@ public:
     /// Stands where the world stood when the harness took the sky: leaving `from` for `to`,
     /// `crossed` of the way, or standing at `from` where the two are one and at `to` where the
     /// world counts the crossing whole.
-    SkyCrossing(Rtx::Weather from, Rtx::Weather to, float crossed);
+    SkyCrossing(Sky::Weather from, Sky::Weather to, float crossed);
 
     /// Turns the sky toward `weather` from what it shows now.
     ///
@@ -35,22 +35,22 @@ public:
     /// one it was going to, at `1 - c`. So at most half of the sky changes its weather on the press, and none of
     /// the precipitation, which the world swaps at halfway. An ask for the weather it leaves turns it round
     /// where it stands.
-    void ask(Rtx::Weather weather);
+    void ask(Sky::Weather weather);
 
     /// Stands at `weather` at once, crossing nothing: what an ask is under a stopped clock,
     /// which has no crossing to show.
-    void settle(Rtx::Weather weather);
+    void settle(Sky::Weather weather);
 
     /// Moves the crossing on by `share` of a whole one, and stands at the weather it went to
     /// where it lands. Nothing where it crosses nothing.
     void advance(float share);
 
     /// The weather the sky leaves, or stands at.
-    Rtx::Weather getWeather() const { return mFrom; }
+    Sky::Weather getWeather() const { return mFrom; }
 
     /// The weather it goes to, and the one it stands at where it crosses nothing: the last one
     /// asked for, which the keys step from.
-    Rtx::Weather getNextWeather() const { return mTo; }
+    Sky::Weather getNextWeather() const { return mTo; }
 
     /// How far the crossing has come, from nought up to but not including one.
     float getCrossed() const { return mCrossed; }
@@ -70,11 +70,11 @@ public:
     /// negative, round and round. A weather `rolled` does not hold — what a save or the console
     /// can leave a region under — is before its first going on and after its last going back,
     /// so the first step lands on an end. `rolled` must hold one weather at least.
-    std::size_t stepAmong(std::span<const Rtx::Weather> rolled, std::int32_t steps) const;
+    std::size_t stepAmong(std::span<const Sky::Weather> rolled, std::int32_t steps) const;
 
 private:
-    Rtx::Weather mFrom = Rtx::Weather::Clear;
-    Rtx::Weather mTo = Rtx::Weather::Clear;
+    Sky::Weather mFrom = Sky::Weather::Clear;
+    Sky::Weather mTo = Sky::Weather::Clear;
     float mCrossed = 0.0f;
 };
 } // namespace RtxTool

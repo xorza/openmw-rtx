@@ -6,7 +6,7 @@
 #include <cstdint>
 #include <vector>
 
-#include <components/rtx/common/index.hpp>
+#include <components/common/containers/rowindex.hpp>
 
 namespace Rtx {
 /// A row's place in its table's rest (`RestQueue`), kept in the row so a wake takes it out without a search.

@@ -1,15 +1,15 @@
 #include <gtest/gtest.h>
 
-#include <components/misc/worldposition.hpp>
+#include <components/measures/worldposition.hpp>
 #include <components/rtx/scene/sceneorigin.hpp>
 #include <components/rtxvulkan/scene/toplevelplan.hpp>
 
-namespace Rtx {
+namespace RtxVulkan {
 namespace {
 using Mode = TopLevelPlan::Mode;
 
-const SceneOrigin sHere;
-const SceneOrigin sFar = SceneOrigin::nearest(Misc::WorldPosition(1.0e6, 0.0, 0.0));
+const Rtx::SceneOrigin sHere;
+const Rtx::SceneOrigin sFar = Rtx::SceneOrigin::nearest(Measures::WorldPosition(1.0e6, 0.0, 0.0));
 
 /// **A top level never recorded is built, and one recorded stands until a row is written, a structure is
 /// refit or the frame's origin moves.** Recorded over 5 writes about the origin, 2 shapes and 10 placed: it
@@ -65,4 +65,4 @@ TEST(RtxTopLevelPlanTest, aStructureBuiltRecordsAndATopLevelMadeAnewBuilds) {
     EXPECT_EQ(plan.modeFor(2, 10), Mode::Update);
 }
 } // namespace
-} // namespace Rtx
+} // namespace RtxVulkan

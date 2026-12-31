@@ -7,14 +7,14 @@
 
 #include <gtest/gtest.h>
 
-#include <osg/Vec2d>
+#include <glm/vec2.hpp>
 
 #include <apps/components_tests/rtx/support/refusal.hpp>
 #include <apps/rtxtool/instruments/numberof.hpp>
 #include <apps/rtxtool/model/blockfile.hpp>
 #include <apps/rtxtool/model/place.hpp>
 #include <apps/rtxtool/model/viewfile.hpp>
-#include <components/misc/worldposition.hpp>
+#include <components/measures/worldposition.hpp>
 #include <components/rtx/world/frameworld.hpp>
 
 namespace RtxTool {
@@ -52,17 +52,18 @@ std::vector<View> viewsOf(const std::string& text) {
 /// A point is three numbers and an air four, and nothing else, spaces around each allowed;
 /// anything else is none, the empty text among it, and the caller says so in its own words.
 TEST(RtxBlockFileTest, aPointAndAnAirAreTheirNumbersAndNothingElse) {
-    EXPECT_EQ(parsePosition("1,-2.5,3"), Misc::WorldPosition(1.0, -2.5, 3.0));
-    EXPECT_EQ(parsePosition(" -8292, -73376 ,320 "), Misc::WorldPosition(-8292.0, -73376.0, 320.0));
+    EXPECT_EQ(parsePosition("1,-2.5,3"), Measures::WorldPosition(1.0, -2.5, 3.0));
+    EXPECT_EQ(parsePosition(" -8292, -73376 ,320 "), Measures::WorldPosition(-8292.0, -73376.0, 320.0));
 
     // **To the double the text spells**: a hundred cells out a float steps by a sixteenth, and would
     // read this x as -966,934.375.
     EXPECT_EQ(
-        parsePosition("-966934.37109375,94475.6875,8477.25"), Misc::WorldPosition(-966934.37109375, 94475.6875, 8477.25)
+        parsePosition("-966934.37109375,94475.6875,8477.25"),
+        Measures::WorldPosition(-966934.37109375, 94475.6875, 8477.25)
     );
 
     // **And no further than a float reaches**, 3.4028235e38, where the game's own place of a body ends.
-    EXPECT_EQ(parsePosition("0,0,-3.4e38"), Misc::WorldPosition(0.0, 0.0, -3.4e38));
+    EXPECT_EQ(parsePosition("0,0,-3.4e38"), Measures::WorldPosition(0.0, 0.0, -3.4e38));
     for (const std::string_view text : { "", "1,2", "1,2,3,", "1,,3", "1,2,3,4", "a,b,c", "1,2,3x", ",,", "inf,0,0",
              "0,nan,0", "0,0,1e39", "0,0,3.5e38", "-3.5e38,0,0" }) {
         EXPECT_FALSE(parsePosition(text).has_value()) << '"' << text << '"';
@@ -83,7 +84,7 @@ TEST(RtxBlockFileTest, aPointAndAnAirAreTheirNumbersAndNothingElse) {
     ASSERT_TRUE(air.has_value());
     EXPECT_EQ(air->mSky.mSeconds, 36000.123456789);
     EXPECT_EQ(air->mSky.mCloudScroll, 1.25f);
-    EXPECT_EQ(air->mCarried, osg::Vec2d(-2041.5, 5432.000001));
+    EXPECT_EQ(air->mCarried, glm::dvec2(-2041.5, 5432.000001));
 
     for (const std::string_view text :
         { "", "1,2,3", "1,2,3,4,5", "a,0,0,0", "-1,0,0,0", "0,4,0,0", "0,-0.5,0,0", "0,0,,0", "0,0,inf,0" }) {

@@ -7,9 +7,9 @@
 #include <string_view>
 #include <utility>
 
+#include <components/common/language/namedenum.hpp>
 #include <components/contentstore/key.hpp>
 #include <components/contentstore/store.hpp>
-#include <components/rtx/options/namedenum.hpp>
 
 namespace Rtx {
 /// Every computation the renderer makes of what the content files hold, as it loads them. What

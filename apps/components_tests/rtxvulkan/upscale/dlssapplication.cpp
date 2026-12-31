@@ -6,7 +6,7 @@
 #include <components/debug/debuglog.hpp>
 #include <components/rtxvulkan/upscale/dlssapplication.hpp>
 
-namespace Rtx {
+namespace RtxVulkan {
 namespace {
 struct NgxLine {
     std::string_view mMessage;
@@ -40,4 +40,4 @@ TEST(RtxDlssApplicationTest, ngxsLinesOfTheLibraryAndThePresetAreInfoAndTheRestD
     }
 }
 } // namespace
-} // namespace Rtx
+} // namespace RtxVulkan

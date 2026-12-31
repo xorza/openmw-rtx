@@ -9,9 +9,10 @@
 
 #include <gtest/gtest.h>
 
-#include <osg/Quat>
-#include <osg/Vec3f>
+#include <glm/geometric.hpp>
+#include <glm/vec3.hpp>
 
+#include <components/common/math/math.hpp>
 #include <components/contentstore/key.hpp>
 #include <components/contentstore/store.hpp>
 #include <components/rtx/preprocess/contentpreprocessor.hpp>
@@ -29,15 +30,15 @@ namespace {
 /// What one shape pass wrote, kept whole for a test to read.
 struct Shaped {
     std::vector<std::uint32_t> mKept;
-    std::vector<osg::Vec3f> mNormals;
+    std::vector<glm::vec3> mNormals;
     std::vector<std::uint32_t> mSources;
     FoldedShape mShape;
 };
 
 Shaped shape(
     ContentPreprocessor& content,
-    std::span<const osg::Vec3f> positions,
-    std::span<const osg::Vec3f> normals,
+    std::span<const glm::vec3> positions,
+    std::span<const glm::vec3> normals,
     std::span<const std::uint32_t> triangles,
     bool splits = true,
     const CreaseSplit::Beside& beside = {}
@@ -56,28 +57,29 @@ Shaped shape(
     return shaped;
 }
 
-osg::Vec3f faceOf(std::span<const osg::Vec3f> positions, const std::uint32_t* corners) {
-    osg::Vec3f face = (positions[corners[1]] - positions[corners[0]]) ^ (positions[corners[2]] - positions[corners[0]]);
-    face.normalize();
+glm::vec3 faceOf(std::span<const glm::vec3> positions, const std::uint32_t* corners) {
+    glm::vec3 face
+        = glm::cross(positions[corners[1]] - positions[corners[0]], positions[corners[2]] - positions[corners[0]]);
+    Common::normalizeInPlace(face);
     return face;
 }
 
 /// Whether `a` is the unit vector `b` as the pass hands a normal over, its word read back
 /// (`ShapePass::run`): a normal the split recomputes is its piece's sum normalised, which a square root
 /// leaves a few ulp off an axis; a millionth is well under any angle a picture could show.
-::testing::AssertionResult sameDirection(const osg::Vec3f& a, const osg::Vec3f& b) {
-    if ((a - Shaders::unpackNormal(Shaders::packNormal(b))).length() < 1e-6f) {
+::testing::AssertionResult sameDirection(const glm::vec3& a, const glm::vec3& b) {
+    if (glm::length(a - Shaders::unpackNormal(Shaders::packNormal(b))) < 1e-6f) {
         return ::testing::AssertionSuccess();
     }
-    return ::testing::AssertionFailure() << "(" << a.x() << ", " << a.y() << ", " << a.z() << ") is not (" << b.x()
-                                         << ", " << b.y() << ", " << b.z() << ")";
+    return ::testing::AssertionFailure() << "(" << a.x << ", " << a.y << ", " << a.z << ") is not (" << b.x << ", "
+                                         << b.y << ", " << b.z << ")";
 }
 
 /// A unit cube, wound outward, as a lazy export spells it: eight vertices, one normal each,
 /// averaged over the three faces meeting there — the diagonal `(±1, ±1, ±1) / √3`.
 struct AveragedCube {
-    std::array<osg::Vec3f, 8> mPositions;
-    std::array<osg::Vec3f, 8> mNormals;
+    std::array<glm::vec3, 8> mPositions;
+    std::array<glm::vec3, 8> mNormals;
     std::array<std::uint32_t, 36> mTriangles{ 0, 2, 1, 0, 3, 2, 4, 5, 6, 4, 6, 7, 0, 1, 5, 0, 5, 4, 1, 2, 6, 1, 6, 5, 2,
         3, 7, 2, 7, 6, 3, 0, 4, 3, 4, 7 };
 
@@ -86,9 +88,9 @@ struct AveragedCube {
             const float x = (vertex == 1 || vertex == 2 || vertex == 5 || vertex == 6) ? 1.0f : 0.0f;
             const float y = (vertex == 2 || vertex == 3 || vertex == 6 || vertex == 7) ? 1.0f : 0.0f;
             const float z = vertex >= 4 ? 1.0f : 0.0f;
-            mPositions[vertex] = osg::Vec3f(x, y, z);
-            osg::Vec3f normal(x * 2.0f - 1.0f, y * 2.0f - 1.0f, z * 2.0f - 1.0f);
-            normal.normalize();
+            mPositions[vertex] = glm::vec3(x, y, z);
+            glm::vec3 normal(x * 2.0f - 1.0f, y * 2.0f - 1.0f, z * 2.0f - 1.0f);
+            Common::normalizeInPlace(normal);
             mNormals[vertex] = normal;
         }
     }
@@ -113,7 +115,7 @@ TEST(RtxCreaseSplitTest, aCubeSmoothedAcrossItsRightAnglesIsCutIntoItsFaces) {
     }
 
     for (std::size_t t = 0; t < 12; ++t) {
-        const osg::Vec3f face = faceOf(cube.mPositions, &cube.mTriangles[3 * t]);
+        const glm::vec3 face = faceOf(cube.mPositions, &cube.mTriangles[3 * t]);
         for (std::size_t corner = 0; corner < 3; ++corner) {
             const std::uint32_t vertex = shaped.mKept[3 * t + corner];
             const std::uint32_t source = vertex < 8 ? vertex : shaped.mSources[vertex - 8];
@@ -128,18 +130,18 @@ TEST(RtxCreaseSplitTest, aCubeSmoothedAcrossItsRightAnglesIsCutIntoItsFaces) {
 /// floats. The cube is turned off its axes, whose face normals a word would hold exactly.
 TEST(RtxCreaseSplitTest, aShapeIsOneOutputWithAStoreOrWithout) {
     AveragedCube cube;
-    const osg::Quat turn(0.7, osg::Vec3d(1.0, 2.0, 3.0) / std::sqrt(14.0));
-    for (osg::Vec3f& position : cube.mPositions) {
+    const glm::quat turn = glm::angleAxis(0.7f, glm::vec3(1.0f, 2.0f, 3.0f) / std::sqrt(14.0f));
+    for (glm::vec3& position : cube.mPositions) {
         position = turn * position;
     }
-    for (osg::Vec3f& normal : cube.mNormals) {
+    for (glm::vec3& normal : cube.mNormals) {
         normal = turn * normal;
     }
 
     ContentPreprocessor alone;
     const Shaped plain = shape(alone, cube.mPositions, cube.mNormals, cube.mTriangles);
     ASSERT_EQ(plain.mNormals.size(), 24u);
-    for (const osg::Vec3f& normal : plain.mNormals) {
+    for (const glm::vec3& normal : plain.mNormals) {
         EXPECT_EQ(Shaders::unpackNormal(Shaders::packNormal(normal)), normal) << "a normal no word holds";
     }
 
@@ -164,13 +166,13 @@ TEST(RtxCreaseSplitTest, aShapeIsOneOutputWithAStoreOrWithout) {
 /// a copy.
 TEST(RtxCreaseSplitTest, anOctagonalPrismStaysRoundAndAHexagonalOneIsCutIntoItsFaces) {
     const auto prism = [](std::int32_t sides, bool cut) {
-        std::vector<osg::Vec3f> positions;
-        std::vector<osg::Vec3f> normals;
+        std::vector<glm::vec3> positions;
+        std::vector<glm::vec3> normals;
         for (std::int32_t side = 0; side < sides; ++side) {
             const double angle = side * 2.0 * std::numbers::pi / sides;
-            const osg::Vec3f out(static_cast<float>(std::cos(angle)), static_cast<float>(std::sin(angle)), 0.0f);
+            const glm::vec3 out(static_cast<float>(std::cos(angle)), static_cast<float>(std::sin(angle)), 0.0f);
             positions.push_back(out);
-            positions.push_back(out + osg::Vec3f(0.0f, 0.0f, 1.0f));
+            positions.push_back(out + glm::vec3(0.0f, 0.0f, 1.0f));
             normals.push_back(out);
             normals.push_back(out);
         }
@@ -197,7 +199,7 @@ TEST(RtxCreaseSplitTest, anOctagonalPrismStaysRoundAndAHexagonalOneIsCutIntoItsF
 
         EXPECT_EQ(shaped.mSources.size(), static_cast<std::size_t>(2 * sides)) << sides << " sides";
         for (std::size_t t = 0; t < triangles.size() / 3; ++t) {
-            const osg::Vec3f face = faceOf(positions, &triangles[3 * t]);
+            const glm::vec3 face = faceOf(positions, &triangles[3 * t]);
             for (std::size_t corner = 0; corner < 3; ++corner) {
                 EXPECT_TRUE(sameDirection(shaped.mNormals[shaped.mKept[3 * t + corner]], face))
                     << sides << " sides, triangle " << t;
@@ -220,13 +222,13 @@ TEST(RtxCreaseSplitTest, anOctagonalPrismStaysRoundAndAHexagonalOneIsCutIntoItsF
 /// The bevel's lower edge is the bevel alone, one plane, so the normal written there stays,
 /// bent as it is.
 TEST(RtxCreaseSplitTest, aBroadFaceSmoothedIntoANarrowBevelStaysNearlyFlat) {
-    const osg::Vec3f leaning = osg::Vec3f(0.0f, -1.0f, 1.0f) / std::numbers::sqrt2_v<float>;
-    const osg::Vec3f up(0.0f, 0.0f, 1.0f);
-    const osg::Vec3f bent = osg::Vec3f(0.0f, -1.0f, 0.2f) / std::sqrt(1.04f);
-    const std::array<osg::Vec3f, 6> positions{ osg::Vec3f(0.0f, 0.0f, 0.0f), osg::Vec3f(100.0f, 0.0f, 0.0f),
-        osg::Vec3f(100.0f, 100.0f, 0.0f), osg::Vec3f(0.0f, 100.0f, 0.0f), osg::Vec3f(100.0f, -10.0f, -10.0f),
-        osg::Vec3f(0.0f, -10.0f, -10.0f) };
-    const std::array<osg::Vec3f, 6> normals{ leaning, leaning, up, up, bent, bent };
+    const glm::vec3 leaning = glm::vec3(0.0f, -1.0f, 1.0f) / std::numbers::sqrt2_v<float>;
+    const glm::vec3 up(0.0f, 0.0f, 1.0f);
+    const glm::vec3 bent = glm::vec3(0.0f, -1.0f, 0.2f) / std::sqrt(1.04f);
+    const std::array<glm::vec3, 6> positions{ glm::vec3(0.0f, 0.0f, 0.0f), glm::vec3(100.0f, 0.0f, 0.0f),
+        glm::vec3(100.0f, 100.0f, 0.0f), glm::vec3(0.0f, 100.0f, 0.0f), glm::vec3(100.0f, -10.0f, -10.0f),
+        glm::vec3(0.0f, -10.0f, -10.0f) };
+    const std::array<glm::vec3, 6> normals{ leaning, leaning, up, up, bent, bent };
     const std::array<std::uint32_t, 12> triangles{ 0, 1, 2, 0, 2, 3, 0, 4, 1, 0, 5, 4 };
 
     ContentPreprocessor content;
@@ -234,13 +236,13 @@ TEST(RtxCreaseSplitTest, aBroadFaceSmoothedIntoANarrowBevelStaysNearlyFlat) {
 
     ASSERT_EQ(shaped.mNormals.size(), 6u);
     EXPECT_TRUE(shaped.mSources.empty()) << "a smooth bend cuts nothing";
-    const osg::Vec3f weighed = osg::Vec3f(0.0f, -1.0f, 11.0f) / std::sqrt(122.0f);
+    const glm::vec3 weighed = glm::vec3(0.0f, -1.0f, 11.0f) / std::sqrt(122.0f);
     EXPECT_TRUE(sameDirection(shaped.mNormals[0], weighed));
     EXPECT_TRUE(sameDirection(shaped.mNormals[1], weighed));
     EXPECT_EQ(shaped.mNormals[2], up) << "a flat group keeps its normal";
     EXPECT_EQ(shaped.mNormals[3], up);
     // As its word reads back, the form the pass hands every normal over in: (0, −1, 0.2) / √1.04 is no word's.
-    const osg::Vec3f bentWord = Shaders::unpackNormal(Shaders::packNormal(bent));
+    const glm::vec3 bentWord = Shaders::unpackNormal(Shaders::packNormal(bent));
     EXPECT_NE(bentWord, bent);
     EXPECT_EQ(shaped.mNormals[4], bentWord) << "and so does the bevel's lower edge, bent as it is";
     EXPECT_EQ(shaped.mNormals[5], bentWord);
@@ -252,11 +254,11 @@ TEST(RtxCreaseSplitTest, aBroadFaceSmoothedIntoANarrowBevelStaysNearlyFlat) {
 /// asked with no split, as a skinned body is, keeps what it had.
 TEST(RtxCreaseSplitTest, aCubeAlreadySplitAndAMeshThatMayNotSplitAreLeftAsTheyAre) {
     const AveragedCube cube;
-    std::vector<osg::Vec3f> positions;
-    std::vector<osg::Vec3f> normals;
+    std::vector<glm::vec3> positions;
+    std::vector<glm::vec3> normals;
     std::vector<std::uint32_t> triangles;
     for (std::size_t t = 0; t < 12; ++t) {
-        const osg::Vec3f face = faceOf(cube.mPositions, &cube.mTriangles[3 * t]);
+        const glm::vec3 face = faceOf(cube.mPositions, &cube.mTriangles[3 * t]);
         for (std::size_t corner = 0; corner < 3; ++corner) {
             triangles.push_back(static_cast<std::uint32_t>(positions.size()));
             positions.push_back(cube.mPositions[cube.mTriangles[3 * t + corner]]);
@@ -278,20 +280,20 @@ TEST(RtxCreaseSplitTest, aCubeAlreadySplitAndAMeshThatMayNotSplitAreLeftAsTheyAr
 /// `(0, 1, 1) / √2`. The edge is hard between two vertices that are not the same vertex, so
 /// only the normals change: each quad's copies take its own face's.
 TEST(RtxCreaseSplitTest, aCreaseAcrossAUvSeamChangesTheNormalsAndAddsNoVertex) {
-    const std::array<osg::Vec3f, 8> positions{
-        osg::Vec3f(0.0f, 0.0f, 0.0f),
-        osg::Vec3f(1.0f, 0.0f, 0.0f),
-        osg::Vec3f(1.0f, 1.0f, 0.0f),
-        osg::Vec3f(0.0f, 1.0f, 0.0f), // the floor, facing +z
-        osg::Vec3f(0.0f, 1.0f, 0.0f),
-        osg::Vec3f(1.0f, 1.0f, 0.0f),
-        osg::Vec3f(1.0f, 1.0f, 1.0f),
-        osg::Vec3f(0.0f, 1.0f, 1.0f), // the wall, facing -y
+    const std::array<glm::vec3, 8> positions{
+        glm::vec3(0.0f, 0.0f, 0.0f),
+        glm::vec3(1.0f, 0.0f, 0.0f),
+        glm::vec3(1.0f, 1.0f, 0.0f),
+        glm::vec3(0.0f, 1.0f, 0.0f), // the floor, facing +z
+        glm::vec3(0.0f, 1.0f, 0.0f),
+        glm::vec3(1.0f, 1.0f, 0.0f),
+        glm::vec3(1.0f, 1.0f, 1.0f),
+        glm::vec3(0.0f, 1.0f, 1.0f), // the wall, facing -y
     };
-    const osg::Vec3f averaged = osg::Vec3f(0.0f, -1.0f, 1.0f) / std::numbers::sqrt2_v<float>;
-    const osg::Vec3f floorNormal(0.0f, 0.0f, 1.0f);
-    const osg::Vec3f wallNormal(0.0f, -1.0f, 0.0f);
-    const std::array<osg::Vec3f, 8> normals{ floorNormal, floorNormal, averaged, averaged, averaged, averaged,
+    const glm::vec3 averaged = glm::vec3(0.0f, -1.0f, 1.0f) / std::numbers::sqrt2_v<float>;
+    const glm::vec3 floorNormal(0.0f, 0.0f, 1.0f);
+    const glm::vec3 wallNormal(0.0f, -1.0f, 0.0f);
+    const std::array<glm::vec3, 8> normals{ floorNormal, floorNormal, averaged, averaged, averaged, averaged,
         wallNormal, wallNormal };
     const std::array<std::uint32_t, 12> triangles{ 0, 1, 2, 0, 2, 3, 4, 5, 6, 4, 6, 7 };
 
@@ -317,24 +319,24 @@ TEST(RtxCreaseSplitTest, aCreaseAcrossAUvSeamChangesTheNormalsAndAddsNoVertex) {
 /// each with its own. Turned to the side that normal stands on, the wall was the sheet's plane, nothing was
 /// cut, and the wall's top was lit from behind it.
 TEST(RtxCreaseSplitTest, aFaceIsTakenAsItIsWoundAndAFoldIsCut) {
-    const std::array<osg::Vec3f, 6> positions{
-        osg::Vec3f(0.0f, 0.0f, 0.0f),
-        osg::Vec3f(1.0f, 0.0f, 0.0f),
-        osg::Vec3f(1.0f, 0.0f, 1.0f),
-        osg::Vec3f(0.0f, 0.0f, 1.0f), // the wall, facing +y, and the fold along its top
-        osg::Vec3f(0.0f, -0.2f, 0.0f),
-        osg::Vec3f(1.0f, -0.2f, 0.0f), // the sheet's foot behind it
+    const std::array<glm::vec3, 6> positions{
+        glm::vec3(0.0f, 0.0f, 0.0f),
+        glm::vec3(1.0f, 0.0f, 0.0f),
+        glm::vec3(1.0f, 0.0f, 1.0f),
+        glm::vec3(0.0f, 0.0f, 1.0f), // the wall, facing +y, and the fold along its top
+        glm::vec3(0.0f, -0.2f, 0.0f),
+        glm::vec3(1.0f, -0.2f, 0.0f), // the sheet's foot behind it
     };
     const std::array<std::uint32_t, 12> triangles{ 0, 2, 1, 0, 3, 2, 4, 5, 2, 4, 2, 3 };
-    const osg::Vec3f wall = faceOf(positions, triangles.data());
-    const osg::Vec3f sheet = faceOf(positions, triangles.data() + 6);
-    EXPECT_TRUE(sameDirection(wall, osg::Vec3f(0.0f, 1.0f, 0.0f)));
-    EXPECT_LT((sheet - osg::Vec3f(0.0f, -1.0f, 0.2f) / std::sqrt(1.04f)).length(), 1e-6f);
+    const glm::vec3 wall = faceOf(positions, triangles.data());
+    const glm::vec3 sheet = faceOf(positions, triangles.data() + 6);
+    EXPECT_TRUE(sameDirection(wall, glm::vec3(0.0f, 1.0f, 0.0f)));
+    EXPECT_LT(glm::length(sheet - glm::vec3(0.0f, -1.0f, 0.2f) / std::sqrt(1.04f)), 1e-6f);
 
-    osg::Vec3f averaged = wall + sheet * 2.0f;
-    averaged.normalize();
-    EXPECT_LT(averaged * wall, 0.0f) << "the fold's normal was meant to stand behind the wall";
-    const std::array<osg::Vec3f, 6> normals{ wall, wall, averaged, averaged, sheet, sheet };
+    glm::vec3 averaged = wall + sheet * 2.0f;
+    Common::normalizeInPlace(averaged);
+    EXPECT_LT(glm::dot(averaged, wall), 0.0f) << "the fold's normal was meant to stand behind the wall";
+    const std::array<glm::vec3, 6> normals{ wall, wall, averaged, averaged, sheet, sheet };
 
     ContentPreprocessor content;
     const Shaped shaped = shape(content, positions, normals, triangles);
@@ -355,21 +357,21 @@ TEST(RtxCreaseSplitTest, aFaceIsTakenAsItIsWoundAndAFoldIsCut) {
 /// angle is found and the floor's two corners there take the floor's normal, on the four vertices it had; the
 /// wall is read and never written. A floor beside it that carries on flat is no crease.
 TEST(RtxCreaseSplitTest, aCreaseBetweenTwoShapesIsCutOnTheMeshAlone) {
-    const osg::Vec3f averaged = osg::Vec3f(0.0f, -1.0f, 1.0f) / std::numbers::sqrt2_v<float>;
-    const osg::Vec3f floorNormal(0.0f, 0.0f, 1.0f);
-    const osg::Vec3f wallNormal(0.0f, -1.0f, 0.0f);
-    const std::array<osg::Vec3f, 4> floor{ osg::Vec3f(0.0f, 0.0f, 0.0f), osg::Vec3f(1.0f, 0.0f, 0.0f),
-        osg::Vec3f(1.0f, 1.0f, 0.0f), osg::Vec3f(0.0f, 1.0f, 0.0f) };
-    const std::array<osg::Vec3f, 4> floorNormals{ floorNormal, floorNormal, averaged, averaged };
+    const glm::vec3 averaged = glm::vec3(0.0f, -1.0f, 1.0f) / std::numbers::sqrt2_v<float>;
+    const glm::vec3 floorNormal(0.0f, 0.0f, 1.0f);
+    const glm::vec3 wallNormal(0.0f, -1.0f, 0.0f);
+    const std::array<glm::vec3, 4> floor{ glm::vec3(0.0f, 0.0f, 0.0f), glm::vec3(1.0f, 0.0f, 0.0f),
+        glm::vec3(1.0f, 1.0f, 0.0f), glm::vec3(0.0f, 1.0f, 0.0f) };
+    const std::array<glm::vec3, 4> floorNormals{ floorNormal, floorNormal, averaged, averaged };
     const std::array<std::uint32_t, 6> triangles{ 0, 1, 2, 0, 2, 3 };
 
-    const std::array<osg::Vec3f, 4> wall{ osg::Vec3f(0.0f, 1.0f, 0.0f), osg::Vec3f(1.0f, 1.0f, 0.0f),
-        osg::Vec3f(1.0f, 1.0f, 1.0f), osg::Vec3f(0.0f, 1.0f, 1.0f) };
-    const std::array<osg::Vec3f, 4> wallNormals{ averaged, averaged, wallNormal, wallNormal };
+    const std::array<glm::vec3, 4> wall{ glm::vec3(0.0f, 1.0f, 0.0f), glm::vec3(1.0f, 1.0f, 0.0f),
+        glm::vec3(1.0f, 1.0f, 1.0f), glm::vec3(0.0f, 1.0f, 1.0f) };
+    const std::array<glm::vec3, 4> wallNormals{ averaged, averaged, wallNormal, wallNormal };
 
-    const std::array<osg::Vec3f, 4> onward{ osg::Vec3f(0.0f, 1.0f, 0.0f), osg::Vec3f(1.0f, 1.0f, 0.0f),
-        osg::Vec3f(1.0f, 2.0f, 0.0f), osg::Vec3f(0.0f, 2.0f, 0.0f) };
-    const std::array<osg::Vec3f, 4> onwardNormals{ averaged, averaged, floorNormal, floorNormal };
+    const std::array<glm::vec3, 4> onward{ glm::vec3(0.0f, 1.0f, 0.0f), glm::vec3(1.0f, 1.0f, 0.0f),
+        glm::vec3(1.0f, 2.0f, 0.0f), glm::vec3(0.0f, 2.0f, 0.0f) };
+    const std::array<glm::vec3, 4> onwardNormals{ averaged, averaged, floorNormal, floorNormal };
 
     ContentPreprocessor content;
     EXPECT_TRUE(shape(content, floor, floorNormals, triangles).mNormals.empty()) << "the floor alone has no hard edge";
@@ -401,16 +403,16 @@ TEST(RtxCreaseSplitTest, aCreaseBetweenTwoShapesIsCutOnTheMeshAlone) {
 /// to a sheet, and a sheet is lit from both faces off its plane, where foliage averages its
 /// cards' normals on purpose.
 TEST(RtxCreaseSplitTest, aSheetKeepsTheNormalsItWasWrittenWith) {
-    const osg::Vec3f averaged = osg::Vec3f(0.0f, -1.0f, 1.0f) / std::numbers::sqrt2_v<float>;
-    std::vector<osg::Vec3f> positions{
-        osg::Vec3f(0.0f, 0.0f, 0.0f),
-        osg::Vec3f(1.0f, 0.0f, 0.0f),
-        osg::Vec3f(1.0f, 1.0f, 0.0f),
-        osg::Vec3f(0.0f, 1.0f, 0.0f),
-        osg::Vec3f(1.0f, 1.0f, 1.0f),
-        osg::Vec3f(0.0f, 1.0f, 1.0f),
+    const glm::vec3 averaged = glm::vec3(0.0f, -1.0f, 1.0f) / std::numbers::sqrt2_v<float>;
+    std::vector<glm::vec3> positions{
+        glm::vec3(0.0f, 0.0f, 0.0f),
+        glm::vec3(1.0f, 0.0f, 0.0f),
+        glm::vec3(1.0f, 1.0f, 0.0f),
+        glm::vec3(0.0f, 1.0f, 0.0f),
+        glm::vec3(1.0f, 1.0f, 1.0f),
+        glm::vec3(0.0f, 1.0f, 1.0f),
     };
-    std::vector<osg::Vec3f> normals(positions.size(), averaged);
+    std::vector<glm::vec3> normals(positions.size(), averaged);
     std::vector<std::uint32_t> triangles{ 0, 1, 2, 0, 2, 3, 3, 2, 4, 3, 4, 5 };
 
     // The back: the same positions again, each triangle reversed on them.
@@ -480,13 +482,13 @@ TEST(RtxCreaseSplitTest, theShapePassIsKeyedOnTheNormalsWhetherItSplitsAndWhatIs
 /// to nothing, which is no normal at all rather than a division by nought.
 TEST(RtxFaceCrossTest, aFaceIsItsUnitNormalAndTwiceItsArea) {
     const FaceCross face
-        = FaceCross::of(osg::Vec3f(0.0f, 0.0f, 0.0f), osg::Vec3f(2.0f, 0.0f, 0.0f), osg::Vec3f(0.0f, 3.0f, 0.0f));
-    EXPECT_EQ(face.mUnit, osg::Vec3f(0.0f, 0.0f, 1.0f));
+        = FaceCross::of(glm::vec3(0.0f, 0.0f, 0.0f), glm::vec3(2.0f, 0.0f, 0.0f), glm::vec3(0.0f, 3.0f, 0.0f));
+    EXPECT_EQ(face.mUnit, glm::vec3(0.0f, 0.0f, 1.0f));
     EXPECT_EQ(face.mTwiceArea, 6.0f);
 
     const FaceCross line
-        = FaceCross::of(osg::Vec3f(0.0f, 0.0f, 0.0f), osg::Vec3f(1.0f, 0.0f, 0.0f), osg::Vec3f(2.0f, 0.0f, 0.0f));
-    EXPECT_EQ(line.mUnit, osg::Vec3f());
+        = FaceCross::of(glm::vec3(0.0f, 0.0f, 0.0f), glm::vec3(1.0f, 0.0f, 0.0f), glm::vec3(2.0f, 0.0f, 0.0f));
+    EXPECT_EQ(line.mUnit, glm::vec3());
     EXPECT_EQ(line.mTwiceArea, 0.0f);
 }
 

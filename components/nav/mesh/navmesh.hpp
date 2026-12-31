@@ -5,12 +5,12 @@
 #include <mutex>
 #include <vector>
 
-#include <components/misc/guarded.hpp>
 #include <components/nav/graph/graphtile.hpp>
 #include <components/nav/graph/tilegraph.hpp>
 #include <components/nav/tile/tilearea.hpp>
 #include <components/nav/tile/tileposition.hpp>
 #include <components/nav/tile/tilewindow.hpp>
+#include <components/threads/guarded.hpp>
 
 #include "islands.hpp"
 #include "meshqueries.hpp"
@@ -62,7 +62,7 @@ public:
     void putEmpty(const TilePosition& tile);
 
     /// What the mesh is asked with. It stands still for as long as this is held.
-    Misc::Locked<MeshQueries> query() const { return { mMutex, mQueries }; }
+    Threads::Locked<MeshQueries> query() const { return { mMutex, mQueries }; }
 
     /// Goes up with each change to what is drawn of it.
     std::uint64_t getRevision() const;

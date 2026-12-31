@@ -12,7 +12,7 @@
 
 #include "sdrreadpass.hpp"
 
-namespace Rtx {
+namespace RtxVulkan {
 class Buffer;
 class CommandPool;
 class Device;
@@ -150,4 +150,4 @@ private:
     /// not left the image a picture behind.
     bool mDeepCurrent = false;
 };
-} // namespace Rtx
+} // namespace RtxVulkan

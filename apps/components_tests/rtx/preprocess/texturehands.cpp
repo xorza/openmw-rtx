@@ -21,13 +21,13 @@
 #include <osg/ref_ptr>
 
 #include <apps/components_tests/rtx/support/derivedheaders.hpp>
+#include <components/common/containers/bufferpool.hpp>
 #include <components/files/istreamptr.hpp>
 #include <components/resource/cachebudget.hpp>
 #include <components/resource/imageheader.hpp>
 #include <components/resource/imagemanager.hpp>
 #include <components/resource/memoryarbiter.hpp>
 #include <components/resource/systemsampler.hpp>
-#include <components/rtx/containers/bufferpool.hpp>
 #include <components/rtx/image/textureencoding.hpp>
 #include <components/rtx/preprocess/texture/filechain.hpp>
 #include <components/rtx/preprocess/texturehands.hpp>
@@ -450,7 +450,7 @@ TEST(RtxTextureHandsTest, aChainNotAdmittedDefersWhatCannotStandAsItsFile) {
     }
     const auto* const stands = std::get_if<FeedMade>(&starved[3].mOutcome);
     ASSERT_NE(stands, nullptr);
-    EXPECT_EQ(stands->mTexels.mFormat, TextureFormat::Bc3Srgb);
+    EXPECT_EQ(stands->mTexels.mFormat, Pixels::TextureFormat::Bc3Srgb);
     EXPECT_EQ(stands->mTexels.mBytes.size(), 64u);
     EXPECT_EQ(stands->mTexels.mLevels.size(), 1u);
     EXPECT_TRUE(std::holds_alternative<HeldFile>(stands->mHolds));

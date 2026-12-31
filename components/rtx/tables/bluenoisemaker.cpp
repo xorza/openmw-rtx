@@ -10,7 +10,7 @@
 #include <utility>
 #include <vector>
 
-#include <components/rtx/common/tableshapes.hpp>
+#include <components/rtx/base/tableshapes.hpp>
 #include <components/rtx/shaders/scene.h>
 
 namespace Rtx {

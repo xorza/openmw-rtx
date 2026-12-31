@@ -8,9 +8,9 @@
 #include <variant>
 #include <vector>
 
-#include <components/misc/monitor.hpp>
+#include <components/platform/cardaddress.hpp>
 #include <components/platform/thread.hpp>
-#include <components/rtx/common/cardaddress.hpp>
+#include <components/threads/monitor.hpp>
 
 #include "amdgpu.hpp"
 #include "cardsample.hpp"
@@ -131,7 +131,7 @@ public:
     /// Opens the reader of `card` and starts sampling. Nothing where it already samples. A card
     /// with no PCI address, of a vendor no reader reads, or that its reader does not find is not
     /// read, and every window says why: a reading of another card is wrong.
-    void watch(const Rtx::CardAddress& card);
+    void watch(const Platform::Gpu::CardAddress& card);
 
     /// Asks for a place's window to begin, and does nothing else: one store, so the measured
     /// frame it is called on waits on no lock and no driver call. The worker closes the window
@@ -163,7 +163,7 @@ private:
     void beginAsked();
 
     /// Opens the reader `card`'s vendor has, or says why there is none.
-    void open(const Rtx::CardAddress& card);
+    void open(const Platform::Gpu::CardAddress& card);
 
     /// Where the clock is read: NVML for an NVIDIA card, amdgpu's sysfs files for an AMD one, or
     /// why no reader reads the card. Each answers the same calls, and the holders are NVML's
@@ -171,7 +171,7 @@ private:
     std::variant<UnreadCard, Nvml, AmdGpu> mReader{ UnreadCard{ "no card was named" } };
 
     /// The lock over everything below but the worker.
-    Misc::Monitor mMonitor;
+    Threads::Monitor mMonitor;
 
     const std::chrono::milliseconds mPeriod;
 

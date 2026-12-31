@@ -2,7 +2,7 @@
 
 #include <memory>
 
-#include <components/misc/notnullptr.hpp>
+#include <components/common/language/notnullptr.hpp>
 
 namespace Resource {
 class ResourceSystem;
@@ -94,35 +94,35 @@ public:
 
     void setL10nManager(L10n::Manager& value) { mL10nManager = &value; }
 
-    Misc::NotNullPtr<World> getWorld() const { return mWorld; }
+    NotNullPtr<World> getWorld() const { return mWorld; }
 
-    Misc::NotNullPtr<MWWorld::WorldModel> getWorldModel() const { return mWorldModel; }
+    NotNullPtr<MWWorld::WorldModel> getWorldModel() const { return mWorldModel; }
 
-    Misc::NotNullPtr<MWWorld::Scene> getWorldScene() const { return mWorldScene; }
+    NotNullPtr<MWWorld::Scene> getWorldScene() const { return mWorldScene; }
 
-    Misc::NotNullPtr<MWWorld::ESMStore> getESMStore() const { return mESMStore; }
+    NotNullPtr<MWWorld::ESMStore> getESMStore() const { return mESMStore; }
 
-    Misc::NotNullPtr<SoundManager> getSoundManager() const { return mSoundManager; }
+    NotNullPtr<SoundManager> getSoundManager() const { return mSoundManager; }
 
-    Misc::NotNullPtr<ScriptManager> getScriptManager() const { return mScriptManager; }
+    NotNullPtr<ScriptManager> getScriptManager() const { return mScriptManager; }
 
-    Misc::NotNullPtr<WindowManager> getWindowManager() const { return mWindowManager; }
+    NotNullPtr<WindowManager> getWindowManager() const { return mWindowManager; }
 
-    Misc::NotNullPtr<MechanicsManager> getMechanicsManager() const { return mMechanicsManager; }
+    NotNullPtr<MechanicsManager> getMechanicsManager() const { return mMechanicsManager; }
 
-    Misc::NotNullPtr<DialogueManager> getDialogueManager() const { return mDialogueManager; }
+    NotNullPtr<DialogueManager> getDialogueManager() const { return mDialogueManager; }
 
-    Misc::NotNullPtr<Journal> getJournal() const { return mJournal; }
+    NotNullPtr<Journal> getJournal() const { return mJournal; }
 
-    Misc::NotNullPtr<InputManager> getInputManager() const { return mInputManager; }
+    NotNullPtr<InputManager> getInputManager() const { return mInputManager; }
 
-    Misc::NotNullPtr<StateManager> getStateManager() const { return mStateManager; }
+    NotNullPtr<StateManager> getStateManager() const { return mStateManager; }
 
-    Misc::NotNullPtr<LuaManager> getLuaManager() const { return mLuaManager; }
+    NotNullPtr<LuaManager> getLuaManager() const { return mLuaManager; }
 
-    Misc::NotNullPtr<Resource::ResourceSystem> getResourceSystem() const { return mResourceSystem; }
+    NotNullPtr<Resource::ResourceSystem> getResourceSystem() const { return mResourceSystem; }
 
-    Misc::NotNullPtr<L10n::Manager> getL10nManager() const { return mL10nManager; }
+    NotNullPtr<L10n::Manager> getL10nManager() const { return mL10nManager; }
 
     float getFrameRateLimit() const { return mFrameRateLimit; }
 

@@ -29,16 +29,17 @@
 #include <apps/rtxtool/model/frameuse.hpp>
 #include <apps/rtxtool/model/linerefused.hpp>
 #include <components/files/configurationmanager.hpp>
-#include <components/misc/worldposition.hpp>
+#include <components/measures/worldposition.hpp>
 #include <components/platform/process.hpp>
+#include <components/rtx/base/frameextents.hpp>
 #include <components/rtx/frame/reconstruction.hpp>
 #include <components/rtx/frame/renderprofile.hpp>
-#include <components/rtx/options/frameextents.hpp>
-#include <components/rtx/options/upscale.hpp>
+#include <components/rtx/frame/upscaledframe.hpp>
 #include <components/rtx/renderer/rendereroptions.hpp>
-#include <components/rtx/world/weather.hpp>
+#include <components/sky/weather.hpp>
 #include <components/testing/death.hpp>
 #include <components/testing/util.hpp>
+#include <components/upscaling/upscaling.hpp>
 
 namespace RtxTool {
 namespace {
@@ -254,14 +255,14 @@ TEST(RtxToolOptionsTest, aReliefLeftOutOfTheFullTuplesKernelsIsRefused) {
 
 TEST(RtxToolOptionsTest, anUpscalerCanBeSelectedWithoutChangingTheQualityMode) {
     const ToolOptions options = makeOptions(Rtx::ValidationLevel::Off);
-    const Named<Rtx::UpscalerChoice> unnamed = lineOf(options, {}, Verb::Bench).mFrame.mUpscaler;
-    EXPECT_EQ(unnamed.mValue, Rtx::UpscalerChoice::Fsr);
+    const Named<Upscaling::UpscalerChoice> unnamed = lineOf(options, {}, Verb::Bench).mFrame.mUpscaler;
+    EXPECT_EQ(unnamed.mValue, Upscaling::UpscalerChoice::Fsr);
     EXPECT_FALSE(unnamed.mNamed);
-    for (const auto& [kind, name] : Rtx::sUpscalerNames.mNames) {
+    for (const auto& [kind, name] : Upscaling::sUpscalerNames.mNames) {
         const ToolLine line = lineOf(options, { std::format("--upscaler={}", name), "--upscale=quality" }, Verb::Bench);
         EXPECT_EQ(line.mFrame.mUpscaler.mValue, kind);
         EXPECT_TRUE(line.mFrame.mUpscaler.mNamed);
-        EXPECT_EQ(line.mFrame.mUpscale.mValue, Rtx::Upscale::Quality);
+        EXPECT_EQ(line.mFrame.mUpscale.mValue, Upscaling::Upscale::Quality);
     }
     EXPECT_EQ(
         Rtx::Testing::refusalOf([&] { lineOf(options, { "--upscaler=unknown" }, Verb::Bench); }),
@@ -338,16 +339,16 @@ TEST(RtxToolOptionsTest, aLineIsReadOnceAndWhatNobodyNamedIsNone) {
         Verb::Shot
     );
     EXPECT_EQ(named.mSky.mHour, 6.5f);
-    EXPECT_EQ(named.mSky.mWeather, Rtx::Weather::Rain);
-    EXPECT_EQ(named.mSky.mTurn, (std::vector{ Rtx::Weather::Clear, Rtx::Weather::Ashstorm }));
+    EXPECT_EQ(named.mSky.mWeather, Sky::Weather::Rain);
+    EXPECT_EQ(named.mSky.mTurn, (std::vector{ Sky::Weather::Clear, Sky::Weather::Ashstorm }));
     EXPECT_EQ(named.mFrame.mDay.mValue, 3);
     EXPECT_TRUE(named.mFrame.mDay.mNamed);
     EXPECT_FALSE(named.mFrame.mHold.mValue);
     EXPECT_TRUE(named.mFrame.mHold.mNamed) << "a hold named off is named";
-    EXPECT_EQ(named.mFrame.mUpscaler.mValue, Rtx::UpscalerChoice::Off);
+    EXPECT_EQ(named.mFrame.mUpscaler.mValue, Upscaling::UpscalerChoice::Off);
     EXPECT_TRUE(named.mFrame.mUpscaler.mNamed);
     EXPECT_TRUE(named.mPlaces.mCell.isExterior());
-    EXPECT_EQ(named.mPlaces.mPos, Misc::WorldPosition(1.0, 2.0, 3.0));
+    EXPECT_EQ(named.mPlaces.mPos, Measures::WorldPosition(1.0, 2.0, 3.0));
     EXPECT_EQ(named.mOut, std::filesystem::path("pictures"));
     EXPECT_EQ(named.mFrame.mSize.mWidth, 640u);
     EXPECT_EQ(named.mFrame.mSize.mHeight, 360u);

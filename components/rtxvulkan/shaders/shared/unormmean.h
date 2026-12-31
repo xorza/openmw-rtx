@@ -1,8 +1,9 @@
 #ifndef OPENMW_COMPONENTS_RTXVULKAN_SHADERS_SHARED_UNORMMEAN_H
 #define OPENMW_COMPONENTS_RTXVULKAN_SHADERS_SHARED_UNORMMEAN_H
 
-#include <components/rtx/shaders/hosttypes.h>
 #include <components/rtx/shaders/portable.h>
+
+#include "hosttypes.h"
 
 // What the unorm-mean probe is handed: a running mean kept as a shadow field's is
 // (`lib/shadowword.glsl`), blended toward a target once a dispatch, as a history is blended once a
@@ -10,7 +11,7 @@
 // reason `visibility.h` is.
 
 #ifdef RTX_HOST
-namespace Rtx::Shaders {
+namespace RtxVulkan::Shaders {
 #endif
 
 /// Threads in the probe's workgroup.

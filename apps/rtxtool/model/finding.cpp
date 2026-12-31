@@ -12,8 +12,9 @@
 #include <utility>
 #include <vector>
 
+#include <components/common/bytes/mebibytes.hpp>
 #include <components/rtx/renderer/framespend.hpp>
-#include <components/rtx/world/weather.hpp>
+#include <components/sky/weather.hpp>
 
 #include "hourdescription.hpp"
 #include "placefigures.hpp"
@@ -23,9 +24,9 @@ namespace RtxTool {
 namespace {
 std::string describeSky(const FindingSky& sky) {
     if (sky.mLeft == sky.mArriving) {
-        return std::string(Rtx::nameOf(sky.mLeft));
+        return std::string(Sky::nameOf(sky.mLeft));
     }
-    return std::format("{} to {} {:.0f}%", Rtx::nameOf(sky.mLeft), Rtx::nameOf(sky.mArriving), 100.0f * sky.mCrossed);
+    return std::format("{} to {} {:.0f}%", Sky::nameOf(sky.mLeft), Sky::nameOf(sky.mArriving), 100.0f * sky.mCrossed);
 }
 
 /// Where `place` stands, as much of it as is known: the leg and its frame, the day and the hour, the sky.
@@ -166,15 +167,13 @@ std::optional<std::string> describeGrowth(const SoakFigures& first, const SoakFi
         return std::nullopt;
     }
 
-    constexpr double mebibyte = 1024.0 * 1024.0;
     return std::format(
         "the first leg again came to {} vertices in use against {}, {} indices against {}, {} instances against "
         "{}, {:.1f} MiB of live structures against {:.1f}, {} textures named against {}, and a {:.2f} ms "
         "median frame against {:.2f}",
         again.mVerticesUsed, first.mVerticesUsed, again.mIndicesUsed, first.mIndicesUsed, again.mInstances,
-        first.mInstances, static_cast<double>(again.mStructureLiveBytes) / mebibyte,
-        static_cast<double>(first.mStructureLiveBytes) / mebibyte, again.mTextures, first.mTextures, again.mMedianMs,
-        first.mMedianMs
+        first.mInstances, Common::mebibytes(again.mStructureLiveBytes), Common::mebibytes(first.mStructureLiveBytes),
+        again.mTextures, first.mTextures, again.mMedianMs, first.mMedianMs
     );
 }
 

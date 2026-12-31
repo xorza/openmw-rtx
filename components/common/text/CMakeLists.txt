@@ -1,0 +1,12 @@
+openmw_add_library(
+    openmw-common-text
+    SOURCES
+        messageformatparser.cpp
+    HEADERS
+        algorithm.hpp
+        conversion.hpp
+        format.hpp
+        lower.hpp
+        messageformatparser.hpp
+        utf8stream.hpp
+)

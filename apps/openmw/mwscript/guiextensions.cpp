@@ -108,7 +108,7 @@ public:
 
         for (auto it = cells.extBegin(); it != cells.extEnd(); ++it) {
             const auto& cellName = it->mName;
-            if (Misc::StringUtils::ciStartsWith(cellName, cell)) {
+            if (Common::ciStartsWith(cellName, cell)) {
                 winMgr->addVisitedLocation(cellName, it->getGridX(), it->getGridY());
             }
         }

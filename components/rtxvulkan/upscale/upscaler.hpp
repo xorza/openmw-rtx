@@ -8,15 +8,17 @@
 
 #include <vulkan/vulkan_core.h>
 
-#include <components/rtx/options/upscale.hpp>
+#include <components/rtx/base/frameextents.hpp>
+#include <components/rtx/frame/upscaledframe.hpp>
 #include <components/rtxvulkan/device/memory/imagearena.hpp>
+#include <components/upscaling/upscaling.hpp>
 
 #include "dlssupscaler.hpp"
 #include "fsrupscaler.hpp"
 #include "noupscaler.hpp"
 #include "upscaleinputs.hpp"
 
-namespace Rtx {
+namespace RtxVulkan {
 class Device;
 class GpuTimer;
 class UpscalerHost;
@@ -29,7 +31,7 @@ constexpr bool offersDlss(const DlssAvailability availability) {
 
 /// The reconstruction between the trace and the display, whichever backend makes it, or none. Both
 /// upscalers write an arena image and hand it to the display, so the rest of the frame never
-/// asks which one is running; under none, every frame is traced at `Upscale::Off`.
+/// asks which one is running; under none, every frame is traced at `Upscaling::Upscale::Off`.
 ///
 /// **The choice is made as asked**: a `Dlss` that cannot start is an `UpscalerRefused` naming
 /// why, so a test never mistakes FSR's picture for DLSS's.
@@ -43,18 +45,18 @@ public:
     ~Upscaler() = default;
 
     /// Which upscaler this is.
-    UpscalerChoice getChoice() const;
+    Upscaling::UpscalerChoice getChoice() const;
 
     /// Whether DLSS runs here, as the attempt left it where one was made.
     DlssAvailability getDlss() const { return mDlss; }
 
     /// Whether the trace writes the masks this upscaler reads: FSR reads them, and DLSS has no
     /// input for them.
-    UpscaleMasks getMasks() const;
+    Rtx::UpscaleMasks getMasks() const;
 
     /// What this upscaler takes from the trace, which decides who filters the light
     /// (`Reconstruction::resolve`).
-    UpscalerInput getInput() const;
+    Rtx::UpscalerInput getInput() const;
 
     /// How the resources of a runtime this upscaler drives are named, which records commands of
     /// its own into the frame's and synchronizes them itself (`ValidationLog::disown`): NGX's,
@@ -64,16 +66,16 @@ public:
     /// What a frame shown at `width` by `height` is traced at under `mode`: FSR's arithmetic
     /// (`Rtx::extentsFor`), and under DLSS the extent NGX gives for the mode, which Ray
     /// Reconstruction takes and no other.
-    FrameExtents extentsFor(std::uint32_t width, std::uint32_t height, Upscale mode) const;
+    Rtx::FrameExtents extentsFor(std::uint32_t width, std::uint32_t height, Upscaling::Upscale mode) const;
 
     /// Makes what the upscaler holds at one pair of extents outside the frame's arena before the
     /// frame's reserve is set, which counts it: DLSS's feature, which NGX allocates and measures.
     /// FSR makes everything at `resize`.
-    void prepare(Upscale mode, VkExtent2D render, VkExtent2D output);
+    void prepare(Upscaling::Upscale mode, VkExtent2D render, VkExtent2D output);
 
     /// Measures what `prepare` would hold at `mode` and these extents, for a reserve kept for a mode
     /// the run moves to (`RunProfile::mReservedUpscales`).
-    void measure(Upscale mode, VkExtent2D render, VkExtent2D output);
+    void measure(Upscaling::Upscale mode, VkExtent2D render, VkExtent2D output);
 
     /// What the upscaler holds now on the device that the allocator did not make, which the
     /// memory's budget is told (`MemoryBudget::holdOutside`).
@@ -81,7 +83,7 @@ public:
 
     /// The backend's `resize`: builds what one pair of extents keeps, after `prepare`, and starts a
     /// history.
-    void resize(Upscale mode, VkExtent2D render, VkExtent2D output, const ArenaRun& shared);
+    void resize(Upscaling::Upscale mode, VkExtent2D render, VkExtent2D output, const ArenaRun& shared);
 
     /// The images a reconstruction at these extents places in the frame's arena, appended to
     /// `into`.
@@ -124,4 +126,4 @@ private:
     /// a restart, so nothing swaps it afterwards.
     Backend mBackend;
 };
-} // namespace Rtx
+} // namespace RtxVulkan

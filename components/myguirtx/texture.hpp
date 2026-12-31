@@ -7,7 +7,7 @@
 
 #include <MyGUI_RenderFormat.h>
 
-#include <components/rtx/renderer/guirenderer.hpp>
+#include <components/rtx/gui/guirenderer.hpp>
 
 #include "slottexture.hpp"
 

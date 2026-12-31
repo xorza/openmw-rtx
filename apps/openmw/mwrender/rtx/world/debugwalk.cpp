@@ -3,6 +3,8 @@
 #include <cstddef>
 #include <cstdint>
 
+#include <glm/vec3.hpp>
+#include <glm/vec4.hpp>
 #include <osg/Array>
 #include <osg/Drawable>
 #include <osg/GL>
@@ -16,11 +18,11 @@
 #include <osg/TemplatePrimitiveIndexFunctor>
 #include <osg/Transform>
 #include <osg/Vec3d>
-#include <osg/Vec4f>
 #include <osg/ref_ptr>
 
 #include <apps/openmw/mwrender/vismask.hpp>
-#include <components/misc/worldposition.hpp>
+#include <components/convert/convert.hpp>
+#include <components/measures/worldposition.hpp>
 
 namespace MWRender {
 namespace {
@@ -38,16 +40,16 @@ public:
               && geometry.getColorArray()->getBinding() == osg::Array::BIND_PER_VERTEX
           ) {}
 
-    osg::Vec4f at(const std::size_t vertex) const {
+    glm::vec4 at(const std::size_t vertex) const {
         const std::size_t index = mPerVertex ? vertex : 0;
         if (mFour != nullptr && index < mFour->size()) {
-            return (*mFour)[index];
+            return Convert::toGlm((*mFour)[index]);
         }
         if (mThree != nullptr && index < mThree->size()) {
-            return osg::Vec4f((*mThree)[index], 1.0f);
+            return glm::vec4(Convert::toGlm((*mThree)[index]), 1.0f);
         }
 
-        return osg::Vec4f(1.0f, 1.0f, 1.0f, 1.0f);
+        return glm::vec4(1.0f, 1.0f, 1.0f, 1.0f);
     }
 
 private:
@@ -71,13 +73,14 @@ struct Taker {
     DebugWalk::Drawn mDrawn;
 
     Rtx::DebugVertex vertexAt(const std::uint32_t index) const {
-        osg::Vec4f colour = mPainted->at(index);
+        glm::vec4 colour = mPainted->at(index);
         if (!mDrawn.mBlends) {
-            colour.a() = 1.0f;
+            colour.a = 1.0f;
         }
 
         return Rtx::DebugVertex{
-            .mPosition = mOrigin.about(Misc::WorldPosition(osg::Vec3d((*mPositions)[index]) * *mHere)),
+            .mPosition
+            = mOrigin.about(Measures::WorldPosition(Convert::toGlm(osg::Vec3d((*mPositions)[index]) * *mHere))),
             .mColour = colour,
         };
     }
@@ -209,7 +212,7 @@ void DebugWalk::takeApart(osg::Node& node, Still& still) {
     still.mId = ++mTakenApart;
     still.mWhere = mHere;
     still.mDrawn = mDrawn;
-    still.mOrigin = Rtx::SceneOrigin::nearest(Misc::WorldPosition(middle));
+    still.mOrigin = Rtx::SceneOrigin::nearest(Measures::WorldPosition(Convert::toGlm(middle)));
     still.mVertices.clear();
 
     std::vector<Rtx::DebugVertex> triangles;

@@ -7,7 +7,7 @@
 
 #include <components/rtxvulkan/device/memory/buffer.hpp>
 
-namespace Rtx {
+namespace RtxVulkan {
 class Batch;
 
 /// **The table of block addresses a shader resolves a global id through**: its address is what the frame block
@@ -29,4 +29,4 @@ public:
 private:
     Buffer mTable;
 };
-} // namespace Rtx
+} // namespace RtxVulkan

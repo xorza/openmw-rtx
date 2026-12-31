@@ -5,11 +5,12 @@
 #include <string_view>
 #include <utility>
 
+#include <glm/geometric.hpp>
 #include <osg/Image>
 #include <osg/ref_ptr>
 
-#include <components/misc/resourcehelpers.hpp>
-#include <components/misc/result.hpp>
+#include <components/common/language/result.hpp>
+#include <components/resource/resourcehelpers.hpp>
 #include <components/resource/scenemanager.hpp>
 #include <components/rtx/image/imagedescription.hpp>
 #include <components/rtx/image/texels.hpp>
@@ -42,7 +43,7 @@ std::uint32_t addCloudSheet(
     // `Morrowind.ini` spells every deck `.tga` and every one ships as `.dds`, so a name joined
     // by hand leaves the two weathers an importer writes with no deck, in silence.
     // `correctTexturePath` is the same question `mwrender/sky.cpp` asks.
-    const VFS::Path::Normalized path = Misc::ResourceHelpers::correctTexturePath(VFS::Path::toNormalized(name), vfs);
+    const VFS::Path::Normalized path = Resource::correctTexturePath(VFS::Path::toNormalized(name), vfs);
     if (!vfs.exists(path)) {
         scene.refusals().refuse(Refused::SkyLayer, path.value(), "the archives hold no such file");
         return at;
@@ -66,7 +67,7 @@ std::uint32_t addCloudSheet(
     // Averaging a 512-square sheet is a quarter of a million texels; the image is the one the
     // upload is about to take out of the same cache.
     const MeanTexel& painted = thread.factsOf(*image.value()).mMean;
-    sheet.mMean = painted.opaque() * Shaders::LUMINANCE_WEIGHTS;
+    sheet.mMean = glm::dot(painted.opaque(), Shaders::LUMINANCE_WEIGHTS);
     return at;
 }
 

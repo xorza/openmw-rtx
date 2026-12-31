@@ -13,7 +13,7 @@
 
 #include <components/rtx/mirror/templates/modelmaterials.hpp>
 #include <components/rtx/scene/rowhold.hpp>
-#include <components/rtx/threads/ownedby.hpp>
+#include <components/threads/ownedby.hpp>
 
 namespace ContentStore {
 class Store;
@@ -139,7 +139,7 @@ private:
     void letGoOfAll(SceneDesc& scene);
     void spare(ModelMaterials&& emptied);
 
-    OwnedBy mOnFrame;
+    Threads::OwnedBy mOnFrame;
 
     /// The frame's own: what a letting go owes the resolver.
     std::vector<const osg::StateSet*> mReleasing;

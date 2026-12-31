@@ -12,7 +12,7 @@
 #include <components/rtxvulkan/shaders/shared/counts.h>
 #include <components/rtxvulkan/shaders/shared/sets.h>
 
-namespace Rtx {
+namespace RtxVulkan {
 namespace {
 VkDescriptorSetLayoutBinding declared(std::uint32_t binding, VkDescriptorType type, std::uint32_t count = 1) {
     return VkDescriptorSetLayoutBinding{ .binding = binding,
@@ -173,4 +173,4 @@ TEST(RtxPassBindingsTest, aVertexModulesInputsAreHeldToThePipelinesAttributes) {
     EXPECT_EQ(inputDisagreement(inputs, narrow), "the input at location 0 reads 3 components of an attribute of 2");
 }
 } // namespace
-} // namespace Rtx
+} // namespace RtxVulkan

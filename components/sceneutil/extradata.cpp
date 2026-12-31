@@ -2,9 +2,8 @@
 
 #include <osg/Node>
 
-#include <components/misc/osguservalues.hpp>
-
 #include "depth.hpp"
+#include "osguservalues.hpp"
 
 namespace SceneUtil {
 void setupSoftEffect(osg::Node& node, const SoftEffectConfig& config) {
@@ -17,7 +16,7 @@ void setupSoftEffect(osg::Node& node, const SoftEffectConfig& config) {
     stateset->addUniform(new osg::Uniform("softFalloffDepth", config.mFalloffDepth));
     stateset->setAttributeAndModes(depth, osg::StateAttribute::ON | osg::StateAttribute::OVERRIDE);
 
-    node.setUserValue(Misc::OsgUserValues::sXSoftEffect, true);
+    node.setUserValue(SceneUtil::OsgUserValues::sXSoftEffect, true);
 }
 
 void setupDistortion(osg::Node& node, const DistortionConfig& config) {

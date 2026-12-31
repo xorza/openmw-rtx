@@ -3,10 +3,10 @@
 #include <apps/openmw/mwbase/environment.hpp>
 #include <apps/openmw/mwbase/soundmanager.hpp>
 #include <apps/openmw/mwworld/esmstore.hpp>
+#include <components/common/random/rng.hpp>
 #include <components/esm3/loadregn.hpp>
 #include <components/esm4/loadregn.hpp>
 #include <components/fallback/fallback.hpp>
-#include <components/misc/rng.hpp>
 
 namespace MWSound {
 RegionSoundSelector::RegionSoundSelector()
@@ -20,7 +20,7 @@ ESM::RefId RegionSoundSelector::getNextRandom(float duration, const ESM::RefId& 
         return {};
     }
 
-    const float a = Misc::Rng::rollProbability();
+    const float a = Common::Rng::rollProbability();
     mTimeToNextEnvSound = mMinTimeBetweenSounds + (mMaxTimeBetweenSounds - mMinTimeBetweenSounds) * a;
     mTimePassed = 0;
 
@@ -29,7 +29,7 @@ ESM::RefId RegionSoundSelector::getNextRandom(float duration, const ESM::RefId& 
 
     if (region != nullptr) {
         for (const ESM::Region::SoundRef& sound : region->mSoundList) {
-            if (Misc::Rng::roll0to99() < sound.mChance) {
+            if (Common::Rng::roll0to99() < sound.mChance) {
                 return sound.mSound;
             }
         }
@@ -47,7 +47,7 @@ ESM::RefId RegionSoundSelector::getNextRandom(float duration, const ESM::RefId& 
             continue;
         }
         // TODO: Account for weather flags and script conditions
-        if (!soundManager.isESM4SoundLooping(entry.mSoundId) && Misc::Rng::rollProbability() < entry.mChance) {
+        if (!soundManager.isESM4SoundLooping(entry.mSoundId) && Common::Rng::rollProbability() < entry.mChance) {
             return ESM::RefId(entry.mSoundId);
         }
     }

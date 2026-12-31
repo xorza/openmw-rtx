@@ -12,46 +12,52 @@
 #include <components/rtx/scene/sceneidentities.hpp>
 #include <components/rtxvulkan/vulkanrenderer.hpp>
 
-namespace Rtx {
+namespace RtxVulkan {
 namespace {
 /// **The renderer the binary shares, as residency's device**, its world stood empty of a scene of its own,
 /// which every hand-over places: what the conformance suite runs over on a card.
-class SharedRenderer final : public ResidencyDevice {
+class SharedRenderer final : public Rtx::ResidencyDevice {
 public:
     SharedRenderer()
         : mRenderer(Testing::getRenderer()) {
-        mRenderer.standScene(SceneSlot::world(), mScene);
+        mRenderer.standScene(Rtx::SceneSlot::world(), mScene);
     }
 
-    ArenaIndex arenaOf(const SlotKind kind) const override { return mRenderer.arenaOf(kind); }
+    Rtx::ArenaIndex arenaOf(const Rtx::SlotKind kind) const override { return mRenderer.arenaOf(kind); }
 
-    std::optional<ContentPrice> priceImage(const ImageShape& shape) const override {
+    std::optional<Rtx::ContentPrice> priceImage(const Rtx::ImageShape& shape) const override {
         return mRenderer.priceImage(shape);
     }
 
-    ContentPrice priceStructure(const StructureShape& shape) const override { return mRenderer.priceStructure(shape); }
+    Rtx::ContentPrice priceStructure(const Rtx::StructureShape& shape) const override {
+        return mRenderer.priceStructure(shape);
+    }
 
-    ContentBudget openFrame(DeviceEvents& events) override { return mRenderer.openFrame(events); }
+    Rtx::ContentBudget openFrame(Rtx::DeviceEvents& events) override { return mRenderer.openFrame(events); }
 
-    DeviceEpoch handOver(SceneSlot slot, const SceneDesc& /*scene*/, std::span<const ResidencyOp> ops) override {
+    Rtx::DeviceEpoch handOver(
+        Rtx::SceneSlot slot,
+        const Rtx::SceneDesc& /*scene*/,
+        std::span<const Rtx::ResidencyOp> ops
+    ) override {
         // The scene the world was stood with, which a placement must name.
         return mRenderer.handOver(slot, mScene, ops);
     }
 
-    DeviceEpoch retireEpoch() const override { return mRenderer.retireEpoch(); }
+    Rtx::DeviceEpoch retireEpoch() const override { return mRenderer.retireEpoch(); }
 
-    void acquireBlock(const BlockIndex block, const ArenaIndex arena, const std::uint64_t bytes) override {
+    void acquireBlock(const Rtx::BlockIndex block, const Rtx::ArenaIndex arena, const std::uint64_t bytes) override {
         mRenderer.acquireBlock(block, arena, bytes);
     }
 
-    void releaseBlock(const BlockIndex block) override { mRenderer.releaseBlock(block); }
+    void releaseBlock(const Rtx::BlockIndex block) override { mRenderer.releaseBlock(block); }
 
     void awaitBlocks() override { mRenderer.awaitBlocks(); }
 
 private:
     VulkanRenderer& mRenderer;
-    SceneIdentities mIdentities;
-    SceneDesc mScene{ mIdentities };
+    Rtx::SceneIdentities mIdentities;
+    Rtx::SceneDesc mScene{ mIdentities };
 };
 
 struct VulkanFactory {
@@ -68,8 +74,9 @@ struct VulkanFactory {
 };
 } // namespace
 
+} // namespace RtxVulkan
+
 // gtest names the suite in identifiers it builds, so it is instantiated in the suite's own namespace.
-namespace Testing {
-INSTANTIATE_TYPED_TEST_SUITE_P(Vulkan, ResidencyDeviceConformance, VulkanFactory);
-}
-} // namespace Rtx
+namespace Rtx::Testing {
+INSTANTIATE_TYPED_TEST_SUITE_P(Vulkan, ResidencyDeviceConformance, RtxVulkan::VulkanFactory);
+} // namespace Rtx::Testing

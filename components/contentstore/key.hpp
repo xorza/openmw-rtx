@@ -8,15 +8,15 @@
 #include <string_view>
 #include <type_traits>
 
-#include <components/misc/digestwords.hpp>
-#include <components/misc/hashstate.hpp>
+#include <components/common/hash/digestwords.hpp>
+#include <components/common/hash/hashstate.hpp>
 
 namespace ContentStore {
 /// What an entry is filed under: the name and version of what made it and every byte it was made
 /// from, as one 128-bit `MurmurHash3_x64_128`. A store has to hold some 2^64 keys before two inputs
 /// are likely to share one, and every model and texture a game ships is under 2^20.
 struct Key {
-    Misc::DigestWords mHash{};
+    DigestWords mHash{};
 
     bool operator==(const Key& other) const = default;
 
@@ -43,11 +43,11 @@ public:
         addBytes(std::as_bytes(values));
     }
 
-    /// Adds one value, as a run of one. Never a span, by `Misc::HashState::add`'s guard: a span is
+    /// Adds one value, as a run of one. Never a span, by `HashState::add`'s guard: a span is
     /// trivially copyable too, and taken as a value it would key its address and not what it
     /// spans.
     template <class T>
-        requires(std::is_trivially_copyable_v<T> && !Misc::sIsSpan<T>)
+        requires(std::is_trivially_copyable_v<T> && !Common::sIsSpan<T>)
     void add(const T& value) {
         add(std::span<const T>(&value, 1));
     }
@@ -61,7 +61,7 @@ public:
 private:
     void addBytes(std::span<const std::byte> bytes);
 
-    Misc::HashState mState;
+    HashState mState;
     std::uint64_t mBytes = 0;
 };
 } // namespace ContentStore

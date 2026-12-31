@@ -17,10 +17,10 @@
 #include <apps/openmw/mwworld/class.hpp>
 #include <apps/openmw/mwworld/esmstore.hpp>
 #include <apps/openmw/mwworld/player.hpp>
+#include <components/common/random/rng.hpp>
 #include <components/debug/debuglog.hpp>
 #include <components/fallback/fallback.hpp>
-#include <components/misc/resourcehelpers.hpp>
-#include <components/misc/rng.hpp>
+#include <components/resource/resourcehelpers.hpp>
 
 #include "birth.hpp"
 #include "class.hpp"
@@ -71,7 +71,7 @@ Step generateClassSteps(std::int32_t number) {
     };
 
     // randomize order in which responses are displayed
-    const std::int32_t order = Misc::Rng::rollDice(6);
+    const std::int32_t order = Common::Rng::rollDice(6);
     const std::array<std::size_t, 3> indices = getIndices(order);
 
     return Step{
@@ -630,7 +630,7 @@ void CharacterCreation::showClassQuestionDialog() {
         += MyGUI::newDelegate(this, &CharacterCreation::onClassQuestionChosen);
     mGenerateClassQuestionDialog->setVisible(true);
 
-    MWBase::Environment::get().getSoundManager()->say(Misc::ResourceHelpers::correctSoundPath(step.mSound));
+    MWBase::Environment::get().getSoundManager()->say(Resource::correctSoundPath(step.mSound));
 }
 
 void CharacterCreation::selectGeneratedClass() {

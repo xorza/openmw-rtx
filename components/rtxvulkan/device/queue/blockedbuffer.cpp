@@ -2,7 +2,7 @@
 
 #include <components/rtxvulkan/device/bringup/requirements.hpp>
 
-namespace Rtx {
+namespace RtxVulkan {
 BlockedBuffer::BlockedBuffer(
     const DeviceMakers makers,
     const std::uint32_t blockSize,
@@ -21,4 +21,4 @@ void BlockedBuffer::reserve(Batch& batch, const std::uint32_t elements) {
         mTable.write(batch, mRun.getAddresses(), mTableName);
     }
 }
-} // namespace Rtx
+} // namespace RtxVulkan

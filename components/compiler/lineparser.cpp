@@ -2,8 +2,8 @@
 
 #include <cstdint>
 
+#include <components/common/text/lower.hpp>
 #include <components/esm/refid.hpp>
-#include <components/misc/strings/lower.hpp>
 
 #include "context.hpp"
 #include "declarationparser.hpp"
@@ -90,7 +90,7 @@ bool LineParser::parseFloat(float value, const TokenLoc& loc, Scanner& scanner) 
 
 bool LineParser::parseName(const std::string& name, const TokenLoc& loc, Scanner& scanner) {
     if (mState == SetState) {
-        std::string name2 = Misc::StringUtils::lowerCase(name);
+        std::string name2 = Common::lowerCase(name);
         mName = name2;
 
         // local variable?
@@ -113,7 +113,7 @@ bool LineParser::parseName(const std::string& name, const TokenLoc& loc, Scanner
     }
 
     if (mState == SetMemberVarState) {
-        mMemberName = Misc::StringUtils::lowerCase(name);
+        mMemberName = Common::lowerCase(name);
         std::pair<char, bool> type = getContext().getMemberType(mMemberName, ESM::RefId::stringRefId(mName));
 
         if (type.first != ' ') {
@@ -166,12 +166,12 @@ bool LineParser::parseName(const std::string& name, const TokenLoc& loc, Scanner
 
     if (mState == BeginState && getContext().isId(ESM::RefId::stringRefId(name))) {
         mState = PotentialExplicitState;
-        mExplicit = Misc::StringUtils::lowerCase(name);
+        mExplicit = Common::lowerCase(name);
         return true;
     }
 
     if (mState == BeginState && mAllowExpression) {
-        std::string name2 = Misc::StringUtils::lowerCase(name);
+        std::string name2 = Common::lowerCase(name);
 
         char type = mLocals.getType(name2);
 

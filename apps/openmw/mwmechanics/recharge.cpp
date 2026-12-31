@@ -9,10 +9,10 @@
 #include <apps/openmw/mwworld/class.hpp>
 #include <apps/openmw/mwworld/containerstore.hpp>
 #include <apps/openmw/mwworld/esmstore.hpp>
+#include <components/common/random/rng.hpp>
+#include <components/common/text/format.hpp>
 #include <components/esm3/loadcrea.hpp>
 #include <components/esm3/loadench.hpp>
-#include <components/misc/rng.hpp>
-#include <components/misc/strings/format.hpp>
 
 #include "actorutil.hpp"
 #include "creaturestats.hpp"
@@ -59,7 +59,7 @@ bool rechargeItem(const MWWorld::Ptr& item, const MWWorld::Ptr& gem) {
     float x = (player.getClass().getSkill(player, ESM::Skill::Enchant) + intelligenceTerm + luckTerm)
         * stats.getFatigueTerm();
     auto& prng = MWBase::Environment::get().getWorld()->getPrng();
-    std::int32_t roll = Misc::Rng::roll0to99(prng);
+    std::int32_t roll = Common::Rng::roll0to99(prng);
     if (static_cast<float>(roll) < x) {
         const ESM::RefId& soul = gem.getCellRef().getSoul();
         const ESM::Creature* creature = MWBase::Environment::get().getESMStore()->get<ESM::Creature>().find(soul);
@@ -90,7 +90,7 @@ bool rechargeItem(const MWWorld::Ptr& item, const MWWorld::Ptr& gem) {
                                   ->get<ESM::GameSetting>()
                                   .find("sNotifyMessage51")
                                   ->mValue.getString();
-        message = Misc::StringUtils::format(message, gem.getClass().getName(gem));
+        message = Common::format(message, gem.getClass().getName(gem));
 
         MWBase::Environment::get().getWindowManager()->messageBox(message);
 

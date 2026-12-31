@@ -7,12 +7,12 @@
 #include <span>
 #include <vector>
 
+#include <glm/vec2.hpp>
 #include <osg/Array>
-#include <osg/BoundingBox>
 #include <osg/Group>
-#include <osg/Vec2i>
 #include <osg/ref_ptr>
 
+#include <components/common/math/aabb.hpp>
 #include <components/esm/refid.hpp>
 #include <components/terrain/buffercache.hpp>
 #include <components/terrain/world.hpp>
@@ -51,11 +51,11 @@ struct RefnumMarker;
 /// predicts the eye will stand, which the preload worker tells.
 class StandingGround {
 public:
-    virtual bool standsGround(const osg::Vec2i& cell) const = 0;
+    virtual bool standsGround(const glm::ivec2& cell) const = 0;
 
     /// The cell the ring holds at `cell`, its placements standing or not, or null —
     /// `Rtx::CellStreamer::heldCellAt`.
-    virtual const Rtx::HeldCell* heldCellAt(const osg::Vec2i& cell) const = 0;
+    virtual const Rtx::HeldCell* heldCellAt(const glm::ivec2& cell) const = 0;
 
     /// `Rtx::CellStreamer::getPredictedBands`, whose lock is its own, so any thread may tell it.
     virtual Rtx::PredictedBands& getPredictedBands() const = 0;
@@ -152,7 +152,7 @@ private:
     /// One cell's grid: which cell it stands, the transform at the cell's middle, and the
     /// geometry under it whose positions are the storage's.
     struct CellGrid {
-        osg::Vec2i mCell{};
+        glm::ivec2 mCell{};
         osg::ref_ptr<osg::PositionAttitudeTransform> mRoot;
         osg::ref_ptr<osg::Geometry> mGeometry;
         osg::ref_ptr<osg::Vec3Array> mPositions;
@@ -162,10 +162,10 @@ private:
     CellGrid takeGrid();
 
     /// Fills `grid` with `cell`'s ground and stands it at the cell's middle.
-    void fill(CellGrid& grid, const osg::Vec2i& cell);
+    void fill(CellGrid& grid, const glm::ivec2& cell);
 
     /// The grid standing `cell`, or null.
-    CellGrid* findGrid(const osg::Vec2i& cell);
+    CellGrid* findGrid(const glm::ivec2& cell);
 
     /// The rasterizer's own triangles over a cell's vertices, shared by every grid.
     Terrain::BufferCache mBuffers;
@@ -184,7 +184,7 @@ private:
 
     /// The one grid a distant cell is filled into for a ray, and which cell it holds.
     CellGrid mFar;
-    std::optional<osg::Vec2i> mFarCell;
+    std::optional<glm::ivec2> mFarCell;
 
     /// The node under the terrain root that hands an intersection visitor to `meet`.
     osg::ref_ptr<osg::Node> mAnswer;
@@ -199,7 +199,7 @@ private:
 
     /// The cells this cast has asked for statics, so a cell beside two crossed ones is asked
     /// once.
-    std::vector<osg::Vec2i> mAsked;
+    std::vector<glm::ivec2> mAsked;
 
     /// The group the cell borders stand under, of the terrain's mask.
     osg::ref_ptr<osg::Group> mBorders;
@@ -209,7 +209,7 @@ private:
 
     /// The worldspace's land in cells and a cell's side, read once: the land's box walks every land
     /// record, which every focus ray paid for, 0.13 ms a frame on a large content list.
-    const osg::BoundingBoxd mLand;
+    const Common::Aabb<double> mLand;
     const double mCellSize;
 };
 } // namespace MWRender

@@ -16,7 +16,7 @@
 #include <utility>
 #include <vector>
 
-#include <osg/Vec2i>
+#include <glm/vec2.hpp>
 
 #include <apps/rtxtool/model/benchrun.hpp>
 #include <apps/rtxtool/model/benchspec.hpp>
@@ -26,12 +26,12 @@
 #include <apps/rtxtool/model/tour.hpp>
 #include <apps/rtxtool/model/viewfile.hpp>
 #include <apps/rtxtool/model/walk.hpp>
-#include <components/debug/debugging.hpp>
 #include <components/files/conversion.hpp>
-#include <components/misc/constants.hpp>
+#include <components/measures/constants.hpp>
 #include <components/rtx/frame/renderprofile.hpp>
-#include <components/rtx/options/upscale.hpp>
 #include <components/settings/values.hpp>
+#include <components/startup/logging.hpp>
+#include <components/upscaling/upscaling.hpp>
 #include <components/version/version.hpp>
 
 #include "harnessfolder.hpp"
@@ -240,7 +240,7 @@ HostedRun sessionFor(const Command& command, Framed framed, std::vector<Stop> st
         return stop.mActions.mHash || stop.mActions.mDigest;
     });
     // The frame at the window's size, so the frame is shown pixel for pixel.
-    request.mSetup.mWindowPixels = osg::Vec2i(
+    request.mSetup.mWindowPixels = glm::ivec2(
         static_cast<std::int32_t>(framed.mWindow.mWidth), static_cast<std::int32_t>(framed.mWindow.mHeight)
     );
     request.mStep = framed.mStep;
@@ -324,7 +324,7 @@ ShotPlan planShot(const Command& command, Framed framed) {
     // upscaled is the picture the hashes cannot judge; a doll and a tile are always denoised
     // (`Reconstruction::forPicture`).
     const Rtx::RenderProfile& profile = framed.mSetup.mRun.mProfile;
-    const PictureRule frameRule = profile.mReconstruction.mDenoise && !Rtx::upscales(profile.mUpscale)
+    const PictureRule frameRule = profile.mReconstruction.mDenoise && !Upscaling::upscales(profile.mUpscale)
         ? PictureRule::Denoised
         : PictureRule::Hashed;
 
@@ -380,7 +380,7 @@ HostedRun planBench(const Command& command, Framed framed) {
     std::vector<Stop> stops = stopsFrom(run.mViews, command.mLine, framed);
 
     const BenchSpec spec = specFrom(line);
-    const std::vector<Rtx::Weather>& turn = command.mLine.mSky.mTurn;
+    const std::vector<Sky::Weather>& turn = command.mLine.mSky.mTurn;
     // **Nothing written and nothing hashed unless asked**: a bench measures, and a frame read back waits on the
     // device. `--out` is where its hashes go, and its pictures where asked.
     const std::filesystem::path out = command.mLine.mOut.value_or(std::filesystem::path());
@@ -527,7 +527,7 @@ FilmRun planFilmRun(const Command& command, Framed framed) {
     FilmPacing pacing = command.mLine.mFilm.mPacing;
     framed.mStep = pacing.mStep;
     framed.mSetup.mSettled = true;
-    if (framed.mSetup.mRun.mProfile.mUpscaler == Rtx::UpscalerChoice::Off) {
+    if (framed.mSetup.mRun.mProfile.mUpscaler == Upscaling::UpscalerChoice::Off) {
         throw LineRefused("a film is made under an upscaler, at native: name --upscaler=fsr or dlss");
     }
     framed.mSetup.mRun.mProfile.mUpscale = sFilmUpscale;
@@ -617,8 +617,8 @@ HostedRun planTourRun(const Command& command, Framed framed, std::function<World
         if (!legs.isOk()) {
             throw LineRefused(legs.error());
         }
-        Debug::getRawStdout() << describePlan(plan, legs.value(), line.mFrameMs)
-                              << std::format("  the content's map read in {:.2f} s\n", read.count()) << std::flush;
+        Startup::getRawStdout() << describePlan(plan, legs.value(), line.mFrameMs)
+                                << std::format("  the content's map read in {:.2f} s\n", read.count()) << std::flush;
         if (line.mPlan) {
             return std::vector<Stop>{};
         }

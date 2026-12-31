@@ -2,7 +2,7 @@
 
 #include <vulkan/vulkan_core.h>
 
-namespace Rtx {
+namespace RtxVulkan {
 /// What the content arena's cap is made of, each in the driver's unit, bytes of the video heap.
 struct CapTerms {
     /// What the heap's budget allows this process, held to a run's limit and the system's bound.
@@ -46,4 +46,4 @@ constexpr VkDeviceSize contentCapOf(const CapTerms& terms) {
     const VkDeviceSize spoken = outside + owedOutsideOf(terms) + terms.mTransitBytes;
     return terms.mBudgetBytes > spoken ? terms.mBudgetBytes - spoken : 0;
 }
-} // namespace Rtx
+} // namespace RtxVulkan

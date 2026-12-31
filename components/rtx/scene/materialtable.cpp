@@ -11,8 +11,8 @@
 #include <utility>
 #include <vector>
 
+#include <components/common/hash/hashstate.hpp>
 #include <components/crashcatcher/crash.hpp>
-#include <components/misc/hashstate.hpp>
 #include <components/rtx/image/textureencoding.hpp>
 #include <components/rtx/shaders/scene.h>
 
@@ -32,8 +32,8 @@ float offsetOf(const osg::Image* const image, const float scale) {
 
 /// How much area a texture transform `uv * xy + zw` stretches the mesh's coordinates by, held to one at the
 /// least: a stretch of under one would read coarser.
-float stretchOf(const osg::Vec4f& transform) {
-    return std::max(std::abs(transform.x() * transform.y()), 1.0f);
+float stretchOf(const glm::vec4& transform) {
+    return std::max(std::abs(transform.x * transform.y), 1.0f);
 }
 
 /// Each map `material` reads off the mesh's coordinates, with the unit whose transform it is read through: the
@@ -98,7 +98,7 @@ void MaterialTable::forEachRead(const TextureTable& textures, const Material& ma
     }
 
     for (const MaterialLayer& layer : material.mLayers.in(getLayers())) {
-        const float scale = std::abs(layer.mDiffuseTransform.x() * layer.mDiffuseTransform.y());
+        const float scale = std::abs(layer.mDiffuseTransform.x * layer.mDiffuseTransform.y);
         for (const std::uint32_t at :
             { static_cast<std::uint32_t>(layer.mDiffuse), static_cast<std::uint32_t>(layer.mNormal) }) {
             if (at >= TextureTable::sCapacity) {
@@ -112,8 +112,8 @@ void MaterialTable::forEachRead(const TextureTable& textures, const Material& ma
             std::size_t ceiling = 0;
             if (image != nullptr && image->s() > 0 && image->t() > 0) {
                 const float across = std::max(
-                    { static_cast<float>(image->s()) * std::abs(layer.mDiffuseTransform.x()),
-                        static_cast<float>(image->t()) * std::abs(layer.mDiffuseTransform.y()),
+                    { static_cast<float>(image->s()) * std::abs(layer.mDiffuseTransform.x),
+                        static_cast<float>(image->t()) * std::abs(layer.mDiffuseTransform.y),
                         static_cast<float>(Shaders::GROUND_COMPOSITE_EXTENT) }
                 );
                 const float level
@@ -345,7 +345,7 @@ Run MaterialTable::addMask(std::span<const float> weights) {
     );
     mArrived.mWeights.insert(mArrived.mWeights.end(), weights.begin(), weights.end());
     if (mKeepsDigests) {
-        Misc::HashState digest;
+        HashState digest;
         digest.add(weights);
         mMaskDigests.insert_or_assign(run.mOffset, digest.getWords());
     }
@@ -359,7 +359,7 @@ void MaterialTable::keepDigests() {
     mKeepsDigests = true;
 }
 
-const Misc::DigestWords& MaterialTable::getMaskDigest(const Run run) const {
+const DigestWords& MaterialTable::getMaskDigest(const Run run) const {
     assert(mKeepsDigests && "a digest asked of a table that keeps none");
     const auto found = mMaskDigests.find(run.mOffset);
     assert(found != mMaskDigests.end() && "the digest of a mask that does not stand");

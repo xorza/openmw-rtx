@@ -4,6 +4,7 @@
 
 #include <gtest/gtest.h>
 
+#include <glm/vec3.hpp>
 #include <osg/Geometry>
 #include <osg/Matrix>
 #include <osg/MatrixTransform>
@@ -40,7 +41,7 @@ osg::ref_ptr<osg::Node> makeAtmosphere(float high, float low) {
 /// The share at `degrees` of elevation.
 float shareAt(const Shaders::SkyRamp& ramp, float degrees) {
     const float elevation = degrees * std::numbers::pi_v<float> / 180.0f;
-    return Shaders::skyShare(ramp, osg::Vec3f(std::cos(elevation), 0.0f, std::sin(elevation)));
+    return Shaders::skyShare(ramp, glm::vec3(std::cos(elevation), 0.0f, std::sin(elevation)));
 }
 
 /// **Morrowind's atmosphere fades the fog colour to the sky colour between 3.6° and 28.6°.** The lower
@@ -69,7 +70,7 @@ TEST(RtxAtmosphereTest, theFadeIsTheMeshesAndSoIsWhatItIsWorth) {
         const double up = (band + 0.5) / bands;
         const auto elevation = static_cast<float>(std::asin(up));
         summed += 2.0 * up
-            * double{ Shaders::skyShare(read.mRamp, osg::Vec3f(std::cos(elevation), 0.0f, std::sin(elevation))) };
+            * double{ Shaders::skyShare(read.mRamp, glm::vec3(std::cos(elevation), 0.0f, std::sin(elevation))) };
     }
     EXPECT_NEAR(read.mZenithShare, 0.9076f, 1e-4f);
     EXPECT_NEAR(read.mZenithShare, summed / bands, 1e-5);

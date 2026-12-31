@@ -8,6 +8,7 @@
 #include <osg/Drawable>
 #include <osg/NodeVisitor>
 #include <osg/StateSet>
+#include <osg/Vec3f>
 #include <osg/ref_ptr>
 
 #include <apps/components_tests/nif/node.hpp>
@@ -257,8 +258,8 @@ TEST_F(RtxNifSurfaceTest, aScrollingSurfaceDescribesTheTransformItAnimates) {
 
     Rtx::SurfaceDescription described;
     Rtx::describeStateSet(*state, described);
-    EXPECT_EQ(described.mUnitTransforms[0].mScale, osg::Vec2f(2.0f, 4.0f));
-    EXPECT_EQ(described.mUnitTransforms[0].mOffset, osg::Vec2f(-0.25f, 0.5f));
+    EXPECT_EQ(described.mUnitTransforms[0].mScale, glm::vec2(2.0f, 4.0f));
+    EXPECT_EQ(described.mUnitTransforms[0].mOffset, glm::vec2(-0.25f, 0.5f));
     EXPECT_EQ(described.mUnitTransforms[1], Rtx::UnitTransform{}) << "a unit the controller does not drive";
 }
 

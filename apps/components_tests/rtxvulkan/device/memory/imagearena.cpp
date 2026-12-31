@@ -6,7 +6,7 @@
 
 #include <components/rtxvulkan/device/memory/imagearena.hpp>
 
-namespace Rtx {
+namespace RtxVulkan {
 namespace {
 template <std::size_t Count>
 std::array<VkDeviceSize, Count> layOut(const std::array<ArenaNeed, Count>& needs, VkDeviceSize& covered) {
@@ -73,4 +73,4 @@ TEST(RtxImageArenaTest, spansMeetWhereTheyShareAStep) {
     EXPECT_FALSE(denoise.meets(ArenaSpan{ .mFirst = 0, .mLast = 0 }));
 }
 } // namespace
-} // namespace Rtx
+} // namespace RtxVulkan

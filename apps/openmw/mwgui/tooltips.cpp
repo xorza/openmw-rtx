@@ -38,7 +38,7 @@
 #include <components/esm3/loadrace.hpp>
 #include <components/esm3/loadspel.hpp>
 #include <components/l10n/manager.hpp>
-#include <components/misc/resourcehelpers.hpp>
+#include <components/resource/resourcehelpers.hpp>
 #include <components/resource/resourcesystem.hpp>
 #include <components/settings/values.hpp>
 #include <components/vfs/pathutil.hpp>
@@ -434,7 +434,7 @@ MyGUI::IntSize ToolTips::createToolTip(const MWGui::ToolTipInfo& info, bool isOw
     const std::int32_t maximumWidth
         = MyGUI::RenderManager::getInstance().getViewSize().width - imageCaptionHPadding * 2;
 
-    const VFS::Path::Normalized realImage = Misc::ResourceHelpers::correctIconPath(
+    const VFS::Path::Normalized realImage = Resource::correctIconPath(
         VFS::Path::toNormalized(image), *MWBase::Environment::get().getResourceSystem()->getVFS()
     );
 
@@ -870,7 +870,7 @@ void ToolTips::createBirthsignToolTip(MyGUI::Widget* widget, const ESM::RefId& b
     widget->setUserString("ToolTipType", "Layout");
     widget->setUserString("ToolTipLayout", "BirthSignToolTip");
     widget->setUserString(
-        "ImageTexture_BirthSignImage", Misc::ResourceHelpers::correctTexturePath(sign->mTexture.getNormalized(), *vfs)
+        "ImageTexture_BirthSignImage", Resource::correctTexturePath(sign->mTexture.getNormalized(), *vfs)
     );
     widget->setUserString("Caption_BirthSignName", sign->mName);
     widget->setUserString("Caption_BirthSignDescription", sign->mDescription);
@@ -941,7 +941,7 @@ void ToolTips::createMagicEffectToolTip(MyGUI::Widget* widget, ESM::RefId effect
     const auto& store = MWBase::Environment::get().getESMStore();
     const ESM::MagicEffect* effect = store->get<ESM::MagicEffect>().find(effectId);
 
-    const VFS::Path::Normalized iconPath = Misc::ResourceHelpers::correctBigIconPath(
+    const VFS::Path::Normalized iconPath = Resource::correctBigIconPath(
         effect->mIcon.getNormalized(), *MWBase::Environment::get().getResourceSystem()->getVFS()
     );
 

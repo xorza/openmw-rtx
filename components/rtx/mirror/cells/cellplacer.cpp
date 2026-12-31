@@ -18,13 +18,12 @@
 #include <string_view>
 #include <vector>
 
-#include <osg/Matrixd>
-#include <osg/Matrixf>
+#include <glm/mat4x4.hpp>
 
-#include <components/misc/result.hpp>
-#include <components/rtx/common/finite.hpp>
-#include <components/rtx/containers/rowspan.hpp>
-#include <components/rtx/containers/runs.hpp>
+#include <components/common/containers/rowspan.hpp>
+#include <components/common/containers/runs.hpp>
+#include <components/common/language/result.hpp>
+#include <components/common/math/math.hpp>
 #include <components/rtx/mirror/cells/read/cellgrid.hpp>
 #include <components/rtx/mirror/cells/read/preparedcell.hpp>
 #include <components/rtx/mirror/cells/read/preparedgrass.hpp>
@@ -101,14 +100,14 @@ void CellPlacer::moveReference(const ESM::RefNum refnum, const ReferencePlace& p
     // **A place that is not finite stands the reference nowhere**, as both readers refuse a content's
     // (`finiteTransformOf`, `SceneExtractor`): a NaN in the top level is a structure the trace walks to no answer,
     // and a lamp there is one no light is made of.
-    osg::Matrixf transform = transformOf(place);
-    const bool finite = isFinite(transform);
+    glm::mat4 transform = transformOf(place);
+    const bool finite = Common::isFinite(transform);
     if (!finite) {
         mScene.refusals().refuse(
             Refused::Model, RefNumName(refnum).get(),
             "the game moved it to a position, a rotation or a scale that is not a number"
         );
-        transform = osg::Matrixf();
+        transform = glm::mat4(1.0f);
     }
     const bool away = stands == ReferenceStands::Away || !finite;
     const ReferenceWord::MovedEntry entry = mWord.move(refnum, transform, away);
@@ -254,7 +253,7 @@ void CellPlacer::collectStanding(std::vector<ESM::RefNum>& into) const {
     }
 }
 
-void CellPlacer::collectGateVerdicts(const osg::Vec4i& activeGrid, std::vector<GateVerdict>& into) const {
+void CellPlacer::collectGateVerdicts(const glm::ivec4& activeGrid, std::vector<GateVerdict>& into) const {
     for (const HeldCell& cell : mCells) {
         if (inActiveGrid(cell.mCell, activeGrid)) {
             collectGateVerdicts(cell, into);
@@ -340,22 +339,22 @@ void CellPlacer::forEachPartOf(
 WorldTransform CellPlacer::standingOf(
     const PreparedModel& model,
     const PreparedPart& part,
-    const osg::Matrixf& reference
+    const glm::mat4& reference
 ) const {
     // In doubles, as the frame's walk composes a node's place: a part's offset in its model is not rounded
     // against where a far land stands its reference.
     if (!part.mTurns.has_value()) {
-        return WorldTransform(osg::Matrixd(part.mLocal) * osg::Matrixd(reference));
+        return WorldTransform(glm::dmat4(reference) * glm::dmat4(part.mLocal));
     }
 
     // Outermost first, each billboard turned in the frame the ones above it left, as the frame's walk turns a
     // path's.
-    osg::Matrixd standing(reference);
+    glm::dmat4 standing(reference);
     for (const PreparedTurn& turn : model.turnsOf(*part.mTurns)) {
-        standing = osg::Matrixd(turn.mAbove) * standing;
-        standing = facingEye(*turn.mBillboard, standing, mEye) * standing;
+        standing = standing * glm::dmat4(turn.mAbove);
+        standing = standing * facingEye(*turn.mBillboard, standing, mEye);
     }
-    return WorldTransform(osg::Matrixd(part.mTurns->mBelow) * standing);
+    return WorldTransform(standing * glm::dmat4(part.mTurns->mBelow));
 }
 
 template <class Row>
@@ -369,13 +368,13 @@ void CellPlacer::turn(const std::span<Row> placements, const std::span<const Tur
     }
 }
 
-void CellPlacer::retierGround(const osg::Vec2i& cell, const HoldTier tier) {
+void CellPlacer::retierGround(const glm::ivec2& cell, const HoldTier tier) {
     HeldCell* const held = mCells.find(cell);
     assert(held != nullptr && "a ground retiered whose cell is not held");
     mGrounds.retier(held->mGround, tier);
 }
 
-HoldTier CellPlacer::getGroundTier(const osg::Vec2i& cell) const {
+HoldTier CellPlacer::getGroundTier(const glm::ivec2& cell) const {
     const HeldCell* const held = mCells.find(cell);
     return held == nullptr || !held->mGround.mStands ? HoldTier::Unheld : held->mGround.mMeshHold.getTier();
 }
@@ -501,16 +500,11 @@ void CellPlacer::adoptPlacements(const PreparedCell& cell, HeldCell& held, CellH
     }
 }
 
-bool CellPlacer::standAt(
-    HeldCell& cell,
-    const ESM::RefNum refnum,
-    const osg::Matrixf* const transform,
-    const bool away
-) {
+bool CellPlacer::standAt(HeldCell& cell, const ESM::RefNum refnum, const glm::mat4* const transform, const bool away) {
     const std::span<const std::uint32_t> found = referencesOf(cell, refnum);
     for (const std::uint32_t at : found) {
         HeldReference& reference = cell.mReferences[at];
-        const osg::Matrixf& place = transform != nullptr ? *transform : reference.mContent;
+        const glm::mat4& place = transform != nullptr ? *transform : reference.mContent;
         reference.mState.mAway = away;
         if (reference.mLight.has_value()) {
             HeldLight& lamp = cell.mLights[*reference.mLight];
@@ -612,7 +606,7 @@ void CellPlacer::dropSlots(HeldGrass& grass) {
     grass.mShown = false;
 }
 
-bool CellPlacer::showsGrass(const osg::Vec2i& cell, const WorldAround& around) {
+bool CellPlacer::showsGrass(const glm::ivec2& cell, const WorldAround& around) {
     return around.mExterior && around.mGroundcoverReach > 0.0f
         && around.mWorld.mGrid.withinReach(cell, around.mEye, around.mGroundcoverReach);
 }
@@ -628,7 +622,7 @@ void CellPlacer::dropSlots(HeldCell& cell) {
     }
 }
 
-RingStanding CellPlacer::countStanding(const osg::Vec2i& eye) const {
+RingStanding CellPlacer::countStanding(const glm::ivec2& eye) const {
     // Each mesh at the nearest cell holding it, and standing where any placement of it stands anywhere.
     constexpr std::uint8_t sNowhere = std::numeric_limits<std::uint8_t>::max();
     static_assert(sRingDistances < sNowhere, "a distance told from a mesh no cell holds");
@@ -638,7 +632,7 @@ RingStanding CellPlacer::countStanding(const osg::Vec2i& eye) const {
 
     RingStanding counted;
     for (const HeldCell& cell : mCells) {
-        const std::int32_t away = std::max(std::abs(cell.mCell.x() - eye.x()), std::abs(cell.mCell.y() - eye.y()));
+        const std::int32_t away = std::max(std::abs(cell.mCell.x - eye.x), std::abs(cell.mCell.y - eye.y));
         const auto distance = static_cast<std::uint8_t>(std::min(static_cast<std::size_t>(away), sRingDistances - 1));
         RingDistance& at = counted.mByDistance[distance];
         for (const Placement& placement : cell.mPlacements) {
@@ -652,7 +646,7 @@ RingStanding CellPlacer::countStanding(const osg::Vec2i& eye) const {
         }
     }
 
-    for (const MeshIndex mesh : everyRow<MeshIndex>(meshes.size())) {
+    for (const MeshIndex mesh : Common::everyRow<MeshIndex>(meshes.size())) {
         if (nearest[mesh.at()] == sNowhere) {
             continue;
         }
@@ -735,7 +729,7 @@ bool CellPlacer::standsAsHeld(const HeldCell& cell, const WorldAround& around) c
     return true;
 }
 
-bool CellPlacer::standsGround(const osg::Vec2i& cell) const {
+bool CellPlacer::standsGround(const glm::ivec2& cell) const {
     const HeldCell* const found = mCells.find(cell);
     return found != nullptr && found->mGround.mStood.isStanding();
 }
@@ -751,7 +745,7 @@ bool CellPlacer::standsNoMore() const {
 
 std::uint32_t CellPlacer::place(
     const WorldAround& around,
-    const std::span<const osg::Vec3f> predicted,
+    const std::span<const glm::vec3> predicted,
     const std::optional<ViewBasis>& eye
 ) {
     const bool sightMoved = around.mSight != mSight;

@@ -6,6 +6,8 @@
 
 #include <sys/prctl.h>
 
+#include <components/common/bytes/align.hpp>
+
 namespace TestingOpenMW::TestPlatform {
 void* allocateAligned(const std::size_t size, const std::size_t alignment) noexcept {
     // `aligned_alloc` is specified only for a size that is a multiple of the alignment, so the
@@ -14,7 +16,7 @@ void* allocateAligned(const std::size_t size, const std::size_t alignment) noexc
     if (asked > std::numeric_limits<std::size_t>::max() - (alignment - 1)) {
         return nullptr;
     }
-    return std::aligned_alloc(alignment, (asked + alignment - 1) / alignment * alignment);
+    return std::aligned_alloc(alignment, Common::alignUp(asked, alignment));
 }
 
 void freeAligned(void* memory) noexcept {

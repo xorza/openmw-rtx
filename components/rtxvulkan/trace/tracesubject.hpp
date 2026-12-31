@@ -3,7 +3,7 @@
 #include <components/rtx/frame/reconstruction.hpp>
 #include <components/rtx/shaders/visibility.h>
 
-namespace Rtx {
+namespace RtxVulkan {
 class Buffer;
 class DeviceScene;
 class TraceMedia;
@@ -64,10 +64,10 @@ struct TraceSubject {
 struct SubjectParts {
     const DeviceScene& mScene;
     const TraceMedia& mMedia;
-    const Shaders::VisibilityConstants& mCamera;
+    const Rtx::Shaders::VisibilityConstants& mCamera;
 
     /// Whether the frame marches a relief (`SamplingSwitches::mRelief`).
-    const SamplingSwitches& mSampling;
+    const Rtx::SamplingSwitches& mSampling;
 
     /// The census the launches sum into.
     const Buffer& mCounts;
@@ -79,4 +79,4 @@ struct SubjectParts {
 /// What a trace of `parts` reads and what its launches bind beside it, but for the chain's own images, which
 /// `TraceChain::record` names. One description for a frame and for a picture inside the interface.
 TraceSubject subjectOf(const SubjectParts& parts);
-} // namespace Rtx
+} // namespace RtxVulkan

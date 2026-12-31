@@ -7,8 +7,7 @@
 #include <span>
 #include <vector>
 
-#include <osg/Vec2d>
-#include <osg/Vec2i>
+#include <glm/vec2.hpp>
 #include <vulkan/vulkan_core.h>
 
 #include <components/rtx/scene/ripple.hpp>
@@ -21,7 +20,7 @@
 #include <components/rtxvulkan/shaders/shared/ripple.h>
 #include <components/rtxvulkan/texture/mipchainpass.hpp>
 
-namespace Rtx {
+namespace RtxVulkan {
 class Device;
 class GpuTimer;
 class Uploads;
@@ -46,10 +45,10 @@ public:
         FrameSlot mSlot;
 
         /// What pressed the water since the frame before, in the order the game gave them.
-        std::span<const RippleImpulse> mImpulses = {};
+        std::span<const Rtx::RippleImpulse> mImpulses = {};
 
         /// Where the eye stands in the world, which the window follows, and the water's clock.
-        osg::Vec2d mEye;
+        glm::dvec2 mEye;
         double mWaterSeconds = 0.0;
 
         /// Where the step's zone goes, or nothing where nobody is counting. Opened only on a frame that
@@ -90,17 +89,17 @@ public:
     const Image& getCurvature() const { return mCurvature; }
 
     /// Where the field's window begins in the world, and how wide it is, in units.
-    osg::Vec2d getOrigin() const { return originOf(mWindow); }
+    glm::dvec2 getOrigin() const { return originOf(mWindow); }
 
     static float getExtent() { return Shaders::RIPPLE_TEXEL * static_cast<float>(Shaders::RIPPLE_GRID); }
 
 private:
     /// Which texel the window would begin at for an eye at `eye`: the eye's own texel less
     /// half the grid, so the eye stands in the middle.
-    static osg::Vec2i windowOf(const osg::Vec2d& eye);
+    static glm::ivec2 windowOf(const glm::dvec2& eye);
 
     /// Where `window` begins in the world: whole texels, which a double holds exactly.
-    static osg::Vec2d originOf(const osg::Vec2i& window);
+    static glm::dvec2 originOf(const glm::ivec2& window);
 
     const Device& mDevice;
 
@@ -129,7 +128,7 @@ private:
     struct Candidate {
         float mDistance{};
         std::uint32_t mOrder{};
-        RippleImpulse mImpulse;
+        Rtx::RippleImpulse mImpulse;
         float mPress{};
     };
 
@@ -150,10 +149,10 @@ private:
     bool mStill = false;
 
     /// Where the window begins, in texels of the world's lattice.
-    osg::Vec2i mWindow;
+    glm::ivec2 mWindow;
 
     /// The water's clock at the last frame it moved on, whose whole sixtieths are stepped or dropped.
     double mSeenSeconds = 0.0;
     bool mReset = true;
 };
-} // namespace Rtx
+} // namespace RtxVulkan

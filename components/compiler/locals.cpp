@@ -6,7 +6,7 @@
 #include <ostream>
 #include <stdexcept>
 
-#include <components/misc/strings/lower.hpp>
+#include <components/common/text/lower.hpp>
 
 namespace Compiler {
 const std::vector<std::string>& Locals::get(char type) const {
@@ -96,7 +96,7 @@ void Locals::write(std::ostream& localFile) const {
 }
 
 void Locals::declare(char type, std::string_view name) {
-    get(type).push_back(Misc::StringUtils::lowerCase(name));
+    get(type).push_back(Common::lowerCase(name));
 }
 
 void Locals::clear() {

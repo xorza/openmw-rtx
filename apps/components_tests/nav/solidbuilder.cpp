@@ -7,7 +7,7 @@
 
 #include <gtest/gtest.h>
 
-#include <osg/Vec3f>
+#include <glm/vec3.hpp>
 
 #include <components/nav/polygons/rasterize.hpp>
 #include <components/nav/polygons/solidbuilder.hpp>
@@ -25,8 +25,8 @@ SolidBuilder makeBuilder(const std::int32_t across, const std::int32_t rows, con
     return SolidBuilder(
         { .mAcross = across,
             .mRows = rows,
-            .mLeast = osg::Vec3f(),
-            .mMost = osg::Vec3f(static_cast<float>(across), static_cast<float>(up), static_cast<float>(rows)),
+            .mLeast = glm::vec3(),
+            .mMost = glm::vec3(static_cast<float>(across), static_cast<float>(up), static_cast<float>(rows)),
             .mCellSide = 1.0f,
             .mCellHeight = 1.0f }
     );
@@ -69,7 +69,7 @@ TEST(NavSolidBuilderTest, aFaceAtTheTopOfTheFieldIsFilled) {
     SolidBuilder builder = makeBuilder(4, 4, most);
     for (const std::int32_t height : { 50, most - 1 }) {
         const float at = static_cast<float>(height) + 0.5f;
-        const std::array corners{ osg::Vec3f(0, at, 0), osg::Vec3f(0, at, 8), osg::Vec3f(8, at, 0) };
+        const std::array corners{ glm::vec3(0, at, 0), glm::vec3(0, at, 8), glm::vec3(8, at, 0) };
         const std::array<std::int32_t, 3> indices{ 0, 1, 2 };
         const std::array areas{ sGround };
         rasterize({ .mCorners = corners, .mIndices = indices, .mAreas = areas }, sClimb, builder);

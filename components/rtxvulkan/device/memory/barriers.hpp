@@ -10,7 +10,7 @@
 
 #include "imageuse.hpp"
 
-namespace Rtx {
+namespace RtxVulkan {
 /// A run of dependencies emitted as one `vkCmdPipelineBarrier2`: the G-buffer's channels
 /// change state together twice a frame, and a pass that clears a buffer and takes an
 /// image has one barrier to record and not two. No allocation, because this is a frame path; a
@@ -88,4 +88,4 @@ inline void handOver(VkCommandBuffer commands, const BufferUse& from, const Buff
     barriers.add(memoryBarrier(from, to));
     barriers.flush();
 }
-} // namespace Rtx
+} // namespace RtxVulkan

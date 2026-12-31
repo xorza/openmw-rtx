@@ -6,19 +6,20 @@
 
 #include <gtest/gtest.h>
 
-#include <osg/BoundingBox>
+#include <glm/mat4x4.hpp>
+#include <glm/vec3.hpp>
+#include <glm/vec4.hpp>
 #include <osg/Callback>
 #include <osg/CopyOp>
 #include <osg/Group>
 #include <osg/Matrix>
 #include <osg/Matrixf>
 #include <osg/NodeVisitor>
-#include <osg/Vec3f>
-#include <osg/Vec4f>
 #include <osg/ref_ptr>
 
 #include <apps/components_tests/rtx/support/graph.hpp>
-#include <components/rtx/common/index.hpp>
+#include <components/common/math/aabb.hpp>
+#include <components/rtx/base/index.hpp>
 #include <components/rtx/mirror/reading/extractionstats.hpp>
 #include <components/rtx/mirror/reading/meshreader.hpp>
 #include <components/rtx/scene/deformertable.hpp>
@@ -38,7 +39,7 @@ namespace {
 /// The third row of the one bone of the quad's rig, as the scene holds it: the identity's
 /// last row with the bone's height in its last column. `RiggedQuad` binds with the identity
 /// and no skin transform, so a translated bone is exactly what the walk has to hand over.
-osg::Vec4f boneRow(const Rtx::SceneDesc& scene, Rtx::MeshIndex mesh) {
+glm::vec4 boneRow(const Rtx::SceneDesc& scene, Rtx::MeshIndex mesh) {
     return Rtx::boneAt(scene.getMeshPose(mesh), 0).mRows[2];
 }
 
@@ -79,7 +80,7 @@ TEST_F(RtxSceneExtractorTest, aSkinnedBodyIsMirroredAsItsBindPoseAndItsBoneRows)
     // The mesh holds the bind pose, and the rig beside it is the quad's four one-bone runs.
     ASSERT_EQ(mScene.meshes().getRows().size(), 1u);
     EXPECT_EQ(mScene.deformers().kindOf(mScene.meshes().getRows()[MeshIndex(0)]), Rtx::Deform::Rig);
-    EXPECT_EQ(mScene.meshes().getArrival(MeshIndex(0)).mPositions[2], osg::Vec3f(1.0f, 1.0f, 0.0f))
+    EXPECT_EQ(mScene.meshes().getArrival(MeshIndex(0)).mPositions[2], glm::vec3(1.0f, 1.0f, 0.0f))
         << "the bind pose, never a vertex posed";
     ASSERT_EQ(mScene.deformers().getRows().size(), 1u);
     EXPECT_EQ(std::get<Rtx::Rig>(mScene.deformers().getRows()[DeformerIndex(0)].mBy).mBones, 1u);
@@ -94,17 +95,17 @@ TEST_F(RtxSceneExtractorTest, aSkinnedBodyIsMirroredAsItsBindPoseAndItsBoneRows)
     // bone itself, whose translation lands in the last column of the last row.
     ASSERT_EQ(mScene.meshes().getDeformed().size(), 1u);
     EXPECT_EQ(mScene.meshes().getDeformed()[0], Rtx::MeshIndex(0));
-    EXPECT_EQ(Rtx::boneAt(mScene.getMeshPose(MeshIndex(0)), 0).mRows[0], osg::Vec4f(1.0f, 0.0f, 0.0f, 0.0f));
-    EXPECT_EQ(Rtx::boneAt(mScene.getMeshPose(MeshIndex(0)), 0).mRows[1], osg::Vec4f(0.0f, 1.0f, 0.0f, 0.0f));
-    EXPECT_EQ(boneRow(mScene, Rtx::MeshIndex(0)), osg::Vec4f(0.0f, 0.0f, 1.0f, 5.0f))
+    EXPECT_EQ(Rtx::boneAt(mScene.getMeshPose(MeshIndex(0)), 0).mRows[0], glm::vec4(1.0f, 0.0f, 0.0f, 0.0f));
+    EXPECT_EQ(Rtx::boneAt(mScene.getMeshPose(MeshIndex(0)), 0).mRows[1], glm::vec4(0.0f, 1.0f, 0.0f, 0.0f));
+    EXPECT_EQ(boneRow(mScene, Rtx::MeshIndex(0)), glm::vec4(0.0f, 0.0f, 1.0f, 5.0f))
         << "the bind pose moved by the bone";
 
     // The reach is the drawable's own bound, which `updateBounds` made from the bone's
     // sphere — a sphere, and so a box wider than the quad, but one that stands at five.
-    const osg::BoundingBoxf& reach = mScene.meshes().getRows()[MeshIndex(0)].mBounds;
-    EXPECT_TRUE(reach.valid());
-    EXPECT_LE(reach.zMin(), 5.0f);
-    EXPECT_GE(reach.zMax(), 5.0f);
+    const Common::Aabb<float>& reach = mScene.meshes().getRows()[MeshIndex(0)].mBounds;
+    EXPECT_FALSE(reach.isEmpty());
+    EXPECT_LE(reach.mMin.z, 5.0f);
+    EXPECT_GE(reach.mMax.z, 5.0f);
 }
 
 /// A bone that moves between frames moves the rows, and it is the same body.
@@ -116,7 +117,7 @@ TEST_F(RtxSceneExtractorTest, aBoneThatMovesMovesTheRowsWithoutAddingAMesh) {
     rigged.update(1);
 
     walk(*rigged.mSkeleton);
-    EXPECT_EQ(boneRow(mScene, Rtx::MeshIndex(0)), osg::Vec4f(0.0f, 0.0f, 1.0f, 0.0f));
+    EXPECT_EQ(boneRow(mScene, Rtx::MeshIndex(0)), glm::vec4(0.0f, 0.0f, 1.0f, 0.0f));
 
     rigged.mBone->setMatrix(osg::Matrix::translate(0.0, 0.0, 7.0));
     rigged.update(2);
@@ -129,7 +130,7 @@ TEST_F(RtxSceneExtractorTest, aBoneThatMovesMovesTheRowsWithoutAddingAMesh) {
     EXPECT_EQ(again.mDeformed, 1u);
     EXPECT_EQ(mScene.meshes().getRows().size(), 1u) << "a second pose is the same mesh";
     EXPECT_EQ(mScene.deformers().getRows().size(), 1u) << "and the same rig";
-    EXPECT_EQ(boneRow(mScene, Rtx::MeshIndex(0)), osg::Vec4f(0.0f, 0.0f, 1.0f, 7.0f));
+    EXPECT_EQ(boneRow(mScene, Rtx::MeshIndex(0)), glm::vec4(0.0f, 0.0f, 1.0f, 7.0f));
     ASSERT_EQ(mScene.meshes().getDeformed().size(), 1u);
     EXPECT_EQ(mScene.meshes().getDeformed()[0], Rtx::MeshIndex(0));
 
@@ -146,9 +147,9 @@ TEST_F(RtxSceneExtractorTest, aBoneThatMovesMovesTheRowsWithoutAddingAMesh) {
     EXPECT_EQ(spent, 0u) << spent << " allocations to pose a body the walk already held";
     EXPECT_EQ(still.mDeformed, 1u) << "posed, which is what the count says";
     EXPECT_TRUE(mScene.meshes().getDeformed().empty()) << "and unchanged, which is what the list says";
-    EXPECT_EQ(mScene.meshes().getArrival(MeshIndex(0)).mPositions[2], osg::Vec3f(1.0f, 1.0f, 0.0f))
+    EXPECT_EQ(mScene.meshes().getArrival(MeshIndex(0)).mPositions[2], glm::vec3(1.0f, 1.0f, 0.0f))
         << "and it is the same bind pose";
-    EXPECT_EQ(boneRow(mScene, Rtx::MeshIndex(0)), osg::Vec4f(0.0f, 0.0f, 1.0f, 7.0f)) << "held where the bone left it";
+    EXPECT_EQ(boneRow(mScene, Rtx::MeshIndex(0)), glm::vec4(0.0f, 0.0f, 1.0f, 7.0f)) << "held where the bone left it";
 
     // **And no traversal number gates it.** A walk on the same frame after the bone moved again reads the
     // matrices the update left, whatever number it runs at; a pose read off a cull traversal's copy would be
@@ -158,7 +159,7 @@ TEST_F(RtxSceneExtractorTest, aBoneThatMovesMovesTheRowsWithoutAddingAMesh) {
 
     mScene.clearPlacement();
     walk(*rigged.mSkeleton, 0, 2);
-    EXPECT_EQ(boneRow(mScene, Rtx::MeshIndex(0)), osg::Vec4f(0.0f, 0.0f, 1.0f, 99.0f));
+    EXPECT_EQ(boneRow(mScene, Rtx::MeshIndex(0)), glm::vec4(0.0f, 0.0f, 1.0f, 99.0f));
 
     // **A bone that is not a finite number keeps the last pose**, refused once under the drawable's name:
     // carried, it would be a non-finite store in the skin and a refit that changes which triangles are active.
@@ -168,7 +169,7 @@ TEST_F(RtxSceneExtractorTest, aBoneThatMovesMovesTheRowsWithoutAddingAMesh) {
     for (std::size_t frame = 3; frame < 5; ++frame) {
         mScene.clearPlacement();
         walk(*rigged.mSkeleton, 0, frame);
-        EXPECT_EQ(boneRow(mScene, Rtx::MeshIndex(0)), osg::Vec4f(0.0f, 0.0f, 1.0f, 99.0f)) << "held at the last pose";
+        EXPECT_EQ(boneRow(mScene, Rtx::MeshIndex(0)), glm::vec4(0.0f, 0.0f, 1.0f, 99.0f)) << "held at the last pose";
         EXPECT_TRUE(mScene.meshes().getDeformed().empty()) << "a held pose named a structure to refit";
         EXPECT_EQ(mScene.refusals().count(Rtx::Refused::Mesh), refused + 1) << "once, however often";
     }
@@ -181,11 +182,11 @@ TEST_F(RtxSceneExtractorTest, aBoneThatMovesMovesTheRowsWithoutAddingAMesh) {
     mScene.clearPlacement();
     walk(*unposed.mSkeleton, 0, 5);
     ASSERT_EQ(mScene.meshes().getRows().size(), 2u);
-    for (const osg::Vec4f& row : Rtx::boneAt(mScene.getMeshPose(MeshIndex(1)), 0).mRows) {
-        EXPECT_EQ(row, osg::Vec4f());
+    for (const glm::vec4& row : Rtx::boneAt(mScene.getMeshPose(MeshIndex(1)), 0).mRows) {
+        EXPECT_EQ(row, glm::vec4());
     }
     EXPECT_TRUE(mScene.meshes().getRows()[MeshIndex(1)].mDeformed.value().mPosed);
-    EXPECT_EQ(mScene.meshes().getRows()[MeshIndex(1)].mBounds, osg::BoundingBoxf(osg::Vec3f(), osg::Vec3f()));
+    EXPECT_EQ(mScene.meshes().getRows()[MeshIndex(1)].mBounds, Common::Aabb<float>(glm::vec3(), glm::vec3()));
     EXPECT_EQ(mScene.meshes().getDeformed().size(), 1u) << "a first pose reaches the device whatever it is";
 }
 
@@ -212,7 +213,7 @@ TEST_F(RtxSceneExtractorTest, aDeformingDrawableThatChangedShapeIsMirroredAgainR
     ASSERT_EQ(mScene.deformers().getRows().size(), 1u);
 
     // The quad standing next to the rig, whose vertices the overrun would land in.
-    const std::vector<osg::Vec3f> before(
+    const std::vector<glm::vec3> before(
         mScene.meshes().getArrival(MeshIndex(1)).mPositions.begin(),
         mScene.meshes().getArrival(MeshIndex(1)).mPositions.end()
     );
@@ -221,12 +222,12 @@ TEST_F(RtxSceneExtractorTest, aDeformingDrawableThatChangedShapeIsMirroredAgainR
     osg::ref_ptr<osg::Geometry> longer = new osg::Geometry;
     longer->setVertexArray(makePositions(
         {
-            osg::Vec3f(0.0f, 0.0f, 0.0f),
-            osg::Vec3f(2.0f, 0.0f, 0.0f),
-            osg::Vec3f(2.0f, 2.0f, 0.0f),
-            osg::Vec3f(0.0f, 2.0f, 0.0f),
-            osg::Vec3f(3.0f, 0.0f, 0.0f),
-            osg::Vec3f(3.0f, 3.0f, 0.0f),
+            glm::vec3(0.0f, 0.0f, 0.0f),
+            glm::vec3(2.0f, 0.0f, 0.0f),
+            glm::vec3(2.0f, 2.0f, 0.0f),
+            glm::vec3(0.0f, 2.0f, 0.0f),
+            glm::vec3(3.0f, 0.0f, 0.0f),
+            glm::vec3(3.0f, 3.0f, 0.0f),
         }
     ));
     longer->addPrimitiveSet(makeTriangles({ 0, 1, 2, 0, 2, 3, 1, 4, 5 }));
@@ -246,7 +247,7 @@ TEST_F(RtxSceneExtractorTest, aDeformingDrawableThatChangedShapeIsMirroredAgainR
     EXPECT_EQ(vertexCountOf(mScene.deformers().getRows()[DeformerIndex(1)]), 6u);
     EXPECT_EQ(mScene.meshes().getRows()[MeshIndex(2)].mDeformed.value().mDeformer, Rtx::DeformerIndex(1));
 
-    const std::vector<osg::Vec3f> after(
+    const std::vector<glm::vec3> after(
         mScene.meshes().getArrival(MeshIndex(1)).mPositions.begin(),
         mScene.meshes().getArrival(MeshIndex(1)).mPositions.end()
     );
@@ -272,7 +273,7 @@ TEST_F(RtxSceneExtractorTest, aSemiActiveSkeletonGoesOnAnimatingUnderAWalkThatRe
         mScene.clearPlacement();
         walk(*rigged.mSkeleton, 0, frame - 1);
 
-        EXPECT_EQ(boneRow(mScene, Rtx::MeshIndex(0)), osg::Vec4f(0.0f, 0.0f, 1.0f, static_cast<float>(frame)))
+        EXPECT_EQ(boneRow(mScene, Rtx::MeshIndex(0)), glm::vec4(0.0f, 0.0f, 1.0f, static_cast<float>(frame)))
             << "the bone moved to " << frame << " and the mirrored pose did not follow";
     }
 }
@@ -299,7 +300,7 @@ TEST_F(RtxSceneExtractorTest, anInactiveActorStopsAnimatingAndIsKeptOutOfReachBy
     // One update while the actor is in range, so the skeleton has a pose to be frozen at.
     rigged.update(1);
     walk(*world);
-    ASSERT_EQ(boneRow(mScene, Rtx::MeshIndex(0)), osg::Vec4f(0.0f, 0.0f, 1.0f, 1.0f));
+    ASSERT_EQ(boneRow(mScene, Rtx::MeshIndex(0)), glm::vec4(0.0f, 0.0f, 1.0f, 1.0f));
 
     // Out of range. The update traversal is turned back from here on, so the bone stops however far the clock
     // runs, while the mirror goes on placing the actor and names no structure to refit.
@@ -312,7 +313,7 @@ TEST_F(RtxSceneExtractorTest, anInactiveActorStopsAnimatingAndIsKeptOutOfReachBy
         const ExtractionStats found = walk(*world, 0, traversal - 1);
 
         ASSERT_EQ(found.mInstances, 1u) << "the mirror stopped reaching an Inactive actor on its own";
-        EXPECT_EQ(boneRow(mScene, Rtx::MeshIndex(0)), osg::Vec4f(0.0f, 0.0f, 1.0f, 1.0f))
+        EXPECT_EQ(boneRow(mScene, Rtx::MeshIndex(0)), glm::vec4(0.0f, 0.0f, 1.0f, 1.0f))
             << "an Inactive skeleton animated at traversal " << traversal;
         EXPECT_TRUE(mScene.meshes().getDeformed().empty()) << "a pose that stood still named a structure to refit";
     }
@@ -351,7 +352,7 @@ TEST_F(RtxSceneExtractorTest, aRigWhoseSkeletonNoUpdateFoundIsMirroredInItsBindP
     ASSERT_EQ(mScene.meshes().getRows().size(), 1u);
     EXPECT_EQ(mScene.deformers().kindOf(mScene.meshes().getRows()[MeshIndex(0)]), Rtx::Deform::Rig);
     ASSERT_EQ(mScene.deformers().getRows().size(), 1u);
-    EXPECT_EQ(mScene.meshes().getArrival(MeshIndex(0)).mPositions[2], osg::Vec3f(1.0f, 1.0f, 0.0f))
+    EXPECT_EQ(mScene.meshes().getArrival(MeshIndex(0)).mPositions[2], glm::vec3(1.0f, 1.0f, 0.0f))
         << "the bind pose, where it stands";
 
     rigged.update(1);
@@ -379,18 +380,18 @@ TEST_F(RtxSceneExtractorTest, aMorphedFaceIsPosedAgainEachPassAndAStaticDrawable
     // than a fit.
     morph->addMorphTarget(makePositions(
         {
-            osg::Vec3f(0.0f, 0.0f, 0.0f),
-            osg::Vec3f(1.0f, 0.0f, 0.0f),
-            osg::Vec3f(1.0f, 1.0f, 0.0f),
-            osg::Vec3f(0.0f, 1.0f, 0.0f),
+            glm::vec3(0.0f, 0.0f, 0.0f),
+            glm::vec3(1.0f, 0.0f, 0.0f),
+            glm::vec3(1.0f, 1.0f, 0.0f),
+            glm::vec3(0.0f, 1.0f, 0.0f),
         }
     ));
     morph->addMorphTarget(makePositions(
         {
-            osg::Vec3f(0.0f, 0.0f, 1.0f),
-            osg::Vec3f(0.0f, 0.0f, 1.0f),
-            osg::Vec3f(0.0f, 0.0f, 1.0f),
-            osg::Vec3f(0.0f, 0.0f, 1.0f),
+            glm::vec3(0.0f, 0.0f, 1.0f),
+            glm::vec3(0.0f, 0.0f, 1.0f),
+            glm::vec3(0.0f, 0.0f, 1.0f),
+            glm::vec3(0.0f, 0.0f, 1.0f),
         }
     ));
 
@@ -405,15 +406,15 @@ TEST_F(RtxSceneExtractorTest, aMorphedFaceIsPosedAgainEachPassAndAStaticDrawable
     EXPECT_EQ(first.mMeshesAdded, 2u);
     EXPECT_EQ(first.mDeformed, 1u);
     EXPECT_EQ(mScene.deformers().kindOf(mScene.meshes().getRows()[sFace]), Rtx::Deform::Morph);
-    EXPECT_EQ(mScene.meshes().getArrival(sFace).mPositions[2], osg::Vec3f(1.0f, 1.0f, 0.0f))
+    EXPECT_EQ(mScene.meshes().getArrival(sFace).mPositions[2], glm::vec3(1.0f, 1.0f, 0.0f))
         << "the base, and never a pose";
 
     // The offsets, target by target: the base's four zeroes and then the unit lift.
     ASSERT_EQ(mScene.deformers().getRows().size(), 1u);
     EXPECT_EQ(std::get<Rtx::Morph>(mScene.deformers().getRows()[DeformerIndex(0)].mBy).mTargets, 2u);
     ASSERT_EQ(mScene.deformers().getMorphOffsets().size(), 8u);
-    EXPECT_EQ(mScene.deformers().getMorphOffsets()[2], osg::Vec3f());
-    EXPECT_EQ(mScene.deformers().getMorphOffsets()[6], osg::Vec3f(0.0f, 0.0f, 1.0f));
+    EXPECT_EQ(mScene.deformers().getMorphOffsets()[2], glm::vec3());
+    EXPECT_EQ(mScene.deformers().getMorphOffsets()[6], glm::vec3(0.0f, 0.0f, 1.0f));
 
     // The weights as the drawable numbers them, the base's carried and never read.
     ASSERT_EQ(mScene.getMeshPose(sFace).size(), 1u) << "two weights fit one word";
@@ -433,7 +434,7 @@ TEST_F(RtxSceneExtractorTest, aMorphedFaceIsPosedAgainEachPassAndAStaticDrawable
     ASSERT_EQ(mScene.meshes().getDeformed().size(), 1u);
     EXPECT_EQ(mScene.meshes().getDeformed()[0], sFace) << "the still quad's structure is not refitted";
     EXPECT_EQ(Rtx::weightAt(mScene.getMeshPose(sFace), 1), 3.0f);
-    EXPECT_EQ(mScene.meshes().getArrival(sStill).mPositions[2], osg::Vec3f(1.0f, 1.0f, 0.0f))
+    EXPECT_EQ(mScene.meshes().getArrival(sStill).mPositions[2], glm::vec3(1.0f, 1.0f, 0.0f))
         << "and the neighbour is intact";
 
     // **A third walk, which is the one that must reach the heap not at all.** A morphed face
@@ -447,7 +448,7 @@ TEST_F(RtxSceneExtractorTest, aMorphedFaceIsPosedAgainEachPassAndAStaticDrawable
     EXPECT_EQ(spent, 0u) << spent << " allocations to pose a face the walk already held";
     EXPECT_EQ(third.mMeshesReused, 2u);
     EXPECT_EQ(Rtx::weightAt(mScene.getMeshPose(sFace), 1), 3.0f) << "at the same weight";
-    EXPECT_EQ(mScene.meshes().getArrival(sFace).mPositions[2], osg::Vec3f(1.0f, 1.0f, 0.0f)) << "off the same base";
+    EXPECT_EQ(mScene.meshes().getArrival(sFace).mPositions[2], glm::vec3(1.0f, 1.0f, 0.0f)) << "off the same base";
     EXPECT_TRUE(mScene.meshes().getDeformed().empty()) << "a pose that stood still named a structure to refit";
 
     // **A weight that is not a finite number keeps the last pose**, as a bone that is not one
@@ -466,11 +467,11 @@ TEST_F(RtxSceneExtractorTest, aMorphedFaceIsPosedAgainEachPassAndAStaticDrawable
     osg::ref_ptr<SceneUtil::MorphGeometry> torn = new SceneUtil::MorphGeometry;
     torn->setSourceGeometry(makeQuad());
     torn->addMorphTarget(makePositions(
-        { osg::Vec3f(0.0f, 0.0f, 0.0f), osg::Vec3f(1.0f, 0.0f, 0.0f), osg::Vec3f(1.0f, 1.0f, 0.0f),
-            osg::Vec3f(0.0f, 1.0f, 0.0f) }
+        { glm::vec3(0.0f, 0.0f, 0.0f), glm::vec3(1.0f, 0.0f, 0.0f), glm::vec3(1.0f, 1.0f, 0.0f),
+            glm::vec3(0.0f, 1.0f, 0.0f) }
     ));
     torn->addMorphTarget(makePositions(
-        { osg::Vec3f(), osg::Vec3f(), osg::Vec3f(0.0f, 0.0f, std::numeric_limits<float>::infinity()), osg::Vec3f() }
+        { glm::vec3(), glm::vec3(), glm::vec3(0.0f, 0.0f, std::numeric_limits<float>::infinity()), glm::vec3() }
     ));
     osg::ref_ptr<osg::Group> holder = new osg::Group;
     holder->addChild(torn);
@@ -576,13 +577,13 @@ TEST_F(RtxSceneExtractorTest, aSkinOfOtherBonesOverTheSameSourceIsANewDeformer) 
 TEST_F(RtxSceneExtractorTest, aMorphWhoseTargetCountChangedIsANewDeformer) {
     osg::ref_ptr<SceneUtil::MorphGeometry> morph = new SceneUtil::MorphGeometry;
     morph->setSourceGeometry(makeQuad());
-    morph->addMorphTarget(makePositions({ osg::Vec3f(), osg::Vec3f(), osg::Vec3f(), osg::Vec3f() }));
+    morph->addMorphTarget(makePositions({ glm::vec3(), glm::vec3(), glm::vec3(), glm::vec3() }));
     morph->addMorphTarget(makePositions(
         {
-            osg::Vec3f(0.0f, 0.0f, 1.0f),
-            osg::Vec3f(0.0f, 0.0f, 1.0f),
-            osg::Vec3f(0.0f, 0.0f, 1.0f),
-            osg::Vec3f(0.0f, 0.0f, 1.0f),
+            glm::vec3(0.0f, 0.0f, 1.0f),
+            glm::vec3(0.0f, 0.0f, 1.0f),
+            glm::vec3(0.0f, 0.0f, 1.0f),
+            glm::vec3(0.0f, 0.0f, 1.0f),
         }
     ));
 
@@ -593,10 +594,10 @@ TEST_F(RtxSceneExtractorTest, aMorphWhoseTargetCountChangedIsANewDeformer) {
 
     morph->addMorphTarget(makePositions(
         {
-            osg::Vec3f(0.0f, 1.0f, 0.0f),
-            osg::Vec3f(0.0f, 1.0f, 0.0f),
-            osg::Vec3f(0.0f, 1.0f, 0.0f),
-            osg::Vec3f(0.0f, 1.0f, 0.0f),
+            glm::vec3(0.0f, 1.0f, 0.0f),
+            glm::vec3(0.0f, 1.0f, 0.0f),
+            glm::vec3(0.0f, 1.0f, 0.0f),
+            glm::vec3(0.0f, 1.0f, 0.0f),
         }
     ));
     morph->getMorphTarget(2).setWeight(0.25f);

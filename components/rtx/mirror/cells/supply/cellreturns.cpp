@@ -3,7 +3,7 @@
 #include <cassert>
 #include <vector>
 
-#include <components/rtx/containers/scratch.hpp>
+#include <components/common/containers/scratch.hpp>
 #include <components/rtx/mirror/cells/read/cellreader.hpp>
 #include <components/rtx/mirror/cells/read/preparedcell.hpp>
 #include <components/rtx/mirror/cells/read/preparedgrass.hpp>
@@ -24,9 +24,9 @@ void CellReturns::clear() {
 }
 
 void CellReturns::makeRoom(const ReaderLent& lent) {
-    reserveGrowing(mCells, lent.mCells);
-    reserveGrowing(mGrass, lent.mGrass);
-    reserveGrowing(mModels, lent.mModelHolds);
+    Common::reserveGrowing(mCells, lent.mCells);
+    Common::reserveGrowing(mGrass, lent.mGrass);
+    Common::reserveGrowing(mModels, lent.mModelHolds);
 }
 
 void CellReturns::append(const CellReturns& from) {

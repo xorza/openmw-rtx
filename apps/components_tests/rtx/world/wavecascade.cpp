@@ -8,9 +8,11 @@
 
 #include <gtest/gtest.h>
 
-#include <osg/Vec2f>
+#include <glm/geometric.hpp>
+#include <glm/vec2.hpp>
 
 #include <apps/components_tests/rtx/support/wavemoments.hpp>
+#include <components/common/math/math.hpp>
 #include <components/rtx/scene/sceneorigin.hpp>
 #include <components/rtx/shaders/scene.h>
 #include <components/rtx/shaders/wave.h>
@@ -22,7 +24,7 @@ namespace {
 /// The wavelength the entry at `at` stands for, or zero for the wavevector of no length at
 /// the middle.
 float wavelengthAt(const WaveCascade& cascade, std::size_t at) {
-    const float wavenumber = Testing::waveVectorAt(cascade, at).length();
+    const float wavenumber = glm::length(Testing::waveVectorAt(cascade, at));
 
     return wavenumber > 0.0f ? Shaders::TAU / wavenumber : 0.0f;
 }
@@ -32,8 +34,8 @@ float wavelengthAt(const WaveCascade& cascade, std::size_t at) {
 double varianceOf(const std::array<WaveCascade, Shaders::WAVE_CASCADES>& cascades) {
     double total = 0.0;
     for (const WaveCascade& cascade : cascades) {
-        for (const osg::Vec2f& amplitude : cascade.mAmplitudes) {
-            total += 2.0 * double{ amplitude.length2() };
+        for (const glm::vec2& amplitude : cascade.mAmplitudes) {
+            total += 2.0 * double{ Common::length2(amplitude) };
         }
     }
 
@@ -82,7 +84,7 @@ TEST(RtxWaveCascadeTest, everyTileHoldsTheWholeSpectrumInTensOfThousandsOfCompon
 
         std::size_t carried = 0;
         for (std::size_t at = 0; at < cascade.mAmplitudes.size(); ++at) {
-            if (cascade.mAmplitudes[at] == osg::Vec2f()) {
+            if (cascade.mAmplitudes[at] == glm::vec2()) {
                 continue;
             }
 
@@ -115,24 +117,24 @@ TEST(RtxWaveCascadeTest, everyTileHoldsTheWholeSpectrumInTensOfThousandsOfCompon
 /// the whole ones under them. A sea heading north reads along y and against x: -16.17907 and -5.39302,
 /// which is 0.82093 and 0.60698.
 TEST(RtxWaveCascadeTest, aTileIsAnchoredWhereTheScenesOriginLiesOnIt) {
-    const SceneOrigin corner = SceneOrigin::nearest(Misc::WorldPosition(8192.0, -24576.0, 0.0));
-    ASSERT_EQ(corner.getWorld(), Misc::WorldPosition(8192.0, -24576.0, 0.0));
-    const osg::Vec2f east(1.0f, 0.0f);
-    const osg::Vec2f north(0.0f, 1.0f);
+    const SceneOrigin corner = SceneOrigin::nearest(Measures::WorldPosition(8192.0, -24576.0, 0.0));
+    ASSERT_EQ(corner.getWorld(), Measures::WorldPosition(8192.0, -24576.0, 0.0));
+    const glm::vec2 east(1.0f, 0.0f);
+    const glm::vec2 north(0.0f, 1.0f);
 
-    EXPECT_EQ(waveAnchor(SceneOrigin(), east, 1519.0f), osg::Vec2f());
-    EXPECT_EQ(waveAnchor(corner, east, 4096.0f), osg::Vec2f());
+    EXPECT_EQ(waveAnchor(SceneOrigin(), east, 1519.0f), glm::vec2());
+    EXPECT_EQ(waveAnchor(corner, east, 4096.0f), glm::vec2());
 
-    const osg::Vec2f along = waveAnchor(corner, east, 1519.0f);
-    EXPECT_FLOAT_EQ(along.x(), static_cast<float>(8192.0 / 1519.0 - 5.0));
-    EXPECT_FLOAT_EQ(along.y(), static_cast<float>(17.0 - 24576.0 / 1519.0));
-    EXPECT_NEAR(along.x(), 0.39302f, 1e-5f);
-    EXPECT_NEAR(along.y(), 0.82093f, 1e-5f);
+    const glm::vec2 along = waveAnchor(corner, east, 1519.0f);
+    EXPECT_FLOAT_EQ(along.x, static_cast<float>(8192.0 / 1519.0 - 5.0));
+    EXPECT_FLOAT_EQ(along.y, static_cast<float>(17.0 - 24576.0 / 1519.0));
+    EXPECT_NEAR(along.x, 0.39302f, 1e-5f);
+    EXPECT_NEAR(along.y, 0.82093f, 1e-5f);
 
-    const osg::Vec2f turned = waveAnchor(corner, north, 1519.0f);
-    EXPECT_FLOAT_EQ(turned.x(), along.y());
-    EXPECT_FLOAT_EQ(turned.y(), static_cast<float>(6.0 - 8192.0 / 1519.0));
-    EXPECT_NEAR(turned.y(), 0.60698f, 1e-5f);
+    const glm::vec2 turned = waveAnchor(corner, north, 1519.0f);
+    EXPECT_FLOAT_EQ(turned.x, along.y);
+    EXPECT_FLOAT_EQ(turned.y, static_cast<float>(6.0 - 8192.0 / 1519.0));
+    EXPECT_NEAR(turned.y, 0.60698f, 1e-5f);
 }
 
 /// No two tiles share a period, which is the whole reason there are two.
@@ -164,7 +166,7 @@ TEST(RtxWaveCascadeTest, everyEntryTurnsAtItsOwnDispersionSpeed) {
 
     for (const WaveCascade& cascade : cascades) {
         for (std::size_t at = 0; at < cascade.mAmplitudes.size(); ++at) {
-            if (cascade.mAmplitudes[at] == osg::Vec2f()) {
+            if (cascade.mAmplitudes[at] == glm::vec2()) {
                 continue;
             }
 
@@ -189,7 +191,7 @@ TEST(RtxWaveCascadeTest, aShallowerShelfMovesTheEnergyOutOfTheSwell) {
 
         for (const WaveCascade& cascade : makeWaveCascades(sea)) {
             for (std::size_t at = 0; at < cascade.mAmplitudes.size(); ++at) {
-                const float energy = 2.0f * cascade.mAmplitudes[at].length2();
+                const float energy = 2.0f * Common::length2(cascade.mAmplitudes[at]);
                 total += energy;
 
                 if (wavelengthAt(cascade, at) > sea.mPeakWavelength) {
@@ -254,10 +256,10 @@ TEST(RtxWaveCascadeTest, eachTwiddleIsItsAngleRoundedOnce) {
     constexpr std::size_t quarter = Shaders::WAVE_GRID / 4;
     constexpr float sRootHalf = 0.70710678118654752f;
 
-    EXPECT_EQ(twiddles[0], osg::Vec2f(1.0f, 0.0f));
-    EXPECT_EQ(twiddles[quarter], osg::Vec2f(0.0f, 1.0f));
-    EXPECT_EQ(twiddles[quarter / 2], osg::Vec2f(sRootHalf, sRootHalf));
-    EXPECT_EQ(twiddles[3 * quarter / 2], osg::Vec2f(-sRootHalf, sRootHalf));
+    EXPECT_EQ(twiddles[0], glm::vec2(1.0f, 0.0f));
+    EXPECT_EQ(twiddles[quarter], glm::vec2(0.0f, 1.0f));
+    EXPECT_EQ(twiddles[quarter / 2], glm::vec2(sRootHalf, sRootHalf));
+    EXPECT_EQ(twiddles[3 * quarter / 2], glm::vec2(-sRootHalf, sRootHalf));
 
     const auto within = [](float got, double exact) {
         const float gap = std::nextafter(std::abs(got), 2.0f) - std::abs(got);
@@ -266,15 +268,14 @@ TEST(RtxWaveCascadeTest, eachTwiddleIsItsAngleRoundedOnce) {
 
     for (std::size_t k = 0; k < twiddles.size(); ++k) {
         const double angle = 2.0 * std::numbers::pi * static_cast<double>(k) / Shaders::WAVE_GRID;
-        EXPECT_TRUE(within(twiddles[k].x(), std::cos(angle))) << "cosine at " << k;
-        EXPECT_TRUE(within(twiddles[k].y(), std::sin(angle))) << "sine at " << k;
+        EXPECT_TRUE(within(twiddles[k].x, std::cos(angle))) << "cosine at " << k;
+        EXPECT_TRUE(within(twiddles[k].y, std::sin(angle))) << "sine at " << k;
 
         if (k <= quarter) {
-            EXPECT_EQ(twiddles[k].x(), twiddles[quarter - k].y()) << "the mirror of " << k;
+            EXPECT_EQ(twiddles[k].x, twiddles[quarter - k].y) << "the mirror of " << k;
         }
         if (k < quarter) {
-            EXPECT_EQ(twiddles[k + quarter], osg::Vec2f(-twiddles[k].y(), twiddles[k].x()))
-                << "a quarter turn past " << k;
+            EXPECT_EQ(twiddles[k + quarter], glm::vec2(-twiddles[k].y, twiddles[k].x)) << "a quarter turn past " << k;
         }
     }
 }

@@ -1,14 +1,15 @@
 #ifndef OPENMW_COMPONENTS_RTXVULKAN_SHADERS_SHARED_BLOCKENCODE_H
 #define OPENMW_COMPONENTS_RTXVULKAN_SHADERS_SHARED_BLOCKENCODE_H
 
-#include <components/rtx/shaders/hosttypes.h>
 #include <components/rtx/shaders/portable.h>
 
+#include "hosttypes.h"
+
 // The block encoder's dispatch: `bc7encode.comp` reads one image's chain and writes its blocks, a
-// lane a block, every level in one dispatch (`Rtx::BlockChain`).
+// lane a block, every level in one dispatch (`RtxVulkan::BlockChain`).
 
 #ifdef RTX_HOST
-namespace Rtx::Shaders {
+namespace RtxVulkan::Shaders {
 #endif
 
 /// Where an encoder binds what it reads and writes in set 0, and how many there are.

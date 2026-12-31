@@ -2,7 +2,7 @@
 
 #include <cstdint>
 
-#include <components/misc/strings/lower.hpp>
+#include <components/common/text/lower.hpp>
 
 #include "context.hpp"
 #include "errorhandler.hpp"
@@ -17,7 +17,7 @@ Compiler::DeclarationParser::DeclarationParser(ErrorHandler& errorHandler, const
 
 bool Compiler::DeclarationParser::parseName(const std::string& name, const TokenLoc& loc, Scanner& scanner) {
     if (mState == State_Name) {
-        std::string name2 = ::Misc::StringUtils::lowerCase(name);
+        std::string name2 = Common::lowerCase(name);
 
         char type = mLocals.getType(name2);
 

@@ -15,13 +15,13 @@
 #include <string>
 #include <utility>
 
+#include <components/common/text/algorithm.hpp>
 #include <components/esm/defs.hpp>
 #include <components/esm/esmcommon.hpp>
 #include <components/esm/formid.hpp>
 #include <components/esm/refid.hpp>
 #include <components/files/conversion.hpp>
 #include <components/files/openfile.hpp>
-#include <components/misc/strings/algorithm.hpp>
 
 #include "cellid.hpp"
 #include "formatversion.hpp"
@@ -82,7 +82,7 @@ void ESMReader::resolveParentFileIndices(ReadersCache& readers) {
             }
             const auto fnamecandidate
                 = Files::pathToUnicodeString(readers.getName(static_cast<std::size_t>(i)).filename());
-            if (Misc::StringUtils::ciEqual(fname, fnamecandidate)) {
+            if (Common::ciEqual(fname, fnamecandidate)) {
                 index = i;
                 break;
             }

@@ -4,8 +4,8 @@
 #include <string>
 #include <vector>
 
+#include <components/esm/concepts.hpp>
 #include <components/esm/esmcommon.hpp>
-#include <components/misc/concepts.hpp>
 
 namespace ESM {
 class ESMReader;
@@ -84,7 +84,7 @@ struct AIPackageList {
     void save(ESMWriter& esm) const;
 };
 
-template <Misc::SameAsWithoutCvref<AIData> T>
+template <ESM::SameAsWithoutCvref<AIData> T>
 void decompose(T&& v, const auto& f) {
     char padding[3] = { 0, 0, 0 };
     f(v.mHello, v.mFight, v.mFlee, v.mAlarm, padding, v.mServices);

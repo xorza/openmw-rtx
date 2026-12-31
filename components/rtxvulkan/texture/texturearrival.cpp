@@ -9,7 +9,7 @@
 
 #include <volk.h>
 
-#include <components/rtx/containers/runs.hpp>
+#include <components/common/containers/runs.hpp>
 #include <components/rtxvulkan/device/device.hpp>
 #include <components/rtxvulkan/device/diagnostics/gputimer.hpp>
 #include <components/rtxvulkan/device/memory/barriers.hpp>
@@ -21,7 +21,7 @@
 #include "normalspreadpass.hpp"
 #include "texturepasses.hpp"
 
-namespace Rtx {
+namespace RtxVulkan {
 TextureArrival::TextureArrival(const Device& device, const VkDeviceSize meansRoom)
     : mMeansRoom(meansRoom)
     , mMeans(
@@ -171,7 +171,7 @@ void TextureArrival::recordSpreads(
     if (mSpreads.empty()) {
         return;
     }
-    const GpuZone timed(timer, commands, FrameZone::Spread);
+    const GpuZone timed(timer, commands, Rtx::FrameZone::Spread);
 
     // **In groups whose means fit the room**, each over the room the group before worked in, in
     // the order the spreads came: the largest group is what the means are grown to, and
@@ -180,7 +180,7 @@ void TextureArrival::recordSpreads(
     const auto bytesOf = [](const Spread& spread) {
         return VkDeviceSize{ NormalSpreadPass::meansTexels(*spread.mSpread) } * Shaders::NORMAL_SPREAD_MEAN_BYTES;
     };
-    const VkDeviceSize largestGroup = splitIntoRuns(
+    const VkDeviceSize largestGroup = Common::splitIntoRuns(
         mSpreads.size(), mMeansRoom,
         [&](const std::size_t at) { return std::optional<std::uint64_t>(bytesOf(mSpreads[at])); },
         [](std::size_t, std::uint64_t) {}, mGroupEnds
@@ -235,7 +235,7 @@ void TextureArrival::recordBakes(
     if (mBakes.empty()) {
         return;
     }
-    const GpuZone timed(timer, commands, FrameZone::Bake);
+    const GpuZone timed(timer, commands, Rtx::FrameZone::Bake);
 
     // After the copies, because a bake's source may have arrived in this run. A stage of every
     // level of every bake at once, and the next after a barrier, since it reads back what this
@@ -259,4 +259,4 @@ void TextureArrival::recordBakes(
         bake.mBake->addTransition(barriers, Use::sComputeReadWrite, Use::sTextureSample);
     }
 }
-} // namespace Rtx
+} // namespace RtxVulkan

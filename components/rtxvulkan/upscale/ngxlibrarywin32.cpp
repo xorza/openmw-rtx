@@ -4,9 +4,9 @@
 #include <filesystem>
 #include <optional>
 
-#include <components/misc/windows.hpp>
+#include <components/platform/windows.hpp>
 
-namespace Rtx::Dlss::Ngx {
+namespace RtxVulkan::Dlss::Ngx {
 namespace {
 /// Where the driver installer wrote the DriverStore folder NGX lives in. It is what the
 /// display driver's service keeps, not a fact this program can derive from the adapter.
@@ -60,4 +60,4 @@ Platform::Library::ScopedHandle openCore() {
 
     return {};
 }
-} // namespace Rtx::Dlss::Ngx
+} // namespace RtxVulkan::Dlss::Ngx

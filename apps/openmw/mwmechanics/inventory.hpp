@@ -6,8 +6,8 @@
 
 #include <apps/openmw/mwbase/environment.hpp>
 #include <apps/openmw/mwworld/esmstore.hpp>
+#include <components/common/text/algorithm.hpp>
 #include <components/esm3/loadcont.hpp>
-#include <components/misc/strings/algorithm.hpp>
 
 namespace MWMechanics {
 template <class T>

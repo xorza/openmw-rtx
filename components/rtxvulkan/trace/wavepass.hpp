@@ -4,7 +4,7 @@
 #include <cstddef>
 #include <optional>
 
-#include <osg/Vec2f>
+#include <glm/vec2.hpp>
 #include <vulkan/vulkan_core.h>
 
 #include <components/rtx/shaders/wave.h>
@@ -17,7 +17,7 @@
 #include <components/rtxvulkan/shaders/shared/wavetransform.h>
 #include <components/rtxvulkan/texture/mipchainpass.hpp>
 
-namespace Rtx {
+namespace RtxVulkan {
 class Device;
 class GpuTimer;
 
@@ -35,22 +35,22 @@ public:
     /// Draws the amplitudes for another sea, replacing whatever was drawn before. Submits its
     /// upload and waits for it; the spectrum it replaces goes to the graveyard, so a frame in
     /// flight still reads the one it was recorded with.
-    void describe(const SeaState& sea);
+    void describe(const Rtx::SeaState& sea);
 
     /// What the amplitudes were last drawn for.
-    const SeaState& getSea() const { return mSea; }
+    const Rtx::SeaState& getSea() const { return mSea; }
 
     /// Turns the phases to `seconds`, split as `Rtx::splitSeconds` splits the water's clock, and
     /// rebuilds every texture and every level from them, leaving each in
     /// `VK_IMAGE_LAYOUT_GENERAL` ordered against a sampled read. A cell with no water never
     /// samples them, so it need not synthesise them.
-    void record(VkCommandBuffer commands, const osg::Vec2f& seconds, GpuTimer* timer);
+    void record(VkCommandBuffer commands, const glm::vec2& seconds, GpuTimer* timer);
 
     /// Whether the tiles already hold the sea at `seconds`, which a trace then reads as they are: every picture of
     /// the world shares its frame's water time, and a cell crossing traces a row of map tiles beside the frame,
     /// each of which synthesised the same sea again — a fifth of a millisecond apiece. Whatever reads them after is
     /// behind the write on the one queue.
-    bool holds(const osg::Vec2f& seconds) const { return mSynthesised == seconds; }
+    bool holds(const glm::vec2& seconds) const { return mSynthesised == seconds; }
 
     /// Linear, mipmapped and wrapping — a tile lays the same water down every `getExtent` units,
     /// and a tap that clamped would smear the last texel of one across the whole sea.
@@ -63,11 +63,11 @@ public:
 
     /// How wide this tile is in world units, which is what turns a world position into a
     /// texture coordinate and a cone width into a level.
-    float getExtent(std::size_t cascade) const { return sWaveTiles[cascade].mExtent; }
+    float getExtent(std::size_t cascade) const { return Rtx::sWaveTiles[cascade].mExtent; }
 
     /// How wide one texel of that tile is, which is what a cone width becomes a level against.
     float getTexel(std::size_t cascade) const {
-        return sWaveTiles[cascade].mExtent / static_cast<float>(sWaveTiles[cascade].mGrid);
+        return Rtx::sWaveTiles[cascade].mExtent / static_cast<float>(Rtx::sWaveTiles[cascade].mGrid);
     }
 
     /// What `Rtx::waveSlope` made of the sea last described, held rather than fetched from the
@@ -75,7 +75,7 @@ public:
     float getSlope() const { return mSlope; }
 
     /// What `Rtx::waveCurvature` made of the sea last described, held for the same reason.
-    const WaveCurvature& getMoments() const { return mCurvature; }
+    const Rtx::WaveCurvature& getMoments() const { return mCurvature; }
 
 private:
     /// What one tile of the sea occupies.
@@ -109,15 +109,15 @@ private:
     /// What `Rtx::waveTwiddles` made, which every tile's transform reads.
     Buffer mTwiddles;
 
-    std::array<Tile, Shaders::WAVE_CASCADES> mTiles;
+    std::array<Tile, Rtx::Shaders::WAVE_CASCADES> mTiles;
 
-    SeaState mSea;
+    Rtx::SeaState mSea;
 
     /// The moment the tiles were last synthesised at, or nothing where they hold no sea of
     /// `mSea`'s, which `record` writes with the tiles.
-    std::optional<osg::Vec2f> mSynthesised;
+    std::optional<glm::vec2> mSynthesised;
 
     float mSlope = 0.0f;
-    WaveCurvature mCurvature;
+    Rtx::WaveCurvature mCurvature;
 };
-} // namespace Rtx
+} // namespace RtxVulkan

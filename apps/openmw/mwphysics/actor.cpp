@@ -6,7 +6,7 @@
 
 #include <apps/openmw/mwmechanics/creaturestats.hpp>
 #include <apps/openmw/mwworld/class.hpp>
-#include <components/misc/convert.hpp>
+#include <components/convert/convert.hpp>
 #include <components/resource/bulletshape.hpp>
 #include <components/sceneutil/positionattitudetransform.hpp>
 
@@ -35,7 +35,7 @@ Actor::Actor(
     mMeshTranslation = box.mCentre;
     mOriginalHalfExtents = box.mHalfExtents;
 
-    const btVector3 halfExtents = Misc::Convert::toBullet(mOriginalHalfExtents);
+    const btVector3 halfExtents = Convert::toBullet(mOriginalHalfExtents);
     mCollisionShapeType = getActorShapeType(box, collisionShapeType);
     mRotationallyInvariant = mCollisionShapeType != Nav::CollisionShapeType::RotatingBox;
     if (mCollisionShapeType == Nav::CollisionShapeType::Cylinder) {
@@ -103,16 +103,16 @@ std::int32_t Actor::getCollisionMask() const {
 
 void Actor::updatePosition() {
     std::scoped_lock lock(mPositionMutex);
-    const Misc::WorldPosition& worldPosition = mPtr.getRefData().getWorldPosition();
-    mPreviousPosition = worldPosition.fromOrigin();
-    mPosition = worldPosition.fromOrigin();
+    const Measures::WorldPosition& worldPosition = mPtr.getRefData().getWorldPosition();
+    mPreviousPosition = Convert::toOsg(worldPosition.fromOrigin());
+    mPosition = Convert::toOsg(worldPosition.fromOrigin());
     mSimulationPosition = worldPosition;
     mPositionOffset = osg::Vec3d();
     mStandingOnPtr = nullptr;
     mSkipSimulation = true;
 }
 
-void Actor::setSimulationPosition(const Misc::WorldPosition& position) {
+void Actor::setSimulationPosition(const Measures::WorldPosition& position) {
     if (!std::exchange(mSkipSimulation, false)) {
         mSimulationPosition = position;
     }
@@ -128,12 +128,12 @@ void Actor::updateCollisionObjectPosition() {
 }
 
 void Actor::updateCollisionObjectPositionUnsafe() {
-    mShape->setLocalScaling(Misc::Convert::toBullet(mScale));
+    mShape->setLocalScaling(Convert::toBullet(mScale));
     const osg::Vec3d newPosition = mPosition + getScaledMeshTranslation();
 
     auto& trans = mCollisionObject->getWorldTransform();
-    trans.setOrigin(Misc::Convert::toBullet(newPosition));
-    trans.setRotation(Misc::Convert::toBullet(mRotation));
+    trans.setOrigin(Convert::toBullet(newPosition));
+    trans.setRotation(Convert::toBullet(mRotation));
     mCollisionObject->setWorldTransform(trans);
 }
 
@@ -163,7 +163,7 @@ osg::Vec3d Actor::applyOffsetChange() {
     if (mPositionOffset.length2() != 0) {
         mPosition += mPositionOffset;
         mPreviousPosition += mPositionOffset;
-        mSimulationPosition += mPositionOffset;
+        mSimulationPosition += Convert::toGlm(mPositionOffset);
         mPositionOffset = osg::Vec3d();
     }
     return mPosition;

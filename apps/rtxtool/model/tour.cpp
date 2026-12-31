@@ -16,14 +16,14 @@
 #include <utility>
 #include <vector>
 
+#include <glm/vec2.hpp>
+#include <glm/vec3.hpp>
 #include <osg/Math>
-#include <osg/Vec2i>
-#include <osg/Vec3f>
 
 #include <components/crashcatcher/crash.hpp>
-#include <components/misc/constants.hpp>
-#include <components/misc/worldposition.hpp>
-#include <components/rtx/world/weather.hpp>
+#include <components/measures/constants.hpp>
+#include <components/measures/worldposition.hpp>
+#include <components/sky/weather.hpp>
 
 #include "benchspec.hpp"
 #include "cruise.hpp"
@@ -35,19 +35,19 @@ constexpr double sCellSize = Constants::CellSizeInUnits;
 
 /// The facing of an eye flying along `direction`, looking `pitch` below the level: `(pitch, 0, yaw)`, yaw
 /// clockwise from north as `Stand::getRotation` gives it.
-osg::Vec3f facingAlong(const osg::Vec3d& direction, const float pitch) {
-    return osg::Vec3f(pitch, 0.0f, static_cast<float>(std::atan2(direction.x(), direction.y())));
+glm::vec3 facingAlong(const glm::dvec3& direction, const float pitch) {
+    return glm::vec3(pitch, 0.0f, static_cast<float>(std::atan2(direction.x, direction.y)));
 }
 
 /// The land by cell, with the extent it spans.
 struct LandGrid {
     std::map<std::pair<std::int32_t, std::int32_t>, float> mHighest;
-    osg::Vec2i mLow;
-    osg::Vec2i mHigh;
+    glm::ivec2 mLow;
+    glm::ivec2 mHigh;
 
     explicit LandGrid(const std::vector<LandCell>& land) {
         for (const LandCell& cell : land) {
-            const auto [placed, added] = mHighest.emplace(std::pair(cell.mCell.x(), cell.mCell.y()), cell.mHighest);
+            const auto [placed, added] = mHighest.emplace(std::pair(cell.mCell.x, cell.mCell.y), cell.mHighest);
             if (!added) {
                 placed->second = std::max(placed->second, cell.mHighest);
             }
@@ -57,8 +57,8 @@ struct LandGrid {
         }
         mLow = mHigh = land.front().mCell;
         for (const LandCell& cell : land) {
-            mLow = osg::Vec2i(std::min(mLow.x(), cell.mCell.x()), std::min(mLow.y(), cell.mCell.y()));
-            mHigh = osg::Vec2i(std::max(mHigh.x(), cell.mCell.x()), std::max(mHigh.y(), cell.mCell.y()));
+            mLow = glm::ivec2(std::min(mLow.x, cell.mCell.x), std::min(mLow.y, cell.mCell.y));
+            mHigh = glm::ivec2(std::max(mHigh.x, cell.mCell.x), std::max(mHigh.y, cell.mCell.y));
         }
     }
 
@@ -154,7 +154,7 @@ LegKeys landKeys(
     const std::int32_t to
 ) {
     const std::int32_t step = to >= from ? 1 : -1;
-    const osg::Vec3d direction(step, 0.0, 0.0);
+    const glm::dvec3 direction(step, 0.0, 0.0);
     const std::int32_t radius = pacing.mGridRadius;
 
     LegKeys keys;
@@ -166,7 +166,7 @@ LegKeys landKeys(
         // keys does not dip into a rise it was not told of.
         const float ground = grid.highestIn(edge - 2, edge + 1, centre - radius, centre + radius);
         keys.mPoints.push_back(
-            PathPoint{ .mEye = Misc::WorldPosition(
+            PathPoint{ .mEye = Measures::WorldPosition(
                            edge * sCellSize, (centre + 0.5) * sCellSize, double{ ground + pacing.mClearance }
                        ) }
         );
@@ -182,7 +182,7 @@ LegKeys landKeys(
 
 /// The keys of a room's turn once round, standing at `eye`: a quarter turn each, which the facing's spline
 /// turns the short way between two.
-LegKeys roomKeys(const TourPacing& pacing, const Misc::WorldPosition& eye) {
+LegKeys roomKeys(const TourPacing& pacing, const Measures::WorldPosition& eye) {
     constexpr std::size_t quarters = 4;
     const auto each = static_cast<double>(pacing.framesOf(pacing.mRoomSeconds / quarters));
     LegKeys keys;
@@ -190,7 +190,7 @@ LegKeys roomKeys(const TourPacing& pacing, const Misc::WorldPosition& eye) {
         keys.mPoints.push_back(PathPoint{ .mEye = eye, .mRests = quarter == 0 || quarter == quarters });
         keys.mTimings.push_back(
             KeyTiming{ .mFrame = each * static_cast<double>(quarter),
-                .mRotation = osg::Vec3f(0.0f, 0.0f, static_cast<float>(osg::PI_2 * static_cast<double>(quarter))) }
+                .mRotation = glm::vec3(0.0f, 0.0f, static_cast<float>(osg::PI_2 * static_cast<double>(quarter))) }
         );
     }
     return keys;
@@ -205,7 +205,7 @@ std::string_view settlementOf(const std::string_view name) {
 /// A room a tour visits: its index in the map's rooms, and where the eye stands in it.
 struct VisitedRoom {
     std::uint32_t mRoom = 0;
-    Misc::WorldPosition mEye;
+    Measures::WorldPosition mEye;
 };
 
 /// The rooms of `file` visited, by references and at most `pacing.mRoomsASettlement` a settlement: `visits`
@@ -242,7 +242,7 @@ std::vector<VisitedRoom> roomsOf(
         if (kept == pacing.mRoomsASettlement) {
             continue;
         }
-        const std::optional<Misc::WorldPosition> eye = map.mEyeIn(map.mRooms[at].mName);
+        const std::optional<Measures::WorldPosition> eye = map.mEyeIn(map.mRooms[at].mName);
         if (!eye.has_value()) {
             continue;
         }
@@ -277,8 +277,8 @@ SkyRun TourPlan::skyRunFrom(const std::uint32_t first) const {
         .mFirstFrame = first };
 }
 
-std::vector<Rtx::Weather> weatherCircuit() {
-    constexpr auto count = static_cast<std::size_t>(Rtx::Weather::Count);
+std::vector<Sky::Weather> weatherCircuit() {
+    constexpr auto count = static_cast<std::size_t>(Sky::Weather::Count);
 
     // Hierholzer's: walk unused edges, lowest target first, until stuck; a vertex left stuck goes onto the
     // circuit and the walk backs up to the last with an edge left.
@@ -309,10 +309,10 @@ std::vector<Rtx::Weather> weatherCircuit() {
     circuit.pop_back();
     assert(circuit.size() == count * (count - 1) && "a circuit of every ordered pair");
 
-    std::vector<Rtx::Weather> weathers;
+    std::vector<Sky::Weather> weathers;
     weathers.reserve(circuit.size());
     for (const std::size_t weather : circuit) {
-        weathers.push_back(static_cast<Rtx::Weather>(weather));
+        weathers.push_back(static_cast<Sky::Weather>(weather));
     }
     return weathers;
 }
@@ -356,11 +356,11 @@ TourPlan planTour(const WorldMap& map, const TourPacing& pacing) {
     const double speed = double{ pacing.mSpeed } * double{ pacing.mStep };
 
     if (!grid.mHighest.empty()) {
-        plan.mExtent = grid.mHigh - grid.mLow + osg::Vec2i(1, 1);
+        plan.mExtent = grid.mHigh - grid.mLow + glm::ivec2(1, 1);
         const std::int32_t radius = pacing.mGridRadius;
         const std::int32_t spacing = 2 * radius + 1;
         bool eastward = true;
-        for (std::int32_t centre = grid.mLow.y() + radius; centre - radius <= grid.mHigh.y(); centre += spacing) {
+        for (std::int32_t centre = grid.mLow.y + radius; centre - radius <= grid.mHigh.y; centre += spacing) {
             std::vector<RowRun> runs = runsOf(grid, centre, radius, spacing);
             if (!eastward) {
                 std::ranges::reverse(runs);
@@ -375,10 +375,10 @@ TourPlan planTour(const WorldMap& map, const TourPacing& pacing) {
                 bool continues = false;
                 if (!plan.mLegs.empty() && plan.mLegs.back().mKind == LegKind::Land) {
                     const TourLeg& before = plan.mLegs.back();
-                    const Misc::WorldPosition last = before.mPath.getPoints().back().mEye;
-                    const osg::Vec3d gap = keys.mPoints.front().mEye - last;
+                    const Measures::WorldPosition last = before.mPath.getPoints().back().mEye;
+                    const glm::dvec3 gap = keys.mPoints.front().mEye - last;
                     const double reach = static_cast<double>(spacing) * sCellSize;
-                    if (std::abs(gap.x()) <= reach && std::abs(gap.y()) <= reach) {
+                    if (std::abs(gap.x) <= reach && std::abs(gap.y) <= reach) {
                         keys.mPoints.front().mRests = false;
                         keys.mPoints.insert(keys.mPoints.begin(), PathPoint{ .mEye = last, .mRests = true });
                         keys.mTimings.insert(keys.mTimings.begin(), before.mTimings.back());
@@ -432,7 +432,7 @@ TourPlan planTour(const WorldMap& map, const TourPacing& pacing) {
     for (const std::string& named : pacing.mNamedRooms) {
         for (std::uint32_t at = 0; at < map.mRooms.size(); ++at) {
             if (map.mRooms[at].mName == named && std::ranges::find(visited, at, &VisitedRoom::mRoom) == visited.end()) {
-                if (const std::optional<Misc::WorldPosition> eye = map.mEyeIn(named)) {
+                if (const std::optional<Measures::WorldPosition> eye = map.mEyeIn(named)) {
                     visited.push_back(VisitedRoom{ .mRoom = at, .mEye = *eye });
                 }
             }
@@ -498,7 +498,7 @@ std::string describePlan(const TourPlan& plan, const std::span<const std::size_t
 
     text += std::format(
         "tour: {} land cells across {} x {}, rows every {} cells at {:.0f} units a second, {} up\n", plan.mLandCells,
-        plan.mExtent.x(), plan.mExtent.y(), 2 * pacing.mGridRadius + 1, pacing.mSpeed, pacing.mClearance
+        plan.mExtent.x, plan.mExtent.y, 2 * pacing.mGridRadius + 1, pacing.mSpeed, pacing.mClearance
     );
     text += std::format(
         "  {} legs: {} cells flown, {} rooms, the first leg flown again at the end\n", plan.mLegs.size(), cellsFlown,
@@ -520,9 +520,9 @@ std::string describePlan(const TourPlan& plan, const std::span<const std::size_t
         TrackPose start;
         sky.turnAt(leg.mFirstFrame, start);
         const std::string skyText = start.mWeather == start.mNextWeather
-            ? std::string(Rtx::nameOf(start.mWeather))
+            ? std::string(Sky::nameOf(start.mWeather))
             : std::format(
-                  "{} to {} {:.0f}%", Rtx::nameOf(start.mWeather), Rtx::nameOf(start.mNextWeather),
+                  "{} to {} {:.0f}%", Sky::nameOf(start.mWeather), Sky::nameOf(start.mNextWeather),
                   100.0f * start.mCrossed
               );
         std::string what;
@@ -575,9 +575,9 @@ std::vector<Stop> stopsFor(const TourPlan& plan, const std::span<const std::size
         Stop& stop = stops.emplace_back();
         stop.mPlace.mName = legName(leg, number);
         stop.mPlace.mStand.mCell = leg.mCell;
-        const Misc::WorldPosition& eye = leg.mPath.getPoints().front().mEye;
+        const Measures::WorldPosition& eye = leg.mPath.getPoints().front().mEye;
         stop.mPlace.mStand.mEye = eye;
-        stop.mPlace.mStand.lookAt(eye + osg::Vec3d(Stand::forwardOf(leg.mTimings.front().mRotation)));
+        stop.mPlace.mStand.lookAt(eye + glm::dvec3(Stand::forwardOf(leg.mTimings.front().mRotation)));
         stop.mPlace.mSky.mHour = leg.mHour;
         stop.mPlace.mSky.mDay = leg.mDay;
         stop.mSchedule.mClockTimes = plan.mPacing.mClock;

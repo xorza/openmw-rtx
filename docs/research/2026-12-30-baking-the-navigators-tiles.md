@@ -80,7 +80,7 @@ one every tile of which had been played, an empty store's worst 12.1 s.
 
 ## The thread a wait stands on is an idle one
 
-The navigator's worker lowers itself to the system's idle class (`Misc::setCurrentThreadIdlePriority`, upstream's since
+The navigator's worker lowers itself to the system's idle class (`MWSound::setCurrentThreadIdlePriority`, upstream's since
 2021), and a frame that waits for a tile waits for that thread. Eighteen legs of vanilla's tour (1, 2 and 19 to 34, the
 rooms), with the worker as it is and with it left at ordinary priority by a trial switch. "Busy" is one spinning thread
 a logical CPU beside the game.

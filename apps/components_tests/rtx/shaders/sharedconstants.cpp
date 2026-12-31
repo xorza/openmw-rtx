@@ -26,13 +26,13 @@ TEST(RtxSharedConstantTest, eachArithmeticLiteralIsWhatTheShaderCompilerFoldsItT
     EXPECT_EQ(Shaders::MAX_SUN_RADIANCE, static_cast<float>(1.0 / (0.05 / 10.0 * (reflected * reflected))));
 
     const double metre = 69.99125;
-    EXPECT_EQ(Shaders::WATER_EXTINCTION.x(), static_cast<float>(0.262 / metre));
-    EXPECT_EQ(Shaders::WATER_EXTINCTION.y(), static_cast<float>(0.059 / metre));
-    EXPECT_EQ(Shaders::WATER_EXTINCTION.z(), static_cast<float>(0.024 / metre));
+    EXPECT_EQ(Shaders::WATER_EXTINCTION.x, static_cast<float>(0.262 / metre));
+    EXPECT_EQ(Shaders::WATER_EXTINCTION.y, static_cast<float>(0.059 / metre));
+    EXPECT_EQ(Shaders::WATER_EXTINCTION.z, static_cast<float>(0.024 / metre));
 
-    EXPECT_EQ(Shaders::WATER_SCATTER_SHIPPED.x(), static_cast<float>(12.0 / 255.0 * 0.85));
-    EXPECT_EQ(Shaders::WATER_SCATTER_SHIPPED.y(), static_cast<float>(30.0 / 255.0 * 0.85));
-    EXPECT_EQ(Shaders::WATER_SCATTER_SHIPPED.z(), static_cast<float>(37.0 / 255.0 * 0.85));
+    EXPECT_EQ(Shaders::WATER_SCATTER_SHIPPED.x, static_cast<float>(12.0 / 255.0 * 0.85));
+    EXPECT_EQ(Shaders::WATER_SCATTER_SHIPPED.y, static_cast<float>(30.0 / 255.0 * 0.85));
+    EXPECT_EQ(Shaders::WATER_SCATTER_SHIPPED.z, static_cast<float>(37.0 / 255.0 * 0.85));
 
     EXPECT_EQ(Shaders::WATER_CAUSTIC_SPREAD, static_cast<float>(2.0 * 0.004654 / 1.333));
     EXPECT_EQ(Shaders::WATER_IOR, 1.333f) << "the derivations above restate it";

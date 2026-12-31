@@ -6,13 +6,13 @@
 
 #include <gtest/gtest.h>
 
-#include <osg/Vec3f>
+#include <glm/vec3.hpp>
 
 #include <apps/rtxtool/model/camerapath.hpp>
 #include <apps/rtxtool/model/cameratrack.hpp>
 #include <apps/rtxtool/model/cruise.hpp>
-#include <components/misc/worldposition.hpp>
-#include <components/rtx/world/weather.hpp>
+#include <components/measures/worldposition.hpp>
+#include <components/sky/weather.hpp>
 
 namespace RtxTool {
 namespace {
@@ -29,12 +29,12 @@ Key keyAt(
     double x,
     float yawDegrees = 0.0f,
     float hour = 12.0f,
-    Rtx::Weather weather = Rtx::Weather::Clear,
+    Sky::Weather weather = Sky::Weather::Clear,
     bool rests = false
 ) {
-    return Key{ .mPoint = { .mEye = Misc::WorldPosition(x, 0.0, 0.0), .mRests = rests },
+    return Key{ .mPoint = { .mEye = Measures::WorldPosition(x, 0.0, 0.0), .mRests = rests },
         .mTiming = { .mFrame = frame,
-            .mRotation = osg::Vec3f(0.0f, 0.0f, yawDegrees * sDegree),
+            .mRotation = glm::vec3(0.0f, 0.0f, yawDegrees * sDegree),
             .mHour = hour,
             .mWeather = weather } };
 }
@@ -101,7 +101,7 @@ TEST(RtxCameraTrackTest, aKeyIsPassedAtOneSpeedUnlessItRests) {
     EXPECT_NEAR(track.pose(11).mEye.x(), 112.5, 1e-4);
     EXPECT_NEAR(track.pose(15).mEye.x(), 162.5, 1e-4) << "the cruise, 12.5 a frame";
 
-    const std::vector<Key> resting{ keyAt(0, 0.0f), keyAt(10, 100.0f, 0.0f, 12.0f, Rtx::Weather::Clear, true),
+    const std::vector<Key> resting{ keyAt(0, 0.0f), keyAt(10, 100.0f, 0.0f, 12.0f, Sky::Weather::Clear, true),
         keyAt(20, 200.0f) };
     const CameraTrack held = trackOf(resting, cruise);
     EXPECT_NEAR(held.pose(9).mEye.x(), 100.0 - 0.911458, 1e-4);
@@ -168,7 +168,7 @@ TEST(RtxCameraTrackTest, aPanOnTheSpotDoesNotLeaveTheSpot) {
         EXPECT_LE(track.pose(frame).mEye.x(), 1000.0) << "frame " << frame;
     }
 
-    EXPECT_NEAR(track.pose(25).mRotation.z(), 45.0f * sDegree, 1e-5f);
+    EXPECT_NEAR(track.pose(25).mRotation.z, 45.0f * sDegree, 1e-5f);
 }
 
 /// From 170° to −170° is twenty degrees east through south, not 340 back through north:
@@ -181,9 +181,9 @@ TEST(RtxCameraTrackTest, aTurnGoesTheShortWay) {
     const std::vector<Key> keys{ keyAt(0, 0.0f, 170.0f), keyAt(10, 0.0f, -170.0f) };
     const CameraTrack track = trackOf(keys);
 
-    EXPECT_NEAR(std::cos(track.pose(5).mRotation.z()), -1.0f, 1e-6f);
+    EXPECT_NEAR(std::cos(track.pose(5).mRotation.z), -1.0f, 1e-6f);
     for (std::uint32_t frame = 0; frame <= 10; ++frame) {
-        EXPECT_LT(std::cos(track.pose(frame).mRotation.z()), -0.98f) << "frame " << frame;
+        EXPECT_LT(std::cos(track.pose(frame).mRotation.z), -0.98f) << "frame " << frame;
     }
 }
 
@@ -221,13 +221,13 @@ TEST(RtxCameraTrackTest, theClockNeverRunsBackwards) {
 /// A crossing of the sky eases as the camera does: smoothstep of 0.2 is 0.104. At a key the
 /// crossing into the next weather has not begun, and at the last the sky has arrived.
 TEST(RtxCameraTrackTest, theSkyCrossesBetweenTwoKeysWeathers) {
-    constexpr Rtx::Weather storm = Rtx::Weather::Thunderstorm;
-    const std::vector<Key> keys{ keyAt(0, 0.0f, 0.0f, 12.0f, Rtx::Weather::Clear), keyAt(10, 0.0f, 0.0f, 12.0f, storm),
+    constexpr Sky::Weather storm = Sky::Weather::Thunderstorm;
+    const std::vector<Key> keys{ keyAt(0, 0.0f, 0.0f, 12.0f, Sky::Weather::Clear), keyAt(10, 0.0f, 0.0f, 12.0f, storm),
         keyAt(20, 0.0f, 0.0f, 12.0f, storm) };
     const CameraTrack track = trackOf(keys);
 
     const TrackPose start = track.pose(0);
-    EXPECT_EQ(start.mWeather, Rtx::Weather::Clear);
+    EXPECT_EQ(start.mWeather, Sky::Weather::Clear);
     EXPECT_EQ(start.mNextWeather, storm);
     EXPECT_FLOAT_EQ(start.mCrossed, 0.0f);
 
@@ -250,10 +250,10 @@ TEST(RtxCameraTrackTest, theSkyCrossesBetweenTwoKeysWeathers) {
 /// stands at Rain; frame 17 is Snow crossing into Cloudy at `smoothstep(3 / 4)`, `0.5625 × 1.5 = 0.84375`. A
 /// take whose first frame is the film's tenth stands where the tenth does.
 TEST(RtxCameraTrackTest, aSkyRunWritesTheWeatherOverTheKeys) {
-    constexpr Rtx::Weather cloudy = Rtx::Weather::Cloudy;
-    constexpr Rtx::Weather rain = Rtx::Weather::Rain;
-    constexpr Rtx::Weather snow = Rtx::Weather::Snow;
-    const std::vector<Key> keys{ keyAt(0, 0.0f, 0.0f, 12.0f, Rtx::Weather::Clear),
+    constexpr Sky::Weather cloudy = Sky::Weather::Cloudy;
+    constexpr Sky::Weather rain = Sky::Weather::Rain;
+    constexpr Sky::Weather snow = Sky::Weather::Snow;
+    const std::vector<Key> keys{ keyAt(0, 0.0f, 0.0f, 12.0f, Sky::Weather::Clear),
         keyAt(10, 100.0f, 0.0f, 18.0f, rain) };
     const SkyRun run{ .mWeathers = { cloudy, rain, snow }, .mHoldFrames = 2, .mCrossingFrames = 4 };
     const CameraTrack track = trackOf(keys, {}, run);

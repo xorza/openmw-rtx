@@ -22,12 +22,12 @@
 #include <osg/Vec2i>
 
 #include <apps/openmw/mwbase/windowmanager.hpp>
-#include <components/misc/guarded.hpp>
 #include <components/myguiplatform/myguiplatform.hpp>
 #include <components/sdlutil/events.hpp>
 #include <components/sdlutil/sdlcursormanager.hpp>
 #include <components/sdlutil/sdlvideowrapper.hpp>
 #include <components/settings/settings.hpp>
+#include <components/threads/guarded.hpp>
 #include <components/toutf8/toutf8.hpp>
 #include <components/vfs/pathutil.hpp>
 
@@ -642,7 +642,7 @@ private:
             , mShowInDialogueMode(showInDialogueMode) {}
     };
 
-    Misc::ScopeGuarded<std::vector<ScheduledMessageBox>> mScheduledMessageBoxes;
+    Threads::ScopeGuarded<std::vector<ScheduledMessageBox>> mScheduledMessageBoxes;
 
     /**
      * Called when MyGUI tries to retrieve a tag's value. Tags must be denoted in #{tag} notation and will be

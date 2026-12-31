@@ -6,7 +6,7 @@
 #include <string>
 
 #include <components/debug/debuglog.hpp>
-#include <components/misc/constants.hpp>
+#include <components/measures/constants.hpp>
 #include <components/nav/mesh/detoursettings.hpp>
 #include <components/nav/tile/buildsettings.hpp>
 #include <components/settings/values.hpp>

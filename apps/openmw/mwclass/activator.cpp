@@ -18,10 +18,10 @@
 #include <apps/openmw/mwworld/esmstore.hpp>
 #include <apps/openmw/mwworld/nullaction.hpp>
 #include <apps/openmw/mwworld/ptr.hpp>
+#include <components/common/random/rng.hpp>
 #include <components/esm3/loadacti.hpp>
 #include <components/esm3/loadcrea.hpp>
 #include <components/esm3/loadsndg.hpp>
-#include <components/misc/rng.hpp>
 #include <components/sceneutil/positionattitudetransform.hpp>
 
 #include "classmodel.hpp"
@@ -132,10 +132,10 @@ ESM::RefId Activator::getSoundIdFromSndGen(const MWWorld::Ptr& ptr, std::string_
         }
 
         if (!sounds.empty()) {
-            return sounds[Misc::Rng::rollDice(sounds.size(), prng)]->mSound;
+            return sounds[Common::Rng::rollDice(sounds.size(), prng)]->mSound;
         }
         if (!fallbacksounds.empty()) {
-            return fallbacksounds[Misc::Rng::rollDice(fallbacksounds.size(), prng)]->mSound;
+            return fallbacksounds[Common::Rng::rollDice(fallbacksounds.size(), prng)]->mSound;
         }
     } else {
         // The activator doesn't have a corresponding creature ID, but we can try to use the defaults
@@ -146,7 +146,7 @@ ESM::RefId Activator::getSoundIdFromSndGen(const MWWorld::Ptr& ptr, std::string_
         }
 
         if (!fallbacksounds.empty()) {
-            return fallbacksounds[Misc::Rng::rollDice(fallbacksounds.size(), prng)]->mSound;
+            return fallbacksounds[Common::Rng::rollDice(fallbacksounds.size(), prng)]->mSound;
         }
     }
 

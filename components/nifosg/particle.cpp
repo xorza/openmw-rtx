@@ -9,8 +9,8 @@
 #include <osg/MatrixTransform>
 #include <osg/ValueObject>
 
+#include <components/common/random/rng.hpp>
 #include <components/debug/debuglog.hpp>
-#include <components/misc/rng.hpp>
 #include <components/nif/data.hpp>
 #include <components/sceneutil/morphgeometry.hpp>
 #include <components/sceneutil/riggeometry.hpp>
@@ -186,19 +186,19 @@ ParticleShooter::ParticleShooter(const ParticleShooter& copy, const osg::CopyOp&
 }
 
 void ParticleShooter::shoot(osgParticle::Particle* particle) const {
-    float hdir = mHorizontalDir + mHorizontalAngle * (2.f * Misc::Rng::rollClosedProbability() - 1.f);
-    float vdir = mVerticalDir + mVerticalAngle * (2.f * Misc::Rng::rollClosedProbability() - 1.f);
+    float hdir = mHorizontalDir + mHorizontalAngle * (2.f * Common::Rng::rollClosedProbability() - 1.f);
+    float vdir = mVerticalDir + mVerticalAngle * (2.f * Common::Rng::rollClosedProbability() - 1.f);
 
     osg::Vec3f dir
         = (osg::Quat(vdir, osg::Vec3f(0, 1, 0)) * osg::Quat(hdir, osg::Vec3f(0, 0, 1))) * osg::Vec3f(0, 0, 1);
 
-    float vel = mMinSpeed + (mMaxSpeed - mMinSpeed) * Misc::Rng::rollClosedProbability();
+    float vel = mMinSpeed + (mMaxSpeed - mMinSpeed) * Common::Rng::rollClosedProbability();
     particle->setVelocity(dir * vel);
 
     // Not supposed to set this here, but there doesn't seem to be a better way of doing it
     particle->setLifeTime(
         std::max(
-            std::numeric_limits<float>::epsilon(), mLifetime + mLifetimeRandom * Misc::Rng::rollClosedProbability()
+            std::numeric_limits<float>::epsilon(), mLifetime + mLifetimeRandom * Common::Rng::rollClosedProbability()
         )
     );
 }
@@ -208,7 +208,7 @@ BoxPlacer::BoxPlacer(const BoxPlacer& copy, const osg::CopyOp& copyop)
 
 void BoxPlacer::place(osgParticle::Particle* particle) const {
     const auto draw = [](const osgParticle::rangef& range) {
-        return range.minimum + (range.maximum - range.minimum) * Misc::Rng::rollClosedProbability();
+        return range.minimum + (range.maximum - range.minimum) * Common::Rng::rollClosedProbability();
     };
     // One axis a statement, as a constructor's arguments are evaluated in no fixed order and the stream is shared.
     const float x = draw(getXRange());
@@ -461,7 +461,7 @@ void Emitter::emitParticles(double dt) {
 
             recordIndex = mGeometryEmitterTarget.value();
         } else {
-            std::size_t randomIndex = Misc::Rng::rollDice(mTargets.size());
+            std::size_t randomIndex = Common::Rng::rollDice(mTargets.size());
             recordIndex = mTargets[randomIndex];
         }
 
@@ -501,7 +501,7 @@ void Emitter::emitParticles(double dt) {
 
             auto p1 = parent.getTrans();
             auto p2 = current.getTrans();
-            current.setTrans((p2 - p1) * Misc::Rng::rollClosedProbability() + p1);
+            current.setTrans((p2 - p1) * Common::Rng::rollClosedProbability() + p1);
 
             emitterToPs = current * emitterToPs;
         } else {
@@ -519,7 +519,7 @@ void Emitter::emitParticles(double dt) {
         osgParticle::Particle* const particle = getParticleSystem()->createParticle(nullptr);
         if (particle) {
             if (useGeometryEmitter) {
-                particle->setPosition((*geometryVertices)[Misc::Rng::rollDice(geometryVertices->getNumElements())]);
+                particle->setPosition((*geometryVertices)[Common::Rng::rollDice(geometryVertices->getNumElements())]);
             } else if (mPlacer) {
                 mPlacer->place(particle);
             }

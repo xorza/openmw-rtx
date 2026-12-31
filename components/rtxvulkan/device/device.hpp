@@ -5,7 +5,7 @@
 
 #include <volk.h>
 
-#include <components/rtx/common/shaderset.hpp>
+#include <components/rtx/base/shaderset.hpp>
 #include <components/rtxvulkan/device/bringup/logicaldevice.hpp>
 #include <components/rtxvulkan/device/bringup/lossreporter.hpp>
 #include <components/rtxvulkan/device/diagnostics/faultreport.hpp>
@@ -21,7 +21,7 @@
 #include <components/rtxvulkan/device/memory/memorybudget.hpp>
 #include <components/rtxvulkan/device/queue/commands.hpp>
 
-namespace Rtx {
+namespace RtxVulkan {
 class Instance;
 
 /// **What the renderer has of a device: the logical one, its queue's clock and pool, its memory, and what it says
@@ -42,7 +42,7 @@ public:
     Device(
         const Instance& instance,
         PhysicalDevice&& physicalDevice,
-        const ShaderSet& shaders,
+        const Rtx::ShaderSet& shaders,
         const PipelineCacheSpec& cache,
         const DeviceReport& report
     );
@@ -87,7 +87,7 @@ public:
     /// `PipelineCache::save`.
     void savePipelineCache() { mPipelineCache.save(); }
 
-    const ShaderSet& getShaders() const { return mShaders; }
+    const Rtx::ShaderSet& getShaders() const { return mShaders; }
 
     /// The census every pipeline made on the device counts its stores that were not finite into, or
     /// null where its shaders do not count. The device's, as the pool is: every layout binds it and
@@ -115,7 +115,7 @@ private:
     // graveyard buries into it as it goes, the graveyard ends its handles against the clock, and the allocator,
     // before it, then gives back the memory they were bound to. Mutable where a const device hands one out.
     LogicalDevice mLogical;
-    ShaderSet mShaders;
+    Rtx::ShaderSet mShaders;
     PipelineCache mPipelineCache;
     Timeline mTimeline;
     mutable MemoryAllocator mMemory;
@@ -139,4 +139,4 @@ private:
     /// Last, so a call that fails while a part is made or goes asks none of them.
     LogicalDevice::Reporting mReporting;
 };
-} // namespace Rtx
+} // namespace RtxVulkan

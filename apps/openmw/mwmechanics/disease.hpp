@@ -8,9 +8,9 @@
 #include <apps/openmw/mwworld/class.hpp>
 #include <apps/openmw/mwworld/esmstore.hpp>
 #include <apps/openmw/mwworld/ptr.hpp>
+#include <components/common/random/rng.hpp>
+#include <components/common/text/format.hpp>
 #include <components/esm3/loadmgef.hpp>
-#include <components/misc/rng.hpp>
-#include <components/misc/strings/format.hpp>
 
 #include "actorutil.hpp"
 #include "creaturestats.hpp"
@@ -62,7 +62,7 @@ inline void diseaseContact(const MWWorld::Ptr& actor, const MWWorld::Ptr& carrie
 
         auto x = static_cast<std::int32_t>(fDiseaseXferChance * 100 * resist);
         auto& prng = MWBase::Environment::get().getWorld()->getPrng();
-        if (Misc::Rng::rollDice(10000, prng) < x) {
+        if (Common::Rng::rollDice(10000, prng) < x) {
             // Contracted disease!
             MWMechanics::CreatureStats& creatureStats = actor.getClass().getCreatureStats(actor);
             creatureStats.getSpells().add(spell);
@@ -75,7 +75,7 @@ inline void diseaseContact(const MWWorld::Ptr& actor, const MWWorld::Ptr& carrie
                                       ->get<ESM::GameSetting>()
                                       .find("sMagicContractDisease")
                                       ->mValue.getString();
-                msg = Misc::StringUtils::format(msg, spell->mName);
+                msg = Common::format(msg, spell->mName);
                 MWBase::Environment::get().getWindowManager()->messageBox(msg);
             }
         }

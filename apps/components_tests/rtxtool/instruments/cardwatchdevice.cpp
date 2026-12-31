@@ -13,24 +13,25 @@
 #include <apps/rtxtool/instruments/gpuclock.hpp>
 #include <apps/rtxtool/instruments/nvml.hpp>
 #include <components/files/conversion.hpp>
+#include <components/platform/cardaddress.hpp>
+#include <components/platform/gpu.hpp>
 #include <components/platform/process.hpp>
-#include <components/rtx/common/cardaddress.hpp>
 #include <components/testing/bound.hpp>
 
 namespace RtxTool {
 namespace {
-using RtxNvmlDeviceTest = Rtx::Testing::DeviceTest;
-using RtxCardWatchDeviceTest = Rtx::Testing::DeviceTest;
+using RtxNvmlDeviceTest = RtxVulkan::Testing::DeviceTest;
+using RtxCardWatchDeviceTest = RtxVulkan::Testing::DeviceTest;
 
 /// The card the renderer runs on, as the session hands it to the watch.
-Rtx::CardAddress rendererCard() {
-    return Rtx::Testing::getHarness().mDevice->getLogical().getPhysicalDevice().getAddress();
+Platform::Gpu::CardAddress rendererCard() {
+    return RtxVulkan::Testing::getHarness().mDevice->getLogical().getPhysicalDevice().getAddress();
 }
 
 /// The renderer's card's address, where it is NVIDIA's.
-std::optional<Rtx::PciAddress> nvidiaCard() {
-    const Rtx::CardAddress card = rendererCard();
-    return card.mVendor == 0x10de ? card.mPci : std::nullopt;
+std::optional<Platform::Gpu::PciAddress> nvidiaCard() {
+    const Platform::Gpu::CardAddress card = rendererCard();
+    return card.mVendor == Platform::Gpu::Vendor::Nvidia ? card.mPci : std::nullopt;
 }
 
 /// What the driver's library answers for the renderer's card, opened at its address.
@@ -39,7 +40,7 @@ std::optional<Rtx::PciAddress> nvidiaCard() {
 /// driver without it: the card's clock is instrumentation rather than a renderer. A library
 /// that loads and finds no card at the renderer's address is a failure.
 TEST_F(RtxNvmlDeviceTest, theLibraryAnswersAClockAndNamesThisProcess) {
-    const std::optional<Rtx::PciAddress> card = nvidiaCard();
+    const std::optional<Platform::Gpu::PciAddress> card = nvidiaCard();
     if (!card.has_value()) {
         GTEST_SKIP() << "the renderer's card is no NVIDIA card with an address";
     }
@@ -96,7 +97,7 @@ TEST_F(RtxNvmlDeviceTest, theLibraryAnswersAClockAndNamesThisProcess) {
 /// cannot be told from a card watched throughout, so what a watch has to prove is that it
 /// took more than two.
 TEST_F(RtxCardWatchDeviceTest, aWatchSamplesAcrossTheWindowAndEveryWindowStartsFromNothing) {
-    const std::optional<Rtx::PciAddress> card = nvidiaCard();
+    const std::optional<Platform::Gpu::PciAddress> card = nvidiaCard();
     if (!card.has_value()) {
         GTEST_SKIP() << "the renderer's card is no NVIDIA card with an address";
     }

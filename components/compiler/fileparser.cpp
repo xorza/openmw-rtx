@@ -2,7 +2,7 @@
 
 #include <cstdint>
 
-#include <components/misc/strings/algorithm.hpp>
+#include <components/common/text/algorithm.hpp>
 
 #include "scanner.hpp"
 #include "tokenloc.hpp"
@@ -29,7 +29,7 @@ bool FileParser::parseName(const std::string& name, const TokenLoc& loc, Scanner
 
     if (mState == EndNameState) {
         // optional repeated name after end statement
-        if (!Misc::StringUtils::ciEqual(mName, name)) {
+        if (!Common::ciEqual(mName, name)) {
             reportWarning("Names for script " + mName + " do not match", loc);
         }
 
@@ -65,7 +65,7 @@ bool FileParser::parseKeyword(std::int32_t keyword, const TokenLoc& loc, Scanner
 
     if (mState == EndNameState) {
         // optional repeated name after end statement
-        if (!Misc::StringUtils::ciEqual(mName, loc.mLiteral)) {
+        if (!Common::ciEqual(mName, loc.mLiteral)) {
             reportWarning("Names for script " + mName + " do not match", loc);
         }
 

@@ -41,15 +41,14 @@
 #include <apps/openmw/mwbase/windowmanager.hpp>
 #include <apps/openmw/mwbase/world.hpp>
 #include <apps/openmw/mwrender/renderer.hpp>
+#include <components/common/containers/menu.hpp>
 #include <components/debug/debuglog.hpp>
 #include <components/files/configurationmanager.hpp>
+#include <components/framing/display.hpp>
 #include <components/l10n/manager.hpp>
 #include <components/lua_ui/scriptsettings.hpp>
-#include <components/misc/constants.hpp>
-#include <components/misc/display.hpp>
+#include <components/measures/constants.hpp>
 #include <components/resource/resourcesystem.hpp>
-#include <components/rtx/options/menu.hpp>
-#include <components/rtx/options/upscale.hpp>
 #include <components/sdlutil/sdldisplay.hpp>
 #include <components/sdlutil/vsyncmode.hpp>
 #include <components/settings/categories.hpp>
@@ -57,6 +56,7 @@
 #include <components/settings/settings.hpp>
 #include <components/settings/values.hpp>
 #include <components/settings/windowmode.hpp>
+#include <components/upscaling/upscaling.hpp>
 #include <components/vfs/manager.hpp>
 #include <components/vfs/pathutil.hpp>
 #include <components/vfs/recursivedirectoryiterator.hpp> // IWYU pragma: keep: the range whole, which a call returns by value
@@ -129,25 +129,25 @@ void updateSliderLabel(
     }
 }
 
-constexpr std::array<Rtx::MenuLabel<Rtx::Upscale>, Rtx::sUpscaleMenu.size()> sUpscaleLabels{ {
-    { Rtx::Upscale::UltraPerformance, "#{OMWEngine:RayTracingUpscaleUltraPerformance}" },
-    { Rtx::Upscale::Performance, "#{OMWEngine:RayTracingUpscalePerformance}" },
-    { Rtx::Upscale::Balanced, "#{OMWEngine:RayTracingUpscaleBalanced}" },
-    { Rtx::Upscale::Quality, "#{OMWEngine:RayTracingUpscaleQuality}" },
-    { Rtx::Upscale::Native, "#{OMWEngine:RayTracingUpscaleNative}" },
+constexpr std::array<MenuLabel<Upscaling::Upscale>, Upscaling::sUpscaleMenu.size()> sUpscaleLabels{ {
+    { Upscaling::Upscale::UltraPerformance, "#{OMWEngine:RayTracingUpscaleUltraPerformance}" },
+    { Upscaling::Upscale::Performance, "#{OMWEngine:RayTracingUpscalePerformance}" },
+    { Upscaling::Upscale::Balanced, "#{OMWEngine:RayTracingUpscaleBalanced}" },
+    { Upscaling::Upscale::Quality, "#{OMWEngine:RayTracingUpscaleQuality}" },
+    { Upscaling::Upscale::Native, "#{OMWEngine:RayTracingUpscaleNative}" },
 } };
-static_assert(Rtx::followsMenu(sUpscaleLabels, Rtx::sUpscaleMenu));
+static_assert(Common::followsMenu(sUpscaleLabels, Upscaling::sUpscaleMenu));
 
-constexpr std::array<Rtx::MenuLabel<Rtx::UpscalerChoice>, Rtx::sUpscalerMenu.size()> sUpscalerLabels{ {
-    { Rtx::UpscalerChoice::Off, "#{OMWEngine:RayTracingUpscalerOff}" },
-    { Rtx::UpscalerChoice::Fsr, "#{OMWEngine:RayTracingUpscalerFsr}" },
-    { Rtx::UpscalerChoice::Dlss, "#{OMWEngine:RayTracingUpscalerDlss}" },
+constexpr std::array<MenuLabel<Upscaling::UpscalerChoice>, Upscaling::sUpscalerMenu.size()> sUpscalerLabels{ {
+    { Upscaling::UpscalerChoice::Off, "#{OMWEngine:RayTracingUpscalerOff}" },
+    { Upscaling::UpscalerChoice::Fsr, "#{OMWEngine:RayTracingUpscalerFsr}" },
+    { Upscaling::UpscalerChoice::Dlss, "#{OMWEngine:RayTracingUpscalerDlss}" },
 } };
-static_assert(Rtx::followsMenu(sUpscalerLabels, Rtx::sUpscalerMenu));
+static_assert(Common::followsMenu(sUpscalerLabels, Upscaling::sUpscalerMenu));
 
 template <class Enum>
-void addMenuItems(MyGUI::ComboBox* box, std::span<const Rtx::MenuLabel<Enum>> labels) {
-    for (const Rtx::MenuLabel<Enum>& label : labels) {
+void addMenuItems(MyGUI::ComboBox* box, std::span<const MenuLabel<Enum>> labels) {
+    for (const MenuLabel<Enum>& label : labels) {
         box->addItem(MyGUI::LanguageManager::getInstance().replaceTags(label.mLabel));
     }
 }
@@ -297,15 +297,15 @@ SettingsWindow::SettingsWindow(Files::ConfigurationManager& cfgMgr, const MWRend
     getWidget(mRayTracingUpscale, "RayTracingUpscaleList");
     getWidget(mRayTracingUpscaler, "RayTracingUpscalerList");
 
-    addMenuItems<Rtx::Upscale>(mRayTracingUpscale, sUpscaleLabels);
+    addMenuItems<Upscaling::Upscale>(mRayTracingUpscale, sUpscaleLabels);
     mRayTracingUpscale->eventComboChangePosition
         += MyGUI::newDelegate(this, &SettingsWindow::onRayTracingUpscaleChanged);
 
     // Each offered choice by its own label, looked up and not read by position:
     // the renderer offers what this machine runs, which need not be the menu's
     // first entries.
-    for (const Rtx::UpscalerChoice offered : mUpscalers) {
-        const auto label = std::ranges::find(sUpscalerLabels, offered, &Rtx::MenuLabel<Rtx::UpscalerChoice>::mValue);
+    for (const Upscaling::UpscalerChoice offered : mUpscalers) {
+        const auto label = std::ranges::find(sUpscalerLabels, offered, &MenuLabel<Upscaling::UpscalerChoice>::mValue);
         assert(label != sUpscalerLabels.end() && "an upscaler offered with no label");
         mRayTracingUpscaler->addItem(MyGUI::LanguageManager::getInstance().replaceTags(label->mLabel));
     }
@@ -345,7 +345,7 @@ SettingsWindow::SettingsWindow(Files::ConfigurationManager& cfgMgr, const MWRend
     for (const SDLUtil::DisplayResolution& mode :
         SDLUtil::displayResolutions(SDLUtil::displayAt(Settings::video().mScreen))) {
         mResolutionList->addItem(
-            Misc::getResolutionText(mode.mWidth, mode.mHeight), std::pair(mode.mWidth, mode.mHeight)
+            Framing::getResolutionText(mode.mWidth, mode.mHeight), std::pair(mode.mWidth, mode.mHeight)
         );
     }
     highlightCurrentResolution();
@@ -516,7 +516,7 @@ void SettingsWindow::onVSyncModeChanged(MyGUI::ComboBox* sender, std::size_t pos
 }
 
 void SettingsWindow::onRayTracingUpscaleChanged(MyGUI::ComboBox* sender, std::size_t pos) {
-    const std::optional<Rtx::Upscale> chosen = Rtx::menuValue(Rtx::sUpscaleMenu, pos);
+    const std::optional<Upscaling::Upscale> chosen = Common::menuValue(Upscaling::sUpscaleMenu, pos);
     if (!chosen.has_value()) {
         return;
     }
@@ -530,7 +530,7 @@ void SettingsWindow::onRayTracingUpscalerChanged(MyGUI::ComboBox* sender, std::s
         return;
     }
 
-    const Rtx::UpscalerChoice chosen = mUpscalers[pos];
+    const Upscaling::UpscalerChoice chosen = mUpscalers[pos];
     if (Settings::rtx().mUpscaler.get() == chosen) {
         return;
     }
@@ -763,7 +763,9 @@ void SettingsWindow::updateVSyncModeSettings() {
 
 void SettingsWindow::updateRayTracingSettings() {
     // The menu offers every mode the setting can hold
-    mRayTracingUpscale->setIndexSelected(Rtx::menuIndex(Rtx::sUpscaleMenu, Settings::rtx().mUpscale.get()).value());
+    mRayTracingUpscale->setIndexSelected(
+        Common::menuIndex(Upscaling::sUpscaleMenu, Settings::rtx().mUpscale.get()).value()
+    );
 
     // A kind the renderer does not offer shows nothing chosen rather than another kind.
     const auto upscaler = std::ranges::find(mUpscalers, Settings::rtx().mUpscaler.get());
@@ -777,7 +779,7 @@ void SettingsWindow::updateRayTracingSettings() {
 
 void SettingsWindow::updateUpscaleList() {
     // Its value stays as it is, for when an upscaler is chosen again.
-    const bool upscaled = Settings::rtx().mUpscaler.get() != Rtx::UpscalerChoice::Off;
+    const bool upscaled = Settings::rtx().mUpscaler.get() != Upscaling::UpscalerChoice::Off;
     mRayTracingUpscale->setEnabled(upscaled);
     mRayTracingUpscale->setAlpha(upscaled ? 1.0f : 0.5f);
 }

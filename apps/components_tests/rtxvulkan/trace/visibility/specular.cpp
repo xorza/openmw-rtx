@@ -8,16 +8,17 @@
 
 #include <gtest/gtest.h>
 
-#include <osg/Vec3f>
+#include <glm/geometric.hpp>
+#include <glm/vec3.hpp>
 
 #include <apps/components_tests/rtx/support/geometry.hpp>
 #include <apps/components_tests/rtx/support/shadowalpha.hpp>
 #include <apps/components_tests/rtx/support/testcamera.hpp>
 #include <apps/components_tests/rtx/support/testtexture.hpp>
-#include <components/rtx/common/index.hpp>
+#include <components/pixels/texturewrap.hpp>
+#include <components/rtx/base/index.hpp>
 #include <components/rtx/image/texturedata.hpp>
 #include <components/rtx/image/textureencoding.hpp>
-#include <components/rtx/image/texturewrap.hpp>
 #include <components/rtx/renderer/channel.hpp>
 #include <components/rtx/scene/material.hpp>
 #include <components/rtx/scene/mesh.hpp>
@@ -29,7 +30,7 @@
 
 #include "fixture.hpp"
 
-namespace Rtx::Testing {
+namespace RtxVulkan::Testing {
 namespace {
 constexpr std::uint32_t sSize = 64;
 
@@ -43,9 +44,9 @@ constexpr std::array<std::uint8_t, 4> sBaseTexel{ 128, 128, 128, 255 };
 /// and a dielectric has both halves.
 struct GlossyFloor {
     std::array<std::uint8_t, 4> mMapTexel;
-    std::array<TextureData, 2> mTextures;
-    SceneIdentities mIdentities;
-    SceneDesc mScene{ mIdentities };
+    std::array<Rtx::TextureData, 2> mTextures;
+    Rtx::SceneIdentities mIdentities;
+    Rtx::SceneDesc mScene{ mIdentities };
 
     /// @param lamps the lamps over it, as `addFourLamps` takes them.
     explicit GlossyFloor(
@@ -55,18 +56,21 @@ struct GlossyFloor {
         std::uint32_t lamps = sFourLamps
     )
         : mMapTexel{ metal, roughness, open, 255 }
-        , mTextures{ describeTexel(sBaseTexel, TextureIndex(0)), describeTexel(mMapTexel, TextureIndex(1)) } {
-        const std::array positions = sheetAt(4000.0f, 0.0f);
-        const MeshIndex mesh = Testing::addMesh(
-            mScene, MeshArrays{ .mPositions = positions, .mTexCoords = sQuadUv, .mIndices = sQuadIndices }
+        , mTextures{ Rtx::Testing::describeTexel(sBaseTexel, Rtx::TextureIndex(0)),
+            Rtx::Testing::describeTexel(mMapTexel, Rtx::TextureIndex(1)) } {
+        const std::array positions = Rtx::Testing::sheetAt(4000.0f, 0.0f);
+        const Rtx::MeshIndex mesh = Rtx::Testing::addMesh(
+            mScene,
+            Rtx::MeshArrays{
+                .mPositions = positions, .mTexCoords = Rtx::Testing::sQuadUv, .mIndices = Rtx::Testing::sQuadIndices }
         );
-        const TextureIndex diffuse = mScene.textures().add(VFS::Path::NormalizedView("base.dds"));
-        const TextureIndex map = mScene.textures().add(
-            VFS::Path::NormalizedView("base_spec.dds"), TextureWrap::Repeat, TextureEncoding::Data
+        const Rtx::TextureIndex diffuse = mScene.textures().add(VFS::Path::NormalizedView("base.dds"));
+        const Rtx::TextureIndex map = mScene.textures().add(
+            VFS::Path::NormalizedView("base_spec.dds"), Pixels::TextureWrap::Repeat, Rtx::TextureEncoding::Data
         );
         mScene.addInstance(
-            MeshInstance{
-                .mMesh = mesh, .mMaterial = mScene.addMaterial(Material{ .mDiffuse = diffuse, .mSpecular = map }) }
+            Rtx::MeshInstance{
+                .mMesh = mesh, .mMaterial = mScene.addMaterial(Rtx::Material{ .mDiffuse = diffuse, .mSpecular = map }) }
         );
 
         addFourLamps(mScene, overTheFloor, lamps);
@@ -74,10 +78,10 @@ struct GlossyFloor {
 };
 
 /// A camera over the floor from `eye`, at the middle of it, under a black sky with no sun.
-Shaders::VisibilityConstants darkCameraAt(const osg::Vec3f& eye) {
-    Shaders::VisibilityConstants camera
-        = Testing::makeCamera(eye, osg::Vec3f(0.0f, 0.0f, 0.0f), 60.0f, sSize, sSize, 100000.0f);
-    Testing::unlit(camera);
+Rtx::Shaders::VisibilityConstants darkCameraAt(const glm::vec3& eye) {
+    Rtx::Shaders::VisibilityConstants camera
+        = Rtx::Testing::makeCamera(eye, glm::vec3(0.0f, 0.0f, 0.0f), 60.0f, sSize, sSize, 100000.0f);
+    Rtx::Testing::unlit(camera);
     return camera;
 }
 
@@ -90,7 +94,7 @@ Shaders::VisibilityConstants darkCameraAt(const osg::Vec3f& eye) {
 /// difference from the last raw frame is the glossy filter's.
 TEST_F(RtxVisibilityTest, overAStillEyeTheGlossyFilterIsTheMeanOfItsFrames) {
     const GlossyFloor floor(128);
-    Shaders::VisibilityConstants camera = darkCameraAt(osg::Vec3f(0.0f, -200.0f, 300.0f));
+    Rtx::Shaders::VisibilityConstants camera = darkCameraAt(glm::vec3(0.0f, -200.0f, 300.0f));
 
     const Frame averaged = shoot(floor.mScene, floor.mTextures, camera, sSize, { .mFrames = 16, .mFirstFrame = 2000 });
     const Frame filtered = shoot(floor.mScene, floor.mTextures, camera, sSize, filteredRun(16, 2000, false));
@@ -118,13 +122,13 @@ TEST_F(RtxVisibilityTest, overAStillEyeTheGlossyFilterIsTheMeanOfItsFrames) {
 /// change with the lamp each pixel holds, in a light nothing filters.
 TEST_F(RtxVisibilityTest, theLampsSplitLightOnAGlossyFloorIsTheSameInEveryFrame) {
     const GlossyFloor floor(128, 0);
-    Shaders::VisibilityConstants camera = darkCameraAt(osg::Vec3f(0.0f, -200.0f, 300.0f));
+    Rtx::Shaders::VisibilityConstants camera = darkCameraAt(glm::vec3(0.0f, -200.0f, 300.0f));
 
     const auto lampedAt = [&](std::uint32_t frame) {
         camera.mFrame = frame;
         shoot(floor.mScene, floor.mTextures, camera, sSize);
         std::vector<float> read;
-        mProbe.readChannel(Channel::Lamped, read);
+        mProbe.readChannel(Rtx::Channel::Lamped, read);
         return read;
     };
 
@@ -135,7 +139,7 @@ TEST_F(RtxVisibilityTest, theLampsSplitLightOnAGlossyFloorIsTheSameInEveryFrame)
     float brightest = 0.0f;
     for (std::size_t value = 0; value < first.size(); ++value) {
         if (value % 4 == 3) {
-            ASSERT_TRUE(Testing::shadowOpen(first[value])) << "every lamp reaches pixel " << value / 4;
+            ASSERT_TRUE(Rtx::Testing::shadowOpen(first[value])) << "every lamp reaches pixel " << value / 4;
             continue;
         }
         brightest = std::max(brightest, first[value]);
@@ -163,7 +167,7 @@ TEST_F(RtxVisibilityTest, theLampsSplitLightOnAGlossyFloorIsTheSameInEveryFrame)
 TEST_F(RtxVisibilityTest, aGlossyFloorsLampsAreEachShadowedByTheirOwnShareOfTheLight) {
     constexpr std::uint32_t frames = 512;
     constexpr std::size_t pixels = std::size_t{ sSize } * sSize;
-    Shaders::VisibilityConstants camera = darkCameraAt(osg::Vec3f(0.0f, -200.0f, 300.0f));
+    Rtx::Shaders::VisibilityConstants camera = darkCameraAt(glm::vec3(0.0f, -200.0f, 300.0f));
 
     struct Gathered {
         std::vector<double> mSum = std::vector<double>(pixels);
@@ -181,15 +185,15 @@ TEST_F(RtxVisibilityTest, aGlossyFloorsLampsAreEachShadowedByTheirOwnShareOfTheL
             camera.mFrame = frame;
             shoot(
                 floor.mScene, floor.mTextures, camera, sSize,
-                { .mIndirect = false, .mLoss = HistoryLoss::Cut, .mSetScene = frame == 0 }
+                { .mIndirect = false, .mLoss = Rtx::HistoryLoss::Cut, .mSetScene = frame == 0 }
             );
-            mProbe.readChannel(Channel::Lamped, light);
-            mProbe.readChannel(Channel::LampedShare, share);
+            mProbe.readChannel(Rtx::Channel::Lamped, light);
+            mProbe.readChannel(Rtx::Channel::LampedShare, share);
             EXPECT_EQ(share.size(), pixels);
             for (std::size_t pixel = 0; pixel < pixels; ++pixel) {
-                const osg::Vec3f whole(light[pixel * 4], light[pixel * 4 + 1], light[pixel * 4 + 2]);
-                const double seen
-                    = double{ whole * Shaders::LUMINANCE_WEIGHTS } * Shaders::unpackLampedShare(share[pixel], true);
+                const glm::vec3 whole(light[pixel * 4], light[pixel * 4 + 1], light[pixel * 4 + 2]);
+                const double seen = double{ glm::dot(whole, Rtx::Shaders::LUMINANCE_WEIGHTS) }
+                    * Rtx::Shaders::unpackLampedShare(share[pixel], true);
                 gathered.mSum[pixel] += seen;
                 gathered.mSquares[pixel] += seen * seen;
             }
@@ -230,8 +234,8 @@ TEST_F(RtxVisibilityTest, aLobeKeepsItsHistoryOverATurnOfTheViewAsWideAsTheLobe)
     const GlossyFloor smooth(77);
     const GlossyFloor rough(255);
     const auto turnedAndRaw = [&](const GlossyFloor& floor) {
-        const Shaders::VisibilityConstants before = darkCameraAt(osg::Vec3f(0.0f, -200.0f, 300.0f));
-        Shaders::VisibilityConstants after = darkCameraAt(osg::Vec3f(150.0f, -200.0f, 300.0f));
+        const Rtx::Shaders::VisibilityConstants before = darkCameraAt(glm::vec3(0.0f, -200.0f, 300.0f));
+        Rtx::Shaders::VisibilityConstants after = darkCameraAt(glm::vec3(150.0f, -200.0f, 300.0f));
         after.mFrame = 5000;
 
         // The raw frame behind the same sixteen frames, so it reads the lamp lists the turned one read
@@ -270,7 +274,7 @@ TEST_F(RtxVisibilityTest, aLobeKeepsItsHistoryOverATurnOfTheViewAsWideAsTheLobe)
     // Measured at 35, 35 and 30% of the raw frame's error against 1 024 frames. **64 frames are
     // reference enough**: against them each error moves by 0.0007 at most, and in each channel
     // by under a tenth of the 0.004 to 0.021 between the two.
-    const Shaders::VisibilityConstants after = darkCameraAt(osg::Vec3f(150.0f, -200.0f, 300.0f));
+    const Rtx::Shaders::VisibilityConstants after = darkCameraAt(glm::vec3(150.0f, -200.0f, 300.0f));
     const Frame roughReference = shoot(rough.mScene, rough.mTextures, after, sSize, { .mFrames = 64 });
     for (std::size_t channel = 0; channel < 3; ++channel) {
         EXPECT_LE(roughTurned.errorFrom(roughReference, channel), roughRaw.errorFrom(roughReference, channel))
@@ -287,7 +291,7 @@ TEST_F(RtxVisibilityTest, aLobeKeepsItsHistoryOverATurnOfTheViewAsWideAsTheLobe)
 TEST_F(RtxVisibilityTest, aSharpLobesReflectionFollowsALightThatGoesBeforeAStillEye) {
     const auto left = [&](std::uint8_t roughness) {
         GlossyFloor floor(roughness);
-        const Shaders::VisibilityConstants camera = darkCameraAt(osg::Vec3f(0.0f, -200.0f, 300.0f));
+        const Rtx::Shaders::VisibilityConstants camera = darkCameraAt(glm::vec3(0.0f, -200.0f, 300.0f));
         const Frame lit = shoot(floor.mScene, floor.mTextures, camera, sSize, filteredRun(40, 6000, false));
 
         floor.mScene.clearPlacement();
@@ -315,8 +319,8 @@ TEST_F(RtxVisibilityTest, aGlossyFloorFollowsASkyWhoseLightHalves) {
     for (const bool antilag : { true, false }) {
         GlossyFloor floor(128);
         floor.mScene.clearPlacement();
-        Shaders::VisibilityConstants camera = darkCameraAt(osg::Vec3f(0.0f, -200.0f, 300.0f));
-        camera.mSkyHorizon = osg::Vec3f(0.6f, 0.6f, 0.6f);
+        Rtx::Shaders::VisibilityConstants camera = darkCameraAt(glm::vec3(0.0f, -200.0f, 300.0f));
+        camera.mSkyHorizon = glm::vec3(0.6f, 0.6f, 0.6f);
         camera.mSkyZenith = camera.mSkyHorizon;
         camera.mAmbientFromSky = 1.0f;
         const Frame before = shoot(floor.mScene, floor.mTextures, camera, sSize, filteredRun(64, 7000, antilag));
@@ -355,8 +359,8 @@ TEST_F(RtxVisibilityTest, aGlossyFloorFollowsASkyWhoseLightHalves) {
 /// **And not the lamps it reflects**, which are direct light: the same floor under its four lamps and a black
 /// sky, where the bounce brings nothing back and the lobe's channel holds the lamps' alone, to the bit.
 TEST_F(RtxVisibilityTest, aSpecularMapsBlueOccludesTheSkyItsLobeReflectsAndNotItsLamps) {
-    Shaders::VisibilityConstants camera = darkCameraAt(osg::Vec3f(0.0f, -200.0f, 300.0f));
-    camera.mSkyHorizon = osg::Vec3f(0.6f, 0.6f, 0.6f);
+    Rtx::Shaders::VisibilityConstants camera = darkCameraAt(glm::vec3(0.0f, -200.0f, 300.0f));
+    camera.mSkyHorizon = glm::vec3(0.6f, 0.6f, 0.6f);
     camera.mSkyZenith = camera.mSkyHorizon;
     camera.mAmbientFromSky = 1.0f;
 
@@ -365,7 +369,7 @@ TEST_F(RtxVisibilityTest, aSpecularMapsBlueOccludesTheSkyItsLobeReflectsAndNotIt
         floor.mScene.clearPlacement();
         EXPECT_GT(shoot(floor.mScene, floor.mTextures, camera, sSize).mHits, 0u);
         std::vector<float> lobe;
-        mProbe.readChannel(Channel::Specular, lobe);
+        mProbe.readChannel(Rtx::Channel::Specular, lobe);
         return lobe;
     };
     const std::vector<float> open = lobeOf(255);
@@ -374,8 +378,10 @@ TEST_F(RtxVisibilityTest, aSpecularMapsBlueOccludesTheSkyItsLobeReflectsAndNotIt
 
     const float visibility = 64.0f / 255.0f;
     const float reflectance = 128.0f / 255.0f;
-    const float least = Shaders::indirectVisibility(Shaders::specularOcclusion(0.0f, visibility, 1.0f), reflectance);
-    const float most = Shaders::indirectVisibility(Shaders::specularOcclusion(1.0f, visibility, 1.0f), reflectance);
+    const float least
+        = Rtx::Shaders::indirectVisibility(Rtx::Shaders::specularOcclusion(0.0f, visibility, 1.0f), reflectance);
+    const float most
+        = Rtx::Shaders::indirectVisibility(Rtx::Shaders::specularOcclusion(1.0f, visibility, 1.0f), reflectance);
     EXPECT_LT(most, 0.5f) << "an occlusion this weak would hide a factor taken twice";
 
     std::size_t lit = 0;
@@ -395,10 +401,10 @@ TEST_F(RtxVisibilityTest, aSpecularMapsBlueOccludesTheSkyItsLobeReflectsAndNotIt
     const auto lampsOf = [&](std::uint8_t open) {
         const GlossyFloor floor(255, 255, open);
         EXPECT_GT(
-            shoot(floor.mScene, floor.mTextures, darkCameraAt(osg::Vec3f(0.0f, -200.0f, 300.0f)), sSize).mHits, 0u
+            shoot(floor.mScene, floor.mTextures, darkCameraAt(glm::vec3(0.0f, -200.0f, 300.0f)), sSize).mHits, 0u
         );
         std::vector<float> lobe;
-        mProbe.readChannel(Channel::Specular, lobe);
+        mProbe.readChannel(Rtx::Channel::Specular, lobe);
         return lobe;
     };
     const std::vector<float> lamps = lampsOf(255);
@@ -414,7 +420,7 @@ TEST_F(RtxVisibilityTest, aSpecularMapsBlueOccludesTheSkyItsLobeReflectsAndNotIt
 /// one more filtered frame, every step resampling the history bilinearly, against 64 unfiltered frames
 /// at the last place. With the history kept whole the checker blurs into it.
 TEST_F(RtxVisibilityTest, aSpeckledReflectanceStaysSharpUnderTheGlossyHistory) {
-    SceneIdentities identities;
+    Rtx::SceneIdentities identities;
     constexpr std::uint32_t extent = 256;
     std::vector<std::uint8_t> checker(std::size_t{ extent } * extent * 4, 255);
     for (std::uint32_t y = 0; y < extent; ++y) {
@@ -424,32 +430,36 @@ TEST_F(RtxVisibilityTest, aSpeckledReflectanceStaysSharpUnderTheGlossyHistory) {
             }
         }
     }
-    TestTexture base;
-    paintFlat(base, extent, checker, "checker");
-    base.mData.mSlot = TextureIndex(0);
+    Rtx::Testing::TestTexture base;
+    Rtx::Testing::paintFlat(base, extent, checker, "checker");
+    base.mData.mSlot = Rtx::TextureIndex(0);
     constexpr std::array<std::uint8_t, 4> sMetalTexel{ 255, 128, 255, 255 };
-    const std::array<TextureData, 2> textures{ base.mData, describeTexel(sMetalTexel, TextureIndex(1)) };
+    const std::array<Rtx::TextureData, 2> textures{ base.mData,
+        Rtx::Testing::describeTexel(sMetalTexel, Rtx::TextureIndex(1)) };
 
-    SceneDesc scene(identities);
-    const std::array positions = sheetAt(4000.0f, 0.0f);
-    const MeshIndex mesh = Testing::addMesh(
-        scene, MeshArrays{ .mPositions = positions, .mTexCoords = sQuadUv, .mIndices = sQuadIndices }
+    Rtx::SceneDesc scene(identities);
+    const std::array positions = Rtx::Testing::sheetAt(4000.0f, 0.0f);
+    const Rtx::MeshIndex mesh = Rtx::Testing::addMesh(
+        scene,
+        Rtx::MeshArrays{
+            .mPositions = positions, .mTexCoords = Rtx::Testing::sQuadUv, .mIndices = Rtx::Testing::sQuadIndices }
     );
-    const TextureIndex diffuse = scene.textures().add(VFS::Path::NormalizedView("checker.dds"));
-    const TextureIndex map = scene.textures().add(
-        VFS::Path::NormalizedView("checker_spec.dds"), TextureWrap::Repeat, TextureEncoding::Data
+    const Rtx::TextureIndex diffuse = scene.textures().add(VFS::Path::NormalizedView("checker.dds"));
+    const Rtx::TextureIndex map = scene.textures().add(
+        VFS::Path::NormalizedView("checker_spec.dds"), Pixels::TextureWrap::Repeat, Rtx::TextureEncoding::Data
     );
     scene.addInstance(
-        MeshInstance{ .mMesh = mesh, .mMaterial = scene.addMaterial(Material{ .mDiffuse = diffuse, .mSpecular = map }) }
+        Rtx::MeshInstance{
+            .mMesh = mesh, .mMaterial = scene.addMaterial(Rtx::Material{ .mDiffuse = diffuse, .mSpecular = map }) }
     );
 
     const auto cameraAt = [](float across) {
-        Shaders::VisibilityConstants camera = Testing::makeCamera(
-            osg::Vec3f(across, -200.0f, 300.0f), osg::Vec3f(across, 0.0f, 0.0f), 60.0f, sSize, sSize, 100000.0f
+        Rtx::Shaders::VisibilityConstants camera = Rtx::Testing::makeCamera(
+            glm::vec3(across, -200.0f, 300.0f), glm::vec3(across, 0.0f, 0.0f), 60.0f, sSize, sSize, 100000.0f
         );
-        camera.mSkyHorizon = osg::Vec3f(0.5f, 0.5f, 0.5f);
-        camera.mSkyZenith = osg::Vec3f(0.5f, 0.5f, 0.5f);
-        camera.mSun.mIrradiance = osg::Vec3f();
+        camera.mSkyHorizon = glm::vec3(0.5f, 0.5f, 0.5f);
+        camera.mSkyZenith = glm::vec3(0.5f, 0.5f, 0.5f);
+        camera.mSun.mIrradiance = glm::vec3();
         camera.mAmbientFromSky = 1.0f;
         return camera;
     };
@@ -459,12 +469,12 @@ TEST_F(RtxVisibilityTest, aSpeckledReflectanceStaysSharpUnderTheGlossyHistory) {
     shoot(scene, textures, cameraAt(0.0f), sSize, filteredRun(16, 3000));
     Frame filtered;
     for (std::uint32_t at = 1; at <= steps; ++at) {
-        Shaders::VisibilityConstants camera = cameraAt(step * static_cast<float>(at));
+        Rtx::Shaders::VisibilityConstants camera = cameraAt(step * static_cast<float>(at));
         camera.mFrame = 3015 + at;
         filtered = shoot(scene, textures, camera, sSize, { .mFilter = true, .mSetScene = false });
     }
 
-    Shaders::VisibilityConstants last = cameraAt(step * static_cast<float>(steps));
+    Rtx::Shaders::VisibilityConstants last = cameraAt(step * static_cast<float>(steps));
     const Frame reference = shoot(scene, textures, last, sSize, { .mFrames = 64, .mSetScene = false });
     last.mFrame = 5000;
     const Frame raw = shoot(scene, textures, last, sSize, { .mSetScene = false });
@@ -478,4 +488,4 @@ TEST_F(RtxVisibilityTest, aSpeckledReflectanceStaysSharpUnderTheGlossyHistory) {
     }
 }
 } // namespace
-} // namespace Rtx::Testing
+} // namespace RtxVulkan::Testing

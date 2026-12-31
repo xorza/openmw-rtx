@@ -242,7 +242,7 @@ TEST_F(LuaL10nTest, L10nGMST) {
     lua.protectedCall([&](LuaUtil::LuaView& view) {
         sol::state_view& l = view.sol();
         L10n::Manager l10nManager(mVFS.get());
-        const std::map<std::string_view, std::string, Misc::StringUtils::CiComp> gmsts{
+        const std::map<std::string_view, std::string, CiComp> gmsts{
             { "sSimpleString", "Hello it's the world" },
             { "sFormatString", "You have %i %s" },
             { "sStringInjection", "{a}" },

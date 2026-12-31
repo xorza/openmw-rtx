@@ -4,7 +4,7 @@ namespace Rtx::Testing {
 void OwnedTexture::openChain(
     const std::uint32_t width,
     const std::uint32_t height,
-    const TextureFormat format,
+    const Pixels::TextureFormat format,
     const TextureEncoding encoding
 ) {
     mFormat = format;
@@ -15,7 +15,7 @@ void OwnedTexture::openChain(
 
 void OwnedTexture::openLike(
     const std::span<const MipLevel> shape,
-    const TextureFormat format,
+    const Pixels::TextureFormat format,
     const TextureEncoding encoding
 ) {
     mFormat = format;

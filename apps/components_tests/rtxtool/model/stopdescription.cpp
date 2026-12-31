@@ -8,18 +8,18 @@
 
 #include <gtest/gtest.h>
 
-#include <osg/Vec2d>
+#include <glm/vec2.hpp>
 
 #include <apps/rtxtool/model/benchrun.hpp>
 #include <apps/rtxtool/model/hourdescription.hpp>
 #include <apps/rtxtool/model/stopdescription.hpp>
 #include <apps/rtxtool/model/viewfile.hpp>
-#include <components/misc/worldposition.hpp>
+#include <components/measures/worldposition.hpp>
 #include <components/rtx/frame/renderprofile.hpp>
-#include <components/rtx/options/upscale.hpp>
 #include <components/rtx/world/frameworld.hpp>
-#include <components/rtx/world/weather.hpp>
+#include <components/sky/weather.hpp>
 #include <components/testing/util.hpp>
+#include <components/upscaling/upscaling.hpp>
 
 namespace RtxTool {
 namespace {
@@ -28,15 +28,15 @@ RtxTool::Place makeSpot() {
         .mName = "balmora-mages-guild",
         .mNote = "a guild interior, dense with clutter",
         .mStand = { .mCell = CellAddress("Balmora, Guild of Mages"),
-            .mEye = Misc::WorldPosition(-283.29843, -671.29584, -580.77014),
-            .mLook = Misc::WorldPosition(503.60007, -1265.436, -747.46844) },
-        .mSky = { .mHour = 12.0f, .mDay = 0, .mWeather = Rtx::Weather::Clear },
+            .mEye = Measures::WorldPosition(-283.29843, -671.29584, -580.77014),
+            .mLook = Measures::WorldPosition(503.60007, -1265.436, -747.46844) },
+        .mSky = { .mHour = 12.0f, .mDay = 0, .mWeather = Sky::Weather::Clear },
     };
 }
 
 TEST(RtxViewpointTest, aSpotSaysWhichWayItFaces) {
     const auto facing = [](float x, float y, float z) {
-        return RtxTool::Stand{ .mEye = Misc::WorldPosition(), .mLook = Misc::WorldPosition(x, y, z) };
+        return RtxTool::Stand{ .mEye = Measures::WorldPosition(), .mLook = Measures::WorldPosition(x, y, z) };
     };
 
     // Due north, and the one case the swapped `atan2` also gets right.
@@ -67,7 +67,7 @@ TEST(RtxViewpointTest, theSpotLineSaysWhereAndWhen) {
     // A quarter past five in the evening, because a decimal hour is not a time anyone reads.
     RtxTool::Place evening = makeSpot();
     evening.mSky.mHour = 17.25f;
-    evening.mSky.mWeather = Rtx::Weather::Ashstorm;
+    evening.mSky.mWeather = Sky::Weather::Ashstorm;
     EXPECT_NE(describeSpot(evening).find("17:15, Ashstorm"), std::string::npos) << describeSpot(evening);
 }
 
@@ -84,7 +84,7 @@ TEST(RtxViewpointTest, theCommandLineNamesEveryCondition) {
     RtxTool::Place dawn = makeSpot();
     dawn.mSky.mHour = 6.5f;
     dawn.mSky.mDay = 17;
-    dawn.mSky.mWeather = Rtx::Weather::Thunderstorm;
+    dawn.mSky.mWeather = Sky::Weather::Thunderstorm;
     EXPECT_NE(describeCommand(dawn).find("--hour=6.5 --day=17 --weather=Thunderstorm"), std::string::npos)
         << describeCommand(dawn);
 
@@ -112,7 +112,7 @@ TEST(RtxViewpointTest, theCommandLineNamesEveryCondition) {
 
     // An air is named last, where it is known, as the one argument `--air` reads back.
     dawn.mSky.mAir
-        = Rtx::AirClock{ .mSky = { .mSeconds = 0.1, .mCloudScroll = 0.25f }, .mCarried = osg::Vec2d(-2041.5, 5432.25) };
+        = Rtx::AirClock{ .mSky = { .mSeconds = 0.1, .mCloudScroll = 0.25f }, .mCarried = glm::dvec2(-2041.5, 5432.25) };
     EXPECT_TRUE(describeCommand(dawn).ends_with("--weather=Thunderstorm --air=0.1,0.25,-2041.5,5432.25\n"))
         << describeCommand(dawn);
 }
@@ -147,8 +147,8 @@ TEST(RtxViewpointTest, theBlockItPrintsIsTheBlockTheViewFileReads) {
     // **A place a hundred cells out comes back to the bit too**, written as the double it is: a float
     // steps by a sixteenth there, and would have written this x as -966934.4.
     RtxTool::Place far = spot;
-    far.mStand.mEye = Misc::WorldPosition(-966934.37109375, 94475.6875, 8477.25);
-    far.mStand.mLook = Misc::WorldPosition(-966934.33984375, 95475.6875, 8477.25);
+    far.mStand.mEye = Measures::WorldPosition(-966934.37109375, 94475.6875, 8477.25);
+    far.mStand.mLook = Measures::WorldPosition(-966934.33984375, 95475.6875, 8477.25);
     EXPECT_NE(
         describeBlock(far).find(
             "pos = -966934.37109375, 94475.6875, 8477.25\n"
@@ -179,9 +179,9 @@ TEST(RtxViewpointTest, theBlockItPrintsIsTheBlockTheViewFileReads) {
     // a drift no float holds either.
     RtxTool::Place dawn = spot;
     dawn.mSky.mHour = 6.5f;
-    dawn.mSky.mWeather = Rtx::Weather::Thunderstorm;
+    dawn.mSky.mWeather = Sky::Weather::Thunderstorm;
     dawn.mSky.mAir = Rtx::AirClock{ .mSky = { .mSeconds = 36000.123456789, .mCloudScroll = 3.9999998f },
-        .mCarried = osg::Vec2d(-123456.78901234, 0.1) };
+        .mCarried = glm::dvec2(-123456.78901234, 0.1) };
 
     const std::filesystem::path second = TestingOpenMW::currentTestDirPath() / "viewpoint-dawn.cfg";
     {
@@ -195,7 +195,7 @@ TEST(RtxViewpointTest, theBlockItPrintsIsTheBlockTheViewFileReads) {
     ASSERT_TRUE(back.front().mPlace.mSky.mHour.has_value());
     EXPECT_EQ(*back.front().mPlace.mSky.mHour, 6.5f);
     ASSERT_TRUE(back.front().mPlace.mSky.mWeather.has_value());
-    EXPECT_EQ(*back.front().mPlace.mSky.mWeather, Rtx::Weather::Thunderstorm);
+    EXPECT_EQ(*back.front().mPlace.mSky.mWeather, Sky::Weather::Thunderstorm);
     ASSERT_TRUE(back.front().mPlace.mSky.mAir.has_value());
     EXPECT_EQ(back.front().mPlace.mSky.mAir->mSky.mSeconds, dawn.mSky.mAir->mSky.mSeconds);
     EXPECT_EQ(back.front().mPlace.mSky.mAir->mSky.mCloudScroll, dawn.mSky.mAir->mSky.mCloudScroll);
@@ -302,14 +302,14 @@ TEST(RtxViewpointTest, theTitleNoteSaysWhatIsCrossingIn) {
 /// whichever upscaler the choice came to, and the one it came to at every mode that upscales,
 /// `native` among them.
 TEST(RtxViewpointTest, theTitleNamesTheUpscalerAFramePassesThrough) {
-    const auto shown = [](const Rtx::Upscale mode, const Rtx::UpscalerChoice upscaler) {
+    const auto shown = [](const Upscaling::Upscale mode, const Upscaling::UpscalerChoice upscaler) {
         return RtxTool::describeUpscaler(Rtx::RenderProfile{ .mUpscale = mode, .mUpscaler = upscaler });
     };
-    EXPECT_EQ(shown(Rtx::Upscale::Off, Rtx::UpscalerChoice::Fsr), "no");
-    EXPECT_EQ(shown(Rtx::Upscale::Off, Rtx::UpscalerChoice::Dlss), "no");
-    EXPECT_EQ(shown(Rtx::Upscale::Quality, Rtx::UpscalerChoice::Fsr), "fsr");
-    EXPECT_EQ(shown(Rtx::Upscale::Quality, Rtx::UpscalerChoice::Dlss), "dlss");
-    EXPECT_EQ(shown(Rtx::Upscale::Native, Rtx::UpscalerChoice::Dlss), "dlss");
+    EXPECT_EQ(shown(Upscaling::Upscale::Off, Upscaling::UpscalerChoice::Fsr), "no");
+    EXPECT_EQ(shown(Upscaling::Upscale::Off, Upscaling::UpscalerChoice::Dlss), "no");
+    EXPECT_EQ(shown(Upscaling::Upscale::Quality, Upscaling::UpscalerChoice::Fsr), "fsr");
+    EXPECT_EQ(shown(Upscaling::Upscale::Quality, Upscaling::UpscalerChoice::Dlss), "dlss");
+    EXPECT_EQ(shown(Upscaling::Upscale::Native, Upscaling::UpscalerChoice::Dlss), "dlss");
 }
 
 } // namespace

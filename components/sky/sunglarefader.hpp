@@ -1,6 +1,6 @@
 #pragma once
 
-#include <osg/Vec3f>
+#include <glm/vec3.hpp>
 
 namespace Sky {
 /// The full-screen wash the sun lays over the picture as the eye turns toward it, as the content
@@ -10,7 +10,7 @@ struct SunGlareFader {
     /// `_Color` doubled and clamped to one, replicating Morrowind setting the colour on both the
     /// ambient and the emissive terms and letting the fixed function pipeline clamp it: at the shipped
     /// values only the red clamps, so the wash is orange.
-    osg::Vec3f mColour;
+    glm::vec3 mColour;
 
     /// `_Max`: the most of the wash there is, looking straight at the sun.
     float mMax{};

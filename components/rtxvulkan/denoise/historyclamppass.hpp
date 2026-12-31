@@ -5,7 +5,7 @@
 #include <components/rtxvulkan/pipeline/computepipeline.hpp>
 #include <components/rtxvulkan/shaders/shared/historyclamp.h>
 
-namespace Rtx {
+namespace RtxVulkan {
 class Device;
 class Image;
 
@@ -36,4 +36,4 @@ private:
     PipelineLayout mLayout;
     ComputePipeline<Shaders::HistoryClampConstants> mPipeline;
 };
-} // namespace Rtx
+} // namespace RtxVulkan

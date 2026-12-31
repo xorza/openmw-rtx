@@ -18,9 +18,9 @@
 #include <apps/openmw/mwworld/class.hpp>
 #include <apps/openmw/mwworld/inventorystore.hpp>
 #include <apps/openmw/mwworld/worldmodel.hpp>
+#include <components/convert/convert.hpp>
+#include <components/lua/finitevalues.hpp>
 #include <components/lua/luastate.hpp>
-#include <components/misc/convert.hpp>
-#include <components/misc/finitevalues.hpp>
 #include <components/nav/types/agentbounds.hpp>
 #include <components/settings/values.hpp>
 
@@ -406,7 +406,7 @@ void addActorBindings(sol::table actor, const Context& context) {
         const Nav::AgentBounds agentBounds = MWBase::Environment::get().getWorld()->getPathfindingAgentBounds(o.ptr());
         sol::table result(thisState, sol::create);
         result["shapeType"] = agentBounds.mShapeType;
-        result["halfExtents"] = Misc::Convert::toGlm(agentBounds.mHalfExtents);
+        result["halfExtents"] = Convert::toGlm(agentBounds.mHalfExtents);
         return result;
     };
     actor["isInActorsProcessingRange"] = [](const Object& o) {
@@ -477,7 +477,7 @@ void addActorBindings(sol::table actor, const Context& context) {
         std::map<std::string, float> damageCpp;
         if (damageLua) {
             for (auto& [key, value] : damageLua.value()) {
-                damageCpp[key.as<std::string>()] = value.as<Misc::FiniteFloat>();
+                damageCpp[key.as<std::string>()] = value.as<LuaUtil::FiniteFloat>();
             }
         }
         std::string sourceTypeStr = options.get_or<std::string>("sourceType", "unspecified");

@@ -5,7 +5,7 @@
 #include <components/rtxvulkan/device/memory/image.hpp>
 #include <components/rtxvulkan/pipeline/dispatch.hpp>
 
-namespace Rtx {
+namespace RtxVulkan {
 namespace {
 constexpr std::array<VkDescriptorSetLayoutBinding, Shaders::HISTORY_CLAMP_BINDINGS> sBindings
     = computeBindings<Shaders::HISTORY_CLAMP_BINDINGS>(VK_DESCRIPTOR_TYPE_STORAGE_IMAGE);
@@ -31,4 +31,4 @@ void HistoryClampPass::record(
         Groups::covering(constants.mWidth, constants.mHeight, Shaders::HISTORY_CLAMP_WORKGROUP)
     );
 }
-} // namespace Rtx
+} // namespace RtxVulkan

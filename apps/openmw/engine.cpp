@@ -54,8 +54,12 @@
 #include <apps/openmw/mwworld/localscripts.hpp>
 #include <apps/openmw/mwworld/store.hpp>
 #include <apps/openmw/mwworld/worldimp.hpp>
+#include <components/bsa/registerarchives.hpp>
+#include <components/common/random/rng.hpp>
+#include <components/common/text/algorithm.hpp>
 #include <components/compiler/extensions0.hpp>
 #include <components/debug/debuglog.hpp>
+#include <components/debug/framestats.hpp>
 #include <components/esm/stringrefid.hpp>
 #include <components/esm3/loadgmst.hpp>
 #include <components/esm3/variant.hpp>
@@ -65,9 +69,6 @@
 #include <components/l10n/messagebundles.hpp>
 #include <components/loadinglistener/asynclistener.hpp>
 #include <components/loadinglistener/loadinglistener.hpp>
-#include <components/misc/framestats.hpp>
-#include <components/misc/rng.hpp>
-#include <components/misc/strings/algorithm.hpp>
 #include <components/resource/resourcesystem.hpp>
 #include <components/resource/scenemanager.hpp>
 #include <components/sceneutil/screencapture.hpp>
@@ -81,7 +82,6 @@
 #include <components/toutf8/toutf8.hpp>
 #include <components/version/version.hpp>
 #include <components/vfs/manager.hpp>
-#include <components/vfs/registerarchives.hpp>
 
 #include "profile.hpp"
 
@@ -109,7 +109,7 @@ struct IgnoreString {
     void operator()(const std::string&) const {}
 };
 
-class OsgFrameStats final : public Misc::FrameStats {
+class OsgFrameStats final : public Debug::FrameStats {
 public:
     explicit OsgFrameStats(osg::Stats& stats)
         : mStats(&stats) {}
@@ -139,12 +139,12 @@ void OMW::Engine::executeLocalScripts() {
 bool OMW::Engine::frame(std::uint32_t frameNumber, float frametime) {
     const osg::Timer* const timer = osg::Timer::instance();
     // Stats times are relative to the renderer's start tick, so express it on the clock the subsystems use
-    const Misc::FrameClock::time_point statsEpoch = Misc::FrameClock::now()
-        - std::chrono::duration_cast<Misc::FrameClock::duration>(
+    const Debug::FrameClock::time_point statsEpoch = Debug::FrameClock::now()
+        - std::chrono::duration_cast<Debug::FrameClock::duration>(
             std::chrono::duration<double>(timer->delta_s(mRenderer->getStartTick(), timer->tick()))
         );
     osg::Stats* const stats = &mRenderer->getStats();
-    Misc::FrameStats& frameStats = *mFrameStats;
+    Debug::FrameStats& frameStats = *mFrameStats;
 
     mEnvironment.setFrameDuration(frametime);
 
@@ -444,7 +444,7 @@ void OMW::Engine::prepareEngine() {
     mFileCollections = Files::Collections(mDataDirs);
 
     mVFS = std::make_unique<VFS::Manager>();
-    VFS::registerArchives(
+    Bsa::registerArchives(
         mVFS.get(), mFileCollections, mArchives, true, Settings::general().mIgnoredDataNames,
         &mEncoder.get()->getStatelessEncoder()
     );
@@ -487,9 +487,7 @@ void OMW::Engine::prepareEngine() {
 
     const MWWorld::Store<ESM::GameSetting>* gmst = &mWorld->getStore().get<ESM::GameSetting>();
     mL10nManager->setGmstLoader(
-        [gmst, misses = std::set<std::string, Misc::StringUtils::CiComp>()](
-            std::string_view gmstName
-        ) mutable -> const std::string* {
+        [gmst, misses = std::set<std::string, CiComp>()](std::string_view gmstName) mutable -> const std::string* {
             const ESM::GameSetting* res = gmst->search(gmstName);
             if (res && res->mValue.getType() == ESM::VT_String) {
                 return &res->mValue.getString();
@@ -664,7 +662,7 @@ void OMW::Engine::go() {
     Log(Debug::Info) << "SDL version: " << SDL_VERSIONNUM_MAJOR(sdlVersion) << "." << SDL_VERSIONNUM_MINOR(sdlVersion)
                      << "." << SDL_VERSIONNUM_MICRO(sdlVersion);
 
-    Misc::Rng::init(mRandomSeed);
+    Common::Rng::init(mRandomSeed);
 
     Settings::ShaderManager::get().load(mCfgMgr.getUserConfigPath() / "shaders.yaml");
 
@@ -676,7 +674,7 @@ void OMW::Engine::go() {
     // The clock every frame is measured by, made once here and read by the renderer from now on:
     // a host that states a step makes a run that repeats itself, and the played game follows the
     // wall.
-    mClock = Misc::LoopClock(mHost->getFrameStep());
+    mClock = MWRender::LoopClock(mHost->getFrameStep());
 
     // Decided once, before the window exists
     const MWRender::RendererSpec spec{ .mClock = mClock,

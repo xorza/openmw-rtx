@@ -12,18 +12,19 @@
 #include <utility>
 #include <vector>
 
-#include <osg/Matrixf>
+#include <glm/mat4x4.hpp>
+#include <glm/vec3.hpp>
 #include <osg/Node>
 #include <osg/Transform>
-#include <osg/Vec3f>
 #include <osg/ref_ptr>
 
+#include <components/common/language/result.hpp>
+#include <components/common/math/math.hpp>
+#include <components/convert/convert.hpp>
 #include <components/crashcatcher/crash.hpp>
-#include <components/crashcatcher/crashnote.hpp>
-#include <components/misc/resourcehelpers.hpp>
-#include <components/misc/result.hpp>
-#include <components/rtx/common/finite.hpp>
-#include <components/rtx/image/textureformat.hpp>
+#include <components/crashcatcher/notes/crashnote.hpp>
+#include <components/resource/resourcehelpers.hpp>
+#include <components/rtx/image/imagedescription.hpp>
 #include <components/rtx/mirror/reading/lightbuilder.hpp>
 #include <components/rtx/mirror/templates/preparedmodel.hpp>
 #include <components/rtx/scene/light.hpp>
@@ -44,11 +45,12 @@
 
 namespace Rtx {
 namespace {
-osg::Matrixf transformOf(const Terrain::PagedCellRef& ref) {
+glm::mat4 transformOf(const Terrain::PagedCellRef& ref) {
     // Scaled per axis, as the paging scales it: a tree's model scale stands beside its reference's
-    osg::Matrixf transform = Rtx::transformOf(ReferencePlace{ .mPosition = ref.mPosition, .mRotation = ref.mRotation });
-    transform.preMultScale(ref.mScale);
-    return transform;
+    const glm::mat4 transform = Rtx::transformOf(
+        ReferencePlace{ .mPosition = Convert::toGlm(ref.mPosition), .mRotation = Convert::toGlm(ref.mRotation) }
+    );
+    return glm::scale(transform, Convert::toGlm(ref.mScale));
 }
 
 /// The transform of `ref`, or nothing and a refusal naming `model` where it is not finite: a
@@ -58,13 +60,13 @@ osg::Matrixf transformOf(const Terrain::PagedCellRef& ref) {
 ///
 /// **Asked before the model is read**, so a model is read only for a reference that will stand: one read
 /// for a reference refused here was filed, lent to no cell, and so never given back.
-std::optional<osg::Matrixf> finiteTransformOf(
+std::optional<glm::mat4> finiteTransformOf(
     const Terrain::PagedCellRef& ref,
     const VFS::Path::NormalizedView model,
     std::vector<Refusal>& refusals
 ) {
-    osg::Matrixf transform = transformOf(ref);
-    if (isFinite(transform)) {
+    glm::mat4 transform = transformOf(ref);
+    if (Common::isFinite(transform)) {
         return transform;
     }
 
@@ -78,16 +80,16 @@ std::optional<osg::Matrixf> finiteTransformOf(
 
 /// Where `SceneUtil::addLight` attaches a lamp's light in the model at `root`, under the root's own
 /// transform: the first node named `AttachLight` its visitor meets, or the root.
-osg::Vec3f anchorIn(const osg::Node& root) {
+glm::vec3 anchorIn(const osg::Node& root) {
     // OSG's visitor API is non-const throughout, and the walk writes nothing.
     SceneUtil::FindByNameVisitor find("AttachLight");
     const_cast<osg::Node&>(root).accept(find);
-    return find.mFoundNode != nullptr ? SceneUtil::anchorUnder(root, *find.mFoundNode) : osg::Vec3f();
+    return find.mFoundNode != nullptr ? Convert::toGlm(SceneUtil::anchorUnder(root, *find.mFoundNode)) : glm::vec3();
 }
 
 /// The transform `root` itself carries, which stands over everything measured under it.
-osg::Matrixf ownTransform(const osg::Node& root) {
-    return osg::Matrixf(osg::computeLocalToWorld(osg::NodePath{ const_cast<osg::Node*>(&root) }));
+glm::mat4 ownTransform(const osg::Node& root) {
+    return glm::mat4(Convert::toGlm(osg::computeLocalToWorld(osg::NodePath{ const_cast<osg::Node*>(&root) })));
 }
 
 /// Whether the model at `root` holds nothing drawn, by the game's own rule for the light it hangs on one
@@ -184,7 +186,7 @@ const VFS::Path::Normalized& CellReader::modelPathOf(const ESM::RefId& record) {
     if (named == mModelPaths.end()) {
         VFS::Path::Normalized model = mStorage.getModel(record);
         if (!model.empty()) {
-            model = Misc::ResourceHelpers::correctMeshPath(model);
+            model = Resource::correctMeshPath(model);
         }
         named = mModelPaths.emplace(record, std::move(model)).first;
     }
@@ -199,11 +201,11 @@ const CellReader::LampModel& CellReader::lampModelOf(const ESM::RefId& lamp) {
         const osg::ref_ptr<const osg::Node> node = model.empty() ? nullptr : mContent.getTemplate(model);
         LampModel read;
         if (node != nullptr) {
-            const osg::Matrixf own = ownTransform(*node);
-            const osg::Vec3f hung = anchorIn(*node);
-            read = LampModel{ .mAnchor = hung * own,
+            const glm::mat4 own = ownTransform(*node);
+            const glm::vec3 hung = anchorIn(*node);
+            read = LampModel{ .mAnchor = Common::transformPoint(own, hung),
                 .mBodiless = holdsNothingDrawn(*node),
-                .mGlowRadius = SceneUtil::glowRadiusOf(*node, hung) };
+                .mGlowRadius = SceneUtil::glowRadiusOf(*node, Convert::toOsg(hung)) };
             if (read.mGlowRadius.has_value()) {
                 *read.mGlowRadius *= placedScale(own);
             }
@@ -214,7 +216,7 @@ const CellReader::LampModel& CellReader::lampModelOf(const ESM::RefId& lamp) {
     return found->second;
 }
 
-PreparedCell& CellReader::read(const osg::Vec2i& cell, const std::stop_token& stop) {
+PreparedCell& CellReader::read(const glm::ivec2& cell, const std::stop_token& stop) {
     PreparedCell& prepared = mCells.take([&](PreparedCell& into) {
         fill(into, cell, stop);
         into.mPreprocessed = mComputed.mPreprocessor.takeStats();
@@ -223,7 +225,7 @@ PreparedCell& CellReader::read(const osg::Vec2i& cell, const std::stop_token& st
     return prepared;
 }
 
-void CellReader::fill(PreparedCell& prepared, const osg::Vec2i& cell, const std::stop_token& stop) {
+void CellReader::fill(PreparedCell& prepared, const glm::ivec2& cell, const std::stop_token& stop) {
     prepared.mCell = cell;
 
     mGround.read(cell, prepared.mGround);
@@ -244,7 +246,7 @@ void CellReader::fill(PreparedCell& prepared, const osg::Vec2i& cell, const std:
     // own chunks, and the size rule thins them with distance. One walk of the cell's records answers the lamps too,
     // which the paging never stands: a reference is a lamp where its record is a `LIGH`, its light carried whether
     // or not the statics are read.
-    mStorage.collect(1.0f, cell, mWorldspace, Terrain::RefKinds::Both, *mCollector, mRefScratch);
+    mStorage.collect(1.0f, Convert::toOsg(cell), mWorldspace, Terrain::RefKinds::Both, *mCollector, mRefScratch);
 
     for (const Terrain::PagedCellRef& ref : mRefScratch) {
         if (stop.stop_requested()) {
@@ -272,9 +274,10 @@ CellReader::CarriedLamp CellReader::readLamp(const Terrain::PagedCellRef& ref, P
     // function of the hour and whether a lamp is refused is not. A record off by default
     // casts nothing wherever it is placed, so it is not carried.
     const LampModel& model = lampModelOf(ref.mRefId);
-    const osg::Matrixf transform = transformOf(ref);
-    const Result<std::optional<Light>, std::string_view> made
-        = makeLight(*record, model.mAnchor * transform, 0.0, static_cast<std::int32_t>(ref.mRefNum.mIndex));
+    const glm::mat4 transform = transformOf(ref);
+    const Result<std::optional<Light>, std::string_view> made = makeLight(
+        *record, Common::transformPoint(transform, model.mAnchor), 0.0, static_cast<std::int32_t>(ref.mRefNum.mIndex)
+    );
     if (!made.isOk()) {
         prepared.mRefusals.push_back(
             Refusal{ .mKind = Refused::Lamp, .mName = ref.mRefId.toDebugString(), .mWhy = std::string(made.error()) }
@@ -302,7 +305,7 @@ CellReader::CarriedLamp CellReader::readLamp(const Terrain::PagedCellRef& ref, P
 void CellReader::readStatic(const Terrain::PagedCellRef& ref, const CarriedLamp lamp, PreparedCell& prepared) {
     // A reference naming no record is the content's to answer for, and the game draws
     // nothing for one either.
-    if (Misc::ResourceHelpers::isHiddenMarker(ref.mRefId)) {
+    if (Resource::isHiddenMarker(ref.mRefId)) {
         return;
     }
 
@@ -311,7 +314,7 @@ void CellReader::readStatic(const Terrain::PagedCellRef& ref, const CarriedLamp 
         return;
     }
 
-    const std::optional<osg::Matrixf> transform = finiteTransformOf(ref, model, prepared.mRefusals);
+    const std::optional<glm::mat4> transform = finiteTransformOf(ref, model, prepared.mRefusals);
     if (!transform.has_value()) {
         return;
     }
@@ -378,7 +381,7 @@ void CellReader::addReference(
     refs.back().mModel = index;
 }
 
-PreparedGrass& CellReader::readGrass(const osg::Vec2i& cell, const std::stop_token& stop) {
+PreparedGrass& CellReader::readGrass(const glm::ivec2& cell, const std::stop_token& stop) {
     PreparedGrass& prepared = mGrass.take([&](PreparedGrass& into) {
         into.mCell = cell;
         if (mGroundcover == nullptr) {
@@ -396,7 +399,7 @@ PreparedGrass& CellReader::readGrass(const osg::Vec2i& cell, const std::stop_tok
                 continue;
             }
 
-            const std::optional<osg::Matrixf> transform = finiteTransformOf(ref, path, into.mRefusals);
+            const std::optional<glm::mat4> transform = finiteTransformOf(ref, path, into.mRefusals);
             if (!transform.has_value()) {
                 continue;
             }

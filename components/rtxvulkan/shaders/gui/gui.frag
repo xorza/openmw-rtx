@@ -12,7 +12,7 @@
 
 layout(set = SET_PASS, binding = GUI_BIND_TEXTURE) uniform sampler2D uTexture;
 
-/// Whether the texture holds its colour already weighed by its alpha, `Rtx::AlphaForm`: a traced
+/// Whether the texture holds its colour already weighed by its alpha, `RtxVulkan::AlphaForm`: a traced
 /// picture. The blend then takes the colour as it is, so the vertex's own alpha — a window fading
 /// out — has to weigh it here.
 layout(constant_id = GUI_SPEC_PREMULTIPLIED) const bool PREMULTIPLIED = false;

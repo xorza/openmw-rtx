@@ -3,7 +3,7 @@
 
 #include <gtest/gtest.h>
 
-#include <osg/BoundingBox>
+#include <glm/vec3.hpp>
 #include <osg/BoundingSphere>
 #include <osg/CopyOp>
 #include <osg/Drawable>
@@ -12,7 +12,9 @@
 #include <osg/Group>
 #include <osg/Matrix>
 #include <osg/MatrixTransform>
+#include <osg/Matrixf>
 #include <osg/Vec3d>
+#include <osg/Vec3f>
 #include <osg/ref_ptr>
 #include <osgUtil/IntersectionVisitor>
 #include <osgUtil/LineSegmentIntersector>

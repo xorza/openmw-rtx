@@ -183,7 +183,7 @@ std::optional<ESM::EffectList> rollIngredientEffect(MWWorld::Ptr caster, const E
         * creatureStats.getFatigueTerm();
 
     auto& prng = MWBase::Environment::get().getWorld()->getPrng();
-    std::int32_t roll = Misc::Rng::roll0to99(prng);
+    std::int32_t roll = Common::Rng::roll0to99(prng);
     if (static_cast<float>(roll) > x) {
         return std::nullopt;
     }

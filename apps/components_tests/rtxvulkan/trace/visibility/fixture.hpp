@@ -17,11 +17,12 @@
 
 #include <gtest/gtest.h>
 
+#include <glm/ext/matrix_transform.hpp>
+#include <glm/mat4x4.hpp>
+#include <glm/vec2.hpp>
+#include <glm/vec3.hpp>
+#include <glm/vec4.hpp>
 #include <osg/Math>
-#include <osg/Matrixf>
-#include <osg/Vec2f>
-#include <osg/Vec3f>
-#include <osg/Vec4f>
 
 #include <apps/components_tests/rtx/support/displaycurve.hpp>
 #include <apps/components_tests/rtx/support/geometry.hpp>
@@ -29,7 +30,8 @@
 #include <apps/components_tests/rtx/support/testtexture.hpp>
 #include <apps/components_tests/rtxvulkan/support/device/harness.hpp>
 #include <apps/components_tests/rtxvulkan/support/device/scenestander.hpp>
-#include <components/rtx/containers/runs.hpp>
+#include <components/common/containers/runs.hpp>
+#include <components/rtx/base/index.hpp>
 #include <components/rtx/frame/camera.hpp>
 #include <components/rtx/frame/debuglines.hpp>
 #include <components/rtx/frame/exposurerule.hpp>
@@ -37,7 +39,6 @@
 #include <components/rtx/frame/reconstruction.hpp>
 #include <components/rtx/frame/surfaceview.hpp>
 #include <components/rtx/image/texturedata.hpp>
-#include <components/rtx/options/upscale.hpp>
 #include <components/rtx/renderer/framereport.hpp>
 #include <components/rtx/renderer/renderer.hpp>
 #include <components/rtx/scene/light.hpp>
@@ -58,24 +59,25 @@
 #include <components/rtxvulkan/scene/scenebuffers.hpp>
 #include <components/rtxvulkan/scene/skinpass.hpp>
 #include <components/rtxvulkan/vulkanrenderer.hpp>
+#include <components/upscaling/upscaling.hpp>
 
-namespace Rtx::Testing {
+namespace RtxVulkan::Testing {
 /// What the original's one is worth to the eye in a shot at the exposure every figure is derived at
 /// (`Shot::mExposure`, one): `shownWhiteAt`. What a glow, a sheet and an additive blend are seen at.
 inline float shownWhite() {
-    return Shaders::shownWhiteAt(1.0f);
+    return Rtx::Shaders::shownWhiteAt(1.0f);
 }
 
 /// A level sheet of water `extent` across at z = 0, with nothing under it.
-inline SceneDesc makeOpenWater(SceneIdentities& identities, float extent) {
-    SceneDesc scene(identities);
-    Material water;
-    water.mKind = MaterialKind::Water;
+inline Rtx::SceneDesc makeOpenWater(Rtx::SceneIdentities& identities, float extent) {
+    Rtx::SceneDesc scene(identities);
+    Rtx::Material water;
+    water.mKind = Rtx::MaterialKind::Water;
 
     // What `MaterialResolver::resolveWater` says of the sea, because a swimmer looks up at the
     // surface from under it and a ray that draws culls everything the content shows one face of.
     water.mTwoSided = true;
-    addQuad(scene, sheetAt(extent, 0.0f), scene.addMaterial(water));
+    Rtx::Testing::addQuad(scene, Rtx::Testing::sheetAt(extent, 0.0f), scene.addMaterial(water));
 
     return scene;
 }
@@ -84,9 +86,9 @@ inline SceneDesc makeOpenWater(SceneIdentities& identities, float extent) {
 ///
 /// The shape most of the water tests want: something to see through the water at, and the
 /// water to see it through.
-inline SceneDesc makeFlooded(SceneIdentities& identities, float extent, float depth) {
-    SceneDesc scene = makeOpenWater(identities, extent);
-    addQuad(scene, sheetAt(extent, -depth));
+inline Rtx::SceneDesc makeFlooded(Rtx::SceneIdentities& identities, float extent, float depth) {
+    Rtx::SceneDesc scene = makeOpenWater(identities, extent);
+    Rtx::Testing::addQuad(scene, Rtx::Testing::sheetAt(extent, -depth));
 
     return scene;
 }
@@ -97,8 +99,8 @@ inline constexpr float sSunOverWater = 2.0f;
 
 /// Where the sun stands, from how far it is off the vertical. Its light travels back along
 /// this, which is the only sun vector the shader has.
-inline osg::Vec3f sunStandingAt(float zenith) {
-    return osg::Vec3f(0.0f, -std::sin(zenith), std::cos(zenith));
+inline glm::vec3 sunStandingAt(float zenith) {
+    return glm::vec3(0.0f, -std::sin(zenith), std::cos(zenith));
 }
 
 /// Where the sun stands over the tests that measure through water, and not straight up: overhead, its mirror
@@ -111,10 +113,11 @@ inline const float sNearlyOverhead = osg::DegreesToRadians(2.0f);
 ///
 /// The water level is the one `makeFlooded` builds to and the sky is black, so apart from the sun's disc
 /// every byte in the frame has come up through the depth, which lets these tests name an exact value.
-inline void litThroughWater(Shaders::VisibilityConstants& camera, float zenith = sNearlyOverhead) {
-    camera.mSun = Shaders::sunSource(sunStandingAt(zenith), osg::Vec3f(sSunOverWater, sSunOverWater, sSunOverWater));
-    camera.mSkyHorizon = osg::Vec3f();
-    camera.mSkyZenith = osg::Vec3f();
+inline void litThroughWater(Rtx::Shaders::VisibilityConstants& camera, float zenith = sNearlyOverhead) {
+    camera.mSun
+        = Rtx::Shaders::sunSource(sunStandingAt(zenith), glm::vec3(sSunOverWater, sSunOverWater, sSunOverWater));
+    camera.mSkyHorizon = glm::vec3();
+    camera.mSkyZenith = glm::vec3();
     camera.mWaterLevel = 0.0f;
 }
 
@@ -123,16 +126,16 @@ inline void litThroughWater(Shaders::VisibilityConstants& camera, float zenith =
 /// `0.02 + 0.98 (1 - sin 10°)^5` = 0.40. The reflection meets y = 0 `0.176 |y|` up, 17.6 to 88 units (the
 /// height of `sGrazedWall`); the refraction bends to 47.6 degrees off the vertical and travels 1.09 of
 /// whatever depth it crosses toward it.
-inline Shaders::VisibilityConstants grazingTheWater(std::uint32_t size) {
+inline Rtx::Shaders::VisibilityConstants grazingTheWater(std::uint32_t size) {
     const float grazing = osg::DegreesToRadians(10.0f);
-    const osg::Vec3f along(0.0f, std::cos(grazing), -std::sin(grazing));
-    const osg::Vec3f middle(0.0f, -300.0f, 0.0f);
-    const osg::Matrixf view = osg::Matrixf::lookAt(middle - along * 1000.0f, middle, osg::Vec3f(0.0f, 0.0f, 1.0f));
+    const glm::vec3 along(0.0f, std::cos(grazing), -std::sin(grazing));
+    const glm::vec3 middle(0.0f, -300.0f, 0.0f);
+    const glm::mat4 view = glm::lookAt(middle - along * 1000.0f, middle, glm::vec3(0.0f, 0.0f, 1.0f));
 
     // 400 units of water along the view, which the frame sees `sin 10°` of.
     const float across = 400.0f * std::sin(grazing);
-    Shaders::VisibilityConstants camera = constantsFor(
-        makeOrthographicCameraFromView(view, across, across, size, size, 1.0f, 5000.0f).value(), SceneOrigin()
+    Rtx::Shaders::VisibilityConstants camera = Rtx::constantsFor(
+        Rtx::makeOrthographicCameraFromView(view, across, across, size, size, 1.0f, 5000.0f).value(), Rtx::SceneOrigin()
     );
     camera.mWaterLevel = 0.0f;
     return camera;
@@ -140,15 +143,17 @@ inline Shaders::VisibilityConstants grazingTheWater(std::uint32_t size) {
 
 /// The wall `grazingTheWater` reflects: a hundred units square standing on the water at y = 0,
 /// facing back at the eye, and wider than the frame.
-inline const std::array<osg::Vec3f, 4> sGrazedWall = uprightQuadAt(50.0f, 0.0f, osg::Vec2f(0.0f, 50.0f));
+inline const std::array<glm::vec3, 4> sGrazedWall = Rtx::Testing::uprightQuadAt(50.0f, 0.0f, glm::vec2(0.0f, 50.0f));
 
 /// The wall `sWallQuad` names, on its own, as a scene.
 ///
 /// @param scale what to stretch it by, for a frame taken far enough away that four hundred
 ///        units is a fraction of one pixel.
-inline SceneDesc makeWall(SceneIdentities& identities, float scale = 1.0f) {
-    SceneDesc scene(identities);
-    addQuad(scene, sWallQuad, std::nullopt, osg::Matrixf::scale(scale, 1.0f, scale));
+inline Rtx::SceneDesc makeWall(Rtx::SceneIdentities& identities, float scale = 1.0f) {
+    Rtx::SceneDesc scene(identities);
+    Rtx::Testing::addQuad(
+        scene, Rtx::Testing::sWallQuad, std::nullopt, glm::scale(glm::mat4(1.0f), glm::vec3(scale, 1.0f, scale))
+    );
     return scene;
 }
 
@@ -158,56 +163,58 @@ inline SceneDesc makeWall(SceneIdentities& identities, float scale = 1.0f) {
 /// **The two numbers an opacity is made of, added the one way.** The shader multiplies a material's alpha
 /// by a placement's fade, and a helper that built either its own way would hold up a surface this renderer
 /// does not have.
-inline PlacementIndex addPane(
-    SceneDesc& scene,
-    std::span<const osg::Vec3f, 4> quad,
-    const osg::Vec4f& colour,
+inline Rtx::PlacementIndex addPane(
+    Rtx::SceneDesc& scene,
+    std::span<const glm::vec3, 4> quad,
+    const glm::vec4& colour,
     float fade = 1.0f,
     bool twoSided = false,
-    InstanceClass kind = InstanceClass::Static
+    Rtx::InstanceClass kind = Rtx::InstanceClass::Static
 ) {
     // A test states a pane as a colour and how much of it there is, which is the pair the
     // record states too. Linear already, so there is nothing to decode: `Rtx::decodeColour` is
     // for what a content file wrote.
-    const MaterialIndex glass = scene.addMaterial(
-        Material{
-            .mDiffuseColour = osg::Vec3f(colour.r(), colour.g(), colour.b()),
-            .mOpacity = colour.a(),
-            .mAlphaMode = AlphaMode::Blend,
+    const Rtx::MaterialIndex glass = scene.addMaterial(
+        Rtx::Material{
+            .mDiffuseColour = glm::vec3(colour.r, colour.g, colour.b),
+            .mOpacity = colour.a,
+            .mAlphaMode = Rtx::AlphaMode::Blend,
             .mTwoSided = twoSided,
         }
     );
 
     return scene.addInstance(
-        MeshInstance{ .mMesh = addQuadMesh(scene, quad), .mMaterial = glass, .mOpacity = fade, .mClass = kind }
+        Rtx::MeshInstance{
+            .mMesh = Rtx::Testing::addQuadMesh(scene, quad), .mMaterial = glass, .mOpacity = fade, .mClass = kind }
     );
 }
 
 /// The sine of a sun shadow cone of two degrees, for a test whose arithmetic needs a cone of its
 /// own and not the look's `SUN_SHADOW_RADIUS`, which is a choice about the picture and may move.
 inline float twoDegreeLimb() {
-    return std::sin(2.0f * Shaders::PI / 180.0f);
+    return std::sin(2.0f * Rtx::Shaders::PI / 180.0f);
 }
 
 /// A floor under an overhead sun, seen from above, with the sky black so the sun is the only
 /// light: the bounce escapes to nothing and the frame is the sun's term alone.
-inline Shaders::VisibilityConstants overheadSun(std::uint32_t size) {
-    Shaders::VisibilityConstants camera
-        = makeCamera(osg::Vec3f(0.0f, -1.0f, 300.0f), osg::Vec3f(0.0f, 0.0f, 0.0f), 60.0f, size, size, 100000.0f);
-    camera.mSkyHorizon = osg::Vec3f();
-    camera.mSkyZenith = osg::Vec3f();
-    camera.mSun = Shaders::sunSource(osg::Vec3f(0.0f, 0.0f, 1.0f), osg::Vec3f(2.0f, 2.0f, 2.0f));
+inline Rtx::Shaders::VisibilityConstants overheadSun(std::uint32_t size) {
+    Rtx::Shaders::VisibilityConstants camera = Rtx::Testing::makeCamera(
+        glm::vec3(0.0f, -1.0f, 300.0f), glm::vec3(0.0f, 0.0f, 0.0f), 60.0f, size, size, 100000.0f
+    );
+    camera.mSkyHorizon = glm::vec3();
+    camera.mSkyZenith = glm::vec3();
+    camera.mSun = Rtx::Shaders::sunSource(glm::vec3(0.0f, 0.0f, 1.0f), glm::vec3(2.0f, 2.0f, 2.0f));
     return camera;
 }
 
 /// A roof over the floor, facing up, so a shadow ray from the floor meets its back face,
 /// which the light's rule does not cull: `x` from `left` to `right` at `height`.
-inline std::array<osg::Vec3f, 4> roofOver(float left, float right, float height) {
+inline std::array<glm::vec3, 4> roofOver(float left, float right, float height) {
     return {
-        osg::Vec3f(left, -4000.0f, height),
-        osg::Vec3f(right, -4000.0f, height),
-        osg::Vec3f(right, 4000.0f, height),
-        osg::Vec3f(left, 4000.0f, height),
+        glm::vec3(left, -4000.0f, height),
+        glm::vec3(right, -4000.0f, height),
+        glm::vec3(right, 4000.0f, height),
+        glm::vec3(left, 4000.0f, height),
     };
 }
 
@@ -220,14 +227,14 @@ inline std::array<osg::Vec3f, 4> roofOver(float left, float right, float height)
 ///
 /// @param origin,target where to aim it instead, for the one test that has to see the pane rather than
 ///        what it shadows.
-inline Shaders::VisibilityConstants wallCamera(
+inline Rtx::Shaders::VisibilityConstants wallCamera(
     std::uint32_t size,
-    const osg::Vec3f& irradiance,
-    const osg::Vec3f& origin = osg::Vec3f(100.0f, -100.0f, 0.0f),
-    const osg::Vec3f& target = osg::Vec3f()
+    const glm::vec3& irradiance,
+    const glm::vec3& origin = glm::vec3(100.0f, -100.0f, 0.0f),
+    const glm::vec3& target = glm::vec3()
 ) {
-    Shaders::VisibilityConstants camera = Testing::makeCamera(origin, target, 60.0f, size, size, 10000.0f);
-    camera.mSun = Shaders::sunSource(osg::Vec3f(0.0f, -1.0f, 0.0f), irradiance);
+    Rtx::Shaders::VisibilityConstants camera = Rtx::Testing::makeCamera(origin, target, 60.0f, size, size, 10000.0f);
+    camera.mSun = Rtx::Shaders::sunSource(glm::vec3(0.0f, -1.0f, 0.0f), irradiance);
 
     return camera;
 }
@@ -257,10 +264,10 @@ inline constexpr float sFoggySky = 0.6f;
 /// `paintMipLadder` cannot be: its levels encode which one was sampled, so its first alpha is 40 of 255
 /// and a sprite cut from it covers a sixth of what is behind it, no use for asking what happens when a
 /// sprite owns a pixel.
-inline void paintOpaqueSheet(TestTexture& texture) {
+inline void paintOpaqueSheet(Rtx::Testing::TestTexture& texture) {
     constexpr std::uint32_t extent = 4;
 
-    texture.mLevels.push_back(MipLevel{ .mOffset = 0, .mWidth = extent, .mHeight = extent });
+    texture.mLevels.push_back(Rtx::MipLevel{ .mOffset = 0, .mWidth = extent, .mHeight = extent });
     texture.mBytes.assign(std::size_t{ extent } * extent * 4, std::uint8_t{ 255 });
 
     texture.describe(extent, extent, "opaque sheet");
@@ -331,7 +338,7 @@ struct Frame {
             return static_cast<std::uint8_t>(std::lround(std::clamp(mRadiance[value], 0.0f, 1.0f) * 255.0f));
         }
 
-        return encodeSrgb(mRadiance[value]);
+        return Rtx::Testing::encodeSrgb(mRadiance[value]);
     }
 
     /// Every value as its byte.
@@ -373,7 +380,7 @@ inline float halfRoundedMeanError(float level, float noise, std::uint32_t frames
 struct Shot {
     /// What the water is doing. A state with no height in it is a flat sea, which is what a
     /// test asserting an exact transmittance through one needs.
-    SeaState mSea{};
+    Rtx::SeaState mSea{};
 
     /// How many frames the run draws, each at its own sampler index counting from `mFirstFrame`, so the
     /// frames are different draws. Zero draws one frame at the camera's own index and leaves it there, for
@@ -412,11 +419,11 @@ struct Shot {
 
     /// The share of a pixel's light under which a source draws no shadow bit —
     /// `ReconstructionRequest`'s, the default unless a test names another.
-    float mShadowFloor = Shaders::SHADOW_DRAW_FLOOR;
+    float mShadowFloor = Rtx::Shaders::SHADOW_DRAW_FLOOR;
 
     /// How many lamps a composing point draws — `ReconstructionRequest`'s, the default unless a
     /// test names another.
-    std::uint32_t mLampCandidates = Shaders::LAMP_CANDIDATES;
+    std::uint32_t mLampCandidates = Rtx::Shaders::LAMP_CANDIDATES;
 
     /// Whether the eye's surface traces bounces — `ReconstructionRequest`'s, on unless a test says.
     bool mIndirect = true;
@@ -431,12 +438,12 @@ struct Shot {
 
     /// Where the trace draws from: the tile every figure over this fixture was derived against,
     /// unless a test names the other.
-    NoiseSource mNoise = NoiseSource::BlueNoiseTile;
+    Rtx::NoiseSource mNoise = Rtx::NoiseSource::BlueNoiseTile;
 
     /// What the past of the run's frame `mLossAt` is worth (`FrameOptions::mLoss`). A shot that sets its
     /// scene has lost every history at its first frame already, as a new world does, so a one-frame
     /// baseline taken after a longer run already has a history in it.
-    HistoryLoss mLoss = HistoryLoss::None;
+    Rtx::HistoryLoss mLoss = Rtx::HistoryLoss::None;
     std::uint32_t mLossAt = 0;
 
     /// The exposure the composite is held at. `std::nullopt` is the exposure the frame measures
@@ -454,11 +461,11 @@ struct Shot {
     float mWaterStep = 0.0f;
 
     /// What the debug modes drew, over the picture. Nothing, for every test not about it.
-    DebugLines mDebug{};
+    Rtx::DebugLines mDebug{};
 
     /// What every pixel is painted with, over the harness's profile, which paints the light
     /// (`describeRenderer`).
-    std::optional<SurfaceView> mShow{};
+    std::optional<Rtx::SurfaceView> mShow{};
 
     /// `RenderProfile::mLitEnvironmentMaps` over the harness's, which leaves a sheet unlit.
     std::optional<bool> mLitEnvironmentMaps{};
@@ -480,14 +487,14 @@ struct Shot {
     bool mSetScene = true;
 
     /// A fixed offset in the pixel for every frame, where the shot does not jitter.
-    std::optional<osg::Vec2f> mOffset{};
+    std::optional<glm::vec2> mOffset{};
 
     /// The sun glare fader over the picture. None, for every test not about it.
-    SunGlare mGlare{};
+    Rtx::SunGlare mGlare{};
 
     /// What Night-Eye adds to the ambient (`VisibilityConstants::mNightEye`), over the camera's. None, for
     /// every test not about it.
-    osg::Vec3f mNightEye{};
+    glm::vec3 mNightEye{};
 
     /// Run once each frame of the run is finished, with that frame, for a caller measuring what
     /// moves between two frames rather than what a run of them averages to.
@@ -503,17 +510,17 @@ inline constexpr std::uint32_t sFourLamps = 0b1111;
 ///
 /// @param which the lamps to add, a bit each, in this order: `sFourLamps` for all.
 template <class Place>
-void addFourLamps(SceneDesc& scene, const Place& at, std::uint32_t which = sFourLamps) {
-    const std::array<std::pair<osg::Vec2f, osg::Vec3f>, 4> lamps{ {
-        { osg::Vec2f(-100.0f, -100.0f), osg::Vec3f(4000.0f, 0.0f, 0.0f) },
-        { osg::Vec2f(100.0f, -100.0f), osg::Vec3f(0.0f, 4000.0f, 0.0f) },
-        { osg::Vec2f(-100.0f, 100.0f), osg::Vec3f(0.0f, 0.0f, 4000.0f) },
-        { osg::Vec2f(100.0f, 100.0f), osg::Vec3f(4000.0f, 4000.0f, 0.0f) },
+void addFourLamps(Rtx::SceneDesc& scene, const Place& at, std::uint32_t which = sFourLamps) {
+    const std::array<std::pair<glm::vec2, glm::vec3>, 4> lamps{ {
+        { glm::vec2(-100.0f, -100.0f), glm::vec3(4000.0f, 0.0f, 0.0f) },
+        { glm::vec2(100.0f, -100.0f), glm::vec3(0.0f, 4000.0f, 0.0f) },
+        { glm::vec2(-100.0f, 100.0f), glm::vec3(0.0f, 0.0f, 4000.0f) },
+        { glm::vec2(100.0f, 100.0f), glm::vec3(4000.0f, 4000.0f, 0.0f) },
     } };
     for (std::size_t lamp = 0; lamp < lamps.size(); ++lamp) {
         if ((which & (1u << lamp)) != 0u) {
             scene.addLight(
-                Light{
+                Rtx::Light{
                     .mPosition = at(lamps[lamp].first),
                     .mIntensity = lamps[lamp].second,
                     .mReach = 500.0f,
@@ -524,14 +531,14 @@ void addFourLamps(SceneDesc& scene, const Place& at, std::uint32_t which = sFour
 }
 
 /// Where `addFourLamps` stands its lamps over a floor at nought: sixty units up.
-inline osg::Vec3f overTheFloor(const osg::Vec2f& across) {
-    return osg::Vec3f(across.x(), across.y(), 60.0f);
+inline glm::vec3 overTheFloor(const glm::vec2& across) {
+    return glm::vec3(across.x, across.y, 60.0f);
 }
 
 /// The square sixty units across, thirty over a floor at nought, that casts four overlapping shadows of the four
 /// lamps `overTheFloor`.
-inline void addSquareUnderLamps(SceneDesc& scene) {
-    addQuad(scene, sheetAt(30.0f, 30.0f));
+inline void addSquareUnderLamps(Rtx::SceneDesc& scene) {
+    Rtx::Testing::addQuad(scene, Rtx::Testing::sheetAt(30.0f, 30.0f));
 }
 
 /// A run of `frames` filtered frames with the history let build from nothing, each frame standing on its
@@ -546,7 +553,7 @@ inline Shot filteredRun(std::uint32_t frames, std::uint32_t first = 0, bool anti
         .mFirstFrame = first,
         .mFilter = true,
         .mAntilag = antilag,
-        .mLoss = HistoryLoss::Cut };
+        .mLoss = Rtx::HistoryLoss::Cut };
 }
 
 class RtxVisibilityTest : public Testing::RendererTest {
@@ -557,7 +564,7 @@ protected:
 
     /// Hands `scene` over as the world, with `textures` at the slots it numbers them by, as
     /// `shoot` hands its own: for a test that reads the shown picture, which `shoot` does not.
-    void setWorld(const SceneDesc& scene, std::span<const TextureData> textures) {
+    void setWorld(const Rtx::SceneDesc& scene, std::span<const Rtx::TextureData> textures) {
         Testing::standerOf(mRenderer).setScene(
             mRenderer, Rtx::SceneSlot::world(), scene, inSceneOrder(scene, textures)
         );
@@ -566,8 +573,8 @@ protected:
     /// What `shoot` hands the renderer before its frames: `scene` at `size` square, and the
     /// shot's bounce rays, sea, anisotropy and gamma. For a test that draws its own frames.
     void prepare(
-        const SceneDesc& scene,
-        std::span<const TextureData> textures,
+        const Rtx::SceneDesc& scene,
+        std::span<const Rtx::TextureData> textures,
         std::uint32_t size,
         const Shot& shot = {}
     ) {
@@ -589,9 +596,9 @@ protected:
     /// **The one render loop over this fixture**, so what a shot means is said once rather than
     /// once per way of reading the answer.
     Frame shoot(
-        const SceneDesc& scene,
-        std::span<const TextureData> textures,
-        const Shaders::VisibilityConstants& camera,
+        const Rtx::SceneDesc& scene,
+        std::span<const Rtx::TextureData> textures,
+        const Rtx::Shaders::VisibilityConstants& camera,
         std::uint32_t size,
         const Shot& shot = {}
     ) {
@@ -605,7 +612,7 @@ protected:
         // Every frame hits the same primary geometry, so the last one's count is the answer rather than a
         // sum to be divided back down.
         const auto collect = [&] {
-            const std::optional<FrameResult> finished = mRenderer.finishFrame();
+            const std::optional<Rtx::FrameResult> finished = mRenderer.finishFrame();
             if (!finished.has_value()) {
                 throw std::runtime_error("the renderer drew a frame and gave none back");
             }
@@ -615,7 +622,7 @@ protected:
             EXPECT_EQ(finished->mWalksCut, 0u) << "pixels whose walk the trace cut short";
         };
         for (std::uint32_t at = 0; at < drawn; ++at) {
-            Shaders::VisibilityConstants sampled = camera;
+            Rtx::Shaders::VisibilityConstants sampled = camera;
             sampled.mNightEye = shot.mNightEye;
             if (shot.mFrames > 0) {
                 sampled.mFrame = shot.mFirstFrame + at;
@@ -623,14 +630,14 @@ protected:
             const double waterSeconds
                 = static_cast<double>(shot.mFirstFrame + at) * static_cast<double>(shot.mWaterStep);
             if (shot.mWaterStep > 0.0f) {
-                sampled.mWaterTime = splitSeconds(waterSeconds);
+                sampled.mWaterTime = Rtx::splitSeconds(waterSeconds);
             }
             mProbe.traceFrame(
                 sampled,
-                FrameOptions{ .mAccumulate = shot.mFrames > 0 && shot.mAverage ? at + 1 : 0,
+                Rtx::FrameOptions{ .mAccumulate = shot.mFrames > 0 && shot.mAverage ? at + 1 : 0,
                     .mWorldSinceLast = shot.mWorldSinceLast,
-                    .mLoss = at == shot.mLossAt ? shot.mLoss : HistoryLoss::None,
-                    .mReconstruction = ReconstructionRequest{ .mDenoise = shot.mFilter,
+                    .mLoss = at == shot.mLossAt ? shot.mLoss : Rtx::HistoryLoss::None,
+                    .mReconstruction = Rtx::ReconstructionRequest{ .mDenoise = shot.mFilter,
                         .mJitter = shot.mJitter,
                         .mLevelEpsilon = shot.mLevelEpsilon,
                         .mNoise = shot.mNoise,
@@ -640,14 +647,14 @@ protected:
                             .mBounceRays = shot.mBounceRays,
                             .mWaterInterleave = shot.mWaterInterleave },
                         .mFilters = { .mAntilag = shot.mAntilag } },
-                    .mExposure = shot.mExposure.has_value() ? ExposureRule(FixedExposure{ *shot.mExposure })
-                                                            : ExposureRule(MeasuredExposure{}),
+                    .mExposure = shot.mExposure.has_value() ? Rtx::ExposureRule(Rtx::FixedExposure{ *shot.mExposure })
+                                                            : Rtx::ExposureRule(Rtx::MeasuredExposure{}),
                     .mShow = shot.mShow,
                     .mLitEnvironmentMaps = shot.mLitEnvironmentMaps,
                     .mDither = shot.mDither,
                     .mJitter = shot.mOffset,
                     .mDebug = shot.mDebug },
-                WorldOptions{ .mGlare = shot.mGlare, .mWaterSeconds = waterSeconds }
+                Rtx::WorldOptions{ .mGlare = shot.mGlare, .mWaterSeconds = waterSeconds }
             );
 
             if (shot.mEachFrame) {
@@ -673,9 +680,9 @@ protected:
     /// comes back with air and the sky, so the frame measures the air alone.
     ///
     /// @param camera has its fog colour and thickness set here; whatever else a test set on it stays.
-    std::vector<float> airThrough(Shaders::VisibilityConstants camera, std::uint32_t size) {
-        SceneIdentities identities;
-        camera.mFogColour = osg::Vec3f(1.0f, 1.0f, 1.0f);
+    std::vector<float> airThrough(Rtx::Shaders::VisibilityConstants camera, std::uint32_t size) {
+        Rtx::SceneIdentities identities;
+        camera.mFogColour = glm::vec3(1.0f, 1.0f, 1.0f);
         camera.mFogExtinction = 3.0e-6f;
 
         const Frame frame = shoot(makeWall(identities), {}, camera, size);
@@ -694,9 +701,9 @@ protected:
     /// scene's first frame has no past and holds a day's exposure (`EXPOSURE_DAY`), so the same frame is
     /// drawn again over a time the eye closes the whole gap in, and that is the picture read.
     void renderPicture(
-        const SceneDesc& scene,
-        std::span<const TextureData> textures,
-        const Shaders::VisibilityConstants& camera,
+        const Rtx::SceneDesc& scene,
+        std::span<const Rtx::TextureData> textures,
+        const Rtx::Shaders::VisibilityConstants& camera,
         std::uint32_t size,
         std::vector<std::uint8_t>& pixels,
         Shot shot = {}
@@ -733,9 +740,9 @@ protected:
     /// @param where the caller's own line, never passed: one test holds five panes up, and a failure would
     ///        otherwise report at this helper's line.
     std::uint8_t litThroughPane(
-        std::span<const osg::Vec3f, 4> pane,
-        std::optional<osg::Vec4f> colour,
-        const osg::Vec3f& irradiance,
+        std::span<const glm::vec3, 4> pane,
+        std::optional<glm::vec4> colour,
+        const glm::vec3& irradiance,
         float fade = 1.0f,
         std::source_location where = std::source_location::current()
     ) {
@@ -744,14 +751,14 @@ protected:
         );
 
         constexpr std::uint32_t size = 33;
-        SceneIdentities identities;
+        Rtx::SceneIdentities identities;
 
-        SceneDesc scene = makeWall(identities);
+        Rtx::SceneDesc scene = makeWall(identities);
         if (colour.has_value()) {
             addPane(scene, pane, *colour, fade);
         }
 
-        const Shaders::VisibilityConstants camera = wallCamera(size, irradiance);
+        const Rtx::Shaders::VisibilityConstants camera = wallCamera(size, irradiance);
 
         const Frame frame = shoot(scene, {}, camera, size);
         EXPECT_GT(frame.mHits, 0u);
@@ -774,8 +781,8 @@ protected:
     ///        and the rest in the world.
     /// @param where the caller's own line, never passed, for the reason `litThroughPane` gives.
     std::uint8_t litThroughStack(
-        std::span<const osg::Vec4f> layers,
-        const osg::Vec3f& irradiance,
+        std::span<const glm::vec4> layers,
+        const glm::vec3& irradiance,
         float apart = 10.0f,
         std::size_t onArms = 0,
         std::source_location where = std::source_location::current()
@@ -788,23 +795,24 @@ protected:
         );
 
         constexpr std::uint32_t size = 33;
-        SceneIdentities identities;
+        Rtx::SceneIdentities identities;
 
-        SceneDesc scene = makeWall(identities);
+        Rtx::SceneDesc scene = makeWall(identities);
         for (std::size_t at = 0; at < layers.size(); ++at) {
             const float away = -60.0f + apart * static_cast<float>(at);
 
-            std::array<osg::Vec3f, 4> pane = uprightQuadAt(10.0f, away);
-            for (osg::Vec3f& corner : pane) {
-                corner.x() -= away;
+            std::array<glm::vec3, 4> pane = Rtx::Testing::uprightQuadAt(10.0f, away);
+            for (glm::vec3& corner : pane) {
+                corner.x -= away;
             }
 
             addPane(
-                scene, pane, layers[at], 1.0f, false, at < onArms ? InstanceClass::FirstPerson : InstanceClass::Static
+                scene, pane, layers[at], 1.0f, false,
+                at < onArms ? Rtx::InstanceClass::FirstPerson : Rtx::InstanceClass::Static
             );
         }
 
-        const Shaders::VisibilityConstants camera = wallCamera(size, irradiance);
+        const Rtx::Shaders::VisibilityConstants camera = wallCamera(size, irradiance);
 
         const Frame frame = shoot(scene, {}, camera, size);
         EXPECT_GT(frame.mHits, 0u);
@@ -822,7 +830,7 @@ protected:
     /// renderer, which names its sides by which way a ray climbs, and a level ray climbs neither way.
     /// @param where the caller's own line, never passed, for the reason `litThroughPane` gives.
     std::array<std::uint8_t, 3> paneOverWall(
-        const std::function<void(SceneDesc&, std::span<const osg::Vec3f, 4>)>& place,
+        const std::function<void(Rtx::SceneDesc&, std::span<const glm::vec3, 4>)>& place,
         bool lookAtIt,
         std::source_location where = std::source_location::current()
     ) {
@@ -831,15 +839,15 @@ protected:
         constexpr std::uint32_t size = 33;
         constexpr std::size_t centre = centreValueOf(size);
 
-        const std::array pane = uprightQuadAt(20.0f, -50.0f);
+        const std::array pane = Rtx::Testing::uprightQuadAt(20.0f, -50.0f);
 
-        SceneIdentities identities;
-        SceneDesc scene = makeWall(identities);
+        Rtx::SceneIdentities identities;
+        Rtx::SceneDesc scene = makeWall(identities);
         place(scene, pane);
 
-        const osg::Vec3f bright(2.0f, 2.0f, 2.0f);
-        const Shaders::VisibilityConstants camera = lookAtIt
-            ? wallCamera(size, bright, osg::Vec3f(0.0f, -100.0f, 10.0f), osg::Vec3f(0.0f, -50.0f, 0.0f))
+        const glm::vec3 bright(2.0f, 2.0f, 2.0f);
+        const Rtx::Shaders::VisibilityConstants camera = lookAtIt
+            ? wallCamera(size, bright, glm::vec3(0.0f, -100.0f, 10.0f), glm::vec3(0.0f, -50.0f, 0.0f))
             : wallCamera(size, bright);
 
         const Frame frame = shoot(scene, {}, camera, size);
@@ -868,7 +876,7 @@ private:
     /// trace's own answer where something does, which a test of the upscaler holds the
     /// reconstruction to.
     void readFrame(std::uint32_t size, Frame& frame) {
-        if (upscales(mRenderer.getProfile().mUpscale)) {
+        if (Upscaling::upscales(mRenderer.getProfile().mUpscale)) {
             mProbe.readComposite(frame.mRadiance);
         } else {
             mProbe.readShownRadiance(frame.mRadiance);
@@ -884,11 +892,14 @@ private:
     /// which the next render overwrites; safe because `setWorld` is the one caller and hands it straight to
     /// `setScene`. `textures` at the slots `scene` numbers them by, each under the encoding the slot was
     /// taken as, as residency describes the table.
-    std::span<const TextureData> inSceneOrder(const SceneDesc& scene, std::span<const TextureData> textures) {
+    std::span<const Rtx::TextureData> inSceneOrder(
+        const Rtx::SceneDesc& scene,
+        std::span<const Rtx::TextureData> textures
+    ) {
         const auto rows = scene.textures().getRows();
         mNumbered.assign(textures.begin(), textures.end());
-        for (const TextureIndex slot : everyRow<TextureIndex>(mNumbered.size())) {
-            TextureData& numbered = mNumbered[slot.at()];
+        for (const Rtx::TextureIndex slot : Common::everyRow<Rtx::TextureIndex>(mNumbered.size())) {
+            Rtx::TextureData& numbered = mNumbered[slot.at()];
             numbered.mSlot = slot;
             if (rows.holds(slot) && scene.textures().isLive(slot)) {
                 numbered.mEncoding = rows[slot].mEncoding;
@@ -898,7 +909,7 @@ private:
         return mNumbered;
     }
 
-    std::vector<TextureData> mNumbered;
+    std::vector<Rtx::TextureData> mNumbered;
 };
 
 /// **A test whose claim is a statistic over many frames**: a history settled, a trail behind a moving
@@ -915,4 +926,4 @@ protected:
     RtxSettlingTest()
         : RtxVisibilityTest(Testing::Validation::Unvalidated) {}
 };
-} // namespace Rtx::Testing
+} // namespace RtxVulkan::Testing

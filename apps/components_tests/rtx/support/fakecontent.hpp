@@ -14,6 +14,9 @@
 
 #include <gtest/gtest.h>
 
+#include <glm/vec2.hpp>
+#include <glm/vec3.hpp>
+#include <glm/vec4.hpp>
 #include <osg/Array>
 #include <osg/FrontFace>
 #include <osg/Geometry>
@@ -25,19 +28,21 @@
 #include <osg/Node>
 #include <osg/Quat>
 #include <osg/Switch>
+#include <osg/Vec2f>
 #include <osg/Vec2i>
 #include <osg/Vec3f>
 #include <osg/Vec4f>
 #include <osg/ref_ptr>
 
+#include <components/common/containers/rowindex.hpp>
+#include <components/common/language/result.hpp>
+#include <components/convert/convert.hpp>
 #include <components/esm/refid.hpp>
 #include <components/esm3/loadcell.hpp>
 #include <components/esm3/loadligh.hpp>
 #include <components/esm3/refnum.hpp>
-#include <components/misc/constants.hpp>
-#include <components/misc/result.hpp>
+#include <components/measures/constants.hpp>
 #include <components/nifosg/autotransform.hpp>
-#include <components/rtx/common/index.hpp>
 #include <components/rtx/mirror/cells/read/groundcoversource.hpp>
 #include <components/rtx/mirror/templates/contentsource.hpp>
 #include <components/rtx/scene/light.hpp>
@@ -57,15 +62,15 @@ inline constexpr float sCellSize = static_cast<float>(Constants::CellSizeInUnits
 
 /// One reference a storage stands.
 struct Placed {
-    osg::Vec2i mCell;
+    glm::ivec2 mCell;
     const char* mModel = nullptr;
     ESM::RefNum mRefNum{};
-    osg::Vec3f mPosition{};
-    osg::Vec3f mRotation{};
+    glm::vec3 mPosition{};
+    glm::vec3 mRotation{};
     float mScale = 1.0f;
 
     /// A tree's model scale (its `BNAM`), which the paging multiplies into `mScale` per axis.
-    osg::Vec3f mModelScale{ 1.0f, 1.0f, 1.0f };
+    glm::vec3 mModelScale{ 1.0f, 1.0f, 1.0f };
 
     std::uint32_t mGate = Terrain::sNoGate;
 };
@@ -73,10 +78,10 @@ struct Placed {
 /// One `LIGH` reference a storage stands, and the record it names. The id is the record's
 /// own, so two lamps with two records are two ids.
 struct Lit {
-    osg::Vec2i mCell;
+    glm::ivec2 mCell;
     const char* mRecord = nullptr;
     ESM::RefNum mRefNum;
-    osg::Vec3f mPosition{};
+    glm::vec3 mPosition{};
     std::uint32_t mGate = Terrain::sNoGate;
 };
 
@@ -132,16 +137,14 @@ public:
 
         if (Terrain::holds(kinds, Terrain::RefKinds::Paged)) {
             for (const Placed& placed : mPlaced) {
-                if (placed.mCell == startCell) {
+                if (placed.mCell == Convert::toGlm(startCell)) {
                     into.push_back(
                         Terrain::PagedCellRef{
                             .mRefId = ESM::RefId::stringRefId(placed.mModel),
                             .mRefNum = placed.mRefNum,
-                            .mPosition = placed.mPosition,
-                            .mRotation = placed.mRotation,
-                            .mScale = osg::componentMultiply(
-                                osg::Vec3f(placed.mScale, placed.mScale, placed.mScale), placed.mModelScale
-                            ),
+                            .mPosition = Convert::toOsg(placed.mPosition),
+                            .mRotation = Convert::toOsg(placed.mRotation),
+                            .mScale = Convert::toOsg(placed.mScale * placed.mModelScale),
                             .mGate = placed.mGate,
                         }
                     );
@@ -151,12 +154,12 @@ public:
 
         if (Terrain::holds(kinds, Terrain::RefKinds::Lit)) {
             for (const Lit& lamp : mLit) {
-                if (lamp.mCell == startCell) {
+                if (lamp.mCell == Convert::toGlm(startCell)) {
                     into.push_back(
                         Terrain::PagedCellRef{
                             .mRefId = ESM::RefId::stringRefId(lamp.mRecord),
                             .mRefNum = lamp.mRefNum,
-                            .mPosition = lamp.mPosition,
+                            .mPosition = Convert::toOsg(lamp.mPosition),
                             .mGate = lamp.mGate,
                         }
                     );
@@ -186,8 +189,8 @@ public:
 
 /// One plant a groundcover file places, a `grass` each.
 struct Grown {
-    osg::Vec2i mCell;
-    osg::Vec3f mPosition{};
+    glm::ivec2 mCell;
+    glm::vec3 mPosition{};
     std::uint32_t mIndex = 0;
 };
 
@@ -202,7 +205,7 @@ public:
     }
 
     void collect(
-        const osg::Vec2i& cell,
+        const glm::ivec2& cell,
         Terrain::RefCollector&,
         std::vector<Terrain::PagedCellRef>& into
     ) const override {
@@ -213,7 +216,7 @@ public:
                     Terrain::PagedCellRef{
                         .mRefId = ESM::RefId::stringRefId("grass"),
                         .mRefNum = ESM::RefNum{ .mIndex = grown.mIndex, .mContentFile = 0 },
-                        .mPosition = grown.mPosition,
+                        .mPosition = Convert::toOsg(grown.mPosition),
                     }
                 );
             }

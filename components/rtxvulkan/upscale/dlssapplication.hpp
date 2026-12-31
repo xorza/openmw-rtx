@@ -13,7 +13,7 @@
 
 #include "ngx.hpp"
 
-namespace Rtx::Dlss {
+namespace RtxVulkan::Dlss {
 /// What NGX is told of the application at every call that takes it, from the folders the host names: the folder it
 /// searches for the feature library besides the game's own, the folder it keeps its own files in, and where its log
 /// goes. Pinned, and held by the renderer for its whole life, ahead of the instance: NGX keeps the pointers past
@@ -68,4 +68,4 @@ Debug::Level ngxLevelOf(std::string_view message);
 /// GUID-like custom-engine id, not an NVIDIA application id; any stable id of the fork's own
 /// serves, and changing it starts NGX's choices for this application over.
 inline constexpr const char* sProjectId = "4f3c1d2e-7a6b-4c58-9e0f-1a2b3c4d5e6f";
-} // namespace Rtx::Dlss
+} // namespace RtxVulkan::Dlss

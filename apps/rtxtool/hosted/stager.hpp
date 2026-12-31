@@ -3,7 +3,7 @@
 #include <cstdint>
 #include <string>
 
-#include <components/misc/result.hpp>
+#include <components/common/language/result.hpp>
 
 namespace RtxTool {
 class GameClock;

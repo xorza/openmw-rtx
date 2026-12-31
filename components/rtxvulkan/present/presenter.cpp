@@ -9,9 +9,9 @@
 #include <osg/Vec2i>
 #include <volk.h>
 
-#include <components/crashcatcher/crashnote.hpp>
+#include <components/crashcatcher/notes/crashnote.hpp>
 #include <components/debug/debuglog.hpp>
-#include <components/misc/presentation.hpp>
+#include <components/framing/presentation.hpp>
 #include <components/rtxvulkan/device/bringup/result.hpp>
 #include <components/rtxvulkan/device/device.hpp>
 #include <components/rtxvulkan/device/memory/barriers.hpp>
@@ -21,7 +21,7 @@
 
 #include "presenttarget.hpp"
 
-namespace Rtx {
+namespace RtxVulkan {
 namespace {
 /// The window's size in pixels, which is not the size it was asked for on a scaled display.
 VkExtent2D drawableSize(SDL_Window* window) {
@@ -36,7 +36,7 @@ Presenter::Presenter(
     const Device& device,
     std::unique_ptr<Surface> surface,
     SDL_Window* window,
-    const VerticalSync verticalSync,
+    const Rtx::VerticalSync verticalSync,
     const bool hdr
 )
     : mDevice(device)
@@ -298,7 +298,7 @@ void Presenter::hand(Taken held, const Image& frame, const ImageUse& frameAt) {
     const osg::Vec2i frameSize(
         static_cast<std::int32_t>(frame.getWidth()), static_cast<std::int32_t>(frame.getHeight())
     );
-    const Misc::Presentation presentation = Misc::present(
+    const Framing::Presentation presentation = Framing::present(
         frameSize, osg::Vec2i(static_cast<std::int32_t>(extent.width), static_cast<std::int32_t>(extent.height))
     );
     const osg::Vec2i& origin = presentation.mShownOrigin;
@@ -407,4 +407,4 @@ void Presenter::hand(Taken held, const Image& frame, const ImageUse& frameAt) {
             break;
     }
 }
-} // namespace Rtx
+} // namespace RtxVulkan

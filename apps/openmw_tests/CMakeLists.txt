@@ -46,6 +46,7 @@ target_sources(
         mwrender/runsetup.cpp
         mwrender/rtxsettings.cpp
         mwrender/framereader.cpp
+        mwrender/loopclock.cpp
         mwrender/standwait.cpp
         mwrender/staticrecords.cpp
         mwrender/waterwakes.cpp

@@ -14,8 +14,8 @@ std::string describeCompaction(const SceneStats& scene) {
     }
 
     return std::format(
-        " ({:.1f} of them would compact to {:.1f})", mebibytes(scene.mCompactableNowBytes),
-        mebibytes(scene.mCompactableBytes)
+        " ({:.1f} of them would compact to {:.1f})", Common::mebibytes(scene.mCompactableNowBytes),
+        Common::mebibytes(scene.mCompactableBytes)
     );
 }
 
@@ -39,14 +39,19 @@ std::string describeMemory(const MemoryReport& report) {
         // largest, and read as video memory it is a card with more room than it has. The index
         // takes two places, which sixteen heaps need.
         out += std::format(
-            "  heap {:>2}  {}  {:8.1f} MiB   ", heap, use.mDeviceLocal ? "device" : "system", mebibytes(use.mSize)
+            "  heap {:>2}  {}  {:8.1f} MiB   ", heap, use.mDeviceLocal ? "device" : "system",
+            Common::mebibytes(use.mSize)
         );
-        out += std::format("reserved {:7.1f}   live {:7.1f}", mebibytes(use.mReserved), mebibytes(use.mLive));
+        out += std::format(
+            "reserved {:7.1f}   live {:7.1f}", Common::mebibytes(use.mReserved), Common::mebibytes(use.mLive)
+        );
 
         // Nought from a driver that would not say, which is not the same answer as a budget of
         // none — so the columns are left off rather than printed as zeroes.
         if (use.mBudget > 0) {
-            out += std::format("   budget {:7.1f}   held {:7.1f}", mebibytes(use.mBudget), mebibytes(use.mHeld));
+            out += std::format(
+                "   budget {:7.1f}   held {:7.1f}", Common::mebibytes(use.mBudget), Common::mebibytes(use.mHeld)
+            );
         }
 
         out += std::format("   {} blocks\n", use.mBlocks);
@@ -63,9 +68,9 @@ std::string describeMemory(const MemoryReport& report) {
 
 std::string describeUses(const MemoryUses& uses) {
     return std::format(
-        "frame {:.1f} of {:.1f} kept   essential {:.1f}, growth {:.1f}   content {:.1f}", mebibytes(uses.mFrame),
-        mebibytes(uses.mFrameReserve), mebibytes(uses.mEssential), mebibytes(uses.mEssentialGrowth),
-        mebibytes(uses.mContent)
+        "frame {:.1f} of {:.1f} kept   essential {:.1f}, growth {:.1f}   content {:.1f}",
+        Common::mebibytes(uses.mFrame), Common::mebibytes(uses.mFrameReserve), Common::mebibytes(uses.mEssential),
+        Common::mebibytes(uses.mEssentialGrowth), Common::mebibytes(uses.mContent)
     );
 }
 
@@ -74,12 +79,14 @@ std::string describeSceneHeld(const SceneStats& scene) {
         "{} instances ({} cutouts) in {} slots   {:.1f} MiB structures in {:.1f} reserved{}, {:.1f} MiB "
         "tables, {:.1f} MiB geometry, {:.1f} MiB working   {} textures, "
         "{:.1f} MiB{}: files {:.1f}, bakes {:.1f}, ground {:.1f}, gloss {:.1f}",
-        scene.mInstances.mPlaced, scene.mInstances.mCutout, scene.mInstanceSlots, mebibytes(scene.mStructureLiveBytes),
-        mebibytes(scene.mStructureBytes), describeCompaction(scene), mebibytes(scene.mTableBytes),
-        mebibytes(scene.mGeometryBytes), mebibytes(scene.mWorkBytes), scene.mTextureCount,
-        mebibytes(scene.mTextureBytes), describeReduced(scene), mebibytes(scene.mTextureBytesBySource.mFiles),
-        mebibytes(scene.mTextureBytesBySource.mSpriteBakes), mebibytes(scene.mTextureBytesBySource.mGroundComposites),
-        mebibytes(scene.mTextureBytesBySource.mGroundGloss)
+        scene.mInstances.mPlaced, scene.mInstances.mCutout, scene.mInstanceSlots,
+        Common::mebibytes(scene.mStructureLiveBytes), Common::mebibytes(scene.mStructureBytes),
+        describeCompaction(scene), Common::mebibytes(scene.mTableBytes), Common::mebibytes(scene.mGeometryBytes),
+        Common::mebibytes(scene.mWorkBytes), scene.mTextureCount, Common::mebibytes(scene.mTextureBytes),
+        describeReduced(scene), Common::mebibytes(scene.mTextureBytesBySource.mFiles),
+        Common::mebibytes(scene.mTextureBytesBySource.mSpriteBakes),
+        Common::mebibytes(scene.mTextureBytesBySource.mGroundComposites),
+        Common::mebibytes(scene.mTextureBytesBySource.mGroundGloss)
     );
 }
 } // namespace Rtx

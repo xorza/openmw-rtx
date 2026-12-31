@@ -2,16 +2,20 @@ openmw_add_library(
     openmw-rtx-game-frame
     OBJECTS
     DEPENDS
+        openmw-common-language
         openmw-lib
         openmw-components
-        openmw-rtx-common
-        openmw-rtx-options
+        openmw-upscaling
         openmw-rtx-frame
         openmw-rtx-renderer
         openmw-rtx-mirror-cells-read
+        openmw-threads
+        openmw-rtx-base
     PRIVATE_DEPENDS
+        openmw-common-time
         openmw-myguirtx
         openmw-rtx-run
+        openmw-debug
     SOURCES
         eyereader.cpp
         frameledger.cpp

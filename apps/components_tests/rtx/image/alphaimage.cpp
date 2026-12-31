@@ -13,12 +13,12 @@
 #include <osg/Texture> // IWYU pragma: keep: the S3TC, RGTC and BPTC formats, which Windows's gl.h lacks
 #include <osg/ref_ptr>
 
-#include <apps/components_tests/rtx/support/bc7block.hpp>
+#include <apps/components_tests/pixels/bc7block.hpp>
 #include <apps/components_tests/rtx/support/testtexture.hpp>
+#include <components/pixels/alpharange.hpp>
+#include <components/pixels/textureformat.hpp>
 #include <components/rtx/image/alphaimage.hpp>
-#include <components/rtx/image/alpharange.hpp>
 #include <components/rtx/image/texturedata.hpp>
-#include <components/rtx/image/textureformat.hpp>
 #include <components/rtx/preprocess/contentpreprocessor.hpp>
 #include <components/testing/allocations.hpp>
 #include <components/testing/death.hpp>
@@ -27,7 +27,7 @@
 namespace Rtx {
 namespace {
 /// One block of `format`, described the way a file's texture arrives (`TextureData`).
-Testing::TestTexture oneBlock(const TextureFormat format, std::initializer_list<std::uint8_t> bytes) {
+Testing::TestTexture oneBlock(const Pixels::TextureFormat format, std::initializer_list<std::uint8_t> bytes) {
     Testing::TestTexture texture;
     texture.mBytes.assign(bytes);
     texture.mLevels.assign(1, MipLevel{ 0, 4, 4 });
@@ -36,7 +36,7 @@ Testing::TestTexture oneBlock(const TextureFormat format, std::initializer_list<
 }
 
 /// The same, of a block already in bytes.
-Testing::TestTexture oneBlock(const TextureFormat format, std::span<const std::byte> bytes) {
+Testing::TestTexture oneBlock(const Pixels::TextureFormat format, std::span<const std::byte> bytes) {
     Testing::TestTexture texture;
     for (const std::byte byte : bytes) {
         texture.mBytes.push_back(std::to_integer<std::uint8_t>(byte));
@@ -53,8 +53,9 @@ Testing::TestTexture oneBlock(const TextureFormat format, std::span<const std::b
 /// walked the texels in column order fails on the second texel.
 TEST(RtxAlphaImageTest, bc2StatesFourBitsATexelWidenedSoFifteenIsOpaque) {
     // Texel 0 in the low nibble of the first byte, texel 1 in its high nibble.
-    const Testing::TestTexture block
-        = oneBlock(TextureFormat::Bc2Srgb, { 0x10, 0x32, 0x54, 0x76, 0x98, 0xBA, 0xDC, 0xFE, 0, 0, 0, 0, 0, 0, 0, 0 });
+    const Testing::TestTexture block = oneBlock(
+        Pixels::TextureFormat::Bc2Srgb, { 0x10, 0x32, 0x54, 0x76, 0x98, 0xBA, 0xDC, 0xFE, 0, 0, 0, 0, 0, 0, 0, 0 }
+    );
 
     const AlphaImage alpha(block.mData);
     ASSERT_EQ(alpha.getWidth(), 4u);
@@ -75,10 +76,12 @@ TEST(RtxAlphaImageTest, bc2StatesFourBitsATexelWidenedSoFifteenIsOpaque) {
 TEST(RtxAlphaImageTest, bc3InterpolatesEightWaysDescendingAndSixWithTheEndsAscending) {
     // Indices are three bits each, little-endian over six bytes. All zero picks endpoint one,
     // so the first texel is the first endpoint in both spellings below.
-    const Testing::TestTexture descending
-        = oneBlock(TextureFormat::Bc3Srgb, { 255, 0, 0x88, 0x88, 0x88, 0x88, 0x88, 0x88, 0, 0, 0, 0, 0, 0, 0, 0 });
-    const Testing::TestTexture ascending
-        = oneBlock(TextureFormat::Bc3Srgb, { 0, 255, 0x88, 0x88, 0x88, 0x88, 0x88, 0x88, 0, 0, 0, 0, 0, 0, 0, 0 });
+    const Testing::TestTexture descending = oneBlock(
+        Pixels::TextureFormat::Bc3Srgb, { 255, 0, 0x88, 0x88, 0x88, 0x88, 0x88, 0x88, 0, 0, 0, 0, 0, 0, 0, 0 }
+    );
+    const Testing::TestTexture ascending = oneBlock(
+        Pixels::TextureFormat::Bc3Srgb, { 0, 255, 0x88, 0x88, 0x88, 0x88, 0x88, 0x88, 0, 0, 0, 0, 0, 0, 0, 0 }
+    );
 
     // 0x888888888888 taken three bits at a time from the bottom gives indices 0, 1, 2, 4
     // repeating, which reaches four of the eight entries without hand-packing all sixteen.
@@ -108,9 +111,9 @@ TEST(RtxAlphaImageTest, bc3InterpolatesEightWaysDescendingAndSixWithTheEndsAscen
     // so a hard edge survives the block. Indices six and seven, packed into the first two
     // texels: 0b111'110 is 0x3E.
     const Testing::TestTexture ends
-        = oneBlock(TextureFormat::Bc3Srgb, { 0, 255, 0x3E, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 });
+        = oneBlock(Pixels::TextureFormat::Bc3Srgb, { 0, 255, 0x3E, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 });
     const Testing::TestTexture ramp
-        = oneBlock(TextureFormat::Bc3Srgb, { 255, 0, 0x3E, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 });
+        = oneBlock(Pixels::TextureFormat::Bc3Srgb, { 255, 0, 0x3E, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 });
 
     const AlphaImage terminal(ends.mData);
     EXPECT_EQ(terminal.at(0, 0, 0), 0) << "entry six is nothing at all, not an interpolated step";
@@ -124,14 +127,14 @@ TEST(RtxAlphaImageTest, bc3InterpolatesEightWaysDescendingAndSixWithTheEndsAscen
     EXPECT_EQ(stepped.at(0, 1, 0), 36);
 }
 
-/// BC7 states its alpha in the block it decodes whole: the shared mode 6 block (`Testing::sharedBc7Block`)
+/// BC7 states its alpha in the block it decodes whole: the shared mode 6 block (`Pixels::Testing::sharedBc7Block`)
 /// holds 254 in every texel but the sixth, 120, and the last, 1. A mode 5 block keeps its alpha on indices of
 /// its own and can trade it with a colour: red 0 and 255 under alpha 10 and 250, rotation 1, so a texel of
 /// colour index nought and alpha index nought has the red's nought as its alpha, and the second texel, colour
 /// index 2 and alpha index 1, the red's `(43 × 255 + 32) >> 6 = 171`.
 TEST(RtxAlphaImageTest, bc7StatesItsAlphaInTheBlockItDecodesWhole) {
-    const std::array<std::byte, 16> shared = Testing::sharedBc7Block();
-    const AlphaImage mode6(oneBlock(TextureFormat::Bc7Srgb, std::span(shared)).mData);
+    const std::array<std::byte, 16> shared = Pixels::Testing::sharedBc7Block();
+    const AlphaImage mode6(oneBlock(Pixels::TextureFormat::Bc7Srgb, std::span(shared)).mData);
     for (std::uint32_t texel = 0; texel < 16; ++texel) {
         EXPECT_EQ(mode6.at(0, texel % 4, texel / 4), texel == 5 ? 120 : (texel == 15 ? 1 : 254)) << "texel " << texel;
     }
@@ -141,8 +144,8 @@ TEST(RtxAlphaImageTest, bc7StatesItsAlphaInTheBlockItDecodesWhole) {
     colourIndices[1] = 2;
     alphaIndices[1] = 1;
     const std::array<std::byte, 16> rotated
-        = Testing::bc7Mode5(1, { 0, 64, 0 }, { 127, 64, 0 }, 10, 250, colourIndices, alphaIndices);
-    const AlphaImage mode5(oneBlock(TextureFormat::Bc7Unorm, std::span(rotated)).mData);
+        = Pixels::Testing::bc7Mode5(1, { 0, 64, 0 }, { 127, 64, 0 }, 10, 250, colourIndices, alphaIndices);
+    const AlphaImage mode5(oneBlock(Pixels::TextureFormat::Bc7Unorm, std::span(rotated)).mData);
     EXPECT_EQ(mode5.at(0, 0, 0), 0) << "the red's nought, traded";
     EXPECT_EQ(mode5.at(0, 1, 0), 171);
 }
@@ -151,11 +154,13 @@ TEST(RtxAlphaImageTest, bc7StatesItsAlphaInTheBlockItDecodesWhole) {
 /// only when the endpoints are stored ascending.
 TEST(RtxAlphaImageTest, bc1IsCutoutOrNothingAndOnlyWhenItsEndpointsAscend) {
     // Endpoints 0x0000 then 0xFFFF: ascending, so index three is the transparent entry.
-    const Testing::TestTexture cutout = oneBlock(TextureFormat::Bc1RgbaSrgb, { 0x00, 0x00, 0xFF, 0xFF, 0xE4, 0, 0, 0 });
+    const Testing::TestTexture cutout
+        = oneBlock(Pixels::TextureFormat::Bc1RgbaSrgb, { 0x00, 0x00, 0xFF, 0xFF, 0xE4, 0, 0, 0 });
 
     // The same block with the endpoints the other way round is opaque throughout, index three
     // included — the bits did not move, only what they mean.
-    const Testing::TestTexture opaque = oneBlock(TextureFormat::Bc1RgbaSrgb, { 0xFF, 0xFF, 0x00, 0x00, 0xE4, 0, 0, 0 });
+    const Testing::TestTexture opaque
+        = oneBlock(Pixels::TextureFormat::Bc1RgbaSrgb, { 0xFF, 0xFF, 0x00, 0x00, 0xE4, 0, 0, 0 });
 
     const AlphaImage cut(cutout.mData);
     const AlphaImage solid(opaque.mData);
@@ -173,8 +178,8 @@ TEST(RtxAlphaImageTest, bc1IsCutoutOrNothingAndOnlyWhenItsEndpointsAscend) {
 
 /// Uncompressed textures state alpha as the fourth byte whichever order the three colours are in.
 TEST(RtxAlphaImageTest, theUncompressedSpellingsTakeAlphaFromTheFourthByte) {
-    for (const TextureFormat format :
-        { TextureFormat::Rgba8Unorm, TextureFormat::Rgba8Srgb, TextureFormat::Bgra8Srgb }) {
+    for (const Pixels::TextureFormat format :
+        { Pixels::TextureFormat::Rgba8Unorm, Pixels::TextureFormat::Rgba8Srgb, Pixels::TextureFormat::Bgra8Srgb }) {
         std::vector<std::byte> bytes(4 * 4 * 4, std::byte{ 0 });
         for (std::uint32_t texel = 0; texel < 16; ++texel) {
             bytes[texel * 4 + 3] = std::byte{ static_cast<std::uint8_t>(texel * 16) };
@@ -213,7 +218,7 @@ TEST(RtxAlphaImageTest, everyLevelTheFileCarriesIsDecodedAndNotOnlyTheLargest) {
 
     const std::array<MipLevel, 2> levels{ MipLevel{ 0, 4, 4 }, MipLevel{ 4 * 4 * 4, 2, 2 } };
     const TextureData texture{
-        .mFormat = TextureFormat::Rgba8Unorm,
+        .mFormat = Pixels::TextureFormat::Rgba8Unorm,
         .mWidth = 4,
         .mHeight = 4,
         .mBytes = bytes,
@@ -273,7 +278,7 @@ TEST(RtxAlphaImageTest, anImageReadAgainIsTheNewTextureAndKeepsTheRoomOfTheLast)
 
     const std::array<MipLevel, 1> levels{ MipLevel{ 0, 2, 2 } };
     const TextureData texture{
-        .mFormat = TextureFormat::Rgba8Unorm,
+        .mFormat = Pixels::TextureFormat::Rgba8Unorm,
         .mWidth = 2,
         .mHeight = 2,
         .mBytes = bytes,
@@ -434,11 +439,12 @@ TEST(RtxAlphaImageTest, aBlockFormatReachesSolidByItsBlocksAndNeverByItsPadding)
     // BC7, its blocks decoded whole: the shared block's alpha peaks at 254; a mode 6 block whose second
     // endpoint's alpha is 127 and p-bit 1, 255, chosen by texel three alone, the first endpoint's 254 in
     // every other texel.
-    EXPECT_FALSE(content.facts(*makeBc7Image(4, 4, Testing::sharedBc7Block())).mReachesSolid)
+    EXPECT_FALSE(content.facts(*makeBc7Image(4, 4, Pixels::Testing::sharedBc7Block())).mReachesSolid)
         << "BC7 whose alpha peaks at 254";
     std::array<std::uint32_t, 16> third{};
     third[3] = 15;
-    const std::array<std::byte, 16> solidThird = Testing::bc7Mode6({ 0, 0, 0, 127 }, { 0, 0, 0, 127 }, 0, 1, third);
+    const std::array<std::byte, 16> solidThird
+        = Pixels::Testing::bc7Mode6({ 0, 0, 0, 127 }, { 0, 0, 0, 127 }, 0, 1, third);
     EXPECT_TRUE(content.facts(*makeBc7Image(4, 4, solidThird)).mReachesSolid) << "BC7 whose texel three is 255";
     const bool wholeBc7 = countedBytes(GL_COMPRESSED_SRGB_ALPHA_BPTC_UNORM, 2, 2) == 16;
     EXPECT_EQ(content.facts(*makeBc7Image(2, 2, solidThird)).mReachesSolid, !wholeBc7) << "BC7's 255 in the padding";
@@ -458,7 +464,7 @@ TEST(RtxAlphaImageTest, aBlockFormatReachesSolidByItsBlocksAndNeverByItsPadding)
 TEST(RtxAlphaImageTest, alphaRangeIsTheLowestAndTheHighestTexelOfThePicture) {
     ContentPreprocessor content;
     const auto range = [&](const osg::ref_ptr<osg::Image>& image) {
-        const AlphaRange read = content.facts(*image).mAlphaRange;
+        const Pixels::AlphaRange read = content.facts(*image).mAlphaRange;
         return std::array<std::int32_t, 2>{ read.mLow, read.mHigh };
     };
     using Range = std::array<std::int32_t, 2>;
@@ -496,7 +502,7 @@ TEST(RtxAlphaImageTest, alphaRangeIsTheLowestAndTheHighestTexelOfThePicture) {
         ),
         (Range{ 0, 0 })
     ) << "a BC1 block all hole";
-    EXPECT_EQ(range(makeBc7Image(4, 4, Testing::sharedBc7Block())), (Range{ 1, 254 }))
+    EXPECT_EQ(range(makeBc7Image(4, 4, Pixels::Testing::sharedBc7Block())), (Range{ 1, 254 }))
         << "BC7, the shared block's last texel and the rest";
 
     // Refused where OpenSceneGraph counts the level short of its block, and a refused image is
@@ -528,7 +534,7 @@ TEST(RtxAlphaImageTest, aScratchTheCallerKeepsAnswersForEachImageAndAllocatesFor
     EXPECT_EQ(spent, 0u) << "a second reading reached the heap " << spent << " times";
 
     // And a BC7 image, its blocks decoded in place, with the room the loose one of sixteen texels grew.
-    const osg::ref_ptr<osg::Image> bc7 = makeBc7Image(4, 4, Testing::sharedBc7Block());
+    const osg::ref_ptr<osg::Image> bc7 = makeBc7Image(4, 4, Pixels::Testing::sharedBc7Block());
     std::ignore = content.facts(*bc7);
     const std::size_t again = TestingOpenMW::allocationsIn([&] { answer = content.facts(*bc7).mReachesSolid; });
     EXPECT_FALSE(answer) << "the BC7 block's alpha peaks at 254";

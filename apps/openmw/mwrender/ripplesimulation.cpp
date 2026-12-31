@@ -14,8 +14,8 @@
 #include <apps/openmw/mwbase/environment.hpp>
 #include <apps/openmw/mwbase/world.hpp>
 #include <apps/openmw/mwmechanics/actorutil.hpp>
+#include <components/common/random/rng.hpp>
 #include <components/fallback/fallback.hpp>
-#include <components/misc/rng.hpp>
 #include <components/nifosg/controller.hpp>
 #include <components/resource/imagemanager.hpp>
 #include <components/resource/resourcesystem.hpp>
@@ -227,7 +227,7 @@ void RippleSimulation::emitRipple(const osg::Vec3f& pos) {
             }
             osgParticle::Particle* p = mParticleSystem->createParticle(nullptr);
             p->setPosition(osg::Vec3f(pos.x(), pos.y(), 0.f));
-            p->setAngle(osg::Vec3f(0, 0, Misc::Rng::rollProbability() * osg::PIf * 2 - osg::PIf));
+            p->setAngle(osg::Vec3f(0, 0, Common::Rng::rollProbability() * osg::PIf * 2 - osg::PIf));
         }
     }
 }

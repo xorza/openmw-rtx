@@ -7,8 +7,8 @@
 #include <apps/openmw/mwrender/rtx/run/runsetup.hpp>
 #include <components/rtx/frame/exposurerule.hpp>
 #include <components/rtx/frame/reconstruction.hpp>
-#include <components/rtx/options/upscale.hpp>
 #include <components/rtx/world/frameworld.hpp>
+#include <components/upscaling/upscaling.hpp>
 
 namespace Resource {
 class ResourceSystem;
@@ -74,7 +74,7 @@ public:
     /// What the stop upscales by in place of the settings' or the command line's, or nothing for that: a
     /// reference is traced with no upscaler. A change rebuilds the targets, as a resize does, so a run
     /// changes it at a stop's edge.
-    virtual std::optional<Rtx::Upscale> getUpscale() const = 0;
+    virtual std::optional<Upscaling::Upscale> getUpscale() const = 0;
 
     /// Whether the stop wants the graph walked a second time, so it can report what that added.
     virtual bool wantsSecondWalk() const = 0;
@@ -111,7 +111,7 @@ public:
 
     std::optional<Rtx::ExposureRule> getExposure() const override { return std::nullopt; }
 
-    std::optional<Rtx::Upscale> getUpscale() const override { return std::nullopt; }
+    std::optional<Upscaling::Upscale> getUpscale() const override { return std::nullopt; }
 
     bool wantsSecondWalk() const override { return false; }
 

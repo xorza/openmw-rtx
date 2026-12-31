@@ -1,8 +1,8 @@
 #include <apps/openmw/mwworld/class.hpp>
 #include <components/esm3/loadcont.hpp>
+#include <components/lua/finitevalues.hpp>
 #include <components/lua/luastate.hpp>
-#include <components/misc/finitevalues.hpp>
-#include <components/misc/resourcehelpers.hpp>
+#include <components/resource/resourcehelpers.hpp>
 
 #include "modelproperty.hpp"
 #include "types.hpp"
@@ -28,13 +28,13 @@ ESM::Container tableToContainer(const sol::table& rec) {
         cont.mName = rec["name"];
     }
     if (rec["model"] != sol::nil) {
-        cont.mModel = Misc::ResourceHelpers::meshPathForESM3(rec["model"].get<std::string_view>());
+        cont.mModel = Resource::meshPathForESM3(rec["model"].get<std::string_view>());
     }
     if (rec["mwscript"] != sol::nil) {
         cont.mScript = ESM::RefId::deserializeText(rec["mwscript"].get<std::string_view>());
     }
     if (rec["weight"] != sol::nil) {
-        cont.mWeight = rec["weight"].get<Misc::FiniteFloat>();
+        cont.mWeight = rec["weight"].get<LuaUtil::FiniteFloat>();
     }
 
     // Flags

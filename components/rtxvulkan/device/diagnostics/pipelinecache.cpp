@@ -15,19 +15,19 @@
 #include <utility>
 #include <vector>
 
-#include <components/crashcatcher/crashnote.hpp>
+#include <components/common/bytes/bytebuffer.hpp>
+#include <components/common/bytes/mebibytes.hpp>
+#include <components/common/hash/digestwords.hpp>
+#include <components/common/hash/hashstate.hpp>
+#include <components/common/language/result.hpp>
+#include <components/crashcatcher/notes/crashnote.hpp>
 #include <components/debug/debuglog.hpp>
 #include <components/files/conversion.hpp>
-#include <components/misc/bytebuffer.hpp>
-#include <components/misc/digestwords.hpp>
-#include <components/misc/hashstate.hpp>
-#include <components/misc/result.hpp>
 #include <components/platform/folder.hpp>
 #include <components/platform/wholefile.hpp>
-#include <components/rtx/common/mebibytes.hpp>
 #include <components/rtxvulkan/device/bringup/result.hpp>
 
-namespace Rtx {
+namespace RtxVulkan {
 namespace {
 /// Bytes of `VkPipelineCacheHeaderVersionOne`, which every blob starts with.
 constexpr std::size_t sHeaderBytes = 32;
@@ -54,7 +54,7 @@ struct FileHeader {
     std::uint32_t mDriver;
     std::array<std::uint8_t, VK_UUID_SIZE> mUuid;
     std::uint64_t mBlobBytes;
-    Misc::DigestWords mBlobDigest;
+    DigestWords mBlobDigest;
 };
 
 static_assert(sizeof(FileHeader) == 64, "the file's header carries no padding");
@@ -62,8 +62,8 @@ static_assert(sizeof(FileHeader) == 64, "the file's header carries no padding");
 constexpr std::array<char, 8> sMagic{ 'O', 'M', 'W', 'R', 'T', 'X', 'P', 'C' };
 constexpr std::uint32_t sFormat = 1;
 
-Misc::DigestWords digestOf(std::span<const std::byte> blob) {
-    Misc::HashState digest;
+DigestWords digestOf(std::span<const std::byte> blob) {
+    HashState digest;
     digest.add(blob);
     return digest.getWords();
 }
@@ -111,7 +111,7 @@ void appendHex(std::string& name, std::span<const std::uint8_t> bytes) {
 std::filesystem::path cachePath(
     const PipelineCacheSpec& spec,
     const VkPhysicalDeviceProperties& properties,
-    const Misc::DigestWords& shaders
+    const DigestWords& shaders
 ) {
     if (spec.mDirectory.empty()) {
         return {};
@@ -225,7 +225,7 @@ PipelineCache::PipelineCache(
     VkDevice device,
     const VkPhysicalDeviceProperties& properties,
     const PipelineCacheSpec& spec,
-    const Misc::DigestWords& shaders
+    const DigestWords& shaders
 )
     : mDevice(device)
     , mProperties(properties)
@@ -336,8 +336,8 @@ void PipelineCache::sweep() const {
     }
 }
 
-std::optional<Misc::ByteBuffer> PipelineCache::readBlob(const BlobRead& read) {
-    Misc::ByteBuffer data;
+std::optional<ByteBuffer> PipelineCache::readBlob(const BlobRead& read) {
+    ByteBuffer data;
     for (std::uint32_t tries = 0; tries < sReadTries; ++tries) {
         std::size_t bytes = 0;
         if (read(bytes, nullptr) != VK_SUCCESS || bytes == 0) {
@@ -366,18 +366,18 @@ void PipelineCache::save() {
         return;
     }
 
-    const std::optional<Misc::ByteBuffer> read = readBlob([&](std::size_t& size, void* const into) {
+    const std::optional<ByteBuffer> read = readBlob([&](std::size_t& size, void* const into) {
         return vkGetPipelineCacheData(mDevice, mHandle.get(), &size, into);
     });
     if (!read.has_value()) {
         return;
     }
-    const Misc::ByteBuffer& data = *read;
+    const ByteBuffer& data = *read;
     const std::size_t bytes = data.size();
 
     // A run that compiled nothing new writes nothing: rewriting a megabyte to record no change
     // costs more than the cache saves.
-    const Misc::DigestWords digest = digestOf(data);
+    const DigestWords digest = digestOf(data);
     if (bytes == mKeptBytes && digest == mKeptDigest) {
         return;
     }
@@ -386,7 +386,7 @@ void PipelineCache::save() {
     // file already there would have the run after that grow past the cap again.
     if (bytes > sMostBytes) {
         Log(Debug::Warning) << std::format(
-            "Rtx: the pipeline cache reached {:.1f} MiB and was dropped rather than kept", mebibytes(bytes)
+            "Rtx: the pipeline cache reached {:.1f} MiB and was dropped rather than kept", Common::mebibytes(bytes)
         );
 
         std::error_code tooBig;
@@ -405,4 +405,4 @@ void PipelineCache::save() {
         mKeptDigest = digest;
     }
 }
-} // namespace Rtx
+} // namespace RtxVulkan

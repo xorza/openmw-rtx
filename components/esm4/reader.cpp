@@ -39,11 +39,11 @@
 #include <zlib.h>
 
 #include <components/bsa/memorystream.hpp>
+#include <components/common/text/lower.hpp>
 #include <components/debug/debuglog.hpp>
 #include <components/esm/refid.hpp>
 #include <components/files/constrainedfilestream.hpp>
 #include <components/files/conversion.hpp>
-#include <components/misc/strings/lower.hpp>
 #include <components/toutf8/toutf8.hpp>
 #include <components/vfs/manager.hpp>
 
@@ -742,7 +742,7 @@ void Reader::updateModIndices(const std::map<std::string, std::int32_t>& fileToM
     mCtx.parentFileIndices.resize(mHeader.mMaster.size());
     for (std::uint32_t i = 0; i < mHeader.mMaster.size(); ++i) {
         // locate the position of the dependency in already loaded files
-        auto it = fileToModIndex.find(Misc::StringUtils::lowerCase(mHeader.mMaster[i].name));
+        auto it = fileToModIndex.find(Common::lowerCase(mHeader.mMaster[i].name));
         if (it != fileToModIndex.end()) {
             mCtx.parentFileIndices[i] = static_cast<std::uint32_t>(it->second);
         } else {

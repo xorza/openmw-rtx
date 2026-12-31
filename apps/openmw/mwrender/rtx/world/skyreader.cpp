@@ -9,16 +9,18 @@
 #include <optional>
 
 #include <glm/ext/vector_float4.hpp>
-#include <osg/Vec3f>
-#include <osg/Vec4f>
+#include <glm/vec3.hpp>
+#include <glm/vec4.hpp>
 
 #include <apps/openmw/mwrender/sceneframe.hpp>
 #include <apps/openmw/mwrender/sky.hpp>
 #include <apps/openmw/mwrender/skystate.hpp>
 #include <apps/openmw/mwrender/skyutil.hpp>
+#include <components/common/math/math.hpp>
+#include <components/convert/convert.hpp>
+#include <components/esm3/loadcell.hpp>
 #include <components/fallback/fallback.hpp>
-#include <components/misc/constants.hpp>
-#include <components/misc/convert.hpp>
+#include <components/measures/constants.hpp>
 #include <components/resource/scenemanager.hpp>
 #include <components/rtx/environment/moonfaces.hpp>
 #include <components/rtx/image/colour.hpp>
@@ -26,26 +28,35 @@
 #include <components/rtx/world/fogbuilder.hpp>
 #include <components/rtx/world/skylight.hpp>
 #include <components/rtx/world/sunglare.hpp>
-#include <components/rtx/world/weather.hpp>
 #include <components/settings/values.hpp>
 #include <components/sky/moonstate.hpp>
 #include <components/sky/skyclock.hpp>
+#include <components/sky/weather.hpp>
 #include <components/vfs/manager.hpp>
 #include <components/vfs/pathutil.hpp>
 
 namespace MWRender {
 namespace {
-osg::Vec3f waterScatter() {
+Rtx::RoomReading readRoom(const ESM::Cell::AMBIstruct& record) {
+    return Rtx::RoomReading{
+        .mAmbient = record.mAmbient,
+        .mSunlight = record.mSunlight,
+        .mFog = record.mFog,
+        .mFogDensity = record.mFogDensity,
+    };
+}
+
+glm::vec3 waterScatter() {
     // The content's water colour at its weight, and not the air's share `FogManager` mixes in: read
     // as the water's albedo that share would turn a clear noon's sea a muddy grey and undo the
     // pairing `look.h` states with `WATER_EXTINCTION`.
     const glm::vec4 colour = Fallback::Map::getColour("Water_UnderwaterColor");
-    return osg::Vec3f(colour.r, colour.g, colour.b) * Fallback::Map::getFloat("Water_UnderwaterColorWeight");
+    return glm::vec3(colour.r, colour.g, colour.b) * Fallback::Map::getFloat("Water_UnderwaterColorWeight");
 }
 } // namespace
 
 SkyReader::SkyReader()
-    : mMoonPaint(Rtx::decodeColour(Misc::Convert::toOsg(Fallback::Map::getColour("Moons_Script_Color"))))
+    : mMoonPaint(Rtx::decodeColour(Fallback::Map::getColour("Moons_Script_Color")))
     , mGlare(Sky::SunGlareFader::read())
     , mMoonSizes{ Fallback::Map::getFloat("Moons_Masser_Size"), Fallback::Map::getFloat("Moons_Secunda_Size") }
     , mWaterScatter(waterScatter()) {}
@@ -58,9 +69,9 @@ Rtx::SkySources SkyReader::sources() {
         .mStarsFallback = Settings::models().mSkynight01,
         .mCloudSheets = {},
     };
-    for (std::size_t weather = 0; weather < Rtx::sWeatherCount; ++weather) {
+    for (std::size_t weather = 0; weather < Sky::sWeatherCount; ++weather) {
         sources.mCloudSheets[weather] = Fallback::Map::getString(
-            std::format("Weather_{}_Cloud_Texture", Rtx::nameOf(static_cast<Rtx::Weather>(weather)))
+            std::format("Weather_{}_Cloud_Texture", Sky::nameOf(static_cast<Sky::Weather>(weather)))
         );
     }
     return sources;
@@ -79,7 +90,7 @@ void SkyReader::listAssets(
     }
     models.push_back(sky.mStarsFallback);
 
-    for (const Rtx::Moon moon : { Rtx::Moon::Masser, Rtx::Moon::Secunda }) {
+    for (const Sky::Moon moon : { Sky::Moon::Masser, Sky::Moon::Secunda }) {
         textures.emplace_back(Rtx::moonFaceOf(moon));
     }
 }
@@ -120,20 +131,20 @@ Rtx::WorldReading SkyReader::read(
 
     // Where the sun is drawn, and the light comes back along it. Not the light's own position,
     // which `match sunlight to sun` may have left on the orbit; nothing that traces can hold both.
-    const osg::Vec4f disc = sunDiscOf(sky, world);
-    osg::Vec3f discAt(disc.x(), disc.y(), disc.z());
-    if (discAt.length2() > 0.0f) {
-        discAt.normalize();
+    const glm::vec4 disc = Convert::toGlm(sunDiscOf(sky, world));
+    glm::vec3 discAt(disc.x, disc.y, disc.z);
+    if (Common::length2(discAt) > 0.0f) {
+        Common::normalizeInPlace(discAt);
     }
 
     // A room's light out of the record the cell wrote and not the rasterizer's reading of it,
     // which lifts the ambient for its own falloff and points a directional light.
     const std::optional<Rtx::Daylight> room
-        = world.mRoom.has_value() ? std::optional(Rtx::makeRoomLight(*world.mRoom)) : std::nullopt;
+        = world.mRoom.has_value() ? std::optional(Rtx::makeRoomLight(readRoom(*world.mRoom))) : std::nullopt;
 
     // The horizon is the fog and the zenith is the sky's own, which is the pair Morrowind
     // records. Decoded here, because the world does not know what a transport is.
-    const osg::Vec3f haze = room.has_value() ? room->mSkyHorizon : Rtx::decodeColour(world.mAir.mColour);
+    const glm::vec3 haze = room.has_value() ? room->mSkyHorizon : Rtx::decodeColour(Convert::toGlm(world.mAir.mColour));
 
     // Whether there is a sky to draw, as the game decides it (`WorldState::mSkyShown`). Off, the
     // rasterizer hides the sky node whole and clears to the fog colour, while the sun and weather go
@@ -143,7 +154,7 @@ Rtx::WorldReading SkyReader::read(
     // An interior has no sky colour, as the weather system stops writing it indoors, so the air's own
     // stands in. A sky turned off keeps it: what the sky lights is unchanged, and what an eye sees there
     // is the frame's to say (`Rtx::WorldReading::mSkyDrawn`).
-    const osg::Vec3f zenith = room.has_value() ? room->mSkyZenith : Rtx::decodeColour(weather.mSkyColor);
+    const glm::vec3 zenith = room.has_value() ? room->mSkyZenith : Rtx::decodeColour(Convert::toGlm(weather.mSkyColor));
 
     // The sun is not assembled here: everything the world says about it goes to the one builder
     // that decides what a sun may be, and the light is taken whole from whichever built it.
@@ -154,9 +165,9 @@ Rtx::WorldReading SkyReader::read(
         // night with the disc hidden.
         .mSunShare = Rtx::sunShareAt(world.mGameHour, sky.mTimes),
         .mSunShareAloft = Rtx::sunShareAloft(world.mGameHour, sky.mTimes),
-        .mSunColour = Rtx::decodeColour(world.mSunColour),
-        .mAmbient = Rtx::decodeColour(world.mAmbientBeforeNightEye),
-        .mDiscColour = Rtx::decodeColour(weather.mSunDiscColor),
+        .mSunColour = Rtx::decodeColour(Convert::toGlm(world.mSunColour)),
+        .mAmbient = Rtx::decodeColour(Convert::toGlm(world.mAmbientBeforeNightEye)),
+        .mDiscColour = Rtx::decodeColour(Convert::toGlm(weather.mSunDiscColor)),
         .mGlare = weather.mGlareView,
     };
     const Rtx::Skylight light = room.has_value() ? room->mLight : Rtx::makeSkylight(reading);
@@ -183,14 +194,14 @@ Rtx::WorldReading SkyReader::read(
         // The glare is applied here, where the rasterizer applies it too
         // (`SkyManager::setWeather` calls `Moon::adjustTransparency` after the hand-over).
         moons[moon] = Rtx::placeMoon(
-            mMoonFaces, static_cast<Rtx::Moon>(moon), state.mRotationFromHorizon, state.mRotationFromNorth,
+            mMoonFaces, static_cast<Sky::Moon>(moon), state.mRotationFromHorizon, state.mRotationFromNorth,
             state.mPhaseEighths, state.mDaylightFade * weather.mGlareView
         );
     }
 
     // Secunda alone, as `SkyManager::setMoonColour` paints it.
     if (world.mMoonRed) {
-        moons[static_cast<std::size_t>(Rtx::Moon::Secunda)].mPaint = mMoonPaint;
+        moons[static_cast<std::size_t>(Sky::Moon::Secunda)].mPaint = mMoonPaint;
     }
 
     // Nothing recorded is not a rate: `MWWorld::Weather::cloudBlendFactor` divides by
@@ -209,7 +220,7 @@ Rtx::WorldReading SkyReader::read(
                 // The engine's four-point `Stars` ramp at this hour, before the weather's glare is
                 // taken off it, and nothing by day.
                 .mStarFade = weather.mNight ? weather.mNightFade : 0.f,
-                .mCloudGlow = Rtx::nightCloudGlow(weather.mFogColor, reading.mSunShareAloft),
+                .mCloudGlow = Rtx::nightCloudGlow(Convert::toGlm(weather.mFogColor), reading.mSunShareAloft),
                 .mFog = air,
             },
             .mOutdoors = world.isOutdoors(),
@@ -228,8 +239,8 @@ Rtx::WorldReading SkyReader::read(
                 // Reported rather than derived, because an ash or blight storm blows off Red
                 // Mountain at the player; one each, because the rasterizer turns each of its two
                 // cloud meshes by its own weather's storm.
-                .mDirection = weather.mStormDirection,
-                .mNextDirection = weather.mNextStormDirection,
+                .mDirection = Convert::toGlm(weather.mStormDirection),
+                .mNextDirection = Convert::toGlm(weather.mNextStormDirection),
                 .mScroll = mClock.mCloudScroll,
             },
 
@@ -263,7 +274,7 @@ Rtx::WorldReading SkyReader::read(
 
             // **Out of the world's light, both indoors and out**: the room's fill and the sky's
             // ambient are read without it, and the display chain lays it over the picture.
-            .mNightEye = osg::Vec3f(world.mNightEye.x(), world.mNightEye.y(), world.mNightEye.z()),
+            .mNightEye = glm::vec3(world.mNightEye.x(), world.mNightEye.y(), world.mNightEye.z()),
         };
 }
 } // namespace MWRender

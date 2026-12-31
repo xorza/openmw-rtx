@@ -13,7 +13,7 @@
 /// binary interface, pinned to NGX API 1.5.0 as the SDK's 310.9.16 headers state it: the driver's NGX core
 /// is opened at run time, and the feature library the player supplies sits where NGX looks for it. The
 /// source of truth is the NGX API, not this file.
-namespace Rtx::Dlss::Ngx {
+namespace RtxVulkan::Dlss::Ngx {
 /// The interface version the discovery record and the initialisation call state; NGX refuses a
 /// record from a later one.
 inline constexpr std::int32_t sApiVersion = 0x0000015;
@@ -381,4 +381,4 @@ Result optimalSettings(Parameter& capabilities, VkExtent2D output, Quality quali
 /// Fails where the library publishes no such callback.
 // NOLINTNEXTLINE(google-runtime-int): NGX's type
 Result statsBytes(Parameter& capabilities, unsigned long long& into);
-} // namespace Rtx::Dlss::Ngx
+} // namespace RtxVulkan::Dlss::Ngx

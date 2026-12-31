@@ -13,7 +13,7 @@
 #include "stage.hpp"
 #include "tracetuple.hpp"
 
-namespace Rtx {
+namespace RtxVulkan {
 /// One recording of a stage: its row, and the bounce ray it is recorded for, nought where its row is no ray's.
 struct StageStep {
     Stage mStage = Stage::Visibility;
@@ -28,7 +28,7 @@ public:
     static constexpr std::size_t sMax = [] {
         std::size_t most = 0;
         for (const StageRow& row : sStages) {
-            most += row.mWhen == StageWhen::EachBounceRay ? Shaders::MAX_BOUNCE_RAYS : 1;
+            most += row.mWhen == StageWhen::EachBounceRay ? Rtx::Shaders::MAX_BOUNCE_RAYS : 1;
         }
         return most;
     }();
@@ -87,12 +87,12 @@ constexpr std::size_t zoneRunEnd(const std::span<const StageStep> steps, const s
 /// Whether a frame of `frame` opens every zone of its stages as often as the zone states and no more
 /// (`frameOpensMax`).
 constexpr bool opensZonesAsStated(const StageFrame& frame) {
-    std::array<std::uint32_t, sFrameZoneCount> opens{};
+    std::array<std::uint32_t, Rtx::sFrameZoneCount> opens{};
     const StageSteps recorded = stepsOf(frame);
     const std::span<const StageStep> steps = recorded.get();
     for (std::size_t at = 0; at < steps.size(); at = zoneRunEnd(steps, at)) {
-        const FrameZone zone = rowOf(steps[at].mStage).mZone;
-        if (++opens[static_cast<std::size_t>(zone)] > frameOpensMax(zone)) {
+        const Rtx::FrameZone zone = rowOf(steps[at].mStage).mZone;
+        if (++opens[static_cast<std::size_t>(zone)] > Rtx::frameOpensMax(zone)) {
             return false;
         }
     }
@@ -104,7 +104,7 @@ static_assert(
     [] {
         for (std::uint32_t tuple = 0; tuple < TraceTuple::sCount; ++tuple) {
             for (const bool sunUp : { false, true }) {
-                for (std::uint32_t rays = 0; rays <= Shaders::MAX_BOUNCE_RAYS; ++rays) {
+                for (std::uint32_t rays = 0; rays <= Rtx::Shaders::MAX_BOUNCE_RAYS; ++rays) {
                     if (!opensZonesAsStated(
                             StageFrame{ .mTuple = TraceTuple::at(tuple), .mSunUp = sunUp, .mBounceRays = rays }
                         )) {
@@ -117,4 +117,4 @@ static_assert(
     }(),
     "a frame's stages open a zone more often than the zone states"
 );
-} // namespace Rtx
+} // namespace RtxVulkan

@@ -3,8 +3,8 @@
 #include <cstdint>
 #include <cstring>
 
+#include <components/common/bytes/endianness.hpp>
 #include <components/lua/serialization.hpp>
-#include <components/misc/endianness.hpp>
 
 #include "object.hpp"
 
@@ -40,14 +40,15 @@ private:
 
     void appendObjectIdList(LuaUtil::BinaryData& out, const ObjectIdList& objList) const {
         static_assert(sizeof(ESM::RefNum) == 8);
-        if constexpr (Misc::IS_LITTLE_ENDIAN) {
+        if constexpr (Common::IS_LITTLE_ENDIAN) {
             append(out, sObjListTypeName, objList->data(), objList->size() * sizeof(ESM::RefNum));
         } else {
             std::vector<ESM::RefNum> buf;
             buf.reserve(objList->size());
             for (ESM::RefNum v : *objList) {
                 buf.push_back(
-                    { .mIndex = Misc::toLittleEndian(v.mIndex), .mContentFile = Misc::toLittleEndian(v.mContentFile) }
+                    { .mIndex = Common::toLittleEndian(v.mIndex),
+                        .mContentFile = Common::toLittleEndian(v.mContentFile) }
                 );
             }
             append(out, sObjListTypeName, buf.data(), buf.size() * sizeof(ESM::RefNum));
@@ -84,8 +85,8 @@ private:
             objList->resize(binaryData.size() / sizeof(ESM::RefNum));
             std::memcpy(objList->data(), binaryData.data(), binaryData.size());
             for (ESM::RefNum& id : *objList) {
-                id.mIndex = Misc::fromLittleEndian(id.mIndex);
-                id.mContentFile = Misc::fromLittleEndian(id.mContentFile);
+                id.mIndex = Common::fromLittleEndian(id.mIndex);
+                id.mContentFile = Common::fromLittleEndian(id.mContentFile);
                 adjustRefNum(id);
             }
             if (mLocalSerializer) {

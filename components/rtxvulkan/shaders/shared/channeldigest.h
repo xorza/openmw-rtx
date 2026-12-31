@@ -2,14 +2,15 @@
 #define OPENMW_COMPONENTS_RTXVULKAN_SHADERS_SHARED_CHANNELDIGEST_H
 
 #include <components/rtx/shaders/digest.h>
-#include <components/rtx/shaders/hosttypes.h>
 #include <components/rtx/shaders/portable.h>
+
+#include "hosttypes.h"
 
 // What `digest.comp` is told, the dispatch that digests the trace's channels for a read-back.
 // `digest.h` says how a texel is digested.
 
 #ifdef RTX_HOST
-namespace Rtx::Shaders {
+namespace RtxVulkan::Shaders {
 #endif
 
 /// Where `digest.comp` binds what it reads and writes in set 0, and how many there are. The

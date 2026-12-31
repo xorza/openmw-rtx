@@ -1,20 +1,21 @@
 #ifndef OPENMW_COMPONENTS_RTXVULKAN_SHADERS_SHARED_TOPLEVELPACK_H
 #define OPENMW_COMPONENTS_RTXVULKAN_SHADERS_SHARED_TOPLEVELPACK_H
 
-#include <components/rtx/shaders/hosttypes.h>
 #include <components/rtx/shaders/portable.h>
 
 // `<cstddef>` for the `offsetof` the pinned layout below is checked with, last because only the
 // host has it.
 #ifdef RTX_HOST
 #include <cstddef>
+
+#include "hosttypes.h"
 #endif
 
 // What `toplevelpack.comp` is handed: the top level's rows, which hold a row for every instance slot
 // the scene ever handed out, packed into the rows a build reads, which hold the placed ones alone.
 
 #ifdef RTX_HOST
-namespace Rtx::Shaders {
+namespace RtxVulkan::Shaders {
 #endif
 
 /// The rows a workgroup packs, and so how many rows each of the starts the host hands over
@@ -26,7 +27,7 @@ const uint TOP_LEVEL_PACK_WORKGROUP = 256u;
 const uint TOP_LEVEL_ROW_WORDS = 4u;
 const uint TOP_LEVEL_REFERENCE_WORD = 3u;
 
-/// The words in a row by slot (`Rtx::TopLevelPackPass::Row`): the build's row laid about a corner of
+/// The words in a row by slot (`RtxVulkan::TopLevelPackPass::Row`): the build's row laid about a corner of
 /// its own, and a word whose first two halves are that corner, in tiles. The first three words are the
 /// transform's rows, a translation last in each.
 const uint TOP_LEVEL_SLOT_WORDS = 5u;

@@ -1,7 +1,7 @@
 #include <gtest/gtest.h>
 
+#include <components/common/text/conversion.hpp>
 #include <components/files/conversion.hpp>
-#include <components/misc/strings/conversion.hpp>
 
 namespace {
 using namespace testing;
@@ -12,7 +12,7 @@ constexpr auto test_path = "./tmp/ÒĎƎɠˠΏЌԹעڨ/ऊঋਐઊଊ/ஐఋಋ
 
 TEST(OpenMWConversion, should_support_unicode_string_to_path) {
     auto p = Files::pathFromUnicodeString(test_path);
-    EXPECT_EQ(Misc::StringUtils::u8StringToString(p.u8string()), Misc::StringUtils::u8StringToString(test_path_u8));
+    EXPECT_EQ(Common::u8StringToString(p.u8string()), Common::u8StringToString(test_path_u8));
 }
 
 TEST(OpenMWConversion, should_support_path_to_unicode_string) {

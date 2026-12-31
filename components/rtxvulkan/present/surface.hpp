@@ -8,11 +8,11 @@
 
 struct SDL_Window;
 
-namespace Rtx::Testing {
+namespace RtxVulkan::Testing {
 class SurfaceProbe;
 }
 
-namespace Rtx {
+namespace RtxVulkan {
 class Instance;
 
 /// A window's `VkSurfaceKHR`, and the questions a swapchain asks of it. The instance must
@@ -64,4 +64,4 @@ private:
     PFN_vkGetPhysicalDeviceSurfaceFormatsKHR mGetFormats = nullptr;
     PFN_vkGetPhysicalDeviceSurfacePresentModesKHR mGetPresentModes = nullptr;
 };
-} // namespace Rtx
+} // namespace RtxVulkan

@@ -67,23 +67,46 @@ harness. OpenSceneGraph stays the content loader whatever draws.
   `SourceTreeTest` an include from a library not named, `omw build` a symbol only such a library defines. Refused:
   lld's [`--warn-backrefs`](https://lld.llvm.org/ELF/warn_backrefs.html), which misses a call whose archive is already
   in; Clang's `-fmodules-decluse`, which MSVC lacks.
-- **The fork's own code is computed, never listed**: the source rules read its folders from the graph, and the driver
-  asks which files upstream's master lacks, so a new part is held to every rule from its first build. Refused: a list of
-  folders beside each check. There were four, no two agreed, and one left out 444 files.
+- **The fork's own code is computed, never listed**: the source rules read its folders from the graph, where a folder of
+  upstream's says so (`UPSTREAM`), and the driver asks which files upstream's master lacks, so a new part is held to
+  every rule from its first build. Refused: a list of folders beside each check. There were four, no two agreed, and one
+  left out 444 files.
 - **What reads the game's headers is linked as objects, a folder a library still**: the game's own library is one of
   objects, and an archive over it would leave its calls down to the link's order. `run/`, what a run is made with, reads
   none of them, so the harness's libraries and `components-tests` link it with no engine.
 - **The played game is a host too** *(user)* (`PlayedHost`), so the engine always has one and names no renderer.
   Refused: the engine making the ray tracer, which holds the game and the renderer in one library; the host in the
   engine's constructor, which changes one more line of upstream's for what an assert in `go` holds.
-- **`openmw-components` stands above the settings' vocabulary** (`rtx/options`, `rtx/shaders`, `nav/types`), which it
-  stores as the ray tracer's and the navigator's own types, and below the rest of both. `contentstore` and `platform`
-  stay in it: neither closes a cycle, and a library below it would take the log and the path conversions out of
-  upstream's for no edge cut.
-- **A part carries the ray tracer's name only while the ray tracer is its one user.** `rtx/containers`, `rtx/threads`
-  and the small helpers of `rtx/common` stay where they are until somebody outside needs one, and that user moves it.
-  Two names stay whoever uses them: `openmw-rtxtool` *(user)*, which also reads as the tool of OpenMW RTX, the product;
-  and the content store's `RTXC` and `RTXV`, which are the file format.
+- **The base is libraries, and the content loader is one** *(user)*. The log, the files, the virtual file system and the
+  crash catcher stand below `openmw-components`, a library a folder, so what needs a log is not handed the scene graph.
+  The folders that read and hold the content include each other in one cycle and stay whole; the graph's check counts an
+  include of any folder that is no library's as one of theirs. Refused: settings, archives and SDL as libraries too, as
+  nothing asks for one alone.
+- **`openmw-components` stands above the settings' vocabulary** (`components/upscaling`, `nav/types`), whose types the
+  settings store, and below the ray tracer and the rest of the navigator.
+- **A part is named by what it knows** *(user)*. It carries the ray tracer's name when it names a ray, the traced scene,
+  the renderer's frame or its shaders, and what names none of these lives with its subject. Refused: a name by who uses
+  it, which every new caller changes, and which led a second user to write a copy. Two names stay all the same:
+  `openmw-rtxtool` *(user)*, which also reads as the tool of OpenMW RTX, the product; and the content store's `RTXC` and
+  `RTXV`, which are the file format.
+- **What is general is `components/common`**, a library a concern (`language`, `bytes`, `hash`, …) over the standard
+  library and glm alone, which `openmw_add_library` holds: with no dependency to pile up it cannot become a folder for
+  anything, as `misc` was.
+- **A general type is spelled bare and a general function with its namespace** *(user)*: `Result`, `Common::alignUp`. A
+  header ends with a `using Common::Result;`, as WebKit's [WTF](https://bugs.webkit.org/show_bug.cgi?id=31618) does, so
+  the linker still tells it from a library's type of that name, and `omw lint` refuses the long spelling. Refused:
+  functions as well, since any other of that name in reach hides a bare one, a class's own above all.
+- **What asks the system for threads is `components/threads`**, over `components/platform`, and no part of `common`.
+- **The fork's maths is glm's, by its own names, and OSG's vectors end where the scene graph does.** Upstream is moving
+  to glm part by part, so each merge would add conversions, and a header shared with GLSL now writes `v.x` as a shader
+  does. What reads the graph converts on its way out through `components/convert`, which also holds the one cast that
+  reads an array of the graph's in place. OSG's vectors stay in what upstream's code asks (the seam, the framing, the
+  navigator's questions) and in the matrices a walk multiplies. Refused: staying on OSG; vector types of our own, a
+  third vocabulary.
+- **A result does not move for a library's sake.** A point goes through `Common::transformPoint`, summed from left to
+  right as OSG does, where glm's own product adds in pairs and rounds otherwise. `v.length()`, which compiles in glm and
+  answers the count of components, is refused by a query check of `.clang-tidy`. What did move is the last digits of the
+  moons' places and of the angle the sun's glare fades over.
 
 ## The seam: `MWRender::Renderer`
 
@@ -92,8 +115,12 @@ content's own numbers, and pictures away from the eye (the local map, the doll, 
 
 - **Nothing below the seam is abstracted**: contexts, swapchains and acceleration structures belong to one renderer. A
   pure virtual is a question both renderers answer, a default body an empty answer one has no work for.
-- **One presentation** (`Misc::Presentation`): each renderer draws at `[Video] resolution` and shows it scaled into the
-  window; the GUI, the projection, the pointer and Lua read the frame from it.
+- **The Vulkan backend's namespace is `RtxVulkan`** *(user)*, and the core's `Rtx`, so a name says which side of the
+  boundary it is on, and a name of the core's is spelled `Rtx::` in the backend. The headers GLSL reads too cannot
+  spell it: `shaders/shared/hosttypes.h` opens the core's shared names inside the backend's, alone in doing so. Refused:
+  one namespace for both, in which a tag of each side by one name was one type.
+- **One presentation** (`Framing::Presentation`): each renderer draws at `[Video] resolution` and shows it scaled into
+  the window; the GUI, the projection, the pointer and Lua read the frame from it.
 - **A request answers its own refusal**: the call does the work or says why not; modes and settings keep
   `RenderSupport`'s declaration, which the settings window and the launcher read.
 - **The frames are paced by `FramePacer`, which the renderer holds.**
@@ -128,11 +155,9 @@ another one of its own.
 | folder              | holds                                                                   |
 |---------------------|-------------------------------------------------------------------------|
 | `shaders/`          | the structures core C++ and GLSL both read                               |
-| `common/`           | what knows no scene: contracts, results, rows, the clock                 |
-| `options/`          | what the settings name of the ray tracer: its choices and their spellings |
-| `containers/`       | slots, runs, pools and maps                                              |
-| `threads/`          | what is shared among threads                                             |
-| `image/`            | a texture file read: its formats, texels, alpha, levels and painted light |
+| `base/`             | what the rest shares: errors, hold tiers, the device's epoch, the frame's extents |
+| `gui/`              | what draws the interface, as MyGUI's backend asks it                     |
+| `image/`            | a texture file read: its description, texels, alpha, levels and painted light |
 | `scene/`            | `SceneDesc`, its rows and tables, and what makes textures of it          |
 | `preprocess/`       | `ContentPreprocessor`, its keys, cache and costs, and its passes         |
 | `residency/`        | what of the scene stands on the device, and at which level               |
@@ -270,7 +295,7 @@ history.
 - **The chunk supply** makes and frees the arena's device memory; **the memory arbiter** ticks the caches' budget.
 - **The kernel compile** builds the full tuple before the first frame, then the other tuples while the game runs; a
   harness run waits for every tuple, so no frame changes kernel.
-- **One-shot batches** (`Misc::runInParallel`) join their hands before they return.
+- **One-shot batches** (`Threads::runInParallel`) join their hands before they return.
 
 Every thread is a `std::jthread` started named (`Platform::startThread`); a pool asks each thread to stop before it
 joins any, and `OwnedBy` asserts which thread owns a member. A worker that throws ends the process where it threw; a job
@@ -278,9 +303,9 @@ carries an expected failure to the thread that waits for it.
 
 ## Contracts
 
-A contract every caller in the tree keeps is an assert: the order of the steps (`Rtx::Stepped`, the phase machine),
+A contract every caller in the tree keeps is an assert: the order of the steps (`Stepped`, the phase machine),
 which thread owns what, that every hold and slot is counted. Data the world supplies never is. Configuration the
-renderer cannot run with throws `Rtx::InputError`; a machine that cannot run the backend throws `Rtx::Unsupported`,
+renderer cannot run with throws `Crash::InputError`; a machine that cannot run the backend throws `Rtx::Unsupported`,
 naming what is missing; a device that refuses throws `Rtx::DeviceError`. A lost device or a wait that never ends crashes
 where it was found, so the report shows it.
 

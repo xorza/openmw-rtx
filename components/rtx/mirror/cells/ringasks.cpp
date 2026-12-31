@@ -5,7 +5,7 @@
 #include <cstdint>
 #include <utility>
 
-#include <components/rtx/containers/rowspan.hpp>
+#include <components/common/containers/rowspan.hpp>
 #include <components/rtx/mirror/cells/read/cellgrid.hpp>
 #include <components/rtx/scene/mesh.hpp>
 #include <components/rtx/scene/rowhold.hpp>
@@ -52,13 +52,13 @@ void RingAsks::gather(HeldCell& held) const {
 void RingAsks::askByDistance(
     HeldCell& cell,
     const WorldAround& around,
-    const std::span<const osg::Vec3f> predicted,
+    const std::span<const glm::vec3> predicted,
     const bool sightMoved
 ) {
     const CellGrid& grid = around.mWorld.mGrid;
     const float size = grid.getCellSize();
     float nearest = grid.distanceSquaredTo(cell.mCell, around.mEye);
-    for (const osg::Vec3f& centre : predicted) {
+    for (const glm::vec3& centre : predicted) {
         nearest = std::min(nearest, grid.distanceSquaredTo(cell.mCell, centre));
     }
     const float distance = std::max(0.0f, std::sqrt(nearest) - cell.mReachOut);

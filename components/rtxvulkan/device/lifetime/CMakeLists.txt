@@ -1,10 +1,10 @@
 openmw_add_library(
     openmw-rtx-vulkan-device-lifetime
     DEPENDS
-        openmw-rtx-containers
-        openmw-rtx-threads
-        openmw-rtx-image
+        openmw-common-containers
+        openmw-threads
         openmw-rtx-vulkan-device-bringup
+        openmw-pixels
     LINKS
         openmw-rtx-vulkan-api
     SOURCES

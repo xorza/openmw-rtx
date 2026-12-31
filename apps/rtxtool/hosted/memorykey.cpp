@@ -8,9 +8,9 @@
 #include <apps/openmw/mwrender/rtx/rtxrun.hpp>
 #include <apps/openmw/mwrender/rtx/world/worldmirror.hpp>
 #include <apps/rtxtool/model/placereport.hpp>
-#include <components/debug/debugging.hpp>
 #include <components/rtx/renderer/memoryreport.hpp>
 #include <components/rtx/renderer/renderer.hpp>
+#include <components/startup/logging.hpp>
 
 namespace RtxTool {
 void MemoryKey::listen() {
@@ -25,8 +25,8 @@ void MemoryKey::answer(const MWRender::FrameContext& context) {
     }
 
     mAsked = false;
-    Debug::getRawStdout() << "# memory\n  scene  " << Rtx::describeSceneHeld(context.mBackend.getSceneStats()) << '\n'
-                          << Rtx::describeMemory(context.mBackend.getMemoryReport())
-                          << describeHostHeld(context.mMirror.getContentMemory()) << std::flush;
+    Startup::getRawStdout() << "# memory\n  scene  " << Rtx::describeSceneHeld(context.mBackend.getSceneStats()) << '\n'
+                            << Rtx::describeMemory(context.mBackend.getMemoryReport())
+                            << describeHostHeld(context.mMirror.getContentMemory()) << std::flush;
 }
 } // namespace RtxTool

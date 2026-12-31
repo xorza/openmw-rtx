@@ -2,7 +2,7 @@
 
 #include <components/rtxvulkan/device/memory/contentcap.hpp>
 
-namespace Rtx {
+namespace RtxVulkan {
 namespace {
 /// A heap of 8,000 the process holds 3,000 of, 200 of that let go: 2,800 held, of which the arena's blocks are
 /// 1,000, so 1,800 stand outside it. The frame holds 500 of a reserve of 800, a gap of 300, and one table
@@ -59,4 +59,4 @@ TEST(RtxContentCapTest, noTermGoesBelowNought) {
     EXPECT_EQ(contentCapOf(CapTerms{}), 0u);
 }
 } // namespace
-} // namespace Rtx
+} // namespace RtxVulkan

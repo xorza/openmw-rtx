@@ -6,7 +6,7 @@
 #include <string>
 #include <string_view>
 
-#include <components/misc/notnullptr.hpp>
+#include <components/common/language/notnullptr.hpp>
 
 namespace ESM {
 class StringRefId {
@@ -49,7 +49,7 @@ public:
     static std::size_t totalCount();
 
 private:
-    Misc::NotNullPtr<const std::string> mValue;
+    NotNullPtr<const std::string> mValue;
 };
 } // namespace ESM
 

@@ -12,6 +12,8 @@
 #include <memory>
 #include <utility>
 
+#include <glm/vec2.hpp>
+#include <glm/vec3.hpp>
 #include <osg/BoundingSphere>
 #include <osg/Drawable>
 #include <osg/Geometry>
@@ -19,15 +21,13 @@
 #include <osg/Node>
 #include <osg/NodeVisitor>
 #include <osg/PositionAttitudeTransform>
-#include <osg/Vec2d>
-#include <osg/Vec2f>
-#include <osg/Vec3d>
-#include <osg/Vec3f>
 #include <osgUtil/IntersectionVisitor>
 #include <osgUtil/LineSegmentIntersector>
 
 #include <apps/openmw/mwrender/objectpaging.hpp>
 #include <apps/openmw/mwrender/vismask.hpp>
+#include <components/common/math/aabb.hpp>
+#include <components/convert/convert.hpp>
 #include <components/rtx/mirror/cells/heldcell.hpp>
 #include <components/rtx/mirror/cells/predictedbands.hpp>
 #include <components/sceneutil/morphgeometry.hpp>
@@ -53,7 +53,7 @@ public:
 
     void reset() override { mBands.clear(mSlot); }
 
-    void place(const osg::Vec3f& centre) { mBands.place(mSlot, centre); }
+    void place(const glm::vec3& centre) { mBands.place(mSlot, centre); }
 
 private:
     Rtx::PredictedBands& mBands;
@@ -103,11 +103,11 @@ private:
 
 /// The part of the segment from `from` to `to` over the box from `low` to `high`, as the
 /// two parameters along it, or nothing where it misses: the slab rule on two axes.
-std::optional<osg::Vec2d> clipToBox(
-    const osg::Vec2d& from,
-    const osg::Vec2d& to,
-    const osg::Vec2d& low,
-    const osg::Vec2d& high
+std::optional<glm::dvec2> clipToBox(
+    const glm::dvec2& from,
+    const glm::dvec2& to,
+    const glm::dvec2& low,
+    const glm::dvec2& high
 ) {
     double enter = 0.0;
     double leave = 1.0;
@@ -129,34 +129,32 @@ std::optional<osg::Vec2d> clipToBox(
     if (enter > leave) {
         return std::nullopt;
     }
-    return osg::Vec2d(enter, leave);
+    return glm::dvec2(enter, leave);
 }
 
 /// Visits the cells the segment from `from` to `to`, in cells, crosses over the box from
 /// `low` to `high`, in the order it crosses them, until `visit` answers false: Amanatides and
 /// Woo's walk, where each step takes the nearer of the next column and the next row. Exactly
 /// as many cells as the two ends are apart in columns and rows, plus the first.
-template <std::predicate<const osg::Vec2i&> Visit>
+template <std::predicate<const glm::ivec2&> Visit>
 void walkCells(
-    const osg::Vec2d& from,
-    const osg::Vec2d& to,
-    const osg::Vec2d& low,
-    const osg::Vec2d& high,
+    const glm::dvec2& from,
+    const glm::dvec2& to,
+    const glm::dvec2& low,
+    const glm::dvec2& high,
     Visit visit
 ) {
-    const std::optional<osg::Vec2d> over = clipToBox(from, to, low, high);
+    const std::optional<glm::dvec2> over = clipToBox(from, to, low, high);
     if (!over.has_value()) {
         return;
     }
 
-    const osg::Vec2d d = to - from;
-    const osg::Vec2d first = from + d * over->x();
-    const osg::Vec2d last = from + d * over->y();
-    osg::Vec2i cell(static_cast<std::int32_t>(std::floor(first.x())), static_cast<std::int32_t>(std::floor(first.y())));
-    const osg::Vec2i end(
-        static_cast<std::int32_t>(std::floor(last.x())), static_cast<std::int32_t>(std::floor(last.y()))
-    );
-    const osg::Vec2i step(d.x() < 0.0 ? -1 : 1, d.y() < 0.0 ? -1 : 1);
+    const glm::dvec2 d = to - from;
+    const glm::dvec2 first = from + d * over->x;
+    const glm::dvec2 last = from + d * over->y;
+    glm::ivec2 cell(static_cast<std::int32_t>(std::floor(first.x)), static_cast<std::int32_t>(std::floor(first.y)));
+    const glm::ivec2 end(static_cast<std::int32_t>(std::floor(last.x)), static_cast<std::int32_t>(std::floor(last.y)));
+    const glm::ivec2 step(d.x < 0.0 ? -1 : 1, d.y < 0.0 ? -1 : 1);
     constexpr double never = std::numeric_limits<double>::infinity();
     const auto firstCrossing = [&](const std::int32_t axis) {
         if (d[axis] == 0.0) {
@@ -165,16 +163,16 @@ void walkCells(
         const double boundary = step[axis] > 0 ? cell[axis] + 1.0 : static_cast<double>(cell[axis]);
         return (boundary - from[axis]) / d[axis];
     };
-    osg::Vec2d crossing(firstCrossing(0), firstCrossing(1));
-    const osg::Vec2d across(d.x() == 0.0 ? never : 1.0 / std::abs(d.x()), d.y() == 0.0 ? never : 1.0 / std::abs(d.y()));
+    glm::dvec2 crossing(firstCrossing(0), firstCrossing(1));
+    const glm::dvec2 across(d.x == 0.0 ? never : 1.0 / std::abs(d.x), d.y == 0.0 ? never : 1.0 / std::abs(d.y));
 
-    const std::int32_t cells = std::abs(end.x() - cell.x()) + std::abs(end.y() - cell.y()) + 1;
+    const std::int32_t cells = std::abs(end.x - cell.x) + std::abs(end.y - cell.y) + 1;
     for (std::int32_t crossed = 0; crossed < cells; ++crossed) {
         if (!visit(cell)) {
             return;
         }
 
-        const std::int32_t axis = crossing.x() < crossing.y() ? 0 : 1;
+        const std::int32_t axis = crossing.x < crossing.y ? 0 : 1;
         cell[axis] += step[axis];
         crossing[axis] += across[axis];
     }
@@ -182,30 +180,27 @@ void walkCells(
 
 /// `walkCells` over the plane in cells, for `segment`, over `land`, the worldspace's land in cells
 /// (`TracedTerrain::mLand`), and `margin` cells past it on every side.
-template <std::predicate<const osg::Vec2i&> Visit>
+template <std::predicate<const glm::ivec2&> Visit>
 void walkLand(
-    const osg::BoundingBoxd& land,
+    const Common::Aabb<double>& land,
     double cellSize,
     const osgUtil::LineSegmentIntersector& segment,
     const double margin,
     Visit visit
 ) {
-    const osg::Vec2d from(segment.getStart().x() / cellSize, segment.getStart().y() / cellSize);
-    const osg::Vec2d to(segment.getEnd().x() / cellSize, segment.getEnd().y() / cellSize);
-    walkCells(
-        from, to, osg::Vec2d(land.xMin() - margin, land.yMin() - margin),
-        osg::Vec2d(land.xMax() + margin, land.yMax() + margin), visit
-    );
+    const glm::dvec2 from(segment.getStart().x() / cellSize, segment.getStart().y() / cellSize);
+    const glm::dvec2 to(segment.getEnd().x() / cellSize, segment.getEnd().y() / cellSize);
+    walkCells(from, to, glm::dvec2(land.mMin) - margin, glm::dvec2(land.mMax) + margin, visit);
 }
 
 /// The land `storage` has in `worldspace`, in cells: a walk of every land record, read once.
-osg::BoundingBoxd landOf(Terrain::Storage& storage, ESM::RefId worldspace) {
+Common::Aabb<double> landOf(Terrain::Storage& storage, ESM::RefId worldspace) {
     float minX = 0.0f;
     float maxX = 0.0f;
     float minY = 0.0f;
     float maxY = 0.0f;
     storage.getBounds(minX, maxX, minY, maxY, worldspace);
-    return osg::BoundingBoxd(minX, minY, 0.0, maxX, maxY, 0.0);
+    return { .mMin = glm::dvec3(minX, minY, 0.0), .mMax = glm::dvec3(maxX, maxY, 0.0) };
 }
 } // namespace
 
@@ -264,7 +259,7 @@ void TracedTerrain::preload(
 ) {
     // Every view upstream hands back is one `createView` made.
     assert(dynamic_cast<BandView*>(view) != nullptr && "a view another terrain made");
-    static_cast<BandView*>(view)->place(viewPoint);
+    static_cast<BandView*>(view)->place(Convert::toGlm(viewPoint));
 }
 
 TracedTerrain::CellGrid TracedTerrain::takeGrid() {
@@ -292,27 +287,27 @@ TracedTerrain::CellGrid TracedTerrain::takeGrid() {
     return grid;
 }
 
-TracedTerrain::CellGrid* TracedTerrain::findGrid(const osg::Vec2i& cell) {
+TracedTerrain::CellGrid* TracedTerrain::findGrid(const glm::ivec2& cell) {
     const auto found = std::ranges::find_if(mCells, [&](const CellGrid& grid) { return grid.mCell == cell; });
     return found == mCells.end() ? nullptr : &*found;
 }
 
-void TracedTerrain::fill(CellGrid& grid, const osg::Vec2i& cell) {
+void TracedTerrain::fill(CellGrid& grid, const glm::ivec2& cell) {
     // The whole cell at full detail, as the ring reads it: positions about the cell's middle,
     // which is where the transform stands them. A cell with no land record is the default
     // plane, which is the ground the rasterizer's chunk stands there too.
     grid.mCell = cell;
-    const osg::Vec2f centre(static_cast<float>(cell.x()) + 0.5f, static_cast<float>(cell.y()) + 0.5f);
-    mStorage->fillVertexBuffers(0, 1.0f, centre, mWorldspace, *grid.mPositions, *mNormals, *mColours);
+    const glm::vec2 centre(static_cast<float>(cell.x) + 0.5f, static_cast<float>(cell.y) + 0.5f);
+    mStorage->fillVertexBuffers(0, 1.0f, Convert::toOsg(centre), mWorldspace, *grid.mPositions, *mNormals, *mColours);
     grid.mPositions->dirty();
     grid.mGeometry->dirtyBound();
 
     const float cellSize = mStorage->getCellWorldSize(mWorldspace);
-    grid.mRoot->setPosition(osg::Vec3f(centre.x() * cellSize, centre.y() * cellSize, 0.0f));
+    grid.mRoot->setPosition(osg::Vec3f(centre.x * cellSize, centre.y * cellSize, 0.0f));
 }
 
 void TracedTerrain::loadCell(const std::int32_t x, const std::int32_t y) {
-    const osg::Vec2i cell(x, y);
+    const glm::ivec2 cell(x, y);
     if (findGrid(cell) != nullptr) {
         return;
     }
@@ -326,7 +321,7 @@ void TracedTerrain::loadCell(const std::int32_t x, const std::int32_t y) {
 }
 
 void TracedTerrain::unloadCell(const std::int32_t x, const std::int32_t y) {
-    CellGrid* const found = findGrid(osg::Vec2i(x, y));
+    CellGrid* const found = findGrid(glm::ivec2(x, y));
     if (found == nullptr) {
         return;
     }
@@ -401,7 +396,7 @@ void TracedTerrain::meet(osgUtil::IntersectionVisitor& visitor, osgUtil::LineSeg
     // Clipped to the land the storage has, so a segment of any length crosses no more cells than
     // the land holds.
     const bool nearestOnly = segment.getIntersectionLimit() != osgUtil::Intersector::NO_LIMIT;
-    walkLand(mLand, mCellSize, segment, 0.0, [&](const osg::Vec2i& cell) {
+    walkLand(mLand, mCellSize, segment, 0.0, [&](const glm::ivec2& cell) {
         if (findGrid(cell) != nullptr || !mDistance.standsGround(cell)) {
             return true;
         }
@@ -424,10 +419,10 @@ void TracedTerrain::meetStatics(osgUtil::IntersectionVisitor& visitor, osgUtil::
     // stands a cell on. A cell past the land is included, where a reference stands in the sea.
     mCarried = 0;
     mAsked.clear();
-    walkLand(mLand, mCellSize, segment, 1.0, [&](const osg::Vec2i& crossed) {
+    walkLand(mLand, mCellSize, segment, 1.0, [&](const glm::ivec2& crossed) {
         for (std::int32_t dy = -1; dy <= 1; ++dy) {
             for (std::int32_t dx = -1; dx <= 1; ++dx) {
-                const osg::Vec2i cell(crossed.x() + dx, crossed.y() + dy);
+                const glm::ivec2 cell(crossed.x + dx, crossed.y + dy);
                 // A loaded cell's statics are the game's own nodes, which the visitor meets.
                 if (findGrid(cell) != nullptr || std::ranges::find(mAsked, cell) != mAsked.end()) {
                     continue;
@@ -444,7 +439,7 @@ void TracedTerrain::meetStatics(osgUtil::IntersectionVisitor& visitor, osgUtil::
                     }
 
                     Carrier& carrier = nextCarrier();
-                    carrier.mPlace->setMatrix(placement.mStood.mTransform.toMatrix());
+                    carrier.mPlace->setMatrix(Convert::toOsg(placement.mStood.mTransform.toMatrix()));
                     carrier.mPart->show(*held->partOf(placement).mDrawable);
                     carrier.mMarker->mRefnum = held->referenceOf(placement).mState.mRefNum;
                     carrier.mPlace->accept(visitor);

@@ -13,7 +13,7 @@
 
 #include "pipeline.hpp"
 
-namespace Rtx {
+namespace RtxVulkan {
 class Device;
 class ShaderCode;
 
@@ -110,4 +110,4 @@ public:
 private:
     ShaderBindingTable mTable;
 };
-} // namespace Rtx
+} // namespace RtxVulkan

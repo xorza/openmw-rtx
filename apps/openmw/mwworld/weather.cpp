@@ -21,13 +21,14 @@
 #include <apps/openmw/mwrender/skyutil.hpp>
 #include <apps/openmw/mwsound/sound.hpp> // IWYU pragma: keep: the sound whole, which its pointer converts to its base's
 #include <apps/openmw/mwsound/type.hpp>
+#include <components/common/random/rng.hpp>
+#include <components/convert/convert.hpp>
 #include <components/esm/defs.hpp>
 #include <components/esm3/esmreader.hpp>
 #include <components/esm3/esmwriter.hpp>
 #include <components/esm3/loadregn.hpp>
 #include <components/esm3/weatherstate.hpp>
-#include <components/misc/resourcehelpers.hpp>
-#include <components/misc/rng.hpp>
+#include <components/resource/resourcehelpers.hpp>
 #include <components/sky/sundisc.hpp>
 #include <components/sky/timeofday.hpp>
 
@@ -82,7 +83,7 @@ float Weather::calculateThunder(const float transitionRatio, const float elapsed
         if (transitionRatio >= mThunderThreshold && mThunderFrequency > 0.0f) {
             flashDecrement(elapsedSeconds);
             auto& prng = MWBase::Environment::get().getWorld()->getPrng();
-            if (Misc::Rng::rollProbability(prng) <= thunderChance(transitionRatio, elapsedSeconds)) {
+            if (Common::Rng::rollProbability(prng) <= thunderChance(transitionRatio, elapsedSeconds)) {
                 lightningAndThunder();
             }
         } else {
@@ -115,7 +116,7 @@ inline void Weather::lightningAndThunder(void) {
     // was derived by setting the Flash Decrement to 0.1 and measuring how long each value took to decay to 0.
     // TODO: Determine the distribution of each distance to see if it's evenly weighted.
     auto& prng = MWBase::Environment::get().getWorld()->getPrng();
-    auto distance = static_cast<std::uint32_t>(Misc::Rng::rollDice(4, prng));
+    auto distance = static_cast<std::uint32_t>(Common::Rng::rollDice(4, prng));
     // Flash brightness appears additive, since if multiple strikes occur, it takes longer for it to decay to 0.
     mFlashBrightness += 1 - (static_cast<float>(distance) * 0.25f);
     MWBase::Environment::get().getSoundManager()->playSound(mThunderSoundID[distance], 1.0, 1.0);
@@ -211,7 +212,7 @@ void RegionWeather::chooseNewWeather(const WeatherStore& store) {
     // If chances A and B has values 30 and 70 then by generating 100 numbers 1..100, 30% will be lesser or equal 30
     // and 70% will be greater than 30 (in theory).
     auto& prng = MWBase::Environment::get().getWorld()->getPrng();
-    std::uint32_t chance = Misc::Rng::rollDice(100u, prng) + 1u; // 1..100
+    std::uint32_t chance = Common::Rng::rollDice(100u, prng) + 1u; // 1..100
     std::uint32_t sum = 0;
     for (const Weather* weather : store) {
         sum += getChance(weather->mId);
@@ -759,7 +760,7 @@ void WeatherManager::playerTeleported(const ESM::RefId& playerRegion, bool isExt
     }
 }
 
-float windSpeedAfter(const Weather& weather, float currentSpeed, const bool paused, Misc::Rng::Generator& prng) {
+float windSpeedAfter(const Weather& weather, float currentSpeed, const bool paused, Common::Rng::Generator& prng) {
     float targetSpeed = std::min(8.0f * weather.mWindSpeed, 70.f);
     if (currentSpeed == 0.f) {
         currentSpeed = targetSpeed;
@@ -769,7 +770,7 @@ float windSpeedAfter(const Weather& weather, float currentSpeed, const bool paus
     }
 
     float multiplier = weather.mRainEffect.empty() ? 1.f : 0.5f;
-    float updatedSpeed = (Misc::Rng::rollClosedProbability(prng) - 0.5f) * multiplier * targetSpeed + currentSpeed;
+    float updatedSpeed = (Common::Rng::rollClosedProbability(prng) - 0.5f) * multiplier * targetSpeed + currentSpeed;
 
     if (updatedSpeed > 0.5f * targetSpeed && updatedSpeed < 2.f * targetSpeed) {
         currentSpeed = updatedSpeed;
@@ -866,7 +867,7 @@ void WeatherManager::update(float duration, bool paused, const TimeStamp& time, 
             orbit = 2.f * t - 1.f;
         }
 
-        const osg::Vec3f sunDir = Sky::sunDirection(orbit);
+        const osg::Vec3f sunDir = Convert::toOsg(Sky::sunDirection(orbit));
         mRendering.setSunDirection(sunDir);
         mSky.mSunDirection = sunDir;
         mSky.mNight = isNight;
@@ -1320,7 +1321,7 @@ MWRender::WeatherResult WeatherManager::calculateTransitionResult(
     result.mDLFogFactor = lerp(current.mDLFogFactor, other.mDLFogFactor, factor);
     result.mDLFogOffset = lerp(current.mDLFogOffset, other.mDLFogOffset, factor);
 
-    Misc::Rng::Generator& prng = MWBase::Environment::get().getWorld()->getPrng();
+    Common::Rng::Generator& prng = MWBase::Environment::get().getWorld()->getPrng();
     result.mCurrentWindSpeed = windSpeedAfter(currentWeather, mCurrentWindSpeed, isPaused, prng);
     result.mNextWindSpeed = windSpeedAfter(nextWeather, mNextWindSpeed, isPaused, prng);
     result.mBaseWindSpeed = lerp(current.mBaseWindSpeed, other.mBaseWindSpeed, factor);

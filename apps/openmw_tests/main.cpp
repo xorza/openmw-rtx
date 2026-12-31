@@ -3,19 +3,19 @@
 
 #include <gtest/gtest.h>
 
-#include <components/debug/debugging.hpp>
-#include <components/misc/strings/conversion.hpp>
+#include <components/common/text/conversion.hpp>
 #include <components/settings/parser.hpp>
 #include <components/settings/values.hpp>
+#include <components/startup/logging.hpp>
 #include <components/testing/util.hpp>
 
 // An exception here ends the process, which is what this function means.
 // NOLINTNEXTLINE(bugprone-exception-escape)
 int main(std::int32_t argc, char* argv[]) {
-    Log::sMinDebugLevel = Debug::getDebugLevel();
+    Log::sMinDebugLevel = Startup::getDebugLevel();
 
     const std::filesystem::path settingsDefaultPath = std::filesystem::path{ OPENMW_PROJECT_SOURCE_DIR } / "files"
-        / Misc::StringUtils::stringToU8String("settings-default.cfg");
+        / Common::stringToU8String("settings-default.cfg");
 
     Settings::SettingsFileParser parser;
     parser.loadSettingsFile(settingsDefaultPath, Settings::Manager::mDefaultSettings);

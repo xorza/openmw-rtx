@@ -8,10 +8,11 @@
 #include <string_view>
 #include <vector>
 
-#include <components/rtx/common/index.hpp>
+#include <components/common/containers/rowindex.hpp>
+#include <components/pixels/textureformat.hpp>
+#include <components/rtx/base/index.hpp>
 #include <components/rtx/image/texturedata.hpp>
 #include <components/rtx/image/textureencoding.hpp>
-#include <components/rtx/image/textureformat.hpp>
 #include <components/rtx/scene/texturetable.hpp>
 #include <components/vfs/pathutil.hpp>
 
@@ -44,7 +45,7 @@ inline TextureIndex findFile(const TextureTable& table, const VFS::Path::Normali
 inline TextureData describeTexel(std::span<const std::uint8_t> texel, TextureIndex slot = TextureIndex(0)) {
     return TextureData{
         .mSlot = slot,
-        .mFormat = TextureFormat::Rgba8Unorm,
+        .mFormat = Pixels::TextureFormat::Rgba8Unorm,
         .mWidth = 1,
         .mHeight = 1,
         .mBytes = std::as_bytes(texel),
@@ -76,7 +77,7 @@ struct TestTexture {
         std::uint32_t width,
         std::uint32_t height,
         std::string_view name,
-        TextureFormat format = TextureFormat::Rgba8Unorm
+        Pixels::TextureFormat format = Pixels::TextureFormat::Rgba8Unorm
     ) {
         mData = TextureData{
             .mFormat = format,

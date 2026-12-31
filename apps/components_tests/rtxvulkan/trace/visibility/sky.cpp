@@ -9,20 +9,21 @@
 
 #include <gtest/gtest.h>
 
+#include <glm/ext/matrix_transform.hpp>
+#include <glm/mat4x4.hpp>
+#include <glm/vec2.hpp>
+#include <glm/vec3.hpp>
+#include <glm/vec4.hpp>
 #include <osg/Math>
-#include <osg/Matrixf>
-#include <osg/Vec2f>
-#include <osg/Vec3f>
-#include <osg/Vec4f>
 
 #include <apps/components_tests/rtx/support/displaycurve.hpp>
 #include <apps/components_tests/rtx/support/geometry.hpp>
 #include <apps/components_tests/rtx/support/testcamera.hpp>
 #include <apps/components_tests/rtx/support/testtexture.hpp>
+#include <components/pixels/textureformat.hpp>
 #include <components/rtx/frame/camera.hpp>
 #include <components/rtx/frame/framepast.hpp>
 #include <components/rtx/image/texturedata.hpp>
-#include <components/rtx/image/textureformat.hpp>
 #include <components/rtx/renderer/channel.hpp>
 #include <components/rtx/scene/material.hpp>
 #include <components/rtx/scene/mesh.hpp>
@@ -39,17 +40,17 @@
 
 #include "fixture.hpp"
 
-namespace Rtx::Testing {
+namespace RtxVulkan::Testing {
 namespace {
 /// A camera with nothing in the air but the world's edge, under an even sky. The weather's own
 /// extinction stays at nothing so the edge is the only thing between the eye and what it looks at, and
 /// the sky is even so a wall's radiance is exactly its albedo times one number whatever way the bounce
 /// goes.
-Shaders::VisibilityConstants underTheEdge(const osg::Vec3f& eye, std::uint32_t size, float edge) {
-    Shaders::VisibilityConstants camera
-        = Testing::makeCamera(eye, osg::Vec3f(0.0f, 0.0f, 0.0f), 60.0f, size, size, 200000.0f);
+Rtx::Shaders::VisibilityConstants underTheEdge(const glm::vec3& eye, std::uint32_t size, float edge) {
+    Rtx::Shaders::VisibilityConstants camera
+        = Rtx::Testing::makeCamera(eye, glm::vec3(0.0f, 0.0f, 0.0f), 60.0f, size, size, 200000.0f);
 
-    camera.mSkyHorizon = osg::Vec3f(sFoggySky, sFoggySky, sFoggySky);
+    camera.mSkyHorizon = glm::vec3(sFoggySky, sFoggySky, sFoggySky);
     camera.mSkyZenith = camera.mSkyHorizon;
     camera.mAmbientFromSky = 1.0f;
     camera.mFogEdge = edge;
@@ -59,21 +60,24 @@ Shaders::VisibilityConstants underTheEdge(const osg::Vec3f& eye, std::uint32_t s
 /// A ray that hits nothing comes back with the sky the weather named, not a constant, and
 /// describes no surface: an albedo, a normal and a roughness of nought.
 TEST_F(RtxVisibilityTest, theSkyIsTheWeathersOwnColourAndRunsFromHorizonToZenith) {
-    SceneIdentities identities;
+    Rtx::SceneIdentities identities;
     constexpr std::uint32_t size = 33;
 
     // Facing straight up, so the centre pixel looks at the zenith and the frame's edge looks
     // sixty degrees off it. The one wall stands far under the eye, so every ray misses: the
     // wall at the origin holds the eye in its plane, and a ray that starts in a triangle's
     // plane is the driver's to call — AMD's Windows driver met it at a distance of nought.
-    Shaders::VisibilityConstants camera
-        = Testing::makeCamera(osg::Vec3f(0.0f, 0.0f, 0.0f), osg::Vec3f(0.0f, 1.0f, 0.0f), 60.0f, size, size, 10000.0f);
-    camera.mSkyHorizon = osg::Vec3f(1.0f, 0.0f, 0.0f);
-    camera.mSkyZenith = osg::Vec3f(0.0f, 0.0f, 1.0f);
+    Rtx::Shaders::VisibilityConstants camera = Rtx::Testing::makeCamera(
+        glm::vec3(0.0f, 0.0f, 0.0f), glm::vec3(0.0f, 1.0f, 0.0f), 60.0f, size, size, 10000.0f
+    );
+    camera.mSkyHorizon = glm::vec3(1.0f, 0.0f, 0.0f);
+    camera.mSkyZenith = glm::vec3(0.0f, 0.0f, 1.0f);
     camera.mAmbientFromSky = 1.0f;
 
-    SceneDesc scene(identities);
-    addQuad(scene, sWallQuad, std::nullopt, osg::Matrixf::translate(0.0f, 0.0f, -5000.0f));
+    Rtx::SceneDesc scene(identities);
+    Rtx::Testing::addQuad(
+        scene, Rtx::Testing::sWallQuad, std::nullopt, glm::translate(glm::mat4(1.0f), glm::vec3(0.0f, 0.0f, -5000.0f))
+    );
     const Frame frame = shoot(scene, {}, camera, size);
 
     // The camera looks level, so the middle row's rays are horizontal: z of zero, which is
@@ -91,12 +95,12 @@ TEST_F(RtxVisibilityTest, theSkyIsTheWeathersOwnColourAndRunsFromHorizonToZenith
 
     std::vector<float> diffuse;
     std::vector<float> surface;
-    mProbe.readChannel(Channel::Albedo, diffuse);
-    mProbe.readChannel(Channel::Surface, surface);
+    mProbe.readChannel(Rtx::Channel::Albedo, diffuse);
+    mProbe.readChannel(Rtx::Channel::Surface, surface);
     for (std::size_t channel = 0; channel < 3; ++channel) {
         EXPECT_EQ(diffuse[middle + channel], 0.0f) << "no albedo, channel " << channel;
     }
-    EXPECT_EQ(surface[centreOf(size) * 2], Shaders::SURFACE_NO_NORMAL) << "no normal";
+    EXPECT_EQ(surface[centreOf(size) * 2], Rtx::Shaders::SURFACE_NO_NORMAL) << "no normal";
     EXPECT_EQ(surface[centreOf(size) * 2 + 1], 10000.0f) << "as far away as the camera reaches";
 
     // **A sky `tsky` hid is the fog colour to the top**, as the rasterizer clears to it: the
@@ -115,33 +119,34 @@ TEST_F(RtxVisibilityTest, theSkyIsTheWeathersOwnColourAndRunsFromHorizonToZenith
 /// A floor of albedo 0.5 under an irradiance of 2 straight down returns `0.5 * 2 / pi` = 0.31831;
 /// nothing stands on the floor, so the shadow ray always clears and the estimate has no variance.
 TEST_F(RtxVisibilityTest, bothMoonsLightAndTheTwoSlotsAreOneCodePath) {
-    SceneIdentities identities;
+    Rtx::SceneIdentities identities;
     constexpr std::uint32_t size = 32;
 
-    SceneDesc scene(identities);
-    addQuad(scene, sheetAt(4000.0f, 0.0f));
+    Rtx::SceneDesc scene(identities);
+    Rtx::Testing::addQuad(scene, Rtx::Testing::sheetAt(4000.0f, 0.0f));
 
-    Shaders::VisibilityConstants camera = Testing::makeCamera(
-        osg::Vec3f(0.0f, -1.0f, 300.0f), osg::Vec3f(0.0f, 0.0f, 0.0f), 60.0f, size, size, 100000.0f
+    Rtx::Shaders::VisibilityConstants camera = Rtx::Testing::makeCamera(
+        glm::vec3(0.0f, -1.0f, 300.0f), glm::vec3(0.0f, 0.0f, 0.0f), 60.0f, size, size, 100000.0f
     );
 
     // Nothing else lights the floor, so what arrives is the moon's alone.
-    camera.mSkyHorizon = osg::Vec3f();
-    camera.mSkyZenith = osg::Vec3f();
-    camera.mSun.mIrradiance = osg::Vec3f();
+    camera.mSkyHorizon = glm::vec3();
+    camera.mSkyZenith = glm::vec3();
+    camera.mSun.mIrradiance = glm::vec3();
 
-    Shaders::MoonDisc overhead{};
-    overhead.mSource
-        = Shaders::skySource(osg::Vec3f(0.0f, 0.0f, 1.0f), osg::Vec3f(2.0f, 2.0f, 2.0f), moonAngularRadius(94.0f));
-    overhead.mRight = osg::Vec3f(1.0f, 0.0f, 0.0f);
-    overhead.mUp = osg::Vec3f(0.0f, 1.0f, 0.0f);
-    overhead.mColour = osg::Vec3f(1.0f, 1.0f, 1.0f);
+    Rtx::Shaders::MoonDisc overhead{};
+    overhead.mSource = Rtx::Shaders::skySource(
+        glm::vec3(0.0f, 0.0f, 1.0f), glm::vec3(2.0f, 2.0f, 2.0f), Rtx::moonAngularRadius(94.0f)
+    );
+    overhead.mRight = glm::vec3(1.0f, 0.0f, 0.0f);
+    overhead.mUp = glm::vec3(0.0f, 1.0f, 0.0f);
+    overhead.mColour = glm::vec3(1.0f, 1.0f, 1.0f);
     overhead.mAlpha = 1.0f;
-    overhead.mFace = Shaders::NO_TEXTURE;
+    overhead.mFace = Rtx::Shaders::NO_TEXTURE;
 
     const auto litFromSlot = [&](std::size_t slot) {
-        camera.mMoons[0] = Shaders::MoonDisc{};
-        camera.mMoons[1] = Shaders::MoonDisc{};
+        camera.mMoons[0] = Rtx::Shaders::MoonDisc{};
+        camera.mMoons[1] = Rtx::Shaders::MoonDisc{};
         camera.mMoons[slot] = overhead;
 
         const Frame frame = shoot(scene, {}, camera, size);
@@ -155,8 +160,8 @@ TEST_F(RtxVisibilityTest, bothMoonsLightAndTheTwoSlotsAreOneCodePath) {
 
     // And a moon that delivers nothing lights nothing, which is what a daylit frame reaches
     // for both of them and what keeps it from tracing two shadow rays for no light.
-    camera.mMoons[0] = Shaders::MoonDisc{};
-    camera.mMoons[1] = Shaders::MoonDisc{};
+    camera.mMoons[0] = Rtx::Shaders::MoonDisc{};
+    camera.mMoons[1] = Rtx::Shaders::MoonDisc{};
 
     const Frame dark = shoot(scene, {}, camera, size);
     EXPECT_EQ(dark.mHits, size * size);
@@ -176,38 +181,38 @@ TEST_F(RtxVisibilityTest, bothMoonsLightAndTheTwoSlotsAreOneCodePath) {
 /// gradient is in the way. A face painted a quarter grey takes it to a quarter, and a face that stands
 /// in is no face: the disc is its colour, as one with none is.
 TEST_F(RtxVisibilityTest, aMoonHidesWhatStandsBehindIt) {
-    SceneIdentities identities;
+    Rtx::SceneIdentities identities;
     constexpr std::uint32_t size = 32;
     constexpr std::size_t centre = centreValueOf(size);
 
     constexpr std::array<std::uint8_t, 4> quarter{ 64, 64, 64, 255 };
-    std::array<TextureData, 1> face{ describeTexel(quarter) };
+    std::array<Rtx::TextureData, 1> face{ Rtx::Testing::describeTexel(quarter) };
 
-    SceneDesc scene(identities);
+    Rtx::SceneDesc scene(identities);
     scene.textures().add(VFS::Path::NormalizedView("face.dds"));
-    addQuad(scene, sheetAt(4000.0f, -2000.0f));
+    Rtx::Testing::addQuad(scene, Rtx::Testing::sheetAt(4000.0f, -2000.0f));
 
     // Forty-five degrees up along `+y`, which keeps the camera off its own pole.
-    Shaders::VisibilityConstants camera = Testing::makeCamera(
-        osg::Vec3f(0.0f, 0.0f, 0.0f), osg::Vec3f(0.0f, 1000.0f, 1000.0f), 60.0f, size, size, 100000.0f
+    Rtx::Shaders::VisibilityConstants camera = Rtx::Testing::makeCamera(
+        glm::vec3(0.0f, 0.0f, 0.0f), glm::vec3(0.0f, 1000.0f, 1000.0f), 60.0f, size, size, 100000.0f
     );
 
-    camera.mSkyHorizon = osg::Vec3f();
-    camera.mSkyZenith = osg::Vec3f();
-    camera.mSun.mIrradiance = osg::Vec3f();
+    camera.mSkyHorizon = glm::vec3();
+    camera.mSkyZenith = glm::vec3();
+    camera.mSun.mIrradiance = glm::vec3();
 
     const float root = std::sqrt(0.5f);
-    Shaders::MoonDisc facing{};
-    facing.mSource = Shaders::skySource(osg::Vec3f(0.0f, root, root), osg::Vec3f(), 0.2f);
-    facing.mRight = osg::Vec3f(1.0f, 0.0f, 0.0f);
-    facing.mUp = osg::Vec3f(0.0f, -root, root);
-    facing.mColour = osg::Vec3f(1.0f, 1.0f, 1.0f);
-    facing.mLitFrom = osg::Vec3f(0.0f, 0.0f, 1.0f);
+    Rtx::Shaders::MoonDisc facing{};
+    facing.mSource = Rtx::Shaders::skySource(glm::vec3(0.0f, root, root), glm::vec3(), 0.2f);
+    facing.mRight = glm::vec3(1.0f, 0.0f, 0.0f);
+    facing.mUp = glm::vec3(0.0f, -root, root);
+    facing.mColour = glm::vec3(1.0f, 1.0f, 1.0f);
+    facing.mLitFrom = glm::vec3(0.0f, 0.0f, 1.0f);
     facing.mLunar = 1.0f;
     facing.mAlpha = 1.0f;
-    facing.mThroughAir = osg::Vec3f(1.0f, 1.0f, 1.0f);
-    facing.mPaint = osg::Vec3f(1.0f, 1.0f, 1.0f);
-    facing.mFace = Shaders::NO_TEXTURE;
+    facing.mThroughAir = glm::vec3(1.0f, 1.0f, 1.0f);
+    facing.mPaint = glm::vec3(1.0f, 1.0f, 1.0f);
+    facing.mFace = Rtx::Shaders::NO_TEXTURE;
 
     const auto sky = [&](std::size_t at) {
         const Frame frame = shoot(scene, face, camera, size);
@@ -216,25 +221,25 @@ TEST_F(RtxVisibilityTest, aMoonHidesWhatStandsBehindIt) {
     };
 
     camera.mMoons[0] = facing;
-    EXPECT_NEAR(sky(centre), Shaders::MOON_RADIANCE, 0.01f) << "the disc is not what it should be";
+    EXPECT_NEAR(sky(centre), Rtx::Shaders::MOON_RADIANCE, 0.01f) << "the disc is not what it should be";
 
     camera.mMoons[0].mFace = 0u;
-    EXPECT_NEAR(sky(centre), 64.0f / 255.0f * Shaders::MOON_RADIANCE, 0.01f) << "the face was not read";
-    face[0].mSource = TextureSource::StandIn;
-    EXPECT_NEAR(sky(centre), Shaders::MOON_RADIANCE, 0.01f) << "a face that stands in was drawn";
-    camera.mMoons[0].mFace = Shaders::NO_TEXTURE;
+    EXPECT_NEAR(sky(centre), 64.0f / 255.0f * Rtx::Shaders::MOON_RADIANCE, 0.01f) << "the face was not read";
+    face[0].mSource = Rtx::TextureSource::StandIn;
+    EXPECT_NEAR(sky(centre), Rtx::Shaders::MOON_RADIANCE, 0.01f) << "a face that stands in was drawn";
+    camera.mMoons[0].mFace = Rtx::Shaders::NO_TEXTURE;
 
     // The sun put exactly behind it, which is what an eclipse is: the pixel is the sun's and
     // the moon's together, and not the moon's alone.
-    camera.mSun = Shaders::sunSource(facing.mSource.mDirection, osg::Vec3f(8.0f, 8.0f, 8.0f));
-    camera.mSunDiscColour = osg::Vec3f(1.0f, 1.0f, 1.0f);
-    EXPECT_NEAR(sky(centre), Shaders::MOON_RADIANCE, 0.01f) << "the sun came through the moon";
+    camera.mSun = Rtx::Shaders::sunSource(facing.mSource.mDirection, glm::vec3(8.0f, 8.0f, 8.0f));
+    camera.mSunDiscColour = glm::vec3(1.0f, 1.0f, 1.0f);
+    EXPECT_NEAR(sky(centre), Rtx::Shaders::MOON_RADIANCE, 0.01f) << "the sun came through the moon";
 
     // And the second moon takes its share of the first, which no maximum over the two could
     // say: put in front, it replaces Masser rather than being added to it.
     camera.mMoons[1] = facing;
-    camera.mMoons[1].mColour = osg::Vec3f(0.25f, 0.25f, 0.25f);
-    EXPECT_NEAR(sky(centre), 0.25f * Shaders::MOON_RADIANCE, 0.01f) << "two moons were added together";
+    camera.mMoons[1].mColour = glm::vec3(0.25f, 0.25f, 0.25f);
+    EXPECT_NEAR(sky(centre), 0.25f * Rtx::Shaders::MOON_RADIANCE, 0.01f) << "two moons were added together";
 }
 
 /// A painted patch of the night sky adds its sheet where it stands, and nothing where its sheet stands
@@ -244,33 +249,33 @@ TEST_F(RtxVisibilityTest, aMoonHidesWhatStandsBehindIt) {
 /// whose sheet stands in adds nothing. Nor does one whose mesh's coordinates stop short of the middle,
 /// at 0.4 of the tile, or whose corner is nearer it than the ray.
 TEST_F(RtxVisibilityTest, aSkyPatchAddsItsSheetAndNothingWhereTheSheetStandsIn) {
-    SceneIdentities identities;
+    Rtx::SceneIdentities identities;
     constexpr std::uint32_t size = 32;
     constexpr std::size_t centre = centreValueOf(size);
 
     constexpr std::array<std::uint8_t, 4> white{ 255, 255, 255, 255 };
-    std::array<TextureData, 1> sheet{ describeTexel(white) };
+    std::array<Rtx::TextureData, 1> sheet{ Rtx::Testing::describeTexel(white) };
 
-    SceneDesc scene(identities);
+    Rtx::SceneDesc scene(identities);
     scene.textures().add(VFS::Path::NormalizedView("nebula.dds"));
-    addQuad(scene, sheetAt(4000.0f, -2000.0f));
+    Rtx::Testing::addQuad(scene, Rtx::Testing::sheetAt(4000.0f, -2000.0f));
 
-    Shaders::VisibilityConstants camera = Testing::makeCamera(
-        osg::Vec3f(0.0f, 0.0f, 0.0f), osg::Vec3f(0.0f, 1000.0f, 1000.0f), 60.0f, size, size, 100000.0f
+    Rtx::Shaders::VisibilityConstants camera = Rtx::Testing::makeCamera(
+        glm::vec3(0.0f, 0.0f, 0.0f), glm::vec3(0.0f, 1000.0f, 1000.0f), 60.0f, size, size, 100000.0f
     );
-    camera.mSkyHorizon = osg::Vec3f();
-    camera.mSkyZenith = osg::Vec3f();
-    camera.mSun.mIrradiance = osg::Vec3f();
+    camera.mSkyHorizon = glm::vec3();
+    camera.mSkyZenith = glm::vec3();
+    camera.mSun.mIrradiance = glm::vec3();
     camera.mStars.mFade = 1.0f;
 
     const float root = std::sqrt(0.5f);
-    camera.mSkyPatches[0] = Shaders::SkyPatch{
-        .mDirection = osg::Vec3f(0.0f, root, root),
+    camera.mSkyPatches[0] = Rtx::Shaders::SkyPatch{
+        .mDirection = glm::vec3(0.0f, root, root),
         .mCosine = std::cos(0.2f),
-        .mAcross = osg::Vec3f(1.0f, 0.0f, 0.5f),
-        .mDown = osg::Vec3f(0.0f, -1.0f, 0.5f + osg::PI_4f),
-        .mLow = osg::Vec2f(),
-        .mHigh = osg::Vec2f(1.0f, 1.0f),
+        .mAcross = glm::vec3(1.0f, 0.0f, 0.5f),
+        .mDown = glm::vec3(0.0f, -1.0f, 0.5f + osg::PI_4f),
+        .mLow = glm::vec2(),
+        .mHigh = glm::vec2(1.0f, 1.0f),
         .mAzimuth = osg::PI_2f,
         .mOverhead = 0u,
         .mRadiance = 0.25f,
@@ -283,13 +288,13 @@ TEST_F(RtxVisibilityTest, aSkyPatchAddsItsSheetAndNothingWhereTheSheetStandsIn) 
     };
 
     EXPECT_NEAR(sky(), 0.25f, 1.0e-3f) << "the patch's sheet was not added";
-    camera.mSkyPatches[0].mHigh = osg::Vec2f(0.4f, 1.0f);
+    camera.mSkyPatches[0].mHigh = glm::vec2(0.4f, 1.0f);
     EXPECT_EQ(sky(), 0.0f) << "drawn past where the mesh's coordinates run";
-    camera.mSkyPatches[0].mHigh = osg::Vec2f(1.0f, 1.0f);
-    camera.mSkyPatches[0].mDirection = osg::Vec3f(0.0f, std::cos(1.0f), std::sin(1.0f));
+    camera.mSkyPatches[0].mHigh = glm::vec2(1.0f, 1.0f);
+    camera.mSkyPatches[0].mDirection = glm::vec3(0.0f, std::cos(1.0f), std::sin(1.0f));
     EXPECT_EQ(sky(), 0.0f) << "drawn past the mesh's furthest corner";
-    camera.mSkyPatches[0].mDirection = osg::Vec3f(0.0f, root, root);
-    sheet[0].mSource = TextureSource::StandIn;
+    camera.mSkyPatches[0].mDirection = glm::vec3(0.0f, root, root);
+    sheet[0].mSource = Rtx::TextureSource::StandIn;
     EXPECT_EQ(sky(), 0.0f) << "a patch whose sheet stands in was added";
 }
 
@@ -298,30 +303,30 @@ TEST_F(RtxVisibilityTest, aSkyPatchAddsItsSheetAndNothingWhereTheSheetStandsIn) 
 /// `0.5 * 2 / pi` = 0.31831 where nothing stands over it, and a sheet opaque in every texel over the
 /// whole sky, at full opacity, leaves it all of that.
 TEST_F(RtxVisibilityTest, theDeckCastsNoShadow) {
-    SceneIdentities identities;
+    Rtx::SceneIdentities identities;
     constexpr std::uint32_t size = 32;
     constexpr std::size_t centre = centreValueOf(size);
 
-    SceneDesc scene(identities);
+    Rtx::SceneDesc scene(identities);
     scene.textures().add(VFS::Path::NormalizedView("cloud.dds"));
-    addQuad(scene, sheetAt(4000.0f, 0.0f));
+    Rtx::Testing::addQuad(scene, Rtx::Testing::sheetAt(4000.0f, 0.0f));
 
     constexpr std::array<std::uint8_t, 4> solid{ 255, 255, 255, 255 };
-    const std::array<TextureData, 1> sheet{ describeTexel(solid) };
+    const std::array<Rtx::TextureData, 1> sheet{ Rtx::Testing::describeTexel(solid) };
 
-    Shaders::VisibilityConstants camera = Testing::makeCamera(
-        osg::Vec3f(0.0f, -1.0f, 300.0f), osg::Vec3f(0.0f, 0.0f, 0.0f), 60.0f, size, size, 100000.0f
+    Rtx::Shaders::VisibilityConstants camera = Rtx::Testing::makeCamera(
+        glm::vec3(0.0f, -1.0f, 300.0f), glm::vec3(0.0f, 0.0f, 0.0f), 60.0f, size, size, 100000.0f
     );
 
     // Nothing else lights the floor, so what arrives is the sun's alone.
-    camera.mSkyHorizon = osg::Vec3f();
-    camera.mSkyZenith = osg::Vec3f();
-    camera.mSun = Shaders::sunSource(osg::Vec3f(0.0f, 0.0f, 1.0f), osg::Vec3f(2.0f, 2.0f, 2.0f));
+    camera.mSkyHorizon = glm::vec3();
+    camera.mSkyZenith = glm::vec3();
+    camera.mSun = Rtx::Shaders::sunSource(glm::vec3(0.0f, 0.0f, 1.0f), glm::vec3(2.0f, 2.0f, 2.0f));
 
-    camera.mClouds = Shaders::CloudDeck{
+    camera.mClouds = Rtx::Shaders::CloudDeck{
         .mOpacity = 1.0f,
         .mAltitude = 30000.0f,
-        .mPerTile = osg::Vec2f(0.001f, 0.001f),
+        .mPerTile = glm::vec2(0.001f, 0.001f),
         // The one sheet at both ends, as the host names a settled sky: the shader mixes
         // the two unconditionally.
         .mTexture = 0u,
@@ -345,38 +350,39 @@ TEST_F(RtxVisibilityTest, theDeckCastsNoShadow) {
 /// near sheet that stands in is no deck, which leaves the sky behind it: nothing. The sky behind is
 /// nothing and the deck covers everything, so the middle pixel carries the deck alone.
 TEST_F(RtxVisibilityTest, theDeckTakesItsShapeFromWhatTheSheetPaints) {
-    SceneIdentities identities;
+    Rtx::SceneIdentities identities;
     constexpr std::uint32_t size = 32;
     constexpr std::size_t centre = centreValueOf(size);
 
-    SceneDesc scene(identities);
+    Rtx::SceneDesc scene(identities);
     scene.textures().add(VFS::Path::NormalizedView("cloud.dds"));
     scene.textures().add(VFS::Path::NormalizedView("cloud_ahead.dds"));
-    addQuad(scene, sheetAt(4000.0f, -2000.0f));
+    Rtx::Testing::addQuad(scene, Rtx::Testing::sheetAt(4000.0f, -2000.0f));
 
     constexpr std::array<std::uint8_t, 4> white{ 255, 255, 255, 255 };
     constexpr std::array<std::uint8_t, 4> dim{ 64, 64, 64, 255 };
-    std::array<TextureData, 2> sheets{ describeTexel(white, TextureIndex(0)), describeTexel(dim, TextureIndex(1)) };
+    std::array<Rtx::TextureData, 2> sheets{ Rtx::Testing::describeTexel(white, Rtx::TextureIndex(0)),
+        Rtx::Testing::describeTexel(dim, Rtx::TextureIndex(1)) };
 
     // Forty-five degrees up, which puts every ray on the deck and none of them on its pole.
-    Shaders::VisibilityConstants camera = Testing::makeCamera(
-        osg::Vec3f(0.0f, 0.0f, 0.0f), osg::Vec3f(0.0f, 1000.0f, 1000.0f), 60.0f, size, size, 100000.0f
+    Rtx::Shaders::VisibilityConstants camera = Rtx::Testing::makeCamera(
+        glm::vec3(0.0f, 0.0f, 0.0f), glm::vec3(0.0f, 1000.0f, 1000.0f), 60.0f, size, size, 100000.0f
     );
 
-    camera.mSkyHorizon = osg::Vec3f();
-    camera.mSkyZenith = osg::Vec3f();
-    camera.mSun.mIrradiance = osg::Vec3f();
+    camera.mSkyHorizon = glm::vec3();
+    camera.mSkyZenith = glm::vec3();
+    camera.mSun.mIrradiance = glm::vec3();
 
     // A flat layer whose fade is far outside the piece of it this sees, so the deck is whole
     // across the frame and the only thing moving is the sheet against its mean.
-    camera.mClouds = Shaders::CloudDeck{
+    camera.mClouds = Rtx::Shaders::CloudDeck{
         .mOpacity = 1.0f,
-        .mLit = osg::Vec3f(0.6f, 0.6f, 0.6f),
-        .mShadowed = osg::Vec3f(0.2f, 0.2f, 0.2f),
+        .mLit = glm::vec3(0.6f, 0.6f, 0.6f),
+        .mShadowed = glm::vec3(0.2f, 0.2f, 0.2f),
         .mMean = 1.0f,
         .mAltitude = 1000.0f,
-        .mPerTile = osg::Vec2f(0.01f, 0.01f),
-        .mRings = osg::Vec3f(100.0f, 200.0f, 300.0f),
+        .mPerTile = glm::vec2(0.01f, 0.01f),
+        .mRings = glm::vec3(100.0f, 200.0f, 300.0f),
         .mTexture = 0u,
         .mNext = 0u,
     };
@@ -395,17 +401,17 @@ TEST_F(RtxVisibilityTest, theDeckTakesItsShapeFromWhatTheSheetPaints) {
     EXPECT_NEAR(deck(0.0f), 0.4f, 1.0e-3f) << "a sheet nobody could average took a ratio anyway";
 
     // The night's paint is added by the texel itself, white here: `0.4 + 0.1`.
-    camera.mClouds.mGlow = osg::Vec3f(0.1f, 0.1f, 0.1f);
+    camera.mClouds.mGlow = glm::vec3(0.1f, 0.1f, 0.1f);
     EXPECT_NEAR(deck(1.0f), 0.5f, 1.0e-3f) << "the night's paint was not added";
-    camera.mClouds.mGlow = osg::Vec3f();
+    camera.mClouds.mGlow = glm::vec3();
 
     camera.mClouds.mNext = 1u;
     camera.mClouds.mBlend = 1.0f;
     EXPECT_NEAR(deck(1.0f), 0.25f, 1.0e-3f) << "the weather ahead, blended in whole";
-    sheets[1].mSource = TextureSource::StandIn;
+    sheets[1].mSource = Rtx::TextureSource::StandIn;
     EXPECT_NEAR(deck(1.0f), 0.4f, 1.0e-3f) << "a sheet ahead that stands in was blended in";
-    sheets[1].mSource = TextureSource::File;
-    sheets[0].mSource = TextureSource::StandIn;
+    sheets[1].mSource = Rtx::TextureSource::File;
+    sheets[0].mSource = Rtx::TextureSource::StandIn;
     EXPECT_EQ(deck(1.0f), 0.0f) << "a deck whose sheet stands in was drawn";
 }
 
@@ -415,13 +421,13 @@ TEST_F(RtxVisibilityTest, theDeckTakesItsShapeFromWhatTheSheetPaints) {
 /// on the sheet, the middle of the red texel, where turned a quarter about the world's origin it would
 /// be `(-0.25, 100.25)`, the middle of the green one.
 TEST_F(RtxVisibilityTest, theDeckTurnsAboutTheEyeAndOverheadStaysPut) {
-    SceneIdentities identities;
+    Rtx::SceneIdentities identities;
     constexpr std::uint32_t size = 33;
     constexpr std::size_t centre = centreValueOf(size);
 
-    SceneDesc scene(identities);
+    Rtx::SceneDesc scene(identities);
     scene.textures().add(VFS::Path::NormalizedView("cloud.dds"));
-    addQuad(scene, sheetAt(100.0f, -2000.0f));
+    Rtx::Testing::addQuad(scene, Rtx::Testing::sheetAt(100.0f, -2000.0f));
 
     // Two texels a quadrant, so the filter about a quadrant's middle reads its own colour
     // alone: the centre ray is a unit off overhead, and a turn moves that unit.
@@ -433,43 +439,43 @@ TEST_F(RtxVisibilityTest, theDeckTurnsAboutTheEyeAndOverheadStaysPut) {
             std::copy_n(colours[(y / 2) * 2 + x / 2].begin(), 4, quadrants.data() + (y * 4 + x) * 4);
         }
     }
-    const MipLevel level{ .mOffset = 0, .mWidth = 4, .mHeight = 4 };
-    const std::array<TextureData, 1> sheets{ TextureData{
-        .mFormat = TextureFormat::Rgba8Unorm,
+    const Rtx::MipLevel level{ .mOffset = 0, .mWidth = 4, .mHeight = 4 };
+    const std::array<Rtx::TextureData, 1> sheets{ Rtx::TextureData{
+        .mFormat = Pixels::TextureFormat::Rgba8Unorm,
         .mWidth = 4,
         .mHeight = 4,
         .mBytes = std::as_bytes(std::span(quadrants)),
         .mLevels = std::span(&level, 1),
     } };
 
-    const auto overhead = [&](const osg::Vec3f& eye, const osg::Vec2f& bearing) {
-        Shaders::VisibilityConstants camera
-            = Testing::makeCamera(eye, eye + osg::Vec3f(0.0f, 1.0f, 1000.0f), 10.0f, size, size, 100000.0f);
-        camera.mSkyHorizon = osg::Vec3f();
-        camera.mSkyZenith = osg::Vec3f();
-        camera.mSun.mIrradiance = osg::Vec3f();
-        camera.mClouds = Shaders::CloudDeck{
+    const auto overhead = [&](const glm::vec3& eye, const glm::vec2& bearing) {
+        Rtx::Shaders::VisibilityConstants camera
+            = Rtx::Testing::makeCamera(eye, eye + glm::vec3(0.0f, 1.0f, 1000.0f), 10.0f, size, size, 100000.0f);
+        camera.mSkyHorizon = glm::vec3();
+        camera.mSkyZenith = glm::vec3();
+        camera.mSun.mIrradiance = glm::vec3();
+        camera.mClouds = Rtx::Shaders::CloudDeck{
             .mOpacity = 1.0f,
-            .mLit = osg::Vec3f(1.0f, 1.0f, 1.0f),
-            .mShadowed = osg::Vec3f(),
+            .mLit = glm::vec3(1.0f, 1.0f, 1.0f),
+            .mShadowed = glm::vec3(),
             .mMean = 1.0f,
             .mAltitude = 1000.0f,
-            .mPerTile = osg::Vec2f(0.01f, 0.01f),
+            .mPerTile = glm::vec2(0.01f, 0.01f),
             .mBearing = bearing,
             .mNextBearing = bearing,
-            .mRings = osg::Vec3f(1.0e5f, 2.0e5f, 3.0e5f),
+            .mRings = glm::vec3(1.0e5f, 2.0e5f, 3.0e5f),
             .mTexture = 0u,
             .mNext = 0u,
         };
 
         const Frame frame = shoot(scene, sheets, camera, size);
-        return osg::Vec3f(frame.at(centre), frame.at(centre + 1), frame.at(centre + 2));
+        return glm::vec3(frame.at(centre), frame.at(centre + 1), frame.at(centre + 2));
     };
 
-    const osg::Vec3f eye(10025.0f, 25.0f, 0.0f);
-    const osg::Vec3f north = overhead(eye, osg::Vec2f(1.0f, 0.0f));
-    EXPECT_EQ(overhead(eye, osg::Vec2f(0.0f, 1.0f)), north) << "a quarter turn moved the sheet overhead";
-    EXPECT_NE(overhead(osg::Vec3f(10075.0f, 25.0f, 0.0f), osg::Vec2f(1.0f, 0.0f)), north)
+    const glm::vec3 eye(10025.0f, 25.0f, 0.0f);
+    const glm::vec3 north = overhead(eye, glm::vec2(1.0f, 0.0f));
+    EXPECT_EQ(overhead(eye, glm::vec2(0.0f, 1.0f)), north) << "a quarter turn moved the sheet overhead";
+    EXPECT_NE(overhead(glm::vec3(10075.0f, 25.0f, 0.0f), glm::vec2(1.0f, 0.0f)), north)
         << "the sheet's texel is not what this reads";
 }
 
@@ -481,13 +487,13 @@ TEST_F(RtxVisibilityTest, theDeckTurnsAboutTheEyeAndOverheadStaysPut) {
 /// past the last. White against the sheet's own mean is half lit
 /// (`theDeckTakesItsShapeFromWhatTheSheetPaints`), and black is the shadowed colour of nothing.
 TEST_F(RtxVisibilityTest, theDeckIsReadAtTheLevelItsConeCovers) {
-    SceneIdentities identities;
+    Rtx::SceneIdentities identities;
     constexpr std::uint32_t size = 33;
     constexpr std::size_t centre = centreValueOf(size);
 
-    SceneDesc scene(identities);
+    Rtx::SceneDesc scene(identities);
     scene.textures().add(VFS::Path::NormalizedView("cloud.dds"));
-    addQuad(scene, sheetAt(100.0f, -2000.0f));
+    Rtx::Testing::addQuad(scene, Rtx::Testing::sheetAt(100.0f, -2000.0f));
 
     std::array<std::uint8_t, (16 + 4 + 1) * 4> chain{};
     for (std::size_t texel = 0; texel < 21; ++texel) {
@@ -497,9 +503,10 @@ TEST_F(RtxVisibilityTest, theDeckIsReadAtTheLevelItsConeCovers) {
         chain[texel * 4 + 2] = paint;
         chain[texel * 4 + 3] = 255;
     }
-    const std::array<MipLevel, 3> levels{ MipLevel{ 0, 4, 4 }, MipLevel{ 64, 2, 2 }, MipLevel{ 80, 1, 1 } };
-    const std::array<TextureData, 1> sheets{ TextureData{
-        .mFormat = TextureFormat::Rgba8Unorm,
+    const std::array<Rtx::MipLevel, 3> levels{ Rtx::MipLevel{ 0, 4, 4 }, Rtx::MipLevel{ 64, 2, 2 },
+        Rtx::MipLevel{ 80, 1, 1 } };
+    const std::array<Rtx::TextureData, 1> sheets{ Rtx::TextureData{
+        .mFormat = Pixels::TextureFormat::Rgba8Unorm,
         .mWidth = 4,
         .mHeight = 4,
         .mBytes = std::as_bytes(std::span(chain)),
@@ -507,21 +514,21 @@ TEST_F(RtxVisibilityTest, theDeckIsReadAtTheLevelItsConeCovers) {
     } };
 
     const auto overhead = [&](float altitude) {
-        Shaders::VisibilityConstants camera
-            = Testing::makeCamera(osg::Vec3f(), osg::Vec3f(0.0f, 1.0f, 1000.0f), 10.0f, size, size, 100000.0f);
-        camera.mSkyHorizon = osg::Vec3f();
-        camera.mSkyZenith = osg::Vec3f();
-        camera.mSun.mIrradiance = osg::Vec3f();
-        camera.mClouds = Shaders::CloudDeck{
+        Rtx::Shaders::VisibilityConstants camera
+            = Rtx::Testing::makeCamera(glm::vec3(), glm::vec3(0.0f, 1.0f, 1000.0f), 10.0f, size, size, 100000.0f);
+        camera.mSkyHorizon = glm::vec3();
+        camera.mSkyZenith = glm::vec3();
+        camera.mSun.mIrradiance = glm::vec3();
+        camera.mClouds = Rtx::Shaders::CloudDeck{
             .mOpacity = 1.0f,
-            .mLit = osg::Vec3f(1.0f, 1.0f, 1.0f),
-            .mShadowed = osg::Vec3f(),
+            .mLit = glm::vec3(1.0f, 1.0f, 1.0f),
+            .mShadowed = glm::vec3(),
             .mMean = 1.0f,
             .mAltitude = altitude,
-            .mPerTile = osg::Vec2f(0.01f, 0.01f),
-            .mBearing = osg::Vec2f(1.0f, 0.0f),
-            .mNextBearing = osg::Vec2f(1.0f, 0.0f),
-            .mRings = osg::Vec3f(1.0e5f, 2.0e5f, 3.0e5f),
+            .mPerTile = glm::vec2(0.01f, 0.01f),
+            .mBearing = glm::vec2(1.0f, 0.0f),
+            .mNextBearing = glm::vec2(1.0f, 0.0f),
+            .mRings = glm::vec3(1.0e5f, 2.0e5f, 3.0e5f),
             .mTexture = 0u,
             .mNext = 0u,
         };
@@ -543,28 +550,28 @@ TEST_F(RtxVisibilityTest, theDeckIsReadAtTheLevelItsConeCovers) {
 /// the field reaches carries one. Half the view is a floor four hundred units down and half is sky, and
 /// the floor must be as dark with the field as without it: a star drawn over geometry is the failure.
 TEST_F(RtxVisibilityTest, theDisplayPassDrawsTheFieldOnlyOverSky) {
-    SceneIdentities identities;
+    Rtx::SceneIdentities identities;
     constexpr std::uint32_t size = 32;
 
-    SceneDesc scene(identities);
+    Rtx::SceneDesc scene(identities);
     scene.textures().add(VFS::Path::NormalizedView("white.dds"));
-    addQuad(scene, sheetAt(4000.0f, -400.0f));
+    Rtx::Testing::addQuad(scene, Rtx::Testing::sheetAt(4000.0f, -400.0f));
 
     constexpr std::array<std::uint8_t, 4> white{ 255, 255, 255, 255 };
-    std::array<TextureData, 1> sheet{ describeTexel(white) };
+    std::array<Rtx::TextureData, 1> sheet{ Rtx::Testing::describeTexel(white) };
 
-    Shaders::VisibilityConstants camera = Testing::makeCamera(
-        osg::Vec3f(0.0f, -2000.0f, 0.0f), osg::Vec3f(0.0f, 0.0f, 0.0f), 60.0f, size, size, 100000.0f
+    Rtx::Shaders::VisibilityConstants camera = Rtx::Testing::makeCamera(
+        glm::vec3(0.0f, -2000.0f, 0.0f), glm::vec3(0.0f, 0.0f, 0.0f), 60.0f, size, size, 100000.0f
     );
 
-    camera.mSkyHorizon = osg::Vec3f();
-    camera.mSkyZenith = osg::Vec3f();
-    camera.mSun.mIrradiance = osg::Vec3f();
+    camera.mSkyHorizon = glm::vec3();
+    camera.mSkyZenith = glm::vec3();
+    camera.mSun.mIrradiance = glm::vec3();
 
     const auto brightest = [&](bool stars) {
         camera.mStars = stars
-            ? Shaders::StarField{ .mFade = 1.0f, .mTurn = 0.0f, .mTile = 1.0f, .mHorizon = 0.0f, .mTexture = 0u }
-            : noStars();
+            ? Rtx::Shaders::StarField{ .mFade = 1.0f, .mTurn = 0.0f, .mTile = 1.0f, .mHorizon = 0.0f, .mTexture = 0u }
+            : Rtx::noStars();
 
         // **At an exposure of one, held**: the frame is black but for the field, which the
         // meter never sees, and a black frame leaves a measured eye where it stood.
@@ -597,15 +604,15 @@ TEST_F(RtxVisibilityTest, theDisplayPassDrawsTheFieldOnlyOverSky) {
     // the moons and the deck left of it has to travel with the pixel — `Channel::Backdrop`
     // is that number. A disc of black, so what is measured is the covering and not the face.
     const float root = std::sqrt(0.5f);
-    Shaders::MoonDisc covering{};
-    covering.mSource = Shaders::skySource(osg::Vec3f(0.0f, root, root), osg::Vec3f(), 1.2f);
-    covering.mRight = osg::Vec3f(1.0f, 0.0f, 0.0f);
-    covering.mUp = osg::Vec3f(0.0f, -root, root);
-    covering.mColour = osg::Vec3f();
-    covering.mThroughAir = osg::Vec3f(1.0f, 1.0f, 1.0f);
-    covering.mPaint = osg::Vec3f(1.0f, 1.0f, 1.0f);
+    Rtx::Shaders::MoonDisc covering{};
+    covering.mSource = Rtx::Shaders::skySource(glm::vec3(0.0f, root, root), glm::vec3(), 1.2f);
+    covering.mRight = glm::vec3(1.0f, 0.0f, 0.0f);
+    covering.mUp = glm::vec3(0.0f, -root, root);
+    covering.mColour = glm::vec3();
+    covering.mThroughAir = glm::vec3(1.0f, 1.0f, 1.0f);
+    covering.mPaint = glm::vec3(1.0f, 1.0f, 1.0f);
     covering.mAlpha = 1.0f;
-    covering.mFace = Shaders::NO_TEXTURE;
+    covering.mFace = Rtx::Shaders::NO_TEXTURE;
 
     camera.mMoons[0] = covering;
     EXPECT_EQ(brightest(true)[0], without[0]) << "a star was drawn through a moon";
@@ -617,7 +624,7 @@ TEST_F(RtxVisibilityTest, theDisplayPassDrawsTheFieldOnlyOverSky) {
 
     // And a field whose sheet stands in draws nothing, where its grey would be a star in
     // every direction.
-    sheet[0].mSource = TextureSource::StandIn;
+    sheet[0].mSource = Rtx::TextureSource::StandIn;
     EXPECT_EQ(brightest(true)[0], without[0]) << "a field whose sheet stands in drew stars";
 }
 
@@ -637,14 +644,14 @@ TEST_F(RtxVisibilityTest, theDisplayPassDrawsTheFieldOnlyOverSky) {
 /// world's sixty, an arm pixel lies `tan(45) / tan(30)` = 1.73 times as far off the axis, so the disc's
 /// six pixels on the arms' side would count as two and the share read `6 / 8`.
 TEST_F(RtxVisibilityTest, theSunGlareFaderWashesByWhatTheEyeSeesOfTheSun) {
-    SceneIdentities identities;
+    Rtx::SceneIdentities identities;
     constexpr std::uint32_t size = 32;
 
     // The top right, which the arms below leave open.
     constexpr std::size_t corner = (static_cast<std::size_t>(size - 1)) * 4;
 
     constexpr std::array<std::uint8_t, 4> white{ 255, 255, 255, 255 };
-    const std::array<TextureData, 1> sheet{ describeTexel(white) };
+    const std::array<Rtx::TextureData, 1> sheet{ Rtx::Testing::describeTexel(white) };
 
     struct Read {
         std::uint8_t mRed;
@@ -654,39 +661,42 @@ TEST_F(RtxVisibilityTest, theSunGlareFaderWashesByWhatTheEyeSeesOfTheSun) {
     /// @param armsDegrees where not nought, the arms' field of view, and the arms a card over
     ///        the left half of the picture five hundred units out.
     const auto washed = [&](float strength, float offAxisDegrees, bool walled, float armsDegrees = 0.0f) {
-        SceneDesc scene(identities);
+        Rtx::SceneDesc scene(identities);
         scene.textures().add(VFS::Path::NormalizedView("white.dds"));
-        addQuad(scene, sheetAt(4000.0f, -400.0f));
+        Rtx::Testing::addQuad(scene, Rtx::Testing::sheetAt(4000.0f, -400.0f));
         if (walled) {
-            addQuad(scene, wallAt(500.0f));
+            Rtx::Testing::addQuad(scene, Rtx::Testing::wallAt(500.0f));
         }
         if (armsDegrees > 0.0f) {
             scene.addInstance(
-                MeshInstance{ .mMesh = addQuadMesh(scene, uprightQuadAt(4000.0f, -1500.0f, osg::Vec2f(-4000.0f, 0.0f))),
-                    .mClass = InstanceClass::FirstPerson }
+                Rtx::MeshInstance{ .mMesh = Rtx::Testing::addQuadMesh(
+                                       scene, Rtx::Testing::uprightQuadAt(4000.0f, -1500.0f, glm::vec2(-4000.0f, 0.0f))
+                                   ),
+                    .mClass = Rtx::InstanceClass::FirstPerson }
             );
         }
 
-        Shaders::VisibilityConstants camera = Testing::makeCamera(
-            osg::Vec3f(0.0f, -2000.0f, 0.0f), osg::Vec3f(0.0f, 0.0f, 0.0f), 60.0f, size, size, 100000.0f
+        Rtx::Shaders::VisibilityConstants camera = Rtx::Testing::makeCamera(
+            glm::vec3(0.0f, -2000.0f, 0.0f), glm::vec3(0.0f, 0.0f, 0.0f), 60.0f, size, size, 100000.0f
         );
-        camera.mSkyHorizon = osg::Vec3f();
-        camera.mSkyZenith = osg::Vec3f();
-        camera.mAmbient = osg::Vec3f();
+        camera.mSkyHorizon = glm::vec3();
+        camera.mSkyZenith = glm::vec3();
+        camera.mAmbient = glm::vec3();
 
         const float off = osg::DegreesToRadians(offAxisDegrees);
-        camera.mSun = Shaders::sunSource(osg::Vec3f(std::sin(off), std::cos(off), 0.0f), osg::Vec3f(4.0f, 4.0f, 4.0f));
+        camera.mSun
+            = Rtx::Shaders::sunSource(glm::vec3(std::sin(off), std::cos(off), 0.0f), glm::vec3(4.0f, 4.0f, 4.0f));
         if (armsDegrees > 0.0f) {
-            camera.mEyes.mArms = cameraAtFieldOfView(camera.mEyes.mWorld, armsDegrees).value();
+            camera.mEyes.mArms = Rtx::cameraAtFieldOfView(camera.mEyes.mWorld, armsDegrees).value();
         }
 
-        const SunGlare fader{
-            .mFader = Sky::SunGlareFader{ .mColour = osg::Vec3f(1.0f, 0.0f, 0.0f),
+        const Rtx::SunGlare fader{
+            .mFader = Sky::SunGlareFader{ .mColour = glm::vec3(1.0f, 0.0f, 0.0f),
                 .mMax = 1.0f,
                 .mAngleMax = osg::DegreesToRadians(90.0f) },
             .mFade = strength,
         };
-        shoot(scene, sheet, camera, size, Shot{ .mLoss = HistoryLoss::Cut, .mGlare = fader });
+        shoot(scene, sheet, camera, size, Shot{ .mLoss = Rtx::HistoryLoss::Cut, .mGlare = fader });
 
         std::vector<std::uint8_t> pixels;
         mRenderer.readPixels(pixels);
@@ -737,30 +747,30 @@ TEST_F(RtxVisibilityTest, theSunGlareFaderWashesByWhatTheEyeSeesOfTheSun) {
 ///   wall, whose ambient albedo is its half. The refraction finds nothing under it, and the sky the
 ///   mirror shows without the wall is lit by no ambient.
 TEST_F(RtxVisibilityTest, nightEyesLiftIsLightTheCompositeAddsByTheAmbientAlbedoAndTheMeterTakesBack) {
-    SceneIdentities identities;
+    Rtx::SceneIdentities identities;
     constexpr std::uint32_t size = 16;
     constexpr std::size_t centre = centreValueOf(size);
-    const osg::Vec3f lift(0.2f, 0.2f, 0.2f);
+    const glm::vec3 lift(0.2f, 0.2f, 0.2f);
 
-    Shaders::VisibilityConstants dark = Testing::makeCamera(
-        osg::Vec3f(0.0f, -1.0f, 300.0f), osg::Vec3f(0.0f, 0.0f, 0.0f), 60.0f, size, size, 100000.0f
+    Rtx::Shaders::VisibilityConstants dark = Rtx::Testing::makeCamera(
+        glm::vec3(0.0f, -1.0f, 300.0f), glm::vec3(0.0f, 0.0f, 0.0f), 60.0f, size, size, 100000.0f
     );
-    dark.mSkyHorizon = osg::Vec3f();
-    dark.mSkyZenith = osg::Vec3f();
-    dark.mSun.mIrradiance = osg::Vec3f();
-    dark.mAmbient = osg::Vec3f();
+    dark.mSkyHorizon = glm::vec3();
+    dark.mSkyZenith = glm::vec3();
+    dark.mSun.mIrradiance = glm::vec3();
+    dark.mAmbient = glm::vec3();
 
     const auto floor = [&identities](bool paned) {
-        SceneDesc scene(identities);
-        addQuad(
-            scene, sheetAt(4000.0f, 0.0f),
+        Rtx::SceneDesc scene(identities);
+        Rtx::Testing::addQuad(
+            scene, Rtx::Testing::sheetAt(4000.0f, 0.0f),
             scene.addMaterial(
-                Material{
-                    .mDiffuseColour = osg::Vec3f(0.5f, 0.5f, 0.5f), .mAmbientColour = osg::Vec3f(0.25f, 0.25f, 0.25f) }
+                Rtx::Material{
+                    .mDiffuseColour = glm::vec3(0.5f, 0.5f, 0.5f), .mAmbientColour = glm::vec3(0.25f, 0.25f, 0.25f) }
             )
         );
         if (paned) {
-            addPane(scene, sheetAt(40.0f, 150.0f), osg::Vec4f(1.0f, 1.0f, 1.0f, 0.5f));
+            addPane(scene, Rtx::Testing::sheetAt(40.0f, 150.0f), glm::vec4(1.0f, 1.0f, 1.0f, 0.5f));
         }
         return scene;
     };
@@ -771,12 +781,13 @@ TEST_F(RtxVisibilityTest, nightEyesLiftIsLightTheCompositeAddsByTheAmbientAlbedo
         float mComposed;
     };
 
-    const auto read = [&](const SceneDesc& scene, const Shaders::VisibilityConstants& camera, const Shot& shot) {
-        const Frame frame = shoot(scene, {}, camera, size, shot);
-        std::vector<float> lifted;
-        mProbe.readChannel(Channel::Lift, lifted);
-        return Read{ .mChannel = lifted[centre], .mComposed = frame.at(centre) };
-    };
+    const auto read
+        = [&](const Rtx::SceneDesc& scene, const Rtx::Shaders::VisibilityConstants& camera, const Shot& shot) {
+              const Frame frame = shoot(scene, {}, camera, size, shot);
+              std::vector<float> lifted;
+              mProbe.readChannel(Rtx::Channel::Lift, lifted);
+              return Read{ .mChannel = lifted[centre], .mComposed = frame.at(centre) };
+          };
     // Within a half's rounding, which the channel and the frame are stored at.
     const auto half = [](float value) { return value * 0x1p-10f; };
 
@@ -793,11 +804,11 @@ TEST_F(RtxVisibilityTest, nightEyesLiftIsLightTheCompositeAddsByTheAmbientAlbedo
     EXPECT_NEAR(paned.mChannel, panedLight, half(panedLight));
 
     // Lit by a sky, and metered over two frames, the second traced at the eye the first measured.
-    Shaders::VisibilityConstants lit = dark;
-    lit.mSkyHorizon = osg::Vec3f(0.3f, 0.3f, 0.3f);
+    Rtx::Shaders::VisibilityConstants lit = dark;
+    lit.mSkyHorizon = glm::vec3(0.3f, 0.3f, 0.3f);
     lit.mSkyZenith = lit.mSkyHorizon;
     lit.mAmbientFromSky = 1.0f;
-    const Shot metered{ .mFrames = 2, .mAverage = false, .mLoss = HistoryLoss::Cut, .mExposure = std::nullopt };
+    const Shot metered{ .mFrames = 2, .mAverage = false, .mLoss = Rtx::HistoryLoss::Cut, .mExposure = std::nullopt };
     Shot meteredLifted = metered;
     meteredLifted.mNightEye = lift;
     Shot meteredLiftedTwice = metered;
@@ -814,23 +825,23 @@ TEST_F(RtxVisibilityTest, nightEyesLiftIsLightTheCompositeAddsByTheAmbientAlbedo
         << "the meter took some of the lift back";
 
     // The water's two paths, by their shares.
-    const float fresnel = Shaders::WATER_F0
-        + (1.0f - Shaders::WATER_F0) * std::pow(1.0f - std::sin(osg::DegreesToRadians(10.0f)), 5.0f);
-    SceneDesc mirrored = makeOpenWater(identities, 4000.0f);
-    addQuad(mirrored, sGrazedWall);
-    const Shaders::VisibilityConstants grazing = grazingTheWater(size);
-    const Shot flat{ .mSea = SeaState{ .mSignificantHeight = 0.0f }, .mNightEye = lift };
+    const float fresnel = Rtx::Shaders::WATER_F0
+        + (1.0f - Rtx::Shaders::WATER_F0) * std::pow(1.0f - std::sin(osg::DegreesToRadians(10.0f)), 5.0f);
+    Rtx::SceneDesc mirrored = makeOpenWater(identities, 4000.0f);
+    Rtx::Testing::addQuad(mirrored, sGrazedWall);
+    const Rtx::Shaders::VisibilityConstants grazing = grazingTheWater(size);
+    const Shot flat{ .mSea = Rtx::SeaState{ .mSignificantHeight = 0.0f }, .mNightEye = lift };
 
     shoot(mirrored, {}, grazing, size, flat);
     std::vector<float> water;
-    mProbe.readChannel(Channel::Lift, water);
+    mProbe.readChannel(Rtx::Channel::Lift, water);
     const float wallLight = fresnel * 0.5f * 0.2f * shownWhite();
     const float reflected = std::max(water[centre], water[centre + 4]);
     EXPECT_NEAR(reflected, 2.0f * wallLight, 0.02f * wallLight) << "the wall it reflects, by twice its share";
     EXPECT_EQ(std::min(water[centre], water[centre + 4]), 0.0f) << "the refraction, which finds nothing";
 
     shoot(makeOpenWater(identities, 4000.0f), {}, grazing, size, flat);
-    mProbe.readChannel(Channel::Lift, water);
+    mProbe.readChannel(Rtx::Channel::Lift, water);
     EXPECT_EQ(water[centre], 0.0f) << "and the sky lit by no ambient";
     EXPECT_EQ(water[centre + 4], 0.0f);
 }
@@ -853,31 +864,33 @@ TEST_F(RtxVisibilityTest, nightEyesLiftIsLightTheCompositeAddsByTheAmbientAlbedo
 /// twenty-five, and the last quarter the rest, where a uniform medium reaching the same place would
 /// have taken half of the near wall with it.
 TEST_F(RtxVisibilityTest, theWorldsEdgeClosesOverTheLastCellAndLeavesTheGroundNearby) {
-    SceneIdentities identities;
+    Rtx::SceneIdentities identities;
     constexpr std::uint32_t size = 33;
     constexpr std::size_t centre = centreValueOf(size);
     constexpr float reach = 32768.0f;
 
     const auto look = [&](float distance, bool edged) {
-        const Shaders::VisibilityConstants camera
-            = underTheEdge(osg::Vec3f(0.0f, -distance, 0.0f), size, edged ? reach : 0.0f);
+        const Rtx::Shaders::VisibilityConstants camera
+            = underTheEdge(glm::vec3(0.0f, -distance, 0.0f), size, edged ? reach : 0.0f);
 
         const Frame frame = shoot(makeWall(identities, 400.0f), {}, camera, size);
         return std::int32_t{ frame.byte(centre) };
     };
 
-    EXPECT_NEAR(look(0.5f * reach, true), std::int32_t{ encodeSrgb(0.32848f) }, 1) << "half of the world";
-    EXPECT_NEAR(look(0.75f * reach, true), std::int32_t{ encodeSrgb(0.45813f) }, 1) << "three quarters of it";
-    EXPECT_NEAR(look(reach, true), std::int32_t{ encodeSrgb(0.59883f) }, 1) << "and the last cell of it";
+    EXPECT_NEAR(look(0.5f * reach, true), std::int32_t{ Rtx::Testing::encodeSrgb(0.32848f) }, 1) << "half of the world";
+    EXPECT_NEAR(look(0.75f * reach, true), std::int32_t{ Rtx::Testing::encodeSrgb(0.45813f) }, 1)
+        << "three quarters of it";
+    EXPECT_NEAR(look(reach, true), std::int32_t{ Rtx::Testing::encodeSrgb(0.59883f) }, 1) << "and the last cell of it";
 
     // **Which is the sky's own colour to the byte**, and that is what hides a cut edge: the
     // wall is not merely dim at the reach, it is the thing behind it.
-    EXPECT_EQ(look(reach, true), std::int32_t{ encodeSrgb(sFoggySky) }) << "the last cell, still showing";
+    EXPECT_EQ(look(reach, true), std::int32_t{ Rtx::Testing::encodeSrgb(sFoggySky) }) << "the last cell, still showing";
 
     // And with no edge declared the same wall is untouched at every one of those ranges. A
     // room has no ring of cut ground and pays nothing for one.
     for (const float distance : { 0.5f * reach, 0.75f * reach, reach }) {
-        EXPECT_EQ(look(distance, false), std::int32_t{ encodeSrgb(0.3f) }) << "with no edge at " << distance;
+        EXPECT_EQ(look(distance, false), std::int32_t{ Rtx::Testing::encodeSrgb(0.3f) })
+            << "with no edge at " << distance;
     }
 }
 
@@ -892,7 +905,7 @@ TEST_F(RtxVisibilityTest, theWorldsEdgeClosesOverTheLastCellAndLeavesTheGroundNe
 /// at. Thirty degrees is `direction.z` of exactly a half against the sine of the twenty-five the mask
 /// ends at, so the smoothstep is saturated either way and the answers are the two ends.
 TEST_F(RtxVisibilityTest, aClimbLeavesTheWorldsEdgeBehindAndADescentNeverDoes) {
-    SceneIdentities identities;
+    Rtx::SceneIdentities identities;
     constexpr std::uint32_t size = 33;
     constexpr std::size_t centre = centreValueOf(size);
     constexpr float reach = 32768.0f;
@@ -902,18 +915,18 @@ TEST_F(RtxVisibilityTest, aClimbLeavesTheWorldsEdgeBehindAndADescentNeverDoes) {
     constexpr float slant = reach / 0.8660254f;
     constexpr float climb = reach * std::numbers::inv_sqrt3_v<float>;
 
-    const auto look = [&](const osg::Vec3f& eye) {
-        const Shaders::VisibilityConstants camera = underTheEdge(eye, size, reach);
+    const auto look = [&](const glm::vec3& eye) {
+        const Rtx::Shaders::VisibilityConstants camera = underTheEdge(eye, size, reach);
 
         const Frame frame = shoot(makeWall(identities, 400.0f), {}, camera, size);
         return std::int32_t{ frame.byte(centre) };
     };
 
-    EXPECT_EQ(look(osg::Vec3f(0.0f, -reach, -climb)), std::int32_t{ encodeSrgb(0.3f) })
+    EXPECT_EQ(look(glm::vec3(0.0f, -reach, -climb)), std::int32_t{ Rtx::Testing::encodeSrgb(0.3f) })
         << "a wall the eye had to look up at, hidden anyway";
-    EXPECT_EQ(look(osg::Vec3f(0.0f, -reach, climb)), std::int32_t{ encodeSrgb(sFoggySky) })
+    EXPECT_EQ(look(glm::vec3(0.0f, -reach, climb)), std::int32_t{ Rtx::Testing::encodeSrgb(sFoggySky) })
         << "and the same wall from above it, showing through the cut";
-    EXPECT_EQ(look(osg::Vec3f(0.0f, -slant, 0.0f)), std::int32_t{ encodeSrgb(sFoggySky) })
+    EXPECT_EQ(look(glm::vec3(0.0f, -slant, 0.0f)), std::int32_t{ Rtx::Testing::encodeSrgb(sFoggySky) })
         << "and the same wall along the ground, still showing";
 }
 
@@ -925,18 +938,18 @@ TEST_F(RtxVisibilityTest, aClimbLeavesTheWorldsEdgeBehindAndADescentNeverDoes) {
 /// sky's, which makes this an assertion and not a tautology: an edge that in-scattered `mFogColour`
 /// would paint the lower half red. Its extinction stays at nothing, so the weather's march adds none.
 TEST_F(RtxVisibilityTest, theWorldsEdgeLeavesTheSkyExactlyWhereItWas) {
-    SceneIdentities identities;
+    Rtx::SceneIdentities identities;
     constexpr std::uint32_t size = 48;
 
     const auto sky = [&](float edge, std::vector<float>& values) {
-        Shaders::VisibilityConstants camera = Testing::makeCamera(
-            osg::Vec3f(0.0f, -50000.0f, 0.0f), osg::Vec3f(0.0f, -60000.0f, 0.0f), 90.0f, size, size, 200000.0f
+        Rtx::Shaders::VisibilityConstants camera = Rtx::Testing::makeCamera(
+            glm::vec3(0.0f, -50000.0f, 0.0f), glm::vec3(0.0f, -60000.0f, 0.0f), 90.0f, size, size, 200000.0f
         );
 
-        camera.mSkyHorizon = osg::Vec3f(0.10f, 0.20f, 0.40f);
-        camera.mSkyZenith = osg::Vec3f(0.40f, 0.50f, 0.90f);
+        camera.mSkyHorizon = glm::vec3(0.10f, 0.20f, 0.40f);
+        camera.mSkyZenith = glm::vec3(0.40f, 0.50f, 0.90f);
         camera.mAmbientFromSky = 1.0f;
-        camera.mFogColour = osg::Vec3f(1.0f, 0.0f, 0.0f);
+        camera.mFogColour = glm::vec3(1.0f, 0.0f, 0.0f);
         camera.mFogEdge = edge;
 
         // A wall behind the camera, because a scene has to hold something. Every ray in the
@@ -963,4 +976,4 @@ TEST_F(RtxVisibilityTest, theWorldsEdgeLeavesTheSkyExactlyWhereItWas) {
         << "the sky's own gradient, still in it";
 }
 } // namespace
-} // namespace Rtx::Testing
+} // namespace RtxVulkan::Testing

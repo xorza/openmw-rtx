@@ -10,8 +10,8 @@
 #include <utility>
 #include <vector>
 
-#include <osg/Vec2f>
-#include <osg/Vec3f>
+#include <glm/vec2.hpp>
+#include <glm/vec3.hpp>
 
 #include <components/nav/tile/agentvoxels.hpp>
 #include <components/nav/tile/buildpolygons.hpp>
@@ -75,8 +75,8 @@ public:
     void addWall(const Rows x, const Rows y, const Rows z) {
         for (std::int32_t column = x.mBegin; column < x.mEnd; ++column) {
             const float at = static_cast<float>(column) + 0.5f;
-            const std::array corners{ osg::Vec3f(at, first(y), first(z)), osg::Vec3f(at, last(y), first(z)),
-                osg::Vec3f(at, last(y), last(z)), osg::Vec3f(at, first(y), last(z)) };
+            const std::array corners{ glm::vec3(at, first(y), first(z)), glm::vec3(at, last(y), first(z)),
+                glm::vec3(at, last(y), last(z)), glm::vec3(at, first(y), last(z)) };
             addQuad(corners, AreaType_ground, mObjects);
         }
     }
@@ -86,12 +86,12 @@ public:
 
     /// What of it tile `tile` of the first row is made from, triangles in the order they were added or the other way.
     TileGeometry gather(const std::int32_t tile, const bool backwards = false) const {
-        const osg::Vec3f corner(static_cast<float>(128 * tile), 0.0f, 0.0f);
+        const glm::vec3 corner(static_cast<float>(128 * tile), 0.0f, 0.0f);
         std::vector<GroundTriangle> land = mLand;
         std::vector<GroundTriangle> objects = mObjects;
         for (std::vector<GroundTriangle>* const triangles : { &land, &objects }) {
             for (GroundTriangle& triangle : *triangles) {
-                for (osg::Vec3f& vertex : triangle.mVertices) {
+                for (glm::vec3& vertex : triangle.mVertices) {
                     vertex = (vertex - corner) * sVoxel;
                 }
             }
@@ -100,7 +100,7 @@ public:
         water.reserve(mLevels.size());
         for (const float level : mLevels) {
             water.push_back(
-                { .mMin = osg::Vec2f(-1e6f, -1e6f), .mMax = osg::Vec2f(1e6f, 1e6f), .mLevel = level * sVoxel }
+                { .mMin = glm::vec2(-1e6f, -1e6f), .mMax = glm::vec2(1e6f, 1e6f), .mLevel = level * sVoxel }
             );
         }
         if (backwards) {
@@ -144,13 +144,13 @@ private:
     ) {
         const float low = slope.mLow;
         const float high = slope.mHigh;
-        const std::array corners{ osg::Vec3f(first(x), first(y), low), osg::Vec3f(last(x), first(y), high),
-            osg::Vec3f(last(x), last(y), high), osg::Vec3f(first(x), last(y), low) };
+        const std::array corners{ glm::vec3(first(x), first(y), low), glm::vec3(last(x), first(y), high),
+            glm::vec3(last(x), last(y), high), glm::vec3(first(x), last(y), low) };
         addQuad(corners, area, triangles);
     }
 
     static void addQuad(
-        const std::array<osg::Vec3f, 4>& corners,
+        const std::array<glm::vec3, 4>& corners,
         const AreaType area,
         std::vector<GroundTriangle>& triangles
     ) {

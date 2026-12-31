@@ -7,11 +7,13 @@
 #include <span>
 #include <vector>
 
-#include <components/rtx/common/holdtier.hpp>
-#include <components/rtx/common/index.hpp>
-#include <components/rtx/containers/rowspan.hpp>
-#include <components/rtx/containers/slotledger.hpp>
+#include <components/common/containers/rowindex.hpp>
+#include <components/common/containers/rowspan.hpp>
+#include <components/rtx/base/holdtier.hpp>
+#include <components/rtx/base/index.hpp>
 #include <components/rtx/image/texturedata.hpp>
+
+#include "slotledger.hpp"
 
 namespace Rtx {
 /// What a row is to the plan.

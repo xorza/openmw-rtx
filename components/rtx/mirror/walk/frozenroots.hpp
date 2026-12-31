@@ -11,8 +11,9 @@
 #include <osg/StateSet>
 #include <osg/ref_ptr>
 
-#include <components/rtx/containers/runs.hpp>
-#include <components/rtx/containers/steadymap.hpp>
+#include <components/common/containers/runs.hpp>
+#include <components/common/containers/steadymap.hpp>
+#include <components/rtx/base/index.hpp>
 #include <components/rtx/mirror/reading/extractionstats.hpp>
 #include <components/rtx/mirror/reading/released.hpp>
 

@@ -8,7 +8,7 @@
 #include <string>
 #include <string_view>
 
-#include <osg/Vec2f>
+#include <glm/vec2.hpp>
 
 #include <components/rtx/renderer/framezone.hpp>
 #include <components/rtx/shaders/wave.h>
@@ -22,7 +22,7 @@
 #include <components/rtxvulkan/device/queue/commands.hpp>
 #include <components/rtxvulkan/pipeline/dispatch.hpp>
 
-namespace Rtx {
+namespace RtxVulkan {
 namespace {
 /// The amplitudes, how fast each turns, the three packed fields the rows leave, and the
 /// twiddles.
@@ -38,25 +38,25 @@ constexpr std::array<VkDescriptorSetLayoutBinding, Shaders::WAVE_COLUMNS_BINDING
 };
 
 /// How many rows of a tile's spectrum hold a wave, which are the ones the row pass transforms.
-std::uint32_t rowsOf(const WaveTile& tile) {
+std::uint32_t rowsOf(const Rtx::WaveTile& tile) {
     return 2 * tile.reach() + 1;
 }
 
 /// How many complex numbers the row pass leaves for one tile: three packed fields of the rows it transforms.
-std::size_t fieldOf(const WaveTile& tile) {
+std::size_t fieldOf(const Rtx::WaveTile& tile) {
     return 3 * tile.mGrid * rowsOf(tile);
 }
 
 std::uint32_t gridOf(std::size_t cascade) {
-    return static_cast<std::uint32_t>(sWaveTiles[cascade].mGrid);
+    return static_cast<std::uint32_t>(Rtx::sWaveTiles[cascade].mGrid);
 }
 
 Buffer uploadTwiddles(const Device& device) {
-    const std::array<osg::Vec2f, Shaders::WAVE_TWIDDLES> twiddles = waveTwiddles();
+    const std::array<glm::vec2, Rtx::Shaders::WAVE_TWIDDLES> twiddles = Rtx::waveTwiddles();
 
     Batch batch(device.getPool());
     Buffer uploaded = uploadBuffer(
-        batch, std::span<const osg::Vec2f>(twiddles), VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, "wave twiddles"
+        batch, std::span<const glm::vec2>(twiddles), VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, "wave twiddles"
     );
     batch.flush();
     return uploaded;
@@ -88,20 +88,20 @@ WavePass::WavePass(const Device& device)
     constexpr VkImageUsageFlags usage
         = VK_IMAGE_USAGE_STORAGE_BIT | VK_IMAGE_USAGE_SAMPLED_BIT | VK_IMAGE_USAGE_TRANSFER_SRC_BIT;
 
-    for (std::size_t index = 0; index < Shaders::WAVE_CASCADES; ++index) {
+    for (std::size_t index = 0; index < Rtx::Shaders::WAVE_CASCADES; ++index) {
         Tile& tile = mTiles[index];
         const std::uint32_t grid = gridOf(index);
 
         tile.mField = Buffer::deviceLocal(
-            mDevice.getMakers(), fieldOf(sWaveTiles[index]) * 2 * sizeof(float), VK_BUFFER_USAGE_STORAGE_BUFFER_BIT,
-            tileName("field", index)
+            mDevice.getMakers(), fieldOf(Rtx::sWaveTiles[index]) * 2 * sizeof(float),
+            VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, tileName("field", index)
         );
 
         const ImageDescription image{ .mWidth = grid,
             .mHeight = grid,
             .mFormat = toVulkanFormat(WAVE_TILE_FORMAT),
             .mUsage = usage,
-            .mMipLevels = sWaveTiles[index].levels() };
+            .mMipLevels = Rtx::sWaveTiles[index].levels() };
         tile.mSurface = Image(MemoryUse::Essential, mDevice.getMakers(), image, tileName("surface", index));
         tile.mCurvature = Image(MemoryUse::Essential, mDevice.getMakers(), image, tileName("curvature", index));
     }
@@ -111,19 +111,19 @@ WavePass::WavePass(const Device& device)
     // Every tile in the layout the trace binds it in, from the first frame: a frame with no
     // water synthesises nothing and binds the tiles anyway, and a descriptor naming an image
     // that was never transitioned is an error whether or not a ray samples it.
-    mDevice.getPool().submitAndWait([&](VkCommandBuffer commands) { record(commands, osg::Vec2f(), nullptr); });
+    mDevice.getPool().submitAndWait([&](VkCommandBuffer commands) { record(commands, glm::vec2(), nullptr); });
 }
 
-void WavePass::describe(const SeaState& sea) {
-    const std::array<WaveCascade, Shaders::WAVE_CASCADES> cascades = makeWaveCascades(sea);
+void WavePass::describe(const Rtx::SeaState& sea) {
+    const std::array<Rtx::WaveCascade, Rtx::Shaders::WAVE_CASCADES> cascades = Rtx::makeWaveCascades(sea);
 
-    mSlope = waveSlope(cascades);
-    mCurvature = waveCurvature(cascades);
+    mSlope = Rtx::waveSlope(cascades);
+    mCurvature = Rtx::waveCurvature(cascades);
 
     Batch batch(mDevice.getPool());
-    for (std::size_t index = 0; index < Shaders::WAVE_CASCADES; ++index) {
+    for (std::size_t index = 0; index < Rtx::Shaders::WAVE_CASCADES; ++index) {
         mTiles[index].mAmplitudes = uploadBuffer(
-            batch, std::span<const osg::Vec2f>(cascades[index].mAmplitudes), VK_BUFFER_USAGE_STORAGE_BUFFER_BIT,
+            batch, std::span<const glm::vec2>(cascades[index].mAmplitudes), VK_BUFFER_USAGE_STORAGE_BUFFER_BIT,
             tileName("amplitudes", index)
         );
         mTiles[index].mTurnRates = uploadBuffer(
@@ -148,8 +148,8 @@ void WavePass::orderForReaders(VkCommandBuffer commands) const {
     );
 }
 
-void WavePass::record(VkCommandBuffer commands, const osg::Vec2f& seconds, GpuTimer* timer) {
-    const GpuZone timed(timer, commands, FrameZone::Waves);
+void WavePass::record(VkCommandBuffer commands, const glm::vec2& seconds, GpuTimer* timer) {
+    const GpuZone timed(timer, commands, Rtx::FrameZone::Waves);
 
     mSynthesised = seconds;
 
@@ -160,9 +160,11 @@ void WavePass::record(VkCommandBuffer commands, const osg::Vec2f& seconds, GpuTi
     // Every level is written whole below, so none needs what the last frame left in it. The
     // last frame's trace may still be sampling it, and the head barrier `CommandPool::begin`
     // recorded is what orders this buffer after that.
-    static_assert(2 * Shaders::WAVE_CASCADES <= Shaders::MIPCHAIN_CHAINS_MOST, "a tile's chains past the record's");
-    std::array<const Image*, std::size_t{ 2 } * Shaders::WAVE_CASCADES> images{};
-    for (std::size_t index = 0; index < Shaders::WAVE_CASCADES; ++index) {
+    static_assert(
+        2 * Rtx::Shaders::WAVE_CASCADES <= Shaders::MIPCHAIN_CHAINS_MOST, "a tile's chains past the record's"
+    );
+    std::array<const Image*, std::size_t{ 2 } * Rtx::Shaders::WAVE_CASCADES> images{};
+    for (std::size_t index = 0; index < Rtx::Shaders::WAVE_CASCADES; ++index) {
         images[2 * index] = &mTiles[index].mSurface;
         images[2 * index + 1] = &mTiles[index].mCurvature;
     }
@@ -177,7 +179,7 @@ void WavePass::record(VkCommandBuffer commands, const osg::Vec2f& seconds, GpuTi
     // row a workgroup and the three fields together; the columns transform it and write the texels. The fields go
     // through memory once, between the halves; a pass of its own forming or unpacking them would be another trip of
     // all three.
-    for (std::size_t index = 0; index < Shaders::WAVE_CASCADES; ++index) {
+    for (std::size_t index = 0; index < Rtx::Shaders::WAVE_CASCADES; ++index) {
         const Tile& tile = mTiles[index];
         const std::uint32_t grid = gridOf(index);
 
@@ -189,15 +191,15 @@ void WavePass::record(VkCommandBuffer commands, const osg::Vec2f& seconds, GpuTi
 
         const Shaders::WaveRowsConstants shaped{
             .mCount = grid,
-            .mReach = sWaveTiles[index].reach(),
-            .mExtent = sWaveTiles[index].mExtent,
+            .mReach = Rtx::sWaveTiles[index].reach(),
+            .mExtent = Rtx::sWaveTiles[index].mExtent,
             .mTime = seconds,
         };
-        dispatch(commands, mRowsPipeline, rows, shaped, Groups{ .mX = rowsOf(sWaveTiles[index]) });
+        dispatch(commands, mRowsPipeline, rows, shaped, Groups{ .mX = rowsOf(Rtx::sWaveTiles[index]) });
     }
     orderForReaders(commands);
 
-    for (std::size_t index = 0; index < Shaders::WAVE_CASCADES; ++index) {
+    for (std::size_t index = 0; index < Rtx::Shaders::WAVE_CASCADES; ++index) {
         const Tile& tile = mTiles[index];
         const std::uint32_t grid = gridOf(index);
 
@@ -207,10 +209,10 @@ void WavePass::record(VkCommandBuffer commands, const osg::Vec2f& seconds, GpuTi
         columns.image(Shaders::WAVE_COLUMNS_BIND_CURVATURE, tile.mCurvature.describeStorage());
         columns.buffer(Shaders::WAVE_BIND_TWIDDLES, mTwiddles.describe());
 
-        const Shaders::WaveColumnsConstants unpacked{ .mCount = grid, .mReach = sWaveTiles[index].reach() };
+        const Shaders::WaveColumnsConstants unpacked{ .mCount = grid, .mReach = Rtx::sWaveTiles[index].reach() };
         dispatch(commands, mColumnsPipeline, columns, unpacked, Groups{ .mX = grid });
     }
 
     mMips.record(commands, images);
 }
-} // namespace Rtx
+} // namespace RtxVulkan

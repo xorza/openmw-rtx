@@ -6,7 +6,7 @@
 #include <vector>
 
 namespace Rtx {
-std::optional<osg::Vec3f>& PredictedBands::centreOf(const Slot slot) {
+std::optional<glm::vec3>& PredictedBands::centreOf(const Slot slot) {
     assert(slot.at() < mCentres.size() && "a slot no view opened");
     assert(!mFree.isFree(slot) && "a slot no view holds");
     return mCentres[slot.at()];
@@ -21,7 +21,7 @@ PredictedBands::Slot PredictedBands::open() {
     return Slot(static_cast<std::uint32_t>(mCentres.size() - 1));
 }
 
-void PredictedBands::place(const Slot slot, const osg::Vec3f& centre) {
+void PredictedBands::place(const Slot slot, const glm::vec3& centre) {
     const std::scoped_lock lock(mMutex);
     centreOf(slot) = centre;
 }
@@ -37,9 +37,9 @@ void PredictedBands::close(const Slot slot) {
     mFree.free(slot);
 }
 
-void PredictedBands::collect(std::vector<osg::Vec3f>& into) const {
+void PredictedBands::collect(std::vector<glm::vec3>& into) const {
     const std::scoped_lock lock(mMutex);
-    for (const std::optional<osg::Vec3f>& centre : mCentres) {
+    for (const std::optional<glm::vec3>& centre : mCentres) {
         if (centre.has_value()) {
             into.push_back(*centre);
         }

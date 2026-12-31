@@ -8,7 +8,7 @@
 #include <osg/Image>
 #include <osg/ref_ptr>
 
-#include <components/misc/result.hpp>
+#include <components/common/language/result.hpp>
 #include <components/resource/imageheader.hpp>
 
 namespace Rtx {

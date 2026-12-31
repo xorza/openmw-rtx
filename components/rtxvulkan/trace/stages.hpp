@@ -6,7 +6,7 @@
 
 #include "tracetuple.hpp"
 
-namespace Rtx {
+namespace RtxVulkan {
 class GBuffer;
 class GpuTimer;
 class TraceKernels;
@@ -23,7 +23,7 @@ struct StagesRun {
     TraceTuple mTuple;
 
     /// The frame's block as the trace was asked for it: its extent, its sun and its bounce rays.
-    const Shaders::VisibilityConstants& mConstants;
+    const Rtx::Shaders::VisibilityConstants& mConstants;
 
     /// Where the stages' zones go, or nothing where nobody is counting.
     GpuTimer* mTimer = nullptr;
@@ -34,4 +34,4 @@ struct StagesRun {
 /// the list it runs over (`Shaders::StageConstants`). Set 0 stands pushed against the stages' layout
 /// (`TraceInputs::push`).
 void recordStages(VkCommandBuffer commands, const StagesRun& run);
-} // namespace Rtx
+} // namespace RtxVulkan

@@ -7,12 +7,12 @@
 #include <string_view>
 #include <vector>
 
-#include <osg/Vec3f>
+#include <glm/vec3.hpp>
 
-#include <components/rtx/common/index.hpp>
+#include <components/common/containers/rowindex.hpp>
 #include <components/rtx/scene/rowhold.hpp>
 #include <components/rtx/world/skycontent.hpp>
-#include <components/rtx/world/weather.hpp>
+#include <components/sky/weather.hpp>
 #include <components/vfs/pathutil.hpp>
 
 namespace Resource {
@@ -37,9 +37,9 @@ struct SkySources {
     VFS::Path::Normalized mStars;
     VFS::Path::Normalized mStarsFallback;
 
-    /// Each weather's sheet by `Weather`, as `Weather_<name>_Cloud_Texture` names it: a bare
+    /// Each weather's sheet by `Sky::Weather`, as `Weather_<name>_Cloud_Texture` names it: a bare
     /// file name, and empty where a weather names none.
-    std::array<std::string, sWeatherCount> mCloudSheets;
+    std::array<std::string, Sky::sWeatherCount> mCloudSheets;
 };
 
 /// Opens the sheet a weather names `name`, once: loads its texture into `scene`, reads its mean

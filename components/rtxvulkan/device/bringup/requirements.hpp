@@ -11,9 +11,9 @@
 
 #include <vulkan/vulkan_core.h>
 
-#include <components/rtx/options/namedenum.hpp>
+#include <components/common/language/namedenum.hpp>
 
-namespace Rtx {
+namespace RtxVulkan {
 /// Whether this build names its Vulkan objects, labels its command buffers and sets checkpoints:
 /// every build but Release. Read here, where what the build asks of the driver is decided, and
 /// asked by a caller before it builds a name, or a release run spends a heap allocation per
@@ -299,4 +299,4 @@ void requestRequiredFeatures(DeviceFeatures& features);
 /// device qualifies. `supported` is mutable because the table's accessor serves both
 /// directions; nothing is written.
 void findMissingFeatures(DeviceFeatures& supported, std::vector<std::string_view>& missing);
-} // namespace Rtx
+} // namespace RtxVulkan

@@ -1,9 +1,9 @@
-"""**The tree's one spelling, made by rewriting and not by hand**: every header guarded by `#pragma once`, every
-integer type as `<cstdint>`'s fixed widths, `std::`-qualified, and every include of another folder spelled from the
-root, of the file's own folder quoted. Deterministic and idempotent, so `omw format` applies it, `omw format --check`
-fails a file it would change, and `omw upstream-merge` lays out the base and upstream with it before merging: an
-upstream edit arrives in the tree's spelling and conflicts only where it overlaps the fork's, as git's
-`merge.renormalize` does for line endings.
+"""**The tree's one spelling, made by rewriting and not by hand**: what the fork renamed by its name (`renames`), every
+header guarded by `#pragma once`, every integer type as `<cstdint>`'s fixed widths, `std::`-qualified, and every
+include of another folder spelled from the root, of the file's own folder quoted. Deterministic and idempotent, so
+`omw format` applies it, `omw format --check` fails a file it would change, and `omw upstream-merge` lays out the base
+and upstream with it before merging: an upstream edit arrives in the tree's spelling and conflicts only where it
+overlaps the fork's, as git's `merge.renormalize` does for line endings.
 
 **Outside strings, comments and the headers GLSL reads**, which spell their own: a rewrite that reached a string would
 change what the program prints, and one that reached a comment what it says."""
@@ -14,9 +14,10 @@ from collections.abc import Iterable
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 
+from driver import renames
 from driver.system import ROOT
 
-RULES = ("guards", "includes", "integers")
+RULES = ("renames", "guards", "includes", "integers")
 
 # The headers GLSL reads as well, which spell C++ and GLSL alike (`shaders/portable.h`).
 GLSL_HEADERS = ("components/rtx/shaders/", "components/rtxvulkan/shaders/shared/")
@@ -110,7 +111,7 @@ _WORDLESS = re.compile(r"^[ \t]*#[ \t]*(?:include|error|warning|pragma|line)\b")
 # The headers a name of each kind needs.
 _CSTDINT = re.compile(r"\bstd::u?int(?:_least|_fast)?(?:8|16|32|64)_t\b|\bstd::u?int(?:ptr|max)_t\b")
 _CSTDDEF = re.compile(r"\bstd::(?:size_t|ptrdiff_t|max_align_t)\b")
-_INCLUDE = re.compile(r'^(?P<lead>[ \t]*#[ \t]*include[ \t]*)(?P<open>[<"])(?P<path>[^>"]+)[>"]', re.MULTILINE)
+INCLUDE = re.compile(r'^(?P<lead>[ \t]*#[ \t]*include[ \t]*)(?P<open>[<"])(?P<path>[^>"]+)[>"]', re.MULTILINE)
 
 # Where the language or a library spells a type as a string the rewrite would part from its declaration.
 _STRINGIFIED = re.compile(r"\b(?:Q_ARG|Q_RETURN_ARG|SIGNAL|SLOT)\s*\(")
@@ -216,11 +217,11 @@ def _add_include(text: str, header: str) -> str:
     """`#include <header>` beside the file's standard headers, or a block of its own after its own header or its
     `#pragma once`; clang-format orders it within its block."""
     line = f"#include <{header}>\n"
-    for match in _INCLUDE.finditer(text):
+    for match in INCLUDE.finditer(text):
         path = match.group("path")
         if match.group("open") == "<" and re.fullmatch(r"[a-z_0-9]+", path):
             return text[:match.start()] + line + text[match.start():]
-    first = _INCLUDE.search(text)
+    first = INCLUDE.search(text)
     pragma = re.search(r"^#pragma once[ \t]*\n", text, re.MULTILINE)
     if first is not None and first.group("open") == '"' and pragma is None:
         end = text.index("\n", first.start()) + 1
@@ -258,6 +259,28 @@ def _integers(name: str, text: str) -> str:
     return rewritten
 
 
+def _renames(name: str, text: str, exists: "Exists") -> str:
+    folder, before = PurePosixPath(name).parent, PurePosixPath(renames.was(name)).parent
+
+    def target_of(match: re.Match[str]) -> str:
+        """The header an include names now: a quoted path from the file's folder, as it stands or as it stood before the
+        file moved, else from the root."""
+        path = match.group("path")
+        if match.group("open") == '"' and not exists(folder / path):
+            beside = _resolved(before / path)
+            if beside is not None and (renames.header(str(beside)) != str(beside)
+                                       or (before != folder and exists(beside))):
+                return renames.header(str(beside))
+        return renames.header(path)
+
+    def spelled(match: re.Match[str]) -> str:
+        target = target_of(match)
+        return match.group(0) if target == match.group("path") else f"{match.group('lead')}<{target}>"
+
+    return "".join(renames.spelled(name, span.text) if span.code else span.text
+                   for span in spans(INCLUDE.sub(spelled, text)))
+
+
 def _includes(name: str, text: str, exists: "Exists") -> str:
     folder = PurePosixPath(name).parent
 
@@ -281,7 +304,7 @@ def _includes(name: str, text: str, exists: "Exists") -> str:
             return f'{match.group("lead")}"{target.name}"'
         return f"{match.group('lead')}<{target.as_posix()}>"
 
-    return _INCLUDE.sub(spelled, text)
+    return INCLUDE.sub(spelled, text)
 
 
 def _resolved(path: PurePosixPath) -> PurePosixPath | None:
@@ -325,6 +348,8 @@ def normalized(name: str, text: str, rules: Iterable[str] = RULES, exists: Exist
     chosen = set(rules)
     unknown = chosen - set(RULES)
     assert not unknown, f"no rule is named {sorted(unknown)}"
+    if "renames" in chosen:
+        text = _renames(name, text, exists or Exists())
     if "guards" in chosen:
         text = _guards(name, text)
     if "includes" in chosen:

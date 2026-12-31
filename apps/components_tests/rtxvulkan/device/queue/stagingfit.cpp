@@ -6,7 +6,7 @@
 
 #include <components/rtxvulkan/device/queue/stagingring.hpp>
 
-namespace Rtx {
+namespace RtxVulkan {
 namespace {
 constexpr VkDeviceSize sMiB = 1024 * 1024;
 
@@ -54,4 +54,4 @@ TEST(RtxStagingFitTest, aSpareBlockIsShedOnlyOnceItHasCooled) {
         << "of those cooled, 8 and 9 MiB, the larger";
 }
 } // namespace
-} // namespace Rtx
+} // namespace RtxVulkan

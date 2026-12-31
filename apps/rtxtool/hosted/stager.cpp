@@ -8,7 +8,7 @@
 #include <string>
 #include <string_view>
 
-#include <osg/Vec3f>
+#include <glm/vec3.hpp>
 
 #include <apps/openmw/mwbase/environment.hpp>
 #include <apps/openmw/mwbase/inputmanager.hpp>
@@ -31,6 +31,8 @@
 #include <apps/openmw/mwworld/inventorystore.hpp>
 #include <apps/openmw/mwworld/ptr.hpp>
 #include <apps/rtxtool/model/benchrun.hpp>
+#include <components/common/random/rng.hpp>
+#include <components/convert/convert.hpp>
 #include <components/crashcatcher/crashinstall.hpp>
 #include <components/esm/attr.hpp>
 #include <components/esm/position.hpp>
@@ -39,10 +41,9 @@
 #include <components/esm3/loadregn.hpp>
 #include <components/esm3/loadskil.hpp>
 #include <components/esm3/loadweap.hpp>
-#include <components/misc/rng.hpp>
-#include <components/misc/worldposition.hpp>
+#include <components/measures/worldposition.hpp>
 #include <components/nav/navigator/navigator.hpp>
-#include <components/rtx/world/weather.hpp>
+#include <components/sky/weather.hpp>
 
 #include "gameclock.hpp"
 
@@ -102,9 +103,9 @@ constexpr std::int32_t sBoostedLevel = 255;
 constexpr std::int32_t sBoostedGold = 10'000'000;
 
 /// Puts the sky under `weather` over the player's region, as `changeweather` would.
-void setWeather(MWBase::World& world, const Rtx::Weather weather) {
+void setWeather(MWBase::World& world, const Sky::Weather weather) {
     world.changeWeather(
-        world.getPlayerPtr().getCell()->getCell()->getRegion(), ESM::Weather::indexToRefId(Rtx::scriptIdOf(weather))
+        world.getPlayerPtr().getCell()->getCell()->getRegion(), ESM::Weather::indexToRefId(Sky::scriptIdOf(weather))
     );
 }
 
@@ -208,23 +209,25 @@ Result<Staging::Hold, std::string> Staging::stage(const Stop& stop, const Sessio
         // what the body does.
         if (stop.mPlace.mStand.mEye.has_value()) {
             // A change of cell takes a record's floats.
-            const osg::Vec3f stood = stop.mPlace.mStand.mEye->narrowed();
-            where.pos[0] = stood.x();
-            where.pos[1] = stood.y();
-            where.pos[2] = stood.z();
+            const glm::vec3 stood = stop.mPlace.mStand.mEye->narrowed();
+            where.pos[0] = stood.x;
+            where.pos[1] = stood.y;
+            where.pos[2] = stood.z;
 
-            const osg::Vec3f rotation = stop.mPlace.mStand.getRotation();
-            where.rot[0] = rotation.x();
-            where.rot[1] = rotation.y();
-            where.rot[2] = rotation.z();
+            const glm::vec3 rotation = stop.mPlace.mStand.getRotation();
+            where.rot[0] = rotation.x;
+            where.rot[1] = rotation.y;
+            where.rot[2] = rotation.z;
         }
 
         world.changeToCell(found, where, true);
     } else if (stop.mPlace.mStand.mEye.has_value()) {
         // On the same floats as a change of cell stands it, so a stop's body stands in one place whichever
         // cell the stop before it left the player in.
-        world.moveObject(world.getPlayerPtr(), Misc::WorldPosition(stop.mPlace.mStand.mEye->narrowed()), true, true);
-        world.rotateObject(world.getPlayerPtr(), stop.mPlace.mStand.getRotation());
+        world.moveObject(
+            world.getPlayerPtr(), Measures::WorldPosition(glm::dvec3(stop.mPlace.mStand.mEye->narrowed())), true, true
+        );
+        world.rotateObject(world.getPlayerPtr(), Convert::toOsg(stop.mPlace.mStand.getRotation()));
     }
 
     clock.stand(stop.mPlace.mSky.mDay, stop.mPlace.mSky.mHour);
@@ -336,7 +339,7 @@ void Staging::seedRandom(const std::uint32_t seed) {
     // the fish of a first-met exterior by it), and the C library's, which OpenSceneGraph's particle placers draw from
     // (`osgParticle::range::get_random`, behind the box a NIF emitter places in). A stop that seeded fewer would stand
     // its actors, strike its lightning and place its sparks wherever every stop before it left that stream.
-    Misc::Rng::init(seed);
+    Common::Rng::init(seed);
     MWBase::Environment::get().getWorld()->getPrng().seed(seed);
     MWBase::Environment::get().getLuaManager()->seedRandom(seed);
     std::srand(seed);

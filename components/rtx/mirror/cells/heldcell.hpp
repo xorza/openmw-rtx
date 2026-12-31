@@ -8,15 +8,15 @@
 #include <optional>
 #include <vector>
 
-#include <osg/Matrixd>
-#include <osg/Matrixf>
-#include <osg/Vec2i>
-#include <osg/Vec3d>
-#include <osg/Vec3f>
+#include <glm/mat4x4.hpp>
+#include <glm/vec2.hpp>
+#include <glm/vec3.hpp>
 
+#include <components/common/containers/scratch.hpp>
+#include <components/common/math/math.hpp>
 #include <components/esm3/refnum.hpp>
-#include <components/misc/worldposition.hpp>
-#include <components/rtx/containers/scratch.hpp>
+#include <components/measures/worldposition.hpp>
+#include <components/rtx/base/index.hpp>
 #include <components/rtx/mirror/templates/nightday.hpp>
 #include <components/rtx/mirror/templates/preparedmodel.hpp>
 #include <components/rtx/scene/rowhold.hpp>
@@ -70,7 +70,7 @@ struct HeldReference {
 
     /// Where the content places it (`PreparedRef::mTransform`): what its placements and its lamp stand back at
     /// once the game forgets where it moved the reference.
-    osg::Matrixf mContent{};
+    glm::mat4 mContent{};
 
     /// Its lamp's light among `HeldCell::mLights`, or nothing where it gives none.
     std::optional<std::uint32_t> mLight{};
@@ -104,7 +104,7 @@ struct TurnedPlacement {
     std::uint32_t mAt = 0;
     const PreparedModel* mModel = nullptr;
     const PreparedPart* mPart = nullptr;
-    osg::Matrixf mReference;
+    glm::mat4 mReference;
 };
 
 /// One lamp's light the ring may stand: what `CellPlacer::place` builds a light from on every
@@ -112,20 +112,20 @@ struct TurnedPlacement {
 struct HeldLight {
     /// Stands the light where `place` stands its reference: the content's transform, or the game's where it
     /// moved the lamp.
-    void standAt(const osg::Matrixf& place) {
-        mPosition = Misc::WorldPosition(osg::Vec3d(mAnchor) * osg::Matrixd(place));
+    void standAt(const glm::mat4& place) {
+        mPosition = Measures::WorldPosition(Common::transformPoint(glm::dmat4(place), glm::dvec3(mAnchor)));
         mScale = placedScale(place);
     }
 
     /// Where the light stands now, in the world. Composed in doubles, and narrowed about the scene's origin on
     /// each walk.
-    Misc::WorldPosition mPosition{};
+    Measures::WorldPosition mPosition{};
 
     /// How large its reference stands now, which `mGlowRadius` stands in the world by.
     float mScale = 1.0f;
 
     /// Where the model attaches the light in its own space (`PreparedLight::mAnchor`).
-    osg::Vec3f mAnchor;
+    glm::vec3 mAnchor;
 
     SceneUtil::LightCommon mRecord;
 
@@ -166,13 +166,13 @@ struct HeldGround {
     MaterialHold mMaterialHold;
 
     /// Empties it for the next cell.
-    void reuse() { reuseKeeping(*this); }
+    void reuse() { Common::reuseKeeping(*this); }
 };
 
 /// A cell the frame has adopted. Its vectors are kept when it is dropped, so a cell that arrives
 /// later refills them rather than growing new ones (`CellRows`).
 struct HeldCell {
-    osg::Vec2i mCell;
+    glm::ivec2 mCell;
 
     /// What it asks of each material it holds, by material (`RingAsk`), and how far its placements reach past
     /// its square, its largest radius: what its distance is measured short by, so no placement is nearer than
@@ -251,7 +251,7 @@ struct HeldCell {
         assert(std::ranges::none_of(mAsks, [](const RingAsk& ask) {
             return !ask.mAsk.empty();
         }) && "a cell reused with its asks still standing");
-        reuseKeeping(
+        Common::reuseKeeping(
             *this, &HeldCell::mReferences, &HeldCell::mPlacements, &HeldCell::mTurned, &HeldCell::mModels,
             &HeldCell::mLights, &HeldCell::mByRefNum, &HeldCell::mByGate, &HeldCell::mGround, &HeldCell::mAsks
         );

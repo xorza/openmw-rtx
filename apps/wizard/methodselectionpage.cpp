@@ -5,7 +5,7 @@
 #include <QDesktopServices>
 #include <QUrl>
 
-#include <components/misc/scalableicon.hpp>
+#include <components/qtutil/scalableicon.hpp>
 
 #include "installsfromdisc.hpp"
 #include "mainwizard.hpp"
@@ -16,9 +16,9 @@ Wizard::MethodSelectionPage::MethodSelectionPage(QWidget* parent)
 
     setupUi(this);
 
-    installerIcon->setIcon(Misc::ScalableIcon::load(":system-installer"));
-    folderIcon->setIcon(Misc::ScalableIcon::load(":folder"));
-    buyLinkButton->setIcon(Misc::ScalableIcon::load(":dollar"));
+    installerIcon->setIcon(QtUtil::ScalableIcon::load(":system-installer"));
+    folderIcon->setIcon(QtUtil::ScalableIcon::load(":folder"));
+    buyLinkButton->setIcon(QtUtil::ScalableIcon::load(":dollar"));
 
     if constexpr (!sInstallsFromDisc) {
         retailDiscRadioButton->setEnabled(false);

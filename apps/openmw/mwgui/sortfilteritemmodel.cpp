@@ -11,6 +11,7 @@
 #include <apps/openmw/mwworld/action.hpp>
 #include <apps/openmw/mwworld/class.hpp>
 #include <apps/openmw/mwworld/esmstore.hpp>
+#include <components/common/text/utf8stream.hpp>
 #include <components/debug/debuglog.hpp>
 #include <components/esm3/loadalch.hpp>
 #include <components/esm3/loadappa.hpp>
@@ -26,7 +27,6 @@
 #include <components/esm3/loadprob.hpp>
 #include <components/esm3/loadrepa.hpp>
 #include <components/esm3/loadweap.hpp>
-#include <components/misc/utf8stream.hpp>
 
 namespace {
 std::uint32_t getTypeOrder(std::uint32_t type) {

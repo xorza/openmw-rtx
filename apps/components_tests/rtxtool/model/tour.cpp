@@ -9,22 +9,22 @@
 
 #include <gtest/gtest.h>
 
+#include <glm/vec2.hpp>
 #include <osg/Math>
-#include <osg/Vec2i>
 
 #include <apps/rtxtool/model/benchrun.hpp>
 #include <apps/rtxtool/model/cameratrack.hpp>
 #include <apps/rtxtool/model/tour.hpp>
-#include <components/misc/worldposition.hpp>
-#include <components/rtx/world/weather.hpp>
+#include <components/measures/worldposition.hpp>
+#include <components/sky/weather.hpp>
 
 namespace RtxTool {
 namespace {
 constexpr float sCell = 8192.0f;
 
-WorldMap landAt(const std::vector<osg::Vec2i>& cells, const float highest = 0.0f) {
+WorldMap landAt(const std::vector<glm::ivec2>& cells, const float highest = 0.0f) {
     WorldMap map;
-    for (const osg::Vec2i& cell : cells) {
+    for (const glm::ivec2& cell : cells) {
         map.mLand.push_back(LandCell{ .mCell = cell, .mHighest = highest });
     }
     return map;
@@ -65,20 +65,20 @@ TEST(RtxTourTest, anEmptyMapPlansNoLeg) {
 /// west edge to its east, 2048 over its 500. 8192 units at 200 a frame eased from and to a rest over 60
 /// frames each: `L/v + min(n·E/2, L/v)` = 40.96 + 40.96 = 81.92, so 82 frames from the first key's.
 TEST(RtxTourTest, oneCellIsOneLegAcrossIt) {
-    const TourPlan plan = planTour(landAt({ osg::Vec2i(0, 0) }, 500.0f), TourPacing{});
+    const TourPlan plan = planTour(landAt({ glm::ivec2(0, 0) }, 500.0f), TourPacing{});
     ASSERT_EQ(plan.mLegs.size(), 2u);
     const TourLeg& leg = plan.mLegs[0];
     EXPECT_EQ(leg.mKind, LegKind::Land);
     EXPECT_EQ(leg.mCell, CellAddress::exterior(0, 1));
-    EXPECT_EQ(leg.mCells, std::vector<osg::Vec2i>{ osg::Vec2i(0, 0) });
+    EXPECT_EQ(leg.mCells, std::vector<glm::ivec2>{ glm::ivec2(0, 0) });
     ASSERT_EQ(leg.mTimings.size(), 2u);
-    EXPECT_EQ(leg.mPath.getPoints()[0].mEye, Misc::WorldPosition(0.0, 1.5 * sCell, 2548.0));
-    EXPECT_EQ(leg.mPath.getPoints()[1].mEye, Misc::WorldPosition(sCell, 1.5 * sCell, 2548.0));
+    EXPECT_EQ(leg.mPath.getPoints()[0].mEye, Measures::WorldPosition(0.0, 1.5 * sCell, 2548.0));
+    EXPECT_EQ(leg.mPath.getPoints()[1].mEye, Measures::WorldPosition(sCell, 1.5 * sCell, 2548.0));
     EXPECT_NEAR(leg.mLength, 8192.0, 1e-6);
     EXPECT_EQ(leg.mTimings[1].mFrame, 82.0);
     EXPECT_EQ(leg.getFrames(), 83u);
-    EXPECT_FLOAT_EQ(leg.mTimings[0].mRotation.z(), static_cast<float>(osg::PI_2)) << "facing east";
-    EXPECT_FLOAT_EQ(leg.mTimings[0].mRotation.x(), 0.35f) << "looking down";
+    EXPECT_FLOAT_EQ(leg.mTimings[0].mRotation.z, static_cast<float>(osg::PI_2)) << "facing east";
+    EXPECT_FLOAT_EQ(leg.mTimings[0].mRotation.x, 0.35f) << "looking down";
 
     const TourLeg& closing = plan.mLegs[1];
     EXPECT_EQ(closing.mKind, LegKind::Closing);
@@ -91,7 +91,7 @@ TEST(RtxTourTest, oneCellIsOneLegAcrossIt) {
     const std::vector<Stop> stops = stopsFor(plan, legsFrom(plan));
     EXPECT_EQ(stops[0].mActions.mSoak, Actions::Soak::First);
     EXPECT_EQ(stops[1].mActions.mSoak, Actions::Soak::Again);
-    EXPECT_EQ(stops[1].mActions.mCovers, std::vector<osg::Vec2i>{ osg::Vec2i(0, 0) });
+    EXPECT_EQ(stops[1].mActions.mCovers, std::vector<glm::ivec2>{ glm::ivec2(0, 0) });
     EXPECT_EQ(stopsFor(plan, legsFrom(plan, 1))[0].mActions.mSoak, Actions::Soak::Again)
         << "a tour begun past the first leg flies the closing leg with nothing to hold it against";
 }
@@ -99,23 +99,23 @@ TEST(RtxTourTest, oneCellIsOneLegAcrossIt) {
 /// **The sea between two runs of a row is a cut where more than a row's spacing of it lies between**: three
 /// columns of sea are flown over, four are not. With a radius of one the rows are three cells apart.
 TEST(RtxTourTest, aRowsSeaIsACutPastTheRowsSpacing) {
-    const TourPlan flown = planTour(landAt({ osg::Vec2i(0, 0), osg::Vec2i(4, 0) }), TourPacing{});
+    const TourPlan flown = planTour(landAt({ glm::ivec2(0, 0), glm::ivec2(4, 0) }), TourPacing{});
     ASSERT_EQ(legsOf(flown, LegKind::Land).size(), 1u);
-    EXPECT_EQ(flown.mLegs[0].mCells, (std::vector<osg::Vec2i>{ osg::Vec2i(0, 0), osg::Vec2i(4, 0) }));
+    EXPECT_EQ(flown.mLegs[0].mCells, (std::vector<glm::ivec2>{ glm::ivec2(0, 0), glm::ivec2(4, 0) }));
     EXPECT_EQ(flown.mLegs[0].mTimings.size(), 6u) << "an edge a column, sea or land, from 0 to 5";
 
-    const TourPlan cut = planTour(landAt({ osg::Vec2i(0, 0), osg::Vec2i(5, 0) }), TourPacing{});
+    const TourPlan cut = planTour(landAt({ glm::ivec2(0, 0), glm::ivec2(5, 0) }), TourPacing{});
     const std::vector<const TourLeg*> legs = legsOf(cut, LegKind::Land);
     ASSERT_EQ(legs.size(), 2u);
     EXPECT_FALSE(legs[1]->mContinues);
     EXPECT_EQ(legs[1]->mCell, CellAddress::exterior(5, 1));
 
-    const TourPlan islands = planTour(landAt({ osg::Vec2i(0, 0), osg::Vec2i(10, 0) }), TourPacing{});
+    const TourPlan islands = planTour(landAt({ glm::ivec2(0, 0), glm::ivec2(10, 0) }), TourPacing{});
     EXPECT_EQ(legsOf(islands, LegKind::Land).size(), 2u) << "two islands a sea apart";
 
     TourPacing wide;
     wide.mGridRadius = 2;
-    EXPECT_EQ(legsOf(planTour(landAt({ osg::Vec2i(0, 0), osg::Vec2i(6, 0) }), wide), LegKind::Land).size(), 1u)
+    EXPECT_EQ(legsOf(planTour(landAt({ glm::ivec2(0, 0), glm::ivec2(6, 0) }), wide), LegKind::Land).size(), 1u)
         << "the radius sets the spacing: five columns flown over at a radius of two";
 }
 
@@ -123,7 +123,7 @@ TEST(RtxTourTest, aRowsSeaIsACutPastTheRowsSpacing) {
 /// ended, three cells north, its turn the leg's first segment; the third begins far off, so it is a cut.
 TEST(RtxTourTest, theSweepTurnsAtARowsEndAndCutsPastIt) {
     const TourPlan plan = planTour(
-        landAt({ osg::Vec2i(0, 0), osg::Vec2i(2, 0), osg::Vec2i(0, 3), osg::Vec2i(2, 3), osg::Vec2i(30, 6) }),
+        landAt({ glm::ivec2(0, 0), glm::ivec2(2, 0), glm::ivec2(0, 3), glm::ivec2(2, 3), glm::ivec2(30, 6) }),
         TourPacing{}
     );
     const std::vector<const TourLeg*> legs = legsOf(plan, LegKind::Land);
@@ -134,12 +134,12 @@ TEST(RtxTourTest, theSweepTurnsAtARowsEndAndCutsPastIt) {
 
     EXPECT_TRUE(legs[1]->mContinues);
     EXPECT_EQ(legs[1]->mPath.getPoints().front().mEye, legs[0]->mPath.getPoints().back().mEye);
-    EXPECT_EQ(legs[1]->mPath.getPoints()[1].mEye, Misc::WorldPosition(3.0 * sCell, 4.5 * sCell, 2048.0));
+    EXPECT_EQ(legs[1]->mPath.getPoints()[1].mEye, Measures::WorldPosition(3.0 * sCell, 4.5 * sCell, 2048.0));
     EXPECT_EQ(legs[1]->mPath.getPoints().back().mEye.x(), 0.0) << "westward";
-    EXPECT_FLOAT_EQ(legs[1]->mTimings.back().mRotation.z(), static_cast<float>(-osg::PI_2));
+    EXPECT_FLOAT_EQ(legs[1]->mTimings.back().mRotation.z, static_cast<float>(-osg::PI_2));
 
     EXPECT_FALSE(legs[2]->mContinues);
-    EXPECT_EQ(legs[2]->mCells, std::vector<osg::Vec2i>{ osg::Vec2i(30, 6) });
+    EXPECT_EQ(legs[2]->mCells, std::vector<glm::ivec2>{ glm::ivec2(30, 6) });
 
     const std::vector<Stop> stops = stopsFor(plan, legsFrom(plan));
     EXPECT_TRUE(stops[1].mSchedule.mContinues);
@@ -153,10 +153,10 @@ TEST(RtxTourTest, theSweepTurnsAtARowsEndAndCutsPastIt) {
 /// either side and one past each, in the row's band, so the 3000 of column 3 lifts the keys at edges 2 to 5.
 TEST(RtxTourTest, theHeightIsTheLandsOwn) {
     WorldMap map = landAt(
-        { osg::Vec2i(0, 0), osg::Vec2i(1, 0), osg::Vec2i(2, 0), osg::Vec2i(4, 0), osg::Vec2i(5, 0), osg::Vec2i(6, 0),
-            osg::Vec2i(7, 0) }
+        { glm::ivec2(0, 0), glm::ivec2(1, 0), glm::ivec2(2, 0), glm::ivec2(4, 0), glm::ivec2(5, 0), glm::ivec2(6, 0),
+            glm::ivec2(7, 0) }
     );
-    map.mLand.push_back(LandCell{ .mCell = osg::Vec2i(3, 2), .mHighest = 3000.0f });
+    map.mLand.push_back(LandCell{ .mCell = glm::ivec2(3, 2), .mHighest = 3000.0f });
     const TourPlan plan = planTour(map, TourPacing{});
     const TourLeg& leg = plan.mLegs[0];
     ASSERT_EQ(leg.mTimings.size(), 9u);
@@ -171,15 +171,15 @@ TEST(RtxTourTest, theHeightIsTheLandsOwn) {
 /// **The circuit holds every ordered pair of two weathers once**, ninety crossings from `Clear`, the last
 /// back to the first.
 TEST(RtxTourTest, theCircuitOfWeathersCrossesEveryPairOnce) {
-    const std::vector<Rtx::Weather> circuit = weatherCircuit();
-    constexpr auto count = static_cast<std::size_t>(Rtx::Weather::Count);
+    const std::vector<Sky::Weather> circuit = weatherCircuit();
+    constexpr auto count = static_cast<std::size_t>(Sky::Weather::Count);
     ASSERT_EQ(circuit.size(), count * (count - 1));
-    EXPECT_EQ(circuit.front(), Rtx::Weather::Clear);
+    EXPECT_EQ(circuit.front(), Sky::Weather::Clear);
 
-    std::set<std::pair<Rtx::Weather, Rtx::Weather>> pairs;
+    std::set<std::pair<Sky::Weather, Sky::Weather>> pairs;
     for (std::size_t at = 0; at < circuit.size(); ++at) {
-        const Rtx::Weather from = circuit[at];
-        const Rtx::Weather to = circuit[(at + 1) % circuit.size()];
+        const Sky::Weather from = circuit[at];
+        const Sky::Weather to = circuit[(at + 1) % circuit.size()];
         EXPECT_NE(from, to) << "a crossing into itself at " << at;
         EXPECT_TRUE(pairs.emplace(from, to).second) << "a pair crossed twice at " << at;
     }
@@ -208,9 +208,9 @@ TEST(RtxTourTest, theRoomsAreAFilesLargestAFewASettlement) {
     }
     std::vector<std::string> asked;
     std::string noPlaceIn;
-    map.mEyeIn = [&](const std::string_view room) -> std::optional<Misc::WorldPosition> {
+    map.mEyeIn = [&](const std::string_view room) -> std::optional<Measures::WorldPosition> {
         asked.emplace_back(room);
-        return room == noPlaceIn ? std::nullopt : std::optional(Misc::WorldPosition());
+        return room == noPlaceIn ? std::nullopt : std::optional(Measures::WorldPosition());
     };
 
     TourPacing pacing;
@@ -254,7 +254,7 @@ TEST(RtxTourTest, aRoomTurnsOnceRound) {
     WorldMap map;
     map.mFiles = { "Morrowind.esm" };
     map.mRooms.push_back(Room{ .mName = "Balmora, Guild of Mages", .mReferences = 1 });
-    map.mEyeIn = [](std::string_view) { return std::optional(Misc::WorldPosition(1, 2, 3)); };
+    map.mEyeIn = [](std::string_view) { return std::optional(Measures::WorldPosition(1, 2, 3)); };
     const TourPlan plan = planTour(map, TourPacing{});
     ASSERT_EQ(plan.mLegs.size(), 1u);
     const TourLeg& leg = plan.mLegs[0];
@@ -262,8 +262,8 @@ TEST(RtxTourTest, aRoomTurnsOnceRound) {
     ASSERT_EQ(leg.mTimings.size(), 5u);
     for (std::size_t at = 0; at < leg.mTimings.size(); ++at) {
         EXPECT_EQ(leg.mTimings[at].mFrame, 60.0 * static_cast<double>(at));
-        EXPECT_EQ(leg.mPath.getPoints()[at].mEye, Misc::WorldPosition(1, 2, 3));
-        EXPECT_FLOAT_EQ(leg.mTimings[at].mRotation.z(), static_cast<float>(osg::PI_2 * static_cast<double>(at)));
+        EXPECT_EQ(leg.mPath.getPoints()[at].mEye, Measures::WorldPosition(1, 2, 3));
+        EXPECT_FLOAT_EQ(leg.mTimings[at].mRotation.z, static_cast<float>(osg::PI_2 * static_cast<double>(at)));
     }
     EXPECT_EQ(leg.getFrames(), 241u);
 
@@ -278,7 +278,7 @@ TEST(RtxTourTest, aRoomTurnsOnceRound) {
 /// a timescale of 30 is `24 · 30 / 60 / 3600` = 1/300 of an hour a frame, so the second leg begins at
 /// `9 + 83/300`, and a leg past midnight on the next day.
 TEST(RtxTourTest, theClockRunsThroughTheTour) {
-    const TourPlan plan = planTour(landAt({ osg::Vec2i(0, 0), osg::Vec2i(10, 0) }), TourPacing{});
+    const TourPlan plan = planTour(landAt({ glm::ivec2(0, 0), glm::ivec2(10, 0) }), TourPacing{});
     ASSERT_EQ(plan.mLegs.size(), 3u);
     EXPECT_EQ(plan.mLegs[1].mFirstFrame, 83u);
     EXPECT_FLOAT_EQ(plan.mLegs[1].mHour, 9.0f + 83.0f / 300.0f);
@@ -287,7 +287,7 @@ TEST(RtxTourTest, theClockRunsThroughTheTour) {
 
     TourPacing late;
     late.mHour = 23.9f;
-    const TourPlan night = planTour(landAt({ osg::Vec2i(0, 0), osg::Vec2i(10, 0) }), late);
+    const TourPlan night = planTour(landAt({ glm::ivec2(0, 0), glm::ivec2(10, 0) }), late);
     EXPECT_EQ(night.mLegs[1].mDay, 1);
     EXPECT_NEAR(night.mLegs[1].mHour, 23.9 + 83.0 / 300.0 - 24.0, 1e-4);
 }
@@ -296,7 +296,7 @@ TEST(RtxTourTest, theClockRunsThroughTheTour) {
 /// map agree frame for frame: the tour is the map's and the pacing's and nothing else.
 TEST(RtxTourTest, aLegStandsAsTheWholeTourStoodThere) {
     const WorldMap map
-        = landAt({ osg::Vec2i(0, 0), osg::Vec2i(2, 0), osg::Vec2i(0, 3), osg::Vec2i(2, 3), osg::Vec2i(30, 6) });
+        = landAt({ glm::ivec2(0, 0), glm::ivec2(2, 0), glm::ivec2(0, 3), glm::ivec2(2, 3), glm::ivec2(30, 6) });
     const TourPlan plan = planTour(map, TourPacing{});
     const std::vector<Stop> whole = stopsFor(plan, legsFrom(plan));
     const std::vector<Stop> later = stopsFor(plan, legsFrom(plan, 2));
@@ -340,10 +340,10 @@ TEST(RtxTourTest, aLegStandsAsTheWholeTourStoodThere) {
 
 /// **The plan as a person reads it**: a leg a line, the rooms by file, and the minutes at a frame time.
 TEST(RtxTourTest, thePlanSaysWhatItFliesAndWhatItCosts) {
-    WorldMap map = landAt({ osg::Vec2i(0, 0) }, 500.0f);
+    WorldMap map = landAt({ glm::ivec2(0, 0) }, 500.0f);
     map.mFiles = { "Morrowind.esm" };
     map.mRooms.push_back(Room{ .mName = "Vivec, Arena Pit", .mReferences = 959 });
-    map.mEyeIn = [](std::string_view) { return std::optional(Misc::WorldPosition()); };
+    map.mEyeIn = [](std::string_view) { return std::optional(Measures::WorldPosition()); };
     map.mRoomsNoDoorEnters = 13;
     const TourPlan plan = planTour(map, TourPacing{});
     const std::string text = describePlan(plan, legsFrom(plan), 6.0f);

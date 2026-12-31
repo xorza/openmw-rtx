@@ -8,20 +8,22 @@
 
 #include <gtest/gtest.h>
 
-#include <osg/Math>
-#include <osg/Matrixf>
-#include <osg/Vec2f>
-#include <osg/Vec3f>
-#include <osg/Vec4f>
+#include <glm/ext/matrix_transform.hpp>
+#include <glm/mat4x4.hpp>
+#include <glm/trigonometric.hpp>
+#include <glm/vec2.hpp>
+#include <glm/vec3.hpp>
+#include <glm/vec4.hpp>
 
 #include <apps/components_tests/rtx/support/geometry.hpp>
 #include <apps/components_tests/rtx/support/testcamera.hpp>
 #include <apps/components_tests/rtx/support/testtexture.hpp>
-#include <components/rtx/common/index.hpp>
+#include <components/common/math/math.hpp>
+#include <components/pixels/texturewrap.hpp>
+#include <components/rtx/base/index.hpp>
 #include <components/rtx/frame/surfaceview.hpp>
 #include <components/rtx/image/texturedata.hpp>
 #include <components/rtx/image/textureencoding.hpp>
-#include <components/rtx/image/texturewrap.hpp>
 #include <components/rtx/renderer/channel.hpp>
 #include <components/rtx/scene/light.hpp>
 #include <components/rtx/scene/material.hpp>
@@ -38,7 +40,7 @@
 
 #include "fixture.hpp"
 
-namespace Rtx::Testing {
+namespace RtxVulkan::Testing {
 namespace {
 constexpr std::uint32_t sSize = 64;
 
@@ -47,22 +49,23 @@ constexpr std::uint32_t sSize = 64;
 /// units in front of it. The lamps' one draw a pixel, weighed by its luminance, is the whole
 /// of the pane's noise, and the pane is the whole of the frame's light.
 struct PaneUnderLamps {
-    SceneDesc mScene;
+    Rtx::SceneDesc mScene;
 
     /// The pane's slot, which a test moves it by.
-    PlacementIndex mPane;
+    Rtx::PlacementIndex mPane;
 };
 
 /// The four lamps of four colours a hundred units in front of a pane `away` units ahead.
-void addLampsBefore(SceneDesc& scene, float away) {
-    addFourLamps(scene, [&](const osg::Vec2f& across) { return osg::Vec3f(across.x(), away - 100.0f, across.y()); });
+void addLampsBefore(Rtx::SceneDesc& scene, float away) {
+    addFourLamps(scene, [&](const glm::vec2& across) { return glm::vec3(across.x, away - 100.0f, across.y); });
 }
 
-PaneUnderLamps paneUnderLamps(SceneIdentities& identities) {
+PaneUnderLamps paneUnderLamps(Rtx::SceneIdentities& identities) {
     constexpr float away = 200.0f;
 
-    SceneDesc scene(identities);
-    const PlacementIndex pane = addPane(scene, uprightQuadAt(4000.0f, away), osg::Vec4f(0.5f, 0.5f, 0.5f, 0.5f));
+    Rtx::SceneDesc scene(identities);
+    const Rtx::PlacementIndex pane
+        = addPane(scene, Rtx::Testing::uprightQuadAt(4000.0f, away), glm::vec4(0.5f, 0.5f, 0.5f, 0.5f));
     addLampsBefore(scene, away);
 
     return PaneUnderLamps{ .mScene = std::move(scene), .mPane = pane };
@@ -78,10 +81,10 @@ float roundingRoomOf(float composed) {
 }
 
 /// An eye at `eye` looking along +Y, under a black sky with no sun and no ambient.
-Shaders::VisibilityConstants darkEyeAt(const osg::Vec3f& eye) {
-    Shaders::VisibilityConstants camera
-        = Testing::makeCamera(eye, eye + osg::Vec3f(0.0f, 100.0f, 0.0f), 60.0f, sSize, sSize, 100000.0f);
-    Testing::unlit(camera);
+Rtx::Shaders::VisibilityConstants darkEyeAt(const glm::vec3& eye) {
+    Rtx::Shaders::VisibilityConstants camera
+        = Rtx::Testing::makeCamera(eye, eye + glm::vec3(0.0f, 100.0f, 0.0f), 60.0f, sSize, sSize, 100000.0f);
+    Rtx::Testing::unlit(camera);
     return camera;
 }
 
@@ -92,9 +95,9 @@ Shaders::VisibilityConstants darkEyeAt(const osg::Vec3f& eye) {
 /// within four deviations of that error's mean over the 4096 pixels, which are drawn apart. Nothing
 /// behind the pane has light, so the whole difference from the last raw frame is the pane filter's.
 TEST_F(RtxVisibilityTest, overAStillEyeThePaneFilterIsTheMeanOfItsFrames) {
-    SceneIdentities identities;
-    const SceneDesc scene = paneUnderLamps(identities).mScene;
-    Shaders::VisibilityConstants camera = darkEyeAt(osg::Vec3f());
+    Rtx::SceneIdentities identities;
+    const Rtx::SceneDesc scene = paneUnderLamps(identities).mScene;
+    Rtx::Shaders::VisibilityConstants camera = darkEyeAt(glm::vec3());
 
     const Frame averaged = shoot(scene, {}, camera, sSize, { .mFrames = 16, .mFirstFrame = 2000 });
     const Frame filtered = shoot(scene, {}, camera, sSize, filteredRun(16, 2000, false));
@@ -121,11 +124,11 @@ TEST_F(RtxVisibilityTest, overAStillEyeThePaneFilterIsTheMeanOfItsFrames) {
 /// pane whose albedo no half holds (`(0.3, 0.37, 0.41)` at 0.43, a red of 0.129 that a half holds as
 /// 0.12890625 at the least) under the four lamps against the black sky, so the pane is every pixel.
 TEST_F(RtxVisibilityTest, aPanesFirstFilteredFrameIsTheComposedFrame) {
-    SceneIdentities identities;
-    SceneDesc scene(identities);
-    addPane(scene, uprightQuadAt(4000.0f, 200.0f), osg::Vec4f(0.3f, 0.37f, 0.41f, 0.43f));
+    Rtx::SceneIdentities identities;
+    Rtx::SceneDesc scene(identities);
+    addPane(scene, Rtx::Testing::uprightQuadAt(4000.0f, 200.0f), glm::vec4(0.3f, 0.37f, 0.41f, 0.43f));
     addLampsBefore(scene, 200.0f);
-    Shaders::VisibilityConstants camera = darkEyeAt(osg::Vec3f());
+    Rtx::Shaders::VisibilityConstants camera = darkEyeAt(glm::vec3());
     camera.mFrame = 2000;
 
     const Frame composed = shoot(scene, {}, camera, sSize);
@@ -143,11 +146,11 @@ TEST_F(RtxVisibilityTest, aPanesFirstFilteredFrameIsTheComposedFrame) {
 /// whole of every pixel and linear in the ambient, so the new level is exactly half the old one.
 TEST_F(RtxVisibilityTest, aPaneFollowsAnAmbientWhoseLightHalves) {
     for (const bool antilag : { true, false }) {
-        SceneIdentities identities;
-        SceneDesc scene(identities);
-        addPane(scene, uprightQuadAt(4000.0f, 200.0f), osg::Vec4f(0.5f, 0.5f, 0.5f, 0.5f));
-        Shaders::VisibilityConstants camera = darkEyeAt(osg::Vec3f());
-        camera.mAmbient = osg::Vec3f(0.6f, 0.6f, 0.6f);
+        Rtx::SceneIdentities identities;
+        Rtx::SceneDesc scene(identities);
+        addPane(scene, Rtx::Testing::uprightQuadAt(4000.0f, 200.0f), glm::vec4(0.5f, 0.5f, 0.5f, 0.5f));
+        Rtx::Shaders::VisibilityConstants camera = darkEyeAt(glm::vec3());
+        camera.mAmbient = glm::vec3(0.6f, 0.6f, 0.6f);
         const Frame before = shoot(scene, {}, camera, sSize, filteredRun(64, 7000, antilag));
         ASSERT_GT(before.mean(1), 0.0f) << "a pane that is lit by nothing proves nothing";
 
@@ -185,22 +188,24 @@ TEST_F(RtxVisibilityTest, aPaneFollowsAnAmbientWhoseLightHalves) {
 /// 3.608 units there, so the edge runs half a pixel into column 32, which the jitter lights on some
 /// frames and shadows on others.
 TEST_F(RtxVisibilityTest, aJitteredStillsPaneHistoryIsRegisteredAtThePixelsCentre) {
-    SceneIdentities identities;
+    Rtx::SceneIdentities identities;
     constexpr float away = 200.0f;
-    SceneDesc scene(identities);
-    addPane(scene, uprightQuadAt(4000.0f, away), osg::Vec4f(0.5f, 0.5f, 0.5f, 0.5f));
-    const MaterialIndex blocker
-        = scene.addMaterial(Material{ .mDiffuseColour = osg::Vec3f(0.5f, 0.5f, 0.5f), .mTwoSided = true });
-    addQuad(scene, uprightQuadAt(1000.0f, -50.0f, osg::Vec2f(-1000.0f + 0.3f, 0.0f)), blocker);
+    Rtx::SceneDesc scene(identities);
+    addPane(scene, Rtx::Testing::uprightQuadAt(4000.0f, away), glm::vec4(0.5f, 0.5f, 0.5f, 0.5f));
+    const Rtx::MaterialIndex blocker
+        = scene.addMaterial(Rtx::Material{ .mDiffuseColour = glm::vec3(0.5f, 0.5f, 0.5f), .mTwoSided = true });
+    Rtx::Testing::addQuad(
+        scene, Rtx::Testing::uprightQuadAt(1000.0f, -50.0f, glm::vec2(-1000.0f + 0.3f, 0.0f)), blocker
+    );
     scene.addLight(
-        Light{
-            .mPosition = osg::Vec3f(0.0f, -100.0f, 0.0f),
-            .mIntensity = osg::Vec3f(4000.0f, 4000.0f, 4000.0f),
+        Rtx::Light{
+            .mPosition = glm::vec3(0.0f, -100.0f, 0.0f),
+            .mIntensity = glm::vec3(4000.0f, 4000.0f, 4000.0f),
             .mReach = 500.0f,
         }
     );
 
-    Shaders::VisibilityConstants camera = darkEyeAt(osg::Vec3f());
+    Rtx::Shaders::VisibilityConstants camera = darkEyeAt(glm::vec3());
     Shot averagedShot{ .mFrames = 16, .mFirstFrame = 3000 };
     averagedShot.mJitter = true;
     Shot filteredShot = filteredRun(16, 3000);
@@ -230,18 +235,19 @@ TEST_F(RtxVisibilityTest, aJitteredStillsPaneHistoryIsRegisteredAtThePixelsCentr
 ///   (`roundingRoomOf`): none of the first pane's light carries over, and none is lost;
 /// - alone, the frame is black: nothing of the pane is left standing.
 TEST_F(RtxVisibilityTest, aPanesHistoryIsItsOwnAndGoesWhereThePaneGoes) {
-    Shaders::VisibilityConstants camera = darkEyeAt(osg::Vec3f());
+    Rtx::Shaders::VisibilityConstants camera = darkEyeAt(glm::vec3());
     camera.mFrame = 2016;
 
     const auto goneAfterSixteen = [&](bool another, bool filtered) {
-        SceneIdentities identities;
+        Rtx::SceneIdentities identities;
         PaneUnderLamps lit = paneUnderLamps(identities);
         if (another) {
-            addPane(lit.mScene, uprightQuadAt(4000.0f, 300.0f), osg::Vec4f(0.5f, 0.5f, 0.5f, 0.5f));
+            addPane(lit.mScene, Rtx::Testing::uprightQuadAt(4000.0f, 300.0f), glm::vec4(0.5f, 0.5f, 0.5f, 0.5f));
         }
         shoot(lit.mScene, {}, camera, sSize, filteredRun(16, 2000));
         lit.mScene.placements().move(
-            lit.mPane, WorldTransform(osg::Matrixf::translate(0.0f, -1000.0f, 0.0f)), Stander::Walk
+            lit.mPane, Rtx::WorldTransform(glm::translate(glm::mat4(1.0f), glm::vec3(0.0f, -1000.0f, 0.0f))),
+            Rtx::Stander::Walk
         );
         return shoot(lit.mScene, {}, camera, sSize, { .mFilter = filtered, .mSetScene = false });
     };
@@ -268,10 +274,10 @@ TEST_F(RtxVisibilityTest, aPanesHistoryIsItsOwnAndGoesWhereThePaneGoes) {
 /// frame's distance the step is past the plane tolerance, `ACCUMULATE_PLANE` of the frustum's side 190
 /// units out (2.2 units), and the history is another surface's.
 TEST_F(RtxVisibilityTest, aPaneTheEyeWalksTowardKeepsItsHistory) {
-    SceneIdentities identities;
-    const SceneDesc scene = paneUnderLamps(identities).mScene;
-    const Shaders::VisibilityConstants before = darkEyeAt(osg::Vec3f());
-    Shaders::VisibilityConstants after = darkEyeAt(osg::Vec3f(0.0f, 10.0f, 0.0f));
+    Rtx::SceneIdentities identities;
+    const Rtx::SceneDesc scene = paneUnderLamps(identities).mScene;
+    const Rtx::Shaders::VisibilityConstants before = darkEyeAt(glm::vec3());
+    Rtx::Shaders::VisibilityConstants after = darkEyeAt(glm::vec3(0.0f, 10.0f, 0.0f));
 
     const Frame averaged = shoot(scene, {}, after, sSize, { .mFrames = 16, .mFirstFrame = 3000 });
 
@@ -282,7 +288,7 @@ TEST_F(RtxVisibilityTest, aPaneTheEyeWalksTowardKeepsItsHistory) {
     const Frame filtered = shoot(scene, {}, after, sSize, { .mFilter = true, .mSetScene = false });
 
     std::vector<float> paneMotion;
-    mProbe.readChannel(Channel::PaneMotion, paneMotion);
+    mProbe.readChannel(Rtx::Channel::PaneMotion, paneMotion);
     EXPECT_NEAR(paneMotion[centreOf(sSize) * 4 + 2], 9.9992f, 0.01f) << "the pane came ten units nearer";
 
     for (std::size_t channel = 0; channel < 3; ++channel) {
@@ -297,7 +303,7 @@ TEST_F(RtxVisibilityTest, aPaneTheEyeWalksTowardKeepsItsHistory) {
 /// pane's direct light beside its fill, and `CHANNEL_PANE_ALBEDO` multiplies both. Under no ambient,
 /// only the lamps are in it, and a closed map and an open one draw them to the bit.
 TEST_F(RtxVisibilityTest, aSpecularMapsBlueLeavesAPanesLampsAndAlbedoAlone) {
-    SceneIdentities identities;
+    Rtx::SceneIdentities identities;
 
     struct Read {
         std::vector<float> mPane;
@@ -307,26 +313,27 @@ TEST_F(RtxVisibilityTest, aSpecularMapsBlueLeavesAPanesLampsAndAlbedoAlone) {
     const auto under = [&](std::uint8_t blue) {
         constexpr std::array<std::uint8_t, 4> baseTexel{ 128, 128, 128, 255 };
         const std::array<std::uint8_t, 4> mapTexel{ 0, 128, blue, 255 };
-        const std::array<TextureData, 2> textures{ describeTexel(baseTexel, TextureIndex(0)),
-            describeTexel(mapTexel, TextureIndex(1)) };
+        const std::array<Rtx::TextureData, 2> textures{ Rtx::Testing::describeTexel(baseTexel, Rtx::TextureIndex(0)),
+            Rtx::Testing::describeTexel(mapTexel, Rtx::TextureIndex(1)) };
 
-        SceneDesc scene(identities);
+        Rtx::SceneDesc scene(identities);
         addLampsBefore(scene, 200.0f);
-        const TextureIndex diffuse = scene.textures().add(VFS::Path::NormalizedView("pane.dds"));
-        const TextureIndex map = scene.textures().add(
-            VFS::Path::NormalizedView("pane_spec.dds"), TextureWrap::Repeat, TextureEncoding::Data
+        const Rtx::TextureIndex diffuse = scene.textures().add(VFS::Path::NormalizedView("pane.dds"));
+        const Rtx::TextureIndex map = scene.textures().add(
+            VFS::Path::NormalizedView("pane_spec.dds"), Pixels::TextureWrap::Repeat, Rtx::TextureEncoding::Data
         );
         scene.addInstance(
-            MeshInstance{ .mMesh = addQuadMesh(scene, uprightQuadAt(4000.0f, 200.0f)),
+            Rtx::MeshInstance{ .mMesh = Rtx::Testing::addQuadMesh(scene, Rtx::Testing::uprightQuadAt(4000.0f, 200.0f)),
                 .mMaterial = scene.addMaterial(
-                    Material{ .mDiffuse = diffuse, .mSpecular = map, .mOpacity = 0.5f, .mAlphaMode = AlphaMode::Blend }
+                    Rtx::Material{
+                        .mDiffuse = diffuse, .mSpecular = map, .mOpacity = 0.5f, .mAlphaMode = Rtx::AlphaMode::Blend }
                 ) }
         );
 
-        shoot(scene, textures, darkEyeAt(osg::Vec3f()), sSize);
+        shoot(scene, textures, darkEyeAt(glm::vec3()), sSize);
         Read read;
-        mProbe.readChannel(Channel::Pane, read.mPane);
-        mProbe.readChannel(Channel::PaneAlbedo, read.mAlbedo);
+        mProbe.readChannel(Rtx::Channel::Pane, read.mPane);
+        mProbe.readChannel(Rtx::Channel::PaneAlbedo, read.mAlbedo);
         return read;
     };
 
@@ -344,27 +351,31 @@ TEST_F(RtxVisibilityTest, aSpecularMapsBlueLeavesAPanesLampsAndAlbedoAlone) {
 /// its lobe alone. `CHANNEL_PANE` holds nought at every pixel, and sixteen frames through the filters
 /// end on the frame the trace composed itself, to the rounding of the shown width.
 TEST_F(RtxVisibilityTest, aPanesLobeIsComposedAndNotFiltered) {
-    SceneIdentities identities;
+    Rtx::SceneIdentities identities;
     constexpr std::array<std::uint8_t, 4> sBaseTexel{ 128, 128, 128, 255 };
     constexpr std::array<std::uint8_t, 4> sMetalTexel{ 255, 128, 255, 255 };
-    const std::array<TextureData, 2> textures{ describeTexel(sBaseTexel, TextureIndex(0)),
-        describeTexel(sMetalTexel, TextureIndex(1)) };
+    const std::array<Rtx::TextureData, 2> textures{ Rtx::Testing::describeTexel(sBaseTexel, Rtx::TextureIndex(0)),
+        Rtx::Testing::describeTexel(sMetalTexel, Rtx::TextureIndex(1)) };
 
-    SceneDesc scene(identities);
+    Rtx::SceneDesc scene(identities);
     addLampsBefore(scene, 200.0f);
-    const TextureIndex diffuse = scene.textures().add(VFS::Path::NormalizedView("pane.dds"));
-    const TextureIndex map
-        = scene.textures().add(VFS::Path::NormalizedView("pane_spec.dds"), TextureWrap::Repeat, TextureEncoding::Data);
-    const MaterialIndex metal = scene.addMaterial(
-        Material{ .mDiffuse = diffuse, .mSpecular = map, .mOpacity = 0.5f, .mAlphaMode = AlphaMode::Blend }
+    const Rtx::TextureIndex diffuse = scene.textures().add(VFS::Path::NormalizedView("pane.dds"));
+    const Rtx::TextureIndex map = scene.textures().add(
+        VFS::Path::NormalizedView("pane_spec.dds"), Pixels::TextureWrap::Repeat, Rtx::TextureEncoding::Data
     );
-    scene.addInstance(MeshInstance{ .mMesh = addQuadMesh(scene, uprightQuadAt(4000.0f, 200.0f)), .mMaterial = metal });
+    const Rtx::MaterialIndex metal = scene.addMaterial(
+        Rtx::Material{ .mDiffuse = diffuse, .mSpecular = map, .mOpacity = 0.5f, .mAlphaMode = Rtx::AlphaMode::Blend }
+    );
+    scene.addInstance(
+        Rtx::MeshInstance{ .mMesh = Rtx::Testing::addQuadMesh(scene, Rtx::Testing::uprightQuadAt(4000.0f, 200.0f)),
+            .mMaterial = metal }
+    );
 
-    Shaders::VisibilityConstants camera = darkEyeAt(osg::Vec3f());
+    Rtx::Shaders::VisibilityConstants camera = darkEyeAt(glm::vec3());
     const Frame filtered = shoot(scene, textures, camera, sSize, filteredRun(16, 2000));
 
     std::vector<float> pane;
-    mProbe.readChannel(Channel::Pane, pane);
+    mProbe.readChannel(Rtx::Channel::Pane, pane);
     for (std::size_t value = 0; value < pane.size(); ++value) {
         ASSERT_EQ(value % 4 == 3 ? 0.0f : pane[value], 0.0f) << "value " << value << " of a pane with no diffuse half";
     }
@@ -372,12 +383,12 @@ TEST_F(RtxVisibilityTest, aPanesLobeIsComposedAndNotFiltered) {
     // Nor is that nought divided by one: what puts it back is held at `PANE_ALBEDO_FLOOR`
     // from below, as a half rounds it, `2^-11` of the value.
     std::vector<float> paneAlbedo;
-    mProbe.readChannel(Channel::PaneAlbedo, paneAlbedo);
+    mProbe.readChannel(Rtx::Channel::PaneAlbedo, paneAlbedo);
     for (std::size_t value = 0; value < paneAlbedo.size(); ++value) {
         if (value % 4 == 3) {
             continue;
         }
-        ASSERT_NEAR(paneAlbedo[value], Shaders::PANE_ALBEDO_FLOOR, Shaders::PANE_ALBEDO_FLOOR * 0x1p-11f)
+        ASSERT_NEAR(paneAlbedo[value], Rtx::Shaders::PANE_ALBEDO_FLOOR, Rtx::Shaders::PANE_ALBEDO_FLOOR * 0x1p-11f)
             << "value " << value << " of a pane with no diffuse half";
     }
 
@@ -399,17 +410,19 @@ TEST_F(RtxVisibilityTest, aPanesLobeIsComposedAndNotFiltered) {
 /// the axis each way, meets it at `100 sqrt(1 + 2a²)` = 100.0081 for `a = tan 30° / 64`. Drawn on the
 /// arms the channel reads that distance negated; in the world, as it is.
 TEST_F(RtxVisibilityTest, thePaneChannelSaysWhichEyeDrewTheLayer) {
-    const Shaders::VisibilityConstants camera = darkEyeAt(osg::Vec3f());
-    for (const InstanceClass kind : { InstanceClass::Static, InstanceClass::FirstPerson }) {
-        SceneIdentities identities;
-        SceneDesc scene(identities);
-        addPane(scene, uprightQuadAt(4000.0f, 100.0f), osg::Vec4f(0.5f, 0.5f, 0.5f, 0.5f), 1.0f, false, kind);
+    const Rtx::Shaders::VisibilityConstants camera = darkEyeAt(glm::vec3());
+    for (const Rtx::InstanceClass kind : { Rtx::InstanceClass::Static, Rtx::InstanceClass::FirstPerson }) {
+        Rtx::SceneIdentities identities;
+        Rtx::SceneDesc scene(identities);
+        addPane(
+            scene, Rtx::Testing::uprightQuadAt(4000.0f, 100.0f), glm::vec4(0.5f, 0.5f, 0.5f, 0.5f), 1.0f, false, kind
+        );
         shoot(scene, {}, camera, sSize);
 
         std::vector<float> surface;
-        mProbe.readChannel(Channel::PaneSurface, surface);
+        mProbe.readChannel(Rtx::Channel::PaneSurface, surface);
         const float distance = surface[centreOf(sSize) * 2 + 1];
-        const bool arms = kind == InstanceClass::FirstPerson;
+        const bool arms = kind == Rtx::InstanceClass::FirstPerson;
         EXPECT_NEAR(distance, arms ? -100.0081f : 100.0081f, 0.001f) << "arms " << arms;
     }
 }
@@ -423,27 +436,27 @@ TEST_F(RtxVisibilityTest, thePaneChannelSaysWhichEyeDrewTheLayer) {
 /// in the floor. The filtered frame stands under 0.45 of the raw frame's error from the average at the
 /// new eye, over the whole floor and its far half alone.
 TEST_F(RtxVisibilityTest, aGrazingPaneKeepsItsHistoryWhileTheEyeWalksOverIt) {
-    SceneIdentities identities;
-    SceneDesc scene(identities);
-    addPane(scene, sheetAt(4000.0f, -20.0f), osg::Vec4f(0.5f, 0.5f, 0.5f, 0.5f));
-    const std::array<std::pair<float, osg::Vec3f>, 4> lamps{ {
-        { 100.0f, osg::Vec3f(4000.0f, 0.0f, 0.0f) },
-        { 300.0f, osg::Vec3f(0.0f, 4000.0f, 0.0f) },
-        { 800.0f, osg::Vec3f(0.0f, 0.0f, 40000.0f) },
-        { 1600.0f, osg::Vec3f(40000.0f, 40000.0f, 0.0f) },
+    Rtx::SceneIdentities identities;
+    Rtx::SceneDesc scene(identities);
+    addPane(scene, Rtx::Testing::sheetAt(4000.0f, -20.0f), glm::vec4(0.5f, 0.5f, 0.5f, 0.5f));
+    const std::array<std::pair<float, glm::vec3>, 4> lamps{ {
+        { 100.0f, glm::vec3(4000.0f, 0.0f, 0.0f) },
+        { 300.0f, glm::vec3(0.0f, 4000.0f, 0.0f) },
+        { 800.0f, glm::vec3(0.0f, 0.0f, 40000.0f) },
+        { 1600.0f, glm::vec3(40000.0f, 40000.0f, 0.0f) },
     } };
     for (const auto& [ahead, intensity] : lamps) {
         scene.addLight(
-            Light{
-                .mPosition = osg::Vec3f(0.0f, ahead, 40.0f),
+            Rtx::Light{
+                .mPosition = glm::vec3(0.0f, ahead, 40.0f),
                 .mIntensity = intensity,
                 .mReach = 4000.0f,
             }
         );
     }
 
-    const Shaders::VisibilityConstants before = darkEyeAt(osg::Vec3f());
-    Shaders::VisibilityConstants after = darkEyeAt(osg::Vec3f(0.0f, 10.0f, 0.0f));
+    const Rtx::Shaders::VisibilityConstants before = darkEyeAt(glm::vec3());
+    Rtx::Shaders::VisibilityConstants after = darkEyeAt(glm::vec3(0.0f, 10.0f, 0.0f));
 
     const Frame averaged = shoot(scene, {}, after, sSize, { .mFrames = 16, .mFirstFrame = 3000 });
 
@@ -489,10 +502,10 @@ TEST_F(RtxVisibilityTest, aGrazingPaneKeepsItsHistoryWhileTheEyeWalksOverIt) {
 /// reactive mask is how far apart the two motions stand, past `MISMOVED_FULL` and so at
 /// `UPSCALE_MASK_CEILING`, 0.9, which eight bits store as 229/255; and nought for the eye standing still.
 TEST_F(RtxVisibilityTest, aPaneIsReprojectedByItsOwnMotionAndNotTheSurfacesBehindIt) {
-    SceneIdentities identities;
-    const SceneDesc scene = paneUnderLamps(identities).mScene;
-    const Shaders::VisibilityConstants before = darkEyeAt(osg::Vec3f());
-    Shaders::VisibilityConstants after = darkEyeAt(osg::Vec3f(4.0f, 0.0f, 0.0f));
+    Rtx::SceneIdentities identities;
+    const Rtx::SceneDesc scene = paneUnderLamps(identities).mScene;
+    const Rtx::Shaders::VisibilityConstants before = darkEyeAt(glm::vec3());
+    Rtx::Shaders::VisibilityConstants after = darkEyeAt(glm::vec3(4.0f, 0.0f, 0.0f));
 
     const Frame averaged = shoot(scene, {}, after, sSize, { .mFrames = 16, .mFirstFrame = 3000 });
 
@@ -506,18 +519,18 @@ TEST_F(RtxVisibilityTest, aPaneIsReprojectedByItsOwnMotionAndNotTheSurfacesBehin
     shoot(scene, {}, before, sSize, still);
     const std::size_t centre = centreOf(sSize);
     std::vector<float> masks;
-    mProbe.readChannel(Channel::UpscaleMasks, masks);
+    mProbe.readChannel(Rtx::Channel::UpscaleMasks, masks);
     EXPECT_EQ(*std::ranges::max_element(masks), 0.0f) << "an eye standing still moves nothing apart";
 
     const Frame filtered = shoot(scene, {}, after, sSize, { .mFilter = true, .mSetScene = false });
-    mProbe.readChannel(Channel::UpscaleMasks, masks);
+    mProbe.readChannel(Rtx::Channel::UpscaleMasks, masks);
     EXPECT_EQ(masks[centre * 2], 229.0f / 255.0f) << "the pane moved a pixel apart from the sky behind it";
     EXPECT_EQ(masks[centre * 2 + 1], 0.0f) << "no water stands anywhere";
 
     std::vector<float> paneMotion;
-    mProbe.readChannel(Channel::PaneMotion, paneMotion);
+    mProbe.readChannel(Rtx::Channel::PaneMotion, paneMotion);
     std::vector<float> motion;
-    mProbe.readChannel(Channel::Motion, motion);
+    mProbe.readChannel(Rtx::Channel::Motion, motion);
     EXPECT_NEAR(paneMotion[centre * 4], 1.1085f, 0.02f) << "the pane's own step";
     EXPECT_NEAR(paneMotion[centre * 4 + 1], 0.0f, 0.02f);
     EXPECT_NEAR(motion[centre * 4], 0.0f, 0.02f) << "the sky behind it";
@@ -544,43 +557,46 @@ TEST_F(RtxVisibilityTest, aPaneIsReprojectedByItsOwnMotionAndNotTheSurfacesBehin
 /// `DECAL_GAP_MOST`; a small one a unit off, turned five degrees about the vertical, folds at the centre,
 /// `cos 5°` = 0.9962, and turned ten, 0.9848, under `DECAL_PLANES_AGREE`, stands a layer.
 TEST_F(RtxVisibilityTest, aLayerLyingOnTheSolidBehindItIsTheSolidsPaint) {
-    SceneIdentities identities;
-    const osg::Vec3f bright(2.0f, 2.0f, 2.0f);
-    const Shaders::VisibilityConstants camera = wallCamera(sSize, bright);
-    const osg::Vec4f paint(0.125f, 0.375f, 0.875f, 0.5f);
+    Rtx::SceneIdentities identities;
+    const glm::vec3 bright(2.0f, 2.0f, 2.0f);
+    const Rtx::Shaders::VisibilityConstants camera = wallCamera(sSize, bright);
+    const glm::vec4 paint(0.125f, 0.375f, 0.875f, 0.5f);
     const auto painted = [&](float gap, float halfExtent = 200.0f, float turn = 0.0f) {
-        SceneDesc scene(identities);
-        addQuad(scene, sWallQuad);
-        std::array<osg::Vec3f, 4> decal = uprightQuadAt(halfExtent, 0.0f);
-        const osg::Matrixf placed = osg::Matrixf::rotate(osg::DegreesToRadians(turn), osg::Vec3f(0.0f, 0.0f, 1.0f))
-            * osg::Matrixf::translate(0.0f, -gap, 0.0f);
-        for (osg::Vec3f& corner : decal) {
-            corner = corner * placed;
+        Rtx::SceneDesc scene(identities);
+        Rtx::Testing::addQuad(scene, Rtx::Testing::sWallQuad);
+        std::array<glm::vec3, 4> decal = Rtx::Testing::uprightQuadAt(halfExtent, 0.0f);
+        const glm::mat4 placed = glm::translate(glm::mat4(1.0f), glm::vec3(0.0f, -gap, 0.0f))
+            * glm::rotate(glm::mat4(1.0f), glm::radians(turn), glm::vec3(0.0f, 0.0f, 1.0f));
+        for (glm::vec3& corner : decal) {
+            corner = Common::transformPoint(placed, corner);
         }
         addPane(scene, decal, paint);
         return scene;
     };
 
-    SceneDesc mixed(identities);
-    addQuad(mixed, sWallQuad, mixed.addMaterial(Material{ .mDiffuseColour = osg::Vec3f(0.3125f, 0.4375f, 0.6875f) }));
+    Rtx::SceneDesc mixed(identities);
+    Rtx::Testing::addQuad(
+        mixed, Rtx::Testing::sWallQuad,
+        mixed.addMaterial(Rtx::Material{ .mDiffuseColour = glm::vec3(0.3125f, 0.4375f, 0.6875f) })
+    );
     EXPECT_EQ(shoot(painted(1.0f), {}, camera, sSize).mRadiance, shoot(mixed, {}, camera, sSize).mRadiance)
         << "a decal lit as the wall it lies on, and no layer over it";
 
-    const std::array<osg::Vec3f, 4> front = uprightQuadAt(200.0f, -30.0f);
-    const osg::Vec4f glass(0.5f, 0.5f, 0.5f, 0.5f);
-    SceneDesc paintedBehind = painted(1.0f);
+    const std::array<glm::vec3, 4> front = Rtx::Testing::uprightQuadAt(200.0f, -30.0f);
+    const glm::vec4 glass(0.5f, 0.5f, 0.5f, 0.5f);
+    Rtx::SceneDesc paintedBehind = painted(1.0f);
     addPane(paintedBehind, front, glass);
     addPane(mixed, front, glass);
     const std::vector<float> overMixed = shoot(mixed, {}, camera, sSize).mRadiance;
     EXPECT_EQ(shoot(paintedBehind, {}, camera, sSize).mRadiance, overMixed)
         << "a pane over the paint drawn over the wall of the mix";
-    SceneDesc bareBehind(identities);
-    addQuad(bareBehind, sWallQuad);
+    Rtx::SceneDesc bareBehind(identities);
+    Rtx::Testing::addQuad(bareBehind, Rtx::Testing::sWallQuad);
     addPane(bareBehind, front, glass);
     EXPECT_NE(shoot(bareBehind, {}, camera, sSize).mRadiance, overMixed) << "and the paint is in it";
 
-    const Shot shown{ .mShow = SurfaceView::Albedo };
-    const auto centre = [&](const SceneDesc& scene) {
+    const Shot shown{ .mShow = Rtx::SurfaceView::Albedo };
+    const auto centre = [&](const Rtx::SceneDesc& scene) {
         const Frame frame = shoot(scene, {}, camera, sSize, shown);
         const std::size_t at = centreValueOf(sSize);
         return std::array<std::uint8_t, 3>{ frame.byte(at), frame.byte(at + 1), frame.byte(at + 2) };
@@ -604,35 +620,35 @@ TEST_F(RtxVisibilityTest, aLayerLyingOnTheSolidBehindItIsTheSolidsPaint) {
 /// inside its reach (the box's diagonal, `70 sqrt(3)` = 121.2, under `ROOM_FILL_REACH`), and in one four
 /// hundred to a side the walls stand past it from every pane, so the centre pixel is the brighter there.
 TEST_F(RtxVisibilityTest, aLayerPastItsOwnRaysTakesTheFillTheAirSeesWithNoPuffInTheScene) {
-    ASSERT_EQ(Shaders::ROOM_FILL_REACH, 140.0f) << "the boxes below are sized against a reach of 140";
-    ASSERT_EQ(Shaders::PANE_RAY_LAYERS, 2u) << "six panes put four past the layers lit by rays";
+    ASSERT_EQ(Rtx::Shaders::ROOM_FILL_REACH, 140.0f) << "the boxes below are sized against a reach of 140";
+    ASSERT_EQ(Rtx::Shaders::PANE_RAY_LAYERS, 2u) << "six panes put four past the layers lit by rays";
 
-    SceneIdentities identities;
+    Rtx::SceneIdentities identities;
     constexpr std::array<std::uint8_t, 4> white{ 255, 255, 255, 255 };
-    const std::array<TextureData, 1> textures{ describeTexel(white) };
-    Shaders::VisibilityConstants camera = darkEyeAt(osg::Vec3f());
+    const std::array<Rtx::TextureData, 1> textures{ Rtx::Testing::describeTexel(white) };
+    Rtx::Shaders::VisibilityConstants camera = darkEyeAt(glm::vec3());
     camera.mAmbientFromSky = 0.0f;
-    camera.mAmbient = osg::Vec3f(1.0f, 1.0f, 1.0f);
+    camera.mAmbient = glm::vec3(1.0f, 1.0f, 1.0f);
 
     const auto boxed = [&](float half, bool puff) {
-        SceneDesc scene(identities);
-        const TextureIndex cut = scene.textures().add(VFS::Path::NormalizedView("sprite.dds"));
+        Rtx::SceneDesc scene(identities);
+        const Rtx::TextureIndex cut = scene.textures().add(VFS::Path::NormalizedView("sprite.dds"));
         for (const float side : { -half, half }) {
-            addQuad(scene, uprightQuadAt(half, side));
-            addQuad(scene, sheetAt(half, side));
-            const std::array<osg::Vec3f, 4> wall{ osg::Vec3f(side, -half, -half), osg::Vec3f(side, half, -half),
-                osg::Vec3f(side, half, half), osg::Vec3f(side, -half, half) };
-            addQuad(scene, wall);
+            Rtx::Testing::addQuad(scene, Rtx::Testing::uprightQuadAt(half, side));
+            Rtx::Testing::addQuad(scene, Rtx::Testing::sheetAt(half, side));
+            const std::array<glm::vec3, 4> wall{ glm::vec3(side, -half, -half), glm::vec3(side, half, -half),
+                glm::vec3(side, half, half), glm::vec3(side, -half, half) };
+            Rtx::Testing::addQuad(scene, wall);
         }
         for (const float away : { 5.0f, 10.0f, 15.0f, 20.0f, 25.0f, 30.0f }) {
-            addPane(scene, uprightQuadAt(20.0f, away), osg::Vec4f(1.0f, 1.0f, 1.0f, 0.5f), 1.0f, true);
+            addPane(scene, Rtx::Testing::uprightQuadAt(20.0f, away), glm::vec4(1.0f, 1.0f, 1.0f, 0.5f), 1.0f, true);
         }
         if (puff) {
-            const std::array<Sprite, 1> sprites{ Sprite{ .mPosition = osg::Vec3f(0.0f, -20.0f, 0.0f),
+            const std::array<Rtx::Sprite, 1> sprites{ Rtx::Sprite{ .mPosition = glm::vec3(0.0f, -20.0f, 0.0f),
                 .mRadius = 0.5f,
-                .mColour = osg::Vec3f(1.0f, 1.0f, 1.0f),
+                .mColour = glm::vec3(1.0f, 1.0f, 1.0f),
                 .mAlpha = 1.0f } };
-            scene.addEmitter(sprites, EmitterSpec{ .mTexture = cut, .mBlend = BlendKind::Over });
+            scene.addEmitter(sprites, Rtx::EmitterSpec{ .mTexture = cut, .mBlend = Rtx::BlendKind::Over });
         }
         return shoot(scene, textures, camera, sSize);
     };
@@ -646,4 +662,4 @@ TEST_F(RtxVisibilityTest, aLayerPastItsOwnRaysTakesTheFillTheAirSeesWithNoPuffIn
     EXPECT_LT(close.at(centre), open.at(centre)) << "walls inside the fill's reach took none of it";
 }
 } // namespace
-} // namespace Rtx::Testing
+} // namespace RtxVulkan::Testing

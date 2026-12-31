@@ -8,7 +8,7 @@
 
 #include <sol/sol.hpp>
 
-#include <components/misc/algorithm.hpp>
+#include <components/common/containers/algorithm.hpp>
 
 #include "asyncpackage.hpp"
 #include "scriptscontainer.hpp"
@@ -89,7 +89,7 @@ private:
     };
 
     std::vector<std::string> mKeys;
-    std::unordered_map<std::string, Id, Misc::StringUtils::StringHash, std::equal_to<>> mIds;
+    std::unordered_map<std::string, Id, StringHash, std::equal_to<>> mIds;
     std::vector<Info> mInfo;
     std::vector<std::vector<LuaUtil::Callback>> mHandlers;
     std::vector<std::vector<Binding>> mBindings;
@@ -132,7 +132,7 @@ public:
 private:
     using Id = std::size_t;
     Id safeIdByKey(std::string_view key);
-    std::unordered_map<std::string, Id, Misc::StringUtils::StringHash, std::equal_to<>> mIds;
+    std::unordered_map<std::string, Id, StringHash, std::equal_to<>> mIds;
     std::vector<Info> mInfo;
     std::vector<std::vector<LuaUtil::Callback>> mHandlers;
 };

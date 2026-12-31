@@ -10,15 +10,15 @@
 #include <type_traits>
 #include <vector>
 
+#include <glm/mat4x4.hpp>
 #include <osg/Drawable>
-#include <osg/Matrixf>
 #include <osg/Node>
 #include <osg/StateSet>
 #include <osg/ref_ptr>
 
-#include <components/rtx/common/letgo.hpp>
-#include <components/rtx/containers/runs.hpp>
-#include <components/rtx/containers/scratch.hpp>
+#include <components/common/containers/letgo.hpp>
+#include <components/common/containers/runs.hpp>
+#include <components/common/containers/scratch.hpp>
 #include <components/rtx/mirror/reading/flipbook.hpp>
 #include <components/rtx/mirror/reading/materialreading.hpp>
 #include <components/rtx/scene/packedstreams.hpp>
@@ -37,7 +37,7 @@ struct PreparedTurn {
     /// The template's own, held by `PreparedModel::mTemplate`.
     const NifOsg::AutoTransform* mBillboard = nullptr;
 
-    osg::Matrixf mAbove;
+    glm::mat4 mAbove;
 };
 
 /// The billboards a part stands under, outermost first, into `PreparedModel::mTurns`, and where it stands below the
@@ -45,7 +45,7 @@ struct PreparedTurn {
 /// rotation the file was authored with.
 struct PartTurns {
     Run mTurns;
-    osg::Matrixf mBelow;
+    glm::mat4 mBelow;
 };
 
 /// One drawable of a prepared model: what the frame adopts it under, and where its triangles
@@ -65,7 +65,7 @@ struct PreparedPart {
     Run mFlipped;
 
     /// Where the part stands in the template's own space.
-    osg::Matrixf mLocal;
+    glm::mat4 mLocal;
 
     /// Whether it shows the face wound clockwise (`clockwiseThrough`).
     bool mClockwise = false;
@@ -138,11 +138,11 @@ struct PreparedModel : Lent {
 
     /// Gives its buffers' room back, where a preparation's thread is asked for it. Lent nowhere.
     void letGoBuffers() {
-        letGoOf(mParts);
+        Common::letGoOf(mParts);
         mStreams.letGo();
-        letGoOf(mChains);
-        letGoOf(mFlipped);
-        letGoOf(mTurns);
+        Common::letGoOf(mChains);
+        Common::letGoOf(mFlipped);
+        Common::letGoOf(mTurns);
     }
 
     /// What one of its parts comes to, as the frame adopts it. The spans are into this model's
@@ -193,18 +193,19 @@ struct PreparedModel : Lent {
     /// Makes room for the next model, keeping what the buffers grew.
     void reuse() {
         std::apply(
-            [this](const auto... buffer) { reuseKeeping(*this, buffer..., &PreparedModel::mStreams); }, buffers()
+            [this](const auto... buffer) { Common::reuseKeeping(*this, buffer..., &PreparedModel::mStreams); },
+            buffers()
         );
     }
 
-    /// Shrinks each buffer this model fills less than half of to what it holds (`Rtx::trimSlack`), once it is
+    /// Shrinks each buffer this model fills less than half of to what it holds (`Common::trimSlack`), once it is
     /// filled: what a model holds lent is then within twice its content, and not the room a larger model before
     /// it in the same spare grew. Measured over the exterior suite, a pool that kept every buffer whole held 730
     /// models from the fourth place on and grew from 42.8 to 59.5 MiB over the next three, each spare keeping the
     /// largest model it had held; one that trimmed at the reuse alone held the handheld's Repack's lent models at
     /// 170 MiB for 64 MiB of them.
     void trimSlack() {
-        std::apply([this](const auto... buffer) { (Rtx::trimSlack(this->*buffer), ...); }, buffers());
+        std::apply([this](const auto... buffer) { (Common::trimSlack(this->*buffer), ...); }, buffers());
         mStreams.trimSlack();
     }
 };

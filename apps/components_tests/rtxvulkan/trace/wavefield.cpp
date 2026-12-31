@@ -11,8 +11,9 @@
 
 #include <gtest/gtest.h>
 
-#include <osg/Vec2f>
-#include <osg/Vec3f>
+#include <glm/geometric.hpp>
+#include <glm/vec2.hpp>
+#include <glm/vec3.hpp>
 #include <volk.h>
 
 #include <apps/components_tests/rtxvulkan/support/device/harness.hpp>
@@ -32,7 +33,7 @@
 #include <components/rtxvulkan/pipeline/pipeline.hpp>
 #include <components/rtxvulkan/shaders/shared/wavetransform.h>
 
-namespace Rtx {
+namespace RtxVulkan {
 namespace {
 /// Small enough to compare every texel against a hand-written wave, and large enough that
 /// the transform runs its five stages in each of its three ways: one on the way in, two in a pass, two on
@@ -76,11 +77,11 @@ constexpr std::array<VkDescriptorSetLayoutBinding, Shaders::WAVE_COLUMNS_BINDING
 
 /// What one texel of the surface and the curvature came out as.
 struct Sampled {
-    osg::Vec2f mSlope;
+    glm::vec2 mSlope;
     float mSlopeSquared{};
     float mHeightSquared{};
 
-    osg::Vec3f mCurve;
+    glm::vec3 mCurve;
 };
 
 /// The two the chain runs through, built once for a whole test.
@@ -106,9 +107,9 @@ std::vector<Sampled> run(
     const Device& device,
     CommandPool& pool,
     const Passes& passes,
-    std::span<const osg::Vec2f> amplitudes,
+    std::span<const glm::vec2> amplitudes,
     std::span<const float> turnRates,
-    const osg::Vec2f& time
+    const glm::vec2& time
 ) {
     const ComputePipeline<Shaders::WaveRowsConstants>& rows = passes.mRows;
     const ComputePipeline<Shaders::WaveColumnsConstants>& columns = passes.mColumns;
@@ -118,17 +119,17 @@ std::vector<Sampled> run(
     const Buffer turning
         = Buffer::staging(device.getMakers(), turnRates.size_bytes(), VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, "test");
     const Buffer field = Buffer::deviceLocal(
-        device.getMakers(), std::size_t{ 3 } * sRows * sCount * sizeof(osg::Vec2f), VK_BUFFER_USAGE_STORAGE_BUFFER_BIT,
+        device.getMakers(), std::size_t{ 3 } * sRows * sCount * sizeof(glm::vec2), VK_BUFFER_USAGE_STORAGE_BUFFER_BIT,
         "test"
     );
 
-    const std::array<osg::Vec2f, Shaders::WAVE_TWIDDLES> twiddles = waveTwiddles();
+    const std::array<glm::vec2, Rtx::Shaders::WAVE_TWIDDLES> twiddles = Rtx::waveTwiddles();
     const Buffer twiddling
         = Buffer::staging(device.getMakers(), sizeof(twiddles), VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, "test");
 
     table.write(amplitudes);
     turning.write(turnRates);
-    twiddling.write(std::span<const osg::Vec2f>(twiddles));
+    twiddling.write(std::span<const glm::vec2>(twiddles));
 
     constexpr VkImageUsageFlags usage = VK_IMAGE_USAGE_STORAGE_BIT | VK_IMAGE_USAGE_TRANSFER_SRC_BIT;
     const Image surface(
@@ -185,10 +186,10 @@ std::vector<Sampled> run(
     std::vector<Sampled> read(sCells);
     for (std::size_t at = 0; at < sCells; ++at) {
         read[at] = Sampled{
-            .mSlope = osg::Vec2f(heights[at * 4], heights[at * 4 + 1]),
+            .mSlope = glm::vec2(heights[at * 4], heights[at * 4 + 1]),
             .mSlopeSquared = heights[at * 4 + 2],
             .mHeightSquared = heights[at * 4 + 3],
-            .mCurve = osg::Vec3f(curves[at * 4], curves[at * 4 + 1], curves[at * 4 + 2]),
+            .mCurve = glm::vec3(curves[at * 4], curves[at * 4 + 1], curves[at * 4 + 2]),
         };
     }
 
@@ -220,26 +221,26 @@ TEST_F(RtxWaveFieldTest, oneAmplitudeBecomesTheWaveItStandsForAndItsDerivatives)
         { std::pair{ 3, 0 }, std::pair{ 0, -2 }, std::pair{ 2, -5 } }) {
         const auto [alongX, alongY] = place;
 
-        std::vector<osg::Vec2f> table(sCells);
+        std::vector<glm::vec2> table(sCells);
         std::vector<float> turning(sCells, 0.0f);
 
         const std::size_t at
             = static_cast<std::size_t>(alongY + middle) * sCount + static_cast<std::size_t>(alongX + middle);
-        table[at] = osg::Vec2f(amplitude, 0.0f);
+        table[at] = glm::vec2(amplitude, 0.0f);
 
         // Nought, so the wave stands still and the expectation carries no phase of its own.
         // What the frequency does is tested where it comes from.
-        const std::vector<Sampled> field = run(device, pool, passes, table, turning, osg::Vec2f());
+        const std::vector<Sampled> field = run(device, pool, passes, table, turning, glm::vec2());
         ASSERT_EQ(field.size(), sCells);
 
-        const float step = Shaders::TAU / sExtent;
-        const osg::Vec2f wavevector(step * static_cast<float>(alongX), step * static_cast<float>(alongY));
+        const float step = Rtx::Shaders::TAU / sExtent;
+        const glm::vec2 wavevector(step * static_cast<float>(alongX), step * static_cast<float>(alongY));
         const float texel = sExtent / static_cast<float>(sCount);
 
         for (std::uint32_t y = 0; y < sCount; ++y) {
             for (std::uint32_t x = 0; x < sCount; ++x) {
                 const float phase
-                    = texel * (wavevector.x() * static_cast<float>(x) + wavevector.y() * static_cast<float>(y));
+                    = texel * (wavevector.x * static_cast<float>(x) + wavevector.y * static_cast<float>(y));
 
                 const float wave = 2.0f * amplitude * std::cos(phase);
                 const float derivative = -2.0f * amplitude * std::sin(phase);
@@ -248,12 +249,12 @@ TEST_F(RtxWaveFieldTest, oneAmplitudeBecomesTheWaveItStandsForAndItsDerivatives)
                 const std::string where = " at " + std::to_string(x) + ", " + std::to_string(y) + " of "
                     + std::to_string(alongX) + ", " + std::to_string(alongY);
 
-                ASSERT_NEAR(got.mSlope.x(), wavevector.x() * derivative, 5e-3f) << "slope x" << where;
-                ASSERT_NEAR(got.mSlope.y(), wavevector.y() * derivative, 5e-3f) << "slope y" << where;
+                ASSERT_NEAR(got.mSlope.x, wavevector.x * derivative, 5e-3f) << "slope x" << where;
+                ASSERT_NEAR(got.mSlope.y, wavevector.y * derivative, 5e-3f) << "slope y" << where;
 
-                ASSERT_NEAR(got.mCurve.x(), -wavevector.x() * wavevector.x() * wave, 5e-3f) << "curvature xx" << where;
-                ASSERT_NEAR(got.mCurve.y(), -wavevector.y() * wavevector.y() * wave, 5e-3f) << "curvature yy" << where;
-                ASSERT_NEAR(got.mCurve.z(), -wavevector.x() * wavevector.y() * wave, 5e-3f) << "curvature xy" << where;
+                ASSERT_NEAR(got.mCurve.x, -wavevector.x * wavevector.x * wave, 5e-3f) << "curvature xx" << where;
+                ASSERT_NEAR(got.mCurve.y, -wavevector.y * wavevector.y * wave, 5e-3f) << "curvature yy" << where;
+                ASSERT_NEAR(got.mCurve.z, -wavevector.x * wavevector.y * wave, 5e-3f) << "curvature xy" << where;
 
                 // The two moments a mip chain is asked for, which have to be the squares of
                 // what sits beside them rather than anything of their own. **And the second
@@ -261,7 +262,7 @@ TEST_F(RtxWaveFieldTest, oneAmplitudeBecomesTheWaveItStandsForAndItsDerivatives)
                 // on its own: nothing shades from it, and the slope and the curvature carry
                 // its sign between them.
                 ASSERT_NEAR(got.mHeightSquared, wave * wave, 5e-3f) << "height squared" << where;
-                ASSERT_NEAR(got.mSlopeSquared, got.mSlope * got.mSlope, 5e-3f) << "slope squared" << where;
+                ASSERT_NEAR(got.mSlopeSquared, glm::dot(got.mSlope, got.mSlope), 5e-3f) << "slope squared" << where;
             }
         }
     }
@@ -285,17 +286,17 @@ TEST_F(RtxWaveFieldTest, aBandOfWavesIsTheirSum) {
 
     // Of a size that keeps the sum of 121 of them within the halves the tile holds, by a stride of its own so
     // no two neighbours are alike.
-    std::vector<osg::Vec2f> table(sCells);
+    std::vector<glm::vec2> table(sCells);
     for (std::int32_t y = -reach; y <= reach; ++y) {
         for (std::int32_t x = -reach; x <= reach; ++x) {
             const std::size_t at = cellOf(x, y);
-            table[at] = osg::Vec2f(
+            table[at] = glm::vec2(
                 static_cast<float>(at * 37 % 101) / 1010.0f - 0.05f, static_cast<float>(at * 53 % 97) / 970.0f - 0.05f
             );
         }
     }
 
-    const std::vector<Sampled> field = run(device, pool, passes, table, std::vector<float>(sCells, 0.0f), osg::Vec2f());
+    const std::vector<Sampled> field = run(device, pool, passes, table, std::vector<float>(sCells, 0.0f), glm::vec2());
     ASSERT_EQ(field.size(), sCells);
 
     constexpr double turn = 2.0 * std::numbers::pi / double{ sCount };
@@ -308,12 +309,12 @@ TEST_F(RtxWaveFieldTest, aBandOfWavesIsTheirSum) {
             double curveXY = 0.0;
             for (std::int32_t y = -reach; y <= reach; ++y) {
                 for (std::int32_t x = -reach; x <= reach; ++x) {
-                    const osg::Vec2f amplitude = table[cellOf(x, y)];
+                    const glm::vec2 amplitude = table[cellOf(x, y)];
                     const double phase = turn * static_cast<double>(x * u + y * v);
                     const double real
-                        = 2.0 * (double{ amplitude.x() } * std::cos(phase) - double{ amplitude.y() } * std::sin(phase));
-                    const double turned = -2.0
-                        * (double{ amplitude.x() } * std::sin(phase) + double{ amplitude.y() } * std::cos(phase));
+                        = 2.0 * (double{ amplitude.x } * std::cos(phase) - double{ amplitude.y } * std::sin(phase));
+                    const double turned
+                        = -2.0 * (double{ amplitude.x } * std::sin(phase) + double{ amplitude.y } * std::cos(phase));
                     height += real;
                     slopeX += step * x * turned;
                     slopeY += step * y * turned;
@@ -326,9 +327,9 @@ TEST_F(RtxWaveFieldTest, aBandOfWavesIsTheirSum) {
             constexpr double close = 1.0 / 1024.0;
             const Sampled& got = field[static_cast<std::size_t>(v) * sCount + static_cast<std::size_t>(u)];
             const std::string where = " at " + std::to_string(u) + ", " + std::to_string(v);
-            ASSERT_NEAR(got.mSlope.x(), slopeX, close) << "slope x" << where;
-            ASSERT_NEAR(got.mSlope.y(), slopeY, close) << "slope y" << where;
-            ASSERT_NEAR(got.mCurve.z(), curveXY, close) << "curvature xy" << where;
+            ASSERT_NEAR(got.mSlope.x, slopeX, close) << "slope x" << where;
+            ASSERT_NEAR(got.mSlope.y, slopeY, close) << "slope y" << where;
+            ASSERT_NEAR(got.mCurve.z, curveXY, close) << "curvature xy" << where;
             ASSERT_NEAR(got.mHeightSquared, height * height, close * std::max(1.0, 2.0 * height * height))
                 << "height squared" << where;
         }
@@ -358,10 +359,10 @@ TEST_F(RtxWaveFieldTest, aWaveAHundredHoursInStandsWhereItsPhaseSays) {
     constexpr std::int32_t middle = static_cast<std::int32_t>(sCount) / 2;
     constexpr std::int32_t alongX = 3;
 
-    std::vector<osg::Vec2f> table(sCells);
+    std::vector<glm::vec2> table(sCells);
     std::vector<float> turning(sCells, 0.0f);
     const std::size_t at = static_cast<std::size_t>(middle) * sCount + static_cast<std::size_t>(alongX + middle);
-    table[at] = osg::Vec2f(amplitude, 0.0f);
+    table[at] = glm::vec2(amplitude, 0.0f);
 
     // At the partner as well, which the pass turns by its own rate: a sea's dispersion is
     // the same at `-k` as at `k`.
@@ -370,15 +371,15 @@ TEST_F(RtxWaveFieldTest, aWaveAHundredHoursInStandsWhereItsPhaseSays) {
     turning[mirror] = rate;
 
     for (const double seconds : { 360000.123, 0.03, 0.1, 0.3, 0.33 }) {
-        const osg::Vec2f clock = splitSeconds(seconds);
+        const glm::vec2 clock = Rtx::splitSeconds(seconds);
         const std::vector<Sampled> field = run(device, pool, passes, table, turning, clock);
         ASSERT_EQ(field.size(), sCells);
 
-        const long double turns = static_cast<long double>(rate)
-            * (static_cast<long double>(clock.x()) + static_cast<long double>(clock.y()));
+        const long double turns
+            = static_cast<long double>(rate) * (static_cast<long double>(clock.x) + static_cast<long double>(clock.y));
         const auto phase = static_cast<float>((turns - std::floor(turns)) * 2.0L * std::numbers::pi_v<long double>);
 
-        const float wavenumber = Shaders::TAU / sExtent * static_cast<float>(alongX);
+        const float wavenumber = Rtx::Shaders::TAU / sExtent * static_cast<float>(alongX);
         const float texel = sExtent / static_cast<float>(sCount);
         for (std::uint32_t x = 0; x < sCount; ++x) {
             const float wave = 2.0f * amplitude * std::cos(texel * wavenumber * static_cast<float>(x) + phase);
@@ -386,9 +387,9 @@ TEST_F(RtxWaveFieldTest, aWaveAHundredHoursInStandsWhereItsPhaseSays) {
 
             const Sampled& got = field[x];
             ASSERT_NEAR(got.mHeightSquared, wave * wave, 5e-3f) << "height squared at " << x << ", " << seconds << " s";
-            ASSERT_NEAR(got.mSlope.x(), wavenumber * derivative, 5e-3f) << "slope at " << x << ", " << seconds << " s";
+            ASSERT_NEAR(got.mSlope.x, wavenumber * derivative, 5e-3f) << "slope at " << x << ", " << seconds << " s";
         }
     }
 }
 } // namespace
-} // namespace Rtx
+} // namespace RtxVulkan

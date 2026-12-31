@@ -2,6 +2,7 @@
 
 #include <cstdint>
 
+#include <glm/vec3.hpp>
 #include <osg/Geometry>
 #include <osg/PrimitiveSet>
 #include <osg/Vec3f>
@@ -24,15 +25,15 @@ public:
 
     void begin(osg::PrimitiveSet::Mode mode);
 
-    void addVertex(const osg::Vec3f& position, std::uint32_t colour);
+    void addVertex(const glm::vec3& position, std::uint32_t colour);
 
-    void addLine(const osg::Vec3f& from, const osg::Vec3f& to, std::uint32_t colour);
+    void addLine(const glm::vec3& from, const glm::vec3& to, std::uint32_t colour);
 
     /// A circle on the ground.
-    void addCircle(const osg::Vec3f& centre, float radius, std::uint32_t colour);
+    void addCircle(const glm::vec3& centre, float radius, std::uint32_t colour);
 
     /// An arc from one place to another with an arrow at its end, `rise` of its length high.
-    void addArc(const osg::Vec3f& from, const osg::Vec3f& to, float rise, float arrowSize, std::uint32_t colour);
+    void addArc(const glm::vec3& from, const glm::vec3& to, float rise, float arrowSize, std::uint32_t colour);
 
     void end();
 

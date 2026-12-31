@@ -1,16 +1,22 @@
 openmw_add_library(
     openmw-rtx-environment
     DEPENDS
-        openmw-components
-        openmw-rtx-shaders
-        openmw-rtx-common
-        openmw-rtx-image
+        openmw-common-containers
+        openmw-common-language
         openmw-rtx-scene
         openmw-rtx-world
-        openmw-rtx-preprocess
-        openmw-rtx-mirror-reading
-    PRIVATE_DEPENDS
+        openmw-vfs
+        openmw-pixels
         openmw-sky
+    PRIVATE_DEPENDS
+        openmw-common-math
+        openmw-rtx-mirror-reading
+        openmw-rtx-preprocess
+        openmw-rtx-shaders
+        openmw-components
+        openmw-rtx-image
+    LINKS
+        OpenSceneGraph::osg
     SOURCES
         atmospheremesh.cpp
         cloudmesh.cpp

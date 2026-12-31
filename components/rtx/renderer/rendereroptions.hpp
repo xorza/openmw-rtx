@@ -8,10 +8,10 @@
 #include <utility>
 #include <vector>
 
-#include <components/rtx/common/shaderset.hpp>
+#include <components/common/language/namedenum.hpp>
+#include <components/rtx/base/shaderset.hpp>
 #include <components/rtx/frame/renderprofile.hpp>
-#include <components/rtx/options/namedenum.hpp>
-#include <components/rtx/options/upscale.hpp>
+#include <components/upscaling/upscaling.hpp>
 
 #include "verticalsync.hpp"
 
@@ -35,7 +35,7 @@ enum class ValidationLevel {
 };
 
 /// How a level is spelled on a command line and in a report. The one list of the names, for
-/// the reason `sUpscaleNames` gives.
+/// the reason `Upscaling::sUpscaleNames` gives.
 inline constexpr NamedEnum sValidationNames{ std::array{
     std::pair{ ValidationLevel::Off, std::string_view("off") },
     std::pair{ ValidationLevel::On, std::string_view("on") },
@@ -114,7 +114,7 @@ struct RunProfile {
     /// the largest of them from the start, so a move between two leaves the world as it stood.
     /// The harness's, and never a played session's: a player's reserve is the running mode's
     /// alone, which is room the textures stand larger in.
-    std::vector<Upscale> mReservedUpscales{};
+    std::vector<Upscaling::Upscale> mReservedUpscales{};
 
     /// Where the driver's own code of every pipeline is written as text, a file a pipeline, or
     /// empty for none: what a profiler's instruction view shows, on a device no profiler there

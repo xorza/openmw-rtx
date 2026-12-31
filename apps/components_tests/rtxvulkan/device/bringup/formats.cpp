@@ -7,36 +7,36 @@
 
 #include <vulkan/vulkan_core.h>
 
-#include <components/rtx/image/textureformat.hpp>
+#include <components/pixels/textureformat.hpp>
 #include <components/rtx/shaders/storageformat.h>
 #include <components/rtxvulkan/device/bringup/formats.hpp>
 #include <components/testing/death.hpp>
 
-namespace Rtx {
+namespace RtxVulkan {
 namespace {
-using Shaders::StorageFormat;
+using Rtx::Shaders::StorageFormat;
 
 /// **A layout a shader declares is created as the format the specification pairs it with.** A view in any
 /// other format is undefined behaviour the layers only warn about. Copied by hand from the specification's
 /// "Compatibility Between SPIR-V Image Formats and Vulkan Formats" table, one row per qualifier
 /// `storageformat.h` spells.
 TEST(RtxFormatsTest, aStorageFormatIsTheOneTheSpecificationPairsItsQualifierWith) {
-    constexpr std::array<std::pair<StorageFormat, VkFormat>, 15> sTable{ {
-        { StorageFormat::Rgba8, VK_FORMAT_R8G8B8A8_UNORM },
-        { StorageFormat::R8, VK_FORMAT_R8_UNORM },
-        { StorageFormat::Rg8, VK_FORMAT_R8G8_UNORM },
-        { StorageFormat::R16, VK_FORMAT_R16_UNORM },
-        { StorageFormat::R16f, VK_FORMAT_R16_SFLOAT },
-        { StorageFormat::R32f, VK_FORMAT_R32_SFLOAT },
-        { StorageFormat::R32ui, VK_FORMAT_R32_UINT },
-        { StorageFormat::Rg16f, VK_FORMAT_R16G16_SFLOAT },
-        { StorageFormat::Rg32f, VK_FORMAT_R32G32_SFLOAT },
-        { StorageFormat::Rg32ui, VK_FORMAT_R32G32_UINT },
-        { StorageFormat::Rgba16, VK_FORMAT_R16G16B16A16_UNORM },
-        { StorageFormat::Rgba16f, VK_FORMAT_R16G16B16A16_SFLOAT },
-        { StorageFormat::Rgba32f, VK_FORMAT_R32G32B32A32_SFLOAT },
-        { StorageFormat::Rgba32ui, VK_FORMAT_R32G32B32A32_UINT },
-        { StorageFormat::R8ui, VK_FORMAT_R8_UINT },
+    constexpr std::array<std::pair<Rtx::Shaders::StorageFormat, VkFormat>, 15> sTable{ {
+        { Rtx::Shaders::StorageFormat::Rgba8, VK_FORMAT_R8G8B8A8_UNORM },
+        { Rtx::Shaders::StorageFormat::R8, VK_FORMAT_R8_UNORM },
+        { Rtx::Shaders::StorageFormat::Rg8, VK_FORMAT_R8G8_UNORM },
+        { Rtx::Shaders::StorageFormat::R16, VK_FORMAT_R16_UNORM },
+        { Rtx::Shaders::StorageFormat::R16f, VK_FORMAT_R16_SFLOAT },
+        { Rtx::Shaders::StorageFormat::R32f, VK_FORMAT_R32_SFLOAT },
+        { Rtx::Shaders::StorageFormat::R32ui, VK_FORMAT_R32_UINT },
+        { Rtx::Shaders::StorageFormat::Rg16f, VK_FORMAT_R16G16_SFLOAT },
+        { Rtx::Shaders::StorageFormat::Rg32f, VK_FORMAT_R32G32_SFLOAT },
+        { Rtx::Shaders::StorageFormat::Rg32ui, VK_FORMAT_R32G32_UINT },
+        { Rtx::Shaders::StorageFormat::Rgba16, VK_FORMAT_R16G16B16A16_UNORM },
+        { Rtx::Shaders::StorageFormat::Rgba16f, VK_FORMAT_R16G16B16A16_SFLOAT },
+        { Rtx::Shaders::StorageFormat::Rgba32f, VK_FORMAT_R32G32B32A32_SFLOAT },
+        { Rtx::Shaders::StorageFormat::Rgba32ui, VK_FORMAT_R32G32B32A32_UINT },
+        { Rtx::Shaders::StorageFormat::R8ui, VK_FORMAT_R8_UINT },
     } };
 
     for (const auto& [format, expected] : sTable) {
@@ -47,7 +47,7 @@ TEST(RtxFormatsTest, aStorageFormatIsTheOneTheSpecificationPairsItsQualifierWith
         // what they are handed.
         const bool half = expected == VK_FORMAT_R16_SFLOAT || expected == VK_FORMAT_R16G16_SFLOAT
             || expected == VK_FORMAT_R16G16B16A16_SFLOAT;
-        EXPECT_EQ(Shaders::mayRoundTowardNought(format), half) << "layout " << static_cast<std::int32_t>(format);
+        EXPECT_EQ(Rtx::Shaders::mayRoundTowardNought(format), half) << "layout " << static_cast<std::int32_t>(format);
     }
 }
 
@@ -55,26 +55,26 @@ TEST(RtxFormatsTest, aStorageFormatIsTheOneTheSpecificationPairsItsQualifierWith
 /// is a colour and without it where it is data.** A normal map read through the sRGB curve
 /// bends every direction toward one corner, and nothing downstream could tell.
 TEST(RtxFormatsTest, anUploadedFormatIsItsFilesBlockWithTheCurveOnlyForAColour) {
-    constexpr std::array<std::pair<TextureFormat, VkFormat>, 14> sTable{ {
-        { TextureFormat::Bc1RgbaSrgb, VK_FORMAT_BC1_RGBA_SRGB_BLOCK },
-        { TextureFormat::Bc2Srgb, VK_FORMAT_BC2_SRGB_BLOCK },
-        { TextureFormat::Bc3Srgb, VK_FORMAT_BC3_SRGB_BLOCK },
-        { TextureFormat::Rgba8Unorm, VK_FORMAT_R8G8B8A8_UNORM },
-        { TextureFormat::Rgba8Srgb, VK_FORMAT_R8G8B8A8_SRGB },
-        { TextureFormat::Bgra8Srgb, VK_FORMAT_B8G8R8A8_SRGB },
-        { TextureFormat::Bc1RgbaUnorm, VK_FORMAT_BC1_RGBA_UNORM_BLOCK },
-        { TextureFormat::Bc2Unorm, VK_FORMAT_BC2_UNORM_BLOCK },
-        { TextureFormat::Bc3Unorm, VK_FORMAT_BC3_UNORM_BLOCK },
-        { TextureFormat::Bgra8Unorm, VK_FORMAT_B8G8R8A8_UNORM },
-        { TextureFormat::Bc5Unorm, VK_FORMAT_BC5_UNORM_BLOCK },
-        { TextureFormat::Bc4Unorm, VK_FORMAT_BC4_UNORM_BLOCK },
-        { TextureFormat::Bc7Srgb, VK_FORMAT_BC7_SRGB_BLOCK },
-        { TextureFormat::Bc7Unorm, VK_FORMAT_BC7_UNORM_BLOCK },
+    constexpr std::array<std::pair<Pixels::TextureFormat, VkFormat>, 14> sTable{ {
+        { Pixels::TextureFormat::Bc1RgbaSrgb, VK_FORMAT_BC1_RGBA_SRGB_BLOCK },
+        { Pixels::TextureFormat::Bc2Srgb, VK_FORMAT_BC2_SRGB_BLOCK },
+        { Pixels::TextureFormat::Bc3Srgb, VK_FORMAT_BC3_SRGB_BLOCK },
+        { Pixels::TextureFormat::Rgba8Unorm, VK_FORMAT_R8G8B8A8_UNORM },
+        { Pixels::TextureFormat::Rgba8Srgb, VK_FORMAT_R8G8B8A8_SRGB },
+        { Pixels::TextureFormat::Bgra8Srgb, VK_FORMAT_B8G8R8A8_SRGB },
+        { Pixels::TextureFormat::Bc1RgbaUnorm, VK_FORMAT_BC1_RGBA_UNORM_BLOCK },
+        { Pixels::TextureFormat::Bc2Unorm, VK_FORMAT_BC2_UNORM_BLOCK },
+        { Pixels::TextureFormat::Bc3Unorm, VK_FORMAT_BC3_UNORM_BLOCK },
+        { Pixels::TextureFormat::Bgra8Unorm, VK_FORMAT_B8G8R8A8_UNORM },
+        { Pixels::TextureFormat::Bc5Unorm, VK_FORMAT_BC5_UNORM_BLOCK },
+        { Pixels::TextureFormat::Bc4Unorm, VK_FORMAT_BC4_UNORM_BLOCK },
+        { Pixels::TextureFormat::Bc7Srgb, VK_FORMAT_BC7_SRGB_BLOCK },
+        { Pixels::TextureFormat::Bc7Unorm, VK_FORMAT_BC7_UNORM_BLOCK },
     } };
 
     std::size_t uploadable = 0;
-    for (std::size_t at = 0; at < sTextureFormatCount; ++at) {
-        uploadable += isUploadable(static_cast<TextureFormat>(at)) ? 1 : 0;
+    for (std::size_t at = 0; at < Pixels::sTextureFormatCount; ++at) {
+        uploadable += Pixels::isUploadable(static_cast<Pixels::TextureFormat>(at)) ? 1 : 0;
     }
     EXPECT_EQ(uploadable, sTable.size()) << "an uploadable format no row above names";
 
@@ -124,10 +124,13 @@ TEST(RtxFormatsTest, aReadBackFormatIsItsTexelSizeAndItsDecode) {
 
     // **Every storage layout a pass declares can be read back**, since a channel is one, at
     // the size an image of it is priced at: both read one row.
-    for (const StorageFormat format : { StorageFormat::Rgba8, StorageFormat::R8, StorageFormat::Rg8, StorageFormat::R16,
-             StorageFormat::R16f, StorageFormat::R32f, StorageFormat::R32ui, StorageFormat::Rg16f, StorageFormat::Rg32f,
-             StorageFormat::Rg32ui, StorageFormat::Rgba16, StorageFormat::Rgba16f, StorageFormat::Rgba32f,
-             StorageFormat::Rgba32ui, StorageFormat::R8ui }) {
+    for (const Rtx::Shaders::StorageFormat format :
+        { Rtx::Shaders::StorageFormat::Rgba8, Rtx::Shaders::StorageFormat::R8, Rtx::Shaders::StorageFormat::Rg8,
+            Rtx::Shaders::StorageFormat::R16, Rtx::Shaders::StorageFormat::R16f, Rtx::Shaders::StorageFormat::R32f,
+            Rtx::Shaders::StorageFormat::R32ui, Rtx::Shaders::StorageFormat::Rg16f, Rtx::Shaders::StorageFormat::Rg32f,
+            Rtx::Shaders::StorageFormat::Rg32ui, Rtx::Shaders::StorageFormat::Rgba16,
+            Rtx::Shaders::StorageFormat::Rgba16f, Rtx::Shaders::StorageFormat::Rgba32f,
+            Rtx::Shaders::StorageFormat::Rgba32ui, Rtx::Shaders::StorageFormat::R8ui }) {
         EXPECT_EQ(formatInfoOf(toVulkanFormat(format)).mTexelBytes, texelBytes(format))
             << static_cast<std::int32_t>(format);
     }
@@ -137,4 +140,4 @@ TEST(RtxFormatsTest, aReadBackFormatIsItsTexelSizeAndItsDecode) {
     );
 }
 } // namespace
-} // namespace Rtx
+} // namespace RtxVulkan

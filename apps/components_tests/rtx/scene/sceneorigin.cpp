@@ -2,11 +2,9 @@
 
 #include <gtest/gtest.h>
 
-#include <osg/Matrixd>
-#include <osg/Matrixf>
-#include <osg/Vec2i>
-#include <osg/Vec3d>
-#include <osg/Vec3f>
+#include <glm/mat4x4.hpp>
+#include <glm/vec2.hpp>
+#include <glm/vec3.hpp>
 
 #include <components/rtx/scene/sceneorigin.hpp>
 #include <components/rtx/scene/worldtransform.hpp>
@@ -20,23 +18,24 @@ namespace {
 /// at -118 and 12.
 TEST(RtxSceneOriginTest, theCornerNearestAPlaceIsWithinHalfATileOfItAlongBothAxes) {
     const SceneOrigin world;
-    EXPECT_EQ(world.getWorld(), Misc::WorldPosition());
-    EXPECT_EQ(world.getTile(), osg::Vec2i(0, 0));
-    EXPECT_EQ(SceneOrigin::nearest(Misc::WorldPosition(4095.5, -4096.0, 90000.0)), world) << "at any height";
+    EXPECT_EQ(world.getWorld(), Measures::WorldPosition());
+    EXPECT_EQ(world.getTile(), glm::ivec2(0, 0));
+    EXPECT_EQ(SceneOrigin::nearest(Measures::WorldPosition(4095.5, -4096.0, 90000.0)), world) << "at any height";
 
     EXPECT_EQ(
-        SceneOrigin::nearest(Misc::WorldPosition(4096.0, 100.0, 0.0)).getWorld(), Misc::WorldPosition(8192.0, 0.0, 0.0)
+        SceneOrigin::nearest(Measures::WorldPosition(4096.0, 100.0, 0.0)).getWorld(),
+        Measures::WorldPosition(8192.0, 0.0, 0.0)
     );
     EXPECT_EQ(
-        SceneOrigin::nearest(Misc::WorldPosition(100.0, -4096.5, 0.0)).getWorld(),
-        Misc::WorldPosition(0.0, -8192.0, 0.0)
+        SceneOrigin::nearest(Measures::WorldPosition(100.0, -4096.5, 0.0)).getWorld(),
+        Measures::WorldPosition(0.0, -8192.0, 0.0)
     );
-    EXPECT_EQ(SceneOrigin::nearest(Misc::WorldPosition(4096.0, -4096.5, 0.0)).getTile(), osg::Vec2i(1, -1))
+    EXPECT_EQ(SceneOrigin::nearest(Measures::WorldPosition(4096.0, -4096.5, 0.0)).getTile(), glm::ivec2(1, -1))
         << "each axis its own";
 
-    const SceneOrigin far = SceneOrigin::nearest(Misc::WorldPosition(-966934.37, 94475.68, 8477.29));
-    EXPECT_EQ(far.getTile(), osg::Vec2i(-118, 12));
-    EXPECT_EQ(far.getWorld(), Misc::WorldPosition(-966656.0, 98304.0, 0.0));
+    const SceneOrigin far = SceneOrigin::nearest(Measures::WorldPosition(-966934.37, 94475.68, 8477.29));
+    EXPECT_EQ(far.getTile(), glm::ivec2(-118, 12));
+    EXPECT_EQ(far.getWorld(), Measures::WorldPosition(-966656.0, 98304.0, 0.0));
 }
 
 /// **A place with no number along an axis is laid about the world's own there**, a camera the game
@@ -45,18 +44,18 @@ TEST(RtxSceneOriginTest, theCornerNearestAPlaceIsWithinHalfATileOfItAlongBothAxe
 TEST(RtxSceneOriginTest, aPlaceWithNoNumberOrPastTheLastTileStillHasACorner) {
     const double none = std::numeric_limits<double>::quiet_NaN();
     const double endless = std::numeric_limits<double>::infinity();
-    EXPECT_EQ(SceneOrigin::nearest(Misc::WorldPosition(none, 81920.0, 0.0)).getTile(), osg::Vec2i(0, 10));
-    EXPECT_EQ(SceneOrigin::nearest(Misc::WorldPosition(81920.0, none, 0.0)).getTile(), osg::Vec2i(10, 0));
-    EXPECT_EQ(SceneOrigin::nearest(Misc::WorldPosition(endless, -endless, 0.0)), SceneOrigin());
+    EXPECT_EQ(SceneOrigin::nearest(Measures::WorldPosition(none, 81920.0, 0.0)).getTile(), glm::ivec2(0, 10));
+    EXPECT_EQ(SceneOrigin::nearest(Measures::WorldPosition(81920.0, none, 0.0)).getTile(), glm::ivec2(10, 0));
+    EXPECT_EQ(SceneOrigin::nearest(Measures::WorldPosition(endless, -endless, 0.0)), SceneOrigin());
 
-    const SceneOrigin last = SceneOrigin::nearest(Misc::WorldPosition(1e30, -1e30, 0.0));
-    EXPECT_EQ(last.getTile(), osg::Vec2i(1048576, -1048576));
-    EXPECT_EQ(last.getWorld(), Misc::WorldPosition(8589934592.0, -8589934592.0, 0.0));
+    const SceneOrigin last = SceneOrigin::nearest(Measures::WorldPosition(1e30, -1e30, 0.0));
+    EXPECT_EQ(last.getTile(), glm::ivec2(1048576, -1048576));
+    EXPECT_EQ(last.getWorld(), Measures::WorldPosition(8589934592.0, -8589934592.0, 0.0));
     EXPECT_EQ(
-        SceneOrigin::nearest(Misc::WorldPosition(8589934592.0 + 8192.0, 0.0, 0.0)).getTile(), osg::Vec2i(1048576, 0)
+        SceneOrigin::nearest(Measures::WorldPosition(8589934592.0 + 8192.0, 0.0, 0.0)).getTile(), glm::ivec2(1048576, 0)
     );
     EXPECT_EQ(
-        SceneOrigin::nearest(Misc::WorldPosition(8589934592.0 - 8192.0, 0.0, 0.0)).getTile(), osg::Vec2i(1048575, 0)
+        SceneOrigin::nearest(Measures::WorldPosition(8589934592.0 - 8192.0, 0.0, 0.0)).getTile(), glm::ivec2(1048575, 0)
     );
 }
 
@@ -65,14 +64,14 @@ TEST(RtxSceneOriginTest, aPlaceWithNoNumberOrPastTheLastTileStillHasACorner) {
 /// rounds to the latter; less the origin's -966,656 it is -278.37109375, which a float holds, and the
 /// way back to the world is exact. Heights are the world's.
 TEST(RtxSceneOriginTest, aPlaceAboutTheOriginKeepsWhatAFloatInTheWorldRoundsAway) {
-    const Misc::WorldPosition place(-966934.37109375, 94475.6875, 8477.25);
+    const Measures::WorldPosition place(-966934.37109375, 94475.6875, 8477.25);
     EXPECT_EQ(static_cast<float>(place.x()), -966934.375f);
 
     const SceneOrigin origin = SceneOrigin::nearest(place);
-    ASSERT_EQ(origin.getWorld(), Misc::WorldPosition(-966656.0, 98304.0, 0.0));
+    ASSERT_EQ(origin.getWorld(), Measures::WorldPosition(-966656.0, 98304.0, 0.0));
 
-    const osg::Vec3f about = origin.about(place);
-    EXPECT_EQ(about, osg::Vec3f(-278.37109375f, -3828.3125f, 8477.25f));
+    const glm::vec3 about = origin.about(place);
+    EXPECT_EQ(about, glm::vec3(-278.37109375f, -3828.3125f, 8477.25f));
     EXPECT_EQ(origin.inWorld(about), place);
 }
 
@@ -80,29 +79,28 @@ TEST(RtxSceneOriginTest, aPlaceAboutTheOriginKeepsWhatAFloatInTheWorldRoundsAway
 /// and about an origin its row is those floats beside the difference: a quarter turn scaled by two,
 /// standing at the place above.
 TEST(RtxSceneOriginTest, aTransformAboutTheOriginIsItsLinearPartBesideThePlaceLessTheOrigin) {
-    const osg::Matrixd turned(
+    const glm::dmat4 turned(
         0.0, 2.0, 0.0, 0.0, -2.0, 0.0, 0.0, 0.0, 0.0, 0.0, 2.0, 0.0, -966934.37109375, 94475.6875, 8477.25, 1.0
     );
     const WorldTransform world(turned);
-    EXPECT_EQ(world.getTrans(), Misc::WorldPosition(-966934.37109375, 94475.6875, 8477.25));
-    EXPECT_EQ(world.linear(0, 1), 2.0f);
-    EXPECT_EQ(world.linear(1, 0), -2.0f);
-    EXPECT_EQ(world.linear(2, 2), 2.0f);
-    EXPECT_EQ(world.linear(0, 0), 0.0f);
+    EXPECT_EQ(world.getTrans(), Measures::WorldPosition(-966934.37109375, 94475.6875, 8477.25));
+    EXPECT_EQ(world.linear(0), glm::vec3(0.0f, 2.0f, 0.0f));
+    EXPECT_EQ(world.linear(1), glm::vec3(-2.0f, 0.0f, 0.0f));
+    EXPECT_EQ(world.linear(2), glm::vec3(0.0f, 0.0f, 2.0f));
     EXPECT_EQ(world.toMatrix(), turned);
-    EXPECT_EQ(WorldTransform().toMatrix(), osg::Matrixd::identity());
+    EXPECT_EQ(WorldTransform().toMatrix(), glm::dmat4(1.0));
 
     const SceneOrigin origin = SceneOrigin::nearest(world.getTrans());
-    const osg::Matrixf expected(
+    const glm::mat4 expected(
         0.0f, 2.0f, 0.0f, 0.0f, -2.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 2.0f, 0.0f, -278.37109375f, -3828.3125f, 8477.25f,
         1.0f
     );
     EXPECT_EQ(origin.about(world), expected);
-    EXPECT_EQ(origin.aboutWide(world), osg::Matrixd(expected));
+    EXPECT_EQ(origin.aboutWide(world), glm::dmat4(expected));
 
     WorldTransform moved = world;
     EXPECT_EQ(moved, world);
-    moved.setTrans(world.getTrans() + osg::Vec3d(0.0, 0.0, 1.0));
+    moved.setTrans(world.getTrans() + glm::dvec3(0.0, 0.0, 1.0));
     EXPECT_NE(moved, world);
 }
 
@@ -121,13 +119,13 @@ TEST(RtxSceneOriginTest, thePartOfATileIsWhatStandsPastTheWholeOnesUnderIt) {
 
 TEST(RtxSceneOriginTest, aWholeNumberOfTilesAwayIsTheSamePlaceAboutItsOrigin) {
     // Sixteenths, so the place a whole number of tiles away is a double to the bit.
-    const Misc::WorldPosition place(1234.5625, -2345.6875, 321.5);
-    const osg::Vec3d away(-118.0 * SceneOrigin::sTile, 12.0 * SceneOrigin::sTile, 0.0);
+    const Measures::WorldPosition place(1234.5625, -2345.6875, 321.5);
+    const glm::dvec3 away(-118.0 * SceneOrigin::sTile, 12.0 * SceneOrigin::sTile, 0.0);
 
     const SceneOrigin near = SceneOrigin::nearest(place);
     const SceneOrigin far = SceneOrigin::nearest(place + away);
     ASSERT_EQ(near, SceneOrigin());
-    ASSERT_EQ(far.getWorld(), Misc::WorldPosition(away));
+    ASSERT_EQ(far.getWorld(), Measures::WorldPosition(away));
     EXPECT_EQ(far.about(place + away), near.about(place));
 }
 } // namespace

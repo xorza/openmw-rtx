@@ -33,7 +33,7 @@ void ModelFold::keep(osg::Geometry& geometry, const osg::ref_ptr<ModelFold>& fol
 }
 
 std::uint64_t ModelFold::getHeldBytes(Resource::SeenBlocks& /*seen*/) const {
-    return mKept.size() * sizeof(std::uint32_t) + mNormals.size() * sizeof(osg::Vec3f)
+    return mKept.size() * sizeof(std::uint32_t) + mNormals.size() * sizeof(glm::vec3)
         + mSources.size() * sizeof(std::uint32_t);
 }
 } // namespace Rtx

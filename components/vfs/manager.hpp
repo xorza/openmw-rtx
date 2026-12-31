@@ -7,8 +7,8 @@
 #include <system_error>
 #include <vector>
 
+#include <components/common/language/result.hpp>
 #include <components/files/istreamptr.hpp>
-#include <components/misc/result.hpp>
 
 #include "file.hpp"
 #include "filemap.hpp"

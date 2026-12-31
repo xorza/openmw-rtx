@@ -11,10 +11,10 @@
 #include <system_error>
 #include <utility>
 
+#include <components/common/bytes/endianness.hpp>
+#include <components/common/text/algorithm.hpp>
 #include <components/files/conversion.hpp>
-#include <components/misc/endianness.hpp>
-#include <components/misc/pathhelpers.hpp>
-#include <components/misc/strings/algorithm.hpp>
+#include <components/files/pathhelpers.hpp>
 
 namespace Translation {
 namespace {
@@ -25,7 +25,7 @@ std::string readBinaryFile(const std::filesystem::path& dataDirectory, std::stri
         // The directory above may be unreadable, which is not an error
         std::error_code ec;
         for (std::filesystem::directory_iterator it(directory, ec), end; it != end; it.increment(ec)) {
-            if (!Misc::StringUtils::ciEqual(Files::pathToUnicodeString(it->path().filename()), fileName)) {
+            if (!Common::ciEqual(Files::pathToUnicodeString(it->path().filename()), fileName)) {
                 continue;
             }
 
@@ -44,7 +44,7 @@ std::uint32_t getUint32(std::string_view data, std::size_t offset) {
         throw std::runtime_error("Unexpected end of a binary translation file");
     }
     std::memcpy(&value, data.data() + offset, sizeof(value));
-    return Misc::fromLittleEndian(value);
+    return Common::fromLittleEndian(value);
 }
 
 std::string_view getString(std::string_view data, std::size_t offset) {
@@ -59,13 +59,13 @@ std::string_view getString(std::string_view data, std::size_t offset) {
 Storage::Storage() = default;
 
 void Storage::loadTranslationData(const Files::Collections& dataFileCollections, std::string_view esmFileName) {
-    std::string_view esmNameNoExtension = Misc::stemFile(esmFileName);
+    std::string_view esmNameNoExtension = Files::stemFile(esmFileName);
 
     loadData(mCellNamesTranslations, esmNameNoExtension, "cel", dataFileCollections);
     loadData(mPhraseForms, esmNameNoExtension, "top", dataFileCollections);
     loadData(mKeywords, esmNameNoExtension, "mrk", dataFileCollections);
 
-    if (Misc::StringUtils::ciEqual(esmFileName, "Morrowind.esm")) {
+    if (Common::ciEqual(esmFileName, "Morrowind.esm")) {
         loadBinaryData(dataFileCollections);
     }
 }

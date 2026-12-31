@@ -153,8 +153,8 @@ def _run(clang_tidy: Path, build: Build, source: Source, fixes: Path | None, dep
          forks_headers: str) -> subprocess.CompletedProcess:
     """clang-tidy over `source`, its fixes written to `fixes` where it is named, and what it read to `dependencies`. A
     source of the fork's reports the headers `forks_headers` matches (`header_filter`)."""
-    line: list[str | Path] = [clang_tidy, "--quiet", f"-p={build.dir}", *source.compile.extra_args(dependencies),
-                              source.file]
+    line: list[str | Path] = [clang_tidy, "--quiet", "--experimental-custom-checks", f"-p={build.dir}",
+                              *source.compile.extra_args(dependencies), source.file]
     if source.compile.fork:
         line.append(f"--header-filter={forks_headers}")
     if fixes is not None:

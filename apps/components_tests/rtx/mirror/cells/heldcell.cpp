@@ -1,7 +1,7 @@
 
 #include <gtest/gtest.h>
 
-#include <osg/Vec2i>
+#include <glm/vec2.hpp>
 
 #include <components/rtx/mirror/cells/heldcell.hpp>
 
@@ -12,12 +12,12 @@ namespace {
 /// `HeldCell` is reset with no line of its own.
 TEST(RtxHeldCellTest, aReusedCellKeepsItsRoomAndNothingOfTheLastCell) {
     HeldCell held;
-    held.mCell = osg::Vec2i(3, -2);
+    held.mCell = glm::ivec2(3, -2);
     held.mShown = 5;
     held.mLights.reserve(8);
 
     held.reuse();
-    EXPECT_EQ(held.mCell, osg::Vec2i());
+    EXPECT_EQ(held.mCell, glm::ivec2());
     EXPECT_EQ(held.mShown, 0u);
     EXPECT_TRUE(held.mLights.empty());
     EXPECT_EQ(held.mLights.capacity(), 8u) << "the room the list grew was given back";

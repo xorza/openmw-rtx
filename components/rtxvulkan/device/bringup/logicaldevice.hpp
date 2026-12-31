@@ -19,7 +19,7 @@
 #include "requirements.hpp"
 #include "result.hpp"
 
-namespace Rtx {
+namespace RtxVulkan {
 class Instance;
 class LossReporter;
 class ValidationLog;
@@ -269,4 +269,4 @@ std::vector<T> enumerateVk(
         std::forward<Enumerate>(enumerate), prototype
     );
 }
-} // namespace Rtx
+} // namespace RtxVulkan

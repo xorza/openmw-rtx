@@ -8,7 +8,7 @@
 #include <utility>
 #include <vector>
 
-#include <components/rtx/common/index.hpp>
+#include <components/rtx/base/index.hpp>
 #include <components/rtx/image/imageshape.hpp>
 #include <components/rtx/residency/texturefeed.hpp>
 

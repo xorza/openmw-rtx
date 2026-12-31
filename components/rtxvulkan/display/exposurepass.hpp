@@ -9,7 +9,7 @@
 #include <components/rtxvulkan/pipeline/computepipeline.hpp>
 #include <components/rtxvulkan/shaders/shared/exposure.h>
 
-namespace Rtx {
+namespace RtxVulkan {
 class Device;
 class GpuTimer;
 class Image;
@@ -87,4 +87,4 @@ private:
     /// Written once at the making and never again, so a picture costs no write and no barrier.
     Buffer mPicture;
 };
-} // namespace Rtx
+} // namespace RtxVulkan

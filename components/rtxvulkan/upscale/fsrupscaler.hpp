@@ -10,7 +10,8 @@
 
 #include <vulkan/vulkan_core.h>
 
-#include <components/rtx/options/upscale.hpp>
+#include <components/rtx/base/frameextents.hpp>
+#include <components/rtx/frame/upscaledframe.hpp>
 #include <components/rtx/shaders/camera.h>
 #include <components/rtxvulkan/device/lifetime/handles.hpp>
 #include <components/rtxvulkan/device/memory/buffer.hpp>
@@ -18,11 +19,12 @@
 #include <components/rtxvulkan/device/memory/imagearena.hpp>
 #include <components/rtxvulkan/pipeline/computepipeline.hpp>
 #include <components/rtxvulkan/pipeline/pipeline.hpp>
+#include <components/upscaling/upscaling.hpp>
 
 #include "fsrframe.hpp"
 #include "upscaleinputs.hpp"
 
-namespace Rtx {
+namespace RtxVulkan {
 class Device;
 class GpuTimer;
 
@@ -41,24 +43,24 @@ public:
 
     /// What this backend is, and what the frame is told of it (`Upscaler`): it reads the trace's masks and takes a
     /// frame the renderer filtered.
-    static constexpr UpscalerChoice sChoice = UpscalerChoice::Fsr;
-    static constexpr UpscaleMasks sMasks = UpscaleMasks::Written;
-    static constexpr UpscalerInput sInput = UpscalerInput::Filtered;
+    static constexpr Upscaling::UpscalerChoice sChoice = Upscaling::UpscalerChoice::Fsr;
+    static constexpr Rtx::UpscaleMasks sMasks = Rtx::UpscaleMasks::Written;
+    static constexpr Rtx::UpscalerInput sInput = Rtx::UpscalerInput::Filtered;
 
     /// Its passes are the renderer's own, so no resource is another runtime's.
     static std::optional<std::string_view> getRuntimeResources() { return std::nullopt; }
 
     /// The extents `mode` traces at for an output of `width` by `height`: `Rtx::extentsFor`'s ratios, which FSR's
     /// arithmetic follows from.
-    static FrameExtents extentsFor(std::uint32_t width, std::uint32_t height, Upscale mode) {
+    static Rtx::FrameExtents extentsFor(std::uint32_t width, std::uint32_t height, Upscaling::Upscale mode) {
         return Rtx::extentsFor(width, height, mode);
     }
 
     /// Nothing, as FSR holds nothing outside the frame's targets: DLSS makes its feature here, ahead of the
     /// frame's reserve, and measures one for a mode the run moves to.
-    static void prepare(Upscale, VkExtent2D, VkExtent2D) {}
+    static void prepare(Upscaling::Upscale, VkExtent2D, VkExtent2D) {}
 
-    static void measure(Upscale, VkExtent2D, VkExtent2D) {}
+    static void measure(Upscaling::Upscale, VkExtent2D, VkExtent2D) {}
 
     /// What FSR holds outside the allocator: nothing.
     static VkDeviceSize getHeldOutside() { return 0; }
@@ -68,7 +70,7 @@ public:
     /// declared at these extents as the frame's arena placed them, whether the extents moved or not; targets that
     /// stand are asked at their own extents, and let go of first where they moved. The mode is DLSS's to read:
     /// FSR's arithmetic follows from the extents alone.
-    void resize(Upscale mode, VkExtent2D render, VkExtent2D output, const ArenaRun& shared);
+    void resize(Upscaling::Upscale mode, VkExtent2D render, VkExtent2D output, const ArenaRun& shared);
 
     /// The images a reconstruction at these extents writes whole before it reads them and no
     /// later frame reads, which the frame's arena places (`ImageArena`), appended to `into`: in
@@ -139,4 +141,4 @@ private:
     /// Empty until `resize`, and after `release`.
     std::unique_ptr<Targets> mTargets;
 };
-} // namespace Rtx
+} // namespace RtxVulkan

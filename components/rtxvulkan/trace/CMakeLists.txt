@@ -1,15 +1,11 @@
 openmw_add_library(
     openmw-rtx-vulkan-trace
     DEPENDS
-        openmw-components
         openmw-rtx-shaders
-        openmw-rtx-common
-        openmw-rtx-options
         openmw-rtx-scene
         openmw-rtx-frame
         openmw-rtx-world
         openmw-rtx-renderer
-        openmw-rtx-spirv
         openmw-rtx-vulkan-shared
         openmw-rtx-vulkan-pipeline
         openmw-rtx-vulkan-frame
@@ -19,10 +15,18 @@ openmw_add_library(
         openmw-rtx-vulkan-device-lifetime
         openmw-rtx-vulkan-device-memory
         openmw-rtx-vulkan-device-queue
+        openmw-threads
     PRIVATE_DEPENDS
+        openmw-common-math
         openmw-rtx-vulkan-device-bringup
         openmw-rtx-vulkan-device-diagnostics
         openmw-rtx-vulkan-device
+        openmw-rtx-base
+        openmw-rtx-spirv
+        openmw-measures
+        openmw-crashcatcher
+    LINKS
+        glm::glm
     SOURCES
         fogvolume.cpp
         ripplepass.cpp

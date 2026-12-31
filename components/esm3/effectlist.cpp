@@ -5,7 +5,7 @@
 #include <format>
 
 #include <components/esm/attr.hpp>
-#include <components/misc/concepts.hpp>
+#include <components/esm/concepts.hpp>
 
 #include "esmreader.hpp"
 #include "esmwriter.hpp"
@@ -61,12 +61,12 @@ void setEffectParams(const T& src, U& dst) {
     dst.mMagnMax = src.mMagnMax;
 }
 
-template <Misc::SameAsWithoutCvref<EsmENAMstruct> T>
+template <ESM::SameAsWithoutCvref<EsmENAMstruct> T>
 void decompose(T&& v, const auto& f) {
     f(v.mEffectID, v.mSkill, v.mAttribute, v.mRange, v.mArea, v.mDuration, v.mMagnMin, v.mMagnMax);
 }
 
-template <Misc::SameAsWithoutCvref<EffectParams> T>
+template <ESM::SameAsWithoutCvref<EffectParams> T>
 void decompose(T&& v, const auto& f) {
     f(v.mRange, v.mArea, v.mDuration, v.mMagnMin, v.mMagnMax);
 }

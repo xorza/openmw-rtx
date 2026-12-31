@@ -1,0 +1,30 @@
+# What the Qt programs need of the components: their paths as Qt's strings, the translations, the icons and the program
+# itself.
+openmw_add_library(
+    openmw-qtutil
+    DEPENDS
+        openmw-files
+        openmw-vfs
+    PRIVATE_DEPENDS
+        openmw-common-text
+        openmw-debug
+        openmw-graphite
+    LINKS
+        Qt::Widgets
+        Qt::Core
+    PRIVATE_LINKS
+        Qt::Svg
+    SOURCES
+        application.cpp
+        filepath.cpp
+        scalableicon.cpp
+        translations.cpp
+        vfspath.cpp
+    HEADERS
+        application.hpp
+        configpath.hpp
+        filepath.hpp
+        scalableicon.hpp
+        translations.hpp
+        vfspath.hpp
+)

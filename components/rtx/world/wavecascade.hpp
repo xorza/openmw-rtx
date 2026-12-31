@@ -7,7 +7,7 @@
 #include <cstdint>
 #include <vector>
 
-#include <osg/Vec2f>
+#include <glm/vec2.hpp>
 
 #include <components/rtx/image/texturedata.hpp>
 #include <components/rtx/scene/sceneorigin.hpp>
@@ -70,7 +70,7 @@ struct WaveCascade {
     /// wavevector `TAU / mExtent * (column - mGrid / 2, row - mGrid / 2)`, of `mTile`. Not
     /// conjugate-symmetric, because the field is `h0(k) e^{iwt} + conj(h0(-k)) e^{-iwt}`, and
     /// storing half of it and mirroring would give a real surface that could not move.
-    std::vector<osg::Vec2f> mAmplitudes;
+    std::vector<glm::vec2> mAmplitudes;
 
     /// Turns a second, one per entry, in the same order: `omega(k) / TAU` off the sea's own
     /// dispersion relation, so a shallow shelf slows its long waves here as it does everywhere.
@@ -113,10 +113,10 @@ float waveSlope(const std::array<WaveCascade, Shaders::WAVE_CASCADES>& cascades)
 
 /// The transform's twiddles: `(cos, sin)` of `TAU k / WAVE_GRID` for each `k` below
 /// `WAVE_TWIDDLES`, each computed in double and rounded once.
-std::array<osg::Vec2f, Shaders::WAVE_TWIDDLES> waveTwiddles();
+std::array<glm::vec2, Shaders::WAVE_TWIDDLES> waveTwiddles();
 
 /// Where on a tile `extent` units wide the scene's `origin` lies, in the sea's own frame, which `heading`
 /// turns (`Shaders::VisibilityConstants::mSeaHeading`): the fraction of the tile along each axis, reduced in
 /// double. What `mWaveAnchor` hands a shader that reads the tile at a place in the scene's space.
-osg::Vec2f waveAnchor(const SceneOrigin& origin, const osg::Vec2f& heading, float extent);
+glm::vec2 waveAnchor(const SceneOrigin& origin, const glm::vec2& heading, float extent);
 } // namespace Rtx

@@ -6,11 +6,11 @@
 #include <span>
 #include <vector>
 
+#include <glm/mat4x4.hpp>
+#include <glm/vec3.hpp>
 #include <osg/Drawable>
 #include <osg/Image>
-#include <osg/Matrixf>
 #include <osg/StateSet>
-#include <osg/Vec3f>
 #include <osg/ref_ptr>
 
 #include <components/rtx/mirror/reading/mirrorpass.hpp>
@@ -73,7 +73,7 @@ public:
     void add(
         const osgParticle::ParticleSystem& particles,
         std::span<const Shading> shading,
-        const osg::Matrixf& place,
+        const glm::mat4& place,
         std::optional<std::size_t> glow,
         bool firstPerson
     );
@@ -113,7 +113,7 @@ private:
         /// else the material's diffuse and its opacity, with the particle's ignored, as the rasterizer's
         /// `getDiffuseColor` reads under `None`.
         VertexColour mVertexColour = VertexColour::None;
-        osg::Vec3f mDiffuseColour{ 1.0f, 1.0f, 1.0f };
+        glm::vec3 mDiffuseColour{ 1.0f, 1.0f, 1.0f };
         float mOpacity = 1.0f;
 
         /// The image the sprites are drawn with and how it is addressed past its edges, or no image for a system
@@ -142,11 +142,11 @@ private:
 
     /// An emitter the walk met, waiting for the walk to finish before its particles are read.
     struct Pending {
-        const osgParticle::ParticleSystem* mParticles;
-        osg::Matrixf mPlace;
+        const osgParticle::ParticleSystem* mParticles = nullptr;
+        glm::mat4 mPlace;
 
         /// Whether its sprites fall from the sky, which is the walk's word and not the system's.
-        bool mFalls;
+        bool mFalls = false;
 
         /// The effect it stood under, or nothing.
         std::optional<std::size_t> mGlow;

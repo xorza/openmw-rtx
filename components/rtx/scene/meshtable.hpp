@@ -5,15 +5,16 @@
 #include <span>
 #include <string>
 
-#include <osg/BoundingBox>
-#include <osg/Vec2f>
-#include <osg/Vec3f>
+#include <glm/vec2.hpp>
+#include <glm/vec3.hpp>
 
-#include <components/misc/result.hpp>
-#include <components/rtx/containers/rowvector.hpp>
-#include <components/rtx/containers/runs.hpp>
-#include <components/rtx/containers/slots.hpp>
-#include <components/rtx/containers/steadymap.hpp>
+#include <components/common/containers/rowvector.hpp>
+#include <components/common/containers/runs.hpp>
+#include <components/common/containers/slots.hpp>
+#include <components/common/containers/steadymap.hpp>
+#include <components/common/language/result.hpp>
+#include <components/common/math/aabb.hpp>
+#include <components/rtx/base/index.hpp>
 #include <components/rtx/shaders/scene.h>
 
 #include "deformertable.hpp"
@@ -139,7 +140,7 @@ private:
 
     /// What a pose that changed does beside its rows: the reach, and the mesh named for the
     /// frame, once.
-    void notePosed(MeshIndex mesh, const osg::BoundingBoxf& bounds);
+    void notePosed(MeshIndex mesh, const Common::Aabb<float>& bounds);
 
     void hold(MeshIndex mesh, HoldTier tier) { holdRow(mesh, tier); }
 

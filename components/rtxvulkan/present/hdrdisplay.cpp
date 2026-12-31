@@ -9,7 +9,7 @@
 
 #include <components/rtx/shaders/colour.h>
 
-namespace Rtx {
+namespace RtxVulkan {
 namespace {
 /// What scRGB's one is, by its definition (IEC 61966-2-2): the unit SDL gives the desktop's white in.
 constexpr float sScRgbWhiteNits = 80.0f;
@@ -37,7 +37,7 @@ std::optional<HdrDisplay> hdrDisplayOf(const HdrReport& report, const NitScale s
     }
 
     // Past what PQ can say there is nothing to encode.
-    const float headroom = std::min(report.mHeadroom, Shaders::PQ_PEAK_NITS / white);
+    const float headroom = std::min(report.mHeadroom, Rtx::Shaders::PQ_PEAK_NITS / white);
     if (!(headroom > 1.0f)) {
         return std::nullopt;
     }
@@ -56,4 +56,4 @@ std::optional<HdrDisplay> readHdrDisplay(SDL_Window* const window) {
         scaleInUse()
     );
 }
-} // namespace Rtx
+} // namespace RtxVulkan

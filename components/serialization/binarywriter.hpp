@@ -7,7 +7,7 @@
 #include <stdexcept>
 #include <type_traits>
 
-#include <components/misc/endianness.hpp>
+#include <components/common/bytes/endianness.hpp>
 
 namespace Serialization {
 struct NotEnoughSpace : std::runtime_error {
@@ -50,7 +50,7 @@ public:
             if (mEnd - mDest < static_cast<std::ptrdiff_t>(size)) {
                 throw NotEnoughSpace();
             }
-            if constexpr (Misc::IS_LITTLE_ENDIAN) {
+            if constexpr (Common::IS_LITTLE_ENDIAN) {
                 // Not `memcpy`, undefined on a null pointer even for no bytes: an array of nothing has none.
                 mDest = std::copy_n(reinterpret_cast<const std::byte*>(data), size, mDest);
             } else {
@@ -67,7 +67,7 @@ private:
 
     template <class T>
     void writeValue(const T& value) noexcept {
-        T coverted = Misc::toLittleEndian(value);
+        T coverted = Common::toLittleEndian(value);
         std::memcpy(mDest, &coverted, sizeof(T));
         mDest += sizeof(T);
     }

@@ -9,8 +9,8 @@
 
 #include <volk.h>
 
+#include <components/common/language/asserts.hpp>
 #include <components/crashcatcher/crash.hpp>
-#include <components/misc/asserts.hpp>
 #include <components/rtx/renderer/framereport.hpp>
 #include <components/rtxvulkan/device/bringup/logicaldevice.hpp>
 #include <components/rtxvulkan/device/bringup/physicaldevice.hpp>
@@ -18,7 +18,7 @@
 #include "faultreport.hpp"
 #include "zonecounters.hpp"
 
-namespace Rtx {
+namespace RtxVulkan {
 GpuTimer::GpuTimer(Graveyard& graveyard, const ZoneCounters* const counters, FaultReport& faults, const bool timing)
     : mDevice(graveyard.getDevice())
     , mFaults(faults) {
@@ -30,7 +30,7 @@ GpuTimer::GpuTimer(Graveyard& graveyard, const ZoneCounters* const counters, Fau
 
     // Before anything can return: `open` files a zone whether or not the queue times it, and a
     // frame's zones are to grow nothing, so the room is the pool's own bound, which `open` asserts.
-    mZones.reserve(sMaxGpuZones);
+    mZones.reserve(Rtx::sMaxGpuZones);
 
     // A period of zero is the driver saying its clock does not advance, which no amount of
     // arithmetic recovers from.
@@ -46,7 +46,7 @@ GpuTimer::GpuTimer(Graveyard& graveyard, const ZoneCounters* const counters, Fau
         .pNext = nullptr,
         .flags = 0,
         .queryType = VK_QUERY_TYPE_TIMESTAMP,
-        .queryCount = sMaxGpuZones * 2,
+        .queryCount = Rtx::sMaxGpuZones * 2,
         .pipelineStatistics = 0,
     };
 
@@ -71,12 +71,12 @@ GpuTimer::GpuTimer(Graveyard& graveyard, const ZoneCounters* const counters, Fau
         .pNext = &read,
         .flags = 0,
         .queryType = VK_QUERY_TYPE_PERFORMANCE_QUERY_KHR,
-        .queryCount = sMaxGpuZones,
+        .queryCount = Rtx::sMaxGpuZones,
         .pipelineStatistics = 0,
     };
     mCounterQueries = QueryPool::make(graveyard, vkCreateQueryPool, counted, "vkCreateQueryPool");
     mDevice.setName(mCounterQueries.get(), "frame zone counters");
-    mCounterResults.resize(static_cast<std::size_t>(sMaxGpuZones) * indices.size());
+    mCounterResults.resize(static_cast<std::size_t>(Rtx::sMaxGpuZones) * indices.size());
     mCounterValues.resize(mCounterResults.size());
 }
 
@@ -90,15 +90,15 @@ void GpuTimer::beginFrame(const std::uint64_t frame) {
     // for before this one began, so no query here is still the device's, and a command buffer that begins a
     // performance query may not also reset it.
     if (mTimes) {
-        vkResetQueryPool(mDevice.getHandle(), mHandle.get(), 0, 2 * sMaxGpuZones);
+        vkResetQueryPool(mDevice.getHandle(), mHandle.get(), 0, 2 * Rtx::sMaxGpuZones);
     }
     if (mCounters != nullptr) {
-        vkResetQueryPool(mDevice.getHandle(), mCounterQueries.get(), 0, sMaxGpuZones);
+        vkResetQueryPool(mDevice.getHandle(), mCounterQueries.get(), 0, Rtx::sMaxGpuZones);
     }
 }
 
-void GpuTimer::open(VkCommandBuffer commands, const FrameZone zone) {
-    const std::string_view name = sFrameZoneNames.name(zone);
+void GpuTimer::open(VkCommandBuffer commands, const Rtx::FrameZone zone) {
+    const std::string_view name = Rtx::sFrameZoneNames.name(zone);
     assert(name.data()[name.size()] == '\0' && "a zone's name is a literal, so the label reads it whole");
     // A zone's name is a literal, as the assert above holds.
     // NOLINTNEXTLINE(bugprone-suspicious-stringview-data-usage)
@@ -111,8 +111,8 @@ void GpuTimer::open(VkCommandBuffer commands, const FrameZone zone) {
     // that names the zone, which `assert` cannot; where asserts are off the zone is left out rather than
     // written past the pool, and the label above still names it for a capture.
     std::uint8_t& opens = mOpens[static_cast<std::size_t>(zone)];
-    if (opens >= frameOpensMax(zone)) {
-        if constexpr (Misc::sAssertsOn) {
+    if (opens >= Rtx::frameOpensMax(zone)) {
+        if constexpr (Common::sAssertsOn) {
             Crash::fatal(
                 std::format("the GPU timer's {} zone was opened more often in a frame than the zone states", name)
             );
@@ -120,7 +120,7 @@ void GpuTimer::open(VkCommandBuffer commands, const FrameZone zone) {
         return;
     }
     ++opens;
-    assert(mZones.size() < sMaxGpuZones && "the zones' counts come to more than the pool they are summed into");
+    assert(mZones.size() < Rtx::sMaxGpuZones && "the zones' counts come to more than the pool they are summed into");
 
     const auto first = static_cast<std::uint32_t>(mZones.size()) * 2;
     mZones.push_back(Zone{ .mZone = zone, .mFirstQuery = first });
@@ -154,7 +154,7 @@ void GpuTimer::close(VkCommandBuffer commands) {
     ++mOpen;
 }
 
-void GpuTimer::resolve(GpuZones& into) {
+void GpuTimer::resolve(Rtx::GpuZones& into) {
     assert(mOpen == mZones.size() && "a zone was left open when the frame was resolved");
 
     into.clear();
@@ -163,7 +163,7 @@ void GpuTimer::resolve(GpuZones& into) {
     }
 
     // A tick and its availability for each query.
-    std::array<std::uint64_t, static_cast<std::size_t>(sMaxGpuZones * 2) * 2> results{};
+    std::array<std::uint64_t, static_cast<std::size_t>(Rtx::sMaxGpuZones * 2) * 2> results{};
     const auto count = static_cast<std::uint32_t>(mZones.size()) * 2;
 
     // **No wait for availability.** Every submit these were written into has been waited for, so every
@@ -203,7 +203,7 @@ void GpuTimer::resolve(GpuZones& into) {
             Crash::fatal(
                 std::format(
                     "the GPU timer's {} zone was resolved before a submit wrote its timestamps",
-                    sFrameZoneNames.name(zone.mZone)
+                    Rtx::sFrameZoneNames.name(zone.mZone)
                 )
             );
         }
@@ -216,7 +216,7 @@ void GpuTimer::resolve(GpuZones& into) {
         // two landed.
         const std::uint64_t elapsed = (ended - began) & mMask;
 
-        into.add(GpuSpan{ .mZone = zone.mZone, .mMs = mDevice.getPhysicalDevice().timestampMs(elapsed) });
+        into.add(Rtx::GpuSpan{ .mZone = zone.mZone, .mMs = mDevice.getPhysicalDevice().timestampMs(elapsed) });
     }
 
     if (counters > 0) {
@@ -225,4 +225,4 @@ void GpuTimer::resolve(GpuZones& into) {
         );
     }
 }
-} // namespace Rtx
+} // namespace RtxVulkan

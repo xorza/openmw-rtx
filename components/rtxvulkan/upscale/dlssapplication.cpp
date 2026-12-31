@@ -13,7 +13,7 @@
 #include <components/platform/gpu.hpp>
 #include <components/version/version.hpp>
 
-namespace Rtx::Dlss {
+namespace RtxVulkan::Dlss {
 namespace {
 /// **NGX's lines that say which feature library serves and how, found by NGX's own tags and words**: where it
 /// found each snippet and which one it loads at which version (`NGXSecureLoadFeature`), the loaded snippet's
@@ -178,4 +178,4 @@ std::vector<std::string> Application::requiredDeviceExtensions(
     Log(Debug::Info) << "NVIDIA DLSS: trying" << (named.empty() ? "" : ", NGX asks for " + named);
     return names;
 }
-} // namespace Rtx::Dlss
+} // namespace RtxVulkan::Dlss

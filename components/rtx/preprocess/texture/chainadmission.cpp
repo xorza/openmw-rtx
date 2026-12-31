@@ -8,9 +8,9 @@
 
 #include <osg/Image>
 
+#include <components/common/bytes/mebibytes.hpp>
 #include <components/debug/debuglog.hpp>
 #include <components/resource/memoryarbiter.hpp>
-#include <components/rtx/common/mebibytes.hpp>
 #include <components/sceneutil/embeddedimage.hpp>
 
 namespace Rtx {
@@ -68,7 +68,7 @@ std::optional<ChainAdmission::Ticket> ChainAdmission::admit(const ChainScratch& 
                         << std::format(
                                "{:.1f} MiB, and the system has {:.1f} MiB left, {:.1f} MiB of it held by "
                                "the chains being made",
-                               mebibytes(bytes), mebibytes(*available), mebibytes(held)
+                               Common::mebibytes(bytes), Common::mebibytes(*available), Common::mebibytes(held)
                            );
     return std::nullopt;
 }

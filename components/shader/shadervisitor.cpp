@@ -17,10 +17,10 @@
 #include <osgParticle/ParticleSystem>
 
 #include <components/debug/debuglog.hpp>
-#include <components/misc/osguservalues.hpp>
 #include <components/sceneutil/billboardgeometry.hpp>
 #include <components/sceneutil/glextensions.hpp>
 #include <components/sceneutil/material.hpp>
+#include <components/sceneutil/osguservalues.hpp>
 #include <components/sceneutil/texturetype.hpp>
 #include <components/sceneutil/util.hpp>
 #include <components/stereo/stereomanager.hpp>
@@ -221,7 +221,7 @@ void ShaderVisitor::applyStateSet(const osg::ref_ptr<osg::StateSet>& stateset, o
     const osg::StateSet::TextureAttributeList& texAttributes = stateset->getTextureAttributeList();
 
     bool softEffect = false;
-    if (node.getUserValue(Misc::OsgUserValues::sXSoftEffect, softEffect) && softEffect) {
+    if (node.getUserValue(SceneUtil::OsgUserValues::sXSoftEffect, softEffect) && softEffect) {
         mRequirements.back().mSoftParticles = true;
     }
 

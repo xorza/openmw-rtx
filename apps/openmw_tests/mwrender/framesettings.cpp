@@ -7,11 +7,11 @@
 #include <apps/openmw/mwrender/rtx/run/rtxsettings.hpp>
 #include <components/rtx/frame/renderprofile.hpp>
 #include <components/rtx/mirror/cells/read/cellgrid.hpp>
-#include <components/rtx/options/upscale.hpp>
 #include <components/rtx/renderer/nullrenderer.hpp>
 #include <components/rtx/renderer/rendereroptions.hpp>
 #include <components/rtx/renderer/verticalsync.hpp>
 #include <components/settings/categories.hpp>
+#include <components/upscaling/upscaling.hpp>
 
 namespace MWRender {
 namespace {
@@ -22,7 +22,7 @@ public:
     CountingBackend()
         : NullRenderer(Rtx::RendererOptions{}) {}
 
-    void setUpscale(const Rtx::Upscale upscale) override {
+    void setUpscale(const Upscaling::Upscale upscale) override {
         ++mUpscaled;
         NullRenderer::setUpscale(upscale);
     }
@@ -42,7 +42,7 @@ public:
 /// Every value away from what a fresh backend stands at, so one taken unasked shows.
 RtxSettings moved() {
     RtxSettings settings;
-    settings.mUpscale = Rtx::Upscale::Performance;
+    settings.mUpscale = Upscaling::Upscale::Performance;
     settings.mIndirectLighting = false;
     settings.mBounceRays = 3;
     settings.mAnisotropy = 8;
@@ -56,7 +56,7 @@ RtxSettings moved() {
 Rtx::RenderProfile appliedOf(const Settings::CategorySettingVector& changed) {
     CountingBackend backend;
     FrameSettings settings(backend.getProfile().mUpscale);
-    std::ignore = settings.take(changed, moved(), Rtx::UpscalerChoice::Fsr);
+    std::ignore = settings.take(changed, moved(), Upscaling::UpscalerChoice::Fsr);
     settings.apply(backend, std::nullopt);
     return backend.getProfile();
 }
@@ -66,7 +66,7 @@ Rtx::RenderProfile appliedOf(const Settings::CategorySettingVector& changed) {
 TEST(RtxFrameSettingsTest, eachSettingNamedMovesItsOwnValueAlone) {
     const Rtx::RenderProfile fresh = Rtx::NullRenderer(Rtx::RendererOptions{}).getProfile();
     const auto held
-        = [&](const Rtx::RenderProfile& profile, const Rtx::Upscale upscale, const bool indirect,
+        = [&](const Rtx::RenderProfile& profile, const Upscaling::Upscale upscale, const bool indirect,
               const std::uint32_t rays, const std::uint32_t anisotropy, const float gamma, const bool hdr = false) {
               EXPECT_EQ(profile.mUpscale, upscale);
               EXPECT_EQ(profile.mReconstruction.mSampling.mIndirect, indirect);
@@ -75,10 +75,10 @@ TEST(RtxFrameSettingsTest, eachSettingNamedMovesItsOwnValueAlone) {
               EXPECT_EQ(profile.mGamma, gamma);
               EXPECT_EQ(profile.mHdr, hdr);
           };
-    const Rtx::Upscale upscale = fresh.mUpscale;
+    const Upscaling::Upscale upscale = fresh.mUpscale;
     const bool indirect = fresh.mReconstruction.mSampling.mIndirect;
     const std::uint32_t rays = fresh.mReconstruction.mSampling.mBounceRays;
-    ASSERT_NE(upscale, Rtx::Upscale::Performance);
+    ASSERT_NE(upscale, Upscaling::Upscale::Performance);
     ASSERT_TRUE(indirect);
     ASSERT_NE(rays, 3u);
     ASSERT_NE(fresh.mAnisotropy, 8u);
@@ -87,7 +87,7 @@ TEST(RtxFrameSettingsTest, eachSettingNamedMovesItsOwnValueAlone) {
 
     const std::uint32_t anisotropy = fresh.mAnisotropy;
     const float gamma = fresh.mGamma;
-    held(appliedOf({ { "RTX", "upscale" } }), Rtx::Upscale::Performance, indirect, rays, anisotropy, gamma);
+    held(appliedOf({ { "RTX", "upscale" } }), Upscaling::Upscale::Performance, indirect, rays, anisotropy, gamma);
     held(appliedOf({ { "RTX", "indirect lighting" } }), upscale, false, rays, anisotropy, gamma);
     held(appliedOf({ { "RTX", "bounce rays" } }), upscale, indirect, 3, anisotropy, gamma);
     held(appliedOf({ { "General", "anisotropy" } }), upscale, indirect, rays, 8, gamma);
@@ -101,11 +101,11 @@ TEST(RtxFrameSettingsTest, eachSettingNamedMovesItsOwnValueAlone) {
 /// **The reach is the mirror's, handed back where either of its two settings moved** and nothing where neither
 /// did.
 TEST(RtxFrameSettingsTest, theReachIsHandedBackWhereEitherOfItsSettingsMoved) {
-    FrameSettings settings(Rtx::Upscale::Off);
+    FrameSettings settings(Upscaling::Upscale::Off);
     const std::optional<Rtx::LandReach> reach = moved().mMirror.mReach;
-    EXPECT_EQ(settings.take({ { "RTX", "distant land cells" } }, moved(), Rtx::UpscalerChoice::Fsr), reach);
-    EXPECT_EQ(settings.take({ { "Camera", "viewing distance" } }, moved(), Rtx::UpscalerChoice::Fsr), reach);
-    EXPECT_EQ(settings.take({ { "Video", "gamma" } }, moved(), Rtx::UpscalerChoice::Fsr), std::nullopt);
+    EXPECT_EQ(settings.take({ { "RTX", "distant land cells" } }, moved(), Upscaling::UpscalerChoice::Fsr), reach);
+    EXPECT_EQ(settings.take({ { "Camera", "viewing distance" } }, moved(), Upscaling::UpscalerChoice::Fsr), reach);
+    EXPECT_EQ(settings.take({ { "Video", "gamma" } }, moved(), Upscaling::UpscalerChoice::Fsr), std::nullopt);
 }
 
 /// **A mode moves under the upscaler the renderer was made with and waits under none**, and a stop's own is set
@@ -113,18 +113,18 @@ TEST(RtxFrameSettingsTest, theReachIsHandedBackWhereEitherOfItsSettingsMoved) {
 /// nothing.
 TEST(RtxFrameSettingsTest, aModeWaitsUnderNoUpscalerAndAStopsOwnIsSetAside) {
     CountingBackend backend;
-    FrameSettings settings(Rtx::Upscale::Off);
-    ASSERT_EQ(backend.getProfile().mUpscale, Rtx::Upscale::Off);
+    FrameSettings settings(Upscaling::Upscale::Off);
+    ASSERT_EQ(backend.getProfile().mUpscale, Upscaling::Upscale::Off);
 
-    std::ignore = settings.take({ { "RTX", "upscale" } }, moved(), Rtx::UpscalerChoice::Off);
+    std::ignore = settings.take({ { "RTX", "upscale" } }, moved(), Upscaling::UpscalerChoice::Off);
     settings.apply(backend, std::nullopt);
     EXPECT_EQ(backend.mUpscaled, 0u);
 
-    std::ignore = settings.take({ { "RTX", "upscale" } }, moved(), Rtx::UpscalerChoice::Fsr);
-    settings.apply(backend, Rtx::Upscale::Quality);
-    EXPECT_EQ(backend.getProfile().mUpscale, Rtx::Upscale::Quality);
+    std::ignore = settings.take({ { "RTX", "upscale" } }, moved(), Upscaling::UpscalerChoice::Fsr);
+    settings.apply(backend, Upscaling::Upscale::Quality);
+    EXPECT_EQ(backend.getProfile().mUpscale, Upscaling::Upscale::Quality);
     settings.apply(backend, std::nullopt);
-    EXPECT_EQ(backend.getProfile().mUpscale, Rtx::Upscale::Performance);
+    EXPECT_EQ(backend.getProfile().mUpscale, Upscaling::Upscale::Performance);
     settings.apply(backend, std::nullopt);
     EXPECT_EQ(backend.mUpscaled, 2u) << "a mode that stands was set again";
 }
@@ -132,9 +132,9 @@ TEST(RtxFrameSettingsTest, aModeWaitsUnderNoUpscalerAndAStopsOwnIsSetAside) {
 /// **What the menu moved is set once**, at the next frame, and not again at the one after; the sync with it.
 TEST(RtxFrameSettingsTest, whatTheMenuMovedIsSetOnce) {
     CountingBackend backend;
-    FrameSettings settings(Rtx::Upscale::Off);
+    FrameSettings settings(Upscaling::Upscale::Off);
     settings.setVerticalSync(Rtx::VerticalSync::Adaptive);
-    std::ignore = settings.take({ { "General", "anisotropy" } }, moved(), Rtx::UpscalerChoice::Fsr);
+    std::ignore = settings.take({ { "General", "anisotropy" } }, moved(), Upscaling::UpscalerChoice::Fsr);
     EXPECT_EQ(backend.mAnisotropySet, 0u);
     EXPECT_EQ(backend.mSync, std::nullopt);
 

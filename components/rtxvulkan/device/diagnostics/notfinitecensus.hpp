@@ -7,16 +7,19 @@
 
 #include <vulkan/vulkan_core.h>
 
-#include <components/rtx/common/shaderset.hpp>
+#include <components/rtx/base/shaderset.hpp>
 #include <components/rtxvulkan/device/memory/buffer.hpp>
 #include <components/rtxvulkan/shaders/shared/counts.h>
 
-namespace Rtx::Testing {
+namespace Rtx {
+class NotFinite;
+} // namespace Rtx
+
+namespace RtxVulkan::Testing {
 class CensusProbe;
 }
 
-namespace Rtx {
-class NotFinite;
+namespace RtxVulkan {
 
 /// **The device's census of stores that were not finite** — `Shaders::Census`, which every
 /// census module counts into (`census.glsl`) — and the word each module counts into. One census
@@ -35,10 +38,10 @@ public:
     static constexpr VkDeviceSize sBytes = sizeof(Shaders::Census);
 
     /// @param shaders every module a pipeline on the device is made from.
-    NotFiniteCensus(DeviceMakers makers, const ShaderSet& shaders);
+    NotFiniteCensus(DeviceMakers makers, const Rtx::ShaderSet& shaders);
 
     /// The word of a stage built from `module`, one of the device's shaders, which it is
-    /// specialized with (`SPEC_CENSUS_KERNEL`). Throws `InputError` for a module the set does
+    /// specialized with (`SPEC_CENSUS_KERNEL`). Throws `Crash::InputError` for a module the set does
     /// not hold.
     std::uint32_t kernelOf(std::string_view module) const;
 
@@ -53,7 +56,7 @@ public:
     /// Adds what `copied`, a copy `record` made and the host may read, says each module wrote and where it
     /// first wrote it, by the module's name without its `.spv`, which the census keeps for as long as it
     /// lives.
-    void readInto(const Buffer& copied, NotFinite& into) const;
+    void readInto(const Buffer& copied, Rtx::NotFinite& into) const;
 
 private:
     /// What a test writes into the census, defined in the test tree, so none of it ships.
@@ -65,4 +68,4 @@ private:
     std::array<std::string, Shaders::CENSUS_KERNELS> mNames;
     std::uint32_t mNamed = 0;
 };
-} // namespace Rtx
+} // namespace RtxVulkan

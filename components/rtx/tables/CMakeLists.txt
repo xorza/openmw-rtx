@@ -3,11 +3,12 @@
 # not be found where the makers run.
 openmw_add_library(
     openmw-rtx-tablemakers
-    DEPENDS
+    PRIVATE_DEPENDS
+        openmw-rtx-base
         openmw-rtx-shaders
-        openmw-rtx-common
-    LINKS
-        openmw-platform-io
+        openmw-platform
+    PRIVATE_LINKS
+        glm::glm
     SOURCES
         bluenoisemaker.cpp
         fognoisemaker.cpp

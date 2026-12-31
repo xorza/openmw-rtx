@@ -9,10 +9,10 @@
 #include <vector>
 
 #include <components/contentstore/key.hpp>
-#include <components/misc/job.hpp>
-#include <components/misc/jobprogress.hpp>
 #include <components/nav/store/placeindex.hpp>
 #include <components/nav/store/tilestore.hpp>
+#include <components/threads/job.hpp>
+#include <components/threads/jobprogress.hpp>
 
 #include "navmeshplaceloader.hpp"
 #include "navmeshplaces.hpp"
@@ -63,7 +63,7 @@ public:
     NavMeshPreparation& operator=(const NavMeshPreparation&) = delete;
 
     /// How many of the places are done, once all of them are and stand on the disk, or `patience` passed.
-    Misc::JobProgress await(std::chrono::milliseconds patience);
+    Threads::JobProgress await(std::chrono::milliseconds patience);
 
     /// Once `await` says it is done: says in the store that `content` is prepared, and answers where its tiles are. **A
     /// place that could not be built is named with none**: play builds its tiles as it comes there, and keeps them.
@@ -88,7 +88,7 @@ private:
     NavMeshPlaceLoader mLoader;
 
     /// Not started where there is no place. Joined before what it works on goes.
-    Misc::Job mJob;
+    Threads::Job mJob;
 
     std::optional<Nav::StoredPlace> bake(const NavMeshPlace& place, const std::stop_token& stop);
 

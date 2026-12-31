@@ -14,7 +14,7 @@
 
 #include <apps/openmw/mwworld/cellstore.hpp>
 #include <components/fallback/fallback.hpp>
-#include <components/misc/constants.hpp>
+#include <components/measures/constants.hpp>
 #include <components/nifosg/controller.hpp>
 #include <components/resource/imagemanager.hpp>
 #include <components/resource/resourcesystem.hpp>

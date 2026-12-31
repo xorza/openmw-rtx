@@ -3,7 +3,7 @@
 #include <apps/openmw/mwlua/stats.hpp>
 #include <components/esm3/loadcrea.hpp>
 #include <components/lua/luastate.hpp>
-#include <components/misc/resourcehelpers.hpp>
+#include <components/resource/resourcehelpers.hpp>
 
 #include "actor.hpp"
 #include "modelproperty.hpp"
@@ -37,7 +37,7 @@ ESM::Creature tableToCreature(const sol::table& rec) {
         crea.mName = rec["name"];
     }
     if (rec["model"] != sol::nil) {
-        crea.mModel = Misc::ResourceHelpers::meshPathForESM3(rec["model"].get<std::string_view>());
+        crea.mModel = Resource::meshPathForESM3(rec["model"].get<std::string_view>());
     }
     if (rec["mwscript"] != sol::nil) {
         crea.mScript = ESM::RefId::deserializeText(rec["mwscript"].get<std::string_view>());

@@ -6,7 +6,7 @@
 
 #include "devicescene.hpp"
 
-namespace Rtx {
+namespace RtxVulkan {
 SceneSlots::SceneSlots() = default;
 
 SceneSlots::~SceneSlots() {
@@ -16,11 +16,11 @@ SceneSlots::~SceneSlots() {
     );
 }
 
-SceneSlot SceneSlots::add() {
-    return SceneSlot::view(mViews.take(nullptr).at());
+Rtx::SceneSlot SceneSlots::add() {
+    return Rtx::SceneSlot::view(mViews.take(nullptr).at());
 }
 
-void SceneSlots::drop(const SceneSlot slot) {
+void SceneSlots::drop(const Rtx::SceneSlot slot) {
     assert(!slot.isWorld() && "the world's slot given back");
     assert(slot.getViewIndex() < mViews.size() && "a scene slot nothing handed out");
     assert(mViews.isLive(ViewRow(slot.getViewIndex())) && "a scene given back twice");
@@ -29,18 +29,18 @@ void SceneSlots::drop(const SceneSlot slot) {
     mViews.free(ViewRow(slot.getViewIndex()));
 }
 
-void SceneSlots::clear(const SceneSlot slot) {
+void SceneSlots::clear(const Rtx::SceneSlot slot) {
     slotAt(slot).reset();
 }
 
-DeviceScene& SceneSlots::hold(const SceneSlot slot, std::unique_ptr<DeviceScene> scene) {
+DeviceScene& SceneSlots::hold(const Rtx::SceneSlot slot, std::unique_ptr<DeviceScene> scene) {
     std::unique_ptr<DeviceScene>& held = slotAt(slot);
     assert(held == nullptr && "a scene put over another");
     held = std::move(scene);
     return *held;
 }
 
-const std::unique_ptr<DeviceScene>& SceneSlots::slotAt(const SceneSlot slot) const {
+const std::unique_ptr<DeviceScene>& SceneSlots::slotAt(const Rtx::SceneSlot slot) const {
     if (slot.isWorld()) {
         return mWorld;
     }
@@ -49,27 +49,27 @@ const std::unique_ptr<DeviceScene>& SceneSlots::slotAt(const SceneSlot slot) con
     return mViews.at(ViewRow(slot.getViewIndex()));
 }
 
-std::unique_ptr<DeviceScene>& SceneSlots::slotAt(const SceneSlot slot) {
+std::unique_ptr<DeviceScene>& SceneSlots::slotAt(const Rtx::SceneSlot slot) {
     // The const lookup's answer, on an object the caller holds mutable: one lookup for both overloads.
     return const_cast<std::unique_ptr<DeviceScene>&>(std::as_const(*this).slotAt(slot));
 }
 
-const DeviceScene* SceneSlots::find(const SceneSlot slot) const {
+const DeviceScene* SceneSlots::find(const Rtx::SceneSlot slot) const {
     return slotAt(slot).get();
 }
 
-DeviceScene* SceneSlots::find(const SceneSlot slot) {
+DeviceScene* SceneSlots::find(const Rtx::SceneSlot slot) {
     return slotAt(slot).get();
 }
 
-const DeviceScene& SceneSlots::at(const SceneSlot slot) const {
+const DeviceScene& SceneSlots::at(const Rtx::SceneSlot slot) const {
     const DeviceScene* held = find(slot);
     assert(held != nullptr && "a scene slot nothing holds");
     return *held;
 }
 
-DeviceScene& SceneSlots::at(const SceneSlot slot) {
+DeviceScene& SceneSlots::at(const Rtx::SceneSlot slot) {
     // The const lookup's answer, on an object the caller holds mutable: one lookup for both overloads.
     return const_cast<DeviceScene&>(std::as_const(*this).at(slot));
 }
-} // namespace Rtx
+} // namespace RtxVulkan

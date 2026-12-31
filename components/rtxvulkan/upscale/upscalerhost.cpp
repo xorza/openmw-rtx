@@ -8,11 +8,11 @@
 #include <components/rtx/renderer/rendereroptions.hpp>
 #include <components/rtxvulkan/device/bringup/driverprofile.hpp>
 
-namespace Rtx {
-UpscalerHost::UpscalerHost(const UpscalerChoice choice, const HostFolders& folders)
+namespace RtxVulkan {
+UpscalerHost::UpscalerHost(const Upscaling::UpscalerChoice choice, const Rtx::HostFolders& folders)
     : mChoice(choice)
     , mFolders(DlssLibrary::foldersIn(folders.mUserLocalData, folders.mGame)) {
-    if (choice == UpscalerChoice::Dlss) {
+    if (choice == Upscaling::UpscalerChoice::Dlss) {
         mDlss.emplace(mFolders);
     }
 }
@@ -37,4 +37,4 @@ const Dlss::Application& UpscalerHost::getDlss() const {
     assert(mDlss.has_value() && "NGX's application asked of a run that never chose DLSS");
     return *mDlss;
 }
-} // namespace Rtx
+} // namespace RtxVulkan

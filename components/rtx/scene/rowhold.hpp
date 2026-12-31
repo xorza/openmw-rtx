@@ -5,8 +5,9 @@
 #include <exception>
 #include <utility>
 
-#include <components/rtx/common/holdtier.hpp>
-#include <components/rtx/common/index.hpp>
+#include <components/common/containers/rowindex.hpp>
+#include <components/rtx/base/holdtier.hpp>
+#include <components/rtx/base/index.hpp>
 
 namespace Rtx {
 class SceneDesc;

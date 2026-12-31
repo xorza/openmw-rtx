@@ -14,9 +14,9 @@
 
 #include <apps/rtxtool/instruments/numberof.hpp>
 #include <components/files/conversion.hpp>
-#include <components/misc/worldposition.hpp>
+#include <components/measures/worldposition.hpp>
 #include <components/platform/wholefile.hpp>
-#include <components/rtx/world/weather.hpp>
+#include <components/sky/weather.hpp>
 
 namespace RtxTool {
 namespace {
@@ -40,7 +40,7 @@ bool splitExactly(std::string_view text, std::span<std::string_view> into) {
 }
 } // namespace
 
-std::optional<Misc::WorldPosition> parsePosition(std::string_view text) {
+std::optional<Measures::WorldPosition> parsePosition(std::string_view text) {
     std::array<std::string_view, 3> pieces;
     if (!splitExactly(text, pieces)) {
         return std::nullopt;
@@ -58,7 +58,7 @@ std::optional<Misc::WorldPosition> parsePosition(std::string_view text) {
         along[axis] = *value;
     }
 
-    return Misc::WorldPosition(along[0], along[1], along[2]);
+    return Measures::WorldPosition(along[0], along[1], along[2]);
 }
 
 std::optional<Rtx::AirClock> parseAir(std::string_view text) {
@@ -237,8 +237,8 @@ Result<void, std::string_view> checkDay(const std::int32_t day) {
     return {};
 }
 
-Result<Rtx::Weather, std::string_view> readWeather(const std::string_view weather) {
-    const std::optional<Rtx::Weather> named = Rtx::weatherNamed(weather);
+Result<Sky::Weather, std::string_view> readWeather(const std::string_view weather) {
+    const std::optional<Sky::Weather> named = Sky::weatherNamed(weather);
     if (!named.has_value()) {
         return Err{ "is none of the weathers the content files name" };
     }
@@ -248,11 +248,11 @@ Result<Rtx::Weather, std::string_view> readWeather(const std::string_view weathe
 
 std::string listWeathers() {
     std::string list;
-    for (std::size_t weather = 0; weather < Rtx::sWeatherCount; ++weather) {
+    for (std::size_t weather = 0; weather < Sky::sWeatherCount; ++weather) {
         if (!list.empty()) {
             list += ", ";
         }
-        list += Rtx::nameOf(static_cast<Rtx::Weather>(weather));
+        list += Sky::nameOf(static_cast<Sky::Weather>(weather));
     }
 
     return list;
@@ -267,8 +267,8 @@ float BlockFile::hour(const BlockField& field) const {
     return value;
 }
 
-Rtx::Weather BlockFile::weather(const BlockField& field) const {
-    const Result<Rtx::Weather, std::string_view> named = readWeather(field.mValue);
+Sky::Weather BlockFile::weather(const BlockField& field) const {
+    const Result<Sky::Weather, std::string_view> named = readWeather(field.mValue);
     if (!named.isOk()) {
         refuseValue(field, named.error());
     }
@@ -276,8 +276,8 @@ Rtx::Weather BlockFile::weather(const BlockField& field) const {
     return named.value();
 }
 
-Misc::WorldPosition BlockFile::point(const BlockField& field) const {
-    const std::optional<Misc::WorldPosition> value = parsePosition(field.mValue);
+Measures::WorldPosition BlockFile::point(const BlockField& field) const {
+    const std::optional<Measures::WorldPosition> value = parsePosition(field.mValue);
     if (!value.has_value()) {
         refuseValue(field, "is not three numbers separated by commas");
     }

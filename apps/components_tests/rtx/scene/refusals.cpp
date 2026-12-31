@@ -6,7 +6,7 @@
 
 #include <gtest/gtest.h>
 
-#include <components/misc/result.hpp>
+#include <components/common/language/result.hpp>
 #include <components/rtx/scene/refusal.hpp>
 #include <components/rtx/scene/refusals.hpp>
 #include <components/testing/allocations.hpp>

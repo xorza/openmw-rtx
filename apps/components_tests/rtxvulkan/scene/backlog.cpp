@@ -4,7 +4,7 @@
 
 #include <components/rtxvulkan/scene/bottomlevelstore.hpp>
 
-namespace Rtx {
+namespace RtxVulkan {
 namespace {
 /// **A backlog holds what is outstanding and no more**: asked one question a pass and
 /// answering the one before, it holds two at the most after each settle, where it held every
@@ -26,4 +26,4 @@ TEST(RtxBacklogTest, aBacklogHoldsWhatIsOutstandingAndNoMore) {
     EXPECT_EQ(backlog.getHeld(), 0u);
 }
 } // namespace
-} // namespace Rtx
+} // namespace RtxVulkan

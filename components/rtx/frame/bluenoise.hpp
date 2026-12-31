@@ -3,7 +3,7 @@
 #include <array>
 #include <cstdint>
 
-#include <components/rtx/common/tableshapes.hpp>
+#include <components/rtx/base/tableshapes.hpp>
 
 namespace Rtx {
 /// Independent blue-noise masks keep the error at frequencies the filter can remove.

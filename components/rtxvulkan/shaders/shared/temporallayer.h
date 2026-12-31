@@ -1,11 +1,11 @@
 #ifndef OPENMW_COMPONENTS_RTXVULKAN_SHADERS_SHARED_TEMPORALLAYER_H
 #define OPENMW_COMPONENTS_RTXVULKAN_SHADERS_SHARED_TEMPORALLAYER_H
 
-#include <components/rtx/shaders/hosttypes.h>
 #include <components/rtx/shaders/portable.h>
 #include <components/rtx/shaders/storageformat.h>
 
 #include "accumulate.h"
+#include "hosttypes.h"
 
 // What a layer's temporal filter needs: the glossy filter's over `CHANNEL_SPECULAR` (`specular.comp`) and the
 // pane filter's over `CHANNEL_PANE` (`pane.comp`), each a temporal accumulator its module says the shape of.
@@ -22,7 +22,7 @@
 #define TEMPORAL_LAYER_MEAN STORAGE_RGBA16F
 
 #ifdef RTX_HOST
-namespace Rtx::Shaders {
+namespace RtxVulkan::Shaders {
 #endif
 
 /// Where a layer's filter binds what it reads and writes in set 0, and how many there are: what was

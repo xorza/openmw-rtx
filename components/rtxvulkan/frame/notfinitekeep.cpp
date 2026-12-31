@@ -15,11 +15,11 @@
 #include <components/rtxvulkan/pipeline/dispatch.hpp>
 #include <components/rtxvulkan/shaders/shared/counts.h>
 
-namespace Rtx {
+namespace RtxVulkan {
 namespace {
-static_assert(Shaders::KEEP_DENOISER_IMAGES == sDenoiserImageCount, "a denoiser image the keep has no room for");
+static_assert(Shaders::KEEP_DENOISER_IMAGES == Rtx::sDenoiserImageCount, "a denoiser image the keep has no room for");
 static_assert(Shaders::KEEP_IMAGES == DigestImages::sCount, "the keep and the digest read other images");
-static_assert(Shaders::KEEP_RADIUS == NotFiniteImage::sRadius, "a window the host reads another size of");
+static_assert(Shaders::KEEP_RADIUS == Rtx::NotFiniteImage::sRadius, "a window the host reads another size of");
 static_assert(Shaders::DIGEST_SLOTS <= DescriptorWrites::sMostImages, "a run of more images than a push carries");
 
 constexpr std::array<VkDescriptorSetLayoutBinding, 1> sGateBindings{
@@ -47,7 +47,7 @@ constexpr BufferUse sIndirectDispatch{ .mStage
 /// `NotFiniteFrame::mImages`': the channels but the direct one, the denoiser's in the order its stages
 /// run, and the direct channel's slot, the composed frame, last.
 constexpr std::uint32_t keptAt(const std::size_t image) {
-    static_assert(indexOf(Channel::Direct) == 0, "the composed frame's slot is the first channel's");
+    static_assert(Rtx::indexOf(Rtx::Channel::Direct) == 0, "the composed frame's slot is the first channel's");
     return image == 0 ? Shaders::KEEP_IMAGES - 1 : static_cast<std::uint32_t>(image - 1);
 }
 
@@ -65,9 +65,9 @@ std::string_view nameAt(const std::uint32_t kept) {
     if (image == 0) {
         return "composed";
     }
-    return image < Shaders::DIGEST_IMAGES
-        ? channelName(static_cast<Channel>(image))
-        : sDenoiserImageNames.name(static_cast<DenoiserImage>(image - Shaders::DIGEST_IMAGES));
+    return image < Rtx::Shaders::DIGEST_IMAGES
+        ? Rtx::channelName(static_cast<Rtx::Channel>(image))
+        : Rtx::sDenoiserImageNames.name(static_cast<Rtx::DenoiserImage>(image - Rtx::Shaders::DIGEST_IMAGES));
 }
 
 constexpr std::uint32_t sFindOffset = offsetof(Shaders::NotFiniteKept, mFind);
@@ -162,7 +162,7 @@ void NotFiniteKeep::record(
     mKept.orderForHostRead(commands);
 }
 
-std::optional<NotFiniteFrame> NotFiniteKeep::take() {
+std::optional<Rtx::NotFiniteFrame> NotFiniteKeep::take() {
     auto& kept = *static_cast<Shaders::NotFiniteKept*>(mKept.map());
     if (kept.mKept == 0) {
         return std::nullopt;
@@ -171,10 +171,10 @@ std::optional<NotFiniteFrame> NotFiniteKeep::take() {
     const auto placeOf = [](const std::uint32_t key) {
         return key == 0
             ? std::nullopt
-            : std::optional(NotFiniteAt{ .mX = Shaders::censusFirstX(key), .mY = Shaders::censusFirstY(key) });
+            : std::optional(Rtx::NotFiniteAt{ .mX = Shaders::censusFirstX(key), .mY = Shaders::censusFirstY(key) });
     };
 
-    NotFiniteFrame frame{
+    Rtx::NotFiniteFrame frame{
         .mFrame = kept.mFrameLow | (std::uint64_t{ kept.mFrameHigh } << 32),
         .mWidth = kept.mWidth,
         .mHeight = kept.mHeight,
@@ -186,8 +186,8 @@ std::optional<NotFiniteFrame> NotFiniteKeep::take() {
             continue;
         }
 
-        NotFiniteImage& read = frame.mImages.emplace_back(
-            NotFiniteImage{
+        Rtx::NotFiniteImage& read = frame.mImages.emplace_back(
+            Rtx::NotFiniteImage{
                 .mName = nameAt(at),
                 .mWords = DigestImages::slotOf(imageAt(at)).mWords,
                 .mFirst = placeOf(kept.mFirst[at]),
@@ -207,4 +207,4 @@ std::optional<NotFiniteFrame> NotFiniteKeep::take() {
     kept = Shaders::NotFiniteKept{};
     return frame;
 }
-} // namespace Rtx
+} // namespace RtxVulkan

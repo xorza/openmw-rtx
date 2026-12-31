@@ -6,17 +6,16 @@
 
 #include <gtest/gtest.h>
 
-#include <apps/rtxtool/instruments/digest.hpp>
 #include <apps/rtxtool/instruments/drivercache.hpp>
-#include <components/misc/digestwords.hpp>
+#include <components/common/hash/digestwords.hpp>
 #include <components/platform/process.hpp>
 #include <components/testing/util.hpp>
 
 namespace RtxTool {
 namespace {
 /// A set's digest, and the same set after a shader changed.
-constexpr Misc::DigestWords sShaders{ 0x0123456789abcdef, 0xfedcba9876543210 };
-constexpr Misc::DigestWords sChanged{ 0x0123456789abcdef, 0xfedcba9876543211 };
+constexpr DigestWords sShaders{ 0x0123456789abcdef, 0xfedcba9876543210 };
+constexpr DigestWords sChanged{ 0x0123456789abcdef, 0xfedcba9876543211 };
 
 std::string variable(const char* name) {
     const char* const value = std::getenv(name);
@@ -28,8 +27,8 @@ TEST(RtxDriverCacheTest, aCacheSitsInTheHarnessFolderInADirectoryNamedByItsShade
 
     const DriverCache cache(root / "rtxtool", "shaders-census", sShaders);
 
-    EXPECT_EQ(cache.getDirectory(), root / "rtxtool" / "shaders-census-driver-cache" / spellHash(sShaders));
-    EXPECT_EQ(spellHash(sShaders), "0123456789abcdeffedcba9876543210");
+    EXPECT_EQ(cache.getDirectory(), root / "rtxtool" / "shaders-census-driver-cache" / Common::spellHash(sShaders));
+    EXPECT_EQ(Common::spellHash(sShaders), "0123456789abcdeffedcba9876543210");
     EXPECT_TRUE(std::filesystem::is_directory(cache.getDirectory()));
 }
 

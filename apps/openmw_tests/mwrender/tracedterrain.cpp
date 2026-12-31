@@ -8,13 +8,17 @@
 
 #include <gtest/gtest.h>
 
+#include <glm/ext/matrix_transform.hpp>
+#include <glm/mat4x4.hpp>
+#include <glm/vec2.hpp>
+#include <glm/vec3.hpp>
+#include <glm/vec4.hpp>
 #include <osg/Geometry>
 #include <osg/Group>
 #include <osg/PrimitiveSet>
 #include <osg/Vec2i>
 #include <osg/Vec3d>
 #include <osg/Vec3f>
-#include <osg/Vec4f>
 #include <osg/ref_ptr>
 #include <osgUtil/IntersectionVisitor>
 #include <osgUtil/LineSegmentIntersector>
@@ -66,8 +70,8 @@ std::optional<osg::Vec3d> groundUnder(osg::Group& root, const double x, const do
 /// The ring's word, as a list of the cells it stands ground at, and the placements of one
 /// cell.
 struct Stood final : StandingGround {
-    std::vector<osg::Vec2i> mCells;
-    osg::Vec2i mPlacedCell;
+    std::vector<glm::ivec2> mCells;
+    glm::ivec2 mPlacedCell;
 
     /// One reference of a model of one part, which `place` stands as one placement.
     Rtx::PreparedModel mModel;
@@ -75,7 +79,7 @@ struct Stood final : StandingGround {
 
     /// Holds, at `cell`, one placement of `drawable` standing at `transform`, of the reference `refnum`.
     void place(
-        const osg::Vec2i& cell,
+        const glm::ivec2& cell,
         const osg::Drawable& drawable,
         const Rtx::WorldTransform& transform,
         const ESM::RefNum refnum
@@ -92,9 +96,9 @@ struct Stood final : StandingGround {
         mHeld.mPlacements.assign(1, placed);
     }
 
-    bool standsGround(const osg::Vec2i& cell) const override { return std::ranges::find(mCells, cell) != mCells.end(); }
+    bool standsGround(const glm::ivec2& cell) const override { return std::ranges::find(mCells, cell) != mCells.end(); }
 
-    const Rtx::HeldCell* heldCellAt(const osg::Vec2i& cell) const override {
+    const Rtx::HeldCell* heldCellAt(const glm::ivec2& cell) const override {
         return cell == mPlacedCell && !mHeld.mPlacements.empty() ? &mHeld : nullptr;
     }
 
@@ -195,9 +199,9 @@ TEST(RtxTracedTerrainTest, aViewIsHandedOutAndTheBordersStandOverEachLoadedCell)
     std::atomic<bool> abort{ false };
     Loading::Reporter reporter;
     ground.preload(view.get(), osg::Vec3f(100.0f, 200.0f, 0.0f), osg::Vec4i(), abort, reporter);
-    std::vector<osg::Vec3f> centres;
+    std::vector<glm::vec3> centres;
     making.mStood.mBands.collect(centres);
-    EXPECT_EQ(centres, std::vector<osg::Vec3f>{ osg::Vec3f(100.0f, 200.0f, 0.0f) });
+    EXPECT_EQ(centres, std::vector<glm::vec3>{ glm::vec3(100.0f, 200.0f, 0.0f) });
     (*view).reset();
     centres.clear();
     making.mStood.mBands.collect(centres);
@@ -225,11 +229,11 @@ TEST(RtxTracedTerrainTest, aViewIsHandedOutAndTheBordersStandOverEachLoadedCell)
     // over it. A side is 8192 in forty steps of 204.8, black and yellow by turns, and the
     // yellow's alpha of nought is not read where nothing blends.
     constexpr float z = static_cast<float>(ESM::Land::DEFAULT_HEIGHT) + 10.0f;
-    EXPECT_EQ(lines.mLines[0].mPosition, osg::Vec3f(0.0f, 0.0f, z));
-    EXPECT_EQ(lines.mLines[0].mColour, osg::Vec4f(0.0f, 0.0f, 0.0f, 1.0f));
-    EXPECT_EQ(lines.mLines[1].mPosition, osg::Vec3f(204.8f, 0.0f, z));
-    EXPECT_EQ(lines.mLines[1].mColour, osg::Vec4f(1.0f, 1.0f, 0.0f, 1.0f));
-    EXPECT_EQ(lines.mLines[159].mPosition, osg::Vec3f(8192.0f, 8192.0f, z));
+    EXPECT_EQ(lines.mLines[0].mPosition, glm::vec3(0.0f, 0.0f, z));
+    EXPECT_EQ(lines.mLines[0].mColour, glm::vec4(0.0f, 0.0f, 0.0f, 1.0f));
+    EXPECT_EQ(lines.mLines[1].mPosition, glm::vec3(204.8f, 0.0f, z));
+    EXPECT_EQ(lines.mLines[1].mColour, glm::vec4(1.0f, 1.0f, 0.0f, 1.0f));
+    EXPECT_EQ(lines.mLines[159].mPosition, glm::vec3(8192.0f, 8192.0f, z));
 
     // A cell that arrives under `tb` brings its border, and one that leaves takes its own.
     ground.loadCell(1, 0);
@@ -333,7 +337,7 @@ TEST(RtxTracedTerrainTest, pastTheLoadedCellsARayMeetsTheGroundTheRingStands) {
     EXPECT_TRUE(hitsAlong(*making.mSceneRoot, from, to, osgUtil::Intersector::NO_LIMIT).empty())
         << "ground the ring does not stand";
 
-    making.mStood.mCells = { osg::Vec2i(2, 0), osg::Vec2i(3, 0) };
+    making.mStood.mCells = { glm::ivec2(2, 0), glm::ivec2(3, 0) };
     const std::vector<osg::Vec3d> every = hitsAlong(*making.mSceneRoot, from, to, osgUtil::Intersector::NO_LIMIT);
     ASSERT_EQ(every.size(), 2u);
     EXPECT_NEAR(every[0].x(), 19372.0, 1e-2);
@@ -389,9 +393,11 @@ TEST(RtxTracedTerrainTest, pastTheLoadedCellsARayMeetsTheStaticsTheRingStands) {
     quad->addPrimitiveSet(new osg::DrawArrays(GL_QUADS, 0, 4));
 
     making.mStood.place(
-        osg::Vec2i(4, 0), *quad,
+        glm::ivec2(4, 0), *quad,
         Rtx::WorldTransform(
-            osg::Matrixf::translate(static_cast<float>(4.5 * cell), static_cast<float>(0.5 * cell), 300.0f)
+            glm::translate(
+                glm::mat4(1.0f), glm::vec3(static_cast<float>(4.5 * cell), static_cast<float>(0.5 * cell), 300.0f)
+            )
         ),
         ESM::RefNum{ 42, 0 }
     );
@@ -412,7 +418,7 @@ TEST(RtxTracedTerrainTest, pastTheLoadedCellsARayMeetsTheStaticsTheRingStands) {
     ground.enable(true);
     EXPECT_EQ(metAlong(*making.mSceneRoot, from, to, Mask_Static).size(), 1u);
 
-    making.mStood.mHeld.mPlacements[0].mStood.mSlot = Rtx::sNoRow;
+    making.mStood.mHeld.mPlacements[0].mStood.mSlot = sNoRow;
     EXPECT_TRUE(metAlong(*making.mSceneRoot, from, to, Mask_Static).empty()) << "a static the ring does not stand";
 
     making.mStood.mHeld.mPlacements[0].mStood.mSlot = Rtx::PlacementIndex(0);
@@ -465,9 +471,11 @@ TEST(RtxTracedTerrainTest, aDeformingPartTheRingStandsIsMetByItsSource) {
     for (const osg::Drawable* deforming :
         { static_cast<const osg::Drawable*>(morphed.get()), static_cast<const osg::Drawable*>(skinned.get()) }) {
         making.mStood.place(
-            osg::Vec2i(4, 0), *deforming,
+            glm::ivec2(4, 0), *deforming,
             Rtx::WorldTransform(
-                osg::Matrixf::translate(static_cast<float>(4.5 * cell), static_cast<float>(0.5 * cell), 300.0f)
+                glm::translate(
+                    glm::mat4(1.0f), glm::vec3(static_cast<float>(4.5 * cell), static_cast<float>(0.5 * cell), 300.0f)
+                )
             ),
             ESM::RefNum{}
         );

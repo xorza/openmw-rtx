@@ -12,11 +12,11 @@
 #include <apps/openmw/mwbase/environment.hpp>
 #include <apps/openmw/mwbase/windowmanager.hpp>
 #include <apps/openmw/mwscript/interpretercontext.hpp>
+#include <components/common/text/algorithm.hpp>
 #include <components/debug/debuglog.hpp>
 #include <components/fontloader/fontloader.hpp>
 #include <components/interpreter/defines.hpp>
-#include <components/misc/resourcehelpers.hpp>
-#include <components/misc/strings/algorithm.hpp>
+#include <components/resource/resourcehelpers.hpp>
 #include <components/resource/resourcesystem.hpp>
 #include <components/vfs/manager.hpp>
 
@@ -30,11 +30,11 @@ BookTextParser::BookTextParser(std::string text, bool shrinkTextAtLastTag)
     ); // empty arguments, because there is no locals or actor
     mText = Interpreter::fixDefinesBook(mText, interpreterContext);
 
-    Misc::StringUtils::replaceAll(mText, "\r", {});
+    Common::replaceAll(mText, "\r", {});
 
     if (shrinkTextAtLastTag) {
         // vanilla game does not show any text after the last EOL tag.
-        const std::string lowerText = Misc::StringUtils::lowerCase(mText);
+        const std::string lowerText = Common::lowerCase(mText);
         std::size_t brIndex = lowerText.rfind("<br>");
         std::size_t pIndex = lowerText.rfind("<p>");
         mPlainTextEnd = 0;
@@ -147,7 +147,7 @@ void BookTextParser::parseTag(std::string tag) {
     std::size_t tagNameEndPos = tag.find(' ');
     mAttributes.clear();
     mTag = tag.substr(0, tagNameEndPos);
-    Misc::StringUtils::lowerCaseInPlace(mTag);
+    Common::lowerCaseInPlace(mTag);
     if (mTag.empty()) {
         return;
     }
@@ -170,7 +170,7 @@ void BookTextParser::parseTag(std::string tag) {
         }
 
         std::string key = tag.substr(0, sepPos);
-        Misc::StringUtils::lowerCaseInPlace(key);
+        Common::lowerCaseInPlace(key);
         tag.erase(0, sepPos + 1);
 
         std::string value;
@@ -327,8 +327,7 @@ Paginator::Pages BookFormatter::markupToWidget(
                     if (width == 0 || height == 0) {
                         continue;
                     }
-                    correctedSrc
-                        = Misc::ResourceHelpers::correctBookartPath(VFS::Path::toNormalized(src), width, height, *vfs);
+                    correctedSrc = Resource::correctBookartPath(VFS::Path::toNormalized(src), width, height, *vfs);
                 }
 
                 if (!vfs->exists(correctedSrc)) {
@@ -388,11 +387,11 @@ void BookFormatter::handleDiv(const BookTextParser::Attributes& attr) {
 
     const std::string& align = it->second;
 
-    if (Misc::StringUtils::ciEqual(align, "center")) {
+    if (Common::ciEqual(align, "center")) {
         mBlockStyle.mAlign = MyGUI::Align::HCenter;
-    } else if (Misc::StringUtils::ciEqual(align, "left")) {
+    } else if (Common::ciEqual(align, "left")) {
         mBlockStyle.mAlign = MyGUI::Align::Left;
-    } else if (Misc::StringUtils::ciEqual(align, "right")) {
+    } else if (Common::ciEqual(align, "right")) {
         mBlockStyle.mAlign = MyGUI::Align::Right;
     }
 }

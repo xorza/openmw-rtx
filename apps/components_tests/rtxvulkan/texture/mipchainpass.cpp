@@ -12,7 +12,7 @@
 #include <volk.h>
 
 #include <apps/components_tests/rtxvulkan/support/device/harness.hpp>
-#include <components/rtx/common/halffloat.hpp>
+#include <components/common/math/halffloat.hpp>
 #include <components/rtx/shaders/colour.h>
 #include <components/rtxvulkan/device/device.hpp>
 #include <components/rtxvulkan/device/memory/image.hpp>
@@ -22,7 +22,7 @@
 #include <components/rtxvulkan/device/queue/imageread.hpp>
 #include <components/rtxvulkan/texture/mipchainpass.hpp>
 
-namespace Rtx {
+namespace RtxVulkan {
 namespace {
 struct RtxMipChainPassTest : Testing::DeviceTest {
     /// Writes `texels` into the first level of each of `images` and builds their chains in one record, as a
@@ -68,7 +68,7 @@ struct RtxMipChainPassTest : Testing::DeviceTest {
         for (std::size_t at = 0; at < values.size(); ++at) {
             std::uint16_t half = 0;
             std::memcpy(&half, bytes.data() + at * 8 + channel * 2, sizeof(half));
-            values[at] = fromHalf(half);
+            values[at] = Common::fromHalf(half);
         }
         return values;
     }
@@ -118,8 +118,8 @@ TEST_F(RtxMipChainPassTest, eachLevelIsTheBoxMeanOfTheOneAboveIt) {
         std::vector<std::uint16_t> halves(std::size_t{ side } * side * 4, 0);
         for (std::uint32_t y = 0; y < side; ++y) {
             for (std::uint32_t x = 0; x < side; ++x) {
-                halves[(std::size_t{ y } * side + x) * 4] = toHalf(static_cast<float>(red(x, y)));
-                halves[(std::size_t{ y } * side + x) * 4 + 1] = toHalf(static_cast<float>(green(x, y)));
+                halves[(std::size_t{ y } * side + x) * 4] = Common::toHalf(static_cast<float>(red(x, y)));
+                halves[(std::size_t{ y } * side + x) * 4 + 1] = Common::toHalf(static_cast<float>(green(x, y)));
             }
         }
         return halves;
@@ -134,7 +134,7 @@ TEST_F(RtxMipChainPassTest, eachLevelIsTheBoxMeanOfTheOneAboveIt) {
         4, [](std::uint32_t x, std::uint32_t y) { return 2 * (x + 4 * y); },
         [](std::uint32_t, std::uint32_t) { return 0; }
     );
-    const std::vector<std::uint16_t> singleTexels{ toHalf(3.0f), 0, 0, 0 };
+    const std::vector<std::uint16_t> singleTexels{ Common::toHalf(3.0f), 0, 0, 0 };
     build(
         std::vector<std::pair<const Image*, std::span<const std::byte>>>{
             { &large, std::as_bytes(std::span(largeTexels)) }, { &swapped, std::as_bytes(std::span(swappedTexels)) },
@@ -190,12 +190,12 @@ TEST_F(RtxMipChainPassTest, anEncodedChainIsAveragedInLight) {
             { &encoded, std::as_bytes(std::span(texels)) }, { &linear, std::as_bytes(std::span(texels)) } }
     );
 
-    const float light = 0.5f * (Shaders::decodeSrgb(0.0f) + Shaders::decodeSrgb(254.0f / 255.0f));
-    const auto inLight = static_cast<std::uint8_t>(std::lround(Shaders::encodeSrgb(light) * 255.0f));
+    const float light = 0.5f * (Rtx::Shaders::decodeSrgb(0.0f) + Rtx::Shaders::decodeSrgb(254.0f / 255.0f));
+    const auto inLight = static_cast<std::uint8_t>(std::lround(Rtx::Shaders::encodeSrgb(light) * 255.0f));
     ASSERT_GT(inLight, 127u) << "the curve leaves the mean where the bytes' is, so this proves nothing";
 
     EXPECT_EQ(read(encoded, 1), (std::vector<std::uint8_t>{ inLight, 128, 0, 127 }));
     EXPECT_EQ(read(linear, 1), (std::vector<std::uint8_t>{ 127, 128, 0, 127 }));
 }
 } // namespace
-} // namespace Rtx
+} // namespace RtxVulkan

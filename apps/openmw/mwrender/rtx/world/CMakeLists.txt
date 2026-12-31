@@ -2,6 +2,8 @@ openmw_add_library(
     openmw-rtx-game-world
     OBJECTS
     DEPENDS
+        openmw-common-language
+        openmw-common-math
         openmw-lib
         openmw-components
         openmw-sky
@@ -20,9 +22,14 @@ openmw_add_library(
         openmw-rtx-mirror-cells
         openmw-rtx-environment
         openmw-rtx-run
+        openmw-contentstore
+        openmw-vfs
     PRIVATE_DEPENDS
         openmw-rtx-shaders
         openmw-rtx-prepare
+        openmw-measures
+        openmw-debug
+        openmw-fallback
     SOURCES
         classmasks.cpp
         debugwalk.cpp

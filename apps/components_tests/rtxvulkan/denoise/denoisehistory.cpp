@@ -14,7 +14,7 @@
 #include <components/rtxvulkan/device/memory/imagearena.hpp>
 #include <components/rtxvulkan/frame/tracepast.hpp>
 
-namespace Rtx {
+namespace RtxVulkan {
 namespace {
 using RtxDenoiseHistoryTest = Testing::RendererTest;
 
@@ -43,34 +43,35 @@ TEST_F(RtxDenoiseHistoryTest, aFrameAnswersForTheImagesItsFiltersWrote) {
         TemporalFlags mRuns;
 
         /// In the enum's order.
-        std::vector<DenoiserImage> mUnwritten;
+        std::vector<Rtx::DenoiserImage> mUnwritten;
     };
 
     const std::array cases{
         Case{ "every filter", every, {} },
-        Case{
-            "no bounce", without(Temporal::Fill), { DenoiserImage::WaveletNarrow, DenoiserImage::WaveletFillNarrow } },
+        Case{ "no bounce", without(Temporal::Fill),
+            { Rtx::DenoiserImage::WaveletNarrow, Rtx::DenoiserImage::WaveletFillNarrow } },
         Case{ "no sky", without(Temporal::SkyShadow),
-            { DenoiserImage::SkyShadowMoments, DenoiserImage::SkyShadowLevel0, DenoiserImage::SkyShadowLevel1,
-                DenoiserImage::SkyShadowLevel2 } },
+            { Rtx::DenoiserImage::SkyShadowMoments, Rtx::DenoiserImage::SkyShadowLevel0,
+                Rtx::DenoiserImage::SkyShadowLevel1, Rtx::DenoiserImage::SkyShadowLevel2 } },
         Case{ "no lamps", without(Temporal::LampShadow),
-            { DenoiserImage::LampShadowMoments, DenoiserImage::LampShadowLevel0, DenoiserImage::LampShadowLevel1,
-                DenoiserImage::LampShadowLevel2 } },
-        Case{ "no lobe", without(Temporal::Specular), { DenoiserImage::SpecularMean, DenoiserImage::SpecularFast } },
-        Case{ "no pane", without(Temporal::Pane), { DenoiserImage::PaneMean, DenoiserImage::PaneFast } },
+            { Rtx::DenoiserImage::LampShadowMoments, Rtx::DenoiserImage::LampShadowLevel0,
+                Rtx::DenoiserImage::LampShadowLevel1, Rtx::DenoiserImage::LampShadowLevel2 } },
+        Case{ "no lobe", without(Temporal::Specular),
+            { Rtx::DenoiserImage::SpecularMean, Rtx::DenoiserImage::SpecularFast } },
+        Case{ "no pane", without(Temporal::Pane), { Rtx::DenoiserImage::PaneMean, Rtx::DenoiserImage::PaneFast } },
         Case{ "a bounce again", every, {} },
     };
 
     std::uint32_t frame = 0;
     for (const Case& ran : cases) {
         history.turn(ran.mRuns, frame++);
-        std::array<const Image*, sDenoiserImageCount> written{};
+        std::array<const Image*, Rtx::sDenoiserImageCount> written{};
         history.written(written);
 
-        std::vector<DenoiserImage> unwritten;
+        std::vector<Rtx::DenoiserImage> unwritten;
         for (std::size_t at = 0; at < written.size(); ++at) {
             if (written[at] == nullptr) {
-                unwritten.push_back(static_cast<DenoiserImage>(at));
+                unwritten.push_back(static_cast<Rtx::DenoiserImage>(at));
             }
         }
 
@@ -78,11 +79,11 @@ TEST_F(RtxDenoiseHistoryTest, aFrameAnswersForTheImagesItsFiltersWrote) {
     }
 
     history.turn(TemporalFlags{}, frame);
-    std::array<const Image*, sDenoiserImageCount> written{};
+    std::array<const Image*, Rtx::sDenoiserImageCount> written{};
     history.written(written);
     for (const Image* image : written) {
         EXPECT_EQ(image, nullptr) << "a frame nothing filtered";
     }
 }
 } // namespace
-} // namespace Rtx
+} // namespace RtxVulkan

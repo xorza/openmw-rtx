@@ -13,9 +13,11 @@
 #include <volk.h>
 
 #include <apps/components_tests/rtxvulkan/support/device/harness.hpp>
+#include <components/crashcatcher/notes/inputerror.hpp>
 #include <components/files/conversion.hpp>
-#include <components/rtx/common/error.hpp>
-#include <components/rtx/common/shaderset.hpp>
+#include <components/platform/gpu.hpp>
+#include <components/rtx/base/error.hpp>
+#include <components/rtx/base/shaderset.hpp>
 #include <components/rtxvulkan/device/bringup/instance.hpp>
 #include <components/rtxvulkan/device/bringup/loaderlayers.hpp>
 #include <components/rtxvulkan/device/bringup/physicaldevice.hpp>
@@ -30,7 +32,7 @@
 #include <components/rtxvulkan/vulkanrenderer.hpp>
 #include <components/testing/death.hpp>
 
-namespace Rtx {
+namespace RtxVulkan {
 namespace {
 /// Nothing of its own — a name, because `TEST_F` takes one identifier and prints it as the
 /// suite these tests are reported under.
@@ -110,13 +112,16 @@ TEST_F(RtxDeviceTest, aCreateThatFailsAdoptsNothing) {
     const std::size_t held = device.getGraveyard().getHeldCount();
 
     using Deferred = Owned<VkSampler, vkDestroySampler>;
-    EXPECT_THROW(Deferred::make(device.getGraveyard(), failing, VkSamplerCreateInfo{}, "a failed create"), DeviceError);
+    EXPECT_THROW(
+        Deferred::make(device.getGraveyard(), failing, VkSamplerCreateInfo{}, "a failed create"), Rtx::DeviceError
+    );
     EXPECT_EQ(device.getGraveyard().getHeldCount(), held) << "a failed create's output was buried";
 
     // Ended at once where it was adopted, which would destroy the sentinel here.
     using AtOnce = Immediate<VkSampler, vkDestroySampler>;
     EXPECT_THROW(
-        AtOnce::make(device.getLogical().getHandle(), failing, VkSamplerCreateInfo{}, "a failed create"), DeviceError
+        AtOnce::make(device.getLogical().getHandle(), failing, VkSamplerCreateInfo{}, "a failed create"),
+        Rtx::DeviceError
     );
 }
 
@@ -158,8 +163,8 @@ TEST_F(RtxDeviceTest, theDeviceHasAQueueAndEveryExtensionEntryPoint) {
     // Which card it is, as the card watch opens it: the vendor the device states, and a PCI
     // address exactly where the driver lists `VK_EXT_pci_bus_info` — which AMD's Windows
     // driver does not for a low-end AMD integrated GPU, and the card watch then names none.
-    const CardAddress address = physical.getAddress();
-    EXPECT_EQ(address.mVendor, physical.getProperties().mProperties2.properties.vendorID);
+    const Platform::Gpu::CardAddress address = physical.getAddress();
+    EXPECT_EQ(address.mVendor, Platform::Gpu::vendorOf(physical.getProperties().mProperties2.properties.vendorID));
     std::uint32_t count = 0;
     ASSERT_EQ(vkEnumerateDeviceExtensionProperties(physical.getHandle(), nullptr, &count, nullptr), VK_SUCCESS);
     std::vector<VkExtensionProperties> listed(count);
@@ -219,23 +224,23 @@ TEST_F(RtxDeviceTest, aModulesCensusWordIsItsPlaceInTheSortedSet) {
 
     EXPECT_EQ(census->kernelOf("accumulate.comp.spv") + 1, census->kernelOf("accumulateclamp.comp.spv"));
     EXPECT_EQ(census->kernelOf("accumulate.comp"), census->kernelOf("accumulate.comp.spv"));
-    EXPECT_THROW(census->kernelOf("nothing.comp.spv"), InputError);
+    EXPECT_THROW(census->kernelOf("nothing.comp.spv"), Crash::InputError);
 }
 
 /// **A set out of name order, or naming a module twice, is refused where the device is made**: `find`
 /// would miss a module the set holds, and the census would give two modules one word.
 TEST_F(RtxDeviceTest, aShaderSetOutOfNameOrderOrNamingAModuleTwiceIsRefused) {
     constexpr std::array<std::uint32_t, 1> words{ 0x07230203 };
-    const std::array<std::array<ShaderModule, 2>, 2> refused{ {
+    const std::array<std::array<Rtx::ShaderModule, 2>, 2> refused{ {
         { { { "b.spv", words }, { "a.spv", words } } },
         { { { "a.spv", words }, { "a.spv", words } } },
     } };
     const Instance& instance = *mHarness.mInstance;
-    for (const std::array<ShaderModule, 2>& modules : refused) {
+    for (const std::array<Rtx::ShaderModule, 2>& modules : refused) {
         TestingOpenMW::expectDies(
             [&] {
                 const Device device(
-                    instance, PhysicalDevice::select(instance.getHandle(), {}), ShaderSet{ .mModules = modules },
+                    instance, PhysicalDevice::select(instance.getHandle(), {}), Rtx::ShaderSet{ .mModules = modules },
                     PipelineCacheSpec{}, DeviceReport{}
                 );
             },
@@ -280,4 +285,4 @@ TEST_F(RtxDeviceTest, theReportNamesTheDeviceAndItsRayTracingLimits) {
     EXPECT_TRUE(description.ends_with("logical device and every required entry point: ok")) << description;
 }
 } // namespace
-} // namespace Rtx
+} // namespace RtxVulkan

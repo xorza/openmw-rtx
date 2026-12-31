@@ -8,12 +8,11 @@
 
 #include <gtest/gtest.h>
 
-#include <osg/Vec2f>
-#include <osg/Vec3f>
+#include <glm/vec2.hpp>
+#include <glm/vec3.hpp>
 
-#include <components/esm3/loadcell.hpp>
-#include <components/rtx/common/radicalinverse.hpp>
-#include <components/rtx/common/tableshapes.hpp>
+#include <components/rtx/base/radicalinverse.hpp>
+#include <components/rtx/base/tableshapes.hpp>
 #include <components/rtx/shaders/look.h>
 #include <components/rtx/shaders/scene.h>
 #include <components/rtx/tables/fognoisemaker.hpp>
@@ -31,7 +30,7 @@ std::int32_t sizeAt(std::int32_t level) {
 }
 
 /// One texel of one level, as the two numbers the sampler hands back.
-osg::Vec2f texelAt(const FogField noise, std::int32_t level, std::int32_t x, std::int32_t y, std::int32_t z) {
+glm::vec2 texelAt(const FogField noise, std::int32_t level, std::int32_t x, std::int32_t y, std::int32_t z) {
     const std::int32_t size = sizeAt(level);
     const auto wrap = [size](std::int32_t v) { return ((v % size) + size) % size; };
 
@@ -41,31 +40,30 @@ osg::Vec2f texelAt(const FogField noise, std::int32_t level, std::int32_t x, std
                     * static_cast<std::size_t>(size)
                 + static_cast<std::size_t>(wrap(x)));
 
-    return osg::Vec2f(static_cast<float>(noise[at]) / 255.0f, static_cast<float>(noise[at + 1]) / 255.0f);
+    return glm::vec2(static_cast<float>(noise[at]) / 255.0f, static_cast<float>(noise[at + 1]) / 255.0f);
 }
 
 /// What `textureLod` gives at a wrapping coordinate: trilinear between the eight texels the
 /// point falls among, with the texel's own value sitting at its centre.
-osg::Vec2f sampleAt(const FogField noise, std::int32_t level, const osg::Vec3f& uvw) {
+glm::vec2 sampleAt(const FogField noise, std::int32_t level, const glm::vec3& uvw) {
     const auto size = static_cast<float>(sizeAt(level));
-    const osg::Vec3f grid(uvw.x() * size - 0.5f, uvw.y() * size - 0.5f, uvw.z() * size - 0.5f);
+    const glm::vec3 grid(uvw.x * size - 0.5f, uvw.y * size - 0.5f, uvw.z * size - 0.5f);
 
-    const auto x0 = static_cast<std::int32_t>(std::floor(grid.x()));
-    const auto y0 = static_cast<std::int32_t>(std::floor(grid.y()));
-    const auto z0 = static_cast<std::int32_t>(std::floor(grid.z()));
+    const auto x0 = static_cast<std::int32_t>(std::floor(grid.x));
+    const auto y0 = static_cast<std::int32_t>(std::floor(grid.y));
+    const auto z0 = static_cast<std::int32_t>(std::floor(grid.z));
 
-    const osg::Vec3f f(
-        grid.x() - static_cast<float>(x0), grid.y() - static_cast<float>(y0), grid.z() - static_cast<float>(z0)
+    const glm::vec3 f(
+        grid.x - static_cast<float>(x0), grid.y - static_cast<float>(y0), grid.z - static_cast<float>(z0)
     );
 
-    osg::Vec2f total(0.0f, 0.0f);
+    glm::vec2 total(0.0f, 0.0f);
     for (std::int32_t corner = 0; corner < 8; ++corner) {
         const std::int32_t dx = corner & 1;
         const std::int32_t dy = (corner >> 1) & 1;
         const std::int32_t dz = (corner >> 2) & 1;
 
-        const float weight
-            = (dx != 0 ? f.x() : 1.0f - f.x()) * (dy != 0 ? f.y() : 1.0f - f.y()) * (dz != 0 ? f.z() : 1.0f - f.z());
+        const float weight = (dx != 0 ? f.x : 1.0f - f.x) * (dy != 0 ? f.y : 1.0f - f.y) * (dz != 0 ? f.z : 1.0f - f.z);
         total += texelAt(noise, level, x0 + dx, y0 + dy, z0 + dz) * weight;
     }
 
@@ -80,19 +78,17 @@ osg::Vec2f sampleAt(const FogField noise, std::int32_t level, const osg::Vec3f& 
 /// @param level which level of the chain to read every scale at. The shader picks it from the
 ///        march's own stride; a test says it outright, so it can ask about a level the shader
 ///        would never choose.
-float shapeAt(const FogField noise, const osg::Vec3f& position, std::int32_t level = 0) {
-    const auto read = [&](const osg::Vec3f& at, float tile) {
-        return sampleAt(noise, level, osg::Vec3f(at.x() / tile, at.y() / tile, at.z() / tile));
+float shapeAt(const FogField noise, const glm::vec3& position, std::int32_t level = 0) {
+    const auto read = [&](const glm::vec3& at, float tile) {
+        return sampleAt(noise, level, glm::vec3(at.x / tile, at.y / tile, at.z / tile));
     };
 
-    const osg::Vec2f coarse = read(position, Shaders::FOG_TILE);
+    const glm::vec2 coarse = read(position, Shaders::FOG_TILE);
 
     const float drag = Shaders::FOG_WARP / Shaders::FOG_FIELD_SPREAD;
-    const osg::Vec3f warped(
-        position.x() + (coarse.x() - 0.5f) * drag, position.y() + (coarse.y() - 0.5f) * drag, position.z()
-    );
+    const glm::vec3 warped(position.x + (coarse.x - 0.5f) * drag, position.y + (coarse.y - 0.5f) * drag, position.z);
 
-    float total = coarse.x() - 0.5f;
+    float total = coarse.x - 0.5f;
     float squares = 1.0f;
     float amplitude = 1.0f;
     float tile = Shaders::FOG_TILE;
@@ -106,9 +102,9 @@ float shapeAt(const FogField noise, const osg::Vec3f& position, std::int32_t lev
         tile /= Shaders::FOG_LACUNARITY;
 
         const auto [c, sn] = turns[scale];
-        const osg::Vec3f turned(c * warped.x() - sn * warped.y(), sn * warped.x() + c * warped.y(), warped.z());
+        const glm::vec3 turned(c * warped.x - sn * warped.y, sn * warped.x + c * warped.y, warped.z);
 
-        total += amplitude * (read(turned, tile).x() - 0.5f);
+        total += amplitude * (read(turned, tile).x - 0.5f);
         squares += amplitude * amplitude;
     }
 
@@ -125,12 +121,10 @@ float shapeAt(const FogField noise, const osg::Vec3f& position, std::int32_t lev
 ///
 /// A box and not a plane, because the field has a third axis and a plane through one
 /// would sample a single slice of it.
-osg::Vec3f haltonAt(std::uint32_t index) {
+glm::vec3 haltonAt(std::uint32_t index) {
     const float span = 40.0f * Shaders::FOG_TILE;
 
-    return osg::Vec3f(
-        radicalInverse(index, 2) * span, radicalInverse(index, 3) * span, radicalInverse(index, 5) * span
-    );
+    return glm::vec3(radicalInverse(index, 2) * span, radicalInverse(index, 3) * span, radicalInverse(index, 5) * span);
 }
 
 float smoothstep(float from, float to, float value) {
@@ -186,9 +180,9 @@ TEST(RtxFogNoiseTest, everyLevelAMarchMayReadCarriesOneMeanAndOneSpread) {
         double total = 0.0;
         double squares = 0.0;
         for (std::uint32_t index = 1; index <= count; ++index) {
-            const osg::Vec3f uvw(radicalInverse(index, 2), radicalInverse(index, 3), radicalInverse(index, 5));
-            const osg::Vec2f pair = sampleAt(noise, level, uvw);
-            for (const float value : { pair.x(), pair.y() }) {
+            const glm::vec3 uvw(radicalInverse(index, 2), radicalInverse(index, 3), radicalInverse(index, 5));
+            const glm::vec2 pair = sampleAt(noise, level, uvw);
+            for (const float value : { pair.x, pair.y }) {
                 total += double{ value };
                 squares += double{ value } * double{ value };
             }
@@ -258,7 +252,7 @@ TEST(RtxFogNoiseTest, theTileWrapsWithNoSeamAcrossAnyFace) {
     for (std::int32_t z = 0; z < sSize; ++z) {
         for (std::int32_t y = 0; y < sSize; ++y) {
             for (std::int32_t x = texelsPerCell - 1; x + 1 < sSize; x += texelsPerCell) {
-                inside += double{ std::abs(texelAt(noise, 0, x, y, z).x() - texelAt(noise, 0, x + 1, y, z).x()) };
+                inside += double{ std::abs(texelAt(noise, 0, x, y, z).x - texelAt(noise, 0, x + 1, y, z).x) };
                 ++insideCount;
             }
         }
@@ -281,7 +275,7 @@ TEST(RtxFogNoiseTest, theTileWrapsWithNoSeamAcrossAnyFace) {
                     return texelAt(noise, 0, a, b, along);
                 };
 
-                across += double{ std::abs(pick(sSize - 1).x() - pick(0).x()) };
+                across += double{ std::abs(pick(sSize - 1).x - pick(0).x) };
             }
         }
 
@@ -494,7 +488,7 @@ TEST(RtxFogTest, aRoomsAirIsStretchedPastTheRangeItsRecordWasWrittenAgainst) {
 /// in the game — a knob about how much world is built saying how a room feels. The value is
 /// that range's shipped default, written down rather than read.
 TEST(RtxFogTest, aRoomsAirIsWhatTheContentSaidAndNotWhatTheViewDistanceIs) {
-    const ESM::Cell::AMBIstruct room{ .mFog = 0x00808080, .mFogDensity = 0.75f };
+    const RoomReading room{ .mFog = 0x00808080, .mFogDensity = 0.75f };
     EXPECT_NEAR(makeRoomLight(room).mFog.mExtinction, 6.1888e-6f, 1e-10f)
         << "the customs office, from its own record alone";
 }
@@ -512,38 +506,38 @@ TEST(RtxFogTest, aRoomsAirIsWhatTheContentSaidAndNotWhatTheViewDistanceIs) {
 /// luminance and the other two are a seventh of it, which is a deep red darker than a clear
 /// day.
 TEST(RtxFogTest, theAirIsAsBrightAsTheSkyInTheWeathersColour) {
-    const osg::Vec3f sky(2.0f, 3.0f, 4.0f);
+    const glm::vec3 sky(2.0f, 3.0f, 4.0f);
     constexpr float level = 0.2126f * 2.0f + 0.7152f * 3.0f + 0.0722f * 4.0f;
 
     // A grey record is a grey air at the sky's luminance: the sky's blue is not the air's.
-    const osg::Vec3f grey = fogColour(sky, osg::Vec3f(0.5f, 0.5f, 0.5f));
-    EXPECT_FLOAT_EQ(grey.x(), level);
-    EXPECT_FLOAT_EQ(grey.y(), level);
-    EXPECT_FLOAT_EQ(grey.z(), level);
+    const glm::vec3 grey = fogColour(sky, glm::vec3(0.5f, 0.5f, 0.5f));
+    EXPECT_FLOAT_EQ(grey.x, level);
+    EXPECT_FLOAT_EQ(grey.y, level);
+    EXPECT_FLOAT_EQ(grey.z, level);
 
     // Blight, as the file records it: 128, 19, 19 over 255.
-    const osg::Vec3f blight = fogColour(sky, osg::Vec3f(128.0f, 19.0f, 19.0f) / 255.0f);
-    EXPECT_FLOAT_EQ(blight.x(), level) << "the brightest channel is the sky's luminance";
-    EXPECT_FLOAT_EQ(blight.y(), level * 19.0f / 128.0f);
-    EXPECT_FLOAT_EQ(blight.z(), level * 19.0f / 128.0f);
+    const glm::vec3 blight = fogColour(sky, glm::vec3(128.0f, 19.0f, 19.0f) / 255.0f);
+    EXPECT_FLOAT_EQ(blight.x, level) << "the brightest channel is the sky's luminance";
+    EXPECT_FLOAT_EQ(blight.y, level * 19.0f / 128.0f);
+    EXPECT_FLOAT_EQ(blight.z, level * 19.0f / 128.0f);
 
     // **The record's own colour, and not the record's times the sky's.** Clear noon's record
     // (0.617, 0.768, 1) under a dome whose mean is (0.283, 0.417, 0.731) keeps its own blue
     // to red, 1.62, where the product of the two came to 4.18.
-    const osg::Vec3f clearHue(0.617f, 0.768f, 1.0f);
-    const osg::Vec3f clear = fogColour(osg::Vec3f(0.283f, 0.417f, 0.731f), clearHue);
-    EXPECT_FLOAT_EQ(clear.z() / clear.x(), clearHue.z() / clearHue.x());
+    const glm::vec3 clearHue(0.617f, 0.768f, 1.0f);
+    const glm::vec3 clear = fogColour(glm::vec3(0.283f, 0.417f, 0.731f), clearHue);
+    EXPECT_FLOAT_EQ(clear.z / clear.x, clearHue.z / clearHue.x);
 
     // And a grey sky of the same luminance lights it exactly as the blue one does.
-    const osg::Vec3f greySky(level, level, level);
-    const osg::Vec3f underGrey = fogColour(greySky, clearHue);
-    const osg::Vec3f underBlue = fogColour(sky, clearHue);
-    EXPECT_FLOAT_EQ(underGrey.x(), underBlue.x()) << "the sky's colour reached the air";
-    EXPECT_FLOAT_EQ(underGrey.y(), underBlue.y());
-    EXPECT_FLOAT_EQ(underGrey.z(), underBlue.z());
+    const glm::vec3 greySky(level, level, level);
+    const glm::vec3 underGrey = fogColour(greySky, clearHue);
+    const glm::vec3 underBlue = fogColour(sky, clearHue);
+    EXPECT_FLOAT_EQ(underGrey.x, underBlue.x) << "the sky's colour reached the air";
+    EXPECT_FLOAT_EQ(underGrey.y, underBlue.y);
+    EXPECT_FLOAT_EQ(underGrey.z, underBlue.z);
 
     // A record of nothing at all lights nothing rather than dividing by it.
-    EXPECT_EQ(fogColour(sky, osg::Vec3f()), osg::Vec3f());
+    EXPECT_EQ(fogColour(sky, glm::vec3()), glm::vec3());
 }
 
 /// A weather with more fog has fog that reaches higher, and the wind stands it higher still.
@@ -593,7 +587,7 @@ TEST(RtxFogTest, aWeatherWithMoreFogStandsItsLayerHigher) {
 /// look exactly like one number until the reach moves. Doubling it halves the extinction and
 /// doubles the edge, which only one number can do.
 TEST(RtxFogTest, theOpenAirIsMeasuredOverTheSameReachItClosesAt) {
-    const osg::Vec3f haze(0.4f, 0.5f, 0.6f);
+    const glm::vec3 haze(0.4f, 0.5f, 0.6f);
     constexpr float cell = 8192.0f;
 
     const WeatherAir clear{ .mColour = haze, .mDepth = 0.69f };
@@ -655,7 +649,7 @@ TEST(RtxFogTest, theOpenAirIsMeasuredOverTheSameReachItClosesAt) {
 ///
 /// which is the record's depth and the offset summed wherever the end is the factor's own.
 TEST(RtxFogTest, aWeathersRampEndsAtItsFactorOfTheReachAndStartsItsOffsetNearer) {
-    const osg::Vec3f haze(0.4f, 0.5f, 0.6f);
+    const glm::vec3 haze(0.4f, 0.5f, 0.6f);
     constexpr float reach = 10.0f * 8192.0f;
 
     // Clear weather's one and nought leave the reach's own ramp, at every reach.

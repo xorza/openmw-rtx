@@ -1,17 +1,21 @@
 openmw_add_library(
     openmw-rtx-vulkan-device-memory
     DEPENDS
-        openmw-components
+        openmw-common-containers
+        openmw-common-language
         openmw-rtx-shaders
-        openmw-rtx-containers
-        openmw-rtx-threads
+        openmw-threads
         openmw-rtx-renderer
         openmw-rtx-vulkan-shared
         openmw-rtx-vulkan-device-lifetime
+        openmw-rtx-residency
     PRIVATE_DEPENDS
-        openmw-rtx-common
-        openmw-rtx-image
+        openmw-common-bytes
+        openmw-rtx-base
         openmw-rtx-vulkan-device-bringup
+        openmw-platform
+        openmw-crashcatcher
+        openmw-pixels
     LINKS
         openmw-rtx-vulkan-api
     PRIVATE_LINKS

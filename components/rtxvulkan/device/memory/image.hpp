@@ -12,15 +12,15 @@
 
 #include <volk.h>
 
-#include <components/misc/result.hpp>
-#include <components/rtx/containers/emptying.hpp>
+#include <components/common/containers/emptying.hpp>
+#include <components/common/language/result.hpp>
 #include <components/rtxvulkan/device/lifetime/owned.hpp>
 
 #include "devicemakers.hpp"
 #include "imageuse.hpp"
 #include "memory.hpp"
 
-namespace Rtx {
+namespace RtxVulkan {
 class Barriers;
 class Buffer;
 class LogicalDevice;
@@ -91,7 +91,7 @@ public:
     Image(Image&& other) noexcept = default;
 
     Image& operator=(Image&& other) noexcept {
-        takeOver(*this, std::move(other));
+        Common::takeOver(*this, std::move(other));
         return *this;
     }
 
@@ -240,4 +240,4 @@ struct HandedImage {
 /// All of one colour level, `extent` texels, against bytes packed tightly from `offset`: the
 /// region an upload or a read-back of a whole level names.
 VkBufferImageCopy wholeLevel(VkDeviceSize offset, std::uint32_t level, const VkExtent3D& extent);
-} // namespace Rtx
+} // namespace RtxVulkan

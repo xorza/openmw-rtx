@@ -6,7 +6,7 @@
 #include <string>
 #include <vector>
 
-#include <components/rtx/image/textureformat.hpp>
+#include <components/pixels/textureformat.hpp>
 
 namespace Rtx {
 /// One of the kinds of memory a device offers, in the device's own order: which heap it is taken out of, how
@@ -24,7 +24,7 @@ struct MemoryKind {
 /// which is also what a larger texture standing from that level asks. `mTexelBytes` is what its texels are, so
 /// the difference is the device's own.
 struct TexturePrice {
-    TextureFormat mFormat = TextureFormat::Bc1RgbaSrgb;
+    Pixels::TextureFormat mFormat = Pixels::TextureFormat::Bc1RgbaSrgb;
     std::uint32_t mSide = 0;
     std::uint32_t mLevels = 0;
     std::uint64_t mTexelBytes = 0;
@@ -91,15 +91,15 @@ std::string describe(std::span<const CopyRate> rates);
 
 /// The formats priced: one of each layout a device stores a texture in, since the same blocks read as a colour
 /// or as data are one size.
-inline constexpr std::array sPricedFormats{ TextureFormat::Bc1RgbaSrgb, TextureFormat::Bc2Srgb, TextureFormat::Bc3Srgb,
-    TextureFormat::Bc4Unorm, TextureFormat::Bc5Unorm, TextureFormat::Bc7Srgb, TextureFormat::Rgba8Srgb,
-    TextureFormat::Bgra8Srgb };
+inline constexpr std::array sPricedFormats{ Pixels::TextureFormat::Bc1RgbaSrgb, Pixels::TextureFormat::Bc2Srgb,
+    Pixels::TextureFormat::Bc3Srgb, Pixels::TextureFormat::Bc4Unorm, Pixels::TextureFormat::Bc5Unorm,
+    Pixels::TextureFormat::Bc7Srgb, Pixels::TextureFormat::Rgba8Srgb, Pixels::TextureFormat::Bgra8Srgb };
 
 /// The mesh sizes priced, four times the last each: from a decal's two triangles' order to a town's largest.
 inline constexpr std::array<std::uint32_t, 10> sPricedTriangles{ 1, 4, 16, 64, 256, 1024, 4096, 16384, 65536, 262144 };
 
 /// What the texels of a square of `side` in `format` come to with every level under it.
-std::uint64_t chainTexelBytes(TextureFormat format, std::uint32_t side);
+std::uint64_t chainTexelBytes(Pixels::TextureFormat format, std::uint32_t side);
 
 /// How many levels a square of `side` holds down to one texel.
 constexpr std::uint32_t chainLevels(std::uint32_t side) {

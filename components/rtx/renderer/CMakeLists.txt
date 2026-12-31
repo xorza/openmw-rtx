@@ -1,16 +1,28 @@
 openmw_add_library(
     openmw-rtx-renderer
     DEPENDS
-        openmw-components
+        openmw-common-bytes
+        openmw-common-containers
+        openmw-common-hash
+        openmw-common-language
         openmw-rtx-shaders
-        openmw-rtx-common
-        openmw-rtx-options
-        openmw-rtx-containers
+        openmw-rtx-base
+        openmw-upscaling
         openmw-rtx-image
         openmw-rtx-scene
         openmw-rtx-frame
         openmw-rtx-world
         openmw-rtx-residency
+        openmw-threads
+        openmw-pixels
+        openmw-platform
+        openmw-rtx-gui
+    PRIVATE_DEPENDS
+        openmw-common-time
+        openmw-framing
+    LINKS
+        glm::glm
+        OpenSceneGraph::osg
     SOURCES
         framedescriber.cpp
         frameimage.cpp
@@ -35,7 +47,6 @@ openmw_add_library(
         framespend.hpp
         frametimehistogram.hpp
         framezone.hpp
-        guirenderer.hpp
         memoryprices.hpp
         memoryreport.hpp
         nulldevice.hpp
@@ -49,4 +60,12 @@ openmw_add_library(
         structuretightness.hpp
         verticalsync.hpp
         worldlack.hpp
+)
+
+target_compile_definitions(
+    openmw-rtx-renderer
+    PUBLIC
+        # Vulkan's validation layers on unless Release, read as `Rtx::sValidationByDefault` by the game and the harness
+        # alike. 0 or 1, so the constant needs no `#ifdef`.
+        OPENMW_RTX_VALIDATION_BY_DEFAULT=$<IF:$<CONFIG:Release>,0,1>
 )

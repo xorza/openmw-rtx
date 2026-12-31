@@ -7,7 +7,7 @@
 #include <osg/Texture2D>
 #include <osg/ref_ptr>
 
-#include <components/rtx/containers/classanswers.hpp>
+#include <components/common/containers/classanswers.hpp>
 
 #include "surfacedescription.hpp"
 

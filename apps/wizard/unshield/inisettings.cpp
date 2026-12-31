@@ -9,7 +9,7 @@
 #include <QString>
 #include <QStringList>
 
-#include <components/files/qtconversion.hpp>
+#include <components/qtutil/filepath.hpp>
 
 QStringList Wizard::IniSettings::findKeys(const QString& text) {
     QStringList result;
@@ -162,7 +162,7 @@ bool Wizard::IniSettings::writeFile(const QString& path, std::ifstream& stream, 
         mSettings.remove(i.key());
     }
 
-    const auto iniPath = Files::pathFromQString(path);
+    const auto iniPath = QtUtil::pathFromQString(path);
     std::ofstream file(iniPath, std::ios::out);
     if (file.fail()) {
         return false;

@@ -1,15 +1,16 @@
 #ifndef OPENMW_COMPONENTS_RTXVULKAN_SHADERS_SHARED_EXPOSURE_H
 #define OPENMW_COMPONENTS_RTXVULKAN_SHADERS_SHARED_EXPOSURE_H
 
-#include <components/rtx/shaders/hosttypes.h>
 #include <components/rtx/shaders/look.h>
 #include <components/rtx/shaders/portable.h>
+
+#include "hosttypes.h"
 
 // What the two passes that measure a frame's brightness need. Included verbatim by both sides, for
 // the reason `visibility.h` is.
 
 #ifdef RTX_HOST
-namespace Rtx::Shaders {
+namespace RtxVulkan::Shaders {
 #endif
 
 /// Where `histogram.comp` binds what it reads and writes in set 0, and how many there are. The

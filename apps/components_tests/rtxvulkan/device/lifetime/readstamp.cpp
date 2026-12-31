@@ -10,7 +10,7 @@
 #include <components/rtxvulkan/device/lifetime/timeline.hpp>
 #include <components/rtxvulkan/device/queue/commands.hpp>
 
-namespace Rtx {
+namespace RtxVulkan {
 namespace {
 struct RtxReadStampTest : Testing::DeviceTest {
     /// An empty submit behind `hold`, and what it signals.
@@ -67,4 +67,4 @@ TEST_F(RtxReadStampTest, aStampNamedByTwoSubmitsInFlightReadsIdleOnlyOnceBothHav
     EXPECT_TRUE(stamp.isIdle(device.getTimeline()));
 }
 } // namespace
-} // namespace Rtx
+} // namespace RtxVulkan
