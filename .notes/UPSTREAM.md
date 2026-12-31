@@ -435,8 +435,9 @@ Lua storage tests writing there.
   after it away.
 - `Misc::StringUtils::toNumeric` refuses `inf` and `nan`, and reads floats by `from_chars` alone: upstream's stream for
   Clang read `1.5x` and `0x10` otherwise.
-- Base64 encodes a string shorter than a block (`extern/Base64`); MurmurHash3 reads its blocks through bytes
-  (`extern/smhasher`), not a misaligned pointer.
+- `extern/Base64` and `extern/smhasher` are gone: `Misc::decodeBase64` refuses what is no Base64, where a byte past 127
+  was read outside the table, and `Misc::murmurHash3` makes the same digests. `Settings::SettingsFileParser` and
+  `Files::getHash`, which adds to a `Misc::HashState`, call them.
 - `CSMWorldUniversalIdTest.shouldFailToConstructFromNoneWithInvalidType` builds its unknown type inside the enum's
   range.
 - **A sky that ended while it rained or snowed was never freed**: `UnderwaterSwitchCallback` (`skyutil.hpp`) names the
@@ -501,7 +502,7 @@ or the install, which the merge places in this layout:
 - `openmw-components` and `openmw-components-qt`, every app, test and benchmark naming its files in `target_sources`
   lists, in place of the stem macros (`add_component_dir`, `add_openmw_dir`, `opencs_units`, `openmw_add_test`),
   `file(GLOB)` and the hand-made unity build. `openmw-lib` is an object library.
-- `openmw-components` links privately what none of its headers includes (lz4, zlib, Base64, `dxgi`,
+- `openmw-components` links privately what none of its headers includes (lz4, zlib, `dxgi`,
   `shlwapi`), so a program that includes one names it. The fork's `components/sky` and `components/dlss` are libraries
   of their own, held by the fork's graph, and `openmw-lib` and the launcher name the one each reads.
 - `components-tests` links SDL ahead of Qt (`apps/components_tests/CMakeLists.txt`): each static library defines

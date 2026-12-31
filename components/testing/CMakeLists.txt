@@ -22,6 +22,7 @@ openmw_add_library(
         ${platform_source}
     HEADERS
         allocations.hpp
+        base64.hpp
         bound.hpp
         ddsfile.hpp
         death.hpp

@@ -240,7 +240,6 @@ target_link_libraries(
         openmw-sky
         openmw-myguirtx
         openmw-rtx-tablemakers
-        Base64
         ZLIB::ZLIB
 )
 

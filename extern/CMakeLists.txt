@@ -27,11 +27,9 @@ target_include_directories(
 )
 target_link_libraries(sol3 INTERFACE Lua::Lua)
 
-add_subdirectory(smhasher)
 add_subdirectory(rgbcx)
 add_subdirectory(recastnavigation)
 
 add_subdirectory(osg-ffmpeg-videoplayer)
 add_subdirectory(oics)
-add_subdirectory(Base64)
 add_subdirectory(osgQt)

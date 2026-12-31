@@ -23,7 +23,6 @@ target_link_libraries(
         openmw-rtx-spirv
         openmw-rtx-tablemakers
         openmw-platform-io
-        smhasher
 )
 
 add_executable(openmw-rtx-build main.cpp)

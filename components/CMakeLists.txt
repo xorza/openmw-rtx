@@ -915,6 +915,7 @@ target_sources(
 target_sources(
     openmw-components
     PRIVATE
+        misc/base64.cpp
         misc/color.cpp
         misc/compression.cpp
         misc/display.cpp
@@ -930,6 +931,7 @@ target_sources(
                 misc/algorithm.hpp
                 misc/asserts.hpp
                 misc/barrier.hpp
+                misc/base64.hpp
                 misc/budgetmeasurement.hpp
                 misc/bytebuffer.hpp
                 misc/color.hpp
@@ -957,6 +959,7 @@ target_sources(
                 misc/mathutil.hpp
                 misc/messageformatparser.hpp
                 misc/monitor.hpp
+                misc/murmurhash3.hpp
                 misc/notnullptr.hpp
                 misc/nouniqueaddress.hpp
                 misc/objectpool.hpp
@@ -1538,7 +1541,6 @@ target_link_libraries(
         sol3
         Lua::Lua
         openmw-platform-io
-        smhasher
         rgbcx
         glm::glm
         ICU::uc
@@ -1555,7 +1557,6 @@ target_link_libraries(
     PRIVATE
         # Named by no header of the components, so a program that includes one links it itself.
         lz4::lz4
-        Base64
         ZLIB::ZLIB
 )
 # The OSG plugins, in every program that links the components: their registration is asked for by name, as

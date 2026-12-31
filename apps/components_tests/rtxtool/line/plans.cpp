@@ -14,7 +14,6 @@
 
 #include <gtest/gtest.h>
 
-#include <Base64.h>
 #include <boost/program_options/parsers.hpp>
 #include <boost/program_options/variables_map.hpp>
 #include <osg/Vec2i>
@@ -38,6 +37,7 @@
 #include <components/rtx/renderer/rendereroptions.hpp>
 #include <components/rtxvulkan/createrenderer.hpp>
 #include <components/settings/values.hpp>
+#include <components/testing/base64.hpp>
 #include <components/testing/util.hpp>
 
 namespace RtxTool {
@@ -51,7 +51,7 @@ protected:
     RtxPlanTest()
         : mShipped([] {
             const std::filesystem::path file = TestingOpenMW::currentTestDirPath() / "plan-shipped.bin";
-            std::ofstream(file, std::ios::binary) << Base64::Base64::Encode(
+            std::ofstream(file, std::ios::binary) << TestingOpenMW::encodeBase64(
                 "[Video]\ngamma = 1.25\n[Cells]\npreload distance = 1000\npreload num threads = 1\n"
                 "preload cell cache min = 12\npreload cell cache max = 20\n[Physics]\nasync num threads = 1\n"
                 "[RTX]\nupscale = balanced\nupscaler = dlss\n"

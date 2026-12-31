@@ -4,7 +4,6 @@ openmw_add_library(
         openmw-rtx-shaders
     LINKS
         openmw-crash-notes
-        smhasher
     HEADERS
         align.hpp
         cardaddress.hpp

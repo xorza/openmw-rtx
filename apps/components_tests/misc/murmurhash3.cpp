@@ -1,13 +1,11 @@
 #include <array>
 #include <cstddef>
-#include <cstdint>
 #include <span>
 
 #include <gtest/gtest.h>
 
-#include <smhasher/MurmurHash3.h>
-
 #include <components/misc/digestwords.hpp>
+#include <components/misc/murmurhash3.hpp>
 
 namespace Misc {
 namespace {
@@ -57,9 +55,7 @@ TEST(MurmurHash3Test, everyLengthHashesToWhatTheContentKeysWereMadeOf) {
         bytes[at] = static_cast<std::byte>(at * 37 + 129);
     }
     for (std::size_t length = 0; length < expected.size(); ++length) {
-        DigestWords hash{};
-        MurmurHash3_x64_128(bytes.data(), static_cast<std::int32_t>(length), seed.data(), hash.data());
-        EXPECT_EQ(hash, expected[length]) << length << " bytes";
+        EXPECT_EQ(murmurHash3(std::span(bytes).first(length), seed), expected[length]) << length << " bytes";
     }
 }
 } // namespace

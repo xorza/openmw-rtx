@@ -28,7 +28,6 @@ openmw_add_library(
     DEPENDS
         openmw-rtx-common
     PRIVATE_LINKS
-        smhasher
         openmw-platform-io
         openmw-crash-notes
     SOURCES
