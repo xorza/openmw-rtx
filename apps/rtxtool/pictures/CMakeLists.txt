@@ -1,4 +1,4 @@
-openmw_rtx_library(
+openmw_add_library(
     openmw-rtxtool-pictures
     DEPENDS
         openmw-components

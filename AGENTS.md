@@ -54,7 +54,7 @@ the headers hold the detail.
 - `apps/rtxtool/` — the harness: what a run visits and what a place came to in `model/`, in `instruments/` what a
   measured run is taken with, none of which knows a world, and in `hosted/` what drives the game, the program's alone.
 - The core, the backend, the game-side owner and the harness stand in folders by responsibility, a library each, which
-  names the libraries it includes from (`cmake/RtxLibraries.cmake`). `RtxSourceTreeTest` and `omw build` hold the names,
+  names the libraries it includes from (`cmake/Libraries.cmake`). `RtxSourceTreeTest` and `omw build` hold the names,
   so a dependency that would close a cycle is a file in the wrong folder or a file to split.
 - `docs/` — the fork's design documents, a system each, and dated measurements in `docs/research/`. A decision is one
   bullet in its system's document, and the code cites it by document and title.

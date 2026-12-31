@@ -1,7 +1,7 @@
 # The backend's GLSL, compiled, pinned and validated by the build.
 
 # The headers the backend's C++ and its GLSL both read.
-openmw_rtx_library(
+openmw_add_library(
     openmw-rtx-vulkan-shared
     DEPENDS
         openmw-rtx-shaders

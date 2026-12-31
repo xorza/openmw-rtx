@@ -1,5 +1,5 @@
 # What the settings, the AI and Lua name of the navigator: below `openmw-components`.
-openmw_rtx_library(
+openmw_add_library(
     openmw-nav-types
     LINKS
         OpenSceneGraph::osg

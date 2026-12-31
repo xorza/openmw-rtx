@@ -1,4 +1,4 @@
-openmw_rtx_library(
+openmw_add_library(
     openmw-rtx-mirror-templates
     DEPENDS
         openmw-components

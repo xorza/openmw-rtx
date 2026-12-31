@@ -1039,7 +1039,7 @@ target_link_libraries(
         Threads::Threads
 )
 # The navigator, and nothing of the ray tracer but the choices the settings window offers.
-openmw_rtx_record_library(
+openmw_record_library(
     openmw-lib
     apps/openmw
     openmw-components

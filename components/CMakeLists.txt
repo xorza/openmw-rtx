@@ -1656,7 +1656,7 @@ add_subdirectory(graphite)
 
 # The settings store the ray tracer's choices and the navigator's kinds of body as those name them, in libraries that
 # stand below this one.
-include("${PROJECT_SOURCE_DIR}/cmake/RtxLibraries.cmake")
+include("${PROJECT_SOURCE_DIR}/cmake/Libraries.cmake")
 target_link_libraries(
     openmw-components
     PUBLIC
@@ -1664,7 +1664,7 @@ target_link_libraries(
         openmw-rtx-options
         openmw-rtx-shaders
 )
-openmw_rtx_record_library(
+openmw_record_library(
     openmw-components
     ""
     openmw-nav-types

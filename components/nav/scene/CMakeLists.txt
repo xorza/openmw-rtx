@@ -1,5 +1,5 @@
 # What stands where actors walk, and the triangles of it a tile is made from.
-openmw_rtx_library(
+openmw_add_library(
     openmw-nav-scene
     DEPENDS
         openmw-nav-types

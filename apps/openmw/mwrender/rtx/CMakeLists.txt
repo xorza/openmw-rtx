@@ -1,4 +1,4 @@
-# The ray tracer's game side, a library a folder, as the core's are (`cmake/RtxLibraries.cmake`). `run` reads nothing of
+# The ray tracer's game side, a library a folder, as the core's are (`cmake/Libraries.cmake`). `run` reads nothing of
 # the game's, so the harness's own libraries and their tests link it with no engine. Every other folder reads the
 # game's headers and is linked only where the game is: objects, as the game's own library is, which a program links as
 # one, `openmw-rtx-game`, beside `openmw-lib`.
@@ -9,7 +9,7 @@ add_subdirectory(content)
 add_subdirectory(view)
 add_subdirectory(frame)
 
-openmw_rtx_library(
+openmw_add_library(
     openmw-rtx-game
     OBJECTS
     DEPENDS

@@ -1,4 +1,4 @@
-# The harness: a library a folder (`cmake/RtxLibraries.cmake`), which knows no engine, so `components-tests` links them
+# The harness: a library a folder (`cmake/Libraries.cmake`), which knows no engine, so `components-tests` links them
 # without one, and one executable that links the game.
 
 add_subdirectory(instruments)
@@ -90,7 +90,7 @@ set(hosted_depends
     openmw-rtxtool-window
 )
 target_link_libraries(openmw-rtxtool PRIVATE ${hosted_depends})
-openmw_rtx_record_library(openmw-rtxtool apps/rtxtool ${hosted_depends})
+openmw_record_library(openmw-rtxtool apps/rtxtool ${hosted_depends})
 
 if(WIN32)
     target_sources(openmw-rtxtool PRIVATE openmw-rtxtool.manifest)

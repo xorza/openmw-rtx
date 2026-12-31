@@ -203,7 +203,7 @@ merge that touches `components/resource`, `bsa`, `files` or `platform/file*` res
   where it covered a quarter of the plane; a change that came while a tile's triangles were made is no longer lost; the
   water of an ESM4 worldspace's cells is as wide as they are, where it was a Morrowind cell's; `mwrender/pathgrid.hpp`
   loses a declaration nothing used.
-- Each folder of the navigator is a library of its own (`openmw_rtx_library`), and `openmw-components` stands over its
+- Each folder of the navigator is a library of its own (`openmw_add_library`), and `openmw-components` stands over its
   `types` alone and links no Recast. Cost: an upstream change to its list in `components/CMakeLists.txt` conflicts.
 - What draws the mesh and its ground stands beside the navigator (`components/nav/debugdraw`): `sceneutil/navmesh`,
   `sceneutil/recastmesh` and `sceneutil/detourdebugdraw`, moved as they were. `mwworld/navigatorsettings` reads the

@@ -657,18 +657,18 @@ TEST_F(RtxSourceTreeTest, theCensusHasAWordForEveryModule) {
     EXPECT_LE(modules, Shaders::CENSUS_KERNELS);
 }
 
-/// A library of the ray tracer: its target, its folder from the tree's root, and the targets it depends on.
+/// A library of the fork: its target, its folder from the tree's root, and the targets it depends on.
 struct Library {
     std::string mTarget;
     std::string mFolder;
     std::vector<std::string> mDepends;
 };
 
-/// The graph as CMake wrote it (`cmake/RtxLibraries.cmake`), a line a library: its target, its folder, its
+/// The graph as CMake wrote it (`cmake/Libraries.cmake`), a line a library: its target, its folder, its
 /// archive, and what it depends on. Without the ones that name no folder, whose includes nothing here holds.
 std::vector<Library> readLibraries() {
     std::vector<Library> libraries;
-    std::ifstream in{ std::filesystem::path(OPENMW_RTX_LIBRARIES) };
+    std::ifstream in{ std::filesystem::path(OPENMW_LIBRARIES) };
     for (std::string line; std::getline(in, line);) {
         std::vector<std::string> fields;
         std::istringstream split(line);
@@ -709,10 +709,10 @@ bool isCpp(const std::filesystem::path& file) {
 
 /// **A library includes only from the libraries it names, and names only those it includes from**, so what a
 /// file may reach is read off the one list of its folder, and the list says what is so. As `gn check` holds a
-/// target to its `deps`; the linker holds none of it (`cmake/RtxLibraries.cmake`).
+/// target to its `deps`; the linker holds none of it (`cmake/Libraries.cmake`).
 TEST_F(RtxSourceTreeTest, aLibraryIncludesFromWhatItNamesAndNothingElse) {
     const std::vector<Library> libraries = readLibraries();
-    ASSERT_FALSE(libraries.empty()) << "the build wrote no `rtxlibraries.txt`";
+    ASSERT_FALSE(libraries.empty()) << "the build wrote no `libraries.txt`";
 
     std::vector<std::string> found;
     std::map<const Library*, std::set<std::string, std::less<>>> used;
@@ -921,7 +921,7 @@ std::vector<std::filesystem::path> listedIn(SourceTree& tree, const std::string_
     return files;
 }
 
-/// **Every file of the ray tracer's libraries is named in its folder's CMake file**: an entry shader left out
+/// **Every file of the fork's libraries is named in its folder's CMake file**: an entry shader left out
 /// of `RTX_SHADERS` is never built and fails only when a pass asks for it, and a header left out of its
 /// layer's file set is one no IDE lists and no install carries. A folder with no CMake file of its own is the
 /// nearest one's above it, and a file is named from there, which is how every list spells it; the CMake file,

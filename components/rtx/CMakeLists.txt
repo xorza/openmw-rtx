@@ -1,5 +1,5 @@
 # The ray tracer's API-neutral core: one library a folder, each naming the libraries it includes from
-# in its own `CMakeLists.txt` (`cmake/RtxLibraries.cmake`). No graphics API is on these libraries' include path; the Vulkan backend is its own,
+# in its own `CMakeLists.txt` (`cmake/Libraries.cmake`). No graphics API is on these libraries' include path; the Vulkan backend is its own,
 # `components/rtxvulkan`. `shaders/` holds what C++ and GLSL share, headers alone, over OpenSceneGraph's headers for the
 # vector types `shaders/hosttypes.h` names. `openmw-components` links `options` and `shaders`, whose choices the settings
 # store, so neither they nor `common` link it.

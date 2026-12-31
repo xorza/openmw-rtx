@@ -171,8 +171,6 @@ one user**; the first user outside it moves it.
 Each batch builds and passes on its own. The navigator's open work is in some of the same files, so it is committed
 first.
 
-1. **The graph.** The rename in CMake, `driver/libraries.py`, the tests and the documents: some 80 files, almost all
-   one line.
 2. **The test support**, `asserts.hpp`, and the renamed suites and output folder. About 120 files, mostly includes.
 3. **The source rules**, split by part and reading the graph, with `heapposix.cpp` and the comments that cite
    `RtxSourceTreeTest`. Then the driver: doc-names over `fork_files()`, its stale citations mended, and the

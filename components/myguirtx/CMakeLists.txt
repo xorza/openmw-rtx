@@ -1,6 +1,6 @@
 # MyGUI's backend on the ray tracer's renderer: above the core, which it draws through, where
 # `openmw-components` is below it.
-openmw_rtx_library(
+openmw_add_library(
     openmw-myguirtx
     DEPENDS
         openmw-components

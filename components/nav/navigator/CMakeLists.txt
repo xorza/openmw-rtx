@@ -1,5 +1,5 @@
 # The navigator: its schedule, its threads and what they keep in step.
-openmw_rtx_library(
+openmw_add_library(
     openmw-nav
     DEPENDS
         openmw-components

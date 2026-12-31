@@ -1,5 +1,5 @@
 # One tile, from plain values to the bytes Detour takes.
-openmw_rtx_library(
+openmw_add_library(
     openmw-nav-tile
     DEPENDS
         openmw-components

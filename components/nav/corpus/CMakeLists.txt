@@ -1,5 +1,5 @@
 # A content's own tiles for a bench to build, which the game does not link.
-openmw_rtx_library(
+openmw_add_library(
     openmw-nav-corpus
     DEPENDS
         openmw-components

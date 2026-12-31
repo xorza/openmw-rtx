@@ -59,7 +59,7 @@ the game starts on a machine without one and says what is missing. Two places cr
 harness. OpenSceneGraph stays the content loader whatever draws.
 
 - **A library a folder, each naming its direct dependencies** *(user)*, and one statement of the graph
-  (`cmake/RtxLibraries.cmake`), as GN and Bazel hold a target to what it names
+  (`cmake/Libraries.cmake`), as GN and Bazel hold a target to what it names
   ([`gn check`](https://chromium.googlesource.com/chromium/src.git/+/47.0.2493.2/docs/gn_check.md)). Refused: a linear
   chain, which grants every layer all that precede it; a library a subsystem, which leaves the folders inside it to a
   test alone.

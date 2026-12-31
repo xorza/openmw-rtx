@@ -374,7 +374,7 @@ target_compile_definitions(
     PRIVATE
         OPENMW_RTX_SHADER_DIR="${RTX_SPIRV_DIR}"
         OPENMW_RTX_CENSUS_SHADER_DIR="${RTX_SPIRV_CENSUS_DIR}"
-        OPENMW_RTX_LIBRARIES=u8"${PROJECT_BINARY_DIR}/rtxlibraries.txt"
+        OPENMW_LIBRARIES=u8"${PROJECT_BINARY_DIR}/libraries.txt"
         OPENMW_RTX_TEST_PIPELINE_CACHE_DIR="${CMAKE_BINARY_DIR}/rtx-test-pipeline-cache"
 )
 

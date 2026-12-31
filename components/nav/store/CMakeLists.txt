@@ -1,5 +1,5 @@
 # The tiles that were made, in memory and on disk.
-openmw_rtx_library(
+openmw_add_library(
     openmw-nav-store
     DEPENDS
         openmw-components

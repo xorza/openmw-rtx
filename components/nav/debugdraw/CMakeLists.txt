@@ -1,5 +1,5 @@
 # The navigator shown to a person: as text, and as groups an overlay draws.
-openmw_rtx_library(
+openmw_add_library(
     openmw-nav-debugdraw
     DEPENDS
         openmw-nav-types
