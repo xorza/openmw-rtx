@@ -1,9 +1,8 @@
 # To do
 
 refractive crystals
-navmesh visualization
 concat loading screens into one
-one navmesh for all sizes
+match upstream files with moved in this fork for simpler diff
 
 ## Prompts
 
