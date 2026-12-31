@@ -38,4 +38,12 @@ target_include_directories(
 target_compile_definitions(mygui PRIVATE MYGUI_BUILD)
 target_compile_options(mygui PRIVATE $<$<CXX_COMPILER_ID:MSVC>:/w>)
 target_link_libraries(mygui PRIVATE Freetype::Freetype)
+# Its Windows sources call Win32's ANSI functions through the generic names, and `timeGetTime`, which
+# `WIN32_LEAN_AND_MEAN` leaves out: none of the tree's definitions, which no header of MyGUI's reads.
+set_target_properties(
+    mygui
+    PROPERTIES
+        OPENMW_SYSTEM
+            OFF
+)
 add_library(MyGUI::MyGUI ALIAS mygui)
