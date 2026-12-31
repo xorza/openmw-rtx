@@ -308,18 +308,17 @@ std::size_t GraphSearch::findCorners(
     return corners.getCount();
 }
 
-std::span<const PolygonRef> GraphSearch::raycast(
+std::optional<osg::Vec3f> GraphSearch::raycast(
     const GraphPlace& from,
     const osg::Vec3f& to,
-    const SearchFilter& filter,
-    const std::span<PolygonRef> into
+    const SearchFilter& filter
 ) const {
     if (!isFinite(to)) {
-        return {};
+        return std::nullopt;
     }
-    std::size_t count = 0;
+    PolygonRef last = PolygonRef::None;
     PolygonRef at = from.mPolygon;
-    while (at != PolygonRef::None && count < into.size()) {
+    for (std::size_t i = 0; i < mNodes.getCountMost() && at != PolygonRef::None; ++i) {
         const PolygonIndices indices = mGraph.getIndices(at);
         const GraphTile& tile = *mGraph.getTile(indices.mTile);
         const GraphPolygon& polygon = tile.getPolygons()[indices.mPolygon];
@@ -327,13 +326,13 @@ std::span<const PolygonRef> GraphSearch::raycast(
         if (!exit.has_value()) {
             break;
         }
-        into[count++] = at;
+        last = at;
         at = PolygonRef::None;
         if (!exit->mEdge.has_value()) {
             break;
         }
-        for (std::uint32_t i = polygon.mFirstLink; i != sNoLink; i = tile.getLink(i).mNext) {
-            const GraphLink& link = tile.getLink(i);
+        for (std::uint32_t next = polygon.mFirstLink; next != sNoLink; next = tile.getLink(next).mNext) {
+            const GraphLink& link = tile.getLink(next);
             if (link.mEdge != *exit->mEdge || !filter.isOpen(getPolygon(link.mTo).mFlags)) {
                 continue;
             }
@@ -355,7 +354,7 @@ std::span<const PolygonRef> GraphSearch::raycast(
             }
         }
     }
-    return into.first(count);
+    return last != PolygonRef::None ? std::optional(getNearestOn(last, to)) : std::nullopt;
 }
 
 std::optional<osg::Vec3f> GraphSearch::findRandomNear(

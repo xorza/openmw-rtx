@@ -87,36 +87,12 @@ buildPolygons(field, water, size, settings) -> TileMesh                      onc
 └─ traceContours, buildPolygonMesh, addHeightDetail
 ```
 
-**A mesh answers in the game's units.** A question goes through three layers today: `navigator/queries` converts, a file
-pair of `mesh/` finds the start, `GraphSearch` searches. The middle one becomes one class, and four file pairs go.
-
-```cpp
-// mesh/meshqueries.hpp: in place of the struct, and of mesh/{findpath,raycast,findnearestposition,
-// findrandompointaroundcircle}
-class MeshQueries {
-public:
-    MeshQueries(const TileGraph& graph, const DetourSettings& settings, const BuildSettings& units);
-    FoundPath findPath(const osg::Vec3f& halfExtents, const PathRequest& request, std::vector<osg::Vec3f>& path);
-    std::optional<osg::Vec3f> raycast(
-        const osg::Vec3f& halfExtents, const osg::Vec3f& start, const osg::Vec3f& end, Flags include) const;
-    std::optional<osg::Vec3f> findNearest(const osg::Vec3f& place, const osg::Vec3f& reach, Flags include) const;
-    std::optional<osg::Vec3f> findRandomNear(
-        const osg::Vec3f& halfExtents, const osg::Vec3f& start, float radius, Flags include, float (*random)());
-};
-
-// graph/graphsearch.hpp: the last place a straight line gets to, with no buffer to run out of
-std::optional<osg::Vec3f> raycast(const GraphPlace& from, const osg::Vec3f& to, const SearchFilter& filter) const;
-```
-
-`navigator/queries` keeps its four functions, which find the mesh of a size and hand the question on.
-
 ## Faults
 
 Each was read in the code; none has been reproduced yet, so each starts with a failing test.
 
 | fault | what happens | what closes it |
 |---|---|---|
-| a navigation ray over more than 16 polygons | an open line reads as blocked | `raycast` answers a place |
 | a walker over 255 voxels tall, about 1,700 units | an empty mesh, which is stored | 16-bit heights |
 | ground 8,191 voxels above water, about 56,000 units | it is left out without a word | 16-bit heights; past them `BuildError::OutOfRange` |
 
@@ -145,6 +121,10 @@ Each was read in the code; none has been reproduced yet, so each starts with a f
 - **`AreaCost` converts from a float and back by itself**, as every caller sets and scales it as a number, so no upstream
   file changed for it.
 
+- **`MeshQueries` also says whether two polygons are joined and hands out its graph**, as the islands' test and the
+  overlay ask in polygons. The islands stand beside the graph in `NavMesh`, which changes both.
+- **A straight line crosses no more polygons than a search looks at**, 65,535, so a loop over it has a bound.
+
 ## Declined
 
 - **Trying a place whose preparation failed again at every start.** Play builds its tiles as it comes there and keeps
@@ -152,11 +132,9 @@ Each was read in the code; none has been reproduced yet, so each starts with a f
 
 ## Plan
 
-1. **`MeshQueries`** and the ray without a limit. `nav --against` shows the paths as they were, and the ray has its
-   test.
-2. **`SolidField`**: the builder, water, the one pass, 16-bit heights. The corpus keeps its digest to the byte.
-3. **What moves tiles, together**: layers and the border by size. `sVersion` goes up once, so each player's world is
+1. **`SolidField`**: the builder, water, the one pass, 16-bit heights. The corpus keeps its digest to the byte.
+2. **What moves tiles, together**: layers and the border by size. `sVersion` goes up once, so each player's world is
    prepared once more. Judged by `nav --against` on vanilla and on the PBR replacers: no more edges lose their way than
    the eight of the trial, and each is looked at.
-4. **Documents**: the decisions above go to `docs/navigator.md`, whose line that refuses "no delay for any tile the mesh
+3. **Documents**: the decisions above go to `docs/navigator.md`, whose line that refuses "no delay for any tile the mesh
    lacks" is corrected, as `post` does that today; the measurements go to `docs/research/`; this file goes.

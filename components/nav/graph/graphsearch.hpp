@@ -77,14 +77,9 @@ public:
         std::span<osg::Vec3f> into
     ) const;
 
-    /// The polygons a straight line crosses until something is in its way, in `into`, whose first they are where it
-    /// holds no more. None where `to` is not finite.
-    std::span<const PolygonRef> raycast(
-        const GraphPlace& from,
-        const osg::Vec3f& to,
-        const SearchFilter& filter,
-        std::span<PolygonRef> into
-    ) const;
+    /// The place nearest to `to` on the last polygon a straight line there gets to. It crosses no more of them than a
+    /// search looks at. None where `to` is not finite.
+    std::optional<osg::Vec3f> raycast(const GraphPlace& from, const osg::Vec3f& to, const SearchFilter& filter) const;
 
     /// A place on one of the polygons that are joined to `around` within `radius` of it, any as likely as another. None
     /// where `radius` is below nought or not finite. `random` answers from nought to one.

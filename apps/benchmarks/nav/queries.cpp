@@ -13,15 +13,10 @@
 #include <apps/components_tests/nav/settings.hpp>
 #include <apps/components_tests/nav/smallmesh.hpp>
 #include <apps/components_tests/nav/voxelscene.hpp>
-#include <components/nav/graph/graphsearch.hpp>
-#include <components/nav/mesh/findnearestposition.hpp>
-#include <components/nav/mesh/findpath.hpp>
-#include <components/nav/mesh/findrandompointaroundcircle.hpp>
+#include <components/nav/mesh/meshqueries.hpp>
 #include <components/nav/mesh/navmesh.hpp>
 #include <components/nav/mesh/pathrequest.hpp>
-#include <components/nav/mesh/raycast.hpp>
 #include <components/nav/tile/makegraphtile.hpp>
-#include <components/nav/tile/settingsutils.hpp>
 #include <components/nav/tile/tilearea.hpp>
 #include <components/nav/tile/tileposition.hpp>
 #include <components/nav/types/flags.hpp>
@@ -82,7 +77,7 @@ struct Yard {
 
     FoundPath find(const osg::Vec3f& start, const osg::Vec3f& end, const Reach reach) {
         const PathRequest request{ .mStart = start, .mEnd = end, .mReach = reach, .mInclude = Flag_walk };
-        return findPath(*mMesh.query(), mSettings, at(4, 4, 10), request, mPath);
+        return mMesh.query()->findPath(at(4, 4, 10), request, mPath);
     }
 };
 
@@ -129,19 +124,16 @@ void putAndAsk(benchmark::State& state) {
     }
 }
 
-/// Runs `ask(query, place)` for each of the places, in the mesh's units.
+/// Runs `ask` for each of the places.
 template <class Ask>
 void addPlace(const char* const name, const Ask& ask) {
     benchmark::RegisterBenchmark(name, [=](benchmark::State& state) {
         const Yard yard;
-        std::array places = getPlaces();
-        for (osg::Vec3f& place : places) {
-            place = toNavMeshCoordinates(yard.mSettings, place);
-        }
-        const osg::Vec3f reach = toNavMeshCoordinates(yard.mSettings, at(16, 16, 40));
+        const std::array places = getPlaces();
+        const osg::Vec3f reach = at(16, 16, 40);
         for ([[maybe_unused]] auto _ : state) {
             for (std::size_t i = 0; i < places.size(); ++i) {
-                benchmark::DoNotOptimize(ask(yard.mMesh.query()->mWhole, reach, places[i], places[(i + 2) % 8]));
+                benchmark::DoNotOptimize(ask(*yard.mMesh.query(), reach, places[i], places[(i + 2) % 8]));
             }
         }
         state.counters["per"] = static_cast<double>(places.size());
@@ -160,20 +152,21 @@ void registerQueries() {
     addPath("queries/pathToNearest", Reach::Nearest, true);
     benchmark::RegisterBenchmark("queries/putAndAsk", putAndAsk)->Unit(benchmark::kMicrosecond);
     addPlace(
-        "queries/nearest", [](GraphSearch& query, const osg::Vec3f& reach, const osg::Vec3f& place, const osg::Vec3f&) {
-            return findNearestPosition(query, place, reach, Flag_walk);
+        "queries/nearest", [](MeshQueries& query, const osg::Vec3f& reach, const osg::Vec3f& place, const osg::Vec3f&) {
+            return query.findNearest(place, reach, Flag_walk);
         }
     );
     addPlace(
         "queries/ray",
-        [](GraphSearch& query, const osg::Vec3f& reach, const osg::Vec3f& place, const osg::Vec3f& other) {
-            return raycast(query, reach, place, other, Flag_walk);
+        [](MeshQueries& query, const osg::Vec3f& reach, const osg::Vec3f& place, const osg::Vec3f& other) {
+            return query.raycast(reach, place, other, Flag_walk);
         }
     );
+    const float radius = 20 / Tests::makeGameSettings().mRecastScaleFactor;
     addPlace(
         "queries/randomPoint",
-        [](GraphSearch& query, const osg::Vec3f& reach, const osg::Vec3f& place, const osg::Vec3f&) {
-            return findRandomPointAroundCircle(query, reach, place, 20, Flag_walk, roll);
+        [radius](MeshQueries& query, const osg::Vec3f& reach, const osg::Vec3f& place, const osg::Vec3f&) {
+            return query.findRandomNear(reach, place, radius, Flag_walk, roll);
         }
     );
 }

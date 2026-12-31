@@ -153,6 +153,7 @@ Mended with it, all candidates for upstream:
 - a path query no longer waits for a tile's build;
 - an object's avoid area moves with it and is forgotten with it;
 - a tile the mesh refuses is told as failed, and logged;
+- a navigation ray goes over any number of polygons, where it ended after 16 as if something stood in its way;
 - a path's end tolerance is in the game's units, where 1 meant 34 of them;
 - a door an actor walks through stays out of the navigator, where it was added and never updated or removed;
 - an actor is told to the navigator by its reference (`Nav::Navigator::setWalker`), where it was added at one size and

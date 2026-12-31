@@ -52,7 +52,7 @@ struct NavMeshTest : testing::Test {
         return tiles;
     }
 
-    bool isInGraph(const TilePosition& tile) const { return mMesh.query()->mGraph.findAt(tile).has_value(); }
+    bool isInGraph(const TilePosition& tile) const { return mMesh.query()->getGraph().findAt(tile).has_value(); }
 };
 
 TEST_F(NavMeshTest, aTileIsHadOnceItIsPutAndOneWithNothingToWalkOnAsWell) {
