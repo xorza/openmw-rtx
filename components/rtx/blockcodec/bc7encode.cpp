@@ -1,5 +1,6 @@
 // The search is bc7enc's, by Rich Geldreich (bc7enc_rdo at b9438627eef73a1157e84201b6fa6eb2ffd6d9f0), and makes its
-// blocks to the bit: a sum of floats adds in the order his does. His licence is at the end.
+// blocks to the bit, a sum of floats adding in the order his does, but for a subset of one colour in mode 7, whose
+// error his left two bits of each end out of. His licence is at the end.
 #include <algorithm>
 #include <array>
 #include <bit>
@@ -687,13 +688,8 @@ Fit fitOneColour(const Cell<Error>& cell, const __m128i colour) {
     }
     const Ends ends{ Vectors::loadInts(low.data()), Vectors::loadInts(high.data()), parity };
 
-    ReadEnds read = readOf<Mode>(ends);
-    if constexpr (Mode == 7) {
-        // As bc7enc weighs it: without the two bits a reader repeats below an end's six.
-        read = { _mm_and_si128(read.mLow, _mm_set1_epi32(0xFC)), _mm_and_si128(read.mHigh, _mm_set1_epi32(0xFC)) };
-    }
     const __m128i indices = _mm_set1_epi8(static_cast<char>(sIndex));
-    const Seen<Error> every(named(paletteOf<Bc7::sModes[Mode].mIndexBits>(read), indices)[0].mLanes);
+    const Seen<Error> every(named(paletteOf<Bc7::sModes[Mode].mIndexBits>(readOf<Mode>(ends)), indices)[0].mLanes);
     __m128i error = _mm_setzero_si128();
     for (std::size_t row = 0; row < 4; ++row) {
         error = _mm_add_epi32(

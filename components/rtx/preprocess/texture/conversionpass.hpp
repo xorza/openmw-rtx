@@ -82,7 +82,7 @@ public:
 
     /// **A version an encoding**, the converted colour's and the converted specular's, as a chain's
     /// (`ChainPass::sVersions`).
-    static constexpr std::array<std::uint32_t, 2> sVersions{ 6, 6 };
+    static constexpr std::array<std::uint32_t, 2> sVersions{ 7, 7 };
     static constexpr std::uint32_t sVersion = std::ranges::max(sVersions);
 
     static constexpr std::uint32_t versionOf(const Input& input) {

@@ -90,6 +90,27 @@ TEST(RtxBc7Test, aModeAloneMakesAnOpaqueBlockAndOneWithAnAlpha) {
     }
 }
 
+/// **A block of one colour is weighed as a reader has it.** Mode 7 spells each end in six bits, below which a reader
+/// repeats the highest two: weighed without them, as bc7enc does, an exact block was passed over for one a step off.
+TEST(RtxBc7Test, aBlockOfOneColourIsWeighedAsItIsRead) {
+    for (const std::array<std::uint8_t, 4>& colour :
+        { std::array<std::uint8_t, 4>{ 40, 161, 105, 162 }, std::array<std::uint8_t, 4>{ 33, 66, 99, 132 } }) {
+        SCOPED_TRACE(std::int32_t{ colour[0] });
+        BlockTexels texels;
+        for (std::size_t at = 0; at < texels.size(); ++at) {
+            texels[at] = colour[at % 4];
+        }
+        for (const Bc7Error error : { Bc7Error::EachChannel, Bc7Error::LumaAndChroma }) {
+            std::array<std::byte, 16> block{};
+            encodeBc7(texels, Bc7Modes::Every, error, block);
+            EXPECT_EQ(std::to_integer<std::int32_t>(block[0]), 0x80) << "not in mode 7";
+            BlockTexels read;
+            decodeBc7(block, read);
+            EXPECT_EQ(read, texels);
+        }
+    }
+}
+
 /// **The partitions are the format's**, a byte a texel as its tables print them: the digests of bc7decomp's.
 TEST(RtxBc7Test, thePartitionsAreTheFormats) {
     std::array<std::uint8_t, 64 * 16> ofTwo{};

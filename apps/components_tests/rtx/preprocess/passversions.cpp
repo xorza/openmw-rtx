@@ -184,12 +184,12 @@ TEST(RtxPassVersionsTest, everyStoredPassComputesWhatItsVersionRecords) {
         Recorded{ "file facts", 4, 0xfc2f46fb54ca4255 },
         Recorded{ "normal chain", 9, 0x49e28ea38c0ba847 },
         Recorded{ "two channels' chain", 9, 0x79fbd66d5a1b066d },
-        Recorded{ "data chain", 8, 0x6bf8b7518c018d9e },
+        Recorded{ "data chain", 10, 0x6bf8b7518c018d9e },
         Recorded{ "heights' facts", 4, 0xb0b083362a51583c },
         Recorded{ "BC7 facts", 4, 0xc9d168acff85c765 },
-        Recorded{ "converted specular", 6, 0xed492221331d8e6e },
-        Recorded{ "colour chain", 8, 0xe658dfe00eb42eca },
-        Recorded{ "converted colour", 6, 0xa36abf8ab8b23d14 },
+        Recorded{ "converted specular", 7, 0xed492221331d8e6e },
+        Recorded{ "colour chain", 10, 0x8e100446693a32b7 },
+        Recorded{ "converted colour", 7, 0xa36abf8ab8b23d14 },
     };
     for (std::size_t at = 0; at < computed.size(); ++at) {
         EXPECT_EQ(computed[at].mVersion, recorded[at].mVersion)

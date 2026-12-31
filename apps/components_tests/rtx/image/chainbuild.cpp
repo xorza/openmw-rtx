@@ -612,7 +612,8 @@ std::vector<std::uint8_t> paintBlocksOfEveryKindUnderAlpha() {
 /// alpha, and encoded in BC7 as a map of data, as a colour and as a normal map, digests to what bc7enc
 /// made of it while it walked a cell a pixel and a channel at a time and wrote a block a byte at a time.
 /// An encoder made faster makes the same block
-/// (`docs/research/2026-11-13-preparation-cpu-by-codec.md`).
+/// (`docs/research/2026-11-13-preparation-cpu-by-codec.md`). Data and colour under an alpha moved once
+/// since, for a subset of one colour weighed as it is read (`RtxBc7Test`).
 TEST(RtxChainBuildTest, aChainsBc7BlocksAreTheOnesTheEncoderMadeAPixelAtATime) {
     const std::vector<std::uint8_t> opaque = paintBlocksOfEveryKind();
     const std::vector<std::uint8_t> underAlpha = paintBlocksOfEveryKindUnderAlpha();
@@ -632,9 +633,9 @@ TEST(RtxChainBuildTest, aChainsBc7BlocksAreTheOnesTheEncoderMadeAPixelAtATime) {
         { GL_COMPRESSED_RGBA_S3TC_DXT1_EXT, &opaque, TextureEncoding::Normal,
             { 0x7c8440e9fbd5969e, 0xde0e80492268b1b5 } },
         { GL_COMPRESSED_RGBA_S3TC_DXT5_EXT, &underAlpha, TextureEncoding::Data,
-            { 0x5a2afd11206550a7, 0x64d485d2e08bfecd } },
+            { 0x0db27d4619d945e3, 0x348b71d642b7640b } },
         { GL_COMPRESSED_RGBA_S3TC_DXT5_EXT, &underAlpha, TextureEncoding::Colour,
-            { 0x8fff6bcacf89edf1, 0x0650fd17a3efa502 } },
+            { 0x2ce635baa0ecc98b, 0xc44f585a32edae06 } },
         { GL_COMPRESSED_RGBA_S3TC_DXT5_EXT, &underAlpha, TextureEncoding::Normal,
             { 0x71fcf5a0bf6c6bae, 0x489f7e5b92e6aecf } },
     } };
