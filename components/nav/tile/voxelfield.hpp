@@ -2,6 +2,7 @@
 
 #include <cstdint>
 #include <memory>
+#include <vector>
 
 #include <components/misc/result.hpp>
 
@@ -18,7 +19,12 @@ struct TileGeometry;
 /// Unfiltered and without water, as a filter needs a walker's height and water stands at each walker's own depth.
 class VoxelField {
 public:
-    VoxelField(std::unique_ptr<rcHeightfield> field, std::int32_t bottom, std::int32_t top);
+    VoxelField(
+        std::unique_ptr<rcHeightfield> field,
+        std::vector<std::int32_t> landFloors,
+        std::int32_t bottom,
+        std::int32_t top
+    );
     VoxelField(VoxelField&&) noexcept;
     VoxelField& operator=(VoxelField&&) noexcept;
     ~VoxelField();
@@ -33,8 +39,15 @@ public:
 
     bool holdsGround() const;
 
+    /// Whether `voxel` of the world is in the solid under the land there.
+    bool isUnderLand(std::int32_t column, std::int32_t row, std::int32_t voxel) const;
+
 private:
     std::unique_ptr<rcHeightfield> mField;
+
+    /// Which voxel of the world the land of each column begins at, row after row, below any for one without land. Empty
+    /// where the tile has none.
+    std::vector<std::int32_t> mLandFloors;
     std::int32_t mBottom;
     std::int32_t mTop;
 };

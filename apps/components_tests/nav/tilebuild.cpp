@@ -146,6 +146,87 @@ TEST(NavTileBuildTest, waterFarUnderAFloorLeavesTheFloorAsItIs) {
     EXPECT_EQ(squares.at(18, 64).size(), 2u);
 }
 
+constexpr Rows sBeyond{ -20, 148 };
+
+/// **Nothing is under the land**: it has no holes, so a hill over water is the hill it is without.
+TEST(NavTileBuildTest, landOverWaterHasGroundAlone) {
+    VoxelScene dry;
+    dry.addLand(sBeyond, sBeyond, 0, 0.2f);
+    VoxelScene wet = dry;
+    wet.addWater(-300);
+    const TileMesh mesh = build(wet);
+    EXPECT_EQ(Squares(mesh).count(), 128 * 128);
+    EXPECT_TRUE(std::ranges::equal(mesh.getBytes(), build(dry).getBytes()));
+
+    // 47 degrees, a hillside nobody walks: not the water's either.
+    VoxelScene steep;
+    steep.addLand(sBeyond, sBeyond, 0, 1.07f);
+    steep.addWater(-300);
+    EXPECT_TRUE(build(steep).isEmpty());
+
+    // Where the land ends the water is open, but for the brink and a walker's radius.
+    VoxelScene half;
+    half.addLand({ -20, 64 }, sBeyond, 0);
+    half.addWater(-300);
+    const TileMesh ends = build(half);
+    const Squares squares(ends);
+    EXPECT_EQ(squares.at(32, 64), std::vector<std::uint8_t>{ AreaType_ground });
+    EXPECT_EQ(squares.count({ 64, 72 }, sWhole), 0);
+    EXPECT_EQ(squares.count({ 72, 128 }, sWhole), 56 * 128);
+    EXPECT_EQ(squares.at(100, 64), std::vector<std::uint8_t>{ AreaType_water });
+}
+
+/// Under a bridge, which is an object, the water stays, and so does the bed under it.
+TEST(NavTileBuildTest, aBridgeHasTheWaterUnderIt) {
+    VoxelScene scene;
+    scene.addLand(sBeyond, sBeyond, -400);
+    scene.addWater(-300);
+    scene.addFloor({ 40, 88 }, sBeyond, 0);
+    const Squares squares(build(scene));
+    std::vector<std::uint8_t> areas = squares.at(64, 64);
+    std::ranges::sort(areas);
+    EXPECT_EQ(areas, (std::vector<std::uint8_t>{ AreaType_water, AreaType_ground, AreaType_ground }));
+    EXPECT_EQ(squares.at(10, 64).size(), 2u);
+}
+
+/// Land that rises out of the water by 0.6 a column: a person swims at -18, which it reaches at column 50, and the same
+/// slope of an object has water with headroom under it from column 91.
+TEST(NavTileBuildTest, aShoreKeepsItsOpenWaterAndItsGround) {
+    VoxelScene shore;
+    shore.addLand(sBeyond, sBeyond, -60, 0.6f);
+    shore.addWater(0);
+    VoxelScene ramp;
+    ramp.addSlope(sBeyond, sBeyond, -60, 0.6f);
+    ramp.addWater(0);
+    const Squares land(build(shore));
+    const Squares object(build(ramp));
+    for (std::int32_t x = 0; x < 90; ++x) {
+        EXPECT_EQ(land.at(x, 64), object.at(x, 64)) << x;
+    }
+    EXPECT_EQ(land.at(20, 64), std::vector<std::uint8_t>{ AreaType_water });
+    EXPECT_EQ(land.at(110, 64), std::vector<std::uint8_t>{ AreaType_ground });
+    EXPECT_EQ(object.at(110, 64).size(), 2u);
+}
+
+/// One field serves every size, each with water at its own depth: 18 under, it is in the land, and 4 under, over it.
+TEST(NavTileBuildTest, waterIsUnderTheLandByEachWalkersOwnDepth) {
+    VoxelScene scene;
+    scene.addLand(sBeyond, sBeyond, -10);
+    scene.addWater(0);
+    const TileGeometry geometry = scene.gather(0);
+    const BuildSettings settings = makeGameSettings();
+    const auto field = fillVoxels(geometry, settings);
+    ASSERT_TRUE(field.isOk());
+    for (const auto& [depth, area] : { std::pair(18, AreaType_ground), std::pair(4, AreaType_water) }) {
+        const AgentVoxels size{ .mRadius = 7, .mHeight = 20, .mSwimDepth = depth };
+        const auto mesh = buildPolygons(field.value(), geometry.mWater, size, settings);
+        ASSERT_TRUE(mesh.isOk());
+        const Squares squares(mesh.value());
+        EXPECT_EQ(squares.count(), 128 * 128) << depth;
+        EXPECT_EQ(squares.at(64, 64), std::vector<std::uint8_t>{ area }) << depth;
+    }
+}
+
 /// Recast counts no more than 8191 voxels up from a field's bottom.
 TEST(NavTileBuildTest, aFloorIsBuiltHoweverHighItLies) {
     for (const std::int32_t height : { -20000, 0, 20000 }) {
@@ -233,8 +314,9 @@ TEST(NavTileBuildTest, whatCannotBeCountedInVoxelsIsAnError) {
     const auto fill = [&](const float height) {
         std::vector<GroundTriangle> triangles{ { .mArea = AreaType_ground,
             .mVertices = { osg::Vec3f(0, 0, height), osg::Vec3f(0, 9, 0), osg::Vec3f() } } };
+        std::vector<GroundTriangle> land;
         TileGeometry geometry;
-        setGround(geometry, triangles);
+        setGround(geometry, land, triangles);
         return fillVoxels(geometry, settings);
     };
     EXPECT_TRUE(fill(1000.0f).isOk());
@@ -256,6 +338,7 @@ TEST(NavTileBuildTest, whatCannotBeCountedInVoxelsIsAnError) {
 
 TEST(NavTileGeometryTest, theOrderThingsCameInDoesNotMatter) {
     VoxelScene scene = makeRooms(0);
+    scene.addLand(sBeyond, sBeyond, -9, 0.2f);
     scene.addWater(-4);
     scene.addWater(3);
     const TileGeometry one = scene.gather(0);
@@ -263,6 +346,8 @@ TEST(NavTileGeometryTest, theOrderThingsCameInDoesNotMatter) {
     EXPECT_EQ(one.mVertices, other.mVertices);
     EXPECT_EQ(one.mIndices, other.mIndices);
     EXPECT_EQ(one.mAreas, other.mAreas);
+    EXPECT_EQ(one.mLandTriangles, 2u);
+    EXPECT_EQ(other.mLandTriangles, 2u);
     ASSERT_EQ(one.mWater.size(), 2u);
     ASSERT_EQ(other.mWater.size(), 2u);
     for (std::size_t i = 0; i < 2; ++i) {
@@ -276,15 +361,18 @@ TEST(NavTileGeometryTest, aSharedCornerIsKeptOnceAndATriangleOfNoNumberLeftOut) 
     const osg::Vec3f c(0, 1, 0);
     const osg::Vec3f d(1, 1, 5);
     const osg::Vec3f none(std::numeric_limits<float>::quiet_NaN(), 0, 0);
-    std::vector<GroundTriangle> triangles{ { .mArea = AreaType_ground, .mVertices = { b, d, c } },
-        { .mArea = AreaType_ground, .mVertices = { a, none, c } },
-        { .mArea = AreaType_null, .mVertices = { osg::Vec3f(-0.0f, 0, 0), b, c } } };
+    // The land comes first, though its area sorts behind the object's.
+    std::vector<GroundTriangle> land{ { .mArea = AreaType_ground, .mVertices = { b, d, c } },
+        { .mArea = AreaType_ground, .mVertices = { a, none, c } } };
+    std::vector<GroundTriangle> objects{ { .mArea = AreaType_null, .mVertices = { osg::Vec3f(-0.0f, 0, 0), b, c } },
+        { .mArea = AreaType_null, .mVertices = { b, none, c } } };
     TileGeometry geometry;
-    setGround(geometry, triangles);
+    setGround(geometry, land, objects);
     EXPECT_EQ(geometry.mVertices, (std::vector<osg::Vec3f>{ { 0, 0, 0 }, { 0, 1, 0 }, { 1, 0, 0 }, { 1, 1, 5 } }));
     EXPECT_FALSE(std::signbit(geometry.mVertices[0].x()));
-    EXPECT_EQ(geometry.mIndices, (std::vector<std::int32_t>{ 0, 2, 1, 2, 3, 1 }));
-    EXPECT_EQ(geometry.mAreas, (std::vector<AreaType>{ AreaType_null, AreaType_ground }));
+    EXPECT_EQ(geometry.mIndices, (std::vector<std::int32_t>{ 2, 3, 1, 0, 2, 1 }));
+    EXPECT_EQ(geometry.mAreas, (std::vector<AreaType>{ AreaType_ground, AreaType_null }));
+    EXPECT_EQ(geometry.mLandTriangles, 1u);
 }
 
 TEST(NavAgentVoxelsTest, aSizeIsTakenUpToWholeVoxelsAndItsSwimDepthDown) {

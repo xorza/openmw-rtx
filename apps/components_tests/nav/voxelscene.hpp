@@ -1,5 +1,6 @@
 #pragma once
 
+#include <algorithm>
 #include <array>
 #include <cassert>
 #include <cstddef>
@@ -60,15 +61,17 @@ class VoxelScene {
 public:
     /// A sheet to walk on, whose top is the voxel edge `height`.
     void addFloor(const Rows x, const Rows y, const std::int32_t height, const AreaType area = AreaType_ground) {
-        const auto z = [&](float) { return static_cast<float>(height) - 0.25f; };
-        addSheet(x, y, z, area);
+        addSheet(x, y, getSlope(x, height, 0), area, mObjects);
     }
 
     /// A sheet that rises `rise` voxels a column from `height` at the first.
     void addSlope(const Rows x, const Rows y, const std::int32_t height, const float rise) {
-        const auto begin = static_cast<float>(x.mBegin);
-        const auto z = [&](const float at) { return static_cast<float>(height) - 0.25f + (at - begin) * rise; };
-        addSheet(x, y, z, AreaType_ground);
+        addSheet(x, y, getSlope(x, height, rise), AreaType_ground, mObjects);
+    }
+
+    /// The game's land, which is solid down from here: a sheet that rises `rise` voxels a column from `height`.
+    void addLand(const Rows x, const Rows y, const std::int32_t height, const float rise = 0) {
+        addSheet(x, y, getSlope(x, height, rise), AreaType_ground, mLand);
     }
 
     /// Filled from the voxel edge `z.mBegin` to `z.mEnd`, with no floor on top.
@@ -77,7 +80,7 @@ public:
             const float at = static_cast<float>(column) + 0.5f;
             const std::array corners{ osg::Vec3f(at, first(y), first(z)), osg::Vec3f(at, last(y), first(z)),
                 osg::Vec3f(at, last(y), last(z)), osg::Vec3f(at, first(y), last(z)) };
-            addQuad(corners, AreaType_ground);
+            addQuad(corners, AreaType_ground, mObjects);
         }
     }
 
@@ -87,10 +90,13 @@ public:
     /// What of it tile `tile` of the first row is made from, triangles in the order they were added or the other way.
     TileGeometry gather(const std::int32_t tile, const bool backwards = false) const {
         const osg::Vec3f corner(static_cast<float>(128 * tile), 0.0f, 0.0f);
-        std::vector<GroundTriangle> triangles = mTriangles;
-        for (GroundTriangle& triangle : triangles) {
-            for (osg::Vec3f& vertex : triangle.mVertices) {
-                vertex = (vertex - corner) * sVoxel;
+        std::vector<GroundTriangle> land = mLand;
+        std::vector<GroundTriangle> objects = mObjects;
+        for (std::vector<GroundTriangle>* const triangles : { &land, &objects }) {
+            for (GroundTriangle& triangle : *triangles) {
+                for (osg::Vec3f& vertex : triangle.mVertices) {
+                    vertex = (vertex - corner) * sVoxel;
+                }
             }
         }
         std::vector<WaterPlane> water;
@@ -101,36 +107,59 @@ public:
             );
         }
         if (backwards) {
-            triangles = std::vector<GroundTriangle>(triangles.rbegin(), triangles.rend());
-            water = std::vector<WaterPlane>(water.rbegin(), water.rend());
+            std::ranges::reverse(land);
+            std::ranges::reverse(objects);
+            std::ranges::reverse(water);
         }
         TileGeometry geometry;
         geometry.mWater = std::move(water);
-        setGround(geometry, triangles);
+        setGround(geometry, land, objects);
         return geometry;
     }
 
 private:
-    std::vector<GroundTriangle> mTriangles;
+    std::vector<GroundTriangle> mLand;
+    std::vector<GroundTriangle> mObjects;
     std::vector<float> mLevels;
 
     static float first(const Rows rows) { return static_cast<float>(rows.mBegin) + 0.25f; }
 
     static float last(const Rows rows) { return static_cast<float>(rows.mEnd) - 0.25f; }
 
-    template <class Height>
-    void addSheet(const Rows x, const Rows y, const Height& height, const AreaType area) {
-        const float low = height(first(x));
-        const float high = height(last(x));
-        const std::array corners{ osg::Vec3f(first(x), first(y), low), osg::Vec3f(last(x), first(y), high),
-            osg::Vec3f(last(x), last(y), high), osg::Vec3f(first(x), last(y), low) };
-        addQuad(corners, area);
+    /// How high a sheet's first and last edge across `x` lie.
+    struct Slope {
+        float mLow;
+        float mHigh;
+    };
+
+    static Slope getSlope(const Rows x, const std::int32_t height, const float rise) {
+        const float from = static_cast<float>(height) - 0.25f;
+        const auto begin = static_cast<float>(x.mBegin);
+        return { .mLow = from + (first(x) - begin) * rise, .mHigh = from + (last(x) - begin) * rise };
     }
 
-    void addQuad(const std::array<osg::Vec3f, 4>& corners, const AreaType area) {
+    static void addSheet(
+        const Rows x,
+        const Rows y,
+        const Slope& slope,
+        const AreaType area,
+        std::vector<GroundTriangle>& triangles
+    ) {
+        const float low = slope.mLow;
+        const float high = slope.mHigh;
+        const std::array corners{ osg::Vec3f(first(x), first(y), low), osg::Vec3f(last(x), first(y), high),
+            osg::Vec3f(last(x), last(y), high), osg::Vec3f(first(x), last(y), low) };
+        addQuad(corners, area, triangles);
+    }
+
+    static void addQuad(
+        const std::array<osg::Vec3f, 4>& corners,
+        const AreaType area,
+        std::vector<GroundTriangle>& triangles
+    ) {
         // Counter-clockwise from above is Recast's way up once its axes are swapped, as the game's triangles stand.
-        mTriangles.push_back({ .mArea = area, .mVertices = { corners[0], corners[2], corners[1] } });
-        mTriangles.push_back({ .mArea = area, .mVertices = { corners[0], corners[3], corners[2] } });
+        triangles.push_back({ .mArea = area, .mVertices = { corners[0], corners[2], corners[1] } });
+        triangles.push_back({ .mArea = area, .mVertices = { corners[0], corners[3], corners[2] } });
     }
 };
 

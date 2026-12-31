@@ -40,6 +40,7 @@ ContentStore::Key digestGeometry(const TileGeometry& geometry, const BuildSettin
     );
     digest.add(std::span<const std::int32_t>(geometry.mIndices));
     digest.add(std::span<const AreaType>(geometry.mAreas));
+    digest.add(geometry.mLandTriangles);
     digest.add(std::span<const WaterPlane>(geometry.mWater));
     return digest.getKey();
 }

@@ -31,6 +31,10 @@ struct TileGeometry {
     std::vector<osg::Vec3f> mVertices;
     std::vector<std::int32_t> mIndices;
     std::vector<AreaType> mAreas;
+
+    /// How many of the triangles, the first ones, are the land's: it has no holes, so what lies under it is solid.
+    std::uint32_t mLandTriangles = 0;
+
     std::vector<WaterPlane> mWater;
 
     /// Those that start in the tile, where the world has them: the polygons do not depend on them.
@@ -45,7 +49,7 @@ struct TileGeometry {
     void clear();
 };
 
-/// Makes `triangles` the ground of `geometry`, and orders them and its water, so both are the same to the bit in
-/// whatever order they came. A triangle with a corner that is no number is left out.
-void setGround(TileGeometry& geometry, std::vector<GroundTriangle>& triangles);
+/// Makes `land` and `objects` the ground of `geometry`, and orders each and the water, so all are the same to the bit
+/// in whatever order they came. A triangle with a corner that is no number is left out.
+void setGround(TileGeometry& geometry, std::vector<GroundTriangle>& land, std::vector<GroundTriangle>& objects);
 } // namespace Nav

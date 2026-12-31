@@ -642,6 +642,7 @@ TEST_F(NavSceneTest, gatheringATileAgainAllocatesNothing) {
     ASSERT_TRUE(mScene.gather({ 0, 0 }, buffers, geometry));
     // Ten boxes, the mesh, and the 8 by 8 squares the tile and its border reach.
     ASSERT_EQ(geometry.mAreas.size(), 10u * 12u + 1u + 2u * 8u * 8u);
+    EXPECT_EQ(geometry.mLandTriangles, 2u * 8u * 8u);
     ASSERT_EQ(geometry.mWater.size(), 1u);
     ASSERT_EQ(geometry.mLinks.size(), 1u);
     EXPECT_EQ(Rtx::Testing::allocationsIn([&] { mScene.gather({ 0, 0 }, buffers, geometry); }), 0u);

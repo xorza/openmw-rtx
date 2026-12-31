@@ -126,6 +126,20 @@ TEST(DetourNavigatorTileStoreTest, eachPartOfATilesInputMovesItsKey) {
     }
 }
 
+/// The same triangles are other ground as land than as an object's: under land there is no water.
+TEST(DetourNavigatorTileStoreTest, whetherGroundIsLandMovesItsKey) {
+    Tests::VoxelScene land;
+    land.addLand({ 0, 128 }, { 0, 128 }, 0);
+    Tests::VoxelScene object;
+    object.addFloor({ 0, 128 }, { 0, 128 }, 0);
+    const TileGeometry one = land.gather(0);
+    const TileGeometry other = object.gather(0);
+    EXPECT_EQ(one.mVertices, other.mVertices);
+    EXPECT_EQ(one.mIndices, other.mIndices);
+    const BuildSettings settings = Tests::makeGameSettings();
+    EXPECT_NE(digestGeometry(one, settings), digestGeometry(other, settings));
+}
+
 /// **What no polygon depends on moves no key**: a size that comes to the same voxels, and how many polygons a tile may
 /// have.
 TEST(DetourNavigatorTileStoreTest, whatNoPolygonDependsOnMovesNoKey) {
@@ -439,8 +453,8 @@ TEST(DetourNavigatorTileVersionTest, theTileVersionRecordsWhatMakesATileAndItsKe
     digest.add(made.getBytes());
 
     constexpr std::uint32_t recordedVersion = 7;
-    constexpr std::uint64_t recordedTile = 0xd12f8f467e58d3eb;
-    constexpr std::uint64_t recordedKey = 0x36e7b5c929873b2c;
+    constexpr std::uint64_t recordedTile = 0xa34fdb5e7df11254;
+    constexpr std::uint64_t recordedKey = 0x21320cef6a78c471;
     EXPECT_EQ(TileStore::sVersion, recordedVersion) << "a version raised without its digests recorded again";
     EXPECT_EQ(digest.getKey().mHash[0], recordedTile)
         << "the tile moved under version " << TileStore::sVersion << ", 0x" << std::hex << digest.getKey().mHash[0];

@@ -172,7 +172,8 @@ struct Scene::GatherBuffers {
     std::vector<IndexValue> mFound;
     std::vector<ShapePart> mParts;
     std::vector<ObjectShape> mOwners;
-    std::vector<GroundTriangle> mTriangles;
+    std::vector<GroundTriangle> mLand;
+    std::vector<GroundTriangle> mObjects;
 };
 
 /// The scene's lock, and every change there is as a member of it: one made without the lock does not compile.

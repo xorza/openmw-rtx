@@ -21,7 +21,8 @@ namespace {
 /// A floor under water with a door on it, for two sizes, and water alone for one.
 std::vector<CorpusTile> makeTiles() {
     VoxelScene floor;
-    floor.addFloor({ 0, 128 }, { 0, 64 }, 0);
+    floor.addLand({ 0, 128 }, { 0, 64 }, 0);
+    floor.addFloor({ 0, 64 }, { 0, 64 }, 30);
     floor.addWater(3);
     CorpusTile first{ .mGeometry = floor.gather(0), .mSizes = { sPerson, { 9, 40, 36 } } };
     first.mGeometry.mLinks = { { .mStart = { 1, 2, 3 }, .mEnd = { 4, 5, 6 }, .mArea = AreaType_door } };
@@ -56,7 +57,8 @@ TEST(NavTileCorpusTest, aCorpusReadBackIsWhatWasWritten) {
     for (std::size_t i = 0; i < 2; ++i) {
         const TileGeometry& wrote = tiles[i].mGeometry;
         const TileGeometry& got = read.value()[i].mGeometry;
-        // The key is made of every array but the links.
+        EXPECT_EQ(got.mLandTriangles, i == 0 ? 2u : 0u);
+        // The key is made of all but the links.
         EXPECT_EQ(digestGeometry(got, makeGameSettings()), digestGeometry(wrote, makeGameSettings())) << i;
         EXPECT_EQ(read.value()[i].mSizes, tiles[i].mSizes) << i;
     }

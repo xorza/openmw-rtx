@@ -32,7 +32,7 @@ public:
         };
         for (std::int32_t x = 0; x < 10; ++x) {
             for (std::int32_t y = 0; y < 9; ++y) {
-                addQuad({ at(x, y), at(x + 1, y), at(x + 1, y + 1), at(x, y + 1) });
+                addQuad({ at(x, y), at(x + 1, y), at(x + 1, y + 1), at(x, y + 1) }, mLand);
             }
         }
     }
@@ -42,12 +42,24 @@ public:
         const auto at = [&](const bool x, const bool y, const bool z) {
             return osg::Vec3f(x ? most.x() : least.x(), y ? most.y() : least.y(), z ? most.z() : least.z());
         };
-        addQuad({ at(false, false, true), at(true, false, true), at(true, true, true), at(false, true, true) });
-        addQuad({ at(false, true, false), at(true, true, false), at(true, false, false), at(false, false, false) });
-        addQuad({ at(false, false, false), at(true, false, false), at(true, false, true), at(false, false, true) });
-        addQuad({ at(true, true, false), at(false, true, false), at(false, true, true), at(true, true, true) });
-        addQuad({ at(false, true, false), at(false, false, false), at(false, false, true), at(false, true, true) });
-        addQuad({ at(true, false, false), at(true, true, false), at(true, true, true), at(true, false, true) });
+        addQuad(
+            { at(false, false, true), at(true, false, true), at(true, true, true), at(false, true, true) }, mObjects
+        );
+        addQuad(
+            { at(false, true, false), at(true, true, false), at(true, false, false), at(false, false, false) }, mObjects
+        );
+        addQuad(
+            { at(false, false, false), at(true, false, false), at(true, false, true), at(false, false, true) }, mObjects
+        );
+        addQuad(
+            { at(true, true, false), at(false, true, false), at(false, true, true), at(true, true, true) }, mObjects
+        );
+        addQuad(
+            { at(false, true, false), at(false, false, false), at(false, false, true), at(false, true, true) }, mObjects
+        );
+        addQuad(
+            { at(true, false, false), at(true, true, false), at(true, true, true), at(true, false, true) }, mObjects
+        );
     }
 
     /// `count` boxes `size` wide and `height` high that stand on `floor` in rows over a square `side` wide at `corner`.
@@ -78,18 +90,19 @@ public:
     }
 
     CorpusTile take() {
-        setGround(mGeometry, mTriangles);
+        setGround(mGeometry, mLand, mObjects);
         return CorpusTile{ .mGeometry = std::move(mGeometry), .mSizes = { Tests::sPerson } };
     }
 
 private:
     TileGeometry mGeometry;
-    std::vector<GroundTriangle> mTriangles;
+    std::vector<GroundTriangle> mLand;
+    std::vector<GroundTriangle> mObjects;
 
     /// Counter-clockwise from above for ground.
-    void addQuad(const std::array<osg::Vec3f, 4>& corners) {
-        mTriangles.push_back({ .mArea = AreaType_ground, .mVertices = { corners[0], corners[2], corners[1] } });
-        mTriangles.push_back({ .mArea = AreaType_ground, .mVertices = { corners[0], corners[3], corners[2] } });
+    static void addQuad(const std::array<osg::Vec3f, 4>& corners, std::vector<GroundTriangle>& triangles) {
+        triangles.push_back({ .mArea = AreaType_ground, .mVertices = { corners[0], corners[2], corners[1] } });
+        triangles.push_back({ .mArea = AreaType_ground, .mVertices = { corners[0], corners[3], corners[2] } });
     }
 };
 

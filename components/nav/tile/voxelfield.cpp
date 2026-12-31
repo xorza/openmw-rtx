@@ -3,9 +3,12 @@
 #include <algorithm>
 #include <cassert>
 #include <cmath>
+#include <cstddef>
 #include <cstdint>
+#include <limits>
 #include <memory>
 #include <utility>
+#include <vector>
 
 #include <Recast.h>
 #include <RecastAlloc.h>
@@ -19,8 +22,30 @@ namespace Nav {
 static_assert(AreaType_null == RC_NULL_AREA);
 static_assert(AreaType_ground == RC_WALKABLE_AREA);
 
-VoxelField::VoxelField(std::unique_ptr<rcHeightfield> field, const std::int32_t bottom, const std::int32_t top)
+namespace {
+/// Which voxel of the world the lowest span of each column begins at.
+std::vector<std::int32_t> getFloors(const rcHeightfield& field, const std::int32_t bottom) {
+    std::vector<std::int32_t> floors(
+        static_cast<std::size_t>(field.width) * static_cast<std::size_t>(field.height),
+        std::numeric_limits<std::int32_t>::min()
+    );
+    for (std::size_t column = 0; column < floors.size(); ++column) {
+        if (const rcSpan* const span = field.spans[column]; span != nullptr) {
+            floors[column] = bottom + static_cast<std::int32_t>(span->smin);
+        }
+    }
+    return floors;
+}
+} // namespace
+
+VoxelField::VoxelField(
+    std::unique_ptr<rcHeightfield> field,
+    std::vector<std::int32_t> landFloors,
+    const std::int32_t bottom,
+    const std::int32_t top
+)
     : mField(std::move(field))
+    , mLandFloors(std::move(landFloors))
     , mBottom(bottom)
     , mTop(top) {
     assert(mField != nullptr);
@@ -32,6 +57,14 @@ VoxelField::~VoxelField() = default;
 
 bool VoxelField::holdsGround() const {
     return mField->pools != nullptr;
+}
+
+bool VoxelField::isUnderLand(const std::int32_t column, const std::int32_t row, const std::int32_t voxel) const {
+    if (mLandFloors.empty()) {
+        return false;
+    }
+    const std::size_t rows = static_cast<std::size_t>(row) * static_cast<std::size_t>(mField->width);
+    return voxel < mLandFloors[rows + static_cast<std::size_t>(column)];
 }
 
 Result<VoxelField, BuildError> fillVoxels(const TileGeometry& geometry, const BuildSettings& settings) {
@@ -73,7 +106,7 @@ Result<VoxelField, BuildError> fillVoxels(const TileGeometry& geometry, const Bu
         return Err{ BuildError::OutOfMemory };
     }
     if (geometry.mIndices.empty()) {
-        return VoxelField(std::move(field), bottom, top);
+        return VoxelField(std::move(field), {}, bottom, top);
     }
 
     rcTempVector<std::uint8_t> areas;
@@ -89,12 +122,25 @@ Result<VoxelField, BuildError> fillVoxels(const TileGeometry& geometry, const Bu
         &context, settings.mMaxSlope, vertices.data(), vertexCount, geometry.mIndices.data(), triangleCount,
         areas.data()
     );
-    if (!rcRasterizeTriangles(
-            &context, vertices.data(), vertexCount, geometry.mIndices.data(), areas.data(), triangleCount, *field,
-            getClimbVoxels(settings)
-        )) {
+    const auto fill = [&](const std::int32_t first, const std::int32_t count) {
+        return rcRasterizeTriangles(
+            &context, vertices.data(), vertexCount, geometry.mIndices.data() + 3 * static_cast<std::ptrdiff_t>(first),
+            areas.data() + first, count, *field, getClimbVoxels(settings)
+        );
+    };
+    // The land by itself first, as only what lies under it is solid: under a floor of an object's there may be a room.
+    const auto landCount = static_cast<std::int32_t>(geometry.mLandTriangles);
+    assert(landCount <= triangleCount);
+    std::vector<std::int32_t> landFloors;
+    if (landCount != 0) {
+        if (!fill(0, landCount)) {
+            return Err{ BuildError::OutOfMemory };
+        }
+        landFloors = getFloors(*field, bottom);
+    }
+    if (!fill(landCount, triangleCount - landCount)) {
         return Err{ BuildError::OutOfMemory };
     }
-    return VoxelField(std::move(field), bottom, top);
+    return VoxelField(std::move(field), std::move(landFloors), bottom, top);
 }
 } // namespace Nav

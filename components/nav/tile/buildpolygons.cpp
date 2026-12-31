@@ -42,6 +42,46 @@ std::int32_t getSwimVoxel(const WaterPlane& plane, const AgentVoxels& size, cons
     return static_cast<std::int32_t>(std::floor(level)) - size.mSwimDepth;
 }
 
+/// A plane's water as a walker swims in it.
+struct WaterSheet {
+    /// Which voxel of the world the walker stands on.
+    std::int32_t mVoxel;
+    Columns mColumns;
+    Columns mRows;
+};
+
+/// Whether some of `sheet` lies above the land.
+bool isInTheOpen(const WaterSheet& sheet, const VoxelField& field) {
+    for (std::int32_t row = sheet.mRows.mBegin; row < sheet.mRows.mEnd; ++row) {
+        for (std::int32_t column = sheet.mColumns.mBegin; column < sheet.mColumns.mEnd; ++column) {
+            if (!field.isUnderLand(column, row, sheet.mVoxel)) {
+                return true;
+            }
+        }
+    }
+    return false;
+}
+
+/// Those of `water` a walker of `size` can come to at all.
+std::vector<WaterSheet> findSheets(
+    const VoxelField& field,
+    const std::span<const WaterPlane> water,
+    const AgentVoxels& size,
+    const BuildSettings& settings
+) {
+    std::vector<WaterSheet> sheets;
+    sheets.reserve(water.size());
+    for (const WaterPlane& plane : water) {
+        const WaterSheet sheet{ .mVoxel = getSwimVoxel(plane, size, settings),
+            .mColumns = getColumns(plane.mMin.x(), plane.mMax.x(), field.get().width, settings),
+            .mRows = getColumns(plane.mMin.y(), plane.mMax.y(), field.get().height, settings) };
+        if (isInTheOpen(sheet, field)) {
+            sheets.push_back(sheet);
+        }
+    }
+    return sheets;
+}
+
 /// How high the voxels of a field with a given bottom are counted to.
 std::uint16_t clampToField(const std::int32_t voxel) {
     return static_cast<std::uint16_t>(std::clamp(voxel, 0, RC_SPAN_MAX_HEIGHT));
@@ -63,10 +103,10 @@ Result<void, BuildError> addGroundAndWater(
         bottom = field.getBottom();
         top = field.getTop();
     }
-    for (const WaterPlane& plane : water) {
-        const std::int32_t voxel = getSwimVoxel(plane, size, settings);
-        bottom = std::min(bottom.value_or(voxel), voxel);
-        top = std::max(top.value_or(voxel + 1), voxel + 1);
+    const std::vector<WaterSheet> sheets = findSheets(field, water, size, settings);
+    for (const WaterSheet& sheet : sheets) {
+        bottom = std::min(bottom.value_or(sheet.mVoxel), sheet.mVoxel);
+        top = std::max(top.value_or(sheet.mVoxel + 1), sheet.mVoxel + 1);
     }
     const float least[3]
         = { ground.bmin[0], static_cast<float>(bottom.value_or(0)) * settings.mCellHeight, ground.bmin[2] };
@@ -98,16 +138,15 @@ Result<void, BuildError> addGroundAndWater(
         }
     }
 
-    for (const WaterPlane& plane : water) {
-        const std::int32_t voxel = getSwimVoxel(plane, size, settings) - *bottom;
+    for (const WaterSheet& sheet : sheets) {
+        const std::int32_t voxel = sheet.mVoxel - *bottom;
         if (voxel >= RC_SPAN_MAX_HEIGHT) {
             continue;
         }
-        const Columns columns = getColumns(plane.mMin.x(), plane.mMax.x(), ground.width, settings);
-        const Columns rows = getColumns(plane.mMin.y(), plane.mMax.y(), ground.height, settings);
-        for (std::int32_t row = rows.mBegin; row < rows.mEnd; ++row) {
-            for (std::int32_t column = columns.mBegin; column < columns.mEnd; ++column) {
-                if (!rcAddSpan(
+        for (std::int32_t row = sheet.mRows.mBegin; row < sheet.mRows.mEnd; ++row) {
+            for (std::int32_t column = sheet.mColumns.mBegin; column < sheet.mColumns.mEnd; ++column) {
+                if (!field.isUnderLand(column, row, sheet.mVoxel)
+                    && !rcAddSpan(
                         &context, solid, column, row, clampToField(voxel), clampToField(voxel + 1), AreaType_water,
                         climb
                     )) {

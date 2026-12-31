@@ -230,7 +230,8 @@ bool Scene::gather(const TilePosition& tile, GatherBuffers& buffers, TileGeometr
     const osg::Vec2d corner = osg::Vec2d(tile.x(), tile.y()) * getRealTileSize(mSettings);
     buffers.mFound.clear();
     buffers.mParts.clear();
-    buffers.mTriangles.clear();
+    buffers.mLand.clear();
+    buffers.mObjects.clear();
     geometry.clear();
     bool stands = false;
     {
@@ -247,7 +248,7 @@ bool Scene::gather(const TilePosition& tile, GatherBuffers& buffers, TileGeometr
         }
         for (const Land& land : mLands) {
             if (land.mTiles.contains(tile)) {
-                collectTriangles(land.mLand, box, corner, buffers.mTriangles);
+                collectTriangles(land.mLand, box, corner, buffers.mLand);
                 stands = true;
             }
         }
@@ -271,10 +272,10 @@ bool Scene::gather(const TilePosition& tile, GatherBuffers& buffers, TileGeometr
     // The parts' own meshes never change, and their owners are held.
     if (stands) {
         for (const ShapePart& part : buffers.mParts) {
-            collectTriangles(part, box, corner, buffers.mTriangles);
+            collectTriangles(part, box, corner, buffers.mObjects);
         }
         std::ranges::sort(geometry.mLinks, isBefore);
-        setGround(geometry, buffers.mTriangles);
+        setGround(geometry, buffers.mLand, buffers.mObjects);
     }
     buffers.mOwners.clear();
     return stands;

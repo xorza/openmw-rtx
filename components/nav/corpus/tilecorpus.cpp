@@ -18,7 +18,7 @@ namespace {
 constexpr std::array<char, 8> sMagic{ 'n', 'a', 'v', 't', 'i', 'l', 'e', 's' };
 
 /// Goes up with the form below.
-constexpr std::uint32_t sForm = 1;
+constexpr std::uint32_t sForm = 2;
 
 struct Header {
     std::array<char, 8> mMagic{};
@@ -42,10 +42,11 @@ public:
     template <class T>
     void put(const std::vector<T>& values) {
         static_assert(std::is_trivially_copyable_v<T>);
-        const auto count = static_cast<std::uint32_t>(values.size());
-        append(std::as_bytes(std::span(&count, 1)));
+        put(static_cast<std::uint32_t>(values.size()));
         append(std::as_bytes(std::span(values)));
     }
+
+    void put(const std::uint32_t value) { append(std::as_bytes(std::span(&value, 1))); }
 
     std::span<const std::byte> getBytes() const { return mBytes; }
 
@@ -64,12 +65,7 @@ public:
     template <class T>
     bool take(std::vector<T>& values) {
         std::uint32_t count = 0;
-        if (mBytes.size() < sizeof(count)) {
-            return false;
-        }
-        std::memcpy(&count, mBytes.data(), sizeof(count));
-        mBytes = mBytes.subspan(sizeof(count));
-        if (count > mBytes.size() / sizeof(T)) {
+        if (!take(count) || count > mBytes.size() / sizeof(T)) {
             return false;
         }
         values.resize(count);
@@ -77,6 +73,15 @@ public:
             std::memcpy(values.data(), mBytes.data(), count * sizeof(T));
         }
         mBytes = mBytes.subspan(count * sizeof(T));
+        return true;
+    }
+
+    bool take(std::uint32_t& value) {
+        if (mBytes.size() < sizeof(value)) {
+            return false;
+        }
+        std::memcpy(&value, mBytes.data(), sizeof(value));
+        mBytes = mBytes.subspan(sizeof(value));
         return true;
     }
 
@@ -109,7 +114,8 @@ bool takeTile(Reader& reader, CorpusTile& tile) {
     TileGeometry& geometry = tile.mGeometry;
     std::vector<FiledLink> links;
     if (!reader.take(geometry.mVertices) || !reader.take(geometry.mIndices) || !reader.take(geometry.mAreas)
-        || !reader.take(geometry.mWater) || !reader.take(links) || !reader.take(tile.mSizes)) {
+        || !reader.take(geometry.mLandTriangles) || !reader.take(geometry.mWater) || !reader.take(links)
+        || !reader.take(tile.mSizes)) {
         return false;
     }
     geometry.mLinks.reserve(links.size());
@@ -141,6 +147,7 @@ Result<void, Platform::IoError> writeCorpus(
         writer.put(geometry.mVertices);
         writer.put(geometry.mIndices);
         writer.put(geometry.mAreas);
+        writer.put(geometry.mLandTriangles);
         writer.put(geometry.mWater);
         writer.put(links);
         writer.put(tile.mSizes);
