@@ -54,8 +54,9 @@ What is read from the game's files, what is made of it, and where that is kept (
   format](https://registry.khronos.org/OpenGL/extensions/EXT/EXT_texture_compression_s3tc.txt) states and a device
   samples. BC4 and each half of BC5 are BC3's alpha block and read as it. Refused: rgbcx's readers, which floor every
   entry and take BC1's three-colour branch in BC3.
-- **A coarser level is encoded on the host in the file's format**, through rgbcx and bc7enc
-  (`research/2026-11-13-preparation-cpu-by-codec.md`). Refused: an encoder of our own; encoding on the device.
+- **A coarser level is encoded on the host in the file's format**, by the searches of
+  Geldreich's rgbcx and bc7enc (`research/2026-11-13-preparation-cpu-by-codec.md`), whose code is written again as the
+  fork's in `components/rtx/blockcodec`. Refused: a search of our own; encoding on the device.
 - **A ground composite is made only of layers the device stands whole.** Refused: rebaking a chunk once a late layer
   lands.
 

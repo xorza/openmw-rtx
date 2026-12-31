@@ -48,8 +48,8 @@
 #include <components/rtx/preprocess/passkit/texelreads.hpp>
 #include <components/rtx/preprocess/texture/chainpass.hpp>
 
-// What the loading screen's preparation spends its threads on: a data map's chain made again in BC1 by rgbcx, a
-// normal map's made in BC7 by bc7enc, and in every mode of BC7 a colour's the pass makes in BC7
+// What the loading screen's preparation spends its threads on: a data map's chain made again in BC1, a
+// normal map's made in BC7, and in every mode of BC7 a colour's the pass makes in BC7
 // (`docs/research/2026-11-13-preparation-cpu-by-codec.md`).
 //
 // **Over a corpus of each kind, each file taken as the chain pass takes it**: the files of the folder
@@ -68,14 +68,14 @@ constexpr std::size_t sMostFiles = 512;
 /// What a corpus's files are read as, which is the encoder their chains go through.
 enum class ChainKind : std::uint8_t {
     /// A data map in BC1, a `_spec` among them: its chain built again and the levels under its finest made
-    /// in BC1, by rgbcx.
+    /// in BC1.
     DataBc1,
 
-    /// A normal map: its whole chain made in BC7, a block in one mode, by bc7enc.
+    /// A normal map: its whole chain made in BC7, a block in one mode.
     NormalBc7,
 
     /// A colour with no chain that the pass makes in BC7, as BC1 cannot hold it: loose, or small, or a
-    /// BC1 file with a cut. Its whole chain made in BC7, a block in the best of every mode bc7enc has.
+    /// BC1 file with a cut. Its whole chain made in BC7, a block in the best of every mode the encoder has.
     ColourBc7,
 };
 

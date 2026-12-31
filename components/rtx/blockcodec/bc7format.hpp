@@ -76,6 +76,17 @@ inline constexpr std::array<std::uint8_t, 4> sWeights2{ 0, 21, 43, 64 };
 inline constexpr std::array<std::uint8_t, 8> sWeights3{ 0, 9, 18, 27, 37, 46, 55, 64 };
 inline constexpr std::array<std::uint8_t, 16> sWeights4{ 0, 4, 9, 13, 17, 21, 26, 30, 34, 38, 43, 47, 51, 55, 60, 64 };
 
+template <std::uint32_t Bits>
+constexpr const auto& weightsOf() {
+    if constexpr (Bits == 2) {
+        return sWeights2;
+    } else if constexpr (Bits == 3) {
+        return sWeights3;
+    } else {
+        return sWeights4;
+    }
+}
+
 /// Two subsets: a bit a texel, the first texel's the lowest.
 inline constexpr std::array<std::uint16_t, 64> sPartitions2{
     0xcccc,

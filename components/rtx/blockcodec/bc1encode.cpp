@@ -198,7 +198,6 @@ Fit fitTexels<3>(const Block& block, const Ends ends) {
         );
         const __m128i nearest = _mm_cvttps_epi32(_mm_add_ps(_mm_mul_ps(_mm_cvtepi32_ps(along), scale), half));
         const __m128i above = _mm_min_epi32(_mm_max_epi32(nearest, one), three);
-        const __m128i below = _mm_sub_epi32(above, one);
 
         const __m128i place = _mm_add_epi8(_mm_shuffle_epi8(_mm_slli_epi32(above, 2), everyByte), channels);
         const __m128i coloursAbove = _mm_shuffle_epi8(palette, place);

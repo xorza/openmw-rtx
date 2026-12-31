@@ -395,8 +395,6 @@ them, so their history can be followed.
 1. **The log's buffer**, which waits on nothing. Tests: messages of 4,094, 4,095 and 10,000 characters come out
    whole, one past 1 MiB loses nothing, and a line with no level keeps its first character. The dependency set is built
    and published again for the change to `vcpkg.json`.
-4. **`blockcodec`**: the move, BC7's format once, the tables by the compiler, then the tree's style. A test holds each
-   table's digest to the one `init` made, recorded first.
 6. **Recast's folder cut down where it stands**, with its asserts on outside release. A corpus and `omw nav` in the
    debug flavour then say whether any assert fires.
 7. **`polygons`**: the move, then `std::vector`, the answers, the names and the log, whose level goes from the engine

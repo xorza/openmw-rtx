@@ -56,23 +56,12 @@ constexpr std::uint64_t withAnchor(const std::uint64_t indices, const std::uint3
     return (indices & below) | ((indices & ~below) << 1);
 }
 
-template <std::uint32_t Bits>
-constexpr const auto& weightsOf() {
-    if constexpr (Bits == 2) {
-        return Bc7::sWeights2;
-    } else if constexpr (Bits == 3) {
-        return Bc7::sWeights3;
-    } else {
-        return Bc7::sWeights4;
-    }
-}
-
 /// An index's weights for the two ends as `_mm_maddubs_epi16` takes them, eight bytes an index: `64 - w, w` a channel.
 template <std::uint32_t Bits>
 constexpr std::array<std::int8_t, (8u << Bits)> weightPairsOf() {
     std::array<std::int8_t, (8u << Bits)> pairs{};
     for (std::size_t at = 0; at < pairs.size(); ++at) {
-        const std::int32_t weight = weightsOf<Bits>()[at / 8];
+        const std::int32_t weight = Bc7::weightsOf<Bits>()[at / 8];
         pairs[at] = static_cast<std::int8_t>(at % 2 == 0 ? 64 - weight : weight);
     }
     return pairs;

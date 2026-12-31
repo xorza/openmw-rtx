@@ -4,6 +4,7 @@
 #include <cstdint>
 #include <random>
 #include <span>
+#include <vector>
 
 #include <gtest/gtest.h>
 
@@ -11,10 +12,84 @@
 #include <components/misc/hashstate.hpp>
 #include <components/rtx/blockcodec/bc7.hpp>
 #include <components/rtx/blockcodec/bc7format.hpp>
+#include <components/rtx/blockcodec/bc7tables.hpp>
 #include <components/rtx/blockcodec/blocktexels.hpp>
 
 namespace Rtx {
 namespace {
+template <class T>
+Misc::DigestWords digestOf(const std::vector<T>& values) {
+    Misc::HashState digest;
+    digest.add(std::span<const T>(values));
+    return digest.getWords();
+}
+
+/// A byte's match for each choice of parity bits, then the next byte's.
+template <std::size_t Mode>
+Misc::DigestWords digestOfMatches() {
+    std::vector<std::uint16_t> values;
+    for (std::size_t value = 0; value < 256; ++value) {
+        for (const auto& matches : Bc7::sMatches<Mode>) {
+            values.insert(values.end(), { matches[value].mError, matches[value].mLow, matches[value].mHigh });
+        }
+    }
+    return digestOf(values);
+}
+
+template <std::size_t Mode>
+Misc::DigestWords digestOfMidpoints() {
+    std::vector<float> values;
+    for (const auto& ofParity : Bc7::sMidpoints<Mode>) {
+        values.insert(values.end(), ofParity.begin(), ofParity.end());
+    }
+    return digestOf(values);
+}
+
+template <std::uint32_t Bits>
+Misc::DigestWords digestOfFitWeights() {
+    std::vector<float> values;
+    for (const std::array<float, 4>& weights : Bc7::sFitWeights<Bits>) {
+        values.insert(values.end(), weights.begin(), weights.end());
+    }
+    return digestOf(values);
+}
+
+/// **The compiler makes the tables bc7enc made as it started**, and the weights it states: each held to the digest of
+/// that one, taken before the tables were the compiler's, since a block follows from them to the bit.
+TEST(RtxBc7Test, theTablesAreTheOnesTheSearchWasMadeWith) {
+    EXPECT_EQ(digestOfMatches<1>(), (Misc::DigestWords{ 0x622816333857bf43, 0x60b090d5e6a7d9a0 }));
+    EXPECT_EQ(digestOfMatches<7>(), (Misc::DigestWords{ 0x9008b379fdbffd7c, 0xbd79f2b79b7227df }));
+
+    EXPECT_EQ(digestOfMidpoints<1>(), (Misc::DigestWords{ 0xa90cdf0bcf8cf9cb, 0xc3aae4a178b66e81 }));
+    EXPECT_EQ(digestOfMidpoints<5>(), (Misc::DigestWords{ 0x857ef4abf7caaa05, 0xb718c1c79393ee3d }));
+    EXPECT_EQ(digestOfMidpoints<7>(), (Misc::DigestWords{ 0xdfed81b89ec5b54a, 0x8be7a6f0115ffc14 }));
+
+    EXPECT_EQ(digestOfFitWeights<2>(), (Misc::DigestWords{ 0xc1c2fd1b434cd29e, 0xfa4b7040e4b10fe5 }));
+    EXPECT_EQ(digestOfFitWeights<3>(), (Misc::DigestWords{ 0x66ce97cebf344483, 0x40ed336ec8523f62 }));
+    EXPECT_EQ(digestOfFitWeights<4>(), (Misc::DigestWords{ 0x205c66dfddc0469f, 0x32823525344679cc }));
+}
+
+/// **A mode asked for alone makes any block**, one with no alpha in it too, which bc7enc's search left unmade in mode
+/// 5. A block's mode is the place of its first one. Seven bits spell 129 as 64, whose highest bit comes again below.
+TEST(RtxBc7Test, aModeAloneMakesAnOpaqueBlockAndOneWithAnAlpha) {
+    for (const std::uint8_t alpha : { std::uint8_t{ 255 }, std::uint8_t{ 77 } }) {
+        SCOPED_TRACE(std::int32_t{ alpha });
+        BlockTexels texels;
+        for (std::size_t at = 0; at < texels.size(); ++at) {
+            texels[at] = at % 4 == 3 ? alpha : 129;
+        }
+        std::array<std::byte, 16> block{};
+        encodeBc7(texels, Bc7Modes::Mode5Alone, Bc7Error::EachChannel, block);
+        EXPECT_EQ(std::to_integer<std::int32_t>(block[0]) & 0x3F, 0x20);
+        BlockTexels read;
+        decodeBc7(block, read);
+        EXPECT_EQ(read, texels);
+
+        encodeBc7(texels, Bc7Modes::Mode6Alone, Bc7Error::EachChannel, block);
+        EXPECT_EQ(std::to_integer<std::int32_t>(block[0]) & 0x7F, 0x40);
+    }
+}
+
 /// **The partitions are the format's**, a byte a texel as its tables print them: the digests of bc7decomp's.
 TEST(RtxBc7Test, thePartitionsAreTheFormats) {
     std::array<std::uint8_t, 64 * 16> ofTwo{};
