@@ -14,7 +14,8 @@ namespace RtxTool {
 namespace {
 constexpr std::array<std::string_view, sWalkerSizeCount> sSizeNames{ "smallest", "person", "largest here", "largest" };
 
-constexpr std::array<std::string_view, 5> sEndNames{ "walking", "arrived", "gave up", "stuck", "out of time" };
+constexpr std::array<std::string_view, 6> sEndNames{ "walking", "arrived", "gave up", "stuck", "out of time",
+    "no way" };
 } // namespace
 
 std::string_view nameOf(const WalkerSize size) {
@@ -98,11 +99,15 @@ std::string describeWalk(const Walk& walk, const std::string_view came) {
     );
 }
 
-WalkEnd WalkWatch::step(const glm::vec3& at, const bool travels, const float seconds) {
+WalkEnd WalkWatch::step(const glm::vec3& at, const Travel travel, const float seconds) {
     mSeconds += seconds;
-    if (!travels) {
+    if (travel == Travel::Over) {
         const float left = glm::length(glm::vec2(at.x - mTo.x, at.y - mTo.y));
         return left <= mReach ? WalkEnd::Arrived : WalkEnd::GaveUp;
+    }
+    mSinceWay = travel == Travel::WithoutAWay ? mSinceWay + seconds : 0.0f;
+    if (mSinceWay >= sNoWaySeconds) {
+        return WalkEnd::NoWay;
     }
     if (mSeconds >= sSecondsMost) {
         return WalkEnd::OutOfTime;
@@ -115,6 +120,9 @@ WalkEnd WalkWatch::step(const glm::vec3& at, const bool travels, const float sec
     }
 
     mSinceMoved += seconds;
-    return mSinceMoved >= sStuckSeconds ? WalkEnd::Stuck : WalkEnd::Walking;
+    if (mSinceMoved < sStuckSeconds) {
+        return WalkEnd::Walking;
+    }
+    return travel == Travel::WithoutAWay ? WalkEnd::NoWay : WalkEnd::Stuck;
 }
 } // namespace RtxTool

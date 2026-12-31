@@ -26,6 +26,15 @@ namespace RtxTool {
 namespace {
 /// How near `AiTravel` lets its walker stop, beside half its height.
 constexpr float sTravelEnds = 64.0f;
+
+Travel travelOf(const MWWorld::Ptr& actor, const std::optional<MWMechanics::PathOrigin> origin) {
+    if (!actor.getClass().getCreatureStats(actor).getAiSequence().hasPackage(MWMechanics::AiPackageTypeId::Travel)) {
+        return Travel::Over;
+    }
+    return origin == MWMechanics::PathOrigin::Pathgrid || origin == MWMechanics::PathOrigin::NotFound
+        ? Travel::WithoutAWay
+        : Travel::OnAWay;
+}
 } // namespace
 
 std::string_view nameOf(const MWMechanics::PathOrigin origin) {
@@ -100,9 +109,7 @@ std::optional<Walker::Ended> Walker::step(const float seconds) {
     if (const MWMechanics::PathFinder* const path = pathOf(actor); path != nullptr) {
         mGoing->mOrigin = path->getAnswer()->mOrigin;
     }
-    const MWMechanics::AiSequence& packages = actor.getClass().getCreatureStats(actor).getAiSequence();
-    const WalkEnd end
-        = mGoing->mWatch.step(placeOf(actor), packages.hasPackage(MWMechanics::AiPackageTypeId::Travel), seconds);
+    const WalkEnd end = mGoing->mWatch.step(placeOf(actor), travelOf(actor, mGoing->mOrigin), seconds);
     if (end == WalkEnd::Walking) {
         return std::nullopt;
     }

@@ -35,19 +35,20 @@ TEST(RtxWalkTest, aWalkIsStuckOnceItGetsNowhere) {
     WalkWatch watch(glm::vec3(), far, 100.0f);
     for (std::int32_t second = 1; second <= 30; ++second) {
         const glm::vec3 at(60.0f * static_cast<float>(second), 0.0f, 0.0f);
-        ASSERT_EQ(watch.step(at, true, 1.0f), WalkEnd::Walking) << second;
+        ASSERT_EQ(watch.step(at, Travel::OnAWay, 1.0f), WalkEnd::Walking) << second;
     }
     EXPECT_EQ(watch.getSeconds(), 30.0f);
 
     WalkWatch still(glm::vec3(5.0f, 0.0f, 0.0f), far, 100.0f);
     for (std::int32_t second = 1; second <= 9; ++second) {
-        ASSERT_EQ(still.step(glm::vec3(69.0f, 0.0f, 0.0f), true, 1.0f), WalkEnd::Walking) << second;
+        ASSERT_EQ(still.step(glm::vec3(69.0f, 0.0f, 0.0f), Travel::OnAWay, 1.0f), WalkEnd::Walking) << second;
     }
-    EXPECT_EQ(still.step(glm::vec3(70.0f, 0.0f, 0.0f), true, 1.0f), WalkEnd::Walking) << "65 from where it set out";
+    EXPECT_EQ(still.step(glm::vec3(70.0f, 0.0f, 0.0f), Travel::OnAWay, 1.0f), WalkEnd::Walking)
+        << "65 from where it set out";
     for (std::int32_t second = 1; second <= 9; ++second) {
-        ASSERT_EQ(still.step(glm::vec3(70.0f, 0.0f, 0.0f), true, 1.0f), WalkEnd::Walking) << second;
+        ASSERT_EQ(still.step(glm::vec3(70.0f, 0.0f, 0.0f), Travel::OnAWay, 1.0f), WalkEnd::Walking) << second;
     }
-    EXPECT_EQ(still.step(glm::vec3(70.0f, 0.0f, 0.0f), true, 1.0f), WalkEnd::Stuck);
+    EXPECT_EQ(still.step(glm::vec3(70.0f, 0.0f, 0.0f), Travel::OnAWay, 1.0f), WalkEnd::Stuck);
 }
 
 /// One that travels no more has arrived within its reach of the goal, 100 along the ground here whatever the height,
@@ -55,16 +56,43 @@ TEST(RtxWalkTest, aWalkIsStuckOnceItGetsNowhere) {
 TEST(RtxWalkTest, aWalkerThatStopsHasArrivedOrGivenUp) {
     const glm::vec3 goal(1000.0f, 0.0f, 0.0f);
     EXPECT_EQ(
-        WalkWatch(glm::vec3(), goal, 100.0f).step(glm::vec3(1060.0f, 80.0f, 500.0f), false, 1.0f), WalkEnd::Arrived
+        WalkWatch(glm::vec3(), goal, 100.0f).step(glm::vec3(1060.0f, 80.0f, 500.0f), Travel::Over, 1.0f),
+        WalkEnd::Arrived
     ) << "60 and 80 are 100";
-    EXPECT_EQ(WalkWatch(glm::vec3(), goal, 100.0f).step(glm::vec3(1061.0f, 80.0f, 0.0f), false, 1.0f), WalkEnd::GaveUp);
+    EXPECT_EQ(
+        WalkWatch(glm::vec3(), goal, 100.0f).step(glm::vec3(1061.0f, 80.0f, 0.0f), Travel::Over, 1.0f), WalkEnd::GaveUp
+    );
 
     WalkWatch round(glm::vec3(), goal, 100.0f);
     for (std::int32_t second = 1; second < 180; ++second) {
         const glm::vec3 at(second % 2 == 0 ? 0.0f : 200.0f, 0.0f, 0.0f);
-        ASSERT_EQ(round.step(at, true, 1.0f), WalkEnd::Walking) << second;
+        ASSERT_EQ(round.step(at, Travel::OnAWay, 1.0f), WalkEnd::Walking) << second;
     }
-    EXPECT_EQ(round.step(glm::vec3(), true, 1.0f), WalkEnd::OutOfTime);
+    EXPECT_EQ(round.step(glm::vec3(), Travel::OnAWay, 1.0f), WalkEnd::OutOfTime);
+}
+
+/// **A walk the navigator has no way for ends after ten seconds without one**, however far it got, unless its walker
+/// arrives or stands still for ten before. A way found on the ninth starts the count again.
+TEST(RtxWalkTest, aWalkWithoutAWayIsLetGoOf) {
+    const glm::vec3 goal(9000.0f, 0.0f, 0.0f);
+    WalkWatch watch(glm::vec3(), goal, 100.0f);
+    const auto stepOf = [&watch](const std::int32_t second, const Travel travel) {
+        return watch.step(glm::vec3(100.0f * static_cast<float>(second), 0.0f, 0.0f), travel, 1.0f);
+    };
+    for (std::int32_t second = 1; second <= 9; ++second) {
+        ASSERT_EQ(stepOf(second, Travel::WithoutAWay), WalkEnd::Walking) << second;
+    }
+    ASSERT_EQ(stepOf(10, Travel::OnAWay), WalkEnd::Walking);
+    for (std::int32_t second = 11; second <= 19; ++second) {
+        ASSERT_EQ(stepOf(second, Travel::WithoutAWay), WalkEnd::Walking) << second;
+    }
+    EXPECT_EQ(stepOf(20, Travel::WithoutAWay), WalkEnd::NoWay);
+
+    EXPECT_EQ(WalkWatch(goal, goal, 100.0f).step(goal, Travel::Over, 1.0f), WalkEnd::Arrived);
+
+    WalkWatch still(glm::vec3(), goal, 100.0f);
+    ASSERT_EQ(still.step(glm::vec3(), Travel::OnAWay, 9.0f), WalkEnd::Walking);
+    EXPECT_EQ(still.step(glm::vec3(), Travel::WithoutAWay, 1.0f), WalkEnd::NoWay) << "it stands for want of a way";
 }
 
 /// A walk is written as a section the list reads back to the bit, what came of it a comment over its fields.
@@ -109,7 +137,7 @@ TEST(RtxWalkTest, aSizeIsNamedAsItIsWritten) {
     EXPECT_EQ(walkerNamed(nameOf(WalkerSize::LargestHere)), std::nullopt);
     EXPECT_EQ(walkerNamed("guar"), std::nullopt);
     for (const WalkEnd end :
-        { WalkEnd::Walking, WalkEnd::Arrived, WalkEnd::GaveUp, WalkEnd::Stuck, WalkEnd::OutOfTime }) {
+        { WalkEnd::Walking, WalkEnd::Arrived, WalkEnd::GaveUp, WalkEnd::Stuck, WalkEnd::OutOfTime, WalkEnd::NoWay }) {
         EXPECT_EQ(walkEndNamed(nameOf(end)), end);
     }
 }

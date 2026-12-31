@@ -427,6 +427,17 @@ void NavRun::askCrossed(
     }
 }
 
+namespace {
+/// A walker carries no key, and a lock on the way would hide whatever lies behind it.
+void unlockDoors(MWWorld::CellStore& cell) {
+    cell.forEachType<ESM::Door>([](const MWWorld::Ptr& door) {
+        door.getCellRef().unlock();
+        door.getCellRef().setTrap(ESM::RefId());
+        return true;
+    });
+}
+} // namespace
+
 void NavRun::addLegsOf(const CellAddress& address) {
     const auto [found, position] = findCell(address);
     const MWWorld::WorldModel& model = *MWBase::Environment::get().getWorldModel();
@@ -522,6 +533,7 @@ bool NavRun::walkNext() {
     world.moveObject(
         world.getPlayerPtr(), Measures::WorldPosition(glm::dvec3(leg.mFrom + glm::vec3(0.0f, 0.0f, sPlayerAbove)))
     );
+    unlockDoors(*world.getPlayerPtr().getCell());
     // Each leg by itself draws what it would alone.
     Staging::seedRandom(mSeed);
 

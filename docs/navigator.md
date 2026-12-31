@@ -278,4 +278,9 @@ worker          TileGeometry ── triangles, water, links of one tile
   the mesh calls open, so `--walkers` walks a few legs, worked out from each cell's doors and pathgrid.
 - **A `nav` run is judged by an earlier one**, as many edges have no way for good reason: a locked gate, a wide creature
   in a narrow door. A way that a larger creature has and a smaller has not fails a run by itself.
+- **A walk goes through every lock**, as a locked gate hid an actor stuck behind it: the harness unlocks the cell's
+  doors.
+- **A walk without a way is let go of after ten seconds.** A door that lands on a walled balcony has its nearest node on
+  another surface, and wandering there for minutes says nothing of the AI. Refused: ending it at once, as a goal close by
+  is reached without a way; leaving the leg out, which hides a way that was lost.
 - **A walk is stuck once ten seconds move it no more than 64 units.** The AI itself gives up on nothing.

@@ -67,6 +67,18 @@ enum class WalkEnd : std::uint8_t {
     GaveUp,
     Stuck,
     OutOfTime,
+    /// The navigator has no way there, and what the AI falls back to did not lead there soon.
+    NoWay,
+};
+
+/// What a walker is at.
+enum class Travel : std::uint8_t {
+    /// It means to get nowhere any more.
+    Over,
+    /// The navigator gave it a way.
+    OnAWay,
+    /// It goes by what the AI falls back to where the navigator has none.
+    WithoutAWay,
 };
 
 /// The end as a record spells it.
@@ -82,6 +94,9 @@ public:
     static constexpr float sStuckWithin = 64.0f;
     static constexpr float sStuckSeconds = 10.0f;
 
+    /// One without a way is let go of after this long: a goal close by is reached without, and no other is.
+    static constexpr float sNoWaySeconds = 10.0f;
+
     /// The longest a walk is watched: a person crosses four cells in it.
     static constexpr float sSecondsMost = 180.0f;
 
@@ -91,8 +106,8 @@ public:
         , mReach(reach)
         , mAnchor(from) {}
 
-    /// The walker stands at `at` after `seconds` more, and `travels` while it still means to get there.
-    WalkEnd step(const glm::vec3& at, bool travels, float seconds);
+    /// The walker stands at `at` after `seconds` more.
+    WalkEnd step(const glm::vec3& at, Travel travel, float seconds);
 
     /// How long the walk took so far.
     float getSeconds() const { return mSeconds; }
@@ -104,6 +119,7 @@ private:
     /// Where it was when it last got anywhere, and how long ago.
     glm::vec3 mAnchor;
     float mSinceMoved = 0.0f;
+    float mSinceWay = 0.0f;
     float mSeconds = 0.0f;
 };
 } // namespace RtxTool
