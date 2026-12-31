@@ -1,5 +1,6 @@
 #include <cstdint>
 #include <iterator>
+#include <ranges>
 #include <sstream>
 
 #include <gtest/gtest.h>
@@ -155,8 +156,8 @@ TEST_P(SearchTest, replaces_all_matches_in_a_single_macro) {
     const bool readOnly = GetParam() == Search::Type_Id || GetParam() == Search::Type_IdRegEx;
     {
         CSMWorld::CommandMacro commands(undoStack, "Replace All");
-        for (auto iter = messages.rbegin(); iter != messages.rend(); ++iter) {
-            search.replace(commands, &mModel, mId, iter->mHint, "Replacement");
+        for (const auto& message : std::views::reverse(messages)) {
+            search.replace(commands, &mModel, mId, message.mHint, "Replacement");
         }
     }
     EXPECT_EQ(
