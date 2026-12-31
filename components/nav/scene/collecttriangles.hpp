@@ -3,11 +3,10 @@
 #include <cstdint>
 #include <vector>
 
+#include <osg/Vec2d>
 #include <osg/Vec2i>
 
 #include <components/nav/types/heightfieldshape.hpp>
-
-class btVector3;
 
 namespace Nav {
 struct GroundTriangle;
@@ -21,20 +20,20 @@ struct CellLand {
     HeightfieldShape mHeights;
 };
 
-/// Adds the triangles of `part` that reach into `bounds`, measured from `corner`.
+/// Adds the triangles of `part` that reach into `box`, both measured from `corner`.
 void collectTriangles(
     const ShapePart& part,
-    const TileBounds& bounds,
-    const btVector3& corner,
+    const TileBounds& box,
+    const osg::Vec2d& corner,
     std::vector<GroundTriangle>& triangles
 );
 
-/// Adds the squares of `land` that reach into `bounds`, two triangles each, measured from `corner`. Each square is cut
-/// along the diagonal the physics cuts it along (`btHeightfieldTerrainShape::setUseDiamondSubdivision`).
+/// Adds the squares of `land` that reach into `box`, two triangles each, both measured from `corner`. Each square is
+/// cut along the diagonal the physics cuts it along (`btHeightfieldTerrainShape::setUseDiamondSubdivision`).
 void collectTriangles(
     const CellLand& land,
-    const TileBounds& bounds,
-    const btVector3& corner,
+    const TileBounds& box,
+    const osg::Vec2d& corner,
     std::vector<GroundTriangle>& triangles
 );
 } // namespace Nav

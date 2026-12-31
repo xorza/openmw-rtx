@@ -438,9 +438,9 @@ TEST(DetourNavigatorTileVersionTest, theTileVersionRecordsWhatMakesATileAndItsKe
     ContentStore::Digest digest("guard", 0);
     digest.add(made.getBytes());
 
-    constexpr std::uint32_t recordedVersion = 6;
+    constexpr std::uint32_t recordedVersion = 7;
     constexpr std::uint64_t recordedTile = 0xd12f8f467e58d3eb;
-    constexpr std::uint64_t recordedKey = 0xa203eb422f5a9d92;
+    constexpr std::uint64_t recordedKey = 0x36e7b5c929873b2c;
     EXPECT_EQ(TileStore::sVersion, recordedVersion) << "a version raised without its digests recorded again";
     EXPECT_EQ(digest.getKey().mHash[0], recordedTile)
         << "the tile moved under version " << TileStore::sVersion << ", 0x" << std::hex << digest.getKey().mHash[0];

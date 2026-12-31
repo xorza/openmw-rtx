@@ -1,6 +1,7 @@
 #include <algorithm>
 #include <array>
 #include <chrono>
+#include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <functional>
@@ -24,9 +25,11 @@
 #include <apps/components_tests/rtx/support/allocations.hpp>
 #include <components/bullethelpers/heightfield.hpp>
 #include <components/bullethelpers/processtrianglecallback.hpp>
+#include <components/contentstore/key.hpp>
 #include <components/misc/convert.hpp>
 #include <components/nav/scene/collecttriangles.hpp>
 #include <components/nav/scene/scene.hpp>
+#include <components/nav/store/tilekey.hpp>
 #include <components/nav/tile/settingsutils.hpp>
 #include <components/nav/tile/tilebounds.hpp>
 #include <components/nav/tile/tilegeometry.hpp>
@@ -383,6 +386,54 @@ TEST_F(NavSceneTest, waterOfACellEndsWithIt) {
     EXPECT_EQ(mScene.getStats().mWaters, 1u);
 }
 
+/// **Equal ground is one tile wherever it lies**: the open sea, whose land is flat, is built once and not once a cell.
+TEST_F(NavSceneTest, aFlatTileIsTheSameInTheMiddleAndFarOut) {
+    constexpr std::int32_t cellSize = 8192;
+    // Each cell's fourth tile across and up, which lies in no other cell: 200,000 units is 25 cells.
+    const auto getKeyIn = [&](const osg::Vec2i& cell, const std::optional<float> water) {
+        SceneEdit edit = mScene.edit();
+        edit.clear();
+        edit.addHeights(cell, cellSize, HeightfieldPlane{ .mHeight = -2048 });
+        if (water.has_value()) {
+            edit.addWater(cell, cellSize, *water);
+        }
+        const auto getFourth = [&](const std::int32_t at) {
+            return static_cast<std::int32_t>(std::floor(static_cast<float>(at * cellSize) / mSide)) + 4;
+        };
+        return digestGeometry(gather({ getFourth(cell.x()), getFourth(cell.y()) }), mSettings);
+    };
+
+    for (const std::optional<float> water : { std::optional<float>(), std::optional(-1.0f) }) {
+        SCOPED_TRACE(water.has_value());
+        const ContentStore::Key middle = getKeyIn({ 0, 0 }, water);
+        for (const osg::Vec2i& cell :
+            { osg::Vec2i(25, 0), osg::Vec2i(0, -25), osg::Vec2i(-31, 29), osg::Vec2i(7, 3) }) {
+            EXPECT_EQ(getKeyIn(cell, water), middle) << cell.x() << ", " << cell.y();
+        }
+    }
+    EXPECT_NE(getKeyIn({ 0, 0 }, std::nullopt), getKeyIn({ 0, 0 }, -1.0f));
+    EXPECT_NE(getKeyIn({ 0, 0 }, -2.0f), getKeyIn({ 0, 0 }, -1.0f));
+}
+
+/// Tile 11 begins at 7978.67, and the cell ends at 8192: 213.33 from the tile's corner.
+TEST_F(NavSceneTest, aCellsEdgeCutsTheTileItCrosses) {
+    mScene.edit().addHeights({ 0, 0 }, 8192, HeightfieldPlane{ .mHeight = 3 });
+    mScene.edit().addWater({ 0, 0 }, 8192, 7);
+    const auto edge = static_cast<float>(8192 - 11 * static_cast<double>(mSide));
+    EXPECT_NEAR(edge, 213.333f, 1e-2f);
+    const TileBounds box = makeTileBoxWithBorder(mSettings);
+
+    const TileGeometry geometry = gather({ 11, 11 });
+    const float low = box.mMin.x();
+    EXPECT_EQ(
+        geometry.mVertices,
+        (std::vector<osg::Vec3f>{ { low, low, 3 }, { low, edge, 3 }, { edge, low, 3 }, { edge, edge, 3 } })
+    );
+    ASSERT_EQ(geometry.mWater.size(), 1u);
+    EXPECT_EQ(geometry.mWater[0].mMin, box.mMin);
+    EXPECT_EQ(geometry.mWater[0].mMax, osg::Vec2f(edge, edge));
+}
+
 /// **Water stands at the level where it last rested**, as an object does: a script may drain a room a little each
 /// frame. It keeps its cell and its size, and a cell without water is told nothing.
 TEST_F(NavSceneTest, waterStandsAtTheLevelWhereItLastRested) {
@@ -462,7 +513,7 @@ TEST(NavCollectTrianglesTest, landIsCutAsPhysicsCutsIt) {
         CellLand{ .mCell = cell,
             .mCellSize = cellSize,
             .mHeights = HeightfieldSurface{ .mHeights = heights.data(), .mSize = side } },
-        TileBounds{ .mMin = osg::Vec2f(-1e4f, -1e4f), .mMax = osg::Vec2f(1e4f, 1e4f) }, btVector3(0, 0, 0), gathered
+        TileBounds{ .mMin = osg::Vec2f(-1e4f, -1e4f), .mMax = osg::Vec2f(1e4f, 1e4f) }, osg::Vec2d(), gathered
     );
     std::vector<Triangle> land;
     for (const GroundTriangle& triangle : gathered) {
@@ -543,14 +594,15 @@ TEST_F(NavSceneTest, aTileHasTheTrianglesOfAMeshThatReachIt) {
         const TileRange range = mScene.getRange();
         for (std::int32_t x = range.mBegin.x(); x < range.mEnd.x(); ++x) {
             for (std::int32_t y = range.mBegin.y(); y < range.mEnd.y(); ++y) {
-                const TileBounds bounds = makeRealTileBoundsWithBorder(mSettings, TilePosition(x, y));
+                const TileBounds box = makeTileBoxWithBorder(mSettings);
+                const btVector3 corner(x * static_cast<double>(mSide), y * static_cast<double>(mSide), 0);
                 std::size_t reaching = 0;
                 for (std::int32_t i = -20; i < 20; ++i) {
                     const btVector3 corners[] = { transform(btVector3(i * 100, 0, i)),
                         transform(btVector3(i * 100 + 100, 0, i)), transform(btVector3(i * 100, 100, i)) };
                     reaching += TestTriangleAgainstAabb2(
-                                    corners, btVector3(bounds.mMin.x(), bounds.mMin.y(), -100),
-                                    btVector3(bounds.mMax.x(), bounds.mMax.y(), 100)
+                                    corners, corner + btVector3(box.mMin.x(), box.mMin.y(), -100),
+                                    corner + btVector3(box.mMax.x(), box.mMax.y(), 100)
                                 )
                         ? 1
                         : 0;

@@ -455,9 +455,6 @@ Each batch leaves the tests green and is a commit, 8 two. Batch 11 records its l
 
 4. **`nav --build` and the timed questions.** Tests: the record's figures from hand-made places. Then the baseline of
    all that follows, in `docs/research/`: laptop and handheld, one thread and all.
-5. **One box for every tile.** `makeTileBoxWithBorder`, land and water cut in the tile's own coordinates. Tests: a flat
-   tile near the middle and one 200,000 units out have one key; so do two under water; a cell's edge that crosses a tile
-   still cuts it.
 6. **No water under land.** Tests: hills over water have ground alone, a slope too steep to walk over water has
    nothing, a bridge has both, and a shore keeps the open water and the ground it has now.
    `waterFarUnderAFloorLeavesTheFloorAsItIs` stays, as a floor is no land. `nav --against` a run from before.

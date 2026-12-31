@@ -3,8 +3,8 @@
 #include <algorithm>
 #include <cstdint>
 #include <optional>
-#include <tuple>
 
+#include <osg/Vec2d>
 #include <osg/Vec2f>
 #include <osg/Vec2i>
 
@@ -12,23 +12,9 @@ namespace Nav {
 struct TileBounds {
     osg::Vec2f mMin;
     osg::Vec2f mMax;
+
+    bool operator==(const TileBounds&) const = default;
 };
-
-inline auto tie(const TileBounds& value) noexcept {
-    return std::tie(value.mMin, value.mMax);
-}
-
-inline bool operator<(const TileBounds& lhs, const TileBounds& rhs) noexcept {
-    return tie(lhs) < tie(rhs);
-}
-
-inline bool operator==(const TileBounds& lhs, const TileBounds& rhs) noexcept {
-    return tie(lhs) == tie(rhs);
-}
-
-inline bool operator!=(const TileBounds& lhs, const TileBounds& rhs) noexcept {
-    return !(lhs == rhs);
-}
 
 inline std::optional<TileBounds> getIntersection(const TileBounds& a, const TileBounds& b) noexcept {
     const float minX = std::max(a.mMin.x(), b.mMin.x());
@@ -44,10 +30,9 @@ inline std::optional<TileBounds> getIntersection(const TileBounds& a, const Tile
     return TileBounds{ .mMin = osg::Vec2f(minX, minY), .mMax = osg::Vec2f(maxX, maxY) };
 }
 
-inline TileBounds maxCellTileBounds(const osg::Vec2i& position, std::int32_t size) {
-    return TileBounds{ .mMin
-        = osg::Vec2f(static_cast<float>(position.x()), static_cast<float>(position.y())) * static_cast<float>(size),
-        .mMax = osg::Vec2f(static_cast<float>(position.x() + 1), static_cast<float>(position.y() + 1))
-            * static_cast<float>(size) };
+/// The square of the cell at `position`, `size` to a side, measured from `corner`.
+inline TileBounds makeCellBounds(const osg::Vec2i& position, const std::int32_t size, const osg::Vec2d& corner) {
+    const osg::Vec2d low = osg::Vec2d(position.x(), position.y()) * size - corner;
+    return TileBounds{ .mMin = osg::Vec2f(low), .mMax = osg::Vec2f(low + osg::Vec2d(size, size)) };
 }
 } // namespace Nav

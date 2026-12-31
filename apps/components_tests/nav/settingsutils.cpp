@@ -36,20 +36,15 @@ TEST_F(DetourNavigatorGetTilePositionTest, tile_position_works_for_negative_coor
     EXPECT_EQ(getTilePosition(mSettings, osg::Vec3f(-31, 0, -32)), TilePosition(-1, -1));
 }
 
-struct DetourNavigatorMakeTileBoundsTest : Test {
-    BuildSettings mSettings;
-
-    DetourNavigatorMakeTileBoundsTest() {
-        mSettings.mCellSize = 0.5;
-        mSettings.mTileSize = 64;
-    }
-};
-
-TEST_F(DetourNavigatorMakeTileBoundsTest, tile_bounds_depend_on_tile_size_and_cell_size) {
-    EXPECT_EQ(makeTileBounds(mSettings, TilePosition(0, 0)), (TileBounds{ osg::Vec2f(0, 0), osg::Vec2f(32, 32) }));
-}
-
-TEST_F(DetourNavigatorMakeTileBoundsTest, tile_bounds_are_multiplied_by_tile_position) {
-    EXPECT_EQ(makeTileBounds(mSettings, TilePosition(1, 2)), (TileBounds{ osg::Vec2f(32, 64), osg::Vec2f(64, 96) }));
+/// 64 cells of 0.5 are 32 to a side and 16 of border 8, at half a unit of Recast's to one of the game's.
+TEST(NavSettingsUtilsTest, aTilesBoxIsItsSideAndItsBorderFromItsCorner) {
+    BuildSettings settings;
+    settings.mCellSize = 0.5f;
+    settings.mTileSize = 64;
+    settings.mBorderSize = 16;
+    settings.mRecastScaleFactor = 0.5f;
+    EXPECT_EQ(
+        makeTileBoxWithBorder(settings), (TileBounds{ .mMin = osg::Vec2f(-16, -16), .mMax = osg::Vec2f(80, 80) })
+    );
 }
 } // namespace

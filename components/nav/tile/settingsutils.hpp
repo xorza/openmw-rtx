@@ -27,11 +27,6 @@ inline osg::Vec3f toNavMeshCoordinates(const BuildSettings& settings, osg::Vec3f
     return position * settings.mRecastScaleFactor;
 }
 
-inline TileBounds toNavMeshCoordinates(const BuildSettings& settings, const TileBounds& value) {
-    return TileBounds{ .mMin = toNavMeshCoordinates(settings, value.mMin),
-        .mMax = toNavMeshCoordinates(settings, value.mMax) };
-}
-
 inline float fromNavMeshCoordinates(const BuildSettings& settings, float value) {
     return value / settings.mRecastScaleFactor;
 }
@@ -69,16 +64,6 @@ inline TilePosition getTilePosition(const BuildSettings& settings, const osg::Ve
     return getTilePosition(settings, osg::Vec2f(position.x(), position.z()));
 }
 
-// Returns tile bounds in navmesh coordinates
-inline TileBounds makeTileBounds(const BuildSettings& settings, const TilePosition& tilePosition) {
-    return TileBounds{
-        .mMin = osg::Vec2f(static_cast<float>(tilePosition.x()), static_cast<float>(tilePosition.y()))
-            * getTileSize(settings),
-        .mMax = osg::Vec2f(static_cast<float>(tilePosition.x() + 1), static_cast<float>(tilePosition.y() + 1))
-            * getTileSize(settings),
-    };
-}
-
 // Returns border size relative to cell size
 inline float getBorderSize(const BuildSettings& settings) {
     return static_cast<float>(settings.mBorderSize) * settings.mCellSize;
@@ -88,15 +73,12 @@ inline float getRealTileSize(const BuildSettings& settings) {
     return static_cast<float>(settings.mTileSize) * settings.mCellSize / settings.mRecastScaleFactor;
 }
 
-// Returns tile bounds in real coordinates
-inline TileBounds makeRealTileBoundsWithBorder(const BuildSettings& settings, const TilePosition& tilePosition) {
-    TileBounds result = makeTileBounds(settings, tilePosition);
-    const float border = getBorderSize(settings);
-    result.mMin -= osg::Vec2f(border, border);
-    result.mMax += osg::Vec2f(border, border);
-    result.mMin /= settings.mRecastScaleFactor;
-    result.mMax /= settings.mRecastScaleFactor;
-    return result;
+/// A tile and its border, in the game's units from the tile's corner: the same box for every tile, so that equal ground
+/// is cut the same wherever it lies.
+inline TileBounds makeTileBoxWithBorder(const BuildSettings& settings) {
+    const float low = -getBorderSize(settings) / settings.mRecastScaleFactor;
+    const float high = (getTileSize(settings) + getBorderSize(settings)) / settings.mRecastScaleFactor;
+    return TileBounds{ .mMin = osg::Vec2f(low, low), .mMax = osg::Vec2f(high, high) };
 }
 
 /// The tiles whose middle lies in `bounds`, in the game's units: two that meet at an edge have no tile in common, and

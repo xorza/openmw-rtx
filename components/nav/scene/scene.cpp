@@ -9,7 +9,7 @@
 #include <tuple>
 
 #include <boost/geometry/geometry.hpp> // IWYU pragma: keep: the strategies the R-tree's queries instantiate
-#include <osg/Vec2f>
+#include <osg/Vec2d>
 
 #include <components/misc/convert.hpp>
 #include <components/nav/tile/settingsutils.hpp>
@@ -226,9 +226,8 @@ void SceneEdit::takeChanged(std::vector<TileRange>& changed) {
 }
 
 bool Scene::gather(const TilePosition& tile, GatherBuffers& buffers, TileGeometry& geometry) const {
-    const TileBounds bounds = makeRealTileBoundsWithBorder(mSettings, tile);
-    const double side = getRealTileSize(mSettings);
-    const btVector3 corner(tile.x() * side, tile.y() * side, 0);
+    const TileBounds box = makeTileBoxWithBorder(mSettings);
+    const osg::Vec2d corner = osg::Vec2d(tile.x(), tile.y()) * getRealTileSize(mSettings);
     buffers.mFound.clear();
     buffers.mParts.clear();
     buffers.mTriangles.clear();
@@ -239,7 +238,7 @@ bool Scene::gather(const TilePosition& tile, GatherBuffers& buffers, TileGeometr
         // Not `qbegin`, whose iterator keeps its place on the heap.
         const IndexPoint point(tile.x(), tile.y());
         mIndex.query(boost::geometry::index::intersects(point), std::back_inserter(buffers.mFound));
-        for (const auto& [box, found] : buffers.mFound) {
+        for (const auto& [tiles, found] : buffers.mFound) {
             const Object& object = *found;
             buffers.mParts.insert(buffers.mParts.end(), object.mParts.begin(), object.mParts.end());
             buffers.mOwners.push_back(object.mShape);
@@ -248,20 +247,17 @@ bool Scene::gather(const TilePosition& tile, GatherBuffers& buffers, TileGeometr
         }
         for (const Land& land : mLands) {
             if (land.mTiles.contains(tile)) {
-                collectTriangles(land.mLand, bounds, corner, buffers.mTriangles);
+                collectTriangles(land.mLand, box, corner, buffers.mTriangles);
                 stands = true;
             }
         }
         for (const Water& water : mWaters) {
             stands |= water.mTiles.has_value() && water.mTiles->contains(tile);
             const std::optional<TileBounds> met = water.mTiles.has_value()
-                ? getIntersection(bounds, maxCellTileBounds(water.mCell, water.mCellSize))
-                : bounds;
+                ? getIntersection(box, makeCellBounds(water.mCell, water.mCellSize, corner))
+                : box;
             if (met.has_value()) {
-                const osg::Vec2f from(static_cast<float>(corner.x()), static_cast<float>(corner.y()));
-                geometry.mWater.push_back(
-                    { .mMin = met->mMin - from, .mMax = met->mMax - from, .mLevel = water.mLevel }
-                );
+                geometry.mWater.push_back({ .mMin = met->mMin, .mMax = met->mMax, .mLevel = water.mLevel });
             }
         }
         for (const auto& [owner, links] : mLinks) {
@@ -275,7 +271,7 @@ bool Scene::gather(const TilePosition& tile, GatherBuffers& buffers, TileGeometr
     // The parts' own meshes never change, and their owners are held.
     if (stands) {
         for (const ShapePart& part : buffers.mParts) {
-            collectTriangles(part, bounds, corner, buffers.mTriangles);
+            collectTriangles(part, box, corner, buffers.mTriangles);
         }
         std::ranges::sort(geometry.mLinks, isBefore);
         setGround(geometry, buffers.mTriangles);
@@ -358,7 +354,7 @@ TileRange Scene::findTiles(const std::span<const ShapePart> parts) const {
 }
 
 TileRange Scene::findTiles(const osg::Vec2i& cell, const std::int32_t cellSize) const {
-    return getTilesReaching(mSettings, maxCellTileBounds(cell, cellSize));
+    return getTilesReaching(mSettings, makeCellBounds(cell, cellSize, osg::Vec2d()));
 }
 
 void Scene::collectParts(const ObjectShape& shape, const btTransform& transform, std::vector<ShapePart>& parts) {
