@@ -252,10 +252,6 @@ void HBox::initialiseOverride() {
     setWidgetClient(client);
 }
 
-void HBox::onWidgetCreated(MyGUI::Widget* /*widget*/) {
-    align();
-}
-
 MyGUI::IntSize HBox::getRequestedSize() {
     MyGUI::IntSize size(0, 0);
     for (std::size_t i = 0; i < getChildCount(); ++i) {
@@ -432,10 +428,6 @@ MyGUI::IntSize VBox::getRequestedSize() {
         size.width += mPadding * 2;
     }
     return size;
-}
-
-void VBox::onWidgetCreated(MyGUI::Widget* /*widget*/) {
-    align();
 }
 
 Spacer::Spacer() {

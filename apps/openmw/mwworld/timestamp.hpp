@@ -9,7 +9,7 @@ struct TimeStamp;
 namespace MWWorld {
 /// \brief In-game time stamp
 ///
-/// This class is based on the global variables GameHour and DaysPassed.
+/// This class is based on the game time that DateTimeManager keeps.
 class TimeStamp {
     float mHour;
     std::int32_t mDay;
@@ -17,7 +17,6 @@ class TimeStamp {
 public:
     explicit TimeStamp(float hour = 0, std::int32_t day = 0);
     ///< \param hour [0, 23)
-    /// \param day >=0
 
     explicit TimeStamp(const ESM::TimeStamp& esm);
     ESM::TimeStamp toEsm() const;

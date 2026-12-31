@@ -9,12 +9,14 @@
 #include <utility>
 
 #include <MyGUI_ClipboardManager.h>
+#include <MyGUI_CommonStateInfo.h>
 #include <MyGUI_FactoryManager.h>
 #include <MyGUI_InputManager.h>
 #include <MyGUI_LanguageManager.h>
 #include <MyGUI_LayerManager.h>
 #include <MyGUI_PointerManager.h>
 #include <MyGUI_RenderManager.h>
+#include <MyGUI_SubSkin.h>
 #include <MyGUI_UString.h>
 #include <SDL3/SDL_clipboard.h>
 #include <SDL3/SDL_keyboard.h>
@@ -169,6 +171,8 @@ WindowManager::WindowManager(
     );
 
     // Register own widgets with MyGUI
+    MyGUI::FactoryManager::getInstance().registerFactory<MyGUI::SubSkin>("BasisSkin", "RotatingSkin");
+    MyGUI::FactoryManager::getInstance().registerFactory<MyGUI::SubSkinStateInfo>("BasisSkin/State", "RotatingSkin");
     MyGUI::FactoryManager::getInstance().registerFactory<MWGui::Widgets::MWSkill>("Widget");
     MyGUI::FactoryManager::getInstance().registerFactory<MWGui::Widgets::MWAttribute>("Widget");
     MyGUI::FactoryManager::getInstance().registerFactory<MWGui::Widgets::MWSpell>("Widget");
@@ -1149,7 +1153,7 @@ void WindowManager::onRetrieveTag(const MyGUI::UString& tag, MyGUI::UString& res
         result = Settings::get<MyGUI::Colour>(settingSection, settingTag).get().print();
     } else if (tagView.starts_with(tokenToFind)) {
         std::string_view cellName = mTranslationDataStorage.translateCellName(tagView.substr(tokenToFind.length()));
-        result.assign(cellName.data(), cellName.size());
+        result = MyGUI::UString(cellName.data(), cellName.size());
         result = MyGUI::TextIterator::toTagsString(result);
     } else if (Gui::replaceTag(tagView, result)) {
         return;
@@ -1169,7 +1173,7 @@ void WindowManager::onRetrieveTag(const MyGUI::UString& tag, MyGUI::UString& res
         if (!mStore) {
             Log(Debug::Error) << "Error: WindowManager::onRetrieveTag: no Store set up yet, can not replace '"
                               << tagView << "'";
-            result.assign(tagView.data(), tagView.size());
+            result = MyGUI::UString(tagView.data(), tagView.size());
             return;
         }
         const ESM::GameSetting* setting = mStore->get<ESM::GameSetting>().search(tagView);
@@ -1177,7 +1181,7 @@ void WindowManager::onRetrieveTag(const MyGUI::UString& tag, MyGUI::UString& res
         if (setting && setting->mValue.getType() == ESM::VT_String) {
             result = setting->mValue.getString();
         } else {
-            result.assign(tagView.data(), tagView.size());
+            result = MyGUI::UString(tagView.data(), tagView.size());
         }
     }
 }
@@ -2434,10 +2438,8 @@ const std::string& WindowManager::getConsoleMode() {
 }
 
 void WindowManager::createCursors() {
-    MyGUI::ResourceManager::EnumeratorPtr enumerator = MyGUI::ResourceManager::getInstance().getEnumerator();
-    while (enumerator.next()) {
-        MyGUI::IResource* resource = enumerator.current().second;
-        auto* imgSetPointer = resource->castType<ResourceImageSetPointerFix>(false);
+    for (const auto& resourceMap : MyGUI::ResourceManager::getInstance().getResources()) {
+        auto* imgSetPointer = resourceMap.second->castType<ResourceImageSetPointerFix>(false);
         if (!imgSetPointer) {
             continue;
         }

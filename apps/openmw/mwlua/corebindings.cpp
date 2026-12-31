@@ -10,6 +10,7 @@
 #include <apps/openmw/mwworld/datetimemanager.hpp>
 #include <apps/openmw/mwworld/esmstore.hpp>
 #include <components/debug/debuglog.hpp>
+#include <components/esm/defs.hpp>
 #include <components/lua/l10n.hpp>
 #include <components/lua/luastate.hpp>
 #include <components/lua/serialization.hpp>
@@ -67,6 +68,17 @@ void addCoreTimeBindings(sol::table& api, const Context& context) {
     api["getSimulationTime"] = [timeManager]() { return timeManager->getSimulationTime(); };
     api["getSimulationTimeScale"] = [timeManager]() { return timeManager->getSimulationTimeScale(); };
     api["getGameTime"] = [timeManager]() { return timeManager->getGameTime(); };
+    api["getDate"] = [timeManager, menu = context.mType == Context::Menu](sol::this_state lua) {
+        if (menu && MWBase::Environment::get().getStateManager()->getState() == MWBase::StateManager::State_NoGame) {
+            throw std::logic_error("Can't get the date when no game is loaded");
+        }
+        const ESM::EpochTimeStamp date = timeManager->getEpochTimeStamp();
+        sol::table result(lua, sol::create);
+        result["day"] = date.mDay;
+        result["month"] = date.mMonth + 1;
+        result["year"] = date.mYear;
+        return result;
+    };
     api["getGameTimeScale"] = [timeManager]() { return timeManager->getGameTimeScale(); };
     api["isWorldPaused"] = [timeManager]() { return timeManager->isPaused(); };
     api["getRealTime"] = []() { return LuaUtil::getRealTime(); };

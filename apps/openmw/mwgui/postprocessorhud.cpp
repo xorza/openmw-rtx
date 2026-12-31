@@ -34,8 +34,8 @@
 
 namespace MWGui {
 namespace {
-std::shared_ptr<Fx::Technique>& getTechnique(const MyGUI::ListBox& list, std::size_t selected) {
-    return *list.getItemDataAt<std::shared_ptr<Fx::Technique>>(selected);
+const std::shared_ptr<Fx::Technique>& getTechnique(const MyGUI::ListBox& list, std::size_t selected) {
+    return *list.getItemDataAt<const std::shared_ptr<Fx::Technique>>(selected);
 }
 } // namespace
 
@@ -243,12 +243,11 @@ void PostProcessorHud::layout() {
     mConfigArea->setCoord({ padding, totalHeight, mShaderInfo->getSize().width, mConfigLayout->getHeight() });
 
     std::int32_t childHeights = 0;
-    MyGUI::EnumeratorWidgetPtr enumerator = mConfigArea->getEnumerator();
-    while (enumerator.next()) {
-        enumerator.current()->setCoord(
-            padding, childHeights + padding, mShaderInfo->getSize().width - padding2, enumerator.current()->getHeight()
+    for (const auto& current : mConfigArea->getChildWidgets()) {
+        current->setCoord(
+            padding, childHeights + padding, mShaderInfo->getSize().width - padding2, current->getHeight()
         );
-        childHeights += enumerator.current()->getHeight() + padding;
+        childHeights += current->getHeight() + padding;
     }
     totalHeight += childHeights;
 

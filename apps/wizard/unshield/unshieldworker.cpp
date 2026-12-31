@@ -315,7 +315,7 @@ bool Wizard::UnshieldWorker::installFiles(
         return false;
     }
 
-    QStringList files(findFiles(fileName, path, static_cast<std::int32_t>(flags)));
+    QStringList files(findFiles(fileName, path, 0, true, false, flags));
 
     for (const QString& file : files) {
         QFileInfo info(file);
@@ -621,7 +621,7 @@ bool Wizard::UnshieldWorker::installComponent(Component component, const QString
     extensions << QStringLiteral(".cel") << QStringLiteral(".top") << QStringLiteral(".mrk");
 
     for (const QString& extension : extensions) {
-        if (!installFiles(extension, info.absolutePath(), Qt::MatchEndsWith)) {
+        if (!installFiles(extension, info.absolutePath(), Qt::MatchEndsWith, true)) {
             emit error(tr("Could not install translation file!"), tr("Failed to install *%1 files.").arg(extension));
             return false;
         }
@@ -630,6 +630,8 @@ bool Wizard::UnshieldWorker::installComponent(Component component, const QString
     if (component == Wizard::Component_Morrowind) {
         QStringList files;
         files << QStringLiteral("Morrowind.esm") << QStringLiteral("Morrowind.bsa");
+        // The first Russian release has these instead of .cel and .top files
+        files << QStringLiteral("celldata.bin") << QStringLiteral("topdata.bin");
 
         for (const QString& file : files) {
             if (!installFile(file, temp.absolutePath())) {
@@ -890,7 +892,9 @@ QStringList Wizard::UnshieldWorker::findFiles(
                 }
             } else {
                 if (recursive) {
-                    result.append(findFiles(fileName, info.absoluteFilePath(), depth + 1));
+                    result.append(
+                        findFiles(fileName, info.absoluteFilePath(), depth + 1, recursive, directories, flags)
+                    );
                 }
             }
         } else {
