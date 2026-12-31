@@ -2,7 +2,7 @@
 # never fewer than one, as LLVM bounds its own (`LLVM_PARALLEL_LINK_JOBS`). Compiles keep every core; it is at a
 # build's end that its programs' links run together, and a 28 GB box with 16 threads linking every release program
 # at once swapped until it answered nothing. Each figure is the most one program's link was measured to take — the
-# game, the harness, the tests or the CS — with a margin over it:
+# game, the harness or the tests — with a margin over it:
 #
 # - MSVC's `link.exe`: 9.9 GB resident in release, where 7.2 GB private was measured before (three release links of
 #   `./omw gate` held 9.9, 9.5 and 6.5 GB together on 28 GB, 2026-11-13, and the run was stopped for memory), and
