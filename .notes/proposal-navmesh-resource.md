@@ -453,8 +453,6 @@ at the fetch, 1,900 lines that no compiler checks until then.
 
 Each batch leaves the tests green and is a commit, 8 two. Batch 11 records its lines in `UPSTREAM.md`.
 
-2. **The corpus and `nav --tiles`.** Tests: a corpus read back is what was written; a file cut short is refused; one in
-   N by key picks the same tiles twice.
 3. **`openmw_nav_benchmark` and `omw micro`**; the three old benches go. Tests, of the driver: a debug flavour is
    refused; two runs of unlike corpora are refused; medians and spread worked out by hand.
 4. **`nav --build` and the timed questions.** Tests: the record's figures from hand-made places. Then the baseline of

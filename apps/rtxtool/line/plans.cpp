@@ -648,7 +648,8 @@ NavPlan planNav(const Command& command, Framed framed) {
     framed.mSetup.mSettled = false;
 
     NavPlan plan{ .mRun = {},
-        .mAsk = { .mWalks = command.mLine.mNav.mWalks,
+        .mAsk = { .mMode = command.mLine.mNav.mMode,
+            .mEvery = command.mLine.mNav.mEvery,
             .mOnly = command.mLine.mPlaces.mCell,
             .mList = readWalks(BlockFile::load(walksFile())) },
         .mOut = outOf(command) };

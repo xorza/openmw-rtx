@@ -51,8 +51,10 @@
 #include <components/files/conversion.hpp>
 #include <components/files/fixedpath.hpp>
 #include <components/misc/result.hpp>
+#include <components/nav/corpus/tilecorpus.hpp>
 #include <components/platform/platform.hpp>
 #include <components/platform/process.hpp>
+#include <components/platform/wholefile.hpp>
 #include <components/rtx/common/error.hpp>
 #include <components/rtx/frame/reconstruction.hpp>
 #include <components/rtx/frame/renderprofile.hpp>
@@ -419,12 +421,34 @@ std::vector<std::string> linesOf(const std::span<const EdgeWorse> edges) {
     return lines;
 }
 
+/// Writes the tiles `nav` was asked to take, for a bench to build.
+ExitStatus reportTiles(const std::filesystem::path& path, const std::span<const Nav::CorpusTile> tiles) {
+    if (tiles.empty()) {
+        Debug::getRawStdout() << "no tile was taken: the content has none where the line asks\n";
+        return ExitStatus::Failed;
+    }
+    if (const Result<void, Platform::IoError> written = Nav::writeCorpus(path, tiles); !written.isOk()) {
+        Debug::getRawStdout() << std::format(
+            "{} could not be written: {}\n", Files::pathToUnicodeString(path), written.error().mCode.message()
+        );
+        return ExitStatus::Failed;
+    }
+    std::size_t meshes = 0;
+    for (const Nav::CorpusTile& tile : tiles) {
+        meshes += tile.mSizes.size();
+    }
+    Debug::getRawStdout() << std::format(
+        "{} grounds of {} meshes are in {}\n", tiles.size(), meshes, Files::pathToUnicodeString(path)
+    );
+    return ExitStatus::Passed;
+}
+
 /// The navigator tried without a hand: the mesh asked every edge of the content's own pathgrids, for each size, or
 /// walkers sent over the legs of `walks.cfg`. An edge may fail for good reason, so a run is judged by an earlier one's.
 ExitStatus commandNav(const Command& command) {
     NavPlan plan = planNav(command, frameFrom(command));
     const std::filesystem::path out = plan.mOut;
-    const std::string_view record = plan.mAsk.mWalks ? sWalksRecord : sEdgesRecord;
+    const std::string_view record = plan.mAsk.mMode == NavMode::Walkers ? sWalksRecord : sEdgesRecord;
 
     // Read before the run, which takes minutes and may write over it.
     const std::filesystem::path& against = command.mLine.mAgainst;
@@ -434,10 +458,15 @@ ExitStatus commandNav(const Command& command) {
     }
 
     const NavResult result = runNav(command, std::move(plan));
-    std::ofstream(out / record) << describeEdges(result.mEdges) << describeWalks(result.mWalks);
+    if (command.mLine.mNav.mMode != NavMode::Tiles) {
+        std::ofstream(out / record) << describeEdges(result.mEdges) << describeWalks(result.mWalks);
+    }
     if (!result.mDone) {
         Debug::getRawStdout() << "the run ended before its last place\n";
         return ExitStatus::Failed;
+    }
+    if (command.mLine.mNav.mMode == NavMode::Tiles) {
+        return reportTiles(command.mLine.mNav.mTiles, result.mTiles);
     }
     if (result.mEdges.empty() && result.mWalks.empty()) {
         Debug::getRawStdout() << "nothing was tried: no pathgrid and no leg is where the line asks\n";
@@ -445,7 +474,7 @@ ExitStatus commandNav(const Command& command) {
     }
 
     std::vector<std::string> worse;
-    if (command.mLine.mNav.mWalks) {
+    if (command.mLine.mNav.mMode == NavMode::Walkers) {
         if (before.has_value()) {
             worse = findWorse(result.mWalks, readWalksMet(*before));
         }

@@ -8,6 +8,7 @@
 #include <span>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 #include <osg/Vec3f>
@@ -20,6 +21,7 @@
 #include <apps/rtxtool/model/navrecord.hpp>
 #include <apps/rtxtool/model/place.hpp>
 #include <apps/rtxtool/model/walk.hpp>
+#include <components/nav/corpus/tilecorpus.hpp>
 
 #include "walker.hpp"
 #include "walkerchoice.hpp"
@@ -94,6 +96,8 @@ public:
 
     const std::vector<WalkMet>& getWalks() const { return mWalks; }
 
+    std::vector<Nav::CorpusTile> takeTiles() { return std::move(mTiles); }
+
 private:
     /// A size the edges of a place are asked at.
     struct Size;
@@ -116,6 +120,9 @@ private:
         const Size& large,
         std::span<const EdgesAsked> asked
     );
+
+    /// Does the next of what it is to do, or answers false where nothing is left.
+    bool goOn();
 
     /// Moves the walker on, or stands the next, or answers false after the last.
     bool walkNext();
@@ -146,5 +153,6 @@ private:
     std::vector<EdgesAsked> mEdges;
     std::vector<EdgeWorse> mCrossed;
     std::vector<WalkMet> mWalks;
+    std::vector<Nav::CorpusTile> mTiles;
 };
 } // namespace RtxTool

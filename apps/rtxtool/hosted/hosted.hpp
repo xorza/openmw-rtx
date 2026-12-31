@@ -4,6 +4,7 @@
 
 #include <apps/rtxtool/line/plans.hpp>
 #include <apps/rtxtool/model/navrecord.hpp>
+#include <components/nav/corpus/tilecorpus.hpp>
 
 namespace RtxTool {
 /// Runs `run` against a real game, presented as its window asks, and gives back what it came to.
@@ -22,6 +23,9 @@ struct NavResult {
     /// The edges a larger walker has a way over and a smaller has none, from the same two places.
     std::vector<EdgeWorse> mCrossed;
     std::vector<WalkMet> mWalks;
+
+    /// Those taken for a bench.
+    std::vector<Nav::CorpusTile> mTiles;
 };
 
 /// Tries the navigator as `plan` asks, in a game hosted as `runHosted` hosts one.

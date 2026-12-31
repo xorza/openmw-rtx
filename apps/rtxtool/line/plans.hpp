@@ -184,8 +184,10 @@ inline constexpr std::string_view sRunHashes = "hashes.csv";
 
 /// What `nav` tries the navigator with.
 struct NavAsk {
-    /// Whether walkers walk its legs, or the mesh is asked the edges of the pathgrids.
-    bool mWalks = false;
+    NavMode mMode = NavMode::Edges;
+
+    /// It takes one tile in this many.
+    std::uint32_t mEvery = 1;
 
     /// The one cell it is asked of, or none for every one.
     CellAddress mOnly;

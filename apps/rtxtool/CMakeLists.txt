@@ -19,6 +19,7 @@ target_sources(
         hosted/hostedgame.cpp
         hosted/measurer.cpp
         hosted/memorykey.cpp
+        hosted/navcorpus.cpp
         hosted/navrun.cpp
         hosted/session.cpp
         hosted/stager.cpp
@@ -40,6 +41,7 @@ target_sources(
                 hosted/hostedgame.hpp
                 hosted/measurer.hpp
                 hosted/memorykey.hpp
+                hosted/navcorpus.hpp
                 hosted/navrun.hpp
                 hosted/session.hpp
                 hosted/stager.hpp
@@ -57,6 +59,7 @@ set(hosted_depends
     openmw-components
     openmw-nav-types
     openmw-nav-tile
+    openmw-nav-corpus
     openmw-nav
     openmw-rtx-common
     openmw-rtx-options

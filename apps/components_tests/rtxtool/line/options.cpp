@@ -189,6 +189,23 @@ TEST(RtxToolOptionsTest, aStopRunsItsFramesOrItsSecondsAndNeverBoth) {
     );
 }
 
+/// `nav` asks the pathgrids' edges unless told to do one other thing, and takes every tile unless told one in how many,
+/// where a tour has its own sample.
+TEST(RtxToolOptionsTest, navDoesOneThing) {
+    const ToolOptions options = makeOptions(Rtx::ValidationLevel::Off);
+    const auto nav = [&](const std::vector<std::string>& line) { return lineOf(options, line, Verb::Nav).mNav; };
+    EXPECT_EQ(nav({}).mMode, NavMode::Edges);
+    EXPECT_EQ(nav({ "--walkers" }).mMode, NavMode::Walkers);
+    EXPECT_EQ(nav({ "--tiles=out/tiles.bin" }).mMode, NavMode::Tiles);
+    EXPECT_EQ(nav({ "--tiles=out/tiles.bin" }).mTiles, std::filesystem::path("out/tiles.bin"));
+    EXPECT_EQ(nav({ "--tiles=out/tiles.bin" }).mEvery, 1u);
+    EXPECT_EQ(nav({ "--tiles=out/tiles.bin", "--every=400" }).mEvery, 400u);
+    EXPECT_EQ(
+        refusalOf(options, { "--walkers", "--tiles=out/tiles.bin" }, Verb::Nav),
+        "--walkers and --tiles each say what nav does, so only one can be named"
+    );
+}
+
 /// A relief left unmarched is a tuple's kernels' own, so the full tuple's alone cannot leave it out: the two
 /// named together are refused, on the line and as the side `--versus` names, and each alone is read.
 TEST(RtxToolOptionsTest, aReliefLeftOutOfTheFullTuplesKernelsIsRefused) {

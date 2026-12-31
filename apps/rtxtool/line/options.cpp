@@ -1332,7 +1332,7 @@ ToolOptions makeOptions(const Rtx::ValidationLevel validationByDefault) {
         "under, so it holds against the same leg of a whole tour"
     );
     option(
-        { Verb::Tour }, "every", number(anyNumber<std::uint32_t>())->default_value(sEveryLeg),
+        { Verb::Tour, Verb::Nav }, "every", number(anyNumber<std::uint32_t>())->default_value(sEveryLeg),
         std::format(
             "of the legs --legs names, every Nth land leg and every "
             "Nth room flies, the first of each, and "
@@ -1341,7 +1341,8 @@ ToolOptions makeOptions(const Rtx::ValidationLevel validationByDefault) {
             "of the whole tour's over twelve tours, and which a whole "
             "tour's same legs hold exactly. 1 flies "
             "every leg named, which a release's verdict, a fault's "
-            "hunt and the rest after a crash ask",
+            "hunt and the rest after a crash ask. Of a content's tiles, "
+            "nav --tiles takes one in N, every one unless named",
             sEveryLeg
         )
     );
@@ -1385,6 +1386,12 @@ ToolOptions makeOptions(const Rtx::ValidationLevel validationByDefault) {
         { Verb::Nav }, "walkers", bpo::bool_switch(),
         "send walkers over the legs of rtxtool/walks.cfg, or of --cell, one after another in a living world, in "
         "place of asking the mesh the edges of every pathgrid"
+    );
+    option(
+        { Verb::Nav }, "tiles", bpo::value<std::string>()->default_value(""),
+        "write the ground of the content's tiles, or of --cell's, to this file and ask nothing: what "
+        "openmw_nav_benchmark builds where OPENMW_NAV_BENCH_TILES names it. The same tiles each time, "
+        "one in --every"
     );
     option(
         { Verb::Film }, "still", number(atLeast(0.0f, true))->default_value(pacing.mStillSeconds),
@@ -1781,7 +1788,12 @@ ToolLine ToolOptions::read(const bpo::variables_map& variables, const Verb verb)
         tour.mExpected = Expectations::load(expectationsFile(expected));
     }
 
-    line.mNav = ToolLine::Nav{ .mWalks = on("walkers") };
+    line.mNav.mTiles = text("tiles");
+    line.mNav.mEvery = named("every") ? count("every") : 1;
+    if (on("walkers") && !line.mNav.mTiles.empty()) {
+        throw LineRefused("--walkers and --tiles each say what nav does, so only one can be named");
+    }
+    line.mNav.mMode = on("walkers") ? NavMode::Walkers : line.mNav.mTiles.empty() ? NavMode::Edges : NavMode::Tiles;
 
     ToolLine::Game& game = line.mGame;
     game.mContent = strings("content");

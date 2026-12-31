@@ -69,6 +69,18 @@ struct FrameSize {
     std::uint32_t mHeight = 0;
 };
 
+/// What `nav` tries the navigator with, or takes from it.
+enum class NavMode : std::uint8_t {
+    /// The mesh is asked the edges of the pathgrids.
+    Edges,
+
+    /// Walkers walk its legs.
+    Walkers,
+
+    /// Tiles are taken for a bench to build.
+    Tiles,
+};
+
 /// The command line, read once into what each option means, after the configuration files
 /// filled what it left (`ToolOptions::read`): what every verb reads, in place of looking an
 /// option up by its name. An option a run may leave unsaid is optional, or `Named` where its
@@ -238,9 +250,13 @@ struct ToolLine {
         bool mPaced = false;
     };
 
-    /// What `nav` is asked: whether it walks its legs in place of asking the mesh.
+    /// What `nav` does, and the one tile in `mEvery` it takes.
     struct Nav {
-        bool mWalks = false;
+        NavMode mMode = NavMode::Edges;
+
+        /// Where `NavMode::Tiles` writes them.
+        std::filesystem::path mTiles;
+        std::uint32_t mEvery = 1;
     };
 
     /// What the hosted game is started with, as `apps/openmw/main.cpp` reads it.

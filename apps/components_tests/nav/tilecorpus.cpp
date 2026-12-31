@@ -25,8 +25,7 @@ std::vector<CorpusTile> makeTiles() {
     floor.addFloor({ 0, 128 }, { 0, 64 }, 0);
     floor.addWater(3);
     CorpusTile first{ .mGeometry = floor.gather(0), .mSizes = { sPerson, { 9, 40, 36 } } };
-    first.mGeometry.mLinks
-        = { { .mStart = { 1, 2, 3 }, .mEnd = { 4, 5, 6 }, .mArea = AreaType_door } };
+    first.mGeometry.mLinks = { { .mStart = { 1, 2, 3 }, .mEnd = { 4, 5, 6 }, .mArea = AreaType_door } };
     VoxelScene water;
     water.addWater(5);
     return { first, { .mGeometry = water.gather(0), .mSizes = { sPerson } } };

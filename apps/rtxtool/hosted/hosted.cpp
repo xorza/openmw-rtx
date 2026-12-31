@@ -63,8 +63,10 @@ NavResult runNav(const Command& command, NavPlan plan) {
         HostedGame game(command, plan.mRun.mRequest);
         game.go(run);
     }
-    return NavResult{
-        .mDone = run.isDone(), .mEdges = run.getEdges(), .mCrossed = run.getCrossed(), .mWalks = run.getWalks()
-    };
+    return NavResult{ .mDone = run.isDone(),
+        .mEdges = run.getEdges(),
+        .mCrossed = run.getCrossed(),
+        .mWalks = run.getWalks(),
+        .mTiles = run.takeTiles() };
 }
 } // namespace RtxTool

@@ -93,8 +93,8 @@ struct FiledLink {
 };
 
 FiledLink file(const Link& link) {
-    return FiledLink{ .mEnds = { link.mStart.x(), link.mStart.y(), link.mStart.z(), link.mEnd.x(), link.mEnd.y(),
-                          link.mEnd.z() },
+    return FiledLink{ .mEnds
+        = { link.mStart.x(), link.mStart.y(), link.mStart.z(), link.mEnd.x(), link.mEnd.y(), link.mEnd.z() },
         .mArea = link.mArea };
 }
 
@@ -125,7 +125,10 @@ bool isInCorpus(const ContentStore::Key& key, const std::uint32_t every) {
     return key.mHash[1] % every == 0;
 }
 
-Result<void, Platform::IoError> writeCorpus(const std::filesystem::path& path, const std::span<const CorpusTile> tiles) {
+Result<void, Platform::IoError> writeCorpus(
+    const std::filesystem::path& path,
+    const std::span<const CorpusTile> tiles
+) {
     Writer writer;
     std::vector<FiledLink> links;
     for (const CorpusTile& tile : tiles) {

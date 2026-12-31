@@ -42,6 +42,7 @@
 #include <components/nav/types/status.hpp>
 #include <components/settings/values.hpp>
 
+#include "navcorpus.hpp"
 #include "stager.hpp"
 
 namespace RtxTool {
@@ -148,7 +149,8 @@ NavRun::NavRun(const SessionRequest& request, NavAsk ask)
     : mInstalled{ .mSetup = request.rendererSetup(), .mRun = *this }
     , mStep(request.mStep)
     , mSaves(request.mSaves)
-    , mStores(request.mStores)
+    // Without a store the game prepares no mesh, which nothing here asks.
+    , mStores(ask.mMode == NavMode::Tiles ? std::nullopt : request.mStores)
     , mSeed(request.mRandomSeed)
     , mAsk(std::move(ask)) {}
 
@@ -169,7 +171,7 @@ void NavRun::beforeFrame() {
             begin();
             return;
         }
-        if (mAsk.mWalks ? walkNext() : askNext()) {
+        if (goOn()) {
             return;
         }
         mDone = true;
@@ -193,7 +195,10 @@ void NavRun::begin() {
         world.toggleCollisionMode();
     }
 
-    if (mAsk.mWalks) {
+    if (mAsk.mMode == NavMode::Tiles) {
+        return;
+    }
+    if (mAsk.mMode == NavMode::Walkers) {
         for (const Walk& walk : mAsk.mList.mWalks) {
             if (mAsk.mOnly.empty() || walk.mCell == mAsk.mOnly) {
                 mLegs.push_back(walk);
@@ -233,6 +238,19 @@ void NavRun::begin() {
             mPlaces.push_back(CellAddress::interior(cell->mName));
         }
     }
+}
+
+bool NavRun::goOn() {
+    switch (mAsk.mMode) {
+        case NavMode::Edges:
+            return askNext();
+        case NavMode::Walkers:
+            return walkNext();
+        case NavMode::Tiles:
+            mTiles = gatherCorpus(mAsk.mOnly, mAsk.mEvery);
+            return false;
+    }
+    return false;
 }
 
 bool NavRun::askNext() {
