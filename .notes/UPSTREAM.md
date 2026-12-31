@@ -119,7 +119,7 @@ old place. Its files that hold behaviour stay off the kept-deleted list for that
 - **Recast and Detour are the navigator's own code** (`components/nav/polygons`, `components/nav/graph`).
 - **Tiles are kept in the content store** (`Nav::TileStore`) and not in an SQLite database, which leaves the build. In
   memory they stand under the caches' byte budget. `[Navigator]` loses the settings of the database, of the cache's size
-  and of the dumps to files.
+  and of the dumps to files, and `region merge area`, as the regions are cut by layers, which join without a limit.
 - **The game prepares the whole world's tiles itself** (`World::prepareNavigation`), so `openmw-navmeshtool` and the
   launcher's Navigation Mesh Cache tab go. The host says where stores are kept (`EngineHost::getStoresFolder`).
 - **The scene, the schedule and the mesh are the fork's**, and `Navigator` is one class that may be off, with no stub. A

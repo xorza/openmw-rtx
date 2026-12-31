@@ -32,7 +32,6 @@ struct NavigatorCategory : WithIndex {
     SettingValue<std::int32_t> mMaxPolygonsPerTile{ mIndex, "Navigator", "max polygons per tile",
         makeClampSanitizerInt(1, 1 << 21) };
     SettingValue<std::int32_t> mMaxVertsPerPoly{ mIndex, "Navigator", "max verts per poly", makeMaxSanitizerInt(3) };
-    SettingValue<std::int32_t> mRegionMergeArea{ mIndex, "Navigator", "region merge area", makeMaxSanitizerInt(0) };
     SettingValue<std::int32_t> mRegionMinArea{ mIndex, "Navigator", "region min area", makeMaxSanitizerInt(0) };
     SettingValue<std::size_t> mAsyncNavMeshUpdaterThreads{ mIndex, "Navigator", "async nav mesh updater threads",
         makeMaxSanitizerSize(1) };
