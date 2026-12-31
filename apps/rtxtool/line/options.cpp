@@ -143,6 +143,18 @@ FrameSize parseSize(const std::string_view text) {
     return FrameSize{ .mWidth = *width, .mHeight = *height };
 }
 
+/// What `--cpus` asked for: a number, one at least, or `all`.
+std::size_t parseCpus(const std::string_view text) {
+    if (text == "all") {
+        return std::numeric_limits<std::size_t>::max();
+    }
+    const std::optional<std::uint32_t> count = numberOf<std::uint32_t>(text);
+    if (!count.has_value() || *count == 0) {
+        throw LineRefused(std::format("--cpus={} is neither all nor a number over nought", text));
+    }
+    return *count;
+}
+
 /// What `--exposure` asked for: a number to hold it at, or nothing to measure it.
 Rtx::ExposureRule parseExposure(const std::string_view text) {
     if (text == "auto") {
@@ -1342,7 +1354,7 @@ ToolOptions makeOptions(const Rtx::ValidationLevel validationByDefault) {
             "tour's same legs hold exactly. 1 flies "
             "every leg named, which a release's verdict, a fault's "
             "hunt and the rest after a crash ask. Of a content's tiles, "
-            "nav --tiles takes one in N, every one unless named",
+            "nav --tiles takes one in N, and nav --build builds one place in N, every one unless named",
             sEveryLeg
         )
     );
@@ -1392,6 +1404,17 @@ ToolOptions makeOptions(const Rtx::ValidationLevel validationByDefault) {
         "write the ground of the content's tiles, or of --cell's, to this file and ask nothing: what "
         "openmw_nav_benchmark builds where OPENMW_NAV_BENCH_TILES names it. The same tiles each time, "
         "one in --every"
+    );
+    option(
+        { Verb::Nav }, "build", bpo::bool_switch(),
+        "build the tiles of the world, or of --cell's place, as the first start's loading screen does, into an empty "
+        "store that is gone after, and say how long it took, what it met and a digest of what it built; one place in "
+        "--every"
+    );
+    option(
+        { Verb::Nav }, "cpus", bpo::value<std::string>()->default_value(""),
+        "how many logical CPUs the process keeps to, the performance cores' first, or all; the performance cores' "
+        "unless named"
     );
     option(
         { Verb::Film }, "still", number(atLeast(0.0f, true))->default_value(pacing.mStillSeconds),
@@ -1790,10 +1813,25 @@ ToolLine ToolOptions::read(const bpo::variables_map& variables, const Verb verb)
 
     line.mNav.mTiles = text("tiles");
     line.mNav.mEvery = named("every") ? count("every") : 1;
-    if (on("walkers") && !line.mNav.mTiles.empty()) {
-        throw LineRefused("--walkers and --tiles each say what nav does, so only one can be named");
+    if (static_cast<std::int32_t>(on("walkers")) + static_cast<std::int32_t>(on("build"))
+            + static_cast<std::int32_t>(!line.mNav.mTiles.empty())
+        > 1) {
+        throw LineRefused("--walkers, --tiles and --build each say what nav does, so only one can be named");
     }
-    line.mNav.mMode = on("walkers") ? NavMode::Walkers : line.mNav.mTiles.empty() ? NavMode::Edges : NavMode::Tiles;
+    line.mNav.mMode = on("walkers") ? NavMode::Walkers
+        : on("build")               ? NavMode::Build
+        : line.mNav.mTiles.empty()  ? NavMode::Edges
+                                    : NavMode::Tiles;
+    const bool samples = line.mNav.mMode == NavMode::Tiles || line.mNav.mMode == NavMode::Build;
+    if (verb == Verb::Nav && named("every") && !samples) {
+        throw LineRefused("nav reads --every with --tiles or --build, and asks every edge and walks every leg");
+    }
+    if (verb == Verb::Nav && !line.mAgainst.empty() && samples) {
+        throw LineRefused("nav holds edges and walks against an earlier run's: `omw record` compares two builds");
+    }
+    if (const std::string& cpus = text("cpus"); !cpus.empty()) {
+        line.mCpus = parseCpus(cpus);
+    }
 
     ToolLine::Game& game = line.mGame;
     game.mContent = strings("content");

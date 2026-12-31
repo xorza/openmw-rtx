@@ -1,8 +1,11 @@
 #pragma once
 
+#include <optional>
 #include <vector>
 
 #include <apps/rtxtool/line/plans.hpp>
+#include <apps/rtxtool/model/navbuild.hpp>
+#include <apps/rtxtool/model/navquestions.hpp>
 #include <apps/rtxtool/model/navrecord.hpp>
 #include <components/nav/corpus/tilecorpus.hpp>
 
@@ -26,6 +29,12 @@ struct NavResult {
 
     /// Those taken for a bench.
     std::vector<Nav::CorpusTile> mTiles;
+
+    /// How long each path took that the edges were asked by.
+    NavQuestions mQuestions;
+
+    /// Under `NavMode::Build`.
+    std::optional<NavBuild> mBuild;
 };
 
 /// Tries the navigator as `plan` asks, in a game hosted as `runHosted` hosts one.

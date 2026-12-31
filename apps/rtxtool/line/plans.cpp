@@ -650,6 +650,7 @@ NavPlan planNav(const Command& command, Framed framed) {
     NavPlan plan{ .mRun = {},
         .mAsk = { .mMode = command.mLine.mNav.mMode,
             .mEvery = command.mLine.mNav.mEvery,
+            .mStore = outOf(command) / "navmesh-store",
             .mOnly = command.mLine.mPlaces.mCell,
             .mList = readWalks(BlockFile::load(walksFile())) },
         .mOut = outOf(command) };

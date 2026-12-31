@@ -1,6 +1,7 @@
 """`omw record <record> [--against=<record>]`: what a harness run's record (`driver.record`) says of memory, of what
 crossed to the device and of storage, a place a line and the run under them. Against another record, each figure's
-difference from that record's place of the same name, this one less that one."""
+difference from that record's place of the same name, this one less that one. A record of `nav`'s is
+`driver.navtable`'s."""
 
 import enum
 from collections.abc import Callable
@@ -8,6 +9,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import cast
 
+from driver import navtable
 from driver.record import VERSION, Record, read_record
 from driver.system import Refusal, Switches, named_path, read_text
 
@@ -141,17 +143,25 @@ def compare(this: dict[str, Row], that: dict[str, Row]) -> str:
 
 
 def record(args: list[str]) -> int:
-    switches = Switches("record", "what a run's record says of memory, the device's traffic and storage")
-    switches.add_argument("record", type=named_path, help="a record: a tour's tour.jsonl, a bench's --json")
+    switches = Switches("record", "what a run's record says of memory, the device's traffic and storage, or how long "
+                                  "the navigator took")
+    switches.add_argument("record", type=named_path,
+                          help="a record: a tour's tour.jsonl, a bench's --json, a nav's nav.jsonl")
     switches.add_argument("--against", type=named_path, help="another record, to difference this one from")
     asked = switches.parse_args(args)
 
-    def rows_of(path: Path) -> dict[str, Row]:
+    def record_of(path: Path) -> Record:
         if not path.is_file():
             raise Refusal(f"{path} is no file")
-        return read_rows(read_record(read_text(path)), str(path))
+        return read_record(read_text(path))
 
-    this = rows_of(asked.record)
+    def rows_of(path: Path) -> dict[str, Row]:
+        return read_rows(record_of(path), str(path))
+
+    whole = record_of(asked.record)
+    if navtable.is_nav(whole):
+        return navtable.report(whole, record_of(asked.against) if asked.against is not None else None)
+    this = read_rows(whole, str(asked.record))
     print(table(this, run_row(this), signed=False))
     if asked.against is not None:
         print(f"\nless {asked.against}:")

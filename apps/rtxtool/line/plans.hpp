@@ -186,8 +186,11 @@ inline constexpr std::string_view sRunHashes = "hashes.csv";
 struct NavAsk {
     NavMode mMode = NavMode::Edges;
 
-    /// It takes one tile in this many.
+    /// It takes one tile, or builds one place, in this many.
     std::uint32_t mEvery = 1;
+
+    /// The folder it builds the world's tiles in.
+    std::filesystem::path mStore;
 
     /// The one cell it is asked of, or none for every one.
     CellAddress mOnly;

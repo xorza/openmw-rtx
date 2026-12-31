@@ -67,6 +67,8 @@ NavResult runNav(const Command& command, NavPlan plan) {
         .mEdges = run.getEdges(),
         .mCrossed = run.getCrossed(),
         .mWalks = run.getWalks(),
-        .mTiles = run.takeTiles() };
+        .mTiles = run.takeTiles(),
+        .mQuestions = run.getQuestions(),
+        .mBuild = run.getBuild() };
 }
 } // namespace RtxTool

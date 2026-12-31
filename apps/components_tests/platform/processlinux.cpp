@@ -90,6 +90,23 @@ TEST(RtxPlatformProcessTest, aProcessIsRunningUntilItEnds) {
     EXPECT_FALSE(Platform::Process::isRunning(0xFFFFFFFFu));
 }
 
+/// **A process kept to some CPUs has that many to use**, one at least and never more than it had, and a call that asks
+/// for more than are left changes nothing: the second counts those the first left. In a child, so this binary keeps the
+/// system's choice of cores.
+TEST(RtxPlatformProcessTest, aProcessKeepsToAsManyCpusAsItIsTold) {
+    EXPECT_EXIT(
+        {
+            const std::size_t all = Platform::Process::usableCpuCount();
+            const std::size_t two = std::min<std::size_t>(2, all);
+            const auto keeps = [](const std::size_t asked, const std::size_t kept) {
+                return Platform::Process::keepToCpus(asked) == kept && Platform::Process::usableCpuCount() == kept;
+            };
+            std::_Exit(keeps(all + 1, all) && keeps(two, two) && keeps(all, two) && keeps(1, 1) ? 0 : 1);
+        },
+        ::testing::ExitedWithCode(0), ""
+    );
+}
+
 /// **Every thread keeps to the performance cores where sysfs lists them apart**, one started
 /// before the call and one after it alike, and nothing is done where it does not list them. Read
 /// back as the kernel states each thread's mask, in its `status`; where there is no such file

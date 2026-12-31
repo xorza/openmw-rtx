@@ -105,7 +105,9 @@ omw [flavour] <verb> [args]: one grammar for every build, on the desk and in CI,
   record <record> [--against=<record>]
                                what a run's record says of memory, of what crossed to the device and
                                of storage, a place a line and the run under them; against another
-                               record, each figure's difference a place; no flavour
+                               record, each figure's difference a place. Of a nav's nav.jsonl, how long
+                               the tiles took to build or the questions to answer, and against another
+                               whether the tiles are the same; no flavour
   crash <dump> [symbols]       a player's crash dump or package, every thread named and lined,
                                against the symbols of the build that wrote it: a -symbols.zip, the
                                build folder, or the newest in out/dist/ that holds them; no flavour

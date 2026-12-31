@@ -2,10 +2,12 @@
 
 #include <algorithm>
 #include <array>
+#include <chrono>
 #include <exception>
 #include <format>
 #include <ostream>
 #include <set>
+#include <span>
 #include <stdexcept>
 #include <utility>
 
@@ -44,6 +46,7 @@
 
 #include "navcorpus.hpp"
 #include "stager.hpp"
+#include "worldbuild.hpp"
 
 namespace RtxTool {
 struct NavRun::Size {
@@ -82,6 +85,38 @@ std::set<GridEdge> edgesOf(const ESM::Pathgrid& pathgrid) {
         }
     }
     return edges;
+}
+
+/// The two of `nodes` furthest apart of those `edges` join, that a creature still travels between, or nothing where no
+/// two are.
+std::optional<GridEdge> findAcross(const std::span<const osg::Vec3f> nodes, const std::set<GridEdge>& edges) {
+    std::vector<std::uint32_t> group(nodes.size());
+    for (std::uint32_t i = 0; i < group.size(); ++i) {
+        group[i] = i;
+    }
+    const auto rootOf = [&](std::uint32_t node) {
+        while (group[node] != node) {
+            node = group[node];
+        }
+        return node;
+    };
+    for (const GridEdge& edge : edges) {
+        const std::uint32_t a = rootOf(edge.mFrom);
+        const std::uint32_t b = rootOf(edge.mTo);
+        group[std::max(a, b)] = std::min(a, b);
+    }
+    float furthest = 0.0f;
+    std::optional<GridEdge> ends;
+    for (std::uint32_t a = 0; a < nodes.size(); ++a) {
+        for (std::uint32_t b = a + 1; b < nodes.size(); ++b) {
+            const float apart = (nodes[a] - nodes[b]).length();
+            if (apart > furthest && apart < sTravelled && rootOf(a) == rootOf(b)) {
+                furthest = apart;
+                ends = GridEdge{ .mFrom = a, .mTo = b };
+            }
+        }
+    }
+    return ends;
 }
 
 const ESM::Pathgrid* pathgridOf(const MWWorld::CellStore& cell) {
@@ -150,7 +185,7 @@ NavRun::NavRun(const SessionRequest& request, NavAsk ask)
     , mStep(request.mStep)
     , mSaves(request.mSaves)
     // Without a store the game prepares no mesh, which nothing here asks.
-    , mStores(ask.mMode == NavMode::Tiles ? std::nullopt : request.mStores)
+    , mStores(ask.mMode == NavMode::Tiles || ask.mMode == NavMode::Build ? std::nullopt : request.mStores)
     , mSeed(request.mRandomSeed)
     , mAsk(std::move(ask)) {}
 
@@ -195,7 +230,7 @@ void NavRun::begin() {
         world.toggleCollisionMode();
     }
 
-    if (mAsk.mMode == NavMode::Tiles) {
+    if (mAsk.mMode == NavMode::Tiles || mAsk.mMode == NavMode::Build) {
         return;
     }
     if (mAsk.mMode == NavMode::Walkers) {
@@ -248,6 +283,11 @@ bool NavRun::goOn() {
             return walkNext();
         case NavMode::Tiles:
             mTiles = gatherCorpus(mAsk.mOnly, mAsk.mEvery);
+            return false;
+        case NavMode::Build:
+            // Or the navigator's own threads build beside it.
+            awaitMesh();
+            mBuild = buildWorld(mAsk.mOnly, mAsk.mEvery, mAsk.mStore);
             return false;
     }
     return false;
@@ -317,17 +357,24 @@ bool NavRun::askNext() {
     return true;
 }
 
-EdgesAsked NavRun::askCell(const MWWorld::CellStore& cell, const ESM::Pathgrid& pathgrid, const Size& size) const {
+EdgesAsked NavRun::askCell(const MWWorld::CellStore& cell, const ESM::Pathgrid& pathgrid, const Size& size) {
     EdgesAsked asked{ .mCell = addressOf(cell).getSpelling(),
         .mWalker = std::string(size.mName),
         .mHalfExtents = size.mBounds.mHalfExtents };
     const std::vector<osg::Vec3f> nodes = nodesOf(cell, pathgrid);
     std::vector<osg::Vec3f> way;
-    for (const GridEdge& edge : edgesOf(pathgrid)) {
+    const auto ask = [&](const NavQuestion question, const osg::Vec3f& from, const osg::Vec3f& to) {
+        const std::chrono::steady_clock::time_point begun = std::chrono::steady_clock::now();
+        const bool found = hasWay(size.mBounds, from, to, way);
+        mQuestions.add(size.mName, question, std::chrono::steady_clock::now() - begun);
+        return found;
+    };
+    const std::set<GridEdge> edges = edgesOf(pathgrid);
+    for (const GridEdge& edge : edges) {
         const osg::Vec3f& from = nodes[edge.mFrom];
         const osg::Vec3f& to = nodes[edge.mTo];
         ++asked.mAsked;
-        if (!hasWay(size.mBounds, from, to, way)) {
+        if (!ask(NavQuestion::Edge, from, to)) {
             asked.mLost.push_back(edge);
             continue;
         }
@@ -338,6 +385,10 @@ EdgesAsked NavRun::askCell(const MWWorld::CellStore& cell, const ESM::Pathgrid& 
         if (!isDirect(length, (to - from).length())) {
             asked.mRound.push_back(edge);
         }
+    }
+    // After them, as the first question of a mesh numbers its islands.
+    if (const std::optional<GridEdge> ends = findAcross(nodes, edges); ends.has_value()) {
+        ask(NavQuestion::Across, nodes[ends->mFrom], nodes[ends->mTo]);
     }
     return asked;
 }
@@ -415,35 +466,8 @@ void NavRun::addLegsOf(const CellAddress& address) {
         }
     }
 
-    // Across: the two nodes furthest apart of those its edges join, that a creature still travels between.
-    std::vector<std::uint32_t> group(nodes.size());
-    for (std::uint32_t i = 0; i < group.size(); ++i) {
-        group[i] = i;
-    }
-    const auto rootOf = [&](std::uint32_t node) {
-        while (group[node] != node) {
-            node = group[node];
-        }
-        return node;
-    };
-    for (const GridEdge& edge : edgesOf(*pathgrid)) {
-        const std::uint32_t a = rootOf(edge.mFrom);
-        const std::uint32_t b = rootOf(edge.mTo);
-        group[std::max(a, b)] = std::min(a, b);
-    }
-    float furthest = 0.0f;
-    std::pair<std::uint32_t, std::uint32_t> ends;
-    for (std::uint32_t a = 0; a < nodes.size(); ++a) {
-        for (std::uint32_t b = a + 1; b < nodes.size(); ++b) {
-            const float apart = (nodes[a] - nodes[b]).length();
-            if (apart > furthest && apart < sTravelled && rootOf(a) == rootOf(b)) {
-                furthest = apart;
-                ends = { a, b };
-            }
-        }
-    }
-    if (furthest > 0.0f) {
-        add(sectionOf(address, "across"), nodes[ends.first], nodes[ends.second]);
+    if (const std::optional<GridEdge> ends = findAcross(nodes, edgesOf(*pathgrid)); ends.has_value()) {
+        add(sectionOf(address, "across"), nodes[ends->mFrom], nodes[ends->mTo]);
     }
 }
 

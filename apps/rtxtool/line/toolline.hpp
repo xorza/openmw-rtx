@@ -79,6 +79,9 @@ enum class NavMode : std::uint8_t {
 
     /// Tiles are taken for a bench to build.
     Tiles,
+
+    /// The world's tiles are built as the first start builds them, and timed.
+    Build,
 };
 
 /// The command line, read once into what each option means, after the configuration files
@@ -250,7 +253,7 @@ struct ToolLine {
         bool mPaced = false;
     };
 
-    /// What `nav` does, and the one tile in `mEvery` it takes.
+    /// What `nav` does, and the one tile it takes or place it builds in `mEvery`.
     struct Nav {
         NavMode mMode = NavMode::Edges;
 
@@ -258,6 +261,10 @@ struct ToolLine {
         std::filesystem::path mTiles;
         std::uint32_t mEvery = 1;
     };
+
+    /// `--cpus`: how many logical CPUs the process keeps to, or nothing for the performance cores'. All of them is more
+    /// than any machine has.
+    std::optional<std::size_t> mCpus;
 
     /// What the hosted game is started with, as `apps/openmw/main.cpp` reads it.
     struct Game {

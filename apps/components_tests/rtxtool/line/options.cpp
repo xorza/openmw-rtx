@@ -200,10 +200,39 @@ TEST(RtxToolOptionsTest, navDoesOneThing) {
     EXPECT_EQ(nav({ "--tiles=out/tiles.bin" }).mTiles, std::filesystem::path("out/tiles.bin"));
     EXPECT_EQ(nav({ "--tiles=out/tiles.bin" }).mEvery, 1u);
     EXPECT_EQ(nav({ "--tiles=out/tiles.bin", "--every=400" }).mEvery, 400u);
+    EXPECT_EQ(nav({ "--build" }).mMode, NavMode::Build);
+    EXPECT_EQ(nav({ "--build" }).mEvery, 1u);
+    EXPECT_EQ(nav({ "--build", "--every=8" }).mEvery, 8u);
+
+    const std::string two = "--walkers, --tiles and --build each say what nav does, so only one can be named";
+    EXPECT_EQ(refusalOf(options, { "--walkers", "--tiles=out/tiles.bin" }, Verb::Nav), two);
+    EXPECT_EQ(refusalOf(options, { "--walkers", "--build" }, Verb::Nav), two);
+    EXPECT_EQ(refusalOf(options, { "--build", "--tiles=out/tiles.bin" }, Verb::Nav), two);
+    for (const std::vector<std::string>& line :
+        { std::vector<std::string>{ "--every=8" }, { "--walkers", "--every=8" } }) {
+        EXPECT_EQ(
+            refusalOf(options, line, Verb::Nav),
+            "nav reads --every with --tiles or --build, and asks every edge and walks every leg"
+        );
+    }
     EXPECT_EQ(
-        refusalOf(options, { "--walkers", "--tiles=out/tiles.bin" }, Verb::Nav),
-        "--walkers and --tiles each say what nav does, so only one can be named"
+        refusalOf(options, { "--build", "--against=out/nav" }, Verb::Nav),
+        "nav holds edges and walks against an earlier run's: `omw record` compares two builds"
     );
+}
+
+/// The performance cores' unless told a number, and all is more than any machine has.
+TEST(RtxToolOptionsTest, navKeepsToTheCpusItIsTold) {
+    const ToolOptions options = makeOptions(Rtx::ValidationLevel::Off);
+    EXPECT_EQ(lineOf(options, {}, Verb::Nav).mCpus, std::nullopt);
+    EXPECT_EQ(lineOf(options, { "--cpus=2" }, Verb::Nav).mCpus, 2u);
+    EXPECT_EQ(lineOf(options, { "--cpus=all" }, Verb::Nav).mCpus, std::numeric_limits<std::size_t>::max());
+    for (const std::string wrong : { "0", "-1", "two", "1.5" }) {
+        EXPECT_EQ(
+            refusalOf(options, { "--cpus=" + wrong }, Verb::Nav),
+            "--cpus=" + wrong + " is neither all nor a number over nought"
+        );
+    }
 }
 
 /// A relief left unmarched is a tuple's kernels' own, so the full tuple's alone cannot leave it out: the two

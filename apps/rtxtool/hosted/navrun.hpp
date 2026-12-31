@@ -18,6 +18,8 @@
 #include <apps/rtxtool/line/plans.hpp>
 #include <apps/rtxtool/model/benchrun.hpp>
 #include <apps/rtxtool/model/exitstatus.hpp>
+#include <apps/rtxtool/model/navbuild.hpp>
+#include <apps/rtxtool/model/navquestions.hpp>
 #include <apps/rtxtool/model/navrecord.hpp>
 #include <apps/rtxtool/model/place.hpp>
 #include <apps/rtxtool/model/walk.hpp>
@@ -98,6 +100,11 @@ public:
 
     std::vector<Nav::CorpusTile> takeTiles() { return std::move(mTiles); }
 
+    const NavQuestions& getQuestions() const { return mQuestions; }
+
+    /// Only where it was asked for.
+    const std::optional<NavBuild>& getBuild() const { return mBuild; }
+
 private:
     /// A size the edges of a place are asked at.
     struct Size;
@@ -108,7 +115,7 @@ private:
     /// Asks the place next in line, or answers false after the last.
     bool askNext();
 
-    EdgesAsked askCell(const MWWorld::CellStore& cell, const ESM::Pathgrid& pathgrid, const Size& size) const;
+    EdgesAsked askCell(const MWWorld::CellStore& cell, const ESM::Pathgrid& pathgrid, const Size& size);
 
     /// Asks each edge that `small` is refused and `large` is not once more, from where the larger stood: a node over a
     /// pillar or in the air is as far from the floor for both, and only the larger looks that far. One refused there
@@ -154,5 +161,7 @@ private:
     std::vector<EdgeWorse> mCrossed;
     std::vector<WalkMet> mWalks;
     std::vector<Nav::CorpusTile> mTiles;
+    NavQuestions mQuestions;
+    std::optional<NavBuild> mBuild;
 };
 } // namespace RtxTool

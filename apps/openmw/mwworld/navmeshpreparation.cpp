@@ -19,6 +19,7 @@ NavMeshPreparation::NavMeshPreparation(Setup setup)
     : mSetup(std::move(setup))
     , mWrittenBefore(mSetup.mTiles.getStats().mWritten)
     , mBaked(mSetup.mPlaces.size())
+    , mTimes(mSetup.mPlaces.size())
     , mLoader(mSetup.mStore, mSetup.mReaders, mSetup.mResources, mSetup.mSettings) {
     if (mBaked.empty()) {
         return;
@@ -28,7 +29,9 @@ NavMeshPreparation::NavMeshPreparation(Setup setup)
         Misc::runInParallel(
             "navmesh", mBaked.size(), sHands, stop, [] { return 0; },
             [&](const std::size_t at) {
+                const std::chrono::steady_clock::time_point begun = std::chrono::steady_clock::now();
                 bakeOrWarn(at, stop);
+                mTimes[at] = std::chrono::steady_clock::now() - begun;
                 job.advance();
             }
         );
@@ -51,9 +54,13 @@ void NavMeshPreparation::finish(const ContentStore::Key& content) {
     mSetup.mTiles.writeIndex(content, mBaked);
     Log(Debug::Info) << std::format(
         "Prepared the navigation mesh of {} places in {:.2f} s on {} threads: {} were built, and the rest stood",
-        mBaked.size(), std::chrono::duration<double>(std::chrono::steady_clock::now() - mStart).count(),
-        Misc::countHands(sHands, mBaked.size()), written
+        mBaked.size(), std::chrono::duration<double>(std::chrono::steady_clock::now() - mStart).count(), countThreads(),
+        written
     );
+}
+
+std::size_t NavMeshPreparation::countThreads() const {
+    return Misc::countHands(sHands, mBaked.size());
 }
 
 void NavMeshPreparation::bakeOrWarn(const std::size_t at, const std::stop_token& stop) {

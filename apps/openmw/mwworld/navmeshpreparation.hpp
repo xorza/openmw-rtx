@@ -4,6 +4,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <optional>
+#include <span>
 #include <stop_token>
 #include <vector>
 
@@ -66,6 +67,13 @@ public:
     /// Once `await` says it is done: says in the store that `content` is prepared.
     void finish(const ContentStore::Key& content);
 
+    /// What was built of each of `Setup::mPlaces`, and how long a thread was at it. Once `await` says it is done.
+    std::span<const Nav::StoredPlace> getBaked() const { return mBaked; }
+
+    std::span<const std::chrono::nanoseconds> getTimes() const { return mTimes; }
+
+    std::size_t countThreads() const;
+
 private:
     const Setup mSetup;
     const std::chrono::steady_clock::time_point mStart = std::chrono::steady_clock::now();
@@ -73,6 +81,7 @@ private:
 
     /// One a place, each written by the thread that does it.
     std::vector<Nav::StoredPlace> mBaked;
+    std::vector<std::chrono::nanoseconds> mTimes;
 
     NavMeshPlaceLoader mLoader;
 

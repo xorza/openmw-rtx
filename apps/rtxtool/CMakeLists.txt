@@ -20,6 +20,7 @@ target_sources(
         hosted/measurer.cpp
         hosted/memorykey.cpp
         hosted/navcorpus.cpp
+        hosted/navplaces.cpp
         hosted/navrun.cpp
         hosted/session.cpp
         hosted/stager.cpp
@@ -28,6 +29,7 @@ target_sources(
         hosted/walker.cpp
         hosted/walkerchoice.cpp
         hosted/walkers.cpp
+        hosted/worldbuild.cpp
         hosted/worldmap.cpp
         hosted/worldwatch.cpp
     PRIVATE
@@ -42,6 +44,7 @@ target_sources(
                 hosted/measurer.hpp
                 hosted/memorykey.hpp
                 hosted/navcorpus.hpp
+                hosted/navplaces.hpp
                 hosted/navrun.hpp
                 hosted/session.hpp
                 hosted/stager.hpp
@@ -50,6 +53,7 @@ target_sources(
                 hosted/walker.hpp
                 hosted/walkerchoice.hpp
                 hosted/walkers.hpp
+                hosted/worldbuild.hpp
                 hosted/worldmap.hpp
                 hosted/worldwatch.hpp
 )
@@ -60,6 +64,7 @@ set(hosted_depends
     openmw-nav-types
     openmw-nav-tile
     openmw-nav-corpus
+    openmw-nav-store
     openmw-nav
     openmw-rtx-common
     openmw-rtx-options
