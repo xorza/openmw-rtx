@@ -204,7 +204,7 @@ ShallowContent shallowLoad(
         const auto isSupported
             = [&](const std::string& file) { return supportedFormats.contains(Files::getFileExtension(file)); };
         listener->setItems(
-            static_cast<std::size_t>(std::ranges::count_if(contentFiles, isSupported)), Loading::ItemBar::PerItem
+            static_cast<std::size_t>(std::ranges::count_if(contentFiles, isSupported)), Loading::ItemBar::Shared
         );
     }
 

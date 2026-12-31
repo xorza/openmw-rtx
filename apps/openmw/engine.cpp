@@ -1,5 +1,6 @@
 #include "engine.hpp"
 
+#include <array>
 #include <cassert>
 #include <chrono>
 #include <cstdint>
@@ -591,40 +592,71 @@ void OMW::Engine::prepareEngine() {
     mEnvironment.setInputManager(*mInputManager);
 
     mWindowManager->setStore(mWorld->getStore());
+}
 
-    Loading::Listener* listener = MWBase::Environment::get().getWindowManager()->getLoadingScreen();
-    Loading::AsyncListener asyncListener(*listener);
+void OMW::Engine::load() {
+    constexpr std::array always{
+        StartJob{ .mWeight = 4.f, .mRun = &Engine::loadContent },
+        StartJob{ .mWeight = 5.f, .mRun = &Engine::prepareRenderer },
+        StartJob{ .mWeight = 3.f, .mRun = &Engine::prepareNavigation },
+        StartJob{ .mWeight = 1.f, .mRun = &Engine::startWorld },
+    };
+    std::vector<StartJob> jobs(always.begin(), always.end());
+    if (!mSaveGameFile.empty()) {
+        jobs.push_back(StartJob{ .mWeight = 4.f, .mRun = &Engine::openSave });
+    }
+
+    std::vector<Loading::Stage> stages;
+    stages.reserve(jobs.size());
+    for (const StartJob& job : jobs) {
+        stages.push_back(Loading::Stage{ .mLabel = {}, .mWeight = job.mWeight });
+    }
+
+    Loading::Listener& screen = *mWindowManager->getLoadingScreen();
+    const Loading::ScopedLoad load(&screen);
+    screen.setStages(stages);
+    for (const StartJob& job : jobs) {
+        screen.startStage();
+        const Loading::ScopedLoad own(&screen);
+        (this->*job.mRun)(screen);
+    }
+}
+
+void OMW::Engine::loadContent(Loading::Listener& screen) {
+    // The thread opens no load of its own: what it reports last is dropped with the queue, and an end among it
+    // would leave the load open for good.
+    Loading::AsyncListener asyncListener(screen);
     auto dataLoading = std::async(std::launch::async, [&] {
         mWorld->loadData(mFileCollections, mContentFiles, mGroundcoverFiles, mEncoder.get(), &asyncListener);
     });
 
-    if (!mSkipMenu) {
-        std::string_view logo = Fallback::Map::getString("Movies_Company_Logo");
-        if (!logo.empty()) {
-            mWindowManager->playVideo(logo, true);
-        }
+    using namespace std::chrono_literals;
+    while (dataLoading.wait_for(50ms) != std::future_status::ready) {
+        asyncListener.update();
+        // Keep the window responsive while the loading reports no progress
+        screen.increaseProgress(0);
     }
+    dataLoading.get();
+}
 
-    listener->loadingOn();
-    listener->setProgressRange(1);
-    {
-        using namespace std::chrono_literals;
-        while (dataLoading.wait_for(50ms) != std::future_status::ready) {
-            asyncListener.update();
-            // Keep the window responsive while the loading reports no progress
-            listener->increaseProgress(0);
-        }
-        dataLoading.get();
-    }
-    mRenderer->prepareContent(mWorld->getStore(), *listener);
+void OMW::Engine::prepareRenderer(Loading::Listener& screen) {
+    mRenderer->prepareContent(mWorld->getStore(), screen);
+}
+
+void OMW::Engine::prepareNavigation(Loading::Listener& screen) {
+    mWorld->prepareNavigation(mFileCollections, screen);
+}
+
+void OMW::Engine::startWorld(Loading::Listener& screen) {
+    screen.setLabel("#{OMWEngine:InitializingData}");
+    screen.increaseProgress(0);
+
     mSoundManager->warmStoreSounds();
-    mWorld->prepareNavigation(mFileCollections, *listener);
-    listener->loadingOff();
 
     // Before the world stands a renderer up, whose distance reads the gates from its own threads.
     mScriptManager->buildVisibilityGates();
 
-    mWorld->init(*mRenderer, rootNode, mWorkQueue, *mUnrefQueue);
+    mWorld->init(*mRenderer, &mRenderer->getTraversalRoot(), mWorkQueue, *mUnrefQueue);
     mEnvironment.setWorldScene(mWorld->getWorldScene());
     mWorld->setupPlayer();
     mWorld->setRandomSeed(mRandomSeed);
@@ -650,6 +682,32 @@ void OMW::Engine::prepareEngine() {
     // starts a separate lua thread if "lua num threads" > 0
     mFrameStats = std::make_unique<OsgFrameStats>(mRenderer->getStats());
     mLuaWorker = std::make_unique<MWLua::Worker>(*mLuaManager);
+}
+
+void OMW::Engine::openSave(Loading::Listener& /*screen*/) {
+    if (!mStateManager->hasQuitRequest()) {
+        mStateManager->loadGame(mSaveGameFile);
+    }
+}
+
+void OMW::Engine::openMainMenu() {
+    const std::string_view companyLogo = Fallback::Map::getString("Movies_Company_Logo");
+    if (!companyLogo.empty()) {
+        mWindowManager->playVideo(companyLogo, /*allowSkipping*/ true);
+    }
+
+    mWindowManager->pushGuiMode(MWGui::GM_MainMenu);
+
+    if (mVFS->exists(MWSound::titleMusic)) {
+        mSoundManager->streamMusic(MWSound::titleMusic, MWSound::MusicType::Normal);
+    } else {
+        Log(Debug::Warning) << "Title music not found";
+    }
+
+    const std::string_view logo = Fallback::Map::getString("Movies_Morrowind_Logo");
+    if (!logo.empty()) {
+        mWindowManager->playVideo(logo, /*allowSkipping*/ true, /*overrideSounds*/ false);
+    }
 }
 
 // Initialise and enter main loop.
@@ -690,25 +748,15 @@ void OMW::Engine::go() {
 
     prepareEngine();
 
-    // Start the game
-    if (!mSaveGameFile.empty()) {
-        mStateManager->loadGame(mSaveGameFile);
-    } else if (!mSkipMenu) {
-        // start in main menu
-        mWindowManager->pushGuiMode(MWGui::GM_MainMenu);
+    load();
 
-        if (mVFS->exists(MWSound::titleMusic)) {
-            mSoundManager->streamMusic(MWSound::titleMusic, MWSound::MusicType::Normal);
+    // A save on the command line is open by now.
+    if (mSaveGameFile.empty()) {
+        if (mSkipMenu) {
+            mStateManager->newGame(!mNewGame);
         } else {
-            Log(Debug::Warning) << "Title music not found";
+            openMainMenu();
         }
-
-        std::string_view logo = Fallback::Map::getString("Movies_Morrowind_Logo");
-        if (!logo.empty()) {
-            mWindowManager->playVideo(logo, /*allowSkipping*/ true, /*overrideSounds*/ false);
-        }
-    } else {
-        mStateManager->newGame(!mNewGame);
     }
 
     if (!mStartupScript.empty() && mStateManager->getState() == MWState::StateManager::State_Running) {

@@ -212,13 +212,27 @@ void World::loadData(
     mContentFiles = contentFiles;
     mGameFormats.resize(mContentFiles.size(), ESM::GameFormat::Unknown);
 
+    if (listener != nullptr) {
+        const bool hasGroundcover = Settings::groundcover().mEnabled && !groundcoverFiles.empty();
+        listener->setStages(
+            {
+                Loading::Stage{ .mLabel = {}, .mWeight = 6.f },
+                Loading::Stage{ .mLabel = {}, .mWeight = hasGroundcover ? 1.f : 0.f },
+                Loading::Stage{ .mLabel = {}, .mWeight = 2.f },
+            }
+        );
+        listener->startStage();
+    }
     loadContentFiles(fileCollections, contentFiles, encoder, listener);
+
+    if (listener != nullptr) {
+        listener->startStage();
+    }
     loadGroundcoverFiles(fileCollections, groundcoverFiles, encoder, listener);
 
     // The load scripts can still write GMSTs, so a translated label can't be shown yet
     if (listener != nullptr) {
-        listener->setLabel({});
-        listener->setProgressRange(1);
+        listener->startStage();
     }
 
     MWBase::Environment::get().getLuaManager()->contentFilesLoaded();
@@ -2826,7 +2840,7 @@ void World::loadContentFiles(
     gameContentLoader.addLoader(".omwscripts", omwScriptsLoader);
 
     if (listener != nullptr) {
-        listener->setItems(content.size(), Loading::ItemBar::PerItem);
+        listener->setItems(content.size(), Loading::ItemBar::Shared);
     }
 
     std::int32_t idx = 0;

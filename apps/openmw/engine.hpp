@@ -43,6 +43,10 @@ namespace Debug {
 class FrameStats;
 }
 
+namespace Loading {
+class Listener;
+}
+
 namespace Files {
 struct ConfigurationManager;
 }
@@ -208,8 +212,30 @@ class Engine {
 
     bool frame(std::uint32_t frameNumber, float frametime);
 
-    /// Prepare engine for game play
+    /// Makes what the loading screen itself needs, and what holds the content once it is read.
     void prepareEngine();
+
+    /// One step of the start.
+    struct StartJob {
+        /// The step's share of the bar, beside the others'.
+        float mWeight;
+        void (Engine::*mRun)(Loading::Listener& screen);
+    };
+
+    /// **All of the start's work, under one loading screen**: a new step is a line in its table.
+    void load();
+
+    void loadContent(Loading::Listener& screen);
+    void prepareRenderer(Loading::Listener& screen);
+    void prepareNavigation(Loading::Listener& screen);
+
+    /// What stands on the content: the world, its player, the windows and the scripts.
+    void startWorld(Loading::Listener& screen);
+
+    /// Loads the save the command line named, but where the player asked to quit meanwhile.
+    void openSave(Loading::Listener& screen);
+
+    void openMainMenu();
 
     void setWindowIcon();
 

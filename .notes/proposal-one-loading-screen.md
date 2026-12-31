@@ -201,15 +201,14 @@ save and the cell change.
 
 ## Changed
 
+- **The start** (batch 2): the label of `startWorld` is drawn once before the world is made, and nothing is drawn while
+  it is, as a frame would meet a world half made.
 - **The spans** (batch 1): `SequenceStack::getStageLabel` gives the innermost label there is in place of `getStage`, as
   a nested load with no stages would else blank its parent's. `awaitOnScreen` reports by `setProgress`, which skips no
   draw any more.
 
 ## Plan
 
-2. **The start.** `load` and its jobs, the logos in `go`, the stages in `World::loadData` and
-   `RtxRenderer::prepareContent`. Content files share their stage (`ItemBar::Shared`) in place of a bar each, in
-   `World::loadContentFiles` and in `EsmLoader`'s `shallowLoad`, which reads the groundcover.
 3. **The cell change.** One load a change, the navigator's wait inside it, `loadGame`'s two stages.
 4. **The documents.** The decisions go to `docs/architecture.md`, upstream's changes to `.notes/UPSTREAM.md`, and this
    file is deleted.

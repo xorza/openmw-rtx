@@ -610,9 +610,19 @@ void RtxRenderer::prepareContent(const MWWorld::ESMStore& store, Loading::Listen
         );
     }
 
+    // The content and the store's tail take no part of the bar where no store is kept.
+    listener.setStages(
+        {
+            Loading::Stage{ .mLabel = {}, .mWeight = 3.f },
+            Loading::Stage{ .mLabel = {}, .mWeight = kept != nullptr ? 6.f : 0.f },
+            Loading::Stage{ .mLabel = {}, .mWeight = kept != nullptr ? 1.f : 0.f },
+        }
+    );
+
     // **A quit asked under either wait leaves both**: the preparation is stopped where it stands, what it
     // read kept, and the engine's loop ends before a frame; a trace on the way there waits for its own kernels.
     const auto quits = [] { return MWBase::Environment::get().getStateManager()->hasQuitRequest(); };
+    listener.startStage();
     Loading::ScreenWait waited = Loading::awaitOnScreen(
         listener,
         Loading::ScreenWaitAsk{ .mLabel = "#{OMWEngine:CompilingShaders}",
@@ -632,6 +642,7 @@ void RtxRenderer::prepareContent(const MWWorld::ESMStore& store, Loading::Listen
         // loader's caches as the last job reading it ends (`Rtx::ContentPreparation`,
         // `Resource::SceneManager::letGo`): cleared once a second the caches held 7.3 GiB at the peak of a PBR
         // start, and aged by their expiry, 14.7 GB.
+        listener.startStage();
         waited = Loading::awaitOnScreen(
             listener,
             Loading::ScreenWaitAsk{ .mLabel = "#{OMWEngine:PreparingContent}",
@@ -655,6 +666,7 @@ void RtxRenderer::prepareContent(const MWWorld::ESMStore& store, Loading::Listen
         // preparation's end, where a day's first start stood undrawn for as long as its disk took to stamp every
         // entry, 27 s on a handheld. A quit asked here leaves the store writing, which its going finishes. The
         // count is the most that was ever left, so the bar fills as the store works them off.
+        listener.startStage();
         Loading::awaitOnScreen(
             listener,
             Loading::ScreenWaitAsk{ .mLabel = "#{OMWEngine:PreparingContent}",
