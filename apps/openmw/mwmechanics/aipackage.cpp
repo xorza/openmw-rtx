@@ -1,5 +1,8 @@
 #include "aipackage.hpp"
 
+#include <algorithm>
+#include <array>
+
 #include <osg/Quat>
 
 #include <apps/openmw/mwbase/environment.hpp>
@@ -238,6 +241,45 @@ bool MWMechanics::AiPackage::pathTo(
     return false;
 }
 
+namespace {
+/// The open door whose leaf stands between the actor's body and `nextPathPoint`, or an empty pointer. The path
+/// leaves doors out, so it leads through a leaf that was swung across it, the actor's own doing or not.
+/// Never one that is locked or trapped, which `openDoors` leaves alone too.
+MWWorld::Ptr getOpenDoorInTheWay(const MWWorld::Ptr& actor, const osg::Vec3f& nextPathPoint) {
+    const MWBase::World& world = *MWBase::Environment::get().getWorld();
+    const osg::Vec3f halfExtents = world.getHalfExtents(actor);
+    const osg::Vec3f middle(0, 0, halfExtents.z());
+    const osg::Vec3f position = actor.getRefData().getPosition().asVec3();
+
+    osg::Vec3f ahead = nextPathPoint - position;
+    ahead.z() = 0;
+    ahead.normalize();
+    // A leaf that only the actor's shoulder meets holds it as well.
+    const osg::Vec3f shoulder = osg::Vec3f(-ahead.y(), ahead.x(), 0) * std::max(halfExtents.x(), halfExtents.y());
+
+    const float reach = world.getMaxActivationDistance();
+    MWWorld::Ptr found;
+    actor.getCell()->forEachType<ESM::Door>([&](const MWWorld::Ptr& door) {
+        const MWWorld::CellRef& ref = door.getCellRef();
+        const bool isOpen = door.getRefData().getPosition().rot[2] != ref.getPosition().rot[2];
+        if (!isOpen || !door.getRefData().isEnabled() || ref.getCount() == 0 || ref.getTeleport() || ref.isLocked()
+            || !ref.getTrap().empty() || door.getClass().getDoorState(door) != MWWorld::DoorState::Idle
+            || (door.getRefData().getPosition().asVec3() - position).length2() > reach * reach) {
+            return true;
+        }
+        const bool isInTheWay = std::ranges::any_of(std::array{ -1.f, 0.f, 1.f }, [&](const float side) {
+            const osg::Vec3f offset = middle + shoulder * side;
+            return world.hasCollisionWithDoor(door, position + offset, nextPathPoint + offset);
+        });
+        if (isInTheWay) {
+            found = door;
+        }
+        return !isInTheWay;
+    });
+    return found;
+}
+} // namespace
+
 void MWMechanics::AiPackage::evadeObstacles(const MWWorld::Ptr& actor) {
     // check if stuck due to obstacles
     if (!mObstacleCheck.isEvading()) {
@@ -249,9 +291,16 @@ void MWMechanics::AiPackage::evadeObstacles(const MWWorld::Ptr& actor) {
     const MWWorld::Ptr door = getNearbyDoor(actor, distance);
     if (!door.isEmpty() && canOpenDoors(actor)) {
         openDoors(actor);
-    } else {
-        mObstacleCheck.takeEvasiveAction(actor.getClass().getMovementSettings(actor));
+        return;
     }
+
+    // An open one is closed, and the actor steps aside meanwhile, as its leaf swings back over where it stands.
+    if (canOpenDoors(actor) && getTypeId() != AiPackageTypeId::Wander && !mPathFinder.getPath().empty()) {
+        if (const MWWorld::Ptr open = getOpenDoorInTheWay(actor, mPathFinder.getPath().front()); !open.isEmpty()) {
+            MWBase::Environment::get().getLuaManager()->objectActivated(open, actor);
+        }
+    }
+    mObstacleCheck.takeEvasiveAction(actor.getClass().getMovementSettings(actor));
 }
 
 namespace {

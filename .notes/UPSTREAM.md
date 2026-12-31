@@ -173,7 +173,9 @@ Mended with it, all candidates for upstream:
 - a door an actor walks through stays out of the navigator, where it was added and never updated or removed;
 - an actor is told to the navigator by its reference (`Nav::Navigator::setWalker`), where it was added at one size and
   removed at another, so a mesh stayed for ever or went while in use;
-- a stuck actor keeps the way it chose to dodge (`ObstacleCheck::update`), where it always went left and forward.
+- a stuck actor keeps the way it chose to dodge (`ObstacleCheck::update`), where it always went left and forward;
+- an actor held up by an open door's leaf closes it (`AiPackage::evadeObstacles`), where it looked for closed doors
+  alone: the door it had opened itself kept a walker off the Council Club's stairs for minutes.
 
 ## Runs that repeat
 
