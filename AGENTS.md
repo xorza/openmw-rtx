@@ -129,6 +129,13 @@ The user runs the harness through the Zed tasks in `.zed/tasks.json`, one task a
   both sides of an A/B.
 - On a quiet desktop: start the run in the background and end the turn. In the foreground it runs under the agent's
   own redraws, and every row moves. The report's `card` lines name another process's work.
+- The navigator's build: `./omw micro nav --out=<file>` before a change and `--against=<file>` after it says each
+  stage's time and whether its output is the same. Judge by the content's own tiles: `./omw release nav --tiles=<file>
+  --every=400` writes them, and `OPENMW_NAV_BENCH_TILES=<file>` names them to the bench. `./omw release nav --build
+  --out=<dir>` times the whole preparation (`--every=8` a sample of it, `--cpus=N` on fewer threads), and
+  `./omw record <dir>/nav.jsonl --against=<dir>/nav.jsonl` holds two of them together, the digest of all the tiles
+  too. A change that moves a tile raises `Nav::TileStore::sVersion`.
+- A new bench is one `openmw_add_benchmark` call in `apps/benchmarks/`.
 - An A/B reads medians and the p99, never a mean — the zones' from the record `--json` writes, since the `gpu` row is
   each zone's share of the mean.
 - Profiling: `./omw profile` for the CPU, into `out/release/perf/` (`--offcpu` says where it waits); read the full

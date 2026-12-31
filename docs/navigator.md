@@ -92,8 +92,14 @@ worker          TileGeometry ── triangles, water, links of one tile
 - **Sizes are exact, not rounded into classes.** Rounding is the
   [usual answer](https://arongranberg.com/astar/docs/multipleagenttypes.html) to many sizes, and turns a creature away
   from gaps it fits. A vanilla room holds too few to need it.
-- **Equal ground makes one tile wherever it lies.** It is laid out from the tile's own corner, so a key names no place
-  and no worldspace. Heights stay the world's, since water and links are told in them.
+- **Equal ground makes one tile wherever it lies.** It is laid out from the tile's own corner and cut to one box, the
+  same for every tile, so a key names no place and no worldspace. Heights stay the world's, since water and links are
+  told in them.
+- **Land has no water under it.** Morrowind's land has no holes, so what lies below it is solid, and no path led to the
+  water there. Under a bridge or a floor the water stays. The cost: content that puts a place to be reached under its
+  land in an outdoor cell gets no water there. Refused: leaving the water out only where all of a tile's land is above
+  it, which keeps pockets under every shore; land voxels down to the field's bottom, where Recast would let water win
+  over a steep slope.
 - **The voxels' bottom lies on a whole voxel of the world**, so a floor is cut the same whatever lies under it. Refused:
   the lowest point in the tile, by which rubble in a cellar moved the floor above it.
 - **A path may come nearer a wall than the body by the contour's error, 1.3 voxels**, and a test holds it to that. A
@@ -118,8 +124,8 @@ worker          TileGeometry ── triangles, water, links of one tile
   everything Recast builds it from, by value (`research/2026-11-10-navmesh-cache.md`). Refused: SQLite; a key of model
   paths and transforms.
 - **The world's tiles are built on the first start's loading screen** *(user)* (`MWWorld::NavMeshPreparation`), after
-  the content, so play reads what it would have built. Vanilla takes two minutes on a laptop's fifteen threads and nine
-  on a handheld's seven, and two seconds where all of it stands (`research/2026-12-31-the-world-prepared.md`). A quit
+  the content, so play reads what it would have built. Vanilla takes 67 seconds on a laptop's fifteen threads,
+  and an eighth of it 32 on a handheld's seven (`research/2026-12-31-the-preparation-made-cheaper.md`). A quit
   stops it, and the next start goes on from the places stored. Refused: a tool and a button for it, a second route with
   a reading of its own.
 - **The whole world is built** *(user)*. Refused: rooms and the ground around arrivals alone, which leaves the open
@@ -152,6 +158,8 @@ worker          TileGeometry ── triangles, water, links of one tile
 - **Every other tile is kept, one that changed after it was first made too** *(user)*. Refused: upstream's rule for its
   database: a tile at a cell's edge is changed by the cells arriving beside it at every crossing, and was built from
   nothing each time.
+- **The tile is what the cache answers with, and a place what it holds** (`Nav::TileCache`), so no caller meets a pack
+  without its tile. What it keeps and lets go is in `memory.md`.
 - **The worker reads a stored tile itself**, as a read costs less than the build it saves. Refused: a thread for the
   reads, which gave each job a second state.
 
@@ -205,6 +213,7 @@ worker          TileGeometry ── triangles, water, links of one tile
   under which an actor walks on with no answer, and every AI package would have to know it.
 - **The path's tolerance is read in the game's units**, as the Lua reference and the callers in pursuit and combat mean
   it. Refused: the mesh's units, where a script's 1 was 34.
+
 ## Seeing it and trying it
 
 - **The mesh is drawn after the upscaler, against the trace's own distance.** Refused: geometry in the trace, which the

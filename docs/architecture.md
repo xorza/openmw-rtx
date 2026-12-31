@@ -124,7 +124,7 @@ another one of its own.
 | `common/`           | what knows no scene: contracts, results, rows, the clock                 |
 | `options/`          | what the settings name of the ray tracer: its choices and their spellings |
 | `containers/`       | slots, runs, pools and maps                                              |
-| `threads/`          | jobs, and what is shared among threads                                   |
+| `threads/`          | what is shared among threads                                             |
 | `image/`            | a texture file read: its formats, texels, alpha, levels and painted light |
 | `scene/`            | `SceneDesc`, its rows and tables, and what makes textures of it          |
 | `preprocess/`       | `ContentPreprocessor`, its keys, cache and costs, and its passes         |
@@ -258,6 +258,8 @@ history.
 - **The cell reader** reads cells and lends them and their models to the frame.
 - **The texel hands** read or make the levels residency asks; **the preparation's hands** fill the store on the loading
   screen; **the content store's thread** writes entries and retires folders.
+- **The navigator** builds or reads the tiles about the player; **the `navmesh` hands** build the world's on the loading
+  screen.
 - **The chunk supply** makes and frees the arena's device memory; **the memory arbiter** ticks the caches' budget.
 - **The kernel compile** builds the full tuple before the first frame, then the other tuples while the game runs; a
   harness run waits for every tuple, so no frame changes kernel.
