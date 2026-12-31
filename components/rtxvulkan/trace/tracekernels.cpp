@@ -11,7 +11,7 @@
 #include <thread>
 
 #include <components/crashcatcher/crash.hpp>
-#include <components/rtx/threads/parallel.hpp>
+#include <components/misc/parallel.hpp>
 #include <components/rtxvulkan/device/bringup/validation.hpp>
 #include <components/rtxvulkan/device/device.hpp>
 #include <components/rtxvulkan/spirv/spirvinterface.hpp>
@@ -129,7 +129,7 @@ TraceKernels::TraceKernels(const Device& device, const TraceLayouts& layouts, co
     , mDrawn(mDrawnPromise.get_future().share()) {
     // Off the caller's thread, because the full tuple takes ten seconds cold and every tuple a minute.
     const std::uint32_t count = sDrawing + (options.mSpecialize ? TraceTuple::sCount - 1 : 0);
-    mCompiling.start("kernel compile", count, [this](const std::stop_token& stop, Job& job) {
+    mCompiling.start("kernel compile", count, [this](const std::stop_token& stop, Misc::Job& job) {
         try {
             compileDrawing(stop, job);
         } catch (...) {
@@ -145,7 +145,7 @@ TraceKernels::TraceKernels(const Device& device, const TraceLayouts& layouts, co
     });
 }
 
-void TraceKernels::compileDrawing(const std::stop_token& stop, Job& job) {
+void TraceKernels::compileDrawing(const std::stop_token& stop, Misc::Job& job) {
     const std::vector<std::string_view> modules = everyModule();
     mCode.emplace(mDevice, modules);
 
@@ -187,8 +187,8 @@ void TraceKernels::compileDrawing(const std::stop_token& stop, Job& job) {
     // The layers report on the thread that made the call, and the log files by thread, so a hand's validation
     // error is filed under the thread that asked for these kernels: one left under a hand is one nobody
     // collects.
-    runInParallel(
-        "compile hand", slots.size(), Hands::Every, stop,
+    Misc::runInParallel(
+        "compile hand", slots.size(), Misc::Hands::Every, stop,
         [caller = mCaller, log = mDevice.getLogical().getValidationLog()] { return AdoptedThread(log, caller); },
         [&](const std::size_t at) {
             make(slots[at]);
@@ -203,7 +203,7 @@ void TraceKernels::compileDrawing(const std::stop_token& stop, Job& job) {
     mMade[whole].store(true, std::memory_order_release);
 }
 
-void TraceKernels::compileTuples(const std::stop_token& stop, Job& job) {
+void TraceKernels::compileTuples(const std::stop_token& stop, Misc::Job& job) {
     // Every kernel a tuple names that the drawing set did not make, each once, with the tuples that wait on it:
     // a kernel two tuples read alike is one turn's.
     std::vector<Slot> slots;
@@ -287,8 +287,8 @@ void TraceKernels::compileTuples(const std::stop_token& stop, Job& job) {
 
     // On half the hands: the game runs meanwhile, and half the processors are its. A kernel a turn, so a stop
     // waits for one compile and not a tuple's, and a tuple is made when the last kernel it names lands.
-    runInParallel(
-        "tuple hand", slots.size(), Hands::Half, stop,
+    Misc::runInParallel(
+        "tuple hand", slots.size(), Misc::Hands::Half, stop,
         [caller = mCaller, log = mDevice.getLogical().getValidationLog()] { return AdoptedThread(log, caller); },
         [&](std::size_t) {
             const std::size_t at = claim();

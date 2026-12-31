@@ -261,7 +261,7 @@ history.
 - **The chunk supply** makes and frees the arena's device memory; **the memory arbiter** ticks the caches' budget.
 - **The kernel compile** builds the full tuple before the first frame, then the other tuples while the game runs; a
   harness run waits for every tuple, so no frame changes kernel.
-- **One-shot batches** (`Rtx::runInParallel`) join their hands before they return.
+- **One-shot batches** (`Misc::runInParallel`) join their hands before they return.
 
 Every thread is a `std::jthread` started named (`Platform::startThread`); a pool asks each thread to stop before it
 joins any, and `OwnedBy` asserts which thread owns a member. A worker that throws ends the process where it threw; a job

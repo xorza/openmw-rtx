@@ -79,7 +79,9 @@ target_sources(
         misc/frameclock.cpp
         misc/base64.cpp
         misc/hashstate.cpp
+        misc/job.cpp
         misc/monitor.cpp
+        misc/parallel.cpp
         misc/presentation.cpp
         misc/progressreporter.cpp
         misc/testconvertglm.cpp

@@ -9,14 +9,14 @@
 
 #include <apps/components_tests/rtx/support/bound.hpp>
 #include <components/misc/jobprogress.hpp>
-#include <components/rtx/threads/job.hpp>
+#include <components/misc/job.hpp>
 
-namespace Rtx {
+namespace Misc {
 namespace {
 /// **Held short of the count until finished**, whatever the work counted: five of four
 /// counted reads three of four, two reads two, and a finished job reads its whole count
 /// whatever it counted, a job of no steps among them.
-TEST(RtxJobTest, progressIsHeldShortOfTheCountUntilFinished) {
+TEST(MiscJobTest, progressIsHeldShortOfTheCountUntilFinished) {
     struct Row {
         std::uint32_t mMade;
         std::uint32_t mCount;
@@ -42,14 +42,14 @@ TEST(RtxJobTest, progressIsHeldShortOfTheCountUntilFinished) {
 /// **Counted as it goes, short of the whole until it returns, and the whole after.** The
 /// work makes three of four steps and holds; the count says three of four however long a
 /// caller waits, and only the work's return makes it four.
-TEST(RtxJobTest, aJobIsCountedAsItGoesAndDoneOnlyOnceItReturns) {
+TEST(MiscJobTest, aJobIsCountedAsItGoesAndDoneOnlyOnceItReturns) {
     std::atomic<bool> release{ false };
     Job job;
     job.start("counted", 4, [&](const std::stop_token&, Job& self) {
         self.advance();
         self.advance();
         self.advance();
-        for (const Testing::WaitBound bound(Testing::sHandOverPatience); !release;) {
+        for (const Rtx::Testing::WaitBound bound(Rtx::Testing::sHandOverPatience); !release;) {
             if (bound.passed()) {
                 ADD_FAILURE() << "the job was never released";
                 break;
@@ -75,7 +75,7 @@ TEST(RtxJobTest, aJobIsCountedAsItGoesAndDoneOnlyOnceItReturns) {
 }
 
 /// What the work threw is thrown to every wait, the bounded one included.
-TEST(RtxJobTest, whatTheWorkThrewIsThrownToEveryWait) {
+TEST(MiscJobTest, whatTheWorkThrewIsThrownToEveryWait) {
     Job job;
     job.start("thrower", 1, [](const std::stop_token&, Job&) { throw std::runtime_error("broken"); });
 
@@ -86,14 +86,14 @@ TEST(RtxJobTest, whatTheWorkThrewIsThrownToEveryWait) {
 
 /// **A job going away stops its work** rather than waiting it out: the work runs until its
 /// token says stop, which only the job's going away asks.
-TEST(RtxJobTest, aJobGoingAwayStopsItsWork) {
+TEST(MiscJobTest, aJobGoingAwayStopsItsWork) {
     std::atomic<bool> started{ false };
     std::atomic<bool> sawStop{ false };
     {
         Job job;
         job.start("endless", 1, [&](const std::stop_token& stop, Job&) {
             started = true;
-            for (const Testing::WaitBound bound(Testing::sHandOverPatience); !stop.stop_requested();) {
+            for (const Rtx::Testing::WaitBound bound(Rtx::Testing::sHandOverPatience); !stop.stop_requested();) {
                 if (bound.passed()) {
                     ADD_FAILURE() << "the job was never asked to stop";
                     break;
@@ -102,7 +102,7 @@ TEST(RtxJobTest, aJobGoingAwayStopsItsWork) {
             }
             sawStop = true;
         });
-        for (const Testing::WaitBound bound(Testing::sHandOverPatience); !started;) {
+        for (const Rtx::Testing::WaitBound bound(Rtx::Testing::sHandOverPatience); !started;) {
             ASSERT_FALSE(bound.passed()) << "the job never started";
             std::this_thread::yield();
         }
@@ -111,4 +111,4 @@ TEST(RtxJobTest, aJobGoingAwayStopsItsWork) {
     EXPECT_TRUE(sawStop);
 }
 } // namespace
-} // namespace Rtx
+} // namespace Misc

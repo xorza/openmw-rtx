@@ -14,12 +14,12 @@
 #include <apps/components_tests/rtx/support/bound.hpp>
 #include <components/platform/process.hpp>
 #include <components/platform/thread.hpp>
-#include <components/rtx/threads/parallel.hpp>
+#include <components/misc/parallel.hpp>
 
-namespace Rtx {
+namespace Misc {
 namespace {
 /// Every index runs exactly once, whichever hand took it.
-TEST(RtxParallelTest, everyIndexRunsOnceAndTheRunWaitsForAllOfThem) {
+TEST(MiscParallelTest, everyIndexRunsOnceAndTheRunWaitsForAllOfThem) {
     constexpr std::size_t count = 64;
     std::vector<std::atomic<std::int32_t>> ran(count);
 
@@ -36,7 +36,7 @@ TEST(RtxParallelTest, everyIndexRunsOnceAndTheRunWaitsForAllOfThem) {
 ///
 /// Index nought throws and the rest count themselves, so the count proves the run was not
 /// abandoned at the throw.
-TEST(RtxParallelTest, theFirstThrowComesBackAndTheRestOfTheBatchStillRuns) {
+TEST(MiscParallelTest, theFirstThrowComesBackAndTheRestOfTheBatchStillRuns) {
     constexpr std::size_t count = 32;
     std::atomic<std::size_t> ran{ 0 };
 
@@ -91,7 +91,7 @@ struct Counting {
 /// system says so: a body whose `operator()` is const hides it, which is what every caller
 /// here happens to pass. The unlocked `++mMine` below is the statement of the contract, and
 /// the sum is exact only where no two hands shared the object it belongs to.
-TEST(RtxParallelTest, eachHandRunsItsOwnCopyOfTheBody) {
+TEST(MiscParallelTest, eachHandRunsItsOwnCopyOfTheBody) {
     constexpr std::size_t count = 64;
     std::atomic<std::size_t> counted{ 0 };
 
@@ -101,7 +101,7 @@ TEST(RtxParallelTest, eachHandRunsItsOwnCopyOfTheBody) {
 }
 
 /// Nothing to do is not a thread.
-TEST(RtxParallelTest, aRunOfNothingStartsNothing) {
+TEST(MiscParallelTest, aRunOfNothingStartsNothing) {
     std::atomic<std::size_t> equipped{ 0 };
 
     runInParallel(
@@ -115,7 +115,7 @@ TEST(RtxParallelTest, aRunOfNothingStartsNothing) {
 /// **A stop asked of the caller's thread ends the batch early.** A million indices of a
 /// millisecond each would take minutes; the stop comes after the first, and the batch comes
 /// back with most of it never run.
-TEST(RtxParallelTest, aStopEndsTheBatchEarly) {
+TEST(MiscParallelTest, aStopEndsTheBatchEarly) {
     constexpr std::size_t count = 1'000'000;
     std::atomic<std::size_t> ran{ 0 };
     std::atomic<bool> returned{ false };
@@ -130,7 +130,7 @@ TEST(RtxParallelTest, aStopEndsTheBatchEarly) {
         );
         returned = true;
     });
-    for (const Testing::WaitBound bound(Testing::sHandOverPatience); ran == 0;) {
+    for (const Rtx::Testing::WaitBound bound(Rtx::Testing::sHandOverPatience); ran == 0;) {
         ASSERT_FALSE(bound.passed()) << "the batch never began";
         std::this_thread::yield();
     }
@@ -145,7 +145,7 @@ TEST(RtxParallelTest, aStopEndsTheBatchEarly) {
 /// idle. Every other hand holds its first index until the caller has taken one, so the
 /// others cannot run the batch out before the caller starts, however the system schedules
 /// them: a hand held a millisecond an index left the caller none under a loaded machine.
-TEST(RtxParallelTest, theCallerIsOneOfTheHands) {
+TEST(MiscParallelTest, theCallerIsOneOfTheHands) {
     const std::size_t count = 4 * Platform::Process::usableCpuCount();
     const std::thread::id caller = std::this_thread::get_id();
     std::atomic<std::size_t> byCaller{ 0 };
@@ -157,7 +157,7 @@ TEST(RtxParallelTest, theCallerIsOneOfTheHands) {
                 ++byCaller;
                 return;
             }
-            for (const Testing::WaitBound bound(Testing::sHandOverPatience); byCaller == 0 && !bound.passed();) {
+            for (const Rtx::Testing::WaitBound bound(Rtx::Testing::sHandOverPatience); byCaller == 0 && !bound.passed();) {
                 std::this_thread::yield();
             }
         }
@@ -186,7 +186,7 @@ TEST(RtxParallelTest, theCallerIsOneOfTheHands) {
 
 /// **What a hand's equipment throws comes back as a body's would**, and that hand takes no
 /// index while the others take every one. The caller's equipment is the one that throws.
-TEST(RtxParallelTest, aThrowFromAHandsEquipmentComesBack) {
+TEST(MiscParallelTest, aThrowFromAHandsEquipmentComesBack) {
     if (Platform::Process::usableCpuCount() < 2) {
         GTEST_SKIP() << "one hand, which is the caller's";
     }
@@ -212,4 +212,4 @@ TEST(RtxParallelTest, aThrowFromAHandsEquipmentComesBack) {
     EXPECT_EQ(ran.load(), count);
 }
 } // namespace
-} // namespace Rtx
+} // namespace Misc

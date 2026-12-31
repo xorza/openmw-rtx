@@ -5,7 +5,6 @@ openmw_rtx_library(
         openmw-rtx-shaders
         openmw-rtx-common
         openmw-rtx-options
-        openmw-rtx-threads
         openmw-rtx-scene
         openmw-rtx-frame
         openmw-rtx-world

@@ -15,7 +15,7 @@
 #include <components/platform/process.hpp>
 #include <components/platform/thread.hpp>
 
-namespace Rtx {
+namespace Misc {
 /// How many threads a batch runs on.
 enum class Hands : std::uint8_t {
     /// One for each processor, the caller among them.
@@ -98,4 +98,4 @@ void runInParallel(
         std::rethrow_exception(failed);
     }
 }
-} // namespace Rtx
+} // namespace Misc

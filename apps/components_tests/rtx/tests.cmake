@@ -17,14 +17,12 @@ target_sources(
         rtx/containers/bufferpool.cpp
         rtx/common/error.cpp
         rtx/common/halffloat.cpp
-        rtx/threads/job.cpp
         rtx/containers/leasedpool.cpp
         rtx/containers/steadymap.cpp
         rtx/containers/classanswers.cpp
         rtx/containers/emptying.cpp
         rtx/options/namedenum.cpp
         rtx/threads/ownedby.cpp
-        rtx/threads/parallel.cpp
         rtx/common/radicalinverse.cpp
         rtx/containers/rows.cpp
         rtx/containers/runs.cpp

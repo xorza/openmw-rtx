@@ -15,7 +15,7 @@
 #include <components/misc/jobprogress.hpp>
 #include <components/platform/thread.hpp>
 
-namespace Rtx {
+namespace Misc {
 /// One task on a thread of its own: started once, counted as it goes, its end and what it threw
 /// waited for from any thread, and asked to stop when this goes — the work hears it through the
 /// token it is handed, and should give up at the next step rather than finish. Declare it last
@@ -87,4 +87,4 @@ private:
     /// Last, so it is joined before anything the work writes goes.
     std::jthread mThread;
 };
-} // namespace Rtx
+} // namespace Misc

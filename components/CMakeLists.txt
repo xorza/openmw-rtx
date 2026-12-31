@@ -948,6 +948,7 @@ target_sources(
                 misc/glmio.hpp
                 misc/guarded.hpp
                 misc/hashstate.hpp
+                misc/job.hpp
                 misc/jobprogress.hpp
                 misc/math.hpp
                 misc/mathutil.hpp
@@ -957,6 +958,7 @@ target_sources(
                 misc/nouniqueaddress.hpp
                 misc/objectpool.hpp
                 misc/osguservalues.hpp
+                misc/parallel.hpp
                 misc/pathgridutils.hpp
                 misc/pathhelpers.hpp
                 misc/presentation.hpp
