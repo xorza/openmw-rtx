@@ -17,6 +17,7 @@
 #include <apps/openmw/mwworld/worldmodel.hpp>
 #include <components/esm/coordinateconverter.hpp>
 #include <components/esm3/loadcell.hpp>
+#include <components/esm3/loaddoor.hpp>
 #include <components/esm3/loadland.hpp>
 #include <components/nav/types/agentbounds.hpp>
 #include <components/settings/values.hpp>
