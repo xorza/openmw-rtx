@@ -7,11 +7,13 @@ openmw_add_library(
     PRIVATE_DEPENDS
         openmw-nav-types
     SOURCES
+        placeindex.cpp
         tilecache.cpp
         tilekey.cpp
         tilepack.cpp
         tilestore.cpp
     HEADERS
+        placeindex.hpp
         tilecache.hpp
         tilecachestats.hpp
         tilekey.hpp

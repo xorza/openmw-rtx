@@ -9,6 +9,7 @@
 #include <components/resource/budgetedobjectcache.hpp>
 #include <components/resource/cachebudget.hpp>
 
+#include "placeindex.hpp"
 #include "tilecachestats.hpp"
 #include "tilepack.hpp"
 
@@ -19,8 +20,9 @@ class TileStore;
 /// (`docs/memory.md`, "The navigator's tiles stand under the one budget and yield first"). Any thread's.
 class TileCache {
 public:
-    /// @param store null for nowhere. Both outlive this.
-    TileCache(TileStore* store, Resource::CacheBudget& budget);
+    /// @param store null for nowhere. It and `budget` outlive this.
+    /// @param places where the tiles built ahead of play are in `store`.
+    TileCache(TileStore* store, Resource::CacheBudget& budget, PlaceIndex places = {});
 
     /// The tile, which keeps the pack it lies in, from memory or else the disk. Null where it must be built.
     std::shared_ptr<const TileMesh> find(const ContentStore::Key& tile);
@@ -34,6 +36,7 @@ private:
     using Pack = std::shared_ptr<const TilePack>;
 
     TileStore* const mStore;
+    const PlaceIndex mPlaces;
 
     /// A place's under the place's key, and a tile of play's own under the tile's.
     Resource::BudgetedObjectCache<ContentStore::Key, Pack> mPacks;

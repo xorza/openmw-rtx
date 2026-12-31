@@ -75,6 +75,7 @@
 #include <components/nav/navigator/navigator.hpp>
 #include <components/nav/navigator/stats.hpp>
 #include <components/nav/scene/scene.hpp>
+#include <components/nav/store/placeindex.hpp>
 #include <components/nav/store/tilestore.hpp>
 #include <components/nav/tile/buildsettings.hpp>
 #include <components/nav/types/agentbounds.hpp>
@@ -240,23 +241,26 @@ void World::loadData(
 void World::prepareNavigation(const Files::Collections& fileCollections, Loading::Listener& listener) {
     Nav::Settings settings = makeNavigatorSettings();
     settings.mRecast.mSwimHeightScale = mSwimHeightScale;
+    Nav::PlaceIndex places;
     if (mStoresFolder.has_value() && settings.mEnabled && settings.mEnableNavMeshDiskCache) {
         const std::filesystem::path folder = *mStoresFolder / Nav::sTileStoreFolder;
         Log(Debug::Info) << "Using " << Files::pathToUnicodeString(folder) << " to store navigation mesh tiles";
         mNavigatorTiles = std::make_unique<Nav::TileStore>(folder);
-        prepareNavMesh(fileCollections, settings.mRecast, listener);
+        places = prepareNavMesh(fileCollections, settings.mRecast, listener);
     }
-    mNavigator = std::make_unique<Nav::Navigator>(settings, mNavigatorTiles.get(), mResourceSystem->getCacheBudget());
+    mNavigator = std::make_unique<Nav::Navigator>(
+        settings, mNavigatorTiles.get(), mResourceSystem->getCacheBudget(), std::move(places)
+    );
 }
 
-void World::prepareNavMesh(
+Nav::PlaceIndex World::prepareNavMesh(
     const Files::Collections& fileCollections,
     const Nav::BuildSettings& settings,
     Loading::Listener& listener
 ) {
     const auto quits = [] { return MWBase::Environment::get().getStateManager()->hasQuitRequest(); };
     if (quits()) {
-        return;
+        return {};
     }
     std::vector<std::filesystem::path> files;
     files.reserve(mContentFiles.size());
@@ -265,10 +269,11 @@ void World::prepareNavMesh(
     }
     const ContentStore::Key content
         = makeNavMeshContentKey(mStore, files, *mResourceSystem->getVFS(), settings, getDefaultAgentBounds());
-    if (mNavigatorTiles->readIndex(content)) {
-        return;
+    if (std::optional<Nav::PlaceIndex> prepared = mNavigatorTiles->readIndex(content)) {
+        return std::move(*prepared);
     }
 
+    Nav::PlaceIndex places;
     {
         NavMeshPreparation preparation(
             { .mStore = mStore,
@@ -288,12 +293,13 @@ void World::prepareNavMesh(
             }
         );
         if (waited == Loading::ScreenWait::Done) {
-            preparation.finish(content);
+            places = preparation.finish(content);
         }
     }
     mResourceSystem->clearCache();
     // glibc keeps what the threads' arenas freed until a trim.
     Platform::trimHeap();
+    return places;
 }
 
 void World::init(

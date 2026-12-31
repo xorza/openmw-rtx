@@ -53,6 +53,7 @@
 #include <components/misc/convert.hpp>
 #include <components/misc/jobprogress.hpp>
 #include <components/nav/scene/scene.hpp>
+#include <components/nav/store/placeindex.hpp>
 #include <components/nav/store/tilecache.hpp>
 #include <components/nav/store/tilekey.hpp>
 #include <components/nav/store/tilestore.hpp>
@@ -466,7 +467,8 @@ TEST_F(NavMeshPreparationTest, everyTileOfACellIsReadAfterThePreparation) {
     const ContentStore::Key content{ .mHash = { 1, 2 } };
     Nav::TileStore tiles(getFolder("navmesh"));
     EXPECT_EQ(prepare(mStore, tiles, content), 12u);
-    ASSERT_TRUE(tiles.readIndex(content));
+    const std::optional<Nav::PlaceIndex> places = tiles.readIndex(content);
+    ASSERT_TRUE(places.has_value());
 
     // As the game loads them, by its own hand over the land.
     std::list<ESM::Cell> made;
@@ -491,7 +493,7 @@ TEST_F(NavMeshPreparationTest, everyTileOfACellIsReadAfterThePreparation) {
     // A cell is 4.7 tiles of 1,740.8 to a side, and the middle of the fifth is the last under it.
     EXPECT_EQ(keys.size(), 25u);
     Resource::CacheBudget budget{ Resource::CacheBudget::sUnbounded };
-    Nav::TileCache cache(&tiles, budget);
+    Nav::TileCache cache(&tiles, budget, *places);
     for (const ContentStore::Key& key : keys) {
         EXPECT_NE(cache.find(key), nullptr);
     }
@@ -510,7 +512,7 @@ TEST_F(NavMeshPreparationTest, onlyWhatChangedIsBuiltAgain) {
     const ContentStore::Key other{ .mHash = { 3, 4 } };
 
     Nav::TileStore tiles(getFolder("navmesh"));
-    EXPECT_FALSE(tiles.readIndex(content));
+    EXPECT_FALSE(tiles.readIndex(content).has_value());
     {
         const NavMeshPreparation stopped(
             { .mStore = mStore,
@@ -522,17 +524,17 @@ TEST_F(NavMeshPreparationTest, onlyWhatChangedIsBuiltAgain) {
         );
     }
     tiles.flush();
-    EXPECT_FALSE(tiles.readIndex(content)) << "a preparation that was stopped is no preparation";
+    EXPECT_FALSE(tiles.readIndex(content).has_value()) << "a preparation that was stopped is no preparation";
     const std::uint64_t stood = tiles.getStats().mWritten;
     EXPECT_EQ(prepare(mStore, tiles, content), 6u - stood);
-    EXPECT_TRUE(tiles.readIndex(content));
-    EXPECT_FALSE(tiles.readIndex(other));
+    EXPECT_TRUE(tiles.readIndex(content).has_value());
+    EXPECT_FALSE(tiles.readIndex(other).has_value());
 
     // Another content of the same rooms and one more.
     addContent({ makeInterior("new", { { makeReference(sFloor, osg::Vec3f(0, 0, 700)) } }, true) });
     EXPECT_EQ(prepare(mStore, tiles, other), 1u);
-    EXPECT_TRUE(tiles.readIndex(other));
-    EXPECT_TRUE(tiles.readIndex(content)) << "the first is still prepared";
+    EXPECT_TRUE(tiles.readIndex(other).has_value());
+    EXPECT_TRUE(tiles.readIndex(content).has_value()) << "the first is still prepared";
 }
 
 /// **A place that can't be loaded is left to play, and the others are built**: here land whose file went, which nine
@@ -553,7 +555,7 @@ TEST_F(NavMeshPreparationTest, aPlaceThatThrowsLeavesTheOthers) {
     Nav::TileStore tiles(getFolder("navmesh"));
     ASSERT_EQ(collectNavMeshPlaces(mStore).size(), 10u);
     EXPECT_EQ(prepare(mStore, tiles, content), 1u);
-    EXPECT_TRUE(tiles.readIndex(content));
+    EXPECT_TRUE(tiles.readIndex(content).has_value());
 }
 
 /// A content with nowhere to walk is prepared at once.
@@ -562,7 +564,7 @@ TEST_F(NavMeshPreparationTest, aWorldWithNoPlacesIsPreparedAtOnce) {
     Nav::TileStore tiles(getFolder("navmesh"));
     ASSERT_TRUE(collectNavMeshPlaces(mStore).empty());
     EXPECT_EQ(prepare(mStore, tiles, content), 0u);
-    EXPECT_TRUE(tiles.readIndex(content));
+    EXPECT_TRUE(tiles.readIndex(content).has_value());
 }
 
 /// **The key of a content moves with all the mesh is made of, and with nothing else**: the settings, the size of

@@ -50,6 +50,7 @@ class Collections;
 }
 
 namespace Nav {
+class PlaceIndex;
 struct BuildSettings;
 class TileStore;
 class SceneEdit;
@@ -210,8 +211,8 @@ private:
     void collisionObjectChanged(const MWPhysics::Object& object, Nav::SceneEdit& navigatorEdit);
 
     /// Builds and stores the tiles of every place under the loading screen, unless `mNavigatorTiles` holds them
-    /// already. A quit leaves it where it stands.
-    void prepareNavMesh(
+    /// already, and answers where they are. A quit leaves it where it stands.
+    Nav::PlaceIndex prepareNavMesh(
         const Files::Collections& fileCollections,
         const Nav::BuildSettings& settings,
         Loading::Listener& listener

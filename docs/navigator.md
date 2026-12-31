@@ -160,7 +160,7 @@ worker          TileGeometry ── triangles, water, links of one tile
   high setting, 18 times slower to save a tenth.
 - **A place is named by its tiles' keys.** After a content change every place is gathered again, and only those that
   changed are built. Refused: a record a place of what it was made from, since one plugin can change any record.
-- **An index in memory finds a tile's place, and stands for "prepared"** (`Nav::TileStore::readIndex`). It is written
+- **An index in memory finds a tile's place, and stands for "prepared"** (`Nav::PlaceIndex`). It is written
   last, under a key of the settings and of the stamps of the content files and models
   (`MWWorld::makeNavMeshContentKey`). A stamp that lies costs a build and never gives a wrong tile. Refused: asking by
   the cell a tile lies in, which carries the cell through the scene, the job and the store.

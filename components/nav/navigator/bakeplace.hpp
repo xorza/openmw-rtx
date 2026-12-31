@@ -6,6 +6,7 @@
 #include <vector>
 
 #include <components/contentstore/key.hpp>
+#include <components/nav/store/placeindex.hpp>
 #include <components/nav/store/tilestore.hpp>
 #include <components/nav/tile/agentvoxels.hpp>
 #include <components/nav/tile/tilegeometry.hpp>

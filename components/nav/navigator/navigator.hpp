@@ -18,6 +18,7 @@
 #include <components/esm/refid.hpp>
 #include <components/misc/jobprogress.hpp>
 #include <components/nav/scene/scene.hpp>
+#include <components/nav/store/placeindex.hpp>
 #include <components/nav/store/tilecache.hpp>
 #include <components/nav/tile/agentvoxels.hpp>
 #include <components/nav/tile/tilearea.hpp>
@@ -46,7 +47,8 @@ class Navigator {
 public:
     /// @param store where tiles are kept across sessions, or null for nowhere. Outlives this.
     /// @param budget what the caches of the process may hold. Outlives this.
-    Navigator(const Settings& settings, TileStore* store, Resource::CacheBudget& budget);
+    /// @param places where the tiles built ahead of play are in `store`.
+    Navigator(const Settings& settings, TileStore* store, Resource::CacheBudget& budget, PlaceIndex places = {});
     ~Navigator();
 
     Navigator(const Navigator&) = delete;

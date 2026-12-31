@@ -1,6 +1,5 @@
 #include "tilestore.hpp"
 
-#include <algorithm>
 #include <array>
 #include <cassert>
 #include <cstring>
@@ -88,69 +87,21 @@ std::optional<std::vector<StoredTile>> parsePlace(std::span<const std::byte> byt
 TileStore::TileStore(const std::filesystem::path& directory)
     : mStore(directory, sPolicy) {}
 
-bool TileStore::readIndex(const ContentStore::Key& content) {
-    mPlaces.clear();
-    mIndex.clear();
+std::optional<PlaceIndex> TileStore::readIndex(const ContentStore::Key& content) {
     Misc::ByteBuffer payload;
     if (!mStore.read(content, sIndexKind, sVersion, payload)) {
-        return false;
+        return std::nullopt;
     }
-
-    std::span<const std::byte> from = payload;
-    std::uint64_t placeCount = 0;
-    std::uint64_t tileCount = 0;
-    std::vector<ContentStore::Key> places;
-    std::vector<ContentStore::Key> tiles;
-    std::vector<std::uint32_t> placeOfTile;
-    const bool reads = Misc::takeValue(from, placeCount) && Misc::takeValue(from, tileCount)
-        && Misc::takeValues(from, placeCount, places) && Misc::takeValues(from, tileCount, tiles)
-        && Misc::takeValues(from, tileCount, placeOfTile) && from.empty()
-        && std::ranges::adjacent_find(tiles, std::greater_equal{}) == tiles.end()
-        && std::ranges::all_of(placeOfTile, [&](const std::uint32_t place) { return place < placeCount; });
-    if (!reads) {
+    std::optional<PlaceIndex> places = PlaceIndex::parse(payload);
+    if (!places.has_value()) {
         mStore.discard(content, sIndexKind);
-        return false;
     }
-
-    mPlaces = std::move(places);
-    mIndex.reserve(tiles.size());
-    for (std::size_t i = 0; i < tiles.size(); ++i) {
-        mIndex.push_back({ .mKey = tiles[i], .mPlace = placeOfTile[i] });
-    }
-    return true;
+    return places;
 }
 
-void TileStore::writeIndex(const ContentStore::Key& content, const std::span<const StoredPlace> places) {
-    mPlaces.clear();
-    mIndex.clear();
-    for (const StoredPlace& place : places) {
-        const auto number = static_cast<std::uint32_t>(mPlaces.size());
-        mPlaces.push_back(place.mKey);
-        for (const ContentStore::Key& tile : place.mTiles) {
-            mIndex.push_back({ .mKey = tile, .mPlace = number });
-        }
-    }
-    // Of the places that hold one tile, the first.
-    std::ranges::sort(mIndex, {}, [](const IndexedTile& tile) { return std::pair(tile.mKey, tile.mPlace); });
-    mIndex.erase(std::ranges::unique(mIndex, {}, &IndexedTile::mKey).begin(), mIndex.end());
-    mIndex.shrink_to_fit();
-
-    std::vector<ContentStore::Key> tiles;
-    std::vector<std::uint32_t> placeOfTile;
-    tiles.reserve(mIndex.size());
-    placeOfTile.reserve(mIndex.size());
-    for (const IndexedTile& tile : mIndex) {
-        tiles.push_back(tile.mKey);
-        placeOfTile.push_back(tile.mPlace);
-    }
-    Misc::ByteBuffer bytes;
-    Misc::putValue(bytes, std::uint64_t{ mPlaces.size() });
-    Misc::putValue(bytes, std::uint64_t{ tiles.size() });
-    Misc::putValues(bytes, std::span<const ContentStore::Key>(mPlaces));
-    Misc::putValues(bytes, std::span<const ContentStore::Key>(tiles));
-    Misc::putValues(bytes, std::span<const std::uint32_t>(placeOfTile));
+void TileStore::writeIndex(const ContentStore::Key& content, const PlaceIndex& places) {
     // Keys, which do not pack.
-    write(content, sIndexKind, std::move(bytes));
+    write(content, sIndexKind, places.getBytes());
 }
 
 bool TileStore::holdsPlace(const ContentStore::Key& place) {
@@ -170,11 +121,6 @@ void TileStore::writePlace(const ContentStore::Key& place, const std::span<const
         Misc::putValues(bytes, tile.mMesh.getBytes());
     }
     write(place, sPlaceKind, pack(bytes));
-}
-
-std::optional<ContentStore::Key> TileStore::findPlace(const ContentStore::Key& tile) const {
-    const auto indexed = std::ranges::lower_bound(mIndex, tile, {}, &IndexedTile::mKey);
-    return indexed != mIndex.end() && indexed->mKey == tile ? std::optional(mPlaces[indexed->mPlace]) : std::nullopt;
 }
 
 TilePack TileStore::readPlace(const ContentStore::Key& place) {

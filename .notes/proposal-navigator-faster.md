@@ -110,35 +110,12 @@ std::optional<osg::Vec3f> raycast(const GraphPlace& from, const osg::Vec3f& to, 
 
 `navigator/queries` keeps its four functions, which find the mesh of a size and hand the question on.
 
-**An index is handed over whole:**
-
-```cpp
-// store/placeindex.hpp: which place holds a tile; built whole, never changed, owned by the TileCache
-class PlaceIndex {
-public:
-    PlaceIndex() = default;
-    explicit PlaceIndex(std::span<const StoredPlace> places);
-    std::optional<ContentStore::Key> findPlace(const ContentStore::Key& tile) const;
-};
-std::optional<PlaceIndex> TileStore::readIndex(const ContentStore::Key& content);
-void TileStore::writeIndex(const ContentStore::Key& content, const PlaceIndex& index);
-PlaceIndex NavMeshPreparation::finish(const ContentStore::Key& content);
-```
-
-```
-World::prepareNavigation
-├─ TileStore::readIndex  or  NavMeshPreparation::finish     -> PlaceIndex
-└─ Navigator(settings, store, PlaceIndex, budget)  ->  TileCache
-```
-
 ## Faults
 
 Each was read in the code; none has been reproduced yet, so each starts with a failing test.
 
 | fault | what happens | what closes it |
 |---|---|---|
-| a place whose preparation failed | the index calls it prepared, so no later start tries again | the index is written only once every place stands; the session uses what there is |
-| an index written while other threads may read it | safe by a comment alone | `PlaceIndex` |
 | a navigation ray over more than 16 polygons | an open line reads as blocked | `raycast` answers a place |
 | a walker over 255 voxels tall, about 1,700 units | an empty mesh, which is stored | 16-bit heights |
 | ground 8,191 voxels above water, about 56,000 units | it is left out without a word | 16-bit heights; past them `BuildError::OutOfRange` |
@@ -168,14 +145,18 @@ Each was read in the code; none has been reproduced yet, so each starts with a f
 - **`AreaCost` converts from a float and back by itself**, as every caller sets and scales it as a number, so no upstream
   file changed for it.
 
+## Declined
+
+- **Trying a place whose preparation failed again at every start.** Play builds its tiles as it comes there and keeps
+  them, so a failure costs that once. A damaged plugin would cost every start the seconds of keying the whole world.
+
 ## Plan
 
-1. **`PlaceIndex`**, with the failed place.
-2. **`MeshQueries`** and the ray without a limit. `nav --against` shows the paths as they were, and the ray has its
+1. **`MeshQueries`** and the ray without a limit. `nav --against` shows the paths as they were, and the ray has its
    test.
-3. **`SolidField`**: the builder, water, the one pass, 16-bit heights. The corpus keeps its digest to the byte.
-4. **What moves tiles, together**: layers and the border by size. `sVersion` goes up once, so each player's world is
+2. **`SolidField`**: the builder, water, the one pass, 16-bit heights. The corpus keeps its digest to the byte.
+3. **What moves tiles, together**: layers and the border by size. `sVersion` goes up once, so each player's world is
    prepared once more. Judged by `nav --against` on vanilla and on the PBR replacers: no more edges lose their way than
    the eight of the trial, and each is looked at.
-5. **Documents**: the decisions above go to `docs/navigator.md`, whose line that refuses "no delay for any tile the mesh
+4. **Documents**: the decisions above go to `docs/navigator.md`, whose line that refuses "no delay for any tile the mesh
    lacks" is corrected, as `post` does that today; the measurements go to `docs/research/`; this file goes.

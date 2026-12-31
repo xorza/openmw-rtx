@@ -24,8 +24,9 @@ Resource::Loaded<Pack> makeLoaded(TilePack tiles) {
 }
 } // namespace
 
-TileCache::TileCache(TileStore* const store, Resource::CacheBudget& budget)
+TileCache::TileCache(TileStore* const store, Resource::CacheBudget& budget, PlaceIndex places)
     : mStore(store)
+    , mPlaces(std::move(places))
     , mPacks(budget, Resource::EvictionTurn::First) {}
 
 std::shared_ptr<const TileMesh> TileCache::find(const ContentStore::Key& tile) {
@@ -38,7 +39,7 @@ std::shared_ptr<const TileMesh> TileCache::find(const ContentStore::Key& tile) {
 }
 
 std::shared_ptr<const TileMesh> TileCache::findStored(const ContentStore::Key& tile) {
-    const std::optional<ContentStore::Key> place = mStore != nullptr ? mStore->findPlace(tile) : std::nullopt;
+    const std::optional<ContentStore::Key> place = mStore != nullptr ? mPlaces.findPlace(tile) : std::nullopt;
     if (place.has_value()) {
         const Pack pack = mPacks.getOrLoad(*place, [&] { return makeLoaded(mStore->readPlace(*place)); });
         if (std::shared_ptr<const TileMesh> mesh = findIn(pack, tile)) {

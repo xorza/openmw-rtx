@@ -39,11 +39,11 @@ constexpr SizeMask getBit(const std::size_t walker) {
 }
 } // namespace
 
-Navigator::Navigator(const Settings& settings, TileStore* const store, Resource::CacheBudget& budget)
+Navigator::Navigator(const Settings& settings, TileStore* const store, Resource::CacheBudget& budget, PlaceIndex places)
     : mSettings(settings)
     , mReach(TileReach::holdingAtMost(settings.mMaxTilesNumber))
     , mScene(settings.mRecast, settings.mMinUpdateInterval)
-    , mTiles(store, budget)
+    , mTiles(store, budget, std::move(places))
     , mSchedule(
           TileScheduleSettings{
               .mReach = mReach,

@@ -15,12 +15,12 @@
 #include <osg/Vec2i>
 #include <osg/Vec3f>
 
-#include <components/contentstore/key.hpp>
 #include <components/nav/navigator/bakeplace.hpp>
 #include <components/nav/navigator/navigator.hpp>
 #include <components/nav/navigator/settings.hpp>
 #include <components/nav/navigator/stats.hpp>
 #include <components/nav/scene/scene.hpp>
+#include <components/nav/store/placeindex.hpp>
 #include <components/nav/store/tilekey.hpp>
 #include <components/nav/store/tilestore.hpp>
 #include <components/nav/tile/agentvoxels.hpp>
@@ -73,11 +73,10 @@ TEST_F(NavBakePlaceTest, playReadsWhatWasBaked) {
     ASSERT_TRUE(place.has_value());
     EXPECT_TRUE(std::ranges::is_sorted(place->mTiles));
     EXPECT_EQ(place->mKey, makePlaceKey(place->mTiles));
-    mStore.writeIndex(ContentStore::Key{}, std::vector{ *place });
     mStore.flush();
 
     Resource::CacheBudget budget(Resource::CacheBudget::sUnbounded);
-    Navigator navigator(mSettings, &mStore, budget);
+    Navigator navigator(mSettings, &mStore, budget, PlaceIndex(std::vector{ *place }));
     ASSERT_TRUE(navigator.setWalker(ObjectId(&mPerson), mPerson));
     ASSERT_TRUE(navigator.setWalker(ObjectId(&mGiant), mGiant));
     {

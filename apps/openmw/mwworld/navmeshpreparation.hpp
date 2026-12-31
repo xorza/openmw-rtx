@@ -11,6 +11,7 @@
 #include <components/contentstore/key.hpp>
 #include <components/misc/job.hpp>
 #include <components/misc/jobprogress.hpp>
+#include <components/nav/store/placeindex.hpp>
 #include <components/nav/store/tilestore.hpp>
 
 #include "navmeshplaceloader.hpp"
@@ -64,8 +65,9 @@ public:
     /// How many of the places are done, once all of them are and stand on the disk, or `patience` passed.
     Misc::JobProgress await(std::chrono::milliseconds patience);
 
-    /// Once `await` says it is done: says in the store that `content` is prepared.
-    void finish(const ContentStore::Key& content);
+    /// Once `await` says it is done: says in the store that `content` is prepared, and answers where its tiles are. **A
+    /// place that could not be built is named with none**: play builds its tiles as it comes there, and keeps them.
+    Nav::PlaceIndex finish(const ContentStore::Key& content);
 
     /// What was built of each of `Setup::mPlaces`, and how long a thread was at it. Once `await` says it is done.
     std::span<const Nav::StoredPlace> getBaked() const { return mBaked; }
