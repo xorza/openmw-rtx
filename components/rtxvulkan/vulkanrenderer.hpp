@@ -147,6 +147,7 @@ public:
     bool takeGuiCopy(GuiSlot texture, std::span<std::uint8_t> into) override;
     void finishGuiTraces() override;
     void readPixels(std::vector<std::uint8_t>& pixels) override;
+    void readShownPixels(std::vector<std::uint8_t>& pixels) override;
     void readDeepPixels(std::vector<std::uint16_t>& samples) override;
     std::optional<NotFiniteFrame> takeNotFiniteFrame() override;
 
@@ -267,7 +268,7 @@ private:
     /// kept level.
     PresentTarget mTarget;
 
-    /// Where `readPixels` and `readDeepPixels` land the picture, grown at the first and kept, so a run
+    /// Where `readPixels` and its two siblings land the picture, grown at the first and kept, so a run
     /// that writes a picture at every stop allocates once.
     GrowableBuffer mReadBack;
 

@@ -339,7 +339,7 @@ ShotPlan planShot(const Command& command, Framed framed) {
             return plan.mOut / plan.mPictures.back().mPicture.mFile;
         };
 
-        stop.mActions.mCapture = Actions::Capture{ .mFile = file("", frameRule) };
+        stop.mActions.mCapture = Actions::Capture{ .mFile = file("", frameRule), .mOf = Actions::Capture::Of::Shown };
         if (!doll.empty()) {
             stop.mActions.mDoll = Actions::Doll{ .mWho = doll, .mFile = file("-doll", PictureRule::Denoised) };
         }

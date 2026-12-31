@@ -233,19 +233,23 @@ struct Schedule {
 
 /// What a stop writes, and when.
 struct Actions {
-    /// Where the last measured frame is written as a PNG, and at what depth.
+    /// Where the last measured frame is written as a PNG, and which picture of it.
     struct Capture {
         std::filesystem::path mFile;
 
-        /// The frame's bytes as shown, or the sum's own picture at sixteen bits a channel
-        /// (`Rtx::Renderer::readDeepPixels`), undithered: a reference's, which a bias is measured
-        /// against and whose byte would stand under it. Only a stop that sums
-        /// (`Schedule::mAccumulate`) takes a deep one.
-        enum class Depth {
+        enum class Of : std::uint8_t {
+            /// The world's picture, whatever the run draws over it: what another picture is measured against.
+            World,
+
+            /// What a player would see, the interface over it where `SessionRequest::mHud` asks for one.
             Shown,
+
+            /// The sum's own picture at sixteen bits a channel (`Rtx::Renderer::readDeepPixels`), undithered: a
+            /// reference's, which a bias is measured against and whose byte would stand under it. Only a stop
+            /// that sums (`Schedule::mAccumulate`) takes one.
             Deep,
         };
-        Depth mDepth = Depth::Shown;
+        Of mOf = Of::World;
     };
 
     std::optional<Capture> mCapture;
@@ -289,9 +293,8 @@ struct Actions {
     /// frame would trace, rather than what the content files say stands near.
     std::string mFind;
 
-    /// Where every measured frame is written as a numbered PNG, a film's frames: the directory,
-    /// and the number the stop's first measured frame takes, so a take's frames follow the take
-    /// before's whatever order they come back in.
+    /// Where every measured frame is written as a numbered PNG, as a player would see it, a film's frames: the
+    /// directory, and the number the stop's first measured frame takes, so a take's frames follow the take before's.
     struct Film {
         std::filesystem::path mDirectory;
         std::uint32_t mFirst = 0;

@@ -1186,6 +1186,37 @@ TEST_F(RtxGuiDrawTest, aPictureInsideTheInterfaceLeavesTheFramesExposureAlone) {
     EXPECT_EQ(afterPicture, carried) << "the picture took the frame's exposure with it";
 }
 
+/// **The picture as a player sees it holds the interface, and the picture does not**: a quad over the left half, read
+/// back whole by each. Where nothing is drawn over it the two are one.
+TEST_F(RtxGuiDrawTest, whatIsShownIsReadWithTheInterfaceAndThePictureWithout) {
+    const GuiSlot white = makeTexel(sWhite);
+    std::vector<std::uint8_t> picture;
+    mRenderer.readPixels(picture);
+
+    drawQuad(white, -1.0f, 1.0f, 0.0f, -1.0f, Testing::packColour(17, 34, 51, 255));
+    std::vector<std::uint8_t> shown;
+    mRenderer.readShownPixels(shown);
+    ASSERT_EQ(shown.size(), picture.size());
+    for (std::uint32_t y = 0; y < sExtent; ++y) {
+        for (std::uint32_t x = 0; x < sExtent; ++x) {
+            SCOPED_TRACE(x + y * sExtent);
+            const std::array<std::uint8_t, 4> covered{ 17, 34, 51, 255 };
+            EXPECT_EQ(
+                Testing::rgbaAt(shown, sExtent, x, y),
+                x < sExtent / 2 ? covered : Testing::rgbaAt(picture, sExtent, x, y)
+            );
+        }
+    }
+
+    std::vector<std::uint8_t> after;
+    mRenderer.readPixels(after);
+    EXPECT_EQ(after, picture) << "the interface went into the picture";
+
+    mRenderer.drawGui({}, {});
+    mRenderer.readShownPixels(shown);
+    EXPECT_EQ(shown, picture);
+}
+
 /// Nothing to draw is not an error, and shows the picture alone: the frame before's
 /// interface does not outlive it.
 TEST_F(RtxGuiDrawTest, anEmptyGuiShowsThePictureAlone) {

@@ -1,16 +1,17 @@
 #pragma once
 
-#include <array>
 #include <cstddef>
 #include <cstdint>
 #include <optional>
 #include <string>
+#include <vector>
 
 #include <apps/rtxtool/instruments/cardwatch.hpp>
 #include <apps/rtxtool/instruments/frametimes.hpp>
 #include <apps/rtxtool/instruments/perfcontrol.hpp>
 #include <apps/rtxtool/instruments/scenedigest.hpp>
 #include <apps/rtxtool/instruments/threadcounters.hpp>
+#include <apps/rtxtool/model/benchrun.hpp>
 #include <apps/rtxtool/model/measurewindow.hpp>
 #include <apps/rtxtool/model/placefigures.hpp>
 #include <components/rtx/common/cardaddress.hpp>
@@ -142,8 +143,9 @@ private:
     /// pictures themselves, at `extents`.
     void keepPicture(const Rtx::FrameResult& finished, const Rtx::FrameExtents& extents);
 
-    /// Writes a film's frame as the numbered picture it is, where `finished` is one.
-    void writeFilmFrame(const Stop& stop, const Rtx::FrameResult& finished, const Rtx::FrameExtents& extents);
+    /// Writes the frame just traced as `film`'s picture `number`. **A film with a frame missing is a film cut
+    /// short**, as the encoder reads the sequence up to its first gap: one that cannot be written ends the run.
+    void writeFilmFrame(const MWRender::FrameContext& context, const Actions::Film& film, std::uint32_t number);
 
     /// What one stop has come to so far. `restart` rather than an assignment from a default,
     /// because the series are reserved once for the longest stop of the run.
@@ -163,19 +165,6 @@ private:
         /// What put the last measured frame back together, off its own result: the frame the
         /// stop's checks and the record's header describe.
         Rtx::Reconstruction mReconstruction{};
-
-        /// Which frame of the film each frame in flight is, by the backend's number: a picture
-        /// comes back a frame or two after the frame it was traced as, and is numbered by that.
-        /// Room for one on the device in each slot and one finished in each that the ring has
-        /// not reported yet.
-        struct FilmFrame {
-            std::uint64_t mFrame = 0;
-            std::uint32_t mNumber = 0;
-        };
-
-        using FilmFrames = std::array<FilmFrame, std::size_t{ 2 } * Rtx::sFramesInFlight>;
-        FilmFrames mFilmFrames{};
-        std::size_t mFilmPending = 0;
 
         /// How many measured frames the world stood paused on, and what paused it: named on the first paused
         /// frame ahead of the measurement and again on the first paused measured frame, so each names its own
@@ -230,5 +219,8 @@ private:
 
     std::string mFailure;
     std::optional<ClosedSpan> mMeasuredSpan;
+
+    /// Where a film's frames land, one at a time.
+    std::vector<std::uint8_t> mFilmPixels;
 };
 } // namespace RtxTool

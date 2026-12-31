@@ -291,7 +291,7 @@ ExitStatus commandCheck(const Command& command) {
 ///
 /// The reference averages `sNoiseReferenceFrames` frames traced unfiltered and jittered, from the white hash
 /// (a sequence no other picture draws from) and at no texture level epsilon, and is written as the renderer
-/// summed it, at sixteen bits and undithered (`Actions::Capture::Depth::Deep`), so no byte stands under the
+/// summed it, at sixteen bits and undithered (`Actions::Capture::Of::Deep`), so no byte stands under the
 /// bias. The bar averages as many frames as the frame's history holds samples a shown pixel, at most
 /// `sNoiseBarFrames`, unfiltered (`NoiseFrame::mBar`). The frame is the run's own after the warm-up, upscaled
 /// as the run is, or after flying in with `--strafe` or `--walk` (`Stand::approachFrom`); the reference and

@@ -263,7 +263,12 @@ public:
     /// frame path: it submits a copy and waits for it, so it is not const.
     virtual void readPixels(std::vector<std::uint8_t>& pixels) = 0;
 
-    /// The same picture at sixteen bits a channel, four samples a pixel: written by a frame that
+    /// The picture as a player sees it, laid out as `readPixels` lays it: with the interface over it that `drawGui`
+    /// drew since the frame was traced, which is asked before this. Of a renderer with no window alone, an assert
+    /// otherwise: a window's interface is drawn by the present that shows it. Submits and waits, as `readPixels` does.
+    virtual void readShownPixels(std::vector<std::uint8_t>& pixels) = 0;
+
+    /// `readPixels`' picture at sixteen bits a channel, four samples a pixel: written by a frame that
     /// sums (`FrameOptions::mAccumulate`) and by no other, since a mean of frames falls between
     /// the levels a byte holds. Undithered and without the debug lines. Asked after a frame that
     /// did not sum, it is an assert. Submits and waits, as `readPixels` does.

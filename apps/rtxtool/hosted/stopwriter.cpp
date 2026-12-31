@@ -173,12 +173,18 @@ void StopWriter::writeCapture(const Writing& into, const Actions::Capture& captu
     const Rtx::FrameExtents extents = renderer.getExtents();
 
     const auto write = [&] {
-        if (capture.mDepth == Actions::Capture::Depth::Shown) {
-            renderer.readPixels(mPixels);
-            return writePicture(into, file, extents.mOutputWidth, extents.mOutputHeight, mPixels);
+        switch (capture.mOf) {
+            case Actions::Capture::Of::World:
+                renderer.readPixels(mPixels);
+                break;
+            case Actions::Capture::Of::Shown:
+                into.mContext.mRenderer.readShownPixels(mPixels);
+                break;
+            case Actions::Capture::Of::Deep:
+                renderer.readDeepPixels(mSamples);
+                return writePicture(into, file, extents.mOutputWidth, extents.mOutputHeight, mSamples);
         }
-        renderer.readDeepPixels(mSamples);
-        return writePicture(into, file, extents.mOutputWidth, extents.mOutputHeight, mSamples);
+        return writePicture(into, file, extents.mOutputWidth, extents.mOutputHeight, mPixels);
     };
     if (!write()) {
         return;

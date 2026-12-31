@@ -10,6 +10,3 @@
   creature's 892.
 - **A very wide creature's tiles do not join.** The border round a tile is 16 voxels and `isSupportedAgentBounds` takes
   a radius up to 254, so erosion from the field's edge reaches into the tile.
-- **`shot --hud` writes a picture without the HUD.** The help says the option draws the bars, the compass and the cell's
-  name over the picture. `PresentTarget::recordRead` reads the picture under the interface, and the interface is drawn
-  into another image, so no picture read back holds any of it.

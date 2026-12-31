@@ -129,7 +129,7 @@ TEST(RtxNoisePlanTest, aPlaceStandingIsFivePicturesEachDrawnApart) {
     EXPECT_EQ(truth.mSchedule.mReconstruction->mNoise, Rtx::NoiseSource::WhiteHash);
     EXPECT_EQ(truth.mSchedule.mReconstruction->mSampling.mLampCandidates, 0u);
     ASSERT_TRUE(truth.mActions.mCapture.has_value());
-    EXPECT_EQ(truth.mActions.mCapture->mDepth, Actions::Capture::Depth::Deep);
+    EXPECT_EQ(truth.mActions.mCapture->mOf, Actions::Capture::Of::Deep);
     EXPECT_EQ(truth.mActions.mCapture->mFile, std::filesystem::path("out") / "pier-reference.png");
 
     const Stop& bar = plan.mStops[1];
@@ -164,7 +164,7 @@ TEST(RtxNoisePlanTest, aPlaceStandingIsFivePicturesEachDrawnApart) {
     EXPECT_EQ(frame.mSchedule.getRoute(), nullptr);
     ASSERT_TRUE(frame.mActions.mCapture.has_value());
     EXPECT_EQ(frame.mActions.mCapture->mFile, std::filesystem::path("out") / "pier.png");
-    EXPECT_EQ(frame.mActions.mCapture->mDepth, Actions::Capture::Depth::Shown);
+    EXPECT_EQ(frame.mActions.mCapture->mOf, Actions::Capture::Of::World);
 
     const Stop& lastMean = plan.mStops[66];
     EXPECT_EQ(lastMean.mPlace.mName, "pier-mean");

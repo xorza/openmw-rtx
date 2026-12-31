@@ -217,6 +217,8 @@ public:
 
     void readPixels(std::vector<std::uint8_t>& pixels) override { pixels = mFrame; }
 
+    void readShownPixels(std::vector<std::uint8_t>& pixels) override { pixels = mFrame; }
+
     void readDeepPixels(std::vector<std::uint16_t>&) override {}
 
     /// The first texel of each stood texture's second level, beside `mDescribedSlots`, or nought for one of one

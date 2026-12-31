@@ -16,6 +16,7 @@
 
 #include <apps/openmw/mwbase/environment.hpp>
 #include <apps/openmw/mwbase/world.hpp>
+#include <apps/openmw/mwrender/rtx/rtxrenderer.hpp>
 #include <apps/openmw/mwrender/rtx/rtxrun.hpp>
 #include <apps/openmw/mwrender/rtx/run/framereport.hpp>
 #include <apps/openmw/mwrender/rtx/world/worldmirror.hpp>
@@ -247,15 +248,11 @@ Measurer::Verdict Measurer::frame(
 
     const std::uint32_t drawn = taken.mDrawn;
 
-    // Numbered here, where the frame is traced, for `writeFilmFrame` to find when its picture
-    // comes back.
     if (const std::optional<Actions::Film>& film = stop.mActions.mFilm; film.has_value()) {
-        Crash::contract(
-            mProgress.mFilmPending < mProgress.mFilmFrames.size(),
-            "more of a film's frames in flight than the ring holds"
-        );
-        mProgress.mFilmFrames[mProgress.mFilmPending++]
-            = Progress::FilmFrame{ .mFrame = report.mFrame, .mNumber = film->mFirst + drawn - 1 };
+        writeFilmFrame(context, *film, film->mFirst + drawn - 1);
+        if (!mFailure.empty()) {
+            return Verdict::Failed;
+        }
     }
 
     // The scene of this frame under the number the backend gave the frame, which is what the
@@ -310,10 +307,6 @@ void Measurer::answered(const Stop& stop, const Rtx::FrameResult& finished, Rtx:
     if (stop.mActions.mHash) {
         keepPicture(finished, extents);
     }
-
-    if (stop.mActions.mFilm.has_value()) {
-        writeFilmFrame(stop, finished, extents);
-    }
 }
 
 void Measurer::writeNotFiniteFrame(Rtx::Renderer& renderer) {
@@ -333,29 +326,15 @@ void Measurer::writeNotFiniteFrame(Rtx::Renderer& renderer) {
         : std::format("; what frame {} held was not written: {}", kept->mFrame, written.error());
 }
 
-void Measurer::writeFilmFrame(const Stop& stop, const Rtx::FrameResult& finished, const Rtx::FrameExtents& extents) {
-    Progress::FilmFrames& pending = mProgress.mFilmFrames;
-    const auto end = pending.begin() + static_cast<std::ptrdiff_t>(mProgress.mFilmPending);
-    const auto found = std::find_if(pending.begin(), end, [&](const Progress::FilmFrame& one) {
-        return one.mFrame == finished.mFrame;
-    });
-    Crash::contract(found != end, "a film's measured frame came back that `frame` never numbered");
-
-    const std::uint32_t number = found->mNumber;
-    std::copy(found + 1, end, found);
-    --mProgress.mFilmPending;
-
-    // **A film with a frame missing is a film cut short**: the encoder reads the sequence up to
-    // its first gap, so a picture that did not come back ends the run rather than leaving one.
-    if (finished.mPixels.empty()) {
-        mFailure = std::format("frame {} of the film came back without its picture", number);
-        return;
-    }
-
-    const Result<void, std::string> written = writePng(
-        stop.mActions.mFilm->mDirectory / frameName(number), extents.mOutputWidth, extents.mOutputHeight,
-        finished.mPixels
-    );
+void Measurer::writeFilmFrame(
+    const MWRender::FrameContext& context,
+    const Actions::Film& film,
+    const std::uint32_t number
+) {
+    const Rtx::FrameExtents extents = context.mBackend.getExtents();
+    context.mRenderer.readShownPixels(mFilmPixels);
+    const Result<void, std::string> written
+        = writePng(film.mDirectory / frameName(number), extents.mOutputWidth, extents.mOutputHeight, mFilmPixels);
     if (!written.isOk()) {
         mFailure = std::format("frame {} of the film: {}", number, written.error());
     }
@@ -474,12 +453,6 @@ BenchPlace Measurer::finish(
     // the place they belong to.
     while (const std::optional<Rtx::FrameResult> finished = renderer.finishFrame()) {
         answered(stop, *finished, renderer);
-    }
-
-    // Drained, so a film frame still numbered is one whose picture will not come: the film
-    // stops at that gap, and the run that made it may not end as though it had not.
-    if (stop.mActions.mFilm.has_value() && mProgress.mFilmPending > 0 && mFailure.empty()) {
-        mFailure = std::format("{} of the film's last frames never came back", mProgress.mFilmPending);
     }
 
     if (mProgress.mPausedFrames > 0) {

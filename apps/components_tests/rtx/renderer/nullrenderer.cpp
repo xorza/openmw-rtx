@@ -289,6 +289,9 @@ TEST(RtxNullRendererTest, theExtentsAndThePictureFollowTheSizeAndTheUpscale) {
     std::vector<std::uint8_t> pixels(3, 0xFF);
     renderer.readPixels(pixels);
     EXPECT_EQ(pixels, std::vector<std::uint8_t>(8 * 4 * 4, 0));
+    pixels.assign(3, 0xFF);
+    renderer.readShownPixels(pixels);
+    EXPECT_EQ(pixels, std::vector<std::uint8_t>(8 * 4 * 4, 0));
 
     // Twelve by six under performance, whose ratio is two: traced at six by three.
     renderer.resize(12, 6);

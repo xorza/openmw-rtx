@@ -1195,6 +1195,15 @@ void VulkanRenderer::readPixels(std::vector<std::uint8_t>& pixels) {
     std::memcpy(pixels.data(), mReadBack.get().map(), pixels.size());
 }
 
+void VulkanRenderer::readShownPixels(std::vector<std::uint8_t>& pixels) {
+    assert(mPresenter == nullptr && "what is shown read off a renderer whose present draws the interface");
+    assert(mTarget.isShownCurrent() && "what is shown read before the interface was drawn over the picture");
+
+    const Image& shown = mTarget.getShown();
+    pixels.resize(shown.getReadBytes());
+    readImage(mDevice.getPool(), shown, VK_IMAGE_LAYOUT_GENERAL, mReadBack, std::as_writable_bytes(std::span(pixels)));
+}
+
 std::optional<NotFiniteFrame> VulkanRenderer::takeNotFiniteFrame() {
     return mRing.takeNotFiniteFrame();
 }

@@ -682,7 +682,7 @@ ToolOptions makeOptions(const Rtx::ValidationLevel validationByDefault) {
     option(
         sFramed, "hud", bpo::value<bool>()->default_value(false)->implicit_value(true),
         "draw the game's HUD over the picture: the bars, the compass and the "
-        "cell's name. Off "
+        "cell's name, in what a window shows and what `shot` and `film` write. Off "
         "unless asked for, and a window's F11 toggles it either way. Off, a "
         "command that writes "
         "a picture draws nothing of the interface at all, so a message or a "

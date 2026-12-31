@@ -464,6 +464,17 @@ void RtxRenderer::drawGui() {
     }
 }
 
+void RtxRenderer::readShownPixels(std::vector<std::uint8_t>& pixels) {
+    mPhase.expect(Phase::Run);
+    if (!mSetup.mInterface) {
+        mRenderer->readPixels(pixels);
+        return;
+    }
+
+    drawGui();
+    mRenderer->readShownPixels(pixels);
+}
+
 FrameContext RtxRenderer::describeContext() {
     return FrameContext{
         .mRenderer = *this,

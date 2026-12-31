@@ -326,7 +326,7 @@ NoisePlan planNoise(const NoiseAsk& ask) {
                 place, sNoiseReferenceSuffix, sNoiseReferenceFrames, true, referenceOf(side), std::nullopt,
                 Rtx::Upscale::Off
             );
-            truth.mActions.mCapture->mDepth = Actions::Capture::Depth::Deep;
+            truth.mActions.mCapture->mOf = Actions::Capture::Of::Deep;
             truth.mSchedule.mSampleOffset = offsetAt(0, 0);
             into.push_back(std::move(truth));
         }

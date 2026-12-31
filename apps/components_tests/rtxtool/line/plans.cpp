@@ -135,6 +135,7 @@ TEST_F(RtxPlanTest, checkHoldsTheQueueAndAsksWhatEachPlaceCanAnswer) {
     EXPECT_TRUE(stop.mSchedule.mFrozen) << "a still place, where `check` freezes the world";
     ASSERT_TRUE(stop.mActions.mCapture.has_value());
     EXPECT_EQ(stop.mActions.mCapture->mFile, out / "seyda-neen-ship.png");
+    EXPECT_EQ(stop.mActions.mCapture->mOf, Actions::Capture::Of::World);
     EXPECT_EQ(stop.mActions.mMapTile, out / "seyda-neen-ship-map.png");
     ASSERT_TRUE(stop.mActions.mDoll.has_value());
     EXPECT_EQ(stop.mActions.mDoll->mFile, out / "seyda-neen-ship-doll.png");
@@ -201,6 +202,10 @@ TEST_F(RtxPlanTest, aShotsPicturesAreHeldToWhereTheyCameFrom) {
     EXPECT_EQ(upscaled.mPictures[1].mPicture.mRule, PictureRule::Denoised);
     EXPECT_EQ(std::get<Flies>(upscaled.mRun.mRequest.mPurpose).mFiles.mHashes, out / sRunHashes);
     EXPECT_EQ(upscaled.mRun.mRequest.mAgainst, std::filesystem::path());
+    ASSERT_EQ(upscaled.mRun.mRequest.mStops.size(), 1u);
+    ASSERT_TRUE(upscaled.mRun.mRequest.mStops.front().mActions.mCapture.has_value());
+    EXPECT_EQ(upscaled.mRun.mRequest.mStops.front().mActions.mCapture->mOf, Actions::Capture::Of::Shown)
+        << "`--hud` draws the interface into the picture";
 
     Framed native;
     native.mSetup.mRun.mProfile.mUpscale = Rtx::Upscale::Off;

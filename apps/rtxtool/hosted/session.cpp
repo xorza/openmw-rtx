@@ -352,7 +352,7 @@ bool Session::wantsFrameCopy() const {
     }
 
     const Actions& actions = stop->mActions;
-    return actions.mHash || actions.mFilm.has_value() || mHome.wantsPicture();
+    return actions.mHash || mHome.wantsPicture();
 }
 
 std::optional<Rtx::AirClock> Session::getHeldAir() const {

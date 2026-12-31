@@ -245,6 +245,11 @@ public:
     /// feed has made it, `sStopDrawsMost` times at most.
     void drawViewsAtStop();
 
+    /// The frame just traced as its present would show it, from the run's hook and of a run with no window: with the
+    /// interface over it where the run draws one (`RunSetup::mInterface`), and else the picture alone. The hook has
+    /// the frame before the interface is drawn, so this draws it, and the present after draws it again.
+    void readShownPixels(std::vector<std::uint8_t>& pixels);
+
 protected:
     void drawFrame(const SceneFrame& frame, const AsideSpan& aside) override;
 
