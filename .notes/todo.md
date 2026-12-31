@@ -8,6 +8,7 @@ one navmesh for all sizes
 openmw_rtx_library( - for nav projest . fix cmake func
 navmesh for changed tiles, like built houses
 ling and format for external/
+dissaolve resact navigation?
 
 ## Prompts
 
