@@ -338,6 +338,7 @@ Lua storage tests writing there.
 - `SDLUtil::InputWrapper` logged an event type in hex without `std::dec`, which left every later number in hex.
 - `CSVRender::SceneWidget`'s background gradient gave its colours an alpha of 1 of 255: opaque now.
 - `openmw_settings_window.layout` gave `ScriptBox` its `name` twice, which an XML parser refuses.
+- `openmw_mainmenu.layout` held the version text to 280 units, which cut it at a larger font: it spans the screen.
 - OSG's COLLADA reader was handed a stream it parses as a C string, past the model into the heap: a nought now ends the
   bytes. A COLLADA rig is copied with its state set shared, where a deep copy read past a block-compressed image's
   buffer on Windows.

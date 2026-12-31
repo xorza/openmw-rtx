@@ -10,9 +10,6 @@
   creature's 892.
 - **A very wide creature's tiles do not join.** The border round a tile is 16 voxels and `isSupportedAgentBounds` takes
   a radius up to 254, so erosion from the field's edge reaches into the tile.
-- **Cosmetic: the main menu's version text is cut at a larger font.** At `font size = 18` its second line
-  reads "d on OpenMW 0.53.0 (c11b70f2e8)", its first letters gone; at 15 it is whole. `VersionText` in
-  `openmw_mainmenu.layout` is 280 units wide whatever the font. Seen in 26.12.7 on Windows, at a scaling factor of 1.2.
 - **`shot --hud` writes a picture without the HUD.** The help says the option draws the bars, the compass and the cell's
   name over the picture. `PresentTarget::recordRead` reads the picture under the interface, and the interface is drawn
   into another image, so no picture read back holds any of it.
