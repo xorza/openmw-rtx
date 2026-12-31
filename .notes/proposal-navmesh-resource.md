@@ -451,7 +451,7 @@ at the fetch, 1,900 lines that no compiler checks until then.
 
 ## Plan
 
-Each batch leaves the tests green and is a commit, 8 three. Batches 8, 9 and 11 record their lines in `UPSTREAM.md`.
+Each batch leaves the tests green and is a commit, 8 two. Batch 11 records its lines in `UPSTREAM.md`.
 
 2. **The corpus and `nav --tiles`.** Tests: a corpus read back is what was written; a file cut short is refused; one in
    N by key picks the same tiles twice.
@@ -467,9 +467,8 @@ Each batch leaves the tests green and is a commit, 8 three. Batches 8, 9 and 11 
    `waterFarUnderAFloorLeavesTheFloorAsItIs` stays, as a floor is no land. `nav --against` a run from before.
 7. **The ground's copy.** Tests: columns of none, one and many spans, water between two, and the clamp at the top, each
    equal to what `rcAddSpan` gives.
-8. **Recast's sources to `extern/`**, verbatim at the commit pinned now, and the fetch goes. Then a commit for each of
-   the two changes, reviewed, with its author named. After each the corpus's output must be the same, and at the end a
-   whole store's.
+8. **The two changes to Recast**, a commit each, reviewed, with its author named: its sources stand in
+   `extern/recastnavigation` already. After each the corpus's output must be the same, and at the end a whole store's.
 11. **`TilePack`, `TileCache` and the cache's two changes**; `NavMeshTilesCache` and its tests go, and the bench's
     `store.cpp` comes. Tests: a second tile of a place reads no file; navigation goes before a model used earlier; a
     rotted place is read once and falls back to the tile's own file; a tile that holds what moved asks for nothing; a
