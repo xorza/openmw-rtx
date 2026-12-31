@@ -1,6 +1,6 @@
-"""The shell of the composite actions the agents' workflows share, run as the runner runs it. It stays shell, and
-not the driver's Python: an action is read from the workflow's own commit, where the driver is the working tree's,
-which the agent the action cages may have edited."""
+"""The shell of the agents' workflows and of the composite actions they share, run as the runner runs it. It stays
+shell, and not the driver's Python: a step is read from the workflow's own commit, where the driver is the working
+tree's, which the agent the action cages may have edited."""
 
 import json
 import os
@@ -15,6 +15,7 @@ from pathlib import Path
 from driver.system import ROOT, on_path, read_text
 
 ACTIONS = ROOT / ".github" / "actions"
+UPSTREAM_MERGE = ROOT / ".github" / "workflows" / "upstream.yml"
 # What the scripts start: a desk without one of them, Windows' mostly, runs none of this, and CI's checks job all.
 NEEDED = ("bash", "git", "jq", "python3")
 
@@ -23,7 +24,16 @@ def script(action: str, step: str | None = None) -> str:
     """The `run` of an action's step, the first one or the one whose `id` is `step`, as the runner hands it to
     bash: the block under `run: |`, its indentation taken off."""
     lines = read_text(ACTIONS / action / "action.yml").splitlines()
-    start = 0 if step is None else lines.index(f"      id: {step}")
+    return _block(lines, 0 if step is None else lines.index(f"      id: {step}"))
+
+
+def job_script(job: str, step: str) -> str:
+    """The `run` of the step of `upstream.yml`'s `job` whose `id` is `step`, as `script` gives an action's."""
+    lines = read_text(UPSTREAM_MERGE).splitlines()
+    return _block(lines, lines.index(f"              id: {step}", lines.index(f"    {job}:")))
+
+
+def _block(lines: list[str], start: int) -> str:
     at = next(index for index in range(start, len(lines)) if lines[index].strip() == "run: |")
     indent = len(lines[at]) - len(lines[at].lstrip()) + 2
     block = []
@@ -127,7 +137,7 @@ class ActionsTest(unittest.TestCase):
         markers in `marked.cpp`, and master moved on since, in `moved.txt`. With it the step's environment, git's
         settings out of the workflow, and git in the checkout. `driver` is the tree's `omw`."""
         folder = self.folder()
-        settings = dict(re.findall(r"(?m)^    (GIT_\w+): (.*)$", read_text(ROOT / ".github/workflows/upstream.yml")))
+        settings = dict(re.findall(r"(?m)^    (GIT_\w+): (.*)$", read_text(UPSTREAM_MERGE)))
         env = {name: value.strip('"') for name, value in settings.items()}
         env |= {"RUNNER_TEMP": str(folder), "BRANCH": "upstream-merge/1", "PUSHED": ""}
         self.assertEqual(env["GIT_CONFIG_COUNT"], str(sum(name.startswith("GIT_CONFIG_KEY_") for name in env)))
@@ -162,6 +172,87 @@ class ActionsTest(unittest.TestCase):
         git("remote", "add", "origin", str(folder / "remote.git"))
         git("branch", "--quiet", "-D", env["BRANCH"])
         return checkout, env, git
+
+    def resolved(self, agent: Callable[[Path], None]) -> tuple[subprocess.CompletedProcess, Path]:
+        """The merge job from what its agent reads to its bundle, over a merge git left in the middle, with `agent` in
+        the agent's place. The last step that ran, and the folder of what it hands on."""
+        folder = self.folder()
+        tree = folder / "tree"
+        tree.mkdir()
+        settings = dict(re.findall(r"(?m)^    (GIT_\w+): (.*)$", read_text(UPSTREAM_MERGE)))
+        env = {name: value.strip('"') for name, value in settings.items()}
+        env |= {"RUNNER_TEMP": str(folder), "GITHUB_OUTPUT": str(folder / "output"), "BRANCH": "merge",
+                "REMOVABLE": "conflicts.txt added.txt"}
+
+        def git(*args: str, check: bool = True) -> None:
+            subprocess.run(["git", *args], cwd=tree, env={**os.environ, **env}, check=check, capture_output=True)
+
+        def commit(files: dict[str, str | None]) -> None:
+            for name, text in files.items():
+                if text is None:
+                    (tree / name).unlink()
+                else:
+                    (tree / name).write_text(text)
+            git("add", "--all")
+            git("commit", "--quiet", "--message", "a side")
+
+        lines = "one\n2\n3\n4\n5\n6\nseven\n"
+        fork, upstream = lines.replace("one", "fork"), lines.replace("one", "upstream")
+        clean = lines.replace("seven", "upstream")
+        git("init", "--quiet", "--initial-branch=master", ".")
+        commit({"omw": "", **dict.fromkeys(("both", "ours", "kept", "gone", "clean", "undone"), lines)})
+        git("checkout", "--quiet", "-b", "upstream")
+        commit({"both": upstream, "ours": upstream, "kept": None, "gone": upstream, "clean": clean, "undone": clean,
+                "added": "new\n", "taken": "new\n"})
+        git("checkout", "--quiet", "master")
+        commit({"both": fork, "ours": fork, "kept": fork, "gone": None, "clean": fork, "undone": fork})
+        git("update-ref", "refs/remotes/origin/master", "HEAD")
+        git("checkout", "--quiet", "-b", "merge")
+        git("merge", "--no-commit", "upstream", check=False)
+        (tree / ".git" / "info" / "exclude").write_text("/UPSTREAM-MERGE.md\n/.upstream-merge/\n")
+
+        done = ran(job_script("merge", "read"), tree, **env)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertEqual(read_text(tree / ".upstream-merge" / "conflicts.txt").split(),
+                         ["both", "gone", "kept", "ours"])
+        agent(tree)
+        done = ran(script("agent-edits"), tree, **env)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        return ran(job_script("merge", "bundle"), tree, **env), folder
+
+    def test_the_review_is_told_of_every_file_the_agent_decided(self):
+        lines = "fork\n2\n3\n4\n5\n6\nseven\n"
+
+        def agent(tree: Path) -> None:
+            # Both sides; the fork's own, whole; a file git merged clean put back to the fork's; two deletions, of a
+            # conflict and of a file the merge adds. `kept` stays as git left it, the fork's edit over a deletion.
+            (tree / "both").write_text(lines.replace("fork", "fork and upstream"))
+            (tree / "ours").write_text(lines)
+            (tree / "undone").write_text(lines)
+            (tree / ".upstream-merge" / "removed.txt").write_text("gone\nadded\n")
+            # A list the agent emptied takes nothing from the review's.
+            (tree / ".upstream-merge" / "conflicts.txt").write_text("gone\n")
+            (tree / "UPSTREAM-MERGE.md").write_text("resolved\n")
+
+        done, folder = self.resolved(agent)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertEqual(read_text(folder / "upstream-merge" / "edited.txt").splitlines(),
+                         ["added", "both", "gone", "kept", "ours", "undone"])
+        self.assertEqual(read_text(folder / "output"), "bundled=true\nstate=finished\n")
+
+    def test_a_merge_the_agent_never_changed_is_not_handed_on_and_one_it_left_half_done_is(self):
+        done, folder = self.resolved(lambda tree: None)
+        self.assertEqual(done.returncode, 1)
+        self.assertIn("::error::the agent changed nothing and wrote no report", done.stdout)
+        self.assertFalse((folder / "output").exists())
+
+        def stopped(tree: Path) -> None:
+            (tree / "ours").write_text("fork\n")
+
+        done, folder = self.resolved(stopped)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertEqual(read_text(folder / "output"), "bundled=true\nstate=unfinished\n")
+        self.assertEqual(read_text(folder / "upstream-merge" / "edited.txt").split(), ["both", "gone", "kept", "ours"])
 
     # A driver that lays a file out by writing `laid out` into it, and refuses nothing.
     FORMATS = ("import pathlib, sys\nassert sys.argv[1] == 'format'\n"

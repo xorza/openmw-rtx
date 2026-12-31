@@ -224,6 +224,7 @@ jobs:
             # The agent runs no git: the deny on `.git`, which keeps the action's token from it, keeps its
             # commands out of `.git` too. So the shell writes what it needs into `.upstream-merge/`.
             - name: What the agent reads
+              id: read
               run: |
                   dir=.upstream-merge
                   mkdir -p "$dir"
@@ -236,13 +237,13 @@ jobs:
                   python3 omw lint general > "$dir/unhomed.txt" || [ "$?" = 1 ]
                   echo "$(wc -l < "$dir/upstream-commits.txt") upstream commits, $(wc -l < "$dir/conflicts.txt") files to resolve"
 
-                  { git diff --binary HEAD; git ls-files -z --others --exclude-standard | xargs -0 -r sha256sum --; } \
-                    | sha256sum > "$RUNNER_TEMP/tree-before-agent"
-
-                  # Every file the merge left changed or new, by its content: what the review reads is what the
-                  # agent changed past git's own merge. Lines ended by NUL, which leave a name as it is spelled.
-                  { git diff -z --name-only HEAD; git ls-files -z --others --exclude-standard; } | sort -zu \
-                    | xargs -0 -r sha256sum -z -- 2> /dev/null | sort -z > "$RUNNER_TEMP/files-before-agent" || true
+                  # The tree as git's own merge left it, markers and all, in an index of its own: the conflicts stand
+                  # in git's until the agent is done. What the agent decided is read against it, and beside it the
+                  # files git left to it, each where the agent cannot edit it.
+                  cp "$(git rev-parse --git-path index)" "$RUNNER_TEMP/index"
+                  GIT_INDEX_FILE="$RUNNER_TEMP/index" git add --all
+                  GIT_INDEX_FILE="$RUNNER_TEMP/index" git write-tree > "$RUNNER_TEMP/tree-before-agent"
+                  cp "$dir/conflicts.txt" "$RUNNER_TEMP/conflicts.txt"
 
             - uses: $/.github/actions/agent
               id: agent
@@ -321,37 +322,11 @@ jobs:
                       turns run out first, the step after you commits the tree as you left it for a human, so
                       a file left half-done costs more than one not begun.
 
-            # The agent's turns can run out mid-resolution, and the runner then goes with its work, so
-            # whatever it left is committed below and `publish` decides what becomes of it.
-            #
-            # A merge the agent never changed is not pushed: the next run makes it again, and a pushed
-            # one stopped the daily merges.
-            - name: What the agent changed past git's own merge
-              id: changed
-              if: ${{ !cancelled() && steps.merge.outcome == 'success' }}
-              run: |
-                  out="$RUNNER_TEMP/upstream-merge"
-                  mkdir -p "$out"
-
-                  # A line of the listing after the agent that the one before it has not. A line is the digest, two
-                  # spaces and the name.
-                  { git diff -z --name-only HEAD; git ls-files -z --others --exclude-standard; } | sort -zu \
-                    | xargs -0 -r sha256sum -z -- 2> /dev/null | sort -z > "$RUNNER_TEMP/files-after-agent" || true
-                  comm -z -13 "$RUNNER_TEMP/files-before-agent" "$RUNNER_TEMP/files-after-agent" | cut -z -c67- \
-                    | tr '\0' '\n' > "$out/edited.txt"
-
-                  tree=$({ git diff --binary HEAD; git ls-files -z --others --exclude-standard | xargs -0 -r sha256sum --; } \
-                    | sha256sum)
-                  if [ ! -s UPSTREAM-MERGE.md ] && [ ! -s .upstream-merge/removed.txt ] \
-                    && [ "$tree" = "$(cat "$RUNNER_TEMP/tree-before-agent")" ]; then
-                    echo "::error::the agent changed nothing and wrote no report; nothing is pushed, and the next run merges again"
-                    exit 1
-                  fi
-
-            # Only a conflicted file goes, or one the merge adds.
+            # The agent's turns can run out mid-resolution, and the runner then goes with its work, so whatever it left
+            # is committed below and `publish` decides what becomes of it. Only a conflicted file goes, or one the merge adds.
             - uses: $/.github/actions/agent-edits
               id: edits
-              if: ${{ !cancelled() && steps.changed.outcome == 'success' }}
+              if: ${{ !cancelled() && steps.read.outcome == 'success' }}
               with:
                   removable: conflicts.txt added.txt
 
@@ -362,12 +337,26 @@ jobs:
                   BRANCH: ${{ needs.survey.outputs.branch }}
               run: |
                   out="$RUNNER_TEMP/upstream-merge"
+                  mkdir -p "$out"
                   dir=.upstream-merge
+                  before=$(cat "$RUNNER_TEMP/tree-before-agent")
+
+                  # A merge the agent never changed is not pushed: the next run makes it again, and a pushed one
+                  # stopped the daily merges.
+                  if [ ! -s UPSTREAM-MERGE.md ] && [ "$(git write-tree)" = "$before" ]; then
+                    echo "::error::the agent changed nothing and wrote no report; nothing is pushed, and the next run merges again"
+                    exit 1
+                  fi
 
                   if git rev-parse -q --verify MERGE_HEAD > /dev/null; then
                     git commit --quiet --no-edit
                   fi
                   git rev-parse HEAD > "$out/merge-commit"
+
+                  # What the review reads: every file the agent left other than git's merge did, one put back to the
+                  # fork's own or deleted among them, and every conflict, as one kept as it stood is a decision too.
+                  { git diff -z --name-only --no-renames "$before" HEAD | tr '\0' '\n'; cat "$RUNNER_TEMP/conflicts.txt"; } \
+                    | sort -u > "$out/edited.txt"
 
                   # The commits in a fence, so a subject that names an account or an issue notifies and links
                   # nothing; a line opens with its commit's hash, so none closes the fence.
@@ -486,7 +475,8 @@ jobs:
                       You are on branch `${{ needs.survey.outputs.branch }}`, which holds the merge committed. The
                       step before you wrote into `.upstream-merge/`, which git ignores:
                          - `review.md`: the instructions, and `passes.md`, the passes they name;
-                         - `edited.txt`: the files the merge's resolver changed past git's own merge, one a line;
+                         - `edited.txt`: the files git could not merge, and any other the merge's resolver changed
+                           or deleted past git's own merge, one a line;
                          - `stages/<file>.base`, `.fork` and `.upstream`: each of them at the merge base, as this
                            fork had it and as upstream has it, upstream's two in this fork's layout;
                          - `stages/<file>.upstream.diff`: what upstream changed in it since the merge base, and
