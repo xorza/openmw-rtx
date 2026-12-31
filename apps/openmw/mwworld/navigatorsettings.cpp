@@ -71,8 +71,8 @@ Nav::DetourSettings makeDetourSettingsFromSettingsManager() {
     Nav::DetourSettings result;
 
     result.mMaxNavMeshQueryNodes = Settings::navigator().mMaxNavMeshQueryNodes;
-    result.mMaxPolygonPathSize = Settings::navigator().mMaxPolygonPathSize;
-    result.mMaxSmoothPathSize = Settings::navigator().mMaxSmoothPathSize;
+    result.mMaxPolygonPathSize = std::max<std::size_t>(1, Settings::navigator().mMaxPolygonPathSize);
+    result.mMaxSmoothPathSize = std::max<std::size_t>(1, Settings::navigator().mMaxSmoothPathSize);
 
     return result;
 }
@@ -89,7 +89,8 @@ Nav::Settings makeNavigatorSettings() {
 
     result.mRecast.mMaxPolygons = limits.mMaxPolys;
 
-    result.mMaxTilesNumber = std::min(limits.mMaxTiles, Settings::navigator().mMaxTilesNumber.get());
+    // The settings let nought through, for which a mesh and a path have no room at all.
+    result.mMaxTilesNumber = std::clamp(Settings::navigator().mMaxTilesNumber.get(), 1, limits.mMaxTiles);
     result.mWaitUntilMinDistanceToPlayer = Settings::navigator().mWaitUntilMinDistanceToPlayer;
     result.mAsyncNavMeshUpdaterThreads = Settings::navigator().mAsyncNavMeshUpdaterThreads;
     result.mMinUpdateInterval = std::chrono::milliseconds(Settings::navigator().mMinUpdateIntervalMs);

@@ -74,6 +74,7 @@ target_sources(
         mwworld/testlowestpoints.cpp
         mwworld/testnavigatorcontent.cpp
         mwworld/testnavigatorplacement.cpp
+        mwworld/testnavigatorsettings.cpp
         mwworld/testnavmeshpreparation.cpp
         mwworld/testpositioncellgrid.cpp
         mwworld/testptr.cpp

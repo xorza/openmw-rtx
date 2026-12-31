@@ -1,7 +1,9 @@
 #include <algorithm>
 #include <cstddef>
 #include <cstdint>
+#include <limits>
 #include <span>
+#include <stdexcept>
 #include <vector>
 
 #include <gtest/gtest.h>
@@ -84,6 +86,28 @@ TEST_F(NavFindPathTest, theNearestPlaceToAGoalOutOfReachIsFound) {
     // The search tells how near a polygon is by the middle of its edge, so the end is a few voxels along from the
     // nearest.
     EXPECT_NEAR(mPath.back().y(), 64 * Tests::sVoxel, 4 * Tests::sVoxel) << mPath.back();
+}
+
+/// **An area costs nothing at the least, and never what is no number**: the search for a goal out of reach went round
+/// for ever over a cost below nought.
+TEST_F(NavFindPathTest, anAreaCostsWhatASearchCanEndWith) {
+    constexpr float most = std::numeric_limits<float>::max();
+    constexpr float infinity = std::numeric_limits<float>::infinity();
+    for (const float refused : { -std::numeric_limits<float>::denorm_min(), -1.0f, infinity, -infinity,
+             std::numeric_limits<float>::quiet_NaN() }) {
+        EXPECT_THROW(AreaCost{ refused }, std::invalid_argument) << refused;
+    }
+    for (const float cost : { 0.0f, 1.0f, most }) {
+        SCOPED_TRACE(cost);
+        EXPECT_EQ(AreaCost(cost), cost);
+        PathRequest request{
+            .mStart = at(12, 12), .mEnd = at(40, 116), .mReach = Reach::Nearest, .mInclude = Flag_walk
+        };
+        request.mCosts.mGround = cost;
+        EXPECT_EQ(find(request).mStatus, Status::Success);
+        request.mEnd = at(116, 116);
+        EXPECT_EQ(find(request).mStatus, Status::PartialPath);
+    }
 }
 
 /// The way is the one without it.

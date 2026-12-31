@@ -239,6 +239,7 @@ Those upstream has an issue for:
 
 The world:
 
+- A pathgrid's edge to a point that is not there is left out at load, as the game read past its points.
 - **A script's reference lookup walked every reference of every loaded cell**, frames of up to 1.9 s on the handheld
   (`docs/research/2026-11-17-longest-frames.md`). A `CellStore` keeps its ids' hashes sorted and asks them first.
 - A reference whose number names a master its plugin does not list is left out at load (`adjustRefNum`), as it was taken

@@ -8,6 +8,7 @@
 #include <numeric>
 #include <random>
 #include <sstream>
+#include <utility>
 #include <vector>
 
 #include <gmock/gmock.h>
@@ -30,6 +31,7 @@
 #include <components/esm3/loadland.hpp>
 #include <components/esm3/loadmgef.hpp>
 #include <components/esm3/loadnpc.hpp>
+#include <components/esm3/loadpgrd.hpp>
 #include <components/esm3/loadrace.hpp>
 #include <components/esm3/loadregn.hpp>
 #include <components/esm3/loadscpt.hpp>
@@ -890,6 +892,24 @@ TEST_P(Esm3SaveLoadRecordTest, landShouldNotChange) {
     EXPECT_EQ(result.mLandData->mTextures, record.mLandData->mTextures);
     EXPECT_EQ(result.mLandData->mColours, record.mLandData->mColours);
     EXPECT_EQ(result.mLandData->mDataLoaded, record.mLandData->mDataLoaded);
+}
+
+/// **An edge to a point the pathgrid has not is left out**, and those beside it are kept.
+TEST_P(Esm3SaveLoadRecordTest, aPathgridHasNoEdgeToAPointThatIsNotThere) {
+    Pathgrid record;
+    record.blank();
+    record.mCell = generateRandomRefId();
+    record.mData.mPoints = 2;
+    record.mPoints = { Pathgrid::Point(1, 2, 3), Pathgrid::Point(4, 5, 6) };
+    record.mEdges = { { 0, 2 }, { 0, 1 }, { 1, 0 }, { 1, 7 } };
+    Pathgrid result;
+    saveAndLoadRecord(record, GetParam(), result);
+    ASSERT_EQ(result.mPoints.size(), 2u);
+    std::vector<std::pair<std::size_t, std::size_t>> edges;
+    for (const Pathgrid::Edge& edge : result.mEdges) {
+        edges.emplace_back(edge.mV0, edge.mV1);
+    }
+    EXPECT_THAT(edges, ElementsAre(Pair(0u, 1u), Pair(1u, 0u)));
 }
 
 TEST_P(Esm3SaveLoadRecordTest, bookShouldNotChange) {
