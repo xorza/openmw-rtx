@@ -59,6 +59,9 @@ worker          TileGeometry ── triangles, water, links of one tile
 - **A worker keeps the buffers it gathers a tile in, and not those it builds one in.** Gathering runs under the lock an
   edit waits on, and a test holds it to no allocation. Refused: all of Recast's memory from a stack the worker keeps,
   which saved nothing measurable of a build's 5 ms and held 3 MB a worker.
+- **The objects of a tile are found in Boost.Geometry's tree** *(user)*, upstream's choice too. The lookup runs under
+  the lock an edit waits on. Refused: a plain list, 5 to 12 times slower at 900 and 5,000 objects; the 28 packages the
+  library brings to the dependency set cost a player nothing.
 - **Land is cut along the diagonals physics cuts it along** (`collectTriangles`), so a path and the feet that walk it
   are on one ground. Half of all squares differed before.
 - **Water without bounds is wherever there is ground**, on every side of the world's middle. As a cell of the largest

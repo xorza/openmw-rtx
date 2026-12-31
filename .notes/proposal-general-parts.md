@@ -57,6 +57,8 @@ apps/components_tests/
 └── nav/sourcerules.cpp        NavSourceRulesTest: physics, Recast, settings
 ```
 
+The rule on Recast lasts until `proposal-own-libraries.md` makes it a library of the graph.
+
 ```cpp
 // sourcetree.hpp, namespace TestingOpenMW
 /// Every folder of the fork's own C++: the graph's but the game's, and what stands inside `openmw-components` or beside
@@ -73,15 +75,18 @@ std::vector<std::filesystem::path> forkFolders();
 
 In the driver, `docnames.FORK` goes and the check asks `fork_files()`, as `spellings.py` and `testing.py` do.
 
-The five `.clang-tidy` files go too: `omw tidy` adds their one check, `google-default-arguments`, for a source of
-`fork_files()`, and drops its findings in upstream's headers. A search found no virtual with a default argument in the
-folders left out. **Not proven:** that a finding can be dropped there without the run counting as failed. If it cannot,
-the files stay, and a rule holds each fork folder to one.
+The five `.clang-tidy` files go too. For a source of `fork_files()`, `omw tidy` passes their one check on the command
+line, `--checks=google-default-arguments`, which clang-tidy adds to the tree's, and a `--header-filter` of the folders
+and headers that are the fork's alone. Tried on a small case: the fork's header is reported, and an upstream header with
+the same fault neither shows nor fails the run. A search found no virtual with a default argument in the folders left
+out.
 
 ### The test support
 
-The shared helpers go to `components/testing` *(user)*, where upstream keeps those its test binaries share. The root
-`CMakeLists.txt` takes one `add_subdirectory` for it.
+The shared helpers go to `components/testing` *(user)*, where upstream keeps those its test binaries share. The folder
+becomes a library by `openmw_add_library`, of objects and out of `all`: an archive would drop `fallbackseed.cpp`, which
+no test names. Its two headers leave `openmw-components`' list, and the root `CMakeLists.txt` takes one
+`add_subdirectory` for it.
 
 ```
 components/testing/            namespace TestingOpenMW, target openmw-testing
@@ -98,7 +103,8 @@ components/testing/            namespace TestingOpenMW, target openmw-testing
 
 - **`TestingOpenMW` and not `Testing`**: inside `namespace Rtx`, `Testing::` finds `Rtx::Testing` first, and a name that
   is not there is an error.
-- **What stays in `rtx/support`** builds a scene, a renderer or a device. Its target becomes `openmw-rtx-test-support`.
+- **What stays in `rtx/support`** builds a scene, a renderer or a device. Its target becomes `openmw-rtx-test-support`,
+  which `openmw-tests` links too.
   `GuiInstance` stays although font and widget tests use it, since it runs MyGUI over the ray tracer's backend.
 - **`Rtx::sAssertsOn` moves with `death.hpp`**, to `components/misc/asserts.hpp`.
 - **`RTX_TESTS_DEATH_CHILD` becomes `OPENMW_TESTS_DEATH_CHILD`.**
@@ -112,7 +118,7 @@ namespace Misc {
 template <class T> void putValue(ByteBuffer& into, const T& value);
 template <class T> void putValues(ByteBuffer& into, std::span<const T> values);
 
-/// The count in 32 bits, then the values.
+/// The count in 32 bits, which it asserts to be enough, then the values.
 template <class T> void putRun(ByteBuffer& into, std::span<const T> values);
 
 /// Each reads off the front of `from` and moves past it, or answers false and leaves `from` as it was.
@@ -140,32 +146,37 @@ bool takeBytes(std::span<const std::byte>& from, std::uint64_t count, std::span<
   and its harness needs one today, but for the settings, which read `NamedEnum` for the ray tracer's own choices. The
   first outside user moves the one it needs.
 - **The Vulkan device layer.** Its one user is the ray tracer.
-- **The harness keeps the name `openmw-rtxtool`** *(user)*. It builds and walks the navigator's meshes too, but it starts
-  the game with the ray tracer, and the name also reads as the tool of OpenMW RTX, the product.
+- **The harness keeps the name `openmw-rtxtool`** *(user)*. It builds and walks the navigator's meshes too, but it
+  starts the game with the ray tracer, and the name also reads as the tool of OpenMW RTX, the product.
 - **The content store's `RTXC` and `RTXV` words.** They are the file format: another word refuses every stored entry.
 - **`[RTX]`, `OPENMW_RTX_VERSION`, `rtx-v*`, OpenMW RTX.** The ray tracer's settings, and the product's name.
 
 `AGENTS.md` gains the rule, under Conventions: **a part carries the ray tracer's name only while the ray tracer is its
 one user**; the first user outside it moves it.
 
-## Decide
+## Decisions
 
-- **May these lines of upstream's files change too?** `AGENTS.md` asks a yes for each. The library graph's rename touches
-  lines the fork added to `components/CMakeLists.txt` and `apps/openmw/CMakeLists.txt`. The 24 test files add as many
-  lines to `apps/components_tests/CMakeLists.txt`. Each is a conflict only where upstream edits the same lines.
-  - *Yes (my pick).*
-  - *The renames alone.* The 24 lines then go to a `tests.cmake` of the fork's own, a second list for the same folders.
+- **These lines of upstream's files change too** *(user)*. Each is a conflict only where upstream edits the same lines.
+  Refused: a `tests.cmake` of the fork's own for the 24 test files, a second list for the same folders.
+
+  | file | lines |
+  |---|---|
+  | `components/CMakeLists.txt`, `apps/openmw/CMakeLists.txt` | the graph's calls, which the fork added; the two test headers leave a list |
+  | `CMakeLists.txt` | the test output's name, which the fork added; one `add_subdirectory` |
+  | `apps/openmw_tests/CMakeLists.txt` | the test support's target |
+  | `apps/components_tests/CMakeLists.txt` | the same, and the 24 test files |
 
 ## Plan
 
-Each batch builds and passes on its own. The working tree has uncommitted navigator work in some of the same files
-(`tilecorpus.cpp`, its tests), so that is committed first.
+Each batch builds and passes on its own. The navigator's open work is in some of the same files, so it is committed
+first.
 
-1. **The graph.** The rename in CMake, `driver/libraries.py`, the tests and the documents: 78 files, almost all one
-   line.
+1. **The graph.** The rename in CMake, `driver/libraries.py`, the tests and the documents: some 80 files, almost all
+   one line.
 2. **The test support**, `asserts.hpp`, and the renamed suites and output folder. About 120 files, mostly includes.
-3. **The source rules**, split by part and reading the graph, with `heapposix.cpp`. Then the driver: doc-names over
-   `fork_files()`, its stale citations mended, and the `.clang-tidy` files.
+3. **The source rules**, split by part and reading the graph, with `heapposix.cpp` and the comments that cite
+   `RtxSourceTreeTest`. Then the driver: doc-names over `fork_files()`, its stale citations mended, and the
+   `.clang-tidy` files.
 4. **The bytes.** First a test that holds today's bytes of each format: a chain, a source index, a place, an index and a
    corpus. Then the one reader and writer. The two hashes go here.
 5. **The documents.** `docs/architecture.md` and `docs/build.md` say "the fork's libraries" where they say the ray
