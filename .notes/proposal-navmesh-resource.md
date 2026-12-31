@@ -453,8 +453,6 @@ at the fetch, 1,900 lines that no compiler checks until then.
 
 Each batch leaves the tests green and is a commit, 8 two. Batch 11 records its lines in `UPSTREAM.md`.
 
-7. **The ground's copy.** Tests: columns of none, one and many spans, water between two, and the clamp at the top, each
-   equal to what `rcAddSpan` gives.
 8. **The two changes to Recast**, a commit each, reviewed, with its author named: its sources stand in
    `extern/recastnavigation` already. After each the corpus's output must be the same, and at the end a whole store's.
 11. **`TilePack`, `TileCache` and the cache's two changes**; `NavMeshTilesCache` and its tests go, and the bench's

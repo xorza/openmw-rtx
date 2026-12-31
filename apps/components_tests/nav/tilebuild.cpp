@@ -1,4 +1,5 @@
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
@@ -10,12 +11,14 @@
 
 #include <gtest/gtest.h>
 
+#include <Recast.h>
 #include <osg/Vec3f>
 
 #include <components/nav/tile/agentvoxels.hpp>
 #include <components/nav/tile/builderror.hpp>
 #include <components/nav/tile/buildpolygons.hpp>
 #include <components/nav/tile/buildsettings.hpp>
+#include <components/nav/tile/copyspans.hpp>
 #include <components/nav/tile/tilegeometry.hpp>
 #include <components/nav/tile/tilemesh.hpp>
 #include <components/nav/tile/voxelfield.hpp>
@@ -241,6 +244,86 @@ TEST(NavTileBuildTest, aFloorIsBuiltHoweverHighItLies) {
     VoxelScene water;
     water.addWater(20000);
     EXPECT_EQ(Squares(build(water)).count(), 128 * 128);
+}
+
+struct Span {
+    std::int32_t mLower = 0;
+    std::int32_t mUpper = 0;
+    std::uint8_t mArea = 0;
+
+    bool operator==(const Span&) const = default;
+};
+
+std::vector<Span> getSpans(const rcHeightfield& field, const std::int32_t column) {
+    std::vector<Span> spans;
+    for (const rcSpan* span = field.spans[column]; span != nullptr; span = span->next) {
+        spans.push_back(
+            { static_cast<std::int32_t>(span->smin), static_cast<std::int32_t>(span->smax),
+                static_cast<std::uint8_t>(span->area) }
+        );
+    }
+    return spans;
+}
+
+void create(rcHeightfield& field, const std::int32_t width, const std::int32_t height) {
+    rcContext context(false);
+    const std::array least{ 0.0f, 0.0f, 0.0f };
+    const std::array most{ static_cast<float>(width), 9000.0f, static_cast<float>(height) };
+    ASSERT_TRUE(rcCreateHeightfield(&context, field, width, height, least.data(), most.data(), 1, 1));
+}
+
+/// **A field copied is the field added span by span**, and takes more spans after: columns of none, one and many, and
+/// one that the top cuts. 100 by 60 columns of 0 to 4 are past the 2048 spans Recast takes memory for at once.
+TEST(NavCopySpansTest, aCopyHoldsWhatRecastWouldHaveAdded) {
+    constexpr std::int32_t width = 100;
+    constexpr std::int32_t height = 60;
+    constexpr std::int32_t climb = 5;
+    rcContext context(false);
+    rcHeightfield from;
+    create(from, width, height);
+    for (std::int32_t column = 0; column < width * height; ++column) {
+        for (std::int32_t i = 0; i < column % 5; ++i) {
+            const auto lower = static_cast<std::uint16_t>(i * 2700 + column % 7);
+            ASSERT_TRUE(rcAddSpan(
+                &context, from, column % width, column / width, lower, static_cast<std::uint16_t>(lower + 60),
+                i % 2 == 0 ? AreaType_ground : AreaType_null, climb
+            ));
+        }
+    }
+
+    // As far as cuts the fourth span of a column, whose lower ends are at 8100 to 8106, and then leaves it out.
+    for (const std::int32_t raised : { 0, 50, 90, 8191 }) {
+        SCOPED_TRACE(raised);
+        rcHeightfield added;
+        create(added, width, height);
+        for (std::int32_t column = 0; column < width * height; ++column) {
+            for (const Span& span : getSpans(from, column)) {
+                const std::uint16_t lower = clampToField(span.mLower + raised);
+                const std::uint16_t upper = clampToField(span.mUpper + raised);
+                if (lower < upper) {
+                    ASSERT_TRUE(
+                        rcAddSpan(&context, added, column % width, column / width, lower, upper, span.mArea, climb)
+                    );
+                }
+            }
+        }
+        rcHeightfield copied;
+        create(copied, width, height);
+        ASSERT_TRUE(copySpans(from, raised, copied));
+        // Water between two, and against one.
+        for (rcHeightfield* const field : { &added, &copied }) {
+            for (std::int32_t column = 0; column < width * height; ++column) {
+                ASSERT_TRUE(
+                    rcAddSpan(&context, *field, column % width, column / width, 2700, 2701, AreaType_water, climb)
+                );
+            }
+        }
+        for (std::int32_t column = 0; column < width * height; ++column) {
+            ASSERT_EQ(getSpans(copied, column), getSpans(added, column)) << column;
+        }
+    }
+    EXPECT_EQ(getSpans(from, 0).size(), 0u);
+    EXPECT_EQ(getSpans(from, 9).size(), 4u);
 }
 
 TEST(NavTileBuildTest, nothingToWalkOnIsAnEmptyMeshAndNoFailure) {

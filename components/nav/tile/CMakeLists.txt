@@ -13,6 +13,7 @@ openmw_rtx_library(
         agentvoxels.cpp
         builderror.cpp
         buildpolygons.cpp
+        copyspans.cpp
         recastcontext.cpp
         tilearea.cpp
         tilebytes.cpp
@@ -24,6 +25,7 @@ openmw_rtx_library(
         builderror.hpp
         buildpolygons.hpp
         buildsettings.hpp
+        copyspans.hpp
         recastallocutils.hpp
         recastcontext.hpp
         recastglobalallocator.hpp

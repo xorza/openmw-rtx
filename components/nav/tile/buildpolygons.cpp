@@ -14,6 +14,7 @@
 
 #include "agentvoxels.hpp"
 #include "buildsettings.hpp"
+#include "copyspans.hpp"
 #include "recastcontext.hpp"
 #include "recastparams.hpp"
 #include "tilegeometry.hpp"
@@ -82,11 +83,6 @@ std::vector<WaterSheet> findSheets(
     return sheets;
 }
 
-/// How high the voxels of a field with a given bottom are counted to.
-std::uint16_t clampToField(const std::int32_t voxel) {
-    return static_cast<std::uint16_t>(std::clamp(voxel, 0, RC_SPAN_MAX_HEIGHT));
-}
-
 /// `field` with the water a walker of `size` swims in, on a field of its own.
 Result<void, BuildError> addGroundAndWater(
     RecastContext& context,
@@ -119,23 +115,8 @@ Result<void, BuildError> addGroundAndWater(
     }
 
     const std::int32_t climb = getClimbVoxels(settings);
-    if (field.holdsGround()) {
-        const std::int32_t raised = field.getBottom() - *bottom;
-        for (std::int32_t row = 0; row < ground.height; ++row) {
-            for (std::int32_t column = 0; column < ground.width; ++column) {
-                for (const rcSpan* span = ground.spans[row * ground.width + column]; span != nullptr;
-                    span = span->next) {
-                    const std::uint16_t lower = clampToField(static_cast<std::int32_t>(span->smin) + raised);
-                    const std::uint16_t upper = clampToField(static_cast<std::int32_t>(span->smax) + raised);
-                    if (lower < upper
-                        && !rcAddSpan(
-                            &context, solid, column, row, lower, upper, static_cast<std::uint8_t>(span->area), climb
-                        )) {
-                        return Err{ BuildError::OutOfMemory };
-                    }
-                }
-            }
-        }
+    if (field.holdsGround() && !copySpans(ground, field.getBottom() - *bottom, solid)) {
+        return Err{ BuildError::OutOfMemory };
     }
 
     for (const WaterSheet& sheet : sheets) {
