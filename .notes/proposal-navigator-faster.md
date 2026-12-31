@@ -110,20 +110,9 @@ std::optional<osg::Vec3f> raycast(const GraphPlace& from, const osg::Vec3f& to, 
 
 `navigator/queries` keeps its four functions, which find the mesh of a size and hand the question on.
 
-**The types that close faults:**
+**An index is handed over whole:**
 
 ```cpp
-// types/areatype.hpp: finite and from nought up; throws std::invalid_argument, which a script gets as its error
-class AreaCost {
-public:
-    explicit AreaCost(float cost);
-};
-struct AreaCosts { AreaCost mWater, mDoor, mPathgrid, mGround; };
-
-// navigator/navigator.hpp: in place of addAgent and removeAgent
-bool setWalker(ObjectId actor, const AgentBounds& bounds);    // in place of the size it had
-void removeWalker(ObjectId actor);
-
 // store/placeindex.hpp: which place holds a tile; built whole, never changed, owned by the TileCache
 class PlaceIndex {
 public:
@@ -148,20 +137,11 @@ Each was read in the code; none has been reproduced yet, so each starts with a f
 
 | fault | what happens | what closes it |
 |---|---|---|
-| a script's area cost below nought or not finite | the path search never ends, and the game hangs | `AreaCost` |
-| an agent removed at another size than it was added; the player added twice at each change of race | its mesh stays, or goes while in use | `setWalker`, by actor |
 | a place whose preparation failed | the index calls it prepared, so no later start tries again | the index is written only once every place stands; the session uses what there is |
 | an index written while other threads may read it | safe by a comment alone | `PlaceIndex` |
 | a navigation ray over more than 16 polygons | an open line reads as blocked | `raycast` answers a place |
 | a walker over 255 voxels tall, about 1,700 units | an empty mesh, which is stored | 16-bit heights |
 | ground 8,191 voxels above water, about 56,000 units | it is left out without a word | 16-bit heights; past them `BuildError::OutOfRange` |
-| a tile posted while it is built, and still lacking | a loading screen waits up to 250 ms | a slot's due time is derived, below |
-| `max tiles number = 0`, which the settings allow | a release build reads past an empty list | the fork's `navigatorsettings.cpp` takes 1 at the least, for the two path sizes too |
-| a pathgrid edge to a point that is not there | the game reads out of bounds | the loader drops it |
-
-**When a tile is due is worked out, never stored.** `TileSchedule` keeps a time a slot, and three places have to correct
-it; `finish` does not. A tile the mesh lacks is due at once, any other an interval after its last build: both are known
-from the slot. `mDue` goes, and `expedite` becomes `countRequired() const`.
 
 ## Decisions
 
@@ -177,20 +157,20 @@ from the slot. `mDue` goes, and `expedite` becomes `countRequired() const`.
 - **The fill keeps its lists.** Appending every span and sorting them by column gave the same field with less code, and
   took 15% longer.
 - **No regions are kept by outline.** That saved at most 6%, nearly all of it in the watershed that goes.
-- **An actor names its walker** by its cell reference, as the physics keys it and an object names its shape in the
-  scene already. Refused: a handle each actor holds, which needs a new home in upstream's classes.
 - **The mesh keeps its own units inside.** One unit for all would drop the conversions left in `MeshQueries` and the
   gathering, but the searches and the height detail hold absolute tolerances, and the check against Detour to the bit
   would be lost.
 - **"The same bytes" is asked on one system at a time.** Windows builds as many polygons from the same content with
   another digest; the system's own sine and cosine are the likely cause, not proven. No store moves between systems.
-- **Upstream's files change in few lines** *(user)*: `worldimp.cpp` and `scene.cpp` for `setWalker`, seven calls;
-  `nearbybindings.cpp` for `AreaCost`, four; `loadpgrd.cpp` for the edge, about four. Each goes to `UPSTREAM.md`.
+
+## Changed
+
+- **`AreaCost` converts from a float and back by itself**, as every caller sets and scales it as a number, so no upstream
+  file changed for it.
 
 ## Plan
 
-1. **Faults that touch no build**: `AreaCost`, `setWalker`, `PlaceIndex` with the failed place, the due time, the
-   settings, the pathgrid edge. A failing test each.
+1. **`PlaceIndex`**, with the failed place.
 2. **`MeshQueries`** and the ray without a limit. `nav --against` shows the paths as they were, and the ray has its
    test.
 3. **`SolidField`**: the builder, water, the one pass, 16-bit heights. The corpus keeps its digest to the byte.
