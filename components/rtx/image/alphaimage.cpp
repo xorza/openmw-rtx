@@ -1,7 +1,6 @@
 #include "alphaimage.hpp"
 
 #include <algorithm>
-#include <array>
 #include <cassert>
 #include <cstddef>
 #include <optional>
@@ -13,9 +12,11 @@
 
 #include <components/crashcatcher/crash.hpp>
 #include <components/misc/result.hpp>
+#include <components/rtx/blockcodec/bc7.hpp>
+#include <components/rtx/blockcodec/blockalpha.hpp>
+#include <components/rtx/blockcodec/blocktexels.hpp>
 #include <components/rtx/blockcodec/colourblock.hpp>
 
-#include "blockdecode.hpp"
 #include "imagedescription.hpp"
 #include "textureformat.hpp"
 
@@ -30,7 +31,7 @@ void decodeBlock(TextureFormat format, std::span<const std::byte> bytes, BlockAl
         case TextureFormat::Bc1RgbaUnorm: {
             // BC1 has no alpha channel — it has a fourth palette entry that means
             // "nothing here", and only when the endpoints are stored ascending.
-            const ColourBlock read = ColourBlock::read(bytes.first<8>(), true);
+            const ColourBlock read = ColourBlock::read(bytes.first<8>(), Bc1Palette::ThreeOrFour);
             for (std::size_t texel = 0; texel < into.size(); ++texel) {
                 into[texel] = read.isTransparent(texel) ? 0 : 255;
             }
@@ -47,7 +48,7 @@ void decodeBlock(TextureFormat format, std::span<const std::byte> bytes, BlockAl
             return;
         case TextureFormat::Bc7Srgb:
         case TextureFormat::Bc7Unorm: {
-            std::array<std::uint8_t, 64> texels{};
+            BlockTexels texels;
             decodeBc7(bytes.first<16>(), texels);
             for (std::size_t texel = 0; texel < into.size(); ++texel) {
                 into[texel] = texels[texel * 4 + 3];

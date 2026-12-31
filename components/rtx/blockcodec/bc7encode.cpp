@@ -2,6 +2,8 @@
 // Currently supports modes 1, 6 for RGB blocks, and modes 5, 6, 7 for RGBA blocks.
 #include <algorithm>
 #include <cstdint>
+#include <mutex>
+#include <span>
 
 #include <assert.h>
 #include <limits.h>
@@ -2354,6 +2356,20 @@ void bc7enc_compress_block(void* pBlock, const void* pPixelsRGBA, std::uint32_t 
     }
     handle_opaque_block(pBlock, pPixels, mode_mask, &params);
 }
+
+namespace Rtx {
+void encodeBc7(
+    const BlockTexels& texels,
+    const Bc7Modes modes,
+    const Bc7Error error,
+    const std::span<std::byte, 16> into
+) {
+    static std::once_flag made;
+    std::call_once(made, bc7enc_compress_block_init);
+    const std::uint32_t mask = modes == Bc7Modes::Mode5Alone ? 1u << 5 : modes == Bc7Modes::Mode6Alone ? 1u << 6 : ~0u;
+    bc7enc_compress_block(into.data(), texels.data(), mask, error == Bc7Error::LumaAndChroma);
+}
+} // namespace Rtx
 
 /*
 ------------------------------------------------------------------------------

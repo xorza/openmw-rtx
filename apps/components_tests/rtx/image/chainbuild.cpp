@@ -23,6 +23,8 @@
 #include <components/misc/digestwords.hpp>
 #include <components/misc/hashstate.hpp>
 #include <components/rtx/blockcodec/bc1.hpp>
+#include <components/rtx/blockcodec/blockalpha.hpp>
+#include <components/rtx/blockcodec/colourblock.hpp>
 #include <components/rtx/image/blockdecode.hpp>
 #include <components/rtx/image/chainbuild.hpp>
 #include <components/rtx/image/imagedescription.hpp>
@@ -406,10 +408,10 @@ TEST(RtxChainBuildTest, aBlockCompressedChainIsEncodedInTheFilesOwnFormat) {
         solid[texel * 4 + 2] = 240;
         solid[texel * 4 + 3] = 90;
     }
-    rgbcx::init();
     std::vector<std::uint8_t> bytes(32);
-    rgbcx::encode_bc3(bytes.data(), solid.data());
-    std::memset(bytes.data() + 16, 0, 16);
+    const std::span<std::byte> finestBlock = std::as_writable_bytes(std::span(bytes)).first(16);
+    encodeBc3Alpha(solid, finestBlock.first<8>());
+    encodeBc1(solid, Bc1Palette::FourColours, finestBlock.last<8>());
     const osg::ref_ptr<osg::Image> image = makeChained(GL_COMPRESSED_RGBA_S3TC_DXT5_EXT, 4, { 16, 16 }, bytes);
     std::vector<MipLevel> levels;
     std::vector<std::byte> texels;
@@ -535,7 +537,6 @@ TEST(RtxChainBuildTest, aChainsBlocksAreTheOnesTheSearchMadeATexelAtATime) {
 
     // Blocks no ordering fits whole, any sixteen colours and sixteen a few steps apart by turns, off an integer
     // hash: a block decoded from BC1 is fit at the first try and no ordering is weighed.
-    rgbcx::init();
     Misc::ByteBuffer madeOfHardBlocks(64 * 8);
     for (std::uint32_t block = 0; block < 64; ++block) {
         std::array<std::uint8_t, 64> sixteen{};
@@ -547,7 +548,9 @@ TEST(RtxChainBuildTest, aChainsBlocksAreTheOnesTheSearchMadeATexelAtATime) {
             const std::uint32_t colour = block % 2 == 0 ? hash & 255u : 96u + block + (hash & 15u);
             sixteen[byte] = byte % 4 == 3 ? std::uint8_t{ 255 } : static_cast<std::uint8_t>(colour);
         }
-        rgbcx::encode_bc1(madeOfHardBlocks.data() + std::size_t{ block } * 8, sixteen.data(), true);
+        encodeBc1(
+            sixteen, Bc1Palette::ThreeOrFour, std::span(madeOfHardBlocks).subspan(std::size_t{ block } * 8).first<8>()
+        );
     }
     EXPECT_EQ(digestOf(madeOfHardBlocks), (Misc::DigestWords{ 0x099a639187e4555f, 0xdbc08eb38be40c06 }));
 

@@ -18,15 +18,19 @@ openmw_add_library(
     LINKS
         OpenSceneGraph::headers
     SOURCES
+        bc1decode.cpp
         bc1encode.cpp
         bc7decode.cpp
         bc7encode.cpp
+        blockalpha.cpp
         colourblock.cpp
     HEADERS
         bc1.hpp
         bc1orderings.hpp
         bc7.hpp
         bc7decode.hpp
+        blockalpha.hpp
+        blocktexels.hpp
         colourblock.hpp
 )
 # Moved as they were: held to the tree's warnings once they are written in its style.

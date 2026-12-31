@@ -8,6 +8,9 @@
 #include <osg/Vec3f>
 
 namespace Rtx {
+/// Whether a block may spell three colours and a hole, which is BC1's alone.
+enum class Bc1Palette : std::uint8_t { FourColours, ThreeOrFour };
+
 /// The colour half of one block-compressed block: four colours and the texels that chose them.
 /// Eight bytes that every block-compressed format this renderer reads ends in — BC2 and BC3 put
 /// eight bytes of alpha in front — so one reader serves all three. The colours are as stored,
@@ -24,9 +27,7 @@ struct ColourBlock {
     /// carry alpha of their own and never do.
     bool mCutout = false;
 
-    /// @param punchThrough whether the ascending spelling means transparency, which is BC1's
-    ///        alone.
-    static ColourBlock read(std::span<const std::byte, 8> bytes, bool punchThrough);
+    static ColourBlock read(std::span<const std::byte, 8> bytes, Bc1Palette palette);
 
     /// Which of the four a texel chose, counting along rows from the top left.
     std::uint32_t indexAt(std::size_t texel) const { return mIndices >> (texel * 2) & 0x3u; }

@@ -1,10 +1,16 @@
 // File: bc7decomp.c - Richard Geldreich, Jr. 3/31/2020 - MIT license or public domain (see end of file)
 #include "bc7decode.hpp"
 
+#include <array>
 #include <cstdint>
+#include <cstring>
+#include <span>
+#include <tuple>
 
 #include <emmintrin.h>
 #include <string.h>
+
+#include "bc7.hpp"
 
 namespace bc7decomp {
 
@@ -1870,6 +1876,15 @@ bool unpack_bc7(const void* pBlock, color_rgba* pPixels) {
 }
 
 } // namespace bc7decomp
+
+namespace Rtx {
+void decodeBc7(const std::span<const std::byte, 16> block, BlockTexels& into) {
+    std::array<bc7decomp::color_rgba, 16> texels{};
+    static_assert(sizeof(texels) == 64);
+    std::ignore = bc7decomp::unpack_bc7(block.data(), texels.data());
+    std::memcpy(into.data(), texels.data(), into.size());
+}
+} // namespace Rtx
 
 /*
 ------------------------------------------------------------------------------

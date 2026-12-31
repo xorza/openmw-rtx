@@ -1,5 +1,11 @@
 #include "colourblock.hpp"
 
+#include <cstddef>
+#include <cstdint>
+#include <span>
+
+#include <osg/Vec3f>
+
 namespace Rtx {
 namespace {
 /// One endpoint out of the five-six-five pair a block stores its ends as: five and six bits
@@ -13,7 +19,7 @@ osg::Vec3f decode565(std::uint16_t packed) {
 }
 } // namespace
 
-ColourBlock ColourBlock::read(std::span<const std::byte, 8> bytes, bool punchThrough) {
+ColourBlock ColourBlock::read(std::span<const std::byte, 8> bytes, Bc1Palette palette) {
     const auto read16 = [&](std::size_t at) {
         return static_cast<std::uint16_t>(
             std::to_integer<std::uint32_t>(bytes[at]) | std::to_integer<std::uint32_t>(bytes[at + 1]) << 8
@@ -26,7 +32,7 @@ ColourBlock ColourBlock::read(std::span<const std::byte, 8> bytes, bool punchThr
     const osg::Vec3f c1 = decode565(second);
 
     ColourBlock block;
-    block.mCutout = punchThrough && first <= second;
+    block.mCutout = palette == Bc1Palette::ThreeOrFour && first <= second;
     block.mPalette[0] = c0;
     block.mPalette[1] = c1;
 

@@ -49,10 +49,11 @@ What is read from the game's files, what is made of it, and where that is kept (
   (`research/2026-11-30-bc7-decode-cost.md`). Refused: the file's `_SRGB` flag deciding. BC6H stays refused.
 - **A BC7 file's chain keeps its finest as the file holds it**. Refused: the finest encoded again, a second generation
   of loss.
-- **A block's alpha has one reader, rounded to the nearest byte, and BC2's and BC3's colour is four colours whatever the
-  endpoints' order**, as [the
-  format](https://registry.khronos.org/OpenGL/extensions/EXT/EXT_texture_compression_s3tc.txt) states. Refused: rgbcx's
-  `unpack_bc3`, which floors the alpha and takes BC1's three-colour branch.
+- **A block format has one reader, each interpolated entry rounded to the nearest byte, and BC2's and BC3's colour is
+  four colours whatever the endpoints' order**, as [the
+  format](https://registry.khronos.org/OpenGL/extensions/EXT/EXT_texture_compression_s3tc.txt) states and a device
+  samples. BC4 and each half of BC5 are BC3's alpha block and read as it. Refused: rgbcx's readers, which floor every
+  entry and take BC1's three-colour branch in BC3.
 - **A coarser level is encoded on the host in the file's format**, through rgbcx and bc7enc
   (`research/2026-11-13-preparation-cpu-by-codec.md`). Refused: an encoder of our own; encoding on the device.
 - **A ground composite is made only of layers the device stands whole.** Refused: rebaking a chunk once a late layer

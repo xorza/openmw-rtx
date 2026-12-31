@@ -124,7 +124,7 @@ public:
     /// one past the highest here**, which takes the pass's own with it: the store files the kind in a new folder,
     /// takes over the chains still asked for, and retires what the encoding left with the old one. Raised to the
     /// highest and no further, its old chains stood in the kind's folder for as long as that kept its number.
-    static constexpr std::array<std::uint32_t, 3> sVersions{ 8, 8, 8 };
+    static constexpr std::array<std::uint32_t, 3> sVersions{ 8, 8, 9 };
     static constexpr std::uint32_t sVersion = std::ranges::max(sVersions);
 
     static constexpr std::uint32_t versionOf(const Input& input) {

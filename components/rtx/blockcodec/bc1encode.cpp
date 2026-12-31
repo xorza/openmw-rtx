@@ -1,13 +1,108 @@
-// rgbcx.cpp - see license at end of rgbcx.h
+// rgbcx.cpp - see license at end
+#include <algorithm>
+#include <cassert>
+#include <climits>
 #include <cstdint>
+#include <cstdlib>
+#include <mutex>
+#include <span>
 
 #include <math.h>
 #include <nmmintrin.h>
 #include <string.h>
 
 #include "bc1.hpp"
+#include "blocktexels.hpp"
+#include "colourblock.hpp"
 
 namespace rgbcx {
+namespace {
+template <typename S>
+inline S maximum(S a, S b) {
+    return (a > b) ? a : b;
+}
+
+template <typename S>
+inline S maximum(S a, S b, S c) {
+    return maximum(maximum(a, b), c);
+}
+
+template <typename S>
+inline S maximum(S a, S b, S c, S d) {
+    return maximum(maximum(maximum(a, b), c), d);
+}
+
+template <typename S>
+inline S minimum(S a, S b) {
+    return (a < b) ? a : b;
+}
+
+template <typename S>
+inline S minimum(S a, S b, S c, S d) {
+    return minimum(minimum(minimum(a, b), c), d);
+}
+
+struct color32 {
+    union {
+        struct {
+            std::uint8_t r;
+            std::uint8_t g;
+            std::uint8_t b;
+            std::uint8_t a;
+        };
+
+        std::uint8_t c[4];
+
+        std::uint32_t m;
+    };
+
+    void set(std::uint32_t vr, std::uint32_t vg, std::uint32_t vb, std::uint32_t va) {
+        c[0] = static_cast<std::uint8_t>(vr);
+        c[1] = static_cast<std::uint8_t>(vg);
+        c[2] = static_cast<std::uint8_t>(vb);
+        c[3] = static_cast<std::uint8_t>(va);
+    }
+};
+
+enum dxt_constants {
+    cDXT1SelectorBits = 2U,
+    cDXT1SelectorValues = 1U << cDXT1SelectorBits,
+    cDXT1SelectorMask = cDXT1SelectorValues - 1U,
+};
+
+struct bc1_block {
+    enum { cTotalEndpointBytes = 2, cTotalSelectorBytes = 4 };
+
+    std::uint8_t m_low_color[cTotalEndpointBytes];
+    std::uint8_t m_high_color[cTotalEndpointBytes];
+    std::uint8_t m_selectors[cTotalSelectorBytes];
+
+    inline std::uint32_t get_low_color() const { return m_low_color[0] | (m_low_color[1] << 8U); }
+
+    inline std::uint32_t get_high_color() const { return m_high_color[0] | (m_high_color[1] << 8U); }
+
+    inline void set_low_color(std::uint16_t c) {
+        m_low_color[0] = static_cast<std::uint8_t>(c & 0xFF);
+        m_low_color[1] = static_cast<std::uint8_t>((c >> 8) & 0xFF);
+    }
+
+    inline void set_high_color(std::uint16_t c) {
+        m_high_color[0] = static_cast<std::uint8_t>(c & 0xFF);
+        m_high_color[1] = static_cast<std::uint8_t>((c >> 8) & 0xFF);
+    }
+
+    inline std::uint32_t get_selector(std::uint32_t x, std::uint32_t y) const {
+        assert((x < 4U) && (y < 4U));
+        return (m_selectors[y] >> (x * cDXT1SelectorBits)) & cDXT1SelectorMask;
+    }
+
+    static inline std::uint16_t pack_unscaled_color(std::uint32_t r, std::uint32_t g, std::uint32_t b) {
+        return static_cast<std::uint16_t>(b | (g << 5U) | (r << 11U));
+    }
+};
+
+} // namespace
+
 // How many orderings a search tries, of four-color blocks and of three-color ones: rgbcx's level 10.
 const std::uint32_t TOTAL_ORDERINGS4 = 20;
 const std::uint32_t TOTAL_ORDERINGS3 = 8;
@@ -1757,273 +1852,54 @@ void encode_bc1(void* pDst, const std::uint8_t* pPixels, bool allow_3color) {
 
 // BC3-5
 
-static void encode_bc4(void* pDst, const std::uint8_t* pPixels, std::uint32_t stride) {
-    std::uint32_t min0_v, max0_v, min1_v, max1_v, min2_v, max2_v, min3_v, max3_v;
-
-    {
-        min0_v = max0_v = pPixels[0 * stride];
-        min1_v = max1_v = pPixels[1 * stride];
-        min2_v = max2_v = pPixels[2 * stride];
-        min3_v = max3_v = pPixels[3 * stride];
-    }
-
-    {
-        std::uint32_t v0 = pPixels[4 * stride];
-        min0_v = std::min(min0_v, v0);
-        max0_v = std::max(max0_v, v0);
-        std::uint32_t v1 = pPixels[5 * stride];
-        min1_v = std::min(min1_v, v1);
-        max1_v = std::max(max1_v, v1);
-        std::uint32_t v2 = pPixels[6 * stride];
-        min2_v = std::min(min2_v, v2);
-        max2_v = std::max(max2_v, v2);
-        std::uint32_t v3 = pPixels[7 * stride];
-        min3_v = std::min(min3_v, v3);
-        max3_v = std::max(max3_v, v3);
-    }
-
-    {
-        std::uint32_t v0 = pPixels[8 * stride];
-        min0_v = std::min(min0_v, v0);
-        max0_v = std::max(max0_v, v0);
-        std::uint32_t v1 = pPixels[9 * stride];
-        min1_v = std::min(min1_v, v1);
-        max1_v = std::max(max1_v, v1);
-        std::uint32_t v2 = pPixels[10 * stride];
-        min2_v = std::min(min2_v, v2);
-        max2_v = std::max(max2_v, v2);
-        std::uint32_t v3 = pPixels[11 * stride];
-        min3_v = std::min(min3_v, v3);
-        max3_v = std::max(max3_v, v3);
-    }
-
-    {
-        std::uint32_t v0 = pPixels[12 * stride];
-        min0_v = std::min(min0_v, v0);
-        max0_v = std::max(max0_v, v0);
-        std::uint32_t v1 = pPixels[13 * stride];
-        min1_v = std::min(min1_v, v1);
-        max1_v = std::max(max1_v, v1);
-        std::uint32_t v2 = pPixels[14 * stride];
-        min2_v = std::min(min2_v, v2);
-        max2_v = std::max(max2_v, v2);
-        std::uint32_t v3 = pPixels[15 * stride];
-        min3_v = std::min(min3_v, v3);
-        max3_v = std::max(max3_v, v3);
-    }
-
-    const std::uint32_t min_v = minimum(min0_v, min1_v, min2_v, min3_v);
-    const std::uint32_t max_v = maximum(max0_v, max1_v, max2_v, max3_v);
-
-    std::uint8_t* pDst_bytes = static_cast<std::uint8_t*>(pDst);
-    pDst_bytes[0] = (std::uint8_t)max_v;
-    pDst_bytes[1] = (std::uint8_t)min_v;
-
-    if (max_v == min_v) {
-        memset(pDst_bytes + 2, 0, 6);
-        return;
-    }
-
-    const std::uint32_t delta = max_v - min_v;
-
-    // min_v is now 0. Compute thresholds between values by scaling max_v. It's x14 because we're adding two x7 scale
-    // factors.
-    const std::int32_t t0 = delta * 13;
-    const std::int32_t t1 = delta * 11;
-    const std::int32_t t2 = delta * 9;
-    const std::int32_t t3 = delta * 7;
-    const std::int32_t t4 = delta * 5;
-    const std::int32_t t5 = delta * 3;
-    const std::int32_t t6 = delta * 1;
-
-    // BC4 floors in its divisions, which we compensate for with the 4 bias.
-    // This function is optimal for all possible inputs (i.e. it outputs the same results as checking all 8 values and
-    // choosing the closest one).
-    const std::int32_t bias = 4 - min_v * 14;
-
-    static const std::uint32_t s_tran0[8] = { 1U, 7U, 6U, 5U, 4U, 3U, 2U, 0U };
-    static const std::uint32_t s_tran1[8]
-        = { 1U << 3U, 7U << 3U, 6U << 3U, 5U << 3U, 4U << 3U, 3U << 3U, 2U << 3U, 0U << 3U };
-    static const std::uint32_t s_tran2[8]
-        = { 1U << 6U, 7U << 6U, 6U << 6U, 5U << 6U, 4U << 6U, 3U << 6U, 2U << 6U, 0U << 6U };
-    static const std::uint32_t s_tran3[8]
-        = { 1U << 9U, 7U << 9U, 6U << 9U, 5U << 9U, 4U << 9U, 3U << 9U, 2U << 9U, 0U << 9U };
-
-    std::uint64_t a0, a1, a2, a3;
-    {
-        const std::int32_t v0 = pPixels[0 * stride] * 14 + bias;
-        const std::int32_t v1 = pPixels[1 * stride] * 14 + bias;
-        const std::int32_t v2 = pPixels[2 * stride] * 14 + bias;
-        const std::int32_t v3 = pPixels[3 * stride] * 14 + bias;
-        a0 = s_tran0[(v0 >= t0) + (v0 >= t1) + (v0 >= t2) + (v0 >= t3) + (v0 >= t4) + (v0 >= t5) + (v0 >= t6)];
-        a1 = s_tran1[(v1 >= t0) + (v1 >= t1) + (v1 >= t2) + (v1 >= t3) + (v1 >= t4) + (v1 >= t5) + (v1 >= t6)];
-        a2 = s_tran2[(v2 >= t0) + (v2 >= t1) + (v2 >= t2) + (v2 >= t3) + (v2 >= t4) + (v2 >= t5) + (v2 >= t6)];
-        a3 = s_tran3[(v3 >= t0) + (v3 >= t1) + (v3 >= t2) + (v3 >= t3) + (v3 >= t4) + (v3 >= t5) + (v3 >= t6)];
-    }
-
-    {
-        const std::int32_t v0 = pPixels[4 * stride] * 14 + bias;
-        const std::int32_t v1 = pPixels[5 * stride] * 14 + bias;
-        const std::int32_t v2 = pPixels[6 * stride] * 14 + bias;
-        const std::int32_t v3 = pPixels[7 * stride] * 14 + bias;
-        a0 |= (std::uint64_t)(s_tran0
-                                  [(v0 >= t0) + (v0 >= t1) + (v0 >= t2) + (v0 >= t3) + (v0 >= t4) + (v0 >= t5)
-                                      + (v0 >= t6)]
-            << 12U);
-        a1 |= (std::uint64_t)(s_tran1
-                                  [(v1 >= t0) + (v1 >= t1) + (v1 >= t2) + (v1 >= t3) + (v1 >= t4) + (v1 >= t5)
-                                      + (v1 >= t6)]
-            << 12U);
-        a2 |= (std::uint64_t)(s_tran2
-                                  [(v2 >= t0) + (v2 >= t1) + (v2 >= t2) + (v2 >= t3) + (v2 >= t4) + (v2 >= t5)
-                                      + (v2 >= t6)]
-            << 12U);
-        a3 |= (std::uint64_t)(s_tran3
-                                  [(v3 >= t0) + (v3 >= t1) + (v3 >= t2) + (v3 >= t3) + (v3 >= t4) + (v3 >= t5)
-                                      + (v3 >= t6)]
-            << 12U);
-    }
-
-    {
-        const std::int32_t v0 = pPixels[8 * stride] * 14 + bias;
-        const std::int32_t v1 = pPixels[9 * stride] * 14 + bias;
-        const std::int32_t v2 = pPixels[10 * stride] * 14 + bias;
-        const std::int32_t v3 = pPixels[11 * stride] * 14 + bias;
-        a0
-            |= (((
-                    std::uint64_t
-                )s_tran0[(v0 >= t0) + (v0 >= t1) + (v0 >= t2) + (v0 >= t3) + (v0 >= t4) + (v0 >= t5) + (v0 >= t6)])
-                << 24U);
-        a1
-            |= (((
-                    std::uint64_t
-                )s_tran1[(v1 >= t0) + (v1 >= t1) + (v1 >= t2) + (v1 >= t3) + (v1 >= t4) + (v1 >= t5) + (v1 >= t6)])
-                << 24U);
-        a2
-            |= (((
-                    std::uint64_t
-                )s_tran2[(v2 >= t0) + (v2 >= t1) + (v2 >= t2) + (v2 >= t3) + (v2 >= t4) + (v2 >= t5) + (v2 >= t6)])
-                << 24U);
-        a3
-            |= (((
-                    std::uint64_t
-                )s_tran3[(v3 >= t0) + (v3 >= t1) + (v3 >= t2) + (v3 >= t3) + (v3 >= t4) + (v3 >= t5) + (v3 >= t6)])
-                << 24U);
-    }
-
-    {
-        const std::int32_t v0 = pPixels[12 * stride] * 14 + bias;
-        const std::int32_t v1 = pPixels[13 * stride] * 14 + bias;
-        const std::int32_t v2 = pPixels[14 * stride] * 14 + bias;
-        const std::int32_t v3 = pPixels[15 * stride] * 14 + bias;
-        a0
-            |= (((
-                    std::uint64_t
-                )s_tran0[(v0 >= t0) + (v0 >= t1) + (v0 >= t2) + (v0 >= t3) + (v0 >= t4) + (v0 >= t5) + (v0 >= t6)])
-                << 36U);
-        a1
-            |= (((
-                    std::uint64_t
-                )s_tran1[(v1 >= t0) + (v1 >= t1) + (v1 >= t2) + (v1 >= t3) + (v1 >= t4) + (v1 >= t5) + (v1 >= t6)])
-                << 36U);
-        a2
-            |= (((
-                    std::uint64_t
-                )s_tran2[(v2 >= t0) + (v2 >= t1) + (v2 >= t2) + (v2 >= t3) + (v2 >= t4) + (v2 >= t5) + (v2 >= t6)])
-                << 36U);
-        a3
-            |= (((
-                    std::uint64_t
-                )s_tran3[(v3 >= t0) + (v3 >= t1) + (v3 >= t2) + (v3 >= t3) + (v3 >= t4) + (v3 >= t5) + (v3 >= t6)])
-                << 36U);
-    }
-
-    const std::uint64_t f = a0 | a1 | a2 | a3;
-
-    pDst_bytes[2] = (std::uint8_t)f;
-    pDst_bytes[3] = (std::uint8_t)(f >> 8U);
-    pDst_bytes[4] = (std::uint8_t)(f >> 16U);
-    pDst_bytes[5] = (std::uint8_t)(f >> 24U);
-    pDst_bytes[6] = (std::uint8_t)(f >> 32U);
-    pDst_bytes[7] = (std::uint8_t)(f >> 40U);
-}
-
-void encode_bc3(void* pDst, const std::uint8_t* pPixels) {
-    encode_bc4(pDst, pPixels + 3, 4);
-    // 3-color blocks are not allowed with BC3 (on most GPU's).
-    encode_bc1(static_cast<std::uint8_t*>(pDst) + 8, pPixels, false);
-}
-
-static void unpack_bc1_block_colors(const void* pBlock_bits, color32* c) {
-    const bc1_block* pBlock = static_cast<const bc1_block*>(pBlock_bits);
-
-    const std::uint32_t l = pBlock->get_low_color();
-    const std::uint32_t h = pBlock->get_high_color();
-
-    const std::int32_t cr0 = (l >> 11) & 31;
-    const std::int32_t cg0 = (l >> 5) & 63;
-    const std::int32_t cb0 = l & 31;
-    const std::int32_t r0 = (cr0 << 3) | (cr0 >> 2);
-    const std::int32_t g0 = (cg0 << 2) | (cg0 >> 4);
-    const std::int32_t b0 = (cb0 << 3) | (cb0 >> 2);
-
-    const std::int32_t cr1 = (h >> 11) & 31;
-    const std::int32_t cg1 = (h >> 5) & 63;
-    const std::int32_t cb1 = h & 31;
-    const std::int32_t r1 = (cr1 << 3) | (cr1 >> 2);
-    const std::int32_t g1 = (cg1 << 2) | (cg1 >> 4);
-    const std::int32_t b1 = (cb1 << 3) | (cb1 >> 2);
-
-    c[0].set(r0, g0, b0, 255);
-    c[1].set(r1, g1, b1, 255);
-    if (l > h) {
-        c[2].set((r0 * 2 + r1) / 3, (g0 * 2 + g1) / 3, (b0 * 2 + b1) / 3, 255);
-        c[3].set((r1 * 2 + r0) / 3, (g1 * 2 + g0) / 3, (b1 * 2 + b0) / 3, 255);
-    } else {
-        c[2].set((r0 + r1) / 2, (g0 + g1) / 2, (b0 + b1) / 2, 255);
-        c[3].set(0, 0, 0, 0);
-    }
-}
-
-void unpack_bc1(const void* pBlock_bits, void* pPixels) {
-    color32* pDst_pixels = static_cast<color32*>(pPixels);
-
-    static_assert(sizeof(bc1_block) == 8, "sizeof(bc1_block) == 8");
-
-    const bc1_block* pBlock = static_cast<const bc1_block*>(pBlock_bits);
-
-    color32 c[4];
-    unpack_bc1_block_colors(pBlock_bits, c);
-
-    for (std::uint32_t y = 0; y < 4; y++, pDst_pixels += 4) {
-        pDst_pixels[0] = c[pBlock->get_selector(0, y)];
-        pDst_pixels[1] = c[pBlock->get_selector(1, y)];
-        pDst_pixels[2] = c[pBlock->get_selector(2, y)];
-        pDst_pixels[3] = c[pBlock->get_selector(3, y)];
-    }
-}
-
-void unpack_bc4(const void* pBlock_bits, std::uint8_t* pPixels) {
-    static_assert(sizeof(bc4_block) == 8, "sizeof(bc4_block) == 8");
-
-    const bc4_block* pBlock = static_cast<const bc4_block*>(pBlock_bits);
-
-    std::uint8_t sel_values[8];
-    bc4_block::get_block_values(sel_values, pBlock->get_low_alpha(), pBlock->get_high_alpha());
-
-    const std::uint64_t selector_bits = pBlock->get_selector_bits();
-
-    for (std::uint32_t y = 0; y < 4; y++) {
-        for (std::uint32_t x = 0; x < 4; x++) {
-            pPixels[(y * 4 + x) * 4] = sel_values[pBlock->get_selector(x, y, selector_bits)];
-        }
-    }
-}
-
-// writes RG
-void unpack_bc5(const void* pBlock_bits, std::uint8_t* pPixels) {
-    unpack_bc4(pBlock_bits, pPixels);
-    unpack_bc4((const std::uint8_t*)pBlock_bits + sizeof(bc4_block), pPixels + 1);
-}
-
 } // namespace rgbcx
+
+namespace Rtx {
+void encodeBc1(const BlockTexels& texels, const Bc1Palette palette, const std::span<std::byte, 8> into) {
+    static std::once_flag made;
+    std::call_once(made, rgbcx::init);
+    rgbcx::encode_bc1(into.data(), texels.data(), palette == Bc1Palette::ThreeOrFour);
+}
+} // namespace Rtx
+
+/*
+------------------------------------------------------------------------------
+This software is available under 2 licenses -- choose whichever you prefer.
+------------------------------------------------------------------------------
+ALTERNATIVE A - MIT License
+Copyright(c) 2020 Richard Geldreich, Jr.
+Permission is hereby granted, free of charge, to any person obtaining a copy of
+this software and associated documentation files(the "Software"), to deal in
+the Software without restriction, including without limitation the rights to
+use, copy, modify, merge, publish, distribute, sublicense, and / or sell copies
+of the Software, and to permit persons to whom the Software is furnished to do
+so, subject to the following conditions :
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+------------------------------------------------------------------------------
+ALTERNATIVE B - Public Domain(www.unlicense.org)
+This is free and unencumbered software released into the public domain.
+Anyone is free to copy, modify, publish, use, compile, sell, or distribute this
+software, either in source code form or as a compiled binary, for any purpose,
+commercial or non - commercial, and by any means.
+In jurisdictions that recognize copyright laws, the author or authors of this
+software dedicate any and all copyright interest in the software to the public
+domain.We make this dedication for the benefit of the public at large and to
+the detriment of our heirs and successors.We intend this dedication to be an
+overt act of relinquishment in perpetuity of all present and future rights to
+this software under copyright law.
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.IN NO EVENT SHALL THE
+AUTHORS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN
+ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
+WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+------------------------------------------------------------------------------
+*/

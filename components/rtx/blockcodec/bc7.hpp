@@ -1,14 +1,25 @@
-// File: bc7enc.h - Richard Geldreich, Jr. - MIT license or public domain (see end of bc7enc.cpp)
 #pragma once
 
+#include <cstddef>
 #include <cstdint>
+#include <span>
 
-#include <stdint.h>
+#include "blocktexels.hpp"
 
-// bc7enc_compress_block_init() MUST be called before calling bc7enc_compress_block().
-void bc7enc_compress_block_init();
+namespace Rtx {
+/// The modes a search may take. `Every` is 1 and 6 for an opaque block, and 5, 6 and 7 for one with an alpha; a normal
+/// map's block is made in one mode alone, 5 where it holds a height and 6 where it does not.
+enum class Bc7Modes : std::uint8_t { Every, Mode5Alone, Mode6Alone };
 
-// Packs a block of 4x4 RGBA pixels, R first in memory, to a BC7 block of 16 bytes: an opaque one in mode 1 or 6 and one
-// with an alpha in 5, 6 or 7, of the modes mode_mask has a bit for. It must have one the block can take. The error is
-// weighed in luma and chroma where perceptual, else a channel each.
-void bc7enc_compress_block(void* pBlock, const void* pPixelsRGBA, std::uint32_t mode_mask, bool perceptual);
+/// What a search holds a texel's error in: luma and its two chromas, as a colour is seen, or each channel alike.
+enum class Bc7Error : std::uint8_t { LumaAndChroma, EachChannel };
+
+/// **Sixteen texels as a BC7 block**, in the mode and with the endpoints that come nearest, searched for as bc7enc
+/// does.
+void encodeBc7(const BlockTexels& texels, Bc7Modes modes, Bc7Error error, std::span<std::byte, 16> into);
+
+/// **One BC7 block as its sixteen texels**: the one BC7 decoder, which every reader of a BC7 file's texels goes
+/// through. Exact, as BC7's integer decoding is by its spec, and a block of the reserved mode transparent black, as the
+/// spec and DirectXTex (`D3DX_BC7::Decode`) state.
+void decodeBc7(std::span<const std::byte, 16> block, BlockTexels& into);
+} // namespace Rtx

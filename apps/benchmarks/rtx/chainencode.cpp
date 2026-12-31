@@ -33,7 +33,9 @@
 #include <components/misc/result.hpp>
 #include <components/misc/strings/lower.hpp>
 #include <components/rtx/blockcodec/bc1.hpp>
-#include <components/rtx/blockcodec/bc7decode.hpp>
+#include <components/rtx/blockcodec/bc7.hpp>
+#include <components/rtx/blockcodec/blocktexels.hpp>
+#include <components/rtx/blockcodec/colourblock.hpp>
 #include <components/rtx/image/alphaimage.hpp>
 #include <components/rtx/image/blockdecode.hpp>
 #include <components/rtx/image/chainbuild.hpp>
@@ -290,16 +292,15 @@ private:
 
         const std::uint32_t across = (laid.mWidth + 3) / 4;
         for (std::size_t block = 0; block < blocks.size() / 16; ++block) {
-            std::array<bc7decomp::color_rgba, 16> sixteen{};
-            [[maybe_unused]] const bool read = bc7decomp::unpack_bc7(blocks.data() + block * 16, sixteen.data());
-            assert(read && "a made block that is no BC7 block");
+            BlockTexels sixteen;
+            decodeBc7(blocks.subspan(block * 16).first<16>(), sixteen);
             const auto bx = static_cast<std::uint32_t>(block % across) * 4;
             const auto by = static_cast<std::uint32_t>(block / across) * 4;
             for (std::uint32_t y = by; y < std::min(by + 4, laid.mHeight); ++y) {
                 for (std::uint32_t x = bx; x < std::min(bx + 4, laid.mWidth); ++x) {
                     std::memcpy(
                         into.data() + (std::size_t{ y } * laid.mWidth + x) * 4,
-                        &sixteen[std::size_t{ y - by } * 4 + (x - bx)], 4
+                        &sixteen[(std::size_t{ y - by } * 4 + (x - bx)) * 4], 4
                     );
                 }
             }
@@ -507,7 +508,7 @@ osg::ref_ptr<const osg::Image> makePicture(
                     );
                 }
                 std::array<std::uint8_t, 8> encoded{};
-                rgbcx::encode_bc1(encoded.data(), block.data(), false);
+                encodeBc1(block, Bc1Palette::FourColours, std::as_writable_bytes(std::span(encoded)));
                 file.insert(file.end(), encoded.begin(), encoded.end());
             }
         }
@@ -610,9 +611,6 @@ Corpus makeCorpus(ChainKind kind) {
             corpus.add(makeCutColour(64, 7));
             break;
         case ChainKind::DataBc1:
-            // rgbcx's tables, for the pictures' own blocks: `ChainBuild` makes the same ones again by
-            // its own flag, on this thread.
-            rgbcx::init();
             corpus.add(makePicture(512, 512, Palette{ { 0.42f, 0.38f, 0.33f }, { 0.25f, 0.27f, 0.22f } }, 1));
             corpus.add(makePicture(256, 512, Palette{ { 0.45f, 0.30f, 0.18f }, { 0.22f, 0.14f, 0.08f } }, 2));
             corpus.add(makePicture(256, 128, Palette{ { 0.75f, 0.70f, 0.60f }, { 0.55f, 0.50f, 0.45f } }, 3));

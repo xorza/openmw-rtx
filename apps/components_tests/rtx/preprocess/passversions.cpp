@@ -83,6 +83,15 @@ osg::ref_ptr<osg::Image> makeBlockImage() {
     );
 }
 
+/// A 4x4 BC5 normal map of one block, every texel one entry between the endpoints: red 185.71, of the ramp of eight
+/// from 200 to 100, and green 140.8, of the ramp of six from 100 to 151. One value a channel, because BC7 fits a block
+/// of many within its own step and a reader that floors its ramps passes for one that rounds them.
+osg::ref_ptr<osg::Image> makeTwoChannelImage() {
+    constexpr std::array<std::uint8_t, 16> bytes{ 200, 100, 0x92, 0x24, 0x49, 0x92, 0x24, 0x49, //
+        100, 151, 0x6D, 0xDB, 0xB6, 0x6D, 0xDB, 0xB6 };
+    return TestingOpenMW::makeImageOf("textures/tx_guard_bc5.dds", 4, 4, GL_COMPRESSED_RED_GREEN_RGTC2_EXT, bytes);
+}
+
 /// The block the image tests share (`Testing::sharedBc7Block`) as a four-by-four sheet of BC7.
 osg::ref_ptr<osg::Image> makeBc7Image() {
     return TestingOpenMW::makeImageOf(
@@ -125,6 +134,10 @@ TEST(RtxPassVersionsTest, everyStoredPassComputesWhatItsVersionRecords) {
         content, ChainPass::Input{ .mImage = *makeImage(heights, { 0, 0, 0, 0 }), .mEncoding = TextureEncoding::Normal }
     );
     ASSERT_EQ(chain.mForm, ChainForm::Bc7);
+    const MadeChain twoChannels = *Testing::chainOf(
+        content, ChainPass::Input{ .mImage = *makeTwoChannelImage(), .mEncoding = TextureEncoding::Normal }
+    );
+    ASSERT_EQ(twoChannels.mForm, ChainForm::Bc7);
     const MadeChain data = *Testing::chainOf(
         content, ChainPass::Input{ .mImage = *makeBlockImage(), .mEncoding = TextureEncoding::Data }
     );
@@ -158,6 +171,7 @@ TEST(RtxPassVersionsTest, everyStoredPassComputesWhatItsVersionRecords) {
         Recorded{ "shape", ShapePass::sVersion, digestOf(shape) },
         Recorded{ "file facts", FileFactsPass::sVersion, digestOf(facts) },
         Recorded{ "normal chain", ChainPass::sVersions[2], digestOf(chain) },
+        Recorded{ "two channels' chain", ChainPass::sVersions[2], digestOf(twoChannels) },
         Recorded{ "data chain", ChainPass::sVersions[1], digestOf(data) },
         Recorded{ "heights' facts", FileFactsPass::sVersion, digestOf(heightFacts) },
         Recorded{ "BC7 facts", FileFactsPass::sVersion, digestOf(bc7Facts) },
@@ -168,7 +182,8 @@ TEST(RtxPassVersionsTest, everyStoredPassComputesWhatItsVersionRecords) {
     const std::array recorded{
         Recorded{ "shape", 6, 0xfe8b49f90aed1c6d },
         Recorded{ "file facts", 4, 0xfc2f46fb54ca4255 },
-        Recorded{ "normal chain", 8, 0x49e28ea38c0ba847 },
+        Recorded{ "normal chain", 9, 0x49e28ea38c0ba847 },
+        Recorded{ "two channels' chain", 9, 0x79fbd66d5a1b066d },
         Recorded{ "data chain", 8, 0x6bf8b7518c018d9e },
         Recorded{ "heights' facts", 4, 0xb0b083362a51583c },
         Recorded{ "BC7 facts", 4, 0xc9d168acff85c765 },

@@ -397,8 +397,6 @@ them, so their history can be followed.
    and published again for the change to `vcpkg.json`.
 4. **`blockcodec`**: the move, BC7's format once, the tables by the compiler, then the tree's style. A test holds each
    table's digest to the one `init` made, recorded first.
-5. **The rounding.** Tests, by hand: a BC4 ramp of eight and one of six, BC1's two thirds and its half. `ChainPass`'s
-   version for normal maps goes up, and their chains are made once more.
 6. **Recast's folder cut down where it stands**, with its asserts on outside release. A corpus and `omw nav` in the
    debug flavour then say whether any assert fires.
 7. **`polygons`**: the move, then `std::vector`, the answers, the names and the log, whose level goes from the engine
