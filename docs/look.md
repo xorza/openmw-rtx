@@ -7,7 +7,7 @@ The decisions behind it. The colours are in `components/graphite/palette.hpp`, a
   *(user)*, at Fluent 2's dark backgrounds. Refused: a build reaching into palantir's sources.
 - **The accent is Morrowind's leather** *(user)*: the main menu art's mean, lifted at its hue until a focused edge reads
   3:1 on a field.
-- **Always dark, on every system** *(user)*, the title bar included; the editor keeps upstream's look.
+- **Always dark, on every system** *(user)*, the title bar included.
 - **The system's family at 16 px** *(user)*, set in points, as `QWizard` grows its title from the point size.
 - **Fusion, the palette and a proxy style; no style sheet**, as Qt Creator draws its dark theme (`Graphite::Style`), so
   code that sets a palette keeps working. Refused: a style sheet with variables, which overrides what code sets and

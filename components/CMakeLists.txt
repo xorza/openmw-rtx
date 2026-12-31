@@ -1602,12 +1602,6 @@ target_sources(
                 process/processinvoker.hpp
                 vfs/qtconversion.hpp
 )
-# The system's look: Windows' dark mode, which Linux's styles follow themselves.
-if(WIN32)
-    target_sources(openmw-components-qt PRIVATE platform/applicationwin32.cpp)
-else()
-    target_sources(openmw-components-qt PRIVATE platform/applicationposix.cpp)
-endif()
 target_link_libraries(
     openmw-components-qt
     PUBLIC

@@ -210,9 +210,9 @@ Two runs of one seed must draw the same frames (`./omw repeat`), and each of the
   goes.
 - A no-break space is drawn as a space in the game's bitmap fonts: the Russian font holds a letter in its slot, so a
   percentage read "120á".
-- **The launcher's look** (`docs/look.md`): `Platform::Look::Graphite` dresses it and the wizard, with icons drawn from
-  Lucide in place of Oxygen's. Its window has no minimum of its own, and the content selector's game list takes a third
-  of its row.
+- **The launcher's look** (`docs/look.md`): `Platform::Application` dresses it and the wizard, with icons drawn from
+  Lucide in place of Oxygen's. Upstream's Windows dark mode goes, with its style sheets. The launcher's window has no
+  minimum of its own, and the content selector's game list takes a third of its row.
 - **The launcher downloads DLSS** into `getUserLocalDataPath`: NVIDIA's library is the player's to install.
 - **A Light bolt that strikes no actor lights the surface it struck**, as the user asked: built-in scripts
   (`files/data-mw/scripts/omw/surfacelight/`), no engine code.

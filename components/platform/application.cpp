@@ -1,6 +1,7 @@
 #include "application.hpp"
 
 #include <cstdint>
+#include <exception>
 
 #include <components/debug/debuglog.hpp>
 #include <components/graphite/look.hpp>
@@ -29,24 +30,15 @@ void qtMessageHandler(QtMsgType type, const QMessageLogContext& context, const Q
 }
 } // namespace
 
-Application::Application(std::int32_t& argc, char* argv[], const Look look)
+Application::Application(std::int32_t& argc, char* argv[])
     : QApplication(argc, argv) {
     qInstallMessageHandler(qtMessageHandler);
-    if (look == Look::Graphite) {
-        Graphite::apply();
-        return;
-    }
-    followSystemLook();
+    Graphite::apply();
 }
 
 bool Application::notify(QObject* receiver, QEvent* event) {
     try {
         if (event->type() == QEvent::ThemeChange || event->type() == QEvent::PaletteChange) {
-            if (darkModeTurned()) {
-                const bool result = QApplication::notify(receiver, event);
-                emit darkModeChanged(mDarkMode);
-                return result;
-            }
             Misc::ScalableIcon::updateAllIcons();
         }
 

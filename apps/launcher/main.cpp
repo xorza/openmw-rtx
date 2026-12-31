@@ -27,7 +27,7 @@ std::int32_t runLauncher(std::int32_t argc, char* argv[]) {
     Debug::setupLogging(configurationManager.getLogPath(), configurationManager.getUserDataPath(), "Launcher");
 
     try {
-        Platform::Application app(argc, argv, Platform::Look::Graphite);
+        Platform::Application app(argc, argv);
 
         app.setDesktopFileName("org.openmw.launcher");
 
