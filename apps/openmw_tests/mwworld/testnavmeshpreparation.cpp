@@ -53,6 +53,7 @@
 #include <components/misc/convert.hpp>
 #include <components/misc/jobprogress.hpp>
 #include <components/nav/scene/scene.hpp>
+#include <components/nav/store/tilecache.hpp>
 #include <components/nav/store/tilekey.hpp>
 #include <components/nav/store/tilestore.hpp>
 #include <components/nav/tile/agentvoxels.hpp>
@@ -489,9 +490,10 @@ TEST_F(NavMeshPreparationTest, everyTileOfACellIsReadAfterThePreparation) {
         = getKeys(scene, getTilesCentredIn(osg::Vec2i(0, 0), mSettings), size, mSettings);
     // A cell is 4.7 tiles of 1,740.8 to a side, and the middle of the fifth is the last under it.
     EXPECT_EQ(keys.size(), 25u);
-    std::vector<Nav::StoredTile> found;
+    Resource::CacheBudget budget{ Resource::CacheBudget::sUnbounded };
+    Nav::TileCache cache(&tiles, budget);
     for (const ContentStore::Key& key : keys) {
-        EXPECT_NE(tiles.read(key, found), nullptr);
+        EXPECT_NE(cache.find(key), nullptr);
     }
 }
 

@@ -9,7 +9,6 @@
 #include <components/debug/debuglog.hpp>
 #include <components/nav/mesh/navmesh.hpp>
 #include <components/nav/store/tilekey.hpp>
-#include <components/nav/store/tilestore.hpp>
 #include <components/nav/tile/builderror.hpp>
 #include <components/nav/tile/buildpolygons.hpp>
 #include <components/nav/tile/recastglobalallocator.hpp>
@@ -44,8 +43,7 @@ Navigator::Navigator(const Settings& settings, TileStore* const store, Resource:
     : mSettings(settings)
     , mReach(TileReach::holdingAtMost(settings.mMaxTilesNumber))
     , mScene(settings.mRecast, settings.mMinUpdateInterval)
-    , mStore(store)
-    , mCache(budget)
+    , mTiles(store, budget)
     , mSchedule(
           TileScheduleSettings{
               .mReach = mReach,
@@ -232,10 +230,7 @@ Stats Navigator::getStats() const {
     Stats stats{
         .mScene = mScene.getStats(),
         .mSchedule = {},
-        .mCache = mCache.getStats(),
-        .mStoreReads = mStoreReads.load(std::memory_order_relaxed),
-        .mStoreHits = mStoreHits.load(std::memory_order_relaxed),
-        .mStoreWrites = mStoreWrites.load(std::memory_order_relaxed),
+        .mTiles = mTiles.getStats(),
     };
     const std::scoped_lock lock(mMutex);
     stats.mSchedule = mSchedule.getStats(std::chrono::steady_clock::now());
@@ -368,23 +363,11 @@ void Navigator::makeTile(Work& work) {
         std::optional<Result<VoxelField, BuildError>> field;
         for (const Target& target : work.mTargets) {
             const ContentStore::Key key = makeTileKey(ground, target.mSize);
-            TileMesh mesh;
-            if (mCache.get(key, mesh)) {
-                makeTile(target, mesh, work);
-                continue;
-            }
-
             // **A tile that holds what moved is never kept** (`docs/navigator.md`): its mesh is one moment's.
             const bool isKept = !geometry.mHoldsMoved;
-            if (isKept && mStore != nullptr) {
-                mStoreReads.fetch_add(1, std::memory_order_relaxed);
-                if (const TileMesh* const stored = mStore->read(key, work.mStored); stored != nullptr) {
-                    mStoreHits.fetch_add(1, std::memory_order_relaxed);
-                    makeTile(target, *stored, work);
-                    // The tiles about it came with it, which are asked for next.
-                    for (const StoredTile& kept : work.mStored) {
-                        mCache.set(kept.mKey, kept.mMesh);
-                    }
+            if (isKept) {
+                if (const std::shared_ptr<const TileMesh> mesh = mTiles.find(key)) {
+                    makeTile(target, *mesh, work);
                     continue;
                 }
             }
@@ -397,8 +380,7 @@ void Navigator::makeTile(Work& work) {
                 target.mMesh->putEmpty(tile);
                 continue;
             }
-            const Result<TileMesh, BuildError> built
-                = buildPolygons(field->value(), geometry.mWater, target.mSize, settings);
+            Result<TileMesh, BuildError> built = buildPolygons(field->value(), geometry.mWater, target.mSize, settings);
             if (!built.isOk()) {
                 warn(tile, target.mSize, nameOf(built.error()));
                 target.mMesh->putEmpty(tile);
@@ -408,11 +390,7 @@ void Navigator::makeTile(Work& work) {
             makeTile(target, built.value(), work);
             // **A tile with no mesh is a tile** (`docs/navigator.md`, "A navigator tile with no mesh is kept as one").
             if (isKept) {
-                mCache.set(key, built.value());
-                if (mStore != nullptr) {
-                    mStoreWrites.fetch_add(1, std::memory_order_relaxed);
-                    mStore->write(key, built.value());
-                }
+                mTiles.keep(key, std::move(built.value()));
             }
         }
     } catch (const std::exception& e) {

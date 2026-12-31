@@ -172,10 +172,11 @@ merge that touches `components/resource`, `bsa`, `files` or `platform/file*` res
   a fix of theirs arrives as a conflict and is carried over by hand. Cost: an upstream change to one of
   its files reaches it through git's rename detection until the file is rewritten, and conflicts from then on; a new
   file of upstream's arrives in the old folder and is carried over by hand.
-- Its tile cache under the caches' byte budget, yielding first (`NavMeshTilesCache` a `Resource::BudgetedCache`), and
-  `[Navigator] max nav mesh tiles cache size` gone. It is keyed on the tile store's `ContentStore::Key` in place of
-  `RecastMeshData`. A tile is copied in and out, so an item's `Value` and its use count go. Upstream's `releaseItem`
-  lowers that count outside the lock, where a tile in use can be filed free.
+- Its tile cache is the one the models and images stand in (`Nav::TileCache` over `Resource::BudgetedObjectCache`), under
+  the caches' byte budget and yielding first, and `navmeshtilescache` and `[Navigator] max nav mesh tiles cache size` are
+  gone. It keeps a place's tiles as one, under the tile store's `ContentStore::Key` in place of `RecastMeshData`, and
+  the F3 screen's `NavMesh` rows count packs of tiles in `components/resource/stats.cpp`. Upstream's `releaseItem`
+  lowers an item's use count outside the lock, where a tile in use can be filed free.
 - Its tiles in the content store (`Nav::TileStore`) in place of the SQLite database, which leaves the
   build. A tile is keyed on its triangles and water, so `MeshSource` and `ObjectTransform` go. `[Navigator]` loses
   `write to navmeshdb` and `max navmeshdb file size`, and Recast's sources stand

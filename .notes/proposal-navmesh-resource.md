@@ -453,13 +453,6 @@ at the fetch, 1,900 lines that no compiler checks until then.
 
 Each batch leaves the tests green and is a commit, 8 two. Batch 11 records its lines in `UPSTREAM.md`.
 
-8. **The two changes to Recast**, a commit each, reviewed, with its author named: its sources stand in
-   `extern/recastnavigation` already. After each the corpus's output must be the same, and at the end a whole store's.
-11. **`TilePack`, `TileCache` and the cache's two changes**; `NavMeshTilesCache` and its tests go, and the bench's
-    `store.cpp` comes. Tests: a second tile of a place reads no file; navigation goes before a model used earlier; a
-    rotted place is read once and falls back to the tile's own file; a tile that holds what moved asks for nothing; a
-    failed build leaves nothing.
-12. **Heights inside polygons**, if the stage still takes over 5%.
 13. **The documents**: `docs/memory.md`, `docs/navigator.md`, `docs/architecture.md`, `docs/harness.md`, `AGENTS.md`,
     and this file deleted.
 

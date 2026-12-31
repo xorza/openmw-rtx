@@ -138,7 +138,7 @@ BenchHeader everyPremise() {
 /// build, the card, the layers, the session, the content and the pages, which an A/B's sides may not differ in.
 TEST(RtxPremisesTest, theRecordHoldsEveryPremiseAndNamesTheRunsOwn) {
     constexpr std::string_view expected
-        = R"({"header": {"record": 3, "shared": ["asserts", "validation", "session", "use", "build", "device", )"
+        = R"({"header": {"record": 4, "shared": ["asserts", "validation", "session", "use", "build", "device", )"
           R"("census", "content", "radiance", "validatesShaders", "watchSubmits", "breadcrumbs", )"
           R"("backend", "standsAtChange", "steppedExpiry", "everyKernel", "maps", "hugePageShare"], )"
           R"("asserts": true, "validation": true, "session": "remote", "use": "timed", "keepsFrames": true, )"

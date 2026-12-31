@@ -11,14 +11,14 @@ void reportStats(const Stats& stats, const std::uint32_t frameNumber, Misc::Fram
     out.setAttribute(frameNumber, "NavMesh Processing", static_cast<double>(stats.mSchedule.mAtWork));
     out.setAttribute(frameNumber, "NavMesh Processed", static_cast<double>(stats.mSchedule.mTaken));
 
-    out.setAttribute(frameNumber, "NavMesh Store Read", static_cast<double>(stats.mStoreReads));
-    out.setAttribute(frameNumber, "NavMesh Store Hit", static_cast<double>(stats.mStoreHits));
-    out.setAttribute(frameNumber, "NavMesh Store Written", static_cast<double>(stats.mStoreWrites));
+    out.setAttribute(frameNumber, "NavMesh Tiles Asked", static_cast<double>(stats.mTiles.mAsked));
+    out.setAttribute(frameNumber, "NavMesh Tiles Found", static_cast<double>(stats.mTiles.mFound));
+    out.setAttribute(frameNumber, "NavMesh Tiles Built", static_cast<double>(stats.mTiles.mBuilt));
 
-    out.setAttribute(frameNumber, "NavMesh CacheSize", static_cast<double>(stats.mCache.mBytes));
-    out.setAttribute(frameNumber, "NavMesh CachedTiles", static_cast<double>(stats.mCache.mTiles));
-    out.setAttribute(frameNumber, "NavMesh Cache Get", static_cast<double>(stats.mCache.mGetCount));
-    out.setAttribute(frameNumber, "NavMesh Cache Hit", static_cast<double>(stats.mCache.mHitCount));
+    out.setAttribute(frameNumber, "NavMesh Packs Count", static_cast<double>(stats.mTiles.mPacks.mSize));
+    out.setAttribute(frameNumber, "NavMesh Packs Loaded", static_cast<double>(stats.mTiles.mPacks.mLoaded));
+    out.setAttribute(frameNumber, "NavMesh Packs Reloaded", static_cast<double>(stats.mTiles.mPacks.mReloaded));
+    out.setAttribute(frameNumber, "NavMesh Packs Bytes", static_cast<double>(stats.mTiles.mPacks.mBytes));
 
     out.setAttribute(frameNumber, "NavMesh Objects", static_cast<double>(stats.mScene.mObjects));
     out.setAttribute(frameNumber, "NavMesh Heightfields", static_cast<double>(stats.mScene.mLands));

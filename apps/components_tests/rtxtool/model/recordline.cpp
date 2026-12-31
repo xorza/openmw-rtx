@@ -42,7 +42,7 @@ TEST(RtxRecordLineTest, theRecordWritesEveryNameAsAJsonString) {
     // lets a run add a place to its record without writing the record again.
     const std::string headerLine = recordHeaderLine(BenchHeader{ .mSuite = "a\nb" });
     const std::string placeLine = recordPlaceLine(place, Counters{});
-    constexpr std::string_view headerOpens = R"({"header": {"record": 3, "shared": ["asserts", )";
+    constexpr std::string_view headerOpens = R"({"header": {"record": 4, "shared": ["asserts", )";
     constexpr std::string_view headerCloses = R"("hugePageShare": null}})"
                                               "\n";
     constexpr std::string_view placeOpens = R"({"place": {"view": "say \"hi\"", )";
@@ -226,7 +226,7 @@ TEST(RtxRecordLineTest, theRecordWritesThePlacesSceneMemoryAndContentWhole) {
     place.mHeld.mGame = GameHeld{ .mLoadedCells = 63, .mPreloadedCells = 64 };
     place.mHeld.mCaches = CachesHeld{ .mResources = { { .mName = "Node", .mEntries = 121, .mBytes = 122 } },
         .mNavigatorBytes = 123,
-        .mNavigatorTiles = 124,
+        .mNavigatorPacks = 124,
         .mBudgetHeld = 126,
         .mBudgetBytes = 127 };
     place.mHeld.mMachine = MachineMemory{ .mAvailable = 128, .mFileCache = 129 };
@@ -269,9 +269,10 @@ TEST(RtxRecordLineTest, theRecordWritesThePlacesSceneMemoryAndContentWhole) {
                                             .mCoalesced = 167,
                                             .mExpired = 168 } },
         .mNavigatorAsks = 169,
-        .mNavigatorHits = 170,
-        .mNavigatorStoreReads = 171,
-        .mNavigatorStoreWrites = 172,
+        .mNavigatorFound = 170,
+        .mNavigatorBuilt = 171,
+        .mNavigatorPacksLoaded = 172,
+        .mNavigatorPacksReloaded = 178,
         .mStarvedLooks = 65 };
     using namespace std::chrono_literals;
     place.mCounted.mProcess = Platform::Process::Usage{ .mLived = 1500ms,
@@ -338,7 +339,7 @@ TEST(RtxRecordLineTest, theRecordWritesThePlacesSceneMemoryAndContentWhole) {
     EXPECT_NE(
         json.find(
             R"(, "game": {"loadedCells": 63, "preloadedCells": 64}, "caches": {"resources": [{"name": )"
-            R"("Node", "entries": 121, "bytes": 122}], "navigatorBytes": 123, "navigatorTiles": 124, )"
+            R"("Node", "entries": 121, "bytes": 122}], "navigatorBytes": 123, "navigatorPacks": 124, )"
             R"("budgetHeld": 126, "budgetBytes": 127}, "host": )"
             R"({"anonymousResident": 101, "swapped": 102, "committedNotResident": null, "resident": 130, )"
             R"("heap": {"taken": 103, "inUse": 104, "arenas": 2}}, "machine": {"available": 128, )"
@@ -366,8 +367,8 @@ TEST(RtxRecordLineTest, theRecordWritesThePlacesSceneMemoryAndContentWhole) {
             R"("writtenBytes": 161, "dropped": 162, "superseded": 173, "stale": 174, "outdated": 175}, )"
             R"("caches": {"resources": [{"name": "Node", )"
             R"("asks": 163, "hits": 164, "loaded": 165, "loadedAgain": 166, "waited": 167, )"
-            R"("expired": 168}], "navigatorAsks": 169, "navigatorHits": 170, )"
-            R"("navigatorStoreReads": 171, "navigatorStoreWrites": 172, "starvedLooks": 65}}, )"
+            R"("expired": 168}], "navigatorAsks": 169, "navigatorFound": 170, )"
+            R"("navigatorBuilt": 171, "navigatorPacksLoaded": 172, "navigatorPacksLoadedAgain": 178, "starvedLooks": 65}}, )"
             R"("sampleMs": 1.250, "frames": )"
         ),
         std::string::npos

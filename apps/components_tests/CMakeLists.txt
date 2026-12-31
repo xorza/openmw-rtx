@@ -21,11 +21,11 @@ target_sources(
         nav/islands.cpp
         nav/navigator.cpp
         nav/navmesh.cpp
-        nav/navmeshtilescache.cpp
         nav/scene.cpp
         nav/settingsutils.cpp
         nav/tilearea.cpp
         nav/tilebuild.cpp
+        nav/tilecache.cpp
         nav/tilecorpus.cpp
         nav/tilemesh.cpp
         nav/tileschedule.cpp

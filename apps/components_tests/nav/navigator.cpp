@@ -909,28 +909,31 @@ TEST_F(DetourNavigatorNavigatorTest, a_mesh_covers_the_circle_round_the_player_t
 }
 
 /// **A tile is built once: the cache answers the next to ask, and the store the next session**, one with nothing to
-/// walk on like any other. **One that holds what moved is asked of neither the store nor kept in either**, as its
-/// ground is one moment's.
+/// walk on like any other. **One that holds what moved asks for nothing and leaves nothing**, as its ground is one
+/// moment's, and one that could not be built leaves nothing and is asked for again.
 TEST_F(DetourNavigatorNavigatorTest, a_tile_is_kept_unless_it_holds_what_moved) {
     mSettings.mMaxTilesNumber = 1;
     const auto floor = std::make_shared<btBoxShape>(btVector3(300, 300, 10));
     const auto pebble = std::make_shared<btBoxShape>(btVector3(10, 10, 10));
-    const btTransform middle(btMatrix3x3::getIdentity(), btVector3(362, 362, 0));
 
     const struct {
         const char* mName;
         std::shared_ptr<const btBoxShape> mShape;
         ObjectPlacement mPlacement;
+        float mHeight;
         bool mIsWalkable;
+        std::size_t mAsked;
         std::size_t mKept;
     } cases[] = {
-        { "placed", floor, ObjectPlacement::Placed, true, 1 },
-        { "with nothing to walk on", pebble, ObjectPlacement::Placed, false, 1 },
-        { "moved", floor, ObjectPlacement::Moved, true, 0 },
+        { "placed", floor, ObjectPlacement::Placed, 0, true, 1, 1 },
+        { "with nothing to walk on", pebble, ObjectPlacement::Placed, 0, false, 1, 1 },
+        { "moved", floor, ObjectPlacement::Moved, 0, true, 0, 0 },
+        { "too high to count in voxels", floor, ObjectPlacement::Placed, 1e9f, false, 1, 0 },
     };
 
-    for (const auto& [name, shape, placement, isWalkable, kept] : cases) {
+    for (const auto& [name, shape, placement, height, isWalkable, asked, kept] : cases) {
         SCOPED_TRACE(name);
+        const btTransform middle(btMatrix3x3::getIdentity(), btVector3(362, 362, height));
         const std::filesystem::path folder = TestingOpenMW::currentTestDirPath() / name;
         for (const bool isFirst : { true, false }) {
             SCOPED_TRACE(isFirst ? "the first session" : "the next");
@@ -942,20 +945,20 @@ TEST_F(DetourNavigatorNavigatorTest, a_tile_is_kept_unless_it_holds_what_moved) 
             navigator.awaitAll();
             EXPECT_EQ(getUsedTiles(*navigator.getNavMesh(mAgentBounds)).size(), isWalkable ? 1u : 0u);
 
-            Stats stats = navigator.getStats();
-            EXPECT_EQ(stats.mStoreReads, kept);
-            EXPECT_EQ(stats.mStoreHits, isFirst ? 0 : kept);
-            EXPECT_EQ(stats.mStoreWrites, isFirst ? kept : 0) << "a tile the store answered is not written again";
-            EXPECT_EQ(stats.mCache.mHitCount, 0u);
-            EXPECT_EQ(stats.mCache.mTiles, kept);
+            TileCacheStats stats = navigator.getStats().mTiles;
+            EXPECT_EQ(stats.mAsked, asked);
+            EXPECT_EQ(stats.mFound, isFirst ? 0 : kept);
+            EXPECT_EQ(stats.mBuilt, isFirst ? kept : 0) << "a tile the store answered is not written again";
+            EXPECT_EQ(stats.mPacks.mSize, kept);
+            EXPECT_EQ(store.getStats().mFound, isFirst ? 0 : kept);
 
             navigator.edit().add(ObjectId(shape.get()), { .mGround = shape }, middle, placement);
             update(navigator, mPlayerPosition);
             navigator.awaitAll();
-            stats = navigator.getStats();
-            EXPECT_EQ(stats.mStoreReads, kept) << "the cache answered";
-            EXPECT_EQ(stats.mCache.mGetCount, 2u);
-            EXPECT_EQ(stats.mCache.mHitCount, kept);
+            stats = navigator.getStats().mTiles;
+            EXPECT_EQ(stats.mAsked, 2 * asked);
+            EXPECT_EQ(stats.mFound, isFirst ? kept : 2 * kept);
+            EXPECT_EQ(store.getStats().mFound, isFirst ? 0 : kept) << "the cache answered";
             store.flush();
         }
     }

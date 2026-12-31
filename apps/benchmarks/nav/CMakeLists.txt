@@ -6,6 +6,7 @@ openmw_add_benchmark(
         main.cpp
         queries.cpp
         scene.cpp
+        store.cpp
         tilebuild.cpp
         workload.cpp
     LINKS

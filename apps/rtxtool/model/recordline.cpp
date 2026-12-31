@@ -259,9 +259,9 @@ std::string asJson(const CachesHeld& caches) {
     }
     return out
         + std::format(
-            R"(], "navigatorBytes": {}, "navigatorTiles": {}, )"
+            R"(], "navigatorBytes": {}, "navigatorPacks": {}, )"
             R"("budgetHeld": {}, "budgetBytes": {}}})",
-            caches.mNavigatorBytes, caches.mNavigatorTiles, caches.mBudgetHeld, caches.mBudgetBytes
+            caches.mNavigatorBytes, caches.mNavigatorPacks, caches.mBudgetHeld, caches.mBudgetBytes
         );
 }
 
@@ -277,10 +277,10 @@ std::string asJson(const CacheAsks& asked) {
     }
     return out
         + std::format(
-            R"(], "navigatorAsks": {}, "navigatorHits": {}, "navigatorStoreReads": {}, )"
-            R"("navigatorStoreWrites": {}, "starvedLooks": {}}})",
-            asked.mNavigatorAsks, asked.mNavigatorHits, asked.mNavigatorStoreReads, asked.mNavigatorStoreWrites,
-            asked.mStarvedLooks
+            R"(], "navigatorAsks": {}, "navigatorFound": {}, "navigatorBuilt": {}, )"
+            R"("navigatorPacksLoaded": {}, "navigatorPacksLoadedAgain": {}, "starvedLooks": {}}})",
+            asked.mNavigatorAsks, asked.mNavigatorFound, asked.mNavigatorBuilt, asked.mNavigatorPacksLoaded,
+            asked.mNavigatorPacksReloaded, asked.mStarvedLooks
         );
 }
 

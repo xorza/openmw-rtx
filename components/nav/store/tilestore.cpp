@@ -117,27 +117,27 @@ std::optional<std::vector<std::byte>> unpack(const Misc::ByteBuffer& payload) {
     }
 }
 
-bool parsePlace(const std::span<const std::byte> bytes, std::vector<StoredTile>& found) {
+std::optional<std::vector<StoredTile>> parsePlace(const std::span<const std::byte> bytes) {
     Reader reader(bytes);
     std::uint64_t count = 0;
-    std::vector<PlacedTile> tiles;
-    if (!reader.takeCount(count) || !reader.take(count, tiles)) {
-        return false;
+    std::vector<PlacedTile> placed;
+    if (!reader.takeCount(count) || !reader.take(count, placed)) {
+        return std::nullopt;
     }
-    found.clear();
-    found.reserve(tiles.size());
-    for (const PlacedTile& tile : tiles) {
+    std::vector<StoredTile> tiles;
+    tiles.reserve(placed.size());
+    for (const PlacedTile& tile : placed) {
         const std::optional<std::span<const std::byte>> block = reader.takeBytes(tile.mSize);
         if (!block.has_value()) {
-            return false;
+            return std::nullopt;
         }
         std::optional<TileMesh> mesh = TileMesh::parse(Misc::ByteBuffer(block->begin(), block->end()));
         if (!mesh.has_value()) {
-            return false;
+            return std::nullopt;
         }
-        found.push_back({ .mKey = tile.mKey, .mMesh = std::move(*mesh) });
+        tiles.push_back({ .mKey = tile.mKey, .mMesh = std::move(*mesh) });
     }
-    return reader.isEnd();
+    return reader.isEnd() ? std::optional(std::move(tiles)) : std::nullopt;
 }
 } // namespace
 
@@ -224,41 +224,37 @@ void TileStore::writePlace(const ContentStore::Key& place, const std::span<const
     write(place, sPlaceKind, pack(bytes));
 }
 
-const TileMesh* TileStore::read(const ContentStore::Key& key, std::vector<StoredTile>& found) {
-    const auto indexed = std::ranges::lower_bound(mIndex, key, {}, &IndexedTile::mKey);
-    if (indexed != mIndex.end() && indexed->mKey == key && readPlace(mPlaces[indexed->mPlace], found)) {
-        const auto tile = std::ranges::find(found, key, &StoredTile::mKey);
-        if (tile != found.end()) {
-            return &tile->mMesh;
+std::optional<ContentStore::Key> TileStore::findPlace(const ContentStore::Key& tile) const {
+    const auto indexed = std::ranges::lower_bound(mIndex, tile, {}, &IndexedTile::mKey);
+    return indexed != mIndex.end() && indexed->mKey == tile ? std::optional(mPlaces[indexed->mPlace]) : std::nullopt;
+}
+
+TilePack TileStore::readPlace(const ContentStore::Key& place) {
+    Misc::ByteBuffer payload;
+    if (!mStore.read(place, sPlaceKind, sVersion, payload)) {
+        return TilePack();
+    }
+    if (const std::optional<std::vector<std::byte>> bytes = unpack(payload); bytes.has_value()) {
+        if (std::optional<std::vector<StoredTile>> tiles = parsePlace(*bytes)) {
+            return TilePack(std::move(*tiles));
         }
     }
+    mStore.discard(place, sPlaceKind);
+    return TilePack();
+}
 
-    // One of play's own, or one of a place whose file went or never came to hold it.
-    found.clear();
+std::optional<TileMesh> TileStore::readTile(const ContentStore::Key& tile) {
     Misc::ByteBuffer payload;
-    if (!mStore.read(key, sTileKind, sVersion, payload)) {
-        return nullptr;
+    if (!mStore.read(tile, sTileKind, sVersion, payload)) {
+        return std::nullopt;
     }
     if (const std::optional<std::vector<std::byte>> bytes = unpack(payload); bytes.has_value()) {
         if (std::optional<TileMesh> mesh = TileMesh::parse(Misc::ByteBuffer(bytes->begin(), bytes->end()))) {
-            return &found.emplace_back(StoredTile{ .mKey = key, .mMesh = std::move(*mesh) }).mMesh;
+            return mesh;
         }
     }
-    mStore.discard(key, sTileKind);
-    return nullptr;
-}
-
-bool TileStore::readPlace(const ContentStore::Key& place, std::vector<StoredTile>& found) {
-    Misc::ByteBuffer payload;
-    if (!mStore.read(place, sPlaceKind, sVersion, payload)) {
-        return false;
-    }
-    const std::optional<std::vector<std::byte>> bytes = unpack(payload);
-    if (bytes.has_value() && parsePlace(*bytes, found)) {
-        return true;
-    }
-    mStore.discard(place, sPlaceKind);
-    return false;
+    mStore.discard(tile, sTileKind);
+    return std::nullopt;
 }
 
 void TileStore::write(const ContentStore::Key& key, const TileMesh& mesh) {

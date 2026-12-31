@@ -90,11 +90,12 @@ TEST_F(NavBakePlaceTest, playReadsWhatWasBaked) {
     }
     navigator.awaitAll();
 
-    const Stats stats = navigator.getStats();
-    EXPECT_EQ(stats.mStoreWrites, 0u);
-    EXPECT_GT(stats.mStoreReads, 0u);
-    EXPECT_EQ(stats.mStoreHits, stats.mStoreReads);
-    EXPECT_EQ(stats.mCache.mTiles, place->mTiles.size()) << "a tile of each ground and size, and no other";
+    const TileCacheStats stats = navigator.getStats().mTiles;
+    EXPECT_GT(stats.mAsked, place->mTiles.size());
+    EXPECT_EQ(stats.mFound, stats.mAsked);
+    EXPECT_EQ(stats.mBuilt, 0u);
+    EXPECT_EQ(stats.mPacks.mSize, 1u);
+    EXPECT_EQ(mStore.getStats().mFound, 1u) << "the place's file, once";
 }
 
 /// **Tiles of equal ground are one, with a tile of each size.** Four tiles of 64 units in a row of a flooded room: a

@@ -55,9 +55,10 @@ std::vector<NamedCacheStats> readResourceCaches(const Resource::ResourceSystem& 
 CacheAsks CacheAsks::since(const CacheAsks& earlier) const {
     CacheAsks asked{ .mResources = {},
         .mNavigatorAsks = mNavigatorAsks - earlier.mNavigatorAsks,
-        .mNavigatorHits = mNavigatorHits - earlier.mNavigatorHits,
-        .mNavigatorStoreReads = mNavigatorStoreReads - earlier.mNavigatorStoreReads,
-        .mNavigatorStoreWrites = mNavigatorStoreWrites - earlier.mNavigatorStoreWrites,
+        .mNavigatorFound = mNavigatorFound - earlier.mNavigatorFound,
+        .mNavigatorBuilt = mNavigatorBuilt - earlier.mNavigatorBuilt,
+        .mNavigatorPacksLoaded = mNavigatorPacksLoaded - earlier.mNavigatorPacksLoaded,
+        .mNavigatorPacksReloaded = mNavigatorPacksReloaded - earlier.mNavigatorPacksReloaded,
         .mStarvedLooks = mStarvedLooks - earlier.mStarvedLooks };
     asked.mResources.reserve(mResources.size());
     for (const Cache& cache : mResources) {
@@ -82,18 +83,19 @@ GameCaches gameCachesOf(
     const Nav::Stats& navigator,
     const CacheBudgetRead& budget
 ) {
-    const Nav::NavMeshTilesCacheStats& tiles = navigator.mCache;
+    const Nav::TileCacheStats& tiles = navigator.mTiles;
     GameCaches caches{
         .mHeld = CachesHeld{ .mResources = {},
-            .mNavigatorBytes = tiles.mBytes,
-            .mNavigatorTiles = tiles.mTiles,
+            .mNavigatorBytes = tiles.mPacks.mBytes,
+            .mNavigatorPacks = tiles.mPacks.mSize,
             .mBudgetHeld = budget.mHeld,
             .mBudgetBytes = budget.mBytes },
         .mAsked = CacheAsks{ .mResources = {},
-            .mNavigatorAsks = tiles.mGetCount,
-            .mNavigatorHits = tiles.mHitCount,
-            .mNavigatorStoreReads = navigator.mStoreHits,
-            .mNavigatorStoreWrites = navigator.mStoreWrites,
+            .mNavigatorAsks = tiles.mAsked,
+            .mNavigatorFound = tiles.mFound,
+            .mNavigatorBuilt = tiles.mBuilt,
+            .mNavigatorPacksLoaded = tiles.mPacks.mLoaded,
+            .mNavigatorPacksReloaded = tiles.mPacks.mReloaded,
             .mStarvedLooks = budget.mStarvedLooks },
     };
     caches.mHeld.mResources.reserve(resources.size());
@@ -139,12 +141,12 @@ std::string describeCaches(const CachesHeld& held, const CacheAsks& asked) {
     }
     return out
         + std::format(
-            "the navigator's tiles {} found of {} asks, {} read from their store and {} handed to it, holds "
+            "the navigator's tiles {} found of {} asks and {} built, {} packs of them loaded ({} again), holds "
             "{:.1f} MiB in {}; together {:.1f} MiB of a budget of {:.1f} MiB, {} looks for room "
             "finding all in use",
-            asked.mNavigatorHits, asked.mNavigatorAsks, asked.mNavigatorStoreReads, asked.mNavigatorStoreWrites,
-            Rtx::mebibytes(held.mNavigatorBytes), held.mNavigatorTiles, Rtx::mebibytes(held.mBudgetHeld),
-            Rtx::mebibytes(held.mBudgetBytes), asked.mStarvedLooks
+            asked.mNavigatorFound, asked.mNavigatorAsks, asked.mNavigatorBuilt, asked.mNavigatorPacksLoaded,
+            asked.mNavigatorPacksReloaded, Rtx::mebibytes(held.mNavigatorBytes), held.mNavigatorPacks,
+            Rtx::mebibytes(held.mBudgetHeld), Rtx::mebibytes(held.mBudgetBytes), asked.mStarvedLooks
         );
 }
 } // namespace RtxTool

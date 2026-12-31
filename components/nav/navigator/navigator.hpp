@@ -1,7 +1,6 @@
 #pragma once
 
 #include <array>
-#include <atomic>
 #include <chrono>
 #include <condition_variable>
 #include <cstddef>
@@ -18,8 +17,7 @@
 #include <components/esm/refid.hpp>
 #include <components/misc/jobprogress.hpp>
 #include <components/nav/scene/scene.hpp>
-#include <components/nav/store/navmeshtilescache.hpp>
-#include <components/nav/store/tilestore.hpp>
+#include <components/nav/store/tilecache.hpp>
 #include <components/nav/tile/agentvoxels.hpp>
 #include <components/nav/tile/tilearea.hpp>
 #include <components/nav/tile/tilegeometry.hpp>
@@ -115,14 +113,12 @@ private:
         std::vector<Target> mTargets;
         Scene::GatherBuffers mGathering;
         TileGeometry mGeometry;
-        std::vector<StoredTile> mStored;
     };
 
     const Settings mSettings;
     const TileReach mReach;
     Scene mScene;
-    TileStore* const mStore;
-    NavMeshTilesCache mCache;
+    TileCache mTiles;
 
     ESM::RefId mWorldspace;
     std::optional<CellGridBounds> mBounds;
@@ -144,10 +140,6 @@ private:
     std::vector<std::shared_ptr<NavMesh>> mLeavings;
     std::size_t mClearing = 0;
     bool mStops = false;
-
-    std::atomic<std::size_t> mStoreReads = 0;
-    std::atomic<std::size_t> mStoreHits = 0;
-    std::atomic<std::size_t> mStoreWrites = 0;
 
     /// None where the navigator is off.
     std::vector<std::jthread> mThreads;

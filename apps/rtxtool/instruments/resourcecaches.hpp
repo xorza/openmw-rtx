@@ -40,7 +40,7 @@ struct CachesHeld {
 
     std::vector<Cache> mResources{};
     std::uint64_t mNavigatorBytes = 0;
-    std::uint64_t mNavigatorTiles = 0;
+    std::uint64_t mNavigatorPacks = 0;
     std::uint64_t mBudgetHeld = 0;
     std::uint64_t mBudgetBytes = 0;
 
@@ -49,8 +49,8 @@ struct CachesHeld {
 
 /// **What the game's caches were asked since the game started**: each resource cache's asks, how many it answered,
 /// what it loaded, how much of that it had held before and let go, how many asks waited on a load in flight and how
-/// many entries it let go; the navigator's asks, what its cache answered, what the tile store answered of the rest
-/// and the tiles Recast made that the store was handed; and the looks for room under the budget that found
+/// many entries it let go; the tiles the navigator asked for, those that needed no build and those it built and kept,
+/// and the packs of them that were loaded, and loaded again; and the looks for room under the budget that found
 /// everything in use. Counts that only grow, so two readings' difference (`since`) is what the span between asked.
 struct CacheAsks {
     struct Cache {
@@ -67,9 +67,10 @@ struct CacheAsks {
 
     std::vector<Cache> mResources{};
     std::uint64_t mNavigatorAsks = 0;
-    std::uint64_t mNavigatorHits = 0;
-    std::uint64_t mNavigatorStoreReads = 0;
-    std::uint64_t mNavigatorStoreWrites = 0;
+    std::uint64_t mNavigatorFound = 0;
+    std::uint64_t mNavigatorBuilt = 0;
+    std::uint64_t mNavigatorPacksLoaded = 0;
+    std::uint64_t mNavigatorPacksReloaded = 0;
     std::uint64_t mStarvedLooks = 0;
 
     bool operator==(const CacheAsks&) const = default;

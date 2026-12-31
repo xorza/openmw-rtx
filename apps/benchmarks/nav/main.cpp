@@ -27,6 +27,7 @@ int main(std::int32_t argc, char** argv) {
         return EXIT_FAILURE;
     }
     Nav::Benches::registerScene();
+    Nav::Benches::registerStore();
     Nav::Benches::registerQueries();
     benchmark::RunSpecifiedBenchmarks();
     benchmark::Shutdown();

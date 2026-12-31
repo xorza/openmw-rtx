@@ -7,7 +7,6 @@
 #include <cstdint>
 #include <map>
 #include <optional>
-#include <set>
 #include <span>
 #include <variant>
 #include <vector>
@@ -23,6 +22,7 @@
 #include <components/misc/digestwords.hpp>
 #include <components/misc/hashstate.hpp>
 #include <components/nav/navigator/navigator.hpp>
+#include <components/nav/store/tilepack.hpp>
 #include <components/nav/store/tilestore.hpp>
 #include <components/nav/tile/tilemesh.hpp>
 #include <components/nav/types/areatype.hpp>
@@ -39,31 +39,21 @@ constexpr std::size_t indexOf(const Kind kind) {
 
 /// Reads every tile of `places` back out of `store`, once, into the figures of `build` that are the tiles' own.
 void readBack(Nav::TileStore& store, const std::span<const Nav::StoredPlace> places, NavBuild& build) {
-    std::set<ContentStore::Key> left;
-    for (const Nav::StoredPlace& place : places) {
-        left.insert(place.mTiles.begin(), place.mTiles.end());
-    }
-
     std::map<ContentStore::Key, Misc::DigestWords> digests;
     std::array<std::vector<double>, indexOf(NavMeshKind::Count)> polygons;
-    std::vector<Nav::StoredTile> found;
-    while (!left.empty()) {
-        const ContentStore::Key asked = *left.begin();
-        if (store.read(asked, found) == nullptr) {
-            // One that could not be built, which the preparation said.
-            digests.emplace(asked, Misc::DigestWords{});
-            left.erase(left.begin());
-            continue;
-        }
-        // The rest of a place came with it.
-        for (const Nav::StoredTile& tile : found) {
-            if (left.erase(tile.mKey) == 0) {
+    for (const Nav::StoredPlace& place : places) {
+        const Nav::TilePack pack = store.readPlace(place.mKey);
+        for (const ContentStore::Key& tile : place.mTiles) {
+            const auto [digest, isFirst] = digests.try_emplace(tile);
+            const Nav::TileMesh* const mesh = pack.find(tile);
+            // None for one that could not be built, which the preparation said.
+            if (!isFirst || mesh == nullptr) {
                 continue;
             }
             Misc::HashState bytes;
-            bytes.add(tile.mMesh.getBytes());
-            digests.emplace(tile.mKey, bytes.getWords());
-            const std::span<const std::uint8_t> areas = tile.mMesh.view().mAreas;
+            bytes.add(mesh->getBytes());
+            digest->second = bytes.getWords();
+            const std::span<const std::uint8_t> areas = mesh->view().mAreas;
             const bool hasWater = std::ranges::find(areas, Nav::AreaType_water) != areas.end();
             const bool hasGround = std::ranges::find(areas, Nav::AreaType_ground) != areas.end();
             polygons[indexOf(kindOfMesh(hasGround, hasWater))].push_back(static_cast<double>(areas.size()));

@@ -7,12 +7,14 @@ openmw_rtx_library(
     PRIVATE_DEPENDS
         openmw-nav-types
     SOURCES
-        navmeshtilescache.cpp
+        tilecache.cpp
         tilekey.cpp
+        tilepack.cpp
         tilestore.cpp
     HEADERS
-        navmeshtilescache.hpp
-        navmeshtilescachestats.hpp
+        tilecache.hpp
+        tilecachestats.hpp
         tilekey.hpp
+        tilepack.hpp
         tilestore.hpp
 )

@@ -317,8 +317,8 @@ TEST(RtxRunRecordTest, whatAPlaceSpentIsCountedFromThePlaceBefore) {
             "up 30 times and lost it 7\n"
             "  the machine meanwhile stalled 1.500 s on memory, 0.500 of it every task, and 0.300 s on "
             "storage, 0.050 of it every task, and swapped 8.0 MiB in and 20.0 MiB out\n"
-            "  caches  no cache loaded anything; the navigator's tiles 0 found of 15 asks, 0 read from their "
-            "store and 0 handed to it, holds 0.0 MiB in 0; together 0.0 MiB of a budget of "
+            "  caches  no cache loaded anything; the navigator's tiles 0 found of 15 asks and 0 built, "
+            "0 packs of them loaded (0 again), holds 0.0 MiB in 0; together 0.0 MiB of a budget of "
             "0.0 MiB, 5 looks for room finding all in use\n"
         ),
         std::string::npos
@@ -333,8 +333,8 @@ TEST(RtxRunRecordTest, whatAPlaceSpentIsCountedFromThePlaceBefore) {
             "gave the processor up 80 times and lost it 12\n"
             "  the machine meanwhile stalled 2.400 s on memory, 0.750 of it every task, and 0.400 s on "
             "storage, 0.050 of it every task, and swapped 12.0 MiB in and 30.0 MiB out\n"
-            "  caches  no cache loaded anything; the navigator's tiles 0 found of 25 asks, 0 read from their "
-            "store and 0 handed to it, holds 0.0 MiB in 0; together 0.0 MiB of a budget of "
+            "  caches  no cache loaded anything; the navigator's tiles 0 found of 25 asks and 0 built, "
+            "0 packs of them loaded (0 again), holds 0.0 MiB in 0; together 0.0 MiB of a budget of "
             "0.0 MiB, 7 looks for room finding all in use\n"
         ),
         std::string::npos

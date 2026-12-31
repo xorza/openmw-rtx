@@ -13,5 +13,7 @@ void registerTileBuild(std::shared_ptr<const Workload> workload);
 
 void registerScene();
 
+void registerStore();
+
 void registerQueries();
 } // namespace Nav::Benches

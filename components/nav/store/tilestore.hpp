@@ -4,6 +4,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <filesystem>
+#include <optional>
 #include <span>
 #include <string_view>
 #include <vector>
@@ -12,15 +13,11 @@
 #include <components/contentstore/store.hpp>
 #include <components/nav/tile/tilemesh.hpp>
 
+#include "tilepack.hpp"
+
 namespace Nav {
 /// The folder the navigator's tiles stand in under the user's cache directory.
 inline constexpr std::string_view sTileStoreFolder = "navmesh";
-
-/// A tile and the key it is kept under (`makeTileKey`).
-struct StoredTile {
-    ContentStore::Key mKey;
-    TileMesh mMesh;
-};
 
 /// A place of the game that was built ahead of play, by its key (`makePlaceKey`) and its tiles' keys.
 struct StoredPlace {
@@ -49,10 +46,10 @@ public:
     /// @param directory where the store stands, made if it is not there.
     explicit TileStore(const std::filesystem::path& directory);
 
-    /// Whether the places of `content` were all built, whose index then tells `read` where a tile is.
+    /// Whether the places of `content` were all built, whose index then tells `findPlace` where a tile is.
     bool readIndex(const ContentStore::Key& content);
 
-    /// Says that `places` are all there is of `content`, and tells `read` where their tiles are.
+    /// Says that `places` are all there is of `content`, and tells `findPlace` where their tiles are.
     void writeIndex(const ContentStore::Key& content, std::span<const StoredPlace> places);
 
     /// Whether the place is stored, with nothing of it read.
@@ -61,9 +58,14 @@ public:
     /// Files `tiles`, each of a key of its own, as one place.
     void writePlace(const ContentStore::Key& place, std::span<const StoredTile> tiles);
 
-    /// The tile stored under `key`, or null. It is one of `found`, which is what was read for it: all of its place, or
-    /// itself alone. What does not read is discarded, and written once it is built again.
-    const TileMesh* read(const ContentStore::Key& key, std::vector<StoredTile>& found);
+    /// The place that has `tile`, the first of them, or nothing for one the index does not name.
+    std::optional<ContentStore::Key> findPlace(const ContentStore::Key& tile) const;
+
+    /// The tiles of a place. Empty where the file went, or does not read and is discarded.
+    TilePack readPlace(const ContentStore::Key& place);
+
+    /// A tile of play's own. One that does not read is discarded, and written once it is built again.
+    std::optional<TileMesh> readTile(const ContentStore::Key& tile);
 
     void write(const ContentStore::Key& key, const TileMesh& mesh);
 
@@ -89,8 +91,6 @@ private:
 
     /// By key, a tile once.
     std::vector<IndexedTile> mIndex;
-
-    bool readPlace(const ContentStore::Key& place, std::vector<StoredTile>& found);
 
     void write(const ContentStore::Key& key, std::uint32_t kind, Misc::ByteBuffer payload);
 };

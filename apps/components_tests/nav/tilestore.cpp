@@ -23,6 +23,7 @@
 #include <components/misc/compression.hpp>
 #include <components/nav/scene/scene.hpp>
 #include <components/nav/store/tilekey.hpp>
+#include <components/nav/store/tilepack.hpp>
 #include <components/nav/store/tilestore.hpp>
 #include <components/nav/tile/agentvoxels.hpp>
 #include <components/nav/tile/buildsettings.hpp>
@@ -219,13 +220,6 @@ TEST(DetourNavigatorTileStoreTest, anObjectAScriptAddsMovesTheKeyAndItsRemovalRe
     EXPECT_EQ(keyOfGround(input, scene), without);
 }
 
-/// The tile `store` holds under `key`, with nothing of what came with it.
-std::optional<TileMesh> readTile(TileStore& store, const ContentStore::Key& key) {
-    std::vector<StoredTile> found;
-    const TileMesh* const mesh = store.read(key, found);
-    return mesh != nullptr ? std::optional(*mesh) : std::nullopt;
-}
-
 ContentStore::Key makeKey(const std::uint64_t first) {
     return ContentStore::Key{ .mHash = { first, 0 } };
 }
@@ -280,14 +274,14 @@ TEST(DetourNavigatorTileStoreTest, aWrittenTileReadsBackAndAPayloadThatDoesNotRe
     const std::filesystem::path folder = TestingOpenMW::currentTestDirPath() / "navmesh";
     {
         TileStore store(folder);
-        EXPECT_EQ(readTile(store, key), std::nullopt);
+        EXPECT_EQ(store.readTile(key), std::nullopt);
         store.write(key, made);
         store.write(keyOfNone, TileMesh());
     }
 
     TileStore store(folder);
-    EXPECT_EQ(readTile(store, key), made);
-    EXPECT_EQ(readTile(store, keyOfNone), TileMesh());
+    EXPECT_EQ(store.readTile(key), made);
+    EXPECT_EQ(store.readTile(keyOfNone), TileMesh());
 
     const std::vector<std::vector<std::byte>> payloads = makeSpoiltPayloads();
     for (std::size_t i = 0; i < payloads.size(); ++i) {
@@ -295,18 +289,18 @@ TEST(DetourNavigatorTileStoreTest, aWrittenTileReadsBackAndAPayloadThatDoesNotRe
         writeRaw(spoilt, key, sTileKind, payloads[i]);
         {
             TileStore refusing(spoilt);
-            EXPECT_EQ(readTile(refusing, key), std::nullopt);
+            EXPECT_EQ(refusing.readTile(key), std::nullopt);
         }
         EXPECT_FALSE(holdsRaw(spoilt, key, sTileKind)) << "the file stands";
     }
 }
 
-/// **A place comes whole with any of its tiles, and only by the index**: a store that was not told the content reads
-/// play's own files alone. A tile two places hold is read off the first.
+/// **A place is read whole, and only the index says which tile is where**: a tile two places hold is in the first, and
+/// a store that was not told the content knows of none.
 TEST(DetourNavigatorTileStoreTest, aPlaceIsReadWholeByTheIndexOfItsContent) {
     const TileMesh made = buildOf(TileInput{});
     const StoredTile shared{ .mKey = makeKey(5), .mMesh = made };
-    const std::vector<StoredTile> room{ { .mKey = makeKey(3), .mMesh = TileMesh() }, shared };
+    const std::vector<StoredTile> room{ shared, { .mKey = makeKey(3), .mMesh = TileMesh() } };
     const std::vector<StoredTile> field{ shared, { .mKey = makeKey(9), .mMesh = made } };
     const std::vector<StoredPlace> places{
         { .mKey = makeKey(100), .mTiles = { makeKey(3), makeKey(5) } },
@@ -317,22 +311,18 @@ TEST(DetourNavigatorTileStoreTest, aPlaceIsReadWholeByTheIndexOfItsContent) {
     const std::filesystem::path folder = TestingOpenMW::currentTestDirPath() / "navmesh";
 
     const auto expectPlaces = [&](TileStore& store) {
-        std::vector<StoredTile> found;
-        const TileMesh* mesh = store.read(makeKey(5), found);
-        ASSERT_NE(mesh, nullptr);
-        EXPECT_EQ(*mesh, made);
-        ASSERT_EQ(found.size(), 2u);
-        EXPECT_EQ(found[0].mKey, makeKey(3));
-        EXPECT_EQ(found[0].mMesh, TileMesh());
-        EXPECT_EQ(found[1].mKey, makeKey(5));
+        EXPECT_EQ(store.findPlace(makeKey(3)), makeKey(100));
+        EXPECT_EQ(store.findPlace(makeKey(5)), makeKey(100));
+        EXPECT_EQ(store.findPlace(makeKey(9)), makeKey(101));
+        EXPECT_EQ(store.findPlace(makeKey(4)), std::nullopt);
 
-        mesh = store.read(makeKey(9), found);
-        ASSERT_NE(mesh, nullptr);
-        EXPECT_EQ(mesh, &found[1].mMesh);
-        EXPECT_EQ(found[0].mKey, makeKey(5));
-
-        EXPECT_EQ(store.read(makeKey(4), found), nullptr);
-        EXPECT_TRUE(found.empty());
+        const TilePack pack = store.readPlace(makeKey(100));
+        ASSERT_NE(pack.find(makeKey(3)), nullptr);
+        EXPECT_EQ(*pack.find(makeKey(3)), TileMesh());
+        ASSERT_NE(pack.find(makeKey(5)), nullptr);
+        EXPECT_EQ(*pack.find(makeKey(5)), made);
+        EXPECT_EQ(pack.find(makeKey(9)), nullptr) << "the other place's";
+        EXPECT_EQ(store.readTile(makeKey(5)), std::nullopt) << "no file of its own";
     };
     {
         TileStore store(folder);
@@ -341,59 +331,36 @@ TEST(DetourNavigatorTileStoreTest, aPlaceIsReadWholeByTheIndexOfItsContent) {
         store.writePlace(makeKey(101), field);
         store.flush();
         EXPECT_TRUE(store.holdsPlace(makeKey(100)));
-        EXPECT_EQ(readTile(store, makeKey(5)), std::nullopt) << "no index says where it is";
+        EXPECT_EQ(store.findPlace(makeKey(5)), std::nullopt) << "no index says where it is";
         store.writeIndex(content, places);
         expectPlaces(store);
     }
 
     TileStore store(folder);
     EXPECT_FALSE(store.readIndex(makeKey(1001))) << "another content";
-    EXPECT_EQ(readTile(store, makeKey(5)), std::nullopt);
+    EXPECT_EQ(store.findPlace(makeKey(5)), std::nullopt);
     ASSERT_TRUE(store.readIndex(content));
     expectPlaces(store);
 }
 
-/// **A place whose file is gone, spoilt or without the tile is a miss, and its tile is then play's own**, read from a
-/// file of its own once it is built.
-TEST(DetourNavigatorTileStoreTest, aPlaceThatDoesNotReadLeavesItsTilesToPlay) {
-    const TileMesh made = buildOf(TileInput{});
-    const ContentStore::Key content = makeKey(1000);
+/// **A place whose file does not read has no tiles, and its file goes**, one cut short of its last block among them.
+TEST(DetourNavigatorTileStoreTest, aPlaceThatDoesNotReadIsDiscarded) {
     const ContentStore::Key place = makeKey(100);
-    const std::vector<StoredPlace> places{ { .mKey = place, .mTiles = { makeKey(3) } } };
-
-    // A place that reads and does not hold what the index says it holds, and one cut short of its last block.
-    const std::uint64_t one = 1;
-    const std::array<std::uint64_t, 4> cut{ one, 3, 0, 64 };
+    const std::array<std::uint64_t, 4> cut{ 1, 3, 0, 64 };
     std::vector<std::vector<std::byte>> payloads = makeSpoiltPayloads();
     const std::span<const std::byte> cutBytes = std::as_bytes(std::span(cut));
     payloads.push_back(Misc::compress(std::vector<std::byte>(cutBytes.begin(), cutBytes.end())));
-    payloads.emplace_back();
     for (std::size_t i = 0; i < payloads.size(); ++i) {
         SCOPED_TRACE(i);
         const std::filesystem::path folder = TestingOpenMW::currentTestDirPath() / ("place" + std::to_string(i));
-        const bool isGone = payloads[i].empty();
-        if (!isGone) {
-            writeRaw(folder, place, sPlaceKind, payloads[i]);
-        }
+        writeRaw(folder, place, sPlaceKind, payloads[i]);
+        ASSERT_TRUE(holdsRaw(folder, place, sPlaceKind));
         {
             TileStore store(folder);
-            store.writeIndex(content, places);
-            EXPECT_EQ(readTile(store, makeKey(3)), std::nullopt);
-            store.write(makeKey(3), made);
-            store.flush();
-            EXPECT_EQ(readTile(store, makeKey(3)), made);
+            EXPECT_EQ(store.readPlace(place).find(makeKey(3)), nullptr);
         }
         EXPECT_FALSE(holdsRaw(folder, place, sPlaceKind));
     }
-
-    const std::filesystem::path folder = TestingOpenMW::currentTestDirPath() / "other";
-    TileStore store(folder);
-    store.writePlace(place, std::vector<StoredTile>{ { .mKey = makeKey(4), .mMesh = made } });
-    store.writeIndex(content, places);
-    store.flush();
-    std::vector<StoredTile> found;
-    EXPECT_EQ(store.read(makeKey(3), found), nullptr);
-    EXPECT_TRUE(found.empty()) << "nothing of a place that was no answer";
 }
 
 /// **An index that does not read says the content is not prepared**, so it is prepared again: one cut short, one whose

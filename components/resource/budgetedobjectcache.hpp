@@ -43,10 +43,10 @@ struct Loaded {
 template <typename KeyType, typename ValueType>
 class BudgetedObjectCache final : private BudgetedCache {
 public:
-    /// A cache kept by `budget`, which outlives it.
-    explicit BudgetedObjectCache(CacheBudget& budget)
+    /// A cache kept by `budget`, which outlives it, its entries going in `turn`.
+    explicit BudgetedObjectCache(CacheBudget& budget, const EvictionTurn turn = EvictionTurn::ByUse)
         : mBudget(budget) {
-        budget.join(*this, EvictionTurn::ByUse);
+        budget.join(*this, turn);
     }
 
     ~BudgetedObjectCache() {
