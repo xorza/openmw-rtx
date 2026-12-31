@@ -51,3 +51,31 @@ as before, as it has neither land nor sea.
 
 `nav --against` found no pathgrid edge changed: 195,043 of them in 1,386 places, over three sizes of walker, the ways
 found, missed and led round being the same lines in both files.
+
+## Recast's own work
+
+The changes to Recast in `extern/recastnavigation`, each against the build before it. Every one left the store of the
+whole world the same to the byte.
+
+| laptop, the world | wall |
+|---|---|
+| a tile's voxels copied for each size in one walk, a triangle cut to its columns with less copying | 90.2 → 85.6 s |
+| a span's neighbours kept, and not looked up each time | 85.6 → 71.6 s |
+| a polygon's heights measured against new triangles alone | 71.6 → 67.1 s |
+
+The first two rows hold OursCodeur's changes to OpenMW's fork, pull requests 5 and 6. Two parts of the first were left
+out after a measurement: spans put in by the batch cost the voxels a quarter more, and with the ledges' index they ate
+all of what the cutting gained. They were made for columns taller than this content's.
+
+## From the baseline
+
+| | places | threads | wall | |
+|---|---|---|---|---|
+| laptop | all | 15 | 122.5 → 67.1 s | -45% |
+| laptop | one in 8 | 1 | 117.0 → 64.5 s | -45% |
+| handheld | one in 8 | 7 | 58.1 → 32.4 s | -44% |
+
+| laptop, all threads | mean | p99 | longest |
+|---|---|---|---|
+| a room | 217 → 171 ms | 2,294 → 1,825 ms | 4,060 → 3,050 ms |
+| an outdoor cell | 858 → 431 ms | 1,266 → 896 ms | 1,840 → 1,111 ms |
