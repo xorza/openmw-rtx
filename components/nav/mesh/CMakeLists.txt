@@ -7,21 +7,13 @@ openmw_add_library(
         openmw-nav-types
         openmw-nav-tile
     SOURCES
-        findnearestposition.cpp
-        findpath.cpp
-        findrandompointaroundcircle.cpp
         islands.cpp
         meshqueries.cpp
         navmesh.cpp
-        raycast.cpp
     HEADERS
         detoursettings.hpp
-        findnearestposition.hpp
-        findpath.hpp
-        findrandompointaroundcircle.hpp
         islands.hpp
         meshqueries.hpp
         navmesh.hpp
         pathrequest.hpp
-        raycast.hpp
 )

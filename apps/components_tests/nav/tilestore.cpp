@@ -22,6 +22,7 @@
 #include <components/misc/bytebuffer.hpp>
 #include <components/misc/compression.hpp>
 #include <components/nav/scene/scene.hpp>
+#include <components/nav/store/placeindex.hpp>
 #include <components/nav/store/tilekey.hpp>
 #include <components/nav/store/tilepack.hpp>
 #include <components/nav/store/tilestore.hpp>
@@ -315,7 +316,7 @@ TEST(DetourNavigatorTileStoreTest, aWrittenTileReadsBackAndAPayloadThatDoesNotRe
 }
 
 /// **A place is read whole, and only the index says which tile is where**: a tile two places hold is in the first, and
-/// a store that was not told the content knows of none.
+/// another content has none.
 TEST(DetourNavigatorTileStoreTest, aPlaceIsReadWholeByTheIndexOfItsContent) {
     const TileMesh made = buildOf(TileInput{});
     const StoredTile shared{ .mKey = makeKey(5), .mMesh = made };
@@ -329,11 +330,11 @@ TEST(DetourNavigatorTileStoreTest, aPlaceIsReadWholeByTheIndexOfItsContent) {
     const ContentStore::Key content = makeKey(1000);
     const std::filesystem::path folder = TestingOpenMW::currentTestDirPath() / "navmesh";
 
-    const auto expectPlaces = [&](TileStore& store) {
-        EXPECT_EQ(store.findPlace(makeKey(3)), makeKey(100));
-        EXPECT_EQ(store.findPlace(makeKey(5)), makeKey(100));
-        EXPECT_EQ(store.findPlace(makeKey(9)), makeKey(101));
-        EXPECT_EQ(store.findPlace(makeKey(4)), std::nullopt);
+    const auto expectPlaces = [&](TileStore& store, const PlaceIndex& index) {
+        EXPECT_EQ(index.findPlace(makeKey(3)), makeKey(100));
+        EXPECT_EQ(index.findPlace(makeKey(5)), makeKey(100));
+        EXPECT_EQ(index.findPlace(makeKey(9)), makeKey(101));
+        EXPECT_EQ(index.findPlace(makeKey(4)), std::nullopt);
 
         const TilePack pack = store.readPlace(makeKey(100));
         ASSERT_NE(pack.find(makeKey(3)), nullptr);
@@ -350,21 +351,22 @@ TEST(DetourNavigatorTileStoreTest, aPlaceIsReadWholeByTheIndexOfItsContent) {
         store.writePlace(makeKey(101), field);
         store.flush();
         EXPECT_TRUE(store.holdsPlace(makeKey(100)));
-        EXPECT_EQ(store.findPlace(makeKey(5)), std::nullopt) << "no index says where it is";
-        store.writeIndex(content, places);
-        expectPlaces(store);
+        const PlaceIndex index(places);
+        store.writeIndex(content, index);
+        expectPlaces(store, index);
     }
 
     // **What a place and an index are on the disk stays as it is under one version.**
-    EXPECT_EQ(TileStore::sVersion, 8u) << "a version raised without the digests below recorded again";
+    EXPECT_EQ(TileStore::sVersion, 9u) << "a version raised without the digests below recorded again";
     EXPECT_EQ(digestRaw(folder, makeKey(100), sPlaceKind, true), 0x5ba8eaa22abde3d5u);
     EXPECT_EQ(digestRaw(folder, content, sIndexKind, false), 0x61554faa7b1a404u);
 
     TileStore store(folder);
-    EXPECT_FALSE(store.readIndex(makeKey(1001))) << "another content";
-    EXPECT_EQ(store.findPlace(makeKey(5)), std::nullopt);
-    ASSERT_TRUE(store.readIndex(content));
-    expectPlaces(store);
+    EXPECT_FALSE(store.readIndex(makeKey(1001)).has_value()) << "another content";
+    const std::optional<PlaceIndex> index = store.readIndex(content);
+    ASSERT_TRUE(index.has_value());
+    expectPlaces(store, *index);
+    EXPECT_EQ(PlaceIndex().findPlace(makeKey(5)), std::nullopt);
 }
 
 /// **A place whose file does not read has no tiles, and its file goes**, one cut short of its last block among them.
@@ -426,7 +428,7 @@ TEST(DetourNavigatorTileStoreTest, anIndexThatDoesNotReadIsDiscarded) {
         writeRaw(folder, content, sIndexKind, payload);
         {
             TileStore store(folder);
-            EXPECT_EQ(store.readIndex(content), reads);
+            EXPECT_EQ(store.readIndex(content).has_value(), reads);
         }
         EXPECT_EQ(holdsRaw(folder, content, sIndexKind), reads);
     }
@@ -461,10 +463,10 @@ TEST(DetourNavigatorTileVersionTest, theTileVersionRecordsWhatMakesATileAndItsKe
     ContentStore::Digest bumpsDigest("guard", 0);
     bumpsDigest.add(bumps.getBytes());
 
-    constexpr std::uint32_t recordedVersion = 8;
+    constexpr std::uint32_t recordedVersion = 9;
     constexpr std::uint64_t recordedBumps = 0xd8a99304c8c68acb;
     constexpr std::uint64_t recordedTile = 0xa34fdb5e7df11254;
-    constexpr std::uint64_t recordedKey = 0xf426b467cc62dad0;
+    constexpr std::uint64_t recordedKey = 0x9555e7555c7fd3dc;
     EXPECT_EQ(TileStore::sVersion, recordedVersion) << "a version raised without its digests recorded again";
     EXPECT_EQ(digest.getKey().mHash[0], recordedTile)
         << "the tile moved under version " << TileStore::sVersion << ", 0x" << std::hex << digest.getKey().mHash[0];

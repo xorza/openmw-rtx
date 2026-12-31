@@ -46,6 +46,9 @@ struct EdgeCorner {
     /// What lies past the side: its region, or nought, and whether its area is another.
     std::uint16_t mRegion = 0;
     bool mIsAnotherArea = false;
+
+    /// Whether more edges between regions meet there than this one.
+    bool mIsJunction = false;
 };
 
 bool isBorder(const std::uint16_t region) {
@@ -57,10 +60,15 @@ std::uint16_t getBeside(const OpenField& field, const std::size_t place, const s
     return beside == OpenField::sNone ? std::uint16_t{ 0 } : field.mRegions[beside];
 }
 
-/// The highest floor at the corner after the side `direction`, and whether the border's regions alone meet there.
+/// The highest floor at the corner after the side `direction`, and what of its regions meets there.
 struct CornerFloor {
     std::int32_t mHeight;
+
+    /// Whether the border's regions alone meet there.
     bool mOnBorder;
+
+    /// Whether more edges between regions meet there than the one that goes through.
+    bool mIsJunction;
 };
 
 CornerFloor getCornerFloor(const OpenField& field, const std::size_t place, const std::size_t direction) {
@@ -85,8 +93,15 @@ CornerFloor getCornerFloor(const OpenField& field, const std::size_t place, cons
             height = std::max<std::int32_t>(height, field.mFloors[corner]);
         }
     }
+    const auto getRegion
+        = [&](const std::uint32_t at) { return at == OpenField::sNone ? std::uint16_t{ 0 } : field.mRegions[at]; };
+    std::int32_t edges = 0;
+    for (std::size_t i = 0; i < around.size(); ++i) {
+        edges += getRegion(around[i]) != getRegion(around[(i + 1) % around.size()]) ? 1 : 0;
+    }
+    CornerFloor corner{ .mHeight = height, .mOnBorder = false, .mIsJunction = edges > 2 };
     if (std::ranges::find(around, OpenField::sNone) != around.end()) {
-        return { .mHeight = height, .mOnBorder = false };
+        return corner;
     }
 
     // Two of the same region of the border in a row, and two of one area inside the tile.
@@ -97,13 +112,13 @@ CornerFloor getCornerFloor(const OpenField& field, const std::size_t place, cons
         const std::uint32_t d = around[(i + 3) % 4];
         if (isBorder(field.mRegions[a]) && field.mRegions[a] == field.mRegions[b] && field.mAreas[a] == field.mAreas[b]
             && !isBorder(field.mRegions[c]) && !isBorder(field.mRegions[d]) && field.mAreas[c] == field.mAreas[d]) {
-            const bool isOpen = std::ranges::all_of(around, [&](const std::uint32_t at) {
+            corner.mOnBorder = std::ranges::all_of(around, [&](const std::uint32_t at) {
                 return field.mRegions[at] != 0 || field.mAreas[at] != 0;
             });
-            return { .mHeight = height, .mOnBorder = isOpen };
+            return corner;
         }
     }
-    return { .mHeight = height, .mOnBorder = false };
+    return corner;
 }
 
 /// Walks the edge of a region from the first of the sides `edges` has at `place`, and takes each it passes out of them.
@@ -132,7 +147,8 @@ void walkEdge(
                       .mRow = row + (facing == 0 || facing == 1 ? 1 : 0),
                       .mOnBorder = floor.mOnBorder },
                     .mRegion = getBeside(field, at, facing),
-                    .mIsAnotherArea = beside != OpenField::sNone && field.mAreas[beside] != field.mAreas[place] }
+                    .mIsAnotherArea = beside != OpenField::sNone && field.mAreas[beside] != field.mAreas[place],
+                    .mIsJunction = floor.mIsJunction }
             );
             edges[at] = static_cast<std::uint8_t>(edges[at] & ~(1u << facing));
             facing = turn(facing, 1);
@@ -173,12 +189,14 @@ bool isBefore(const ContourCorner& a, const ContourCorner& b) {
 }
 
 /// Those a contour begins with: where what lies past the edge changes, or its two furthest corners where it nowhere
-/// does.
+/// does. **Every region an edge is of keeps the same ones**, or they draw it in two ways and are not joined: so also
+/// one where a third region but touches it, which only the other's edge goes round.
 void findFixedCorners(const std::vector<EdgeCorner>& edge, std::vector<std::size_t>& kept) {
     if (std::ranges::any_of(edge, [](const EdgeCorner& corner) { return corner.mRegion != 0; })) {
         for (std::size_t i = 0; i < edge.size(); ++i) {
             const EdgeCorner& next = edge[(i + 1) % edge.size()];
-            if (edge[i].mRegion != next.mRegion || edge[i].mIsAnotherArea != next.mIsAnotherArea) {
+            if (edge[i].mRegion != next.mRegion || edge[i].mIsAnotherArea != next.mIsAnotherArea
+                || (edge[i].mRegion != 0 && edge[i].mIsJunction)) {
                 kept.push_back(i);
             }
         }
@@ -493,16 +511,16 @@ std::vector<std::uint8_t> markEdges(const OpenField& field) {
 Contours traceContours(const OpenField& field, const ContourSettings& settings) {
     assert(field.mRegions.size() == field.getCount());
     Contours contours;
-    contours.mAcross = field.mShape.mAcross - 2 * field.mBorder;
-    contours.mRows = field.mShape.mRows - 2 * field.mBorder;
-    contours.mBorder = field.mBorder;
+    contours.mAcross = field.mShape.mAcross - 2 * field.mShape.mBorder;
+    contours.mRows = field.mShape.mRows - 2 * field.mShape.mBorder;
+    contours.mBorder = field.mShape.mBorder;
 
     std::vector<std::uint8_t> edges = markEdges(field);
     std::vector<EdgeCorner> edge;
     std::vector<std::size_t> kept;
     for (std::int32_t row = 0; row < field.mShape.mRows; ++row) {
         for (std::int32_t column = 0; column < field.mShape.mAcross; ++column) {
-            const std::size_t at = field.getColumn(column, row);
+            const std::size_t at = field.mShape.getColumn(column, row);
             for (std::uint32_t place = field.mColumns[at]; place < field.mColumns[at + 1]; ++place) {
                 // One by itself makes no contour.
                 if (edges[place] == 0 || edges[place] == 0xf) {
@@ -513,7 +531,7 @@ Contours traceContours(const OpenField& field, const ContourSettings& settings) 
                 walkEdge(field, { .mColumn = column, .mRow = row }, place, edges, edge);
                 simplify(edge, settings, kept);
                 addContour(
-                    edge, kept, field.mBorder,
+                    edge, kept, field.mShape.mBorder,
                     { .mRegion = field.mRegions[place], .mArea = field.mAreas[place], .mFirst = 0, .mCount = 0 },
                     contours
                 );

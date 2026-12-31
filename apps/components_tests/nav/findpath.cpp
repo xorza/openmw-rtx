@@ -1,7 +1,10 @@
 #include <algorithm>
 #include <cstddef>
 #include <cstdint>
+#include <limits>
+#include <optional>
 #include <span>
+#include <stdexcept>
 #include <vector>
 
 #include <gtest/gtest.h>
@@ -9,7 +12,6 @@
 #include <osg/Vec3f>
 #include <osg/io_utils> // IWYU pragma: keep: the vectors' operator<<, which a test's message calls
 
-#include <components/nav/mesh/findpath.hpp>
 #include <components/nav/mesh/pathrequest.hpp>
 #include <components/nav/types/areatype.hpp>
 #include <components/nav/types/flags.hpp>
@@ -41,14 +43,12 @@ struct NavFindPathTest : testing::Test, Tests::SmallMesh {
         put({ 0, 0 }, scene, std::span(&link, 1));
     }
 
-    FoundPath find(const PathRequest& request) {
-        return findPath(*mMesh.query(), mSettings, at(4, 4, 10), request, mPath);
-    }
+    FoundPath find(const PathRequest& request) { return mMesh.query()->findPath(at(4, 4, 10), request, mPath); }
 
     /// How many polygons the last search of each kind looked at.
-    std::size_t countWhole() const { return mMesh.query()->mWhole.countNodes(); }
+    std::size_t countWhole() const { return mMesh.query()->countNodes(Reach::Goal); }
 
-    std::size_t countNearest() const { return mMesh.query()->mNearest.countNodes(); }
+    std::size_t countNearest() const { return mMesh.query()->countNodes(Reach::Nearest); }
 };
 
 TEST_F(NavFindPathTest, aGoalOutOfReachIsKnownWithoutASearch) {
@@ -86,6 +86,28 @@ TEST_F(NavFindPathTest, theNearestPlaceToAGoalOutOfReachIsFound) {
     EXPECT_NEAR(mPath.back().y(), 64 * Tests::sVoxel, 4 * Tests::sVoxel) << mPath.back();
 }
 
+/// **An area costs nothing at the least, and never what is no number**: the search for a goal out of reach went round
+/// for ever over a cost below nought.
+TEST_F(NavFindPathTest, anAreaCostsWhatASearchCanEndWith) {
+    constexpr float most = std::numeric_limits<float>::max();
+    constexpr float infinity = std::numeric_limits<float>::infinity();
+    for (const float refused : { -std::numeric_limits<float>::denorm_min(), -1.0f, infinity, -infinity,
+             std::numeric_limits<float>::quiet_NaN() }) {
+        EXPECT_THROW(AreaCost{ refused }, std::invalid_argument) << refused;
+    }
+    for (const float cost : { 0.0f, 1.0f, most }) {
+        SCOPED_TRACE(cost);
+        EXPECT_EQ(AreaCost(cost), cost);
+        PathRequest request{
+            .mStart = at(12, 12), .mEnd = at(40, 116), .mReach = Reach::Nearest, .mInclude = Flag_walk
+        };
+        request.mCosts.mGround = cost;
+        EXPECT_EQ(find(request).mStatus, Status::Success);
+        request.mEnd = at(116, 116);
+        EXPECT_EQ(find(request).mStatus, Status::PartialPath);
+    }
+}
+
 /// The way is the one without it.
 TEST_F(NavFindPathTest, aCheckpointOutOfReachIsPassedOver) {
     const osg::Vec3f other = at(116, 64);
@@ -112,6 +134,27 @@ TEST_F(NavFindPathTest, aCheckpointOutOfReachIsPassedOver) {
         std::ranges::count_if(mPath, [&](const osg::Vec3f& point) { return (point - same).length() < Tests::sVoxel; }),
         1
     ) << "the end of one leg is the start of the next";
+}
+
+/// **An open line is open however many polygons it goes over**: past 16 of them it read as blocked. Five tiles, each
+/// with a row of pillars either side of the line, whose corners cut the ground between them.
+TEST(NavRaycastTest, anOpenLineOverManyPolygonsIsOpen) {
+    Tests::SmallMesh mesh;
+    Tests::VoxelScene scene;
+    scene.addFloor({ -16, 144 }, { -16, 144 }, 0);
+    for (std::int32_t x = 0; x < 128; x += 32) {
+        for (const std::int32_t y : { 32, 88 }) {
+            scene.addWall({ x + 12, x + 20 }, { y + (x % 64) / 8, y + 8 + (x % 64) / 8 }, { 0, 60 });
+        }
+    }
+    for (std::int32_t x = -2; x <= 2; ++x) {
+        mesh.put({ x, 0 }, scene);
+    }
+    const osg::Vec3f start = at(-250, 64);
+    const osg::Vec3f end = at(378, 64);
+    const std::optional<osg::Vec3f> hit = mesh.mMesh.query()->raycast(at(4, 4, 10), start, end, Flag_walk);
+    ASSERT_TRUE(hit.has_value());
+    EXPECT_LT((*hit - end).length(), Tests::sVoxel) << *hit;
 }
 
 /// A tile put between two questions has the islands numbered again, in memory they have.

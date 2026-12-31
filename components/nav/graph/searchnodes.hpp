@@ -77,6 +77,8 @@ public:
 
     std::size_t getCount() const { return mNodes.size(); }
 
+    std::size_t getCountMost() const { return mNodesMost; }
+
 private:
     const std::size_t mNodesMost;
 

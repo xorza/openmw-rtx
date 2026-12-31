@@ -13,7 +13,7 @@ class StateSet;
 
 namespace Nav {
 struct BuildSettings;
-struct MeshQueries;
+class MeshQueries;
 
 /// Draws the tile at `tile` as it is joined to those round it, coloured by its areas, or by `heat`, from nought to one,
 /// where there is one. Null where the mesh has no such tile.

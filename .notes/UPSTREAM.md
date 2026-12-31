@@ -119,7 +119,7 @@ old place. Its files that hold behaviour stay off the kept-deleted list for that
 - **Recast and Detour are the navigator's own code** (`components/nav/polygons`, `components/nav/graph`).
 - **Tiles are kept in the content store** (`Nav::TileStore`) and not in an SQLite database, which leaves the build. In
   memory they stand under the caches' byte budget. `[Navigator]` loses the settings of the database, of the cache's size
-  and of the dumps to files.
+  and of the dumps to files, and `region merge area`, as the regions are cut by layers, which join without a limit.
 - **The game prepares the whole world's tiles itself** (`World::prepareNavigation`), so `openmw-navmeshtool` and the
   launcher's Navigation Mesh Cache tab go. The host says where stores are kept (`EngineHost::getStoresFolder`).
 - **The scene, the schedule and the mesh are the fork's**, and `Navigator` is one class that may be off, with no stub. A
@@ -153,8 +153,11 @@ Mended with it, all candidates for upstream:
 - a path query no longer waits for a tile's build;
 - an object's avoid area moves with it and is forgotten with it;
 - a tile the mesh refuses is told as failed, and logged;
+- a navigation ray goes over any number of polygons, where it ended after 16 as if something stood in its way;
 - a path's end tolerance is in the game's units, where 1 meant 34 of them;
 - a door an actor walks through stays out of the navigator, where it was added and never updated or removed;
+- an actor is told to the navigator by its reference (`Nav::Navigator::setWalker`), where it was added at one size and
+  removed at another, so a mesh stayed for ever or went while in use;
 - a stuck actor keeps the way it chose to dodge (`ObstacleCheck::update`), where it always went left and forward.
 
 ## Runs that repeat
@@ -239,6 +242,7 @@ Those upstream has an issue for:
 
 The world:
 
+- A pathgrid's edge to a point that is not there is left out at load, as the game read past its points.
 - **A script's reference lookup walked every reference of every loaded cell**, frames of up to 1.9 s on the handheld
   (`docs/research/2026-11-17-longest-frames.md`). A `CellStore` keeps its ids' hashes sorted and asks them first.
 - A reference whose number names a master its plugin does not list is left out at load (`adjustRefNum`), as it was taken

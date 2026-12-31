@@ -24,7 +24,7 @@
 #include <vector>
 
 #include "directions.hpp"
-#include "heightfield.hpp"
+#include "solidfield.hpp"
 
 namespace Nav {
 /// The open ground over a field's walked spans, one after another as its columns have them.
@@ -32,7 +32,7 @@ struct OpenField {
     /// The place of a neighbour that is not there.
     static constexpr std::uint32_t sNone = 0xffffffff;
 
-    /// The solid field's, with a walker's height on top.
+    /// The solid field's, with a walker's height on top and a border of its own.
     FieldShape mShape;
 
     /// The first ground of each column, and one past the last of them all.
@@ -51,25 +51,26 @@ struct OpenField {
     /// The greatest of the regions but for the border's.
     std::uint16_t mLastRegion = 0;
 
-    /// How many columns of border the regions were cut with.
-    std::int32_t mBorder = 0;
-
     static constexpr std::uint16_t sBorderRegion = 0x8000;
 
     std::size_t getCount() const { return mAreas.size(); }
-
-    std::size_t getColumn(const std::int32_t column, const std::int32_t row) const {
-        return static_cast<std::size_t>(row) * static_cast<std::size_t>(mShape.mAcross)
-            + static_cast<std::size_t>(column);
-    }
 };
 
-/// The ground of `solid` with what joins it: two floors a step of `climb` apart at most, with `height` over both.
-OpenField openSpans(const Heightfield& solid, std::int32_t height, std::int32_t climb);
+/// A walker as its ground is opened, in voxels.
+struct WalkerShape {
+    std::int32_t mHeight = 0;
+
+    /// How far up or down it steps.
+    std::int32_t mClimb = 0;
+
+    /// How many columns of border its tile needs, no more than the solid field has.
+    std::int32_t mBorder = 0;
+};
+
+/// The ground of `solid` that `walker` can stand on, with what joins it: two floors a step apart, with its height over
+/// both. None of the outermost columns left within its border.
+OpenField openGround(const SolidField& solid, const WalkerShape& walker);
 
 /// Shuts the ground within `radius` columns of a brink or a wall.
 void erode(OpenField& field, std::int32_t radius);
-
-/// Brings each of `distances` down to its least by way of a neighbour, 2 on for a side and 3 for a corner.
-void spreadDistances(const OpenField& field, std::vector<std::uint16_t>& distances);
 } // namespace Nav

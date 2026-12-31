@@ -41,6 +41,7 @@
 #include <components/nav/navigator/queries.hpp>
 #include <components/nav/types/agentbounds.hpp>
 #include <components/nav/types/flags.hpp>
+#include <components/nav/types/objectid.hpp>
 #include <components/nav/types/status.hpp>
 #include <components/settings/values.hpp>
 
@@ -50,8 +51,13 @@
 
 namespace RtxTool {
 struct NavRun::Size {
-    std::string_view mName;
+    WalkerSize mSize{};
     Nav::AgentBounds mBounds;
+
+    std::string_view getName() const { return nameOf(mSize); }
+
+    /// What the navigator knows it by, which is no address, as the game's actors are.
+    Nav::ObjectId getWalker() const { return Nav::ObjectId(static_cast<std::size_t>(mSize)); }
 };
 
 namespace {
@@ -313,19 +319,18 @@ bool NavRun::askNext() {
     std::vector<Size> sizes;
     if (place.isExterior()) {
         sizes.push_back(
-            Size{ .mName = nameOf(WalkerSize::Person),
-                .mBounds = world.getPathfindingAgentBounds(world.getPlayerConstPtr()) }
+            Size{ .mSize = WalkerSize::Person, .mBounds = world.getPathfindingAgentBounds(world.getPlayerConstPtr()) }
         );
     } else {
         for (const WalkerSize size : { WalkerSize::Smallest, WalkerSize::Person, WalkerSize::Largest }) {
             if (const std::optional<WalkerChoice::Chosen> chosen = mChoice.choose(size); chosen.has_value()) {
-                sizes.push_back(Size{ .mName = nameOf(size), .mBounds = chosen->mBounds });
+                sizes.push_back(Size{ .mSize = size, .mBounds = chosen->mBounds });
             }
         }
     }
 
     Nav::Navigator& navigator = *world.getNavigator();
-    std::erase_if(sizes, [&](const Size& size) { return !navigator.addAgent(size.mBounds); });
+    std::erase_if(sizes, [&](const Size& size) { return !navigator.setWalker(size.getWalker(), size.mBounds); });
     awaitMesh();
     for (const MWWorld::CellStore* const cell : MWBase::Environment::get().getWorldScene()->getActiveCells()) {
         if (mAsk.mOnly.empty() || addressOf(*cell) == mAsk.mOnly) {
@@ -348,7 +353,7 @@ bool NavRun::askNext() {
         }
     }
     for (const Size& size : sizes) {
-        navigator.removeAgent(size.mBounds);
+        navigator.removeWalker(size.getWalker());
     }
 
     if (mAt % 100 == 0) {
@@ -359,14 +364,14 @@ bool NavRun::askNext() {
 
 EdgesAsked NavRun::askCell(const MWWorld::CellStore& cell, const ESM::Pathgrid& pathgrid, const Size& size) {
     EdgesAsked asked{ .mCell = addressOf(cell).getSpelling(),
-        .mWalker = std::string(size.mName),
+        .mWalker = std::string(size.getName()),
         .mHalfExtents = size.mBounds.mHalfExtents };
     const std::vector<osg::Vec3f> nodes = nodesOf(cell, pathgrid);
     std::vector<osg::Vec3f> way;
     const auto ask = [&](const NavQuestion question, const osg::Vec3f& from, const osg::Vec3f& to) {
         const std::chrono::steady_clock::time_point begun = std::chrono::steady_clock::now();
         const bool found = hasWay(size.mBounds, from, to, way);
-        mQuestions.add(size.mName, question, std::chrono::steady_clock::now() - begun);
+        mQuestions.add(size.getName(), question, std::chrono::steady_clock::now() - begun);
         return found;
     };
     const std::set<GridEdge> edges = edgesOf(pathgrid);
@@ -403,7 +408,7 @@ void NavRun::askCrossed(
     const std::vector<osg::Vec3f> nodes = nodesOf(cell, pathgrid);
     std::vector<osg::Vec3f> way;
     for (EdgeWorse& crossed : findCrossed(asked)) {
-        if (crossed.mWalker != small.mName) {
+        if (crossed.mWalker != small.getName()) {
             continue;
         }
         const osg::Vec3f& from = nodes[crossed.mEdge.mFrom];

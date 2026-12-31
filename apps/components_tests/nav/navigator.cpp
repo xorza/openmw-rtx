@@ -62,6 +62,7 @@ struct DetourNavigatorNavigatorTest : Test {
     std::unique_ptr<Navigator> mNavigator = std::make_unique<Navigator>(mSettings, &mStore, mBudget);
     const osg::Vec3f mPlayerPosition{ 256, 256, 0 };
     const ESM::RefId mWorldspace = ESM::RefId::stringRefId("sys::default");
+    const ObjectId mWalker{ std::size_t{ 1 } };
     const AgentBounds mAgentBounds{ .mShapeType = CollisionShapeType::Aabb, .mHalfExtents = { 29, 29, 66 } };
     osg::Vec3f mStart{ 52, 460, 1 };
     osg::Vec3f mEnd{ 460, 52, 1 };
@@ -170,22 +171,43 @@ TEST_F(DetourNavigatorNavigatorTest, find_path_for_empty_should_return_empty) {
 }
 
 TEST_F(DetourNavigatorNavigatorTest, find_path_for_existing_agent_with_no_navmesh_should_throw_exception) {
-    ASSERT_TRUE(mNavigator->addAgent(mAgentBounds));
+    ASSERT_TRUE(mNavigator->setWalker(mWalker, mAgentBounds));
     EXPECT_EQ(find(mStart, mEnd, Flag_walk).mStatus, Status::StartPolygonNotFound);
 }
 
-TEST_F(DetourNavigatorNavigatorTest, add_agent_should_count_each_agent) {
-    ASSERT_TRUE(mNavigator->addAgent(mAgentBounds));
-    ASSERT_TRUE(mNavigator->addAgent(mAgentBounds));
-    mNavigator->removeAgent(mAgentBounds);
-    EXPECT_EQ(find(mStart, mEnd, Flag_walk).mStatus, Status::StartPolygonNotFound);
+/// **An actor is one walker, at the size it last had, however often it is told**, and a size stays while any other has
+/// it.
+TEST_F(DetourNavigatorNavigatorTest, an_actor_walks_at_the_size_it_last_had) {
+    const ObjectId other{ std::size_t{ 2 } };
+    AgentBounds taller = mAgentBounds;
+    taller.mHalfExtents.z() *= 2;
+    const auto getSizes = [&] {
+        update(*mNavigator, mPlayerPosition);
+        std::vector<AgentBounds> sizes;
+        mNavigator->collectSizes(sizes);
+        return sizes;
+    };
+    ASSERT_TRUE(mNavigator->setWalker(mWalker, mAgentBounds));
+    ASSERT_TRUE(mNavigator->setWalker(mWalker, mAgentBounds));
+    ASSERT_TRUE(mNavigator->setWalker(other, mAgentBounds));
+    EXPECT_EQ(getSizes(), std::vector{ mAgentBounds });
+
+    ASSERT_TRUE(mNavigator->setWalker(mWalker, taller));
+    EXPECT_EQ(getSizes(), (std::vector{ mAgentBounds, taller })) << "the other still walks at the first";
+    mNavigator->removeWalker(other);
+    EXPECT_EQ(getSizes(), std::vector{ taller });
+
+    EXPECT_FALSE(mNavigator->setWalker(mWalker, AgentBounds{})) << "no mesh is built for nothing";
+    EXPECT_EQ(getSizes(), std::vector<AgentBounds>());
+    mNavigator->removeWalker(mWalker);
+    EXPECT_EQ(getSizes(), std::vector<AgentBounds>());
 }
 
 TEST_F(DetourNavigatorNavigatorTest, update_then_find_path_should_return_path) {
     const HeightfieldSurface surface = makeSquareHeightfieldSurface(defaultHeightfieldData);
     const std::int32_t cellSize = heightfieldTileSize * static_cast<std::int32_t>(surface.mSize - 1);
 
-    ASSERT_TRUE(mNavigator->addAgent(mAgentBounds));
+    ASSERT_TRUE(mNavigator->setWalker(mWalker, mAgentBounds));
     mNavigator->edit().addHeights(mCellPosition, cellSize, surface);
     update(*mNavigator, mPlayerPosition);
     awaitRequired(*mNavigator);
@@ -210,7 +232,7 @@ TEST_F(DetourNavigatorNavigatorTest, find_path_should_say_whether_it_goes_over_t
     const Link links[] = { { .mStart = thisEnd, .mEnd = thatEnd, .mArea = AreaType_pathgrid },
         { .mStart = thatEnd, .mEnd = thisEnd, .mArea = AreaType_pathgrid } };
 
-    ASSERT_TRUE(mNavigator->addAgent(mAgentBounds));
+    ASSERT_TRUE(mNavigator->setWalker(mWalker, mAgentBounds));
     mNavigator->edit().add(ObjectId(here.get()), { .mGround = here }, at(150), ObjectPlacement::Placed);
     mNavigator->edit().add(ObjectId(there.get()), { .mGround = there }, at(650), ObjectPlacement::Placed);
     mNavigator->edit().setLinks(ObjectId(&links), links);
@@ -249,7 +271,7 @@ TEST_F(DetourNavigatorNavigatorTest, find_path_to_the_start_position_should_cont
     const HeightfieldSurface surface = makeSquareHeightfieldSurface(defaultHeightfieldData);
     const std::int32_t cellSize = heightfieldTileSize * static_cast<std::int32_t>(surface.mSize - 1);
 
-    ASSERT_TRUE(mNavigator->addAgent(mAgentBounds));
+    ASSERT_TRUE(mNavigator->setWalker(mWalker, mAgentBounds));
     mNavigator->edit().addHeights(mCellPosition, cellSize, surface);
     update(*mNavigator, mPlayerPosition);
     awaitRequired(*mNavigator);
@@ -270,7 +292,7 @@ TEST_F(DetourNavigatorNavigatorTest, add_object_should_change_navmesh) {
     const auto compound = std::make_shared<btCompoundShape>();
     compound->addChildShape(btTransform(btMatrix3x3::getIdentity(), btVector3(0, 0, 0)), &box);
 
-    ASSERT_TRUE(mNavigator->addAgent(mAgentBounds));
+    ASSERT_TRUE(mNavigator->setWalker(mWalker, mAgentBounds));
     mNavigator->edit().addHeights(mCellPosition, cellSize, surface);
     update(*mNavigator, mPlayerPosition);
     mNavigator->awaitAll();
@@ -309,7 +331,7 @@ TEST_F(DetourNavigatorNavigatorTest, update_changed_object_should_change_navmesh
     const auto compound = std::make_shared<btCompoundShape>();
     compound->addChildShape(btTransform(btMatrix3x3::getIdentity(), btVector3(0, 0, 0)), &box);
 
-    ASSERT_TRUE(mNavigator->addAgent(mAgentBounds));
+    ASSERT_TRUE(mNavigator->setWalker(mWalker, mAgentBounds));
     mNavigator->edit().addHeights(mCellPosition, cellSize, surface);
     mNavigator->edit().add(ObjectId(compound.get()), { .mGround = compound }, mTransform, ObjectPlacement::Placed);
     update(*mNavigator, mPlayerPosition);
@@ -373,7 +395,7 @@ TEST_F(DetourNavigatorNavigatorTest, for_overlapping_heightfields_objects_should
 
     const btTransform transform{ btMatrix3x3::getIdentity(), btVector3(256, 256, -50) };
 
-    ASSERT_TRUE(mNavigator->addAgent(mAgentBounds));
+    ASSERT_TRUE(mNavigator->setWalker(mWalker, mAgentBounds));
     mNavigator->edit().add(
         ObjectId(heightfield1.get()), { .mGround = heightfield1 }, transform, ObjectPlacement::Placed
     );
@@ -410,7 +432,7 @@ ObjectShape makeAvoidedGround() {
 TEST_F(DetourNavigatorNavigatorTest, path_should_be_around_avoid_shape) {
     const ObjectShape shape = makeAvoidedGround();
 
-    ASSERT_TRUE(mNavigator->addAgent(mAgentBounds));
+    ASSERT_TRUE(mNavigator->setWalker(mWalker, mAgentBounds));
     mNavigator->edit().add(ObjectId(shape.mGround.get()), shape, mTransform, ObjectPlacement::Placed);
     update(*mNavigator, mPlayerPosition);
     mNavigator->awaitAll();
@@ -457,7 +479,7 @@ TEST_F(DetourNavigatorNavigatorTest, removed_object_should_forget_its_avoid_shap
     const ObjectId second(&secondOwner);
     const btTransform far(btMatrix3x3::getIdentity(), btVector3(4096, 4096, 0));
 
-    ASSERT_TRUE(mNavigator->addAgent(mAgentBounds));
+    ASSERT_TRUE(mNavigator->setWalker(mWalker, mAgentBounds));
     mNavigator->edit().add(first, here, mTransform, ObjectPlacement::Placed);
     mNavigator->edit().remove(first);
     mNavigator->edit().add(second, here, mTransform, ObjectPlacement::Placed);
@@ -477,7 +499,7 @@ TEST_F(DetourNavigatorNavigatorTest, object_never_added_should_be_nothing_to_upd
     const std::int32_t owner = 0;
     const std::int32_t unknownOwner = 0;
 
-    ASSERT_TRUE(mNavigator->addAgent(mAgentBounds));
+    ASSERT_TRUE(mNavigator->setWalker(mWalker, mAgentBounds));
     mNavigator->edit().add(ObjectId(&owner), ground, mTransform, ObjectPlacement::Placed);
     update(*mNavigator, mPlayerPosition);
     mNavigator->awaitAll();
@@ -504,7 +526,7 @@ TEST_F(DetourNavigatorNavigatorTest, path_should_be_over_water_ground_lower_than
     const HeightfieldSurface surface = makeSquareHeightfieldSurface(heightfieldData);
     const std::int32_t cellSize = heightfieldTileSize * static_cast<std::int32_t>(surface.mSize - 1);
 
-    ASSERT_TRUE(mNavigator->addAgent(mAgentBounds));
+    ASSERT_TRUE(mNavigator->setWalker(mWalker, mAgentBounds));
     mNavigator->edit().addWater(mCellPosition, cellSize, 300);
     mNavigator->edit().addHeights(mCellPosition, cellSize, surface);
     update(*mNavigator, mPlayerPosition);
@@ -536,7 +558,7 @@ TEST_F(DetourNavigatorNavigatorTest, path_should_be_over_water_when_ground_cross
     const HeightfieldSurface surface = makeSquareHeightfieldSurface(heightfieldData);
     const std::int32_t cellSize = heightfieldTileSize * static_cast<std::int32_t>(surface.mSize - 1);
 
-    ASSERT_TRUE(mNavigator->addAgent(mAgentBounds));
+    ASSERT_TRUE(mNavigator->setWalker(mWalker, mAgentBounds));
     mNavigator->edit().addWater(mCellPosition, cellSize, -25);
     mNavigator->edit().addHeights(mCellPosition, cellSize, surface);
     update(*mNavigator, mPlayerPosition);
@@ -549,7 +571,7 @@ TEST_F(DetourNavigatorNavigatorTest, path_should_be_over_water_when_ground_cross
 
     EXPECT_THAT(mPath,
         ElementsAre( //
-            Vec3fEq(256, 460, -134.0155), Vec3fEq(256, 56.66664886474609375, -34)))
+            Vec3fEq(256, 460, -128.6211), Vec3fEq(256, 56.66664886474609375, -30.5632)))
         << mPath;
 }
 
@@ -569,7 +591,7 @@ TEST_F(
     const HeightfieldSurface surface = makeSquareHeightfieldSurface(heightfieldData);
     const std::int32_t cellSize = heightfieldTileSize * static_cast<std::int32_t>(surface.mSize - 1);
 
-    ASSERT_TRUE(mNavigator->addAgent(mAgentBounds));
+    ASSERT_TRUE(mNavigator->setWalker(mWalker, mAgentBounds));
     mNavigator->edit().addHeights(mCellPosition, cellSize, surface);
     mNavigator->edit().addWater(mCellPosition, std::numeric_limits<std::int32_t>::max(), -25);
     update(*mNavigator, mPlayerPosition);
@@ -580,7 +602,8 @@ TEST_F(
 
     EXPECT_EQ(find(mStart, mEnd, Flag_swim | Flag_walk).mStatus, Status::Success);
 
-    EXPECT_THAT(mPath, ElementsAre(Vec3fEq(256, 460, -134.0155), Vec3fEq(256, 56.66664886474609375, -34))) << mPath;
+    EXPECT_THAT(mPath, ElementsAre(Vec3fEq(256, 460, -128.6211), Vec3fEq(256, 56.66664886474609375, -30.5632)))
+        << mPath;
 }
 
 TEST_F(DetourNavigatorNavigatorTest, path_should_be_over_ground_when_ground_cross_water_with_only_walk_flag) {
@@ -596,7 +619,7 @@ TEST_F(DetourNavigatorNavigatorTest, path_should_be_over_ground_when_ground_cros
     const HeightfieldSurface surface = makeSquareHeightfieldSurface(heightfieldData);
     const std::int32_t cellSize = heightfieldTileSize * static_cast<std::int32_t>(surface.mSize - 1);
 
-    ASSERT_TRUE(mNavigator->addAgent(mAgentBounds));
+    ASSERT_TRUE(mNavigator->setWalker(mWalker, mAgentBounds));
     mNavigator->edit().addWater(mCellPosition, cellSize, -25);
     mNavigator->edit().addHeights(mCellPosition, cellSize, surface);
     update(*mNavigator, mPlayerPosition);
@@ -609,7 +632,7 @@ TEST_F(DetourNavigatorNavigatorTest, path_should_be_over_ground_when_ground_cros
 
     EXPECT_THAT(mPath,
         ElementsAre( //
-            Vec3fEq(256, 460, -134.0155), Vec3fEq(256, 56.66664886474609375, -34)))
+            Vec3fEq(256, 460, -128.6211), Vec3fEq(256, 56.66664886474609375, -30.5632)))
         << mPath;
 }
 
@@ -618,7 +641,7 @@ TEST_F(DetourNavigatorNavigatorTest, update_object_remove_and_update_then_find_p
 
     const btTransform transform{ btMatrix3x3::getIdentity(), btVector3(256, 256, -50) };
 
-    ASSERT_TRUE(mNavigator->addAgent(mAgentBounds));
+    ASSERT_TRUE(mNavigator->setWalker(mWalker, mAgentBounds));
     mNavigator->edit().add(ObjectId(heightfield.get()), { .mGround = heightfield }, transform, ObjectPlacement::Placed);
     update(*mNavigator, mPlayerPosition);
     mNavigator->awaitAll();
@@ -644,7 +667,7 @@ TEST_F(DetourNavigatorNavigatorTest, update_heightfield_remove_and_update_then_f
     const HeightfieldSurface surface = makeSquareHeightfieldSurface(defaultHeightfieldData);
     const std::int32_t cellSize = heightfieldTileSize * static_cast<std::int32_t>(surface.mSize - 1);
 
-    ASSERT_TRUE(mNavigator->addAgent(mAgentBounds));
+    ASSERT_TRUE(mNavigator->setWalker(mWalker, mAgentBounds));
     mNavigator->edit().addHeights(mCellPosition, cellSize, surface);
     update(*mNavigator, mPlayerPosition);
     mNavigator->awaitAll();
@@ -678,7 +701,7 @@ TEST_F(DetourNavigatorNavigatorTest, update_then_find_random_point_around_circle
     const HeightfieldSurface surface = makeSquareHeightfieldSurface(heightfieldData);
     const std::int32_t cellSize = heightfieldTileSize * static_cast<std::int32_t>(surface.mSize - 1);
 
-    ASSERT_TRUE(mNavigator->addAgent(mAgentBounds));
+    ASSERT_TRUE(mNavigator->setWalker(mWalker, mAgentBounds));
     mNavigator->edit().addHeights(mCellPosition, cellSize, surface);
     update(*mNavigator, mPlayerPosition);
     mNavigator->awaitAll();
@@ -690,8 +713,8 @@ TEST_F(DetourNavigatorNavigatorTest, update_then_find_random_point_around_circle
         = findRandomPointAroundCircle(*mNavigator, mAgentBounds, mStart, 100.0, Flag_walk, [] { return 0.75f; });
     ASSERT_TRUE(low.has_value());
     ASSERT_TRUE(high.has_value());
-    EXPECT_THAT(*low, Vec3fEq(68, 320.1667, -5.6667)) << *low;
-    EXPECT_THAT(*high, Vec3fEq(172.4647, 542.3782, -36.1044)) << *high;
+    EXPECT_THAT(*low, Vec3fEq(155.8333, 500.0833, -24.7917)) << *low;
+    EXPECT_THAT(*high, Vec3fEq(59.7034, 389.3054, -1.5184)) << *high;
 }
 
 TEST_F(DetourNavigatorNavigatorTest, multiple_threads_should_lock_tiles) {
@@ -707,7 +730,7 @@ TEST_F(DetourNavigatorNavigatorTest, multiple_threads_should_lock_tiles) {
         return std::make_shared<btBoxShape>(btVector3(20, 20, 100));
     });
 
-    ASSERT_TRUE(mNavigator->addAgent(mAgentBounds));
+    ASSERT_TRUE(mNavigator->setWalker(mWalker, mAgentBounds));
 
     mNavigator->edit().addHeights(mCellPosition, cellSize, surface);
 
@@ -747,7 +770,7 @@ TEST_F(DetourNavigatorNavigatorTest, update_then_raycast_should_return_position)
     const HeightfieldSurface surface = makeSquareHeightfieldSurface(defaultHeightfieldData);
     const std::int32_t cellSize = heightfieldTileSize * static_cast<std::int32_t>(surface.mSize - 1);
 
-    ASSERT_TRUE(mNavigator->addAgent(mAgentBounds));
+    ASSERT_TRUE(mNavigator->setWalker(mWalker, mAgentBounds));
     mNavigator->edit().addHeights(mCellPosition, cellSize, surface);
     update(*mNavigator, mPlayerPosition);
     mNavigator->awaitAll();
@@ -765,7 +788,7 @@ TEST_F(DetourNavigatorNavigatorTest, an_object_that_goes_on_moving_should_not_ch
     const std::int32_t cellSize = heightfieldTileSize * static_cast<std::int32_t>(surface.mSize - 1);
     const auto box = std::make_shared<btBoxShape>(btVector3(20, 20, 100));
 
-    ASSERT_TRUE(mNavigator->addAgent(mAgentBounds));
+    ASSERT_TRUE(mNavigator->setWalker(mWalker, mAgentBounds));
     mNavigator->edit().addHeights(mCellPosition, cellSize, surface);
     mNavigator->edit().add(ObjectId(box.get()), { .mGround = box }, mTransform, ObjectPlacement::Placed);
     update(*mNavigator, mPlayerPosition);
@@ -791,7 +814,7 @@ TEST_F(DetourNavigatorNavigatorTest, should_provide_path_over_flat_heightfield) 
     const HeightfieldPlane plane{ 100 };
     const std::int32_t cellSize = heightfieldTileSize * 4;
 
-    ASSERT_TRUE(mNavigator->addAgent(mAgentBounds));
+    ASSERT_TRUE(mNavigator->setWalker(mWalker, mAgentBounds));
     mNavigator->edit().addHeights(mCellPosition, cellSize, plane);
     update(*mNavigator, mPlayerPosition);
     awaitRequired(*mNavigator);
@@ -812,7 +835,7 @@ TEST_F(DetourNavigatorNavigatorTest, for_not_reachable_destination_find_path_sho
     const auto compound = std::make_shared<btCompoundShape>();
     compound->addChildShape(btTransform(btMatrix3x3::getIdentity(), btVector3(204, -204, 0)), &box);
 
-    ASSERT_TRUE(mNavigator->addAgent(mAgentBounds));
+    ASSERT_TRUE(mNavigator->setWalker(mWalker, mAgentBounds));
     mNavigator->edit().addHeights(mCellPosition, cellSize, surface);
     mNavigator->edit().add(ObjectId(compound.get()), { .mGround = compound }, mTransform, ObjectPlacement::Placed);
     update(*mNavigator, mPlayerPosition);
@@ -836,7 +859,7 @@ TEST_F(DetourNavigatorNavigatorTest, end_tolerance_should_extent_available_desti
     const auto compound = std::make_shared<btCompoundShape>();
     compound->addChildShape(btTransform(btMatrix3x3::getIdentity(), btVector3(204, -204, 0)), &box);
 
-    ASSERT_TRUE(mNavigator->addAgent(mAgentBounds));
+    ASSERT_TRUE(mNavigator->setWalker(mWalker, mAgentBounds));
     mNavigator->edit().addHeights(mCellPosition, cellSize, surface);
     mNavigator->edit().add(ObjectId(compound.get()), { .mGround = compound }, mTransform, ObjectPlacement::Placed);
     update(*mNavigator, mPlayerPosition);
@@ -870,7 +893,7 @@ TEST_F(DetourNavigatorNavigatorTest, a_mesh_covers_the_circle_round_the_player_t
     const auto size = static_cast<float>((1 << 22) - 1);
     const auto ground = std::make_shared<btBoxShape>(btVector3(size, size, 1));
     const osg::Vec3f playerPosition(32, 1024, 0);
-    ASSERT_TRUE(mNavigator->addAgent(mAgentBounds));
+    ASSERT_TRUE(mNavigator->setWalker(mWalker, mAgentBounds));
 
     const struct {
         std::optional<CellGridBounds> mBounds;
@@ -939,7 +962,7 @@ TEST_F(DetourNavigatorNavigatorTest, a_tile_is_kept_unless_it_holds_what_moved) 
             SCOPED_TRACE(isFirst ? "the first session" : "the next");
             TileStore store(folder);
             Navigator navigator(mSettings, &store, mBudget);
-            ASSERT_TRUE(navigator.addAgent(mAgentBounds));
+            ASSERT_TRUE(navigator.setWalker(mWalker, mAgentBounds));
             navigator.edit().add(ObjectId(shape.get()), { .mGround = shape }, middle, placement);
             update(navigator, mPlayerPosition);
             navigator.awaitAll();
@@ -966,7 +989,7 @@ TEST_F(DetourNavigatorNavigatorTest, a_tile_is_kept_unless_it_holds_what_moved) 
 
 /// **A wait ends once the tiles near the player are there, and tells how many it waits on.**
 TEST_F(DetourNavigatorNavigatorTest, a_wait_tells_how_many_tiles_are_left) {
-    ASSERT_TRUE(mNavigator->addAgent(mAgentBounds));
+    ASSERT_TRUE(mNavigator->setWalker(mWalker, mAgentBounds));
     EXPECT_TRUE(mNavigator->awaitRequired(std::chrono::milliseconds::zero()).isDone()) << "nothing was asked for";
 
     mNavigator->edit().addHeights(mCellPosition, 8192, HeightfieldPlane{ 0 });
@@ -985,7 +1008,7 @@ TEST_F(DetourNavigatorNavigatorTest, a_wait_tells_how_many_tiles_are_left) {
 
 /// **Another worldspace has none of the ground of the one before**, though a thread was building it as the player left.
 TEST_F(DetourNavigatorNavigatorTest, another_worldspace_starts_empty) {
-    ASSERT_TRUE(mNavigator->addAgent(mAgentBounds));
+    ASSERT_TRUE(mNavigator->setWalker(mWalker, mAgentBounds));
     const ESM::RefId other = ESM::RefId::stringRefId("another");
     for (std::int32_t i = 0; i < 20; ++i) {
         {
@@ -1009,15 +1032,14 @@ TEST_F(DetourNavigatorNavigatorTest, another_worldspace_starts_empty) {
 /// down by the thread, which sleeps when nothing is left to build. A wait that never ends is woken by the update here,
 /// so the test fails and does not hang.
 TEST_F(DetourNavigatorNavigatorTest, a_size_that_takes_anothers_place_leaves_nothing_to_wait_for) {
-    ASSERT_TRUE(mNavigator->addAgent(mAgentBounds));
+    ASSERT_TRUE(mNavigator->setWalker(mWalker, mAgentBounds));
     mNavigator->edit().addHeights(mCellPosition, 8192, HeightfieldPlane{ 0 });
     update(*mNavigator, mPlayerPosition);
     mNavigator->awaitAll();
 
-    mNavigator->removeAgent(mAgentBounds);
     AgentBounds taller = mAgentBounds;
     taller.mHalfExtents.z() *= 2;
-    ASSERT_TRUE(mNavigator->addAgent(taller));
+    ASSERT_TRUE(mNavigator->setWalker(mWalker, taller));
     std::future<void> waited = std::async(std::launch::async, [&] { mNavigator->awaitAll(); });
     EXPECT_EQ(waited.wait_for(std::chrono::seconds(5)), std::future_status::ready);
     update(*mNavigator, mPlayerPosition);
@@ -1030,24 +1052,25 @@ TEST_F(DetourNavigatorNavigatorTest, a_size_has_a_mesh_while_it_has_walkers) {
         const float half = static_cast<float>(size) * 12;
         return AgentBounds{ .mShapeType = CollisionShapeType::Aabb, .mHalfExtents = { 29, 29, half } };
     };
+    const auto getActor = [](const std::int32_t size) { return ObjectId(static_cast<std::size_t>(size)); };
     for (std::int32_t size = 1; size <= 32; ++size) {
-        ASSERT_TRUE(mNavigator->addAgent(sized(size))) << size;
+        ASSERT_TRUE(mNavigator->setWalker(getActor(size), sized(size))) << size;
     }
-    EXPECT_FALSE(mNavigator->addAgent(sized(33)));
+    EXPECT_FALSE(mNavigator->setWalker(getActor(33), sized(33)));
     std::vector<AgentBounds> sizes;
     mNavigator->collectSizes(sizes);
     EXPECT_EQ(sizes.size(), 32u);
 
-    mNavigator->removeAgent(sized(7));
+    mNavigator->removeWalker(getActor(7));
     EXPECT_NE(mNavigator->getNavMesh(sized(7)), nullptr) << "until the next update";
     update(*mNavigator, mPlayerPosition);
     EXPECT_EQ(mNavigator->getNavMesh(sized(7)), nullptr);
-    EXPECT_TRUE(mNavigator->addAgent(sized(33)));
+    EXPECT_TRUE(mNavigator->setWalker(getActor(33), sized(33)));
 }
 
 /// **A tile that all has gone from is walked on no more**, with ground on both sides that keeps it in the loaded range.
 TEST_F(DetourNavigatorNavigatorTest, a_tile_everything_has_gone_from_is_empty) {
-    ASSERT_TRUE(mNavigator->addAgent(mAgentBounds));
+    ASSERT_TRUE(mNavigator->setWalker(mWalker, mAgentBounds));
     const float side = getRealTileSize(mSettings.mRecast);
     const auto shape = std::make_shared<btBoxShape>(btVector3(100, 100, 10));
     const std::array<std::int32_t, 3> places{ -2, 0, 2 };
@@ -1076,7 +1099,7 @@ TEST_F(DetourNavigatorNavigatorTest, a_tile_everything_has_gone_from_is_empty) {
 /// that has just been cleared, with a job left to run in between.
 TEST_F(DetourNavigatorNavigatorTest, a_wait_stands_on_an_empty_tile_that_ground_came_to) {
     const HeightfieldPlane plane{ 0 };
-    ASSERT_TRUE(mNavigator->addAgent(mAgentBounds));
+    ASSERT_TRUE(mNavigator->setWalker(mWalker, mAgentBounds));
     {
         // The threads gather once the edit has ended, and find nothing.
         SceneEdit edit = mNavigator->edit();
@@ -1109,7 +1132,7 @@ TEST_F(DetourNavigatorNavigatorTest, a_wait_inside_an_edit_dies) {
 TEST_F(DetourNavigatorNavigatorTest, one_that_is_off_has_no_mesh) {
     mSettings.mEnabled = false;
     mNavigator = std::make_unique<Navigator>(mSettings, nullptr, mBudget);
-    EXPECT_TRUE(mNavigator->addAgent(mAgentBounds));
+    EXPECT_TRUE(mNavigator->setWalker(mWalker, mAgentBounds));
     mNavigator->edit().addHeights(mCellPosition, 8192, HeightfieldPlane{ 0 });
     update(*mNavigator, mPlayerPosition);
     EXPECT_TRUE(mNavigator->awaitRequired(std::chrono::minutes(1)).isDone());
@@ -1128,7 +1151,7 @@ TEST_F(DetourNavigatorNavigatorTest, find_path_should_return_path_around_steep_m
     const HeightfieldSurface surface = makeSquareHeightfieldSurface(heightfieldData);
     const std::int32_t cellSize = heightfieldTileSize * static_cast<std::int32_t>(surface.mSize - 1);
 
-    ASSERT_TRUE(mNavigator->addAgent(mAgentBounds));
+    ASSERT_TRUE(mNavigator->setWalker(mWalker, mAgentBounds));
     mNavigator->edit().addHeights(mCellPosition, cellSize, surface);
     update(*mNavigator, mPlayerPosition);
     mNavigator->awaitAll();
@@ -1158,7 +1181,7 @@ TEST_F(DetourNavigatorNavigatorTest, find_path_should_return_path_around_steep_c
     const HeightfieldSurface surface = makeSquareHeightfieldSurface(heightfieldData);
     const std::int32_t cellSize = heightfieldTileSize * static_cast<std::int32_t>(surface.mSize - 1);
 
-    ASSERT_TRUE(mNavigator->addAgent(mAgentBounds));
+    ASSERT_TRUE(mNavigator->setWalker(mWalker, mAgentBounds));
     mNavigator->edit().addHeights(mCellPosition, cellSize, surface);
     update(*mNavigator, mPlayerPosition);
     mNavigator->awaitAll();
@@ -1188,7 +1211,7 @@ TEST_F(DetourNavigatorNavigatorTest, find_path_should_return_path_with_checkpoin
     const HeightfieldSurface surface = makeSquareHeightfieldSurface(heightfieldData);
     const std::int32_t cellSize = heightfieldTileSize * static_cast<std::int32_t>(surface.mSize - 1);
 
-    ASSERT_TRUE(mNavigator->addAgent(mAgentBounds));
+    ASSERT_TRUE(mNavigator->setWalker(mWalker, mAgentBounds));
     mNavigator->edit().addHeights(mCellPosition, cellSize, surface);
     update(*mNavigator, mPlayerPosition);
     mNavigator->awaitAll();
@@ -1222,7 +1245,7 @@ TEST_F(DetourNavigatorNavigatorTest, find_path_should_skip_unreachable_checkpoin
     const HeightfieldSurface surface = makeSquareHeightfieldSurface(heightfieldData);
     const std::int32_t cellSize = heightfieldTileSize * static_cast<std::int32_t>(surface.mSize - 1);
 
-    ASSERT_TRUE(mNavigator->addAgent(mAgentBounds));
+    ASSERT_TRUE(mNavigator->setWalker(mWalker, mAgentBounds));
     mNavigator->edit().addHeights(mCellPosition, cellSize, surface);
     update(*mNavigator, mPlayerPosition);
     mNavigator->awaitAll();
@@ -1253,14 +1276,16 @@ TEST_P(DetourNavigatorNavigatorNotSupportedAgentBoundsTest, on_add_agent) {
     const Settings settings = makeSettings();
     Resource::CacheBudget budget(Resource::CacheBudget::sUnbounded);
     Navigator navigator(settings, nullptr, budget);
-    EXPECT_FALSE(navigator.addAgent(GetParam()));
+    EXPECT_FALSE(navigator.setWalker(ObjectId(std::size_t{ 1 }), GetParam()));
 }
 
 /// A walker wider than any tile's border has room for is taken, and paths at the widest that fits.
 TEST_F(DetourNavigatorNavigatorTest, a_walker_however_wide_is_taken) {
     for (const CollisionShapeType shape :
         { CollisionShapeType::Aabb, CollisionShapeType::RotatingBox, CollisionShapeType::Cylinder }) {
-        EXPECT_TRUE(mNavigator->addAgent({ .mShapeType = shape, .mHalfExtents = osg::Vec3f(2890, 2890, 11.34f) }));
+        EXPECT_TRUE(
+            mNavigator->setWalker(mWalker, { .mShapeType = shape, .mHalfExtents = osg::Vec3f(2890, 2890, 11.34f) })
+        );
     }
 }
 
@@ -1289,7 +1314,7 @@ TEST_F(DetourNavigatorNavigatorTest, find_nearest_nav_mesh_position_should_retur
     const HeightfieldSurface surface = makeSquareHeightfieldSurface(defaultHeightfieldData);
     const std::int32_t cellSize = heightfieldTileSize * static_cast<std::int32_t>(surface.mSize - 1);
 
-    ASSERT_TRUE(mNavigator->addAgent(mAgentBounds));
+    ASSERT_TRUE(mNavigator->setWalker(mWalker, mAgentBounds));
     mNavigator->edit().addHeights(mCellPosition, cellSize, surface);
     update(*mNavigator, mPlayerPosition);
     awaitRequired(*mNavigator);
@@ -1306,7 +1331,7 @@ TEST_F(DetourNavigatorNavigatorTest, find_nearest_nav_mesh_position_should_retur
     const HeightfieldSurface surface = makeSquareHeightfieldSurface(defaultHeightfieldData);
     const std::int32_t cellSize = heightfieldTileSize * static_cast<std::int32_t>(surface.mSize - 1);
 
-    ASSERT_TRUE(mNavigator->addAgent(mAgentBounds));
+    ASSERT_TRUE(mNavigator->setWalker(mWalker, mAgentBounds));
     mNavigator->edit().addHeights(mCellPosition, cellSize, surface);
     update(*mNavigator, mPlayerPosition);
     awaitRequired(*mNavigator);
@@ -1322,7 +1347,7 @@ TEST_F(DetourNavigatorNavigatorTest, find_nearest_nav_mesh_position_should_retur
     const HeightfieldSurface surface = makeSquareHeightfieldSurface(defaultHeightfieldData);
     const std::int32_t cellSize = heightfieldTileSize * static_cast<std::int32_t>(surface.mSize - 1);
 
-    ASSERT_TRUE(mNavigator->addAgent(mAgentBounds));
+    ASSERT_TRUE(mNavigator->setWalker(mWalker, mAgentBounds));
     mNavigator->edit().addHeights(mCellPosition, cellSize, surface);
     update(*mNavigator, mPlayerPosition);
     awaitRequired(*mNavigator);
@@ -1341,7 +1366,7 @@ TEST_F(DetourNavigatorNavigatorTest, should_not_post_jobs_for_tiles_outside_proc
 
     const btTransform transform{ btMatrix3x3::getIdentity(), btVector3(100512, 256, 0) };
 
-    ASSERT_TRUE(mNavigator->addAgent(mAgentBounds));
+    ASSERT_TRUE(mNavigator->setWalker(mWalker, mAgentBounds));
     mNavigator->edit().add(ObjectId(compound.get()), { .mGround = compound }, transform, ObjectPlacement::Placed);
     update(*mNavigator, mPlayerPosition);
     mNavigator->awaitAll();
@@ -1356,7 +1381,7 @@ TEST_F(DetourNavigatorNavigatorTest, should_add_jobs_for_tiles_when_they_get_in_
 
     const btTransform transform{ btMatrix3x3::getIdentity(), btVector3(100512, 256, 0) };
 
-    ASSERT_TRUE(mNavigator->addAgent(mAgentBounds));
+    ASSERT_TRUE(mNavigator->setWalker(mWalker, mAgentBounds));
     mNavigator->edit().add(ObjectId(compound.get()), { .mGround = compound }, transform, ObjectPlacement::Placed);
     update(*mNavigator, mPlayerPosition);
     mNavigator->awaitAll();
@@ -1381,7 +1406,7 @@ TEST_F(DetourNavigatorNavigatorTest, should_handle_lifted_heightfield) {
     const HeightfieldSurface surface = makeSquareHeightfieldSurface(heightfieldData);
     const std::int32_t cellSize = heightfieldTileSize * static_cast<std::int32_t>(surface.mSize - 1);
 
-    ASSERT_TRUE(mNavigator->addAgent(mAgentBounds));
+    ASSERT_TRUE(mNavigator->setWalker(mWalker, mAgentBounds));
     mNavigator->edit().addHeights(mCellPosition, cellSize, surface);
     update(*mNavigator, mPlayerPosition);
     awaitRequired(*mNavigator);
@@ -1406,7 +1431,7 @@ TEST_P(DetourNavigatorUpdateTest, update_should_change_covered_area_when_player_
     Resource::CacheBudget budget(Resource::CacheBudget::sUnbounded);
     Navigator navigator(settings, nullptr, budget);
     const AgentBounds agentBounds{ .mShapeType = CollisionShapeType::Aabb, .mHalfExtents = { 29, 29, 66 } };
-    ASSERT_TRUE(navigator.addAgent(agentBounds));
+    ASSERT_TRUE(navigator.setWalker(ObjectId(&agentBounds), agentBounds));
 
     GetParam()(navigator);
 
@@ -1442,7 +1467,7 @@ TEST_P(DetourNavigatorUpdateTest, update_should_change_covered_area_when_player_
     Resource::CacheBudget budget(Resource::CacheBudget::sUnbounded);
     Navigator navigator(settings, nullptr, budget);
     const AgentBounds agentBounds{ .mShapeType = CollisionShapeType::Aabb, .mHalfExtents = { 29, 29, 66 } };
-    ASSERT_TRUE(navigator.addAgent(agentBounds));
+    ASSERT_TRUE(navigator.setWalker(ObjectId(&agentBounds), agentBounds));
 
     GetParam()(navigator);
 
@@ -1479,7 +1504,7 @@ TEST_P(DetourNavigatorUpdateTest, update_should_change_covered_area_when_player_
     TileStore store(TestingOpenMW::currentTestDirPath() / "navmesh");
     Navigator navigator(settings, &store, budget);
     const AgentBounds agentBounds{ .mShapeType = CollisionShapeType::Aabb, .mHalfExtents = { 29, 29, 66 } };
-    ASSERT_TRUE(navigator.addAgent(agentBounds));
+    ASSERT_TRUE(navigator.setWalker(ObjectId(&agentBounds), agentBounds));
 
     GetParam()(navigator);
 

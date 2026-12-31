@@ -39,11 +39,11 @@ constexpr SizeMask getBit(const std::size_t walker) {
 }
 } // namespace
 
-Navigator::Navigator(const Settings& settings, TileStore* const store, Resource::CacheBudget& budget)
+Navigator::Navigator(const Settings& settings, TileStore* const store, Resource::CacheBudget& budget, PlaceIndex places)
     : mSettings(settings)
     , mReach(TileReach::holdingAtMost(settings.mMaxTilesNumber))
     , mScene(settings.mRecast, settings.mMinUpdateInterval)
-    , mTiles(store, budget)
+    , mTiles(store, budget, std::move(places))
     , mSchedule(
           TileScheduleSettings{
               .mReach = mReach,
@@ -114,57 +114,61 @@ void Navigator::update(SceneEdit& edit, const osg::Vec3f& player) {
         }
     }
 
-    const TimePoint now = std::chrono::steady_clock::now();
     for (const TileRange& changed : mChanged) {
-        postTiles(changed, false, now);
+        postTiles(changed, false);
     }
     if (hasMoved || mLacksTiles) {
-        postTiles(area.getRange(), true, now);
+        postTiles(area.getRange(), true);
         mLacksTiles = false;
     }
     mRequiredMost = 0;
     mHasWork.notify_all();
 }
 
-bool Navigator::addAgent(const AgentBounds& bounds) {
+bool Navigator::setWalker(const ObjectId actor, const AgentBounds& bounds) {
     if (!mSettings.mEnabled) {
         return true;
     }
     const std::optional<AgentVoxels> size = toVoxels(bounds, mSettings.mRecast);
+
+    const std::scoped_lock lock(mMutex);
+    if (const auto known = mActors.find(actor); known != mActors.end()) {
+        Walker& before = mWalkers[known->second];
+        if (before.mSize == size) {
+            return true;
+        }
+        --before.mUsers;
+        mActors.erase(known);
+    }
     if (!size.has_value()) {
         return false;
     }
 
-    const std::scoped_lock lock(mMutex);
-    const std::size_t known = findWalker(*size);
-    if (known != mWalkers.size()) {
-        ++mWalkers[known].mUsers;
-        return true;
+    std::size_t walker = findWalker(*size);
+    if (walker == mWalkers.size()) {
+        // One that no walker is left of may still have its mesh, until the next `update`.
+        const auto free = std::ranges::find(mWalkers, 0u, &Walker::mUsers);
+        if (free == mWalkers.end()) {
+            return false;
+        }
+        walker = static_cast<std::size_t>(free - mWalkers.begin());
+        if (free->mMesh != nullptr) {
+            dropWalker(walker);
+        }
+        *free = Walker{ .mBounds = bounds, .mSize = *size, .mMesh = makeMesh() };
+        free->mMesh->setArea(mArea);
+        mLacksTiles = true;
     }
-
-    // One that no walker is left of may still have its mesh, until the next `update`.
-    const auto free = std::ranges::find(mWalkers, 0u, &Walker::mUsers);
-    if (free == mWalkers.end()) {
-        return false;
-    }
-    if (free->mMesh != nullptr) {
-        dropWalker(static_cast<std::size_t>(free - mWalkers.begin()));
-    }
-    *free = Walker{ .mBounds = bounds, .mSize = *size, .mUsers = 1, .mMesh = makeMesh() };
-    free->mMesh->setArea(mArea);
-    mLacksTiles = true;
+    ++mWalkers[walker].mUsers;
+    mActors.emplace(actor, walker);
     return true;
 }
 
-void Navigator::removeAgent(const AgentBounds& bounds) {
-    const std::optional<AgentVoxels> size = toVoxels(bounds, mSettings.mRecast);
-    if (!size.has_value()) {
-        return;
-    }
+void Navigator::removeWalker(const ObjectId actor) {
     const std::scoped_lock lock(mMutex);
-    const std::size_t walker = findWalker(*size);
-    if (walker != mWalkers.size() && mWalkers[walker].mUsers > 0) {
-        --mWalkers[walker].mUsers;
+    if (const auto known = mActors.find(actor); known != mActors.end()) {
+        --mWalkers[known->second].mUsers;
+        mActors.erase(known);
     }
 }
 
@@ -173,12 +177,10 @@ Misc::JobProgress Navigator::awaitRequired(const std::chrono::milliseconds patie
     std::unique_lock lock(mMutex);
     std::size_t left = 0;
     const auto isDone = [&] {
-        left = mSchedule.expedite();
+        left = mSchedule.countRequired();
         return left == 0;
     };
     if (!isDone()) {
-        // They may have been waiting for their update interval to pass, with the threads asleep until then.
-        mHasWork.notify_all();
         mRequiredMost = std::max(mRequiredMost, left);
         mHasEnded.wait_for(lock, patience, isDone);
     }
@@ -273,7 +275,7 @@ SizeMask Navigator::getSizes() const {
     return sizes;
 }
 
-void Navigator::postTiles(const TileRange& tiles, const bool unknownAlone, const TimePoint now) {
+void Navigator::postTiles(const TileRange& tiles, const bool unknownAlone) {
     const SizeMask sizes = getSizes();
     const TileRange range = getIntersection(tiles, mArea.getRange());
     for (std::int32_t x = range.mBegin.x(); x < range.mEnd.x(); ++x) {
@@ -285,7 +287,7 @@ void Navigator::postTiles(const TileRange& tiles, const bool unknownAlone, const
             const SizeMask asked = unknownAlone ? findLacking(tile, TileState::Unknown) : sizes;
             if (asked != 0) {
                 // One known to be empty that has changed is waited for as well: ground may have come to it.
-                mSchedule.post(tile, asked, asked & findLacking(tile, TileState::Empty), now);
+                mSchedule.post(tile, asked, asked & findLacking(tile, TileState::Empty));
             }
         }
     }

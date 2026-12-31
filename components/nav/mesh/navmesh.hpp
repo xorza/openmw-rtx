@@ -12,6 +12,7 @@
 #include <components/nav/tile/tileposition.hpp>
 #include <components/nav/tile/tilewindow.hpp>
 
+#include "islands.hpp"
 #include "meshqueries.hpp"
 
 namespace Nav {
@@ -88,8 +89,9 @@ private:
     std::size_t mWalkable = 0;
     std::uint64_t mRevision = 0;
     TileGraph mGraph;
+    Islands mIslands;
 
-    /// A search is kept in what makes it.
+    /// A search is kept in what makes it. Of `mGraph` and `mIslands`.
     mutable MeshQueries mQueries;
 
     /// The slot of `tile`, one of the area's, with nothing in it but the count of its puts.

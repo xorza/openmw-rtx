@@ -4,6 +4,7 @@
 #include <cstdint>
 #include <utility>
 
+#include <components/debug/debuglog.hpp>
 #include <components/misc/concepts.hpp>
 
 #include "esmreader.hpp"
@@ -101,6 +102,7 @@ void Pathgrid::load(ESMReader& esm, bool& isDeleted) {
 
                     auto rawIt = rawConnections.begin();
                     std::size_t pointIndex = 0;
+                    std::size_t leftOut = 0;
                     mEdges.reserve(edgeCount);
                     for (const auto& point : mPoints) {
                         std::uint8_t connectionNum = point.mConnectionNum;
@@ -112,9 +114,17 @@ void Pathgrid::load(ESMReader& esm, bool& isDeleted) {
                             edge.mV0 = pointIndex;
                             edge.mV1 = *rawIt;
                             ++rawIt;
-                            mEdges.push_back(edge);
+                            if (edge.mV1 < mPoints.size()) {
+                                mEdges.push_back(edge);
+                            } else {
+                                ++leftOut;
+                            }
                         }
                         ++pointIndex;
+                    }
+                    if (leftOut != 0) {
+                        Log(Debug::Warning) << "The pathgrid of " << mCell << " (" << mData.mX << ", " << mData.mY
+                                            << ") is without " << leftOut << " edges to points it has not";
                     }
                 }
                 break;

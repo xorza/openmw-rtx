@@ -1,14 +1,8 @@
 #include "queries.hpp"
 
-#include <components/nav/mesh/findnearestposition.hpp>
-#include <components/nav/mesh/findpath.hpp>
-#include <components/nav/mesh/findrandompointaroundcircle.hpp>
 #include <components/nav/mesh/navmesh.hpp> // IWYU pragma: keep: completes the mesh the navigator hands out
-#include <components/nav/mesh/raycast.hpp>
-#include <components/nav/tile/settingsutils.hpp>
 
 #include "navigator.hpp"
-#include "settings.hpp"
 
 namespace Nav {
 FoundPath findPath(
@@ -22,8 +16,7 @@ FoundPath findPath(
         path.clear();
         return { .mStatus = Status::NavMeshNotFound };
     }
-    const auto queries = navMesh->query();
-    return findPath(*queries, navigator.getSettings().mRecast, agentBounds.mHalfExtents, request, path);
+    return navMesh->query()->findPath(agentBounds.mHalfExtents, request, path);
 }
 
 std::optional<osg::Vec3f> findRandomPointAroundCircle(
@@ -35,20 +28,9 @@ std::optional<osg::Vec3f> findRandomPointAroundCircle(
     float (*prng)()
 ) {
     const auto navMesh = navigator.getNavMesh(agentBounds);
-    if (!navMesh) {
-        return std::nullopt;
-    }
-    const Settings& settings = navigator.getSettings();
-    const auto query = navMesh->query();
-    const auto result = Nav::findRandomPointAroundCircle(
-        query->mWhole, toNavMeshCoordinates(settings.mRecast, agentBounds.mHalfExtents),
-        toNavMeshCoordinates(settings.mRecast, start), toNavMeshCoordinates(settings.mRecast, maxRadius), includeFlags,
-        prng
-    );
-    if (!result) {
-        return std::nullopt;
-    }
-    return std::optional<osg::Vec3f>(fromNavMeshCoordinates(settings.mRecast, *result));
+    return navMesh != nullptr
+        ? navMesh->query()->findRandomNear(agentBounds.mHalfExtents, start, maxRadius, includeFlags, prng)
+        : std::nullopt;
 }
 
 std::optional<osg::Vec3f> raycast(
@@ -59,19 +41,8 @@ std::optional<osg::Vec3f> raycast(
     const Flags includeFlags
 ) {
     const auto navMesh = navigator.getNavMesh(agentBounds);
-    if (navMesh == nullptr) {
-        return std::nullopt;
-    }
-    const Settings& settings = navigator.getSettings();
-    const auto query = navMesh->query();
-    const auto result = Nav::raycast(
-        query->mWhole, toNavMeshCoordinates(settings.mRecast, agentBounds.mHalfExtents),
-        toNavMeshCoordinates(settings.mRecast, start), toNavMeshCoordinates(settings.mRecast, end), includeFlags
-    );
-    if (!result) {
-        return std::nullopt;
-    }
-    return fromNavMeshCoordinates(settings.mRecast, *result);
+    return navMesh != nullptr ? navMesh->query()->raycast(agentBounds.mHalfExtents, start, end, includeFlags)
+                              : std::nullopt;
 }
 
 std::optional<osg::Vec3f> findNearestNavMeshPosition(
@@ -82,19 +53,7 @@ std::optional<osg::Vec3f> findNearestNavMeshPosition(
     const Flags includeFlags
 ) {
     const auto navMesh = navigator.getNavMesh(agentBounds);
-    if (navMesh == nullptr) {
-        return std::nullopt;
-    }
-
-    const Settings& settings = navigator.getSettings();
-    const auto query = navMesh->query();
-    const auto result = findNearestPosition(
-        query->mWhole, toNavMeshCoordinates(settings.mRecast, position),
-        toNavMeshCoordinates(settings.mRecast, searchAreaHalfExtents), includeFlags
-    );
-    if (!result) {
-        return std::nullopt;
-    }
-    return fromNavMeshCoordinates(settings.mRecast, *result);
+    return navMesh != nullptr ? navMesh->query()->findNearest(position, searchAreaHalfExtents, includeFlags)
+                              : std::nullopt;
 }
 } // namespace Nav

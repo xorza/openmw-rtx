@@ -39,9 +39,8 @@ struct NavIslandsTest : testing::Test, Tests::SmallMesh {
         const PolygonRef from = getPolygon(one);
         const PolygonRef to = getPolygon(other);
         const auto queries = mMesh.query();
-        const TileGraph& graph = queries->mGraph;
-        const bool joined = queries->mIslands.areJoined(graph, from, to, include);
-        EXPECT_EQ(queries->mIslands.areJoined(graph, to, from, include), joined) << "one way and not the other";
+        const bool joined = queries->areJoined(from, to, include);
+        EXPECT_EQ(queries->areJoined(to, from, include), joined) << "one way and not the other";
         return joined;
     }
 };
@@ -230,7 +229,7 @@ TEST_F(NavIslandsTest, islandsAgreeWithAFloodWhateverTheOrder) {
         }
 
         const auto queries = mMesh.query();
-        const TileGraph& graph = queries->mGraph;
+        const TileGraph& graph = queries->getGraph();
         const auto include = static_cast<Flags>(draw(1, sAllFlags));
         std::vector<PolygonRef> open;
         for (std::uint32_t i = 0; i < graph.getTilesMost(); ++i) {
@@ -244,7 +243,7 @@ TEST_F(NavIslandsTest, islandsAgreeWithAFloodWhateverTheOrder) {
         for (std::size_t i = 1; i < open.size(); ++i) {
             const PolygonRef other = open[static_cast<std::size_t>(draw(0, static_cast<std::int32_t>(i)))];
             const bool expected = flood.getNumber(open[i]) == flood.getNumber(other);
-            ASSERT_EQ(queries->mIslands.areJoined(graph, open[i], other, include), expected)
+            ASSERT_EQ(queries->areJoined(open[i], other, include), expected)
                 << "step " << step << ", flags " << include;
             ++(expected ? joined : parted);
         }

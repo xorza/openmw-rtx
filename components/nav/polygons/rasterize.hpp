@@ -25,7 +25,7 @@
 #include <osg/Vec3f>
 
 namespace Nav {
-class Heightfield;
+class SolidBuilder;
 
 /// Triangles from the field's own origin, the second axis up.
 struct TriangleView {
@@ -55,6 +55,7 @@ void clearSteep(
     std::span<std::uint8_t> areas
 );
 
-/// Fills the voxels each of `triangles` passes through, as `Heightfield::addSpan` does with `climb`.
-void rasterize(const TriangleView& triangles, std::int32_t climb, Heightfield& into);
+/// Fills the voxels each of `triangles` passes through, as `SolidBuilder::add` does with `climb`. `into` is no more
+/// than `SolidField::sHeightMost` voxels tall.
+void rasterize(const TriangleView& triangles, std::int32_t climb, SolidBuilder& into);
 } // namespace Nav

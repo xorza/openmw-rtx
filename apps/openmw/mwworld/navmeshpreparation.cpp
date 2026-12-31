@@ -49,14 +49,16 @@ Misc::JobProgress NavMeshPreparation::await(const std::chrono::milliseconds pati
     return Misc::JobProgress::of(built.mMade, built.mCount, isStored);
 }
 
-void NavMeshPreparation::finish(const ContentStore::Key& content) {
+Nav::PlaceIndex NavMeshPreparation::finish(const ContentStore::Key& content) {
     const std::uint64_t written = mSetup.mTiles.getStats().mWritten - mWrittenBefore;
-    mSetup.mTiles.writeIndex(content, mBaked);
+    Nav::PlaceIndex places(mBaked);
+    mSetup.mTiles.writeIndex(content, places);
     Log(Debug::Info) << std::format(
         "Prepared the navigation mesh of {} places in {:.2f} s on {} threads: {} were built, and the rest stood",
         mBaked.size(), std::chrono::duration<double>(std::chrono::steady_clock::now() - mStart).count(), countThreads(),
         written
     );
+    return places;
 }
 
 std::size_t NavMeshPreparation::countThreads() const {

@@ -24,17 +24,11 @@ namespace Nav {
 struct OpenField;
 
 struct RegionSettings {
-    /// How many columns around the field belong to its neighbours.
-    std::int32_t mBorder = 0;
-
     /// The least ground, in columns, of an island that is kept, one that reaches the border apart.
     std::int32_t mGroundLeast = 0;
-
-    /// Up to how many columns a region is joined to one beside it.
-    std::int32_t mJoinedMost = 0;
 };
 
-/// Cuts the ground into regions without overlap or holes where it can, by a watershed of how far each place lies from
-/// an edge, and gives each place its own. False where the field has more of them than fifteen bits name.
+/// Cuts the ground into layers, regions of one area that lie nowhere over themselves, and gives each place its own.
+/// False where the field has more of them than fifteen bits name.
 [[nodiscard]] bool cutRegions(OpenField& field, const RegionSettings& settings);
 } // namespace Nav

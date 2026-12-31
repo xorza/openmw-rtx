@@ -15,7 +15,8 @@ NavMesh::NavMesh(const BuildSettings& settings, const DetourSettings& detour, co
     , mArea{ .mReach = TileReach::holdingAtMost(tilesMost) }
     , mSlots(mArea.mReach)
     , mGraph({ .mTileSide = getTileSize(settings), .mTilesMost = tilesMost, .mPolygonsMost = settings.mMaxPolygons })
-    , mQueries(mGraph, detour) {}
+    , mIslands(mTilesMost)
+    , mQueries(mGraph, mIslands, detour, settings) {}
 
 void NavMesh::setArea(const TileArea& area) {
     assert(area.mReach == mArea.mReach);
@@ -65,7 +66,7 @@ void NavMesh::put(GraphTile&& tile) {
         removeLastLeft();
     }
 
-    mQueries.mIslands.update(mGraph, mGraph.add(std::move(tile)));
+    mIslands.update(mGraph, mGraph.add(std::move(tile)));
     slot.mState = TileState::Walkable;
     slot.mRevision = ++mRevision;
     ++slot.mPuts;
@@ -111,7 +112,7 @@ NavMesh::Slot& NavMesh::makeRoom(const TilePosition& tile) {
 }
 
 void NavMesh::removeTile(const TilePosition& tile) {
-    mQueries.mIslands.update(mGraph, mGraph.remove(tile));
+    mIslands.update(mGraph, mGraph.remove(tile));
 }
 
 void NavMesh::removeLastLeft() {

@@ -58,7 +58,7 @@ public:
 
     /// `tile`, one of the area's, has changed for `sizes`. The mesh of each of `absent`, some of them, has no ground
     /// there.
-    void post(const TilePosition& tile, SizeMask sizes, SizeMask absent, TimePoint now);
+    void post(const TilePosition& tile, SizeMask sizes, SizeMask absent);
 
     /// The next to build, where one is due: those a wait stands on first, then the nearest.
     std::optional<TileJob> take(TimePoint now);
@@ -67,8 +67,8 @@ public:
     /// `clear`.
     void finish(const TileJob& job, SizeMask lacking);
 
-    /// Takes what a wait stands on out of its delay, and answers how many such tiles are left.
-    std::size_t expedite();
+    /// How many tiles a wait stands on: the near ones that a mesh has no ground on, waiting or at work.
+    std::size_t countRequired() const;
 
     /// When the next tile is due, where one waits that is not at work.
     std::optional<TimePoint> getNextDue() const;
@@ -90,7 +90,6 @@ private:
         /// What is to be built, nought where nothing waits.
         SizeMask mSizes = 0;
         SizeMask mAbsent = 0;
-        TimePoint mDue{};
 
         /// When the tile was last built again, or the clock's start.
         TimePoint mUpdated{};
@@ -111,6 +110,10 @@ private:
     std::uint64_t mTaken = 0;
 
     bool isAtWork(const TilePosition& tile) const;
+
+    /// When the tile is to be built: an interval after it last was built again, and at once where a mesh lacks it, as
+    /// the interval bounds how often a tile that is there is built again.
+    TimePoint getDue(const Slot& slot) const;
 
     bool isRequired(const TilePosition& tile, SizeMask absent) const;
 

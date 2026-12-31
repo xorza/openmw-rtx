@@ -5,15 +5,15 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
-#include <limits>
 #include <span>
 #include <utility>
 #include <vector>
 
 #include <osg/Vec3f>
 
-#include <components/nav/polygons/heightfield.hpp>
 #include <components/nav/polygons/rasterize.hpp>
+#include <components/nav/polygons/solidbuilder.hpp>
+#include <components/nav/polygons/solidfield.hpp>
 
 #include "buildsettings.hpp"
 #include "recastparams.hpp"
@@ -22,21 +22,8 @@
 namespace Nav {
 static_assert(AreaType_null == 0);
 
-namespace {
-/// Which voxel of the world the lowest span of each column begins at.
-std::vector<std::int32_t> getFloors(const Heightfield& field, const std::int32_t bottom) {
-    std::vector<std::int32_t> floors(field.getColumnCount(), std::numeric_limits<std::int32_t>::min());
-    for (std::size_t column = 0; column < floors.size(); ++column) {
-        if (const std::uint32_t first = field.getFirst(column); first != Heightfield::sNone) {
-            floors[column] = bottom + static_cast<std::int32_t>(field.getSpan(first).mLower);
-        }
-    }
-    return floors;
-}
-} // namespace
-
 VoxelField::VoxelField(
-    Heightfield field,
+    SolidField field,
     std::vector<std::int32_t> landFloors,
     const std::int32_t bottom,
     const std::int32_t top
@@ -47,7 +34,11 @@ VoxelField::VoxelField(
     , mTop(top) {}
 
 bool VoxelField::isUnderLand(const std::int32_t column, const std::int32_t row, const std::int32_t voxel) const {
-    return !mLandFloors.empty() && voxel < mLandFloors[mField.getColumn(column, row)];
+    if (mLandFloors.empty()) {
+        return false;
+    }
+    const std::int32_t floor = mLandFloors[mField.mShape.getColumn(column, row)];
+    return floor >= 0 && voxel - mBottom < floor;
 }
 
 Result<VoxelField, BuildError> fillVoxels(const TileGeometry& geometry, const BuildSettings& settings) {
@@ -72,19 +63,23 @@ Result<VoxelField, BuildError> fillVoxels(const TileGeometry& geometry, const Bu
     // On a whole voxel of the world, so that ground is cut the same whatever lies under it.
     const auto bottom = static_cast<std::int32_t>(std::floor(lowest / settings.mCellHeight));
     const std::int32_t top = static_cast<std::int32_t>(std::ceil(highest / settings.mCellHeight)) + 1;
+    if (top - bottom > SolidField::sHeightMost) {
+        return Err{ BuildError::OutOfRange };
+    }
     const float border = static_cast<float>(settings.mBorderSize) * settings.mCellSize;
     const float side = static_cast<float>(settings.mTileSize) * settings.mCellSize;
     const std::int32_t across = settings.mTileSize + 2 * settings.mBorderSize;
-    Heightfield field(
+    SolidBuilder solid(
         FieldShape{ .mAcross = across,
             .mRows = across,
+            .mBorder = settings.mBorderSize,
             .mLeast = osg::Vec3f(-border, static_cast<float>(bottom) * settings.mCellHeight, -border),
-            .mMost = osg::Vec3f(side + border, static_cast<float>(top) * settings.mCellHeight, side + border),
+            .mMost = osg::Vec3f(side + border, static_cast<float>(top + 1) * settings.mCellHeight, side + border),
             .mCellSide = settings.mCellSize,
             .mCellHeight = settings.mCellHeight }
     );
     if (geometry.mIndices.empty()) {
-        return VoxelField(std::move(field), {}, bottom, top);
+        return VoxelField(std::move(solid).finish(), {}, bottom, top);
     }
 
     std::vector<std::uint8_t> areas(geometry.mAreas.begin(), geometry.mAreas.end());
@@ -98,10 +93,10 @@ Result<VoxelField, BuildError> fillVoxels(const TileGeometry& geometry, const Bu
     assert(land <= areas.size());
     std::vector<std::int32_t> landFloors;
     if (land != 0) {
-        rasterize(triangles.getFirst(land), climb, field);
-        landFloors = getFloors(field, bottom);
+        rasterize(triangles.getFirst(land), climb, solid);
+        landFloors = solid.getFloors();
     }
-    rasterize(triangles.getAfter(land), climb, field);
-    return VoxelField(std::move(field), std::move(landFloors), bottom, top);
+    rasterize(triangles.getAfter(land), climb, solid);
+    return VoxelField(std::move(solid).finish(), std::move(landFloors), bottom, top);
 }
 } // namespace Nav

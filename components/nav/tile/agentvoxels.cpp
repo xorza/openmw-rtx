@@ -35,4 +35,8 @@ std::optional<AgentVoxels> toVoxels(const AgentBounds& bounds, const BuildSettin
         .mHeight = height,
         .mSwimDepth = static_cast<std::int32_t>(std::floor(swimDepth * up)) };
 }
+
+std::int32_t getBorder(const AgentVoxels& size, const BuildSettings& settings) {
+    return std::min(size.mRadius + sBorderPastRadius, settings.mBorderSize);
+}
 } // namespace Nav

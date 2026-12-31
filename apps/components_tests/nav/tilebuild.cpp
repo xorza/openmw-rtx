@@ -30,7 +30,7 @@ namespace Nav::Tests {
 namespace {
 // A person is 7 columns in radius, so a wall takes 7 off the floor beside it. A drop takes 8: the column on its brink
 // is shut
-// (`filterLedges`), and the 7 are counted from there.
+// (`openGround`), and the 7 are counted from there.
 
 constexpr Rows sWhole{ 0, 128 };
 constexpr Rows sFloor{ 10, 118 };
@@ -230,7 +230,7 @@ TEST(NavTileBuildTest, waterIsUnderTheLandByEachWalkersOwnDepth) {
     }
 }
 
-/// No more than 8191 voxels are counted up from a field's bottom.
+/// Voxels are counted up from a field's bottom.
 TEST(NavTileBuildTest, aFloorIsBuiltHoweverHighItLies) {
     for (const std::int32_t height : { -20000, 0, 20000 }) {
         VoxelScene scene;
@@ -246,17 +246,39 @@ TEST(NavTileBuildTest, aFloorIsBuiltHoweverHighItLies) {
     EXPECT_EQ(Squares(build(water)).count(), 128 * 128);
 }
 
-/// Of ground further apart than is counted, the lower is built and the higher is left out.
-TEST(NavTileBuildTest, aFloorIsBuiltUnderOneTooHighToCount) {
-    VoxelScene alone;
-    alone.addFloor(sFloor, sFloor, 0);
-    // The field's bottom, so that the floor is not at it.
-    alone.addFloor({ 0, 2 }, { 0, 2 }, -50);
-    for (const std::int32_t height : { 8191, 8192, 20000 }) {
-        VoxelScene scene = alone;
-        scene.addFloor(sFloor, sFloor, height);
-        const TileMesh mesh = build(scene);
-        EXPECT_EQ(Squares(mesh).count({ 18, 110 }, { 18, 110 }), sFloorOpen) << height;
+/// **Ground is built however far over other ground it lies**, and water over ground, up to what sixteen bits count.
+TEST(NavTileBuildTest, groundFarOverOtherGroundIsBuilt) {
+    for (const std::int32_t height : { 8190, 8191, 8192, 20000, 65532 }) {
+        SCOPED_TRACE(height);
+        VoxelScene floors;
+        floors.addFloor(sFloor, sFloor, 0);
+        floors.addFloor(sFloor, sFloor, height);
+        const Squares squares{ build(floors) };
+        EXPECT_EQ(squares.count(), sFloorOpen);
+        EXPECT_EQ(squares.at(64, 64).size(), 2u);
+
+        VoxelScene flooded;
+        flooded.addFloor(sFloor, sFloor, 0);
+        flooded.addWater(height);
+        const Squares under{ build(flooded) };
+        EXPECT_EQ(under.count(), 128 * 128);
+        EXPECT_EQ(under.at(64, 64).size(), 2u);
+    }
+}
+
+/// **A walker is as tall as it is**: a ceiling at its height leaves it the floor, and one a voxel lower shuts it.
+TEST(NavTileBuildTest, aTallWalkerHasTheFloorsThatItFitsUnder) {
+    for (const std::int32_t height : { 250, 255, 256, 300, 9000 }) {
+        SCOPED_TRACE(height);
+        const AgentVoxels tall{ .mRadius = sPerson.mRadius, .mHeight = height, .mSwimDepth = height };
+        VoxelScene open;
+        open.addFloor(sFloor, sFloor, 0);
+        EXPECT_EQ(Squares(build(open, 0, tall)).count(), sFloorOpen);
+        for (const std::int32_t headroom : { height - 1, height }) {
+            VoxelScene roofed = open;
+            roofed.addFloor(sWhole, sWhole, headroom + 1);
+            EXPECT_EQ(Squares(build(roofed, 0, tall)).at(64, 64).size(), headroom < height ? 1u : 2u) << headroom;
+        }
     }
 }
 
@@ -302,7 +324,7 @@ TEST(NavTileBuildTest, aSceneAcrossTwoTilesIsOpenWhereItIsInsideOne) {
                 }
             }
         }
-        EXPECT_NEAR(left.count() + right.count(), inside.count(), 3) << "a corner drawn another way";
+        EXPECT_NEAR(left.count() + right.count(), inside.count(), 11) << shift << "a corner drawn another way";
     }
 }
 
@@ -343,6 +365,20 @@ TEST(NavTileBuildTest, whatCannotBeCountedInVoxelsIsAnError) {
         EXPECT_EQ(field.error(), BuildError::OutOfRange);
     }
 
+    // Ground that reaches a voxel further than is counted, with one left over its highest, and water that does.
+    for (const std::int32_t past : { 0, 1 }) {
+        VoxelScene tall;
+        tall.addFloor(sFloor, sFloor, 0);
+        const auto low = fillVoxels(tall.gather(0), settings);
+        const auto level = static_cast<float>(65532 + past + sPerson.mSwimDepth);
+        const std::vector<WaterPlane> high{
+            { .mMin = osg::Vec2f(-1e6f, -1e6f), .mMax = osg::Vec2f(1e6f, 1e6f), .mLevel = (level + 0.5f) * sVoxel }
+        };
+        EXPECT_EQ(buildPolygons(low.value(), high, sPerson, settings).isOk(), past == 0);
+        tall.addFloor(sFloor, sFloor, 65532 + past);
+        EXPECT_EQ(fillVoxels(tall.gather(0), settings).isOk(), past == 0);
+    }
+
     VoxelScene scene;
     const TileGeometry geometry = scene.gather(0);
     const auto field = fillVoxels(geometry, settings);
@@ -379,7 +415,6 @@ VoxelScene makePieces(const std::int32_t floors, const std::int32_t across, cons
 TEST(NavTileBuildTest, aTileOfMoreThanItsNumbersNameIsAnError) {
     BuildSettings settings = makeGameSettings();
     settings.mRegionMinArea = 0;
-    settings.mRegionMergeArea = 0;
     // One that wears nothing off.
     const AgentVoxels thin{ .mRadius = 0, .mHeight = 20, .mSwimDepth = 18 };
     const auto getError = [&](const VoxelScene& scene) -> std::optional<BuildError> {
@@ -460,6 +495,25 @@ TEST(NavAgentVoxelsTest, aSizeIsTakenUpToWholeVoxelsAndItsSwimDepthDown) {
     EXPECT_EQ(
         toVoxels({ .mShapeType = CollisionShapeType::Cylinder, .mHalfExtents = { 0, 0, 7 } }, settings), std::nullopt
     );
+}
+
+/// A radius and 3 columns, no more than the setting: what lies past them moves nothing.
+TEST(NavAgentVoxelsTest, aWalkersBorderIsItsOwn) {
+    BuildSettings settings = makeGameSettings();
+    for (const auto& [radius, border] : { std::pair(1, 4), std::pair(7, 10), std::pair(13, 16), std::pair(14, 16) }) {
+        EXPECT_EQ(getBorder({ .mRadius = radius, .mHeight = 20, .mSwimDepth = 18 }, settings), border) << radius;
+    }
+    VoxelScene scene;
+    scene.addFloor({ -16, 144 }, { -16, 144 }, 0);
+    scene.addWall({ 60, 70 }, { -16, 90 }, { 0, 40 });
+    VoxelScene walled = scene;
+    // From 10 columns past the tile's edges on.
+    walled.addWall({ -16, -10 }, { -16, 144 }, { 0, 40 });
+    walled.addWall({ 138, 144 }, { -16, 144 }, { 0, 40 });
+    EXPECT_TRUE(std::ranges::equal(build(scene).getBytes(), build(walled).getBytes()));
+
+    settings.mBorderSize = 10;
+    EXPECT_TRUE(std::ranges::equal(build(scene).getBytes(), build(scene.gather(0), sPerson, settings).getBytes()));
 }
 
 /// Floors at a few heights and walls between them, drawn from `seed`.

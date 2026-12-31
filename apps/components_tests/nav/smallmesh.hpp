@@ -60,7 +60,9 @@ struct SmallMesh {
     PolygonRef getPolygon(const osg::Vec3f& place) const {
         const osg::Vec3f where = toNavMeshCoordinates(mSettings, place);
         const SearchFilter filter(Flag_walk | Flag_swim | Flag_openDoor | Flag_usePathgrid);
-        const std::optional<GraphPlace> on = mMesh.query()->mWhole.findNearest(where, osg::Vec3f(1, 1, 1), filter);
+        const auto queries = mMesh.query();
+        const GraphSearch search(queries->getGraph(), 1);
+        const std::optional<GraphPlace> on = search.findNearest(where, osg::Vec3f(1, 1, 1), filter);
         assert(on.has_value() && "no ground there");
         return on->mPolygon;
     }

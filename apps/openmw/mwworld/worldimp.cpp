@@ -75,9 +75,11 @@
 #include <components/nav/navigator/navigator.hpp>
 #include <components/nav/navigator/stats.hpp>
 #include <components/nav/scene/scene.hpp>
+#include <components/nav/store/placeindex.hpp>
 #include <components/nav/store/tilestore.hpp>
 #include <components/nav/tile/buildsettings.hpp>
 #include <components/nav/types/agentbounds.hpp>
+#include <components/nav/types/objectid.hpp>
 #include <components/platform/heap.hpp>
 #include <components/resource/bulletshape.hpp>
 #include <components/resource/resourcesystem.hpp>
@@ -239,23 +241,26 @@ void World::loadData(
 void World::prepareNavigation(const Files::Collections& fileCollections, Loading::Listener& listener) {
     Nav::Settings settings = makeNavigatorSettings();
     settings.mRecast.mSwimHeightScale = mSwimHeightScale;
+    Nav::PlaceIndex places;
     if (mStoresFolder.has_value() && settings.mEnabled && settings.mEnableNavMeshDiskCache) {
         const std::filesystem::path folder = *mStoresFolder / Nav::sTileStoreFolder;
         Log(Debug::Info) << "Using " << Files::pathToUnicodeString(folder) << " to store navigation mesh tiles";
         mNavigatorTiles = std::make_unique<Nav::TileStore>(folder);
-        prepareNavMesh(fileCollections, settings.mRecast, listener);
+        places = prepareNavMesh(fileCollections, settings.mRecast, listener);
     }
-    mNavigator = std::make_unique<Nav::Navigator>(settings, mNavigatorTiles.get(), mResourceSystem->getCacheBudget());
+    mNavigator = std::make_unique<Nav::Navigator>(
+        settings, mNavigatorTiles.get(), mResourceSystem->getCacheBudget(), std::move(places)
+    );
 }
 
-void World::prepareNavMesh(
+Nav::PlaceIndex World::prepareNavMesh(
     const Files::Collections& fileCollections,
     const Nav::BuildSettings& settings,
     Loading::Listener& listener
 ) {
     const auto quits = [] { return MWBase::Environment::get().getStateManager()->hasQuitRequest(); };
     if (quits()) {
-        return;
+        return {};
     }
     std::vector<std::filesystem::path> files;
     files.reserve(mContentFiles.size());
@@ -264,10 +269,11 @@ void World::prepareNavMesh(
     }
     const ContentStore::Key content
         = makeNavMeshContentKey(mStore, files, *mResourceSystem->getVFS(), settings, getDefaultAgentBounds());
-    if (mNavigatorTiles->readIndex(content)) {
-        return;
+    if (std::optional<Nav::PlaceIndex> prepared = mNavigatorTiles->readIndex(content)) {
+        return std::move(*prepared);
     }
 
+    Nav::PlaceIndex places;
     {
         NavMeshPreparation preparation(
             { .mStore = mStore,
@@ -287,12 +293,13 @@ void World::prepareNavMesh(
             }
         );
         if (waited == Loading::ScreenWait::Done) {
-            preparation.finish(content);
+            places = preparation.finish(content);
         }
     }
     mResourceSystem->clearCache();
     // glibc keeps what the threads' arenas freed until a trim.
     Platform::trimHeap();
+    return places;
 }
 
 void World::init(
@@ -1194,9 +1201,6 @@ void World::scaleObject(const Ptr& ptr, float scale, bool force) {
     if (!force && scale == ptr.getCellRef().getScale()) {
         return;
     }
-    if (mPhysics->getActor(ptr)) {
-        mNavigator->removeAgent(getPathfindingAgentBounds(ptr));
-    }
 
     ptr.getCellRef().setScale(scale);
     mRendering->pagingBlacklistObject(mStore.find(ptr.getCellRef().getRefId()), ptr);
@@ -1208,7 +1212,7 @@ void World::scaleObject(const Ptr& ptr, float scale, bool force) {
 
     if (mPhysics->getActor(ptr)) {
         const Nav::AgentBounds agentBounds = getPathfindingAgentBounds(ptr);
-        if (!mNavigator->addAgent(agentBounds)) {
+        if (!mNavigator->setWalker(Nav::ObjectId(ptr.mRef), agentBounds)) {
             Log(Debug::Warning) << "Scaled agent bounds are not supported by navigator: " << agentBounds;
         }
     } else if (const auto object = mPhysics->getObject(ptr)) {
@@ -2272,7 +2276,7 @@ void World::setupPlayer() {
     } else {
         // Remove the old CharacterController
         MWBase::Environment::get().getMechanicsManager()->remove(getPlayerPtr(), true);
-        mNavigator->removeAgent(getPathfindingAgentBounds(getPlayerConstPtr()));
+        mNavigator->removeWalker(Nav::ObjectId(getPlayerPtr().mRef));
         mPhysics->remove(getPlayerPtr());
         mRendering->removePlayer(getPlayerPtr());
         MWBase::Environment::get().getLuaManager()->objectRemovedFromScene(getPlayerPtr());
@@ -2307,7 +2311,7 @@ void World::renderPlayer() {
     applyLoopingParticles(player);
 
     const Nav::AgentBounds agentBounds = getPathfindingAgentBounds(getPlayerConstPtr());
-    if (!mNavigator->addAgent(agentBounds)) {
+    if (!mNavigator->setWalker(Nav::ObjectId(getPlayerPtr().mRef), agentBounds)) {
         Log(Debug::Warning) << "Player agent bounds are not supported by navigator: " << agentBounds;
     }
 }

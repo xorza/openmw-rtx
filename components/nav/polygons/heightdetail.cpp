@@ -618,8 +618,8 @@ private:
 
 float DetailMaker::getHeight(const osg::Vec3f& at) const {
     const float voxel = mField.mShape.mCellHeight;
-    const auto column = static_cast<std::int32_t>(std::floor(at.x() * mPerSide + 0.01f)) + mField.mBorder;
-    const auto row = static_cast<std::int32_t>(std::floor(at.z() * mPerSide + 0.01f)) + mField.mBorder;
+    const auto column = static_cast<std::int32_t>(std::floor(at.x() * mPerSide + 0.01f)) + mField.mShape.mBorder;
+    const auto row = static_cast<std::int32_t>(std::floor(at.z() * mPerSide + 0.01f)) + mField.mShape.mBorder;
     return static_cast<float>(mPatch.find(column, row, at.y(), voxel, mRadius)) * voxel;
 }
 
@@ -636,12 +636,12 @@ Ground DetailMaker::findMiddle(const std::span<const std::uint16_t> corners) {
         middleColumn += vertex[0];
         middleRow += vertex[2];
         for (const auto& [across, down] : around) {
-            const std::int32_t column = vertex[0] + across + mField.mBorder;
-            const std::int32_t row = vertex[2] + down + mField.mBorder;
+            const std::int32_t column = vertex[0] + across + mField.mShape.mBorder;
+            const std::int32_t row = vertex[2] + down + mField.mShape.mBorder;
             if (nearest == 0 || !mPatch.covers(column, row)) {
                 continue;
             }
-            const std::size_t here = mField.getColumn(column, row);
+            const std::size_t here = mField.mShape.getColumn(column, row);
             for (std::uint32_t place = mField.mColumns[here]; place < mField.mColumns[here + 1]; ++place) {
                 const std::int32_t distance = std::abs(vertex[1] - static_cast<std::int32_t>(mField.mFloors[place]));
                 if (distance < nearest) {
@@ -653,8 +653,8 @@ Ground DetailMaker::findMiddle(const std::span<const std::uint16_t> corners) {
     }
     assert(start.mPlace != OpenField::sNone);
     const auto count = static_cast<std::int32_t>(corners.size());
-    middleColumn = middleColumn / count + mField.mBorder;
-    middleRow = middleRow / count + mField.mBorder;
+    middleColumn = middleColumn / count + mField.mShape.mBorder;
+    middleRow = middleRow / count + mField.mShape.mBorder;
 
     // Depth first and straight at the middle, with a way back: an edge simplified may leave some ground of the polygon
     // out of a straight walk's reach.
@@ -712,7 +712,10 @@ void DetailMaker::takeHeights(const std::size_t polygon) {
     lastColumn = std::min(shape.mAcross, lastColumn + 1);
     firstRow = std::max(0, firstRow - 1);
     lastRow = std::min(shape.mRows, lastRow + 1);
-    mPatch.start(firstColumn + mField.mBorder, firstRow + mField.mBorder, lastColumn - firstColumn, lastRow - firstRow);
+    mPatch.start(
+        firstColumn + mField.mShape.mBorder, firstRow + mField.mShape.mBorder, lastColumn - firstColumn,
+        lastRow - firstRow
+    );
     mGround.clear();
 
     // Of a polygon over several regions, any one's ground may lie over or under it.
@@ -720,7 +723,7 @@ void DetailMaker::takeHeights(const std::size_t polygon) {
     if (const std::uint16_t region = mMesh.mRegions[polygon]; region != 0) {
         for (std::int32_t row = mPatch.getRow(); row < mPatch.getRow() + mPatch.getRows(); ++row) {
             for (std::int32_t column = mPatch.getColumn(); column < mPatch.getColumn() + mPatch.getAcross(); ++column) {
-                const std::size_t here = mField.getColumn(column, row);
+                const std::size_t here = mField.mShape.getColumn(column, row);
                 for (std::uint32_t place = mField.mColumns[here]; place < mField.mColumns[here + 1]; ++place) {
                     if (mField.mRegions[place] != region) {
                         continue;
@@ -954,7 +957,7 @@ void DetailMaker::add(const std::size_t polygon, HeightDetail& into) {
     into.mMeshes.push_back(static_cast<std::uint32_t>(mVertices.size()));
     into.mMeshes.push_back(static_cast<std::uint32_t>(into.mTriangles.size() / 4));
     into.mMeshes.push_back(static_cast<std::uint32_t>(mTriangles.size()));
-    const float border = static_cast<float>(mField.mBorder) * shape.mCellSide;
+    const float border = static_cast<float>(shape.mBorder) * shape.mCellSide;
     const float left = shape.mLeast.x() + border;
     const float front = shape.mLeast.z() + border;
     const float bottom = shape.mLeast.y() + shape.mCellHeight;

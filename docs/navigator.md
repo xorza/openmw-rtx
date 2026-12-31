@@ -116,8 +116,30 @@ worker          TileGeometry ── triangles, water, links of one tile
   over a steep slope.
 - **The voxels' bottom lies on a whole voxel of the world**, so a floor is cut the same whatever lies under it. Refused:
   the lowest point in the tile, by which rubble in a cellar moved the floor above it.
+- **Voxels are filled as lists and read as flat columns** (`Nav::SolidField`). Triangles come in any order, so a column
+  grows in the middle; every reader after them walks each column up, and most hold one floor or two. Refused: appending
+  every span and sorting them by column, 15% slower.
+- **Heights are counted in sixteen bits, and ground that reaches further is an error.** Recast's thirteen left out
+  whatever lay some 56,000 units over a tile's lowest, and its eight for headroom shut every floor to a walker 1,700
+  units tall.
+- **The ground is cut into layers** *(user)* (`Nav::cutRegions`): sweeps of rows, each joined to all beside it that lies
+  nowhere over it. Recast's notes call this the "good choice to use for tiled navmesh with medium and small sized tiles"
+  ([Sample_SoloMesh.cpp](https://github.com/recastnavigation/recastnavigation/blob/v1.6.0/RecastDemo/Source/Sample_SoloMesh.cpp)),
+  as ours are. Refused: the watershed, best for a mesh of large open ground built ahead, which cost 13% of the whole
+  build more and lost as many ways; monotone sweeps with its tidying, as fast but with more polygons, code and lost ways.
+- **Each region along an edge keeps the same corners of it** (`polygons/contours.cpp`), one that a third region but
+  touches too. Recast keeps such a corner for one of the two alone, and at the foot of a stair nothing joined them.
+- **A tile's border is its walker's radius and three columns** (`Nav::getBorder`), Recast's own rule. Refused: one width
+  for all, which is more ground than most need, or, at a person's, holds the largest creatures to less than their size.
+- **The voxels are filled at the widest border the setting allows, and each size opens its own out of them.** Refused:
+  the widest of the sizes that share a tile, as a column's edge would then round another way with the company it is in,
+  and one key would stand for two meshes.
+- **The stages are plain code.** Refused for now: the pass that opens the ground worked eight columns at once, some 300
+  lines of SSE for 6% of the build. It gives the same bytes, so it can come without moving a tile.
 - **A path may come nearer a wall than the body by the contour's error, 1.3 voxels**, and a test holds it to that. A
   smaller error means more polygons.
+- **The mesh keeps units of its own.** The game's would spare the conversions, but the searches and the height detail
+  hold tolerances told in the mesh's, and they could no longer be held against Detour's answers to the bit.
 - **A size too wide for a tile's border paths at the widest that fits.** Its tiles did not join before.
 - **A tile's block holds its arrays as `GraphTile` reads them, and is checked once, when it is read.** A file that
   rotted is then a miss and no crash in the graph. Refused: narrower rows, a little less on disk for a second layout.
@@ -138,9 +160,8 @@ worker          TileGeometry ── triangles, water, links of one tile
   everything it is built from, by value (`research/2026-11-10-navmesh-cache.md`). Refused: SQLite; a key of model
   paths and transforms.
 - **The world's tiles are built on the first start's loading screen** *(user)* (`MWWorld::NavMeshPreparation`), after
-  the content, so play reads what it would have built. Vanilla takes 67 seconds on a laptop's fifteen threads,
-  and an eighth of it 32 on a handheld's seven (`research/2026-12-31-the-preparation-made-cheaper.md`). A quit
-  stops it, and the next start goes on from the places stored. Refused: a tool and a button for it, a second route with
+  the content, so play reads what it would have built. Vanilla takes 50 seconds on a laptop's fifteen threads
+  (`research/2026-12-31-the-navigators-tiles-by-layers.md`). A quit stops it, and the next start goes on from the places stored. Refused: a tool and a button for it, a second route with
   a reading of its own.
 - **The whole world is built** *(user)*. Refused: rooms and the ground around arrivals alone, which leaves the open
   country to be built as it is crossed.
@@ -154,13 +175,19 @@ worker          TileGeometry ── triangles, water, links of one tile
   gathers for the rest, which needs a queue and a bound for it.
 - **Cells are read through the game's `CellStore`**, so moved and deleted references follow the game's reading. A cell
   of a later game is left to play, as loading one registers its objects with the world.
+- **A place whose preparation failed is tried again only when the world is prepared again.** Play builds its tiles as it
+  comes there, and keeps them. Refused: trying at every start, which keys the whole world each time for one damaged
+  plugin.
+- **Two builds give the same bytes on one system, and need not on two.** Windows builds as many polygons from the same
+  content with another digest; the system's own sine and cosine are the likely cause, not proven. No store moves between
+  systems.
 - **A place's tiles are one file, and what play builds a file a tile.** The first tile asked of a place brings the rest
   into memory. A place's file is written and read ten times faster than its tiles apart, and takes a sixth of the disk
   (`research/2026-12-30-one-navmesh-or-several.md`). Refused: one large pack, which must be rewritten or grow; LZ4's
   high setting, 18 times slower to save a tenth.
 - **A place is named by its tiles' keys.** After a content change every place is gathered again, and only those that
   changed are built. Refused: a record a place of what it was made from, since one plugin can change any record.
-- **An index in memory finds a tile's place, and stands for "prepared"** (`Nav::TileStore::readIndex`). It is written
+- **An index in memory finds a tile's place, and stands for "prepared"** (`Nav::PlaceIndex`). It is written
   last, under a key of the settings and of the stamps of the content files and models
   (`MWWorld::makeNavMeshContentKey`). A stamp that lies costs a build and never gives a wrong tile. Refused: asking by
   the cell a tile lies in, which carries the cell through the scene, the job and the store.
@@ -192,9 +219,10 @@ worker          TileGeometry ── triangles, water, links of one tile
 - **A navigator job posted while its tile's job is at work waits for that one to end** (`Nav::TileSchedule`). Refused:
   upstream's queue of it, where the worker found the tile locked and put it off by an interval, idle, with a frame
   waiting.
-- **A wait takes the navigator jobs it stands on out of their delay** *(user)* (`Nav::TileSchedule::expedite`), as the
-  kernel's `flush_delayed_work` does ([kernel.org](https://docs.kernel.org/core-api/workqueue.html)). Refused: no delay
-  for any tile the mesh lacks, which leaves one changed every frame built every frame.
+- **A tile a mesh lacks is due at once, any other an interval after its last build** (`Nav::TileSchedule::getDue`), so
+  no wait stands on a delay *(user)*. It is worked out from what the slot holds. Refused: a stored time, which each
+  change of the slot had to correct: a job that took a tile's ground away did not, and a loading screen waited the
+  interval out.
 - **No tile has a revision.** Every change is posted, and a post never joins a job already at work, so no build is older
   than the last change. Refused: a wanted and a held revision, two copies to keep in step.
 - **The game asks for tiles at the loaded grid's edge**, built with one side missing and again when the next cell comes.

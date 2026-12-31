@@ -10,6 +10,7 @@
 #include <components/debug/debuglog.hpp>
 #include <components/misc/result.hpp>
 #include <components/nav/scene/scene.hpp>
+#include <components/nav/store/placeindex.hpp>
 #include <components/nav/store/tilekey.hpp>
 #include <components/nav/tile/builderror.hpp>
 #include <components/nav/tile/buildpolygons.hpp>

@@ -11,6 +11,7 @@
 
 #include <apps/components_tests/nav/voxelscene.hpp>
 #include <components/contentstore/key.hpp>
+#include <components/nav/store/placeindex.hpp>
 #include <components/nav/store/tilecache.hpp>
 #include <components/nav/store/tilepack.hpp>
 #include <components/nav/store/tilestore.hpp>
@@ -49,6 +50,7 @@ struct Stored {
     std::filesystem::path mFolder = std::filesystem::temp_directory_path()
         / std::format("openmw-nav-bench-{}", std::chrono::steady_clock::now().time_since_epoch().count());
     std::unique_ptr<TileStore> mStore = std::make_unique<TileStore>(mFolder);
+    PlaceIndex mPlaces;
 
     Stored() {
         std::vector<StoredPlace> places;
@@ -61,7 +63,7 @@ struct Stored {
                 stored.mTiles.push_back(tile.mKey);
             }
         }
-        mStore->writeIndex(makeKey(sPlaces + 1, 0), places);
+        mPlaces = PlaceIndex(places);
         mStore->flush();
     }
 
@@ -92,7 +94,7 @@ void readPlace(benchmark::State& state) {
 void findTile(benchmark::State& state) {
     const Stored stored;
     Resource::CacheBudget budget(Resource::CacheBudget::sUnbounded);
-    TileCache cache(stored.mStore.get(), budget);
+    TileCache cache(stored.mStore.get(), budget, stored.mPlaces);
     for (std::uint64_t place = 0; place < sPlaces; ++place) {
         benchmark::DoNotOptimize(cache.find(makeKey(place, 0)));
     }

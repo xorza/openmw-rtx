@@ -22,6 +22,7 @@
 #include <components/misc/digestwords.hpp>
 #include <components/misc/hashstate.hpp>
 #include <components/nav/navigator/navigator.hpp>
+#include <components/nav/store/placeindex.hpp>
 #include <components/nav/store/tilepack.hpp>
 #include <components/nav/store/tilestore.hpp>
 #include <components/nav/tile/tilemesh.hpp>

@@ -250,7 +250,7 @@ void addObject(
         }
     } else if (physics.getActor(ptr)) {
         const Nav::AgentBounds agentBounds = world.getPathfindingAgentBounds(ptr);
-        if (!navigator.addAgent(agentBounds)) {
+        if (!navigator.setWalker(Nav::ObjectId(ptr.mRef), agentBounds)) {
             Log(Debug::Warning) << "Agent bounds are not supported by navigator for " << ptr.toString() << ": "
                                 << agentBounds;
         }
@@ -420,7 +420,7 @@ void Scene::unloadCell(CellStore* cell, Nav::SceneEdit& navigatorEdit) {
             navigatorEdit.remove(Nav::ObjectId(object));
             mPhysics->remove(ptr);
         } else if (mPhysics->getActor(ptr)) {
-            mNavigator.removeAgent(mWorld.getPathfindingAgentBounds(ptr));
+            mNavigator.removeWalker(Nav::ObjectId(ptr.mRef));
             mPhysics->remove(ptr);
         } else {
             ptr.mRef->mData.mPhysicsPostponed = false;
@@ -1096,7 +1096,7 @@ void Scene::removeObjectFromScene(const Ptr& ptr, bool keepActive) {
         mLowestPoints.remove(object);
         mNavigator.edit().remove(Nav::ObjectId(object));
     } else if (mPhysics->getActor(ptr)) {
-        mNavigator.removeAgent(mWorld.getPathfindingAgentBounds(ptr));
+        mNavigator.removeWalker(Nav::ObjectId(ptr.mRef));
     }
     mPhysics->remove(ptr);
     mRendering.removeObject(ptr);

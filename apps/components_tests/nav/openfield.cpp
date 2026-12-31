@@ -1,39 +1,108 @@
 #include <array>
+#include <cstddef>
 #include <cstdint>
+#include <utility>
+#include <vector>
 
 #include <gtest/gtest.h>
 
 #include <osg/Vec3f>
 
-#include <components/nav/polygons/heightfield.hpp>
 #include <components/nav/polygons/openfield.hpp>
+#include <components/nav/polygons/solidbuilder.hpp>
 
 namespace Nav::Tests {
 namespace {
-/// **Every floor of a column is joined to those beside it, however many are under it.** Two columns of 200 floors, 40
-/// voxels apart and the second's a voxel higher, for a walker of 20 that climbs 5.
+/// A field of flat floors in voxels of one unit, each a column's spans by their tops and areas from the bottom up.
+class Floors {
+public:
+    Floors(const std::int32_t across, const std::int32_t rows)
+        : mBuilder(
+              { .mAcross = across,
+                  .mRows = rows,
+                  .mLeast = osg::Vec3f(),
+                  .mMost = osg::Vec3f(static_cast<float>(across), 9000, static_cast<float>(rows)),
+                  .mCellSide = 1.0f,
+                  .mCellHeight = 1.0f }
+          ) {}
+
+    void add(const std::int32_t column, const std::int32_t row, const std::int32_t top, const std::uint8_t area = 1) {
+        mBuilder.add(column, row, { .mLower = top - 1, .mUpper = top, .mArea = area }, 5);
+    }
+
+    OpenField open() const { return openGround(SolidBuilder(mBuilder).finish(), { .mHeight = 20, .mClimb = 5 }); }
+
+private:
+    SolidBuilder mBuilder;
+};
+
+/// **Every floor of a column is joined to those beside it, however many are under it.** Columns of 200 floors, 40
+/// voxels apart and those on the right a voxel higher, for a walker of 20 that climbs 5. The two that are no edge of
+/// the field hold ground.
 TEST(NavOpenFieldTest, aFloorIsJoinedHoweverManyAreUnderIt) {
     constexpr std::int32_t floors = 200;
-    Heightfield field(
-        { .mAcross = 2,
-            .mRows = 1,
-            .mLeast = osg::Vec3f(),
-            .mMost = osg::Vec3f(2, 8191, 1),
-            .mCellSide = 1.0f,
-            .mCellHeight = 1.0f }
-    );
-    for (std::int32_t column = 0; column < 2; ++column) {
+    Floors field(4, 3);
+    for (std::int32_t column = 0; column < 4 * 3; ++column) {
         for (std::int32_t floor = 0; floor < floors; ++floor) {
-            const std::int32_t lower = 40 * floor + column;
-            field.addSpan(column, 0, { .mLower = lower, .mUpper = lower + 1, .mArea = 1 }, 5);
+            field.add(column % 4, column / 4, 40 * floor + 1 + column % 4 / 2);
         }
     }
-    const OpenField open = openSpans(field, 20, 5);
+    const OpenField open = field.open();
     ASSERT_EQ(open.getCount(), 2u * floors);
     constexpr std::uint32_t none = OpenField::sNone;
     for (std::uint32_t floor = 0; floor < floors; ++floor) {
         EXPECT_EQ(open.mNeighbours[floor], (std::array{ none, none, floor + floors, none }));
         EXPECT_EQ(open.mNeighbours[floor + floors], (std::array{ floor, none, none, none }));
+    }
+}
+
+/// The floors a walker of 20 that climbs 5 has in the middle of three columns by three, by what stands round it.
+TEST(NavOpenFieldTest, aFloorIsOpenWhereAWalkerStands) {
+    constexpr std::uint8_t shut = 0;
+    constexpr std::uint8_t ground = 4;
+    using Floor = std::pair<std::int32_t, std::uint8_t>;
+
+    struct Case {
+        const char* mName;
+        std::vector<Floor> mMiddle;
+        /// The tops beside it, a column each, with nought for none.
+        std::array<std::int32_t, 4> mBeside;
+        std::vector<Floor> mOpen;
+    };
+
+    const Case cases[] = {
+        { "level", { { 50, ground } }, { 50, 50, 50, 50 }, { { 50, ground } } },
+        { "one side a step down", { { 50, ground } }, { 45, 50, 50, 50 }, { { 50, ground } } },
+        { "one side a drop", { { 50, ground } }, { 50, 50, 50, 44 }, {} },
+        { "one side a void", { { 50, ground } }, { 50, 0, 50, 50 }, {} },
+        { "one side a wall", { { 50, ground } }, { 50, 50, 56, 50 }, { { 50, ground } } },
+        { "a slope of the climb", { { 50, ground } }, { 48, 50, 53, 50 }, { { 50, ground } } },
+        { "a slope past it", { { 50, ground } }, { 47, 50, 53, 50 }, {} },
+        { "a ceiling at its height", { { 50, ground }, { 71, shut } }, { 50, 50, 50, 50 }, { { 50, ground } } },
+        { "a ceiling under it", { { 50, ground }, { 70, shut } }, { 50, 50, 50, 50 }, {} },
+        { "a low obstacle on a wall's top", { { 45, ground }, { 50, shut } }, { 50, 50, 50, 50 }, { { 50, ground } } },
+        { "an obstacle past the climb", { { 44, ground }, { 50, shut } }, { 50, 50, 50, 50 }, {} },
+        { "a low obstacle on another", { { 42, ground }, { 46, shut }, { 50, shut } }, { 50, 50, 50, 50 }, {} },
+    };
+    for (const Case& c : cases) {
+        SCOPED_TRACE(c.mName);
+        Floors field(3, 3);
+        for (const auto& [top, area] : c.mMiddle) {
+            field.add(1, 1, top, area);
+        }
+        constexpr std::array<std::array<std::int32_t, 2>, 4> beside{ { { 0, 1 }, { 1, 2 }, { 2, 1 }, { 1, 0 } } };
+        for (std::size_t i = 0; i < beside.size(); ++i) {
+            if (c.mBeside[i] != 0) {
+                field.add(beside[i][0], beside[i][1], c.mBeside[i], ground);
+            }
+        }
+        const OpenField open = field.open();
+        std::vector<Floor> found;
+        found.reserve(open.getCount());
+        for (std::size_t i = 0; i < open.getCount(); ++i) {
+            found.emplace_back(open.mFloors[i], open.mAreas[i]);
+        }
+        EXPECT_EQ(found, c.mOpen);
     }
 }
 } // namespace

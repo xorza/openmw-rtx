@@ -183,11 +183,11 @@ osg::ref_ptr<osg::Group> createNavMeshTileGroup(
     const osg::ref_ptr<osg::StateSet>& debugDrawStateSet,
     const std::optional<float> heat
 ) {
-    const std::optional<std::uint32_t> index = queries.mGraph.findAt(tile);
+    const std::optional<std::uint32_t> index = queries.getGraph().findAt(tile);
     if (!index.has_value()) {
         return nullptr;
     }
-    const GraphTile& drawn = *queries.mGraph.getTile(*index);
+    const GraphTile& drawn = *queries.getGraph().getTile(*index);
 
     osg::ref_ptr<osg::Group> group(new osg::Group);
     constexpr float shift = 10.0f;

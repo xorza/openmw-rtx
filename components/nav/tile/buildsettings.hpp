@@ -20,7 +20,6 @@ struct BuildSettings {
     std::int32_t mMaxPolygons = 0;
 
     std::int32_t mMaxVertsPerPoly = 0;
-    std::int32_t mRegionMergeArea = 0;
     std::int32_t mRegionMinArea = 0;
     std::int32_t mTileSize = 0;
 };

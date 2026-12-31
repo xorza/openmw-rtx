@@ -9,6 +9,7 @@
 
 #include <components/contentstore/key.hpp>
 #include <components/contentstore/store.hpp>
+#include <components/nav/store/placeindex.hpp>
 #include <components/nav/store/tilecache.hpp>
 #include <components/nav/store/tilepack.hpp>
 #include <components/nav/store/tilestore.hpp>
@@ -67,13 +68,11 @@ struct NavTileCacheTest : testing::Test {
         const std::vector<StoredTile> tiles{ { .mKey = makeKey(5), .mMesh = mMesh },
             { .mKey = makeKey(3), .mMesh = mOther } };
         store.writePlace(mPlace, tiles);
-        writeIndex(store);
+        store.flush();
     }
 
-    void writeIndex(TileStore& store) const {
-        const std::vector<StoredPlace> places{ { .mKey = mPlace, .mTiles = { makeKey(3), makeKey(5) } } };
-        store.writeIndex(makeKey(1000), places);
-        store.flush();
+    PlaceIndex makeIndex() const {
+        return PlaceIndex(std::vector<StoredPlace>{ { .mKey = mPlace, .mTiles = { makeKey(3), makeKey(5) } } });
     }
 };
 
@@ -99,7 +98,7 @@ TEST_F(NavTileCacheTest, aPlaceIsReadOnceForAllItsTiles) {
     TileStore store(mFolder);
     writePlace(store);
     {
-        TileCache cache(&store, mBudget);
+        TileCache cache(&store, mBudget, makeIndex());
         const std::shared_ptr<const TileMesh> first = cache.find(makeKey(5));
         const std::shared_ptr<const TileMesh> second = cache.find(makeKey(3));
         ASSERT_NE(first, nullptr);
@@ -133,8 +132,8 @@ TEST_F(NavTileCacheTest, aPlaceThatDoesNotAnswerIsReadOnceAndLeftToPlay) {
             if (!isGone) {
                 store.writePlace(mPlace, std::vector<StoredTile>{ { .mKey = makeKey(4), .mMesh = mOther } });
             }
-            writeIndex(store);
-            TileCache cache(&store, mBudget);
+            store.flush();
+            TileCache cache(&store, mBudget, makeIndex());
             EXPECT_EQ(cache.find(makeKey(3)), nullptr);
             const ContentStore::Stats before = store.getStats();
             EXPECT_EQ(cache.find(makeKey(5)), nullptr);
@@ -152,9 +151,8 @@ TEST_F(NavTileCacheTest, aPlaceThatDoesNotAnswerIsReadOnceAndLeftToPlay) {
         }
 
         TileStore store(folder);
-        ASSERT_TRUE(store.readIndex(makeKey(1000)));
         const ContentStore::Stats before = store.getStats();
-        TileCache cache(&store, mBudget);
+        TileCache cache(&store, mBudget, makeIndex());
         for (std::size_t asked = 0; asked < 2; ++asked) {
             const std::shared_ptr<const TileMesh> read = cache.find(makeKey(3));
             ASSERT_NE(read, nullptr);
