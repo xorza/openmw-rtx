@@ -82,10 +82,10 @@ TEST_F(NavIslandsTest, aLinkJoinsTwoFloorsForWhoMayUseIt) {
     const std::vector<Link> pathgrid = join(at(40, 64), at(88, 64), AreaType_pathgrid);
 
     const struct {
-        const char* mName;
+        const char* mName = "";
         std::span<const Link> mLinks;
-        Flags mInclude;
-        bool mJoined;
+        Flags mInclude = Flag_none;
+        bool mJoined = false;
     } cases[] = {
         { "nothing between them", {}, sAllFlags, false },
         { "a door", door, Flag_walk | Flag_openDoor, true },

@@ -392,11 +392,11 @@ TEST_F(NavSceneTest, waterStandsAtTheLevelWhereItLastRested) {
     takeChanged();
 
     const struct {
-        const char* mName;
+        const char* mName = "";
         std::optional<float> mTold;
-        std::chrono::nanoseconds mElapsed;
-        float mLevel;
-        bool mChanges;
+        std::chrono::nanoseconds mElapsed{ 0 };
+        float mLevel = 0;
+        bool mChanges = false;
     } steps[] = {
         { "told and seen", 5.0f, 0ns, 7, false },
         { "told again, which starts the rest anew", 4.0f, 249ms, 7, false },
