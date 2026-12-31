@@ -18,7 +18,7 @@
 namespace ESM {
 class LandData;
 class ReadersCache;
-}
+} // namespace ESM
 
 namespace Nav {
 struct BuildSettings;
@@ -66,6 +66,8 @@ public:
         Resource::ResourceSystem& resources,
         const Nav::BuildSettings& settings
     );
+
+    ~NavMeshPlaceLoader() = default;
 
     NavMeshPlaceLoader(const NavMeshPlaceLoader&) = delete;
     NavMeshPlaceLoader& operator=(const NavMeshPlaceLoader&) = delete;
