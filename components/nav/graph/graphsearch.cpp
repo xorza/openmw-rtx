@@ -49,6 +49,29 @@ bool isSamePlace(const osg::Vec3f& a, const osg::Vec3f& b) {
     return (b - a).length2() < slack * slack;
 }
 
+/// The places of tiles from the first to the last.
+struct Places {
+    std::int32_t mFirst = 0;
+    std::int32_t mLast = -1;
+};
+
+/// Those of `first` to `last` within `reach` of `at`, for tiles `side` wide.
+Places getPlacesNear(
+    const float at,
+    const float reach,
+    const float side,
+    const std::int32_t first,
+    const std::int32_t last
+) {
+    // Held together before the cast, as either may be past any integer.
+    const float low = std::max(std::floor((at - reach) / side), static_cast<float>(first));
+    const float high = std::min(std::floor((at + reach) / side), static_cast<float>(last));
+    if (low > high) {
+        return {};
+    }
+    return { .mFirst = static_cast<std::int32_t>(low), .mLast = static_cast<std::int32_t>(high) };
+}
+
 /// The corners of a way, each once.
 class Corners {
 public:
@@ -94,17 +117,15 @@ std::optional<GraphPlace> GraphSearch::findNearest(
     if (!isFinite(place) || !isFinite(reach)) {
         return std::nullopt;
     }
-    const auto getTilePlace
-        = [&](const float along) { return static_cast<std::int32_t>(std::floor(along / mGraph.getTileSide())); };
-    const osg::Vec3f low = place - reach;
-    const osg::Vec3f high = place + reach;
-    const osg::Vec2i first(getTilePlace(low.x()), getTilePlace(low.z()));
-    const osg::Vec2i last(getTilePlace(high.x()), getTilePlace(high.z()));
+    const GraphArea& area = mGraph.getArea();
+    const float side = mGraph.getTileSide();
+    const Places across = getPlacesNear(place.x(), reach.x(), side, area.mFirst.x(), area.mLast.x());
+    const Places along = getPlacesNear(place.z(), reach.z(), side, area.mFirst.y(), area.mLast.y());
 
     std::optional<GraphPlace> nearest;
     float distanceSquared = std::numeric_limits<float>::max();
-    for (std::int32_t y = first.y(); y <= last.y(); ++y) {
-        for (std::int32_t x = first.x(); x <= last.x(); ++x) {
+    for (std::int32_t y = along.mFirst; y <= along.mLast; ++y) {
+        for (std::int32_t x = across.mFirst; x <= across.mLast; ++x) {
             const std::optional<std::uint32_t> index = mGraph.findAt({ x, y });
             if (!index.has_value()) {
                 continue;

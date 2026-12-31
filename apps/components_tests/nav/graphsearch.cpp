@@ -6,6 +6,7 @@
 
 #include <gtest/gtest.h>
 
+#include <osg/Vec2i>
 #include <osg/Vec3f>
 
 #include <components/nav/graph/graphsearch.hpp>
@@ -107,6 +108,26 @@ TEST_F(NavGraphSearchTest, theCornerOfATileIsNoPolygons) {
     EXPECT_TRUE(queries->mWhole.findNearest(toMesh(at(96, 96)), reach, mWalk).has_value());
     const osg::Vec3f corner = queries->mGraph.getTile(queries->mGraph.findAt({ 0, 0 }).value())->getMin();
     EXPECT_FALSE(queries->mWhole.findNearest(corner, reach, mWalk).has_value());
+}
+
+/// A script says how far off a goal may be, and may say anything.
+TEST_F(NavGraphSearchTest, aReachPastAllTheGroundLooksAtTheTilesThereAre) {
+    Tests::VoxelScene floor;
+    floor.addFloor({ 0, 128 }, { 0, 128 }, 0);
+    put({ -2, 1 }, floor);
+    const auto queries = mMesh.query();
+    const GraphSearch& search = queries->mWhole;
+    const auto isOn = [&](const osg::Vec3f& place, const float reach, const osg::Vec2i& tile) {
+        const auto found = search.findNearest(place, osg::Vec3f(reach, reach, reach), mWalk);
+        return found.has_value()
+            && queries->mGraph.getIndices(found->mPolygon).mTile == queries->mGraph.findAt(tile).value();
+    };
+    for (const float reach : { 1e6f, 1e18f, std::numeric_limits<float>::max() }) {
+        EXPECT_TRUE(isOn(osg::Vec3f(1000, 0, 0), reach, { 0, 0 })) << reach;
+        EXPECT_TRUE(isOn(osg::Vec3f(-1000, 0, 0), reach, { -2, 1 })) << reach;
+    }
+    EXPECT_FALSE(isOn(osg::Vec3f(1e30f, 0, 0), 1, { 0, 0 }));
+    EXPECT_FALSE(isOn(osg::Vec3f(0, 0, -1e30f), 1, { 0, 0 }));
 }
 
 /// A radius of nothing is a circle too.

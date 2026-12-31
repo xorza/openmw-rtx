@@ -413,8 +413,3 @@ nothing is mended that is about to go.
   library's, so two systems could find two polygons for a place nearest to a corner both share. Otherwise the answers
   are Detour's to the bit: 216,000 nearest places and 74,000 paths, with their corners, rays and random places, over
   the content's own tiles.
-
-## Found
-
-- **A huge reach hangs the game.** `GraphSearch::findNearest` walks every place for a tile its box covers, there or not:
-  a script's `destinationTolerance` of 1e9 covers some 10^12, and past 2^31 tiles the cast to an integer is undefined.

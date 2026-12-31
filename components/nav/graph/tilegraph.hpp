@@ -40,6 +40,12 @@ struct GraphShape {
     std::int32_t mPolygonsMost = 0;
 };
 
+/// The places from the first to the last, both among them. None where the last is before the first.
+struct GraphArea {
+    osg::Vec2i mFirst{ 0, 0 };
+    osg::Vec2i mLast{ -1, -1 };
+};
+
 /// Tiles joined where their borders meet, one a place.
 ///
 /// Places are the mesh's own, its height second.
@@ -65,6 +71,9 @@ public:
     std::size_t getTilesMost() const { return mSlots.size(); }
 
     float getTileSide() const { return mTileSide; }
+
+    /// The least one that holds every tile's place.
+    const GraphArea& getArea() const { return mArea; }
 
     PolygonRef getRef(std::uint32_t tile, std::uint32_t polygon) const;
 
@@ -93,6 +102,9 @@ private:
     /// The first slot of each, by the hash of its tile's place.
     std::vector<std::uint32_t> mBuckets;
     std::uint32_t mFree = 0;
+    GraphArea mArea;
+
+    void updateArea();
 
     std::size_t getBucket(const osg::Vec2i& place) const;
 

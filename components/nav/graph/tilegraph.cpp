@@ -141,6 +141,7 @@ std::uint32_t TileGraph::add(GraphTile&& tile) {
     slot.mTile.emplace(std::move(tile));
     const osg::Vec2i place = slot.mTile->getPlace();
     slot.mNext = std::exchange(mBuckets[getBucket(place)], index);
+    updateArea();
 
     linkInside(index);
     linkStarts(index);
@@ -168,6 +169,7 @@ std::uint32_t TileGraph::remove(const osg::Vec2i& place) {
     slot.mTile.reset();
     slot.mGeneration = std::max((slot.mGeneration + 1) & (0xffffffff >> (mPolygonBits + mTileBits)), 1u);
     slot.mNext = std::exchange(mFree, index);
+    updateArea();
 
     for (std::uint8_t side = 0; side < sSides; ++side) {
         if (const std::optional<std::uint32_t> beside = findAt(place + getStep(side))) {
@@ -206,6 +208,19 @@ std::size_t TileGraph::getBucket(const osg::Vec2i& place) const {
     const std::uint32_t hash
         = 0x8da6b343 * static_cast<std::uint32_t>(place.x()) + 0xd8163841 * static_cast<std::uint32_t>(place.y());
     return hash & (mBuckets.size() - 1);
+}
+
+void TileGraph::updateArea() {
+    constexpr std::int32_t most = std::numeric_limits<std::int32_t>::max();
+    GraphArea area{ .mFirst{ most, most }, .mLast{ -most, -most } };
+    for (const Slot& slot : mSlots) {
+        if (slot.mTile.has_value()) {
+            const osg::Vec2i& place = slot.mTile->getPlace();
+            area.mFirst = { std::min(area.mFirst.x(), place.x()), std::min(area.mFirst.y(), place.y()) };
+            area.mLast = { std::max(area.mLast.x(), place.x()), std::max(area.mLast.y(), place.y()) };
+        }
+    }
+    mArea = area;
 }
 
 void TileGraph::linkInside(const std::uint32_t index) {
