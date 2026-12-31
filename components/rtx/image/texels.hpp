@@ -10,8 +10,9 @@
 
 #include <osg/Vec3f>
 
+#include <components/rtx/blockcodec/colourblock.hpp>
+
 #include "blockdecode.hpp"
-#include "colourblock.hpp"
 #include "texturedata.hpp"
 #include "textureformat.hpp"
 

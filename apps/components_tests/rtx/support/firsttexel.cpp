@@ -5,8 +5,8 @@
 #include <cstdlib>
 #include <cstring>
 
-#include <rgbcx/bc7decomp.h>
-#include <rgbcx/rgbcx.h>
+#include <components/rtx/blockcodec/bc1.hpp>
+#include <components/rtx/blockcodec/bc7decode.hpp>
 
 namespace Rtx::Testing {
 Texel firstTexelOf(const TextureFormat format, const std::span<const std::byte> bytes) {

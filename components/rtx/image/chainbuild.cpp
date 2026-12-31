@@ -10,9 +10,8 @@
 #include <mutex>
 #include <span>
 
-#include <rgbcx/bc7enc.h>
-#include <rgbcx/rgbcx.h>
-
+#include <components/rtx/blockcodec/bc1.hpp>
+#include <components/rtx/blockcodec/bc7.hpp>
 #include <components/rtx/common/letgo.hpp>
 #include <components/rtx/shaders/halving.h>
 #include <components/rtx/shaders/scene.h>

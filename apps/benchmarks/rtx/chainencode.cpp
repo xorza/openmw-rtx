@@ -26,14 +26,14 @@
 #include <osgDB/Options>
 #include <osgDB/ReaderWriter>
 #include <osgDB/Registry>
-#include <rgbcx/bc7decomp.h>
-#include <rgbcx/rgbcx.h>
 
 #include <components/files/conversion.hpp>
 #include <components/misc/bytebuffer.hpp>
 #include <components/misc/hashstate.hpp>
 #include <components/misc/result.hpp>
 #include <components/misc/strings/lower.hpp>
+#include <components/rtx/blockcodec/bc1.hpp>
+#include <components/rtx/blockcodec/bc7decode.hpp>
 #include <components/rtx/image/alphaimage.hpp>
 #include <components/rtx/image/blockdecode.hpp>
 #include <components/rtx/image/chainbuild.hpp>

@@ -8,8 +8,8 @@
 #include <span>
 #include <tuple>
 
-#include <rgbcx/bc7decomp.h>
-#include <rgbcx/rgbcx.h>
+#include <components/rtx/blockcodec/bc1.hpp>
+#include <components/rtx/blockcodec/bc7decode.hpp>
 
 namespace Rtx {
 void decodeBc7(const std::span<const std::byte, 16> block, const std::span<std::uint8_t, 64> into) {

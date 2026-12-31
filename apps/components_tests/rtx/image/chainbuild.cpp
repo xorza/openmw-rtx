@@ -15,7 +15,6 @@
 #include <osg/Image>
 #include <osg/Texture> // IWYU pragma: keep: the S3TC, RGTC and BPTC formats, which Windows's gl.h lacks
 #include <osg/ref_ptr>
-#include <rgbcx/rgbcx.h>
 
 #include <apps/components_tests/rtx/support/bc7block.hpp>
 #include <apps/components_tests/rtx/support/firsttexel.hpp>
@@ -23,6 +22,7 @@
 #include <components/misc/bytebuffer.hpp>
 #include <components/misc/digestwords.hpp>
 #include <components/misc/hashstate.hpp>
+#include <components/rtx/blockcodec/bc1.hpp>
 #include <components/rtx/image/blockdecode.hpp>
 #include <components/rtx/image/chainbuild.hpp>
 #include <components/rtx/image/imagedescription.hpp>

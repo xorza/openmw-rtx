@@ -13,9 +13,9 @@
 
 #include <components/crashcatcher/crash.hpp>
 #include <components/misc/result.hpp>
+#include <components/rtx/blockcodec/colourblock.hpp>
 
 #include "blockdecode.hpp"
-#include "colourblock.hpp"
 #include "imagedescription.hpp"
 #include "textureformat.hpp"
 

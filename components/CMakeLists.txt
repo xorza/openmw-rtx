@@ -1541,7 +1541,6 @@ target_link_libraries(
         sol3
         Lua::Lua
         openmw-platform-io
-        rgbcx
         glm::glm
         ICU::uc
         ICU::i18n
