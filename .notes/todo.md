@@ -8,6 +8,13 @@ misc to common, see what else to common
 match upstream files with moved in this fork for simpler diff
 move the fork's own code from OSG's vectors to glm
 
+## Once the dependency set `477dfca4992f0b87` is published
+
+- `driver/pins.py` names it with its checksums, and `master`'s CI is green
+- the "Upstream merge" workflow is enabled again; off, no daily merge comes
+- a trial run of the release workflow: its Windows package builds, and one symbols file made of both systems' reads a
+  crash of each with `omw crash`; Linux's was read so on 2026-12-31
+
 ## Check by hand
 
 - the clock keys, in `./omw release exec ./openmw-rtxtool view`:
