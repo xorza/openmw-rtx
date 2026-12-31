@@ -273,11 +273,7 @@ public:
 
     /// Makes the navigator, and before it, under the loading screen, the navigation mesh of the whole content where
     /// the store does not hold it. Called after `loadData`.
-    void prepareNavigation(
-        const Files::Collections& fileCollections,
-        Debug::Level maxRecastLogLevel,
-        Loading::Listener& listener
-    );
+    void prepareNavigation(const Files::Collections& fileCollections, Loading::Listener& listener);
 
     // Must be called after `prepareNavigation`.
     void init(

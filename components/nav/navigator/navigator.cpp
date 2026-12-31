@@ -11,7 +11,6 @@
 #include <components/nav/store/tilekey.hpp>
 #include <components/nav/tile/builderror.hpp>
 #include <components/nav/tile/buildpolygons.hpp>
-#include <components/nav/tile/recastglobalallocator.hpp>
 #include <components/nav/tile/settingsutils.hpp>
 #include <components/nav/tile/tilebytes.hpp>
 #include <components/nav/tile/tilemesh.hpp>
@@ -55,7 +54,6 @@ Navigator::Navigator(const Settings& settings, TileStore* const store, Resource:
     if (!mSettings.mEnabled) {
         return;
     }
-    RecastGlobalAllocator::init();
     mThreads.reserve(mSettings.mAsyncNavMeshUpdaterThreads);
     for (std::size_t i = 0; i < mSettings.mAsyncNavMeshUpdaterThreads; ++i) {
         mThreads.push_back(Platform::startThread("navigator", [this] { run(); }));

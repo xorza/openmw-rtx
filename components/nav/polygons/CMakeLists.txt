@@ -1,21 +1,37 @@
-# Recast's stages, a file each, moved here as they were from OpenMW's fork of it (extern/recastnavigation says what was
-# changed). Their warnings are off until they are written in the tree's style.
-add_library(Recast STATIC)
-target_sources(
-    Recast
-    PRIVATE
-        RecastAlloc.cpp
-        RecastArea.cpp
+# From solid voxels to the polygons a walker of one size has on them, a stage a file: Recast's, as OpenMW's fork has it
+# (github.com/OpenMW/recastnavigation, branch `openmw-fixes`, at 03259f3287ff8330f0d66fcd98d022edddffaa97), written again
+# with the same output. Two of its ways are from OursCodeur's changes to that fork: a triangle is cut to its columns
+# with little copying (pull/5), and what lies past each side of a floor is kept (pull/6). `heightdetail` holds a sample's
+# error while the triangle nearest to it stands, after Garland and Heckbert's "Fast Polygonal Approximation of Terrains
+# and Height Fields".
+#
+# The navigator's tiles are its output: `Nav::TileStore::sVersion` goes up with a change that moves one
+# (`DetourNavigatorTileVersionTest`).
+openmw_add_library(
+    openmw-nav-polygons
+    DEPENDS
+        openmw-components
+    LINKS
+        OpenSceneGraph::osg
+    SOURCES
         contours.cpp
+        cornergeometry.cpp
         filters.cpp
         heightdetail.cpp
+        heightfield.cpp
         openfield.cpp
         polygonmesh.cpp
         rasterize.cpp
         regions.cpp
-        Recast.h
-        RecastAlloc.h
+    HEADERS
+        contours.hpp
+        cornergeometry.hpp
+        directions.hpp
+        filters.hpp
+        heightdetail.hpp
+        heightfield.hpp
+        openfield.hpp
+        polygonmesh.hpp
+        rasterize.hpp
+        regions.hpp
 )
-target_compile_options(Recast PRIVATE $<IF:$<CXX_COMPILER_FRONTEND_VARIANT:MSVC>,/w,-w>)
-target_include_directories(Recast SYSTEM PUBLIC .)
-add_library(RecastNavigation::Recast ALIAS Recast)

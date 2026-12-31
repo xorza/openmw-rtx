@@ -13,7 +13,6 @@
 #include <osg/Vec2f>
 #include <osg/Vec3f>
 
-#include <components/debug/debuglog.hpp>
 #include <components/nav/tile/agentvoxels.hpp>
 #include <components/nav/tile/buildpolygons.hpp>
 #include <components/nav/tile/buildsettings.hpp>
@@ -42,7 +41,6 @@ inline BuildSettings makeGameSettings() {
     settings.mRegionMergeArea = 400;
     settings.mRegionMinArea = 64;
     settings.mTileSize = 128;
-    settings.mMaxLogLevel = Debug::Error;
     return settings;
 }
 
@@ -157,7 +155,7 @@ private:
         const AreaType area,
         std::vector<GroundTriangle>& triangles
     ) {
-        // Counter-clockwise from above is Recast's way up once its axes are swapped, as the game's triangles stand.
+        // Counter-clockwise from above is the field's way up once the axes are swapped, as the game's triangles stand.
         triangles.push_back({ .mArea = area, .mVertices = { corners[0], corners[2], corners[1] } });
         triangles.push_back({ .mArea = area, .mVertices = { corners[0], corners[3], corners[2] } });
     }

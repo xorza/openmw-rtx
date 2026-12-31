@@ -3,18 +3,16 @@ openmw_add_library(
     openmw-nav-tile
     DEPENDS
         openmw-components
+        openmw-nav-polygons
         openmw-nav-types
     LINKS
         OpenSceneGraph::osg
-        RecastNavigation::Recast
     PRIVATE_LINKS
         RecastNavigation::Detour
     SOURCES
         agentvoxels.cpp
         builderror.cpp
         buildpolygons.cpp
-        copyspans.cpp
-        recastcontext.cpp
         tilearea.cpp
         tilebytes.cpp
         tilegeometry.cpp
@@ -25,12 +23,7 @@ openmw_add_library(
         builderror.hpp
         buildpolygons.hpp
         buildsettings.hpp
-        copyspans.hpp
-        recastallocutils.hpp
-        recastcontext.hpp
-        recastglobalallocator.hpp
         recastparams.hpp
-        recasttempallocator.hpp
         settingsutils.hpp
         tilearea.hpp
         tilebounds.hpp

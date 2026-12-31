@@ -348,6 +348,14 @@ goes from `components/debug/debugging`, `apps/openmw/main.cpp`, `engine` and `mw
 - **osgQt**, which the editor alone uses, and **sol3**, 33,000 lines of templates with an upstream of their own.
 - **FidelityFX's headers**, which are replaced whole by a later tag.
 
+## Found
+
+- **A hole is joined to its outline past the wrong corner** (`findBridge`, `components/nav/polygons/contours.cpp`): the
+  test of a bridge leaves out the two edges at the corner `diagonals[index]`, the hole's number, and not at the bridge's
+  own. So the edges of another corner are never asked, and the bridge may cross them.
+- **A column's floors past the 63rd have no neighbours** (`openSpans`, `components/nav/polygons/openfield.cpp`): the
+  bound was of Recast's packed links, and the neighbours are whole places now.
+
 ## Decisions
 
 - **Recast and Detour are two libraries, not more files in `tile` and `mesh`.** The graph then proves what a rule by
@@ -395,8 +403,6 @@ them, so their history can be followed.
 1. **The log's buffer**, which waits on nothing. Tests: messages of 4,094, 4,095 and 10,000 characters come out
    whole, one past 1 MiB loses nothing, and a line with no level keeps its first character. The dependency set is built
    and published again for the change to `vcpkg.json`.
-7. **`polygons`**: the move, then `std::vector`, the answers, the names and the log, whose level goes from the engine
-   too. A test for each of the four `BuildError`s that a field can be made to meet.
 8. **`graph`**: the move, then the tiles it owns, the search and `debugdraw`. Tests: a place that is not finite, for
    `findNearest` and `raycast`. `extern/recastnavigation` is gone.
 9. **The documents**: the three above, `docs/architecture.md`, `AGENTS.md` with the rule for `extern/`,

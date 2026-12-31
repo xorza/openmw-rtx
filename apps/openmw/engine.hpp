@@ -192,7 +192,6 @@ class Engine {
 
     bool mExportFonts = false;
     std::uint32_t mRandomSeed = 0;
-    Debug::Level mMaxRecastLogLevel = Debug::Error;
 
     Compiler::Extensions mExtensions;
     std::unique_ptr<Compiler::Context> mScriptContext;
@@ -282,7 +281,5 @@ public:
     void setSaveGameFile(const std::filesystem::path& savegame);
 
     void setRandomSeed(std::uint32_t seed);
-
-    void setRecastMaxLogLevel(Debug::Level value) { mMaxRecastLogLevel = value; }
 };
 } // namespace OMW

@@ -2,8 +2,6 @@
 
 #include <cstdint>
 
-#include <components/debug/debuglog.hpp>
-
 namespace Nav {
 /// What a tile is built by: the same for every tile and every size.
 struct BuildSettings {
@@ -25,6 +23,5 @@ struct BuildSettings {
     std::int32_t mRegionMergeArea = 0;
     std::int32_t mRegionMinArea = 0;
     std::int32_t mTileSize = 0;
-    Debug::Level mMaxLogLevel = Debug::Error;
 };
 } // namespace Nav

@@ -6,32 +6,29 @@
 #include <cstddef>
 #include <cstdint>
 #include <limits>
-#include <memory>
+#include <span>
 #include <utility>
 #include <vector>
 
-#include <Recast.h>
-#include <RecastAlloc.h>
+#include <osg/Vec3f>
+
+#include <components/nav/polygons/heightfield.hpp>
+#include <components/nav/polygons/rasterize.hpp>
 
 #include "buildsettings.hpp"
-#include "recastcontext.hpp"
 #include "recastparams.hpp"
 #include "tilegeometry.hpp"
 
 namespace Nav {
-static_assert(AreaType_null == RC_NULL_AREA);
-static_assert(AreaType_ground == RC_WALKABLE_AREA);
+static_assert(AreaType_null == 0);
 
 namespace {
 /// Which voxel of the world the lowest span of each column begins at.
-std::vector<std::int32_t> getFloors(const rcHeightfield& field, const std::int32_t bottom) {
-    std::vector<std::int32_t> floors(
-        static_cast<std::size_t>(field.width) * static_cast<std::size_t>(field.height),
-        std::numeric_limits<std::int32_t>::min()
-    );
+std::vector<std::int32_t> getFloors(const Heightfield& field, const std::int32_t bottom) {
+    std::vector<std::int32_t> floors(field.getColumnCount(), std::numeric_limits<std::int32_t>::min());
     for (std::size_t column = 0; column < floors.size(); ++column) {
-        if (const rcSpan* const span = field.spans[column]; span != nullptr) {
-            floors[column] = bottom + static_cast<std::int32_t>(span->smin);
+        if (const std::uint32_t first = field.getFirst(column); first != Heightfield::sNone) {
+            floors[column] = bottom + static_cast<std::int32_t>(field.getSpan(first).mLower);
         }
     }
     return floors;
@@ -39,7 +36,7 @@ std::vector<std::int32_t> getFloors(const rcHeightfield& field, const std::int32
 } // namespace
 
 VoxelField::VoxelField(
-    std::unique_ptr<rcHeightfield> field,
+    Heightfield field,
     std::vector<std::int32_t> landFloors,
     const std::int32_t bottom,
     const std::int32_t top
@@ -47,49 +44,29 @@ VoxelField::VoxelField(
     : mField(std::move(field))
     , mLandFloors(std::move(landFloors))
     , mBottom(bottom)
-    , mTop(top) {
-    assert(mField != nullptr);
-}
-
-VoxelField::VoxelField(VoxelField&&) noexcept = default;
-VoxelField& VoxelField::operator=(VoxelField&&) noexcept = default;
-VoxelField::~VoxelField() = default;
-
-bool VoxelField::holdsGround() const {
-    return mField->pools != nullptr;
-}
+    , mTop(top) {}
 
 bool VoxelField::isUnderLand(const std::int32_t column, const std::int32_t row, const std::int32_t voxel) const {
-    if (mLandFloors.empty()) {
-        return false;
-    }
-    const std::size_t rows = static_cast<std::size_t>(row) * static_cast<std::size_t>(mField->width);
-    return voxel < mLandFloors[rows + static_cast<std::size_t>(column)];
+    return !mLandFloors.empty() && voxel < mLandFloors[mField.getColumn(column, row)];
 }
 
 Result<VoxelField, BuildError> fillVoxels(const TileGeometry& geometry, const BuildSettings& settings) {
-    RecastContext context(settings.mMaxLogLevel);
     const float scale = settings.mRecastScaleFactor;
 
-    // As Recast has them: its height is the second axis.
-    rcTempVector<float> vertices;
-    if (!vertices.reserve(static_cast<rcSizeType>(3 * geometry.mVertices.size()))) {
-        return Err{ BuildError::OutOfMemory };
-    }
+    // The polygons' height is the second axis.
+    std::vector<osg::Vec3f> corners;
+    corners.reserve(geometry.mVertices.size());
     float lowest = 0.0f;
     float highest = 0.0f;
     for (const osg::Vec3f& vertex : geometry.mVertices) {
-        const float x = vertex.x() * scale;
-        const float y = vertex.y() * scale;
-        const float z = vertex.z() * scale;
-        if (!(std::abs(x) < sCoordinateMost) || !(std::abs(y) < sCoordinateMost) || !(std::abs(z) < sCoordinateMost)) {
+        const osg::Vec3f corner(vertex.x() * scale, vertex.z() * scale, vertex.y() * scale);
+        if (!(std::abs(corner.x()) < sCoordinateMost) || !(std::abs(corner.y()) < sCoordinateMost)
+            || !(std::abs(corner.z()) < sCoordinateMost)) {
             return Err{ BuildError::OutOfRange };
         }
-        lowest = vertices.empty() ? z : std::min(lowest, z);
-        highest = vertices.empty() ? z : std::max(highest, z);
-        vertices.push_back(x);
-        vertices.push_back(z);
-        vertices.push_back(y);
+        lowest = corners.empty() ? corner.y() : std::min(lowest, corner.y());
+        highest = corners.empty() ? corner.y() : std::max(highest, corner.y());
+        corners.push_back(corner);
     }
 
     // On a whole voxel of the world, so that ground is cut the same whatever lies under it.
@@ -97,50 +74,34 @@ Result<VoxelField, BuildError> fillVoxels(const TileGeometry& geometry, const Bu
     const std::int32_t top = static_cast<std::int32_t>(std::ceil(highest / settings.mCellHeight)) + 1;
     const float border = static_cast<float>(settings.mBorderSize) * settings.mCellSize;
     const float side = static_cast<float>(settings.mTileSize) * settings.mCellSize;
-    const float least[3] = { -border, static_cast<float>(bottom) * settings.mCellHeight, -border };
-    const float most[3] = { side + border, static_cast<float>(top) * settings.mCellHeight, side + border };
-
-    auto field = std::make_unique<rcHeightfield>();
     const std::int32_t across = settings.mTileSize + 2 * settings.mBorderSize;
-    if (!rcCreateHeightfield(&context, *field, across, across, least, most, settings.mCellSize, settings.mCellHeight)) {
-        return Err{ BuildError::OutOfMemory };
-    }
+    Heightfield field(
+        FieldShape{ .mAcross = across,
+            .mRows = across,
+            .mLeast = osg::Vec3f(-border, static_cast<float>(bottom) * settings.mCellHeight, -border),
+            .mMost = osg::Vec3f(side + border, static_cast<float>(top) * settings.mCellHeight, side + border),
+            .mCellSide = settings.mCellSize,
+            .mCellHeight = settings.mCellHeight }
+    );
     if (geometry.mIndices.empty()) {
         return VoxelField(std::move(field), {}, bottom, top);
     }
 
-    rcTempVector<std::uint8_t> areas;
-    if (!areas.reserve(static_cast<rcSizeType>(geometry.mAreas.size()))) {
-        return Err{ BuildError::OutOfMemory };
-    }
-    for (const AreaType area : geometry.mAreas) {
-        areas.push_back(area);
-    }
-    const auto vertexCount = static_cast<std::int32_t>(geometry.mVertices.size());
-    const auto triangleCount = static_cast<std::int32_t>(geometry.mAreas.size());
-    rcClearUnwalkableTriangles(
-        &context, settings.mMaxSlope, vertices.data(), vertexCount, geometry.mIndices.data(), triangleCount,
-        areas.data()
-    );
-    const auto fill = [&](const std::int32_t first, const std::int32_t count) {
-        return rcRasterizeTriangles(
-            &context, vertices.data(), vertexCount, geometry.mIndices.data() + 3 * static_cast<std::ptrdiff_t>(first),
-            areas.data() + first, count, *field, getClimbVoxels(settings)
-        );
-    };
+    std::vector<std::uint8_t> areas(geometry.mAreas.begin(), geometry.mAreas.end());
+    const std::span<const std::int32_t> indices = geometry.mIndices;
+    clearSteep(corners, indices, settings.mMaxSlope, areas);
+    const TriangleView triangles{ .mCorners = corners, .mIndices = indices, .mAreas = areas };
+    const std::int32_t climb = getClimbVoxels(settings);
+
     // The land by itself first, as only what lies under it is solid: under a floor of an object's there may be a room.
-    const auto landCount = static_cast<std::int32_t>(geometry.mLandTriangles);
-    assert(landCount <= triangleCount);
+    const std::size_t land = geometry.mLandTriangles;
+    assert(land <= areas.size());
     std::vector<std::int32_t> landFloors;
-    if (landCount != 0) {
-        if (!fill(0, landCount)) {
-            return Err{ BuildError::OutOfMemory };
-        }
-        landFloors = getFloors(*field, bottom);
+    if (land != 0) {
+        rasterize(triangles.getFirst(land), climb, field);
+        landFloors = getFloors(field, bottom);
     }
-    if (!fill(landCount, triangleCount - landCount)) {
-        return Err{ BuildError::OutOfMemory };
-    }
+    rasterize(triangles.getAfter(land), climb, field);
     return VoxelField(std::move(field), std::move(landFloors), bottom, top);
 }
 } // namespace Nav

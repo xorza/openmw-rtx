@@ -4,6 +4,7 @@
 #include <cassert>
 #include <cstddef>
 #include <cstdint>
+#include <new>
 #include <span>
 #include <vector>
 
@@ -117,11 +118,12 @@ Result<TileBytes, BuildError> makeTileBytes(
     params.ch = settings.mCellHeight;
     params.buildBvTree = true;
 
-    // What it refuses but for memory is a mesh with nothing in it, or indices out of a tile's reach.
+    // What it refuses but for memory is a mesh with nothing in it, or indices out of a tile's reach: `TileMesh` holds
+    // neither.
     std::uint8_t* data = nullptr;
     std::int32_t dataSize = 0;
     if (!dtCreateNavMeshData(&params, &data, &dataSize)) {
-        return Err{ BuildError::OutOfMemory };
+        throw std::bad_alloc();
     }
     TileBytes bytes{ .mData{ data }, .mSize = dataSize };
     if (reinterpret_cast<const dtMeshHeader*>(data)->polyCount > settings.mMaxPolygons) {

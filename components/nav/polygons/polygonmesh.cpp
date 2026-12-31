@@ -1,4 +1,3 @@
-//
 // Copyright (c) 2009-2010 Mikko Mononen memon@inside.org
 //
 // This software is provided 'as-is', without any express or implied
@@ -15,1279 +14,672 @@
 //    misrepresented as being the original software.
 // 3. This notice may not be removed or altered from any source distribution.
 //
+// This is an altered version of Recast (github.com/recastnavigation/recastnavigation), and not the original.
 
-#include <math.h>
-#include <string.h>
-#include <stdio.h>
-#include "Recast.h"
-#include "RecastAlloc.h"
-#include <assert.h>
+#include "polygonmesh.hpp"
 
-struct rcEdge
-{
-	unsigned short vert[2];
-	unsigned short polyEdge[2];
-	unsigned short poly[2];
+#include <algorithm>
+#include <array>
+#include <cassert>
+#include <cstddef>
+#include <cstdint>
+#include <cstdlib>
+#include <optional>
+#include <span>
+#include <utility>
+#include <vector>
+
+#include <components/debug/debuglog.hpp>
+
+#include "contours.hpp"
+#include "cornergeometry.hpp"
+
+namespace Nav {
+namespace {
+constexpr std::uint16_t sNone = PolygonMesh::sNone;
+
+/// A polygon while the mesh is built.
+struct Piece {
+    std::array<std::uint16_t, PolygonMesh::sCornersMost> mCorners;
+    std::size_t mCount = 0;
+    std::uint16_t mRegion = 0;
+    std::uint8_t mArea = 0;
+
+    std::span<const std::uint16_t> getCorners() const { return std::span(mCorners).first(mCount); }
+
+    bool holds(const std::uint16_t vertex) const {
+        return std::ranges::find(getCorners(), vertex) != getCorners().end();
+    }
 };
 
-static bool buildMeshAdjacency(unsigned short* polys, const int npolys,
-							   const int nverts, const int vertsPerPoly)
-{
-	// Based on code by Eric Lengyel from:
-	// https://web.archive.org/web/20080704083314/http://www.terathon.com/code/edges.php
-	
-	int maxEdgeCount = npolys*vertsPerPoly;
-	unsigned short* firstEdge = (unsigned short*)rcAlloc(sizeof(unsigned short)*(nverts + maxEdgeCount), RC_ALLOC_TEMP);
-	if (!firstEdge)
-		return false;
-	unsigned short* nextEdge = firstEdge + nverts;
-	int edgeCount = 0;
-	
-	rcEdge* edges = (rcEdge*)rcAlloc(sizeof(rcEdge)*maxEdgeCount, RC_ALLOC_TEMP);
-	if (!edges)
-	{
-		rcFree(firstEdge);
-		return false;
-	}
-	
-	for (int i = 0; i < nverts; i++)
-		firstEdge[i] = RC_MESH_NULL_IDX;
-	
-	for (int i = 0; i < npolys; ++i)
-	{
-		unsigned short* t = &polys[i*vertsPerPoly*2];
-		for (int j = 0; j < vertsPerPoly; ++j)
-		{
-			if (t[j] == RC_MESH_NULL_IDX) break;
-			unsigned short v0 = t[j];
-			unsigned short v1 = (j+1 >= vertsPerPoly || t[j+1] == RC_MESH_NULL_IDX) ? t[0] : t[j+1];
-			if (v0 < v1)
-			{
-				rcEdge& edge = edges[edgeCount];
-				edge.vert[0] = v0;
-				edge.vert[1] = v1;
-				edge.poly[0] = (unsigned short)i;
-				edge.polyEdge[0] = (unsigned short)j;
-				edge.poly[1] = (unsigned short)i;
-				edge.polyEdge[1] = 0;
-				// Insert edge
-				nextEdge[edgeCount] = firstEdge[v0];
-				firstEdge[v0] = (unsigned short)edgeCount;
-				edgeCount++;
-			}
-		}
-	}
-	
-	for (int i = 0; i < npolys; ++i)
-	{
-		unsigned short* t = &polys[i*vertsPerPoly*2];
-		for (int j = 0; j < vertsPerPoly; ++j)
-		{
-			if (t[j] == RC_MESH_NULL_IDX) break;
-			unsigned short v0 = t[j];
-			unsigned short v1 = (j+1 >= vertsPerPoly || t[j+1] == RC_MESH_NULL_IDX) ? t[0] : t[j+1];
-			if (v0 > v1)
-			{
-				for (unsigned short e = firstEdge[v1]; e != RC_MESH_NULL_IDX; e = nextEdge[e])
-				{
-					rcEdge& edge = edges[e];
-					if (edge.vert[1] == v0 && edge.poly[0] == edge.poly[1])
-					{
-						edge.poly[1] = (unsigned short)i;
-						edge.polyEdge[1] = (unsigned short)j;
-						break;
-					}
-				}
-			}
-		}
-	}
-	
-	// Store adjacency
-	for (int i = 0; i < edgeCount; ++i)
-	{
-		const rcEdge& e = edges[i];
-		if (e.poly[0] != e.poly[1])
-		{
-			unsigned short* p0 = &polys[e.poly[0]*vertsPerPoly*2];
-			unsigned short* p1 = &polys[e.poly[1]*vertsPerPoly*2];
-			p0[vertsPerPoly + e.polyEdge[0]] = e.poly[1];
-			p1[vertsPerPoly + e.polyEdge[1]] = e.poly[0];
-		}
-	}
-	
-	rcFree(firstEdge);
-	rcFree(edges);
-	
-	return true;
+/// The mesh's corners, each once.
+class Vertices {
+public:
+    explicit Vertices(const std::size_t most)
+        : mFirst(sBuckets, sNone) {
+        mPlaces.reserve(most);
+        mNext.reserve(most);
+        mUnneeded.reserve(most);
+    }
+
+    std::size_t getCount() const { return mPlaces.size(); }
+
+    const ContourCorner& get(const std::uint16_t vertex) const { return mPlaces[vertex]; }
+
+    /// The place of `corner`, one within two voxels of its height being the same.
+    std::uint16_t add(const ContourCorner& corner);
+
+    /// Whether no polygon needs it a corner.
+    bool isUnneeded(const std::uint16_t vertex) const { return mUnneeded[vertex]; }
+
+    /// Takes one out, after which those that follow are one place further to the front, and none can be added.
+    void remove(std::uint16_t vertex);
+
+private:
+    static constexpr std::size_t sBuckets = 1 << 12;
+
+    std::vector<ContourCorner> mPlaces;
+    std::vector<bool> mUnneeded;
+
+    /// The last corner of each bucket, and the one before each.
+    std::vector<std::uint16_t> mFirst;
+    std::vector<std::uint16_t> mNext;
+};
+
+std::uint16_t Vertices::add(const ContourCorner& corner) {
+    const std::uint32_t hash = 0x8da6b343 * static_cast<std::uint32_t>(corner.mColumn)
+        + 0xcb1ab31f * static_cast<std::uint32_t>(corner.mRow);
+    std::uint16_t& first = mFirst[hash % sBuckets];
+    for (std::uint16_t vertex = first; vertex != sNone; vertex = mNext[vertex]) {
+        if (isSamePlace(mPlaces[vertex], corner) && std::abs(mPlaces[vertex].mHeight - corner.mHeight) <= 2) {
+            mUnneeded[vertex] = mUnneeded[vertex] || corner.mOnBorder;
+            return vertex;
+        }
+    }
+    const auto added = static_cast<std::uint16_t>(mPlaces.size());
+    mPlaces.push_back(corner);
+    mUnneeded.push_back(corner.mOnBorder);
+    mNext.push_back(first);
+    first = added;
+    return added;
 }
 
-static const int VERTEX_BUCKET_COUNT = (1<<12);
-
-inline int computeVertexHash(int x, int y, int z)
-{
-	const unsigned int h1 = 0x8da6b343; // Large multiplicative constants;
-	const unsigned int h2 = 0xd8163841; // here arbitrarily chosen primes
-	const unsigned int h3 = 0xcb1ab31f;
-	unsigned int n = h1 * x + h2 * y + h3 * z;
-	return (int)(n & (VERTEX_BUCKET_COUNT-1));
+void Vertices::remove(const std::uint16_t vertex) {
+    mPlaces.erase(mPlaces.begin() + vertex);
+    mUnneeded.erase(mUnneeded.begin() + vertex);
 }
 
-static unsigned short addVertex(unsigned short x, unsigned short y, unsigned short z,
-								unsigned short* verts, int* firstVert, int* nextVert, int& nv)
-{
-	int bucket = computeVertexHash(x, 0, z);
-	int i = firstVert[bucket];
-	
-	while (i != -1)
-	{
-		const unsigned short* v = &verts[i*3];
-		if (v[0] == x && (rcAbs(v[1] - y) <= 2) && v[2] == z)
-			return (unsigned short)i;
-		i = nextVert[i]; // next
-	}
-	
-	// Could not find, create new.
-	i = nv; nv++;
-	unsigned short* v = &verts[i*3];
-	v[0] = x;
-	v[1] = y;
-	v[2] = z;
-	nextVert[i] = firstVert[bucket];
-	firstVert[bucket] = i;
-	
-	return (unsigned short)i;
+/// What is left of a polygon as triangles are cut off it.
+struct RingCorner {
+    std::size_t mCorner = 0;
+
+    /// Whether it can be cut off, with those beside it.
+    bool mIsEar = false;
+};
+
+/// `crosses` or `touches`.
+using Meets = bool (*)(const ContourCorner&, const ContourCorner&, const ContourCorner&, const ContourCorner&);
+
+/// Cuts a polygon into triangles, the one with the shortest cut first.
+class Triangulation {
+public:
+    /// Three a triangle: places in `corners`. As many as could be cut where the polygon crosses itself.
+    const std::vector<std::size_t>& cut(std::span<const ContourCorner> corners);
+
+private:
+    std::span<const ContourCorner> mCorners;
+    std::vector<RingCorner> mRing;
+    std::vector<std::size_t> mTriangles;
+
+    const ContourCorner& at(const std::size_t i) const { return mCorners[mRing[i].mCorner]; }
+
+    std::size_t after(const std::size_t i) const { return getNext(i, mRing.size()); }
+
+    std::size_t before(const std::size_t i) const { return getPrevious(i, mRing.size()); }
+
+    /// Whether a line between two of the corners meets no edge that has neither at an end.
+    bool isClear(std::size_t from, std::size_t to, Meets meets) const;
+
+    /// Whether a line between two of them runs inside the polygon.
+    bool isDiagonal(std::size_t from, std::size_t to) const;
+
+    /// As `isDiagonal`, for a polygon with edges that lie on each other: along one is inside.
+    bool isLooseDiagonal(std::size_t from, std::size_t to) const;
+
+    /// The corner before the ear with the shortest cut.
+    std::optional<std::size_t> findEar() const;
+    std::optional<std::size_t> findLooseEar() const;
+    void addTriangle(std::size_t a, std::size_t b, std::size_t c);
+};
+
+bool Triangulation::isClear(const std::size_t from, const std::size_t to, const Meets meets) const {
+    const ContourCorner& a = at(from);
+    const ContourCorner& b = at(to);
+    for (std::size_t i = 0; i < mRing.size(); ++i) {
+        const std::size_t next = after(i);
+        if (i == from || next == from || i == to || next == to) {
+            continue;
+        }
+        const ContourCorner& c = at(i);
+        const ContourCorner& d = at(next);
+        if (isSamePlace(a, c) || isSamePlace(b, c) || isSamePlace(a, d) || isSamePlace(b, d)) {
+            continue;
+        }
+        if (meets(a, b, c, d)) {
+            return false;
+        }
+    }
+    return true;
 }
 
-// Last time I checked the if version got compiled using cmov, which was a lot faster than module (with idiv).
-inline int prev(int i, int n) { return i-1 >= 0 ? i-1 : n-1; }
-inline int next(int i, int n) { return i+1 < n ? i+1 : 0; }
-
-inline int area2(const int* a, const int* b, const int* c)
-{
-	return (b[0] - a[0]) * (c[2] - a[2]) - (c[0] - a[0]) * (b[2] - a[2]);
+bool Triangulation::isDiagonal(const std::size_t from, const std::size_t to) const {
+    return isInCone(at(before(from)), at(from), at(after(from)), at(to)) && isClear(from, to, touches);
 }
 
-// Returns true iff c is strictly to the left of the directed
-// line through a to b.
-inline bool left(const int* a, const int* b, const int* c)
-{
-	return area2(a, b, c) < 0;
+bool Triangulation::isLooseDiagonal(const std::size_t from, const std::size_t to) const {
+    const ContourCorner& previous = at(before(from));
+    const ContourCorner& corner = at(from);
+    const ContourCorner& next = at(after(from));
+    const bool isInside = isLeftOrOn(previous, corner, next)
+        ? isLeftOrOn(corner, at(to), previous) && isLeftOrOn(at(to), corner, next)
+        : !(isLeftOrOn(corner, at(to), next) && isLeftOrOn(at(to), corner, previous));
+    return isInside && isClear(from, to, crosses);
 }
 
-inline bool leftOn(const int* a, const int* b, const int* c)
-{
-	return area2(a, b, c) <= 0;
+std::int32_t getLengthSquared(const ContourCorner& a, const ContourCorner& b) {
+    const std::int32_t across = b.mColumn - a.mColumn;
+    const std::int32_t down = b.mRow - a.mRow;
+    return across * across + down * down;
 }
 
-inline bool collinear(const int* a, const int* b, const int* c)
-{
-	return area2(a, b, c) == 0;
+std::optional<std::size_t> Triangulation::findEar() const {
+    std::optional<std::size_t> found;
+    std::int32_t shortest = 0;
+    for (std::size_t i = 0; i < mRing.size(); ++i) {
+        if (!mRing[after(i)].mIsEar) {
+            continue;
+        }
+        const std::int32_t length = getLengthSquared(at(i), at(after(after(i))));
+        if (!found.has_value() || length < shortest) {
+            shortest = length;
+            found = i;
+        }
+    }
+    return found;
 }
 
-//	Returns true iff ab properly intersects cd: they share
-//	a point interior to both segments.  The properness of the
-//	intersection is ensured by using strict leftness.
-static bool intersectProp(const int* a, const int* b, const int* c, const int* d)
-{
-	// Eliminate improper cases.
-	if (collinear(a,b,c) || collinear(a,b,d) ||
-		collinear(c,d,a) || collinear(c,d,b))
-		return false;
-	
-	return (left(a,b,c) ^ left(a,b,d)) && (left(c,d,a) ^ left(c,d,b));
+std::optional<std::size_t> Triangulation::findLooseEar() const {
+    std::optional<std::size_t> found;
+    std::int32_t shortest = 0;
+    for (std::size_t i = 0; i < mRing.size(); ++i) {
+        const std::size_t past = after(after(i));
+        if (!isLooseDiagonal(i, past)) {
+            continue;
+        }
+        // To one past the cut, which is Recast's choice: which of the ears goes first matters to no one else.
+        const std::int32_t length = getLengthSquared(at(i), at(after(past)));
+        if (!found.has_value() || length < shortest) {
+            shortest = length;
+            found = i;
+        }
+    }
+    return found;
 }
 
-// Returns T iff (a,b,c) are collinear and point c lies 
-// on the closed segement ab.
-static bool between(const int* a, const int* b, const int* c)
-{
-	if (!collinear(a, b, c))
-		return false;
-	// If ab not vertical, check betweenness on x; else on y.
-	if (a[0] != b[0])
-		return	((a[0] <= c[0]) && (c[0] <= b[0])) || ((a[0] >= c[0]) && (c[0] >= b[0]));
-
-	return	((a[2] <= c[2]) && (c[2] <= b[2])) || ((a[2] >= c[2]) && (c[2] >= b[2]));
+void Triangulation::addTriangle(const std::size_t a, const std::size_t b, const std::size_t c) {
+    mTriangles.insert(mTriangles.end(), { mRing[a].mCorner, mRing[b].mCorner, mRing[c].mCorner });
 }
 
-// Returns true iff segments ab and cd intersect, properly or improperly.
-static bool intersect(const int* a, const int* b, const int* c, const int* d)
-{
-	if (intersectProp(a, b, c, d))
-		return true;
-
-	if (between(a, b, c) || between(a, b, d) ||
-		between(c, d, a) || between(c, d, b))
-		return true;
-	
-	return false;
+const std::vector<std::size_t>& Triangulation::cut(const std::span<const ContourCorner> corners) {
+    mCorners = corners;
+    mTriangles.clear();
+    mRing.clear();
+    if (corners.size() < 3) {
+        return mTriangles;
+    }
+    for (std::size_t i = 0; i < corners.size(); ++i) {
+        mRing.push_back({ .mCorner = i });
+    }
+    for (std::size_t i = 0; i < mRing.size(); ++i) {
+        const std::size_t ear = after(i);
+        mRing[ear].mIsEar = isDiagonal(i, after(ear));
+    }
+    while (mRing.size() > 3) {
+        std::optional<std::size_t> found = findEar();
+        if (!found.has_value()) {
+            // Holes joined to an outline leave edges on each other, and so may a contour simplified too far.
+            found = findLooseEar();
+        }
+        if (!found.has_value()) {
+            Log(Debug::Verbose) << "A polygon that crosses itself is cut to its first " << mTriangles.size() / 3
+                                << " triangles";
+            return mTriangles;
+        }
+        std::size_t ear = after(*found);
+        addTriangle(*found, ear, after(ear));
+        mRing.erase(mRing.begin() + static_cast<std::ptrdiff_t>(ear));
+        if (ear == mRing.size()) {
+            ear = 0;
+        }
+        const std::size_t previous = before(ear);
+        mRing[previous].mIsEar = isDiagonal(before(previous), ear);
+        mRing[ear].mIsEar = isDiagonal(previous, after(ear));
+    }
+    addTriangle(0, 1, 2);
+    return mTriangles;
 }
 
-static bool vequal(const int* a, const int* b)
-{
-	return a[0] == b[0] && a[2] == b[2];
+/// The edge two polygons have in common, by its first corner in each.
+struct CommonEdge {
+    std::size_t mInFirst = 0;
+    std::size_t mInSecond = 0;
+};
+
+std::optional<CommonEdge> findCommonEdge(const Piece& a, const Piece& b) {
+    std::optional<CommonEdge> found;
+    for (std::size_t i = 0; i < a.mCount; ++i) {
+        const std::uint16_t from = a.mCorners[i];
+        const std::uint16_t to = a.mCorners[getNext(i, a.mCount)];
+        for (std::size_t j = 0; j < b.mCount; ++j) {
+            const std::uint16_t otherFrom = b.mCorners[j];
+            const std::uint16_t otherTo = b.mCorners[getNext(j, b.mCount)];
+            if ((from == otherFrom && to == otherTo) || (from == otherTo && to == otherFrom)) {
+                found = CommonEdge{ .mInFirst = i, .mInSecond = j };
+                break;
+            }
+        }
+    }
+    return found;
 }
 
-// Returns T iff (v_i, v_j) is a proper internal *or* external
-// diagonal of P, *ignoring edges incident to v_i and v_j*.
-static bool diagonalie(int i, int j, int n, const int* verts, int* indices)
-{
-	const int* d0 = &verts[(indices[i] & 0x0fffffff) * 4];
-	const int* d1 = &verts[(indices[j] & 0x0fffffff) * 4];
-	
-	// For each edge (k,k+1) of P
-	for (int k = 0; k < n; k++)
-	{
-		int k1 = next(k, n);
-		// Skip edges incident to i or j
-		if (!((k == i) || (k1 == i) || (k == j) || (k1 == j)))
-		{
-			const int* p0 = &verts[(indices[k] & 0x0fffffff) * 4];
-			const int* p1 = &verts[(indices[k1] & 0x0fffffff) * 4];
-
-			if (vequal(d0, p0) || vequal(d1, p0) || vequal(d0, p1) || vequal(d1, p1))
-				continue;
-			
-			if (intersect(d0, d1, p0, p1))
-				return false;
-		}
-	}
-	return true;
+/// Whether the corner after the first of an edge both polygons have stays convex where they become one.
+bool staysConvex(
+    const Vertices& vertices,
+    const Piece& a,
+    const std::size_t inA,
+    const Piece& b,
+    const std::size_t inB
+) {
+    return isLeft(
+        vertices.get(a.mCorners[getPrevious(inA, a.mCount)]), vertices.get(a.mCorners[inA]),
+        vertices.get(b.mCorners[(inB + 2) % b.mCount])
+    );
 }
 
-// Returns true iff the diagonal (i,j) is strictly internal to the 
-// polygon P in the neighborhood of the i endpoint.
-static bool	inCone(int i, int j, int n, const int* verts, int* indices)
-{
-	const int* pi = &verts[(indices[i] & 0x0fffffff) * 4];
-	const int* pj = &verts[(indices[j] & 0x0fffffff) * 4];
-	const int* pi1 = &verts[(indices[next(i, n)] & 0x0fffffff) * 4];
-	const int* pin1 = &verts[(indices[prev(i, n)] & 0x0fffffff) * 4];
+/// Two polygons that can become one.
+struct Merge {
+    std::size_t mFirst = 0;
+    std::size_t mSecond = 0;
+    CommonEdge mEdge;
+};
 
-	// If P[i] is a convex vertex [ i+1 left or on (i-1,i) ].
-	if (leftOn(pin1, pi, pi1))
-		return left(pi, pj, pin1) && left(pj, pi, pi1);
-	// Assume (i-1,i,i+1) not collinear.
-	// else P[i] is reflex.
-	return !(leftOn(pi, pj, pi1) && leftOn(pj, pi, pin1));
+/// Those with the longest edge between them.
+std::optional<Merge> findMerge(
+    const Vertices& vertices,
+    const std::vector<Piece>& pieces,
+    const std::size_t cornersMost
+) {
+    std::optional<Merge> found;
+    std::int32_t longest = 0;
+    for (std::size_t i = 0; i + 1 < pieces.size(); ++i) {
+        for (std::size_t j = i + 1; j < pieces.size(); ++j) {
+            const Piece& a = pieces[i];
+            const Piece& b = pieces[j];
+            if (a.mCount + b.mCount - 2 > cornersMost) {
+                continue;
+            }
+            const std::optional<CommonEdge> edge = findCommonEdge(a, b);
+            if (!edge.has_value() || !staysConvex(vertices, a, edge->mInFirst, b, edge->mInSecond)
+                || !staysConvex(vertices, b, edge->mInSecond, a, edge->mInFirst)) {
+                continue;
+            }
+            const std::int32_t length = getLengthSquared(
+                vertices.get(a.mCorners[edge->mInFirst]), vertices.get(a.mCorners[getNext(edge->mInFirst, a.mCount)])
+            );
+            if (length > longest) {
+                longest = length;
+                found = Merge{ .mFirst = i, .mSecond = j, .mEdge = *edge };
+            }
+        }
+    }
+    return found;
 }
 
-// Returns T iff (v_i, v_j) is a proper internal
-// diagonal of P.
-static bool diagonal(int i, int j, int n, const int* verts, int* indices)
-{
-	return inCone(i, j, n, verts, indices) && diagonalie(i, j, n, verts, indices);
+/// Makes one of those of `pieces` that stay convex with `cornersMost` corners at most.
+void mergePieces(const Vertices& vertices, const std::size_t cornersMost, std::vector<Piece>& pieces) {
+    if (cornersMost <= 3) {
+        return;
+    }
+    while (const std::optional<Merge> merge = findMerge(vertices, pieces, cornersMost)) {
+        Piece& first = pieces[merge->mFirst];
+        Piece& second = pieces[merge->mSecond];
+        Piece merged{ .mCorners = {},
+            .mRegion = first.mRegion == second.mRegion ? first.mRegion : std::uint16_t{ 0 },
+            .mArea = first.mArea };
+        for (std::size_t i = 1; i < first.mCount; ++i) {
+            merged.mCorners[merged.mCount++] = first.mCorners[(merge->mEdge.mInFirst + i) % first.mCount];
+        }
+        for (std::size_t i = 1; i < second.mCount; ++i) {
+            merged.mCorners[merged.mCount++] = second.mCorners[(merge->mEdge.mInSecond + i) % second.mCount];
+        }
+        first = merged;
+        second = pieces.back();
+        pieces.pop_back();
+    }
 }
 
-static bool diagonalieLoose(int i, int j, int n, const int* verts, int* indices)
-{
-	const int* d0 = &verts[(indices[i] & 0x0fffffff) * 4];
-	const int* d1 = &verts[(indices[j] & 0x0fffffff) * 4];
-	
-	// For each edge (k,k+1) of P
-	for (int k = 0; k < n; k++)
-	{
-		int k1 = next(k, n);
-		// Skip edges incident to i or j
-		if (!((k == i) || (k1 == i) || (k == j) || (k1 == j)))
-		{
-			const int* p0 = &verts[(indices[k] & 0x0fffffff) * 4];
-			const int* p1 = &verts[(indices[k1] & 0x0fffffff) * 4];
-			
-			if (vequal(d0, p0) || vequal(d1, p0) || vequal(d0, p1) || vequal(d1, p1))
-				continue;
-			
-			if (intersectProp(d0, d1, p0, p1))
-				return false;
-		}
-	}
-	return true;
+/// Whether the polygons around `vertex` make one without it: they have more than two edges elsewhere, and no gap
+/// between them.
+bool canRemove(const std::vector<Piece>& pieces, const std::uint16_t vertex) {
+    std::size_t edges = 0;
+    for (const Piece& piece : pieces) {
+        const auto count = static_cast<std::size_t>(std::ranges::count(piece.getCorners(), vertex));
+        if (count != 0) {
+            edges += piece.mCount - (count + 1);
+        }
+    }
+    if (edges <= 2) {
+        return false;
+    }
+
+    /// An edge from the vertex, and how many polygons have it.
+    struct Spoke {
+        std::uint16_t mTo;
+        std::int32_t mCount;
+    };
+
+    std::vector<Spoke> spokes;
+    for (const Piece& piece : pieces) {
+        for (std::size_t i = 0; i < piece.mCount; ++i) {
+            const std::uint16_t corner = piece.mCorners[i];
+            const std::uint16_t previous = piece.mCorners[getPrevious(i, piece.mCount)];
+            if (corner != vertex && previous != vertex) {
+                continue;
+            }
+            const std::uint16_t to = previous == vertex ? corner : previous;
+            const auto found = std::ranges::find(spokes, to, &Spoke::mTo);
+            if (found == spokes.end()) {
+                spokes.push_back({ .mTo = to, .mCount = 1 });
+            } else {
+                ++found->mCount;
+            }
+        }
+    }
+    return std::ranges::count_if(spokes, [](const Spoke& spoke) { return spoke.mCount < 2; }) <= 2;
 }
 
-static bool	inConeLoose(int i, int j, int n, const int* verts, int* indices)
-{
-	const int* pi = &verts[(indices[i] & 0x0fffffff) * 4];
-	const int* pj = &verts[(indices[j] & 0x0fffffff) * 4];
-	const int* pi1 = &verts[(indices[next(i, n)] & 0x0fffffff) * 4];
-	const int* pin1 = &verts[(indices[prev(i, n)] & 0x0fffffff) * 4];
-	
-	// If P[i] is a convex vertex [ i+1 left or on (i-1,i) ].
-	if (leftOn(pin1, pi, pi1))
-		return leftOn(pi, pj, pin1) && leftOn(pj, pi, pi1);
-	// Assume (i-1,i,i+1) not collinear.
-	// else P[i] is reflex.
-	return !(leftOn(pi, pj, pi1) && leftOn(pj, pi, pin1));
+/// An edge of the hole a vertex leaves, with what the polygon was that had it.
+struct HoleEdge {
+    std::uint16_t mFrom = 0;
+    std::uint16_t mTo = 0;
+    std::uint16_t mRegion = 0;
+    std::uint8_t mArea = 0;
+};
+
+/// Takes the polygons at `vertex` out of `pieces`, and gives their edges that do not touch it.
+std::vector<HoleEdge> takeOut(std::vector<Piece>& pieces, const std::uint16_t vertex) {
+    std::vector<HoleEdge> edges;
+    for (std::size_t i = 0; i < pieces.size();) {
+        const Piece& piece = pieces[i];
+        if (!piece.holds(vertex)) {
+            ++i;
+            continue;
+        }
+        for (std::size_t j = 0; j < piece.mCount; ++j) {
+            const std::uint16_t from = piece.mCorners[getPrevious(j, piece.mCount)];
+            const std::uint16_t to = piece.mCorners[j];
+            if (from != vertex && to != vertex) {
+                edges.push_back({ .mFrom = from, .mTo = to, .mRegion = piece.mRegion, .mArea = piece.mArea });
+            }
+        }
+        pieces[i] = pieces.back();
+        pieces.pop_back();
+    }
+    return edges;
 }
 
-static bool diagonalLoose(int i, int j, int n, const int* verts, int* indices)
-{
-	return inConeLoose(i, j, n, verts, indices) && diagonalieLoose(i, j, n, verts, indices);
+/// A corner of a hole, with the region and the area of the edge it came with.
+struct HoleCorner {
+    std::uint16_t mVertex = 0;
+    std::uint16_t mRegion = 0;
+    std::uint8_t mArea = 0;
+};
+
+/// The corners of the hole in order, as far as `edges` follow each other.
+std::vector<HoleCorner> orderHole(std::vector<HoleEdge> edges) {
+    std::vector<HoleCorner> hole{
+        { .mVertex = edges.front().mFrom, .mRegion = edges.front().mRegion, .mArea = edges.front().mArea }
+    };
+    for (bool found = true; found && !edges.empty();) {
+        found = false;
+        for (std::size_t i = 0; i < edges.size();) {
+            const HoleEdge edge = edges[i];
+            if (hole.front().mVertex == edge.mTo) {
+                hole.insert(hole.begin(), { .mVertex = edge.mFrom, .mRegion = edge.mRegion, .mArea = edge.mArea });
+            } else if (hole.back().mVertex == edge.mFrom) {
+                hole.push_back({ .mVertex = edge.mTo, .mRegion = edge.mRegion, .mArea = edge.mArea });
+            } else {
+                ++i;
+                continue;
+            }
+            edges[i] = edges.back();
+            edges.pop_back();
+            found = true;
+        }
+    }
+    return hole;
 }
 
-static int triangulate(int n, const int* verts, int* indices, int* tris)
-{
-	int ntris = 0;
-	int* dst = tris;
-	
-	// The last bit of the index is used to indicate if the vertex can be removed.
-	for (int i = 0; i < n; i++)
-	{
-		int i1 = next(i, n);
-		int i2 = next(i1, n);
-		if (diagonal(i, i2, n, verts, indices))
-			indices[i1] |= 0x80000000;
-	}
-	
-	while (n > 3)
-	{
-		int minLen = -1;
-		int mini = -1;
-		for (int i = 0; i < n; i++)
-		{
-			int i1 = next(i, n);
-			if (indices[i1] & 0x80000000)
-			{
-				const int* p0 = &verts[(indices[i] & 0x0fffffff) * 4];
-				const int* p2 = &verts[(indices[next(i1, n)] & 0x0fffffff) * 4];
-				
-				int dx = p2[0] - p0[0];
-				int dy = p2[2] - p0[2];
-				int len = dx*dx + dy*dy;
-				
-				if (minLen < 0 || len < minLen)
-				{
-					minLen = len;
-					mini = i;
-				}
-			}
-		}
-		
-		if (mini == -1)
-		{
-			// We might get here because the contour has overlapping segments, like this:
-			//
-			//  A o-o=====o---o B
-			//   /  |C   D|    \.
-			//  o   o     o     o
-			//  :   :     :     :
-			// We'll try to recover by loosing up the inCone test a bit so that a diagonal
-			// like A-B or C-D can be found and we can continue.
-			minLen = -1;
-			mini = -1;
-			for (int i = 0; i < n; i++)
-			{
-				int i1 = next(i, n);
-				int i2 = next(i1, n);
-				if (diagonalLoose(i, i2, n, verts, indices))
-				{
-					const int* p0 = &verts[(indices[i] & 0x0fffffff) * 4];
-					const int* p2 = &verts[(indices[next(i2, n)] & 0x0fffffff) * 4];
-					int dx = p2[0] - p0[0];
-					int dy = p2[2] - p0[2];
-					int len = dx*dx + dy*dy;
-					
-					if (minLen < 0 || len < minLen)
-					{
-						minLen = len;
-						mini = i;
-					}
-				}
-			}
-			if (mini == -1)
-			{
-				// The contour is messed up. This sometimes happens
-				// if the contour simplification is too aggressive.
-				return -ntris;
-			}
-		}
-		
-		int i = mini;
-		int i1 = next(i, n);
-		int i2 = next(i1, n);
-		
-		*dst++ = indices[i] & 0x0fffffff;
-		*dst++ = indices[i1] & 0x0fffffff;
-		*dst++ = indices[i2] & 0x0fffffff;
-		ntris++;
-		
-		// Removes P[i1] by copying P[i+1]...P[n-1] left one index.
-		n--;
-		for (int k = i1; k < n; k++)
-			indices[k] = indices[k+1];
-		
-		if (i1 >= n) i1 = 0;
-		i = prev(i1,n);
-		// Update diagonal flags.
-		if (diagonal(prev(i, n), i1, n, verts, indices))
-			indices[i] |= 0x80000000;
-		else
-			indices[i] &= 0x0fffffff;
-		
-		if (diagonal(i, next(i1, n), n, verts, indices))
-			indices[i1] |= 0x80000000;
-		else
-			indices[i1] &= 0x0fffffff;
-	}
-	
-	// Append the remaining triangle.
-	*dst++ = indices[0] & 0x0fffffff;
-	*dst++ = indices[1] & 0x0fffffff;
-	*dst++ = indices[2] & 0x0fffffff;
-	ntris++;
-	
-	return ntris;
+/// Takes `vertex` out of the mesh, and fills what the polygons at it leave.
+void removeVertex(
+    const std::uint16_t vertex,
+    const std::size_t cornersMost,
+    Triangulation& triangulation,
+    Vertices& vertices,
+    std::vector<Piece>& pieces
+) {
+    std::vector<HoleEdge> edges = takeOut(pieces, vertex);
+    vertices.remove(vertex);
+    for (Piece& piece : pieces) {
+        for (std::uint16_t& corner : std::span(piece.mCorners).first(piece.mCount)) {
+            corner -= corner > vertex ? 1 : 0;
+        }
+    }
+    for (HoleEdge& edge : edges) {
+        edge.mFrom -= edge.mFrom > vertex ? 1 : 0;
+        edge.mTo -= edge.mTo > vertex ? 1 : 0;
+    }
+    if (edges.empty()) {
+        return;
+    }
+    const std::vector<HoleCorner> hole = orderHole(std::move(edges));
+    std::vector<ContourCorner> corners;
+    corners.reserve(hole.size());
+    for (const HoleCorner& corner : hole) {
+        corners.push_back(vertices.get(corner.mVertex));
+    }
+
+    std::vector<Piece> filling;
+    const std::vector<std::size_t>& triangles = triangulation.cut(corners);
+    for (std::size_t i = 0; i < triangles.size(); i += 3) {
+        const HoleCorner& a = hole[triangles[i]];
+        const HoleCorner& b = hole[triangles[i + 1]];
+        const HoleCorner& c = hole[triangles[i + 2]];
+        const bool isOne = a.mRegion == b.mRegion && b.mRegion == c.mRegion;
+        filling.push_back(
+            { .mCorners = { a.mVertex, b.mVertex, c.mVertex },
+                .mCount = 3,
+                .mRegion = isOne ? a.mRegion : std::uint16_t{ 0 },
+                .mArea = a.mArea }
+        );
+    }
+    mergePieces(vertices, cornersMost, filling);
+    pieces.insert(pieces.end(), filling.begin(), filling.end());
 }
 
-static int countPolyVerts(const unsigned short* p, const int nvp)
-{
-	for (int i = 0; i < nvp; ++i)
-		if (p[i] == RC_MESH_NULL_IDX)
-			return i;
-	return nvp;
+/// Fills in what lies past each edge of the polygons of `mesh`. After Eric Lengyel's "Building an Edge List for an
+/// Arbitrary Mesh".
+void joinPolygons(PolygonMesh& mesh) {
+    struct Edge {
+        std::uint16_t mTo;
+        std::uint16_t mPolygon;
+        std::uint16_t mSide;
+        bool mIsJoined;
+
+        /// The edge before it from the same corner.
+        std::uint32_t mNext;
+    };
+
+    constexpr std::uint32_t none = 0xffffffff;
+    std::vector<std::uint32_t> last(mesh.mVertices.size() / 3, none);
+    std::vector<Edge> edges;
+    edges.reserve(3 * mesh.getPolygonCount());
+    for (std::size_t polygon = 0; polygon < mesh.getPolygonCount(); ++polygon) {
+        const auto corners = mesh.getCorners(polygon);
+        for (std::size_t side = 0; side < corners.size(); ++side) {
+            const std::uint16_t from = corners[side];
+            const std::uint16_t to = corners[getNext(side, corners.size())];
+            if (from < to) {
+                edges.push_back(
+                    { .mTo = to,
+                        .mPolygon = static_cast<std::uint16_t>(polygon),
+                        .mSide = static_cast<std::uint16_t>(side),
+                        .mIsJoined = false,
+                        .mNext = last[from] }
+                );
+                last[from] = static_cast<std::uint32_t>(edges.size() - 1);
+            }
+        }
+    }
+    for (std::size_t polygon = 0; polygon < mesh.getPolygonCount(); ++polygon) {
+        const auto corners = mesh.getCorners(polygon);
+        for (std::size_t side = 0; side < corners.size(); ++side) {
+            const std::uint16_t from = corners[side];
+            const std::uint16_t to = corners[getNext(side, corners.size())];
+            if (from <= to) {
+                continue;
+            }
+            for (std::uint32_t i = last[to]; i != none; i = edges[i].mNext) {
+                Edge& edge = edges[i];
+                if (edge.mTo != from || edge.mIsJoined) {
+                    continue;
+                }
+                if (edge.mPolygon == polygon) {
+                    break;
+                }
+                edge.mIsJoined = true;
+                const std::size_t past = PolygonMesh::sCornersMost;
+                mesh.mPolygons[polygon * PolygonMesh::sPolygonSize + past + side] = edge.mPolygon;
+                mesh.mPolygons[edge.mPolygon * PolygonMesh::sPolygonSize + past + edge.mSide]
+                    = static_cast<std::uint16_t>(polygon);
+                break;
+            }
+        }
+    }
 }
 
-inline bool uleft(const unsigned short* a, const unsigned short* b, const unsigned short* c)
-{
-	return ((int)b[0] - (int)a[0]) * ((int)c[2] - (int)a[2]) -
-		   ((int)c[0] - (int)a[0]) * ((int)b[2] - (int)a[2]) < 0;
+/// Marks the edges with no neighbour that lie on the tile's own.
+void markTileEdges(const Contours& contours, const Vertices& vertices, PolygonMesh& mesh) {
+    for (std::size_t polygon = 0; polygon < mesh.getPolygonCount(); ++polygon) {
+        const auto corners = mesh.getCorners(polygon);
+        for (std::size_t side = 0; side < corners.size(); ++side) {
+            std::uint16_t& past
+                = mesh.mPolygons[polygon * PolygonMesh::sPolygonSize + PolygonMesh::sCornersMost + side];
+            if (past != sNone) {
+                continue;
+            }
+            const ContourCorner& a = vertices.get(corners[side]);
+            const ContourCorner& b = vertices.get(corners[getNext(side, corners.size())]);
+            if (a.mColumn == 0 && b.mColumn == 0) {
+                past = PolygonMesh::sTileEdge;
+            } else if (a.mRow == contours.mRows && b.mRow == contours.mRows) {
+                past = PolygonMesh::sTileEdge | 1;
+            } else if (a.mColumn == contours.mAcross && b.mColumn == contours.mAcross) {
+                past = PolygonMesh::sTileEdge | 2;
+            } else if (a.mRow == 0 && b.mRow == 0) {
+                past = PolygonMesh::sTileEdge | 3;
+            }
+        }
+    }
+}
+} // namespace
+
+std::span<const std::uint16_t> PolygonMesh::getCorners(const std::size_t polygon) const {
+    const auto corners = std::span(mPolygons).subspan(polygon * sPolygonSize, sCornersMost);
+    return corners.first(static_cast<std::size_t>(std::ranges::find(corners, sNone) - corners.begin()));
 }
 
-static int getPolyMergeValue(unsigned short* pa, unsigned short* pb,
-							 const unsigned short* verts, int& ea, int& eb,
-							 const int nvp)
-{
-	const int na = countPolyVerts(pa, nvp);
-	const int nb = countPolyVerts(pb, nvp);
-	
-	// If the merged polygon would be too big, do not merge.
-	if (na+nb-2 > nvp)
-		return -1;
-	
-	// Check if the polygons share an edge.
-	ea = -1;
-	eb = -1;
-	
-	for (int i = 0; i < na; ++i)
-	{
-		unsigned short va0 = pa[i];
-		unsigned short va1 = pa[(i+1) % na];
-		if (va0 > va1)
-			rcSwap(va0, va1);
-		for (int j = 0; j < nb; ++j)
-		{
-			unsigned short vb0 = pb[j];
-			unsigned short vb1 = pb[(j+1) % nb];
-			if (vb0 > vb1)
-				rcSwap(vb0, vb1);
-			if (va0 == vb0 && va1 == vb1)
-			{
-				ea = i;
-				eb = j;
-				break;
-			}
-		}
-	}
-	
-	// No common edge, cannot merge.
-	if (ea == -1 || eb == -1)
-		return -1;
-	
-	// Check to see if the merged polygon would be convex.
-	unsigned short va, vb, vc;
-	
-	va = pa[(ea+na-1) % na];
-	vb = pa[ea];
-	vc = pb[(eb+2) % nb];
-	if (!uleft(&verts[va*3], &verts[vb*3], &verts[vc*3]))
-		return -1;
-	
-	va = pb[(eb+nb-1) % nb];
-	vb = pb[eb];
-	vc = pa[(ea+2) % na];
-	if (!uleft(&verts[va*3], &verts[vb*3], &verts[vc*3]))
-		return -1;
-	
-	va = pa[ea];
-	vb = pa[(ea+1)%na];
-	
-	int dx = (int)verts[va*3+0] - (int)verts[vb*3+0];
-	int dy = (int)verts[va*3+2] - (int)verts[vb*3+2];
-	
-	return dx*dx + dy*dy;
+std::optional<PolygonMesh> buildPolygonMesh(const Contours& contours, const std::size_t cornersMost) {
+    assert(cornersMost >= 3);
+    assert(cornersMost <= PolygonMesh::sCornersMost);
+
+    std::size_t cornerCount = 0;
+    for (const Contour& contour : contours.mContours) {
+        cornerCount += contour.mCount;
+    }
+    if (cornerCount >= sNone - 1) {
+        return std::nullopt;
+    }
+
+    Vertices vertices(cornerCount);
+    Triangulation triangulation;
+    std::vector<std::uint16_t> places;
+    std::vector<Piece> ofContour;
+    std::vector<Piece> pieces;
+    for (const Contour& contour : contours.mContours) {
+        if (contour.mCount == 0) {
+            continue;
+        }
+        const auto corners = contours.getCorners(contour);
+        places.clear();
+        for (const ContourCorner& corner : corners) {
+            places.push_back(vertices.add(corner));
+        }
+        const std::vector<std::size_t>& triangles = triangulation.cut(corners);
+        ofContour.clear();
+        for (std::size_t i = 0; i < triangles.size(); i += 3) {
+            ofContour.push_back(
+                { .mCorners = { places[triangles[i]], places[triangles[i + 1]], places[triangles[i + 2]] },
+                    .mCount = 3,
+                    .mRegion = contour.mRegion,
+                    .mArea = contour.mArea }
+            );
+        }
+        mergePieces(vertices, cornersMost, ofContour);
+        pieces.insert(pieces.end(), ofContour.begin(), ofContour.end());
+    }
+
+    for (std::size_t i = 0; i < vertices.getCount();) {
+        const auto vertex = static_cast<std::uint16_t>(i);
+        if (vertices.isUnneeded(vertex) && canRemove(pieces, vertex)) {
+            removeVertex(vertex, cornersMost, triangulation, vertices, pieces);
+        } else {
+            ++i;
+        }
+    }
+
+    PolygonMesh mesh;
+    mesh.mVertices.reserve(3 * vertices.getCount());
+    for (std::size_t i = 0; i < vertices.getCount(); ++i) {
+        const ContourCorner& corner = vertices.get(static_cast<std::uint16_t>(i));
+        mesh.mVertices.push_back(static_cast<std::uint16_t>(corner.mColumn));
+        mesh.mVertices.push_back(static_cast<std::uint16_t>(corner.mHeight));
+        mesh.mVertices.push_back(static_cast<std::uint16_t>(corner.mRow));
+    }
+    mesh.mPolygons.assign(pieces.size() * PolygonMesh::sPolygonSize, sNone);
+    mesh.mRegions.reserve(pieces.size());
+    mesh.mAreas.reserve(pieces.size());
+    for (std::size_t i = 0; i < pieces.size(); ++i) {
+        std::ranges::copy(
+            pieces[i].getCorners(), mesh.mPolygons.begin() + static_cast<std::ptrdiff_t>(i * PolygonMesh::sPolygonSize)
+        );
+        mesh.mRegions.push_back(pieces[i].mRegion);
+        mesh.mAreas.push_back(pieces[i].mArea);
+    }
+    joinPolygons(mesh);
+    if (contours.mBorder > 0) {
+        markTileEdges(contours, vertices, mesh);
+    }
+    return mesh;
 }
-
-static void mergePolyVerts(unsigned short* pa, unsigned short* pb, int ea, int eb,
-						   unsigned short* tmp, const int nvp)
-{
-	const int na = countPolyVerts(pa, nvp);
-	const int nb = countPolyVerts(pb, nvp);
-	
-	// Merge polygons.
-	memset(tmp, 0xff, sizeof(unsigned short)*nvp);
-	int n = 0;
-	// Add pa
-	for (int i = 0; i < na-1; ++i)
-		tmp[n++] = pa[(ea+1+i) % na];
-	// Add pb
-	for (int i = 0; i < nb-1; ++i)
-		tmp[n++] = pb[(eb+1+i) % nb];
-	
-	memcpy(pa, tmp, sizeof(unsigned short)*nvp);
-}
-
-static void pushFront(int v, int* arr, int& an)
-{
-	an++;
-	for (int i = an-1; i > 0; --i) arr[i] = arr[i-1];
-	arr[0] = v;
-}
-
-static void pushBack(int v, int* arr, int& an)
-{
-	arr[an] = v;
-	an++;
-}
-
-static bool canRemoveVertex(rcContext* ctx, rcPolyMesh& mesh, const unsigned short rem)
-{
-	const int nvp = mesh.nvp;
-	
-	// Count number of polygons to remove.
-	int numTouchedVerts = 0;
-	int numRemainingEdges = 0;
-	for (int i = 0; i < mesh.npolys; ++i)
-	{
-		unsigned short* p = &mesh.polys[i*nvp*2];
-		const int nv = countPolyVerts(p, nvp);
-		int numRemoved = 0;
-		int numVerts = 0;
-		for (int j = 0; j < nv; ++j)
-		{
-			if (p[j] == rem)
-			{
-				numTouchedVerts++;
-				numRemoved++;
-			}
-			numVerts++;
-		}
-		if (numRemoved)
-		{
-			numRemainingEdges += numVerts-(numRemoved+1);
-		}
-	}
-	
-	// There would be too few edges remaining to create a polygon.
-	// This can happen for example when a tip of a triangle is marked
-	// as deletion, but there are no other polys that share the vertex.
-	// In this case, the vertex should not be removed.
-	if (numRemainingEdges <= 2)
-		return false;
-	
-	// Find edges which share the removed vertex.
-	const int maxEdges = numTouchedVerts*2;
-	int nedges = 0;
-	rcScopedDelete<int> edges((int*)rcAlloc(sizeof(int)*maxEdges*3, RC_ALLOC_TEMP));
-	if (!edges)
-	{
-		ctx->log(RC_LOG_WARNING, "canRemoveVertex: Out of memory 'edges' (%d).", maxEdges*3);
-		return false;
-	}
-		
-	for (int i = 0; i < mesh.npolys; ++i)
-	{
-		unsigned short* p = &mesh.polys[i*nvp*2];
-		const int nv = countPolyVerts(p, nvp);
-
-		// Collect edges which touches the removed vertex.
-		for (int j = 0, k = nv-1; j < nv; k = j++)
-		{
-			if (p[j] == rem || p[k] == rem)
-			{
-				// Arrange edge so that a=rem.
-				int a = p[j], b = p[k];
-				if (b == rem)
-					rcSwap(a,b);
-					
-				// Check if the edge exists
-				bool exists = false;
-				for (int m = 0; m < nedges; ++m)
-				{
-					int* e = &edges[m*3];
-					if (e[1] == b)
-					{
-						// Exists, increment vertex share count.
-						e[2]++;
-						exists = true;
-					}
-				}
-				// Add new edge.
-				if (!exists)
-				{
-					int* e = &edges[nedges*3];
-					e[0] = a;
-					e[1] = b;
-					e[2] = 1;
-					nedges++;
-				}
-			}
-		}
-	}
-
-	// There should be no more than 2 open edges.
-	// This catches the case that two non-adjacent polygons
-	// share the removed vertex. In that case, do not remove the vertex.
-	int numOpenEdges = 0;
-	for (int i = 0; i < nedges; ++i)
-	{
-		if (edges[i*3+2] < 2)
-			numOpenEdges++;
-	}
-	if (numOpenEdges > 2)
-		return false;
-	
-	return true;
-}
-
-static bool removeVertex(rcContext* ctx, rcPolyMesh& mesh, const unsigned short rem, const int maxTris)
-{
-	const int nvp = mesh.nvp;
-
-	// Count number of polygons to remove.
-	int numRemovedVerts = 0;
-	for (int i = 0; i < mesh.npolys; ++i)
-	{
-		unsigned short* p = &mesh.polys[i*nvp*2];
-		const int nv = countPolyVerts(p, nvp);
-		for (int j = 0; j < nv; ++j)
-		{
-			if (p[j] == rem)
-				numRemovedVerts++;
-		}
-	}
-	
-	int nedges = 0;
-	rcScopedDelete<int> edges((int*)rcAlloc(sizeof(int)*numRemovedVerts*nvp*4, RC_ALLOC_TEMP));
-	if (!edges)
-	{
-		ctx->log(RC_LOG_WARNING, "removeVertex: Out of memory 'edges' (%d).", numRemovedVerts*nvp*4);
-		return false;
-	}
-
-	int nhole = 0;
-	rcScopedDelete<int> hole((int*)rcAlloc(sizeof(int)*numRemovedVerts*nvp, RC_ALLOC_TEMP));
-	if (!hole)
-	{
-		ctx->log(RC_LOG_WARNING, "removeVertex: Out of memory 'hole' (%d).", numRemovedVerts*nvp);
-		return false;
-	}
-
-	int nhreg = 0;
-	rcScopedDelete<int> hreg((int*)rcAlloc(sizeof(int)*numRemovedVerts*nvp, RC_ALLOC_TEMP));
-	if (!hreg)
-	{
-		ctx->log(RC_LOG_WARNING, "removeVertex: Out of memory 'hreg' (%d).", numRemovedVerts*nvp);
-		return false;
-	}
-
-	int nharea = 0;
-	rcScopedDelete<int> harea((int*)rcAlloc(sizeof(int)*numRemovedVerts*nvp, RC_ALLOC_TEMP));
-	if (!harea)
-	{
-		ctx->log(RC_LOG_WARNING, "removeVertex: Out of memory 'harea' (%d).", numRemovedVerts*nvp);
-		return false;
-	}
-	
-	for (int i = 0; i < mesh.npolys; ++i)
-	{
-		unsigned short* p = &mesh.polys[i*nvp*2];
-		const int nv = countPolyVerts(p, nvp);
-		bool hasRem = false;
-		for (int j = 0; j < nv; ++j)
-			if (p[j] == rem) hasRem = true;
-		if (hasRem)
-		{
-			// Collect edges which does not touch the removed vertex.
-			for (int j = 0, k = nv-1; j < nv; k = j++)
-			{
-				if (p[j] != rem && p[k] != rem)
-				{
-					int* e = &edges[nedges*4];
-					e[0] = p[k];
-					e[1] = p[j];
-					e[2] = mesh.regs[i];
-					e[3] = mesh.areas[i];
-					nedges++;
-				}
-			}
-			// Remove the polygon.
-			unsigned short* p2 = &mesh.polys[(mesh.npolys-1)*nvp*2];
-			if (p != p2)
-				memcpy(p,p2,sizeof(unsigned short)*nvp);
-			memset(p+nvp,0xff,sizeof(unsigned short)*nvp);
-			mesh.regs[i] = mesh.regs[mesh.npolys-1];
-			mesh.areas[i] = mesh.areas[mesh.npolys-1];
-			mesh.npolys--;
-			--i;
-		}
-	}
-	
-	// Remove vertex.
-	for (int i = (int)rem; i < mesh.nverts - 1; ++i)
-	{
-		mesh.verts[i*3+0] = mesh.verts[(i+1)*3+0];
-		mesh.verts[i*3+1] = mesh.verts[(i+1)*3+1];
-		mesh.verts[i*3+2] = mesh.verts[(i+1)*3+2];
-	}
-	mesh.nverts--;
-
-	// Adjust indices to match the removed vertex layout.
-	for (int i = 0; i < mesh.npolys; ++i)
-	{
-		unsigned short* p = &mesh.polys[i*nvp*2];
-		const int nv = countPolyVerts(p, nvp);
-		for (int j = 0; j < nv; ++j)
-			if (p[j] > rem) p[j]--;
-	}
-	for (int i = 0; i < nedges; ++i)
-	{
-		if (edges[i*4+0] > rem) edges[i*4+0]--;
-		if (edges[i*4+1] > rem) edges[i*4+1]--;
-	}
-
-	if (nedges == 0)
-		return true;
-
-	// Start with one vertex, keep appending connected
-	// segments to the start and end of the hole.
-	pushBack(edges[0], hole, nhole);
-	pushBack(edges[2], hreg, nhreg);
-	pushBack(edges[3], harea, nharea);
-	
-	while (nedges)
-	{
-		bool match = false;
-		
-		for (int i = 0; i < nedges; ++i)
-		{
-			const int ea = edges[i*4+0];
-			const int eb = edges[i*4+1];
-			const int r = edges[i*4+2];
-			const int a = edges[i*4+3];
-			bool add = false;
-			if (hole[0] == eb)
-			{
-				// The segment matches the beginning of the hole boundary.
-				pushFront(ea, hole, nhole);
-				pushFront(r, hreg, nhreg);
-				pushFront(a, harea, nharea);
-				add = true;
-			}
-			else if (hole[nhole-1] == ea)
-			{
-				// The segment matches the end of the hole boundary.
-				pushBack(eb, hole, nhole);
-				pushBack(r, hreg, nhreg);
-				pushBack(a, harea, nharea);
-				add = true;
-			}
-			if (add)
-			{
-				// The edge segment was added, remove it.
-				edges[i*4+0] = edges[(nedges-1)*4+0];
-				edges[i*4+1] = edges[(nedges-1)*4+1];
-				edges[i*4+2] = edges[(nedges-1)*4+2];
-				edges[i*4+3] = edges[(nedges-1)*4+3];
-				--nedges;
-				match = true;
-				--i;
-			}
-		}
-		
-		if (!match)
-			break;
-	}
-
-	rcScopedDelete<int> tris((int*)rcAlloc(sizeof(int)*nhole*3, RC_ALLOC_TEMP));
-	if (!tris)
-	{
-		ctx->log(RC_LOG_WARNING, "removeVertex: Out of memory 'tris' (%d).", nhole*3);
-		return false;
-	}
-
-	rcScopedDelete<int> tverts((int*)rcAlloc(sizeof(int)*nhole*4, RC_ALLOC_TEMP));
-	if (!tverts)
-	{
-		ctx->log(RC_LOG_WARNING, "removeVertex: Out of memory 'tverts' (%d).", nhole*4);
-		return false;
-	}
-
-	rcScopedDelete<int> thole((int*)rcAlloc(sizeof(int)*nhole, RC_ALLOC_TEMP));
-	if (!thole)
-	{
-		ctx->log(RC_LOG_WARNING, "removeVertex: Out of memory 'thole' (%d).", nhole);
-		return false;
-	}
-
-	// Generate temp vertex array for triangulation.
-	for (int i = 0; i < nhole; ++i)
-	{
-		const int pi = hole[i];
-		tverts[i*4+0] = mesh.verts[pi*3+0];
-		tverts[i*4+1] = mesh.verts[pi*3+1];
-		tverts[i*4+2] = mesh.verts[pi*3+2];
-		tverts[i*4+3] = 0;
-		thole[i] = i;
-	}
-
-	// Triangulate the hole.
-	int ntris = triangulate(nhole, &tverts[0], &thole[0], tris);
-	if (ntris < 0)
-	{
-		ntris = -ntris;
-		ctx->log(RC_LOG_WARNING, "removeVertex: triangulate() returned bad results.");
-	}
-	
-	// Merge the hole triangles back to polygons.
-	rcScopedDelete<unsigned short> polys((unsigned short*)rcAlloc(sizeof(unsigned short)*(ntris+1)*nvp, RC_ALLOC_TEMP));
-	if (!polys)
-	{
-		ctx->log(RC_LOG_ERROR, "removeVertex: Out of memory 'polys' (%d).", (ntris+1)*nvp);
-		return false;
-	}
-	rcScopedDelete<unsigned short> pregs((unsigned short*)rcAlloc(sizeof(unsigned short)*ntris, RC_ALLOC_TEMP));
-	if (!pregs)
-	{
-		ctx->log(RC_LOG_ERROR, "removeVertex: Out of memory 'pregs' (%d).", ntris);
-		return false;
-	}
-	rcScopedDelete<unsigned char> pareas((unsigned char*)rcAlloc(sizeof(unsigned char)*ntris, RC_ALLOC_TEMP));
-	if (!pareas)
-	{
-		ctx->log(RC_LOG_ERROR, "removeVertex: Out of memory 'pareas' (%d).", ntris);
-		return false;
-	}
-	
-	unsigned short* tmpPoly = &polys[ntris*nvp];
-			
-	// Build initial polygons.
-	int npolys = 0;
-	memset(polys, 0xff, ntris*nvp*sizeof(unsigned short));
-	for (int j = 0; j < ntris; ++j)
-	{
-		int* t = &tris[j*3];
-		if (t[0] != t[1] && t[0] != t[2] && t[1] != t[2])
-		{
-			polys[npolys*nvp+0] = (unsigned short)hole[t[0]];
-			polys[npolys*nvp+1] = (unsigned short)hole[t[1]];
-			polys[npolys*nvp+2] = (unsigned short)hole[t[2]];
-
-			// If this polygon covers multiple region types then
-			// mark it as such
-			if (hreg[t[0]] != hreg[t[1]] || hreg[t[1]] != hreg[t[2]])
-				pregs[npolys] = RC_MULTIPLE_REGS;
-			else
-				pregs[npolys] = (unsigned short)hreg[t[0]];
-
-			pareas[npolys] = (unsigned char)harea[t[0]];
-			npolys++;
-		}
-	}
-	if (!npolys)
-		return true;
-	
-	// Merge polygons.
-	if (nvp > 3)
-	{
-		for (;;)
-		{
-			// Find best polygons to merge.
-			int bestMergeVal = 0;
-			int bestPa = 0, bestPb = 0, bestEa = 0, bestEb = 0;
-			
-			for (int j = 0; j < npolys-1; ++j)
-			{
-				unsigned short* pj = &polys[j*nvp];
-				for (int k = j+1; k < npolys; ++k)
-				{
-					unsigned short* pk = &polys[k*nvp];
-					int ea, eb;
-					int v = getPolyMergeValue(pj, pk, mesh.verts, ea, eb, nvp);
-					if (v > bestMergeVal)
-					{
-						bestMergeVal = v;
-						bestPa = j;
-						bestPb = k;
-						bestEa = ea;
-						bestEb = eb;
-					}
-				}
-			}
-			
-			if (bestMergeVal > 0)
-			{
-				// Found best, merge.
-				unsigned short* pa = &polys[bestPa*nvp];
-				unsigned short* pb = &polys[bestPb*nvp];
-				mergePolyVerts(pa, pb, bestEa, bestEb, tmpPoly, nvp);
-				if (pregs[bestPa] != pregs[bestPb])
-					pregs[bestPa] = RC_MULTIPLE_REGS;
-
-				unsigned short* last = &polys[(npolys-1)*nvp];
-				if (pb != last)
-					memcpy(pb, last, sizeof(unsigned short)*nvp);
-				pregs[bestPb] = pregs[npolys-1];
-				pareas[bestPb] = pareas[npolys-1];
-				npolys--;
-			}
-			else
-			{
-				// Could not merge any polygons, stop.
-				break;
-			}
-		}
-	}
-	
-	// Store polygons.
-	for (int i = 0; i < npolys; ++i)
-	{
-		if (mesh.npolys >= maxTris) break;
-		unsigned short* p = &mesh.polys[mesh.npolys*nvp*2];
-		memset(p,0xff,sizeof(unsigned short)*nvp*2);
-		for (int j = 0; j < nvp; ++j)
-			p[j] = polys[i*nvp+j];
-		mesh.regs[mesh.npolys] = pregs[i];
-		mesh.areas[mesh.npolys] = pareas[i];
-		mesh.npolys++;
-		if (mesh.npolys > maxTris)
-		{
-			ctx->log(RC_LOG_ERROR, "removeVertex: Too many polygons %d (max:%d).", mesh.npolys, maxTris);
-			return false;
-		}
-	}
-	
-	return true;
-}
-
-/// @par
-///
-/// @note If the mesh data is to be used to construct a Detour navigation mesh, then the upper 
-/// limit must be restricted to <= #DT_VERTS_PER_POLYGON.
-///
-/// @see rcAllocPolyMesh, rcContourSet, rcPolyMesh, rcConfig
-bool rcBuildPolyMesh(rcContext* ctx, const rcContourSet& cset, const int nvp, rcPolyMesh& mesh)
-{
-	assert(ctx);
-	
-	rcScopedTimer timer(ctx, RC_TIMER_BUILD_POLYMESH);
-
-	rcVcopy(mesh.bmin, cset.bmin);
-	rcVcopy(mesh.bmax, cset.bmax);
-	mesh.cs = cset.cs;
-	mesh.ch = cset.ch;
-	mesh.borderSize = cset.borderSize;
-	mesh.maxEdgeError = cset.maxError;
-	
-	int maxVertices = 0;
-	int maxTris = 0;
-	int maxVertsPerCont = 0;
-	for (int i = 0; i < cset.nconts; ++i)
-	{
-		// Skip null contours.
-		if (cset.conts[i].nverts < 3) continue;
-		maxVertices += cset.conts[i].nverts;
-		maxTris += cset.conts[i].nverts - 2;
-		maxVertsPerCont = rcMax(maxVertsPerCont, cset.conts[i].nverts);
-	}
-	
-	if (maxVertices >= 0xfffe)
-	{
-		ctx->log(RC_LOG_ERROR, "rcBuildPolyMesh: Too many vertices %d.", maxVertices);
-		return false;
-	}
-		
-	rcScopedDelete<unsigned char> vflags((unsigned char*)rcAlloc(sizeof(unsigned char)*maxVertices, RC_ALLOC_TEMP));
-	if (!vflags)
-	{
-		ctx->log(RC_LOG_ERROR, "rcBuildPolyMesh: Out of memory 'vflags' (%d).", maxVertices);
-		return false;
-	}
-	memset(vflags, 0, maxVertices);
-	
-	mesh.verts = (unsigned short*)rcAlloc(sizeof(unsigned short)*maxVertices*3, RC_ALLOC_PERM);
-	if (!mesh.verts)
-	{
-		ctx->log(RC_LOG_ERROR, "rcBuildPolyMesh: Out of memory 'mesh.verts' (%d).", maxVertices);
-		return false;
-	}
-	mesh.polys = (unsigned short*)rcAlloc(sizeof(unsigned short)*maxTris*nvp*2, RC_ALLOC_PERM);
-	if (!mesh.polys)
-	{
-		ctx->log(RC_LOG_ERROR, "rcBuildPolyMesh: Out of memory 'mesh.polys' (%d).", maxTris*nvp*2);
-		return false;
-	}
-	mesh.regs = (unsigned short*)rcAlloc(sizeof(unsigned short)*maxTris, RC_ALLOC_PERM);
-	if (!mesh.regs)
-	{
-		ctx->log(RC_LOG_ERROR, "rcBuildPolyMesh: Out of memory 'mesh.regs' (%d).", maxTris);
-		return false;
-	}
-	mesh.areas = (unsigned char*)rcAlloc(sizeof(unsigned char)*maxTris, RC_ALLOC_PERM);
-	if (!mesh.areas)
-	{
-		ctx->log(RC_LOG_ERROR, "rcBuildPolyMesh: Out of memory 'mesh.areas' (%d).", maxTris);
-		return false;
-	}
-	
-	mesh.nverts = 0;
-	mesh.npolys = 0;
-	mesh.nvp = nvp;
-	mesh.maxpolys = maxTris;
-	
-	memset(mesh.verts, 0, sizeof(unsigned short)*maxVertices*3);
-	memset(mesh.polys, 0xff, sizeof(unsigned short)*maxTris*nvp*2);
-	memset(mesh.regs, 0, sizeof(unsigned short)*maxTris);
-	memset(mesh.areas, 0, sizeof(unsigned char)*maxTris);
-	
-	rcScopedDelete<int> nextVert((int*)rcAlloc(sizeof(int)*maxVertices, RC_ALLOC_TEMP));
-	if (!nextVert)
-	{
-		ctx->log(RC_LOG_ERROR, "rcBuildPolyMesh: Out of memory 'nextVert' (%d).", maxVertices);
-		return false;
-	}
-	memset(nextVert, 0, sizeof(int)*maxVertices);
-	
-	rcScopedDelete<int> firstVert((int*)rcAlloc(sizeof(int)*VERTEX_BUCKET_COUNT, RC_ALLOC_TEMP));
-	if (!firstVert)
-	{
-		ctx->log(RC_LOG_ERROR, "rcBuildPolyMesh: Out of memory 'firstVert' (%d).", VERTEX_BUCKET_COUNT);
-		return false;
-	}
-	for (int i = 0; i < VERTEX_BUCKET_COUNT; ++i)
-		firstVert[i] = -1;
-	
-	rcScopedDelete<int> indices((int*)rcAlloc(sizeof(int)*maxVertsPerCont, RC_ALLOC_TEMP));
-	if (!indices)
-	{
-		ctx->log(RC_LOG_ERROR, "rcBuildPolyMesh: Out of memory 'indices' (%d).", maxVertsPerCont);
-		return false;
-	}
-	rcScopedDelete<int> tris((int*)rcAlloc(sizeof(int)*maxVertsPerCont*3, RC_ALLOC_TEMP));
-	if (!tris)
-	{
-		ctx->log(RC_LOG_ERROR, "rcBuildPolyMesh: Out of memory 'tris' (%d).", maxVertsPerCont*3);
-		return false;
-	}
-	rcScopedDelete<unsigned short> polys((unsigned short*)rcAlloc(sizeof(unsigned short)*(maxVertsPerCont+1)*nvp, RC_ALLOC_TEMP));
-	if (!polys)
-	{
-		ctx->log(RC_LOG_ERROR, "rcBuildPolyMesh: Out of memory 'polys' (%d).", maxVertsPerCont*nvp);
-		return false;
-	}
-	unsigned short* tmpPoly = &polys[maxVertsPerCont*nvp];
-
-	for (int i = 0; i < cset.nconts; ++i)
-	{
-		rcContour& cont = cset.conts[i];
-		
-		// Skip null contours.
-		if (cont.nverts < 3)
-			continue;
-		
-		// Triangulate contour
-		for (int j = 0; j < cont.nverts; ++j)
-			indices[j] = j;
-			
-		int ntris = triangulate(cont.nverts, cont.verts, &indices[0], &tris[0]);
-		if (ntris <= 0)
-		{
-			// Bad triangulation, should not happen.
-/*			printf("\tconst float bmin[3] = {%ff,%ff,%ff};\n", cset.bmin[0], cset.bmin[1], cset.bmin[2]);
-			printf("\tconst float cs = %ff;\n", cset.cs);
-			printf("\tconst float ch = %ff;\n", cset.ch);
-			printf("\tconst int verts[] = {\n");
-			for (int k = 0; k < cont.nverts; ++k)
-			{
-				const int* v = &cont.verts[k*4];
-				printf("\t\t%d,%d,%d,%d,\n", v[0], v[1], v[2], v[3]);
-			}
-			printf("\t};\n\tconst int nverts = sizeof(verts)/(sizeof(int)*4);\n");*/
-			ctx->log(RC_LOG_WARNING, "rcBuildPolyMesh: Bad triangulation Contour %d.", i);
-			ntris = -ntris;
-		}
-				
-		// Add and merge vertices.
-		for (int j = 0; j < cont.nverts; ++j)
-		{
-			const int* v = &cont.verts[j*4];
-			indices[j] = addVertex((unsigned short)v[0], (unsigned short)v[1], (unsigned short)v[2],
-								   mesh.verts, firstVert, nextVert, mesh.nverts);
-			if (v[3] & RC_BORDER_VERTEX)
-			{
-				// This vertex should be removed.
-				vflags[indices[j]] = 1;
-			}
-		}
-
-		// Build initial polygons.
-		int npolys = 0;
-		memset(polys, 0xff, maxVertsPerCont*nvp*sizeof(unsigned short));
-		for (int j = 0; j < ntris; ++j)
-		{
-			int* t = &tris[j*3];
-			if (t[0] != t[1] && t[0] != t[2] && t[1] != t[2])
-			{
-				polys[npolys*nvp+0] = (unsigned short)indices[t[0]];
-				polys[npolys*nvp+1] = (unsigned short)indices[t[1]];
-				polys[npolys*nvp+2] = (unsigned short)indices[t[2]];
-				npolys++;
-			}
-		}
-		if (!npolys)
-			continue;
-		
-		// Merge polygons.
-		if (nvp > 3)
-		{
-			for(;;)
-			{
-				// Find best polygons to merge.
-				int bestMergeVal = 0;
-				int bestPa = 0, bestPb = 0, bestEa = 0, bestEb = 0;
-				
-				for (int j = 0; j < npolys-1; ++j)
-				{
-					unsigned short* pj = &polys[j*nvp];
-					for (int k = j+1; k < npolys; ++k)
-					{
-						unsigned short* pk = &polys[k*nvp];
-						int ea, eb;
-						int v = getPolyMergeValue(pj, pk, mesh.verts, ea, eb, nvp);
-						if (v > bestMergeVal)
-						{
-							bestMergeVal = v;
-							bestPa = j;
-							bestPb = k;
-							bestEa = ea;
-							bestEb = eb;
-						}
-					}
-				}
-				
-				if (bestMergeVal > 0)
-				{
-					// Found best, merge.
-					unsigned short* pa = &polys[bestPa*nvp];
-					unsigned short* pb = &polys[bestPb*nvp];
-					mergePolyVerts(pa, pb, bestEa, bestEb, tmpPoly, nvp);
-					unsigned short* lastPoly = &polys[(npolys-1)*nvp];
-					if (pb != lastPoly)
-						memcpy(pb, lastPoly, sizeof(unsigned short)*nvp);
-					npolys--;
-				}
-				else
-				{
-					// Could not merge any polygons, stop.
-					break;
-				}
-			}
-		}
-		
-		// Store polygons.
-		for (int j = 0; j < npolys; ++j)
-		{
-			unsigned short* p = &mesh.polys[mesh.npolys*nvp*2];
-			unsigned short* q = &polys[j*nvp];
-			for (int k = 0; k < nvp; ++k)
-				p[k] = q[k];
-			mesh.regs[mesh.npolys] = cont.reg;
-			mesh.areas[mesh.npolys] = cont.area;
-			mesh.npolys++;
-			if (mesh.npolys > maxTris)
-			{
-				ctx->log(RC_LOG_ERROR, "rcBuildPolyMesh: Too many polygons %d (max:%d).", mesh.npolys, maxTris);
-				return false;
-			}
-		}
-	}
-
-	// Remove edge vertices.
-	for (int i = 0; i < mesh.nverts; ++i)
-	{
-		if (vflags[i])
-		{
-			if (!canRemoveVertex(ctx, mesh, (unsigned short)i))
-				continue;
-			if (!removeVertex(ctx, mesh, (unsigned short)i, maxTris))
-			{
-				// Failed to remove vertex
-				ctx->log(RC_LOG_ERROR, "rcBuildPolyMesh: Failed to remove edge vertex %d.", i);
-				return false;
-			}
-			// Remove vertex
-			// Note: mesh.nverts is already decremented inside removeVertex()!
-			// Fixup vertex flags
-			for (int j = i; j < mesh.nverts; ++j)
-				vflags[j] = vflags[j+1];
-			--i;
-		}
-	}
-	
-	// Calculate adjacency.
-	if (!buildMeshAdjacency(mesh.polys, mesh.npolys, mesh.nverts, nvp))
-	{
-		ctx->log(RC_LOG_ERROR, "rcBuildPolyMesh: Adjacency failed.");
-		return false;
-	}
-	
-	// Find portal edges
-	if (mesh.borderSize > 0)
-	{
-		const int w = cset.width;
-		const int h = cset.height;
-		for (int i = 0; i < mesh.npolys; ++i)
-		{
-			unsigned short* p = &mesh.polys[i*2*nvp];
-			for (int j = 0; j < nvp; ++j)
-			{
-				if (p[j] == RC_MESH_NULL_IDX) break;
-				// Skip connected edges.
-				if (p[nvp+j] != RC_MESH_NULL_IDX)
-					continue;
-				int nj = j+1;
-				if (nj >= nvp || p[nj] == RC_MESH_NULL_IDX) nj = 0;
-				const unsigned short* va = &mesh.verts[p[j]*3];
-				const unsigned short* vb = &mesh.verts[p[nj]*3];
-
-				if ((int)va[0] == 0 && (int)vb[0] == 0)
-					p[nvp+j] = 0x8000 | 0;
-				else if ((int)va[2] == h && (int)vb[2] == h)
-					p[nvp+j] = 0x8000 | 1;
-				else if ((int)va[0] == w && (int)vb[0] == w)
-					p[nvp+j] = 0x8000 | 2;
-				else if ((int)va[2] == 0 && (int)vb[2] == 0)
-					p[nvp+j] = 0x8000 | 3;
-			}
-		}
-	}
-
-	// Just allocate the mesh flags array. The user is resposible to fill it.
-	mesh.flags = (unsigned short*)rcAlloc(sizeof(unsigned short)*mesh.npolys, RC_ALLOC_PERM);
-	if (!mesh.flags)
-	{
-		ctx->log(RC_LOG_ERROR, "rcBuildPolyMesh: Out of memory 'mesh.flags' (%d).", mesh.npolys);
-		return false;
-	}
-	memset(mesh.flags, 0, sizeof(unsigned short) * mesh.npolys);
-	
-	if (mesh.nverts > 0xffff)
-	{
-		ctx->log(RC_LOG_ERROR, "rcBuildPolyMesh: The resulting mesh has too many vertices %d (max %d). Data can be corrupted.", mesh.nverts, 0xffff);
-	}
-	if (mesh.npolys > 0xffff)
-	{
-		ctx->log(RC_LOG_ERROR, "rcBuildPolyMesh: The resulting mesh has too many polygons %d (max %d). Data can be corrupted.", mesh.npolys, 0xffff);
-	}
-	
-	return true;
-}
-
+} // namespace Nav

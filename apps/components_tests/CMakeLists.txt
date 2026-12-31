@@ -18,6 +18,7 @@ target_sources(
         crashcatcher/crashsummary.cpp
         nav/bakeplace.cpp
         nav/findpath.cpp
+        nav/heightfield.cpp
         nav/islands.cpp
         nav/navigator.cpp
         nav/navmesh.cpp

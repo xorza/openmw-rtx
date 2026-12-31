@@ -1,4 +1,3 @@
-//
 // Copyright (c) 2009-2010 Mikko Mononen memon@inside.org
 //
 // This software is provided 'as-is', without any express or implied
@@ -15,1061 +14,528 @@
 //    misrepresented as being the original software.
 // 3. This notice may not be removed or altered from any source distribution.
 //
+// This is an altered version of Recast (github.com/recastnavigation/recastnavigation), and not the original.
 
-#include <math.h>
-#include <string.h>
-#include <stdio.h>
-#include <stdlib.h>
-#include "Recast.h"
-#include "RecastAlloc.h"
-#include <assert.h>
+#include "contours.hpp"
 
+#include <algorithm>
+#include <array>
+#include <cassert>
+#include <cstddef>
+#include <cstdint>
+#include <optional>
+#include <span>
+#include <utility>
+#include <vector>
 
-static int getCornerHeight(int i, int dir,
-							   const rcCompactHeightfield& chf,
-							   bool& isBorderVertex)
-{
-	const rcCompactSpan& s = chf.spans[i];
-	int ch = (int)s.y;
-	int dirp = (dir+1) & 0x3;
-	
-	unsigned int regs[4] = {0,0,0,0};
-	
-	// Combine region and area codes in order to prevent
-	// border vertices which are in between two areas to be removed.
-	regs[0] = chf.spans[i].reg | (chf.areas[i] << 16);
-	
-	const int ai = chf.neighbors[i * 4 + dir];
-	if (ai >= 0)
-	{
-		const rcCompactSpan& as = chf.spans[ai];
-		ch = rcMax(ch, (int)as.y);
-		regs[1] = chf.spans[ai].reg | (chf.areas[ai] << 16);
-		const int ai2 = chf.neighbors[ai * 4 + dirp];
-		if (ai2 >= 0)
-		{
-			const rcCompactSpan& as2 = chf.spans[ai2];
-			ch = rcMax(ch, (int)as2.y);
-			regs[2] = chf.spans[ai2].reg | (chf.areas[ai2] << 16);
-		}
-	}
-	const int aip = chf.neighbors[i * 4 + dirp];
-	if (aip >= 0)
-	{
-		const rcCompactSpan& as = chf.spans[aip];
-		ch = rcMax(ch, (int)as.y);
-		regs[3] = chf.spans[aip].reg | (chf.areas[aip] << 16);
-		const int ai2 = chf.neighbors[aip * 4 + dir];
-		if (ai2 >= 0)
-		{
-			const rcCompactSpan& as2 = chf.spans[ai2];
-			ch = rcMax(ch, (int)as2.y);
-			regs[2] = chf.spans[ai2].reg | (chf.areas[ai2] << 16);
-		}
-	}
+#include <components/debug/debuglog.hpp>
 
-	// Check if the vertex is special edge vertex, these vertices will be removed later.
-	for (int j = 0; j < 4; ++j)
-	{
-		const int a = j;
-		const int b = (j+1) & 0x3;
-		const int c = (j+2) & 0x3;
-		const int d = (j+3) & 0x3;
-		
-		// The vertex is a border vertex there are two same exterior cells in a row,
-		// followed by two interior cells and none of the regions are out of bounds.
-		const bool twoSameExts = (regs[a] & regs[b] & RC_BORDER_REG) != 0 && regs[a] == regs[b];
-		const bool twoInts = ((regs[c] | regs[d]) & RC_BORDER_REG) == 0;
-		const bool intsSameArea = (regs[c]>>16) == (regs[d]>>16);
-		const bool noZeros = regs[a] != 0 && regs[b] != 0 && regs[c] != 0 && regs[d] != 0;
-		if (twoSameExts && twoInts && intsSameArea && noZeros)
-		{
-			isBorderVertex = true;
-			break;
-		}
-	}
-	
-	return ch;
-}
+#include "cornergeometry.hpp"
+#include "directions.hpp"
+#include "openfield.hpp"
 
-static void walkContour(int x, int y, int i,
-						const rcCompactHeightfield& chf,
-						unsigned char* flags, rcTempVector<int>& points)
-{
-	// Choose the first non-connected edge
-	unsigned char dir = 0;
-	while ((flags[i] & (1 << dir)) == 0)
-		dir++;
-	
-	unsigned char startDir = dir;
-	int starti = i;
-	
-	const unsigned char area = chf.areas[i];
-	
-	int iter = 0;
-	while (++iter < 40000)
-	{
-		if (flags[i] & (1 << dir))
-		{
-			// Choose the edge corner
-			bool isBorderVertex = false;
-			bool isAreaBorder = false;
-			int px = x;
-			int py = getCornerHeight(i, dir, chf, isBorderVertex);
-			int pz = y;
-			switch(dir)
-			{
-				case 0: pz++; break;
-				case 1: px++; pz++; break;
-				case 2: px++; break;
-			}
-			int r = 0;
-			const int ai = chf.neighbors[i * 4 + dir];
-			if (ai >= 0)
-			{
-				r = (int)chf.spans[ai].reg;
-				if (area != chf.areas[ai])
-					isAreaBorder = true;
-			}
-			if (isBorderVertex)
-				r |= RC_BORDER_VERTEX;
-			if (isAreaBorder)
-				r |= RC_AREA_BORDER;
-			points.push_back(px);
-			points.push_back(py);
-			points.push_back(pz);
-			points.push_back(r);
-			
-			flags[i] &= ~(1 << dir); // Remove visited edges
-			dir = (dir+1) & 0x3;  // Rotate CW
-		}
-		else
-		{
-			const int nx = x + rcGetDirOffsetX(dir);
-			const int ny = y + rcGetDirOffsetY(dir);
-			const int ni = chf.neighbors[i * 4 + dir];
-			if (ni == -1)
-			{
-				// Should not happen.
-				return;
-			}
-			x = nx;
-			y = ny;
-			i = ni;
-			dir = (dir+3) & 0x3;	// Rotate CCW
-		}
-		
-		if (starti == i && startDir == dir)
-		{
-			break;
-		}
-	}
-}
+namespace Nav {
+namespace {
+/// The most steps along a region's edge, as the walk need not come back to where it began.
+constexpr std::int32_t sStepsMost = 40000;
 
-static float distancePtSeg(const int x, const int z,
-						   const int px, const int pz,
-						   const int qx, const int qz)
-{
-	float pqx = (float)(qx - px);
-	float pqz = (float)(qz - pz);
-	float dx = (float)(x - px);
-	float dz = (float)(z - pz);
-	float d = pqx*pqx + pqz*pqz;
-	float t = pqx*dx + pqz*dz;
-	if (d > 0)
-		t /= d;
-	if (t < 0)
-		t = 0;
-	else if (t > 1)
-		t = 1;
-	
-	dx = px + t*pqx - x;
-	dz = pz + t*pqz - z;
-	
-	return dx*dx + dz*dz;
-}
+/// A corner of a region's edge, column by column, and the side that follows it.
+struct EdgeCorner {
+    ContourCorner mCorner;
 
-static void simplifyContour(rcTempVector<int>& points, rcTempVector<int>& simplified,
-							const float maxError, const int maxEdgeLen, const int buildFlags)
-{
-	// Add initial points.
-	bool hasConnections = false;
-	for (int i = 0; i < points.size(); i += 4)
-	{
-		if ((points[i+3] & RC_CONTOUR_REG_MASK) != 0)
-		{
-			hasConnections = true;
-			break;
-		}
-	}
-	
-	if (hasConnections)
-	{
-		// The contour has some portals to other regions.
-		// Add a new point to every location where the region changes.
-		for (int i = 0, ni = static_cast<int>(points.size()) / 4; i < ni; ++i)
-		{
-			int ii = (i+1) % ni;
-			const bool differentRegs = (points[i*4+3] & RC_CONTOUR_REG_MASK) != (points[ii*4+3] & RC_CONTOUR_REG_MASK);
-			const bool areaBorders = (points[i*4+3] & RC_AREA_BORDER) != (points[ii*4+3] & RC_AREA_BORDER);
-			if (differentRegs || areaBorders)
-			{
-				simplified.push_back(points[i*4+0]);
-				simplified.push_back(points[i*4+1]);
-				simplified.push_back(points[i*4+2]);
-				simplified.push_back(i);
-			}
-		}
-	}
-	
-	if (simplified.size() == 0)
-	{
-		// If there is no connections at all,
-		// create some initial points for the simplification process.
-		// Find lower-left and upper-right vertices of the contour.
-		int llx = points[0];
-		int lly = points[1];
-		int llz = points[2];
-		int lli = 0;
-		int urx = points[0];
-		int ury = points[1];
-		int urz = points[2];
-		int uri = 0;
-		for (int i = 0; i < points.size(); i += 4)
-		{
-			int x = points[i+0];
-			int y = points[i+1];
-			int z = points[i+2];
-			if (x < llx || (x == llx && z < llz))
-			{
-				llx = x;
-				lly = y;
-				llz = z;
-				lli = i/4;
-			}
-			if (x > urx || (x == urx && z > urz))
-			{
-				urx = x;
-				ury = y;
-				urz = z;
-				uri = i/4;
-			}
-		}
-		simplified.push_back(llx);
-		simplified.push_back(lly);
-		simplified.push_back(llz);
-		simplified.push_back(lli);
-		
-		simplified.push_back(urx);
-		simplified.push_back(ury);
-		simplified.push_back(urz);
-		simplified.push_back(uri);
-	}
-	
-	// Add points until all raw points are within
-	// error tolerance to the simplified shape.
-	const int pn = static_cast<int>(points.size()) / 4;
-	for (int i = 0; i < simplified.size()/4; )
-	{
-		int ii = (i+1) % (simplified.size()/4);
-		
-		int ax = simplified[i*4+0];
-		int az = simplified[i*4+2];
-		int ai = simplified[i*4+3];
-
-		int bx = simplified[ii*4+0];
-		int bz = simplified[ii*4+2];
-		int bi = simplified[ii*4+3];
-
-		// Find maximum deviation from the segment.
-		float maxd = 0;
-		int maxi = -1;
-		int ci, cinc, endi;
-
-		// Traverse the segment in lexilogical order so that the
-		// max deviation is calculated similarly when traversing
-		// opposite segments.
-		if (bx > ax || (bx == ax && bz > az))
-		{
-			cinc = 1;
-			ci = (ai+cinc) % pn;
-			endi = bi;
-		}
-		else
-		{
-			cinc = pn-1;
-			ci = (bi+cinc) % pn;
-			endi = ai;
-			rcSwap(ax, bx);
-			rcSwap(az, bz);
-		}
-		
-		// Tessellate only outer edges or edges between areas.
-		if ((points[ci*4+3] & RC_CONTOUR_REG_MASK) == 0 ||
-			(points[ci*4+3] & RC_AREA_BORDER))
-		{
-			while (ci != endi)
-			{
-				float d = distancePtSeg(points[ci*4+0], points[ci*4+2], ax, az, bx, bz);
-				if (d > maxd)
-				{
-					maxd = d;
-					maxi = ci;
-				}
-				ci = (ci+cinc) % pn;
-			}
-		}
-		
-		
-		// If the max deviation is larger than accepted error,
-		// add new point, else continue to next segment.
-		if (maxi != -1 && maxd > (maxError*maxError))
-		{
-			// Add space for the new point.
-			simplified.resize(simplified.size()+4);
-			const int n = static_cast<int>(simplified.size()) / 4;
-			for (int j = n-1; j > i; --j)
-			{
-				simplified[j*4+0] = simplified[(j-1)*4+0];
-				simplified[j*4+1] = simplified[(j-1)*4+1];
-				simplified[j*4+2] = simplified[(j-1)*4+2];
-				simplified[j*4+3] = simplified[(j-1)*4+3];
-			}
-			// Add the point.
-			simplified[(i+1)*4+0] = points[maxi*4+0];
-			simplified[(i+1)*4+1] = points[maxi*4+1];
-			simplified[(i+1)*4+2] = points[maxi*4+2];
-			simplified[(i+1)*4+3] = maxi;
-		}
-		else
-		{
-			++i;
-		}
-	}
-	
-	// Split too long edges.
-	if (maxEdgeLen > 0 && (buildFlags & (RC_CONTOUR_TESS_WALL_EDGES|RC_CONTOUR_TESS_AREA_EDGES)) != 0)
-	{
-		for (int i = 0; i < simplified.size()/4; )
-		{
-			const int ii = (i+1) % (simplified.size()/4);
-			
-			const int ax = simplified[i*4+0];
-			const int az = simplified[i*4+2];
-			const int ai = simplified[i*4+3];
-			
-			const int bx = simplified[ii*4+0];
-			const int bz = simplified[ii*4+2];
-			const int bi = simplified[ii*4+3];
-			
-			// Find maximum deviation from the segment.
-			int maxi = -1;
-			int ci = (ai+1) % pn;
-			
-			// Tessellate only outer edges or edges between areas.
-			bool tess = false;
-			// Wall edges.
-			if ((buildFlags & RC_CONTOUR_TESS_WALL_EDGES) && (points[ci*4+3] & RC_CONTOUR_REG_MASK) == 0)
-				tess = true;
-			// Edges between areas.
-			if ((buildFlags & RC_CONTOUR_TESS_AREA_EDGES) && (points[ci*4+3] & RC_AREA_BORDER))
-				tess = true;
-			
-			if (tess)
-			{
-				int dx = bx - ax;
-				int dz = bz - az;
-				if (dx*dx + dz*dz > maxEdgeLen*maxEdgeLen)
-				{
-					// Round based on the segments in lexilogical order so that the
-					// max tesselation is consistent regardless in which direction
-					// segments are traversed.
-					const int n = bi < ai ? (bi+pn - ai) : (bi - ai);
-					if (n > 1)
-					{
-						if (bx > ax || (bx == ax && bz > az))
-							maxi = (ai + n/2) % pn;
-						else
-							maxi = (ai + (n+1)/2) % pn;
-					}
-				}
-			}
-			
-			// If the max deviation is larger than accepted error,
-			// add new point, else continue to next segment.
-			if (maxi != -1)
-			{
-				// Add space for the new point.
-				simplified.resize(simplified.size()+4);
-				const int n = static_cast<int>(simplified.size()) / 4;
-				for (int j = n-1; j > i; --j)
-				{
-					simplified[j*4+0] = simplified[(j-1)*4+0];
-					simplified[j*4+1] = simplified[(j-1)*4+1];
-					simplified[j*4+2] = simplified[(j-1)*4+2];
-					simplified[j*4+3] = simplified[(j-1)*4+3];
-				}
-				// Add the point.
-				simplified[(i+1)*4+0] = points[maxi*4+0];
-				simplified[(i+1)*4+1] = points[maxi*4+1];
-				simplified[(i+1)*4+2] = points[maxi*4+2];
-				simplified[(i+1)*4+3] = maxi;
-			}
-			else
-			{
-				++i;
-			}
-		}
-	}
-	
-	for (int i = 0; i < simplified.size()/4; ++i)
-	{
-		// The edge vertex flag is take from the current raw point,
-		// and the neighbour region is take from the next raw point.
-		const int ai = (simplified[i*4+3]+1) % pn;
-		const int bi = simplified[i*4+3];
-		simplified[i*4+3] = (points[ai*4+3] & (RC_CONTOUR_REG_MASK|RC_AREA_BORDER)) | (points[bi*4+3] & RC_BORDER_VERTEX);
-	}
-	
-}
-
-static int calcAreaOfPolygon2D(const int* verts, const int nverts)
-{
-	int area = 0;
-	for (int i = 0, j = nverts-1; i < nverts; j=i++)
-	{
-		const int* vi = &verts[i*4];
-		const int* vj = &verts[j*4];
-		area += vi[0] * vj[2] - vj[0] * vi[2];
-	}
-	return (area+1) / 2;
-}
-
-// TODO: these are the same as in RecastMesh.cpp, consider using the same.
-// Last time I checked the if version got compiled using cmov, which was a lot faster than module (with idiv).
-inline int prev(int i, int n) { return i-1 >= 0 ? i-1 : n-1; }
-inline int next(int i, int n) { return i+1 < n ? i+1 : 0; }
-
-inline int area2(const int* a, const int* b, const int* c)
-{
-	return (b[0] - a[0]) * (c[2] - a[2]) - (c[0] - a[0]) * (b[2] - a[2]);
-}
-
-// Returns true iff c is strictly to the left of the directed
-// line through a to b.
-inline bool left(const int* a, const int* b, const int* c)
-{
-	return area2(a, b, c) < 0;
-}
-
-inline bool leftOn(const int* a, const int* b, const int* c)
-{
-	return area2(a, b, c) <= 0;
-}
-
-inline bool collinear(const int* a, const int* b, const int* c)
-{
-	return area2(a, b, c) == 0;
-}
-
-//	Returns true iff ab properly intersects cd: they share
-//	a point interior to both segments.  The properness of the
-//	intersection is ensured by using strict leftness.
-static bool intersectProp(const int* a, const int* b, const int* c, const int* d)
-{
-	// Eliminate improper cases.
-	if (collinear(a,b,c) || collinear(a,b,d) ||
-		collinear(c,d,a) || collinear(c,d,b))
-		return false;
-	
-	return (left(a,b,c) ^ left(a,b,d)) && (left(c,d,a) ^ left(c,d,b));
-}
-
-// Returns T iff (a,b,c) are collinear and point c lies
-// on the closed segment ab.
-static bool between(const int* a, const int* b, const int* c)
-{
-	if (!collinear(a, b, c))
-		return false;
-	// If ab not vertical, check betweenness on x; else on y.
-	if (a[0] != b[0])
-		return	((a[0] <= c[0]) && (c[0] <= b[0])) || ((a[0] >= c[0]) && (c[0] >= b[0]));
-	else
-		return	((a[2] <= c[2]) && (c[2] <= b[2])) || ((a[2] >= c[2]) && (c[2] >= b[2]));
-}
-
-// Returns true iff segments ab and cd intersect, properly or improperly.
-static bool intersect(const int* a, const int* b, const int* c, const int* d)
-{
-	if (intersectProp(a, b, c, d))
-		return true;
-	else if (between(a, b, c) || between(a, b, d) ||
-			 between(c, d, a) || between(c, d, b))
-		return true;
-	else
-		return false;
-}
-
-static bool vequal(const int* a, const int* b)
-{
-	return a[0] == b[0] && a[2] == b[2];
-}
-
-static bool intersectSegContour(const int* d0, const int* d1, int i, int n, const int* verts)
-{
-	// For each edge (k,k+1) of P
-	for (int k = 0; k < n; k++)
-	{
-		int k1 = next(k, n);
-		// Skip edges incident to i.
-		if (i == k || i == k1)
-			continue;
-		const int* p0 = &verts[k * 4];
-		const int* p1 = &verts[k1 * 4];
-		if (vequal(d0, p0) || vequal(d1, p0) || vequal(d0, p1) || vequal(d1, p1))
-			continue;
-		
-		if (intersect(d0, d1, p0, p1))
-			return true;
-	}
-	return false;
-}
-
-static bool	inCone(int i, int n, const int* verts, const int* pj)
-{
-	const int* pi = &verts[i * 4];
-	const int* pi1 = &verts[next(i, n) * 4];
-	const int* pin1 = &verts[prev(i, n) * 4];
-	
-	// If P[i] is a convex vertex [ i+1 left or on (i-1,i) ].
-	if (leftOn(pin1, pi, pi1))
-		return left(pi, pj, pin1) && left(pj, pi, pi1);
-	// Assume (i-1,i,i+1) not collinear.
-	// else P[i] is reflex.
-	return !(leftOn(pi, pj, pi1) && leftOn(pj, pi, pin1));
-}
-
-
-static void removeDegenerateSegments(rcTempVector<int>& simplified)
-{
-	// Remove adjacent vertices which are equal on xz-plane,
-	// or else the triangulator will get confused.
-	int npts = static_cast<int>(simplified.size()) / 4;
-	for (int i = 0; i < npts; ++i)
-	{
-		int ni = next(i, npts);
-		
-		if (vequal(&simplified[i*4], &simplified[ni*4]))
-		{
-			// Degenerate segment, remove.
-			for (int j = i; j < simplified.size()/4-1; ++j)
-			{
-				simplified[j*4+0] = simplified[(j+1)*4+0];
-				simplified[j*4+1] = simplified[(j+1)*4+1];
-				simplified[j*4+2] = simplified[(j+1)*4+2];
-				simplified[j*4+3] = simplified[(j+1)*4+3];
-			}
-			simplified.resize(simplified.size()-4);
-			npts--;
-		}
-	}
-}
-
-
-static bool mergeContours(rcContour& ca, rcContour& cb, int ia, int ib)
-{
-	const int maxVerts = ca.nverts + cb.nverts + 2;
-	int* verts = (int*)rcAlloc(sizeof(int)*maxVerts*4, RC_ALLOC_PERM);
-	if (!verts)
-		return false;
-	
-	int nv = 0;
-	
-	// Copy contour A.
-	for (int i = 0; i <= ca.nverts; ++i)
-	{
-		int* dst = &verts[nv*4];
-		const int* src = &ca.verts[((ia+i)%ca.nverts)*4];
-		dst[0] = src[0];
-		dst[1] = src[1];
-		dst[2] = src[2];
-		dst[3] = src[3];
-		nv++;
-	}
-
-	// Copy contour B
-	for (int i = 0; i <= cb.nverts; ++i)
-	{
-		int* dst = &verts[nv*4];
-		const int* src = &cb.verts[((ib+i)%cb.nverts)*4];
-		dst[0] = src[0];
-		dst[1] = src[1];
-		dst[2] = src[2];
-		dst[3] = src[3];
-		nv++;
-	}
-	
-	rcFree(ca.verts);
-	ca.verts = verts;
-	ca.nverts = nv;
-	
-	rcFree(cb.verts);
-	cb.verts = 0;
-	cb.nverts = 0;
-	
-	return true;
-}
-
-struct rcContourHole
-{
-	rcContour* contour;
-	int minx, minz, leftmost;
+    /// What lies past the side: its region, or nought, and whether its area is another.
+    std::uint16_t mRegion = 0;
+    bool mIsAnotherArea = false;
 };
 
-struct rcContourRegion
-{
-	rcContour* outline;
-	rcContourHole* holes;
-	int nholes;
+bool isBorder(const std::uint16_t region) {
+    return (region & OpenField::sBorderRegion) != 0;
+}
+
+std::uint16_t getBeside(const OpenField& field, const std::size_t place, const std::size_t direction) {
+    const std::uint32_t beside = field.mNeighbours[place][direction];
+    return beside == OpenField::sNone ? std::uint16_t{ 0 } : field.mRegions[beside];
+}
+
+/// The highest floor at the corner after the side `direction`, and whether the border's regions alone meet there.
+struct CornerFloor {
+    std::int32_t mHeight;
+    bool mOnBorder;
 };
 
-struct rcPotentialDiagonal
-{
-	int vert;
-	int dist;
+CornerFloor getCornerFloor(const OpenField& field, const std::size_t place, const std::size_t direction) {
+    // The four columns around the corner, in order.
+    std::array<std::uint32_t, 4> around{ static_cast<std::uint32_t>(place), OpenField::sNone, OpenField::sNone,
+        OpenField::sNone };
+    std::int32_t height = field.mFloors[place];
+    const std::size_t next = turn(direction, 1);
+    around[1] = field.mNeighbours[place][direction];
+    if (around[1] != OpenField::sNone) {
+        height = std::max<std::int32_t>(height, field.mFloors[around[1]]);
+        around[2] = field.mNeighbours[around[1]][next];
+        if (around[2] != OpenField::sNone) {
+            height = std::max<std::int32_t>(height, field.mFloors[around[2]]);
+        }
+    }
+    around[3] = field.mNeighbours[place][next];
+    if (around[3] != OpenField::sNone) {
+        height = std::max<std::int32_t>(height, field.mFloors[around[3]]);
+        if (const std::uint32_t corner = field.mNeighbours[around[3]][direction]; corner != OpenField::sNone) {
+            around[2] = corner;
+            height = std::max<std::int32_t>(height, field.mFloors[corner]);
+        }
+    }
+    if (std::ranges::find(around, OpenField::sNone) != around.end()) {
+        return { .mHeight = height, .mOnBorder = false };
+    }
+
+    // Two of the same region of the border in a row, and two of one area inside the tile.
+    for (std::size_t i = 0; i < around.size(); ++i) {
+        const std::uint32_t a = around[i];
+        const std::uint32_t b = around[(i + 1) % 4];
+        const std::uint32_t c = around[(i + 2) % 4];
+        const std::uint32_t d = around[(i + 3) % 4];
+        if (isBorder(field.mRegions[a]) && field.mRegions[a] == field.mRegions[b] && field.mAreas[a] == field.mAreas[b]
+            && !isBorder(field.mRegions[c]) && !isBorder(field.mRegions[d]) && field.mAreas[c] == field.mAreas[d]) {
+            const bool isOpen = std::ranges::all_of(around, [&](const std::uint32_t at) {
+                return field.mRegions[at] != 0 || field.mAreas[at] != 0;
+            });
+            return { .mHeight = height, .mOnBorder = isOpen };
+        }
+    }
+    return { .mHeight = height, .mOnBorder = false };
+}
+
+/// Walks the edge of a region from the first of the sides `edges` has at `place`, and takes each it passes out of them.
+void walkEdge(
+    const OpenField& field,
+    const ContourCorner& from,
+    const std::size_t place,
+    std::vector<std::uint8_t>& edges,
+    std::vector<EdgeCorner>& corners
+) {
+    std::size_t first = 0;
+    while ((edges[place] & (1u << first)) == 0) {
+        ++first;
+    }
+    std::size_t at = place;
+    std::size_t facing = first;
+    std::int32_t column = from.mColumn;
+    std::int32_t row = from.mRow;
+    for (std::int32_t step = 1; step < sStepsMost; ++step) {
+        const std::uint32_t beside = field.mNeighbours[at][facing];
+        if ((edges[at] & (1u << facing)) != 0) {
+            const CornerFloor floor = getCornerFloor(field, at, facing);
+            corners.push_back(
+                { .mCorner = { .mColumn = column + (facing == 1 || facing == 2 ? 1 : 0),
+                      .mHeight = floor.mHeight,
+                      .mRow = row + (facing == 0 || facing == 1 ? 1 : 0),
+                      .mOnBorder = floor.mOnBorder },
+                    .mRegion = getBeside(field, at, facing),
+                    .mIsAnotherArea = beside != OpenField::sNone && field.mAreas[beside] != field.mAreas[place] }
+            );
+            edges[at] = static_cast<std::uint8_t>(edges[at] & ~(1u << facing));
+            facing = turn(facing, 1);
+        } else {
+            if (beside == OpenField::sNone) {
+                return;
+            }
+            at = beside;
+            column += sAcross[facing];
+            row += sDown[facing];
+            facing = turn(facing, 3);
+        }
+        if (at == place && facing == first) {
+            return;
+        }
+    }
+}
+
+/// How far `corner` lies from the line `ab`, squared.
+float getDistanceSquared(const ContourCorner& corner, const ContourCorner& a, const ContourCorner& b) {
+    const auto alongColumn = static_cast<float>(b.mColumn - a.mColumn);
+    const auto alongRow = static_cast<float>(b.mRow - a.mRow);
+    const auto toColumn = static_cast<float>(corner.mColumn - a.mColumn);
+    const auto toRow = static_cast<float>(corner.mRow - a.mRow);
+    const float length = alongColumn * alongColumn + alongRow * alongRow;
+    float t = alongColumn * toColumn + alongRow * toRow;
+    if (length > 0) {
+        t /= length;
+    }
+    t = std::clamp(t, 0.0f, 1.0f);
+    const float column = static_cast<float>(a.mColumn) + t * alongColumn - static_cast<float>(corner.mColumn);
+    const float row = static_cast<float>(a.mRow) + t * alongRow - static_cast<float>(corner.mRow);
+    return column * column + row * row;
+}
+
+bool isBefore(const ContourCorner& a, const ContourCorner& b) {
+    return a.mColumn < b.mColumn || (a.mColumn == b.mColumn && a.mRow < b.mRow);
+}
+
+/// Those a contour begins with: where what lies past the edge changes, or its two furthest corners where it nowhere
+/// does.
+void findFixedCorners(const std::vector<EdgeCorner>& edge, std::vector<std::size_t>& kept) {
+    if (std::ranges::any_of(edge, [](const EdgeCorner& corner) { return corner.mRegion != 0; })) {
+        for (std::size_t i = 0; i < edge.size(); ++i) {
+            const EdgeCorner& next = edge[(i + 1) % edge.size()];
+            if (edge[i].mRegion != next.mRegion || edge[i].mIsAnotherArea != next.mIsAnotherArea) {
+                kept.push_back(i);
+            }
+        }
+    }
+    if (!kept.empty()) {
+        return;
+    }
+    std::size_t first = 0;
+    std::size_t last = 0;
+    for (std::size_t i = 0; i < edge.size(); ++i) {
+        if (isBefore(edge[i].mCorner, edge[first].mCorner)) {
+            first = i;
+        }
+        if (isBefore(edge[last].mCorner, edge[i].mCorner)) {
+            last = i;
+        }
+    }
+    kept.push_back(first);
+    kept.push_back(last);
+}
+
+/// The corner of `edge` between two of a contour that lies furthest from the line between them, where that is further
+/// than `errorMost`. Only along what nobody walks or another area: two regions have the edge between them in common.
+std::optional<std::size_t> findFurthest(
+    const std::vector<EdgeCorner>& edge,
+    std::size_t from,
+    std::size_t to,
+    const float errorMost
+) {
+    // The same way whichever of two regions it is of, so that both find the same.
+    std::size_t step = 1;
+    if (!isBefore(edge[from].mCorner, edge[to].mCorner)) {
+        step = edge.size() - 1;
+        std::swap(from, to);
+    }
+    std::size_t i = (from + step) % edge.size();
+    if (edge[i].mRegion != 0 && !edge[i].mIsAnotherArea) {
+        return std::nullopt;
+    }
+    float most = 0.0f;
+    std::optional<std::size_t> furthest;
+    for (; i != to; i = (i + step) % edge.size()) {
+        const float distance = getDistanceSquared(edge[i].mCorner, edge[from].mCorner, edge[to].mCorner);
+        if (distance > most) {
+            most = distance;
+            furthest = i;
+        }
+    }
+    return most > errorMost * errorMost ? furthest : std::nullopt;
+}
+
+/// The corner in the middle of an edge longer than `edgeMost`, where it runs along what nobody walks.
+std::optional<std::size_t> findMiddle(
+    const std::vector<EdgeCorner>& edge,
+    const std::size_t from,
+    const std::size_t to,
+    const std::int32_t edgeMost
+) {
+    if (edge[(from + 1) % edge.size()].mRegion != 0) {
+        return std::nullopt;
+    }
+    const ContourCorner& a = edge[from].mCorner;
+    const ContourCorner& b = edge[to].mCorner;
+    const std::int32_t across = b.mColumn - a.mColumn;
+    const std::int32_t down = b.mRow - a.mRow;
+    if (across * across + down * down <= edgeMost * edgeMost) {
+        return std::nullopt;
+    }
+    const std::size_t count = to < from ? to + edge.size() - from : to - from;
+    if (count <= 1) {
+        return std::nullopt;
+    }
+    return (from + (isBefore(a, b) ? count : count + 1) / 2) % edge.size();
+}
+
+/// Which corners of `edge` make a contour as near to it as `settings` say.
+void simplify(const std::vector<EdgeCorner>& edge, const ContourSettings& settings, std::vector<std::size_t>& kept) {
+    kept.clear();
+    findFixedCorners(edge, kept);
+    for (std::size_t i = 0; i < kept.size();) {
+        const auto added = findFurthest(edge, kept[i], kept[getNext(i, kept.size())], settings.mErrorMost);
+        if (added.has_value()) {
+            kept.insert(kept.begin() + static_cast<std::ptrdiff_t>(i) + 1, *added);
+        } else {
+            ++i;
+        }
+    }
+    if (settings.mEdgeMost <= 0) {
+        return;
+    }
+    for (std::size_t i = 0; i < kept.size();) {
+        const auto added = findMiddle(edge, kept[i], kept[getNext(i, kept.size())], settings.mEdgeMost);
+        if (added.has_value()) {
+            kept.insert(kept.begin() + static_cast<std::ptrdiff_t>(i) + 1, *added);
+        } else {
+            ++i;
+        }
+    }
+}
+
+/// Adds the corners `kept` of `edge` as a contour, where at least three of them stand apart.
+void addContour(
+    const std::vector<EdgeCorner>& edge,
+    const std::vector<std::size_t>& kept,
+    const std::int32_t border,
+    Contour contour,
+    Contours& into
+) {
+    std::vector<ContourCorner>& corners = into.mCorners;
+    contour.mFirst = corners.size();
+    for (const std::size_t i : kept) {
+        ContourCorner corner = edge[i].mCorner;
+        corner.mColumn -= border;
+        corner.mRow -= border;
+        corners.push_back(corner);
+    }
+    for (std::size_t i = contour.mFirst; i < corners.size(); ++i) {
+        const std::size_t next = i + 1 < corners.size() ? i + 1 : contour.mFirst;
+        if (isSamePlace(corners[i], corners[next])) {
+            corners.erase(corners.begin() + static_cast<std::ptrdiff_t>(i));
+        }
+    }
+    contour.mCount = corners.size() - contour.mFirst;
+    if (contour.mCount < 3) {
+        corners.resize(contour.mFirst);
+        return;
+    }
+    into.mContours.push_back(contour);
+}
+
+/// Whether a contour goes around the other way, as one around a hole does.
+bool isHole(const std::span<const ContourCorner> corners) {
+    std::int32_t area = 0;
+    for (std::size_t i = 0; i < corners.size(); ++i) {
+        const ContourCorner& corner = corners[i];
+        const ContourCorner& previous = corners[getPrevious(i, corners.size())];
+        area += corner.mColumn * previous.mRow - previous.mColumn * corner.mRow;
+    }
+    return (area + 1) / 2 < 0;
+}
+
+struct Hole {
+    std::size_t mContour = 0;
+
+    /// Which of its corners is its first from the left.
+    std::size_t mCorner = 0;
+    ContourCorner mFirst;
 };
 
-// Finds the lowest leftmost vertex of a contour.
-static void findLeftMostVertex(rcContour* contour, int* minx, int* minz, int* leftmost)
-{
-	*minx = contour->verts[0];
-	*minz = contour->verts[2];
-	*leftmost = 0;
-	for (int i = 1; i < contour->nverts; i++)
-	{
-		const int x = contour->verts[i*4+0];
-		const int z = contour->verts[i*4+2];
-		if (x < *minx || (x == *minx && z < *minz))
-		{
-			*minx = x;
-			*minz = z;
-			*leftmost = i;
-		}
-	}
+Hole makeHole(const Contours& contours, const std::size_t contour) {
+    const auto corners = contours.getCorners(contours.mContours[contour]);
+    const auto first = std::ranges::min_element(corners, isBefore);
+    return { .mContour = contour, .mCorner = static_cast<std::size_t>(first - corners.begin()), .mFirst = *first };
 }
 
-static int compareHoles(const void* va, const void* vb)
-{
-	const rcContourHole* a = (const rcContourHole*)va;
-	const rcContourHole* b = (const rcContourHole*)vb;
-	if (a->minx == b->minx)
-	{
-		if (a->minz < b->minz)
-			return -1;
-		if (a->minz > b->minz)
-			return 1;
-	}
-	else
-	{
-		if (a->minx < b->minx)
-			return -1;
-		if (a->minx > b->minx)
-			return 1;
-	}
-	return 0;
+/// Whether `ab` touches an edge of the contour that has neither end on one of its own, but for the two edges at the
+/// corner `apart`.
+bool isCrossed(
+    const ContourCorner& a,
+    const ContourCorner& b,
+    const std::span<const ContourCorner> corners,
+    const std::optional<std::size_t> apart
+) {
+    for (std::size_t i = 0; i < corners.size(); ++i) {
+        const std::size_t next = getNext(i, corners.size());
+        const ContourCorner& c = corners[i];
+        const ContourCorner& d = corners[next];
+        if (i == apart || next == apart || isSamePlace(a, c) || isSamePlace(b, c) || isSamePlace(a, d)
+            || isSamePlace(b, d)) {
+            continue;
+        }
+        if (touches(a, b, c, d)) {
+            return true;
+        }
+    }
+    return false;
 }
 
+/// A corner of an outline a hole may be cut to, and how far it lies, squared.
+struct Diagonal {
+    std::size_t mCorner = 0;
+    std::int32_t mLength = 0;
+};
 
-static int compareDiagDist(const void* va, const void* vb)
-{
-	const rcPotentialDiagonal* a = (const rcPotentialDiagonal*)va;
-	const rcPotentialDiagonal* b = (const rcPotentialDiagonal*)vb;
-	if (a->dist < b->dist)
-		return -1;
-	if (a->dist > b->dist)
-		return 1;
-	return 0;
+/// Where an outline is cut open to take in a hole.
+struct Bridge {
+    std::size_t mOutline;
+    std::size_t mHole;
+};
+
+/// The shortest way from the outline to the first of the hole's corners that has one clear of the outline and of the
+/// holes from `index` on.
+std::optional<Bridge> findBridge(
+    const Contours& contours,
+    const Contour& outline,
+    const std::vector<Hole>& holes,
+    const std::size_t index,
+    std::vector<Diagonal>& diagonals
+) {
+    const auto around = contours.getCorners(outline);
+    const auto hole = contours.getCorners(contours.mContours[holes[index].mContour]);
+    std::size_t from = holes[index].mCorner;
+    for (std::size_t tried = 0; tried < hole.size(); ++tried, from = getNext(from, hole.size())) {
+        std::size_t count = 0;
+        for (std::size_t i = 0; i < around.size(); ++i) {
+            if (isInCone(
+                    around[getPrevious(i, around.size())], around[i], around[getNext(i, around.size())], hole[from]
+                )) {
+                const std::int32_t across = around[i].mColumn - hole[from].mColumn;
+                const std::int32_t down = around[i].mRow - hole[from].mRow;
+                diagonals[count++] = { .mCorner = i, .mLength = across * across + down * down };
+            }
+        }
+        const std::span<Diagonal> found = std::span(diagonals).first(count);
+        std::ranges::stable_sort(found, {}, &Diagonal::mLength);
+        for (const Diagonal& diagonal : found) {
+            bool crossed = isCrossed(around[diagonal.mCorner], hole[from], around, diagonals[index].mCorner);
+            for (std::size_t i = index; i < holes.size() && !crossed; ++i) {
+                const auto other = contours.getCorners(contours.mContours[holes[i].mContour]);
+                crossed = isCrossed(around[diagonal.mCorner], hole[from], other, std::nullopt);
+            }
+            if (!crossed) {
+                return Bridge{ .mOutline = diagonal.mCorner, .mHole = from };
+            }
+        }
+    }
+    return std::nullopt;
 }
 
-
-static void mergeRegionHoles(rcContext* ctx, rcContourRegion& region)
-{
-	// Sort holes from left to right.
-	for (int i = 0; i < region.nholes; i++)
-		findLeftMostVertex(region.holes[i].contour, &region.holes[i].minx, &region.holes[i].minz, &region.holes[i].leftmost);
-	
-	qsort(region.holes, region.nholes, sizeof(rcContourHole), compareHoles);
-	
-	int maxVerts = region.outline->nverts;
-	for (int i = 0; i < region.nholes; i++)
-		maxVerts += region.holes[i].contour->nverts;
-	
-	rcScopedDelete<rcPotentialDiagonal> diags((rcPotentialDiagonal*)rcAlloc(sizeof(rcPotentialDiagonal)*maxVerts, RC_ALLOC_TEMP));
-	if (!diags)
-	{
-		ctx->log(RC_LOG_WARNING, "mergeRegionHoles: Failed to allocated diags %d.", maxVerts);
-		return;
-	}
-	
-	rcContour* outline = region.outline;
-	
-	// Merge holes into the outline one by one.
-	for (int i = 0; i < region.nholes; i++)
-	{
-		rcContour* hole = region.holes[i].contour;
-		
-		int index = -1;
-		int bestVertex = region.holes[i].leftmost;
-		for (int iter = 0; iter < hole->nverts; iter++)
-		{
-			// Find potential diagonals.
-			// The 'best' vertex must be in the cone described by 3 consecutive vertices of the outline.
-			// ..o j-1
-			//   |
-			//   |   * best
-			//   |
-			// j o-----o j+1
-			//         :
-			int ndiags = 0;
-			const int* corner = &hole->verts[bestVertex*4];
-			for (int j = 0; j < outline->nverts; j++)
-			{
-				if (inCone(j, outline->nverts, outline->verts, corner))
-				{
-					int dx = outline->verts[j*4+0] - corner[0];
-					int dz = outline->verts[j*4+2] - corner[2];
-					diags[ndiags].vert = j;
-					diags[ndiags].dist = dx*dx + dz*dz;
-					ndiags++;
-				}
-			}
-			// Sort potential diagonals by distance, we want to make the connection as short as possible.
-			qsort(diags, ndiags, sizeof(rcPotentialDiagonal), compareDiagDist);
-			
-			// Find a diagonal that is not intersecting the outline not the remaining holes.
-			index = -1;
-			for (int j = 0; j < ndiags; j++)
-			{
-				const int* pt = &outline->verts[diags[j].vert*4];
-				bool intersect = intersectSegContour(pt, corner, diags[i].vert, outline->nverts, outline->verts);
-				for (int k = i; k < region.nholes && !intersect; k++)
-					intersect |= intersectSegContour(pt, corner, -1, region.holes[k].contour->nverts, region.holes[k].contour->verts);
-				if (!intersect)
-				{
-					index = diags[j].vert;
-					break;
-				}
-			}
-			// If found non-intersecting diagonal, stop looking.
-			if (index != -1)
-				break;
-			// All the potential diagonals for the current vertex were intersecting, try next vertex.
-			bestVertex = (bestVertex + 1) % hole->nverts;
-		}
-		
-		if (index == -1)
-		{
-			ctx->log(RC_LOG_WARNING, "mergeHoles: Failed to find merge points for %p and %p.", region.outline, hole);
-			continue;
-		}
-		if (!mergeContours(*region.outline, *hole, index, bestVertex))
-		{
-			ctx->log(RC_LOG_WARNING, "mergeHoles: Failed to merge contours %p and %p.", region.outline, hole);
-			continue;
-		}
-	}
+/// Adds the corners of `contour` from `first` around to it again.
+void appendAround(Contours& contours, const Contour& contour, const std::size_t first) {
+    for (std::size_t i = 0; i <= contour.mCount; ++i) {
+        const ContourCorner corner = contours.mCorners[contour.mFirst + (first + i) % contour.mCount];
+        contours.mCorners.push_back(corner);
+    }
 }
 
+/// Makes the holes of a region part of its outline, from the left to the right.
+void joinHoles(Contours& contours, const std::size_t outlineAt, std::vector<Hole>& holes) {
+    std::size_t cornersMost = contours.mContours[outlineAt].mCount;
+    for (const Hole& hole : holes) {
+        cornersMost += contours.mContours[hole.mContour].mCount;
+    }
+    std::ranges::stable_sort(holes, isBefore, &Hole::mFirst);
 
-/// @par
-///
-/// The raw contours will match the region outlines exactly. The @p maxError and @p maxEdgeLen
-/// parameters control how closely the simplified contours will match the raw contours.
-///
-/// Simplified contours are generated such that the vertices for portals between areas match up.
-/// (They are considered mandatory vertices.)
-///
-/// Setting @p maxEdgeLength to zero will disabled the edge length feature.
-///
-/// See the #rcConfig documentation for more information on the configuration parameters.
-///
-/// @see rcAllocContourSet, rcCompactHeightfield, rcContourSet, rcConfig
-bool rcBuildContours(rcContext* ctx, const rcCompactHeightfield& chf,
-					 const float maxError, const int maxEdgeLen,
-					 rcContourSet& cset, const int buildFlags)
-{
-	assert(ctx);
-	
-	const int w = chf.width;
-	const int h = chf.height;
-	const int borderSize = chf.borderSize;
-	
-	rcScopedTimer timer(ctx, RC_TIMER_BUILD_CONTOURS);
-	
-	rcVcopy(cset.bmin, chf.bmin);
-	rcVcopy(cset.bmax, chf.bmax);
-	if (borderSize > 0)
-	{
-		// If the heightfield was build with bordersize, remove the offset.
-		const float pad = borderSize*chf.cs;
-		cset.bmin[0] += pad;
-		cset.bmin[2] += pad;
-		cset.bmax[0] -= pad;
-		cset.bmax[2] -= pad;
-	}
-	cset.cs = chf.cs;
-	cset.ch = chf.ch;
-	cset.width = chf.width - chf.borderSize*2;
-	cset.height = chf.height - chf.borderSize*2;
-	cset.borderSize = chf.borderSize;
-	cset.maxError = maxError;
-	
-	int maxContours = rcMax((int)chf.maxRegions, 8);
-	cset.conts = (rcContour*)rcAlloc(sizeof(rcContour)*maxContours, RC_ALLOC_PERM);
-	if (!cset.conts)
-		return false;
-	cset.nconts = 0;
-	
-	rcScopedDelete<unsigned char> flags((unsigned char*)rcAlloc(sizeof(unsigned char)*chf.spanCount, RC_ALLOC_TEMP));
-	if (!flags)
-	{
-		ctx->log(RC_LOG_ERROR, "rcBuildContours: Out of memory 'flags' (%d).", chf.spanCount);
-		return false;
-	}
-	
-	ctx->startTimer(RC_TIMER_BUILD_CONTOURS_TRACE);
-	
-	// Mark boundaries.
-	for (int y = 0; y < h; ++y)
-	{
-		for (int x = 0; x < w; ++x)
-		{
-			const rcCompactCell& c = chf.cells[x+y*w];
-			for (int i = (int)c.index, ni = (int)(c.index+c.count); i < ni; ++i)
-			{
-				unsigned char res = 0;
-				if (!chf.spans[i].reg || (chf.spans[i].reg & RC_BORDER_REG))
-				{
-					flags[i] = 0;
-					continue;
-				}
-				for (int dir = 0; dir < 4; ++dir)
-				{
-					unsigned short r = 0;
-					const int ai = chf.neighbors[i * 4 + dir];
-					if (ai >= 0)
-					{
-						r = chf.spans[ai].reg;
-					}
-					if (r == chf.spans[i].reg)
-						res |= (1 << dir);
-				}
-				flags[i] = res ^ 0xf; // Inverse, mark non connected edges.
-			}
-		}
-	}
-	
-	ctx->stopTimer(RC_TIMER_BUILD_CONTOURS_TRACE);
-	
-	rcTempVector<int> verts(256);
-	rcTempVector<int> simplified(64);
-	
-	for (int y = 0; y < h; ++y)
-	{
-		for (int x = 0; x < w; ++x)
-		{
-			const rcCompactCell& c = chf.cells[x+y*w];
-			for (int i = (int)c.index, ni = (int)(c.index+c.count); i < ni; ++i)
-			{
-				if (flags[i] == 0 || flags[i] == 0xf)
-				{
-					flags[i] = 0;
-					continue;
-				}
-				const unsigned short reg = chf.spans[i].reg;
-				if (!reg || (reg & RC_BORDER_REG))
-					continue;
-				const unsigned char area = chf.areas[i];
-				
-				verts.clear();
-				simplified.clear();
-				
-				ctx->startTimer(RC_TIMER_BUILD_CONTOURS_TRACE);
-				walkContour(x, y, i, chf, flags, verts);
-				ctx->stopTimer(RC_TIMER_BUILD_CONTOURS_TRACE);
-				
-				ctx->startTimer(RC_TIMER_BUILD_CONTOURS_SIMPLIFY);
-				simplifyContour(verts, simplified, maxError, maxEdgeLen, buildFlags);
-				removeDegenerateSegments(simplified);
-				ctx->stopTimer(RC_TIMER_BUILD_CONTOURS_SIMPLIFY);
-				
-				
-				// Store region->contour remap info.
-				// Create contour.
-				if (simplified.size()/4 >= 3)
-				{
-					if (cset.nconts >= maxContours)
-					{
-						// Allocate more contours.
-						// This happens when a region has holes.
-						const int oldMax = maxContours;
-						maxContours *= 2;
-						rcContour* newConts = (rcContour*)rcAlloc(sizeof(rcContour)*maxContours, RC_ALLOC_PERM);
-						for (int j = 0; j < cset.nconts; ++j)
-						{
-							newConts[j] = cset.conts[j];
-							// Reset source pointers to prevent data deletion.
-							cset.conts[j].verts = 0;
-							cset.conts[j].rverts = 0;
-						}
-						rcFree(cset.conts);
-						cset.conts = newConts;
-						
-						ctx->log(RC_LOG_WARNING, "rcBuildContours: Expanding max contours from %d to %d.", oldMax, maxContours);
-					}
-					
-					rcContour* cont = &cset.conts[cset.nconts++];
-					
-					cont->nverts = static_cast<int>(simplified.size()) / 4;
-					cont->verts = (int*)rcAlloc(sizeof(int)*cont->nverts*4, RC_ALLOC_PERM);
-					if (!cont->verts)
-					{
-						ctx->log(RC_LOG_ERROR, "rcBuildContours: Out of memory 'verts' (%d).", cont->nverts);
-						return false;
-					}
-					memcpy(cont->verts, &simplified[0], sizeof(int)*cont->nverts*4);
-					if (borderSize > 0)
-					{
-						// If the heightfield was build with bordersize, remove the offset.
-						for (int j = 0; j < cont->nverts; ++j)
-						{
-							int* v = &cont->verts[j*4];
-							v[0] -= borderSize;
-							v[2] -= borderSize;
-						}
-					}
-					
-					cont->nrverts = static_cast<int>(verts.size()) / 4;
-					cont->rverts = static_cast<int*>(rcAlloc(sizeof(int) * cont->nrverts * 4, RC_ALLOC_PERM));
-					if (!cont->rverts)
-					{
-						ctx->log(RC_LOG_ERROR, "rcBuildContours: Out of memory 'rverts' (%d).", cont->nrverts);
-						return false;
-					}
-					memcpy(cont->rverts, &verts[0], sizeof(int)*cont->nrverts*4);
-					if (borderSize > 0)
-					{
-						// If the heightfield was build with bordersize, remove the offset.
-						for (int j = 0; j < cont->nrverts; ++j)
-						{
-							int* v = &cont->rverts[j*4];
-							v[0] -= borderSize;
-							v[2] -= borderSize;
-						}
-					}
-					
-					cont->reg = reg;
-					cont->area = area;
-				}
-			}
-		}
-	}
-	
-	// Merge holes if needed.
-	if (cset.nconts > 0)
-	{
-		// Calculate winding of all polygons.
-		rcScopedDelete<signed char> winding((signed char*)rcAlloc(sizeof(signed char)*cset.nconts, RC_ALLOC_TEMP));
-		if (!winding)
-		{
-			ctx->log(RC_LOG_ERROR, "rcBuildContours: Out of memory 'hole' (%d).", cset.nconts);
-			return false;
-		}
-		int nholes = 0;
-		for (int i = 0; i < cset.nconts; ++i)
-		{
-			rcContour& cont = cset.conts[i];
-			// If the contour is wound backwards, it is a hole.
-			winding[i] = calcAreaOfPolygon2D(cont.verts, cont.nverts) < 0 ? -1 : 1;
-			if (winding[i] < 0)
-				nholes++;
-		}
-		
-		if (nholes > 0)
-		{
-			// Collect outline contour and holes contours per region.
-			// We assume that there is one outline and multiple holes.
-			const int nregions = chf.maxRegions+1;
-			rcScopedDelete<rcContourRegion> regions((rcContourRegion*)rcAlloc(sizeof(rcContourRegion)*nregions, RC_ALLOC_TEMP));
-			if (!regions)
-			{
-				ctx->log(RC_LOG_ERROR, "rcBuildContours: Out of memory 'regions' (%d).", nregions);
-				return false;
-			}
-			memset(regions, 0, sizeof(rcContourRegion)*nregions);
-			
-			rcScopedDelete<rcContourHole> holes((rcContourHole*)rcAlloc(sizeof(rcContourHole)*cset.nconts, RC_ALLOC_TEMP));
-			if (!holes)
-			{
-				ctx->log(RC_LOG_ERROR, "rcBuildContours: Out of memory 'holes' (%d).", cset.nconts);
-				return false;
-			}
-			memset(holes, 0, sizeof(rcContourHole)*cset.nconts);
-			
-			for (int i = 0; i < cset.nconts; ++i)
-			{
-				rcContour& cont = cset.conts[i];
-				// Positively would contours are outlines, negative holes.
-				if (winding[i] > 0)
-				{
-					if (regions[cont.reg].outline)
-						ctx->log(RC_LOG_ERROR, "rcBuildContours: Multiple outlines for region %d.", cont.reg);
-					regions[cont.reg].outline = &cont;
-				}
-				else
-				{
-					regions[cont.reg].nholes++;
-				}
-			}
-			int index = 0;
-			for (int i = 0; i < nregions; i++)
-			{
-				if (regions[i].nholes > 0)
-				{
-					regions[i].holes = &holes[index];
-					index += regions[i].nholes;
-					regions[i].nholes = 0;
-				}
-			}
-			for (int i = 0; i < cset.nconts; ++i)
-			{
-				rcContour& cont = cset.conts[i];
-				rcContourRegion& reg = regions[cont.reg];
-				if (winding[i] < 0)
-					reg.holes[reg.nholes++].contour = &cont;
-			}
-			
-			// Finally merge each regions holes into the outline.
-			for (int i = 0; i < nregions; i++)
-			{
-				rcContourRegion& reg = regions[i];
-				if (!reg.nholes) continue;
-				
-				if (reg.outline)
-				{
-					mergeRegionHoles(ctx, reg);
-				}
-				else
-				{
-					// The region does not have an outline.
-					// This can happen if the contour becaomes selfoverlapping because of
-					// too aggressive simplification settings.
-					ctx->log(RC_LOG_ERROR, "rcBuildContours: Bad outline for region %d, contour simplification is likely too aggressive.", i);
-				}
-			}
-		}
-		
-	}
-	
-	return true;
+    std::vector<Diagonal> diagonals(cornersMost + 2 * holes.size());
+    for (std::size_t i = 0; i < holes.size(); ++i) {
+        Contour& outline = contours.mContours[outlineAt];
+        Contour& hole = contours.mContours[holes[i].mContour];
+        const std::optional<Bridge> bridge = findBridge(contours, outline, holes, i, diagonals);
+        if (!bridge.has_value()) {
+            Log(Debug::Verbose) << "No way leads from the outline of region " << outline.mRegion << " to a hole in it";
+            continue;
+        }
+        const std::size_t first = contours.mCorners.size();
+        appendAround(contours, outline, bridge->mOutline);
+        appendAround(contours, hole, bridge->mHole);
+        outline.mFirst = first;
+        outline.mCount = contours.mCorners.size() - first;
+        hole.mCount = 0;
+    }
 }
+
+/// Makes each hole part of the outline of its region.
+void joinHoles(Contours& contours, const std::uint16_t lastRegion) {
+    struct Region {
+        std::optional<std::size_t> mOutline;
+        std::vector<Hole> mHoles;
+    };
+
+    std::vector<Region> regions;
+    std::vector<bool> isHoles(contours.mContours.size());
+    bool holdsHole = false;
+    for (std::size_t i = 0; i < isHoles.size(); ++i) {
+        isHoles[i] = isHole(contours.getCorners(contours.mContours[i]));
+        holdsHole = holdsHole || isHoles[i];
+    }
+    if (!holdsHole) {
+        return;
+    }
+    regions.resize(std::size_t{ lastRegion } + 1);
+    for (std::size_t i = 0; i < isHoles.size(); ++i) {
+        const std::uint16_t id = contours.mContours[i].mRegion;
+        Region& region = regions[id];
+        if (isHoles[i]) {
+            region.mHoles.push_back(makeHole(contours, i));
+            continue;
+        }
+        if (region.mOutline.has_value()) {
+            Log(Debug::Warning) << "Region " << id << " has more than one outline";
+        }
+        region.mOutline = i;
+    }
+    for (std::size_t id = 0; id < regions.size(); ++id) {
+        Region& region = regions[id];
+        if (region.mHoles.empty()) {
+            continue;
+        }
+        if (region.mOutline.has_value()) {
+            joinHoles(contours, *region.mOutline, region.mHoles);
+        } else {
+            Log(Debug::Warning) << "Region " << id << " has holes and no outline";
+        }
+    }
+}
+
+/// Which sides of each place are on the edge of its region, a bit each.
+std::vector<std::uint8_t> markEdges(const OpenField& field) {
+    std::vector<std::uint8_t> edges(field.getCount());
+    for (std::size_t place = 0; place < edges.size(); ++place) {
+        const std::uint16_t region = field.mRegions[place];
+        if (region == 0 || isBorder(region)) {
+            continue;
+        }
+        std::uint8_t sides = 0;
+        for (std::size_t direction = 0; direction < sDirections; ++direction) {
+            if (getBeside(field, place, direction) != region) {
+                sides = static_cast<std::uint8_t>(sides | (1u << direction));
+            }
+        }
+        edges[place] = sides;
+    }
+    return edges;
+}
+} // namespace
+
+Contours traceContours(const OpenField& field, const ContourSettings& settings) {
+    assert(field.mRegions.size() == field.getCount());
+    Contours contours;
+    contours.mAcross = field.mShape.mAcross - 2 * field.mBorder;
+    contours.mRows = field.mShape.mRows - 2 * field.mBorder;
+    contours.mBorder = field.mBorder;
+
+    std::vector<std::uint8_t> edges = markEdges(field);
+    std::vector<EdgeCorner> edge;
+    std::vector<std::size_t> kept;
+    for (std::int32_t row = 0; row < field.mShape.mRows; ++row) {
+        for (std::int32_t column = 0; column < field.mShape.mAcross; ++column) {
+            const std::size_t at = field.getColumn(column, row);
+            for (std::uint32_t place = field.mColumns[at]; place < field.mColumns[at + 1]; ++place) {
+                // One by itself makes no contour.
+                if (edges[place] == 0 || edges[place] == 0xf) {
+                    edges[place] = 0;
+                    continue;
+                }
+                edge.clear();
+                walkEdge(field, { .mColumn = column, .mRow = row }, place, edges, edge);
+                simplify(edge, settings, kept);
+                addContour(
+                    edge, kept, field.mBorder,
+                    { .mRegion = field.mRegions[place], .mArea = field.mAreas[place], .mFirst = 0, .mCount = 0 },
+                    contours
+                );
+            }
+        }
+    }
+    joinHoles(contours, field.mLastRegion);
+    return contours;
+}
+} // namespace Nav

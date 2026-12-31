@@ -13,7 +13,6 @@
 #include <components/nav/store/tilekey.hpp>
 #include <components/nav/tile/builderror.hpp>
 #include <components/nav/tile/buildpolygons.hpp>
-#include <components/nav/tile/recastglobalallocator.hpp>
 #include <components/nav/tile/tilegeometry.hpp>
 #include <components/nav/tile/tilemesh.hpp>
 #include <components/nav/tile/tileposition.hpp>
@@ -97,7 +96,6 @@ std::optional<StoredPlace> bakePlace(
         return place;
     }
 
-    RecastGlobalAllocator::init();
     std::vector<StoredTile> built;
     built.reserve(place.mTiles.size());
     for (const Ground& ground : grounds) {

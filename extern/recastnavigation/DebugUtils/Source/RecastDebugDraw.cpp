@@ -19,7 +19,6 @@
 #include <math.h>
 #include "DebugDraw.h"
 #include "RecastDebugDraw.h"
-#include "Recast.h"
 
 void duDebugDrawTriMeshSlope(duDebugDraw* dd, const float* verts, int /*nverts*/,
 							 const int* tris, const float* normals, int ntris,
@@ -56,9 +55,9 @@ void duDebugDrawTriMeshSlope(duDebugDraw* dd, const float* verts, int /*nverts*/
 		const float* vc = &verts[tris[i+2]*3];
 		
 		int ax = 0, ay = 0;
-		if (rcAbs(norm[1]) > rcAbs(norm[ax]))
+		if (fabsf(norm[1]) > fabsf(norm[ax]))
 			ax = 1;
-		if (rcAbs(norm[2]) > rcAbs(norm[ax]))
+		if (fabsf(norm[2]) > fabsf(norm[ax]))
 			ax = 2;
 		ax = (1<<ax)&3; // +1 mod 3
 		ay = (1<<ax)&3; // +1 mod 3

@@ -5,20 +5,19 @@
 #include <cstdint>
 #include <limits>
 #include <numbers>
+#include <optional>
 #include <random>
 #include <utility>
 #include <vector>
 
 #include <gtest/gtest.h>
 
-#include <Recast.h>
 #include <osg/Vec3f>
 
 #include <components/nav/tile/agentvoxels.hpp>
 #include <components/nav/tile/builderror.hpp>
 #include <components/nav/tile/buildpolygons.hpp>
 #include <components/nav/tile/buildsettings.hpp>
-#include <components/nav/tile/copyspans.hpp>
 #include <components/nav/tile/tilegeometry.hpp>
 #include <components/nav/tile/tilemesh.hpp>
 #include <components/nav/tile/voxelfield.hpp>
@@ -29,8 +28,9 @@
 
 namespace Nav::Tests {
 namespace {
-// A person is 7 columns in radius, so a wall takes 7 off the floor beside it. A drop takes 8: Recast shuts the column
-// on its brink (`rcFilterLedgeSpans`), and the 7 are counted from there.
+// A person is 7 columns in radius, so a wall takes 7 off the floor beside it. A drop takes 8: the column on its brink
+// is shut
+// (`filterLedges`), and the 7 are counted from there.
 
 constexpr Rows sWhole{ 0, 128 };
 constexpr Rows sFloor{ 10, 118 };
@@ -230,7 +230,7 @@ TEST(NavTileBuildTest, waterIsUnderTheLandByEachWalkersOwnDepth) {
     }
 }
 
-/// Recast counts no more than 8191 voxels up from a field's bottom.
+/// No more than 8191 voxels are counted up from a field's bottom.
 TEST(NavTileBuildTest, aFloorIsBuiltHoweverHighItLies) {
     for (const std::int32_t height : { -20000, 0, 20000 }) {
         VoxelScene scene;
@@ -246,26 +246,7 @@ TEST(NavTileBuildTest, aFloorIsBuiltHoweverHighItLies) {
     EXPECT_EQ(Squares(build(water)).count(), 128 * 128);
 }
 
-struct Span {
-    std::int32_t mLower = 0;
-    std::int32_t mUpper = 0;
-    std::uint8_t mArea = 0;
-
-    bool operator==(const Span&) const = default;
-};
-
-std::vector<Span> getSpans(const rcHeightfield& field, const std::int32_t column) {
-    std::vector<Span> spans;
-    for (const rcSpan* span = field.spans[column]; span != nullptr; span = span->next) {
-        spans.push_back(
-            { static_cast<std::int32_t>(span->smin), static_cast<std::int32_t>(span->smax),
-                static_cast<std::uint8_t>(span->area) }
-        );
-    }
-    return spans;
-}
-
-/// Of ground further apart than Recast counts, the lower is built and the higher is left out.
+/// Of ground further apart than is counted, the lower is built and the higher is left out.
 TEST(NavTileBuildTest, aFloorIsBuiltUnderOneTooHighToCount) {
     VoxelScene alone;
     alone.addFloor(sFloor, sFloor, 0);
@@ -277,89 +258,6 @@ TEST(NavTileBuildTest, aFloorIsBuiltUnderOneTooHighToCount) {
         const TileMesh mesh = build(scene);
         EXPECT_EQ(Squares(mesh).count({ 18, 110 }, { 18, 110 }), sFloorOpen) << height;
     }
-}
-
-void create(rcHeightfield& field, const std::int32_t width, const std::int32_t height) {
-    rcContext context(false);
-    const std::array least{ 0.0f, 0.0f, 0.0f };
-    const std::array most{ static_cast<float>(width), 9000.0f, static_cast<float>(height) };
-    ASSERT_TRUE(rcCreateHeightfield(&context, field, width, height, least.data(), most.data(), 1, 1));
-}
-
-/// Recast counts a span's ends in 13 bits: a face at the last voxel, whose upper end would be one past them, is left
-/// out as all above it is, and the column stays in order.
-TEST(NavRecastTest, aFaceAtTheTopOfTheFieldLeavesItsColumnInOrder) {
-    for (const float top : { 8190.0f, 8191.0f, 8192.0f, 8999.0f }) {
-        SCOPED_TRACE(top);
-        rcHeightfield field;
-        create(field, 4, 4);
-        rcContext context(false);
-        for (const float height : { 50.5f, top }) {
-            const std::array vertices{ 0.0f, height, 0.0f, 0.0f, height, 8.0f, 8.0f, height, 0.0f };
-            ASSERT_TRUE(rcRasterizeTriangle(
-                &context, vertices.data(), vertices.data() + 3, vertices.data() + 6, AreaType_ground, field, 5
-            ));
-        }
-        std::vector<Span> spans{ { 50, 51, AreaType_ground } };
-        if (top < 8191) {
-            spans.push_back({ 8190, 8191, AreaType_ground });
-        }
-        EXPECT_EQ(getSpans(field, 5), spans);
-    }
-}
-
-/// **A field copied is the field added span by span**, and takes more spans after: columns of none, one and many, and
-/// one that the top cuts. 100 by 60 columns of 0 to 4 are past the 2048 spans Recast takes memory for at once.
-TEST(NavCopySpansTest, aCopyHoldsWhatRecastWouldHaveAdded) {
-    constexpr std::int32_t width = 100;
-    constexpr std::int32_t height = 60;
-    constexpr std::int32_t climb = 5;
-    rcContext context(false);
-    rcHeightfield from;
-    create(from, width, height);
-    for (std::int32_t column = 0; column < width * height; ++column) {
-        for (std::int32_t i = 0; i < column % 5; ++i) {
-            const auto lower = static_cast<std::uint16_t>(i * 2700 + column % 7);
-            ASSERT_TRUE(rcAddSpan(
-                &context, from, column % width, column / width, lower, static_cast<std::uint16_t>(lower + 60),
-                i % 2 == 0 ? AreaType_ground : AreaType_null, climb
-            ));
-        }
-    }
-
-    // As far as cuts the fourth span of a column, whose lower ends are at 8100 to 8106, and then leaves it out.
-    for (const std::int32_t raised : { 0, 50, 90, 8191 }) {
-        SCOPED_TRACE(raised);
-        rcHeightfield added;
-        create(added, width, height);
-        for (std::int32_t column = 0; column < width * height; ++column) {
-            for (const Span& span : getSpans(from, column)) {
-                const std::uint16_t lower = clampToField(span.mLower + raised);
-                const std::uint16_t upper = clampToField(span.mUpper + raised);
-                if (lower < upper) {
-                    ASSERT_TRUE(
-                        rcAddSpan(&context, added, column % width, column / width, lower, upper, span.mArea, climb)
-                    );
-                }
-            }
-        }
-        rcHeightfield copied;
-        create(copied, width, height);
-        ASSERT_TRUE(copySpans(from, raised, copied));
-        // Water between two, and against one.
-        for (rcHeightfield* const field : { &added, &copied }) {
-            for (std::int32_t column = 0; column < width * height; ++column) {
-                ASSERT_TRUE(
-                    rcAddSpan(&context, *field, column % width, column / width, 2700, 2701, AreaType_water, climb)
-                );
-            }
-        }
-        for (std::int32_t column = 0; column < width * height; ++column) {
-            ASSERT_EQ(getSpans(copied, column), getSpans(added, column)) << column;
-        }
-    }
-    EXPECT_EQ(getSpans(from, 0).size(), 0u);
-    EXPECT_EQ(getSpans(from, 9).size(), 4u);
 }
 
 TEST(NavTileBuildTest, nothingToWalkOnIsAnEmptyMeshAndNoFailure) {
@@ -453,6 +351,52 @@ TEST(NavTileBuildTest, whatCannotBeCountedInVoxelsIsAnError) {
     const auto mesh = buildPolygons(field.value(), water, sPerson, settings);
     ASSERT_FALSE(mesh.isOk());
     EXPECT_EQ(mesh.error(), BuildError::OutOfRange);
+}
+
+/// Floors 30 voxels apart, each cut into pieces of `across` columns by one row that no other of the same area touches,
+/// a row's laid a column off the next one's, and one floor more of a single area, so that something lies far from an
+/// edge. The last floor ends at `columns`.
+VoxelScene makePieces(const std::int32_t floors, const std::int32_t across, const std::int32_t columns) {
+    constexpr std::array<AreaType, 4> areas{ AreaType_ground, AreaType_water, AreaType_door, AreaType_pathgrid };
+    VoxelScene scene;
+    scene.addFloor({ 40, 80 }, { 40, 80 }, -30);
+    for (std::int32_t floor = 0; floor < floors; ++floor) {
+        const std::int32_t end = floor + 1 == floors ? columns : 128;
+        for (std::int32_t row = 0; row < 128; ++row) {
+            for (std::int32_t piece = 0; piece * across < end; ++piece) {
+                const std::int32_t first = piece * across - row % 2;
+                scene.addFloor(
+                    { first, first + across }, { row, row + 1 }, 30 * floor,
+                    areas[static_cast<std::size_t>(piece % 2 + 2 * (row % 2))]
+                );
+            }
+        }
+    }
+    return scene;
+}
+
+/// **A tile past what its numbers can name is an error that says which**, and one short of it is built.
+TEST(NavTileBuildTest, aTileOfMoreThanItsNumbersNameIsAnError) {
+    BuildSettings settings = makeGameSettings();
+    settings.mRegionMinArea = 0;
+    settings.mRegionMergeArea = 0;
+    // One that wears nothing off.
+    const AgentVoxels thin{ .mRadius = 0, .mHeight = 20, .mSwimDepth = 18 };
+    const auto getError = [&](const VoxelScene& scene) -> std::optional<BuildError> {
+        const TileGeometry geometry = scene.gather(0);
+        const auto field = fillVoxels(geometry, settings);
+        const auto mesh = buildPolygons(field.value(), {}, thin, settings);
+        return mesh.isOk() ? std::nullopt : std::optional(mesh.error());
+    };
+    // 16,384 pieces of a column a floor, and 32,767 regions have a number.
+    EXPECT_EQ(getError(makePieces(3, 1, 128)), BuildError::TooManyRegions);
+    // 8192 pieces of two columns a floor, each of six corners, and 65,533 corners have a number.
+    EXPECT_EQ(getError(makePieces(3, 2, 128)), BuildError::TooManyCorners);
+    EXPECT_EQ(getError(makePieces(1, 2, 128)), std::nullopt);
+    // Four triangles a piece, and 32,767 polygons have a number.
+    settings.mMaxVertsPerPoly = 3;
+    EXPECT_EQ(getError(makePieces(2, 2, 16)), BuildError::TooManyPolygons);
+    EXPECT_EQ(getError(makePieces(1, 2, 112)), std::nullopt);
 }
 
 TEST(NavTileGeometryTest, theOrderThingsCameInDoesNotMatter) {

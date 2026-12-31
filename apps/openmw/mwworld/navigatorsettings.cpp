@@ -5,6 +5,7 @@
 #include <stdexcept>
 #include <string>
 
+#include <components/debug/debuglog.hpp>
 #include <components/misc/constants.hpp>
 #include <components/nav/mesh/detoursettings.hpp>
 #include <components/nav/tile/buildsettings.hpp>
@@ -44,7 +45,7 @@ NavMeshLimits getNavMeshTileLimits(const std::int32_t maxPolygons) {
     };
 }
 
-Nav::BuildSettings makeRecastSettingsFromSettingsManager(Debug::Level maxLogLevel) {
+Nav::BuildSettings makeRecastSettingsFromSettingsManager() {
     Nav::BuildSettings result;
 
     result.mBorderSize = Settings::navigator().mBorderSize;
@@ -62,7 +63,6 @@ Nav::BuildSettings makeRecastSettingsFromSettingsManager(Debug::Level maxLogLeve
     result.mRegionMergeArea = Settings::navigator().mRegionMergeArea;
     result.mRegionMinArea = Settings::navigator().mRegionMinArea;
     result.mTileSize = Settings::navigator().mTileSize;
-    result.mMaxLogLevel = maxLogLevel;
 
     return result;
 }
@@ -78,11 +78,11 @@ Nav::DetourSettings makeDetourSettingsFromSettingsManager() {
 }
 } // namespace
 
-Nav::Settings makeNavigatorSettings(Debug::Level maxLogLevel) {
+Nav::Settings makeNavigatorSettings() {
     Nav::Settings result;
 
     result.mEnabled = Settings::navigator().mEnable;
-    result.mRecast = makeRecastSettingsFromSettingsManager(maxLogLevel);
+    result.mRecast = makeRecastSettingsFromSettingsManager();
     result.mDetour = makeDetourSettingsFromSettingsManager();
 
     const NavMeshLimits limits = getNavMeshTileLimits(Settings::navigator().mMaxPolygonsPerTile);

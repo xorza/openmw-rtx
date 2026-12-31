@@ -11,7 +11,6 @@
 #include <apps/rtxtool/line/runfolder.hpp>
 #include <apps/rtxtool/line/toolline.hpp>
 #include <apps/rtxtool/model/benchrun.hpp>
-#include <components/debug/debugging.hpp>
 #include <components/fallback/fallback.hpp>
 #include <components/fallback/validate.hpp>
 #include <components/files/configurationmanager.hpp>
@@ -94,8 +93,6 @@ HostedGame::HostedGame(const Command& command, const SessionRequest& run)
     : mEngine(command.mConfig) {
     const ToolLine& line = command.mLine;
     const ToolLine::Game& game = line.mGame;
-
-    mEngine.setRecastMaxLogLevel(Debug::getRecastMaxLogLevel());
 
     mEngine.setEncoding(ToUTF8::calculateEncoding(game.mEncoding));
     mEngine.setResourceDir(line.mResources);

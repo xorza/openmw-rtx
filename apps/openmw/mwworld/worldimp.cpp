@@ -236,12 +236,8 @@ void World::loadData(
     mSwimHeightScale = mStore.get<ESM::GameSetting>().find("fSwimHeightScale")->mValue.getFloat();
 }
 
-void World::prepareNavigation(
-    const Files::Collections& fileCollections,
-    const Debug::Level maxRecastLogLevel,
-    Loading::Listener& listener
-) {
-    Nav::Settings settings = makeNavigatorSettings(maxRecastLogLevel);
+void World::prepareNavigation(const Files::Collections& fileCollections, Loading::Listener& listener) {
+    Nav::Settings settings = makeNavigatorSettings();
     settings.mRecast.mSwimHeightScale = mSwimHeightScale;
     if (mStoresFolder.has_value() && settings.mEnabled && settings.mEnableNavMeshDiskCache) {
         const std::filesystem::path folder = *mStoresFolder / Nav::sTileStoreFolder;

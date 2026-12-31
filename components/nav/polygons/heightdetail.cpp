@@ -1,4 +1,3 @@
-//
 // Copyright (c) 2009-2010 Mikko Mononen memon@inside.org
 //
 // This software is provided 'as-is', without any express or implied
@@ -15,1481 +14,981 @@
 //    misrepresented as being the original software.
 // 3. This notice may not be removed or altered from any source distribution.
 //
+// This is an altered version of Recast (github.com/recastnavigation/recastnavigation), and not the original.
 
-#include <float.h>
-#include <math.h>
-#include <string.h>
-#include <stdlib.h>
-#include <stdio.h>
-#include "Recast.h"
-#include "RecastAlloc.h"
-#include <assert.h>
+#include "heightdetail.hpp"
 
-static const unsigned RC_UNSET_HEIGHT = 0xffff;
+#include <algorithm>
+#include <array>
+#include <cassert>
+#include <cmath>
+#include <cstddef>
+#include <cstdint>
+#include <cstdlib>
+#include <limits>
+#include <optional>
+#include <span>
+#include <utility>
+#include <vector>
 
-struct rcHeightPatch
-{
-	inline rcHeightPatch() : data(0), xmin(0), ymin(0), width(0), height(0) {}
-	inline ~rcHeightPatch() { rcFree(data); }
-	unsigned short* data;
-	int xmin, ymin, width, height;
+#include <osg/Vec3f>
+
+#include <components/debug/debuglog.hpp>
+
+#include "directions.hpp"
+#include "openfield.hpp"
+#include "polygonmesh.hpp"
+
+namespace Nav {
+namespace {
+/// The most vertices and triangles of one polygon's detail.
+constexpr std::size_t sVerticesMost = 127;
+constexpr std::size_t sTrianglesMost = 255;
+
+/// The most places an edge is measured at.
+constexpr std::size_t sEdgeSamplesMost = 32;
+
+constexpr float sFar = std::numeric_limits<float>::max();
+
+using Triangle = std::array<std::int32_t, 3>;
+
+/// Seen from above, as all that follows but where it says so.
+float dot(const osg::Vec3f& a, const osg::Vec3f& b) {
+    return a.x() * b.x() + a.z() * b.z();
+}
+
+float getDistance(const osg::Vec3f& a, const osg::Vec3f& b) {
+    const float x = b.x() - a.x();
+    const float z = b.z() - a.z();
+    return std::sqrt(x * x + z * z);
+}
+
+/// Twice the area of a triangle.
+float getArea(const osg::Vec3f& a, const osg::Vec3f& b, const osg::Vec3f& c) {
+    const float bx = b.x() - a.x();
+    const float bz = b.z() - a.z();
+    const float cx = c.x() - a.x();
+    const float cz = c.z() - a.z();
+    return bx * cz - bz * cx;
+}
+
+/// How far along `ab` the place nearest to it lies, from nought to one.
+float getAlong(const float projected, const float lengthSquared) {
+    const float t = lengthSquared > 0 ? projected / lengthSquared : projected;
+    return std::clamp(t, 0.0f, 1.0f);
+}
+
+float getDistanceToLineSquared(const osg::Vec3f& at, const osg::Vec3f& a, const osg::Vec3f& b) {
+    const float x = b.x() - a.x();
+    const float z = b.z() - a.z();
+    const float t = getAlong(x * (at.x() - a.x()) + z * (at.z() - a.z()), x * x + z * z);
+    const float offX = a.x() + t * x - at.x();
+    const float offZ = a.z() + t * z - at.z();
+    return offX * offX + offZ * offZ;
+}
+
+/// With its height.
+float getDistanceToSlopeSquared(const osg::Vec3f& at, const osg::Vec3f& a, const osg::Vec3f& b) {
+    const osg::Vec3f line = b - a;
+    const float t = getAlong(line * (at - a), line * line);
+    const osg::Vec3f off(a.x() + t * line.x() - at.x(), a.y() + t * line.y() - at.y(), a.z() + t * line.z() - at.z());
+    return off * off;
+}
+
+struct Circle {
+    osg::Vec3f mCentre;
+    float mRadius = 0.0f;
 };
 
-inline float vdot2(const float* a, const float* b)
-{
-	return a[0]*b[0] + a[2]*b[2];
+/// Around the three corners, or of no size at `a` where they lie on a line.
+Circle getCircleAround(const osg::Vec3f& a, const osg::Vec3f& b, const osg::Vec3f& c) {
+    // From `a`, where floats are finest.
+    const osg::Vec3f toB = b - a;
+    const osg::Vec3f toC = c - a;
+    const float area = getArea(osg::Vec3f(), toB, toC);
+    if (!(std::abs(area) > 1e-6f)) {
+        return { .mCentre = a };
+    }
+    const float squaredB = dot(toB, toB);
+    const float squaredC = dot(toC, toC);
+    const osg::Vec3f centre(
+        (squaredB * toC.z() + squaredC * -toB.z()) / (2 * area), 0.0f,
+        (squaredB * -toC.x() + squaredC * toB.x()) / (2 * area)
+    );
+    return { .mCentre = centre + a, .mRadius = getDistance(centre, osg::Vec3f()) };
 }
 
-inline float vdistSq2(const float* p, const float* q)
-{
-	const float dx = q[0] - p[0];
-	const float dy = q[2] - p[2];
-	return dx*dx + dy*dy;
-}
-
-inline float vdist2(const float* p, const float* q)
-{
-	return sqrtf(vdistSq2(p,q));
-}
-
-inline float vcross2(const float* p1, const float* p2, const float* p3)
-{
-	const float u1 = p2[0] - p1[0];
-	const float v1 = p2[2] - p1[2];
-	const float u2 = p3[0] - p1[0];
-	const float v2 = p3[2] - p1[2];
-	return u1 * v2 - v1 * u2;
-}
-
-static bool circumCircle(const float* p1, const float* p2, const float* p3,
-						 float* c, float& r)
-{
-	static const float EPS = 1e-6f;
-	// Calculate the circle relative to p1, to avoid some precision issues.
-	const float v1[3] = {0,0,0};
-	float v2[3], v3[3];
-	rcVsub(v2, p2,p1);
-	rcVsub(v3, p3,p1);
-	
-	const float cp = vcross2(v1, v2, v3);
-	if (fabsf(cp) > EPS)
-	{
-		const float v1Sq = vdot2(v1,v1);
-		const float v2Sq = vdot2(v2,v2);
-		const float v3Sq = vdot2(v3,v3);
-		c[0] = (v1Sq*(v2[2]-v3[2]) + v2Sq*(v3[2]-v1[2]) + v3Sq*(v1[2]-v2[2])) / (2*cp);
-		c[1] = 0;
-		c[2] = (v1Sq*(v3[0]-v2[0]) + v2Sq*(v1[0]-v3[0]) + v3Sq*(v2[0]-v1[0])) / (2*cp);
-		r = vdist2(c, v1);
-		rcVadd(c, c, p1);
-		return true;
-	}
-	
-	rcVcopy(c, p1);
-	r = 0;
-	return false;
-}
-
-struct DetailTriangle
-{
-	float origin[3];
-	float edge0[3];
-	float edge1[3];
-	float dot00;
-	float dot01;
-	float dot11;
-	float inverseDenominator;
-	int key;
+/// A triangle with what a height on it is told from.
+struct Slope {
+    osg::Vec3f mOrigin;
+    osg::Vec3f mToC;
+    osg::Vec3f mToB;
+    float mDotCc = 0.0f;
+    float mDotCb = 0.0f;
+    float mDotBb = 0.0f;
+    float mPerDeterminant = 0.0f;
+    std::int32_t mKey = 0;
 };
 
-/// The triangle's vertices in their order, which are 127 at most.
-static int packTriangle(const int* tri)
-{
-	return (tri[0] << 14) | (tri[1] << 7) | tri[2];
+/// A triangle's corners in their order, of which there are 127 at most.
+std::int32_t pack(const Triangle& triangle) {
+    return (triangle[0] << 14) | (triangle[1] << 7) | triangle[2];
 }
 
-static void cacheDetailTriangle(const float* verts, const int* tri, DetailTriangle& triangle)
-{
-	const float* a = &verts[tri[0] * 3];
-	const float* b = &verts[tri[1] * 3];
-	const float* c = &verts[tri[2] * 3];
-	rcVcopy(triangle.origin, a);
-	rcVsub(triangle.edge0, c, a);
-	rcVsub(triangle.edge1, b, a);
-	triangle.dot00 = vdot2(triangle.edge0, triangle.edge0);
-	triangle.dot01 = vdot2(triangle.edge0, triangle.edge1);
-	triangle.dot11 = vdot2(triangle.edge1, triangle.edge1);
-	triangle.inverseDenominator = 1.0f / (triangle.dot00 * triangle.dot11 - triangle.dot01 * triangle.dot01);
-	triangle.key = packTriangle(tri);
+Slope makeSlope(const std::vector<osg::Vec3f>& vertices, const Triangle& triangle) {
+    Slope slope;
+    slope.mOrigin = vertices[static_cast<std::size_t>(triangle[0])];
+    slope.mToC = vertices[static_cast<std::size_t>(triangle[2])] - slope.mOrigin;
+    slope.mToB = vertices[static_cast<std::size_t>(triangle[1])] - slope.mOrigin;
+    slope.mDotCc = dot(slope.mToC, slope.mToC);
+    slope.mDotCb = dot(slope.mToC, slope.mToB);
+    slope.mDotBb = dot(slope.mToB, slope.mToB);
+    slope.mPerDeterminant = 1.0f / (slope.mDotCc * slope.mDotBb - slope.mDotCb * slope.mDotCb);
+    slope.mKey = pack(triangle);
+    return slope;
 }
 
-/// The triangles of a polygon's detail mesh, which gets its vertices one at a time.
-class DetailTriangles
-{
+/// How far over or under `slope` a place lies, or `sFar` where it is beside it.
+float getHeightOver(const osg::Vec3f& at, const Slope& slope) {
+    const osg::Vec3f offset = at - slope.mOrigin;
+    const float dotC = dot(slope.mToC, offset);
+    const float dotB = dot(slope.mToB, offset);
+    const float u = (slope.mDotBb * dotC - slope.mDotCb * dotB) * slope.mPerDeterminant;
+    const float v = (slope.mDotCc * dotB - slope.mDotCb * dotC) * slope.mPerDeterminant;
+    constexpr float tolerance = 1e-4f;
+    if (u >= -tolerance && v >= -tolerance && (u + v) <= 1 + tolerance) {
+        return std::abs(slope.mOrigin.y() + slope.mToC.y() * u + slope.mToB.y() * v - at.y());
+    }
+    return sFar;
+}
+
+/// The triangles of a polygon's detail, which gets its vertices one at a time.
+class Slopes {
 public:
-	DetailTriangles() : m_freshCount(0) { memset(m_thirds, 0, sizeof(m_thirds)); }
+    Slopes()
+        : mThirds(std::size_t{ 128 } * 128) {}
 
-	/// Takes the triangles of another polygon.
-	void start(const float* verts, const rcTempVector<int>& tris)
-	{
-		forget();
-		m_triangles.clear();
-		update(verts, tris);
-	}
+    /// Takes the triangles of another polygon.
+    void start(const std::vector<osg::Vec3f>& vertices, const std::vector<Triangle>& triangles) {
+        forget();
+        mSlopes.clear();
+        update(vertices, triangles);
+    }
 
-	/// Takes those the same polygon has with one vertex more.
-	void update(const float* verts, const rcTempVector<int>& tris)
-	{
-		const int count = static_cast<int>(tris.size()) / 4;
-		m_next.resize(count);
-		m_freshCount = 0;
-		int keptBegin = count;
-		for (int i = 0; i < count; ++i)
-		{
-			const int* tri = &tris[i * 4];
-			const int at = holds(packTriangle(tri)) ? --keptBegin : m_freshCount++;
-			cacheDetailTriangle(verts, tri, m_next[at]);
-		}
-		forget();
-		m_triangles.swap(m_next);
-		for (int i = 0; i < count; ++i)
-			m_thirds[m_triangles[i].key >> 7] = (unsigned char)((m_triangles[i].key & 127) + 1);
-	}
+    /// Takes those the same polygon has with one vertex more.
+    void update(const std::vector<osg::Vec3f>& vertices, const std::vector<Triangle>& triangles) {
+        mNext.resize(triangles.size());
+        mFreshCount = 0;
+        std::size_t kept = triangles.size();
+        for (const Triangle& triangle : triangles) {
+            mNext[holds(pack(triangle)) ? --kept : mFreshCount++] = makeSlope(vertices, triangle);
+        }
+        forget();
+        mSlopes.swap(mNext);
+        for (const Slope& slope : mSlopes) {
+            mThirds[static_cast<std::size_t>(slope.mKey >> 7)] = static_cast<std::uint8_t>((slope.mKey & 127) + 1);
+        }
+    }
 
-	/// Whether a triangle with the same vertices in the same order is here. It may be told as gone where two of them
-	/// share their first two vertices, and never as here where it is not.
-	bool holds(const int key) const { return m_thirds[key >> 7] == (key & 127) + 1; }
+    /// Whether a triangle with the same corners in the same order is here. It may be told as gone where two of them
+    /// share their first two corners, and never as here where it is not.
+    bool holds(const std::int32_t key) const { return mThirds[static_cast<std::size_t>(key >> 7)] == (key & 127) + 1; }
 
-	/// Those the last update brought come first.
-	const DetailTriangle& get(const int i) const { return m_triangles[i]; }
-	int getFreshCount() const { return m_freshCount; }
-	int getCount() const { return static_cast<int>(m_triangles.size()); }
+    /// Those the last update brought come first.
+    std::span<const Slope> getAll() const { return mSlopes; }
+
+    std::span<const Slope> getFresh() const { return getAll().first(mFreshCount); }
 
 private:
-	rcTempVector<DetailTriangle> m_triangles;
-	rcTempVector<DetailTriangle> m_next;
-	int m_freshCount;
+    std::vector<Slope> mSlopes;
+    std::vector<Slope> mNext;
+    std::size_t mFreshCount = 0;
 
-	/// By a triangle's first two vertices, one more than its third, and nought for no triangle.
-	unsigned char m_thirds[128 * 128];
+    /// By a triangle's first two corners, one more than its third, and nought for no triangle.
+    std::vector<std::uint8_t> mThirds;
 
-	void forget()
-	{
-		for (int i = 0; i < m_triangles.size(); ++i)
-			m_thirds[m_triangles[i].key >> 7] = 0;
-	}
+    void forget() {
+        for (const Slope& slope : mSlopes) {
+            mThirds[static_cast<std::size_t>(slope.mKey >> 7)] = 0;
+        }
+    }
 };
 
-/// A place inside a polygon where its detail mesh may take a vertex.
-struct DetailSample
-{
-	float point[3];
+/// A place inside a polygon where its detail may take a vertex.
+struct Sample {
+    osg::Vec3f mPlace;
 
-	/// How far above or below it the nearest triangle there lies, FLT_MAX where none does, and which that is.
-	float error;
-	int nearest;
-	bool added;
+    /// How far over or under it the nearest triangle there lies, or `sFar` where none does, and which that is.
+    float mError = sFar;
+    std::int32_t mNearest = 0;
+    bool mIsTaken = false;
 };
 
-static float distPtTri(const float* p, const DetailTriangle& triangle)
-{
-	float v2[3];
-	rcVsub(v2, p, triangle.origin);
-
-	const float dot02 = vdot2(triangle.edge0, v2);
-	const float dot12 = vdot2(triangle.edge1, v2);
-
-	// Compute barycentric coordinates
-	const float u = (triangle.dot11 * dot02 - triangle.dot01 * dot12) * triangle.inverseDenominator;
-	float v = (triangle.dot00 * dot12 - triangle.dot01 * dot02) * triangle.inverseDenominator;
-	
-	// If point lies inside the triangle, return interpolated y-coord.
-	static const float EPS = 1e-4f;
-	if (u >= -EPS && v >= -EPS && (u+v) <= 1+EPS)
-	{
-		const float y = triangle.origin[1] + triangle.edge0[1]*u + triangle.edge1[1]*v;
-		return fabsf(y-p[1]);
-	}
-	return FLT_MAX;
+/// Brings the error of `sample` up to date. Where the triangle nearest to it is still there, only the fresh ones can
+/// lie nearer.
+void updateError(Sample& sample, const Slopes& slopes) {
+    std::span<const Slope> candidates = slopes.getFresh();
+    if (sample.mError != sFar && !slopes.holds(sample.mNearest)) {
+        sample.mError = sFar;
+        candidates = slopes.getAll();
+    }
+    for (const Slope& slope : candidates) {
+        const float error = getHeightOver(sample.mPlace, slope);
+        if (error < sample.mError) {
+            sample.mError = error;
+            sample.mNearest = slope.mKey;
+        }
+    }
 }
 
-static float distancePtSeg(const float* pt, const float* p, const float* q)
-{
-	float pqx = q[0] - p[0];
-	float pqy = q[1] - p[1];
-	float pqz = q[2] - p[2];
-	float dx = pt[0] - p[0];
-	float dy = pt[1] - p[1];
-	float dz = pt[2] - p[2];
-	float d = pqx*pqx + pqy*pqy + pqz*pqz;
-	float t = pqx*dx + pqy*dy + pqz*dz;
-	if (d > 0)
-		t /= d;
-	if (t < 0)
-		t = 0;
-	else if (t > 1)
-		t = 1;
-	
-	dx = p[0] + t*pqx - pt[0];
-	dy = p[1] + t*pqy - pt[1];
-	dz = p[2] + t*pqz - pt[2];
-	
-	return dx*dx + dy*dy + dz*dz;
+/// How far from the edge of `polygon` a place lies, below nought inside it.
+float getDistanceToEdge(const std::span<const osg::Vec3f> polygon, const osg::Vec3f& at) {
+    float least = sFar;
+    bool isInside = false;
+    for (std::size_t i = 0, j = polygon.size() - 1; i < polygon.size(); j = i++) {
+        const osg::Vec3f& a = polygon[i];
+        const osg::Vec3f& b = polygon[j];
+        if ((a.z() > at.z()) != (b.z() > at.z())
+            && at.x() < (b.x() - a.x()) * (at.z() - a.z()) / (b.z() - a.z()) + a.x()) {
+            isInside = !isInside;
+        }
+        least = std::min(least, getDistanceToLineSquared(at, b, a));
+    }
+    return isInside ? -least : least;
 }
 
-static float distancePtSeg2d(const float* pt, const float* p, const float* q)
-{
-	float pqx = q[0] - p[0];
-	float pqz = q[2] - p[2];
-	float dx = pt[0] - p[0];
-	float dz = pt[2] - p[2];
-	float d = pqx*pqx + pqz*pqz;
-	float t = pqx*dx + pqz*dz;
-	if (d > 0)
-		t /= d;
-	if (t < 0)
-		t = 0;
-	else if (t > 1)
-		t = 1;
-	
-	dx = p[0] + t*pqx - pt[0];
-	dz = p[2] + t*pqz - pt[2];
-	
-	return dx*dx + dz*dz;
+/// How thin a polygon is: the least that its corners lie from one of its edges at most.
+float getThickness(const std::span<const osg::Vec3f> polygon) {
+    float least = sFar;
+    for (std::size_t i = 0; i < polygon.size(); ++i) {
+        const std::size_t next = (i + 1) % polygon.size();
+        float most = 0;
+        for (std::size_t j = 0; j < polygon.size(); ++j) {
+            if (j != i && j != next) {
+                most = std::max(most, getDistanceToLineSquared(polygon[j], polygon[i], polygon[next]));
+            }
+        }
+        least = std::min(least, most);
+    }
+    return std::sqrt(least);
 }
 
-/// Brings the error of `sample` up to date. Where the triangle nearest to it is still there, only the fresh ones can lie
-/// nearer.
-static void updateError(DetailSample& sample, const DetailTriangles& triangles)
-{
-	int count = triangles.getFreshCount();
-	if (sample.error != FLT_MAX && !triangles.holds(sample.nearest))
-	{
-		sample.error = FLT_MAX;
-		count = triangles.getCount();
-	}
-	for (int i = 0; i < count; ++i)
-	{
-		const DetailTriangle& triangle = triangles.get(i);
-		const float d = distPtTri(sample.point, triangle);
-		if (d < sample.error)
-		{
-			sample.error = d;
-			sample.nearest = triangle.key;
-		}
-	}
-}
+/// The heights of a polygon's own ground, over the columns around it.
+class HeightPatch {
+public:
+    static constexpr std::uint16_t sNoHeight = 0xffff;
 
-static float distToPoly(int nvert, const float* verts, const float* p)
-{
-	
-	float dmin = FLT_MAX;
-	int i, j, c = 0;
-	for (i = 0, j = nvert-1; i < nvert; j = i++)
-	{
-		const float* vi = &verts[i*3];
-		const float* vj = &verts[j*3];
-		if (((vi[2] > p[2]) != (vj[2] > p[2])) &&
-			(p[0] < (vj[0]-vi[0]) * (p[2]-vi[2]) / (vj[2]-vi[2]) + vi[0]) )
-			c = !c;
-		dmin = rcMin(dmin, distancePtSeg2d(p, vj, vi));
-	}
-	return c ? -dmin : dmin;
-}
+    void start(std::int32_t column, std::int32_t row, std::int32_t across, std::int32_t rows) {
+        mColumn = column;
+        mRow = row;
+        mAcross = across;
+        mRows = rows;
+        clear(sNoHeight);
+    }
 
-static unsigned short getHeight(const float fx, const float fy, const float fz,
-								const float /*cs*/, const float ics, const float ch,
-								const int radius, const rcHeightPatch& hp)
-{
-	int ix = (int)floorf(fx*ics + 0.01f);
-	int iz = (int)floorf(fz*ics + 0.01f);
-	ix = rcClamp(ix-hp.xmin, 0, hp.width - 1);
-	iz = rcClamp(iz-hp.ymin, 0, hp.height - 1);
-	unsigned short h = hp.data[ix+iz*hp.width];
-	if (h == RC_UNSET_HEIGHT)
-	{
-		// Special case when data might be bad.
-		// Walk adjacent cells in a spiral up to 'radius', and look
-		// for a pixel which has a valid height.
-		int x = 1, z = 0, dx = 1, dz = 0;
-		int maxSize = radius * 2 + 1;
-		int maxIter = maxSize * maxSize - 1;
+    void clear(const std::uint16_t height) {
+        mHeights.assign(static_cast<std::size_t>(mAcross) * static_cast<std::size_t>(mRows), height);
+    }
 
-		int nextRingIterStart = 8;
-		int nextRingIters = 16;
+    std::int32_t getColumn() const { return mColumn; }
 
-		float dmin = FLT_MAX;
-		for (int i = 0; i < maxIter; i++)
-		{
-			const int nx = ix + x;
-			const int nz = iz + z;
+    std::int32_t getRow() const { return mRow; }
 
-			if (nx >= 0 && nz >= 0 && nx < hp.width && nz < hp.height)
-			{
-				const unsigned short nh = hp.data[nx + nz*hp.width];
-				if (nh != RC_UNSET_HEIGHT)
-				{
-					const float d = fabsf(nh*ch - fy);
-					if (d < dmin)
-					{
-						h = nh;
-						dmin = d;
-					}
-				}
-			}
+    std::int32_t getAcross() const { return mAcross; }
 
-			// We are searching in a grid which looks approximately like this:
-			//  __________
-			// |2 ______ 2|
-			// | |1 __ 1| |
-			// | | |__| | |
-			// | |______| |
-			// |__________|
-			// We want to find the best height as close to the center cell as possible. This means that
-			// if we find a height in one of the neighbor cells to the center, we don't want to
-			// expand further out than the 8 neighbors - we want to limit our search to the closest
-			// of these "rings", but the best height in the ring.
-			// For example, the center is just 1 cell. We checked that at the entrance to the function.
-			// The next "ring" contains 8 cells (marked 1 above). Those are all the neighbors to the center cell.
-			// The next one again contains 16 cells (marked 2). In general each ring has 8 additional cells, which
-			// can be thought of as adding 2 cells around the "center" of each side when we expand the ring.
-			// Here we detect if we are about to enter the next ring, and if we are and we have found
-			// a height, we abort the search.
-			if (i + 1 == nextRingIterStart)
-			{
-				if (h != RC_UNSET_HEIGHT)
-					break;
+    std::int32_t getRows() const { return mRows; }
 
-				nextRingIterStart += nextRingIters;
-				nextRingIters += 8;
-			}
+    /// Whether a column of the field is one of the patch's.
+    bool covers(const std::int32_t column, const std::int32_t row) const {
+        return column >= mColumn && column < mColumn + mAcross && row >= mRow && row < mRow + mRows;
+    }
 
-			if ((x == z) || ((x < 0) && (x == -z)) || ((x > 0) && (x == 1 - z)))
-			{
-				int tmp = dx;
-				dx = -dz;
-				dz = tmp;
-			}
-			x += dx;
-			z += dz;
-		}
-	}
-	return h;
-}
+    std::uint16_t& at(const std::int32_t column, const std::int32_t row) {
+        return mHeights
+            [static_cast<std::size_t>(row - mRow) * static_cast<std::size_t>(mAcross)
+                + static_cast<std::size_t>(column - mColumn)];
+    }
 
-enum EdgeValues
-{
-	EV_UNDEF = -1,
-	EV_HULL = -2
+    std::uint16_t get(const std::int32_t column, const std::int32_t row) const {
+        return mHeights
+            [static_cast<std::size_t>(row - mRow) * static_cast<std::size_t>(mAcross)
+                + static_cast<std::size_t>(column - mColumn)];
+    }
+
+    /// The height at a column, or, where there is none, the one nearest to `level` of the first ring around it that has
+    /// any, up to `radius` columns away. `perVoxel` is a voxel in the units of `level`.
+    std::uint16_t find(std::int32_t column, std::int32_t row, float level, float perVoxel, std::int32_t radius) const;
+
+private:
+    std::int32_t mColumn = 0;
+    std::int32_t mRow = 0;
+    std::int32_t mAcross = 0;
+    std::int32_t mRows = 0;
+    std::vector<std::uint16_t> mHeights;
 };
 
-static int findEdge(const int* edges, int nedges, int s, int t)
-{
-	for (int i = 0; i < nedges; i++)
-	{
-		const int* e = &edges[i*4];
-		if ((e[0] == s && e[1] == t) || (e[0] == t && e[1] == s))
-			return i;
-	}
-	return EV_UNDEF;
+std::uint16_t HeightPatch::find(
+    std::int32_t column,
+    std::int32_t row,
+    const float level,
+    const float perVoxel,
+    const std::int32_t radius
+) const {
+    column = std::clamp(column, mColumn, mColumn + mAcross - 1);
+    row = std::clamp(row, mRow, mRow + mRows - 1);
+    std::uint16_t found = get(column, row);
+    for (std::int32_t ring = 1; ring <= radius && found == sNoHeight; ++ring) {
+        // Around the ring once: from the row of the middle on its far side up, and then side by side.
+        std::int32_t across = ring;
+        std::int32_t down = 1 - ring;
+        float nearest = sFar;
+        for (std::int32_t step = 0; step < 8 * ring; ++step) {
+            if (covers(column + across, row + down)) {
+                const std::uint16_t height = get(column + across, row + down);
+                const float distance = std::abs(static_cast<float>(height) * perVoxel - level);
+                if (height != sNoHeight && distance < nearest) {
+                    found = height;
+                    nearest = distance;
+                }
+            }
+            if (across == ring && down < ring) {
+                ++down;
+            } else if (down == ring && across > -ring) {
+                --across;
+            } else if (across == -ring && down > -ring) {
+                --down;
+            } else {
+                ++across;
+            }
+        }
+    }
+    return found;
 }
 
-static int addEdge(rcContext* ctx, int* edges, int& nedges, const int maxEdges, int s, int t, int l, int r)
-{
-	if (nedges >= maxEdges)
-	{
-		ctx->log(RC_LOG_ERROR, "addEdge: Too many edges (%d/%d).", nedges, maxEdges);
-		return EV_UNDEF;
-	}
-	
-	// Add edge if not already in the triangulation.
-	int e = findEdge(edges, nedges, s, t);
-	if (e == EV_UNDEF)
-	{
-		int* edge = &edges[nedges*4];
-		edge[0] = s;
-		edge[1] = t;
-		edge[2] = l;
-		edge[3] = r;
-		return nedges++;
-	}
-	else
-	{
-		return EV_UNDEF;
-	}
+/// Some ground of the field, with its column.
+struct Ground {
+    std::int32_t mColumn = 0;
+    std::int32_t mRow = 0;
+    std::uint32_t mPlace = OpenField::sNone;
+};
+
+/// An edge while a polygon is cut anew.
+struct Edge {
+    std::int32_t mFrom;
+    std::int32_t mTo;
+
+    /// The triangle on each side of it, or one of the two below.
+    std::int32_t mLeft;
+    std::int32_t mRight;
+};
+
+/// No triangle yet, and none at all.
+constexpr std::int32_t sUnknown = -1;
+constexpr std::int32_t sOutside = -2;
+
+/// Cuts a polygon with vertices in it into triangles, none of which has another vertex in its circle.
+class Delaunay {
+public:
+    /// `hull` is the polygon's edge, by its places in `vertices`.
+    void cut(
+        std::span<const osg::Vec3f> vertices,
+        std::span<const std::int32_t> hull,
+        std::vector<Triangle>& triangles
+    );
+
+private:
+    std::span<const osg::Vec3f> mVertices;
+    std::vector<Edge> mEdges;
+    std::int32_t mFaces = 0;
+
+    const osg::Vec3f& at(const std::int32_t vertex) const { return mVertices[static_cast<std::size_t>(vertex)]; }
+
+    Edge* find(std::int32_t from, std::int32_t to);
+    void add(std::int32_t from, std::int32_t to, std::int32_t left);
+
+    /// Whether an edge between two vertices crosses one there is.
+    bool isCrossed(std::int32_t from, std::int32_t to) const;
+
+    /// Finds the triangle on a side of an edge that has none yet.
+    void complete(std::size_t edge);
+
+    /// Makes the triangle on the side of an edge from `from` to `to` the last one, where that is not known yet.
+    static void setFace(Edge& edge, std::int32_t from, std::int32_t to, std::int32_t face);
+    void addFace(std::int32_t from, std::int32_t to);
+};
+
+Edge* Delaunay::find(const std::int32_t from, const std::int32_t to) {
+    const auto found = std::ranges::find_if(mEdges, [&](const Edge& edge) {
+        return (edge.mFrom == from && edge.mTo == to) || (edge.mFrom == to && edge.mTo == from);
+    });
+    return found == mEdges.end() ? nullptr : &*found;
 }
 
-static void updateLeftFace(int* e, int s, int t, int f)
-{
-	if (e[0] == s && e[1] == t && e[2] == EV_UNDEF)
-		e[2] = f;
-	else if (e[1] == s && e[0] == t && e[3] == EV_UNDEF)
-		e[3] = f;
+void Delaunay::add(const std::int32_t from, const std::int32_t to, const std::int32_t left) {
+    if (mEdges.size() >= mVertices.size() * 10) {
+        Log(Debug::Warning) << "A polygon's detail has more than " << mEdges.size() << " edges";
+        return;
+    }
+    if (find(from, to) == nullptr) {
+        mEdges.push_back({ .mFrom = from, .mTo = to, .mLeft = left, .mRight = sUnknown });
+    }
 }
 
-static int overlapSegSeg2d(const float* a, const float* b, const float* c, const float* d)
-{
-	const float a1 = vcross2(a, b, d);
-	const float a2 = vcross2(a, b, c);
-	if (a1*a2 < 0.0f)
-	{
-		float a3 = vcross2(c, d, a);
-		float a4 = a3 + a2 - a1;
-		if (a3 * a4 < 0.0f)
-			return 1;
-	}
-	return 0;
+bool Delaunay::isCrossed(const std::int32_t from, const std::int32_t to) const {
+    return std::ranges::any_of(mEdges, [&](const Edge& edge) {
+        if (edge.mFrom == from || edge.mFrom == to || edge.mTo == from || edge.mTo == to) {
+            return false;
+        }
+        const osg::Vec3f& a = at(edge.mFrom);
+        const osg::Vec3f& b = at(edge.mTo);
+        const float toEnd = getArea(a, b, at(to));
+        const float toBegin = getArea(a, b, at(from));
+        if (!(toEnd * toBegin < 0.0f)) {
+            return false;
+        }
+        const float ofA = getArea(at(from), at(to), a);
+        return ofA * (ofA + toBegin - toEnd) < 0.0f;
+    });
 }
 
-static bool overlapEdges(const float* pts, const int* edges, int nedges, int s1, int t1)
-{
-	for (int i = 0; i < nedges; ++i)
-	{
-		const int s0 = edges[i*4+0];
-		const int t0 = edges[i*4+1];
-		// Same or connected edges do not overlap.
-		if (s0 == s1 || s0 == t1 || t0 == s1 || t0 == t1)
-			continue;
-		if (overlapSegSeg2d(&pts[s0*3],&pts[t0*3], &pts[s1*3],&pts[t1*3]))
-			return true;
-	}
-	return false;
+void Delaunay::setFace(Edge& edge, const std::int32_t from, const std::int32_t to, const std::int32_t face) {
+    if (edge.mFrom == from && edge.mTo == to && edge.mLeft == sUnknown) {
+        edge.mLeft = face;
+    } else if (edge.mTo == from && edge.mFrom == to && edge.mRight == sUnknown) {
+        edge.mRight = face;
+    }
 }
 
-static void completeFacet(rcContext* ctx, const float* pts, int npts, int* edges, int& nedges, const int maxEdges, int& nfaces, int e)
-{
-	static const float EPS = 1e-5f;
-	
-	int* edge = &edges[e*4];
-	
-	// Cache s and t.
-	int s,t;
-	if (edge[2] == EV_UNDEF)
-	{
-		s = edge[0];
-		t = edge[1];
-	}
-	else if (edge[3] == EV_UNDEF)
-	{
-		s = edge[1];
-		t = edge[0];
-	}
-	else
-	{
-	    // Edge already completed.
-	    return;
-	}
-    
-	// Find best point on left of edge.
-	int pt = npts;
-	float c[3] = {0,0,0};
-	float r = -1;
-	for (int u = 0; u < npts; ++u)
-	{
-		if (u == s || u == t) continue;
-		if (vcross2(&pts[s*3], &pts[t*3], &pts[u*3]) > EPS)
-		{
-			if (r < 0)
-			{
-				// The circle is not updated yet, do it now.
-				pt = u;
-				circumCircle(&pts[s*3], &pts[t*3], &pts[u*3], c, r);
-				continue;
-			}
-			const float d = vdist2(c, &pts[u*3]);
-			const float tol = 0.001f;
-			if (d > r*(1+tol))
-			{
-				// Outside current circumcircle, skip.
-				continue;
-			}
-			else if (d < r*(1-tol))
-			{
-				// Inside safe circumcircle, update circle.
-				pt = u;
-				circumCircle(&pts[s*3], &pts[t*3], &pts[u*3], c, r);
-			}
-			else
-			{
-				// Inside epsilon circum circle, do extra tests to make sure the edge is valid.
-				// s-u and t-u cannot overlap with s-pt nor t-pt if they exists.
-				if (overlapEdges(pts, edges, nedges, s,u))
-					continue;
-				if (overlapEdges(pts, edges, nedges, t,u))
-					continue;
-				// Edge is valid.
-				pt = u;
-				circumCircle(&pts[s*3], &pts[t*3], &pts[u*3], c, r);
-			}
-		}
-	}
-	
-	// Add new triangle or update edge info if s-t is on hull.
-	if (pt < npts)
-	{
-		// Update face information of edge being completed.
-		updateLeftFace(&edges[e*4], s, t, nfaces);
-		
-		// Add new edge or update face info of old edge.
-		e = findEdge(edges, nedges, pt, s);
-		if (e == EV_UNDEF)
-		    addEdge(ctx, edges, nedges, maxEdges, pt, s, nfaces, EV_UNDEF);
-		else
-		    updateLeftFace(&edges[e*4], pt, s, nfaces);
-		
-		// Add new edge or update face info of old edge.
-		e = findEdge(edges, nedges, t, pt);
-		if (e == EV_UNDEF)
-		    addEdge(ctx, edges, nedges, maxEdges, t, pt, nfaces, EV_UNDEF);
-		else
-		    updateLeftFace(&edges[e*4], t, pt, nfaces);
-		
-		nfaces++;
-	}
-	else
-	{
-		updateLeftFace(&edges[e*4], s, t, EV_HULL);
-	}
+void Delaunay::addFace(const std::int32_t from, const std::int32_t to) {
+    if (Edge* const edge = find(from, to); edge != nullptr) {
+        setFace(*edge, from, to, mFaces);
+    } else {
+        add(from, to, mFaces);
+    }
 }
 
-static void delaunayHull(rcContext* ctx, const int npts, const float* pts,
-						 const int nhull, const int* hull,
-						 rcTempVector<int>& tris, rcTempVector<int>& edges)
-{
-	int nfaces = 0;
-	int nedges = 0;
-	const int maxEdges = npts*10;
-	edges.resize(maxEdges*4);
-	
-	for (int i = 0, j = nhull-1; i < nhull; j=i++)
-		addEdge(ctx, &edges[0], nedges, maxEdges, hull[j],hull[i], EV_HULL, EV_UNDEF);
-	
-	int currentEdge = 0;
-	while (currentEdge < nedges)
-	{
-		if (edges[currentEdge*4+2] == EV_UNDEF)
-			completeFacet(ctx, pts, npts, &edges[0], nedges, maxEdges, nfaces, currentEdge);
-		if (edges[currentEdge*4+3] == EV_UNDEF)
-			completeFacet(ctx, pts, npts, &edges[0], nedges, maxEdges, nfaces, currentEdge);
-		currentEdge++;
-	}
-	
-	// Create tris
-	tris.resize(nfaces*4);
-	for (int i = 0; i < nfaces*4; ++i)
-		tris[i] = -1;
-	
-	for (int i = 0; i < nedges; ++i)
-	{
-		const int* e = &edges[i*4];
-		if (e[3] >= 0)
-		{
-			// Left face
-			int* t = &tris[e[3]*4];
-			if (t[0] == -1)
-			{
-				t[0] = e[0];
-				t[1] = e[1];
-			}
-			else if (t[0] == e[1])
-				t[2] = e[0];
-			else if (t[1] == e[0])
-				t[2] = e[1];
-		}
-		if (e[2] >= 0)
-		{
-			// Right
-			int* t = &tris[e[2]*4];
-			if (t[0] == -1)
-			{
-				t[0] = e[1];
-				t[1] = e[0];
-			}
-			else if (t[0] == e[0])
-				t[2] = e[1];
-			else if (t[1] == e[1])
-				t[2] = e[0];
-		}
-	}
-	
-	for (int i = 0; i < tris.size()/4; ++i)
-	{
-		int* t = &tris[i*4];
-		if (t[0] == -1 || t[1] == -1 || t[2] == -1)
-		{
-			ctx->log(RC_LOG_WARNING, "delaunayHull: Removing dangling face %d [%d,%d,%d].", i, t[0],t[1],t[2]);
-			t[0] = tris[tris.size()-4];
-			t[1] = tris[tris.size()-3];
-			t[2] = tris[tris.size()-2];
-			t[3] = tris[tris.size()-1];
-			tris.resize(tris.size()-4);
-			--i;
-		}
-	}
+void Delaunay::complete(const std::size_t edge) {
+    std::int32_t from = mEdges[edge].mFrom;
+    std::int32_t to = mEdges[edge].mTo;
+    if (mEdges[edge].mLeft != sUnknown) {
+        std::swap(from, to);
+    }
+
+    std::optional<std::int32_t> best;
+    Circle circle;
+    for (std::int32_t vertex = 0; std::cmp_less(vertex, mVertices.size()); ++vertex) {
+        if (vertex == from || vertex == to || !(getArea(at(from), at(to), at(vertex)) > 1e-5f)) {
+            continue;
+        }
+        if (best.has_value()) {
+            const float distance = getDistance(circle.mCentre, at(vertex));
+            constexpr float tolerance = 0.001f;
+            if (distance > circle.mRadius * (1 + tolerance)) {
+                continue;
+            }
+            // On the circle either would do, but for one whose edges would cross others.
+            if (!(distance < circle.mRadius * (1 - tolerance)) && (isCrossed(from, vertex) || isCrossed(to, vertex))) {
+                continue;
+            }
+        }
+        best = vertex;
+        circle = getCircleAround(at(from), at(to), at(vertex));
+    }
+
+    if (!best.has_value()) {
+        setFace(mEdges[edge], from, to, sOutside);
+        return;
+    }
+    setFace(mEdges[edge], from, to, mFaces);
+    addFace(*best, from);
+    addFace(to, *best);
+    ++mFaces;
 }
 
-// Calculate minimum extend of the polygon.
-static float polyMinExtent(const float* verts, const int nverts)
-{
-	float minDist = FLT_MAX;
-	for (int i = 0; i < nverts; i++)
-	{
-		const int ni = (i+1) % nverts;
-		const float* p1 = &verts[i*3];
-		const float* p2 = &verts[ni*3];
-		float maxEdgeDist = 0;
-		for (int j = 0; j < nverts; j++)
-		{
-			if (j == i || j == ni) continue;
-			float d = distancePtSeg2d(&verts[j*3], p1,p2);
-			maxEdgeDist = rcMax(maxEdgeDist, d);
-		}
-		minDist = rcMin(minDist, maxEdgeDist);
-	}
-	return rcSqrt(minDist);
+/// Gives a triangle the edge from `from` to `to`.
+void addSide(Triangle& triangle, const std::int32_t from, const std::int32_t to) {
+    if (triangle[0] == sUnknown) {
+        triangle[0] = from;
+        triangle[1] = to;
+    } else if (triangle[0] == to) {
+        triangle[2] = from;
+    } else if (triangle[1] == from) {
+        triangle[2] = to;
+    }
 }
 
-// Last time I checked the if version got compiled using cmov, which was a lot faster than module (with idiv).
-inline int prev(int i, int n) { return i-1 >= 0 ? i-1 : n-1; }
-inline int next(int i, int n) { return i+1 < n ? i+1 : 0; }
+void Delaunay::cut(
+    const std::span<const osg::Vec3f> vertices,
+    const std::span<const std::int32_t> hull,
+    std::vector<Triangle>& triangles
+) {
+    mVertices = vertices;
+    mEdges.clear();
+    mFaces = 0;
+    for (std::size_t i = 0, j = hull.size() - 1; i < hull.size(); j = i++) {
+        add(hull[j], hull[i], sOutside);
+    }
+    for (std::size_t i = 0; i < mEdges.size(); ++i) {
+        if (mEdges[i].mLeft == sUnknown) {
+            complete(i);
+        }
+        if (mEdges[i].mRight == sUnknown) {
+            complete(i);
+        }
+    }
 
-static void triangulateHull(const int /*nverts*/, const float* verts, const int nhull, const int* hull, const int nin, rcTempVector<int>& tris)
-{
-	int start = 0, left = 1, right = nhull-1;
-	
-	// Start from an ear with shortest perimeter.
-	// This tends to favor well formed triangles as starting point.
-	float dmin = FLT_MAX;
-	for (int i = 0; i < nhull; i++)
-	{
-		if (hull[i] >= nin) continue; // Ears are triangles with original vertices as middle vertex while others are actually line segments on edges
-		int pi = prev(i, nhull);
-		int ni = next(i, nhull);
-		const float* pv = &verts[hull[pi]*3];
-		const float* cv = &verts[hull[i]*3];
-		const float* nv = &verts[hull[ni]*3];
-		const float d = vdist2(pv,cv) + vdist2(cv,nv) + vdist2(nv,pv);
-		if (d < dmin)
-		{
-			start = i;
-			left = ni;
-			right = pi;
-			dmin = d;
-		}
-	}
-	
-	// Add first triangle
-	tris.push_back(hull[start]);
-	tris.push_back(hull[left]);
-	tris.push_back(hull[right]);
-	tris.push_back(0);
-	
-	// Triangulate the polygon by moving left or right,
-	// depending on which triangle has shorter perimeter.
-	// This heuristic was chose empirically, since it seems
-	// handle tessellated straight edges well.
-	while (next(left, nhull) != right)
-	{
-		// Check to see if se should advance left or right.
-		int nleft = next(left, nhull);
-		int nright = prev(right, nhull);
-		
-		const float* cvleft = &verts[hull[left]*3];
-		const float* nvleft = &verts[hull[nleft]*3];
-		const float* cvright = &verts[hull[right]*3];
-		const float* nvright = &verts[hull[nright]*3];
-		const float dleft = vdist2(cvleft, nvleft) + vdist2(nvleft, cvright);
-		const float dright = vdist2(cvright, nvright) + vdist2(cvleft, nvright);
-		
-		if (dleft < dright)
-		{
-			tris.push_back(hull[left]);
-			tris.push_back(hull[nleft]);
-			tris.push_back(hull[right]);
-			tris.push_back(0);
-			left = nleft;
-		}
-		else
-		{
-			tris.push_back(hull[left]);
-			tris.push_back(hull[nright]);
-			tris.push_back(hull[right]);
-			tris.push_back(0);
-			right = nright;
-		}
-	}
+    triangles.assign(static_cast<std::size_t>(mFaces), { sUnknown, sUnknown, sUnknown });
+    for (const Edge& edge : mEdges) {
+        if (edge.mRight >= 0) {
+            addSide(triangles[static_cast<std::size_t>(edge.mRight)], edge.mFrom, edge.mTo);
+        }
+        if (edge.mLeft >= 0) {
+            addSide(triangles[static_cast<std::size_t>(edge.mLeft)], edge.mTo, edge.mFrom);
+        }
+    }
+    for (std::size_t i = 0; i < triangles.size();) {
+        if (std::ranges::find(triangles[i], sUnknown) == triangles[i].end()) {
+            ++i;
+            continue;
+        }
+        Log(Debug::Verbose) << "A triangle of a polygon's detail was left without a corner";
+        triangles[i] = triangles.back();
+        triangles.pop_back();
+    }
 }
 
-inline float getJitterX(const int i)
-{
-	return (((i * 0x8da6b343) & 0xffff) / 65535.0f * 2.0f) - 1.0f;
+/// A number from -1 to 1 for each sample, so that those of a grid do not all lie on one circle.
+float getJitter(const std::size_t sample, const std::uint32_t factor) {
+    return static_cast<float>((static_cast<std::uint32_t>(sample) * factor) & 0xffff) / 65535.0f * 2.0f - 1.0f;
 }
 
-inline float getJitterY(const int i)
-{
-	return (((i * 0xd8163841) & 0xffff) / 65535.0f * 2.0f) - 1.0f;
+/// Makes the detail of one polygon after another.
+class DetailMaker {
+public:
+    DetailMaker(const PolygonMesh& mesh, const OpenField& field, const DetailSettings& settings)
+        : mMesh(mesh)
+        , mField(field)
+        , mSettings(settings)
+        , mPerSide(1.0f / field.mShape.mCellSide)
+        , mRadius(std::max(1, static_cast<std::int32_t>(std::ceil(settings.mEdgeErrorMost)))) {}
+
+    void add(std::size_t polygon, HeightDetail& into);
+
+private:
+    const PolygonMesh& mMesh;
+    const OpenField& mField;
+    const DetailSettings& mSettings;
+    const float mPerSide;
+
+    /// How many columns around a place its height is looked for in.
+    const std::int32_t mRadius;
+
+    HeightPatch mPatch;
+    std::vector<Ground> mGround;
+
+    /// The polygon's corners, and then those the detail adds, from the border of the field and its bottom.
+    std::vector<osg::Vec3f> mVertices;
+    std::size_t mCornerCount = 0;
+
+    /// The vertices along the polygon's edge, in order.
+    std::vector<std::int32_t> mHull;
+    std::vector<Triangle> mTriangles;
+    std::vector<Sample> mSamples;
+    Slopes mSlopes;
+    Delaunay mDelaunay;
+
+    std::span<const osg::Vec3f> getPolygon() const { return std::span(mVertices).first(mCornerCount); }
+
+    const osg::Vec3f& at(const std::int32_t vertex) const { return mVertices[static_cast<std::size_t>(vertex)]; }
+
+    /// The ground's height at a place in the field's units.
+    float getHeight(const osg::Vec3f& at) const;
+
+    /// Fills the patch with the heights of the ground under the polygon.
+    void takeHeights(std::size_t polygon);
+
+    /// The ground at the middle of the polygon, or as near to it as a walk from one of its corners gets.
+    Ground findMiddle(std::span<const std::uint16_t> corners);
+
+    /// Adds the vertices an edge takes to follow the ground, the same whichever polygon it is of.
+    void cutEdge(std::size_t from, std::size_t to);
+    void cutHull();
+    void cutInside();
+};
+
+float DetailMaker::getHeight(const osg::Vec3f& at) const {
+    const float voxel = mField.mShape.mCellHeight;
+    const auto column = static_cast<std::int32_t>(std::floor(at.x() * mPerSide + 0.01f)) + mField.mBorder;
+    const auto row = static_cast<std::int32_t>(std::floor(at.z() * mPerSide + 0.01f)) + mField.mBorder;
+    return static_cast<float>(mPatch.find(column, row, at.y(), voxel, mRadius)) * voxel;
 }
 
-static bool onHull(int a, int b, int nhull, int* hull)
-{
-	// All internal sampled points come after the hull so we can early out for those.
-	if (a >= nhull || b >= nhull)
-		return false;
+Ground DetailMaker::findMiddle(const std::span<const std::uint16_t> corners) {
+    Ground start;
+    std::int32_t nearest = HeightPatch::sNoHeight;
+    std::int32_t middleColumn = 0;
+    std::int32_t middleRow = 0;
+    // The column a corner begins, and then around it.
+    constexpr std::array<std::array<std::int32_t, 2>, 9> around{ { { 0, 0 }, { -1, -1 }, { 0, -1 }, { 1, -1 }, { 1, 0 },
+        { 1, 1 }, { 0, 1 }, { -1, 1 }, { -1, 0 } } };
+    for (const std::uint16_t corner : corners) {
+        const auto vertex = std::span(mMesh.mVertices).subspan(std::size_t{ 3 } * corner, 3);
+        middleColumn += vertex[0];
+        middleRow += vertex[2];
+        for (const auto& [across, down] : around) {
+            const std::int32_t column = vertex[0] + across + mField.mBorder;
+            const std::int32_t row = vertex[2] + down + mField.mBorder;
+            if (nearest == 0 || !mPatch.covers(column, row)) {
+                continue;
+            }
+            const std::size_t here = mField.getColumn(column, row);
+            for (std::uint32_t place = mField.mColumns[here]; place < mField.mColumns[here + 1]; ++place) {
+                const std::int32_t distance = std::abs(vertex[1] - static_cast<std::int32_t>(mField.mFloors[place]));
+                if (distance < nearest) {
+                    nearest = distance;
+                    start = { .mColumn = column, .mRow = row, .mPlace = place };
+                }
+            }
+        }
+    }
+    assert(start.mPlace != OpenField::sNone);
+    const auto count = static_cast<std::int32_t>(corners.size());
+    middleColumn = middleColumn / count + mField.mBorder;
+    middleRow = middleRow / count + mField.mBorder;
 
-	for (int j = nhull - 1, i = 0; i < nhull; j = i++)
-	{
-		if (a == hull[j] && b == hull[i])
-			return true;
-	}
-
-	return false;
+    // Depth first and straight at the middle, with a way back: an edge simplified may leave some ground of the polygon
+    // out of a straight walk's reach.
+    mPatch.clear(0);
+    mGround.clear();
+    mGround.push_back(start);
+    std::array<std::size_t, sDirections> directions{ 0, 1, 2, 3 };
+    while (true) {
+        if (mGround.empty()) {
+            Log(Debug::Verbose) << "No way leads over the ground to the middle of a polygon";
+            break;
+        }
+        start = mGround.back();
+        mGround.pop_back();
+        if (start.mColumn == middleColumn && start.mRow == middleRow) {
+            break;
+        }
+        std::size_t direct = middleColumn > start.mColumn ? 2 : 0;
+        if (start.mColumn == middleColumn) {
+            direct = middleRow > start.mRow ? 1 : 3;
+        }
+        // The last one in is the first to be walked.
+        std::swap(directions[direct], directions[3]);
+        for (const std::size_t direction : directions) {
+            const std::uint32_t beside = mField.mNeighbours[start.mPlace][direction];
+            const std::int32_t column = start.mColumn + sAcross[direction];
+            const std::int32_t row = start.mRow + sDown[direction];
+            if (beside == OpenField::sNone || !mPatch.covers(column, row) || mPatch.get(column, row) != 0) {
+                continue;
+            }
+            mPatch.at(column, row) = 1;
+            mGround.push_back({ .mColumn = column, .mRow = row, .mPlace = beside });
+        }
+        std::swap(directions[direct], directions[3]);
+    }
+    return start;
 }
 
-// Find edges that lie on hull and mark them as such.
-static void setTriFlags(rcTempVector<int>& tris, int nhull, int* hull)
-{
-	// Matches DT_DETAIL_EDGE_BOUNDARY
-	const int DETAIL_EDGE_BOUNDARY = 0x1;
+void DetailMaker::takeHeights(const std::size_t polygon) {
+    const auto corners = mMesh.getCorners(polygon);
+    const FieldShape& shape = mField.mShape;
+    std::int32_t firstColumn = shape.mAcross;
+    std::int32_t lastColumn = 0;
+    std::int32_t firstRow = shape.mRows;
+    std::int32_t lastRow = 0;
+    for (const std::uint16_t corner : corners) {
+        const std::int32_t column = mMesh.mVertices[std::size_t{ 3 } * corner];
+        const std::int32_t row = mMesh.mVertices[std::size_t{ 3 } * corner + 2];
+        firstColumn = std::min(firstColumn, column);
+        lastColumn = std::max(lastColumn, column);
+        firstRow = std::min(firstRow, row);
+        lastRow = std::max(lastRow, row);
+    }
+    firstColumn = std::max(0, firstColumn - 1);
+    lastColumn = std::min(shape.mAcross, lastColumn + 1);
+    firstRow = std::max(0, firstRow - 1);
+    lastRow = std::min(shape.mRows, lastRow + 1);
+    mPatch.start(firstColumn + mField.mBorder, firstRow + mField.mBorder, lastColumn - firstColumn, lastRow - firstRow);
+    mGround.clear();
 
-	for (int i = 0; i < tris.size(); i += 4)
-	{
-		int a = tris[i + 0];
-		int b = tris[i + 1];
-		int c = tris[i + 2];
-		unsigned short flags = 0;
-		flags |= (onHull(a, b, nhull, hull) ? DETAIL_EDGE_BOUNDARY : 0) << 0;
-		flags |= (onHull(b, c, nhull, hull) ? DETAIL_EDGE_BOUNDARY : 0) << 2;
-		flags |= (onHull(c, a, nhull, hull) ? DETAIL_EDGE_BOUNDARY : 0) << 4;
-		tris[i + 3] = (int)flags;
-	}
+    // Of a polygon over several regions, any one's ground may lie over or under it.
+    bool found = false;
+    if (const std::uint16_t region = mMesh.mRegions[polygon]; region != 0) {
+        for (std::int32_t row = mPatch.getRow(); row < mPatch.getRow() + mPatch.getRows(); ++row) {
+            for (std::int32_t column = mPatch.getColumn(); column < mPatch.getColumn() + mPatch.getAcross(); ++column) {
+                const std::size_t here = mField.getColumn(column, row);
+                for (std::uint32_t place = mField.mColumns[here]; place < mField.mColumns[here + 1]; ++place) {
+                    if (mField.mRegions[place] != region) {
+                        continue;
+                    }
+                    mPatch.at(column, row) = mField.mFloors[place];
+                    found = true;
+                    if (std::ranges::any_of(mField.mNeighbours[place], [&](const std::uint32_t beside) {
+                            return beside != OpenField::sNone && mField.mRegions[beside] != region;
+                        })) {
+                        mGround.push_back({ .mColumn = column, .mRow = row, .mPlace = place });
+                    }
+                    break;
+                }
+            }
+        }
+    }
+    if (!found) {
+        const Ground middle = findMiddle(corners);
+        mPatch.clear(HeightPatch::sNoHeight);
+        mPatch.at(middle.mColumn, middle.mRow) = mField.mFloors[middle.mPlace];
+        mGround.clear();
+        mGround.push_back(middle);
+    }
+
+    // The rest from what is known, breadth first, so that no ground over or under the polygon is taken for its own.
+    for (std::size_t i = 0; i < mGround.size(); ++i) {
+        const Ground from = mGround[i];
+        for (std::size_t direction = 0; direction < sDirections; ++direction) {
+            const std::uint32_t beside = mField.mNeighbours[from.mPlace][direction];
+            const std::int32_t column = from.mColumn + sAcross[direction];
+            const std::int32_t row = from.mRow + sDown[direction];
+            if (beside == OpenField::sNone || !mPatch.covers(column, row)
+                || mPatch.get(column, row) != HeightPatch::sNoHeight) {
+                continue;
+            }
+            mPatch.at(column, row) = mField.mFloors[beside];
+            mGround.push_back({ .mColumn = column, .mRow = row, .mPlace = beside });
+        }
+    }
 }
 
-static bool buildPolyDetail(rcContext* ctx, const float* in, const int nin,
-							const float sampleDist, const float sampleMaxError,
-							const int heightSearchRadius, const rcCompactHeightfield& chf,
-							const rcHeightPatch& hp, float* verts, int& nverts,
-							rcTempVector<int>& tris, rcTempVector<int>& edges, rcTempVector<DetailSample>& samples,
-							DetailTriangles& triangles)
-{
-	static const int MAX_VERTS = 127;
-	static const int MAX_TRIS = 255;	// Max tris for delaunay is 2n-2-k (n=num verts, k=num hull verts).
-	static const int MAX_VERTS_PER_EDGE = 32;
-	float edge[(MAX_VERTS_PER_EDGE+1)*3];
-	int hull[MAX_VERTS];
-	int nhull = 0;
-	
-	nverts = nin;
-	
-	for (int i = 0; i < nin; ++i)
-		rcVcopy(&verts[i*3], &in[i*3]);
-	
-	edges.clear();
-	tris.clear();
-	
-	const float cs = chf.cs;
-	const float ics = 1.0f/cs;
-	
-	// Calculate minimum extents of the polygon based on input data.
-	float minExtent = polyMinExtent(verts, nverts);
-	
-	// Tessellate outlines.
-	// This is done in separate pass in order to ensure
-	// seamless height values across the ply boundaries.
-	if (sampleDist > 0)
-	{
-		for (int i = 0, j = nin-1; i < nin; j=i++)
-		{
-			const float* vj = &in[j*3];
-			const float* vi = &in[i*3];
-			bool swapped = false;
-			// Make sure the segments are always handled in same order
-			// using lexological sort or else there will be seams.
-			if (fabsf(vj[0]-vi[0]) < 1e-6f)
-			{
-				if (vj[2] > vi[2])
-				{
-					rcSwap(vj,vi);
-					swapped = true;
-				}
-			}
-			else
-			{
-				if (vj[0] > vi[0])
-				{
-					rcSwap(vj,vi);
-					swapped = true;
-				}
-			}
-			// Create samples along the edge.
-			float dx = vi[0] - vj[0];
-			float dy = vi[1] - vj[1];
-			float dz = vi[2] - vj[2];
-			float d = sqrtf(dx*dx + dz*dz);
-			int nn = 1 + (int)floorf(d/sampleDist);
-			if (nn >= MAX_VERTS_PER_EDGE) nn = MAX_VERTS_PER_EDGE-1;
-			if (nverts+nn >= MAX_VERTS)
-				nn = MAX_VERTS-1-nverts;
-			
-			for (int k = 0; k <= nn; ++k)
-			{
-				float u = (float)k/(float)nn;
-				float* pos = &edge[k*3];
-				pos[0] = vj[0] + dx*u;
-				pos[1] = vj[1] + dy*u;
-				pos[2] = vj[2] + dz*u;
-				pos[1] = getHeight(pos[0],pos[1],pos[2], cs, ics, chf.ch, heightSearchRadius, hp)*chf.ch;
-			}
-			// Simplify samples.
-			int idx[MAX_VERTS_PER_EDGE] = {0,nn};
-			int nidx = 2;
-			for (int k = 0; k < nidx-1; )
-			{
-				const int a = idx[k];
-				const int b = idx[k+1];
-				const float* va = &edge[a*3];
-				const float* vb = &edge[b*3];
-				// Find maximum deviation along the segment.
-				float maxd = 0;
-				int maxi = -1;
-				for (int m = a+1; m < b; ++m)
-				{
-					float dev = distancePtSeg(&edge[m*3],va,vb);
-					if (dev > maxd)
-					{
-						maxd = dev;
-						maxi = m;
-					}
-				}
-				// If the max deviation is larger than accepted error,
-				// add new point, else continue to next segment.
-				if (maxi != -1 && maxd > rcSqr(sampleMaxError))
-				{
-					for (int m = nidx; m > k; --m)
-						idx[m] = idx[m-1];
-					idx[k+1] = maxi;
-					nidx++;
-				}
-				else
-				{
-					++k;
-				}
-			}
-			
-			hull[nhull++] = j;
-			// Add new vertices.
-			if (swapped)
-			{
-				for (int k = nidx-2; k > 0; --k)
-				{
-					rcVcopy(&verts[nverts*3], &edge[idx[k]*3]);
-					hull[nhull++] = nverts;
-					nverts++;
-				}
-			}
-			else
-			{
-				for (int k = 1; k < nidx-1; ++k)
-				{
-					rcVcopy(&verts[nverts*3], &edge[idx[k]*3]);
-					hull[nhull++] = nverts;
-					nverts++;
-				}
-			}
-		}
-	}
-	
-	// If the polygon minimum extent is small (sliver or small triangle), do not try to add internal points.
-	if (minExtent < sampleDist*2)
-	{
-		triangulateHull(nverts, verts, nhull, hull, nin, tris);
-		setTriFlags(tris, nhull, hull);
-		return true;
-	}
-	
-	// Tessellate the base mesh.
-	// We're using the triangulateHull instead of delaunayHull as it tends to
-	// create a bit better triangulation for long thin triangles when there
-	// are no internal points.
-	triangulateHull(nverts, verts, nhull, hull, nin, tris);
-	
-	if (tris.size() == 0)
-	{
-		// Could not triangulate the poly, make sure there is some valid data there.
-		ctx->log(RC_LOG_WARNING, "buildPolyDetail: Could not triangulate polygon (%d verts).", nverts);
-		return true;
-	}
-	
-	if (sampleDist > 0)
-	{
-		// Create sample locations in a grid.
-		float bmin[3], bmax[3];
-		rcVcopy(bmin, in);
-		rcVcopy(bmax, in);
-		for (int i = 1; i < nin; ++i)
-		{
-			rcVmin(bmin, &in[i*3]);
-			rcVmax(bmax, &in[i*3]);
-		}
-		int x0 = (int)floorf(bmin[0]/sampleDist);
-		int x1 = (int)ceilf(bmax[0]/sampleDist);
-		int z0 = (int)floorf(bmin[2]/sampleDist);
-		int z1 = (int)ceilf(bmax[2]/sampleDist);
-		samples.clear();
-		for (int z = z0; z < z1; ++z)
-		{
-			for (int x = x0; x < x1; ++x)
-			{
-				float pt[3];
-				pt[0] = x*sampleDist;
-				pt[1] = (bmax[1]+bmin[1])*0.5f;
-				pt[2] = z*sampleDist;
-				// Make sure the samples are not too close to the edges.
-				if (distToPoly(nin,in,pt) > -sampleDist/2) continue;
-				const int i = static_cast<int>(samples.size());
-				DetailSample sample;
-				// The sample location is jittered to get rid of some bad triangulations
-				// which are cause by symmetrical data from the grid structure.
-				sample.point[0] = pt[0] + getJitterX(i)*cs*0.1f;
-				sample.point[1] = getHeight(pt[0], pt[1], pt[2], cs, ics, chf.ch, heightSearchRadius, hp)*chf.ch;
-				sample.point[2] = pt[2] + getJitterY(i)*cs*0.1f;
-				sample.error = FLT_MAX;
-				sample.nearest = 0;
-				sample.added = false;
-				samples.push_back(sample);
-			}
-		}
-		
-		// Add the samples starting from the one that has the most
-		// error. The procedure stops when all samples are added
-		// or when the max error is within treshold.
-		const int nsamples = static_cast<int>(samples.size());
-		if (nsamples > 0)
-			triangles.start(verts, tris);
-		for (int iter = 0; iter < nsamples; ++iter)
-		{
-			if (nverts >= MAX_VERTS)
-				break;
+void DetailMaker::cutEdge(const std::size_t from, const std::size_t to) {
+    osg::Vec3f a = mVertices[from];
+    osg::Vec3f b = mVertices[to];
+    const bool isTurned = std::abs(a.x() - b.x()) < 1e-6f ? a.z() > b.z() : a.x() > b.x();
+    if (isTurned) {
+        std::swap(a, b);
+    }
+    const osg::Vec3f line = b - a;
+    const float length = std::sqrt(line.x() * line.x() + line.z() * line.z());
+    const std::size_t count = std::min(
+        { 1 + static_cast<std::size_t>(std::floor(length / mSettings.mSampleDistance)), sEdgeSamplesMost - 1,
+            sVerticesMost - 1 - mVertices.size() }
+    );
+    if (count == 0) {
+        return;
+    }
+    std::array<osg::Vec3f, sEdgeSamplesMost> samples;
+    for (std::size_t i = 0; i <= count; ++i) {
+        const float t = static_cast<float>(i) / static_cast<float>(count);
+        samples[i] = a + line * t;
+        samples[i].y() = getHeight(samples[i]);
+    }
 
-			// Find sample with most error.
-			float bestd = 0;
-			int besti = -1;
-			for (int i = 0; i < nsamples; ++i)
-			{
-				DetailSample& sample = samples[i];
-				if (sample.added) continue;
-				updateError(sample, triangles);
-				if (sample.error == FLT_MAX) continue; // did not hit the mesh.
-				if (sample.error > bestd)
-				{
-					bestd = sample.error;
-					besti = i;
-				}
-			}
-			// If the max error is within accepted threshold, stop tesselating.
-			if (bestd <= sampleMaxError || besti == -1)
-				break;
-			// Mark sample as added.
-			samples[besti].added = true;
-			// Add the new sample point.
-			rcVcopy(&verts[nverts*3],samples[besti].point);
-			nverts++;
-			
-			// Create new triangulation.
-			// TODO: Incremental add instead of full rebuild.
-			edges.clear();
-			tris.clear();
-			delaunayHull(ctx, nverts, verts, nhull, hull, tris, edges);
-			triangles.update(verts, tris);
-		}
-	}
-	
-	const int ntris = static_cast<int>(tris.size()) / 4;
-	if (ntris > MAX_TRIS)
-	{
-		tris.resize(MAX_TRIS*4);
-		ctx->log(RC_LOG_ERROR, "rcBuildPolyMeshDetail: Shrinking triangle count from %d to max %d.", ntris, MAX_TRIS);
-	}
-
-	setTriFlags(tris, nhull, hull);
-	
-	return true;
+    // Those it takes for no other to lie further off than the error, from both ends on.
+    std::array<std::size_t, sEdgeSamplesMost> kept{ 0, count };
+    std::size_t keptCount = 2;
+    for (std::size_t i = 0; i + 1 < keptCount;) {
+        float most = 0;
+        std::size_t furthest = 0;
+        for (std::size_t j = kept[i] + 1; j < kept[i + 1]; ++j) {
+            const float distance = getDistanceToSlopeSquared(samples[j], samples[kept[i]], samples[kept[i + 1]]);
+            if (distance > most) {
+                most = distance;
+                furthest = j;
+            }
+        }
+        if (most > mSettings.mErrorMost * mSettings.mErrorMost) {
+            const auto after = kept.begin() + static_cast<std::ptrdiff_t>(i) + 1;
+            std::move_backward(
+                after, kept.begin() + static_cast<std::ptrdiff_t>(keptCount),
+                kept.begin() + static_cast<std::ptrdiff_t>(keptCount) + 1
+            );
+            *after = furthest;
+            ++keptCount;
+        } else {
+            ++i;
+        }
+    }
+    for (std::size_t i = 1; i + 1 < keptCount; ++i) {
+        mHull.push_back(static_cast<std::int32_t>(mVertices.size()));
+        mVertices.push_back(samples[kept[isTurned ? keptCount - 1 - i : i]]);
+    }
 }
 
-static void seedArrayWithPolyCenter(rcContext* ctx, const rcCompactHeightfield& chf,
-									const unsigned short* poly, const int npoly,
-									const unsigned short* verts, const int bs,
-									rcHeightPatch& hp, rcTempVector<int>& array)
-{
-	// Note: Reads to the compact heightfield are offset by border size (bs)
-	// since border size offset is already removed from the polymesh vertices.
-	
-	static const int offset[9*2] =
-	{
-		0,0, -1,-1, 0,-1, 1,-1, 1,0, 1,1, 0,1, -1,1, -1,0,
-	};
-	
-	// Find cell closest to a poly vertex
-	int startCellX = 0, startCellY = 0, startSpanIndex = -1;
-	int dmin = RC_UNSET_HEIGHT;
-	for (int j = 0; j < npoly && dmin > 0; ++j)
-	{
-		for (int k = 0; k < 9 && dmin > 0; ++k)
-		{
-			const int ax = (int)verts[poly[j]*3+0] + offset[k*2+0];
-			const int ay = (int)verts[poly[j]*3+1];
-			const int az = (int)verts[poly[j]*3+2] + offset[k*2+1];
-			if (ax < hp.xmin || ax >= hp.xmin+hp.width ||
-				az < hp.ymin || az >= hp.ymin+hp.height)
-				continue;
-			
-			const rcCompactCell& c = chf.cells[(ax+bs)+(az+bs)*chf.width];
-			for (int i = (int)c.index, ni = (int)(c.index+c.count); i < ni && dmin > 0; ++i)
-			{
-				const rcCompactSpan& s = chf.spans[i];
-				int d = rcAbs(ay - (int)s.y);
-				if (d < dmin)
-				{
-					startCellX = ax;
-					startCellY = az;
-					startSpanIndex = i;
-					dmin = d;
-				}
-			}
-		}
-	}
-	
-	assert(startSpanIndex != -1);
-	// Find center of the polygon
-	int pcx = 0, pcy = 0;
-	for (int j = 0; j < npoly; ++j)
-	{
-		pcx += (int)verts[poly[j]*3+0];
-		pcy += (int)verts[poly[j]*3+2];
-	}
-	pcx /= npoly;
-	pcy /= npoly;
-	
-	// Use seeds array as a stack for DFS
-	array.clear();
-	array.push_back(startCellX);
-	array.push_back(startCellY);
-	array.push_back(startSpanIndex);
-
-	int dirs[] = { 0, 1, 2, 3 };
-	memset(hp.data, 0, sizeof(unsigned short)*hp.width*hp.height);
-	// DFS to move to the center. Note that we need a DFS here and can not just move
-	// directly towards the center without recording intermediate nodes, even though the polygons
-	// are convex. In very rare we can get stuck due to contour simplification if we do not
-	// record nodes.
-	int cx = -1, cy = -1, ci = -1;
-	while (true)
-	{
-		if (array.size() < 3)
-		{
-			ctx->log(RC_LOG_WARNING, "Walk towards polygon center failed to reach center");
-			break;
-		}
-
-		ci = array.back(); array.pop_back();
-		cy = array.back(); array.pop_back();
-		cx = array.back(); array.pop_back();
-
-		if (cx == pcx && cy == pcy)
-			break;
-
-		// If we are already at the correct X-position, prefer direction
-		// directly towards the center in the Y-axis; otherwise prefer
-		// direction in the X-axis
-		int directDir;
-		if (cx == pcx)
-			directDir = rcGetDirForOffset(0, pcy > cy ? 1 : -1);
-		else
-			directDir = rcGetDirForOffset(pcx > cx ? 1 : -1, 0);
-
-		// Push the direct dir last so we start with this on next iteration
-		rcSwap(dirs[directDir], dirs[3]);
-
-		for (int i = 0; i < 4; i++)
-		{
-			int dir = dirs[i];
-			const int neighborSpanIndex = chf.neighbors[ci * 4 + dir];
-			if (neighborSpanIndex < 0)
-				continue;
-
-			int newX = cx + rcGetDirOffsetX(dir);
-			int newY = cy + rcGetDirOffsetY(dir);
-
-			int hpx = newX - hp.xmin;
-			int hpy = newY - hp.ymin;
-			if (hpx < 0 || hpx >= hp.width || hpy < 0 || hpy >= hp.height)
-				continue;
-
-			if (hp.data[hpx+hpy*hp.width] != 0)
-				continue;
-
-			hp.data[hpx+hpy*hp.width] = 1;
-			array.push_back(newX);
-			array.push_back(newY);
-			array.push_back(neighborSpanIndex);
-		}
-
-		rcSwap(dirs[directDir], dirs[3]);
-	}
-
-	array.clear();
-	// getHeightData seeds are given in coordinates with borders
-	array.push_back(cx+bs);
-	array.push_back(cy+bs);
-	array.push_back(ci);
-
-	memset(hp.data, 0xff, sizeof(unsigned short)*hp.width*hp.height);
-	const rcCompactSpan& cs = chf.spans[ci];
-	hp.data[cx-hp.xmin+(cy-hp.ymin)*hp.width] = cs.y;
+/// Cuts the polygon into triangles from its edge alone, from the smallest ear on and then on the shorter side.
+void DetailMaker::cutHull() {
+    const std::size_t count = mHull.size();
+    const auto place = [&](const std::size_t i) -> const osg::Vec3f& { return at(mHull[i]); };
+    std::size_t left = 1;
+    std::size_t right = count - 1;
+    std::size_t start = 0;
+    float least = sFar;
+    for (std::size_t i = 0; i < count; ++i) {
+        // One within an edge is no ear.
+        if (std::cmp_greater_equal(mHull[i], mCornerCount)) {
+            continue;
+        }
+        const std::size_t previous = (i + count - 1) % count;
+        const std::size_t next = (i + 1) % count;
+        const float around = getDistance(place(previous), place(i)) + getDistance(place(i), place(next))
+            + getDistance(place(next), place(previous));
+        if (around < least) {
+            start = i;
+            left = next;
+            right = previous;
+            least = around;
+        }
+    }
+    mTriangles.push_back({ mHull[start], mHull[left], mHull[right] });
+    while ((left + 1) % count != right) {
+        const std::size_t nextLeft = (left + 1) % count;
+        const std::size_t nextRight = (right + count - 1) % count;
+        const float byLeft = getDistance(place(left), place(nextLeft)) + getDistance(place(nextLeft), place(right));
+        const float byRight = getDistance(place(right), place(nextRight)) + getDistance(place(left), place(nextRight));
+        if (byLeft < byRight) {
+            mTriangles.push_back({ mHull[left], mHull[nextLeft], mHull[right] });
+            left = nextLeft;
+        } else {
+            mTriangles.push_back({ mHull[left], mHull[nextRight], mHull[right] });
+            right = nextRight;
+        }
+    }
 }
 
-static void push3(rcTempVector<int>& queue, int v1, int v2, int v3)
-{
-	queue.resize(queue.size() + 3);
-	queue[queue.size() - 3] = v1;
-	queue[queue.size() - 2] = v2;
-	queue[queue.size() - 1] = v3;
+/// Adds the sample furthest from the triangles, and cuts them anew, until none lies further off than the error.
+void DetailMaker::cutInside() {
+    const float distance = mSettings.mSampleDistance;
+    const auto polygon = getPolygon();
+    osg::Vec3f least = polygon.front();
+    osg::Vec3f most = polygon.front();
+    for (const osg::Vec3f& corner : polygon) {
+        for (std::int32_t axis = 0; axis < 3; ++axis) {
+            least[axis] = std::min(least[axis], corner[axis]);
+            most[axis] = std::max(most[axis], corner[axis]);
+        }
+    }
+    const auto firstRow = static_cast<std::int32_t>(std::floor(least.z() / distance));
+    const auto lastRow = static_cast<std::int32_t>(std::ceil(most.z() / distance));
+    const auto firstColumn = static_cast<std::int32_t>(std::floor(least.x() / distance));
+    const auto lastColumn = static_cast<std::int32_t>(std::ceil(most.x() / distance));
+    mSamples.clear();
+    for (std::int32_t row = firstRow; row < lastRow; ++row) {
+        for (std::int32_t column = firstColumn; column < lastColumn; ++column) {
+            const osg::Vec3f place(
+                static_cast<float>(column) * distance, (most.y() + least.y()) * 0.5f, static_cast<float>(row) * distance
+            );
+            if (getDistanceToEdge(polygon, place) > -distance / 2) {
+                continue;
+            }
+            const float side = mField.mShape.mCellSide;
+            const std::size_t number = mSamples.size();
+            mSamples.push_back(
+                { .mPlace = osg::Vec3f(
+                      place.x() + getJitter(number, 0x8da6b343) * side * 0.1f, getHeight(place),
+                      place.z() + getJitter(number, 0xd8163841) * side * 0.1f
+                  ) }
+            );
+        }
+    }
+    if (mSamples.empty()) {
+        return;
+    }
+    mSlopes.start(mVertices, mTriangles);
+    while (mVertices.size() < sVerticesMost) {
+        Sample* furthest = nullptr;
+        for (Sample& sample : mSamples) {
+            if (sample.mIsTaken) {
+                continue;
+            }
+            updateError(sample, mSlopes);
+            // One beside all triangles says nothing.
+            if (sample.mError != sFar && sample.mError > (furthest == nullptr ? 0.0f : furthest->mError)) {
+                furthest = &sample;
+            }
+        }
+        if (furthest == nullptr || furthest->mError <= mSettings.mErrorMost) {
+            return;
+        }
+        furthest->mIsTaken = true;
+        mVertices.push_back(furthest->mPlace);
+        mDelaunay.cut(mVertices, mHull, mTriangles);
+        mSlopes.update(mVertices, mTriangles);
+    }
 }
 
-static void getHeightData(rcContext* ctx, const rcCompactHeightfield& chf,
-						  const unsigned short* poly, const int npoly,
-						  const unsigned short* verts, const int bs,
-						  rcHeightPatch& hp, rcTempVector<int>& queue,
-						  int region)
-{
-	// Note: Reads to the compact heightfield are offset by border size (bs)
-	// since border size offset is already removed from the polymesh vertices.
-	
-	queue.clear();
-	// Set all heights to RC_UNSET_HEIGHT.
-	memset(hp.data, 0xff, sizeof(unsigned short)*hp.width*hp.height);
+void DetailMaker::add(const std::size_t polygon, HeightDetail& into) {
+    const FieldShape& shape = mField.mShape;
+    const auto corners = mMesh.getCorners(polygon);
+    mVertices.clear();
+    for (const std::uint16_t corner : corners) {
+        const auto vertex = std::span(mMesh.mVertices).subspan(std::size_t{ 3 } * corner, 3);
+        mVertices.emplace_back(
+            static_cast<float>(vertex[0]) * shape.mCellSide, static_cast<float>(vertex[1]) * shape.mCellHeight,
+            static_cast<float>(vertex[2]) * shape.mCellSide
+        );
+    }
+    mCornerCount = mVertices.size();
+    takeHeights(polygon);
 
-	bool empty = true;
-	
-	// We cannot sample from this poly if it was created from polys
-	// of different regions. If it was then it could potentially be overlapping
-	// with polys of that region and the heights sampled here could be wrong.
-	if (region != RC_MULTIPLE_REGS)
-	{
-		// Copy the height from the same region, and mark region borders
-		// as seed points to fill the rest.
-		for (int hy = 0; hy < hp.height; hy++)
-		{
-			int y = hp.ymin + hy + bs;
-			for (int hx = 0; hx < hp.width; hx++)
-			{
-				int x = hp.xmin + hx + bs;
-				const rcCompactCell& c = chf.cells[x + y*chf.width];
-				for (int i = (int)c.index, ni = (int)(c.index + c.count); i < ni; ++i)
-				{
-					const rcCompactSpan& s = chf.spans[i];
-					if (s.reg == region)
-					{
-						// Store height
-						hp.data[hx + hy*hp.width] = s.y;
-						empty = false;
+    // The edges first and on their own, so that two polygons have the same heights along the one between them.
+    mHull.clear();
+    mTriangles.clear();
+    for (std::size_t i = 0, j = mCornerCount - 1; i < mCornerCount; j = i++) {
+        mHull.push_back(static_cast<std::int32_t>(j));
+        if (mSettings.mSampleDistance > 0) {
+            cutEdge(j, i);
+        }
+    }
+    cutHull();
+    if (mSettings.mSampleDistance > 0 && getThickness(getPolygon()) >= 2 * mSettings.mSampleDistance) {
+        cutInside();
+    }
+    if (mTriangles.size() > sTrianglesMost) {
+        Log(Debug::Warning) << "A polygon's detail has " << mTriangles.size() << " triangles, of which "
+                            << sTrianglesMost << " are kept";
+        mTriangles.resize(sTrianglesMost);
+    }
 
-						// If any of the neighbours is not in same region,
-						// add the current location as flood fill start
-						bool border = false;
-						for (int dir = 0; dir < 4; ++dir)
-						{
-							const int ai = chf.neighbors[i * 4 + dir];
-							if (ai >= 0)
-							{
-								const rcCompactSpan& as = chf.spans[ai];
-								if (as.reg != region)
-								{
-									border = true;
-									break;
-								}
-							}
-						}
-						if (border)
-							push3(queue, x, y, i);
-						break;
-					}
-				}
-			}
-		}
-	}
-	
-	// if the polygon does not contain any points from the current region (rare, but happens)
-	// or if it could potentially be overlapping polygons of the same region,
-	// then use the center as the seed point.
-	if (empty)
-		seedArrayWithPolyCenter(ctx, chf, poly, npoly, verts, bs, hp, queue);
-	
-	static const int RETRACT_SIZE = 256;
-	int head = 0;
-	
-	// We assume the seed is centered in the polygon, so a BFS to collect
-	// height data will ensure we do not move onto overlapping polygons and
-	// sample wrong heights.
-	while (head*3 < queue.size())
-	{
-		int cx = queue[head*3+0];
-		int cy = queue[head*3+1];
-		int ci = queue[head*3+2];
-		head++;
-		if (head >= RETRACT_SIZE)
-		{
-			head = 0;
-			if (queue.size() > RETRACT_SIZE*3)
-				memmove(&queue[0], &queue[RETRACT_SIZE*3], sizeof(int)*(queue.size()-RETRACT_SIZE*3));
-			queue.resize(queue.size()-RETRACT_SIZE*3);
-		}
-		
-		for (int dir = 0; dir < 4; ++dir)
-		{
-			const int ai = chf.neighbors[ci * 4 + dir];
-			if (ai < 0) continue;
-			
-			const int ax = cx + rcGetDirOffsetX(dir);
-			const int ay = cy + rcGetDirOffsetY(dir);
-			const int hx = ax - hp.xmin - bs;
-			const int hy = ay - hp.ymin - bs;
-			
-			if ((unsigned int)hx >= (unsigned int)hp.width || (unsigned int)hy >= (unsigned int)hp.height)
-				continue;
-			
-			if (hp.data[hx + hy*hp.width] != RC_UNSET_HEIGHT)
-				continue;
-			
-			const rcCompactSpan& as = chf.spans[ai];
-			
-			hp.data[hx + hy*hp.width] = as.y;
-			
-			push3(queue, ax, ay, ai);
-		}
-	}
+    into.mMeshes.push_back(static_cast<std::uint32_t>(into.mVertices.size() / 3));
+    into.mMeshes.push_back(static_cast<std::uint32_t>(mVertices.size()));
+    into.mMeshes.push_back(static_cast<std::uint32_t>(into.mTriangles.size() / 4));
+    into.mMeshes.push_back(static_cast<std::uint32_t>(mTriangles.size()));
+    const float border = static_cast<float>(mField.mBorder) * shape.mCellSide;
+    const float left = shape.mLeast.x() + border;
+    const float front = shape.mLeast.z() + border;
+    const float bottom = shape.mLeast.y() + shape.mCellHeight;
+    for (const osg::Vec3f& vertex : mVertices) {
+        into.mVertices.push_back(vertex.x() + left);
+        into.mVertices.push_back(vertex.y() + bottom);
+        into.mVertices.push_back(vertex.z() + front);
+    }
+    const auto isOnEdge = [&](const std::int32_t from, const std::int32_t to) {
+        for (std::size_t i = 0, j = mHull.size() - 1; i < mHull.size(); j = i++) {
+            if (mHull[j] == from && mHull[i] == to) {
+                return true;
+            }
+        }
+        return false;
+    };
+    for (const Triangle& triangle : mTriangles) {
+        std::uint32_t edges = 0;
+        for (std::size_t side = 0; side < triangle.size(); ++side) {
+            into.mTriangles.push_back(static_cast<std::uint8_t>(triangle[side]));
+            edges |= isOnEdge(triangle[side], triangle[(side + 1) % 3]) ? 1u << (2 * side) : 0u;
+        }
+        into.mTriangles.push_back(static_cast<std::uint8_t>(edges));
+    }
 }
+} // namespace
 
-/// @par
-///
-/// See the #rcConfig documentation for more information on the configuration parameters.
-///
-/// @see rcAllocPolyMeshDetail, rcPolyMesh, rcCompactHeightfield, rcPolyMeshDetail, rcConfig
-bool rcBuildPolyMeshDetail(rcContext* ctx, const rcPolyMesh& mesh, const rcCompactHeightfield& chf,
-						   const float sampleDist, const float sampleMaxError,
-						   rcPolyMeshDetail& dmesh)
-{
-	assert(ctx);
-	
-	rcScopedTimer timer(ctx, RC_TIMER_BUILD_POLYMESHDETAIL);
-	
-	if (mesh.nverts == 0 || mesh.npolys == 0)
-		return true;
-	
-	const int nvp = mesh.nvp;
-	const float cs = mesh.cs;
-	const float ch = mesh.ch;
-	const float* orig = mesh.bmin;
-	const int borderSize = mesh.borderSize;
-	const int heightSearchRadius = rcMax(1, (int)ceilf(mesh.maxEdgeError));
-	
-	rcTempVector<int> edges(64);
-	rcTempVector<int> tris(512);
-	rcTempVector<int> arr(512);
-	rcTempVector<DetailSample> samples;
-	DetailTriangles triangles;
-	float verts[256*3];
-	rcHeightPatch hp;
-	int nPolyVerts = 0;
-	int maxhw = 0, maxhh = 0;
-	
-	rcScopedDelete<int> bounds((int*)rcAlloc(sizeof(int)*mesh.npolys*4, RC_ALLOC_TEMP));
-	if (!bounds)
-	{
-		ctx->log(RC_LOG_ERROR, "rcBuildPolyMeshDetail: Out of memory 'bounds' (%d).", mesh.npolys*4);
-		return false;
-	}
-	rcScopedDelete<float> poly((float*)rcAlloc(sizeof(float)*nvp*3, RC_ALLOC_TEMP));
-	if (!poly)
-	{
-		ctx->log(RC_LOG_ERROR, "rcBuildPolyMeshDetail: Out of memory 'poly' (%d).", nvp*3);
-		return false;
-	}
-	
-	// Find max size for a polygon area.
-	for (int i = 0; i < mesh.npolys; ++i)
-	{
-		const unsigned short* p = &mesh.polys[i*nvp*2];
-		int& xmin = bounds[i*4+0];
-		int& xmax = bounds[i*4+1];
-		int& ymin = bounds[i*4+2];
-		int& ymax = bounds[i*4+3];
-		xmin = chf.width;
-		xmax = 0;
-		ymin = chf.height;
-		ymax = 0;
-		for (int j = 0; j < nvp; ++j)
-		{
-			if(p[j] == RC_MESH_NULL_IDX) break;
-			const unsigned short* v = &mesh.verts[p[j]*3];
-			xmin = rcMin(xmin, (int)v[0]);
-			xmax = rcMax(xmax, (int)v[0]);
-			ymin = rcMin(ymin, (int)v[2]);
-			ymax = rcMax(ymax, (int)v[2]);
-			nPolyVerts++;
-		}
-		xmin = rcMax(0,xmin-1);
-		xmax = rcMin(chf.width,xmax+1);
-		ymin = rcMax(0,ymin-1);
-		ymax = rcMin(chf.height,ymax+1);
-		if (xmin >= xmax || ymin >= ymax) continue;
-		maxhw = rcMax(maxhw, xmax-xmin);
-		maxhh = rcMax(maxhh, ymax-ymin);
-	}
-	
-	hp.data = (unsigned short*)rcAlloc(sizeof(unsigned short)*maxhw*maxhh, RC_ALLOC_TEMP);
-	if (!hp.data)
-	{
-		ctx->log(RC_LOG_ERROR, "rcBuildPolyMeshDetail: Out of memory 'hp.data' (%d).", maxhw*maxhh);
-		return false;
-	}
-	
-	dmesh.nmeshes = mesh.npolys;
-	dmesh.nverts = 0;
-	dmesh.ntris = 0;
-	dmesh.meshes = (unsigned int*)rcAlloc(sizeof(unsigned int)*dmesh.nmeshes*4, RC_ALLOC_PERM);
-	if (!dmesh.meshes)
-	{
-		ctx->log(RC_LOG_ERROR, "rcBuildPolyMeshDetail: Out of memory 'dmesh.meshes' (%d).", dmesh.nmeshes*4);
-		return false;
-	}
-	
-	int vcap = nPolyVerts+nPolyVerts/2;
-	int tcap = vcap*2;
-	
-	dmesh.nverts = 0;
-	dmesh.verts = (float*)rcAlloc(sizeof(float)*vcap*3, RC_ALLOC_PERM);
-	if (!dmesh.verts)
-	{
-		ctx->log(RC_LOG_ERROR, "rcBuildPolyMeshDetail: Out of memory 'dmesh.verts' (%d).", vcap*3);
-		return false;
-	}
-	dmesh.ntris = 0;
-	dmesh.tris = (unsigned char*)rcAlloc(sizeof(unsigned char)*tcap*4, RC_ALLOC_PERM);
-	if (!dmesh.tris)
-	{
-		ctx->log(RC_LOG_ERROR, "rcBuildPolyMeshDetail: Out of memory 'dmesh.tris' (%d).", tcap*4);
-		return false;
-	}
-	
-	for (int i = 0; i < mesh.npolys; ++i)
-	{
-		const unsigned short* p = &mesh.polys[i*nvp*2];
-		
-		// Store polygon vertices for processing.
-		int npoly = 0;
-		for (int j = 0; j < nvp; ++j)
-		{
-			if(p[j] == RC_MESH_NULL_IDX) break;
-			const unsigned short* v = &mesh.verts[p[j]*3];
-			poly[j*3+0] = v[0]*cs;
-			poly[j*3+1] = v[1]*ch;
-			poly[j*3+2] = v[2]*cs;
-			npoly++;
-		}
-		
-		// Get the height data from the area of the polygon.
-		hp.xmin = bounds[i*4+0];
-		hp.ymin = bounds[i*4+2];
-		hp.width = bounds[i*4+1]-bounds[i*4+0];
-		hp.height = bounds[i*4+3]-bounds[i*4+2];
-		getHeightData(ctx, chf, p, npoly, mesh.verts, borderSize, hp, arr, mesh.regs[i]);
-		
-		// Build detail mesh.
-		int nverts = 0;
-		if (!buildPolyDetail(ctx, poly, npoly,
-							 sampleDist, sampleMaxError,
-							 heightSearchRadius, chf, hp,
-							 verts, nverts, tris,
-							 edges, samples, triangles))
-		{
-			return false;
-		}
-		
-		// Move detail verts to world space.
-		for (int j = 0; j < nverts; ++j)
-		{
-			verts[j*3+0] += orig[0];
-			verts[j*3+1] += orig[1] + chf.ch; // Is this offset necessary?
-			verts[j*3+2] += orig[2];
-		}
-		// Offset poly too, will be used to flag checking.
-		for (int j = 0; j < npoly; ++j)
-		{
-			poly[j*3+0] += orig[0];
-			poly[j*3+1] += orig[1];
-			poly[j*3+2] += orig[2];
-		}
-		
-		// Store detail submesh.
-		const int ntris = static_cast<int>(tris.size()) / 4;
-		
-		dmesh.meshes[i*4+0] = (unsigned int)dmesh.nverts;
-		dmesh.meshes[i*4+1] = (unsigned int)nverts;
-		dmesh.meshes[i*4+2] = (unsigned int)dmesh.ntris;
-		dmesh.meshes[i*4+3] = (unsigned int)ntris;
-		
-		// Store vertices, allocate more memory if necessary.
-		if (dmesh.nverts+nverts > vcap)
-		{
-			while (dmesh.nverts+nverts > vcap)
-				vcap += 256;
-			
-			float* newv = (float*)rcAlloc(sizeof(float)*vcap*3, RC_ALLOC_PERM);
-			if (!newv)
-			{
-				ctx->log(RC_LOG_ERROR, "rcBuildPolyMeshDetail: Out of memory 'newv' (%d).", vcap*3);
-				return false;
-			}
-			if (dmesh.nverts)
-				memcpy(newv, dmesh.verts, sizeof(float)*3*dmesh.nverts);
-			rcFree(dmesh.verts);
-			dmesh.verts = newv;
-		}
-		for (int j = 0; j < nverts; ++j)
-		{
-			dmesh.verts[dmesh.nverts*3+0] = verts[j*3+0];
-			dmesh.verts[dmesh.nverts*3+1] = verts[j*3+1];
-			dmesh.verts[dmesh.nverts*3+2] = verts[j*3+2];
-			dmesh.nverts++;
-		}
-		
-		// Store triangles, allocate more memory if necessary.
-		if (dmesh.ntris+ntris > tcap)
-		{
-			while (dmesh.ntris+ntris > tcap)
-				tcap += 256;
-			unsigned char* newt = (unsigned char*)rcAlloc(sizeof(unsigned char)*tcap*4, RC_ALLOC_PERM);
-			if (!newt)
-			{
-				ctx->log(RC_LOG_ERROR, "rcBuildPolyMeshDetail: Out of memory 'newt' (%d).", tcap*4);
-				return false;
-			}
-			if (dmesh.ntris)
-				memcpy(newt, dmesh.tris, sizeof(unsigned char)*4*dmesh.ntris);
-			rcFree(dmesh.tris);
-			dmesh.tris = newt;
-		}
-		for (int j = 0; j < ntris; ++j)
-		{
-			const int* t = &tris[j*4];
-			dmesh.tris[dmesh.ntris*4+0] = (unsigned char)t[0];
-			dmesh.tris[dmesh.ntris*4+1] = (unsigned char)t[1];
-			dmesh.tris[dmesh.ntris*4+2] = (unsigned char)t[2];
-			dmesh.tris[dmesh.ntris*4+3] = (unsigned char)t[3];
-			dmesh.ntris++;
-		}
-	}
-	
-	return true;
+HeightDetail addHeightDetail(const PolygonMesh& mesh, const OpenField& field, const DetailSettings& settings) {
+    HeightDetail detail;
+    detail.mMeshes.reserve(4 * mesh.getPolygonCount());
+    DetailMaker maker(mesh, field, settings);
+    for (std::size_t polygon = 0; polygon < mesh.getPolygonCount(); ++polygon) {
+        maker.add(polygon, detail);
+    }
+    return detail;
 }
-
+} // namespace Nav

@@ -278,14 +278,6 @@ Level getDebugLevel() {
     return Verbose;
 }
 
-Level getRecastMaxLogLevel() {
-    if (const char* env = getenv("OPENMW_RECAST_MAX_LOG_LEVEL")) {
-        return toLevel(env);
-    }
-
-    return Error;
-}
-
 void setupLogging(
     const std::filesystem::path& logDir,
     const std::filesystem::path& userData,

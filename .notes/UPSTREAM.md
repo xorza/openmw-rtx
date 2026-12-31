@@ -303,6 +303,8 @@ merge that touches `components/resource`, `bsa`, `files` or `platform/file*` res
   harness it waited for a click with nothing in the log.
 - `Debug::setupLogging` takes the configured user data folder too, and hands the catcher its `crashes/` there, one
   argument at each program's call: only the game's reports went where the configuration named.
+- `Debug::getRecastMaxLogLevel` and `OPENMW_RECAST_MAX_LOG_LEVEL` are gone, with the level `runApplication`, the engine
+  and the world handed down: the navigator logs as the rest of the game does, so `OPENMW_DEBUG_LEVEL` shows it.
 - The hang watch's limit is a setting, `crash hang seconds` (`settings-default.cfg`, `Settings::GeneralCategory`,
   `apps/openmw/main.cpp`), for a machine whose loads outlast the default.
 

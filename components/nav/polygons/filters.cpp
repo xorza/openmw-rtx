@@ -1,4 +1,3 @@
-//
 // Copyright (c) 2009-2010 Mikko Mononen memon@inside.org
 //
 // This software is provided 'as-is', without any express or implied
@@ -15,187 +14,121 @@
 //    misrepresented as being the original software.
 // 3. This notice may not be removed or altered from any source distribution.
 //
+// This is an altered version of Recast (github.com/recastnavigation/recastnavigation), and not the original.
 
-#include "Recast.h"
-#include <assert.h>
+#include "filters.hpp"
 
-#include <stdlib.h>
+#include <algorithm>
+#include <cstddef>
+#include <cstdint>
+#include <cstdlib>
 
-namespace
-{
-	const int MAX_HEIGHTFIELD_HEIGHT = 0xffff; // TODO (graham): Move this to a more visible constant and update usages.
+#include "directions.hpp"
+#include "heightfield.hpp"
+
+namespace Nav {
+namespace {
+/// Over a column's last span.
+constexpr std::int32_t sSky = 0xffff;
+
+std::int32_t getLower(const Heightfield& field, const std::uint32_t place) {
+    return place == Heightfield::sNone ? sSky : static_cast<std::int32_t>(field.getSpan(place).mLower);
 }
 
-void rcFilterLowHangingWalkableObstacles(rcContext* context, const int walkableClimb, rcHeightfield& heightfield)
-{
-	assert(context);
+/// Whether the ground from `floor` to `ceiling` in a column stands on the brink of a drop, or on too steep a slope.
+bool isLedge(
+    const Heightfield& field,
+    const std::int32_t column,
+    const std::int32_t row,
+    const std::int32_t floor,
+    const std::int32_t ceiling,
+    const std::int32_t height,
+    const std::int32_t climb
+) {
+    // Of the floors beside it that can be stepped onto.
+    std::int32_t lowest = floor;
+    std::int32_t highest = floor;
+    for (std::size_t direction = 0; direction < sDirections; ++direction) {
+        const std::int32_t besideColumn = column + sAcross[direction];
+        const std::int32_t besideRow = row + sDown[direction];
+        if (besideColumn < 0 || besideRow < 0 || besideColumn >= field.getShape().mAcross
+            || besideRow >= field.getShape().mRows) {
+            return true;
+        }
+        std::uint32_t place = field.getFirst(field.getColumn(besideColumn, besideRow));
+        // Room to fall past the lowest of the column.
+        if (std::min(ceiling, getLower(field, place)) - floor > height) {
+            return true;
+        }
+        while (place != Heightfield::sNone) {
+            const Heightfield::Span& beside = field.getSpan(place);
+            const auto besideFloor = static_cast<std::int32_t>(beside.mUpper);
+            place = beside.mNext;
+            if (std::min(ceiling, getLower(field, place)) - std::max(floor, besideFloor) <= height) {
+                continue;
+            }
+            const std::int32_t step = besideFloor - floor;
+            if (step < -climb) {
+                return true;
+            }
+            if (step <= climb) {
+                lowest = std::min(lowest, besideFloor);
+                highest = std::max(highest, besideFloor);
+            }
+        }
+    }
+    return highest - lowest > climb;
+}
+} // namespace
 
-	rcScopedTimer timer(context, RC_TIMER_FILTER_LOW_OBSTACLES);
-
-	const int xSize = heightfield.width;
-	const int zSize = heightfield.height;
-
-	for (int z = 0; z < zSize; ++z)
-	{
-		for (int x = 0; x < xSize; ++x)
-		{
-			rcSpan* previousSpan = NULL;
-			bool previousWasWalkable = false;
-			unsigned char previousAreaID = RC_NULL_AREA;
-
-			// For each span in the column...
-			for (rcSpan* span = heightfield.spans[x + z * xSize]; span != NULL; previousSpan = span, span = span->next)
-			{
-				const bool walkable = span->area != RC_NULL_AREA;
-
-				// If current span is not walkable, but there is walkable span just below it and the height difference
-				// is small enough for the agent to walk over, mark the current span as walkable too.
-				if (!walkable && previousWasWalkable && (int)span->smax - (int)previousSpan->smax <= walkableClimb)
-				{
-					span->area = previousAreaID;
-				}
-
-				// Copy the original walkable value regardless of whether we changed it.
-				// This prevents multiple consecutive non-walkable spans from being erroneously marked as walkable.
-				previousWasWalkable = walkable;
-				previousAreaID = span->area;
-			}
-		}
-	}
+void filterLowObstacles(Heightfield& field, const std::int32_t climb) {
+    for (std::size_t column = 0; column < field.getColumnCount(); ++column) {
+        // As it was before this filter, so that one low obstacle does not carry the next.
+        bool belowIsWalked = false;
+        std::uint8_t belowArea = 0;
+        std::int32_t belowFloor = 0;
+        for (std::uint32_t place = field.getFirst(column); place != Heightfield::sNone;
+            place = field.getSpan(place).mNext) {
+            const Heightfield::Span& span = field.getSpan(place);
+            const bool isWalked = span.mArea != 0;
+            const auto floor = static_cast<std::int32_t>(span.mUpper);
+            if (!isWalked && belowIsWalked && floor - belowFloor <= climb) {
+                field.setArea(place, belowArea);
+            }
+            belowIsWalked = isWalked;
+            belowArea = static_cast<std::uint8_t>(span.mArea);
+            belowFloor = floor;
+        }
+    }
 }
 
-void rcFilterLedgeSpans(rcContext* context, const int walkableHeight, const int walkableClimb, rcHeightfield& heightfield)
-{
-	assert(context);
-
-	rcScopedTimer timer(context, RC_TIMER_FILTER_BORDER);
-
-	const int xSize = heightfield.width;
-	const int zSize = heightfield.height;
-
-	// Mark spans that are adjacent to a ledge as unwalkable..
-	for (int z = 0; z < zSize; ++z)
-	{
-		for (int x = 0; x < xSize; ++x)
-		{
-			for (rcSpan* span = heightfield.spans[x + z * xSize]; span; span = span->next)
-			{
-				// Skip non-walkable spans.
-				if (span->area == RC_NULL_AREA)
-				{
-					continue;
-				}
-
-				const int floor = (int)(span->smax);
-				const int ceiling = span->next ? (int)(span->next->smin) : MAX_HEIGHTFIELD_HEIGHT;
-
-				// The difference between this walkable area and the lowest neighbor walkable area.
-				// This is the difference between the current span and all neighbor spans that have
-				// enough space for an agent to move between, but not accounting at all for surface slope.
-				int lowestNeighborFloorDifference = MAX_HEIGHTFIELD_HEIGHT;
-
-				// Min and max height of accessible neighbours.
-				int lowestTraversableNeighborFloor = span->smax;
-				int highestTraversableNeighborFloor = span->smax;
-
-				for (int direction = 0; direction < 4; ++direction)
-				{
-					const int neighborX = x + rcGetDirOffsetX(direction);
-					const int neighborZ = z + rcGetDirOffsetY(direction);
-
-					// Skip neighbours which are out of bounds.
-					if (neighborX < 0 || neighborZ < 0 || neighborX >= xSize || neighborZ >= zSize)
-					{
-						lowestNeighborFloorDifference = -walkableClimb - 1;
-						break;
-					}
-
-					const rcSpan* neighborSpan = heightfield.spans[neighborX + neighborZ * xSize];
-
-					// The most we can step down to the neighbor is the walkableClimb distance.
-					// Start with the area under the neighbor span
-					int neighborCeiling = neighborSpan ? (int)neighborSpan->smin : MAX_HEIGHTFIELD_HEIGHT;
-
-					// Skip neighbour if the gap between the spans is too small.
-					if (rcMin(ceiling, neighborCeiling) - floor > walkableHeight)
-					{
-						lowestNeighborFloorDifference = (-walkableClimb - 1);
-						break;
-					}
-
-					// For each span in the neighboring column...
-					for (; neighborSpan != NULL; neighborSpan = neighborSpan->next)
-					{
-						const int neighborFloor = (int)neighborSpan->smax;
-						neighborCeiling = neighborSpan->next ? (int)neighborSpan->next->smin : MAX_HEIGHTFIELD_HEIGHT;
-
-						// Only consider neighboring areas that have enough overlap to be potentially traversable.
-						if (rcMin(ceiling, neighborCeiling) - rcMax(floor, neighborFloor) <= walkableHeight)
-						{
-							// No space to traverse between them.
-							continue;
-						}
-
-						const int neighborFloorDifference = neighborFloor - floor;
-						lowestNeighborFloorDifference = rcMin(lowestNeighborFloorDifference, neighborFloorDifference);
-
-						// Find min/max accessible neighbor height.
-						// Only consider neighbors that are at most walkableClimb away.
-						if (rcAbs(neighborFloorDifference) <= walkableClimb)
-						{
-							// There is space to move to the neighbor cell and the slope isn't too much.
-							lowestTraversableNeighborFloor = rcMin(lowestTraversableNeighborFloor, neighborFloor);
-							highestTraversableNeighborFloor = rcMax(highestTraversableNeighborFloor, neighborFloor);
-						}
-						else if (neighborFloorDifference < -walkableClimb)
-						{
-							// We already know this will be considered a ledge span so we can early-out
-							break;
-						}
-					}
-				}
-
-				// The current span is close to a ledge if the magnitude of the drop to any neighbour span is greater than the walkableClimb distance.
-				// That is, there is a gap that is large enough to let an agent move between them, but the drop (surface slope) is too large to allow it.
-				// (If this is the case, then biggestNeighborStepDown will be negative, so compare against the negative walkableClimb as a means of checking
-				// the magnitude of the delta)
-				if (lowestNeighborFloorDifference < -walkableClimb)
-				{
-					span->area = RC_NULL_AREA;
-				}
-				// If the difference between all neighbor floors is too large, this is a steep slope, so mark the span as an unwalkable ledge.
-				else if (highestTraversableNeighborFloor - lowestTraversableNeighborFloor > walkableClimb)
-				{
-					span->area = RC_NULL_AREA;
-				}
-			}
-		}
-	}
+void filterLedges(Heightfield& field, const std::int32_t height, const std::int32_t climb) {
+    const FieldShape& shape = field.getShape();
+    for (std::int32_t row = 0; row < shape.mRows; ++row) {
+        for (std::int32_t column = 0; column < shape.mAcross; ++column) {
+            std::uint32_t place = field.getFirst(field.getColumn(column, row));
+            while (place != Heightfield::sNone) {
+                const Heightfield::Span span = field.getSpan(place);
+                const auto floor = static_cast<std::int32_t>(span.mUpper);
+                if (span.mArea != 0 && isLedge(field, column, row, floor, getLower(field, span.mNext), height, climb)) {
+                    field.setArea(place, 0);
+                }
+                place = span.mNext;
+            }
+        }
+    }
 }
 
-void rcFilterWalkableLowHeightSpans(rcContext* context, const int walkableHeight, rcHeightfield& heightfield)
-{
-	assert(context);
-	rcScopedTimer timer(context, RC_TIMER_FILTER_WALKABLE);
-
-	const int xSize = heightfield.width;
-	const int zSize = heightfield.height;
-
-	// Remove walkable flag from spans which do not have enough
-	// space above them for the agent to stand there.
-	for (int z = 0; z < zSize; ++z)
-	{
-		for (int x = 0; x < xSize; ++x)
-		{
-			for (rcSpan* span = heightfield.spans[x + z*xSize]; span; span = span->next)
-			{
-				const int floor = (int)(span->smax);
-				const int ceiling = span->next ? (int)(span->next->smin) : MAX_HEIGHTFIELD_HEIGHT;
-				if (ceiling - floor < walkableHeight)
-				{
-					span->area = RC_NULL_AREA;
-				}
-			}
-		}
-	}
+void filterLowCeilings(Heightfield& field, const std::int32_t height) {
+    for (std::size_t column = 0; column < field.getColumnCount(); ++column) {
+        std::uint32_t place = field.getFirst(column);
+        while (place != Heightfield::sNone) {
+            const Heightfield::Span& span = field.getSpan(place);
+            if (getLower(field, span.mNext) - static_cast<std::int32_t>(span.mUpper) < height) {
+                field.setArea(place, 0);
+            }
+            place = span.mNext;
+        }
+    }
 }
+} // namespace Nav

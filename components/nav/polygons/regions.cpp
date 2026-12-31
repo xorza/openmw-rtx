@@ -1,4 +1,3 @@
-//
 // Copyright (c) 2009-2010 Mikko Mononen memon@inside.org
 //
 // This software is provided 'as-is', without any express or implied
@@ -15,1112 +14,586 @@
 //    misrepresented as being the original software.
 // 3. This notice may not be removed or altered from any source distribution.
 //
+// This is an altered version of Recast (github.com/recastnavigation/recastnavigation), and not the original.
 
-#include <float.h>
-#include <math.h>
-#include <string.h>
-#include <stdlib.h>
-#include <stdio.h>
-#include "Recast.h"
-#include "RecastAlloc.h"
-#include <assert.h>
+#include "regions.hpp"
 
-namespace
-{
-struct LevelStackEntry
-{
-	explicit LevelStackEntry(int index_) : index(index_) {}
-	int index;
-};
-}  // namespace
+#include <algorithm>
+#include <array>
+#include <cstddef>
+#include <cstdint>
+#include <limits>
+#include <utility>
+#include <vector>
 
-static void updateDistanceField(
-	unsigned short* distanceField, const int spanIndex, const int neighborSpanIndex, const int distance)
-{
-	if (neighborSpanIndex >= 0 && (int)distanceField[neighborSpanIndex] + distance < distanceField[spanIndex])
-	{
-		distanceField[spanIndex] = (unsigned short)(distanceField[neighborSpanIndex] + distance);
-	}
+#include <components/debug/debuglog.hpp>
+
+#include "directions.hpp"
+#include "openfield.hpp"
+
+namespace Nav {
+namespace {
+constexpr std::uint32_t sNone = OpenField::sNone;
+
+/// How many levels are sorted into stacks at once.
+constexpr std::size_t sStacks = 8;
+
+/// How many places a region grows over at each level before new ones begin.
+constexpr std::int32_t sGrowthMost = 8;
+
+/// The most steps along a region's edge. Two floors may each be stepped to from another one, so a walk need not come
+/// back to where it began.
+constexpr std::int32_t sStepsMost = 40000;
+
+bool isBorder(const std::uint16_t region) {
+    return (region & OpenField::sBorderRegion) != 0;
 }
 
-static void calculateDistanceField(rcCompactHeightfield& chf, unsigned short* src, unsigned short& maxDist)
-{
-	// Init distance and points.
-	for (int i = 0; i < chf.spanCount; ++i)
-		src[i] = 0xffff;
-	
-	// Mark boundary cells.
-	for (int i = 0; i < chf.spanCount; ++i)
-	{
-		const unsigned char area = chf.areas[i];
-		int nc = 0;
-		for (int dir = 0; dir < 4; ++dir)
-		{
-			const int ai = chf.neighbors[i * 4 + dir];
-			if (ai >= 0 && area == chf.areas[ai])
-			{
-				++nc;
-			}
-		}
-		if (nc != 4)
-			src[i] = 0;
-	}
+/// How far each place lies from an edge of its area, evened out over those around it.
+std::vector<std::uint16_t> measureDistances(const OpenField& field, std::uint16_t& most) {
+    std::vector<std::uint16_t> sharp(field.getCount(), std::numeric_limits<std::uint16_t>::max());
+    for (std::size_t place = 0; place < sharp.size(); ++place) {
+        for (const std::uint32_t beside : field.mNeighbours[place]) {
+            if (beside == sNone || field.mAreas[beside] != field.mAreas[place]) {
+                sharp[place] = 0;
+                break;
+            }
+        }
+    }
+    spreadDistances(field, sharp);
+    most = sharp.empty() ? std::uint16_t{ 0 } : *std::ranges::max_element(sharp);
 
-	// Pass 1
-	for (int i = 0; i < chf.spanCount; ++i)
-	{
-		const int west = chf.neighbors[i * 4];
-		updateDistanceField(src, i, west, 2);
-		if (west >= 0)
-			updateDistanceField(src, i, chf.neighbors[west * 4 + 3], 3);
-		const int north = chf.neighbors[i * 4 + 3];
-		updateDistanceField(src, i, north, 2);
-		if (north >= 0)
-			updateDistanceField(src, i, chf.neighbors[north * 4 + 2], 3);
-	}
-	
-	// Pass 2
-	for (int i = chf.spanCount - 1; i >= 0; --i)
-	{
-		const int east = chf.neighbors[i * 4 + 2];
-		updateDistanceField(src, i, east, 2);
-		if (east >= 0)
-			updateDistanceField(src, i, chf.neighbors[east * 4 + 1], 3);
-		const int south = chf.neighbors[i * 4 + 1];
-		updateDistanceField(src, i, south, 2);
-		if (south >= 0)
-			updateDistanceField(src, i, chf.neighbors[south * 4], 3);
-	}
-	
-	maxDist = 0;
-	for (int i = 0; i < chf.spanCount; ++i)
-		maxDist = rcMax(src[i], maxDist);
-	
+    std::vector<std::uint16_t> even(sharp.size());
+    for (std::size_t place = 0; place < sharp.size(); ++place) {
+        const std::int32_t own = sharp[place];
+        if (own <= 2) {
+            even[place] = sharp[place];
+            continue;
+        }
+        std::int32_t sum = own;
+        for (std::size_t direction = 0; direction < sDirections; ++direction) {
+            const std::uint32_t beside = field.mNeighbours[place][direction];
+            if (beside == sNone) {
+                sum += 2 * own;
+                continue;
+            }
+            const std::uint32_t corner = field.mNeighbours[beside][turn(direction, 1)];
+            sum += sharp[beside] + (corner == sNone ? own : sharp[corner]);
+        }
+        even[place] = static_cast<std::uint16_t>((sum + 5) / 9);
+    }
+    return even;
 }
 
-static unsigned short* boxBlur(rcCompactHeightfield& chf, int thr,
-								   unsigned short* src, unsigned short* dst)
-{
-	thr *= 2;
-	
-	for (int i = 0; i < chf.spanCount; ++i)
-	{
-		const unsigned short cd = src[i];
-		if (cd <= thr)
-		{
-			dst[i] = cd;
-			continue;
-		}
+/// The regions as they grow, from the places furthest from an edge down.
+class Watershed {
+public:
+    Watershed(const OpenField& field, std::vector<std::uint16_t> distances)
+        : mField(field)
+        , mDistances(std::move(distances))
+        , mRegions(field.getCount())
+        , mReached(field.getCount()) {}
 
-		int d = (int)cd;
-		for (int dir = 0; dir < 4; ++dir)
-		{
-			const int ai = chf.neighbors[i * 4 + dir];
-			if (ai >= 0)
-			{
-				d += (int)src[ai];
-				const int dir2 = (dir+1) & 0x3;
-				const int ai2 = chf.neighbors[ai * 4 + dir2];
-				if (ai2 >= 0)
-				{
-					d += (int)src[ai2];
-				}
-				else
-				{
-					d += cd;
-				}
-			}
-			else
-			{
-				d += cd*2;
-			}
-		}
-		dst[i] = (unsigned short)((d+5)/9);
-	}
-	return dst;
-}
+    std::vector<std::uint16_t>& getRegions() { return mRegions; }
 
-static bool floodRegion(int i,
-						unsigned short level, unsigned short r,
-						rcCompactHeightfield& chf,
-						unsigned short* srcReg, unsigned short* srcDist,
-						rcTempVector<LevelStackEntry>& stack)
-{
-	const unsigned char area = chf.areas[i];
-	
-	// Flood fill mark region.
-	stack.clear();
-	stack.push_back(LevelStackEntry(i));
-	srcReg[i] = r;
-	srcDist[i] = 0;
-	
-	unsigned short lev = level >= 2 ? level-2 : 0;
-	int count = 0;
-	
-	while (stack.size() > 0)
-	{
-		const int ci = stack.back().index;
-		stack.pop_back();
-		
-		// Check if any of the neighbours already have a valid region set.
-		unsigned short ar = 0;
-		for (int dir = 0; dir < 4; ++dir)
-		{
-			// 8 connected
-			const int ai = chf.neighbors[ci * 4 + dir];
-			if (ai >= 0)
-			{
-				if (chf.areas[ai] != area)
-					continue;
-				unsigned short nr = srcReg[ai];
-				if (nr & RC_BORDER_REG) // Do not take borders into account.
-					continue;
-				if (nr != 0 && nr != r)
-				{
-					ar = nr;
-					break;
-				}
-				
-				const int dir2 = (dir+1) & 0x3;
-				const int ai2 = chf.neighbors[ai * 4 + dir2];
-				if (ai2 >= 0)
-				{
-					if (chf.areas[ai2] != area)
-						continue;
-					unsigned short nr2 = srcReg[ai2];
-					if (nr2 != 0 && nr2 != r)
-					{
-						ar = nr2;
-						break;
-					}
-				}				
-			}
-		}
-		if (ar != 0)
-		{
-			srcReg[ci] = 0;
-			continue;
-		}
-		
-		count++;
-		
-		// Expand neighbours.
-		for (int dir = 0; dir < 4; ++dir)
-		{
-			const int ai = chf.neighbors[ci * 4 + dir];
-			if (ai >= 0)
-			{
-				if (chf.areas[ai] != area)
-					continue;
-				if (chf.dist[ai] >= lev && srcReg[ai] == 0)
-				{
-					srcReg[ai] = r;
-					srcDist[ai] = 0;
-					stack.push_back(LevelStackEntry(ai));
-				}
-			}
-		}
-	}
-	
-	return count > 0;
-}
+    /// Gives the ground of columns `[firstColumn, lastColumn)` and rows `[firstRow, lastRow)` to a region of the
+    /// border.
+    void paintBorder(
+        std::int32_t firstColumn,
+        std::int32_t lastColumn,
+        std::int32_t firstRow,
+        std::int32_t lastRow,
+        std::uint16_t region
+    );
 
-// Struct to keep track of entries in the region table that have been changed.
-struct DirtyEntry
-{
-	DirtyEntry(int index_, unsigned short region_, unsigned short distance2_)
-		: index(index_), region(region_), distance2(distance2_) {}
-	int index;
-	unsigned short region;
-	unsigned short distance2;
-};
-static void expandRegions(int maxIter, unsigned short level,
-					      rcCompactHeightfield& chf,
-					      unsigned short* srcReg, unsigned short* srcDist,
-					      rcTempVector<LevelStackEntry>& stack,
-					      bool fillStack)
-{
-	if (fillStack)
-	{
-		// Find cells revealed by the raised level.
-		stack.clear();
-		for (int i = 0; i < chf.spanCount; ++i)
-		{
-			if (chf.dist[i] >= level && srcReg[i] == 0 && chf.areas[i] != RC_NULL_AREA)
-			{
-				stack.push_back(LevelStackEntry(i));
-			}
-		}
-	}
-	else // use cells in the input stack
-	{
-		// mark all cells which already have a region
-		for (int j=0; j<stack.size(); j++)
-		{
-			int i = stack[j].index;
-			if (srcReg[i] != 0)
-				stack[j].index = -1;
-		}
-	}
+    /// Sorts `ground` into `stacks`, the first for `level` and each next for one two lower. What lies lower yet is left
+    /// out, and what a region has by now leaves `ground` as well.
+    void sortByLevel(
+        std::uint16_t level,
+        std::vector<std::uint32_t>& ground,
+        std::array<std::vector<std::uint32_t>, sStacks>& stacks
+    ) const;
 
-	rcTempVector<DirtyEntry> dirtyEntries;
-	int iter = 0;
-	while (stack.size() > 0)
-	{
-		int failed = 0;
-		dirtyEntries.clear();
-		
-		for (int j = 0; j < stack.size(); j++)
-		{
-			int i = stack[j].index;
-			if (i < 0)
-			{
-				failed++;
-				continue;
-			}
-			
-			unsigned short r = srcReg[i];
-			unsigned short d2 = 0xffff;
-			const unsigned char area = chf.areas[i];
-			for (int dir = 0; dir < 4; ++dir)
-			{
-				const int ai = chf.neighbors[i * 4 + dir];
-				if (ai < 0) continue;
-				if (chf.areas[ai] != area) continue;
-				if (srcReg[ai] > 0 && (srcReg[ai] & RC_BORDER_REG) == 0)
-				{
-					if ((int)srcDist[ai]+2 < (int)d2)
-					{
-						r = srcReg[ai];
-						d2 = srcDist[ai]+2;
-					}
-				}
-			}
-			if (r)
-			{
-				stack[j].index = -1; // mark as used
-				dirtyEntries.push_back(DirtyEntry(i, r, d2));
-			}
-			else
-			{
-				failed++;
-			}
-		}
-		
-		// Copy entries that differ between src and dst to keep them in sync.
-		for (int i = 0; i < dirtyEntries.size(); i++) {
-			int idx = dirtyEntries[i].index;
-			srcReg[idx] = dirtyEntries[i].region;
-			srcDist[idx] = dirtyEntries[i].distance2;
-		}
-		
-		if (failed == stack.size())
-			break;
-		
-		if (level > 0)
-		{
-			++iter;
-			if (iter >= maxIter)
-				break;
-		}
-	}
-}
+    /// Grows the regions over the places of `stack`, those they took becoming `sNone`. Without end at a level of
+    /// nought.
+    void grow(std::uint16_t level, std::vector<std::uint32_t>& stack);
 
-static void sortCellsByLevel(unsigned short startLevel,
-								  rcCompactHeightfield& chf,
-								  const unsigned short* srcReg,
-								  const rcTempVector<int>& walkableSpans,
-								  unsigned int nbStacks, rcTempVector<LevelStackEntry>* stacks,
-								  unsigned short loglevelsPerStack) // the levels per stack (2 in our case) as a bit shift
-{
-	startLevel = startLevel >> loglevelsPerStack;
+    /// Begins `region` at `place`, over what of its area lies no lower than `level`. False where another region is
+    /// right beside all of it.
+    bool flood(std::size_t place, std::uint16_t level, std::uint16_t region);
 
-	for (unsigned int j=0; j<nbStacks; ++j)
-		stacks[j].clear();
+private:
+    struct Taken {
+        std::uint32_t mPlace;
+        std::uint16_t mRegion;
+        std::uint16_t mReached;
+    };
 
-	// put all cells in the level range into the appropriate stacks
-	for (int j = 0; j < walkableSpans.size(); ++j)
-	{
-		const int i = walkableSpans[j];
-		if (srcReg[i] != 0)
-			continue;
+    const OpenField& mField;
+    std::vector<std::uint16_t> mDistances;
+    std::vector<std::uint16_t> mRegions;
 
-		int level = chf.dist[i] >> loglevelsPerStack;
-		int sId = startLevel - level;
-		if (sId >= (int)nbStacks)
-			continue;
-		if (sId < 0)
-			sId = 0;
+    /// How far each place lies from where its region began.
+    std::vector<std::uint16_t> mReached;
+    std::vector<std::uint32_t> mStack;
+    std::vector<Taken> mTaken;
 
-		stacks[sId].push_back(LevelStackEntry(i));
-	}
-}
-
-static void appendStacks(const rcTempVector<LevelStackEntry>& srcStack,
-						 rcTempVector<LevelStackEntry>& dstStack,
-						 const unsigned short* srcReg)
-{
-	for (int j=0; j<srcStack.size(); j++)
-	{
-		int i = srcStack[j].index;
-		if ((i < 0) || (srcReg[i] != 0))
-			continue;
-		dstStack.push_back(srcStack[j]);
-	}
-}
-
-struct rcRegion
-{
-	inline rcRegion(unsigned short i) :
-		spanCount(0),
-		id(i),
-		areaType(0),
-		remap(false),
-		visited(false),
-		overlap(false),
-		connectsToBorder(false),
-		ymin(0xffff),
-		ymax(0)
-	{}
-	
-	int spanCount;					// Number of spans belonging to this region
-	unsigned short id;				// ID of the region
-	unsigned char areaType;			// Are type.
-	bool remap;
-	bool visited;
-	bool overlap;
-	bool connectsToBorder;
-	unsigned short ymin, ymax;
-	rcTempVector<int> connections;
-	rcTempVector<int> floors;
+    /// Whether a region other than `region` has ground of `area` beside `place`, at a side or at a corner.
+    bool isBesideAnother(std::size_t place, std::uint16_t region) const;
 };
 
-static void removeAdjacentNeighbours(rcRegion& reg)
-{
-	// Remove adjacent duplicates.
-	for (int i = 0; i < reg.connections.size() && reg.connections.size() > 1; )
-	{
-		int ni = (i+1) % reg.connections.size();
-		if (reg.connections[i] == reg.connections[ni])
-		{
-			// Remove duplicate
-			for (int j = i; j < reg.connections.size()-1; ++j)
-				reg.connections[j] = reg.connections[j+1];
-			reg.connections.pop_back();
-		}
-		else
-			++i;
-	}
+void Watershed::paintBorder(
+    const std::int32_t firstColumn,
+    const std::int32_t lastColumn,
+    const std::int32_t firstRow,
+    const std::int32_t lastRow,
+    const std::uint16_t region
+) {
+    for (std::int32_t row = firstRow; row < lastRow; ++row) {
+        for (std::int32_t column = firstColumn; column < lastColumn; ++column) {
+            const std::size_t at = mField.getColumn(column, row);
+            for (std::uint32_t place = mField.mColumns[at]; place < mField.mColumns[at + 1]; ++place) {
+                if (mField.mAreas[place] != 0) {
+                    mRegions[place] = static_cast<std::uint16_t>(region | OpenField::sBorderRegion);
+                }
+            }
+        }
+    }
 }
 
-static void replaceNeighbour(rcRegion& reg, unsigned short oldId, unsigned short newId)
-{
-	bool neiChanged = false;
-	for (int i = 0; i < reg.connections.size(); ++i)
-	{
-		if (reg.connections[i] == oldId)
-		{
-			reg.connections[i] = newId;
-			neiChanged = true;
-		}
-	}
-	for (int i = 0; i < reg.floors.size(); ++i)
-	{
-		if (reg.floors[i] == oldId)
-			reg.floors[i] = newId;
-	}
-	if (neiChanged)
-		removeAdjacentNeighbours(reg);
+void Watershed::sortByLevel(
+    const std::uint16_t level,
+    std::vector<std::uint32_t>& ground,
+    std::array<std::vector<std::uint32_t>, sStacks>& stacks
+) const {
+    for (std::vector<std::uint32_t>& stack : stacks) {
+        stack.clear();
+    }
+    std::erase_if(ground, [&](const std::uint32_t place) { return mRegions[place] != 0; });
+    const std::int32_t first = level / 2;
+    for (const std::uint32_t place : ground) {
+        const std::int32_t below = first - mDistances[place] / 2;
+        if (std::cmp_less(below, sStacks)) {
+            stacks[static_cast<std::size_t>(std::max(below, 0))].push_back(place);
+        }
+    }
 }
 
-static bool canMergeWithRegion(const rcRegion& rega, const rcRegion& regb)
-{
-	if (rega.areaType != regb.areaType)
-		return false;
-	int n = 0;
-	for (int i = 0; i < rega.connections.size(); ++i)
-	{
-		if (rega.connections[i] == regb.id)
-			n++;
-	}
-	if (n > 1)
-		return false;
-	for (int i = 0; i < rega.floors.size(); ++i)
-	{
-		if (rega.floors[i] == regb.id)
-			return false;
-	}
-	return true;
+void Watershed::grow(const std::uint16_t level, std::vector<std::uint32_t>& stack) {
+    for (std::int32_t growth = 0; level == 0 || growth < sGrowthMost; ++growth) {
+        mTaken.clear();
+        for (std::uint32_t& place : stack) {
+            if (place == sNone) {
+                continue;
+            }
+            std::uint16_t region = 0;
+            std::int32_t reached = std::numeric_limits<std::uint16_t>::max();
+            for (const std::uint32_t beside : mField.mNeighbours[place]) {
+                if (beside == sNone || mField.mAreas[beside] != mField.mAreas[place] || mRegions[beside] == 0
+                    || isBorder(mRegions[beside])) {
+                    continue;
+                }
+                if (mReached[beside] + 2 < reached) {
+                    region = mRegions[beside];
+                    reached = mReached[beside] + 2;
+                }
+            }
+            if (region != 0) {
+                mTaken.push_back(
+                    { .mPlace = place, .mRegion = region, .mReached = static_cast<std::uint16_t>(reached) }
+                );
+                place = sNone;
+            }
+        }
+        if (mTaken.empty()) {
+            return;
+        }
+        // Only now, so that a round's order does not matter.
+        for (const Taken& taken : mTaken) {
+            mRegions[taken.mPlace] = taken.mRegion;
+            mReached[taken.mPlace] = taken.mReached;
+        }
+    }
 }
 
-static void addUniqueFloorRegion(rcRegion& reg, int n)
-{
-	for (int i = 0; i < reg.floors.size(); ++i)
-		if (reg.floors[i] == n)
-			return;
-	reg.floors.push_back(n);
+bool Watershed::isBesideAnother(const std::size_t place, const std::uint16_t region) const {
+    const std::uint8_t area = mField.mAreas[place];
+    for (std::size_t direction = 0; direction < sDirections; ++direction) {
+        const std::uint32_t beside = mField.mNeighbours[place][direction];
+        if (beside == sNone || mField.mAreas[beside] != area || isBorder(mRegions[beside])) {
+            continue;
+        }
+        if (mRegions[beside] != 0 && mRegions[beside] != region) {
+            return true;
+        }
+        const std::uint32_t corner = mField.mNeighbours[beside][turn(direction, 1)];
+        if (corner != sNone && mField.mAreas[corner] == area && mRegions[corner] != 0 && mRegions[corner] != region) {
+            return true;
+        }
+    }
+    return false;
 }
 
-static bool mergeRegions(rcRegion& rega, rcRegion& regb)
-{
-	unsigned short aid = rega.id;
-	unsigned short bid = regb.id;
-	
-	// Duplicate current neighbourhood.
-	rcTempVector<int> acon;
-	acon.resize(rega.connections.size());
-	for (int i = 0; i < rega.connections.size(); ++i)
-		acon[i] = rega.connections[i];
-	rcTempVector<int>& bcon = regb.connections;
-	
-	// Find insertion point on A.
-	int insa = -1;
-	for (int i = 0; i < acon.size(); ++i)
-	{
-		if (acon[i] == bid)
-		{
-			insa = i;
-			break;
-		}
-	}
-	if (insa == -1)
-		return false;
-	
-	// Find insertion point on B.
-	int insb = -1;
-	for (int i = 0; i < bcon.size(); ++i)
-	{
-		if (bcon[i] == aid)
-		{
-			insb = i;
-			break;
-		}
-	}
-	if (insb == -1)
-		return false;
-	
-	// Merge neighbours.
-	rega.connections.clear();
-	for (int i = 0, ni = static_cast<int>(acon.size()); i < ni-1; ++i)
-	{
-		rega.connections.push_back(acon[(insa+1+i) % ni]);
-	}
-		
-	for (int i = 0, ni = static_cast<int>(bcon.size()); i < ni-1; ++i)
-	{
-		rega.connections.push_back(bcon[(insb+1+i) % ni]);
-	}
-	
-	removeAdjacentNeighbours(rega);
-	
-	for (int j = 0; j < regb.floors.size(); ++j)
-		addUniqueFloorRegion(rega, regb.floors[j]);
-	rega.spanCount += regb.spanCount;
-	regb.spanCount = 0;
-	regb.connections.resize(0);
-
-	return true;
+bool Watershed::flood(const std::size_t place, const std::uint16_t level, const std::uint16_t region) {
+    const std::uint8_t area = mField.mAreas[place];
+    const std::int32_t lowest = std::max(level - 2, 0);
+    mStack.clear();
+    mStack.push_back(static_cast<std::uint32_t>(place));
+    mRegions[place] = region;
+    mReached[place] = 0;
+    bool began = false;
+    while (!mStack.empty()) {
+        const std::uint32_t at = mStack.back();
+        mStack.pop_back();
+        if (isBesideAnother(at, region)) {
+            mRegions[at] = 0;
+            continue;
+        }
+        began = true;
+        for (const std::uint32_t beside : mField.mNeighbours[at]) {
+            if (beside != sNone && mField.mAreas[beside] == area && std::cmp_greater_equal(mDistances[beside], lowest)
+                && mRegions[beside] == 0) {
+                mRegions[beside] = region;
+                mReached[beside] = 0;
+                mStack.push_back(beside);
+            }
+        }
+    }
+    return began;
 }
 
-static bool isRegionConnectedToBorder(const rcRegion& reg)
-{
-	// Region is connected to border if
-	// one of the neighbours is null id.
-	for (int i = 0; i < reg.connections.size(); ++i)
-	{
-		if (reg.connections[i] == 0)
-			return true;
-	}
-	return false;
+struct Region {
+    /// The region it is part of, itself as long as it was not joined, or nought once it is dropped.
+    std::uint16_t mId = 0;
+    std::uint8_t mArea = 0;
+
+    /// How much ground is its own.
+    std::int32_t mSize = 0;
+
+    /// Whether some of it lies over another part of itself.
+    bool mOverlaps = false;
+    bool mVisited = false;
+
+    /// The regions around its edge in order, nought where it ends.
+    std::vector<std::uint16_t> mBeside;
+
+    /// The regions with ground over or under its own.
+    std::vector<std::uint16_t> mFloors;
+};
+
+/// Leaves of each run of equal neighbours one, the last and the first being neighbours too.
+void removeRuns(std::vector<std::uint16_t>& around) {
+    for (std::size_t i = 0; i < around.size() && around.size() > 1;) {
+        if (around[i] == around[(i + 1) % around.size()]) {
+            around.erase(around.begin() + static_cast<std::ptrdiff_t>(i));
+        } else {
+            ++i;
+        }
+    }
 }
 
-static bool isSolidEdge(rcCompactHeightfield& chf, const unsigned short* srcReg,
-						int x, int y, int i, int dir)
-{
-	const rcCompactSpan& s = chf.spans[i];
-	unsigned short r = 0;
-	if (rcGetCon(s, dir) != RC_NOT_CONNECTED)
-	{
-		const int ax = x + rcGetDirOffsetX(dir);
-		const int ay = y + rcGetDirOffsetY(dir);
-		const int ai = (int)chf.cells[ax+ay*chf.width].index + rcGetCon(s, dir);
-		r = srcReg[ai];
-	}
-	if (r == srcReg[i])
-		return false;
-	return true;
+bool holds(const std::vector<std::uint16_t>& regions, const std::uint16_t region) {
+    return std::ranges::find(regions, region) != regions.end();
 }
 
-static void walkContour(int x, int y, int i, int dir,
-						rcCompactHeightfield& chf,
-						const unsigned short* srcReg,
-						rcTempVector<int>& cont)
-{
-	int startDir = dir;
-	int starti = i;
-
-	const rcCompactSpan& ss = chf.spans[i];
-	unsigned short curReg = 0;
-	if (rcGetCon(ss, dir) != RC_NOT_CONNECTED)
-	{
-		const int ax = x + rcGetDirOffsetX(dir);
-		const int ay = y + rcGetDirOffsetY(dir);
-		const int ai = (int)chf.cells[ax+ay*chf.width].index + rcGetCon(ss, dir);
-		curReg = srcReg[ai];
-	}
-	cont.push_back(curReg);
-			
-	int iter = 0;
-	while (++iter < 40000)
-	{
-		const rcCompactSpan& s = chf.spans[i];
-		
-		if (isSolidEdge(chf, srcReg, x, y, i, dir))
-		{
-			// Choose the edge corner
-			unsigned short r = 0;
-			if (rcGetCon(s, dir) != RC_NOT_CONNECTED)
-			{
-				const int ax = x + rcGetDirOffsetX(dir);
-				const int ay = y + rcGetDirOffsetY(dir);
-				const int ai = (int)chf.cells[ax+ay*chf.width].index + rcGetCon(s, dir);
-				r = srcReg[ai];
-			}
-			if (r != curReg)
-			{
-				curReg = r;
-				cont.push_back(curReg);
-			}
-			
-			dir = (dir+1) & 0x3;  // Rotate CW
-		}
-		else
-		{
-			int ni = -1;
-			const int nx = x + rcGetDirOffsetX(dir);
-			const int ny = y + rcGetDirOffsetY(dir);
-			if (rcGetCon(s, dir) != RC_NOT_CONNECTED)
-			{
-				const rcCompactCell& nc = chf.cells[nx+ny*chf.width];
-				ni = (int)nc.index + rcGetCon(s, dir);
-			}
-			if (ni == -1)
-			{
-				// Should not happen.
-				return;
-			}
-			x = nx;
-			y = ny;
-			i = ni;
-			dir = (dir+3) & 0x3;	// Rotate CCW
-		}
-		
-		if (starti == i && startDir == dir)
-		{
-			break;
-		}
-	}
-
-	// Remove adjacent duplicates.
-	if (cont.size() > 1)
-	{
-		for (int j = 0; j < cont.size(); )
-		{
-			int nj = (j+1) % cont.size();
-			if (cont[j] == cont[nj])
-			{
-				for (int k = j; k < cont.size()-1; ++k)
-					cont[k] = cont[k+1];
-				cont.pop_back();
-			}
-			else
-				++j;
-		}
-	}
+void addFloor(Region& region, const std::uint16_t floor) {
+    if (!holds(region.mFloors, floor)) {
+        region.mFloors.push_back(floor);
+    }
 }
 
-static bool mergeAndFilterRegions(rcContext* ctx, int minRegionArea, int mergeRegionSize,
-								  unsigned short& maxRegionId,
-								  rcCompactHeightfield& chf,
-								  unsigned short* srcReg, rcTempVector<int>& overlaps)
-{
-	const int w = chf.width;
-	const int h = chf.height;
-	
-	const int nreg = maxRegionId+1;
-	rcTempVector<rcRegion> regions;
-	if (!regions.reserve(nreg)) {
-		ctx->log(RC_LOG_ERROR, "mergeAndFilterRegions: Out of memory 'regions' (%d).", nreg);
-		return false;
-	}
-
-	// Construct regions
-	for (int i = 0; i < nreg; ++i)
-		regions.push_back(rcRegion((unsigned short) i));
-	
-	// Find edge of a region and find connections around the contour.
-	for (int y = 0; y < h; ++y)
-	{
-		for (int x = 0; x < w; ++x)
-		{
-			const rcCompactCell& c = chf.cells[x+y*w];
-			for (int i = (int)c.index, ni = (int)(c.index+c.count); i < ni; ++i)
-			{
-				unsigned short r = srcReg[i];
-				if (r == 0 || r >= nreg)
-					continue;
-				
-				rcRegion& reg = regions[r];
-				reg.spanCount++;
-				
-				// Update floors.
-				for (int j = (int)c.index; j < ni; ++j)
-				{
-					if (i == j) continue;
-					unsigned short floorId = srcReg[j];
-					if (floorId == 0 || floorId >= nreg)
-						continue;
-					if (floorId == r)
-						reg.overlap = true;
-					addUniqueFloorRegion(reg, floorId);
-				}
-				
-				// Have found contour
-				if (reg.connections.size() > 0)
-					continue;
-				
-				reg.areaType = chf.areas[i];
-				
-				// Check if this cell is next to a border.
-				int ndir = -1;
-				for (int dir = 0; dir < 4; ++dir)
-				{
-					if (isSolidEdge(chf, srcReg, x, y, i, dir))
-					{
-						ndir = dir;
-						break;
-					}
-				}
-				
-				if (ndir != -1)
-				{
-					// The cell is at border.
-					// Walk around the contour to find all the neighbours.
-					walkContour(x, y, i, ndir, chf, srcReg, reg.connections);
-				}
-			}
-		}
-	}
-
-	// Remove too small regions.
-	rcTempVector<int> stack(32);
-	rcTempVector<int> trace(32);
-	for (int i = 0; i < nreg; ++i)
-	{
-		rcRegion& reg = regions[i];
-		if (reg.id == 0 || (reg.id & RC_BORDER_REG))
-			continue;                       
-		if (reg.spanCount == 0)
-			continue;
-		if (reg.visited)
-			continue;
-		
-		// Count the total size of all the connected regions.
-		// Also keep track of the regions connects to a tile border.
-		bool connectsToBorder = false;
-		int spanCount = 0;
-		stack.clear();
-		trace.clear();
-
-		reg.visited = true;
-		stack.push_back(i);
-		
-		while (stack.size())
-		{
-			// Pop
-			int ri = stack.back(); stack.pop_back();
-			
-			rcRegion& creg = regions[ri];
-
-			spanCount += creg.spanCount;
-			trace.push_back(ri);
-
-			for (int j = 0; j < creg.connections.size(); ++j)
-			{
-				if (creg.connections[j] & RC_BORDER_REG)
-				{
-					connectsToBorder = true;
-					continue;
-				}
-				rcRegion& neireg = regions[creg.connections[j]];
-				if (neireg.visited)
-					continue;
-				if (neireg.id == 0 || (neireg.id & RC_BORDER_REG))
-					continue;
-				// Visit
-				stack.push_back(neireg.id);
-				neireg.visited = true;
-			}
-		}
-		
-		// If the accumulated regions size is too small, remove it.
-		// Do not remove areas which connect to tile borders
-		// as their size cannot be estimated correctly and removing them
-		// can potentially remove necessary areas.
-		if (spanCount < minRegionArea && !connectsToBorder)
-		{
-			// Kill all visited regions.
-			for (int j = 0; j < trace.size(); ++j)
-			{
-				regions[trace[j]].spanCount = 0;
-				regions[trace[j]].id = 0;
-			}
-		}
-	}
-	
-	// Merge too small regions to neighbour regions.
-	int mergeCount = 0 ;
-	do
-	{
-		mergeCount = 0;
-		for (int i = 0; i < nreg; ++i)
-		{
-			rcRegion& reg = regions[i];
-			if (reg.id == 0 || (reg.id & RC_BORDER_REG))
-				continue;
-			if (reg.overlap)
-				continue;
-			if (reg.spanCount == 0)
-				continue;
-			
-			// Check to see if the region should be merged.
-			if (reg.spanCount > mergeRegionSize && isRegionConnectedToBorder(reg))
-				continue;
-			
-			// Small region with more than 1 connection.
-			// Or region which is not connected to a border at all.
-			// Find smallest neighbour region that connects to this one.
-			int smallest = 0xfffffff;
-			unsigned short mergeId = reg.id;
-			for (int j = 0; j < reg.connections.size(); ++j)
-			{
-				if (reg.connections[j] & RC_BORDER_REG) continue;
-				rcRegion& mreg = regions[reg.connections[j]];
-				if (mreg.id == 0 || (mreg.id & RC_BORDER_REG) || mreg.overlap) continue;
-				if (mreg.spanCount < smallest &&
-					canMergeWithRegion(reg, mreg) &&
-					canMergeWithRegion(mreg, reg))
-				{
-					smallest = mreg.spanCount;
-					mergeId = mreg.id;
-				}
-			}
-			// Found new id.
-			if (mergeId != reg.id)
-			{
-				unsigned short oldId = reg.id;
-				rcRegion& target = regions[mergeId];
-				
-				// Merge neighbours.
-				if (mergeRegions(target, reg))
-				{
-					// Fixup regions pointing to current region.
-					for (int j = 0; j < nreg; ++j)
-					{
-						if (regions[j].id == 0 || (regions[j].id & RC_BORDER_REG)) continue;
-						// If another region was already merged into current region
-						// change the nid of the previous region too.
-						if (regions[j].id == oldId)
-							regions[j].id = mergeId;
-						// Replace the current region with the new one if the
-						// current regions is neighbour.
-						replaceNeighbour(regions[j], oldId, mergeId);
-					}
-					mergeCount++;
-				}
-			}
-		}
-	}
-	while (mergeCount > 0);
-	
-	// Compress region Ids.
-	for (int i = 0; i < nreg; ++i)
-	{
-		regions[i].remap = false;
-		if (regions[i].id == 0) continue;       // Skip nil regions.
-		if (regions[i].id & RC_BORDER_REG) continue;    // Skip external regions.
-		regions[i].remap = true;
-	}
-	
-	unsigned short regIdGen = 0;
-	for (int i = 0; i < nreg; ++i)
-	{
-		if (!regions[i].remap)
-			continue;
-		unsigned short oldId = regions[i].id;
-		unsigned short newId = ++regIdGen;
-		for (int j = i; j < nreg; ++j)
-		{
-			if (regions[j].id == oldId)
-			{
-				regions[j].id = newId;
-				regions[j].remap = false;
-			}
-		}
-	}
-	maxRegionId = regIdGen;
-	
-	// Remap regions.
-	for (int i = 0; i < chf.spanCount; ++i)
-	{
-		if ((srcReg[i] & RC_BORDER_REG) == 0)
-			srcReg[i] = regions[srcReg[i]].id;
-	}
-
-	// Return regions that we found to be overlapping.
-	for (int i = 0; i < nreg; ++i)
-		if (regions[i].overlap)
-			overlaps.push_back(regions[i].id);
-
-	return true;
+std::uint16_t getBeside(
+    const OpenField& field,
+    const std::vector<std::uint16_t>& regions,
+    const std::size_t place,
+    const std::size_t direction
+) {
+    const std::uint32_t beside = field.mNeighbours[place][direction];
+    return beside == sNone ? std::uint16_t{ 0 } : regions[beside];
 }
 
-/// @par
-/// 
-/// This is usually the second to the last step in creating a fully built
-/// compact heightfield.  This step is required before regions are built
-/// using #rcBuildRegions or #rcBuildRegionsMonotone.
-/// 
-/// After this step, the distance data is available via the rcCompactHeightfield::maxDistance
-/// and rcCompactHeightfield::dist fields.
-///
-/// @see rcCompactHeightfield, rcBuildRegions, rcBuildRegionsMonotone
-bool rcBuildDistanceField(rcContext* ctx, rcCompactHeightfield& chf)
-{
-	assert(ctx);
-	
-	rcScopedTimer timer(ctx, RC_TIMER_BUILD_DISTANCEFIELD);
-	
-	if (chf.dist)
-	{
-		rcFree(chf.dist);
-		chf.dist = 0;
-	}
-	
-	unsigned short* src = (unsigned short*)rcAlloc(sizeof(unsigned short)*chf.spanCount, RC_ALLOC_TEMP);
-	if (!src)
-	{
-		ctx->log(RC_LOG_ERROR, "rcBuildDistanceField: Out of memory 'src' (%d).", chf.spanCount);
-		return false;
-	}
-	unsigned short* dst = (unsigned short*)rcAlloc(sizeof(unsigned short)*chf.spanCount, RC_ALLOC_TEMP);
-	if (!dst)
-	{
-		ctx->log(RC_LOG_ERROR, "rcBuildDistanceField: Out of memory 'dst' (%d).", chf.spanCount);
-		rcFree(src);
-		return false;
-	}
-	
-	unsigned short maxDist = 0;
-
-	{
-		rcScopedTimer timerDist(ctx, RC_TIMER_BUILD_DISTANCEFIELD_DIST);
-
-		calculateDistanceField(chf, src, maxDist);
-		chf.maxDistance = maxDist;
-	}
-
-	{
-		rcScopedTimer timerBlur(ctx, RC_TIMER_BUILD_DISTANCEFIELD_BLUR);
-
-		// Blur
-		if (boxBlur(chf, 1, src, dst) != src)
-			rcSwap(src, dst);
-
-		// Store distance.
-		chf.dist = src;
-	}
-	
-	rcFree(dst);
-	
-	return true;
+/// Walks the edge of the region of `place` from its side `direction`, and gives the regions past it.
+std::vector<std::uint16_t> walkEdge(
+    const OpenField& field,
+    const std::vector<std::uint16_t>& regions,
+    const std::size_t place,
+    const std::size_t direction
+) {
+    std::vector<std::uint16_t> around{ getBeside(field, regions, place, direction) };
+    std::size_t at = place;
+    std::size_t facing = direction;
+    for (std::int32_t step = 1; step < sStepsMost; ++step) {
+        const std::uint16_t beside = getBeside(field, regions, at, facing);
+        if (beside == regions[at]) {
+            at = field.mNeighbours[at][facing];
+            facing = turn(facing, 3);
+        } else {
+            if (beside != around.back()) {
+                around.push_back(beside);
+            }
+            facing = turn(facing, 1);
+        }
+        if (at == place && facing == direction) {
+            break;
+        }
+    }
+    removeRuns(around);
+    return around;
 }
 
-static void paintRectRegion(int minx, int maxx, int miny, int maxy, unsigned short regId,
-							rcCompactHeightfield& chf, unsigned short* srcReg)
-{
-	const int w = chf.width;	
-	for (int y = miny; y < maxy; ++y)
-	{
-		for (int x = minx; x < maxx; ++x)
-		{
-			const rcCompactCell& c = chf.cells[x+y*w];
-			for (int i = (int)c.index, ni = (int)(c.index+c.count); i < ni; ++i)
-			{
-				if (chf.areas[i] != RC_NULL_AREA)
-					srcReg[i] = regId;
-			}
-		}
-	}
+/// What each region is made of and what is around it, by its number.
+std::vector<Region> gatherRegions(
+    const OpenField& field,
+    const std::vector<std::uint16_t>& regions,
+    const std::uint16_t count
+) {
+    std::vector<Region> gathered(count);
+    for (std::uint16_t id = 0; id < count; ++id) {
+        gathered[id].mId = id;
+    }
+    for (std::size_t column = 0; column + 1 < field.mColumns.size(); ++column) {
+        for (std::uint32_t place = field.mColumns[column]; place < field.mColumns[column + 1]; ++place) {
+            const std::uint16_t id = regions[place];
+            if (id == 0 || isBorder(id)) {
+                continue;
+            }
+            Region& region = gathered[id];
+            ++region.mSize;
+            for (std::uint32_t other = field.mColumns[column]; other < field.mColumns[column + 1]; ++other) {
+                const std::uint16_t floor = regions[other];
+                if (other == place || floor == 0 || isBorder(floor)) {
+                    continue;
+                }
+                region.mOverlaps = region.mOverlaps || floor == id;
+                addFloor(region, floor);
+            }
+            if (!region.mBeside.empty()) {
+                continue;
+            }
+            region.mArea = field.mAreas[place];
+            for (std::size_t direction = 0; direction < sDirections; ++direction) {
+                if (getBeside(field, regions, place, direction) != id) {
+                    region.mBeside = walkEdge(field, regions, place, direction);
+                    break;
+                }
+            }
+        }
+    }
+    return gathered;
 }
 
-/// @par
-/// 
-/// Non-null regions will consist of connected, non-overlapping walkable spans that form a single contour.
-/// Contours will form simple polygons.
-/// 
-/// If multiple regions form an area that is smaller than @p minRegionArea, then all spans will be
-/// re-assigned to the zero (null) region.
-/// 
-/// Watershed partitioning can result in smaller than necessary regions, especially in diagonal corridors. 
-/// @p mergeRegionArea helps reduce unnecessarily small regions.
-/// 
-/// See the #rcConfig documentation for more information on the configuration parameters.
-/// 
-/// The region data will be available via the rcCompactHeightfield::maxRegions
-/// and rcCompactSpan::reg fields.
-/// 
-/// @warning The distance field must be created using #rcBuildDistanceField before attempting to build regions.
-/// 
-/// @see rcCompactHeightfield, rcCompactSpan, rcBuildDistanceField, rcBuildRegionsMonotone, rcConfig
-bool rcBuildRegions(rcContext* ctx, rcCompactHeightfield& chf,
-					const int borderSize, const int minRegionArea, const int mergeRegionArea)
-{
-	assert(ctx);
-	
-	rcScopedTimer timer(ctx, RC_TIMER_BUILD_REGIONS);
-	
-	const int w = chf.width;
-	const int h = chf.height;
-	
-	rcScopedDelete<unsigned short> buf((unsigned short*)rcAlloc(sizeof(unsigned short)*chf.spanCount*2, RC_ALLOC_TEMP));
-	if (!buf)
-	{
-		ctx->log(RC_LOG_ERROR, "rcBuildRegions: Out of memory 'tmp' (%d).", chf.spanCount*4);
-		return false;
-	}
-	
-	ctx->startTimer(RC_TIMER_BUILD_REGIONS_WATERSHED);
-
-	const int LOG_NB_STACKS = 3;
-	const int NB_STACKS = 1 << LOG_NB_STACKS;
-	rcTempVector<LevelStackEntry> lvlStacks[NB_STACKS];
-	for (int i=0; i<NB_STACKS; ++i)
-		lvlStacks[i].reserve(256);
-
-	rcTempVector<LevelStackEntry> stack;
-	stack.reserve(256);
-	
-	unsigned short* srcReg = buf;
-	unsigned short* srcDist = buf+chf.spanCount;
-	
-	memset(srcReg, 0, sizeof(unsigned short)*chf.spanCount);
-	memset(srcDist, 0, sizeof(unsigned short)*chf.spanCount);
-	rcTempVector<int> walkableSpans;
-	walkableSpans.reserve(chf.spanCount);
-	for (int i = 0; i < chf.spanCount; ++i)
-	{
-		if (chf.areas[i] != RC_NULL_AREA)
-		{
-			walkableSpans.push_back(i);
-		}
-	}
-	
-	unsigned short regionId = 1;
-	unsigned short level = (chf.maxDistance+1) & ~1;
-
-	// TODO: Figure better formula, expandIters defines how much the 
-	// watershed "overflows" and simplifies the regions. Tying it to
-	// agent radius was usually good indication how greedy it could be.
-//	const int expandIters = 4 + walkableRadius * 2;
-	const int expandIters = 8;
-
-	if (borderSize > 0)
-	{
-		// Make sure border will not overflow.
-		const int bw = rcMin(w, borderSize);
-		const int bh = rcMin(h, borderSize);
-		
-		// Paint regions
-		paintRectRegion(0, bw, 0, h, regionId|RC_BORDER_REG, chf, srcReg); regionId++;
-		paintRectRegion(w-bw, w, 0, h, regionId|RC_BORDER_REG, chf, srcReg); regionId++;
-		paintRectRegion(0, w, 0, bh, regionId|RC_BORDER_REG, chf, srcReg); regionId++;
-		paintRectRegion(0, w, h-bh, h, regionId|RC_BORDER_REG, chf, srcReg); regionId++;
-	}
-
-	chf.borderSize = borderSize;
-	
-	int sId = -1;
-	while (level > 0)
-	{
-		level = level >= 2 ? level-2 : 0;
-		sId = (sId+1) & (NB_STACKS-1);
-
-//		ctx->startTimer(RC_TIMER_DIVIDE_TO_LEVELS);
-
-		if (sId == 0)
-			sortCellsByLevel(level, chf, srcReg, walkableSpans, NB_STACKS, lvlStacks, 1);
-		else 
-			appendStacks(lvlStacks[sId-1], lvlStacks[sId], srcReg); // copy left overs from last level
-
-//		ctx->stopTimer(RC_TIMER_DIVIDE_TO_LEVELS);
-
-		{
-			rcScopedTimer timerExpand(ctx, RC_TIMER_BUILD_REGIONS_EXPAND);
-
-			// Expand current regions until no empty connected cells found.
-			expandRegions(expandIters, level, chf, srcReg, srcDist, lvlStacks[sId], false);
-		}
-		
-		{
-			rcScopedTimer timerFloor(ctx, RC_TIMER_BUILD_REGIONS_FLOOD);
-
-			// Mark new regions with IDs.
-			for (int j = 0; j<lvlStacks[sId].size(); j++)
-			{
-				const int i = lvlStacks[sId][j].index;
-				if (i >= 0 && srcReg[i] == 0)
-				{
-					if (floodRegion(i, level, regionId, chf, srcReg, srcDist, stack))
-					{
-						if (regionId == 0xFFFF)
-						{
-							ctx->log(RC_LOG_ERROR, "rcBuildRegions: Region ID overflow");
-							return false;
-						}
-						
-						regionId++;
-					}
-				}
-			}
-		}
-	}
-	
-	// Expand current regions until no empty connected cells found.
-	expandRegions(expandIters*8, 0, chf, srcReg, srcDist, stack, true);
-	
-	ctx->stopTimer(RC_TIMER_BUILD_REGIONS_WATERSHED);
-	
-	{
-		rcScopedTimer timerFilter(ctx, RC_TIMER_BUILD_REGIONS_FILTER);
-
-		// Merge regions and filter out small regions.
-		rcTempVector<int> overlaps;
-		chf.maxRegions = regionId;
-		if (!mergeAndFilterRegions(ctx, minRegionArea, mergeRegionArea, chf.maxRegions, chf, srcReg, overlaps))
-			return false;
-
-		// If overlapping regions were found during merging, split those regions.
-		if (overlaps.size() > 0)
-		{
-			ctx->log(RC_LOG_ERROR, "rcBuildRegions: %d overlapping regions.", overlaps.size());
-		}
-	}
-		
-	// Write the result out.
-	for (int i = 0; i < chf.spanCount; ++i)
-		chf.spans[i].reg = srcReg[i];
-	
-	return true;
+/// Drops each island of regions with less than `least` ground, but for one that reaches the border: how large that is
+/// cannot be told here.
+void dropIslands(std::vector<Region>& regions, const std::int32_t least) {
+    std::vector<std::uint16_t> stack;
+    std::vector<std::uint16_t> island;
+    for (std::size_t first = 1; first < regions.size(); ++first) {
+        if (regions[first].mSize == 0 || regions[first].mVisited) {
+            continue;
+        }
+        bool reachesBorder = false;
+        std::int32_t size = 0;
+        island.clear();
+        regions[first].mVisited = true;
+        stack.push_back(static_cast<std::uint16_t>(first));
+        while (!stack.empty()) {
+            const std::uint16_t id = stack.back();
+            stack.pop_back();
+            size += regions[id].mSize;
+            island.push_back(id);
+            for (const std::uint16_t beside : regions[id].mBeside) {
+                if (isBorder(beside)) {
+                    reachesBorder = true;
+                } else if (beside != 0 && !regions[beside].mVisited) {
+                    regions[beside].mVisited = true;
+                    stack.push_back(beside);
+                }
+            }
+        }
+        if (size < least && !reachesBorder) {
+            for (const std::uint16_t id : island) {
+                regions[id].mSize = 0;
+                regions[id].mId = 0;
+            }
+        }
+    }
 }
 
+/// Whether `region` and `other` meet along one stretch at most, and nowhere lie over each other.
+bool canJoin(const Region& region, const Region& other) {
+    return region.mArea == other.mArea && std::ranges::count(region.mBeside, other.mId) <= 1
+        && !holds(region.mFloors, other.mId);
+}
+
+/// Adds the neighbours of `around` that follow `id` in it, up to where it comes again.
+void appendAfter(const std::vector<std::uint16_t>& around, const std::size_t at, std::vector<std::uint16_t>& into) {
+    for (std::size_t i = 1; i < around.size(); ++i) {
+        into.push_back(around[(at + i) % around.size()]);
+    }
+}
+
+/// Makes `region` part of `into`. False where the two are not each other's neighbours.
+bool join(Region& into, Region& region) {
+    const auto inInto = std::ranges::find(into.mBeside, region.mId);
+    const auto inRegion = std::ranges::find(region.mBeside, into.mId);
+    if (inInto == into.mBeside.end() || inRegion == region.mBeside.end()) {
+        return false;
+    }
+    std::vector<std::uint16_t> around;
+    around.reserve(into.mBeside.size() + region.mBeside.size());
+    appendAfter(into.mBeside, static_cast<std::size_t>(inInto - into.mBeside.begin()), around);
+    appendAfter(region.mBeside, static_cast<std::size_t>(inRegion - region.mBeside.begin()), around);
+    removeRuns(around);
+    into.mBeside = std::move(around);
+    for (const std::uint16_t floor : region.mFloors) {
+        addFloor(into, floor);
+    }
+    into.mSize += region.mSize;
+    region.mSize = 0;
+    region.mBeside.clear();
+    return true;
+}
+
+/// Names `to` in place of `from` in all of `regions`.
+void rename(std::vector<Region>& regions, const std::uint16_t from, const std::uint16_t to) {
+    for (Region& region : regions) {
+        if (region.mId == 0) {
+            continue;
+        }
+        if (region.mId == from) {
+            region.mId = to;
+        }
+        if (holds(region.mBeside, from)) {
+            std::ranges::replace(region.mBeside, from, to);
+            removeRuns(region.mBeside);
+        }
+        std::ranges::replace(region.mFloors, from, to);
+    }
+}
+
+/// Joins each region of `most` ground at most, and each that ends nowhere, to its smallest neighbour that takes it.
+void joinSmall(std::vector<Region>& regions, const std::int32_t most) {
+    for (bool joined = true; joined;) {
+        joined = false;
+        for (Region& region : regions) {
+            if (region.mId == 0 || region.mOverlaps || region.mSize == 0
+                || (region.mSize > most && holds(region.mBeside, 0))) {
+                continue;
+            }
+            std::int32_t smallest = std::numeric_limits<std::int32_t>::max();
+            std::uint16_t into = region.mId;
+            for (const std::uint16_t beside : region.mBeside) {
+                if (isBorder(beside)) {
+                    continue;
+                }
+                const Region& other = regions[beside];
+                if (other.mId != 0 && !other.mOverlaps && other.mSize < smallest && canJoin(region, other)
+                    && canJoin(other, region)) {
+                    smallest = other.mSize;
+                    into = other.mId;
+                }
+            }
+            if (into != region.mId && join(regions[into], region)) {
+                rename(regions, region.mId, into);
+                joined = true;
+            }
+        }
+    }
+}
+
+/// Joins and drops the regions of `places`, and numbers those left from one on.
+std::uint16_t tidyRegions(
+    const OpenField& field,
+    const RegionSettings& settings,
+    const std::uint16_t count,
+    std::vector<std::uint16_t>& places
+) {
+    std::vector<Region> regions = gatherRegions(field, places, count);
+    dropIslands(regions, settings.mGroundLeast);
+    joinSmall(regions, settings.mJoinedMost);
+
+    std::uint16_t last = 0;
+    std::vector<std::uint16_t> numbers(regions.size());
+    for (const Region& region : regions) {
+        if (region.mId != 0 && numbers[region.mId] == 0) {
+            numbers[region.mId] = ++last;
+        }
+    }
+    for (std::uint16_t& place : places) {
+        if (!isBorder(place)) {
+            place = numbers[regions[place].mId];
+        }
+    }
+    if (const auto overlapping = std::ranges::count_if(regions, &Region::mOverlaps); overlapping != 0) {
+        Log(Debug::Warning) << "Regions of the ground that lie over themselves: " << overlapping;
+    }
+    return last;
+}
+} // namespace
+
+bool cutRegions(OpenField& field, const RegionSettings& settings) {
+    std::uint16_t furthest = 0;
+    Watershed watershed(field, measureDistances(field, furthest));
+
+    std::vector<std::uint32_t> ground;
+    ground.reserve(field.getCount());
+    for (std::size_t place = 0; place < field.getCount(); ++place) {
+        if (field.mAreas[place] != 0) {
+            ground.push_back(static_cast<std::uint32_t>(place));
+        }
+    }
+
+    std::uint16_t next = 1;
+    if (settings.mBorder > 0) {
+        const std::int32_t across = field.mShape.mAcross;
+        const std::int32_t rows = field.mShape.mRows;
+        const std::int32_t borderAcross = std::min(across, settings.mBorder);
+        const std::int32_t borderRows = std::min(rows, settings.mBorder);
+        watershed.paintBorder(0, borderAcross, 0, rows, next++);
+        watershed.paintBorder(across - borderAcross, across, 0, rows, next++);
+        watershed.paintBorder(0, across, 0, borderRows, next++);
+        watershed.paintBorder(0, across, rows - borderRows, rows, next++);
+    }
+
+    std::array<std::vector<std::uint32_t>, sStacks> stacks;
+    std::size_t stack = 0;
+    for (std::int32_t level = (furthest + 1) & ~1; level > 0; stack = (stack + 1) % sStacks) {
+        level = std::max(level - 2, 0);
+        const auto height = static_cast<std::uint16_t>(level);
+        if (stack == 0) {
+            watershed.sortByLevel(height, ground, stacks);
+        } else {
+            // What the level above left over.
+            for (const std::uint32_t place : stacks[stack - 1]) {
+                if (place != sNone && watershed.getRegions()[place] == 0) {
+                    stacks[stack].push_back(place);
+                }
+            }
+        }
+        for (std::uint32_t& place : stacks[stack]) {
+            if (watershed.getRegions()[place] != 0) {
+                place = sNone;
+            }
+        }
+        watershed.grow(height, stacks[stack]);
+        for (const std::uint32_t place : stacks[stack]) {
+            if (place == sNone || watershed.getRegions()[place] != 0) {
+                continue;
+            }
+            if (next == OpenField::sBorderRegion) {
+                return false;
+            }
+            if (watershed.flood(place, height, next)) {
+                ++next;
+            }
+        }
+    }
+    std::erase_if(ground, [&](const std::uint32_t place) { return watershed.getRegions()[place] != 0; });
+    watershed.grow(0, ground);
+
+    field.mBorder = settings.mBorder;
+    field.mRegions = std::move(watershed.getRegions());
+    field.mLastRegion = tidyRegions(field, settings, next, field.mRegions);
+    return true;
+}
+} // namespace Nav

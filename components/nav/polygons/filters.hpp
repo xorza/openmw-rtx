@@ -1,4 +1,3 @@
-//
 // Copyright (c) 2009-2010 Mikko Mononen memon@inside.org
 //
 // This software is provided 'as-is', without any express or implied
@@ -15,37 +14,22 @@
 //    misrepresented as being the original software.
 // 3. This notice may not be removed or altered from any source distribution.
 //
+// This is an altered version of Recast (github.com/recastnavigation/recastnavigation), and not the original.
 
-#include "RecastAlloc.h"
+#pragma once
 
-static void* rcAllocDefault(size_t size, rcAllocHint)
-{
-	return malloc(size);
-}
+#include <cstdint>
 
-static void rcFreeDefault(void *ptr)
-{
-	free(ptr);
-}
+namespace Nav {
+class Heightfield;
 
-static rcAllocFunc* sRecastAllocFunc = rcAllocDefault;
-static rcFreeFunc* sRecastFreeFunc = rcFreeDefault;
+/// Lets a walker onto what nobody walks where the ground right under it is within `climb`: a kerb, a stair.
+void filterLowObstacles(Heightfield& field, std::int32_t climb);
 
-void rcAllocSetCustom(rcAllocFunc* allocFunc, rcFreeFunc* freeFunc)
-{
-	sRecastAllocFunc = allocFunc ? allocFunc : rcAllocDefault;
-	sRecastFreeFunc = freeFunc ? freeFunc : rcFreeDefault;
-}
+/// Shuts the ground beside a drop of more than `climb` that one of `height` could fall down, and that on a slope whose
+/// neighbours lie further apart than `climb`.
+void filterLedges(Heightfield& field, std::int32_t height, std::int32_t climb);
 
-void* rcAlloc(size_t size, rcAllocHint hint)
-{
-	return sRecastAllocFunc(size, hint);
-}
-
-void rcFree(void* ptr)
-{
-	if (ptr != NULL)
-	{
-		sRecastFreeFunc(ptr);
-	}
-}
+/// Shuts the ground with less than `height` over it.
+void filterLowCeilings(Heightfield& field, std::int32_t height);
+} // namespace Nav

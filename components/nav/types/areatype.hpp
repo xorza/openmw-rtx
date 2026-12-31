@@ -3,7 +3,7 @@
 #include <cstdint>
 
 namespace Nav {
-/// The first and the last are Recast's own for no ground and for ground.
+/// Of two areas that meet in a voxel the greater is walked. Nought is no ground.
 enum AreaType : std::uint8_t {
     AreaType_null = 0,
     AreaType_water = 1,

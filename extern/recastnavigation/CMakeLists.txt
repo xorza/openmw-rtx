@@ -47,7 +47,7 @@ target_sources(
         DebugUtils/Include/DebugDraw.h
         DebugUtils/Include/RecastDebugDraw.h
 )
-target_link_libraries(DebugUtils PUBLIC Recast Detour)
+target_link_libraries(DebugUtils PUBLIC Detour)
 
 foreach(library Detour DebugUtils)
     add_library(RecastNavigation::${library} ALIAS ${library})

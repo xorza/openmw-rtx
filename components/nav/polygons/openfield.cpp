@@ -1,4 +1,3 @@
-//
 // Copyright (c) 2009-2010 Mikko Mononen memon@inside.org
 //
 // This software is provided 'as-is', without any express or implied
@@ -15,438 +14,171 @@
 //    misrepresented as being the original software.
 // 3. This notice may not be removed or altered from any source distribution.
 //
+// This is an altered version of Recast (github.com/recastnavigation/recastnavigation), and not the original.
 
-#include "Recast.h"
-#include "RecastAlloc.h"
-#include <assert.h>
+#include "openfield.hpp"
 
-#include <math.h>
-#include <string.h>
-#include <stdio.h>
-#include <stdarg.h>
+#include <algorithm>
+#include <array>
+#include <cassert>
+#include <cstddef>
+#include <cstdint>
+#include <limits>
+#include <vector>
 
-namespace
-{
-/// Allocates and constructs an object of the given type, returning a pointer.
-/// @param[in]		allocLifetime	Allocation lifetime hint
-template<typename T>
-T* rcNew(const rcAllocHint allocLifetime)
-{
-	T* ptr = (T*)rcAlloc(sizeof(T), allocLifetime);
-	::new(rcNewTag(), (void*)ptr) T();
-	return ptr;
+#include <components/debug/debuglog.hpp>
+
+#include "directions.hpp"
+#include "heightfield.hpp"
+
+namespace Nav {
+namespace {
+/// How many floors of a column a neighbour can be found on.
+constexpr std::uint32_t sFloorsMost = 63;
+
+constexpr std::int32_t sSky = 0xffff;
+
+/// The most that is told of the room over a floor.
+constexpr std::int32_t sRoomMost = 0xff;
+
+std::size_t countWalked(const Heightfield& solid) {
+    std::size_t count = 0;
+    for (std::size_t column = 0; column < solid.getColumnCount(); ++column) {
+        for (std::uint32_t place = solid.getFirst(column); place != Heightfield::sNone;
+            place = solid.getSpan(place).mNext) {
+            count += solid.getSpan(place).mArea != 0 ? 1 : 0;
+        }
+    }
+    return count;
 }
 
-/// Destroys and frees an object allocated with rcNew.
-/// @param[in]     ptr    The object pointer to delete.
-template<typename T>
-void rcDelete(T* ptr)
-{
-	if (ptr)
-	{
-		ptr->~T();
-		rcFree((void*)ptr);
-	}
+/// Lowers the distance at `place` to one by way of `beside` and of what lies past `next` of it.
+void spread(
+    const OpenField& field,
+    const std::size_t place,
+    const std::size_t direction,
+    const std::size_t next,
+    std::vector<std::uint16_t>& distances
+) {
+    const std::uint32_t beside = field.mNeighbours[place][direction];
+    if (beside == OpenField::sNone) {
+        return;
+    }
+    std::int32_t least = std::min<std::int32_t>(distances[place], distances[beside] + 2);
+    if (const std::uint32_t corner = field.mNeighbours[beside][next]; corner != OpenField::sNone) {
+        least = std::min<std::int32_t>(least, distances[corner] + 3);
+    }
+    distances[place] = static_cast<std::uint16_t>(least);
 }
-} // anonymous namespace
+} // namespace
 
-float rcSqrt(float x)
-{
-	return sqrtf(x);
-}
+OpenField openSpans(const Heightfield& solid, const std::int32_t height, const std::int32_t climb) {
+    const FieldShape& shape = solid.getShape();
+    OpenField open;
+    open.mShape = shape;
+    open.mShape.mMost.y() += static_cast<float>(height) * shape.mCellHeight;
 
-void rcContext::log(const rcLogCategory category, const char* format, ...)
-{
-	if (!m_logEnabled)
-	{
-		return;
-	}
-	static const int MSG_SIZE = 512;
-	char msg[MSG_SIZE];
-	va_list argList;
-	va_start(argList, format);
-	int len = vsnprintf(msg, MSG_SIZE, format, argList);
-	if (len >= MSG_SIZE)
-	{
-		len = MSG_SIZE - 1;
-		msg[MSG_SIZE - 1] = '\0';
+    const std::size_t count = countWalked(solid);
+    open.mColumns.reserve(solid.getColumnCount() + 1);
+    open.mFloors.reserve(count);
+    open.mAreas.reserve(count);
+    std::vector<std::uint8_t> rooms;
+    rooms.reserve(count);
+    for (std::size_t column = 0; column < solid.getColumnCount(); ++column) {
+        open.mColumns.push_back(static_cast<std::uint32_t>(open.mFloors.size()));
+        for (std::uint32_t place = solid.getFirst(column); place != Heightfield::sNone;) {
+            const Heightfield::Span& span = solid.getSpan(place);
+            place = span.mNext;
+            if (span.mArea == 0) {
+                continue;
+            }
+            const auto floor = static_cast<std::int32_t>(span.mUpper);
+            const std::int32_t ceiling
+                = place == Heightfield::sNone ? sSky : static_cast<std::int32_t>(solid.getSpan(place).mLower);
+            open.mFloors.push_back(static_cast<std::uint16_t>(floor));
+            open.mAreas.push_back(static_cast<std::uint8_t>(span.mArea));
+            rooms.push_back(static_cast<std::uint8_t>(std::min(ceiling - floor, sRoomMost)));
+        }
+    }
+    open.mColumns.push_back(static_cast<std::uint32_t>(open.mFloors.size()));
 
-		const char* errorMessage = "Log message was truncated";
-		doLog(RC_LOG_ERROR, errorMessage, (int)strlen(errorMessage));
-	}
-	va_end(argList);
-	doLog(category, msg, len);
-}
-
-void rcContext::doResetLog()
-{
-	// Defined out of line to fix the weak v-tables warning
-}
-
-rcHeightfield::rcHeightfield()
-: width()
-, height()
-, bmin()
-, bmax()
-, cs()
-, ch()
-, spans()
-, pools()
-, freelist()
-{
-}
-
-rcHeightfield::~rcHeightfield()
-{
-	// Delete span array.
-	rcFree(spans);
-	// Delete span pools.
-	while (pools)
-	{
-		rcSpanPool* next = pools->next;
-		rcFree(pools);
-		pools = next;
-	}
-}
-
-rcCompactHeightfield::rcCompactHeightfield()
-: width()
-, height()
-, spanCount()
-, walkableHeight()
-, walkableClimb()
-, borderSize()
-, maxDistance()
-, maxRegions()
-, bmin()
-, bmax()
-, cs()
-, ch()
-, cells()
-, spans()
-, neighbors()
-, dist()
-, areas()
-{
-}
-
-rcCompactHeightfield::~rcCompactHeightfield()
-{
-	rcFree(cells);
-	rcFree(spans);
-	rcFree(neighbors);
-	rcFree(dist);
-	rcFree(areas);
+    std::uint32_t floorsMost = 0;
+    open.mNeighbours.resize(count, { OpenField::sNone, OpenField::sNone, OpenField::sNone, OpenField::sNone });
+    for (std::int32_t row = 0; row < shape.mRows; ++row) {
+        for (std::int32_t column = 0; column < shape.mAcross; ++column) {
+            const std::size_t here = open.getColumn(column, row);
+            const std::uint32_t hereBegin = open.mColumns[here];
+            const std::uint32_t hereEnd = open.mColumns[here + 1];
+            if (hereBegin == hereEnd) {
+                continue;
+            }
+            for (std::size_t direction = 0; direction < sDirections; ++direction) {
+                const std::int32_t besideColumn = column + sAcross[direction];
+                const std::int32_t besideRow = row + sDown[direction];
+                if (besideColumn < 0 || besideRow < 0 || besideColumn >= shape.mAcross || besideRow >= shape.mRows) {
+                    continue;
+                }
+                const std::size_t there = open.getColumn(besideColumn, besideRow);
+                const std::uint32_t thereBegin = open.mColumns[there];
+                const std::uint32_t thereEnd = open.mColumns[there + 1];
+                for (std::uint32_t place = hereBegin; place < hereEnd; ++place) {
+                    const std::int32_t floor = open.mFloors[place];
+                    const std::int32_t ceiling = floor + rooms[place];
+                    for (std::uint32_t beside = thereBegin; beside < thereEnd; ++beside) {
+                        const std::int32_t besideFloor = open.mFloors[beside];
+                        if (besideFloor - floor > climb) {
+                            break;
+                        }
+                        if (besideFloor - floor < -climb
+                            || std::min(ceiling, besideFloor + rooms[beside]) - std::max(floor, besideFloor) < height) {
+                            continue;
+                        }
+                        const std::uint32_t level = beside - thereBegin;
+                        if (level >= sFloorsMost) {
+                            floorsMost = std::max(floorsMost, level + 1);
+                            continue;
+                        }
+                        open.mNeighbours[place][direction] = beside;
+                        break;
+                    }
+                }
+            }
+        }
+    }
+    if (floorsMost != 0) {
+        Log(Debug::Warning) << "A column has " << floorsMost << " floors, of which " << sFloorsMost << " are joined";
+    }
+    return open;
 }
 
-rcContourSet::rcContourSet()
-: conts()
-, nconts()
-, bmin()
-, bmax()
-, cs()
-, ch()
-, width()
-, height()
-, borderSize()
-, maxError()
-{
+void spreadDistances(const OpenField& field, std::vector<std::uint16_t>& distances) {
+    for (std::size_t place = 0; place < distances.size(); ++place) {
+        spread(field, place, 0, 3, distances);
+        spread(field, place, 3, 2, distances);
+    }
+    for (std::size_t place = distances.size(); place-- > 0;) {
+        spread(field, place, 2, 1, distances);
+        spread(field, place, 1, 0, distances);
+    }
 }
 
-rcContourSet::~rcContourSet()
-{
-	for (int i = 0; i < nconts; ++i)
-	{
-		rcFree(conts[i].verts);
-		rcFree(conts[i].rverts);
-	}
-	rcFree(conts);
+void erode(OpenField& field, const std::int32_t radius) {
+    assert(radius >= 0);
+    std::vector<std::uint16_t> distances(field.getCount(), std::numeric_limits<std::uint16_t>::max());
+    for (std::size_t place = 0; place < distances.size(); ++place) {
+        const bool isInside = field.mAreas[place] != 0
+            && std::ranges::none_of(field.mNeighbours[place], [&](const std::uint32_t beside) {
+                   return beside == OpenField::sNone || field.mAreas[beside] == 0;
+               });
+        if (!isInside) {
+            distances[place] = 0;
+        }
+    }
+    spreadDistances(field, distances);
+    for (std::size_t place = 0; place < distances.size(); ++place) {
+        if (distances[place] < 2 * radius) {
+            field.mAreas[place] = 0;
+        }
+    }
 }
-
-rcPolyMesh::rcPolyMesh()
-: verts()
-, polys()
-, regs()
-, flags()
-, areas()
-, nverts()
-, npolys()
-, maxpolys()
-, nvp()
-, bmin()
-, bmax()
-, cs()
-, ch()
-, borderSize()
-, maxEdgeError()
-{
-}
-
-rcPolyMesh::~rcPolyMesh()
-{
-	rcFree(verts);
-	rcFree(polys);
-	rcFree(regs);
-	rcFree(flags);
-	rcFree(areas);
-}
-
-rcPolyMeshDetail* rcAllocPolyMeshDetail()
-{
-	return rcNew<rcPolyMeshDetail>(RC_ALLOC_PERM);
-}
-
-void rcFreePolyMeshDetail(rcPolyMeshDetail* detailMesh)
-{
-	if (detailMesh == NULL)
-	{
-		return;
-	}
-	rcFree(detailMesh->meshes);
-	rcFree(detailMesh->verts);
-	rcFree(detailMesh->tris);
-	rcFree(detailMesh);
-}
-
-rcPolyMeshDetail::rcPolyMeshDetail()
-: meshes()
-, verts()
-, tris()
-, nmeshes()
-, nverts()
-, ntris()
-{
-}
-
-bool rcCreateHeightfield(rcContext* context, rcHeightfield& heightfield, int sizeX, int sizeZ,
-                         const float* minBounds, const float* maxBounds,
-                         float cellSize, float cellHeight)
-{
-	rcIgnoreUnused(context);
-
-	heightfield.width = sizeX;
-	heightfield.height = sizeZ;
-	rcVcopy(heightfield.bmin, minBounds);
-	rcVcopy(heightfield.bmax, maxBounds);
-	heightfield.cs = cellSize;
-	heightfield.ch = cellHeight;
-	heightfield.spans = (rcSpan**)rcAlloc(sizeof(rcSpan*) * heightfield.width * heightfield.height, RC_ALLOC_PERM);
-	if (!heightfield.spans)
-	{
-		return false;
-	}
-	memset(heightfield.spans, 0, sizeof(rcSpan*) * heightfield.width * heightfield.height);
-	return true;
-}
-
-static void calcTriNormal(const float* v0, const float* v1, const float* v2, float* faceNormal)
-{
-	float e0[3], e1[3];
-	rcVsub(e0, v1, v0);
-	rcVsub(e1, v2, v0);
-	rcVcross(faceNormal, e0, e1);
-	rcVnormalize(faceNormal);
-}
-
-void rcClearUnwalkableTriangles(rcContext* context, const float walkableSlopeAngle,
-                                const float* verts, int numVerts,
-                                const int* tris, int numTris,
-                                unsigned char* triAreaIDs)
-{
-	rcIgnoreUnused(context);
-	rcIgnoreUnused(numVerts);
-
-	// The minimum Y value for a face normal of a triangle with a walkable slope.
-	const float walkableLimitY = cosf(walkableSlopeAngle / 180.0f * RC_PI);
-
-	float faceNormal[3];
-	for (int i = 0; i < numTris; ++i)
-	{
-		const int* tri = &tris[i * 3];
-		calcTriNormal(&verts[tri[0] * 3], &verts[tri[1] * 3], &verts[tri[2] * 3], faceNormal);
-		// Check if the face is walkable.
-		if (faceNormal[1] <= walkableLimitY)
-		{
-			triAreaIDs[i] = RC_NULL_AREA;
-		}
-	}
-}
-
-int rcGetHeightFieldSpanCount(rcContext* context, const rcHeightfield& heightfield)
-{
-	rcIgnoreUnused(context);
-
-	const int numCols = heightfield.width * heightfield.height;
-	int spanCount = 0;
-	for (int columnIndex = 0; columnIndex < numCols; ++columnIndex)
-	{
-		for (rcSpan* span = heightfield.spans[columnIndex]; span != NULL; span = span->next)
-		{
-			if (span->area != RC_NULL_AREA)
-			{
-				spanCount++;
-			}
-		}
-	}
-	return spanCount;
-}
-
-bool rcBuildCompactHeightfield(rcContext* context, const int walkableHeight, const int walkableClimb,
-                               const rcHeightfield& heightfield, rcCompactHeightfield& compactHeightfield)
-{
-	assert(context);
-
-	rcScopedTimer timer(context, RC_TIMER_BUILD_COMPACTHEIGHTFIELD);
-
-	const int xSize = heightfield.width;
-	const int zSize = heightfield.height;
-	const int spanCount = rcGetHeightFieldSpanCount(context, heightfield);
-
-	// Fill in header.
-	compactHeightfield.width = xSize;
-	compactHeightfield.height = zSize;
-	compactHeightfield.spanCount = spanCount;
-	compactHeightfield.walkableHeight = walkableHeight;
-	compactHeightfield.walkableClimb = walkableClimb;
-	compactHeightfield.maxRegions = 0;
-	rcVcopy(compactHeightfield.bmin, heightfield.bmin);
-	rcVcopy(compactHeightfield.bmax, heightfield.bmax);
-	compactHeightfield.bmax[1] += walkableHeight * heightfield.ch;
-	compactHeightfield.cs = heightfield.cs;
-	compactHeightfield.ch = heightfield.ch;
-	compactHeightfield.cells = (rcCompactCell*)rcAlloc(sizeof(rcCompactCell) * xSize * zSize, RC_ALLOC_PERM);
-	if (!compactHeightfield.cells)
-	{
-		context->log(RC_LOG_ERROR, "rcBuildCompactHeightfield: Out of memory 'chf.cells' (%d)", xSize * zSize);
-		return false;
-	}
-	memset(compactHeightfield.cells, 0, sizeof(rcCompactCell) * xSize * zSize);
-	compactHeightfield.spans = (rcCompactSpan*)rcAlloc(sizeof(rcCompactSpan) * spanCount, RC_ALLOC_PERM);
-	if (!compactHeightfield.spans)
-	{
-		context->log(RC_LOG_ERROR, "rcBuildCompactHeightfield: Out of memory 'chf.spans' (%d)", spanCount);
-		return false;
-	}
-	memset(compactHeightfield.spans, 0, sizeof(rcCompactSpan) * spanCount);
-	compactHeightfield.areas = (unsigned char*)rcAlloc(sizeof(unsigned char) * spanCount, RC_ALLOC_PERM);
-	if (!compactHeightfield.areas)
-	{
-		context->log(RC_LOG_ERROR, "rcBuildCompactHeightfield: Out of memory 'chf.areas' (%d)", spanCount);
-		return false;
-	}
-	memset(compactHeightfield.areas, RC_NULL_AREA, sizeof(unsigned char) * spanCount);
-	compactHeightfield.neighbors = (int*)rcAlloc(sizeof(int) * spanCount * 4, RC_ALLOC_PERM);
-	if (!compactHeightfield.neighbors)
-	{
-		context->log(RC_LOG_ERROR, "rcBuildCompactHeightfield: Out of memory 'chf.neighbors' (%d)", spanCount * 4);
-		return false;
-	}
-	memset(compactHeightfield.neighbors, 0xff, sizeof(int) * spanCount * 4);
-
-	const int MAX_HEIGHT = 0xffff;
-
-	// Fill in cells and spans.
-	int currentCellIndex = 0;
-	const int numColumns = xSize * zSize;
-	for (int columnIndex = 0; columnIndex < numColumns; ++columnIndex)
-	{
-		const rcSpan* span = heightfield.spans[columnIndex];
-			
-		// If there are no spans at this cell, just leave the data to index=0, count=0.
-		if (span == NULL)
-		{
-			continue;
-		}
-			
-		rcCompactCell& cell = compactHeightfield.cells[columnIndex];
-		cell.index = currentCellIndex;
-		cell.count = 0;
-
-		for (; span != NULL; span = span->next)
-		{
-			if (span->area != RC_NULL_AREA)
-			{
-				const int bot = (int)span->smax;
-				const int top = span->next ? (int)span->next->smin : MAX_HEIGHT;
-				compactHeightfield.spans[currentCellIndex].y = (unsigned short)rcClamp(bot, 0, 0xffff);
-				compactHeightfield.spans[currentCellIndex].h = (unsigned char)rcClamp(top - bot, 0, 0xff);
-				compactHeightfield.areas[currentCellIndex] = span->area;
-				currentCellIndex++;
-				cell.count++;
-			}
-		}
-	}
-	
-	// Find neighbour connections.
-	const int MAX_LAYERS = RC_NOT_CONNECTED - 1;
-	int maxLayerIndex = 0;
-	const int zStride = xSize; // for readability
-	for (int z = 0; z < zSize; ++z)
-	{
-		for (int x = 0; x < xSize; ++x)
-			{
-				const int cellIndex = x + z * zStride;
-				const rcCompactCell& cell = compactHeightfield.cells[cellIndex];
-				const rcCompactCell* neighborCells[4] = {
-				x > 0 ? &compactHeightfield.cells[cellIndex - 1] : NULL,
-				z + 1 < zSize ? &compactHeightfield.cells[cellIndex + zStride] : NULL,
-				x + 1 < xSize ? &compactHeightfield.cells[cellIndex + 1] : NULL,
-				z > 0 ? &compactHeightfield.cells[cellIndex - zStride] : NULL,
-			};
-				for (int i = (int)cell.index, ni = (int)(cell.index + cell.count); i < ni; ++i)
-				{
-					rcCompactSpan& span = compactHeightfield.spans[i];
-					unsigned int connections = 0x00ffffff;
-
-					for (int dir = 0; dir < 4; ++dir)
-					{
-						const rcCompactCell* neighborCell = neighborCells[dir];
-						if (neighborCell == NULL)
-						{
-							continue;
-						}
-
-						for (int k = (int)neighborCell->index,
-								nk = (int)(neighborCell->index + neighborCell->count); k < nk; ++k)
-						{
-							const rcCompactSpan& neighborSpan = compactHeightfield.spans[k];
-							const int floorDifference = (int)neighborSpan.y - (int)span.y;
-							if (floorDifference > walkableClimb)
-							{
-								break;
-							}
-							if (floorDifference < -walkableClimb)
-							{
-								continue;
-							}
-							const int bot = rcMax(span.y, neighborSpan.y);
-							const int top = rcMin(span.y + span.h, neighborSpan.y + neighborSpan.h);
-							if ((top - bot) >= walkableHeight)
-							{
-								const int layerIndex = k - (int)neighborCell->index;
-								if (layerIndex < 0 || layerIndex > MAX_LAYERS)
-								{
-									maxLayerIndex = rcMax(maxLayerIndex, layerIndex);
-									continue;
-								}
-								const unsigned int shift = (unsigned int)dir * 6;
-								connections = (connections & ~(0x3f << shift))
-									| ((unsigned int)layerIndex << shift);
-								compactHeightfield.neighbors[i * 4 + dir] = k;
-								break;
-							}
-						}
-					}
-					span.con = connections;
-				}
-		}
-	}
-
-	if (maxLayerIndex > MAX_LAYERS)
-	{
-		context->log(RC_LOG_ERROR, "rcBuildCompactHeightfield: Heightfield has too many layers %d (max: %d)",
-		         maxLayerIndex, MAX_LAYERS);
-	}
-
-	return true;
-}
+} // namespace Nav
