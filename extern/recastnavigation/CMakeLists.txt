@@ -19,25 +19,6 @@
 #
 # In the tree and not fetched, because the navigator's tiles are its output: `Nav::TileStore::sVersion` goes up with a
 # change here that moves one (`DetourNavigatorTileVersionTest`). Zlib, License.txt, which an install carries.
-add_library(Detour STATIC)
-target_sources(
-    Detour
-    PRIVATE
-        Detour/Source/DetourAlloc.cpp
-        Detour/Source/DetourCommon.cpp
-        Detour/Source/DetourNavMesh.cpp
-        Detour/Source/DetourNavMeshBuilder.cpp
-        Detour/Source/DetourNavMeshQuery.cpp
-        Detour/Source/DetourNode.cpp
-        Detour/Include/DetourAlloc.h
-        Detour/Include/DetourCommon.h
-        Detour/Include/DetourMath.h
-        Detour/Include/DetourNavMesh.h
-        Detour/Include/DetourNavMeshBuilder.h
-        Detour/Include/DetourNavMeshQuery.h
-        Detour/Include/DetourNode.h
-        Detour/Include/DetourStatus.h
-)
 add_library(DebugUtils STATIC)
 target_sources(
     DebugUtils
@@ -49,7 +30,5 @@ target_sources(
 )
 target_link_libraries(DebugUtils PUBLIC Detour)
 
-foreach(library Detour DebugUtils)
-    add_library(RecastNavigation::${library} ALIAS ${library})
-    target_include_directories(${library} SYSTEM PUBLIC ${library}/Include)
-endforeach()
+add_library(RecastNavigation::DebugUtils ALIAS DebugUtils)
+target_include_directories(DebugUtils SYSTEM PUBLIC DebugUtils/Include)

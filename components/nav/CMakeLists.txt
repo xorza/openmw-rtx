@@ -1,6 +1,7 @@
 # The navigator, a library a folder (`docs/navigator.md`).
 add_subdirectory(types)
 add_subdirectory(polygons)
+add_subdirectory(graph)
 add_subdirectory(tile)
 add_subdirectory(scene)
 add_subdirectory(store)
