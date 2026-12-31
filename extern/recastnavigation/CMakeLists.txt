@@ -11,7 +11,9 @@
 # - a triangle is cut to the columns without the coordinate each cut is done with, and not at all where it lies in one
 #   (`rasterizeTri`), as in OursCodeur's change to OpenMW's fork (github.com/OpenMW/recastnavigation/pull/5). Its other
 #   two parts, spans put in by the batch and an index of them for the ledges, are left out: they pay on tall columns, and
-#   on the content's they cost 1 to 3%.
+#   on the content's they cost 1 to 3%;
+# - a compact field keeps which span lies on each side of each (`rcCompactHeightfield::neighbors`), and a polygon's
+#   triangles what a distance to them is taken from, as in OursCodeur's github.com/OpenMW/recastnavigation/pull/6.
 #
 # In the tree and not fetched, because the navigator's tiles are its output: `Nav::TileStore::sVersion` goes up with a
 # change here that moves one (`DetourNavigatorTileVersionTest`). Zlib, License.txt, which an install carries.
