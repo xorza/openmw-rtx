@@ -98,6 +98,7 @@
 #include "navigatorcontent.hpp"
 #include "navigatorsettings.hpp"
 #include "navmeshcontent.hpp"
+#include "navmeshplaces.hpp"
 #include "navmeshpreparation.hpp"
 #include "player.hpp"
 #include "projectilemanager.hpp"
@@ -280,6 +281,7 @@ void World::prepareNavMesh(
                 .mResources = *mResourceSystem,
                 .mSettings = settings,
                 .mTiles = *mNavigatorTiles,
+                .mPlaces = collectNavMeshPlaces(mStore),
                 .mHands = std::max<std::size_t>(1, Platform::Process::usableCpuCount() - 1) }
         );
         const Loading::ScreenWait waited = Loading::awaitOnScreen(

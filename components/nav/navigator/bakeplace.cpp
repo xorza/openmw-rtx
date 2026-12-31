@@ -21,41 +21,6 @@
 
 namespace Nav {
 namespace {
-/// Ground some tile of a place has. Tiles of equal ground are one, as those of a flooded room with nothing but its
-/// water are.
-struct Ground {
-    ContentStore::Key mKey;
-    TileGeometry mGeometry;
-};
-
-/// The ground of each of `tiles` that has any, or nothing where `stop` was asked for.
-std::optional<std::vector<Ground>> gatherGrounds(
-    const Scene& scene,
-    const TileRange& tiles,
-    const BuildSettings& settings,
-    const std::stop_token& stop
-) {
-    std::vector<Ground> grounds;
-    Scene::GatherBuffers buffers;
-    for (std::int32_t x = tiles.mBegin.x(); x < tiles.mEnd.x(); ++x) {
-        for (std::int32_t y = tiles.mBegin.y(); y < tiles.mEnd.y(); ++y) {
-            if (stop.stop_requested()) {
-                return std::nullopt;
-            }
-            TileGeometry geometry;
-            if (!scene.gather(TilePosition(x, y), buffers, geometry) || geometry.isEmpty()) {
-                continue;
-            }
-            assert(!geometry.mHoldsMoved);
-            const ContentStore::Key key = digestGeometry(geometry, settings);
-            if (std::ranges::find(grounds, key, &Ground::mKey) == grounds.end()) {
-                grounds.push_back({ .mKey = key, .mGeometry = std::move(geometry) });
-            }
-        }
-    }
-    return grounds;
-}
-
 void warn(const BuildError error) {
     Log(Debug::Warning) << "A tile of the navigation mesh could not be prepared, and is left to play: "
                         << nameOf(error);
@@ -84,22 +49,43 @@ void buildTiles(
 }
 } // namespace
 
-std::optional<StoredPlace> bakePlace(
+std::optional<std::vector<Ground>> gatherPlace(
     const Scene& scene,
     const TileRange& tiles,
+    const BuildSettings& settings,
+    const std::stop_token& stop
+) {
+    const TileRange standing = getIntersection(tiles, scene.getRange());
+    std::vector<Ground> grounds;
+    Scene::GatherBuffers buffers;
+    for (std::int32_t x = standing.mBegin.x(); x < standing.mEnd.x(); ++x) {
+        for (std::int32_t y = standing.mBegin.y(); y < standing.mEnd.y(); ++y) {
+            if (stop.stop_requested()) {
+                return std::nullopt;
+            }
+            TileGeometry geometry;
+            if (!scene.gather(TilePosition(x, y), buffers, geometry) || geometry.isEmpty()) {
+                continue;
+            }
+            assert(!geometry.mHoldsMoved);
+            const ContentStore::Key key = digestGeometry(geometry, settings);
+            if (std::ranges::find(grounds, key, &Ground::mKey) == grounds.end()) {
+                grounds.push_back({ .mKey = key, .mGeometry = std::move(geometry) });
+            }
+        }
+    }
+    return grounds;
+}
+
+std::optional<StoredPlace> bakePlace(
+    const std::span<const Ground> grounds,
     const std::span<const AgentVoxels> sizes,
     const BuildSettings& settings,
     TileStore& store,
     const std::stop_token& stop
 ) {
-    const std::optional<std::vector<Ground>> grounds
-        = gatherGrounds(scene, getIntersection(tiles, scene.getRange()), settings, stop);
-    if (!grounds.has_value()) {
-        return std::nullopt;
-    }
-
     StoredPlace place;
-    for (const Ground& ground : *grounds) {
+    for (const Ground& ground : grounds) {
         for (const AgentVoxels& size : sizes) {
             place.mTiles.push_back(makeTileKey(ground.mKey, size));
         }
@@ -114,7 +100,7 @@ std::optional<StoredPlace> bakePlace(
     RecastGlobalAllocator::init();
     std::vector<StoredTile> built;
     built.reserve(place.mTiles.size());
-    for (const Ground& ground : *grounds) {
+    for (const Ground& ground : grounds) {
         if (stop.stop_requested()) {
             return std::nullopt;
         }

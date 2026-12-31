@@ -5,7 +5,6 @@
 #include <condition_variable>
 #include <cstddef>
 #include <cstdint>
-#include <list>
 #include <mutex>
 #include <optional>
 #include <stop_token>
@@ -15,8 +14,8 @@
 #include <components/contentstore/key.hpp>
 #include <components/misc/jobprogress.hpp>
 #include <components/nav/store/tilestore.hpp>
-#include <components/resource/bulletshapemanager.hpp>
 
+#include "navmeshplaceloader.hpp"
 #include "navmeshplaces.hpp"
 
 namespace ESM {
@@ -35,8 +34,8 @@ namespace MWWorld {
 class ESMStore;
 
 /// **The navigation mesh of the whole world, built on the loading screen** so that play reads it (`docs/navigator.md`,
-/// "The world's tiles are built on the first start's loading screen"): each place loaded as the game loads it, by
-/// threads that each do one from end to end.
+/// "The world's tiles are built on the first start's loading screen"), by threads that each do a place from end to
+/// end.
 ///
 /// A place is stored as it is done, and one that is stored already is only keyed, so a start that was stopped is taken
 /// up where it stood.
@@ -45,18 +44,21 @@ public:
     struct Setup {
         const ESMStore& mStore;
 
-        /// The content files, which nothing else reads meanwhile.
+        /// Nothing else reads them meanwhile.
         ESM::ReadersCache& mReaders;
         Resource::ResourceSystem& mResources;
         const Nav::BuildSettings& mSettings;
         Nav::TileStore& mTiles;
+
+        /// What to build, `collectNavMeshPlaces` for the whole world.
+        std::vector<NavMeshPlace> mPlaces;
 
         /// How many threads build.
         std::size_t mHands = 1;
     };
 
     /// Starts the threads. All that `setup` names outlives this.
-    explicit NavMeshPreparation(const Setup& setup);
+    explicit NavMeshPreparation(Setup setup);
 
     /// Stops each thread after the tile it is at.
     ~NavMeshPreparation();
@@ -71,21 +73,14 @@ public:
     void finish(const ContentStore::Key& content);
 
 private:
-    struct LoadedCell;
-
     const Setup mSetup;
     const std::chrono::steady_clock::time_point mStart = std::chrono::steady_clock::now();
     const std::uint64_t mWrittenBefore;
-    const std::vector<NavMeshPlace> mPlaces;
 
     /// One a place, each written by the thread that does it.
     std::vector<Nav::StoredPlace> mBaked;
 
-    /// Its own, which goes with it: the game's are the physics'.
-    Resource::BulletShapeManager mShapes;
-
-    /// The content files have no lock of their own.
-    std::mutex mReading;
+    NavMeshPlaceLoader mLoader;
 
     std::mutex mMutex;
     std::condition_variable mHasDone;
@@ -98,10 +93,6 @@ private:
 
     void serve(const std::stop_token& stop) noexcept;
 
-    std::optional<Nav::StoredPlace> bake(const InteriorPlace& place, const std::stop_token& stop);
-    std::optional<Nav::StoredPlace> bake(const ExteriorPlace& place, const std::stop_token& stop);
-
-    /// Reads a cell of the content, and its land where it has any, to the end of `cells`.
-    const LoadedCell& load(const ESM::Cell& record, std::list<LoadedCell>& cells);
+    std::optional<Nav::StoredPlace> bake(const NavMeshPlace& place, const std::stop_token& stop);
 };
 } // namespace MWWorld

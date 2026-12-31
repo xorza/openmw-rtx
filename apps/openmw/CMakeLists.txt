@@ -924,6 +924,7 @@ target_sources(
         mwworld/navigatorplacement.cpp
         mwworld/navigatorsettings.cpp
         mwworld/navmeshcontent.cpp
+        mwworld/navmeshplaceloader.cpp
         mwworld/navmeshplaces.cpp
         mwworld/navmeshpreparation.cpp
         mwworld/player.cpp
@@ -985,6 +986,7 @@ target_sources(
                 mwworld/navigatorplacement.hpp
                 mwworld/navigatorsettings.hpp
                 mwworld/navmeshcontent.hpp
+                mwworld/navmeshplaceloader.hpp
                 mwworld/navmeshplaces.hpp
                 mwworld/navmeshpreparation.hpp
                 mwworld/nullaction.hpp

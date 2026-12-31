@@ -247,6 +247,7 @@ struct NavMeshPreparationTest : testing::Test {
                 .mResources = mResources,
                 .mSettings = mSettings,
                 .mTiles = tiles,
+                .mPlaces = collectNavMeshPlaces(store),
                 .mHands = 3 }
         );
         std::uint32_t made = 0;
@@ -512,6 +513,7 @@ TEST_F(NavMeshPreparationTest, onlyWhatChangedIsBuiltAgain) {
                 .mResources = mResources,
                 .mSettings = mSettings,
                 .mTiles = tiles,
+                .mPlaces = collectNavMeshPlaces(mStore),
                 .mHands = 2 }
         );
     }

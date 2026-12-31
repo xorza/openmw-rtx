@@ -57,7 +57,12 @@ struct NavBakePlaceTest : testing::Test {
     std::optional<StoredPlace> bake(const bool hasBox, const std::stop_token& stop = {}) {
         Scene scene(mSettings.mRecast, std::chrono::nanoseconds::zero());
         fill(scene.edit(), hasBox);
-        return bakePlace(scene, scene.getRange(), mSizes, mSettings.mRecast, mStore, stop);
+        return bakeTiles(scene, scene.getRange(), stop);
+    }
+
+    std::optional<StoredPlace> bakeTiles(const Scene& scene, const TileRange& tiles, const std::stop_token& stop = {}) {
+        const std::optional<std::vector<Ground>> grounds = gatherPlace(scene, tiles, mSettings.mRecast, stop);
+        return grounds.has_value() ? bakePlace(*grounds, mSizes, mSettings.mRecast, mStore, stop) : std::nullopt;
     }
 };
 
@@ -109,8 +114,7 @@ TEST_F(NavBakePlaceTest, tilesOfEqualGroundAreBakedOnce) {
     }
     ASSERT_EQ(scene.getRange(), (TileRange{ .mBegin = { 0, 0 }, .mEnd = { 4, 1 } }));
 
-    const std::optional<StoredPlace> place
-        = bakePlace(scene, scene.getRange(), mSizes, mSettings.mRecast, mStore, std::stop_token{});
+    const std::optional<StoredPlace> place = bakeTiles(scene, scene.getRange());
     ASSERT_TRUE(place.has_value());
     EXPECT_EQ(place->mTiles.size(), std::size_t{ 3 * 2 });
 }
@@ -146,19 +150,18 @@ TEST_F(NavBakePlaceTest, aStoredPlaceIsNotBuiltAgainAndAStoppedOneIsNotStored) {
 TEST_F(NavBakePlaceTest, aPlaceHoldsTheTilesAskedForAlone) {
     Scene scene(mSettings.mRecast, std::chrono::nanoseconds::zero());
     fill(scene.edit(), true);
-    const auto bakeTiles = [&](const TileRange& tiles) {
-        const std::optional<StoredPlace> place
-            = bakePlace(scene, tiles, mSizes, mSettings.mRecast, mStore, std::stop_token{});
+    const auto countTiles = [&](const TileRange& tiles) {
+        const std::optional<StoredPlace> place = bakeTiles(scene, tiles);
         return place.has_value() ? place->mTiles.size() : std::size_t{ 0 };
     };
     // Tile 4 has the box, and 3 is bare ground.
-    EXPECT_EQ(bakeTiles({ .mBegin = { 4, 4 }, .mEnd = { 5, 5 } }), 2u);
-    EXPECT_EQ(bakeTiles({ .mBegin = { 3, 4 }, .mEnd = { 5, 5 } }), 4u);
+    EXPECT_EQ(countTiles({ .mBegin = { 4, 4 }, .mEnd = { 5, 5 } }), 2u);
+    EXPECT_EQ(countTiles({ .mBegin = { 3, 4 }, .mEnd = { 5, 5 } }), 4u);
     mStore.flush();
     EXPECT_EQ(mStore.getStats().mWritten, 2u);
 
-    EXPECT_EQ(bakeTiles({ .mBegin = { 100, 100 }, .mEnd = { 105, 105 } }), 0u);
-    EXPECT_EQ(bakeTiles({ .mBegin = { 4, 4 }, .mEnd = { 4, 4 } }), 0u);
+    EXPECT_EQ(countTiles({ .mBegin = { 100, 100 }, .mEnd = { 105, 105 } }), 0u);
+    EXPECT_EQ(countTiles({ .mBegin = { 4, 4 }, .mEnd = { 4, 4 } }), 0u);
     mStore.flush();
     EXPECT_EQ(mStore.getStats().mWritten, 2u);
 }
