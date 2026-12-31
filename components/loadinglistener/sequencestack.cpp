@@ -25,26 +25,26 @@ float weigh(const std::vector<Stage>& stages, const std::size_t count) {
 void SequenceStack::open() {
     if (!isOpen()) {
         mPlace = 0.f;
-        mSequences.emplace_back();
+        mLoads.emplace_back();
         return;
     }
-    Sequence load;
+    Load load;
     load.mBegin = mPlace;
     load.mDivided = mPlace;
-    load.mEnd = mSequences.back().mEnd;
+    load.mEnd = mLoads.back().mEnd;
     load.mLast = load.mEnd;
-    mSequences.push_back(std::move(load));
+    mLoads.push_back(std::move(load));
 }
 
 bool SequenceStack::close() {
     assert(isOpen() && "a load ended that was not open");
-    mPlace = std::max(mPlace, mSequences.back().mLast);
-    mSequences.pop_back();
+    mPlace = std::max(mPlace, mLoads.back().mLast);
+    mLoads.pop_back();
     return !isOpen();
 }
 
 void SequenceStack::setStages(std::vector<Stage> stages) {
-    Sequence& load = mSequences.back();
+    Load& load = mLoads.back();
     load.mStages = std::move(stages);
     load.mStartedStages = 0;
     load.mBegin = mPlace;
@@ -55,7 +55,7 @@ void SequenceStack::setStages(std::vector<Stage> stages) {
 }
 
 void SequenceStack::startStage() {
-    Sequence& load = mSequences.back();
+    Load& load = mLoads.back();
     if (load.mStartedStages == load.mStages.size()) {
         return;
     }
@@ -70,35 +70,35 @@ void SequenceStack::startStage() {
 }
 
 void SequenceStack::setItems(const std::size_t count, const ItemBar bar) {
-    Sequence& load = mSequences.back();
+    Load& load = mLoads.back();
     load.mItemCount = count;
     load.mStartedItems = 0;
     load.mItemBar = bar;
 }
 
 void SequenceStack::startItem(const std::size_t range) {
-    ++mSequences.back().mStartedItems;
+    ++mLoads.back().mStartedItems;
     setRange(range);
 }
 
 void SequenceStack::setRange(const std::size_t range) {
-    mSequences.back().mRange = range;
-    mSequences.back().mProgress = 0;
+    mLoads.back().mRange = range;
+    mLoads.back().mProgress = 0;
     advance();
 }
 
 void SequenceStack::setProgress(const std::size_t value) {
-    mSequences.back().mProgress = std::min(value, mSequences.back().mRange);
+    mLoads.back().mProgress = std::min(value, mLoads.back().mRange);
     advance();
 }
 
 void SequenceStack::increaseProgress(const std::size_t increase) {
-    setProgress(mSequences.back().mProgress + increase);
+    setProgress(mLoads.back().mProgress + increase);
 }
 
 std::string_view SequenceStack::getStageLabel() const {
-    for (std::size_t at = mSequences.size() - 1; at > 0; --at) {
-        const Sequence& load = mSequences[at];
+    for (std::size_t at = mLoads.size() - 1; at > 0; --at) {
+        const Load& load = mLoads[at];
         if (load.mStartedStages > 0 && !load.mStages[load.mStartedStages - 1].mLabel.empty()) {
             return load.mStages[load.mStartedStages - 1].mLabel;
         }
@@ -107,14 +107,14 @@ std::string_view SequenceStack::getStageLabel() const {
 }
 
 ItemCount SequenceStack::getItems() const {
-    return ItemCount{ .mStarted = mSequences.back().mStartedItems, .mCount = mSequences.back().mItemCount };
+    return ItemCount{ .mStarted = mLoads.back().mStartedItems, .mCount = mLoads.back().mItemCount };
 }
 
 void SequenceStack::advance() {
     if (!isOpen()) {
         return;
     }
-    const Sequence& load = mSequences.back();
+    const Load& load = mLoads.back();
     // One more than the range, as a step done is not yet the load done.
     float fill = static_cast<float>(load.mProgress) / static_cast<float>(load.mRange + 1);
     if (load.mItemBar == ItemBar::Shared && load.mStartedItems > 0 && load.mItemCount > 0) {

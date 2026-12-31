@@ -24,7 +24,7 @@ public:
     /// Ends the innermost load, the bar at the end of its span. True for the outermost.
     [[nodiscard]] bool close();
 
-    bool isOpen() const { return mSequences.size() > 1; }
+    bool isOpen() const { return mLoads.size() > 1; }
 
     /// Divides what is left of the innermost load's span by the stages' weights, none begun yet. A stage that weighs
     /// nothing takes none of it, and stages that weigh nothing together divide nothing.
@@ -52,7 +52,7 @@ public:
     ItemCount getItems() const;
 
 private:
-    struct Sequence {
+    struct Load {
         /// The part of the bar the current stage has, or the whole load where it has no stages.
         float mBegin = 0.f;
         float mEnd = 1.f;
@@ -76,7 +76,7 @@ private:
     void advance();
 
     /// Never empty: the first is no load's, and takes what is reported while none is open.
-    std::vector<Sequence> mSequences{ Sequence{} };
+    std::vector<Load> mLoads{ Load{} };
 
     float mPlace = 0.f;
 };
