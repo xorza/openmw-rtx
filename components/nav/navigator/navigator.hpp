@@ -10,6 +10,7 @@
 #include <optional>
 #include <string_view>
 #include <thread>
+#include <unordered_map>
 #include <vector>
 
 #include <osg/Vec3f>
@@ -23,6 +24,7 @@
 #include <components/nav/tile/tilegeometry.hpp>
 #include <components/nav/types/agentbounds.hpp>
 #include <components/nav/types/cellgridbounds.hpp>
+#include <components/nav/types/objectid.hpp>
 
 #include "settings.hpp"
 #include "stats.hpp"
@@ -59,12 +61,12 @@ public:
     /// Asks for the tiles that changed in the scene and those that came near `player`.
     void update(SceneEdit& edit, const osg::Vec3f& player);
 
-    /// One more walker of this size, or false for a size no mesh can be built for. One that is off takes any and has a
-    /// mesh for none.
-    bool addAgent(const AgentBounds& bounds);
+    /// `actor` walks at this size from now on, in place of the one it had. False for a size no mesh can be built for,
+    /// at which it walks nowhere. A navigator that is off takes any and has a mesh for none.
+    bool setWalker(ObjectId actor, const AgentBounds& bounds);
 
-    /// One less. Its mesh goes with the next `update` where that was the last.
-    void removeAgent(const AgentBounds& bounds);
+    /// `actor` walks no more, if it did.
+    void removeWalker(ObjectId actor);
 
     /// Waits up to `patience` for the tiles near the player that are to be built where a mesh has no ground (`wait
     /// until min distance to player`), and tells how many are there of those lacking since the last `update`.
@@ -96,6 +98,8 @@ private:
         /// As the first of this size came.
         AgentBounds mBounds{};
         AgentVoxels mSize;
+
+        /// How many actors. The mesh goes with the next `update` after the last.
         std::uint32_t mUsers = 0;
 
         /// Null where no size stands. Shared with the jobs at work, which may outlive the size.
@@ -132,6 +136,9 @@ private:
 
     /// Each at the place of its bit in a `SizeMask`.
     std::array<Walker, 32> mWalkers;
+
+    /// The place in `mWalkers` of each actor's size.
+    std::unordered_map<ObjectId, std::size_t> mActors;
     TileArea mArea;
     bool mLacksTiles = false;
     std::size_t mRequiredMost = 0;

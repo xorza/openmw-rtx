@@ -78,8 +78,8 @@ TEST_F(NavBakePlaceTest, playReadsWhatWasBaked) {
 
     Resource::CacheBudget budget(Resource::CacheBudget::sUnbounded);
     Navigator navigator(mSettings, &mStore, budget);
-    ASSERT_TRUE(navigator.addAgent(mPerson));
-    ASSERT_TRUE(navigator.addAgent(mGiant));
+    ASSERT_TRUE(navigator.setWalker(ObjectId(&mPerson), mPerson));
+    ASSERT_TRUE(navigator.setWalker(ObjectId(&mGiant), mGiant));
     {
         SceneEdit edit = navigator.edit();
         fill(std::move(edit), true);

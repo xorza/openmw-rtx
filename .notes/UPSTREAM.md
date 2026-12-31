@@ -155,6 +155,8 @@ Mended with it, all candidates for upstream:
 - a tile the mesh refuses is told as failed, and logged;
 - a path's end tolerance is in the game's units, where 1 meant 34 of them;
 - a door an actor walks through stays out of the navigator, where it was added and never updated or removed;
+- an actor is told to the navigator by its reference (`Nav::Navigator::setWalker`), where it was added at one size and
+  removed at another, so a mesh stayed for ever or went while in use;
 - a stuck actor keeps the way it chose to dodge (`ObstacleCheck::update`), where it always went left and forward.
 
 ## Runs that repeat

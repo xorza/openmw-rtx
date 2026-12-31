@@ -78,6 +78,7 @@
 #include <components/nav/store/tilestore.hpp>
 #include <components/nav/tile/buildsettings.hpp>
 #include <components/nav/types/agentbounds.hpp>
+#include <components/nav/types/objectid.hpp>
 #include <components/platform/heap.hpp>
 #include <components/resource/bulletshape.hpp>
 #include <components/resource/resourcesystem.hpp>
@@ -1194,9 +1195,6 @@ void World::scaleObject(const Ptr& ptr, float scale, bool force) {
     if (!force && scale == ptr.getCellRef().getScale()) {
         return;
     }
-    if (mPhysics->getActor(ptr)) {
-        mNavigator->removeAgent(getPathfindingAgentBounds(ptr));
-    }
 
     ptr.getCellRef().setScale(scale);
     mRendering->pagingBlacklistObject(mStore.find(ptr.getCellRef().getRefId()), ptr);
@@ -1208,7 +1206,7 @@ void World::scaleObject(const Ptr& ptr, float scale, bool force) {
 
     if (mPhysics->getActor(ptr)) {
         const Nav::AgentBounds agentBounds = getPathfindingAgentBounds(ptr);
-        if (!mNavigator->addAgent(agentBounds)) {
+        if (!mNavigator->setWalker(Nav::ObjectId(ptr.mRef), agentBounds)) {
             Log(Debug::Warning) << "Scaled agent bounds are not supported by navigator: " << agentBounds;
         }
     } else if (const auto object = mPhysics->getObject(ptr)) {
@@ -2272,7 +2270,7 @@ void World::setupPlayer() {
     } else {
         // Remove the old CharacterController
         MWBase::Environment::get().getMechanicsManager()->remove(getPlayerPtr(), true);
-        mNavigator->removeAgent(getPathfindingAgentBounds(getPlayerConstPtr()));
+        mNavigator->removeWalker(Nav::ObjectId(getPlayerPtr().mRef));
         mPhysics->remove(getPlayerPtr());
         mRendering->removePlayer(getPlayerPtr());
         MWBase::Environment::get().getLuaManager()->objectRemovedFromScene(getPlayerPtr());
@@ -2307,7 +2305,7 @@ void World::renderPlayer() {
     applyLoopingParticles(player);
 
     const Nav::AgentBounds agentBounds = getPathfindingAgentBounds(getPlayerConstPtr());
-    if (!mNavigator->addAgent(agentBounds)) {
+    if (!mNavigator->setWalker(Nav::ObjectId(getPlayerPtr().mRef), agentBounds)) {
         Log(Debug::Warning) << "Player agent bounds are not supported by navigator: " << agentBounds;
     }
 }

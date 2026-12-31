@@ -126,45 +126,50 @@ void Navigator::update(SceneEdit& edit, const osg::Vec3f& player) {
     mHasWork.notify_all();
 }
 
-bool Navigator::addAgent(const AgentBounds& bounds) {
+bool Navigator::setWalker(const ObjectId actor, const AgentBounds& bounds) {
     if (!mSettings.mEnabled) {
         return true;
     }
     const std::optional<AgentVoxels> size = toVoxels(bounds, mSettings.mRecast);
+
+    const std::scoped_lock lock(mMutex);
+    if (const auto known = mActors.find(actor); known != mActors.end()) {
+        Walker& before = mWalkers[known->second];
+        if (before.mSize == size) {
+            return true;
+        }
+        --before.mUsers;
+        mActors.erase(known);
+    }
     if (!size.has_value()) {
         return false;
     }
 
-    const std::scoped_lock lock(mMutex);
-    const std::size_t known = findWalker(*size);
-    if (known != mWalkers.size()) {
-        ++mWalkers[known].mUsers;
-        return true;
+    std::size_t walker = findWalker(*size);
+    if (walker == mWalkers.size()) {
+        // One that no walker is left of may still have its mesh, until the next `update`.
+        const auto free = std::ranges::find(mWalkers, 0u, &Walker::mUsers);
+        if (free == mWalkers.end()) {
+            return false;
+        }
+        walker = static_cast<std::size_t>(free - mWalkers.begin());
+        if (free->mMesh != nullptr) {
+            dropWalker(walker);
+        }
+        *free = Walker{ .mBounds = bounds, .mSize = *size, .mMesh = makeMesh() };
+        free->mMesh->setArea(mArea);
+        mLacksTiles = true;
     }
-
-    // One that no walker is left of may still have its mesh, until the next `update`.
-    const auto free = std::ranges::find(mWalkers, 0u, &Walker::mUsers);
-    if (free == mWalkers.end()) {
-        return false;
-    }
-    if (free->mMesh != nullptr) {
-        dropWalker(static_cast<std::size_t>(free - mWalkers.begin()));
-    }
-    *free = Walker{ .mBounds = bounds, .mSize = *size, .mUsers = 1, .mMesh = makeMesh() };
-    free->mMesh->setArea(mArea);
-    mLacksTiles = true;
+    ++mWalkers[walker].mUsers;
+    mActors.emplace(actor, walker);
     return true;
 }
 
-void Navigator::removeAgent(const AgentBounds& bounds) {
-    const std::optional<AgentVoxels> size = toVoxels(bounds, mSettings.mRecast);
-    if (!size.has_value()) {
-        return;
-    }
+void Navigator::removeWalker(const ObjectId actor) {
     const std::scoped_lock lock(mMutex);
-    const std::size_t walker = findWalker(*size);
-    if (walker != mWalkers.size() && mWalkers[walker].mUsers > 0) {
-        --mWalkers[walker].mUsers;
+    if (const auto known = mActors.find(actor); known != mActors.end()) {
+        --mWalkers[known->second].mUsers;
+        mActors.erase(known);
     }
 }
 
