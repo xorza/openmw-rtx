@@ -356,7 +356,7 @@ TEST(DetourNavigatorTileStoreTest, aPlaceIsReadWholeByTheIndexOfItsContent) {
     }
 
     // **What a place and an index are on the disk stays as it is under one version.**
-    EXPECT_EQ(TileStore::sVersion, 7u) << "a version raised without the digests below recorded again";
+    EXPECT_EQ(TileStore::sVersion, 8u) << "a version raised without the digests below recorded again";
     EXPECT_EQ(digestRaw(folder, makeKey(100), sPlaceKind, true), 0x5ba8eaa22abde3d5u);
     EXPECT_EQ(digestRaw(folder, content, sIndexKind, false), 0x61554faa7b1a404u);
 
