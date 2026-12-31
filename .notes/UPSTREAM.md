@@ -168,7 +168,8 @@ merge that touches `components/resource`, `bsa`, `files` or `platform/file*` res
 **The navigator** (`docs/navigator.md`), whose decisions and refusals stand there:
 
 - `components/detournavigator` is `components/nav`, a folder for each part, and its namespace `Nav`, with the tests and
-  the benchmark beside it. The rebuild lands there (`.notes/proposal-navigator.md`). Cost: an upstream change to one of
+  the benchmark beside it, and is rebuilt there. Upstream's files that hold behaviour stay off the kept-deleted list, so
+  a fix of theirs arrives as a conflict and is carried over by hand. Cost: an upstream change to one of
   its files reaches it through git's rename detection until the file is rewritten, and conflicts from then on; a new
   file of upstream's arrives in the old folder and is carried over by hand.
 - Its tile cache under the caches' byte budget, yielding first (`NavMeshTilesCache` a `Resource::BudgetedCache`), and
@@ -224,7 +225,7 @@ merge that touches `components/resource`, `bsa`, `files` or `platform/file*` res
   and is forgotten with it: a move took it away, and an area's id outlived its object. A tile Detour refuses is told as
   failed, whatever the reason, and logged. A path's end tolerance is in the game's units (`findPath`), where 1 meant 34
   of them.
-- The updater's threads run at the normal priority, where upstream lowers them to idle (`docs/navigator.md`).
+- The navigator's threads run at the normal priority, where upstream lowers them to idle (`docs/navigator.md`).
 - A path is asked for with one value (`Nav::PathRequest`) and goes into a vector, so `PathFinder` keeps its points in
   one where it had a deque. `Nav::Reach` stands in place of `PathType`. `max nav mesh query nodes` is 65,535 in
   `settings-default.cfg`, for 2,048, as a goal out of reach is known without a search (`docs/navigator.md`). A script's

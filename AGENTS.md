@@ -48,6 +48,7 @@ the headers hold the detail.
   one up name `VulkanRenderer` and nothing else does.
 - `components/myguirtx/` — MyGUI's backend.
 - `components/contentstore/` — what is derived from the content, kept on disk across sessions.
+- `components/nav/` — the navigator, in place of upstream's, a library a folder; `docs/navigator.md`.
 - `apps/openmw/mwrender/` — the seam `MWRender::Renderer`, `GlRenderer` beside upstream's files, and the game-side
   owner in `rtx/`.
 - `apps/rtxtool/` — the harness: what a run visits and what a place came to in `model/`, in `instruments/` what a

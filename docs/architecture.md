@@ -11,7 +11,7 @@ Each system's decisions stand in a document of its own:
 - [`docs/light.md`](light.md): the materials, the bounce, the denoiser, the upscalers, the shaders
 - [`docs/content.md`](content.md): what is read from files and made of them, and the content store
 - [`docs/memory.md`](memory.md): the caches' budget, residency, and the device's memory
-- [`docs/navigator.md`](navigator.md): the navigator's tiles and their updater
+- [`docs/navigator.md`](navigator.md): where actors can walk, its tiles, and their preparation
 - [`docs/interface.md`](interface.md): the interface's backend, HDR, the live scale and font size
 - [`docs/harness.md`](harness.md): `openmw-rtxtool` and the tests
 - [`docs/build.md`](build.md): the build; [`docs/settings.md`](settings.md): the settings; [`docs/look.md`](look.md):
@@ -74,8 +74,9 @@ harness. OpenSceneGraph stays the content loader whatever draws.
   Refused: the engine making the ray tracer, which holds the game and the renderer in one library; the host in the
   engine's constructor, which changes one more line of upstream's for what an assert in `go` holds.
 - **`openmw-components` stands above the settings' vocabulary** (`rtx/options`, `rtx/shaders`, `nav/types`), which it
-  stores as the ray tracer's and the navigator's own types, and below the rest of both. `contentstore` and `platform` stay in it: neither closes a
-  cycle, and a library below it would take the log and the path conversions out of upstream's for no edge cut.
+  stores as the ray tracer's and the navigator's own types, and below the rest of both. `contentstore` and `platform`
+  stay in it: neither closes a cycle, and a library below it would take the log and the path conversions out of
+  upstream's for no edge cut.
 
 ## The seam: `MWRender::Renderer`
 
