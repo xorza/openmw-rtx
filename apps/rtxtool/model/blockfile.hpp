@@ -58,8 +58,12 @@ struct Block {
 /// the command line both refuse by, so a sky the line names is held to what a view's is.
 Result<void, std::string_view> checkHour(float hour);
 
-/// Whether `day` is a day of the game — days from the first, and never before it — and why not
-/// where it is not: the rule a view file and the command line both refuse by.
+/// The last day a place can stand on, 2,700 years on: the game counts its days and its date in 32 bits, and a day
+/// near their end would overflow them.
+inline constexpr std::int32_t sLastDay = 1'000'000;
+
+/// Whether `day` is a day of the game — days from the first, never before it nor past `sLastDay` — and why
+/// not where it is not: the rule a view file and the command line both refuse by.
 Result<void, std::string_view> checkDay(std::int32_t day);
 
 /// The weather the content files name `weather`, or why it is none: the rule a view file and the command line

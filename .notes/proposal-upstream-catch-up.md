@@ -339,14 +339,14 @@ the second, nor a window's day keys until the third.
 
 ### 2. The setter
 
-- [ ] `DateTimeManager`: `setGameTime`, and `setDay` going back. Tests: back over a month's and a year's start, there
+- [x] `DateTimeManager`: `setGameTime`, and `setDay` going back. Tests: back over a month's and a year's start, there
       and back again to the same date, the day counter's shift kept, a script's day still clamped to 1.
-- [ ] `HourWatch` on game hours; `jumps` goes. Tests: a midnight passed by a step is no jump, a whole day is one.
+- [x] `HourWatch` on game hours; `jumps` goes. Tests: a midnight passed by a step is no jump, a whole day is one.
       The case of a script that holds 23.99999 over midnight turns into a jump, as the clock does move a day there.
       The comments in `renderer.hpp`, `renderingmanager.hpp` and `worldimp.hpp` that say "the hour" follow.
-- [ ] `Staging::stage`: one call of `setGameTime` in place of the two globals. The comments that say a day moves the
+- [x] `Staging::stage`: one call of `setGameTime` in place of the two globals. The comments that say a day moves the
       moons alone or leaves the month follow: `stager.cpp`, `place.hpp`, `film.cpp`.
-- [ ] `./omw shot --views=all --upscaler=off` against a baseline of `master`, and once with `--day=1`, whose moons must
+- [x] `./omw shot --views=all --upscaler=off` against a baseline of `master`, and once with `--day=1`, whose moons must
       differ from day 0's; `./omw repeat --pairs=10`.
 
 ### 3. The harness's clock

@@ -134,8 +134,8 @@ struct Approach {
 struct PlaceSky {
     std::optional<float> mHour{};
 
-    /// Which day of Morrowind's calendar, counted from the one a new game begins on. Only the
-    /// moons read it: a phase runs on a three-day cycle and no hour can stand for a date.
+    /// Which day of Morrowind's calendar, counted from the one a new game begins on. The date follows it, and of
+    /// the sky the moons alone: a phase runs on a three-day cycle and no hour can stand for a date.
     std::optional<std::int32_t> mDay{};
 
     /// A weather, read once off a name by the parsers and named again only where text is

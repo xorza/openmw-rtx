@@ -485,6 +485,8 @@ TEST(RtxViewsTest, aConditionOrALikenessThatCannotBeMeantIsRefused) {
     EXPECT_TRUE(RtxTool::checkHour(23.99f).isOk());
     EXPECT_EQ(RtxTool::checkDay(-3).error(), "is before the first day");
     EXPECT_TRUE(RtxTool::checkDay(0).isOk());
+    EXPECT_TRUE(RtxTool::checkDay(1'000'000).isOk());
+    EXPECT_EQ(RtxTool::checkDay(1'000'001).error(), "is past the millionth day, the last a place can stand on");
     EXPECT_EQ(RtxTool::readWeather("Rian").error(), "is none of the weathers the content files name");
     EXPECT_EQ(RtxTool::readWeather("Rain").value(), Rtx::Weather::Rain);
     EXPECT_EQ(

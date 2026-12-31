@@ -1,6 +1,7 @@
 #include "datetimemanager.hpp"
 
 #include <algorithm>
+#include <cassert>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
@@ -105,15 +106,31 @@ void DateTimeManager::setGameHours(double gameHours) {
 
     const std::int32_t days = toTimeStamp(gameHours).getDay() - getTimeStamp().getDay();
     mGameHours = gameHours;
-    if (days > 0) {
+    if (days != 0) {
         setDay(days + mDay);
     }
 }
 
-void DateTimeManager::setDay(std::int32_t day) {
-    day = std::max(day, 1);
+void DateTimeManager::setGameTime(double seconds) {
+    assert(seconds >= 0.0);
+    assert(seconds / 3600.0 <= maxGameHours);
+    setGameHours(seconds / 3600.0);
+    updateVariables();
+}
 
+void DateTimeManager::setDay(std::int32_t day) {
     std::int32_t month = mMonth;
+    while (day < 1) {
+        if (month > 0) {
+            --month;
+        } else {
+            month = 11;
+            mYear--;
+        }
+
+        day += getDaysPerMonth(month);
+    }
+
     while (true) {
         std::int32_t days = getDaysPerMonth(month);
         if (day <= days) {
@@ -224,18 +241,9 @@ std::string DateTimeManager::formatTimeOfDay(float hour) const {
     );
 }
 
-bool DateTimeManager::jumps(float before, float after, double step) {
-    // The frame's step reaches the hour through a float, whose spacing below 24 is at most
-    // 2^-19 of an hour: a held hour's step back is the step as that rounding left it.
-    constexpr double hourSpacing = 0x1p-19;
-
-    const double apart = std::fmod(std::abs(static_cast<double>(after) - static_cast<double>(before)), 24.0);
-    return std::min(apart, 24.0 - apart) > step + hourSpacing;
-}
-
-bool HourWatch::jumped(const float hour, const double step) {
-    const bool jumped = mSeen.has_value() && DateTimeManager::jumps(*mSeen, hour, step + sStepPastHours);
-    mSeen = hour;
+bool HourWatch::jumped(const double gameHours, const double step) {
+    const bool jumped = mSeen.has_value() && std::abs(gameHours - *mSeen) > step + sStepPastHours;
+    mSeen = gameHours;
     return jumped;
 }
 
@@ -253,7 +261,7 @@ void DateTimeManager::variableWritten(const ESM::Variant& variable) {
             mDayCounterShift = variable.getInteger() - getTimeStamp().getDay();
             break;
         case Day:
-            setDay(variable.getInteger());
+            setDay(std::max(variable.getInteger(), 1));
             break;
         case Month:
             setMonth(variable.getInteger());

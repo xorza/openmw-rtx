@@ -853,8 +853,7 @@ std::vector<Stop> stopsFor(const FilmPlan& plan, const std::filesystem::path& fr
         stop.mActions.mFilm = Actions::Film{ .mDirectory = frames, .mFirst = take.mFirstFrame };
 
         // A clock that runs through the film is set once, at its first take, and every take after takes up where
-        // the world stood at the last one's end: set again from a key it would jump back at every cut. A day set
-        // by hand would also leave the month where it was.
+        // the world stood at the last one's end: set again from a key it would jump back at every cut.
         // The clock itself is the world's, at the `timescale` every take sets.
         if (plan.mPacing.mClock.has_value()) {
             stop.mSchedule.mClockTimes = plan.mPacing.mClock;

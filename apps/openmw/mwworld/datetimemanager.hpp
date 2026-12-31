@@ -37,6 +37,10 @@ public:
 
     double getGameTime() const { return mGameHours * 3600.0; }
 
+    // Places the game time, forward or back, in seconds as getGameTime gives it. The date moves by the same days, and
+    // the day counter keeps its shift.
+    void setGameTime(double seconds);
+
     // The day counter: the days of the game time, shifted by script writes to DaysPassed.
     std::int32_t getDayCounter() const;
 
@@ -71,11 +75,6 @@ public:
     // Updates mPaused; should be called once a frame.
     void updateIsPaused();
 
-    /// Whether the clock jumped from `before` to `after`: moved either way round the day by
-    /// more than `step`, the hours the frame advanced it by. A script that holds the hour moves
-    /// it back by one step and no more, and `set gamehour to 21` moves it by hours.
-    static bool jumps(float before, float after, double step);
-
     // Parts of the time that the variables show.
     enum TimePart { Hour, DayCounter, Day, Month, Year, TimeScale, TimePartCount };
 
@@ -97,8 +96,9 @@ public:
 private:
     // Writes the time to the time variables.
     void updateVariables();
-    // Moves the game time; day rollovers move the date forward.
+    // Moves the game time, and the date by the same days.
     void setGameHours(double gameHours);
+    // A day past either end of the month is one of the months after or before.
     void setDay(std::int32_t day);
     void setMonth(std::int32_t month);
 
@@ -122,10 +122,9 @@ private:
     std::set<std::string, std::less<>> mPausedTags;
 };
 
-/// The hour the last frame left, and whether the clock jumped since (`DateTimeManager::jumps`):
-/// what the ray tracer's histories hear as a cut. **Read once a frame on the main thread and
-/// not where the hour is written**, because a Lua global script writes it from the Lua worker
-/// while the frame draws, and because every writer — mwscript, Lua, the console, a host — then
+/// The game time the last frame left, and whether it jumped since: what the ray tracer's histories hear as a cut.
+/// **Read once a frame on the main thread and not where the time is written**, because a Lua global script writes it
+/// from the Lua worker while the frame draws, and because every writer — mwscript, Lua, the console, a host — then
 /// meets one rule.
 class HourWatch {
 public:
@@ -135,15 +134,15 @@ public:
     /// container closes cut on each of its writes (GitHub #87).
     static constexpr double sStepPastHours = 0.25;
 
-    /// Whether the clock jumped from the hour the last call saw to `hour`, the frame having
-    /// advanced it by `step`: past the step by more than `sStepPastHours`. False on the first call
-    /// after a `reset`, which has nothing to hold `hour` against.
-    bool jumped(float hour, double step);
+    /// Whether the game time, in hours, moved either way from what the last call saw by more than `step`, the hours
+    /// the frame advanced it by, and `sStepPastHours` together. False on the first call after a `reset`, which has
+    /// nothing to hold it against.
+    bool jumped(double gameHours, double step);
 
-    /// Forgets the hour: a new game or a load, which is a cut of its own.
+    /// Forgets the time: a new game or a load, which is a cut of its own.
     void reset() { mSeen.reset(); }
 
 private:
-    std::optional<float> mSeen;
+    std::optional<double> mSeen;
 };
 } // namespace MWWorld

@@ -229,7 +229,9 @@ merge that touches `components/resource`, `bsa`, `files` or `platform/file*` res
 
 **What the harness holds of the game** (`OMW::EngineHost`): a sky between two weathers for one update
 (`WeatherManager::holdWeather`), a stated game hour (`holdsGameClock`), a script's message box logged rather than shown
-(`showsScriptMessageBoxes`), and a saves folder of the run's own (`getSavesFolder`). And the test support
+(`showsScriptMessageBoxes`), and a saves folder of the run's own (`getSavesFolder`). The clock is placed, either way
+(`DateTimeManager::setGameTime`), and the date goes back with it (`setDay`): upstream's moves on alone, and a stop that
+ran past midnight is followed by one that stands a day before. And the test support
 (`components/testing/util.hpp`, `apps/components_tests/main.cpp`): death tests in the `threadsafe` style for
 ThreadSanitizer, a run's folder keyed on the process too, and each test's folder emptied at its start, upstream's two
 Lua storage tests writing there.

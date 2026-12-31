@@ -1,5 +1,6 @@
 #include "stager.hpp"
 
+#include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <cstdlib>
@@ -227,18 +228,16 @@ Result<Staging::Hold, std::string> Staging::stage(const Stop& stop, const Sessio
         world.rotateObject(world.getPlayerPtr(), stop.mPlace.mStand.getRotation());
     }
 
-    // Through the globals the console writes and not the clock's own setters, which are `MWWorld::World`'s
-    // alone: `set gamehour to` and `set dayspassed to` are the same two calls, so a stop stands at an hour and
-    // a day a player could have typed.
-    if (stop.mPlace.mSky.mHour.has_value()) {
-        world.setGlobalFloat(MWWorld::Globals::sGameHour, *stop.mPlace.mSky.mHour);
-    }
-
-    // **The days passed and not the calendar's day of the month**, because the moons, the
-    // window's note and the film's clock all read the days passed (`TimeStamp`), and `day` is the
-    // date the calendar shows, clamped to at least one. The calendar is left as it stands.
-    if (stop.mPlace.mSky.mDay.has_value()) {
-        world.setGlobalInt(MWWorld::Globals::sDaysPassed, newGameDaysPassed() + *stop.mPlace.mSky.mDay);
+    // **The game time and not the globals**, because the moons, the window's note and the film's clock all read the
+    // time, and a write to `DaysPassed` moves a counter beside it. What the stop does not name stays.
+    if (stop.mPlace.mSky.mHour.has_value() || stop.mPlace.mSky.mDay.has_value()) {
+        MWWorld::DateTimeManager& clock = *world.getTimeManager();
+        const double stands = clock.getGameTime() / 3600.0;
+        const double midnight = std::floor(stands / 24.0) * 24.0;
+        const double day
+            = stop.mPlace.mSky.mDay.has_value() ? (newGameDaysPassed() + *stop.mPlace.mSky.mDay) * 24.0 : midnight;
+        const double hour = stop.mPlace.mSky.mHour.has_value() ? *stop.mPlace.mSky.mHour : stands - midnight;
+        clock.setGameTime((day + hour) * 3600.0);
     }
 
     if (stop.mPlace.mSky.mWeather.has_value()) {

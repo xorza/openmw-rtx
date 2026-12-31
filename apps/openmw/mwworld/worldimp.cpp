@@ -3262,10 +3262,10 @@ void World::updateWeather(float duration, bool paused) {
         mRendering->notifyCut();
     }
 
-    // A clock that jumped carries the old hour's light through every history the ray tracer
+    // A clock that jumped carries the old time's light through every history the ray tracer
     // keeps, as a teleport carries the old place's.
     const TimeStamp time = getTimeStamp();
-    if (mHourWatch.jumped(time.getHour(), mHourStep)) {
+    if (mHourWatch.jumped(mTimeManager->getGameTime() / 3600.0, mHourStep)) {
         mRendering->notifyCut();
     }
 

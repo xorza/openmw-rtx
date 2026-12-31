@@ -81,9 +81,9 @@ void CameraDriver::step(const Stop& stop, const std::optional<std::uint32_t> mea
         // **The world runs the clock to the track's hour, at the pace that reaches it on this frame**: the
         // engine advances it a step after this, as a player's game runs under a script's `timescale`. An advance
         // of the host's own beside the engine's held one was heard as a jump on every frame, and the renderer
-        // dropped its histories on each. Forward only, which keeps the day, the month and the days passed in
-        // step with the hour, as the moons read them. A stop that names its clock's pace has set it already
-        // (`Schedule::mClockTimes`), and the frames ahead of the measured ones hold it (`holdsGameClock`).
+        // dropped its histories on each. Forward only, as a track's hours run. A stop that names its clock's pace
+        // has set it already (`Schedule::mClockTimes`), and the frames ahead of the measured ones hold it
+        // (`holdsGameClock`).
         if (measured.has_value() && !stop.mSchedule.mClockTimes.has_value()) {
             MWBase::World& world = *MWBase::Environment::get().getWorld();
             const MWWorld::TimeStamp now = world.getTimeStamp();

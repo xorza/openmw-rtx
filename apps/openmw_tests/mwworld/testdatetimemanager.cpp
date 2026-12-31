@@ -18,53 +18,42 @@
 
 namespace MWWorld {
 namespace {
-/// **A jump is a move past the frame's own step, either way round the day.** A frame of a
-/// sixtieth of a second at the game's thirty to one is 1/7200 of an hour. A script holding
-/// the hour writes it back one step, the float's rounding included — at 23.9, a float's
-/// spacing is 2^-19 of an hour — and that is no jump; `set gamehour to 21` from noon is
-/// nine hours, and so is the way from 23 to 2 round midnight, three hours. A frame that did
-/// not move the clock jumps at anything past the float's rounding.
-TEST(MWWorldClockJumpTest, aWriteJumpsTheClockWhereItMovesItPastTheFramesStep) {
-    constexpr double step = 1.0 / 7200.0;
-
-    const float held = 23.9f;
-    const auto stepped = static_cast<float>(static_cast<double>(held) + step);
-    EXPECT_FALSE(DateTimeManager::jumps(stepped, held, step)) << "a held hour cut every frame";
-    EXPECT_FALSE(DateTimeManager::jumps(held, held, 0.0)) << "the same hour written again";
-
-    EXPECT_TRUE(DateTimeManager::jumps(12.0f, 21.0f, step));
-    EXPECT_TRUE(DateTimeManager::jumps(23.0f, 2.0f, step)) << "round midnight is three hours";
-    EXPECT_TRUE(DateTimeManager::jumps(2.0f, 23.0f, step)) << "and three hours the other way";
-    EXPECT_TRUE(DateTimeManager::jumps(12.0f, 12.0f + 2.0f * static_cast<float>(step), step))
-        << "two frames' worth in one";
-    EXPECT_FALSE(DateTimeManager::jumps(0.0f, 23.99999f, step)) << "a step back across midnight";
-}
-
-/// **The watch holds each frame's hour against the last frame's**, whoever wrote it: the
-/// first frame after a reset has nothing to hold against; a frame that advanced the clock
-/// its step, and one that held it, are no jump; a frame after `set gamehour to 21`, or after
-/// a Lua script wrote it while the last frame drew, is. **A write within a quarter of an hour
-/// of the frame's step is none** (`HourWatch::sStepPastHours`): a minute passed as a container
-/// closes, a quarter of an hour to the float's spacing, and the same back across midnight; a
+/// **The watch holds each frame's game time against the last frame's**, whoever wrote it: the first frame after a reset
+/// has nothing to hold against; a frame that advanced the clock its step, and one that held it, are no jump; a frame
+/// after `set gamehour to 21`, or after a Lua script wrote it while the last frame drew, is. A frame of a sixtieth of a
+/// second at the game's thirty to one is 1/7200 of an hour. **A write within a quarter of an hour of the frame's step
+/// is none** (`HourWatch::sStepPastHours`): a minute passed as a container closes, and a quarter of an hour; a
 /// sixteenth of an hour more is one.
-TEST(MWWorldClockJumpTest, theWatchHoldsEachFramesHourAgainstTheLastFrames) {
+TEST(MWWorldClockJumpTest, theWatchHoldsEachFramesTimeAgainstTheLastFrames) {
     constexpr double step = 1.0 / 7200.0;
     HourWatch watch;
-    EXPECT_FALSE(watch.jumped(12.0f, step)) << "nothing seen yet";
-    EXPECT_FALSE(watch.jumped(static_cast<float>(12.0 + step), step)) << "one frame's step";
-    EXPECT_FALSE(watch.jumped(static_cast<float>(12.0 + step), step)) << "a held hour";
-    EXPECT_TRUE(watch.jumped(21.0f, step)) << "set gamehour to 21";
-    EXPECT_FALSE(watch.jumped(static_cast<float>(21.0 + step), step)) << "and on from there";
-    EXPECT_FALSE(watch.jumped(21.0f + 1.0f / 60.0f, step)) << "a minute a script passed";
-    EXPECT_FALSE(watch.jumped(21.25f, step)) << "a quarter of an hour less the minute";
-    EXPECT_FALSE(watch.jumped(21.5f, step)) << "a quarter of an hour";
-    EXPECT_TRUE(watch.jumped(21.8125f, step)) << "a quarter and a sixteenth";
+    EXPECT_FALSE(watch.jumped(36.0, step)) << "nothing seen yet";
+    EXPECT_FALSE(watch.jumped(36.0 + step, step)) << "one frame's step";
+    EXPECT_FALSE(watch.jumped(36.0 + step, step)) << "a held hour";
+    EXPECT_FALSE(watch.jumped(36.0, step)) << "a step back";
+    EXPECT_TRUE(watch.jumped(45.0, step)) << "set gamehour to 21";
+    EXPECT_FALSE(watch.jumped(45.0 + step, step)) << "and on from there";
+    EXPECT_FALSE(watch.jumped(45.0 + 1.0 / 60.0, step)) << "a minute a script passed";
+    EXPECT_FALSE(watch.jumped(45.25, step)) << "a quarter of an hour less the minute";
+    EXPECT_FALSE(watch.jumped(45.5, step)) << "a quarter of an hour";
+    EXPECT_FALSE(watch.jumped(45.25, step)) << "and the same back";
+    EXPECT_TRUE(watch.jumped(45.5625, step)) << "a quarter and a sixteenth";
+    EXPECT_TRUE(watch.jumped(45.25, step)) << "and the same back";
+    EXPECT_FALSE(watch.jumped(47.25, 2.0)) << "a fast clock's step of two hours";
     watch.reset();
-    EXPECT_FALSE(watch.jumped(23.9f, step));
-    EXPECT_FALSE(watch.jumped(0.1f, step)) << "a fifth of an hour across midnight";
-    EXPECT_TRUE(watch.jumped(23.8f, step)) << "three tenths back across it";
-    watch.reset();
-    EXPECT_FALSE(watch.jumped(3.0f, step)) << "a load, which is a cut of its own";
+    EXPECT_FALSE(watch.jumped(3.0, step)) << "a load, which is a cut of its own";
+}
+
+/// Midnight is an hour like any other, and a whole day is a jump though the hour of the day is the same: the moons'
+/// light is another. A script that writes 23.9 over an hour past midnight moves the clock a day on, less the step.
+TEST(MWWorldClockJumpTest, theWatchCountsDaysAndNotOnlyTheHour) {
+    constexpr double step = 1.0 / 7200.0;
+    HourWatch watch;
+    EXPECT_FALSE(watch.jumped(48.0 - step / 2.0, step));
+    EXPECT_FALSE(watch.jumped(48.0 + step / 2.0, step)) << "a step over midnight";
+    EXPECT_TRUE(watch.jumped(72.0 - step / 2.0, step)) << "the hour before midnight, held past it";
+    EXPECT_TRUE(watch.jumped(96.0 - step / 2.0, step)) << "a day on";
+    EXPECT_TRUE(watch.jumped(72.0 - step / 2.0, step)) << "and a day back";
 }
 
 TEST(MWWorldToTimeStampTest, shouldSplitHoursIntoDaysAndHour) {
@@ -202,6 +191,56 @@ TEST_F(MWWorldDateTimeManagerTest, shouldClampDayToLengthOfMonth) {
     setGlobalInt(Globals::sMonth, 1);
     EXPECT_EQ(mGlobals[Globals::sDay].getInteger(), 28);
     EXPECT_EQ(mGlobals[Globals::sMonth].getInteger(), 1);
+}
+
+TEST_F(MWWorldDateTimeManagerTest, shouldKeepScriptsDayWithinMonthBelow) {
+    for (const std::int32_t day : { 0, -5 }) {
+        setGlobalInt(Globals::sDay, day);
+        EXPECT_EQ(mGlobals[Globals::sDay].getInteger(), 1);
+        EXPECT_EQ(mGlobals[Globals::sMonth].getInteger(), 7);
+    }
+}
+
+/// Day 1 is 16 Last Seed 427, which leaves 15 days of a month of 31. 20 days on is 5 Hearthfire; 150 on, past the
+/// 30, 31, 30 and 31 days of the months to the year's end, is 13 Morning Star 428; and 20 back from there, over the
+/// year's start, is 24 Evening Star 427.
+TEST_F(MWWorldDateTimeManagerTest, shouldMoveDateWithPlacedGameTimeBothWays) {
+    struct Placed {
+        double mHours;
+        std::int32_t mDay;
+        std::int32_t mMonth;
+        std::int32_t mYear;
+    };
+
+    for (const Placed& placed : {
+             Placed{ .mHours = 21 * 24 + 6.5, .mDay = 5, .mMonth = 8, .mYear = 427 },
+             Placed{ .mHours = 1 * 24 + 23.25, .mDay = 16, .mMonth = 7, .mYear = 427 },
+             Placed{ .mHours = 151 * 24 + 1.0, .mDay = 13, .mMonth = 0, .mYear = 428 },
+             Placed{ .mHours = 131 * 24 + 1.0, .mDay = 24, .mMonth = 11, .mYear = 427 },
+             Placed{ .mHours = 151 * 24 + 0.0, .mDay = 13, .mMonth = 0, .mYear = 428 },
+             Placed{ .mHours = 1 * 24 + 9.0, .mDay = 16, .mMonth = 7, .mYear = 427 },
+             Placed{ .mHours = 0.0, .mDay = 15, .mMonth = 7, .mYear = 427 },
+         }) {
+        SCOPED_TRACE(placed.mHours);
+        mManager.setGameTime(placed.mHours * 3600.0);
+
+        const std::int32_t days = static_cast<std::int32_t>(placed.mHours) / 24;
+        EXPECT_DOUBLE_EQ(mManager.getGameTime(), placed.mHours * 3600.0);
+        EXPECT_EQ(mManager.getTimeStamp().getDay(), days);
+        EXPECT_FLOAT_EQ(mGlobals[Globals::sGameHour].getFloat(), static_cast<float>(placed.mHours - days * 24.0));
+        EXPECT_EQ(mGlobals[Globals::sDaysPassed].getInteger(), days);
+        EXPECT_EQ(mGlobals[Globals::sDay].getInteger(), placed.mDay);
+        EXPECT_EQ(mGlobals[Globals::sMonth].getInteger(), placed.mMonth);
+        EXPECT_EQ(mGlobals[Globals::sYear].getInteger(), placed.mYear);
+    }
+}
+
+TEST_F(MWWorldDateTimeManagerTest, shouldKeepDayCountersShiftWhenGameTimeIsPlaced) {
+    setGlobalInt(Globals::sDaysPassed, 200);
+    mManager.setGameTime((3 * 24 + 9) * 3600.0);
+    EXPECT_EQ(mGlobals[Globals::sDaysPassed].getInteger(), 202);
+    mManager.setGameTime(9 * 3600.0);
+    EXPECT_EQ(mGlobals[Globals::sDaysPassed].getInteger(), 199);
 }
 
 TEST_F(MWWorldDateTimeManagerTest, shouldKeepTimeFromTimeRecord) {

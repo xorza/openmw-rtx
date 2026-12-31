@@ -340,9 +340,9 @@ public:
     /// travel, training and jail make. What the last frame showed is not what this one is a
     /// step from, which a renderer reconstructing across frames needs telling and a rasterizer
     /// does not. Only the simulation knows, because a cell load looks like a step from below
-    /// the seam. A script's write to the clock (`set GameHour`) is a skip where it moves the hour
-    /// a quarter of an hour past the frame's step (`MWWorld::HourWatch`); one that holds the
-    /// hour, as a clock script does on every frame, or passes a minute, is not.
+    /// the seam. A write to the clock (`set GameHour`) is a skip where it moves the game time
+    /// a quarter of an hour past the frame's step (`MWWorld::HourWatch`), a whole day among them; one that
+    /// holds the hour, as a clock script does on every frame, or passes a minute, is not.
     virtual void notifyCut() {}
 
     /// The worldspace changed, which is one kind of cut and the one kind that ends what a

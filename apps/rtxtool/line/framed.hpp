@@ -130,7 +130,7 @@ struct Framed {
     /// a command says otherwise.
     std::optional<float> mStep = sStepSeconds;
 
-    /// Which day, counted from the one a new game begins on. Only the moons read it.
+    /// Which day, counted from the one a new game begins on (`PlaceSky::mDay`).
     std::int32_t mDay = 0;
 
     HostAsks mAsks{};

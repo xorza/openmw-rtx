@@ -103,7 +103,7 @@ private:
     bool mScriptsEnabled = true;
     bool mDiscardMovements = true;
 
-    /// The hours the last frame advanced the clock by, and the hour it left: a move past the
+    /// The hours the last frame advanced the clock by, and the game time it left: a move past the
     /// step is a cut (`HourWatch`).
     double mHourStep = 0.0;
     HourWatch mHourWatch;

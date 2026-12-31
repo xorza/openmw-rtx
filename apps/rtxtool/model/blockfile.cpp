@@ -230,6 +230,9 @@ Result<void, std::string_view> checkDay(const std::int32_t day) {
     if (day < 0) {
         return Err{ "is before the first day" };
     }
+    if (day > sLastDay) {
+        return Err{ "is past the millionth day, the last a place can stand on" };
+    }
 
     return {};
 }
