@@ -16,8 +16,6 @@
 
 #include <volk.h>
 
-#include <apps/components_tests/rtx/support/bound.hpp>
-#include <apps/components_tests/rtx/support/death.hpp>
 #include <apps/components_tests/rtxvulkan/support/testinstance.hpp>
 #include <apps/rtxtool/instruments/drivercache.hpp>
 #include <components/misc/jobprogress.hpp>
@@ -36,6 +34,8 @@
 #include <components/rtxvulkan/device/memory/buffer.hpp>
 #include <components/rtxvulkan/spirv/shaderfolder.hpp>
 #include <components/rtxvulkan/vulkanrenderer.hpp>
+#include <components/testing/bound.hpp>
+#include <components/testing/death.hpp>
 
 #include "scenestander.hpp"
 
@@ -189,7 +189,7 @@ class DeviceEnvironment : public ::testing::Environment {
             FAIL() << "rtx-gpu-tests needs a device and this machine has none: " << obstacle.what();
         }
 
-        if (Testing::inDeathChild()) {
+        if (TestingOpenMW::inDeathChild()) {
             return;
         }
 
@@ -240,7 +240,7 @@ const ShaderSet& getShippedShaders() {
 }
 
 PipelineCacheSpec getPipelineCacheSpec() {
-    if (inDeathChild()) {
+    if (TestingOpenMW::inDeathChild()) {
         return PipelineCacheSpec{};
     }
     return PipelineCacheSpec{ .mDirectory = std::filesystem::path(OPENMW_RTX_TEST_PIPELINE_CACHE_DIR) };
@@ -267,18 +267,18 @@ void awaitKernels(Renderer& renderer) {
     // **A bound on the wait for the next kernel and not on the whole compile**, whose length is the tuples'
     // count times a kernel's: a kernel takes seconds, so one that none followed for the patience is not coming,
     // where a bound on the whole failed a cold compile of every tuple that was still landing.
-    WaitBound bound(sColdPatience);
+    TestingOpenMW::WaitBound bound(TestingOpenMW::sColdPatience);
     std::uint32_t made = 0;
     for (Misc::JobProgress progress = renderer.awaitKernels(KernelSet::Every, std::chrono::milliseconds(100));
         !progress.isDone(); progress = renderer.awaitKernels(KernelSet::Every, std::chrono::milliseconds(100))) {
         if (progress.mMade != made) {
             made = progress.mMade;
-            bound = WaitBound(sColdPatience);
+            bound = TestingOpenMW::WaitBound(TestingOpenMW::sColdPatience);
         } else if (bound.passed()) {
             throw std::runtime_error(
                 std::format(
                     "the renderer's kernels stood at {} of {} made for {} minutes", progress.mMade, progress.mCount,
-                    sColdPatience.count()
+                    TestingOpenMW::sColdPatience.count()
                 )
             );
         }

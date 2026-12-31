@@ -22,7 +22,6 @@
 #include <osg/Vec3f>
 #include <osg/ref_ptr>
 
-#include <apps/components_tests/rtx/support/death.hpp>
 #include <apps/components_tests/rtx/support/graph.hpp>
 #include <apps/components_tests/rtx/support/worldwalk.hpp>
 #include <components/rtx/containers/steadymap.hpp>
@@ -33,6 +32,7 @@
 #include <components/rtx/scene/placementtable.hpp>
 #include <components/rtx/scene/refusal.hpp>
 #include <components/rtx/scene/refusals.hpp>
+#include <components/testing/death.hpp>
 
 #include "fixture.hpp"
 
@@ -347,7 +347,7 @@ TEST_F(RtxFrozenSubtreeTest, aWalkThatThrowsWhileItStandsOpenClosesItsPass) {
         throw std::runtime_error("what stands beside the graph");
     };
     EXPECT_THROW(throwInside(), std::runtime_error);
-    expectAssertDies([&] { mScene.orderLights(); }, "a call out of its turn");
+    TestingOpenMW::expectAssertDies([&] { mScene.orderLights(); }, "a call out of its turn");
 
     const ExtractionStats after = frame();
     EXPECT_EQ(after.mMeshesAdded, 0u) << "the open walk stood nothing";
@@ -360,12 +360,12 @@ TEST_F(RtxFrozenSubtreeTest, aWalkThatThrowsWhileItStandsOpenClosesItsPass) {
 
 /// **A world's walk is closed once and never left open**, and a detach is closed where it was opened.
 TEST_F(RtxFrozenSubtreeTest, aWalkLeftOpenOrADetachOutOfItsTurnDies) {
-    expectAssertDies(
+    TestingOpenMW::expectAssertDies(
         [&] { const SceneExtractor::WorldWalk open(mExtractor, *mRoot, 0, WalkTold{ .mFrame = mFrame }); },
         "a world's walk left open"
     );
-    expectAssertDies([&] { mExtractor.closeDetach(); }, "a call out of its turn");
-    expectAssertDies(
+    TestingOpenMW::expectAssertDies([&] { mExtractor.closeDetach(); }, "a call out of its turn");
+    TestingOpenMW::expectAssertDies(
         [&] {
             mExtractor.openDetach();
             mExtractor.retire();

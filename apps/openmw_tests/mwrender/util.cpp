@@ -7,11 +7,11 @@
 #include <osg/Texture2D>
 #include <osg/ref_ptr>
 
-#include <apps/components_tests/rtx/support/ddsfile.hpp>
 #include <apps/components_tests/rtx/support/derivedheaders.hpp>
 #include <apps/openmw/mwrender/util.hpp>
 #include <components/resource/imageheader.hpp>
 #include <components/resource/resourcesystem.hpp>
+#include <components/testing/ddsfile.hpp>
 #include <components/testing/util.hpp>
 #include <components/vfs/manager.hpp>
 #include <components/vfs/pathutil.hpp>
@@ -23,7 +23,7 @@ namespace {
 /// corrected name; asked as an image, it held its texels and was read at every cast that followed a header
 /// of the same file being let go of.
 TEST(MWRenderUtilTest, anEffectsParticleTextureIsAHeaderWhereAModelsTexturesAre) {
-    TestingOpenMW::VFSTestFile file(Rtx::Testing::ddsDxt1(8, 8, 3, 0x55));
+    TestingOpenMW::VFSTestFile file(TestingOpenMW::ddsDxt1(8, 8, 3, 0x55));
     const std::unique_ptr<VFS::Manager> vfs
         = TestingOpenMW::createTestVFS({ { VFS::Path::NormalizedView("textures/vfx_fire.dds"), &file } });
     Resource::ResourceSystem resources(vfs.get(), 5.0, nullptr);

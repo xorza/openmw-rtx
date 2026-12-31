@@ -6,7 +6,6 @@
 
 #include <gtest/gtest.h>
 
-#include <apps/components_tests/rtx/support/allocations.hpp>
 #include <apps/components_tests/rtx/support/countingrenderer.hpp>
 #include <apps/components_tests/rtx/support/geometry.hpp>
 #include <apps/components_tests/rtx/support/layers.hpp>
@@ -21,6 +20,7 @@
 #include <components/rtx/scene/sceneidentities.hpp>
 #include <components/rtx/scene/slot.hpp>
 #include <components/rtx/scene/texturetable.hpp>
+#include <components/testing/allocations.hpp>
 #include <components/vfs/pathutil.hpp>
 
 namespace Rtx {
@@ -112,7 +112,7 @@ TEST(RtxHandSceneTest, aFrameThatOnlyPlacesAllocatesNothing) {
     ASSERT_EQ(rig.hand(scene).mKind, SceneUpload::Kind::Placed);
 
     SceneUpload placed;
-    EXPECT_EQ(Testing::allocationsIn([&] { placed = rig.hand(scene); }), 0u);
+    EXPECT_EQ(TestingOpenMW::allocationsIn([&] { placed = rig.hand(scene); }), 0u);
     EXPECT_EQ(placed.mKind, SceneUpload::Kind::Placed);
 }
 

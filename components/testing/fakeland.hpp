@@ -35,7 +35,7 @@
 
 #include "image.hpp"
 
-namespace Rtx::Testing {
+namespace TestingOpenMW {
 /// A land of a few cells with records and a default plane everywhere else, filled the way
 /// `ESMTerrain::Storage` fills a chunk one cell wide at full detail.
 ///
@@ -236,4 +236,4 @@ private:
     std::set<std::string, std::less<>> mLost;
     std::size_t mOpened = 0;
 };
-} // namespace Rtx::Testing
+} // namespace TestingOpenMW

@@ -10,7 +10,6 @@
 #include <osg/Vec3f>
 #include <osg/io_utils> // IWYU pragma: keep: the vectors' operator<<, which a test's message calls
 
-#include <apps/components_tests/rtx/support/allocations.hpp>
 #include <components/nav/mesh/findpath.hpp>
 #include <components/nav/mesh/pathrequest.hpp>
 #include <components/nav/types/areatype.hpp>
@@ -18,6 +17,7 @@
 #include <components/nav/types/link.hpp>
 #include <components/nav/types/reach.hpp>
 #include <components/nav/types/status.hpp>
+#include <components/testing/allocations.hpp>
 
 #include "smallmesh.hpp"
 #include "voxelscene.hpp"
@@ -130,7 +130,7 @@ TEST_F(NavFindPathTest, aPathAskedForAgainAllocatesNothing) {
     for (std::int32_t round = 0; round < 2; ++round) {
         put({ 1, 0 }, floor);
         for (const PathRequest& request : requests) {
-            const std::size_t allocations = Rtx::Testing::allocationsIn([&] { find(request); });
+            const std::size_t allocations = TestingOpenMW::allocationsIn([&] { find(request); });
             if (round > 0) {
                 EXPECT_EQ(allocations, 0u);
             }

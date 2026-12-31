@@ -3,8 +3,8 @@
 
 #include <gtest/gtest.h>
 
-#include <apps/components_tests/rtx/support/death.hpp>
 #include <components/rtxvulkan/present/presentids.hpp>
+#include <components/testing/death.hpp>
 
 namespace Rtx {
 namespace {
@@ -51,8 +51,8 @@ TEST(RtxPresentIdsTest, aFrameWaitsOnceForThePresentBeforeTheLastTheQueueTook) {
 /// name id nought, which no present carries; queued twice, the frame would wait for the present it has only
 /// now made.
 TEST(RtxPresentIdsDeathTest, aPresentIsQueuedOnceAndAfterItsId) {
-    Testing::expectAssertDies([] { PresentIds().queued(); }, "a present queued that passed no id");
-    Testing::expectAssertDies(
+    TestingOpenMW::expectAssertDies([] { PresentIds().queued(); }, "a present queued that passed no id");
+    TestingOpenMW::expectAssertDies(
         [] {
             PresentIds ids;
             ids.pass();

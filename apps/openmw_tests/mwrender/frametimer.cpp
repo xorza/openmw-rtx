@@ -5,8 +5,8 @@
 
 #include <gtest/gtest.h>
 
-#include <apps/components_tests/rtx/support/allocations.hpp>
 #include <apps/openmw/mwrender/rtx/frame/frametimer.hpp>
+#include <components/testing/allocations.hpp>
 
 namespace MWRender {
 namespace {
@@ -25,7 +25,7 @@ TEST(RtxFrameTimerTest, aSecondOfFramesClosesOneRateAndTheNextStartsFromNothing)
 
     bool closed = false;
     std::string_view title;
-    const std::size_t spent = Rtx::Testing::allocationsIn([&] {
+    const std::size_t spent = TestingOpenMW::allocationsIn([&] {
         closed = timer.addFrame(10.0);
         title = timer.writeTitle({});
     });
@@ -82,7 +82,7 @@ TEST(RtxFrameTimerTest, aLongNoteIsCutShortAtTheMostATitleHolds) {
     FrameTimer timer;
     const std::string note(200, 'x');
     std::string_view title;
-    const std::size_t spent = Rtx::Testing::allocationsIn([&] { title = timer.writeTitle(note); });
+    const std::size_t spent = TestingOpenMW::allocationsIn([&] { title = timer.writeTitle(note); });
 
     EXPECT_EQ(spent, 0u);
     // "OpenMW RTX - " is 13 characters, so 127 - 13 = 114 of the note's 200 fit.

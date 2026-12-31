@@ -13,7 +13,6 @@
 
 #include <gtest/gtest.h>
 
-#include <apps/components_tests/rtx/support/bound.hpp>
 #include <apps/components_tests/rtxvulkan/support/device/harness.hpp>
 #include <components/misc/jobprogress.hpp>
 #include <components/rtx/common/error.hpp>
@@ -31,6 +30,7 @@
 #include <components/rtxvulkan/trace/tracekernels.hpp>
 #include <components/rtxvulkan/trace/tracetuple.hpp>
 #include <components/rtxvulkan/vulkanrenderer.hpp>
+#include <components/testing/bound.hpp>
 
 namespace Rtx {
 namespace {
@@ -111,7 +111,7 @@ TEST_F(RtxVisibilityKernelsTest, theKernelsAreCountedAsTheyLandAndTheCountEndsWi
     constexpr std::uint32_t drawing = 10 + 1 + 5;
 
     Misc::JobProgress progress = pass.await(KernelSet::Drawing, std::chrono::milliseconds::zero());
-    const Testing::WaitBound bound(Testing::sColdPatience);
+    const TestingOpenMW::WaitBound bound(TestingOpenMW::sColdPatience);
     while (!progress.isDone()) {
         ASSERT_FALSE(bound.passed()) << progress.mMade << " of " << progress.mCount << " kernels made";
         ASSERT_EQ(progress.mCount, drawing);

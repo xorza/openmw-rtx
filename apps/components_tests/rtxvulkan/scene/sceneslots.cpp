@@ -1,8 +1,8 @@
 #include <gtest/gtest.h>
 
-#include <apps/components_tests/rtx/support/death.hpp>
 #include <components/rtx/scene/slot.hpp>
 #include <components/rtxvulkan/scene/sceneslots.hpp>
+#include <components/testing/death.hpp>
 
 namespace Rtx {
 namespace {
@@ -18,7 +18,7 @@ TEST(RtxSceneSlotsTest, slotsTakenApartWithAPicturesSlotOutDie) {
         slots.drop(second);
     }
 
-    Testing::expectAssertDies(
+    TestingOpenMW::expectAssertDies(
         [] {
             SceneSlots slots;
             slots.add();

@@ -9,8 +9,8 @@
 #include <MyGUI_RenderFormat.h>
 
 #include <apps/components_tests/rtx/support/countingrenderer.hpp>
-#include <apps/components_tests/rtx/support/death.hpp>
 #include <components/myguirtx/texture.hpp>
+#include <components/testing/death.hpp>
 
 namespace MyGUIRtx {
 namespace {
@@ -41,14 +41,14 @@ TEST(RtxGuiTextureTest, aRefusedSizeIsFilledAndDrawsNothing) {
     EXPECT_EQ(renderer.mGuiSent, 0u) << "a refused slot was sent";
 
     Texture unmade("unmade", renderer, nullptr);
-    Rtx::Testing::expectAssertDies(
+    TestingOpenMW::expectAssertDies(
         [&] { unmade.lock(MyGUI::TextureUsage::Write); }, "a texture locked before it was created"
     );
-    Rtx::Testing::expectAssertDies(
+    TestingOpenMW::expectAssertDies(
         [&] { std::ignore = unmade.lock(MyGUI::TextureUsage::Read); },
         "a texture locked to be read, which only writing is"
     );
-    Rtx::Testing::expectAssertDies([&] { unmade.unlock(); }, "a texture unlocked that was not locked");
+    TestingOpenMW::expectAssertDies([&] { unmade.unlock(); }, "a texture unlocked that was not locked");
 }
 
 /// **A texture of fewer channels is widened to four at its unlock**, each format by its own rule: a

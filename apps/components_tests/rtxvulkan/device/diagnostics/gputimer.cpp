@@ -14,14 +14,13 @@
 #include <osg/Vec3f>
 #include <volk.h>
 
-#include <apps/components_tests/rtx/support/death.hpp>
 #include <apps/components_tests/rtx/support/geometry.hpp>
 #include <apps/components_tests/rtx/support/testcamera.hpp>
 #include <apps/components_tests/rtx/support/testtexture.hpp>
 #include <apps/components_tests/rtxvulkan/support/device/harness.hpp>
 #include <apps/components_tests/rtxvulkan/support/device/rendererprobe.hpp>
 #include <apps/components_tests/rtxvulkan/support/device/scenestander.hpp>
-#include <components/rtx/common/asserts.hpp>
+#include <components/misc/asserts.hpp>
 #include <components/rtx/common/clock.hpp>
 #include <components/rtx/frame/frameoptions.hpp>
 #include <components/rtx/frame/reconstruction.hpp>
@@ -39,6 +38,7 @@
 #include <components/rtxvulkan/device/diagnostics/gputimer.hpp>
 #include <components/rtxvulkan/device/queue/commands.hpp>
 #include <components/rtxvulkan/vulkanrenderer.hpp>
+#include <components/testing/death.hpp>
 #include <components/vfs/pathutil.hpp>
 
 namespace Rtx {
@@ -380,7 +380,7 @@ TEST_F(RtxGpuTimerReadTest, aZoneNoSubmitWroteEndsTheProcessNamingIt) {
     std::move(never).end();
 
     GpuZones zones;
-    Testing::expectDies(
+    TestingOpenMW::expectDies(
         [&] { timer.resolve(zones); }, "the GPU timer's trace zone was resolved before a submit wrote its timestamps"
     );
 }
@@ -447,7 +447,7 @@ TEST_F(RtxGpuTimerReadTest, aZoneOpenedMoreOftenThanItStatesDies) {
     }
 
     for (const FrameZone again : { FrameZone::Direct, FrameZone::Tone, FrameZone::Landing }) {
-        Testing::expectAssertDies(
+        TestingOpenMW::expectAssertDies(
             [&] {
                 GpuTimer timer(device.getGraveyard(), device.getZoneCounters(), device.getFaults(), false);
                 const LentCommands lent = device.getPool().lend(1);
@@ -466,7 +466,7 @@ TEST_F(RtxGpuTimerReadTest, aZoneOpenedMoreOftenThanItStatesDies) {
 /// **Where asserts are off, the opening past a zone's count is left out of the report**, and the zones
 /// after it are filed as they come: `trace` twice and `direct` once resolve to `trace` and `direct`.
 TEST_F(RtxGpuTimerReadTest, anOpeningPastAZonesCountIsLeftOutWhereAssertsAreOff) {
-    if constexpr (sAssertsOn) {
+    if constexpr (Misc::sAssertsOn) {
         GTEST_SKIP() << "asserts are on, so the opening dies (`aZoneOpenedMoreOftenThanItStatesDies`)";
     }
 

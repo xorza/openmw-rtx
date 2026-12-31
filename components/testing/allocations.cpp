@@ -14,7 +14,7 @@ constinit thread_local std::size_t tBytes = 0;
 void* allocate(std::size_t size, std::align_val_t alignment) {
     ++tAllocations;
     tBytes += size;
-    return Rtx::Testing::TestPlatform::allocateAligned(size, static_cast<std::size_t>(alignment));
+    return TestingOpenMW::TestPlatform::allocateAligned(size, static_cast<std::size_t>(alignment));
 }
 
 void* allocate(std::size_t size) {
@@ -24,7 +24,7 @@ void* allocate(std::size_t size) {
 }
 } // namespace
 
-namespace Rtx::Testing {
+namespace TestingOpenMW {
 std::size_t getAllocationCount() {
     return tAllocations;
 }
@@ -32,7 +32,7 @@ std::size_t getAllocationCount() {
 std::size_t getAllocatedBytes() {
     return tBytes;
 }
-} // namespace Rtx::Testing
+} // namespace TestingOpenMW
 
 // Every form the standard names, because the compiler pairs them: a `new` that reached a replaced
 // operator and a `delete` that reached the library's own would be freeing with the wrong allocator.
@@ -95,19 +95,19 @@ void operator delete[](void* memory, std::size_t) noexcept {
 }
 
 void operator delete(void* memory, std::align_val_t) noexcept {
-    Rtx::Testing::TestPlatform::freeAligned(memory);
+    TestingOpenMW::TestPlatform::freeAligned(memory);
 }
 
 void operator delete[](void* memory, std::align_val_t) noexcept {
-    Rtx::Testing::TestPlatform::freeAligned(memory);
+    TestingOpenMW::TestPlatform::freeAligned(memory);
 }
 
 void operator delete(void* memory, std::size_t, std::align_val_t) noexcept {
-    Rtx::Testing::TestPlatform::freeAligned(memory);
+    TestingOpenMW::TestPlatform::freeAligned(memory);
 }
 
 void operator delete[](void* memory, std::size_t, std::align_val_t) noexcept {
-    Rtx::Testing::TestPlatform::freeAligned(memory);
+    TestingOpenMW::TestPlatform::freeAligned(memory);
 }
 
 void operator delete(void* memory, const std::nothrow_t&) noexcept {
@@ -119,9 +119,9 @@ void operator delete[](void* memory, const std::nothrow_t&) noexcept {
 }
 
 void operator delete(void* memory, std::align_val_t, const std::nothrow_t&) noexcept {
-    Rtx::Testing::TestPlatform::freeAligned(memory);
+    TestingOpenMW::TestPlatform::freeAligned(memory);
 }
 
 void operator delete[](void* memory, std::align_val_t, const std::nothrow_t&) noexcept {
-    Rtx::Testing::TestPlatform::freeAligned(memory);
+    TestingOpenMW::TestPlatform::freeAligned(memory);
 }

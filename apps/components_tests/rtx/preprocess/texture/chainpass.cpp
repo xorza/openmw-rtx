@@ -16,7 +16,6 @@
 #include <osg/ref_ptr>
 
 #include <apps/components_tests/rtx/support/bc7block.hpp>
-#include <apps/components_tests/rtx/support/image.hpp>
 #include <apps/components_tests/rtx/support/pooledchain.hpp>
 #include <components/misc/bytebuffer.hpp>
 #include <components/rtx/image/alphaimage.hpp>
@@ -29,20 +28,21 @@
 #include <components/rtx/preprocess/texture/chainpass.hpp>
 #include <components/rtx/preprocess/texture/conversionpass.hpp>
 #include <components/rtx/preprocess/texture/filefactspass.hpp>
+#include <components/testing/image.hpp>
 
 namespace Rtx {
 namespace {
 /// `width` by `height` of loose RGBA8, mid grey and opaque, with no chain.
 osg::ref_ptr<osg::Image> makeLoose(std::uint32_t width, std::uint32_t height) {
-    return Testing::makeFlatImage("textures/tx_loose.dds", width, height, 128);
+    return TestingOpenMW::makeFlatImage("textures/tx_loose.dds", width, height, 128);
 }
 
 /// `width` by `height` of BC7 in its sRGB spelling with `levels` levels, every block the shared one
 /// (`Testing::sharedBc7Block`), as a file lays its levels back to back.
 osg::ref_ptr<osg::Image> makeBc7(std::uint32_t width, std::uint32_t height, std::uint32_t levels) {
-    return Testing::makeBlockChain(
+    return TestingOpenMW::makeBlockChain(
         "textures/tx_bc7.dds", width, height, levels, GL_COMPRESSED_SRGB_ALPHA_BPTC_UNORM,
-        Testing::fileBytesOf(Testing::sharedBc7Block())
+        TestingOpenMW::fileBytesOf(Testing::sharedBc7Block())
     );
 }
 
@@ -144,7 +144,7 @@ TEST(RtxChainPassTest, aHeaderTellsTheFormItsRunWillMake) {
     };
 
     const auto bc1 = [](const std::uint32_t side, const std::uint32_t levels) {
-        return Testing::makeBlockChain(
+        return TestingOpenMW::makeBlockChain(
             "textures/tx_block.dds", side, 4, levels, GL_COMPRESSED_RGB_S3TC_DXT1_EXT, std::array<std::uint8_t, 8>{}
         );
     };

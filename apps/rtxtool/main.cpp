@@ -54,12 +54,12 @@
 #include <components/files/configurationmanager.hpp>
 #include <components/files/conversion.hpp>
 #include <components/files/fixedpath.hpp>
+#include <components/misc/asserts.hpp>
 #include <components/misc/result.hpp>
 #include <components/nav/corpus/tilecorpus.hpp>
 #include <components/platform/platform.hpp>
 #include <components/platform/process.hpp>
 #include <components/platform/wholefile.hpp>
-#include <components/rtx/common/asserts.hpp>
 #include <components/rtx/common/error.hpp>
 #include <components/rtx/frame/reconstruction.hpp>
 #include <components/rtx/frame/renderprofile.hpp>
@@ -461,7 +461,7 @@ ExitStatus writeNavRecord(
     const ToolLine& line = command.mLine;
     const NavPremises premises{ .mKind = line.mNav.mMode == NavMode::Build ? "build" : "ask",
         .mIdentity = identity,
-        .mAsserts = Rtx::sAssertsOn,
+        .mAsserts = Misc::sAssertsOn,
         .mCpus = Platform::Process::usableCpuCount(),
         .mCell = line.mPlaces.mCell.empty() ? std::string() : line.mPlaces.mCell.getSpelling(),
         .mEvery = line.mNav.mEvery };

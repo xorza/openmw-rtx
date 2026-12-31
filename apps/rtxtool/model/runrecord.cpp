@@ -13,9 +13,9 @@
 #include <vector>
 
 #include <components/files/conversion.hpp>
+#include <components/misc/asserts.hpp>
 #include <components/platform/folder.hpp>
 #include <components/platform/process.hpp>
-#include <components/rtx/common/asserts.hpp>
 #include <components/rtx/common/mebibytes.hpp>
 #include <components/rtx/renderer/memoryreport.hpp>
 
@@ -128,7 +128,7 @@ void removeEarlier(const std::filesystem::path& earlier) {
 void RunRecord::begin(const SessionRequest& request, const Counters& start) {
     mStart = start;
     mHeader.mSuite = request.mSuite;
-    mHeader.mAsserts = Rtx::sAssertsOn;
+    mHeader.mAsserts = Misc::sAssertsOn;
     mHeader.mSession = Platform::Process::desktopSession();
     mHeader.mUse = request.mUse;
     mHeader.mIdentity = request.mIdentity;

@@ -12,9 +12,9 @@
 
 #include <gtest/gtest.h>
 
-#include <apps/components_tests/rtx/support/death.hpp>
 #include <components/misc/monitor.hpp>
 #include <components/platform/thread.hpp>
+#include <components/testing/death.hpp>
 
 namespace Misc {
 namespace {
@@ -101,7 +101,7 @@ TEST(MonitorTest, aStopEndsALoopThatIsWaitingForWork) {
 /// catcher's report keeps that stack; a catch that carried the exception to the frame would
 /// hand over the message with the stack already unwound.
 TEST(MonitorTest, aTurnThatThrowsEndsTheProcessNamingWhatItThrew) {
-    Rtx::Testing::expectDies(
+    TestingOpenMW::expectDies(
         [] {
             Served served;
             served.mTurn = [](std::int32_t one, const std::stop_token&) {

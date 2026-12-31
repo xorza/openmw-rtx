@@ -6,7 +6,6 @@
 
 #include <gtest/gtest.h>
 
-#include <apps/components_tests/rtx/support/allocations.hpp>
 #include <apps/components_tests/rtx/support/layers.hpp>
 #include <apps/components_tests/rtx/support/sceneholds.hpp>
 #include <components/rtx/common/index.hpp>
@@ -19,6 +18,7 @@
 #include <components/rtx/scene/sceneroom.hpp>
 #include <components/rtx/scene/texturetable.hpp>
 #include <components/rtx/shaders/scene.h>
+#include <components/testing/allocations.hpp>
 #include <components/vfs/pathutil.hpp>
 
 namespace Rtx {
@@ -177,7 +177,7 @@ TEST(RtxCompositeQueueTest, aFrameWithNothingAskedAllocatesNothing) {
     ASSERT_EQ(frame(queue, scene), 0u);
 
     std::size_t taken = 1;
-    EXPECT_EQ(Testing::allocationsIn([&] { taken = frame(queue, scene); }), 0u);
+    EXPECT_EQ(TestingOpenMW::allocationsIn([&] { taken = frame(queue, scene); }), 0u);
     EXPECT_EQ(taken, 0u);
 }
 
@@ -203,7 +203,7 @@ TEST(RtxCompositeQueueTest, aQueueMadeWithItsRoomClosesOverAnAskReplacedBeforeIt
     Layers layers;
     layers.mNoneStands = true;
     std::size_t taken = 1;
-    EXPECT_EQ(Testing::allocationsIn([&] { taken = frame(queue, scene, layers); }), 0u)
+    EXPECT_EQ(TestingOpenMW::allocationsIn([&] { taken = frame(queue, scene, layers); }), 0u)
         << "a ring made with room for three took three asks from the heap";
     EXPECT_EQ(taken, 0u);
 
@@ -216,7 +216,7 @@ TEST(RtxCompositeQueueTest, aQueueMadeWithItsRoomClosesOverAnAskReplacedBeforeIt
         ASSERT_EQ(scene.materials().addLayers(held), before);
         ASSERT_EQ(addChunk(scene, paths[6 + turn * 2], paths[7 + turn * 2]), chunks[0])
             << "the newcomer did not take the freed slot";
-        EXPECT_EQ(Testing::allocationsIn([&] { taken = frame(queue, scene, layers); }), 0u)
+        EXPECT_EQ(TestingOpenMW::allocationsIn([&] { taken = frame(queue, scene, layers); }), 0u)
             << "the ring grew for an ask nothing would be given, turn " << turn;
         EXPECT_EQ(taken, 0u);
     }

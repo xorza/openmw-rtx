@@ -8,11 +8,11 @@
 #include <MyGUI_Gui.h>
 #include <MyGUI_ResourceManager.h>
 
-#include <apps/components_tests/rtx/support/death.hpp>
 #include <apps/components_tests/rtx/support/guiinstance.hpp>
 #include <apps/openmw/mwgui/bookpage.hpp>
 #include <components/fontloader/interfacefonts.hpp>
 #include <components/myguirtx/slottexture.hpp>
+#include <components/testing/death.hpp>
 
 namespace MWGui {
 namespace {
@@ -149,7 +149,7 @@ TEST(BookPageTest, anOwnerOfSeveralPagesIsAskedOnceAndAnEmptyPageNotAtAll) {
 /// **A book shown on a page with no way to typeset it again asserts**: a fit would leave the
 /// page empty.
 TEST(BookPageTest, aBookShownOnAPageWithNoWayToTypesetItAgainAsserts) {
-    Rtx::Testing::expectAssertDies(
+    TestingOpenMW::expectAssertDies(
         [] {
             BookPageGui gui;
             gui.makePage(10)->showPage(gui.typeset(), 0);

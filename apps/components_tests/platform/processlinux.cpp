@@ -28,7 +28,7 @@
 namespace {
 /// **The running file, and not a name a shell was given**: this binary itself, which stands on
 /// the disk where the system says.
-TEST(RtxPlatformProcessTest, theExecutableIsTheRunningFile) {
+TEST(PlatformProcessTest, theExecutableIsTheRunningFile) {
     const std::optional<std::filesystem::path> self = Platform::Process::executable();
     ASSERT_TRUE(self.has_value());
     EXPECT_EQ(self->filename(), "components-tests");
@@ -40,7 +40,7 @@ TEST(RtxPlatformProcessTest, theExecutableIsTheRunningFile) {
 /// opened again — and a dollar sign nothing expands. Spelt as the shell reads it, and read by
 /// the shell: `[` compares the word with the text written another way, so what is checked is
 /// what the shell makes of it and not only its spelling.
-TEST(RtxPlatformProcessTest, aShellWordIsOneWordWhateverIsInIt) {
+TEST(PlatformProcessTest, aShellWordIsOneWordWhateverIsInIt) {
     const std::string word = Platform::Process::shellWord("it's here $HOME");
     EXPECT_EQ(word, "'it'\\''s here $HOME'");
     EXPECT_TRUE(Platform::Process::runShell("[ " + word + " = \"it's here \\$HOME\" ]").succeeded());
@@ -48,13 +48,13 @@ TEST(RtxPlatformProcessTest, aShellWordIsOneWordWhateverIsInIt) {
 
 /// **Linux shows a desktop wherever it is asked**: whether a display server is there is SDL's to find, so a
 /// presenting run goes on to the swapchain and says what failed there.
-TEST(RtxPlatformProcessTest, aDesktopIsShownWhateverTheSession) {
+TEST(PlatformProcessTest, aDesktopIsShownWhateverTheSession) {
     EXPECT_TRUE(Platform::Process::showsADesktop());
 }
 
 /// **How a command ended, as the shell ran it**: an exit code, and apart from it the signal that
 /// ended a command which did not exit. 9 is `SIGKILL` on every POSIX system.
-TEST(RtxPlatformProcessTest, aCommandEndsWithItsExitCodeOrItsSignal) {
+TEST(PlatformProcessTest, aCommandEndsWithItsExitCodeOrItsSignal) {
     const Platform::Process::CommandEnd exited = Platform::Process::runShell("exit 3");
     EXPECT_EQ(exited.mExitCode, 3u);
     EXPECT_EQ(exited.mSignal, 0);
@@ -73,7 +73,7 @@ TEST(RtxPlatformProcessTest, aCommandEndsWithItsExitCodeOrItsSignal) {
 /// **A process runs until it ends, and an id no process has is no process**: this one, then a
 /// shell that wrote its own id and exited, then nought and the id past `pid_t`, which `kill`
 /// would read as this process group and as every process there is.
-TEST(RtxPlatformProcessTest, aProcessIsRunningUntilItEnds) {
+TEST(PlatformProcessTest, aProcessIsRunningUntilItEnds) {
     EXPECT_TRUE(Platform::Process::isRunning(Platform::Process::currentId()));
 
     const std::filesystem::path written = TestingOpenMW::outputFilePath("ended-shell-id");
@@ -93,7 +93,7 @@ TEST(RtxPlatformProcessTest, aProcessIsRunningUntilItEnds) {
 /// **A process kept to some CPUs has that many to use**, one at least and never more than it had, and a call that asks
 /// for more than are left changes nothing: the second counts those the first left. In a child, so this binary keeps the
 /// system's choice of cores.
-TEST(RtxPlatformProcessTest, aProcessKeepsToAsManyCpusAsItIsTold) {
+TEST(PlatformProcessTest, aProcessKeepsToAsManyCpusAsItIsTold) {
     EXPECT_EXIT(
         {
             const std::size_t all = Platform::Process::usableCpuCount();
@@ -113,7 +113,7 @@ TEST(RtxPlatformProcessTest, aProcessKeepsToAsManyCpusAsItIsTold) {
 /// to read, the answer alone is checked. The CPUs the process may then run on are
 /// those it kept, and where it kept none, no more than the system has. In a child, so this binary
 /// keeps the system's choice of cores.
-TEST(RtxPlatformProcessTest, everyThreadKeepsToThePerformanceCoresWhereTheSystemListsThem) {
+TEST(PlatformProcessTest, everyThreadKeepsToThePerformanceCoresWhereTheSystemListsThem) {
     std::ifstream listed("/sys/devices/cpu_core/cpus");
     const std::optional<std::vector<std::uint32_t>> performance = Platform::LinuxText::parseCpuList(
         std::string{ std::istreambuf_iterator<char>(listed), std::istreambuf_iterator<char>() }
@@ -179,7 +179,7 @@ TEST(RtxPlatformProcessTest, everyThreadKeepsToThePerformanceCoresWhereTheSystem
 /// **The memory the process may still take is stated on Linux, and no more than the machine has**:
 /// more than nought and at most its physical pages; unstated, and not a read that failed, on a system with no
 /// `/proc/meminfo`.
-TEST(RtxPlatformProcessTest, theAvailableMemoryIsWhatTheMachineHasAtMost) {
+TEST(PlatformProcessTest, theAvailableMemoryIsWhatTheMachineHasAtMost) {
     const Result<std::uint64_t, Platform::MemoryUnread> available = Platform::availableMemory();
     if (!std::filesystem::exists("/proc/meminfo")) {
         ASSERT_FALSE(available.isOk());
@@ -197,7 +197,7 @@ TEST(RtxPlatformProcessTest, theAvailableMemoryIsWhatTheMachineHasAtMost) {
 /// **Linux tells apart what Windows does not**: the faults that waited on storage, no more than the faults in
 /// all, the storage's own traffic and the switches, of which a process that has started and read its own
 /// accounting has given the processor up at least once.
-TEST(RtxPlatformProcessTest, whatTheProcessTookTellsStorageAndSwitchesApart) {
+TEST(PlatformProcessTest, whatTheProcessTookTellsStorageAndSwitchesApart) {
     const std::optional<Platform::Process::Usage> usage = Platform::Process::usage();
     ASSERT_TRUE(usage.has_value());
     ASSERT_TRUE(usage->mMajorFaults.has_value());
@@ -209,7 +209,7 @@ TEST(RtxPlatformProcessTest, whatTheProcessTookTellsStorageAndSwitchesApart) {
 
 /// **The machine's stalls are stated where the kernel accounts pressure, and never run back**: a kernel
 /// with no `/proc/pressure` states none.
-TEST(RtxPlatformProcessTest, theMachinesStallsAreStatedWhereTheKernelAccountsPressure) {
+TEST(PlatformProcessTest, theMachinesStallsAreStatedWhereTheKernelAccountsPressure) {
     const std::optional<Platform::Process::MachineStalls> before = Platform::Process::machineStalls();
     ASSERT_EQ(before.has_value(), std::filesystem::exists("/proc/pressure/memory"));
     if (!before.has_value()) {

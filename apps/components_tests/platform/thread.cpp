@@ -10,8 +10,8 @@
 
 #include <gtest/gtest.h>
 
-#include <apps/components_tests/rtx/support/bound.hpp>
 #include <components/platform/thread.hpp>
+#include <components/testing/bound.hpp>
 
 namespace Platform {
 namespace {
@@ -103,7 +103,7 @@ TEST(PlatformThreadTest, everyThreadIsAskedToStopBeforeAnyIsJoined) {
                 std::this_thread::yield();
             }
             ++stopped;
-            for (const Rtx::Testing::WaitBound bound(std::chrono::seconds(10)); stopped.load() < 3;) {
+            for (const TestingOpenMW::WaitBound bound(std::chrono::seconds(10)); stopped.load() < 3;) {
                 if (bound.passed()) {
                     ++waitedOut;
                     return;

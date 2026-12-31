@@ -363,11 +363,11 @@ const std::array sLineRules{
         .mAllowedFiles = { "viewscene.cpp", "sceneholder.hpp", "vulkanrenderer.hpp", "vulkanrenderer.cpp",
             "nullrenderer.hpp", "nullrenderer.cpp" },
         .mFix = "hold an Rtx::ViewScene and delete the drop" },
-    /// **A death the fork's tests assert goes through `Testing::expectDies`**, whose child keeps no core: a
+    /// **A death the fork's tests assert goes through `TestingOpenMW::expectDies`**, whose child keeps no core: a
     /// bare one writes a core to the journal on every run. This file names the macros it looks for.
     LineRule{ .mName = "everyDeathIsAssertedWithoutACore",
         .mPlaces = { sTests / "rtx", sTests / "rtxvulkan", sTests / "myguirtx", sTests / "rtxtool",
-            sRoot / "apps" / "openmw_tests" / "mwrender" },
+            sRoot / "apps" / "openmw_tests" / "mwrender", sRoot / "components" / "testing" },
         .mMatch =
             [](std::string_view code) {
                 const std::optional<std::string> death = spelled(code, "_DEATH(");
@@ -375,15 +375,13 @@ const std::array sLineRules{
             },
         .mExample = "EXPECT_DEATH(run(), \"\");",
         .mAllowedFiles = { "death.hpp", "sourcetree.cpp" },
-        .mFix = "assert it with Testing::expectDies, which keeps its core out of the journal" },
+        .mFix = "assert it with TestingOpenMW::expectDies, which keeps its core out of the journal" },
     /// **The preprocessor switches only where nothing else can** (`AGENTS.md`, Conventions): a build flag is
     /// read once into a `constexpr bool`, and code only one build or system has is a file CMake chooses.
-    /// `asserts.hpp` reads the standard's `NDEBUG`, which is defined or not rather than nought or one.
     LineRule{ .mName = "noFileOfTheForkSwitchesOnThePreprocessor",
         .mPlaces = sForkCode,
         .mMatch = conditionalOn,
         .mExample = "#ifdef _WIN32",
-        .mAllowedFiles = { "asserts.hpp" },
         .mFix = "read the flag once into a constexpr bool, or let CMake choose a file" },
     /// **GPU vendors stand behind one entity** (`AGENTS.md`, Conventions): the driver's identity is read
     /// once, at device creation (`physicaldevice.cpp`), into the profile that answers for it
@@ -1017,7 +1015,7 @@ TEST_F(RtxSourceTreeTest, everyTestIsInTheBinaryItsNeedsDecide) {
 
     const std::vector<std::filesystem::path> host = listedIn(*sTree, "components-tests");
     ASSERT_FALSE(host.empty()) << "tests.cmake lists no files of components-tests: the target was renamed";
-    for (const std::string_view list : { "components-tests", "openmw-test-support" }) {
+    for (const std::string_view list : { "components-tests", "openmw-rtx-test-support" }) {
         for (const std::filesystem::path& file : listedIn(*sTree, list)) {
             if (reachesDevice(file)) {
                 found.push_back(

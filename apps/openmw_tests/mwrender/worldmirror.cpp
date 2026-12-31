@@ -19,9 +19,7 @@
 
 #include <apps/components_tests/rtx/mirror/walk/extractor/fixture.hpp>
 #include <apps/components_tests/rtx/support/emptyscenes.hpp>
-#include <apps/components_tests/rtx/support/fakeland.hpp>
 #include <apps/components_tests/rtx/support/graph.hpp>
-#include <apps/components_tests/rtx/support/image.hpp>
 #include <apps/openmw/mwrender/objectstorage.hpp>
 #include <apps/openmw/mwrender/rtx/run/mirrorknobs.hpp>
 #include <apps/openmw/mwrender/rtx/world/tracedterrain.hpp>
@@ -39,6 +37,8 @@
 #include <components/rtx/preprocess/passkit/contentstats.hpp>
 #include <components/rtx/preprocess/threadcontent.hpp>
 #include <components/rtx/scene/sceneorigin.hpp>
+#include <components/testing/fakeland.hpp>
+#include <components/testing/image.hpp>
 #include <components/testing/util.hpp>
 
 #include "nodistance.hpp"
@@ -61,7 +61,7 @@ struct TwoBodyFrame {
     osg::ref_ptr<osg::Camera> mCamera = new osg::Camera;
     Precipitation mPrecipitation{ mSkyRoot, mCamera, &mScenes.get() };
 
-    Rtx::Testing::FakeLand mLand;
+    TestingOpenMW::FakeLand mLand;
     Testing::NoDistance mNoDistance;
     osg::ref_ptr<osg::Group> mGroundRoot = new osg::Group;
     TracedTerrain mTerrain{ *mGroundRoot, *mGroundRoot, mLand, mScenes.get(), mNoDistance, Mask_Terrain,
@@ -168,7 +168,7 @@ TEST(RtxWorldMirrorTest, whatTheFramesThreadPreprocessedIsCountedOnceByTheNextFr
     WorldMirror mirror(MWRender::MirrorKnobs{}, nullptr, identities, walk);
     const osg::Matrixd view = osg::Matrixd::identity();
 
-    osg::ref_ptr<osg::Image> sheet = Rtx::Testing::makeImage("textures/sheet.dds", 2, 2);
+    osg::ref_ptr<osg::Image> sheet = TestingOpenMW::makeImage("textures/sheet.dds", 2, 2);
     std::ignore = walk.mContent.factsOf(*sheet);
 
     const Rtx::ExtractionStats first = mirror.mirror(world.frame(1), view);

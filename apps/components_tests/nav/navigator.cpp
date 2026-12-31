@@ -23,7 +23,6 @@
 #include <BulletCollision/CollisionShapes/btTriangleMesh.h>
 #include <osg/io_utils> // IWYU pragma: keep: the vectors' operator<<, which a test's message calls
 
-#include <apps/components_tests/rtx/support/death.hpp>
 #include <components/esm3/loadland.hpp>
 #include <components/nav/mesh/navmesh.hpp>
 #include <components/nav/navigator/navigator.hpp>
@@ -31,6 +30,7 @@
 #include <components/nav/store/tilestore.hpp>
 #include <components/nav/tile/settingsutils.hpp>
 #include <components/resource/cachebudget.hpp>
+#include <components/testing/death.hpp>
 #include <components/testing/util.hpp>
 
 #include "operators.hpp" // IWYU pragma: keep: the operators a test's matchers and messages call
@@ -1096,7 +1096,7 @@ TEST_F(DetourNavigatorNavigatorTest, a_wait_stands_on_an_empty_tile_that_ground_
 
 /// A wait inside an edit would never end, as the threads wait for the edit.
 TEST_F(DetourNavigatorNavigatorTest, a_wait_inside_an_edit_dies) {
-    Rtx::Testing::expectAssertDies(
+    TestingOpenMW::expectAssertDies(
         [&] {
             const SceneEdit edit = mNavigator->edit();
             mNavigator->awaitAll();

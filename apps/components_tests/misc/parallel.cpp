@@ -11,10 +11,10 @@
 
 #include <gtest/gtest.h>
 
-#include <apps/components_tests/rtx/support/bound.hpp>
 #include <components/misc/parallel.hpp>
 #include <components/platform/process.hpp>
 #include <components/platform/thread.hpp>
+#include <components/testing/bound.hpp>
 
 namespace Misc {
 namespace {
@@ -130,7 +130,7 @@ TEST(MiscParallelTest, aStopEndsTheBatchEarly) {
         );
         returned = true;
     });
-    for (const Rtx::Testing::WaitBound bound(Rtx::Testing::sHandOverPatience); ran == 0;) {
+    for (const TestingOpenMW::WaitBound bound(TestingOpenMW::sHandOverPatience); ran == 0;) {
         ASSERT_FALSE(bound.passed()) << "the batch never began";
         std::this_thread::yield();
     }
@@ -157,7 +157,7 @@ TEST(MiscParallelTest, theCallerIsOneOfTheHands) {
                 ++byCaller;
                 return;
             }
-            for (const Rtx::Testing::WaitBound bound(Rtx::Testing::sHandOverPatience);
+            for (const TestingOpenMW::WaitBound bound(TestingOpenMW::sHandOverPatience);
                 byCaller == 0 && !bound.passed();) {
                 std::this_thread::yield();
             }

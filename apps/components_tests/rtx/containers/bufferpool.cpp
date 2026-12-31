@@ -9,9 +9,9 @@
 
 #include <gtest/gtest.h>
 
-#include <apps/components_tests/rtx/support/allocations.hpp>
-#include <apps/components_tests/rtx/support/death.hpp>
 #include <components/rtx/containers/bufferpool.hpp>
+#include <components/testing/allocations.hpp>
+#include <components/testing/death.hpp>
 
 namespace Rtx {
 namespace {
@@ -53,7 +53,7 @@ TEST(RtxBufferPoolTest, aBufferIsMadeInItsClassAndABufferGivenBackIsTheNextSpend
     // **A hand-over allocates nothing once its class is warm**: a reserve, its spending and its giving back,
     // the class warmed first.
     EXPECT_EQ(
-        Testing::allocationsIn([&] {
+        TestingOpenMW::allocationsIn([&] {
             for (std::size_t round = 0; round < 4; ++round) {
                 std::ignore = bufferOf(pool, 100 * sKiB);
             }
@@ -131,7 +131,7 @@ TEST(RtxBufferPoolTest, aCreditIsChargedUntilTheBufferItIsSpentOnGoesBack) {
 
     std::optional<PoolCredit> narrow = pool.reserve(10);
     ASSERT_TRUE(narrow.has_value());
-    Testing::expectAssertDies(
+    TestingOpenMW::expectAssertDies(
         [&] { std::ignore = std::move(*narrow).spend(100 * sKiB); }, "a buffer past the credit it is spent from"
     );
 }

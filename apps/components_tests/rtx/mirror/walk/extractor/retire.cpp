@@ -17,7 +17,6 @@
 #include <osg/observer_ptr>
 #include <osg/ref_ptr>
 
-#include <apps/components_tests/rtx/support/death.hpp>
 #include <apps/components_tests/rtx/support/geometry.hpp>
 #include <apps/components_tests/rtx/support/graph.hpp>
 #include <apps/components_tests/rtx/support/sceneholds.hpp>
@@ -34,6 +33,7 @@
 #include <components/rtx/scene/sceneidentities.hpp>
 #include <components/rtx/shaders/scene.h>
 #include <components/sceneutil/stableidentity.hpp>
+#include <components/testing/death.hpp>
 #include <components/vfs/pathutil.hpp>
 
 #include "fixture.hpp"
@@ -740,11 +740,11 @@ TEST_F(RtxSceneExtractorTest, aWalkedSceneHandedOverBeforeItsSweepDies) {
     mScene.clearPlacement();
 
     walk(*quad);
-    expectAssertDies([&] { mScene.orderLights(); }, "a call out of its turn");
+    TestingOpenMW::expectAssertDies([&] { mScene.orderLights(); }, "a call out of its turn");
     mScene.clearPlacement();
     {
         SCOPED_TRACE("a clear settled the sweep");
-        expectAssertDies([&] { mScene.orderLights(); }, "a call out of its turn");
+        TestingOpenMW::expectAssertDies([&] { mScene.orderLights(); }, "a call out of its turn");
     }
 
     ASSERT_TRUE(mExtractor.retire().empty());
@@ -754,7 +754,7 @@ TEST_F(RtxSceneExtractorTest, aWalkedSceneHandedOverBeforeItsSweepDies) {
     // And a walk on the frame after: the same again.
     mScene.clearPlacement();
     walk(*quad, 0, 1);
-    expectAssertDies([&] { mScene.orderLights(); }, "a call out of its turn");
+    TestingOpenMW::expectAssertDies([&] { mScene.orderLights(); }, "a call out of its turn");
     ASSERT_TRUE(mExtractor.retire().empty());
     mScene.orderLights();
 }

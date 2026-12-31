@@ -25,7 +25,6 @@
 #include <osg/Vec4f>
 #include <osg/ref_ptr>
 
-#include <apps/components_tests/rtx/support/allocations.hpp>
 #include <components/rtx/image/colour.hpp>
 #include <components/rtx/image/specularlayout.hpp>
 #include <components/rtx/image/textureencoding.hpp>
@@ -37,6 +36,7 @@
 #include <components/sceneutil/texmat.hpp>
 #include <components/sceneutil/texturetype.hpp>
 #include <components/shader/removedalphafunc.hpp>
+#include <components/testing/allocations.hpp>
 
 namespace Rtx {
 namespace {
@@ -747,7 +747,7 @@ TEST(RtxStateReadingTest, aUniformIsFoundByNameWithItsFlagsAndAllocatesNothing) 
     const osg::StateSet::RefUniformPair* foundNamed = nullptr;
     const osg::StateSet::RefUniformPair* missing = nullptr;
     EXPECT_EQ(
-        Testing::allocationsIn([&] {
+        TestingOpenMW::allocationsIn([&] {
             foundAlpha = findUniform(*stateSet, "alpha");
             foundNamed = findUniform(*stateSet, "aVeryLongUniformNameHere");
             missing = findUniform(*stateSet, "alphaRef");

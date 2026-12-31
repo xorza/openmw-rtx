@@ -10,7 +10,6 @@
 
 #include <volk.h>
 
-#include <apps/components_tests/rtx/support/death.hpp>
 #include <apps/components_tests/rtxvulkan/support/device/harness.hpp>
 #include <apps/components_tests/rtxvulkan/support/device/readback.hpp>
 #include <components/rtx/shaders/colour.h>
@@ -19,6 +18,7 @@
 #include <components/rtxvulkan/device/memory/image.hpp>
 #include <components/rtxvulkan/device/queue/commands.hpp>
 #include <components/rtxvulkan/present/presenttarget.hpp>
+#include <components/testing/death.hpp>
 
 namespace Rtx {
 namespace {
@@ -88,7 +88,7 @@ TEST_F(RtxPresentTargetTest, aRangeMakesTheTargetAgain) {
     EXPECT_FALSE(target.isAt(extent, PictureRange::Hdr));
     EXPECT_FALSE(target.isAt(VkExtent2D{ 4, 3 }, PictureRange::Sdr));
     EXPECT_EQ(target.getPicture().getFormat(), VK_FORMAT_R8G8B8A8_UNORM);
-    Testing::expectAssertDies(
+    TestingOpenMW::expectAssertDies(
         [&] { std::ignore = target.beginPicture(getDevice(), false, { 2.0f, 1.0f }); },
         "a headroom the picture's range cannot hold"
     );
@@ -97,7 +97,7 @@ TEST_F(RtxPresentTargetTest, aRangeMakesTheTargetAgain) {
     EXPECT_TRUE(target.isAt(extent, PictureRange::Hdr));
     EXPECT_EQ(target.getPicture().getFormat(), VK_FORMAT_R16G16B16A16_SFLOAT);
     EXPECT_EQ(target.getShown().getFormat(), VK_FORMAT_R16G16B16A16_SFLOAT);
-    Testing::expectAssertDies(
+    TestingOpenMW::expectAssertDies(
         [&] { std::ignore = target.beginPicture(getDevice(), false, { 1.0f, 1.0f }); },
         "a headroom the picture's range cannot hold"
     );

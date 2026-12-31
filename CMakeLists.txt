@@ -98,7 +98,7 @@ set(RTX_SPIRV_CENSUS_DIR "${RTX_HARNESS_DIR}/shaders-census")
 set(RTX_SPIRV_CENSUS_SOURCE_DIR "${RTX_HARNESS_DIR}/shaders-census-source")
 
 # What the suites write, their times and the crash matrix's runs (`cmake/Tests.cmake`).
-set(RTX_TEST_OUTPUT_DIR "${PROJECT_BINARY_DIR}/test-output")
+set(OPENMW_TEST_OUTPUT_DIR "${PROJECT_BINARY_DIR}/test-output")
 add_subdirectory(components/rtxvulkan)
 add_subdirectory(apps/rtxbuild)
 
@@ -114,6 +114,8 @@ add_subdirectory(apps/wizard)
 add_subdirectory(apps/niftest)
 add_subdirectory(apps/bulletobjecttool)
 if(BUILD_TESTING)
+    # Out of `all`, as the binaries that link it are.
+    add_subdirectory(components/testing EXCLUDE_FROM_ALL)
     add_subdirectory(apps/components_tests)
     add_subdirectory(apps/openmw_tests)
     add_subdirectory(apps/opencs_tests)
@@ -134,7 +136,7 @@ file(
         [[{
     "RTX_SPIRV_DIR": "@RTX_SPIRV_DIR@",
     "RTX_SPIRV_SOURCE_DIR": "@RTX_SPIRV_SOURCE_DIR@",
-    "RTX_TEST_OUTPUT_DIR": "@RTX_TEST_OUTPUT_DIR@"
+    "OPENMW_TEST_OUTPUT_DIR": "@OPENMW_TEST_OUTPUT_DIR@"
 }
 ]]
     @ONLY

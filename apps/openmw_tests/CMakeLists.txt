@@ -96,7 +96,8 @@ target_sources(
 target_link_libraries(
     openmw-tests
     PRIVATE
-        openmw-test-support
+        openmw-rtx-test-support
+        openmw-testing
         openmw-test-options
         GTest::gtest
         GTest::gmock

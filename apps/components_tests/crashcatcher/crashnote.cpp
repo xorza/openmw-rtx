@@ -13,10 +13,10 @@
 
 #include <gtest/gtest.h>
 
-#include <apps/components_tests/rtx/support/death.hpp>
 #include <components/crashcatcher/crash.hpp>
 #include <components/crashcatcher/crashnote.hpp>
 #include <components/platform/process.hpp>
+#include <components/testing/death.hpp>
 
 namespace {
 /// The table as the monitor reads it, with this thread first: every test reads it while the
@@ -289,7 +289,7 @@ TEST(CrashNoteTest, theFirstEndingReasonStands) {
 /// **A scope ends on the thread it began on**: one ended on another would write that thread's
 /// note, and a debug build stops at it.
 TEST(CrashNoteTest, aScopeEndedOnAnotherThreadDies) {
-    Rtx::Testing::expectAssertDies(
+    TestingOpenMW::expectAssertDies(
         [] {
             auto scope = std::make_unique<Crash::NoteScope>("moved across");
             std::thread([&] { scope.reset(); }).join();
@@ -301,7 +301,7 @@ TEST(CrashNoteTest, aScopeEndedOnAnotherThreadDies) {
 /// **Crashpad's annotations lock nothing**, so they are set from one thread, the first to set one:
 /// a second dies in a debug build. In a process of its own, as the first thread is the process's.
 TEST(CrashNoteTest, annotationsFromASecondThreadDie) {
-    Rtx::Testing::expectAssertDies(
+    TestingOpenMW::expectAssertDies(
         [] {
             Crash::annotate("first", "this thread");
             std::thread([] { Crash::annotate("second", "another thread"); }).join();

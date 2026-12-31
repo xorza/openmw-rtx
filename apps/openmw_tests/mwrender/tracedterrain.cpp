@@ -19,7 +19,6 @@
 #include <osgUtil/IntersectionVisitor>
 #include <osgUtil/LineSegmentIntersector>
 
-#include <apps/components_tests/rtx/support/fakeland.hpp>
 #include <apps/openmw/mwrender/objectpaging.hpp>
 #include <apps/openmw/mwrender/rtx/world/debugwalk.hpp>
 #include <apps/openmw/mwrender/rtx/world/tracedterrain.hpp>
@@ -40,6 +39,7 @@
 #include <components/sceneutil/riggeometry.hpp>
 #include <components/sceneutil/userdata.hpp>
 #include <components/terrain/view.hpp>
+#include <components/testing/fakeland.hpp>
 #include <components/vfs/manager.hpp>
 
 namespace MWRender {
@@ -161,7 +161,7 @@ struct Making {
     Resource::BgsmFileManager mMaterials{ &mVfs, 0 };
     Resource::SptFileManager mTrees{ &mVfs, 0 };
     Resource::SceneManager mScenes{ &mVfs, &mImages, &mNifs, &mMaterials, &mTrees, mBudget };
-    Rtx::Testing::FakeLand mLand;
+    TestingOpenMW::FakeLand mLand;
     osg::ref_ptr<osg::Group> mSceneRoot = new osg::Group;
     osg::ref_ptr<osg::Group> mWorldRoot = new osg::Group;
     Stood mStood;
@@ -265,7 +265,7 @@ TEST(RtxTracedTerrainTest, aLoadedCellAnswersADownwardRayAtTheLandsHeight) {
     TracedTerrain ground = making.make();
     osg::Group* const sceneRoot = making.mSceneRoot.get();
 
-    constexpr auto cell = static_cast<double>(Rtx::Testing::FakeLand::sCellSize);
+    constexpr auto cell = static_cast<double>(TestingOpenMW::FakeLand::sCellSize);
     constexpr double middle = 0.5 * cell;
     EXPECT_FALSE(groundUnder(*sceneRoot, middle, middle).has_value()) << "ground before any cell was loaded";
 
@@ -273,7 +273,7 @@ TEST(RtxTracedTerrainTest, aLoadedCellAnswersADownwardRayAtTheLandsHeight) {
         ground.loadCell(0, 0);
         const std::optional<osg::Vec3d> met = groundUnder(*sceneRoot, middle, middle);
         ASSERT_TRUE(met.has_value()) << "the loaded cell stood no ground, on load " << again;
-        EXPECT_NEAR(met->z(), static_cast<double>(Rtx::Testing::FakeLand::heightAt(32, 32)), 1e-3);
+        EXPECT_NEAR(met->z(), static_cast<double>(TestingOpenMW::FakeLand::heightAt(32, 32)), 1e-3);
         EXPECT_NEAR(met->x(), middle, 1e-3);
         EXPECT_NEAR(met->y(), middle, 1e-3);
 
@@ -324,7 +324,7 @@ TEST(RtxTracedTerrainTest, pastTheLoadedCellsARayMeetsTheGroundTheRingStands) {
 
     // The scene's bound is the one loaded grid's, half a cell's diagonal and the slope
     // over it, and not the land's: the traced map stands its eye at the top of it.
-    constexpr auto cell = static_cast<double>(Rtx::Testing::FakeLand::sCellSize);
+    constexpr auto cell = static_cast<double>(TestingOpenMW::FakeLand::sCellSize);
     EXPECT_LT(static_cast<double>(making.mSceneRoot->getBound().radius()), cell);
 
     const osg::Vec3d from(1.0 * cell, 0.5 * cell + 10.0, 700.0);
@@ -378,7 +378,7 @@ TEST(RtxTracedTerrainTest, pastTheLoadedCellsARayMeetsTheStaticsTheRingStands) {
     }
     TracedTerrain ground = making.make();
 
-    constexpr auto cell = static_cast<double>(Rtx::Testing::FakeLand::sCellSize);
+    constexpr auto cell = static_cast<double>(TestingOpenMW::FakeLand::sCellSize);
     osg::ref_ptr<osg::Geometry> quad = new osg::Geometry;
     osg::ref_ptr<osg::Vec3Array> corners = new osg::Vec3Array;
     for (const osg::Vec3f& corner : { osg::Vec3f(-100.0f, -100.0f, 0.0f), osg::Vec3f(100.0f, -100.0f, 0.0f),
@@ -445,7 +445,7 @@ TEST(RtxTracedTerrainTest, aDeformingPartTheRingStandsIsMetByItsSource) {
     }
     TracedTerrain ground = making.make();
 
-    constexpr auto cell = static_cast<double>(Rtx::Testing::FakeLand::sCellSize);
+    constexpr auto cell = static_cast<double>(TestingOpenMW::FakeLand::sCellSize);
     osg::ref_ptr<osg::Geometry> source = new osg::Geometry;
     osg::ref_ptr<osg::Vec3Array> corners = new osg::Vec3Array;
     for (const osg::Vec3f& corner : { osg::Vec3f(-100.0f, -100.0f, 0.0f), osg::Vec3f(100.0f, -100.0f, 0.0f),

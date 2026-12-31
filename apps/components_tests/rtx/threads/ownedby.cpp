@@ -2,8 +2,8 @@
 
 #include <gtest/gtest.h>
 
-#include <apps/components_tests/rtx/support/death.hpp>
 #include <components/rtx/threads/ownedby.hpp>
+#include <components/testing/death.hpp>
 
 namespace Rtx {
 namespace {
@@ -18,7 +18,7 @@ TEST(RtxOwnedByTest, aGuardHoldsTheThreadThatBuiltItUntilAnotherAdoptsIt) {
     });
     other.join();
 
-    Testing::expectAssertDies([&] { owner.check(); }, "a member touched from the wrong thread");
+    TestingOpenMW::expectAssertDies([&] { owner.check(); }, "a member touched from the wrong thread");
 
     owner.adopt();
     owner.check();

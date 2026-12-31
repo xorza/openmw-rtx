@@ -15,8 +15,6 @@
 
 #include <gtest/gtest.h>
 
-#include <apps/components_tests/rtx/support/allocations.hpp>
-#include <apps/components_tests/rtx/support/death.hpp>
 #include <apps/rtxtool/instruments/frametimes.hpp>
 #include <apps/rtxtool/instruments/perfcontrol.hpp>
 #include <components/files/conversion.hpp>
@@ -24,6 +22,8 @@
 #include <components/rtx/renderer/framereport.hpp>
 #include <components/rtx/renderer/framespend.hpp>
 #include <components/rtx/renderer/framezone.hpp>
+#include <components/testing/allocations.hpp>
+#include <components/testing/death.hpp>
 #include <components/testing/util.hpp>
 
 namespace RtxTool {
@@ -273,7 +273,7 @@ TEST(RtxGpuBreakdownTest, aZoneIsQuotedOverTheWholeRun) {
 
     std::span<const GpuZone> again;
     EXPECT_EQ(
-        Rtx::Testing::allocationsIn([&] {
+        TestingOpenMW::allocationsIn([&] {
             for (std::int32_t frame = 0; frame < 10; ++frame) {
                 breakdown.add(std::span<const Rtx::GpuSpan>(&trace, 1));
             }
@@ -381,7 +381,7 @@ TEST(RtxGpuBreakdownTest, moreCountersThanAZoneHoldsAreRefusedWhereTheNamesAreTa
     const std::array<std::string_view, Rtx::sMaxZoneCounters + 1> names{};
     const std::array<double, Rtx::sMaxZoneCounters + 1> read{};
     const std::array<Rtx::GpuSpan, 1> span{ Rtx::GpuSpan{ .mZone = Rtx::FrameZone::Trace, .mMs = 1.0 } };
-    Rtx::Testing::expectAssertDies(
+    TestingOpenMW::expectAssertDies(
         [&] { GpuBreakdown().add(span, names, read); }, "more counters than a zone holds readings of"
     );
 }
@@ -404,7 +404,7 @@ TEST(RtxGpuBreakdownTest, aZoneOpenedSeveralTimesAFrameGrowsNothingInsideTheRun)
 
     frame(1.0);
     EXPECT_EQ(
-        Rtx::Testing::allocationsIn([&] {
+        TestingOpenMW::allocationsIn([&] {
             for (const double first : { 4.0, 7.0, 10.0 }) {
                 frame(first);
             }

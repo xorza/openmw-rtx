@@ -7,9 +7,9 @@
 
 #include <gtest/gtest.h>
 
-#include <apps/components_tests/rtx/support/bound.hpp>
 #include <components/misc/job.hpp>
 #include <components/misc/jobprogress.hpp>
+#include <components/testing/bound.hpp>
 
 namespace Misc {
 namespace {
@@ -49,7 +49,7 @@ TEST(MiscJobTest, aJobIsCountedAsItGoesAndDoneOnlyOnceItReturns) {
         self.advance();
         self.advance();
         self.advance();
-        for (const Rtx::Testing::WaitBound bound(Rtx::Testing::sHandOverPatience); !release;) {
+        for (const TestingOpenMW::WaitBound bound(TestingOpenMW::sHandOverPatience); !release;) {
             if (bound.passed()) {
                 ADD_FAILURE() << "the job was never released";
                 break;
@@ -93,7 +93,7 @@ TEST(MiscJobTest, aJobGoingAwayStopsItsWork) {
         Job job;
         job.start("endless", 1, [&](const std::stop_token& stop, Job&) {
             started = true;
-            for (const Rtx::Testing::WaitBound bound(Rtx::Testing::sHandOverPatience); !stop.stop_requested();) {
+            for (const TestingOpenMW::WaitBound bound(TestingOpenMW::sHandOverPatience); !stop.stop_requested();) {
                 if (bound.passed()) {
                     ADD_FAILURE() << "the job was never asked to stop";
                     break;
@@ -102,7 +102,7 @@ TEST(MiscJobTest, aJobGoingAwayStopsItsWork) {
             }
             sawStop = true;
         });
-        for (const Rtx::Testing::WaitBound bound(Rtx::Testing::sHandOverPatience); !started;) {
+        for (const TestingOpenMW::WaitBound bound(TestingOpenMW::sHandOverPatience); !started;) {
             ASSERT_FALSE(bound.passed()) << "the job never started";
             std::this_thread::yield();
         }

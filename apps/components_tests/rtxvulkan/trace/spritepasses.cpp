@@ -16,7 +16,6 @@
 #include <osg/Vec3f>
 #include <vulkan/vulkan_core.h>
 
-#include <apps/components_tests/rtx/support/allocations.hpp>
 #include <apps/components_tests/rtx/support/testcamera.hpp>
 #include <apps/components_tests/rtxvulkan/support/device/harness.hpp>
 #include <apps/components_tests/rtxvulkan/support/device/hostwritten.hpp>
@@ -31,6 +30,7 @@
 #include <components/rtxvulkan/shaders/shared/spriteshade.h>
 #include <components/rtxvulkan/trace/spritebin.hpp>
 #include <components/rtxvulkan/trace/spritepasses.hpp>
+#include <components/testing/allocations.hpp>
 
 namespace Rtx {
 namespace {
@@ -1405,7 +1405,7 @@ TEST_F(RtxSpriteShadeAllocationTest, recordingTheShadingAgainDoesNotTouchTheHeap
     shading.mDevice.getPool().submitAndWait([&](VkCommandBuffer commands) {
         shading.mPass.record(commands, shade, nullptr);
 
-        spent = Testing::allocationsIn([&] { shading.mPass.record(commands, shade, nullptr); });
+        spent = TestingOpenMW::allocationsIn([&] { shading.mPass.record(commands, shade, nullptr); });
     });
 
     EXPECT_EQ(spent, 0u) << spent << " allocations to record the shading";

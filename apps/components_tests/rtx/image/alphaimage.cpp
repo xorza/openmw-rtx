@@ -13,16 +13,16 @@
 #include <osg/Texture> // IWYU pragma: keep: the S3TC, RGTC and BPTC formats, which Windows's gl.h lacks
 #include <osg/ref_ptr>
 
-#include <apps/components_tests/rtx/support/allocations.hpp>
 #include <apps/components_tests/rtx/support/bc7block.hpp>
-#include <apps/components_tests/rtx/support/death.hpp>
-#include <apps/components_tests/rtx/support/image.hpp>
 #include <apps/components_tests/rtx/support/testtexture.hpp>
 #include <components/rtx/image/alphaimage.hpp>
 #include <components/rtx/image/alpharange.hpp>
 #include <components/rtx/image/texturedata.hpp>
 #include <components/rtx/image/textureformat.hpp>
 #include <components/rtx/preprocess/contentpreprocessor.hpp>
+#include <components/testing/allocations.hpp>
+#include <components/testing/death.hpp>
+#include <components/testing/image.hpp>
 
 namespace Rtx {
 namespace {
@@ -244,7 +244,9 @@ TEST(RtxAlphaImageTest, everyLevelTheFileCarriesIsDecodedAndNotOnlyTheLargest) {
     TextureData pastTheEnd = texture;
     pastTheEnd.mBytes = std::span(bytes).first(4 * 4 * 4 - 1);
     EXPECT_FALSE(pastTheEnd.levelsFit()) << "the second level begins past the last byte";
-    Testing::expectAssertDies([&] { AlphaImage{ shortOfOne }; }, "an alpha read of a description short of its bytes");
+    TestingOpenMW::expectAssertDies(
+        [&] { AlphaImage{ shortOfOne }; }, "an alpha read of a description short of its bytes"
+    );
 }
 
 /// A texture with no levels is one whose cutout could not be read, and nothing is invented for
@@ -286,7 +288,7 @@ TEST(RtxAlphaImageTest, anImageReadAgainIsTheNewTextureAndKeepsTheRoomOfTheLast)
     alpha.build(TextureData{});
     EXPECT_TRUE(alpha.isEmpty()) << "the last texture's levels came through";
 
-    const std::size_t spent = Testing::allocationsIn([&] { alpha.build(texture); });
+    const std::size_t spent = TestingOpenMW::allocationsIn([&] { alpha.build(texture); });
 
     EXPECT_EQ(spent, 0u) << "a rebuild reached the heap " << spent << " times";
     EXPECT_EQ(alpha.at(0, 1, 1), 77);
@@ -294,7 +296,7 @@ TEST(RtxAlphaImageTest, anImageReadAgainIsTheNewTextureAndKeepsTheRoomOfTheLast)
 
 /// Two texels by two, in the plain spelling `describeImage` reads.
 osg::ref_ptr<osg::Image> makeAlphaImage(std::array<std::uint8_t, 4> alphas) {
-    osg::ref_ptr<osg::Image> image = Testing::makeImage("paint.dds", 2, 2);
+    osg::ref_ptr<osg::Image> image = TestingOpenMW::makeImage("paint.dds", 2, 2);
 
     for (std::size_t texel = 0; texel < alphas.size(); ++texel) {
         for (std::size_t channel = 0; channel < 3; ++channel) {
@@ -349,8 +351,8 @@ osg::ref_ptr<osg::Image> makeBc7Image(
     std::uint32_t height,
     const std::array<std::byte, 16>& block
 ) {
-    return Testing::makeImageOf(
-        "block.dds", width, height, GL_COMPRESSED_SRGB_ALPHA_BPTC_UNORM, Testing::fileBytesOf(block)
+    return TestingOpenMW::makeImageOf(
+        "block.dds", width, height, GL_COMPRESSED_SRGB_ALPHA_BPTC_UNORM, TestingOpenMW::fileBytesOf(block)
     );
 }
 
@@ -364,7 +366,7 @@ osg::ref_ptr<osg::Image> makeBlockImage(
     std::uint32_t height,
     std::initializer_list<std::uint8_t> bytes
 ) {
-    return Testing::makeImageOf("block.dds", width, height, spelling, std::span(bytes.begin(), bytes.size()));
+    return TestingOpenMW::makeImageOf("block.dds", width, height, spelling, std::span(bytes.begin(), bytes.size()));
 }
 
 /// A block format answers a block at a time, and stops at the first solid one, so the
@@ -520,7 +522,7 @@ TEST(RtxAlphaImageTest, aScratchTheCallerKeepsAnswersForEachImageAndAllocatesFor
     ASSERT_TRUE(content.facts(*mask).mReachesSolid) << "the image this one has to stop carrying";
 
     bool answer{};
-    const std::size_t spent = Testing::allocationsIn([&] { answer = content.facts(*wisp).mReachesSolid; });
+    const std::size_t spent = TestingOpenMW::allocationsIn([&] { answer = content.facts(*wisp).mReachesSolid; });
 
     EXPECT_FALSE(answer) << "the last image's alpha came through";
     EXPECT_EQ(spent, 0u) << "a second reading reached the heap " << spent << " times";
@@ -528,7 +530,7 @@ TEST(RtxAlphaImageTest, aScratchTheCallerKeepsAnswersForEachImageAndAllocatesFor
     // And a BC7 image, its blocks decoded in place, with the room the loose one of sixteen texels grew.
     const osg::ref_ptr<osg::Image> bc7 = makeBc7Image(4, 4, Testing::sharedBc7Block());
     std::ignore = content.facts(*bc7);
-    const std::size_t again = Testing::allocationsIn([&] { answer = content.facts(*bc7).mReachesSolid; });
+    const std::size_t again = TestingOpenMW::allocationsIn([&] { answer = content.facts(*bc7).mReachesSolid; });
     EXPECT_FALSE(answer) << "the BC7 block's alpha peaks at 254";
     EXPECT_EQ(again, 0u) << "a BC7 reading reached the heap " << again << " times";
 }
@@ -539,7 +541,7 @@ TEST(RtxAlphaImageTest, aScratchTheCallerKeepsAnswersForEachImageAndAllocatesFor
 /// nobody can read is one to go on tracing exactly as before rather than one to stop
 /// stopping on.
 TEST(RtxAlphaImageTest, aFormatNobodyShipsReachesSolidRatherThanBecomingAMedium) {
-    osg::ref_ptr<osg::Image> luminance = Testing::makeImage("odd.dds", 2, 2, GL_LUMINANCE, GL_UNSIGNED_BYTE);
+    osg::ref_ptr<osg::Image> luminance = TestingOpenMW::makeImage("odd.dds", 2, 2, GL_LUMINANCE, GL_UNSIGNED_BYTE);
 
     ContentPreprocessor content;
     EXPECT_TRUE(content.facts(*luminance).mReachesSolid);

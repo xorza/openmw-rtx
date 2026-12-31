@@ -8,10 +8,10 @@
 #include <osg/Image>
 #include <osg/ref_ptr>
 
-#include <apps/components_tests/rtx/support/image.hpp>
 #include <apps/openmw/mwrender/pixels.hpp>
 #include <components/crashcatcher/crash.hpp>
 #include <components/sceneutil/imageregion.hpp>
+#include <components/testing/image.hpp>
 
 namespace MWRender {
 namespace {
@@ -28,7 +28,7 @@ osg::ref_ptr<osg::Image> makeGrey(
     std::int32_t height,
     const std::function<std::int32_t(std::int32_t, std::int32_t)>& value
 ) {
-    osg::ref_ptr<osg::Image> image = Rtx::Testing::makeImage("", width, height);
+    osg::ref_ptr<osg::Image> image = TestingOpenMW::makeImage("", width, height);
 
     for (std::int32_t y = 0; y < height; ++y) {
         for (std::int32_t x = 0; x < width; ++x) {
@@ -142,7 +142,7 @@ TEST(MWRenderPixelsTest, aTilePaintsThroughTheLandAlphaAndReportsAChange) {
     const osg::ref_ptr<osg::Image> tile
         = makeGrey(2, 2, [](std::int32_t x, std::int32_t y) { return 50 + x * 100 + y * 20; });
 
-    osg::ref_ptr<osg::Image> land = Rtx::Testing::makeImage("", 4, 4, GL_ALPHA, GL_UNSIGNED_BYTE);
+    osg::ref_ptr<osg::Image> land = TestingOpenMW::makeImage("", 4, 4, GL_ALPHA, GL_UNSIGNED_BYTE);
     for (std::int32_t y = 0; y < 4; ++y) {
         for (std::int32_t x = 0; x < 4; ++x) {
             texelAt(*land, x, y) = x < 3 ? 255 : 0;

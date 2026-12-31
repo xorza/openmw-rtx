@@ -59,7 +59,7 @@ constexpr std::uint32_t sNever = 1000;
 /// five that stands at one for two reports, then at four, then done, is increases of 1, 0, 3 and 1, and no
 /// `setProgress`, which draws only where the bar moved a pixel. The first ask waits for nothing and each
 /// after for the patience; the note is set and taken back; a job done at the first ask touches no screen.
-TEST(RtxScreenWaitTest, everyReportAsksForADrawAndAQuitLeavesTheWait) {
+TEST(ScreenWaitTest, everyReportAsksForADrawAndAQuitLeavesTheWait) {
     using Progress = Misc::JobProgress;
     using std::chrono::milliseconds;
 

@@ -8,7 +8,6 @@
 #include <stdexcept>
 #include <thread>
 
-#include <apps/components_tests/rtx/support/bound.hpp>
 #include <components/crashcatcher/crash.hpp>
 #include <components/rtx/image/imageshape.hpp>
 #include <components/rtx/renderer/sceneholder.hpp>
@@ -22,6 +21,7 @@
 #include <components/rtxvulkan/device/memory/contentarena.hpp>
 #include <components/rtxvulkan/scene/bottomlevelstore.hpp>
 #include <components/rtxvulkan/texture/texture.hpp>
+#include <components/testing/bound.hpp>
 
 namespace Rtx::Testing {
 namespace {
@@ -96,7 +96,7 @@ Slot SceneStander::reserveSlot(ResidencyDevice& device, const ClassIndex of) {
         // yields**: under the gate's lint beside it, 100,000 yields passed before the device's thread ran. A
         // failure in every build, as the harness's waits are, and not an assert, which a release build compiles
         // out and leaves a wait with no end.
-        for (const WaitBound bound(std::chrono::seconds(30)); !mLedger.hasRoom(of);) {
+        for (const TestingOpenMW::WaitBound bound(std::chrono::seconds(30)); !mLedger.hasRoom(of);) {
             if (bound.passed()) {
                 throw std::runtime_error("a block the device never made");
             }

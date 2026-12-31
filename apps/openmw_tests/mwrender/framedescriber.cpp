@@ -17,9 +17,7 @@
 #include <osg/Vec4f>
 #include <osg/ref_ptr>
 
-#include <apps/components_tests/rtx/support/death.hpp>
 #include <apps/components_tests/rtx/support/emptyscenes.hpp>
-#include <apps/components_tests/rtx/support/fakeland.hpp>
 #include <apps/openmw/mwrender/fogmanager.hpp>
 #include <apps/openmw/mwrender/framedescriber.hpp>
 #include <apps/openmw/mwrender/objectstorage.hpp>
@@ -37,6 +35,8 @@
 #include <components/misc/worldposition.hpp>
 #include <components/sceneutil/lightmanager.hpp>
 #include <components/sceneutil/stableidentity.hpp>
+#include <components/testing/death.hpp>
+#include <components/testing/fakeland.hpp>
 
 #include "nodistance.hpp"
 #include "shore.hpp"
@@ -94,7 +94,7 @@ struct Owned {
     osg::ref_ptr<osg::Group> mSkyRoot = new osg::Group;
     osg::ref_ptr<osg::Camera> mCamera = new osg::Camera;
     Precipitation mPrecipitation{ mSkyRoot, mCamera, &mScenes.get() };
-    Rtx::Testing::FakeLand mLand;
+    TestingOpenMW::FakeLand mLand;
     Testing::NoDistance mNoDistance;
     osg::ref_ptr<osg::Group> mGroundRoot = new osg::Group;
     TracedTerrain mTerrain{ *mGroundRoot, *mGroundRoot, mLand, mScenes.get(), mNoDistance, Mask_Terrain,
@@ -303,10 +303,10 @@ TEST(FrameDescriberTest, aStepIsOneFramesAndAWaitTakesNeitherItNorTheJumps) {
     );
 
     // A jump noted or a wait described while the frame described spans the list would leave it dangling.
-    Rtx::Testing::expectAssertDies(
+    TestingOpenMW::expectAssertDies(
         [&] { describer.noteJumped(*jumpers[0]); }, "a jump noted while a described frame spans the list"
     );
-    Rtx::Testing::expectAssertDies(
+    TestingOpenMW::expectAssertDies(
         [&] { describer.describeStill(sources, FramePlace{}); },
         "a still frame described while the frame described spans the jumps"
     );

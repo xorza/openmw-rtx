@@ -11,7 +11,6 @@
 #include <osg/Vec2f>
 #include <osg/Vec3f>
 
-#include <apps/components_tests/rtx/support/allocations.hpp>
 #include <components/rtx/scene/sceneorigin.hpp>
 #include <components/rtx/shaders/look.h>
 #include <components/rtx/shaders/scene.h>
@@ -25,6 +24,7 @@
 #include <components/rtx/world/skycontent.hpp>
 #include <components/rtx/world/skylight.hpp>
 #include <components/rtx/world/sunglare.hpp>
+#include <components/testing/allocations.hpp>
 
 namespace Rtx {
 namespace {
@@ -164,7 +164,7 @@ TEST(RtxFrameWorldTest, everyNumberTheWorldDecidesReachesTheFrame) {
     const SkyContent& sheets = sky();
     WorldReading read;
     EXPECT_EQ(
-        Testing::allocationsIn([&] {
+        TestingOpenMW::allocationsIn([&] {
             read = made;
             options = describeWorld(read, sheets, drift, SceneOrigin(), constants);
         }),

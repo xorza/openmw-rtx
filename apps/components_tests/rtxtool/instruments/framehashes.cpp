@@ -12,7 +12,6 @@
 
 #include <gtest/gtest.h>
 
-#include <apps/components_tests/rtx/support/death.hpp>
 #include <apps/components_tests/rtx/support/refusal.hpp>
 #include <apps/rtxtool/instruments/framehashes.hpp>
 #include <apps/rtxtool/instruments/scenedigest.hpp>
@@ -20,6 +19,7 @@
 #include <components/rtx/renderer/channel.hpp>
 #include <components/rtx/renderer/framedigest.hpp>
 #include <components/rtx/renderer/framereport.hpp>
+#include <components/testing/death.hpp>
 #include <components/testing/util.hpp>
 
 namespace RtxTool {
@@ -590,7 +590,7 @@ TEST(RtxFrameHashesTest, aRowIsNotedAtTheFrameAndPicturedWhenItComesBack) {
     FrameHashes half;
     half.note("somewhere", 1, 7, partsOf(100));
     const std::filesystem::path file = TestingOpenMW::currentTestDirPath() / "hashes-half.csv";
-    Rtx::Testing::expectDies([&] { static_cast<void>(half.write(file)); }, "frames were noted and never pictured");
+    TestingOpenMW::expectDies([&] { static_cast<void>(half.write(file)); }, "frames were noted and never pictured");
 }
 
 TEST(RtxFrameHashesTest, aFileWhoseViewIsOutOfFrameOrderIsRefused) {

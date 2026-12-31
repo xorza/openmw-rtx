@@ -926,6 +926,7 @@ target_sources(
         FILE_SET HEADERS
             FILES
                 misc/algorithm.hpp
+                misc/asserts.hpp
                 misc/barrier.hpp
                 misc/budgetmeasurement.hpp
                 misc/bytebuffer.hpp
@@ -1395,15 +1396,6 @@ target_sources(
                 terrain/view.hpp
                 terrain/viewdata.hpp
                 terrain/world.hpp
-)
-
-target_sources(
-    openmw-components
-    PUBLIC
-        FILE_SET HEADERS
-            FILES
-                testing/expecterror.hpp
-                testing/util.hpp
 )
 
 target_sources(

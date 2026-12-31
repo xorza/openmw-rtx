@@ -13,7 +13,6 @@
 #include <osg/ref_ptr>
 
 #include <apps/components_tests/rtx/support/bc7block.hpp>
-#include <apps/components_tests/rtx/support/image.hpp>
 #include <apps/components_tests/rtx/support/pooledchain.hpp>
 #include <components/contentstore/key.hpp>
 #include <components/misc/bytebuffer.hpp>
@@ -25,6 +24,7 @@
 #include <components/rtx/preprocess/texture/chainpass.hpp>
 #include <components/rtx/preprocess/texture/conversionpass.hpp>
 #include <components/rtx/preprocess/texture/filefactspass.hpp>
+#include <components/testing/image.hpp>
 
 namespace Rtx {
 namespace {
@@ -67,7 +67,7 @@ osg::ref_ptr<osg::Image> makeImage(
 ) {
     std::vector<std::uint8_t> both(bytes.begin(), bytes.end());
     both.insert(both.end(), second.begin(), second.end());
-    return Testing::makeImageOf(
+    return TestingOpenMW::makeImageOf(
         "textures/tx_guard.dds", 2, 2, GL_RGBA, both,
         second.empty() ? osg::Image::MipmapDataType{} : osg::Image::MipmapDataType{ 16 }
     );
@@ -78,14 +78,16 @@ osg::ref_ptr<osg::Image> makeImage(
 osg::ref_ptr<osg::Image> makeBlockImage() {
     constexpr std::array<std::uint8_t, 16> bytes{ 0x1f, 0x84, 0x00, 0x00, 0x1b, 0x6c, 0xb1, 0xe4, //
         0, 0, 0, 0, 0, 0, 0, 0 };
-    return Testing::makeImageOf("textures/tx_guard_block.dds", 4, 4, GL_COMPRESSED_RGB_S3TC_DXT1_EXT, bytes, { 8 });
+    return TestingOpenMW::makeImageOf(
+        "textures/tx_guard_block.dds", 4, 4, GL_COMPRESSED_RGB_S3TC_DXT1_EXT, bytes, { 8 }
+    );
 }
 
 /// The block the image tests share (`Testing::sharedBc7Block`) as a four-by-four sheet of BC7.
 osg::ref_ptr<osg::Image> makeBc7Image() {
-    return Testing::makeImageOf(
+    return TestingOpenMW::makeImageOf(
         "textures/tx_shared_bc7.dds", 4, 4, GL_COMPRESSED_SRGB_ALPHA_BPTC_UNORM,
-        Testing::fileBytesOf(Testing::sharedBc7Block())
+        TestingOpenMW::fileBytesOf(Testing::sharedBc7Block())
     );
 }
 

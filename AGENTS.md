@@ -159,7 +159,7 @@ writes, with the additions below, which win where the two differ; upstream's cod
   it, and a keyword kept on purpose carries `NOLINT(google-runtime-int)` with its reason.
 - **The headers GLSL reads as well** are the one exception to `#pragma once` and the place the preprocessor still
   switches, and `shaders/portable.h` says why.
-- **A general system fact lives in `components/platform`.** A test of an `assert` calls `Testing::expectAssertDies`.
+- **A general system fact lives in `components/platform`.** A test of an `assert` calls `TestingOpenMW::expectAssertDies`.
 - **GPU vendors stand behind one entity, as systems do**: one interface with an implementation file per vendor, chosen
   once, from the driver's identity at device creation or by CMake where a vendor's SDK is built in. Every other file
   asks a capability or an interface, never a vendor ID, a driver ID or a vendor's name; a branch on the vendor

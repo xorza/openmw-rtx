@@ -7,7 +7,6 @@
 #include <osg/Matrixd>
 #include <osg/Vec3f>
 
-#include <apps/components_tests/rtx/support/allocations.hpp>
 #include <components/rtx/frame/camera.hpp>
 #include <components/rtx/frame/framepast.hpp>
 #include <components/rtx/frame/framesampling.hpp>
@@ -16,6 +15,7 @@
 #include <components/rtx/scene/sceneorigin.hpp>
 #include <components/rtx/shaders/visibility.h>
 #include <components/rtx/world/skycontent.hpp>
+#include <components/testing/allocations.hpp>
 
 namespace Rtx {
 namespace {
@@ -135,7 +135,7 @@ TEST(RtxFrameDescriberTest, aFrameIsDescribedWithoutAnAllocation) {
     std::ignore = describer.describe(request, SceneOrigin());
 
     FrameDescribed described;
-    EXPECT_EQ(Testing::allocationsIn([&] { described = describer.describe(request, SceneOrigin()); }), 0u);
+    EXPECT_EQ(TestingOpenMW::allocationsIn([&] { described = describer.describe(request, SceneOrigin()); }), 0u);
     EXPECT_EQ(described.mTraced.mConstants.mFrame, 3u);
 }
 

@@ -7,7 +7,6 @@ openmw_add_library(
         smhasher
     HEADERS
         align.hpp
-        asserts.hpp
         cardaddress.hpp
         clock.hpp
         deviceepoch.hpp

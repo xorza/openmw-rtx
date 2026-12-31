@@ -7,9 +7,9 @@
 #include <MyGUI_RenderManager.h>
 #include <MyGUI_TextBox.h>
 
-#include <apps/components_tests/rtx/support/allocations.hpp>
 #include <apps/components_tests/rtx/support/guiinstance.hpp>
 #include <components/myguirtx/slottexture.hpp>
+#include <components/testing/allocations.hpp>
 
 namespace MyGUIRtx {
 namespace {
@@ -44,12 +44,12 @@ TEST(RtxGuiVertexBufferTest, holdsNoVerticesUntilADrawFillsIt) {
     MyGUI::RenderManager& render = MyGUI::RenderManager::getInstance();
     MyGUI::IVertexBuffer* const buffer = render.createVertexBuffer();
 
-    EXPECT_EQ(Rtx::Testing::allocationsIn([&] { buffer->setVertexCount(1000); }), 0u)
+    EXPECT_EQ(TestingOpenMW::allocationsIn([&] { buffer->setVertexCount(1000); }), 0u)
         << "a buffer sized and never drawn took its vertices";
     EXPECT_EQ(buffer->getVertexCount(), 1000u);
 
     MyGUI::Vertex* vertices = nullptr;
-    EXPECT_EQ(Rtx::Testing::allocationsIn([&] { vertices = buffer->lock(); }), 1u);
+    EXPECT_EQ(TestingOpenMW::allocationsIn([&] { vertices = buffer->lock(); }), 1u);
     ASSERT_NE(vertices, nullptr);
     vertices[999] = MyGUI::Vertex{};
     buffer->unlock();

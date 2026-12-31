@@ -24,7 +24,6 @@
 #include <osg/Vec4f>
 #include <osg/ref_ptr>
 
-#include <apps/components_tests/rtx/support/ddsfile.hpp>
 #include <components/files/configurationmanager.hpp>
 #include <components/resource/cachebudget.hpp>
 #include <components/resource/imageheader.hpp>
@@ -36,6 +35,7 @@
 #include <components/sceneutil/shadow.hpp>
 #include <components/sceneutil/util.hpp>
 #include <components/spt/file.hpp>
+#include <components/testing/ddsfile.hpp>
 #include <components/testing/util.hpp>
 #include <components/toutf8/toutf8.hpp>
 #include <components/vfs/manager.hpp>
@@ -196,7 +196,7 @@ TEST(ResourceResourceSystem, an_image_is_kept_by_its_pixels_bytes) {
 /// keep their texels, and the warning image for a file there is none of.
 TEST(ResourceResourceSystem, a_models_image_is_its_header_whose_texels_its_manager_reads) {
     // 8 by 8 in DXT1, three levels: 4 blocks, 1 and 1, 8 bytes each, 48.
-    TestingOpenMW::VFSTestFile file(Rtx::Testing::ddsDxt1(8, 8, 3, 0x55));
+    TestingOpenMW::VFSTestFile file(TestingOpenMW::ddsDxt1(8, 8, 3, 0x55));
     constexpr VFS::Path::NormalizedView path("textures/eight.dds");
     const std::unique_ptr<VFS::Manager> vfs = TestingOpenMW::createTestVFS({ { path, &file } });
     const ToUTF8::Utf8Encoder encoder(ToUTF8::WINDOWS_1252);
@@ -250,7 +250,7 @@ TEST(ResourceResourceSystem, a_models_image_is_its_header_whose_texels_its_manag
 /// none**: the known file reads as 8 by 8, another shape than its header was handed, and a file known and not
 /// there reads as the manager's warning image, and neither is handed over as the header's texels.
 TEST(ResourceResourceSystem, a_file_the_deriver_knows_is_a_header_with_no_read) {
-    TestingOpenMW::VFSTestFile file(Rtx::Testing::ddsDxt1(8, 8, 3, 0x55));
+    TestingOpenMW::VFSTestFile file(TestingOpenMW::ddsDxt1(8, 8, 3, 0x55));
     constexpr VFS::Path::NormalizedView known("textures/known.dds");
     constexpr VFS::Path::NormalizedView unknown("textures/unknown.dds");
     const std::unique_ptr<VFS::Manager> vfs = TestingOpenMW::createTestVFS({ { known, &file }, { unknown, &file } });
@@ -323,7 +323,7 @@ TEST(ResourceResourceSystem, a_file_the_deriver_knows_is_a_header_with_no_read) 
 /// **A file eight loaders meet at once is derived once** (`ImageManager::getModelImage`): each takes the one
 /// header, and the deriver ran for one of them, the others waiting on its load or finding its header filed.
 TEST(ResourceResourceSystem, a_file_loaders_meet_at_once_is_derived_once) {
-    TestingOpenMW::VFSTestFile file(Rtx::Testing::ddsDxt1(8, 8, 3, 0x55));
+    TestingOpenMW::VFSTestFile file(TestingOpenMW::ddsDxt1(8, 8, 3, 0x55));
     constexpr VFS::Path::NormalizedView path("textures/eight.dds");
     const std::unique_ptr<VFS::Manager> vfs = TestingOpenMW::createTestVFS({ { path, &file } });
     const ToUTF8::Utf8Encoder encoder(ToUTF8::WINDOWS_1252);

@@ -3,9 +3,9 @@
 
 #include <gtest/gtest.h>
 
-#include <apps/components_tests/rtx/support/allocations.hpp>
 #include <components/rtx/containers/runs.hpp>
 #include <components/rtx/scene/pathchars.hpp>
+#include <components/testing/allocations.hpp>
 
 namespace Rtx {
 namespace {
@@ -62,7 +62,7 @@ TEST(RtxPathCharsTest, aPathKeptInsideTheRoomTakesNothingFromTheHeap) {
     PathChars::Kept first;
     PathChars::Kept second;
     EXPECT_EQ(
-        Testing::allocationsIn([&] {
+        TestingOpenMW::allocationsIn([&] {
             first = chars.keep(whole);
             second = chars.keep("textures/past_the_first_block.dds");
         }),

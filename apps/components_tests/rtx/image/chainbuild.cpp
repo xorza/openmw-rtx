@@ -18,10 +18,8 @@
 #include <rgbcx/bc7enc.h>
 #include <rgbcx/rgbcx.h>
 
-#include <apps/components_tests/rtx/support/allocations.hpp>
 #include <apps/components_tests/rtx/support/bc7block.hpp>
 #include <apps/components_tests/rtx/support/firsttexel.hpp>
-#include <apps/components_tests/rtx/support/image.hpp>
 #include <apps/components_tests/rtx/support/testtexture.hpp>
 #include <components/misc/bytebuffer.hpp>
 #include <components/misc/digestwords.hpp>
@@ -31,6 +29,8 @@
 #include <components/rtx/image/texturedata.hpp>
 #include <components/rtx/image/textureencoding.hpp>
 #include <components/rtx/image/textureformat.hpp>
+#include <components/testing/allocations.hpp>
+#include <components/testing/image.hpp>
 
 namespace Rtx {
 namespace {
@@ -48,7 +48,7 @@ osg::ref_ptr<osg::Image> makeChained(
         at += levels[level];
         offsets.push_back(static_cast<std::uint32_t>(at));
     }
-    return Testing::makeImageOf("textures/tx_test_nh.dds", side, side, format, bytes, offsets);
+    return TestingOpenMW::makeImageOf("textures/tx_test_nh.dds", side, side, format, bytes, offsets);
 }
 
 TextureData describe(
@@ -204,7 +204,7 @@ TEST(RtxChainBuildTest, aChainBuiltAgainIsTheNewTextureAndKeepsTheRoomOfTheLast)
     chain.build(small.mData, 2);
     EXPECT_EQ(chain.getLevelCount(), 2u) << "the last texture's levels came through";
 
-    const std::size_t spent = Testing::allocationsIn([&] { chain.build(single.mData, 3); });
+    const std::size_t spent = TestingOpenMW::allocationsIn([&] { chain.build(single.mData, 3); });
     EXPECT_EQ(spent, 0u) << "a rebuild reached the heap " << spent << " times";
     EXPECT_EQ(chain.getLevelCount(), 3u);
 }

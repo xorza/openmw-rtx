@@ -13,9 +13,9 @@
 #include <osg/Vec3f>
 #include <osg/Vec3ui>
 
-#include <apps/components_tests/rtx/support/allocations.hpp>
 #include <components/rtx/scene/light.hpp>
 #include <components/rtx/scene/lightgrid.hpp>
+#include <components/testing/allocations.hpp>
 
 namespace Rtx {
 namespace {
@@ -279,7 +279,7 @@ TEST(RtxLightGridTest, rebindingTheSameLampsDoesNotTouchTheHeap) {
     grid.rebuild(lights);
     grid.rebuild(lights);
 
-    const std::size_t spent = Testing::allocationsIn([&] { grid.rebuild(lights); });
+    const std::size_t spent = TestingOpenMW::allocationsIn([&] { grid.rebuild(lights); });
 
     EXPECT_EQ(spent, 0u) << spent << " allocations to bin the lamps a frame already held";
     EXPECT_EQ(entriesIn(grid), 125u + 125u + 9261u) << "and it binned them all the same";
@@ -342,7 +342,7 @@ TEST(RtxLightGridTest, aLampThatMovedIsBinnedAloneIntoTheGridAsItStands) {
     const std::vector<std::uint32_t> first(grid.getList().begin(), grid.getList().end());
 
     lights[0].mPosition.x() = 50.0f;
-    EXPECT_EQ(Testing::allocationsIn([&] { grid.rebuild(lights); }), 0u);
+    EXPECT_EQ(TestingOpenMW::allocationsIn([&] { grid.rebuild(lights); }), 0u);
     EXPECT_EQ(std::vector<std::uint32_t>(grid.getList().begin(), grid.getList().end()), first)
         << "a lamp that stayed in its cells changed the list";
     EXPECT_FALSE(grid.wasMadeAgain());
@@ -350,7 +350,7 @@ TEST(RtxLightGridTest, aLampThatMovedIsBinnedAloneIntoTheGridAsItStands) {
 
     // The cell it left and the cell it entered, and no other record is owed.
     lights[0].mPosition.x() = 300.0f;
-    EXPECT_EQ(Testing::allocationsIn([&] { grid.rebuild(lights); }), 0u);
+    EXPECT_EQ(TestingOpenMW::allocationsIn([&] { grid.rebuild(lights); }), 0u);
     EXPECT_FALSE(grid.wasMadeAgain());
     EXPECT_EQ(
         std::vector<LightCellIndex>(grid.getRewritten().begin(), grid.getRewritten().end()),
@@ -363,7 +363,7 @@ TEST(RtxLightGridTest, aLampThatMovedIsBinnedAloneIntoTheGridAsItStands) {
     EXPECT_EQ(lampsIn(grid, 17, 1, 1), std::vector<std::uint32_t>{ 1u });
 
     lights[0].mPosition.x() = -200.0f;
-    EXPECT_EQ(Testing::allocationsIn([&] { grid.rebuild(lights); }), 0u);
+    EXPECT_EQ(TestingOpenMW::allocationsIn([&] { grid.rebuild(lights); }), 0u);
     EXPECT_FALSE(grid.wasMadeAgain()) << "a lamp carried past the others into the spare cell made the grid again";
     std::vector<LightCellIndex> rewritten(grid.getRewritten().begin(), grid.getRewritten().end());
     std::ranges::sort(rewritten);

@@ -12,12 +12,12 @@
 #include <osg/Vec3d>
 #include <osg/Vec3f>
 
-#include <apps/components_tests/rtx/support/death.hpp>
 #include <apps/components_tests/rtx/support/testcamera.hpp>
 #include <components/rtx/frame/camera.hpp>
 #include <components/rtx/shaders/camera.h>
 #include <components/rtx/shaders/scene.h>
 #include <components/rtx/shaders/visibility.h>
+#include <components/testing/death.hpp>
 
 namespace Rtx {
 namespace {
@@ -176,7 +176,7 @@ TEST(RtxCameraTest, anOrthographicCameraCarriesItsBoxRatherThanAFieldOfView) {
     shiftPicture(slid, osg::Vec2f(0.5f, 0.25f));
     EXPECT_EQ(Shaders::rayAcross(slid, osg::Vec2f(0.5f, -0.25f)).mOffset, osg::Vec3f());
 
-    Testing::expectDies(
+    TestingOpenMW::expectDies(
         [&] { makeOrthographicCameraFromView(view, 0.0f, 100.0f, 64, 32, 5.0f, 400.0f); },
         "an orthographic camera with no extent sees nothing"
     );

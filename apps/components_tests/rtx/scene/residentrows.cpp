@@ -3,11 +3,11 @@
 
 #include <gtest/gtest.h>
 
-#include <apps/components_tests/rtx/support/death.hpp>
 #include <components/rtx/common/holdtier.hpp>
 #include <components/rtx/common/index.hpp>
 #include <components/rtx/scene/residentrows.hpp>
 #include <components/rtx/scene/restqueue.hpp>
+#include <components/testing/death.hpp>
 
 namespace Rtx {
 namespace {
@@ -86,7 +86,7 @@ TEST(RtxResidentRowsTest, rowsRestInBatchesBySlotAndWakeFromAnywhere) {
 
     // A tenant a free, and never while the row rests.
     EXPECT_EQ(rows.generationOf(third), 0u);
-    Testing::expectAssertDies([&] { rows.freeRow(first); }, "a slot freed while it rests");
+    TestingOpenMW::expectAssertDies([&] { rows.freeRow(first); }, "a slot freed while it rests");
     rows.freeRow(third);
     EXPECT_EQ(rows.generationOf(third), 1u) << "a slot freed is another tenant's next";
     EXPECT_EQ(rows.generationOf(first), 0u);
@@ -98,7 +98,7 @@ TEST(RtxResidentRowsTest, rowsRestInBatchesBySlotAndWakeFromAnywhere) {
     EXPECT_TRUE(rows.dropRow(again, HoldTier::Kept));
 
     rows.freeRow(again);
-    Testing::expectAssertDies(
+    TestingOpenMW::expectAssertDies(
         [&] { rows.setStanding(again, true); }, "a row said to stand that the table holds no more"
     );
 }

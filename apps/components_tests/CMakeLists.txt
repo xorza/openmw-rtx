@@ -67,6 +67,9 @@ target_sources(
         lua/testinputactions.cpp
         lua/testl10n.cpp
         lua/testlua.cpp
+        dlss/dlss.cpp
+        fontloader/bitmapfont.cpp
+        fontloader/fontfit.cpp
         lua/testscriptscontainer.cpp
         lua/testserialization.cpp
         lua/teststorage.cpp
@@ -94,6 +97,10 @@ target_sources(
         misc/testresourcehelpers.cpp
         misc/teststringops.cpp
         misc/worldposition.cpp
+        myguirtx/guiinstance.cpp
+        myguirtx/paintedmirror.cpp
+        myguirtx/sharedtexture.cpp
+        myguirtx/texture.cpp
         nif/testphysics.cpp
         nifloader/testbulletnifloader.cpp
         nifosg/testcontroller.cpp
@@ -106,7 +113,9 @@ target_sources(
         platform/folder.cpp
         platform/glibctext.cpp
         platform/heap.cpp
+        platform/linuxtext.cpp
         platform/localtime.cpp
+        platform/process.cpp
         platform/sharedmemory.cpp
         platform/thread.cpp
         platform/uniquehold.cpp
@@ -148,11 +157,17 @@ target_sources(
         shader/parsefors.cpp
         shader/parselinks.cpp
         shader/shadermanager.cpp
+        sky/skyclock.cpp
+        sky/sundisc.cpp
         terrain/refstack.cpp
         toutf8/toutf8.cpp
         version/describe.cpp
         vfs/testfilesystemarchive.cpp
         vfs/testpathutil.cpp
+        widgets/comboboxitems.cpp
+        widgets/listbox.cpp
+        widgets/settlingscrollbar.cpp
+        widgets/trackedtext.cpp
     PRIVATE
         FILE_SET HEADERS
             BASE_DIRS
@@ -167,7 +182,8 @@ target_link_libraries(
     components-tests
     PRIVATE
         SDL3::SDL3
-        openmw-test-support
+        openmw-rtx-test-support
+        openmw-testing
         openmw-test-options
 )
 target_sources(
@@ -239,6 +255,30 @@ target_compile_definitions(
         OPENMW_DATA_DIR=u8"${CMAKE_CURRENT_BINARY_DIR}/data"
         OPENMW_PROJECT_SOURCE_DIR=u8"${PROJECT_SOURCE_DIR}"
 )
+
+# One `Platform::Process` test per system, and the fifo and sysfs where the system has them: a PCI
+# card's folder in sysfs is a name Windows does not allow.
+if(WIN32)
+    target_sources(components-tests PRIVATE platform/processwin32.cpp)
+elseif(LINUX)
+    target_sources(
+        components-tests
+        PRIVATE
+            contentstore/storelinux.cpp
+            files/constrainedfilestreamlinux.cpp
+            platform/filelinux.cpp
+            platform/folderlinux.cpp
+            platform/gpulinux.cpp
+            platform/kernelfilelinux.cpp
+            platform/processholdlinux.cpp
+            platform/processlinux.cpp
+            platform/wholefilelinux.cpp
+    )
+    # What ThreadSanitizer's flavour alone links (`components/platform/CMakeLists.txt`), where CI's leg runs it.
+    if(OPENMW_SANITIZER STREQUAL "thread")
+        target_sources(components-tests PRIVATE platform/tsanlookuplinux.cpp)
+    endif()
+endif()
 
 include(rtx/tests.cmake)
 include(crashcatcher/tests.cmake)

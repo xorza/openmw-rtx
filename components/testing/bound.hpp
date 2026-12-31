@@ -2,7 +2,7 @@
 
 #include <chrono>
 
-namespace Rtx::Testing {
+namespace TestingOpenMW {
 /// **The bound every waiting loop of a test holds to**: past it the loop fails naming what it
 /// waited for, where a loop with none hung to CTest's timeout and said nothing. Started when made.
 class WaitBound {
@@ -23,4 +23,4 @@ inline constexpr std::chrono::minutes sColdPatience{ 5 };
 
 /// How long a test waits for another thread to reach a point it is about to reach.
 inline constexpr std::chrono::seconds sHandOverPatience{ 10 };
-} // namespace Rtx::Testing
+} // namespace TestingOpenMW

@@ -28,7 +28,7 @@ std::int32_t descriptorOf(const std::string_view text) {
 /// **A text is read to its end, and a failure is its `errno`**: three bytes in a four-byte
 /// buffer are whole, four fill it and are `EFBIG`, since a fifth may follow, and a folder opens
 /// but fails its read with `EISDIR`, which a stream would have thrown.
-TEST(RtxPlatformKernelFileTest, aTextIsReadToItsEndAndAFailureIsItsErrno) {
+TEST(PlatformKernelFileTest, aTextIsReadToItsEndAndAFailureIsItsErrno) {
     std::array<char, 4> buffer{};
     for (const auto& [text, error] : { std::pair{ std::string_view(""), 0 }, std::pair{ std::string_view("abc"), 0 },
              std::pair{ std::string_view("abcd"), EFBIG } }) {
@@ -51,7 +51,7 @@ TEST(RtxPlatformKernelFileTest, aTextIsReadToItsEndAndAFailureIsItsErrno) {
 
 /// **A path is its whole text, or nothing**: a file that fits, and nothing for one that fills
 /// the buffer, one that is not there, and a folder.
-TEST(RtxPlatformKernelFileTest, aPathIsItsWholeTextOrNothing) {
+TEST(PlatformKernelFileTest, aPathIsItsWholeTextOrNothing) {
     const std::filesystem::path folder = std::filesystem::temp_directory_path()
         / ("openmw-kernelfile-" + std::to_string(::testing::UnitTest::GetInstance()->random_seed()));
     std::filesystem::remove_all(folder);

@@ -18,7 +18,6 @@
 #include <osg/Vec4ub>
 #include <osg/ref_ptr>
 
-#include <apps/components_tests/rtx/support/fakeland.hpp>
 #include <components/esm/refid.hpp>
 #include <components/esm3/loadcell.hpp>
 #include <components/esm3/loadland.hpp>
@@ -26,6 +25,7 @@
 #include <components/rtx/mirror/cells/read/preparedground.hpp>
 #include <components/terrain/buffercache.hpp>
 #include <components/terrain/defs.hpp>
+#include <components/testing/fakeland.hpp>
 #include <components/vfs/pathutil.hpp>
 
 namespace Rtx::Testing {
@@ -42,7 +42,7 @@ void expectSameTriangles(const std::span<const std::uint32_t> read, const osg::D
 /// cuts a chunk with no neighbour at another level, with the layers and the transforms the
 /// chunk manager's passes would have carried.
 TEST(RtxGroundReaderTest, aCellIsTheGamesOwnGridCutTheGamesOwnWay) {
-    FakeLand land;
+    TestingOpenMW::FakeLand land;
     land.mWithData = { osg::Vec2i(0, 0) };
     GroundReader reader(land, ESM::Cell::sDefaultWorldspaceId);
 
@@ -50,9 +50,12 @@ TEST(RtxGroundReaderTest, aCellIsTheGamesOwnGridCutTheGamesOwnWay) {
     reader.read(osg::Vec2i(0, 0), ground);
 
     EXPECT_TRUE(ground.mStands);
-    EXPECT_EQ(ground.mOrigin, osg::Vec3f(0.5f * FakeLand::sCellSize, 0.5f * FakeLand::sCellSize, 0.0f));
+    EXPECT_EQ(
+        ground.mOrigin,
+        osg::Vec3f(0.5f * TestingOpenMW::FakeLand::sCellSize, 0.5f * TestingOpenMW::FakeLand::sCellSize, 0.0f)
+    );
 
-    constexpr std::size_t verts = FakeLand::sVerts;
+    constexpr std::size_t verts = TestingOpenMW::FakeLand::sVerts;
     ASSERT_EQ(ground.mPositions.size(), verts * verts);
     ASSERT_EQ(ground.mNormals.size(), verts * verts);
     ASSERT_EQ(ground.mTexCoords.size(), verts * verts);
@@ -60,7 +63,7 @@ TEST(RtxGroundReaderTest, aCellIsTheGamesOwnGridCutTheGamesOwnWay) {
 
     // Column 64, row 0: the eastern edge at the southern corner, by hand.
     EXPECT_EQ(ground.mPositions[64 * verts], osg::Vec3f(4096.0f, -4096.0f, 8.0f * 64));
-    EXPECT_EQ(ground.mPositions[64 * verts], FakeLand::positionAt(64, 0));
+    EXPECT_EQ(ground.mPositions[64 * verts], TestingOpenMW::FakeLand::positionAt(64, 0));
 
     // **The land's `VCLR`, decoded to light and in the storage's own vertex order.** The
     // same vertex carries 64, 128 and 255, which the sRGB curve takes to 0.05126946,
@@ -68,7 +71,7 @@ TEST(RtxGroundReaderTest, aCellIsTheGamesOwnGridCutTheGamesOwnWay) {
     // for, and one whose channels differ so that a decode that swapped them would show.
     // Packed to halves on the reader's thread, the nearest of each: 0x2A90 is 0.0512695,
     // 0x32E8 is 0.2158203 and 0x3C00 one.
-    EXPECT_EQ(FakeLand::colourAt(64, 0), osg::Vec4ub(64, 128, 255, 255));
+    EXPECT_EQ(TestingOpenMW::FakeLand::colourAt(64, 0), osg::Vec4ub(64, 128, 255, 255));
     const Shaders::GpuVertexColour& corner = ground.mColours[64 * verts];
     EXPECT_EQ(corner.mRedGreen, 0x2A90u | (0x32E8u << 16));
     EXPECT_EQ(corner.mBlue, 0x3C00u);
@@ -117,7 +120,7 @@ TEST(RtxGroundReaderTest, aCellIsTheGamesOwnGridCutTheGamesOwnWay) {
     EXPECT_EQ(grass.mRow.mMaskTransform, mask);
     EXPECT_EQ(rock.mRow.mMaskTransform, mask);
 
-    constexpr std::uint32_t side = FakeLand::sMaskSide;
+    constexpr std::uint32_t side = TestingOpenMW::FakeLand::sMaskSide;
     EXPECT_EQ(grass.mRow.mMaskWidth, side);
     EXPECT_EQ(grass.mRow.mMaskHeight, side);
     EXPECT_EQ(grass.mWeights.mCount, side * side);
@@ -135,20 +138,23 @@ TEST(RtxGroundReaderTest, aCellIsTheGamesOwnGridCutTheGamesOwnWay) {
 /// A cell with no land record is a plane at the default height on four corners, wearing
 /// the default ground.
 TEST(RtxGroundReaderTest, aCellWithNoRecordIsAPlaneAtTheDefaultHeight) {
-    FakeLand land;
+    TestingOpenMW::FakeLand land;
     GroundReader reader(land, ESM::Cell::sDefaultWorldspaceId);
 
     PreparedGround ground;
     reader.read(osg::Vec2i(1, 0), ground);
 
     EXPECT_TRUE(ground.mStands);
-    EXPECT_EQ(ground.mOrigin, osg::Vec3f(1.5f * FakeLand::sCellSize, 0.5f * FakeLand::sCellSize, 0.0f));
+    EXPECT_EQ(
+        ground.mOrigin,
+        osg::Vec3f(1.5f * TestingOpenMW::FakeLand::sCellSize, 0.5f * TestingOpenMW::FakeLand::sCellSize, 0.0f)
+    );
 
     ASSERT_EQ(ground.mPositions.size(), 4u);
     for (const osg::Vec3f& corner : ground.mPositions) {
         EXPECT_EQ(corner.z(), static_cast<float>(ESM::Land::DEFAULT_HEIGHT));
-        EXPECT_EQ(std::abs(corner.x()), 0.5f * FakeLand::sCellSize);
-        EXPECT_EQ(std::abs(corner.y()), 0.5f * FakeLand::sCellSize);
+        EXPECT_EQ(std::abs(corner.x()), 0.5f * TestingOpenMW::FakeLand::sCellSize);
+        EXPECT_EQ(std::abs(corner.y()), 0.5f * TestingOpenMW::FakeLand::sCellSize);
     }
 
     // A cell with no record has no `VCLR` either, and white is what tints nothing.
@@ -170,7 +176,7 @@ TEST(RtxGroundReaderTest, aCellWithNoRecordIsAPlaneAtTheDefaultHeight) {
 /// **An ESM4 cell with no land stands nothing, and has no layers.** An ESM4 world has no default height, so
 /// such a cell is left out, and its layers are its own, none, and not the cell's read before it.
 TEST(RtxGroundReaderTest, anEsm4CellWithNoLandKeepsNoLayersOfTheCellBefore) {
-    FakeLand land;
+    TestingOpenMW::FakeLand land;
     land.mWithData = { osg::Vec2i(0, 0) };
     GroundReader reader(land, ESM::RefId::stringRefId("tamriel"));
 
@@ -187,7 +193,7 @@ TEST(RtxGroundReaderTest, anEsm4CellWithNoLandKeepsNoLayersOfTheCellBefore) {
 
 /// A land whose one cell blends two masks of two formats: the game's own, and one a mod
 /// might ship.
-class TwoFormats final : public FakeLand {
+class TwoFormats final : public TestingOpenMW::FakeLand {
 public:
     TwoFormats() {
         mWithData = { osg::Vec2i(0, 0) };

@@ -10,7 +10,6 @@
 
 #include <vulkan/vulkan_core.h>
 
-#include <apps/components_tests/rtx/support/death.hpp>
 #include <apps/components_tests/rtxvulkan/support/device/harness.hpp>
 #include <components/rtx/common/error.hpp>
 #include <components/rtxvulkan/createrenderer.hpp>
@@ -23,6 +22,7 @@
 #include <components/rtxvulkan/pipeline/computepipeline.hpp>
 #include <components/rtxvulkan/pipeline/dispatch.hpp>
 #include <components/rtxvulkan/pipeline/pipeline.hpp>
+#include <components/testing/death.hpp>
 
 namespace Rtx {
 namespace {
@@ -118,7 +118,7 @@ TEST_F(RtxComputePipelineTest, descriptorWritesTakeTheTableTheyAreMadeAgainst) {
     }
     EXPECT_TRUE(writes.against(layout.getBindings()));
 
-    Testing::expectAssertDies(
+    TestingOpenMW::expectAssertDies(
         [&] {
             DescriptorWrites partial(layout, set);
             partial.image(0, image);
@@ -126,7 +126,7 @@ TEST_F(RtxComputePipelineTest, descriptorWritesTakeTheTableTheyAreMadeAgainst) {
         },
         "a binding the table declares was left unwritten"
     );
-    Testing::expectAssertDies(
+    TestingOpenMW::expectAssertDies(
         [&] {
             DescriptorWrites halfArray(layout, set);
             halfArray.image(0, image);

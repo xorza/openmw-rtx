@@ -16,9 +16,7 @@
 #include <osg/Texture2D>
 #include <osg/ref_ptr>
 
-#include <apps/components_tests/rtx/support/bound.hpp>
 #include <apps/components_tests/rtx/support/graph.hpp>
-#include <apps/components_tests/rtx/support/image.hpp>
 #include <apps/components_tests/rtx/support/worldwalk.hpp>
 #include <components/esm3/loadcell.hpp>
 #include <components/nifosg/controller.hpp>
@@ -34,6 +32,8 @@
 #include <components/rtx/scene/sceneidentities.hpp>
 #include <components/rtx/scene/textureasks.hpp>
 #include <components/rtx/scene/texturetable.hpp>
+#include <components/testing/bound.hpp>
+#include <components/testing/image.hpp>
 
 namespace Rtx::Testing {
 namespace {
@@ -133,11 +133,11 @@ protected:
 TEST_F(RtxMaterialsAheadTest, aModelToldIsHeldHiddenAheadOfTheWalkThatMeetsIt) {
     // Two 64-square textures: one a coordinate unit, they are read six levels past their footprint's step.
     osg::ref_ptr<osg::Group> model = new osg::Group;
-    paint(*model->getOrCreateStateSet(), *makeImage("textures/crate.dds", 64, 64));
+    paint(*model->getOrCreateStateSet(), *TestingOpenMW::makeImage("textures/crate.dds", 64, 64));
     model->addChild(makeQuad(0.0f));
     model->addChild(makeQuad(1.0f));
     osg::ref_ptr<osg::Geometry> lid = makeQuad(2.0f);
-    paint(*lid->getOrCreateStateSet(), *makeImage("textures/lid.dds", 64, 64));
+    paint(*lid->getOrCreateStateSet(), *TestingOpenMW::makeImage("textures/lid.dds", 64, 64));
     model->addChild(lid);
 
     ahead().read(*model);
@@ -214,11 +214,13 @@ TEST_F(RtxMaterialsAheadTest, aModelToldHoldsItsFlipbooksEveryFrame) {
     std::vector<osg::ref_ptr<osg::Texture2D>> frames;
     frames.reserve(4);
     for (std::uint32_t at = 0; at < 4; ++at) {
-        frames.push_back(new osg::Texture2D(makeImage("textures/water" + std::to_string(at) + ".dds", 64, 64)));
+        frames.push_back(
+            new osg::Texture2D(TestingOpenMW::makeImage("textures/water" + std::to_string(at) + ".dds", 64, 64))
+        );
     }
 
     osg::ref_ptr<osg::Group> model = new osg::Group;
-    paint(*model->getOrCreateStateSet(), *makeImage("textures/water_rest.dds", 64, 64));
+    paint(*model->getOrCreateStateSet(), *TestingOpenMW::makeImage("textures/water_rest.dds", 64, 64));
     model->addUpdateCallback(new NifOsg::FlipController(0, 1.0f, frames));
     model->addChild(makeQuad());
 
@@ -318,7 +320,7 @@ TEST_F(RtxMaterialsAheadTest, aReadInFlightHoldsNoWalkUpAndIsDroppedWhereTheWorl
     struct HeldModel final : osg::Group {
         void accept(osg::NodeVisitor& visitor) override {
             mEntered.release();
-            EXPECT_TRUE(mLetGo.try_acquire_for(sHandOverPatience)) << "the read was never let go";
+            EXPECT_TRUE(mLetGo.try_acquire_for(TestingOpenMW::sHandOverPatience)) << "the read was never let go";
             osg::Group::accept(visitor);
         }
 
@@ -339,7 +341,7 @@ TEST_F(RtxMaterialsAheadTest, aReadInFlightHoldsNoWalkUpAndIsDroppedWhereTheWorl
     ahead().read(*before);
     {
         const std::jthread worker([&] { ahead().read(*stays); });
-        ASSERT_TRUE(stays->mEntered.try_acquire_for(sHandOverPatience)) << "the worker never read";
+        ASSERT_TRUE(stays->mEntered.try_acquire_for(TestingOpenMW::sHandOverPatience)) << "the worker never read";
         walk();
         EXPECT_EQ(ahead().count(), (Counts{ .mModelsHeld = 1, .mMaterialsHeld = 1 }));
         stays->mLetGo.release();
@@ -353,7 +355,7 @@ TEST_F(RtxMaterialsAheadTest, aReadInFlightHoldsNoWalkUpAndIsDroppedWhereTheWorl
     const osg::ref_ptr<HeldModel> gone = heldModel();
     {
         const std::jthread worker([&] { ahead().read(*gone); });
-        ASSERT_TRUE(gone->mEntered.try_acquire_for(sHandOverPatience)) << "the worker never read";
+        ASSERT_TRUE(gone->mEntered.try_acquire_for(TestingOpenMW::sHandOverPatience)) << "the worker never read";
         follow(*other);
         gone->mLetGo.release();
     }

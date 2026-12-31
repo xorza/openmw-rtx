@@ -9,7 +9,6 @@
 
 #include <volk.h>
 
-#include <apps/components_tests/rtx/support/death.hpp>
 #include <apps/components_tests/rtxvulkan/support/device/harness.hpp>
 #include <components/rtxvulkan/device/device.hpp>
 #include <components/rtxvulkan/device/lifetime/timeline.hpp>
@@ -17,6 +16,7 @@
 #include <components/rtxvulkan/device/queue/commands.hpp>
 #include <components/rtxvulkan/device/queue/stagingring.hpp>
 #include <components/rtxvulkan/device/queue/uploads.hpp>
+#include <components/testing/death.hpp>
 
 namespace Rtx {
 namespace {
@@ -186,7 +186,7 @@ TEST_F(RtxBatchTest, anIdleCollectBesideAnOpenRecordingIsAContractBroken) {
     getDevice().getPool().waitIdle();
     const LentCommands lent = getPool().lend(1);
     Recording open = getPool().begin(lent[0]);
-    Testing::expectAssertDies(
+    TestingOpenMW::expectAssertDies(
         [&] { getDevice().getPool().collectIdle(); }, "command buffers given back while a recording is open"
     );
     std::move(open).end();
@@ -196,11 +196,11 @@ TEST_F(RtxBatchTest, anIdleCollectBesideAnOpenRecordingIsAContractBroken) {
 /// command buffer taken or a wait made from one dies where it is made, where it was a race on an externally
 /// synchronized pool and on what a wait left behind.
 TEST_F(RtxBatchTest, aCommandBufferTakenOrAWaitMadeOffTheDevicesThreadDies) {
-    Testing::expectAssertDies(
+    TestingOpenMW::expectAssertDies(
         [&] { std::jthread([&] { static_cast<void>(getPool().lend(1)); }).join(); },
         "a member touched from the wrong thread"
     );
-    Testing::expectAssertDies(
+    TestingOpenMW::expectAssertDies(
         [&] { std::jthread([&] { getDevice().getPool().waitIdle(); }).join(); },
         "a member touched from the wrong thread"
     );

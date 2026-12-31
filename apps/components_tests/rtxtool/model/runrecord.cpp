@@ -25,9 +25,9 @@
 #include <apps/rtxtool/model/premises.hpp>
 #include <apps/rtxtool/model/runrecord.hpp>
 #include <components/files/conversion.hpp>
+#include <components/misc/asserts.hpp>
 #include <components/platform/heap.hpp>
 #include <components/platform/process.hpp>
-#include <components/rtx/common/asserts.hpp>
 #include <components/rtx/options/frameextents.hpp>
 #include <components/rtx/renderer/framedigest.hpp>
 #include <components/rtx/renderer/framereport.hpp>
@@ -177,7 +177,7 @@ TEST(RtxRunRecordTest, theReportAndTheRecordOpenWithWhatTheRunStoodUnder) {
     record.begin(request, Counters{});
     BenchHeader& header = record.getHeader();
     EXPECT_EQ(header.mSuite, "near");
-    EXPECT_EQ(header.mAsserts, Rtx::sAssertsOn);
+    EXPECT_EQ(header.mAsserts, Misc::sAssertsOn);
     EXPECT_EQ(header.mUse, FrameUse::Filmed);
     EXPECT_EQ(header.mIdentity.mBuild, "OpenMW-RTX 1.0");
     EXPECT_EQ(header.mIdentity.mContent, std::vector<std::string>{ "Morrowind.esm" });

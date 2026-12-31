@@ -12,18 +12,18 @@
 #include <gtest/gtest.h>
 
 #include <components/crashcatcher/crashsummary.hpp>
+#include <components/misc/asserts.hpp>
 #include <components/platform/process.hpp>
-#include <components/rtx/common/asserts.hpp>
 
 #include "testplatform.hpp"
 
-namespace Rtx::Testing {
+namespace TestingOpenMW {
 /// What a death test's child finds in its environment, which is how it knows it is one.
 /// **gtest runs the whole binary again in the child**, its global set-up included, and says so only
 /// through a flag it tells user code not to read. A set-up that builds what every test shares
 /// (`rtx-gpu-tests`'s renderer, three and a half seconds) would build it again for a statement that
 /// aborts, so `expectDies` sets this before its child starts, and the parent keeps it too.
-inline constexpr const char* sDeathChildVariable = "RTX_TESTS_DEATH_CHILD";
+inline constexpr const char* sDeathChildVariable = "OPENMW_TESTS_DEATH_CHILD";
 
 /// **Whether this process started as a death test's child**, `sDeathChildVariable` read once as it
 /// starts: the parent holds the variable from its first death test on, so a later question, as what a
@@ -80,10 +80,10 @@ inline void expectAssertDies(
     std::string_view message,
     std::source_location where = std::source_location::current()
 ) {
-    if constexpr (!Rtx::sAssertsOn) {
+    if constexpr (!Misc::sAssertsOn) {
         GTEST_SKIP() << "asserts are off, so " << message << " is not checked";
     } else {
         expectDies(statement, message, where);
     }
 }
-} // namespace Rtx::Testing
+} // namespace TestingOpenMW

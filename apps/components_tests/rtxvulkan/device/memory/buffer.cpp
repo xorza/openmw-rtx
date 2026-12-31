@@ -9,7 +9,6 @@
 
 #include <vulkan/vulkan_core.h>
 
-#include <apps/components_tests/rtx/support/death.hpp>
 #include <apps/components_tests/rtxvulkan/support/device/harness.hpp>
 #include <apps/components_tests/rtxvulkan/support/device/heldsubmit.hpp>
 #include <apps/components_tests/rtxvulkan/support/device/hostwritten.hpp>
@@ -23,6 +22,7 @@
 #include <components/rtxvulkan/device/queue/commands.hpp>
 #include <components/rtxvulkan/device/queue/growablebuffer.hpp>
 #include <components/rtxvulkan/device/queue/uploads.hpp>
+#include <components/testing/death.hpp>
 
 namespace Rtx {
 namespace {
@@ -110,7 +110,7 @@ TEST_F(RtxBufferTest, aRunPastItsSourceIsRefused) {
         VK_BUFFER_USAGE_TRANSFER_SRC_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT, "test"
     );
     constexpr std::array<std::uint32_t, 4> source{ 10, 11, 12, 13 };
-    Testing::expectAssertDies(
+    TestingOpenMW::expectAssertDies(
         [&] {
             Batch past(pool);
             Uploads uploads(past);
@@ -129,7 +129,7 @@ TEST_F(RtxBufferTest, stagedWritesNobodyOrderedAreRefused) {
         VK_BUFFER_USAGE_TRANSFER_SRC_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT, "test"
     );
     constexpr std::array<std::uint32_t, 2> first{ 1, 2 };
-    Testing::expectAssertDies(
+    TestingOpenMW::expectAssertDies(
         [&] {
             Batch unordered(pool);
             Uploads uploads(unordered);
@@ -322,7 +322,7 @@ TEST_F(RtxBufferTest, aCopyNamesBothEndsAndAHostWriteWaitsForIt) {
     // build's writes travel: in place, a staged build's would land in memory the host cannot
     // reach, and a mapped one's would skip the idle check the uploads make.
     const Buffer written = Buffer::hostWritten(device.getMakers(), 64, copyable, "test");
-    Testing::expectAssertDies(
+    TestingOpenMW::expectAssertDies(
         [&] { static_cast<void>(written.writable<std::uint32_t>(0, 1)); },
         "a host-written buffer written past `Uploads`"
     );

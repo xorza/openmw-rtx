@@ -26,7 +26,6 @@
 #include <apps/components_tests/rtx/support/countingrenderer.hpp>
 #include <apps/components_tests/rtx/support/firsttexel.hpp>
 #include <apps/components_tests/rtx/support/graph.hpp>
-#include <apps/components_tests/rtx/support/image.hpp>
 #include <apps/components_tests/rtx/support/nullfeed.hpp>
 #include <components/rtx/mirror/reading/released.hpp>
 #include <components/rtx/mirror/reading/walkcontext.hpp>
@@ -43,6 +42,7 @@
 #include <components/sceneutil/riggeometry.hpp>
 #include <components/sceneutil/skeleton.hpp>
 #include <components/sceneutil/statesetupdater.hpp>
+#include <components/testing/image.hpp>
 
 namespace Rtx {
 namespace {
@@ -349,7 +349,7 @@ TEST(RtxOffscreenTraceTest, aPictureAwaitsTheTexelsOnTheirWay) {
     SceneIdentities identities;
     Released releasing;
 
-    const osg::ref_ptr<osg::Image> file = Testing::makeImageOf(
+    const osg::ref_ptr<osg::Image> file = TestingOpenMW::makeImageOf(
         "textures/tx_rain.dds", 2, 2, GL_RGBA,
         std::array<std::uint8_t, 16>{ 255, 255, 255, 255, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 }
     );

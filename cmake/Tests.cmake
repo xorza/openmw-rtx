@@ -41,7 +41,7 @@ function(openmw_add_test name target)
             OPENMW_TARGET
                 ${target}
             ENVIRONMENT
-                "GTEST_OUTPUT=json:${RTX_TEST_OUTPUT_DIR}/times/${name}.json"
+                "GTEST_OUTPUT=json:${OPENMW_TEST_OUTPUT_DIR}/times/${name}.json"
     )
     # **The leak check, for every test that opens no device**: the preset turns it off, as a driver and what it loads
     # hold heaps for the life of the process.
@@ -107,7 +107,7 @@ openmw_add_test(
     crash-tests
     ARGS
         --matrix
-        "${RTX_TEST_OUTPUT_DIR}/crash-matrix"
+        "${OPENMW_TEST_OUTPUT_DIR}/crash-matrix"
 )
 
 # Four processes on one device, split by test index, so one's host work overlaps the others' device work. On a

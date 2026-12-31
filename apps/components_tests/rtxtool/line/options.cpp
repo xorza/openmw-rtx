@@ -19,7 +19,6 @@
 #include <boost/program_options/parsers.hpp>
 #include <boost/program_options/variables_map.hpp>
 
-#include <apps/components_tests/rtx/support/death.hpp>
 #include <apps/components_tests/rtx/support/refusal.hpp>
 #include <apps/rtxtool/line/framed.hpp>
 #include <apps/rtxtool/line/options.hpp>
@@ -38,6 +37,7 @@
 #include <components/rtx/options/upscale.hpp>
 #include <components/rtx/renderer/rendereroptions.hpp>
 #include <components/rtx/world/weather.hpp>
+#include <components/testing/death.hpp>
 #include <components/testing/util.hpp>
 
 namespace RtxTool {
@@ -737,7 +737,7 @@ TEST(RtxOwnConfigTest, everythingButALiveRunsDirectoryIsSwept) {
     EXPECT_EQ(left, 1u) << "only the live run stays";
 
     // A relative folder is the working directory's, which is no folder of runs.
-    Rtx::Testing::expectDies([] { sweepAllButLiveRuns("rtxtool"); }, "the runs' folder is not an absolute path");
+    TestingOpenMW::expectDies([] { sweepAllButLiveRuns("rtxtool"); }, "the runs' folder is not an absolute path");
 }
 
 /// **One choice says where every store of a run is**: the player's cache, a directory of the run's own, or nowhere.

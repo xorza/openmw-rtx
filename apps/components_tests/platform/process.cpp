@@ -7,10 +7,10 @@
 
 #include <gtest/gtest.h>
 
-#include <apps/components_tests/rtx/support/bound.hpp>
 #include <components/platform/process.hpp>
 #include <components/platform/thread.hpp>
 #include <components/platform/wholefile.hpp>
+#include <components/testing/bound.hpp>
 #include <components/testing/util.hpp>
 
 namespace {
@@ -21,7 +21,7 @@ using Platform::Process::Usage;
 /// apart is nothing: 12 - 8 s lived on 9 - 6 and 5 - 2 s of processor, 90 - 40 faults, 7 - 2 of them major,
 /// 20 - 5 and 7 - 6 calls moving 500 - 200 and 400 - 300 bytes, 64 - 16 and 48 - 40 of them the storage's, and
 /// 30 - 10 and 9 - 4 switches.
-TEST(RtxPlatformProcessTest, whatAProcessTookBetweenTwoReadingsIsEachCountsDifference) {
+TEST(PlatformProcessTest, whatAProcessTookBetweenTwoReadingsIsEachCountsDifference) {
     constexpr Usage earlier{ .mLived = std::chrono::seconds(8),
         .mUser = std::chrono::seconds(6),
         .mSystem = std::chrono::seconds(2),
@@ -92,7 +92,7 @@ TEST(RtxPlatformProcessTest, whatAProcessTookBetweenTwoReadingsIsEachCountsDiffe
 /// between the two counts; and no count runs back. **Burned by the thread's own count of the processor**
 /// (`cpuTimeOfThisThread`), which is a share of the process's whatever runs beside the test: `std::clock` is
 /// the wall's on Windows, where 60 ms of it beside other tests was 31.25 ms of processor.
-TEST(RtxPlatformProcessTest, whatTheProcessTookGrowsByWhatItDoesBetweenTwoReadings) {
+TEST(PlatformProcessTest, whatTheProcessTookGrowsByWhatItDoesBetweenTwoReadings) {
     const std::optional<Usage> before = Platform::Process::usage();
     ASSERT_TRUE(before.has_value());
     EXPECT_GT(before->mLived, std::chrono::nanoseconds(0));
@@ -105,7 +105,7 @@ TEST(RtxPlatformProcessTest, whatTheProcessTookGrowsByWhatItDoesBetweenTwoReadin
     ASSERT_TRUE(Platform::readWhole(path, read, Platform::sUnbounded).isOk());
     ASSERT_EQ(read.size(), sBytes);
 
-    const Rtx::Testing::WaitBound bound(std::chrono::seconds(10));
+    const TestingOpenMW::WaitBound bound(std::chrono::seconds(10));
     const std::chrono::nanoseconds started = Platform::cpuTimeOfThisThread();
     while (Platform::cpuTimeOfThisThread() - started < std::chrono::milliseconds(60)) {
         ASSERT_FALSE(bound.passed()) << "ten seconds gave this thread no 60 ms of a processor";

@@ -20,7 +20,6 @@
 #include <osg/ref_ptr>
 
 #include <apps/components_tests/rtx/support/geometry.hpp>
-#include <apps/components_tests/rtx/support/image.hpp>
 #include <apps/components_tests/rtx/support/layers.hpp>
 #include <apps/components_tests/rtx/support/nullfeed.hpp>
 #include <components/rtx/common/holdtier.hpp>
@@ -38,6 +37,7 @@
 #include <components/rtx/scene/scenedesc.hpp>
 #include <components/rtx/scene/sceneidentities.hpp>
 #include <components/rtx/scene/slot.hpp>
+#include <components/testing/image.hpp>
 #include <components/vfs/pathutil.hpp>
 
 namespace Rtx {
@@ -48,7 +48,7 @@ constexpr std::uint64_t sChunk = 64 * sMiB;
 /// A BC3 square of `side` with its whole chain, under `name`: a colour file whose own chain stands, at a byte a
 /// texel and sixteen a block, so it is priced as an RGBA8 one of half its side.
 osg::ref_ptr<osg::Image> chainOf(const std::string& name, const std::uint32_t side) {
-    return Testing::makeBlockChain(
+    return TestingOpenMW::makeBlockChain(
         name, side, side, static_cast<std::uint32_t>(std::bit_width(side)), GL_COMPRESSED_RGBA_S3TC_DXT5_EXT,
         std::array<std::uint8_t, 16>{}
     );

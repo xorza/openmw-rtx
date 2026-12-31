@@ -2,12 +2,12 @@
 
 #include <gtest/gtest.h>
 
-#include <apps/components_tests/rtx/support/death.hpp>
 #include <components/rtx/common/index.hpp>
 #include <components/rtx/common/maproom.hpp>
 #include <components/rtx/containers/steadymap.hpp>
 #include <components/rtx/mirror/reading/mirrorpass.hpp>
 #include <components/rtx/mirror/walk/mirroridentity.hpp>
+#include <components/testing/death.hpp>
 
 namespace Rtx {
 namespace {
@@ -123,7 +123,9 @@ TEST_F(RtxKeptTest, abandoningAnEntryCountsItOffAndAHeldOneIsNotAbandoned) {
     nextEpoch();
     EXPECT_TRUE(mKept.whole()) << "the held entry is the whole map";
 
-    Testing::expectAssertDies([&] { mKept.abandon(mKept.find(2)); }, "an entry abandoned while something holds it");
+    TestingOpenMW::expectAssertDies(
+        [&] { mKept.abandon(mKept.find(2)); }, "an entry abandoned while something holds it"
+    );
 }
 
 /// **A retire that skips because the counters say whole checks that no entry is stale.** An
@@ -141,7 +143,7 @@ TEST_F(RtxKeptTest, aSkippedRetireAssertsThatNothingWasStale) {
     entry->second.mReach.mEpoch = added;
     ASSERT_TRUE(mKept.whole()) << "the drift this test is made of";
 
-    Testing::expectAssertDies(
+    TestingOpenMW::expectAssertDies(
         [&] { mKept.retire(mReleased); }, "a map counted whole with an entry neither the epoch nor a hold keeps"
     );
 }

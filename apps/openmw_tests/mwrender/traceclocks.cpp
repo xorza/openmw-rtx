@@ -1,7 +1,7 @@
 #include <gtest/gtest.h>
 
-#include <apps/components_tests/rtx/support/death.hpp>
 #include <apps/openmw/mwrender/rtx/frame/traceclocks.hpp>
+#include <components/testing/death.hpp>
 
 namespace MWRender {
 namespace {
@@ -34,7 +34,7 @@ TEST(RtxTraceClocksTest, eachClockIsMeasuredFromItsOwnStampAtTheTraceBefore) {
 /// **A clock that ran back asserts**: neither the loop's clock nor the world's can, so one that did
 /// is a host that broke its contract.
 TEST(RtxTraceClocksTest, aClockThatRanBackAsserts) {
-    Rtx::Testing::expectAssertDies(
+    TestingOpenMW::expectAssertDies(
         [] {
             TraceClocks clocks;
             clocks.trace(1.0, 1.0);
@@ -42,7 +42,7 @@ TEST(RtxTraceClocksTest, aClockThatRanBackAsserts) {
         },
         "world >= last->mWorld"
     );
-    Rtx::Testing::expectAssertDies(
+    TestingOpenMW::expectAssertDies(
         [] {
             TraceClocks clocks;
             clocks.trace(1.0, 1.0);

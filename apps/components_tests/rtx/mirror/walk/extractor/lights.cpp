@@ -30,7 +30,6 @@
 
 #include <apps/components_tests/rtx/support/graph.hpp>
 #include <apps/components_tests/rtx/support/graphlight.hpp>
-#include <apps/components_tests/rtx/support/image.hpp>
 #include <components/esm3/loadligh.hpp>
 #include <components/rtx/mirror/reading/extractionstats.hpp>
 #include <components/rtx/mirror/reading/lightbuilder.hpp>
@@ -48,6 +47,7 @@
 #include <components/sceneutil/lightutil.hpp>
 #include <components/sceneutil/material.hpp>
 #include <components/sceneutil/stableidentity.hpp>
+#include <components/testing/image.hpp>
 
 #include "fixture.hpp"
 
@@ -117,7 +117,7 @@ TEST_F(RtxSceneExtractorTest, aLightIsSizedByTheRadiusTheContentStates) {
 TEST_F(RtxSceneExtractorTest, anEffectsGlowingSheetsLightTheWorldAsOneLamp) {
     constexpr osg::Node::NodeMask sEffect = 1u << 1;
 
-    osg::ref_ptr<osg::Image> map = Testing::makeImage("textures/vfx_fireball01.tga", 2, 2);
+    osg::ref_ptr<osg::Image> map = TestingOpenMW::makeImage("textures/vfx_fireball01.tga", 2, 2);
     for (std::size_t texel = 0; texel < 4; ++texel) {
         map->data()[texel * 4] = 255;
         map->data()[texel * 4 + 1] = 128;
@@ -218,7 +218,7 @@ TEST_F(RtxSceneExtractorTest, anEffectsGlowingSheetsLightTheWorldAsOneLamp) {
 TEST_F(RtxSceneExtractorTest, anEffectsFlamesLightTheWorldAsItsLampUnlessTheGameLitIt) {
     constexpr osg::Node::NodeMask sEffect = 1u << 1;
 
-    osg::ref_ptr<osg::Image> map = Testing::makeImage("textures/vfx_fireglow.tga", 2, 2);
+    osg::ref_ptr<osg::Image> map = TestingOpenMW::makeImage("textures/vfx_fireglow.tga", 2, 2);
     for (std::size_t texel = 0; texel < 4; ++texel) {
         map->data()[texel * 4] = 255;
         map->data()[texel * 4 + 1] = 128;
@@ -253,7 +253,7 @@ TEST_F(RtxSceneExtractorTest, anEffectsFlamesLightTheWorldAsItsLampUnlessTheGame
     EXPECT_EQ(Shaders::lightFill(lamp.mTraits), 1.0f);
 
     {
-        osg::ref_ptr<osg::Image> half = Testing::makeImage("textures/vfx_fireglow_half.tga", 2, 2);
+        osg::ref_ptr<osg::Image> half = TestingOpenMW::makeImage("textures/vfx_fireglow_half.tga", 2, 2);
         for (std::size_t texel = 0; texel < 4; ++texel) {
             half->data()[texel * 4] = 255;
             half->data()[texel * 4 + 1] = 128;
@@ -654,7 +654,7 @@ TEST_F(RtxSceneExtractorTest, creatureFlamesShareOneLightUnlessTheCreatureAlread
     constexpr osg::Node::NodeMask sActor = 1u << 2;
     mExtractor.setClassMask(Rtx::InstanceClass::Actor, sActor);
 
-    osg::ref_ptr<osg::Image> map = Testing::makeImage("textures/creature_flame.tga", 1, 1);
+    osg::ref_ptr<osg::Image> map = TestingOpenMW::makeImage("textures/creature_flame.tga", 1, 1);
     for (std::size_t channel = 0; channel < 4; ++channel) {
         map->data()[channel] = 255;
     }

@@ -22,7 +22,6 @@
 #include <BulletCollision/CollisionShapes/btSphereShape.h>
 #include <BulletCollision/CollisionShapes/btTriangleMesh.h>
 
-#include <apps/components_tests/rtx/support/allocations.hpp>
 #include <components/bullethelpers/heightfield.hpp>
 #include <components/bullethelpers/processtrianglecallback.hpp>
 #include <components/contentstore/key.hpp>
@@ -33,6 +32,7 @@
 #include <components/nav/tile/settingsutils.hpp>
 #include <components/nav/tile/tilebounds.hpp>
 #include <components/nav/tile/tilegeometry.hpp>
+#include <components/testing/allocations.hpp>
 
 #include "settings.hpp"
 
@@ -645,7 +645,7 @@ TEST_F(NavSceneTest, gatheringATileAgainAllocatesNothing) {
     EXPECT_EQ(geometry.mLandTriangles, 2u * 8u * 8u);
     ASSERT_EQ(geometry.mWater.size(), 1u);
     ASSERT_EQ(geometry.mLinks.size(), 1u);
-    EXPECT_EQ(Rtx::Testing::allocationsIn([&] { mScene.gather({ 0, 0 }, buffers, geometry); }), 0u);
+    EXPECT_EQ(TestingOpenMW::allocationsIn([&] { mScene.gather({ 0, 0 }, buffers, geometry); }), 0u);
     EXPECT_EQ(geometry.mAreas.size(), 10u * 12u + 1u + 2u * 8u * 8u);
 }
 

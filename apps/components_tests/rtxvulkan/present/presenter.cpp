@@ -16,7 +16,6 @@
 #include <osg/Vec3f>
 #include <volk.h>
 
-#include <apps/components_tests/rtx/support/death.hpp>
 #include <apps/components_tests/rtx/support/geometry.hpp>
 #include <apps/components_tests/rtx/support/testcamera.hpp>
 #include <apps/components_tests/rtxvulkan/support/device/harness.hpp>
@@ -47,6 +46,7 @@
 #include <components/rtxvulkan/present/surface.hpp>
 #include <components/rtxvulkan/present/swapchain.hpp>
 #include <components/rtxvulkan/vulkanrenderer.hpp>
+#include <components/testing/death.hpp>
 
 namespace Rtx::Testing {
 /// A surface that offers no HDR10 while this stands.
@@ -285,7 +285,7 @@ TEST_F(RtxPresenterTest, anInterfaceTakenIsSubmittedWhereItsPresentTakesNoImage)
 /// **A surface lost again before a frame showed on the one made after it ends the process**, where a rebuild
 /// each frame would hold the game in a stall.
 TEST_F(RtxPresenterDeathTest, aSurfaceLostAgainBeforeAFrameShowedEndsTheProcess) {
-    Testing::expectDies(
+    TestingOpenMW::expectDies(
         [&] {
             PresentingDevice presenting(mVideo.mWindow);
             Presenter presenter(

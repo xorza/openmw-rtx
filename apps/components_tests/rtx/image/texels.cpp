@@ -18,8 +18,6 @@
 #include <osg/ref_ptr>
 
 #include <apps/components_tests/rtx/support/bc7block.hpp>
-#include <apps/components_tests/rtx/support/ddsfile.hpp>
-#include <apps/components_tests/rtx/support/image.hpp>
 #include <components/misc/result.hpp>
 #include <components/resource/cachebudget.hpp>
 #include <components/resource/imageheader.hpp>
@@ -32,6 +30,8 @@
 #include <components/rtx/image/textureformat.hpp>
 #include <components/rtx/preprocess/contentpreprocessor.hpp>
 #include <components/rtx/preprocess/passkit/filekeys.hpp>
+#include <components/testing/ddsfile.hpp>
+#include <components/testing/image.hpp>
 #include <components/testing/util.hpp>
 #include <components/vfs/manager.hpp>
 #include <components/vfs/pathutil.hpp>
@@ -40,13 +40,15 @@ namespace Rtx {
 namespace {
 /// One image of four texels, in the plain spelling the sky's own decks are stored in.
 osg::ref_ptr<osg::Image> makeSheetImage(const std::array<std::uint8_t, 16>& bytes) {
-    return Testing::makeImageOf("sheet.dds", 2, 2, GL_RGBA, bytes);
+    return TestingOpenMW::makeImageOf("sheet.dds", 2, 2, GL_RGBA, bytes);
 }
 
 /// The block the image tests share (`Testing::sharedBc7Block`) as a four-by-four file of DX10 BC7 in
 /// `spelling`, as OpenSceneGraph hands one over.
 osg::ref_ptr<osg::Image> makeBc7Sheet(GLenum spelling = GL_COMPRESSED_SRGB_ALPHA_BPTC_UNORM) {
-    return Testing::makeImageOf("sheet.dds", 4, 4, spelling, Testing::fileBytesOf(Testing::sharedBc7Block()));
+    return TestingOpenMW::makeImageOf(
+        "sheet.dds", 4, 4, spelling, TestingOpenMW::fileBytesOf(Testing::sharedBc7Block())
+    );
 }
 
 /// A loose texel is read in the order its format states the colours, in either encoding: a
@@ -208,7 +210,7 @@ TEST(RtxMeanTexelTest, theCurveIsUndoneBeforeTheMeanRatherThanAfterIt) {
 /// files are content, content is what a mod replaces, and a sheet nobody can average is a sheet
 /// that lights nothing rather than a renderer that will not start.
 TEST(RtxMeanTexelTest, anImageInAFormatNobodyShipsIsWorthNothing) {
-    osg::ref_ptr<osg::Image> odd = Testing::makeImage("odd.dds", 2, 2, GL_RGB, GL_UNSIGNED_BYTE_3_3_2);
+    osg::ref_ptr<osg::Image> odd = TestingOpenMW::makeImage("odd.dds", 2, 2, GL_RGB, GL_UNSIGNED_BYTE_3_3_2);
 
     EXPECT_EQ(ContentPreprocessor().facts(*odd).mMean.mColour, osg::Vec3f());
     EXPECT_EQ(ContentPreprocessor().facts(*odd).mMean.mAlpha, 0.0f);
@@ -246,7 +248,7 @@ TEST(RtxMeanTexelTest, aSheetsPaintIsWhatItsOwnAlphaCallsSolid) {
 TEST(RtxTextureFormatTest, aDx10Bc7FileReadsAsBc7InTheEncodingItsSlotReads) {
     const std::array<std::uint8_t, 64> expected = Testing::sharedBc7Texels();
     for (const std::uint32_t dxgi : { 98u, 99u }) {
-        TestingOpenMW::VFSTestFile file(Testing::ddsBc7(8, 8, 4, dxgi, Testing::sharedBc7Block()));
+        TestingOpenMW::VFSTestFile file(TestingOpenMW::ddsBc7(8, 8, 4, dxgi, Testing::sharedBc7Block()));
         constexpr VFS::Path::NormalizedView path("textures/tx_bc7.dds");
         const std::unique_ptr<VFS::Manager> vfs = TestingOpenMW::createTestVFS({ { path, &file } });
         Resource::CacheBudget budget(Resource::CacheBudget::sUnbounded);
@@ -287,7 +289,7 @@ namespace {
 /// One block's worth of image in `spelling` and `type`, stated as `internal` where that is
 /// not nought, which is all the format reader looks at.
 osg::ref_ptr<osg::Image> makeImage(GLenum spelling, GLenum type = GL_UNSIGNED_BYTE, GLint internal = 0) {
-    osg::ref_ptr<osg::Image> image = Testing::makeImage("", 4, 4, spelling, type);
+    osg::ref_ptr<osg::Image> image = TestingOpenMW::makeImage("", 4, 4, spelling, type);
     if (internal != 0) {
         image->setInternalTextureFormat(internal);
     }
@@ -308,8 +310,8 @@ struct FormatCase {
 /// header states them whatever its file holds, and every table of a chain's levels is sized by
 /// `sChainLevelsMost`. A side of 32768 is sixteen levels, the most; one of 65536 is seventeen.
 TEST(RtxTextureFormatTest, anImageOfMoreLevelsThanAChainHoldsIsRefused) {
-    EXPECT_TRUE(checkUploadable(*Testing::makeImage("longest.dds", 32768, 1)).isOk());
-    const Result<void, std::string> refused = checkUploadable(*Testing::makeImage("longer.dds", 1, 65536));
+    EXPECT_TRUE(checkUploadable(*TestingOpenMW::makeImage("longest.dds", 32768, 1)).isOk());
+    const Result<void, std::string> refused = checkUploadable(*TestingOpenMW::makeImage("longer.dds", 1, 65536));
     ASSERT_FALSE(refused.isOk());
     EXPECT_EQ(refused.error(), "it is 1 by 65536 texels, a chain of more levels than a slot holds");
 
