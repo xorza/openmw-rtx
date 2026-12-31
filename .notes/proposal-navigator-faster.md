@@ -44,57 +44,17 @@ paths, 541 of them worse, because a border holds a walker's radius down to three
 
 ## Target
 
-**Voxels are filled as lists, and read as flat columns.** 47% of all columns hold one floor and 30% two, so every reader
-after the fill walks lists that serve almost none of them.
-
 ```cpp
-// polygons/solidfield.hpp: each column's spans side by side, from the bottom up; never changed
-class SolidField {
-    FieldShape mShape;
-    std::vector<std::uint32_t> mColumns;       // the first span of each, and one past the last
-    std::vector<std::uint16_t> mLower, mUpper;
-    std::vector<std::uint8_t> mAreas;
-};
-
-// polygons/solidbuilder.hpp: today's Heightfield with only its fill left
-class SolidBuilder {
-public:
-    explicit SolidBuilder(const FieldShape& shape);
-    void add(std::int32_t column, std::int32_t row, const SolidSpan& span, std::int32_t climb);
-    SolidField finish() &&;
-};
-
-// polygons/openfield.hpp: `filters.hpp` and `openSpans` go
-struct WalkerShape { std::int32_t mHeight, mClimb, mBorder; };
-OpenField openGround(const SolidField& solid, const WalkerShape& walker);
-
 // polygons/regions.hpp: sweeps row by row, then joins what lies nowhere over another
 struct RegionSettings { std::int32_t mGroundLeast; };
 [[nodiscard]] bool cutRegions(OpenField& field, const RegionSettings& settings);
 
 // tile/agentvoxels.hpp: the radius and 3, what Recast asks; no wider than the setting
 std::int32_t getBorder(const AgentVoxels& size, const BuildSettings& settings);
+
+// polygons/openfield.hpp: `openGround` reads the size's own border and leaves out the rest
+struct WalkerShape { std::int32_t mHeight, mClimb, mBorder; };
 ```
-
-```
-fillVoxels(geometry, settings, widest border of the sizes) -> VoxelField     once a ground
-└─ rasterize(triangles, SolidBuilder&) ; finish
-buildPolygons(field, water, size, settings) -> TileMesh                      once a size
-├─ addWater(field, sheets) -> SolidField     only where there is water
-├─ openGround(solid, walker)                 reads the size's own border and leaves out the rest
-├─ erode
-├─ cutRegions
-└─ traceContours, buildPolygonMesh, addHeightDetail
-```
-
-## Faults
-
-Each was read in the code; none has been reproduced yet, so each starts with a failing test.
-
-| fault | what happens | what closes it |
-|---|---|---|
-| a walker over 255 voxels tall, about 1,700 units | an empty mesh, which is stored | 16-bit heights |
-| ground 8,191 voxels above water, about 56,000 units | it is left out without a word | 16-bit heights; past them `BuildError::OutOfRange` |
 
 ## Decisions
 
@@ -107,8 +67,6 @@ Each was read in the code; none has been reproduced yet, so each starts with a f
 - **The border is the walker's radius and 3 columns**, Recast's own rule. It lands with the layers, so tiles move once.
 - **The one pass is plain code.** Eight columns at once by hand saved about 6% more of the whole, for some 300 lines of
   SSE. It gives the same bytes, so it can come later without moving a tile.
-- **The fill keeps its lists.** Appending every span and sorting them by column gave the same field with less code, and
-  took 15% longer.
 - **No regions are kept by outline.** That saved at most 6%, nearly all of it in the watershed that goes.
 - **The mesh keeps its own units inside.** One unit for all would drop the conversions left in `MeshQueries` and the
   gathering, but the searches and the height detail hold absolute tolerances, and the check against Detour to the bit
@@ -120,10 +78,11 @@ Each was read in the code; none has been reproduced yet, so each starts with a f
 
 - **`AreaCost` converts from a float and back by itself**, as every caller sets and scales it as a number, so no upstream
   file changed for it.
-
 - **`MeshQueries` also says whether two polygons are joined and hands out its graph**, as the islands' test and the
   overlay ask in polygons. The islands stand beside the graph in `NavMesh`, which changes both.
 - **A straight line crosses no more polygons than a search looks at**, 65,535, so a loop over it has a bound.
+- **Water is laid on a field of its own only where there is some**, and a dry tile is opened from the filled one with no
+  copy. The polygon stage takes 14% less than before and the fill 10% more, 9% less for the two on 16 threads.
 
 ## Declined
 
@@ -132,9 +91,8 @@ Each was read in the code; none has been reproduced yet, so each starts with a f
 
 ## Plan
 
-1. **`SolidField`**: the builder, water, the one pass, 16-bit heights. The corpus keeps its digest to the byte.
-2. **What moves tiles, together**: layers and the border by size. `sVersion` goes up once, so each player's world is
+1. **What moves tiles, together**: layers and the border by size. `sVersion` goes up once, so each player's world is
    prepared once more. Judged by `nav --against` on vanilla and on the PBR replacers: no more edges lose their way than
    the eight of the trial, and each is looked at.
-3. **Documents**: the decisions above go to `docs/navigator.md`, whose line that refuses "no delay for any tile the mesh
+2. **Documents**: the decisions above go to `docs/navigator.md`, whose line that refuses "no delay for any tile the mesh
    lacks" is corrected, as `post` does that today; the measurements go to `docs/research/`; this file goes.

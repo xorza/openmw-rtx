@@ -24,7 +24,7 @@
 #include <vector>
 
 #include "directions.hpp"
-#include "heightfield.hpp"
+#include "solidfield.hpp"
 
 namespace Nav {
 /// The open ground over a field's walked spans, one after another as its columns have them.
@@ -57,15 +57,19 @@ struct OpenField {
     static constexpr std::uint16_t sBorderRegion = 0x8000;
 
     std::size_t getCount() const { return mAreas.size(); }
-
-    std::size_t getColumn(const std::int32_t column, const std::int32_t row) const {
-        return static_cast<std::size_t>(row) * static_cast<std::size_t>(mShape.mAcross)
-            + static_cast<std::size_t>(column);
-    }
 };
 
-/// The ground of `solid` with what joins it: two floors a step of `climb` apart at most, with `height` over both.
-OpenField openSpans(const Heightfield& solid, std::int32_t height, std::int32_t climb);
+/// A walker as its ground is opened, in voxels.
+struct WalkerShape {
+    std::int32_t mHeight = 0;
+
+    /// How far up or down it steps.
+    std::int32_t mClimb = 0;
+};
+
+/// The ground of `solid` that `walker` can stand on, with what joins it: two floors a step apart, with its height over
+/// both. None of the field's outermost columns.
+OpenField openGround(const SolidField& solid, const WalkerShape& walker);
 
 /// Shuts the ground within `radius` columns of a brink or a wall.
 void erode(OpenField& field, std::int32_t radius);

@@ -16,22 +16,21 @@ openmw_add_library(
     SOURCES
         contours.cpp
         cornergeometry.cpp
-        filters.cpp
         heightdetail.cpp
-        heightfield.cpp
         openfield.cpp
         polygonmesh.cpp
         rasterize.cpp
         regions.cpp
+        solidbuilder.cpp
     HEADERS
         contours.hpp
         cornergeometry.hpp
         directions.hpp
-        filters.hpp
         heightdetail.hpp
-        heightfield.hpp
         openfield.hpp
         polygonmesh.hpp
         rasterize.hpp
         regions.hpp
+        solidbuilder.hpp
+        solidfield.hpp
 )

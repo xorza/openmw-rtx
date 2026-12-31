@@ -116,6 +116,12 @@ worker          TileGeometry ── triangles, water, links of one tile
   over a steep slope.
 - **The voxels' bottom lies on a whole voxel of the world**, so a floor is cut the same whatever lies under it. Refused:
   the lowest point in the tile, by which rubble in a cellar moved the floor above it.
+- **Voxels are filled as lists and read as flat columns** (`Nav::SolidField`). Triangles come in any order, so a column
+  grows in the middle; every reader after them walks each column up, and most hold one floor or two. Refused: appending
+  every span and sorting them by column, 15% slower.
+- **Heights are counted in sixteen bits, and ground that reaches further is an error.** Recast's thirteen left out
+  whatever lay some 56,000 units over a tile's lowest, and its eight for headroom shut every floor to a walker 1,700
+  units tall.
 - **A path may come nearer a wall than the body by the contour's error, 1.3 voxels**, and a test holds it to that. A
   smaller error means more polygons.
 - **A size too wide for a tile's border paths at the widest that fits.** Its tiles did not join before.

@@ -30,7 +30,8 @@
 
 #include <osg/Vec3f>
 
-#include "heightfield.hpp"
+#include "solidbuilder.hpp"
+#include "solidfield.hpp"
 
 namespace Nav {
 namespace {
@@ -169,7 +170,7 @@ void addColumn(
     float highest,
     const std::uint8_t area,
     const std::int32_t climb,
-    Heightfield& into
+    SolidBuilder& into
 ) {
     const float bottom = grid.mShape.mLeast.y();
     const float tall = grid.mShape.mMost.y() - bottom;
@@ -180,15 +181,12 @@ void addColumn(
     }
     const float first = std::max(lowest, 0.0f) * grid.mPerHeight;
     const float last = std::min(highest, tall) * grid.mPerHeight;
-    const std::int32_t lower = std::clamp(static_cast<std::int32_t>(first), 0, Heightfield::sHeightMost);
-    if (lower == Heightfield::sHeightMost) {
-        // No voxel is left above it.
-        return;
-    }
+    // Held to what is counted, as a float rounds.
+    const std::int32_t lower = std::clamp(static_cast<std::int32_t>(first), 0, SolidField::sHeightMost - 1);
     const auto whole = static_cast<std::int32_t>(last);
     const std::int32_t past = whole + (static_cast<float>(whole) < last ? 1 : 0);
-    const std::int32_t upper = std::clamp(past, lower + 1, Heightfield::sHeightMost);
-    into.addSpan(column, row, { .mLower = lower, .mUpper = upper, .mArea = area }, climb);
+    const std::int32_t upper = std::clamp(past, lower + 1, SolidField::sHeightMost);
+    into.add(column, row, { .mLower = lower, .mUpper = upper, .mArea = area }, climb);
 }
 
 osg::Vec3f getLeast(const osg::Vec3f& a, const osg::Vec3f& b, const osg::Vec3f& c) {
@@ -211,7 +209,7 @@ void addRow(
     RowPart& ofRow,
     const std::uint8_t area,
     const std::int32_t climb,
-    Heightfield& into
+    SolidBuilder& into
 ) {
     const std::int32_t columns = grid.mShape.mAcross;
     const std::int32_t firstColumn = grid.getColumn(ofRow.mAcross.mLeast);
@@ -251,7 +249,7 @@ void addTriangle(
     const osg::Vec3f& c,
     const std::uint8_t area,
     const std::int32_t climb,
-    Heightfield& into
+    SolidBuilder& into
 ) {
     const osg::Vec3f least = getLeast(a, b, c);
     const osg::Vec3f most = getMost(a, b, c);
@@ -321,7 +319,7 @@ void clearSteep(
     }
 }
 
-void rasterize(const TriangleView& triangles, const std::int32_t climb, Heightfield& into) {
+void rasterize(const TriangleView& triangles, const std::int32_t climb, SolidBuilder& into) {
     assert(triangles.mIndices.size() == 3 * triangles.mAreas.size());
     const Grid grid(into.getShape());
     for (std::size_t i = 0; i < triangles.mAreas.size(); ++i) {

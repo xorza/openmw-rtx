@@ -641,7 +641,7 @@ Ground DetailMaker::findMiddle(const std::span<const std::uint16_t> corners) {
             if (nearest == 0 || !mPatch.covers(column, row)) {
                 continue;
             }
-            const std::size_t here = mField.getColumn(column, row);
+            const std::size_t here = mField.mShape.getColumn(column, row);
             for (std::uint32_t place = mField.mColumns[here]; place < mField.mColumns[here + 1]; ++place) {
                 const std::int32_t distance = std::abs(vertex[1] - static_cast<std::int32_t>(mField.mFloors[place]));
                 if (distance < nearest) {
@@ -720,7 +720,7 @@ void DetailMaker::takeHeights(const std::size_t polygon) {
     if (const std::uint16_t region = mMesh.mRegions[polygon]; region != 0) {
         for (std::int32_t row = mPatch.getRow(); row < mPatch.getRow() + mPatch.getRows(); ++row) {
             for (std::int32_t column = mPatch.getColumn(); column < mPatch.getColumn() + mPatch.getAcross(); ++column) {
-                const std::size_t here = mField.getColumn(column, row);
+                const std::size_t here = mField.mShape.getColumn(column, row);
                 for (std::uint32_t place = mField.mColumns[here]; place < mField.mColumns[here + 1]; ++place) {
                     if (mField.mRegions[place] != region) {
                         continue;

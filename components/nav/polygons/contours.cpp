@@ -502,7 +502,7 @@ Contours traceContours(const OpenField& field, const ContourSettings& settings) 
     std::vector<std::size_t> kept;
     for (std::int32_t row = 0; row < field.mShape.mRows; ++row) {
         for (std::int32_t column = 0; column < field.mShape.mAcross; ++column) {
-            const std::size_t at = field.getColumn(column, row);
+            const std::size_t at = field.mShape.getColumn(column, row);
             for (std::uint32_t place = field.mColumns[at]; place < field.mColumns[at + 1]; ++place) {
                 // One by itself makes no contour.
                 if (edges[place] == 0 || edges[place] == 0xf) {

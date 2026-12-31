@@ -11,12 +11,12 @@
 #include <osg/Vec2f>
 
 #include <components/nav/polygons/contours.hpp>
-#include <components/nav/polygons/filters.hpp>
 #include <components/nav/polygons/heightdetail.hpp>
-#include <components/nav/polygons/heightfield.hpp>
 #include <components/nav/polygons/openfield.hpp>
 #include <components/nav/polygons/polygonmesh.hpp>
 #include <components/nav/polygons/regions.hpp>
+#include <components/nav/polygons/solidbuilder.hpp>
+#include <components/nav/polygons/solidfield.hpp>
 
 #include "agentvoxels.hpp"
 #include "buildsettings.hpp"
@@ -81,8 +81,8 @@ std::vector<WaterSheet> findSheets(
     sheets.reserve(water.size());
     for (const WaterPlane& plane : water) {
         const WaterSheet sheet{ .mVoxel = getSwimVoxel(plane, size, settings),
-            .mColumns = getColumns(plane.mMin.x(), plane.mMax.x(), field.get().getShape().mAcross, settings),
-            .mRows = getColumns(plane.mMin.y(), plane.mMax.y(), field.get().getShape().mRows, settings) };
+            .mColumns = getColumns(plane.mMin.x(), plane.mMax.x(), field.get().mShape.mAcross, settings),
+            .mRows = getColumns(plane.mMin.y(), plane.mMax.y(), field.get().mShape.mRows, settings) };
         if (isInTheOpen(sheet, field)) {
             sheets.push_back(sheet);
         }
@@ -90,65 +90,44 @@ std::vector<WaterSheet> findSheets(
     return sheets;
 }
 
-/// `field` with the water a walker of `size` swims in, on a field of its own.
-Heightfield addWater(
+/// `field` with the water of `sheets` on it. An error where the two reach further than is counted.
+Result<SolidField, BuildError> addWater(
     const VoxelField& field,
-    const std::span<const WaterPlane> water,
-    const AgentVoxels& size,
+    const std::span<const WaterSheet> sheets,
     const BuildSettings& settings
 ) {
-    std::optional<std::int32_t> bottom;
-    std::optional<std::int32_t> top;
-    if (field.holdsGround()) {
-        bottom = field.getBottom();
-        top = field.getTop();
-    }
-    const std::vector<WaterSheet> sheets = findSheets(field, water, size, settings);
+    std::int32_t bottom = sheets.front().mVoxel;
+    std::int32_t top = bottom + 1;
     for (const WaterSheet& sheet : sheets) {
-        bottom = std::min(bottom.value_or(sheet.mVoxel), sheet.mVoxel);
-        top = std::max(top.value_or(sheet.mVoxel + 1), sheet.mVoxel + 1);
+        bottom = std::min(bottom, sheet.mVoxel);
+        top = std::max(top, sheet.mVoxel + 1);
     }
-    FieldShape shape = field.get().getShape();
-    shape.mLeast.y() = static_cast<float>(bottom.value_or(0)) * settings.mCellHeight;
-    shape.mMost.y() = static_cast<float>(top.value_or(0) + 1) * settings.mCellHeight;
-    Heightfield solid(shape);
     if (field.holdsGround()) {
-        solid.addSpans(field.get(), field.getBottom() - *bottom);
+        bottom = std::min(bottom, field.getBottom());
+        top = std::max(top, field.getTop());
+    }
+    if (top - bottom > SolidField::sHeightMost) {
+        return Err{ BuildError::OutOfRange };
     }
 
+    FieldShape shape = field.get().mShape;
+    shape.mLeast.y() = static_cast<float>(bottom) * settings.mCellHeight;
+    shape.mMost.y() = static_cast<float>(top + 1) * settings.mCellHeight;
+    SolidBuilder solid
+        = field.holdsGround() ? SolidBuilder(shape, field.get(), field.getBottom() - bottom) : SolidBuilder(shape);
     const std::int32_t climb = getClimbVoxels(settings);
     for (const WaterSheet& sheet : sheets) {
-        const std::int32_t voxel = sheet.mVoxel - *bottom;
-        if (voxel >= Heightfield::sHeightMost) {
-            continue;
-        }
+        const std::int32_t voxel = sheet.mVoxel - bottom;
         const SolidSpan span{ .mLower = voxel, .mUpper = voxel + 1, .mArea = AreaType_water };
         for (std::int32_t row = sheet.mRows.mBegin; row < sheet.mRows.mEnd; ++row) {
             for (std::int32_t column = sheet.mColumns.mBegin; column < sheet.mColumns.mEnd; ++column) {
                 if (!field.isUnderLand(column, row, sheet.mVoxel)) {
-                    solid.addSpan(column, row, span, climb);
+                    solid.add(column, row, span, climb);
                 }
             }
         }
     }
-    return solid;
-}
-
-/// The ground of `field` and `water` that a walker of `size` can stand on.
-OpenField openGround(
-    const VoxelField& field,
-    const std::span<const WaterPlane> water,
-    const AgentVoxels& size,
-    const BuildSettings& settings
-) {
-    const std::int32_t climb = getClimbVoxels(settings);
-    Heightfield solid = addWater(field, water, size, settings);
-    filterLowObstacles(solid, climb);
-    filterLedges(solid, size.mHeight, climb);
-    filterLowCeilings(solid, size.mHeight);
-    OpenField open = openSpans(solid, size.mHeight, climb);
-    erode(open, size.mRadius);
-    return open;
+    return std::move(solid).finish();
 }
 } // namespace
 
@@ -164,7 +143,19 @@ Result<TileMesh, BuildError> buildPolygons(
         return Err{ BuildError::OutOfRange };
     }
 
-    OpenField open = openGround(field, water, size, settings);
+    const WalkerShape walker{ .mHeight = size.mHeight, .mClimb = getClimbVoxels(settings) };
+    const std::vector<WaterSheet> sheets = findSheets(field, water, size, settings);
+    OpenField open;
+    if (sheets.empty()) {
+        open = openGround(field.get(), walker);
+    } else {
+        const Result<SolidField, BuildError> flooded = addWater(field, sheets, settings);
+        if (!flooded.isOk()) {
+            return Err{ flooded.error() };
+        }
+        open = openGround(flooded.value(), walker);
+    }
+    erode(open, size.mRadius);
     const RegionSettings regions{ .mBorder = settings.mBorderSize,
         .mGroundLeast = settings.mRegionMinArea,
         .mJoinedMost = settings.mRegionMergeArea };

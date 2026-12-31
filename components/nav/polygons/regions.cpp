@@ -151,7 +151,7 @@ void Watershed::paintBorder(
 ) {
     for (std::int32_t row = firstRow; row < lastRow; ++row) {
         for (std::int32_t column = firstColumn; column < lastColumn; ++column) {
-            const std::size_t at = mField.getColumn(column, row);
+            const std::size_t at = mField.mShape.getColumn(column, row);
             for (std::uint32_t place = mField.mColumns[at]; place < mField.mColumns[at + 1]; ++place) {
                 if (mField.mAreas[place] != 0) {
                     mRegions[place] = static_cast<std::uint16_t>(region | OpenField::sBorderRegion);

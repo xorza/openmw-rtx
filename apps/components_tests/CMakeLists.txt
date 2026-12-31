@@ -20,7 +20,7 @@ target_sources(
         nav/contours.cpp
         nav/findpath.cpp
         nav/graphsearch.cpp
-        nav/heightfield.cpp
+        nav/solidbuilder.cpp
         nav/islands.cpp
         nav/navigator.cpp
         nav/navmesh.cpp
