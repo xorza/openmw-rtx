@@ -171,9 +171,6 @@ one user**; the first user outside it moves it.
 Each batch builds and passes on its own. The navigator's open work is in some of the same files, so it is committed
 first.
 
-3. **The source rules**, split by part and reading the graph, with `heapposix.cpp` and the comments that cite
-   `RtxSourceTreeTest`. Then the driver: doc-names over `fork_files()`, its stale citations mended, and the
-   `.clang-tidy` files.
 4. **The bytes.** First a test that holds today's bytes of each format: a chain, a source index, a place, an index and a
    corpus. Then the one reader and writer. The two hashes go here.
 5. **The documents.** `docs/architecture.md` and `docs/build.md` say "the fork's libraries" where they say the ray

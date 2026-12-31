@@ -1,6 +1,7 @@
 #include "sourcetree.hpp"
 
 #include <algorithm>
+#include <array>
 #include <cctype>
 #include <cstdint>
 #include <fstream>
@@ -16,11 +17,39 @@ const std::filesystem::path& sourceRoot() {
     return sRoot;
 }
 
+namespace {
+constexpr std::array<std::string_view, 4> sPartsOfComponents{ "components/contentstore", "components/crashcatcher",
+    "components/graphite", "components/platform" };
+
+bool isUnder(const std::string_view path, const std::string_view folder) {
+    return path.size() > folder.size() && path.starts_with(folder) && path[folder.size()] == '/';
+}
+} // namespace
+
+bool isPartOfComponents(const std::string_view path) {
+    return std::ranges::any_of(sPartsOfComponents, [&](const std::string_view part) { return isUnder(path, part); });
+}
+
 std::vector<std::filesystem::path> forkFolders() {
-    const std::filesystem::path components = sourceRoot() / "components";
-    const std::filesystem::path apps = sourceRoot() / "apps";
-    return { components / "rtx", components / "rtxvulkan", components / "myguirtx", components / "contentstore",
-        components / "nav", apps / "openmw" / "mwrender" / "rtx", apps / "rtxtool", apps / "rtxbuild" };
+    constexpr std::string_view game = "apps/openmw";
+    std::set<std::string, std::less<>> folders{ "apps/rtxbuild" };
+    folders.insert(sPartsOfComponents.begin(), sPartsOfComponents.end());
+    for (const Library& library : readLibraries()) {
+        if (library.mFolder.empty() || library.mFolder == game) {
+            continue;
+        }
+        // `components/rtx` for `components/rtx/scene`, but the game's folders are upstream's around the fork's.
+        const std::size_t whole = library.mFolder.find('/', library.mFolder.find('/') + 1);
+        folders.insert(isUnder(library.mFolder, game) ? library.mFolder : library.mFolder.substr(0, whole));
+    }
+
+    std::vector<std::filesystem::path> outermost;
+    for (const std::string& folder : folders) {
+        if (std::ranges::none_of(folders, [&](const std::string& other) { return isUnder(folder, other); })) {
+            outermost.push_back(sourceRoot() / folder);
+        }
+    }
+    return outermost;
 }
 
 std::string genericName(const std::filesystem::path& path) {
@@ -136,7 +165,7 @@ std::vector<Library> readLibraries() {
         for (std::string field; std::getline(split, field, ';');) {
             fields.push_back(field);
         }
-        if (fields.size() < 2 || fields[1].empty()) {
+        if (fields.size() < 2) {
             continue;
         }
         libraries.push_back(
@@ -182,8 +211,7 @@ void SourceTreeFixture::expectHolds(const LineRule& rule) {
         }
     }
 
-    EXPECT_TRUE(found.empty()) << rule.mFix << ", or allow the file in `sLineRules` with the reason:\n"
-                               << joined(found);
+    EXPECT_TRUE(found.empty()) << rule.mFix << ", or allow the file in the rule with the reason:\n" << joined(found);
     for (const std::string& allowed : rule.mAllowedFiles) {
         EXPECT_TRUE(metFiles.contains(allowed)) << allowed << " is allowed and breaks nothing: drop it";
     }

@@ -16,13 +16,14 @@ import subprocess
 import tempfile
 import time
 from collections import Counter
+from collections.abc import Iterable, Set
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from dataclasses import dataclass
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 
 from driver import deps, formatting, tidycache
 from driver.build import Build
-from driver.system import ROOT, Refusal, jobs, output, tree_paths
+from driver.system import ROOT, Refusal, fork_files, jobs, output, tree_paths, working_tree_files
 
 # The folders whose sources the tree's `.clang-tidy` holds to it; `extern/` is vendored, as `out/` is generated.
 LINTED = (ROOT / "apps", ROOT / "components")
@@ -48,14 +49,34 @@ class Source:
     compile: tidycache.Compile
 
 
-def linted_sources(database: list[dict]) -> list[Source]:
-    """The database's sources in `LINTED`, each once, in path order."""
+def header_filter(names: Iterable[str], fork: Set[str]) -> str:
+    """The `--header-filter` a source of the fork's runs with: the headers among the tree's files `names` that `fork`
+    names, a folder that holds nothing else named whole. **It reports no other**, as the checks the fork alone holds
+    (`tidycache.Compile`) would find upstream's too; upstream's own sources include an upstream header and check it.
+
+    Not part of what a remembered run is keyed by: a header added is read by no run remembered, and one key for them
+    all would lint the whole fork again for each."""
+    names = list(names)
+    upstreams = {str(folder) for name in names if name not in fork for folder in PurePosixPath(name).parents}
+    whole: set[str] = set()
+    for name in names:
+        if name not in fork or not name.endswith((".hpp", ".h")):
+            continue
+        folders = [str(folder) for folder in reversed(PurePosixPath(name).parents) if str(folder) != "."]
+        whole.add(next((f"{folder}/" for folder in folders if folder not in upstreams), name))
+    spelled = (re.escape(name).replace("/", r"[/\\]") + ("" if name.endswith("/") else "$") for name in sorted(whole))
+    return f"(^|[/\\\\])({'|'.join(spelled)})"
+
+
+def linted_sources(database: list[dict], fork: Set[Path]) -> list[Source]:
+    """The database's sources in `LINTED`, each once, in path order, told apart by whether `fork` names them."""
     found: dict[Path, Source] = {}
     for entry in database:
         file = Path(entry["file"])
         if any(file.is_relative_to(folder) for folder in LINTED):
             found.setdefault(file, Source(file, Path(entry["directory"]) / entry["output"],
-                                          tidycache.Compile(entry["directory"], entry["command"])))
+                                          tidycache.Compile(entry["directory"], entry["command"],
+                                                            file in fork)))
     return sorted(found.values(), key=lambda source: source.file)
 
 
@@ -128,11 +149,14 @@ def plain_paths(fixes: str) -> str:
     return _FIX_PATH.sub(lambda match: f"{match['key']}'{os.path.normpath(match['path'])}'", fixes)
 
 
-def _run(clang_tidy: Path, build: Build, source: Source, fixes: Path | None,
-         dependencies: Path) -> subprocess.CompletedProcess:
-    """clang-tidy over `source`, its fixes written to `fixes` where it is named, and what it read to `dependencies`."""
+def _run(clang_tidy: Path, build: Build, source: Source, fixes: Path | None, dependencies: Path,
+         forks_headers: str) -> subprocess.CompletedProcess:
+    """clang-tidy over `source`, its fixes written to `fixes` where it is named, and what it read to `dependencies`. A
+    source of the fork's reports the headers `forks_headers` matches (`header_filter`)."""
     line: list[str | Path] = [clang_tidy, "--quiet", f"-p={build.dir}", *source.compile.extra_args(dependencies),
                               source.file]
+    if source.compile.fork:
+        line.append(f"--header-filter={forks_headers}")
     if fixes is not None:
         line.append(f"--export-fixes={fixes}")
     return subprocess.run(line, cwd=ROOT, capture_output=True, text=True, check=False)
@@ -158,7 +182,7 @@ def tidy(build: Build, args: list[str]) -> int:
         build.build_default()
     else:
         build.build_generated({Path(entry["file"]) for entry in database})
-    every = linted_sources(database)
+    every = linted_sources(database, {ROOT / name for name in fork_files()})
     sources = every
     if changed:
         named = formatting.changed_files()
@@ -176,6 +200,7 @@ def tidy(build: Build, args: list[str]) -> int:
     # Fetched before the store is held against the files: every run read the builtin headers beside it, and on a
     # runner that had none yet they read as gone, so CI's store missed on every source that read one.
     clang_tidy = deps.clang_tidy()
+    forks_headers = header_filter(working_tree_files("apps/", "components/"), fork_files())
     store = build.dir / "tidy-clean.json"
     remembered = tidycache.load(store)
     compiles = {str(source.file): source.compile for source in sources}
@@ -213,7 +238,7 @@ def tidy(build: Build, args: list[str]) -> int:
         dependencies = [Path(scratch) / f"{index}.d" for index in range(len(linted))]
         pool = ThreadPoolExecutor(max_workers=jobs())
         try:
-            pending = {pool.submit(_run, clang_tidy, build, source, into, written): index
+            pending = {pool.submit(_run, clang_tidy, build, source, into, written, forks_headers): index
                        for index, (source, into, written) in enumerate(zip(linted, fixes, dependencies, strict=True))}
             saved = time.monotonic()
             for future in as_completed(pending):

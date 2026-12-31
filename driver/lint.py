@@ -16,7 +16,7 @@ from collections.abc import Callable
 from pathlib import Path
 
 from driver import deps, docnames, normalize
-from driver.system import CXX_SOURCES, OUT, ROOT, SYSTEMS, Refusal, read_text, report, working_tree_files
+from driver.system import CXX_SOURCES, OUT, ROOT, SYSTEMS, Refusal, fork_files, read_text, report, working_tree_files
 
 NAMED = re.compile(r"/[a-z0-9]+\.(cpp|hpp|h)$")
 
@@ -61,7 +61,7 @@ def _doc_names() -> list[str]:
     names = [name for name in working_tree_files(*CXX_SOURCES, *GLSL_SOURCES)
              if name.startswith(("apps/", "components/"))]
     return docnames.misnamed_members({name: read_text(ROOT / name) for name in names},
-                                     [name for name in names if name.startswith(docnames.FORK)])
+                                     [name for name in names if name in fork_files()])
 
 
 # The sources each set of translations is read out of.

@@ -54,7 +54,7 @@ public:
     MyGUI::ITexture& getTexture() const override;
 
     /// The texture the picture is drawn into, for the rasterizer's own compositor: what
-    /// upstream's `LocalMap::getMapTexture` answered with.
+    /// upstream's `LocalMap` answered `getMapTexture` with.
     osg::Texture2D& getColorTexture() const;
 
 protected:

@@ -68,6 +68,10 @@ _OFF_UNDER_MSVC = "-bugprone-exception-escape,-readability-inconsistent-declarat
 # `cppcoreguidelines-pro-type-vararg` passed on the desk a call CI refused. The lint reads the source's own calls.
 _UNFORTIFIED = "--extra-arg=-U_FORTIFY_SOURCE"
 
+# What the fork's own sources hold and upstream's do not yet: no default argument on a virtual, where a call takes the
+# default of the static type it names. Upstream's hits are its style and stand.
+_FORK_CHECKS = "google-default-arguments"
+
 # The digest of a file that is not there, which no SHA-256 spells.
 ABSENT = "-"
 
@@ -126,6 +130,7 @@ class Compile:
 
     directory: str
     command: str
+    fork: bool = False  # whether the source is the fork's own (`system.fork_files`)
 
     @property
     def reads_unlisted(self) -> bool:
@@ -145,12 +150,15 @@ class Compile:
         """What clang-tidy's run of the compile adds to its command besides where its dependency file goes: under
         MSVC's driver, Clang's spelling of each flag of MSVC's it does not take (`_MSVC_IN_CLANG`), and the checks
         that misread MSVC's library off (`_OFF_UNDER_MSVC`); under GCC's, the C library's wrappers off
-        (`_UNFORTIFIED`)."""
+        (`_UNFORTIFIED`); and for a source of the fork's, the checks it alone holds (`_FORK_CHECKS`)."""
+        # One argument for every check, as clang-tidy takes `--checks` once; it adds them to the configuration's.
+        checks = [*([_FORK_CHECKS] if self.fork else []), *([_OFF_UNDER_MSVC] if self._msvc else [])]
+        adds = [f"--checks={','.join(checks)}"] if checks else []
         if not self._msvc:
-            return [_UNFORTIFIED]
+            return [_UNFORTIFIED, *adds]
         flags = self.command.split()
         return [*(f"--extra-arg=/clang:{clang}" for msvc_flag, clang in _MSVC_IN_CLANG.items() if msvc_flag in flags),
-                f"--checks={_OFF_UNDER_MSVC}"]
+                *adds]
 
     def extra_args(self, path: Path) -> list[str]:
         """What clang-tidy's run of the compile adds to its command: that it write its dependency file to `path`, and

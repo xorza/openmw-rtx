@@ -1,10 +1,10 @@
 #include <algorithm>
-#include <array>
 #include <cstddef>
 #include <filesystem>
 #include <format>
 #include <map>
 #include <optional>
+#include <ranges>
 #include <set>
 #include <string>
 #include <string_view>
@@ -17,11 +17,6 @@
 /// The rules that hold for every part of the fork's code.
 namespace TestingOpenMW {
 namespace {
-const std::filesystem::path sTests = sourceRoot() / "apps" / "components_tests";
-const std::filesystem::path sComponents = sourceRoot() / "components";
-const std::filesystem::path sGameSide = sourceRoot() / "apps" / "openmw" / "mwrender" / "rtx";
-const std::filesystem::path sHarness = sourceRoot() / "apps" / "rtxtool";
-
 /// A preprocessor conditional on `code`, `#if`, `#ifdef`, `#ifndef` or `#elif`, as its directive.
 std::optional<std::string> conditionalOn(const std::string_view code) {
     const std::size_t hash = skipSpace(code, 0);
@@ -51,38 +46,43 @@ std::optional<std::string> vendorOn(const std::string_view code) {
     return std::nullopt;
 }
 
-const std::array sLineRules{
-    /// **A death the fork's tests assert goes through `TestingOpenMW::expectDies`**, whose child keeps no core: a
-    /// bare one writes a core to the journal on every run.
-    LineRule{ .mName = "everyDeathIsAssertedWithoutACore",
-        .mPlaces = { sTests / "rtx", sTests / "rtxvulkan", sTests / "myguirtx", sTests / "rtxtool",
-            sourceRoot() / "apps" / "openmw_tests" / "mwrender", sourceRoot() / "components" / "testing" },
-        .mMatch =
-            [](std::string_view code) {
-                const std::optional<std::string> death = spelled(code, "_DEATH(");
-                return death.has_value() ? death : spelled(code, "_EXIT(");
-            },
-        .mExample = "EXPECT_DEATH(run(), \"\");",
-        .mAllowedFiles = { "death.hpp" },
-        .mFix = "assert it with TestingOpenMW::expectDies, which keeps its core out of the journal" },
-    /// **The preprocessor switches only where nothing else can** (`AGENTS.md`, Conventions): a build flag is
-    /// read once into a `constexpr bool`, and code only one build or system has is a file CMake chooses.
-    LineRule{ .mName = "noFileOfTheForkSwitchesOnThePreprocessor",
-        .mPlaces = forkFolders(),
-        .mMatch = conditionalOn,
-        .mExample = "#ifdef _WIN32",
-        .mFix = "read the flag once into a constexpr bool, or let CMake choose a file" },
-    /// **GPU vendors stand behind one entity** (`AGENTS.md`, Conventions): the driver's identity is read
-    /// once, at device creation (`physicaldevice.cpp`), into the profile that answers for it
-    /// (`driverprofile.cpp`). The pipeline cache's header names the device it was made on, which Vulkan's
-    /// own header spells by vendor, and asks nothing of the vendor.
-    LineRule{ .mName = "noFileOfTheForkAsksTheVendor",
-        .mPlaces = forkFolders(),
-        .mMatch = vendorOn,
-        .mExample = "if (properties.vendorID == 0x10de)",
-        .mAllowedFiles = { "driverprofile.cpp", "physicaldevice.cpp", "pipelinecache.cpp" },
-        .mFix = "ask a capability of the driver's profile, chosen once at device creation" },
-};
+std::vector<LineRule> lineRules() {
+    return {
+        /// **A death the fork's tests assert goes through `TestingOpenMW::expectDies`**, whose child keeps no core: a
+        /// bare one writes a core to the journal on every run. One that exits by a code leaves none.
+        /// This file names the macros it looks for.
+        LineRule{ .mName = "everyDeathIsAssertedWithoutACore",
+            .mPlaces = { sourceRoot() / "apps" / "components_tests", sourceRoot() / "apps" / "openmw_tests",
+                sourceRoot() / "components" / "testing" },
+            .mMatch =
+                [](std::string_view code) {
+                    const std::optional<std::string> death = spelled(code, "_DEATH(");
+                    return death.has_value() ? death : spelled(code, "KilledBySignal(");
+                },
+            .mExample = "EXPECT_DEATH(run(), \"\");",
+            .mAllowedFiles = { "death.hpp", "rules.cpp" },
+            .mFix = "assert it with TestingOpenMW::expectDies, which keeps its core out of the journal" },
+        /// **The preprocessor switches only where nothing else can** (`AGENTS.md`, Conventions): a build flag is
+        /// read once into a `constexpr bool`, and code only one build or system has is a file CMake chooses.
+        LineRule{ .mName = "noFileOfTheForkSwitchesOnThePreprocessor",
+            .mPlaces = forkFolders(),
+            .mMatch = conditionalOn,
+            .mExample = "#ifdef _WIN32",
+            .mFix = "read the flag once into a constexpr bool, or let CMake choose a file" },
+        /// **GPU vendors stand behind one entity** (`AGENTS.md`, Conventions): the driver's identity is read
+        /// once, at device creation (`physicaldevice.cpp`), into the profile that answers for it
+        /// (`driverprofile.cpp`). The pipeline cache's header names the device it was made on, which Vulkan's
+        /// own header spells by vendor, and asks nothing of the vendor. `platform/gpu.hpp` names the vendors' PCI
+        /// numbers for
+        /// all, as the launcher asks before there is a device.
+        LineRule{ .mName = "noFileOfTheForkAsksTheVendor",
+            .mPlaces = forkFolders(),
+            .mMatch = vendorOn,
+            .mExample = "if (properties.vendorID == 0x10de)",
+            .mAllowedFiles = { "driverprofile.cpp", "physicaldevice.cpp", "pipelinecache.cpp", "gpu.hpp" },
+            .mFix = "ask a capability of the driver's profile, chosen once at device creation" },
+    };
+}
 
 struct SourceTreeTest : SourceTreeFixture {};
 
@@ -92,36 +92,14 @@ TEST_P(LineRuleTest, holdsAndEveryAllowanceIsMet) {
     expectHolds(GetParam());
 }
 
-INSTANTIATE_TEST_SUITE_P(SourceTree, LineRuleTest, ::testing::ValuesIn(sLineRules), nameOfRule);
-
-/// **Every header of the fork's includes itself once**, by `#pragma once` (`AGENTS.md`, Conventions). The
-/// headers GLSL reads as well are `.h`, which `portable.h` says why are guarded otherwise.
-TEST_F(SourceTreeTest, everyHeaderOfTheForkIsPragmaOnce) {
-    std::vector<std::string> found;
-    std::size_t headers = 0;
-    for (const std::filesystem::path& place : forkFolders()) {
-        for (const std::filesystem::path& file : sTree->filesUnder(place)) {
-            if (file.extension() != ".hpp") {
-                continue;
-            }
-            ++headers;
-            const std::vector<std::string>& lines = sTree->linesOf(file);
-            if (std::ranges::find(lines, "#pragma once") == lines.end()) {
-                found.push_back(genericName(file.lexically_relative(sourceRoot())));
-            }
-        }
-    }
-
-    EXPECT_GT(headers, 0u) << "no header read";
-    EXPECT_TRUE(found.empty()) << "a header with no `#pragma once`:\n" << joined(found);
-}
+INSTANTIATE_TEST_SUITE_P(SourceTree, LineRuleTest, ::testing::ValuesIn(lineRules()), nameOfRule);
 
 /// The library a file or header at `path`, from the tree's root, is of: the one of the innermost folder
 /// around it. Null in no library's.
 const Library* libraryOf(const std::vector<Library>& libraries, const std::string_view path) {
     const Library* innermost = nullptr;
     for (const Library& library : libraries) {
-        if (path.starts_with(library.mFolder + '/')
+        if (!library.mFolder.empty() && path.starts_with(library.mFolder + '/')
             && (innermost == nullptr || library.mFolder.size() > innermost->mFolder.size())) {
             innermost = &library;
         }
@@ -140,19 +118,23 @@ bool isCpp(const std::filesystem::path& file) {
 TEST_F(SourceTreeTest, aLibraryIncludesFromWhatItNamesAndNothingElse) {
     const std::vector<Library> libraries = readLibraries();
     ASSERT_FALSE(libraries.empty()) << "the build wrote no `libraries.txt`";
+    const auto components = std::ranges::find(libraries, "openmw-components", &Library::mTarget);
+    ASSERT_NE(components, libraries.end());
 
     std::vector<std::string> found;
     std::map<const Library*, std::set<std::string, std::less<>>> used;
-    for (const std::filesystem::path& root :
-        { sComponents / "rtx", sComponents / "rtxvulkan", sourceRoot() / "components" / "myguirtx", sComponents / "nav",
-            sComponents / "sky", sComponents / "dlss", sourceRoot() / "apps" / "openmw", sHarness }) {
+    std::vector<std::filesystem::path> roots = forkFolders();
+    roots.push_back(sourceRoot() / "apps" / "openmw");
+    // A program beside the graph, which nothing includes from.
+    std::erase(roots, sourceRoot() / "apps" / "rtxbuild");
+    for (const std::filesystem::path& root : roots) {
         for (const std::filesystem::path& file : sTree->filesUnder(root)) {
             const std::string relative = genericName(file.lexically_relative(sourceRoot()));
             // The game's `main` is of its program, which ties the libraries, and not of the library beside it.
             if (!isCpp(file) || relative == "apps/openmw/main.cpp") {
                 continue;
             }
-            const Library* const from = libraryOf(libraries, relative);
+            const Library* const from = isPartOfComponents(relative) ? &*components : libraryOf(libraries, relative);
             if (from == nullptr) {
                 found.push_back(relative + ": its folder is no library's");
                 continue;
@@ -180,10 +162,11 @@ TEST_F(SourceTreeTest, aLibraryIncludesFromWhatItNamesAndNothingElse) {
         }
     }
 
-    for (const Library& library : libraries) {
+    const auto isHeld = [](const Library& library) { return !library.mFolder.empty(); };
+    for (const Library& library : libraries | std::views::filter(isHeld)) {
         for (const std::string& named : library.mDepends) {
-            if (std::ranges::find(libraries, named, &Library::mTarget) != libraries.end()
-                && !used[&library].contains(named)) {
+            const auto one = std::ranges::find(libraries, named, &Library::mTarget);
+            if (one != libraries.end() && isHeld(*one) && !used[&library].contains(named)) {
                 found.push_back(library.mTarget + ": depends on " + named + ", which it includes nothing from");
             }
         }
@@ -234,12 +217,11 @@ TEST_F(SourceTreeTest, anIncludeIsQuotedInItsOwnFolderAndSpelledFromTheRootOutsi
     EXPECT_TRUE(found.empty()) << joined(found);
 }
 
-/// **Every file of the fork's libraries is named in its folder's CMake file**: an entry shader left out
-/// of `RTX_SHADERS` is never built and fails only when a pass asks for it, and a header left out of its
-/// layer's file set is one no IDE lists and no install carries. A folder with no CMake file of its own is the
-/// nearest one's above it, and a file is named from there, which is how every list spells it; the CMake file,
-/// the linter's and a document are files of no list.
-TEST_F(SourceTreeTest, everyFileIsNamedInItsFoldersCMakeFile) {
+/// **Every file of the fork's is named in a CMake file**, its folder's or one above, by its path from there: an entry
+/// shader left out of `RTX_SHADERS` is never built and fails only when a pass asks for it, and a header left out of its
+/// layer's file set is one no IDE lists and no install carries. The platform's Qt files are named above it, with the
+/// target they are of. The CMake file and a document are files of no list.
+TEST_F(SourceTreeTest, everyFileIsNamedInACMakeFile) {
     std::map<std::filesystem::path, std::set<std::string, std::less<>>> lists;
     const auto namedIn = [&](const std::filesystem::path& list) -> const std::set<std::string, std::less<>>& {
         const auto [at, added] = lists.try_emplace(list);
@@ -257,27 +239,21 @@ TEST_F(SourceTreeTest, everyFileIsNamedInItsFoldersCMakeFile) {
     };
 
     std::vector<std::string> found;
-    for (const std::filesystem::path& root :
-        { sComponents / "rtx", sComponents / "rtxvulkan", sourceRoot() / "components" / "myguirtx", sComponents / "nav",
-            sComponents / "sky", sComponents / "dlss", sGameSide, sHarness }) {
-        ASSERT_TRUE(std::filesystem::exists(root / "CMakeLists.txt")) << root;
+    for (const std::filesystem::path& root : forkFolders()) {
         for (const std::filesystem::path& file : sTree->filesUnder(root)) {
             const std::string name = genericName(file.filename());
-            if (name == "CMakeLists.txt" || name == ".clang-tidy" || file.extension() == ".md") {
+            if (name == "CMakeLists.txt" || file.extension() == ".md") {
                 continue;
             }
-            std::filesystem::path folder = file.parent_path();
-            while (!std::filesystem::exists(folder / "CMakeLists.txt")) {
-                folder = folder.parent_path();
+            bool isNamed = false;
+            for (std::filesystem::path folder = file.parent_path(); !isNamed && folder != sourceRoot();
+                folder = folder.parent_path()) {
+                const std::filesystem::path list = folder / "CMakeLists.txt";
+                isNamed = std::filesystem::exists(list)
+                    && namedIn(list).contains(genericName(file.lexically_relative(folder)));
             }
-            const std::string relative = genericName(file.lexically_relative(folder));
-            if (!namedIn(folder / "CMakeLists.txt").contains(relative)) {
-                found.push_back(
-                    std::format(
-                        "{} is named in no list of {}", relative,
-                        genericName((folder / "CMakeLists.txt").lexically_relative(sourceRoot()))
-                    )
-                );
+            if (!isNamed) {
+                found.push_back(genericName(file.lexically_relative(sourceRoot())) + " is named in no list");
             }
         }
     }

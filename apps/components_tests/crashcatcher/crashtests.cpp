@@ -48,7 +48,7 @@ namespace {
 constexpr std::string_view sHeapMarker = "crash-tests: this text lies on the heap, pointed at from the stack";
 
 /// **The monitor's last word on a session that left a dump**, which it writes once every line
-/// before it is on disk (`MonitorLog::flush`), and only once the game is gone.
+/// before it is on disk (`MonitorLog::finish`), and only once the game is gone.
 constexpr std::string_view sPackaged = "Crash package: ";
 
 std::vector<Mode> modesOfThisSystem() {

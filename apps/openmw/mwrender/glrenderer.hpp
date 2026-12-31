@@ -153,7 +153,7 @@ public:
     /*internal:*/
     /// The overlay that exists, or null: told by `GlMapOverlay` as it comes and goes, so this
     /// renderer can take its drawn cameras down once a frame, between the traversals, as
-    /// upstream's `WindowManager::onFrame` did.
+    /// upstream's `WindowManager::update` did.
     void setMapOverlay(GlMapOverlay* overlay) { mMapOverlay = overlay; }
 
 protected:

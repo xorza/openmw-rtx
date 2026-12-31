@@ -454,7 +454,7 @@ void GlRenderer::describeFrame(const SceneFrame& frame) {
     // the stereo manager, exactly. Read by the stereo update callback, so before the traversal.
     mStereoManager->updateSettings(Settings::camera().mNearClip, Settings::camera().mViewingDistance);
 
-    // Between the traversals, where the graph may be changed: upstream's `WindowManager::onFrame`
+    // Between the traversals, where the graph may be changed: upstream's `WindowManager::update`
     // ran it before the frame's traversals for the same reason.
     if (mMapOverlay != nullptr) {
         mMapOverlay->cleanupCameras();
