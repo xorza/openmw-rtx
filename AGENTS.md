@@ -53,9 +53,10 @@ the headers hold the detail.
   owner in `rtx/`.
 - `apps/rtxtool/` — the harness: what a run visits and what a place came to in `model/`, in `instruments/` what a
   measured run is taken with, none of which knows a world, and in `hosted/` what drives the game, the program's alone.
-- The core, the backend, the game-side owner and the harness stand in folders by responsibility, a library each, which
-  names the libraries it includes from (`cmake/Libraries.cmake`). `SourceTreeTest` and `omw build` hold the names,
-  so a dependency that would close a cycle is a file in the wrong folder or a file to split.
+- `components/testing/` — what any test may use; `apps/components_tests/rtx/support/` what builds a scene or a device.
+- The fork's code stands in folders by responsibility, a library each, which names the libraries it includes from
+  (`cmake/Libraries.cmake`). `SourceTreeTest` and `omw build` hold the names, so a dependency that would close a cycle
+  is a file in the wrong folder or a file to split.
 - `docs/` — the fork's design documents, a system each, and dated measurements in `docs/research/`. A decision is one
   bullet in its system's document, and the code cites it by document and title.
 - `.notes/` — working notes: `UPSTREAM.md`, `ISSUES.md` (open issues), `PERF.md`, `todo.md`, and a proposal while its
@@ -159,6 +160,7 @@ writes, with the additions below, which win where the two differ; upstream's cod
   it, and a keyword kept on purpose carries `NOLINT(google-runtime-int)` with its reason.
 - **The headers GLSL reads as well** are the one exception to `#pragma once` and the place the preprocessor still
   switches, and `shaders/portable.h` says why.
+- **A part carries the ray tracer's name only while the ray tracer is its one user**; the first user outside it moves it.
 - **A general system fact lives in `components/platform`.** A test of an `assert` calls `TestingOpenMW::expectAssertDies`.
 - **GPU vendors stand behind one entity, as systems do**: one interface with an implementation file per vendor, chosen
   once, from the driver's identity at device creation or by CMake where a vendor's SDK is built in. Every other file

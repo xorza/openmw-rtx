@@ -4,8 +4,7 @@ Four of the folders under `extern/` hold code the fork already changes, or would
 nor linted, its warnings and Recast's asserts are off, and most of what it can do is never asked of it. This moves them
 to where their users are, cuts them to what the game calls, and holds them to the rules of all other code *(user)*.
 
-It stands on `proposal-general-parts.md`, whose names it uses: `openmw_add_library`, `libraries.txt`,
-`components/testing`, and a file of source rules a part.
+It uses `openmw_add_library`, `libraries.txt`, `components/testing`, and a file of source rules a part.
 
 **The rule: `extern/` holds what the fork takes as it is.** A library the fork has to change for its own ends moves to
 `components/`, beside the one part that uses it, or to `components/misc` where several do.
@@ -389,9 +388,6 @@ And of what is written already:
   physics, and `tile` alone knows two.
 
 ## Plan
-
-Batches 1 to 3 of the general parts come before batch 2, as every new folder uses their names. Before batch 6 comes what
-`proposal-navmesh-resource.md` still does to Recast, the heights inside polygons, as it changes the files as they are.
 
 Each batch builds and passes on its own. Where one moves files, a commit moves them as they are, and the next changes
 them, so their history can be followed.

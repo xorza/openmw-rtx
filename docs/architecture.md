@@ -67,6 +67,9 @@ harness. OpenSceneGraph stays the content loader whatever draws.
   `SourceTreeTest` an include from a library not named, `omw build` a symbol only such a library defines. Refused:
   lld's [`--warn-backrefs`](https://lld.llvm.org/ELF/warn_backrefs.html), which misses a call whose archive is already
   in; Clang's `-fmodules-decluse`, which MSVC lacks.
+- **The fork's own code is computed, never listed**: the source rules read its folders from the graph, and the driver
+  asks which files upstream's master lacks, so a new part is held to every rule from its first build. Refused: a list of
+  folders beside each check. There were four, no two agreed, and one left out 444 files.
 - **What reads the game's headers is linked as objects, a folder a library still**: the game's own library is one of
   objects, and an archive over it would leave its calls down to the link's order. `run/`, what a run is made with, reads
   none of them, so the harness's libraries and `components-tests` link it with no engine.
@@ -77,6 +80,10 @@ harness. OpenSceneGraph stays the content loader whatever draws.
   stores as the ray tracer's and the navigator's own types, and below the rest of both. `contentstore` and `platform`
   stay in it: neither closes a cycle, and a library below it would take the log and the path conversions out of
   upstream's for no edge cut.
+- **A part carries the ray tracer's name only while the ray tracer is its one user.** `rtx/containers`, `rtx/threads`
+  and the small helpers of `rtx/common` stay where they are until somebody outside needs one, and that user moves it.
+  Two names stay whoever uses them: `openmw-rtxtool` *(user)*, which also reads as the tool of OpenMW RTX, the product;
+  and the content store's `RTXC` and `RTXV`, which are the file format.
 
 ## The seam: `MWRender::Renderer`
 
