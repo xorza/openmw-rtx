@@ -69,6 +69,7 @@ target_sources(
         fx/technique.cpp
         l10n/shippedmessages.cpp
         loadinglistener/screenwait.cpp
+        loadinglistener/sequencestack.cpp
         lua/testasync.cpp
         lua/testconfiguration.cpp
         lua/testinputactions.cpp

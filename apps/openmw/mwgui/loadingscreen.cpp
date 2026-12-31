@@ -5,7 +5,6 @@
 #include <cstddef>
 #include <cstdint>
 #include <format>
-#include <numeric>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -148,16 +147,14 @@ std::string LoadingScreen::getText(const std::vector<TextPart>& parts) const {
     for (TextPart part : parts) {
         switch (part) {
             case TextPart::Stage:
-                if (mStartedStages > 0) {
-                    append(mStages[mStartedStages - 1].mLabel);
-                }
+                append(mLoads.getStageLabel());
                 break;
             case TextPart::Label:
                 append(mLabel);
                 break;
             case TextPart::Counter:
-                if (mItemCount > 0) {
-                    append(std::format("{}/{}", mStartedItems, mItemCount));
+                if (const Loading::ItemCount items = mLoads.getItems(); items.mCount > 0) {
+                    append(std::format("{}/{}", items.mStarted, items.mCount));
                 }
                 break;
             case TextPart::Item:
@@ -239,7 +236,9 @@ double LoadingScreen::getTargetFrameRate() const {
 
 void LoadingScreen::loadingOn() {
     // Early-out if already on
-    if (mNestedLoadingCount++ > 0 && mMainWidget->getVisible()) {
+    const bool nested = mLoads.isOpen();
+    mLoads.open();
+    if (nested && mMainWidget->getVisible()) {
         return;
     }
 
@@ -259,7 +258,7 @@ void LoadingScreen::loadingOn() {
 }
 
 void LoadingScreen::loadingOff() {
-    if (--mNestedLoadingCount > 0) {
+    if (!mLoads.close()) {
         return;
     }
 
@@ -281,8 +280,6 @@ void LoadingScreen::loadingOff() {
 
     MWBase::Environment::get().getWindowManager()->removeGuiMode(GM_Loading);
     MWBase::Environment::get().getWindowManager()->removeGuiMode(GM_LoadingWallpaper);
-
-    setStages({});
 }
 
 void LoadingScreen::changeWallpaper() {
@@ -300,52 +297,17 @@ void LoadingScreen::changeWallpaper() {
 }
 
 void LoadingScreen::setProgressRange(std::size_t range) {
-    mProgressRange = range;
-    mProgress = 0;
-    updateProgressBar();
+    mLoads.setRange(range);
 }
 
 void LoadingScreen::setProgress(std::size_t value) {
-    // skip expensive update if there isn't enough visible progress
-    if (mProgressBar->getWidth() <= 0
-        || value - mProgress < (mProgressRange + 1) / static_cast<std::size_t>(mProgressBar->getWidth())) {
-        return;
-    }
-    value = std::min(value, mProgressRange);
-    mProgress = value;
-    updateProgressBar();
+    mLoads.setProgress(value);
     draw();
 }
 
 void LoadingScreen::increaseProgress(std::size_t increase) {
-    std::size_t value = mProgress + increase;
-    value = std::min(value, mProgressRange);
-    mProgress = value;
-    updateProgressBar();
+    mLoads.increaseProgress(increase);
     draw();
-}
-
-float LoadingScreen::getBarFill() const {
-    float fill = static_cast<float>(mProgress) / static_cast<float>(mProgressRange + 1);
-
-    if (mItemBar == Loading::ItemBar::Shared && mStartedItems > 0 && mItemCount > 0) {
-        const std::size_t itemIndex = std::min(mStartedItems, mItemCount) - 1;
-        fill = (static_cast<float>(itemIndex) + fill) / static_cast<float>(mItemCount);
-    }
-
-    if (mStartedStages == 0) {
-        return fill;
-    }
-
-    const auto addWeight = [](float weight, const Loading::Stage& stage) { return weight + stage.mWeight; };
-    const auto currentStage = mStages.begin() + static_cast<std::ptrdiff_t>(mStartedStages - 1);
-    const float finishedWeight = std::accumulate(mStages.begin(), currentStage, 0.f, addWeight);
-    const float totalWeight = std::accumulate(mStages.begin(), mStages.end(), 0.f, addWeight);
-    if (totalWeight <= 0.f) {
-        return fill;
-    }
-
-    return (finishedWeight + currentStage->mWeight * fill) / totalWeight;
 }
 
 void LoadingScreen::updateProgressBar() {
@@ -353,42 +315,29 @@ void LoadingScreen::updateProgressBar() {
     const std::int32_t largestVisibleTrack = lineSize - 1;
     mProgressBar->setScrollPosition(0);
     mProgressBar->setTrackSize(
-        std::min(static_cast<std::int32_t>(getBarFill() * static_cast<float>(lineSize)), largestVisibleTrack)
+        std::min(static_cast<std::int32_t>(mLoads.getPlace() * static_cast<float>(lineSize)), largestVisibleTrack)
     );
 }
 
 void LoadingScreen::setStages(const std::vector<Loading::Stage>& stages) {
-    if (mNestedLoadingCount > 1) {
-        return;
-    }
-
-    mStages = stages;
-    mStartedStages = 0;
+    mLoads.setStages(stages);
     clearItems();
 }
 
 void LoadingScreen::startStage() {
-    if (mNestedLoadingCount > 1 || mStartedStages == mStages.size()) {
-        return;
-    }
-
-    ++mStartedStages;
+    mLoads.startStage();
     setLabel({}, false);
-    setProgressRange(0);
 }
 
 void LoadingScreen::setItems(std::size_t count, Loading::ItemBar bar) {
-    mItemCount = count;
-    mItemBar = bar;
-    mStartedItems = 0;
+    mLoads.setItems(count, bar);
 }
 
 void LoadingScreen::startItem(std::string_view name, std::size_t range) {
     mItemName = name;
-    ++mStartedItems;
+    mLoads.startItem(range);
 
     updateText();
-    setProgressRange(range);
     draw();
 }
 
@@ -406,7 +355,7 @@ bool LoadingScreen::needToDrawLoadingScreen() {
     if (!alreadyShown) {
         // bump the delay by the current progress - i.e. if during the initial delay the loading
         // has almost finished, no point showing the loading screen now
-        diff -= static_cast<double>(getBarFill() * 100.f);
+        diff -= static_cast<double>(mLoads.getPlace() * 100.f);
     }
 
     if (!mShowWallpaper && diff < static_cast<double>(initialDelay * 1000)) {
@@ -448,6 +397,8 @@ void LoadingScreen::draw() {
     if (!mShowWallpaper && mLastRenderTime < mLoadingOnTime) {
         showFrozenFrame();
     }
+
+    updateProgressBar();
 
     MWBase::Environment::get().getInputManager()->update(0, true, true);
 

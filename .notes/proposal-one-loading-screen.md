@@ -199,12 +199,14 @@ save and the cell change.
   `changeToInteriorCell`, `loadGame` and `saveGame` set theirs before the load opens, and turn round.
 - A crossing whose surroundings stand still draws no screen: `LoadingScreen::draw` runs only when a step reports.
 
+## Changed
+
+- **The spans** (batch 1): `SequenceStack::getStageLabel` gives the innermost label there is in place of `getStage`, as
+  a nested load with no stages would else blank its parent's. `awaitOnScreen` reports by `setProgress`, which skips no
+  draw any more.
+
 ## Plan
 
-1. **The spans.** `SequenceStack` in `components/loadinglistener`, with tests of exact places: a load inside a stage,
-   one inside a load with no stages, uneven and zero weights, shared items, a range set again, a parent that reports
-   after its child closed, more `startStage` calls than stages, a report with no load open, a second outermost load
-   from zero. `LoadingScreen` over it, with `saveGame` and `loadGame` turned round.
 2. **The start.** `load` and its jobs, the logos in `go`, the stages in `World::loadData` and
    `RtxRenderer::prepareContent`. Content files share their stage (`ItemBar::Shared`) in place of a bar each, in
    `World::loadContentFiles` and in `EsmLoader`'s `shallowLoad`, which reads the groundcover.

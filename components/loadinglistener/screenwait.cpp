@@ -1,8 +1,6 @@
 #include "screenwait.hpp"
 
-#include <algorithm>
 #include <chrono>
-#include <cstdint>
 
 #include <components/threads/jobprogress.hpp>
 
@@ -22,12 +20,9 @@ ScreenWait awaitOnScreen(Listener& listener, const ScreenWaitAsk& ask) {
     listener.setProgressRange(progress.mCount);
 
     constexpr std::chrono::milliseconds patience{ 8 };
-    std::uint32_t shown = 0;
     ScreenWait ended = ScreenWait::Done;
     while (true) {
-        const std::uint32_t made = std::max(shown, progress.mMade);
-        listener.increaseProgress(made - shown);
-        shown = made;
+        listener.setProgress(progress.mMade);
         if (progress.isDone()) {
             break;
         }

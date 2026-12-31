@@ -19,8 +19,7 @@ struct Screen final : Listener {
     std::string mLabel;
     std::vector<std::string> mNotes;
     std::vector<std::size_t> mRanges;
-    std::vector<std::size_t> mIncreases;
-    std::uint32_t mSets = 0;
+    std::vector<std::size_t> mPlaces;
 
     void setLabel(const std::string_view label, bool /*important*/) override { mLabel = label; }
 
@@ -28,9 +27,7 @@ struct Screen final : Listener {
 
     void setProgressRange(const std::size_t range) override { mRanges.push_back(range); }
 
-    void setProgress(std::size_t /*value*/) override { ++mSets; }
-
-    void increaseProgress(const std::size_t increase) override { mIncreases.push_back(increase); }
+    void setProgress(const std::size_t value) override { mPlaces.push_back(value); }
 };
 
 /// A job that answers the progress scripted for each ask, the last for every ask after, and writes down the
@@ -55,10 +52,9 @@ ScreenWaitAsk askOf(Job& job, std::uint32_t& quitAsks, const std::uint32_t quits
 
 constexpr std::uint32_t sNever = 1000;
 
-/// **Every report asks the screen for a draw, the count moved or not**, by what the count moved: a job of
-/// five that stands at one for two reports, then at four, then done, is increases of 1, 0, 3 and 1, and no
-/// `setProgress`, which draws only where the bar moved a pixel. The first ask waits for nothing and each
-/// after for the patience; the note is set and taken back; a job done at the first ask touches no screen.
+/// **Every report asks the screen for a draw, the count moved or not**: a job of five that stands at one for two
+/// reports, then at four, then done, is told four times. The first ask waits for nothing and each after for the
+/// patience; the note is set and taken back; a job done at the first ask touches no screen.
 TEST(ScreenWaitTest, everyReportAsksForADrawAndAQuitLeavesTheWait) {
     using Progress = Threads::JobProgress;
     using std::chrono::milliseconds;
@@ -70,8 +66,7 @@ TEST(ScreenWaitTest, everyReportAsksForADrawAndAQuitLeavesTheWait) {
     EXPECT_EQ(screen.mLabel, "a label");
     EXPECT_EQ(screen.mNotes, (std::vector<std::string>{ "a note", "" }));
     EXPECT_EQ(screen.mRanges, (std::vector<std::size_t>{ 5 }));
-    EXPECT_EQ(screen.mIncreases, (std::vector<std::size_t>{ 1, 0, 3, 1 }));
-    EXPECT_EQ(screen.mSets, 0u);
+    EXPECT_EQ(screen.mPlaces, (std::vector<std::size_t>{ 1, 1, 4, 5 }));
     EXPECT_EQ(
         job.mPatience, (std::vector<milliseconds>{ milliseconds(0), milliseconds(8), milliseconds(8), milliseconds(8) })
     );
@@ -83,7 +78,7 @@ TEST(ScreenWaitTest, everyReportAsksForADrawAndAQuitLeavesTheWait) {
     Job endless{ .mAnswers = { Progress{ 0, 9 } } };
     quitAsks = 0;
     EXPECT_EQ(awaitOnScreen(left, askOf(endless, quitAsks, 2, {})), ScreenWait::Quit);
-    EXPECT_EQ(left.mIncreases, (std::vector<std::size_t>{ 0, 0 }));
+    EXPECT_EQ(left.mPlaces, (std::vector<std::size_t>{ 0, 0 }));
     EXPECT_EQ(endless.mPatience, (std::vector<milliseconds>{ milliseconds(0), milliseconds(8) }));
     EXPECT_TRUE(left.mNotes.empty()) << "no note was asked for";
 
@@ -93,7 +88,7 @@ TEST(ScreenWaitTest, everyReportAsksForADrawAndAQuitLeavesTheWait) {
     EXPECT_EQ(awaitOnScreen(untouched, askOf(done, quitAsks, 1, "a note")), ScreenWait::Done);
     EXPECT_TRUE(untouched.mLabel.empty());
     EXPECT_TRUE(untouched.mRanges.empty());
-    EXPECT_TRUE(untouched.mIncreases.empty());
+    EXPECT_TRUE(untouched.mPlaces.empty());
     EXPECT_EQ(quitAsks, 0u);
 }
 } // namespace

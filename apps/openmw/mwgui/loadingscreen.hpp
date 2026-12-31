@@ -12,6 +12,7 @@
 #include <osg/ref_ptr>
 
 #include <components/loadinglistener/loadinglistener.hpp>
+#include <components/loadinglistener/sequencestack.hpp>
 
 #include "windowbase.hpp"
 
@@ -87,20 +88,11 @@ private:
 
     bool mImportantLabel = false;
 
-    std::int32_t mNestedLoadingCount = 0;
-
-    std::size_t mProgress = 0;
-    std::size_t mProgressRange = 0;
-
-    std::vector<Loading::Stage> mStages;
-    std::size_t mStartedStages = 0;
+    Loading::SequenceStack mLoads;
 
     std::string mLabel;
 
     std::string mItemName;
-    std::size_t mStartedItems = 0;
-    std::size_t mItemCount = 0;
-    Loading::ItemBar mItemBar = Loading::ItemBar::PerItem;
 
     std::vector<TextBoxParts> mTextBoxParts;
 
@@ -126,7 +118,6 @@ private:
     void updateText();
     void clearItems();
 
-    float getBarFill() const;
     void updateProgressBar();
 
     void draw();

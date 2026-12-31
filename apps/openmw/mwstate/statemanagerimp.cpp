@@ -274,11 +274,11 @@ void MWState::StateManager::saveGame(std::string_view description, const Slot* s
         writer.save(stream);
 
         Loading::Listener& listener = *MWBase::Environment::get().getWindowManager()->getLoadingScreen();
+        Loading::ScopedLoad load(&listener);
+
         // Using only Cells for progress information, since they typically have the largest records by far
         listener.setProgressRange(MWBase::Environment::get().getWorld()->countSavedGameCells());
         listener.setLabel("#{OMWEngine:SavingInProgress}", true);
-
-        Loading::ScopedLoad load(&listener);
 
         writer.startRecord(ESM::REC_SAVE);
         slot->mProfile.save(writer);
@@ -444,10 +444,10 @@ void MWState::StateManager::loadGame(const Character* character, const std::file
 
         Loading::Listener& listener = *MWBase::Environment::get().getWindowManager()->getLoadingScreen();
 
+        Loading::ScopedLoad load(&listener);
+
         listener.setProgressRange(100);
         listener.setLabel("#{OMWEngine:LoadingInProgress}");
-
-        Loading::ScopedLoad load(&listener);
 
         bool firstPersonCam = false;
 

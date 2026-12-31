@@ -35,9 +35,8 @@ struct ScreenWaitAsk {
 /// Waits a job out under the loading screen, and leaves it where the player asks to quit: a cold preparation
 /// takes minutes, and a close request was ignored for all of them.
 ///
-/// **Under a frame of the loading screen's, which every report asks for, the count moved or not**
-/// (`Listener::increaseProgress`): the draw pumps the window's events and beats the crash catcher's
-/// heart, and `setProgress` skips it unless the bar moved a pixel, so the tail of a preparation, the bar still for
-/// seconds on its largest files, ran with neither and into the hang limit. The screen paces its own draws.
+/// **Under a frame of the loading screen's, which every report asks for, the count moved or not**: the draw pumps the
+/// window's events and beats the crash catcher's heart, and the tail of a preparation stands still for seconds on its
+/// largest files. The screen paces its own draws.
 ScreenWait awaitOnScreen(Listener& listener, const ScreenWaitAsk& ask);
 } // namespace Loading

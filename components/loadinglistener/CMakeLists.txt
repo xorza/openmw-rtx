@@ -8,9 +8,11 @@ openmw_add_library(
         asynclistener.cpp
         reporter.cpp
         screenwait.cpp
+        sequencestack.cpp
     HEADERS
         asynclistener.hpp
         loadinglistener.hpp
         reporter.hpp
         screenwait.hpp
+        sequencestack.hpp
 )
