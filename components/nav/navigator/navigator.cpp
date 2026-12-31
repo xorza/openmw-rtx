@@ -114,12 +114,11 @@ void Navigator::update(SceneEdit& edit, const osg::Vec3f& player) {
         }
     }
 
-    const TimePoint now = std::chrono::steady_clock::now();
     for (const TileRange& changed : mChanged) {
-        postTiles(changed, false, now);
+        postTiles(changed, false);
     }
     if (hasMoved || mLacksTiles) {
-        postTiles(area.getRange(), true, now);
+        postTiles(area.getRange(), true);
         mLacksTiles = false;
     }
     mRequiredMost = 0;
@@ -178,12 +177,10 @@ Misc::JobProgress Navigator::awaitRequired(const std::chrono::milliseconds patie
     std::unique_lock lock(mMutex);
     std::size_t left = 0;
     const auto isDone = [&] {
-        left = mSchedule.expedite();
+        left = mSchedule.countRequired();
         return left == 0;
     };
     if (!isDone()) {
-        // They may have been waiting for their update interval to pass, with the threads asleep until then.
-        mHasWork.notify_all();
         mRequiredMost = std::max(mRequiredMost, left);
         mHasEnded.wait_for(lock, patience, isDone);
     }
@@ -278,7 +275,7 @@ SizeMask Navigator::getSizes() const {
     return sizes;
 }
 
-void Navigator::postTiles(const TileRange& tiles, const bool unknownAlone, const TimePoint now) {
+void Navigator::postTiles(const TileRange& tiles, const bool unknownAlone) {
     const SizeMask sizes = getSizes();
     const TileRange range = getIntersection(tiles, mArea.getRange());
     for (std::int32_t x = range.mBegin.x(); x < range.mEnd.x(); ++x) {
@@ -290,7 +287,7 @@ void Navigator::postTiles(const TileRange& tiles, const bool unknownAlone, const
             const SizeMask asked = unknownAlone ? findLacking(tile, TileState::Unknown) : sizes;
             if (asked != 0) {
                 // One known to be empty that has changed is waited for as well: ground may have come to it.
-                mSchedule.post(tile, asked, asked & findLacking(tile, TileState::Empty), now);
+                mSchedule.post(tile, asked, asked & findLacking(tile, TileState::Empty));
             }
         }
     }

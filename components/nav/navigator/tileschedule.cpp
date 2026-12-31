@@ -24,7 +24,7 @@ void TileSchedule::setArea(const TileArea& area) {
     }
 }
 
-void TileSchedule::post(const TilePosition& tile, const SizeMask sizes, const SizeMask absent, const TimePoint now) {
+void TileSchedule::post(const TilePosition& tile, const SizeMask sizes, const SizeMask absent) {
     assert(mArea.contains(tile));
     assert(sizes != 0);
     assert((absent & ~sizes) == 0);
@@ -33,14 +33,9 @@ void TileSchedule::post(const TilePosition& tile, const SizeMask sizes, const Si
         assert(slot.mSizes == 0 && "a tile of the area shares its slot with another");
         slot = Slot{ .mTile = tile };
     }
-
-    // The interval bounds how often a tile that is there is built again; one that is not is built at once.
-    const TimePoint due = absent != 0 || slot.mUpdated == TimePoint() ? now : slot.mUpdated + mSettings.mUpdateInterval;
     if (slot.mSizes == 0) {
         ++mWaiting;
-        slot.mDue = due;
     }
-    slot.mDue = std::min(slot.mDue, due);
     slot.mSizes |= sizes;
     slot.mAbsent |= absent;
 }
@@ -52,7 +47,7 @@ std::optional<TileJob> TileSchedule::take(const TimePoint now) {
     Slot* next = nullptr;
     std::tuple<bool, std::int64_t> nextRank;
     for (Slot& slot : mSlots.getSlots()) {
-        if (slot.mSizes == 0 || slot.mDue > now) {
+        if (slot.mSizes == 0 || getDue(slot) > now) {
             continue;
         }
         const std::tuple rank(!isRequired(slot.mTile, slot.mAbsent), getSquaredDistance(mArea.mCentre, slot.mTile));
@@ -88,22 +83,16 @@ void TileSchedule::finish(const TileJob& job, const SizeMask lacking) {
     }
 }
 
-std::size_t TileSchedule::expedite() {
-    std::size_t left = 0;
-    if (mWaiting != 0) {
-        for (Slot& slot : mSlots.getSlots()) {
-            if (isRequired(slot.mTile, slot.mAbsent)) {
-                slot.mDue = {};
-                ++left;
-            }
-        }
-    }
-    return left + static_cast<std::size_t>(std::ranges::count_if(mAtWork, [&](const AtWork& work) {
-        const Slot& slot = mSlots.at(work.mJob.mTile);
-        // Counted once where the same tile waits as well.
-        const bool waits = slot.mTile == work.mJob.mTile && slot.mAbsent != 0;
-        return !waits && isRequired(work.mJob.mTile, work.mAbsent);
-    }));
+std::size_t TileSchedule::countRequired() const {
+    const auto isWaitedFor = [&](const Slot& slot) { return isRequired(slot.mTile, slot.mAbsent); };
+    const std::ptrdiff_t left = mWaiting == 0 ? 0 : std::ranges::count_if(mSlots.getSlots(), isWaitedFor);
+    return static_cast<std::size_t>(left)
+        + static_cast<std::size_t>(std::ranges::count_if(mAtWork, [&](const AtWork& work) {
+              const Slot& slot = mSlots.at(work.mJob.mTile);
+              // Counted once where the same tile waits as well.
+              const bool waits = slot.mTile == work.mJob.mTile && slot.mAbsent != 0;
+              return !waits && isRequired(work.mJob.mTile, work.mAbsent);
+          }));
 }
 
 std::optional<TimePoint> TileSchedule::getNextDue() const {
@@ -112,8 +101,8 @@ std::optional<TimePoint> TileSchedule::getNextDue() const {
         return next;
     }
     for (const Slot& slot : mSlots.getSlots()) {
-        if (slot.mSizes != 0 && (!next.has_value() || slot.mDue < *next) && !isAtWork(slot.mTile)) {
-            next = slot.mDue;
+        if (slot.mSizes != 0 && (!next.has_value() || getDue(slot) < *next) && !isAtWork(slot.mTile)) {
+            next = getDue(slot);
         }
     }
     return next;
@@ -148,7 +137,7 @@ TileScheduleStats TileSchedule::getStats(const TimePoint now) const {
         .mDelayed = mWaiting == 0
             ? 0
             : static_cast<std::size_t>(std::ranges::count_if(
-                  mSlots.getSlots(), [&](const Slot& slot) { return slot.mSizes != 0 && slot.mDue > now; }
+                  mSlots.getSlots(), [&](const Slot& slot) { return slot.mSizes != 0 && getDue(slot) > now; }
               )),
         .mAtWork = mAtWork.size(),
         .mTaken = mTaken,
@@ -157,6 +146,10 @@ TileScheduleStats TileSchedule::getStats(const TimePoint now) const {
 
 bool TileSchedule::isAtWork(const TilePosition& tile) const {
     return std::ranges::any_of(mAtWork, [&](const AtWork& work) { return work.mJob.mTile == tile; });
+}
+
+TimePoint TileSchedule::getDue(const Slot& slot) const {
+    return slot.mAbsent != 0 ? TimePoint() : slot.mUpdated + mSettings.mUpdateInterval;
 }
 
 bool TileSchedule::isRequired(const TilePosition& tile, const SizeMask absent) const {

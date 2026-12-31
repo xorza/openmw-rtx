@@ -192,9 +192,10 @@ worker          TileGeometry ── triangles, water, links of one tile
 - **A navigator job posted while its tile's job is at work waits for that one to end** (`Nav::TileSchedule`). Refused:
   upstream's queue of it, where the worker found the tile locked and put it off by an interval, idle, with a frame
   waiting.
-- **A wait takes the navigator jobs it stands on out of their delay** *(user)* (`Nav::TileSchedule::expedite`), as the
-  kernel's `flush_delayed_work` does ([kernel.org](https://docs.kernel.org/core-api/workqueue.html)). Refused: no delay
-  for any tile the mesh lacks, which leaves one changed every frame built every frame.
+- **A tile a mesh lacks is due at once, any other an interval after its last build** (`Nav::TileSchedule::getDue`), so
+  no wait stands on a delay *(user)*. It is worked out from what the slot holds. Refused: a stored time, which each
+  change of the slot had to correct: a job that took a tile's ground away did not, and a loading screen waited the
+  interval out.
 - **No tile has a revision.** Every change is posted, and a post never joins a job already at work, so no build is older
   than the last change. Refused: a wanted and a held revision, two copies to keep in step.
 - **The game asks for tiles at the loaded grid's edge**, built with one side missing and again when the next cell comes.

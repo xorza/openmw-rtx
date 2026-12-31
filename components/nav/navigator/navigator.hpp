@@ -163,7 +163,7 @@ private:
 
     SizeMask getSizes() const;
 
-    void postTiles(const TileRange& tiles, bool unknownAlone, TimePoint now);
+    void postTiles(const TileRange& tiles, bool unknownAlone);
 
     /// Hands `mesh` to a thread, which takes out of it what left the area.
     void clearLater(const std::shared_ptr<NavMesh>& mesh);
