@@ -18,7 +18,7 @@
 
 #include "Recast.h"
 #include "RecastAlloc.h"
-#include "RecastAssert.h"
+#include <assert.h>
 
 #include <math.h>
 #include <string.h>
@@ -83,16 +83,6 @@ void rcContext::doResetLog()
 	// Defined out of line to fix the weak v-tables warning
 }
 
-rcHeightfield* rcAllocHeightfield()
-{
-	return rcNew<rcHeightfield>(RC_ALLOC_PERM);
-}
-
-void rcFreeHeightField(rcHeightfield* heightfield)
-{
-	rcDelete(heightfield);
-}
-
 rcHeightfield::rcHeightfield()
 : width()
 , height()
@@ -117,16 +107,6 @@ rcHeightfield::~rcHeightfield()
 		rcFree(pools);
 		pools = next;
 	}
-}
-
-rcCompactHeightfield* rcAllocCompactHeightfield()
-{
-	return rcNew<rcCompactHeightfield>(RC_ALLOC_PERM);
-}
-
-void rcFreeCompactHeightfield(rcCompactHeightfield* compactHeightfield)
-{
-	rcDelete(compactHeightfield);
 }
 
 rcCompactHeightfield::rcCompactHeightfield()
@@ -159,44 +139,6 @@ rcCompactHeightfield::~rcCompactHeightfield()
 	rcFree(areas);
 }
 
-rcHeightfieldLayerSet* rcAllocHeightfieldLayerSet()
-{
-	return rcNew<rcHeightfieldLayerSet>(RC_ALLOC_PERM);
-}
-
-void rcFreeHeightfieldLayerSet(rcHeightfieldLayerSet* layerSet)
-{
-	rcDelete(layerSet);
-}
-
-rcHeightfieldLayerSet::rcHeightfieldLayerSet()
-: layers()
-, nlayers()
-{
-}
-
-rcHeightfieldLayerSet::~rcHeightfieldLayerSet()
-{
-	for (int i = 0; i < nlayers; ++i)
-	{
-		rcFree(layers[i].heights);
-		rcFree(layers[i].areas);
-		rcFree(layers[i].cons);
-	}
-	rcFree(layers);
-}
-
-
-rcContourSet* rcAllocContourSet()
-{
-	return rcNew<rcContourSet>(RC_ALLOC_PERM);
-}
-
-void rcFreeContourSet(rcContourSet* contourSet)
-{
-	rcDelete(contourSet);
-}
-
 rcContourSet::rcContourSet()
 : conts()
 , nconts()
@@ -219,16 +161,6 @@ rcContourSet::~rcContourSet()
 		rcFree(conts[i].rverts);
 	}
 	rcFree(conts);
-}
-
-rcPolyMesh* rcAllocPolyMesh()
-{
-	return rcNew<rcPolyMesh>(RC_ALLOC_PERM);
-}
-
-void rcFreePolyMesh(rcPolyMesh* polyMesh)
-{
-	rcDelete(polyMesh);
 }
 
 rcPolyMesh::rcPolyMesh()
@@ -286,25 +218,6 @@ rcPolyMeshDetail::rcPolyMeshDetail()
 {
 }
 
-void rcCalcBounds(const float* verts, int numVerts, float* minBounds, float* maxBounds)
-{
-	// Calculate bounding box.
-	rcVcopy(minBounds, verts);
-	rcVcopy(maxBounds, verts);
-	for (int i = 1; i < numVerts; ++i)
-	{
-		const float* v = &verts[i * 3];
-		rcVmin(minBounds, v);
-		rcVmax(maxBounds, v);
-	}
-}
-
-void rcCalcGridSize(const float* minBounds, const float* maxBounds, const float cellSize, int* sizeX, int* sizeZ)
-{
-	*sizeX = (int)((maxBounds[0] - minBounds[0]) / cellSize + 0.5f);
-	*sizeZ = (int)((maxBounds[2] - minBounds[2]) / cellSize + 0.5f);
-}
-
 bool rcCreateHeightfield(rcContext* context, rcHeightfield& heightfield, int sizeX, int sizeZ,
                          const float* minBounds, const float* maxBounds,
                          float cellSize, float cellHeight)
@@ -333,30 +246,6 @@ static void calcTriNormal(const float* v0, const float* v1, const float* v2, flo
 	rcVsub(e1, v2, v0);
 	rcVcross(faceNormal, e0, e1);
 	rcVnormalize(faceNormal);
-}
-
-void rcMarkWalkableTriangles(rcContext* context, const float walkableSlopeAngle,
-                             const float* verts, const int numVerts,
-                             const int* tris, const int numTris,
-                             unsigned char* triAreaIDs)
-{
-	rcIgnoreUnused(context);
-	rcIgnoreUnused(numVerts);
-
-	const float walkableThr = cosf(walkableSlopeAngle / 180.0f * RC_PI);
-
-	float norm[3];
-
-	for (int i = 0; i < numTris; ++i)
-	{
-		const int* tri = &tris[i * 3];
-		calcTriNormal(&verts[tri[0] * 3], &verts[tri[1] * 3], &verts[tri[2] * 3], norm);
-		// Check if the face is walkable.
-		if (norm[1] > walkableThr)
-		{
-			triAreaIDs[i] = RC_WALKABLE_AREA;
-		}
-	}
 }
 
 void rcClearUnwalkableTriangles(rcContext* context, const float walkableSlopeAngle,
@@ -405,7 +294,7 @@ int rcGetHeightFieldSpanCount(rcContext* context, const rcHeightfield& heightfie
 bool rcBuildCompactHeightfield(rcContext* context, const int walkableHeight, const int walkableClimb,
                                const rcHeightfield& heightfield, rcCompactHeightfield& compactHeightfield)
 {
-	rcAssert(context);
+	assert(context);
 
 	rcScopedTimer timer(context, RC_TIMER_BUILD_COMPACTHEIGHTFIELD);
 

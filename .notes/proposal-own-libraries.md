@@ -395,8 +395,6 @@ them, so their history can be followed.
 1. **The log's buffer**, which waits on nothing. Tests: messages of 4,094, 4,095 and 10,000 characters come out
    whole, one past 1 MiB loses nothing, and a line with no level keeps its first character. The dependency set is built
    and published again for the change to `vcpkg.json`.
-6. **Recast's folder cut down where it stands**, with its asserts on outside release. A corpus and `omw nav` in the
-   debug flavour then say whether any assert fires.
 7. **`polygons`**: the move, then `std::vector`, the answers, the names and the log, whose level goes from the engine
    too. A test for each of the four `BuildError`s that a field can be made to meet.
 8. **`graph`**: the move, then the tiles it owns, the search and `debugdraw`. Tests: a place that is not finite, for

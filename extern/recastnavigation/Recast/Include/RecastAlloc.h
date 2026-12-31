@@ -19,7 +19,7 @@
 #ifndef RECASTALLOC_H
 #define RECASTALLOC_H
 
-#include "RecastAssert.h"
+#include <assert.h>
 
 #include <stdlib.h>
 #include <stdint.h>
@@ -135,19 +135,19 @@ class rcVectorBase
 	void clear() { destroy_range(0, m_size); m_size = 0; }
 
 	void push_back(const T& value);
-	void pop_back() { rcAssert(m_size > 0); back().~T(); m_size--; }
+	void pop_back() { assert(m_size > 0); back().~T(); m_size--; }
 
 	rcSizeType size() const { return m_size; }
 	rcSizeType capacity() const { return m_cap; }
 	bool empty() const { return size() == 0; }
 
-	const T& operator[](rcSizeType i) const { rcAssert(i >= 0 && i < m_size); return m_data[i]; }
-	T& operator[](rcSizeType i) { rcAssert(i >= 0 && i < m_size); return m_data[i]; }
+	const T& operator[](rcSizeType i) const { assert(i >= 0 && i < m_size); return m_data[i]; }
+	T& operator[](rcSizeType i) { assert(i >= 0 && i < m_size); return m_data[i]; }
 
-	const T& front() const { rcAssert(m_size); return m_data[0]; }
-	T& front() { rcAssert(m_size); return m_data[0]; }
-	const T& back() const { rcAssert(m_size); return m_data[m_size - 1]; }
-	T& back() { rcAssert(m_size); return m_data[m_size - 1]; }
+	const T& front() const { assert(m_size); return m_data[0]; }
+	T& front() { assert(m_size); return m_data[0]; }
+	const T& back() const { assert(m_size); return m_data[m_size - 1]; }
+	T& back() { assert(m_size); return m_data[m_size - 1]; }
 	const T* data() const { return m_data; }
 	T* data() { return m_data; }
 
@@ -186,7 +186,7 @@ bool rcVectorBase<T, H>::reserve(rcSizeType count)
 template <typename T, rcAllocHint H>
 T* rcVectorBase<T, H>::allocate_and_copy(rcSizeType size)
 {
-	rcAssert(RC_SIZE_MAX / static_cast<rcSizeType>(sizeof(T)) >= size);
+	assert(RC_SIZE_MAX / static_cast<rcSizeType>(sizeof(T)) >= size);
 	T* new_data = static_cast<T*>(rcAlloc(sizeof(T) * size, H));
 	if (new_data)
 	{
@@ -230,7 +230,7 @@ void rcVectorBase<T, H>::push_back(const T& value)
 template <typename T, rcAllocHint H>
 rcSizeType rcVectorBase<T, H>::get_new_capacity(rcSizeType min_capacity)
 {
-	rcAssert(min_capacity <= RC_SIZE_MAX);
+	assert(min_capacity <= RC_SIZE_MAX);
 	if (rcUnlikely(m_cap >= RC_SIZE_MAX / 2))
 	{
 		return RC_SIZE_MAX;

@@ -23,8 +23,7 @@
 #include <stdio.h>
 #include "Recast.h"
 #include "RecastAlloc.h"
-#include "RecastAssert.h"
-
+#include <assert.h>
 
 static const unsigned RC_UNSET_HEIGHT = 0xffff;
 
@@ -35,7 +34,6 @@ struct rcHeightPatch
 	unsigned short* data;
 	int xmin, ymin, width, height;
 };
-
 
 inline float vdot2(const float* a, const float* b)
 {
@@ -299,7 +297,6 @@ static float distToPoly(int nvert, const float* verts, const float* p)
 	return c ? -dmin : dmin;
 }
 
-
 static unsigned short getHeight(const float fx, const float fy, const float fz,
 								const float /*cs*/, const float ics, const float ch,
 								const int radius, const rcHeightPatch& hp)
@@ -379,7 +376,6 @@ static unsigned short getHeight(const float fx, const float fy, const float fz,
 	}
 	return h;
 }
-
 
 enum EdgeValues
 {
@@ -724,7 +720,6 @@ static void triangulateHull(const int /*nverts*/, const float* verts, const int 
 	}
 }
 
-
 inline float getJitterX(const int i)
 {
 	return (((i * 0x8da6b343) & 0xffff) / 65535.0f * 2.0f) - 1.0f;
@@ -1063,7 +1058,7 @@ static void seedArrayWithPolyCenter(rcContext* ctx, const rcCompactHeightfield& 
 		}
 	}
 	
-	rcAssert(startSpanIndex != -1);
+	assert(startSpanIndex != -1);
 	// Find center of the polygon
 	int pcx = 0, pcy = 0;
 	for (int j = 0; j < npoly; ++j)
@@ -1151,7 +1146,6 @@ static void seedArrayWithPolyCenter(rcContext* ctx, const rcCompactHeightfield& 
 	const rcCompactSpan& cs = chf.spans[ci];
 	hp.data[cx-hp.xmin+(cy-hp.ymin)*hp.width] = cs.y;
 }
-
 
 static void push3(rcTempVector<int>& queue, int v1, int v2, int v3)
 {
@@ -1284,7 +1278,7 @@ bool rcBuildPolyMeshDetail(rcContext* ctx, const rcPolyMesh& mesh, const rcCompa
 						   const float sampleDist, const float sampleMaxError,
 						   rcPolyMeshDetail& dmesh)
 {
-	rcAssert(ctx);
+	assert(ctx);
 	
 	rcScopedTimer timer(ctx, RC_TIMER_BUILD_POLYMESHDETAIL);
 	
@@ -1499,79 +1493,3 @@ bool rcBuildPolyMeshDetail(rcContext* ctx, const rcPolyMesh& mesh, const rcCompa
 	return true;
 }
 
-/// @see rcAllocPolyMeshDetail, rcPolyMeshDetail
-bool rcMergePolyMeshDetails(rcContext* ctx, rcPolyMeshDetail** meshes, const int nmeshes, rcPolyMeshDetail& mesh)
-{
-	rcAssert(ctx);
-	
-	rcScopedTimer timer(ctx, RC_TIMER_MERGE_POLYMESHDETAIL);
-	
-	int maxVerts = 0;
-	int maxTris = 0;
-	int maxMeshes = 0;
-	
-	for (int i = 0; i < nmeshes; ++i)
-	{
-		if (!meshes[i]) continue;
-		maxVerts += meshes[i]->nverts;
-		maxTris += meshes[i]->ntris;
-		maxMeshes += meshes[i]->nmeshes;
-	}
-	
-	mesh.nmeshes = 0;
-	mesh.meshes = (unsigned int*)rcAlloc(sizeof(unsigned int)*maxMeshes*4, RC_ALLOC_PERM);
-	if (!mesh.meshes)
-	{
-		ctx->log(RC_LOG_ERROR, "rcBuildPolyMeshDetail: Out of memory 'pmdtl.meshes' (%d).", maxMeshes*4);
-		return false;
-	}
-	
-	mesh.ntris = 0;
-	mesh.tris = (unsigned char*)rcAlloc(sizeof(unsigned char)*maxTris*4, RC_ALLOC_PERM);
-	if (!mesh.tris)
-	{
-		ctx->log(RC_LOG_ERROR, "rcBuildPolyMeshDetail: Out of memory 'dmesh.tris' (%d).", maxTris*4);
-		return false;
-	}
-	
-	mesh.nverts = 0;
-	mesh.verts = (float*)rcAlloc(sizeof(float)*maxVerts*3, RC_ALLOC_PERM);
-	if (!mesh.verts)
-	{
-		ctx->log(RC_LOG_ERROR, "rcBuildPolyMeshDetail: Out of memory 'dmesh.verts' (%d).", maxVerts*3);
-		return false;
-	}
-	
-	// Merge datas.
-	for (int i = 0; i < nmeshes; ++i)
-	{
-		rcPolyMeshDetail* dm = meshes[i];
-		if (!dm) continue;
-		for (int j = 0; j < dm->nmeshes; ++j)
-		{
-			unsigned int* dst = &mesh.meshes[mesh.nmeshes*4];
-			unsigned int* src = &dm->meshes[j*4];
-			dst[0] = (unsigned int)mesh.nverts+src[0];
-			dst[1] = src[1];
-			dst[2] = (unsigned int)mesh.ntris+src[2];
-			dst[3] = src[3];
-			mesh.nmeshes++;
-		}
-		
-		for (int k = 0; k < dm->nverts; ++k)
-		{
-			rcVcopy(&mesh.verts[mesh.nverts*3], &dm->verts[k*3]);
-			mesh.nverts++;
-		}
-		for (int k = 0; k < dm->ntris; ++k)
-		{
-			mesh.tris[mesh.ntris*4+0] = dm->tris[k*4+0];
-			mesh.tris[mesh.ntris*4+1] = dm->tris[k*4+1];
-			mesh.tris[mesh.ntris*4+2] = dm->tris[k*4+2];
-			mesh.tris[mesh.ntris*4+3] = dm->tris[k*4+3];
-			mesh.ntris++;
-		}
-	}
-	
-	return true;
-}

@@ -19,7 +19,7 @@
 #include <math.h>
 #include "Recast.h"
 #include "RecastAlloc.h"
-#include "RecastAssert.h"
+#include <assert.h>
 
 /// Check whether two bounding boxes overlap
 ///
@@ -193,7 +193,7 @@ bool rcAddSpan(rcContext* context, rcHeightfield& heightfield,
                const unsigned short spanMin, const unsigned short spanMax,
                const unsigned char areaID, const int flagMergeThreshold)
 {
-	rcAssert(context);
+	assert(context);
 
 	if (!addSpan(heightfield, x, z, spanMin, spanMax, areaID, flagMergeThreshold))
 	{
@@ -229,7 +229,7 @@ static void dividePolyRow(const float* inVerts, int inVertsCount,
                           float* outRemainder, int* outRemainderCount,
                           float axisOffset, float& minX, float& maxX)
 {
-	rcAssert(inVertsCount <= 12);
+	assert(inVertsCount <= 12);
 	if (inVertsCount == 0)
 	{
 		*outRowCount = 0;
@@ -318,7 +318,7 @@ static void dividePolyCell(const float* inVerts, const int inVertsCount,
 	int* outVertsCount, float& spanMin, float& spanMax,
 	float* outRemainder, int* outRemainderCount, const float axisOffset)
 {
-	rcAssert(inVertsCount <= 12);
+	assert(inVertsCount <= 12);
 	if (inVertsCount == 0)
 	{
 		*outVertsCount = 0;
@@ -582,7 +582,7 @@ bool rcRasterizeTriangle(rcContext* context,
                          const float* v0, const float* v1, const float* v2,
                          const unsigned char areaID, rcHeightfield& heightfield, const int flagMergeThreshold)
 {
-	rcAssert(context != NULL);
+	assert(context != NULL);
 
 	rcScopedTimer timer(context, RC_TIMER_RASTERIZE_TRIANGLES);
 
@@ -603,7 +603,7 @@ bool rcRasterizeTriangles(rcContext* context,
                           const int* tris, const unsigned char* triAreaIDs, const int numTris,
                           rcHeightfield& heightfield, const int flagMergeThreshold)
 {
-	rcAssert(context != NULL);
+	assert(context != NULL);
 
 	rcScopedTimer timer(context, RC_TIMER_RASTERIZE_TRIANGLES);
 	
@@ -625,55 +625,3 @@ bool rcRasterizeTriangles(rcContext* context,
 	return true;
 }
 
-bool rcRasterizeTriangles(rcContext* context,
-                          const float* verts, const int /*nv*/,
-                          const unsigned short* tris, const unsigned char* triAreaIDs, const int numTris,
-                          rcHeightfield& heightfield, const int flagMergeThreshold)
-{
-	rcAssert(context != NULL);
-
-	rcScopedTimer timer(context, RC_TIMER_RASTERIZE_TRIANGLES);
-
-	// Rasterize the triangles.
-	const float inverseCellSize = 1.0f / heightfield.cs;
-	const float inverseCellHeight = 1.0f / heightfield.ch;
-	for (int triIndex = 0; triIndex < numTris; ++triIndex)
-	{
-		const float* v0 = &verts[tris[triIndex * 3 + 0] * 3];
-		const float* v1 = &verts[tris[triIndex * 3 + 1] * 3];
-		const float* v2 = &verts[tris[triIndex * 3 + 2] * 3];
-		if (!rasterizeTri(v0, v1, v2, triAreaIDs[triIndex], heightfield, heightfield.bmin, heightfield.bmax, heightfield.cs, inverseCellSize, inverseCellHeight, flagMergeThreshold))
-		{
-			context->log(RC_LOG_ERROR, "rcRasterizeTriangles: Out of memory.");
-			return false;
-		}
-	}
-
-	return true;
-}
-
-bool rcRasterizeTriangles(rcContext* context,
-                          const float* verts, const unsigned char* triAreaIDs, const int numTris,
-                          rcHeightfield& heightfield, const int flagMergeThreshold)
-{
-	rcAssert(context != NULL);
-
-	rcScopedTimer timer(context, RC_TIMER_RASTERIZE_TRIANGLES);
-	
-	// Rasterize the triangles.
-	const float inverseCellSize = 1.0f / heightfield.cs;
-	const float inverseCellHeight = 1.0f / heightfield.ch;
-	for (int triIndex = 0; triIndex < numTris; ++triIndex)
-	{
-		const float* v0 = &verts[(triIndex * 3 + 0) * 3];
-		const float* v1 = &verts[(triIndex * 3 + 1) * 3];
-		const float* v2 = &verts[(triIndex * 3 + 2) * 3];
-		if (!rasterizeTri(v0, v1, v2, triAreaIDs[triIndex], heightfield, heightfield.bmin, heightfield.bmax, heightfield.cs, inverseCellSize, inverseCellHeight, flagMergeThreshold))
-		{
-			context->log(RC_LOG_ERROR, "rcRasterizeTriangles: Out of memory.");
-			return false;
-		}
-	}
-
-	return true;
-}

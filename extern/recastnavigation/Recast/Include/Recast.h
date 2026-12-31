@@ -211,75 +211,6 @@ private:
 	const rcTimerLabel m_label;
 };
 
-/// Specifies a configuration to use when performing Recast builds.
-/// @ingroup recast
-struct rcConfig
-{
-	/// The width of the field along the x-axis. [Limit: >= 0] [Units: vx]
-	int width;
-
-	/// The height of the field along the z-axis. [Limit: >= 0] [Units: vx]
-	int height;
-	
-	/// The width/height size of tile's on the xz-plane. [Limit: >= 0] [Units: vx]
-	int tileSize;
-	
-	/// The size of the non-navigable border around the heightfield. [Limit: >=0] [Units: vx]
-	int borderSize;
-
-	/// The xz-plane cell size to use for fields. [Limit: > 0] [Units: wu] 
-	float cs;
-
-	/// The y-axis cell size to use for fields. [Limit: > 0] [Units: wu]
-	float ch;
-
-	/// The minimum bounds of the field's AABB. [(x, y, z)] [Units: wu]
-	float bmin[3]; 
-
-	/// The maximum bounds of the field's AABB. [(x, y, z)] [Units: wu]
-	float bmax[3];
-
-	/// The maximum slope that is considered walkable. [Limits: 0 <= value < 90] [Units: Degrees] 
-	float walkableSlopeAngle;
-
-	/// Minimum floor to 'ceiling' height that will still allow the floor area to 
-	/// be considered walkable. [Limit: >= 3] [Units: vx] 
-	int walkableHeight;
-	
-	/// Maximum ledge height that is considered to still be traversable. [Limit: >=0] [Units: vx] 
-	int walkableClimb;
-	
-	/// The distance to erode/shrink the walkable area of the heightfield away from 
-	/// obstructions.  [Limit: >=0] [Units: vx] 
-	int walkableRadius;
-	
-	/// The maximum allowed length for contour edges along the border of the mesh. [Limit: >=0] [Units: vx] 
-	int maxEdgeLen;
-	
-	/// The maximum distance a simplified contour's border edges should deviate 
-	/// the original raw contour. [Limit: >=0] [Units: vx]
-	float maxSimplificationError;
-	
-	/// The minimum number of cells allowed to form isolated island areas. [Limit: >=0] [Units: vx] 
-	int minRegionArea;
-	
-	/// Any regions with a span count smaller than this value will, if possible, 
-	/// be merged with larger regions. [Limit: >=0] [Units: vx] 
-	int mergeRegionArea;
-	
-	/// The maximum number of vertices allowed for polygons generated during the 
-	/// contour to polygon conversion process. [Limit: >= 3] 
-	int maxVertsPerPoly;
-	
-	/// Sets the sampling distance to use when generating the detail mesh.
-	/// (For height detail only.) [Limits: 0 or >= 0.9] [Units: wu] 
-	float detailSampleDist;
-	
-	/// The maximum distance the detail mesh surface should deviate from heightfield
-	/// data. (For height detail only.) [Limit: >=0] [Units: wu] 
-	float detailSampleMaxError;
-};
-
 /// Defines the number of bits allocated to rcSpan::smin and rcSpan::smax.
 static const int RC_SPAN_HEIGHT_BITS = 13;
 /// Defines the maximum value for rcSpan::smin and rcSpan::smax.
@@ -379,44 +310,6 @@ private:
 	rcCompactHeightfield& operator=(const rcCompactHeightfield&);
 };
 
-/// Represents a heightfield layer within a layer set.
-/// @see rcHeightfieldLayerSet
-struct rcHeightfieldLayer
-{
-	float bmin[3];				///< The minimum bounds in world space. [(x, y, z)]
-	float bmax[3];				///< The maximum bounds in world space. [(x, y, z)]
-	float cs;					///< The size of each cell. (On the xz-plane.)
-	float ch;					///< The height of each cell. (The minimum increment along the y-axis.)
-	int width;					///< The width of the heightfield. (Along the x-axis in cell units.)
-	int height;					///< The height of the heightfield. (Along the z-axis in cell units.)
-	int minx;					///< The minimum x-bounds of usable data.
-	int maxx;					///< The maximum x-bounds of usable data.
-	int miny;					///< The minimum y-bounds of usable data. (Along the z-axis.)
-	int maxy;					///< The maximum y-bounds of usable data. (Along the z-axis.)
-	int hmin;					///< The minimum height bounds of usable data. (Along the y-axis.)
-	int hmax;					///< The maximum height bounds of usable data. (Along the y-axis.)
-	unsigned char* heights;		///< The heightfield. [Size: width * height]
-	unsigned char* areas;		///< Area ids. [Size: Same as #heights]
-	unsigned char* cons;		///< Packed neighbor connection information. [Size: Same as #heights]
-};
-
-/// Represents a set of heightfield layers.
-/// @ingroup recast
-/// @see rcAllocHeightfieldLayerSet, rcFreeHeightfieldLayerSet 
-struct rcHeightfieldLayerSet
-{
-	rcHeightfieldLayerSet();
-	~rcHeightfieldLayerSet();
-	
-	rcHeightfieldLayer* layers;			///< The layers in the set. [Size: #nlayers]
-	int nlayers;						///< The number of layers in the set.
-	
-private:
-	// Explicitly-disabled copy constructor and copy assignment operator.
-	rcHeightfieldLayerSet(const rcHeightfieldLayerSet&);
-	rcHeightfieldLayerSet& operator=(const rcHeightfieldLayerSet&);
-};
-
 /// Represents a simple, non-overlapping contour in field space.
 struct rcContour
 {
@@ -505,66 +398,6 @@ private:
 /// Functions used to allocate and de-allocate Recast objects.
 /// @see rcAllocSetCustom
 /// @{
-
-/// Allocates a heightfield object using the Recast allocator.
-/// @return A heightfield that is ready for initialization, or null on failure.
-/// @ingroup recast
-/// @see rcCreateHeightfield, rcFreeHeightField
-rcHeightfield* rcAllocHeightfield();
-
-/// Frees the specified heightfield object using the Recast allocator.
-/// @param[in]		heightfield	A heightfield allocated using #rcAllocHeightfield
-/// @ingroup recast
-/// @see rcAllocHeightfield
-void rcFreeHeightField(rcHeightfield* heightfield);
-
-/// Allocates a compact heightfield object using the Recast allocator.
-/// @return A compact heightfield that is ready for initialization, or null on failure.
-/// @ingroup recast
-/// @see rcBuildCompactHeightfield, rcFreeCompactHeightfield
-rcCompactHeightfield* rcAllocCompactHeightfield();
-
-/// Frees the specified compact heightfield object using the Recast allocator.
-/// @param[in]		compactHeightfield		A compact heightfield allocated using #rcAllocCompactHeightfield
-/// @ingroup recast
-/// @see rcAllocCompactHeightfield
-void rcFreeCompactHeightfield(rcCompactHeightfield* compactHeightfield);
-
-/// Allocates a heightfield layer set using the Recast allocator.
-/// @return A heightfield layer set that is ready for initialization, or null on failure.
-/// @ingroup recast
-/// @see rcBuildHeightfieldLayers, rcFreeHeightfieldLayerSet
-rcHeightfieldLayerSet* rcAllocHeightfieldLayerSet();
-
-/// Frees the specified heightfield layer set using the Recast allocator.
-/// @param[in]		layerSet	A heightfield layer set allocated using #rcAllocHeightfieldLayerSet
-/// @ingroup recast
-/// @see rcAllocHeightfieldLayerSet
-void rcFreeHeightfieldLayerSet(rcHeightfieldLayerSet* layerSet);
-
-/// Allocates a contour set object using the Recast allocator.
-/// @return A contour set that is ready for initialization, or null on failure.
-/// @ingroup recast
-/// @see rcBuildContours, rcFreeContourSet
-rcContourSet* rcAllocContourSet();
-
-/// Frees the specified contour set using the Recast allocator.
-/// @param[in]		contourSet	A contour set allocated using #rcAllocContourSet
-/// @ingroup recast
-/// @see rcAllocContourSet
-void rcFreeContourSet(rcContourSet* contourSet);
-
-/// Allocates a polygon mesh object using the Recast allocator.
-/// @return A polygon mesh that is ready for initialization, or null on failure.
-/// @ingroup recast
-/// @see rcBuildPolyMesh, rcFreePolyMesh
-rcPolyMesh* rcAllocPolyMesh();
-
-/// Frees the specified polygon mesh using the Recast allocator.
-/// @param[in]		polyMesh	A polygon mesh allocated using #rcAllocPolyMesh
-/// @ingroup recast
-/// @see rcAllocPolyMesh
-void rcFreePolyMesh(rcPolyMesh* polyMesh);
 
 /// Allocates a detail mesh object using the Recast allocator.
 /// @return A detail mesh that is ready for initialization, or null on failure.
@@ -704,27 +537,6 @@ inline void rcVcross(float* dest, const float* v1, const float* v2)
 	dest[2] = v1[0]*v2[1] - v1[1]*v2[0];
 }
 
-/// Derives the dot product of two vectors. (@p v1 . @p v2)
-/// @param[in]		v1	A Vector [(x, y, z)]
-/// @param[in]		v2	A vector [(x, y, z)]
-/// @return The dot product.
-inline float rcVdot(const float* v1, const float* v2)
-{
-	return v1[0]*v2[0] + v1[1]*v2[1] + v1[2]*v2[2];
-}
-
-/// Performs a scaled vector addition. (@p v1 + (@p v2 * @p s))
-/// @param[out]		dest	The result vector. [(x, y, z)]
-/// @param[in]		v1		The base vector. [(x, y, z)]
-/// @param[in]		v2		The vector to scale and add to @p v1. [(x, y, z)]
-/// @param[in]		s		The amount to scale @p v2 by before adding to @p v1.
-inline void rcVmad(float* dest, const float* v1, const float* v2, const float s)
-{
-	dest[0] = v1[0]+v2[0]*s;
-	dest[1] = v1[1]+v2[1]*s;
-	dest[2] = v1[2]+v2[2]*s;
-}
-
 /// Performs a vector addition. (@p v1 + @p v2)
 /// @param[out]		dest	The result vector. [(x, y, z)]
 /// @param[in]		v1		The base vector. [(x, y, z)]
@@ -777,30 +589,6 @@ inline void rcVcopy(float* dest, const float* v)
 	dest[2] = v[2];
 }
 
-/// Returns the distance between two points.
-/// @param[in]		v1	A point. [(x, y, z)]
-/// @param[in]		v2	A point. [(x, y, z)]
-/// @return The distance between the two points.
-inline float rcVdist(const float* v1, const float* v2)
-{
-	float dx = v2[0] - v1[0];
-	float dy = v2[1] - v1[1];
-	float dz = v2[2] - v1[2];
-	return rcSqrt(dx*dx + dy*dy + dz*dz);
-}
-
-/// Returns the square of the distance between two points.
-/// @param[in]		v1	A point. [(x, y, z)]
-/// @param[in]		v2	A point. [(x, y, z)]
-/// @return The square of the distance between the two points.
-inline float rcVdistSqr(const float* v1, const float* v2)
-{
-	float dx = v2[0] - v1[0];
-	float dy = v2[1] - v1[1];
-	float dz = v2[2] - v1[2];
-	return dx*dx + dy*dy + dz*dz;
-}
-
 /// Normalizes the vector.
 /// @param[in,out]	v	The vector to normalize. [(x, y, z)]
 inline void rcVnormalize(float* v)
@@ -815,23 +603,6 @@ inline void rcVnormalize(float* v)
 /// @name Heightfield Functions
 /// @see rcHeightfield
 /// @{
-
-/// Calculates the bounding box of an array of vertices.
-/// @ingroup recast
-/// @param[in]		verts		An array of vertices. [(x, y, z) * @p nv]
-/// @param[in]		numVerts	The number of vertices in the @p verts array.
-/// @param[out]		minBounds	The minimum bounds of the AABB. [(x, y, z)] [Units: wu]
-/// @param[out]		maxBounds	The maximum bounds of the AABB. [(x, y, z)] [Units: wu]
-void rcCalcBounds(const float* verts, int numVerts, float* minBounds, float* maxBounds);
-
-/// Calculates the grid size based on the bounding box and grid cell size.
-/// @ingroup recast
-/// @param[in]		minBounds	The minimum bounds of the AABB. [(x, y, z)] [Units: wu]
-/// @param[in]		maxBounds	The maximum bounds of the AABB. [(x, y, z)] [Units: wu]
-/// @param[in]		cellSize	The xz-plane cell size. [Limit: > 0] [Units: wu]
-/// @param[out]		sizeX		The width along the x-axis. [Limit: >= 0] [Units: vx]
-/// @param[out]		sizeZ		The height along the z-axis. [Limit: >= 0] [Units: vx]
-void rcCalcGridSize(const float* minBounds, const float* maxBounds, float cellSize, int* sizeX, int* sizeZ);
 
 /// Initializes a new heightfield.
 /// See the #rcConfig documentation for more information on the configuration parameters.
@@ -851,28 +622,6 @@ void rcCalcGridSize(const float* minBounds, const float* maxBounds, float cellSi
 bool rcCreateHeightfield(rcContext* context, rcHeightfield& heightfield, int sizeX, int sizeZ,
 						 const float* minBounds, const float* maxBounds,
 						 float cellSize, float cellHeight);
-
-/// Sets the area id of all triangles with a slope below the specified value
-/// to #RC_WALKABLE_AREA.
-///
-/// Only sets the area id's for the walkable triangles.  Does not alter the
-/// area id's for un-walkable triangles.
-/// 
-/// See the #rcConfig documentation for more information on the configuration parameters.
-/// 
-/// @see rcHeightfield, rcClearUnwalkableTriangles, rcRasterizeTriangles
-/// 
-/// @ingroup recast
-/// @param[in,out]	context				The build context to use during the operation.
-/// @param[in]		walkableSlopeAngle	The maximum slope that is considered walkable.
-/// 									[Limits: 0 <= value < 90] [Units: Degrees]
-/// @param[in]		verts				The vertices. [(x, y, z) * @p nv]
-/// @param[in]		numVerts			The number of vertices.
-/// @param[in]		tris				The triangle vertex indices. [(vertA, vertB, vertC) * @p nt]
-/// @param[in]		numTris				The number of triangles.
-/// @param[out]		triAreaIDs			The triangle area ids. [Length: >= @p nt]
-void rcMarkWalkableTriangles(rcContext* context, float walkableSlopeAngle, const float* verts, int numVerts,
-							 const int* tris, int numTris, unsigned char* triAreaIDs); 
 
 /// Sets the area id of all triangles with a slope greater than or equal to the specified value to #RC_NULL_AREA.
 /// 
@@ -958,47 +707,6 @@ bool rcRasterizeTriangle(rcContext* context,
 bool rcRasterizeTriangles(rcContext* context,
                           const float* verts, int numVerts,
                           const int* tris, const unsigned char* triAreaIDs, int numTris,
-                          rcHeightfield& heightfield, int flagMergeThreshold = 1);
-
-/// Rasterizes an indexed triangle mesh into the specified heightfield.
-///
-/// Spans will only be added for triangles that overlap the heightfield grid.
-/// 
-/// @see rcHeightfield
-/// @ingroup recast
-/// @param[in,out]	context				The build context to use during the operation.
-/// @param[in]		verts				The vertices. [(x, y, z) * @p nv]
-/// @param[in]		numVerts			The number of vertices. (unused) TODO (graham): Remove in next major release
-/// @param[in]		tris				The triangle indices. [(vertA, vertB, vertC) * @p nt]
-/// @param[in]		triAreaIDs			The area id's of the triangles. [Limit: <= #RC_WALKABLE_AREA] [Size: @p nt]
-/// @param[in]		numTris				The number of triangles.
-/// @param[in,out]	heightfield			An initialized heightfield.
-/// @param[in]		flagMergeThreshold	The distance where the walkable flag is favored over the non-walkable flag. 
-/// 									[Limit: >= 0] [Units: vx]
-/// @returns True if the operation completed successfully.
-bool rcRasterizeTriangles(rcContext* context,
-                          const float* verts, int numVerts,
-                          const unsigned short* tris, const unsigned char* triAreaIDs, int numTris,
-                          rcHeightfield& heightfield, int flagMergeThreshold = 1);
-
-/// Rasterizes a triangle list into the specified heightfield.
-///
-/// Expects each triangle to be specified as three sequential vertices of 3 floats.
-///
-/// Spans will only be added for triangles that overlap the heightfield grid.
-/// 
-/// @see rcHeightfield
-/// @ingroup recast
-/// @param[in,out]	context				The build context to use during the operation.
-/// @param[in]		verts				The triangle vertices. [(ax, ay, az, bx, by, bz, cx, by, cx) * @p nt]
-/// @param[in]		triAreaIDs			The area id's of the triangles. [Limit: <= #RC_WALKABLE_AREA] [Size: @p nt]
-/// @param[in]		numTris				The number of triangles.
-/// @param[in,out]	heightfield			An initialized heightfield.
-/// @param[in]		flagMergeThreshold	The distance where the walkable flag is favored over the non-walkable flag. 
-/// 									[Limit: >= 0] [Units: vx]
-/// @returns True if the operation completed successfully.
-bool rcRasterizeTriangles(rcContext* context,
-                          const float* verts, const unsigned char* triAreaIDs, int numTris,
                           rcHeightfield& heightfield, int flagMergeThreshold = 1);
 
 /// Marks non-walkable spans as walkable if their maximum is within @p walkableClimb of the span below them.
@@ -1105,83 +813,6 @@ bool rcBuildCompactHeightfield(rcContext* context, int walkableHeight, int walka
 /// @returns True if the operation completed successfully.
 bool rcErodeWalkableArea(rcContext* context, int erosionRadius, rcCompactHeightfield& compactHeightfield);
 
-/// Applies a median filter to walkable area types (based on area id), removing noise.
-/// 
-/// This filter is usually applied after applying area id's using functions
-/// such as #rcMarkBoxArea, #rcMarkConvexPolyArea, and #rcMarkCylinderArea.
-/// 
-/// @see rcCompactHeightfield
-/// @ingroup recast
-/// 
-/// @param[in,out]	context		The build context to use during the operation.
-/// @param[in,out]	compactHeightfield		A populated compact heightfield.
-/// @returns True if the operation completed successfully.
-bool rcMedianFilterWalkableArea(rcContext* context, rcCompactHeightfield& compactHeightfield);
-
-/// Applies an area id to all spans within the specified bounding box. (AABB) 
-/// 
-/// @see rcCompactHeightfield, rcMedianFilterWalkableArea
-/// @ingroup recast
-/// 
-/// @param[in,out]	context				The build context to use during the operation.
-/// @param[in]		boxMinBounds		The minimum extents of the bounding box. [(x, y, z)] [Units: wu]
-/// @param[in]		boxMaxBounds		The maximum extents of the bounding box. [(x, y, z)] [Units: wu]
-/// @param[in]		areaId				The area id to apply. [Limit: <= #RC_WALKABLE_AREA]
-/// @param[in,out]	compactHeightfield	A populated compact heightfield.
-void rcMarkBoxArea(rcContext* context, const float* boxMinBounds, const float* boxMaxBounds, unsigned char areaId,
-				   rcCompactHeightfield& compactHeightfield);
-
-/// Applies the area id to the all spans within the specified convex polygon. 
-///
-/// The value of spacial parameters are in world units.
-/// 
-/// The y-values of the polygon vertices are ignored. So the polygon is effectively 
-/// projected onto the xz-plane, translated to @p minY, and extruded to @p maxY.
-/// 
-/// @see rcCompactHeightfield, rcMedianFilterWalkableArea
-/// @ingroup recast
-/// 
-/// @param[in,out]	context				The build context to use during the operation.
-/// @param[in]		verts				The vertices of the polygon [For: (x, y, z) * @p numVerts]
-/// @param[in]		numVerts			The number of vertices in the polygon.
-/// @param[in]		minY				The height of the base of the polygon. [Units: wu]
-/// @param[in]		maxY				The height of the top of the polygon. [Units: wu]
-/// @param[in]		areaId				The area id to apply. [Limit: <= #RC_WALKABLE_AREA]
-/// @param[in,out]	compactHeightfield	A populated compact heightfield.
-void rcMarkConvexPolyArea(rcContext* context, const float* verts, int numVerts,
-						  float minY, float maxY, unsigned char areaId,
-						  rcCompactHeightfield& compactHeightfield);
-
-/// Expands a convex polygon along its vertex normals by the given offset amount.
-/// Inserts extra vertices to bevel sharp corners.
-///
-/// Helper function to offset convex polygons for rcMarkConvexPolyArea.
-///
-/// @ingroup recast
-/// 
-/// @param[in]		verts		The vertices of the polygon [Form: (x, y, z) * @p numVerts]
-/// @param[in]		numVerts	The number of vertices in the polygon.
-/// @param[in]		offset		How much to offset the polygon by. [Units: wu]
-/// @param[out]		outVerts	The offset vertices (should hold up to 2 * @p numVerts) [Form: (x, y, z) * return value]
-/// @param[in]		maxOutVerts	The max number of vertices that can be stored to @p outVerts.
-/// @returns Number of vertices in the offset polygon or 0 if too few vertices in @p outVerts.
-int rcOffsetPoly(const float* verts, int numVerts, float offset, float* outVerts, int maxOutVerts);
-
-/// Applies the area id to all spans within the specified y-axis-aligned cylinder.
-/// 
-/// @see rcCompactHeightfield, rcMedianFilterWalkableArea
-/// 
-/// @ingroup recast
-/// 
-/// @param[in,out]	context				The build context to use during the operation.
-/// @param[in]		position			The center of the base of the cylinder. [Form: (x, y, z)] [Units: wu] 
-/// @param[in]		radius				The radius of the cylinder. [Units: wu] [Limit: > 0]
-/// @param[in]		height				The height of the cylinder. [Units: wu] [Limit: > 0]
-/// @param[in]		areaId				The area id to apply. [Limit: <= #RC_WALKABLE_AREA]
-/// @param[in,out]	compactHeightfield	A populated compact heightfield.
-void rcMarkCylinderArea(rcContext* context, const float* position, float radius, float height,
-						unsigned char areaId, rcCompactHeightfield& compactHeightfield);
-
 /// Builds the distance field for the specified compact heightfield. 
 /// @ingroup recast
 /// @param[in,out]	ctx		The build context to use during the operation.
@@ -1201,31 +832,6 @@ bool rcBuildDistanceField(rcContext* ctx, rcCompactHeightfield& chf);
 /// 								be merged with larger regions. [Limit: >=0] [Units: vx] 
 /// @returns True if the operation completed successfully.
 bool rcBuildRegions(rcContext* ctx, rcCompactHeightfield& chf, int borderSize, int minRegionArea, int mergeRegionArea);
-
-/// Builds region data for the heightfield by partitioning the heightfield in non-overlapping layers.
-/// @ingroup recast
-/// @param[in,out]	ctx				The build context to use during the operation.
-/// @param[in,out]	chf				A populated compact heightfield.
-/// @param[in]		borderSize		The size of the non-navigable border around the heightfield.
-///  								[Limit: >=0] [Units: vx]
-/// @param[in]		minRegionArea	The minimum number of cells allowed to form isolated island areas.
-///  								[Limit: >=0] [Units: vx].
-/// @returns True if the operation completed successfully.
-bool rcBuildLayerRegions(rcContext* ctx, rcCompactHeightfield& chf, int borderSize, int minRegionArea);
-
-/// Builds region data for the heightfield using simple monotone partitioning.
-/// @ingroup recast 
-/// @param[in,out]	ctx				The build context to use during the operation.
-/// @param[in,out]	chf				A populated compact heightfield.
-/// @param[in]		borderSize		The size of the non-navigable border around the heightfield.
-///  								[Limit: >=0] [Units: vx]
-/// @param[in]		minRegionArea	The minimum number of cells allowed to form isolated island areas.
-///  								[Limit: >=0] [Units: vx].
-/// @param[in]		mergeRegionArea	Any regions with a span count smaller than this value will, if possible, 
-///  								be merged with larger regions. [Limit: >=0] [Units: vx] 
-/// @returns True if the operation completed successfully.
-bool rcBuildRegionsMonotone(rcContext* ctx, rcCompactHeightfield& chf,
-							int borderSize, int minRegionArea, int mergeRegionArea);
 
 /// Sets the neighbor connection data for the specified direction.
 /// @param[in]		span			The span to update.
@@ -1282,20 +888,6 @@ inline int rcGetDirForOffset(int offsetX, int offsetZ)
 /// @see rcHeightfieldLayer, rcContourSet, rcPolyMesh, rcPolyMeshDetail
 /// @{
 
-/// Builds a layer set from the specified compact heightfield.
-/// @ingroup recast
-/// @param[in,out]	ctx				The build context to use during the operation.
-/// @param[in]		chf				A fully built compact heightfield.
-/// @param[in]		borderSize		The size of the non-navigable border around the heightfield. [Limit: >=0] 
-///  								[Units: vx]
-/// @param[in]		walkableHeight	Minimum floor to 'ceiling' height that will still allow the floor area 
-///  								to be considered walkable. [Limit: >= 3] [Units: vx]
-/// @param[out]		lset			The resulting layer set. (Must be pre-allocated.)
-/// @returns True if the operation completed successfully.
-bool rcBuildHeightfieldLayers(rcContext* ctx, const rcCompactHeightfield& chf, 
-							  int borderSize, int walkableHeight,
-							  rcHeightfieldLayerSet& lset);
-
 /// Builds a contour set from the region outlines in the provided compact heightfield.
 /// @ingroup recast
 /// @param[in,out]	ctx			The build context to use during the operation.
@@ -1321,15 +913,6 @@ bool rcBuildContours(rcContext* ctx, const rcCompactHeightfield& chf,
 /// @returns True if the operation completed successfully.
 bool rcBuildPolyMesh(rcContext* ctx, const rcContourSet& cset, const int nvp, rcPolyMesh& mesh);
 
-/// Merges multiple polygon meshes into a single mesh.
-///  @ingroup recast
-///  @param[in,out]	ctx		The build context to use during the operation.
-///  @param[in]		meshes	An array of polygon meshes to merge. [Size: @p nmeshes]
-///  @param[in]		nmeshes	The number of polygon meshes in the meshes array.
-///  @param[in]		mesh	The resulting polygon mesh. (Must be pre-allocated.)
-///  @returns True if the operation completed successfully.
-bool rcMergePolyMeshes(rcContext* ctx, rcPolyMesh** meshes, const int nmeshes, rcPolyMesh& mesh);
-
 /// Builds a detail mesh from the provided polygon mesh.
 /// @ingroup recast
 /// @param[in,out]	ctx				The build context to use during the operation.
@@ -1343,23 +926,6 @@ bool rcMergePolyMeshes(rcContext* ctx, rcPolyMesh** meshes, const int nmeshes, r
 bool rcBuildPolyMeshDetail(rcContext* ctx, const rcPolyMesh& mesh, const rcCompactHeightfield& chf,
 						   float sampleDist, float sampleMaxError,
 						   rcPolyMeshDetail& dmesh);
-
-/// Copies the poly mesh data from src to dst.
-/// @ingroup recast
-/// @param[in,out]	ctx		The build context to use during the operation.
-/// @param[in]		src		The source mesh to copy from.
-/// @param[out]		dst		The resulting detail mesh. (Must be pre-allocated, must be empty mesh.)
-/// @returns True if the operation completed successfully.
-bool rcCopyPolyMesh(rcContext* ctx, const rcPolyMesh& src, rcPolyMesh& dst);
-
-/// Merges multiple detail meshes into a single detail mesh.
-/// @ingroup recast
-/// @param[in,out]	ctx		The build context to use during the operation.
-/// @param[in]		meshes	An array of detail meshes to merge. [Size: @p nmeshes]
-/// @param[in]		nmeshes	The number of detail meshes in the meshes array.
-/// @param[out]		mesh	The resulting detail mesh. (Must be pre-allocated.)
-/// @returns True if the operation completed successfully.
-bool rcMergePolyMeshDetails(rcContext* ctx, rcPolyMeshDetail** meshes, const int nmeshes, rcPolyMeshDetail& mesh);
 
 /// @}
 

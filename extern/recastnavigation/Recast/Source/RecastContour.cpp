@@ -22,7 +22,7 @@
 #include <stdlib.h>
 #include "Recast.h"
 #include "RecastAlloc.h"
-#include "RecastAssert.h"
+#include <assert.h>
 
 
 static int getCornerHeight(int i, int dir,
@@ -798,7 +798,7 @@ bool rcBuildContours(rcContext* ctx, const rcCompactHeightfield& chf,
 					 const float maxError, const int maxEdgeLen,
 					 rcContourSet& cset, const int buildFlags)
 {
-	rcAssert(ctx);
+	assert(ctx);
 	
 	const int w = chf.width;
 	const int h = chf.height;

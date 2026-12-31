@@ -83,26 +83,6 @@ inline unsigned short dtQuantize(float v) { return (unsigned short)dtClamp(v, 0.
 /// @name Vector helper functions.
 /// @{
 
-/// Derives the cross product of two vectors. (@p v1 x @p v2)
-///  @param[out]	dest	The cross product. [(x, y, z)]
-///  @param[in]		v1		A Vector [(x, y, z)]
-///  @param[in]		v2		A vector [(x, y, z)]
-inline void dtVcross(float* dest, const float* v1, const float* v2)
-{
-	dest[0] = v1[1]*v2[2] - v1[2]*v2[1];
-	dest[1] = v1[2]*v2[0] - v1[0]*v2[2];
-	dest[2] = v1[0]*v2[1] - v1[1]*v2[0]; 
-}
-
-/// Derives the dot product of two vectors. (@p v1 . @p v2)
-///  @param[in]		v1	A Vector [(x, y, z)]
-///  @param[in]		v2	A vector [(x, y, z)]
-/// @return The dot product.
-inline float dtVdot(const float* v1, const float* v2)
-{
-	return v1[0]*v2[0] + v1[1]*v2[1] + v1[2]*v2[2];
-}
-
 /// Performs a scaled vector addition. (@p v1 + (@p v2 * @p s))
 ///  @param[out]	dest	The result vector. [(x, y, z)]
 ///  @param[in]		v1		The base vector. [(x, y, z)]
@@ -149,17 +129,6 @@ inline void dtVsub(float* dest, const float* v1, const float* v2)
 	dest[2] = v1[2]-v2[2];
 }
 
-/// Scales the vector by the specified value. (@p v * @p t)
-///  @param[out]	dest	The result vector. [(x, y, z)]
-///  @param[in]		v		The vector to scale. [(x, y, z)]
-///  @param[in]		t		The scaling factor.
-inline void dtVscale(float* dest, const float* v, const float t)
-{
-	dest[0] = v[0]*t;
-	dest[1] = v[1]*t;
-	dest[2] = v[2]*t;
-}
-
 /// Selects the minimum value of each element from the specified vectors.
 ///  @param[in,out]	mn	A vector.  (Will be updated with the result.) [(x, y, z)]
 ///  @param[in]	v	A vector. [(x, y, z)]
@@ -200,14 +169,6 @@ inline void dtVcopy(float* dest, const float* a)
 	dest[2] = a[2];
 }
 
-/// Derives the scalar length of the vector.
-///  @param[in]		v The vector. [(x, y, z)]
-/// @return The scalar length of the vector.
-inline float dtVlen(const float* v)
-{
-	return dtMathSqrtf(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]);
-}
-
 /// Derives the square of the scalar length of the vector. (len * len)
 ///  @param[in]		v The vector. [(x, y, z)]
 /// @return The square of the scalar length of the vector.
@@ -238,30 +199,6 @@ inline float dtVdistSqr(const float* v1, const float* v2)
 	const float dy = v2[1] - v1[1];
 	const float dz = v2[2] - v1[2];
 	return dx*dx + dy*dy + dz*dz;
-}
-
-/// Derives the distance between the specified points on the xz-plane.
-///  @param[in]		v1	A point. [(x, y, z)]
-///  @param[in]		v2	A point. [(x, y, z)]
-/// @return The distance between the point on the xz-plane.
-///
-/// The vectors are projected onto the xz-plane, so the y-values are ignored.
-inline float dtVdist2D(const float* v1, const float* v2)
-{
-	const float dx = v2[0] - v1[0];
-	const float dz = v2[2] - v1[2];
-	return dtMathSqrtf(dx*dx + dz*dz);
-}
-
-/// Derives the square of the distance between the specified points on the xz-plane.
-///  @param[in]		v1	A point. [(x, y, z)]
-///  @param[in]		v2	A point. [(x, y, z)]
-/// @return The square of the distance between the point on the xz-plane.
-inline float dtVdist2DSqr(const float* v1, const float* v2)
-{
-	const float dx = v2[0] - v1[0];
-	const float dz = v2[2] - v1[2];
-	return dx*dx + dz*dz;
 }
 
 /// Normalizes the vector.
@@ -300,25 +237,6 @@ inline bool dtVisfinite(const float* v)
 		dtMathIsfinite(v[2]);
 
 	return result;
-}
-
-/// Checks that the specified vector's 2D components are finite.
-///  @param[in]		v	A point. [(x, y, z)]
-inline bool dtVisfinite2D(const float* v)
-{
-	bool result = dtMathIsfinite(v[0]) && dtMathIsfinite(v[2]);
-	return result;
-}
-
-/// Derives the dot product of two vectors on the xz-plane. (@p u . @p v)
-///  @param[in]		u		A vector [(x, y, z)]
-///  @param[in]		v		A vector [(x, y, z)]
-/// @return The dot product on the xz-plane.
-///
-/// The vectors are projected onto the xz-plane, so the y-values are ignored.
-inline float dtVdot2D(const float* u, const float* v)
-{
-	return u[0]*v[0] + u[2]*v[2];
 }
 
 /// Derives the xz-plane 2D perp product of the two vectors. (uz*vx - ux*vz)
@@ -384,15 +302,6 @@ inline bool dtOverlapBounds(const float* amin, const float* amax,
 	return overlap;
 }
 
-/// Derives the closest point on a triangle from the specified reference point.
-///  @param[out]	closest	The closest point on the triangle.	
-///  @param[in]		p		The reference point from which to test. [(x, y, z)]
-///  @param[in]		a		Vertex A of triangle ABC. [(x, y, z)]
-///  @param[in]		b		Vertex B of triangle ABC. [(x, y, z)]
-///  @param[in]		c		Vertex C of triangle ABC. [(x, y, z)]
-void dtClosestPtPointTriangle(float* closest, const float* p,
-							  const float* a, const float* b, const float* c);
-
 /// Derives the y-axis height of the closest point on the triangle from the specified reference point.
 ///  @param[in]		p		The reference point from which to test. [(x, y, z)]
 ///  @param[in]		a		Vertex A of triangle ABC. [(x, y, z)]
@@ -421,22 +330,6 @@ bool dtDistancePtPolyEdgesSqr(const float* pt, const float* verts, const int nve
 							float* ed, float* et);
 
 float dtDistancePtSegSqr2D(const float* pt, const float* p, const float* q, float& t);
-
-/// Derives the centroid of a convex polygon.
-///  @param[out]	tc		The centroid of the polgyon. [(x, y, z)]
-///  @param[in]		idx		The polygon indices. [(vertIndex) * @p nidx]
-///  @param[in]		nidx	The number of indices in the polygon. [Limit: >= 3]
-///  @param[in]		verts	The polygon vertices. [(x, y, z) * vertCount]
-void dtCalcPolyCenter(float* tc, const unsigned short* idx, int nidx, const float* verts);
-
-/// Determines if the two convex polygons overlap on the xz-plane.
-///  @param[in]		polya		Polygon A vertices.	[(x, y, z) * @p npolya]
-///  @param[in]		npolya		The number of vertices in polygon A.
-///  @param[in]		polyb		Polygon B vertices.	[(x, y, z) * @p npolyb]
-///  @param[in]		npolyb		The number of vertices in polygon B.
-/// @return True if the two polygons overlap.
-bool dtOverlapPolyPoly2D(const float* polya, const int npolya,
-						 const float* polyb, const int npolyb);
 
 /// @}
 /// @name Miscellanious functions.
@@ -470,53 +363,8 @@ inline int dtAlign4(int x) { return (x+3) & ~3; }
 
 inline int dtOppositeTile(int side) { return (side+4) & 0x7; }
 
-inline void dtSwapByte(unsigned char* a, unsigned char* b)
-{
-	unsigned char tmp = *a;
-	*a = *b;
-	*b = tmp;
-}
-
-inline void dtSwapEndian(unsigned short* v)
-{
-	unsigned char* x = (unsigned char*)v;
-	dtSwapByte(x+0, x+1);
-}
-
-inline void dtSwapEndian(short* v)
-{
-	unsigned char* x = (unsigned char*)v;
-	dtSwapByte(x+0, x+1);
-}
-
-inline void dtSwapEndian(unsigned int* v)
-{
-	unsigned char* x = (unsigned char*)v;
-	dtSwapByte(x+0, x+3); dtSwapByte(x+1, x+2);
-}
-
-inline void dtSwapEndian(int* v)
-{
-	unsigned char* x = (unsigned char*)v;
-	dtSwapByte(x+0, x+3); dtSwapByte(x+1, x+2);
-}
-
-inline void dtSwapEndian(float* v)
-{
-	unsigned char* x = (unsigned char*)v;
-	dtSwapByte(x+0, x+3); dtSwapByte(x+1, x+2);
-}
-
 void dtRandomPointInConvexPoly(const float* pts, const int npts, float* areas,
 							   const float s, const float t, float* out);
-
-template<typename TypeToRetrieveAs>
-TypeToRetrieveAs* dtGetThenAdvanceBufferPointer(const unsigned char*& buffer, const size_t distanceToAdvance)
-{
-	TypeToRetrieveAs* returnPointer = reinterpret_cast<TypeToRetrieveAs*>(buffer);
-	buffer += distanceToAdvance;
-	return returnPointer;
-}
 
 template<typename TypeToRetrieveAs>
 TypeToRetrieveAs* dtGetThenAdvanceBufferPointer(unsigned char*& buffer, const size_t distanceToAdvance)
@@ -525,7 +373,6 @@ TypeToRetrieveAs* dtGetThenAdvanceBufferPointer(unsigned char*& buffer, const si
 	buffer += distanceToAdvance;
 	return returnPointer;
 }
-
 
 /// @}
 

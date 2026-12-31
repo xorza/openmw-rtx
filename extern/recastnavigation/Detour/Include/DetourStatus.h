@@ -37,7 +37,6 @@ static const unsigned int DT_OUT_OF_NODES = 1 << 5;		// Query ran out of nodes d
 static const unsigned int DT_PARTIAL_RESULT = 1 << 6;	// Query did not reach the end location, returning best guess. 
 static const unsigned int DT_ALREADY_OCCUPIED = 1 << 7;	// A tile has already been assigned to the given x,y coordinate
 
-
 // Returns true of status is success.
 inline bool dtStatusSucceed(dtStatus status)
 {
@@ -48,18 +47,6 @@ inline bool dtStatusSucceed(dtStatus status)
 inline bool dtStatusFailed(dtStatus status)
 {
 	return (status & DT_FAILURE) != 0;
-}
-
-// Returns true of status is in progress.
-inline bool dtStatusInProgress(dtStatus status)
-{
-	return (status & DT_IN_PROGRESS) != 0;
-}
-
-// Returns true if specific detail is set.
-inline bool dtStatusDetail(dtStatus status, unsigned int detail)
-{
-	return (status & detail) != 0;
 }
 
 #endif // DETOURSTATUS_H

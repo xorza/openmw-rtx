@@ -17,7 +17,7 @@
 //
 
 #include "Recast.h"
-#include "RecastAssert.h"
+#include <assert.h>
 
 #include <stdlib.h>
 
@@ -28,7 +28,7 @@ namespace
 
 void rcFilterLowHangingWalkableObstacles(rcContext* context, const int walkableClimb, rcHeightfield& heightfield)
 {
-	rcAssert(context);
+	assert(context);
 
 	rcScopedTimer timer(context, RC_TIMER_FILTER_LOW_OBSTACLES);
 
@@ -66,7 +66,7 @@ void rcFilterLowHangingWalkableObstacles(rcContext* context, const int walkableC
 
 void rcFilterLedgeSpans(rcContext* context, const int walkableHeight, const int walkableClimb, rcHeightfield& heightfield)
 {
-	rcAssert(context);
+	assert(context);
 
 	rcScopedTimer timer(context, RC_TIMER_FILTER_BORDER);
 
@@ -175,7 +175,7 @@ void rcFilterLedgeSpans(rcContext* context, const int walkableHeight, const int 
 
 void rcFilterWalkableLowHeightSpans(rcContext* context, const int walkableHeight, rcHeightfield& heightfield)
 {
-	rcAssert(context);
+	assert(context);
 	rcScopedTimer timer(context, RC_TIMER_FILTER_WALKABLE);
 
 	const int xSize = heightfield.width;

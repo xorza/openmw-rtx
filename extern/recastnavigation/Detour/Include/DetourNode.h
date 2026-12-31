@@ -56,7 +56,6 @@ public:
 	// Get a dtNode by ref and extra state information. If there is none then - allocate
 	// There can be more than one node for the same polyRef but with different extra state information
 	dtNode* getNode(dtPolyRef id, unsigned char state=0);	
-	dtNode* findNode(dtPolyRef id, unsigned char state);
 	unsigned int findNodes(dtPolyRef id, dtNode** nodes, const int maxNodes);
 
 	inline unsigned int getNodeIdx(const dtNode* node) const
@@ -163,6 +162,5 @@ private:
 	const int m_capacity;
 	int m_size;
 };		
-
 
 #endif // DETOURNODE_H
