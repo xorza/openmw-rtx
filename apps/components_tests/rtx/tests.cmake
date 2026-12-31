@@ -4,6 +4,7 @@
 target_sources(
     components-tests
     PRIVATE
+        rtx/blockcodec/bc7.cpp
         rtx/common/align.cpp
         rtx/containers/bufferpool.cpp
         rtx/common/error.cpp
