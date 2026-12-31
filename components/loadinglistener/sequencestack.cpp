@@ -97,7 +97,7 @@ void SequenceStack::increaseProgress(const std::size_t increase) {
 }
 
 std::string_view SequenceStack::getStageLabel() const {
-    for (std::size_t at = mSequences.size(); at-- > 0;) {
+    for (std::size_t at = mSequences.size() - 1; at > 0; --at) {
         const Sequence& load = mSequences[at];
         if (load.mStartedStages > 0 && !load.mStages[load.mStartedStages - 1].mLabel.empty()) {
             return load.mStages[load.mStartedStages - 1].mLabel;

@@ -170,6 +170,9 @@ TEST(SequenceStackTest, itemsShareABarOrFillItOver) {
 
 TEST(SequenceStackTest, theLabelIsTheInnermostStagesThatHasOne) {
     SequenceStack loads;
+    loads.setStages({ Stage{ .mLabel = "no load's" } });
+    loads.startStage();
+    EXPECT_EQ(loads.getStageLabel(), "") << "no load is open";
     loads.open();
     EXPECT_EQ(loads.getStageLabel(), "");
     loads.setStages({ Stage{ .mLabel = "outer" } });

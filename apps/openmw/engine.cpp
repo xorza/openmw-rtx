@@ -637,6 +637,7 @@ void OMW::Engine::loadContent(Loading::Listener& screen) {
         screen.increaseProgress(0);
     }
     dataLoading.get();
+    mSoundManager->warmStoreSounds();
 }
 
 void OMW::Engine::prepareRenderer(Loading::Listener& screen) {
@@ -650,8 +651,6 @@ void OMW::Engine::prepareNavigation(Loading::Listener& screen) {
 void OMW::Engine::startWorld(Loading::Listener& screen) {
     screen.setLabel("#{OMWEngine:InitializingData}");
     screen.increaseProgress(0);
-
-    mSoundManager->warmStoreSounds();
 
     // Before the world stands a renderer up, whose distance reads the gates from its own threads.
     mScriptManager->buildVisibilityGates();
@@ -691,12 +690,13 @@ void OMW::Engine::openSave(Loading::Listener& /*screen*/) {
 }
 
 void OMW::Engine::openMainMenu() {
+    // Before either logo, so nothing stands between them and the menu.
+    mWindowManager->pushGuiMode(MWGui::GM_MainMenu);
+
     const std::string_view companyLogo = Fallback::Map::getString("Movies_Company_Logo");
     if (!companyLogo.empty()) {
         mWindowManager->playVideo(companyLogo, /*allowSkipping*/ true);
     }
-
-    mWindowManager->pushGuiMode(MWGui::GM_MainMenu);
 
     if (mVFS->exists(MWSound::titleMusic)) {
         mSoundManager->streamMusic(MWSound::titleMusic, MWSound::MusicType::Normal);
@@ -751,7 +751,7 @@ void OMW::Engine::go() {
     load();
 
     // A save on the command line is open by now.
-    if (mSaveGameFile.empty()) {
+    if (mSaveGameFile.empty() && !mStateManager->hasQuitRequest()) {
         if (mSkipMenu) {
             mStateManager->newGame(!mNewGame);
         } else {

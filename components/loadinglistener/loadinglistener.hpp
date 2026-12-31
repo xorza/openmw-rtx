@@ -42,7 +42,7 @@ public:
 
     virtual void loadingOff() {}
 
-    /// Only the outermost loading sequence can set the stages; they last until its loadingOff().
+    /// Divides what is left of the innermost loading sequence's share of the bar, until its loadingOff().
     virtual void setStages(const std::vector<Stage>& stages) {}
 
     virtual void startStage() {}
