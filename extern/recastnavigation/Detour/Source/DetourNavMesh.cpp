@@ -674,6 +674,26 @@ namespace
 			}
 		}
 
+		if (!pmin)
+		{
+			// Recast leaves a polygon it could not triangulate without detail triangles: its outline is all it has.
+			pmin = pmax = &tile->verts[poly->verts[0] * 3];
+			for (int k = 0, j = poly->vertCount - 1; k < poly->vertCount; j = k++)
+			{
+				const float* vj = &tile->verts[poly->verts[j] * 3];
+				const float* vk = &tile->verts[poly->verts[k] * 3];
+				float t;
+				const float d = dtDistancePtSegSqr2D(pos, vj, vk, t);
+				if (d < dmin)
+				{
+					dmin = d;
+					tmin = t;
+					pmin = vj;
+					pmax = vk;
+				}
+			}
+		}
+
 		dtVlerp(closest, pmin, pmax, tmin);
 	}
 }
@@ -830,12 +850,12 @@ int dtNavMesh::queryPolygonsInTile(const dtMeshTile* tile, const float* qmin, co
 		float maxy = dtClamp(qmax[1], tbmin[1], tbmax[1]) - tbmin[1];
 		float maxz = dtClamp(qmax[2], tbmin[2], tbmax[2]) - tbmin[2];
 		// Quantize
-		bmin[0] = (unsigned short)(qfac * minx) & 0xfffe;
-		bmin[1] = (unsigned short)(qfac * miny) & 0xfffe;
-		bmin[2] = (unsigned short)(qfac * minz) & 0xfffe;
-		bmax[0] = (unsigned short)(qfac * maxx + 1) | 1;
-		bmax[1] = (unsigned short)(qfac * maxy + 1) | 1;
-		bmax[2] = (unsigned short)(qfac * maxz + 1) | 1;
+		bmin[0] = dtQuantize(qfac * minx) & 0xfffe;
+		bmin[1] = dtQuantize(qfac * miny) & 0xfffe;
+		bmin[2] = dtQuantize(qfac * minz) & 0xfffe;
+		bmax[0] = dtQuantize(qfac * maxx + 1) | 1;
+		bmax[1] = dtQuantize(qfac * maxy + 1) | 1;
+		bmax[2] = dtQuantize(qfac * maxz + 1) | 1;
 		
 		// Traverse tree
 		dtPolyRef base = getPolyRefBase(tile);

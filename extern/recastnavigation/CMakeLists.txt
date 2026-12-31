@@ -2,6 +2,10 @@
 # `openmw-fixes`, at 03259f3287ff8330f0d66fcd98d022edddffaa97): each library's folder but for its CMakeLists.txt, and of
 # DetourTileCache the one header the debug drawing includes.
 #
+# Changed here, both in Detour, so that no tile makes it do what is undefined (`NavTileMeshTest`, `NavTileBytesTest`):
+# - a coordinate of the bounding volume tree is clamped before its cast (`dtQuantize`), and not after;
+# - a polygon without detail triangles is measured by its outline, where it read a null pointer.
+#
 # In the tree and not fetched, because the navigator's tiles are its output: `Nav::TileStore::sVersion` goes up with a
 # change here that moves one (`DetourNavigatorTileVersionTest`). Zlib, License.txt, which an install carries.
 add_library(Recast STATIC)
@@ -65,10 +69,3 @@ foreach(library Recast Detour DebugUtils)
     target_include_directories(${library} SYSTEM PUBLIC ${library}/Include)
     target_compile_definitions(${library} PUBLIC RC_DISABLE_ASSERTS)
 endforeach()
-
-# Its undefined behaviour is its own, as a fetched project's is (`cmake/Dependencies.cmake`).
-if(OPENMW_SANITIZER STREQUAL "address")
-    foreach(library Recast Detour DebugUtils)
-        target_compile_options(${library} PRIVATE -fno-sanitize=undefined)
-    endforeach()
-endif()

@@ -756,12 +756,12 @@ void dtNavMeshQuery::queryPolygonsInTile(const dtMeshTile* tile, const float* qm
 		float maxy = dtClamp(qmax[1], tbmin[1], tbmax[1]) - tbmin[1];
 		float maxz = dtClamp(qmax[2], tbmin[2], tbmax[2]) - tbmin[2];
 		// Quantize
-		bmin[0] = (unsigned short)(qfac * minx) & 0xfffe;
-		bmin[1] = (unsigned short)(qfac * miny) & 0xfffe;
-		bmin[2] = (unsigned short)(qfac * minz) & 0xfffe;
-		bmax[0] = (unsigned short)(qfac * maxx + 1) | 1;
-		bmax[1] = (unsigned short)(qfac * maxy + 1) | 1;
-		bmax[2] = (unsigned short)(qfac * maxz + 1) | 1;
+		bmin[0] = dtQuantize(qfac * minx) & 0xfffe;
+		bmin[1] = dtQuantize(qfac * miny) & 0xfffe;
+		bmin[2] = dtQuantize(qfac * minz) & 0xfffe;
+		bmax[0] = dtQuantize(qfac * maxx + 1) | 1;
+		bmax[1] = dtQuantize(qfac * maxy + 1) | 1;
+		bmax[2] = dtQuantize(qfac * maxz + 1) | 1;
 
 		// Traverse tree
 		const dtPolyRef base = m_nav->getPolyRefBase(tile);

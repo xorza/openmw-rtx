@@ -9,6 +9,8 @@
 #include <gtest/gtest.h>
 
 #include <DetourNavMesh.h>
+#include <DetourNavMeshQuery.h>
+#include <osg/Vec3f>
 
 #include <components/misc/bytebuffer.hpp>
 #include <components/nav/tile/builderror.hpp>
@@ -130,7 +132,22 @@ TEST(NavTileMeshTest, aBlockWithAValueOutOfPlaceIsRefused) {
     EXPECT_FALSE(TileMesh::parse(withValue<std::uint8_t>(sDetailTriangles, 4)).has_value()) << "past its vertices";
 }
 
-/// Whatever a block says, it is refused or safe to build of: under a sanitizer this reads what a fault would.
+/// Asks a mesh of `tile` alone for the polygon nearest to its middle, at any height.
+void findSomePolygon(const TileBytes& tile) {
+    dtNavMesh mesh;
+    ASSERT_TRUE(dtStatusSucceed(mesh.init(tile.mData.get(), tile.mSize, 0)));
+    dtNavMeshQuery query;
+    ASSERT_TRUE(dtStatusSucceed(query.init(&mesh, 16)));
+    const osg::Vec3f centre(12, 0, 12);
+    const osg::Vec3f reach(12, 1e30f, 12);
+    const dtQueryFilter filter;
+    dtPolyRef polygon = 0;
+    osg::Vec3f nearest;
+    query.findNearestPoly(centre.ptr(), reach.ptr(), &filter, &polygon, nearest.ptr());
+}
+
+/// Whatever a block says, it is refused or safe to build of and to search: under a sanitizer this reads what a fault
+/// would.
 TEST(NavTileMeshTest, aDamagedBlockIsRefusedOrBuilds) {
     const BuildSettings settings = makeGameSettings();
     VoxelScene scene;
@@ -154,11 +171,43 @@ TEST(NavTileMeshTest, aDamagedBlockIsRefusedOrBuilds) {
             continue;
         }
         const auto tile = makeTileBytes(*parsed, {}, sPerson, TilePosition(0, 0), settings);
-        built += tile.isOk() ? 1 : 0;
+        if (tile.isOk()) {
+            ++built;
+            ASSERT_NO_FATAL_FAILURE(findSomePolygon(tile.value()));
+        }
     }
     EXPECT_GT(refused, 1000u);
     EXPECT_GT(built, 1000u);
     EXPECT_EQ(refused + built, 20000u);
+}
+
+/// **A polygon Recast could not triangulate is still found**, by its outline: here the left square, asked for from
+/// beside it and from over it.
+TEST(NavTileBytesTest, aPolygonWithNoDetailTrianglesIsFoundByItsOutline) {
+    Parts parts;
+    parts.mDetailMeshes[3] = 0;
+    const auto bytes = makeTileBytes(TileMesh(parts.view()), {}, sPerson, TilePosition(0, 0), makeGameSettings());
+    ASSERT_TRUE(bytes.isOk());
+    dtNavMesh mesh;
+    ASSERT_TRUE(dtStatusSucceed(mesh.init(bytes.value().mData.get(), bytes.value().mSize, 0)));
+    dtNavMeshQuery query;
+    ASSERT_TRUE(dtStatusSucceed(query.init(&mesh, 16)));
+    const dtPolyRef left = mesh.getPolyRefBase(static_cast<const dtNavMesh&>(mesh).getTile(0));
+
+    // From x 21.6 to 23.6 and z 0 to 2, at a height of 1.
+    osg::Vec3f closest;
+    bool isOver = true;
+    ASSERT_TRUE(dtStatusSucceed(query.closestPointOnPoly(left, osg::Vec3f(20, 5, 0.5f).ptr(), closest.ptr(), &isOver)));
+    EXPECT_FALSE(isOver);
+    EXPECT_NEAR(closest.x(), 21.6f, 1e-5f);
+    EXPECT_NEAR(closest.y(), 1, 1e-5f);
+    EXPECT_NEAR(closest.z(), 0.5f, 1e-5f);
+
+    ASSERT_TRUE(dtStatusSucceed(query.closestPointOnPoly(left, osg::Vec3f(22, 5, 1).ptr(), closest.ptr(), &isOver)));
+    EXPECT_TRUE(isOver);
+    EXPECT_NEAR(closest.x(), 22, 1e-5f);
+    EXPECT_NEAR(closest.y(), 1, 1e-5f);
+    EXPECT_NEAR(closest.z(), 1, 1e-5f);
 }
 
 const dtMeshHeader& headerOf(const TileBytes& bytes) {

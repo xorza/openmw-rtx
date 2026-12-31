@@ -73,6 +73,12 @@ template<class T> inline T dtSqr(T a) { return a*a; }
 ///  @return The value, clamped to the specified range.
 template<class T> inline T dtClamp(T v, T mn, T mx) { return v < mn ? mn : (v > mx ? mx : v); }
 
+/// A coordinate from a tile's corner, scaled to the quantized units of its bounding volume tree.
+/// Clamps before the cast, which is undefined for a value past the type's range.
+///  @param[in]		v	The scaled coordinate.
+///  @return The coordinate in whole units, clamped to what the tree holds.
+inline unsigned short dtQuantize(float v) { return (unsigned short)dtClamp(v, 0.0f, 65535.0f); }
+
 /// @}
 /// @name Vector helper functions.
 /// @{

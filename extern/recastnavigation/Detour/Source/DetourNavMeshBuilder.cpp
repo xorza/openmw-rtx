@@ -196,13 +196,13 @@ static int createBVTree(dtNavMeshCreateParams* params, dtBVNode* nodes, int /*nn
 			}
 
 			// BV-tree uses cs for all dimensions
-			it.bmin[0] = (unsigned short)dtClamp((int)((bmin[0] - params->bmin[0])*quantFactor), 0, 0xffff);
-			it.bmin[1] = (unsigned short)dtClamp((int)((bmin[1] - params->bmin[1])*quantFactor), 0, 0xffff);
-			it.bmin[2] = (unsigned short)dtClamp((int)((bmin[2] - params->bmin[2])*quantFactor), 0, 0xffff);
+			it.bmin[0] = dtQuantize((bmin[0] - params->bmin[0])*quantFactor);
+			it.bmin[1] = dtQuantize((bmin[1] - params->bmin[1])*quantFactor);
+			it.bmin[2] = dtQuantize((bmin[2] - params->bmin[2])*quantFactor);
 
-			it.bmax[0] = (unsigned short)dtClamp((int)((bmax[0] - params->bmin[0])*quantFactor), 0, 0xffff);
-			it.bmax[1] = (unsigned short)dtClamp((int)((bmax[1] - params->bmin[1])*quantFactor), 0, 0xffff);
-			it.bmax[2] = (unsigned short)dtClamp((int)((bmax[2] - params->bmin[2])*quantFactor), 0, 0xffff);
+			it.bmax[0] = dtQuantize((bmax[0] - params->bmin[0])*quantFactor);
+			it.bmax[1] = dtQuantize((bmax[1] - params->bmin[1])*quantFactor);
+			it.bmax[2] = dtQuantize((bmax[2] - params->bmin[2])*quantFactor);
 		}
 		else
 		{
