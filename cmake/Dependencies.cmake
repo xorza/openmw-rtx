@@ -48,24 +48,7 @@ block(SCOPE_FOR VARIABLES PROPAGATE CRASHPAD_SOURCE_DIR)
         add_link_options(-ludev)
     endif()
 
-    # Recast at the commit pinned here on every system, built in, and never a system's: the navigator's
-    # tiles are its output, and `TileStore::sVersion` keys them by it, which a distribution's
-    # own build moves without a version to say so (`DetourNavigatorTileVersionTest`).
-    FetchContent_Declare(
-        recastnavigation
-        URL
-            https://github.com/OpenMW/recastnavigation/archive/03259f3287ff8330f0d66fcd98d022edddffaa97.zip
-        URL_HASH
-            SHA512=63db2ac90904764d7f1466d3c95994ec51d777cddd870b70f8ef674c09ed166b3d16ffc4ac1d18d0eab865fda4bf51b6ea17049025b66a338d3cadd0f48dc712
-        SOURCE_DIR fetched/recastnavigation
-        SYSTEM
-        EXCLUDE_FROM_ALL
-    )
     set(BUILD_SHARED_LIBS OFF)
-    set(RECASTNAVIGATION_DEMO OFF CACHE BOOL "")
-    set(RECASTNAVIGATION_TESTS OFF CACHE BOOL "")
-    set(RECASTNAVIGATION_EXAMPLES OFF CACHE BOOL "")
-    FetchContent_MakeAvailable(recastnavigation)
 
     # yaml-cpp, built static.
     FetchContent_Declare(

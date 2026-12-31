@@ -1,0 +1,74 @@
+# Recast, Detour and their debug drawing, as OpenMW's fork has them (github.com/OpenMW/recastnavigation, branch
+# `openmw-fixes`, at 03259f3287ff8330f0d66fcd98d022edddffaa97): each library's folder but for its CMakeLists.txt, and of
+# DetourTileCache the one header the debug drawing includes.
+#
+# In the tree and not fetched, because the navigator's tiles are its output: `Nav::TileStore::sVersion` goes up with a
+# change here that moves one (`DetourNavigatorTileVersionTest`). Zlib, License.txt, which an install carries.
+add_library(Recast STATIC)
+target_sources(
+    Recast
+    PRIVATE
+        Recast/Source/Recast.cpp
+        Recast/Source/RecastAlloc.cpp
+        Recast/Source/RecastArea.cpp
+        Recast/Source/RecastAssert.cpp
+        Recast/Source/RecastContour.cpp
+        Recast/Source/RecastFilter.cpp
+        Recast/Source/RecastLayers.cpp
+        Recast/Source/RecastMesh.cpp
+        Recast/Source/RecastMeshDetail.cpp
+        Recast/Source/RecastRasterization.cpp
+        Recast/Source/RecastRegion.cpp
+        Recast/Include/Recast.h
+        Recast/Include/RecastAlloc.h
+        Recast/Include/RecastAssert.h
+)
+add_library(Detour STATIC)
+target_sources(
+    Detour
+    PRIVATE
+        Detour/Source/DetourAlloc.cpp
+        Detour/Source/DetourAssert.cpp
+        Detour/Source/DetourCommon.cpp
+        Detour/Source/DetourNavMesh.cpp
+        Detour/Source/DetourNavMeshBuilder.cpp
+        Detour/Source/DetourNavMeshQuery.cpp
+        Detour/Source/DetourNode.cpp
+        Detour/Include/DetourAlloc.h
+        Detour/Include/DetourAssert.h
+        Detour/Include/DetourCommon.h
+        Detour/Include/DetourMath.h
+        Detour/Include/DetourNavMesh.h
+        Detour/Include/DetourNavMeshBuilder.h
+        Detour/Include/DetourNavMeshQuery.h
+        Detour/Include/DetourNode.h
+        Detour/Include/DetourStatus.h
+)
+add_library(DebugUtils STATIC)
+target_sources(
+    DebugUtils
+    PRIVATE
+        DebugUtils/Source/DebugDraw.cpp
+        DebugUtils/Source/DetourDebugDraw.cpp
+        DebugUtils/Source/RecastDebugDraw.cpp
+        DebugUtils/Source/RecastDump.cpp
+        DebugUtils/Include/DebugDraw.h
+        DebugUtils/Include/DetourDebugDraw.h
+        DebugUtils/Include/RecastDebugDraw.h
+        DebugUtils/Include/RecastDump.h
+)
+target_include_directories(DebugUtils SYSTEM PUBLIC DetourTileCache/Include)
+target_link_libraries(DebugUtils PUBLIC Recast Detour)
+
+foreach(library Recast Detour DebugUtils)
+    add_library(RecastNavigation::${library} ALIAS ${library})
+    target_include_directories(${library} SYSTEM PUBLIC ${library}/Include)
+    target_compile_definitions(${library} PUBLIC RC_DISABLE_ASSERTS)
+endforeach()
+
+# Its undefined behaviour is its own, as a fetched project's is (`cmake/Dependencies.cmake`).
+if(OPENMW_SANITIZER STREQUAL "address")
+    foreach(library Recast Detour DebugUtils)
+        target_compile_options(${library} PRIVATE -fno-sanitize=undefined)
+    endforeach()
+endif()
