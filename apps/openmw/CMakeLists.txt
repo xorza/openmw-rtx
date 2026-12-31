@@ -493,6 +493,7 @@ target_sources(
         mwmechanics/creaturestats.cpp
         mwmechanics/difficultyscaling.cpp
         mwmechanics/enchanting.cpp
+        mwmechanics/displacement.cpp
         mwmechanics/levelledlist.cpp
         mwmechanics/magiceffects.cpp
         mwmechanics/mechanicsmanagerimp.cpp
@@ -554,6 +555,7 @@ target_sources(
                 mwmechanics/damagesourcetype.hpp
                 mwmechanics/difficultyscaling.hpp
                 mwmechanics/disease.hpp
+                mwmechanics/displacement.hpp
                 mwmechanics/drawstate.hpp
                 mwmechanics/enchanting.hpp
                 mwmechanics/greetingstate.hpp

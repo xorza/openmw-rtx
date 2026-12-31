@@ -9,6 +9,7 @@
 #include "aipackagetypeid.hpp"
 #include "aistatefwd.hpp"
 #include "aitimer.hpp"
+#include "displacement.hpp"
 #include "obstacle.hpp"
 #include "pathfinding.hpp"
 
@@ -170,7 +171,8 @@ protected:
 
     void evadeObstacles(const MWWorld::Ptr& actor);
 
-    void openDoors(const MWWorld::Ptr& actor);
+    /// Opens the closed door in the actor's way, where the actor may. Whether there is one.
+    bool openDoors(const MWWorld::Ptr& actor);
 
     const PathgridGraph& getPathGridGraph(const ESM::Pathgrid* pathgrid) const;
 
@@ -184,6 +186,11 @@ protected:
     // TODO: all this does not belong here, move into temporary storage
     PathFinder mPathFinder;
     ObstacleCheck mObstacleCheck;
+
+    Displacement mDisplacement;
+
+    /// The actor was displaced since its path was found, so it asks for another.
+    bool mIsOffPath = false;
 
     AiReactionTimer mReaction;
 

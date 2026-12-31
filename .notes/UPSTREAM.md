@@ -175,7 +175,11 @@ Mended with it, all candidates for upstream:
   removed at another, so a mesh stayed for ever or went while in use;
 - a stuck actor keeps the way it chose to dodge (`ObstacleCheck::update`), where it always went left and forward;
 - an actor held up by an open door's leaf closes it (`AiPackage::evadeObstacles`), where it looked for closed doors
-  alone: the door it had opened itself kept a walker off the Council Club's stairs for minutes.
+  alone: the door it had opened itself kept a walker off the Council Club's stairs for minutes;
+- a door is in an actor's way by its leaf (`getDoorInTheWay`), where it was looked for by its hinge, within 60° of the
+  actor's front, which a closed door right before it can be outside of;
+- an actor that something moved off its path asks for another (`AiPackage::pathTo`), where it walked on by the old one:
+  a door it stepped back from left it behind a fence in Addamasartus.
 
 ## Runs that repeat
 

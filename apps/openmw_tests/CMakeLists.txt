@@ -13,6 +13,7 @@ target_sources(
         mwlua/surfacelight.cpp
         mwlua/testmwscriptbindings.cpp
         mwlua/testobjectcache.cpp
+        mwmechanics/displacement.cpp
         mwmechanics/obstacle.cpp
         mwmechanics/pathfinding.cpp
         mwphysics/actorshape.cpp
