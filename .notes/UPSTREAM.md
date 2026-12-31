@@ -279,6 +279,8 @@ The world:
 
 Input and interface:
 
+- A quit is heard while the game loads (`InputWrapper::capture`): SDL's quit stayed queued behind the loading screen, so
+  neither a closed window nor a signal ended a start that prepares content for minutes.
 - A key's `symbol` in Lua was a stray byte past ASCII, and nothing past Latin-1.
 - The mouse's motion over a loading screen, a movie or a blocking message box came out as one frame's.
 - `openmw_settings_window.layout` named `ScriptBox` twice, which an XML parser refuses, and `openmw_mainmenu.layout` cut

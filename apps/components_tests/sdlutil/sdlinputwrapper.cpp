@@ -27,6 +27,9 @@ struct Told final : WindowListener {
 
     void windowResized(std::int32_t x, std::int32_t y) override { mResized.emplace_back(x, y); }
 
+    void windowClosed() override { ++mClosed; }
+
+    std::uint32_t mClosed = 0;
     std::vector<bool> mTold;
     std::vector<std::pair<std::int32_t, std::int32_t>> mSized;
     std::vector<std::pair<std::int32_t, std::int32_t>> mResized;
@@ -79,6 +82,31 @@ TEST(SDLUtilInputWrapperTest, theListenerHearsTheWindowsStateOncePerChange) {
     ASSERT_TRUE(SDL_ShowWindow(video.mWindow)) << SDL_GetError();
     input.capture(true);
     EXPECT_EQ(listener.mTold, (std::vector<bool>{ true, false, true }));
+}
+
+/// **A quit is heard while the game loads**, as a wait under the loading screen ends on it: once, where a frame's
+/// capture would hear it again had it stayed queued.
+TEST(SDLUtilInputWrapperTest, aQuitIsHeardOnceWhetherTheGameLoadsOrPlays) {
+    OffscreenVideo video;
+    ASSERT_TRUE(video.mStarted) << SDL_GetError();
+    video.mWindow = SDL_CreateWindow("input", 64, 32, 0);
+    ASSERT_NE(video.mWindow, nullptr) << SDL_GetError();
+
+    NoGraphics graphics;
+    Told listener;
+    InputWrapper input(video.mWindow, graphics, false);
+    input.setWindowEventCallback(&listener);
+
+    std::uint32_t closed = 0;
+    for (const bool loads : { true, false }) {
+        SCOPED_TRACE(loads);
+        SDL_Event event{};
+        event.type = SDL_EVENT_QUIT;
+        ASSERT_TRUE(SDL_PushEvent(&event)) << SDL_GetError();
+        input.capture(loads);
+        EXPECT_EQ(listener.mClosed, ++closed);
+        EXPECT_FALSE(SDL_HasEvent(SDL_EVENT_QUIT));
+    }
 }
 
 /// **A resize is told twice, once in each unit**: the window's size in the desktop's unit,

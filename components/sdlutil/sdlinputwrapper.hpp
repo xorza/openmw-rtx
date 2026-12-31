@@ -48,6 +48,7 @@ public:
 
 private:
     void handleWindowEvent(const SDL_Event& evt);
+    void handleQuit();
     void warpInWindow(float x, float y);
 
     bool _handleWarpMotion(const SDL_MouseMotionEvent& evt);

@@ -59,6 +59,10 @@ void InputWrapper::capture(bool windowEventsOnly) {
         while (SDL_PeepEvents(&evt, 1, SDL_GETEVENT, SDL_EVENT_WINDOW_FIRST, SDL_EVENT_WINDOW_LAST) > 0) {
             handleWindowEvent(evt);
         }
+        // SDL asks for a quit apart from the window's own close, and a loading ends early on one.
+        while (SDL_PeepEvents(&evt, 1, SDL_GETEVENT, SDL_EVENT_QUIT, SDL_EVENT_QUIT) > 0) {
+            handleQuit();
+        }
 
         SDL_FlushEvent(SDL_EVENT_KEY_DOWN);
         SDL_FlushEvent(SDL_EVENT_GAMEPAD_BUTTON_DOWN);
@@ -198,9 +202,7 @@ void InputWrapper::capture(bool windowEventsOnly) {
                 mConListener->touchpadReleased(1, TouchEvent(evt.gtouchpad));
                 break;
             case SDL_EVENT_QUIT:
-                if (mWindowListener) {
-                    mWindowListener->windowClosed();
-                }
+                handleQuit();
                 break;
             case SDL_EVENT_DISPLAY_ORIENTATION:
                 if (mSensorListener && evt.display.displayID == SDL_GetDisplayForWindow(mSDLWindow)) {
@@ -278,6 +280,12 @@ void InputWrapper::capture(bool windowEventsOnly) {
                 Log(Debug::Info) << "Unhandled SDL event of type 0x" << std::hex << evt.type << std::dec;
                 break;
         }
+    }
+}
+
+void InputWrapper::handleQuit() {
+    if (mWindowListener) {
+        mWindowListener->windowClosed();
     }
 }
 
