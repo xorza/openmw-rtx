@@ -25,7 +25,6 @@
     "icu",
     "luajit",
     "lz4",
-    "mygui",
     "openal-soft",
     "openmw-osg",
     {
@@ -39,16 +38,11 @@
         "harfbuzz",
         "jpeg",
         "network",
-        "opengl",
         "pcre2",
         "png",
         "thread",
         "widgets",
         "zstd",
-        {
-          "name": "egl",
-          "platform": "linux"
-        },
         {
           "name": "fontconfig",
           "platform": "linux"
@@ -79,10 +73,6 @@
       "features": [
         "linguist"
       ]
-    },
-    {
-      "name": "qtwayland",
-      "platform": "linux"
     },
     "shaderc",
     "spirv-headers",

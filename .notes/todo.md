@@ -3,6 +3,7 @@
 refractive crystals
 concat loading screens into one
 match upstream files with moved in this fork for simpler diff
+move the fork's own code from OSG's vectors to glm
 
 ## Check by hand
 

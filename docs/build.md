@@ -22,6 +22,11 @@ files, `CMakePresets.json` and `driver` hold how; `.notes/UPSTREAM.md` holds wha
   pinned archive with the tree's flags and sanitizer, as ThreadSanitizer sees a lock only in code it instrumented.
   Recast is among them because the navigator's stored tiles are keyed by its version. Refused: `FIND_PACKAGE_ARGS`,
   which took a desk's own versions.
+- **MyGUI is compiled from its own archive, at upstream's version** *(user)*, by a target of the tree's
+  (`extern/mygui`): a new version is a URL and a hash, with no set to rebuild, and the sanitizers see inside it. A
+  folder, since the fetched code's flags reach a subfolder's targets alone. Refused: its CMake project, which sets
+  options for whole directories; its sources copied in, which pays only for a patch; its MSDF fonts, which nothing
+  uses.
 - **A third party's warnings are off, not fixed.**
 - **CMake's own warnings are errors**, by the presets.
 - **A loop the release link warns of is written by hand**: Clang cannot unroll libstdc++'s `std::find_if` over an

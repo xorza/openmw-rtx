@@ -390,7 +390,7 @@ the second, nor a window's day keys until the third.
 
 ### 6. The dependency set
 
-- [ ] `mygui` and its port go, and Qt's `opengl` feature, which only the editor used, if QtWayland builds without it.
+- [ ] `mygui` and its port go, Qt's `opengl` and `egl` features, which only the editor used, and `qtwayland`, the compositor nothing links.
       The set is published once.
 - [ ] The branch goes into `master` as a merge commit, and the `Upstream merge` workflow is enabled again.
 - [ ] The lasting decisions fold into `docs/build.md`, `docs/harness.md` and `docs/interface.md`; `mygui3.5` leaves

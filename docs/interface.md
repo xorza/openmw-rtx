@@ -12,6 +12,10 @@ interface is traced from a scene of its own, with no history.
 - **The frame a loading screen holds up is written through its texture's own lock, and the interface owns the texture**
   (`FrameReader::freeze`).
 
+- **No font is kerned**, where MyGUI 3.5 kerns by default: a book's page is set by the game's own code, which does not,
+  so a book and a widget would set one font two ways. A build with it also asks about every pair of a font's
+  characters, millions of them for a mod's font that states no range.
+
 ## HDR
 
 - **A picture over white is held in SDR's own display values, carried on past one** (`PictureRange::Hdr`), and is

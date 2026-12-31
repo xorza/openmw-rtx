@@ -17,6 +17,14 @@ keys (`window/`), each a library that knows no engine. What drives the game (`ho
 | `crash-tests`      | every way a game ends, and the report the catcher left   |
 
 - **A stop's own time begins on the frame after its world stands whole**, its clock held from the move.
+- **The harness's clock has one writer** (`RtxTool::GameClock`), which the stops, a film's track and the keys go through:
+  a game's hour, day and timescale written apart let the date and the moons part from the time.
+- **A clock key is read off SDL, as the weather's are**, so a watched window loads the content a measured run does.
+  Refused: scripts in a data folder of the harness's own.
+- **The date follows the time, both ways** *(user)*, where the game's own moves on alone: a stop that ran past midnight
+  is followed by one placed a day back.
+- **A held key runs the time and does not step it** *(user)*: each frame moves the clock by less than a jump, so the
+  picture follows it as it does a fast clock. A whole day's move is a cut, as the moons' light goes with it.
 - **A verb's plan is a function of its line, and the run's host makes its folders, writes the settings and asks the
   process** (`HostedRun`, `runHosted`), so every plan is made under test, with no engine, and leaves nothing behind.
 - **An A/B ends at the first leg that ran under another premise than its side's first**, and takes the lower median of
