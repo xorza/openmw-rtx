@@ -27,12 +27,14 @@ openmw_add_library(
         openmw-test-options
     SOURCES
         allocations.cpp
+        contentfile.cpp
         fallbackseed.cpp
         ${platform_source}
     HEADERS
         allocations.hpp
         base64.hpp
         bound.hpp
+        contentfile.hpp
         ddsfile.hpp
         death.hpp
         expecterror.hpp

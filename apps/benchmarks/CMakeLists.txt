@@ -1,3 +1,4 @@
+add_subdirectory(content)
 add_subdirectory(nav)
 add_subdirectory(esm)
 add_subdirectory(rtx)

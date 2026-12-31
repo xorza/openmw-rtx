@@ -70,6 +70,7 @@ target_sources(
         mwsound/testsound.cpp
         mwsound/testwarmqueue.cpp
         mwworld/testcellpreloader.cpp
+        mwworld/testcontentreferences.cpp
         mwworld/testdatetimemanager.cpp
         mwworld/testduration.cpp
         mwworld/testlocalscripts.cpp
@@ -94,6 +95,7 @@ target_sources(
                 mwrender/nodistance.hpp
                 mwrender/shore.hpp
                 mwscript/testutils.hpp
+                mwworld/testcontent.hpp
                 settingscope.hpp
 )
 target_link_libraries(

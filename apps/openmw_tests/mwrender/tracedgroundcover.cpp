@@ -1,8 +1,6 @@
 #include <cstdint>
 #include <filesystem>
-#include <fstream>
 #include <memory>
-#include <span>
 #include <string_view>
 #include <vector>
 
@@ -17,13 +15,12 @@
 #include <apps/openmw/mwworld/store.hpp>
 #include <components/esm/refid.hpp>
 #include <components/esm3/cellref.hpp>
-#include <components/esm3/esmwriter.hpp>
 #include <components/esm3/formatversion.hpp>
-#include <components/esm3/loadcell.hpp>
 #include <components/esm3/loadstat.hpp>
 #include <components/files/collections.hpp>
 #include <components/files/multidircollection.hpp>
 #include <components/terrain/pagedcellref.hpp>
+#include <components/testing/contentfile.hpp>
 #include <components/testing/util.hpp>
 
 namespace MWRender {
@@ -36,35 +33,14 @@ struct Plant {
     float mScale = 1.0f;
 };
 
-ESM::CellRef makeRef(const Plant& plant) {
-    ESM::CellRef ref;
-    ref.blank();
-    ref.mRefNum.mIndex = plant.mIndex;
-    ref.mRefNum.mContentFile = 0;
-    ref.mRefID = ESM::RefId::stringRefId("fern");
+TestingOpenMW::ContentReference plant(const Plant& plant) {
+    ESM::CellRef reference = TestingOpenMW::makeContentReference(plant.mIndex, "fern");
     for (std::int32_t axis = 0; axis < 3; ++axis) {
-        ref.mPos.pos[axis] = plant.mPosition[axis];
-        ref.mPos.rot[axis] = plant.mRotation[axis];
+        reference.mPos.pos[axis] = plant.mPosition[axis];
+        reference.mPos.rot[axis] = plant.mRotation[axis];
     }
-    ref.mScale = plant.mScale;
-    return ref;
-}
-
-void saveCell(ESM::ESMWriter& writer, const ESM::Cell& cell, std::span<const Plant> plants) {
-    writer.startRecord(ESM::REC_CELL);
-    cell.save(writer);
-    for (const Plant& plant : plants) {
-        makeRef(plant).save(writer, false, false, plant.mDeleted);
-    }
-    writer.endRecord(ESM::REC_CELL);
-}
-
-ESM::Cell exteriorAt(std::int32_t x, std::int32_t y) {
-    ESM::Cell cell;
-    cell.blank();
-    cell.mData.mX = x;
-    cell.mData.mY = y;
-    return cell;
+    reference.mScale = plant.mScale;
+    return { .mReference = reference, .mIsDeleted = plant.mDeleted };
 }
 
 /// A groundcover file of two records and three cells, read through the world's store.
@@ -87,41 +63,34 @@ protected:
             rock.mId = ESM::RefId::stringRefId("rock");
             rock.mModel = "rock.nif";
 
-            ESM::Cell room;
-            room.blank();
-            room.mName = "room";
-            room.mData.mFlags = ESM::Cell::Interior;
-
-            std::ofstream stream(directory / "grass.esp", std::ios::binary);
-            ESM::ESMWriter writer;
-            writer.setFormatVersion(ESM::CurrentContentFormatVersion);
-            writer.save(stream);
-            writer.startRecord(ESM::REC_STAT);
-            fern.save(writer);
-            writer.endRecord(ESM::REC_STAT);
-            writer.startRecord(ESM::REC_STAT);
-            rock.save(writer);
-            writer.endRecord(ESM::REC_STAT);
-            saveCell(
-                writer, exteriorAt(2, 3),
-                std::vector<Plant>{
-                    { .mIndex = 6 },
-                    { .mIndex = 5 },
-                    { .mIndex = 4 },
-                    { .mIndex = 3, .mDeleted = true },
-                    { .mIndex = 2,
-                        .mPosition = glm::vec3(100.0f, 200.0f, 300.0f),
-                        .mRotation = glm::vec3(0.25f, 0.5f, 0.75f),
-                        .mScale = 2.0f },
-                    { .mIndex = 1 },
-                }
+            TestingOpenMW::ContentFile file(directory / "grass.esp", {}, ESM::CurrentContentFormatVersion);
+            file.add(fern);
+            file.add(rock);
+            file.add(
+                TestingOpenMW::makeOutdoors(
+                    { 2, 3 },
+                    {
+                        plant({ .mIndex = 6 }),
+                        plant({ .mIndex = 5 }),
+                        plant({ .mIndex = 4 }),
+                        plant({ .mIndex = 3, .mDeleted = true }),
+                        plant(
+                            { .mIndex = 2,
+                                .mPosition = glm::vec3(100.0f, 200.0f, 300.0f),
+                                .mRotation = glm::vec3(0.25f, 0.5f, 0.75f),
+                                .mScale = 2.0f }
+                        ),
+                        plant({ .mIndex = 1 }),
+                    }
+                )
             );
-            saveCell(
-                writer, exteriorAt(-1, 0),
-                std::vector<Plant>{ { .mIndex = 7 }, { .mIndex = 8 }, { .mIndex = 9 }, { .mIndex = 10 } }
+            file.add(
+                TestingOpenMW::makeOutdoors(
+                    { -1, 0 },
+                    { plant({ .mIndex = 7 }), plant({ .mIndex = 8 }), plant({ .mIndex = 9 }), plant({ .mIndex = 10 }) }
+                )
             );
-            saveCell(writer, room, std::vector<Plant>{ { .mIndex = 11 } });
-            writer.close();
+            file.add(TestingOpenMW::makeRoom("room", { plant({ .mIndex = 11 }) }));
         }
 
         mStore.init(mStatics, Files::Collections(Files::PathContainer{ directory }), { "grass.esp" }, nullptr, nullptr);

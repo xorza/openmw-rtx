@@ -4,7 +4,6 @@
 #include <filesystem>
 #include <fstream>
 #include <initializer_list>
-#include <ios>
 #include <list>
 #include <memory>
 #include <optional>
@@ -37,19 +36,15 @@
 #include <apps/openmw_tests/mwphysics/farroom.hpp>
 #include <components/contentstore/key.hpp>
 #include <components/convert/convert.hpp>
-#include <components/esm/defs.hpp>
 #include <components/esm/esmterrain.hpp>
 #include <components/esm/refid.hpp>
 #include <components/esm3/cellref.hpp>
-#include <components/esm3/esmreader.hpp>
-#include <components/esm3/esmwriter.hpp>
 #include <components/esm3/loadcell.hpp>
 #include <components/esm3/loadcrea.hpp>
 #include <components/esm3/loadland.hpp>
 #include <components/esm3/loadlevlist.hpp>
 #include <components/esm3/loadmisc.hpp>
 #include <components/esm3/loadstat.hpp>
-#include <components/esm3/readerscache.hpp>
 #include <components/esmterrain/storage.hpp>
 #include <components/nav/scene/scene.hpp>
 #include <components/nav/store/placeindex.hpp>
@@ -66,16 +61,24 @@
 #include <components/resource/bulletshapemanager.hpp>
 #include <components/resource/resourcesystem.hpp>
 #include <components/settings/values.hpp>
+#include <components/testing/contentfile.hpp>
 #include <components/testing/util.hpp>
 #include <components/threads/jobprogress.hpp>
 #include <components/vfs/manager.hpp>
 #include <components/vfs/pathutil.hpp>
+
+#include "testcontent.hpp"
 
 namespace MWWorld {
 namespace {
 constexpr std::string_view sFloor = "floor";
 constexpr std::string_view sBeast = "beast";
 constexpr float sCellSide = 8192;
+
+using TestingOpenMW::ContentCell;
+using TestingOpenMW::ContentReference;
+using TestingOpenMW::makeOutdoors;
+using TestingOpenMW::makeRoom;
 
 /// A mesh to collide with, of the triangles that go through `vertices` three by three.
 std::string makeModel(const std::size_t count, const std::string_view vertices) {
@@ -105,8 +108,9 @@ struct NavMeshPreparationTest : testing::Test {
     Resource::ResourceSystem mResources{ mVfs.get(), 1.0, nullptr };
     Resource::BulletShapeManager mShapes{ mVfs.get(), mResources.getSceneManager(), mResources.getNifFileManager(),
         mResources.getCacheBudget() };
-    ESM::ReadersCache mReaders;
-    ESMStore mStore;
+    Testing::TestContent mContent;
+    ESM::ReadersCache& mReaders = mContent.mReaders;
+    ESMStore& mStore = mContent.mStore;
     Nav::BuildSettings mSettings = makeSettings();
     std::uint32_t mRefCount = 0;
     std::int32_t mFileCount = 0;
@@ -152,92 +156,45 @@ struct NavMeshPreparationTest : testing::Test {
     }
 
     ESM::CellRef makeReference(const std::string_view id, const osg::Vec3f& at) {
-        ESM::CellRef reference;
-        reference.blank();
-        reference.mRefNum = ESM::RefNum{ .mIndex = ++mRefCount, .mContentFile = 0 };
-        reference.mRefID = ESM::RefId::stringRefId(id);
+        ESM::CellRef reference = TestingOpenMW::makeContentReference(++mRefCount, id);
         reference.mPos.pos[0] = at.x();
         reference.mPos.pos[1] = at.y();
         reference.mPos.pos[2] = at.z();
         return reference;
     }
 
-    struct Placed {
-        ESM::CellRef mReference;
-        bool mIsDeleted = false;
-    };
-
-    /// A cell with its references, as a content file holds them.
-    struct Content {
-        ESM::Cell mCell;
-        std::vector<Placed> mReferences;
-    };
-
-    static Content makeInterior(const std::string& name, const std::vector<Placed>& references, const bool hasWater) {
-        ESM::Cell cell;
-        cell.blank();
-        cell.mName = name;
-        cell.mData.mFlags = ESM::Cell::Interior | (hasWater ? ESM::Cell::HasWater : 0);
-        cell.mWater = 50;
-        return { .mCell = cell, .mReferences = references };
+    static ContentCell makeWetRoom(const std::string& name, const std::vector<ContentReference>& references) {
+        ContentCell room = makeRoom(name, references);
+        room.mCell.mData.mFlags |= ESM::Cell::HasWater;
+        room.mCell.mHasWaterHeightSub = true;
+        room.mCell.mWater = 50;
+        return room;
     }
 
-    static Content makeExterior(const osg::Vec2i& at, const std::vector<Placed>& references) {
-        ESM::Cell cell;
-        cell.blank();
-        cell.mData.mFlags = ESM::Cell::HasWater;
-        cell.mData.mX = at.x();
-        cell.mData.mY = at.y();
-        return { .mCell = cell, .mReferences = references };
-    }
-
-    /// Writes `cells` and `lands` as the next content file, loads it as the game does, and answers where it is.
+    /// Writes `cells` and `lands` as the next content file, reads it as the game does, and answers where it is.
     std::filesystem::path addContent(
-        const std::vector<Content>& cells,
+        const std::vector<ContentCell>& cells,
         const std::vector<const ESM::Land*>& lands = {}
     ) {
         const std::filesystem::path path
-            = TestingOpenMW::currentTestDirPath() / ("content" + std::to_string(mFileCount) + ".esp");
+            = TestingOpenMW::currentTestDirPath() / ("content" + std::to_string(mFileCount++) + ".esp");
         {
-            ESM::ESMWriter writer;
-            writer.setFormatVersion(ESM::DefaultFormatVersion);
-            std::ofstream stream(path, std::ios::binary);
-            writer.save(stream);
-            for (const Content& cell : cells) {
-                writer.startRecord(ESM::REC_CELL);
-                cell.mCell.save(writer);
-                for (const Placed& placed : cell.mReferences) {
-                    placed.mReference.save(writer, false, false, placed.mIsDeleted);
-                }
-                writer.endRecord(ESM::REC_CELL);
+            TestingOpenMW::ContentFile file(path);
+            for (const ContentCell& cell : cells) {
+                file.add(cell);
             }
             for (const ESM::Land* const land : lands) {
-                writer.startRecord(ESM::REC_LAND);
-                land->save(writer);
-                writer.endRecord(ESM::REC_LAND);
-            }
-            writer.close();
-        }
-        const ESM::ReadersCache::BusyItem reader = mReaders.get(static_cast<std::size_t>(mFileCount));
-        reader->setIndex(mFileCount);
-        reader->open(path);
-        while (reader->hasMoreRecs()) {
-            const bool isCell = reader->getRecName().toInt() == ESM::REC_CELL;
-            reader->getRecHeader();
-            if (isCell) {
-                mStore.getWritable<ESM::Cell>().load(*reader);
-            } else {
-                mStore.getWritable<ESM::Land>().load(*reader);
+                file.add(*land);
             }
         }
-        ++mFileCount;
+        mContent.read(path);
         return path;
     }
 
     /// A room of `references`, loaded.
-    CellStore& loadRoom(const std::vector<Placed>& references, const bool hasWater = false) {
+    CellStore& loadRoom(const std::vector<ContentReference>& references, const bool hasWater = false) {
         const std::string name = "loaded room " + std::to_string(mFileCount);
-        addContent({ makeInterior(name, references, hasWater) });
+        addContent({ hasWater ? makeWetRoom(name, references) : makeRoom(name, references) });
         CellStore& cell = mLoaded.emplace_back(Cell(*mStore.get<ESM::Cell>().find(name)), mStore, mReaders);
         cell.load();
         return cell;
@@ -347,8 +304,8 @@ TEST_F(NavMeshPreparationTest, whatIsDeletedOrMissesItsModelIsLeftOut) {
     ghost.mModel = "ghost.osgt";
     mStore.insertStatic(ghost);
 
-    const Placed floor{ makeReference(sFloor, {}) };
-    const auto getKeysOf = [&](const std::vector<Placed>& references) {
+    const ContentReference floor{ makeReference(sFloor, {}) };
+    const auto getKeysOf = [&](const std::vector<ContentReference>& references) {
         const CellStore& cell = loadRoom(references);
         Nav::Scene scene(mSettings, std::chrono::nanoseconds::zero());
         {
@@ -403,7 +360,7 @@ TEST_F(NavMeshPreparationTest, aRoomIsBuiltForWhoeverCanStandInIt) {
             .value();
     };
     const Nav::AgentVoxels outdoors = Nav::toVoxels(getDefaultAgentBounds(), mSettings).value();
-    const auto getSizes = [&](const std::vector<Placed>& references) {
+    const auto getSizes = [&](const std::vector<ContentReference>& references) {
         return collectAgentSizes(loadRoom(references), mStore, mSettings, mShapes, *mVfs);
     };
     const auto inOrder = [](const std::set<Nav::AgentVoxels>& sizes) {
@@ -426,7 +383,7 @@ TEST_F(NavMeshPreparationTest, aRoomIsBuiltForWhoeverCanStandInIt) {
 /// the sea a shore is swum from.
 TEST_F(NavMeshPreparationTest, thePlacesAreTheRoomsAndTheCellsWithThoseAboutThem) {
     EXPECT_TRUE(collectNavMeshPlaces(mStore).empty());
-    addContent({ makeExterior({ 0, 0 }, {}), makeExterior({ 1, 0 }, {}), makeInterior("room", {}, false) });
+    addContent({ makeOutdoors({ 0, 0 }, {}), makeOutdoors({ 1, 0 }, {}), makeRoom("room") });
 
     const std::vector<NavMeshPlace> places = collectNavMeshPlaces(mStore);
     // The room, and four columns of three.
@@ -458,8 +415,8 @@ TEST_F(NavMeshPreparationTest, everyTileOfACellIsReadAfterThePreparation) {
     hills.mFlags = ESM::Land::Flag_HeightsNormals;
     hills.add(ESM::Land::DATA_VHGT);
     addContent(
-        { makeExterior({ 0, 0 }, { { makeReference(sFloor, osg::Vec3f(4000, 4000, 100)) } }),
-            makeExterior({ 1, 0 }, { { makeReference(sFloor, osg::Vec3f(sCellSide + 200, 3000, 200)) } }) },
+        { makeOutdoors({ 0, 0 }, { { makeReference(sFloor, osg::Vec3f(4000, 4000, 100)) } }),
+            makeOutdoors({ 1, 0 }, { { makeReference(sFloor, osg::Vec3f(sCellSide + 200, 3000, 200)) } }) },
         { &hills }
     );
 
@@ -477,7 +434,7 @@ TEST_F(NavMeshPreparationTest, everyTileOfACellIsReadAfterThePreparation) {
         for (std::int32_t y = -1; y <= 1; ++y) {
             const ESM::Cell* record = mStore.get<ESM::Cell>().search(x, y);
             if (record == nullptr) {
-                record = &made.emplace_back(makeExterior({ x, y }, {}).mCell);
+                record = &made.emplace_back(makeOutdoors({ x, y }, {}).mCell);
             }
             CellStore& cell = mLoaded.emplace_back(Cell(*record), mStore, mReaders);
             cell.load();
@@ -501,10 +458,10 @@ TEST_F(NavMeshPreparationTest, everyTileOfACellIsReadAfterThePreparation) {
 /// **A content prepared once is only read, one stopped is taken up where it stood, and one that changed builds the
 /// places that changed.**
 TEST_F(NavMeshPreparationTest, onlyWhatChangedIsBuiltAgain) {
-    std::vector<Content> rooms;
+    std::vector<ContentCell> rooms;
     for (std::int32_t i = 0; i < 6; ++i) {
         const osg::Vec3f at(static_cast<float>(i) * 100, 0, 0);
-        rooms.push_back(makeInterior("room " + std::to_string(i), { { makeReference(sFloor, at) } }, false));
+        rooms.push_back(makeRoom("room " + std::to_string(i), { { makeReference(sFloor, at) } }));
     }
     addContent(rooms);
     const ContentStore::Key content{ .mHash = { 1, 2 } };
@@ -530,7 +487,7 @@ TEST_F(NavMeshPreparationTest, onlyWhatChangedIsBuiltAgain) {
     EXPECT_FALSE(tiles.readIndex(other).has_value());
 
     // Another content of the same rooms and one more.
-    addContent({ makeInterior("new", { { makeReference(sFloor, osg::Vec3f(0, 0, 700)) } }, true) });
+    addContent({ makeWetRoom("new", { { makeReference(sFloor, osg::Vec3f(0, 0, 700)) } }) });
     EXPECT_EQ(prepare(mStore, tiles, other), 1u);
     EXPECT_TRUE(tiles.readIndex(other).has_value());
     EXPECT_TRUE(tiles.readIndex(content).has_value()) << "the first is still prepared";
@@ -546,7 +503,7 @@ TEST_F(NavMeshPreparationTest, aPlaceThatThrowsLeavesTheOthers) {
     hills.mFlags = ESM::Land::Flag_HeightsNormals;
     hills.add(ESM::Land::DATA_VHGT);
     const std::filesystem::path gone = addContent({}, { &hills });
-    addContent({ makeInterior("room", { { makeReference(sFloor, {}) } }, false) });
+    addContent({ makeRoom("room", { { makeReference(sFloor, {}) } }) });
     mReaders.clear();
     ASSERT_TRUE(std::filesystem::remove(gone));
 

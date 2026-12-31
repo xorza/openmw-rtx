@@ -1,0 +1,172 @@
+#include <cstddef>
+#include <cstdint>
+#include <cstdlib>
+#include <exception>
+#include <filesystem>
+#include <format>
+#include <fstream>
+#include <iostream>
+#include <memory>
+#include <set>
+#include <span>
+#include <stdexcept>
+#include <string>
+#include <string_view>
+#include <vector>
+
+#include <benchmark/benchmark.h> // IWYU pragma: keep: the library's one public header
+
+#include <apps/openmw/mwclass/classes.hpp>
+#include <apps/openmw/mwworld/cell.hpp>
+#include <apps/openmw/mwworld/cellstore.hpp>
+#include <apps/openmw/mwworld/esmloader.hpp>
+#include <apps/openmw/mwworld/esmstore.hpp>
+#include <apps/openmw/mwworld/ptr.hpp>
+#include <components/common/hash/hashstate.hpp>
+#include <components/debug/debuglog.hpp>
+#include <components/esm/gameformat.hpp>
+#include <components/esm/position.hpp>
+#include <components/esm/refid.hpp>
+#include <components/esm3/loadcell.hpp>
+#include <components/esm3/readerscache.hpp>
+#include <components/files/conversion.hpp>
+#include <components/platform/process.hpp>
+#include <components/toutf8/toutf8.hpp>
+
+namespace MWWorld {
+namespace {
+constexpr const char* sFilesVariable = "OPENMW_CONTENT_BENCH_FILES";
+
+/// The content files the environment's list names, one path a line, in the order they load.
+std::vector<std::filesystem::path> readFileList() {
+    // Before a thread of the bench starts.
+    // NOLINTNEXTLINE(concurrency-mt-unsafe): nothing sets a variable here
+    const char* const path = std::getenv(sFilesVariable);
+    if (path == nullptr) {
+        throw std::runtime_error(std::format("{} names no list of content files, one path a line", sFilesVariable));
+    }
+    std::ifstream list(path);
+    std::vector<std::filesystem::path> files;
+    for (std::string line; std::getline(list, line);) {
+        if (!line.empty()) {
+            files.push_back(Files::pathFromUnicodeString(line));
+        }
+    }
+    if (files.empty()) {
+        throw std::runtime_error(std::format("{}={} names no content file", sFilesVariable, path));
+    }
+    return files;
+}
+
+/// The files as a start reads them, up to where the world is made of them.
+struct Content {
+    ToUTF8::Utf8Encoder mEncoder{ ToUTF8::WINDOWS_1252 };
+    ESM::ReadersCache mReaders;
+    ESMStore mStore;
+    std::vector<ESM::GameFormat> mFormats;
+
+    explicit Content(const std::vector<std::filesystem::path>& files)
+        : mFormats(files.size()) {
+        EsmLoader loader(mStore, mReaders, &mEncoder, mFormats);
+        for (std::size_t i = 0; i < files.size(); ++i) {
+            auto index = static_cast<std::int32_t>(i);
+            loader.load(files[i], index, nullptr);
+        }
+        mStore.setUp();
+        mStore.validateRecords(mReaders, nullptr);
+    }
+
+    template <class Visitor>
+    void forEachCell(Visitor&& visitor) {
+        const Store<ESM::Cell>& cells = mStore.get<ESM::Cell>();
+        for (std::size_t i = 0; i < cells.getSize(); ++i) {
+            CellStore cell(Cell(*cells.at(i)), mStore, mReaders);
+            cell.load();
+            visitor(cell);
+        }
+    }
+};
+
+std::string spell(const HashState& state) {
+    return Common::spellHash(state.getWords());
+}
+
+/// The files given, and what became of them: every reference that stands, and each name's count, cells and key.
+std::string makeLabel(const std::vector<std::filesystem::path>& files) {
+    HashState given;
+    for (const std::filesystem::path& file : files) {
+        const std::string name = Files::pathToUnicodeString(file.filename());
+        given.add(std::as_bytes(std::span(name)));
+        given.add(static_cast<std::uint64_t>(std::filesystem::file_size(file)));
+    }
+
+    Content content(files);
+    HashState made;
+    const auto addText = [&](const std::string_view text) { made.add(std::as_bytes(std::span(text))); };
+    std::set<std::string> names;
+    content.forEachCell([&](CellStore& cell) {
+        addText(cell.getCell()->getDescription());
+        std::set<std::string> standing;
+        cell.forEach(
+            [&](const Ptr& ptr) {
+                const CellRef& reference = ptr.getCellRef();
+                const ESM::Position& at = reference.getPosition();
+                const std::string name = reference.getRefId().toDebugString();
+                names.insert(name);
+                standing.insert(
+                    std::format(
+                        "{} {} {} {} {} {} {} {} {} {} {} {} {} {}", reference.getRefNum().toString(), name,
+                        reference.getScale(), at.pos[0], at.pos[1], at.pos[2], at.rot[0], at.rot[1], at.rot[2],
+                        reference.getOwner().toDebugString(), reference.getLockLevel(), reference.isLocked(),
+                        reference.getKey().toDebugString(), reference.getDestCell().toDebugString()
+                    )
+                );
+                return true;
+            },
+            true
+        );
+        for (const std::string& reference : standing) {
+            addText(reference);
+        }
+    });
+    return spell(given) + ' ' + spell(made);
+}
+
+void registerBenches(const std::vector<std::filesystem::path>& files) {
+    const std::string label = makeLabel(files);
+    benchmark::RegisterBenchmark("read", [files, label](benchmark::State& state) {
+        for ([[maybe_unused]] auto _ : state) {
+            const Content content(files);
+            benchmark::DoNotOptimize(content.mStore.get<ESM::Cell>().getSize());
+        }
+        state.SetLabel(label);
+    })->Unit(benchmark::kMillisecond);
+    const auto content = std::make_shared<Content>(files);
+    benchmark::RegisterBenchmark("cells", [content, label](benchmark::State& state) {
+        for ([[maybe_unused]] auto _ : state) {
+            content->forEachCell([](CellStore& cell) { benchmark::DoNotOptimize(cell.count()); });
+        }
+        state.SetLabel(label);
+    })->Unit(benchmark::kMillisecond);
+}
+} // namespace
+} // namespace MWWorld
+
+int main(std::int32_t argc, char** argv) {
+    benchmark::Initialize(&argc, argv);
+    if (benchmark::ReportUnrecognizedArguments(argc, argv)) {
+        return EXIT_FAILURE;
+    }
+    Platform::Process::keepToPerformanceCores();
+    Log::sMinDebugLevel = Debug::Error;
+    MWClass::registerClasses();
+    try {
+        MWWorld::registerBenches(MWWorld::readFileList());
+    } catch (const std::exception& failure) {
+        std::cerr << failure.what() << '\n';
+        return EXIT_FAILURE;
+    }
+    benchmark::RunSpecifiedBenchmarks();
+    benchmark::Shutdown();
+    return EXIT_SUCCESS;
+}

@@ -170,23 +170,12 @@ reads through it, so saves, grass and land gain as well.
 components/cellreferences/   placedreference.hpp, cellreferences.*, cellreferencesbuilder.*
 components/files/            windowedstream.*
 apps/openmw/mwworld/         contentread.*  (LoadedContent, readContent, ContentRead)
-apps/openmw_tests/support/   contentbuilder.*
-apps/benchmarks/content/     the reading, over the files OPENMW_CONTENT_BENCH_FILES names
 ```
 
 ## Tests
 
-`ContentBuilder` writes small content files for a test. It is `testnavmeshpreparation.cpp`'s `addContent`, moved out for
-all to use:
-
-```cpp
-ContentBuilder content(testDir);
-content.file("base.esm").cell(0, 0).place(1, "chair", at);
-content.file("mod.esp", { "base.esm" }).cell(0, 0).move(1, { 5, 5 });
-const LoadedContent loaded = content.read();
-EXPECT_EQ(numbersIn(loaded, 0, 0), std::vector<int>{});
-EXPECT_EQ(numbersIn(loaded, 5, 5), std::vector{ 1 }); // a cell no file records
-```
+`TestingOpenMW::ContentFile` writes a content file for a test, and `Testing::TestContent` reads some as the game does.
+`testcontentreferences.cpp` holds the rule as a table of cases, and the bench is `./omw micro content`.
 
 | what | cases |
 |---|---|
@@ -229,7 +218,6 @@ and saved again has to hold the same records as today's build writes.
 
 Each batch leaves the tests green and is timed against the one before.
 
-1. **`ContentBuilder` and the bench**, with tests of the rule as play has it today. No change in behavior.
 2. **The window.**
 3. **The table**, built beside today's lists and held against them on both contents. Then the counts and keys read it,
    and the second reading goes. The fault where a deleted topic's next line is written to freed memory goes too.
@@ -243,6 +231,11 @@ Each batch leaves the tests green and is timed against the one before.
    missing file, a broken file, a refused card and a quit each end as they do today.
 
 When it lands, `docs/architecture.md` takes the table and the start's order, and `.notes/UPSTREAM.md` the files below.
+
+## Changed
+
+- **The content file of a test is plain data given to `ContentFile`, in `components/testing`**, not a chained
+  `ContentBuilder` beside the game's tests: the table's own tests, which link no game, write files too.
 
 ## Upstream's files
 
