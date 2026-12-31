@@ -4,13 +4,6 @@ refractive crystals
 concat loading screens into one
 navmesh for changed tiles, like built houses
 
-## Once the dependency set `477dfca4992f0b87` is published
-
-- `driver/pins.py` names it with its checksums, and `master`'s CI is green
-- the "Upstream merge" workflow is enabled again; off, no daily merge comes
-- a trial run of the release workflow: its Windows package builds, and one symbols file made of both systems' reads a
-  crash of each with `omw crash`; Linux's was read so on 2026-12-31
-
 ## Check by hand
 
 - the clock keys, in `./omw release exec ./openmw-rtxtool view`:
@@ -18,6 +11,7 @@ navmesh for changed tiles, like built houses
   - Insert and Delete step a day on and back, and keep the hour
   - `/` pauses the clock and runs it again, `,` halves its speed and `.` doubles it
 - the main menu's version text at `font size = 18`: both lines whole
+- a crash of a release's Windows package, read with `omw crash` against that release's symbols file
 
 ## Prompts
 
