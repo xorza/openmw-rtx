@@ -29,7 +29,7 @@ void decodeBc1(const std::span<const std::byte, 8> block, const Bc1Palette palet
     }
 
     for (std::size_t texel = 0; texel < 16; ++texel) {
-        std::ranges::copy(colours[read.indexAt(texel)], into.begin() + texel * 4);
+        std::ranges::copy(colours[read.indexAt(texel)], into.begin() + static_cast<std::ptrdiff_t>(texel * 4));
     }
 }
 } // namespace Rtx

@@ -67,6 +67,7 @@ if(CMAKE_CXX_COMPILER_ID STREQUAL "MSVC")
             /W4
             /wd4100 # Unreferenced formal parameter (-Wunused-parameter)
             /wd4127 # Conditional expression is constant
+            /wd4324 # A structure padded to its alignment, as each that holds a vector register is
             /wd4996 # Function was declared deprecated
             /wd5054 # Deprecated operations between enumerations of different types caused by Qt headers
             /w14855 # implicit capture of 'this' via '[=]' is deprecated in 'version'
