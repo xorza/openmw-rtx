@@ -24,4 +24,8 @@ struct AgentVoxels {
 /// **A walker wider than the border has room for paths at the widest that fits.** Past that the ground is worn away
 /// from edges a tile cannot see, and two tiles no longer meet.
 std::optional<AgentVoxels> toVoxels(const AgentBounds& bounds, const BuildSettings& settings);
+
+/// How many columns past a tile's edge a walker of `size` needs, so that what wears its ground away there is seen from
+/// both sides: what Recast asks for, no more than the setting.
+std::int32_t getBorder(const AgentVoxels& size, const BuildSettings& settings);
 } // namespace Nav

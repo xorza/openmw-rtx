@@ -20,13 +20,14 @@ target_sources(
         nav/contours.cpp
         nav/findpath.cpp
         nav/graphsearch.cpp
-        nav/solidbuilder.cpp
         nav/islands.cpp
         nav/navigator.cpp
         nav/navmesh.cpp
         nav/openfield.cpp
+        nav/regions.cpp
         nav/scene.cpp
         nav/settingsutils.cpp
+        nav/solidbuilder.cpp
         nav/sourcerules.cpp
         nav/tilearea.cpp
         nav/tilebuild.cpp

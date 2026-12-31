@@ -24,7 +24,6 @@ inline Settings makeSettings() {
     result.mRecast.mMaxEdgeLen = 12;
     result.mDetour.mMaxNavMeshQueryNodes = 2048;
     result.mRecast.mMaxVertsPerPoly = 6;
-    result.mRecast.mRegionMergeArea = 400;
     result.mRecast.mRegionMinArea = 64;
     result.mRecast.mTileSize = 64;
     result.mWaitUntilMinDistanceToPlayer = std::numeric_limits<std::int32_t>::max();

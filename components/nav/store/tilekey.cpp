@@ -24,7 +24,6 @@ void addSettings(ContentStore::Digest& digest, const BuildSettings& settings) {
     digest.add(settings.mBorderSize);
     digest.add(settings.mMaxEdgeLen);
     digest.add(settings.mMaxVertsPerPoly);
-    digest.add(settings.mRegionMergeArea);
     digest.add(settings.mRegionMinArea);
     digest.add(settings.mTileSize);
 }

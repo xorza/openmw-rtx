@@ -26,6 +26,8 @@
 #include <limits>
 #include <vector>
 
+#include <osg/Vec3f>
+
 #include "directions.hpp"
 #include "solidfield.hpp"
 
@@ -107,13 +109,32 @@ void spread(
     }
     distances[place] = static_cast<std::uint16_t>(least);
 }
+
+/// Brings each of `distances` down to its least by way of a neighbour, 2 on for a side and 3 for a corner.
+void spreadDistances(const OpenField& field, std::vector<std::uint16_t>& distances) {
+    for (std::size_t place = 0; place < distances.size(); ++place) {
+        spread(field, place, 0, 3, distances);
+        spread(field, place, 3, 2, distances);
+    }
+    for (std::size_t place = distances.size(); place-- > 0;) {
+        spread(field, place, 2, 1, distances);
+        spread(field, place, 1, 0, distances);
+    }
+}
 } // namespace
 
 OpenField openGround(const SolidField& solid, const WalkerShape& walker) {
-    const FieldShape& shape = solid.mShape;
+    const std::int32_t left = solid.mShape.mBorder - walker.mBorder;
+    assert(left >= 0);
     OpenField open;
-    open.mShape = shape;
-    open.mShape.mMost.y() += static_cast<float>(walker.mHeight) * shape.mCellHeight;
+    FieldShape& shape = open.mShape;
+    shape = solid.mShape;
+    shape.mAcross -= 2 * left;
+    shape.mRows -= 2 * left;
+    shape.mBorder = walker.mBorder;
+    const float leftSide = static_cast<float>(left) * shape.mCellSide;
+    shape.mLeast += osg::Vec3f(leftSide, 0, leftSide);
+    shape.mMost += osg::Vec3f(-leftSide, static_cast<float>(walker.mHeight) * shape.mCellHeight, -leftSide);
 
     open.mColumns.reserve(shape.getColumnCount() + 1);
     open.mFloors.reserve(solid.getCount());
@@ -127,7 +148,7 @@ OpenField openGround(const SolidField& solid, const WalkerShape& walker) {
                 // What lies past it is not known, and may be a drop.
                 continue;
             }
-            const std::size_t here = shape.getColumn(column, row);
+            const std::size_t here = solid.mShape.getColumn(left + column, left + row);
             const std::uint32_t begin = solid.mColumns[here];
             const std::uint32_t end = solid.mColumns[here + 1];
             for (std::uint32_t place = begin; place < end; ++place) {
@@ -173,17 +194,6 @@ OpenField openGround(const SolidField& solid, const WalkerShape& walker) {
         }
     }
     return open;
-}
-
-void spreadDistances(const OpenField& field, std::vector<std::uint16_t>& distances) {
-    for (std::size_t place = 0; place < distances.size(); ++place) {
-        spread(field, place, 0, 3, distances);
-        spread(field, place, 3, 2, distances);
-    }
-    for (std::size_t place = distances.size(); place-- > 0;) {
-        spread(field, place, 2, 1, distances);
-        spread(field, place, 1, 0, distances);
-    }
 }
 
 void erode(OpenField& field, const std::int32_t radius) {

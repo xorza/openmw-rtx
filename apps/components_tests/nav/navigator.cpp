@@ -571,7 +571,7 @@ TEST_F(DetourNavigatorNavigatorTest, path_should_be_over_water_when_ground_cross
 
     EXPECT_THAT(mPath,
         ElementsAre( //
-            Vec3fEq(256, 460, -134.0155), Vec3fEq(256, 56.66664886474609375, -34)))
+            Vec3fEq(256, 460, -128.6211), Vec3fEq(256, 56.66664886474609375, -30.5632)))
         << mPath;
 }
 
@@ -602,7 +602,8 @@ TEST_F(
 
     EXPECT_EQ(find(mStart, mEnd, Flag_swim | Flag_walk).mStatus, Status::Success);
 
-    EXPECT_THAT(mPath, ElementsAre(Vec3fEq(256, 460, -134.0155), Vec3fEq(256, 56.66664886474609375, -34))) << mPath;
+    EXPECT_THAT(mPath, ElementsAre(Vec3fEq(256, 460, -128.6211), Vec3fEq(256, 56.66664886474609375, -30.5632)))
+        << mPath;
 }
 
 TEST_F(DetourNavigatorNavigatorTest, path_should_be_over_ground_when_ground_cross_water_with_only_walk_flag) {
@@ -631,7 +632,7 @@ TEST_F(DetourNavigatorNavigatorTest, path_should_be_over_ground_when_ground_cros
 
     EXPECT_THAT(mPath,
         ElementsAre( //
-            Vec3fEq(256, 460, -134.0155), Vec3fEq(256, 56.66664886474609375, -34)))
+            Vec3fEq(256, 460, -128.6211), Vec3fEq(256, 56.66664886474609375, -30.5632)))
         << mPath;
 }
 
@@ -712,8 +713,8 @@ TEST_F(DetourNavigatorNavigatorTest, update_then_find_random_point_around_circle
         = findRandomPointAroundCircle(*mNavigator, mAgentBounds, mStart, 100.0, Flag_walk, [] { return 0.75f; });
     ASSERT_TRUE(low.has_value());
     ASSERT_TRUE(high.has_value());
-    EXPECT_THAT(*low, Vec3fEq(68, 320.1667, -5.6667)) << *low;
-    EXPECT_THAT(*high, Vec3fEq(172.4647, 542.3782, -36.1044)) << *high;
+    EXPECT_THAT(*low, Vec3fEq(155.8333, 500.0833, -24.7917)) << *low;
+    EXPECT_THAT(*high, Vec3fEq(59.7034, 389.3054, -1.5184)) << *high;
 }
 
 TEST_F(DetourNavigatorNavigatorTest, multiple_threads_should_lock_tiles) {

@@ -40,7 +40,7 @@ Contours trace(const std::span<const std::string_view> rows) {
         }
     }
     OpenField open = openGround(std::move(solid).finish(), { .mHeight = 3, .mClimb = 1 });
-    EXPECT_TRUE(cutRegions(open, { .mBorder = 0, .mGroundLeast = 0, .mJoinedMost = 1000 }));
+    EXPECT_TRUE(cutRegions(open, { .mGroundLeast = 0 }));
     return traceContours(open, { .mErrorMost = 1.3f, .mEdgeMost = 0 });
 }
 

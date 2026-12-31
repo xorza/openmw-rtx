@@ -72,6 +72,7 @@ Result<VoxelField, BuildError> fillVoxels(const TileGeometry& geometry, const Bu
     SolidBuilder solid(
         FieldShape{ .mAcross = across,
             .mRows = across,
+            .mBorder = settings.mBorderSize,
             .mLeast = osg::Vec3f(-border, static_cast<float>(bottom) * settings.mCellHeight, -border),
             .mMost = osg::Vec3f(side + border, static_cast<float>(top + 1) * settings.mCellHeight, side + border),
             .mCellSide = settings.mCellSize,

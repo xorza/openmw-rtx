@@ -143,7 +143,9 @@ Result<TileMesh, BuildError> buildPolygons(
         return Err{ BuildError::OutOfRange };
     }
 
-    const WalkerShape walker{ .mHeight = size.mHeight, .mClimb = getClimbVoxels(settings) };
+    const WalkerShape walker{
+        .mHeight = size.mHeight, .mClimb = getClimbVoxels(settings), .mBorder = getBorder(size, settings)
+    };
     const std::vector<WaterSheet> sheets = findSheets(field, water, size, settings);
     OpenField open;
     if (sheets.empty()) {
@@ -156,10 +158,7 @@ Result<TileMesh, BuildError> buildPolygons(
         open = openGround(flooded.value(), walker);
     }
     erode(open, size.mRadius);
-    const RegionSettings regions{ .mBorder = settings.mBorderSize,
-        .mGroundLeast = settings.mRegionMinArea,
-        .mJoinedMost = settings.mRegionMergeArea };
-    if (!cutRegions(open, regions)) {
+    if (!cutRegions(open, { .mGroundLeast = settings.mRegionMinArea })) {
         return Err{ BuildError::TooManyRegions };
     }
 

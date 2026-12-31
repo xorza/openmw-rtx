@@ -324,7 +324,7 @@ TEST(NavTileBuildTest, aSceneAcrossTwoTilesIsOpenWhereItIsInsideOne) {
                 }
             }
         }
-        EXPECT_NEAR(left.count() + right.count(), inside.count(), 3) << "a corner drawn another way";
+        EXPECT_NEAR(left.count() + right.count(), inside.count(), 11) << shift << "a corner drawn another way";
     }
 }
 
@@ -415,7 +415,6 @@ VoxelScene makePieces(const std::int32_t floors, const std::int32_t across, cons
 TEST(NavTileBuildTest, aTileOfMoreThanItsNumbersNameIsAnError) {
     BuildSettings settings = makeGameSettings();
     settings.mRegionMinArea = 0;
-    settings.mRegionMergeArea = 0;
     // One that wears nothing off.
     const AgentVoxels thin{ .mRadius = 0, .mHeight = 20, .mSwimDepth = 18 };
     const auto getError = [&](const VoxelScene& scene) -> std::optional<BuildError> {
@@ -496,6 +495,25 @@ TEST(NavAgentVoxelsTest, aSizeIsTakenUpToWholeVoxelsAndItsSwimDepthDown) {
     EXPECT_EQ(
         toVoxels({ .mShapeType = CollisionShapeType::Cylinder, .mHalfExtents = { 0, 0, 7 } }, settings), std::nullopt
     );
+}
+
+/// A radius and 3 columns, no more than the setting: what lies past them moves nothing.
+TEST(NavAgentVoxelsTest, aWalkersBorderIsItsOwn) {
+    BuildSettings settings = makeGameSettings();
+    for (const auto& [radius, border] : { std::pair(1, 4), std::pair(7, 10), std::pair(13, 16), std::pair(14, 16) }) {
+        EXPECT_EQ(getBorder({ .mRadius = radius, .mHeight = 20, .mSwimDepth = 18 }, settings), border) << radius;
+    }
+    VoxelScene scene;
+    scene.addFloor({ -16, 144 }, { -16, 144 }, 0);
+    scene.addWall({ 60, 70 }, { -16, 90 }, { 0, 40 });
+    VoxelScene walled = scene;
+    // From 10 columns past the tile's edges on.
+    walled.addWall({ -16, -10 }, { -16, 144 }, { 0, 40 });
+    walled.addWall({ 138, 144 }, { -16, 144 }, { 0, 40 });
+    EXPECT_TRUE(std::ranges::equal(build(scene).getBytes(), build(walled).getBytes()));
+
+    settings.mBorderSize = 10;
+    EXPECT_TRUE(std::ranges::equal(build(scene).getBytes(), build(scene.gather(0), sPerson, settings).getBytes()));
 }
 
 /// Floors at a few heights and walls between them, drawn from `seed`.

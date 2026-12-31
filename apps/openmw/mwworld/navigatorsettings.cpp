@@ -60,7 +60,6 @@ Nav::BuildSettings makeRecastSettingsFromSettingsManager() {
     result.mSwimHeightScale = 0;
     result.mMaxEdgeLen = Settings::navigator().mMaxEdgeLen;
     result.mMaxVertsPerPoly = Settings::navigator().mMaxVertsPerPoly;
-    result.mRegionMergeArea = Settings::navigator().mRegionMergeArea;
     result.mRegionMinArea = Settings::navigator().mRegionMinArea;
     result.mTileSize = Settings::navigator().mTileSize;
 

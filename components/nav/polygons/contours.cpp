@@ -493,9 +493,9 @@ std::vector<std::uint8_t> markEdges(const OpenField& field) {
 Contours traceContours(const OpenField& field, const ContourSettings& settings) {
     assert(field.mRegions.size() == field.getCount());
     Contours contours;
-    contours.mAcross = field.mShape.mAcross - 2 * field.mBorder;
-    contours.mRows = field.mShape.mRows - 2 * field.mBorder;
-    contours.mBorder = field.mBorder;
+    contours.mAcross = field.mShape.mAcross - 2 * field.mShape.mBorder;
+    contours.mRows = field.mShape.mRows - 2 * field.mShape.mBorder;
+    contours.mBorder = field.mShape.mBorder;
 
     std::vector<std::uint8_t> edges = markEdges(field);
     std::vector<EdgeCorner> edge;
@@ -513,7 +513,7 @@ Contours traceContours(const OpenField& field, const ContourSettings& settings) 
                 walkEdge(field, { .mColumn = column, .mRow = row }, place, edges, edge);
                 simplify(edge, settings, kept);
                 addContour(
-                    edge, kept, field.mBorder,
+                    edge, kept, field.mShape.mBorder,
                     { .mRegion = field.mRegions[place], .mArea = field.mAreas[place], .mFirst = 0, .mCount = 0 },
                     contours
                 );

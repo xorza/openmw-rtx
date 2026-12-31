@@ -84,6 +84,16 @@ struct WalkerShape { std::int32_t mHeight, mClimb, mBorder; };
 - **Water is laid on a field of its own only where there is some**, and a dry tile is opened from the filled one with no
   copy. The polygon stage takes 14% less than before and the fill 10% more, 9% less for the two on 16 threads.
 
+- **The voxels are still filled at the setting's border, and each size opens its own out of them.** At the widest border
+  of the sizes that share a tile, a column's edge would round another way, and one key would stand for two meshes.
+- **An island is dropped as a whole, of whatever areas it is made**, as the watershed's tidying did. The trial dropped a
+  layer by its own ground, and with it a strip of water between two shores.
+
+## Found
+
+- Two regions draw the edge between them in two ways where a third touches one of them at a corner, so no polygon of the
+  one is joined to one of the other (`polygons/contours.cpp`). Five of the eight ways the trial lost were lost to it.
+
 ## Declined
 
 - **Trying a place whose preparation failed again at every start.** Play builds its tiles as it comes there and keeps
@@ -91,8 +101,5 @@ struct WalkerShape { std::int32_t mHeight, mClimb, mBorder; };
 
 ## Plan
 
-1. **What moves tiles, together**: layers and the border by size. `sVersion` goes up once, so each player's world is
-   prepared once more. Judged by `nav --against` on vanilla and on the PBR replacers: no more edges lose their way than
-   the eight of the trial, and each is looked at.
-2. **Documents**: the decisions above go to `docs/navigator.md`, whose line that refuses "no delay for any tile the mesh
+1. **Documents**: the decisions above go to `docs/navigator.md`, whose line that refuses "no delay for any tile the mesh
    lacks" is corrected, as `post` does that today; the measurements go to `docs/research/`; this file goes.

@@ -145,7 +145,6 @@ struct NavMeshPreparationTest : testing::Test {
         settings.mSwimHeightScale = 0.9f;
         settings.mMaxEdgeLen = 12;
         settings.mMaxVertsPerPoly = 6;
-        settings.mRegionMergeArea = 400;
         settings.mRegionMinArea = 64;
         settings.mTileSize = 128;
         settings.mMaxPolygons = 4096;

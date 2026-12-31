@@ -29,6 +29,9 @@ namespace Nav {
 struct FieldShape {
     std::int32_t mAcross = 0;
     std::int32_t mRows = 0;
+
+    /// How many of the columns on each side belong to the tiles beside this one.
+    std::int32_t mBorder = 0;
     osg::Vec3f mLeast;
     osg::Vec3f mMost;
     float mCellSide = 0.0f;
