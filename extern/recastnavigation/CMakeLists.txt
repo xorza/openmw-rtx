@@ -7,6 +7,12 @@
 # - a polygon without detail triangles is measured by its outline, where it read a null pointer;
 # - a face at a field's last voxel is left out (`rasterizeTri`), where its upper end wrapped to nought.
 #
+# Changed for speed, with the same output:
+# - a triangle is cut to the columns without the coordinate each cut is done with, and not at all where it lies in one
+#   (`rasterizeTri`), as in OursCodeur's change to OpenMW's fork (github.com/OpenMW/recastnavigation/pull/5). Its other
+#   two parts, spans put in by the batch and an index of them for the ledges, are left out: they pay on tall columns, and
+#   on the content's they cost 1 to 3%.
+#
 # In the tree and not fetched, because the navigator's tiles are its output: `Nav::TileStore::sVersion` goes up with a
 # change here that moves one (`DetourNavigatorTileVersionTest`). Zlib, License.txt, which an install carries.
 add_library(Recast STATIC)

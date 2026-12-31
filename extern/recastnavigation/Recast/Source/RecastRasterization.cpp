@@ -204,87 +204,210 @@ bool rcAddSpan(rcContext* context, rcHeightfield& heightfield,
 	return true;
 }
 
-enum rcAxis
+static void includeRowX(const float x, const int count, float& minX, float& maxX)
 {
-	RC_AXIS_X = 0,
-	RC_AXIS_Y = 1,
-	RC_AXIS_Z = 2
-};
+	if (count == 0)
+	{
+		minX = x;
+		maxX = x;
+	}
+	else
+	{
+		if (minX > x)
+		{
+			minX = x;
+		}
+		if (maxX < x)
+		{
+			maxX = x;
+		}
+	}
+}
 
-/// Divides a convex polygon of max 12 vertices into two convex polygons
-/// across a separating axis.
-/// 
-/// @param[in]	inVerts			The input polygon vertices
-/// @param[in]	inVertsCount	The number of input polygon vertices
-/// @param[out]	outVerts1		Resulting polygon 1's vertices
-/// @param[out]	outVerts1Count	The number of resulting polygon 1 vertices
-/// @param[out]	outVerts2		Resulting polygon 2's vertices
-/// @param[out]	outVerts2Count	The number of resulting polygon 2 vertices
-/// @param[in]	axisOffset		THe offset along the specified axis
-/// @param[in]	axis			The separating axis
-static void dividePoly(const float* inVerts, int inVertsCount,
-                       float* outVerts1, int* outVerts1Count,
-                       float* outVerts2, int* outVerts2Count,
-                       float axisOffset, rcAxis axis)
+static void dividePolyRow(const float* inVerts, int inVertsCount,
+                          float* outRow, int* outRowCount,
+                          float* outRemainder, int* outRemainderCount,
+                          float axisOffset, float& minX, float& maxX)
 {
 	rcAssert(inVertsCount <= 12);
-	
-	// How far positive or negative away from the separating axis is each vertex.
-	float inVertAxisDelta[12];
-	for (int inVert = 0; inVert < inVertsCount; ++inVert)
+	if (inVertsCount == 0)
 	{
-		inVertAxisDelta[inVert] = axisOffset - inVerts[inVert * 3 + axis];
+		*outRowCount = 0;
+		*outRemainderCount = 0;
+		return;
 	}
 
-	int poly1Vert = 0;
-	int poly2Vert = 0;
+	int rowVert = 0;
+	int remainderVert = 0;
+	float inVertBDelta = axisOffset - inVerts[(inVertsCount - 1) * 3 + 2];
 	for (int inVertA = 0, inVertB = inVertsCount - 1; inVertA < inVertsCount; inVertB = inVertA, ++inVertA)
 	{
+		const float inVertADelta = axisOffset - inVerts[inVertA * 3 + 2];
 		// If the two vertices are on the same side of the separating axis
-		bool sameSide = (inVertAxisDelta[inVertA] >= 0) == (inVertAxisDelta[inVertB] >= 0);
+		bool sameSide = (inVertADelta >= 0) == (inVertBDelta >= 0);
 
 		if (!sameSide)
 		{
-			float s = inVertAxisDelta[inVertB] / (inVertAxisDelta[inVertB] - inVertAxisDelta[inVertA]);
-			outVerts1[poly1Vert * 3 + 0] = inVerts[inVertB * 3 + 0] + (inVerts[inVertA * 3 + 0] - inVerts[inVertB * 3 + 0]) * s;
-			outVerts1[poly1Vert * 3 + 1] = inVerts[inVertB * 3 + 1] + (inVerts[inVertA * 3 + 1] - inVerts[inVertB * 3 + 1]) * s;
-			outVerts1[poly1Vert * 3 + 2] = inVerts[inVertB * 3 + 2] + (inVerts[inVertA * 3 + 2] - inVerts[inVertB * 3 + 2]) * s;
-			rcVcopy(&outVerts2[poly2Vert * 3], &outVerts1[poly1Vert * 3]);
-			poly1Vert++;
-			poly2Vert++;
+			float s = inVertBDelta / (inVertBDelta - inVertADelta);
+			outRow[rowVert * 2 + 0] = inVerts[inVertB * 3 + 0] + (inVerts[inVertA * 3 + 0] - inVerts[inVertB * 3 + 0]) * s;
+			outRow[rowVert * 2 + 1] = inVerts[inVertB * 3 + 1] + (inVerts[inVertA * 3 + 1] - inVerts[inVertB * 3 + 1]) * s;
+			outRemainder[remainderVert * 3 + 0] = outRow[rowVert * 2 + 0];
+			outRemainder[remainderVert * 3 + 1] = outRow[rowVert * 2 + 1];
+			outRemainder[remainderVert * 3 + 2] = inVerts[inVertB * 3 + 2] + (inVerts[inVertA * 3 + 2] - inVerts[inVertB * 3 + 2]) * s;
+			includeRowX(outRow[rowVert * 2], rowVert, minX, maxX);
+			rowVert++;
+			remainderVert++;
 			
 			// add the inVertA point to the right polygon. Do NOT add points that are on the dividing line
 			// since these were already added above
-			if (inVertAxisDelta[inVertA] > 0)
+			if (inVertADelta > 0)
 			{
-				rcVcopy(&outVerts1[poly1Vert * 3], &inVerts[inVertA * 3]);
-				poly1Vert++;
+				outRow[rowVert * 2 + 0] = inVerts[inVertA * 3 + 0];
+				outRow[rowVert * 2 + 1] = inVerts[inVertA * 3 + 1];
+				includeRowX(outRow[rowVert * 2], rowVert, minX, maxX);
+				rowVert++;
 			}
-			else if (inVertAxisDelta[inVertA] < 0)
+			else if (inVertADelta < 0)
 			{
-				rcVcopy(&outVerts2[poly2Vert * 3], &inVerts[inVertA * 3]);
-				poly2Vert++;
+				rcVcopy(&outRemainder[remainderVert * 3], &inVerts[inVertA * 3]);
+				remainderVert++;
 			}
 		}
 		else
 		{
 			// add the inVertA point to the right polygon. Addition is done even for points on the dividing line
-			if (inVertAxisDelta[inVertA] >= 0)
+			if (inVertADelta >= 0)
 			{
-				rcVcopy(&outVerts1[poly1Vert * 3], &inVerts[inVertA * 3]);
-				poly1Vert++;
-				if (inVertAxisDelta[inVertA] != 0)
+				outRow[rowVert * 2 + 0] = inVerts[inVertA * 3 + 0];
+				outRow[rowVert * 2 + 1] = inVerts[inVertA * 3 + 1];
+				includeRowX(outRow[rowVert * 2], rowVert, minX, maxX);
+				rowVert++;
+				if (inVertADelta != 0)
 				{
+					inVertBDelta = inVertADelta;
 					continue;
 				}
 			}
-			rcVcopy(&outVerts2[poly2Vert * 3], &inVerts[inVertA * 3]);
-			poly2Vert++;
+			rcVcopy(&outRemainder[remainderVert * 3], &inVerts[inVertA * 3]);
+			remainderVert++;
 		}
+		inVertBDelta = inVertADelta;
 	}
 
-	*outVerts1Count = poly1Vert;
-	*outVerts2Count = poly2Vert;
+	*outRowCount = rowVert;
+	*outRemainderCount = remainderVert;
+}
+
+static void includeSpanHeight(const float height, int& count, float& spanMin, float& spanMax)
+{
+	if (count == 0)
+	{
+		spanMin = height;
+		spanMax = height;
+	}
+	else
+	{
+		spanMin = rcMin(spanMin, height);
+		spanMax = rcMax(spanMax, height);
+	}
+	++count;
+}
+
+// Preserve clip order while reducing the consumed side directly to its Y bounds.
+static void dividePolyCell(const float* inVerts, const int inVertsCount,
+	int* outVertsCount, float& spanMin, float& spanMax,
+	float* outRemainder, int* outRemainderCount, const float axisOffset)
+{
+	rcAssert(inVertsCount <= 12);
+	if (inVertsCount == 0)
+	{
+		*outVertsCount = 0;
+		*outRemainderCount = 0;
+		return;
+	}
+
+	int cellVert = 0;
+	int remainderVert = 0;
+	float inVertBDelta = axisOffset - inVerts[(inVertsCount - 1) * 2];
+	for (int inVertA = 0, inVertB = inVertsCount - 1;
+		inVertA < inVertsCount; inVertB = inVertA, ++inVertA)
+	{
+		const float inVertADelta = axisOffset - inVerts[inVertA * 2];
+		const bool sameSide = (inVertADelta >= 0) == (inVertBDelta >= 0);
+		if (!sameSide)
+		{
+			const float s = inVertBDelta / (inVertBDelta - inVertADelta);
+			outRemainder[remainderVert * 2 + 0] = inVerts[inVertB * 2 + 0]
+				+ (inVerts[inVertA * 2 + 0] - inVerts[inVertB * 2 + 0]) * s;
+			outRemainder[remainderVert * 2 + 1] = inVerts[inVertB * 2 + 1]
+				+ (inVerts[inVertA * 2 + 1] - inVerts[inVertB * 2 + 1]) * s;
+			includeSpanHeight(outRemainder[remainderVert * 2 + 1], cellVert, spanMin, spanMax);
+			++remainderVert;
+
+			if (inVertADelta > 0)
+			{
+				includeSpanHeight(inVerts[inVertA * 2 + 1], cellVert, spanMin, spanMax);
+			}
+			else if (inVertADelta < 0)
+			{
+				outRemainder[remainderVert * 2 + 0] = inVerts[inVertA * 2 + 0];
+				outRemainder[remainderVert * 2 + 1] = inVerts[inVertA * 2 + 1];
+				++remainderVert;
+			}
+		}
+		else
+		{
+			if (inVertADelta >= 0)
+			{
+				includeSpanHeight(inVerts[inVertA * 2 + 1], cellVert, spanMin, spanMax);
+				if (inVertADelta != 0)
+				{
+					inVertBDelta = inVertADelta;
+					continue;
+				}
+			}
+			outRemainder[remainderVert * 2 + 0] = inVerts[inVertA * 2 + 0];
+			outRemainder[remainderVert * 2 + 1] = inVerts[inVertA * 2 + 1];
+			++remainderVert;
+		}
+		inVertBDelta = inVertADelta;
+	}
+
+	*outVertsCount = cellVert;
+	*outRemainderCount = remainderVert;
+}
+
+/// Adds the span of a triangle's part over one cell, from its lowest to its highest, on the voxels it touches.
+static bool addRasterizedCellSpan(rcHeightfield& heightfield, const int x, const int z,
+	float spanMin, float spanMax, const float heightfieldMin, const float heightfieldHeight,
+	const float inverseCellHeight, const unsigned char areaID, const int flagMergeThreshold)
+{
+	spanMin -= heightfieldMin;
+	spanMax -= heightfieldMin;
+
+	if (spanMax < 0.0f || spanMin > heightfieldHeight)
+	{
+		return true;
+	}
+
+	spanMin = rcMax(spanMin, 0.0f);
+	spanMax = rcMin(spanMax, heightfieldHeight);
+	const float spanMinCell = spanMin * inverseCellHeight;
+	const float spanMaxCell = spanMax * inverseCellHeight;
+	const int spanMinCellFloor = (int)spanMinCell;
+	const int spanMaxCellFloor = (int)spanMaxCell;
+	const unsigned short spanMinCellIndex
+		= (unsigned short)rcClamp(spanMinCellFloor, 0, RC_SPAN_MAX_HEIGHT);
+	if (spanMinCellIndex == RC_SPAN_MAX_HEIGHT)
+	{
+		// No voxel is left above it: its upper limit would not fit its bits.
+		return true;
+	}
+	const unsigned short spanMaxCellIndex = (unsigned short)rcClamp(
+		spanMaxCellFloor + ((float)spanMaxCellFloor < spanMaxCell), (int)spanMinCellIndex + 1,
+		RC_SPAN_MAX_HEIGHT);
+
+	return addSpan(heightfield, x, z, spanMinCellIndex, spanMaxCellIndex, areaID, flagMergeThreshold);
 }
 
 ///	Rasterize a single triangle to the heightfield.
@@ -338,12 +461,25 @@ static bool rasterizeTri(const float* v0, const float* v1, const float* v2,
 	z0 = rcClamp(z0, -1, h - 1);
 	z1 = rcClamp(z1, 0, h - 1);
 
+	const int triangleX0 = (int)((triBBMin[0] - heightfieldBBMin[0]) * inverseCellSize);
+	const int triangleX1 = (int)((triBBMax[0] - heightfieldBBMin[0]) * inverseCellSize);
+	if (z0 == z1 && z0 >= 0 && triangleX0 == triangleX1 && triangleX0 >= 0 && triangleX0 < w)
+	{
+		const float cellX = heightfieldBBMin[0] + (float)triangleX0 * cellSize;
+		const float cellZ = heightfieldBBMin[2] + (float)z0 * cellSize;
+		if (triBBMin[0] >= cellX && triBBMax[0] <= cellX + cellSize
+			&& triBBMin[2] >= cellZ && triBBMax[2] <= cellZ + cellSize)
+		{
+			return addRasterizedCellSpan(heightfield, triangleX0, z0, triBBMin[1], triBBMax[1],
+				heightfieldBBMin[1], by, inverseCellHeight, areaID, flagMergeThreshold);
+		}
+	}
+
 	// Clip the triangle into all grid cells it touches.
-	float buf[7 * 3 * 4];
-	float* in = buf;
-	float* inRow = buf + 7 * 3;
-	float* p1 = inRow + 7 * 3;
-	float* p2 = p1 + 7 * 3;
+	float rowBuf[7 * 2 * 2];
+	float zBuf[7 * 3 * 2];
+	float* in = zBuf;
+	float* zRemainder = zBuf + 7 * 3;
 
 	rcVcopy(&in[0], v0);
 	rcVcopy(&in[1 * 3], v1);
@@ -353,10 +489,27 @@ static bool rasterizeTri(const float* v0, const float* v1, const float* v2,
 
 	for (int z = z0; z <= z1; ++z)
 	{
+		float* inRow = rowBuf;
+		float* cellRemainder = rowBuf + 7 * 2;
 		// Clip polygon to row. Store the remaining polygon as well
 		const float cellZ = heightfieldBBMin[2] + (float)z * cellSize;
-		dividePoly(in, nvIn, inRow, &nvRow, p1, &nvIn, cellZ + cellSize, RC_AXIS_Z);
-		rcSwap(in, p1);
+		float minX = 0.0f;
+		float maxX = 0.0f;
+		if (z == z1 && triBBMax[2] <= cellZ + cellSize)
+		{
+			nvRow = nvIn;
+			for (int vert = 0; vert < nvRow; ++vert)
+			{
+				inRow[vert * 2 + 0] = in[vert * 3 + 0];
+				inRow[vert * 2 + 1] = in[vert * 3 + 1];
+				includeRowX(inRow[vert * 2], vert, minX, maxX);
+			}
+		}
+		else
+		{
+			dividePolyRow(in, nvIn, inRow, &nvRow, zRemainder, &nvIn, cellZ + cellSize, minX, maxX);
+			rcSwap(in, zRemainder);
+		}
 		
 		if (nvRow < 3)
 		{
@@ -367,20 +520,6 @@ static bool rasterizeTri(const float* v0, const float* v1, const float* v2,
 			continue;
 		}
 		
-		// find X-axis bounds of the row
-		float minX = inRow[0];
-		float maxX = inRow[0];
-		for (int vert = 1; vert < nvRow; ++vert)
-		{
-			if (minX > inRow[vert * 3])
-			{
-				minX = inRow[vert * 3];
-			}
-			if (maxX < inRow[vert * 3])
-			{
-				maxX = inRow[vert * 3];
-			}
-		}
 		int x0 = (int)((minX - heightfieldBBMin[0]) * inverseCellSize);
 		int x1 = (int)((maxX - heightfieldBBMin[0]) * inverseCellSize);
 		if (x1 < 0 || x0 >= w)
@@ -397,8 +536,27 @@ static bool rasterizeTri(const float* v0, const float* v1, const float* v2,
 		{
 			// Clip polygon to column. store the remaining polygon as well
 			const float cx = heightfieldBBMin[0] + (float)x * cellSize;
-			dividePoly(inRow, nv2, p1, &nv, p2, &nv2, cx + cellSize, RC_AXIS_X);
-			rcSwap(inRow, p2);
+			float spanMin = 0.0f;
+			float spanMax = 0.0f;
+			if (x == x1 && maxX <= cx + cellSize)
+			{
+				nv = nv2;
+				if (nv >= 3)
+				{
+					spanMin = inRow[1];
+					spanMax = inRow[1];
+					for (int vert = 1; vert < nv; ++vert)
+					{
+						spanMin = rcMin(spanMin, inRow[vert * 2 + 1]);
+						spanMax = rcMax(spanMax, inRow[vert * 2 + 1]);
+					}
+				}
+			}
+			else
+			{
+				dividePolyCell(inRow, nv2, &nv, spanMin, spanMax, cellRemainder, &nv2, cx + cellSize);
+				rcSwap(inRow, cellRemainder);
+			}
 			
 			if (nv < 3)
 			{
@@ -409,47 +567,8 @@ static bool rasterizeTri(const float* v0, const float* v1, const float* v2,
 				continue;
 			}
 			
-			// Calculate min and max of the span.
-			float spanMin = p1[1];
-			float spanMax = p1[1];
-			for (int vert = 1; vert < nv; ++vert)
-			{
-				spanMin = rcMin(spanMin, p1[vert * 3 + 1]);
-				spanMax = rcMax(spanMax, p1[vert * 3 + 1]);
-			}
-			spanMin -= heightfieldBBMin[1];
-			spanMax -= heightfieldBBMin[1];
-			
-			// Skip the span if it's completely outside the heightfield bounding box
-			if (spanMax < 0.0f)
-			{
-				continue;
-			}
-			if (spanMin > by)
-			{
-				continue;
-			}
-			
-			// Clamp the span to the heightfield bounding box.
-			if (spanMin < 0.0f)
-			{
-				spanMin = 0;
-			}
-			if (spanMax > by)
-			{
-				spanMax = by;
-			}
-
-			// Snap the span to the heightfield height grid.
-			unsigned short spanMinCellIndex = (unsigned short)rcClamp((int)floorf(spanMin * inverseCellHeight), 0, RC_SPAN_MAX_HEIGHT);
-			if (spanMinCellIndex == RC_SPAN_MAX_HEIGHT)
-			{
-				// No voxel is left above it: its upper limit would not fit its bits.
-				continue;
-			}
-			unsigned short spanMaxCellIndex = (unsigned short)rcClamp((int)ceilf(spanMax * inverseCellHeight), (int)spanMinCellIndex + 1, RC_SPAN_MAX_HEIGHT);
-
-			if (!addSpan(heightfield, x, z, spanMinCellIndex, spanMaxCellIndex, areaID, flagMergeThreshold))
+			if (!addRasterizedCellSpan(heightfield, x, z, spanMin, spanMax, heightfieldBBMin[1], by,
+				inverseCellHeight, areaID, flagMergeThreshold))
 			{
 				return false;
 			}
