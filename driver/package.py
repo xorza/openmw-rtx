@@ -7,8 +7,6 @@ import re
 import shutil
 import subprocess
 import sys
-import tempfile
-import zipfile
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -17,7 +15,6 @@ from driver.build import Build
 from driver.system import (
     OUT,
     ROOT,
-    SYSTEM,
     WINDOWS,
     Refusal,
     build_dir,
@@ -344,14 +341,11 @@ def _archive_windows(build: Build, name: str) -> None:
 
 def symbols(folder: Path, name: str) -> None:
     """**The release's symbols**: every program the archive installed from the build in `folder`, through
-    `dump_syms` into a Breakpad store zipped as `out/dist/OpenMW-RTX-<version>-<system>-symbols.zip`, which
-    `omw crash` reads a player's dump against. From the build's own binaries, since the archive's are stripped."""
+    `dump_syms` into a Breakpad store, `out/dist/OpenMW-RTX-<version>-symbols/`, which `omw crash` reads a player's
+    dump against. From the build's own binaries, since the archive's are stripped. **One name on both systems**, whose
+    stores share no path, so a release lays the two into one."""
     dump_syms = deps.crash_tool("dump_syms")
-    with tempfile.TemporaryDirectory() as store:
-        for executable in installed_programs(folder):
-            run([dump_syms, "--store", store, executable], stdout=subprocess.DEVNULL)
-        target = DIST / f"{archive_stem(name)}-{SYSTEM}-symbols.zip"
-        with zipfile.ZipFile(target, "w", zipfile.ZIP_DEFLATED) as zipped:
-            for file in sorted(Path(store).rglob("*")):
-                if file.is_file():
-                    zipped.write(file, file.relative_to(store).as_posix())
+    store = DIST / f"{archive_stem(name)}-symbols"
+    shutil.rmtree(store, ignore_errors=True)
+    for executable in installed_programs(folder):
+        run([dump_syms, "--store", store, executable], stdout=subprocess.DEVNULL)

@@ -38,11 +38,8 @@ jobs:
         include:
           - name: linux-package
             os: ubuntu-26.04
-            # An AppImage is compressed already; the Windows folder is not.
-            compression: 0
           - name: windows-package
             os: windows-2025-vs2026
-            compression: 6
     defaults:
       run:
         shell: bash
@@ -73,7 +70,8 @@ jobs:
           name: openmw-${{ env.ARCHIVE_NAME }}-${{ matrix.name }}
           path: out/dist
           if-no-files-found: error
-          compression-level: ${{ matrix.compression }}
+          # Said, as the symbols are text by the hundred megabytes: an AppImage alone would want none.
+          compression-level: 6
 
   release:
     # The only job that can write, and only on a release tag.
@@ -90,8 +88,9 @@ jobs:
           path: dist
           merge-multiple: true
 
-      - name: Zip the Windows folder
-        # A release attaches files, not folders.
+      - name: Zip each folder
+        # A release attaches files, not folders: the Windows archive, and the symbols, which both systems' artifacts
+        # laid into one.
         run: |
           cd dist
           for folder in */; do
@@ -132,7 +131,7 @@ jobs:
           choose **Existing Installation**, and point it at the folder you installed Morrowind in. Then click
           **Launch OpenMW** to play.
 
-          The `symbols` files are for reading crash reports; you don't need them to play.
+          The `symbols` file is for reading crash reports; you don't need them to play.
 
           Third-party libraries, some under the LGPL, are built into the programs. This tag's `vcpkg.json`,
           `vcpkg-configuration.json`, `vcpkg/` folder and `driver/pins.py` pin their exact versions and how they are built.

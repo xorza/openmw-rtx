@@ -101,8 +101,9 @@ omw [flavour] <verb> [args]: one grammar for every build, on the desk and in CI,
                                of storage, a place a line and the run under them; against another
                                record, each figure's difference a place; no flavour
   crash <dump> [symbols]       a player's crash dump or package, every thread named and lined,
-                               against the symbols of the build that wrote it: a -symbols.zip, the
-                               build folder, or the newest in out/dist/ that holds them; no flavour
+                               against the symbols of the build that wrote it: a -symbols.zip or a
+                               folder of one, the build folder, or the newest in out/dist/ that holds
+                               them; no flavour
   format [--check] [file...]   the pinned clang-format over the tree's C++ and gersemi over its CMake,
                                or the files named: rewrites them, or with --check changes nothing and
                                says what it would; no flavour

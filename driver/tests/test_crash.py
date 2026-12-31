@@ -1,8 +1,10 @@
 import json
+import os
 import tempfile
 import unittest
 import zipfile
 from pathlib import Path
+from unittest.mock import patch
 
 from driver.crash import (
     CRASHPAD_INFO_STREAM,
@@ -15,10 +17,13 @@ from driver.crash import (
     dumps_in,
     parse_module,
     store_of,
+    symbols_for,
 )
 from driver.system import Refusal
 
 OPENMW = Module(file="openmw.exe", debug_file="openmw.pdb", debug_id="A1B0E0D6C3904C1FA4157C04BD01FF477")
+LAUNCHER = Module(file="openmw-launcher", debug_file="openmw-launcher", debug_id="C3")
+OTHER_BUILD = Module(file=OPENMW.file, debug_file=OPENMW.debug_file, debug_id="FFFF")
 
 
 def note_table(reason: str, refused: int, notes: list[tuple[int, int, str]]) -> bytes:
@@ -79,7 +84,7 @@ class CrashTest(unittest.TestCase):
         linux = {"filename": "/opt/openmw/openmw", "debug_file": "openmw", "debug_id": "B2"}
         self.assertEqual(parse_module(json.dumps({"main_module": 0, "modules": [linux]})),
                          Module(file="openmw", debug_file="openmw", debug_id="B2"))
-        self.assertEqual(OPENMW.stored(), "openmw.pdb/A1B0E0D6C3904C1FA4157C04BD01FF477/")
+        self.assertEqual(OPENMW.stored(), "openmw.pdb/A1B0E0D6C3904C1FA4157C04BD01FF477")
         with self.assertRaises(Refusal):
             parse_module(json.dumps({"main_module": None, "modules": []}))
 
@@ -113,23 +118,58 @@ class CrashTest(unittest.TestCase):
             with self.assertRaises(Refusal, msg=refused.name):
                 dumps_in(refused, out)
 
-    def test_symbols_are_found_only_where_they_are_the_dumps_builds(self):
+    def release(self, name: str, wrapper: str, *modules: Module) -> tuple[Path, Path]:
+        """The symbols of `modules` as a zip and as a folder, each in `wrapper`, a folder's path or none."""
+        zipped, folder = self.root / f"{name}.zip", self.root / name
+        with zipfile.ZipFile(zipped, "w") as writing:
+            for module in modules:
+                symbols = f"{wrapper}{module.stored()}/{module.file}.sym"
+                writing.writestr(symbols, module.file)
+                (folder / symbols).parent.mkdir(parents=True)
+                (folder / symbols).write_text(module.file)
+        return zipped, folder
+
+    def test_a_store_is_found_at_the_root_and_in_the_folder_that_wraps_it(self):
+        for wrapper in ("", "OpenMW-RTX-1-symbols/"):
+            with self.subTest(wrapper=wrapper):
+                out = self.root / f"out{len(wrapper)}"
+                out.mkdir()
+                zipped, folder = self.release(f"release{len(wrapper)}", wrapper, OPENMW, LAUNCHER)
+                self.assertEqual(store_of(OPENMW, folder, out), folder / wrapper)
+                self.assertEqual(list(out.iterdir()), [], "a folder is read where it lies")
+
+                self.assertEqual(store_of(OPENMW, zipped, out), out / zipped.name / wrapper)
+                store = out / zipped.name / wrapper
+                self.assertEqual((store / OPENMW.stored() / "openmw.exe.sym").read_text(), "openmw.exe")
+                # The dump's program alone, then the next dump's beside it.
+                self.assertEqual([path.name for path in store.iterdir()], ["openmw.pdb"])
+                self.assertEqual(store_of(LAUNCHER, zipped, out), store)
+                self.assertEqual((store / LAUNCHER.stored() / "openmw-launcher.sym").read_text(), "openmw-launcher")
+                self.assertEqual(sorted(path.name for path in store.iterdir()), ["openmw-launcher", "openmw.pdb"])
+
+                # Another build's symbols of the same program are none of this dump's.
+                for source in (zipped, folder):
+                    self.assertIsNone(store_of(OTHER_BUILD, source, out))
+
+    def test_a_folder_with_neither_a_store_nor_the_executable_holds_no_symbols(self):
+        (self.root / "empty").mkdir()
+        self.assertIsNone(store_of(OPENMW, self.root / "empty", self.root))
+
+    def test_unnamed_symbols_are_the_newest_of_the_dist_folder_that_hold_the_dumps_build(self):
+        old = self.release("a-symbols", "", OPENMW)
+        new = self.release("b-symbols", "", OPENMW)
+        self.release("c-symbols", "", OTHER_BUILD)
+        self.release("d", "", OPENMW)
+        for age, source in enumerate((new[1], new[0], old[1], old[0])):
+            os.utime(source, (1000 - age, 1000 - age))
         out = self.root / "out"
         out.mkdir()
-        release = self.root / "openmw-0.52-windows-symbols.zip"
-        other = self.root / "openmw-0.51-windows-symbols.zip"
-        for zipped, debug_id in ((release, OPENMW.debug_id), (other, "FFFF")):
-            with zipfile.ZipFile(zipped, "w") as writing:
-                writing.writestr(f"openmw.pdb/{debug_id}/openmw.sym", "MODULE windows x86_64")
-        self.assertEqual(store_of(OPENMW, release, out), out / release.name)
-        self.assertTrue((out / release.name / OPENMW.stored() / "openmw.sym").is_file())
-        self.assertIsNone(store_of(OPENMW, other, out))
-
-        store = self.root / "store"
-        (store / OPENMW.stored()).mkdir(parents=True)
-        self.assertEqual(store_of(OPENMW, store, out), store)
-        # A folder with neither the store's layout nor the executable: no `dump_syms` is run.
-        self.assertIsNone(store_of(OPENMW, self.root / "out", out))
+        with patch("driver.crash.DIST", self.root):
+            self.assertEqual(symbols_for(OPENMW, None, out), new[1])
+            os.utime(old[0], (2000, 2000))
+            self.assertEqual(symbols_for(OPENMW, None, out), out / old[0].name)
+            with self.assertRaisesRegex(Refusal, "no symbols in out/dist/ hold openmw-launcher C3"):
+                symbols_for(LAUNCHER, None, out)
 
     def test_a_dump_alone_says_what_the_log_said(self):
         table = note_table("std::terminate", 3, [(77, 2, "drawing frame 9"), (78, 5, "walking"), (0, 0, "")])

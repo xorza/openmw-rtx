@@ -28,6 +28,7 @@ from driver.package import (
     os_release,
     prune_empty,
     release_container,
+    symbols,
 )
 from driver.system import ROOT, WINDOWS, Refusal
 
@@ -151,8 +152,8 @@ class ArchiveTest(unittest.TestCase):
 
     def test_linux_packs_in_the_release_base_and_makes_the_symbols_outside_it(self):
         build = Mock(dir=ROOT / "out" / "release")
-        for in_container, packed, symbols in ((True, [], [call(CONTAINER_DIR / "release", "rtx-v1")]),
-                                              (False, [call(build, "rtx-v1")], [])):
+        for in_container, packed, made in ((True, [], [call(CONTAINER_DIR / "release", "rtx-v1")]),
+                                           (False, [call(build, "rtx-v1")], [])):
             with (self.subTest(in_container=in_container), patch("driver.package.WINDOWS", False),
                   patch("driver.package.needs_container", return_value=in_container),
                   patch("driver.package.prepare_container") as container, patch("driver.package.run") as run,
@@ -163,7 +164,7 @@ class ArchiveTest(unittest.TestCase):
                 # Where it makes none, it says so.
                 self.assertEqual("no symbols:" in said.getvalue(), not in_container)
                 self.assertEqual(linux.call_args_list, packed)
-                self.assertEqual(symbol_store.call_args_list, symbols)
+                self.assertEqual(symbol_store.call_args_list, made)
                 self.assertEqual(run.call_count, 1 if in_container else 0)
                 if in_container:
                     container.return_value.command.assert_called_once_with(["python3", "omw", "archive", "rtx-v1"])
@@ -197,6 +198,24 @@ class ArchiveTest(unittest.TestCase):
         self.assertEqual(installed.call_args_list, [call(build, self.dist / "OpenMW-RTX-1-windows-x64")])
         self.assertEqual([path.name for path in self.dist.iterdir()], ["OpenMW-RTX-1-windows-x64"])
         self.assertFalse((self.dist / "OpenMW-RTX-1-windows-x64" / "resources").exists(), "an empty folder")
+
+    def test_the_symbols_are_a_folder_of_the_archives_name_that_holds_the_last_build_alone(self):
+        def dump(command: list, **_) -> None:
+            store, program = command[2], command[3]
+            (store / program.name / program.parent.name).mkdir(parents=True)
+
+        store = self.dist / "OpenMW-RTX-1-symbols"
+        for build in ("first", "second"):
+            programs = [Path(build) / "openmw", Path(build) / "openmw-launcher"]
+            with (patch("driver.package.installed_programs", return_value=programs) as installed,
+                  patch("driver.package.deps.crash_tool", return_value="dump_syms"),
+                  patch("driver.package.run", side_effect=dump) as run, patch("driver.package.DIST", self.dist)):
+                symbols(Path(build), "rtx-v1")
+            installed.assert_called_once_with(Path(build))
+            self.assertEqual([command.args[0] for command in run.call_args_list],
+                             [["dump_syms", "--store", store, program] for program in programs])
+            self.assertEqual(sorted(path.relative_to(store).as_posix() for path in store.glob("*/*")),
+                             [f"openmw-launcher/{build}", f"openmw/{build}"])
 
     def test_an_archive_is_named_after_the_fork_and_the_version_past_the_tags_prefix(self):
         self.assertEqual(archive_stem("rtx-v0.5.1"), "OpenMW-RTX-0.5.1")

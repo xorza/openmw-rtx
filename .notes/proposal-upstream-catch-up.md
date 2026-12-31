@@ -247,8 +247,8 @@ private:
 
 ```python
 # driver/crash.py
-def store_root(module: Module, files: Iterable[str]) -> str | None:
-    """Where among `files` the store that holds `module` begins: the root, or the one folder that wraps it."""
+def store_root(module: Module, source: Tree) -> Tree | None:   # Tree: a Path, or a zipfile.Path
+    """Where the store that holds `module`'s symbols begins in `source`: at its root, or in a folder that wraps it."""
 # store_of: takes out of a zip only what lies under the module's own folder
 # symbols_for: looks for `*-symbols.zip` and `*-symbols/` in out/dist/, the newest first
 
@@ -377,14 +377,16 @@ the second, nor a window's day keys until the third.
 
 ### 5. The symbols
 
-- [ ] `crash.py`: `store_root`, and only the module's own folder taken out of a zip. Tests: a store at the root, one
+- [x] `crash.py`: `store_root`, and only the module's own folder taken out of a zip. Tests: a store at the root, one
       wrapped in a folder, both as a zip and as a folder, another build's in each, and two programs' dumps read one
       after the other out of one zip.
-- [ ] `package.py`: `symbols` leaves the folder. A second run under one name holds the second build's alone.
-- [ ] `rtx-release.yml`: `compression-level: 6`, the matrix key gone, and the zip step named for every folder.
-- [ ] `README.md`, `driver/main.py`'s help, the release notes.
-- [ ] `omw lint driver`, the driver's tests, and a release run by hand, whose two artifacts are joined and read once
-      with `omw crash`. No release has to be made to see the join.
+- [x] `package.py`: `symbols` leaves the folder. A second run under one name holds the second build's alone.
+- [x] `rtx-release.yml`: `compression-level: 6`, the matrix key gone, and the zip step named for every folder.
+- [x] `README.md`, `driver/main.py`'s help, the release notes.
+- [x] `omw lint driver`, the driver's tests, and a dump read out of two systems' stores joined and zipped as the
+      release job does it.
+- [ ] A release run by hand, once this is on `master`, whose two artifacts are joined and read once with `omw crash`. No
+      release has to be made to see the join.
 
 ### 6. The dependency set
 

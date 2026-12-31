@@ -113,6 +113,9 @@ files, `CMakePresets.json` and `driver` hold how; `.notes/UPSTREAM.md` holds wha
 - **The game alone, with neither the editor nor the console tools** *(user)*, which are not in the tree: upstream's edit
   and unpack the same content, and the editor held a third of the merges that conflicted.
 - **Named `OpenMW-RTX-<version>`.** Refused: a bare `OpenMW-`, which reads as upstream's.
+- **One symbols file for both systems** *(user)*, so whoever reads a crash need not know the player's: the two stores
+  share no path. Its zip wraps the store in a folder, as the release zips every folder alike, and `omw crash` finds the
+  store wrapped or not. Cost: a reader fetches both systems' to use one.
 - **An archive carries what a program reads, by name** (`cmake/Install.cmake`). Refused: the resources folder whole less
   what is known unused, which ships whatever upstream adds next.
 - **One portable layout**, every file beside the programs. Refused: the system-install branch; CPack.

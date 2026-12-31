@@ -73,7 +73,7 @@ filled in with the crash, and the folder, so the file can be dragged into the is
 - `openmw.log`. Its last lines, which begin `Crash:` or `Hang:`, say what happened and what the game was doing.
 - The dump: every thread's stack.
 
-Each release publishes its symbols, `-symbols.zip`, beside its archive, and `./omw crash <dump> <symbols>` reads a
+Each release publishes its symbols, one `-symbols.zip` for both systems, and `./omw crash <dump> <symbols>` reads a
 dump, or the package, against them. `[General] crash hang seconds` sets the hang limit, and
 `OPENMW_DISABLE_CRASH_CATCHER=1` turns the catcher off.
 
