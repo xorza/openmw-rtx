@@ -199,6 +199,28 @@ TEST(NavGraphTileTest, aPolygonWithNoDetailTrianglesIsFoundByItsOutline) {
     EXPECT_NEAR(over.mPlace.z(), 1, 1e-5f);
 }
 
+/// The ground is at the height of 1, where the tile's box begins, which ends at 3: a place under all of it is brought
+/// into the box by nothing.
+TEST(NavGraphTileTest, aPlaceOutOfATilesBoxIsOnWhatItReachesAlone) {
+    Parts parts;
+    // Its triangles over its polygons.
+    for (std::size_t i = 0; i < parts.mDetailVertices.size(); i += 3) {
+        parts.mDetailVertices[i] += 21.6f;
+    }
+    const auto made = makeGraphTile(TileMesh(parts.view()), {}, sPerson, TilePosition(0, 0), makeGameSettings());
+    ASSERT_TRUE(made.isOk());
+    const auto isFound = [&](const osg::Vec3f& place, const osg::Vec3f& reach) {
+        return made.value().findNearest(place, reach, Flag_walk, std::numeric_limits<float>::max()).has_value();
+    };
+    // The left square, from x 21.6 to 23.6 and z 0 to 2.
+    EXPECT_TRUE(isFound(osg::Vec3f(22, -3, 1), osg::Vec3f(1, 5, 1)));
+    EXPECT_FALSE(isFound(osg::Vec3f(22, -5, 1), osg::Vec3f(1, 5, 1)));
+    EXPECT_TRUE(isFound(osg::Vec3f(22, 5, 1), osg::Vec3f(1, 5, 1)));
+    EXPECT_FALSE(isFound(osg::Vec3f(22, 7, 1), osg::Vec3f(1, 5, 1)));
+    EXPECT_TRUE(isFound(osg::Vec3f(22, 1, -3), osg::Vec3f(1, 5, 5)));
+    EXPECT_FALSE(isFound(osg::Vec3f(22, 1, -6), osg::Vec3f(1, 5, 5)));
+}
+
 TEST(NavGraphTileTest, aTileStandsAtItsPlaceAndSharesItsBorderToTheBit) {
     const BuildSettings settings = makeGameSettings();
     const TileMesh mesh(Parts().view());

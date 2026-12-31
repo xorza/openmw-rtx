@@ -117,14 +117,33 @@ void addNodes(const std::span<GraphTreeNode> leaves, const std::span<GraphTreeNo
     node.mPolygon = -static_cast<std::int32_t>(next - first);
 }
 
-bool overlap(
-    const std::array<std::uint16_t, 3>& min,
-    const std::array<std::uint16_t, 3>& max,
-    const GraphTreeNode& node
-) {
-    return min[0] <= node.mMax[0] && max[0] >= node.mMin[0] && min[1] <= node.mMax[1] && max[1] >= node.mMin[1]
-        && min[2] <= node.mMax[2] && max[2] >= node.mMin[2];
-}
+/// The box asked for, in cells as a node's. Past a tile's own it lies past every node, not at the last of them.
+struct AskedBox {
+    std::array<std::int32_t, 3> mMin{};
+    std::array<std::int32_t, 3> mMax{};
+
+    AskedBox(const osg::Vec3f& low, const osg::Vec3f& high, const float cellsPerUnit) {
+        // Rounded out, to two cells.
+        const auto toCell = [&](const float value) {
+            return static_cast<std::int32_t>(std::floor(std::clamp(value * cellsPerUnit, -4.0f, 65540.0f)));
+        };
+        for (std::int32_t axis = 0; axis < 3; ++axis) {
+            mMin[static_cast<std::size_t>(axis)] = toCell(low[axis]) & ~1;
+            mMax[static_cast<std::size_t>(axis)] = (toCell(high[axis]) + 1) | 1;
+        }
+    }
+
+    bool meets(const GraphTreeNode& node) const {
+        for (std::size_t axis = 0; axis < 3; ++axis) {
+            const std::int32_t min = node.mMin[axis];
+            const std::int32_t max = node.mMax[axis];
+            if (mMin[axis] > max || mMax[axis] < min) {
+                return false;
+            }
+        }
+        return true;
+    }
+};
 } // namespace
 
 GraphTile::GraphTile(const GraphTileSource& source)
@@ -356,27 +375,13 @@ std::optional<NearestPolygon> GraphTile::findNearest(
     const Flags include,
     const float distanceSquaredMost
 ) const {
-    const osg::Vec3f low = getLeast(getMost(place - reach, mMin), mMax) - mMin;
-    const osg::Vec3f high = getLeast(getMost(place + reach, mMin), mMax) - mMin;
-    std::array<std::uint16_t, 3> min = toCells(low, mCellsPerUnit);
-    std::array<std::uint16_t, 3> max{};
-    for (std::size_t axis = 0; axis < 3; ++axis) {
-        // Rounded out, to two cells.
-        min[axis] &= 0xfffe;
-        max[axis] = static_cast<std::uint16_t>(
-            static_cast<std::uint16_t>(
-                std::clamp(mCellsPerUnit * high[static_cast<std::int32_t>(axis)] + 1, 0.0f, 65535.0f)
-            )
-            | 1
-        );
-    }
-
+    const AskedBox asked(place - reach - mMin, place + reach - mMin, mCellsPerUnit);
     std::optional<NearestPolygon> nearest;
     float distanceSquared = distanceSquaredMost;
     for (std::size_t i = 0; i < mTree.size();) {
         const GraphTreeNode& node = mTree[i];
         const bool isLeaf = node.mPolygon >= 0;
-        const bool isMet = overlap(min, max, node);
+        const bool isMet = asked.meets(node);
         i += isMet || isLeaf ? 1 : static_cast<std::size_t>(-node.mPolygon);
         if (!isMet || !isLeaf) {
             continue;

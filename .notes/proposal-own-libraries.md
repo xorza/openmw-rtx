@@ -416,8 +416,5 @@ nothing is mended that is about to go.
 
 ## Found
 
-- **A place far over or under a tile, or beside it, finds polygons past its reach.** `GraphTile::findNearest` clamps
-  the box it asks for to the tile's, so a box that does not meet the tile's becomes one at its edge. The game meets it
-  nowhere today, since `buildPolygons` leaves two cells under the ground and a walker's height over it.
 - **A huge reach hangs the game.** `GraphSearch::findNearest` walks every place for a tile its box covers, there or not:
   a script's `destinationTolerance` of 1e9 covers some 10^12, and past 2^31 tiles the cast to an integer is undefined.
