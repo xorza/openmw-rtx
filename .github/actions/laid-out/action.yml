@@ -3,8 +3,7 @@
 # upstream's layout, spellings and header guards, and CI's `checks` job refuses each. Then onto master as it stands:
 # GitHub refuses an app's push where the branch's workflows differ from master's.
 #
-# `omw` runs from the tree here, and so does git's merge driver, and an agent edited that tree. So the job that uses
-# this holds no secret and a token that reads, and the agent's own job runs neither (`omw lint workflows`).
+# `omw` runs from the tree here, and an agent edited that tree. So the job that uses this holds no secret and a token that reads, and the agent's own job runs neither (`omw lint workflows`).
 name: An agent's branch, laid out
 description: Formats every file a branch changes, merges master into it, and hands the branch on.
 

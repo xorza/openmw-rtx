@@ -7,13 +7,10 @@
 *.sh text eol=lf
 *.cmd text eol=crlf
 
-# C++ is LF everywhere, as `.clang-format` writes it, so a Windows clone formats byte for byte as a Linux one. The
-# merge driver (`omw merge-file`, which `upstream.yml` sets) lays out the base and both sides with the pinned
-# clang-format first, so an upstream edit to a file the fork reformatted conflicts only where the edit does; a clone
-# without the driver merges as git does.
-*.cpp text eol=lf merge=clang-format
-*.h text eol=lf merge=clang-format
-*.hpp text eol=lf merge=clang-format
+# C++ is LF everywhere, as `.clang-format` writes it, so a Windows clone formats byte for byte as a Linux one.
+*.cpp text eol=lf
+*.h text eol=lf
+*.hpp text eol=lf
 
 # GLSL: a module compiled with its source (`--shader-source`) carries the file's bytes.
 *.comp text eol=lf
@@ -28,4 +25,4 @@ scripts/data/integration_tests/** -text
 vcpkg/ports/** -text
 
 # Vendored code is out of the fork's C++ rules, and its line endings are the clone's, as upstream leaves them.
-extern/** !text !eol !merge
+extern/** !text !eol

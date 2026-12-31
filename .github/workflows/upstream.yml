@@ -42,19 +42,14 @@ env:
     FIX_ROUNDS: 3
 
     # Git's settings, for every job and ahead of anything of upstream's in a tree: the identity the agents' action sets
-    # as well (`bot_name`), no hook, and C++ merged through the pinned clang-format (`merge=clang-format` in
-    # .gitattributes), so an upstream edit to a file the fork reformatted conflicts only where the edit does.
+    # as well (`bot_name`), and no hook.
     GIT_AUTHOR_NAME: github-actions[bot]
     GIT_AUTHOR_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
     GIT_COMMITTER_NAME: github-actions[bot]
     GIT_COMMITTER_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
-    GIT_CONFIG_COUNT: "3"
+    GIT_CONFIG_COUNT: "1"
     GIT_CONFIG_KEY_0: core.hooksPath
     GIT_CONFIG_VALUE_0: /dev/null
-    GIT_CONFIG_KEY_1: merge.clang-format.name
-    GIT_CONFIG_VALUE_1: C++ laid out by the pinned clang-format, then merged
-    GIT_CONFIG_KEY_2: merge.clang-format.driver
-    GIT_CONFIG_VALUE_2: python3 omw merge-file %O %A %B %L %P
 
 # A half-resolved merge is worse than a late one. CI's answers queue by branch, and a newer one waiting
 # stands in for an older. The branch is keyed with its repository: a fork's pull request from a branch of
@@ -189,33 +184,19 @@ jobs:
               env:
                   BRANCH: ${{ needs.survey.outputs.branch }}
               run: |
-                  git remote add upstream https://github.com/OpenMW/openmw.git
-                  git fetch --no-tags upstream master
                   git checkout -b "$BRANCH"
+                  printf '%s\n' /UPSTREAM-MERGE.md /.upstream-merge/ >> .git/info/exclude
 
-                  # One means conflicts are left for the agent.
-                  status=0
-                  git merge --no-ff --no-commit upstream/master || status=$?
-                  if [ "$status" -gt 1 ]; then
-                    exit "$status"
-                  fi
-
-                  # What the fork deleted stays deleted, so a change to one holds no merge for a human, and a
-                  # file upstream adds under a deleted folder goes with it: upstream's workflows and GitLab's
-                  # pipeline (the fork's CI is `ci.yml`), macOS's and Android's files, project files and
-                  # scripts the fork has no use for, what the one static build left behind, SQLite, whose one
-                  # use the navigator's tiles in the content store replaced, and the logo the viewer drew. A workflow
-                  # upstream adds is held. One path a line in `.github/kept-deleted.txt`, which `omw lint workflows`
-                  # holds to what the tree no longer has and to what `.notes/UPSTREAM.md` calls kept deleted. A file
-                  # the fork deleted and the list leaves out, as one whose content moved, is a conflict when
-                  # upstream edits it.
-                  mapfile -t kept_deleted < .github/kept-deleted.txt
-                  # Forced, as a file upstream adds is staged.
-                  git rm -r -f --ignore-unmatch -- "${kept_deleted[@]}"
+                  # Upstream laid out as the fork is, so its edit lands in the file the fork moved its own to. What
+                  # `.github/kept-deleted.txt` names stays deleted, and what upstream adds under a folder of it: one
+                  # path a line, which `omw lint workflows` holds to what the tree no longer has and to what
+                  # `.notes/UPSTREAM.md` calls kept deleted. A workflow upstream adds is held. A file the fork deleted
+                  # and the list leaves out, and git finds under no other name, is a conflict when upstream edits it.
+                  python3 omw upstream-merge --sides=.upstream-merge/stages
 
                   # The example suite's revision follows upstream's pipeline, which pins the suite its
                   # integration tests are written against, read from upstream's commit and never checked out.
-                  revision=$(git show upstream/master:.gitlab-ci.yml \
+                  revision=$(git show MERGE_HEAD:.gitlab-ci.yml \
                     | sed -nE 's/^ *EXAMPLE_SUITE_REVISION: *([0-9a-f]{40}) *$/\1/p' | sort -u || true)
                   if [ "$(printf '%s' "$revision" | grep -c '^')" -ne 1 ]; then
                     echo "::error::upstream's .gitlab-ci.yml names no single example suite revision: ${revision:-none}"
@@ -244,29 +225,13 @@ jobs:
             # commands out of `.git` too. So the shell writes what it needs into `.upstream-merge/`.
             - name: What the agent reads
               run: |
-                  printf '%s\n' /UPSTREAM-MERGE.md /.upstream-merge/ >> .git/info/exclude
                   dir=.upstream-merge
-                  mkdir -p "$dir/stages"
+                  mkdir -p "$dir"
                   # Without `-z`, git quotes a name with a byte past ASCII, and the agent would meet one
                   # file under two spellings.
                   git diff -z --name-only --diff-filter=U | tr '\0' '\n' > "$dir/conflicts.txt"
                   git diff -z --cached --name-only --diff-filter=A HEAD | tr '\0' '\n' > "$dir/added.txt"
                   git log --no-merges --format='%h %s' HEAD..MERGE_HEAD > "$dir/upstream-commits.txt"
-
-                  git diff -z --name-only --diff-filter=U | while IFS= read -r -d '' path; do
-                    mkdir -p "$dir/stages/$(dirname -- "$path")"
-                    for stage in 1:base 2:fork 3:upstream; do
-                      if git cat-file -e ":${stage%%:*}:$path" 2> /dev/null; then
-                        git show ":${stage%%:*}:$path" > "$dir/stages/$path.${stage#*:}"
-                      fi
-                    done
-                    # What upstream changed in the file, as a diff: the agent has no shell to make one with, and
-                    # would read it off two whole files.
-                    if git cat-file -e ":1:$path" 2> /dev/null && git cat-file -e ":3:$path" 2> /dev/null; then
-                      git -c core.quotePath=false diff --no-color --no-ext-diff --no-textconv \
-                        ":1:$path" ":3:$path" > "$dir/stages/$path.upstream.diff"
-                    fi
-                  done
                   echo "$(wc -l < "$dir/upstream-commits.txt") upstream commits, $(wc -l < "$dir/conflicts.txt") files to resolve"
 
                   { git diff --binary HEAD; git ls-files -z --others --exclude-standard | xargs -0 -r sha256sum --; } \
@@ -304,18 +269,21 @@ jobs:
                       Grep, Glob and Read tools, and change files with Edit and Write.
 
                       1. You are on branch `${{ needs.survey.outputs.branch }}`, made off master by the step
-                         before you, with `upstream/master` merged into it `--no-ff --no-commit`: what git
+                         before you, with `upstream/master` merged into it and not committed: what git
                          merged is in the tree, and every file it could not merge is in the tree with its
-                         markers. The step before you wrote what you need of git into `.upstream-merge/`,
-                         which git ignores:
+                         markers. Upstream was laid out as this fork is first, so no conflict is one of
+                         layout, and an edit to a file this fork moved is in the file it moved it to. The step
+                         before you wrote what you need of git into `.upstream-merge/`, which git ignores:
                             - `conflicts.txt`: the files git could not merge, one a line;
                             - `added.txt`: the files the merge adds, which this fork has not, one a line;
                             - `upstream-commits.txt`: the upstream commits this merge takes, one a line;
                             - `stages/<file>.base`, `stages/<file>.fork` and `stages/<file>.upstream`: each
-                              conflicted file at the merge base, as this fork has it and as upstream has it.
-                              A side that deleted the file, or a base where both sides added it, has none;
+                              conflicted file at the merge base, as this fork has it and as upstream has it,
+                              upstream's two in this fork's layout. A side that deleted the file, or a base
+                              where both sides added it, has none;
                             - `stages/<file>.upstream.diff`: what upstream changed in the file since the merge
-                              base, where both have it. Read it first: it is the change the resolution keeps.
+                              base, where both have it, under the names upstream has for it. Read it first: it
+                              is the change the resolution keeps.
                       2. Resolve every conflict on its own terms. Never take one side wholesale. Both sides
                          usually have to survive: upstream's change to a line and this fork's reason for
                          having moved that line. Where a resolution is a judgement rather than a mechanical
@@ -456,8 +424,8 @@ jobs:
                   name: upstream-merge
                   path: ${{ runner.temp }}/upstream-merge
 
-            # The instructions out of master before the merge is checked out, and each resolved file's sides out of
-            # the merge commit's parents, as the merge agent read them.
+            # The instructions, and each resolved file's sides by master's driver, **before the merge is checked out**:
+            # an agent edited that tree, and nothing of it runs here.
             - name: What the agent reads
               id: read
               env:
@@ -465,41 +433,19 @@ jobs:
               run: |
                   printf '%s\n' /UPSTREAM-REVIEW.md /.upstream-merge/ >> .git/info/exclude
                   dir=.upstream-merge
-                  mkdir -p "$dir/stages"
+                  mkdir -p "$dir"
                   git show origin/master:.github/upstream-merge/review.md > "$dir/review.md"
                   git show origin/master:.github/review/passes.md > "$dir/passes.md"
 
                   merged="$RUNNER_TEMP/upstream-merge"
                   git bundle verify --quiet "$merged/branch.bundle"
                   git fetch --quiet "$merged/branch.bundle" "refs/heads/$BRANCH:refs/heads/$BRANCH"
+                  python3 omw upstream-sides --merge="$(cat "$merged/merge-commit")" --files="$merged/edited.txt" \
+                    "$dir/stages"
                   git checkout --quiet "$BRANCH"
 
                   cp "$merged/edited.txt" "$dir/edited.txt"
                   git diff -z --name-only --diff-filter=A origin/master...HEAD | tr '\0' '\n' > "$dir/added.txt"
-
-                  merge=$(cat "$merged/merge-commit")
-                  base=$(git merge-base "$merge^1" "$merge^2")
-                  while IFS= read -r path; do
-                    if [ -z "$path" ]; then
-                      continue
-                    fi
-                    mkdir -p "$dir/stages/$(dirname -- "$path")"
-                    for side in "$base:base" "$merge^1:fork" "$merge^2:upstream"; do
-                      if git cat-file -e "${side%%:*}:$path" 2> /dev/null; then
-                        git show "${side%%:*}:$path" > "$dir/stages/$path.${side##*:}"
-                      fi
-                    done
-                    # What upstream changed and what the merge made of the fork's file, each as a diff: with no
-                    # shell the agent has no `diff`, and asked for one in every run.
-                    if git cat-file -e "$base:$path" 2> /dev/null && git cat-file -e "$merge^2:$path" 2> /dev/null; then
-                      git -c core.quotePath=false diff --no-color --no-ext-diff --no-textconv \
-                        "$base:$path" "$merge^2:$path" > "$dir/stages/$path.upstream.diff"
-                    fi
-                    if git cat-file -e "$merge^1:$path" 2> /dev/null && git cat-file -e "$merge:$path" 2> /dev/null; then
-                      git -c core.quotePath=false diff --no-color --no-ext-diff --no-textconv \
-                        "$merge^1:$path" "$merge:$path" > "$dir/stages/$path.merged.diff"
-                    fi
-                  done < "$dir/edited.txt"
 
                   edited=$(grep -c . "$dir/edited.txt" || true)
                   echo "$edited files resolved"
@@ -534,7 +480,7 @@ jobs:
                          - `review.md`: the instructions, and `passes.md`, the passes they name;
                          - `edited.txt`: the files the merge's resolver changed past git's own merge, one a line;
                          - `stages/<file>.base`, `.fork` and `.upstream`: each of them at the merge base, as this
-                           fork had it and as upstream has it;
+                           fork had it and as upstream has it, upstream's two in this fork's layout;
                          - `stages/<file>.upstream.diff`: what upstream changed in it since the merge base, and
                            `stages/<file>.merged.diff`: what the merge changed in this fork's, from the fork's side
                            to the file as the resolver left it. Either is missing where a side has no such file;

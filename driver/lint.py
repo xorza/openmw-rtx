@@ -17,6 +17,7 @@ from pathlib import Path
 
 from driver import deps, docnames, normalize
 from driver.system import CXX_SOURCES, OUT, ROOT, SYSTEMS, Refusal, fork_files, read_text, report, working_tree_files
+from driver.upstream import KEPT_DELETED
 
 NAMED = re.compile(r"/[a-z0-9]+\.(cpp|hpp|h)$")
 
@@ -148,9 +149,7 @@ def _driver_tests() -> list[str]:
 RELEASE_BASE_FILE = Path("env") / "release-base.Dockerfile"
 
 
-# The paths a merge of upstream keeps deleted, a line each, which `upstream.yml` reads, and the note that says which
-# of the fork's deletions are kept so.
-KEPT_DELETED_FILE = Path(".github") / "kept-deleted.txt"
+# The note that says which of the fork's deletions a merge of upstream keeps (`KEPT_DELETED`).
 UPSTREAM_NOTE = Path(".notes") / "UPSTREAM.md"
 
 
@@ -166,8 +165,8 @@ def _kept_deleted(root: Path) -> list[str]:
     listed.** The workflow hands each line to `git rm` as it stands, so a line is one path, once, and nothing else;
     a path listed that the tree holds is one the next merge of upstream would delete. The note says it of the
     backticked paths in a parenthesis that ends `, kept deleted)`."""
-    name = KEPT_DELETED_FILE.as_posix()
-    lines = read_text(root / KEPT_DELETED_FILE).splitlines()
+    name = KEPT_DELETED.as_posix()
+    lines = read_text(root / KEPT_DELETED).splitlines()
     found = []
     for number, line in enumerate(lines, 1):
         if not line or line != line.strip():
@@ -234,8 +233,8 @@ def _containers(root: Path) -> list[str]:
 
 # A composite action of the repository's own, as a step names it.
 _OWN_ACTION = re.compile(r"uses:\s*\$/\.github/actions/([\w-]+)")
-# What runs a program out of the working tree: the driver, or a merge, whose driver for C++ it is.
-_RUNS_THE_TREE = re.compile(r"\bomw\b|\bgit merge\b(?!-)")
+# What runs a program out of the working tree: the driver.
+_RUNS_THE_TREE = re.compile(r"\bomw\b")
 
 
 def _jobs(text: str) -> dict[str, list[tuple[int, str]]]:
@@ -261,7 +260,7 @@ def _jobs(text: str) -> dict[str, list[tuple[int, str]]]:
 def _agents(root: Path) -> list[str]:
     """**Nothing of the tree runs in a job once its agent has edited it, and no secret is named in the job that runs
     it after**: the agent's job was handed its credential, and an edit to the driver would run beside it. So a job
-    runs neither `omw` nor a merge after its `agent` step, by itself or through an action, and a job that lays the
+    does not run `omw` after its `agent` step, by itself or through an action, and a job that lays the
     tree out (`laid-out`) names no secret."""
     found = []
     for workflow in sorted((root / ".github" / "workflows").glob("*.yml")):

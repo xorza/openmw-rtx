@@ -138,8 +138,11 @@ files, `CMakePresets.json` and `driver` hold how; `.notes/UPSTREAM.md` holds wha
   names it, a brace opens on its statement's line and stands round a single statement too, a wrapped signature takes a
   line a parameter, and definitions stand a blank line apart. `.clang-format` holds the rest.
 - **C++ and GLSL are LF on every clone**, so Windows formats byte for byte as Linux.
-- **A merge across a reformat**: `omw merge-file` lays out base, ours and theirs before merging, so an upstream edit
-  conflicts only where it does.
+- **Upstream is read in the fork's layout**, for a diff (`omw upstream-diff`) and for a merge (`omw upstream-merge`).
+  Nine in ten lines the fork changed in upstream's files are layout, and git tells a moved file by its likeness to the
+  one that went. So laid out, a diff shows what changed, and upstream's edit lands in the file the fork moved its own to
+  and conflicts only where both changed a line. Refused: a merge driver of git's, which is handed one file at a time,
+  after git has looked for the moved ones; a list of the moves kept by hand, which goes stale.
 
 ## Dependencies
 

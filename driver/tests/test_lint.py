@@ -122,7 +122,7 @@ class LintTest(unittest.TestCase):
             "jobs:\n"
             "    sound:\n"
             "        steps:\n"
-            "            - run: git merge upstream && python3 omw format\n"
+            "            - run: python3 omw upstream-merge\n"
             f"{agent}"
             "            # Not omw.\n"
             "            - run: git merge-base a b\n"
@@ -130,10 +130,6 @@ class LintTest(unittest.TestCase):
             "    lays-out:\n"
             "        steps:\n"
             "            - uses: $/.github/actions/laid-out\n"
-            "    merges:\n"
-            "        steps:\n"
-            f"{agent}"
-            "            - run: git merge --quiet origin/master\n"
             "    formats:\n"
             "        steps:\n"
             f"{agent}"
@@ -150,10 +146,9 @@ class LintTest(unittest.TestCase):
             "                  TOKEN: ${{ secrets.AGENT }}\n")
         where = ".github/workflows/upstream.yml"
         self.assertEqual(lint._agents(root), [
-            f"{where}:24: merges runs the tree its agent edited",
-            f"{where}:32: formats runs the tree its agent edited",
-            f"{where}:37: named runs the tree its agent edited",
-            f"{where}:42: trusts lays out a tree an agent edited, and names a secret",
+            f"{where}:24: formats runs the tree its agent edited",
+            f"{where}:29: named runs the tree its agent edited",
+            f"{where}:34: trusts lays out a tree an agent edited, and names a secret",
         ])
 
         # The tree's own workflows hold, and their agents' jobs are among what was read.

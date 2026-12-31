@@ -5,7 +5,6 @@ concat loading screens into one
 navmesh for changed tiles, like built houses
 promot stuff out of rtx branch
 misc to common, see what else to common
-match upstream files with moved in this fork for simpler diff
 move the fork's own code from OSG's vectors to glm
 
 ## Once the dependency set `477dfca4992f0b87` is published

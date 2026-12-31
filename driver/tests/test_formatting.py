@@ -1,3 +1,5 @@
+import contextlib
+import io
 import shutil
 import subprocess
 import sys
@@ -7,93 +9,15 @@ from pathlib import Path
 from unittest import mock
 
 from driver import formatting
-
-# A stand-in for clang-format that lays out one rule: no space inside parentheses. It reads stdin
-# and writes stdout, as clang-format does under `--assume-filename`, and refuses a file that asks it to.
-FORMATTER = """import re, sys
-text = sys.stdin.read()
-if "refuse" in text:
-    sys.exit(1)
-sys.stdout.write(re.sub(r"\\s+\\)", ")", re.sub(r"\\(\\s+", "(", text)))
-"""
-
-
-class MergeFileTest(unittest.TestCase):
-    def setUp(self):
-        self.folder = Path(tempfile.mkdtemp())
-        self.addCleanup(shutil.rmtree, self.folder)
-        script = self.folder / "formatter.py"
-        script.write_text(FORMATTER)
-        self.formatter = self.folder / "clang-format"
-        self.formatter.write_text(f"#!/bin/sh\nexec '{sys.executable}' '{script}' \"$@\"\n")
-        self.formatter.chmod(0o755)
-
-    def sides(self, base: str, ours: str, theirs: str) -> list[Path]:
-        paths = [self.folder / name for name in ("base", "ours", "theirs")]
-        for path, text in zip(paths, (base, ours, theirs), strict=True):
-            path.write_text(text)
-        return paths
-
-    @unittest.skipIf(sys.platform == "win32", "the stand-in formatter is a shell script")
-    def test_a_side_reformatted_merges_with_an_edit_made_before_the_reformat(self):
-        # The fork reformatted every line and changed the first; upstream changed the third in the old
-        # layout. Line for line, every line differs on both sides, so git alone stops at a conflict.
-        base = "int a(  1 );\nint b(  2 );\nint c(  3 );\n"
-        ours = "int a(10);\nint b(2);\nint c(3);\n"
-        theirs = "int a(  1 );\nint b(  2 );\nint c(  30 );\n"
-
-        plain_base, plain_ours, plain_theirs = self.sides(base, ours, theirs)
-        plain = subprocess.run(["git", "merge-file", "-q", plain_ours, plain_base, plain_theirs], check=False)
-        self.assertGreater(plain.returncode, 0, "git alone merged the reformat, so the test proves nothing")
-
-        merged_base, merged_ours, merged_theirs = self.sides(base, ours, theirs)
-        with mock.patch.object(formatting.deps, "clang_format", return_value=self.formatter):
-            code = formatting.merge_file([str(merged_base), str(merged_ours), str(merged_theirs), "7", "x.cpp"])
-        self.assertEqual(code, 0)
-        self.assertEqual(merged_ours.read_text(), "int a(10);\nint b(2);\nint c(30);\n")
-
-    @unittest.skipIf(sys.platform == "win32", "the stand-in formatter is a shell script")
-    def test_a_real_conflict_stays_one_and_a_text_the_formatter_refuses_merges_as_it_is(self):
-        base_path, ours_path, theirs_path = self.sides("int a(  1 );\n", "int a(10);\n", "int a(  20 );\n")
-        with mock.patch.object(formatting.deps, "clang_format", return_value=self.formatter):
-            code = formatting.merge_file([str(base_path), str(ours_path), str(theirs_path), "7", "x.cpp"])
-        self.assertEqual(code, 1, "one conflict, the line both sides changed")
-        self.assertEqual(ours_path.read_text(),
-                         "<<<<<<< x.cpp (ours)\nint a(10);\n=======\nint a(20);\n>>>>>>> x.cpp (theirs)\n")
-
-        self.assertEqual(formatting.formatted_text(self.formatter, b"refuse(  1 )\n", "x.cpp"), b"refuse(  1 )\n")
-        self.assertEqual(formatting.formatted_text(self.formatter, b"keep(  1 )\n", "x.cpp"), b"keep(1)\n")
-
-    @unittest.skipIf(sys.platform == "win32", "the stand-in formatter is a shell script")
-    def test_an_upstream_side_in_the_old_spellings_merges_with_the_forks_rewrite(self):
-        # The fork rewrote the integers and changed the first line; upstream changed the third in the old spelling.
-        base = "int a(  1 );\nint b(  2 );\nunsigned c(  3 );\n"
-        ours = "std::int32_t a(10);\nstd::int32_t b(2);\nstd::uint32_t c(3);\n"
-        theirs = "int a(  1 );\nint b(  2 );\nunsigned c(  30 );\n"
-        paths = self.sides(base, ours, theirs)
-        with mock.patch.object(formatting.deps, "clang_format", return_value=self.formatter):
-            code = formatting.merge_file([*map(str, paths), "7", "apps/x/a.cpp"])
-        self.assertEqual(code, 0)
-        self.assertEqual(paths[1].read_text(),
-                         "std::int32_t a(10);\nstd::int32_t b(2);\nstd::uint32_t c(30);\n")
-
-        # Upstream's include beside its guard, where the fork has `#pragma once`.
-        paths = self.sides("#ifndef A\n#define A\n\nint a;\n#endif\n", "#pragma once\n\nint a;\n",
-                           "#ifndef A\n#define A\n\n#include <vector>\n\nint a;\n#endif\n")
-        with mock.patch.object(formatting.deps, "clang_format", return_value=self.formatter):
-            self.assertEqual(formatting.merge_file([*map(str, paths), "7", "apps/x/a.hpp"]), 0)
-        self.assertEqual(paths[1].read_text(),
-                         "#pragma once\n\n#include <cstdint>\n#include <vector>\n\nstd::int32_t a;\n")
-
-    def test_the_driver_is_handed_five_arguments(self):
-        with self.assertRaises(formatting.Refusal):
-            formatting.merge_file(["base", "ours", "theirs", "7"])
+from driver.system import ROOT
 
 
 class FormatTreeTest(unittest.TestCase):
     def test_named_files_narrow_the_tree_to_its_own_sources_and_check_changes_nothing(self):
         ran = []
         codes = {"cf": 0, "g": 0}
+        # The tree's own configuration by its path, which neither finds from a folder outside the tree.
+        style, config = f"--style=file:{ROOT / '.clang-format'}", ["--config", str(ROOT / ".gersemirc")]
 
         def run(command, **_options):
             ran.append(command)
@@ -110,16 +34,16 @@ class FormatTreeTest(unittest.TestCase):
               mock.patch.object(formatting.subprocess, "run", side_effect=run)):
             named = ["a.cpp", "c.h", "extern/x.cpp", "README.md", "CMakeLists.txt"]
             self.assertEqual(formatting.format_files(named), 0)
-            self.assertEqual(ran, [["cf", "-i", "a.cpp", "c.h"],
-                                   ["g", "--in-place", "--no-cache", "--quiet", "CMakeLists.txt"]])
+            self.assertEqual(ran, [["cf", style, "-i", "a.cpp", "c.h"],
+                                   ["g", *config, "--in-place", "--no-cache", "--quiet", "CMakeLists.txt"]])
             ran.clear()
             # No CMake file named, no gersemi.
             self.assertEqual(formatting.format_files(["b.hpp"]), 0)
-            self.assertEqual(ran, [["cf", "-i", "b.hpp"]])
+            self.assertEqual(ran, [["cf", style, "-i", "b.hpp"]])
             ran.clear()
             self.assertEqual(formatting.format_tree(["--check"]), 0)
-            self.assertEqual(ran, [["cf", "--dry-run", "-Werror", "a.cpp", "b.hpp", "c.h"],
-                                   ["g", "--check", "--diff", "--no-cache", "--quiet", "CMakeLists.txt",
+            self.assertEqual(ran, [["cf", style, "--dry-run", "-Werror", "a.cpp", "b.hpp", "c.h"],
+                                   ["g", *config, "--check", "--diff", "--no-cache", "--quiet", "CMakeLists.txt",
                                     "cmake/x.cmake"]])
             # A CMake file out of its layout fails the check as a C++ source does.
             codes["g"] = 1
@@ -131,6 +55,43 @@ class FormatTreeTest(unittest.TestCase):
                     formatting.format_tree(wrong)
             self.assertEqual(formatting.format_files([]), 0)
             self.assertEqual(ran, [])
+
+    def test_a_tree_elsewhere_is_laid_out_in_place_and_a_file_refused_stays_as_it_was(self):
+        root = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        folders = []
+
+        def run(command, cwd, **_options):
+            folders.append((command[0], cwd))
+            return subprocess.CompletedProcess(command, 0)
+
+        texts = {"apps/x/a.hpp": "#ifndef A\n#define A\n\nunsigned a;\n#endif\n",
+                 # Qt compares the type by its spelling here, so it is no integer to respell.
+                 "apps/x/b.cpp": "auto a = Q_ARG(int, 1);\n"}
+        (root / "apps" / "x").mkdir(parents=True)
+        for name, text in texts.items():
+            (root / name).write_text(text)
+        with (mock.patch.object(formatting.deps, "clang_format", return_value=Path("cf")),
+              mock.patch.object(formatting.deps, "gersemi", return_value=["g"]),
+              mock.patch.object(formatting.subprocess, "run", side_effect=run),
+              contextlib.redirect_stdout(io.StringIO())):
+            self.assertEqual(formatting.lay_out(root, list(texts), ["CMakeLists.txt"]), 1)
+        self.assertEqual((root / "apps/x/a.hpp").read_text(),
+                         "#pragma once\n\n#include <cstdint>\n\nstd::uint32_t a;\n")
+        self.assertEqual((root / "apps/x/b.cpp").read_text(), texts["apps/x/b.cpp"])
+        self.assertEqual(folders, [("cf", root), ("g", root)])
+
+    @unittest.skipIf(sys.platform == "win32", "making a link asks for a right a Windows account lacks")
+    def test_a_link_is_left_alone_and_so_is_what_it_points_to(self):
+        root, outside = (Path(self.enterContext(tempfile.TemporaryDirectory())) for _ in range(2))
+        (outside / "x.cpp").write_text("unsigned a;\n")
+        (root / "apps").mkdir()
+        (root / "apps" / "link.cpp").symlink_to(outside / "x.cpp")
+        (root / "link.cmake").symlink_to(outside / "x.cpp")
+        with (mock.patch.object(formatting.deps, "clang_format", return_value=Path("cf")),
+              mock.patch.object(formatting.subprocess, "run") as run):
+            self.assertEqual(formatting.lay_out(root, ["apps/link.cpp"], ["link.cmake"]), 0)
+        run.assert_not_called()
+        self.assertEqual((outside / "x.cpp").read_text(), "unsigned a;\n")
 
 
 class SourcesTest(unittest.TestCase):

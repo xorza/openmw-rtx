@@ -1,7 +1,7 @@
 """**The tree's one spelling, made by rewriting and not by hand**: every header guarded by `#pragma once`, every
 integer type as `<cstdint>`'s fixed widths, `std::`-qualified, and every include of another folder spelled from the
 root, of the file's own folder quoted. Deterministic and idempotent, so `omw format` applies it, `omw format --check`
-fails a file it would change, and `omw merge-file` lays out the base and both sides with it before merging: an
+fails a file it would change, and `omw upstream-merge` lays out the base and upstream with it before merging: an
 upstream edit arrives in the tree's spelling and conflicts only where it overlaps the fork's, as git's
 `merge.renormalize` does for line endings.
 

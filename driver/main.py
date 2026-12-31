@@ -32,6 +32,7 @@ from driver import (
     testing,
     tidy,
     tour,
+    upstream,
 )
 from driver.build import FLAVOURS, Build
 from driver.system import CI, ROOT, Refusal, refuse_unsupported, status
@@ -115,8 +116,17 @@ omw [flavour] <verb> [args]: one grammar for every build, on the desk and in CI,
   format [--check] [file...]   the pinned clang-format over the tree's C++ and gersemi over its CMake,
                                or the files named: rewrites them, or with --check changes nothing and
                                says what it would; no flavour
-  merge-file %O %A %B %L %P    git's merge driver for C++, which upstream.yml sets: the three sides
-                               formatted, then merged; no flavour
+  upstream-diff [git diff args] [path...]
+                               what the fork changed in upstream's tree, that one laid out as this one is and
+                               without what the fork keeps deleted, and a moved file beside what it was:
+                               refs/omw/upstream-laid-out, for any of git's tools; no flavour
+  upstream-merge [--sides=<dir>]
+                               upstream's master merged through the same layout, so its edit lands in the
+                               file the fork moved its own to, and left to be committed: names the files
+                               with a conflict, and writes each side of them under --sides; no flavour
+  upstream-sides --merge=<commit> --files=<list> <dir>
+                               the files a list names as each side of such a merge has them, as
+                               upstream.yml hands them to its review; no flavour
   lint [check...]              the checks CI's checks job runs besides the formatting, every one or
                                those named: names, pragmas, translations, driver, driver-tests,
                                workflows; no flavour
@@ -230,7 +240,9 @@ BUILDLESS_VERBS: dict[str, Callable[[list[str]], int]] = {
     "record": recordtable.record,
     "crash": crash.read_crash,
     "format": formatting.format_tree,
-    "merge-file": formatting.merge_file,
+    "upstream-diff": upstream.diff,
+    "upstream-merge": upstream.merge,
+    "upstream-sides": upstream.sides,
     "lint": lint.lint,
     "translations": lint.translations,
     "inert": inert.inert,

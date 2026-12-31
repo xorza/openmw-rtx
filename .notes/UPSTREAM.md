@@ -5,8 +5,10 @@ code that is not here is held to `AGENTS.md`'s first rule: proposed, made only o
 here. How a system works stands in its design document, not here.
 
 Every change costs a conflict where upstream edits the same lines, so an item states only a cost past that. Upstream's
-edit to a path `.github/kept-deleted.txt` lists is dropped by the merge (`upstream.yml`). One to a file deleted here
-that the list leaves out is a conflict, and is carried over by hand.
+edit to a path `.github/kept-deleted.txt` lists is dropped by the merge (`upstream.yml`). One to a file
+the fork moved lands where it moved it (`omw upstream-merge`), and one to a file deleted here that git finds under no
+other name is a conflict, carried over by hand. `./omw upstream-diff [path...]` shows what the fork changed, without the
+layout.
 
 ## The seam
 
@@ -284,7 +286,7 @@ Files and parsing:
 
 ## One standard for the tree
 
-Upstream's code is held as the fork's. `omw merge-file`, the merge driver, lays out and rewrites both sides first, so a
+Upstream's code is held as the fork's. `omw upstream-merge` lays out and rewrites upstream's side first, so a
 conflict stays where the edits overlap.
 
 - **One set of warnings on every compiler** (`cmake/Checks.cmake`), with the edits that keep upstream's code clean,
