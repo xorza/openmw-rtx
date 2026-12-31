@@ -14,12 +14,12 @@
 
 #include <components/contentstore/key.hpp>
 #include <components/misc/bytebuffer.hpp>
+#include <components/misc/valuebytes.hpp>
 #include <components/rtx/common/letgo.hpp>
 #include <components/rtx/image/chainbuild.hpp>
 #include <components/rtx/image/madelayout.hpp>
 #include <components/rtx/image/textureencoding.hpp>
 #include <components/rtx/image/textureformat.hpp>
-#include <components/rtx/preprocess/passkit/contentbytes.hpp>
 #include <components/rtx/preprocess/passkit/contentcodec.hpp>
 #include <components/rtx/preprocess/passkit/contentpass.hpp>
 #include <components/rtx/preprocess/passkit/filekeys.hpp>
@@ -200,7 +200,7 @@ struct ContentCodec<MadeChain> {
     static void encode(const MadeChain& chain, Misc::ByteBuffer& into) {
         into.reserve(into.size() + chain.mBytes.size() + 1);
         into.insert(into.end(), chain.mBytes.begin(), chain.mBytes.end());
-        ContentBytes::put(into, static_cast<std::uint8_t>(chain.mForm));
+        Misc::putValue(into, static_cast<std::uint8_t>(chain.mForm));
     }
 
     /// The same of a chain nobody reads again, its bytes moved into an empty payload rather than copied:
@@ -209,7 +209,7 @@ struct ContentCodec<MadeChain> {
         assert(into.empty() && "a chain moved into a payload that holds something");
         into = std::move(chain.mBytes);
         chain.mBytes = Misc::ByteBuffer();
-        ContentBytes::put(into, static_cast<std::uint8_t>(chain.mForm));
+        Misc::putValue(into, static_cast<std::uint8_t>(chain.mForm));
     }
 
     static bool decode(Misc::ByteBuffer& payload, MadeChain& chain) {

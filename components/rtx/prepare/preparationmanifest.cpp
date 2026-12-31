@@ -13,7 +13,7 @@
 
 #include <components/contentstore/key.hpp>
 #include <components/misc/bytebuffer.hpp>
-#include <components/rtx/preprocess/passkit/contentbytes.hpp>
+#include <components/misc/valuebytes.hpp>
 #include <components/vfs/pathutil.hpp>
 
 #include "filestamps.hpp"
@@ -43,13 +43,13 @@ bool takeIndices(
     std::uint32_t& first,
     std::uint32_t& count
 ) {
-    if (!ContentBytes::take(from, count) || count > from.size() / sizeof(std::uint32_t)) {
+    if (!Misc::takeValue(from, count) || count > from.size() / sizeof(std::uint32_t)) {
         return false;
     }
     first = static_cast<std::uint32_t>(into.size());
     for (std::uint32_t at = 0; at < count; ++at) {
         std::uint32_t index = 0;
-        if (!ContentBytes::take(from, index) || index >= bound) {
+        if (!Misc::takeValue(from, index) || index >= bound) {
             return false;
         }
         into.push_back(index);
@@ -70,7 +70,7 @@ PreparationManifest PreparationManifest::read(const std::filesystem::path& path,
     // index inside its table: the file is untrusted, and a count read whole would be a gigantic allocation.
     std::span<const std::byte> from = *body;
     std::uint32_t names = 0;
-    if (!ContentBytes::take(from, names) || names > from.size() / sizeof(std::uint32_t)) {
+    if (!Misc::takeValue(from, names) || names > from.size() / sizeof(std::uint32_t)) {
         return {};
     }
 
@@ -80,7 +80,7 @@ PreparationManifest PreparationManifest::read(const std::filesystem::path& path,
     // normalized path, whose view throws on one that is not, on the prepare worker, at every start
     // until the file was deleted by hand.
     for (std::uint32_t at = 0; at < names; ++at) {
-        if (!ContentBytes::takeRun(from, name)) {
+        if (!Misc::takeRun(from, name)) {
             return {};
         }
         const std::string_view text(name.data(), name.size());
@@ -91,14 +91,14 @@ PreparationManifest PreparationManifest::read(const std::filesystem::path& path,
 
     std::uint32_t keys = 0;
     constexpr std::size_t keyBytes = sizeof(ContentStore::Key) + sizeof(std::uint32_t);
-    if (!ContentBytes::take(from, keys) || keys > from.size() / keyBytes) {
+    if (!Misc::takeValue(from, keys) || keys > from.size() / keyBytes) {
         return {};
     }
     for (std::uint32_t at = 0; at < keys; ++at) {
         StoredKey key;
         std::uint32_t pass = 0;
-        if (!ContentBytes::take(from, key.mKey.mHash[0]) || !ContentBytes::take(from, key.mKey.mHash[1])
-            || !ContentBytes::take(from, pass) || pass >= sContentPassCount) {
+        if (!Misc::takeValue(from, key.mKey.mHash[0]) || !Misc::takeValue(from, key.mKey.mHash[1])
+            || !Misc::takeValue(from, pass) || pass >= sContentPassCount) {
             return {};
         }
         key.mPass = static_cast<ContentPassId>(pass);
@@ -111,7 +111,7 @@ PreparationManifest PreparationManifest::read(const std::filesystem::path& path,
         from,
         [&](std::span<const std::byte>& bytesLeft, std::string& model) {
             std::uint32_t index = 0;
-            if (!ContentBytes::take(bytesLeft, index) || index >= names) {
+            if (!Misc::takeValue(bytesLeft, index) || index >= names) {
                 return false;
             }
             model = manifest.mNames[index];
@@ -260,29 +260,27 @@ Misc::ByteBuffer PreparationManifest::serialise(const std::uint64_t signature) {
 
     Misc::ByteBuffer bytes;
     RecordFile::begin(bytes, sKind, signature);
-    ContentBytes::put(bytes, static_cast<std::uint32_t>(order.size()));
+    Misc::putValue(bytes, static_cast<std::uint32_t>(order.size()));
     for (const std::uint32_t index : order) {
-        ContentBytes::putRun(bytes, std::span<const char>(mNames[index]));
+        Misc::putRun(bytes, std::span<const char>(mNames[index]));
     }
-    ContentBytes::put(bytes, static_cast<std::uint32_t>(keyOrder.size()));
+    Misc::putValue(bytes, static_cast<std::uint32_t>(keyOrder.size()));
     for (const std::uint32_t index : keyOrder) {
-        ContentBytes::put(bytes, mKeys[index].mKey.mHash[0]);
-        ContentBytes::put(bytes, mKeys[index].mKey.mHash[1]);
-        ContentBytes::put(bytes, static_cast<std::uint32_t>(mKeys[index].mPass));
+        Misc::putValue(bytes, mKeys[index].mKey.mHash[0]);
+        Misc::putValue(bytes, mKeys[index].mKey.mHash[1]);
+        Misc::putValue(bytes, static_cast<std::uint32_t>(mKeys[index].mPass));
     }
     mEntries.encode(
         bytes,
-        [&](Misc::ByteBuffer& into, const std::string_view model) {
-            ContentBytes::put(into, written[*indexOf(model)]);
-        },
+        [&](Misc::ByteBuffer& into, const std::string_view model) { Misc::putValue(into, written[*indexOf(model)]); },
         [&](Misc::ByteBuffer& into, const Runs& runs) {
-            ContentBytes::put(into, runs.mCount);
+            Misc::putValue(into, runs.mCount);
             for (std::uint32_t at = 0; at < runs.mCount; ++at) {
-                ContentBytes::put(into, written[mFiles[runs.mFirst + at]]);
+                Misc::putValue(into, written[mFiles[runs.mFirst + at]]);
             }
-            ContentBytes::put(into, runs.mKeysCount);
+            Misc::putValue(into, runs.mKeysCount);
             for (std::uint32_t at = 0; at < runs.mKeysCount; ++at) {
-                ContentBytes::put(into, keyWritten[mKeyRuns[runs.mKeysFirst + at]]);
+                Misc::putValue(into, keyWritten[mKeyRuns[runs.mKeysFirst + at]]);
             }
         }
     );

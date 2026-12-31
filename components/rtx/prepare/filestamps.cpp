@@ -7,7 +7,9 @@ namespace Rtx {
 KeptStamps::Shard& KeptStamps::shardOf(const std::string_view name) {
     // By the hash's highest bits, where a table takes its bucket by the lowest.
     static_assert(std::has_single_bit(sShardCount));
-    return mShards[NameHash{}(name) >> (std::numeric_limits<std::size_t>::digits - std::countr_zero(sShardCount))];
+    return mShards
+        [Misc::StringUtils::StringHash{}(name)
+            >> (std::numeric_limits<std::size_t>::digits - std::countr_zero(sShardCount))];
 }
 
 std::optional<FileStamp> KeptStamps::stampOf(const VFS::Path::NormalizedView path) {

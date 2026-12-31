@@ -97,6 +97,7 @@ target_sources(
         misc/testosgglmequivalence.cpp
         misc/testresourcehelpers.cpp
         misc/teststringops.cpp
+        misc/valuebytes.cpp
         misc/worldposition.cpp
         myguirtx/guiinstance.cpp
         myguirtx/paintedmirror.cpp

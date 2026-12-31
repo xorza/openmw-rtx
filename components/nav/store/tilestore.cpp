@@ -12,6 +12,7 @@
 #include <components/debug/debuglog.hpp>
 #include <components/misc/bytebuffer.hpp>
 #include <components/misc/compression.hpp>
+#include <components/misc/valuebytes.hpp>
 
 namespace Nav {
 namespace {
@@ -33,62 +34,6 @@ struct PlacedTile {
 };
 
 static_assert(std::has_unique_object_representations_v<PlacedTile>);
-
-template <class T>
-void append(std::vector<std::byte>& into, const std::span<const T> values) {
-    static_assert(std::has_unique_object_representations_v<T>);
-    const std::span<const std::byte> bytes = std::as_bytes(values);
-    into.insert(into.end(), bytes.begin(), bytes.end());
-}
-
-template <class T>
-void append(std::vector<std::byte>& into, const T& value) {
-    append(into, std::span<const T>(&value, 1));
-}
-
-/// Values taken off the front of a payload, which holds no fewer than it was asked for or answers so.
-class Reader {
-public:
-    explicit Reader(const std::span<const std::byte> bytes)
-        : mBytes(bytes) {}
-
-    /// Makes `into` the next `count` values.
-    template <class T>
-    bool take(const std::uint64_t count, std::vector<T>& into) {
-        if (count > mBytes.size() / sizeof(T)) {
-            return false;
-        }
-        into.resize(count);
-        if (count != 0) {
-            std::memcpy(into.data(), mBytes.data(), count * sizeof(T));
-        }
-        mBytes = mBytes.subspan(count * sizeof(T));
-        return true;
-    }
-
-    bool takeCount(std::uint64_t& into) {
-        if (mBytes.size() < sizeof(into)) {
-            return false;
-        }
-        std::memcpy(&into, mBytes.data(), sizeof(into));
-        mBytes = mBytes.subspan(sizeof(into));
-        return true;
-    }
-
-    std::optional<std::span<const std::byte>> takeBytes(const std::uint64_t count) {
-        if (count > mBytes.size()) {
-            return std::nullopt;
-        }
-        const std::span<const std::byte> taken = mBytes.first(count);
-        mBytes = mBytes.subspan(count);
-        return taken;
-    }
-
-    bool isEnd() const { return mBytes.empty(); }
-
-private:
-    std::span<const std::byte> mBytes;
-};
 
 Misc::ByteBuffer pack(const std::vector<std::byte>& bytes) {
     const std::vector<std::byte> packed = Misc::compress(bytes);
@@ -117,27 +62,26 @@ std::optional<std::vector<std::byte>> unpack(const Misc::ByteBuffer& payload) {
     }
 }
 
-std::optional<std::vector<StoredTile>> parsePlace(const std::span<const std::byte> bytes) {
-    Reader reader(bytes);
+std::optional<std::vector<StoredTile>> parsePlace(std::span<const std::byte> bytes) {
     std::uint64_t count = 0;
     std::vector<PlacedTile> placed;
-    if (!reader.takeCount(count) || !reader.take(count, placed)) {
+    if (!Misc::takeValue(bytes, count) || !Misc::takeValues(bytes, count, placed)) {
         return std::nullopt;
     }
     std::vector<StoredTile> tiles;
     tiles.reserve(placed.size());
     for (const PlacedTile& tile : placed) {
-        const std::optional<std::span<const std::byte>> block = reader.takeBytes(tile.mSize);
-        if (!block.has_value()) {
+        std::span<const std::byte> block;
+        if (!Misc::takeBytes(bytes, tile.mSize, block)) {
             return std::nullopt;
         }
-        std::optional<TileMesh> mesh = TileMesh::parse(Misc::ByteBuffer(block->begin(), block->end()));
+        std::optional<TileMesh> mesh = TileMesh::parse(Misc::ByteBuffer(block.begin(), block.end()));
         if (!mesh.has_value()) {
             return std::nullopt;
         }
         tiles.push_back({ .mKey = tile.mKey, .mMesh = std::move(*mesh) });
     }
-    return reader.isEnd() ? std::optional(std::move(tiles)) : std::nullopt;
+    return bytes.empty() ? std::optional(std::move(tiles)) : std::nullopt;
 }
 } // namespace
 
@@ -152,14 +96,15 @@ bool TileStore::readIndex(const ContentStore::Key& content) {
         return false;
     }
 
-    Reader reader(payload);
+    std::span<const std::byte> from = payload;
     std::uint64_t placeCount = 0;
     std::uint64_t tileCount = 0;
     std::vector<ContentStore::Key> places;
     std::vector<ContentStore::Key> tiles;
     std::vector<std::uint32_t> placeOfTile;
-    const bool reads = reader.takeCount(placeCount) && reader.takeCount(tileCount) && reader.take(placeCount, places)
-        && reader.take(tileCount, tiles) && reader.take(tileCount, placeOfTile) && reader.isEnd()
+    const bool reads = Misc::takeValue(from, placeCount) && Misc::takeValue(from, tileCount)
+        && Misc::takeValues(from, placeCount, places) && Misc::takeValues(from, tileCount, tiles)
+        && Misc::takeValues(from, tileCount, placeOfTile) && from.empty()
         && std::ranges::adjacent_find(tiles, std::greater_equal{}) == tiles.end()
         && std::ranges::all_of(placeOfTile, [&](const std::uint32_t place) { return place < placeCount; });
     if (!reads) {
@@ -198,14 +143,14 @@ void TileStore::writeIndex(const ContentStore::Key& content, const std::span<con
         tiles.push_back(tile.mKey);
         placeOfTile.push_back(tile.mPlace);
     }
-    std::vector<std::byte> bytes;
-    append(bytes, std::uint64_t{ mPlaces.size() });
-    append(bytes, std::uint64_t{ tiles.size() });
-    append(bytes, std::span<const ContentStore::Key>(mPlaces));
-    append(bytes, std::span<const ContentStore::Key>(tiles));
-    append(bytes, std::span<const std::uint32_t>(placeOfTile));
+    Misc::ByteBuffer bytes;
+    Misc::putValue(bytes, std::uint64_t{ mPlaces.size() });
+    Misc::putValue(bytes, std::uint64_t{ tiles.size() });
+    Misc::putValues(bytes, std::span<const ContentStore::Key>(mPlaces));
+    Misc::putValues(bytes, std::span<const ContentStore::Key>(tiles));
+    Misc::putValues(bytes, std::span<const std::uint32_t>(placeOfTile));
     // Keys, which do not pack.
-    write(content, sIndexKind, Misc::ByteBuffer(bytes.begin(), bytes.end()));
+    write(content, sIndexKind, std::move(bytes));
 }
 
 bool TileStore::holdsPlace(const ContentStore::Key& place) {
@@ -214,12 +159,15 @@ bool TileStore::holdsPlace(const ContentStore::Key& place) {
 
 void TileStore::writePlace(const ContentStore::Key& place, const std::span<const StoredTile> tiles) {
     std::vector<std::byte> bytes;
-    append(bytes, std::uint64_t{ tiles.size() });
+    Misc::putValue(bytes, std::uint64_t{ tiles.size() });
+    std::vector<PlacedTile> placed;
+    placed.reserve(tiles.size());
     for (const StoredTile& tile : tiles) {
-        append(bytes, PlacedTile{ .mKey = tile.mKey, .mSize = tile.mMesh.getBytes().size() });
+        placed.push_back({ .mKey = tile.mKey, .mSize = tile.mMesh.getBytes().size() });
     }
+    Misc::putValues(bytes, std::span<const PlacedTile>(placed));
     for (const StoredTile& tile : tiles) {
-        append(bytes, tile.mMesh.getBytes());
+        Misc::putValues(bytes, tile.mMesh.getBytes());
     }
     write(place, sPlaceKind, pack(bytes));
 }

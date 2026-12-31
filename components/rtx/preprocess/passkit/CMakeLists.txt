@@ -3,7 +3,6 @@ openmw_add_library(
     DEPENDS
         openmw-components
         openmw-rtx-options
-        openmw-rtx-containers
         openmw-rtx-image
     SOURCES
         contentstats.cpp
@@ -12,7 +11,6 @@ openmw_add_library(
         stampedrecords.cpp
         texelreads.cpp
     HEADERS
-        contentbytes.hpp
         contentcache.hpp
         contentcodec.hpp
         contentpass.hpp

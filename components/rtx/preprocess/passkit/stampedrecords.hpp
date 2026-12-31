@@ -17,9 +17,8 @@
 #include <vector>
 
 #include <components/misc/bytebuffer.hpp>
-#include <components/rtx/containers/namehash.hpp>
-
-#include "contentbytes.hpp"
+#include <components/misc/strings/algorithm.hpp>
+#include <components/misc/valuebytes.hpp>
 
 namespace ContentStore {
 class Store;
@@ -53,7 +52,7 @@ public:
     };
 
 private:
-    using ByKey = std::unordered_map<std::string, std::vector<Record>, NameHash, std::equal_to<>>;
+    using ByKey = std::unordered_map<std::string, std::vector<Record>, Misc::StringUtils::StringHash, std::equal_to<>>;
 
 public:
     using const_iterator = typename ByKey::const_iterator;
@@ -131,13 +130,13 @@ public:
         requires std::invocable<PutKey&, Misc::ByteBuffer&, std::string_view>
         && std::invocable<PutPayload&, Misc::ByteBuffer&, const Payload&>
     void encode(Misc::ByteBuffer& into, PutKey putKey, PutPayload putPayload) const {
-        ContentBytes::put(into, static_cast<std::uint32_t>(mByKey.size()));
+        Misc::putValue(into, static_cast<std::uint32_t>(mByKey.size()));
         for (const auto& [key, records] : mByKey) {
             putKey(into, std::string_view(key));
-            ContentBytes::put(into, static_cast<std::uint8_t>(records.size()));
+            Misc::putValue(into, static_cast<std::uint8_t>(records.size()));
             for (const Record& record : records) {
-                ContentBytes::put(into, record.mStamp);
-                ContentBytes::put(into, record.mDay);
+                Misc::putValue(into, record.mStamp);
+                Misc::putValue(into, record.mDay);
                 putPayload(into, record.mPayload);
             }
         }
@@ -160,7 +159,7 @@ public:
         // and its payload's own bytes.
         constexpr std::size_t keyBytesLeast = sizeof(std::uint8_t) + sizeof(std::uint64_t) + sizeof(std::uint32_t);
         std::uint32_t keys = 0;
-        if (!ContentBytes::take(from, keys) || keys > from.size() / keyBytesLeast) {
+        if (!Misc::takeValue(from, keys) || keys > from.size() / keyBytesLeast) {
             return std::nullopt;
         }
 
@@ -169,7 +168,7 @@ public:
         std::string key;
         for (std::uint32_t at = 0; at < keys; ++at) {
             std::uint8_t count = 0;
-            if (!takeKey(from, key) || !ContentBytes::take(from, count) || count == 0 || count > sRecordsPerKeyMost) {
+            if (!takeKey(from, key) || !Misc::takeValue(from, count) || count == 0 || count > sRecordsPerKeyMost) {
                 return std::nullopt;
             }
             const auto [filed, added] = read.mByKey.try_emplace(key);
@@ -180,7 +179,7 @@ public:
             records.reserve(count);
             for (std::uint8_t record = 0; record < count; ++record) {
                 Record one;
-                if (!ContentBytes::take(from, one.mStamp) || !ContentBytes::take(from, one.mDay)
+                if (!Misc::takeValue(from, one.mStamp) || !Misc::takeValue(from, one.mDay)
                     || !takePayload(from, one.mPayload)
                     || std::ranges::find(records, one.mStamp, &Record::mStamp) != records.end()) {
                     return std::nullopt;

@@ -979,6 +979,7 @@ target_sources(
                 misc/tuplemeta.hpp
                 misc/typetraits.hpp
                 misc/utf8stream.hpp
+                misc/valuebytes.hpp
                 misc/weakcache.hpp
                 misc/windows.hpp
                 misc/worldposition.hpp

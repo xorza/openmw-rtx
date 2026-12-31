@@ -11,7 +11,6 @@ openmw_add_library(
         classanswers.hpp
         emptying.hpp
         leasedpool.hpp
-        namehash.hpp
         pointhash.hpp
         retiring.hpp
         rowspan.hpp

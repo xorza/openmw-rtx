@@ -10,6 +10,7 @@
 #include <components/misc/bytebuffer.hpp>
 #include <components/misc/digestwords.hpp>
 #include <components/misc/hashstate.hpp>
+#include <components/misc/valuebytes.hpp>
 #include <components/nav/types/areatype.hpp>
 #include <components/nav/types/link.hpp>
 
@@ -37,65 +38,20 @@ Misc::DigestWords digest(const std::span<const std::byte> bytes) {
     return state.getWords();
 }
 
-class Writer {
-public:
-    template <class T>
-    void put(const std::vector<T>& values) {
-        static_assert(std::is_trivially_copyable_v<T>);
-        put(static_cast<std::uint32_t>(values.size()));
-        append(std::as_bytes(std::span(values)));
-    }
-
-    void put(const std::uint32_t value) { append(std::as_bytes(std::span(&value, 1))); }
-
-    std::span<const std::byte> getBytes() const { return mBytes; }
-
-private:
-    std::vector<std::byte> mBytes;
-
-    void append(const std::span<const std::byte> bytes) { mBytes.insert(mBytes.end(), bytes.begin(), bytes.end()); }
-};
-
-/// Takes back what a `Writer` put, or answers that it is not there.
-class Reader {
-public:
-    explicit Reader(const std::span<const std::byte> bytes)
-        : mBytes(bytes) {}
-
-    template <class T>
-    bool take(std::vector<T>& values) {
-        std::uint32_t count = 0;
-        if (!take(count) || count > mBytes.size() / sizeof(T)) {
-            return false;
-        }
-        values.resize(count);
-        if (count != 0) {
-            std::memcpy(values.data(), mBytes.data(), count * sizeof(T));
-        }
-        mBytes = mBytes.subspan(count * sizeof(T));
-        return true;
-    }
-
-    bool take(std::uint32_t& value) {
-        if (mBytes.size() < sizeof(value)) {
-            return false;
-        }
-        std::memcpy(&value, mBytes.data(), sizeof(value));
-        mBytes = mBytes.subspan(sizeof(value));
-        return true;
-    }
-
-    bool isEnd() const { return mBytes.empty(); }
-
-private:
-    std::span<const std::byte> mBytes;
-};
+template <class T>
+void putAll(std::vector<std::byte>& into, const std::vector<T>& values) {
+    Misc::putRun(into, std::span<const T>(values));
+}
 
 /// A link as it is filed: `Link` has padding after its area, whose bytes are whatever the memory held.
 struct FiledLink {
     std::array<float, 6> mEnds{};
     std::uint32_t mArea = 0;
 };
+
+static_assert(sizeof(FiledLink) == 7 * sizeof(float));
+static_assert(sizeof(WaterPlane) == 5 * sizeof(float));
+static_assert(std::has_unique_object_representations_v<AgentVoxels>);
 
 FiledLink file(const Link& link) {
     return FiledLink{ .mEnds
@@ -110,12 +66,12 @@ Link unfile(const FiledLink& filed) {
         .mArea = static_cast<AreaType>(filed.mArea) };
 }
 
-bool takeTile(Reader& reader, CorpusTile& tile) {
+bool takeTile(std::span<const std::byte>& from, CorpusTile& tile) {
     TileGeometry& geometry = tile.mGeometry;
     std::vector<FiledLink> links;
-    if (!reader.take(geometry.mVertices) || !reader.take(geometry.mIndices) || !reader.take(geometry.mAreas)
-        || !reader.take(geometry.mLandTriangles) || !reader.take(geometry.mWater) || !reader.take(links)
-        || !reader.take(tile.mSizes)) {
+    if (!Misc::takeRun(from, geometry.mVertices) || !Misc::takeRun(from, geometry.mIndices)
+        || !Misc::takeRun(from, geometry.mAreas) || !Misc::takeValue(from, geometry.mLandTriangles)
+        || !Misc::takeRun(from, geometry.mWater) || !Misc::takeRun(from, links) || !Misc::takeRun(from, tile.mSizes)) {
         return false;
     }
     geometry.mLinks.reserve(links.size());
@@ -135,7 +91,7 @@ Result<void, Platform::IoError> writeCorpus(
     const std::filesystem::path& path,
     const std::span<const CorpusTile> tiles
 ) {
-    Writer writer;
+    std::vector<std::byte> bytes;
     std::vector<FiledLink> links;
     for (const CorpusTile& tile : tiles) {
         const TileGeometry& geometry = tile.mGeometry;
@@ -144,19 +100,18 @@ Result<void, Platform::IoError> writeCorpus(
         for (const Link& link : geometry.mLinks) {
             links.push_back(file(link));
         }
-        writer.put(geometry.mVertices);
-        writer.put(geometry.mIndices);
-        writer.put(geometry.mAreas);
-        writer.put(geometry.mLandTriangles);
-        writer.put(geometry.mWater);
-        writer.put(links);
-        writer.put(tile.mSizes);
+        putAll(bytes, geometry.mVertices);
+        putAll(bytes, geometry.mIndices);
+        putAll(bytes, geometry.mAreas);
+        Misc::putValue(bytes, geometry.mLandTriangles);
+        putAll(bytes, geometry.mWater);
+        putAll(bytes, links);
+        putAll(bytes, tile.mSizes);
     }
-    const Header header{ .mMagic = sMagic,
-        .mForm = sForm,
-        .mTiles = static_cast<std::uint32_t>(tiles.size()),
-        .mDigest = digest(writer.getBytes()) };
-    const std::array parts{ std::as_bytes(std::span(&header, 1)), writer.getBytes() };
+    const Header header{
+        .mMagic = sMagic, .mForm = sForm, .mTiles = static_cast<std::uint32_t>(tiles.size()), .mDigest = digest(bytes)
+    };
+    const std::array parts{ std::as_bytes(std::span(&header, 1)), std::span<const std::byte>(bytes) };
     return Platform::writeWhole(path, parts, Platform::Durability::Whole);
 }
 
@@ -173,19 +128,18 @@ Result<std::vector<CorpusTile>, CorpusError> readCorpus(const std::filesystem::p
     if (header.mMagic != sMagic || header.mForm != sForm) {
         return Err{ CorpusError::Unknown };
     }
-    const std::span<const std::byte> payload = std::span<const std::byte>(bytes).subspan(sizeof(header));
+    std::span<const std::byte> payload = std::span<const std::byte>(bytes).subspan(sizeof(header));
     if (digest(payload) != header.mDigest) {
         return Err{ CorpusError::Damaged };
     }
 
-    Reader reader(payload);
     std::vector<CorpusTile> tiles;
     for (std::uint32_t i = 0; i < header.mTiles; ++i) {
-        if (!takeTile(reader, tiles.emplace_back())) {
+        if (!takeTile(payload, tiles.emplace_back())) {
             return Err{ CorpusError::Damaged };
         }
     }
-    if (!reader.isEnd()) {
+    if (!payload.empty()) {
         return Err{ CorpusError::Damaged };
     }
     return tiles;

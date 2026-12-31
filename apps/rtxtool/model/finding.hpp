@@ -12,6 +12,7 @@
 #include <utility>
 #include <vector>
 
+#include <components/misc/strings/algorithm.hpp>
 #include <components/rtx/world/weather.hpp>
 
 #include "benchrun.hpp"
@@ -103,14 +104,8 @@ private:
     Finding* find(FindingKind kind, std::string_view detail);
     bool hasRoom(FindingKind kind) const;
 
-    /// A string table that is asked by a view, so a lookup builds no string.
-    struct DetailHash {
-        using is_transparent = void;
-
-        std::size_t operator()(std::string_view detail) const noexcept { return std::hash<std::string_view>{}(detail); }
-    };
-
-    using DetailIndex = std::unordered_map<std::string, std::uint32_t, DetailHash, std::equal_to<>>;
+    /// Asked by a view, so a lookup builds no string.
+    using DetailIndex = std::unordered_map<std::string, std::uint32_t, Misc::StringUtils::StringHash, std::equal_to<>>;
 
     Expectations mExpected;
     std::vector<Finding> mFindings;

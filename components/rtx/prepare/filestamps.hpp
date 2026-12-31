@@ -11,7 +11,7 @@
 #include <string_view>
 #include <unordered_map>
 
-#include <components/rtx/containers/namehash.hpp>
+#include <components/misc/strings/algorithm.hpp>
 #include <components/vfs/pathutil.hpp>
 
 namespace Rtx {
@@ -50,7 +50,7 @@ private:
     /// The paths whose hash leads with the shard's index.
     struct Shard {
         std::mutex mMutex;
-        std::unordered_map<std::string, std::optional<FileStamp>, NameHash, std::equal_to<>> mKept;
+        std::unordered_map<std::string, std::optional<FileStamp>, Misc::StringUtils::StringHash, std::equal_to<>> mKept;
     };
 
     /// Several times the threads any machine prepares on, so two rarely ask one shard at once.
