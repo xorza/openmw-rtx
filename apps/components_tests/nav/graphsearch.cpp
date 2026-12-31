@@ -9,8 +9,10 @@
 #include <osg/Vec3f>
 
 #include <components/nav/graph/graphsearch.hpp>
+#include <components/nav/graph/graphtile.hpp>
 #include <components/nav/graph/polygonref.hpp>
 #include <components/nav/graph/searchfilter.hpp>
+#include <components/nav/graph/tilegraph.hpp>
 #include <components/nav/tile/settingsutils.hpp>
 #include <components/nav/types/flags.hpp>
 
@@ -93,6 +95,18 @@ TEST_F(NavGraphSearchTest, anAnswerLongerThanItsRoomIsCutAtItsEnd) {
 
     EXPECT_EQ(search.raycast(from, to.mPlace, mWalk, two).size(), 2u);
     EXPECT_TRUE(search.raycast(from, to.mPlace, mWalk, {}).empty());
+}
+
+/// The ground is the far quarter of the tile, and the tile's own least corner is 64 voxels from it each way.
+TEST_F(NavGraphSearchTest, theCornerOfATileIsNoPolygons) {
+    Tests::VoxelScene scene;
+    scene.addFloor({ 64, 128 }, { 64, 128 }, 0);
+    put({ 0, 0 }, scene);
+    const auto queries = mMesh.query();
+    const osg::Vec3f reach(1, 1, 1);
+    EXPECT_TRUE(queries->mWhole.findNearest(toMesh(at(96, 96)), reach, mWalk).has_value());
+    const osg::Vec3f corner = queries->mGraph.getTile(queries->mGraph.findAt({ 0, 0 }).value())->getMin();
+    EXPECT_FALSE(queries->mWhole.findNearest(corner, reach, mWalk).has_value());
 }
 
 /// A radius of nothing is a circle too.

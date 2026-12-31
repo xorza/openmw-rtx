@@ -151,7 +151,7 @@ GraphTile::GraphTile(const GraphTileSource& source)
     }
     detailVertices -= corners;
     const std::size_t triangles = source.mDetailTriangles.size() / sizeof(GraphTriangle);
-    const std::size_t nodes = 2 * ground;
+    const std::size_t nodes = 2 * ground - 1;
     assert(ground > 0);
     assert(vertices <= sNoVertex);
     assert(detailVertices <= std::numeric_limits<std::uint16_t>::max());
@@ -264,6 +264,7 @@ void GraphTile::makeTree(const GraphTileSource& source) {
     }
     std::size_t next = 0;
     addNodes(leaves, mTree, next);
+    assert(next == mTree.size());
 }
 
 std::span<const GraphTriangle> GraphTile::getTriangles(const std::uint32_t polygon) const {
