@@ -235,6 +235,7 @@ target_sources(
         debug/debugging.cpp
         debug/debuglog.cpp
         debug/gldebug.cpp
+        debug/logbuffer.cpp
     PUBLIC
         FILE_SET HEADERS
             FILES
@@ -242,6 +243,7 @@ target_sources(
                 debug/debugging.hpp
                 debug/debuglog.hpp
                 debug/gldebug.hpp
+                debug/logbuffer.hpp
                 debug/writeflags.hpp
 )
 
@@ -1552,7 +1554,6 @@ target_link_libraries(
         Threads::Threads
     PRIVATE
         # Named by no header of the components, so a program that includes one links it itself.
-        Boost::iostreams
         lz4::lz4
         Base64
         ZLIB::ZLIB

@@ -294,6 +294,8 @@ merge that touches `components/resource`, `bsa`, `files` or `platform/file*` res
   AppImage (`Crash::keepImageMounted`), since a monitor outlives the pipe that keeps the image mounted.
 - Each log line written in one write with its stamp (`DebugOutputBase::write`), as the monitor appends to the log from
   another process.
+- The log's streams write into a buffer of ours (`components/debug/logbuffer.hpp`) in place of Boost.Iostreams', which
+  handed a long message on in pieces of 4,096 bytes, each short of its first character and with a level of its own.
 - A crash note (`Crash::NoteScope`) at `SceneManager::getTemplate`'s load, `StateManager::loadGame`,
   `Scene::changeCellGrid` and `Scene::changeToInteriorCell`; a model's VFS path on its root
   (`Misc::OsgUserValues::sFilePath`).
@@ -499,7 +501,7 @@ or the install, which the merge places in this layout:
 - `openmw-components` and `openmw-components-qt`, every app, test and benchmark naming its files in `target_sources`
   lists, in place of the stem macros (`add_component_dir`, `add_openmw_dir`, `opencs_units`, `openmw_add_test`),
   `file(GLOB)` and the hand-made unity build. `openmw-lib` is an object library.
-- `openmw-components` links privately what none of its headers includes (lz4, Boost.Iostreams, zlib, Base64, `dxgi`,
+- `openmw-components` links privately what none of its headers includes (lz4, zlib, Base64, `dxgi`,
   `shlwapi`), so a program that includes one names it. The fork's `components/sky` and `components/dlss` are libraries
   of their own, held by the fork's graph, and `openmw-lib` and the launcher name the one each reads.
 - `components-tests` links SDL ahead of Qt (`apps/components_tests/CMakeLists.txt`): each static library defines

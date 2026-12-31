@@ -216,7 +216,6 @@ find_package(
     REQUIRED
     COMPONENTS
         filesystem
-        iostreams
         program_options
 )
 # MyGUI 3.4.3 installs no CMake files, and pkg-config's on Linux alone, which names neither the FreeType its

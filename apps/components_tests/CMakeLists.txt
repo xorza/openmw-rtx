@@ -31,6 +31,7 @@ target_sources(
         nav/tilemesh.cpp
         nav/tileschedule.cpp
         nav/tilestore.cpp
+        debug/logbuffer.cpp
         esm/testconversions.cpp
         esm/testfixedstring.cpp
         esm/testgameformat.cpp
