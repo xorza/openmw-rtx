@@ -190,9 +190,7 @@ CSMWorld::ModifyCommand::ModifyCommand(
         mIndex = proxy->mapToSource(mIndex);
         mModel = proxy->sourceModel();
     }
-}
 
-void CSMWorld::ModifyCommand::redo() {
     if (mIndex.parent().isValid()) {
         CSMWorld::IdTree* tree = &dynamic_cast<CSMWorld::IdTree&>(*mModel);
         setText(
@@ -203,7 +201,9 @@ void CSMWorld::ModifyCommand::redo() {
     } else {
         setText("Modify " + mModel->headerData(mIndex.column(), Qt::Horizontal, Qt::DisplayRole).toString());
     }
+}
 
+void CSMWorld::ModifyCommand::redo() {
     // Remember record state before the modification
     if (auto* table = dynamic_cast<IdTable*>(mModel)) {
         mHasRecordState = true;

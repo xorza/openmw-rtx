@@ -29,9 +29,7 @@ void getKeyFocusWidgets(MyGUI::Widget* parent, std::vector<MyGUI::Widget*>& resu
         return;
     }
 
-    MyGUI::EnumeratorWidgetPtr enumerator = parent->getEnumerator();
-    while (enumerator.next()) {
-        MyGUI::Widget* w = enumerator.current();
+    for (const auto& w : parent->getChildWidgets()) {
         if (!w->getVisible() || !w->getEnabled()) {
             continue;
         }
@@ -256,12 +254,16 @@ bool KeyboardNavigation::switchFocus(std::int32_t direction, bool wrap) {
 
 bool KeyboardNavigation::selectFirstWidget() {
     MyGUI::VectorWidgetPtr keyFocusList;
-    MyGUI::EnumeratorWidgetPtr enumerator = MyGUI::Gui::getInstance().getEnumerator();
+    MyGUI::VectorWidgetPtr enumerator;
+
     if (mModalWindow) {
-        enumerator = mModalWindow->getEnumerator();
+        enumerator = mModalWindow->getChildWidgets();
+    } else {
+        enumerator = MyGUI::Gui::getInstance().getRootWidgets();
     }
-    while (enumerator.next()) {
-        getKeyFocusWidgets(enumerator.current(), keyFocusList);
+
+    for (const auto& current : enumerator) {
+        getKeyFocusWidgets(current, keyFocusList);
     }
 
     if (!keyFocusList.empty()) {

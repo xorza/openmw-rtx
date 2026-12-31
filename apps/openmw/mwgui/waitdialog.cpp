@@ -142,7 +142,7 @@ void WaitDialog::onOpen() {
     ESM::EpochTimeStamp currentDate = timeManager.getEpochTimeStamp();
     std::string timeOfDay = timeManager.formatTimeOfDay(timeManager.getTimeStamp().getHour());
     std::string dateTimeText = std::format(
-        "{} {} (#{{Calendar:day}} {}) {}", currentDate.mDay, month, timeManager.getTimeStamp().getDay(), timeOfDay
+        "{} {} (#{{Calendar:day}} {}) {}", currentDate.mDay, month, timeManager.getDayCounter(), timeOfDay
     );
     mDateTimeText->setCaptionWithReplacing(dateTimeText);
 }

@@ -66,13 +66,15 @@ void ItemWidget::registerComponents() {
 }
 
 void ItemWidget::initialiseOverride() {
-    assignWidget(mItem, "Item");
-    if (mItem) {
-        mItem->setNeedMouseFocus(false);
-    }
     assignWidget(mItemShadow, "ItemShadow");
     if (mItemShadow) {
         mItemShadow->setNeedMouseFocus(false);
+        mItemShadow->setDepth(1);
+    }
+    assignWidget(mItem, "Item");
+    if (mItem) {
+        mItem->setNeedMouseFocus(false);
+        mItem->setDepth(0);
     }
     assignWidget(mFrame, "Frame");
     if (mFrame) {
@@ -120,7 +122,7 @@ void ItemWidget::setIcon(VFS::Path::NormalizedView icon) {
 
 void ItemWidget::setFrame(const std::string& frame, const MyGUI::IntCoord& coord) {
     if (mFrame) {
-        mFrame->setImageTile(MyGUI::IntSize(coord.width, coord.height)); // Why is this needed? MyGUI bug?
+        mFrame->setImageTile(MyGUI::IntSize(coord.width, coord.height));
         mFrame->setImageCoord(coord);
     }
 

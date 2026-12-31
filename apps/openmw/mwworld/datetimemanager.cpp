@@ -4,13 +4,16 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <limits>
 #include <utility>
 
 #include <apps/openmw/mwbase/environment.hpp>
 #include <apps/openmw/mwbase/soundmanager.hpp>
 #include <apps/openmw/mwbase/statemanager.hpp>
 #include <apps/openmw/mwbase/windowmanager.hpp>
-#include <apps/openmw/mwbase/world.hpp>
+#include <components/esm/defs.hpp>
+#include <components/esm3/esmreader.hpp>
+#include <components/esm3/esmwriter.hpp>
 #include <components/l10n/manager.hpp>
 
 #include "duration.hpp"
@@ -18,6 +21,9 @@
 #include "timestamp.hpp"
 
 namespace {
+// The largest game time whose days fit TimeStamp.
+constexpr double maxGameHours = std::numeric_limits<std::int32_t>::max() * 24.0;
+
 std::int32_t getDaysPerMonth(std::int32_t month) {
     switch (month) {
         case 0:
@@ -52,26 +58,54 @@ std::int32_t getDaysPerMonth(std::int32_t month) {
 } // namespace
 
 namespace MWWorld {
-void DateTimeManager::setup(Globals& globalVariables) {
-    mGameHour = globalVariables[Globals::sGameHour].getFloat();
-    mDaysPassed = globalVariables[Globals::sDaysPassed].getInteger();
-    mDay = globalVariables[Globals::sDay].getInteger();
-    mMonth = globalVariables[Globals::sMonth].getInteger();
-    mYear = globalVariables[Globals::sYear].getInteger();
-    mGameTimeScale = globalVariables[Globals::sTimeScale].getFloat();
+TimeStamp toTimeStamp(double gameHours) {
+    const double days = std::floor(gameHours / 24);
+    // The hour must stay below 24 after it is rounded to float.
+    return TimeStamp(
+        static_cast<float>(std::min(gameHours - days * 24, maxFloatHour)), static_cast<std::int32_t>(days)
+    );
+}
+
+double writeHour(double gameHours, float hour) {
+    // Unlike std::max, this keeps NaN, which setGameHours then rejects.
+    return std::floor(gameHours / 24) * 24 + (hour < 0 ? 0.f : hour);
+}
+
+void DateTimeManager::clear() {
     setSimulationTimeScale(1.0);
     mPaused = false;
     mPausedTags.clear();
 }
 
-void DateTimeManager::setHour(double hour) {
-    hour = std::max<double>(hour, 0);
+void DateTimeManager::setup(Globals& globalVariables) {
+    // Variables in the order of TimePart.
+    constexpr std::array<GlobalVariableName, TimePartCount> names{ Globals::sGameHour, Globals::sDaysPassed,
+        Globals::sDay, Globals::sMonth, Globals::sYear, Globals::sTimeScale };
+    for (std::size_t part = 0; part < mVariables.size(); ++part) {
+        mVariables[part] = &globalVariables[names[part]];
+    }
 
-    const Duration duration = Duration::fromHours(hour);
+    mGameHours = mVariables[DayCounter]->getInteger() * 24.0;
+    mDayCounterShift = 0;
+    mDay = mVariables[Day]->getInteger();
+    mMonth = mVariables[Month]->getInteger();
+    mYear = mVariables[Year]->getInteger();
+    mGameTimeScale = mVariables[TimeScale]->getFloat();
+    // GameHour in the variables may be 24 or more.
+    setGameHours(writeHour(mGameHours, mVariables[Hour]->getFloat()));
+    mRecordLoaded = false;
+    updateVariables();
+}
 
-    mGameHour = duration.getHours();
+void DateTimeManager::setGameHours(double gameHours) {
+    // A value that is not a number, or too large for TimeStamp, would stay in the game time for good.
+    if (!std::isfinite(gameHours) || std::abs(gameHours) > maxGameHours) {
+        return;
+    }
 
-    if (const std::int32_t days = duration.getDays(); days > 0) {
+    const std::int32_t days = toTimeStamp(gameHours).getDay() - getTimeStamp().getDay();
+    mGameHours = gameHours;
+    if (days > 0) {
         setDay(days + mDay);
     }
 }
@@ -101,16 +135,21 @@ void DateTimeManager::setDay(std::int32_t day) {
 }
 
 TimeStamp DateTimeManager::getTimeStamp() const {
-    return TimeStamp(mGameHour, mDaysPassed);
+    return toTimeStamp(mGameHours);
+}
+
+std::int32_t DateTimeManager::getDayCounter() const {
+    return getTimeStamp().getDay() + mDayCounterShift;
 }
 
 void DateTimeManager::setGameTimeScale(float scale) {
-    MWBase::Environment::get().getWorld()->setGlobalFloat(MWWorld::Globals::sTimeScale, scale);
+    mGameTimeScale = scale;
+    updateVariables();
 }
 
 ESM::EpochTimeStamp DateTimeManager::getEpochTimeStamp() const {
     ESM::EpochTimeStamp timeStamp{};
-    timeStamp.mGameHour = mGameHour;
+    timeStamp.mGameHour = getTimeStamp().getHour();
     timeStamp.mDay = mDay;
     timeStamp.mMonth = mMonth;
     timeStamp.mYear = mYear;
@@ -133,20 +172,19 @@ void DateTimeManager::setMonth(std::int32_t month) {
     }
 }
 
-void DateTimeManager::advanceTime(double hours, Globals& globalVariables) {
-    hours += static_cast<double>(mGameHour);
-    setHour(hours);
+void DateTimeManager::advanceTime(double hours) {
+    // A negative time scale stops at the start of the day, like a write of a negative hour.
+    setGameHours(std::max(mGameHours + hours, std::floor(mGameHours / 24) * 24));
+    updateVariables();
+}
 
-    auto days = static_cast<std::int32_t>(hours / 24);
-    if (days > 0) {
-        mDaysPassed += days;
-    }
-
-    globalVariables[Globals::sGameHour].setFloat(mGameHour);
-    globalVariables[Globals::sDaysPassed].setInteger(mDaysPassed);
-    globalVariables[Globals::sDay].setInteger(mDay);
-    globalVariables[Globals::sMonth].setInteger(mMonth);
-    globalVariables[Globals::sYear].setInteger(mYear);
+void DateTimeManager::updateVariables() {
+    mVariables[Hour]->setFloat(getTimeStamp().getHour());
+    mVariables[DayCounter]->setInteger(getDayCounter());
+    mVariables[Day]->setInteger(mDay);
+    mVariables[Month]->setInteger(mMonth);
+    mVariables[Year]->setInteger(mYear);
+    mVariables[TimeScale]->setFloat(mGameTimeScale);
 }
 
 namespace {
@@ -201,36 +239,62 @@ bool HourWatch::jumped(const float hour, const double step) {
     return jumped;
 }
 
-void DateTimeManager::updateGlobalFloat(GlobalVariableName name, float value) {
-    if (name == Globals::sGameHour) {
-        setHour(value);
-    } else if (name == Globals::sDay) {
-        setDay(static_cast<std::int32_t>(value));
-    } else if (name == Globals::sMonth) {
-        setMonth(static_cast<std::int32_t>(value));
-    } else if (name == Globals::sYear) {
-        mYear = static_cast<std::int32_t>(value);
-    } else if (name == Globals::sTimeScale) {
-        mGameTimeScale = value;
-    } else if (name == Globals::sDaysPassed) {
-        mDaysPassed = static_cast<std::int32_t>(value);
+void DateTimeManager::variableWritten(const ESM::Variant& variable) {
+    const auto written = std::ranges::find(mVariables, &variable);
+    if (written == mVariables.end()) {
+        return;
+    }
+
+    switch (static_cast<TimePart>(written - mVariables.begin())) {
+        case Hour:
+            setGameHours(writeHour(mGameHours, variable.getFloat()));
+            break;
+        case DayCounter:
+            mDayCounterShift = variable.getInteger() - getTimeStamp().getDay();
+            break;
+        case Day:
+            setDay(variable.getInteger());
+            break;
+        case Month:
+            setMonth(variable.getInteger());
+            break;
+        case Year:
+            mYear = variable.getInteger();
+            break;
+        case TimeScale:
+            mGameTimeScale = variable.getFloat();
+            break;
+        case TimePartCount:
+            break;
+    }
+
+    updateVariables();
+}
+
+void DateTimeManager::saveLoaded(Globals& globalVariables) {
+    if (std::exchange(mRecordLoaded, false)) {
+        updateVariables();
+    } else {
+        setup(globalVariables);
     }
 }
 
-void DateTimeManager::updateGlobalInt(GlobalVariableName name, std::int32_t value) {
-    if (name == Globals::sGameHour) {
-        setHour(static_cast<float>(value));
-    } else if (name == Globals::sDay) {
-        setDay(value);
-    } else if (name == Globals::sMonth) {
-        setMonth(value);
-    } else if (name == Globals::sYear) {
-        mYear = value;
-    } else if (name == Globals::sTimeScale) {
-        mGameTimeScale = static_cast<float>(value);
-    } else if (name == Globals::sDaysPassed) {
-        mDaysPassed = value;
-    }
+void DateTimeManager::write(ESM::ESMWriter& writer) const {
+    writer.startRecord(ESM::REC_TIME);
+    writer.startSubRecord("DATA");
+    writer.writeT(mGameHours);
+    writer.writeT(mDayCounterShift);
+    writer.writeT(mDay);
+    writer.writeT(mMonth);
+    writer.writeT(mYear);
+    writer.writeT(mGameTimeScale);
+    writer.endRecord("DATA");
+    writer.endRecord(ESM::REC_TIME);
+}
+
+void DateTimeManager::readRecord(ESM::ESMReader& reader) {
+    reader.getHNT("DATA", mGameHours, mDayCounterShift, mDay, mMonth, mYear, mGameTimeScale);
+    mRecordLoaded = true;
 }
 
 void DateTimeManager::setSimulationTimeScale(float scale) {
