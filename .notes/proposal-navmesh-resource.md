@@ -453,7 +453,6 @@ at the fetch, 1,900 lines that no compiler checks until then.
 
 Each batch leaves the tests green and is a commit, 8 three. Batches 8, 9 and 11 record their lines in `UPSTREAM.md`.
 
-1. **`NavMeshPlaceLoader`, `gatherPlace`, `bakePlace` and `Setup::mPlaces`**, code moved with no change in what it does.
 2. **The corpus and `nav --tiles`.** Tests: a corpus read back is what was written; a file cut short is refused; one in
    N by key picks the same tiles twice.
 3. **`openmw_nav_benchmark` and `omw micro`**; the three old benches go. Tests, of the driver: a debug flavour is
@@ -471,9 +470,6 @@ Each batch leaves the tests green and is a commit, 8 three. Batches 8, 9 and 11 
 8. **Recast's sources to `extern/`**, verbatim at the commit pinned now, and the fetch goes. Then a commit for each of
    the two changes, reviewed, with its author named. After each the corpus's output must be the same, and at the end a
    whole store's.
-9. **The move of `Job` and `runInParallel`** to `components/misc`, verbatim.
-10. **The preparation on them**, with `Hands::AllButOne`, and the navigator's thread named. Tests: a place that throws
-    leaves the others done; a stop returns and the next start goes on; no places are done at once.
 11. **`TilePack`, `TileCache` and the cache's two changes**; `NavMeshTilesCache` and its tests go, and the bench's
     `store.cpp` comes. Tests: a second tile of a place reads no file; navigation goes before a model used earlier; a
     rotted place is read once and falls back to the tile's own file; a tile that holds what moved asks for nothing; a

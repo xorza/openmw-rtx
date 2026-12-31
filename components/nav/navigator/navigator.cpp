@@ -17,6 +17,7 @@
 #include <components/nav/tile/tilebytes.hpp>
 #include <components/nav/tile/tilemesh.hpp>
 #include <components/nav/tile/voxelfield.hpp>
+#include <components/platform/thread.hpp>
 
 namespace Nav {
 namespace {
@@ -59,7 +60,7 @@ Navigator::Navigator(const Settings& settings, TileStore* const store, Resource:
     RecastGlobalAllocator::init();
     mThreads.reserve(mSettings.mAsyncNavMeshUpdaterThreads);
     for (std::size_t i = 0; i < mSettings.mAsyncNavMeshUpdaterThreads; ++i) {
-        mThreads.emplace_back([this] { run(); });
+        mThreads.push_back(Platform::startThread("navigator", [this] { run(); }));
     }
 }
 

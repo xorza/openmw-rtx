@@ -259,6 +259,8 @@ merge that touches `components/resource`, `bsa`, `files` or `platform/file*` res
   (`docs/navigator.md`). `Engine` calls it after `Renderer::prepareContent`, and `World::init` no longer takes Recast's
   log level. Six language files have a label and a note for it. Cost: a conflict where upstream changes how
   `World::init` makes the navigator.
+- `components/misc` has the shared runner of batches (`Misc::Job`, `Misc::runInParallel`), which was the ray tracer's,
+  so the preparation of tiles runs on it: two names in `components/CMakeLists.txt`.
 - `World::setWaterHeight` tells the navigator too, where the water a script raised or lowered left the mesh as it was. A
   candidate for upstream.
 - The navmesh overlay paints ground, water, doors, pathgrid links and a tile's border with nothing beyond it each in

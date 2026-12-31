@@ -190,8 +190,11 @@ struct NavMeshPreparationTest : testing::Test {
         return { .mCell = cell, .mReferences = references };
     }
 
-    /// Writes `cells` and `lands` as the next content file, and loads it as the game does.
-    void addContent(const std::vector<Content>& cells, const std::vector<const ESM::Land*>& lands = {}) {
+    /// Writes `cells` and `lands` as the next content file, loads it as the game does, and answers where it is.
+    std::filesystem::path addContent(
+        const std::vector<Content>& cells,
+        const std::vector<const ESM::Land*>& lands = {}
+    ) {
         const std::filesystem::path path
             = TestingOpenMW::currentTestDirPath() / ("content" + std::to_string(mFileCount) + ".esp");
         {
@@ -227,6 +230,7 @@ struct NavMeshPreparationTest : testing::Test {
             }
         }
         ++mFileCount;
+        return path;
     }
 
     /// A room of `references`, loaded.
@@ -247,8 +251,7 @@ struct NavMeshPreparationTest : testing::Test {
                 .mResources = mResources,
                 .mSettings = mSettings,
                 .mTiles = tiles,
-                .mPlaces = collectNavMeshPlaces(store),
-                .mHands = 3 }
+                .mPlaces = collectNavMeshPlaces(store) }
         );
         std::uint32_t made = 0;
         for (Misc::JobProgress progress{ .mMade = 0, .mCount = 1 }; !progress.isDone();) {
@@ -513,8 +516,7 @@ TEST_F(NavMeshPreparationTest, onlyWhatChangedIsBuiltAgain) {
                 .mResources = mResources,
                 .mSettings = mSettings,
                 .mTiles = tiles,
-                .mPlaces = collectNavMeshPlaces(mStore),
-                .mHands = 2 }
+                .mPlaces = collectNavMeshPlaces(mStore) }
         );
     }
     tiles.flush();
@@ -529,6 +531,36 @@ TEST_F(NavMeshPreparationTest, onlyWhatChangedIsBuiltAgain) {
     EXPECT_EQ(prepare(mStore, tiles, other), 1u);
     EXPECT_TRUE(tiles.readIndex(other));
     EXPECT_TRUE(tiles.readIndex(content)) << "the first is still prepared";
+}
+
+/// **A place that can't be loaded is left to play, and the others are built**: here land whose file went, which nine
+/// places stand on.
+TEST_F(NavMeshPreparationTest, aPlaceThatThrowsLeavesTheOthers) {
+    ESM::Land hills;
+    hills.blank();
+    hills.mX = 0;
+    hills.mY = 0;
+    hills.mFlags = ESM::Land::Flag_HeightsNormals;
+    hills.add(ESM::Land::DATA_VHGT);
+    const std::filesystem::path gone = addContent({}, { &hills });
+    addContent({ makeInterior("room", { { makeReference(sFloor, {}) } }, false) });
+    mReaders.clear();
+    ASSERT_TRUE(std::filesystem::remove(gone));
+
+    const ContentStore::Key content{ .mHash = { 1, 2 } };
+    Nav::TileStore tiles(getFolder("navmesh"));
+    ASSERT_EQ(collectNavMeshPlaces(mStore).size(), 10u);
+    EXPECT_EQ(prepare(mStore, tiles, content), 1u);
+    EXPECT_TRUE(tiles.readIndex(content));
+}
+
+/// A content with nowhere to walk is prepared at once.
+TEST_F(NavMeshPreparationTest, aWorldWithNoPlacesIsPreparedAtOnce) {
+    const ContentStore::Key content{ .mHash = { 1, 2 } };
+    Nav::TileStore tiles(getFolder("navmesh"));
+    ASSERT_TRUE(collectNavMeshPlaces(mStore).empty());
+    EXPECT_EQ(prepare(mStore, tiles, content), 0u);
+    EXPECT_TRUE(tiles.readIndex(content));
 }
 
 /// **The key of a content moves with all the mesh is made of, and with nothing else**: the settings, the size of

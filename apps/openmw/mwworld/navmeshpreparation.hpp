@@ -1,17 +1,14 @@
 #pragma once
 
-#include <atomic>
 #include <chrono>
-#include <condition_variable>
 #include <cstddef>
 #include <cstdint>
-#include <mutex>
 #include <optional>
 #include <stop_token>
-#include <thread>
 #include <vector>
 
 #include <components/contentstore/key.hpp>
+#include <components/misc/job.hpp>
 #include <components/misc/jobprogress.hpp>
 #include <components/nav/store/tilestore.hpp>
 
@@ -35,7 +32,7 @@ class ESMStore;
 
 /// **The navigation mesh of the whole world, built on the loading screen** so that play reads it (`docs/navigator.md`,
 /// "The world's tiles are built on the first start's loading screen"), by threads that each do a place from end to
-/// end.
+/// end: every CPU but the main thread's, which draws the screen and sleeps.
 ///
 /// A place is stored as it is done, and one that is stored already is only keyed, so a start that was stopped is taken
 /// up where it stood.
@@ -52,16 +49,13 @@ public:
 
         /// What to build, `collectNavMeshPlaces` for the whole world.
         std::vector<NavMeshPlace> mPlaces;
-
-        /// How many threads build.
-        std::size_t mHands = 1;
     };
 
     /// Starts the threads. All that `setup` names outlives this.
     explicit NavMeshPreparation(Setup setup);
 
     /// Stops each thread after the tile it is at.
-    ~NavMeshPreparation();
+    ~NavMeshPreparation() = default;
 
     NavMeshPreparation(const NavMeshPreparation&) = delete;
     NavMeshPreparation& operator=(const NavMeshPreparation&) = delete;
@@ -82,17 +76,12 @@ private:
 
     NavMeshPlaceLoader mLoader;
 
-    std::mutex mMutex;
-    std::condition_variable mHasDone;
-    std::size_t mDone = 0;
-
-    std::atomic<std::size_t> mNext = 0;
-
-    /// Joined before what they work on goes.
-    std::vector<std::jthread> mThreads;
-
-    void serve(const std::stop_token& stop) noexcept;
+    /// Not started where there is no place. Joined before what it works on goes.
+    Misc::Job mJob;
 
     std::optional<Nav::StoredPlace> bake(const NavMeshPlace& place, const std::stop_token& stop);
+
+    /// Bakes the place numbered `at`, or tells what it threw and leaves it to play.
+    void bakeOrWarn(std::size_t at, const std::stop_token& stop);
 };
 } // namespace MWWorld

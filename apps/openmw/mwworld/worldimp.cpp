@@ -79,7 +79,6 @@
 #include <components/nav/tile/buildsettings.hpp>
 #include <components/nav/types/agentbounds.hpp>
 #include <components/platform/heap.hpp>
-#include <components/platform/process.hpp>
 #include <components/resource/bulletshape.hpp>
 #include <components/resource/resourcesystem.hpp>
 #include <components/resource/scenemanager.hpp>
@@ -274,15 +273,13 @@ void World::prepareNavMesh(
     }
 
     {
-        // Every CPU but the main thread's, which draws the screen and sleeps, as the content's preparation takes.
         NavMeshPreparation preparation(
             { .mStore = mStore,
                 .mReaders = mReaders,
                 .mResources = *mResourceSystem,
                 .mSettings = settings,
                 .mTiles = *mNavigatorTiles,
-                .mPlaces = collectNavMeshPlaces(mStore),
-                .mHands = std::max<std::size_t>(1, Platform::Process::usableCpuCount() - 1) }
+                .mPlaces = collectNavMeshPlaces(mStore) }
         );
         const Loading::ScreenWait waited = Loading::awaitOnScreen(
             listener,

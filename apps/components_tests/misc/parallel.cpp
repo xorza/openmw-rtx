@@ -12,9 +12,9 @@
 #include <gtest/gtest.h>
 
 #include <apps/components_tests/rtx/support/bound.hpp>
+#include <components/misc/parallel.hpp>
 #include <components/platform/process.hpp>
 #include <components/platform/thread.hpp>
-#include <components/misc/parallel.hpp>
 
 namespace Misc {
 namespace {
@@ -157,7 +157,8 @@ TEST(MiscParallelTest, theCallerIsOneOfTheHands) {
                 ++byCaller;
                 return;
             }
-            for (const Rtx::Testing::WaitBound bound(Rtx::Testing::sHandOverPatience); byCaller == 0 && !bound.passed();) {
+            for (const Rtx::Testing::WaitBound bound(Rtx::Testing::sHandOverPatience);
+                byCaller == 0 && !bound.passed();) {
                 std::this_thread::yield();
             }
         }
@@ -182,6 +183,18 @@ TEST(MiscParallelTest, theCallerIsOneOfTheHands) {
 
     EXPECT_EQ(hands.count(caller), 1u);
     EXPECT_LE(hands.size(), std::max<std::size_t>(1, Platform::Process::usableCpuCount() / 2));
+}
+
+TEST(MiscParallelTest, theHandsAreAShareOfTheProcessorsAndNoMoreThanTheWork) {
+    const std::size_t cpus = Platform::Process::usableCpuCount();
+    constexpr std::size_t plenty = 100'000;
+    EXPECT_EQ(countHands(Hands::Every, plenty), cpus);
+    EXPECT_EQ(countHands(Hands::AllButOne, plenty), cpus == 1 ? 1 : cpus - 1);
+    EXPECT_EQ(countHands(Hands::Half, plenty), cpus == 1 ? 1 : cpus / 2);
+    for (const Hands hands : { Hands::Every, Hands::AllButOne, Hands::Half }) {
+        EXPECT_EQ(countHands(hands, 1), 1u);
+        EXPECT_EQ(countHands(hands, 0), 0u);
+    }
 }
 
 /// **What a hand's equipment throws comes back as a body's would**, and that hand takes no

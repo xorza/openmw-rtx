@@ -21,9 +21,29 @@ enum class Hands : std::uint8_t {
     /// One for each processor, the caller among them.
     Every,
 
+    /// All but one, and at least one: work behind a loading screen, which the main thread draws.
+    AllButOne,
+
     /// Half of them, and at least one: work behind a running game, which keeps the other half.
     Half,
 };
+
+/// How many threads that is for `count` indices, of which none takes more than one hand: none for none.
+inline std::size_t countHands(const Hands hands, const std::size_t count) {
+    const std::size_t cpus = Platform::Process::usableCpuCount();
+    std::size_t most = cpus;
+    switch (hands) {
+        case Hands::Every:
+            break;
+        case Hands::AllButOne:
+            most = cpus - 1;
+            break;
+        case Hands::Half:
+            most = cpus / 2;
+            break;
+    }
+    return std::min(std::max<std::size_t>(most, 1), count);
+}
 
 /// Runs `body(index)` for every index below `count`, over as many hands as there is work for, the
 /// calling thread among them, and comes back when the last of them is done. One shot. A hand takes the
@@ -80,8 +100,7 @@ void runInParallel(
     };
 
     {
-        const std::size_t taken
-            = std::clamp<std::size_t>(Platform::Process::usableCpuCount() / (hands == Hands::Half ? 2 : 1), 1, count);
+        const std::size_t taken = countHands(hands, count);
 
         std::vector<std::jthread> others;
         others.reserve(taken - 1);
