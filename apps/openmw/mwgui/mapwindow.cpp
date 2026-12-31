@@ -12,6 +12,7 @@
 #include <MyGUI_InputManager.h>
 #include <MyGUI_LanguageManager.h>
 #include <MyGUI_RenderManager.h>
+#include <MyGUI_RotatingSkin.h>
 #include <MyGUI_ScrollView.h>
 #include <MyGUI_TextIterator.h>
 #include <MyGUI_Window.h>
@@ -479,7 +480,7 @@ void LocalMapBase::dropMapViews() {
 
 void LocalMapBase::redraw() {
     // Redraw children in proper order
-    mLocalMap->getParent()->_updateChilds(false);
+    mLocalMap->getParent()->_updateChilds();
 }
 
 float LocalMapBase::getWidgetSize() const {
@@ -508,8 +509,11 @@ void LocalMapBase::setPlayerDir(const float x, const float y) {
 
     notifyPlayerUpdate();
 
-    mCompass->setRotationCenter(MyGUI::FloatPoint(16.f, 16.f));
-    mCompass->setRotation(std::atan2(x, y));
+    MyGUI::ISubWidget* main = mCompass->getSubWidgetMain();
+    auto* rotatingSubskin = main->castType<MyGUI::RotatingSkin>();
+    rotatingSubskin->setCenter(MyGUI::IntPoint(16, 16));
+    float angle = std::atan2(x, y);
+    rotatingSubskin->setAngle(angle);
 
     mLastDirectionX = x;
     mLastDirectionY = y;
@@ -1245,8 +1249,11 @@ void MapWindow::setGlobalMapPlayerPosition(float worldX, float worldY) {
 }
 
 void MapWindow::setGlobalMapPlayerDir(const float x, const float y) {
-    mPlayerArrowGlobal->setRotationCenter(MyGUI::FloatPoint(16.f, 16.f));
-    mPlayerArrowGlobal->setRotation(std::atan2(x, y));
+    MyGUI::ISubWidget* main = mPlayerArrowGlobal->getSubWidgetMain();
+    auto* rotatingSubskin = main->castType<MyGUI::RotatingSkin>();
+    rotatingSubskin->setCenter(MyGUI::IntPoint(16, 16));
+    float angle = std::atan2(x, y);
+    rotatingSubskin->setAngle(angle);
 }
 
 void MapWindow::ensureGlobalMapLoaded() {
@@ -1262,7 +1269,7 @@ void MapWindow::ensureGlobalMapLoaded() {
         mGlobalMapOverlay->getSubWidgetMain()->_setUVSet(MyGUI::FloatRect(0.f, 1.f, 1.f, 0.f));
 
         // Redraw children in proper order
-        mGlobalMap->getParent()->_updateChilds(true);
+        mGlobalMap->getParent()->_updateChilds();
     }
 }
 

@@ -39,7 +39,7 @@ std::string readBinaryFile(const std::filesystem::path& dataDirectory, std::stri
 }
 
 std::uint32_t getUint32(std::string_view data, std::size_t offset) {
-    std::uint32_t value;
+    std::uint32_t value = 0;
     if (offset > data.size() || data.size() - offset < sizeof(value)) {
         throw std::runtime_error("Unexpected end of a binary translation file");
     }
@@ -164,7 +164,7 @@ void Storage::loadBinaryPhraseForms(std::string_view data) {
         const std::size_t record = phrasesOffset + i * 8;
         std::string phrase(mEncoder->getUtf8(getString(data, getUint32(data, record))));
         // .top files have asterisks in place of the pseudo-asterisks used by the dialogue text
-        std::replace(phrase.begin(), phrase.end(), '\x7F', '*');
+        std::ranges::replace(phrase, '\x7F', '*');
 
         const std::uint32_t topicIndex = getUint32(data, record + 4);
         if (topicIndex >= topicsCount) {

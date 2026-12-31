@@ -47,7 +47,7 @@ void CSVTools::SearchSubView::replace(bool selection) {
     CSMWorld::IdTableBase* currentTable = nullptr;
 
     // Bulk replacement must not re-sort and repaint the report for every single match.
-    QSortFilterProxyModel* proxy = qobject_cast<QSortFilterProxyModel*>(mTable->model());
+    auto* proxy = qobject_cast<QSortFilterProxyModel*>(mTable->model());
     const bool dynamicSortFilter = !selection && proxy && proxy->dynamicSortFilter();
     const bool updatesEnabled = mTable->updatesEnabled();
     if (!selection) {

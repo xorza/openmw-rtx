@@ -1,7 +1,6 @@
 #include "widgets.hpp"
 
 #include <MyGUI_FactoryManager.h>
-#include <MyGUI_LayoutManager.h>
 
 #include "box.hpp"
 #include "imagebutton.hpp"
@@ -12,13 +11,6 @@
 #include "windowcaption.hpp"
 
 namespace Gui {
-namespace {
-void onBoxCreated(MyGUI::Widget* widget, const MyGUI::WidgetInfo&) {
-    if (auto* box = dynamic_cast<Box*>(widget)) {
-        box->notifyChildrenSizeChanged();
-    }
-}
-} // namespace
 
 void registerAllWidgets() {
     MyGUI::FactoryManager::getInstance().registerFactory<Gui::MWList>("Widget");
@@ -36,7 +28,6 @@ void registerAllWidgets() {
     MyGUI::FactoryManager::getInstance().registerFactory<Gui::SharedStateButton>("Widget");
     MyGUI::FactoryManager::getInstance().registerFactory<Gui::WindowCaption>("Widget");
     MyGUI::FactoryManager::getInstance().registerFactory<Gui::SettlingScrollBar>("Widget");
-    MyGUI::LayoutManager::getInstance().eventCreateWidget += MyGUI::newDelegate(onBoxCreated);
 }
 
 } // namespace Gui
