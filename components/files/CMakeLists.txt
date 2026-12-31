@@ -37,6 +37,7 @@ openmw_add_library(
         multidircollection.cpp
         openfile.cpp
         pathinside.cpp
+        windowedstream.cpp
         ${system_sources}
     HEADERS
         binarystream.hpp
@@ -57,6 +58,7 @@ openmw_add_library(
         streamwithbuffer.hpp
         targetpath.hpp
         utils.hpp
+        windowedstream.hpp
         wineutils.hpp
 )
 

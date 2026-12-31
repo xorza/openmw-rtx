@@ -123,6 +123,9 @@ Accessors, stamps and hooks on state upstream already keeps:
 - `GenericResourceManager::mExpiryDelay` is atomic: the preloader's worker reads what the main thread sets.
 - `Actors::updateEquippedLight` searches by a loop of its own, which the release link does not warn of
   (`docs/build.md`), until LLVM's [#157666](https://github.com/llvm/llvm-project/issues/157666) is fixed.
+- `ESMReader` reads through a window of the file (`Files::WindowedStream`), as a stream asked for each field of four
+  bytes took a quarter of the content's reading. A string past the end of the file ends with it, in place of holding
+  what the string before it left.
 
 ## The navigator
 

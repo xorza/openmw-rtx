@@ -26,8 +26,6 @@ Each of them also decides for itself what stands when several files write one re
 
 **2. The start waits in a line.** The content is read after the renderer and the interface stand, and needs neither.
 
-**3. The file reader asks the stream for every field**, four bytes at a time.
-
 **4. A save rebuilds cells it has nothing to say about.** Half the cells of a save, 1,127 of 2,145 on the large list and
 133 of 312 on vanilla, hold a water level and a clock and no object. Each is still built in full. In the others, each
 saved object is searched for from the start of a list.
@@ -143,11 +141,6 @@ load                 ContentRead::finish ─ grass, Lua, globals, checks ─ ren
 What reads the store before it is whole moves after `finish`: the lookup of game settings by the translations and by the
 windows. `AsyncListener` takes its screen at `update`, so reports wait for one. `Engine::load` logs each job's time.
 
-### The reader keeps a window of the file
-
-`Files::WindowedStream` holds 64 KiB of a stream. A field is a copy out of it, and a seek inside it is free. `ESMReader`
-reads through it, so saves, grass and land gain as well.
-
 ### A save builds only what it changes
 
 - **A cell with no saved object keeps its level, fog and clock, and is built when something asks for it.** Writing it
@@ -168,7 +161,6 @@ reads through it, so saves, grass and land gain as well.
 
 ```
 components/cellreferences/   placedreference.hpp, cellreferences.*, cellreferencesbuilder.*
-components/files/            windowedstream.*
 apps/openmw/mwworld/         contentread.*  (LoadedContent, readContent, ContentRead)
 ```
 
@@ -182,7 +174,6 @@ apps/openmw/mwworld/         contentread.*  (LoadedContent, readContent, Content
 | the rule | edited, renamed, deleted, moved, moved twice, moved and then written plainly, moved into a room, moved into an unrecorded cell; a master its plugin does not list |
 | one answer for all | for each case: play, counts, navigation mesh and distant objects name the same objects |
 | the table | every `CellRef` field comes back as read; equal extras share a row; an old and a new file version lock alike |
-| the reader | reads, skips and seeks ending on, before and past the window's edge, held against a plain stream |
 | the reading | reports before a screen exist in order after; a stop; a missing and a broken file; a deleted topic and then a line of it |
 | a save | a cell with nothing saved opens nothing, and writes back the same; changed, deleted, added, moved objects; a save cut short leaves the game |
 
@@ -218,7 +209,6 @@ and saved again has to hold the same records as today's build writes.
 
 Each batch leaves the tests green and is timed against the one before.
 
-2. **The window.**
 3. **The table**, built beside today's lists and held against them on both contents. Then the counts and keys read it,
    and the second reading goes. The fault where a deleted topic's next line is written to freed memory goes too.
 4. **Everyone reads the table**: play, saves, navigation mesh, distant objects, harness. The loops and lists go.

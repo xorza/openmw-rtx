@@ -32,7 +32,7 @@ namespace ESM {
 
 ESM_Context ESMReader::getContext() {
     // Update the file position before returning
-    mCtx.filePos = static_cast<std::size_t>(mEsm->tellg());
+    mCtx.filePos = mEsm->tell();
     return mCtx;
 }
 
@@ -52,7 +52,7 @@ void ESMReader::restoreContext(const ESM_Context& rc) {
     mCtx = rc;
 
     // Make sure we seek to the right place
-    mEsm->seekg(static_cast<std::streamoff>(mCtx.filePos));
+    mEsm->seek(mCtx.filePos);
 }
 
 void ESMReader::close() {
@@ -116,11 +116,9 @@ ESM::RefId ESMReader::getCellId() {
 
 void ESMReader::openRaw(std::unique_ptr<std::istream>&& stream, const std::filesystem::path& name) {
     close();
-    mEsm = std::move(stream);
+    mEsm.emplace(std::move(stream));
     mCtx.filename = name;
-    mEsm->seekg(0, mEsm->end);
-    mCtx.leftFile = static_cast<std::streamsize>(mFileSize = static_cast<std::size_t>(mEsm->tellg()));
-    mEsm->seekg(0, mEsm->beg);
+    mCtx.leftFile = static_cast<std::streamsize>(mFileSize = mEsm->getSize());
 }
 
 void ESMReader::openRaw(const std::filesystem::path& filename) {
@@ -189,7 +187,7 @@ std::string_view ESMReader::getHStringView() {
     // them. For some reason, they break the rules, and contain a byte
     // (value 0) even if the header says there is no data. If
     // Morrowind accepts it, so should we.
-    if (mCtx.leftSub == 0 && hasMoreSubs() && !mEsm->peek()) {
+    if (mCtx.leftSub == 0 && hasMoreSubs() && mEsm->peek() == '\0') {
         // Skip the following zero byte
         mCtx.leftRec--;
         char c = 0;
@@ -216,7 +214,8 @@ void ESMReader::skipHString() {
     // them. For some reason, they break the rules, and contain a byte
     // (value 0) even if the header says there is no data. If
     // Morrowind accepts it, so should we.
-    if (mHeader.mFormatVersion <= MaxStringRefIdFormatVersion && mCtx.leftSub == 0 && hasMoreSubs() && !mEsm->peek()) {
+    if (mHeader.mFormatVersion <= MaxStringRefIdFormatVersion && mCtx.leftSub == 0 && hasMoreSubs()
+        && mEsm->peek() == '\0') {
         // Skip the following zero byte
         mCtx.leftRec--;
         skipT<char>();
@@ -337,7 +336,7 @@ NAME ESMReader::getRecName() {
 
     // We went out of the previous record's bounds. Backtrack.
     if (mCtx.leftRec < 0) {
-        mEsm->seekg(mCtx.leftRec, std::ios::cur);
+        mEsm->seek(mEsm->tell() - static_cast<std::size_t>(-mCtx.leftRec));
     }
 
     getName(mCtx.recName);
@@ -413,7 +412,7 @@ std::string_view ESMReader::getStringView(std::size_t size) {
     }
 
     if (mBuffer.size() <= size) {
-        const std::size_t rest = mFileSize - static_cast<std::size_t>(mEsm->tellg());
+        const std::size_t rest = mFileSize - mEsm->tell();
         if (rest < size) {
             fail(std::format("String size ({}) is bigger than the rest of the file ({})", size, rest));
         }
@@ -519,8 +518,8 @@ RefId ESMReader::getRefIdImpl(std::size_t size) {
     ss << "\n  File: " << Files::pathToUnicodeString(mCtx.filename);
     ss << "\n  Record: " << mCtx.recName.toStringView();
     ss << "\n  Subrecord: " << mCtx.subName.toStringView();
-    if (mEsm.get()) {
-        ss << "\n  Offset: 0x" << std::hex << mEsm->tellg();
+    if (mEsm.has_value()) {
+        ss << "\n  Offset: 0x" << std::hex << mEsm->tell();
     }
     throw std::runtime_error(ss.str());
 }

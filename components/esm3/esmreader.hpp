@@ -3,16 +3,19 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <cstring>
 #include <filesystem>
 #include <istream>
 #include <map>
 #include <memory>
+#include <optional>
 #include <type_traits>
 #include <vector>
 
 #include <components/esm/decompose.hpp>
 #include <components/esm/esmcommon.hpp>
 #include <components/esm/refid.hpp>
+#include <components/files/windowedstream.hpp>
 #include <components/toutf8/toutf8.hpp>
 
 #include "loadtes3.hpp"
@@ -78,7 +81,7 @@ public:
 
     const std::filesystem::path& getName() const { return mCtx.filename; }
 
-    bool isOpen() const { return mEsm != nullptr; }
+    bool isOpen() const { return mEsm.has_value(); }
 
     /*************************************************************************
      *
@@ -112,7 +115,7 @@ public:
     void openRaw(const std::filesystem::path& filename);
 
     /// Get the current position in the file. Make sure that the file has been opened!
-    std::size_t getFileOffset() const { return static_cast<std::size_t>(mEsm->tellg()); }
+    std::size_t getFileOffset() const { return mEsm->tell(); }
 
     // This is a quick hack for multiple esm/esp files. Each plugin introduces its own
     //  terrain palette, but ESMReader does not pass a reference to the correct plugin
@@ -330,7 +333,13 @@ public:
         skip(sizeof(T));
     }
 
-    void getExact(void* x, std::size_t size) { mEsm->read(static_cast<char*>(x), static_cast<std::streamsize>(size)); }
+    void getExact(void* x, std::size_t size) {
+        const std::size_t got = mEsm->read(x, size);
+        if (got != size) {
+            // A string may reach past its record, and so past the end of the file
+            std::memset(static_cast<char*>(x) + got, 0, size - got);
+        }
+    }
 
     void getName(NAME& name) { getT(name.mData); }
 
@@ -346,14 +355,7 @@ public:
 
     RefId getRefId(std::size_t size);
 
-    void skip(std::size_t bytes) {
-        char buffer[4096];
-        if (bytes > std::size(buffer)) {
-            mEsm->seekg(static_cast<std::streamoff>(getFileOffset() + bytes));
-        } else {
-            mEsm->read(buffer, static_cast<std::streamsize>(bytes));
-        }
-    }
+    void skip(std::size_t bytes) { mEsm->seek(mEsm->tell() + bytes); }
 
     /// Used for error handling
     [[noreturn]] void fail(std::string_view msg);
@@ -375,7 +377,7 @@ private:
 
     RefId getRefIdImpl(std::size_t size);
 
-    std::unique_ptr<std::istream> mEsm;
+    std::optional<Files::WindowedStream> mEsm;
 
     ESM_Context mCtx;
 

@@ -27,6 +27,15 @@ TEST(Esm3ReaderTest, getStringViewShouldRaiseOnTooLargeStrings) {
     EXPECT_THROW(reader.getStringView(data.size() + 1), std::runtime_error);
 }
 
+/// The last string of a file whose size says too much ends with the file, and holds nothing of the string before it.
+TEST(Esm3ReaderTest, aStringPastTheEndOfTheFileEndsWithTheFile) {
+    ESMReader reader;
+    reader.openRaw(std::make_unique<std::stringstream>("beforeend"), "stream");
+
+    EXPECT_EQ(reader.getStringView(6), "before");
+    EXPECT_EQ(reader.getStringView(6), "end");
+}
+
 TEST(Esm3ReaderTest, getRecNameShouldBacktrackAfterOverlappingSubrecord) {
     /* As stated in https://gitlab.com/OpenMW/openmw/-/work_items/6025:
      * Subrecords that go out of bounds of the record due to an

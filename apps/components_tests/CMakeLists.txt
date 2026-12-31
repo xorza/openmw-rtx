@@ -65,6 +65,7 @@ target_sources(
         files/conversiontests.cpp
         files/hash.cpp
         files/pathinside.cpp
+        files/windowedstream.cpp
         fx/lexer.cpp
         fx/technique.cpp
         l10n/shippedmessages.cpp
