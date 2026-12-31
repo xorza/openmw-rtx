@@ -13,15 +13,16 @@
 #include <apps/components_tests/nav/settings.hpp>
 #include <apps/components_tests/nav/smallmesh.hpp>
 #include <apps/components_tests/nav/voxelscene.hpp>
+#include <components/nav/graph/graphsearch.hpp>
 #include <components/nav/mesh/findnearestposition.hpp>
 #include <components/nav/mesh/findpath.hpp>
 #include <components/nav/mesh/findrandompointaroundcircle.hpp>
 #include <components/nav/mesh/navmesh.hpp>
 #include <components/nav/mesh/pathrequest.hpp>
 #include <components/nav/mesh/raycast.hpp>
+#include <components/nav/tile/makegraphtile.hpp>
 #include <components/nav/tile/settingsutils.hpp>
 #include <components/nav/tile/tilearea.hpp>
-#include <components/nav/tile/tilebytes.hpp>
 #include <components/nav/tile/tileposition.hpp>
 #include <components/nav/types/flags.hpp>
 #include <components/nav/types/reach.hpp>
@@ -72,11 +73,11 @@ struct Yard {
     }
 
     void put(const TilePosition& tile, const TileMesh& mesh) {
-        auto bytes = makeTileBytes(mesh, {}, Tests::sPerson, tile, mSettings);
-        if (!bytes.isOk()) {
-            throw std::runtime_error("a tile of the yard has no bytes");
+        auto made = makeGraphTile(mesh, {}, Tests::sPerson, tile, mSettings);
+        if (!made.isOk()) {
+            throw std::runtime_error("a tile of the yard cannot be made");
         }
-        mMesh.put(tile, std::move(bytes.value()));
+        mMesh.put(std::move(made.value()));
     }
 
     FoundPath find(const osg::Vec3f& start, const osg::Vec3f& end, const Reach reach) {
@@ -159,20 +160,19 @@ void registerQueries() {
     addPath("queries/pathToNearest", Reach::Nearest, true);
     benchmark::RegisterBenchmark("queries/putAndAsk", putAndAsk)->Unit(benchmark::kMicrosecond);
     addPlace(
-        "queries/nearest",
-        [](const dtNavMeshQuery& query, const osg::Vec3f& reach, const osg::Vec3f& place, const osg::Vec3f&) {
+        "queries/nearest", [](GraphSearch& query, const osg::Vec3f& reach, const osg::Vec3f& place, const osg::Vec3f&) {
             return findNearestPosition(query, place, reach, Flag_walk);
         }
     );
     addPlace(
         "queries/ray",
-        [](const dtNavMeshQuery& query, const osg::Vec3f& reach, const osg::Vec3f& place, const osg::Vec3f& other) {
+        [](GraphSearch& query, const osg::Vec3f& reach, const osg::Vec3f& place, const osg::Vec3f& other) {
             return raycast(query, reach, place, other, Flag_walk);
         }
     );
     addPlace(
         "queries/randomPoint",
-        [](const dtNavMeshQuery& query, const osg::Vec3f& reach, const osg::Vec3f& place, const osg::Vec3f&) {
+        [](GraphSearch& query, const osg::Vec3f& reach, const osg::Vec3f& place, const osg::Vec3f&) {
             return findRandomPointAroundCircle(query, reach, place, 20, Flag_walk, roll);
         }
     );

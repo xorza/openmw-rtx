@@ -2,17 +2,19 @@
 
 #include <cassert>
 #include <cstdint>
+#include <optional>
 #include <span>
 #include <utility>
 
-#include <DetourNavMesh.h>
-#include <DetourNavMeshQuery.h>
 #include <osg/Vec3f>
 
+#include <components/nav/graph/graphsearch.hpp>
+#include <components/nav/graph/polygonref.hpp>
+#include <components/nav/graph/searchfilter.hpp>
 #include <components/nav/mesh/navmesh.hpp>
+#include <components/nav/tile/makegraphtile.hpp>
 #include <components/nav/tile/settingsutils.hpp>
 #include <components/nav/tile/tilearea.hpp>
-#include <components/nav/tile/tilebytes.hpp>
 #include <components/nav/tile/tilemesh.hpp>
 #include <components/nav/types/link.hpp>
 
@@ -49,20 +51,18 @@ struct SmallMesh {
             mMesh.putEmpty(tile);
             return;
         }
-        auto bytes = makeTileBytes(mesh, links, sPerson, tile, mSettings);
-        assert(bytes.isOk());
-        mMesh.put(tile, std::move(bytes.value()));
+        auto made = makeGraphTile(mesh, links, sPerson, tile, mSettings);
+        assert(made.isOk());
+        mMesh.put(std::move(made.value()));
     }
 
     /// The polygon of the ground at `place`.
-    dtPolyRef getPolygon(const osg::Vec3f& place) const {
+    PolygonRef getPolygon(const osg::Vec3f& place) const {
         const osg::Vec3f where = toNavMeshCoordinates(mSettings, place);
-        const osg::Vec3f reach(1, 1, 1);
-        const dtQueryFilter filter;
-        dtPolyRef polygon = 0;
-        mMesh.query()->mWhole.findNearestPoly(where.ptr(), reach.ptr(), &filter, &polygon, nullptr);
-        assert(polygon != 0 && "no ground there");
-        return polygon;
+        const SearchFilter filter(Flag_walk | Flag_swim | Flag_openDoor | Flag_usePathgrid);
+        const std::optional<GraphPlace> on = mMesh.query()->mWhole.findNearest(where, osg::Vec3f(1, 1, 1), filter);
+        assert(on.has_value() && "no ground there");
+        return on->mPolygon;
     }
 };
 } // namespace Nav::Tests

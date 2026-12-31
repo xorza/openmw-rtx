@@ -8,9 +8,11 @@
 
 #include <gtest/gtest.h>
 
-#include <DetourNavMesh.h>
 #include <osg/Vec3f>
 
+#include <components/nav/graph/graphtile.hpp>
+#include <components/nav/graph/polygonref.hpp>
+#include <components/nav/graph/tilegraph.hpp>
 #include <components/nav/mesh/navmesh.hpp>
 #include <components/nav/tile/tileposition.hpp>
 #include <components/nav/types/areatype.hpp>
@@ -34,12 +36,12 @@ std::vector<Link> join(const osg::Vec3f& one, const osg::Vec3f& other, const Are
 struct NavIslandsTest : testing::Test, Tests::SmallMesh {
     /// Whether the ground at `one` and at `other` is one island.
     bool areJoined(const osg::Vec3f& one, const osg::Vec3f& other, const Flags include) const {
-        const dtPolyRef from = getPolygon(one);
-        const dtPolyRef to = getPolygon(other);
+        const PolygonRef from = getPolygon(one);
+        const PolygonRef to = getPolygon(other);
         const auto queries = mMesh.query();
-        const dtNavMesh& mesh = *queries->mWhole.getAttachedNavMesh();
-        const bool joined = queries->mIslands.areJoined(mesh, from, to, include);
-        EXPECT_EQ(queries->mIslands.areJoined(mesh, to, from, include), joined) << "one way and not the other";
+        const TileGraph& graph = queries->mGraph;
+        const bool joined = queries->mIslands.areJoined(graph, from, to, include);
+        EXPECT_EQ(queries->mIslands.areJoined(graph, to, from, include), joined) << "one way and not the other";
         return joined;
     }
 };
@@ -126,49 +128,51 @@ TEST_F(NavIslandsTest, aLinkIntoTheNextTileGoesWithEither) {
 /// its own.
 class Flood {
 public:
-    Flood(const dtNavMesh& mesh, const Flags include)
-        : mMesh(mesh) {
+    Flood(const TileGraph& graph, const Flags include)
+        : mGraph(graph) {
         std::uint32_t count = 0;
-        for (std::int32_t i = 0; i < mesh.getMaxTiles(); ++i) {
+        for (std::uint32_t i = 0; i < graph.getTilesMost(); ++i) {
             mFirst.push_back(count);
-            const dtMeshTile& tile = *mesh.getTile(i);
-            count += tile.header == nullptr ? 0 : static_cast<std::uint32_t>(tile.header->polyCount);
+            count += countPolygons(graph, i);
         }
         mNumbers.resize(count);
         std::iota(mNumbers.begin(), mNumbers.end(), 0u);
         for (bool changed = true; changed;) {
             changed = false;
-            for (std::int32_t i = 0; i < mesh.getMaxTiles(); ++i) {
-                const dtMeshTile& tile = *mesh.getTile(i);
-                const std::int32_t polygons = tile.header == nullptr ? 0 : tile.header->polyCount;
-                for (std::int32_t j = 0; j < polygons; ++j) {
-                    changed |= spread(tile, mesh.getPolyRefBase(&tile) | static_cast<dtPolyRef>(j), include);
+            for (std::uint32_t i = 0; i < graph.getTilesMost(); ++i) {
+                for (std::uint32_t j = 0; j < countPolygons(graph, i); ++j) {
+                    changed |= spread({ .mTile = i, .mPolygon = j }, include);
                 }
             }
         }
     }
 
-    std::uint32_t getNumber(const dtPolyRef polygon) const { return mNumbers[indexOf(polygon)]; }
+    std::uint32_t getNumber(const PolygonRef polygon) const { return mNumbers[indexOf(mGraph.getIndices(polygon))]; }
+
+    static std::uint32_t countPolygons(const TileGraph& graph, const std::uint32_t tile) {
+        const GraphTile* const counted = graph.getTile(tile);
+        return counted == nullptr ? 0 : static_cast<std::uint32_t>(counted->getPolygons().size());
+    }
 
 private:
-    const dtNavMesh& mMesh;
+    const TileGraph& mGraph;
     std::vector<std::uint32_t> mFirst;
     std::vector<std::uint32_t> mNumbers;
 
-    std::size_t indexOf(const dtPolyRef polygon) const {
-        return std::size_t{ mFirst[mMesh.decodePolyIdTile(polygon)] } + mMesh.decodePolyIdPoly(polygon);
+    std::size_t indexOf(const PolygonIndices& polygon) const {
+        return std::size_t{ mFirst[polygon.mTile] } + polygon.mPolygon;
     }
 
-    bool spread(const dtMeshTile& tile, const dtPolyRef polygon, const Flags include) {
+    bool spread(const PolygonIndices& polygon, const Flags include) {
         bool changed = false;
-        const dtPoly& own = tile.polys[mMesh.decodePolyIdPoly(polygon)];
-        for (std::uint32_t link = own.firstLink; link != DT_NULL_LINK; link = tile.links[link].next) {
-            const dtPolyRef other = tile.links[link].ref;
-            Flags flags = Flag_none;
-            EXPECT_TRUE(dtStatusSucceed(mMesh.getPolyFlags(other, &flags)));
+        const GraphTile& tile = *mGraph.getTile(polygon.mTile);
+        const GraphPolygon& own = tile.getPolygons()[polygon.mPolygon];
+        for (std::uint32_t link = own.mFirstLink; link != sNoLink; link = tile.getLink(link).mNext) {
+            const PolygonIndices other = mGraph.getIndices(tile.getLink(link).mTo);
+            const Flags flags = mGraph.getTile(other.mTile)->getPolygons()[other.mPolygon].mFlags;
             std::uint32_t& one = mNumbers[indexOf(polygon)];
             std::uint32_t& two = mNumbers[indexOf(other)];
-            if ((own.flags & include) != 0 && (flags & include) != 0 && one != two) {
+            if ((own.mFlags & include) != 0 && (flags & include) != 0 && one != two) {
                 one = two = std::min(one, two);
                 changed = true;
             }
@@ -226,23 +230,21 @@ TEST_F(NavIslandsTest, islandsAgreeWithAFloodWhateverTheOrder) {
         }
 
         const auto queries = mMesh.query();
-        const dtNavMesh& mesh = *queries->mWhole.getAttachedNavMesh();
+        const TileGraph& graph = queries->mGraph;
         const auto include = static_cast<Flags>(draw(1, sAllFlags));
-        std::vector<dtPolyRef> open;
-        for (std::int32_t i = 0; i < mesh.getMaxTiles(); ++i) {
-            const dtMeshTile& one = *mesh.getTile(i);
-            const std::int32_t polygons = one.header == nullptr ? 0 : one.header->polyCount;
-            for (std::int32_t j = 0; j < polygons; ++j) {
-                if ((one.polys[j].flags & include) != 0) {
-                    open.push_back(mesh.getPolyRefBase(&one) | static_cast<dtPolyRef>(j));
+        std::vector<PolygonRef> open;
+        for (std::uint32_t i = 0; i < graph.getTilesMost(); ++i) {
+            for (std::uint32_t j = 0; j < Flood::countPolygons(graph, i); ++j) {
+                if ((graph.getTile(i)->getPolygons()[j].mFlags & include) != 0) {
+                    open.push_back(graph.getRef(i, j));
                 }
             }
         }
-        const Flood flood(mesh, include);
+        const Flood flood(graph, include);
         for (std::size_t i = 1; i < open.size(); ++i) {
-            const dtPolyRef other = open[static_cast<std::size_t>(draw(0, static_cast<std::int32_t>(i)))];
+            const PolygonRef other = open[static_cast<std::size_t>(draw(0, static_cast<std::int32_t>(i)))];
             const bool expected = flood.getNumber(open[i]) == flood.getNumber(other);
-            ASSERT_EQ(queries->mIslands.areJoined(mesh, open[i], other, include), expected)
+            ASSERT_EQ(queries->mIslands.areJoined(graph, open[i], other, include), expected)
                 << "step " << step << ", flags " << include;
             ++(expected ? joined : parted);
         }

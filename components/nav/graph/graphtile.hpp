@@ -1,0 +1,284 @@
+// Copyright (c) 2009-2010 Mikko Mononen memon@inside.org
+//
+// This software is provided 'as-is', without any express or implied
+// warranty.  In no event will the authors be held liable for any damages
+// arising from the use of this software.
+// Permission is granted to anyone to use this software for any purpose,
+// including commercial applications, and to alter it and redistribute it
+// freely, subject to the following restrictions:
+// 1. The origin of this software must not be misrepresented; you must not
+//    claim that you wrote the original software. If you use this software
+//    in a product, an acknowledgment in the product documentation would be
+//    appreciated but is not required.
+// 2. Altered source versions must be plainly marked as such, and must not be
+//    misrepresented as being the original software.
+// 3. This notice may not be removed or altered from any source distribution.
+//
+// This is an altered version of Detour (github.com/recastnavigation/recastnavigation), and not the original.
+
+#pragma once
+
+#include <array>
+#include <cstddef>
+#include <cstdint>
+#include <memory>
+#include <optional>
+#include <span>
+
+#include <osg/Vec2i>
+#include <osg/Vec3f>
+
+#include <components/nav/types/areatype.hpp>
+#include <components/nav/types/flags.hpp>
+
+#include "polygonref.hpp"
+#include "side.hpp"
+
+namespace Nav {
+/// A way from one place to another that the ground does not show: one way, and searched as a polygon of two corners.
+struct GraphConnection {
+    osg::Vec3f mStart;
+    osg::Vec3f mEnd;
+    AreaType mArea = AreaType_null;
+};
+
+/// What a `GraphTile` is made of: a tile's polygons as they are stored, with no more than its indices can name.
+struct GraphTileSource {
+    /// The tile's place among the tiles.
+    osg::Vec2i mPlace;
+
+    /// The box it lies in.
+    osg::Vec3f mMin;
+    osg::Vec3f mMax;
+
+    /// Of the voxels `mVertices` are told in.
+    float mCellSize = 0;
+    float mCellHeight = 0;
+
+    /// How high its walkers step, and how wide they are to each side.
+    float mClimb = 0;
+    float mRadius = 0;
+
+    /// In voxels, from `mMin`.
+    std::span<const std::uint16_t> mVertices;
+
+    /// `2 * GraphPolygon::sCornersMost` a polygon: its vertices, 0xffff after the last, then what lies past each edge.
+    /// That is another polygon, or 0xffff for a wall, or 0x8000 and a border of the tile's: towards lesser x, greater
+    /// z, greater x or lesser z.
+    std::span<const std::uint16_t> mPolygons;
+
+    /// An `AreaType` a polygon.
+    std::span<const std::uint8_t> mAreas;
+
+    /// Four a polygon: the first detail vertex, how many, the first detail triangle, how many. Its corners come first
+    /// of the vertices.
+    std::span<const std::uint32_t> mDetails;
+
+    /// From `mMin` across, and their height as it is.
+    std::span<const float> mDetailVertices;
+
+    /// Four a triangle: its corners among the polygon's detail vertices, then two bits an edge, the lower of them set
+    /// where the edge is the polygon's.
+    std::span<const std::uint8_t> mDetailTriangles;
+
+    /// Those that start in the tile.
+    std::span<const GraphConnection> mConnections;
+};
+
+/// Marks the end of a polygon's links.
+inline constexpr std::uint32_t sNoLink = 0xffffffff;
+
+struct GraphPolygon {
+    static constexpr std::size_t sCornersMost = 6;
+
+    /// What is past an edge nothing leads over.
+    static constexpr std::uint16_t sWall = 0xffff;
+
+    /// With a side of the tile, what is past an edge on its border.
+    static constexpr std::uint16_t sBorder = 0x8000;
+
+    std::uint32_t mFirstLink = sNoLink;
+    std::array<std::uint16_t, sCornersMost> mVertices{};
+
+    /// What lies past the edge from each corner to the next: a polygon of the tile's, `sBorder` and a side, or `sWall`.
+    std::array<std::uint16_t, sCornersMost> mPast{};
+    Flags mFlags = Flag_none;
+    std::uint8_t mArea = AreaType_null;
+    std::uint8_t mCorners = 0;
+
+    /// Whether it stands for a `GraphConnection`: from its first corner to its second.
+    bool isConnection() const { return mCorners == 2; }
+
+    bool isOnBorder(const std::size_t edge) const { return mPast[edge] != sWall && (mPast[edge] & sBorder) != 0; }
+
+    std::uint8_t getSide(const std::size_t edge) const { return static_cast<std::uint8_t>(mPast[edge] & 0xff); }
+};
+
+/// From one polygon to another.
+struct GraphLink {
+    /// The edge of a link to a connection, which leaves by none.
+    static constexpr std::uint8_t sNoEdge = 0xff;
+
+    PolygonRef mTo = PolygonRef::None;
+
+    /// The polygon's next link.
+    std::uint32_t mNext = sNoLink;
+
+    /// The edge it leaves by, or of a connection the end.
+    std::uint8_t mEdge = sNoEdge;
+
+    /// The side of the tile it leaves by.
+    std::uint8_t mSide = sNoSide;
+
+    /// What part of the edge it leaves by, in 255ths.
+    std::uint8_t mBegin = 0;
+    std::uint8_t mEnd = 255;
+};
+
+/// What tells a polygon's height, more finely than its corners.
+struct GraphDetail {
+    std::uint32_t mFirstTriangle = 0;
+
+    /// Of the vertices that are not its corners.
+    std::uint16_t mFirstVertex = 0;
+    std::uint8_t mTriangles = 0;
+};
+
+struct GraphTriangle {
+    /// Up to the polygon's count of them its corners, and from there its detail vertices.
+    std::array<std::uint8_t, 3> mCorners{};
+    std::uint8_t mEdges = 0;
+
+    /// Whether the edge from `corner` to the next is the polygon's.
+    bool isOutline(const std::size_t corner) const { return ((mEdges >> (2 * corner)) & 1) != 0; }
+};
+
+/// The tree of a tile's polygons, depth first.
+struct GraphTreeNode {
+    /// The box round what is under it, in cells from the tile's corner whatever the axis.
+    std::array<std::uint16_t, 3> mMin{};
+    std::array<std::uint16_t, 3> mMax{};
+
+    /// A leaf's polygon. Below nought, how many nodes to go back past the last under it.
+    std::int32_t mPolygon = 0;
+};
+
+/// The corners of a polygon.
+struct GraphOutline {
+    std::array<osg::Vec3f, GraphPolygon::sCornersMost> mPlaces;
+    std::size_t mCount = 0;
+
+    std::span<const osg::Vec3f> get() const { return std::span(mPlaces).first(mCount); }
+};
+
+/// A place on a polygon.
+struct PlaceOnPolygon {
+    osg::Vec3f mPlace;
+
+    /// Whether what it is nearest to is over the polygon, or under it.
+    bool mIsOver = false;
+};
+
+/// The polygon of a tile that is nearest to a place.
+struct NearestPolygon {
+    std::uint32_t mPolygon = 0;
+    osg::Vec3f mPlace;
+    float mDistanceSquared = 0;
+};
+
+/// One tile: its polygons, their links and its tree, in one block it owns. Moved and never copied.
+///
+/// The links and where a connection's ends stand are the `TileGraph`'s to make, once the tile is in it.
+class GraphTile {
+public:
+    explicit GraphTile(const GraphTileSource& source);
+
+    const osg::Vec2i& getPlace() const { return mPlace; }
+
+    const osg::Vec3f& getMin() const { return mMin; }
+
+    const osg::Vec3f& getMax() const { return mMax; }
+
+    float getClimb() const { return mClimb; }
+
+    float getRadius() const { return mRadius; }
+
+    /// The ground's, and after them one for each of `getConnections`.
+    std::span<const GraphPolygon> getPolygons() const { return mPolygons; }
+
+    std::span<const osg::Vec3f> getVertices() const { return mVertices; }
+
+    std::span<const GraphConnection> getConnections() const { return mConnections; }
+
+    std::span<const GraphTriangle> getTriangles(std::uint32_t polygon) const;
+
+    const GraphLink& getLink(const std::uint32_t link) const { return mLinks[link]; }
+
+    /// A corner of a polygon.
+    const osg::Vec3f& getCorner(const GraphPolygon& polygon, const std::size_t corner) const {
+        return mVertices[polygon.mVertices[corner]];
+    }
+
+    /// A corner of a triangle of `polygon`'s.
+    const osg::Vec3f& getCorner(std::uint32_t polygon, const GraphTriangle& triangle, std::size_t corner) const;
+
+    GraphOutline getOutline(const GraphPolygon& polygon) const;
+
+    PlaceOnPolygon getNearestOn(std::uint32_t polygon, const osg::Vec3f& place) const;
+
+    /// The nearest of the ground's polygons that `include` opens and whose boxes come within `reach` of `place`. None
+    /// where the square of its distance is not under `distanceSquaredMost`. One that `place` is over or under is as
+    /// near as the step to it is higher than a walker's.
+    std::optional<NearestPolygon> findNearest(
+        const osg::Vec3f& place,
+        const osg::Vec3f& reach,
+        Flags include,
+        float distanceSquaredMost
+    ) const;
+
+    /// Makes `link` the first of `polygon`'s. There is room for three over each edge on the border, one over any other
+    /// and four a connection, and a link past those is left out.
+    void addLink(std::uint32_t polygon, const GraphLink& link);
+
+    /// Takes away every link that leaves by `side`.
+    void removeLinks(std::uint8_t side);
+
+    /// Puts a corner of a connection's polygon where it meets the ground.
+    void setCorner(const GraphPolygon& connection, const std::size_t corner, const osg::Vec3f& place) {
+        mVertices[connection.mVertices[corner]] = place;
+    }
+
+private:
+    osg::Vec2i mPlace;
+    osg::Vec3f mMin;
+    osg::Vec3f mMax;
+    float mCellsPerUnit;
+    float mClimb;
+    float mRadius;
+
+    std::unique_ptr<std::byte[]> mBlock;
+    std::span<osg::Vec3f> mVertices;
+    std::span<GraphPolygon> mPolygons;
+    std::span<GraphLink> mLinks;
+    std::span<GraphDetail> mDetails;
+    std::span<osg::Vec3f> mDetailVertices;
+    std::span<GraphTriangle> mTriangles;
+    std::span<GraphTreeNode> mTree;
+    std::span<GraphConnection> mConnections;
+    std::uint32_t mFreeLink = 0;
+
+    /// How many links there is room for.
+    static std::size_t countLinks(const GraphTileSource& source);
+
+    void copyPolygons(const GraphTileSource& source);
+    void copyDetails(const GraphTileSource& source);
+    void makeTree(const GraphTileSource& source);
+
+    std::optional<float> getHeightOn(std::uint32_t polygon, const osg::Vec3f& place) const;
+
+    enum class Edges : std::uint8_t { All, Outline };
+
+    /// The nearest place on those `edges` of a polygon's triangles.
+    osg::Vec3f getNearestOnEdges(std::uint32_t polygon, const osg::Vec3f& place, Edges edges) const;
+};
+} // namespace Nav

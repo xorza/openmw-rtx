@@ -6,12 +6,11 @@
 
 #include <components/nav/types/flags.hpp>
 
-class dtNavMeshQuery;
-
 namespace Nav {
+class GraphSearch;
 
 std::optional<osg::Vec3f> findRandomPointAroundCircle(
-    const dtNavMeshQuery& navMeshQuery,
+    GraphSearch& search,
     const osg::Vec3f& halfExtents,
     const osg::Vec3f& start,
     const float maxRadius,

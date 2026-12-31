@@ -1,38 +1,22 @@
 #include "findrandompointaroundcircle.hpp"
 
-#include <DetourNavMesh.h>
-#include <DetourNavMeshQuery.h>
+#include <components/nav/graph/graphsearch.hpp>
+#include <components/nav/graph/searchfilter.hpp>
 
 namespace Nav {
 std::optional<osg::Vec3f> findRandomPointAroundCircle(
-    const dtNavMeshQuery& navMeshQuery,
+    GraphSearch& search,
     const osg::Vec3f& halfExtents,
     const osg::Vec3f& start,
     const float maxRadius,
     const Flags includeFlags,
     float (*prng)()
 ) {
-    dtQueryFilter queryFilter;
-    queryFilter.setIncludeFlags(includeFlags);
-
-    dtPolyRef startRef = 0;
-    const dtStatus status
-        = navMeshQuery.findNearestPoly(start.ptr(), halfExtents.ptr(), &queryFilter, &startRef, nullptr);
-    if (dtStatusFailed(status)) {
+    const SearchFilter filter(includeFlags);
+    const std::optional<GraphPlace> on = search.findNearest(start, halfExtents, filter);
+    if (!on.has_value()) {
         return std::nullopt;
     }
-
-    dtPolyRef resultRef = 0;
-    osg::Vec3f resultPosition;
-
-    navMeshQuery.findRandomPointAroundCircle(
-        startRef, start.ptr(), maxRadius, &queryFilter, prng, &resultRef, resultPosition.ptr()
-    );
-
-    if (resultRef == 0) {
-        return std::optional<osg::Vec3f>();
-    }
-
-    return std::optional<osg::Vec3f>(resultPosition);
+    return search.findRandomNear({ .mPolygon = on->mPolygon, .mPlace = start }, maxRadius, filter, prng);
 }
 } // namespace Nav

@@ -19,6 +19,7 @@ target_sources(
         nav/bakeplace.cpp
         nav/contours.cpp
         nav/findpath.cpp
+        nav/graphsearch.cpp
         nav/heightfield.cpp
         nav/islands.cpp
         nav/navigator.cpp

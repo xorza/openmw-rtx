@@ -6,7 +6,6 @@
 
 #include <gtest/gtest.h>
 
-#include <DetourNode.h>
 #include <osg/Vec3f>
 #include <osg/io_utils> // IWYU pragma: keep: the vectors' operator<<, which a test's message calls
 
@@ -47,9 +46,9 @@ struct NavFindPathTest : testing::Test, Tests::SmallMesh {
     }
 
     /// How many polygons the last search of each kind looked at.
-    std::int32_t countWhole() const { return mMesh.query()->mWhole.getNodePool()->getNodeCount(); }
+    std::size_t countWhole() const { return mMesh.query()->mWhole.countNodes(); }
 
-    std::int32_t countNearest() const { return mMesh.query()->mNearest.getNodePool()->getNodeCount(); }
+    std::size_t countNearest() const { return mMesh.query()->mNearest.countNodes(); }
 };
 
 TEST_F(NavFindPathTest, aGoalOutOfReachIsKnownWithoutASearch) {
@@ -59,16 +58,16 @@ TEST_F(NavFindPathTest, aGoalOutOfReachIsKnownWithoutASearch) {
     };
     EXPECT_EQ(find(over).mStatus, Status::PartialPath);
     EXPECT_EQ(mPath, std::vector<osg::Vec3f>());
-    EXPECT_EQ(countWhole(), 0);
-    EXPECT_EQ(countNearest(), 0);
+    EXPECT_EQ(countWhole(), 0u);
+    EXPECT_EQ(countNearest(), 0u);
 
     PathRequest linked = over;
     linked.mInclude |= Flag_usePathgrid;
     const FoundPath found = find(linked);
     EXPECT_EQ(found.mStatus, Status::Success);
     EXPECT_TRUE(found.mOverPathgrid);
-    EXPECT_GT(countWhole(), 0);
-    EXPECT_EQ(countNearest(), 0) << "that one is for a goal out of reach";
+    EXPECT_GT(countWhole(), 0u);
+    EXPECT_EQ(countNearest(), 0u) << "that one is for a goal out of reach";
 }
 
 /// As near as the ground gets to a goal on the other floor, by the search that is kept for it.
@@ -77,12 +76,13 @@ TEST_F(NavFindPathTest, theNearestPlaceToAGoalOutOfReachIsFound) {
         .mStart = at(12, 12), .mEnd = at(116, 64), .mReach = Reach::Nearest, .mInclude = Flag_walk
     };
     EXPECT_EQ(find(request).mStatus, Status::PartialPath);
-    EXPECT_EQ(countWhole(), 0);
-    EXPECT_GT(countNearest(), 0);
+    EXPECT_EQ(countWhole(), 0u);
+    EXPECT_GT(countNearest(), 0u);
     ASSERT_GE(mPath.size(), 2u);
     // The floor ends at column 54, and a person keeps 7 off its edge.
     EXPECT_NEAR(mPath.back().x(), 47 * Tests::sVoxel, 1.5f * Tests::sVoxel) << mPath.back();
-    // Detour tells how near a polygon is by the middle of its edge, so the end is a few voxels along from the nearest.
+    // The search tells how near a polygon is by the middle of its edge, so the end is a few voxels along from the
+    // nearest.
     EXPECT_NEAR(mPath.back().y(), 64 * Tests::sVoxel, 4 * Tests::sVoxel) << mPath.back();
 }
 
@@ -94,7 +94,7 @@ TEST_F(NavFindPathTest, aCheckpointOutOfReachIsPassedOver) {
             .mStatus,
         Status::Success
     );
-    EXPECT_EQ(countWhole(), 0) << "from a polygon to itself is no search, and neither is the checkpoint";
+    EXPECT_EQ(countWhole(), 0u) << "from a polygon to itself is no search, and neither is the checkpoint";
 
     PathRequest request{ .mStart = at(12, 12), .mEnd = at(12, 116), .mInclude = Flag_walk };
     ASSERT_EQ(find(request).mStatus, Status::Success);

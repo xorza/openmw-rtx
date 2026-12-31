@@ -1,34 +1,37 @@
 #pragma once
 
-#include <cstddef>
-#include <cstdint>
 #include <vector>
 
-#include <DetourNavMesh.h>
-#include <DetourNavMeshQuery.h>
+#include <osg/Vec3f>
+
+#include <components/nav/graph/graphsearch.hpp>
+#include <components/nav/graph/polygonref.hpp>
 
 #include "islands.hpp"
 
 namespace Nav {
 struct DetourSettings;
+class TileGraph;
 
 /// All a mesh is asked with, and the memory it is asked in, kept from one question to the next.
 struct MeshQueries {
-    /// Of `mesh`, which outlives this and has room for `tilesMost` tiles.
-    MeshQueries(const dtNavMesh& mesh, const DetourSettings& settings, std::size_t tilesMost);
+    /// Of `graph`, which outlives this.
+    MeshQueries(const TileGraph& graph, const DetourSettings& settings);
     ~MeshQueries() = default;
 
     MeshQueries(const MeshQueries&) = delete;
     MeshQueries& operator=(const MeshQueries&) = delete;
 
+    const TileGraph& mGraph;
+
     /// The search for a goal that can be got to.
-    dtNavMeshQuery mWhole;
+    GraphSearch mWhole;
 
     /// The search for the nearest place to one that cannot, which visits all it may: a shorter one.
-    dtNavMeshQuery mNearest;
+    GraphSearch mNearest;
     Islands mIslands;
 
-    std::vector<dtPolyRef> mPolygons;
-    std::vector<float> mCorners;
+    std::vector<PolygonRef> mPolygons;
+    std::vector<osg::Vec3f> mCorners;
 };
 } // namespace Nav

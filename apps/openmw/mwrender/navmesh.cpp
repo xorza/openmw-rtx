@@ -3,9 +3,9 @@
 #include <algorithm>
 #include <cstdint>
 #include <functional>
+#include <optional>
 #include <utility>
 
-#include <DetourNavMesh.h>
 #include <osg/BlendFunc>
 #include <osg/LineWidth>
 #include <osg/StateSet>
@@ -114,9 +114,6 @@ struct NavMesh::CreateNavMeshTileGroups final : SceneUtil::WorkItem {
 
         std::vector<std::pair<TilePosition, Tile>> updatedTiles;
 
-        const std::uint8_t flags = Nav::NavMeshTileDrawFlagsOffMeshConnections | Nav::NavMeshTileDrawFlagsClosedList
-            | (mMode == Settings::NavMeshRenderMode::UpdateFrequency ? Nav::NavMeshTileDrawFlagsHeat : 0);
-
         for (const Nav::TilePuts& existing : existingTiles) {
             const TilePosition& position = existing.mTile;
             const auto it = mTiles.find(position);
@@ -128,20 +125,14 @@ struct NavMesh::CreateNavMeshTileGroups final : SceneUtil::WorkItem {
             osg::ref_ptr<osg::Group> group;
             {
                 const auto query = navMeshPtr->query();
-                const dtNavMesh& navMesh = *query->mWhole.getAttachedNavMesh();
-                const dtMeshTile* meshTile = navMesh.getTileAt(position.x(), position.y(), 0);
-                if (meshTile == nullptr) {
-                    continue;
-                }
-
                 if (mAborted.load(std::memory_order_acquire)) {
                     return;
                 }
 
-                group = Nav::createNavMeshTileGroup(
-                    navMesh, *meshTile, mSettings.mRecast, mSettings.mDetour, mDebugDrawStateSet, flags,
-                    getHeat(existing.mPuts, fewestPuts->mPuts, mostPuts->mPuts)
-                );
+                const std::optional<float> heat = mMode == Settings::NavMeshRenderMode::UpdateFrequency
+                    ? std::optional(getHeat(existing.mPuts, fewestPuts->mPuts, mostPuts->mPuts))
+                    : std::nullopt;
+                group = Nav::createNavMeshTileGroup(*query, position, mSettings.mRecast, mDebugDrawStateSet, heat);
             }
             if (group == nullptr) {
                 removedTiles.push_back(position);

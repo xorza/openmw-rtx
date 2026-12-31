@@ -1,4 +1,3 @@
-//
 // Copyright (c) 2009-2010 Mikko Mononen memon@inside.org
 //
 // This software is provided 'as-is', without any express or implied
@@ -15,643 +14,413 @@
 //    misrepresented as being the original software.
 // 3. This notice may not be removed or altered from any source distribution.
 //
+// This is an altered version of Detour (github.com/recastnavigation/recastnavigation), and not the original.
 
-#include <stdio.h>
-#include <stdlib.h>
-#include <string.h>
-#include <float.h>
-#include "DetourNavMesh.h"
-#include "DetourCommon.h"
-#include "DetourMath.h"
-#include "DetourNavMeshBuilder.h"
-#include "DetourAlloc.h"
-#include <assert.h>
+#include "graphtile.hpp"
 
-static unsigned short MESH_NULL_IDX = 0xffff;
+#include <algorithm>
+#include <array>
+#include <cassert>
+#include <cmath>
+#include <cstddef>
+#include <cstdint>
+#include <cstring>
+#include <limits>
+#include <memory>
+#include <optional>
+#include <span>
+#include <tuple>
+#include <type_traits>
+#include <vector>
 
-struct BVItem
-{
-	unsigned short bmin[3];
-	unsigned short bmax[3];
-	int i;
-};
+#include "planegeometry.hpp"
 
-static int compareItemX(const void* va, const void* vb)
-{
-	const BVItem* a = (const BVItem*)va;
-	const BVItem* b = (const BVItem*)vb;
-	if (a->bmin[0] < b->bmin[0])
-		return -1;
-	if (a->bmin[0] > b->bmin[0])
-		return 1;
-	return 0;
+namespace Nav {
+namespace {
+constexpr std::size_t sSourcePolygonSize = 2 * GraphPolygon::sCornersMost;
+constexpr std::size_t sSourceDetailSize = 4;
+constexpr std::uint16_t sNoVertex = 0xffff;
+
+/// What `count` of `T` take of a block: each takes whole words, so any may follow any.
+template <class T>
+constexpr std::size_t getSize(const std::size_t count) {
+    static_assert(alignof(T) <= 4 && sizeof(T) % 4 == 0);
+    static_assert(std::is_trivially_copyable_v<T> && std::is_trivially_destructible_v<T>);
+    return count * sizeof(T);
 }
 
-static int compareItemY(const void* va, const void* vb)
-{
-	const BVItem* a = (const BVItem*)va;
-	const BVItem* b = (const BVItem*)vb;
-	if (a->bmin[1] < b->bmin[1])
-		return -1;
-	if (a->bmin[1] > b->bmin[1])
-		return 1;
-	return 0;
+/// Makes the next `count` things of a block, and moves `at` past them.
+template <class T>
+std::span<T> take(std::byte*& at, const std::size_t count) {
+    // The block is the memory these are made in.
+    T* const first = reinterpret_cast<T*>(at);
+    std::uninitialized_value_construct_n(first, count);
+    at += getSize<T>(count);
+    return { first, count };
 }
 
-static int compareItemZ(const void* va, const void* vb)
-{
-	const BVItem* a = (const BVItem*)va;
-	const BVItem* b = (const BVItem*)vb;
-	if (a->bmin[2] < b->bmin[2])
-		return -1;
-	if (a->bmin[2] > b->bmin[2])
-		return 1;
-	return 0;
+std::size_t countCorners(const std::span<const std::uint16_t> polygon) {
+    const auto corners = polygon.first(GraphPolygon::sCornersMost);
+    return static_cast<std::size_t>(std::ranges::find(corners, sNoVertex) - corners.begin());
 }
 
-static void calcExtends(BVItem* items, const int /*nitems*/, const int imin, const int imax,
-						unsigned short* bmin, unsigned short* bmax)
-{
-	bmin[0] = items[imin].bmin[0];
-	bmin[1] = items[imin].bmin[1];
-	bmin[2] = items[imin].bmin[2];
-	
-	bmax[0] = items[imin].bmax[0];
-	bmax[1] = items[imin].bmax[1];
-	bmax[2] = items[imin].bmax[2];
-	
-	for (int i = imin+1; i < imax; ++i)
-	{
-		const BVItem& it = items[i];
-		if (it.bmin[0] < bmin[0]) bmin[0] = it.bmin[0];
-		if (it.bmin[1] < bmin[1]) bmin[1] = it.bmin[1];
-		if (it.bmin[2] < bmin[2]) bmin[2] = it.bmin[2];
-		
-		if (it.bmax[0] > bmax[0]) bmax[0] = it.bmax[0];
-		if (it.bmax[1] > bmax[1]) bmax[1] = it.bmax[1];
-		if (it.bmax[2] > bmax[2]) bmax[2] = it.bmax[2];
-	}
+std::uint16_t getPast(const std::uint16_t source) {
+    if (source == GraphPolygon::sWall || (source & GraphPolygon::sBorder) == 0) {
+        return source;
+    }
+    constexpr std::array<std::uint8_t, 4> sides{ 4, 2, 0, 6 };
+    return GraphPolygon::sBorder | sides[source & 3];
 }
 
-inline int longestAxis(unsigned short x, unsigned short y, unsigned short z)
-{
-	int	axis = 0;
-	unsigned short maxVal = x;
-	if (y > maxVal)
-	{
-		axis = 1;
-		maxVal = y;
-	}
-	if (z > maxVal)
-	{
-		axis = 2;
-	}
-	return axis;
+std::array<std::uint16_t, 3> toCells(const osg::Vec3f& fromCorner, const float cellsPerUnit) {
+    const auto toCell = [&](const float value) {
+        return static_cast<std::uint16_t>(std::clamp(value * cellsPerUnit, 0.0f, 65535.0f));
+    };
+    return { toCell(fromCorner.x()), toCell(fromCorner.y()), toCell(fromCorner.z()) };
 }
 
-static void subdivide(BVItem* items, int nitems, int imin, int imax, int& curNode, dtBVNode* nodes)
-{
-	int inum = imax - imin;
-	int icur = curNode;
-	
-	dtBVNode& node = nodes[curNode++];
-	
-	if (inum == 1)
-	{
-		// Leaf
-		node.bmin[0] = items[imin].bmin[0];
-		node.bmin[1] = items[imin].bmin[1];
-		node.bmin[2] = items[imin].bmin[2];
-		
-		node.bmax[0] = items[imin].bmax[0];
-		node.bmax[1] = items[imin].bmax[1];
-		node.bmax[2] = items[imin].bmax[2];
-		
-		node.i = items[imin].i;
-	}
-	else
-	{
-		// Split
-		calcExtends(items, nitems, imin, imax, node.bmin, node.bmax);
-		
-		int	axis = longestAxis(node.bmax[0] - node.bmin[0],
-							   node.bmax[1] - node.bmin[1],
-							   node.bmax[2] - node.bmin[2]);
-		
-		if (axis == 0)
-		{
-			// Sort along x-axis
-			qsort(items+imin, inum, sizeof(BVItem), compareItemX);
-		}
-		else if (axis == 1)
-		{
-			// Sort along y-axis
-			qsort(items+imin, inum, sizeof(BVItem), compareItemY);
-		}
-		else
-		{
-			// Sort along z-axis
-			qsort(items+imin, inum, sizeof(BVItem), compareItemZ);
-		}
-		
-		int isplit = imin+inum/2;
-		
-		// Left
-		subdivide(items, nitems, imin, isplit, curNode, nodes);
-		// Right
-		subdivide(items, nitems, isplit, imax, curNode, nodes);
-		
-		int iescape = curNode - icur;
-		// Negative index means escape.
-		node.i = -iescape;
-	}
+osg::Vec3f getLeast(const osg::Vec3f& a, const osg::Vec3f& b) {
+    return { std::min(a.x(), b.x()), std::min(a.y(), b.y()), std::min(a.z(), b.z()) };
 }
 
-static int createBVTree(dtNavMeshCreateParams* params, dtBVNode* nodes, int /*nnodes*/)
-{
-	// Build tree
-	float quantFactor = 1 / params->cs;
-	BVItem* items = (BVItem*)dtAlloc(sizeof(BVItem)*params->polyCount, DT_ALLOC_TEMP);
-	for (int i = 0; i < params->polyCount; i++)
-	{
-		BVItem& it = items[i];
-		it.i = i;
-		// Calc polygon bounds. Use detail meshes if available.
-		if (params->detailMeshes)
-		{
-			int vb = (int)params->detailMeshes[i*4+0];
-			int ndv = (int)params->detailMeshes[i*4+1];
-			float bmin[3];
-			float bmax[3];
-
-			const float* dv = &params->detailVerts[vb*3];
-			dtVcopy(bmin, dv);
-			dtVcopy(bmax, dv);
-
-			for (int j = 1; j < ndv; j++)
-			{
-				dtVmin(bmin, &dv[j * 3]);
-				dtVmax(bmax, &dv[j * 3]);
-			}
-
-			// BV-tree uses cs for all dimensions
-			it.bmin[0] = dtQuantize((bmin[0] - params->bmin[0])*quantFactor);
-			it.bmin[1] = dtQuantize((bmin[1] - params->bmin[1])*quantFactor);
-			it.bmin[2] = dtQuantize((bmin[2] - params->bmin[2])*quantFactor);
-
-			it.bmax[0] = dtQuantize((bmax[0] - params->bmin[0])*quantFactor);
-			it.bmax[1] = dtQuantize((bmax[1] - params->bmin[1])*quantFactor);
-			it.bmax[2] = dtQuantize((bmax[2] - params->bmin[2])*quantFactor);
-		}
-		else
-		{
-			const unsigned short* p = &params->polys[i*params->nvp * 2];
-			it.bmin[0] = it.bmax[0] = params->verts[p[0] * 3 + 0];
-			it.bmin[1] = it.bmax[1] = params->verts[p[0] * 3 + 1];
-			it.bmin[2] = it.bmax[2] = params->verts[p[0] * 3 + 2];
-
-			for (int j = 1; j < params->nvp; ++j)
-			{
-				if (p[j] == MESH_NULL_IDX) break;
-				unsigned short x = params->verts[p[j] * 3 + 0];
-				unsigned short y = params->verts[p[j] * 3 + 1];
-				unsigned short z = params->verts[p[j] * 3 + 2];
-
-				if (x < it.bmin[0]) it.bmin[0] = x;
-				if (y < it.bmin[1]) it.bmin[1] = y;
-				if (z < it.bmin[2]) it.bmin[2] = z;
-
-				if (x > it.bmax[0]) it.bmax[0] = x;
-				if (y > it.bmax[1]) it.bmax[1] = y;
-				if (z > it.bmax[2]) it.bmax[2] = z;
-			}
-			// Remap y
-			it.bmin[1] = (unsigned short)dtMathFloorf((float)it.bmin[1] * params->ch / params->cs);
-			it.bmax[1] = (unsigned short)dtMathCeilf((float)it.bmax[1] * params->ch / params->cs);
-		}
-	}
-	
-	int curNode = 0;
-	subdivide(items, params->polyCount, 0, params->polyCount, curNode, nodes);
-	
-	dtFree(items);
-	
-	return curNode;
+osg::Vec3f getMost(const osg::Vec3f& a, const osg::Vec3f& b) {
+    return { std::max(a.x(), b.x()), std::max(a.y(), b.y()), std::max(a.z(), b.z()) };
 }
 
-static unsigned char classifyOffMeshPoint(const float* pt, const float* bmin, const float* bmax)
-{
-	static const unsigned char XP = 1<<0;
-	static const unsigned char ZP = 1<<1;
-	static const unsigned char XM = 1<<2;
-	static const unsigned char ZM = 1<<3;	
-
-	unsigned char outcode = 0; 
-	outcode |= (pt[0] >= bmax[0]) ? XP : 0;
-	outcode |= (pt[2] >= bmax[2]) ? ZP : 0;
-	outcode |= (pt[0] < bmin[0])  ? XM : 0;
-	outcode |= (pt[2] < bmin[2])  ? ZM : 0;
-
-	switch (outcode)
-	{
-	case XP: return 0;
-	case XP|ZP: return 1;
-	case ZP: return 2;
-	case XM|ZP: return 3;
-	case XM: return 4;
-	case XM|ZM: return 5;
-	case ZM: return 6;
-	case XP|ZM: return 7;
-	};
-
-	return 0xff;	
+/// Writes the tree over `leaves` from `nodes[next]` on, halving them along the longest side of their box.
+void addNodes(const std::span<GraphTreeNode> leaves, const std::span<GraphTreeNode> nodes, std::size_t& next) {
+    GraphTreeNode& node = nodes[next];
+    const std::size_t first = next++;
+    if (leaves.size() == 1) {
+        node = leaves.front();
+        return;
+    }
+    node = leaves.front();
+    for (const GraphTreeNode& leaf : leaves) {
+        for (std::size_t axis = 0; axis < 3; ++axis) {
+            node.mMin[axis] = std::min(node.mMin[axis], leaf.mMin[axis]);
+            node.mMax[axis] = std::max(node.mMax[axis], leaf.mMax[axis]);
+        }
+    }
+    std::size_t longest = 0;
+    for (std::size_t axis = 1; axis < 3; ++axis) {
+        if (node.mMax[axis] - node.mMin[axis] > node.mMax[longest] - node.mMin[longest]) {
+            longest = axis;
+        }
+    }
+    // By the polygon where they begin alike, so that every sort there is makes one tree of them.
+    std::ranges::sort(leaves, {}, [&](const GraphTreeNode& leaf) {
+        return std::tuple(leaf.mMin[longest], leaf.mPolygon);
+    });
+    addNodes(leaves.first(leaves.size() / 2), nodes, next);
+    addNodes(leaves.subspan(leaves.size() / 2), nodes, next);
+    node.mPolygon = -static_cast<std::int32_t>(next - first);
 }
 
-// TODO: Better error handling.
+bool overlap(
+    const std::array<std::uint16_t, 3>& min,
+    const std::array<std::uint16_t, 3>& max,
+    const GraphTreeNode& node
+) {
+    return min[0] <= node.mMax[0] && max[0] >= node.mMin[0] && min[1] <= node.mMax[1] && max[1] >= node.mMin[1]
+        && min[2] <= node.mMax[2] && max[2] >= node.mMin[2];
+}
+} // namespace
 
-/// @par
-/// 
-/// The output data array is allocated using the detour allocator (dtAlloc()).  The method
-/// used to free the memory will be determined by how the tile is added to the navigation
-/// mesh.
-///
-/// @see dtNavMesh, dtNavMesh::addTile()
-bool dtCreateNavMeshData(dtNavMeshCreateParams* params, unsigned char** outData, int* outDataSize)
-{
-	if (params->nvp > DT_VERTS_PER_POLYGON)
-		return false;
-	if (params->vertCount >= 0xffff)
-		return false;
-	if (!params->vertCount || !params->verts)
-		return false;
-	if (!params->polyCount || !params->polys)
-		return false;
+GraphTile::GraphTile(const GraphTileSource& source)
+    : mPlace(source.mPlace)
+    , mMin(source.mMin)
+    , mMax(source.mMax)
+    , mCellsPerUnit(1 / source.mCellSize)
+    , mClimb(source.mClimb)
+    , mRadius(source.mRadius) {
+    const std::size_t ground = source.mAreas.size();
+    const std::size_t connections = source.mConnections.size();
+    const std::size_t vertices = source.mVertices.size() / 3 + 2 * connections;
+    const std::size_t links = countLinks(source);
+    const std::size_t corners = [&] {
+        std::size_t count = 0;
+        for (std::size_t i = 0; i < ground; ++i) {
+            count += countCorners(source.mPolygons.subspan(i * sSourcePolygonSize, sSourcePolygonSize));
+        }
+        return count;
+    }();
+    std::size_t detailVertices = 0;
+    for (std::size_t i = 0; i < ground; ++i) {
+        detailVertices += source.mDetails[i * sSourceDetailSize + 1];
+    }
+    detailVertices -= corners;
+    const std::size_t triangles = source.mDetailTriangles.size() / sizeof(GraphTriangle);
+    const std::size_t nodes = 2 * ground;
+    assert(ground > 0);
+    assert(vertices <= sNoVertex);
+    assert(detailVertices <= std::numeric_limits<std::uint16_t>::max());
 
-	const int nvp = params->nvp;
-	
-	// Classify off-mesh connection points. We store only the connections
-	// whose start point is inside the tile.
-	unsigned char* offMeshConClass = 0;
-	int storedOffMeshConCount = 0;
-	int offMeshConLinkCount = 0;
-	
-	if (params->offMeshConCount > 0)
-	{
-		offMeshConClass = (unsigned char*)dtAlloc(sizeof(unsigned char)*params->offMeshConCount*2, DT_ALLOC_TEMP);
-		if (!offMeshConClass)
-			return false;
+    mBlock = std::make_unique_for_overwrite<std::byte[]>(
+        getSize<osg::Vec3f>(vertices + detailVertices) + getSize<GraphPolygon>(ground + connections)
+        + getSize<GraphLink>(links) + getSize<GraphDetail>(ground) + getSize<GraphTriangle>(triangles)
+        + getSize<GraphTreeNode>(nodes) + getSize<GraphConnection>(connections)
+    );
+    std::byte* at = mBlock.get();
+    mVertices = take<osg::Vec3f>(at, vertices);
+    mPolygons = take<GraphPolygon>(at, ground + connections);
+    mLinks = take<GraphLink>(at, links);
+    mDetails = take<GraphDetail>(at, ground);
+    mDetailVertices = take<osg::Vec3f>(at, detailVertices);
+    mTriangles = take<GraphTriangle>(at, triangles);
+    mTree = take<GraphTreeNode>(at, nodes);
+    mConnections = take<GraphConnection>(at, connections);
 
-		// Find tight heigh bounds, used for culling out off-mesh start locations.
-		float hmin = FLT_MAX;
-		float hmax = -FLT_MAX;
-		
-		if (params->detailVerts && params->detailVertsCount)
-		{
-			for (int i = 0; i < params->detailVertsCount; ++i)
-			{
-				const float h = params->detailVerts[i*3+1];
-				hmin = dtMin(hmin,h);
-				hmax = dtMax(hmax,h);
-			}
-		}
-		else
-		{
-			for (int i = 0; i < params->vertCount; ++i)
-			{
-				const unsigned short* iv = &params->verts[i*3];
-				const float h = params->bmin[1] + iv[1] * params->ch;
-				hmin = dtMin(hmin,h);
-				hmax = dtMax(hmax,h);
-			}
-		}
-		hmin -= params->walkableClimb;
-		hmax += params->walkableClimb;
-		float bmin[3], bmax[3];
-		dtVcopy(bmin, params->bmin);
-		dtVcopy(bmax, params->bmax);
-		bmin[1] = hmin;
-		bmax[1] = hmax;
-
-		for (int i = 0; i < params->offMeshConCount; ++i)
-		{
-			const float* p0 = &params->offMeshConVerts[(i*2+0)*3];
-			const float* p1 = &params->offMeshConVerts[(i*2+1)*3];
-			offMeshConClass[i*2+0] = classifyOffMeshPoint(p0, bmin, bmax);
-			offMeshConClass[i*2+1] = classifyOffMeshPoint(p1, bmin, bmax);
-
-			// Zero out off-mesh start positions which are not even potentially touching the mesh.
-			if (offMeshConClass[i*2+0] == 0xff)
-			{
-				if (p0[1] < bmin[1] || p0[1] > bmax[1])
-					offMeshConClass[i*2+0] = 0;
-			}
-
-			// Cound how many links should be allocated for off-mesh connections.
-			if (offMeshConClass[i*2+0] == 0xff)
-				offMeshConLinkCount++;
-			if (offMeshConClass[i*2+1] == 0xff)
-				offMeshConLinkCount++;
-
-			if (offMeshConClass[i*2+0] == 0xff)
-				storedOffMeshConCount++;
-		}
-	}
-	
-	// Off-mesh connections are stored as polygons, adjust values.
-	const int totPolyCount = params->polyCount + storedOffMeshConCount;
-	const int totVertCount = params->vertCount + storedOffMeshConCount*2;
-	
-	// Find portal edges which are at tile borders.
-	int edgeCount = 0;
-	int portalCount = 0;
-	for (int i = 0; i < params->polyCount; ++i)
-	{
-		const unsigned short* p = &params->polys[i*2*nvp];
-		for (int j = 0; j < nvp; ++j)
-		{
-			if (p[j] == MESH_NULL_IDX) break;
-			edgeCount++;
-			
-			if (p[nvp+j] & 0x8000)
-			{
-				unsigned short dir = p[nvp+j] & 0xf;
-				if (dir != 0xf)
-					portalCount++;
-			}
-		}
-	}
-
-	const int maxLinkCount = edgeCount + portalCount*2 + offMeshConLinkCount*2;
-	
-	// Find unique detail vertices.
-	int uniqueDetailVertCount = 0;
-	int detailTriCount = 0;
-	if (params->detailMeshes)
-	{
-		// Has detail mesh, count unique detail vertex count and use input detail tri count.
-		detailTriCount = params->detailTriCount;
-		for (int i = 0; i < params->polyCount; ++i)
-		{
-			const unsigned short* p = &params->polys[i*nvp*2];
-			int ndv = params->detailMeshes[i*4+1];
-			int nv = 0;
-			for (int j = 0; j < nvp; ++j)
-			{
-				if (p[j] == MESH_NULL_IDX) break;
-				nv++;
-			}
-			ndv -= nv;
-			uniqueDetailVertCount += ndv;
-		}
-	}
-	else
-	{
-		// No input detail mesh, build detail mesh from nav polys.
-		uniqueDetailVertCount = 0; // No extra detail verts.
-		detailTriCount = 0;
-		for (int i = 0; i < params->polyCount; ++i)
-		{
-			const unsigned short* p = &params->polys[i*nvp*2];
-			int nv = 0;
-			for (int j = 0; j < nvp; ++j)
-			{
-				if (p[j] == MESH_NULL_IDX) break;
-				nv++;
-			}
-			detailTriCount += nv-2;
-		}
-	}
-	
-	// Calculate data size
-	const int headerSize = dtAlign4(sizeof(dtMeshHeader));
-	const int vertsSize = dtAlign4(sizeof(float)*3*totVertCount);
-	const int polysSize = dtAlign4(sizeof(dtPoly)*totPolyCount);
-	const int linksSize = dtAlign4(sizeof(dtLink)*maxLinkCount);
-	const int detailMeshesSize = dtAlign4(sizeof(dtPolyDetail)*params->polyCount);
-	const int detailVertsSize = dtAlign4(sizeof(float)*3*uniqueDetailVertCount);
-	const int detailTrisSize = dtAlign4(sizeof(unsigned char)*4*detailTriCount);
-	const int bvTreeSize = params->buildBvTree ? dtAlign4(sizeof(dtBVNode)*params->polyCount*2) : 0;
-	const int offMeshConsSize = dtAlign4(sizeof(dtOffMeshConnection)*storedOffMeshConCount);
-	
-	const int dataSize = headerSize + vertsSize + polysSize + linksSize +
-						 detailMeshesSize + detailVertsSize + detailTrisSize +
-						 bvTreeSize + offMeshConsSize;
-						 
-	unsigned char* data = (unsigned char*)dtAlloc(sizeof(unsigned char)*dataSize, DT_ALLOC_PERM);
-	if (!data)
-	{
-		dtFree(offMeshConClass);
-		return false;
-	}
-	memset(data, 0, dataSize);
-	
-	unsigned char* d = data;
-
-	dtMeshHeader* header = dtGetThenAdvanceBufferPointer<dtMeshHeader>(d, headerSize);
-	float* navVerts = dtGetThenAdvanceBufferPointer<float>(d, vertsSize);
-	dtPoly* navPolys = dtGetThenAdvanceBufferPointer<dtPoly>(d, polysSize);
-	d += linksSize; // Ignore links; just leave enough space for them. They'll be created on load.
-	dtPolyDetail* navDMeshes = dtGetThenAdvanceBufferPointer<dtPolyDetail>(d, detailMeshesSize);
-	float* navDVerts = dtGetThenAdvanceBufferPointer<float>(d, detailVertsSize);
-	unsigned char* navDTris = dtGetThenAdvanceBufferPointer<unsigned char>(d, detailTrisSize);
-	dtBVNode* navBvtree = dtGetThenAdvanceBufferPointer<dtBVNode>(d, bvTreeSize);
-	dtOffMeshConnection* offMeshCons = dtGetThenAdvanceBufferPointer<dtOffMeshConnection>(d, offMeshConsSize);
-
-	// Store header
-	header->magic = DT_NAVMESH_MAGIC;
-	header->version = DT_NAVMESH_VERSION;
-	header->x = params->tileX;
-	header->y = params->tileY;
-	header->layer = params->tileLayer;
-	header->userId = params->userId;
-	header->polyCount = totPolyCount;
-	header->vertCount = totVertCount;
-	header->maxLinkCount = maxLinkCount;
-	dtVcopy(header->bmin, params->bmin);
-	dtVcopy(header->bmax, params->bmax);
-	header->detailMeshCount = params->polyCount;
-	header->detailVertCount = uniqueDetailVertCount;
-	header->detailTriCount = detailTriCount;
-	header->bvQuantFactor = 1.0f / params->cs;
-	header->offMeshBase = params->polyCount;
-	header->walkableHeight = params->walkableHeight;
-	header->walkableRadius = params->walkableRadius;
-	header->walkableClimb = params->walkableClimb;
-	header->offMeshConCount = storedOffMeshConCount;
-	header->bvNodeCount = params->buildBvTree ? params->polyCount*2 : 0;
-	
-	const int offMeshVertsBase = params->vertCount;
-	const int offMeshPolyBase = params->polyCount;
-	
-	// Store vertices
-	// Mesh vertices
-	for (int i = 0; i < params->vertCount; ++i)
-	{
-		const unsigned short* iv = &params->verts[i*3];
-		float* v = &navVerts[i*3];
-		v[0] = params->bmin[0] + iv[0] * params->cs;
-		v[1] = params->bmin[1] + iv[1] * params->ch;
-		v[2] = params->bmin[2] + iv[2] * params->cs;
-	}
-	// Off-mesh link vertices.
-	int n = 0;
-	for (int i = 0; i < params->offMeshConCount; ++i)
-	{
-		// Only store connections which start from this tile.
-		if (offMeshConClass[i*2+0] == 0xff)
-		{
-			const float* linkv = &params->offMeshConVerts[i*2*3];
-			float* v = &navVerts[(offMeshVertsBase + n*2)*3];
-			dtVcopy(&v[0], &linkv[0]);
-			dtVcopy(&v[3], &linkv[3]);
-			n++;
-		}
-	}
-	
-	// Store polygons
-	// Mesh polys
-	const unsigned short* src = params->polys;
-	for (int i = 0; i < params->polyCount; ++i)
-	{
-		dtPoly* p = &navPolys[i];
-		p->vertCount = 0;
-		p->flags = params->polyFlags[i];
-		p->setArea(params->polyAreas[i]);
-		p->setType(DT_POLYTYPE_GROUND);
-		for (int j = 0; j < nvp; ++j)
-		{
-			if (src[j] == MESH_NULL_IDX) break;
-			p->verts[j] = src[j];
-			if (src[nvp+j] & 0x8000)
-			{
-				// Border or portal edge.
-				unsigned short dir = src[nvp+j] & 0xf;
-				if (dir == 0xf) // Border
-					p->neis[j] = 0;
-				else if (dir == 0) // Portal x-
-					p->neis[j] = DT_EXT_LINK | 4;
-				else if (dir == 1) // Portal z+
-					p->neis[j] = DT_EXT_LINK | 2;
-				else if (dir == 2) // Portal x+
-					p->neis[j] = DT_EXT_LINK | 0;
-				else if (dir == 3) // Portal z-
-					p->neis[j] = DT_EXT_LINK | 6;
-			}
-			else
-			{
-				// Normal connection
-				p->neis[j] = src[nvp+j]+1;
-			}
-			
-			p->vertCount++;
-		}
-		src += nvp*2;
-	}
-	// Off-mesh connection vertices.
-	n = 0;
-	for (int i = 0; i < params->offMeshConCount; ++i)
-	{
-		// Only store connections which start from this tile.
-		if (offMeshConClass[i*2+0] == 0xff)
-		{
-			dtPoly* p = &navPolys[offMeshPolyBase+n];
-			p->vertCount = 2;
-			p->verts[0] = (unsigned short)(offMeshVertsBase + n*2+0);
-			p->verts[1] = (unsigned short)(offMeshVertsBase + n*2+1);
-			p->flags = params->offMeshConFlags[i];
-			p->setArea(params->offMeshConAreas[i]);
-			p->setType(DT_POLYTYPE_OFFMESH_CONNECTION);
-			n++;
-		}
-	}
-
-	// Store detail meshes and vertices.
-	// The nav polygon vertices are stored as the first vertices on each mesh.
-	// We compress the mesh data by skipping them and using the navmesh coordinates.
-	if (params->detailMeshes)
-	{
-		unsigned short vbase = 0;
-		for (int i = 0; i < params->polyCount; ++i)
-		{
-			dtPolyDetail& dtl = navDMeshes[i];
-			const int vb = (int)params->detailMeshes[i*4+0];
-			const int ndv = (int)params->detailMeshes[i*4+1];
-			const int nv = navPolys[i].vertCount;
-			dtl.vertBase = (unsigned int)vbase;
-			dtl.vertCount = (unsigned char)(ndv-nv);
-			dtl.triBase = (unsigned int)params->detailMeshes[i*4+2];
-			dtl.triCount = (unsigned char)params->detailMeshes[i*4+3];
-			// Copy vertices except the first 'nv' verts which are equal to nav poly verts.
-			if (ndv-nv)
-			{
-				memcpy(&navDVerts[vbase*3], &params->detailVerts[(vb+nv)*3], sizeof(float)*3*(ndv-nv));
-				vbase += (unsigned short)(ndv-nv);
-			}
-		}
-		// Store triangles.
-		memcpy(navDTris, params->detailTris, sizeof(unsigned char)*4*params->detailTriCount);
-	}
-	else
-	{
-		// Create dummy detail mesh by triangulating polys.
-		int tbase = 0;
-		for (int i = 0; i < params->polyCount; ++i)
-		{
-			dtPolyDetail& dtl = navDMeshes[i];
-			const int nv = navPolys[i].vertCount;
-			dtl.vertBase = 0;
-			dtl.vertCount = 0;
-			dtl.triBase = (unsigned int)tbase;
-			dtl.triCount = (unsigned char)(nv-2);
-			// Triangulate polygon (local indices).
-			for (int j = 2; j < nv; ++j)
-			{
-				unsigned char* t = &navDTris[tbase*4];
-				t[0] = 0;
-				t[1] = (unsigned char)(j-1);
-				t[2] = (unsigned char)j;
-				// Bit for each edge that belongs to poly boundary.
-				t[3] = (1<<2);
-				if (j == 2) t[3] |= (1<<0);
-				if (j == nv-1) t[3] |= (1<<4);
-				tbase++;
-			}
-		}
-	}
-
-	// Store and create BVtree.
-	if (params->buildBvTree)
-	{
-		createBVTree(params, navBvtree, 2*params->polyCount);
-	}
-	
-	// Store Off-Mesh connections.
-	n = 0;
-	for (int i = 0; i < params->offMeshConCount; ++i)
-	{
-		// Only store connections which start from this tile.
-		if (offMeshConClass[i*2+0] == 0xff)
-		{
-			dtOffMeshConnection* con = &offMeshCons[n];
-			con->poly = (unsigned short)(offMeshPolyBase + n);
-			// Copy connection end-points.
-			const float* endPts = &params->offMeshConVerts[i*2*3];
-			dtVcopy(&con->pos[0], &endPts[0]);
-			dtVcopy(&con->pos[3], &endPts[3]);
-			con->rad = params->offMeshConRad[i];
-			con->flags = params->offMeshConDir[i] ? DT_OFFMESH_CON_BIDIR : 0;
-			con->side = offMeshConClass[i*2+1];
-			if (params->offMeshConUserID)
-				con->userId = params->offMeshConUserID[i];
-			n++;
-		}
-	}
-		
-	dtFree(offMeshConClass);
-	
-	*outData = data;
-	*outDataSize = dataSize;
-	
-	return true;
+    for (std::uint32_t i = 0; i + 1 < mLinks.size(); ++i) {
+        mLinks[i].mNext = i + 1;
+    }
+    copyPolygons(source);
+    copyDetails(source);
+    makeTree(source);
 }
 
+std::size_t GraphTile::countLinks(const GraphTileSource& source) {
+    std::size_t count = 0;
+    for (std::size_t i = 0; i < source.mAreas.size(); ++i) {
+        const auto polygon = source.mPolygons.subspan(i * sSourcePolygonSize, sSourcePolygonSize);
+        const std::size_t corners = countCorners(polygon);
+        for (const std::uint16_t past : polygon.subspan(GraphPolygon::sCornersMost, corners)) {
+            count += past != GraphPolygon::sWall && (past & GraphPolygon::sBorder) != 0 ? 3 : 1;
+        }
+    }
+    return count + 4 * source.mConnections.size();
+}
+
+void GraphTile::copyPolygons(const GraphTileSource& source) {
+    const std::size_t ground = source.mAreas.size();
+    const std::size_t vertices = source.mVertices.size() / 3;
+    for (std::size_t i = 0; i < vertices; ++i) {
+        const auto vertex = source.mVertices.subspan(3 * i, 3);
+        mVertices[i] = osg::Vec3f(
+            mMin.x() + static_cast<float>(vertex[0]) * source.mCellSize,
+            mMin.y() + static_cast<float>(vertex[1]) * source.mCellHeight,
+            mMin.z() + static_cast<float>(vertex[2]) * source.mCellSize
+        );
+    }
+    for (std::size_t i = 0; i < ground; ++i) {
+        const auto from = source.mPolygons.subspan(i * sSourcePolygonSize, sSourcePolygonSize);
+        GraphPolygon& polygon = mPolygons[i];
+        polygon.mCorners = static_cast<std::uint8_t>(countCorners(from));
+        polygon.mArea = source.mAreas[i];
+        polygon.mFlags = getFlags(static_cast<AreaType>(polygon.mArea));
+        for (std::size_t j = 0; j < polygon.mCorners; ++j) {
+            polygon.mVertices[j] = from[j];
+            polygon.mPast[j] = getPast(from[GraphPolygon::sCornersMost + j]);
+        }
+    }
+    std::ranges::copy(source.mConnections, mConnections.begin());
+    for (std::size_t i = 0; i < mConnections.size(); ++i) {
+        const std::size_t vertex = vertices + 2 * i;
+        mVertices[vertex] = mConnections[i].mStart;
+        mVertices[vertex + 1] = mConnections[i].mEnd;
+        GraphPolygon& polygon = mPolygons[ground + i];
+        polygon.mCorners = 2;
+        polygon.mArea = mConnections[i].mArea;
+        polygon.mFlags = getFlags(mConnections[i].mArea);
+        polygon.mVertices[0] = static_cast<std::uint16_t>(vertex);
+        polygon.mVertices[1] = static_cast<std::uint16_t>(vertex + 1);
+    }
+}
+
+void GraphTile::copyDetails(const GraphTileSource& source) {
+    std::size_t next = 0;
+    for (std::size_t i = 0; i < mDetails.size(); ++i) {
+        const auto from = source.mDetails.subspan(i * sSourceDetailSize, sSourceDetailSize);
+        mDetails[i].mFirstTriangle = from[2];
+        mDetails[i].mFirstVertex = static_cast<std::uint16_t>(next);
+        mDetails[i].mTriangles = static_cast<std::uint8_t>(from[3]);
+        for (std::size_t j = mPolygons[i].mCorners; j < from[1]; ++j) {
+            const auto vertex = source.mDetailVertices.subspan(3 * (from[0] + j), 3);
+            mDetailVertices[next++] = osg::Vec3f(vertex[0] + mMin.x(), vertex[1], vertex[2] + mMin.z());
+        }
+    }
+    for (std::size_t i = 0; i < mTriangles.size(); ++i) {
+        const auto from = source.mDetailTriangles.subspan(4 * i, 4);
+        mTriangles[i] = { .mCorners{ from[0], from[1], from[2] }, .mEdges = from[3] };
+    }
+}
+
+void GraphTile::makeTree(const GraphTileSource& source) {
+    std::vector<GraphTreeNode> leaves(mDetails.size());
+    for (std::size_t i = 0; i < leaves.size(); ++i) {
+        const auto detail = source.mDetails.subspan(i * sSourceDetailSize, sSourceDetailSize);
+        constexpr float most = std::numeric_limits<float>::max();
+        osg::Vec3f min(most, most, most);
+        osg::Vec3f max(-most, -most, -most);
+        for (std::size_t j = 0; j < detail[1]; ++j) {
+            const auto from = source.mDetailVertices.subspan(3 * (detail[0] + j), 3);
+            const osg::Vec3f vertex(from[0] + mMin.x(), from[1], from[2] + mMin.z());
+            min = getLeast(min, vertex);
+            max = getMost(max, vertex);
+        }
+        leaves[i] = { .mMin = toCells(min - mMin, mCellsPerUnit),
+            .mMax = toCells(max - mMin, mCellsPerUnit),
+            .mPolygon = static_cast<std::int32_t>(i) };
+    }
+    std::size_t next = 0;
+    addNodes(leaves, mTree, next);
+}
+
+std::span<const GraphTriangle> GraphTile::getTriangles(const std::uint32_t polygon) const {
+    return mTriangles.subspan(mDetails[polygon].mFirstTriangle, mDetails[polygon].mTriangles);
+}
+
+const osg::Vec3f& GraphTile::getCorner(
+    const std::uint32_t polygon,
+    const GraphTriangle& triangle,
+    const std::size_t corner
+) const {
+    const std::size_t vertex = triangle.mCorners[corner];
+    const std::size_t corners = mPolygons[polygon].mCorners;
+    return vertex < corners ? getCorner(mPolygons[polygon], vertex)
+                            : mDetailVertices[mDetails[polygon].mFirstVertex + vertex - corners];
+}
+
+GraphOutline GraphTile::getOutline(const GraphPolygon& polygon) const {
+    GraphOutline outline{ .mPlaces{}, .mCount = polygon.mCorners };
+    for (std::size_t i = 0; i < outline.mCount; ++i) {
+        outline.mPlaces[i] = getCorner(polygon, i);
+    }
+    return outline;
+}
+
+PlaceOnPolygon GraphTile::getNearestOn(const std::uint32_t polygon, const osg::Vec3f& place) const {
+    const GraphPolygon& on = mPolygons[polygon];
+    if (on.isConnection()) {
+        const osg::Vec3f& start = getCorner(on, 0);
+        const osg::Vec3f& end = getCorner(on, 1);
+        return { .mPlace = mix(start, end, getNearestOnSegment(place, start, end).mShare), .mIsOver = false };
+    }
+    if (const std::optional<float> height = getHeightOn(polygon, place)) {
+        return { .mPlace = osg::Vec3f(place.x(), *height, place.z()), .mIsOver = true };
+    }
+    return { .mPlace = getNearestOnEdges(polygon, place, Edges::Outline), .mIsOver = false };
+}
+
+std::optional<float> GraphTile::getHeightOn(const std::uint32_t polygon, const osg::Vec3f& place) const {
+    if (!isInside(place, getOutline(mPolygons[polygon]).get())) {
+        return std::nullopt;
+    }
+    for (const GraphTriangle& triangle : getTriangles(polygon)) {
+        const std::optional<float> height = getHeight(
+            place, getCorner(polygon, triangle, 0), getCorner(polygon, triangle, 1), getCorner(polygon, triangle, 2)
+        );
+        if (height.has_value()) {
+            return height;
+        }
+    }
+    // Between the triangles by a rounding, or they are too thin to say.
+    return getNearestOnEdges(polygon, place, Edges::All).y();
+}
+
+osg::Vec3f GraphTile::getNearestOnEdges(const std::uint32_t polygon, const osg::Vec3f& place, const Edges edges) const {
+    float nearest = std::numeric_limits<float>::max();
+    std::optional<osg::Vec3f> found;
+    const auto look = [&](const osg::Vec3f& a, const osg::Vec3f& b) {
+        const NearestOnSegment on = getNearestOnSegment(place, a, b);
+        if (on.mDistanceSquared < nearest) {
+            nearest = on.mDistanceSquared;
+            found = mix(a, b, on.mShare);
+        }
+    };
+    for (const GraphTriangle& triangle : getTriangles(polygon)) {
+        for (std::size_t i = 0, j = 2; i < 3; j = i++) {
+            // One inside is two triangles', and looked at once.
+            const bool isLooked
+                = triangle.isOutline(j) || (edges == Edges::All && triangle.mCorners[j] >= triangle.mCorners[i]);
+            if (isLooked) {
+                look(getCorner(polygon, triangle, j), getCorner(polygon, triangle, i));
+            }
+        }
+    }
+    if (!found.has_value()) {
+        // A polygon that could not be cut into triangles has its outline alone.
+        const GraphOutline outline = getOutline(mPolygons[polygon]);
+        found = outline.mPlaces.front();
+        for (std::size_t i = 0, j = outline.mCount - 1; i < outline.mCount; j = i++) {
+            look(outline.mPlaces[j], outline.mPlaces[i]);
+        }
+    }
+    return *found;
+}
+
+std::optional<NearestPolygon> GraphTile::findNearest(
+    const osg::Vec3f& place,
+    const osg::Vec3f& reach,
+    const Flags include,
+    const float distanceSquaredMost
+) const {
+    const osg::Vec3f low = getLeast(getMost(place - reach, mMin), mMax) - mMin;
+    const osg::Vec3f high = getLeast(getMost(place + reach, mMin), mMax) - mMin;
+    std::array<std::uint16_t, 3> min = toCells(low, mCellsPerUnit);
+    std::array<std::uint16_t, 3> max{};
+    for (std::size_t axis = 0; axis < 3; ++axis) {
+        // Rounded out, to two cells.
+        min[axis] &= 0xfffe;
+        max[axis] = static_cast<std::uint16_t>(
+            static_cast<std::uint16_t>(
+                std::clamp(mCellsPerUnit * high[static_cast<std::int32_t>(axis)] + 1, 0.0f, 65535.0f)
+            )
+            | 1
+        );
+    }
+
+    std::optional<NearestPolygon> nearest;
+    float distanceSquared = distanceSquaredMost;
+    for (std::size_t i = 0; i < mTree.size();) {
+        const GraphTreeNode& node = mTree[i];
+        const bool isLeaf = node.mPolygon >= 0;
+        const bool isMet = overlap(min, max, node);
+        i += isMet || isLeaf ? 1 : static_cast<std::size_t>(-node.mPolygon);
+        if (!isMet || !isLeaf) {
+            continue;
+        }
+        const auto polygon = static_cast<std::uint32_t>(node.mPolygon);
+        if ((mPolygons[polygon].mFlags & include) == 0) {
+            continue;
+        }
+        const PlaceOnPolygon on = getNearestOn(polygon, place);
+        const osg::Vec3f way = place - on.mPlace;
+        const float step = std::max(0.0f, std::abs(way.y()) - mClimb);
+        const float squared = on.mIsOver ? step * step : way.length2();
+        if (squared < distanceSquared) {
+            distanceSquared = squared;
+            nearest = { .mPolygon = polygon, .mPlace = on.mPlace, .mDistanceSquared = squared };
+        }
+    }
+    return nearest;
+}
+
+void GraphTile::addLink(const std::uint32_t polygon, const GraphLink& link) {
+    if (mFreeLink == sNoLink) {
+        return;
+    }
+    const std::uint32_t index = mFreeLink;
+    mFreeLink = mLinks[index].mNext;
+    mLinks[index] = link;
+    mLinks[index].mNext = mPolygons[polygon].mFirstLink;
+    mPolygons[polygon].mFirstLink = index;
+}
+
+void GraphTile::removeLinks(const std::uint8_t side) {
+    for (GraphPolygon& polygon : mPolygons) {
+        std::uint32_t* at = &polygon.mFirstLink;
+        while (*at != sNoLink) {
+            GraphLink& link = mLinks[*at];
+            if (link.mSide != side) {
+                at = &link.mNext;
+                continue;
+            }
+            const std::uint32_t index = *at;
+            *at = link.mNext;
+            link.mNext = mFreeLink;
+            mFreeLink = index;
+        }
+    }
+}
+} // namespace Nav

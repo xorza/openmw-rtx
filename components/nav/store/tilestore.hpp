@@ -38,9 +38,8 @@ struct StoredPlace {
 /// Any thread's, but for the index, which is read or written before another thread asks for a tile.
 class TileStore {
 public:
-    /// What a key and the tile it names are made by: the key's layout, the gathering of a tile's ground, the stages of
-    /// its build, and Recast. `DetourNavigatorTileVersionTest` holds it, and the folder the tiles stand in is named by
-    /// it.
+    /// What a key and the tile it names are made by: the key's layout, the gathering of a tile's ground, and the stages
+    /// of its build. `DetourNavigatorTileVersionTest` holds it, and the folder the tiles stand in is named by it.
     static constexpr std::uint32_t sVersion = 8;
 
     /// @param directory where the store stands, made if it is not there.

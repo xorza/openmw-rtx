@@ -2,7 +2,6 @@
 
 #include <algorithm>
 #include <cassert>
-#include <stdexcept>
 #include <utility>
 
 #include <components/nav/tile/buildsettings.hpp>
@@ -15,16 +14,8 @@ NavMesh::NavMesh(const BuildSettings& settings, const DetourSettings& detour, co
     : mTilesMost(static_cast<std::size_t>(tilesMost))
     , mArea{ .mReach = TileReach::holdingAtMost(tilesMost) }
     , mSlots(mArea.mReach)
-    , mQueries(mMesh, detour, mTilesMost) {
-    dtNavMeshParams params{};
-    params.tileWidth = getTileSize(settings);
-    params.tileHeight = getTileSize(settings);
-    params.maxTiles = tilesMost;
-    params.maxPolys = settings.mMaxPolygons;
-    if (dtStatusFailed(mMesh.init(&params))) {
-        throw std::runtime_error("Failed to make a navigation mesh");
-    }
-}
+    , mGraph({ .mTileSide = getTileSize(settings), .mTilesMost = tilesMost, .mPolygonsMost = settings.mMaxPolygons })
+    , mQueries(mGraph, detour) {}
 
 void NavMesh::setArea(const TileArea& area) {
     assert(area.mReach == mArea.mReach);
@@ -35,7 +26,7 @@ void NavMesh::setArea(const TileArea& area) {
             continue;
         }
         if (slot.mState == TileState::Walkable) {
-            mLeft.push_back({ .mTile = slot.mTile, .mRef = slot.mRef, .mBytes = std::move(slot.mBytes) });
+            mLeft.push_back(slot.mTile);
             --mWalkable;
             ++mRevision;
         }
@@ -58,14 +49,14 @@ TileState NavMesh::getState(const TilePosition& tile) const {
     return slot.mTile == tile ? slot.mState : TileState::Unknown;
 }
 
-void NavMesh::put(const TilePosition& tile, TileBytes&& bytes) {
+void NavMesh::put(GraphTile&& tile) {
     const std::scoped_lock lock(mMutex);
-    if (!mArea.contains(tile)) {
+    if (!mArea.contains(tile.getPlace())) {
         return;
     }
-    Slot& slot = makeRoom(tile);
-    // Detour has one tile a place, and as many in all as it was made for.
-    if (const auto left = std::ranges::find(mLeft, tile, &Left::mTile); left != mLeft.end()) {
+    Slot& slot = makeRoom(tile.getPlace());
+    // The graph has one tile a place, and as many in all as it was made for.
+    if (const auto left = std::ranges::find(mLeft, tile.getPlace()); left != mLeft.end()) {
         std::swap(*left, mLeft.back());
         removeLastLeft();
     }
@@ -74,13 +65,8 @@ void NavMesh::put(const TilePosition& tile, TileBytes&& bytes) {
         removeLastLeft();
     }
 
-    constexpr std::int32_t flags = 0;
-    [[maybe_unused]] const dtStatus status
-        = mMesh.addTile(bytes.mData.get(), bytes.mSize, flags, dtTileRef{ 0 }, &slot.mRef);
-    assert(dtStatusSucceed(status));
-    updateIslands(slot.mRef);
+    mQueries.mIslands.update(mGraph, mGraph.add(std::move(tile)));
     slot.mState = TileState::Walkable;
-    slot.mBytes = std::move(bytes);
     slot.mRevision = ++mRevision;
     ++slot.mPuts;
     ++mWalkable;
@@ -116,8 +102,7 @@ NavMesh::Slot& NavMesh::makeRoom(const TilePosition& tile) {
     }
     assert(slot.mTile == tile && "a tile of the area shares its slot with another");
     if (slot.mState == TileState::Walkable) {
-        removeTile(slot.mRef);
-        slot.mBytes = {};
+        removeTile(tile);
         --mWalkable;
         ++mRevision;
     }
@@ -125,19 +110,12 @@ NavMesh::Slot& NavMesh::makeRoom(const TilePosition& tile) {
     return slot;
 }
 
-void NavMesh::removeTile(const dtTileRef ref) {
-    // Its bytes are this mesh's, so none are handed back.
-    [[maybe_unused]] const dtStatus status = mMesh.removeTile(ref, nullptr, nullptr);
-    assert(dtStatusSucceed(status));
-    updateIslands(ref);
-}
-
-void NavMesh::updateIslands(const dtTileRef ref) {
-    mQueries.mIslands.update(mMesh, mMesh.decodePolyIdTile(ref));
+void NavMesh::removeTile(const TilePosition& tile) {
+    mQueries.mIslands.update(mGraph, mGraph.remove(tile));
 }
 
 void NavMesh::removeLastLeft() {
-    removeTile(mLeft.back().mRef);
+    removeTile(mLeft.back());
     mLeft.pop_back();
 }
 } // namespace Nav

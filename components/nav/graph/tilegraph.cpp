@@ -1,4 +1,3 @@
-//
 // Copyright (c) 2009-2010 Mikko Mononen memon@inside.org
 //
 // This software is provided 'as-is', without any express or implied
@@ -15,1354 +14,293 @@
 //    misrepresented as being the original software.
 // 3. This notice may not be removed or altered from any source distribution.
 //
+// This is an altered version of Detour (github.com/recastnavigation/recastnavigation), and not the original.
 
-#include <float.h>
-#include <string.h>
-#include <stdio.h>
-#include "DetourNavMesh.h"
-#include "DetourNode.h"
-#include "DetourCommon.h"
-#include "DetourMath.h"
-#include "DetourAlloc.h"
-#include <assert.h>
-#include <new>
+#include "tilegraph.hpp"
 
-inline bool overlapSlabs(const float* amin, const float* amax,
-						 const float* bmin, const float* bmax,
-						 const float px, const float py)
-{
-	// Check for horizontal overlap.
-	// The segment is shrunken a little so that slabs which touch
-	// at end points are not connected.
-	const float minx = dtMax(amin[0]+px,bmin[0]+px);
-	const float maxx = dtMin(amax[0]-px,bmax[0]-px);
-	if (minx > maxx)
-		return false;
-	
-	// Check vertical overlap.
-	const float ad = (amax[1]-amin[1]) / (amax[0]-amin[0]);
-	const float ak = amin[1] - ad*amin[0];
-	const float bd = (bmax[1]-bmin[1]) / (bmax[0]-bmin[0]);
-	const float bk = bmin[1] - bd*bmin[0];
-	const float aminy = ad*minx + ak;
-	const float amaxy = ad*maxx + ak;
-	const float bminy = bd*minx + bk;
-	const float bmaxy = bd*maxx + bk;
-	const float dmin = bminy - aminy;
-	const float dmax = bmaxy - amaxy;
-		
-	// Crossing segments always overlap.
-	if (dmin*dmax < 0)
-		return true;
-		
-	// Check for overlap at endpoints.
-	const float thr = dtSqr(py*2);
-	if (dmin*dmin <= thr || dmax*dmax <= thr)
-		return true;
-		
-	return false;
+#include <algorithm>
+#include <bit>
+#include <cassert>
+#include <cmath>
+#include <cstddef>
+#include <cstdint>
+#include <limits>
+#include <optional>
+#include <type_traits>
+#include <utility>
+
+#include <osg/Vec2f>
+
+namespace Nav {
+namespace {
+constexpr Flags sAnyFlags = std::numeric_limits<Flags>::max();
+
+/// How far apart two borders may lie, and how little two edges on them may share.
+constexpr float sBorderSlack = 0.01f;
+
+/// An edge on a border as seen along it: how far along each end is, the lesser first, and how high.
+struct BorderEdge {
+    osg::Vec2f mLow;
+    osg::Vec2f mHigh;
+};
+
+/// How many bits tell `values` apart.
+std::uint32_t countBits(const std::int32_t values) {
+    return static_cast<std::uint32_t>(std::bit_width(static_cast<std::uint32_t>(std::max(values, 1)) - 1));
 }
 
-static float getSlabCoord(const float* va, const int side)
-{
-	if (side == 0 || side == 4)
-		return va[0];
-	else if (side == 2 || side == 6)
-		return va[2];
-	return 0;
+float getAlong(const osg::Vec3f& place, const std::uint8_t side) {
+    return runsAlongZ(side) ? place.z() : place.x();
 }
 
-static void calcSlabEndPoints(const float* va, const float* vb, float* bmin, float* bmax, const int side)
-{
-	if (side == 0 || side == 4)
-	{
-		if (va[2] < vb[2])
-		{
-			bmin[0] = va[2];
-			bmin[1] = va[1];
-			bmax[0] = vb[2];
-			bmax[1] = vb[1];
-		}
-		else
-		{
-			bmin[0] = vb[2];
-			bmin[1] = vb[1];
-			bmax[0] = va[2];
-			bmax[1] = va[1];
-		}
-	}
-	else if (side == 2 || side == 6)
-	{
-		if (va[0] < vb[0])
-		{
-			bmin[0] = va[0];
-			bmin[1] = va[1];
-			bmax[0] = vb[0];
-			bmax[1] = vb[1];
-		}
-		else
-		{
-			bmin[0] = vb[0];
-			bmin[1] = vb[1];
-			bmax[0] = va[0];
-			bmax[1] = va[1];
-		}
-	}
+float getAcross(const osg::Vec3f& place, const std::uint8_t side) {
+    return runsAlongZ(side) ? place.x() : place.z();
 }
 
-inline int computeTileHash(int x, int y, const int mask)
-{
-	const unsigned int h1 = 0x8da6b343; // Large multiplicative constants;
-	const unsigned int h2 = 0xd8163841; // here arbitrarily chosen primes
-	unsigned int n = h1 * x + h2 * y;
-	return (int)(n & mask);
+BorderEdge makeBorderEdge(const osg::Vec3f& a, const osg::Vec3f& b, const std::uint8_t side) {
+    const osg::Vec2f one(getAlong(a, side), a.y());
+    const osg::Vec2f other(getAlong(b, side), b.y());
+    return one.x() < other.x() ? BorderEdge{ .mLow = one, .mHigh = other } : BorderEdge{ .mLow = other, .mHigh = one };
 }
 
-inline unsigned int allocLink(dtMeshTile* tile)
-{
-	if (tile->linksFreeList == DT_NULL_LINK)
-		return DT_NULL_LINK;
-	unsigned int link = tile->linksFreeList;
-	tile->linksFreeList = tile->links[link].next;
-	return link;
+/// Whether a walker steps from one to the other somewhere, which it does over a height of `climb`.
+bool meet(const BorderEdge& a, const BorderEdge& b, const float climb) {
+    const float begin = std::max(a.mLow.x() + sBorderSlack, b.mLow.x() + sBorderSlack);
+    const float end = std::min(a.mHigh.x() - sBorderSlack, b.mHigh.x() - sBorderSlack);
+    if (begin > end) {
+        return false;
+    }
+    const float slopeA = (a.mHigh.y() - a.mLow.y()) / (a.mHigh.x() - a.mLow.x());
+    const float baseA = a.mLow.y() - slopeA * a.mLow.x();
+    const float slopeB = (b.mHigh.y() - b.mLow.y()) / (b.mHigh.x() - b.mLow.x());
+    const float baseB = b.mLow.y() - slopeB * b.mLow.x();
+    const float stepAtBegin = (slopeB * begin + baseB) - (slopeA * begin + baseA);
+    const float stepAtEnd = (slopeB * end + baseB) - (slopeA * end + baseA);
+    if (stepAtBegin * stepAtEnd < 0) {
+        return true;
+    }
+    const float most = (climb * 2) * (climb * 2);
+    return stepAtBegin * stepAtBegin <= most || stepAtEnd * stepAtEnd <= most;
 }
 
-inline void freeLink(dtMeshTile* tile, unsigned int link)
-{
-	tile->links[link].next = tile->linksFreeList;
-	tile->linksFreeList = link;
+/// Which side of `tile` `place` lies past.
+std::uint8_t getSide(const GraphTile& tile, const osg::Vec3f& place) {
+    const auto getOffset = [](const float at, const float min, const float max) {
+        return at >= max ? 1 : at < min ? -1 : 0;
+    };
+    const osg::Vec2i offset(
+        getOffset(place.x(), tile.getMin().x(), tile.getMax().x()),
+        getOffset(place.z(), tile.getMin().z(), tile.getMax().z())
+    );
+    for (std::uint8_t side = 0; side < sSides; ++side) {
+        if (getStep(side) == offset) {
+            return side;
+        }
+    }
+    return sNoSide;
 }
 
-//////////////////////////////////////////////////////////////////////////////////////////
-
-/**
-@class dtNavMesh
-
-The navigation mesh consists of one or more tiles defining three primary types of structural data:
-
-A polygon mesh which defines most of the navigation graph. (See rcPolyMesh for its structure.)
-A detail mesh used for determining surface height on the polygon mesh. (See rcPolyMeshDetail for its structure.)
-Off-mesh connections, which define custom point-to-point edges within the navigation graph.
-
-The general build process is as follows:
-
--# Create rcPolyMesh and rcPolyMeshDetail data using the Recast build pipeline.
--# Optionally, create off-mesh connection data.
--# Combine the source data into a dtNavMeshCreateParams structure.
--# Create a tile data array using dtCreateNavMeshData().
--# Allocate at dtNavMesh object and initialize it. (For single tile navigation meshes,
-   the tile data is loaded during this step.)
--# For multi-tile navigation meshes, load the tile data using dtNavMesh::addTile().
-
-Notes:
-
-- This class is usually used in conjunction with the dtNavMeshQuery class for pathfinding.
-- Technically, all navigation meshes are tiled. A 'solo' mesh is simply a navigation mesh initialized 
-  to have only a single tile.
-- This class does not implement any asynchronous methods. So the ::dtStatus result of all methods will 
-  always contain either a success or failure flag.
-
-@see dtNavMeshQuery, dtCreateNavMeshData, dtNavMeshCreateParams, #dtAllocNavMesh, #dtFreeNavMesh
-*/
-
-dtNavMesh::dtNavMesh() :
-	m_tileWidth(0),
-	m_tileHeight(0),
-	m_maxTiles(0),
-	m_tileLutSize(0),
-	m_tileLutMask(0),
-	m_posLookup(0),
-	m_nextFree(0),
-	m_tiles(0)
-{
-	m_saltBits = 0;
-	m_tileBits = 0;
-	m_polyBits = 0;
-	memset(&m_params, 0, sizeof(dtNavMeshParams));
-	m_orig[0] = 0;
-	m_orig[1] = 0;
-	m_orig[2] = 0;
+/// Where a connection's end meets the ground of `tile`: within its walkers' width across, and a step of theirs in
+/// height.
+std::optional<NearestPolygon> findLanding(const GraphTile& tile, const osg::Vec3f& end, const GraphTile& of) {
+    const osg::Vec3f reach(of.getRadius(), of.getClimb(), of.getRadius());
+    const std::optional<NearestPolygon> found
+        = tile.findNearest(end, reach, sAnyFlags, std::numeric_limits<float>::max());
+    if (!found.has_value()) {
+        return std::nullopt;
+    }
+    const float x = found->mPlace.x() - end.x();
+    const float z = found->mPlace.z() - end.z();
+    return x * x + z * z > of.getRadius() * of.getRadius() ? std::nullopt : found;
 }
 
-dtNavMesh::~dtNavMesh()
-{
-	for (int i = 0; i < m_maxTiles; ++i)
-	{
-		if (m_tiles[i].flags & DT_TILE_FREE_DATA)
-		{
-			dtFree(m_tiles[i].data);
-			m_tiles[i].data = 0;
-			m_tiles[i].dataSize = 0;
-		}
-	}
-	dtFree(m_posLookup);
-	dtFree(m_tiles);
+std::uint8_t toShare(const float at, const float begin, const float end) {
+    return static_cast<std::uint8_t>(std::round(std::clamp((at - begin) / (end - begin), 0.0f, 1.0f) * 255.0f));
 }
-		
-dtStatus dtNavMesh::init(const dtNavMeshParams* params)
-{
-	memcpy(&m_params, params, sizeof(dtNavMeshParams));
-	dtVcopy(m_orig, params->orig);
-	m_tileWidth = params->tileWidth;
-	m_tileHeight = params->tileHeight;
-	
-	// Init tiles
-	m_maxTiles = params->maxTiles;
-	m_tileLutSize = dtNextPow2(params->maxTiles/4);
-	if (!m_tileLutSize) m_tileLutSize = 1;
-	m_tileLutMask = m_tileLutSize-1;
-	
-	m_tiles = (dtMeshTile*)dtAlloc(sizeof(dtMeshTile)*m_maxTiles, DT_ALLOC_PERM);
-	if (!m_tiles)
-		return DT_FAILURE | DT_OUT_OF_MEMORY;
-	m_posLookup = (dtMeshTile**)dtAlloc(sizeof(dtMeshTile*)*m_tileLutSize, DT_ALLOC_PERM);
-	if (!m_posLookup)
-		return DT_FAILURE | DT_OUT_OF_MEMORY;
-	memset(m_tiles, 0, sizeof(dtMeshTile)*m_maxTiles);
-	memset(m_posLookup, 0, sizeof(dtMeshTile*)*m_tileLutSize);
-	m_nextFree = 0;
-	for (int i = m_maxTiles-1; i >= 0; --i)
-	{
-		m_tiles[i].salt = 1;
-		m_tiles[i].next = m_nextFree;
-		m_nextFree = &m_tiles[i];
-	}
-	
-	// Init ID generator values.
-	m_tileBits = dtIlog2(dtNextPow2((unsigned int)params->maxTiles));
-	m_polyBits = dtIlog2(dtNextPow2((unsigned int)params->maxPolys));
+} // namespace
 
-    // Ensure that the bits of poly ref do not overflow.
-    assert(m_tileBits + m_polyBits <= 31);
-
-	// Only allow 31 salt bits, since the salt mask is calculated using 32bit uint and it will overflow.
-	m_saltBits = dtMin((unsigned int)31, 32 - m_tileBits - m_polyBits);
-
-	if (m_saltBits < 10)
-		return DT_FAILURE | DT_INVALID_PARAM;
-	
-	return DT_SUCCESS;
+TileGraph::TileGraph(const GraphShape& shape)
+    : mTileSide(shape.mTileSide)
+    , mPolygonBits(countBits(shape.mPolygonsMost))
+    , mTileBits(countBits(shape.mTilesMost))
+    , mSlots(static_cast<std::size_t>(shape.mTilesMost))
+    , mBuckets(std::bit_ceil(std::max<std::size_t>(mSlots.size() / 4, 1)), sNone) {
+    assert(mPolygonBits + mTileBits <= 22);
+    for (std::uint32_t i = 0; i + 1 < mSlots.size(); ++i) {
+        mSlots[i].mNext = i + 1;
+    }
 }
 
-dtStatus dtNavMesh::init(unsigned char* data, const int dataSize, const int flags)
-{
-	// Make sure the data is in right format.
-	dtMeshHeader* header = (dtMeshHeader*)data;
-	if (header->magic != DT_NAVMESH_MAGIC)
-		return DT_FAILURE | DT_WRONG_MAGIC;
-	if (header->version != DT_NAVMESH_VERSION)
-		return DT_FAILURE | DT_WRONG_VERSION;
+std::uint32_t TileGraph::add(GraphTile&& tile) {
+    assert(!findAt(tile.getPlace()).has_value() && "a second tile at a place");
+    assert(mFree != sNone && "more tiles than the graph has room for");
+    assert(tile.getPolygons().size() <= std::size_t{ 1 } << mPolygonBits);
+    const std::uint32_t index = mFree;
+    Slot& slot = mSlots[index];
+    mFree = slot.mNext;
+    slot.mTile.emplace(std::move(tile));
+    const osg::Vec2i place = slot.mTile->getPlace();
+    slot.mNext = std::exchange(mBuckets[getBucket(place)], index);
 
-	dtNavMeshParams params;
-	dtVcopy(params.orig, header->bmin);
-	params.tileWidth = header->bmax[0] - header->bmin[0];
-	params.tileHeight = header->bmax[2] - header->bmin[2];
-	params.maxTiles = 1;
-	params.maxPolys = header->polyCount;
-	
-	dtStatus status = init(&params);
-	if (dtStatusFailed(status))
-		return status;
-
-	return addTile(data, dataSize, flags, 0, 0);
+    linkInside(index);
+    linkStarts(index);
+    linkEnds(index, index, sNoSide);
+    for (std::uint8_t side = 0; side < sSides; ++side) {
+        if (const std::optional<std::uint32_t> beside = findAt(place + getStep(side))) {
+            linkBorder(index, *beside, side);
+            linkBorder(*beside, index, getOpposite(side));
+            linkEnds(*beside, index, getOpposite(side));
+            linkEnds(index, *beside, side);
+        }
+    }
+    return index;
 }
 
-/// @par
-///
-/// @note The parameters are created automatically when the single tile
-/// initialization is performed.
-const dtNavMeshParams* dtNavMesh::getParams() const
-{
-	return &m_params;
+std::uint32_t TileGraph::remove(const osg::Vec2i& place) {
+    assert(findAt(place).has_value() && "no tile there");
+    std::uint32_t* at = &mBuckets[getBucket(place)];
+    while (mSlots[*at].mTile->getPlace() != place) {
+        at = &mSlots[*at].mNext;
+    }
+    const std::uint32_t index = *at;
+    Slot& slot = mSlots[index];
+    *at = slot.mNext;
+    slot.mTile.reset();
+    slot.mGeneration = std::max((slot.mGeneration + 1) & (0xffffffff >> (mPolygonBits + mTileBits)), 1u);
+    slot.mNext = std::exchange(mFree, index);
+
+    for (std::uint8_t side = 0; side < sSides; ++side) {
+        if (const std::optional<std::uint32_t> beside = findAt(place + getStep(side))) {
+            mSlots[*beside].mTile->removeLinks(getOpposite(side));
+        }
+    }
+    return index;
 }
 
-//////////////////////////////////////////////////////////////////////////////////////////
-int dtNavMesh::findConnectingPolys(const float* va, const float* vb,
-								   const dtMeshTile* tile, int side,
-								   dtPolyRef* con, float* conarea, int maxcon) const
-{
-	if (!tile) return 0;
-	
-	float amin[2], amax[2];
-	calcSlabEndPoints(va, vb, amin, amax, side);
-	const float apos = getSlabCoord(va, side);
-
-	// Remove links pointing to 'side' and compact the links array. 
-	float bmin[2], bmax[2];
-	unsigned short m = DT_EXT_LINK | (unsigned short)side;
-	int n = 0;
-	
-	dtPolyRef base = getPolyRefBase(tile);
-	
-	for (int i = 0; i < tile->header->polyCount; ++i)
-	{
-		dtPoly* poly = &tile->polys[i];
-		const int nv = poly->vertCount;
-		for (int j = 0; j < nv; ++j)
-		{
-			// Skip edges which do not point to the right side.
-			if (poly->neis[j] != m) continue;
-			
-			const float* vc = &tile->verts[poly->verts[j]*3];
-			const float* vd = &tile->verts[poly->verts[(j+1) % nv]*3];
-			const float bpos = getSlabCoord(vc, side);
-			
-			// Segments are not close enough.
-			if (dtAbs(apos-bpos) > 0.01f)
-				continue;
-			
-			// Check if the segments touch.
-			calcSlabEndPoints(vc, vd, bmin, bmax, side);
-			
-			if (!overlapSlabs(amin,amax, bmin,bmax, 0.01f, tile->header->walkableClimb)) continue;
-			
-			// Add return value.
-			if (n < maxcon)
-			{
-				conarea[n*2+0] = dtMax(amin[0], bmin[0]);
-				conarea[n*2+1] = dtMin(amax[0], bmax[0]);
-				con[n] = base | (dtPolyRef)i;
-				n++;
-			}
-			break;
-		}
-	}
-	return n;
+std::optional<std::uint32_t> TileGraph::findAt(const osg::Vec2i& place) const {
+    for (std::uint32_t i = mBuckets[getBucket(place)]; i != sNone; i = mSlots[i].mNext) {
+        if (mSlots[i].mTile->getPlace() == place) {
+            return i;
+        }
+    }
+    return std::nullopt;
 }
 
-void dtNavMesh::unconnectLinks(dtMeshTile* tile, dtMeshTile* target)
-{
-	if (!tile || !target) return;
-
-	const unsigned int targetNum = decodePolyIdTile(getTileRef(target));
-
-	for (int i = 0; i < tile->header->polyCount; ++i)
-	{
-		dtPoly* poly = &tile->polys[i];
-		unsigned int j = poly->firstLink;
-		unsigned int pj = DT_NULL_LINK;
-		while (j != DT_NULL_LINK)
-		{
-			if (decodePolyIdTile(tile->links[j].ref) == targetNum)
-			{
-				// Remove link.
-				unsigned int nj = tile->links[j].next;
-				if (pj == DT_NULL_LINK)
-					poly->firstLink = nj;
-				else
-					tile->links[pj].next = nj;
-				freeLink(tile, j);
-				j = nj;
-			}
-			else
-			{
-				// Advance
-				pj = j;
-				j = tile->links[j].next;
-			}
-		}
-	}
+PolygonRef TileGraph::getRef(const std::uint32_t tile, const std::uint32_t polygon) const {
+    return static_cast<PolygonRef>(
+        mSlots[tile].mGeneration << (mPolygonBits + mTileBits) | tile << mPolygonBits | polygon
+    );
 }
 
-void dtNavMesh::connectExtLinks(dtMeshTile* tile, dtMeshTile* target, int side)
-{
-	if (!tile) return;
-	
-	// Connect border links.
-	for (int i = 0; i < tile->header->polyCount; ++i)
-	{
-		dtPoly* poly = &tile->polys[i];
-
-		// Create new links.
-//		unsigned short m = DT_EXT_LINK | (unsigned short)side;
-		
-		const int nv = poly->vertCount;
-		for (int j = 0; j < nv; ++j)
-		{
-			// Skip non-portal edges.
-			if ((poly->neis[j] & DT_EXT_LINK) == 0)
-				continue;
-			
-			const int dir = (int)(poly->neis[j] & 0xff);
-			if (side != -1 && dir != side)
-				continue;
-			
-			// Create new links
-			const float* va = &tile->verts[poly->verts[j]*3];
-			const float* vb = &tile->verts[poly->verts[(j+1) % nv]*3];
-			dtPolyRef nei[4];
-			float neia[4*2];
-			int nnei = findConnectingPolys(va,vb, target, dtOppositeTile(dir), nei,neia,4);
-			for (int k = 0; k < nnei; ++k)
-			{
-				unsigned int idx = allocLink(tile);
-				if (idx != DT_NULL_LINK)
-				{
-					dtLink* link = &tile->links[idx];
-					link->ref = nei[k];
-					link->edge = (unsigned char)j;
-					link->side = (unsigned char)dir;
-					
-					link->next = poly->firstLink;
-					poly->firstLink = idx;
-
-					// Compress portal limits to a byte value.
-					if (dir == 0 || dir == 4)
-					{
-						float tmin = (neia[k*2+0]-va[2]) / (vb[2]-va[2]);
-						float tmax = (neia[k*2+1]-va[2]) / (vb[2]-va[2]);
-						if (tmin > tmax)
-							dtSwap(tmin,tmax);
-						link->bmin = (unsigned char)roundf(dtClamp(tmin, 0.0f, 1.0f)*255.0f);
-						link->bmax = (unsigned char)roundf(dtClamp(tmax, 0.0f, 1.0f)*255.0f);
-					}
-					else if (dir == 2 || dir == 6)
-					{
-						float tmin = (neia[k*2+0]-va[0]) / (vb[0]-va[0]);
-						float tmax = (neia[k*2+1]-va[0]) / (vb[0]-va[0]);
-						if (tmin > tmax)
-							dtSwap(tmin,tmax);
-						link->bmin = (unsigned char)roundf(dtClamp(tmin, 0.0f, 1.0f)*255.0f);
-						link->bmax = (unsigned char)roundf(dtClamp(tmax, 0.0f, 1.0f)*255.0f);
-					}
-				}
-			}
-		}
-	}
+PolygonIndices TileGraph::getIndices(const PolygonRef polygon) const {
+    const auto bits = static_cast<std::underlying_type_t<PolygonRef>>(polygon);
+    const PolygonIndices indices{ .mTile = bits >> mPolygonBits & ((1u << mTileBits) - 1),
+        .mPolygon = bits & ((1u << mPolygonBits) - 1) };
+    assert(mSlots[indices.mTile].mTile.has_value() && "a polygon of a tile that went");
+    assert(getRef(indices.mTile, indices.mPolygon) == polygon && "a polygon of a tile that went");
+    return indices;
 }
 
-void dtNavMesh::connectExtOffMeshLinks(dtMeshTile* tile, dtMeshTile* target, int side)
-{
-	if (!tile) return;
-	
-	// Connect off-mesh links.
-	// We are interested on links which land from target tile to this tile.
-	const unsigned char oppositeSide = (side == -1) ? 0xff : (unsigned char)dtOppositeTile(side);
-	
-	for (int i = 0; i < target->header->offMeshConCount; ++i)
-	{
-		dtOffMeshConnection* targetCon = &target->offMeshCons[i];
-		if (targetCon->side != oppositeSide)
-			continue;
-
-		dtPoly* targetPoly = &target->polys[targetCon->poly];
-		// Skip off-mesh connections which start location could not be connected at all.
-		if (targetPoly->firstLink == DT_NULL_LINK)
-			continue;
-		
-		const float halfExtents[3] = { targetCon->rad, target->header->walkableClimb, targetCon->rad };
-		
-		// Find polygon to connect to.
-		const float* p = &targetCon->pos[3];
-		float nearestPt[3];
-		dtPolyRef ref = findNearestPolyInTile(tile, p, halfExtents, nearestPt);
-		if (!ref)
-			continue;
-		// findNearestPoly may return too optimistic results, further check to make sure. 
-		if (dtSqr(nearestPt[0]-p[0])+dtSqr(nearestPt[2]-p[2]) > dtSqr(targetCon->rad))
-			continue;
-		// Make sure the location is on current mesh.
-		float* v = &target->verts[targetPoly->verts[1]*3];
-		dtVcopy(v, nearestPt);
-				
-		// Link off-mesh connection to target poly.
-		unsigned int idx = allocLink(target);
-		if (idx != DT_NULL_LINK)
-		{
-			dtLink* link = &target->links[idx];
-			link->ref = ref;
-			link->edge = (unsigned char)1;
-			link->side = oppositeSide;
-			link->bmin = link->bmax = 0;
-			// Add to linked list.
-			link->next = targetPoly->firstLink;
-			targetPoly->firstLink = idx;
-		}
-		
-		// Link target poly to off-mesh connection.
-		if (targetCon->flags & DT_OFFMESH_CON_BIDIR)
-		{
-			unsigned int tidx = allocLink(tile);
-			if (tidx != DT_NULL_LINK)
-			{
-				const unsigned short landPolyIdx = (unsigned short)decodePolyIdPoly(ref);
-				dtPoly* landPoly = &tile->polys[landPolyIdx];
-				dtLink* link = &tile->links[tidx];
-				link->ref = getPolyRefBase(target) | (dtPolyRef)(targetCon->poly);
-				link->edge = 0xff;
-				link->side = (unsigned char)(side == -1 ? 0xff : side);
-				link->bmin = link->bmax = 0;
-				// Add to linked list.
-				link->next = landPoly->firstLink;
-				landPoly->firstLink = tidx;
-			}
-		}
-	}
-
+std::size_t TileGraph::getBucket(const osg::Vec2i& place) const {
+    // Two primes of no meaning.
+    const std::uint32_t hash
+        = 0x8da6b343 * static_cast<std::uint32_t>(place.x()) + 0xd8163841 * static_cast<std::uint32_t>(place.y());
+    return hash & (mBuckets.size() - 1);
 }
 
-void dtNavMesh::connectIntLinks(dtMeshTile* tile)
-{
-	if (!tile) return;
-
-	dtPolyRef base = getPolyRefBase(tile);
-
-	for (int i = 0; i < tile->header->polyCount; ++i)
-	{
-		dtPoly* poly = &tile->polys[i];
-		poly->firstLink = DT_NULL_LINK;
-
-		if (poly->getType() == DT_POLYTYPE_OFFMESH_CONNECTION)
-			continue;
-			
-		// Build edge links backwards so that the links will be
-		// in the linked list from lowest index to highest.
-		for (int j = poly->vertCount-1; j >= 0; --j)
-		{
-			// Skip hard and non-internal edges.
-			if (poly->neis[j] == 0 || (poly->neis[j] & DT_EXT_LINK)) continue;
-
-			unsigned int idx = allocLink(tile);
-			if (idx != DT_NULL_LINK)
-			{
-				dtLink* link = &tile->links[idx];
-				link->ref = base | (dtPolyRef)(poly->neis[j]-1);
-				link->edge = (unsigned char)j;
-				link->side = 0xff;
-				link->bmin = link->bmax = 0;
-				// Add to linked list.
-				link->next = poly->firstLink;
-				poly->firstLink = idx;
-			}
-		}			
-	}
+void TileGraph::linkInside(const std::uint32_t index) {
+    GraphTile& tile = *mSlots[index].mTile;
+    for (std::uint32_t i = 0; i < tile.getPolygons().size(); ++i) {
+        const GraphPolygon& polygon = tile.getPolygons()[i];
+        if (polygon.isConnection()) {
+            break;
+        }
+        // The last first, as each goes before those there are.
+        for (std::uint8_t edge = polygon.mCorners; edge-- > 0;) {
+            if ((polygon.mPast[edge] & GraphPolygon::sBorder) == 0) {
+                tile.addLink(i, { .mTo = getRef(index, polygon.mPast[edge]), .mEdge = edge });
+            }
+        }
+    }
 }
 
-void dtNavMesh::baseOffMeshLinks(dtMeshTile* tile)
-{
-	if (!tile) return;
-	
-	dtPolyRef base = getPolyRefBase(tile);
-	
-	// Base off-mesh connection start points.
-	for (int i = 0; i < tile->header->offMeshConCount; ++i)
-	{
-		dtOffMeshConnection* con = &tile->offMeshCons[i];
-		dtPoly* poly = &tile->polys[con->poly];
-	
-		const float halfExtents[3] = { con->rad, tile->header->walkableClimb, con->rad };
-		
-		// Find polygon to connect to.
-		const float* p = &con->pos[0]; // First vertex
-		float nearestPt[3];
-		dtPolyRef ref = findNearestPolyInTile(tile, p, halfExtents, nearestPt);
-		if (!ref) continue;
-		// findNearestPoly may return too optimistic results, further check to make sure. 
-		if (dtSqr(nearestPt[0]-p[0])+dtSqr(nearestPt[2]-p[2]) > dtSqr(con->rad))
-			continue;
-		// Make sure the location is on current mesh.
-		float* v = &tile->verts[poly->verts[0]*3];
-		dtVcopy(v, nearestPt);
-
-		// Link off-mesh connection to target poly.
-		unsigned int idx = allocLink(tile);
-		if (idx != DT_NULL_LINK)
-		{
-			dtLink* link = &tile->links[idx];
-			link->ref = ref;
-			link->edge = (unsigned char)0;
-			link->side = 0xff;
-			link->bmin = link->bmax = 0;
-			// Add to linked list.
-			link->next = poly->firstLink;
-			poly->firstLink = idx;
-		}
-
-		// Start end-point is always connect back to off-mesh connection. 
-		unsigned int tidx = allocLink(tile);
-		if (tidx != DT_NULL_LINK)
-		{
-			const unsigned short landPolyIdx = (unsigned short)decodePolyIdPoly(ref);
-			dtPoly* landPoly = &tile->polys[landPolyIdx];
-			dtLink* link = &tile->links[tidx];
-			link->ref = base | (dtPolyRef)(con->poly);
-			link->edge = 0xff;
-			link->side = 0xff;
-			link->bmin = link->bmax = 0;
-			// Add to linked list.
-			link->next = landPoly->firstLink;
-			landPoly->firstLink = tidx;
-		}
-	}
+void TileGraph::linkStarts(const std::uint32_t index) {
+    GraphTile& tile = *mSlots[index].mTile;
+    const std::size_t ground = tile.getPolygons().size() - tile.getConnections().size();
+    for (std::size_t i = 0; i < tile.getConnections().size(); ++i) {
+        const std::optional<NearestPolygon> landing = findLanding(tile, tile.getConnections()[i].mStart, tile);
+        if (!landing.has_value()) {
+            continue;
+        }
+        const auto polygon = static_cast<std::uint32_t>(ground + i);
+        tile.setCorner(tile.getPolygons()[polygon], 0, landing->mPlace);
+        tile.addLink(polygon, { .mTo = getRef(index, landing->mPolygon), .mEdge = 0 });
+        tile.addLink(landing->mPolygon, { .mTo = getRef(index, polygon) });
+    }
 }
 
-namespace
-{
-	template<bool onlyBoundary>
-	void closestPointOnDetailEdges(const dtMeshTile* tile, const dtPoly* poly, const float* pos, float* closest)
-	{
-		const unsigned int ip = (unsigned int)(poly - tile->polys);
-		const dtPolyDetail* pd = &tile->detailMeshes[ip];
-
-		float dmin = FLT_MAX;
-		float tmin = 0;
-		const float* pmin = 0;
-		const float* pmax = 0;
-
-		for (int i = 0; i < pd->triCount; i++)
-		{
-			const unsigned char* tris = &tile->detailTris[(pd->triBase + i) * 4];
-			const int ANY_BOUNDARY_EDGE =
-				(DT_DETAIL_EDGE_BOUNDARY << 0) |
-				(DT_DETAIL_EDGE_BOUNDARY << 2) |
-				(DT_DETAIL_EDGE_BOUNDARY << 4);
-			if (onlyBoundary && (tris[3] & ANY_BOUNDARY_EDGE) == 0)
-				continue;
-
-			const float* v[3];
-			for (int j = 0; j < 3; ++j)
-			{
-				if (tris[j] < poly->vertCount)
-					v[j] = &tile->verts[poly->verts[tris[j]] * 3];
-				else
-					v[j] = &tile->detailVerts[(pd->vertBase + (tris[j] - poly->vertCount)) * 3];
-			}
-
-			for (int k = 0, j = 2; k < 3; j = k++)
-			{
-				if ((dtGetDetailTriEdgeFlags(tris[3], j) & DT_DETAIL_EDGE_BOUNDARY) == 0 &&
-					(onlyBoundary || tris[j] < tris[k]))
-				{
-					// Only looking at boundary edges and this is internal, or
-					// this is an inner edge that we will see again or have already seen.
-					continue;
-				}
-
-				float t;
-				float d = dtDistancePtSegSqr2D(pos, v[j], v[k], t);
-				if (d < dmin)
-				{
-					dmin = d;
-					tmin = t;
-					pmin = v[j];
-					pmax = v[k];
-				}
-			}
-		}
-
-		if (!pmin)
-		{
-			// Recast leaves a polygon it could not triangulate without detail triangles: its outline is all it has.
-			pmin = pmax = &tile->verts[poly->verts[0] * 3];
-			for (int k = 0, j = poly->vertCount - 1; k < poly->vertCount; j = k++)
-			{
-				const float* vj = &tile->verts[poly->verts[j] * 3];
-				const float* vk = &tile->verts[poly->verts[k] * 3];
-				float t;
-				const float d = dtDistancePtSegSqr2D(pos, vj, vk, t);
-				if (d < dmin)
-				{
-					dmin = d;
-					tmin = t;
-					pmin = vj;
-					pmax = vk;
-				}
-			}
-		}
-
-		dtVlerp(closest, pmin, pmax, tmin);
-	}
+void TileGraph::linkBorder(const std::uint32_t from, const std::uint32_t to, const std::uint8_t side) {
+    GraphTile& tile = *mSlots[from].mTile;
+    const GraphTile& other = *mSlots[to].mTile;
+    constexpr std::uint32_t linksMost = 4;
+    for (std::uint32_t i = 0; i < tile.getPolygons().size(); ++i) {
+        const GraphPolygon& polygon = tile.getPolygons()[i];
+        for (std::uint8_t edge = 0; edge < polygon.mCorners; ++edge) {
+            if (!polygon.isOnBorder(edge) || polygon.getSide(edge) != side) {
+                continue;
+            }
+            const osg::Vec3f& a = tile.getCorner(polygon, edge);
+            const osg::Vec3f& b = tile.getCorner(polygon, (edge + std::size_t{ 1 }) % polygon.mCorners);
+            const BorderEdge own = makeBorderEdge(a, b, side);
+            std::uint32_t links = 0;
+            for (std::uint32_t j = 0; j < other.getPolygons().size() && links < linksMost; ++j) {
+                const GraphPolygon& past = other.getPolygons()[j];
+                for (std::size_t pastEdge = 0; pastEdge < past.mCorners; ++pastEdge) {
+                    if (!past.isOnBorder(pastEdge) || past.getSide(pastEdge) != getOpposite(side)) {
+                        continue;
+                    }
+                    const osg::Vec3f& c = other.getCorner(past, pastEdge);
+                    const osg::Vec3f& d = other.getCorner(past, (pastEdge + 1) % past.mCorners);
+                    const BorderEdge its = makeBorderEdge(c, d, side);
+                    if (std::abs(getAcross(a, side) - getAcross(c, side)) > sBorderSlack
+                        || !meet(own, its, other.getClimb())) {
+                        continue;
+                    }
+                    const float along = getAlong(a, side);
+                    const float end = getAlong(b, side);
+                    const std::uint8_t one = toShare(std::max(own.mLow.x(), its.mLow.x()), along, end);
+                    const std::uint8_t two = toShare(std::min(own.mHigh.x(), its.mHigh.x()), along, end);
+                    tile.addLink(
+                        i,
+                        { .mTo = getRef(to, j),
+                            .mEdge = edge,
+                            .mSide = side,
+                            .mBegin = std::min(one, two),
+                            .mEnd = std::max(one, two) }
+                    );
+                    ++links;
+                    break;
+                }
+            }
+        }
+    }
 }
 
-bool dtNavMesh::getPolyHeight(const dtMeshTile* tile, const dtPoly* poly, const float* pos, float* height) const
-{
-	// Off-mesh connections do not have detail polys and getting height
-	// over them does not make sense.
-	if (poly->getType() == DT_POLYTYPE_OFFMESH_CONNECTION)
-		return false;
-
-	const unsigned int ip = (unsigned int)(poly - tile->polys);
-	const dtPolyDetail* pd = &tile->detailMeshes[ip];
-	
-	float verts[DT_VERTS_PER_POLYGON*3];	
-	const int nv = poly->vertCount;
-	for (int i = 0; i < nv; ++i)
-		dtVcopy(&verts[i*3], &tile->verts[poly->verts[i]*3]);
-	
-	if (!dtPointInPolygon(pos, verts, nv))
-		return false;
-
-	if (!height)
-		return true;
-	
-	// Find height at the location.
-	for (int j = 0; j < pd->triCount; ++j)
-	{
-		const unsigned char* t = &tile->detailTris[(pd->triBase+j)*4];
-		const float* v[3];
-		for (int k = 0; k < 3; ++k)
-		{
-			if (t[k] < poly->vertCount)
-				v[k] = &tile->verts[poly->verts[t[k]]*3];
-			else
-				v[k] = &tile->detailVerts[(pd->vertBase+(t[k]-poly->vertCount))*3];
-		}
-		float h;
-		if (dtClosestHeightPointTriangle(pos, v[0], v[1], v[2], h))
-		{
-			*height = h;
-			return true;
-		}
-	}
-
-	// If all triangle checks failed above (can happen with degenerate triangles
-	// or larger floating point values) the point is on an edge, so just select
-	// closest. This should almost never happen so the extra iteration here is
-	// ok.
-	float closest[3];
-	closestPointOnDetailEdges<false>(tile, poly, pos, closest);
-	*height = closest[1];
-	return true;
+void TileGraph::linkEnds(const std::uint32_t from, const std::uint32_t to, const std::uint8_t side) {
+    GraphTile& tile = *mSlots[from].mTile;
+    const std::size_t ground = tile.getPolygons().size() - tile.getConnections().size();
+    for (std::size_t i = 0; i < tile.getConnections().size(); ++i) {
+        const auto polygon = static_cast<std::uint32_t>(ground + i);
+        const osg::Vec3f& end = tile.getConnections()[i].mEnd;
+        const bool isStarted = tile.getPolygons()[polygon].mFirstLink != sNoLink;
+        if (!isStarted || getSide(tile, end) != side) {
+            continue;
+        }
+        const std::optional<NearestPolygon> landing = findLanding(*mSlots[to].mTile, end, tile);
+        if (landing.has_value()) {
+            tile.setCorner(tile.getPolygons()[polygon], 1, landing->mPlace);
+            tile.addLink(polygon, { .mTo = getRef(to, landing->mPolygon), .mEdge = 1, .mSide = side });
+        }
+    }
 }
-
-void dtNavMesh::closestPointOnPoly(dtPolyRef ref, const float* pos, float* closest, bool* posOverPoly) const
-{
-	const dtMeshTile* tile = 0;
-	const dtPoly* poly = 0;
-	getTileAndPolyByRefUnsafe(ref, &tile, &poly);
-
-	dtVcopy(closest, pos);
-	if (getPolyHeight(tile, poly, pos, &closest[1]))
-	{
-		if (posOverPoly)
-			*posOverPoly = true;
-		return;
-	}
-
-	if (posOverPoly)
-		*posOverPoly = false;
-
-	// Off-mesh connections don't have detail polygons.
-	if (poly->getType() == DT_POLYTYPE_OFFMESH_CONNECTION)
-	{
-		const float* v0 = &tile->verts[poly->verts[0]*3];
-		const float* v1 = &tile->verts[poly->verts[1]*3];
-		float t;
-		dtDistancePtSegSqr2D(pos, v0, v1, t);
-		dtVlerp(closest, v0, v1, t);
-		return;
-	}
-
-	// Outside poly that is not an offmesh connection.
-	closestPointOnDetailEdges<true>(tile, poly, pos, closest);
-}
-
-dtPolyRef dtNavMesh::findNearestPolyInTile(const dtMeshTile* tile,
-										   const float* center, const float* halfExtents,
-										   float* nearestPt) const
-{
-	float bmin[3], bmax[3];
-	dtVsub(bmin, center, halfExtents);
-	dtVadd(bmax, center, halfExtents);
-	
-	// Get nearby polygons from proximity grid.
-	dtPolyRef polys[128];
-	int polyCount = queryPolygonsInTile(tile, bmin, bmax, polys, 128);
-	
-	// Find nearest polygon amongst the nearby polygons.
-	dtPolyRef nearest = 0;
-	float nearestDistanceSqr = FLT_MAX;
-	for (int i = 0; i < polyCount; ++i)
-	{
-		dtPolyRef ref = polys[i];
-		float closestPtPoly[3];
-		float diff[3];
-		bool posOverPoly = false;
-		float d;
-		closestPointOnPoly(ref, center, closestPtPoly, &posOverPoly);
-
-		// If a point is directly over a polygon and closer than
-		// climb height, favor that instead of straight line nearest point.
-		dtVsub(diff, center, closestPtPoly);
-		if (posOverPoly)
-		{
-			d = dtAbs(diff[1]) - tile->header->walkableClimb;
-			d = d > 0 ? d*d : 0;			
-		}
-		else
-		{
-			d = dtVlenSqr(diff);
-		}
-		
-		if (d < nearestDistanceSqr)
-		{
-			dtVcopy(nearestPt, closestPtPoly);
-			nearestDistanceSqr = d;
-			nearest = ref;
-		}
-	}
-	
-	return nearest;
-}
-
-int dtNavMesh::queryPolygonsInTile(const dtMeshTile* tile, const float* qmin, const float* qmax,
-								   dtPolyRef* polys, const int maxPolys) const
-{
-	if (tile->bvTree)
-	{
-		const dtBVNode* node = &tile->bvTree[0];
-		const dtBVNode* end = &tile->bvTree[tile->header->bvNodeCount];
-		const float* tbmin = tile->header->bmin;
-		const float* tbmax = tile->header->bmax;
-		const float qfac = tile->header->bvQuantFactor;
-		
-		// Calculate quantized box
-		unsigned short bmin[3], bmax[3];
-		// dtClamp query box to world box.
-		float minx = dtClamp(qmin[0], tbmin[0], tbmax[0]) - tbmin[0];
-		float miny = dtClamp(qmin[1], tbmin[1], tbmax[1]) - tbmin[1];
-		float minz = dtClamp(qmin[2], tbmin[2], tbmax[2]) - tbmin[2];
-		float maxx = dtClamp(qmax[0], tbmin[0], tbmax[0]) - tbmin[0];
-		float maxy = dtClamp(qmax[1], tbmin[1], tbmax[1]) - tbmin[1];
-		float maxz = dtClamp(qmax[2], tbmin[2], tbmax[2]) - tbmin[2];
-		// Quantize
-		bmin[0] = dtQuantize(qfac * minx) & 0xfffe;
-		bmin[1] = dtQuantize(qfac * miny) & 0xfffe;
-		bmin[2] = dtQuantize(qfac * minz) & 0xfffe;
-		bmax[0] = dtQuantize(qfac * maxx + 1) | 1;
-		bmax[1] = dtQuantize(qfac * maxy + 1) | 1;
-		bmax[2] = dtQuantize(qfac * maxz + 1) | 1;
-		
-		// Traverse tree
-		dtPolyRef base = getPolyRefBase(tile);
-		int n = 0;
-		while (node < end)
-		{
-			const bool overlap = dtOverlapQuantBounds(bmin, bmax, node->bmin, node->bmax);
-			const bool isLeafNode = node->i >= 0;
-			
-			if (isLeafNode && overlap)
-			{
-				if (n < maxPolys)
-					polys[n++] = base | (dtPolyRef)node->i;
-			}
-			
-			if (overlap || isLeafNode)
-				node++;
-			else
-			{
-				const int escapeIndex = -node->i;
-				node += escapeIndex;
-			}
-		}
-		
-		return n;
-	}
-	else
-	{
-		float bmin[3], bmax[3];
-		int n = 0;
-		dtPolyRef base = getPolyRefBase(tile);
-		for (int i = 0; i < tile->header->polyCount; ++i)
-		{
-			dtPoly* p = &tile->polys[i];
-			// Do not return off-mesh connection polygons.
-			if (p->getType() == DT_POLYTYPE_OFFMESH_CONNECTION)
-				continue;
-			// Calc polygon bounds.
-			const float* v = &tile->verts[p->verts[0]*3];
-			dtVcopy(bmin, v);
-			dtVcopy(bmax, v);
-			for (int j = 1; j < p->vertCount; ++j)
-			{
-				v = &tile->verts[p->verts[j]*3];
-				dtVmin(bmin, v);
-				dtVmax(bmax, v);
-			}
-			if (dtOverlapBounds(qmin,qmax, bmin,bmax))
-			{
-				if (n < maxPolys)
-					polys[n++] = base | (dtPolyRef)i;
-			}
-		}
-		return n;
-	}
-}
-
-/// @par
-///
-/// The add operation will fail if the data is in the wrong format, the allocated tile
-/// space is full, or there is a tile already at the specified reference.
-///
-/// The lastRef parameter is used to restore a tile with the same tile
-/// reference it had previously used.  In this case the #dtPolyRef's for the
-/// tile will be restored to the same values they were before the tile was 
-/// removed.
-///
-/// The nav mesh assumes exclusive access to the data passed and will make
-/// changes to the dynamic portion of the data. For that reason the data
-/// should not be reused in other nav meshes until the tile has been successfully
-/// removed from this nav mesh.
-///
-/// @see dtCreateNavMeshData, #removeTile
-dtStatus dtNavMesh::addTile(unsigned char* data, int dataSize, int flags,
-							dtTileRef lastRef, dtTileRef* result)
-{
-	// Make sure the data is in right format.
-	dtMeshHeader* header = (dtMeshHeader*)data;
-	if (header->magic != DT_NAVMESH_MAGIC)
-		return DT_FAILURE | DT_WRONG_MAGIC;
-	if (header->version != DT_NAVMESH_VERSION)
-		return DT_FAILURE | DT_WRONG_VERSION;
-
-	// Do not allow adding more polygons than specified in the NavMesh's maxPolys constraint.
-	// Otherwise, the poly ID cannot be represented with the given number of bits.
-	if (m_polyBits < dtIlog2(dtNextPow2((unsigned int)header->polyCount)))
-		return DT_FAILURE | DT_INVALID_PARAM;
-		
-	// Make sure the location is free.
-	if (getTileAt(header->x, header->y, header->layer))
-		return DT_FAILURE | DT_ALREADY_OCCUPIED;
-		
-	// Allocate a tile.
-	dtMeshTile* tile = 0;
-	if (!lastRef)
-	{
-		if (m_nextFree)
-		{
-			tile = m_nextFree;
-			m_nextFree = tile->next;
-			tile->next = 0;
-		}
-	}
-	else
-	{
-		// Try to relocate the tile to specific index with same salt.
-		int tileIndex = (int)decodePolyIdTile((dtPolyRef)lastRef);
-		if (tileIndex >= m_maxTiles)
-			return DT_FAILURE | DT_OUT_OF_MEMORY;
-		// Try to find the specific tile id from the free list.
-		dtMeshTile* target = &m_tiles[tileIndex];
-		dtMeshTile* prev = 0;
-		tile = m_nextFree;
-		while (tile && tile != target)
-		{
-			prev = tile;
-			tile = tile->next;
-		}
-		// Could not find the correct location.
-		if (tile != target)
-			return DT_FAILURE | DT_OUT_OF_MEMORY;
-		// Remove from freelist
-		if (!prev)
-			m_nextFree = tile->next;
-		else
-			prev->next = tile->next;
-
-		// Restore salt.
-		tile->salt = decodePolyIdSalt((dtPolyRef)lastRef);
-	}
-
-	// Make sure we could allocate a tile.
-	if (!tile)
-		return DT_FAILURE | DT_OUT_OF_MEMORY;
-	
-	// Insert tile into the position lut.
-	int h = computeTileHash(header->x, header->y, m_tileLutMask);
-	tile->next = m_posLookup[h];
-	m_posLookup[h] = tile;
-	
-	// Patch header pointers.
-	const int headerSize = dtAlign4(sizeof(dtMeshHeader));
-	const int vertsSize = dtAlign4(sizeof(float)*3*header->vertCount);
-	const int polysSize = dtAlign4(sizeof(dtPoly)*header->polyCount);
-	const int linksSize = dtAlign4(sizeof(dtLink)*(header->maxLinkCount));
-	const int detailMeshesSize = dtAlign4(sizeof(dtPolyDetail)*header->detailMeshCount);
-	const int detailVertsSize = dtAlign4(sizeof(float)*3*header->detailVertCount);
-	const int detailTrisSize = dtAlign4(sizeof(unsigned char)*4*header->detailTriCount);
-	const int bvtreeSize = dtAlign4(sizeof(dtBVNode)*header->bvNodeCount);
-	const int offMeshLinksSize = dtAlign4(sizeof(dtOffMeshConnection)*header->offMeshConCount);
-	
-	unsigned char* d = data + headerSize;
-	tile->verts = dtGetThenAdvanceBufferPointer<float>(d, vertsSize);
-	tile->polys = dtGetThenAdvanceBufferPointer<dtPoly>(d, polysSize);
-	tile->links = dtGetThenAdvanceBufferPointer<dtLink>(d, linksSize);
-	tile->detailMeshes = dtGetThenAdvanceBufferPointer<dtPolyDetail>(d, detailMeshesSize);
-	tile->detailVerts = dtGetThenAdvanceBufferPointer<float>(d, detailVertsSize);
-	tile->detailTris = dtGetThenAdvanceBufferPointer<unsigned char>(d, detailTrisSize);
-	tile->bvTree = dtGetThenAdvanceBufferPointer<dtBVNode>(d, bvtreeSize);
-	tile->offMeshCons = dtGetThenAdvanceBufferPointer<dtOffMeshConnection>(d, offMeshLinksSize);
-
-	// If there are no items in the bvtree, reset the tree pointer.
-	if (!bvtreeSize)
-		tile->bvTree = 0;
-
-	// Build links freelist
-	tile->linksFreeList = 0;
-	tile->links[header->maxLinkCount-1].next = DT_NULL_LINK;
-	for (int i = 0; i < header->maxLinkCount-1; ++i)
-		tile->links[i].next = i+1;
-
-	// Init tile.
-	tile->header = header;
-	tile->data = data;
-	tile->dataSize = dataSize;
-	tile->flags = flags;
-
-	connectIntLinks(tile);
-
-	// Base off-mesh connections to their starting polygons and connect connections inside the tile.
-	baseOffMeshLinks(tile);
-	connectExtOffMeshLinks(tile, tile, -1);
-
-	// Create connections with neighbour tiles.
-	static const int MAX_NEIS = 32;
-	dtMeshTile* neis[MAX_NEIS];
-	int nneis;
-	
-	// Connect with layers in current tile.
-	nneis = getTilesAt(header->x, header->y, neis, MAX_NEIS);
-	for (int j = 0; j < nneis; ++j)
-	{
-		if (neis[j] == tile)
-			continue;
-	
-		connectExtLinks(tile, neis[j], -1);
-		connectExtLinks(neis[j], tile, -1);
-		connectExtOffMeshLinks(tile, neis[j], -1);
-		connectExtOffMeshLinks(neis[j], tile, -1);
-	}
-	
-	// Connect with neighbour tiles.
-	for (int i = 0; i < 8; ++i)
-	{
-		nneis = getNeighbourTilesAt(header->x, header->y, i, neis, MAX_NEIS);
-		for (int j = 0; j < nneis; ++j)
-		{
-			connectExtLinks(tile, neis[j], i);
-			connectExtLinks(neis[j], tile, dtOppositeTile(i));
-			connectExtOffMeshLinks(tile, neis[j], i);
-			connectExtOffMeshLinks(neis[j], tile, dtOppositeTile(i));
-		}
-	}
-	
-	if (result)
-		*result = getTileRef(tile);
-	
-	return DT_SUCCESS;
-}
-
-const dtMeshTile* dtNavMesh::getTileAt(const int x, const int y, const int layer) const
-{
-	// Find tile based on hash.
-	int h = computeTileHash(x,y,m_tileLutMask);
-	dtMeshTile* tile = m_posLookup[h];
-	while (tile)
-	{
-		if (tile->header &&
-			tile->header->x == x &&
-			tile->header->y == y &&
-			tile->header->layer == layer)
-		{
-			return tile;
-		}
-		tile = tile->next;
-	}
-	return 0;
-}
-
-int dtNavMesh::getNeighbourTilesAt(const int x, const int y, const int side, dtMeshTile** tiles, const int maxTiles) const
-{
-	int nx = x, ny = y;
-	switch (side)
-	{
-		case 0: nx++; break;
-		case 1: nx++; ny++; break;
-		case 2: ny++; break;
-		case 3: nx--; ny++; break;
-		case 4: nx--; break;
-		case 5: nx--; ny--; break;
-		case 6: ny--; break;
-		case 7: nx++; ny--; break;
-	};
-
-	return getTilesAt(nx, ny, tiles, maxTiles);
-}
-
-int dtNavMesh::getTilesAt(const int x, const int y, dtMeshTile** tiles, const int maxTiles) const
-{
-	int n = 0;
-	
-	// Find tile based on hash.
-	int h = computeTileHash(x,y,m_tileLutMask);
-	dtMeshTile* tile = m_posLookup[h];
-	while (tile)
-	{
-		if (tile->header &&
-			tile->header->x == x &&
-			tile->header->y == y)
-		{
-			if (n < maxTiles)
-				tiles[n++] = tile;
-		}
-		tile = tile->next;
-	}
-	
-	return n;
-}
-
-/// @par
-///
-/// This function will not fail if the tiles array is too small to hold the
-/// entire result set.  It will simply fill the array to capacity.
-int dtNavMesh::getTilesAt(const int x, const int y, dtMeshTile const** tiles, const int maxTiles) const
-{
-	int n = 0;
-	
-	// Find tile based on hash.
-	int h = computeTileHash(x,y,m_tileLutMask);
-	dtMeshTile* tile = m_posLookup[h];
-	while (tile)
-	{
-		if (tile->header &&
-			tile->header->x == x &&
-			tile->header->y == y)
-		{
-			if (n < maxTiles)
-				tiles[n++] = tile;
-		}
-		tile = tile->next;
-	}
-	
-	return n;
-}
-
-dtTileRef dtNavMesh::getTileRefAt(const int x, const int y, const int layer) const
-{
-	// Find tile based on hash.
-	int h = computeTileHash(x,y,m_tileLutMask);
-	dtMeshTile* tile = m_posLookup[h];
-	while (tile)
-	{
-		if (tile->header &&
-			tile->header->x == x &&
-			tile->header->y == y &&
-			tile->header->layer == layer)
-		{
-			return getTileRef(tile);
-		}
-		tile = tile->next;
-	}
-	return 0;
-}
-
-int dtNavMesh::getMaxTiles() const
-{
-	return m_maxTiles;
-}
-
-const dtMeshTile* dtNavMesh::getTile(int i) const
-{
-	return &m_tiles[i];
-}
-
-void dtNavMesh::calcTileLoc(const float* pos, int* tx, int* ty) const
-{
-	*tx = (int)floorf((pos[0]-m_orig[0]) / m_tileWidth);
-	*ty = (int)floorf((pos[2]-m_orig[2]) / m_tileHeight);
-}
-
-dtStatus dtNavMesh::getTileAndPolyByRef(const dtPolyRef ref, const dtMeshTile** tile, const dtPoly** poly) const
-{
-	if (!ref) return DT_FAILURE;
-	unsigned int salt, it, ip;
-	decodePolyId(ref, salt, it, ip);
-	if (it >= (unsigned int)m_maxTiles) return DT_FAILURE | DT_INVALID_PARAM;
-	if (m_tiles[it].salt != salt || m_tiles[it].header == 0) return DT_FAILURE | DT_INVALID_PARAM;
-	if (ip >= (unsigned int)m_tiles[it].header->polyCount) return DT_FAILURE | DT_INVALID_PARAM;
-	*tile = &m_tiles[it];
-	*poly = &m_tiles[it].polys[ip];
-	return DT_SUCCESS;
-}
-
-/// @par
-///
-/// @warning Only use this function if it is known that the provided polygon
-/// reference is valid. This function is faster than #getTileAndPolyByRef, but
-/// it does not validate the reference.
-void dtNavMesh::getTileAndPolyByRefUnsafe(const dtPolyRef ref, const dtMeshTile** tile, const dtPoly** poly) const
-{
-	unsigned int salt, it, ip;
-	decodePolyId(ref, salt, it, ip);
-	*tile = &m_tiles[it];
-	*poly = &m_tiles[it].polys[ip];
-}
-
-bool dtNavMesh::isValidPolyRef(dtPolyRef ref) const
-{
-	if (!ref) return false;
-	unsigned int salt, it, ip;
-	decodePolyId(ref, salt, it, ip);
-	if (it >= (unsigned int)m_maxTiles) return false;
-	if (m_tiles[it].salt != salt || m_tiles[it].header == 0) return false;
-	if (ip >= (unsigned int)m_tiles[it].header->polyCount) return false;
-	return true;
-}
-
-/// @par
-///
-/// This function returns the data for the tile so that, if desired,
-/// it can be added back to the navigation mesh at a later point.
-///
-/// @see #addTile
-dtStatus dtNavMesh::removeTile(dtTileRef ref, unsigned char** data, int* dataSize)
-{
-	if (!ref)
-		return DT_FAILURE | DT_INVALID_PARAM;
-	unsigned int tileIndex = decodePolyIdTile((dtPolyRef)ref);
-	unsigned int tileSalt = decodePolyIdSalt((dtPolyRef)ref);
-	if ((int)tileIndex >= m_maxTiles)
-		return DT_FAILURE | DT_INVALID_PARAM;
-	dtMeshTile* tile = &m_tiles[tileIndex];
-	if (tile->salt != tileSalt)
-		return DT_FAILURE | DT_INVALID_PARAM;
-	
-	// Remove tile from hash lookup.
-	int h = computeTileHash(tile->header->x,tile->header->y,m_tileLutMask);
-	dtMeshTile* prev = 0;
-	dtMeshTile* cur = m_posLookup[h];
-	while (cur)
-	{
-		if (cur == tile)
-		{
-			if (prev)
-				prev->next = cur->next;
-			else
-				m_posLookup[h] = cur->next;
-			break;
-		}
-		prev = cur;
-		cur = cur->next;
-	}
-	
-	// Remove connections to neighbour tiles.
-	static const int MAX_NEIS = 32;
-	dtMeshTile* neis[MAX_NEIS];
-	int nneis;
-	
-	// Disconnect from other layers in current tile.
-	nneis = getTilesAt(tile->header->x, tile->header->y, neis, MAX_NEIS);
-	for (int j = 0; j < nneis; ++j)
-	{
-		if (neis[j] == tile) continue;
-		unconnectLinks(neis[j], tile);
-	}
-	
-	// Disconnect from neighbour tiles.
-	for (int i = 0; i < 8; ++i)
-	{
-		nneis = getNeighbourTilesAt(tile->header->x, tile->header->y, i, neis, MAX_NEIS);
-		for (int j = 0; j < nneis; ++j)
-			unconnectLinks(neis[j], tile);
-	}
-		
-	// Reset tile.
-	if (tile->flags & DT_TILE_FREE_DATA)
-	{
-		// Owns data
-		dtFree(tile->data);
-		tile->data = 0;
-		tile->dataSize = 0;
-		if (data) *data = 0;
-		if (dataSize) *dataSize = 0;
-	}
-	else
-	{
-		if (data) *data = tile->data;
-		if (dataSize) *dataSize = tile->dataSize;
-	}
-
-	tile->header = 0;
-	tile->flags = 0;
-	tile->linksFreeList = 0;
-	tile->polys = 0;
-	tile->verts = 0;
-	tile->links = 0;
-	tile->detailMeshes = 0;
-	tile->detailVerts = 0;
-	tile->detailTris = 0;
-	tile->bvTree = 0;
-	tile->offMeshCons = 0;
-
-	// Update salt, salt should never be zero.
-	tile->salt = (tile->salt+1) & ((1<<m_saltBits)-1);
-	if (tile->salt == 0)
-		tile->salt++;
-
-	// Add to free list.
-	tile->next = m_nextFree;
-	m_nextFree = tile;
-
-	return DT_SUCCESS;
-}
-
-dtTileRef dtNavMesh::getTileRef(const dtMeshTile* tile) const
-{
-	if (!tile) return 0;
-	const unsigned int it = (unsigned int)(tile - m_tiles);
-	return (dtTileRef)encodePolyId(tile->salt, it, 0);
-}
-
-/// @par
-///
-/// Example use case:
-/// @code
-///
-/// const dtPolyRef base = navmesh->getPolyRefBase(tile);
-/// for (int i = 0; i < tile->header->polyCount; ++i)
-/// {
-///     const dtPoly* p = &tile->polys[i];
-///     const dtPolyRef ref = base | (dtPolyRef)i;
-///     
-///     // Use the reference to access the polygon data.
-/// }
-/// @endcode
-dtPolyRef dtNavMesh::getPolyRefBase(const dtMeshTile* tile) const
-{
-	if (!tile) return 0;
-	const unsigned int it = (unsigned int)(tile - m_tiles);
-	return encodePolyId(tile->salt, it, 0);
-}
-
-dtStatus dtNavMesh::getPolyFlags(dtPolyRef ref, unsigned short* resultFlags) const
-{
-	if (!ref) return DT_FAILURE;
-	unsigned int salt, it, ip;
-	decodePolyId(ref, salt, it, ip);
-	if (it >= (unsigned int)m_maxTiles) return DT_FAILURE | DT_INVALID_PARAM;
-	if (m_tiles[it].salt != salt || m_tiles[it].header == 0) return DT_FAILURE | DT_INVALID_PARAM;
-	const dtMeshTile* tile = &m_tiles[it];
-	if (ip >= (unsigned int)tile->header->polyCount) return DT_FAILURE | DT_INVALID_PARAM;
-	const dtPoly* poly = &tile->polys[ip];
-
-	*resultFlags = poly->flags;
-	
-	return DT_SUCCESS;
-}
-
-dtStatus dtNavMesh::getPolyArea(dtPolyRef ref, unsigned char* resultArea) const
-{
-	if (!ref) return DT_FAILURE;
-	unsigned int salt, it, ip;
-	decodePolyId(ref, salt, it, ip);
-	if (it >= (unsigned int)m_maxTiles) return DT_FAILURE | DT_INVALID_PARAM;
-	if (m_tiles[it].salt != salt || m_tiles[it].header == 0) return DT_FAILURE | DT_INVALID_PARAM;
-	const dtMeshTile* tile = &m_tiles[it];
-	if (ip >= (unsigned int)tile->header->polyCount) return DT_FAILURE | DT_INVALID_PARAM;
-	const dtPoly* poly = &tile->polys[ip];
-	
-	*resultArea = poly->getArea();
-	
-	return DT_SUCCESS;
-}
-
+} // namespace Nav

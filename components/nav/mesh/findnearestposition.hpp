@@ -6,12 +6,12 @@
 
 #include <components/nav/types/flags.hpp>
 
-class dtNavMeshQuery;
-
 namespace Nav {
+class GraphSearch;
+
 /// The place on the mesh nearest to `position` for one that may use `includeFlags`, within `halfExtents` of it.
 std::optional<osg::Vec3f> findNearestPosition(
-    const dtNavMeshQuery& navMeshQuery,
+    const GraphSearch& search,
     const osg::Vec3f& position,
     const osg::Vec3f& halfExtents,
     Flags includeFlags

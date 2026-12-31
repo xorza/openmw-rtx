@@ -179,8 +179,9 @@ merge that touches `components/resource`, `bsa`, `files` or `platform/file*` res
   lowers an item's use count outside the lock, where a tile in use can be filed free.
 - Its tiles in the content store (`Nav::TileStore`) in place of the SQLite database, which leaves the
   build. A tile is keyed on its triangles and water, so `MeshSource` and `ObjectTransform` go. `[Navigator]` loses
-  `write to navmeshdb` and `max navmeshdb file size`, and Recast's sources stand
-  in `extern/recastnavigation`, a line of `extern/CMakeLists.txt`. Cost: a conflict with every
+  `write to navmeshdb` and `max navmeshdb file size`, and Recast and
+  Detour are the navigator's own code (`components/nav/polygons`, `components/nav/graph`), without their line of
+  `extern/CMakeLists.txt`. Cost: a conflict with every
   upstream change to the database worker, the input serialization and `Scene::addObject`.
 - `openmw-navmeshtool`, its protocol, its generator and the launcher's Navigation Mesh Cache tab are gone, as the game
   prepares its content itself. Cost: the kept-deleted list takes upstream's changes to the tool, and a change to that

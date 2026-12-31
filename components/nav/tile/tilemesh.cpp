@@ -12,14 +12,14 @@
 #include <span>
 #include <utility>
 
-#include <DetourNavMesh.h>
-
+#include <components/nav/graph/graphtile.hpp>
 #include <components/nav/types/areatype.hpp>
+#include <components/nav/types/flags.hpp>
 
 namespace Nav {
 namespace {
 static_assert(std::endian::native == std::endian::little, "a tile is stored as it stands in memory");
-static_assert(TileMesh::sPolygonVertices == DT_VERTS_PER_POLYGON);
+static_assert(TileMesh::sPolygonVertices == GraphPolygon::sCornersMost);
 
 struct Header {
     float mMinHeight = 0.0f;
@@ -36,7 +36,7 @@ constexpr std::size_t sDetailMeshSize = 4;
 constexpr std::size_t sDetailTriangleSize = 4;
 constexpr std::size_t sPolygonSize = 2 * TileMesh::sPolygonVertices;
 
-/// What marks an edge that is no neighbour's (`rcPolyMesh::polys`): on the tile's border with the side in the low
+/// What marks an edge that is no neighbour's: on the tile's border with the side in the low
 /// bits, or a wall where all of them are set.
 constexpr std::uint16_t sBorder = 0x8000;
 constexpr std::uint16_t sSides = 4;
@@ -93,15 +93,7 @@ std::size_t countCorners(const std::span<const std::uint16_t> polygon) {
 }
 
 bool isArea(const std::uint8_t area) {
-    switch (area) {
-        case AreaType_water:
-        case AreaType_door:
-        case AreaType_pathgrid:
-        case AreaType_ground:
-            return true;
-        default:
-            return false;
-    }
+    return getFlags(static_cast<AreaType>(area)) != Flag_none;
 }
 
 bool isPolygonSound(
@@ -149,7 +141,7 @@ bool isSound(const TileMeshView& view) {
         return false;
     }
 
-    // Detour counts what the polygons add to their own corners in 16 bits, and each one's in 8.
+    // The graph's tile counts what the polygons add to their own corners in 16 bits, and each one's in 8.
     std::size_t added = 0;
     for (std::size_t i = 0; i < polygonCount; ++i) {
         const auto polygon = view.mPolygons.subspan(i * sPolygonSize, sPolygonSize);

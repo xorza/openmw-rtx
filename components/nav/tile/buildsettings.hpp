@@ -16,7 +16,7 @@ struct BuildSettings {
     float mSwimHeightScale = 0;
     std::int32_t mBorderSize = 0;
     std::int32_t mMaxEdgeLen = 0;
-    /// The most polygons Detour has numbers for in a tile, links among them.
+    /// The most polygons a graph has numbers for in a tile, links among them.
     std::int32_t mMaxPolygons = 0;
 
     std::int32_t mMaxVertsPerPoly = 0;

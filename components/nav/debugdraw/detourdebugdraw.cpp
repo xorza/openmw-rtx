@@ -1,9 +1,30 @@
+// Copyright (c) 2009-2010 Mikko Mononen memon@inside.org
+//
+// This software is provided 'as-is', without any express or implied
+// warranty.  In no event will the authors be held liable for any damages
+// arising from the use of this software.
+// Permission is granted to anyone to use this software for any purpose,
+// including commercial applications, and to alter it and redistribute it
+// freely, subject to the following restrictions:
+// 1. The origin of this software must not be misrepresented; you must not
+//    claim that you wrote the original software. If you use this software
+//    in a product, an acknowledgment in the product documentation would be
+//    appreciated but is not required.
+// 2. Altered source versions must be plainly marked as such, and must not be
+//    misrepresented as being the original software.
+// 3. This notice may not be removed or altered from any source distribution.
+//
+// What draws the mesh here is altered from Recast's DebugUtils (github.com/recastnavigation/recastnavigation), and not
+// the original.
+
 #include "detourdebugdraw.hpp"
 
-#include <algorithm>
+#include <cmath>
 #include <cstdint>
+#include <utility>
 
 #include <osg/Group>
+#include <osg/Math>
 #include <osg/PolygonOffset>
 
 #include <components/sceneutil/depth.hpp>
@@ -11,24 +32,6 @@
 #include <components/sceneutil/util.hpp>
 
 namespace Nav {
-namespace {
-osg::PrimitiveSet::Mode toOsgPrimitiveSetMode(duDebugDrawPrimitives value) {
-    switch (value) {
-        case DU_DRAW_POINTS:
-            return osg::PrimitiveSet::POINTS;
-        case DU_DRAW_LINES:
-            return osg::PrimitiveSet::LINES;
-        case DU_DRAW_TRIS:
-            return osg::PrimitiveSet::TRIANGLES;
-        case DU_DRAW_QUADS:
-            return osg::PrimitiveSet::QUADS;
-    }
-    throw std::logic_error(
-        "Can't convert duDebugDrawPrimitives to osg::PrimitiveSet::Mode, value=" + std::to_string(value)
-    );
-}
-} // namespace
-
 DebugDraw::DebugDraw(
     osg::Group& group,
     const osg::ref_ptr<osg::StateSet>& stateSet,
@@ -40,37 +43,62 @@ DebugDraw::DebugDraw(
     , mShift(shift)
     , mRecastInvertedScaleFactor(recastInvertedScaleFactor) {}
 
-void DebugDraw::depthMask(bool) {}
-
-void DebugDraw::texture(bool) {}
-
-void DebugDraw::begin(osg::PrimitiveSet::Mode mode, float size) {
+void DebugDraw::begin(const osg::PrimitiveSet::Mode mode) {
     mMode = mode;
     mVertices = new osg::Vec3Array;
     mColors = new osg::Vec4Array;
-    mSize = size;
 }
 
-void DebugDraw::begin(duDebugDrawPrimitives prim, float size) {
-    begin(toOsgPrimitiveSetMode(prim), size);
+void DebugDraw::addVertex(const osg::Vec3f& position, const std::uint32_t colour) {
+    const osg::Vec3f place(position.x(), position.z(), position.y());
+    mVertices->push_back(place * mRecastInvertedScaleFactor + mShift);
+    mColors->push_back(SceneUtil::colourFromRGBA(colour));
 }
 
-void DebugDraw::vertex(const float* pos, std::uint32_t color) {
-    vertex(pos[0], pos[1], pos[2], color);
+void DebugDraw::addLine(const osg::Vec3f& from, const osg::Vec3f& to, const std::uint32_t colour) {
+    addVertex(from, colour);
+    addVertex(to, colour);
 }
 
-void DebugDraw::vertex(const float x, const float y, const float z, std::uint32_t color) {
-    addVertex(osg::Vec3f(x, y, z));
-    addColor(SceneUtil::colourFromRGBA(color));
+void DebugDraw::addCircle(const osg::Vec3f& centre, const float radius, const std::uint32_t colour) {
+    constexpr std::int32_t segments = 40;
+    const auto at = [&](const std::int32_t segment) {
+        const float angle = static_cast<float>(segment) / segments * 2 * osg::PIf;
+        return centre + osg::Vec3f(std::cos(angle), 0, std::sin(angle)) * radius;
+    };
+    for (std::int32_t i = 0; i < segments; ++i) {
+        addLine(at(i), at(i + 1), colour);
+    }
 }
 
-void DebugDraw::vertex(const float* pos, std::uint32_t color, const float* uv) {
-    vertex(pos[0], pos[1], pos[2], color, uv[0], uv[1]);
-}
+void DebugDraw::addArc(
+    const osg::Vec3f& from,
+    const osg::Vec3f& to,
+    const float rise,
+    const float arrowSize,
+    const std::uint32_t colour
+) {
+    constexpr std::int32_t segments = 8;
+    constexpr float margin = 0.05f;
+    const osg::Vec3f way = to - from;
+    const float height = way.length() * rise;
+    const auto at = [&](const float share) {
+        const float offMiddle = share * 2 - 1;
+        return from + way * share + osg::Vec3f(0, height * (1 - offMiddle * offMiddle), 0);
+    };
+    constexpr float step = (1 - 2 * margin) / segments;
+    for (std::int32_t i = 0; i < segments; ++i) {
+        addLine(at(margin + static_cast<float>(i) * step), at(margin + static_cast<float>(i + 1) * step), colour);
+    }
 
-void DebugDraw::vertex(const float x, const float y, const float z, std::uint32_t color, const float, const float) {
-    addVertex(osg::Vec3f(x, y, z));
-    addColor(SceneUtil::colourFromRGBA(color));
+    const osg::Vec3f tip = at(1 - margin);
+    osg::Vec3f back = at(1 - 2 * margin) - tip;
+    if (back.normalize() < 0.001f) {
+        return;
+    }
+    const osg::Vec3f aside = osg::Vec3f(0, 1, 0) ^ back;
+    addLine(tip, tip + back * arrowSize + aside * (arrowSize / 3), colour);
+    addLine(tip, tip + back * arrowSize - aside * (arrowSize / 3), colour);
 }
 
 void DebugDraw::end() {
@@ -84,15 +112,6 @@ void DebugDraw::end() {
     geometry->setColorArray(std::exchange(mColors, nullptr), osg::Array::BIND_PER_VERTEX);
 
     mGroup.addChild(geometry);
-}
-
-void DebugDraw::addVertex(osg::Vec3f&& position) {
-    std::swap(position.y(), position.z());
-    mVertices->push_back(position * mRecastInvertedScaleFactor + mShift);
-}
-
-void DebugDraw::addColor(osg::Vec4f&& value) {
-    mColors->push_back(value);
 }
 
 osg::ref_ptr<osg::StateSet> makeDetourGroupStateSet() {

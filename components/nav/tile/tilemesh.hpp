@@ -8,8 +8,7 @@
 #include <components/misc/bytebuffer.hpp>
 
 namespace Nav {
-/// The polygons of one tile, as Recast makes them and Detour's tile builder takes them: `x` and `y` from the tile's
-/// own corner, heights the world's.
+/// The polygons of one tile: `x` and `y` from the tile's own corner, heights the world's.
 struct TileMeshView {
     float mMinHeight = 0.0f;
     float mMaxHeight = 0.0f;
@@ -30,7 +29,8 @@ struct TileMeshView {
 /// A tile's polygons in one block of memory, which is also the form they are stored in.
 class TileMesh {
 public:
-    /// How many corners a polygon has room for: Detour's own bound, so a tile is laid out alike whatever the settings.
+    /// How many corners a polygon has room for: the graph's own bound, so a tile is laid out alike whatever the
+    /// settings.
     static constexpr std::size_t sPolygonVertices = 6;
 
     /// The place of a corner a polygon has not.

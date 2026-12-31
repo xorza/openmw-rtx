@@ -1,24 +1,25 @@
-# Detour, moved here as it was from OpenMW's fork of it (extern/recastnavigation says what was changed). Its warnings are
-# off until it is written in the tree's style.
-add_library(Detour STATIC)
-target_sources(
-    Detour
-    PRIVATE
-        DetourAlloc.cpp
-        DetourCommon.cpp
-        DetourNode.cpp
+# The tiles a walker's polygons stand in, joined and searched: Detour's, as OpenMW's fork has it
+# (github.com/OpenMW/recastnavigation, branch `openmw-fixes`, at 03259f3287ff8330f0d66fcd98d022edddffaa97), written again
+# with the same answers, over tiles that are never read from a file.
+openmw_add_library(
+    openmw-nav-graph
+    DEPENDS
+        openmw-nav-types
+    LINKS
+        OpenSceneGraph::osg
+    SOURCES
         graphsearch.cpp
         graphtile.cpp
+        planegeometry.cpp
+        searchnodes.cpp
         tilegraph.cpp
-        DetourAlloc.h
-        DetourCommon.h
-        DetourMath.h
-        DetourNavMesh.h
-        DetourNavMeshBuilder.h
-        DetourNavMeshQuery.h
-        DetourNode.h
-        DetourStatus.h
+    HEADERS
+        graphsearch.hpp
+        graphtile.hpp
+        planegeometry.hpp
+        polygonref.hpp
+        searchfilter.hpp
+        searchnodes.hpp
+        side.hpp
+        tilegraph.hpp
 )
-target_compile_options(Detour PRIVATE $<IF:$<CXX_COMPILER_FRONTEND_VARIANT:MSVC>,/w,-w>)
-target_include_directories(Detour SYSTEM PUBLIC .)
-add_library(RecastNavigation::Detour ALIAS Detour)

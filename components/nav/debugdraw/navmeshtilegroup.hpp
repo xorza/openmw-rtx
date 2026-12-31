@@ -1,11 +1,10 @@
 #pragma once
 
-#include <cstdint>
+#include <optional>
 
 #include <osg/ref_ptr>
 
-class dtNavMesh;
-struct dtMeshTile;
+#include <components/nav/tile/tileposition.hpp>
 
 namespace osg {
 class Group;
@@ -14,23 +13,15 @@ class StateSet;
 
 namespace Nav {
 struct BuildSettings;
-struct DetourSettings;
+struct MeshQueries;
 
-enum NavMeshTileDrawFlags : std::uint8_t {
-    NavMeshTileDrawFlagsOffMeshConnections = 1,
-    NavMeshTileDrawFlagsClosedList = 1 << 1,
-    NavMeshTileDrawFlagsColorTiles = 1 << 2,
-    NavMeshTileDrawFlagsHeat = 1 << 3,
-};
-
-/// @param heat from nought to one, what `NavMeshTileDrawFlagsHeat` colours the tile by.
+/// Draws the tile at `tile` as it is joined to those round it, coloured by its areas, or by `heat`, from nought to one,
+/// where there is one. Null where the mesh has no such tile.
 osg::ref_ptr<osg::Group> createNavMeshTileGroup(
-    const dtNavMesh& navMesh,
-    const dtMeshTile& meshTile,
+    const MeshQueries& queries,
+    const TilePosition& tile,
     const BuildSettings& settings,
-    const DetourSettings& detour,
     const osg::ref_ptr<osg::StateSet>& debugDrawStateSet,
-    std::uint8_t flags,
-    float heat
+    std::optional<float> heat
 );
 } // namespace Nav

@@ -7,12 +7,13 @@
 
 #include <components/contentstore/key.hpp>
 #include <components/debug/debuglog.hpp>
+#include <components/nav/graph/graphtile.hpp>
 #include <components/nav/mesh/navmesh.hpp>
 #include <components/nav/store/tilekey.hpp>
 #include <components/nav/tile/builderror.hpp>
 #include <components/nav/tile/buildpolygons.hpp>
+#include <components/nav/tile/makegraphtile.hpp>
 #include <components/nav/tile/settingsutils.hpp>
-#include <components/nav/tile/tilebytes.hpp>
 #include <components/nav/tile/tilemesh.hpp>
 #include <components/nav/tile/voxelfield.hpp>
 #include <components/platform/thread.hpp>
@@ -411,14 +412,14 @@ void Navigator::makeTile(const Target& target, const TileMesh& mesh, const Work&
         return;
     }
     // Made ahead of the mesh's lock, which every query waits on.
-    Result<TileBytes, BuildError> bytes
-        = makeTileBytes(mesh, work.mGeometry.mLinks, target.mSize, tile, mSettings.mRecast);
-    if (!bytes.isOk()) {
-        warn(tile, target.mSize, nameOf(bytes.error()));
+    Result<GraphTile, BuildError> made
+        = makeGraphTile(mesh, work.mGeometry.mLinks, target.mSize, tile, mSettings.mRecast);
+    if (!made.isOk()) {
+        warn(tile, target.mSize, nameOf(made.error()));
         target.mMesh->putEmpty(tile);
         return;
     }
-    target.mMesh->put(tile, std::move(bytes.value()));
+    target.mMesh->put(std::move(made.value()));
 }
 
 void Navigator::warn(const TilePosition& tile, const AgentVoxels& size, const std::string_view reason) const {

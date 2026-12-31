@@ -2,15 +2,18 @@
 
 #include <cstdint>
 
-#include <DebugDraw.h>
 #include <osg/Geometry>
+#include <osg/PrimitiveSet>
+#include <osg/Vec3f>
+#include <osg/ref_ptr>
 
 namespace osg {
 class Group;
 }
 
 namespace Nav {
-class DebugDraw : public duDebugDraw {
+/// Fills a group with what is drawn between a `begin` and an `end`. Places have their height second.
+class DebugDraw {
 public:
     explicit DebugDraw(
         osg::Group& group,
@@ -19,30 +22,19 @@ public:
         float recastInvertedScaleFactor
     );
 
-    void depthMask(bool state) override;
+    void begin(osg::PrimitiveSet::Mode mode);
 
-    void texture(bool state) override;
+    void addVertex(const osg::Vec3f& position, std::uint32_t colour);
 
-    void begin(osg::PrimitiveSet::Mode mode, float size);
+    void addLine(const osg::Vec3f& from, const osg::Vec3f& to, std::uint32_t colour);
 
-    void begin(duDebugDrawPrimitives prim, float size) override;
+    /// A circle on the ground.
+    void addCircle(const osg::Vec3f& centre, float radius, std::uint32_t colour);
 
-    void vertex(const float* pos, std::uint32_t color) override;
+    /// An arc from one place to another with an arrow at its end, `rise` of its length high.
+    void addArc(const osg::Vec3f& from, const osg::Vec3f& to, float rise, float arrowSize, std::uint32_t colour);
 
-    void vertex(const float x, const float y, const float z, std::uint32_t color) override;
-
-    void vertex(const float* pos, std::uint32_t color, const float* uv) override;
-
-    void vertex(
-        const float x,
-        const float y,
-        const float z,
-        std::uint32_t color,
-        const float u,
-        const float v
-    ) override;
-
-    void end() override;
+    void end();
 
 private:
     osg::Group& mGroup;
@@ -50,13 +42,8 @@ private:
     osg::Vec3f mShift;
     float mRecastInvertedScaleFactor;
     osg::PrimitiveSet::Mode mMode = osg::PrimitiveSet::POINTS;
-    float mSize = 1.0f;
     osg::ref_ptr<osg::Vec3Array> mVertices;
     osg::ref_ptr<osg::Vec4Array> mColors;
-
-    void addVertex(osg::Vec3f&& position);
-
-    void addColor(osg::Vec4f&& value);
 };
 
 osg::ref_ptr<osg::StateSet> makeDetourGroupStateSet();

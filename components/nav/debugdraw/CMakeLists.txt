@@ -6,12 +6,10 @@ openmw_add_library(
         openmw-nav-tile
     PRIVATE_DEPENDS
         openmw-components
+        openmw-nav-graph
         openmw-nav-mesh
     LINKS
         OpenSceneGraph::osg
-        RecastNavigation::DebugUtils
-    PRIVATE_LINKS
-        RecastNavigation::Detour
     SOURCES
         debug.cpp
         detourdebugdraw.cpp

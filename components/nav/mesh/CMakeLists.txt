@@ -1,12 +1,11 @@
-# The tiles round the player as Detour has them, and the questions asked of them.
+# The tiles round the player as one graph, and the questions asked of them.
 openmw_add_library(
     openmw-nav-mesh
     DEPENDS
         openmw-components
+        openmw-nav-graph
         openmw-nav-types
         openmw-nav-tile
-    LINKS
-        RecastNavigation::Detour
     SOURCES
         findnearestposition.cpp
         findpath.cpp

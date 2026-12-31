@@ -395,8 +395,6 @@ them, so their history can be followed.
 1. **The log's buffer**, which waits on nothing. Tests: messages of 4,094, 4,095 and 10,000 characters come out
    whole, one past 1 MiB loses nothing, and a line with no level keeps its first character. The dependency set is built
    and published again for the change to `vcpkg.json`.
-8. **`graph`**: the move, then the tiles it owns, the search and `debugdraw`. Tests: a place that is not finite, for
-   `findNearest` and `raycast`. `extern/recastnavigation` is gone.
 9. **The documents**: the three above, `docs/architecture.md`, `AGENTS.md` with the rule for `extern/`,
    `.notes/UPSTREAM.md`, and this file deleted.
 
@@ -404,3 +402,23 @@ Batches 1 to 5 touch nothing of the navigator's. The gate runs once, after the l
 
 Clang-tidy counts some 3,000 findings in Recast's folder and 2,200 in rgbcx today. Cutting comes first in both, so that
 nothing is mended that is about to go.
+
+## Changed
+
+- **`graph`: no `TileRef`.** A tile is added and taken away by its place, of which a graph has one each, so nobody holds
+  a tile's number and none can be stale. `findAt` answers an index, which the islands count their polygons by.
+- **`graph`: `SearchFilter` takes `AreaCosts` whole, and a polygon's flags follow from its area** (`getFlags`, in
+  `types`). The source of a tile carries no flags that could disagree with its areas.
+- **`graph`: a tile's tree breaks ties by the polygon's number.** Detour left them to `qsort`, whose order is the C
+  library's, so two systems could find two polygons for a place nearest to a corner both share. Otherwise the answers
+  are Detour's to the bit: 216,000 nearest places and 74,000 paths, with their corners, rays and random places, over
+  the content's own tiles.
+
+## Found
+
+- **A place at a tile's least corner finds polygon 0 however far off that lies.** `GraphTile::makeTree` makes room for
+  `2n` nodes, as Detour does, where a tree of `n` leaves has `2n - 1`: the last stays a leaf of nought at that corner.
+- **A place far over or under a tile, or beside it, finds polygons past its reach.** `GraphTile::findNearest` clamps
+  the box it asks for to the tile's, so a box that does not meet the tile's becomes one at its edge.
+- **A huge reach hangs the game.** `GraphSearch::findNearest` walks every place for a tile its box covers, there or not:
+  a script's `destinationTolerance` of 1e9 covers some 10^12, and past 2^31 tiles the cast to an integer is undefined.

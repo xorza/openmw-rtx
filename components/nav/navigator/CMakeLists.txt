@@ -3,6 +3,7 @@ openmw_add_library(
     openmw-nav
     DEPENDS
         openmw-components
+        openmw-nav-graph
         openmw-nav-types
         openmw-nav-tile
         openmw-nav-scene

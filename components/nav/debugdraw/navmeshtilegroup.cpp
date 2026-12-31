@@ -1,17 +1,36 @@
+// Copyright (c) 2009-2010 Mikko Mononen memon@inside.org
+//
+// This software is provided 'as-is', without any express or implied
+// warranty.  In no event will the authors be held liable for any damages
+// arising from the use of this software.
+// Permission is granted to anyone to use this software for any purpose,
+// including commercial applications, and to alter it and redistribute it
+// freely, subject to the following restrictions:
+// 1. The origin of this software must not be misrepresented; you must not
+//    claim that you wrote the original software. If you use this software
+//    in a product, an acknowledgment in the product documentation would be
+//    appreciated but is not required.
+// 2. Altered source versions must be plainly marked as such, and must not be
+//    misrepresented as being the original software.
+// 3. This notice may not be removed or altered from any source distribution.
+//
+// What draws the mesh here is altered from Recast's DebugUtils (github.com/recastnavigation/recastnavigation), and not
+// the original.
+
 #include "navmeshtilegroup.hpp"
 
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
-#include <utility>
+#include <optional>
 
-#include <DebugDraw.h>
-#include <DetourNavMesh.h>
-#include <DetourNavMeshQuery.h>
 #include <osg/Group>
+#include <osg/Vec3f>
 #include <osg/ref_ptr>
 
-#include <components/nav/mesh/detoursettings.hpp>
+#include <components/nav/graph/graphtile.hpp>
+#include <components/nav/graph/tilegraph.hpp>
+#include <components/nav/mesh/meshqueries.hpp>
 #include <components/nav/tile/buildsettings.hpp>
 #include <components/nav/types/areatype.hpp>
 
@@ -20,9 +39,11 @@
 
 namespace Nav {
 namespace {
-std::uint32_t colourOfArea(const std::uint8_t area) {
-    namespace Colours = NavigationColours;
+namespace Colours = NavigationColours;
 
+constexpr std::uint32_t sEdge = Colours::pack(0, 48, 64);
+
+std::uint32_t colourOfArea(const std::uint8_t area) {
     switch (area) {
         case AreaType_water:
             return Colours::sWater;
@@ -35,277 +56,146 @@ std::uint32_t colourOfArea(const std::uint8_t area) {
     }
 }
 
-// Copied from
-// https://github.com/recastnavigation/recastnavigation/blob/c5cbd53024c8a9d8d097a4371215e3342d2fdc87/DebugUtils/Source/DetourDebugDraw.cpp#L26-L38
-float distancePtLine2d(const float* pt, const float* p, const float* q) {
-    float pqx = q[0] - p[0];
-    float pqz = q[2] - p[2];
-    float dx = pt[0] - p[0];
-    float dz = pt[2] - p[2];
-    float d = pqx * pqx + pqz * pqz;
-    float t = pqx * dx + pqz * dz;
-    if (d != 0) {
-        t /= d;
-    }
-    dx = p[0] + t * pqx - pt[0];
-    dz = p[2] + t * pqz - pt[2];
-    return dx * dx + dz * dz;
+std::uint32_t getRgbaComponent(const float v, const std::uint32_t base) {
+    return static_cast<std::uint32_t>(std::round(v * static_cast<float>(base)));
 }
 
-// Copied from
-// https://github.com/recastnavigation/recastnavigation/blob/c5cbd53024c8a9d8d097a4371215e3342d2fdc87/DebugUtils/Source/DetourDebugDraw.cpp#L40-L118
-void drawPolyBoundaries(
-    duDebugDraw* dd,
-    const dtMeshTile* tile,
-    const std::uint32_t col,
-    const float linew,
-    bool inner
-) {
-    static const float thr = 0.01f * 0.01f;
-
-    dd->begin(DU_DRAW_LINES, linew);
-
-    for (std::int32_t i = 0; i < tile->header->polyCount; ++i) {
-        const dtPoly* p = &tile->polys[i];
-
-        if (p->getType() == DT_POLYTYPE_OFFMESH_CONNECTION) {
-            continue;
-        }
-
-        const dtPolyDetail* pd = &tile->detailMeshes[i];
-
-        for (std::int32_t j = 0, nj = static_cast<std::int32_t>(p->vertCount); j < nj; ++j) {
-            std::uint32_t c = col;
-            if (inner) {
-                if (p->neis[j] == 0) {
-                    continue;
-                }
-                if (p->neis[j] & DT_EXT_LINK) {
-                    bool con = false;
-                    for (std::uint32_t k = p->firstLink; k != DT_NULL_LINK; k = tile->links[k].next) {
-                        if (std::cmp_equal(tile->links[k].edge, j)) {
-                            con = true;
-                            break;
-                        }
-                    }
-                    if (con) {
-                        c = NavigationColours::withAlpha(NavigationColours::sBorderJoined, 48);
-                    } else {
-                        c = NavigationColours::withAlpha(NavigationColours::sBorderAlone, 160);
-                    }
-                } else {
-                    c = duRGBA(0, 48, 64, 32);
-                }
-            } else {
-                if (p->neis[j] != 0) {
-                    continue;
-                }
-            }
-
-            const float* v0 = &tile->verts[static_cast<std::ptrdiff_t>(p->verts[j] * 3)];
-            const float* v1 = &tile->verts[static_cast<std::ptrdiff_t>(p->verts[(j + 1) % nj] * 3)];
-
-            // Draw detail mesh edges which align with the actual poly edge.
-            // This is really slow.
-            for (std::int32_t k = 0; std::cmp_less(k, pd->triCount); ++k) {
-                const std::uint8_t* t
-                    = &tile->detailTris[(static_cast<std::size_t>(pd->triBase + static_cast<std::uint32_t>(k)) * 4)];
-                const float* tv[3];
-                for (std::int32_t m = 0; m < 3; ++m) {
-                    if (t[m] < p->vertCount) {
-                        tv[m] = &tile->verts[static_cast<std::ptrdiff_t>(p->verts[t[m]] * 3)];
-                    } else {
-                        tv[m]
-                            = &tile->detailVerts[(static_cast<std::size_t>(pd->vertBase + (t[m] - p->vertCount)) * 3)];
-                    }
-                }
-                for (std::int32_t m = 0, n = 2; m < 3; n = m++) {
-                    if ((dtGetDetailTriEdgeFlags(t[3], n) & DT_DETAIL_EDGE_BOUNDARY) == 0) {
-                        continue;
-                    }
-
-                    if (distancePtLine2d(tv[n], v0, v1) < thr && distancePtLine2d(tv[m], v0, v1) < thr) {
-                        dd->vertex(tv[n], c);
-                        dd->vertex(tv[m], c);
-                    }
-                }
-            }
-        }
-    }
-    dd->end();
-}
-
-std::int32_t getRgbaComponent(float v, std::int32_t base) {
-    return static_cast<std::int32_t>(std::round(v * static_cast<float>(base)));
-}
-
-std::uint32_t heatToColor(float heat, std::int32_t alpha) {
-    constexpr std::int32_t min = 100;
-    constexpr std::int32_t max = 200;
+std::uint32_t colourOfHeat(const float heat) {
+    constexpr std::uint32_t min = 100;
+    constexpr std::uint32_t max = 200;
     if (heat < 0.25f) {
-        return duRGBA(min, min + getRgbaComponent(4 * heat, max - min), max, alpha);
+        return Colours::pack(min, min + getRgbaComponent(4 * heat, max - min), max);
     }
     if (heat < 0.5f) {
-        return duRGBA(min, max, min + getRgbaComponent(1 - 4 * (heat - 0.5f), max - min), alpha);
+        return Colours::pack(min, max, min + getRgbaComponent(1 - 4 * (heat - 0.5f), max - min));
     }
     if (heat < 0.75f) {
-        return duRGBA(min + getRgbaComponent(4 * (heat - 0.5f), max - min), max, min, alpha);
+        return Colours::pack(min + getRgbaComponent(4 * (heat - 0.5f), max - min), max, min);
     }
-    return duRGBA(max, min + getRgbaComponent(1 - 4 * (heat - 0.75f), max - min), min, alpha);
+    return Colours::pack(max, min + getRgbaComponent(1 - 4 * (heat - 0.75f), max - min), min);
 }
 
-// Based on
-// https://github.com/recastnavigation/recastnavigation/blob/c5cbd53024c8a9d8d097a4371215e3342d2fdc87/DebugUtils/Source/DetourDebugDraw.cpp#L120-L235
-void drawMeshTile(
-    duDebugDraw* dd,
-    const dtNavMesh& mesh,
-    const dtNavMeshQuery* query,
-    const dtMeshTile* tile,
-    std::uint8_t flags,
-    float heat
-) {
-    dtPolyRef base = mesh.getPolyRefBase(tile);
+/// Whether `place` is on the line through `a` and `b`, as seen from above.
+bool isOnLine(const osg::Vec3f& place, const osg::Vec3f& a, const osg::Vec3f& b) {
+    constexpr float slack = 0.01f;
+    const osg::Vec3f line = b - a;
+    const osg::Vec3f way = place - a;
+    const float across = line.x() * way.z() - line.z() * way.x();
+    return across * across < slack * slack * (line.x() * line.x() + line.z() * line.z());
+}
 
-    auto tileNum = static_cast<std::int32_t>(mesh.decodePolyIdTile(base));
-    const std::uint32_t alpha = 128;
-    const std::uint32_t tileNumColor = duIntToCol(tileNum, static_cast<std::int32_t>(alpha));
-
-    dd->depthMask(false);
-
-    dd->begin(DU_DRAW_TRIS);
-    for (std::int32_t i = 0; i < tile->header->polyCount; ++i) {
-        const dtPoly* p = &tile->polys[i];
-        if (p->getType() == DT_POLYTYPE_OFFMESH_CONNECTION) { // Skip off-mesh links.
-            continue;
+bool isLinked(const GraphTile& tile, const GraphPolygon& polygon, const std::size_t edge) {
+    for (std::uint32_t i = polygon.mFirstLink; i != sNoLink; i = tile.getLink(i).mNext) {
+        if (tile.getLink(i).mEdge == edge) {
+            return true;
         }
+    }
+    return false;
+}
 
-        const dtPolyDetail* pd = &tile->detailMeshes[i];
+std::uint32_t colourOfEdge(const GraphTile& tile, const GraphPolygon& polygon, const std::size_t edge) {
+    if (polygon.mPast[edge] == GraphPolygon::sWall) {
+        return Colours::withAlpha(sEdge, 220);
+    }
+    if (!polygon.isOnBorder(edge)) {
+        return Colours::withAlpha(sEdge, 32);
+    }
+    return isLinked(tile, polygon, edge) ? Colours::withAlpha(Colours::sBorderJoined, 48)
+                                         : Colours::withAlpha(Colours::sBorderAlone, 160);
+}
 
-        std::uint32_t col = 0;
-        if (query && query->isInClosedList(base | static_cast<dtPolyRef>(i))) {
-            col = duRGBA(255, 196, 0, static_cast<std::int32_t>(alpha));
-        } else {
-            if (flags & NavMeshTileDrawFlagsColorTiles) {
-                col = duTransCol(tileNumColor, alpha);
-            } else if (flags & NavMeshTileDrawFlagsHeat) {
-                col = heatToColor(heat, static_cast<std::int32_t>(alpha));
-            } else {
-                col = duTransCol(colourOfArea(p->getArea()), alpha);
+std::size_t countGround(const GraphTile& tile) {
+    return tile.getPolygons().size() - tile.getConnections().size();
+}
+
+void drawGround(DebugDraw& draw, const GraphTile& tile, const std::optional<float> heat) {
+    draw.begin(osg::PrimitiveSet::TRIANGLES);
+    for (std::uint32_t i = 0; i < countGround(tile); ++i) {
+        const std::uint32_t colour = Colours::withAlpha(
+            heat.has_value() ? colourOfHeat(*heat) : colourOfArea(tile.getPolygons()[i].mArea), 128
+        );
+        for (const GraphTriangle& triangle : tile.getTriangles(i)) {
+            for (std::size_t j = 0; j < 3; ++j) {
+                draw.addVertex(tile.getCorner(i, triangle, j), colour);
             }
         }
+    }
+    draw.end();
+}
 
-        for (std::int32_t j = 0; std::cmp_less(j, pd->triCount); ++j) {
-            const std::uint8_t* t
-                = &tile->detailTris[(static_cast<std::size_t>(pd->triBase + static_cast<std::uint32_t>(j)) * 4)];
-            for (std::int32_t k = 0; k < 3; ++k) {
-                if (t[k] < p->vertCount) {
-                    dd->vertex(&tile->verts[static_cast<std::ptrdiff_t>(p->verts[t[k]] * 3)], col);
-                } else {
-                    dd->vertex(
-                        &tile->detailVerts[(static_cast<std::size_t>(pd->vertBase + t[k] - p->vertCount) * 3)], col
-                    );
+/// The edges of the polygons as their triangles have them, which lie on the ground where the polygons' own may not.
+void drawEdges(DebugDraw& draw, const GraphTile& tile) {
+    draw.begin(osg::PrimitiveSet::LINES);
+    for (std::uint32_t i = 0; i < countGround(tile); ++i) {
+        const GraphPolygon& polygon = tile.getPolygons()[i];
+        for (std::size_t edge = 0; edge < polygon.mCorners; ++edge) {
+            const std::uint32_t colour = colourOfEdge(tile, polygon, edge);
+            const osg::Vec3f& a = tile.getCorner(polygon, edge);
+            const osg::Vec3f& b = tile.getCorner(polygon, (edge + 1) % polygon.mCorners);
+            for (const GraphTriangle& triangle : tile.getTriangles(i)) {
+                for (std::size_t j = 0; j < 3; ++j) {
+                    const osg::Vec3f& from = tile.getCorner(i, triangle, j);
+                    const osg::Vec3f& to = tile.getCorner(i, triangle, (j + 1) % 3);
+                    if (triangle.isOutline(j) && isOnLine(from, a, b) && isOnLine(to, a, b)) {
+                        draw.addLine(from, to, colour);
+                    }
                 }
             }
         }
     }
-    dd->end();
+    draw.end();
+}
 
-    // Draw inter poly boundaries
-    drawPolyBoundaries(dd, tile, duRGBA(0, 48, 64, 32), 1.5f, true);
-
-    // Draw outer poly boundaries
-    drawPolyBoundaries(dd, tile, duRGBA(0, 48, 64, 220), 2.5f, false);
-
-    if (flags & NavMeshTileDrawFlagsOffMeshConnections) {
-        dd->begin(DU_DRAW_LINES, 2.0f);
-        for (std::int32_t i = 0; i < tile->header->polyCount; ++i) {
-            const dtPoly* p = &tile->polys[i];
-            if (p->getType() != DT_POLYTYPE_OFFMESH_CONNECTION) { // Skip regular polys.
-                continue;
-            }
-
-            std::uint32_t col = 0, col2 = 0;
-            if (query && query->isInClosedList(base | static_cast<dtPolyRef>(i))) {
-                col = duRGBA(255, 196, 0, 220);
-            } else {
-                col = duTransCol(colourOfArea(p->getArea()), 220);
-            }
-
-            const dtOffMeshConnection* con = &tile->offMeshCons[i - tile->header->offMeshBase];
-            const float* va = &tile->verts[static_cast<std::ptrdiff_t>(p->verts[0] * 3)];
-            const float* vb = &tile->verts[static_cast<std::ptrdiff_t>(p->verts[1] * 3)];
-
-            // Check to see if start and end end-points have links.
-            bool startSet = false;
-            bool endSet = false;
-            for (std::uint32_t k = p->firstLink; k != DT_NULL_LINK; k = tile->links[k].next) {
-                if (tile->links[k].edge == 0) {
-                    startSet = true;
-                }
-                if (tile->links[k].edge == 1) {
-                    endSet = true;
-                }
-            }
-
-            // End points and their on-mesh locations.
-            dd->vertex(va[0], va[1], va[2], col);
-            dd->vertex(con->pos[0], con->pos[1], con->pos[2], col);
-            col2 = startSet ? col : duRGBA(220, 32, 16, 196);
-            duAppendCircle(dd, con->pos[0], con->pos[1] + 0.1f, con->pos[2], con->rad, col2);
-
-            dd->vertex(vb[0], vb[1], vb[2], col);
-            dd->vertex(con->pos[3], con->pos[4], con->pos[5], col);
-            col2 = endSet ? col : duRGBA(220, 32, 16, 196);
-            duAppendCircle(dd, con->pos[3], con->pos[4] + 0.1f, con->pos[5], con->rad, col2);
-
-            // End point vertices.
-            dd->vertex(con->pos[0], con->pos[1], con->pos[2], duRGBA(0, 48, 64, 196));
-            dd->vertex(con->pos[0], con->pos[1] + 0.2f, con->pos[2], duRGBA(0, 48, 64, 196));
-
-            dd->vertex(con->pos[3], con->pos[4], con->pos[5], duRGBA(0, 48, 64, 196));
-            dd->vertex(con->pos[3], con->pos[4] + 0.2f, con->pos[5], duRGBA(0, 48, 64, 196));
-
-            // Connection arc.
-            duAppendArc(
-                dd, con->pos[0], con->pos[1], con->pos[2], con->pos[3], con->pos[4], con->pos[5], 0.25f,
-                (con->flags & 1) ? 0.6f : 0, 0.6f, col
+/// Each from where it was asked for to where it meets the ground, with a red ring round an end that meets none.
+void drawConnections(DebugDraw& draw, const GraphTile& tile) {
+    draw.begin(osg::PrimitiveSet::LINES);
+    for (std::size_t i = 0; i < tile.getConnections().size(); ++i) {
+        const GraphConnection& connection = tile.getConnections()[i];
+        const GraphPolygon& polygon = tile.getPolygons()[countGround(tile) + i];
+        const std::uint32_t colour = Colours::withAlpha(colourOfArea(connection.mArea), 220);
+        const osg::Vec3f ends[]{ connection.mStart, connection.mEnd };
+        for (std::size_t end = 0; end < 2; ++end) {
+            draw.addLine(tile.getCorner(polygon, end), ends[end], colour);
+            draw.addCircle(
+                ends[end] + osg::Vec3f(0, 0.1f, 0), tile.getRadius(),
+                isLinked(tile, polygon, end) ? colour : Colours::withAlpha(Colours::pack(220, 32, 16), 196)
             );
+            draw.addLine(ends[end], ends[end] + osg::Vec3f(0, 0.2f, 0), Colours::withAlpha(sEdge, 196));
         }
-        dd->end();
+        draw.addArc(connection.mStart, connection.mEnd, 0.25f, 0.6f, colour);
     }
+    draw.end();
+}
 
-    const std::uint32_t vcol = duRGBA(0, 0, 0, 196);
-    dd->begin(DU_DRAW_POINTS, 3.0f);
-    for (std::int32_t i = 0; i < tile->header->vertCount; ++i) {
-        const float* v = &tile->verts[static_cast<std::ptrdiff_t>(i * 3)];
-        dd->vertex(v[0], v[1], v[2], vcol);
+void drawVertices(DebugDraw& draw, const GraphTile& tile) {
+    draw.begin(osg::PrimitiveSet::POINTS);
+    for (const osg::Vec3f& vertex : tile.getVertices()) {
+        draw.addVertex(vertex, Colours::withAlpha(Colours::pack(0, 0, 0), 196));
     }
-    dd->end();
-
-    dd->depthMask(true);
+    draw.end();
 }
 } // namespace
 
 osg::ref_ptr<osg::Group> createNavMeshTileGroup(
-    const dtNavMesh& navMesh,
-    const dtMeshTile& meshTile,
+    const MeshQueries& queries,
+    const TilePosition& tile,
     const BuildSettings& settings,
-    const DetourSettings& detour,
     const osg::ref_ptr<osg::StateSet>& debugDrawStateSet,
-    std::uint8_t flags,
-    float heat
+    const std::optional<float> heat
 ) {
-    if (meshTile.header == nullptr) {
+    const std::optional<std::uint32_t> index = queries.mGraph.findAt(tile);
+    if (!index.has_value()) {
         return nullptr;
     }
+    const GraphTile& drawn = *queries.mGraph.getTile(*index);
 
     osg::ref_ptr<osg::Group> group(new osg::Group);
     constexpr float shift = 10.0f;
-    DebugDraw debugDraw(*group, debugDrawStateSet, osg::Vec3f(0, 0, shift), 1.0f / settings.mRecastScaleFactor);
-    dtNavMeshQuery navMeshQuery;
-    navMeshQuery.init(&navMesh, detour.mMaxNavMeshQueryNodes);
-    drawMeshTile(&debugDraw, navMesh, &navMeshQuery, &meshTile, flags, heat);
-
+    DebugDraw draw(*group, debugDrawStateSet, osg::Vec3f(0, 0, shift), 1.0f / settings.mRecastScaleFactor);
+    drawGround(draw, drawn, heat);
+    drawEdges(draw, drawn);
+    drawConnections(draw, drawn);
+    drawVertices(draw, drawn);
     return group;
 }
 } // namespace Nav

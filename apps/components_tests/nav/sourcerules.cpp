@@ -12,20 +12,14 @@ namespace {
 const std::filesystem::path sNavigator = sourceRoot() / "components" / "nav";
 
 const std::array sLineRules{
-    /// **Each library under the navigator knows one of the engines it stands on** (`docs/navigator.md`), and the
-    /// graph does not say so, as both come with what they link: physics is the scene's, Recast and Detour the
-    /// tile's and the mesh's.
+    /// **Physics is the scene's** (`docs/navigator.md`), and the graph of libraries does not say so, as it comes with
+    /// what they link.
     LineRule{ .mName = "physicsReachesTheNavigatorThroughItsSceneAlone",
-        .mPlaces = { sNavigator / "types", sNavigator / "tile", sNavigator / "store", sNavigator / "mesh",
-            sNavigator / "navigator", sNavigator / "debugdraw" },
+        .mPlaces = { sNavigator / "types", sNavigator / "polygons", sNavigator / "graph", sNavigator / "tile",
+            sNavigator / "store", sNavigator / "mesh", sNavigator / "navigator", sNavigator / "debugdraw" },
         .mMatch = [](std::string_view code) { return includeOfAny(code, { "<Bullet", "<LinearMath", "<btBullet" }); },
         .mExample = "#include <LinearMath/btVector3.h>",
         .mFix = "hand the scene the shape, and take triangles from it" },
-    LineRule{ .mName = "recastIsTheTilesAndTheMeshsAlone",
-        .mPlaces = { sNavigator / "types", sNavigator / "scene", sNavigator / "store", sNavigator / "navigator" },
-        .mMatch = [](std::string_view code) { return includeOfAny(code, { "<Recast", "<Detour", "<DebugDraw" }); },
-        .mExample = "#include <DetourNavMesh.h>",
-        .mFix = "build the tile in `tile`, or ask it of the mesh in `mesh`" },
     /// The game reads the player's settings (`mwworld/navigatorsettings`), so a test and a tool set their own.
     LineRule{ .mName = "theNavigatorReadsNoSettingOfThePlayers",
         .mPlaces = { sNavigator },

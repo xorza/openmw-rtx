@@ -4,19 +4,23 @@
 #include <limits>
 #include <optional>
 #include <random>
+#include <utility>
 #include <vector>
 
 #include <gtest/gtest.h>
 
-#include <DetourNavMesh.h>
-#include <DetourNavMeshQuery.h>
 #include <osg/Vec3f>
 
 #include <components/misc/bytebuffer.hpp>
+#include <components/misc/result.hpp>
+#include <components/nav/graph/graphsearch.hpp>
+#include <components/nav/graph/graphtile.hpp>
+#include <components/nav/graph/searchfilter.hpp>
+#include <components/nav/graph/tilegraph.hpp>
 #include <components/nav/tile/builderror.hpp>
 #include <components/nav/tile/buildsettings.hpp>
+#include <components/nav/tile/makegraphtile.hpp>
 #include <components/nav/tile/settingsutils.hpp>
-#include <components/nav/tile/tilebytes.hpp>
 #include <components/nav/tile/tilemesh.hpp>
 #include <components/nav/tile/tileposition.hpp>
 #include <components/nav/types/areatype.hpp>
@@ -132,18 +136,11 @@ TEST(NavTileMeshTest, aBlockWithAValueOutOfPlaceIsRefused) {
     EXPECT_FALSE(TileMesh::parse(withValue<std::uint8_t>(sDetailTriangles, 4)).has_value()) << "past its vertices";
 }
 
-/// Asks a mesh of `tile` alone for the polygon nearest to its middle, at any height.
-void findSomePolygon(const TileBytes& tile) {
-    dtNavMesh mesh;
-    ASSERT_TRUE(dtStatusSucceed(mesh.init(tile.mData.get(), tile.mSize, 0)));
-    dtNavMeshQuery query;
-    ASSERT_TRUE(dtStatusSucceed(query.init(&mesh, 16)));
-    const osg::Vec3f centre(12, 0, 12);
-    const osg::Vec3f reach(12, 1e30f, 12);
-    const dtQueryFilter filter;
-    dtPolyRef polygon = 0;
-    osg::Vec3f nearest;
-    query.findNearestPoly(centre.ptr(), reach.ptr(), &filter, &polygon, nearest.ptr());
+/// A graph of `tile` alone.
+TileGraph makeGraph(Result<GraphTile, BuildError> tile) {
+    TileGraph graph({ .mTileSide = getTileSize(makeGameSettings()), .mTilesMost = 1, .mPolygonsMost = 4096 });
+    graph.add(std::move(tile.value()));
+    return graph;
 }
 
 /// Whatever a block says, it is refused or safe to build of and to search: under a sanitizer this reads what a fault
@@ -170,108 +167,102 @@ TEST(NavTileMeshTest, aDamagedBlockIsRefusedOrBuilds) {
             ++refused;
             continue;
         }
-        const auto tile = makeTileBytes(*parsed, {}, sPerson, TilePosition(0, 0), settings);
-        if (tile.isOk()) {
-            ++built;
-            ASSERT_NO_FATAL_FAILURE(findSomePolygon(tile.value()));
-        }
+        const TileGraph graph = makeGraph(makeGraphTile(*parsed, {}, sPerson, TilePosition(0, 0), settings));
+        const GraphSearch search(graph, 16);
+        ++built;
+        search.findNearest(osg::Vec3f(12, 0, 12), osg::Vec3f(12, 1e30f, 12), SearchFilter(Flag_walk));
     }
     EXPECT_GT(refused, 1000u);
     EXPECT_GT(built, 1000u);
     EXPECT_EQ(refused + built, 20000u);
 }
 
-/// **A polygon Recast could not triangulate is still found**, by its outline: here the left square, asked for from
-/// beside it and from over it.
-TEST(NavTileBytesTest, aPolygonWithNoDetailTrianglesIsFoundByItsOutline) {
+/// **A polygon that could not be cut into triangles is still found**, by its outline: here the left square, asked for
+/// from beside it and from over it.
+TEST(NavGraphTileTest, aPolygonWithNoDetailTrianglesIsFoundByItsOutline) {
     Parts parts;
     parts.mDetailMeshes[3] = 0;
-    const auto bytes = makeTileBytes(TileMesh(parts.view()), {}, sPerson, TilePosition(0, 0), makeGameSettings());
-    ASSERT_TRUE(bytes.isOk());
-    dtNavMesh mesh;
-    ASSERT_TRUE(dtStatusSucceed(mesh.init(bytes.value().mData.get(), bytes.value().mSize, 0)));
-    dtNavMeshQuery query;
-    ASSERT_TRUE(dtStatusSucceed(query.init(&mesh, 16)));
-    const dtPolyRef left = mesh.getPolyRefBase(static_cast<const dtNavMesh&>(mesh).getTile(0));
+    const auto tile = makeGraphTile(TileMesh(parts.view()), {}, sPerson, TilePosition(0, 0), makeGameSettings());
+    ASSERT_TRUE(tile.isOk());
 
     // From x 21.6 to 23.6 and z 0 to 2, at a height of 1.
-    osg::Vec3f closest;
-    bool isOver = true;
-    ASSERT_TRUE(dtStatusSucceed(query.closestPointOnPoly(left, osg::Vec3f(20, 5, 0.5f).ptr(), closest.ptr(), &isOver)));
-    EXPECT_FALSE(isOver);
-    EXPECT_NEAR(closest.x(), 21.6f, 1e-5f);
-    EXPECT_NEAR(closest.y(), 1, 1e-5f);
-    EXPECT_NEAR(closest.z(), 0.5f, 1e-5f);
+    const PlaceOnPolygon beside = tile.value().getNearestOn(0, osg::Vec3f(20, 5, 0.5f));
+    EXPECT_FALSE(beside.mIsOver);
+    EXPECT_NEAR(beside.mPlace.x(), 21.6f, 1e-5f);
+    EXPECT_NEAR(beside.mPlace.y(), 1, 1e-5f);
+    EXPECT_NEAR(beside.mPlace.z(), 0.5f, 1e-5f);
 
-    ASSERT_TRUE(dtStatusSucceed(query.closestPointOnPoly(left, osg::Vec3f(22, 5, 1).ptr(), closest.ptr(), &isOver)));
-    EXPECT_TRUE(isOver);
-    EXPECT_NEAR(closest.x(), 22, 1e-5f);
-    EXPECT_NEAR(closest.y(), 1, 1e-5f);
-    EXPECT_NEAR(closest.z(), 1, 1e-5f);
+    const PlaceOnPolygon over = tile.value().getNearestOn(0, osg::Vec3f(22, 5, 1));
+    EXPECT_TRUE(over.mIsOver);
+    EXPECT_NEAR(over.mPlace.x(), 22, 1e-5f);
+    EXPECT_NEAR(over.mPlace.y(), 1, 1e-5f);
+    EXPECT_NEAR(over.mPlace.z(), 1, 1e-5f);
 }
 
-const dtMeshHeader& headerOf(const TileBytes& bytes) {
-    return *reinterpret_cast<const dtMeshHeader*>(bytes.mData.get());
-}
-
-TEST(NavTileBytesTest, aTileStandsAtItsPlaceAndSharesItsBorderToTheBit) {
+TEST(NavGraphTileTest, aTileStandsAtItsPlaceAndSharesItsBorderToTheBit) {
     const BuildSettings settings = makeGameSettings();
     const TileMesh mesh(Parts().view());
     // Far out, where a float no longer holds a tile's side times its number exactly.
     for (const std::int32_t x : { 0, -7, 231 }) {
-        const auto left = makeTileBytes(mesh, {}, sPerson, TilePosition(x, 5), settings);
-        const auto right = makeTileBytes(mesh, {}, sPerson, TilePosition(x + 1, 5), settings);
+        const auto left = makeGraphTile(mesh, {}, sPerson, TilePosition(x, 5), settings);
+        const auto right = makeGraphTile(mesh, {}, sPerson, TilePosition(x + 1, 5), settings);
         ASSERT_TRUE(left.isOk());
         ASSERT_TRUE(right.isOk());
-        const dtMeshHeader& header = headerOf(left.value());
-        EXPECT_EQ(header.x, x);
-        EXPECT_EQ(header.y, 5);
-        EXPECT_EQ(header.polyCount, 2);
-        EXPECT_FLOAT_EQ(header.bmin[0], static_cast<float>(x) * 25.6f);
-        EXPECT_FLOAT_EQ(header.bmin[1], 1.0f);
-        EXPECT_FLOAT_EQ(header.bmax[1], 3.0f);
-        EXPECT_FLOAT_EQ(header.bmin[2], 128.0f);
-        EXPECT_EQ(header.bmax[0], headerOf(right.value()).bmin[0]);
-        EXPECT_FLOAT_EQ(header.walkableRadius, 1.4f);
-        EXPECT_FLOAT_EQ(header.walkableHeight, 4.0f);
-        EXPECT_FLOAT_EQ(header.walkableClimb, 1.0f);
+        const GraphTile& tile = left.value();
+        EXPECT_EQ(tile.getPlace(), TilePosition(x, 5));
+        EXPECT_EQ(tile.getPolygons().size(), 2u);
+        EXPECT_FLOAT_EQ(tile.getMin().x(), static_cast<float>(x) * 25.6f);
+        EXPECT_FLOAT_EQ(tile.getMin().y(), 1.0f);
+        EXPECT_FLOAT_EQ(tile.getMax().y(), 3.0f);
+        EXPECT_FLOAT_EQ(tile.getMin().z(), 128.0f);
+        EXPECT_EQ(tile.getMax().x(), right.value().getMin().x());
+        EXPECT_FLOAT_EQ(tile.getRadius(), 1.4f);
+        EXPECT_FLOAT_EQ(tile.getClimb(), 1.0f);
     }
 }
 
-TEST(NavTileBytesTest, aPolygonIsFlaggedByItsAreaAndItsDetailMovedWithTheTile) {
-    const auto bytes = makeTileBytes(TileMesh(Parts().view()), {}, sPerson, TilePosition(1, -2), makeGameSettings());
-    ASSERT_TRUE(bytes.isOk());
-    dtNavMesh mesh;
-    ASSERT_TRUE(dtStatusSucceed(mesh.init(bytes.value().mData.get(), bytes.value().mSize, 0)));
-    const dtMeshTile& tile = *static_cast<const dtNavMesh&>(mesh).getTile(0);
-    EXPECT_EQ(tile.polys[0].flags, Flag_walk);
-    EXPECT_EQ(tile.polys[0].getArea(), AreaType_ground);
-    EXPECT_EQ(tile.polys[1].flags, Flag_swim);
-    EXPECT_EQ(tile.polys[1].getArea(), AreaType_water);
-    ASSERT_EQ(tile.header->detailVertCount, 1) << "the one that is no polygon's corner";
-    EXPECT_FLOAT_EQ(tile.detailVerts[0], 25.6f + 3.0f);
-    EXPECT_FLOAT_EQ(tile.detailVerts[1], 1.0f);
-    EXPECT_FLOAT_EQ(tile.detailVerts[2], -51.2f + 1.0f);
+TEST(NavGraphTileTest, aPolygonIsFlaggedByItsAreaAndItsDetailMovedWithTheTile) {
+    const auto made = makeGraphTile(TileMesh(Parts().view()), {}, sPerson, TilePosition(1, -2), makeGameSettings());
+    ASSERT_TRUE(made.isOk());
+    const GraphTile& tile = made.value();
+    EXPECT_EQ(tile.getPolygons()[0].mFlags, Flag_walk);
+    EXPECT_EQ(tile.getPolygons()[0].mArea, AreaType_ground);
+    EXPECT_EQ(tile.getPolygons()[1].mFlags, Flag_swim);
+    EXPECT_EQ(tile.getPolygons()[1].mArea, AreaType_water);
+
+    // The second triangle of the water ends at the one vertex that is no polygon's corner.
+    ASSERT_EQ(tile.getTriangles(1).size(), 2u);
+    const osg::Vec3f& added = tile.getCorner(1, tile.getTriangles(1)[1], 2);
+    EXPECT_FLOAT_EQ(added.x(), 25.6f + 3.0f);
+    EXPECT_FLOAT_EQ(added.y(), 1.0f);
+    EXPECT_FLOAT_EQ(added.z(), -51.2f + 1.0f);
 }
 
-TEST(NavTileBytesTest, aLinkIsHeldByTheTileItStartsIn) {
+TEST(NavGraphTileTest, aLinkIsHeldByTheTileItStartsIn) {
     const TileMesh mesh(Parts().view());
     const BuildSettings settings = makeGameSettings();
     // A tile is 25.6 to a side in the mesh's units.
-    const auto at = [&](const float x) { return fromNavMeshCoordinates(settings, osg::Vec3f(x, 1, 1)); };
-    const Link inside{ .mStart = at(22), .mEnd = at(40), .mArea = AreaType_door };
-    const Link outside{ .mStart = at(40), .mEnd = at(22), .mArea = AreaType_door };
-    const Link links[] = { outside, inside };
-    const auto bytes = makeTileBytes(mesh, links, sPerson, TilePosition(0, 0), settings);
-    ASSERT_TRUE(bytes.isOk());
-    EXPECT_EQ(headerOf(bytes.value()).offMeshConCount, 1);
-    EXPECT_EQ(headerOf(bytes.value()).polyCount, 3);
+    const auto at
+        = [&](const float x, const float height) { return fromNavMeshCoordinates(settings, osg::Vec3f(x, height, 1)); };
+    const Link inside{ .mStart = at(22, 1), .mEnd = at(40, 1), .mArea = AreaType_door };
+    const Link outside{ .mStart = at(40, 1), .mEnd = at(22, 1), .mArea = AreaType_door };
+    // Over all there is in the tile, whose ground is at 1, by more than a step, which is 1.
+    const Link above{ .mStart = at(22, 2.5f), .mEnd = at(40, 1), .mArea = AreaType_door };
+    const Link links[] = { outside, inside, above };
+    const auto made = makeGraphTile(mesh, links, sPerson, TilePosition(0, 0), settings);
+    ASSERT_TRUE(made.isOk());
+    ASSERT_EQ(made.value().getConnections().size(), 1u);
+    EXPECT_FLOAT_EQ(made.value().getConnections()[0].mStart.x(), 22);
+    EXPECT_FLOAT_EQ(made.value().getConnections()[0].mEnd.x(), 40);
+    ASSERT_EQ(made.value().getPolygons().size(), 3u);
+    EXPECT_TRUE(made.value().getPolygons()[2].isConnection());
+    EXPECT_EQ(made.value().getPolygons()[2].mFlags, Flag_openDoor);
 
     // A link takes a polygon's number.
     BuildSettings tight = settings;
     tight.mMaxPolygons = 2;
-    EXPECT_TRUE(makeTileBytes(mesh, {}, sPerson, TilePosition(0, 0), tight).isOk());
-    const auto refused = makeTileBytes(mesh, links, sPerson, TilePosition(0, 0), tight);
+    EXPECT_TRUE(makeGraphTile(mesh, {}, sPerson, TilePosition(0, 0), tight).isOk());
+    const auto refused = makeGraphTile(mesh, links, sPerson, TilePosition(0, 0), tight);
     ASSERT_FALSE(refused.isOk());
     EXPECT_EQ(refused.error(), BuildError::TooManyPolygons);
 }

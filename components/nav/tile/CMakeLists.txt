@@ -1,20 +1,19 @@
-# One tile, from plain values to the bytes Detour takes.
+# One tile, from plain values to what a graph joins.
 openmw_add_library(
     openmw-nav-tile
     DEPENDS
         openmw-components
+        openmw-nav-graph
         openmw-nav-polygons
         openmw-nav-types
     LINKS
         OpenSceneGraph::osg
-    PRIVATE_LINKS
-        RecastNavigation::Detour
     SOURCES
         agentvoxels.cpp
         builderror.cpp
         buildpolygons.cpp
+        makegraphtile.cpp
         tilearea.cpp
-        tilebytes.cpp
         tilegeometry.cpp
         tilemesh.cpp
         voxelfield.cpp
@@ -23,11 +22,11 @@ openmw_add_library(
         builderror.hpp
         buildpolygons.hpp
         buildsettings.hpp
+        makegraphtile.hpp
         recastparams.hpp
         settingsutils.hpp
         tilearea.hpp
         tilebounds.hpp
-        tilebytes.hpp
         tilegeometry.hpp
         tilemesh.hpp
         tileposition.hpp

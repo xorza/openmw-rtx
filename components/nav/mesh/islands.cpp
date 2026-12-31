@@ -3,23 +3,14 @@
 #include <algorithm>
 #include <cassert>
 #include <numeric>
+#include <optional>
 #include <span>
+
+#include <components/nav/graph/graphtile.hpp>
+#include <components/nav/graph/tilegraph.hpp>
 
 namespace Nav {
 namespace {
-/// Where a polygon is: its tile's place in the mesh, and its own in the tile.
-struct Place {
-    std::uint32_t mTile = 0;
-    std::uint32_t mPolygon = 0;
-};
-
-Place getPlace(const dtNavMesh& mesh, const dtPolyRef polygon) {
-    Place place;
-    std::uint32_t salt = 0;
-    mesh.decodePolyId(polygon, salt, place.mTile, place.mPolygon);
-    return place;
-}
-
 /// The least member of the set `member` is in, each member naming one no greater than itself.
 std::uint32_t findRoot(const std::span<std::uint32_t> sets, std::uint32_t member) {
     while (sets[member] != member) {
@@ -51,32 +42,31 @@ void reset(std::vector<std::uint32_t>& sets, const std::size_t size) {
 Islands::Islands(const std::size_t tilesMost)
     : mTiles(tilesMost) {}
 
-void Islands::update(const dtNavMesh& mesh, const std::uint32_t index) {
+void Islands::update(const TileGraph& graph, const std::uint32_t index) {
     Tile& changed = mTiles[index];
-    const dtMeshTile& tile = *mesh.getTile(static_cast<std::int32_t>(index));
-    if (tile.header == nullptr) {
+    const GraphTile* const tile = graph.getTile(index);
+    if (tile == nullptr) {
         // Where it was is what its neighbours are found by.
         changed.mGroups.clear();
         changed.mFlags.clear();
         changed.mJoints.clear();
     } else {
-        changed.mX = tile.header->x;
-        changed.mY = tile.header->y;
-        group(tile, index, mesh);
+        changed.mPlace = tile->getPlace();
+        group(*tile, index, graph);
     }
 
     // A link is told in the tile it leaves, and reaches no further than the tiles round it.
-    for (std::int32_t x = changed.mX - 1; x <= changed.mX + 1; ++x) {
-        for (std::int32_t y = changed.mY - 1; y <= changed.mY + 1; ++y) {
-            if (const dtMeshTile* const near = mesh.getTileAt(x, y, 0)) {
-                join(*near, mesh.decodePolyIdTile(mesh.getPolyRefBase(near)), mesh);
+    for (std::int32_t x = -1; x <= 1; ++x) {
+        for (std::int32_t y = -1; y <= 1; ++y) {
+            if (const std::optional<std::uint32_t> beside = graph.findAt(changed.mPlace + osg::Vec2i(x, y))) {
+                join(*graph.getTile(*beside), *beside, graph);
             }
         }
     }
     ++mRevision;
 }
 
-bool Islands::areJoined(const dtNavMesh& mesh, const dtPolyRef from, const dtPolyRef to, const Flags include) {
+bool Islands::areJoined(const TileGraph& graph, const PolygonRef from, const PolygonRef to, const Flags include) {
     const Flags known = include & (sFlagSets - 1);
     if (mStartsRevision != mRevision) {
         mStarts.clear();
@@ -93,16 +83,16 @@ bool Islands::areJoined(const dtNavMesh& mesh, const dtPolyRef from, const dtPol
         number(numbering, known);
         numbering.mRevision = mRevision;
     }
-    return numbering.mIslands[getGroup(mesh, from)] == numbering.mIslands[getGroup(mesh, to)];
+    return numbering.mIslands[getGroup(graph, from)] == numbering.mIslands[getGroup(graph, to)];
 }
 
-void Islands::group(const dtMeshTile& from, const std::uint32_t index, const dtNavMesh& mesh) {
-    const std::span<const dtPoly> polygons(from.polys, static_cast<std::size_t>(from.header->polyCount));
+void Islands::group(const GraphTile& from, const std::uint32_t index, const TileGraph& graph) {
+    const std::span<const GraphPolygon> polygons = from.getPolygons();
     reset(mScratch, polygons.size());
     for (std::uint32_t i = 0; i < polygons.size(); ++i) {
-        for (std::uint32_t link = polygons[i].firstLink; link != DT_NULL_LINK; link = from.links[link].next) {
-            const Place other = getPlace(mesh, from.links[link].ref);
-            if (other.mTile == index && polygons[other.mPolygon].flags == polygons[i].flags) {
+        for (std::uint32_t link = polygons[i].mFirstLink; link != sNoLink; link = from.getLink(link).mNext) {
+            const PolygonIndices other = graph.getIndices(from.getLink(link).mTo);
+            if (other.mTile == index && polygons[other.mPolygon].mFlags == polygons[i].mFlags) {
                 unite(mScratch, i, other.mPolygon);
             }
         }
@@ -115,19 +105,19 @@ void Islands::group(const dtMeshTile& from, const std::uint32_t index, const dtN
     for (std::uint32_t i = 0; i < polygons.size(); ++i) {
         if (mScratch[i] == i) {
             tile.mGroups[i] = static_cast<std::uint16_t>(tile.mFlags.size());
-            tile.mFlags.push_back(polygons[i].flags);
+            tile.mFlags.push_back(polygons[i].mFlags);
         } else {
             tile.mGroups[i] = tile.mGroups[mScratch[i]];
         }
     }
 }
 
-void Islands::join(const dtMeshTile& from, const std::uint32_t index, const dtNavMesh& mesh) {
+void Islands::join(const GraphTile& from, const std::uint32_t index, const TileGraph& graph) {
     Tile& tile = mTiles[index];
     tile.mJoints.clear();
     for (std::uint32_t i = 0; i < tile.mGroups.size(); ++i) {
-        for (std::uint32_t link = from.polys[i].firstLink; link != DT_NULL_LINK; link = from.links[link].next) {
-            const Place other = getPlace(mesh, from.links[link].ref);
+        for (std::uint32_t link = from.getPolygons()[i].mFirstLink; link != sNoLink; link = from.getLink(link).mNext) {
+            const PolygonIndices other = graph.getIndices(from.getLink(link).mTo);
             const Joint joint{
                 .mTile = other.mTile, .mOwn = tile.mGroups[i], .mOther = mTiles[other.mTile].mGroups[other.mPolygon]
             };
@@ -157,8 +147,8 @@ void Islands::number(Numbering& numbering, const Flags include) {
     flatten(numbering.mIslands);
 }
 
-std::uint32_t Islands::getGroup(const dtNavMesh& mesh, const dtPolyRef polygon) const {
-    const Place place = getPlace(mesh, polygon);
+std::uint32_t Islands::getGroup(const TileGraph& graph, const PolygonRef polygon) const {
+    const PolygonIndices place = graph.getIndices(polygon);
     assert(place.mTile < mTiles.size());
     assert(place.mPolygon < mTiles[place.mTile].mGroups.size());
     return mStarts[place.mTile] + mTiles[place.mTile].mGroups[place.mPolygon];

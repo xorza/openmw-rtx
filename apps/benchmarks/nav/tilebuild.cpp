@@ -15,10 +15,11 @@
 #include <components/contentstore/key.hpp>
 #include <components/misc/hashstate.hpp>
 #include <components/misc/parallel.hpp>
+#include <components/nav/graph/graphtile.hpp>
 #include <components/nav/store/tilekey.hpp>
 #include <components/nav/tile/buildpolygons.hpp>
 #include <components/nav/tile/buildsettings.hpp>
-#include <components/nav/tile/tilebytes.hpp>
+#include <components/nav/tile/makegraphtile.hpp>
 #include <components/nav/tile/tilemesh.hpp>
 #include <components/nav/tile/tileposition.hpp>
 #include <components/nav/tile/voxelfield.hpp>
@@ -46,21 +47,21 @@ struct Prepared {
     std::size_t mTriangles = 0;
     std::size_t mPolygons = 0;
 
-    /// The workload's digest, and that of every byte built of it.
+    /// The workload's digest, and that of every mesh built of it.
     std::string mLabel;
 };
 
-TileBytes makeBytes(
+GraphTile makeJoinable(
     const TileMesh& mesh,
     const CorpusTile& tile,
     const std::size_t size,
     const BuildSettings& settings
 ) {
-    auto bytes = makeTileBytes(mesh, tile.mGeometry.mLinks, tile.mSizes[size], TilePosition(3, 5), settings);
-    if (!bytes.isOk()) {
-        throw std::runtime_error("a tile of the workload has no bytes");
+    auto made = makeGraphTile(mesh, tile.mGeometry.mLinks, tile.mSizes[size], TilePosition(3, 5), settings);
+    if (!made.isOk()) {
+        throw std::runtime_error("a tile of the workload cannot be made");
     }
-    return std::move(bytes.value());
+    return std::move(made.value());
 }
 
 std::string spell(const Misc::HashState& digest) {
@@ -105,8 +106,6 @@ std::shared_ptr<const Prepared> prepare(std::shared_ptr<const Workload> workload
             prepared->mTriangles += tiles[i].mGeometry.mAreas.size();
             prepared->mPolygons += mesh.getPolygonCount();
             if (!mesh.isEmpty()) {
-                const TileBytes bytes = makeBytes(mesh, tiles[i], size, settings);
-                made.add(std::as_bytes(std::span(bytes.mData.get(), static_cast<std::size_t>(bytes.mSize))));
                 ++prepared->mWalkable;
             }
         }
@@ -151,8 +150,8 @@ struct PolygonsStage {
     }
 };
 
-struct BytesStage {
-    static constexpr const char* sName = "bytes";
+struct GraphStage {
+    static constexpr const char* sName = "graph";
 
     static std::size_t count(const Prepared& prepared) { return prepared.mWalkable; }
 
@@ -161,7 +160,7 @@ struct BytesStage {
         for (std::size_t size = 0; size < meshes.size(); ++size) {
             if (!meshes[size].isEmpty()) {
                 benchmark::DoNotOptimize(
-                    makeBytes(meshes[size], prepared.mWorkload->mTiles[at], size, prepared.mSettings)
+                    makeJoinable(meshes[size], prepared.mWorkload->mTiles[at], size, prepared.mSettings)
                 );
             }
         }
@@ -203,6 +202,6 @@ void registerTileBuild(std::shared_ptr<const Workload> workload) {
     addStage<DigestStage>(prepared);
     addStage<VoxelsStage>(prepared);
     addStage<PolygonsStage>(prepared);
-    addStage<BytesStage>(prepared);
+    addStage<GraphStage>(prepared);
 }
 } // namespace Nav::Benches

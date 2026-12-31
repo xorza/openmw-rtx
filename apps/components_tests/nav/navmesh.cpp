@@ -6,9 +6,10 @@
 
 #include <gtest/gtest.h>
 
+#include <components/nav/graph/tilegraph.hpp>
 #include <components/nav/mesh/navmesh.hpp>
+#include <components/nav/tile/makegraphtile.hpp>
 #include <components/nav/tile/tilearea.hpp>
-#include <components/nav/tile/tilebytes.hpp>
 #include <components/nav/tile/tilemesh.hpp>
 
 #include "settings.hpp"
@@ -37,9 +38,9 @@ struct NavMeshTest : testing::Test {
     }
 
     void put(const TilePosition& tile) {
-        auto bytes = makeTileBytes(mFloor, {}, Tests::sPerson, tile, mSettings.mRecast);
-        ASSERT_TRUE(bytes.isOk());
-        mMesh.put(tile, std::move(bytes.value()));
+        auto made = makeGraphTile(mFloor, {}, Tests::sPerson, tile, mSettings.mRecast);
+        ASSERT_TRUE(made.isOk());
+        mMesh.put(std::move(made.value()));
     }
 
     std::vector<TilePosition> getTiles() const {
@@ -51,10 +52,7 @@ struct NavMeshTest : testing::Test {
         return tiles;
     }
 
-    bool isInDetour(const TilePosition& tile) const {
-        const auto queries = mMesh.query();
-        return queries->mWhole.getAttachedNavMesh()->getTileAt(tile.x(), tile.y(), 0) != nullptr;
-    }
+    bool isInGraph(const TilePosition& tile) const { return mMesh.query()->mGraph.findAt(tile).has_value(); }
 };
 
 TEST_F(NavMeshTest, aTileIsHadOnceItIsPutAndOneWithNothingToWalkOnAsWell) {
@@ -67,12 +65,12 @@ TEST_F(NavMeshTest, aTileIsHadOnceItIsPutAndOneWithNothingToWalkOnAsWell) {
     EXPECT_EQ(mMesh.getState({ 0, 0 }), TileState::Walkable);
     EXPECT_EQ(mMesh.getState({ 1, 0 }), TileState::Empty);
     EXPECT_EQ(getTiles(), (std::vector<TilePosition>{ { 0, 0 } }));
-    EXPECT_TRUE(isInDetour({ 0, 0 }));
-    EXPECT_FALSE(isInDetour({ 1, 0 }));
+    EXPECT_TRUE(isInGraph({ 0, 0 }));
+    EXPECT_FALSE(isInGraph({ 1, 0 }));
 
     mMesh.putEmpty({ 0, 0 });
     EXPECT_EQ(mMesh.getState({ 0, 0 }), TileState::Empty);
-    EXPECT_FALSE(isInDetour({ 0, 0 })) << "the ground went";
+    EXPECT_FALSE(isInGraph({ 0, 0 })) << "the ground went";
 }
 
 TEST_F(NavMeshTest, aTilePutAgainIsAnotherAndIsCounted) {
@@ -96,7 +94,7 @@ TEST_F(NavMeshTest, aTilePutAgainIsAnotherAndIsCounted) {
     }
 }
 
-/// **A tile that left the area is gone from this call**, and Detour's mesh lets go of one a call after it.
+/// **A tile that left the area is gone from this call**, and the graph lets go of one a call after it.
 TEST_F(NavMeshTest, aTileThatLeftIsNotHadAndGoesOneAtATime) {
     moveTo({ 0, 0 });
     put({ 0, 0 });
@@ -107,12 +105,12 @@ TEST_F(NavMeshTest, aTileThatLeftIsNotHadAndGoesOneAtATime) {
     EXPECT_EQ(mMesh.getState({ -1, 0 }), TileState::Unknown);
 
     EXPECT_TRUE(mMesh.removeLeft());
-    EXPECT_NE(isInDetour({ -1, 0 }), isInDetour({ 0, 1 }));
+    EXPECT_NE(isInGraph({ -1, 0 }), isInGraph({ 0, 1 }));
     EXPECT_TRUE(mMesh.removeLeft());
-    EXPECT_FALSE(isInDetour({ -1, 0 }));
-    EXPECT_FALSE(isInDetour({ 0, 1 }));
+    EXPECT_FALSE(isInGraph({ -1, 0 }));
+    EXPECT_FALSE(isInGraph({ 0, 1 }));
     EXPECT_FALSE(mMesh.removeLeft());
-    EXPECT_TRUE(isInDetour({ 0, 0 }));
+    EXPECT_TRUE(isInGraph({ 0, 0 }));
 }
 
 TEST_F(NavMeshTest, aTileFinishedAfterItLeftIsNotTaken) {
@@ -121,11 +119,11 @@ TEST_F(NavMeshTest, aTileFinishedAfterItLeftIsNotTaken) {
     mMesh.putEmpty({ 6, 0 });
     EXPECT_EQ(getTiles(), std::vector<TilePosition>());
     EXPECT_EQ(mMesh.getState({ 6, 0 }), TileState::Unknown);
-    EXPECT_FALSE(isInDetour({ 5, 0 }));
+    EXPECT_FALSE(isInGraph({ 5, 0 }));
 }
 
 /// **A tile that comes back before it was let go of takes its own place, and a mesh with no room makes it** from what
-/// left: Detour refuses a second tile at a place and a sixth of five.
+/// left: a graph has one tile a place, and here five in all.
 TEST_F(NavMeshTest, whatLeftMakesRoomForWhatComes) {
     const auto putAll = [&](const TilePosition& centre) {
         for (const TilePosition offset :
@@ -145,8 +143,8 @@ TEST_F(NavMeshTest, whatLeftMakesRoomForWhatComes) {
     putAll({ 10, 0 });
     EXPECT_EQ(getTiles().size(), 5u);
     EXPECT_FALSE(mMesh.removeLeft()) << "all five made room";
-    EXPECT_FALSE(isInDetour({ 0, 0 }));
-    EXPECT_TRUE(isInDetour({ 10, 0 }));
+    EXPECT_FALSE(isInGraph({ 0, 0 }));
+    EXPECT_TRUE(isInGraph({ 10, 0 }));
 }
 } // namespace
 } // namespace Nav

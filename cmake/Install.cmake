@@ -36,7 +36,7 @@ add_dependencies(
 # The licences of what the fork compiles into the binaries, beside the GPL's own text: each asks for
 # its notice in every copy, binaries included, but SDL's zlib, which goes in so that no licence of
 # what is compiled in is missing. `files/licenses` holds each text as its source ships it, and
-# FidelityFX's and Recast's stay with their sources.
+# FidelityFX's stays with its sources.
 set(licenses "${CMAKE_INSTALL_DOCDIR}/licenses")
 
 # The vcpkg set's, each port's own `copyright` as vcpkg installs it, under the port's name: every library the
@@ -63,16 +63,10 @@ foreach(component game tools)
     )
     install(
         FILES
-            "${PROJECT_SOURCE_DIR}/extern/recastnavigation/License.txt"
-        DESTINATION "${licenses}"
-        RENAME "recastnavigation.txt"
-        COMPONENT ${component}
-    )
-    install(
-        FILES
             "${PROJECT_SOURCE_DIR}/files/licenses/VulkanMemoryAllocator.txt"
             "${PROJECT_SOURCE_DIR}/files/licenses/volk.txt"
             "${PROJECT_SOURCE_DIR}/files/licenses/SDL3.txt"
+            "${PROJECT_SOURCE_DIR}/files/licenses/recastnavigation.txt"
             "${PROJECT_SOURCE_DIR}/files/licenses/rgbcx.txt"
             "${PROJECT_SOURCE_DIR}/files/licenses/bc7enc.txt"
             "${PROJECT_SOURCE_DIR}/files/licenses/Lucide.txt"

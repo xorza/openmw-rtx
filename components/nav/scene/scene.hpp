@@ -141,7 +141,7 @@ private:
     std::vector<Land> mLands;
     std::vector<Water> mWaters;
 
-    /// Each under the tile it starts in, which is the one Detour keeps it in.
+    /// Each under the tile it starts in, which is the one the graph keeps it in.
     std::unordered_map<ObjectId, std::vector<PlacedLink>> mLinks;
 
     std::vector<TileRange> mChanged;
