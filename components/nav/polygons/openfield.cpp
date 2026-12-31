@@ -26,16 +26,11 @@
 #include <limits>
 #include <vector>
 
-#include <components/debug/debuglog.hpp>
-
 #include "directions.hpp"
 #include "heightfield.hpp"
 
 namespace Nav {
 namespace {
-/// How many floors of a column a neighbour can be found on.
-constexpr std::uint32_t sFloorsMost = 63;
-
 constexpr std::int32_t sSky = 0xffff;
 
 /// The most that is told of the room over a floor.
@@ -102,7 +97,6 @@ OpenField openSpans(const Heightfield& solid, const std::int32_t height, const s
     }
     open.mColumns.push_back(static_cast<std::uint32_t>(open.mFloors.size()));
 
-    std::uint32_t floorsMost = 0;
     open.mNeighbours.resize(count, { OpenField::sNone, OpenField::sNone, OpenField::sNone, OpenField::sNone });
     for (std::int32_t row = 0; row < shape.mRows; ++row) {
         for (std::int32_t column = 0; column < shape.mAcross; ++column) {
@@ -133,20 +127,12 @@ OpenField openSpans(const Heightfield& solid, const std::int32_t height, const s
                             || std::min(ceiling, besideFloor + rooms[beside]) - std::max(floor, besideFloor) < height) {
                             continue;
                         }
-                        const std::uint32_t level = beside - thereBegin;
-                        if (level >= sFloorsMost) {
-                            floorsMost = std::max(floorsMost, level + 1);
-                            continue;
-                        }
                         open.mNeighbours[place][direction] = beside;
                         break;
                     }
                 }
             }
         }
-    }
-    if (floorsMost != 0) {
-        Log(Debug::Warning) << "A column has " << floorsMost << " floors, of which " << sFloorsMost << " are joined";
     }
     return open;
 }

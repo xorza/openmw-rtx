@@ -23,6 +23,7 @@ target_sources(
         nav/islands.cpp
         nav/navigator.cpp
         nav/navmesh.cpp
+        nav/openfield.cpp
         nav/scene.cpp
         nav/settingsutils.cpp
         nav/sourcerules.cpp

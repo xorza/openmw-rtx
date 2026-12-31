@@ -348,11 +348,6 @@ goes from `components/debug/debugging`, `apps/openmw/main.cpp`, `engine` and `mw
 - **osgQt**, which the editor alone uses, and **sol3**, 33,000 lines of templates with an upstream of their own.
 - **FidelityFX's headers**, which are replaced whole by a later tag.
 
-## Found
-
-- **A column's floors past the 63rd have no neighbours** (`openSpans`, `components/nav/polygons/openfield.cpp`): the
-  bound was of Recast's packed links, and the neighbours are whole places now.
-
 ## Decisions
 
 - **Recast and Detour are two libraries, not more files in `tile` and `mesh`.** The graph then proves what a rule by
