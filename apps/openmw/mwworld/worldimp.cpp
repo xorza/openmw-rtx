@@ -1479,24 +1479,6 @@ void World::updateNavigator(const std::chrono::nanoseconds elapsed) {
     mNavigator->update(edit, getPlayerPtr().getRefData().getPosition().asVec3());
 }
 
-void World::awaitNavigator() {
-    // The screen is only for a wait there is.
-    if (mNavigator->awaitRequired(std::chrono::milliseconds::zero()).isDone()) {
-        return;
-    }
-    Loading::Listener* const listener = MWBase::Environment::get().getWindowManager()->getLoadingScreen();
-    const Loading::ScopedLoad load(listener);
-    Loading::awaitOnScreen(
-        *listener,
-        Loading::ScreenWaitAsk{
-            .mLabel = "#{OMWEngine:BuildingNavigationMesh}",
-            .mNote = {},
-            .mAwait = [&](const std::chrono::milliseconds patience) { return mNavigator->awaitRequired(patience); },
-            .mQuits = [] { return MWBase::Environment::get().getStateManager()->hasQuitRequest(); },
-        }
-    );
-}
-
 void World::collisionObjectChanged(const MWPhysics::Object& object) {
     Nav::SceneEdit edit = mNavigator->edit();
     collisionObjectChanged(object, edit);
@@ -1670,11 +1652,6 @@ void World::update(float duration, bool paused) {
     if (mSpellPreloadTimer <= 0.f) {
         mSpellPreloadTimer = 0.1f;
         preloadSpells();
-    }
-
-    if (mWorldScene->hasCellLoaded()) {
-        awaitNavigator();
-        mWorldScene->resetCellLoaded();
     }
 }
 

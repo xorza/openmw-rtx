@@ -1,7 +1,6 @@
 # To do
 
 refractive crystals
-concat loading screens into one
 navmesh for changed tiles, like built houses
 
 ## Check by hand
@@ -12,12 +11,3 @@ navmesh for changed tiles, like built houses
   - `/` pauses the clock and runs it again, `,` halves its speed and `.` doubles it
 - the main menu's version text at `font size = 18`: both lines whole
 - a crash of a release's Windows package, read with `omw crash` against that release's symbols file
-
-## Prompts
-
-```text
-/optimize-perf rtx renderer, make sure implementation is canonical and idiomatic, see if you find inconsistencies or issues - fix them,
-try and reduce register and spill memory usage, analyze rtx shaders, denoiser, fsr. etc.  bench and profile vanilla, mfr and pbr,
-make sure to test and bench on the handheld and on the Windows machine (their hosts named when asked), optimize kernels, registers and reduce spills there as well,
-test. investigate any issues incountered for canonical and idiomatic fixes and apply them. at the end run tour for all the mw flavors on all 3 devices and analyze logs and performance
-```

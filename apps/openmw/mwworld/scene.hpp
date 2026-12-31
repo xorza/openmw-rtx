@@ -44,6 +44,7 @@ class SceneEdit;
 namespace MWRender {
 class SkyManager;
 class RenderingManager;
+enum class WorldChange : std::uint8_t;
 } // namespace MWRender
 
 namespace MWPhysics {
@@ -79,7 +80,6 @@ private:
     CellStore* mCurrentCell = nullptr; // the cell the player is in
     CellStoreCollection mActiveCells;
     bool mCellChanged = false;
-    bool mCellLoaded = false;
     MWWorld::World& mWorld;
     MWPhysics::PhysicsSystem* mPhysics;
     MWRender::RenderingManager& mRendering;
@@ -111,6 +111,15 @@ private:
 
     // Load and unload cells as necessary to create a cell grid with "X" and "Y" in the center
     void changeCellGrid(const osg::Vec3f& pos, ESM::ExteriorCellLocation playerCellIndex, bool changeEvent = true);
+
+    /// The last two stages of a cell change's load, once its cells stand: waits for what the renderer shows and what
+    /// actors walk on round `position`, so nothing is left to wait for once the screen is gone.
+    void awaitChangedWorld(
+        Loading::Listener& listener,
+        MWRender::WorldChange change,
+        const CellStore& cell,
+        const osg::Vec3f& position
+    );
 
     void requestChangeCellGrid(const osg::Vec3f& position, const osg::Vec2i& cell, bool changeEvent = true);
 
@@ -156,10 +165,6 @@ public:
 
     bool hasCellChanged() const;
     ///< Has the set of active cells changed, since the last frame?
-
-    bool hasCellLoaded() const { return mCellLoaded; }
-
-    void resetCellLoaded() { mCellLoaded = false; }
 
     void changeToInteriorCell(
         std::string_view cellName,

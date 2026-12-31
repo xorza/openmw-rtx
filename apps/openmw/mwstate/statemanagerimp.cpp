@@ -446,6 +446,15 @@ void MWState::StateManager::loadGame(const Character* character, const std::file
 
         Loading::ScopedLoad load(&listener);
 
+        // The save and the cell it stands in.
+        listener.setStages(
+            {
+                Loading::Stage{ .mLabel = {}, .mWeight = 1.f },
+                Loading::Stage{ .mLabel = {}, .mWeight = 2.f },
+            }
+        );
+        listener.startStage();
+
         listener.setProgressRange(100);
         listener.setLabel("#{OMWEngine:LoadingInProgress}");
 
@@ -588,6 +597,7 @@ void MWState::StateManager::loadGame(const Character* character, const std::file
 
         MWWorld::ConstPtr ptr = MWMechanics::getPlayer();
 
+        listener.startStage();
         if (ptr.isInCell()) {
             const ESM::RefId cellId = ptr.getCell()->getCell()->getId();
 

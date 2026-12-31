@@ -219,9 +219,6 @@ private:
         Loading::Listener& listener
     );
 
-    /// Waits under the loading screen for the navigator's tiles round the player, or until the player quits.
-    void awaitNavigator();
-
     void ensureNeededRecords();
 
     void fillGlobalVariables();

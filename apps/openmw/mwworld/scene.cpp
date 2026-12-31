@@ -28,6 +28,7 @@
 #include <apps/openmw/mwbase/luamanager.hpp>
 #include <apps/openmw/mwbase/mechanicsmanager.hpp>
 #include <apps/openmw/mwbase/soundmanager.hpp>
+#include <apps/openmw/mwbase/statemanager.hpp>
 #include <apps/openmw/mwbase/windowmanager.hpp>
 #include <apps/openmw/mwbase/world.hpp>
 #include <apps/openmw/mwphysics/actor.hpp>
@@ -38,6 +39,7 @@
 #include <apps/openmw/mwrender/camera.hpp>
 #include <apps/openmw/mwrender/landmanager.hpp>
 #include <apps/openmw/mwrender/renderingmanager.hpp>
+#include <apps/openmw/mwrender/worldchange.hpp>
 #include <components/convert/convert.hpp>
 #include <components/crashcatcher/notes/crashnote.hpp>
 #include <components/debug/debuglog.hpp>
@@ -51,6 +53,7 @@
 #include <components/esm3/loadpgrd.hpp>
 #include <components/esm3/transport.hpp>
 #include <components/loadinglistener/loadinglistener.hpp>
+#include <components/loadinglistener/screenwait.hpp>
 #include <components/measures/constants.hpp>
 #include <components/nav/debugdraw/debug.hpp> // IWYU pragma: keep: AgentBounds' operator<<, which a log line's template calls
 #include <components/nav/navigator/navigator.hpp>
@@ -263,6 +266,17 @@ void awaitNavigator(Nav::Navigator& navigator) {
     }
 }
 
+/// Divides the load of a cell change: its cells, then what `Scene::awaitChangedWorld` waits for.
+void setCellChangeStages(Loading::Listener& listener) {
+    listener.setStages(
+        {
+            Loading::Stage{ .mLabel = {}, .mWeight = 6.f },
+            Loading::Stage{ .mLabel = {}, .mWeight = 2.f },
+            Loading::Stage{ .mLabel = {}, .mWeight = 2.f },
+        }
+    );
+}
+
 struct InsertVisitor {
     MWWorld::CellStore& mCell;
     Loading::Listener* mLoadingListener;
@@ -391,12 +405,16 @@ void Scene::updateObjectScale(const Ptr& ptr) {
 
 void Scene::update(float duration) {
     if (mChangeCellGridRequest.has_value()) {
+        Loading::Listener& listener = *MWBase::Environment::get().getWindowManager()->getLoadingScreen();
+        const Loading::ScopedLoad load(&listener);
+        setCellChangeStages(listener);
+        listener.startStage();
         changeCellGrid(
             mChangeCellGridRequest->mPosition, mChangeCellGridRequest->mCellIndex, mChangeCellGridRequest->mChangeEvent
         );
-        mRendering.standWhole(
-            MWRender::WorldChange::Crossing, mWorld.getWorldModel().getExterior(mChangeCellGridRequest->mCellIndex),
-            Measures::WorldPosition(Convert::toGlm(mChangeCellGridRequest->mPosition))
+        awaitChangedWorld(
+            listener, MWRender::WorldChange::Crossing,
+            mWorld.getWorldModel().getExterior(mChangeCellGridRequest->mCellIndex), mChangeCellGridRequest->mPosition
         );
         mChangeCellGridRequest.reset();
     }
@@ -637,6 +655,17 @@ void Scene::changeCellGrid(const osg::Vec3f& pos, ESM::ExteriorCellLocation play
     const Crash::NoteScope noted("moving to the exterior cell {}, {}", playerCellIndex.mX, playerCellIndex.mY);
     const std::int32_t halfGridSize
         = isEsm4Ext(playerCellIndex.mWorldspace) ? Constants::ESM4CellGridRadius : Constants::CellGridRadius;
+    Loading::Listener* loadingListener = MWBase::Environment::get().getWindowManager()->getLoadingScreen();
+    Loading::ScopedLoad load(loadingListener);
+    // The terrain, which is waited for only where no preload brought it, and the cells.
+    loadingListener->setStages(
+        {
+            Loading::Stage{ .mLabel = {}, .mWeight = 1.f },
+            Loading::Stage{ .mLabel = {}, .mWeight = 5.f },
+        }
+    );
+    loadingListener->startStage();
+
     std::optional<Nav::SceneEdit> navigatorEdit(mNavigator.edit());
     const std::int32_t playerCellX = playerCellIndex.mX;
     const std::int32_t playerCellY = playerCellIndex.mY;
@@ -695,8 +724,7 @@ void Scene::changeCellGrid(const osg::Vec3f& pos, ESM::ExteriorCellLocation play
         cellsPositionsToLoad.emplace_back(x, y);
     });
 
-    Loading::Listener* loadingListener = MWBase::Environment::get().getWindowManager()->getLoadingScreen();
-    Loading::ScopedLoad load(loadingListener);
+    loadingListener->startStage();
     loadingListener->setLabel("#{OMWEngine:LoadingExterior}");
     loadingListener->setProgressRange(refsToLoad);
 
@@ -720,8 +748,27 @@ void Scene::changeCellGrid(const osg::Vec3f& pos, ESM::ExteriorCellLocation play
     if (changeEvent) {
         mCellChanged = true;
     }
+}
 
-    mCellLoaded = true;
+void Scene::awaitChangedWorld(
+    Loading::Listener& listener,
+    const MWRender::WorldChange change,
+    const CellStore& cell,
+    const osg::Vec3f& position
+) {
+    listener.startStage();
+    mRendering.standWhole(change, cell, Measures::WorldPosition(Convert::toGlm(position)));
+
+    listener.startStage();
+    Loading::awaitOnScreen(
+        listener,
+        Loading::ScreenWaitAsk{
+            .mLabel = "#{OMWEngine:BuildingNavigationMesh}",
+            .mNote = {},
+            .mAwait = [&](const std::chrono::milliseconds patience) { return mNavigator.awaitRequired(patience); },
+            .mQuits = [] { return MWBase::Environment::get().getStateManager()->hasQuitRequest(); },
+        }
+    );
 }
 
 void Scene::addPostponedPhysicsObjects(Nav::SceneEdit& navigatorEdit) {
@@ -960,7 +1007,6 @@ void Scene::changeToInteriorCell(
     }
 
     Loading::Listener* loadingListener = MWBase::Environment::get().getWindowManager()->getLoadingScreen();
-    loadingListener->setLabel("#{OMWEngine:LoadingInterior}");
     Loading::ScopedLoad load(loadingListener);
 
     if (mCurrentCell == &cell) {
@@ -985,6 +1031,9 @@ void Scene::changeToInteriorCell(
         unloadCell(mActiveCells.front(), *navigatorEdit);
     }
 
+    setCellChangeStages(*loadingListener);
+    loadingListener->startStage();
+    loadingListener->setLabel("#{OMWEngine:LoadingInterior}");
     loadingListener->setProgressRange(cell.count());
 
     mNavigator.enter(*navigatorEdit, cell.getCell()->getWorldSpace(), std::nullopt);
@@ -992,6 +1041,8 @@ void Scene::changeToInteriorCell(
     // Load cell.
     mPagedRefs.clear();
     loadCell(cell, loadingListener, changeEvent, position.asVec3(), *navigatorEdit);
+
+    mNavigator.update(*navigatorEdit, position.asVec3());
 
     navigatorEdit.reset();
 
@@ -1007,9 +1058,7 @@ void Scene::changeToInteriorCell(
         mCellChanged = true;
     }
 
-    mCellLoaded = true;
-
-    mRendering.standWhole(MWRender::WorldChange::Cut, cell, Measures::WorldPosition(Convert::toGlm(position.asVec3())));
+    awaitChangedWorld(*loadingListener, MWRender::WorldChange::Cut, cell, position.asVec3());
 
     if (useFading) {
         MWBase::Environment::get().getWindowManager()->fadeScreenIn(0.5);
@@ -1035,6 +1084,10 @@ void Scene::changeToExteriorCell(
 
     const osg::Vec2i cellIndex(current.getCell()->getGridX(), current.getCell()->getGridY());
 
+    Loading::Listener& listener = *MWBase::Environment::get().getWindowManager()->getLoadingScreen();
+    const Loading::ScopedLoad load(&listener);
+    setCellChangeStages(listener);
+    listener.startStage();
     changeCellGrid(
         position.asVec3(), ESM::ExteriorCellLocation(cellIndex.x(), cellIndex.y(), current.getCell()->getWorldSpace()),
         changeEvent
@@ -1043,9 +1096,7 @@ void Scene::changeToExteriorCell(
     // scene's cell, and the cell left, a room or none at all on a game's first load, stood no exterior cell before
     // the first frame.
     changePlayerCell(current, position, adjustPlayerPos);
-    mRendering.standWhole(
-        MWRender::WorldChange::Cut, current, Measures::WorldPosition(Convert::toGlm(position.asVec3()))
-    );
+    awaitChangedWorld(listener, MWRender::WorldChange::Cut, current, position.asVec3());
 
     if (changeEvent) {
         MWBase::Environment::get().getWindowManager()->fadeScreenIn(0.5);

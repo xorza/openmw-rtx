@@ -75,13 +75,18 @@ Accessors, stamps and hooks on state upstream already keeps:
 - **The content is prepared under the loading screen** (`Renderer::prepareContent`), minutes for a large mod list: with
   it `ESMTerrain::Storage::getLayerInfo` public, `begin` and `end` on the land textures' store, the listener's note
   (`Loading::Listener::setNote`) and its label in six languages.
-- **A load inside another divides its share of the bar** (`Loading::SequenceStack`), so the bar never goes back.
+- **A load inside another divides its share of the bar** (`Loading::SequenceStack`), so the bar never goes back, and
+  `Listener::setStages` says so.
   `LoadingScreen` keeps no progress of its own, and `saveGame` and `loadGame` set their range and label once their load
   is open.
 - **All of the start's work is one table under one loading screen** (`Engine::load`), the save on the command line
   included, and both logos play after it (`Engine::openMainMenu`). Each step filled a bar of its own, and the company's
   logo stood before a loading screen and the game's after it. Content files share one bar in `World::loadContentFiles`
-  and in `EsmLoader`'s `shallowLoad`. A quit asked under the screen no longer loads the save first.
+  and in `EsmLoader`'s `shallowLoad`. A quit asked under the screen no longer loads the save or a
+  new game first.
+- **A cell change is one load, the navigator's wait inside it** (`Scene::awaitChangedWorld`). `Scene::mCellLoaded` and
+  its two calls go, by which `World::update` waited a frame later, after a new game's video. An interior's change tells
+  the navigator of its cell itself, as an exterior's did.
 - `SceneManager::setModelPrograms`, so a renderer that compiles no GLSL loads models without programs; `letGo` and
   `removeFromCache`, so the preparation lets a model go with the last job that reads it.
 - `components/settings`, the launcher and the settings window name the upscaler's choice and mode out of

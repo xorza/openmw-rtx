@@ -265,6 +265,25 @@ Solid arrows own, dashed arrows borrow. `RtxRenderer` outlives the world, attach
 `WorldAttachment` stands. The interface's pictures are owned by the game's map and preview, and leave the queue with
 them.
 
+## Loading
+
+- **A load owns a span of the bar, and a load inside it a part of that span** *(user)* (`Loading::SequenceStack`), as
+  Unreal's [`FScopedSlowTask`](https://dev.epicgames.com/documentation/unreal-engine/API/Runtime/Core/FScopedSlowTask)
+  and Eclipse's [`SubMonitor`](https://eclipse.org/articles/Article-Progress-Monitors/article.html) nest. A step divides
+  its own share and knows nothing of the others. The class keeps the bar from going back, so no caller has to: before,
+  every step filled it from its start.
+- **The start is one table under one loading screen** *(user)* (`Engine::load`): a new step is a line in it. The
+  archives are opened before the screen, whose own pictures and fonts are in them.
+- **Both logos play after the loading, over the menu already open** *(user)*. It costs the company logo's overlap with
+  the content's reading, 2.6 s on a large mod list.
+- **A weight is a share of the bar, not a forecast.** A first start spends minutes in steps a warm one passes at once,
+  and which it is, is not known when the bar starts. Refused: weights learned from the last start, wrong exactly when it
+  matters, after a mod is added.
+- **A cell change ends with nothing left to wait for** *(user)* (`Scene::awaitChangedWorld`): the world the renderer
+  shows and the tiles actors walk on are waited for in the change's own load. Refused: the navigator's wait a frame
+  later, which put a loading screen after a new game's video. Telling the navigator of the scene costs a crossing time,
+  so a crossing tells it no more often than it did.
+
 ## A frame
 
 On the host, in order:
