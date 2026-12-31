@@ -1,6 +1,6 @@
 # The third-party code the tree builds against, in one place: what it fetches and builds itself, each project at a
 # pinned archive and never a system's, with the tree's own flags and sanitizer (ThreadSanitizer needs that of every
-# library whose locks it is to see); then what it finds in the vcpkg set, OpenSceneGraph, Bullet, MyGUI and the rest.
+# library whose locks it is to see); then what it finds in the vcpkg set, OpenSceneGraph, Bullet and the rest.
 # Every fetched project is a system's to the tree (`SYSTEM`), whose warnings are its own, and builds only what the
 # tree links (`EXCLUDE_FROM_ALL`). `extern/` holds what is vendored.
 
@@ -101,6 +101,47 @@ block(SCOPE_FOR VARIABLES PROPAGATE CRASHPAD_SOURCE_DIR)
     add_library(glm::glm INTERFACE IMPORTED)
     target_include_directories(glm::glm INTERFACE "${glm_SOURCE_DIR}")
     target_compile_definitions(glm::glm INTERFACE GLM_FORCE_CTOR_INIT)
+
+    # MyGUI at upstream's own version, with the two libraries its engine is written on, each populated without its
+    # project: `extern/mygui` builds the engine out of all three.
+    FetchContent_Declare(
+        mygui
+        URL
+            https://github.com/MyGUI/mygui/archive/refs/tags/v3.5.4.zip
+        URL_HASH
+            SHA512=032c71a3856e768ee43a426b736d77b4ab652d19b1bcdefbc32f843f77b0d8b08ec1b0caf5531334bb7ca0d6952527d49d8a7175dd8cb1d5c93ec452b7db868e
+        SOURCE_DIR fetched/mygui
+        SOURCE_SUBDIR not-a-project
+    )
+    FetchContent_Declare(
+        pugixml
+        URL
+            https://github.com/zeux/pugixml/archive/refs/tags/v1.16.tar.gz
+        URL_HASH
+            SHA512=a550e18c998d4eb7eaadcfe4db7e5616b95e04315fb571563625be1882a54a8e9ac710de79d9451f9dddea8600c898487f2d067d0916dd7abc6e3e29a1624e0b
+        SOURCE_DIR fetched/pugixml
+        SOURCE_SUBDIR not-a-project
+    )
+    FetchContent_Declare(
+        utfcpp
+        URL
+            https://github.com/nemtrif/utfcpp/archive/refs/tags/v4.1.1.tar.gz
+        URL_HASH
+            SHA512=72061902812b3f5b27afb32c513fc337db4149b8a6e51cbfe497109f88145751484093990bb1b20b4eec2b9f621406690030401b2a51c9368eb481f00225cd24
+        SOURCE_DIR fetched/utfcpp
+        SOURCE_SUBDIR not-a-project
+    )
+    FetchContent_MakeAvailable(
+        mygui
+        pugixml
+        utfcpp
+    )
+    add_subdirectory(
+        "${CMAKE_CURRENT_LIST_DIR}/../extern/mygui"
+        "${CMAKE_BINARY_DIR}/extern/mygui"
+        EXCLUDE_FROM_ALL
+        SYSTEM
+    )
 
     if(BUILD_TESTING)
         FetchContent_Declare(
@@ -235,24 +276,6 @@ find_package(
         filesystem
         iostreams
         program_options
-)
-# MyGUI 3.4.3 installs no CMake files, and pkg-config's on Linux alone, which names neither the FreeType its
-# archive calls nor the definitions its headers need: its header and its archive, found in the set.
-openmw_import_archive(
-    MyGUI::MyGUI
-    NAMES
-        MyGUIEngineStatic
-    HEADER MyGUI.h
-    HEADER_SUFFIXES
-        MYGUI
-    LINKS
-        Freetype::Freetype
-)
-target_compile_definitions(
-    MyGUI::MyGUI
-    INTERFACE
-        MYGUI_DONT_USE_OBSOLETE
-        MYGUI_STATIC
 )
 find_package(VulkanHeaders CONFIG REQUIRED)
 

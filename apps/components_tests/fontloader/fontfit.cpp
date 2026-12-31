@@ -1,9 +1,16 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <filesystem>
+#include <format>
+#include <fstream>
 #include <initializer_list>
+#include <iterator>
+#include <memory>
+#include <optional>
 #include <string>
 #include <string_view>
+#include <vector>
 
 #include <gtest/gtest.h>
 
@@ -12,8 +19,10 @@
 #include <MyGUI_IFont.h>
 #include <MyGUI_ITexture.h>
 #include <MyGUI_ResourceManager.h>
+#include <MyGUI_ResourceTrueTypeFont.h>
 
 #include <apps/components_tests/rtx/support/guiinstance.hpp>
+#include <components/files/openfile.hpp>
 #include <components/fontloader/interfacefonts.hpp>
 #include <components/myguirtx/slottexture.hpp>
 #include <components/testing/util.hpp>
@@ -35,25 +44,43 @@ Rtx::GuiSlot slotOf(MyGUI::IFont& font) {
     return dynamic_cast<const MyGUIRtx::SlotTexture&>(*font.getTextureFont()).getSlot();
 }
 
-/// What a font's rasterization comes to, as far as anything drawn with it reads.
+/// A glyph as a text reads it, of the code point it is asked for.
+struct Glyph {
+    MyGUI::Char mAsked = 0;
+    MyGUI::GlyphInfo mInfo;
+
+    bool operator==(const Glyph& other) const {
+        const MyGUI::GlyphInfo& a = mInfo;
+        const MyGUI::GlyphInfo& b = other.mInfo;
+        return mAsked == other.mAsked && a.codePoint == b.codePoint && a.width == b.width && a.height == b.height
+            && a.advance == b.advance && a.bearingX == b.bearingX && a.bearingY == b.bearingY && a.uvRect == b.uvRect;
+    }
+};
+
+/// What a font's rasterization comes to, as far as anything drawn with it reads: every code point
+/// it says it has a glyph for, MyGUI's own five among them.
 struct Raster {
     std::int32_t mHeight = 0;
     std::int32_t mAtlasWidth = 0;
     std::int32_t mAtlasHeight = 0;
-    MyGUI::GlyphInfo mA;
+    std::vector<Glyph> mGlyphs;
 
-    bool operator==(const Raster& other) const {
-        return mHeight == other.mHeight && mAtlasWidth == other.mAtlasWidth && mAtlasHeight == other.mAtlasHeight
-            && mA.width == other.mA.width && mA.height == other.mA.height && mA.advance == other.mA.advance
-            && mA.bearingX == other.mA.bearingX && mA.bearingY == other.mA.bearingY && mA.uvRect == other.mA.uvRect;
-    }
+    bool operator==(const Raster&) const = default;
 };
 
 Raster rasterOf(MyGUI::IFont& font) {
-    return Raster{ .mHeight = font.getDefaultHeight(),
+    Raster raster{ .mHeight = font.getDefaultHeight(),
         .mAtlasWidth = font.getTextureFont()->getWidth(),
         .mAtlasHeight = font.getTextureFont()->getHeight(),
-        .mA = *font.getGlyphInfo('A') };
+        .mGlyphs = {} };
+    for (const auto& [first, last] : dynamic_cast<const MyGUI::ResourceTrueTypeFont&>(font).getCodePointRanges()) {
+        // By the offset, as the last code point there is, the missing glyph's, is the type's largest number.
+        for (MyGUI::Char offset = 0; offset <= last - first; ++offset) {
+            const MyGUI::Char at = first + offset;
+            raster.mGlyphs.push_back({ .mAsked = at, .mInfo = *font.getGlyphInfo(at) });
+        }
+    }
+    return raster;
 }
 
 std::array<Raster, sFonts.size()> rastersNow() {
@@ -67,7 +94,7 @@ std::array<Raster, sFonts.size()> rastersNow() {
 /// **A fit rasterizes each font again in place, exactly as a load at the new scale has it.**
 /// An interface loaded at 1 and fitted to 2, over the view a scale of 2 lays a 1024 × 768
 /// frame out at, holds the same font objects, and every font reads as the one a load at 2
-/// makes: its height, its atlas and its letter A. Each font is rasterized anew, into a
+/// makes: its height, its atlas and every glyph. Each font is rasterized anew, into a
 /// texture of its own, at a height the load at 1 did not have. A book font is not: it
 /// follows the book layer's scale into the view times the raster, which is the frame over
 /// the layer, and the frame stayed.
@@ -203,6 +230,128 @@ TEST(FontFitTest, theGlyphsMyGuiMakesOfNoFaceAreItsOwnAtTheLoadAndAfterEveryFit)
         FontFit{ .mRaster = 2.0f, .mView = MyGUI::IntSize(512, 384), .mFontSize = gui.getFonts().getFontSize() }
     );
     expectOwnGlyphs(" after a fit");
+}
+
+/// `DemonicLetters.ttf` with the two things of a face that no shipped font has where FreeType looks: a glyph for the
+/// tab, and a pair of letters, A before V, set half an em closer.
+std::string faceWithATabAndAPair() {
+    const std::unique_ptr<std::ifstream> file = Files::openBinaryInputFileStream(
+        std::filesystem::path{ OPENMW_PROJECT_SOURCE_DIR } / "files" / "data" / "fonts" / "DemonicLetters.ttf"
+    );
+    std::string face(std::istreambuf_iterator<char>(*file), {});
+
+    // Big-endian numbers, as a TrueType file holds them.
+    const auto numberAt = [&](std::size_t at, std::size_t bytes) {
+        std::size_t number = 0;
+        for (const char byte : std::string_view(face).substr(at, bytes)) {
+            number = number << 8 | static_cast<std::uint8_t>(byte);
+        }
+        return number;
+    };
+    const auto bytesOf = [](std::initializer_list<std::size_t> shorts) {
+        std::string bytes;
+        for (const std::size_t number : shorts) {
+            bytes.push_back(static_cast<char>(number >> 8 & 0xFF));
+            bytes.push_back(static_cast<char>(number & 0xFF));
+        }
+        return bytes;
+    };
+
+    // The table directory: twelve bytes, then sixteen a table: its name, its sum, its place and its length.
+    const auto entryOf = [&](std::string_view name) {
+        std::size_t entry = 12;
+        while (std::string_view(face).substr(entry, 4) != name) {
+            entry += 16;
+        }
+        return entry;
+    };
+
+    // The font's Macintosh map has the tab, so the Unicode ones are pointed at it. The maps' entries: four bytes, then
+    // eight an entry: its platform, its encoding and its place.
+    const std::size_t maps = numberAt(entryOf("cmap") + 8, 4);
+    std::string macintosh;
+    for (std::size_t entry = 0; entry < numberAt(maps + 2, 2); ++entry) {
+        if (numberAt(maps + 4 + 8 * entry, 2) == 1) {
+            macintosh = face.substr(maps + 4 + 8 * entry + 4, 4);
+        }
+    }
+    for (std::size_t entry = 0; entry < numberAt(maps + 2, 2); ++entry) {
+        face.replace(maps + 4 + 8 * entry + 4, macintosh.size(), macintosh);
+    }
+
+    // A kerning table of the one pair, in the directory's entry of a table FreeType does not read. The Macintosh map
+    // holds a glyph a byte, six bytes in, and an em of this face is 1024 units.
+    const std::size_t glyphs = maps + numberAt(maps + 4 + 4, 4) + 6;
+    const std::string kerning
+        = bytesOf({ 0, 1, 0, 20, 1, 1, 6, 0, 0, numberAt(glyphs + 'A', 1), numberAt(glyphs + 'V', 1), 0x10000 - 512 });
+    face.resize((face.size() + 3) / 4 * 4);
+    const std::string place = bytesOf({ face.size() >> 16, face.size() & 0xFFFF, 0, kerning.size() });
+    const std::size_t entry = entryOf("FFTM");
+    face.replace(entry, 4, "kern");
+    face.replace(entry + 8, place.size(), place);
+    return face + kerning;
+}
+
+/// **What the loader decides for a font holds whatever its file says and its face has**: the tab is MyGUI's own glyph,
+/// drawn as nothing, as wide as the file states or eight spaces where it states no width, and no pair is kerned. So it
+/// is for a file that names the tab and asks for kerning, and for one that names nothing but its face, which has every
+/// letter; at a load and after a fit, which reads as the load at the fit's scale does.
+TEST(FontFitTest, whatTheLoaderDecidesHoldsWhateverAFontsFileSays) {
+    struct Case {
+        std::string_view mName;
+        std::string_view mProperties;
+        std::optional<float> mTabWidth;
+    };
+
+    constexpr std::array<Case, 2> cases{
+        Case{ .mName = "a file that names all",
+            .mProperties = R"(<Property key="TabWidth" value="8"/><Property key="Kerning" value="true"/>
+                <Codes><Code range="0 126"/></Codes>)",
+            .mTabWidth = 8.0f },
+        Case{ .mName = "a file that names nothing", .mProperties = "", .mTabWidth = std::nullopt },
+    };
+
+    TestingOpenMW::VFSTestFile face(faceWithATabAndAPair());
+    for (const Case& each : cases) {
+        SCOPED_TRACE(each.mName);
+        TestingOpenMW::VFSTestFile definition(
+            std::format(
+                R"(<MyGUI type="Resource" version="1.1"><Resource type="ResourceTrueTypeFont">
+                <Property key="Source" value="DemonicLetters.ttf"/>{}</Resource></MyGUI>)",
+                each.mProperties
+            )
+        );
+        const auto setupAt = [&](float scale) {
+            return Rtx::Testing::GuiSetup{ .mScale = scale,
+                .mOverrides = { { VFS::Path::Normalized("fonts/demonicletters.omwfont"), &definition },
+                    { VFS::Path::Normalized("fonts/demonicletters.ttf"), &face } } };
+        };
+        const auto expectDecided = [&](std::string_view when) {
+            const MyGUI::IFont& font = fontNamed("ScrollFont");
+            const MyGUI::GlyphInfo& tab = *font.getGlyphInfo(MyGUI::FontCodeType::Tab);
+            const float space = font.getGlyphInfo(MyGUI::FontCodeType::Space)->advance;
+            EXPECT_EQ(tab.codePoint, MyGUI::FontCodeType::Tab) << when;
+            EXPECT_EQ(tab.width, 0.0f) << when;
+            EXPECT_EQ(tab.advance, each.mTabWidth.value_or(8.0f * space)) << when;
+            EXPECT_EQ(font.getGlyphInfo('A')->codePoint, MyGUI::Char{ 'A' }) << when;
+            EXPECT_EQ(font.getGlyphInfo('V')->codePoint, MyGUI::Char{ 'V' }) << when;
+            EXPECT_EQ(font.getKerning('A', 'V'), 0.0f) << when;
+        };
+
+        Raster loadedAtTwo;
+        {
+            const Rtx::Testing::GuiInstance gui(setupAt(2.0f));
+            expectDecided("at the load");
+            loadedAtTwo = rasterOf(fontNamed("ScrollFont"));
+        }
+
+        Rtx::Testing::GuiInstance gui(setupAt(1.0f));
+        gui.getFonts().fit(
+            FontFit{ .mRaster = 2.0f, .mView = MyGUI::IntSize(512, 384), .mFontSize = gui.getFonts().getFontSize() }
+        );
+        expectDecided("after a fit");
+        EXPECT_TRUE(rasterOf(fontNamed("ScrollFont")) == loadedAtTwo);
+    }
 }
 
 /// **A font whose file is missing is logged and left out, and the load goes on**: what a mod's

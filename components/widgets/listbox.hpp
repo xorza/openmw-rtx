@@ -1,7 +1,5 @@
 #pragma once
 
-#include <cstdint>
-
 #include <MyGUI_ListBox.h>
 
 #include "fontusers.hpp"
@@ -13,10 +11,8 @@ namespace Gui {
 /// a pixel above and below, and follow a fit to another font size; a list whose skin states its
 /// own `HeightLine` keeps it.
 ///
-/// MyGUI 3.4.3 fixes a list's line height as the list is made. MyGUI's own `ListBox::setItemHeight`
-/// (commit 3c5c50c, after 3.4.3) changes it on a made list; this is that function, ported to the
-/// private members 3.4.3 holds it in. A combo box's open list is not sized again, since the font size
-/// changes from the settings window alone, whose press closes every open list first.
+/// A combo box's open list is not sized again, since the font size changes from the settings window
+/// alone, whose press closes every open list first.
 class ListBox final : public MyGUI::ListBox, public FontUsers::Entry {
     MYGUI_RTTI_DERIVED(ListBox)
 
@@ -26,12 +22,6 @@ public:
 
     /// Takes its registry's line height where its skin states none.
     void refit() override;
-
-    /// Stands every line at `height`, at least a pixel, keeping the scroll's position in
-    /// pixels where the new range holds it, as MyGUI's own does.
-    void setItemHeight(std::int32_t height);
-
-    std::int32_t getItemHeight() const;
 
 protected:
     void initialiseOverride() override;

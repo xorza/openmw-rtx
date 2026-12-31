@@ -124,9 +124,8 @@ TEST(FontUsersTest, afterAFitEveryTextDrawsAgainstItsFontsNewAtlas) {
 TEST(FontUsersTest, everyTextAShippedSkinMakesIsTheRegistrys) {
     Rtx::Testing::GuiInstance gui;
     std::size_t skins = 0;
-    MyGUI::ResourceManager::EnumeratorPtr resources = MyGUI::ResourceManager::getInstance().getEnumerator();
-    while (resources.next()) {
-        const auto* const skinned = resources.current().second->castType<MyGUI::ResourceSkin>(false);
+    for (const auto& [skin, resource] : MyGUI::ResourceManager::getInstance().getResources()) {
+        const auto* const skinned = resource->castType<MyGUI::ResourceSkin>(false);
         if (skinned == nullptr) {
             continue;
         }
@@ -139,7 +138,6 @@ TEST(FontUsersTest, everyTextAShippedSkinMakesIsTheRegistrys) {
         if (!makeable) {
             continue;
         }
-        const std::string skin = resources.current().first;
         auto* const box = MyGUI::Gui::getInstance().createWidget<MyGUI::TextBox>(
             skin, MyGUI::IntCoord(0, 0, 100, 20), MyGUI::Align::Default, "Windows"
         );

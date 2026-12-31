@@ -70,6 +70,9 @@ foreach(component game tools)
             "${PROJECT_SOURCE_DIR}/files/licenses/rgbcx.txt"
             "${PROJECT_SOURCE_DIR}/files/licenses/bc7enc.txt"
             "${PROJECT_SOURCE_DIR}/files/licenses/Lucide.txt"
+            "${PROJECT_SOURCE_DIR}/files/licenses/MyGUI.txt"
+            "${PROJECT_SOURCE_DIR}/files/licenses/pugixml.txt"
+            "${PROJECT_SOURCE_DIR}/files/licenses/utfcpp.txt"
         DESTINATION "${licenses}"
         COMPONENT ${component}
     )

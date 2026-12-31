@@ -83,8 +83,7 @@ private:
 
     std::uint32_t resolutionOf(const TrueTypeFace& face, const FontFit& fit) const;
 
-    /// Rasterizes `face` at `size` and `resolution` the one way every rasterization goes, the
-    /// load's included.
+    /// Rasterizes a loaded `face` again at `size` and `resolution`, as a load at them has it.
     static void rasterize(const TrueTypeFace& face, std::int32_t size, std::uint32_t resolution);
 
     ToUTF8::FromType mEncoding;

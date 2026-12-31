@@ -592,7 +592,7 @@ struct TypesetBookImpl::Typesetter : BookTypesetter {
                 && ucsBreakingSpace(static_cast<std::int32_t>(stream.peek()))) {
                 std::optional<MyGUI::GlyphInfo> info = getGlyphInfo(style->mFont, stream.peek(), mBook->mFontSize);
                 if (info) {
-                    spaceWidth += static_cast<std::int32_t>(info->advance + info->bearingX);
+                    spaceWidth += static_cast<std::int32_t>(info->advance);
                 }
                 stream.consume();
             }
@@ -603,7 +603,7 @@ struct TypesetBookImpl::Typesetter : BookTypesetter {
                 && !ucsBreakingSpace(static_cast<std::int32_t>(stream.peek()))) {
                 std::optional<MyGUI::GlyphInfo> info = getGlyphInfo(style->mFont, stream.peek(), mBook->mFontSize);
                 if (info) {
-                    wordWidth += static_cast<std::int32_t>(info->advance + info->bearingX);
+                    wordWidth += static_cast<std::int32_t>(info->advance);
                 }
                 stream.consume();
             }
@@ -870,14 +870,14 @@ struct GlyphStream {
             quad(vr, tr);
         }
 
-        mCursor.left += static_cast<float>(static_cast<std::int32_t>(info->bearingX + info->advance));
+        mCursor.left += static_cast<float>(static_cast<std::int32_t>(info->advance));
     }
 
     void emitSpace(MyGUI::Char ch) {
         std::optional<MyGUI::GlyphInfo> info = getGlyphInfo(mFont, ch, mFontSize);
 
         if (info) {
-            mCursor.left += static_cast<float>(static_cast<std::int32_t>(info->bearingX + info->advance));
+            mCursor.left += static_cast<float>(static_cast<std::int32_t>(info->advance));
         }
     }
 
@@ -927,7 +927,7 @@ protected:
             assert(mRenderItem == nullptr);
 
             if (mTexture != nullptr) {
-                mRenderItem = node->addToRenderItem(mTexture, false, false);
+                mRenderItem = node->addToRenderItem(mTexture, false);
                 mRenderItem->addDrawItem(this, static_cast<std::size_t>(mCountVertex));
             }
         }

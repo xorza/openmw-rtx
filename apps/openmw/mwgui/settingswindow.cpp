@@ -155,10 +155,7 @@ void addMenuItems(MyGUI::ComboBox* box, std::span<const Rtx::MenuLabel<Enum>> la
 
 namespace MWGui {
 void SettingsWindow::configureWidgets(MyGUI::Widget* widget, bool init) {
-    MyGUI::EnumeratorWidgetPtr widgets = widget->getEnumerator();
-    while (widgets.next()) {
-        MyGUI::Widget* current = widgets.current();
-
+    for (const auto& current : widget->getChildWidgets()) {
         std::string_view type = getSettingType(current);
         if (type == checkButtonType) {
             std::string_view initialValue = Settings::get<bool>(getSettingCategory(current), getSettingName(current))

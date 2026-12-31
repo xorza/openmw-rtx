@@ -1,6 +1,7 @@
 #include "list.hpp"
 
 #include <algorithm>
+#include <cassert>
 #include <cstddef>
 #include <cstdint>
 

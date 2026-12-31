@@ -32,7 +32,7 @@ inline constexpr FormatVersion MaxLuaScriptPathFormatVersion = 36;
 inline constexpr FormatVersion MaxIngredientIndexFormatVersion = 37;
 inline constexpr FormatVersion MaxFixedStatsFormatVersion = 39;
 inline constexpr FormatVersion MaxWeatherIndexFormatVersion = 40;
-inline constexpr FormatVersion CurrentSaveGameFormatVersion = 42;
+inline constexpr FormatVersion CurrentSaveGameFormatVersion = 43;
 
 inline constexpr FormatVersion MinSupportedSaveGameFormatVersion = 5;
 inline constexpr FormatVersion OpenMW0_49MinSaveGameFormatVersion = 5;

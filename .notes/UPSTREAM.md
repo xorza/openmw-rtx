@@ -401,6 +401,8 @@ rewrites both sides of a merge first, so a conflict stays where the edits overla
   Khronos's `<GL/glext.h>`.
 - Includes in AGENTS.md's five blocks, and every quoted path of another folder spelled from the root, written by `omw
   format`.
+- `mwgui/layout.hpp` and `widgets/list.cpp` include `<cassert>` and `mwgui/mapwindow.hpp` `<set>`, which MyGUI 3.5's
+  headers no longer bring them: upstream's !5962 does the same.
 - Every integer type as `<cstdint>`'s fixed widths, `std::`-qualified, written by `omw format`; each `long` chosen by
   hand, so the Lua `seek` offset is `std::int64_t` on Windows too. The launcher's skip-menu box is connected by member,
   where Qt matched a name that did not exist.

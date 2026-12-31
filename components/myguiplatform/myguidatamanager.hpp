@@ -49,7 +49,7 @@ public:
     /** Get all data names with names that matches pattern.
         @param pattern Pattern to match (for example "*.layout").
     */
-    const MyGUI::VectorString& getDataListNames(const std::string& pattern) const override;
+    MyGUI::VectorString getDataListNames(const std::string& pattern) const override;
 
     /** Get full path to data.
         @param name Resource name.

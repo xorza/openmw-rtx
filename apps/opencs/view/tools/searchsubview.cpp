@@ -1,8 +1,13 @@
 #include "searchsubview.hpp"
 
+#include <cstddef>
 #include <cstdint>
+#include <optional>
 #include <ranges>
+#include <vector>
 
+#include <QScopeGuard>
+#include <QSortFilterProxyModel>
 #include <QVBoxLayout>
 
 #include <apps/opencs/model/doc/document.hpp>
@@ -12,6 +17,7 @@
 #include <apps/opencs/model/prefs/state.hpp>
 #include <apps/opencs/model/tools/reportmodel.hpp>
 #include <apps/opencs/model/tools/search.hpp>
+#include <apps/opencs/model/world/commandmacro.hpp>
 #include <apps/opencs/model/world/data.hpp>
 #include <apps/opencs/model/world/idtablebase.hpp>
 #include <apps/opencs/view/doc/subview.hpp>
@@ -40,6 +46,36 @@ void CSVTools::SearchSubView::replace(bool selection) {
     CSMTools::Search search(mSearch);
     CSMWorld::IdTableBase* currentTable = nullptr;
 
+    // Bulk replacement must not re-sort and repaint the report for every single match.
+    auto* proxy = qobject_cast<QSortFilterProxyModel*>(mTable->model());
+    const bool dynamicSortFilter = !selection && proxy && proxy->dynamicSortFilter();
+    const bool updatesEnabled = mTable->updatesEnabled();
+    if (!selection) {
+        if (proxy) {
+            proxy->setDynamicSortFilter(false);
+        }
+
+        mTable->setUpdatesEnabled(false);
+    }
+
+    // Still restore old values even if we throw an exception
+    const auto restoreViewState = qScopeGuard([this, proxy, dynamicSortFilter, updatesEnabled] {
+        mTable->setUpdatesEnabled(updatesEnabled);
+        if (dynamicSortFilter) {
+            proxy->setDynamicSortFilter(true);
+            if (proxy->sortColumn() >= 0) {
+                proxy->sort(proxy->sortColumn(), proxy->sortOrder());
+            }
+        }
+    });
+
+    // Replace All is undone in a single step, replacements of selected rows keep their own undo steps.
+    std::optional<CSMWorld::CommandMacro> commands;
+    std::vector<std::int32_t> replacedRows;
+    if (!selection) {
+        commands.emplace(mDocument.getUndoStack(), tr("Replace All"));
+    }
+
     // We are running through the indices in reverse order to avoid messing up multiple results
     // in a single string.
     for (std::int32_t indice : std::views::reverse(indices)) {
@@ -56,12 +92,44 @@ void CSVTools::SearchSubView::replace(bool selection) {
 
         std::string hint = model->getHint(indice);
 
-        if (search.replace(mDocument.getUndoStack(), table, id, hint, replace)) {
-            mTable->flagAsReplaced(indice);
+        bool replaced = false;
+
+        if (selection) {
+            replaced = search.replace(mDocument.getUndoStack(), table, id, hint, replace);
+        } else {
+            replaced = search.replace(*commands, table, id, hint, replace);
+        }
+
+        if (replaced) {
+            if (selection || !autoDelete) {
+                mTable->flagAsReplaced(indice);
+            }
 
             if (autoDelete) {
-                mTable->model()->removeRows(indice, 1);
+                if (selection) {
+                    mTable->model()->removeRows(indice, 1);
+                } else {
+                    replacedRows.push_back(indice);
+                }
             }
+        }
+    }
+
+    if (!selection) {
+        // Indices are collected in descending order, so adjacent rows can be removed in a single call
+        // instead of updating the proxy mapping for every row.
+        std::size_t i = 0;
+        while (i < replacedRows.size()) {
+            const std::int32_t lastRow = replacedRows[i];
+            std::int32_t count = 0;
+
+            while (i < replacedRows.size() && replacedRows[i] == lastRow - count) {
+                ++i;
+                ++count;
+            }
+
+            const std::int32_t firstRow = lastRow - count + 1;
+            mTable->model()->removeRows(firstRow, count);
         }
     }
 }

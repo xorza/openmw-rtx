@@ -340,6 +340,18 @@ void FontLoader::loadTrueTypeFont(FontId fontId, const VFS::Path::Normalized& pa
     sizeNode->addAttribute("key", "Size");
     sizeNode->addAttribute("value", std::to_string(mFit.mFontSize));
 
+    // **No kerning, whatever the file says**: a book's pages are set without it, and one font would be set two ways.
+    // MyGUI also asks FreeType of every pair of a font's characters, millions where the file names no range.
+    MyGUI::xml::ElementPtr kerningNode = resourceNode->createChild("Property");
+    kerningNode->addAttribute("key", "Kerning");
+    kerningNode->addAttribute("value", "false");
+
+    // The tab is MyGUI's own glyph, which one of the face's under its code point keeps out. In a list of codes after
+    // the file's own, which MyGUI reads as every code there is, less this one, where the file names none.
+    resourceNode->createChild("Codes")->createChild("Code")->addAttribute(
+        "hide", static_cast<std::uint32_t>(MyGUI::FontCodeType::Tab)
+    );
+
     auto* font = static_cast<MyGUI::ResourceTrueTypeFont*>(
         MyGUI::FactoryManager::getInstance().createObject("Resource", "ResourceTrueTypeFont")
     );
@@ -347,7 +359,6 @@ void FontLoader::loadTrueTypeFont(FontId fontId, const VFS::Path::Normalized& pa
     font->setResourceName(fontId.mValue);
     MyGUI::ResourceManager::getInstance().addResource(font);
     face.mFont = font;
-    rasterize(face, mFit.mFontSize, resolutionOf(face, mFit));
     mFaces.push_back(face);
 
     TrueTypeFace bookFace{
@@ -362,7 +373,6 @@ void FontLoader::loadTrueTypeFont(FontId fontId, const VFS::Path::Normalized& pa
     bookFont->setResourceName(std::format("Journalbook {}", fontId.mValue));
     MyGUI::ResourceManager::getInstance().addResource(bookFont);
     bookFace.mFont = bookFont;
-    rasterize(bookFace, mFit.mFontSize, resolutionOf(bookFace, mFit));
     mFaces.push_back(bookFace);
 
     if (resourceNode.next("Resource")) {
@@ -637,11 +647,8 @@ void FontLoader::loadBitmapFont(FontId fontId, const VFS::Path::Normalized& path
         }
         const std::string coord = MyGUI::utility::toString(x1) + " " + MyGUI::utility::toString(y1) + " "
             + MyGUI::utility::toString(w) + " " + MyGUI::utility::toString(h);
-        float advance = data[i].mWidth + data[i].mKerningRight;
-        // Yes MyGUI, we really do want an advance of 0 sometimes, thank you.
-        if (advance == 0.f && data[i].mWidth != 0.f) {
-            advance = std::numeric_limits<float>::min();
-        }
+        float advance = data[i].mKerningLeft + data[i].mWidth + data[i].mKerningRight;
+
         const std::string bearing = MyGUI::utility::toString(data[i].mKerningLeft) + ' '
             + MyGUI::utility::toString((fontSize - data[i].mAscent));
         const MyGUI::IntSize size(
@@ -728,17 +735,11 @@ void FontLoader::rasterize(const TrueTypeFace& face, const std::int32_t size, co
     }
 
     // **MyGUI's own rebuild of a font whose texture was lost**, and the one call that clears the
-    // glyph table before it builds: `initialise` alone keeps every old glyph's metrics. Run once
-    // more after the load as well, because the load's build leaves a glyph for each code point
-    // the face lacks, which every later build gives the font's substitute instead: one way, so
-    // a font reads the same before a fit and after it.
+    // glyph table before it builds: `initialise` alone keeps every old glyph's metrics.
     //
-    // **Less the code points MyGUI's own glyphs went in under**: the build adds the tab, the
-    // two selections, the cursor and the missing glyph's to the code points it then keeps, and
-    // a build that finds them there makes each of the face, the face's box for a glyph it lacks,
-    // which a glyph table never replaces.
+    // **Less the tab**, which the last build put among the code points it keeps under a glyph of
+    // MyGUI's own: this one would make it of a face that has one, which a glyph table never replaces.
     face.mFont->removeCodePointRange(MyGUI::FontCodeType::Tab, MyGUI::FontCodeType::Tab);
-    face.mFont->removeCodePointRange(MyGUI::FontCodeType::Selected, MyGUI::FontCodeType::NotDefined);
     face.mFont->textureInvalidate(face.mFont->getTextureFont());
 }
 

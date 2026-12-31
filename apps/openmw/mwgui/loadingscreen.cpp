@@ -87,9 +87,7 @@ void LoadingScreen::findSplashScreens() {
 }
 
 void LoadingScreen::findTextBoxParts(MyGUI::Widget* widget) {
-    MyGUI::EnumeratorWidgetPtr widgets = widget->getEnumerator();
-    while (widgets.next()) {
-        MyGUI::Widget* current = widgets.current();
+    for (const auto& current : widget->getChildWidgets()) {
         findTextBoxParts(current);
 
         auto* textBox = current->castType<MyGUI::TextBox>(false);

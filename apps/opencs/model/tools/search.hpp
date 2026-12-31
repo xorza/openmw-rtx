@@ -18,6 +18,8 @@ class Messages;
 }
 
 namespace CSMWorld {
+class CommandMacro;
+class ModifyCommand;
 class IdTableBase;
 class UniversalId;
 } // namespace CSMWorld
@@ -29,7 +31,7 @@ public:
 
 private:
     Type mType;
-    std::string mText;
+    QString mText;
     QRegularExpression mRegExp;
     std::int32_t mValue;
     bool mCase;
@@ -56,13 +58,10 @@ private:
         CSMDoc::Messages& messages
     ) const;
 
-    void searchRegExCell(
-        const CSMWorld::IdTableBase* model,
-        const QModelIndex& index,
-        const CSMWorld::UniversalId& id,
-        bool writable,
-        CSMDoc::Messages& messages
-    ) const;
+    // Call \a handler with position and length of search matches in \a text, in ascending position order.
+    // Iteration stops as soon as \a handler returns false.
+    template <typename Handler>
+    void forEachMatch(const QString& text, const Handler& handler) const;
 
     void searchRecordStateCell(
         const CSMWorld::IdTableBase* model,
@@ -99,17 +98,23 @@ private:
 
     QString flatten(const QString& text) const;
 
-    // Check if the model still matches the search result.
-    bool isHintValid(
-        const CSMWorld::IdTableBase* model,
+    // Check if the cell at \a index still contains the search result described by \a hint.
+    bool isHintValid(const CSMWorld::IdTableBase* model, const QModelIndex& index, const Hint& hint) const;
+
+    // Return a command replacing the search result, or nullptr if it is no longer replaceable.
+    //
+    // Call configure() for the model before replacing.
+    CSMWorld::ModifyCommand* createReplaceCommand(
+        CSMWorld::IdTableBase* model,
         const CSMWorld::UniversalId& id,
-        const std::string& messageHint
+        const std::string& messageHint,
+        const std::string& replaceText
     ) const;
 
 public:
     Search();
 
-    Search(Type type, bool caseSensitive, std::string value);
+    Search(Type type, bool caseSensitive, QString value);
 
     Search(Type type, bool caseSensitive, QRegularExpression value);
 
@@ -135,7 +140,65 @@ public:
         const std::string& messageHint,
         const std::string& replaceText
     ) const;
+
+    // Return true if a replacement command was added to the command macro
+    //
+    // Call configure() for the model before replacing.
+    bool replace(
+        CSMWorld::CommandMacro& commands,
+        CSMWorld::IdTableBase* model,
+        const CSMWorld::UniversalId& id,
+        const std::string& messageHint,
+        const std::string& replaceText
+    ) const;
 };
 } // namespace CSMTools
+
+template <typename Handler>
+void CSMTools::Search::forEachMatch(const QString& text, const Handler& handler) const {
+    switch (mType) {
+        case Type_Text:
+        case Type_Id: {
+            // using QString here for easier handling of case folding.
+            const Qt::CaseSensitivity caseSensitivity = mCase ? Qt::CaseSensitive : Qt::CaseInsensitive;
+            const auto length = static_cast<std::int32_t>(mText.length());
+            std::int32_t pos = 0;
+            while ((pos = static_cast<std::int32_t>(text.indexOf(mText, pos, caseSensitivity))) != -1) {
+                if (!handler(pos, length)) {
+                    return;
+                }
+
+                pos += length;
+            }
+
+            break;
+        }
+
+        case Type_TextRegEx:
+        case Type_IdRegEx: {
+            // TODO: verify regular expression before starting a search
+            if (!mRegExp.isValid()) {
+                return;
+            }
+
+            QRegularExpressionMatchIterator iter = mRegExp.globalMatch(text);
+            while (iter.hasNext()) {
+                const QRegularExpressionMatch match = iter.next();
+                if (!handler(
+                        static_cast<std::int32_t>(match.capturedStart()),
+                        static_cast<std::int32_t>(match.capturedLength())
+                    )) {
+                    return;
+                }
+            }
+
+            break;
+        }
+
+        default:
+
+            break;
+    }
+}
 
 Q_DECLARE_METATYPE(CSMTools::Search)

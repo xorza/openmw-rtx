@@ -4,6 +4,7 @@
 #include <cstdint>
 #include <memory>
 #include <optional>
+#include <set>
 
 #include <MyGUI_ITexture.h>
 #include <osg/Vec2f>
