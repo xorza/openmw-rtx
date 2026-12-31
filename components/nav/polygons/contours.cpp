@@ -334,23 +334,13 @@ Hole makeHole(const Contours& contours, const std::size_t contour) {
     return { .mContour = contour, .mCorner = static_cast<std::size_t>(first - corners.begin()), .mFirst = *first };
 }
 
-/// Whether `ab` touches an edge of the contour that has neither end on one of its own, but for the two edges at the
-/// corner `apart`.
-bool isCrossed(
-    const ContourCorner& a,
-    const ContourCorner& b,
-    const std::span<const ContourCorner> corners,
-    const std::optional<std::size_t> apart
-) {
+/// Whether `ab` touches an edge of the contour that has no end in common with it.
+bool isCrossed(const ContourCorner& a, const ContourCorner& b, const std::span<const ContourCorner> corners) {
     for (std::size_t i = 0; i < corners.size(); ++i) {
-        const std::size_t next = getNext(i, corners.size());
         const ContourCorner& c = corners[i];
-        const ContourCorner& d = corners[next];
-        if (i == apart || next == apart || isSamePlace(a, c) || isSamePlace(b, c) || isSamePlace(a, d)
-            || isSamePlace(b, d)) {
-            continue;
-        }
-        if (touches(a, b, c, d)) {
+        const ContourCorner& d = corners[getNext(i, corners.size())];
+        if (!isSamePlace(a, c) && !isSamePlace(b, c) && !isSamePlace(a, d) && !isSamePlace(b, d)
+            && touches(a, b, c, d)) {
             return true;
         }
     }
@@ -382,23 +372,22 @@ std::optional<Bridge> findBridge(
     const auto hole = contours.getCorners(contours.mContours[holes[index].mContour]);
     std::size_t from = holes[index].mCorner;
     for (std::size_t tried = 0; tried < hole.size(); ++tried, from = getNext(from, hole.size())) {
-        std::size_t count = 0;
+        diagonals.clear();
         for (std::size_t i = 0; i < around.size(); ++i) {
             if (isInCone(
                     around[getPrevious(i, around.size())], around[i], around[getNext(i, around.size())], hole[from]
                 )) {
                 const std::int32_t across = around[i].mColumn - hole[from].mColumn;
                 const std::int32_t down = around[i].mRow - hole[from].mRow;
-                diagonals[count++] = { .mCorner = i, .mLength = across * across + down * down };
+                diagonals.push_back({ .mCorner = i, .mLength = across * across + down * down });
             }
         }
-        const std::span<Diagonal> found = std::span(diagonals).first(count);
-        std::ranges::stable_sort(found, {}, &Diagonal::mLength);
-        for (const Diagonal& diagonal : found) {
-            bool crossed = isCrossed(around[diagonal.mCorner], hole[from], around, diagonals[index].mCorner);
+        std::ranges::stable_sort(diagonals, {}, &Diagonal::mLength);
+        for (const Diagonal& diagonal : diagonals) {
+            bool crossed = isCrossed(around[diagonal.mCorner], hole[from], around);
             for (std::size_t i = index; i < holes.size() && !crossed; ++i) {
                 const auto other = contours.getCorners(contours.mContours[holes[i].mContour]);
-                crossed = isCrossed(around[diagonal.mCorner], hole[from], other, std::nullopt);
+                crossed = isCrossed(around[diagonal.mCorner], hole[from], other);
             }
             if (!crossed) {
                 return Bridge{ .mOutline = diagonal.mCorner, .mHole = from };
@@ -418,13 +407,9 @@ void appendAround(Contours& contours, const Contour& contour, const std::size_t 
 
 /// Makes the holes of a region part of its outline, from the left to the right.
 void joinHoles(Contours& contours, const std::size_t outlineAt, std::vector<Hole>& holes) {
-    std::size_t cornersMost = contours.mContours[outlineAt].mCount;
-    for (const Hole& hole : holes) {
-        cornersMost += contours.mContours[hole.mContour].mCount;
-    }
     std::ranges::stable_sort(holes, isBefore, &Hole::mFirst);
 
-    std::vector<Diagonal> diagonals(cornersMost + 2 * holes.size());
+    std::vector<Diagonal> diagonals;
     for (std::size_t i = 0; i < holes.size(); ++i) {
         Contour& outline = contours.mContours[outlineAt];
         Contour& hole = contours.mContours[holes[i].mContour];

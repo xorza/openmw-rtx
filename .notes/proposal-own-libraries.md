@@ -350,9 +350,6 @@ goes from `components/debug/debugging`, `apps/openmw/main.cpp`, `engine` and `mw
 
 ## Found
 
-- **A hole is joined to its outline past the wrong corner** (`findBridge`, `components/nav/polygons/contours.cpp`): the
-  test of a bridge leaves out the two edges at the corner `diagonals[index]`, the hole's number, and not at the bridge's
-  own. So the edges of another corner are never asked, and the bridge may cross them.
 - **A column's floors past the 63rd have no neighbours** (`openSpans`, `components/nav/polygons/openfield.cpp`): the
   bound was of Recast's packed links, and the neighbours are whole places now.
 
