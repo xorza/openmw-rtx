@@ -23,12 +23,11 @@ unset(_openmw_spirv_fma)
 # `omw kernels` names kernels by, and a set of shaders read from a folder (`shaderfolder.hpp`): a
 # library the tests, the harness and `openmw-rtx-build` reach into. It links nothing of the renderer's,
 # which waits for the shaders, and stays out of every install.
-openmw_rtx_library(
+openmw_add_library(
     openmw-rtx-spirv
     DEPENDS
         openmw-rtx-common
     PRIVATE_LINKS
-        smhasher
         openmw-platform-io
         openmw-crash-notes
     SOURCES

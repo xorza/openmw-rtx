@@ -32,6 +32,8 @@ Checks:
   - '-portability-avoid-pragma-once'
   # Upstream's: `Settings::Sanitizer`'s pure virtual member, which no compiler has a problem with.
   - '-portability-template-virtual-member-function'
+  # The fork is built for x86-64-v2 alone, and the block codec's searches are written in its SSE4.1.
+  - '-portability-simd-intrinsics'
 
   - 'cert-dcl50-cpp'
   - 'cert-err33-c'

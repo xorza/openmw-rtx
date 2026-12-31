@@ -8,12 +8,12 @@
 #include <osg/Vec2i>
 #include <osg/Vec3f>
 
-#include <apps/components_tests/rtx/support/death.hpp>
 #include <components/esm3/refnum.hpp>
 #include <components/rtx/mirror/cells/heldcell.hpp>
 #include <components/rtx/mirror/cells/referenceword.hpp>
 #include <components/rtx/mirror/templates/nightday.hpp>
 #include <components/terrain/pagedcellref.hpp>
+#include <components/testing/death.hpp>
 
 namespace Rtx {
 namespace {
@@ -63,7 +63,7 @@ TEST(RtxReferenceWordTest, aGateThatDecidedAnswersOverAScriptAndNothingOverADele
         const ReferenceState ungated{ .mRefNum = sCrate, .mDisabled = one.mDisabled };
         EXPECT_EQ(word.standsBy(ungated), !one.mDisabled) << "no gate, so the script's word";
     }
-    Testing::expectAssertDies(
+    TestingOpenMW::expectAssertDies(
         [&] { word.setGate(Terrain::sNoGate, Terrain::GateState::Open); }, "a gate told of that is none"
     );
 }

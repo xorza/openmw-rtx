@@ -1,0 +1,432 @@
+// Copyright (c) 2009-2010 Mikko Mononen memon@inside.org
+//
+// This software is provided 'as-is', without any express or implied
+// warranty.  In no event will the authors be held liable for any damages
+// arising from the use of this software.
+// Permission is granted to anyone to use this software for any purpose,
+// including commercial applications, and to alter it and redistribute it
+// freely, subject to the following restrictions:
+// 1. The origin of this software must not be misrepresented; you must not
+//    claim that you wrote the original software. If you use this software
+//    in a product, an acknowledgment in the product documentation would be
+//    appreciated but is not required.
+// 2. Altered source versions must be plainly marked as such, and must not be
+//    misrepresented as being the original software.
+// 3. This notice may not be removed or altered from any source distribution.
+//
+// This is an altered version of Detour (github.com/recastnavigation/recastnavigation), and not the original.
+
+#include "graphtile.hpp"
+
+#include <algorithm>
+#include <array>
+#include <cassert>
+#include <cmath>
+#include <cstddef>
+#include <cstdint>
+#include <cstring>
+#include <limits>
+#include <memory>
+#include <optional>
+#include <span>
+#include <tuple>
+#include <type_traits>
+#include <vector>
+
+#include "planegeometry.hpp"
+
+namespace Nav {
+namespace {
+constexpr std::size_t sSourcePolygonSize = 2 * GraphPolygon::sCornersMost;
+constexpr std::size_t sSourceDetailSize = 4;
+constexpr std::uint16_t sNoVertex = 0xffff;
+
+/// What `count` of `T` take of a block: each takes whole words, so any may follow any.
+template <class T>
+constexpr std::size_t getSize(const std::size_t count) {
+    static_assert(alignof(T) <= 4 && sizeof(T) % 4 == 0);
+    static_assert(std::is_trivially_copyable_v<T> && std::is_trivially_destructible_v<T>);
+    return count * sizeof(T);
+}
+
+/// Makes the next `count` things of a block, and moves `at` past them.
+template <class T>
+std::span<T> take(std::byte*& at, const std::size_t count) {
+    // The block is the memory these are made in.
+    T* const first = reinterpret_cast<T*>(at);
+    std::uninitialized_value_construct_n(first, count);
+    at += getSize<T>(count);
+    return { first, count };
+}
+
+std::size_t countCorners(const std::span<const std::uint16_t> polygon) {
+    const auto corners = polygon.first(GraphPolygon::sCornersMost);
+    return static_cast<std::size_t>(std::ranges::find(corners, sNoVertex) - corners.begin());
+}
+
+std::uint16_t getPast(const std::uint16_t source) {
+    if (source == GraphPolygon::sWall || (source & GraphPolygon::sBorder) == 0) {
+        return source;
+    }
+    constexpr std::array<std::uint8_t, 4> sides{ 4, 2, 0, 6 };
+    return GraphPolygon::sBorder | sides[source & 3];
+}
+
+std::array<std::uint16_t, 3> toCells(const osg::Vec3f& fromCorner, const float cellsPerUnit) {
+    const auto toCell = [&](const float value) {
+        return static_cast<std::uint16_t>(std::clamp(value * cellsPerUnit, 0.0f, 65535.0f));
+    };
+    return { toCell(fromCorner.x()), toCell(fromCorner.y()), toCell(fromCorner.z()) };
+}
+
+osg::Vec3f getLeast(const osg::Vec3f& a, const osg::Vec3f& b) {
+    return { std::min(a.x(), b.x()), std::min(a.y(), b.y()), std::min(a.z(), b.z()) };
+}
+
+osg::Vec3f getMost(const osg::Vec3f& a, const osg::Vec3f& b) {
+    return { std::max(a.x(), b.x()), std::max(a.y(), b.y()), std::max(a.z(), b.z()) };
+}
+
+/// Writes the tree over `leaves` from `nodes[next]` on, halving them along the longest side of their box.
+void addNodes(const std::span<GraphTreeNode> leaves, const std::span<GraphTreeNode> nodes, std::size_t& next) {
+    GraphTreeNode& node = nodes[next];
+    const std::size_t first = next++;
+    if (leaves.size() == 1) {
+        node = leaves.front();
+        return;
+    }
+    node = leaves.front();
+    for (const GraphTreeNode& leaf : leaves) {
+        for (std::size_t axis = 0; axis < 3; ++axis) {
+            node.mMin[axis] = std::min(node.mMin[axis], leaf.mMin[axis]);
+            node.mMax[axis] = std::max(node.mMax[axis], leaf.mMax[axis]);
+        }
+    }
+    std::size_t longest = 0;
+    for (std::size_t axis = 1; axis < 3; ++axis) {
+        if (node.mMax[axis] - node.mMin[axis] > node.mMax[longest] - node.mMin[longest]) {
+            longest = axis;
+        }
+    }
+    // By the polygon where they begin alike, so that every sort there is makes one tree of them.
+    std::ranges::sort(leaves, {}, [&](const GraphTreeNode& leaf) {
+        return std::tuple(leaf.mMin[longest], leaf.mPolygon);
+    });
+    addNodes(leaves.first(leaves.size() / 2), nodes, next);
+    addNodes(leaves.subspan(leaves.size() / 2), nodes, next);
+    node.mPolygon = -static_cast<std::int32_t>(next - first);
+}
+
+/// The box asked for, in cells as a node's. Past a tile's own it lies past every node, not at the last of them.
+struct AskedBox {
+    std::array<std::int32_t, 3> mMin{};
+    std::array<std::int32_t, 3> mMax{};
+
+    AskedBox(const osg::Vec3f& low, const osg::Vec3f& high, const float cellsPerUnit) {
+        // Rounded out, to two cells.
+        const auto toCell = [&](const float value) {
+            return static_cast<std::int32_t>(std::floor(std::clamp(value * cellsPerUnit, -4.0f, 65540.0f)));
+        };
+        for (std::int32_t axis = 0; axis < 3; ++axis) {
+            mMin[static_cast<std::size_t>(axis)] = toCell(low[axis]) & ~1;
+            mMax[static_cast<std::size_t>(axis)] = (toCell(high[axis]) + 1) | 1;
+        }
+    }
+
+    bool meets(const GraphTreeNode& node) const {
+        for (std::size_t axis = 0; axis < 3; ++axis) {
+            const std::int32_t min = node.mMin[axis];
+            const std::int32_t max = node.mMax[axis];
+            if (mMin[axis] > max || mMax[axis] < min) {
+                return false;
+            }
+        }
+        return true;
+    }
+};
+} // namespace
+
+GraphTile::GraphTile(const GraphTileSource& source)
+    : mPlace(source.mPlace)
+    , mMin(source.mMin)
+    , mMax(source.mMax)
+    , mCellsPerUnit(1 / source.mCellSize)
+    , mClimb(source.mClimb)
+    , mRadius(source.mRadius) {
+    const std::size_t ground = source.mAreas.size();
+    const std::size_t connections = source.mConnections.size();
+    const std::size_t vertices = source.mVertices.size() / 3 + 2 * connections;
+    const std::size_t links = countLinks(source);
+    const std::size_t corners = [&] {
+        std::size_t count = 0;
+        for (std::size_t i = 0; i < ground; ++i) {
+            count += countCorners(source.mPolygons.subspan(i * sSourcePolygonSize, sSourcePolygonSize));
+        }
+        return count;
+    }();
+    std::size_t detailVertices = 0;
+    for (std::size_t i = 0; i < ground; ++i) {
+        detailVertices += source.mDetails[i * sSourceDetailSize + 1];
+    }
+    detailVertices -= corners;
+    const std::size_t triangles = source.mDetailTriangles.size() / sizeof(GraphTriangle);
+    const std::size_t nodes = 2 * ground - 1;
+    assert(ground > 0);
+    assert(vertices <= sNoVertex);
+    assert(detailVertices <= std::numeric_limits<std::uint16_t>::max());
+
+    mBlock = std::make_unique_for_overwrite<std::byte[]>(
+        getSize<osg::Vec3f>(vertices + detailVertices) + getSize<GraphPolygon>(ground + connections)
+        + getSize<GraphLink>(links) + getSize<GraphDetail>(ground) + getSize<GraphTriangle>(triangles)
+        + getSize<GraphTreeNode>(nodes) + getSize<GraphConnection>(connections)
+    );
+    std::byte* at = mBlock.get();
+    mVertices = take<osg::Vec3f>(at, vertices);
+    mPolygons = take<GraphPolygon>(at, ground + connections);
+    mLinks = take<GraphLink>(at, links);
+    mDetails = take<GraphDetail>(at, ground);
+    mDetailVertices = take<osg::Vec3f>(at, detailVertices);
+    mTriangles = take<GraphTriangle>(at, triangles);
+    mTree = take<GraphTreeNode>(at, nodes);
+    mConnections = take<GraphConnection>(at, connections);
+
+    for (std::uint32_t i = 0; i + 1 < mLinks.size(); ++i) {
+        mLinks[i].mNext = i + 1;
+    }
+    copyPolygons(source);
+    copyDetails(source);
+    makeTree(source);
+}
+
+std::size_t GraphTile::countLinks(const GraphTileSource& source) {
+    std::size_t count = 0;
+    for (std::size_t i = 0; i < source.mAreas.size(); ++i) {
+        const auto polygon = source.mPolygons.subspan(i * sSourcePolygonSize, sSourcePolygonSize);
+        const std::size_t corners = countCorners(polygon);
+        for (const std::uint16_t past : polygon.subspan(GraphPolygon::sCornersMost, corners)) {
+            count += past != GraphPolygon::sWall && (past & GraphPolygon::sBorder) != 0 ? 3 : 1;
+        }
+    }
+    return count + 4 * source.mConnections.size();
+}
+
+void GraphTile::copyPolygons(const GraphTileSource& source) {
+    const std::size_t ground = source.mAreas.size();
+    const std::size_t vertices = source.mVertices.size() / 3;
+    for (std::size_t i = 0; i < vertices; ++i) {
+        const auto vertex = source.mVertices.subspan(3 * i, 3);
+        mVertices[i] = osg::Vec3f(
+            mMin.x() + static_cast<float>(vertex[0]) * source.mCellSize,
+            mMin.y() + static_cast<float>(vertex[1]) * source.mCellHeight,
+            mMin.z() + static_cast<float>(vertex[2]) * source.mCellSize
+        );
+    }
+    for (std::size_t i = 0; i < ground; ++i) {
+        const auto from = source.mPolygons.subspan(i * sSourcePolygonSize, sSourcePolygonSize);
+        GraphPolygon& polygon = mPolygons[i];
+        polygon.mCorners = static_cast<std::uint8_t>(countCorners(from));
+        polygon.mArea = source.mAreas[i];
+        polygon.mFlags = getFlags(static_cast<AreaType>(polygon.mArea));
+        for (std::size_t j = 0; j < polygon.mCorners; ++j) {
+            polygon.mVertices[j] = from[j];
+            polygon.mPast[j] = getPast(from[GraphPolygon::sCornersMost + j]);
+        }
+    }
+    std::ranges::copy(source.mConnections, mConnections.begin());
+    for (std::size_t i = 0; i < mConnections.size(); ++i) {
+        const std::size_t vertex = vertices + 2 * i;
+        mVertices[vertex] = mConnections[i].mStart;
+        mVertices[vertex + 1] = mConnections[i].mEnd;
+        GraphPolygon& polygon = mPolygons[ground + i];
+        polygon.mCorners = 2;
+        polygon.mArea = mConnections[i].mArea;
+        polygon.mFlags = getFlags(mConnections[i].mArea);
+        polygon.mVertices[0] = static_cast<std::uint16_t>(vertex);
+        polygon.mVertices[1] = static_cast<std::uint16_t>(vertex + 1);
+    }
+}
+
+void GraphTile::copyDetails(const GraphTileSource& source) {
+    std::size_t next = 0;
+    for (std::size_t i = 0; i < mDetails.size(); ++i) {
+        const auto from = source.mDetails.subspan(i * sSourceDetailSize, sSourceDetailSize);
+        mDetails[i].mFirstTriangle = from[2];
+        mDetails[i].mFirstVertex = static_cast<std::uint16_t>(next);
+        mDetails[i].mTriangles = static_cast<std::uint8_t>(from[3]);
+        for (std::size_t j = mPolygons[i].mCorners; j < from[1]; ++j) {
+            const auto vertex = source.mDetailVertices.subspan(3 * (from[0] + j), 3);
+            mDetailVertices[next++] = osg::Vec3f(vertex[0] + mMin.x(), vertex[1], vertex[2] + mMin.z());
+        }
+    }
+    for (std::size_t i = 0; i < mTriangles.size(); ++i) {
+        const auto from = source.mDetailTriangles.subspan(4 * i, 4);
+        mTriangles[i] = { .mCorners{ from[0], from[1], from[2] }, .mEdges = from[3] };
+    }
+}
+
+void GraphTile::makeTree(const GraphTileSource& source) {
+    std::vector<GraphTreeNode> leaves(mDetails.size());
+    for (std::size_t i = 0; i < leaves.size(); ++i) {
+        const auto detail = source.mDetails.subspan(i * sSourceDetailSize, sSourceDetailSize);
+        constexpr float most = std::numeric_limits<float>::max();
+        osg::Vec3f min(most, most, most);
+        osg::Vec3f max(-most, -most, -most);
+        for (std::size_t j = 0; j < detail[1]; ++j) {
+            const auto from = source.mDetailVertices.subspan(3 * (detail[0] + j), 3);
+            const osg::Vec3f vertex(from[0] + mMin.x(), from[1], from[2] + mMin.z());
+            min = getLeast(min, vertex);
+            max = getMost(max, vertex);
+        }
+        leaves[i] = { .mMin = toCells(min - mMin, mCellsPerUnit),
+            .mMax = toCells(max - mMin, mCellsPerUnit),
+            .mPolygon = static_cast<std::int32_t>(i) };
+    }
+    std::size_t next = 0;
+    addNodes(leaves, mTree, next);
+    assert(next == mTree.size());
+}
+
+std::span<const GraphTriangle> GraphTile::getTriangles(const std::uint32_t polygon) const {
+    return mTriangles.subspan(mDetails[polygon].mFirstTriangle, mDetails[polygon].mTriangles);
+}
+
+const osg::Vec3f& GraphTile::getCorner(
+    const std::uint32_t polygon,
+    const GraphTriangle& triangle,
+    const std::size_t corner
+) const {
+    const std::size_t vertex = triangle.mCorners[corner];
+    const std::size_t corners = mPolygons[polygon].mCorners;
+    return vertex < corners ? getCorner(mPolygons[polygon], vertex)
+                            : mDetailVertices[mDetails[polygon].mFirstVertex + vertex - corners];
+}
+
+GraphOutline GraphTile::getOutline(const GraphPolygon& polygon) const {
+    GraphOutline outline{ .mPlaces{}, .mCount = polygon.mCorners };
+    for (std::size_t i = 0; i < outline.mCount; ++i) {
+        outline.mPlaces[i] = getCorner(polygon, i);
+    }
+    return outline;
+}
+
+PlaceOnPolygon GraphTile::getNearestOn(const std::uint32_t polygon, const osg::Vec3f& place) const {
+    const GraphPolygon& on = mPolygons[polygon];
+    if (on.isConnection()) {
+        const osg::Vec3f& start = getCorner(on, 0);
+        const osg::Vec3f& end = getCorner(on, 1);
+        return { .mPlace = mix(start, end, getNearestOnSegment(place, start, end).mShare), .mIsOver = false };
+    }
+    if (const std::optional<float> height = getHeightOn(polygon, place)) {
+        return { .mPlace = osg::Vec3f(place.x(), *height, place.z()), .mIsOver = true };
+    }
+    return { .mPlace = getNearestOnEdges(polygon, place, Edges::Outline), .mIsOver = false };
+}
+
+std::optional<float> GraphTile::getHeightOn(const std::uint32_t polygon, const osg::Vec3f& place) const {
+    if (!isInside(place, getOutline(mPolygons[polygon]).get())) {
+        return std::nullopt;
+    }
+    for (const GraphTriangle& triangle : getTriangles(polygon)) {
+        const std::optional<float> height = getHeight(
+            place, getCorner(polygon, triangle, 0), getCorner(polygon, triangle, 1), getCorner(polygon, triangle, 2)
+        );
+        if (height.has_value()) {
+            return height;
+        }
+    }
+    // Between the triangles by a rounding, or they are too thin to say.
+    return getNearestOnEdges(polygon, place, Edges::All).y();
+}
+
+osg::Vec3f GraphTile::getNearestOnEdges(const std::uint32_t polygon, const osg::Vec3f& place, const Edges edges) const {
+    float nearest = std::numeric_limits<float>::max();
+    std::optional<osg::Vec3f> found;
+    const auto look = [&](const osg::Vec3f& a, const osg::Vec3f& b) {
+        const NearestOnSegment on = getNearestOnSegment(place, a, b);
+        if (on.mDistanceSquared < nearest) {
+            nearest = on.mDistanceSquared;
+            found = mix(a, b, on.mShare);
+        }
+    };
+    for (const GraphTriangle& triangle : getTriangles(polygon)) {
+        for (std::size_t i = 0, j = 2; i < 3; j = i++) {
+            // One inside is two triangles', and looked at once.
+            const bool isLooked
+                = triangle.isOutline(j) || (edges == Edges::All && triangle.mCorners[j] >= triangle.mCorners[i]);
+            if (isLooked) {
+                look(getCorner(polygon, triangle, j), getCorner(polygon, triangle, i));
+            }
+        }
+    }
+    if (!found.has_value()) {
+        // A polygon that could not be cut into triangles has its outline alone.
+        const GraphOutline outline = getOutline(mPolygons[polygon]);
+        found = outline.mPlaces.front();
+        for (std::size_t i = 0, j = outline.mCount - 1; i < outline.mCount; j = i++) {
+            look(outline.mPlaces[j], outline.mPlaces[i]);
+        }
+    }
+    return *found;
+}
+
+std::optional<NearestPolygon> GraphTile::findNearest(
+    const osg::Vec3f& place,
+    const osg::Vec3f& reach,
+    const Flags include,
+    const float distanceSquaredMost
+) const {
+    const AskedBox asked(place - reach - mMin, place + reach - mMin, mCellsPerUnit);
+    std::optional<NearestPolygon> nearest;
+    float distanceSquared = distanceSquaredMost;
+    for (std::size_t i = 0; i < mTree.size();) {
+        const GraphTreeNode& node = mTree[i];
+        const bool isLeaf = node.mPolygon >= 0;
+        const bool isMet = asked.meets(node);
+        i += isMet || isLeaf ? 1 : static_cast<std::size_t>(-node.mPolygon);
+        if (!isMet || !isLeaf) {
+            continue;
+        }
+        const auto polygon = static_cast<std::uint32_t>(node.mPolygon);
+        if ((mPolygons[polygon].mFlags & include) == 0) {
+            continue;
+        }
+        const PlaceOnPolygon on = getNearestOn(polygon, place);
+        const osg::Vec3f way = place - on.mPlace;
+        const float step = std::max(0.0f, std::abs(way.y()) - mClimb);
+        const float squared = on.mIsOver ? step * step : way.length2();
+        if (squared < distanceSquared) {
+            distanceSquared = squared;
+            nearest = { .mPolygon = polygon, .mPlace = on.mPlace, .mDistanceSquared = squared };
+        }
+    }
+    return nearest;
+}
+
+void GraphTile::addLink(const std::uint32_t polygon, const GraphLink& link) {
+    if (mFreeLink == sNoLink) {
+        return;
+    }
+    const std::uint32_t index = mFreeLink;
+    mFreeLink = mLinks[index].mNext;
+    mLinks[index] = link;
+    mLinks[index].mNext = mPolygons[polygon].mFirstLink;
+    mPolygons[polygon].mFirstLink = index;
+}
+
+void GraphTile::removeLinks(const std::uint8_t side) {
+    for (GraphPolygon& polygon : mPolygons) {
+        std::uint32_t* at = &polygon.mFirstLink;
+        while (*at != sNoLink) {
+            GraphLink& link = mLinks[*at];
+            if (link.mSide != side) {
+                at = &link.mNext;
+                continue;
+            }
+            const std::uint32_t index = *at;
+            *at = link.mNext;
+            link.mNext = mFreeLink;
+            mFreeLink = index;
+        }
+    }
+}
+} // namespace Nav

@@ -7,10 +7,6 @@
 
 #include <osg/ref_ptr>
 
-namespace ESM {
-struct Pathgrid;
-}
-
 namespace osg {
 class Group;
 class Geometry;

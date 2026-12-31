@@ -2,7 +2,7 @@ add_subdirectory(passkit)
 add_subdirectory(shape)
 add_subdirectory(texture)
 
-openmw_rtx_library(
+openmw_add_library(
     openmw-rtx-preprocess
     DEPENDS
         openmw-components

@@ -8,9 +8,10 @@
 
 #include <osg/Vec3d>
 
+#include <components/rtx/blockcodec/colourblock.hpp>
+
 #include "alphaimage.hpp"
 #include "colour.hpp"
-#include "colourblock.hpp"
 
 namespace Rtx {
 bool readsColour(const TextureData& texture) {

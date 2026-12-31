@@ -1,18 +1,15 @@
 #pragma once
 
 #include <cstddef>
+#include <cstdint>
 #include <map>
 #include <memory>
 #include <vector>
 
 #include <osg/ref_ptr>
 
-#include <components/detournavigator/tileposition.hpp>
-#include <components/detournavigator/version.hpp>
-#include <components/misc/guarded.hpp>
+#include <components/nav/tile/tileposition.hpp>
 #include <components/settings/navmeshrendermode.hpp>
-
-class dtNavMesh;
 
 namespace osg {
 class Group;
@@ -20,10 +17,10 @@ class Geometry;
 class StateSet;
 } // namespace osg
 
-namespace DetourNavigator {
-class NavMeshCacheItem;
+namespace Nav {
+class NavMesh;
 struct Settings;
-} // namespace DetourNavigator
+} // namespace Nav
 
 namespace SceneUtil {
 class WorkQueue;
@@ -44,11 +41,7 @@ public:
 
     bool toggle();
 
-    void update(
-        const std::shared_ptr<Misc::ScopeGuarded<DetourNavigator::NavMeshCacheItem>>& navMesh,
-        std::size_t id,
-        const DetourNavigator::Settings& settings
-    );
+    void update(const std::shared_ptr<const Nav::NavMesh>& navMesh, const Nav::Settings& settings);
 
     void reset();
 
@@ -62,7 +55,8 @@ public:
 
 private:
     struct Tile {
-        DetourNavigator::Version mVersion;
+        /// The mesh's, as the tile was last put.
+        std::uint64_t mRevision = 0;
         osg::ref_ptr<osg::Group> mGroup;
     };
 
@@ -75,9 +69,11 @@ private:
     osg::ref_ptr<osg::StateSet> mDebugDrawStateSet;
     bool mEnabled;
     Settings::NavMeshRenderMode mMode;
-    std::size_t mId;
-    DetourNavigator::Version mVersion;
-    std::map<DetourNavigator::TilePosition, Tile> mTiles;
+
+    /// The mesh drawn, which another size's differs from however the sizes are counted.
+    std::weak_ptr<const Nav::NavMesh> mShown;
+    std::uint64_t mRevision = 0;
+    std::map<Nav::TilePosition, Tile> mTiles;
     std::vector<std::shared_ptr<CreateNavMeshTileGroups>> mWorkItems;
 };
 } // namespace MWRender

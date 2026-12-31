@@ -1,4 +1,4 @@
-openmw_rtx_library(
+openmw_add_library(
     openmw-rtxtool-instruments
     DEPENDS
         openmw-components
@@ -8,6 +8,7 @@ openmw_rtx_library(
         openmw-rtx-containers
         openmw-rtx-renderer
     PRIVATE_DEPENDS
+        openmw-nav
         openmw-rtx-image
         openmw-rtx-scene
     PRIVATE_LINKS

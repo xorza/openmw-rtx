@@ -11,14 +11,6 @@ import re
 from collections import defaultdict
 from collections.abc import Iterable
 
-# The folders whose comments are the fork's own.
-FORK = (
-    "apps/components_tests/myguirtx/", "apps/components_tests/rtx/", "apps/components_tests/rtxtool/",
-    "apps/components_tests/rtxvulkan/", "apps/openmw/mwrender/rtx/", "apps/rtxbuild/", "apps/rtxtool/",
-    "components/contentstore/", "components/crashcatcher/", "components/dlss/", "components/myguirtx/",
-    "components/platform/", "components/rtx/", "components/rtxvulkan/",
-)
-
 # The namespaces of libraries, some of whose types share a name with one of the tree's.
 LIBRARIES = {"MyGUI", "osg", "osgDB", "osgParticle", "osgUtil", "std"}
 

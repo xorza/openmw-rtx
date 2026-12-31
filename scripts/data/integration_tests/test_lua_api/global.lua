@@ -278,6 +278,28 @@ testing.registerGlobalTest('record creation', function()
     end
 end)
 
+-- `door_solid.nif` and `door_nocollision.nif` are one box, 20 units thick, 600 wide and 400 high, the second flagged
+-- `NCO`: actors walk through it. It takes the solid one's place, and the way is open again.
+testing.registerGlobalTest('a door without collision bars no path', function()
+    local player = initPlayer()
+    local function placeDoor(model)
+        local record = world.createRecord(types.Door.createRecordDraft({ name = model, model = model }))
+        local door = world.createObject(record.id)
+        door:teleport('', util.vector3(4096, 4096, 1745))
+        return door
+    end
+
+    local solid = placeDoor('meshes/door_solid.nif')
+    testing.runLocalTest(player, 'a door without collision bars no path - way', true)
+
+    solid:remove()
+    local open = placeDoor('meshes/door_nocollision.nif')
+    testing.runLocalTest(player, 'a door without collision bars no path - way', false)
+
+    open:remove()
+    coroutine.yield()
+end)
+
 testing.registerGlobalTest('UTF-8 characters', function()
     testing.expectEqual(utf8.codepoint("😀"), 0x1F600)
 

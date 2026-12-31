@@ -8,9 +8,9 @@
 #include <string>
 #include <vector>
 
+#include <components/misc/jobprogress.hpp>
 #include <components/rtx/common/cardaddress.hpp>
 #include <components/rtx/common/index.hpp>
-#include <components/rtx/common/jobprogress.hpp>
 #include <components/rtx/frame/frameoptions.hpp>
 #include <components/rtx/frame/framepast.hpp>
 #include <components/rtx/frame/lampchanges.hpp>
@@ -120,7 +120,7 @@ public:
 
     UpscalerInput getUpscalerInput() const override { return mUpscaler.getInput(); }
 
-    JobProgress awaitKernels(KernelSet set, std::chrono::milliseconds patience) override;
+    Misc::JobProgress awaitKernels(KernelSet set, std::chrono::milliseconds patience) override;
     FrameTraced renderFrame(const FrameRequest& request) override;
     void holdAir(const AirClock& air) override;
     std::uint64_t getFrameCount() const override;

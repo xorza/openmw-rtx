@@ -1,7 +1,7 @@
-"""No library of the ray tracer calls into one it does not depend on, asked of the archives the build made: a symbol
+"""No library of the fork calls into one it does not depend on, asked of the archives the build made: a symbol
 an archive leaves undefined, and that a library of the graph defines, is defined within what it depends on. Neither
 other check of the graph sees this: a call through a declaration of the caller's own includes nothing, and lld reads
-the archives in any order, so it links (`cmake/RtxLibraries.cmake`, which writes the graph as `rtxlibraries.txt`).
+the archives in any order, so it links (`cmake/Libraries.cmake`, which writes the graph as `libraries.txt`).
 Not on Windows, whose toolchain has no `nm`: the graph and the sources are the same there."""
 
 from dataclasses import dataclass
@@ -22,7 +22,7 @@ class Library:
 
 
 def graph(text: str) -> dict[str, Library]:
-    """`rtxlibraries.txt` by target: `target;folder;archive;dependency…` a line."""
+    """`libraries.txt` by target: `target;folder;archive;dependency…` a line."""
     libraries = {}
     for line in text.splitlines():
         target, _, archive, *depends = line.split(";")
@@ -77,7 +77,7 @@ def upward_calls(libraries: dict[str, Library], listings: dict[str, str]) -> lis
 def check(build: Build) -> int:
     if WINDOWS:
         return 0
-    libraries = graph(read_text(build.dir / "rtxlibraries.txt"))
+    libraries = graph(read_text(build.dir / "libraries.txt"))
     archives = {target: library.archive for target, library in libraries.items() if library.archive}
     unbuilt = [archive for archive in archives.values() if not Path(archive).is_file()]
     if unbuilt or not archives:

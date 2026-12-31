@@ -1,7 +1,7 @@
 add_subdirectory(read)
 add_subdirectory(supply)
 
-openmw_rtx_library(
+openmw_add_library(
     openmw-rtx-mirror-cells
     DEPENDS
         openmw-components

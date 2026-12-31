@@ -18,6 +18,7 @@
 #include <apps/rtxtool/model/runrecord.hpp>
 #include <apps/rtxtool/window/clockkeys.hpp>
 #include <apps/rtxtool/window/homekey.hpp>
+#include <apps/rtxtool/window/navigationkeys.hpp>
 #include <apps/rtxtool/window/skykeys.hpp>
 #include <components/rtx/frame/exposurerule.hpp>
 #include <components/rtx/frame/reconstruction.hpp>
@@ -32,6 +33,7 @@
 #include "stager.hpp"
 #include "standingnote.hpp"
 #include "stopwriter.hpp"
+#include "walkers.hpp"
 #include "worldwatch.hpp"
 
 namespace MWRender {
@@ -92,6 +94,8 @@ public:
 
     std::optional<std::filesystem::path> getSavesFolder() const override;
 
+    std::optional<std::filesystem::path> getStoresFolder(const std::filesystem::path& cache) const override;
+
     /// Measures the frame, and asks the game to quit once the last stop is done.
     void frame(const MWRender::FrameContext& context, const MWRender::FrameReport& report) override;
 
@@ -103,14 +107,13 @@ public:
     /// where it would otherwise exit nought and leave the last run's record standing.
     void endedEarly();
 
+    const SessionRequest& getRequest() const { return mRequest; }
+
     /// What the run came to: the places, the report, the verdict, where the eye was left and the pictures it
     /// kept. Asked once, as the pictures are handed over.
     SessionResult conclude();
 
 private:
-    /// Whether the game has a world with a player in it. Nothing happens before it does.
-    bool isPlaying() const;
-
     /// Ends the run as a failure, saying why, and asks the game to quit. An exit status and not
     /// a throw, because a run that cannot go on has still measured whatever it reached.
     void abandon(std::string_view why);
@@ -172,8 +175,9 @@ private:
     /// What a tour meets, where the request watches for findings (`SessionRequest::mWatching`).
     std::optional<TourWatch> mWatch;
 
-    /// The tour's title, which the leg's name and the note are written into.
-    std::array<char, 160> mTitle{};
+    /// The title, where more than the note is in it: a tour's leg, or what the navigator shows. Written once a second
+    /// into the room it has.
+    std::string mTitle;
 
     /// Whether the log's listener is this run's (`TourWatch::getLog`).
     bool mListening = false;
@@ -205,6 +209,8 @@ private:
     SkyKeys mSkyKeys;
     ClockKeys mClockKeys;
     MemoryKey mMemoryKey;
+    NavigationKeys mNavigationKeys;
+    Walkers mWalkers;
     Measurer mMeasurer;
     StopWriter mWriter;
 };

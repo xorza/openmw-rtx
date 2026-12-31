@@ -576,7 +576,8 @@ TEST(RtxSpirvInterfaceTest, inputsThePushBlocksEndAndTheSpecializationConstantsR
     const ModuleInterface line = interfaceOf("line.vert.spv");
     EXPECT_EQ(
         line.mInputs,
-        (std::vector<ModuleInput>{ { .mLocation = 0, .mComponents = 3 }, { .mLocation = 1, .mComponents = 4 } })
+        (std::vector<ModuleInput>{ { .mLocation = 0, .mComponents = 3 }, { .mLocation = 1, .mComponents = 4 },
+            { .mLocation = 2, .mComponents = 1 } })
     );
     EXPECT_EQ(line.mPushEnd, std::optional<std::uint32_t>(84u));
 

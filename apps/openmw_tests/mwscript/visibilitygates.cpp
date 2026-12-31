@@ -13,7 +13,6 @@
 
 #include <gtest/gtest.h>
 
-#include <apps/components_tests/rtx/support/allocations.hpp>
 #include <apps/openmw/mwscript/visibilitygates.hpp>
 #include <apps/openmw/mwscript/visibilityrun.hpp>
 #include <apps/openmw/mwworld/esmstore.hpp>
@@ -32,6 +31,7 @@
 #include <components/misc/strings/algorithm.hpp>
 #include <components/misc/strings/lower.hpp>
 #include <components/terrain/pagedcellref.hpp>
+#include <components/testing/allocations.hpp>
 
 #include "testutils.hpp"
 
@@ -318,7 +318,9 @@ TEST_F(VisibilityGatesTest, aRunGoesOnFrameAfterFrameUntilTheScriptSettles) {
     static_cast<void>(mRun.run(scriptOf(settling), mReads, inputs, mNamed));
     inputs.clear();
     GateState settled = GateState::Open;
-    EXPECT_EQ(Rtx::Testing::allocationsIn([&] { settled = mRun.run(scriptOf(settling), mReads, inputs, mNamed); }), 0u);
+    EXPECT_EQ(
+        TestingOpenMW::allocationsIn([&] { settled = mRun.run(scriptOf(settling), mReads, inputs, mNamed); }), 0u
+    );
     EXPECT_EQ(settled, GateState::Closed);
     EXPECT_EQ(plank(), GateState::Closed);
 }

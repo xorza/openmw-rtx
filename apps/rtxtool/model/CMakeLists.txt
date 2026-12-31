@@ -1,4 +1,4 @@
-openmw_rtx_library(
+openmw_add_library(
     openmw-rtxtool-model
     DEPENDS
         openmw-components
@@ -37,6 +37,11 @@ openmw_rtx_library(
         logtally.cpp
         longestframes.cpp
         measurewindow.cpp
+        navbuild.cpp
+        navpremises.cpp
+        navquestions.cpp
+        navrecord.cpp
+        navspread.cpp
         pictureshelf.cpp
         place.cpp
         placefigures.cpp
@@ -51,6 +56,7 @@ openmw_rtx_library(
         tour.cpp
         tourwatch.cpp
         viewfile.cpp
+        walk.cpp
     HEADERS
         benchrun.hpp
         benchspec.hpp
@@ -74,6 +80,11 @@ openmw_rtx_library(
         longestframes.hpp
         longestkept.hpp
         measurewindow.hpp
+        navbuild.hpp
+        navpremises.hpp
+        navquestions.hpp
+        navrecord.hpp
+        navspread.hpp
         pictureshelf.hpp
         place.hpp
         placefigures.hpp
@@ -91,4 +102,5 @@ openmw_rtx_library(
         tour.hpp
         tourwatch.hpp
         viewfile.hpp
+        walk.hpp
 )

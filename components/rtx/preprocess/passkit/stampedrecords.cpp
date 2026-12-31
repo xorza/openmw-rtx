@@ -22,15 +22,15 @@ ContentStore::Key digestOf(const std::span<const std::byte> bytes, const RecordF
 
 void RecordFile::begin(Misc::ByteBuffer& into, const RecordFileKind& kind, const std::uint64_t signature) {
     into.clear();
-    ContentBytes::put(into, kind.mMagic);
-    ContentBytes::put(into, kind.mFormat);
-    ContentBytes::put(into, signature);
+    Misc::putValue(into, kind.mMagic);
+    Misc::putValue(into, kind.mFormat);
+    Misc::putValue(into, signature);
 }
 
 void RecordFile::seal(Misc::ByteBuffer& into, const RecordFileKind& kind) {
     const ContentStore::Key digest = digestOf(into, kind);
-    ContentBytes::put(into, digest.mHash[0]);
-    ContentBytes::put(into, digest.mHash[1]);
+    Misc::putValue(into, digest.mHash[0]);
+    Misc::putValue(into, digest.mHash[1]);
 }
 
 std::optional<std::span<const std::byte>> RecordFile::bodyOf(
@@ -47,9 +47,9 @@ std::optional<std::span<const std::byte>> RecordFile::bodyOf(
     std::uint32_t magic = 0;
     std::uint32_t format = 0;
     std::uint64_t signedWith = 0;
-    if (!ContentBytes::take(tail, stated.mHash[0]) || !ContentBytes::take(tail, stated.mHash[1])
-        || stated != digestOf(body, kind) || !ContentBytes::take(body, magic) || magic != kind.mMagic
-        || !ContentBytes::take(body, format) || format != kind.mFormat || !ContentBytes::take(body, signedWith)
+    if (!Misc::takeValue(tail, stated.mHash[0]) || !Misc::takeValue(tail, stated.mHash[1])
+        || stated != digestOf(body, kind) || !Misc::takeValue(body, magic) || magic != kind.mMagic
+        || !Misc::takeValue(body, format) || format != kind.mFormat || !Misc::takeValue(body, signedWith)
         || signedWith != signature) {
         return std::nullopt;
     }

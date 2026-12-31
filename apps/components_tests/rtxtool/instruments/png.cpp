@@ -7,12 +7,12 @@
 
 #include <gtest/gtest.h>
 
-#include <apps/components_tests/rtx/support/death.hpp>
 #include <apps/components_tests/rtx/support/pngtext.hpp>
 #include <apps/rtxtool/instruments/png.hpp>
 #include <apps/rtxtool/model/pictureshelf.hpp>
 #include <components/files/conversion.hpp>
 #include <components/misc/result.hpp>
+#include <components/testing/death.hpp>
 #include <components/testing/util.hpp>
 
 namespace RtxTool {
@@ -83,7 +83,7 @@ TEST(RtxPngTest, aDescriptionTravelsInsideThePictureAndLeavesItsPixelsAlone) {
 TEST(RtxPngTest, aPictureOfAnotherSizeThanItSaysIsRefusedWhereItIsBuilt) {
     EXPECT_TRUE(PngImage(0, 0, {}).getSamples().empty());
     EXPECT_EQ(PngImage(2, 1, std::vector<std::uint16_t>(8)).getSamples().size(), 8u);
-    Rtx::Testing::expectAssertDies(
+    TestingOpenMW::expectAssertDies(
         [] { PngImage(2, 1, std::vector<std::uint16_t>(7)); }, "a picture of another size than it says"
     );
 }

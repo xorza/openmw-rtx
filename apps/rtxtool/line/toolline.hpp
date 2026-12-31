@@ -42,17 +42,17 @@ struct Named {
     bool mNamed = false;
 };
 
-/// `--content-cache=game`: the store the game keeps under the user's cache directory.
+/// `--content-cache=game`: the stores the game keeps under the user's cache directory.
 struct GameContentCache {
     bool operator==(const GameContentCache&) const = default;
 };
 
-/// `--content-cache=off`: no store, so every pass runs.
+/// `--content-cache=off`: no store, so every pass runs and every tile of the navigator is built.
 struct NoContentCache {
     bool operator==(const NoContentCache&) const = default;
 };
 
-/// What `--content-cache` names: the game's store, none, or a directory of the run's own.
+/// What `--content-cache` names: the game's stores, none, or a directory of the run's own.
 using ContentCacheChoice = std::variant<GameContentCache, NoContentCache, std::filesystem::path>;
 
 /// `--transparent-huge-pages`: what the system gives every mapping, or none (`Platform::Process::
@@ -67,6 +67,21 @@ enum class TransparentHugePages : std::uint8_t {
 struct FrameSize {
     std::uint32_t mWidth = 0;
     std::uint32_t mHeight = 0;
+};
+
+/// What `nav` tries the navigator with, or takes from it.
+enum class NavMode : std::uint8_t {
+    /// The mesh is asked the edges of the pathgrids.
+    Edges,
+
+    /// Walkers walk its legs.
+    Walkers,
+
+    /// Tiles are taken for a bench to build.
+    Tiles,
+
+    /// The world's tiles are built as the first start builds them, and timed.
+    Build,
 };
 
 /// The command line, read once into what each option means, after the configuration files
@@ -238,6 +253,19 @@ struct ToolLine {
         bool mPaced = false;
     };
 
+    /// What `nav` does, and the one tile it takes or place it builds in `mEvery`.
+    struct Nav {
+        NavMode mMode = NavMode::Edges;
+
+        /// Where `NavMode::Tiles` writes them.
+        std::filesystem::path mTiles;
+        std::uint32_t mEvery = 1;
+    };
+
+    /// `--cpus`: how many logical CPUs the process keeps to, or nothing for the performance cores'. All of them is more
+    /// than any machine has.
+    std::optional<std::size_t> mCpus;
+
     /// What the hosted game is started with, as `apps/openmw/main.cpp` reads it.
     struct Game {
         std::vector<std::string> mContent;
@@ -279,6 +307,7 @@ struct ToolLine {
     Noise mNoise;
     Film mFilm;
     Tour mTour;
+    Nav mNav;
     Game mGame;
 };
 } // namespace RtxTool

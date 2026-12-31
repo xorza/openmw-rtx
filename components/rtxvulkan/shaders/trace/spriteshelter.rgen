@@ -13,7 +13,7 @@
 // rather than the map's half.
 //
 // One launch over the sprite list before the shade and the bin, so a sheltered drop neither counts as a layer
-// over another nor is listed for a tile. A launch and not a dispatch, for the reason `RtxSourceTreeTest` gives.
+// over another nor is listed for a tile. A launch and not a dispatch, for the reason `RtxSourceRulesTest` gives.
 
 #include "scene.h"
 

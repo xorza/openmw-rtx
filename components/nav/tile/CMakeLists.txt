@@ -1,0 +1,36 @@
+# One tile, from plain values to what a graph joins.
+openmw_add_library(
+    openmw-nav-tile
+    DEPENDS
+        openmw-components
+        openmw-nav-graph
+        openmw-nav-polygons
+        openmw-nav-types
+    LINKS
+        OpenSceneGraph::osg
+    SOURCES
+        agentvoxels.cpp
+        builderror.cpp
+        buildpolygons.cpp
+        makegraphtile.cpp
+        tilearea.cpp
+        tilegeometry.cpp
+        tilemesh.cpp
+        voxelfield.cpp
+    HEADERS
+        agentvoxels.hpp
+        builderror.hpp
+        buildpolygons.hpp
+        buildsettings.hpp
+        makegraphtile.hpp
+        recastparams.hpp
+        settingsutils.hpp
+        tilearea.hpp
+        tilebounds.hpp
+        tilegeometry.hpp
+        tilemesh.hpp
+        tileposition.hpp
+        tilerange.hpp
+        tilewindow.hpp
+        voxelfield.hpp
+)

@@ -7,10 +7,10 @@
 
 #include <vulkan/vulkan_core.h>
 
-#include <apps/components_tests/rtx/support/death.hpp>
 #include <components/rtx/image/textureformat.hpp>
 #include <components/rtx/shaders/storageformat.h>
 #include <components/rtxvulkan/device/bringup/formats.hpp>
+#include <components/testing/death.hpp>
 
 namespace Rtx {
 namespace {
@@ -132,7 +132,7 @@ TEST(RtxFormatsTest, aReadBackFormatIsItsTexelSizeAndItsDecode) {
             << static_cast<std::int32_t>(format);
     }
 
-    Testing::expectDies(
+    TestingOpenMW::expectDies(
         [] { formatInfoOf(VK_FORMAT_BC1_RGBA_SRGB_BLOCK); }, "no read-back is recorded for this image format"
     );
 }

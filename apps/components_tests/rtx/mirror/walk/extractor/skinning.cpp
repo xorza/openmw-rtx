@@ -17,7 +17,6 @@
 #include <osg/Vec4f>
 #include <osg/ref_ptr>
 
-#include <apps/components_tests/rtx/support/allocations.hpp>
 #include <apps/components_tests/rtx/support/graph.hpp>
 #include <components/rtx/common/index.hpp>
 #include <components/rtx/mirror/reading/extractionstats.hpp>
@@ -30,6 +29,7 @@
 #include <components/sceneutil/morphgeometry.hpp>
 #include <components/sceneutil/riggeometry.hpp>
 #include <components/sceneutil/skeleton.hpp>
+#include <components/testing/allocations.hpp>
 
 #include "fixture.hpp"
 
@@ -141,7 +141,7 @@ TEST_F(RtxSceneExtractorTest, aBoneThatMovesMovesTheRowsWithoutAddingAMesh) {
     mScene.clearPlacement();
 
     ExtractionStats still{};
-    const std::size_t spent = Testing::allocationsIn([&] { still = walk(*rigged.mSkeleton, 0, 2); });
+    const std::size_t spent = TestingOpenMW::allocationsIn([&] { still = walk(*rigged.mSkeleton, 0, 2); });
 
     EXPECT_EQ(spent, 0u) << spent << " allocations to pose a body the walk already held";
     EXPECT_EQ(still.mDeformed, 1u) << "posed, which is what the count says";
@@ -442,7 +442,7 @@ TEST_F(RtxSceneExtractorTest, aMorphedFaceIsPosedAgainEachPassAndAStaticDrawable
     mScene.clearPlacement();
 
     ExtractionStats third{};
-    const std::size_t spent = Testing::allocationsIn([&] { third = walk(*root); });
+    const std::size_t spent = TestingOpenMW::allocationsIn([&] { third = walk(*root); });
 
     EXPECT_EQ(spent, 0u) << spent << " allocations to pose a face the walk already held";
     EXPECT_EQ(third.mMeshesReused, 2u);

@@ -19,6 +19,11 @@ PreparingContentNote: |-
     Strålspåraren förbereder alla modeller och texturer innan du spelar, så att spelet inte hackar senare. Första starten tar några sekunder, eller flera minuter med många moddar. Senare starter behandlar bara ändrade filer.
 
     Tekniskt: meshar rensas, texturer analyseras och nya mipmap-kedjor byggs. Resultaten sparas i cachemappen rtx-content.
+PreparingNavigation: "Förbereder navigering"
+PreparingNavigationNote: |-
+    Spelet räknar ut var personer och varelser kan gå i hela världen innan du spelar, så att du slipper vänta på det senare. Första starten tar upp till flera minuter, längre med många moddar. Senare starter behandlar bara ändrade platser.
+
+    Tekniskt: en navigeringsmesh byggs för varje cell. Resultaten sparas i cachemappen navmesh.
 InitializingData: "Initialiserar data..."
 LoadingExterior: "Laddar område"
 LoadingFailed: "Misslyckades med att ladda sparat spel"

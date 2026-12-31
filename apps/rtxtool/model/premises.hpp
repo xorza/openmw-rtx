@@ -114,5 +114,5 @@ std::string recordHeaderLine(const BenchHeader& header);
 
 /// **The record's version**, in its header: raised when a key changes its name, its place or its meaning, so a
 /// reader holds two records of different versions apart and no tool reads an old one as a new.
-inline constexpr std::uint32_t sRecordVersion = 3;
+inline constexpr std::uint32_t sRecordVersion = 4;
 } // namespace RtxTool

@@ -8,16 +8,16 @@
 #include <osg/Vec2i>
 #include <osg/Vec3f>
 
-#include <apps/components_tests/rtx/support/allocations.hpp>
-#include <apps/components_tests/rtx/support/bound.hpp>
 #include <apps/components_tests/rtx/support/fakecontent.hpp>
-#include <apps/components_tests/rtx/support/fakeland.hpp>
 #include <components/esm3/loadcell.hpp>
 #include <components/rtx/mirror/cells/read/cellgrid.hpp>
 #include <components/rtx/mirror/cells/read/cellworld.hpp>
 #include <components/rtx/mirror/cells/read/preparedcell.hpp>
 #include <components/rtx/mirror/cells/read/preparedgrass.hpp>
 #include <components/rtx/mirror/cells/supply/cellsupply.hpp>
+#include <components/testing/allocations.hpp>
+#include <components/testing/bound.hpp>
+#include <components/testing/fakeland.hpp>
 
 namespace Rtx::Testing {
 namespace {
@@ -60,7 +60,9 @@ TEST(RtxCellSupplyTest, whatIsGivenBackIsHandedAtOnceIntoRoomTheReaderMade) {
         );
     };
     const auto adopt = [&]() -> PreparedCell* {
-        if (!supply.awaitFiledFor(std::chrono::duration_cast<std::chrono::milliseconds>(Testing::sHandOverPatience))) {
+        if (!supply.awaitFiledFor(
+                std::chrono::duration_cast<std::chrono::milliseconds>(TestingOpenMW::sHandOverPatience)
+            )) {
             return nullptr;
         }
         read.clear();
@@ -72,7 +74,7 @@ TEST(RtxCellSupplyTest, whatIsGivenBackIsHandedAtOnceIntoRoomTheReaderMade) {
     PreparedCell* const early = adopt();
     ASSERT_NE(early, nullptr);
     supply.giveBack().mCells.push_back(early);
-    EXPECT_EQ(Testing::allocationsIn([&] { supply.publish(); }), 0u);
+    EXPECT_EQ(TestingOpenMW::allocationsIn([&] { supply.publish(); }), 0u);
 
     ask(0);
     PreparedCell* const first = adopt();
@@ -84,11 +86,11 @@ TEST(RtxCellSupplyTest, whatIsGivenBackIsHandedAtOnceIntoRoomTheReaderMade) {
 
     land.mArmed = true;
     ask(20);
-    ASSERT_TRUE(land.mEntered.try_acquire_for(Testing::sHandOverPatience)) << "the reader never read";
+    ASSERT_TRUE(land.mEntered.try_acquire_for(TestingOpenMW::sHandOverPatience)) << "the reader never read";
 
     for (PreparedCell* const lent : { first, second }) {
         supply.giveBack().mCells.push_back(lent);
-        EXPECT_EQ(Testing::allocationsIn([&] { supply.publish(); }), 0u);
+        EXPECT_EQ(TestingOpenMW::allocationsIn([&] { supply.publish(); }), 0u);
         EXPECT_TRUE(supply.giveBack().empty()) << "a cell given back waited for the reader";
     }
 
@@ -117,7 +119,7 @@ TEST(RtxCellSupplyTest, whatIsGivenBackIsHandedAtOnceIntoRoomTheReaderMade) {
 /// held inside the eye's cell while the eye leaves for a cell ten away, past what the band keeps; let go, it
 /// files the new band's cell and nothing of the old one.
 TEST(RtxCellSupplyTest, aReadNoBandKeepsAsItEndsIsGivenBackAndTheReaderReadsOn) {
-    FakeLand land;
+    TestingOpenMW::FakeLand land;
     FewStatics storage;
     HeldContent content;
     CellSupply supply;
@@ -148,7 +150,7 @@ TEST(RtxCellSupplyTest, aReadNoBandKeepsAsItEndsIsGivenBackAndTheReaderReadsOn) 
     CellsDropped dropped;
     EXPECT_FALSE(supply.awaitFiledFor(std::chrono::milliseconds(0))) << "nothing asked, nothing on its way";
     supply.retarget(at(osg::Vec2i(0, 0)), dropped);
-    ASSERT_TRUE(content.mEntered.try_acquire_for(Testing::sHandOverPatience)) << "the reader never read";
+    ASSERT_TRUE(content.mEntered.try_acquire_for(TestingOpenMW::sHandOverPatience)) << "the reader never read";
     EXPECT_FALSE(supply.awaitFiledFor(std::chrono::milliseconds(1))) << "a read in hand, and none filed yet";
     supply.retarget(at(osg::Vec2i(10, 0)), dropped);
     EXPECT_TRUE(dropped.mCells.empty());
@@ -156,7 +158,7 @@ TEST(RtxCellSupplyTest, aReadNoBandKeepsAsItEndsIsGivenBackAndTheReaderReadsOn) 
 
     // **A frame that waits is woken by the read it waits for**, well inside its patience.
     EXPECT_TRUE(
-        supply.awaitFiledFor(std::chrono::duration_cast<std::chrono::milliseconds>(Testing::sHandOverPatience))
+        supply.awaitFiledFor(std::chrono::duration_cast<std::chrono::milliseconds>(TestingOpenMW::sHandOverPatience))
     );
     supply.awaitOwed(ReadKind::Cell);
     std::vector<PreparedCell*> read;

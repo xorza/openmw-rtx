@@ -22,6 +22,7 @@ from driver import (
     lint,
     libraries,
     listing,
+    micro,
     noise,
     package,
     perf,
@@ -71,6 +72,11 @@ omw [flavour] <verb> [args]: one grammar for every build, on the desk and in CI,
   exec <command> [args]        a command in the build directory, under the flavour's environment
   archive [name]               the release archive into out/dist/, with its symbols: the release flavour,
                                on Linux in an AlmaLinux 8 container where the system is another
+  micro <bench> [--filter=<regex>] [--runs=N] [--out=<file>] [--against=<file>]
+                               one bench binary of the tree, built and run, `nav` for
+                               openmw_nav_benchmark: each bench's median beside the spread of its runs,
+                               and against an earlier run the change, and whether what it built is the
+                               same: the release flavour
   profile [args]               the harness's CPU side under perf: the release flavour
   heap [args]                  the harness's heap under heaptrack, over a tour's first leg, in a cgroup
                                with a memory cap and with the hang watch off: the release flavour
@@ -81,7 +87,7 @@ omw [flavour] <verb> [args]: one grammar for every build, on the desk and in CI,
                                lacks, run headless; a bench or noise run holds a SteamOS GPU clock at its
                                top. Windows: this commit built in the host's own clone, run in its
                                logged-on session by an interactive scheduled task
-  info, scene, shot, view, bench, check, film, noise, tour [args]
+  info, scene, shot, view, bench, check, film, noise, tour, nav [args]
                                openmw-rtxtool's own verbs, from the build directory
   noise --ab=<switch>[=<a>,<b>] [--still] [--cut=N] [noise args]
                                one switch's A/B: the strafe and the walk legs, both sides in one
@@ -99,7 +105,9 @@ omw [flavour] <verb> [args]: one grammar for every build, on the desk and in CI,
   record <record> [--against=<record>]
                                what a run's record says of memory, of what crossed to the device and
                                of storage, a place a line and the run under them; against another
-                               record, each figure's difference a place; no flavour
+                               record, each figure's difference a place. Of a nav's nav.jsonl, how long
+                               the tiles took to build or the questions to answer, and against another
+                               whether the tiles are the same; no flavour
   crash <dump> [symbols]       a player's crash dump or package, every thread named and lined,
                                against the symbols of the build that wrote it: a -symbols.zip or a
                                folder of one, the build folder, or the newest in out/dist/ that holds
@@ -140,7 +148,7 @@ USAGE = USAGE.replace("{gate}", textwrap.fill(gate.SUMMARY + " — stops at the 
 
 # The harness's own verbs, `sNames` in `apps/rtxtool/line/verbs.cpp`, which a test holds this to: a word
 # that is none of these and none of the driver's is refused before anything is configured or built.
-HARNESS_VERBS = ("info", "scene", "shot", "view", "bench", "check", "film", "noise", "tour")
+HARNESS_VERBS = ("info", "scene", "shot", "view", "bench", "check", "film", "noise", "tour", "nav")
 
 
 def _harness(build: Build, verb: str, args: list[str]) -> int:
@@ -192,6 +200,7 @@ BUILD_VERBS = {
     "gate": Verb(gate.gate, flavour="debug"),
     "exec": Verb(_exec),
     "archive": Verb(package.archive, flavour="release"),
+    "micro": Verb(micro.micro, flavour="release"),
     "profile": Verb(perf.profile, flavour="release"),
     "heap": Verb(heap.heap, flavour="release"),
     "remote": Verb(_remote),

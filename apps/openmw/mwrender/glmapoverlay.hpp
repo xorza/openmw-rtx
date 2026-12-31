@@ -38,7 +38,7 @@ public:
     /// @param root where the cameras hang: the renderer's traversal root, which upstream's
     ///        `GlobalMap` was handed as the local map's.
     /// @param renderer which is told this exists, so it can take the drawn cameras down once a
-    ///        frame, as upstream's `WindowManager::onFrame` did.
+    ///        frame, as upstream's `WindowManager::update` did.
     GlMapOverlay(
         const MapOverlaySpec& spec,
         osg::Group& root,

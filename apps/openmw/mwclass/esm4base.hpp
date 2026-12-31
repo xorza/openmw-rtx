@@ -32,12 +32,6 @@ void insertObjectRendering(
     const std::string& model,
     MWRender::RenderingInterface& renderingInterface
 );
-void insertObjectPhysics(
-    const MWWorld::Ptr& ptr,
-    const std::string& model,
-    const osg::Quat& rotation,
-    MWPhysics::PhysicsSystem& physics
-);
 MWGui::ToolTipInfo getToolTipInfo(std::string_view name, std::int32_t count);
 
 // A SpeedTree model is drawn as a unit-sized billboard that the tree's billboard size scales
@@ -140,17 +134,12 @@ public:
         const osg::Quat& rotation,
         MWPhysics::PhysicsSystem& physics
     ) const override {
-        insertObjectPhysics(ptr, model, rotation, physics);
+        MWWorld::Class::insertObject(ptr, model, rotation, physics);
         ESM4Impl::playLoopingSound(ptr, ESM4Impl::getLoopingSound(*ptr.get<Record>()->mBase));
     }
 
-    void insertObjectPhysics(
-        const MWWorld::Ptr& ptr,
-        const std::string& model,
-        const osg::Quat& rotation,
-        MWPhysics::PhysicsSystem& physics
-    ) const override {
-        ESM4Impl::insertObjectPhysics(ptr, model, rotation, physics);
+    std::optional<MWPhysics::CollisionType> getCollisionType(const MWWorld::ConstPtr& ptr) const override {
+        return MWPhysics::CollisionType_World;
     }
 
     bool hasToolTip(const MWWorld::ConstPtr& ptr) const override { return false; }

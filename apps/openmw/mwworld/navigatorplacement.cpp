@@ -6,9 +6,9 @@
 #include "refdata.hpp"
 
 namespace MWWorld {
-DetourNavigator::ObjectPlacement getNavigatorPlacement(const CellRef& cellRef, const RefData& refData) {
+Nav::ObjectPlacement getNavigatorPlacement(const CellRef& cellRef, const RefData& refData) {
     return cellRef.hasContentFile() && cellRef.isPlacedAsMade() && refData.getPosition() == cellRef.getPosition()
-        ? DetourNavigator::ObjectPlacement::Placed
-        : DetourNavigator::ObjectPlacement::Moved;
+        ? Nav::ObjectPlacement::Placed
+        : Nav::ObjectPlacement::Moved;
 }
 } // namespace MWWorld

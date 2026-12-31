@@ -12,7 +12,6 @@
 #include <osg/Image>
 #include <osg/ref_ptr>
 
-#include <apps/components_tests/rtx/support/image.hpp>
 #include <apps/openmw/mwrender/rtx/content/headersources.hpp>
 #include <apps/openmw/mwrender/rtx/content/keptsources.hpp>
 #include <components/contentstore/store.hpp>
@@ -22,6 +21,7 @@
 #include <components/rtx/preprocess/passkit/headerderived.hpp>
 #include <components/rtx/preprocess/passkit/stampedrecords.hpp>
 #include <components/rtx/preprocess/sourceindex.hpp>
+#include <components/testing/image.hpp>
 #include <components/testing/util.hpp>
 #include <components/vfs/manager.hpp>
 #include <components/vfs/pathutil.hpp>
@@ -63,7 +63,7 @@ TEST(RtxHeaderSourcesTest, aHeaderComesFromItsRecordWhichIsWrittenAsTheSessionGo
     const std::unique_ptr<VFS::Manager> vfs
         = TestingOpenMW::createTestVFS({ { known, &settled }, { written, &fresh } });
 
-    const osg::ref_ptr<osg::Image> texels = Rtx::Testing::makeFlatImage("", 2, 2, 200);
+    const osg::ref_ptr<osg::Image> texels = TestingOpenMW::makeFlatImage("", 2, 2, 200);
     const Resource::HeaderShape shape = Resource::shapeOf(*texels);
 
     ContentStore::Store store(TestingOpenMW::currentTestDirPath() / "store", Rtx::sContentStorePolicy);

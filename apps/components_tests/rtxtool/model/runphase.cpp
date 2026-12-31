@@ -4,8 +4,8 @@
 
 #include <gtest/gtest.h>
 
-#include <apps/components_tests/rtx/support/death.hpp>
 #include <apps/rtxtool/model/runphase.hpp>
+#include <components/testing/death.hpp>
 
 namespace RtxTool {
 namespace {
@@ -114,7 +114,7 @@ TEST(RtxRunSequenceTest, aStopFollowsAMeasuredOneOnlyWhereTheOneBeforeMeasured) 
 /// stops are known, while another stands or after the last; stops adopted twice; a stop failed or measured
 /// that never began, and one passed over that did; a probe come back that none was due of.
 TEST(RtxRunSequenceTest, aStepFromAPhaseThatHasNoneDies) {
-    using Rtx::Testing::expectAssertDies;
+    using TestingOpenMW::expectAssertDies;
     expectAssertDies([] { RunSequence().began(); }, "a stop began before the run's stops were adopted");
     expectAssertDies(
         [] {

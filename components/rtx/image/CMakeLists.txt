@@ -1,8 +1,9 @@
-openmw_rtx_library(
+openmw_add_library(
     openmw-rtx-image
     DEPENDS
         openmw-components
         openmw-rtx-shaders
+        openmw-rtx-blockcodec
         openmw-rtx-common
         openmw-rtx-options
     SOURCES
@@ -10,7 +11,6 @@ openmw_rtx_library(
         blockdecode.cpp
         chainbuild.cpp
         colour.cpp
-        colourblock.cpp
         formatcensus.cpp
         imagedescription.cpp
         madelayout.cpp
@@ -23,7 +23,6 @@ openmw_rtx_library(
         blockdecode.hpp
         chainbuild.hpp
         colour.hpp
-        colourblock.hpp
         formatcensus.hpp
         imagedescription.hpp
         imagefacts.hpp

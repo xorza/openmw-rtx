@@ -41,7 +41,7 @@ function(openmw_add_test name target)
             OPENMW_TARGET
                 ${target}
             ENVIRONMENT
-                "GTEST_OUTPUT=json:${RTX_TEST_OUTPUT_DIR}/times/${name}.json"
+                "GTEST_OUTPUT=json:${OPENMW_TEST_OUTPUT_DIR}/times/${name}.json"
     )
     # **The leak check, for every test that opens no device**: the preset turns it off, as a driver and what it loads
     # hold heaps for the life of the process.
@@ -106,7 +106,7 @@ openmw_add_test(
     crash-tests
     ARGS
         --matrix
-        "${RTX_TEST_OUTPUT_DIR}/crash-matrix"
+        "${OPENMW_TEST_OUTPUT_DIR}/crash-matrix"
 )
 
 # Four processes on one device, split by test index, so one's host work overlaps the others' device work. On a
@@ -123,15 +123,9 @@ openmw_add_test_shards(rtx.gpu rtx-gpu-tests 4 LABELS device TIMEOUT 900)
 
 # The benchmarks once each, as a smoke run: Google Benchmark's dry run takes one iteration and measures
 # nothing, so its warnings about timings (ASLR, a debug library) do not apply, and CTest shows its output on
-# failure alone. `omw release bench` is what measures.
-foreach(
-    benchmark
-    IN
-    ITEMS
-        openmw_detournavigator_navmeshtilescache_benchmark
-        openmw_esm_refid_benchmark
-        openmw_rtx_chain_encode_benchmark
-        openmw_settings_access_benchmark
-)
+# failure alone. `omw release micro` is what measures.
+# The fork's own declare themselves (`cmake/Benchmarks.cmake`), and upstream's are named.
+get_property(benchmarks GLOBAL PROPERTY OPENMW_BENCHMARKS)
+foreach(benchmark IN LISTS benchmarks ITEMS openmw_esm_refid_benchmark openmw_settings_access_benchmark)
     openmw_add_test(${benchmark} ${benchmark} ARGS --benchmark_dry_run)
 endforeach()

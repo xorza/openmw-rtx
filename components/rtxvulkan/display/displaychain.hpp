@@ -2,6 +2,7 @@
 
 #include <cstdint>
 #include <optional>
+#include <vector>
 
 #include <vulkan/vulkan_core.h>
 
@@ -14,6 +15,7 @@
 #include <components/rtxvulkan/device/queue/growablebuffer.hpp>
 
 #include "bloompass.hpp"
+#include "debugmeshes.hpp"
 #include "exposurepass.hpp"
 #include "linepass.hpp"
 #include "sunglarepass.hpp"
@@ -189,6 +191,11 @@ private:
     /// The debug modes' lines and triangles, over the picture and under the interface, made
     /// for the target `resize` was last told.
     std::optional<LinePass> mLines;
+
+    /// The debug geometry that holds still, on the card while a frame shows it, and what this frame draws of it and
+    /// of the lists made for this frame alone.
+    DebugMeshes mDebugMeshes;
+    std::vector<DebugDraw> mDebugDraws;
 
     /// Set by `loseEye` and each spent by the next record that eases its history.
     bool mExposureStale = false;

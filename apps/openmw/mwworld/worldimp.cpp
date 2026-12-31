@@ -42,13 +42,8 @@
 #include <apps/openmw/mwrender/skystate.hpp>
 #include <apps/openmw/mwrender/vismask.hpp>
 #include <apps/openmw/mwscript/globalscripts.hpp>
+#include <components/contentstore/key.hpp>
 #include <components/debug/debuglog.hpp>
-#include <components/detournavigator/agentbounds.hpp>
-#include <components/detournavigator/debug.hpp>
-#include <components/detournavigator/navigator.hpp>
-#include <components/detournavigator/settings.hpp>
-#include <components/detournavigator/stats.hpp>
-#include <components/detournavigator/updateguard.hpp>
 #include <components/esm3/cellref.hpp>
 #include <components/esm3/esmreader.hpp>
 #include <components/esm3/esmwriter.hpp>
@@ -69,12 +64,21 @@
 #include <components/files/collections.hpp>
 #include <components/files/conversion.hpp>
 #include <components/loadinglistener/loadinglistener.hpp>
+#include <components/loadinglistener/screenwait.hpp>
 #include <components/misc/constants.hpp>
 #include <components/misc/convert.hpp>
 #include <components/misc/mathutil.hpp>
 #include <components/misc/pathhelpers.hpp>
 #include <components/misc/resourcehelpers.hpp>
 #include <components/misc/rng.hpp>
+#include <components/nav/debugdraw/debug.hpp> // IWYU pragma: keep: the sizes' operator<<, which a log line calls
+#include <components/nav/navigator/navigator.hpp>
+#include <components/nav/navigator/stats.hpp>
+#include <components/nav/scene/scene.hpp>
+#include <components/nav/store/tilestore.hpp>
+#include <components/nav/tile/buildsettings.hpp>
+#include <components/nav/types/agentbounds.hpp>
+#include <components/platform/heap.hpp>
 #include <components/resource/bulletshape.hpp>
 #include <components/resource/resourcesystem.hpp>
 #include <components/resource/scenemanager.hpp>
@@ -90,6 +94,11 @@
 #include "esmloader.hpp"
 #include "inventorystore.hpp"
 #include "manualref.hpp"
+#include "navigatorcontent.hpp"
+#include "navigatorsettings.hpp"
+#include "navmeshcontent.hpp"
+#include "navmeshplaces.hpp"
+#include "navmeshpreparation.hpp"
 #include "player.hpp"
 #include "projectilemanager.hpp"
 #include "weather.hpp"
@@ -179,7 +188,7 @@ World::World(
     std::int32_t activationDistanceOverride,
     std::string startCell,
     std::filesystem::path userDataPath,
-    std::filesystem::path cachePath
+    std::optional<std::filesystem::path> storesFolder
 )
     : mResourceSystem(resourceSystem)
     , mLocalScripts(mStore)
@@ -187,7 +196,7 @@ World::World(
     , mWeatherStore(std::make_unique<MWWorld::WeatherStore>())
     , mTimeManager(std::make_unique<DateTimeManager>())
     , mUserDataPath(std::move(userDataPath))
-    , mCachePath(std::move(cachePath))
+    , mStoresFolder(std::move(storesFolder))
     , mActivationDistanceOverride(activationDistanceOverride)
     , mStartCell(std::move(startCell)) {}
 
@@ -227,8 +236,66 @@ void World::loadData(
     mSwimHeightScale = mStore.get<ESM::GameSetting>().find("fSwimHeightScale")->mValue.getFloat();
 }
 
+void World::prepareNavigation(const Files::Collections& fileCollections, Loading::Listener& listener) {
+    Nav::Settings settings = makeNavigatorSettings();
+    settings.mRecast.mSwimHeightScale = mSwimHeightScale;
+    if (mStoresFolder.has_value() && settings.mEnabled && settings.mEnableNavMeshDiskCache) {
+        const std::filesystem::path folder = *mStoresFolder / Nav::sTileStoreFolder;
+        Log(Debug::Info) << "Using " << Files::pathToUnicodeString(folder) << " to store navigation mesh tiles";
+        mNavigatorTiles = std::make_unique<Nav::TileStore>(folder);
+        prepareNavMesh(fileCollections, settings.mRecast, listener);
+    }
+    mNavigator = std::make_unique<Nav::Navigator>(settings, mNavigatorTiles.get(), mResourceSystem->getCacheBudget());
+}
+
+void World::prepareNavMesh(
+    const Files::Collections& fileCollections,
+    const Nav::BuildSettings& settings,
+    Loading::Listener& listener
+) {
+    const auto quits = [] { return MWBase::Environment::get().getStateManager()->hasQuitRequest(); };
+    if (quits()) {
+        return;
+    }
+    std::vector<std::filesystem::path> files;
+    files.reserve(mContentFiles.size());
+    for (const std::string& file : mContentFiles) {
+        files.push_back(fileCollections.getPath(file));
+    }
+    const ContentStore::Key content
+        = makeNavMeshContentKey(mStore, files, *mResourceSystem->getVFS(), settings, getDefaultAgentBounds());
+    if (mNavigatorTiles->readIndex(content)) {
+        return;
+    }
+
+    {
+        NavMeshPreparation preparation(
+            { .mStore = mStore,
+                .mReaders = mReaders,
+                .mResources = *mResourceSystem,
+                .mSettings = settings,
+                .mTiles = *mNavigatorTiles,
+                .mPlaces = collectNavMeshPlaces(mStore) }
+        );
+        const Loading::ScreenWait waited = Loading::awaitOnScreen(
+            listener,
+            Loading::ScreenWaitAsk{
+                .mLabel = "#{OMWEngine:PreparingNavigation}",
+                .mNote = "#{OMWEngine:PreparingNavigationNote}",
+                .mAwait = [&](const std::chrono::milliseconds patience) { return preparation.await(patience); },
+                .mQuits = quits,
+            }
+        );
+        if (waited == Loading::ScreenWait::Done) {
+            preparation.finish(content);
+        }
+    }
+    mResourceSystem->clearCache();
+    // glibc keeps what the threads' arenas freed until a trim.
+    Platform::trimHeap();
+}
+
 void World::init(
-    Debug::Level maxRecastLogLevel,
     MWRender::Renderer& renderer,
     const osg::ref_ptr<osg::Group>& rootNode,
     const std::shared_ptr<SceneUtil::WorkQueue>& workQueue,
@@ -244,14 +311,6 @@ void World::init(
             return animation->getNodeTransformRelativeToBase(nifRecordIndex);
         }
     );
-
-    if (Settings::navigator().mEnable) {
-        auto navigatorSettings = DetourNavigator::makeSettingsFromSettingsManager(maxRecastLogLevel);
-        navigatorSettings.mRecast.mSwimHeightScale = mSwimHeightScale;
-        mNavigator = DetourNavigator::makeNavigator(navigatorSettings, mCachePath, mResourceSystem->getCacheBudget());
-    } else {
-        mNavigator = DetourNavigator::makeNavigatorStub();
-    }
 
     mRendering = std::make_unique<MWRender::RenderingManager>(
         renderer, rootNode, mResourceSystem, workQueue, *mNavigator, mGroundcoverStore, unrefQueue
@@ -490,7 +549,7 @@ World::~World() {
 
     if (Settings::navigator().mWaitForAllJobsOnExit && mNavigator != nullptr) {
         Log(Debug::Verbose) << "Waiting for all navmesh jobs to be done...";
-        mNavigator->wait(DetourNavigator::WaitConditionType::allJobsDone, nullptr);
+        mNavigator->awaitAll();
     }
 }
 
@@ -761,7 +820,8 @@ void World::disable(const Ptr& reference) {
     if (std::ranges::find(mWorldScene->getActiveCells(), reference.getCell()) != mWorldScene->getActiveCells().end()
         && reference.getCellRef().getCount()) {
         mWorldScene->removeObjectFromScene(reference);
-        mWorldScene->addPostponedPhysicsObjects();
+        Nav::SceneEdit edit = mNavigator->edit();
+        mWorldScene->addPostponedPhysicsObjects(edit);
     }
 }
 
@@ -1147,7 +1207,7 @@ void World::scaleObject(const Ptr& ptr, float scale, bool force) {
     }
 
     if (mPhysics->getActor(ptr)) {
-        const DetourNavigator::AgentBounds agentBounds = getPathfindingAgentBounds(ptr);
+        const Nav::AgentBounds agentBounds = getPathfindingAgentBounds(ptr);
         if (!mNavigator->addAgent(agentBounds)) {
             Log(Debug::Warning) << "Scaled agent bounds are not supported by navigator: " << agentBounds;
         }
@@ -1377,43 +1437,52 @@ void World::doPhysics(
 }
 
 void World::updateNavigator(const std::chrono::nanoseconds elapsed) {
-    auto navigatorUpdateGuard = mNavigator->makeUpdateGuard();
+    Nav::SceneEdit edit = mNavigator->edit();
 
     mPhysics->forEachAnimatedObject([&](const auto& pair) {
         const auto [object, changed] = pair;
         if (changed) {
-            collisionObjectChanged(*object, navigatorUpdateGuard.get());
+            collisionObjectChanged(*object, edit);
         }
     });
 
     for (const auto& door : mDoorStates) {
         if (const auto object = mPhysics->getObject(door.first)) {
-            updateNavigatorObject(*object, navigatorUpdateGuard.get());
+            edit.move(Nav::ObjectId(object), object->getTransform());
         }
     }
 
-    mNavigator->settle(elapsed, navigatorUpdateGuard.get());
+    edit.settle(elapsed);
 
-    mNavigator->update(getPlayerPtr().getRefData().getPosition().asVec3(), navigatorUpdateGuard.get());
+    mNavigator->update(edit, getPlayerPtr().getRefData().getPosition().asVec3());
 }
 
-void World::collisionObjectChanged(
-    const MWPhysics::Object& object,
-    const DetourNavigator::UpdateGuard* navigatorUpdateGuard
-) {
-    mWorldScene->updateLowestPoint(object);
-    updateNavigatorObject(object, navigatorUpdateGuard);
-}
-
-void World::updateNavigatorObject(
-    const MWPhysics::Object& object,
-    const DetourNavigator::UpdateGuard* navigatorUpdateGuard
-) {
-    if (object.getShapeInstance()->mVisualCollisionType != Resource::VisualCollisionType::None) {
+void World::awaitNavigator() {
+    // The screen is only for a wait there is.
+    if (mNavigator->awaitRequired(std::chrono::milliseconds::zero()).isDone()) {
         return;
     }
-    const DetourNavigator::ObjectShapes shapes(object.getShapeInstance());
-    mNavigator->updateObject(DetourNavigator::ObjectId(&object), shapes, object.getTransform(), navigatorUpdateGuard);
+    Loading::Listener* const listener = MWBase::Environment::get().getWindowManager()->getLoadingScreen();
+    const Loading::ScopedLoad load(listener);
+    Loading::awaitOnScreen(
+        *listener,
+        Loading::ScreenWaitAsk{
+            .mLabel = "#{OMWEngine:BuildingNavigationMesh}",
+            .mNote = {},
+            .mAwait = [&](const std::chrono::milliseconds patience) { return mNavigator->awaitRequired(patience); },
+            .mQuits = [] { return MWBase::Environment::get().getStateManager()->hasQuitRequest(); },
+        }
+    );
+}
+
+void World::collisionObjectChanged(const MWPhysics::Object& object) {
+    Nav::SceneEdit edit = mNavigator->edit();
+    collisionObjectChanged(object, edit);
+}
+
+void World::collisionObjectChanged(const MWPhysics::Object& object, Nav::SceneEdit& navigatorEdit) {
+    mWorldScene->updateLowestPoint(object);
+    navigatorEdit.move(Nav::ObjectId(&object), object.getTransform());
 }
 
 const MWPhysics::RayCastingInterface* World::getRayCasting() const {
@@ -1582,10 +1651,7 @@ void World::update(float duration, bool paused) {
     }
 
     if (mWorldScene->hasCellLoaded()) {
-        mNavigator->wait(
-            DetourNavigator::WaitConditionType::requiredTilesPresent,
-            MWBase::Environment::get().getWindowManager()->getLoadingScreen()
-        );
+        awaitNavigator();
         mWorldScene->resetCellLoaded();
     }
 }
@@ -1864,6 +1930,8 @@ void World::getDoorMarkers(CellStore& cell, std::vector<World::DoorMarker>& out)
 void World::setWaterHeight(const float height) {
     mPhysics->setWaterHeight(height);
     mRendering->setWaterHeight(height);
+    const Cell& cell = *getPlayerPtr().getCell()->getCell();
+    mNavigator->edit().moveWater(osg::Vec2i(cell.getGridX(), cell.getGridY()), height);
 }
 
 bool World::toggleWater() {
@@ -2238,7 +2306,7 @@ void World::renderPlayer() {
 
     applyLoopingParticles(player);
 
-    const DetourNavigator::AgentBounds agentBounds = getPathfindingAgentBounds(getPlayerConstPtr());
+    const Nav::AgentBounds agentBounds = getPathfindingAgentBounds(getPlayerConstPtr());
     if (!mNavigator->addAgent(agentBounds)) {
         Log(Debug::Warning) << "Player agent bounds are not supported by navigator: " << agentBounds;
     }
@@ -3634,35 +3702,20 @@ void World::preloadEffects(const ESM::EffectList* effectList) {
     }
 }
 
-DetourNavigator::Navigator* World::getNavigator() const {
+Nav::Navigator* World::getNavigator() const {
     return mNavigator.get();
-}
-
-void World::updateActorPath(
-    const MWWorld::ConstPtr& actor,
-    const std::deque<osg::Vec3f>& path,
-    const DetourNavigator::AgentBounds& agentBounds,
-    const osg::Vec3f& start,
-    const osg::Vec3f& end
-) const {
-    mRendering->updateActorPath(actor, path, agentBounds, start, end);
-}
-
-void World::removeActorPath(const MWWorld::ConstPtr& actor) const {
-    mRendering->removeActorPath(actor);
 }
 
 void World::setNavMeshNumberToRender(const std::size_t value) {
     mRendering->setNavMeshNumber(value);
 }
 
-DetourNavigator::AgentBounds World::getPathfindingAgentBounds(const MWWorld::ConstPtr& actor) const {
+Nav::AgentBounds World::getPathfindingAgentBounds(const MWWorld::ConstPtr& actor) const {
     const MWPhysics::Actor* physicsActor = mPhysics->getActor(actor);
     if (physicsActor == nullptr || !actor.isInCell() || actor.getCell()->isExterior()) {
-        return DetourNavigator::AgentBounds{ .mShapeType = Settings::game().mActorCollisionShapeType,
-            .mHalfExtents = Misc::Convert::toOsg(Settings::game().mDefaultActorPathfindHalfExtents.get()) };
+        return getDefaultAgentBounds();
     }
-    return DetourNavigator::AgentBounds{ .mShapeType = physicsActor->getCollisionShapeType(),
+    return Nav::AgentBounds{ .mShapeType = physicsActor->getCollisionShapeType(),
         .mHalfExtents = physicsActor->getHalfExtents() };
 }
 
@@ -3697,7 +3750,7 @@ bool World::isAreaOccupiedByOtherActor(const MWWorld::ConstPtr& actor, const osg
 }
 
 void World::reportStats(std::uint32_t frameNumber, Misc::FrameStats& stats) const {
-    DetourNavigator::reportStats(mNavigator->getStats(), frameNumber, stats);
+    Nav::reportStats(mNavigator->getStats(), frameNumber, stats);
     mPhysics->reportStats(frameNumber, stats);
     mWorldScene->reportStats(frameNumber, stats);
 }

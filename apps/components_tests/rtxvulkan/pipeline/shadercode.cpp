@@ -10,7 +10,6 @@
 
 #include <volk.h>
 
-#include <apps/components_tests/rtx/support/death.hpp>
 #include <apps/components_tests/rtxvulkan/support/device/harness.hpp>
 #include <components/rtx/common/error.hpp>
 #include <components/rtx/common/shaderset.hpp>
@@ -23,6 +22,7 @@
 #include <components/rtxvulkan/shaders/shared/counts.h>
 #include <components/rtxvulkan/shaders/shared/sets.h>
 #include <components/rtxvulkan/spirv/spirvinterface.hpp>
+#include <components/testing/death.hpp>
 
 namespace Rtx {
 namespace {
@@ -176,7 +176,7 @@ TEST_F(RtxShaderCodeTest, aFileThatIsNotSpirvIsRejectedRatherThanHandedToTheDriv
     EXPECT_THROW(ShaderCode(*mHarness.mDevice, missing), InputError);
 
     const ShaderCode none(*mHarness.mDevice, {});
-    Testing::expectDies(
+    TestingOpenMW::expectDies(
         [&] {
             static_cast<void>(
                 none.stage("visibility.comp.spv", VK_SHADER_STAGE_COMPUTE_BIT, SetTables{}, VkPushConstantRange{}, {})
@@ -195,7 +195,7 @@ TEST_F(RtxShaderCodeTest, aStageWhoseModuleDisagreesWithItsLayoutEndsTheProcessN
     const BindingTable nothing;
     SetTables sets = named(tables);
     sets[Shaders::SET_PASS] = &nothing;
-    Testing::expectDies(
+    TestingOpenMW::expectDies(
         [&] {
             const ShaderCode code(device, sVisibility);
             static_cast<void>(
@@ -209,7 +209,7 @@ TEST_F(RtxShaderCodeTest, aStageWhoseModuleDisagreesWithItsLayoutEndsTheProcessN
 
     // **And a word list cut short**, which left the last constant at its GLSL default.
     const std::span<const std::uint32_t> cut(tables.mWords.data(), tables.mWords.size() - 1);
-    Testing::expectDies(
+    TestingOpenMW::expectDies(
         [&] {
             const ShaderCode code(device, sVisibility);
             static_cast<void>(

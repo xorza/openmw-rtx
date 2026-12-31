@@ -13,7 +13,6 @@
 #include <osg/Vec3f>
 #include <volk.h>
 
-#include <apps/components_tests/rtx/support/allocations.hpp>
 #include <apps/components_tests/rtx/support/geometry.hpp>
 #include <apps/components_tests/rtx/support/testcamera.hpp>
 #include <apps/components_tests/rtxvulkan/support/device/harness.hpp>
@@ -39,6 +38,7 @@
 #include <components/rtxvulkan/texture/texture.hpp>
 #include <components/rtxvulkan/texture/texturearrival.hpp>
 #include <components/rtxvulkan/texture/texturepasses.hpp>
+#include <components/testing/allocations.hpp>
 #include <components/vfs/pathutil.hpp>
 
 #include "fixture.hpp"
@@ -157,7 +157,7 @@ TEST_F(RtxFrameCostTest, aWarmRendererDrawsAStillFrameWithoutTheHeap) {
             frame();
         }
 
-        const std::size_t spent = Testing::allocationsIn([&] {
+        const std::size_t spent = TestingOpenMW::allocationsIn([&] {
             for (std::int32_t i = 0; i < measuredFrames; ++i) {
                 frame();
             }
@@ -194,7 +194,7 @@ TEST_F(RtxFrameCostTest, aWarmRendererDrawsAStillFrameWithoutTheHeap) {
         rise();
     }
     EXPECT_EQ(
-        Testing::allocationsIn([&] {
+        TestingOpenMW::allocationsIn([&] {
             for (std::int32_t i = 0; i < 32; ++i) {
                 rise();
             }
@@ -208,7 +208,7 @@ TEST_F(RtxFrameCostTest, aWarmRendererDrawsAStillFrameWithoutTheHeap) {
     std::vector<std::uint8_t> pixels;
     renderer.readPixels(pixels);
 
-    EXPECT_EQ(Testing::allocationsIn([&] { renderer.readPixels(pixels); }), 0u)
+    EXPECT_EQ(TestingOpenMW::allocationsIn([&] { renderer.readPixels(pixels); }), 0u)
         << "a second read back into the same vector";
 }
 
@@ -422,7 +422,7 @@ TEST_F(RtxFrameCostTest, aTextureArrivingCostsWhatATextureIs) {
     // command pool rather than the array.
     Batch batch(pool);
 
-    const std::size_t spent = Testing::allocationsIn([&] {
+    const std::size_t spent = TestingOpenMW::allocationsIn([&] {
         for (std::uint32_t slot = 1; slot <= measured; ++slot) {
             arrive(batch, TextureIndex(slot));
         }

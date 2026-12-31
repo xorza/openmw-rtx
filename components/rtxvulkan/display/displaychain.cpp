@@ -263,6 +263,10 @@ const Image& DisplayChain::record(const VkCommandBuffer commands, const Display&
 
 void DisplayChain::recordDebugLines(const VkCommandBuffer commands, const Display& what, const FrameLook& look) {
     const DebugLines& debug = look.mDebug;
+
+    // Asked on a frame with none as well, which is what lets the last ones go.
+    mDebugDraws.clear();
+    mDebugMeshes.follow(debug.mMeshes, look.mUploads.getBatch(), mDebugDraws);
     if (debug.empty()) {
         return;
     }
@@ -272,12 +276,23 @@ void DisplayChain::recordDebugLines(const VkCommandBuffer commands, const Displa
     // The lines first and the triangles after them, in the slot's own buffer: the frame
     // behind read its own slot's, so nothing here is written under a submit.
     const std::size_t count = debug.mLines.size() + debug.mTriangles.size();
-    look.mDebugVertices.ensure(count * sizeof(DebugVertex));
+    if (count != 0) {
+        look.mDebugVertices.ensure(count * sizeof(DebugVertex));
 
-    const std::span<std::byte> lent = look.mUploads.lend(look.mDebugVertices.get(), 0, count * sizeof(DebugVertex));
-    const std::span<DebugVertex> written(reinterpret_cast<DebugVertex*>(lent.data()), count);
-    std::ranges::copy(debug.mLines, written.begin());
-    std::ranges::copy(debug.mTriangles, written.begin() + static_cast<std::ptrdiff_t>(debug.mLines.size()));
+        const std::span<std::byte> lent = look.mUploads.lend(look.mDebugVertices.get(), 0, count * sizeof(DebugVertex));
+        const std::span<DebugVertex> written(reinterpret_cast<DebugVertex*>(lent.data()), count);
+        std::ranges::copy(debug.mLines, written.begin());
+        std::ranges::copy(debug.mTriangles, written.begin() + static_cast<std::ptrdiff_t>(debug.mLines.size()));
+
+        mDebugDraws.push_back(
+            DebugDraw{
+                .mVertices = &look.mDebugVertices.get(),
+                .mAt = {},
+                .mLineCount = static_cast<std::uint32_t>(debug.mLines.size()),
+                .mTriangleCount = static_cast<std::uint32_t>(debug.mTriangles.size()),
+            }
+        );
+    }
 
     // Drawn over what the curve wrote, and left where the curve left it, for the chain's last
     // transition to take it from.
@@ -300,9 +315,7 @@ void DisplayChain::recordDebugLines(const VkCommandBuffer commands, const Displa
                     .mInverseGamma = look.mInverseGamma,
                     .mFrame = what.mSampled.mFrame,
                 },
-                .mVertices = look.mDebugVertices.get(),
-                .mLineCount = static_cast<std::uint32_t>(debug.mLines.size()),
-                .mTriangleCount = static_cast<std::uint32_t>(debug.mTriangles.size()),
+                .mDraws = mDebugDraws,
             },
             &look.mTimer);
 

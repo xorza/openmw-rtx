@@ -44,13 +44,13 @@
 #include <components/sceneutil/lightcommon.hpp>
 #include <components/terrain/objectstorage.hpp>
 #include <components/terrain/pagedcellref.hpp>
+#include <components/testing/bound.hpp>
+#include <components/testing/fakeland.hpp>
+#include <components/testing/image.hpp>
 #include <components/vfs/pathutil.hpp>
 
-#include "bound.hpp"
-#include "fakeland.hpp"
 #include "geometry.hpp"
 #include "graph.hpp"
-#include "image.hpp"
 
 namespace Rtx::Testing {
 inline constexpr float sCellSize = static_cast<float>(Constants::CellSizeInUnits);
@@ -280,7 +280,7 @@ public:
         return mImages.get(path);
     }
 
-    ImagesByPath mImages;
+    TestingOpenMW::ImagesByPath mImages;
 
     /// A four-by-four grey with one level, which is an image the ring has a chain to build
     /// for and a shading to estimate.
@@ -341,7 +341,7 @@ private:
     // Named, and no lambda beside each member: MSVC numbers a header's lambdas by the source that includes it, and
     // the linker, which keeps one definition a number, then hands a member another's.
     static osg::ref_ptr<osg::Image> makeBark() {
-        osg::ref_ptr<osg::Image> image = makeImage("textures/bark.dds", 4, 4);
+        osg::ref_ptr<osg::Image> image = TestingOpenMW::makeImage("textures/bark.dds", 4, 4);
         std::fill_n(image->data(), image->getTotalSizeInBytes(), static_cast<std::uint8_t>(128));
         return image;
     }
@@ -428,12 +428,12 @@ public:
         if (!mHeldOnce) {
             mHeldOnce = true;
             mEntered.release();
-            EXPECT_TRUE(mLetGo.try_acquire_for(sHandOverPatience)) << "the read was never let go";
+            EXPECT_TRUE(mLetGo.try_acquire_for(TestingOpenMW::sHandOverPatience)) << "the read was never let go";
         }
         return mImages.get(path);
     }
 
-    ImagesByPath mImages;
+    TestingOpenMW::ImagesByPath mImages;
     std::binary_semaphore mEntered{ 0 };
     std::binary_semaphore mLetGo{ 0 };
 
@@ -443,14 +443,14 @@ public:
 
 /// A land whose next cell asked of it is held until the test lets it go, which holds the reading thread
 /// inside a cell of a band already standing.
-class ArmedLand final : public FakeLand {
+class ArmedLand final : public TestingOpenMW::FakeLand {
 public:
     bool hasData(const ESM::ExteriorCellLocation cell) override {
         if (mArmed.exchange(false)) {
             mEntered.release();
-            EXPECT_TRUE(mLetGo.try_acquire_for(sHandOverPatience)) << "the read was never let go";
+            EXPECT_TRUE(mLetGo.try_acquire_for(TestingOpenMW::sHandOverPatience)) << "the read was never let go";
         }
-        return FakeLand::hasData(cell);
+        return TestingOpenMW::FakeLand::hasData(cell);
     }
 
     std::atomic<bool> mArmed{ false };

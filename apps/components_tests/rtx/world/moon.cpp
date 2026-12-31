@@ -14,9 +14,7 @@
 #include <osg/Vec3f>
 #include <osg/ref_ptr>
 
-#include <apps/components_tests/rtx/support/allocations.hpp>
 #include <apps/components_tests/rtx/support/heldimages.hpp>
-#include <apps/components_tests/rtx/support/image.hpp>
 #include <components/fallback/fallback.hpp>
 #include <components/rtx/environment/moonfaces.hpp>
 #include <components/rtx/preprocess/threadcontent.hpp>
@@ -32,6 +30,8 @@
 #include <components/rtx/shaders/sky.h>
 #include <components/rtx/world/moon.hpp>
 #include <components/sky/moonstate.hpp>
+#include <components/testing/allocations.hpp>
+#include <components/testing/image.hpp>
 #include <components/vfs/manager.hpp>
 
 namespace Rtx {
@@ -80,7 +80,7 @@ TEST(RtxMoonBuilderTest, aMoonIsAsWideAsTheGameDrawsIt) {
     VFS::Manager vfs;
     Resource::CacheBudget budget(Resource::CacheBudget::sUnbounded);
     Testing::HeldImages images(&vfs, budget);
-    const osg::ref_ptr<osg::Image> portrait = Testing::makeImage("", 2, 2);
+    const osg::ref_ptr<osg::Image> portrait = TestingOpenMW::makeImage("", 2, 2);
     for (std::size_t texel = 0; texel < 4; ++texel) {
         std::uint8_t* const at = portrait->data() + texel * 4;
         at[0] = 255;
@@ -500,8 +500,9 @@ TEST(RtxMoonBuilderTest, placingAMoonReadsNothingItHasAlreadyRead) {
     const MoonPlacement first = placeMoon(moons, Moon::Masser, 47.0f, 35.0f, 3.0f, 1.0f);
 
     MoonPlacement again{};
-    EXPECT_EQ(Testing::allocationsIn([&] { again = placeMoon(moons, Moon::Masser, 47.0f, 35.0f, 3.0f, 1.0f); }), 0u)
-        << "allocations to place a moon";
+    EXPECT_EQ(
+        TestingOpenMW::allocationsIn([&] { again = placeMoon(moons, Moon::Masser, 47.0f, 35.0f, 3.0f, 1.0f); }), 0u
+    ) << "allocations to place a moon";
 
     EXPECT_EQ(again.mDirection, first.mDirection);
     EXPECT_EQ(again.mAlpha, first.mAlpha);

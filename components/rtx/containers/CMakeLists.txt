@@ -1,4 +1,4 @@
-openmw_rtx_library(
+openmw_add_library(
     openmw-rtx-containers
     DEPENDS
         openmw-rtx-common
@@ -11,7 +11,6 @@ openmw_rtx_library(
         classanswers.hpp
         emptying.hpp
         leasedpool.hpp
-        namehash.hpp
         pointhash.hpp
         retiring.hpp
         rowspan.hpp

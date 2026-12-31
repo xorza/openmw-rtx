@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <array>
+#include <cassert>
 #include <cerrno>
 #include <charconv>
 #include <chrono>
@@ -13,6 +14,7 @@
 #include <limits>
 #include <optional>
 #include <set>
+#include <span>
 #include <string>
 #include <string_view>
 #include <system_error>
@@ -190,25 +192,28 @@ std::optional<DriverMemory> driverMemory() {
     return summed;
 }
 
-std::size_t keepToPerformanceCores() {
+namespace {
+/// The logical CPUs of the performance cores, or none where the system has one core type or does not say which is
+/// which.
+std::vector<std::uint32_t> performanceCpus() {
     // The kernel lists each core type apart only on a hybrid part, which is the one case there is
     // a choice to make. Sysfs writes less than a page, and 64 KiB is the largest page x86-64 and
     // arm64 have.
     std::array<char, 65536> buffer{};
     const std::optional<std::string_view> text = KernelFile::read("/sys/devices/cpu_core/cpus", buffer);
     if (!text.has_value()) {
-        return 0;
+        return {};
     }
-    const std::optional<std::vector<std::uint32_t>> cpus = LinuxText::parseCpuList(*text);
-    if (!cpus.has_value()) {
-        return 0;
-    }
+    return LinuxText::parseCpuList(*text).value_or(std::vector<std::uint32_t>{});
+}
 
+/// Keeps every thread there is, and so each that one of them starts, on `cpus`, or answers false.
+bool keepThreadsTo(const std::span<const std::uint32_t> cpus) {
     cpu_set_t set;
     CPU_ZERO(&set);
-    for (const std::uint32_t cpu : *cpus) {
+    for (const std::uint32_t cpu : cpus) {
         if (cpu >= CPU_SETSIZE) {
-            return 0;
+            return false;
         }
         CPU_SET(cpu, &set);
     }
@@ -220,7 +225,7 @@ std::size_t keepToPerformanceCores() {
         found = false;
         const std::optional<std::vector<std::filesystem::directory_entry>> threads = listFolder("/proc/self/task");
         if (!threads.has_value()) {
-            return 0;
+            return false;
         }
         for (const std::filesystem::directory_entry& entry : *threads) {
             pid_t thread = 0;
@@ -232,12 +237,38 @@ std::size_t keepToPerformanceCores() {
             found = true;
             // A thread that ended since the listing is not an error.
             if (sched_setaffinity(thread, sizeof(set), &set) != 0 && errno != ESRCH) {
-                return 0;
+                return false;
             }
         }
     }
+    return true;
+}
+} // namespace
 
-    return cpus->size();
+std::size_t keepToPerformanceCores() {
+    const std::vector<std::uint32_t> cpus = performanceCpus();
+    return !cpus.empty() && keepThreadsTo(cpus) ? cpus.size() : 0;
+}
+
+std::size_t keepToCpus(const std::size_t count) {
+    assert(count > 0);
+    cpu_set_t usable;
+    CPU_ZERO(&usable);
+    if (sched_getaffinity(0, sizeof(usable), &usable) != 0) {
+        return 0;
+    }
+    std::vector<std::uint32_t> cpus = performanceCpus();
+    std::erase_if(cpus, [&](const std::uint32_t cpu) { return !CPU_ISSET(cpu, &usable); });
+    for (const std::uint32_t fast : cpus) {
+        CPU_CLR(fast, &usable);
+    }
+    for (std::uint32_t cpu = 0; cpu < CPU_SETSIZE; ++cpu) {
+        if (CPU_ISSET(cpu, &usable)) {
+            cpus.push_back(cpu);
+        }
+    }
+    cpus.resize(std::min(count, cpus.size()));
+    return keepThreadsTo(cpus) ? cpus.size() : 0;
 }
 
 std::size_t usableCpuCount() {

@@ -22,10 +22,7 @@
 #include <osg/Vec3f>
 #include <osg/Vec4f>
 
-#include <apps/components_tests/rtx/support/allocations.hpp>
-#include <apps/components_tests/rtx/support/death.hpp>
 #include <apps/components_tests/rtx/support/geometry.hpp>
-#include <apps/components_tests/rtx/support/image.hpp>
 #include <apps/components_tests/rtx/support/layers.hpp>
 #include <apps/components_tests/rtx/support/sceneholds.hpp>
 #include <apps/components_tests/rtx/support/testtexture.hpp>
@@ -55,6 +52,9 @@
 #include <components/rtx/shaders/scene.h>
 #include <components/rtx/shaders/skinning.h>
 #include <components/rtx/shaders/tangent.h>
+#include <components/testing/allocations.hpp>
+#include <components/testing/death.hpp>
+#include <components/testing/image.hpp>
 #include <components/vfs/pathutil.hpp>
 
 namespace Rtx {
@@ -363,7 +363,7 @@ TEST(RtxSceneDescTest, aFileMetAndAChunkFlattenedTakeNothingFromTheHeap) {
     TextureIndex bake;
     TextureIndex ground;
     EXPECT_EQ(
-        Testing::allocationsIn([&] {
+        TestingOpenMW::allocationsIn([&] {
             file = textures.add(path);
             bake = textures.addSpriteLight(file);
             ground = textures.addGround(MaterialIndex(40), GroundMap::Albedo);
@@ -885,10 +885,12 @@ TEST_F(RtxSkinnedMeshTest, aPoseNamesItsMeshOncePerFrameAndLeavesEveryVertexAlon
     EXPECT_EQ(boneAt(mScene.getMeshPose(mOther), 0).mRows[2], osg::Vec4f(0.0f, 0.0f, 1.0f, 5.0f));
 
     // **A mesh that stands holds no pose**, to write or to read.
-    Testing::expectAssertDies(
+    TestingOpenMW::expectAssertDies(
         [&] { Testing::poseRig(mScene, mStill, mAtFive, mReach); }, "a pose for a mesh nothing deforms"
     );
-    Testing::expectAssertDies([&] { std::ignore = mScene.getMeshPose(mStill); }, "the pose of a mesh nothing deforms");
+    TestingOpenMW::expectAssertDies(
+        [&] { std::ignore = mScene.getMeshPose(mStill); }, "the pose of a mesh nothing deforms"
+    );
 }
 
 /// **The rig goes with the last mesh on it, and not before.** Freeing one of the two gives
@@ -1139,7 +1141,7 @@ TEST(RtxSceneDescTest, aBakesSourceRestsUntilTheBakeGoes) {
     SceneDesc scene(identities);
     std::vector<osg::ref_ptr<osg::Image>> images;
     const auto rested = [&](const char* path) {
-        const osg::ref_ptr<osg::Image>& image = images.emplace_back(Testing::makeImage(path, 2, 2));
+        const osg::ref_ptr<osg::Image>& image = images.emplace_back(TestingOpenMW::makeImage(path, 2, 2));
         TextureHold held = scene.takeTexture(HoldTier::Shown, VFS::Path::NormalizedView(path), *image);
         const TextureIndex texture = held.get();
         scene.standTexture(texture, true);
@@ -2458,7 +2460,7 @@ TEST(RtxSceneDescTest, aMeshOrAPoseWithANumberThatIsNotFiniteDies) {
     const float nan = std::numeric_limits<float>::quiet_NaN();
     const std::array<osg::Vec3f, 4> placed{ osg::Vec3f(0.0f, 0.0f, 0.0f), osg::Vec3f(1.0f, nan, 0.0f),
         osg::Vec3f(1.0f, 1.0f, 0.0f), osg::Vec3f(0.0f, 1.0f, 0.0f) };
-    Testing::expectAssertDies(
+    TestingOpenMW::expectAssertDies(
         [&] {
             SceneDesc scene(identities);
             Testing::addMesh(scene, MeshArrays{ .mPositions = placed, .mIndices = Testing::sQuadIndices });
@@ -2468,7 +2470,7 @@ TEST(RtxSceneDescTest, aMeshOrAPoseWithANumberThatIsNotFiniteDies) {
 
     const std::array<osg::Vec3f, 4> tints{ osg::Vec3f(1.0f, 1.0f, 1.0f), osg::Vec3f(1.0f, 1.0f, 1.0f),
         osg::Vec3f(1.0f, 1.0f, std::numeric_limits<float>::infinity()), osg::Vec3f(1.0f, 1.0f, 1.0f) };
-    Testing::expectAssertDies(
+    TestingOpenMW::expectAssertDies(
         [&] {
             SceneDesc scene(identities);
             Testing::addMesh(
@@ -2481,7 +2483,7 @@ TEST(RtxSceneDescTest, aMeshOrAPoseWithANumberThatIsNotFiniteDies) {
 
     std::array<osg::Vec3f, 8> offsets{};
     offsets[5] = osg::Vec3f(0.0f, nan, 0.0f);
-    Testing::expectAssertDies(
+    TestingOpenMW::expectAssertDies(
         [&] {
             SceneDesc scene(identities);
             Testing::addMesh(
@@ -2492,7 +2494,7 @@ TEST(RtxSceneDescTest, aMeshOrAPoseWithANumberThatIsNotFiniteDies) {
         "a morph offset that is not finite"
     );
 
-    Testing::expectAssertDies(
+    TestingOpenMW::expectAssertDies(
         [&] {
             SceneDesc scene(identities);
             const std::array<osg::Vec3f, 8> still{};
@@ -2509,7 +2511,7 @@ TEST(RtxSceneDescTest, aMeshOrAPoseWithANumberThatIsNotFiniteDies) {
 
     const std::array<osg::Vec3f, 4> normals{ osg::Vec3f(0.0f, 0.0f, 1.0f), osg::Vec3f(nan, 0.0f, 1.0f),
         osg::Vec3f(0.0f, 0.0f, 1.0f), osg::Vec3f(0.0f, 0.0f, 1.0f) };
-    Testing::expectAssertDies(
+    TestingOpenMW::expectAssertDies(
         [&] {
             SceneDesc scene(identities);
             Testing::addMesh(
@@ -2522,7 +2524,7 @@ TEST(RtxSceneDescTest, aMeshOrAPoseWithANumberThatIsNotFiniteDies) {
 
     const std::array<osg::Vec4f, 4> tangents{ osg::Vec4f(1.0f, 0.0f, 0.0f, 1.0f), osg::Vec4f(1.0f, 0.0f, 0.0f, 1.0f),
         osg::Vec4f(1.0f, 0.0f, 0.0f, nan), osg::Vec4f(1.0f, 0.0f, 0.0f, 1.0f) };
-    Testing::expectAssertDies(
+    TestingOpenMW::expectAssertDies(
         [&] {
             SceneDesc scene(identities);
             Testing::addMesh(
@@ -2535,7 +2537,7 @@ TEST(RtxSceneDescTest, aMeshOrAPoseWithANumberThatIsNotFiniteDies) {
 
     const std::array<osg::Vec2f, 4> coords{ osg::Vec2f(), osg::Vec2f(1.0f, 0.0f),
         osg::Vec2f(1.0f, std::numeric_limits<float>::infinity()), osg::Vec2f(0.0f, 1.0f) };
-    Testing::expectAssertDies(
+    TestingOpenMW::expectAssertDies(
         [&] {
             SceneDesc scene(identities);
             Testing::addMesh(
@@ -2545,7 +2547,7 @@ TEST(RtxSceneDescTest, aMeshOrAPoseWithANumberThatIsNotFiniteDies) {
         },
         "a texture coordinate that is not finite"
     );
-    Testing::expectAssertDies(
+    TestingOpenMW::expectAssertDies(
         [&] {
             SceneDesc scene(identities);
             Testing::addMesh(
@@ -2563,7 +2565,7 @@ TEST(RtxSceneDescTest, aMeshOrAPoseWithANumberThatIsNotFiniteDies) {
 /// is lost.
 TEST(RtxSceneDescTest, aHoldForgottenOrWrittenOverDies) {
     SceneIdentities identities;
-    Testing::expectAssertDies(
+    TestingOpenMW::expectAssertDies(
         [&identities] {
             SceneDesc scene(identities);
             const MeshHold forgotten = scene.holdMesh(Testing::addQuadMesh(scene), HoldTier::Shown);
@@ -2571,7 +2573,7 @@ TEST(RtxSceneDescTest, aHoldForgottenOrWrittenOverDies) {
         "a hold on a scene row nothing gave back"
     );
 
-    Testing::expectAssertDies(
+    TestingOpenMW::expectAssertDies(
         [&identities] {
             SceneDesc scene(identities);
             const MeshIndex mesh = Testing::addQuadMesh(scene);
@@ -2703,7 +2705,7 @@ TEST(RtxSceneDescTest, aLightAddedAfterTheHandOverDies) {
 
     scene.addLight(*light);
     scene.orderLights();
-    Testing::expectAssertDies([&] { scene.addLight(*light); }, "a call out of its turn");
+    TestingOpenMW::expectAssertDies([&] { scene.addLight(*light); }, "a call out of its turn");
 
     scene.clearPlacement();
     scene.addLight(*light);

@@ -90,7 +90,7 @@ bool standsInAFile(const osg::Image& image) {
 
 /// How long a chain of `image` read as `encoding` is estimated to take on one thread: its texels,
 /// the chain's a third past the finest's, at what one thread builds and encodes a second, from the
-/// benches (`docs/research/2026-11-09-content-preparation-cost.md`): BC1 at rgbcx's level 10
+/// benches (`docs/research/2026-11-09-content-preparation-cost.md`): BC1
 /// 7.4 million texels a second, BC7 in one mode 20.6 million and a normal map's build past it. An
 /// estimate orders a backfill and admits nothing.
 double estimatedSeconds(const osg::Image& image, const TextureEncoding encoding) {
@@ -197,13 +197,13 @@ std::filesystem::path ContentPreparation::manifestOf(const ContentStore::Store& 
     return store.getDirectory() / sManifestName;
 }
 
-JobProgress ContentPreparation::awaitProgress(const std::chrono::milliseconds patience) {
+Misc::JobProgress ContentPreparation::awaitProgress(const std::chrono::milliseconds patience) {
     // **The walks counted, the last held back until every chain is made too**, so a waiter does not
     // take the queue's tail for the end.
     const auto count = static_cast<std::uint32_t>(mWalked.size());
     std::unique_lock lock(mMutex);
     mToWaiter.wait_for(lock, patience, [&] { return mFinished; });
-    return JobProgress::of(mMade, count, mFinished);
+    return Misc::JobProgress::of(mMade, count, mFinished);
 }
 
 double ContentPreparation::secondsNow() const {

@@ -12,12 +12,12 @@
 #include <osg/Vec2i>
 #include <osg/Vec3f>
 
-#include <apps/components_tests/rtx/support/allocations.hpp>
 #include <components/rtx/mirror/cells/read/cellgrid.hpp>
 #include <components/rtx/mirror/cells/read/preparedcell.hpp>
 #include <components/rtx/mirror/cells/read/preparedgrass.hpp>
 #include <components/rtx/mirror/cells/supply/cellsupply.hpp>
 #include <components/rtx/mirror/cells/supply/celltable.hpp>
+#include <components/testing/allocations.hpp>
 
 namespace Rtx {
 namespace {
@@ -115,7 +115,7 @@ TEST_F(RtxCellTableTest, theReaderWaitsAtTheBoundButForAReadNearerThanEveryOneWa
 
     cells.clear();
     grasses.clear();
-    EXPECT_EQ(Testing::allocationsIn([&] { mTable.collectFiled(cells, grasses); }), 0u);
+    EXPECT_EQ(TestingOpenMW::allocationsIn([&] { mTable.collectFiled(cells, grasses); }), 0u);
     ASSERT_EQ(cells.size(), 6u);
     EXPECT_TRUE(grasses.empty());
     EXPECT_EQ(mTable.adoptCell(), nearestRead) << "the nearest read, adopted";

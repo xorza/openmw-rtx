@@ -36,10 +36,8 @@
 #include <osg/ref_ptr>
 #include <osgUtil/UpdateVisitor>
 
-#include <apps/components_tests/rtx/support/allocations.hpp>
 #include <apps/components_tests/rtx/support/graph.hpp>
 #include <apps/components_tests/rtx/support/graphlight.hpp>
-#include <apps/components_tests/rtx/support/image.hpp>
 #include <apps/components_tests/rtx/support/sceneholds.hpp>
 #include <components/nifosg/controller.hpp>
 #include <components/resource/resourcesystem.hpp>
@@ -75,6 +73,8 @@
 #include <components/sceneutil/texmat.hpp>
 #include <components/sceneutil/texturetype.hpp>
 #include <components/sceneutil/util.hpp>
+#include <components/testing/allocations.hpp>
+#include <components/testing/image.hpp>
 #include <components/vfs/manager.hpp>
 #include <components/vfs/pathutil.hpp>
 
@@ -180,7 +180,7 @@ TEST_F(RtxSceneExtractorTest, aSweepThatFreedAMaterialCostsTheAlternatingNodeNot
         update.setTraversalNumber(pass);
         node->accept(update);
         mScene.clearPlacement();
-        const std::size_t spent = Testing::allocationsIn([&] { walk(*root, 0, pass); });
+        const std::size_t spent = TestingOpenMW::allocationsIn([&] { walk(*root, 0, pass); });
         return std::pair{ spent, mExtractor.retire() };
     };
 
@@ -306,7 +306,7 @@ TEST_F(RtxSceneExtractorTest, aDrawableWithNoDescriptionInheritsTheNearestOneAbo
 TEST_F(RtxSceneExtractorTest, aBlendIsACutWhereItsTextureIsAMaskAndAPaneWhereItNeverCloses) {
     Rtx::SceneIdentities identities;
     const auto imageOf = [](std::array<std::uint8_t, 4> alphas) {
-        osg::ref_ptr<osg::Image> image = Testing::makeImage("textures/tx_window_pane.dds", 2, 2);
+        osg::ref_ptr<osg::Image> image = TestingOpenMW::makeImage("textures/tx_window_pane.dds", 2, 2);
         for (std::size_t texel = 0; texel < alphas.size(); ++texel) {
             image->data()[texel * 4 + 3] = alphas[texel];
         }
@@ -403,7 +403,7 @@ TEST_F(RtxSceneExtractorTest, aBlendIsACutWhereItsTextureIsAMaskAndAPaneWhereItN
 TEST_F(RtxSceneExtractorTest, aPanesDarkMapTellsTraversalNothingWhateverItsAlpha) {
     Rtx::SceneIdentities identities;
     const auto imageOf = [](std::string_view file, std::array<std::uint8_t, 4> alphas) {
-        osg::ref_ptr<osg::Image> image = Testing::makeImage(file, 2, 2);
+        osg::ref_ptr<osg::Image> image = TestingOpenMW::makeImage(file, 2, 2);
         for (std::size_t texel = 0; texel < alphas.size(); ++texel) {
             image->data()[texel * 4 + 3] = alphas[texel];
         }
@@ -706,7 +706,7 @@ TEST_F(RtxSceneExtractorTest, theCompanionMapsReachTheMaterialAsDataAndTheSpecul
               osg::StateSet& state = *quad->getOrCreateStateSet();
               paint(state, "textures/tx_a_steel.dds");
 
-              osg::ref_ptr<osg::Image> normalMap = Testing::makeImage("", 2, 2);
+              osg::ref_ptr<osg::Image> normalMap = TestingOpenMW::makeImage("", 2, 2);
               constexpr std::array<std::uint8_t, 4> heights{ 30, 90, 200, 120 };
               for (std::size_t texel = 0; texel < heights.size(); ++texel) {
                   std::uint8_t* const at = normalMap->data() + texel * 4;
@@ -718,7 +718,7 @@ TEST_F(RtxSceneExtractorTest, theCompanionMapsReachTheMaterialAsDataAndTheSpecul
               normalMap->setFileName("textures/tx_a_steel_nh.dds");
               paint(state, *normalMap, normalRole);
               if (specularTexel.has_value()) {
-                  osg::ref_ptr<osg::Image> specularMap = Testing::makeImage("", 2, 2);
+                  osg::ref_ptr<osg::Image> specularMap = TestingOpenMW::makeImage("", 2, 2);
                   for (std::size_t texel = 0; texel < 4; ++texel) {
                       std::copy(specularTexel->begin(), specularTexel->end(), specularMap->data() + texel * 4);
                   }
@@ -789,7 +789,7 @@ TEST_F(RtxSceneExtractorTest, theCompanionMapsReachTheMaterialAsDataAndTheSpecul
         osg::StateSet& state = *quad->getOrCreateStateSet();
         paint(state, "textures/tx_a_steel.dds");
         if (texel.has_value()) {
-            osg::ref_ptr<osg::Image> specularMap = Testing::makeImage("", 2, 2);
+            osg::ref_ptr<osg::Image> specularMap = TestingOpenMW::makeImage("", 2, 2);
             for (std::size_t at = 0; at < 4; ++at) {
                 std::copy(texel->begin(), texel->end(), specularMap->data() + at * 4);
             }
@@ -821,7 +821,7 @@ TEST_F(RtxSceneExtractorTest, aDiffusePairedWithTwoClassicSpecularMapsIsTwoBaseC
     osg::ref_ptr<osg::Image> diffuse = new osg::Image;
     diffuse->setFileName("textures/tx_ore.dds");
     const auto grey = [](const char* name) {
-        osg::ref_ptr<osg::Image> image = Testing::makeImage("", 2, 2);
+        osg::ref_ptr<osg::Image> image = TestingOpenMW::makeImage("", 2, 2);
         std::fill_n(image->data(), 16, static_cast<std::uint8_t>(128));
         image->setFileName(name);
         return image;
@@ -1026,7 +1026,7 @@ TEST_F(RtxSceneExtractorTest, aFlipbooksEveryFrameIsHeldFromItsMaterialsFirstFra
         mScene.clearPlacement();
 
         ExtractionStats stats;
-        const std::size_t spent = Testing::allocationsIn([&] { stats = walk(*node, 0, frame); });
+        const std::size_t spent = TestingOpenMW::allocationsIn([&] { stats = walk(*node, 0, frame); });
         if (frame > 1) {
             EXPECT_EQ(spent, 0u) << "a flipbook turning reached the heap";
         }
@@ -1211,7 +1211,7 @@ TEST_F(RtxSceneExtractorTest, anEnchantedGlowsEverySheetIsHeldFromItsMaterialsFi
 
         mScene.clearPlacement();
         ExtractionStats stats;
-        const std::size_t spent = Testing::allocationsIn([&] { stats = walk(*sword, 0, frame); });
+        const std::size_t spent = TestingOpenMW::allocationsIn([&] { stats = walk(*sword, 0, frame); });
         // From the second lap: OpenSceneGraph grows a texture's list of the state sets it is bound in at its
         // first binding in the walk's copy, off the heap (`Flipbook`).
         if (frame > count) {
@@ -2139,7 +2139,7 @@ TEST_F(RtxSceneExtractorTest, anAnimatedMaterialFindsOneTextureSlotEveryFrame) {
 
         mScene.clearPlacement();
 
-        const std::size_t spent = Testing::allocationsIn([&] { walk(*node, 0, frame); });
+        const std::size_t spent = TestingOpenMW::allocationsIn([&] { walk(*node, 0, frame); });
 
         // **What the first frame legitimately spends, and every frame after it must not.**
         // The first walk builds the scene: the tables, the identity entries and the one
@@ -2224,7 +2224,7 @@ TEST_F(RtxSceneExtractorTest, aRefusedTextureIsAskedAgainOnlyOnceTheTableMakesRo
         both->accept(update);
         mScene.clearPlacement();
 
-        const std::size_t spent = Testing::allocationsIn([&] { walk(*both, 0, frame); });
+        const std::size_t spent = TestingOpenMW::allocationsIn([&] { walk(*both, 0, frame); });
 
         if (frame > 1) {
             EXPECT_EQ(spent, 0u) << spent << " allocations on frame " << frame;
@@ -2287,7 +2287,7 @@ TEST_F(RtxSceneExtractorTest, aMaterialOverAStandingImageAllocatesNoPath) {
     root->addChild(paintedQuad(osg::StateAttribute::ON));
     const auto frame = [&](std::size_t number) {
         mScene.clearPlacement();
-        const std::size_t spent = Testing::allocationsIn([&] { walk(*root, 0, number); });
+        const std::size_t spent = TestingOpenMW::allocationsIn([&] { walk(*root, 0, number); });
         mExtractor.retire();
         mExtractor.getReleased().clear();
         return spent;

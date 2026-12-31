@@ -42,7 +42,6 @@
 #include <osgParticle/Placer>
 #include <osgParticle/Shooter>
 
-#include <apps/components_tests/rtx/support/allocations.hpp>
 #include <components/nif/controller.hpp>
 #include <components/nif/data.hpp>
 #include <components/nif/niffile.hpp>
@@ -64,6 +63,7 @@
 #include <components/sceneutil/statesetupdater.hpp>
 #include <components/sceneutil/textkeymap.hpp>
 #include <components/sceneutil/userdata.hpp>
+#include <components/testing/allocations.hpp>
 #include <components/vfs/pathutil.hpp>
 
 namespace Resource {
@@ -120,8 +120,8 @@ TEST(ResourceHeldBytesTest, aStringStatesItsTextPastWhatItHoldsInItself) {
 /// one request a value, of the bytes stated. A node is its links and its value, so three more 64-bit words
 /// in the value are 24 bytes more in the node.
 TEST(ResourceTreeNodeBytesTest, aNodeIsWhatATreeAsksOfTheAllocatorForOneValue) {
-    using Rtx::Testing::allocatedBytesIn;
-    using Rtx::Testing::allocationsIn;
+    using TestingOpenMW::allocatedBytesIn;
+    using TestingOpenMW::allocationsIn;
 
     std::set<std::uint32_t> units{ 0 };
     EXPECT_EQ(allocationsIn([&] { units.insert(1); }), 1u);

@@ -13,6 +13,7 @@
 #include <apps/openmw/mwbase/environment.hpp>
 #include <apps/openmw/mwbase/inputmanager.hpp>
 #include <apps/openmw/mwbase/luamanager.hpp>
+#include <apps/openmw/mwbase/statemanager.hpp>
 #include <apps/openmw/mwbase/windowmanager.hpp>
 #include <apps/openmw/mwbase/world.hpp>
 #include <apps/openmw/mwmechanics/creaturestats.hpp>
@@ -31,8 +32,6 @@
 #include <apps/openmw/mwworld/ptr.hpp>
 #include <apps/rtxtool/model/benchrun.hpp>
 #include <components/crashcatcher/crashinstall.hpp>
-#include <components/detournavigator/navigator.hpp>
-#include <components/detournavigator/waitconditiontype.hpp>
 #include <components/esm/attr.hpp>
 #include <components/esm/position.hpp>
 #include <components/esm/refid.hpp>
@@ -42,6 +41,7 @@
 #include <components/esm3/loadweap.hpp>
 #include <components/misc/rng.hpp>
 #include <components/misc/worldposition.hpp>
+#include <components/nav/navigator/navigator.hpp>
 #include <components/rtx/world/weather.hpp>
 
 #include "gameclock.hpp"
@@ -241,18 +241,9 @@ Result<Staging::Hold, std::string> Staging::stage(const Stop& stop, const Sessio
         world.advanceTime(0.0, false);
     }
 
-    // Seeded again here, where the stop's frames begin (`SessionRequest::mRandomSeed` says why the engine's
-    // start seed is not enough). All four generators: the process's, the world's own (`AiWander`, `Combat`,
-    // `CharacterController` and `WeatherManager` roll on `World::getPrng`), the scripts', which the engine
-    // seeds from the clock (`cellhandlers.lua` counts and places the fish of a first-met exterior by it), and the
-    // C library's, which OpenSceneGraph's particle placers draw from (`osgParticle::range::get_random`, behind
-    // the box a NIF emitter places in). A stop that seeded fewer would stand its actors, strike its lightning
-    // and place its sparks wherever every stop before it left that stream. After the move, whose new exteriors
-    // the scripts hear on the next update.
-    Misc::Rng::init(request.mRandomSeed);
-    world.getPrng().seed(request.mRandomSeed);
-    MWBase::Environment::get().getLuaManager()->seedRandom(request.mRandomSeed);
-    std::srand(request.mRandomSeed);
+    // Here, where the stop's frames begin, and after the move, whose new exteriors the scripts hear on the next
+    // update (`SessionRequest::mRandomSeed` says why the engine's start seed is not enough).
+    seedRandom(request.mRandomSeed);
 
     // Nothing a session does to the player may kill them: a route flies the body across the world at whatever
     // speed its view names and leaves it wherever the line ends, and a dead player ends the game
@@ -306,9 +297,9 @@ Result<Staging::Hold, std::string> Staging::stage(const Stop& stop, const Sessio
     // a different path from then on. Waited for here and not every frame, because a route's cells bring tiles
     // with them. No hang, as long as it takes: the wait is the stop's own, and the frame it holds up is drawn
     // after it.
-    if (DetourNavigator::Navigator* navigator = world.getNavigator()) {
+    if (Nav::Navigator* navigator = world.getNavigator()) {
         const Crash::HangPause waiting;
-        navigator->wait(DetourNavigator::WaitConditionType::allJobsDone, nullptr);
+        navigator->awaitAll();
     }
 
     // A stop is a discontinuity, and only a worldspace change says so on its own: a teleport from Balmora to
@@ -328,6 +319,27 @@ Result<Staging::Hold, std::string> Staging::stage(const Stop& stop, const Sessio
         world.toggleScripts();
     }
     return hold;
+}
+
+bool Staging::isPlaying() {
+    if (MWBase::Environment::get().getStateManager()->getState() != MWBase::StateManager::State_Running) {
+        return false;
+    }
+
+    MWBase::World* world = MWBase::Environment::get().getWorld();
+    return world != nullptr && !world->getPlayerPtr().isEmpty();
+}
+
+void Staging::seedRandom(const std::uint32_t seed) {
+    // All four: the process's, the world's own (`AiWander`, `Combat`, `CharacterController` and `WeatherManager` roll
+    // on `World::getPrng`), the scripts', which the engine seeds from the clock (`cellhandlers.lua` counts and places
+    // the fish of a first-met exterior by it), and the C library's, which OpenSceneGraph's particle placers draw from
+    // (`osgParticle::range::get_random`, behind the box a NIF emitter places in). A stop that seeded fewer would stand
+    // its actors, strike its lightning and place its sparks wherever every stop before it left that stream.
+    Misc::Rng::init(seed);
+    MWBase::Environment::get().getWorld()->getPrng().seed(seed);
+    MWBase::Environment::get().getLuaManager()->seedRandom(seed);
+    std::srand(seed);
 }
 
 void Staging::forgetHistory() {

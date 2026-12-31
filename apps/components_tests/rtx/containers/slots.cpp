@@ -7,9 +7,9 @@
 
 #include <boost/container/flat_set.hpp>
 
-#include <apps/components_tests/rtx/support/death.hpp>
 #include <components/rtx/common/index.hpp>
 #include <components/rtx/containers/slots.hpp>
+#include <components/testing/death.hpp>
 
 namespace Rtx {
 namespace {
@@ -87,11 +87,11 @@ TEST(RtxSlotRowsTest, aRowIsFreedByTheDropAfterWhichNothingHoldsIt) {
     EXPECT_EQ(rows.getHolds(again), 0u);
 
     rows.holdRow(first, HoldTier::Shown);
-    Testing::expectAssertDies(
+    TestingOpenMW::expectAssertDies(
         [&] { rows.dropRow(first, HoldTier::Kept); }, "a slot given back at a tier more often than it was held at it"
     );
-    Testing::expectAssertDies([&] { rows.holdRow(first, HoldTier::Unheld); }, "a hold that states no tier");
-    Testing::expectAssertDies([&] { rows.freeRow(first); }, "a slot freed while something holds it");
+    TestingOpenMW::expectAssertDies([&] { rows.holdRow(first, HoldTier::Unheld); }, "a hold that states no tier");
+    TestingOpenMW::expectAssertDies([&] { rows.freeRow(first); }, "a slot freed while something holds it");
 
     // **Counted with no tier**, as a rig is by the meshes on it: the last drop is where it goes.
     CountedInts counted;
@@ -101,7 +101,7 @@ TEST(RtxSlotRowsTest, aRowIsFreedByTheDropAfterWhichNothingHoldsIt) {
     EXPECT_EQ(counted.getHolds(rig), 2u);
     EXPECT_FALSE(counted.dropRow(rig));
     EXPECT_TRUE(counted.dropRow(rig));
-    Testing::expectAssertDies([&] { counted.dropRow(rig); }, "a slot given back more often than it was held");
+    TestingOpenMW::expectAssertDies([&] { counted.dropRow(rig); }, "a slot given back more often than it was held");
     counted.freeRow(rig);
     EXPECT_EQ(counted.getLiveCount(), 0u);
 }
@@ -171,11 +171,11 @@ TEST(RtxSlotPoolTest, aSlotIsFreeFromItsFreeToItsTake) {
 TEST(RtxSlotPoolTest, aSlotFreedTwiceDies) {
     SlotPool<Row> pool;
     pool.free(Row(2));
-    Testing::expectAssertDies([&] { pool.free(Row(2)); }, "a slot freed twice");
-    Testing::expectAssertDies([&] { pool.free(Row()); }, "no slot freed");
+    TestingOpenMW::expectAssertDies([&] { pool.free(Row(2)); }, "a slot freed twice");
+    TestingOpenMW::expectAssertDies([&] { pool.free(Row()); }, "no slot freed");
 
     SlotSet<Row> set;
-    Testing::expectAssertDies([&] { set.addMakingRoom(Row()); }, "no slot listed");
+    TestingOpenMW::expectAssertDies([&] { set.addMakingRoom(Row()); }, "no slot listed");
 }
 
 /// **A slot taken out and named again before the compact stands in the list once, where it
@@ -197,7 +197,7 @@ TEST(RtxSlotSetTest, aSlotNamedAgainBeforeTheCompactIsListedOnceWhereItStood) {
     set.remove(Row(2));
     EXPECT_FALSE(set.has(Row(3))) << "the flag is exact before the compact";
     EXPECT_FALSE(set.has(Row(2)));
-    Testing::expectAssertDies([&] { (void)set.getSlots(); }, "between a remove and the compact");
+    TestingOpenMW::expectAssertDies([&] { (void)set.getSlots(); }, "between a remove and the compact");
 
     set.add(Row(3));
     set.add(Row(3));

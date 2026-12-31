@@ -10,7 +10,6 @@
 #include <osg/Vec3f>
 #include <vulkan/vulkan_core.h>
 
-#include <apps/components_tests/rtx/support/death.hpp>
 #include <apps/components_tests/rtx/support/geometry.hpp>
 #include <apps/components_tests/rtxvulkan/support/device/harness.hpp>
 #include <apps/components_tests/rtxvulkan/support/device/scenestander.hpp>
@@ -37,6 +36,7 @@
 #include <components/rtxvulkan/device/queue/slottable.hpp>
 #include <components/rtxvulkan/device/queue/uploads.hpp>
 #include <components/rtxvulkan/scene/bottomlevelstore.hpp>
+#include <components/testing/death.hpp>
 
 namespace Rtx {
 namespace {
@@ -343,7 +343,7 @@ TEST_F(RtxBottomLevelStoreTest, aStructureDroppedBeforeItsAnswerIsReadIsForgotte
     EXPECT_FALSE(store.stands(grids[0]));
     EXPECT_TRUE(store.stands(grids[1]));
     const DropStructure elsewhere{ .mMesh = grids[1], .mFrom = std::get<BuildStructure>(built[0]).mLoose.mSlot };
-    Testing::expectAssertDies(
+    TestingOpenMW::expectAssertDies(
         [&] { execute(store, std::array{ ResidencyOp(elsewhere) }, true); },
         "a structure dropped from another slot than it stands in"
     );

@@ -6,6 +6,7 @@
 #include <cstddef>
 #include <exception>
 #include <format>
+#include <iterator>
 #include <memory>
 #include <optional>
 #include <stdexcept>
@@ -21,7 +22,6 @@
 #include <apps/openmw/mwrender/rtx/rtxrenderer.hpp>
 #include <apps/openmw/mwrender/rtx/rtxstart.hpp>
 #include <apps/openmw/mwworld/datetimemanager.hpp>
-#include <apps/openmw/mwworld/ptr.hpp>
 #include <apps/rtxtool/model/finding.hpp>
 #include <apps/rtxtool/model/placefigures.hpp>
 #include <apps/rtxtool/model/placereport.hpp>
@@ -122,6 +122,10 @@ std::optional<std::filesystem::path> Session::getSavesFolder() const {
     return mRequest.mSaves;
 }
 
+std::optional<std::filesystem::path> Session::getStoresFolder(const std::filesystem::path& /*cache*/) const {
+    return mRequest.mStores;
+}
+
 void Session::endedEarly() {
     if (mSequence.isDone() || !quitsAtEnd(mRequest.mPurpose)) {
         return;
@@ -147,15 +151,22 @@ bool Session::watchesWindow() const {
 std::string_view Session::describeTitle() {
     const std::string_view note = mNote.describeTitle(mUpscaler);
     const Stop* stop = standingStop();
-    if (!mWatch.has_value() || stop == nullptr) {
+    if (stop == nullptr) {
         return note;
     }
 
-    const auto [end, length] = std::format_to_n(
-        mTitle.data(), static_cast<std::ptrdiff_t>(mTitle.size()), "{} - {} findings - {}", stop->mPlace.mName,
-        mWatch->getTable().getFindings().size(), note
-    );
-    return std::string_view(mTitle.data(), std::min(static_cast<std::size_t>(length), mTitle.size()));
+    mTitle.clear();
+    if (mWatch.has_value()) {
+        std::format_to(
+            std::back_inserter(mTitle), "{} - {} findings - ", stop->mPlace.mName,
+            mWatch->getTable().getFindings().size()
+        );
+    }
+    mTitle += note;
+    if (mRequest.mPlayed) {
+        mWalkers.describe(mTitle);
+    }
+    return mTitle;
 }
 
 void Session::writeSoFar(const Stop& stop) {
@@ -187,15 +198,6 @@ void Session::abandon(const std::string_view why) {
     mRecord.abandon(mRequest);
     mSequence.abandoned();
     MWBase::Environment::get().getStateManager()->requestQuit();
-}
-
-bool Session::isPlaying() const {
-    if (MWBase::Environment::get().getStateManager()->getState() != MWBase::StateManager::State_Running) {
-        return false;
-    }
-
-    MWBase::World* world = MWBase::Environment::get().getWorld();
-    return world != nullptr && !world->getPlayerPtr().isEmpty();
 }
 
 WorldStands Session::standsAt(const Stop& stop) const {
@@ -385,7 +387,7 @@ void Session::beforeFrame() {
         return;
     }
 
-    if (!isPlaying()) {
+    if (!Staging::isPlaying()) {
         return;
     }
 
@@ -460,6 +462,12 @@ void Session::beforeFrame() {
         if (const std::optional<std::string> said = mClock->turn(mClockKeys.listen(), seconds); said.has_value()) {
             MWBase::Environment::get().getWindowManager()->messageBox(*said);
         }
+        if (const Place* const left = mNote.getLeft(); left != nullptr) {
+            mWalkers.take(mNavigationKeys.listen(), *left);
+        }
+    }
+    if (mRequest.mPlayed) {
+        mWalkers.step();
     }
     mCamera.step(stop, mMeasurer.getMeasuredIndex(), worldStep(mRequest.mStep), *mClock);
 

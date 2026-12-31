@@ -6,10 +6,10 @@
 
 #include <gtest/gtest.h>
 
-#include <apps/components_tests/rtx/support/allocations.hpp>
-#include <apps/components_tests/rtx/support/death.hpp>
 #include <components/rtx/common/letgo.hpp>
 #include <components/rtx/containers/scratch.hpp>
+#include <components/testing/allocations.hpp>
+#include <components/testing/death.hpp>
 
 namespace Rtx {
 namespace {
@@ -146,7 +146,7 @@ TEST(RtxSparesTest, aThousandObjectsGrowTheListsByDoublingAndGoBackFree) {
     std::vector<Reading*> taken;
     taken.reserve(1000);
     EXPECT_LT(
-        Testing::allocationsIn([&] {
+        TestingOpenMW::allocationsIn([&] {
             for (std::int32_t at = 0; at < 1000; ++at) {
                 taken.push_back(&spares.take(valued(at)));
             }
@@ -155,7 +155,7 @@ TEST(RtxSparesTest, aThousandObjectsGrowTheListsByDoublingAndGoBackFree) {
     ) << "a room made for every object made";
 
     EXPECT_EQ(
-        Testing::allocationsIn([&] {
+        TestingOpenMW::allocationsIn([&] {
             for (Reading* reading : taken) {
                 spares.give(*reading);
             }
@@ -170,7 +170,7 @@ TEST(RtxSparesTest, aThousandObjectsGrowTheListsByDoublingAndGoBackFree) {
         out.push_back(recycled.take());
     }
     EXPECT_EQ(
-        Testing::allocationsIn([&] {
+        TestingOpenMW::allocationsIn([&] {
             for (std::vector<std::int32_t>& value : out) {
                 recycled.give(std::move(value));
             }
@@ -214,7 +214,7 @@ TEST(RtxSparesTest, anObjectGivenBackTwiceDies) {
     reading.reuse();
     spares.give(reading);
     reading.reuse();
-    Testing::expectAssertDies([&] { spares.give(reading); }, "an object given back twice");
+    TestingOpenMW::expectAssertDies([&] { spares.give(reading); }, "an object given back twice");
 }
 } // namespace
 } // namespace Rtx

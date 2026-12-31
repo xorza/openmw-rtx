@@ -48,13 +48,17 @@ the headers hold the detail.
   one up name `VulkanRenderer` and nothing else does.
 - `components/myguirtx/` — MyGUI's backend.
 - `components/contentstore/` — what is derived from the content, kept on disk across sessions.
+- `components/nav/` — the navigator, in place of upstream's, a library a folder; `docs/navigator.md`.
 - `apps/openmw/mwrender/` — the seam `MWRender::Renderer`, `GlRenderer` beside upstream's files, and the game-side
   owner in `rtx/`.
 - `apps/rtxtool/` — the harness: what a run visits and what a place came to in `model/`, in `instruments/` what a
   measured run is taken with, none of which knows a world, and in `hosted/` what drives the game, the program's alone.
-- The core, the backend, the game-side owner and the harness stand in folders by responsibility, a library each, which
-  names the libraries it includes from (`cmake/RtxLibraries.cmake`). `RtxSourceTreeTest` and `omw build` hold the names,
-  so a dependency that would close a cycle is a file in the wrong folder or a file to split.
+- `components/testing/` — what any test may use; `apps/components_tests/rtx/support/` what builds a scene or a device.
+- The fork's code stands in folders by responsibility, a library each, which names the libraries it includes from
+  (`cmake/Libraries.cmake`). `SourceTreeTest` and `omw build` hold the names, so a dependency that would close a cycle
+  is a file in the wrong folder or a file to split.
+- `extern/` — what the fork takes as it is. A library the fork has to change becomes its own code in `components/`,
+  beside its user (`docs/build.md`).
 - `docs/` — the fork's design documents, a system each, and dated measurements in `docs/research/`. A decision is one
   bullet in its system's document, and the code cites it by document and title.
 - `.notes/` — working notes: `UPSTREAM.md`, `ISSUES.md` (open issues), `PERF.md`, `todo.md`, and a proposal while its
@@ -106,6 +110,9 @@ The user runs the harness through the Zed tasks in `.zed/tasks.json`, one task a
   cut, `--upscale=native` a temporal filter that fetches its history off the pixel. An A/B is
   `./omw release noise --ab=<switch>`, with `--still` for a switch that touches short histories. Narrow it to one place
   and leg first; the suite is the verdict.
+- `./omw release nav --out=<dir>` before a change to the navigator, its shapes or its paths, and `--against=<dir>` after
+  it names the edges of the content's pathgrids that lost their way; `--walkers` sends creatures over the legs of
+  `files/rtx/walks.cfg` instead. An edge may have no way for good reason, so only the comparison is a verdict.
 - `./omw kernels > before.txt` before a shader change and `--against=before.txt` after it names the kernels it moved.
 - `./omw repeat --pairs=10` after touching anything a frame reads: two processes walk one place with the upscaler and
   the denoiser off, and must agree frame for frame. A pair that finds nothing has found nothing. Read a difference with
@@ -125,6 +132,13 @@ The user runs the harness through the Zed tasks in `.zed/tasks.json`, one task a
   both sides of an A/B.
 - On a quiet desktop: start the run in the background and end the turn. In the foreground it runs under the agent's
   own redraws, and every row moves. The report's `card` lines name another process's work.
+- The navigator's build: `./omw micro nav --out=<file>` before a change and `--against=<file>` after it says each
+  stage's time and whether its output is the same. Judge by the content's own tiles: `./omw release nav --tiles=<file>
+  --every=400` writes them, and `OPENMW_NAV_BENCH_TILES=<file>` names them to the bench. `./omw release nav --build
+  --out=<dir>` times the whole preparation (`--every=8` a sample of it, `--cpus=N` on fewer threads), and
+  `./omw record <dir>/nav.jsonl --against=<dir>/nav.jsonl` holds two of them together, the digest of all the tiles
+  too. A change that moves a tile raises `Nav::TileStore::sVersion`.
+- A new bench is one `openmw_add_benchmark` call in `apps/benchmarks/`.
 - An A/B reads medians and the p99, never a mean — the zones' from the record `--json` writes, since the `gpu` row is
   each zone's share of the mean.
 - Profiling: `./omw profile` for the CPU, into `out/release/perf/` (`--offcpu` says where it waits); read the full
@@ -148,7 +162,8 @@ writes, with the additions below, which win where the two differ; upstream's cod
   it, and a keyword kept on purpose carries `NOLINT(google-runtime-int)` with its reason.
 - **The headers GLSL reads as well** are the one exception to `#pragma once` and the place the preprocessor still
   switches, and `shaders/portable.h` says why.
-- **A general system fact lives in `components/platform`.** A test of an `assert` calls `Testing::expectAssertDies`.
+- **A part carries the ray tracer's name only while the ray tracer is its one user**; the first user outside it moves it.
+- **A general system fact lives in `components/platform`.** A test of an `assert` calls `TestingOpenMW::expectAssertDies`.
 - **GPU vendors stand behind one entity, as systems do**: one interface with an implementation file per vendor, chosen
   once, from the driver's identity at device creation or by CMake where a vendor's SDK is built in. Every other file
   asks a capability or an interface, never a vendor ID, a driver ID or a vendor's name; a branch on the vendor

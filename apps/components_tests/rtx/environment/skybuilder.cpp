@@ -22,11 +22,9 @@
 #include <osg/Vec3f>
 #include <osg/ref_ptr>
 
-#include <apps/components_tests/rtx/support/death.hpp>
 #include <apps/components_tests/rtx/support/derivedheaders.hpp>
 #include <apps/components_tests/rtx/support/emptyscenes.hpp>
 #include <apps/components_tests/rtx/support/heldimages.hpp>
-#include <apps/components_tests/rtx/support/image.hpp>
 #include <apps/components_tests/rtx/support/testtexture.hpp>
 #include <components/misc/result.hpp>
 #include <components/resource/bgsmfilemanager.hpp>
@@ -52,6 +50,8 @@
 #include <components/rtx/world/skycontent.hpp>
 #include <components/rtx/world/skylight.hpp>
 #include <components/rtx/world/weather.hpp>
+#include <components/testing/death.hpp>
+#include <components/testing/image.hpp>
 #include <components/testing/util.hpp>
 #include <components/vfs/manager.hpp>
 #include <components/vfs/pathutil.hpp>
@@ -111,10 +111,10 @@ TEST(RtxSkyBuilderTest, aCloudBlendIsPassedThroughAndOneOutsideAShareIsAContract
     EXPECT_EQ(deck(0.25f).mBlend, 0.25f);
     EXPECT_EQ(deck(0.0f).mBlend, 0.0f);
     EXPECT_EQ(deck(1.0f).mBlend, 1.0f);
-    Testing::expectAssertDies(
+    TestingOpenMW::expectAssertDies(
         [&] { deck(std::numeric_limits<float>::quiet_NaN()); }, "a cloud blend the reader did not clean"
     );
-    Testing::expectAssertDies([&] { deck(7.0f); }, "a cloud blend the reader did not clean");
+    TestingOpenMW::expectAssertDies([&] { deck(7.0f); }, "a cloud blend the reader did not clean");
 }
 
 /// A weather the content files give no cloud texture has no deck, rather than a grey one.
@@ -437,7 +437,7 @@ TEST(RtxSkyBuilderTest, whatTheSkyHoldsIsGivenBackWhole) {
     Resource::CacheBudget budget(Resource::CacheBudget::sUnbounded);
     Testing::HeldImages images(&vfs, budget);
     for (const Moon moon : { Moon::Masser, Moon::Secunda }) {
-        const osg::ref_ptr<osg::Image> portrait = Testing::makeImage("", 2, 2);
+        const osg::ref_ptr<osg::Image> portrait = TestingOpenMW::makeImage("", 2, 2);
         std::fill_n(portrait->data(), 16, std::uint8_t{ 255 });
         portrait->setFileName(std::string(moonFaceOf(moon).value()));
         images.hold(moonFaceOf(moon), portrait);
@@ -499,7 +499,7 @@ TEST(RtxSkyBuilderTest, aDeckSheetThisCannotUploadIsLeftOutRatherThanDrawnGrey) 
     Resource::SceneManager scenes(vfs.get(), &images, &nifs, &materials, &trees, budget);
 
     osg::ref_ptr<osg::Image> rgb
-        = Testing::makeImage("textures/tx_sky_clear.dds", 4, 4, GL_RGB, GL_UNSIGNED_BYTE_3_3_2);
+        = TestingOpenMW::makeImage("textures/tx_sky_clear.dds", 4, 4, GL_RGB, GL_UNSIGNED_BYTE_3_3_2);
     images.hold(VFS::Path::NormalizedView("textures/tx_sky_clear.dds"), rgb);
 
     SceneDesc scene(identities);
@@ -518,7 +518,8 @@ TEST(RtxSkyBuilderTest, aDeckSheetThisCannotUploadIsLeftOutRatherThanDrawnGrey) 
     scene.drop(holds);
     EXPECT_TRUE(scene.isEmpty());
 
-    osg::ref_ptr<osg::Image> alpha = Testing::makeImage("textures/tx_sky_clear.dds", 4, 4, GL_ALPHA, GL_UNSIGNED_BYTE);
+    osg::ref_ptr<osg::Image> alpha
+        = TestingOpenMW::makeImage("textures/tx_sky_clear.dds", 4, 4, GL_ALPHA, GL_UNSIGNED_BYTE);
     images.hold(VFS::Path::NormalizedView("textures/tx_sky_clear.dds"), alpha);
 
     SceneDesc taken(identities);
@@ -545,7 +546,7 @@ TEST(RtxSkyBuilderTest, aSheetAScriptNamesIsOpenedOnceAndDrawn) {
     const Testing::DerivedHeaders derived(images);
     Resource::SceneManager scenes(vfs.get(), &images, &nifs, &materials, &trees, budget);
 
-    osg::ref_ptr<osg::Image> sheet = Testing::makeImage("textures/tx_script_sky.dds", 4, 4);
+    osg::ref_ptr<osg::Image> sheet = TestingOpenMW::makeImage("textures/tx_script_sky.dds", 4, 4);
     for (std::size_t texel = 0; texel < 16; ++texel) {
         std::fill_n(sheet->data() + texel * 4, 3, std::uint8_t{ 255 });
         sheet->data()[texel * 4 + 3] = 102;
@@ -617,8 +618,9 @@ TEST(RtxSkyBuilderTest, aStarSheetThisCannotUploadIsRefusedByNameAndLeftOut) {
     Resource::SptFileManager trees(vfs.get(), 0);
     HeldScenes scenes(vfs.get(), &images, &nifs, &materials, &trees, budget);
 
-    osg::ref_ptr<osg::Image> rgb = Testing::makeImage("textures/star_rgb.dds", 4, 4, GL_RGB, GL_UNSIGNED_BYTE_3_3_2);
-    osg::ref_ptr<osg::Image> rgba = Testing::makeImage("textures/star_rgba.dds", 4, 4);
+    osg::ref_ptr<osg::Image> rgb
+        = TestingOpenMW::makeImage("textures/star_rgb.dds", 4, 4, GL_RGB, GL_UNSIGNED_BYTE_3_3_2);
+    osg::ref_ptr<osg::Image> rgba = TestingOpenMW::makeImage("textures/star_rgba.dds", 4, 4);
 
     osg::ref_ptr<osg::Group> night = new osg::Group;
     night->addChild(patchOf(rgb));

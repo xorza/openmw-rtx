@@ -117,6 +117,7 @@ TEST(RtxBenchSuiteTest, everySuiteNamesViewsThatExist) {
         { Verb::Film, false },
         { Verb::Noise, true },
         { Verb::Tour, true },
+        { Verb::Nav, false },
     } };
     for (std::size_t at = 0; at < counts.size(); ++at) {
         EXPECT_EQ(static_cast<std::size_t>(counts[at].first), at) << "a verb this table has no row for";

@@ -39,7 +39,7 @@ add_subdirectory(gui)
 # The backend whole. Its parts are private, and Vulkan with them: a host reaches the backend through
 # `createrenderer.hpp`, which names no Vulkan type. The tests link Vulkan themselves. Windows is where a breach fails;
 # Linux's headers hide it.
-openmw_rtx_library(
+openmw_add_library(
     openmw-rtx-vulkan
     DEPENDS
         openmw-rtx-renderer

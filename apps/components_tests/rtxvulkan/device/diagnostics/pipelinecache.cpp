@@ -17,7 +17,6 @@
 
 #include <volk.h>
 
-#include <apps/components_tests/rtx/support/death.hpp>
 #include <apps/components_tests/rtxvulkan/support/device/harness.hpp>
 #include <components/files/conversion.hpp>
 #include <components/misc/bytebuffer.hpp>
@@ -27,6 +26,7 @@
 #include <components/rtxvulkan/device/bringup/requirements.hpp>
 #include <components/rtxvulkan/device/device.hpp>
 #include <components/rtxvulkan/device/diagnostics/pipelinecache.hpp>
+#include <components/testing/death.hpp>
 #include <components/testing/util.hpp>
 
 namespace Rtx {
@@ -80,7 +80,7 @@ struct RtxPipelineCacheTest : Testing::DeviceTest {
 /// before: the parent holds the variable that marks a child from its first death test on, and
 /// read again there, it took the parent for one and every device made later for a child's.
 TEST_F(RtxPipelineCacheTest, aDeathTestsChildKeepsNoCacheAndItsParentStillKeepsTheSuites) {
-    Testing::expectDies(
+    TestingOpenMW::expectDies(
         [] {
             static_cast<void>(std::fputs(
                 Testing::getPipelineCacheSpec().mDirectory.empty() ? "a child keeps no cache\n"
@@ -91,7 +91,7 @@ TEST_F(RtxPipelineCacheTest, aDeathTestsChildKeepsNoCacheAndItsParentStillKeepsT
         },
         "a child keeps no cache"
     );
-    EXPECT_FALSE(Testing::inDeathChild());
+    EXPECT_FALSE(TestingOpenMW::inDeathChild());
     EXPECT_FALSE(Testing::getPipelineCacheSpec().mDirectory.empty());
 }
 

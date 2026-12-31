@@ -12,8 +12,6 @@
 #include <osg/Vec4i>
 #include <osg/ref_ptr>
 
-#include <apps/components_tests/rtx/support/bound.hpp>
-#include <apps/components_tests/rtx/support/fakeland.hpp>
 #include <apps/openmw/mwbase/environment.hpp>
 #include <apps/openmw/mwworld/cell.hpp>
 #include <apps/openmw/mwworld/cellpreloader.hpp>
@@ -30,6 +28,8 @@
 #include <components/sceneutil/workqueue.hpp>
 #include <components/terrain/view.hpp>
 #include <components/terrain/world.hpp>
+#include <components/testing/bound.hpp>
+#include <components/testing/fakeland.hpp>
 #include <components/vfs/manager.hpp>
 
 namespace MWWorld {
@@ -38,7 +38,7 @@ namespace {
 class EmptyTerrain final : public Terrain::World {
 public:
     /// `land` outlives the terrain, whose base owns none.
-    EmptyTerrain(osg::Group* parent, Rtx::Testing::FakeLand& land)
+    EmptyTerrain(osg::Group* parent, TestingOpenMW::FakeLand& land)
         : World(parent, &land, 0, ESM::Cell::sDefaultWorldspaceId) {}
 
     std::unique_ptr<Terrain::View> createView() override { return std::make_unique<View>(); }
@@ -57,7 +57,7 @@ TEST(MWWorldCellPreloaderTest, aTerrainPreloadedStaysLoadedForTheExpiryDelay) {
     const VFS::Manager vfs;
     Resource::ResourceSystem resources(&vfs, 5.0, nullptr);
     const osg::ref_ptr<osg::Group> root = new osg::Group;
-    Rtx::Testing::FakeLand land;
+    TestingOpenMW::FakeLand land;
     EmptyTerrain terrain(root, land);
     CellPreloader preloader(&resources, nullptr, &terrain, nullptr, nullptr);
     preloader.setWorkQueue(std::make_shared<SceneUtil::WorkQueue>(1));
@@ -68,7 +68,7 @@ TEST(MWWorldCellPreloaderTest, aTerrainPreloadedStaysLoadedForTheExpiryDelay) {
     preloader.setTerrainPreloadPositions(std::span(&asked, 1));
 
     // The worker's item, noticed done by the cache's update, which stamps what loaded.
-    const Rtx::Testing::WaitBound bound(Rtx::Testing::sHandOverPatience);
+    const TestingOpenMW::WaitBound bound(TestingOpenMW::sHandOverPatience);
     while (!preloader.isTerrainLoaded(asked, 10.0)) {
         ASSERT_FALSE(bound.passed()) << "the terrain's preload never read as loaded";
         std::this_thread::yield();
@@ -122,7 +122,7 @@ TEST(MWWorldCellPreloaderTest, aPreloadedCellIsStampedWhateverTheBudgetSays) {
     const VFS::Manager vfs;
     Resource::ResourceSystem resources(&vfs, 5.0, nullptr);
     const osg::ref_ptr<osg::Group> root = new osg::Group;
-    Rtx::Testing::FakeLand land;
+    TestingOpenMW::FakeLand land;
     EmptyTerrain terrain(root, land);
     CellPreloader preloader(&resources, nullptr, &terrain, nullptr, nullptr);
     preloader.setWorkQueue(std::make_shared<SceneUtil::WorkQueue>(1));

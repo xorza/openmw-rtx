@@ -13,11 +13,7 @@
 #include <osg/Vec3f>
 #include <osg/ref_ptr>
 
-#include <apps/components_tests/rtx/support/allocations.hpp>
-#include <apps/components_tests/rtx/support/ddsfile.hpp>
-#include <apps/components_tests/rtx/support/death.hpp>
 #include <apps/components_tests/rtx/support/derivedheaders.hpp>
-#include <apps/components_tests/rtx/support/image.hpp>
 #include <components/contentstore/key.hpp>
 #include <components/misc/result.hpp>
 #include <components/resource/cachebudget.hpp>
@@ -32,6 +28,10 @@
 #include <components/rtx/preprocess/passkit/filekeys.hpp>
 #include <components/rtx/preprocess/passkit/texelreads.hpp>
 #include <components/rtx/preprocess/threadcontent.hpp>
+#include <components/testing/allocations.hpp>
+#include <components/testing/ddsfile.hpp>
+#include <components/testing/death.hpp>
+#include <components/testing/image.hpp>
 #include <components/testing/util.hpp>
 #include <components/vfs/manager.hpp>
 #include <components/vfs/pathutil.hpp>
@@ -40,14 +40,14 @@ namespace Rtx {
 namespace {
 /// One image of four texels, in the plain spelling the sky's own decks are stored in.
 osg::ref_ptr<osg::Image> makeSheetImage(const std::array<std::uint8_t, 16>& bytes) {
-    return Testing::makeImageOf("sheet.dds", 2, 2, GL_RGBA, bytes);
+    return TestingOpenMW::makeImageOf("sheet.dds", 2, 2, GL_RGBA, bytes);
 }
 
 /// **Every fact of a header is derived where its file is first read**, with its key, so no thread asks a pass
 /// or reads a texel for one once the manager let the texels go: a DXT1 file of 8 by 8 in three levels, 48
 /// bytes, answers each fact as its texels do, on two threads, with nothing held after.
 TEST(RtxImageFactCacheTest, everyFactOfAHeaderIsDerivedWhereItsFileIsFirstRead) {
-    TestingOpenMW::VFSTestFile file(Testing::ddsDxt1(8, 8, 3, 0x55));
+    TestingOpenMW::VFSTestFile file(TestingOpenMW::ddsDxt1(8, 8, 3, 0x55));
     constexpr VFS::Path::NormalizedView path("textures/tx_eight.dds");
     const std::unique_ptr<VFS::Manager> vfs = TestingOpenMW::createTestVFS({ { path, &file } });
     Resource::CacheBudget budget(Resource::CacheBudget::sUnbounded);
@@ -116,7 +116,7 @@ TEST(RtxImageFactCacheTest, aFileIsReadOnceAndFoundByItsName) {
 
     // Found without an allocation, because the ring's reader asks for every material it
     // reads.
-    EXPECT_EQ(Testing::allocationsIn([&] { std::ignore = thread.factsOf(*again); }), 0u)
+    EXPECT_EQ(TestingOpenMW::allocationsIn([&] { std::ignore = thread.factsOf(*again); }), 0u)
         << "a file already met was found through a new string";
     EXPECT_EQ(thread.mFacts.size(), 1u);
 
@@ -124,7 +124,7 @@ TEST(RtxImageFactCacheTest, aFileIsReadOnceAndFoundByItsName) {
     osg::ref_ptr<osg::Image> unnamed
         = makeSheetImage({ 0, 255, 0, 255, 0, 255, 0, 255, 0, 255, 0, 255, 0, 255, 0, 255 });
     unnamed->setFileName("");
-    Testing::expectAssertDies(
+    TestingOpenMW::expectAssertDies(
         [&] { std::ignore = thread.factsOf(*unnamed); }, "the facts of an image the texture table would have refused"
     );
 }

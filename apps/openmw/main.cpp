@@ -190,8 +190,6 @@ std::int32_t runApplication(std::int32_t argc, char* argv[]) {
     std::unique_ptr<OMW::Engine> engine = std::make_unique<OMW::Engine>(cfgMgr);
     engine->setHost(host);
 
-    engine->setRecastMaxLogLevel(Debug::getRecastMaxLogLevel());
-
     if (parseOptions(argc, argv, *engine, cfgMgr)) {
         engine->go();
     }

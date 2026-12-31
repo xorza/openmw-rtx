@@ -43,9 +43,13 @@ jobs:
       contents: read
     timeout-minutes: 15
     steps:
+      # Every commit and no old file, for the merge base with upstream that tells the fork's files from upstream's
+      # (`fork_files`).
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 0
+          filter: blob:none
 
       # clang-format is the driver's pinned one, which `omw format` fetches.
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
@@ -110,9 +114,13 @@ jobs:
           dnf install -y git
           git config --global --add safe.directory "$GITHUB_WORKSPACE"
 
+      # Every commit and no old file, for the merge base with upstream that tells the fork's files from upstream's
+      # (`fork_files`).
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 0
+          filter: blob:none
 
       - uses: $/.github/actions/openmw-deps
         with:

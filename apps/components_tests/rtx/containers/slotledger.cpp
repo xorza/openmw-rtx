@@ -10,9 +10,9 @@
 
 #include <gtest/gtest.h>
 
-#include <apps/components_tests/rtx/support/death.hpp>
 #include <components/rtx/common/deviceepoch.hpp>
 #include <components/rtx/containers/slotledger.hpp>
+#include <components/testing/death.hpp>
 
 namespace Rtx {
 namespace {
@@ -1001,7 +1001,7 @@ TEST(RtxSlotLedgerTest, everyTransitionAssertsTheStateItLeaves) {
         ledger->blockArrived(ledger->askChunk(sImages));
         return ledger;
     };
-    Testing::expectAssertDies(
+    TestingOpenMW::expectAssertDies(
         [&] {
             auto ledger = made();
             const Slot slot = ledger->reserve(ledger->classOf(SlotKind::Image, 1, 1), SlotOwner{});
@@ -1009,7 +1009,7 @@ TEST(RtxSlotLedgerTest, everyTransitionAssertsTheStateItLeaves) {
         },
         "a slot left that was not live"
     );
-    Testing::expectAssertDies(
+    TestingOpenMW::expectAssertDies(
         [&] {
             auto ledger = made();
             const Slot slot = ledger->reserve(ledger->classOf(SlotKind::Image, 1, 1), SlotOwner{});
@@ -1018,7 +1018,7 @@ TEST(RtxSlotLedgerTest, everyTransitionAssertsTheStateItLeaves) {
         },
         "a slot retired that was not leaving"
     );
-    Testing::expectAssertDies(
+    TestingOpenMW::expectAssertDies(
         [&] {
             auto ledger = made();
             const Slot slot = ledger->reserve(ledger->classOf(SlotKind::Image, 1, 1), SlotOwner{});
@@ -1028,7 +1028,7 @@ TEST(RtxSlotLedgerTest, everyTransitionAssertsTheStateItLeaves) {
         },
         "a slot left that was not live"
     );
-    Testing::expectAssertDies(
+    TestingOpenMW::expectAssertDies(
         [&] {
             auto ledger = made();
             const Slot slot = ledger->reserve(ledger->classOf(SlotKind::Image, 1, 1), SlotOwner{});
@@ -1037,7 +1037,7 @@ TEST(RtxSlotLedgerTest, everyTransitionAssertsTheStateItLeaves) {
         },
         "a slot committed that was not reserved"
     );
-    Testing::expectAssertDies(
+    TestingOpenMW::expectAssertDies(
         [&] {
             auto ledger = made();
             const Slot slot = ledger->reserve(ledger->classOf(SlotKind::Image, 1, 1), SlotOwner{});
@@ -1046,7 +1046,7 @@ TEST(RtxSlotLedgerTest, everyTransitionAssertsTheStateItLeaves) {
         },
         "a slot withdrawn that was not reserved"
     );
-    Testing::expectAssertDies(
+    TestingOpenMW::expectAssertDies(
         [&] {
             auto ledger = made();
             const ClassIndex of = ledger->classOf(SlotKind::Image, 1, 1);
@@ -1061,14 +1061,14 @@ TEST(RtxSlotLedgerTest, everyTransitionAssertsTheStateItLeaves) {
         },
         "a slot retired at an epoch before one retired already"
     );
-    Testing::expectAssertDies(
+    TestingOpenMW::expectAssertDies(
         [&] {
             auto ledger = made();
             std::ignore = ledger->reserve(ledger->classOf(SlotKind::Buffer, 1, 1), SlotOwner{});
         },
         "a slot reserved in a class with no room"
     );
-    Testing::expectAssertDies(
+    TestingOpenMW::expectAssertDies(
         [&] {
             auto ledger = made();
             const BlockIndex chunk = *ledger->freeChunk(sImages);
@@ -1076,7 +1076,7 @@ TEST(RtxSlotLedgerTest, everyTransitionAssertsTheStateItLeaves) {
         },
         "a block arrived that was not asked for"
     );
-    Testing::expectAssertDies(
+    TestingOpenMW::expectAssertDies(
         [&] {
             auto ledger = made();
             const BlockIndex chunk = *ledger->freeChunk(sImages);
@@ -1085,7 +1085,7 @@ TEST(RtxSlotLedgerTest, everyTransitionAssertsTheStateItLeaves) {
         },
         "a chunk released with a slab in it"
     );
-    Testing::expectAssertDies(
+    TestingOpenMW::expectAssertDies(
         [&] {
             SlotLayout broken = twoArenas();
             broken.mPieceBytes = 3 * sMiB;

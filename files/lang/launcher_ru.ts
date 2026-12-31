@@ -64,26 +64,6 @@
         <translation>Переместить выбранный архив на одну позицию вниз</translation>
     </message>
     <message>
-        <source>Navigation Mesh Cache</source>
-        <translation>Кэш навигационной сетки</translation>
-    </message>
-    <message>
-        <source>Generate navigation mesh cache for all content. Will be used by the engine to make cell loading faster.</source>
-        <translation>Создать кэш навигационной сетки для всего текущего контента. Кэш будет использован движком для ускорения загрузки локаций.</translation>
-    </message>
-    <message>
-        <source>Update</source>
-        <translation>Обновить</translation>
-    </message>
-    <message>
-        <source>Cancel navigation mesh generation. Already processed data will be saved.</source>
-        <translation>Отменить создание кэша навигационной сетки. Уже обработанные данные будут сохранены.</translation>
-    </message>
-    <message>
-        <source>Cancel</source>
-        <translation>Отменить</translation>
-    </message>
-    <message>
         <source>Content List</source>
         <translation>Список плагинов</translation>
     </message>

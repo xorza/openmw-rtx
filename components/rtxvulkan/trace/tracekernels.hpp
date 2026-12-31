@@ -12,10 +12,10 @@
 #include <thread>
 #include <vector>
 
-#include <components/rtx/common/jobprogress.hpp>
+#include <components/misc/job.hpp>
+#include <components/misc/jobprogress.hpp>
 #include <components/rtx/options/upscale.hpp>
 #include <components/rtx/renderer/renderer.hpp>
-#include <components/rtx/threads/job.hpp>
 #include <components/rtxvulkan/pipeline/computepipeline.hpp>
 #include <components/rtxvulkan/pipeline/pipeline.hpp>
 #include <components/rtxvulkan/pipeline/shadercode.hpp>
@@ -100,7 +100,7 @@ public:
 
     /// Waits `patience` at most for `set`'s kernels, and says how many are made, every tuple's counted as one;
     /// throws what making one threw. For a host drawing a loading screen while it waits.
-    JobProgress await(KernelSet set, std::chrono::milliseconds patience) const;
+    Misc::JobProgress await(KernelSet set, std::chrono::milliseconds patience) const;
 
     /// `stage`'s kernel of `tuple`, which `tupleFor` answered.
     const ComputePipeline<Shaders::StageConstants>& stage(Stage stage, TraceTuple tuple) const;
@@ -138,8 +138,8 @@ private:
     struct Slot;
 
     /// The kernels a frame draws with and, behind them, every other tuple's: the job's two phases.
-    void compileDrawing(const std::stop_token& stop, Job& job);
-    void compileTuples(const std::stop_token& stop, Job& job);
+    void compileDrawing(const std::stop_token& stop, Misc::Job& job);
+    void compileTuples(const std::stop_token& stop, Misc::Job& job);
 
     /// Makes the kernel `slot` names into its place in the tables below. On a hand, each slot one hand's.
     void make(const Slot& slot);
@@ -193,6 +193,6 @@ private:
 
     /// The compile, counted a kernel at a time through the drawing set and a tuple at a time behind it. Last,
     /// so it is stopped and joined before the tables it fills go.
-    Job mCompiling;
+    Misc::Job mCompiling;
 };
 } // namespace Rtx

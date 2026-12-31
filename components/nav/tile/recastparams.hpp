@@ -1,0 +1,42 @@
+#pragma once
+
+#include <algorithm>
+#include <cassert>
+#include <cmath>
+#include <cstdint>
+#include <numbers>
+
+#include <osg/Vec3f>
+
+#include <components/nav/types/agentbounds.hpp>
+
+#include "buildsettings.hpp"
+
+namespace Nav {
+/// The furthest a corner or a water's level may lie, in Recast's units: past it a float tells no voxel from the next.
+inline constexpr float sCoordinateMost = static_cast<float>(1 << 22);
+
+/// How many voxels up a walker steps.
+inline std::int32_t getClimbVoxels(const BuildSettings& settings) {
+    return static_cast<std::int32_t>(
+        std::floor(settings.mMaxClimb * settings.mRecastScaleFactor / settings.mCellHeight)
+    );
+}
+
+inline float getAgentHeight(const AgentBounds& agentBounds) {
+    return 2.0f * agentBounds.mHalfExtents.z();
+}
+
+inline float getAgentRadius(const AgentBounds& agentBounds) {
+    switch (agentBounds.mShapeType) {
+        case CollisionShapeType::Aabb:
+            return std::max(agentBounds.mHalfExtents.x(), agentBounds.mHalfExtents.y()) * std::numbers::sqrt2_v<float>;
+        case CollisionShapeType::RotatingBox:
+            return agentBounds.mHalfExtents.x();
+        case CollisionShapeType::Cylinder:
+            return std::max(agentBounds.mHalfExtents.x(), agentBounds.mHalfExtents.y());
+    }
+    assert(false && "Unsupported agent shape type");
+    return 0;
+}
+} // namespace Nav

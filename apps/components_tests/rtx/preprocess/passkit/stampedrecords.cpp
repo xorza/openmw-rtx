@@ -13,9 +13,9 @@
 
 #include <components/contentstore/store.hpp>
 #include <components/misc/bytebuffer.hpp>
+#include <components/misc/valuebytes.hpp>
 #include <components/platform/wholefile.hpp>
 #include <components/rtx/preprocess/contentpreprocessor.hpp>
-#include <components/rtx/preprocess/passkit/contentbytes.hpp>
 #include <components/rtx/preprocess/passkit/stampedrecords.hpp>
 #include <components/testing/util.hpp>
 
@@ -24,16 +24,16 @@ namespace {
 using Records = StampedRecords<std::uint16_t>;
 
 void putKey(Misc::ByteBuffer& into, const std::string_view key) {
-    ContentBytes::putRun(into, std::span<const char>(key));
+    Misc::putRun(into, std::span<const char>(key));
 }
 
 void putPayload(Misc::ByteBuffer& into, const std::uint16_t& payload) {
-    ContentBytes::put(into, payload);
+    Misc::putValue(into, payload);
 }
 
 bool takeKey(std::span<const std::byte>& from, std::string& key) {
     std::vector<char> name;
-    if (!ContentBytes::takeRun(from, name)) {
+    if (!Misc::takeRun(from, name)) {
         return false;
     }
     key.assign(name.begin(), name.end());
@@ -41,7 +41,7 @@ bool takeKey(std::span<const std::byte>& from, std::string& key) {
 }
 
 bool takePayload(std::span<const std::byte>& from, std::uint16_t& payload) {
-    return ContentBytes::take(from, payload);
+    return Misc::takeValue(from, payload);
 }
 
 std::optional<Records> decoded(const Misc::ByteBuffer& bytes) {
@@ -193,7 +193,7 @@ TEST(RtxRecordFileTest, aFileIsItsKindsUnderItsSignatureWholeOrNone) {
     constexpr RecordFileKind kind{ .mMagic = 0x54534554, .mFormat = 3, .mName = "test" };
     Misc::ByteBuffer file;
     RecordFile::begin(file, kind, 77);
-    ContentBytes::put(file, std::uint32_t{ 0xabcdef01 });
+    Misc::putValue(file, std::uint32_t{ 0xabcdef01 });
     RecordFile::seal(file, kind);
     ASSERT_EQ(file.size(), 4u + 4 + 8 + 4 + 16);
 

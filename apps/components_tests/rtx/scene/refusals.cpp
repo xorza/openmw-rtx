@@ -6,10 +6,10 @@
 
 #include <gtest/gtest.h>
 
-#include <apps/components_tests/rtx/support/allocations.hpp>
 #include <components/misc/result.hpp>
 #include <components/rtx/scene/refusal.hpp>
 #include <components/rtx/scene/refusals.hpp>
+#include <components/testing/allocations.hpp>
 
 namespace Rtx {
 namespace {
@@ -70,7 +70,7 @@ TEST(RtxRefusalsTest, aRefusalMetAgainReachesTheHeapNotAtAll) {
     refusals.refuse(Refused::Sprites, name, "a particle's size, colour, place or axis is not a finite number");
 
     EXPECT_EQ(
-        Testing::allocationsIn([&] {
+        TestingOpenMW::allocationsIn([&] {
             refusals.refuse(Refused::Sprites, name, "a particle's size, colour, place or axis is not a finite number");
         }),
         0u

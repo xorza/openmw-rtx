@@ -8,7 +8,6 @@
 
 #include <gtest/gtest.h>
 
-#include <apps/components_tests/rtx/support/bound.hpp>
 #include <apps/components_tests/rtxvulkan/support/device/harness.hpp>
 #include <apps/rtxtool/instruments/cardwatch.hpp>
 #include <apps/rtxtool/instruments/gpuclock.hpp>
@@ -16,6 +15,7 @@
 #include <components/files/conversion.hpp>
 #include <components/platform/process.hpp>
 #include <components/rtx/common/cardaddress.hpp>
+#include <components/testing/bound.hpp>
 
 namespace RtxTool {
 namespace {
@@ -114,7 +114,7 @@ TEST_F(RtxCardWatchDeviceTest, aWatchSamplesAcrossTheWindowAndEveryWindowStartsF
     // **Waited for and not slept out.** What the claim needs is a few turns of the watch's
     // own loop, and how long those take is the machine's to say.
     const auto waitFor = [&](std::uint32_t readings) {
-        for (const Rtx::Testing::WaitBound bound(std::chrono::seconds(10));
+        for (const TestingOpenMW::WaitBound bound(std::chrono::seconds(10));
             watch.getReadings() < readings && !bound.passed();) {
             std::this_thread::sleep_for(std::chrono::milliseconds(5));
         }
@@ -130,7 +130,7 @@ TEST_F(RtxCardWatchDeviceTest, aWatchSamplesAcrossTheWindowAndEveryWindowStartsF
     // **Starting a place's window asks and waits on nothing**: the watch's next turn closes
     // the window between places and begins the place's, which is waited for, not timed.
     watch.start();
-    for (const Rtx::Testing::WaitBound bound(std::chrono::seconds(10)); !watch.hasBegun() && !bound.passed();) {
+    for (const TestingOpenMW::WaitBound bound(std::chrono::seconds(10)); !watch.hasBegun() && !bound.passed();) {
         std::this_thread::sleep_for(std::chrono::milliseconds(5));
     }
     ASSERT_TRUE(watch.hasBegun()) << "the watch's loop never began the window";

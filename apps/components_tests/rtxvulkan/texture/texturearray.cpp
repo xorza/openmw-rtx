@@ -14,7 +14,6 @@
 
 #include <vulkan/vulkan_core.h>
 
-#include <apps/components_tests/rtx/support/death.hpp>
 #include <apps/components_tests/rtx/support/testtexture.hpp>
 #include <apps/components_tests/rtxvulkan/support/device/harness.hpp>
 #include <apps/components_tests/rtxvulkan/support/device/heldsubmit.hpp>
@@ -43,6 +42,7 @@
 #include <components/rtxvulkan/texture/texturearrival.hpp>
 #include <components/rtxvulkan/texture/texturecost.hpp>
 #include <components/rtxvulkan/texture/texturepasses.hpp>
+#include <components/testing/death.hpp>
 
 namespace Rtx {
 namespace {
@@ -135,7 +135,7 @@ TEST_F(RtxTextureArrayTest, syncingASetWaitsForTheSubmitThatBoundIt) {
     Batch arrival(pool);
     execute(textures, arrival, operationsFor(std::span(&arrived, 1)));
     arrival.flush();
-    Testing::expectAssertDies(
+    TestingOpenMW::expectAssertDies(
         [&] { static_cast<void>(textures.getSet(FrameSlot{ 0 })); },
         "a texture set sampled before `sync` paid what it owes"
     );
@@ -193,7 +193,7 @@ TEST_F(RtxTextureArrayTest, aChangeOfAnisotropyIsInEverySetWhenItReturns) {
 
     Testing::HeldSubmit hold(device);
     const std::uint64_t bound = hold.submit(std::move(binding));
-    Testing::expectAssertDies(
+    TestingOpenMW::expectAssertDies(
         [&] { textures.setAnisotropy(8); }, "samplers written under a submit still bound to their set"
     );
     hold.release();
@@ -360,7 +360,7 @@ TEST_F(RtxTextureArrayTest, anOperationStandsWhatItSays) {
     ASSERT_EQ(arrived.size(), 1u);
     StandImage tight = std::get<StandImage>(arrived[0]);
     tight.mBytes = Texture::price(device, Texture::shapeOf(file.mData, 1))->mBytes - 1;
-    Testing::expectAssertDies(
+    TestingOpenMW::expectAssertDies(
         [&] { run(std::array{ ResidencyOp(tight) }); }, "a texture stood past the room its slot gives"
     );
     run(arrived);
@@ -394,7 +394,7 @@ TEST_F(RtxTextureArrayTest, anOperationStandsWhatItSays) {
     EXPECT_EQ(textures.getHeld().mBySource.mFiles, bytesFrom(2));
 
     const std::vector<ResidencyOp> elsewhere{ DropImage{ .mTexture = TextureIndex(0), .mFrom = *lowering.mFrom } };
-    Testing::expectAssertDies([&] { run(elsewhere); }, "a texture dropped from another slot than it stands in");
+    TestingOpenMW::expectAssertDies([&] { run(elsewhere); }, "a texture dropped from another slot than it stands in");
     const std::vector<ResidencyOp> drop{ DropImage{ .mTexture = TextureIndex(0), .mFrom = lowering.mTo.mSlot } };
     run(drop);
     EXPECT_NE(textures.getTexels(TextureIndex(0)) & Shaders::TEXTURE_STANDS_IN, 0u);

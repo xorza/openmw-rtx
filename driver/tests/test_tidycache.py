@@ -110,6 +110,16 @@ class KeyTest(FolderTest):
             with self.subTest(command=command):
                 self.assertEqual(Compile("/b", command).extra_args(into), wanted)
 
+    def test_a_source_of_the_forks_is_held_to_its_checks_too_in_one_argument(self):
+        into = Path("/scratch/0.d")
+        self.assertEqual(Compile("/b", "clang++ -c a.cpp", fork=True).extra_args(into)[-1],
+                         "--checks=google-default-arguments")
+        self.assertEqual(Compile("/b", "cl.exe /c a.cpp", fork=True).extra_args(into)[1:],
+                         ["--checks=google-default-arguments,-bugprone-exception-escape,"
+                          "-readability-inconsistent-declaration-parameter-name"])
+        self.assertNotEqual(tidycache.command_digest(Compile("/b", "c++", fork=True)),
+                            tidycache.command_digest(Compile("/b", "c++")), "a run under other checks is another run")
+
     def test_an_msvc_flag_clang_cl_does_not_take_is_said_as_clang_says_it(self):
         into = Path("/scratch/0.d")
         written = f"--extra-arg=/clang:-Wp,-MD,{into}"

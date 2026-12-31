@@ -15,7 +15,7 @@ namespace {
 /// `/sys/class/drm/card*/device/vendor` finds, connectors left out. A sysfs file states a page as
 /// its size whatever it holds, which a bound on the stated size refused, and the launcher then
 /// offered no DLSS on a machine with an NVIDIA card.
-TEST(RtxPlatformGpuTest, theVendorsAreTheOnesSysfsLists) {
+TEST(PlatformGpuTest, theVendorsAreTheOnesSysfsLists) {
     std::vector<Platform::Gpu::Vendor> expected;
     std::error_code error;
     for (const std::filesystem::directory_entry& entry : std::filesystem::directory_iterator("/sys/class/drm", error)) {

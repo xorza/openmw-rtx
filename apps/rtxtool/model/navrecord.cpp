@@ -1,0 +1,247 @@
+#include "navrecord.hpp"
+
+#include <algorithm>
+#include <charconv>
+#include <format>
+#include <map>
+#include <memory>
+#include <optional>
+#include <string_view>
+#include <system_error>
+#include <utility>
+
+#include "blockfile.hpp"
+
+namespace RtxTool {
+namespace {
+/// How much longer than its edge a way may be, whichever of the two allows more: a node stands off the ground its
+/// walker takes, and a short edge past a post is walked round it.
+constexpr float sDirectTimes = 2.0f;
+constexpr float sDirectSlack = 256.0f;
+
+bool holds(const std::vector<GridEdge>& edges, const GridEdge& edge) {
+    return std::ranges::binary_search(edges, edge);
+}
+
+std::string listed(const std::vector<GridEdge>& edges) {
+    std::string text;
+    for (const GridEdge& edge : edges) {
+        text += std::format("{}{}-{}", text.empty() ? "" : ", ", edge.mFrom, edge.mTo);
+    }
+    return text;
+}
+
+std::optional<GridEdge> parseEdge(const std::string_view text) {
+    GridEdge edge;
+    const std::size_t dash = text.find('-');
+    if (dash == std::string_view::npos) {
+        return std::nullopt;
+    }
+    const auto read = [](const std::string_view number, auto& into) {
+        const char* const end = std::to_address(number.end());
+        const auto [last, failed] = std::from_chars(std::to_address(number.begin()), end, into);
+        return failed == std::errc() && last == end;
+    };
+    const bool whole = read(text.substr(0, dash), edge.mFrom) && read(text.substr(dash + 1), edge.mTo);
+    return whole ? std::optional(edge) : std::nullopt;
+}
+
+std::vector<GridEdge> readList(const BlockFile& file, const BlockField& field) {
+    std::vector<GridEdge> edges;
+    for (const std::string& name : splitNames(field.mValue)) {
+        const std::optional<GridEdge> edge = parseEdge(name);
+        if (!edge.has_value()) {
+            file.refuseValue(field, "is not a list of edges");
+        }
+        edges.push_back(*edge);
+    }
+    std::ranges::sort(edges);
+    return edges;
+}
+
+/// The answers by their cell and walker.
+using Known = std::map<std::pair<std::string_view, std::string_view>, const EdgesAsked*>;
+
+Known byPlace(const std::span<const EdgesAsked> asked) {
+    Known known;
+    for (const EdgesAsked& place : asked) {
+        known[{ place.mCell, place.mWalker }] = &place;
+    }
+    return known;
+}
+} // namespace
+
+bool isDirect(const float way, const float edge) {
+    return way <= std::max(edge * sDirectTimes, edge + sDirectSlack);
+}
+
+std::vector<EdgeWorse> findWorse(const std::span<const EdgesAsked> now, const std::span<const EdgesAsked> before) {
+    const Known known = byPlace(before);
+    std::vector<EdgeWorse> worse;
+    for (const EdgesAsked& place : now) {
+        const auto found = known.find({ place.mCell, place.mWalker });
+        if (found == known.end()) {
+            continue;
+        }
+        const EdgesAsked& was = *found->second;
+        for (const GridEdge& edge : place.mLost) {
+            if (!holds(was.mLost, edge)) {
+                worse.push_back(EdgeWorse{ place.mCell, place.mWalker, edge, "had a way" });
+            }
+        }
+        for (const GridEdge& edge : place.mRound) {
+            if (!holds(was.mLost, edge) && !holds(was.mRound, edge)) {
+                worse.push_back(EdgeWorse{ place.mCell, place.mWalker, edge, "had a direct way" });
+            }
+        }
+    }
+    return worse;
+}
+
+std::vector<EdgeWorse> findCrossed(const std::span<const EdgesAsked> asked) {
+    std::map<std::string_view, std::vector<const EdgesAsked*>> cells;
+    for (const EdgesAsked& place : asked) {
+        cells[place.mCell].push_back(&place);
+    }
+
+    std::vector<EdgeWorse> crossed;
+    for (const auto& [cell, places] : cells) {
+        for (const EdgesAsked* const small : places) {
+            for (const EdgesAsked* const large : places) {
+                const osg::Vec3f more = large->mHalfExtents - small->mHalfExtents;
+                if (small == large || more.x() < 0.0f || more.y() < 0.0f || more.z() < 0.0f || more.length2() == 0.0f) {
+                    continue;
+                }
+                for (const GridEdge& edge : small->mLost) {
+                    if (!holds(large->mLost, edge)) {
+                        crossed.push_back(EdgeWorse{ small->mCell, small->mWalker, edge, "open to " + large->mWalker });
+                    }
+                }
+            }
+        }
+    }
+    return crossed;
+}
+
+std::string describeEdges(const std::span<const EdgesAsked> asked) {
+    std::string text;
+    for (const EdgesAsked& place : asked) {
+        text += std::format(
+            "[{}]\nwalker = {}\nhalf = {}, {}, {}\nasked = {}\n", place.mCell, place.mWalker, place.mHalfExtents.x(),
+            place.mHalfExtents.y(), place.mHalfExtents.z(), place.mAsked
+        );
+        if (!place.mLost.empty()) {
+            text += "lost = " + listed(place.mLost) + '\n';
+        }
+        if (!place.mRound.empty()) {
+            text += "round = " + listed(place.mRound) + '\n';
+        }
+    }
+    return text;
+}
+
+std::vector<EdgesAsked> readEdges(const BlockFile& file) {
+    std::vector<EdgesAsked> asked;
+    for (const Block& block : file.getBlocks()) {
+        EdgesAsked place{ .mCell = block.mName, .mWalker = {}, .mHalfExtents = {} };
+        for (const BlockField& field : block.mFields) {
+            if (field.mName == "walker") {
+                place.mWalker = field.mValue;
+            } else if (field.mName == "half") {
+                place.mHalfExtents = file.point(field).narrowed();
+            } else if (field.mName == "asked") {
+                const float count = file.notNegative(field, "a count");
+                place.mAsked = static_cast<std::uint32_t>(count);
+            } else if (field.mName == "lost") {
+                place.mLost = readList(file, field);
+            } else if (field.mName == "round") {
+                place.mRound = readList(file, field);
+            } else {
+                file.refuseUnknown(field, "record of edges");
+            }
+        }
+        if (place.mWalker.empty()) {
+            file.refuse(block.mLine, "the record of \"" + block.mName + "\" names no walker");
+        }
+        asked.push_back(std::move(place));
+    }
+    return asked;
+}
+
+std::string summarizeEdges(const std::span<const EdgesAsked> asked) {
+    struct Sum {
+        std::uint64_t mPlaces = 0;
+        std::uint64_t mAsked = 0;
+        std::uint64_t mLost = 0;
+        std::uint64_t mRound = 0;
+    };
+
+    std::map<std::string_view, Sum> sums;
+    for (const EdgesAsked& place : asked) {
+        Sum& sum = sums[place.mWalker];
+        ++sum.mPlaces;
+        sum.mAsked += place.mAsked;
+        sum.mLost += place.mLost.size();
+        sum.mRound += place.mRound.size();
+    }
+
+    std::string text;
+    for (const auto& [walker, sum] : sums) {
+        text += std::format(
+            "  {:<8} {:>7} edges in {:>4} places, {:>5} with no way ({:.2f}%), {:>5} led round ({:.2f}%)\n", walker,
+            sum.mAsked, sum.mPlaces, sum.mLost,
+            100.0 * static_cast<double>(sum.mLost) / static_cast<double>(std::max<std::uint64_t>(sum.mAsked, 1)),
+            sum.mRound,
+            100.0 * static_cast<double>(sum.mRound) / static_cast<double>(std::max<std::uint64_t>(sum.mAsked, 1))
+        );
+    }
+    return text;
+}
+
+std::string describeWalks(const std::span<const WalkMet> met) {
+    std::string text;
+    for (const WalkMet& walk : met) {
+        text += std::format(
+            "[{}]\nend = {}\nseconds = {}\norigin = {}\n", walk.mName, nameOf(walk.mEnd), walk.mSeconds, walk.mOrigin
+        );
+    }
+    return text;
+}
+
+std::vector<WalkMet> readWalksMet(const BlockFile& file) {
+    std::vector<WalkMet> met;
+    for (const Block& block : file.getBlocks()) {
+        WalkMet walk{ .mName = block.mName, .mOrigin = {} };
+        for (const BlockField& field : block.mFields) {
+            if (field.mName == "end") {
+                const std::optional<WalkEnd> end = walkEndNamed(field.mValue);
+                if (!end.has_value()) {
+                    file.refuseValue(field, "is no end of a walk");
+                }
+                walk.mEnd = *end;
+            } else if (field.mName == "seconds") {
+                walk.mSeconds = file.notNegative(field, "a length of time");
+            } else if (field.mName == "origin") {
+                walk.mOrigin = field.mValue;
+            } else {
+                file.refuseUnknown(field, "record of walks");
+            }
+        }
+        met.push_back(std::move(walk));
+    }
+    return met;
+}
+
+std::vector<std::string> findWorse(const std::span<const WalkMet> now, const std::span<const WalkMet> before) {
+    std::vector<std::string> worse;
+    for (const WalkMet& walk : now) {
+        const auto was = std::ranges::find(before, walk.mName, &WalkMet::mName);
+        if (was != before.end() && was->mEnd == WalkEnd::Arrived && walk.mEnd != WalkEnd::Arrived) {
+            worse.push_back(
+                std::format("{}: {} after {:.1f} s, and arrived before", walk.mName, nameOf(walk.mEnd), walk.mSeconds)
+            );
+        }
+    }
+    return worse;
+}
+} // namespace RtxTool

@@ -10,8 +10,6 @@
 #include <QStringList>
 #include <QWidget>
 
-#include <components/process/processinvoker.hpp>
-
 #include "ui_datafilespage.h"
 #include "ui_directorypicker.h"
 
@@ -35,7 +33,6 @@ class LauncherSettings;
 } // namespace Config
 
 namespace Launcher {
-class MainDialog;
 class TextInputDialog;
 class ProfilesComboBox;
 
@@ -55,7 +52,7 @@ public:
         const Files::ConfigurationManager& cfg,
         Config::GameSettings& gameSettings,
         Config::LauncherSettings& launcherSettings,
-        MainDialog* parent = nullptr
+        QWidget* parent = nullptr
     );
     ~DataFilesPage() override;
 
@@ -98,27 +95,11 @@ private slots:
     void on_cloneProfileAction_triggered();
     void on_deleteProfileAction_triggered();
 
-    void startNavMeshTool();
-    void killNavMeshTool();
-    void readNavMeshToolStdout();
-    void readNavMeshToolStderr();
-    void navMeshToolFinished(std::int32_t exitCode, QProcess::ExitStatus exitStatus);
-
 public:
     /// Content List that is always present
     const static char* mDefaultContentListName;
 
 private:
-    struct NavMeshToolProgress {
-        bool mEnabled = true;
-        QByteArray mLogData;
-        QByteArray mMessagesData;
-        std::map<std::uint64_t, std::string> mWorldspaces;
-        std::int32_t mCellsCount = 0;
-        std::int32_t mExpectedMaxProgress = 0;
-    };
-
-    MainDialog* mMainDialog;
     TextInputDialog* mNewProfileDialog;
     TextInputDialog* mCloneProfileDialog;
 
@@ -132,9 +113,6 @@ private:
     QString mDataLocal;
     QStringList mKnownArchives;
     QStringList mNewDataDirs;
-
-    Process::ProcessInvoker* mNavMeshToolInvoker;
-    NavMeshToolProgress mNavMeshToolProgress;
 
     bool mReloadCells = false;
     bool mAbortReloadCells = false;
@@ -161,7 +139,6 @@ private:
     void onReloadCellsTimerTimeout();
     void reloadCells();
     void refreshDataFilesView();
-    void updateNavMeshProgress(std::int32_t minDataSize);
     void slotCopySelectedItemsPaths();
     void slotOpenSelectedItemsPaths();
 

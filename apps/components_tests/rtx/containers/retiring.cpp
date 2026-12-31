@@ -4,8 +4,8 @@
 
 #include <gtest/gtest.h>
 
-#include <apps/components_tests/rtx/support/death.hpp>
 #include <components/rtx/containers/retiring.hpp>
+#include <components/testing/death.hpp>
 
 namespace Rtx {
 namespace {
@@ -52,7 +52,7 @@ TEST(RtxRetiringTest, orderHoldsAcrossTheRingsWrapAndItsGrowth) {
 
 /// A stamp under one held before it would stand behind an entry a wait has not reached.
 TEST(RtxRetiringTest, aStampUnderOneHeldBeforeItDies) {
-    Testing::expectAssertDies(
+    TestingOpenMW::expectAssertDies(
         [] {
             Retiring<std::int32_t> held;
             held.hold(5, 1);

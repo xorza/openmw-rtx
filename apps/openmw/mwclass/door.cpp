@@ -11,7 +11,7 @@
 #include <apps/openmw/mwbase/world.hpp>
 #include <apps/openmw/mwgui/tooltips.hpp>
 #include <apps/openmw/mwmechanics/actorutil.hpp>
-#include <apps/openmw/mwphysics/physicssystem.hpp>
+#include <apps/openmw/mwphysics/collisiontype.hpp>
 #include <apps/openmw/mwrender/animation.hpp>
 #include <apps/openmw/mwrender/objects.hpp>
 #include <apps/openmw/mwrender/renderinginterface.hpp>
@@ -64,7 +64,7 @@ void Door::insertObject(
     const osg::Quat& rotation,
     MWPhysics::PhysicsSystem& physics
 ) const {
-    insertObjectPhysics(ptr, model, rotation, physics);
+    Class::insertObject(ptr, model, rotation, physics);
 
     // Resume the door's opening/closing animation if it wasn't finished
     if (ptr.getRefData().getCustomData()) {
@@ -75,13 +75,8 @@ void Door::insertObject(
     }
 }
 
-void Door::insertObjectPhysics(
-    const MWWorld::Ptr& ptr,
-    const std::string& model,
-    const osg::Quat& rotation,
-    MWPhysics::PhysicsSystem& physics
-) const {
-    physics.addObject(ptr, VFS::Path::toNormalized(model), rotation, MWPhysics::CollisionType_Door);
+std::optional<MWPhysics::CollisionType> Door::getCollisionType(const MWWorld::ConstPtr& ptr) const {
+    return MWPhysics::CollisionType_Door;
 }
 
 bool Door::isDoor() const {

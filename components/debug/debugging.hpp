@@ -25,8 +25,6 @@ Misc::Locked<std::ostream&> getLockedRawStderr();
 
 Level getDebugLevel();
 
-Level getRecastMaxLogLevel();
-
 /// Redirects cout and cerr to the log file in `logDir`, and hands the crash catcher that log and `crashes/` in
 /// `userData`, where `OPENMW_CRASH_REPORTS` named no folder: the catcher started before any configuration was
 /// read, and every program that reads one sends its reports where the configuration says, as its saves and logs.

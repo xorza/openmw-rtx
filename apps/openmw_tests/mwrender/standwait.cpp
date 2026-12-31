@@ -4,7 +4,7 @@
 #include <gtest/gtest.h>
 
 #include <apps/openmw/mwrender/rtx/frame/standwait.hpp>
-#include <components/rtx/common/jobprogress.hpp>
+#include <components/misc/jobprogress.hpp>
 #include <components/rtx/renderer/crossinghold.hpp>
 #include <components/rtx/renderer/worldlack.hpp>
 
@@ -27,7 +27,7 @@ StandWait::Covered left(const std::uint32_t cells, const std::uint32_t asked, co
 }
 
 void expectProgress(const StandWait& wait, const std::uint32_t made, const std::uint32_t count) {
-    const Rtx::JobProgress progress = wait.getProgress();
+    const Misc::JobProgress progress = wait.getProgress();
     EXPECT_EQ(progress.mMade, made);
     EXPECT_EQ(progress.mCount, count);
 }

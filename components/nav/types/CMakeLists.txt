@@ -1,0 +1,20 @@
+# What the settings, the AI and Lua name of the navigator: below `openmw-components`.
+openmw_add_library(
+    openmw-nav-types
+    LINKS
+        OpenSceneGraph::osg
+    SOURCES
+        collisionshapetype.cpp
+    HEADERS
+        agentbounds.hpp
+        areatype.hpp
+        cellgridbounds.hpp
+        collisionshapetype.hpp
+        flags.hpp
+        heightfieldshape.hpp
+        link.hpp
+        objectid.hpp
+        objectplacement.hpp
+        reach.hpp
+        status.hpp
+)

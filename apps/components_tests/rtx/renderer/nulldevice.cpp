@@ -5,7 +5,6 @@
 
 #include <gtest/gtest.h>
 
-#include <apps/components_tests/rtx/support/death.hpp>
 #include <apps/components_tests/rtx/support/residencyconformance.hpp>
 #include <components/rtx/containers/slotledger.hpp>
 #include <components/rtx/image/textureformat.hpp>
@@ -14,6 +13,7 @@
 #include <components/rtx/scene/scenedesc.hpp>
 #include <components/rtx/scene/sceneidentities.hpp>
 #include <components/rtx/scene/slot.hpp>
+#include <components/testing/death.hpp>
 
 namespace Rtx {
 namespace {
@@ -133,14 +133,14 @@ TEST(RtxNullDeviceTest, takesItsBudgetItsRefusalsAndItsBlocksFrameFromTheTest) {
 TEST(RtxNullDeviceTest, refusesAnOperationIntoNoBlockAndABlockGivenBackFull) {
     EmptyScene empty;
     const std::vector<ResidencyOp> stand{ StandImage{ .mTexture = TextureIndex(0), .mTo = sPlace } };
-    Testing::expectAssertDies(
+    TestingOpenMW::expectAssertDies(
         [&] {
             NullDevice device(0);
             std::ignore = device.handOver(SceneSlot::world(), empty.mScene, stand);
         },
         "an operation into a block the device was never asked"
     );
-    Testing::expectAssertDies(
+    TestingOpenMW::expectAssertDies(
         [&] {
             NullDevice device(0);
             device.acquireBlock(sPlace.mBlock, ArenaIndex{ 0 }, 1024);
@@ -148,7 +148,7 @@ TEST(RtxNullDeviceTest, refusesAnOperationIntoNoBlockAndABlockGivenBackFull) {
         },
         "an operation into a block that has not arrived"
     );
-    Testing::expectAssertDies(
+    TestingOpenMW::expectAssertDies(
         [&] {
             NullDevice device(0);
             standBlock(device);
@@ -165,7 +165,7 @@ TEST(RtxNullDeviceTest, refusesAnOperationIntoNoBlockAndABlockGivenBackFull) {
 TEST(RtxNullDeviceTest, refusesASlotStoodTwiceOrBeforeItsEpoch) {
     EmptyScene empty;
     const StandImage stand{ .mTexture = TextureIndex(0), .mTo = sPlace };
-    Testing::expectAssertDies(
+    TestingOpenMW::expectAssertDies(
         [&] {
             NullDevice device(0);
             standBlock(device);
@@ -181,7 +181,7 @@ TEST(RtxNullDeviceTest, refusesASlotStoodTwiceOrBeforeItsEpoch) {
     const std::vector<ResidencyOp> drop{ DropImage{ .mTexture = TextureIndex(0), .mFrom = sSlot } };
     EXPECT_EQ(device.handOver(SceneSlot::world(), empty.mScene, drop), DeviceEpoch{ .mValue = 2 });
     std::ignore = device.openFrame(events);
-    Testing::expectAssertDies(
+    TestingOpenMW::expectAssertDies(
         [&] { std::ignore = device.handOver(SceneSlot::world(), empty.mScene, std::vector<ResidencyOp>{ stand }); },
         "a slot stood before the epoch it was given back at finished"
     );

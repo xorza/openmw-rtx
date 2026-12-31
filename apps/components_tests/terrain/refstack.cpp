@@ -5,11 +5,11 @@
 
 #include <osg/Vec3f>
 
-#include <apps/components_tests/rtx/support/allocations.hpp>
 #include <components/esm/refid.hpp>
 #include <components/esm3/refnum.hpp>
 #include <components/terrain/objectstorage.hpp>
 #include <components/terrain/pagedcellref.hpp>
+#include <components/testing/allocations.hpp>
 
 namespace Terrain {
 namespace {
@@ -51,7 +51,7 @@ TEST(TerrainRefStackTest, aReferencesLastWordStandsUnlessItDeletes) {
     stack.clear();
     into.clear();
     EXPECT_EQ(
-        Rtx::Testing::allocationsIn([&] {
+        TestingOpenMW::allocationsIn([&] {
             stack.assign(ESM::RefNum{ 9, 0 }, at(9, 0.0f));
             stack.erase(ESM::RefNum{ 9, 0 });
             stack.assign(ESM::RefNum{ 8, 0 }, at(8, 0.0f));

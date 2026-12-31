@@ -64,26 +64,6 @@
         <translation>Flytta markerat arkiv en position ner</translation>
     </message>
     <message>
-        <source>Navigation Mesh Cache</source>
-        <translation>Cache för navigeringsmesh</translation>
-    </message>
-    <message>
-        <source>Generate navigation mesh cache for all content. Will be used by the engine to make cell loading faster.</source>
-        <translation>Generera navigeringsmesh för allt innehåll. Kommer användas av motorn för att ladda celler snabbare.</translation>
-    </message>
-    <message>
-        <source>Update</source>
-        <translation>Uppdatera</translation>
-    </message>
-    <message>
-        <source>Cancel navigation mesh generation. Already processed data will be saved.</source>
-        <translation>Avbryt generering av navigationsmesh. Redan processad data kommer sparas.</translation>
-    </message>
-    <message>
-        <source>Cancel</source>
-        <translation>Avbryt</translation>
-    </message>
-    <message>
         <source>Content List</source>
         <translation>Innehållslista</translation>
     </message>

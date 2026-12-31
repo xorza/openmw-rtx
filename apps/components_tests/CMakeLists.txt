@@ -16,15 +16,26 @@ target_sources(
         crashcatcher/crashnote.cpp
         crashcatcher/crashpackage.cpp
         crashcatcher/crashsummary.cpp
-        detournavigator/asyncnavmeshupdater.cpp
-        detournavigator/gettilespositions.cpp
-        detournavigator/navigator.cpp
-        detournavigator/navmeshtilescache.cpp
-        detournavigator/navmeshtilestore.cpp
-        detournavigator/recastmeshbuilder.cpp
-        detournavigator/recastmeshobject.cpp
-        detournavigator/settingsutils.cpp
-        detournavigator/tilecachedrecastmeshmanager.cpp
+        nav/bakeplace.cpp
+        nav/contours.cpp
+        nav/findpath.cpp
+        nav/graphsearch.cpp
+        nav/heightfield.cpp
+        nav/islands.cpp
+        nav/navigator.cpp
+        nav/navmesh.cpp
+        nav/openfield.cpp
+        nav/scene.cpp
+        nav/settingsutils.cpp
+        nav/sourcerules.cpp
+        nav/tilearea.cpp
+        nav/tilebuild.cpp
+        nav/tilecache.cpp
+        nav/tilecorpus.cpp
+        nav/tilemesh.cpp
+        nav/tileschedule.cpp
+        nav/tilestore.cpp
+        debug/logbuffer.cpp
         esm/testconversions.cpp
         esm/testfixedstring.cpp
         esm/testgameformat.cpp
@@ -55,11 +66,15 @@ target_sources(
         fx/lexer.cpp
         fx/technique.cpp
         l10n/shippedmessages.cpp
+        loadinglistener/screenwait.cpp
         lua/testasync.cpp
         lua/testconfiguration.cpp
         lua/testinputactions.cpp
         lua/testl10n.cpp
         lua/testlua.cpp
+        dlss/dlss.cpp
+        fontloader/bitmapfont.cpp
+        fontloader/fontfit.cpp
         lua/testscriptscontainer.cpp
         lua/testserialization.cpp
         lua/teststorage.cpp
@@ -73,7 +88,10 @@ target_sources(
         misc/frameclock.cpp
         misc/base64.cpp
         misc/hashstate.cpp
+        misc/job.cpp
         misc/monitor.cpp
+        misc/murmurhash3.cpp
+        misc/parallel.cpp
         misc/presentation.cpp
         misc/progressreporter.cpp
         misc/testconvertglm.cpp
@@ -84,7 +102,12 @@ target_sources(
         misc/testosgglmequivalence.cpp
         misc/testresourcehelpers.cpp
         misc/teststringops.cpp
+        misc/valuebytes.cpp
         misc/worldposition.cpp
+        myguirtx/guiinstance.cpp
+        myguirtx/paintedmirror.cpp
+        myguirtx/sharedtexture.cpp
+        myguirtx/texture.cpp
         nif/testphysics.cpp
         nifloader/testbulletnifloader.cpp
         nifosg/testcontroller.cpp
@@ -97,7 +120,9 @@ target_sources(
         platform/folder.cpp
         platform/glibctext.cpp
         platform/heap.cpp
+        platform/linuxtext.cpp
         platform/localtime.cpp
+        platform/process.cpp
         platform/sharedmemory.cpp
         platform/thread.cpp
         platform/uniquehold.cpp
@@ -139,11 +164,19 @@ target_sources(
         shader/parsefors.cpp
         shader/parselinks.cpp
         shader/shadermanager.cpp
+        sky/skyclock.cpp
+        sky/sundisc.cpp
+        sourcetree/rules.cpp
+        sourcetree/sourcetree.cpp
         terrain/refstack.cpp
         toutf8/toutf8.cpp
         version/describe.cpp
         vfs/testfilesystemarchive.cpp
         vfs/testpathutil.cpp
+        widgets/comboboxitems.cpp
+        widgets/listbox.cpp
+        widgets/settlingscrollbar.cpp
+        widgets/trackedtext.cpp
     PRIVATE
         FILE_SET HEADERS
             BASE_DIRS
@@ -151,6 +184,7 @@ target_sources(
             FILES
                 fg/writer.hpp
                 nif/node.hpp
+                sourcetree/sourcetree.hpp
 )
 # SDL ahead of Qt: each static library defines Wayland's colour management tables, the linker keeps the first, and SDL
 # binds at the version 2 of its own, where Qt's are version 1.
@@ -158,7 +192,8 @@ target_link_libraries(
     components-tests
     PRIVATE
         SDL3::SDL3
-        openmw-test-support
+        openmw-rtx-test-support
+        openmw-testing
         openmw-test-options
 )
 target_sources(
@@ -202,10 +237,12 @@ target_link_libraries(
         GTest::gmock
         openmw-components
         openmw-dlss
+        openmw-nav
+        openmw-nav-corpus
+        openmw-nav-debugdraw
         openmw-sky
         openmw-myguirtx
         openmw-rtx-tablemakers
-        Base64
         ZLIB::ZLIB
 )
 
@@ -225,8 +262,33 @@ target_compile_definitions(
     components-tests
     PRIVATE
         OPENMW_DATA_DIR=u8"${CMAKE_CURRENT_BINARY_DIR}/data"
+        OPENMW_LIBRARIES=u8"${PROJECT_BINARY_DIR}/libraries.txt"
         OPENMW_PROJECT_SOURCE_DIR=u8"${PROJECT_SOURCE_DIR}"
 )
+
+# One `Platform::Process` test per system, and the fifo and sysfs where the system has them: a PCI
+# card's folder in sysfs is a name Windows does not allow.
+if(WIN32)
+    target_sources(components-tests PRIVATE platform/processwin32.cpp)
+elseif(LINUX)
+    target_sources(
+        components-tests
+        PRIVATE
+            contentstore/storelinux.cpp
+            files/constrainedfilestreamlinux.cpp
+            platform/filelinux.cpp
+            platform/folderlinux.cpp
+            platform/gpulinux.cpp
+            platform/kernelfilelinux.cpp
+            platform/processholdlinux.cpp
+            platform/processlinux.cpp
+            platform/wholefilelinux.cpp
+    )
+    # What ThreadSanitizer's flavour alone links (`components/platform/CMakeLists.txt`), where CI's leg runs it.
+    if(OPENMW_SANITIZER STREQUAL "thread")
+        target_sources(components-tests PRIVATE platform/tsanlookuplinux.cpp)
+    endif()
+endif()
 
 include(rtx/tests.cmake)
 include(crashcatcher/tests.cmake)

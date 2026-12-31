@@ -12,8 +12,9 @@
 // **Rasterized, and depth-tested against the trace.** A line has no area for a ray to land on, so the one
 // graphics pipeline beside the interface's draws them, projected through the frame's own camera by the
 // inverse of `rayAt`; each fragment is kept where it stands nearer than the surface the eye's ray met at
-// that pixel (the traced depth, read at the nearest texel). A tool and not the picture: drawn after the
-// curve and before the interface, in the display's own values the drawers painted them in.
+// that pixel (the traced depth, read at the nearest texel), and otherwise as faintly as its vertices say.
+// A tool and not the picture: drawn after the curve and before the interface, in the display's own values
+// the drawers painted them in.
 
 #ifdef RTX_HOST
 namespace Rtx::Shaders {
@@ -26,6 +27,13 @@ const uint LINE_BIND_SURFACE = 0;
 /// Where the vertex module reads each of a vertex's attributes, and the pass describes them.
 const uint LINE_ATTRIBUTE_POSITION = 0u;
 const uint LINE_ATTRIBUTE_COLOUR = 1u;
+const uint LINE_ATTRIBUTE_HIDDEN = 2u;
+
+/// How many attributes a vertex has: a line's second end is read this many places after its first.
+const uint LINE_ATTRIBUTES = 3u;
+
+/// How wide a line is, in pixels of the shown picture.
+const float LINE_WIDTH = 2.0;
 
 /// What both stages are told: the frame's eye read the other way (`screenOf`) and the picture's
 /// own extent, where the eye stands, the near plane a vertex is clipped at, and the traced extent

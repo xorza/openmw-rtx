@@ -11,11 +11,11 @@
 #include <components/contentstore/key.hpp>
 #include <components/contentstore/store.hpp>
 #include <components/misc/bytebuffer.hpp>
+#include <components/misc/valuebytes.hpp>
 #include <components/rtx/image/imagefacts.hpp>
 #include <components/rtx/image/specularlayout.hpp>
 #include <components/rtx/image/texels.hpp>
 #include <components/rtx/image/texturedata.hpp>
-#include <components/rtx/preprocess/passkit/contentbytes.hpp>
 #include <components/rtx/preprocess/passkit/contentcodec.hpp>
 #include <components/rtx/preprocess/passkit/contentpass.hpp>
 
@@ -114,38 +114,37 @@ ImageFacts factsOf(const std::optional<TextureData>& finest, TexelScratch& scrat
 template <>
 struct ContentCodec<ImageFacts> {
     static void encode(const ImageFacts& facts, Misc::ByteBuffer& into) {
-        ContentBytes::put(into, static_cast<std::uint8_t>(facts.mReachesSolid));
-        ContentBytes::put(into, static_cast<std::uint8_t>(facts.mSpecularLayout));
-        ContentBytes::put(into, facts.mAlphaRange.mLow);
-        ContentBytes::put(into, facts.mAlphaRange.mHigh);
+        Misc::putValue(into, static_cast<std::uint8_t>(facts.mReachesSolid));
+        Misc::putValue(into, static_cast<std::uint8_t>(facts.mSpecularLayout));
+        Misc::putValue(into, facts.mAlphaRange.mLow);
+        Misc::putValue(into, facts.mAlphaRange.mHigh);
         for (const osg::Vec3f& colour : { facts.mMean.mColour, facts.mMean.mWhole }) {
             for (std::int32_t channel = 0; channel < 3; ++channel) {
-                ContentBytes::put(into, colour[channel]);
+                Misc::putValue(into, colour[channel]);
             }
         }
-        ContentBytes::put(into, facts.mMean.mAlpha);
-        ContentBytes::put(into, facts.mCutMisstates);
+        Misc::putValue(into, facts.mMean.mAlpha);
+        Misc::putValue(into, facts.mCutMisstates);
     }
 
     static bool decode(std::span<const std::byte> from, ImageFacts& facts) {
         std::uint8_t solid = 0;
         std::uint8_t layout = 0;
-        if (!ContentBytes::take(from, solid) || solid > 1 || !ContentBytes::take(from, layout)
+        if (!Misc::takeValue(from, solid) || solid > 1 || !Misc::takeValue(from, layout)
             || layout > static_cast<std::uint8_t>(SpecularLayout::MetalRoughness)
-            || !ContentBytes::take(from, facts.mAlphaRange.mLow)
-            || !ContentBytes::take(from, facts.mAlphaRange.mHigh)) {
+            || !Misc::takeValue(from, facts.mAlphaRange.mLow) || !Misc::takeValue(from, facts.mAlphaRange.mHigh)) {
             return false;
         }
         facts.mReachesSolid = solid == 1;
         facts.mSpecularLayout = static_cast<SpecularLayout>(layout);
         for (osg::Vec3f* colour : { &facts.mMean.mColour, &facts.mMean.mWhole }) {
             for (std::int32_t channel = 0; channel < 3; ++channel) {
-                if (!ContentBytes::take(from, (*colour)[channel])) {
+                if (!Misc::takeValue(from, (*colour)[channel])) {
                     return false;
                 }
             }
         }
-        return ContentBytes::take(from, facts.mMean.mAlpha) && ContentBytes::take(from, facts.mCutMisstates)
+        return Misc::takeValue(from, facts.mMean.mAlpha) && Misc::takeValue(from, facts.mCutMisstates)
             && facts.mCutMisstates >= 0.0f && facts.mCutMisstates <= 1.0f && from.empty();
     }
 };

@@ -53,8 +53,20 @@ keys (`window/`), each a library that knows no engine. What drives the game (`ho
   a timestamp be written ["at any stage that is logically
   later"](https://docs.vulkan.org/spec/latest/chapters/queries.html#queries-timestamps). Refused *(user)*: the zone held
   to the time asked; a fixed allowance (`research/2026-12-01-hold-zone-clocks.md`).
+- **The navigator is measured at three levels, each for one question**: `micro nav`, whether a stage is faster and its
+  output the same; `nav --build`, how long a player waits; `nav`, how long a question takes in play.
+- **A bench that judges a change to a tile's build runs on the content's own tiles** (`nav --tiles`), one in N by its
+  key, so each kind has the weight it has in the world. They are the player's files and never committed; without them
+  the bench builds a made scene of each kind that holds the time. Refused: tiles picked by hand, which is how the bench
+  came to build one nearly twice as large as any of the game's.
+- **A build bench says a digest of what it was given and one of what it made**, so a change that moves a tile shows in
+  the line that shows its time. It runs on one thread and on all, as a gain can shrink where both threads of a core are
+  busy (`research/2026-11-13-preparation-cpu-by-codec.md`).
+- **A bench is declared by one CMake call, which registers its smoke run too** (`openmw_add_benchmark`), and `micro`
+  builds what it runs, so none is forgotten and none is stale. Refused: Google Benchmark's `compare.py`, which needs
+  numpy and scipy.
 - **A table is tested through the contract of what owns it**, and a wait is told from none by a delay
   (`Testing::HeldSubmit`).
-- **Every waiting loop of a test has a bound** (`Testing::WaitBound`), past which it fails naming what it waited for.
+- **Every waiting loop of a test has a bound** (`TestingOpenMW::WaitBound`), past which it fails naming what it waited for.
 - **Qt's painting pool is off under ThreadSanitizer**, since Qt is built without the sanitizer. Refused: a suppressions
   file, which hides a race rather than the pool.

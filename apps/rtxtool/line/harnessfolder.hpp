@@ -23,6 +23,9 @@ std::filesystem::path viewsFile();
 /// The suites, each a list of places in `viewsFile`: `benches.cfg` in the harness's folder.
 std::filesystem::path suitesFile();
 
+/// The legs and the cells `nav --walkers` walks: `walks.cfg` in the harness's folder.
+std::filesystem::path walksFile();
+
 /// What the content `name` is known to meet on a tour, `expected/<name>.cfg` in the harness's folder
 /// (`--expected`), which a remote run carries with the folder.
 std::filesystem::path expectationsFile(std::string_view name);

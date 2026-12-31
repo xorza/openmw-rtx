@@ -25,7 +25,6 @@
 #include <osg/Vec3f>
 #include <osg/ref_ptr>
 
-#include <apps/components_tests/rtx/support/image.hpp>
 #include <components/rtx/common/index.hpp>
 #include <components/rtx/environment/starmesh.hpp>
 #include <components/rtx/preprocess/threadcontent.hpp>
@@ -36,6 +35,7 @@
 #include <components/rtx/shaders/sky.h>
 #include <components/rtx/world/nightsky.hpp>
 #include <components/rtx/world/skycontent.hpp>
+#include <components/testing/image.hpp>
 
 namespace Rtx {
 namespace {
@@ -68,7 +68,7 @@ osg::ref_ptr<osg::StateSet> binding(
     std::uint32_t flags = osg::StateAttribute::ON,
     const std::uint8_t solidest = 128
 ) {
-    osg::ref_ptr<osg::Image> image = Testing::makeImage("", 2, 2);
+    osg::ref_ptr<osg::Image> image = TestingOpenMW::makeImage("", 2, 2);
     for (std::int32_t at = 0; at < 16; ++at) {
         image->data()[at] = 128;
     }

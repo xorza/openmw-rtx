@@ -22,8 +22,8 @@
 #include <osg/ref_ptr>
 
 #include <components/contentstore/key.hpp>
+#include <components/misc/jobprogress.hpp>
 #include <components/platform/thread.hpp>
-#include <components/rtx/common/jobprogress.hpp>
 #include <components/rtx/image/textureencoding.hpp>
 #include <components/rtx/preprocess/passkit/contentstats.hpp>
 #include <components/rtx/preprocess/passkit/stampedrecords.hpp>
@@ -150,7 +150,7 @@ public:
     /// How many of the models, layers and textures are done, read or found as they were, once they are all
     /// done or `patience` passed: a waiter that sleeps between the workers' reports, as
     /// `Renderer::awaitKernels` waits.
-    JobProgress awaitProgress(std::chrono::milliseconds patience);
+    Misc::JobProgress awaitProgress(std::chrono::milliseconds patience);
 
     /// Once every model is done: the threads joined, and the manifest handed to the store's thread where
     /// anything moved, less what no run named for a month.

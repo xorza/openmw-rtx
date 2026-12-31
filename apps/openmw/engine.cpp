@@ -478,7 +478,8 @@ void OMW::Engine::prepareEngine() {
 
     // Create the world
     mWorld = std::make_unique<MWWorld::World>(
-        mResourceSystem.get(), mActivationDistanceOverride, mCellName, mCfgMgr.getUserDataPath(), mCfgMgr.getCachePath()
+        mResourceSystem.get(), mActivationDistanceOverride, mCellName, mCfgMgr.getUserDataPath(),
+        mHost->getStoresFolder(mCfgMgr.getCachePath())
     );
     mEnvironment.setWorld(*mWorld);
     mEnvironment.setWorldModel(mWorld->getWorldModel());
@@ -619,12 +620,13 @@ void OMW::Engine::prepareEngine() {
     }
     mRenderer->prepareContent(mWorld->getStore(), *listener);
     mSoundManager->warmStoreSounds();
+    mWorld->prepareNavigation(mFileCollections, *listener);
     listener->loadingOff();
 
     // Before the world stands a renderer up, whose distance reads the gates from its own threads.
     mScriptManager->buildVisibilityGates();
 
-    mWorld->init(mMaxRecastLogLevel, *mRenderer, rootNode, mWorkQueue, *mUnrefQueue);
+    mWorld->init(*mRenderer, rootNode, mWorkQueue, *mUnrefQueue);
     mEnvironment.setWorldScene(mWorld->getWorldScene());
     mWorld->setupPlayer();
     mWorld->setRandomSeed(mRandomSeed);

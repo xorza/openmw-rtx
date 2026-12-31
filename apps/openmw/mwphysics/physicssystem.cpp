@@ -35,6 +35,7 @@
 #include <components/settings/values.hpp>
 
 #include "actor.hpp"
+#include "actorshape.hpp"
 #include "closestnotmerayresultcallback.hpp"
 #include "collisiontype.hpp"
 #include "contacttestresultcallback.hpp"
@@ -43,6 +44,7 @@
 #include "movementsolver.hpp"
 #include "mtphysics.hpp"
 #include "object.hpp"
+#include "objectcollision.hpp"
 #include "projectile.hpp"
 
 namespace {
@@ -413,39 +415,20 @@ const HeightField* PhysicsSystem::getHeightField(std::int32_t x, std::int32_t y)
     return heightField->second.get();
 }
 
-void PhysicsSystem::addObject(
-    const MWWorld::Ptr& ptr,
-    VFS::Path::NormalizedView mesh,
-    const osg::Quat& rotation,
-    std::int32_t collisionType
-) {
+void PhysicsSystem::addObject(const MWWorld::Ptr& ptr, VFS::Path::NormalizedView mesh, const osg::Quat& rotation) {
     if (ptr.mRef->mData.mPhysicsPostponed) {
         return;
     }
 
-    const VFS::Path::Normalized animationMesh = ptr.getClass().useAnim()
-        ? Misc::ResourceHelpers::correctActorModelPath(mesh, mResourceSystem->getVFS())
-        : VFS::Path::Normalized(mesh);
-    std::shared_ptr<Resource::BulletShapeInstance> shapeInstance = mShapeManager->getInstance(animationMesh);
-    if (!shapeInstance || !shapeInstance->mCollisionShape) {
+    const std::optional<ObjectCollision> collision
+        = loadObjectCollision(ptr, mesh, *mShapeManager, *mResourceSystem->getVFS());
+    if (!collision.has_value()) {
         return;
     }
 
     assert(!getObject(ptr));
 
-    // Override collision type based on shape content.
-    switch (shapeInstance->mVisualCollisionType) {
-        case Resource::VisualCollisionType::None:
-            break;
-        case Resource::VisualCollisionType::Default:
-            collisionType = CollisionType_VisualOnly;
-            break;
-        case Resource::VisualCollisionType::Camera:
-            collisionType = CollisionType_CameraOnly;
-            break;
-    }
-
-    auto obj = std::make_shared<Object>(ptr, shapeInstance, rotation, collisionType, mTaskScheduler.get());
+    auto obj = std::make_shared<Object>(ptr, collision->mShape, rotation, collision->mType, mTaskScheduler.get());
     mObjects.emplace(ptr.mRef, obj);
 
     if (obj->isAnimated()) {
@@ -557,16 +540,8 @@ void PhysicsSystem::updatePosition(const MWWorld::Ptr& ptr) {
 }
 
 void PhysicsSystem::addActor(const MWWorld::Ptr& ptr, VFS::Path::NormalizedView mesh) {
-    const VFS::Path::Normalized animationMesh
-        = Misc::ResourceHelpers::correctActorModelPath(mesh, mResourceSystem->getVFS());
-    std::shared_ptr<const Resource::BulletShape> shape = mShapeManager->getShape(animationMesh);
-
-    // Try to get shape from basic model as fallback for creatures
-    if (!ptr.getClass().isNpc() && shape && shape->mCollisionBox.mExtents.length2() == 0) {
-        if (animationMesh != mesh) {
-            shape = mShapeManager->getShape(mesh);
-        }
-    }
+    const std::shared_ptr<const Resource::BulletShape> shape
+        = loadActorShape(ptr, mesh, *mShapeManager, *mResourceSystem->getVFS());
 
     if (!shape) {
         return;

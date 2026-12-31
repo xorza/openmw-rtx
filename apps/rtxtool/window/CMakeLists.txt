@@ -1,4 +1,4 @@
-openmw_rtx_library(
+openmw_add_library(
     openmw-rtxtool-window
     DEPENDS
         openmw-components
@@ -12,10 +12,12 @@ openmw_rtx_library(
     SOURCES
         clockkeys.cpp
         homekey.cpp
+        navigationkeys.cpp
         skykeys.cpp
     HEADERS
         clockkeys.hpp
         homekey.hpp
         keyedge.hpp
+        navigationkeys.hpp
         skykeys.hpp
 )

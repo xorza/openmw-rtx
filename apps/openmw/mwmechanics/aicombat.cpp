@@ -11,12 +11,13 @@
 #include <apps/openmw/mwphysics/raycasting.hpp>
 #include <apps/openmw/mwworld/class.hpp>
 #include <apps/openmw/mwworld/esmstore.hpp>
-#include <components/detournavigator/navigatorutils.hpp>
 #include <components/esm3/aisequence.hpp>
 #include <components/misc/coordinateconverter.hpp>
 #include <components/misc/mathutil.hpp>
 #include <components/misc/pathgridutils.hpp>
 #include <components/misc/rng.hpp>
+#include <components/nav/navigator/queries.hpp>
+#include <components/nav/types/agentbounds.hpp> // IWYU pragma: keep: completes what the world returns
 #include <components/sceneutil/positionattitudetransform.hpp>
 
 #include "actorutil.hpp"
@@ -305,26 +306,26 @@ bool AiCombat::attack(
         const MWBase::World* world = MWBase::Environment::get().getWorld();
         // Try to build path to the target.
         const auto agentBounds = world->getPathfindingAgentBounds(actor);
-        const DetourNavigator::Flags navigatorFlags = getNavigatorFlags(actor);
-        const DetourNavigator::AreaCosts areaCosts = getAreaCosts(actor, navigatorFlags);
+        const Nav::Flags navigatorFlags = getNavigatorFlags(actor);
+        const Nav::AreaCosts areaCosts = getAreaCosts(actor, navigatorFlags);
         const ESM::Pathgrid* pathgrid = world->getStore().get<ESM::Pathgrid>().search(*actor.getCell()->getCell());
         const auto& pathGridGraph = getPathGridGraph(pathgrid);
         mPathFinder.buildPath(
             actor, vActorPos, vTargetPos, pathGridGraph, agentBounds, navigatorFlags, areaCosts, storage.mAttackRange,
-            PathType::Full
+            Nav::Reach::Goal
         );
 
         if (!mPathFinder.isPathConstructed()) {
             // If there is no path, try to find a point on a line from the actor position to target projected
             // on navmesh to attack the target from there.
             const auto navigator = world->getNavigator();
-            const auto hit = DetourNavigator::raycast(*navigator, agentBounds, vActorPos, vTargetPos, navigatorFlags);
+            const auto hit = Nav::raycast(*navigator, agentBounds, vActorPos, vTargetPos, navigatorFlags);
 
             if (hit.has_value() && (*hit - vTargetPos).length() <= rangeAttack) {
                 // If the point is close enough, try to find a path to that point.
                 mPathFinder.buildPath(
                     actor, vActorPos, *hit, pathGridGraph, agentBounds, navigatorFlags, areaCosts, storage.mAttackRange,
-                    PathType::Full
+                    Nav::Reach::Goal
                 );
                 if (mPathFinder.isPathConstructed()) {
                     // If path to that point is found use it as custom destination.

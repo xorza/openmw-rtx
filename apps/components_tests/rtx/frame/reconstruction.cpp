@@ -7,11 +7,11 @@
 
 #include <gtest/gtest.h>
 
-#include <apps/components_tests/rtx/support/death.hpp>
 #include <components/rtx/frame/reconstruction.hpp>
 #include <components/rtx/options/frameextents.hpp>
 #include <components/rtx/options/upscale.hpp>
 #include <components/rtx/shaders/gbuffer.h>
+#include <components/testing/death.hpp>
 
 namespace Rtx {
 namespace {
@@ -125,7 +125,7 @@ TEST(RtxReconstructionTest, theUpscalerFiltersTheLightWhereItTakesItNoisy) {
 /// A noisy-input upscaler cannot run unfiltered: asking it so is the caller's broken contract,
 /// which the harness refuses before any frame (`ToolLine`'s check against the renderer).
 TEST(RtxReconstructionTest, anUnfilteredFrameUnderANoisyInputUpscalerIsABrokenContract) {
-    Testing::expectAssertDies(
+    TestingOpenMW::expectAssertDies(
         [] {
             static_cast<void>(Reconstruction::resolve(
                 Upscale::Quality, UpscalerInput::Noisy, ReconstructionRequest{ .mDenoise = false },

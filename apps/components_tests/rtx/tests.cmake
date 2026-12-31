@@ -1,30 +1,21 @@
 # The ray tracer's tests, included once `components-tests` exists. `rtx-gpu-tests` holds what opens a
 # device and fails where there is none, so a box without a driver cannot pass by skipping.
-# `openmw-test-support` goes into both binaries.
+# `openmw-rtx-test-support` goes into both binaries.
 target_sources(
     components-tests
     PRIVATE
-        dlss/dlss.cpp
-        fontloader/bitmapfont.cpp
-        fontloader/fontfit.cpp
-        myguirtx/guiinstance.cpp
-        myguirtx/paintedmirror.cpp
-        myguirtx/sharedtexture.cpp
-        myguirtx/texture.cpp
-        platform/linuxtext.cpp
-        platform/process.cpp
+        rtx/blockcodec/bc1.cpp
+        rtx/blockcodec/bc7.cpp
         rtx/common/align.cpp
         rtx/containers/bufferpool.cpp
         rtx/common/error.cpp
         rtx/common/halffloat.cpp
-        rtx/threads/job.cpp
         rtx/containers/leasedpool.cpp
         rtx/containers/steadymap.cpp
         rtx/containers/classanswers.cpp
         rtx/containers/emptying.cpp
         rtx/options/namedenum.cpp
         rtx/threads/ownedby.cpp
-        rtx/threads/parallel.cpp
         rtx/common/radicalinverse.cpp
         rtx/containers/rows.cpp
         rtx/containers/runs.cpp
@@ -138,7 +129,7 @@ target_sources(
         rtx/shaders/scattering.cpp
         rtx/shaders/sharedconstants.cpp
         rtx/shaders/tangent.cpp
-        rtx/sourcetree.cpp
+        rtx/sourcerules.cpp
         rtx/support/halfstep.cpp
         rtx/tables/tablesource.cpp
         rtxbuild/run.cpp
@@ -177,6 +168,8 @@ target_sources(
         rtxtool/model/longestframes.cpp
         rtxtool/model/longestkept.cpp
         rtxtool/model/measurewindow.cpp
+        rtxtool/model/navfigures.cpp
+        rtxtool/model/navrecord.cpp
         rtxtool/model/placefigures.cpp
         rtxtool/model/placereport.cpp
         rtxtool/model/premises.cpp
@@ -189,6 +182,7 @@ target_sources(
         rtxtool/model/tour.cpp
         rtxtool/model/tourwatch.cpp
         rtxtool/model/viewfile.cpp
+        rtxtool/model/walk.cpp
         rtxtool/pictures/noise.cpp
         rtxtool/line/numbervalue.cpp
         rtxtool/line/options.cpp
@@ -244,26 +238,18 @@ target_sources(
         rtxvulkan/upscale/featurebytes.cpp
         rtxvulkan/upscale/fsrframe.cpp
         rtxvulkan/upscale/upscaler.cpp
-        sky/skyclock.cpp
-        sky/sundisc.cpp
-        widgets/comboboxitems.cpp
-        widgets/listbox.cpp
-        widgets/settlingscrollbar.cpp
-        widgets/trackedtext.cpp
     PRIVATE
         FILE_SET HEADERS
             FILES
                 rtx/mirror/walk/extractor/fixture.hpp
 )
 
-# What the test binaries share, `openmw-tests` too, compiled once: the support of the tests, and the half of it one
-# system answers, one file a system (`rtx/support/testplatform.hpp`). Out of `all`, as the binaries are.
-add_library(openmw-test-support OBJECT EXCLUDE_FROM_ALL)
+# What builds a scene, a renderer or a device for the test binaries, `openmw-tests` too, compiled once. Out of `all`, as
+# the binaries are. What knows nothing of the ray tracer is `components/testing`.
+add_library(openmw-rtx-test-support OBJECT EXCLUDE_FROM_ALL)
 target_sources(
-    openmw-test-support
+    openmw-rtx-test-support
     PRIVATE
-        rtx/support/allocations.cpp
-        rtx/support/fallbackseed.cpp
         rtx/support/firsttexel.cpp
         rtx/support/guiinstance.cpp
         rtx/support/nullfeed.cpp
@@ -275,15 +261,11 @@ target_sources(
             BASE_DIRS
                 "${PROJECT_SOURCE_DIR}"
             FILES
-                rtx/support/allocations.hpp
-                rtx/support/bound.hpp
                 rtx/support/cardmemory.hpp
                 rtx/support/countingrenderer.hpp
-                rtx/support/death.hpp
                 rtx/support/derivedheaders.hpp
                 rtx/support/displaycurve.hpp
                 rtx/support/emptyscenes.hpp
-                rtx/support/fakeland.hpp
                 rtx/support/firsttexel.hpp
                 rtx/support/geometry.hpp
                 rtx/support/graph.hpp
@@ -292,7 +274,6 @@ target_sources(
                 rtx/support/guiquad.hpp
                 rtx/support/halfstep.hpp
                 rtx/support/heldimages.hpp
-                rtx/support/image.hpp
                 rtx/support/layers.hpp
                 rtx/support/lobeintegrals.hpp
                 rtx/support/nullfeed.hpp
@@ -303,54 +284,31 @@ target_sources(
                 rtx/support/spritelightbake.hpp
                 rtx/support/statistics.hpp
                 rtx/support/testcamera.hpp
-                rtx/support/testplatform.hpp
                 rtx/support/testtexture.hpp
                 rtx/support/wavemoments.hpp
                 rtx/support/worldwalk.hpp
                 rtxvulkan/support/testinstance.hpp
 )
-if(WIN32)
-    target_sources(openmw-test-support PRIVATE rtx/support/testplatformwin32.cpp)
-else()
-    target_sources(openmw-test-support PRIVATE rtx/support/testplatformposix.cpp)
-endif()
 target_link_libraries(
-    openmw-test-support
+    openmw-rtx-test-support
     PRIVATE
         openmw-test-options
-        GTest::gtest
+        openmw-testing
         openmw-components
         openmw-myguirtx
         openmw-rtx
         openmw-rtx-vulkan
         openmw-rtx-vulkan-api
 )
-target_compile_definitions(openmw-test-support PRIVATE OPENMW_PROJECT_SOURCE_DIR=u8"${PROJECT_SOURCE_DIR}")
+target_compile_definitions(openmw-rtx-test-support PRIVATE OPENMW_PROJECT_SOURCE_DIR=u8"${PROJECT_SOURCE_DIR}")
 
-# One `Platform::Process` test per system, and the fifo and sysfs where the system has them: a PCI
-# card's folder in sysfs is a name Windows does not allow.
-if(WIN32)
-    target_sources(components-tests PRIVATE platform/processwin32.cpp)
-elseif(LINUX)
+if(LINUX)
     target_sources(
         components-tests
         PRIVATE
-            contentstore/storelinux.cpp
-            files/constrainedfilestreamlinux.cpp
-            platform/filelinux.cpp
-            platform/folderlinux.cpp
-            platform/gpulinux.cpp
-            platform/kernelfilelinux.cpp
-            platform/processholdlinux.cpp
-            platform/processlinux.cpp
-            platform/wholefilelinux.cpp
             rtxtool/instruments/amdgpulinux.cpp
             rtxtool/perffifoposix.cpp
     )
-    # What ThreadSanitizer's flavour alone links (`components/platform/CMakeLists.txt`), where CI's leg runs it.
-    if(OPENMW_SANITIZER STREQUAL "thread")
-        target_sources(components-tests PRIVATE platform/tsanlookuplinux.cpp)
-    endif()
 endif()
 
 # Vulkan too, for the tests that reach into the backend's headers, and the SPIR-V library, whose
@@ -374,7 +332,6 @@ target_compile_definitions(
     PRIVATE
         OPENMW_RTX_SHADER_DIR="${RTX_SPIRV_DIR}"
         OPENMW_RTX_CENSUS_SHADER_DIR="${RTX_SPIRV_CENSUS_DIR}"
-        OPENMW_RTX_LIBRARIES=u8"${PROJECT_BINARY_DIR}/rtxlibraries.txt"
         OPENMW_RTX_TEST_PIPELINE_CACHE_DIR="${CMAKE_BINARY_DIR}/rtx-test-pipeline-cache"
 )
 
@@ -484,7 +441,8 @@ target_sources(
 target_link_libraries(
     rtx-gpu-tests
     PRIVATE
-        openmw-test-support
+        openmw-rtx-test-support
+        openmw-testing
         openmw-test-options
         GTest::gtest
         GTest::gmock

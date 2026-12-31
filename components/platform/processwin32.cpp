@@ -1,6 +1,7 @@
 #include "process.hpp"
 
 #include <algorithm>
+#include <cassert>
 #include <chrono>
 #include <cstddef>
 #include <cstdint>
@@ -8,9 +9,11 @@
 #include <cstdlib>
 #include <cstring>
 #include <filesystem>
+#include <functional>
 #include <iostream>
 #include <optional>
 #include <ratio>
+#include <span>
 #include <stdexcept>
 #include <string>
 #include <string_view>
@@ -346,7 +349,18 @@ std::optional<PrivateMemoryHeld> privateMemoryHeld() {
     return held;
 }
 
-std::size_t keepToPerformanceCores() {
+namespace {
+/// A logical CPU as the system schedules to it.
+struct CpuSet {
+    ULONG mId = 0;
+
+    /// The higher, the faster its core.
+    BYTE mEfficiencyClass = 0;
+};
+
+/// Every one the system has, the fastest first and those of a class in the system's order, or none where it does not
+/// say.
+std::vector<CpuSet> listCpuSets() {
     const HANDLE process = GetCurrentProcess();
     ULONG length = 0;
     GetSystemCpuSetInformation(nullptr, 0, &length, process, 0);
@@ -355,47 +369,62 @@ std::size_t keepToPerformanceCores() {
         || !GetSystemCpuSetInformation(
             reinterpret_cast<PSYSTEM_CPU_SET_INFORMATION>(buffer.data()), length, &length, process, 0
         )) {
-        return 0;
+        return {};
     }
 
-    // The entries are of their own sizes, each saying its own. The highest efficiency class is
-    // the fastest core, and a system with one class has no choice to make.
-    const auto forEachSet = [&](auto&& visit) {
-        for (std::size_t at = 0; at < length;) {
-            const auto* const entry = reinterpret_cast<const SYSTEM_CPU_SET_INFORMATION*>(buffer.data() + at);
-            if (entry->Size == 0) {
-                return;
-            }
-            if (entry->Type == CpuSetInformation) {
-                visit(entry->CpuSet);
-            }
-            at += entry->Size;
+    std::vector<CpuSet> sets;
+    // The entries are of their own sizes, each saying its own.
+    for (std::size_t at = 0; at < length;) {
+        const auto* const entry = reinterpret_cast<const SYSTEM_CPU_SET_INFORMATION*>(buffer.data() + at);
+        if (entry->Size == 0) {
+            break;
         }
-    };
-    BYTE lowest = 255;
-    BYTE highest = 0;
-    forEachSet([&](const auto& set) {
-        lowest = std::min(lowest, set.EfficiencyClass);
-        highest = std::max(highest, set.EfficiencyClass);
-    });
-    if (lowest >= highest) {
-        return 0;
-    }
-
-    std::vector<ULONG> fastest;
-    forEachSet([&](const auto& set) {
-        if (set.EfficiencyClass == highest) {
-            fastest.push_back(set.Id);
+        if (entry->Type == CpuSetInformation) {
+            sets.push_back({ .mId = entry->CpuSet.Id, .mEfficiencyClass = entry->CpuSet.EfficiencyClass });
         }
-    });
+        at += entry->Size;
+    }
+    std::ranges::stable_sort(sets, std::ranges::greater{}, &CpuSet::mEfficiencyClass);
+    return sets;
+}
 
-    // The process's default, which every thread without a set of its own runs on, those started
-    // before this call among them.
-    if (!SetProcessDefaultCpuSets(process, fastest.data(), static_cast<ULONG>(fastest.size()))) {
+/// Makes `sets` the process's default, which every thread without a set of its own runs on, those started before this
+/// call among them.
+bool keepProcessTo(const std::span<const CpuSet> sets) {
+    std::vector<ULONG> ids;
+    ids.reserve(sets.size());
+    for (const CpuSet& set : sets) {
+        ids.push_back(set.mId);
+    }
+    return SetProcessDefaultCpuSets(GetCurrentProcess(), ids.data(), static_cast<ULONG>(ids.size())) != FALSE;
+}
+} // namespace
+
+std::size_t keepToPerformanceCores() {
+    std::vector<CpuSet> sets = listCpuSets();
+    if (sets.empty() || sets.front().mEfficiencyClass == sets.back().mEfficiencyClass) {
         return 0;
     }
+    std::erase_if(sets, [fastest = sets.front().mEfficiencyClass](const CpuSet& set) {
+        return set.mEfficiencyClass != fastest;
+    });
+    return keepProcessTo(sets) ? sets.size() : 0;
+}
 
-    return fastest.size();
+std::size_t keepToCpus(const std::size_t count) {
+    assert(count > 0);
+    std::vector<CpuSet> sets = listCpuSets();
+    ULONG held = 0;
+    GetProcessDefaultCpuSets(GetCurrentProcess(), nullptr, 0, &held);
+    if (held > 0) {
+        std::vector<ULONG> ids(held);
+        if (!GetProcessDefaultCpuSets(GetCurrentProcess(), ids.data(), held, &held)) {
+            return 0;
+        }
+        std::erase_if(sets, [&](const CpuSet& set) { return std::ranges::find(ids, set.mId) == ids.end(); });
+    }
+    sets.resize(std::min(count, sets.size()));
+    return !sets.empty() && keepProcessTo(sets) ? sets.size() : 0;
 }
 
 std::size_t usableCpuCount() {

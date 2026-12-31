@@ -14,7 +14,7 @@
 #include <glm/vec3.hpp>
 
 #include <components/debug/debuglog.hpp>
-#include <components/detournavigator/collisionshapetype.hpp>
+#include <components/nav/types/collisionshapetype.hpp>
 #include <components/rtx/options/upscale.hpp>
 #include <components/vfs/pathutil.hpp>
 
@@ -118,7 +118,7 @@ inline constexpr SettingValueType getSettingValueType<glm::vec3>() {
 }
 
 template <>
-inline constexpr SettingValueType getSettingValueType<DetourNavigator::CollisionShapeType>() {
+inline constexpr SettingValueType getSettingValueType<Nav::CollisionShapeType>() {
     return SettingValueType::CollisionShapeType;
 }
 

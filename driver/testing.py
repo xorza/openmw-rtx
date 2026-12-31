@@ -83,7 +83,7 @@ def least_of_runs(runs: Iterable[dict[str, float]], limit: float) -> dict[str, f
 
 def times_folder(build: Build) -> Path:
     """Where each suite's GoogleTest report lands, one a CTest test, as `cmake/Tests.cmake` sets."""
-    return build.folder("RTX_TEST_OUTPUT_DIR") / "times"
+    return build.folder("OPENMW_TEST_OUTPUT_DIR") / "times"
 
 
 def suite_seconds(report: dict) -> float:
@@ -130,7 +130,7 @@ def timing(build: Build) -> int:
 
     targets = {entry["name"]: target for entry in build.tests()
                if (target := properties_of(entry).get("OPENMW_TARGET")) is not None}
-    alone = build.folder("RTX_TEST_OUTPUT_DIR") / "alone.json"
+    alone = build.folder("OPENMW_TEST_OUTPUT_DIR") / "alone.json"
     fork = fork_files()
     for path in sorted(times_folder(build).glob("*.json")):
         binary = build.binary(targets[path.stem])

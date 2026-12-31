@@ -37,7 +37,7 @@ struct Buried {
 };
 
 /// A Vulkan handle and the device it belongs to, ended through its graveyard, so the classes holding one default
-/// their moves and no owner has to know whether a submit still reads what it lets go of. `RtxSourceTreeTest` makes
+/// their moves and no owner has to know whether a submit still reads what it lets go of. `RtxSourceRulesTest` makes
 /// the next class adopt it, and names the calls this shape cannot take.
 ///
 /// **Deferred and never immediate**, because a handle a command buffer can name may be let go of while

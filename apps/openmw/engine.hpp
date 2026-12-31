@@ -133,6 +133,12 @@ public:
     /// scripts in the content list — names a folder of its own. Asked once, as the state manager
     /// is made.
     virtual std::optional<std::filesystem::path> getSavesFolder() const { return std::nullopt; }
+
+    /// Where what the world derives from the content is kept across sessions, each store in a folder of its own, or
+    /// nothing for nowhere. `cache` is the player's. Asked once, as the world is made.
+    virtual std::optional<std::filesystem::path> getStoresFolder(const std::filesystem::path& cache) const {
+        return cache;
+    }
 };
 
 /// \brief Main engine class, that brings together all the components of OpenMW
@@ -186,7 +192,6 @@ class Engine {
 
     bool mExportFonts = false;
     std::uint32_t mRandomSeed = 0;
-    Debug::Level mMaxRecastLogLevel = Debug::Error;
 
     Compiler::Extensions mExtensions;
     std::unique_ptr<Compiler::Context> mScriptContext;
@@ -276,7 +281,5 @@ public:
     void setSaveGameFile(const std::filesystem::path& savegame);
 
     void setRandomSeed(std::uint32_t seed);
-
-    void setRecastMaxLogLevel(Debug::Level value) { mMaxRecastLogLevel = value; }
 };
 } // namespace OMW

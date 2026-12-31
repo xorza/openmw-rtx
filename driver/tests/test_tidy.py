@@ -2,12 +2,13 @@ import contextlib
 import io
 import json
 import os
+import re
 import shutil
 import subprocess
 import tempfile
 import time
 import unittest
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from unittest import mock
 
@@ -58,9 +59,24 @@ class LintedSourcesTest(unittest.TestCase):
             # One source in two targets, as a test binary compiles a component's file again.
             entry(app, "apps/tests/main.o"),
         ]
-        self.assertEqual(tidy.linted_sources(database),
+        self.assertEqual(tidy.linted_sources(database, {component}),
                          [Source(app, BUILD / "apps/main.o", COMPILE),
-                          Source(component, BUILD / "components/a.o", COMPILE)])
+                          Source(component, BUILD / "components/a.o", replace(COMPILE, fork=True))])
+
+
+class HeaderFilterTest(unittest.TestCase):
+    def test_the_forks_headers_alone_a_folder_all_its_own_named_whole(self):
+        fork = {"components/nav/mesh/mesh.hpp", "components/nav/mesh/mesh.cpp", "components/misc/result.hpp",
+                "components/misc/result.cpp", "components/sky/sky.cpp"}
+        said = tidy.header_filter([*fork, "components/misc/rng.hpp", "apps/openmw/engine.hpp"], fork)
+        self.assertEqual(said, r"(^|[/\\])(components[/\\]misc[/\\]result\.hpp$|components[/\\]nav[/\\])")
+        # Whether each header, as a compile names it on either system, is reported.
+        for path, reported in ((f"{ROOT}/components/nav/mesh/mesh.hpp", True),
+                               ("C:\\tree\\components\\nav\\mesh\\new.hpp", True),
+                               ("components/misc/result.hpp", True), ("components/misc/result.hpp.in", False),
+                               ("components/misc/rng.hpp", False), ("mycomponents/nav/a.hpp", False)):
+            with self.subTest(path=path):
+                self.assertEqual(re.search(said, path) is not None, reported)
 
 
 class SourcesOfTest(unittest.TestCase):
@@ -138,7 +154,17 @@ class PlainPathsTest(unittest.TestCase):
         self.assertEqual(tidy.plain_paths("FilePath: '/a/b.hpp'\n"), f"FilePath: '{native('/a/b.hpp')}'\n")
 
 
-class FixTest(unittest.TestCase):
+class RunTest(unittest.TestCase):
+    """A whole `tidy.tidy`, in a tree the fork has no file in: what it has is asked of git, and git of upstream."""
+
+    def setUp(self) -> None:
+        for name, holds in (("fork_files", frozenset()), ("working_tree_files", [])):
+            patch = mock.patch.object(tidy, name, return_value=holds)
+            patch.start()
+            self.addCleanup(patch.stop)
+
+
+class FixTest(RunTest):
     def test_each_source_writes_its_fixes_to_a_file_of_its_own_though_their_objects_share_a_name(self):
         folder = Path(tempfile.mkdtemp())
         self.addCleanup(shutil.rmtree, folder)
@@ -152,7 +178,7 @@ class FixTest(unittest.TestCase):
         written: list[Path | None] = []
 
         def run(_tidy: Path, _build: object, _source: Source, fixes: Path | None,
-                _dependencies: Path) -> subprocess.CompletedProcess:
+                _dependencies: Path, _headers: str) -> subprocess.CompletedProcess:
             written.append(fixes)
             return subprocess.CompletedProcess([], 0, "", "")
 
@@ -197,7 +223,7 @@ class FixTest(unittest.TestCase):
         self.assertEqual(deps_log.call_args.args[0][-2:], ["-t", "deps"])
 
 
-class NamedTest(unittest.TestCase):
+class NamedTest(RunTest):
     def test_a_name_no_file_has_is_refused_before_anything_is_built(self):
         build = mock.Mock(side_effect=AssertionError("built"))
         with self.assertRaises(Refusal) as refused:
@@ -206,7 +232,7 @@ class NamedTest(unittest.TestCase):
         self.assertEqual(build.mock_calls, [])
 
 
-class RememberedTest(unittest.TestCase):
+class RememberedTest(RunTest):
     def test_a_clean_run_is_not_linted_again_until_a_read_changes_and_a_run_with_findings_always_is(self):
         folder = Path(tempfile.mkdtemp())
         self.addCleanup(shutil.rmtree, folder)
@@ -226,7 +252,7 @@ class RememberedTest(unittest.TestCase):
         linted: list[Path] = []
 
         def run(_tidy: Path, _build: object, source: Source, _fixes: Path | None,
-                dependencies: Path) -> subprocess.CompletedProcess:
+                dependencies: Path, _headers: str) -> subprocess.CompletedProcess:
             linted.append(source.file)
             # A run that writes no dependency file, as one whose flag its driver ignored would.
             if source.file != silent:
@@ -280,7 +306,7 @@ class RememberedTest(unittest.TestCase):
             return Path("clang-tidy")
 
         def run(_tidy: Path, _build: object, ran: Source, _fixes: Path | None,
-                dependencies: Path) -> subprocess.CompletedProcess:
+                dependencies: Path, _headers: str) -> subprocess.CompletedProcess:
             linted.append(ran.file)
             dependencies.write_text(f"a.o: {ran.file} {builtin}\n", encoding="utf-8")
             return subprocess.CompletedProcess([], 0, "", "")
@@ -307,7 +333,7 @@ class RememberedTest(unittest.TestCase):
         ]))
 
         def run(_tidy: Path, _build: object, source: Source, _fixes: Path | None,
-                _dependencies: Path) -> subprocess.CompletedProcess:
+                _dependencies: Path, _headers: str) -> subprocess.CompletedProcess:
             # The header's finding from each of its includers, and the last source's own.
             own = f"{source.file}:2:1: warning: own [d]\n" if source.file == paths[2] else ""
             return subprocess.CompletedProcess([], 0, f"{header}:1:1: warning: w [c]\n{own}", "")
@@ -339,7 +365,7 @@ class RememberedTest(unittest.TestCase):
             {"directory": str(folder), "file": str(broken), "output": "apps/one/main.cpp.o", "command": "c++"}]))
 
         def run(_tidy: Path, _build: object, _source: Source, _fixes: Path | None,
-                _dependencies: Path) -> subprocess.CompletedProcess:
+                _dependencies: Path, _headers: str) -> subprocess.CompletedProcess:
             return subprocess.CompletedProcess([], 1, "", "error: unknown argument\n")
 
         said = io.StringIO()
@@ -396,7 +422,7 @@ class RememberedTest(unittest.TestCase):
             written_names.append(sorted(Path(source).name for source in remembered))
 
         def run(_tidy: Path, _build: object, source: Source, _fixes: Path | None,
-                dependencies: Path) -> subprocess.CompletedProcess:
+                dependencies: Path, _headers: str) -> subprocess.CompletedProcess:
             if source.file == paths[2]:
                 # The driver takes in the second source's run while this one starts: a bounded wait for the
                 # checkpoint that follows it, where there is one.

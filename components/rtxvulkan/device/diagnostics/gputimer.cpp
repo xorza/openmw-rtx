@@ -10,7 +10,7 @@
 #include <volk.h>
 
 #include <components/crashcatcher/crash.hpp>
-#include <components/rtx/common/asserts.hpp>
+#include <components/misc/asserts.hpp>
 #include <components/rtx/renderer/framereport.hpp>
 #include <components/rtxvulkan/device/bringup/logicaldevice.hpp>
 #include <components/rtxvulkan/device/bringup/physicaldevice.hpp>
@@ -112,7 +112,7 @@ void GpuTimer::open(VkCommandBuffer commands, const FrameZone zone) {
     // written past the pool, and the label above still names it for a capture.
     std::uint8_t& opens = mOpens[static_cast<std::size_t>(zone)];
     if (opens >= frameOpensMax(zone)) {
-        if constexpr (sAssertsOn) {
+        if constexpr (Misc::sAssertsOn) {
             Crash::fatal(
                 std::format("the GPU timer's {} zone was opened more often in a frame than the zone states", name)
             );

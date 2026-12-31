@@ -16,9 +16,7 @@
 #include <osg/ref_ptr>
 
 #include <apps/components_tests/rtx/support/fakecontent.hpp>
-#include <apps/components_tests/rtx/support/fakeland.hpp>
 #include <apps/components_tests/rtx/support/geometry.hpp>
-#include <apps/components_tests/rtx/support/image.hpp>
 #include <components/esm3/loadcell.hpp>
 #include <components/esm3/refnum.hpp>
 #include <components/misc/result.hpp>
@@ -31,6 +29,8 @@
 #include <components/rtx/mirror/templates/contentsource.hpp>
 #include <components/rtx/mirror/templates/preparedmodel.hpp>
 #include <components/sceneutil/morphgeometry.hpp>
+#include <components/testing/fakeland.hpp>
+#include <components/testing/image.hpp>
 #include <components/vfs/pathutil.hpp>
 
 namespace Rtx::Testing {
@@ -66,7 +66,7 @@ public:
 /// correcting the path came to: a town is a few hundred references to a few dozen models. Three
 /// references to one record, read three times: asked once.
 TEST(RtxCellReaderTest, aRecordsModelPathIsBuiltOnceWhateverNamesIt) {
-    FakeLand land;
+    TestingOpenMW::FakeLand land;
     FewStatics storage;
     for (std::uint32_t at = 0; at < 3; ++at) {
         storage.mPlaced.push_back(
@@ -95,11 +95,11 @@ TEST(RtxCellReaderTest, aRecordsModelPathIsBuiltOnceWhateverNamesIt) {
 /// height, which is its format's to say, and the grass asks for none. A file that no longer reads keeps its
 /// layer and its path, for the texture table to stand in and refuse.
 TEST(RtxCellReaderTest, aLayerHoldsItsFilesImageWhileItsCellIsLent) {
-    FakeLand land;
+    TestingOpenMW::FakeLand land;
     land.mWithData = { osg::Vec2i(0, 0), osg::Vec2i(1, 0) };
     FewStatics storage;
     FewContent content;
-    osg::ref_ptr<osg::Image> looseGrass = Testing::makeImage("", 4, 4, GL_RGB, GL_UNSIGNED_BYTE);
+    osg::ref_ptr<osg::Image> looseGrass = TestingOpenMW::makeImage("", 4, 4, GL_RGB, GL_UNSIGNED_BYTE);
     content.mImages.put("textures/grass.dds", looseGrass);
     const std::int32_t unheld = looseGrass->referenceCount();
     CellReader reader(
@@ -153,7 +153,7 @@ TEST(RtxCellReaderTest, aLayerHoldsItsFilesImageWhileItsCellIsLent) {
 /// refused by its path before its model is asked for, where the model was read, filed with its parts and,
 /// lent to no cell, never given back.
 TEST(RtxCellReaderTest, aModelsRoomIsCountedLentThenSpareAndNeverBoth) {
-    FakeLand land;
+    TestingOpenMW::FakeLand land;
     FewStatics storage;
     storage.mPlaced.push_back(Placed{ .mCell = osg::Vec2i(0, 0), .mModel = "tree.nif" });
     storage.mPlaced.push_back(Placed{ .mCell = osg::Vec2i(0, 0), .mModel = "broken.nif" });
@@ -218,7 +218,7 @@ TEST(RtxCellReaderTest, aModelsRoomIsCountedLentThenSpareAndNeverBoth) {
 /// held by nothing. Before `Spares::take` took the fill, every read of a cell naming such a
 /// model lost one spare, each holding the template.
 TEST(RtxCellReaderTest, aModelTheWalkRefusesLeavesNoSpareTakenAndNoTemplateHeld) {
-    FakeLand land;
+    TestingOpenMW::FakeLand land;
     FewStatics storage;
     storage.mPlaced.push_back(Placed{ .mCell = osg::Vec2i(0, 0), .mModel = "face" });
     ShortMorph content;

@@ -1,0 +1,175 @@
+#pragma once
+
+#include <array>
+#include <chrono>
+#include <condition_variable>
+#include <cstddef>
+#include <cstdint>
+#include <memory>
+#include <mutex>
+#include <optional>
+#include <string_view>
+#include <thread>
+#include <vector>
+
+#include <osg/Vec3f>
+
+#include <components/esm/refid.hpp>
+#include <components/misc/jobprogress.hpp>
+#include <components/nav/scene/scene.hpp>
+#include <components/nav/store/tilecache.hpp>
+#include <components/nav/tile/agentvoxels.hpp>
+#include <components/nav/tile/tilearea.hpp>
+#include <components/nav/tile/tilegeometry.hpp>
+#include <components/nav/types/agentbounds.hpp>
+#include <components/nav/types/cellgridbounds.hpp>
+
+#include "settings.hpp"
+#include "stats.hpp"
+#include "tileschedule.hpp"
+
+namespace Resource {
+class CacheBudget;
+}
+
+namespace Nav {
+class NavMesh;
+enum class TileState : std::uint8_t;
+
+/// The ground each size of walker can walk on round the player, kept in step with the scene by threads of its own.
+///
+/// All but `getNavMesh` and the figures is the main thread's. **An edit is ended before a wait**, as the threads read
+/// the scene under the lock it holds. Locks nest one way: an edit's, this one's, a mesh's.
+class Navigator {
+public:
+    /// @param store where tiles are kept across sessions, or null for nowhere. Outlives this.
+    /// @param budget what the caches of the process may hold. Outlives this.
+    Navigator(const Settings& settings, TileStore* store, Resource::CacheBudget& budget);
+    ~Navigator();
+
+    Navigator(const Navigator&) = delete;
+    Navigator& operator=(const Navigator&) = delete;
+
+    SceneEdit edit() { return mScene.edit(); }
+
+    /// The player is in `worldspace` now, with no cells but those of `bounds` loaded where it has a grid. Another
+    /// worldspace empties the scene.
+    void enter(SceneEdit& edit, ESM::RefId worldspace, const std::optional<CellGridBounds>& bounds);
+
+    /// Asks for the tiles that changed in the scene and those that came near `player`.
+    void update(SceneEdit& edit, const osg::Vec3f& player);
+
+    /// One more walker of this size, or false for a size no mesh can be built for. One that is off takes any and has a
+    /// mesh for none.
+    bool addAgent(const AgentBounds& bounds);
+
+    /// One less. Its mesh goes with the next `update` where that was the last.
+    void removeAgent(const AgentBounds& bounds);
+
+    /// Waits up to `patience` for the tiles near the player that are to be built where a mesh has no ground (`wait
+    /// until min distance to player`), and tells how many are there of those lacking since the last `update`.
+    Misc::JobProgress awaitRequired(std::chrono::milliseconds patience);
+
+    /// Waits until every tile is as the scene is.
+    void awaitAll();
+
+    /// The mesh for walkers of this size, or null where there is none. Any thread's.
+    std::shared_ptr<const NavMesh> getNavMesh(const AgentBounds& bounds) const;
+
+    /// Fills `sizes` with those in use, in order.
+    void collectSizes(std::vector<AgentBounds>& sizes) const;
+
+    /// How far from the player, in the game's units, the mesh is sure to reach.
+    float getReach() const;
+
+    /// The box of tiles kept round the player.
+    TileRange getRange() const;
+
+    const Scene& getScene() const { return mScene; }
+
+    const Settings& getSettings() const { return mSettings; }
+
+    Stats getStats() const;
+
+private:
+    struct Walker {
+        /// As the first of this size came.
+        AgentBounds mBounds{};
+        AgentVoxels mSize;
+        std::uint32_t mUsers = 0;
+
+        /// Null where no size stands. Shared with the jobs at work, which may outlive the size.
+        std::shared_ptr<NavMesh> mMesh;
+    };
+
+    struct Target {
+        AgentVoxels mSize;
+        std::shared_ptr<NavMesh> mMesh;
+    };
+
+    /// A thread's own, kept from one job to the next.
+    struct Work {
+        TileJob mJob;
+        std::vector<Target> mTargets;
+        Scene::GatherBuffers mGathering;
+        TileGeometry mGeometry;
+    };
+
+    const Settings mSettings;
+    const TileReach mReach;
+    Scene mScene;
+    TileCache mTiles;
+
+    ESM::RefId mWorldspace;
+    std::optional<CellGridBounds> mBounds;
+    std::vector<TileRange> mChanged;
+
+    mutable std::mutex mMutex;
+    std::condition_variable mHasWork;
+    std::condition_variable mHasEnded;
+
+    TileSchedule mSchedule;
+
+    /// Each at the place of its bit in a `SizeMask`.
+    std::array<Walker, 32> mWalkers;
+    TileArea mArea;
+    bool mLacksTiles = false;
+    std::size_t mRequiredMost = 0;
+
+    /// Those with tiles that left the area to let go of, and those that are gone, which a thread destroys.
+    std::vector<std::shared_ptr<NavMesh>> mLeavings;
+    std::size_t mClearing = 0;
+    bool mStops = false;
+
+    /// None where the navigator is off.
+    std::vector<std::jthread> mThreads;
+
+    TileArea makeArea(const osg::Vec3f& player, const TileRange& stands) const;
+
+    /// The place of the walker of `size`, or the count of places where there is none.
+    std::size_t findWalker(const AgentVoxels& size) const;
+
+    std::shared_ptr<NavMesh> makeMesh() const;
+
+    /// Those of the walkers whose mesh has no more of `tile` than `most`.
+    SizeMask findLacking(const TilePosition& tile, TileState most) const;
+
+    SizeMask getSizes() const;
+
+    void postTiles(const TileRange& tiles, bool unknownAlone, TimePoint now);
+
+    /// Hands `mesh` to a thread, which takes out of it what left the area.
+    void clearLater(const std::shared_ptr<NavMesh>& mesh);
+
+    void dropWalker(std::size_t index);
+
+    void run() noexcept;
+
+    void makeTile(Work& work);
+
+    /// The tile of `target` on the ground gathered, or an empty one where it cannot be built.
+    void makeTile(const Target& target, const TileMesh& mesh, const Work& work) const;
+
+    void warn(const TilePosition& tile, const AgentVoxels& size, std::string_view reason) const;
+};
+} // namespace Nav

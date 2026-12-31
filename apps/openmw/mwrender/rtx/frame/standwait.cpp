@@ -55,8 +55,8 @@ StandWait::Next StandWait::covered(const Covered& after, const std::chrono::stea
     return mLeft >= before ? Next::AwaitCell : Next::CoverAgain;
 }
 
-Rtx::JobProgress StandWait::getProgress() const {
-    return Rtx::JobProgress::of(mCount - std::min(mLeft, mCount), mCount, mLeft == 0 || mGaveUp);
+Misc::JobProgress StandWait::getProgress() const {
+    return Misc::JobProgress::of(mCount - std::min(mLeft, mCount), mCount, mLeft == 0 || mGaveUp);
 }
 
 Rtx::CrossingHold StandWait::getHold(const std::chrono::steady_clock::time_point now) const {

@@ -1,3 +1,4 @@
+#include <algorithm>
 #include <array>
 #include <cassert>
 #include <chrono>
@@ -6,6 +7,7 @@
 #include <exception>
 #include <filesystem>
 #include <format>
+#include <fstream>
 #include <memory>
 #include <optional>
 #include <ostream>
@@ -13,9 +15,7 @@
 #include <stdexcept>
 #include <string>
 #include <string_view>
-#include <type_traits>
 #include <utility>
-#include <variant>
 #include <vector>
 
 #include <boost/program_options/errors.hpp>
@@ -26,6 +26,7 @@
 #include <apps/rtxtool/hosted/hosted.hpp>
 #include <apps/rtxtool/hosted/worldmap.hpp>
 #include <apps/rtxtool/instruments/drivercache.hpp>
+#include <apps/rtxtool/instruments/reportfile.hpp>
 #include <apps/rtxtool/line/framed.hpp>
 #include <apps/rtxtool/line/harnessfolder.hpp>
 #include <apps/rtxtool/line/options.hpp>
@@ -34,11 +35,16 @@
 #include <apps/rtxtool/line/toolline.hpp>
 #include <apps/rtxtool/line/verbs.hpp>
 #include <apps/rtxtool/model/benchrun.hpp>
+#include <apps/rtxtool/model/blockfile.hpp>
 #include <apps/rtxtool/model/exitstatus.hpp>
 #include <apps/rtxtool/model/film.hpp>
 #include <apps/rtxtool/model/hourdescription.hpp>
 #include <apps/rtxtool/model/linerefused.hpp>
+#include <apps/rtxtool/model/navbuild.hpp>
+#include <apps/rtxtool/model/navpremises.hpp>
+#include <apps/rtxtool/model/navrecord.hpp>
 #include <apps/rtxtool/model/pictureshelf.hpp>
+#include <apps/rtxtool/model/runidentity.hpp>
 #include <apps/rtxtool/model/viewfile.hpp>
 #include <apps/rtxtool/pictures/compare.hpp>
 #include <apps/rtxtool/pictures/noise.hpp>
@@ -48,9 +54,12 @@
 #include <components/files/configurationmanager.hpp>
 #include <components/files/conversion.hpp>
 #include <components/files/fixedpath.hpp>
+#include <components/misc/asserts.hpp>
 #include <components/misc/result.hpp>
+#include <components/nav/corpus/tilecorpus.hpp>
 #include <components/platform/platform.hpp>
 #include <components/platform/process.hpp>
+#include <components/platform/wholefile.hpp>
 #include <components/rtx/common/error.hpp>
 #include <components/rtx/frame/reconstruction.hpp>
 #include <components/rtx/frame/renderprofile.hpp>
@@ -137,19 +146,10 @@ Framed frameFrom(const Command& command) {
     framed.mSetup.mRun.mMemoryBudget = line.mMemoryBudget;
     framed.mSetup.mCacheBudget = line.mCacheBudget;
     framed.mSetup.mRun.mPipelineCode = line.mPipelineCode;
-    framed.mSetup.mContentStore = std::visit(
-        [&](const auto& choice) -> std::optional<std::filesystem::path> {
-            using Choice = std::decay_t<decltype(choice)>;
-            if constexpr (std::is_same_v<Choice, GameContentCache>) {
-                return command.mConfig.getCachePath() / Rtx::sContentStoreFolder;
-            } else if constexpr (std::is_same_v<Choice, NoContentCache>) {
-                return std::nullopt;
-            } else {
-                return choice;
-            }
-        },
-        line.mContentCache
-    );
+    framed.mSetup.mContentStore = findStoresFolder(line.mContentCache, command.mConfig.getCachePath());
+    if (framed.mSetup.mContentStore.has_value()) {
+        *framed.mSetup.mContentStore /= Rtx::sContentStoreFolder;
+    }
 
     Rtx::RenderProfile& profile = framed.mSetup.mRun.mProfile;
     profile.mRadianceWidth = policyOf(command.mVerb).radianceWidth();
@@ -398,6 +398,142 @@ ExitStatus commandTour(const Command& command) {
     return runHosted(command, planTourRun(command, frameFrom(command), readWorldMap)).mExitStatus;
 }
 
+/// What `nav` writes of each half of it, and reads again under `--against`.
+constexpr std::string_view sEdgesRecord = "edges.cfg";
+constexpr std::string_view sWalksRecord = "walks.cfg";
+
+/// What `nav` was timed at, for `omw record`.
+constexpr std::string_view sNavRecord = "nav.jsonl";
+
+/// How many of the worst a run prints: past them the record is what is read.
+constexpr std::size_t sNavPrinted = 40;
+
+void printSome(const std::string_view what, const std::span<const std::string> lines) {
+    if (lines.empty()) {
+        return;
+    }
+    Debug::getRawStdout() << std::format("\n{} {}:\n", lines.size(), what);
+    for (const std::string& line : lines.first(std::min(lines.size(), sNavPrinted))) {
+        Debug::getRawStdout() << "  " << line << '\n';
+    }
+}
+
+std::vector<std::string> linesOf(const std::span<const EdgeWorse> edges) {
+    std::vector<std::string> lines;
+    lines.reserve(edges.size());
+    for (const EdgeWorse& edge : edges) {
+        lines.push_back(
+            std::format("{}, {}: {}-{} {}", edge.mCell, edge.mWalker, edge.mEdge.mFrom, edge.mEdge.mTo, edge.mWhy)
+        );
+    }
+    return lines;
+}
+
+/// Writes the tiles `nav` was asked to take, for a bench to build.
+ExitStatus reportTiles(const std::filesystem::path& path, const std::span<const Nav::CorpusTile> tiles) {
+    if (tiles.empty()) {
+        Debug::getRawStdout() << "no tile was taken: the content has none where the line asks\n";
+        return ExitStatus::Failed;
+    }
+    if (const Result<void, Platform::IoError> written = Nav::writeCorpus(path, tiles); !written.isOk()) {
+        Debug::getRawStdout() << std::format(
+            "{} could not be written: {}\n", Files::pathToUnicodeString(path), written.error().mCode.message()
+        );
+        return ExitStatus::Failed;
+    }
+    std::size_t meshes = 0;
+    for (const Nav::CorpusTile& tile : tiles) {
+        meshes += tile.mSizes.size();
+    }
+    Debug::getRawStdout() << std::format(
+        "{} grounds of {} meshes are in {}\n", tiles.size(), meshes, Files::pathToUnicodeString(path)
+    );
+    return ExitStatus::Passed;
+}
+
+/// Writes `lines` under what `command` ran as, `identity`, for `omw record`.
+ExitStatus writeNavRecord(
+    const Command& command,
+    const RunIdentity& identity,
+    const std::filesystem::path& out,
+    const std::string_view lines
+) {
+    const ToolLine& line = command.mLine;
+    const NavPremises premises{ .mKind = line.mNav.mMode == NavMode::Build ? "build" : "ask",
+        .mIdentity = identity,
+        .mAsserts = Misc::sAssertsOn,
+        .mCpus = Platform::Process::usableCpuCount(),
+        .mCell = line.mPlaces.mCell.empty() ? std::string() : line.mPlaces.mCell.getSpelling(),
+        .mEvery = line.mNav.mEvery };
+    const Result<void, std::string> written
+        = writeReport(out / sNavRecord, recordHeaderLine(premises) + std::string(lines));
+    if (!written.isOk()) {
+        Debug::getRawStdout() << written.error() << '\n';
+        return ExitStatus::Failed;
+    }
+    return ExitStatus::Passed;
+}
+
+/// The navigator tried without a hand: the mesh asked every edge of the content's own pathgrids, for each size, or
+/// walkers sent over the legs of `walks.cfg`. An edge may fail for good reason, so a run is judged by an earlier one's.
+ExitStatus commandNav(const Command& command) {
+    NavPlan plan = planNav(command, frameFrom(command));
+    const std::filesystem::path out = plan.mOut;
+    const RunIdentity identity = plan.mRun.mRequest.mIdentity;
+    const std::string_view record = plan.mAsk.mMode == NavMode::Walkers ? sWalksRecord : sEdgesRecord;
+
+    // Read before the run, which takes minutes and may write over it.
+    const std::filesystem::path& against = command.mLine.mAgainst;
+    std::optional<BlockFile> before;
+    if (!against.empty()) {
+        before = BlockFile::load(against / record);
+    }
+
+    const NavResult result = runNav(command, std::move(plan));
+    if (command.mLine.mNav.mMode == NavMode::Edges || command.mLine.mNav.mMode == NavMode::Walkers) {
+        std::ofstream(out / record) << describeEdges(result.mEdges) << describeWalks(result.mWalks);
+    }
+    if (!result.mDone) {
+        Debug::getRawStdout() << "the run ended before its last place\n";
+        return ExitStatus::Failed;
+    }
+    if (command.mLine.mNav.mMode == NavMode::Tiles) {
+        return reportTiles(command.mLine.mNav.mTiles, result.mTiles);
+    }
+    if (result.mBuild.has_value()) {
+        Debug::getRawStdout() << '\n' << describeBuild(*result.mBuild);
+        return writeNavRecord(command, identity, out, recordBuildLine(*result.mBuild));
+    }
+    if (result.mEdges.empty() && result.mWalks.empty()) {
+        Debug::getRawStdout() << "nothing was tried: no pathgrid and no leg is where the line asks\n";
+        return ExitStatus::Failed;
+    }
+
+    std::vector<std::string> worse;
+    if (command.mLine.mNav.mMode == NavMode::Walkers) {
+        if (before.has_value()) {
+            worse = findWorse(result.mWalks, readWalksMet(*before));
+        }
+    } else {
+        Debug::getRawStdout() << '\n' << summarizeEdges(result.mEdges) << result.mQuestions.describe();
+        if (writeNavRecord(command, identity, out, result.mQuestions.toRecord()) != ExitStatus::Passed) {
+            return ExitStatus::Failed;
+        }
+        printSome(
+            "edges a larger walker has a way over and a smaller has none, from the same places",
+            linesOf(result.mCrossed)
+        );
+        if (before.has_value()) {
+            worse = linesOf(findWorse(result.mEdges, readEdges(*before)));
+        }
+    }
+    printSome("worse than before", worse);
+    if (!result.mCrossed.empty()) {
+        return ExitStatus::Failed;
+    }
+    return worse.empty() ? ExitStatus::Passed : ExitStatus::Differed;
+}
+
 /// One command: the line `--help` prints for it, and what it does. Identified by enum and not by name, because
 /// `verbs.hpp` holds the names and an option says which commands read it in the same terms, so a command whose
 /// options nothing reaches cannot drift in.
@@ -425,6 +561,10 @@ constexpr std::array<CommandRow, static_cast<std::size_t>(Verb::Count)> sCommand
         "fly over every land cell the content names and through its largest rooms, and report every fault met "
         "where it was met",
         commandTour },
+    CommandRow{ Verb::Nav,
+        "ask the navigator every edge of the content's pathgrids, send walkers over chosen legs, or build and time "
+        "the world's tiles",
+        commandNav },
 };
 
 static_assert(
@@ -496,13 +636,6 @@ ExitStatus dispatch(std::int32_t argc, char* argv[]) {
     config.readConfiguration(variables, options.mDescription);
     startLogAndSettings(config);
 
-    // **Every verb on one kind of core**, before any thread of the run starts. Eight legs of
-    // `one-cell-walk` in turn: the walk's p99 read 1.75 to 1.85 ms in three of the four held
-    // to the performance cores, and 2.42 to 2.96 ms in the four the system placed.
-    if (const std::size_t kept = Platform::Process::keepToPerformanceCores(); kept > 0) {
-        Log(Debug::Info) << "Kept to the " << kept << " logical CPUs of the performance cores";
-    }
-
     // Before the verb, as `--help` is: a switch that answers instead of the command is one
     // the command never sees.
     if (variables["list-views"].as<bool>()) {
@@ -526,6 +659,15 @@ ExitStatus dispatch(std::int32_t argc, char* argv[]) {
     // **The line read once, into what each option means**, once the configuration filled
     // what it left: every verb reads this, and none looks an option up by its name.
     const ToolLine read = options.read(variables, *chosen);
+
+    // **Every verb on one kind of core unless the line says how many**, before any thread of the run starts. Eight
+    // legs of `one-cell-walk` in turn: the walk's p99 read 1.75 to 1.85 ms in three of the four held to the
+    // performance cores, and 2.42 to 2.96 ms in the four the system placed.
+    if (read.mCpus.has_value()) {
+        Log(Debug::Info) << "Kept to " << Platform::Process::keepToCpus(*read.mCpus) << " logical CPUs";
+    } else if (const std::size_t kept = Platform::Process::keepToPerformanceCores(); kept > 0) {
+        Log(Debug::Info) << "Kept to the " << kept << " logical CPUs of the performance cores";
+    }
 
     // **Before any verb makes a device, because the driver reads where its cache is once.**
     // A cache of the shaders this run reads and of nothing else (`DriverCache`).

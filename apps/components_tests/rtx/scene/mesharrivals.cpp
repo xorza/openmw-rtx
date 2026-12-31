@@ -5,8 +5,8 @@
 
 #include <osg/Vec3f>
 
-#include <apps/components_tests/rtx/support/allocations.hpp>
 #include <components/rtx/scene/mesharrivals.hpp>
+#include <components/testing/allocations.hpp>
 
 namespace Rtx {
 namespace {
@@ -80,7 +80,7 @@ TEST(RtxMeshArrivalsTest, aClearKeepsTheRoomUpToItsBound) {
     EXPECT_EQ(arrivals.getBytes(), held) << "a clear under the bound gave the room back";
 
     EXPECT_EQ(
-        Testing::allocationsIn([&] {
+        TestingOpenMW::allocationsIn([&] {
             arrive(arrivals, MeshIndex(1), 1000, 3.0f);
             arrive(arrivals, MeshIndex(0), 1000, 4.0f);
         }),
@@ -94,7 +94,7 @@ TEST(RtxMeshArrivalsTest, aClearKeepsTheRoomUpToItsBound) {
     ASSERT_EQ(grown.getBytes(), std::size_t{ 144'000 });
     grown.clear();
     EXPECT_EQ(grown.getBytes(), std::size_t{ 72'000 }) << "a clear past the bound did not cut back to it";
-    EXPECT_EQ(Testing::allocationsIn([&] { arrive(grown, MeshIndex(2), 2000, 6.0f, 0); }), 0u)
+    EXPECT_EQ(TestingOpenMW::allocationsIn([&] { arrive(grown, MeshIndex(2), 2000, 6.0f, 0); }), 0u)
         << "a crossing inside the bound grew a stream";
     EXPECT_EQ(grown.of(MeshIndex(2)).mPositions[1999].x(), 6.0f);
 }

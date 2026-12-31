@@ -384,7 +384,7 @@ void Manager::set(std::string_view setting, std::string_view category, const glm
     setVector3(setting, category, value);
 }
 
-void Manager::set(std::string_view setting, std::string_view category, DetourNavigator::CollisionShapeType value) {
+void Manager::set(std::string_view setting, std::string_view category, Nav::CollisionShapeType value) {
     setInt(setting, category, static_cast<std::int32_t>(value));
 }
 

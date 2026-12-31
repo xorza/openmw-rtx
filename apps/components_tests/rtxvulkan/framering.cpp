@@ -9,7 +9,6 @@
 
 #include <vulkan/vulkan_core.h>
 
-#include <apps/components_tests/rtx/support/death.hpp>
 #include <apps/components_tests/rtxvulkan/support/device/harness.hpp>
 #include <components/rtx/renderer/framereport.hpp>
 #include <components/rtx/renderer/rendereroptions.hpp>
@@ -23,6 +22,7 @@
 #include <components/rtxvulkan/device/queue/frameslots.hpp>
 #include <components/rtxvulkan/framering.hpp>
 #include <components/rtxvulkan/present/presenttarget.hpp>
+#include <components/testing/death.hpp>
 
 namespace Rtx {
 namespace {
@@ -241,7 +241,7 @@ TEST_F(RtxFrameRingTest, aPictureIsNotWrittenOverOneAReportStillSpans) {
     }
 
     FrameRecord& frame = ring.begin();
-    Testing::expectAssertDies([&] { read(frame); }, "a picture written over one a report not yet taken spans");
+    TestingOpenMW::expectAssertDies([&] { read(frame); }, "a picture written over one a report not yet taken spans");
     const std::optional<FrameResult> first = ring.collectFrame();
     ASSERT_TRUE(first.has_value());
     EXPECT_EQ(first->mFrame, 0u);

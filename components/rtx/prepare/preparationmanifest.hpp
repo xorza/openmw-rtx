@@ -131,7 +131,7 @@ private:
 
     /// The keys, each once, and every entry's run of them as indices, as the names and the files.
     std::vector<StoredKey> mKeys;
-    std::unordered_map<ContentStore::Key, std::uint32_t, ContentStore::KeyHash> mKeyIndex;
+    std::unordered_map<ContentStore::Key, std::uint32_t> mKeyIndex;
     std::vector<std::uint32_t> mKeyRuns;
 };
 } // namespace Rtx

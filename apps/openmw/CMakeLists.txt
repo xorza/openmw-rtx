@@ -592,6 +592,7 @@ target_sources(
     PRIVATE
         mwphysics/actor.cpp
         mwphysics/actorconvexcallback.cpp
+        mwphysics/actorshape.cpp
         mwphysics/closestnotmerayresultcallback.cpp
         mwphysics/contacttestresultcallback.cpp
         mwphysics/contacttestwrapper.cpp
@@ -599,6 +600,7 @@ target_sources(
         mwphysics/movementsolver.cpp
         mwphysics/mtphysics.cpp
         mwphysics/object.cpp
+        mwphysics/objectcollision.cpp
         mwphysics/physicssystem.cpp
         mwphysics/projectile.cpp
         mwphysics/projectileconvexcallback.cpp
@@ -609,6 +611,7 @@ target_sources(
             FILES
                 mwphysics/actor.hpp
                 mwphysics/actorconvexcallback.hpp
+                mwphysics/actorshape.hpp
                 mwphysics/closestnotmerayresultcallback.hpp
                 mwphysics/collisiontype.hpp
                 mwphysics/constants.hpp
@@ -619,6 +622,7 @@ target_sources(
                 mwphysics/movementsolver.hpp
                 mwphysics/mtphysics.hpp
                 mwphysics/object.hpp
+                mwphysics/objectcollision.hpp
                 mwphysics/physicssystem.hpp
                 mwphysics/projectile.hpp
                 mwphysics/projectileconvexcallback.hpp
@@ -665,6 +669,7 @@ target_sources(
         mwrender/objects.cpp
         mwrender/opaqueblit.cpp
         mwrender/pathgrid.cpp
+        mwrender/pathlines.cpp
         mwrender/pingpongcanvas.cpp
         mwrender/pingpongcull.cpp
         mwrender/pixels.cpp
@@ -738,6 +743,8 @@ target_sources(
                 mwrender/offscreenview.hpp
                 mwrender/opaqueblit.hpp
                 mwrender/pathgrid.hpp
+                mwrender/navigationview.hpp
+                mwrender/pathlines.hpp
                 mwrender/pingpongcanvas.hpp
                 mwrender/pingpongcull.hpp
                 mwrender/pixels.hpp
@@ -913,7 +920,13 @@ target_sources(
         mwworld/lowestpoints.cpp
         mwworld/magiceffects.cpp
         mwworld/manualref.cpp
+        mwworld/navigatorcontent.cpp
         mwworld/navigatorplacement.cpp
+        mwworld/navigatorsettings.cpp
+        mwworld/navmeshcontent.cpp
+        mwworld/navmeshplaceloader.cpp
+        mwworld/navmeshplaces.cpp
+        mwworld/navmeshpreparation.cpp
         mwworld/player.cpp
         mwworld/positioncellgrid.cpp
         mwworld/projectilemanager.cpp
@@ -969,13 +982,20 @@ target_sources(
                 mwworld/magiceffects.hpp
                 mwworld/manualref.hpp
                 mwworld/movementdirection.hpp
+                mwworld/navigatorcontent.hpp
                 mwworld/navigatorplacement.hpp
+                mwworld/navigatorsettings.hpp
+                mwworld/navmeshcontent.hpp
+                mwworld/navmeshplaceloader.hpp
+                mwworld/navmeshplaces.hpp
+                mwworld/navmeshpreparation.hpp
                 mwworld/nullaction.hpp
                 mwworld/player.hpp
                 mwworld/positioncellgrid.hpp
                 mwworld/projectilemanager.hpp
                 mwworld/ptr.hpp
                 mwworld/ptrregistry.hpp
+                mwworld/recordmodels.hpp
                 mwworld/refdata.hpp
                 mwworld/registeredclass.hpp
                 mwworld/scene.hpp
@@ -1007,15 +1027,29 @@ target_link_libraries(
         osg-ffmpeg-videoplayer
         oics
         openmw-components
+        openmw-nav-types
+        openmw-nav-tile
+        openmw-nav-scene
+        openmw-nav-store
+        openmw-nav-mesh
+        openmw-nav
+        openmw-nav-debugdraw
         openmw-sky
         openmw-rtx-options
         Threads::Threads
 )
-# Nothing of the ray tracer but the choices the settings window offers.
-openmw_rtx_record_library(
+# The navigator, and nothing of the ray tracer but the choices the settings window offers.
+openmw_record_library(
     openmw-lib
     apps/openmw
     openmw-components
+    openmw-nav-types
+    openmw-nav-tile
+    openmw-nav-scene
+    openmw-nav-store
+    openmw-nav-mesh
+    openmw-nav
+    openmw-nav-debugdraw
     openmw-sky
     openmw-rtx-options
 )

@@ -1,0 +1,20 @@
+# What stands where actors walk, and the triangles of it a tile is made from.
+openmw_add_library(
+    openmw-nav-scene
+    DEPENDS
+        openmw-nav-types
+        openmw-nav-tile
+    PRIVATE_DEPENDS
+        openmw-components
+    LINKS
+        Bullet::Bullet
+    SOURCES
+        collecttriangles.cpp
+        scene.cpp
+        shapeparts.cpp
+    HEADERS
+        collecttriangles.hpp
+        scene.hpp
+        scenestats.hpp
+        shapeparts.hpp
+)

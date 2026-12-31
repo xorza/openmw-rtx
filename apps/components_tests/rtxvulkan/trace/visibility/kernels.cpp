@@ -13,10 +13,9 @@
 
 #include <gtest/gtest.h>
 
-#include <apps/components_tests/rtx/support/bound.hpp>
 #include <apps/components_tests/rtxvulkan/support/device/harness.hpp>
+#include <components/misc/jobprogress.hpp>
 #include <components/rtx/common/error.hpp>
-#include <components/rtx/common/jobprogress.hpp>
 #include <components/rtxvulkan/device/bringup/instance.hpp>
 #include <components/rtxvulkan/device/bringup/physicaldevice.hpp>
 #include <components/rtxvulkan/device/device.hpp>
@@ -31,6 +30,7 @@
 #include <components/rtxvulkan/trace/tracekernels.hpp>
 #include <components/rtxvulkan/trace/tracetuple.hpp>
 #include <components/rtxvulkan/vulkanrenderer.hpp>
+#include <components/testing/bound.hpp>
 
 namespace Rtx {
 namespace {
@@ -110,8 +110,8 @@ TEST_F(RtxVisibilityKernelsTest, theKernelsAreCountedAsTheyLandAndTheCountEndsWi
     const TraceKernels pass(getDevice(), inputs.layouts(), KernelOptions{ .mSpecialize = false });
     constexpr std::uint32_t drawing = 10 + 1 + 5;
 
-    JobProgress progress = pass.await(KernelSet::Drawing, std::chrono::milliseconds::zero());
-    const Testing::WaitBound bound(Testing::sColdPatience);
+    Misc::JobProgress progress = pass.await(KernelSet::Drawing, std::chrono::milliseconds::zero());
+    const TestingOpenMW::WaitBound bound(TestingOpenMW::sColdPatience);
     while (!progress.isDone()) {
         ASSERT_FALSE(bound.passed()) << progress.mMade << " of " << progress.mCount << " kernels made";
         ASSERT_EQ(progress.mCount, drawing);
@@ -127,16 +127,17 @@ TEST_F(RtxVisibilityKernelsTest, theKernelsAreCountedAsTheyLandAndTheCountEndsWi
     EXPECT_NO_THROW(pass.await(KernelSet::Every, std::chrono::hours(1)));
 
     // A pass that specializes nothing has nothing behind the full tuple to wait for.
-    const JobProgress unspecialized = pass.await(KernelSet::Every, std::chrono::milliseconds::zero());
+    const Misc::JobProgress unspecialized = pass.await(KernelSet::Every, std::chrono::milliseconds::zero());
     EXPECT_EQ(unspecialized.mMade, drawing);
     EXPECT_EQ(unspecialized.mCount, drawing);
 
     ASSERT_TRUE(Testing::getRenderer().getProfile().mSpecializeKernels);
-    const JobProgress first
+    const Misc::JobProgress first
         = Testing::getRenderer().awaitKernels(KernelSet::Drawing, std::chrono::milliseconds::zero());
     EXPECT_EQ(first.mMade, drawing);
     EXPECT_EQ(first.mCount, drawing);
-    const JobProgress every = Testing::getRenderer().awaitKernels(KernelSet::Every, std::chrono::milliseconds::zero());
+    const Misc::JobProgress every
+        = Testing::getRenderer().awaitKernels(KernelSet::Every, std::chrono::milliseconds::zero());
     EXPECT_EQ(every.mMade, drawing + 5u);
     EXPECT_EQ(every.mCount, drawing + 5u);
 }

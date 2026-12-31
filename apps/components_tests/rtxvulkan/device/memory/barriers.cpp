@@ -6,7 +6,6 @@
 
 #include <vulkan/vulkan_core.h>
 
-#include <apps/components_tests/rtx/support/death.hpp>
 #include <apps/components_tests/rtxvulkan/support/device/harness.hpp>
 #include <components/rtx/shaders/gbuffer.h>
 #include <components/rtxvulkan/device/device.hpp>
@@ -15,6 +14,7 @@
 #include <components/rtxvulkan/device/memory/imageuse.hpp>
 #include <components/rtxvulkan/device/queue/commands.hpp>
 #include <components/rtxvulkan/device/queue/imageread.hpp>
+#include <components/testing/death.hpp>
 
 namespace Rtx {
 namespace {
@@ -130,7 +130,7 @@ TEST_F(RtxBarriersTest, aBatchDroppedWithADependencyInItDies) {
         {
             Barriers empty(commands);
         }
-        Testing::expectAssertDies(
+        TestingOpenMW::expectAssertDies(
             [&] {
                 Barriers forgotten(commands);
                 image.addTransition(forgotten, Use::sComputeWrite, Use::sComputeRead);

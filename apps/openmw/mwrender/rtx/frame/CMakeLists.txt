@@ -1,4 +1,4 @@
-openmw_rtx_library(
+openmw_add_library(
     openmw-rtx-game-frame
     OBJECTS
     DEPENDS
@@ -18,7 +18,6 @@ openmw_rtx_library(
         framereader.cpp
         framesettings.cpp
         frametimer.cpp
-        screenwait.cpp
         sessiontimes.cpp
         standwait.cpp
         traceclocks.cpp
@@ -28,7 +27,6 @@ openmw_rtx_library(
         framereader.hpp
         framesettings.hpp
         frametimer.hpp
-        screenwait.hpp
         sessiontimes.hpp
         standwait.hpp
         traceclocks.hpp

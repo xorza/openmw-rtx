@@ -117,6 +117,12 @@ CommandEnd runShell(const std::string& line);
 /// and which core the system picks changes from one run to the next.
 std::size_t keepToPerformanceCores();
 
+/// Keeps every thread of this process, those running now and those started after, on `count` of the logical CPUs it may
+/// use, one at least, and answers how many that is: all of them where it has fewer, and nought where the system would
+/// not. The performance cores' come first, and those of a kind in the system's order, so the two of one core may be the
+/// first two. **For a run that asks how its work scales.**
+std::size_t keepToCpus(std::size_t count);
+
 /// How many logical CPUs this process may run its threads on: those its affinity, or on Windows its
 /// default CPU sets, leave it, so a process `keepToPerformanceCores` kept counts those it kept, and
 /// `std::thread::hardware_concurrency`, which counts every CPU the system has, where the system

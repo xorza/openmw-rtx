@@ -13,20 +13,10 @@
 #include <memory>
 #include <mutex>
 #include <optional>
+#include <streambuf>
 #include <string>
 #include <string_view>
 #include <utility>
-
-#ifdef _MSC_VER
-// TODO: why is this necessary? this has /external:I
-#pragma warning(push)
-#pragma warning(disable : 4702)
-#endif
-#include <boost/iostreams/concepts.hpp>
-#include <boost/iostreams/stream_buffer.hpp>
-#ifdef _MSC_VER
-#pragma warning(pop)
-#endif
 
 #include <SDL3/SDL_messagebox.h>
 
@@ -44,6 +34,7 @@
 #include <components/version/version.hpp>
 
 #include "debuglog.hpp"
+#include "logbuffer.hpp"
 
 namespace Debug {
 namespace {
@@ -70,21 +61,9 @@ std::optional<Catcher> sCatcher;
 /// names that folder and after.
 constexpr std::string_view sReportFolder = "crashes";
 
-class DebugOutputBase : public boost::iostreams::sink {
-public:
-    virtual std::streamsize write(const char* str, std::streamsize size) {
-        if (size <= 0) {
-            return size;
-        }
-        std::string_view msg{ str, static_cast<std::size_t>(size) };
-
-        // Skip debug level marker
-        Level level = All;
-        if (Log::sWriteLevel) {
-            level = getLevelMarker(msg[0]);
-            msg = msg.substr(1);
-        }
-
+class DebugOutputBase : public LogBuffer {
+protected:
+    void write(Level level, std::string_view msg) override {
         char prefix[32];
         std::size_t prefixSize = 0;
         {
@@ -128,18 +107,6 @@ public:
             }
             msg = msg.substr(lineSize);
         }
-
-        return size;
-    }
-
-    virtual ~DebugOutputBase() = default;
-
-protected:
-    static Level getLevelMarker(char marker) {
-        if (0 <= marker && static_cast<std::uint32_t>(marker) < static_cast<std::uint32_t>(All)) {
-            return static_cast<Level>(marker);
-        }
-        return All;
     }
 
     virtual std::streamsize writeImpl(const char* str, std::streamsize size, Level debugLevel) { return size; }
@@ -276,10 +243,19 @@ std::unique_ptr<std::ostream> rawStderr = nullptr;
 std::unique_ptr<std::mutex> rawStderrMutex = nullptr;
 Platform::AppendFile logfile;
 
-boost::iostreams::stream_buffer<Tee<Identity, Coloured>> standardOut;
-boost::iostreams::stream_buffer<Tee<Identity, Coloured>> standardErr;
-boost::iostreams::stream_buffer<Tee<Buffer, Coloured>> bufferedOut;
-boost::iostreams::stream_buffer<Tee<Buffer, Coloured>> bufferedErr;
+std::optional<Tee<Identity, Coloured>> standardOut;
+std::optional<Tee<Identity, Coloured>> standardErr;
+std::optional<Tee<Buffer, Coloured>> bufferedOut;
+std::optional<Tee<Buffer, Coloured>> bufferedErr;
+
+/// Has `std::cout` and `std::cerr` write into `out` and `err`. What was written and not flushed goes where it was
+/// written: a stream does not flush the buffer it leaves.
+void redirectStreams(std::streambuf* out, std::streambuf* err) {
+    std::cout.flush();
+    std::cerr.flush();
+    std::cout.rdbuf(out);
+    std::cerr.rdbuf(err);
+}
 } // namespace
 
 std::ostream& getRawStdout() {
@@ -302,14 +278,6 @@ Level getDebugLevel() {
     return Verbose;
 }
 
-Level getRecastMaxLogLevel() {
-    if (const char* env = getenv("OPENMW_RECAST_MAX_LOG_LEVEL")) {
-        return toLevel(env);
-    }
-
-    return Error;
-}
-
 void setupLogging(
     const std::filesystem::path& logDir,
     const std::filesystem::path& userData,
@@ -326,17 +294,16 @@ void setupLogging(
 
     Identity log(logfile);
 
+    standardOut.emplace(log, Coloured(*rawStdout));
+    standardErr.emplace(log, Coloured(*rawStderr));
+    // Before the lines held until now are replayed, as what the streams still hold is the last of them.
+    redirectStreams(&*standardOut, &*standardErr);
+
     for (const Record& v : globalBuffer) {
         log.write(v.mValue.data(), static_cast<std::streamsize>(v.mValue.size()), v.mLevel);
     }
 
     globalBuffer.clear();
-
-    standardOut.open(Tee(log, Coloured(*rawStdout)));
-    standardErr.open(Tee(log, Coloured(*rawStderr)));
-
-    std::cout.rdbuf(&standardOut);
-    std::cerr.rdbuf(&standardErr);
 
     // The catcher started before the log and the user data folder were known, in `wrapApplication`; its
     // summaries land in this log from now on, and its packages in the configured folder.
@@ -382,11 +349,10 @@ std::int32_t wrapApplication(
 
     constexpr std::size_t bufferCapacity = 1024;
 
-    bufferedOut.open(Tee(Buffer(bufferCapacity, globalBuffer), Coloured(*rawStdout)));
-    bufferedErr.open(Tee(Buffer(bufferCapacity, globalBuffer), Coloured(*rawStderr)));
+    bufferedOut.emplace(Buffer(bufferCapacity, globalBuffer), Coloured(*rawStdout));
+    bufferedErr.emplace(Buffer(bufferCapacity, globalBuffer), Coloured(*rawStderr));
 
-    std::cout.rdbuf(&bufferedOut);
-    std::cerr.rdbuf(&bufferedErr);
+    redirectStreams(&*bufferedOut, &*bufferedErr);
 
     // **Before the application, so a crash while the configuration is read is caught too.** The
     // reports go under the user data folder, which is known before any configuration is, and the
@@ -454,8 +420,7 @@ std::int32_t wrapApplication(
     }
 
     // Restore cout and cerr
-    std::cout.rdbuf(rawStdout->rdbuf());
-    std::cerr.rdbuf(rawStderr->rdbuf());
+    redirectStreams(rawStdout->rdbuf(), rawStderr->rdbuf());
 
     Log::sMinDebugLevel = All;
     Log::sWriteLevel = false;

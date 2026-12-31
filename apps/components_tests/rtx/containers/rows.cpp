@@ -5,10 +5,10 @@
 
 #include <gtest/gtest.h>
 
-#include <apps/components_tests/rtx/support/death.hpp>
 #include <components/rtx/common/index.hpp>
 #include <components/rtx/containers/rowspan.hpp>
 #include <components/rtx/containers/rowvector.hpp>
+#include <components/testing/death.hpp>
 
 namespace Rtx {
 namespace {
@@ -63,8 +63,8 @@ TEST(RtxRowVectorTest, aVectorGrowsToTheRowItIsAskedForAndKeepsWhatItHeld) {
     EXPECT_EQ(kept.rows()[Row(1)], 5);
 
     // No row is the vector's assert, and not four billion rows made.
-    Testing::expectAssertDies([&] { kept.growTo(Row(sNoRow)); }, "a vector grown to no row");
-    Testing::expectAssertDies([&] { kept.growTo(Row(sNoRow), 1); }, "a vector grown to no row");
+    TestingOpenMW::expectAssertDies([&] { kept.growTo(Row(sNoRow)); }, "a vector grown to no row");
+    TestingOpenMW::expectAssertDies([&] { kept.growTo(Row(sNoRow), 1); }, "a vector grown to no row");
 }
 
 /// **The rows between two positions are each position from the first up to the end**, and none where

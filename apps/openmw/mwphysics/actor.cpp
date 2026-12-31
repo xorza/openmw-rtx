@@ -6,11 +6,11 @@
 
 #include <apps/openmw/mwmechanics/creaturestats.hpp>
 #include <apps/openmw/mwworld/class.hpp>
-#include <components/debug/debuglog.hpp>
 #include <components/misc/convert.hpp>
 #include <components/resource/bulletshape.hpp>
 #include <components/sceneutil/positionattitudetransform.hpp>
 
+#include "actorshape.hpp"
 #include "collisiontype.hpp"
 #include "mtphysics.hpp"
 #include "trace.h"
@@ -22,67 +22,26 @@ Actor::Actor(
     const Resource::BulletShape& shape,
     PhysicsTaskScheduler* scheduler,
     bool canWaterWalk,
-    DetourNavigator::CollisionShapeType collisionShapeType
+    Nav::CollisionShapeType collisionShapeType
 )
     : PtrHolder(ptr, ptr.getRefData().getWorldPosition())
     , mStandingOnPtr(nullptr)
     , mCanWaterWalk(canWaterWalk)
-    , mMeshTranslation(shape.mCollisionBox.mCenter)
-    , mOriginalHalfExtents(shape.mCollisionBox.mExtents)
     , mLastStuckPosition{ 0, 0, 0 }
     , mForce(0.f, 0.f, 0.f)
     , mOnGround(ptr.getClass().getCreatureStats(ptr).getFallHeight() == 0)
     , mTaskScheduler(scheduler) {
-    // We can not create actor without collisions - he will fall through the
-    // ground. In this case we should autogenerate collision box based on mesh
-    // shape (NPCs have bodyparts and use a different approach)
-    if (!ptr.getClass().isNpc() && mOriginalHalfExtents.length2() == 0.f) {
-        if (shape.mCollisionShape) {
-            btTransform transform;
-            transform.setIdentity();
-            btVector3 min;
-            btVector3 max;
-
-            shape.mCollisionShape->getAabb(transform, min, max);
-            mOriginalHalfExtents.x() = static_cast<float>((max[0] - min[0]) / 2.f);
-            mOriginalHalfExtents.y() = static_cast<float>((max[1] - min[1]) / 2.f);
-            mOriginalHalfExtents.z() = static_cast<float>((max[2] - min[2]) / 2.f);
-
-            mMeshTranslation = osg::Vec3f(0.f, 0.f, mOriginalHalfExtents.z());
-        }
-
-        if (mOriginalHalfExtents.length2() == 0.f) {
-            Log(Debug::Error) << "Error: Failed to calculate bounding box for actor \"" << ptr.getCellRef().getRefId()
-                              << "\".";
-        }
-    }
+    const ActorBox box = getActorBox(ptr, shape);
+    mMeshTranslation = box.mCentre;
+    mOriginalHalfExtents = box.mHalfExtents;
 
     const btVector3 halfExtents = Misc::Convert::toBullet(mOriginalHalfExtents);
-    float extRatio = 0.f;
-    if (mOriginalHalfExtents.y() != 0.f) {
-        extRatio = mOriginalHalfExtents.x() / mOriginalHalfExtents.y();
-    }
-
-    if (mMeshTranslation.x() == 0.0 && mMeshTranslation.y() == 0.0 && extRatio >= 1.f / 1.1f && extRatio <= 1.1f) {
-        switch (collisionShapeType) {
-            case DetourNavigator::CollisionShapeType::Aabb:
-                mShape = std::make_unique<btBoxShape>(halfExtents);
-                mRotationallyInvariant = true;
-                break;
-            case DetourNavigator::CollisionShapeType::RotatingBox:
-                mShape = std::make_unique<btBoxShape>(halfExtents);
-                mRotationallyInvariant = false;
-                break;
-            case DetourNavigator::CollisionShapeType::Cylinder:
-                mShape = std::make_unique<btCylinderShapeZ>(halfExtents);
-                mRotationallyInvariant = true;
-                break;
-        }
-        mCollisionShapeType = collisionShapeType;
+    mCollisionShapeType = getActorShapeType(box, collisionShapeType);
+    mRotationallyInvariant = mCollisionShapeType != Nav::CollisionShapeType::RotatingBox;
+    if (mCollisionShapeType == Nav::CollisionShapeType::Cylinder) {
+        mShape = std::make_unique<btCylinderShapeZ>(halfExtents);
     } else {
         mShape = std::make_unique<btBoxShape>(halfExtents);
-        mRotationallyInvariant = false;
-        mCollisionShapeType = DetourNavigator::CollisionShapeType::RotatingBox;
     }
 
     mConvexShape = static_cast<btConvexShape*>(mShape.get());
@@ -225,16 +184,9 @@ void Actor::updateScale() {
 }
 
 void Actor::updateScaleUnsafe() {
-    float scale = mPtr.getCellRef().getScale();
-    osg::Vec3f scaleVec(scale, scale, scale);
-
-    mPtr.getClass().adjustScale(mPtr, scaleVec, false);
-    mScale = scaleVec;
-    mHalfExtents = osg::componentMultiply(mOriginalHalfExtents, scaleVec);
-
-    scaleVec = osg::Vec3f(scale, scale, scale);
-    mPtr.getClass().adjustScale(mPtr, scaleVec, true);
-    mRenderingHalfExtents = osg::componentMultiply(mOriginalHalfExtents, scaleVec);
+    mScale = getActorScale(mPtr, false);
+    mHalfExtents = osg::componentMultiply(mOriginalHalfExtents, mScale);
+    mRenderingHalfExtents = osg::componentMultiply(mOriginalHalfExtents, getActorScale(mPtr, true));
 }
 
 osg::Vec3f Actor::getHalfExtents() const {

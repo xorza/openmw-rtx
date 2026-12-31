@@ -1,6 +1,7 @@
 """The record a harness run writes (`bench --json`, a tour's `tour.jsonl`; `RtxTool::RunRecord::save`): JSON lines,
 `{"header": …}` first, then `{"place": …}` a line as each place was measured, and from a tour `{"findings": …}`
-after every leg, the last of which stands."""
+after every leg, the last of which stands. `nav`'s own (`nav.jsonl`) has the header and then what it was timed at: one
+`{"build": …}`, or a `{"questions": …}` a walker and question."""
 
 import json
 from dataclasses import dataclass
@@ -8,7 +9,7 @@ from dataclasses import dataclass
 # The version the header states as `record` (`RtxTool::sRecordVersion`, which a test holds this to): what a place
 # keeps under `held`, `peak` and `spent`, and the premises its header names under `shared`. A reader of those refuses
 # another; the timings stand under every version.
-VERSION = 3
+VERSION = 4
 
 
 @dataclass(frozen=True)
@@ -16,6 +17,8 @@ class Record:
     header: dict
     places: tuple[dict, ...]
     findings: dict | None
+    build: dict | None = None
+    questions: tuple[dict, ...] = ()
 
 
 def read_record(text: str) -> Record:
@@ -25,6 +28,8 @@ def read_record(text: str) -> Record:
     header: dict = {}
     places: list[dict] = []
     findings: dict | None = None
+    build: dict | None = None
+    questions: list[dict] = []
     for at, line in enumerate(lines):
         try:
             entry = json.loads(line)
@@ -38,4 +43,8 @@ def read_record(text: str) -> Record:
             places.append(entry["place"])
         elif "findings" in entry:
             findings = entry["findings"]
-    return Record(header, tuple(places), findings)
+        elif "build" in entry:
+            build = entry["build"]
+        elif "questions" in entry:
+            questions.append(entry["questions"])
+    return Record(header, tuple(places), findings, build, tuple(questions))

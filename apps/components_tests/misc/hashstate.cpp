@@ -4,10 +4,9 @@
 
 #include <gtest/gtest.h>
 
-#include <smhasher/MurmurHash3.h>
-
 #include <components/misc/digestwords.hpp>
 #include <components/misc/hashstate.hpp>
+#include <components/misc/murmurhash3.hpp>
 
 namespace Misc {
 namespace {
@@ -22,9 +21,7 @@ static_assert(Hashable<std::span<const std::uint32_t>>);
 static_assert(!Hashable<std::span<std::uint32_t>>);
 
 DigestWords murmur(std::string_view bytes, const DigestWords& seed) {
-    DigestWords out{};
-    MurmurHash3_x64_128(bytes.data(), static_cast<std::int32_t>(bytes.size()), seed.data(), out.data());
-    return out;
+    return murmurHash3(std::as_bytes(std::span(bytes)), seed);
 }
 
 /// **The state is the seed of the next run**, which the content keys, the shaders' digest

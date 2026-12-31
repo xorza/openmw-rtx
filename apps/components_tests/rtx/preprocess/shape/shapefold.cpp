@@ -16,12 +16,12 @@
 #include <osg/BoundingBox>
 #include <osg/Vec3f>
 
-#include <apps/components_tests/rtx/support/allocations.hpp>
 #include <apps/components_tests/rtx/support/doubledcard.hpp>
 #include <components/rtx/preprocess/contentpreprocessor.hpp>
 #include <components/rtx/preprocess/shape/pockettree.hpp>
 #include <components/rtx/preprocess/shape/shapepass.hpp>
 #include <components/rtx/preprocess/shape/slabcover.hpp>
+#include <components/testing/allocations.hpp>
 
 namespace Rtx {
 namespace {
@@ -347,7 +347,7 @@ TEST(RtxSlabCoverTest, aTriangleIsCoveredWhereASurfaceStandsWithinReachOverAllOf
     };
     EXPECT_TRUE(ask());
     bool again = false;
-    EXPECT_EQ(Testing::allocationsIn([&] { again = ask(); }), 0u) << "asked again, it keeps its buffers";
+    EXPECT_EQ(TestingOpenMW::allocationsIn([&] { again = ask(); }), 0u) << "asked again, it keeps its buffers";
     EXPECT_TRUE(again);
 }
 

@@ -7,7 +7,7 @@
 #include <osg/Quat>
 #include <osg/Vec3f>
 
-#include <components/detournavigator/collisionshapetype.hpp>
+#include <components/nav/types/collisionshapetype.hpp>
 
 #include "ptrholder.hpp"
 
@@ -29,7 +29,7 @@ public:
         const Resource::BulletShape& shape,
         PhysicsTaskScheduler* scheduler,
         bool canWaterWalk,
-        DetourNavigator::CollisionShapeType collisionShapeType
+        Nav::CollisionShapeType collisionShapeType
     );
     ~Actor() override;
 
@@ -154,7 +154,7 @@ public:
 
     void setActive(bool value) { mActive = value; }
 
-    DetourNavigator::CollisionShapeType getCollisionShapeType() const { return mCollisionShapeType; }
+    Nav::CollisionShapeType getCollisionShapeType() const { return mCollisionShapeType; }
 
 private:
     MWWorld::Ptr mStandingOnPtr;
@@ -171,7 +171,7 @@ private:
 
     bool mRotationallyInvariant;
 
-    DetourNavigator::CollisionShapeType mCollisionShapeType;
+    Nav::CollisionShapeType mCollisionShapeType;
 
     std::unique_ptr<btCollisionShape> mShape;
     btConvexShape* mConvexShape;

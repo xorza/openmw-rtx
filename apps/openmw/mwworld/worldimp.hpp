@@ -49,6 +49,12 @@ namespace Files {
 class Collections;
 }
 
+namespace Nav {
+struct BuildSettings;
+class TileStore;
+class SceneEdit;
+} // namespace Nav
+
 namespace MWRender {
 class SkyManager;
 class Animation;
@@ -90,7 +96,10 @@ private:
 
     std::unique_ptr<MWWorld::Player> mPlayer;
     std::unique_ptr<MWPhysics::PhysicsSystem> mPhysics;
-    std::unique_ptr<DetourNavigator::Navigator> mNavigator;
+
+    /// Null where the navigator keeps no tiles on disk.
+    std::unique_ptr<Nav::TileStore> mNavigatorTiles;
+    std::unique_ptr<Nav::Navigator> mNavigator;
     std::unique_ptr<MWRender::RenderingManager> mRendering;
     std::unique_ptr<MWWorld::Scene> mWorldScene;
     std::unique_ptr<MWWorld::WeatherStore> mWeatherStore;
@@ -110,7 +119,7 @@ private:
     std::vector<std::string> mContentFiles;
 
     std::filesystem::path mUserDataPath;
-    std::filesystem::path mCachePath;
+    std::optional<std::filesystem::path> mStoresFolder;
 
     std::int32_t mActivationDistanceOverride;
 
@@ -197,15 +206,19 @@ private:
     void updateNavigator(std::chrono::nanoseconds elapsed);
 
     // After a collision object's transform or shape changed.
-    void collisionObjectChanged(
-        const MWPhysics::Object& object,
-        const DetourNavigator::UpdateGuard* navigatorUpdateGuard = nullptr
+    void collisionObjectChanged(const MWPhysics::Object& object);
+    void collisionObjectChanged(const MWPhysics::Object& object, Nav::SceneEdit& navigatorEdit);
+
+    /// Builds and stores the tiles of every place under the loading screen, unless `mNavigatorTiles` holds them
+    /// already. A quit leaves it where it stands.
+    void prepareNavMesh(
+        const Files::Collections& fileCollections,
+        const Nav::BuildSettings& settings,
+        Loading::Listener& listener
     );
 
-    void updateNavigatorObject(
-        const MWPhysics::Object& object,
-        const DetourNavigator::UpdateGuard* navigatorUpdateGuard = nullptr
-    );
+    /// Waits under the loading screen for the navigator's tiles round the player, or until the player quits.
+    void awaitNavigator();
 
     void ensureNeededRecords();
 
@@ -247,7 +260,7 @@ public:
         std::int32_t activationDistanceOverride,
         std::string startCell,
         std::filesystem::path userDataPath,
-        std::filesystem::path cachePath
+        std::optional<std::filesystem::path> storesFolder
     );
 
     void loadData(
@@ -258,9 +271,12 @@ public:
         Loading::Listener* listener
     );
 
-    // Must be called after `loadData`.
+    /// Makes the navigator, and before it, under the loading screen, the navigation mesh of the whole content where
+    /// the store does not hold it. Called after `loadData`.
+    void prepareNavigation(const Files::Collections& fileCollections, Loading::Listener& listener);
+
+    // Must be called after `prepareNavigation`.
     void init(
-        Debug::Level maxRecastLogLevel,
         MWRender::Renderer& renderer,
         const osg::ref_ptr<osg::Group>& rootNode,
         const std::shared_ptr<SceneUtil::WorkQueue>& workQueue,
@@ -795,21 +811,11 @@ public:
     /// Preload VFX associated with this effect list
     void preloadEffects(const ESM::EffectList* effectList) override;
 
-    DetourNavigator::Navigator* getNavigator() const override;
-
-    void updateActorPath(
-        const MWWorld::ConstPtr& actor,
-        const std::deque<osg::Vec3f>& path,
-        const DetourNavigator::AgentBounds& agentBounds,
-        const osg::Vec3f& start,
-        const osg::Vec3f& end
-    ) const override;
-
-    void removeActorPath(const MWWorld::ConstPtr& actor) const override;
+    Nav::Navigator* getNavigator() const override;
 
     void setNavMeshNumberToRender(const std::size_t value) override;
 
-    DetourNavigator::AgentBounds getPathfindingAgentBounds(const MWWorld::ConstPtr& actor) const override;
+    Nav::AgentBounds getPathfindingAgentBounds(const MWWorld::ConstPtr& actor) const override;
 
     bool hasCollisionWithDoor(
         const MWWorld::ConstPtr& door,

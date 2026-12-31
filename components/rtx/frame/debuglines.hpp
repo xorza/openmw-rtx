@@ -1,5 +1,6 @@
 #pragma once
 
+#include <cstdint>
 #include <span>
 
 #include <osg/Vec3f>
@@ -12,6 +13,24 @@ namespace Rtx {
 struct DebugVertex {
     osg::Vec3f mPosition;
     osg::Vec4f mColour;
+
+    /// The part of the alpha left where the world stands in front: nought for what a wall hides whole.
+    float mHidden = 0.0f;
+};
+
+/// Debug geometry that holds still, which the renderer keeps from the first frame that shows it to the first that does
+/// not: a frame that took a town's navmesh whole spent 7 ms on it.
+struct DebugMesh {
+    /// Which it is: the same number is the same vertices for as long as it is shown, and geometry that changed or
+    /// moved is another one.
+    std::uint64_t mId = 0;
+
+    /// Where the space its vertices are laid in begins, about the frame's origin.
+    osg::Vec3f mAt;
+
+    /// The lines' vertices, `mLineCount` of them, and the triangles' after them.
+    std::span<const DebugVertex> mVertices;
+    std::uint32_t mLineCount = 0;
 };
 
 /// What the game's debug modes drew this frame — the navmesh, the pathgrid, the actors' paths,
@@ -19,9 +38,10 @@ struct DebugVertex {
 /// pass to draw over the picture. Spans the caller's own lists for the length of the call, and
 /// empty on every frame no mode is on, which is nearly every frame.
 struct DebugLines {
-    std::span<const DebugVertex> mLines;
-    std::span<const DebugVertex> mTriangles;
+    std::span<const DebugVertex> mLines{};
+    std::span<const DebugVertex> mTriangles{};
+    std::span<const DebugMesh> mMeshes{};
 
-    bool empty() const { return mLines.empty() && mTriangles.empty(); }
+    bool empty() const { return mLines.empty() && mTriangles.empty() && mMeshes.empty(); }
 };
 } // namespace Rtx

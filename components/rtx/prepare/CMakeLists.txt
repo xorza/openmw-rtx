@@ -1,9 +1,7 @@
-openmw_rtx_library(
+openmw_add_library(
     openmw-rtx-prepare
     DEPENDS
         openmw-components
-        openmw-rtx-common
-        openmw-rtx-containers
         openmw-rtx-image
         openmw-rtx-preprocess-passkit
         openmw-rtx-preprocess-texture

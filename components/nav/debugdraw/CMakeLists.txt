@@ -1,0 +1,24 @@
+# The navigator shown to a person: as text, and as groups an overlay draws.
+openmw_add_library(
+    openmw-nav-debugdraw
+    DEPENDS
+        openmw-nav-types
+        openmw-nav-tile
+    PRIVATE_DEPENDS
+        openmw-components
+        openmw-nav-graph
+        openmw-nav-mesh
+    LINKS
+        OpenSceneGraph::osg
+    SOURCES
+        debug.cpp
+        detourdebugdraw.cpp
+        navmeshtilegroup.cpp
+        recastmeshgroup.cpp
+    HEADERS
+        debug.hpp
+        detourdebugdraw.hpp
+        navigationcolours.hpp
+        navmeshtilegroup.hpp
+        recastmeshgroup.hpp
+)

@@ -1,0 +1,27 @@
+# The navigator: its schedule, its threads and what they keep in step.
+openmw_add_library(
+    openmw-nav
+    DEPENDS
+        openmw-components
+        openmw-nav-graph
+        openmw-nav-types
+        openmw-nav-tile
+        openmw-nav-scene
+        openmw-nav-store
+        openmw-nav-mesh
+    LINKS
+        Threads::Threads
+    SOURCES
+        bakeplace.cpp
+        navigator.cpp
+        queries.cpp
+        stats.cpp
+        tileschedule.cpp
+    HEADERS
+        bakeplace.hpp
+        navigator.hpp
+        queries.hpp
+        settings.hpp
+        stats.hpp
+        tileschedule.hpp
+)

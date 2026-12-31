@@ -1,10 +1,13 @@
 #pragma once
 
 #include <filesystem>
+#include <optional>
 #include <string>
 #include <string_view>
 
 #include <boost/program_options/variables_map.hpp>
+
+#include "toolline.hpp"
 
 namespace Files {
 struct ConfigurationManager;
@@ -27,6 +30,13 @@ std::string nameThisRun();
 /// folder never holds a run's world (god mode, every skill at its top, the harness's own scripts in the
 /// content list).
 std::filesystem::path ownSavesFolder(const std::filesystem::path& own);
+
+/// Where `choice` has the run keep what it derives from the content, each store in a folder of its own: under `cache`,
+/// the player's, as the game does, under a directory of the run's own, or nowhere.
+std::optional<std::filesystem::path> findStoresFolder(
+    const ContentCacheChoice& choice,
+    const std::filesystem::path& cache
+);
 
 /// Removes everything in `runs`, the folder `ownConfigDirectory` makes its directories in, but the directory of
 /// a run still going: an ended run's, and whatever an earlier layout of the folder left, file or directory. At

@@ -19,6 +19,11 @@ PreparingContentNote: |-
     Ray tracer przygotowuje wszystkie modele i tekstury przed grą, aby gra później się nie zacinała. Pierwsze uruchomienie trwa kilka sekund, a z wieloma modami kilka minut. Kolejne uruchomienia przetwarzają tylko zmienione pliki.
 
     Technicznie: siatki są oczyszczane, tekstury analizowane, a nowe łańcuchy mipmap tworzone. Wyniki są zapisywane w folderze pamięci podręcznej rtx-content.
+PreparingNavigation: "Przygotowywanie nawigacji"
+PreparingNavigationNote: |-
+    Gra oblicza przed rozgrywką, gdzie w całym świecie mogą chodzić postacie i stworzenia, aby później nie trzeba było na to czekać. Pierwsze uruchomienie trwa do kilku minut, a z wieloma modami dłużej. Kolejne uruchomienia przetwarzają tylko zmienione miejsca.
+
+    Technicznie: dla każdej komórki tworzona jest siatka nawigacyjna. Wyniki są zapisywane w folderze pamięci podręcznej navmesh.
 InitializingData: "Inicjalizacja..."
 LoadingExterior: "Wczytywanie obszaru zewnętrznego"
 LoadingFailed: "Nie udało się wczytać zapisu gry"

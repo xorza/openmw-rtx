@@ -10,7 +10,6 @@
 #include <osg/Vec4f>
 
 #include <apps/components_tests/rtx/support/geometry.hpp>
-#include <apps/components_tests/rtx/support/image.hpp>
 #include <components/rtx/common/holdtier.hpp>
 #include <components/rtx/common/index.hpp>
 #include <components/rtx/scene/levelasks.hpp>
@@ -21,6 +20,7 @@
 #include <components/rtx/scene/sceneidentities.hpp>
 #include <components/rtx/scene/textureasks.hpp>
 #include <components/rtx/scene/texturetable.hpp>
+#include <components/testing/image.hpp>
 
 namespace Rtx {
 namespace {
@@ -82,8 +82,8 @@ TEST(RtxTextureAsksTest, aTextureIsWantedFromTheFinestLevelItsReadersAsk) {
     TextureTable& textures = scene.textures();
 
     // 1024 square: an offset of 0.5 log2(1024 × 1024) = 10.
-    const osg::ref_ptr<osg::Image> large = Testing::makeImage("textures/large.dds", 1024, 1024);
-    const osg::ref_ptr<osg::Image> other = Testing::makeImage("textures/other.dds", 1024, 1024);
+    const osg::ref_ptr<osg::Image> large = TestingOpenMW::makeImage("textures/large.dds", 1024, 1024);
+    const osg::ref_ptr<osg::Image> other = TestingOpenMW::makeImage("textures/other.dds", 1024, 1024);
     const TextureIndex first = textures.add(VFS::Path::NormalizedView("textures/large.dds"), large.get());
     const TextureIndex second = textures.add(VFS::Path::NormalizedView("textures/other.dds"), other.get());
     const TextureIndex sheet = textures.add(VFS::Path::NormalizedView("textures/sheet.dds"), large.get());
@@ -160,8 +160,8 @@ TEST(RtxTextureAsksTest, aMaterialsFramesAreHeldAtItsTierAndAskedAsTheMapTheyTur
     SceneDesc scene(identities);
     TextureTable& textures = scene.textures();
 
-    const osg::ref_ptr<osg::Image> large = Testing::makeImage("textures/large.dds", 1024, 1024);
-    const osg::ref_ptr<osg::Image> small = Testing::makeImage("textures/small.dds", 256, 256);
+    const osg::ref_ptr<osg::Image> large = TestingOpenMW::makeImage("textures/large.dds", 1024, 1024);
+    const osg::ref_ptr<osg::Image> small = TestingOpenMW::makeImage("textures/small.dds", 256, 256);
     const TextureIndex shown = textures.add(VFS::Path::NormalizedView("textures/shown.dds"), large.get());
     const TextureIndex next = textures.add(VFS::Path::NormalizedView("textures/next.dds"), large.get());
     const TextureIndex last = textures.add(VFS::Path::NormalizedView("textures/last.dds"), small.get());

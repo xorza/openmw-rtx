@@ -12,7 +12,6 @@
 
 #include <volk.h>
 
-#include <apps/components_tests/rtx/support/death.hpp>
 #include <apps/components_tests/rtxvulkan/support/device/harness.hpp>
 #include <components/files/conversion.hpp>
 #include <components/rtx/common/error.hpp>
@@ -29,6 +28,7 @@
 #include <components/rtxvulkan/device/lifetime/owned.hpp>
 #include <components/rtxvulkan/device/queue/commands.hpp>
 #include <components/rtxvulkan/vulkanrenderer.hpp>
+#include <components/testing/death.hpp>
 
 namespace Rtx {
 namespace {
@@ -44,7 +44,7 @@ static_assert(sizeof(Root<VkInstance, vkDestroyInstance>) == sizeof(VkInstance))
 /// stopped answering: nothing will signal it.
 TEST_F(RtxDeviceTest, aWaitForAValueNoSubmitSignalsIsAContractBroken) {
     const Device& device = *mHarness.mDevice;
-    Testing::expectAssertDies(
+    TestingOpenMW::expectAssertDies(
         [&] { device.getPool().waitFor(device.getTimeline().getNext(), "a submit not made"); },
         "a wait for a value no submit signals"
     );
@@ -76,7 +76,7 @@ TEST_F(RtxDeviceTest, aWaitOnADeviceThatNeverAnswersEndsAndNamesItself) {
     // Named, because a count says a frame is stuck and nothing about which one. A crash,
     // because nothing goes on from a device that stopped answering, and the report is
     // taken where it was found.
-    Testing::expectDies(
+    TestingOpenMW::expectDies(
         [&] { awaitVk(device.getLogical(), fence, "a submit nobody made", 1'000'000ull); },
         std::string("a submit nobody made did not complete within 1 ms; the device has stopped answering")
             + (marks ? "\n  the top of the pipe last passed `probe` of frame 9"
@@ -89,7 +89,7 @@ TEST_F(RtxDeviceTest, aWaitOnADeviceThatNeverAnswersEndsAndNamesItself) {
     const Checkpoint picture{ .mName = "probe", .mFrame = sPictureCheckpoint | 4 };
     getPool().submitAndWait([&](VkCommandBuffer commands) { device.getFaults().checkpoint(commands, picture); });
     if (marks) {
-        Testing::expectDies(
+        TestingOpenMW::expectDies(
             [&] { awaitVk(device.getLogical(), fence, "a submit nobody made", 1'000'000ull); },
             "the top of the pipe last passed `probe` of picture 4"
         );
@@ -232,7 +232,7 @@ TEST_F(RtxDeviceTest, aShaderSetOutOfNameOrderOrNamingAModuleTwiceIsRefused) {
     } };
     const Instance& instance = *mHarness.mInstance;
     for (const std::array<ShaderModule, 2>& modules : refused) {
-        Testing::expectDies(
+        TestingOpenMW::expectDies(
             [&] {
                 const Device device(
                     instance, PhysicalDevice::select(instance.getHandle(), {}), ShaderSet{ .mModules = modules },

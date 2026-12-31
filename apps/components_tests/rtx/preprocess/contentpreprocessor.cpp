@@ -20,7 +20,6 @@
 #include <osg/ref_ptr>
 
 #include <apps/components_tests/rtx/support/doubledcard.hpp>
-#include <apps/components_tests/rtx/support/image.hpp>
 #include <apps/components_tests/rtx/support/pooledchain.hpp>
 #include <components/contentstore/key.hpp>
 #include <components/contentstore/store.hpp>
@@ -46,13 +45,14 @@
 #include <components/rtx/preprocess/texture/conversionpass.hpp>
 #include <components/rtx/preprocess/texture/filefactspass.hpp>
 #include <components/rtx/shaders/tangent.h>
+#include <components/testing/image.hpp>
 #include <components/testing/util.hpp>
 
 namespace Rtx {
 namespace {
 /// Two by two RGBA8, as a file would arrive.
 osg::ref_ptr<osg::Image> makeImage(const std::array<std::uint8_t, 16>& bytes, const char* name) {
-    return Testing::makeImageOf(name, 2, 2, GL_RGBA, bytes);
+    return TestingOpenMW::makeImageOf(name, 2, 2, GL_RGBA, bytes);
 }
 
 const std::array<std::uint8_t, 16> sPaint{ 255, 0, 0, 255, 0, 255, 0, 128, 0, 0, 255, 0, 255, 255, 255, 255 };
@@ -72,13 +72,13 @@ FoldedShape foldCard(ContentPreprocessor& content, std::vector<std::uint32_t>& k
 
 /// `width` by `height` of loose RGBA8, mid grey and opaque, with no chain.
 osg::ref_ptr<osg::Image> makeLoose(std::uint32_t width, std::uint32_t height) {
-    return Testing::makeFlatImage("textures/tx_loose.dds", width, height, 128);
+    return TestingOpenMW::makeFlatImage("textures/tx_loose.dds", width, height, 128);
 }
 
 /// `width` by `height` of BC1 with `levels` levels, every block a black opaque one, as a file lays
 /// its levels back to back.
 osg::ref_ptr<osg::Image> makeBc1(std::uint32_t width, std::uint32_t height, std::uint32_t levels) {
-    return Testing::makeBlockChain(
+    return TestingOpenMW::makeBlockChain(
         "textures/tx_block.dds", width, height, levels, GL_COMPRESSED_RGB_S3TC_DXT1_EXT, std::array<std::uint8_t, 8>{}
     );
 }
@@ -367,7 +367,7 @@ TEST(RtxContentPreprocessorTest, theFactsAnswerWhatTheDirectReadingsDo) {
     EXPECT_EQ(asked.mMean.mWhole, direct.mWhole);
     EXPECT_EQ(asked.mMean.mAlpha, direct.mAlpha);
 
-    osg::ref_ptr<osg::Image> odd = Testing::makeImage("odd.dds", 2, 2, GL_RGB, GL_UNSIGNED_BYTE_3_3_2);
+    osg::ref_ptr<osg::Image> odd = TestingOpenMW::makeImage("odd.dds", 2, 2, GL_RGB, GL_UNSIGNED_BYTE_3_3_2);
     const ImageFacts unread = content.facts(*odd);
     EXPECT_TRUE(unread.mReachesSolid);
     EXPECT_EQ(unread.mMean.mColour, osg::Vec3f());
@@ -399,7 +399,7 @@ TEST(RtxContentPreprocessorTest, aSpecularMapsLayoutIsItsChannelsSpread) {
     EXPECT_EQ(content.facts(*makeImage(texels(126), "over.dds")).mSpecularLayout, SpecularLayout::MetalRoughness);
     EXPECT_EQ(content.facts(*makeImage(sPaint, "painted.dds")).mSpecularLayout, SpecularLayout::MetalRoughness);
 
-    osg::ref_ptr<osg::Image> odd = Testing::makeImage("odd.dds", 2, 2, GL_RGB, GL_UNSIGNED_BYTE_3_3_2);
+    osg::ref_ptr<osg::Image> odd = TestingOpenMW::makeImage("odd.dds", 2, 2, GL_RGB, GL_UNSIGNED_BYTE_3_3_2);
     EXPECT_EQ(content.facts(*odd).mSpecularLayout, SpecularLayout::MetalRoughness);
 }
 
@@ -518,7 +518,7 @@ osg::ref_ptr<osg::Image> makeChained(const std::uint8_t second) {
     std::array<std::uint8_t, 20> bytes{};
     std::ranges::copy(sPaint, bytes.begin());
     std::fill_n(bytes.begin() + 16, 4, second);
-    return Testing::makeImageOf("painted.dds", 2, 2, GL_RGBA, bytes, { 16 });
+    return TestingOpenMW::makeImageOf("painted.dds", 2, 2, GL_RGBA, bytes, { 16 });
 }
 
 /// **A file is keyed on its texels and not on its name** (`hashFile`): the same texels under another name
@@ -539,8 +539,8 @@ TEST(RtxContentPreprocessorTest, aFileIsKeyedOnItsTexelsAndNotOnItsName) {
     EXPECT_NE(hashFile(*makeChained(200), scratch), chained) << "the second level's texels";
     EXPECT_EQ(hashFile(*makeChained(9), scratch), chained);
 
-    const osg::ref_ptr<osg::Image> odd = Testing::makeImage("", 2, 2, GL_RGB, GL_UNSIGNED_BYTE_3_3_2);
-    const osg::ref_ptr<osg::Image> otherOdd = Testing::makeImage("", 2, 2, GL_RGB, GL_UNSIGNED_BYTE_3_3_2);
+    const osg::ref_ptr<osg::Image> odd = TestingOpenMW::makeImage("", 2, 2, GL_RGB, GL_UNSIGNED_BYTE_3_3_2);
+    const osg::ref_ptr<osg::Image> otherOdd = TestingOpenMW::makeImage("", 2, 2, GL_RGB, GL_UNSIGNED_BYTE_3_3_2);
     EXPECT_EQ(hashFile(*odd, scratch), hashFile(*otherOdd, scratch));
     otherOdd->data()[0] ^= 1;
     EXPECT_NE(hashFile(*odd, scratch), hashFile(*otherOdd, scratch)) << "two images no reader decodes";

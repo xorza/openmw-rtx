@@ -15,7 +15,7 @@ using Cpus = std::optional<std::vector<std::uint32_t>>;
 /// **A CPU list is single CPUs and ranges, both ends in, with the line break sysfs writes**, and
 /// anything else is not one: an empty list, an empty item, a range backwards, a sign, a number
 /// past the kernel's 8192.
-TEST(RtxPlatformLinuxTextTest, aCpuListNamesItsSingleCpusAndBothEndsOfItsRanges) {
+TEST(PlatformLinuxTextTest, aCpuListNamesItsSingleCpusAndBothEndsOfItsRanges) {
     EXPECT_EQ(
         Platform::LinuxText::parseCpuList("0-15\n"), (Cpus{ { 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15 } })
     );
@@ -34,7 +34,7 @@ TEST(RtxPlatformLinuxTextTest, aCpuListNamesItsSingleCpusAndBothEndsOfItsRanges)
 /// transparent ones is 0.75; 2048 kB reserved beside 2048 anonymous, none of it transparent, is
 /// half; none on huge pages is nought. Nothing where there is no anonymous memory, where a
 /// field the share needs is not a number of kilobytes, or where the rollup is empty.
-TEST(RtxPlatformLinuxTextTest, theHugePageShareIsWhatTheKernelGaveOfTheAnonymousMemory) {
+TEST(PlatformLinuxTextTest, theHugePageShareIsWhatTheKernelGaveOfTheAnonymousMemory) {
     const auto rollup = [](std::string_view anonymous, std::string_view transparent, std::string_view reserved) {
         return "556796d45000-7fff9e1d9000 ---p 00000000 00:00 0                          [rollup]\n"
                "Rss:                2292 kB\nAnonymous:     "
@@ -52,7 +52,7 @@ TEST(RtxPlatformLinuxTextTest, theHugePageShareIsWhatTheKernelGaveOfTheAnonymous
 
 /// **The compaction stalls are the `compact_stall` counter's**, among the kernel's others: 42 where it
 /// says 42, and nothing where it names none or its value is not a number.
-TEST(RtxPlatformLinuxTextTest, theCompactionStallsAreTheKernelsCounter) {
+TEST(PlatformLinuxTextTest, theCompactionStallsAreTheKernelsCounter) {
     EXPECT_EQ(
         Platform::LinuxText::compactionStalls("compact_migrate_scanned 9\ncompact_stall 42\ncompact_fail 1\n"),
         std::optional<std::uint64_t>(42)
@@ -64,7 +64,7 @@ TEST(RtxPlatformLinuxTextTest, theCompactionStallsAreTheKernelsCounter) {
 
 /// **What the kernel swapped is its two counters, in pages**: 3 in and 7 out among the others, and nothing
 /// where either is missing or no number.
-TEST(RtxPlatformLinuxTextTest, theSwappedPagesAreTheKernelsTwoCounters) {
+TEST(PlatformLinuxTextTest, theSwappedPagesAreTheKernelsTwoCounters) {
     using Platform::LinuxText::SwappedPages;
     EXPECT_EQ(
         Platform::LinuxText::swappedPages("pgpgout 5\npswpin 3\npswpout 7\npgfault 9\n"),
@@ -77,7 +77,7 @@ TEST(RtxPlatformLinuxTextTest, theSwappedPagesAreTheKernelsTwoCounters) {
 /// **A pressure file's stalls are the totals of its two lines, in microseconds**, whatever its averages say:
 /// 23007920 some and 22273338 full; and nothing where a line is missing, as the processor's file once had no
 /// `full`, where a line states no total, or where one is no number.
-TEST(RtxPlatformLinuxTextTest, aPressureFilesStallsAreItsTwoTotalsInMicroseconds) {
+TEST(PlatformLinuxTextTest, aPressureFilesStallsAreItsTwoTotalsInMicroseconds) {
     using Platform::LinuxText::PressureStalls;
     EXPECT_EQ(
         Platform::LinuxText::pressureStalls(
@@ -98,7 +98,7 @@ TEST(RtxPlatformLinuxTextTest, aPressureFilesStallsAreItsTwoTotalsInMicroseconds
 /// 3 and 4 calls, and 4096 and 8192 bytes of storage, where the bytes of writes cancelled, 12288, are not the bytes
 /// written; a kernel that writes no `write_bytes` states the calls and no storage, one whose `rchar` is no number
 /// the storage and no calls.
-TEST(RtxPlatformLinuxTextTest, aProcesssIoCountsAreItsCallsAndItsStorageEachApart) {
+TEST(PlatformLinuxTextTest, aProcesssIoCountsAreItsCallsAndItsStorageEachApart) {
     using Platform::LinuxText::IoCounts;
     using Platform::Process::Usage;
     constexpr Usage::Calls calls{ .mReadCalls = 3, .mWriteCalls = 4, .mReadBytes = 100, .mWrittenBytes = 200 };
@@ -128,7 +128,7 @@ TEST(RtxPlatformLinuxTextTest, aProcesssIoCountsAreItsCallsAndItsStorageEachApar
 
 /// **The available memory is `MemAvailable`, in bytes**: 2 kB is 2048 bytes among the other fields,
 /// and nothing where the field is missing, its value no number, or its unit not kilobytes.
-TEST(RtxPlatformLinuxTextTest, theAvailableMemoryIsMemAvailableInBytes) {
+TEST(PlatformLinuxTextTest, theAvailableMemoryIsMemAvailableInBytes) {
     EXPECT_EQ(
         Platform::LinuxText::availableMemory(
             "MemTotal:       65000000 kB\nMemFree:          100 kB\n"
@@ -145,7 +145,7 @@ TEST(RtxPlatformLinuxTextTest, theAvailableMemoryIsMemAvailableInBytes) {
 /// writes them: client 224; a size in KiB is 1024 bytes a unit, one in MiB 1048576, one with no unit bytes; a
 /// region the file names not is nought; a file with no `drm-driver` is no client, nor one with no id to tell it
 /// from its duplicates, and a size or an id that is no number, or a size in a unit it does not name, is nothing.
-TEST(RtxPlatformLinuxTextTest, aDrmClientIsItsIdAndItsTotalAndResidentSizesInBytes) {
+TEST(PlatformLinuxTextTest, aDrmClientIsItsIdAndItsTotalAndResidentSizesInBytes) {
     constexpr std::string_view handheld
         = "pos:\t0\nflags:\t02100002\ndrm-driver:\tamdgpu\ndrm-client-id:\t224\n"
           "drm-total-cpu:\t0\ndrm-resident-cpu:\t3 KiB\n"
@@ -182,7 +182,7 @@ TEST(RtxPlatformLinuxTextTest, aDrmClientIsItsIdAndItsTotalAndResidentSizesInByt
 /// process in swap is 5 kB, 5120 bytes; with more in swap than is available, none; with no swap line, all 8;
 /// with no `MemAvailable`, nothing. The kernel counts what it freed by swapping the process out as available,
 /// which the process takes back.
-TEST(RtxPlatformLinuxTextTest, whatTheSystemLeavesAProcessIsItsRoomLessItsSwap) {
+TEST(PlatformLinuxTextTest, whatTheSystemLeavesAProcessIsItsRoomLessItsSwap) {
     EXPECT_EQ(
         Platform::LinuxText::availableMemory("MemTotal:       65000000 kB\nMemAvailable:          8 kB\n"),
         std::optional<std::uint64_t>(8192)
@@ -197,7 +197,7 @@ TEST(RtxPlatformLinuxTextTest, whatTheSystemLeavesAProcessIsItsRoomLessItsSwap) 
 /// **The memory held is `RssAnon`, `VmSwap`, `VmRSS` and `VmHWM`, in bytes**, from a status's tab-separated
 /// lines: 2 kB of anonymous memory resident is 2048 bytes and 3 kB swapped 3072, of 9000 kB resident now and
 /// 9500 at the most; nothing where one is missing or not in kilobytes.
-TEST(RtxPlatformLinuxTextTest, theMemoryHeldIsFourFieldsOfTheStatusInBytes) {
+TEST(PlatformLinuxTextTest, theMemoryHeldIsFourFieldsOfTheStatusInBytes) {
     using Platform::Process::MemoryHeld;
     EXPECT_EQ(
         Platform::LinuxText::memoryHeld(
@@ -222,7 +222,7 @@ TEST(RtxPlatformLinuxTextTest, theMemoryHeldIsFourFieldsOfTheStatusInBytes) {
 
 /// **The file cache is the files' pages on both lists, in bytes**: 5 kB active and 7 inactive are 12288 bytes,
 /// the anonymous lists left out; nothing where either is missing.
-TEST(RtxPlatformLinuxTextTest, theFileCacheIsTheFilesPagesOnBothLists) {
+TEST(PlatformLinuxTextTest, theFileCacheIsTheFilesPagesOnBothLists) {
     EXPECT_EQ(
         Platform::LinuxText::fileCache(
             "Active(anon):     900 kB\nInactive(anon):   800 kB\n"
@@ -236,7 +236,7 @@ TEST(RtxPlatformLinuxTextTest, theFileCacheIsTheFilesPagesOnBothLists) {
 /// **The cgroup is the v2 line's path, and its bytes a number or no limit**: `/user.slice/app` from a
 /// list with a v1 line before it, the root as `/`, and nothing where no `0::` line names a path; a
 /// limit of 1073741824 with its line break, nothing for `max`, an empty file or a word.
-TEST(RtxPlatformLinuxTextTest, theCgroupIsTheUnifiedLinesPathAndItsBytesANumber) {
+TEST(PlatformLinuxTextTest, theCgroupIsTheUnifiedLinesPathAndItsBytesANumber) {
     EXPECT_EQ(
         Platform::LinuxText::unifiedCgroup("1:name=systemd:/x\n0::/user.slice/app\n"),
         std::optional<std::string_view>("/user.slice/app")
@@ -262,7 +262,7 @@ TEST(RtxPlatformLinuxTextTest, theCgroupIsTheUnifiedLinesPathAndItsBytesANumber)
 /// 1500, 300 inactive and 200 active pages of files leave 500 held and 1000 of room, where the limit less the
 /// whole was 500; `anon` and `file`, which holds both, are not read twice, nor is `inactive_file_extra`. Nothing
 /// held past the limit is room; file pages past what the group holds leave the whole limit.
-TEST(RtxPlatformLinuxTextTest, aCgroupsRoomIsItsLimitLessWhatItHoldsThatIsNotFilePages) {
+TEST(PlatformLinuxTextTest, aCgroupsRoomIsItsLimitLessWhatItHoldsThatIsNotFilePages) {
     constexpr std::string_view stat
         = "anon 400\nfile 600\ninactive_anon 1\nactive_anon 2\n"
           "inactive_file 300\nactive_file 200\ninactive_file_extra 7\n";
@@ -282,7 +282,7 @@ TEST(RtxPlatformLinuxTextTest, aCgroupsRoomIsItsLimitLessWhatItHoldsThatIsNotFil
 /// is still a name: the state, the fourth field (`ppid`), the twentieth field (`num_threads`) and the twenty-second
 /// (`starttime`), as `proc_pid_stat(5)` numbers them from one. Anything else is not one: no name, a text that stops
 /// before the start time, a state of two letters, a count that is not a number.
-TEST(RtxPlatformLinuxTextTest, aProcessStatIsItsStateThreadsAndStartPastItsName) {
+TEST(PlatformLinuxTextTest, aProcessStatIsItsStateThreadsAndStartPastItsName) {
     constexpr std::string_view running
         = "4242 (a) S 9) R 1 4242 4242 0 -1 4194560 100 0 0 0 5 3 0 0 20 0 7 0 123456 1000 50 0 0\n";
     EXPECT_EQ(
@@ -306,7 +306,7 @@ TEST(RtxPlatformLinuxTextTest, aProcessStatIsItsStateThreadsAndStartPastItsName)
 
 /// **A tracer is named by the status's own line**, nought where none traces: not by a line that only holds the
 /// name, one with no number, or one past what an id holds (2^32 = 4294967296).
-TEST(RtxPlatformLinuxTextTest, aTracerIsWhatTheStatusNames) {
+TEST(PlatformLinuxTextTest, aTracerIsWhatTheStatusNames) {
     EXPECT_EQ(Platform::LinuxText::tracerPid("Name:\ta\nPPid:\t1\nTracerPid:\t0\nUid:\t5\n"), 0u);
     EXPECT_EQ(Platform::LinuxText::tracerPid("Name:\ta\nPPid:\t1\nTracerPid:\t4242\nUid:\t5\n"), 4242u);
     EXPECT_EQ(Platform::LinuxText::tracerPid("TracerPid:\t4294967295"), 4294967295u);
@@ -320,7 +320,7 @@ TEST(RtxPlatformLinuxTextTest, aTracerIsWhatTheStatusNames) {
 /// **A PCI id is `0x` and four hexadecimal digits, with the line break sysfs writes**: NVIDIA's
 /// `0x10de` is 4318, upper case as well, and anything else is not one: no prefix, three or five
 /// digits, a sign, a word, an empty file.
-TEST(RtxPlatformLinuxTextTest, aPciIdIsFourHexadecimalDigitsAfterItsPrefix) {
+TEST(PlatformLinuxTextTest, aPciIdIsFourHexadecimalDigitsAfterItsPrefix) {
     EXPECT_EQ(Platform::LinuxText::pciId("0x10de\n"), std::optional<std::uint16_t>(0x10DE));
     EXPECT_EQ(Platform::LinuxText::pciId("0x10DE"), std::optional<std::uint16_t>(4318));
     EXPECT_EQ(Platform::LinuxText::pciId("0x1002\n"), std::optional<std::uint16_t>(0x1002));

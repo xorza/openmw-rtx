@@ -11,7 +11,6 @@
 #include <osg/Texture> // IWYU pragma: keep: the S3TC and BPTC formats, which Windows's gl.h lacks
 #include <osg/ref_ptr>
 
-#include <apps/components_tests/rtx/support/image.hpp>
 #include <components/resource/cachebudget.hpp>
 #include <components/resource/memoryarbiter.hpp>
 #include <components/rtx/image/alphaimage.hpp>
@@ -20,6 +19,7 @@
 #include <components/rtx/preprocess/texture/chainadmission.hpp>
 #include <components/rtx/preprocess/texture/chainscratch.hpp>
 #include <components/rtx/preprocess/texture/filefactspass.hpp>
+#include <components/testing/image.hpp>
 
 namespace Rtx {
 namespace {
@@ -33,7 +33,7 @@ TEST(RtxChainAdmissionTest, aMakingIsAdmittedAgainstWhatTheOthersHold) {
     Resource::MemoryArbiter memory(budget, Resource::SystemSampler::Sources{});
     ChainScratch scratch;
     scratch[ChainBuffer::Made] = static_cast<std::size_t>(6 * gib);
-    const osg::ref_ptr<osg::Image> file = Testing::makeImage("painted.dds", 2, 2);
+    const osg::ref_ptr<osg::Image> file = TestingOpenMW::makeImage("painted.dds", 2, 2);
 
     ChainAdmission unbounded(nullptr);
     std::optional<ChainAdmission::Ticket> one = unbounded.admit(scratch, *file);

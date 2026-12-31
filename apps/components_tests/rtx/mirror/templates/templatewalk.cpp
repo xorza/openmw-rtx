@@ -34,7 +34,6 @@
 #include <osg/ref_ptr>
 
 #include <apps/components_tests/rtx/support/graph.hpp>
-#include <apps/components_tests/rtx/support/image.hpp>
 #include <components/contentstore/store.hpp>
 #include <components/misc/constants.hpp>
 #include <components/misc/digestwords.hpp>
@@ -58,6 +57,7 @@
 #include <components/rtx/scene/meshtable.hpp>
 #include <components/sceneutil/extradata.hpp>
 #include <components/shader/automaps.hpp>
+#include <components/testing/image.hpp>
 #include <components/testing/util.hpp>
 
 namespace Rtx::Testing {
@@ -423,8 +423,8 @@ TEST(RtxTemplateWalkTest, aMeshThisCannotBuildIsLeftOutAndItsModelStands) {
 /// map, turns nothing.
 TEST(RtxTemplateWalkTest, aModelsMaterialsAreReadAChainOnceWithNoMesh) {
     const std::vector<osg::ref_ptr<osg::Texture2D>> frames{
-        new osg::Texture2D(makeImage("textures/lid0.dds", 2, 2)),
-        new osg::Texture2D(makeImage("textures/lid1.dds", 2, 2)),
+        new osg::Texture2D(TestingOpenMW::makeImage("textures/lid0.dds", 2, 2)),
+        new osg::Texture2D(TestingOpenMW::makeImage("textures/lid1.dds", 2, 2)),
     };
     osg::ref_ptr<NifOsg::FlipController> turnsLid = new NifOsg::FlipController(0, 1.0f, frames);
 
@@ -499,7 +499,7 @@ TEST(RtxTemplateWalkTest, aModelsMaterialsAreReadAChainOnceWithNoMesh) {
 /// the version before stands for walks this one would not make: move `TemplateWalk::sVersion` with this digest.
 /// A pass whose own version moved moves it too, and its keys say so.
 TEST(RtxTemplateWalkTest, aWalksKeysAreItsVersions) {
-    osg::ref_ptr<osg::Image> normals = makeImage("textures/tx_rock_n.dds", 2, 2);
+    osg::ref_ptr<osg::Image> normals = TestingOpenMW::makeImage("textures/tx_rock_n.dds", 2, 2);
     std::fill_n(normals->data(), normals->getTotalSizeInBytes(), static_cast<std::uint8_t>(128));
 
     osg::ref_ptr<osg::Group> root = new osg::Group;

@@ -1,4 +1,4 @@
-# The harness: a library a folder (`cmake/RtxLibraries.cmake`), which knows no engine, so `components-tests` links them
+# The harness: a library a folder (`cmake/Libraries.cmake`), which knows no engine, so `components-tests` links them
 # without one, and one executable that links the game.
 
 add_subdirectory(instruments)
@@ -17,12 +17,20 @@ target_sources(
         hosted/checks.cpp
         hosted/gameclock.cpp
         hosted/hosted.cpp
+        hosted/hostedgame.cpp
         hosted/measurer.cpp
         hosted/memorykey.cpp
+        hosted/navcorpus.cpp
+        hosted/navplaces.cpp
+        hosted/navrun.cpp
         hosted/session.cpp
         hosted/stager.cpp
         hosted/standingnote.cpp
         hosted/stopwriter.cpp
+        hosted/walker.cpp
+        hosted/walkerchoice.cpp
+        hosted/walkers.cpp
+        hosted/worldbuild.cpp
         hosted/worldmap.cpp
         hosted/worldwatch.cpp
     PRIVATE
@@ -34,12 +42,20 @@ target_sources(
                 hosted/checks.hpp
                 hosted/gameclock.hpp
                 hosted/hosted.hpp
+                hosted/hostedgame.hpp
                 hosted/measurer.hpp
                 hosted/memorykey.hpp
+                hosted/navcorpus.hpp
+                hosted/navplaces.hpp
+                hosted/navrun.hpp
                 hosted/session.hpp
                 hosted/stager.hpp
                 hosted/standingnote.hpp
                 hosted/stopwriter.hpp
+                hosted/walker.hpp
+                hosted/walkerchoice.hpp
+                hosted/walkers.hpp
+                hosted/worldbuild.hpp
                 hosted/worldmap.hpp
                 hosted/worldwatch.hpp
 )
@@ -47,6 +63,11 @@ target_sources(
 set(hosted_depends
     openmw-lib
     openmw-components
+    openmw-nav-types
+    openmw-nav-tile
+    openmw-nav-corpus
+    openmw-nav-store
+    openmw-nav
     openmw-rtx-common
     openmw-rtx-options
     openmw-rtx-containers
@@ -71,7 +92,7 @@ set(hosted_depends
     openmw-rtxtool-window
 )
 target_link_libraries(openmw-rtxtool PRIVATE ${hosted_depends})
-openmw_rtx_record_library(openmw-rtxtool apps/rtxtool ${hosted_depends})
+openmw_record_library(openmw-rtxtool apps/rtxtool ${hosted_depends})
 
 if(WIN32)
     target_sources(openmw-rtxtool PRIVATE openmw-rtxtool.manifest)

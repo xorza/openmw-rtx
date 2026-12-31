@@ -14,7 +14,6 @@
 #include <osg/Vec2d>
 #include <osg/Vec3f>
 
-#include <apps/components_tests/rtx/support/death.hpp>
 #include <apps/components_tests/rtx/support/geometry.hpp>
 #include <apps/components_tests/rtx/support/layers.hpp>
 #include <apps/components_tests/rtx/support/testcamera.hpp>
@@ -48,6 +47,7 @@
 #include <components/rtxvulkan/scene/sceneacceleration.hpp>
 #include <components/rtxvulkan/vulkanrenderer.hpp>
 #include <components/sky/skyclock.hpp>
+#include <components/testing/death.hpp>
 #include <components/vfs/pathutil.hpp>
 
 namespace Rtx {
@@ -199,7 +199,7 @@ TEST_F(RtxFramesTest, aShownFrameIsNotReadAcrossTargetsLetGo) {
     EXPECT_EQ(values.size(), std::size_t{ sEveryPixel } * 4);
 
     mRenderer.reservePicture(32, 32);
-    Testing::expectAssertDies(
+    TestingOpenMW::expectAssertDies(
         [&] { mProbe.readShownRadiance(values); }, "the shown frame read back before any frame was drawn"
     );
 }

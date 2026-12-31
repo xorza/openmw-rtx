@@ -26,15 +26,13 @@
 #include <osg/Texture2D>
 #include <osg/ref_ptr>
 
-#include <apps/components_tests/rtx/support/bound.hpp>
 #include <apps/components_tests/rtx/support/graph.hpp>
-#include <apps/components_tests/rtx/support/image.hpp>
 #include <components/contentstore/store.hpp>
+#include <components/misc/jobprogress.hpp>
 #include <components/nifosg/controller.hpp>
 #include <components/resource/cachebudget.hpp>
 #include <components/resource/memoryarbiter.hpp>
 #include <components/resource/systemsampler.hpp>
-#include <components/rtx/common/jobprogress.hpp>
 #include <components/rtx/mirror/reading/surfacedescription.hpp>
 #include <components/rtx/mirror/templates/contentsource.hpp>
 #include <components/rtx/prepare/contentpreparation.hpp>
@@ -43,6 +41,8 @@
 #include <components/rtx/preprocess/contentpreprocessor.hpp>
 #include <components/rtx/preprocess/passkit/contentpass.hpp>
 #include <components/rtx/preprocess/passkit/stampedrecords.hpp>
+#include <components/testing/bound.hpp>
+#include <components/testing/image.hpp>
 #include <components/testing/util.hpp>
 
 namespace Rtx {
@@ -55,10 +55,10 @@ public:
         // its chain is made again.
         constexpr std::array<std::uint8_t, 20> bytes{ 128, 128, 255, 0, 128, 136, 255, 0, 120, 128, 247, 100, 112, 128,
             251, 200, 0, 0, 0, 0 };
-        mNormals = Testing::makeImageOf("textures/tx_rock_n.dds", 2, 2, GL_RGBA, bytes, { 16 });
+        mNormals = TestingOpenMW::makeImageOf("textures/tx_rock_n.dds", 2, 2, GL_RGBA, bytes, { 16 });
 
         // A ground diffuse of one level, whose chain is made whole.
-        mGround = Testing::makeFlatImage("textures/tx_ground.dds", 2, 2, 200);
+        mGround = TestingOpenMW::makeFlatImage("textures/tx_ground.dds", 2, 2, 200);
 
         mA = modelOf(Testing::makeQuad(), "textures/tx_a.dds");
         osg::ref_ptr<osg::Geometry> raised = Testing::makeQuad();
@@ -144,8 +144,8 @@ struct Prepared {
 };
 
 void awaitDone(ContentPreparation& preparation) {
-    const Testing::WaitBound bound(Testing::sColdPatience);
-    for (JobProgress progress = preparation.awaitProgress(std::chrono::milliseconds(100)); !progress.isDone();
+    const TestingOpenMW::WaitBound bound(TestingOpenMW::sColdPatience);
+    for (Misc::JobProgress progress = preparation.awaitProgress(std::chrono::milliseconds(100)); !progress.isDone();
         progress = preparation.awaitProgress(std::chrono::milliseconds(100))) {
         if (bound.passed()) {
             ADD_FAILURE() << "the preparation was " << progress.mMade << " of " << progress.mCount
@@ -310,9 +310,9 @@ TEST(RtxContentPreparationTest, aFlipbooksEveryFrameIsPreparedAsTheMapItTurns) {
     const PreparationSetup setup{ .mContent = content, .mStamps = content, .mStore = store, .mHands = 2 };
 
     const std::vector<osg::ref_ptr<osg::Texture2D>> frames{
-        new osg::Texture2D(Testing::makeFlatImage("textures/tx_frame0.dds", 2, 2, 100)),
+        new osg::Texture2D(TestingOpenMW::makeFlatImage("textures/tx_frame0.dds", 2, 2, 100)),
         nullptr,
-        new osg::Texture2D(Testing::makeFlatImage("textures/tx_frame1.dds", 2, 2, 150)),
+        new osg::Texture2D(TestingOpenMW::makeFlatImage("textures/tx_frame1.dds", 2, 2, 150)),
     };
     osg::ref_ptr<osg::Group> colour = new osg::Group;
     Testing::paint(*colour->getOrCreateStateSet(), "textures/tx_rest.dds");

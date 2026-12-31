@@ -1,13 +1,11 @@
-openmw_rtx_library(
+openmw_add_library(
     openmw-rtx-common
     DEPENDS
         openmw-rtx-shaders
     LINKS
         openmw-crash-notes
-        smhasher
     HEADERS
         align.hpp
-        asserts.hpp
         cardaddress.hpp
         clock.hpp
         deviceepoch.hpp
@@ -16,7 +14,6 @@ openmw_rtx_library(
         halffloat.hpp
         holdtier.hpp
         index.hpp
-        jobprogress.hpp
         letgo.hpp
         maproom.hpp
         mebibytes.hpp

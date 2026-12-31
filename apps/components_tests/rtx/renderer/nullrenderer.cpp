@@ -7,7 +7,6 @@
 
 #include <gtest/gtest.h>
 
-#include <apps/components_tests/rtx/support/death.hpp>
 #include <apps/components_tests/rtx/support/geometry.hpp>
 #include <apps/components_tests/rtx/support/nullfeed.hpp>
 #include <components/rtx/frame/camera.hpp>
@@ -25,6 +24,7 @@
 #include <components/rtx/scene/sceneidentities.hpp>
 #include <components/rtx/scene/slot.hpp>
 #include <components/rtx/shaders/gbuffer.h>
+#include <components/testing/death.hpp>
 #include <components/vfs/pathutil.hpp>
 
 namespace Rtx {
@@ -165,9 +165,11 @@ TEST(RtxNullRendererTest, aResidencyFrameOpenedInsideAnotherDies) {
     Residency residency(renderer, SlotLayout{});
     Testing::NullFeed feed;
 
-    Testing::expectAssertDies([&] { residency.closeFrame(renderer); }, "a residency frame closed that none opened");
+    TestingOpenMW::expectAssertDies(
+        [&] { residency.closeFrame(renderer); }, "a residency frame closed that none opened"
+    );
     residency.openFrame(renderer, feed, {});
-    Testing::expectAssertDies(
+    TestingOpenMW::expectAssertDies(
         [&] { residency.openFrame(renderer, feed, {}); }, "a residency frame opened inside another"
     );
     residency.closeFrame(renderer);
@@ -321,8 +323,8 @@ TEST(RtxNullRendererTest, theExtentsAndThePictureFollowTheSizeAndTheUpscale) {
     renderer.setHdr(true);
     EXPECT_TRUE(renderer.getProfile().mHdr);
     EXPECT_FALSE(renderer.offersHdr()) << "a display found without a window";
-    Testing::expectAssertDies([&] { renderer.setGamma(0.0f); }, "a gamma its reader should have refused");
-    Testing::expectAssertDies(
+    TestingOpenMW::expectAssertDies([&] { renderer.setGamma(0.0f); }, "a gamma its reader should have refused");
+    TestingOpenMW::expectAssertDies(
         [&] { renderer.setBounceRays(Shaders::MAX_BOUNCE_RAYS + 1); }, "a count its reader should have refused"
     );
 }

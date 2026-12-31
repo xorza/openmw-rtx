@@ -13,7 +13,11 @@ target_sources(
         mwlua/surfacelight.cpp
         mwlua/testmwscriptbindings.cpp
         mwlua/testobjectcache.cpp
+        mwmechanics/obstacle.cpp
+        mwmechanics/pathfinding.cpp
+        mwphysics/actorshape.cpp
         mwphysics/object.cpp
+        mwphysics/objectcollision.cpp
         mwphysics/ptrholder.cpp
         mwphysics/stepper.cpp
         mwphysics/testscriptedcollisions.cpp
@@ -31,6 +35,7 @@ target_sources(
         mwrender/sessiontimes.cpp
         mwrender/eyereader.cpp
         mwrender/localmap.cpp
+        mwrender/pathlines.cpp
         mwrender/pendingpaints.cpp
         mwrender/pixels.cpp
         mwrender/precipitation.cpp
@@ -46,7 +51,6 @@ target_sources(
         mwrender/waterwakes.cpp
         mwrender/rtxsupport.cpp
         mwrender/rtxwindow.cpp
-        mwrender/screenwait.cpp
         mwrender/searules.cpp
         mwrender/skystate.cpp
         mwrender/traceclocks.cpp
@@ -68,7 +72,9 @@ target_sources(
         mwworld/testduration.cpp
         mwworld/testlocalscripts.cpp
         mwworld/testlowestpoints.cpp
+        mwworld/testnavigatorcontent.cpp
         mwworld/testnavigatorplacement.cpp
+        mwworld/testnavmeshpreparation.cpp
         mwworld/testpositioncellgrid.cpp
         mwworld/testptr.cpp
         mwworld/testrefdata.cpp
@@ -90,7 +96,8 @@ target_sources(
 target_link_libraries(
     openmw-tests
     PRIVATE
-        openmw-test-support
+        openmw-rtx-test-support
+        openmw-testing
         openmw-test-options
         GTest::gtest
         GTest::gmock

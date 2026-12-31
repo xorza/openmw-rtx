@@ -19,7 +19,6 @@
 #include <boost/program_options/parsers.hpp>
 #include <boost/program_options/variables_map.hpp>
 
-#include <apps/components_tests/rtx/support/death.hpp>
 #include <apps/components_tests/rtx/support/refusal.hpp>
 #include <apps/rtxtool/line/framed.hpp>
 #include <apps/rtxtool/line/options.hpp>
@@ -38,6 +37,7 @@
 #include <components/rtx/options/upscale.hpp>
 #include <components/rtx/renderer/rendereroptions.hpp>
 #include <components/rtx/world/weather.hpp>
+#include <components/testing/death.hpp>
 #include <components/testing/util.hpp>
 
 namespace RtxTool {
@@ -187,6 +187,52 @@ TEST(RtxToolOptionsTest, aStopRunsItsFramesOrItsSecondsAndNeverBoth) {
         refusalOf(options, { "--accumulate=64", "--repeat=3" }, Verb::Shot),
         "--accumulate and --repeat each say how many frames a picture takes, so only one can be named"
     );
+}
+
+/// `nav` asks the pathgrids' edges unless told to do one other thing, and takes every tile unless told one in how many,
+/// where a tour has its own sample.
+TEST(RtxToolOptionsTest, navDoesOneThing) {
+    const ToolOptions options = makeOptions(Rtx::ValidationLevel::Off);
+    const auto nav = [&](const std::vector<std::string>& line) { return lineOf(options, line, Verb::Nav).mNav; };
+    EXPECT_EQ(nav({}).mMode, NavMode::Edges);
+    EXPECT_EQ(nav({ "--walkers" }).mMode, NavMode::Walkers);
+    EXPECT_EQ(nav({ "--tiles=out/tiles.bin" }).mMode, NavMode::Tiles);
+    EXPECT_EQ(nav({ "--tiles=out/tiles.bin" }).mTiles, std::filesystem::path("out/tiles.bin"));
+    EXPECT_EQ(nav({ "--tiles=out/tiles.bin" }).mEvery, 1u);
+    EXPECT_EQ(nav({ "--tiles=out/tiles.bin", "--every=400" }).mEvery, 400u);
+    EXPECT_EQ(nav({ "--build" }).mMode, NavMode::Build);
+    EXPECT_EQ(nav({ "--build" }).mEvery, 1u);
+    EXPECT_EQ(nav({ "--build", "--every=8" }).mEvery, 8u);
+
+    const std::string two = "--walkers, --tiles and --build each say what nav does, so only one can be named";
+    EXPECT_EQ(refusalOf(options, { "--walkers", "--tiles=out/tiles.bin" }, Verb::Nav), two);
+    EXPECT_EQ(refusalOf(options, { "--walkers", "--build" }, Verb::Nav), two);
+    EXPECT_EQ(refusalOf(options, { "--build", "--tiles=out/tiles.bin" }, Verb::Nav), two);
+    for (const std::vector<std::string>& line :
+        { std::vector<std::string>{ "--every=8" }, { "--walkers", "--every=8" } }) {
+        EXPECT_EQ(
+            refusalOf(options, line, Verb::Nav),
+            "nav reads --every with --tiles or --build, and asks every edge and walks every leg"
+        );
+    }
+    EXPECT_EQ(
+        refusalOf(options, { "--build", "--against=out/nav" }, Verb::Nav),
+        "nav holds edges and walks against an earlier run's: `omw record` compares two builds"
+    );
+}
+
+/// The performance cores' unless told a number, and all is more than any machine has.
+TEST(RtxToolOptionsTest, navKeepsToTheCpusItIsTold) {
+    const ToolOptions options = makeOptions(Rtx::ValidationLevel::Off);
+    EXPECT_EQ(lineOf(options, {}, Verb::Nav).mCpus, std::nullopt);
+    EXPECT_EQ(lineOf(options, { "--cpus=2" }, Verb::Nav).mCpus, 2u);
+    EXPECT_EQ(lineOf(options, { "--cpus=all" }, Verb::Nav).mCpus, std::numeric_limits<std::size_t>::max());
+    for (const std::string wrong : { "0", "-1", "two", "1.5" }) {
+        EXPECT_EQ(
+            refusalOf(options, { "--cpus=" + wrong }, Verb::Nav),
+            "--cpus=" + wrong + " is neither all nor a number over nought"
+        );
+    }
 }
 
 /// A relief left unmarched is a tuple's kernels' own, so the full tuple's alone cannot leave it out: the two
@@ -394,8 +440,7 @@ TEST(RtxToolOptionsTest, aCommandRefusesAnOptionItDoesNotRead) {
 
     EXPECT_EQ(
         options.complainAbout(parse(options, { "--views=balmora" }), Verb::View),
-        "`view` does not read --views, which belongs to every command but `info`, `view`, `film` and "
-        "`tour`.\n"
+        "`view` does not read --views, which belongs to `scene`, `shot`, `bench`, `check` and `noise`.\n"
     );
 
     EXPECT_EQ(options.complainAbout(parse(options, { "--views=balmora" }), Verb::Bench), "")
@@ -415,11 +460,11 @@ TEST(RtxToolOptionsTest, aCommandRefusesAnOptionItDoesNotRead) {
     // sky on the line would be thrown away.
     EXPECT_EQ(
         options.complainAbout(parse(options, { "--hour=6" }), Verb::Film),
-        "`film` does not read --hour, which belongs to every command but `info`, `film` and `tour`.\n"
+        "`film` does not read --hour, which belongs to every command but `info`, `film`, `tour` and `nav`.\n"
     );
     EXPECT_EQ(
         options.complainAbout(parse(options, { "--weather=Rain" }), Verb::Tour),
-        "`tour` does not read --weather, which belongs to every command but `info`, `film` and `tour`.\n"
+        "`tour` does not read --weather, which belongs to every command but `info`, `film`, `tour` and `nav`.\n"
     );
     EXPECT_EQ(options.complainAbout(parse(options, { "--keys=tour.keys" }), Verb::View), "")
         << "a window writes the keys a film reads";
@@ -506,7 +551,7 @@ TEST(RtxToolOptionsTest, anOwnedOptionSaysSoInItsHelpLine) {
 
     const auto lineFor = [&](const std::string& name) { return options.mDescription.find(name, false).description(); };
 
-    EXPECT_TRUE(lineFor("views").starts_with("with every command but `info`, `view`, `film` and `tour`, "))
+    EXPECT_TRUE(lineFor("views").starts_with("with `scene`, `shot`, `bench`, `check` and `noise`, "))
         << lineFor("views");
     EXPECT_TRUE(lineFor("find").starts_with("with `scene`, ")) << lineFor("find");
     EXPECT_TRUE(lineFor("warmup").starts_with("with `bench`, ")) << "the clock is a bench's to wait for";
@@ -547,16 +592,18 @@ TEST(RtxVerbsTest, everyCommandHasOneName) {
     EXPECT_EQ(verbNamed("noise"), Verb::Noise);
     EXPECT_EQ(verbName(Verb::Tour), "tour");
     EXPECT_EQ(verbNamed("tour"), Verb::Tour);
+    EXPECT_EQ(verbName(Verb::Nav), "nav");
+    EXPECT_EQ(verbNamed("nav"), Verb::Nav);
     EXPECT_EQ(verbNamed("nonesuch"), std::nullopt);
     EXPECT_EQ(verbNamed(""), std::nullopt);
 
-    // Nine commands, each its own bit: a set holds exactly what it was given, and its complement the
+    // Ten commands, each its own bit: a set holds exactly what it was given, and its complement the
     // rest.
-    EXPECT_EQ(VerbSet::every().size(), 9u) << "the nine `--help` prints";
+    EXPECT_EQ(VerbSet::every().size(), 10u) << "the ten `--help` prints";
     EXPECT_EQ(VerbSet{}.size(), 0u);
     EXPECT_EQ(VerbSet::every().complement(), VerbSet{});
     EXPECT_EQ(VerbSet{}.complement(), VerbSet::every());
-    EXPECT_EQ(VerbSet{ Verb::Shot }.complement().size(), 8u);
+    EXPECT_EQ(VerbSet{ Verb::Shot }.complement().size(), 9u);
     EXPECT_FALSE(VerbSet{ Verb::Shot }.complement().contains(Verb::Shot));
     EXPECT_TRUE(VerbSet{ Verb::Shot }.complement().contains(Verb::Noise));
     EXPECT_TRUE((VerbSet{ Verb::Bench, Verb::Check }.contains(Verb::Check)));
@@ -690,7 +737,15 @@ TEST(RtxOwnConfigTest, everythingButALiveRunsDirectoryIsSwept) {
     EXPECT_EQ(left, 1u) << "only the live run stays";
 
     // A relative folder is the working directory's, which is no folder of runs.
-    Rtx::Testing::expectDies([] { sweepAllButLiveRuns("rtxtool"); }, "the runs' folder is not an absolute path");
+    TestingOpenMW::expectDies([] { sweepAllButLiveRuns("rtxtool"); }, "the runs' folder is not an absolute path");
+}
+
+/// **One choice says where every store of a run is**: the player's cache, a directory of the run's own, or nowhere.
+TEST(RtxStoresFolderTest, theChoiceNamesTheFolderOfEveryStore) {
+    const std::filesystem::path cache("/cache");
+    EXPECT_EQ(findStoresFolder(GameContentCache{}, cache), cache);
+    EXPECT_EQ(findStoresFolder(std::filesystem::path("/own"), cache), std::filesystem::path("/own"));
+    EXPECT_EQ(findStoresFolder(NoContentCache{}, cache), std::nullopt);
 }
 } // namespace
 } // namespace RtxTool

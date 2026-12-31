@@ -5,13 +5,12 @@
 # **All of it one component, `game`**, which `omw archive` asks for by name: a dependency's own install rules, in no
 # component of ours, stay out of the package.
 
-# The game's programs: the game, and what the launcher and the wizard start, the importer and the navmesh tool.
+# The game's programs: the game, the launcher and the wizard, and the importer the two start.
 set(installed_programs
     openmw
     openmw-launcher
     openmw-wizard
     openmw-iniimporter
-    openmw-navmeshtool
 )
 # **What an install carries, built alone**: `omw archive` builds this and not `all`, so a release links none of the
 # tests, the benchmarks or the harness, each another link under link-time optimisation. The programs
@@ -22,7 +21,7 @@ add_dependencies(openmw-installed ${installed_programs})
 # The licences of what the fork compiles into the binaries, beside the GPL's own text: each asks for
 # its notice in every copy, binaries included, but SDL's zlib, which goes in so that no licence of
 # what is compiled in is missing. `files/licenses` holds each text as its source ships it, and
-# FidelityFX's stays with its headers.
+# FidelityFX's stays with its sources.
 set(licenses "${CMAKE_INSTALL_DOCDIR}/licenses")
 
 # The vcpkg set's, each port's own `copyright` as vcpkg installs it, under the port's name: every library the
@@ -50,6 +49,7 @@ install(
         "${PROJECT_SOURCE_DIR}/files/licenses/VulkanMemoryAllocator.txt"
         "${PROJECT_SOURCE_DIR}/files/licenses/volk.txt"
         "${PROJECT_SOURCE_DIR}/files/licenses/SDL3.txt"
+        "${PROJECT_SOURCE_DIR}/files/licenses/recastnavigation.txt"
         "${PROJECT_SOURCE_DIR}/files/licenses/rgbcx.txt"
         "${PROJECT_SOURCE_DIR}/files/licenses/bc7enc.txt"
         "${PROJECT_SOURCE_DIR}/files/licenses/Lucide.txt"

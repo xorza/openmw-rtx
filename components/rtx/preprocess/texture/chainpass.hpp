@@ -14,12 +14,12 @@
 
 #include <components/contentstore/key.hpp>
 #include <components/misc/bytebuffer.hpp>
+#include <components/misc/valuebytes.hpp>
 #include <components/rtx/common/letgo.hpp>
 #include <components/rtx/image/chainbuild.hpp>
 #include <components/rtx/image/madelayout.hpp>
 #include <components/rtx/image/textureencoding.hpp>
 #include <components/rtx/image/textureformat.hpp>
-#include <components/rtx/preprocess/passkit/contentbytes.hpp>
 #include <components/rtx/preprocess/passkit/contentcodec.hpp>
 #include <components/rtx/preprocess/passkit/contentpass.hpp>
 #include <components/rtx/preprocess/passkit/filekeys.hpp>
@@ -124,7 +124,7 @@ public:
     /// one past the highest here**, which takes the pass's own with it: the store files the kind in a new folder,
     /// takes over the chains still asked for, and retires what the encoding left with the old one. Raised to the
     /// highest and no further, its old chains stood in the kind's folder for as long as that kept its number.
-    static constexpr std::array<std::uint32_t, 3> sVersions{ 8, 8, 8 };
+    static constexpr std::array<std::uint32_t, 3> sVersions{ 10, 10, 9 };
     static constexpr std::uint32_t sVersion = std::ranges::max(sVersions);
 
     static constexpr std::uint32_t versionOf(const Input& input) {
@@ -200,7 +200,7 @@ struct ContentCodec<MadeChain> {
     static void encode(const MadeChain& chain, Misc::ByteBuffer& into) {
         into.reserve(into.size() + chain.mBytes.size() + 1);
         into.insert(into.end(), chain.mBytes.begin(), chain.mBytes.end());
-        ContentBytes::put(into, static_cast<std::uint8_t>(chain.mForm));
+        Misc::putValue(into, static_cast<std::uint8_t>(chain.mForm));
     }
 
     /// The same of a chain nobody reads again, its bytes moved into an empty payload rather than copied:
@@ -209,7 +209,7 @@ struct ContentCodec<MadeChain> {
         assert(into.empty() && "a chain moved into a payload that holds something");
         into = std::move(chain.mBytes);
         chain.mBytes = Misc::ByteBuffer();
-        ContentBytes::put(into, static_cast<std::uint8_t>(chain.mForm));
+        Misc::putValue(into, static_cast<std::uint8_t>(chain.mForm));
     }
 
     static bool decode(Misc::ByteBuffer& payload, MadeChain& chain) {

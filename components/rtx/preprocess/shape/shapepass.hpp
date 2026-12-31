@@ -10,7 +10,7 @@
 
 #include <components/contentstore/key.hpp>
 #include <components/misc/bytebuffer.hpp>
-#include <components/rtx/preprocess/passkit/contentbytes.hpp>
+#include <components/misc/valuebytes.hpp>
 #include <components/rtx/preprocess/passkit/contentcodec.hpp>
 #include <components/rtx/preprocess/passkit/contentpass.hpp>
 #include <components/rtx/scene/foldedshape.hpp>
@@ -95,7 +95,7 @@ struct ContentCodec<ShapePass::Output> {
             shape.mSources.empty() ? 0u : std::ranges::max(shape.mSources)
         );
         const bool narrow = most <= 0xffffu;
-        ContentBytes::put(
+        Misc::putValue(
             into,
             static_cast<std::uint8_t>(
                 (shape.mShape.mSheet ? 1u : 0u) | (shape.mShape.mFolded ? 2u : 0u) | (shape.mShape.mPocketed ? 4u : 0u)
@@ -104,53 +104,57 @@ struct ContentCodec<ShapePass::Output> {
         );
         const auto putIndices = [&](const std::vector<std::uint32_t>& indices) {
             if (!narrow) {
-                ContentBytes::putRun(into, std::span<const std::uint32_t>(indices));
+                Misc::putRun(into, std::span<const std::uint32_t>(indices));
                 return;
             }
-            ContentBytes::put(into, static_cast<std::uint32_t>(indices.size()));
+            Misc::putValue(into, static_cast<std::uint32_t>(indices.size()));
             for (const std::uint32_t index : indices) {
-                ContentBytes::put(into, static_cast<std::uint16_t>(index));
+                Misc::putValue(into, static_cast<std::uint16_t>(index));
             }
         };
         putIndices(shape.mKept);
-        ContentBytes::put(into, static_cast<std::uint32_t>(shape.mNormals.size()));
+        Misc::putValue(into, static_cast<std::uint32_t>(shape.mNormals.size()));
         for (const osg::Vec3f& normal : shape.mNormals) {
-            ContentBytes::put(into, Shaders::packNormal(normal));
+            Misc::putValue(into, Shaders::packNormal(normal));
         }
         putIndices(shape.mSources);
     }
 
     static bool decode(std::span<const std::byte> from, ShapePass::Output& shape) {
         std::uint8_t findings = 0;
-        if (!ContentBytes::take(from, findings) || findings > 15u) {
+        if (!Misc::takeValue(from, findings) || findings > 15u) {
             return false;
         }
         const bool narrow = (findings & 8u) != 0;
         const auto takeIndices = [&](std::vector<std::uint32_t>& indices) {
             if (!narrow) {
-                return ContentBytes::takeRun(from, indices);
+                return Misc::takeRun(from, indices);
             }
             std::uint32_t count = 0;
-            if (!ContentBytes::take(from, count) || from.size() / sizeof(std::uint16_t) < count) {
+            if (!Misc::takeValue(from, count) || from.size() / sizeof(std::uint16_t) < count) {
                 return false;
             }
             indices.resize(count);
             for (std::uint32_t& index : indices) {
                 std::uint16_t narrowed = 0;
-                ContentBytes::take(from, narrowed);
+                if (!Misc::takeValue(from, narrowed)) {
+                    return false;
+                }
                 index = narrowed;
             }
             return true;
         };
         std::uint32_t normals = 0;
-        if (!takeIndices(shape.mKept) || !ContentBytes::take(from, normals)
+        if (!takeIndices(shape.mKept) || !Misc::takeValue(from, normals)
             || from.size() / sizeof(std::uint32_t) < normals) {
             return false;
         }
         shape.mNormals.resize(normals);
         for (osg::Vec3f& normal : shape.mNormals) {
             std::uint32_t word = 0;
-            ContentBytes::take(from, word);
+            if (!Misc::takeValue(from, word)) {
+                return false;
+            }
             normal = Shaders::unpackNormal(word);
         }
         if (!takeIndices(shape.mSources) || !from.empty()) {

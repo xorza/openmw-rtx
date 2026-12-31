@@ -13,7 +13,6 @@
 #include <osg/ref_ptr>
 
 #include <apps/components_tests/rtx/support/bc7block.hpp>
-#include <apps/components_tests/rtx/support/image.hpp>
 #include <apps/components_tests/rtx/support/pooledchain.hpp>
 #include <components/contentstore/key.hpp>
 #include <components/misc/bytebuffer.hpp>
@@ -25,6 +24,7 @@
 #include <components/rtx/preprocess/texture/chainpass.hpp>
 #include <components/rtx/preprocess/texture/conversionpass.hpp>
 #include <components/rtx/preprocess/texture/filefactspass.hpp>
+#include <components/testing/image.hpp>
 
 namespace Rtx {
 namespace {
@@ -67,7 +67,7 @@ osg::ref_ptr<osg::Image> makeImage(
 ) {
     std::vector<std::uint8_t> both(bytes.begin(), bytes.end());
     both.insert(both.end(), second.begin(), second.end());
-    return Testing::makeImageOf(
+    return TestingOpenMW::makeImageOf(
         "textures/tx_guard.dds", 2, 2, GL_RGBA, both,
         second.empty() ? osg::Image::MipmapDataType{} : osg::Image::MipmapDataType{ 16 }
     );
@@ -78,14 +78,25 @@ osg::ref_ptr<osg::Image> makeImage(
 osg::ref_ptr<osg::Image> makeBlockImage() {
     constexpr std::array<std::uint8_t, 16> bytes{ 0x1f, 0x84, 0x00, 0x00, 0x1b, 0x6c, 0xb1, 0xe4, //
         0, 0, 0, 0, 0, 0, 0, 0 };
-    return Testing::makeImageOf("textures/tx_guard_block.dds", 4, 4, GL_COMPRESSED_RGB_S3TC_DXT1_EXT, bytes, { 8 });
+    return TestingOpenMW::makeImageOf(
+        "textures/tx_guard_block.dds", 4, 4, GL_COMPRESSED_RGB_S3TC_DXT1_EXT, bytes, { 8 }
+    );
+}
+
+/// A 4x4 BC5 normal map of one block, every texel one entry between the endpoints: red 185.71, of the ramp of eight
+/// from 200 to 100, and green 140.8, of the ramp of six from 100 to 151. One value a channel, because BC7 fits a block
+/// of many within its own step and a reader that floors its ramps passes for one that rounds them.
+osg::ref_ptr<osg::Image> makeTwoChannelImage() {
+    constexpr std::array<std::uint8_t, 16> bytes{ 200, 100, 0x92, 0x24, 0x49, 0x92, 0x24, 0x49, //
+        100, 151, 0x6D, 0xDB, 0xB6, 0x6D, 0xDB, 0xB6 };
+    return TestingOpenMW::makeImageOf("textures/tx_guard_bc5.dds", 4, 4, GL_COMPRESSED_RED_GREEN_RGTC2_EXT, bytes);
 }
 
 /// The block the image tests share (`Testing::sharedBc7Block`) as a four-by-four sheet of BC7.
 osg::ref_ptr<osg::Image> makeBc7Image() {
-    return Testing::makeImageOf(
+    return TestingOpenMW::makeImageOf(
         "textures/tx_shared_bc7.dds", 4, 4, GL_COMPRESSED_SRGB_ALPHA_BPTC_UNORM,
-        Testing::fileBytesOf(Testing::sharedBc7Block())
+        TestingOpenMW::fileBytesOf(Testing::sharedBc7Block())
     );
 }
 
@@ -123,6 +134,10 @@ TEST(RtxPassVersionsTest, everyStoredPassComputesWhatItsVersionRecords) {
         content, ChainPass::Input{ .mImage = *makeImage(heights, { 0, 0, 0, 0 }), .mEncoding = TextureEncoding::Normal }
     );
     ASSERT_EQ(chain.mForm, ChainForm::Bc7);
+    const MadeChain twoChannels = *Testing::chainOf(
+        content, ChainPass::Input{ .mImage = *makeTwoChannelImage(), .mEncoding = TextureEncoding::Normal }
+    );
+    ASSERT_EQ(twoChannels.mForm, ChainForm::Bc7);
     const MadeChain data = *Testing::chainOf(
         content, ChainPass::Input{ .mImage = *makeBlockImage(), .mEncoding = TextureEncoding::Data }
     );
@@ -156,6 +171,7 @@ TEST(RtxPassVersionsTest, everyStoredPassComputesWhatItsVersionRecords) {
         Recorded{ "shape", ShapePass::sVersion, digestOf(shape) },
         Recorded{ "file facts", FileFactsPass::sVersion, digestOf(facts) },
         Recorded{ "normal chain", ChainPass::sVersions[2], digestOf(chain) },
+        Recorded{ "two channels' chain", ChainPass::sVersions[2], digestOf(twoChannels) },
         Recorded{ "data chain", ChainPass::sVersions[1], digestOf(data) },
         Recorded{ "heights' facts", FileFactsPass::sVersion, digestOf(heightFacts) },
         Recorded{ "BC7 facts", FileFactsPass::sVersion, digestOf(bc7Facts) },
@@ -166,13 +182,14 @@ TEST(RtxPassVersionsTest, everyStoredPassComputesWhatItsVersionRecords) {
     const std::array recorded{
         Recorded{ "shape", 6, 0xfe8b49f90aed1c6d },
         Recorded{ "file facts", 4, 0xfc2f46fb54ca4255 },
-        Recorded{ "normal chain", 8, 0x49e28ea38c0ba847 },
-        Recorded{ "data chain", 8, 0x6bf8b7518c018d9e },
+        Recorded{ "normal chain", 9, 0x49e28ea38c0ba847 },
+        Recorded{ "two channels' chain", 9, 0x79fbd66d5a1b066d },
+        Recorded{ "data chain", 10, 0x6bf8b7518c018d9e },
         Recorded{ "heights' facts", 4, 0xb0b083362a51583c },
         Recorded{ "BC7 facts", 4, 0xc9d168acff85c765 },
-        Recorded{ "converted specular", 6, 0xed492221331d8e6e },
-        Recorded{ "colour chain", 8, 0xe658dfe00eb42eca },
-        Recorded{ "converted colour", 6, 0xa36abf8ab8b23d14 },
+        Recorded{ "converted specular", 7, 0xed492221331d8e6e },
+        Recorded{ "colour chain", 10, 0x8e100446693a32b7 },
+        Recorded{ "converted colour", 7, 0xa36abf8ab8b23d14 },
     };
     for (std::size_t at = 0; at < computed.size(); ++at) {
         EXPECT_EQ(computed[at].mVersion, recorded[at].mVersion)

@@ -13,7 +13,6 @@
 #include <osg/Matrixf>
 #include <osg/Vec3f>
 
-#include <apps/components_tests/rtx/support/death.hpp>
 #include <apps/components_tests/rtx/support/displaycurve.hpp>
 #include <apps/components_tests/rtx/support/geometry.hpp>
 #include <apps/components_tests/rtx/support/guiquad.hpp>
@@ -46,6 +45,7 @@
 #include <components/rtxvulkan/gui/guitextures.hpp>
 #include <components/rtxvulkan/picturetracer.hpp>
 #include <components/rtxvulkan/vulkanrenderer.hpp>
+#include <components/testing/death.hpp>
 #include <components/vfs/pathutil.hpp>
 
 namespace Rtx {
@@ -1265,7 +1265,7 @@ TEST_F(RtxGuiTexturesTest, aTableTakenApartWithASlotOutDies) {
         textures.finish();
     }
 
-    Testing::expectAssertDies(
+    TestingOpenMW::expectAssertDies(
         [&] {
             GuiTextures textures(getDevice());
             textures.add(2, 2);

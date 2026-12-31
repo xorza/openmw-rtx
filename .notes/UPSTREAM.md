@@ -116,9 +116,8 @@ merge that touches `components/resource`, `bsa`, `files` or `platform/file*` res
 - The caches kept by a byte budget in one least-recently-used order (`Resource::CacheBudget`) in place of `cache expiry
   delay`, each load stating its bytes (`Resource::Loaded`). `ResourceSystem` owns the budget and the
   `Resource::MemoryArbiter` that derives it on a thread of its own, which also destroys what was evicted;
-  `BudgetedObjectCache::update` stamps in runs, the lock let go between them. `navmeshtool` hands a
-  budget with no bound. Cost: also a conflict with the managers' constructors, `ResourceSystem`'s, or the physics
-  system's shape manager.
+  `BudgetedObjectCache::update` stamps in runs, the lock let go between them. Cost: also a conflict with the managers'
+  constructors, `ResourceSystem`'s, or the physics system's shape manager.
 - One load a key in flight (`BudgetedObjectCache::getOrLoad`), which `SceneManager::getTemplate`, `NifFileManager::get`,
   `ImageManager::getImage`, `KeyframeManager::get` and `BulletShapeManager::getShape` load through: two threads that
   missed one model both loaded it.
@@ -141,9 +140,10 @@ merge that touches `components/resource`, `bsa`, `files` or `platform/file*` res
   budgeted manager has none, so every exterior crossing preloaded the terrain again.
 - A model's texture holds the file's header and not its texels where the renderer reads texels itself
   (`ImageManager::getModelImage` in the NIF loader's `getTextureImage`, the COLLADA post-load visitor's `addTexture`,
-  the scene manager's image reader, `SceneUtil::addEnchantedGlow` and `MWRender::overrideTexture`): cached models held 7.6 GiB of texels under the
-  PBR replacers. `ImageManager::setModelImages` takes the renderer's `Resource::HeaderDeriver`, so a file is keyed where
-  it is read and never read twice. `SceneUtil::getGlowTextureNames` lists the glow's sheets for the preparation.
+  the scene manager's image reader, `SceneUtil::addEnchantedGlow` and `MWRender::overrideTexture`): cached models held
+  7.6 GiB of texels under the PBR replacers. `ImageManager::setModelImages` takes the renderer's
+  `Resource::HeaderDeriver`, so a file is keyed where it is read and never read twice. `SceneUtil::getGlowTextureNames`
+  lists the glow's sheets for the preparation.
 - A model is handed to the renderer where it is loaded, once a template (`SceneManager::setModelDeriver`), so each
   geometry carries its fold.
 - What a load states of its entry is counted in the fork's `resource/entrybytes.{hpp,cpp}`, which the four loads call in
@@ -166,37 +166,114 @@ merge that touches `components/resource`, `bsa`, `files` or `platform/file*` res
 
 **The navigator** (`docs/navigator.md`), whose decisions and refusals stand there:
 
-- Its tile cache under the caches' byte budget, yielding first (`NavMeshTilesCache` a `Resource::BudgetedCache`), and
-  `[Navigator] max nav mesh tiles cache size` gone. It is keyed on the tile store's `ContentStore::Key` in place of
-  `RecastMeshData`, a job's key made once in `processInitialJob`. `releaseItem` lowers a use count under the lock, where
-  a tile in use could be filed free (a fix upstream could take).
-- Its tiles in the content store (`DetourNavigator::NavMeshTileStore`) in place of the SQLite database, which leaves the
-  build. A tile is keyed on its recast mesh's triangles, so `MeshSource` and `ObjectTransform` go. `openmw-navmeshtool`
-  loses `--remove-unused-tiles` and the vacuum, `[Navigator]` loses `write to navmeshdb` and `max navmeshdb file size`,
-  and Recast is the pinned commit. Cost: a conflict with every upstream change to the database worker, the input
-  serialization, `openmw-navmeshtool`, `RecastMesh`, `RecastMeshBuilder::addObject`,
-  `TileCachedRecastMeshManager::makeMesh`, `Scene::addObject` and `World::updateNavigatorObject`.
-- What is kept: a tile that holds what moved never is (`RecastMesh::holdsMoved`), and every other is, one of
+- `components/detournavigator` is `components/nav`, a folder for each part, and its namespace `Nav`, with the tests and
+  the benchmark beside it, and is rebuilt there. Upstream's files that hold behaviour stay off the kept-deleted list, so
+  a fix of theirs arrives as a conflict and is carried over by hand. Cost: an upstream change to one of
+  its files reaches it through git's rename detection until the file is rewritten, and conflicts from then on; a new
+  file of upstream's arrives in the old folder and is carried over by hand.
+- Its tile cache is the one the models and images stand in (`Nav::TileCache` over `Resource::BudgetedObjectCache`), under
+  the caches' byte budget and yielding first, and `navmeshtilescache` and `[Navigator] max nav mesh tiles cache size` are
+  gone. It keeps a place's tiles as one, under the tile store's `ContentStore::Key` in place of `RecastMeshData`, and
+  the F3 screen's `NavMesh` rows count packs of tiles in `components/resource/stats.cpp`. Upstream's `releaseItem`
+  lowers an item's use count outside the lock, where a tile in use can be filed free.
+- Its tiles in the content store (`Nav::TileStore`) in place of the SQLite database, which leaves the
+  build. A tile is keyed on its triangles and water, so `MeshSource` and `ObjectTransform` go. `[Navigator]` loses
+  `write to navmeshdb` and `max navmeshdb file size`, and Recast and
+  Detour are the navigator's own code (`components/nav/polygons`, `components/nav/graph`), without their line of
+  `extern/CMakeLists.txt`. Cost: a conflict with every
+  upstream change to the database worker, the input serialization and `Scene::addObject`.
+- `openmw-navmeshtool`, its protocol, its generator and the launcher's Navigation Mesh Cache tab are gone, as the game
+  prepares its content itself. Cost: the kept-deleted list takes upstream's changes to the tool, and a change to that
+  part of `datafilespage` conflicts.
+- The dumps of a tile's ground and of the mesh to files are gone, with their six settings in `[Navigator]`: the overlay
+  shows both where they lie. Cost: an upstream change to `writeToFile` or to one of its callers.
+- What is kept: a tile that holds what moved never is (`TileGeometry::mHoldsMoved`), and every other is, one of
   `ChangeType::update` too, where upstream neither asks its database for a changed tile nor writes one. Upstream's test
   `post_for_update_change_type_should_not_update_cache` expects the hit under a new name.
-- The updater (`AsyncNavMeshUpdater`, `JobQueue`, `SpatialJobQueue`): `mPresentTiles` and `isAbsentTileTooClose` are
-  gone, a `Job` saying whether its mesh lacked its tile (`mAbsentTile`); queues, held jobs and last updates are keyed by
-  a mesh's tile (`MeshTile`) in place of agent and tile; a job whose tile is at work is held (`JobQueue::hold`); delayed
-  jobs are a heap by due time; a wait flushes the jobs it stands on (`JobQueue::flush`), and they are popped first
-  (`popAbsentCloserThan`); a due delayed job ranks with the rest; and the clock is handed in (`DetourNavigator::Clock`).
-  `fillPolyMesh` answers true with no polygon where Recast found no contour, so an empty tile is kept as one. Cost: a
-  conflict with most upstream edits to those three classes, and with any new use of `mPresentTiles` or of the
-  agent-and-tile key.
-- `copyPolyMesh`, `copyPolyMeshDetail` and the array copies of `Serialization::BinaryWriter` and `BinaryReader` use
-  `std::copy_n`, as `memcpy` is undefined on an empty tile's null pointers.
-- The mesh holds an object where it last rested: `TileCachedRecastMeshManager::updateObject` only records, and `settle`,
-  which `World::updateNavigator` calls each step with the time the world ran, moves it once it has rested. `makeMesh`
-  builds from the manager's copies. `CommulativeAabb`, `reportNavMeshChange` and the per-object revisions are gone, with
-  upstream's test `update_changed_multiple_times_object_should_delay_navmesh_change`; other tests let a move rest
-  (`letRest`).
-- The game says at the add whether an object stands where the content placed it (`DetourNavigator::ObjectPlacement`,
+- The scene, the schedule and the mesh are the fork's (`Nav::Scene`, `Nav::TileSchedule`, `Nav::NavMesh`), and
+  `Navigator` is one class that may be off, with no stub. Gone, with their tests: `asyncnavmeshupdater`,
+  `navmeshmanager`, `navigatorimpl`, `navigatorstub`, `navmeshcacheitem`, `navmeshtileview`,
+  `tilecachedrecastmeshmanager`, `recastmeshbuilder`, `recastmeshobject`, `recastmesh`, `offmeshconnectionsmanager`,
+  `gettilespositions` and what they alone used. `mwworld/scene`, `World`, both overlays and the pathfinder's callers use
+  the new calls: a change to the scene goes through `Nav::SceneEdit`, and a wait through `Loading::awaitOnScreen`. The
+  profiler's `NavMesh` figures have new names. Cost: an upstream change to any of those files is a conflict on a deleted
+  file and is carried over by hand, and one to the navigator's calls in `mwworld/scene.cpp` or `worldimp.cpp` conflicts.
+- Mended with it, each a candidate for upstream: land is cut along physics' diagonals, which moves three heights the
+  integration tests expect; the mesh asks for no more tiles than it has room for; an interior's water covers all of it,
+  where it covered a quarter of the plane; a change that came while a tile's triangles were made is no longer lost; the
+  water of an ESM4 worldspace's cells is as wide as they are, where it was a Morrowind cell's; `mwrender/pathgrid.hpp`
+  loses a declaration nothing used.
+- Each folder of the navigator is a library of its own (`openmw_add_library`), and `openmw-components` stands over its
+  `types` alone and links no Recast. Cost: an upstream change to its list in `components/CMakeLists.txt` conflicts.
+- What draws the mesh and its ground stands beside the navigator (`components/nav/debugdraw`): `sceneutil/navmesh`,
+  `sceneutil/recastmesh` and `sceneutil/detourdebugdraw`, moved as they were. `mwworld/navigatorsettings` reads the
+  player's settings for it. Cost: an upstream change to one of the moved files follows it by git's rename detection.
+- A tile is built in stages over plain values (`components/nav/tile`): `setGround`, `fillVoxels`, `buildPolygons`,
+  `makeTileBytes`. `makenavmesh`, `preparednavmeshdata`, `recast`, `navmeshdata` and `serialization` are gone, with the
+  tests' `generate.hpp`. One voxel field serves every size, and a tile is one checked block (`TileMesh`) in memory and
+  on disk. Ground is laid out from the tile's own corner with its bottom on a whole voxel of the world, so equal ground
+  makes equal tiles; heights move by up to a voxel. A walker too wide for a tile's border paths at the widest that fits
+  (`toVoxels`), where `isSupportedAgentBounds` let its tiles come apart. A stored tile is drawn like a built one. Cost:
+  an upstream change to any of those files arrives as a conflict on a deleted file and is carried over by hand.
+- The mesh holds an object where it last rested: `SceneEdit::move` only records, and `SceneEdit::settle`, which
+  `World::updateNavigator` calls each step with the time the world ran, moves it once it has rested. Upstream's test
+  `update_changed_multiple_times_object_should_delay_navmesh_change` is gone.
+- The game says at the add whether an object stands where the content placed it (`Nav::ObjectPlacement`,
   from `MWWorld::getNavigatorPlacement`), through every `addObject` of the navigator and its tests; `MWWorld::CellRef`
   marks its position or scale written (`isPlacedAsMade`), and `LiveCellRefBase::loadImp` keeps the mark over a load.
+
+- Faults mended, each with a test that failed (all candidates for upstream). A tile is made before the mesh is locked
+  (`Nav::NavMesh::put`), where a path query waited for Detour's build. An object's avoid area moves with it
+  and is forgotten with it: a move took it away, and an area's id outlived its object. A tile Detour refuses is told as
+  failed, whatever the reason, and logged. A path's end tolerance is in the game's units (`findPath`), where 1 meant 34
+  of them.
+- The navigator's threads run at the normal priority, where upstream lowers them to idle (`docs/navigator.md`).
+- A path is asked for with one value (`Nav::PathRequest`) and goes into a vector, so `PathFinder` keeps its points in
+  one where it had a deque. `Nav::Reach` stands in place of `PathType`. `max nav mesh query nodes` is 65,535 in
+  `settings-default.cfg`, for 2,048, as a goal out of reach is known without a search (`docs/navigator.md`). A script's
+  `nearby.findPath` to such a goal looks at 1,024 polygons for the nearest place. Cost: a conflict where upstream
+  changes a call that builds a path in `mwmechanics`.
+- What actors walk through, a shape for the eye or the camera alone, stays out of the navigator where it is a door as
+  well, as the bake tool has it. `addObject` in `scene.cpp` decides that alone, and the scene updates and removes every
+  object alike: such a door was added, then never updated or removed. The integration suite holds it
+  (`a door without collision bars no path`), with two small meshes of its own.
+- `ObstacleCheck::update` keeps the way it chose to dodge, where it chose one each time and dropped it, so a stuck actor
+  always went left and forward. It takes a position and a speed in place of the actor, which a test can hand it.
+- An actor's path is shown by a view that reads the actors (`MWRender::ActorsPaths`), where the AI told the renderer of
+  each. `PathFinder` keeps what a path was asked for and how it was found (`PathAnswer`), `findPath` says whether it
+  goes over the pathgrid, and `addPointToPath` is `buildStraightPath` or `extendStraightTo`. A fight that ended or a
+  path not found left its line standing. Gone: `updateActorPath` and `removeActorPath` of `World` and
+  `RenderingManager`, and `sceneutil/agentpath`. Cost: a conflict with an upstream change to those calls in
+  `aipackage.cpp` or to `PathFinder::buildPath`.
+- An actor's shape and size are asked of `mwphysics/actorshape` (`loadActorShape`, `getActorBounds`), which
+  `PhysicsSystem::addActor` and `Actor` worked out for themselves: the harness and the preparation of tiles need the
+  size of a creature that stands nowhere. Cost: a conflict where upstream changes either.
+- The host says where stores are kept (`EngineHost::getStoresFolder`), and `World` takes that folder, or none, in place
+  of the cache path. A harness run told to use a folder of its own wrote the navigator's tiles into the player's.
+- What stands in a cell is asked of one place by whoever needs it: `Class::getCollisionType` in place of the
+  `insertObjectPhysics` overrides, `mwphysics/objectcollision` for the first half of `PhysicsSystem::addObject`, and
+  `mwworld/navigatorcontent` for the ground, the water and the shapes `scene.cpp` put into the navigator. The
+  preparation of tiles needs them for a cell that is not loaded. `Class::insertObject` adds to the physics by default,
+  so a class overrides it only for more. An outdoor cell of a later game that is not flagged as holding water took it
+  into the navigator and left it there; unloading takes out the water of every cell. Cost: a conflict where upstream
+  adds a class with collisions of its own, or changes how a cell loads its ground.
+- `World::prepareNavigation` makes the navigator, and before it the tiles of the whole world under the loading screen
+  (`docs/navigator.md`). `Engine` calls it after `Renderer::prepareContent`, and `World::init` no longer takes Recast's
+  log level. Six language files have a label and a note for it. Cost: a conflict where upstream changes how
+  `World::init` makes the navigator.
+- `components/misc` has the shared runner of batches (`Misc::Job`, `Misc::runInParallel`), which was the ray tracer's,
+  so the preparation of tiles runs on it: two names in `components/CMakeLists.txt`.
+- `World::setWaterHeight` tells the navigator too, where the water a script raised or lowered left the mesh as it was. A
+  candidate for upstream.
+- The navmesh overlay paints ground, water, doors, pathgrid links and a tile's border with nothing beyond it each in
+  their own colour (`Nav::NavigationColours`), where ground was white and Detour's palette named the rest. A tile's
+  group is marked `STATIC`, which lets the ray tracer keep it on the card. Cost: a conflict where upstream changes
+  `drawMeshTile`.
+- What the navigator shows is one value, `RenderingManager::getNavigationView`, which `togglenavmesh`, `tap` and
+  `setnavmeshnumber` set and the harness's keys too. `NavMesh` tells the mesh it draws by the mesh and not by its number
+  in the list, which moves when a size comes in, and an actor chosen has its own size's drawn. `AiPackage::lookForPath`
+  is the question `pathTo` asked in place, so a path can be shown before it is walked. Cost: a conflict where upstream
+  changes that call or `updateNavMesh`.
 
 **Runs that repeat**: two runs of one seed must draw the same frames (`./omw repeat`), and each of these broke it:
 
@@ -217,6 +294,8 @@ merge that touches `components/resource`, `bsa`, `files` or `platform/file*` res
   AppImage (`Crash::keepImageMounted`), since a monitor outlives the pipe that keeps the image mounted.
 - Each log line written in one write with its stamp (`DebugOutputBase::write`), as the monitor appends to the log from
   another process.
+- The log's streams write into a buffer of ours (`components/debug/logbuffer.hpp`) in place of Boost.Iostreams', which
+  handed a long message on in pieces of 4,096 bytes, each short of its first character and with a level of its own.
 - A crash note (`Crash::NoteScope`) at `SceneManager::getTemplate`'s load, `StateManager::loadGame`,
   `Scene::changeCellGrid` and `Scene::changeToInteriorCell`; a model's VFS path on its root
   (`Misc::OsgUserValues::sFilePath`).
@@ -224,6 +303,8 @@ merge that touches `components/resource`, `bsa`, `files` or `platform/file*` res
   harness it waited for a click with nothing in the log.
 - `Debug::setupLogging` takes the configured user data folder too, and hands the catcher its `crashes/` there, one
   argument at each program's call: only the game's reports went where the configuration named.
+- `Debug::getRecastMaxLogLevel` and `OPENMW_RECAST_MAX_LOG_LEVEL` are gone, with the level `runApplication`, the engine
+  and the world handed down: the navigator logs as the rest of the game does, so `OPENMW_DEBUG_LEVEL` shows it.
 - The hang watch's limit is a setting, `crash hang seconds` (`settings-default.cfg`, `Settings::GeneralCategory`,
   `apps/openmw/main.cpp`), for a machine whose loads outlast the default.
 
@@ -359,8 +440,9 @@ Lua storage tests writing there.
   after it away.
 - `Misc::StringUtils::toNumeric` refuses `inf` and `nan`, and reads floats by `from_chars` alone: upstream's stream for
   Clang read `1.5x` and `0x10` otherwise.
-- Base64 encodes a string shorter than a block (`extern/Base64`); MurmurHash3 reads its blocks through bytes
-  (`extern/smhasher`), not a misaligned pointer.
+- `extern/Base64` and `extern/smhasher` are gone: `Misc::decodeBase64` refuses what is no Base64, where a byte past 127
+  was read outside the table, and `Misc::murmurHash3` makes the same digests. `Settings::SettingsFileParser` and
+  `Files::getHash`, which adds to a `Misc::HashState`, call them.
 - **A sky that ended while it rained or snowed was never freed**: `UnderwaterSwitchCallback` (`skyutil.hpp`) names the
   camera-relative transform by a plain pointer, as it hangs on that transform's children and held it in a cycle.
 - **The wizard wrote wherever an archive named**: `UnshieldWorker::extractFile` joined the archive's names to the folder
@@ -420,9 +502,9 @@ or the install, which the merge places in this layout:
 - `openmw-components` and `openmw-components-qt`, every app, test and benchmark naming its files in `target_sources`
   lists, in place of the stem macros (`add_component_dir`, `add_openmw_dir`, `opencs_units`, `openmw_add_test`),
   `file(GLOB)` and the hand-made unity build. `openmw-lib` is an object library.
-- `openmw-components` links privately what none of its headers includes (lz4, Boost.Iostreams, zlib, Base64, `dxgi`,
+- `openmw-components` links privately what none of its headers includes (lz4, zlib, `dxgi`,
   `shlwapi`), so a program that includes one names it. The fork's `components/sky` and `components/dlss` are libraries
-  of their own, held by the ray tracer's graph, and `openmw-lib` and the launcher name the one each reads.
+  of their own, held by the fork's graph, and `openmw-lib` and the launcher name the one each reads.
 - `components-tests` links SDL ahead of Qt (`apps/components_tests/CMakeLists.txt`): each static library defines
   Wayland's colour management tables, and with Qt's version 1 linked SDL's Wayland driver crashed at its start under a
   compositor that sends version 2's event.
@@ -438,8 +520,10 @@ or the install, which the merge places in this layout:
   (`Version::getDocumentationUrl`) name upstream's `latest` documentation, as upstream publishes none for a release of
   the fork's.
 - `extern/`'s vendored projects as the tree's own targets, their warnings off from the directory's flags.
-- The test binaries' `-Og` an interface target; the test binaries' shared support one object library; CTest runs each
-  benchmark's dry run in place of CI's step.
+- The test binaries' `-Og` an interface target; the test binaries' shared support an object library beside its headers in
+  `components/testing`, a line of the top-level list, which `openmw-tests` links too; the fork's tests of upstream's
+  folders in upstream's list (`apps/components_tests/CMakeLists.txt`), not in a second one for the same
+  folders; CTest runs each benchmark's dry run in place of CI's step.
 - `omw translations [--purge]` in place of the `translations` and `purge-obsolete-translations` targets.
 - The install in `cmake/Install.cmake`: a portable folder of the programs, the licences and what they read at run time,
   without the rasterizer's shaders, the developer's files, the PDBs or the AppStream metadata

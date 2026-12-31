@@ -1,6 +1,6 @@
 #pragma once
 
-#include <cstdint>
+#include <span>
 
 #include <vulkan/vulkan_core.h>
 
@@ -8,11 +8,11 @@
 #include <components/rtxvulkan/shaders/shared/line.h>
 
 namespace Rtx {
-class Buffer;
 class Device;
 class GpuTimer;
 class Image;
 class ShaderCode;
+struct DebugDraw;
 
 /// What one draw of the debug lines is over. A record and not an argument list, because two
 /// of the fields are an `Image` and two more a count, and either pair takes the other's value
@@ -25,14 +25,12 @@ struct Lines {
     /// The trace's surface channel, in `GENERAL`, at the extent `mConstants.mTraced` names.
     const Image& mSurface;
 
+    /// The eye standing about the frame's origin, which each draw's own space is told from.
     Shaders::LineConstants mConstants;
 
-    /// The lines' vertices first and the triangles' after them, in `Rtx::DebugVertex` layout:
-    /// `mLineCount` and then `mTriangleCount` of them. Named for the submit the draw rides,
+    /// What to draw, at least one, in `Rtx::DebugVertex` layout. Each buffer is named for the submit the draw rides,
     /// because it is bound by handle and a host write over it asks that submit.
-    const Buffer& mVertices;
-    std::uint32_t mLineCount = 0;
-    std::uint32_t mTriangleCount = 0;
+    std::span<const DebugDraw> mDraws;
 };
 
 /// The game's debug lines and triangles, over the finished picture and under the interface:
@@ -54,8 +52,8 @@ private:
 
     VkFormat mTarget;
 
-    /// Two, because a topology is baked into a pipeline: the navmesh is triangles and its
-    /// edges, the pathgrid its lines, the collision shapes both.
+    /// Two, because a triangle is read a corner at a time and a line, drawn as a quad, both its ends at once:
+    /// the navmesh is triangles and its edges, the pathgrid its lines, the collision shapes both.
     PipelineLayout mLayout;
     GraphicsPipeline<Shaders::LineConstants> mLines;
     GraphicsPipeline<Shaders::LineConstants> mTriangles;

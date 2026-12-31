@@ -8,6 +8,8 @@
 #include <gtest/gtest.h>
 
 #include <apps/components_tests/rtx/support/bc7block.hpp>
+#include <components/rtx/blockcodec/bc7.hpp>
+#include <components/rtx/blockcodec/blockalpha.hpp>
 #include <components/rtx/image/blockdecode.hpp>
 
 namespace Rtx {
@@ -64,6 +66,36 @@ TEST(RtxBlockDecodeTest, eachBlockReadsAsTheTexelsItHolds) {
         ) << "texel "
           << texel;
     }
+
+    // BC1's thirds to the nearest byte: 1:1:3 in steps, 0x0823, is 8, 4 and 24, over nought.
+    const std::vector<std::byte> thirds = bytesOf({ 0x23, 0x08, 0x00, 0x00, 0x00, 0x55, 0xAA, 0xFF });
+    ASSERT_TRUE(decodeBlocks(TextureFormat::Bc1RgbaUnorm, thirds, 4, 4, texels));
+    EXPECT_EQ(
+        (std::array{ texels[32], texels[33], texels[34], texels[35] }), (std::array<std::uint8_t, 4>{ 5, 3, 16, 255 })
+    ) << "5.33, 2.67 and 16";
+    EXPECT_EQ(
+        (std::array{ texels[48], texels[49], texels[50], texels[51] }), (std::array<std::uint8_t, 4>{ 3, 1, 8, 255 })
+    ) << "2.67, 1.33 and 8";
+    // Its half, in ascending order: nought and 2:1:4, 0x1024, which is 16, 4 and 33, whose half is the tie 16.5.
+    const std::vector<std::byte> half = bytesOf({ 0x00, 0x00, 0x24, 0x10, 0x00, 0x55, 0xAA, 0xFF });
+    ASSERT_TRUE(decodeBlocks(TextureFormat::Bc1RgbaUnorm, half, 4, 4, texels));
+    EXPECT_EQ(
+        (std::array{ texels[32], texels[33], texels[34], texels[35] }), (std::array<std::uint8_t, 4>{ 8, 2, 17, 255 })
+    );
+    EXPECT_EQ(
+        (std::array{ texels[48], texels[49], texels[50], texels[51] }), (std::array<std::uint8_t, 4>{ 0, 0, 0, 0 })
+    ) << "the hole";
+
+    // BC4's ramp of eight, 200 down to 100, in red, and its ramp of six, 10 up to 31, in green: the first texel takes
+    // index 2 and the second 5, 0b101'010.
+    const std::vector<std::byte> ramps = bytesOf({ 200, 100, 0x2A, 0, 0, 0, 0, 0, 10, 31, 0x2A, 0, 0, 0, 0, 0 });
+    ASSERT_TRUE(decodeBlocks(TextureFormat::Bc5Unorm, ramps, 4, 4, texels));
+    EXPECT_EQ((std::array{ texels[0], texels[4] }), (std::array<std::uint8_t, 2>{ 186, 143 }))
+        << "(6 x 200 + 100) / 7, 185.71, and (3 x 200 + 4 x 100) / 7, 142.86";
+    EXPECT_EQ((std::array{ texels[1], texels[5] }), (std::array<std::uint8_t, 2>{ 14, 27 }))
+        << "(4 x 10 + 31) / 5, 14.2, and (10 + 4 x 31) / 5, 26.8";
+    ASSERT_TRUE(decodeBlocks(TextureFormat::Bc4Unorm, std::span(ramps).first(8), 4, 4, texels));
+    EXPECT_EQ((std::array{ texels[0], texels[1], texels[4] }), (std::array<std::uint8_t, 3>{ 186, 186, 143 }));
 
     const std::vector<std::byte> bc4 = bytesOf({ 200, 100, 0, 0, 0, 0, 0, 0 });
     ASSERT_TRUE(decodeBlocks(TextureFormat::Bc4Unorm, bc4, 4, 4, texels));

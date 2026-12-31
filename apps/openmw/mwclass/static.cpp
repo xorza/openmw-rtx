@@ -1,6 +1,6 @@
 #include "static.hpp"
 
-#include <apps/openmw/mwphysics/physicssystem.hpp>
+#include <apps/openmw/mwphysics/collisiontype.hpp>
 #include <apps/openmw/mwrender/objects.hpp>
 #include <apps/openmw/mwrender/renderinginterface.hpp>
 #include <apps/openmw/mwrender/vismask.hpp>
@@ -26,22 +26,8 @@ void Static::insertObjectRendering(
     }
 }
 
-void Static::insertObject(
-    const MWWorld::Ptr& ptr,
-    const std::string& model,
-    const osg::Quat& rotation,
-    MWPhysics::PhysicsSystem& physics
-) const {
-    insertObjectPhysics(ptr, model, rotation, physics);
-}
-
-void Static::insertObjectPhysics(
-    const MWWorld::Ptr& ptr,
-    const std::string& model,
-    const osg::Quat& rotation,
-    MWPhysics::PhysicsSystem& physics
-) const {
-    physics.addObject(ptr, VFS::Path::toNormalized(model), rotation, MWPhysics::CollisionType_World);
+std::optional<MWPhysics::CollisionType> Static::getCollisionType(const MWWorld::ConstPtr& ptr) const {
+    return MWPhysics::CollisionType_World;
 }
 
 VFS::Path::NormalizedView Static::getModel(const MWWorld::ConstPtr& ptr) const {

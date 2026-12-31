@@ -2,10 +2,10 @@
 
 #include <volk.h>
 
-#include <apps/components_tests/rtx/support/death.hpp>
 #include <apps/components_tests/rtxvulkan/support/device/harness.hpp>
 #include <components/rtxvulkan/device/device.hpp>
 #include <components/rtxvulkan/present/presentfence.hpp>
+#include <components/testing/death.hpp>
 
 namespace Rtx {
 namespace {
@@ -57,7 +57,7 @@ TEST_F(RtxPresentFenceTest, aFenceIsWaitedOnlyWhereAQueuedPresentOwesIt) {
     }
 
     // And the owed wait is a real one: with nothing to signal it, it ends the process.
-    Testing::expectDies(
+    TestingOpenMW::expectDies(
         [&] {
             PresentFence fence(device);
             fence.arm(device);

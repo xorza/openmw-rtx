@@ -7,8 +7,8 @@
 
 #include <osg/Vec2i>
 
-#include <apps/components_tests/rtx/support/allocations.hpp>
 #include <components/rtx/mirror/cells/cellrows.hpp>
+#include <components/testing/allocations.hpp>
 
 namespace Rtx {
 namespace {
@@ -93,7 +93,7 @@ TEST(RtxCellRowsTest, aRowNeverMovesAndIsWalkedInTheCellsOrder) {
 
     // **A cell let go of and one held allocate nothing once the rows are made.**
     EXPECT_EQ(
-        Testing::allocationsIn([&] {
+        TestingOpenMW::allocationsIn([&] {
             rows.letGoUnless([](const Row& row) { return row.mCell.x() != 1; }, [](Row&) {});
             holdAt(rows, osg::Vec2i(4, 4));
             holdAt(rows, osg::Vec2i(-9, 0));

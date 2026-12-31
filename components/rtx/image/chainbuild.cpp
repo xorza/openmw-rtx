@@ -7,12 +7,13 @@
 #include <cstddef>
 #include <cstdint>
 #include <limits>
-#include <mutex>
 #include <span>
 
-#include <rgbcx/bc7enc.h>
-#include <rgbcx/rgbcx.h>
-
+#include <components/rtx/blockcodec/bc1.hpp>
+#include <components/rtx/blockcodec/bc7.hpp>
+#include <components/rtx/blockcodec/blockalpha.hpp>
+#include <components/rtx/blockcodec/blocktexels.hpp>
+#include <components/rtx/blockcodec/colourblock.hpp>
 #include <components/rtx/common/letgo.hpp>
 #include <components/rtx/shaders/halving.h>
 #include <components/rtx/shaders/scene.h>
@@ -23,10 +24,6 @@
 
 namespace Rtx {
 namespace {
-/// How hard rgbcx searches a block: the level its author names for when in doubt, among the
-/// ones that match squish and NVTT, since a chain is built once and kept.
-constexpr std::uint32_t sEncodeLevel = 10;
-
 constexpr std::size_t sTexel = 4;
 
 bool isBc2(TextureFormat format) {
@@ -40,16 +37,6 @@ bool isBc3(TextureFormat format) {
 bool isLoose(TextureFormat format) {
     return format == TextureFormat::Rgba8Srgb || format == TextureFormat::Rgba8Unorm
         || format == TextureFormat::Bgra8Srgb || format == TextureFormat::Bgra8Unorm;
-}
-
-/// rgbcx's tables, made once for the process: its `init` writes globals and is not
-/// thread-safe, which the library states, so the outside world's state is set here and once.
-void initEncoders() {
-    static std::once_flag made;
-    std::call_once(made, [] {
-        rgbcx::init(rgbcx::bc1_approx_mode::cBC1Ideal);
-        bc7enc_compress_block_init();
-    });
 }
 
 /// Four normals worked together, a component an array: **every step is written a lane at a time
@@ -114,12 +101,7 @@ constexpr std::array<float, 256> sUnitOfByte = [] {
 
 /// The sixteen texels of block `bx`, `by` of `level`, RGBA, the edge's texel standing in for a
 /// texel past a level smaller than a block, as a block-compressed file pads it.
-std::array<std::uint8_t, 64> blockAt(
-    std::span<const std::byte> texels,
-    const MipLevel& level,
-    std::uint32_t bx,
-    std::uint32_t by
-) {
+BlockTexels blockAt(std::span<const std::byte> texels, const MipLevel& level, std::uint32_t bx, std::uint32_t by) {
     std::array<std::uint8_t, 64> block{};
     for (std::uint32_t y = 0; y < 4; ++y) {
         for (std::uint32_t x = 0; x < 4; ++x) {
@@ -433,14 +415,17 @@ void ChainBuild::buildNormals(const TextureData& first) {
         for (std::uint32_t by = 0; by < (top.mHeight + 3) / 4; ++by) {
             const std::array<LaidRow, 4> rows = bandOf(by);
             for (std::uint32_t bx = 0; bx < (top.mWidth + 3) / 4; ++bx) {
-                std::array<std::uint8_t, 64> block{};
-                rgbcx::unpack_bc5(first.mBytes.data() + top.blockOffset(bx, by, layout.mBytes), block.data());
+                const auto block = first.mBytes.subspan(top.blockOffset(bx, by, layout.mBytes)).first<16>();
+                BlockAlpha red;
+                BlockAlpha green;
+                decodeBc3Alpha(block.first<8>(), red);
+                decodeBc3Alpha(block.last<8>(), green);
                 for (std::uint32_t y = by * 4; y < std::min(by * 4 + 4, top.mHeight); ++y) {
                     FourNormals decoded;
                     for (std::size_t lane = 0; lane < 4; ++lane) {
-                        const std::size_t at = (std::size_t{ y - by * 4 } * 4 + lane) * sTexel;
-                        const float across = static_cast<float>(block[at]) / 255.0f * 2.0f - 1.0f;
-                        const float along = static_cast<float>(block[at + 1]) / 255.0f * 2.0f - 1.0f;
+                        const std::size_t at = std::size_t{ y - by * 4 } * 4 + lane;
+                        const float across = static_cast<float>(red[at]) / 255.0f * 2.0f - 1.0f;
+                        const float along = static_cast<float>(green[at]) / 255.0f * 2.0f - 1.0f;
                         decoded.mX[lane] = across;
                         decoded.mY[lane] = along;
                         decoded.mZ[lane] = std::sqrt(std::max(1.0f - across * across - along * along, 0.0f));
@@ -511,13 +496,7 @@ void ChainBuild::encodeLevelsBc7(
     const bool bgr,
     Misc::ByteBuffer& into
 ) {
-    initEncoders();
-
-    bc7enc_compress_block_params params{};
-    bc7enc_compress_block_params_init(&params);
-    if (!isSrgb(bc7FormatOf(encoding))) {
-        bc7enc_compress_block_params_init_linear_weights(&params);
-    }
+    const Bc7Error error = isSrgb(bc7FormatOf(encoding)) ? Bc7Error::LumaAndChroma : Bc7Error::EachChannel;
 
     // **The whole chain's room at once**: grown a level at a time, the buffer reallocated and copied
     // at each level and kept up to twice the chain.
@@ -537,7 +516,7 @@ void ChainBuild::encodeLevelsBc7(
         into.resize(start + layout.levelBytes(level.mWidth, level.mHeight));
         for (std::uint32_t by = 0; by < down; ++by) {
             for (std::uint32_t bx = 0; bx < across; ++bx) {
-                std::array<std::uint8_t, 64> block = blockAt(texels, level, bx, by);
+                BlockTexels block = blockAt(texels, level, bx, by);
                 if (bgr) {
                     for (std::size_t texel = 0; texel < 16; ++texel) {
                         std::swap(block[texel * sTexel], block[texel * sTexel + 2]);
@@ -546,18 +525,17 @@ void ChainBuild::encodeLevelsBc7(
 
                 // **A normal map's block in one mode**, as DirectXTex's `TEX_COMPRESS_BC7_QUICK` narrows by mode: 5
                 // where it holds a height, 6 where it holds none. Five times the full search's speed
-                // (`docs/content.md`, "A normal map is whole in BC7, in one encoding"). bc7enc tells the
-                // kinds apart by the same test and asserts a mode it can take.
+                // (`docs/content.md`, "A normal map is whole in BC7, in one encoding").
+                Bc7Modes modes = Bc7Modes::Every;
                 if (encoding == TextureEncoding::Normal) {
                     bool height = false;
                     for (std::size_t texel = 0; texel < 16; ++texel) {
                         height = height || block[texel * sTexel + 3] < 255;
                     }
-                    params.m_mode_mask = height ? 1u << 5 : 1u << 6;
+                    modes = height ? Bc7Modes::Mode5Alone : Bc7Modes::Mode6Alone;
                 }
-                bc7enc_compress_block(
-                    into.data() + start + (std::size_t{ by } * across + bx) * layout.mBytes, block.data(), &params
-                );
+                const std::size_t offset = start + (std::size_t{ by } * across + bx) * layout.mBytes;
+                Rtx::encodeBc7(block, modes, error, std::span(into).subspan(offset).first<16>());
             }
         }
     }
@@ -584,7 +562,6 @@ void ChainBuild::encode(const TextureData& file, const std::uint32_t from, Misc:
         );
         return;
     }
-    initEncoders();
 
     // The room of every level encoded at once, for `encodeBc7`'s reason.
     const TexelLayout layout = layoutOf(format);
@@ -605,24 +582,20 @@ void ChainBuild::encode(const TextureData& file, const std::uint32_t from, Misc:
         const std::uint32_t down = (level.mHeight + 3) / 4;
         for (std::uint32_t by = 0; by < down; ++by) {
             for (std::uint32_t bx = 0; bx < across; ++bx) {
-                const std::array<std::uint8_t, 64> block = blockAt(texels, level, bx, by);
-                std::byte* const target = into.data() + start + (std::size_t{ by } * across + bx) * blockBytes;
+                const BlockTexels block = blockAt(texels, level, bx, by);
+                const std::span<std::byte> target
+                    = std::span(into).subspan(start + (std::size_t{ by } * across + bx) * blockBytes, blockBytes);
 
                 if (isBc1(format)) {
-                    rgbcx::encode_bc1(sEncodeLevel, target, block.data(), true, false);
-                } else if (isBc3(format)) {
-                    rgbcx::encode_bc3(sEncodeLevel, target, block.data());
-                } else {
-                    // BC2's alpha is sixteen nibbles, texel by texel, the low one first; its
-                    // colour half a BC1 block that is always of four colours. Each byte written
-                    // whole: the output grows with nothing written into it (`Misc::ByteBuffer`).
-                    const auto nibbleOf
-                        = [&](std::size_t texel) { return (block[texel * sTexel + 3] * 15u + 127u) / 255u; };
-                    for (std::size_t pair = 0; pair < 8; ++pair) {
-                        target[pair] = static_cast<std::byte>(nibbleOf(2 * pair) | nibbleOf(2 * pair + 1) << 4);
-                    }
-                    rgbcx::encode_bc1(sEncodeLevel, target + 8, block.data(), false, false);
+                    encodeBc1(block, Bc1Palette::ThreeOrFour, target.first<8>());
+                    continue;
                 }
+                if (isBc3(format)) {
+                    encodeBc3Alpha(block, target.first<8>());
+                } else {
+                    encodeBc2Alpha(block, target.first<8>());
+                }
+                encodeBc1(block, Bc1Palette::FourColours, target.last<8>());
             }
         }
     }

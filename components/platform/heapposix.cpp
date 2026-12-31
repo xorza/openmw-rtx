@@ -8,23 +8,16 @@
 #include <string_view>
 
 #include <dlfcn.h>
-
-// glibc alone keeps freed arena memory until it is trimmed and states what it holds; another libc has neither call.
-#if defined(__GLIBC__)
 #include <malloc.h>
-#endif
 
 #include "glibctext.hpp"
 
 namespace Platform {
 void trimHeap() {
-#if defined(__GLIBC__)
     malloc_trim(0);
-#endif
 }
 
 void tuneHeap() {
-#if defined(__GLIBC__)
     const char* const tunables = std::getenv("GLIBC_TUNABLES");
     if (tunables != nullptr && GlibcText::namesTheHeapsSettings(tunables)) {
         return;
@@ -33,7 +26,6 @@ void tuneHeap() {
     mallopt(M_ARENA_MAX, 4);
     // NOLINTNEXTLINE(concurrency-mt-unsafe): called once by `init`, before any thread is made.
     mallopt(M_MMAP_THRESHOLD, 1 << 20);
-#endif
 }
 
 bool heapReports() {
@@ -41,13 +33,8 @@ bool heapReports() {
 }
 
 std::size_t blockBytes(const void* const block) {
-#if defined(__GLIBC__)
     // glibc's signature takes the pointer it only reads the header before.
     return malloc_usable_size(const_cast<void*>(block));
-#else
-    static_cast<void>(block);
-    return 0;
-#endif
 }
 
 std::optional<HeapHeld> heapHeld() {
@@ -62,7 +49,6 @@ std::optional<HeapHeld> heapHeld() {
         return HeapHeld{ .mTaken = std::uint64_t{ mapped() }, .mInUse = std::uint64_t{ allocated() }, .mArenas = {} };
     }
 
-#if defined(__GLIBC__)
     // **Its report, every arena apart**, which every glibc since 2.10 writes: the release builds run on glibc 2.28,
     // which has no `mallinfo2`, and `mallinfo` counts in an `int`, past which a heap of gigabytes wraps.
     char* text = nullptr;
@@ -78,8 +64,5 @@ std::optional<HeapHeld> heapHeld() {
         = written && closed ? GlibcText::heapHeld(std::string_view(text, length)) : std::nullopt;
     std::free(text);
     return held;
-#else
-    return std::nullopt;
-#endif
 }
 } // namespace Platform

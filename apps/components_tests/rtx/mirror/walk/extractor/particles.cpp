@@ -37,7 +37,6 @@
 #include <osgParticle/RadialShooter>
 #include <osgParticle/range>
 
-#include <apps/components_tests/rtx/support/allocations.hpp>
 #include <apps/components_tests/rtx/support/graph.hpp>
 #include <apps/components_tests/rtx/support/sceneholds.hpp>
 #include <components/rtx/common/index.hpp>
@@ -56,6 +55,7 @@
 #include <components/sceneutil/embeddedimage.hpp>
 #include <components/sceneutil/material.hpp>
 #include <components/sceneutil/statesetupdater.hpp>
+#include <components/testing/allocations.hpp>
 #include <components/vfs/pathutil.hpp>
 
 #include "fixture.hpp"
@@ -652,7 +652,7 @@ TEST_F(RtxSceneExtractorTest, aKeyTheWalkMeetsIsKeptWhenASweepTakesAMaterial) {
         }
 
         mScene.clearPlacement();
-        const std::size_t spent = Testing::allocationsIn([&] { walk(*root, 0, frame); });
+        const std::size_t spent = TestingOpenMW::allocationsIn([&] { walk(*root, 0, frame); });
         const Retirement went = mExtractor.retire();
         mExtractor.getReleased().clear();
 

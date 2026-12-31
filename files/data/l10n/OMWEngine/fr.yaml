@@ -18,6 +18,11 @@ PreparingContentNote: |-
     Le ray tracer prépare tous les modèles et toutes les textures avant que vous jouiez, pour que le jeu ne saccade pas ensuite. Le premier démarrage prend quelques secondes, ou plusieurs minutes avec beaucoup de mods. Les démarrages suivants ne traitent que les fichiers modifiés.
 
     Technique : les maillages sont nettoyés, les textures analysées et de nouvelles chaînes de mipmaps créées. Les résultats restent dans le dossier de cache rtx-content.
+PreparingNavigation: "Préparation de la navigation"
+PreparingNavigationNote: |-
+    Le jeu calcule avant que vous jouiez où les personnages et les créatures peuvent marcher, partout dans le monde, pour que vous n'ayez pas à l'attendre ensuite. Le premier démarrage prend jusqu'à plusieurs minutes, davantage avec beaucoup de mods. Les démarrages suivants ne traitent que les lieux modifiés.
+
+    Technique : un maillage de navigation est construit pour chaque cellule. Les résultats restent dans le dossier de cache navmesh.
 AskLoadLastSave: "La sauvegarde la plus récente est ''{save}''. Voulez-vous la charger ?"
 InitializingData: "Initialisation des données..."
 LoadingExterior: "Chargement de la zone de jeu"

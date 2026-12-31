@@ -4,9 +4,8 @@
 #include <ios>
 #include <string>
 
+#include <gmock/gmock.h>
 #include <gtest/gtest.h>
-
-#include <Base64.h>
 
 #include <apps/components_tests/rtx/support/refusal.hpp>
 #include <apps/openmw/mwrender/rtx/run/rtxsettings.hpp>
@@ -23,6 +22,7 @@
 #include <components/settings/categories/video.hpp>
 #include <components/settings/values.hpp>
 #include <components/settings/windowmode.hpp>
+#include <components/testing/base64.hpp>
 #include <components/testing/util.hpp>
 
 namespace RtxTool {
@@ -34,7 +34,7 @@ namespace {
 /// finite, is refused naming the setting. Read when made, so a file gone after says the same.
 TEST(RtxShippedDefaultsTest, theShippedFileIsReadOnceAndAskedAsTheGameReadsIt) {
     const std::filesystem::path file = TestingOpenMW::currentTestDirPath() / "shipped-defaults.bin";
-    std::ofstream(file, std::ios::binary) << Base64::Base64::Encode(
+    std::ofstream(file, std::ios::binary) << TestingOpenMW::encodeBase64(
         "[Camera]\nviewing distance = 7168.5\n[Terrain]\nobject paging = TRUE\n"
         "[General]\nanisotropy = 4\n[Shaders]\nnormal map pattern = _n\n"
         "[RTX]\ndistant land cells = inf\n"
@@ -53,13 +53,20 @@ TEST(RtxShippedDefaultsTest, theShippedFileIsReadOnceAndAskedAsTheGameReadsIt) {
         Rtx::Testing::refusalOf([&] { shipped.get(Settings::rtx().mDistantLandCells); }),
         "defaults.bin's [RTX] distant land cells is not a finite number: \"inf\""
     );
+
+    // An unpacked file is no Base64, and is refused as that and not read as something else.
+    std::ofstream(file, std::ios::binary) << "[Camera]\nviewing distance = 7168.5\n";
+    EXPECT_THAT(
+        Rtx::Testing::refusalOf([&] { const ShippedDefaults unpacked(file); }),
+        testing::HasSubstr("Could not decode Base64 file")
+    );
 }
 
 /// The shipped file every setting a measured run reads is named in, each a value of its own
 /// so a test tells them apart.
 ShippedDefaults everyShipped() {
     const std::filesystem::path file = TestingOpenMW::currentTestDirPath() / "every-shipped.bin";
-    std::ofstream(file, std::ios::binary) << Base64::Base64::Encode(
+    std::ofstream(file, std::ios::binary) << TestingOpenMW::encodeBase64(
         "[RTX]\ndistant land cells = 3.5\n[Camera]\nviewing distance = 7168\n"
         "[Terrain]\nobject paging = false\nobject paging min size = 0.02\n"
         "[Groundcover]\nenabled = true\nrendering distance = 6144\ndensity = 0.5\npoint lighting = false\n"

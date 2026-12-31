@@ -1,7 +1,6 @@
 #include "contentmodels.hpp"
 
 #include <algorithm>
-#include <concepts>
 #include <memory>
 
 #include <apps/openmw/mwrender/actorutil.hpp>
@@ -9,6 +8,7 @@
 #include <apps/openmw/mwrender/terrainsettings.hpp>
 #include <apps/openmw/mwrender/terrainstorage.hpp>
 #include <apps/openmw/mwworld/esmstore.hpp>
+#include <apps/openmw/mwworld/recordmodels.hpp>
 #include <components/esm3/loadacti.hpp>
 #include <components/esm3/loadalch.hpp>
 #include <components/esm3/loadappa.hpp>
@@ -40,34 +40,10 @@
 
 namespace MWRender {
 namespace {
-/// A record that names a model, which may be none.
-template <class Record>
-concept ModelRecord = requires(const Record& record) {
-    { record.mModel.empty() } -> std::same_as<bool>;
-};
-
-template <ModelRecord Record>
-void addModels(const MWWorld::ESMStore& store, const VFS::Manager& vfs, std::vector<std::string>& into) {
-    for (const Record& record : store.get<Record>()) {
-        if (record.mModel.empty()) {
-            continue;
-        }
-        const VFS::Path::Normalized model = Misc::ResourceHelpers::correctMeshPath(record.mModel.getNormalized());
-        into.emplace_back(model.value());
-
-        // The model `Objects` loads for an animated object or an actor where its `x` sibling
-        // stands, which is another file than the one the record names.
-        const VFS::Path::Normalized animated = Misc::ResourceHelpers::correctActorModelPath(model, &vfs);
-        if (animated != model) {
-            into.emplace_back(animated.value());
-        }
-    }
-}
-
 /// Beside each of `Record`'s models, its `_sh` sibling where one stands: the scabbard or the
 /// holstered shield an actor that sheathes the item wears, which no record names
 /// (`ActorAnimation::updateHolsteredWeapon`, `ActorAnimation::updateHolsteredShield`).
-template <ModelRecord Record>
+template <MWWorld::ModelRecord Record>
 void addSheaths(const MWWorld::ESMStore& store, const VFS::Manager& vfs, std::vector<std::string>& into) {
     for (const Record& record : store.get<Record>()) {
         if (record.mModel.empty()) {
@@ -86,25 +62,25 @@ void addSheaths(const MWWorld::ESMStore& store, const VFS::Manager& vfs, std::ve
 std::vector<std::string> contentModels(const MWWorld::ESMStore& store, Resource::ResourceSystem& resources) {
     const VFS::Manager& vfs = *resources.getVFS();
     std::vector<std::string> models;
-    addModels<ESM::Activator>(store, vfs, models);
-    addModels<ESM::Potion>(store, vfs, models);
-    addModels<ESM::Apparatus>(store, vfs, models);
-    addModels<ESM::Armor>(store, vfs, models);
-    addModels<ESM::BodyPart>(store, vfs, models);
-    addModels<ESM::Book>(store, vfs, models);
-    addModels<ESM::Clothing>(store, vfs, models);
-    addModels<ESM::Container>(store, vfs, models);
-    addModels<ESM::Creature>(store, vfs, models);
-    addModels<ESM::Door>(store, vfs, models);
-    addModels<ESM::Ingredient>(store, vfs, models);
-    addModels<ESM::Light>(store, vfs, models);
-    addModels<ESM::Lockpick>(store, vfs, models);
-    addModels<ESM::Miscellaneous>(store, vfs, models);
-    addModels<ESM::NPC>(store, vfs, models);
-    addModels<ESM::Probe>(store, vfs, models);
-    addModels<ESM::Repair>(store, vfs, models);
-    addModels<ESM::Static>(store, vfs, models);
-    addModels<ESM::Weapon>(store, vfs, models);
+    MWWorld::appendRecordModels<ESM::Activator>(store, vfs, models);
+    MWWorld::appendRecordModels<ESM::Potion>(store, vfs, models);
+    MWWorld::appendRecordModels<ESM::Apparatus>(store, vfs, models);
+    MWWorld::appendRecordModels<ESM::Armor>(store, vfs, models);
+    MWWorld::appendRecordModels<ESM::BodyPart>(store, vfs, models);
+    MWWorld::appendRecordModels<ESM::Book>(store, vfs, models);
+    MWWorld::appendRecordModels<ESM::Clothing>(store, vfs, models);
+    MWWorld::appendRecordModels<ESM::Container>(store, vfs, models);
+    MWWorld::appendRecordModels<ESM::Creature>(store, vfs, models);
+    MWWorld::appendRecordModels<ESM::Door>(store, vfs, models);
+    MWWorld::appendRecordModels<ESM::Ingredient>(store, vfs, models);
+    MWWorld::appendRecordModels<ESM::Light>(store, vfs, models);
+    MWWorld::appendRecordModels<ESM::Lockpick>(store, vfs, models);
+    MWWorld::appendRecordModels<ESM::Miscellaneous>(store, vfs, models);
+    MWWorld::appendRecordModels<ESM::NPC>(store, vfs, models);
+    MWWorld::appendRecordModels<ESM::Probe>(store, vfs, models);
+    MWWorld::appendRecordModels<ESM::Repair>(store, vfs, models);
+    MWWorld::appendRecordModels<ESM::Static>(store, vfs, models);
+    MWWorld::appendRecordModels<ESM::Weapon>(store, vfs, models);
 
     // Under the settings the game sheathes with, read as `ActorAnimation` reads them: a shield's model
     // is its armour's or one of the armour's body parts' (`ActorAnimation::getShieldMesh`).

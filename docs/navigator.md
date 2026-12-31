@@ -2,32 +2,86 @@
 
 *(user)* marks a decision the user made.
 
-Its tiles, and the updater that makes them. The figures are in `research/2026-12-05-what-moves-under-the-navigator.md`,
+The navigator knows where actors can walk. It cuts the ground into square tiles, works out the polygons to walk on
+in each, and finds paths over them. The tiles of the whole world are built on the first start's loading screen. Play
+builds the few those lack: where a script changed something, for a creature a script brought, and at the edge of the
+loaded cells.
+
+Figures not cited below are in `research/2026-12-05-what-moves-under-the-navigator.md`,
 `research/2026-12-05-a-crossing-waits-behind-tiles-built-again.md` and
 `research/2026-12-05-what-a-wait-for-the-navigator-holds.md`.
 
-- **The navigator's tiles in the content store** *(user)* (`DetourNavigator::NavMeshTileStore`): a tile is keyed by
-  everything Recast builds it from, by value (`research/2026-11-10-navmesh-cache.md`). Refused: SQLite; a key of model
-  paths and transforms.
-- **The navigator's mesh holds an object where it last rested** *(user)* (`TileCachedRecastMeshManager::settle`): built
+```
+types                  what the settings, the AI and Lua name; below openmw-components
+  ↑    ↑
+polygons graph         triangles to voxels to polygons │ tiles joined, and the search over them
+  ↑    ↑
+tile                   one tile, from plain values, by way of both
+  ↑    ↑    ↑
+scene store mesh       physics' shapes │ memory and disk │ the tiles round the player, over graph
+  ↑    ↑    ↑
+navigator              the schedule, the threads, and what they keep in step
+debugdraw              the mesh and its ground as an overlay draws them
+```
+
+```
+main thread     Scene ── objects at rest, land, water, links
+                  │ gather
+worker          TileGeometry ── triangles, water, links of one tile
+                  │ fillVoxels                              only where a size misses the store
+                VoxelField ── solid ground, no water
+                  │ buildPolygons, for each size            water, headroom, width
+                TileMesh ── one block, the same in memory and on disk
+                  │ makeGraphTile                           doors and pathgrid links
+                NavMesh ── one a size, locked only to swap the tile in
+```
+
+- **Each folder is a library that names the others it uses**, so a tile is built and tested with no physics, and a
+  scene knows nothing of polygons. `SourceTreeTest` holds that, and a rule of
+  `apps/components_tests/nav/sourcerules.cpp` keeps physics in the scene.
+- **The polygons and the search are Recast and Detour, written again as the fork's own code** *(user)*, from OpenMW's
+  fork of them and cut to what the game calls. Building a tile is nearly all theirs, and as a library beside the tree
+  their stages could not be redesigned with the code that needs it. The cost: a later fix to either is read and written
+  again by hand. They are two libraries, named by what they do, and neither knows the other.
+- **The graph owns its tiles, each made of its `TileMesh` as it is put in.** Detour borrowed a block of bytes, as its
+  tiles may come from a file, and every load wrote that block only to parse it again. What the store keeps and what a
+  search walks may now change apart.
+- **Two polygons as near to a place are told apart by their numbers.** Detour left it to the C library's sort, so two
+  systems could start a path on two of them.
+- **A search looks at the tiles there are, not at every place its reach covers**, as a script says how far off a goal
+  may be, and may say anything.
+- **Each step is a function of what it is handed**, with no thread, lock or clock. Tests on plain values hold width,
+  headroom, slope and the seam between two tiles.
+
+## The scene
+
+- **The navigator's mesh holds an object where it last rested** *(user)* (`Nav::SceneEdit::settle`): built
   at each moment, a tile under a floating scrap was built several times a second. The cost: what travels and never rests
   stays where it last did. Refused: out of the mesh while it moves, as Unity has it, which is right where agents steer
   round what moves, and nothing here does; a kept heightfield, for the smaller part of a build.
+- **Water a script moves rests as an object does** (`Nav::SceneEdit::moveWater`), as a script drains a room a little
+  each frame. Its tiles are kept across sessions: the level it is left at is the same for everyone who plays on.
 - **A rest is `min update interval` of the world's own time.** Refused: a wall clock, which takes a pause for a rest and
   makes two runs differ; one step untold, which a script on a timer defeats.
-- **A tile's mesh is built from what the mesh manager holds**, so a build made for another reason takes no pose in
-  mid-motion.
-- **A tile that holds what moved is never kept** *(user)* (`RecastMesh::holdsMoved`), as Unreal keeps a baked mesh and
-  applies what moves at run time. Refused: a cap on the store, which still writes them
-  (`research/2026-12-05-the-navigators-tiles-over-eight-flights.md`).
-- **Every other tile is kept, one that changed after it was first made too** *(user)*. Refused: upstream's rule for its
-  database: a tile at a cell's edge is changed by the cells arriving beside it at every crossing, and was built from
-  nothing each time.
-- **A navigator tile with no mesh is kept as one** *(user)* (`DetourNavigator::isEmpty`), and a build that failed is
-  not. Refused: writing whatever came back empty, which keeps one failed build for every session after; telling the two
-  apart by Recast's error log, which some failed allocations do not write.
+- **A tile is built from what the scene holds** (`Nav::ShapePart`), so a build made for another reason takes no pose in
+  mid-motion, and no thread reads a shape physics is moving.
+- **A change to the scene is a member of the lock it is made under** (`Nav::SceneEdit`), so one made without it does not
+  compile. Refused: upstream's guard, an optional argument every call could leave out. An edit opened inside another is
+  part of it, as loading a cell runs the game's own code, and a creature list places its creature there.
+- **Each tile's ground is gathered anew.** Refused: upstream's kept triangles a tile, which went stale where a change
+  came as they were being made.
+- **A worker keeps the buffers it gathers a tile in, and not those it builds one in.** Gathering runs under the lock an
+  edit waits on, and a test holds it to no allocation. Refused: all of a build's memory from a stack the worker keeps,
+  which saved nothing measurable of a build's 5 ms and held 3 MB a worker.
+- **The objects of a tile are found in Boost.Geometry's tree** *(user)*, upstream's choice too. The lookup runs under
+  the lock an edit waits on. Refused: a plain list, 5 to 12 times slower at 900 and 5,000 objects; the 28 packages the
+  library brings to the dependency set cost a player nothing.
+- **Land is cut along the diagonals physics cuts it along** (`collectTriangles`), so a path and the feet that walk it
+  are on one ground. Half of all squares differed before.
+- **Water without bounds is wherever there is ground**, on every side of the world's middle. As a cell of the largest
+  size it covered the quarter where both coordinates are above nought.
 - **The game says at the add whether an object stands where the content placed it** *(user)*
-  (`DetourNavigator::ObjectPlacement`): a cell entered again adds an object where a script left it, which the navigator
+  (`Nav::ObjectPlacement`): a cell entered again adds an object where a script left it, which the navigator
   cannot tell. Refused: a tile's first write held until it has stood a while; every object whose record names a script,
   which misses what another object's script moves.
 - **A cell reference says whether its pose and scale are the ones it was made with** *(user)*
@@ -35,24 +89,165 @@ Its tiles, and the updater that makes them. The figures are in `research/2026-12
   ([CommonLibSSE](https://github.com/Ryan-rsm-McKenzie/CommonLibSSE/blob/master/include/RE/T/TESObjectREFR.h)). Refused:
   the content's pose kept on every reference; the save's own rule of what changed, which marks a sixth of a new game's
   objects.
-- **The running game goes on writing the navigator's tiles** *(user)*. Refused: a store written only by a bake before
-  play, which costs every tile of every agent size up front.
-- **The navigator's worker serves what a wait stands on first** *(user)* (`SpatialJobQueue::popAbsentCloserThan`).
+- **What a cell puts into the mesh is told in one place** (`mwworld/navigatorcontent`,
+  `MWPhysics::loadObjectCollision`), which knows no loaded cell. The retired tool had a reading of its own, and filed a
+  flooded room's water where the game never asked for it.
+
+## The mesh
+
+- **A mesh a size** *(user)*, as
+  [Unity](https://docs.unity3d.com/Packages/com.unity.ai.navigation@2.0/manual/NavMeshSurface),
+  [Godot](https://docs.godotengine.org/en/4.5/tutorials/navigation/navigation_different_actor_types.html) and
+  [Unreal](https://forums.unrealengine.com/t/how-do-i-set-up-navmeshes-for-characters-of-different-sizes/280867) have it
+  and Recast's author [advises](https://groups.google.com/g/recastnavigation/c/4iMNK-lOQZM). Refused: one mesh for every
+  size, which was built and is exact, but is still one a height, takes a hundred times the memory, and needs a search of
+  our own (`research/2026-12-30-one-navmesh-made-fast.md`); one mesh with sizes marked in it, which makes a person's
+  search three to six times longer and loses 1% of paths (`research/2026-12-30-one-navmesh-or-several.md`).
+- **Sizes are exact, not rounded into classes.** Rounding is the
+  [usual answer](https://arongranberg.com/astar/docs/multipleagenttypes.html) to many sizes, and turns a creature away
+  from gaps it fits. A vanilla room holds too few to need it.
+- **Equal ground makes one tile wherever it lies.** It is laid out from the tile's own corner and cut to one box, the
+  same for every tile, so a key names no place and no worldspace. Heights stay the world's, since water and links are
+  told in them.
+- **Land has no water under it.** Morrowind's land has no holes, so what lies below it is solid, and no path led to the
+  water there. Under a bridge or a floor the water stays. The cost: content that puts a place to be reached under its
+  land in an outdoor cell gets no water there. Refused: leaving the water out only where all of a tile's land is above
+  it, which keeps pockets under every shore; land voxels down to the field's bottom, where water would win
+  over a steep slope.
+- **The voxels' bottom lies on a whole voxel of the world**, so a floor is cut the same whatever lies under it. Refused:
+  the lowest point in the tile, by which rubble in a cellar moved the floor above it.
+- **A path may come nearer a wall than the body by the contour's error, 1.3 voxels**, and a test holds it to that. A
+  smaller error means more polygons.
+- **A size too wide for a tile's border paths at the widest that fits.** Its tiles did not join before.
+- **A tile's block holds its arrays as `GraphTile` reads them, and is checked once, when it is read.** A file that
+  rotted is then a miss and no crash in the graph. Refused: narrower rows, a little less on disk for a second layout.
+- **A navigator tile with no mesh is kept as one** *(user)* (`Nav::TileMesh::isEmpty`), and a build that failed is
+  not. Refused: writing whatever came back empty, which keeps one failed build for every session after; telling the two
+  apart by an error log.
+- **The mesh covers the widest circle of whole tiles it has room for** (`Nav::TileReach`), 1,009 of 1,024. Upstream's
+  circle held 1,033, and Detour, which searched it then, refused the last nine.
+- **A navigator's mesh is asked whether it holds a tile, and nothing beside it keeps count** *(user)*
+  (`Nav::NavMesh::getState`). It tells a tile with nothing to walk on from one it was never given, and a wait stands on
+  either where it has changed: ground may have come to it. Refused: upstream's set of present tiles, kept by hand, under
+  which waits passed tiles no mesh held; that set mended, as upstream mended it once more
+  ([!5598](https://gitlab.com/OpenMW/openmw/-/merge_requests/5598)), which leaves the copy for the next path to miss.
+
+## The store and the preparation
+
+- **The navigator's tiles in the content store** *(user)* (`Nav::TileStore`): a tile is keyed by
+  everything it is built from, by value (`research/2026-11-10-navmesh-cache.md`). Refused: SQLite; a key of model
+  paths and transforms.
+- **The world's tiles are built on the first start's loading screen** *(user)* (`MWWorld::NavMeshPreparation`), after
+  the content, so play reads what it would have built. Vanilla takes 67 seconds on a laptop's fifteen threads,
+  and an eighth of it 32 on a handheld's seven (`research/2026-12-31-the-preparation-made-cheaper.md`). A quit
+  stops it, and the next start goes on from the places stored. Refused: a tool and a button for it, a second route with
+  a reading of its own.
+- **The whole world is built** *(user)*. Refused: rooms and the ground around arrivals alone, which leaves the open
+  country to be built as it is crossed.
+- **A creature's size is built where the creature is** *(user)* (`MWWorld::collectAgentSizes`), placed there or brought
+  by a list at any level, as entering a room waits for every size in it. Refused: every size in every room, nearly all
+  for tiles never asked; a person's size alone, which leaves those rooms waiting.
+- **A place is loaded as the game loads it**: a room by itself, and an outdoor cell with the eight about it, of which
+  the tiles centred in the middle one are kept. Refused: the whole land in one mesh, which makes other tiles near a
+  cell's edge and holds every shape of the world at once.
+- **A thread does a place from end to end**, so what is held is at most a place a thread. Refused: one thread that
+  gathers for the rest, which needs a queue and a bound for it.
+- **Cells are read through the game's `CellStore`**, so moved and deleted references follow the game's reading. A cell
+  of a later game is left to play, as loading one registers its objects with the world.
+- **A place's tiles are one file, and what play builds a file a tile.** The first tile asked of a place brings the rest
+  into memory. A place's file is written and read ten times faster than its tiles apart, and takes a sixth of the disk
+  (`research/2026-12-30-one-navmesh-or-several.md`). Refused: one large pack, which must be rewritten or grow; LZ4's
+  high setting, 18 times slower to save a tenth.
+- **A place is named by its tiles' keys.** After a content change every place is gathered again, and only those that
+  changed are built. Refused: a record a place of what it was made from, since one plugin can change any record.
+- **An index in memory finds a tile's place, and stands for "prepared"** (`Nav::TileStore::readIndex`). It is written
+  last, under a key of the settings and of the stamps of the content files and models
+  (`MWWorld::makeNavMeshContentKey`). A stamp that lies costs a build and never gives a wrong tile. Refused: asking by
+  the cell a tile lies in, which carries the cell through the scene, the job and the store.
+- **The running game goes on writing the navigator's tiles** *(user)*: those a script changed, those of a creature a
+  script brought, and those at the edge of the loaded cells. Refused: building each of these up front, at every size.
+- **A tile that holds what moved is never kept** *(user)* (`Nav::TileGeometry::mHoldsMoved`), as Unreal keeps a baked
+  mesh and applies what moves at run time. Refused: a cap on the store, which still writes them
+  (`research/2026-12-05-the-navigators-tiles-over-eight-flights.md`).
+- **Every other tile is kept, one that changed after it was first made too** *(user)*. Refused: upstream's rule for its
+  database: a tile at a cell's edge is changed by the cells arriving beside it at every crossing, and was built from
+  nothing each time.
+- **The tile is what the cache answers with, and a place what it holds** (`Nav::TileCache`), so no caller meets a pack
+  without its tile. What it keeps and lets go is in `memory.md`.
+- **The worker reads a stored tile itself**, as a read costs less than the build it saves. Refused: a thread for the
+  reads, which gave each job a second state.
+
+## The schedule
+
+- **What waits is one flat array, a slot a tile round the player** (`Nav::TileWindow`). A look for the next job reads
+  1,369 slots, beside a build of milliseconds. Refused: upstream's three queues and their keys, which each had to be
+  kept in step.
+- **A navigator job is of an area's tile, for every size at once**, so its ground is gathered and voxelized once. A job
+  taken before the player left for another worldspace ends as nothing. Refused: a job a size, which voxelized one ground
+  for each.
+- **The navigator's worker serves what a wait stands on first** *(user)* (`Nav::TileSchedule::take`).
   Refused: the mesh's absent tiles first by the straight line, which is not the wait's distance; upstream's draft
   [!5517](https://gitlab.com/OpenMW/openmw/-/merge_requests/5517), which orders nothing until a wait has begun; and,
   measured, a second worker and the waiting frame running its tiles' jobs itself.
-- **A navigator job posted while its tile's job is at work is held until that one ends** (`JobQueue::hold`). Refused:
+- **A navigator job posted while its tile's job is at work waits for that one to end** (`Nav::TileSchedule`). Refused:
   upstream's queue of it, where the worker found the tile locked and put it off by an interval, idle, with a frame
   waiting.
-- **A navigator's mesh is asked whether it holds a tile, and nothing beside it keeps count** *(user)*
-  (`Job::mAbsentTile`). Refused: upstream's set of present tiles, kept by hand, under which waits passed tiles no mesh
-  held; that set mended, as upstream mended it once more
-  ([!5598](https://gitlab.com/OpenMW/openmw/-/merge_requests/5598)), which leaves the copy for the next path to miss.
-- **A wait takes the navigator jobs it stands on out of their delay** *(user)* (`JobQueue::flush`), as the kernel's
-  `flush_delayed_work` does ([kernel.org](https://docs.kernel.org/core-api/workqueue.html)). Refused: no delay for any
-  tile the mesh lacks, which leaves one changed every frame built every frame.
-- **A navigator job is of a mesh's tile** *(user)* (`DetourNavigator::MeshTile`). Refused: upstream's key of agent and
-  tile, under which a post for an agent's new mesh was dropped behind a queued job of the mesh before; the manager
-  cancelling a mesh's jobs, a call every such place must remember.
-- **The navigator's delayed jobs are a heap by the time each is due** *(user)* (`JobQueue::mDelayed`), as Java's
-  `DelayQueue`.
+- **A wait takes the navigator jobs it stands on out of their delay** *(user)* (`Nav::TileSchedule::expedite`), as the
+  kernel's `flush_delayed_work` does ([kernel.org](https://docs.kernel.org/core-api/workqueue.html)). Refused: no delay
+  for any tile the mesh lacks, which leaves one changed every frame built every frame.
+- **No tile has a revision.** Every change is posted, and a post never joins a job already at work, so no build is older
+  than the last change. Refused: a wanted and a held revision, two copies to keep in step.
+- **The game asks for tiles at the loaded grid's edge**, built with one side missing and again when the next cell comes.
+  Nothing waits for them. Refused: only the tiles whose cells are all loaded, which cuts the mesh at about 6,190 units
+  where actors move out to 7,168.
+- **The navigator's thread is not lowered** *(user)*. With every core busy and every tile stored, no frame waited for a
+  tile. On a handheld a flight's median frame grew by 0.6 to 0.9 ms, as more tiles are built while it flies. Refused:
+  below normal, which cost the handheld the same and fell behind where tiles were missing. Refused: raising the thread
+  while a frame waits, which Linux does not let a thread in the idle class do.
+- **A navigator that is off is the same class with no threads.** Refused: a stub behind an interface.
+
+## The search
+
+- **Each polygon knows its island** (`Nav::Islands`): all that a walker gets to from it. A goal on another is known
+  without a search, which used to look at everything in reach before it gave up. An island may claim too much and never
+  too little, so a link one way counts as both.
+- **Islands are kept as groups a tile, joined across tiles**, as
+  [0 A.D.](https://raw.githubusercontent.com/0ad/0ad/master/source/simulation2/helpers/HierarchicalPathfinder.h) keeps
+  regions a chunk. A changed tile is grouped again, and the groups alone are numbered. Refused: numbering every polygon,
+  which held the mesh for up to 0.9 ms.
+- **Islands are numbered for each set of flags asked for.** The game asks for a path without the pathgrid's links first
+  and with them second. One numbering would call a goal that only a link leads to joined, and the first search would run
+  to its end.
+- **A search for a goal in reach may look at 65,535 polygons**, the most a node counts to, so a path that is there is
+  found. At upstream's 2,048 one question in thirty on land went without its path, and 8,192 still lost some
+  (`research/2026-12-31-islands-on-land.md`). The search for the nearest place to a goal out of reach stops at 1,024, as
+  it would look at all there is.
+- **A path is searched for whole, in the frame that asks.** Refused: the queue of
+  [Detour's crowd](https://github.com/recastnavigation/recastnavigation/blob/main/DetourCrowd/Source/DetourCrowd.cpp),
+  under which an actor walks on with no answer, and every AI package would have to know it.
+- **The path's tolerance is read in the game's units**, as the Lua reference and the callers in pursuit and combat mean
+  it. Refused: the mesh's units, where a script's 1 was 34.
+
+## Seeing it and trying it
+
+- **The mesh is drawn after the upscaler, against the trace's own distance.** Refused: geometry in the trace, which the
+  denoiser and the upscaler blur and which cannot hold lines; dumps for RecastDemo, a second way to look at one tile.
+- **Everyone's paths can be seen, by how each was found, and an actor aimed at shows its mesh** *(user)*. The chosen few
+  show by default and everyone on a key, as a town's paths over its mesh cannot be read. The last actor aimed at stays
+  chosen, so looking away to follow its path keeps it.
+- **The view reads the actors' paths each time it draws** *(user)*, as
+  [RecastDemo](https://github.com/recastnavigation/recastnavigation/blob/main/RecastDemo/Source/Tool_Crowd.cpp) reads
+  its crowd's. Refused: calls that tell the drawer to forget, one for each way a walk can end.
+- **A line is a quad worked out in the vertex stage.** Wide lines are a feature a device may lack, and a geometry stage
+  is slow on some.
+- **What holds still is kept on the card by its node**, until a frame leaves it out. Refused: a list of what came and
+  went, which goes out of step on the first frame that is dropped.
+- **A walker is an ordinary creature of the content, told to travel**, so its path is the game's own. What is drawn
+  before the walk is asked by the package itself (`AiPackage::lookForPath`). Refused: a question put together by the
+  harness, which would drift from the AI's.
+- **`nav` asks the mesh every edge of the content's own pathgrids**, in every cell: the ways its makers meant to be
+  walked. The links that carry the same edges are left out of the question. Asking cannot see a creature stuck on what
+  the mesh calls open, so `--walkers` walks a few legs, worked out from each cell's doors and pathgrid.
+- **A `nav` run is judged by an earlier one**, as many edges have no way for good reason: a locked gate, a wide creature
+  in a narrow door. A way that a larger creature has and a smaller has not fails a run by itself.
+- **A walk is stuck once ten seconds move it no more than 64 units.** The AI itself gives up on nothing.

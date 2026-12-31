@@ -1,10 +1,12 @@
 #pragma once
 
 #include <cstdint>
+#include <unordered_map>
 #include <vector>
 
 #include <osg/Matrixd>
 #include <osg/NodeVisitor>
+#include <osg/ref_ptr>
 
 #include <components/rtx/frame/debuglines.hpp>
 #include <components/rtx/scene/sceneorigin.hpp>
@@ -30,10 +32,15 @@ namespace MWRender {
 /// stack keeps them: under `PolygonMode::LINE`, which the collision drawer and the cell borders
 /// set, a triangle or a quad is its edges and not a face; and where nothing turns `GL_BLEND`
 /// on, a colour's alpha is not read — the cell borders paint their yellow at an alpha of
-/// nought, and only the navmesh blends.
+/// nought, and only the navmesh and the actors' paths blend. A line that blends keeps a faint trace where the
+/// world hides it, and a face does not.
+///
+/// **A node whose data variance is `STATIC` is taken apart once**, with all that stands under it, and handed over by
+/// number until a walk does not meet it: a town's navmesh is hundreds of tiles that change one at a time. Its drawer
+/// replaces the node where what it draws changes. One that moved is taken apart again.
 ///
 /// The lists live across frames and are refilled: a walk allocates nothing after the busiest
-/// frame so far.
+/// frame so far, but for what arrives.
 class DebugWalk : public osg::NodeVisitor {
 public:
     DebugWalk();
@@ -54,6 +61,8 @@ public:
 
         /// Whether a colour's alpha blends it over the picture.
         bool mBlends = false;
+
+        bool operator==(const Drawn&) const = default;
     };
 
 private:
@@ -62,6 +71,31 @@ private:
 
     /// Takes what `node` states into what is in force: its state set, and its mask.
     void enter(const osg::Node& node);
+
+    /// What stands under `node`, whether the walk goes through it or knows it.
+    void descend(osg::Node& node);
+
+    /// A node that holds still, taken apart.
+    struct Still {
+        /// Held, so that the address it is known by is no other node's.
+        osg::ref_ptr<const osg::Node> mNode;
+        std::uint64_t mId = 0;
+
+        /// What was in force above it when it was taken apart.
+        osg::Matrixd mWhere;
+        Drawn mDrawn;
+
+        /// What its vertices are laid about: the corner nearest it.
+        Rtx::SceneOrigin mOrigin;
+        std::vector<Rtx::DebugVertex> mVertices;
+        std::uint32_t mLineCount = 0;
+
+        /// The last walk that met it.
+        std::uint64_t mMetAt = 0;
+    };
+
+    /// Takes `node` apart into `still`.
+    void takeApart(osg::Node& node, Still& still);
 
     Drawn mDrawn;
 
@@ -73,9 +107,19 @@ private:
     /// laid about the origin by its place in the world.
     osg::Matrixd mHere;
 
+    /// What the vertices being read are laid about, and where they go: the frame's, or a still node's.
     Rtx::SceneOrigin mOrigin;
+    std::vector<Rtx::DebugVertex>* mIntoLines = nullptr;
+    std::vector<Rtx::DebugVertex>* mIntoTriangles = nullptr;
 
     std::vector<Rtx::DebugVertex> mLines;
     std::vector<Rtx::DebugVertex> mTriangles;
+    std::vector<Rtx::DebugMesh> mMeshes;
+
+    std::unordered_map<const osg::Node*, Still> mStill;
+
+    /// How many walks were made, and how many nodes were ever taken apart, which numbers them.
+    std::uint64_t mWalks = 0;
+    std::uint64_t mTakenApart = 0;
 };
 } // namespace MWRender

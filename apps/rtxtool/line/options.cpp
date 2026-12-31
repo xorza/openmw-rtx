@@ -143,6 +143,18 @@ FrameSize parseSize(const std::string_view text) {
     return FrameSize{ .mWidth = *width, .mHeight = *height };
 }
 
+/// What `--cpus` asked for: a number, one at least, or `all`.
+std::size_t parseCpus(const std::string_view text) {
+    if (text == "all") {
+        return std::numeric_limits<std::size_t>::max();
+    }
+    const std::optional<std::uint32_t> count = numberOf<std::uint32_t>(text);
+    if (!count.has_value() || *count == 0) {
+        throw LineRefused(std::format("--cpus={} is neither all nor a number over nought", text));
+    }
+    return *count;
+}
+
 /// What `--exposure` asked for: a number to hold it at, or nothing to measure it.
 Rtx::ExposureRule parseExposure(const std::string_view text) {
     if (text == "auto") {
@@ -218,7 +230,7 @@ constexpr VerbSet sFramed = VerbSet{ Verb::Info }.complement();
 
 /// The commands that stand under one sky the line names. A film's keys each name their own, and a tour turns
 /// through every weather on a clock of its own.
-constexpr VerbSet sOneSky = VerbSet{ Verb::Info, Verb::Film, Verb::Tour }.complement();
+constexpr VerbSet sOneSky = VerbSet{ Verb::Info, Verb::Film, Verb::Tour, Verb::Nav }.complement();
 
 /// How long a place runs where nobody says. Twenty because ten left the CPU medians moving
 /// by more than the changes being measured.
@@ -376,7 +388,7 @@ ToolOptions makeOptions(const Rtx::ValidationLevel validationByDefault) {
     );
 
     option(
-        sPlaces, "cell", bpo::value<std::string>()->default_value(""),
+        { Verb::Scene, Verb::Shot, Verb::View, Verb::Nav }, "cell", bpo::value<std::string>()->default_value(""),
         "cell to read, addressed the way Morrowind does: a pair of integers "
         "is an exterior, "
         "anything else is an interior's name. Write --cell=-2,-9 rather than "
@@ -762,12 +774,9 @@ ToolOptions makeOptions(const Rtx::ValidationLevel validationByDefault) {
 
     option(
         sFramed, "content-cache", bpo::value<std::string>()->default_value("game"),
-        "where the content's derived data is found and kept across runs "
-        "(`ContentStore::Store`): "
-        "game, the store the game keeps under the user's cache directory, so "
-        "a run reads what the "
-        "game wrote; off, none, so every pass runs; or a directory of the "
-        "run's own"
+        "where the content's derived data and the navigator's tiles are found and kept across runs "
+        "(`ContentStore::Store`): game, the stores the game keeps under the user's cache directory, so a run reads "
+        "what the game wrote; off, none, so every pass runs and every tile is built; or a directory of the run's own"
     );
 
     option(
@@ -1125,7 +1134,7 @@ ToolOptions makeOptions(const Rtx::ValidationLevel validationByDefault) {
     );
 
     option(
-        { Verb::Shot, Verb::Bench }, "against", bpo::value<std::string>()->default_value(""),
+        { Verb::Shot, Verb::Bench, Verb::Nav }, "against", bpo::value<std::string>()->default_value(""),
         "what to subtract this run from: the directory a previous `shot` or "
         "`bench --out` wrote, "
         "the `hashes.csv` in it, which says which frames of the run now trace "
@@ -1173,7 +1182,7 @@ ToolOptions makeOptions(const Rtx::ValidationLevel validationByDefault) {
     );
 
     option(
-        { Verb::Shot, Verb::Bench, Verb::Check, Verb::Film, Verb::View, Verb::Noise, Verb::Tour }, "out",
+        { Verb::Shot, Verb::Bench, Verb::Check, Verb::Film, Verb::View, Verb::Noise, Verb::Tour, Verb::Nav }, "out",
         bpo::value<std::string>()->default_value(""),
         "the directory to write into: a `bench`'s `hashes.csv`, one row a "
         "frame — the picture, "
@@ -1335,7 +1344,7 @@ ToolOptions makeOptions(const Rtx::ValidationLevel validationByDefault) {
         "under, so it holds against the same leg of a whole tour"
     );
     option(
-        { Verb::Tour }, "every", number(anyNumber<std::uint32_t>())->default_value(sEveryLeg),
+        { Verb::Tour, Verb::Nav }, "every", number(anyNumber<std::uint32_t>())->default_value(sEveryLeg),
         std::format(
             "of the legs --legs names, every Nth land leg and every "
             "Nth room flies, the first of each, and "
@@ -1344,7 +1353,8 @@ ToolOptions makeOptions(const Rtx::ValidationLevel validationByDefault) {
             "of the whole tour's over twelve tours, and which a whole "
             "tour's same legs hold exactly. 1 flies "
             "every leg named, which a release's verdict, a fault's "
-            "hunt and the rest after a crash ask",
+            "hunt and the rest after a crash ask. Of a content's tiles, "
+            "nav --tiles takes one in N, and nav --build builds one place in N, every one unless named",
             sEveryLeg
         )
     );
@@ -1383,6 +1393,28 @@ ToolOptions makeOptions(const Rtx::ValidationLevel validationByDefault) {
         "rtxtool/expected/<name>.cfg, sections each naming "
         "a finding's kind and its detail as the report spells them; a tour "
         "says which of them it never met"
+    );
+    option(
+        { Verb::Nav }, "walkers", bpo::bool_switch(),
+        "send walkers over the legs of rtxtool/walks.cfg, or of --cell, one after another in a living world, in "
+        "place of asking the mesh the edges of every pathgrid"
+    );
+    option(
+        { Verb::Nav }, "tiles", bpo::value<std::string>()->default_value(""),
+        "write the ground of the content's tiles, or of --cell's, to this file and ask nothing: what "
+        "openmw_nav_benchmark builds where OPENMW_NAV_BENCH_TILES names it. The same tiles each time, "
+        "one in --every"
+    );
+    option(
+        { Verb::Nav }, "build", bpo::bool_switch(),
+        "build the tiles of the world, or of --cell's place, as the first start's loading screen does, into an empty "
+        "store that is gone after, and say how long it took, what it met and a digest of what it built; one place in "
+        "--every"
+    );
+    option(
+        { Verb::Nav }, "cpus", bpo::value<std::string>()->default_value(""),
+        "how many logical CPUs the process keeps to, the performance cores' first, or all; the performance cores' "
+        "unless named"
     );
     option(
         { Verb::Film }, "still", number(atLeast(0.0f, true))->default_value(pacing.mStillSeconds),
@@ -1563,6 +1595,7 @@ ToolLine ToolOptions::read(const bpo::variables_map& variables, const Verb verb)
     frame.mSize = named("size") ? parseSize(text("size"))
         : verb == Verb::Check   ? sCheckFrame
         : verb == Verb::Tour    ? sTourFrame
+        : verb == Verb::Nav     ? sNavFrame
                                 : parseSize(text("size"));
     frame.mFieldOfView = real("fov");
     frame.mDay = { .mValue = variables["day"].as<std::int32_t>(), .mNamed = named("day") };
@@ -1776,6 +1809,28 @@ ToolLine ToolOptions::read(const bpo::variables_map& variables, const Verb verb)
     }
     if (const std::string& expected = text("expected"); !expected.empty()) {
         tour.mExpected = Expectations::load(expectationsFile(expected));
+    }
+
+    line.mNav.mTiles = text("tiles");
+    line.mNav.mEvery = named("every") ? count("every") : 1;
+    if (static_cast<std::int32_t>(on("walkers")) + static_cast<std::int32_t>(on("build"))
+            + static_cast<std::int32_t>(!line.mNav.mTiles.empty())
+        > 1) {
+        throw LineRefused("--walkers, --tiles and --build each say what nav does, so only one can be named");
+    }
+    line.mNav.mMode = on("walkers") ? NavMode::Walkers
+        : on("build")               ? NavMode::Build
+        : line.mNav.mTiles.empty()  ? NavMode::Edges
+                                    : NavMode::Tiles;
+    const bool samples = line.mNav.mMode == NavMode::Tiles || line.mNav.mMode == NavMode::Build;
+    if (verb == Verb::Nav && named("every") && !samples) {
+        throw LineRefused("nav reads --every with --tiles or --build, and asks every edge and walks every leg");
+    }
+    if (verb == Verb::Nav && !line.mAgainst.empty() && samples) {
+        throw LineRefused("nav holds edges and walks against an earlier run's: `omw record` compares two builds");
+    }
+    if (const std::string& cpus = text("cpus"); !cpus.empty()) {
+        line.mCpus = parseCpus(cpus);
     }
 
     ToolLine::Game& game = line.mGame;

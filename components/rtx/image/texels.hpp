@@ -10,8 +10,10 @@
 
 #include <osg/Vec3f>
 
-#include "blockdecode.hpp"
-#include "colourblock.hpp"
+#include <components/rtx/blockcodec/bc7.hpp>
+#include <components/rtx/blockcodec/blocktexels.hpp>
+#include <components/rtx/blockcodec/colourblock.hpp>
+
 #include "texturedata.hpp"
 #include "textureformat.hpp"
 
@@ -66,20 +68,21 @@ inline ColourBlock colourBlockAt(
     const std::uint32_t band
 ) {
     return ColourBlock::read(
-        colourHalfAt(texture.mBytes, level.blockOffset(column, band, layout.mBytes), layout), isBc1(texture.mFormat)
+        colourHalfAt(texture.mBytes, level.blockOffset(column, band, layout.mBytes), layout),
+        isBc1(texture.mFormat) ? Bc1Palette::ThreeOrFour : Bc1Palette::FourColours
     );
 }
 
 /// The sixteen texels of the BC7 block at `column` and `band` of `level`, counted in blocks, decoded whole
 /// (`decodeBc7`): RGBA8 along rows from the top left.
-inline std::array<std::uint8_t, 64> bc7BlockAt(
+inline BlockTexels bc7BlockAt(
     const TextureData& texture,
     const MipLevel& level,
     const std::uint32_t column,
     const std::uint32_t band
 ) {
     assert(isBc7(texture.mFormat) && "a block decoded as BC7 that is not");
-    std::array<std::uint8_t, 64> texels{};
+    BlockTexels texels;
     decodeBc7(
         texture.mBytes.subspan(level.blockOffset(column, band, layoutOf(texture.mFormat).mBytes)).first<16>(), texels
     );
@@ -88,7 +91,7 @@ inline std::array<std::uint8_t, 64> bc7BlockAt(
 
 /// The three colours of texel `texel` of a decoded block, counting along rows from the top left, a byte each
 /// over 255 as a loose texel's are (`looseColourAt`).
-inline osg::Vec3f decodedColourAt(const std::array<std::uint8_t, 64>& texels, const std::size_t texel) {
+inline osg::Vec3f decodedColourAt(const BlockTexels& texels, const std::size_t texel) {
     const auto channel = [&](std::size_t offset) { return static_cast<float>(texels[texel * 4 + offset]) / 255.0f; };
     return osg::Vec3f(channel(0), channel(1), channel(2));
 }
@@ -149,7 +152,7 @@ void walkBand(const TextureData& texture, const MipLevel& level, const std::uint
     const std::uint32_t columns = (width + 3) / 4;
     if (read == ColourRead::Block) {
         for (std::uint32_t column = 0; column < columns; ++column) {
-            const std::array<std::uint8_t, 64> texels = bc7BlockAt(texture, level, column, band);
+            const BlockTexels texels = bc7BlockAt(texture, level, column, band);
             const std::uint32_t across = std::min(width - column * 4, 4u);
             for (std::uint32_t row = 0; row < rows; ++row) {
                 std::array<osg::Vec3f, 4> stored;

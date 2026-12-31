@@ -64,26 +64,6 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Navigation Mesh Cache</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Generate navigation mesh cache for all content. Will be used by the engine to make cell loading faster.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Update</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Cancel navigation mesh generation. Already processed data will be saved.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Cancel</source>
-        <translation>Abbrechen</translation>
-    </message>
-    <message>
         <source>Content List</source>
         <translation type="unfinished"></translation>
     </message>

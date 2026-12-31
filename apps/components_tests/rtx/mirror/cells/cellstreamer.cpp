@@ -35,11 +35,7 @@
 #include <osg/Vec4i>
 #include <osg/ref_ptr>
 
-#include <apps/components_tests/rtx/support/allocations.hpp>
-#include <apps/components_tests/rtx/support/bound.hpp>
-#include <apps/components_tests/rtx/support/death.hpp>
 #include <apps/components_tests/rtx/support/fakecontent.hpp>
-#include <apps/components_tests/rtx/support/fakeland.hpp>
 #include <apps/components_tests/rtx/support/testtexture.hpp>
 #include <apps/components_tests/rtx/support/worldwalk.hpp>
 #include <components/esm/position.hpp>
@@ -85,6 +81,10 @@
 #include <components/sceneutil/material.hpp>
 #include <components/sceneutil/positionattitudetransform.hpp>
 #include <components/terrain/pagedcellref.hpp>
+#include <components/testing/allocations.hpp>
+#include <components/testing/bound.hpp>
+#include <components/testing/death.hpp>
+#include <components/testing/fakeland.hpp>
 #include <components/vfs/pathutil.hpp>
 
 namespace Rtx::Testing {
@@ -294,7 +294,7 @@ protected:
     GroundcoverSource* mGroundcover = nullptr;
 
     FewStatics mStorage;
-    FakeLand mLand;
+    TestingOpenMW::FakeLand mLand;
     FewContent mContent;
     osg::ref_ptr<osg::Group> mEmpty = new osg::Group;
 
@@ -350,7 +350,7 @@ TEST_F(RtxCellStreamerTest, aRingIsWalkedOnlyByTheExtractorItAdoptsThrough) {
     SceneDesc other(identities);
     SceneExtractor stranger(other, context, sWorldExtractorRoom, HoldTier::Shown);
     mRing.follow(mAround);
-    expectAssertDies(
+    TestingOpenMW::expectAssertDies(
         [&] { walkWorld(stranger, *mEmpty, WalkTold{ .mFrame = 1 }, mRing); }, "a resolver reached outside a walk"
     );
 }
@@ -489,10 +489,10 @@ TEST_F(RtxCellStreamerTest, referencesStandWhereTheGameWouldStandThemOnOneMeshEa
     // only its bounces read, and the eye reads its stack.
     const std::optional<MeshInstance> far = groundOf(osg::Vec2i(3, 0));
     ASSERT_TRUE(far.has_value());
-    EXPECT_EQ(mScene.meshes().getArrival(far->mMesh).mPositions[0], FakeLand::positionAt(0, 0));
+    EXPECT_EQ(mScene.meshes().getArrival(far->mMesh).mPositions[0], TestingOpenMW::FakeLand::positionAt(0, 0));
     EXPECT_EQ(
         mScene.meshes().getArrival(far->mMesh).mPositions.size(),
-        static_cast<std::size_t>(FakeLand::sVerts) * FakeLand::sVerts
+        static_cast<std::size_t>(TestingOpenMW::FakeLand::sVerts) * TestingOpenMW::FakeLand::sVerts
     );
     {
         const Material& material = mScene.materials().getRows()[far->mMaterial];
@@ -569,7 +569,7 @@ TEST_F(RtxCellStreamerTest, referencesStandWhereTheGameWouldStandThemOnOneMeshEa
     // **A steady frame reaches the heap zero times**, which is the rule every loader here
     // keeps: what the ring holds is placed and counted out of buffers it already grew.
     ExtractionStats again{};
-    const std::size_t spent = Testing::allocationsIn([&] { again = walk(mWalked++); });
+    const std::size_t spent = TestingOpenMW::allocationsIn([&] { again = walk(mWalked++); });
     EXPECT_EQ(spent, 0u) << "a steady walk of the ring reached the heap " << spent << " times";
 
     EXPECT_EQ(again.mMeshesAdded, 0u) << "a second walk of one frame adds nothing";
@@ -1975,7 +1975,7 @@ TEST_F(RtxCellStreamerTest, aReachThatGrowsUnderAStillEyeAsksForItsNewCellsAndIn
     const PredictedBands::Slot slot = mRing.getPredictedBands().open();
     mRing.getPredictedBands().place(slot, osg::Vec3f(10.5f * sCellSize, 0.5f * sCellSize, 0.0f));
     // Bounded by time and not by walks: what is predicted is not waited for, so the walks race the reader.
-    for (const Testing::WaitBound bound(Testing::sHandOverPatience);
+    for (const TestingOpenMW::WaitBound bound(TestingOpenMW::sHandOverPatience);
         mRing.getGroundTier(osg::Vec2i(13, 0)) == HoldTier::Unheld && !bound.passed();) {
         walk(mWalked++);
         std::this_thread::yield();
@@ -2129,7 +2129,7 @@ TEST_F(RtxCellStreamerTest, theBandsFollowTheEyeOnceItMovedAnEighthOfACell) {
     ASSERT_FALSE(bandAt(asked + east).contains({ gainedEast.x(), gainedEast.y() }));
     ASSERT_TRUE(bandAt(sixteenth + east).contains({ gainedEast.x(), gainedEast.y() }));
     const auto walkUntilHeld = [&](const osg::Vec2i& cell) {
-        for (const Testing::WaitBound bound(Testing::sHandOverPatience);
+        for (const TestingOpenMW::WaitBound bound(TestingOpenMW::sHandOverPatience);
             mRing.getGroundTier(cell) == HoldTier::Unheld && !bound.passed();) {
             walk(mWalked++);
             std::this_thread::yield();
@@ -2165,7 +2165,7 @@ TEST_F(RtxCellStreamerTest, aMovingEyesWalkAndAWarmCrossingReachTheHeapNoMore) {
     std::size_t moving = 0;
     for (std::uint32_t step = 1; step <= 4; ++step) {
         mAround.mEye = home + osg::Vec3f(static_cast<float>(step) * sCellSize / 64.0f, 0.0f, 0.0f);
-        moving += Testing::allocationsIn([&] { walk(mWalked++); });
+        moving += TestingOpenMW::allocationsIn([&] { walk(mWalked++); });
     }
     EXPECT_EQ(moving, 0u);
 
@@ -2179,7 +2179,7 @@ TEST_F(RtxCellStreamerTest, aMovingEyesWalkAndAWarmCrossingReachTheHeapNoMore) {
     const std::size_t held = mRing.getHeldCellCount();
     cross();
     ASSERT_EQ(mRing.getHeldCellCount(), held);
-    const std::size_t warm = Testing::allocationsIn(cross);
+    const std::size_t warm = TestingOpenMW::allocationsIn(cross);
     EXPECT_EQ(warm, 0u);
     EXPECT_EQ(mRing.getHeldCellCount(), held);
 }
@@ -2317,7 +2317,7 @@ TEST_F(RtxCellStreamerTest, groundcoverWithoutPointLightingIsAMaterialNoLampLigh
 /// first walk asks and waits, and the wait is where the process ends.
 TEST_F(RtxCellStreamerTest, aReaderThatThrowsEndsTheProcessNamingWhatItThrew) {
     mStorage.mThrows = true;
-    expectDies(
+    TestingOpenMW::expectDies(
         [&] {
             start();
             walk(mWalked++);
@@ -2331,7 +2331,7 @@ TEST_F(RtxCellStreamerTest, aReaderThatThrowsEndsTheProcessNamingWhatItThrew) {
 TEST_F(RtxCellStreamerTest, aWalkThatWasNotToldWhereTheWorldIsDies) {
     start();
     walk(mWalked++);
-    expectAssertDies(
+    TestingOpenMW::expectAssertDies(
         [&] { walkWorld(mExtractor, *mEmpty, WalkTold{ .mFrame = mWalked }, mRing); }, "a call out of its turn"
     );
 }
@@ -2354,7 +2354,7 @@ TEST_F(RtxCellStreamerTest, aRoomBetweenTwoWalksAtOneEyeForgetsTheAskTheBandWasC
     };
 
     walk(mWalked++);
-    ASSERT_TRUE(held.mEntered.try_acquire_for(Testing::sHandOverPatience)) << "the reader never read";
+    ASSERT_TRUE(held.mEntered.try_acquire_for(TestingOpenMW::sHandOverPatience)) << "the reader never read";
     const std::uint32_t lacking = mRing.getCellsToStand();
     ASSERT_GT(lacking, 0u) << "the band was whole before anything was read";
     // The whole band entered on that walk and the walk's one adoption is all the rule allows it: with the
@@ -2409,7 +2409,7 @@ TEST_F(RtxCellStreamerTest, aWorldChangedWithCellsHeldAndAReadInFlightStandsTheN
     mRing.setSettled(false);
     around(home + osg::Vec3f(10.0f * sCellSize, 0.0f, 0.0f), grid + osg::Vec4i(10, 0, 10, 0));
     walk(mWalked++);
-    ASSERT_TRUE(land.mEntered.try_acquire_for(Testing::sHandOverPatience)) << "the reader never read";
+    ASSERT_TRUE(land.mEntered.try_acquire_for(TestingOpenMW::sHandOverPatience)) << "the reader never read";
     mRing.setSettled(true);
 
     // Let go as the world changes: the reader that goes is joined, and it ends its read first.

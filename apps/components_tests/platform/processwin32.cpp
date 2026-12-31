@@ -16,7 +16,7 @@
 namespace {
 /// **The running file, and not a name a shell was given**: this binary itself, which stands on
 /// the disk where the system says.
-TEST(RtxPlatformProcessTest, theExecutableIsTheRunningFile) {
+TEST(PlatformProcessTest, theExecutableIsTheRunningFile) {
     const std::optional<std::filesystem::path> self = Platform::Process::executable();
     ASSERT_TRUE(self.has_value());
     EXPECT_EQ(self->filename(), "components-tests.exe");
@@ -27,7 +27,7 @@ TEST(RtxPlatformProcessTest, theExecutableIsTheRunningFile) {
 /// **A word is one word to `cmd`, a space and a quote in it included**: in double quotes, which
 /// are the only quotes it has. Spelt as `cmd` reads it, and read by `cmd`, which compares the word
 /// with the text written again.
-TEST(RtxPlatformProcessTest, aShellWordIsOneWordWhateverIsInIt) {
+TEST(PlatformProcessTest, aShellWordIsOneWordWhateverIsInIt) {
     const std::string word = Platform::Process::shellWord("it's here");
     EXPECT_EQ(word, "\"it's here\"");
     EXPECT_TRUE(Platform::Process::runShell("if " + word + "==\"it's here\" (exit 0) else (exit 1)").succeeded());
@@ -47,7 +47,7 @@ TEST(RtxPlatformProcessTest, aShellWordIsOneWordWhateverIsInIt) {
 
 /// **How a command ended, as `cmd` ran it**: the exit code whole, and no signal, which Windows
 /// has none of.
-TEST(RtxPlatformProcessTest, aCommandEndsWithItsExitCode) {
+TEST(PlatformProcessTest, aCommandEndsWithItsExitCode) {
     const Platform::Process::CommandEnd exited = Platform::Process::runShell("exit 3");
     EXPECT_EQ(exited.mExitCode, 3u);
     EXPECT_EQ(exited.mSignal, 0);
@@ -59,7 +59,7 @@ TEST(RtxPlatformProcessTest, aCommandEndsWithItsExitCode) {
 
 /// **A process runs until it ends, and an id no process has is no process**: this one, then a
 /// PowerShell that wrote its own id and exited — `cmd` has no way to say its own — then nought.
-TEST(RtxPlatformProcessTest, aProcessIsRunningUntilItEnds) {
+TEST(PlatformProcessTest, aProcessIsRunningUntilItEnds) {
     EXPECT_TRUE(Platform::Process::isRunning(Platform::Process::currentId()));
 
     const std::filesystem::path written = TestingOpenMW::outputFilePath("ended-shell-id");
@@ -80,7 +80,7 @@ TEST(RtxPlatformProcessTest, aProcessIsRunningUntilItEnds) {
 }
 
 /// **A process with no default CPU sets may run on every active processor**, of every group.
-TEST(RtxPlatformProcessTest, aProcessWithNoCpuSetsMayRunOnEveryProcessor) {
+TEST(PlatformProcessTest, aProcessWithNoCpuSetsMayRunOnEveryProcessor) {
     ULONG sets = 0;
     GetProcessDefaultCpuSets(GetCurrentProcess(), nullptr, 0, &sets);
     ASSERT_EQ(sets, 0u) << "the test binary holds default CPU sets";
@@ -89,7 +89,7 @@ TEST(RtxPlatformProcessTest, aProcessWithNoCpuSetsMayRunOnEveryProcessor) {
 
 /// **The memory the process may still take is stated, and no more than the machine has**: more than
 /// nought, and at most its physical memory.
-TEST(RtxPlatformProcessTest, theAvailableMemoryIsWhatTheMachineHasAtMost) {
+TEST(PlatformProcessTest, theAvailableMemoryIsWhatTheMachineHasAtMost) {
     const Result<std::uint64_t, Platform::MemoryUnread> available = Platform::availableMemory();
     ASSERT_TRUE(available.isOk());
     EXPECT_GT(available.value(), 0u);

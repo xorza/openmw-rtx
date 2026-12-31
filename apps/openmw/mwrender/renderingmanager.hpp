@@ -2,7 +2,6 @@
 
 #include <cstddef>
 #include <cstdint>
-#include <deque>
 #include <map>
 #include <memory>
 #include <span>
@@ -18,6 +17,7 @@
 
 #include "framedescriber.hpp"
 #include "ground.hpp"
+#include "navigationview.hpp"
 #include "objects.hpp"
 #include "objectstorage.hpp"
 #include "renderer.hpp"
@@ -62,10 +62,10 @@ class UnrefQueue;
 class Light;
 } // namespace SceneUtil
 
-namespace DetourNavigator {
-struct Navigator;
+namespace Nav {
+class Navigator;
 struct AgentBounds;
-} // namespace DetourNavigator
+} // namespace Nav
 
 namespace MWWorld {
 class CellStore;
@@ -105,7 +105,7 @@ public:
         osg::ref_ptr<osg::Group> rootNode,
         Resource::ResourceSystem* resourceSystem,
         const std::shared_ptr<SceneUtil::WorkQueue>& workQueue,
-        DetourNavigator::Navigator& navigator,
+        Nav::Navigator& navigator,
         const MWWorld::GroundcoverStore& groundcoverStore,
         SceneUtil::UnrefQueue& unrefQueue
     );
@@ -312,17 +312,10 @@ public:
 
     bool toggleBorders();
 
-    void updateActorPath(
-        const MWWorld::ConstPtr& actor,
-        const std::deque<osg::Vec3f>& path,
-        const DetourNavigator::AgentBounds& agentBounds,
-        const osg::Vec3f& start,
-        const osg::Vec3f& end
-    ) const;
-
-    void removeActorPath(const MWWorld::ConstPtr& actor) const;
-
     void setNavMeshNumber(const std::size_t value);
+
+    /// What the overlay shows of the navigator, from the next update on.
+    NavigationView& getNavigationView() { return mNavigationView; }
 
     void setActiveGrid(const osg::Vec4i& grid);
 
@@ -384,10 +377,10 @@ private:
 
     std::shared_ptr<SceneUtil::Light> mSunLight;
 
-    DetourNavigator::Navigator& mNavigator;
+    Nav::Navigator& mNavigator;
     std::unique_ptr<NavMesh> mNavMesh;
-    std::size_t mNavMeshNumber = 0;
     std::unique_ptr<ActorsPaths> mActorsPaths;
+    NavigationView mNavigationView;
     std::unique_ptr<RecastMesh> mRecastMesh;
     std::unique_ptr<Pathgrid> mPathgrid;
     std::unique_ptr<Objects> mObjects;

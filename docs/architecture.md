@@ -11,7 +11,7 @@ Each system's decisions stand in a document of its own:
 - [`docs/light.md`](light.md): the materials, the bounce, the denoiser, the upscalers, the shaders
 - [`docs/content.md`](content.md): what is read from files and made of them, and the content store
 - [`docs/memory.md`](memory.md): the caches' budget, residency, and the device's memory
-- [`docs/navigator.md`](navigator.md): the navigator's tiles and their updater
+- [`docs/navigator.md`](navigator.md): where actors can walk, its tiles, and their preparation
 - [`docs/interface.md`](interface.md): the interface's backend, HDR, the live scale and font size
 - [`docs/harness.md`](harness.md): `openmw-rtxtool` and the tests
 - [`docs/build.md`](build.md): the build; [`docs/settings.md`](settings.md): the settings; [`docs/look.md`](look.md):
@@ -42,6 +42,7 @@ apps/openmw                      the game
 
 Beside the stack:
   components/contentstore        what is derived from the content, kept across sessions
+  components/nav                 the navigator: where actors can walk (docs/navigator.md)
   components/myguirtx            MyGUI's backend over Rtx::GuiRenderer
   components/crashcatcher        the crash catcher: a Crashpad monitor process
   apps/rtxbuild                  what the build computes: shaders, tables
@@ -58,23 +59,31 @@ the game starts on a machine without one and says what is missing. Two places cr
 harness. OpenSceneGraph stays the content loader whatever draws.
 
 - **A library a folder, each naming its direct dependencies** *(user)*, and one statement of the graph
-  (`cmake/RtxLibraries.cmake`), as GN and Bazel hold a target to what it names
+  (`cmake/Libraries.cmake`), as GN and Bazel hold a target to what it names
   ([`gn check`](https://chromium.googlesource.com/chromium/src.git/+/47.0.2493.2/docs/gn_check.md)). Refused: a linear
   chain, which grants every layer all that precede it; a library a subsystem, which leaves the folders inside it to a
   test alone.
 - **Three checks hold the graph, each seeing what the others cannot**: CMake refuses a cycle of targets,
-  `RtxSourceTreeTest` an include from a library not named, `omw build` a symbol only such a library defines. Refused:
+  `SourceTreeTest` an include from a library not named, `omw build` a symbol only such a library defines. Refused:
   lld's [`--warn-backrefs`](https://lld.llvm.org/ELF/warn_backrefs.html), which misses a call whose archive is already
   in; Clang's `-fmodules-decluse`, which MSVC lacks.
+- **The fork's own code is computed, never listed**: the source rules read its folders from the graph, and the driver
+  asks which files upstream's master lacks, so a new part is held to every rule from its first build. Refused: a list of
+  folders beside each check. There were four, no two agreed, and one left out 444 files.
 - **What reads the game's headers is linked as objects, a folder a library still**: the game's own library is one of
   objects, and an archive over it would leave its calls down to the link's order. `run/`, what a run is made with, reads
   none of them, so the harness's libraries and `components-tests` link it with no engine.
 - **The played game is a host too** *(user)* (`PlayedHost`), so the engine always has one and names no renderer.
   Refused: the engine making the ray tracer, which holds the game and the renderer in one library; the host in the
   engine's constructor, which changes one more line of upstream's for what an assert in `go` holds.
-- **`openmw-components` stands above the settings' vocabulary** (`rtx/options`, `rtx/shaders`), which it stores as the
-  ray tracer's own types, and below the rest of the core. `contentstore` and `platform` stay in it: neither closes a
-  cycle, and a library below it would take the log and the path conversions out of upstream's for no edge cut.
+- **`openmw-components` stands above the settings' vocabulary** (`rtx/options`, `rtx/shaders`, `nav/types`), which it
+  stores as the ray tracer's and the navigator's own types, and below the rest of both. `contentstore` and `platform`
+  stay in it: neither closes a cycle, and a library below it would take the log and the path conversions out of
+  upstream's for no edge cut.
+- **A part carries the ray tracer's name only while the ray tracer is its one user.** `rtx/containers`, `rtx/threads`
+  and the small helpers of `rtx/common` stay where they are until somebody outside needs one, and that user moves it.
+  Two names stay whoever uses them: `openmw-rtxtool` *(user)*, which also reads as the tool of OpenMW RTX, the product;
+  and the content store's `RTXC` and `RTXV`, which are the file format.
 
 ## The seam: `MWRender::Renderer`
 
@@ -122,7 +131,7 @@ another one of its own.
 | `common/`           | what knows no scene: contracts, results, rows, the clock                 |
 | `options/`          | what the settings name of the ray tracer: its choices and their spellings |
 | `containers/`       | slots, runs, pools and maps                                              |
-| `threads/`          | jobs, and what is shared among threads                                   |
+| `threads/`          | what is shared among threads                                             |
 | `image/`            | a texture file read: its formats, texels, alpha, levels and painted light |
 | `scene/`            | `SceneDesc`, its rows and tables, and what makes textures of it          |
 | `preprocess/`       | `ContentPreprocessor`, its keys, cache and costs, and its passes         |
@@ -256,10 +265,12 @@ history.
 - **The cell reader** reads cells and lends them and their models to the frame.
 - **The texel hands** read or make the levels residency asks; **the preparation's hands** fill the store on the loading
   screen; **the content store's thread** writes entries and retires folders.
+- **The navigator** builds or reads the tiles about the player; **the `navmesh` hands** build the world's on the loading
+  screen.
 - **The chunk supply** makes and frees the arena's device memory; **the memory arbiter** ticks the caches' budget.
 - **The kernel compile** builds the full tuple before the first frame, then the other tuples while the game runs; a
   harness run waits for every tuple, so no frame changes kernel.
-- **One-shot batches** (`Rtx::runInParallel`) join their hands before they return.
+- **One-shot batches** (`Misc::runInParallel`) join their hands before they return.
 
 Every thread is a `std::jthread` started named (`Platform::startThread`); a pool asks each thread to stop before it
 joins any, and `OwnedBy` asserts which thread owns a member. A worker that throws ends the process where it threw; a job

@@ -14,14 +14,19 @@ files, `CMakePresets.json` and `driver` hold how; `.notes/UPSTREAM.md` holds wha
 - **Sources by name.** Refused: globs, `CONFIGURE_DEPENDS` included ([CMake
   Discourse](https://discourse.cmake.org/t/is-glob-still-considered-harmful-with-configure-depends/808)); a unity build,
   where a file sees another's includes.
-- **A library a folder for the ray tracer**, and `openmw-components` whole, as upstream's folders include each other in
+- **A library a folder for the fork's code**, and `openmw-components` whole, as upstream's folders include each other in
   one cycle.
 - **CMake's own names and switches before the tree's**, and never `CMAKE_BUILD_TYPE` in an `if`; `OPENMW_SANITIZER` is
   the one cache entry of the tree's. Refused: `CACHE INTERNAL`; a switch per program.
 - **Third-party code in one file**, `cmake/Dependencies.cmake`: the vcpkg set's packages, and what is compiled from a
   pinned archive with the tree's flags and sanitizer, as ThreadSanitizer sees a lock only in code it instrumented.
-  Recast is among them because the navigator's stored tiles are keyed by its version. Refused: `FIND_PACKAGE_ARGS`,
-  which took a desk's own versions.
+  Refused: `FIND_PACKAGE_ARGS`, which took a desk's own versions.
+- **`extern/` holds what the fork takes as it is.** A library the fork has to change for its own ends becomes its own
+  code *(user)*, beside the one part that uses it, or in `components/misc` where several do: cut to what is called, and
+  held to the tree's warnings, lints, asserts and tests like any other. Recast, Detour, rgbcx, MurmurHash3 and Base64
+  went that way. The cost: a later fix of theirs is read and written again by hand, as neither names nor files match.
+  Refused: a changed copy in `extern/`, which nothing checks; a fork of ours, a second repository to keep in step;
+  patches put on at a fetch.
 - **MyGUI is compiled from its own archive, at upstream's version** *(user)*, by a target of the tree's
   (`extern/mygui`): a new version is a URL and a hash, with no set to rebuild, and the sanitizers see inside it. A
   folder, since the fetched code's flags reach a subfolder's targets alone. Refused: its CMake project, which sets

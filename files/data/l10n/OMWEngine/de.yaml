@@ -19,6 +19,11 @@ PreparingContentNote: |-
     Der Raytracer bereitet vor dem Spielen alle Modelle und Texturen vor, damit das Spiel später nicht ruckelt. Der erste Start dauert einige Sekunden, mit vielen Mods mehrere Minuten. Spätere Starts bearbeiten nur geänderte Dateien neu.
 
     Technisch: Meshes werden bereinigt, Texturen analysiert und neue Mipmap-Ketten erstellt. Die Ergebnisse bleiben im Cache-Ordner rtx-content.
+PreparingNavigation: "Navigation wird vorbereitet"
+PreparingNavigationNote: |-
+    Das Spiel berechnet vor dem Spielen für die ganze Welt, wo Personen und Kreaturen gehen können, damit du später nicht darauf warten musst. Der erste Start dauert bis zu mehreren Minuten, mit vielen Mods länger. Spätere Starts bearbeiten nur geänderte Orte neu.
+
+    Technisch: Für jede Zelle wird ein Navigationsgitter erstellt. Die Ergebnisse bleiben im Cache-Ordner navmesh.
 InitializingData: "Initialisiere Daten..."
 LoadingExterior: "Lade Bereich..."
 LoadingFailed: "Laden des Spielstandes fehlgeschlagen!"

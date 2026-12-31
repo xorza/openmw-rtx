@@ -1,4 +1,4 @@
-openmw_rtx_library(
+openmw_add_library(
     openmw-rtxtool-line
     DEPENDS
         openmw-components
@@ -36,10 +36,11 @@ openmw_rtx_library(
         verbs.hpp
 )
 
-# Named viewpoints and the suites that visit them, in the harness's folder (`RTX_HARNESS_DIR`).
+# Named viewpoints, the suites that visit them and the legs walkers are sent over, in the harness's folder (`RTX_HARNESS_DIR`).
 set(RTX_VIEWS_FILE views.cfg)
 set(RTX_SUITES_FILE benches.cfg)
-foreach(file IN ITEMS ${RTX_VIEWS_FILE} ${RTX_SUITES_FILE})
+set(RTX_WALKS_FILE walks.cfg)
+foreach(file IN ITEMS ${RTX_VIEWS_FILE} ${RTX_SUITES_FILE} ${RTX_WALKS_FILE})
     configure_file("${PROJECT_SOURCE_DIR}/files/rtx/${file}" "${RTX_HARNESS_DIR}/${file}" COPYONLY)
 endforeach()
 
@@ -59,6 +60,7 @@ target_compile_definitions(
         OPENMW_RTX_HARNESS_DIR="${RTX_HARNESS_DIR}"
         OPENMW_RTX_VIEWS_FILE="${RTX_HARNESS_DIR}/${RTX_VIEWS_FILE}"
         OPENMW_RTX_SUITES_FILE="${RTX_HARNESS_DIR}/${RTX_SUITES_FILE}"
+        OPENMW_RTX_WALKS_FILE="${RTX_HARNESS_DIR}/${RTX_WALKS_FILE}"
         OPENMW_RTX_EXPECTED_DIR="${RTX_HARNESS_DIR}/${RTX_EXPECTED_FOLDER}"
         OPENMW_RTX_SPIRV_DIR="${RTX_SPIRV_DIR}"
         OPENMW_RTX_SPIRV_SOURCE_DIR="${RTX_SPIRV_SOURCE_DIR}"

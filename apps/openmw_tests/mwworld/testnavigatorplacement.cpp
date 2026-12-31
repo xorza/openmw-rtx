@@ -5,13 +5,13 @@
 #include <apps/openmw/mwworld/cellref.hpp>
 #include <apps/openmw/mwworld/navigatorplacement.hpp>
 #include <apps/openmw/mwworld/refdata.hpp>
-#include <components/detournavigator/objectplacement.hpp>
 #include <components/esm/position.hpp>
 #include <components/esm3/cellref.hpp>
+#include <components/nav/types/objectplacement.hpp>
 
 namespace MWWorld {
 namespace {
-using DetourNavigator::ObjectPlacement;
+using Nav::ObjectPlacement;
 
 ESM::CellRef makeRef(const ESM::RefNum refNum) {
     ESM::CellRef ref;

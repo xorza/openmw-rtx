@@ -9,7 +9,7 @@
 #include <osg/Stats>
 #include <osg/ref_ptr>
 
-#include <components/detournavigator/stats.hpp>
+#include <components/nav/navigator/stats.hpp>
 #include <components/resource/cachebudget.hpp>
 #include <components/resource/resourcesystem.hpp>
 #include <components/rtx/common/mebibytes.hpp>
@@ -55,9 +55,10 @@ std::vector<NamedCacheStats> readResourceCaches(const Resource::ResourceSystem& 
 CacheAsks CacheAsks::since(const CacheAsks& earlier) const {
     CacheAsks asked{ .mResources = {},
         .mNavigatorAsks = mNavigatorAsks - earlier.mNavigatorAsks,
-        .mNavigatorHits = mNavigatorHits - earlier.mNavigatorHits,
-        .mNavigatorStoreReads = mNavigatorStoreReads - earlier.mNavigatorStoreReads,
-        .mNavigatorStoreWrites = mNavigatorStoreWrites - earlier.mNavigatorStoreWrites,
+        .mNavigatorFound = mNavigatorFound - earlier.mNavigatorFound,
+        .mNavigatorBuilt = mNavigatorBuilt - earlier.mNavigatorBuilt,
+        .mNavigatorPacksLoaded = mNavigatorPacksLoaded - earlier.mNavigatorPacksLoaded,
+        .mNavigatorPacksReloaded = mNavigatorPacksReloaded - earlier.mNavigatorPacksReloaded,
         .mStarvedLooks = mStarvedLooks - earlier.mStarvedLooks };
     asked.mResources.reserve(mResources.size());
     for (const Cache& cache : mResources) {
@@ -79,22 +80,22 @@ CacheAsks CacheAsks::since(const CacheAsks& earlier) const {
 
 GameCaches gameCachesOf(
     const std::span<const NamedCacheStats> resources,
-    const DetourNavigator::AsyncNavMeshUpdaterStats& navigator,
+    const Nav::Stats& navigator,
     const CacheBudgetRead& budget
 ) {
-    const DetourNavigator::NavMeshTilesCacheStats& tiles = navigator.mCache;
+    const Nav::TileCacheStats& tiles = navigator.mTiles;
     GameCaches caches{
         .mHeld = CachesHeld{ .mResources = {},
-            .mNavigatorBytes = tiles.mNavMeshCacheSize,
-            .mNavigatorUsedTiles = tiles.mUsedNavMeshTiles,
-            .mNavigatorKeptTiles = tiles.mCachedNavMeshTiles,
+            .mNavigatorBytes = tiles.mPacks.mBytes,
+            .mNavigatorPacks = tiles.mPacks.mSize,
             .mBudgetHeld = budget.mHeld,
             .mBudgetBytes = budget.mBytes },
         .mAsked = CacheAsks{ .mResources = {},
-            .mNavigatorAsks = tiles.mGetCount,
-            .mNavigatorHits = tiles.mHitCount,
-            .mNavigatorStoreReads = navigator.mStoreHits,
-            .mNavigatorStoreWrites = navigator.mStoreWrites,
+            .mNavigatorAsks = tiles.mAsked,
+            .mNavigatorFound = tiles.mFound,
+            .mNavigatorBuilt = tiles.mBuilt,
+            .mNavigatorPacksLoaded = tiles.mPacks.mLoaded,
+            .mNavigatorPacksReloaded = tiles.mPacks.mReloaded,
             .mStarvedLooks = budget.mStarvedLooks },
     };
     caches.mHeld.mResources.reserve(resources.size());
@@ -116,10 +117,7 @@ GameCaches gameCachesOf(
     return caches;
 }
 
-GameCaches readGameCaches(
-    Resource::ResourceSystem& resources,
-    const DetourNavigator::AsyncNavMeshUpdaterStats& navigator
-) {
+GameCaches readGameCaches(Resource::ResourceSystem& resources, const Nav::Stats& navigator) {
     const Resource::CacheBudget& budget = resources.getCacheBudget();
     return gameCachesOf(
         readResourceCaches(resources), navigator,
@@ -143,11 +141,11 @@ std::string describeCaches(const CachesHeld& held, const CacheAsks& asked) {
     }
     return out
         + std::format(
-            "the navigator's tiles {} found of {} asks, {} read from their store and {} handed to it, holds "
-            "{:.1f} MiB in {} used and {} kept; together {:.1f} MiB of a budget of {:.1f} MiB, {} looks for room "
+            "the navigator's tiles {} found of {} asks and {} built, {} packs of them loaded ({} again), holds "
+            "{:.1f} MiB in {}; together {:.1f} MiB of a budget of {:.1f} MiB, {} looks for room "
             "finding all in use",
-            asked.mNavigatorHits, asked.mNavigatorAsks, asked.mNavigatorStoreReads, asked.mNavigatorStoreWrites,
-            Rtx::mebibytes(held.mNavigatorBytes), held.mNavigatorUsedTiles, held.mNavigatorKeptTiles,
+            asked.mNavigatorFound, asked.mNavigatorAsks, asked.mNavigatorBuilt, asked.mNavigatorPacksLoaded,
+            asked.mNavigatorPacksReloaded, Rtx::mebibytes(held.mNavigatorBytes), held.mNavigatorPacks,
             Rtx::mebibytes(held.mBudgetHeld), Rtx::mebibytes(held.mBudgetBytes), asked.mStarvedLooks
         );
 }

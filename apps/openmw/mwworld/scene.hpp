@@ -36,10 +36,10 @@ namespace Loading {
 class Listener;
 }
 
-namespace DetourNavigator {
-struct Navigator;
-class UpdateGuard;
-} // namespace DetourNavigator
+namespace Nav {
+class Navigator;
+class SceneEdit;
+} // namespace Nav
 
 namespace MWRender {
 class SkyManager;
@@ -83,7 +83,7 @@ private:
     MWWorld::World& mWorld;
     MWPhysics::PhysicsSystem* mPhysics;
     MWRender::RenderingManager& mRendering;
-    DetourNavigator::Navigator& mNavigator;
+    Nav::Navigator& mNavigator;
     std::unique_ptr<CellPreloader> mPreloader;
     float mCellLoadingThreshold = 1024.f;
     float mPreloadDistance;
@@ -105,11 +105,7 @@ private:
 
     std::optional<ChangeCellGridRequest> mChangeCellGridRequest;
 
-    void insertCell(
-        CellStore& cell,
-        Loading::Listener* loadingListener,
-        const DetourNavigator::UpdateGuard* navigatorUpdateGuard
-    );
+    void insertCell(CellStore& cell, Loading::Listener* loadingListener, Nav::SceneEdit& navigatorEdit);
 
     osg::Vec2i mCurrentGridCenter;
 
@@ -129,13 +125,13 @@ private:
     osg::Vec4i gridCenterToBounds(const osg::Vec2i& centerCell) const;
     osg::Vec2i getNewGridCenter(const osg::Vec3f& pos, const osg::Vec2i* currentGridCenter = nullptr) const;
 
-    void unloadCell(CellStore* cell, const DetourNavigator::UpdateGuard* navigatorUpdateGuard);
+    void unloadCell(CellStore* cell, Nav::SceneEdit& navigatorEdit);
     void loadCell(
         CellStore& cell,
         Loading::Listener* loadingListener,
         bool respawn,
         const osg::Vec3f& position,
-        const DetourNavigator::UpdateGuard* navigatorUpdateGuard
+        Nav::SceneEdit& navigatorEdit
     );
 
 public:
@@ -143,7 +139,7 @@ public:
         MWWorld::World& world,
         MWRender::RenderingManager& rendering,
         MWPhysics::PhysicsSystem* physics,
-        DetourNavigator::Navigator& navigator
+        Nav::Navigator& navigator
     );
 
     ~Scene();
@@ -198,7 +194,7 @@ public:
 
     void updateLowestPoint(const MWPhysics::Object& object);
 
-    void addPostponedPhysicsObjects(const DetourNavigator::UpdateGuard* navigatorUpdateGuard = nullptr);
+    void addPostponedPhysicsObjects(Nav::SceneEdit& navigatorEdit);
 
     void removeFromPagedRefs(const Ptr& ptr);
 

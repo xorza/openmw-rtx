@@ -42,10 +42,9 @@
 #include <apps/rtxtool/model/runrecord.hpp>
 #include <components/crashcatcher/crash.hpp>
 #include <components/debug/debuglog.hpp>
-#include <components/detournavigator/navigator.hpp>
-#include <components/detournavigator/stats.hpp>
 #include <components/files/conversion.hpp>
 #include <components/misc/result.hpp>
+#include <components/nav/navigator/navigator.hpp>
 #include <components/platform/heap.hpp>
 #include <components/platform/memory.hpp>
 #include <components/platform/process.hpp>
@@ -518,9 +517,8 @@ BenchPlace Measurer::finish(
     // **Every figure of the place's end read together and timed**, since a flight that goes on from this stop
     // pays the reading ahead of its first frame.
     const std::chrono::steady_clock::time_point sampling = std::chrono::steady_clock::now();
-    const GameCaches caches = readGameCaches(
-        context.mResources, MWBase::Environment::get().getWorld()->getNavigator()->getStats().mUpdater
-    );
+    const GameCaches caches
+        = readGameCaches(context.mResources, MWBase::Environment::get().getWorld()->getNavigator()->getStats());
     Resource::MemoryArbiter& arbiter = context.mResources.getMemoryArbiter();
     PlaceHeld& held = place.mHeld;
     held.mScene = renderer.getSceneStats();

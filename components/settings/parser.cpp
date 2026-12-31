@@ -4,12 +4,14 @@
 #include <filesystem>
 #include <format>
 #include <fstream>
+#include <optional>
 #include <sstream>
-
-#include <Base64.h>
+#include <string>
+#include <utility>
 
 #include <components/debug/debuglog.hpp>
 #include <components/files/conversion.hpp>
+#include <components/misc/base64.hpp>
 #include <components/misc/strings/algorithm.hpp>
 #include <components/platform/wholefile.hpp>
 
@@ -27,13 +29,11 @@ void Settings::SettingsFileParser::loadSettingsFile(
     std::istringstream decodedStream;
     if (base64Encoded) {
         std::string base64String(std::istreambuf_iterator<char>(fstream), {});
-        std::string decodedString;
-        auto result = Base64::Base64::Decode(base64String, decodedString);
-        if (!result.empty()) {
-            fail("Could not decode Base64 file: " + result);
+        std::optional<std::string> decodedString = Misc::decodeBase64(base64String);
+        if (!decodedString) {
+            fail("Could not decode Base64 file");
         }
-        // Move won't do anything until C++20, but won't hurt to do it anyway.
-        decodedStream.str(std::move(decodedString));
+        decodedStream.str(*std::move(decodedString));
         stream = std::ref<std::istream>(decodedStream);
     }
 

@@ -216,11 +216,13 @@ target_sources(
     PRIVATE
         contentstore/key.cpp
         contentstore/store.cpp
+        contentstore/vfsstamp.cpp
     PUBLIC
         FILE_SET HEADERS
             FILES
                 contentstore/key.hpp
                 contentstore/store.hpp
+                contentstore/vfsstamp.hpp
 )
 
 target_sources(
@@ -230,6 +232,7 @@ target_sources(
         debug/debugging.cpp
         debug/debuglog.cpp
         debug/gldebug.cpp
+        debug/logbuffer.cpp
     PUBLIC
         FILE_SET HEADERS
             FILES
@@ -237,102 +240,10 @@ target_sources(
                 debug/debugging.hpp
                 debug/debuglog.hpp
                 debug/gldebug.hpp
-                debug/writeflags.hpp
+                debug/logbuffer.hpp
 )
 
-target_sources(
-    openmw-components
-    PRIVATE
-        detournavigator/asyncnavmeshupdater.cpp
-        detournavigator/collisionshapetype.cpp
-        detournavigator/debug.cpp
-        detournavigator/findrandompointaroundcircle.cpp
-        detournavigator/generatenavmeshtile.cpp
-        detournavigator/gettilespositions.cpp
-        detournavigator/makenavmesh.cpp
-        detournavigator/navigator.cpp
-        detournavigator/navigatorimpl.cpp
-        detournavigator/navigatorutils.cpp
-        detournavigator/navmeshcacheitem.cpp
-        detournavigator/navmeshmanager.cpp
-        detournavigator/navmeshtilescache.cpp
-        detournavigator/navmeshtilestore.cpp
-        detournavigator/navmeshtileview.cpp
-        detournavigator/offmeshconnectionsmanager.cpp
-        detournavigator/preparednavmeshdata.cpp
-        detournavigator/raycast.cpp
-        detournavigator/recast.cpp
-        detournavigator/recastcontext.cpp
-        detournavigator/recastmesh.cpp
-        detournavigator/recastmeshbuilder.cpp
-        detournavigator/recastmeshobject.cpp
-        detournavigator/serialization.cpp
-        detournavigator/settings.cpp
-        detournavigator/stats.cpp
-        detournavigator/tilecachedrecastmeshmanager.cpp
-    PUBLIC
-        FILE_SET HEADERS
-            FILES
-                detournavigator/agentbounds.hpp
-                detournavigator/areatype.hpp
-                detournavigator/asyncnavmeshupdater.hpp
-                detournavigator/bounds.hpp
-                detournavigator/cellgridbounds.hpp
-                detournavigator/changetype.hpp
-                detournavigator/clock.hpp
-                detournavigator/collisionshapetype.hpp
-                detournavigator/debug.hpp
-                detournavigator/exceptions.hpp
-                detournavigator/findrandompointaroundcircle.hpp
-                detournavigator/findsmoothpath.hpp
-                detournavigator/flags.hpp
-                detournavigator/generatenavmeshtile.hpp
-                detournavigator/gettilespositions.hpp
-                detournavigator/guardednavmeshcacheitem.hpp
-                detournavigator/heightfieldshape.hpp
-                detournavigator/makenavmesh.hpp
-                detournavigator/navigator.hpp
-                detournavigator/navigatorimpl.hpp
-                detournavigator/navigatorstub.hpp
-                detournavigator/navigatorutils.hpp
-                detournavigator/navmeshcacheitem.hpp
-                detournavigator/navmeshdata.hpp
-                detournavigator/navmeshmanager.hpp
-                detournavigator/navmeshtilescache.hpp
-                detournavigator/navmeshtilestore.hpp
-                detournavigator/navmeshtileview.hpp
-                detournavigator/objectid.hpp
-                detournavigator/offmeshconnection.hpp
-                detournavigator/offmeshconnectionsmanager.hpp
-                detournavigator/preparednavmeshdata.hpp
-                detournavigator/preparednavmeshdatatuple.hpp
-                detournavigator/raycast.hpp
-                detournavigator/recast.hpp
-                detournavigator/recastallocutils.hpp
-                detournavigator/recastcontext.hpp
-                detournavigator/recastglobalallocator.hpp
-                detournavigator/recastmesh.hpp
-                detournavigator/recastmeshbuilder.hpp
-                detournavigator/recastmeshobject.hpp
-                detournavigator/recastmeshprovider.hpp
-                detournavigator/recastmeshtiles.hpp
-                detournavigator/recastparams.hpp
-                detournavigator/recasttempallocator.hpp
-                detournavigator/ref.hpp
-                detournavigator/serialization.hpp
-                detournavigator/settings.hpp
-                detournavigator/settingsutils.hpp
-                detournavigator/sharednavmeshcacheitem.hpp
-                detournavigator/stats.hpp
-                detournavigator/status.hpp
-                detournavigator/tilebounds.hpp
-                detournavigator/tilecachedrecastmeshmanager.hpp
-                detournavigator/tileposition.hpp
-                detournavigator/tilespositionsrange.hpp
-                detournavigator/updateguard.hpp
-                detournavigator/version.hpp
-                detournavigator/waitconditiontype.hpp
-)
+target_sources(openmw-components PRIVATE PUBLIC FILE_SET HEADERS FILES)
 
 target_sources(
     openmw-components
@@ -901,12 +812,14 @@ target_sources(
     PRIVATE
         loadinglistener/asynclistener.cpp
         loadinglistener/reporter.cpp
+        loadinglistener/screenwait.cpp
     PUBLIC
         FILE_SET HEADERS
             FILES
                 loadinglistener/asynclistener.hpp
                 loadinglistener/loadinglistener.hpp
                 loadinglistener/reporter.hpp
+                loadinglistener/screenwait.hpp
 )
 
 target_sources(
@@ -989,6 +902,7 @@ target_sources(
 target_sources(
     openmw-components
     PRIVATE
+        misc/base64.cpp
         misc/color.cpp
         misc/compression.cpp
         misc/display.cpp
@@ -1002,7 +916,9 @@ target_sources(
         FILE_SET HEADERS
             FILES
                 misc/algorithm.hpp
+                misc/asserts.hpp
                 misc/barrier.hpp
+                misc/base64.hpp
                 misc/budgetmeasurement.hpp
                 misc/bytebuffer.hpp
                 misc/color.hpp
@@ -1024,14 +940,18 @@ target_sources(
                 misc/glmio.hpp
                 misc/guarded.hpp
                 misc/hashstate.hpp
+                misc/job.hpp
+                misc/jobprogress.hpp
                 misc/math.hpp
                 misc/mathutil.hpp
                 misc/messageformatparser.hpp
                 misc/monitor.hpp
+                misc/murmurhash3.hpp
                 misc/notnullptr.hpp
                 misc/nouniqueaddress.hpp
                 misc/objectpool.hpp
                 misc/osguservalues.hpp
+                misc/parallel.hpp
                 misc/pathgridutils.hpp
                 misc/pathhelpers.hpp
                 misc/presentation.hpp
@@ -1051,6 +971,7 @@ target_sources(
                 misc/tuplemeta.hpp
                 misc/typetraits.hpp
                 misc/utf8stream.hpp
+                misc/valuebytes.hpp
                 misc/windows.hpp
                 misc/worldposition.hpp
 )
@@ -1076,16 +997,6 @@ target_sources(
                 myguiplatform/myguirendermanager.hpp
                 myguiplatform/myguitexture.hpp
                 myguiplatform/scalinglayer.hpp
-)
-
-target_sources(
-    openmw-components
-    PRIVATE
-        navmeshtool/protocol.cpp
-    PUBLIC
-        FILE_SET HEADERS
-            FILES
-                navmeshtool/protocol.hpp
 )
 
 target_sources(
@@ -1215,7 +1126,6 @@ target_sources(
 target_sources(
     openmw-components
     PRIVATE
-        sceneutil/agentpath.cpp
         sceneutil/animblendrules.cpp
         sceneutil/attach.cpp
         sceneutil/billboardgeometry.cpp
@@ -1223,7 +1133,6 @@ target_sources(
         sceneutil/color.cpp
         sceneutil/controller.cpp
         sceneutil/depth.cpp
-        sceneutil/detourdebugdraw.cpp
         sceneutil/extradata.cpp
         sceneutil/fog.cpp
         sceneutil/glextensions.cpp
@@ -1235,13 +1144,11 @@ target_sources(
         sceneutil/material.cpp
         sceneutil/morphgeometry.cpp
         sceneutil/mwshadowtechnique.cpp
-        sceneutil/navmesh.cpp
         sceneutil/optimizer.cpp
         sceneutil/osgacontroller.cpp
         sceneutil/paintedtexture.cpp
         sceneutil/pathgridutil.cpp
         sceneutil/positionattitudetransform.cpp
-        sceneutil/recastmesh.cpp
         sceneutil/riggeometry.cpp
         sceneutil/riggeometryosgaextension.cpp
         sceneutil/rtt.cpp
@@ -1262,7 +1169,6 @@ target_sources(
     PUBLIC
         FILE_SET HEADERS
             FILES
-                sceneutil/agentpath.hpp
                 sceneutil/animblendrules.hpp
                 sceneutil/attach.hpp
                 sceneutil/billboardgeometry.hpp
@@ -1274,7 +1180,6 @@ target_sources(
                 sceneutil/cullsafeboundsvisitor.hpp
                 sceneutil/defines.hpp
                 sceneutil/depth.hpp
-                sceneutil/detourdebugdraw.hpp
                 sceneutil/embeddedimage.hpp
                 sceneutil/extradata.hpp
                 sceneutil/fog.hpp
@@ -1291,7 +1196,6 @@ target_sources(
                 sceneutil/memorybarrier.hpp
                 sceneutil/morphgeometry.hpp
                 sceneutil/mwshadowtechnique.hpp
-                sceneutil/navmesh.hpp
                 sceneutil/nodecallback.hpp
                 sceneutil/offscreenframing.hpp
                 sceneutil/optimizer.hpp
@@ -1299,7 +1203,6 @@ target_sources(
                 sceneutil/paintedtexture.hpp
                 sceneutil/pathgridutil.hpp
                 sceneutil/positionattitudetransform.hpp
-                sceneutil/recastmesh.hpp
                 sceneutil/riggeometry.hpp
                 sceneutil/riggeometryosgaextension.hpp
                 sceneutil/rtt.hpp
@@ -1487,15 +1390,6 @@ target_sources(
 
 target_sources(
     openmw-components
-    PUBLIC
-        FILE_SET HEADERS
-            FILES
-                testing/expecterror.hpp
-                testing/util.hpp
-)
-
-target_sources(
-    openmw-components
     PRIVATE
         toutf8/toutf8.cpp
     PUBLIC
@@ -1630,12 +1524,7 @@ target_link_libraries(
         MyGUI::MyGUI
         sol3
         Lua::Lua
-        RecastNavigation::DebugUtils
-        RecastNavigation::Detour
-        RecastNavigation::Recast
         openmw-platform-io
-        smhasher
-        rgbcx
         glm::glm
         ICU::uc
         ICU::i18n
@@ -1650,9 +1539,7 @@ target_link_libraries(
         Threads::Threads
     PRIVATE
         # Named by no header of the components, so a program that includes one links it itself.
-        Boost::iostreams
         lz4::lz4
-        Base64
         ZLIB::ZLIB
 )
 # The OSG plugins, in every program that links the components: their registration is asked for by name, as
@@ -1745,23 +1632,27 @@ add_dependencies(openmw-components-qt qm-files)
 
 add_subdirectory(graphite)
 
-# The settings store the ray tracer's choices as its own types, whose two libraries stand below this one.
-include("${PROJECT_SOURCE_DIR}/cmake/RtxLibraries.cmake")
+# The settings store the ray tracer's choices and the navigator's kinds of body as those name them, in libraries that
+# stand below this one.
+include("${PROJECT_SOURCE_DIR}/cmake/Libraries.cmake")
 target_link_libraries(
     openmw-components
     PUBLIC
+        openmw-nav-types
         openmw-rtx-options
         openmw-rtx-shaders
 )
-openmw_rtx_record_library(
+openmw_record_library(
     openmw-components
     ""
+    openmw-nav-types
     openmw-rtx-options
     openmw-rtx-shaders
 )
 
 # The fork's folders over this one, but for `dlss`, which is over the file reads alone.
 add_subdirectory(dlss)
+add_subdirectory(nav)
 add_subdirectory(sky)
 add_subdirectory(rtx)
 add_subdirectory(myguirtx)

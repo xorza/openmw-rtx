@@ -3,6 +3,7 @@
 #include <compare>
 #include <cstddef>
 #include <cstdint>
+#include <functional>
 #include <span>
 #include <string_view>
 #include <type_traits>
@@ -21,11 +22,6 @@ struct Key {
 
     /// An order for a tree to file keys by, which means nothing beyond being one.
     auto operator<=>(const Key& other) const = default;
-};
-
-/// A key's hash for a table: its first word, since a key is a hash already.
-struct KeyHash {
-    std::size_t operator()(const Key& key) const noexcept { return static_cast<std::size_t>(key.mHash[0]); }
 };
 
 /// Builds a `Key` from what an entry is made from, one run of values at a time.
@@ -69,3 +65,11 @@ private:
     std::uint64_t mBytes = 0;
 };
 } // namespace ContentStore
+
+/// A key's hash for a table: its first word, since a key is a hash already.
+template <>
+struct std::hash<ContentStore::Key> {
+    std::size_t operator()(const ContentStore::Key& key) const noexcept {
+        return static_cast<std::size_t>(key.mHash[0]);
+    }
+};

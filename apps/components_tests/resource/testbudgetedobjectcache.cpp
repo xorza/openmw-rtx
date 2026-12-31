@@ -13,10 +13,10 @@
 
 #include <gtest/gtest.h>
 
-#include <apps/components_tests/rtx/support/allocations.hpp>
-#include <apps/components_tests/rtx/support/bound.hpp>
 #include <components/resource/budgetedobjectcache.hpp>
 #include <components/resource/cachebudget.hpp>
+#include <components/testing/allocations.hpp>
+#include <components/testing/bound.hpp>
 
 namespace Resource {
 namespace {
@@ -28,7 +28,7 @@ using LoadedString = Loaded<std::shared_ptr<const std::string>>;
 /// Spins until `ready` answers, at most two seconds, which a test past would have hung on.
 template <class Ready>
 bool awaitWithin(Ready ready) {
-    for (const Rtx::Testing::WaitBound bound(std::chrono::seconds(2)); !ready();) {
+    for (const TestingOpenMW::WaitBound bound(std::chrono::seconds(2)); !ready();) {
         if (bound.passed()) {
             return false;
         }
@@ -178,7 +178,7 @@ TEST(ResourceBudgetedObjectCacheTest, aKeyLoadedAgainAfterItWentIsAReload) {
     EXPECT_EQ(cache.getStats().mReloaded, 2) << "a key never held is no reload";
 
     // **A hit allocates nothing**: the promise a load's waiters share is made by the miss alone.
-    EXPECT_EQ(Rtx::Testing::allocationsIn([&] { cache.getOrLoad(4, load); }), 0u);
+    EXPECT_EQ(TestingOpenMW::allocationsIn([&] { cache.getOrLoad(4, load); }), 0u);
 }
 
 /// A load of `bytes` that answers "loaded".

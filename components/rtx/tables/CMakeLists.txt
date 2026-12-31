@@ -1,7 +1,7 @@
 # The makers of the tables `openmw_rtx_table` compiles in: a library of their own, which the build tool and the test
 # holding each table to its maker link, so the game carries no maker, and links no OpenSceneGraph library, which need
 # not be found where the makers run.
-openmw_rtx_library(
+openmw_add_library(
     openmw-rtx-tablemakers
     DEPENDS
         openmw-rtx-shaders

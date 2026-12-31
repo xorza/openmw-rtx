@@ -176,10 +176,10 @@ class CachedTest(unittest.TestCase):
                     "// The harness's folder",
                     "RTX_HARNESS_DIR:INTERNAL=/checkout/build/rtxtool",
                     "RTX_HARNESS_DIR_EXTRA:INTERNAL=/elsewhere",
-                    "RTX_TEST_OUTPUT_DIR:INTERNAL=",
+                    "OPENMW_TEST_OUTPUT_DIR:INTERNAL=",
                     "OSG_LIBRARY_RELEASE:FILEPATH=OSG_LIBRARY_RELEASE-NOTFOUND")
         self.assertEqual(build.cached("RTX_HARNESS_DIR"), "/checkout/build/rtxtool")
-        for refused in ("RTX_TEST_OUTPUT_DIR", "RTX_SPIRV_DIR", "OSG_LIBRARY_RELEASE"):
+        for refused in ("OPENMW_TEST_OUTPUT_DIR", "RTX_SPIRV_DIR", "OSG_LIBRARY_RELEASE"):
             with self.subTest(name=refused), self.assertRaises(Refusal):
                 build.cached(refused)
 
@@ -191,9 +191,9 @@ class FolderTest(unittest.TestCase):
             build.folder("RTX_SPIRV_DIR")
 
         (build.dir / "omw-folders.json").write_text(
-            '{"RTX_SPIRV_DIR": "/checkout/build/rtxtool/shaders", "RTX_TEST_OUTPUT_DIR": ""}')
+            '{"RTX_SPIRV_DIR": "/checkout/build/rtxtool/shaders", "OPENMW_TEST_OUTPUT_DIR": ""}')
         self.assertEqual(build.folder("RTX_SPIRV_DIR"), Path("/checkout/build/rtxtool/shaders"))
-        for refused in ("RTX_TEST_OUTPUT_DIR", "RTX_SPIRV_SOURCE_DIR"):
+        for refused in ("OPENMW_TEST_OUTPUT_DIR", "RTX_SPIRV_SOURCE_DIR"):
             with self.subTest(name=refused), self.assertRaises(Refusal):
                 build.folder(refused)
 

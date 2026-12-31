@@ -33,9 +33,16 @@ What is held in main memory and on the device, and what gives way when either ru
   count against a handheld's memory.
 - **A stream reads a request past its buffer straight into the caller's memory**, as libstdc++'s `basic_filebuf` does
   (`research/2026-12-01-model-reads.md`).
-- **The navigator's tiles stand under the one budget and yield first** (`NavMeshTilesCache`, `Resource::EvictionTurn`),
+- **The navigator's tiles stand under the one budget and yield first** (`Nav::TileCache`, `Resource::EvictionTurn`),
   being a read away in the tile store (`research/2026-12-03-navigator-tiles-and-the-budget.md`). Refused: a cap of their
   own; one order by use with the models.
+- **The navigator's tiles are kept a place at a time** (`Nav::TilePack`), as they are on the disk, so one read brings
+  all that is asked next. A pack is shared and never changes, and is let go once the mesh has its copy of the tile. The
+  cost: one tile in use keeps its place's 155 KB, and a tile that two places share is held twice. Refused: a cache of
+  their own, a tile each, which wrote the rule of what goes first a second time; a mesh that holds the pack of each of
+  its tiles, to keep what is a read away.
+- **A mesh's own copy of its tiles is outside the budget.** It holds the links to the tiles round it, so it is an
+  instance, as a model in the scene is, and the tiles round the player bound it to 2 to 4 MB a size.
 - **A kept tile is filed under the tile store's key**. Refused: upstream's key, a copy of the recast mesh and over half
   of what a tile kept.
 - **A preload is a guess, skipped past the budget** (`CellPreloader`) and asked again later. Refused: waiting for room,

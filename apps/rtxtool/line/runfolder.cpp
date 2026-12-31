@@ -8,6 +8,7 @@
 #include <string>
 #include <string_view>
 #include <system_error>
+#include <variant>
 #include <vector>
 
 #include <boost/program_options/variables_map.hpp>
@@ -30,6 +31,19 @@ std::string nameThisRun() {
     return std::format(
         "{}-{}", std::chrono::system_clock::now().time_since_epoch().count(), Platform::Process::currentId()
     );
+}
+
+std::optional<std::filesystem::path> findStoresFolder(
+    const ContentCacheChoice& choice,
+    const std::filesystem::path& cache
+) {
+    if (std::holds_alternative<NoContentCache>(choice)) {
+        return std::nullopt;
+    }
+    if (const auto* const own = std::get_if<std::filesystem::path>(&choice)) {
+        return *own;
+    }
+    return cache;
 }
 
 std::filesystem::path ownSavesFolder(const std::filesystem::path& own) {

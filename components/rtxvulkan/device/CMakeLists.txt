@@ -4,7 +4,7 @@ add_subdirectory(memory)
 add_subdirectory(queue)
 add_subdirectory(diagnostics)
 
-openmw_rtx_library(
+openmw_add_library(
     openmw-rtx-vulkan-device
     DEPENDS
         openmw-rtx-common

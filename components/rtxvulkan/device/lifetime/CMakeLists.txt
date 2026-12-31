@@ -1,4 +1,4 @@
-openmw_rtx_library(
+openmw_add_library(
     openmw-rtx-vulkan-device-lifetime
     DEPENDS
         openmw-rtx-containers

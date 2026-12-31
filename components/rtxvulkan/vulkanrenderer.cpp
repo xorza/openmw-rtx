@@ -21,9 +21,9 @@
 #include <components/crashcatcher/crash.hpp>
 #include <components/crashcatcher/crashnote.hpp>
 #include <components/debug/debuglog.hpp>
+#include <components/misc/jobprogress.hpp>
 #include <components/misc/worldposition.hpp>
 #include <components/platform/memory.hpp>
-#include <components/rtx/common/jobprogress.hpp>
 #include <components/rtx/frame/exposurerule.hpp>
 #include <components/rtx/frame/frameoptions.hpp>
 #include <components/rtx/frame/framepast.hpp>
@@ -843,8 +843,8 @@ SceneStats VulkanRenderer::getSceneStats() const {
     return world != nullptr ? world->getStats() : SceneStats{};
 }
 
-JobProgress VulkanRenderer::awaitKernels(const KernelSet set, const std::chrono::milliseconds patience) {
-    const JobProgress progress = mTracePasses.mKernels.await(set, patience);
+Misc::JobProgress VulkanRenderer::awaitKernels(const KernelSet set, const std::chrono::milliseconds patience) {
+    const Misc::JobProgress progress = mTracePasses.mKernels.await(set, patience);
 
     // **The cache is written the moment the start's compile is whole**, not only as the device goes, so
     // a crash later in the session keeps it. Once; what compiles after is written at exit.
