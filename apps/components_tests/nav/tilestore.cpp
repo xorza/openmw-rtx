@@ -255,6 +255,25 @@ bool holdsRaw(const std::filesystem::path& folder, const ContentStore::Key& key,
     return openRaw(folder).holds(key, kind);
 }
 
+/// The first word of a digest of what the store under `folder` holds, unpacked where it is packed: LZ4 promises what a
+/// block unpacks to, and not which block it makes.
+std::uint64_t digestRaw(
+    const std::filesystem::path& folder,
+    const ContentStore::Key& key,
+    const std::uint32_t kind,
+    const bool isPacked
+) {
+    Misc::ByteBuffer payload;
+    EXPECT_TRUE(openRaw(folder).read(key, kind, TileStore::sVersion, payload));
+    std::vector<std::byte> bytes(payload.begin(), payload.end());
+    if (isPacked) {
+        bytes = Misc::decompress(bytes);
+    }
+    ContentStore::Digest digest("bytes", 0);
+    digest.add(std::span<const std::byte>(bytes));
+    return digest.getKey().mHash[0];
+}
+
 /// Payloads of a whole length and digest that hold no tile, as a fault in this code would write one: the first states a
 /// size past what it could hold, the other unpacks to bytes that are no block.
 std::vector<std::vector<std::byte>> makeSpoiltPayloads() {
@@ -335,6 +354,11 @@ TEST(DetourNavigatorTileStoreTest, aPlaceIsReadWholeByTheIndexOfItsContent) {
         store.writeIndex(content, places);
         expectPlaces(store);
     }
+
+    // **What a place and an index are on the disk stays as it is under one version.**
+    EXPECT_EQ(TileStore::sVersion, 7u) << "a version raised without the digests below recorded again";
+    EXPECT_EQ(digestRaw(folder, makeKey(100), sPlaceKind, true), 0x5ba8eaa22abde3d5u);
+    EXPECT_EQ(digestRaw(folder, content, sIndexKind, false), 0x61554faa7b1a404u);
 
     TileStore store(folder);
     EXPECT_FALSE(store.readIndex(makeKey(1001))) << "another content";

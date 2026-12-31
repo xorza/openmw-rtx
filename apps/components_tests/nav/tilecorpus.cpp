@@ -75,6 +75,16 @@ TEST(NavTileCorpusTest, aCorpusReadBackIsWhatWasWritten) {
     EXPECT_TRUE(none.value().empty());
 }
 
+/// **A corpus's file stays as it is under one form**, a digest of the whole of it: a corpus is measured against by
+/// builds other than the one that wrote it.
+TEST(NavTileCorpusTest, aCorpusIsTheSameBytesUnderOneForm) {
+    ASSERT_TRUE(writeCorpus(getPath(), makeTiles()).isOk());
+    const Misc::ByteBuffer bytes = readBytes();
+    ContentStore::Digest digest("bytes", 0);
+    digest.add(std::span<const std::byte>(bytes));
+    EXPECT_EQ(digest.getKey().mHash[0], 0xb00a5262129fc893u);
+}
+
 TEST(NavTileCorpusTest, whatIsNoWholeCorpusIsRefused) {
     const auto missing = readCorpus(getPath() / "missing");
     ASSERT_FALSE(missing.isOk());

@@ -99,6 +99,21 @@ TEST(RtxSourceIndexTest, whatIsFiledIsFoundByTheNextSessionAtItsPathAndStamp) {
     EXPECT_EQ(next.size(), 1u) << "the two named on day 100, 31 days before; the one named on 101 stays";
 }
 
+/// **An index's file stays as it is under one format**, past the signature, which moves with the versions of the
+/// passes it is of, and short of the digest that closes the file and covers the signature. One path, as a library's
+/// hash decides the order several are laid in.
+TEST(RtxSourceIndexTest, anIndexIsTheSameBytesUnderOneFormat) {
+    SourceIndex index(TestingOpenMW::currentTestDirPath() / "sources.index");
+    index.file("textures/a.dds", 10, recordOf(10), 100);
+    index.file("textures/a.dds", 11, recordOf(11), 101);
+    const Misc::ByteBuffer bytes = index.serialise();
+    constexpr std::size_t head = 2 * sizeof(std::uint32_t) + sizeof(std::uint64_t);
+    ASSERT_GT(bytes.size(), head + sizeof(ContentStore::Key));
+    ContentStore::Digest digest("bytes", 0);
+    digest.add(std::span<const std::byte>(bytes).subspan(head, bytes.size() - head - sizeof(ContentStore::Key)));
+    EXPECT_EQ(digest.getKey().mHash[0], 0x5b7ce129c17b0b9cu);
+}
+
 /// **Every loader's thread asks and files at once**: two threads file 200 records each, the odd stamps and the
 /// even, and find each as they filed it, while the index is laid beside them. All 400 stand after, whole.
 TEST(RtxSourceIndexTest, twoThreadsFileAndFindAtOnce) {
