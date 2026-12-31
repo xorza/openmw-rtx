@@ -8,8 +8,8 @@
 #include <gtest/gtest.h>
 
 #include <apps/components_tests/rtx/support/bound.hpp>
-#include <components/misc/jobprogress.hpp>
 #include <components/misc/job.hpp>
+#include <components/misc/jobprogress.hpp>
 
 namespace Misc {
 namespace {

@@ -12,8 +12,9 @@
 #include <thread>
 #include <utility>
 
-#include <components/misc/jobprogress.hpp>
 #include <components/platform/thread.hpp>
+
+#include "jobprogress.hpp"
 
 namespace Misc {
 /// One task on a thread of its own: started once, counted as it goes, its end and what it threw

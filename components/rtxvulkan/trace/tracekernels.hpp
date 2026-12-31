@@ -12,10 +12,10 @@
 #include <thread>
 #include <vector>
 
+#include <components/misc/job.hpp>
 #include <components/misc/jobprogress.hpp>
 #include <components/rtx/options/upscale.hpp>
 #include <components/rtx/renderer/renderer.hpp>
-#include <components/misc/job.hpp>
 #include <components/rtxvulkan/pipeline/computepipeline.hpp>
 #include <components/rtxvulkan/pipeline/pipeline.hpp>
 #include <components/rtxvulkan/pipeline/shadercode.hpp>

@@ -22,8 +22,8 @@ struct Ground {
     TileGeometry mGeometry;
 };
 
-/// The ground of each of `tiles` that something stands in, or nothing where `stop` was asked for. Nothing of `scene` has
-/// moved.
+/// The ground of each of `tiles` that something stands in, or nothing where `stop` was asked for. Nothing of `scene`
+/// has moved.
 std::optional<std::vector<Ground>> gatherPlace(
     const Scene& scene,
     const TileRange& tiles,
@@ -34,8 +34,8 @@ std::optional<std::vector<Ground>> gatherPlace(
 /// Keys the tile that each of `sizes` has on each of `grounds`, and builds and stores the place they make up unless
 /// `store` holds it.
 ///
-/// Says what the place holds, with no tile where there is no ground, or nothing where `stop` was asked for before it was
-/// stored.
+/// Says what the place holds, with no tile where there is no ground, or nothing where `stop` was asked for before it
+/// was stored.
 std::optional<StoredPlace> bakePlace(
     std::span<const Ground> grounds,
     std::span<const AgentVoxels> sizes,
