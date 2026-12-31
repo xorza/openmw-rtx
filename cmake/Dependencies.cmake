@@ -286,8 +286,6 @@ find_package(
         Core
         Widgets
         Network
-        OpenGL
-        OpenGLWidgets
         LinguistTools
         Svg
         UiTools

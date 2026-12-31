@@ -8,7 +8,6 @@ class UnlistedTest(unittest.TestCase):
         tracked = [
             "apps/openmw/engine.cpp",
             "apps/openmw/forgotten.cpp",
-            "apps/opencs/main.cpp",
             "components/misc/rng.cpp",
             "components/misc/forgotten.cpp",
             "components/misc/rng.hpp",
@@ -25,7 +24,7 @@ class UnlistedTest(unittest.TestCase):
         # A file nothing compiled is forgotten, a header is no source, and the generator and the other system's
         # half of a pair are excused: `linux` against `none`, the wizard's unshield half on Windows, and the other
         # system's upstream-named path file.
-        forgotten = ["apps/opencs/main.cpp", "apps/openmw/forgotten.cpp", "components/misc/forgotten.cpp"]
+        forgotten = ["apps/openmw/forgotten.cpp", "components/misc/forgotten.cpp"]
         wizard = "apps/wizard/installationpage.cpp"
         for windows, own, counts, paths in (
                 (False, "components/platform/processposix.cpp", "apps/openmw/countslinux.cpp",

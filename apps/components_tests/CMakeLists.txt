@@ -48,7 +48,6 @@ target_sources(
         fg/testfgegm.cpp
         fg/testfgegt.cpp
         fg/testfgshape.cpp
-        fg/testfgtri.cpp
         files/constrainedfilestream.cpp
         files/conversiontests.cpp
         files/hash.cpp

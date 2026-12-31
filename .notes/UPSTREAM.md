@@ -116,8 +116,8 @@ merge that touches `components/resource`, `bsa`, `files` or `platform/file*` res
 - The caches kept by a byte budget in one least-recently-used order (`Resource::CacheBudget`) in place of `cache expiry
   delay`, each load stating its bytes (`Resource::Loaded`). `ResourceSystem` owns the budget and the
   `Resource::MemoryArbiter` that derives it on a thread of its own, which also destroys what was evicted;
-  `BudgetedObjectCache::update` stamps in runs, the lock let go between them. `navmeshtool` and `bulletobjecttool` hand
-  a budget with no bound. Cost: also a conflict with the managers' constructors, `ResourceSystem`'s, or the physics
+  `BudgetedObjectCache::update` stamps in runs, the lock let go between them. `navmeshtool` hands a
+  budget with no bound. Cost: also a conflict with the managers' constructors, `ResourceSystem`'s, or the physics
   system's shape manager.
 - One load a key in flight (`BudgetedObjectCache::getOrLoad`), which `SceneManager::getTemplate`, `NifFileManager::get`,
   `ImageManager::getImage`, `KeyframeManager::get` and `BulletShapeManager::getShape` load through: two threads that
@@ -361,22 +361,15 @@ Lua storage tests writing there.
   Clang read `1.5x` and `0x10` otherwise.
 - Base64 encodes a string shorter than a block (`extern/Base64`); MurmurHash3 reads its blocks through bytes
   (`extern/smhasher`), not a misaligned pointer.
-- `CSMWorldUniversalIdTest.shouldFailToConstructFromNoneWithInvalidType` builds its unknown type inside the enum's
-  range.
 - **A sky that ended while it rained or snowed was never freed**: `UnderwaterSwitchCallback` (`skyutil.hpp`) names the
   camera-relative transform by a plain pointer, as it hangs on that transform's children and held it in a cycle.
-- **The wizard and `bsatool` wrote wherever an archive named**: `UnshieldWorker::extractFile` and `bsatool`'s `extract`
-  and `extractAll` joined the archive's names to the folder they unpack to, a `..` or a root among them.
-  `Files::pathInside` places each file and refuses one that leads out, which ends the extraction, as unshield's own
-  program does. Cost: a conflict where upstream changes how those functions build their paths.
-- **`bsatool` said it extracted a file it could not write**, and ended with status 0: `extract` and `extractAll` write
-  through `Platform::writeWhole`, whose failure ends the run with the system's reason. Cost: a conflict where upstream
-  changes either function's write, now one `writeFile`.
+- **The wizard wrote wherever an archive named**: `UnshieldWorker::extractFile` joined the archive's names to the folder
+  it unpacks to, a `..` or a root among them. `Files::pathInside` places each file and refuses one that leads out, which
+  ends the extraction, as unshield's own program does. Cost: a conflict where upstream changes how it builds its paths.
 - **`BSAFile::addFile` ruined the archive, or never returned**: it took the size of a stream that had failed, listed the
   entry before its bytes were written, cut an offset past 4 GiB short, and moved an empty entry for ever. It settles
   every entry's place before it writes, refuses what an entry cannot say, and lists an entry once its bytes are in the
-  file. `bsatool add` opens the file for reading alone, so a read-only one can be added. Cost: a conflict where upstream
-  changes `addFile`.
+  file. Cost: a conflict where upstream changes `addFile`.
 - `components/stereo/multiview.cpp`'s `sMultiview`, written and never read, goes, as Clang's warning stopped the build.
 
 **One standard for the tree**, upstream's code held as the fork's. `omw merge-file`, the merge driver, lays out and
@@ -459,6 +452,11 @@ or the install, which the merge places in this layout:
   branches. `omw integration` pins the example suite's revision, which `upstream.yml` copies from upstream's pipeline.
   Cost: also a conflict with every upstream change inside such a branch of a kept file.
 - `docker/`, upstream's Ubuntu build, which cannot build through `omw`.
+- **OpenMW-CS and the console tools** (`bsatool`, `esmtool`, `niftest`, `openmw-bulletobjecttool`,
+  `openmw-essimporter`), with their tests, `extern/osgQt` and what only they read in `components/`: the editor held a
+  third of the merges that conflicted, and upstream's own edits the same content. `Settings::Manager::load` takes no
+  switch for the editor's settings, and `SettingsFileParser` and the launcher name none of its files. Cost: the player
+  imports no save of the original game, and a conflict where upstream edits `load` beside the branches.
 - Upstream's project files with no use here: `.resubmitted_merge_requests.txt`, `.readthedocs.yaml`, `CONTRIBUTING.md`
   and `CODESTYLE.md` (the fork's rules are `AGENTS.md`), the Teal declarations and size scripts GitLab ran,
   `osg_stats.py` and `HOWTO-benchmark.md`; upstream's `docs/` and `manual/`. `docs/` holds the fork's own.

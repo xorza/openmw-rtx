@@ -112,7 +112,6 @@ target_sources(
         fg/morph.cpp
         fg/shape.cpp
         fg/stream.cpp
-        fg/tri.cpp
     PUBLIC
         FILE_SET HEADERS
             FILES
@@ -123,7 +122,6 @@ target_sources(
                 fg/morph.hpp
                 fg/shape.hpp
                 fg/stream.hpp
-                fg/tri.hpp
 )
 
 target_sources(
@@ -201,7 +199,6 @@ target_sources(
                 compiler/lineparser.hpp
                 compiler/literals.hpp
                 compiler/locals.hpp
-                compiler/nullerrorhandler.hpp
                 compiler/opcodes.hpp
                 compiler/output.hpp
                 compiler/parser.hpp
@@ -400,14 +397,12 @@ target_sources(
         esm3/creaturestate.cpp
         esm3/creaturestats.cpp
         esm3/custommarkerstate.cpp
-        esm3/debugprofile.cpp
         esm3/dialoguecondition.cpp
         esm3/dialoguestate.cpp
         esm3/doorstate.cpp
         esm3/effectlist.cpp
         esm3/esmreader.cpp
         esm3/esmwriter.cpp
-        esm3/filter.cpp
         esm3/fogstate.cpp
         esm3/globalmap.cpp
         esm3/globalscript.cpp
@@ -457,7 +452,6 @@ target_sources(
         esm3/loadweap.cpp
         esm3/locals.cpp
         esm3/magiceffects.cpp
-        esm3/mappings.cpp
         esm3/npcstate.cpp
         esm3/npcstats.cpp
         esm3/objectstate.cpp
@@ -467,7 +461,6 @@ target_sources(
         esm3/quickkeys.cpp
         esm3/readerscache.cpp
         esm3/savedgame.cpp
-        esm3/selectiongroup.cpp
         esm3/spelllist.cpp
         esm3/spellstate.cpp
         esm3/statstate.cpp
@@ -494,14 +487,12 @@ target_sources(
                 esm3/creaturestate.hpp
                 esm3/creaturestats.hpp
                 esm3/custommarkerstate.hpp
-                esm3/debugprofile.hpp
                 esm3/dialoguecondition.hpp
                 esm3/dialoguestate.hpp
                 esm3/doorstate.hpp
                 esm3/effectlist.hpp
                 esm3/esmreader.hpp
                 esm3/esmwriter.hpp
-                esm3/filter.hpp
                 esm3/fogstate.hpp
                 esm3/formatversion.hpp
                 esm3/globalmap.hpp
@@ -554,7 +545,6 @@ target_sources(
                 esm3/loadweap.hpp
                 esm3/locals.hpp
                 esm3/magiceffects.hpp
-                esm3/mappings.hpp
                 esm3/npcstate.hpp
                 esm3/npcstats.hpp
                 esm3/objectstate.hpp
@@ -565,7 +555,6 @@ target_sources(
                 esm3/readerscache.hpp
                 esm3/refnum.hpp
                 esm3/savedgame.hpp
-                esm3/selectiongroup.hpp
                 esm3/spelllist.hpp
                 esm3/spellstate.hpp
                 esm3/statstate.hpp
@@ -761,7 +750,6 @@ target_sources(
                 esm4/records.hpp
                 esm4/reference.hpp
                 esm4/script.hpp
-                esm4/typetraits.hpp
                 esm4/vertex.hpp
 )
 
@@ -1063,7 +1051,6 @@ target_sources(
                 misc/tuplemeta.hpp
                 misc/typetraits.hpp
                 misc/utf8stream.hpp
-                misc/weakcache.hpp
                 misc/windows.hpp
                 misc/worldposition.hpp
 )
@@ -1185,7 +1172,6 @@ target_sources(
         resource/entrybytes.cpp
         resource/errormarker.cpp
         resource/fgfilemanager.cpp
-        resource/foreachbulletobject.cpp
         resource/imageheader.cpp
         resource/imagemanager.cpp
         resource/keyframemanager.cpp
@@ -1209,7 +1195,6 @@ target_sources(
                 resource/heldbytes.hpp
                 resource/errormarker.hpp
                 resource/fgfilemanager.hpp
-                resource/foreachbulletobject.hpp
                 resource/imageheader.hpp
                 resource/imagemanager.hpp
                 resource/keyframemanager.hpp

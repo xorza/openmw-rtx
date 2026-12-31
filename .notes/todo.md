@@ -4,6 +4,14 @@ refractive crystals
 concat loading screens into one
 match upstream files with moved in this fork for simpler diff
 
+## Check by hand
+
+- the clock keys, in `./omw release exec ./openmw-rtxtool view`:
+  - Page Down held back over a midnight, then Page Up on again: the date and the moons follow, and the picture never cuts
+  - Insert and Delete step a day on and back, and keep the hour
+  - `/` pauses the clock and runs it again, `,` halves its speed and `.` doubles it
+- the main menu's version text at `font size = 18`: both lines whole
+
 ## Prompts
 
 ```text

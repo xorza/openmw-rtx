@@ -98,7 +98,6 @@ endfunction()
 # it takes 20 s alone.
 openmw_add_test_shards(components components-tests 2)
 openmw_add_test(openmw openmw-tests)
-openmw_add_test(cs openmw-cs-tests)
 
 # Every way a game ends, each in a process of its own with the real catcher. The reports stay in the
 # build after a run, so a failed mode leaves what it wrote; each mode empties its own folder first.

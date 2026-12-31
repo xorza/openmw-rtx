@@ -110,8 +110,8 @@ files, `CMakePresets.json` and `driver` hold how; `.notes/UPSTREAM.md` holds wha
 ## Archives
 
 - **An archive builds what it installs and nothing else** (`openmw-installed`).
-- **The game and its tools in two archives**, since an AppImage reaches no program but the launcher. **OpenMW-CS is
-  built and not shipped**: it draws through the rasterizer, and its Qt needs libraries only the AppImage carries.
+- **The game alone, with neither the editor nor the console tools** *(user)*, which are not in the tree: upstream's edit
+  and unpack the same content, and the editor held a third of the merges that conflicted.
 - **Named `OpenMW-RTX-<version>`.** Refused: a bare `OpenMW-`, which reads as upstream's.
 - **An archive carries what a program reads, by name** (`cmake/Install.cmake`). Refused: the resources folder whole less
   what is known unused, which ships whatever upstream adds next.

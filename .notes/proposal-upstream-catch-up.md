@@ -357,25 +357,23 @@ the second, nor a window's day keys until the third.
 - [x] `files/rtx/vfs/`, its copying, `keysDirectory`, `hostedgame.cpp`'s use of it, the two tests that read it and the
       two names in `test_package.py` go. The comments in `homekey.cpp`, `skykeys.hpp`, `navigationkeys.hpp` and
       `skycrossing.hpp`, and `--day`'s help, name the new home and what each key now does.
-- [ ] By eye, in a window: each key, Page Down held back over a midnight and Page Up on again, with the date and the
-      moons following and no cut on the way.
 - [x] `./omw repeat --pairs=10`, and a film's take against one made before, as its clock now runs on doubles: 0.003
       of 255 levels a pixel apart at most frames, and the same to the byte under a clock of one pace.
 
 ### 4. The editor and the tools
 
-- [ ] `apps/opencs`, `apps/opencs_tests`, `extern/osgQt`, `files/opencs`, `files/openmw-cs.cfg`,
+- [x] `apps/opencs`, `apps/opencs_tests`, `extern/osgQt`, `files/opencs`, `files/openmw-cs.cfg`,
       `files/org.openmw.cs.desktop`, `files/windows/opencs.rc`, `files/windows/openmw-cs.ico` and the five tools'
       folders in `apps/` go. With them their lines in `CMakeLists.txt`, `extern/CMakeLists.txt`, `files/CMakeLists.txt`,
       `cmake/Tests.cmake` and `test_listing.py`.
-- [ ] What only these read in `components/` goes, nine headers with their sources: `compiler/nullerrorhandler`,
+- [x] What only these read in `components/` goes, nine headers with their sources: `compiler/nullerrorhandler`,
       `esm3/debugprofile`, `esm3/filter`, `esm3/mappings`, `esm3/selectiongroup`, `esm4/typetraits`, `fg/tri` with
       `testfgtri.cpp`, `misc/weakcache`, `resource/foreachbulletobject`. A build confirms each.
-- [ ] `Settings::Manager::load(config)`, the parser's branch, `defaults-cs.bin`, the launcher's log entry.
-- [ ] `Install.cmake`, `crashcatcher/CMakeLists.txt`: the one component.
-- [ ] `package.py`: `COMPONENTS`, `LINUX_TOOLS_LIBRARIES`, `_archive_linux_tools`, `pack_tarball` and the `component`
+- [x] `Settings::Manager::load(config)`, the parser's branch, `defaults-cs.bin`, the launcher's log entry.
+- [x] `Install.cmake`, `crashcatcher/CMakeLists.txt`: the one component.
+- [x] `package.py`: `COMPONENTS`, `LINUX_TOOLS_LIBRARIES`, `_archive_linux_tools`, `pack_tarball` and the `component`
       parameters go, with their tests.
-- [ ] `kept-deleted.txt`, `UPSTREAM.md`, `README.md`, `docs/build.md`, and the release notes' line on the tools.
+- [x] `kept-deleted.txt`, `UPSTREAM.md`, `README.md`, `docs/build.md`, and the release notes' line on the tools.
 
 ### 5. The symbols
 

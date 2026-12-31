@@ -53,9 +53,8 @@ On a slow GPU, `[RTX] indirect lighting` off saves the most.
 ## Getting it
 
 Each [release](https://github.com/xorza/openmw-rtx/releases) holds the game, with the launcher and the installation
-wizard, as an AppImage for Linux and a zipped portable folder for Windows. The tools (`bsatool`, `esmtool`, `niftest`,
-the save importer and the collision object tool) come in an archive of their own. The editor, OpenMW-CS, is upstream's
-to download.
+wizard, as an AppImage for Linux and a zipped portable folder for Windows. The editor, OpenMW-CS, and the
+console tools, such as `bsatool` and the importer of the original game's saves, are upstream's to download.
 
 An NVIDIA RTX card may use **DLSS Ray Reconstruction** instead of FSR, which denoises and upscales in one pass in place
 of the renderer's own denoisers. No NVIDIA code is built into or shipped with the game: the driver's NGX core is

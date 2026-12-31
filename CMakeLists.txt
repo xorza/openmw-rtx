@@ -78,7 +78,7 @@ add_subdirectory(files)
 
 add_subdirectory(components)
 
-# The harness's folder: its places, suites and scripts, the shader sets and the driver's caches. In the
+# The harness's folder: its places and suites, the shader sets and the driver's caches. In the
 # build tree, because no install carries the harness. The harness and the tests are built with each
 # folder (`OPENMW_RTX_HARNESS_DIR` and its siblings), since the harness only ever runs from the tree
 # that built it, and the driver reads them from `omw-folders.json` (`Build.folder`): this is the one
@@ -104,20 +104,13 @@ add_subdirectory(apps/rtxbuild)
 
 add_subdirectory(apps/openmw)
 add_subdirectory(apps/rtxtool)
-add_subdirectory(apps/bsatool)
-add_subdirectory(apps/esmtool)
 add_subdirectory(apps/launcher)
 add_subdirectory(apps/mwiniimporter)
-add_subdirectory(apps/essimporter)
-add_subdirectory(apps/opencs)
 add_subdirectory(apps/wizard)
-add_subdirectory(apps/niftest)
 add_subdirectory(apps/navmeshtool)
-add_subdirectory(apps/bulletobjecttool)
 if(BUILD_TESTING)
     add_subdirectory(apps/components_tests)
     add_subdirectory(apps/openmw_tests)
-    add_subdirectory(apps/opencs_tests)
     add_subdirectory(apps/benchmarks)
     # After every folder that defines a test binary, as each test names one.
     include(cmake/Tests.cmake)

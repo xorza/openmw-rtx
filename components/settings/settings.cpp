@@ -70,24 +70,15 @@ void Manager::clear() {
     mChangedSettings.clear();
 }
 
-std::filesystem::path Manager::load(const Files::ConfigurationManager& cfgMgr, bool loadEditorSettings) {
+std::filesystem::path Manager::load(const Files::ConfigurationManager& cfgMgr) {
     SettingsFileParser parser;
     const std::vector<std::filesystem::path>& paths = cfgMgr.getActiveConfigPaths();
     if (paths.empty()) {
         throw std::runtime_error("No config dirs! ConfigurationManager::readConfiguration must be called first.");
     }
 
-    // Create file name strings for either the engine or the editor.
-    std::string defaultSettingsFile;
-    std::string userSettingsFile;
-
-    if (!loadEditorSettings) {
-        defaultSettingsFile = "defaults.bin";
-        userSettingsFile = "settings.cfg";
-    } else {
-        defaultSettingsFile = "defaults-cs.bin";
-        userSettingsFile = "openmw-cs.cfg";
-    }
+    const std::string defaultSettingsFile = "defaults.bin";
+    const std::string userSettingsFile = "settings.cfg";
 
     // Create the settings manager and load default settings file.
     const auto defaultsBin = paths.front() / defaultSettingsFile;
@@ -100,7 +91,7 @@ std::filesystem::path Manager::load(const Files::ConfigurationManager& cfgMgr, b
 
     const CategorySettingValueMap originalDefaultSettings = mDefaultSettings;
 
-    // Load "settings.cfg" or "openmw-cs.cfg" from every config dir except the last one as additional default
+    // Load "settings.cfg" from every config dir except the last one as additional default
     // settings. Each is a player's file as the last one is, read through the same migration on its own: the
     // defaults already name every key, which the migration reads a file's age by.
     for (std::int32_t i = 0; i < static_cast<std::int32_t>(paths.size()) - 1; ++i) {
@@ -110,31 +101,23 @@ std::filesystem::path Manager::load(const Files::ConfigurationManager& cfgMgr, b
         }
         CategorySettingValueMap layer;
         parser.loadSettingsFile(additionalDefaults, layer, false, true);
-        if (!loadEditorSettings) {
-            migrateUserSettings(layer);
-        }
+        migrateUserSettings(layer);
         for (auto& [key, value] : layer) {
             mDefaultSettings.insert_or_assign(key, std::move(value));
         }
     }
 
-    if (!loadEditorSettings) {
-        Settings::StaticValues::initDefaults();
-    }
+    Settings::StaticValues::initDefaults();
 
-    // Load "settings.cfg" or "openmw-cs.cfg" from the last config dir as user settings. This path will be used to
+    // Load "settings.cfg" from the last config dir as user settings. This path will be used to
     // save modified settings.
     auto settingspath = paths.back() / userSettingsFile;
     if (std::filesystem::exists(settingspath)) {
         parser.loadSettingsFile(settingspath, mUserSettings, false, false);
     }
-    if (!loadEditorSettings) {
-        migrateUserSettings(mUserSettings);
-    }
+    migrateUserSettings(mUserSettings);
 
-    if (!loadEditorSettings) {
-        Settings::StaticValues::init();
-    }
+    Settings::StaticValues::init();
 
     for (const auto& [key, value] : originalDefaultSettings) {
         if (!sInitialized.contains(key)) {
