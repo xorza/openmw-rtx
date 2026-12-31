@@ -89,11 +89,6 @@ struct WalkerShape { std::int32_t mHeight, mClimb, mBorder; };
 - **An island is dropped as a whole, of whatever areas it is made**, as the watershed's tidying did. The trial dropped a
   layer by its own ground, and with it a strip of water between two shores.
 
-## Found
-
-- Two regions draw the edge between them in two ways where a third touches one of them at a corner, so no polygon of the
-  one is joined to one of the other (`polygons/contours.cpp`). Five of the eight ways the trial lost were lost to it.
-
 ## Declined
 
 - **Trying a place whose preparation failed again at every start.** Play builds its tiles as it comes there and keeps
