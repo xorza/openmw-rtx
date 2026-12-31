@@ -22,6 +22,7 @@ from driver import (
     lint,
     libraries,
     listing,
+    micro,
     noise,
     package,
     perf,
@@ -71,6 +72,11 @@ omw [flavour] <verb> [args]: one grammar for every build, on the desk and in CI,
   exec <command> [args]        a command in the build directory, under the flavour's environment
   archive [name]               the release archive into out/dist/, with its symbols: the release flavour,
                                on Linux in an AlmaLinux 8 container where the system is another
+  micro <bench> [--filter=<regex>] [--runs=N] [--out=<file>] [--against=<file>]
+                               one bench binary of the tree, built and run, `nav` for
+                               openmw_nav_benchmark: each bench's median beside the spread of its runs,
+                               and against an earlier run the change, and whether what it built is the
+                               same: the release flavour
   profile [args]               the harness's CPU side under perf: the release flavour
   heap [args]                  the harness's heap under heaptrack, over a tour's first leg, in a cgroup
                                with a memory cap and with the hang watch off: the release flavour
@@ -191,6 +197,7 @@ BUILD_VERBS = {
     "gate": Verb(gate.gate, flavour="debug"),
     "exec": Verb(_exec),
     "archive": Verb(package.archive, flavour="release"),
+    "micro": Verb(micro.micro, flavour="release"),
     "profile": Verb(perf.profile, flavour="release"),
     "heap": Verb(heap.heap, flavour="release"),
     "remote": Verb(_remote),

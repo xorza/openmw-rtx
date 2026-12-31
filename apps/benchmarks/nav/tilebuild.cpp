@@ -1,98 +1,208 @@
+#include <cstddef>
 #include <cstdint>
+#include <format>
+#include <optional>
+#include <span>
+#include <stdexcept>
+#include <stop_token>
+#include <string>
 #include <utility>
+#include <vector>
 
-#include <benchmark/benchmark.h> // IWYU pragma: keep: the macros this source registers its benchmarks with
+#include <benchmark/benchmark.h> // IWYU pragma: keep: the library's one public header
 
 #include <apps/components_tests/nav/voxelscene.hpp>
-#include <components/misc/bytebuffer.hpp>
+#include <components/contentstore/key.hpp>
+#include <components/misc/hashstate.hpp>
+#include <components/misc/parallel.hpp>
 #include <components/nav/store/tilekey.hpp>
 #include <components/nav/tile/buildpolygons.hpp>
+#include <components/nav/tile/buildsettings.hpp>
 #include <components/nav/tile/tilebytes.hpp>
-#include <components/nav/tile/tilegeometry.hpp>
 #include <components/nav/tile/tilemesh.hpp>
 #include <components/nav/tile/tileposition.hpp>
 #include <components/nav/tile/voxelfield.hpp>
+#include <components/platform/process.hpp>
 
+#include "benches.hpp"
+#include "workload.hpp"
+
+namespace Nav::Benches {
 namespace {
-using namespace Nav;
-using namespace Nav::Tests;
+/// A tile of a workload with all that its stages take, each made once ahead of the time.
+struct Built {
+    std::optional<VoxelField> mField;
 
-/// Slopes, pillars and a pool: a tile in the middle of what the game's come to.
-VoxelScene makeScene() {
-    VoxelScene scene;
-    for (std::int32_t at = -16; at < 144; at += 8) {
-        for (std::int32_t across = -16; across < 144; across += 8) {
-            const float rise = (at + across) % 16 == 0 ? 0.5f : -0.5f;
-            const std::int32_t height = rise > 0.0f ? 20 : 24;
-            scene.addSlope({ at, at + 8 }, { across, across + 8 }, height + (across < 32 ? -30 : 0), rise);
+    /// One a size of the tile.
+    std::vector<TileMesh> mMeshes;
+};
+
+struct Prepared {
+    std::shared_ptr<const Workload> mWorkload;
+    BuildSettings mSettings = Tests::makeGameSettings();
+    std::vector<Built> mBuilt;
+    std::size_t mMeshes = 0;
+    std::size_t mWalkable = 0;
+    std::size_t mTriangles = 0;
+    std::size_t mPolygons = 0;
+
+    /// The workload's digest, and that of every byte built of it.
+    std::string mLabel;
+};
+
+TileBytes makeBytes(
+    const TileMesh& mesh,
+    const CorpusTile& tile,
+    const std::size_t size,
+    const BuildSettings& settings
+) {
+    auto bytes = makeTileBytes(mesh, tile.mGeometry.mLinks, tile.mSizes[size], TilePosition(3, 5), settings);
+    if (!bytes.isOk()) {
+        throw std::runtime_error("a tile of the workload has no bytes");
+    }
+    return std::move(bytes.value());
+}
+
+std::string spell(const Misc::HashState& digest) {
+    return std::format("{:016x}", digest.getWords()[0]);
+}
+
+std::shared_ptr<const Prepared> prepare(std::shared_ptr<const Workload> workload) {
+    auto prepared = std::make_shared<Prepared>();
+    prepared->mWorkload = std::move(workload);
+    const std::vector<CorpusTile>& tiles = prepared->mWorkload->mTiles;
+    const BuildSettings& settings = prepared->mSettings;
+    prepared->mBuilt.resize(tiles.size());
+    Misc::runInParallel(
+        "prepare", tiles.size(), Misc::Hands::Every, std::stop_token{}, [] { return 0; },
+        [&](const std::size_t at) {
+            Built& built = prepared->mBuilt[at];
+            auto field = fillVoxels(tiles[at].mGeometry, settings);
+            if (!field.isOk()) {
+                throw std::runtime_error("a tile of the workload has no voxels");
+            }
+            for (const AgentVoxels& size : tiles[at].mSizes) {
+                auto mesh = buildPolygons(field.value(), tiles[at].mGeometry.mWater, size, settings);
+                if (!mesh.isOk()) {
+                    throw std::runtime_error("a tile of the workload has no polygons");
+                }
+                built.mMeshes.push_back(std::move(mesh.value()));
+            }
+            built.mField.emplace(std::move(field.value()));
+        }
+    );
+
+    Misc::HashState given;
+    Misc::HashState made;
+    for (std::size_t i = 0; i < tiles.size(); ++i) {
+        given.add(digestGeometry(tiles[i].mGeometry, settings).mHash);
+        for (std::size_t size = 0; size < tiles[i].mSizes.size(); ++size) {
+            const AgentVoxels& walker = tiles[i].mSizes[size];
+            given.add(walker);
+            const TileMesh& mesh = prepared->mBuilt[i].mMeshes[size];
+            made.add(mesh.getBytes());
+            ++prepared->mMeshes;
+            prepared->mTriangles += tiles[i].mGeometry.mAreas.size();
+            prepared->mPolygons += mesh.getPolygonCount();
+            if (!mesh.isEmpty()) {
+                const TileBytes bytes = makeBytes(mesh, tiles[i], size, settings);
+                made.add(std::as_bytes(std::span(bytes.mData.get(), static_cast<std::size_t>(bytes.mSize))));
+                ++prepared->mWalkable;
+            }
         }
     }
-    for (std::int32_t at = 8; at < 128; at += 32) {
-        for (std::int32_t across = 8; across < 128; across += 32) {
-            scene.addWall({ at, at + 6 }, { across, across + 6 }, { 0, 80 });
+    prepared->mLabel = spell(given) + ' ' + spell(made);
+    return prepared;
+}
+
+/// Each takes the tile numbered `at` through one stage.
+struct DigestStage {
+    static constexpr const char* sName = "digest";
+
+    static std::size_t count(const Prepared& prepared) { return prepared.mBuilt.size(); }
+
+    static void run(const Prepared& prepared, const std::size_t at) {
+        benchmark::DoNotOptimize(digestGeometry(prepared.mWorkload->mTiles[at].mGeometry, prepared.mSettings));
+    }
+};
+
+struct VoxelsStage {
+    static constexpr const char* sName = "voxels";
+
+    static std::size_t count(const Prepared& prepared) { return prepared.mBuilt.size(); }
+
+    static void run(const Prepared& prepared, const std::size_t at) {
+        benchmark::DoNotOptimize(fillVoxels(prepared.mWorkload->mTiles[at].mGeometry, prepared.mSettings));
+    }
+};
+
+struct PolygonsStage {
+    static constexpr const char* sName = "polygons";
+
+    static std::size_t count(const Prepared& prepared) { return prepared.mMeshes; }
+
+    static void run(const Prepared& prepared, const std::size_t at) {
+        const CorpusTile& tile = prepared.mWorkload->mTiles[at];
+        for (const AgentVoxels& size : tile.mSizes) {
+            benchmark::DoNotOptimize(
+                buildPolygons(*prepared.mBuilt[at].mField, tile.mGeometry.mWater, size, prepared.mSettings)
+            );
         }
     }
-    scene.addWater(10);
-    return scene;
-}
+};
 
-void gather(benchmark::State& state) {
-    const VoxelScene scene = makeScene();
-    for ([[maybe_unused]] auto _ : state) {
-        benchmark::DoNotOptimize(scene.gather(0));
-    }
-}
+struct BytesStage {
+    static constexpr const char* sName = "bytes";
 
-void digest(benchmark::State& state) {
-    const TileGeometry geometry = makeScene().gather(0);
-    const BuildSettings settings = makeGameSettings();
-    for ([[maybe_unused]] auto _ : state) {
-        benchmark::DoNotOptimize(makeTileKey(digestGeometry(geometry, settings), sPerson));
-    }
-}
+    static std::size_t count(const Prepared& prepared) { return prepared.mWalkable; }
 
-void voxels(benchmark::State& state) {
-    const TileGeometry geometry = makeScene().gather(0);
-    const BuildSettings settings = makeGameSettings();
-    for ([[maybe_unused]] auto _ : state) {
-        benchmark::DoNotOptimize(fillVoxels(geometry, settings));
+    static void run(const Prepared& prepared, const std::size_t at) {
+        const std::vector<TileMesh>& meshes = prepared.mBuilt[at].mMeshes;
+        for (std::size_t size = 0; size < meshes.size(); ++size) {
+            if (!meshes[size].isEmpty()) {
+                benchmark::DoNotOptimize(
+                    makeBytes(meshes[size], prepared.mWorkload->mTiles[at], size, prepared.mSettings)
+                );
+            }
+        }
     }
-}
+};
 
-void polygons(benchmark::State& state) {
-    const TileGeometry geometry = makeScene().gather(0);
-    const BuildSettings settings = makeGameSettings();
-    const auto field = fillVoxels(geometry, settings);
-    for ([[maybe_unused]] auto _ : state) {
-        benchmark::DoNotOptimize(buildPolygons(field.value(), geometry.mWater, sPerson, settings));
-    }
-}
-
-void tileBytes(benchmark::State& state) {
-    const TileMesh mesh = build(makeScene());
-    const BuildSettings settings = makeGameSettings();
-    for ([[maybe_unused]] auto _ : state) {
-        benchmark::DoNotOptimize(makeTileBytes(mesh, {}, sPerson, TilePosition(3, 5), settings));
-    }
-}
-
-void parse(benchmark::State& state) {
-    const TileMesh mesh = build(makeScene());
-    const auto bytes = mesh.getBytes();
-    for ([[maybe_unused]] auto _ : state) {
-        Misc::ByteBuffer block(bytes.begin(), bytes.end());
-        benchmark::DoNotOptimize(TileMesh::parse(std::move(block)));
-    }
-    state.counters["polygons"] = static_cast<double>(mesh.getPolygonCount());
-    state.counters["bytes"] = static_cast<double>(bytes.size());
+template <class Stage>
+void addStage(const std::shared_ptr<const Prepared>& prepared) {
+    const std::string name = std::format("tiles/{}/{}", Stage::sName, prepared->mWorkload->mName);
+    const auto run = [prepared](benchmark::State& state) {
+        const std::size_t tiles = prepared->mBuilt.size();
+        // Each thread from a place of its own, so no two build one tile side by side.
+        const std::size_t first
+            = tiles * static_cast<std::size_t>(state.thread_index()) / static_cast<std::size_t>(state.threads());
+        for ([[maybe_unused]] auto _ : state) {
+            for (std::size_t i = 0; i < tiles; ++i) {
+                Stage::run(*prepared, (first + i) % tiles);
+            }
+        }
+        state.counters["per"]
+            = benchmark::Counter(static_cast<double>(Stage::count(*prepared)), benchmark::Counter::kAvgThreads);
+        if (state.thread_index() == 0) {
+            const auto meshes = static_cast<double>(prepared->mMeshes);
+            state.counters["triangles"] = static_cast<double>(prepared->mTriangles) / meshes;
+            state.counters["polygons"] = static_cast<double>(prepared->mPolygons) / meshes;
+            state.SetLabel(prepared->mLabel);
+        }
+    };
+    benchmark::RegisterBenchmark(name, run)->Unit(benchmark::kMicrosecond)->UseRealTime();
+    benchmark::RegisterBenchmark(name, run)
+        ->Unit(benchmark::kMicrosecond)
+        ->UseRealTime()
+        ->Threads(static_cast<std::int32_t>(Platform::Process::usableCpuCount()));
 }
 } // namespace
 
-BENCHMARK(gather)->Unit(benchmark::kMicrosecond);
-BENCHMARK(digest)->Unit(benchmark::kMicrosecond);
-BENCHMARK(voxels)->Unit(benchmark::kMicrosecond);
-BENCHMARK(polygons)->Unit(benchmark::kMicrosecond);
-BENCHMARK(tileBytes)->Unit(benchmark::kMicrosecond);
-BENCHMARK(parse)->Unit(benchmark::kMicrosecond);
-
-BENCHMARK_MAIN();
+void registerTileBuild(std::shared_ptr<const Workload> workload) {
+    const std::shared_ptr<const Prepared> prepared = prepare(std::move(workload));
+    addStage<DigestStage>(prepared);
+    addStage<VoxelsStage>(prepared);
+    addStage<PolygonsStage>(prepared);
+    addStage<BytesStage>(prepared);
+}
+} // namespace Nav::Benches

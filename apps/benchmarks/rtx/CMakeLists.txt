@@ -1,7 +1,3 @@
-add_executable(openmw_rtx_chain_encode_benchmark chainencode.cpp)
-target_link_libraries(
-    openmw_rtx_chain_encode_benchmark
-    PRIVATE
-        benchmark::benchmark
-        openmw-rtx-preprocess-texture
-)
+include("${PROJECT_SOURCE_DIR}/cmake/Benchmarks.cmake")
+
+openmw_add_benchmark(openmw_rtx_chain_encode_benchmark SOURCES chainencode.cpp LINKS openmw-rtx-preprocess-texture)

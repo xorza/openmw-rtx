@@ -453,8 +453,6 @@ at the fetch, 1,900 lines that no compiler checks until then.
 
 Each batch leaves the tests green and is a commit, 8 two. Batch 11 records its lines in `UPSTREAM.md`.
 
-3. **`openmw_nav_benchmark` and `omw micro`**; the three old benches go. Tests, of the driver: a debug flavour is
-   refused; two runs of unlike corpora are refused; medians and spread worked out by hand.
 4. **`nav --build` and the timed questions.** Tests: the record's figures from hand-made places. Then the baseline of
    all that follows, in `docs/research/`: laptop and handheld, one thread and all.
 5. **One box for every tile.** `makeTileBoxWithBorder`, land and water cut in the tile's own coordinates. Tests: a flat

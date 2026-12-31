@@ -1,26 +1,15 @@
-add_executable(openmw_nav_navmeshtilescache_benchmark navmeshtilescache.cpp)
-target_link_libraries(
-    openmw_nav_navmeshtilescache_benchmark
-    PRIVATE
-        benchmark::benchmark
-        openmw-components
-        openmw-nav-store
-)
+include("${PROJECT_SOURCE_DIR}/cmake/Benchmarks.cmake")
 
-add_executable(openmw_nav_queries_benchmark queries.cpp)
-target_link_libraries(
-    openmw_nav_queries_benchmark
-    PRIVATE
-        benchmark::benchmark
+openmw_add_benchmark(
+    openmw_nav_benchmark
+    SOURCES
+        main.cpp
+        queries.cpp
+        scene.cpp
+        tilebuild.cpp
+        workload.cpp
+    LINKS
         openmw-components
-        openmw-nav-mesh
-)
-
-add_executable(openmw_nav_tilebuild_benchmark tilebuild.cpp)
-target_link_libraries(
-    openmw_nav_tilebuild_benchmark
-    PRIVATE
-        benchmark::benchmark
-        openmw-components
-        openmw-nav-store
+        openmw-nav
+        openmw-nav-corpus
 )
