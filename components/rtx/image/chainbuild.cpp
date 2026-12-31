@@ -23,10 +23,6 @@
 
 namespace Rtx {
 namespace {
-/// How hard rgbcx searches a block: the level its author names for when in doubt, among the
-/// ones that match squish and NVTT, since a chain is built once and kept.
-constexpr std::uint32_t sEncodeLevel = 10;
-
 constexpr std::size_t sTexel = 4;
 
 bool isBc2(TextureFormat format) {
@@ -47,7 +43,7 @@ bool isLoose(TextureFormat format) {
 void initEncoders() {
     static std::once_flag made;
     std::call_once(made, [] {
-        rgbcx::init(rgbcx::bc1_approx_mode::cBC1Ideal);
+        rgbcx::init();
         bc7enc_compress_block_init();
     });
 }
@@ -513,11 +509,9 @@ void ChainBuild::encodeLevelsBc7(
 ) {
     initEncoders();
 
-    bc7enc_compress_block_params params{};
-    bc7enc_compress_block_params_init(&params);
-    if (!isSrgb(bc7FormatOf(encoding))) {
-        bc7enc_compress_block_params_init_linear_weights(&params);
-    }
+    // Every mode a block can take, and its error weighed in luma and chroma where the texels are a colour.
+    std::uint32_t modes = ~0u;
+    const bool perceptual = isSrgb(bc7FormatOf(encoding));
 
     // **The whole chain's room at once**: grown a level at a time, the buffer reallocated and copied
     // at each level and kept up to twice the chain.
@@ -553,10 +547,11 @@ void ChainBuild::encodeLevelsBc7(
                     for (std::size_t texel = 0; texel < 16; ++texel) {
                         height = height || block[texel * sTexel + 3] < 255;
                     }
-                    params.m_mode_mask = height ? 1u << 5 : 1u << 6;
+                    modes = height ? 1u << 5 : 1u << 6;
                 }
                 bc7enc_compress_block(
-                    into.data() + start + (std::size_t{ by } * across + bx) * layout.mBytes, block.data(), &params
+                    into.data() + start + (std::size_t{ by } * across + bx) * layout.mBytes, block.data(), modes,
+                    perceptual
                 );
             }
         }
@@ -609,9 +604,9 @@ void ChainBuild::encode(const TextureData& file, const std::uint32_t from, Misc:
                 std::byte* const target = into.data() + start + (std::size_t{ by } * across + bx) * blockBytes;
 
                 if (isBc1(format)) {
-                    rgbcx::encode_bc1(sEncodeLevel, target, block.data(), true, false);
+                    rgbcx::encode_bc1(target, block.data(), true);
                 } else if (isBc3(format)) {
-                    rgbcx::encode_bc3(sEncodeLevel, target, block.data());
+                    rgbcx::encode_bc3(target, block.data());
                 } else {
                     // BC2's alpha is sixteen nibbles, texel by texel, the low one first; its
                     // colour half a BC1 block that is always of four colours. Each byte written
@@ -621,7 +616,7 @@ void ChainBuild::encode(const TextureData& file, const std::uint32_t from, Misc:
                     for (std::size_t pair = 0; pair < 8; ++pair) {
                         target[pair] = static_cast<std::byte>(nibbleOf(2 * pair) | nibbleOf(2 * pair + 1) << 4);
                     }
-                    rgbcx::encode_bc1(sEncodeLevel, target + 8, block.data(), false, false);
+                    rgbcx::encode_bc1(target + 8, block.data(), false);
                 }
             }
         }

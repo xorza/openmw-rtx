@@ -15,7 +15,6 @@
 #include <osg/Image>
 #include <osg/Texture> // IWYU pragma: keep: the S3TC, RGTC and BPTC formats, which Windows's gl.h lacks
 #include <osg/ref_ptr>
-#include <rgbcx/bc7enc.h>
 #include <rgbcx/rgbcx.h>
 
 #include <apps/components_tests/rtx/support/bc7block.hpp>
@@ -24,6 +23,7 @@
 #include <components/misc/bytebuffer.hpp>
 #include <components/misc/digestwords.hpp>
 #include <components/misc/hashstate.hpp>
+#include <components/rtx/image/blockdecode.hpp>
 #include <components/rtx/image/chainbuild.hpp>
 #include <components/rtx/image/imagedescription.hpp>
 #include <components/rtx/image/texturedata.hpp>
@@ -408,7 +408,7 @@ TEST(RtxChainBuildTest, aBlockCompressedChainIsEncodedInTheFilesOwnFormat) {
     }
     rgbcx::init();
     std::vector<std::uint8_t> bytes(32);
-    rgbcx::encode_bc3(10, bytes.data(), solid.data());
+    rgbcx::encode_bc3(bytes.data(), solid.data());
     std::memset(bytes.data() + 16, 0, 16);
     const osg::ref_ptr<osg::Image> image = makeChained(GL_COMPRESSED_RGBA_S3TC_DXT5_EXT, 4, { 16, 16 }, bytes);
     std::vector<MipLevel> levels;
@@ -425,7 +425,7 @@ TEST(RtxChainBuildTest, aBlockCompressedChainIsEncodedInTheFilesOwnFormat) {
     EXPECT_EQ(built.capacity(), 16u) << "the chain's room taken once, and no more";
 
     std::array<std::uint8_t, 64> decoded{};
-    rgbcx::unpack_bc3(built.data(), decoded.data());
+    ASSERT_TRUE(decodeBlocks(TextureFormat::Bc3Unorm, built, 4, 4, decoded));
     for (std::size_t channel = 0; channel < 4; ++channel) {
         EXPECT_NEAR(decoded[channel], solid[channel], 4) << "channel " << channel;
     }
@@ -506,15 +506,6 @@ std::vector<std::uint8_t> paintBlocksOfEveryKind() {
     return blocks;
 }
 
-/// Block `block` of a 64-square level's `texels`, its sixteen texels row after row.
-std::array<std::uint8_t, 64> blockOf(std::span<const std::byte> texels, std::size_t block) {
-    std::array<std::uint8_t, 64> sixteen{};
-    for (std::size_t row = 0; row < 4; ++row) {
-        std::memcpy(sixteen.data() + row * 16, texels.data() + ((block / 16 * 4 + row) * 64 + block % 16 * 4) * 4, 16);
-    }
-    return sixteen;
-}
-
 Misc::DigestWords digestOf(const Misc::ByteBuffer& made) {
     Misc::HashState hash;
     hash.add(std::span<const std::byte>(made));
@@ -542,21 +533,10 @@ TEST(RtxChainBuildTest, aChainsBlocksAreTheOnesTheSearchMadeATexelAtATime) {
     ASSERT_EQ(made.size(), std::size_t{ (256 + 64 + 16 + 4 + 1 + 1 + 1) * 8 });
     EXPECT_EQ(digestOf(made), (Misc::DigestWords{ 0x9e5a217fc8d37088, 0x6ffad8da7096daaf }));
 
-    // The finest level's blocks again with black's own selector allowed, which no chain is encoded with
-    // and the search holds a walk for.
-    rgbcx::init();
-    const std::span<const std::byte> finest = chain.getTexels(0);
-    Misc::ByteBuffer madeWithBlack(256 * 8);
-    for (std::size_t block = 0; block < 256; ++block) {
-        rgbcx::encode_bc1(10, madeWithBlack.data() + block * 8, blockOf(finest, block).data(), true, true);
-    }
-    EXPECT_EQ(digestOf(madeWithBlack), (Misc::DigestWords{ 0xb5eef7b6223cca60, 0xb5cb2ded72bfae34 }));
-
-    // And at the level that tries every ordering, which no chain is encoded at: the search makes the
-    // endpoints of thirty-two orderings at a time, and this level's are past that many. Over blocks no
-    // ordering fits whole, any sixteen colours and sixteen a few steps apart by turns, off an integer
+    // Blocks no ordering fits whole, any sixteen colours and sixteen a few steps apart by turns, off an integer
     // hash: a block decoded from BC1 is fit at the first try and no ordering is weighed.
-    Misc::ByteBuffer madeOfEveryOrdering(64 * 8);
+    rgbcx::init();
+    Misc::ByteBuffer madeOfHardBlocks(64 * 8);
     for (std::uint32_t block = 0; block < 64; ++block) {
         std::array<std::uint8_t, 64> sixteen{};
         for (std::uint32_t byte = 0; byte < 64; ++byte) {
@@ -567,11 +547,9 @@ TEST(RtxChainBuildTest, aChainsBlocksAreTheOnesTheSearchMadeATexelAtATime) {
             const std::uint32_t colour = block % 2 == 0 ? hash & 255u : 96u + block + (hash & 15u);
             sixteen[byte] = byte % 4 == 3 ? std::uint8_t{ 255 } : static_cast<std::uint8_t>(colour);
         }
-        rgbcx::encode_bc1(
-            18, madeOfEveryOrdering.data() + static_cast<std::size_t>(block * 8), sixteen.data(), true, true
-        );
+        rgbcx::encode_bc1(madeOfHardBlocks.data() + std::size_t{ block } * 8, sixteen.data(), true);
     }
-    EXPECT_EQ(digestOf(madeOfEveryOrdering), (Misc::DigestWords{ 0xa430bd01b2b82b8b, 0xbdff5f35edcb5d2c }));
+    EXPECT_EQ(digestOf(madeOfHardBlocks), (Misc::DigestWords{ 0x099a639187e4555f, 0xdbc08eb38be40c06 }));
 
     // The same colours under an alpha of nought, as BC3 holds them: a block of four colours always.
     std::vector<std::uint8_t> withAlpha(256 * 16);
@@ -674,34 +652,6 @@ TEST(RtxChainBuildTest, aChainsBc7BlocksAreTheOnesTheEncoderMadeAPixelAtATime) {
         ASSERT_EQ(blocks.size(), std::size_t{ (256 + 64 + 16 + 4 + 1 + 1 + 1) * 16 });
         EXPECT_EQ(digestOf(blocks), made.mDigest);
     }
-
-    // The last chain's finest level again in every mode with an error weighed 3, 5, 7 and 11 a channel,
-    // which no chain is encoded with and the selector search holds a lane's weight for.
-    bc7enc_compress_block_init();
-    bc7enc_compress_block_params weighed{};
-    bc7enc_compress_block_params_init(&weighed);
-    bc7enc_compress_block_params_init_linear_weights(&weighed);
-    weighed.m_weights[0] = 3;
-    weighed.m_weights[1] = 5;
-    weighed.m_weights[2] = 7;
-    weighed.m_weights[3] = 11;
-    const std::span<const std::byte> finest = chain.getTexels(0);
-    Misc::ByteBuffer madeWeighed(256 * 16);
-    for (std::size_t block = 0; block < 256; ++block) {
-        bc7enc_compress_block(madeWeighed.data() + block * 16, blockOf(finest, block).data(), &weighed);
-    }
-    EXPECT_EQ(digestOf(madeWeighed), (Misc::DigestWords{ 0x0ad28dba59907587, 0xc67f3db05edc3eab }));
-
-    // And as a colour, in every mode, the partitions of low frequency weighed a half: a weight that is
-    // not one scales a partition's estimate where the walk a pixel at a time stopped summing it.
-    bc7enc_compress_block_params halved{};
-    bc7enc_compress_block_params_init(&halved);
-    halved.m_low_frequency_partition_weight = 0.5f;
-    Misc::ByteBuffer madeHalved(256 * 16);
-    for (std::size_t block = 0; block < 256; ++block) {
-        bc7enc_compress_block(madeHalved.data() + block * 16, blockOf(finest, block).data(), &halved);
-    }
-    EXPECT_EQ(digestOf(madeHalved), (Misc::DigestWords{ 0xd4407450af9c7a96, 0x6bdf3c26e2541c12 }));
 }
 
 /// What is made and what is not: a BC1 file with a hole in it holds a cut, and a file of one

@@ -18,7 +18,7 @@ Texel firstTexelOf(const TextureFormat format, const std::span<const std::byte> 
     if (format == TextureFormat::Bc7Srgb || format == TextureFormat::Bc7Unorm) {
         std::array<bc7decomp::color_rgba, 16> block{};
         EXPECT_TRUE(bc7decomp::unpack_bc7(bytes.data(), block.data())) << "a BC7 block of a reserved mode";
-        texel = { block[0].r, block[0].g, block[0].b, block[0].a };
+        std::memcpy(texel.data(), block.data(), texel.size());
     } else if (isBc1(format)) {
         std::array<std::uint8_t, 64> block{};
         rgbcx::unpack_bc1(bytes.data(), block.data());

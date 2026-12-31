@@ -395,7 +395,6 @@ them, so their history can be followed.
 1. **The log's buffer**, which waits on nothing. Tests: messages of 4,094, 4,095 and 10,000 characters come out
    whole, one past 1 MiB loses nothing, and a line with no level keeps its first character. The dependency set is built
    and published again for the change to `vcpkg.json`.
-3. **rgbcx cut down where it stands**: one level, no vendors, no black as a hole. The digests hold.
 4. **`blockcodec`**: the move, BC7's format once, the tables by the compiler, then the tree's style. A test holds each
    table's digest to the one `init` made, recorded first.
 5. **The rounding.** Tests, by hand: a BC4 ramp of eight and one of six, BC1's two thirds and its half. `ChainPass`'s

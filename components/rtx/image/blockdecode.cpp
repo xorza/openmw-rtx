@@ -15,7 +15,7 @@ namespace Rtx {
 void decodeBc7(const std::span<const std::byte, 16> block, const std::span<std::uint8_t, 64> into) {
     // `color_rgba` is four bytes, red first, so sixteen of them are the RGBA8 row the caller holds; a block of the
     // reserved mode comes back false and zeroed, which is the transparent black it decodes to.
-    std::array<bc7decomp::color_rgba, 16> texels;
+    std::array<bc7decomp::color_rgba, 16> texels{};
     static_assert(sizeof(texels) == 64);
     std::ignore = bc7decomp::unpack_bc7(block.data(), texels.data());
     std::memcpy(into.data(), texels.data(), into.size());
@@ -107,7 +107,7 @@ bool decodeBlock(const TextureFormat format, const std::span<const std::byte> bl
     switch (format) {
         case TextureFormat::Bc1RgbaSrgb:
         case TextureFormat::Bc1RgbaUnorm:
-            rgbcx::unpack_bc1(block.data(), into.data(), true);
+            rgbcx::unpack_bc1(block.data(), into.data());
             return true;
         case TextureFormat::Bc2Srgb:
         case TextureFormat::Bc2Unorm:
@@ -118,7 +118,7 @@ bool decodeBlock(const TextureFormat format, const std::span<const std::byte> bl
             decodeColourUnderAlpha(block.first<16>(), into, decodeBc3Alpha);
             return true;
         case TextureFormat::Bc4Unorm:
-            rgbcx::unpack_bc4(block.data(), into.data(), 4);
+            rgbcx::unpack_bc4(block.data(), into.data());
             for (std::size_t texel = 0; texel < 16; ++texel) {
                 into[texel * 4 + 1] = into[texel * 4];
                 into[texel * 4 + 2] = into[texel * 4];
@@ -126,7 +126,7 @@ bool decodeBlock(const TextureFormat format, const std::span<const std::byte> bl
             }
             return true;
         case TextureFormat::Bc5Unorm:
-            rgbcx::unpack_bc5(block.data(), into.data(), 0, 1, 4);
+            rgbcx::unpack_bc5(block.data(), into.data());
             for (std::size_t texel = 0; texel < 16; ++texel) {
                 into[texel * 4 + 2] = 0;
                 into[texel * 4 + 3] = 255;

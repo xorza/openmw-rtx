@@ -2,34 +2,32 @@
 // Currently supports modes 1, 6 for RGB blocks, and modes 5, 6, 7 for RGBA blocks.
 #include <rgbcx/bc7enc.h>
 #include <math.h>
-#include <memory.h>
+#include <string.h>
 #include <assert.h>
 #include <limits.h>
 #include <algorithm>
 #include <nmmintrin.h>
 
+struct color_rgba { uint8_t m_c[4]; };
+
 // Helpers
 static inline int32_t clampi(int32_t value, int32_t low, int32_t high) { if (value < low) value = low; else if (value > high) value = high;	return value; }
 static inline float clampf(float value, float low, float high) { if (value < low) value = low; else if (value > high) value = high;	return value; }
 static inline float saturate(float value) { return clampf(value, 0, 1.0f); }
-static inline uint8_t minimumub(uint8_t a, uint8_t b) { return (a < b) ? a : b; }
+
 static inline int32_t minimumi(int32_t a, int32_t b) { return (a < b) ? a : b; }
 static inline uint32_t minimumu(uint32_t a, uint32_t b) { return (a < b) ? a : b; }
-static inline uint8_t maximumub(uint8_t a, uint8_t b) { return (a > b) ? a : b; }
+
 static inline uint32_t maximumu(uint32_t a, uint32_t b) { return (a > b) ? a : b; }
-static inline int32_t maximumi(int32_t a, int32_t b) { return (a > b) ? a : b; }
+
 static inline float maximumf(float a, float b) { return (a > b) ? a : b; }
 static inline int squarei(int i) { return i * i; }
 static inline float squaref(float i) { return i * i; }
-template <typename T0, typename T1> inline T0 lerp(T0 a, T0 b, T1 c) { return a + (b - a) * c; }
 
-static inline void swapub(uint8_t* a, uint8_t* b) { uint8_t t = *a; *a = *b; *b = t; }
 static inline void swapu(uint32_t* a, uint32_t* b) { uint32_t t = *a; *a = *b; *b = t; }
-static inline void swapf(float* a, float* b) { float t = *a; *a = *b; *b = t; }
 
 struct vec4F { float m_c[4]; };
 
-static inline color_rgba *color_quad_u8_set_clamped(color_rgba *pRes, int32_t r, int32_t g, int32_t b, int32_t a) { pRes->m_c[0] = (uint8_t)clampi(r, 0, 255); pRes->m_c[1] = (uint8_t)clampi(g, 0, 255); pRes->m_c[2] = (uint8_t)clampi(b, 0, 255); pRes->m_c[3] = (uint8_t)clampi(a, 0, 255); return pRes; }
 static inline color_rgba *color_quad_u8_set(color_rgba *pRes, int32_t r, int32_t g, int32_t b, int32_t a) { assert((uint32_t)(r | g | b | a) <= 255); pRes->m_c[0] = (uint8_t)r; pRes->m_c[1] = (uint8_t)g; pRes->m_c[2] = (uint8_t)b; pRes->m_c[3] = (uint8_t)a; return pRes; }
 static inline bool color_quad_u8_notequals(const color_rgba *pLHS, const color_rgba *pRHS) { return (pLHS->m_c[0] != pRHS->m_c[0]) || (pLHS->m_c[1] != pRHS->m_c[1]) || (pLHS->m_c[2] != pRHS->m_c[2]) || (pLHS->m_c[3] != pRHS->m_c[3]); }
 static inline vec4F *vec4F_set_scalar(vec4F *pV, float x) {	pV->m_c[0] = x; pV->m_c[1] = x; pV->m_c[2] = x;	pV->m_c[3] = x;	return pV; }
@@ -82,7 +80,6 @@ static const float g_bc7_weights4x[16 * 4] = { 0.000000f, 0.000000f, 1.000000f, 
 	0.451416f, 0.328125f, 0.165039f, 0.241211f, 0.352539f, 0.406250f, 0.219727f, 0.249023f, 0.282227f, 0.468750f, 0.282227f, 0.249023f, 0.219727f, 0.531250f, 0.352539f, 0.241211f, 0.165039f, 0.593750f, 0.451416f, 0.220459f, 0.107666f, 0.671875f, 0.539307f, 0.195068f, 0.070557f, 0.734375f,
 	0.635010f, 0.161865f, 0.041260f, 0.796875f, 0.738525f, 0.120850f, 0.019775f, 0.859375f, 0.878906f, 0.058594f, 0.003906f, 0.937500f, 1.000000f, 0.000000f, 0.000000f, 1.000000f };
 
-static const uint8_t g_bc7_partition1[16] = { 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 };
 static constexpr uint8_t g_bc7_partition2[64 * 16] =
 {
 	0,0,1,1,0,0,1,1,0,0,1,1,0,0,1,1,		0,0,0,1,0,0,0,1,0,0,0,1,0,0,0,1,		0,1,1,1,0,1,1,1,0,1,1,1,0,1,1,1,		0,0,0,1,0,0,1,1,0,0,1,1,0,1,1,1,		0,0,0,0,0,0,0,1,0,0,0,1,0,0,1,1,		0,0,1,1,0,1,1,1,0,1,1,1,1,1,1,1,		0,0,0,1,0,0,1,1,0,1,1,1,1,1,1,1,		0,0,0,0,0,0,0,1,0,0,1,1,0,1,1,1,
@@ -112,40 +109,7 @@ static constexpr partition_lanes make_partition_lanes()
 
 static constexpr partition_lanes g_bc7_partition2_lanes = make_partition_lanes();
 
-static const uint8_t g_bc7_partition3[64 * 16] =
-{
-	0,0,1,1,0,0,1,1,0,2,2,1,2,2,2,2,		0,0,0,1,0,0,1,1,2,2,1,1,2,2,2,1,		0,0,0,0,2,0,0,1,2,2,1,1,2,2,1,1,		0,2,2,2,0,0,2,2,0,0,1,1,0,1,1,1,		0,0,0,0,0,0,0,0,1,1,2,2,1,1,2,2,		0,0,1,1,0,0,1,1,0,0,2,2,0,0,2,2,		0,0,2,2,0,0,2,2,1,1,1,1,1,1,1,1,		0,0,1,1,0,0,1,1,2,2,1,1,2,2,1,1,
-	0,0,0,0,0,0,0,0,1,1,1,1,2,2,2,2,		0,0,0,0,1,1,1,1,1,1,1,1,2,2,2,2,		0,0,0,0,1,1,1,1,2,2,2,2,2,2,2,2,		0,0,1,2,0,0,1,2,0,0,1,2,0,0,1,2,		0,1,1,2,0,1,1,2,0,1,1,2,0,1,1,2,		0,1,2,2,0,1,2,2,0,1,2,2,0,1,2,2,		0,0,1,1,0,1,1,2,1,1,2,2,1,2,2,2,		0,0,1,1,2,0,0,1,2,2,0,0,2,2,2,0,
-	0,0,0,1,0,0,1,1,0,1,1,2,1,1,2,2,		0,1,1,1,0,0,1,1,2,0,0,1,2,2,0,0,		0,0,0,0,1,1,2,2,1,1,2,2,1,1,2,2,		0,0,2,2,0,0,2,2,0,0,2,2,1,1,1,1,		0,1,1,1,0,1,1,1,0,2,2,2,0,2,2,2,		0,0,0,1,0,0,0,1,2,2,2,1,2,2,2,1,		0,0,0,0,0,0,1,1,0,1,2,2,0,1,2,2,		0,0,0,0,1,1,0,0,2,2,1,0,2,2,1,0,
-	0,1,2,2,0,1,2,2,0,0,1,1,0,0,0,0,		0,0,1,2,0,0,1,2,1,1,2,2,2,2,2,2,		0,1,1,0,1,2,2,1,1,2,2,1,0,1,1,0,		0,0,0,0,0,1,1,0,1,2,2,1,1,2,2,1,		0,0,2,2,1,1,0,2,1,1,0,2,0,0,2,2,		0,1,1,0,0,1,1,0,2,0,0,2,2,2,2,2,		0,0,1,1,0,1,2,2,0,1,2,2,0,0,1,1,		0,0,0,0,2,0,0,0,2,2,1,1,2,2,2,1,
-	0,0,0,0,0,0,0,2,1,1,2,2,1,2,2,2,		0,2,2,2,0,0,2,2,0,0,1,2,0,0,1,1,		0,0,1,1,0,0,1,2,0,0,2,2,0,2,2,2,		0,1,2,0,0,1,2,0,0,1,2,0,0,1,2,0,		0,0,0,0,1,1,1,1,2,2,2,2,0,0,0,0,		0,1,2,0,1,2,0,1,2,0,1,2,0,1,2,0,		0,1,2,0,2,0,1,2,1,2,0,1,0,1,2,0,		0,0,1,1,2,2,0,0,1,1,2,2,0,0,1,1,
-	0,0,1,1,1,1,2,2,2,2,0,0,0,0,1,1,		0,1,0,1,0,1,0,1,2,2,2,2,2,2,2,2,		0,0,0,0,0,0,0,0,2,1,2,1,2,1,2,1,		0,0,2,2,1,1,2,2,0,0,2,2,1,1,2,2,		0,0,2,2,0,0,1,1,0,0,2,2,0,0,1,1,		0,2,2,0,1,2,2,1,0,2,2,0,1,2,2,1,		0,1,0,1,2,2,2,2,2,2,2,2,0,1,0,1,		0,0,0,0,2,1,2,1,2,1,2,1,2,1,2,1,
-	0,1,0,1,0,1,0,1,0,1,0,1,2,2,2,2,		0,2,2,2,0,1,1,1,0,2,2,2,0,1,1,1,		0,0,0,2,1,1,1,2,0,0,0,2,1,1,1,2,		0,0,0,0,2,1,1,2,2,1,1,2,2,1,1,2,		0,2,2,2,0,1,1,1,0,1,1,1,0,2,2,2,		0,0,0,2,1,1,1,2,1,1,1,2,0,0,0,2,		0,1,1,0,0,1,1,0,0,1,1,0,2,2,2,2,		0,0,0,0,0,0,0,0,2,1,1,2,2,1,1,2,
-	0,1,1,0,0,1,1,0,2,2,2,2,2,2,2,2,		0,0,2,2,0,0,1,1,0,0,1,1,0,0,2,2,		0,0,2,2,1,1,2,2,1,1,2,2,0,0,2,2,		0,0,0,0,0,0,0,0,0,0,0,0,2,1,1,2,		0,0,0,2,0,0,0,1,0,0,0,2,0,0,0,1,		0,2,2,2,1,2,2,2,0,2,2,2,1,2,2,2,		0,1,0,1,2,2,2,2,2,2,2,2,2,2,2,2,		0,1,1,1,2,0,1,1,2,2,0,1,2,2,2,0,
-};
-
-static const uint8_t g_bc7_table_anchor_index_third_subset_1[64] =
-{
-	3, 3,15,15, 8, 3,15,15,		8, 8, 6, 6, 6, 5, 3, 3,		3, 3, 8,15, 3, 3, 6,10,		5, 8, 8, 6, 8, 5,15,15,		8,15, 3, 5, 6,10, 8,15,		15, 3,15, 5,15,15,15,15,		3,15, 5, 5, 5, 8, 5,10,		5,10, 8,13,15,12, 3, 3
-};
-
-static const uint8_t g_bc7_table_anchor_index_third_subset_2[64] =
-{
-	15, 8, 8, 3,15,15, 3, 8,		15,15,15,15,15,15,15, 8,		15, 8,15, 3,15, 8,15, 8,		3,15, 6,10,15,15,10, 8,		15, 3,15,10,10, 8, 9,10,		6,15, 8,15, 3, 6, 6, 8,		15, 3,15,15,15,15,15,15,		15,15,15,15, 3,15,15, 8
-};
-
 static const uint8_t g_bc7_table_anchor_index_second_subset[64] = {	15,15,15,15,15,15,15,15,		15,15,15,15,15,15,15,15,		15, 2, 8, 2, 2, 8, 8,15,		2, 8, 2, 2, 8, 8, 2, 2,		15,15, 6, 8, 2, 8,15,15,		2, 8, 2, 2, 2,15,15, 6,		6, 2, 6, 8,15,15, 2, 2,		15,15,15,15,15, 2, 2,15 };
-static const uint8_t g_bc7_num_subsets[8] = { 3, 2, 3, 2, 1, 1, 1, 2 };
-static const uint8_t g_bc7_partition_bits[8] = { 4, 6, 6, 6, 0, 0, 0, 6 };
-static const uint8_t g_bc7_color_index_bitcount[8] = { 3, 3, 2, 2, 2, 2, 4, 2 };
-static int get_bc7_color_index_size(int mode, int index_selection_bit) { return g_bc7_color_index_bitcount[mode] + index_selection_bit; }
-static uint8_t g_bc7_alpha_index_bitcount[8] = { 0, 0, 0, 0, 3, 2, 4, 2 };
-static int get_bc7_alpha_index_size(int mode, int index_selection_bit) { return g_bc7_alpha_index_bitcount[mode] - index_selection_bit; }
-static const uint8_t g_bc7_mode_has_p_bits[8] = { 1, 1, 0, 1, 0, 0, 1, 1 };
-static const uint8_t g_bc7_mode_has_shared_p_bits[8] = { 0, 1, 0, 0, 0, 0, 0, 0 };
-static const uint8_t g_bc7_color_precision_table[8] = { 4, 6, 5, 7, 5, 7, 7, 5 };
-static const int8_t g_bc7_alpha_precision_table[8] = { 0, 0, 0, 0, 6, 8, 7, 5 };
-static bool get_bc7_mode_has_seperate_alpha_selectors(int mode) { return (mode == 4) || (mode == 5); }
 
 typedef struct { uint16_t m_error; uint8_t m_lo; uint8_t m_hi; } endpoint_err;
 
@@ -158,8 +122,6 @@ const uint32_t BC7E_MODE_7_OPTIMAL_INDEX = 1;
 static float g_mode1_rgba_midpoints[64][2];
 static float g_mode5_rgba_midpoints[128];
 static float g_mode7_rgba_midpoints[32][2];
-
-static uint8_t g_mode6_reduced_quant[2048][2];
 
 static bool g_initialized;
 
@@ -182,7 +144,6 @@ void bc7enc_compress_block_init()
 			vh |= (vh >> 6);
 			float hi = vh / 255.0f;
 
-			//g_mode7_quant_values[i][p] = lo;
 			if (i == 31)
 				g_mode7_rgba_midpoints[i][p] = 1.0f;
 			else
@@ -203,7 +164,6 @@ void bc7enc_compress_block_init()
 			vh |= (vh >> 7);
 			float hi = vh / 255.0f;
 
-			//g_mode1_quant_values[i][p] = lo;
 			if (i == 63)
 				g_mode1_rgba_midpoints[i][p] = 1.0f;
 			else
@@ -227,31 +187,6 @@ void bc7enc_compress_block_init()
 		else
 			g_mode5_rgba_midpoints[i] = (lo + hi) / 2.0f;
 	}
-
-	for (uint32_t p = 0; p < 2; p++)
-	{
-		for (uint32_t i = 0; i < 2048; i++)
-		{
-			float f = i / 2047.0f;
-
-			float best_err = 1e+9f;
-			int best_index = 0;
-			for (int j = 0; j < 64; j++)
-			{
-				int ik = (j * 127 + 31) / 63;
-				float k = ((ik << 1) + p) / 255.0f;
-
-				float e = fabsf(k - f);
-				if (e < best_err)
-				{
-					best_err = e;
-					best_index = ik;
-				}
-			}
-
-			g_mode6_reduced_quant[i][p] = (uint8_t)best_index;
-		}
-	} // p
 
 	// Mode 1
 	for (int c = 0; c < 256; c++)
@@ -502,7 +437,6 @@ struct color_cell_compressor_params
 	uint32_t m_num_pixels;
 	const color_rgba *m_pPixels;
 	uint32_t m_num_selector_weights;
-	const uint32_t *m_pSelector_weights;
 	const vec4F *m_pSelector_weightsx;
 	uint32_t m_comp_bits;
 	uint32_t m_weights[4];
@@ -820,7 +754,7 @@ static uint64_t find_selectors_ycbcr(const color_rgba *pMin, const color_rgba *p
 		pixel_a[k] = _mm_srli_epi32(pixels[k], 24);
 	}
 
-	// A pixel's error stands in 31 bits, the weights being what bc7enc_compress_block holds them to.
+	// A pixel's error stands in 31 bits, the weights being what bc7enc_compress_block gives.
 	const uint32_t *pW = pParams->m_weights;
 	const __m128i weight_l = _mm_set1_epi32((int)pW[0]), weight_cr = _mm_set1_epi32((int)pW[1]), weight_cb = _mm_set1_epi32((int)pW[2]);
 	const __m128i weight_a = _mm_set1_epi32(pParams->m_has_alpha ? (int)pW[3] : 0);
@@ -935,8 +869,7 @@ static uint64_t find_selectors_rgba(const color_rgba *pMin, const color_rgba *pM
 	return hsum_epi32(total);
 }
 
-static uint64_t evaluate_solution(const color_rgba *pLow, const color_rgba *pHigh, const uint32_t pbits[2], const color_cell_compressor_params *pParams, color_cell_compressor_results *pResults,
-	const bc7enc_compress_block_params* pComp_params)
+static void evaluate_solution(const color_rgba *pLow, const color_rgba *pHigh, const uint32_t pbits[2], const color_cell_compressor_params *pParams, color_cell_compressor_results *pResults)
 {
 	color_rgba quantMinColor = *pLow;
 	color_rgba quantMaxColor = *pHigh;
@@ -967,40 +900,9 @@ static uint64_t evaluate_solution(const color_rgba *pLow, const color_rgba *pHig
 	color_rgba actualMinColor = scale_color(&quantMinColor, pParams);
 	color_rgba actualMaxColor = scale_color(&quantMaxColor, pParams);
 
-	const uint32_t N = pParams->m_num_selector_weights;
-
-	uint64_t total_err = 0;
-
-	if (pComp_params->m_force_selectors)
-	{
-		color_rgba weightedColors[16];
-		weightedColors[0] = actualMinColor;
-		weightedColors[N - 1] = actualMaxColor;
-
-		const uint32_t nc = pParams->m_has_alpha ? 4 : 3;
-		for (uint32_t i = 1; i < (N - 1); i++)
-			for (uint32_t j = 0; j < nc; j++)
-				weightedColors[i].m_c[j] = (uint8_t)((actualMinColor.m_c[j] * (64 - pParams->m_pSelector_weights[i]) + actualMaxColor.m_c[j] * pParams->m_pSelector_weights[i] + 32) >> 6);
-
-		for (uint32_t i = 0; i < pParams->m_num_pixels; i++)
-		{
-			const uint32_t best_sel = pComp_params->m_selectors[i];
-
-			uint64_t best_err;
-			if (pParams->m_has_alpha)
-				best_err = compute_color_distance_rgba(&weightedColors[best_sel], &pParams->m_pPixels[i], pParams->m_perceptual, pParams->m_weights);
-			else
-				best_err = compute_color_distance_rgb(&weightedColors[best_sel], &pParams->m_pPixels[i], pParams->m_perceptual, pParams->m_weights);
-
-			total_err += best_err;
-
-			pResults->m_pSelectors_temp[i] = (uint8_t)best_sel;
-		}
-	}
-	else if (!pParams->m_perceptual)
-		total_err = find_selectors_rgba(&actualMinColor, &actualMaxColor, pParams, pResults->m_pSelectors_temp);
-	else
-		total_err = find_selectors_ycbcr(&actualMinColor, &actualMaxColor, pParams, pResults->m_pSelectors_temp);
+	const uint64_t total_err = pParams->m_perceptual
+		? find_selectors_ycbcr(&actualMinColor, &actualMaxColor, pParams, pResults->m_pSelectors_temp)
+		: find_selectors_rgba(&actualMinColor, &actualMaxColor, pParams, pResults->m_pSelectors_temp);
 
 	if (total_err < pResults->m_best_overall_err)
 	{
@@ -1014,16 +916,11 @@ static uint64_t evaluate_solution(const color_rgba *pLow, const color_rgba *pHig
 
 		memcpy(pResults->m_pSelectors, pResults->m_pSelectors_temp, sizeof(pResults->m_pSelectors[0]) * pParams->m_num_pixels);
 	}
-				
-	return total_err;
 }
 
-static void fixDegenerateEndpoints(uint32_t mode, color_rgba *pTrialMinColor, color_rgba *pTrialMaxColor, const vec4F *pXl, const vec4F *pXh, uint32_t iscale,
-	const bc7enc_compress_block_params* pComp_params)
+static void fixDegenerateEndpoints(uint32_t mode, color_rgba *pTrialMinColor, color_rgba *pTrialMaxColor, const vec4F *pXl, const vec4F *pXh, uint32_t iscale)
 {
-	//if ((mode == 1) || (mode == 7))
-	//if (mode == 1)
-	if ( (mode == 1) || ((mode == 6) && (pComp_params->m_quant_mode6_endpoints)) )
+	if (mode == 1)
 	{
 		// fix degenerate case where the input collapses to a single colorspace voxel, and we loose all freedom (test with grayscale ramps)
 		for (uint32_t i = 0; i < 3; i++)
@@ -1053,8 +950,7 @@ static void fixDegenerateEndpoints(uint32_t mode, color_rgba *pTrialMinColor, co
 	}
 }
 
-static uint64_t find_optimal_solution(uint32_t mode, vec4F xl, vec4F xh, const color_cell_compressor_params *pParams, color_cell_compressor_results *pResults,
-	const bc7enc_compress_block_params* pComp_params)
+static uint64_t find_optimal_solution(uint32_t mode, vec4F xl, vec4F xh, const color_cell_compressor_params *pParams, color_cell_compressor_results *pResults)
 {
 	vec4F_saturate_in_place(&xl); vec4F_saturate_in_place(&xh);
 
@@ -1070,108 +966,81 @@ static uint64_t find_optimal_solution(uint32_t mode, vec4F xl, vec4F xh, const c
 
 		if (!pParams->m_endpoints_share_pbit)
 		{
-			if ((pParams->m_comp_bits == 7) && (pComp_params->m_quant_mode6_endpoints))
-			{
-				best_pbits[0] = 0;
-				bestMinColor.m_c[0] = g_mode6_reduced_quant[(int)((xl.m_c[0] * 2047.0f) + .5f)][0];
-				bestMinColor.m_c[1] = g_mode6_reduced_quant[(int)((xl.m_c[1] * 2047.0f) + .5f)][0];
-				bestMinColor.m_c[2] = g_mode6_reduced_quant[(int)((xl.m_c[2] * 2047.0f) + .5f)][0];
-				bestMinColor.m_c[3] = g_mode6_reduced_quant[(int)((xl.m_c[3] * 2047.0f) + .5f)][0];
+			float best_err0 = 1e+9;
+			float best_err1 = 1e+9;
 
-				best_pbits[1] = 1;
-				bestMaxColor.m_c[0] = g_mode6_reduced_quant[(int)((xh.m_c[0] * 2047.0f) + .5f)][1];
-				bestMaxColor.m_c[1] = g_mode6_reduced_quant[(int)((xh.m_c[1] * 2047.0f) + .5f)][1];
-				bestMaxColor.m_c[2] = g_mode6_reduced_quant[(int)((xh.m_c[2] * 2047.0f) + .5f)][1];
-				bestMaxColor.m_c[3] = g_mode6_reduced_quant[(int)((xh.m_c[3] * 2047.0f) + .5f)][1];
-			}
-			else
+			for (int p = 0; p < 2; p++)
 			{
-				float best_err0 = 1e+9;
-				float best_err1 = 1e+9;
+				color_rgba xMinColor, xMaxColor;
 
-				for (int p = 0; p < 2; p++)
+				// Notes: The pbit controls which quantization intervals are selected.
+				// total_levels=2^(comp_bits+1), where comp_bits=4 for mode 0, etc.
+				// pbit 0: v=(b*2)/(total_levels-1), pbit 1: v=(b*2+1)/(total_levels-1) where b is the component bin from [0,total_levels/2-1] and v is the [0,1] component value
+				// rearranging you get for pbit 0: b=floor(v*(total_levels-1)/2+.5)
+				// rearranging you get for pbit 1: b=floor((v*(total_levels-1)-1)/2+.5)
+				if (pParams->m_comp_bits == 5)
 				{
-					color_rgba xMinColor, xMaxColor;
-
-					// Notes: The pbit controls which quantization intervals are selected.
-					// total_levels=2^(comp_bits+1), where comp_bits=4 for mode 0, etc.
-					// pbit 0: v=(b*2)/(total_levels-1), pbit 1: v=(b*2+1)/(total_levels-1) where b is the component bin from [0,total_levels/2-1] and v is the [0,1] component value
-					// rearranging you get for pbit 0: b=floor(v*(total_levels-1)/2+.5)
-					// rearranging you get for pbit 1: b=floor((v*(total_levels-1)-1)/2+.5)
-					if (pParams->m_comp_bits == 5)
+					for (uint32_t c = 0; c < 4; c++)
 					{
-						for (uint32_t c = 0; c < 4; c++)
-						{
-							int vl = (int)(xl.m_c[c] * 31.0f);
-							vl += (xl.m_c[c] > g_mode7_rgba_midpoints[vl][p]);
-							xMinColor.m_c[c] = (uint8_t)clampi(vl * 2 + p, p, 63 - 1 + p);
+						int vl = (int)(xl.m_c[c] * 31.0f);
+						vl += (xl.m_c[c] > g_mode7_rgba_midpoints[vl][p]);
+						xMinColor.m_c[c] = (uint8_t)clampi(vl * 2 + p, p, 63 - 1 + p);
 
-							int vh = (int)(xh.m_c[c] * 31.0f);
-							vh += (xh.m_c[c] > g_mode7_rgba_midpoints[vh][p]);
-							xMaxColor.m_c[c] = (uint8_t)clampi(vh * 2 + p, p, 63 - 1 + p);
-						}
+						int vh = (int)(xh.m_c[c] * 31.0f);
+						vh += (xh.m_c[c] > g_mode7_rgba_midpoints[vh][p]);
+						xMaxColor.m_c[c] = (uint8_t)clampi(vh * 2 + p, p, 63 - 1 + p);
 					}
-					else
+				}
+				else
+				{
+					for (uint32_t c = 0; c < 4; c++)
 					{
-						for (uint32_t c = 0; c < 4; c++)
-						{
-							xMinColor.m_c[c] = (uint8_t)(clampi(((int)((xl.m_c[c] * scalep - p) / 2.0f + .5f)) * 2 + p, p, iscalep - 1 + p));
-							xMaxColor.m_c[c] = (uint8_t)(clampi(((int)((xh.m_c[c] * scalep - p) / 2.0f + .5f)) * 2 + p, p, iscalep - 1 + p));
-						}
+						xMinColor.m_c[c] = (uint8_t)(clampi(((int)((xl.m_c[c] * scalep - p) / 2.0f + .5f)) * 2 + p, p, iscalep - 1 + p));
+						xMaxColor.m_c[c] = (uint8_t)(clampi(((int)((xh.m_c[c] * scalep - p) / 2.0f + .5f)) * 2 + p, p, iscalep - 1 + p));
 					}
+				}
 
-					color_rgba scaledLow = scale_color(&xMinColor, pParams);
-					color_rgba scaledHigh = scale_color(&xMaxColor, pParams);
+				color_rgba scaledLow = scale_color(&xMinColor, pParams);
+				color_rgba scaledHigh = scale_color(&xMaxColor, pParams);
 
-					float err0 = 0, err1 = 0;
-					for (int i = 0; i < totalComps; i++)
-					{
-						err0 += squaref(scaledLow.m_c[i] - xl.m_c[i] * 255.0f);
-						err1 += squaref(scaledHigh.m_c[i] - xh.m_c[i] * 255.0f);
-					}
+				float err0 = 0, err1 = 0;
+				for (int i = 0; i < totalComps; i++)
+				{
+					err0 += squaref(scaledLow.m_c[i] - xl.m_c[i] * 255.0f);
+					err1 += squaref(scaledHigh.m_c[i] - xh.m_c[i] * 255.0f);
+				}
 
-					if (p == 1)
-					{
-						err0 *= pComp_params->m_pbit1_weight;
-						err1 *= pComp_params->m_pbit1_weight;
-					}
-											
-					if (err0 < best_err0)
-					{
-						best_err0 = err0;
-						best_pbits[0] = p;
+				if (err0 < best_err0)
+				{
+					best_err0 = err0;
+					best_pbits[0] = p;
 
-						bestMinColor.m_c[0] = xMinColor.m_c[0] >> 1;
-						bestMinColor.m_c[1] = xMinColor.m_c[1] >> 1;
-						bestMinColor.m_c[2] = xMinColor.m_c[2] >> 1;
-						bestMinColor.m_c[3] = xMinColor.m_c[3] >> 1;
-					}
+					bestMinColor.m_c[0] = xMinColor.m_c[0] >> 1;
+					bestMinColor.m_c[1] = xMinColor.m_c[1] >> 1;
+					bestMinColor.m_c[2] = xMinColor.m_c[2] >> 1;
+					bestMinColor.m_c[3] = xMinColor.m_c[3] >> 1;
+				}
 
-					if (err1 < best_err1)
-					{
-						best_err1 = err1;
-						best_pbits[1] = p;
+				if (err1 < best_err1)
+				{
+					best_err1 = err1;
+					best_pbits[1] = p;
 
-						bestMaxColor.m_c[0] = xMaxColor.m_c[0] >> 1;
-						bestMaxColor.m_c[1] = xMaxColor.m_c[1] >> 1;
-						bestMaxColor.m_c[2] = xMaxColor.m_c[2] >> 1;
-						bestMaxColor.m_c[3] = xMaxColor.m_c[3] >> 1;
-					}
+					bestMaxColor.m_c[0] = xMaxColor.m_c[0] >> 1;
+					bestMaxColor.m_c[1] = xMaxColor.m_c[1] >> 1;
+					bestMaxColor.m_c[2] = xMaxColor.m_c[2] >> 1;
+					bestMaxColor.m_c[3] = xMaxColor.m_c[3] >> 1;
 				}
 			}
 		}
 		else
 		{
-			if ((mode == 1) && (pComp_params->m_bias_mode1_pbits))
-			{
-				float x = 0.0f;
-				for (uint32_t c = 0; c < 3; c++)
-					x = std::max(std::max(x, xl.m_c[c]), xh.m_c[c]);
-				
-				int p = 0;
-				if (x > (253.0f / 255.0f))
-					p = 1;
+			// Endpoints share a p-bit, and have 6 bits: mode 1.
+			assert(pParams->m_comp_bits == 6);
+			float best_err = 1e+9;
 
+			for (int p = 0; p < 2; p++)
+			{
 				color_rgba xMinColor, xMaxColor;
 				for (uint32_t c = 0; c < 4; c++)
 				{
@@ -1184,109 +1053,56 @@ static uint64_t find_optimal_solution(uint32_t mode, vec4F xl, vec4F xh, const c
 					xMaxColor.m_c[c] = (uint8_t)clampi(vh * 2 + p, p, 127 - 1 + p);
 				}
 
-				best_pbits[0] = p;
-				best_pbits[1] = p;
-				for (uint32_t j = 0; j < 4; j++)
+				color_rgba scaledLow = scale_color(&xMinColor, pParams);
+				color_rgba scaledHigh = scale_color(&xMaxColor, pParams);
+
+				float err = 0;
+				for (int i = 0; i < totalComps; i++)
+					err += squaref((scaledLow.m_c[i] / 255.0f) - xl.m_c[i]) + squaref((scaledHigh.m_c[i] / 255.0f) - xh.m_c[i]);
+
+				if (err < best_err)
 				{
-					bestMinColor.m_c[j] = xMinColor.m_c[j] >> 1;
-					bestMaxColor.m_c[j] = xMaxColor.m_c[j] >> 1;
-				}
-			}
-			else
-			{
-				// Endpoints share pbits
-				float best_err = 1e+9;
-
-				for (int p = 0; p < 2; p++)
-				{
-					color_rgba xMinColor, xMaxColor;
-					if (pParams->m_comp_bits == 6)
+					best_err = err;
+					best_pbits[0] = p;
+					best_pbits[1] = p;
+					for (uint32_t j = 0; j < 4; j++)
 					{
-						for (uint32_t c = 0; c < 4; c++)
-						{
-							int vl = (int)(xl.m_c[c] * 63.0f);
-							vl += (xl.m_c[c] > g_mode1_rgba_midpoints[vl][p]);
-							xMinColor.m_c[c] = (uint8_t)clampi(vl * 2 + p, p, 127 - 1 + p);
-
-							int vh = (int)(xh.m_c[c] * 63.0f);
-							vh += (xh.m_c[c] > g_mode1_rgba_midpoints[vh][p]);
-							xMaxColor.m_c[c] = (uint8_t)clampi(vh * 2 + p, p, 127 - 1 + p);
-						}
-					}
-					else
-					{
-						for (uint32_t c = 0; c < 4; c++)
-						{
-							xMinColor.m_c[c] = (uint8_t)(clampi(((int)((xl.m_c[c] * scalep - p) / 2.0f + .5f)) * 2 + p, p, iscalep - 1 + p));
-							xMaxColor.m_c[c] = (uint8_t)(clampi(((int)((xh.m_c[c] * scalep - p) / 2.0f + .5f)) * 2 + p, p, iscalep - 1 + p));
-						}
-					}
-
-					color_rgba scaledLow = scale_color(&xMinColor, pParams);
-					color_rgba scaledHigh = scale_color(&xMaxColor, pParams);
-
-					float err = 0;
-					for (int i = 0; i < totalComps; i++)
-						err += squaref((scaledLow.m_c[i] / 255.0f) - xl.m_c[i]) + squaref((scaledHigh.m_c[i] / 255.0f) - xh.m_c[i]);
-
-					if (p == 1)
-						err *= pComp_params->m_pbit1_weight;
-
-					if (err < best_err)
-					{
-						best_err = err;
-						best_pbits[0] = p;
-						best_pbits[1] = p;
-						for (uint32_t j = 0; j < 4; j++)
-						{
-							bestMinColor.m_c[j] = xMinColor.m_c[j] >> 1;
-							bestMaxColor.m_c[j] = xMaxColor.m_c[j] >> 1;
-						}
+						bestMinColor.m_c[j] = xMinColor.m_c[j] >> 1;
+						bestMaxColor.m_c[j] = xMaxColor.m_c[j] >> 1;
 					}
 				}
 			}
 		}
-						
-		fixDegenerateEndpoints(mode, &bestMinColor, &bestMaxColor, &xl, &xh, iscalep >> 1, pComp_params);
+
+		fixDegenerateEndpoints(mode, &bestMinColor, &bestMaxColor, &xl, &xh, iscalep >> 1);
 
 		if ((pResults->m_best_overall_err == UINT64_MAX) || color_quad_u8_notequals(&bestMinColor, &pResults->m_low_endpoint) || color_quad_u8_notequals(&bestMaxColor, &pResults->m_high_endpoint) || (best_pbits[0] != pResults->m_pbits[0]) || (best_pbits[1] != pResults->m_pbits[1]))
-			evaluate_solution(&bestMinColor, &bestMaxColor, best_pbits, pParams, pResults, pComp_params);
+			evaluate_solution(&bestMinColor, &bestMaxColor, best_pbits, pParams, pResults);
 	}
 	else
 	{
-		const int iscale = (1 << pParams->m_comp_bits) - 1;
-		const float scale = (float)iscale;
+		assert(pParams->m_comp_bits == 7);
 
 		color_rgba trialMinColor, trialMaxColor;
-		if (pParams->m_comp_bits == 7)
+		for (uint32_t c = 0; c < 4; c++)
 		{
-			for (uint32_t c = 0; c < 4; c++)
-			{
-				int vl = (int)(xl.m_c[c] * 127.0f);
-				vl += (xl.m_c[c] > g_mode5_rgba_midpoints[vl]);
-				trialMinColor.m_c[c] = (uint8_t)clampi(vl, 0, 127);
+			int vl = (int)(xl.m_c[c] * 127.0f);
+			vl += (xl.m_c[c] > g_mode5_rgba_midpoints[vl]);
+			trialMinColor.m_c[c] = (uint8_t)clampi(vl, 0, 127);
 
-				int vh = (int)(xh.m_c[c] * 127.0f);
-				vh += (xh.m_c[c] > g_mode5_rgba_midpoints[vh]);
-				trialMaxColor.m_c[c] = (uint8_t)clampi(vh, 0, 127);
-			}
+			int vh = (int)(xh.m_c[c] * 127.0f);
+			vh += (xh.m_c[c] > g_mode5_rgba_midpoints[vh]);
+			trialMaxColor.m_c[c] = (uint8_t)clampi(vh, 0, 127);
 		}
-		else
-		{
-			color_quad_u8_set_clamped(&trialMinColor, (int)(xl.m_c[0] * scale + .5f), (int)(xl.m_c[1] * scale + .5f), (int)(xl.m_c[2] * scale + .5f), (int)(xl.m_c[3] * scale + .5f));
-			color_quad_u8_set_clamped(&trialMaxColor, (int)(xh.m_c[0] * scale + .5f), (int)(xh.m_c[1] * scale + .5f), (int)(xh.m_c[2] * scale + .5f), (int)(xh.m_c[3] * scale + .5f));
-		}
-
-		fixDegenerateEndpoints(mode, &trialMinColor, &trialMaxColor, &xl, &xh, iscale, pComp_params);
 
 		if ((pResults->m_best_overall_err == UINT64_MAX) || color_quad_u8_notequals(&trialMinColor, &pResults->m_low_endpoint) || color_quad_u8_notequals(&trialMaxColor, &pResults->m_high_endpoint))
-			evaluate_solution(&trialMinColor, &trialMaxColor, pResults->m_pbits, pParams, pResults, pComp_params);
+			evaluate_solution(&trialMinColor, &trialMaxColor, pResults->m_pbits, pParams, pResults);
 	}
 
 	return pResults->m_best_overall_err;
 }
 
-static uint64_t color_cell_compression(uint32_t mode, const color_cell_compressor_params *pParams, color_cell_compressor_results *pResults, const bc7enc_compress_block_params *pComp_params)
+static uint64_t color_cell_compression(uint32_t mode, const color_cell_compressor_params *pParams, color_cell_compressor_results *pResults)
 {
 	assert((mode == 6) || (mode == 7) || (!pParams->m_has_alpha));
 
@@ -1464,158 +1280,27 @@ static uint64_t color_cell_compression(uint32_t mode, const color_cell_compresso
 
 	if (vec4F_dot(&minColor, &whiteVec) > vec4F_dot(&maxColor, &whiteVec))
 	{
-#if 0
-		// Don't compile correctly with VC 2019 in release.
-		vec4F temp = minColor;
-		minColor = maxColor;
-		maxColor = temp;
-#else
-		float a = minColor.m_c[0], b = minColor.m_c[1], c = minColor.m_c[2], d = minColor.m_c[3];
-		minColor.m_c[0] = maxColor.m_c[0];
-		minColor.m_c[1] = maxColor.m_c[1];
-		minColor.m_c[2] = maxColor.m_c[2];
-		minColor.m_c[3] = maxColor.m_c[3];
-		maxColor.m_c[0] = a;
-		maxColor.m_c[1] = b;
-		maxColor.m_c[2] = c;
-		maxColor.m_c[3] = d;
-#endif
+		std::swap(minColor.m_c, maxColor.m_c);
 	}
 
 	// First find a solution using the block's PCA.
-	if (!find_optimal_solution(mode, minColor, maxColor, pParams, pResults, pComp_params))
+	if (!find_optimal_solution(mode, minColor, maxColor, pParams, pResults))
 		return 0;
 	
-	if (pComp_params->m_try_least_squares)
-	{
-		// Now try to refine the solution using least squares by computing the optimal endpoints from the current selectors.
-		vec4F xl, xh;
-		vec4F_set_scalar(&xl, 0.0f);
-		vec4F_set_scalar(&xh, 0.0f);
-		if (pParams->m_has_alpha)
-			compute_least_squares_endpoints_rgba(pParams->m_num_pixels, pResults->m_pSelectors, pParams->m_pSelector_weightsx, &xl, &xh, pParams->m_pPixels);
-		else
-			compute_least_squares_endpoints_rgb(pParams->m_num_pixels, pResults->m_pSelectors, pParams->m_pSelector_weightsx, &xl, &xh, pParams->m_pPixels, colors);
+	// Now try to refine the solution using least squares by computing the optimal endpoints from the current selectors.
+	vec4F xl, xh;
+	vec4F_set_scalar(&xl, 0.0f);
+	vec4F_set_scalar(&xh, 0.0f);
+	if (pParams->m_has_alpha)
+		compute_least_squares_endpoints_rgba(pParams->m_num_pixels, pResults->m_pSelectors, pParams->m_pSelector_weightsx, &xl, &xh, pParams->m_pPixels);
+	else
+		compute_least_squares_endpoints_rgb(pParams->m_num_pixels, pResults->m_pSelectors, pParams->m_pSelector_weightsx, &xl, &xh, pParams->m_pPixels, colors);
 
-		xl = vec4F_mul(&xl, (1.0f / 255.0f));
-		xh = vec4F_mul(&xh, (1.0f / 255.0f));
+	xl = vec4F_mul(&xl, (1.0f / 255.0f));
+	xh = vec4F_mul(&xh, (1.0f / 255.0f));
 
-		if (!find_optimal_solution(mode, xl, xh, pParams, pResults, pComp_params))
-			return 0;
-	}
-	
-	if (pComp_params->m_uber_level > 0)
-	{
-		// In uber level 1, try varying the selectors a little, somewhat like cluster fit would. First try incrementing the minimum selectors,
-		// then try decrementing the selectrors, then try both.
-		uint8_t selectors_temp[16], selectors_temp1[16];
-		memcpy(selectors_temp, pResults->m_pSelectors, pParams->m_num_pixels);
-
-		const int max_selector = pParams->m_num_selector_weights - 1;
-
-		uint32_t min_sel = 16;
-		uint32_t max_sel = 0;
-		for (uint32_t i = 0; i < pParams->m_num_pixels; i++)
-		{
-			uint32_t sel = selectors_temp[i];
-			min_sel = minimumu(min_sel, sel);
-			max_sel = maximumu(max_sel, sel);
-		}
-
-		for (uint32_t i = 0; i < pParams->m_num_pixels; i++)
-		{
-			uint32_t sel = selectors_temp[i];
-			if ((sel == min_sel) && (sel < (pParams->m_num_selector_weights - 1)))
-				sel++;
-			selectors_temp1[i] = (uint8_t)sel;
-		}
-
-		vec4F xl, xh;
-		vec4F_set_scalar(&xl, 0.0f);
-		vec4F_set_scalar(&xh, 0.0f);
-		if (pParams->m_has_alpha)
-			compute_least_squares_endpoints_rgba(pParams->m_num_pixels, selectors_temp1, pParams->m_pSelector_weightsx, &xl, &xh, pParams->m_pPixels);
-		else
-			compute_least_squares_endpoints_rgb(pParams->m_num_pixels, selectors_temp1, pParams->m_pSelector_weightsx, &xl, &xh, pParams->m_pPixels, colors);
-
-		xl = vec4F_mul(&xl, (1.0f / 255.0f));
-		xh = vec4F_mul(&xh, (1.0f / 255.0f));
-
-		if (!find_optimal_solution(mode, xl, xh, pParams, pResults, pComp_params))
-			return 0;
-
-		for (uint32_t i = 0; i < pParams->m_num_pixels; i++)
-		{
-			uint32_t sel = selectors_temp[i];
-			if ((sel == max_sel) && (sel > 0))
-				sel--;
-			selectors_temp1[i] = (uint8_t)sel;
-		}
-
-		if (pParams->m_has_alpha)
-			compute_least_squares_endpoints_rgba(pParams->m_num_pixels, selectors_temp1, pParams->m_pSelector_weightsx, &xl, &xh, pParams->m_pPixels);
-		else
-			compute_least_squares_endpoints_rgb(pParams->m_num_pixels, selectors_temp1, pParams->m_pSelector_weightsx, &xl, &xh, pParams->m_pPixels, colors);
-
-		xl = vec4F_mul(&xl, (1.0f / 255.0f));
-		xh = vec4F_mul(&xh, (1.0f / 255.0f));
-
-		if (!find_optimal_solution(mode, xl, xh, pParams, pResults, pComp_params))
-			return 0;
-
-		for (uint32_t i = 0; i < pParams->m_num_pixels; i++)
-		{
-			uint32_t sel = selectors_temp[i];
-			if ((sel == min_sel) && (sel < (pParams->m_num_selector_weights - 1)))
-				sel++;
-			else if ((sel == max_sel) && (sel > 0))
-				sel--;
-			selectors_temp1[i] = (uint8_t)sel;
-		}
-
-		if (pParams->m_has_alpha)
-			compute_least_squares_endpoints_rgba(pParams->m_num_pixels, selectors_temp1, pParams->m_pSelector_weightsx, &xl, &xh, pParams->m_pPixels);
-		else
-			compute_least_squares_endpoints_rgb(pParams->m_num_pixels, selectors_temp1, pParams->m_pSelector_weightsx, &xl, &xh, pParams->m_pPixels, colors);
-
-		xl = vec4F_mul(&xl, (1.0f / 255.0f));
-		xh = vec4F_mul(&xh, (1.0f / 255.0f));
-
-		if (!find_optimal_solution(mode, xl, xh, pParams, pResults, pComp_params))
-			return 0;
-
-		// In uber levels 2+, try taking more advantage of endpoint extrapolation by scaling the selectors in one direction or another.
-		const uint32_t uber_err_thresh = (pParams->m_num_pixels * 56) >> 4;
-		if ((pComp_params->m_uber_level >= 2) && (pResults->m_best_overall_err > uber_err_thresh))
-		{
-			const int Q = (pComp_params->m_uber_level >= 4) ? (pComp_params->m_uber_level - 2) : 1;
-			for (int ly = -Q; ly <= 1; ly++)
-			{
-				for (int hy = max_selector - 1; hy <= (max_selector + Q); hy++)
-				{
-					if ((ly == 0) && (hy == max_selector))
-						continue;
-
-					for (uint32_t i = 0; i < pParams->m_num_pixels; i++)
-						selectors_temp1[i] = (uint8_t)clampf(floorf((float)max_selector * ((float)selectors_temp[i] - (float)ly) / ((float)hy - (float)ly) + .5f), 0, (float)max_selector);
-
-					//vec4F xl, xh;
-					vec4F_set_scalar(&xl, 0.0f);
-					vec4F_set_scalar(&xh, 0.0f);
-					if (pParams->m_has_alpha)
-						compute_least_squares_endpoints_rgba(pParams->m_num_pixels, selectors_temp1, pParams->m_pSelector_weightsx, &xl, &xh, pParams->m_pPixels);
-					else
-						compute_least_squares_endpoints_rgb(pParams->m_num_pixels, selectors_temp1, pParams->m_pSelector_weightsx, &xl, &xh, pParams->m_pPixels, colors);
-
-					xl = vec4F_mul(&xl, (1.0f / 255.0f));
-					xh = vec4F_mul(&xh, (1.0f / 255.0f));
-
-					if (!find_optimal_solution(mode, xl, xh, pParams, pResults, pComp_params))
-						return 0;
-				}
-			}
-		}
-	}
+	if (!find_optimal_solution(mode, xl, xh, pParams, pResults))
+		return 0;
 
 	if (mode == 1)
 	{
@@ -1655,19 +1340,10 @@ struct partition_block
 	ycbcr m_ycbcr[4];
 };
 
-// What a partition's estimate comes to: each pixel's error in the block's order, and each subset's summed.
-struct partition_errors
-{
-	alignas(16) int32_t m_pixel[16];
-	uint64_t m_subset[2];
-};
-
 // The estimate of one partition of two subsets, for mode 1 or 7: each subset's endpoints the corners of its pixels'
 // bounds, its palette between them, a pixel's selector the one its projection on the bounds' diagonal falls to, and
-// its error to that palette entry. Both subsets and all sixteen pixels at once, where the walk a subset at a time
-// gathered each subset's pixels and stopped a subset once it passed the best error so far; every pixel's error is
-// the one that walk made, and estimate_partition sums them as it stopped.
-static void estimate_partition_errors(const partition_block *pBlock, uint32_t partition, uint32_t mode, bool perceptual, const uint32_t pweights[4], partition_errors *pErrors)
+// its error to that palette entry, summed over the block. Both subsets and all sixteen pixels at once.
+static uint64_t estimate_partition_error(const partition_block *pBlock, uint32_t partition, uint32_t mode, bool perceptual, const uint32_t pweights[4])
 {
 	const bool has_alpha = (mode == 7);
 	const uint32_t N = has_alpha ? 4 : 8;
@@ -1758,10 +1434,10 @@ static void estimate_partition_errors(const partition_block *pBlock, uint32_t pa
 		_mm_shuffle_epi8(_mm_packus_epi16(palette[0][0], palette[1][0]), chosen), _mm_shuffle_epi8(_mm_packus_epi16(palette[0][1], palette[1][1]), chosen),
 		_mm_shuffle_epi8(_mm_packus_epi16(palette[0][2], palette[1][2]), chosen), _mm_shuffle_epi8(_mm_packus_epi16(palette[0][3], palette[1][3]), chosen), colors);
 
-	// A pixel's error stands in 31 bits, the weights being what bc7enc_compress_block holds them to, and a pair of
+	// A pixel's error stands in 31 bits, the weights being what bc7enc_compress_block gives, and a pair of
 	// them in 32: the sums are of pairs, in 64.
 	const uint32_t alpha_weight = has_alpha ? pweights[3] : 0;
-	__m128i sum_all = zero, sum_second = zero;
+	__m128i sum = zero;
 	for (uint32_t k = 0; k < 4; k++)
 	{
 		const __m128i px = pBlock->m_pixels[k];
@@ -1780,14 +1456,10 @@ static void estimate_partition_errors(const partition_block *pBlock, uint32_t pa
 		else
 			err = weighted_distance(colors[k], px, distance_weights(pweights, has_alpha));
 
-		_mm_store_si128((__m128i *)(pErrors->m_pixel + k * 4), err);
-		const __m128i paired = _mm_hadd_epi32(err, _mm_and_si128(err, second[k]));
-		sum_all = _mm_add_epi64(sum_all, _mm_cvtepu32_epi64(paired));
-		sum_second = _mm_add_epi64(sum_second, _mm_cvtepu32_epi64(_mm_srli_si128(paired, 8)));
+		sum = _mm_add_epi64(sum, _mm_cvtepu32_epi64(_mm_hadd_epi32(err, err)));
 	}
 
-	pErrors->m_subset[1] = hsum_epi64(sum_second);
-	pErrors->m_subset[0] = hsum_epi64(sum_all) - pErrors->m_subset[1];
+	return hsum_epi64(sum);
 }
 
 // This table contains bitmasks indicating which "key" partitions must be best ranked before this partition is worth evaluating.
@@ -1833,12 +1505,8 @@ static const uint32_t g_partition_predictors[35] =
 };
 
 // Estimate the partition used by modes 1/7. This scans through each partition and computes an approximate error for each.
-static uint32_t estimate_partition(const color_rgba *pPixels, const bc7enc_compress_block_params *pComp_params, uint32_t pweights[4], uint32_t mode)
+static uint32_t estimate_partition(const color_rgba *pPixels, bool perceptual, const uint32_t pweights[4], uint32_t mode)
 {
-	const uint32_t total_partitions = minimumu(pComp_params->m_max_partitions, BC7ENC_MAX_PARTITIONS);
-	if (total_partitions <= 1)
-		return 0;
-
 	uint64_t best_err = UINT64_MAX;
 	uint32_t best_partition = 0;
 
@@ -1846,12 +1514,11 @@ static uint32_t estimate_partition(const color_rgba *pPixels, const bc7enc_compr
 	for (uint32_t k = 0; k < 4; k++)
 	{
 		block.m_pixels[k] = _mm_loadu_si128((const __m128i *)(pPixels + k * 4));
-		if (pComp_params->m_perceptual)
+		if (perceptual)
 			block.m_ycbcr[k] = ycbcr_of(block.m_pixels[k]);
 	}
 
 	// Partition order sorted by usage frequency across a large test corpus. Pattern 34 (checkerboard) must appear in slot 34.
-	// Using a sorted order allows the user to decrease the # of partitions to scan with minimal loss in quality.
 	static const uint8_t s_sorted_partition_order[64] =
 	{
 		1 - 1, 14 - 1, 2 - 1, 3 - 1, 16 - 1, 15 - 1, 11 - 1, 17 - 1,
@@ -1868,64 +1535,24 @@ static uint32_t estimate_partition(const color_rgba *pPixels, const bc7enc_compr
 
 	int best_key_partition = 0;
 
-	for (uint32_t partition_iter = 0; (partition_iter < total_partitions) && (best_err > 0); partition_iter++)
+	for (uint32_t partition_iter = 0; (partition_iter < 64) && (best_err > 0); partition_iter++)
 	{
 		const uint32_t partition = s_sorted_partition_order[partition_iter];
 
 		// Check to see if we should bother evaluating this partition at all, depending on the best partition found from the first 14.
-		if (pComp_params->m_mode17_partition_estimation_filterbank)
+		if ((partition_iter >= 14) && (partition_iter <= 34))
 		{
-			if ((partition_iter >= 14) && (partition_iter <= 34))
+			const uint32_t best_key_partition_bitmask = 1 << (best_key_partition + 1);
+			if ((g_partition_predictors[partition] & best_key_partition_bitmask) == 0)
 			{
-				const uint32_t best_key_partition_bitmask = 1 << (best_key_partition + 1);
-				if ((g_partition_predictors[partition] & best_key_partition_bitmask) == 0)
-				{
-					if (partition_iter == 34)
-						break;
+				if (partition_iter == 34)
+					break;
 
-					continue;
-				}
+				continue;
 			}
 		}
 
-		partition_errors errors;
-		estimate_partition_errors(&block, partition, mode, pComp_params->m_perceptual, pweights, &errors);
-
-		// A subset's error stopped where it passed the best so far, and the second was left unsummed where the first
-		// had reached it. Past the best a sum decides the same whole as stopped, but for a low frequency partition
-		// under a weight that is not one, which scales the stopped sum: there the pixels are walked as they were.
-		const bool weighed = (partition < 16) && (pComp_params->m_low_frequency_partition_weight != 1.0f);
-		uint64_t total_subset_err = 0;
-		if (weighed)
-		{
-			const uint8_t *pPartition = &g_bc7_partition2[partition * 16];
-			for (uint32_t subset = 0; (subset < 2) && (total_subset_err < best_err); subset++)
-			{
-				uint64_t subset_err = 0;
-				for (uint32_t index = 0; index < 16; index++)
-				{
-					if (pPartition[index] != subset)
-						continue;
-					subset_err += (uint32_t)errors.m_pixel[index];
-					if (subset_err > best_err)
-						break;
-				}
-				total_subset_err += subset_err;
-			}
-		}
-		else
-		{
-			total_subset_err = errors.m_subset[0];
-			if (total_subset_err < best_err)
-				total_subset_err += errors.m_subset[1];
-		}
-
-		// A weight of one leaves the sum as it is: no sum of sixteen pixels' errors is past what a double holds whole.
-		if (weighed)
-		{
-			total_subset_err = (uint64_t)((double)total_subset_err * pComp_params->m_low_frequency_partition_weight + .5f);
-		}
-
+		const uint64_t total_subset_err = estimate_partition_error(&block, partition, mode, perceptual, pweights);
 		if (total_subset_err < best_err)
 		{
 			best_err = total_subset_err;
@@ -1991,172 +1618,111 @@ struct bc7_optimization_results
 	uint32_t m_mode;
 	uint32_t m_partition;
 	uint8_t m_selectors[16];
-	uint8_t m_alpha_selectors[16];
-	color_rgba m_low[3];
-	color_rgba m_high[3];
-	uint32_t m_pbits[3][2];
-	uint32_t m_rotation;
-	uint32_t m_index_selector;
+	uint8_t m_alpha_selectors[16]; // mode 5 alone
+	color_rgba m_low[2];
+	color_rgba m_high[2];
+	uint32_t m_pbits[2][2];
 };
 
-void encode_bc7_block(void* pBlock, const bc7_optimization_results* pResults)
+// What a mode's bits are, of the four a block is written in.
+struct mode_layout
 {
-	assert(pResults->m_index_selector <= 1);
-	assert(pResults->m_rotation <= 3);
+	uint32_t m_subsets;
+	uint32_t m_color_bits;
+	uint32_t m_alpha_bits;
+	uint32_t m_pbits; // a subset
+	uint32_t m_index_bits;
+};
 
-	const uint32_t best_mode = pResults->m_mode;
-
-	const uint32_t total_subsets = g_bc7_num_subsets[best_mode];
-	const uint32_t total_partitions = 1 << g_bc7_partition_bits[best_mode];
-	//const uint32_t num_rotations = 1 << g_bc7_rotation_bits[best_mode];
-	//const uint32_t num_index_selectors = (best_mode == 4) ? 2 : 1;
-
-	const uint8_t* pPartition;
-	if (total_subsets == 1)
-		pPartition = &g_bc7_partition1[0];
-	else if (total_subsets == 2)
-		pPartition = &g_bc7_partition2[pResults->m_partition * 16];
-	else
-		pPartition = &g_bc7_partition3[pResults->m_partition * 16];
-
-	uint8_t color_selectors[16];
-	memcpy(color_selectors, pResults->m_selectors, 16);
-
-	uint8_t alpha_selectors[16];
-	memcpy(alpha_selectors, pResults->m_alpha_selectors, 16);
-
-	color_rgba low[3], high[3];
-	memcpy(low, pResults->m_low, sizeof(low));
-	memcpy(high, pResults->m_high, sizeof(high));
-
-	uint32_t pbits[3][2];
-	memcpy(pbits, pResults->m_pbits, sizeof(pbits));
-
-	uint32_t anchors = 0;
-
-	for (uint32_t k = 0; k < total_subsets; k++)
+static mode_layout layout_of(uint32_t mode)
+{
+	assert((mode == 1) || (mode == 5) || (mode == 6) || (mode == 7));
+	switch (mode)
 	{
-		uint32_t anchor_index = 0;
-		if (k)
-		{
-			if ((total_subsets == 3) && (k == 1))
-				anchor_index = g_bc7_table_anchor_index_third_subset_1[pResults->m_partition];
-			else if ((total_subsets == 3) && (k == 2))
-				anchor_index = g_bc7_table_anchor_index_third_subset_2[pResults->m_partition];
-			else
-				anchor_index = g_bc7_table_anchor_index_second_subset[pResults->m_partition];
-		}
+	case 1: return { 2, 6, 0, 1, 3 };
+	case 5: return { 1, 7, 8, 0, 2 };
+	case 6: return { 1, 7, 7, 2, 4 };
+	default: return { 2, 5, 5, 2, 2 };
+	}
+}
 
+static void encode_bc7_block(void* pBlock, bc7_optimization_results results)
+{
+	const uint32_t mode = results.m_mode;
+	const mode_layout layout = layout_of(mode);
+	const uint32_t most_index = (1 << layout.m_index_bits) - 1;
+	const uint8_t* pPartition = (layout.m_subsets == 2) ? &g_bc7_partition2[results.m_partition * 16] : nullptr;
+
+	// An anchor's selector has its top bit clear: where it has not, the subset's ends are swapped.
+	uint32_t anchors = 0;
+	for (uint32_t k = 0; k < layout.m_subsets; k++)
+	{
+		const uint32_t anchor_index = k ? g_bc7_table_anchor_index_second_subset[results.m_partition] : 0;
 		anchors |= 1u << anchor_index;
 
-		const uint32_t color_index_bits = get_bc7_color_index_size(best_mode, pResults->m_index_selector);
-		const uint32_t num_color_indices = 1 << color_index_bits;
-
-		if (color_selectors[anchor_index] & (num_color_indices >> 1))
+		if (results.m_selectors[anchor_index] & ((most_index + 1) >> 1))
 		{
 			for (uint32_t i = 0; i < 16; i++)
-				if (pPartition[i] == k)
-					color_selectors[i] = (uint8_t)((num_color_indices - 1) - color_selectors[i]);
+				if (!pPartition || (pPartition[i] == k))
+					results.m_selectors[i] = (uint8_t)(most_index - results.m_selectors[i]);
 
-			if (get_bc7_mode_has_seperate_alpha_selectors(best_mode))
-			{
-				for (uint32_t q = 0; q < 3; q++)
-				{
-					uint8_t t = low[k].m_c[q];
-					low[k].m_c[q] = high[k].m_c[q];
-					high[k].m_c[q] = t;
-				}
-			}
-			else
-			{
-				color_rgba tmp = low[k];
-				low[k] = high[k];
-				high[k] = tmp;
-			}
-
-			if (!g_bc7_mode_has_shared_p_bits[best_mode])
-			{
-				uint32_t t = pbits[k][0];
-				pbits[k][0] = pbits[k][1];
-				pbits[k][1] = t;
-			}
+			// Mode 5's alpha has selectors of its own.
+			for (uint32_t c = 0; c < ((mode == 5) ? 3u : 4u); c++)
+				std::swap(results.m_low[k].m_c[c], results.m_high[k].m_c[c]);
+			if (layout.m_pbits == 2)
+				std::swap(results.m_pbits[k][0], results.m_pbits[k][1]);
 		}
-
-		if (get_bc7_mode_has_seperate_alpha_selectors(best_mode))
-		{
-			const uint32_t alpha_index_bits = get_bc7_alpha_index_size(best_mode, pResults->m_index_selector);
-			const uint32_t num_alpha_indices = 1 << alpha_index_bits;
-
-			if (alpha_selectors[anchor_index] & (num_alpha_indices >> 1))
-			{
-				for (uint32_t i = 0; i < 16; i++)
-					if (pPartition[i] == k)
-						alpha_selectors[i] = (uint8_t)((num_alpha_indices - 1) - alpha_selectors[i]);
-
-				uint8_t t = low[k].m_c[3];
-				low[k].m_c[3] = high[k].m_c[3];
-				high[k].m_c[3] = t;
-			}
-		}
+	}
+	if ((mode == 5) && (results.m_alpha_selectors[0] & 2))
+	{
+		for (uint32_t i = 0; i < 16; i++)
+			results.m_alpha_selectors[i] = (uint8_t)(3 - results.m_alpha_selectors[i]);
+		std::swap(results.m_low[0].m_c[3], results.m_high[0].m_c[3]);
 	}
 
 	block_bits bits;
-	bits.put(1 << best_mode, best_mode + 1);
+	bits.put(1ull << mode, mode + 1);
+	if (mode == 5)
+		bits.put(0, 2); // no rotation
+	if (pPartition)
+		bits.put(results.m_partition, 6);
 
-	if ((best_mode == 4) || (best_mode == 5))
-		bits.put(pResults->m_rotation, 2);
-
-	if (best_mode == 4)
-		bits.put(pResults->m_index_selector, 1);
-
-	if (total_partitions > 1)
-		bits.put(pResults->m_partition, (total_partitions == 64) ? 6 : 4);
-
-	const uint32_t total_comps = (best_mode >= 4) ? 4 : 3;
-	for (uint32_t comp = 0; comp < total_comps; comp++)
+	for (uint32_t comp = 0; comp < 4; comp++)
 	{
-		for (uint32_t subset = 0; subset < total_subsets; subset++)
+		const uint32_t comp_bits = (comp == 3) ? layout.m_alpha_bits : layout.m_color_bits;
+		if (!comp_bits)
+			continue;
+		for (uint32_t subset = 0; subset < layout.m_subsets; subset++)
 		{
-			bits.put(low[subset].m_c[comp], (comp == 3) ? g_bc7_alpha_precision_table[best_mode] : g_bc7_color_precision_table[best_mode]);
-			bits.put(high[subset].m_c[comp], (comp == 3) ? g_bc7_alpha_precision_table[best_mode] : g_bc7_color_precision_table[best_mode]);
+			bits.put(results.m_low[subset].m_c[comp], comp_bits);
+			bits.put(results.m_high[subset].m_c[comp], comp_bits);
 		}
 	}
 
-	if (g_bc7_mode_has_p_bits[best_mode])
-	{
-		for (uint32_t subset = 0; subset < total_subsets; subset++)
-		{
-			bits.put(pbits[subset][0], 1);
-			if (!g_bc7_mode_has_shared_p_bits[best_mode])
-				bits.put(pbits[subset][1], 1);
-		}
-	}
+	for (uint32_t subset = 0; subset < layout.m_subsets; subset++)
+		for (uint32_t p = 0; p < layout.m_pbits; p++)
+			bits.put(results.m_pbits[subset][p], 1);
 
-	const uint32_t color_index_bits = get_bc7_color_index_size(best_mode, pResults->m_index_selector);
-	const uint32_t alpha_index_bits = get_bc7_alpha_index_size(best_mode, pResults->m_index_selector);
-	if (pResults->m_index_selector)
-		bits.put_selectors(alpha_selectors, alpha_index_bits, anchors);
-	else
-		bits.put_selectors(color_selectors, color_index_bits, anchors);
-
-	if (get_bc7_mode_has_seperate_alpha_selectors(best_mode))
-	{
-		if (pResults->m_index_selector)
-			bits.put_selectors(color_selectors, color_index_bits, anchors);
-		else
-			bits.put_selectors(alpha_selectors, alpha_index_bits, anchors);
-	}
+	bits.put_selectors(results.m_selectors, layout.m_index_bits, anchors);
+	if (mode == 5)
+		bits.put_selectors(results.m_alpha_selectors, layout.m_index_bits, anchors);
 
 	assert(bits.m_ofs == 128);
 
 	// The halves' bytes are the block's where the low byte is first, as on every processor the vector code above runs on.
 	const uint64_t halves[2] = { bits.m_lo, bits.m_hi };
-	memcpy(pBlock, halves, BC7ENC_BLOCK_SIZE);
+	memcpy(pBlock, halves, sizeof(halves));
 }
 
-static void handle_alpha_block_mode5(const color_rgba* pPixels, const bc7enc_compress_block_params* pComp_params, color_cell_compressor_params* pParams, uint32_t lo_a, uint32_t hi_a, bc7_optimization_results* pOpt_results5, uint64_t* pMode5_err, uint64_t* pMode5_alpha_err)
+// An error as a float holds it, 24 bits of it, which is what decides between modes: two that round to one are a tie, and
+// the mode tried first keeps the block.
+static inline uint64_t as_float_holds(uint64_t err)
 {
-	pParams->m_pSelector_weights = g_bc7_weights2;
+	return (uint64_t)((float)err + .5f);
+}
+
+static void handle_alpha_block_mode5(const color_rgba* pPixels, color_cell_compressor_params* pParams, uint32_t lo_a, uint32_t hi_a, bc7_optimization_results* pOpt_results5, uint64_t* pMode5_err, uint64_t* pMode5_alpha_err)
+{
 	pParams->m_pSelector_weightsx = (const vec4F*)g_bc7_weights2x;
 	pParams->m_num_selector_weights = 4;
 
@@ -2164,8 +1730,6 @@ static void handle_alpha_block_mode5(const color_rgba* pPixels, const bc7enc_com
 	pParams->m_has_pbits = false;
 	pParams->m_endpoints_share_pbit = false;
 	pParams->m_has_alpha = false;
-
-	pParams->m_perceptual = pComp_params->m_perceptual;
 
 	pParams->m_num_pixels = 16;
 	pParams->m_pPixels = pPixels;
@@ -2176,7 +1740,7 @@ static void handle_alpha_block_mode5(const color_rgba* pPixels, const bc7enc_com
 	uint8_t selectors_temp[16];
 	results5.m_pSelectors_temp = selectors_temp;
 
-	*pMode5_err = color_cell_compression(5, pParams, &results5, pComp_params);
+	*pMode5_err = color_cell_compression(5, pParams, &results5);
 	assert(*pMode5_err == results5.m_best_overall_err);
 
 	pOpt_results5->m_low[0] = results5.m_low_endpoint;
@@ -2197,8 +1761,7 @@ static void handle_alpha_block_mode5(const color_rgba* pPixels, const bc7enc_com
 			_mm_packs_epi32(_mm_srli_epi32(_mm_loadu_si128((const __m128i *)(pParams->m_pPixels)), 24), _mm_srli_epi32(_mm_loadu_si128((const __m128i *)(pParams->m_pPixels + 4)), 24)),
 			_mm_packs_epi32(_mm_srli_epi32(_mm_loadu_si128((const __m128i *)(pParams->m_pPixels + 8)), 24), _mm_srli_epi32(_mm_loadu_si128((const __m128i *)(pParams->m_pPixels + 12)), 24)));
 
-		const uint32_t total_passes = (pComp_params->m_uber_level >= 1) ? 3 : 2;
-		for (uint32_t pass = 0; pass < total_passes; pass++)
+		for (uint32_t pass = 0; pass < 2; pass++)
 		{
 			int32_t vals[4];
 			vals[0] = lo_a;
@@ -2236,7 +1799,7 @@ static void handle_alpha_block_mode5(const color_rgba* pPixels, const bc7enc_com
 				memcpy(pOpt_results5->m_alpha_selectors, trial_alpha_selectors, sizeof(pOpt_results5->m_alpha_selectors));
 			}
 
-			if (pass != (total_passes - 1U)) 
+			if (pass == 0)
 			{
 				float xl, xh;
 				compute_least_squares_endpoints_a(16, trial_alpha_selectors, (const vec4F*)g_bc7_weights2x, &xl, &xh, pParams->m_pPixels);
@@ -2258,18 +1821,16 @@ static void handle_alpha_block_mode5(const color_rgba* pPixels, const bc7enc_com
 	}
 }
 
-static void handle_alpha_block(void *pBlock, const color_rgba *pPixels, const bc7enc_compress_block_params *pComp_params, color_cell_compressor_params *pParams)
+static void handle_alpha_block(void *pBlock, const color_rgba *pPixels, uint32_t mode_mask, color_cell_compressor_params *pParams)
 {
-	assert((pComp_params->m_mode_mask & (1 << 6)) || (pComp_params->m_mode_mask & (1 << 5)) || (pComp_params->m_mode_mask & (1 << 7)));
+	assert(mode_mask & ((1 << 5) | (1 << 6) | (1 << 7)));
 
-	pParams->m_pSelector_weights = g_bc7_weights4;
 	pParams->m_pSelector_weightsx = (const vec4F *)g_bc7_weights4x;
 	pParams->m_num_selector_weights = 16;
 	pParams->m_comp_bits = 7;
 	pParams->m_has_pbits = true;
 	pParams->m_endpoints_share_pbit = false;
 	pParams->m_has_alpha = true;
-	pParams->m_perceptual = pComp_params->m_perceptual;
 	pParams->m_num_pixels = 16;
 	pParams->m_pPixels = pPixels;
 		
@@ -2281,16 +1842,16 @@ static void handle_alpha_block(void *pBlock, const color_rgba *pPixels, const bc
 	uint32_t best_mode = 0;
 	uint8_t selectors_temp[16];
 
-	if (pComp_params->m_mode_mask & (1 << 6))
+	if (mode_mask & (1 << 6))
 	{
 		results6.m_pSelectors = opt_results6.m_selectors;
 		results6.m_pSelectors_temp = selectors_temp;
 
-		best_err = (uint64_t)(color_cell_compression(6, pParams, &results6, pComp_params) * pComp_params->m_mode6_error_weight + .5f);
+		best_err = as_float_holds(color_cell_compression(6, pParams, &results6));
 		best_mode = 6;
 	}
 
-	if ((best_err > 0) && (pComp_params->m_mode_mask & (1 << 5)))
+	if ((best_err > 0) && (mode_mask & (1 << 5)))
 	{
 		uint32_t lo_a = 255, hi_a = 0;
 		for (uint32_t i = 0; i < 16; i++)
@@ -2301,9 +1862,9 @@ static void handle_alpha_block(void *pBlock, const color_rgba *pPixels, const bc
 		}
 
 		uint64_t mode5_err, mode5_alpha_err;
-		handle_alpha_block_mode5(pPixels, pComp_params, pParams, lo_a, hi_a, &opt_results5, &mode5_err, &mode5_alpha_err);
+		handle_alpha_block_mode5(pPixels, pParams, lo_a, hi_a, &opt_results5, &mode5_err, &mode5_alpha_err);
 
-		mode5_err = (uint64_t)(mode5_err * pComp_params->m_mode5_error_weight + .5f);
+		mode5_err = as_float_holds(mode5_err);
 
 		if (mode5_err < best_err)
 		{
@@ -2312,11 +1873,10 @@ static void handle_alpha_block(void *pBlock, const color_rgba *pPixels, const bc
 		}
 	}
 
-	if ((best_err > 0) && (pComp_params->m_mode_mask & (1 << 7)))
+	if ((best_err > 0) && (mode_mask & (1 << 7)))
 	{
-		const uint32_t trial_partition = estimate_partition(pPixels, pComp_params, pParams->m_weights, 7);
+		const uint32_t trial_partition = estimate_partition(pPixels, pParams->m_perceptual, pParams->m_weights, 7);
 
-		pParams->m_pSelector_weights = g_bc7_weights2;
 		pParams->m_pSelector_weightsx = (const vec4F*)g_bc7_weights2x;
 		pParams->m_num_selector_weights = 4;
 		pParams->m_comp_bits = 5;
@@ -2351,14 +1911,14 @@ static void handle_alpha_block(void *pBlock, const color_rgba *pPixels, const bc
 			color_cell_compressor_results* pResults = &subset_results7[subset];
 			pResults->m_pSelectors = &subset_selectors7[subset][0];
 			pResults->m_pSelectors_temp = selectors_temp;
-			uint64_t err = color_cell_compression(7, pParams, pResults, pComp_params);
+			uint64_t err = color_cell_compression(7, pParams, pResults);
 			trial_err += err;
-			if ((uint64_t)(trial_err * pComp_params->m_mode7_error_weight + .5f) > best_err)
+			if (as_float_holds(trial_err) > best_err)
 				break;
 
 		} // subset
 
-		const uint64_t mode7_trial_err = (uint64_t)(trial_err * pComp_params->m_mode7_error_weight + .5f);
+		const uint64_t mode7_trial_err = as_float_holds(trial_err);
 
 		if (mode7_trial_err < best_err)
 		{
@@ -2366,8 +1926,6 @@ static void handle_alpha_block(void *pBlock, const color_rgba *pPixels, const bc
 			best_mode = 7;
 			opt_results7.m_mode = 7;
 			opt_results7.m_partition = trial_partition;
-			opt_results7.m_index_selector = 0;
-			opt_results7.m_rotation = 0;
 			for (uint32_t subset = 0; subset < 2; subset++)
 			{
 				for (uint32_t i = 0; i < subset_total_colors7[subset]; i++)
@@ -2382,16 +1940,14 @@ static void handle_alpha_block(void *pBlock, const color_rgba *pPixels, const bc
 
 	if (best_mode == 7)
 	{
-		encode_bc7_block(pBlock, &opt_results7);
+		encode_bc7_block(pBlock, opt_results7);
 	}
 	else if (best_mode == 5)
 	{
 		opt_results5.m_mode = 5;
 		opt_results5.m_partition = 0;
-		opt_results5.m_rotation = 0;
-		opt_results5.m_index_selector = 0;
 
-		encode_bc7_block(pBlock, &opt_results5);
+		encode_bc7_block(pBlock, opt_results5);
 	}
 	else if (best_mode == 6)
 	{
@@ -2401,10 +1957,8 @@ static void handle_alpha_block(void *pBlock, const color_rgba *pPixels, const bc
 		opt_results6.m_high[0] = results6.m_high_endpoint;
 		opt_results6.m_pbits[0][0] = results6.m_pbits[0];
 		opt_results6.m_pbits[0][1] = results6.m_pbits[1];
-		opt_results6.m_rotation = 0;
-		opt_results6.m_index_selector = 0;
 
-		encode_bc7_block(pBlock, &opt_results6);
+		encode_bc7_block(pBlock, opt_results6);
 	}
 	else
 	{
@@ -2412,9 +1966,9 @@ static void handle_alpha_block(void *pBlock, const color_rgba *pPixels, const bc
 	}
 }
 
-static void handle_opaque_block(void *pBlock, const color_rgba *pPixels, const bc7enc_compress_block_params *pComp_params, color_cell_compressor_params *pParams)
+static void handle_opaque_block(void *pBlock, const color_rgba *pPixels, uint32_t mode_mask, color_cell_compressor_params *pParams)
 {
-	assert((pComp_params->m_mode_mask & (1 << 6)) || (pComp_params->m_mode_mask & (1 << 1)));
+	assert(mode_mask & ((1 << 1) | (1 << 6)));
 
 	uint8_t selectors_temp[16];
 		
@@ -2422,19 +1976,15 @@ static void handle_opaque_block(void *pBlock, const color_rgba *pPixels, const b
 
 	uint64_t best_err = UINT64_MAX;
 		
-	pParams->m_perceptual = pComp_params->m_perceptual;
 	pParams->m_num_pixels = 16;
 	pParams->m_pPixels = pPixels;
 	pParams->m_has_alpha = false;
 
 	opt_results.m_partition = 0;
-	opt_results.m_index_selector = 0;
-	opt_results.m_rotation = 0;
 
 	// Mode 6
-	if (pComp_params->m_mode_mask & (1 << 6))
+	if (mode_mask & (1 << 6))
 	{
-		pParams->m_pSelector_weights = g_bc7_weights4;
 		pParams->m_pSelector_weightsx = (const vec4F*)g_bc7_weights4x;
 		pParams->m_num_selector_weights = 16;
 		pParams->m_comp_bits = 7;
@@ -2445,7 +1995,7 @@ static void handle_opaque_block(void *pBlock, const color_rgba *pPixels, const b
 		results6.m_pSelectors = opt_results.m_selectors;
 		results6.m_pSelectors_temp = selectors_temp;
 
-		best_err = (uint64_t)(color_cell_compression(6, pParams, &results6, pComp_params) * pComp_params->m_mode6_error_weight + .5f);
+		best_err = as_float_holds(color_cell_compression(6, pParams, &results6));
 
 		opt_results.m_mode = 6;
 		opt_results.m_low[0] = results6.m_low_endpoint;
@@ -2455,11 +2005,10 @@ static void handle_opaque_block(void *pBlock, const color_rgba *pPixels, const b
 	}
 
 	// Mode 1
-	if ((best_err > 0) && (pComp_params->m_max_partitions > 0) && (pComp_params->m_mode_mask & (1 << 1)))
+	if ((best_err > 0) && (mode_mask & (1 << 1)))
 	{
-		const uint32_t trial_partition = estimate_partition(pPixels, pComp_params, pParams->m_weights, 1);
+		const uint32_t trial_partition = estimate_partition(pPixels, pParams->m_perceptual, pParams->m_weights, 1);
 		
-		pParams->m_pSelector_weights = g_bc7_weights3;
 		pParams->m_pSelector_weightsx = (const vec4F *)g_bc7_weights3x;
 		pParams->m_num_selector_weights = 8;
 		pParams->m_comp_bits = 6;
@@ -2493,15 +2042,15 @@ static void handle_opaque_block(void *pBlock, const color_rgba *pPixels, const b
 			color_cell_compressor_results *pResults = &subset_results1[subset];
 			pResults->m_pSelectors = &subset_selectors1[subset][0];
 			pResults->m_pSelectors_temp = selectors_temp;
-			uint64_t err = color_cell_compression(1, pParams, pResults, pComp_params);
+			uint64_t err = color_cell_compression(1, pParams, pResults);
 			
 			trial_err += err;
-			if ((uint64_t)(trial_err * pComp_params->m_mode1_error_weight + .5f) > best_err)
+			if (as_float_holds(trial_err) > best_err)
 				break;
 
 		} // subset
 
-		const uint64_t mode1_trial_err = (uint64_t)(trial_err * pComp_params->m_mode1_error_weight + .5f);
+		const uint64_t mode1_trial_err = as_float_holds(trial_err);
 		if (mode1_trial_err < best_err)
 		{
 			best_err = mode1_trial_err;
@@ -2518,148 +2067,38 @@ static void handle_opaque_block(void *pBlock, const color_rgba *pPixels, const b
 		}
 	}
 
-	encode_bc7_block(pBlock, &opt_results);
+	encode_bc7_block(pBlock, opt_results);
 }
 
-bool bc7enc_compress_block(void *pBlock, const void *pPixelsRGBA, const bc7enc_compress_block_params *pComp_params)
+void bc7enc_compress_block(void *pBlock, const void *pPixelsRGBA, uint32_t mode_mask, bool perceptual)
 {
-	assert(g_bc7_mode_1_optimal_endpoints[255][0].m_hi != 0);
+	assert(g_initialized);
 
 	const color_rgba *pPixels = (const color_rgba *)(pPixelsRGBA);
 
-	// What a lane of the selector walks holds (find_selectors_rgba), and a pixel's weighted error in 32 bits.
-	assert((pComp_params->m_weights[0] <= 128) && (pComp_params->m_weights[1] <= 128) && (pComp_params->m_weights[2] <= 128) && (pComp_params->m_weights[3] <= 128));
+	// 128, 64, 16 and 32 of luma, the two chromas and alpha, each times four and the chromas scaled to luma's range
+	// (https://en.wikipedia.org/wiki/YCbCr#ITU-R_BT.709_conversion). A lane of the selector walks holds a weight of
+	// 512, and 32 bits a pixel's weighted error.
+	const float pr_weight = (.5f / (1.0f - .2126f)) * (.5f / (1.0f - .2126f));
+	const float pb_weight = (.5f / (1.0f - .0722f)) * (.5f / (1.0f - .0722f));
 
 	color_cell_compressor_params params;
-	if (pComp_params->m_perceptual)
-	{
-		// https://en.wikipedia.org/wiki/YCbCr#ITU-R_BT.709_conversion
-		const float pr_weight = (.5f / (1.0f - .2126f)) * (.5f / (1.0f - .2126f));
-		const float pb_weight = (.5f / (1.0f - .0722f)) * (.5f / (1.0f - .0722f));
-		params.m_weights[0] = (int)(pComp_params->m_weights[0] * 4.0f);
-		params.m_weights[1] = (int)(pComp_params->m_weights[1] * 4.0f * pr_weight);
-		params.m_weights[2] = (int)(pComp_params->m_weights[2] * 4.0f * pb_weight);
-		params.m_weights[3] = pComp_params->m_weights[3] * 4;
-	}
-	else
-		memcpy(params.m_weights, pComp_params->m_weights, sizeof(params.m_weights));
-	
-	if (pComp_params->m_force_alpha)
-	{
-		handle_alpha_block(pBlock, pPixels, pComp_params, &params);
-		return true;
-	}
+	params.m_perceptual = perceptual;
+	params.m_weights[0] = perceptual ? 128 * 4 : 1;
+	params.m_weights[1] = perceptual ? (int)(64 * 4.0f * pr_weight) : 1;
+	params.m_weights[2] = perceptual ? (int)(16 * 4.0f * pb_weight) : 1;
+	params.m_weights[3] = perceptual ? 32 * 4 : 1;
 
 	for (uint32_t i = 0; i < 16; i++)
 	{
 		if (pPixels[i].m_c[3] < 255)
 		{
-			handle_alpha_block(pBlock, pPixels, pComp_params, &params);
-			return true;
+			handle_alpha_block(pBlock, pPixels, mode_mask, &params);
+			return;
 		}
 	}
-	handle_opaque_block(pBlock, pPixels, pComp_params, &params);
-	return false;
+	handle_opaque_block(pBlock, pPixels, mode_mask, &params);
 }
-
-static const uint8_t g_tdefl_small_dist_extra[512] =
-{
-	0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 5, 5, 5, 5, 5, 5, 5, 5,
-	5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6,
-	6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6,
-	6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7,
-	7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7,
-	7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7,
-	7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7,
-	7, 7, 7, 7, 7, 7, 7, 7
-};
-
-static const uint8_t g_tdefl_large_dist_extra[128] =
-{
-	0, 0, 8, 8, 9, 9, 9, 9, 10, 10, 10, 10, 10, 10, 10, 10, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12,
-	12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13,
-	13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13
-};
-
-static inline uint32_t compute_match_cost_estimate(uint32_t dist, uint32_t match_len_in_bytes)
-{
-	assert(match_len_in_bytes <= 258);
-
-	uint32_t len_cost = 6;
-	if (match_len_in_bytes >= 12)
-		len_cost = 9;
-	else if (match_len_in_bytes >= 8)
-		len_cost = 8;
-	else if (match_len_in_bytes >= 6)
-		len_cost = 7;
-
-	uint32_t dist_cost = 5;
-	if (dist < 512)
-		dist_cost += g_tdefl_small_dist_extra[dist & 511];
-	else
-	{
-		dist_cost += g_tdefl_large_dist_extra[std::min<uint32_t>(dist, 32767) >> 8];
-		while (dist >= 32768)
-		{
-			dist_cost++;
-			dist >>= 1;
-		}
-	}
-	return len_cost + dist_cost;
-}
-
-class tracked_stat
-{
-public:
-	tracked_stat() { clear(); }
-
-	void clear() { m_num = 0; m_total = 0; m_total2 = 0; }
-
-	void update(uint32_t val) { m_num++; m_total += val; m_total2 += val * val; }
-
-	tracked_stat& operator += (uint32_t val) { update(val); return *this; }
-
-	uint32_t get_number_of_values() { return m_num; }
-	uint64_t get_total() const { return m_total; }
-	uint64_t get_total2() const { return m_total2; }
-
-	float get_average() const { return m_num ? (float)m_total / m_num : 0.0f; };
-	float get_std_dev() const { return m_num ? sqrtf((float)(m_num * m_total2 - m_total * m_total)) / m_num : 0.0f; }
-	float get_variance() const { float s = get_std_dev(); return s * s; }
-
-private:
-	uint32_t m_num;
-	uint64_t m_total;
-	uint64_t m_total2;
-};
-
-static inline float compute_block_max_std_dev(const color_rgba* pPixels)
-{
-	tracked_stat r_stats, g_stats, b_stats, a_stats;
-
-	for (uint32_t i = 0; i < 16; i++)
-	{
-		r_stats.update(pPixels[i].m_c[0]);
-		g_stats.update(pPixels[i].m_c[1]);
-		b_stats.update(pPixels[i].m_c[2]);
-		a_stats.update(pPixels[i].m_c[3]);
-	}
-
-	return std::max<float>(std::max<float>(std::max(r_stats.get_std_dev(), g_stats.get_std_dev()), b_stats.get_std_dev()), a_stats.get_std_dev());
-}
-
-struct bc7_block
-{
-	uint8_t m_bytes[16];
-
-	uint32_t get_mode() const
-	{
-		uint32_t bc7_mode = 0;
-		while (((m_bytes[0] & (1 << bc7_mode)) == 0) && (bc7_mode < 8))
-			bc7_mode++;
-		return bc7_mode;
-	}
-};
 
 /*
 ------------------------------------------------------------------------------

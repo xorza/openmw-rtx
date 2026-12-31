@@ -507,7 +507,7 @@ osg::ref_ptr<const osg::Image> makePicture(
                     );
                 }
                 std::array<std::uint8_t, 8> encoded{};
-                rgbcx::encode_bc1(rgbcx::MIN_LEVEL, encoded.data(), block.data(), false, false);
+                rgbcx::encode_bc1(encoded.data(), block.data(), false);
                 file.insert(file.end(), encoded.begin(), encoded.end());
             }
         }
@@ -612,7 +612,7 @@ Corpus makeCorpus(ChainKind kind) {
         case ChainKind::DataBc1:
             // rgbcx's tables, for the pictures' own blocks: `ChainBuild` makes the same ones again by
             // its own flag, on this thread.
-            rgbcx::init(rgbcx::bc1_approx_mode::cBC1Ideal);
+            rgbcx::init();
             corpus.add(makePicture(512, 512, Palette{ { 0.42f, 0.38f, 0.33f }, { 0.25f, 0.27f, 0.22f } }, 1));
             corpus.add(makePicture(256, 512, Palette{ { 0.45f, 0.30f, 0.18f }, { 0.22f, 0.14f, 0.08f } }, 2));
             corpus.add(makePicture(256, 128, Palette{ { 0.75f, 0.70f, 0.60f }, { 0.55f, 0.50f, 0.45f } }, 3));
