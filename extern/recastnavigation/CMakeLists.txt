@@ -13,7 +13,9 @@
 #   two parts, spans put in by the batch and an index of them for the ledges, are left out: they pay on tall columns, and
 #   on the content's they cost 1 to 3%;
 # - a compact field keeps which span lies on each side of each (`rcCompactHeightfield::neighbors`), and a polygon's
-#   triangles what a distance to them is taken from, as in OursCodeur's github.com/OpenMW/recastnavigation/pull/6.
+#   triangles what a distance to them is taken from, as in OursCodeur's github.com/OpenMW/recastnavigation/pull/6;
+# - a height sample keeps its error while the triangle nearest to it stands, and is measured against the new triangles
+#   alone (`DetailTriangles`), after Garland and Heckbert's "Fast Polygonal Approximation of Terrains and Height Fields".
 #
 # In the tree and not fetched, because the navigator's tiles are its output: `Nav::TileStore::sVersion` goes up with a
 # change here that moves one (`DetourNavigatorTileVersionTest`). Zlib, License.txt, which an install carries.

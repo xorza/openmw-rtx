@@ -101,28 +101,97 @@ struct DetailTriangle
 	float dot01;
 	float dot11;
 	float inverseDenominator;
+	int key;
 };
 
-static void cacheDetailTriangles(const float* verts, const int* tris, const int triangleCount,
-	rcTempVector<DetailTriangle>& triangleCache)
+/// The triangle's vertices in their order, which are 127 at most.
+static int packTriangle(const int* tri)
 {
-	triangleCache.resize(triangleCount);
-	for (int i = 0; i < triangleCount; ++i)
-	{
-		const float* a = &verts[tris[i * 4] * 3];
-		const float* b = &verts[tris[i * 4 + 1] * 3];
-		const float* c = &verts[tris[i * 4 + 2] * 3];
-		DetailTriangle& triangle = triangleCache[i];
-		rcVcopy(triangle.origin, a);
-		rcVsub(triangle.edge0, c, a);
-		rcVsub(triangle.edge1, b, a);
-		triangle.dot00 = vdot2(triangle.edge0, triangle.edge0);
-		triangle.dot01 = vdot2(triangle.edge0, triangle.edge1);
-		triangle.dot11 = vdot2(triangle.edge1, triangle.edge1);
-		triangle.inverseDenominator
-			= 1.0f / (triangle.dot00 * triangle.dot11 - triangle.dot01 * triangle.dot01);
-	}
+	return (tri[0] << 14) | (tri[1] << 7) | tri[2];
 }
+
+static void cacheDetailTriangle(const float* verts, const int* tri, DetailTriangle& triangle)
+{
+	const float* a = &verts[tri[0] * 3];
+	const float* b = &verts[tri[1] * 3];
+	const float* c = &verts[tri[2] * 3];
+	rcVcopy(triangle.origin, a);
+	rcVsub(triangle.edge0, c, a);
+	rcVsub(triangle.edge1, b, a);
+	triangle.dot00 = vdot2(triangle.edge0, triangle.edge0);
+	triangle.dot01 = vdot2(triangle.edge0, triangle.edge1);
+	triangle.dot11 = vdot2(triangle.edge1, triangle.edge1);
+	triangle.inverseDenominator = 1.0f / (triangle.dot00 * triangle.dot11 - triangle.dot01 * triangle.dot01);
+	triangle.key = packTriangle(tri);
+}
+
+/// The triangles of a polygon's detail mesh, which gets its vertices one at a time.
+class DetailTriangles
+{
+public:
+	DetailTriangles() : m_freshCount(0) { memset(m_thirds, 0, sizeof(m_thirds)); }
+
+	/// Takes the triangles of another polygon.
+	void start(const float* verts, const rcTempVector<int>& tris)
+	{
+		forget();
+		m_triangles.clear();
+		update(verts, tris);
+	}
+
+	/// Takes those the same polygon has with one vertex more.
+	void update(const float* verts, const rcTempVector<int>& tris)
+	{
+		const int count = static_cast<int>(tris.size()) / 4;
+		m_next.resize(count);
+		m_freshCount = 0;
+		int keptBegin = count;
+		for (int i = 0; i < count; ++i)
+		{
+			const int* tri = &tris[i * 4];
+			const int at = holds(packTriangle(tri)) ? --keptBegin : m_freshCount++;
+			cacheDetailTriangle(verts, tri, m_next[at]);
+		}
+		forget();
+		m_triangles.swap(m_next);
+		for (int i = 0; i < count; ++i)
+			m_thirds[m_triangles[i].key >> 7] = (unsigned char)((m_triangles[i].key & 127) + 1);
+	}
+
+	/// Whether a triangle with the same vertices in the same order is here. It may be told as gone where two of them
+	/// share their first two vertices, and never as here where it is not.
+	bool holds(const int key) const { return m_thirds[key >> 7] == (key & 127) + 1; }
+
+	/// Those the last update brought come first.
+	const DetailTriangle& get(const int i) const { return m_triangles[i]; }
+	int getFreshCount() const { return m_freshCount; }
+	int getCount() const { return static_cast<int>(m_triangles.size()); }
+
+private:
+	rcTempVector<DetailTriangle> m_triangles;
+	rcTempVector<DetailTriangle> m_next;
+	int m_freshCount;
+
+	/// By a triangle's first two vertices, one more than its third, and nought for no triangle.
+	unsigned char m_thirds[128 * 128];
+
+	void forget()
+	{
+		for (int i = 0; i < m_triangles.size(); ++i)
+			m_thirds[m_triangles[i].key >> 7] = 0;
+	}
+};
+
+/// A place inside a polygon where its detail mesh may take a vertex.
+struct DetailSample
+{
+	float point[3];
+
+	/// How far above or below it the nearest triangle there lies, FLT_MAX where none does, and which that is.
+	float error;
+	int nearest;
+	bool added;
+};
 
 static float distPtTri(const float* p, const DetailTriangle& triangle)
 {
@@ -191,17 +260,26 @@ static float distancePtSeg2d(const float* pt, const float* p, const float* q)
 	return dx*dx + dz*dz;
 }
 
-static float distToTriMesh(const float* p, const rcTempVector<DetailTriangle>& triangles)
+/// Brings the error of `sample` up to date. Where the triangle nearest to it is still there, only the fresh ones can lie
+/// nearer.
+static void updateError(DetailSample& sample, const DetailTriangles& triangles)
 {
-	float dmin = FLT_MAX;
-	for (int i = 0; i < triangles.size(); ++i)
+	int count = triangles.getFreshCount();
+	if (sample.error != FLT_MAX && !triangles.holds(sample.nearest))
 	{
-		float d = distPtTri(p, triangles[i]);
-		if (d < dmin)
-			dmin = d;
+		sample.error = FLT_MAX;
+		count = triangles.getCount();
 	}
-	if (dmin == FLT_MAX) return -1;
-	return dmin;
+	for (int i = 0; i < count; ++i)
+	{
+		const DetailTriangle& triangle = triangles.get(i);
+		const float d = distPtTri(sample.point, triangle);
+		if (d < sample.error)
+		{
+			sample.error = d;
+			sample.nearest = triangle.key;
+		}
+	}
 }
 
 static float distToPoly(int nvert, const float* verts, const float* p)
@@ -695,8 +773,8 @@ static bool buildPolyDetail(rcContext* ctx, const float* in, const int nin,
 							const float sampleDist, const float sampleMaxError,
 							const int heightSearchRadius, const rcCompactHeightfield& chf,
 							const rcHeightPatch& hp, float* verts, int& nverts,
-							rcTempVector<int>& tris, rcTempVector<int>& edges, rcTempVector<int>& samples,
-							rcTempVector<DetailTriangle>& triangleCache)
+							rcTempVector<int>& tris, rcTempVector<int>& edges, rcTempVector<DetailSample>& samples,
+							DetailTriangles& triangles)
 {
 	static const int MAX_VERTS = 127;
 	static const int MAX_TRIS = 255;	// Max tris for delaunay is 2n-2-k (n=num verts, k=num hull verts).
@@ -872,53 +950,53 @@ static bool buildPolyDetail(rcContext* ctx, const float* in, const int nin,
 				pt[2] = z*sampleDist;
 				// Make sure the samples are not too close to the edges.
 				if (distToPoly(nin,in,pt) > -sampleDist/2) continue;
-				samples.push_back(x);
-				samples.push_back(getHeight(pt[0], pt[1], pt[2], cs, ics, chf.ch, heightSearchRadius, hp));
-				samples.push_back(z);
-				samples.push_back(0); // Not added
+				const int i = static_cast<int>(samples.size());
+				DetailSample sample;
+				// The sample location is jittered to get rid of some bad triangulations
+				// which are cause by symmetrical data from the grid structure.
+				sample.point[0] = pt[0] + getJitterX(i)*cs*0.1f;
+				sample.point[1] = getHeight(pt[0], pt[1], pt[2], cs, ics, chf.ch, heightSearchRadius, hp)*chf.ch;
+				sample.point[2] = pt[2] + getJitterY(i)*cs*0.1f;
+				sample.error = FLT_MAX;
+				sample.nearest = 0;
+				sample.added = false;
+				samples.push_back(sample);
 			}
 		}
 		
 		// Add the samples starting from the one that has the most
 		// error. The procedure stops when all samples are added
 		// or when the max error is within treshold.
-		const int nsamples = static_cast<int>(samples.size()) / 4;
+		const int nsamples = static_cast<int>(samples.size());
+		if (nsamples > 0)
+			triangles.start(verts, tris);
 		for (int iter = 0; iter < nsamples; ++iter)
 		{
 			if (nverts >= MAX_VERTS)
 				break;
-			cacheDetailTriangles(verts, tris.data(), static_cast<int>(tris.size()) / 4, triangleCache);
 
 			// Find sample with most error.
-			float bestpt[3] = {0,0,0};
 			float bestd = 0;
 			int besti = -1;
 			for (int i = 0; i < nsamples; ++i)
 			{
-				const int* s = &samples[i*4];
-				if (s[3]) continue; // skip added.
-				float pt[3];
-				// The sample location is jittered to get rid of some bad triangulations
-				// which are cause by symmetrical data from the grid structure.
-				pt[0] = s[0]*sampleDist + getJitterX(i)*cs*0.1f;
-				pt[1] = s[1]*chf.ch;
-				pt[2] = s[2]*sampleDist + getJitterY(i)*cs*0.1f;
-				float d = distToTriMesh(pt, triangleCache);
-				if (d < 0) continue; // did not hit the mesh.
-				if (d > bestd)
+				DetailSample& sample = samples[i];
+				if (sample.added) continue;
+				updateError(sample, triangles);
+				if (sample.error == FLT_MAX) continue; // did not hit the mesh.
+				if (sample.error > bestd)
 				{
-					bestd = d;
+					bestd = sample.error;
 					besti = i;
-					rcVcopy(bestpt,pt);
 				}
 			}
 			// If the max error is within accepted threshold, stop tesselating.
 			if (bestd <= sampleMaxError || besti == -1)
 				break;
 			// Mark sample as added.
-			samples[besti*4+3] = 1;
+			samples[besti].added = true;
 			// Add the new sample point.
-			rcVcopy(&verts[nverts*3],bestpt);
+			rcVcopy(&verts[nverts*3],samples[besti].point);
 			nverts++;
 			
 			// Create new triangulation.
@@ -926,6 +1004,7 @@ static bool buildPolyDetail(rcContext* ctx, const float* in, const int nin,
 			edges.clear();
 			tris.clear();
 			delaunayHull(ctx, nverts, verts, nhull, hull, tris, edges);
+			triangles.update(verts, tris);
 		}
 	}
 	
@@ -1222,8 +1301,8 @@ bool rcBuildPolyMeshDetail(rcContext* ctx, const rcPolyMesh& mesh, const rcCompa
 	rcTempVector<int> edges(64);
 	rcTempVector<int> tris(512);
 	rcTempVector<int> arr(512);
-	rcTempVector<int> samples(512);
-	rcTempVector<DetailTriangle> triangleCache;
+	rcTempVector<DetailSample> samples;
+	DetailTriangles triangles;
 	float verts[256*3];
 	rcHeightPatch hp;
 	int nPolyVerts = 0;
@@ -1337,7 +1416,7 @@ bool rcBuildPolyMeshDetail(rcContext* ctx, const rcPolyMesh& mesh, const rcCompa
 							 sampleDist, sampleMaxError,
 							 heightSearchRadius, chf, hp,
 							 verts, nverts, tris,
-							 edges, samples, triangleCache))
+							 edges, samples, triangles))
 		{
 			return false;
 		}

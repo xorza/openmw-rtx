@@ -441,6 +441,19 @@ TEST(DetourNavigatorTileStoreTest, anIndexThatDoesNotReadIsDiscarded) {
     }
 }
 
+/// Land bumpy inside a polygon, as the game's is: a height each 128 units, up to 70 apart.
+TileGeometry gatherBumps(const Settings& settings) {
+    constexpr std::size_t side = 65;
+    std::vector<float> heights;
+    heights.reserve(side * side);
+    for (std::size_t i = 0; i < side * side; ++i) {
+        heights.push_back(static_cast<float>(i * i % 71));
+    }
+    Scene scene(settings.mRecast, settings.mMinUpdateInterval);
+    scene.edit().addHeights(osg::Vec2i(0, 0), 8192, HeightfieldSurface{ .mHeights = heights.data(), .mSize = side });
+    return gatherTile(scene);
+}
+
 /// **The version holds what makes a tile and its key**: a tile made from a fixed input, and the key of that
 /// input, digested beside `TileStore::sVersion`. A change to the key's layout, the gathering, the collision,
 /// a stage or Recast that moves either fails here until the version moves, and the stored tiles of the version
@@ -451,13 +464,22 @@ TEST(DetourNavigatorTileVersionTest, theTileVersionRecordsWhatMakesATileAndItsKe
     const ContentStore::Key key = keyOf(input);
     ContentStore::Digest digest("guard", 0);
     digest.add(made.getBytes());
+    const BuildSettings& settings = input.mSettings.mRecast;
+    const TileMesh bumps
+        = Tests::build(gatherBumps(input.mSettings), toVoxels(input.mAgentBounds, settings).value(), settings);
+    ContentStore::Digest bumpsDigest("guard", 0);
+    bumpsDigest.add(bumps.getBytes());
 
     constexpr std::uint32_t recordedVersion = 7;
+    constexpr std::uint64_t recordedBumps = 0xd8a99304c8c68acb;
     constexpr std::uint64_t recordedTile = 0xa34fdb5e7df11254;
     constexpr std::uint64_t recordedKey = 0x21320cef6a78c471;
     EXPECT_EQ(TileStore::sVersion, recordedVersion) << "a version raised without its digests recorded again";
     EXPECT_EQ(digest.getKey().mHash[0], recordedTile)
         << "the tile moved under version " << TileStore::sVersion << ", 0x" << std::hex << digest.getKey().mHash[0];
+    EXPECT_EQ(bumpsDigest.getKey().mHash[0], recordedBumps)
+        << "the bumpy tile moved under version " << TileStore::sVersion << ", 0x" << std::hex
+        << bumpsDigest.getKey().mHash[0];
     EXPECT_EQ(key.mHash[0], recordedKey) << "the key moved under version " << TileStore::sVersion << ", 0x" << std::hex
                                          << key.mHash[0];
 }
