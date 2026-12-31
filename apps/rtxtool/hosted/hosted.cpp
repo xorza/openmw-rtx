@@ -12,7 +12,6 @@
 #include <vector>
 
 #include <apps/openmw/engine.hpp>
-#include <apps/rtxtool/line/harnessfolder.hpp>
 #include <apps/rtxtool/line/runfolder.hpp>
 #include <apps/rtxtool/line/toolline.hpp>
 #include <apps/rtxtool/model/benchrun.hpp>
@@ -156,15 +155,6 @@ SessionResult runHosted(const Command& command, HostedRun run) {
             dataDirs.push_back(game.mDataLocal);
         }
 
-        // The keys exist where somebody plays the run (`VerbPolicy::mPlayed`), not wherever there is a
-        // window: a bench shows one, and a key pressed there moved the clock, hour or weather under a
-        // measurement that recorded none of it. A played run answers the brackets, comma, full stop, slash
-        // and page keys with the weather and the clock through Lua scripts under the harness's own data
-        // directory, Home and End through the session; the played game names neither.
-        if (played) {
-            dataDirs.push_back(keysDirectory());
-        }
-
         engine.setDataDirs(std::move(dataDirs));
 
         for (const std::string& archive : game.mFallbackArchives) {
@@ -176,9 +166,6 @@ SessionResult runHosted(const Command& command, HostedRun run) {
         // one, which is the drift this whole path exists to remove. A copy, and named as one:
         // the rule lives in an upstream file this fork does not edit.
         engine.addContentFile("builtin.omwscripts");
-        if (played) {
-            engine.addContentFile("rtxtool.omwscripts");
-        }
         std::set<std::string_view> once{ "builtin.omwscripts" };
         for (const std::string& file : content) {
             if (!once.insert(file).second) {

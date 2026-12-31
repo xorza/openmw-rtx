@@ -562,13 +562,13 @@ ToolOptions makeOptions(const Rtx::ValidationLevel validationByDefault) {
         sFramed, "day", number(atLeast(0))->default_value(byDefault.mDay),
         "which day the world stands on, counted from the one a new game "
         "starts — 16 Last Seed, "
-        "where both moons are full. It is the moons this decides and nothing "
-        "else: their phase "
+        "where both moons are full. The date follows it, and of the picture the "
+        "moons alone: their phase "
         "runs on a three-day cycle and the hour they rise on a twenty-four "
         "day one. A film's key "
         "that names a day of its own keeps it. In a `view`, Insert and Delete "
         "step it a day on and "
-        "back"
+        "back, and Page Up and Page Down run the time on and back while held"
     );
 
     option(

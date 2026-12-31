@@ -1,7 +1,4 @@
 #include <array>
-#include <cmath>
-#include <cstddef>
-#include <cstdint>
 #include <filesystem>
 #include <fstream>
 #include <optional>
@@ -12,13 +9,11 @@
 #include <gtest/gtest.h>
 
 #include <osg/Vec2d>
-#include <sol/sol.hpp> // IWYU pragma: keep: sol's umbrella, which its parts are not to be included apart from
 
 #include <apps/rtxtool/model/benchrun.hpp>
 #include <apps/rtxtool/model/hourdescription.hpp>
 #include <apps/rtxtool/model/stopdescription.hpp>
 #include <apps/rtxtool/model/viewfile.hpp>
-#include <components/files/conversion.hpp>
 #include <components/misc/worldposition.hpp>
 #include <components/rtx/frame/renderprofile.hpp>
 #include <components/rtx/options/upscale.hpp>
@@ -301,36 +296,6 @@ TEST(RtxViewpointTest, theTitleNoteSaysWhatIsCrossingIn) {
     );
     EXPECT_EQ(longest, "Thunderstorm \u2192 Blizzard 100%, 23:59");
     EXPECT_EQ(longest.size(), 37u);
-}
-
-/// **The keys spell an hour as the harness does.** `sky.lua` answers a key with the hour it
-/// wrote, and the window's title spells the same hour, so the two are held to one answer
-/// where they could part: at each half minute of the day, as a float the world's
-/// `gamehour` holds, and a float either side of it. The Lua reads the float widened, as
-/// the game hands a script its globals.
-TEST(RtxViewpointTest, theKeysSpellAnHourAsTheHarnessDoes) {
-    sol::state lua;
-    lua.open_libraries(sol::lib::base, sol::lib::math, sol::lib::string);
-    const sol::table spelling = lua.script_file(
-        Files::pathToUnicodeString(
-            std::filesystem::path{ OPENMW_PROJECT_SOURCE_DIR } / "files" / "rtx" / "vfs" / "scripts" / "rtx"
-            / "hour.lua"
-        )
-    );
-    const sol::function describe = spelling["describe"];
-
-    std::size_t parted = 0;
-    for (std::int32_t minute = 0; minute < 24 * 60; ++minute) {
-        const float half = (static_cast<float>(minute) + 0.5f) / 60.0f;
-        for (const float hour : { std::nextafter(half, 0.0f), half, std::nextafter(half, 24.0f) }) {
-            const std::string fromLua = describe(static_cast<double>(hour));
-            if (fromLua != RtxTool::describeHour(hour) && parted++ < 4) {
-                ADD_FAILURE() << "at " << hour << ": " << fromLua << " against " << RtxTool::describeHour(hour);
-            }
-        }
-    }
-    EXPECT_EQ(parted, 0u);
-    EXPECT_EQ(describe(17.2499).get<std::string>(), "17:15");
 }
 
 /// **The title names the upscaler a frame passes through**: none where nothing upscales,

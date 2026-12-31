@@ -295,7 +295,7 @@ class InstallTest(unittest.TestCase):
 
     def test_the_harness_files_are_named_wherever_they_land_and_the_games_are_not(self):
         for name in ("openmw.exe", "openmw-rtxtool", "rtx-gpu-tests.exe", "resources/lua_libs/util.lua",
-                     "resources/vfs/scripts/a.lua", "rtxtool/views.cfg", "rtxtool/vfs/rtxtool.omwscripts",
+                     "resources/vfs/scripts/a.lua", "rtxtool/views.cfg", "rtxtool/expected/mfr.cfg",
                      "resources/rtx/views.cfg", "resources/rtx/shaders-driver-cache/abc/entry",
                      "resources/rtx/shaders-census/a.spv", "test-output/crash-matrix/abort/log.txt"):
             self.touch(name)
@@ -305,7 +305,7 @@ class InstallTest(unittest.TestCase):
             "resources/rtx/shaders-driver-cache/abc/entry",
             "resources/rtx/views.cfg",
             "rtx-gpu-tests.exe",
-            "rtxtool/vfs/rtxtool.omwscripts",
+            "rtxtool/expected/mfr.cfg",
             "rtxtool/views.cfg",
             "test-output/crash-matrix/abort/log.txt",
         ])

@@ -1,7 +1,6 @@
 #include "cameradriver.hpp"
 
 #include <algorithm>
-#include <cassert>
 #include <cstddef>
 #include <cstdint>
 #include <format>
@@ -20,9 +19,7 @@
 #include <apps/openmw/mwworld/cellstore.hpp>
 #include <apps/openmw/mwworld/datetimemanager.hpp>
 #include <apps/openmw/mwworld/esmstore.hpp>
-#include <apps/openmw/mwworld/globals.hpp>
 #include <apps/openmw/mwworld/ptr.hpp>
-#include <apps/openmw/mwworld/timestamp.hpp>
 #include <apps/rtxtool/model/benchrun.hpp>
 #include <apps/rtxtool/model/cameratrack.hpp>
 #include <apps/rtxtool/model/skycrossing.hpp>
@@ -34,11 +31,11 @@
 #include <components/misc/worldposition.hpp>
 #include <components/rtx/world/weather.hpp>
 
+#include "gameclock.hpp"
+
 namespace RtxTool {
-void CameraDriver::begin(const Stop& stop, const float ownTimeScale) {
-    assert(ownTimeScale > 0.0f && "a session that started under a stopped clock has no speed of its own");
+void CameraDriver::begin(const Stop& stop, const GameClock& clock) {
     *this = CameraDriver{};
-    mOwnTimeScale = ownTimeScale;
     beginSky(stop);
 
     if (stop.mSchedule.mFreeCamera || !stop.mPlace.mStand.mEye.has_value()) {
@@ -53,8 +50,7 @@ void CameraDriver::begin(const Stop& stop, const float ownTimeScale) {
     }
 
     if (stop.mSchedule.getTrack() != nullptr) {
-        const MWWorld::TimeStamp now = MWBase::Environment::get().getWorld()->getTimeStamp();
-        mClockFrom = now.getDay() * 24.0 + static_cast<double>(now.getHour());
+        mClockFrom = clock.getHours();
         mFacing = stop.mPlace.mStand.getRotation();
     }
 
@@ -62,7 +58,12 @@ void CameraDriver::begin(const Stop& stop, const float ownTimeScale) {
     aim(stop);
 }
 
-void CameraDriver::step(const Stop& stop, const std::optional<std::uint32_t> measured, const float seconds) {
+void CameraDriver::step(
+    const Stop& stop,
+    const std::optional<std::uint32_t> measured,
+    const float seconds,
+    GameClock& clock
+) {
     if (mSettling.has_value()) {
         settleBody();
     }
@@ -85,14 +86,8 @@ void CameraDriver::step(const Stop& stop, const std::optional<std::uint32_t> mea
         // has set it already (`Schedule::mClockTimes`), and the frames ahead of the measured ones hold it
         // (`holdsGameClock`).
         if (measured.has_value() && !stop.mSchedule.mClockTimes.has_value()) {
-            MWBase::World& world = *MWBase::Environment::get().getWorld();
-            const MWWorld::TimeStamp now = world.getTimeStamp();
-            const double behind
-                = mClockFrom + pose.mHoursOn - (now.getDay() * 24.0 + static_cast<double>(now.getHour()));
-            world.setGlobalFloat(
-                MWWorld::Globals::sTimeScale,
-                static_cast<float>(std::max(0.0, behind) * 3600.0 / static_cast<double>(seconds))
-            );
+            const double behind = mClockFrom + pose.mHoursOn - clock.getHours();
+            clock.setScale(static_cast<float>(std::max(0.0, behind) * 3600.0 / static_cast<double>(seconds)));
         }
         return;
     }
@@ -114,10 +109,10 @@ void CameraDriver::step(const Stop& stop, const std::optional<std::uint32_t> mea
 
     // Every frame, warm-up included, as the world ran its own crossings: the turn's first one
     // begins at the stop's first frame.
-    crossSky(stop, seconds);
+    crossSky(stop, seconds, clock);
 }
 
-void CameraDriver::turnSkyBy(const Stop& stop, const std::int32_t steps, const bool atOnce) {
+void CameraDriver::turnSkyBy(const Stop& stop, const std::int32_t steps, const bool atOnce, const GameClock& clock) {
     if (stop.mSchedule.getTrack() != nullptr) {
         Log(Debug::Info) << "Ray tracing session: a take's keys hold its sky";
         return;
@@ -148,7 +143,7 @@ void CameraDriver::turnSkyBy(const Stop& stop, const std::int32_t steps, const b
     const std::size_t at = sky.stepAmong(rolled, steps);
     const Rtx::Weather chosen = rolled[at];
 
-    const bool stopped = !(world.getTimeManager()->getGameTimeScale() > 0.0f);
+    const bool stopped = !(clock.getScale() > 0.0f);
     if (atOnce || stopped) {
         sky.settle(chosen);
     } else {
@@ -181,7 +176,7 @@ void CameraDriver::beginSky(const Stop& stop) {
     }
 }
 
-void CameraDriver::crossSky(const Stop& stop, const float seconds) {
+void CameraDriver::crossSky(const Stop& stop, const float seconds, const GameClock& clock) {
     if (!mSky.has_value()) {
         return;
     }
@@ -190,11 +185,10 @@ void CameraDriver::crossSky(const Stop& stop, const float seconds) {
     // game clock's speed**: a sky the clock runs eight times as fast crosses eight times as
     // fast, and one it stopped stands. A turn crosses in `sTurnSeconds` of world whatever the
     // clock does, because its asks come on the same schedule.
-    const MWWorld::DateTimeManager& clock = *MWBase::Environment::get().getWorld()->getTimeManager();
-    const float simulated = seconds * clock.getSimulationTimeScale();
+    const float simulated = seconds * MWBase::Environment::get().getWorld()->getTimeManager()->getSimulationTimeScale();
     mSky->advance(
         stop.mSchedule.mTurnThrough.empty()
-            ? SkyCrossing::shareOf(simulated, mDelta, clock.getGameTimeScale(), mOwnTimeScale)
+            ? SkyCrossing::shareOf(simulated, mDelta, clock.getScale(), clock.getOwnScale())
             : simulated / sTurnSeconds
     );
 

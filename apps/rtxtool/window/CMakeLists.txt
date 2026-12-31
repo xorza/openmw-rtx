@@ -10,9 +10,11 @@ openmw_rtx_library(
     PRIVATE_LINKS
         SDL3::SDL3
     SOURCES
+        clockkeys.cpp
         homekey.cpp
         skykeys.cpp
     HEADERS
+        clockkeys.hpp
         homekey.hpp
         keyedge.hpp
         skykeys.hpp

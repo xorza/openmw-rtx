@@ -16,6 +16,7 @@
 #include <apps/rtxtool/model/benchrun.hpp>
 #include <apps/rtxtool/model/runphase.hpp>
 #include <apps/rtxtool/model/runrecord.hpp>
+#include <apps/rtxtool/window/clockkeys.hpp>
 #include <apps/rtxtool/window/homekey.hpp>
 #include <apps/rtxtool/window/skykeys.hpp>
 #include <components/rtx/frame/exposurerule.hpp>
@@ -25,6 +26,7 @@
 #include <components/rtx/world/frameworld.hpp>
 
 #include "cameradriver.hpp"
+#include "gameclock.hpp"
 #include "measurer.hpp"
 #include "memorykey.hpp"
 #include "stager.hpp"
@@ -160,9 +162,8 @@ private:
     /// this as the run. After the request, which it is made from.
     const MWRender::RtxSetup mInstalled;
 
-    /// The world's `timescale` when the first stop began: the game's own clock speed for the
-    /// whole session (`CameraDriver::begin`).
-    std::optional<float> mOwnTimeScale;
+    /// The world's clock, from the first stop on: a run is built before there is a world to have one.
+    std::optional<GameClock> mClock;
 
     /// What the current stop's staging holds its world under until it stands whole, or nothing once let go of,
     /// and for a flight that goes on from the stop before, which is never staged.
@@ -202,6 +203,7 @@ private:
     std::string_view mUpscaler;
     HomeKey mHome;
     SkyKeys mSkyKeys;
+    ClockKeys mClockKeys;
     MemoryKey mMemoryKey;
     Measurer mMeasurer;
     StopWriter mWriter;

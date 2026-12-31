@@ -289,8 +289,8 @@ Session::beforeFrame()                                                  the keys
 │  └─ steppedScale, turnedHours
 └─ CameraDriver::step(stop, measured, seconds, GameClock&)              a track's pace: getHours, setScale
 
-Session::frame()
-└─ StandingNote::take(air, const GameClock&)                            the day and the hour of the note
+Session::beginStop()
+└─ StandingNote::begin(place, GameClock::getFirstDay())                 the day the note's day is counted from
 
 World::updateWeather()
 └─ HourWatch::jumped(game hours, step) -> bool ── RenderingManager::notifyCut     every jump, a day's too
@@ -351,15 +351,16 @@ the second, nor a window's day keys until the third.
 
 ### 3. The harness's clock
 
-- [ ] `clockturn`, `clockkeys`, `gameclock`; `Session`, `Staging`, `CameraDriver` and `StandingNote` go through them.
+- [x] `clockturn`, `clockkeys`, `gameclock`; `Session`, `Staging`, `CameraDriver` and `StandingNote` go through them.
       Test `steppedScale` at both bounds, on a power and between two, and `turnedHours` over a midnight both ways, at
       day 0's midnight, and a day back from day 0.
-- [ ] `files/rtx/vfs/`, its copying, `keysDirectory`, `hostedgame.cpp`'s use of it, the two tests that read it and the
+- [x] `files/rtx/vfs/`, its copying, `keysDirectory`, `hostedgame.cpp`'s use of it, the two tests that read it and the
       two names in `test_package.py` go. The comments in `homekey.cpp`, `skykeys.hpp`, `navigationkeys.hpp` and
       `skycrossing.hpp`, and `--day`'s help, name the new home and what each key now does.
 - [ ] By eye, in a window: each key, Page Down held back over a midnight and Page Up on again, with the date and the
       moons following and no cut on the way.
-- [ ] `./omw repeat --pairs=10`, and a film's take against one made before, as its clock now runs on doubles.
+- [x] `./omw repeat --pairs=10`, and a film's take against one made before, as its clock now runs on doubles: 0.003
+      of 255 levels a pixel apart at most frames, and the same to the byte under a clock of one pace.
 
 ### 4. The editor and the tools
 

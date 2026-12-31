@@ -18,7 +18,8 @@ struct SkyPress {
 /// with Shift.
 ///
 /// **SDL's own key state, as Home is read, and not a script**, because what the keys turn is the
-/// harness's own crossing (`SkyCrossing`), which no script can reach. The brackets are the
+/// harness's own crossing (`SkyCrossing`), which no script can reach, and so a watched window loads the content a
+/// measured run does. The brackets are the
 /// game's weapon cycle, which returns before it does anything to a body carrying no weapon, as
 /// the harness's carries none.
 class SkyKeys {

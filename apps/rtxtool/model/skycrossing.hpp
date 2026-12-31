@@ -60,7 +60,7 @@ public:
     /// How much of a crossing `seconds` of the simulation's clock run for a weather whose own
     /// `Transition_Delta` is `delta`, under a game clock at `gameTimeScale`: the world's own
     /// crossing at the game's own speed, `ownTimeScale` — the `timescale` the session started
-    /// at, which the clock keys of `sky.lua` halve and double — and faster or slower as the
+    /// at, which the clock keys halve and double (`steppedScale`) — and faster or slower as the
     /// clock is, so a sky crosses in step with the sun. Nought under a stopped clock.
     static float shareOf(float seconds, float delta, float gameTimeScale, float ownTimeScale) {
         return seconds * delta * gameTimeScale / ownTimeScale;

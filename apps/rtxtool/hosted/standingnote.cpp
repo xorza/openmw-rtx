@@ -2,6 +2,7 @@
 
 #include <cassert>
 #include <cstddef>
+#include <cstdint>
 #include <format>
 #include <span>
 #include <string_view>
@@ -18,8 +19,6 @@
 #include <components/misc/worldposition.hpp>
 #include <components/rtx/world/weather.hpp>
 
-#include "stager.hpp"
-
 namespace RtxTool {
 namespace {
 /// How far ahead the `look` a run reports points: a landmark's distance rather than a nose's, since a person
@@ -28,8 +27,9 @@ namespace {
 constexpr double sLookAhead = 1000.0;
 } // namespace
 
-void StandingNote::begin(const Place& place) {
+void StandingNote::begin(const Place& place, const std::int32_t firstDay) {
     mStood = unstood(place);
+    mFirstDay = firstDay;
     mNotedCell = ESM::RefId();
 }
 
@@ -63,7 +63,7 @@ void StandingNote::take(const Rtx::AirClock& air) {
     stood.mSky.mHour = now.getHour();
     // Counted from the new game's day, as `--day` and a key's `day` are, so the line read back
     // stands on the day it was noted on.
-    stood.mSky.mDay = now.getDay() - Staging::newGameDaysPassed();
+    stood.mSky.mDay = now.getDay() - mFirstDay;
     stood.mSky.mWeather = Rtx::weatherOfScriptId(world.getCurrentWeatherScriptId());
 
     // The factor the weather system counts down from one, so what is noted counts up.

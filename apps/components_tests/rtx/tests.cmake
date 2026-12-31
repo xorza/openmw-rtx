@@ -166,6 +166,7 @@ target_sources(
         rtxtool/model/blockfile.cpp
         rtxtool/model/camerapath.cpp
         rtxtool/model/cameratrack.cpp
+        rtxtool/model/clockturn.cpp
         rtxtool/model/counters.cpp
         rtxtool/model/cruise.cpp
         rtxtool/model/film.cpp

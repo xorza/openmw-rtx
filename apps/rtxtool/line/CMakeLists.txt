@@ -53,24 +53,12 @@ foreach(content IN ITEMS mfr pbr)
     )
 endforeach()
 
-# The keys a watched run answers to, as the harness's own data directory: `hosted.cpp` adds it
-# wherever there is a window, and the played game never does.
-set(RTX_KEYS_FOLDER vfs)
-foreach(file IN ITEMS rtxtool.omwscripts scripts/rtx/hour.lua scripts/rtx/keys.lua scripts/rtx/sky.lua)
-    configure_file(
-        "${PROJECT_SOURCE_DIR}/files/rtx/vfs/${file}"
-        "${RTX_HARNESS_DIR}/${RTX_KEYS_FOLDER}/${file}"
-        COPYONLY
-    )
-endforeach()
-
 target_compile_definitions(
     openmw-rtxtool-line
     PRIVATE
         OPENMW_RTX_HARNESS_DIR="${RTX_HARNESS_DIR}"
         OPENMW_RTX_VIEWS_FILE="${RTX_HARNESS_DIR}/${RTX_VIEWS_FILE}"
         OPENMW_RTX_SUITES_FILE="${RTX_HARNESS_DIR}/${RTX_SUITES_FILE}"
-        OPENMW_RTX_KEYS_DIR="${RTX_HARNESS_DIR}/${RTX_KEYS_FOLDER}"
         OPENMW_RTX_EXPECTED_DIR="${RTX_HARNESS_DIR}/${RTX_EXPECTED_FOLDER}"
         OPENMW_RTX_SPIRV_DIR="${RTX_SPIRV_DIR}"
         OPENMW_RTX_SPIRV_SOURCE_DIR="${RTX_SPIRV_SOURCE_DIR}"

@@ -15,6 +15,7 @@ target_sources(
     PRIVATE
         hosted/cameradriver.cpp
         hosted/checks.cpp
+        hosted/gameclock.cpp
         hosted/hosted.cpp
         hosted/measurer.cpp
         hosted/memorykey.cpp
@@ -31,6 +32,7 @@ target_sources(
             FILES
                 hosted/cameradriver.hpp
                 hosted/checks.hpp
+                hosted/gameclock.hpp
                 hosted/hosted.hpp
                 hosted/measurer.hpp
                 hosted/memorykey.hpp

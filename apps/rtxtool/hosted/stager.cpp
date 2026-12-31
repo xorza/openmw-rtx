@@ -1,6 +1,5 @@
 #include "stager.hpp"
 
-#include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <cstdlib>
@@ -28,7 +27,6 @@
 #include <apps/openmw/mwworld/containerstore.hpp>
 #include <apps/openmw/mwworld/datetimemanager.hpp>
 #include <apps/openmw/mwworld/esmstore.hpp>
-#include <apps/openmw/mwworld/globals.hpp>
 #include <apps/openmw/mwworld/inventorystore.hpp>
 #include <apps/openmw/mwworld/ptr.hpp>
 #include <apps/rtxtool/model/benchrun.hpp>
@@ -38,7 +36,6 @@
 #include <components/esm/attr.hpp>
 #include <components/esm/position.hpp>
 #include <components/esm/refid.hpp>
-#include <components/esm3/loadglob.hpp>
 #include <components/esm3/loadmgef.hpp>
 #include <components/esm3/loadregn.hpp>
 #include <components/esm3/loadskil.hpp>
@@ -46,6 +43,8 @@
 #include <components/misc/rng.hpp>
 #include <components/misc/worldposition.hpp>
 #include <components/rtx/world/weather.hpp>
+
+#include "gameclock.hpp"
 
 namespace RtxTool {
 namespace {
@@ -189,7 +188,7 @@ void turnCollisionOn(MWBase::World& world) {
 }
 } // namespace
 
-Result<Staging::Hold, std::string> Staging::stage(const Stop& stop, const SessionRequest& request) {
+Result<Staging::Hold, std::string> Staging::stage(const Stop& stop, const SessionRequest& request, GameClock& clock) {
     MWBase::World& world = *MWBase::Environment::get().getWorld();
 
     // The player goes first, because the ring is read around them and not around the eye: a camera in a cell
@@ -228,17 +227,7 @@ Result<Staging::Hold, std::string> Staging::stage(const Stop& stop, const Sessio
         world.rotateObject(world.getPlayerPtr(), stop.mPlace.mStand.getRotation());
     }
 
-    // **The game time and not the globals**, because the moons, the window's note and the film's clock all read the
-    // time, and a write to `DaysPassed` moves a counter beside it. What the stop does not name stays.
-    if (stop.mPlace.mSky.mHour.has_value() || stop.mPlace.mSky.mDay.has_value()) {
-        MWWorld::DateTimeManager& clock = *world.getTimeManager();
-        const double stands = clock.getGameTime() / 3600.0;
-        const double midnight = std::floor(stands / 24.0) * 24.0;
-        const double day
-            = stop.mPlace.mSky.mDay.has_value() ? (newGameDaysPassed() + *stop.mPlace.mSky.mDay) * 24.0 : midnight;
-        const double hour = stop.mPlace.mSky.mHour.has_value() ? *stop.mPlace.mSky.mHour : stands - midnight;
-        clock.setGameTime((day + hour) * 3600.0);
-    }
+    clock.stand(stop.mPlace.mSky.mDay, stop.mPlace.mSky.mHour);
 
     if (stop.mPlace.mSky.mWeather.has_value()) {
         setWeather(world, *stop.mPlace.mSky.mWeather);
@@ -339,13 +328,6 @@ Result<Staging::Hold, std::string> Staging::stage(const Stop& stop, const Sessio
         world.toggleScripts();
     }
     return hold;
-}
-
-std::int32_t Staging::newGameDaysPassed() {
-    const ESM::Global* global = MWBase::Environment::get().getESMStore()->get<ESM::Global>().find(
-        ESM::RefId::stringRefId(MWWorld::Globals::sDaysPassed.getValue())
-    );
-    return global->mValue.getInteger();
 }
 
 void Staging::forgetHistory() {

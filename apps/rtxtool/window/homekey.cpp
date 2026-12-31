@@ -38,9 +38,7 @@ HomeKey::~HomeKey() {
 }
 
 void HomeKey::listen() {
-    // **SDL's own key state, and not a script.** The other keys a window answers are named in
-    // `keys.lua`, because what they do is turn the world, which only a script may; what this
-    // one does is keep the session's own note of the frame, which no script can reach. The
+    // **SDL's own key state, and not a script**, which could not reach the session's note of the frame. The
     // state array is the engine's, pumped once a frame on this thread before the host's turn.
     if (mHome.wentDown(SDL_GetKeyboardState(nullptr)[SDL_SCANCODE_HOME])) {
         press();

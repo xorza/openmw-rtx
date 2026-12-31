@@ -20,10 +20,6 @@ std::filesystem::path suitesFile() {
     return std::filesystem::path(OPENMW_RTX_SUITES_FILE);
 }
 
-std::filesystem::path keysDirectory() {
-    return std::filesystem::path(OPENMW_RTX_KEYS_DIR);
-}
-
 std::filesystem::path expectationsFile(const std::string_view name) {
     return std::filesystem::path(OPENMW_RTX_EXPECTED_DIR) / Files::pathFromUnicodeString(std::string(name) + ".cfg");
 }

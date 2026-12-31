@@ -1,6 +1,7 @@
 #pragma once
 
 #include <array>
+#include <cstdint>
 #include <optional>
 #include <string_view>
 
@@ -16,8 +17,8 @@ namespace RtxTool {
 class StandingNote {
 public:
     /// Starts the note of a stop at `place`: its name, its note and its cell. The eye and the sky are the
-    /// frame's, from the next `take`.
-    void begin(const Place& place);
+    /// frame's, from the next `take`, and its day is counted from `firstDay` (`GameClock::getFirstDay`).
+    void begin(const Place& place, std::int32_t firstDay);
 
     /// Notes the frame just drawn: where the eye stood, the sky over it, and `air`, where the
     /// renderer's clocks stood for it.
@@ -40,6 +41,8 @@ public:
 private:
     /// The note itself. The weather is assigned per frame into room the string already has.
     std::optional<Place> mStood;
+
+    std::int32_t mFirstDay = 0;
 
     /// What was crossing into that weather on the same frame, and how far. Beside the note and
     /// not in it, because a stop names the weather it stands under, and what is arriving is the

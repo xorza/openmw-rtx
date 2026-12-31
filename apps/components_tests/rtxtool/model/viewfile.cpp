@@ -101,10 +101,9 @@ TEST(RtxBenchSuiteTest, aMalformedSuiteSaysSoRatherThanRunningNothing) {
 /// **The one way this pair can be wrong that nothing else catches**: a view renamed in `views.cfg`
 /// leaves `benches.cfg` naming something that no longer exists, found by the run somebody started
 /// and walked away from. **Read where the build put them**: the harness's folder, which holds its
-/// scripts and its shader sets, apart from the resources an install carries.
+/// shader sets, apart from the resources an install carries.
 TEST(RtxBenchSuiteTest, everySuiteNamesViewsThatExist) {
     const std::filesystem::path harness = harnessDirectory();
-    EXPECT_TRUE(std::filesystem::is_regular_file(keysDirectory() / "rtxtool.omwscripts"));
     // **A verb that measures reads the modules the game compiles in**, and every other counts: `bench`
     // and `film` time the game's kernels, and the rest are where a NaN is found. Each set is named after
     // its folder in the harness's, which its driver cache is named after.

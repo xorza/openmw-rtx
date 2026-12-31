@@ -6,6 +6,7 @@
 #include <components/misc/result.hpp>
 
 namespace RtxTool {
+class GameClock;
 struct SessionRequest;
 struct Stop;
 
@@ -31,11 +32,7 @@ struct Hold {
 /// name the stop gives, which the session passes over (`WhenAbsent`). Ends with
 /// the navmesh built whole, the renderer's history let go of and the world held, so the first frame drawn
 /// after this is drawn at the stop and from nothing before it.
-Result<Hold, std::string> stage(const Stop& stop, const SessionRequest& request);
-
-/// The days passed a new game starts on: the content's own `DaysPassed` global, from which a
-/// stop's day is counted, 16 Last Seed in Morrowind.
-std::int32_t newGameDaysPassed();
+Result<Hold, std::string> stage(const Stop& stop, const SessionRequest& request, GameClock& clock);
 
 /// Tells the renderer that nothing before this frame describes where it now stands.
 void forgetHistory();

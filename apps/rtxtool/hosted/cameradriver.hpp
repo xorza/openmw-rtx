@@ -17,6 +17,7 @@ struct Region;
 }
 
 namespace RtxTool {
+class GameClock;
 struct Route;
 struct Stop;
 
@@ -33,25 +34,23 @@ class CameraDriver {
 public:
     /// Starts `stop`'s camera where the stager left the player: at the stop's eye, facing its look,
     /// or where the player stands where the stop names no eye or hands the camera to the player.
-    /// A track's clock runs from the game's time now. Aims the camera, because a frame drawn
+    /// A track's hours run from the time `clock` stands at. Aims the camera, because a frame drawn
     /// before the first `aim` would be drawn from wherever the last stop left it.
-    ///
-    /// `ownTimeScale` is the game's own clock speed: the `timescale` the session started at,
-    /// which a sky crosses at its own pace under and a track's clock counts its seconds in.
-    void begin(const Stop& stop, float ownTimeScale);
+    void begin(const Stop& stop, const GameClock& clock);
 
     /// Moves one frame of `stop`, the `measured`th of its measured frames or one of its warm-up
     /// where that is nothing (`Measurer::getMeasuredIndex`): a track stands its eye, clock and
     /// sky at every frame, the warm-up at its first; a turning sky moves over the measured
-    /// frames alone, and a route between them, `seconds` of world a frame.
-    void step(const Stop& stop, std::optional<std::uint32_t> measured, float seconds);
+    /// frames alone, and a route between them, `seconds` of world a frame. A track sets `clock`'s pace, and a
+    /// sky the keys turned crosses at it.
+    void step(const Stop& stop, std::optional<std::uint32_t> measured, float seconds, GameClock& clock);
 
     /// Steps the sky `steps` weathers on from the last one asked for, or back where negative,
     /// among the weathers the player's region rolls, and says where it went. From what the sky
-    /// shows now (`SkyCrossing::ask`), at the weather's own `Transition_Delta` and the clock's
-    /// speed; or at once, where `atOnce` asks or the clock is stopped. Nothing under a take's
+    /// shows now (`SkyCrossing::ask`), at the weather's own `Transition_Delta` and the speed of
+    /// `clock`; or at once, where `atOnce` asks or the clock is stopped. Nothing under a take's
     /// track, or where the player stands under no region's sky.
-    void turnSkyBy(const Stop& stop, std::int32_t steps, bool atOnce);
+    void turnSkyBy(const Stop& stop, std::int32_t steps, bool atOnce, const GameClock& clock);
 
     /// Puts the camera where the stop stands this frame, and points it where the stop asked. Every frame,
     /// because `omw/camera/camera.lua`'s `onActive` forces third person and a stop's teleport reactivates
@@ -91,7 +90,7 @@ private:
 
     /// Moves the taken sky on by one frame of `seconds` and hands it to the world, where it is
     /// taken.
-    void crossSky(const Stop& stop, float seconds);
+    void crossSky(const Stop& stop, float seconds, const GameClock& clock);
 
     /// Hands the world the sky whole for this frame (`MWBase::World::holdWeather`), as
     /// `SkyCrossing` numbers its weathers.
@@ -153,9 +152,6 @@ private:
     /// The game's clock at a track's first frame, in hours since the game began: what the
     /// track's hours run on from.
     double mClockFrom = 0.0;
-
-    /// The `timescale` the session started at: `begin`'s.
-    float mOwnTimeScale = 0.0f;
 
     /// Where a window's own camera has to come to stand, while the body is still being put
     /// under it, and how far off it stood at the last correction, squared: `settleBody`.

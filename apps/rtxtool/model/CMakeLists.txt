@@ -24,6 +24,7 @@ openmw_rtx_library(
         blockfile.cpp
         camerapath.cpp
         cameratrack.cpp
+        clockturn.cpp
         counters.cpp
         cruise.cpp
         expectations.cpp
@@ -56,6 +57,7 @@ openmw_rtx_library(
         blockfile.hpp
         camerapath.hpp
         cameratrack.hpp
+        clockturn.hpp
         counters.hpp
         cruise.hpp
         exitstatus.hpp

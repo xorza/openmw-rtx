@@ -21,7 +21,6 @@
 #include <apps/openmw/mwrender/rtx/rtxrenderer.hpp>
 #include <apps/openmw/mwrender/rtx/rtxstart.hpp>
 #include <apps/openmw/mwworld/datetimemanager.hpp>
-#include <apps/openmw/mwworld/globals.hpp>
 #include <apps/openmw/mwworld/ptr.hpp>
 #include <apps/rtxtool/model/finding.hpp>
 #include <apps/rtxtool/model/placefigures.hpp>
@@ -206,25 +205,20 @@ WorldStands Session::standsAt(const Stop& stop) const {
 void Session::beginStop() {
     // Before the first stop is staged, because staging moves the clock: the game's own speed is
     // what the world's `timescale` stood at when the session began.
-    if (!mOwnTimeScale.has_value()) {
-        mOwnTimeScale = MWBase::Environment::get().getWorld()->getGlobalFloat(MWWorld::Globals::sTimeScale);
-        if (!(*mOwnTimeScale > 0.0f)) {
-            abandon(
-                std::format(
-                    "the world's timescale is {}, and a stopped clock has no speed of its own to "
-                    "cross a sky or run a film's clock at",
-                    *mOwnTimeScale
-                )
-            );
+    if (!mClock.has_value()) {
+        const Result<GameClock, std::string> clock = GameClock::ofTheWorld();
+        if (!clock.isOk()) {
+            abandon(clock.error());
             return;
         }
+        mClock = clock.value();
     }
 
     // **The stops a tour plans where the world stands**, once, the timescale read, through the door a stated
     // run's came through as the renderer was made (`adoptStops`).
     if (!mSequence.isAdopted()) {
         assert(mRequest.mPlanWhereTheWorldStands && "a run with neither stops adopted nor a plan to make them");
-        std::vector<Stop> planned = mRequest.mPlanWhereTheWorldStands(*mOwnTimeScale);
+        std::vector<Stop> planned = mRequest.mPlanWhereTheWorldStands(mClock->getOwnScale());
         mRecord.expect(planned, mRequest);
         if (const std::optional<std::string> refused = adoptStops(std::move(planned)); refused.has_value()) {
             abandon("the run cannot be traced: " + *refused);
@@ -263,7 +257,7 @@ void Session::beginStop() {
     // its sky and its camera are where that stop left them.
     const WorldStands stands = standsAt(stop);
     if (stands == WorldStands::Awaited) {
-        const Result<Staging::Hold, std::string> staged = Staging::stage(stop, mRequest);
+        const Result<Staging::Hold, std::string> staged = Staging::stage(stop, mRequest, *mClock);
         if (!staged.isOk()) {
             Log(Debug::Warning) << "Ray tracing session: stop " << (at + 1) << " of " << mStops.size()
                                 << " passed over: " << staged.error();
@@ -278,13 +272,11 @@ void Session::beginStop() {
     // The world's own clock at the stop's pace, which the engine then advances a frame's step at a time, as a
     // player's game does under a script's `timescale`.
     if (stop.mSchedule.mClockTimes.has_value()) {
-        MWBase::Environment::get().getWorld()->setGlobalFloat(
-            MWWorld::Globals::sTimeScale, *mOwnTimeScale * *stop.mSchedule.mClockTimes
-        );
+        mClock->setScale(mClock->getOwnScale() * *stop.mSchedule.mClockTimes);
     }
 
-    mCamera.begin(stop, *mOwnTimeScale);
-    mNote.begin(stop.mPlace);
+    mCamera.begin(stop, *mClock);
+    mNote.begin(stop.mPlace, mClock->getFirstDay());
     mMeasurer.begin(stop, stands);
     if (mWatch.has_value()) {
         mWatch->begin(stop, stands);
@@ -448,7 +440,7 @@ void Session::beforeFrame() {
     }
 
     // Where somebody plays the run, and nowhere else: a key pressed in a measured window would move what the
-    // measurement records nothing of. And not while a menu or the console has the keys: the three read the
+    // measurement records nothing of. And not while a menu or the console has the keys: they all read the
     // keyboard's state and not the game's input, so text typed in the console turned the sky.
     // A tour's window marks where its watcher looks, and its keys move nothing else.
     if (watchesWindow()) {
@@ -462,10 +454,14 @@ void Session::beforeFrame() {
         mHome.listen();
         mMemoryKey.listen();
         if (const SkyPress press = mSkyKeys.listen(); press.mSteps != 0) {
-            mCamera.turnSkyBy(stop, press.mSteps, press.mAtOnce);
+            mCamera.turnSkyBy(stop, press.mSteps, press.mAtOnce, *mClock);
+        }
+        const float seconds = MWBase::Environment::get().getFrameDuration();
+        if (const std::optional<std::string> said = mClock->turn(mClockKeys.listen(), seconds); said.has_value()) {
+            MWBase::Environment::get().getWindowManager()->messageBox(*said);
         }
     }
-    mCamera.step(stop, mMeasurer.getMeasuredIndex(), worldStep(mRequest.mStep));
+    mCamera.step(stop, mMeasurer.getMeasuredIndex(), worldStep(mRequest.mStep), *mClock);
 
     // **After the camera has stepped and on every frame, warm-up included.** `CameraDriver::aim`
     // says why once is not enough; the warm-up frames stand at the route's start.
