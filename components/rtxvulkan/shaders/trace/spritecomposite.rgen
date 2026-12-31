@@ -19,7 +19,7 @@
 // Where the eye's view ends is found again along the ray through the traced pixel's centre: the traced grid
 // is jittered, so a silhouette's depth alternated between post and water and a puff hidden by one and not the
 // other shook at the edge. The centre does not move with the jitter. A launch and not a dispatch, for the
-// reason `RtxSourceTreeTest` gives.
+// reason `RtxSourceRulesTest` gives.
 
 #include "camera.h"
 #include "scene.h"

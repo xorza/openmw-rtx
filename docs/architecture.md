@@ -64,7 +64,7 @@ harness. OpenSceneGraph stays the content loader whatever draws.
   chain, which grants every layer all that precede it; a library a subsystem, which leaves the folders inside it to a
   test alone.
 - **Three checks hold the graph, each seeing what the others cannot**: CMake refuses a cycle of targets,
-  `RtxSourceTreeTest` an include from a library not named, `omw build` a symbol only such a library defines. Refused:
+  `SourceTreeTest` an include from a library not named, `omw build` a symbol only such a library defines. Refused:
   lld's [`--warn-backrefs`](https://lld.llvm.org/ELF/warn_backrefs.html), which misses a call whose archive is already
   in; Clang's `-fmodules-decluse`, which MSVC lacks.
 - **What reads the game's headers is linked as objects, a folder a library still**: the game's own library is one of

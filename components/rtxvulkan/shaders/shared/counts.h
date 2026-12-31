@@ -38,7 +38,7 @@ const uint WALK_RECORDS = 3u;
 const uint WALK_STEP_BITS = 3u;
 
 /// How many shader modules the census tells apart: every module the backend builds
-/// (`RtxSourceTreeTest` counts them), and room past them.
+/// (`RtxSourceRulesTest` counts them), and room past them.
 const uint CENSUS_KERNELS = 96u;
 
 /// Where a census module binds the census in every pass's own set (`SET_PASS`): past every

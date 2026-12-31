@@ -240,7 +240,7 @@ bool historyMatched(uint matched, int corner)
 ///
 /// **One gather for every temporal filter** (the accumulator, the shadow denoiser, the glossy and the pane
 /// filters), so no kernel weighs a tap itself and none can come to lose its test of what it holds
-/// (`RtxSourceTreeTest`). **And each tap's history loaded once**: tested as the taps were matched, it was
+/// (`RtxSourceRulesTest`). **And each tap's history loaded once**: tested as the taps were matched, it was
 /// loaded again to be summed, and no driver merged the two.
 #define RTX_HISTORY_GATHER(weight, footprint, extent, fields, matched, load, holds, sum)           \
     float weight = 0.0;                                                                            \

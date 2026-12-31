@@ -23,6 +23,7 @@ target_sources(
         nav/navmesh.cpp
         nav/scene.cpp
         nav/settingsutils.cpp
+        nav/sourcerules.cpp
         nav/tilearea.cpp
         nav/tilebuild.cpp
         nav/tilecache.cpp
@@ -159,6 +160,8 @@ target_sources(
         shader/shadermanager.cpp
         sky/skyclock.cpp
         sky/sundisc.cpp
+        sourcetree/rules.cpp
+        sourcetree/sourcetree.cpp
         terrain/refstack.cpp
         toutf8/toutf8.cpp
         version/describe.cpp
@@ -175,6 +178,7 @@ target_sources(
             FILES
                 fg/writer.hpp
                 nif/node.hpp
+                sourcetree/sourcetree.hpp
 )
 # SDL ahead of Qt: each static library defines Wayland's colour management tables, the linker keeps the first, and SDL
 # binds at the version 2 of its own, where Qt's are version 1.
@@ -253,6 +257,7 @@ target_compile_definitions(
     components-tests
     PRIVATE
         OPENMW_DATA_DIR=u8"${CMAKE_CURRENT_BINARY_DIR}/data"
+        OPENMW_LIBRARIES=u8"${PROJECT_BINARY_DIR}/libraries.txt"
         OPENMW_PROJECT_SOURCE_DIR=u8"${PROJECT_SOURCE_DIR}"
 )
 

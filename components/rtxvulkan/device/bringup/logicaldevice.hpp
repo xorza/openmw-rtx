@@ -233,7 +233,7 @@ private:
 /// call on the device. `VK_ERROR_DEVICE_LOST` is `deviceFailed` with what the device says about
 /// the fault, which is the one moment that question may be asked. `VK_INCOMPLETE` is a failure
 /// here; `enumerateVk` is the one caller that answers it. One overload wherever a device
-/// stands, so no call that can lose it takes the path that cannot say so (`RtxSourceTreeTest`).
+/// stands, so no call that can lose it takes the path that cannot say so (`RtxSourceRulesTest`).
 ///
 /// **A `DeviceError` raised with a device standing ends that device's use.** Nothing catches one to go on
 /// with the device it came from: a start that raises ends in the error box, a run is abandoned, a teardown

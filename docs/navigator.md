@@ -35,7 +35,7 @@ worker          TileGeometry ── triangles, water, links of one tile
 ```
 
 - **Each folder is a library, and knows one of the engines it stands on**, so a tile is built and tested with no
-  physics, and a scene with no Recast. `RtxSourceTreeTest` holds it.
+  physics, and a scene with no Recast. The rules in `apps/components_tests/nav/sourcerules.cpp` hold it.
 - **Each step is a function of what it is handed**, with no thread, lock or clock. Tests on plain values hold width,
   headroom, slope and the seam between two tiles.
 

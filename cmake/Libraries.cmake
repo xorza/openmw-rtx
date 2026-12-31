@@ -1,6 +1,6 @@
 # **The fork's libraries, one a folder, and the one statement of what each may reach**: a library names the libraries
 # it includes from, and no others. Three checks hold it, each to what the others cannot see: CMake refuses a cycle of
-# targets (`cmake/Links.cmake`), `RtxSourceTreeTest` an include from a library not named and a library named that
+# targets (`cmake/Links.cmake`), `SourceTreeTest` an include from a library not named and a library named that
 # nothing includes from, and `omw build` a symbol only such a library defines (`driver/libraries.py`), which lld links
 # without a word. The two read the graph from `libraries.txt` in the build tree, a line a library: its target, its
 # folder, its archive or nothing where it has none, and what it depends on, apart by `;`.
