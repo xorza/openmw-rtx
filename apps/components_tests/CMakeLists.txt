@@ -26,6 +26,7 @@ target_sources(
         nav/settingsutils.cpp
         nav/tilearea.cpp
         nav/tilebuild.cpp
+        nav/tilecorpus.cpp
         nav/tilemesh.cpp
         nav/tileschedule.cpp
         nav/tilestore.cpp
@@ -211,6 +212,7 @@ target_link_libraries(
         openmw-components
         openmw-dlss
         openmw-nav
+        openmw-nav-corpus
         openmw-nav-debugdraw
         openmw-sky
         openmw-myguirtx
