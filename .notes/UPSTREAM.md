@@ -132,6 +132,8 @@ Accessors, stamps and hooks on state upstream already keeps:
   `postLoad`, `MovedCellRefTracker`, `readRefs`, `getRefCount`, `getRefCells`, `CellRefList::remove`, and the readers a
   `CellStore` held. A move into a room (`MVRF` with `CNAM`) is read, where it ended the reading of its cell.
 - A line of a deleted topic is left out in `ESMStore::load`, where it was written to freed memory.
+- The local map's pictures and fog stand in a layer widget each (`LocalMapBase::mMapLayer`, `mFogLayer`): MyGUI sorts a
+  widget's children by depth again at each one added, and the map adds hundreds.
 
 ## The navigator
 

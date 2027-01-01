@@ -95,10 +95,6 @@ ESM::RefId getCellIdInWorldSpace(const MWWorld::Cell& cell, std::int32_t x, std:
     }
     return cell.getId();
 }
-
-void setCanvasSize(MyGUI::ScrollView* scrollView, const MyGUI::IntRect& grid, std::int32_t widgetSize) {
-    scrollView->setCanvasSize(widgetSize * (grid.width() + 1), widgetSize * (grid.height() + 1));
-}
 } // namespace
 
 void CustomMarkerCollection::addMarker(const ESM::CustomMarker& marker, bool triggerEvent) {
@@ -170,15 +166,13 @@ LocalMapBase::~LocalMapBase() {
 
 MWGui::LocalMapBase::MapEntry& LocalMapBase::addMapEntry() {
     const auto mapWidgetSize = static_cast<std::int32_t>(getWidgetSize());
-    auto* map = mLocalMap->createWidget<MyGUI::ImageBox>(
+    auto* map = mMapLayer->createWidget<MyGUI::ImageBox>(
         "ImageBox", MyGUI::IntCoord(0, 0, mapWidgetSize, mapWidgetSize), MyGUI::Align::Top | MyGUI::Align::Left
     );
-    map->setDepth(Local_MapLayer);
 
-    auto* fog = mLocalMap->createWidget<MyGUI::ImageBox>(
+    auto* fog = mFogLayer->createWidget<MyGUI::ImageBox>(
         "ImageBox", MyGUI::IntCoord(0, 0, mapWidgetSize, mapWidgetSize), MyGUI::Align::Top | MyGUI::Align::Left
     );
-    fog->setDepth(Local_FogLayer);
     fog->setColour(MyGUI::Colour(0, 0, 0));
 
     map->setNeedMouseFocus(false);
@@ -192,8 +186,15 @@ void LocalMapBase::init(MyGUI::ScrollView* widget, MyGUI::ImageBox* compass, std
     mCompass = compass;
     mGrid = createRect({ 0, 0 }, cellDistance);
 
-    const auto mapWidgetSize = static_cast<std::int32_t>(getWidgetSize());
-    setCanvasSize(mLocalMap, mGrid, mapWidgetSize);
+    const auto makeLayer = [&](const std::int32_t depth) {
+        auto* layer = mLocalMap->createWidget<MyGUI::Widget>("", MyGUI::IntCoord(), MyGUI::Align::Default);
+        layer->setDepth(depth);
+        layer->setNeedMouseFocus(false);
+        return layer;
+    };
+    mMapLayer = makeLayer(Local_MapLayer);
+    mFogLayer = makeLayer(Local_FogLayer);
+    resizeCanvas();
 
     mCompass->setDepth(Local_CompassLayer);
     mCompass->setNeedMouseFocus(false);
@@ -202,6 +203,14 @@ void LocalMapBase::init(MyGUI::ScrollView* widget, MyGUI::ImageBox* compass, std
     for (std::int32_t i = 0; i < numCells; ++i) {
         addMapEntry();
     }
+}
+
+void LocalMapBase::resizeCanvas() {
+    const auto widgetSize = static_cast<std::int32_t>(getWidgetSize());
+    const MyGUI::IntSize canvas(widgetSize * (mGrid.width() + 1), widgetSize * (mGrid.height() + 1));
+    mLocalMap->setCanvasSize(canvas);
+    mMapLayer->setSize(canvas);
+    mFogLayer->setSize(canvas);
 }
 
 bool LocalMapBase::toggleFogOfWar() {
@@ -707,7 +716,7 @@ void LocalMapBase::updateMagicMarkers() {
 
 void LocalMapBase::updateLocalMap() {
     auto mapWidgetSize = getWidgetSize();
-    setCanvasSize(mLocalMap, mGrid, static_cast<std::int32_t>(getWidgetSize()));
+    resizeCanvas();
 
     const auto size = MyGUI::IntSize(
         static_cast<std::int32_t>(std::ceil(mapWidgetSize)), static_cast<std::int32_t>(std::ceil(mapWidgetSize))

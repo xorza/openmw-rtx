@@ -7,6 +7,7 @@
 #include <vector>
 
 #include <components/common/language/result.hpp>
+#include <components/common/text/algorithm.hpp>
 #include <components/contentstore/vfsstamp.hpp>
 #include <components/esm3/loadacti.hpp>
 #include <components/esm3/loadcont.hpp>
@@ -61,6 +62,9 @@ ContentStore::Key makeNavMeshContentKey(
 
     // In the order they are loaded, which is part of what they come to.
     for (const std::filesystem::path& file : files) {
+        if (Common::ciEqual(Files::pathToUnicodeString(file.extension()), ".omwscripts")) {
+            continue; // names scripts and holds no record
+        }
         digest.add(std::span<const char>(Files::pathToUnicodeString(file)));
         const Result<Platform::FileStat, std::error_code> stat = Platform::statOf(file);
         if (stat.isOk()) {

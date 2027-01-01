@@ -116,6 +116,10 @@ protected:
     osg::Vec2f mCurPos; // the position of the player in the world (in cell coords)
 
     MyGUI::ScrollView* mLocalMap = nullptr;
+    // The segments' pictures and their fog, apart from the markers: MyGUI sorts a widget's children by depth again
+    // at each one added.
+    MyGUI::Widget* mMapLayer = nullptr;
+    MyGUI::Widget* mFogLayer = nullptr;
     MyGUI::ImageBox* mCompass = nullptr;
     float mLocalMapZoom = 1.f;
     bool mFogOfWarToggled = true;
@@ -195,6 +199,7 @@ protected:
 
 private:
     void updateDoorMarkers();
+    void resizeCanvas();
 };
 
 class EditNoteDialog : public MWGui::WindowModal {

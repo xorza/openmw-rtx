@@ -624,13 +624,20 @@ TEST_F(VisibilityGatesTest, aLocalSomethingOutsideWritesLeavesTheGateUndecided) 
         GateState mState;
     };
 
-    for (const Row& row : {
-             Row{ "begin lever\nset gate_door.open to 1\nend lever\n", GateState::Undecided },
-             Row{ "begin lever\nset \"Gate_Door\" . OPEN to 1 ; opened\nend lever\n", GateState::Undecided },
-             Row{ "begin lever\nshort open\nset open to 1\nmessagebox \"gate_door.open\"\nend lever\n",
-                 GateState::Closed },
-             Row{ "begin lever\nset other_door.open to 1\nend lever\n", GateState::Closed },
-         }) {
+    for (const Row& row :
+        {
+            Row{ "begin lever\nset gate_door.open to 1\nend lever\n", GateState::Undecided },
+            Row{ "begin lever\nset \"Gate_Door\" . OPEN to 1 ; opened\nend lever\n", GateState::Undecided },
+            Row{ "begin lever\nshort open\nset open to 1\nmessagebox \"gate_door.open\"\nend lever\n",
+                GateState::Closed },
+            Row{ "begin lever\nset other_door.open to 1\nend lever\n", GateState::Closed },
+            Row{ "begin lever\nfloat at\nset at to 0.5\nmessagebox \"%.2f\" at\nSET gate_door.open to 1.5\nend lever\n",
+                GateState::Undecided },
+            Row{ "begin lever\r\nset gate_door.open to 1\r\nend lever\r\n", GateState::Undecided },
+            Row{ "begin lever\n; set gate_door.open to 1\nend lever\n", GateState::Closed },
+            Row{ "begin lever\nset gate_door.\nopen to 1\nend lever\n", GateState::Closed },
+            Row{ "set gate_door.open to 1", GateState::Undecided },
+        }) {
         MWWorld::ESMStore store;
         for (const auto& [id, text] : { std::pair{ "door_state", door }, std::pair{ "lever", row.mLever } }) {
             ESM::Script record;

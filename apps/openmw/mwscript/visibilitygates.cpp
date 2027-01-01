@@ -186,17 +186,42 @@ class Unheard final : public Compiler::ErrorHandler {
     void report(const std::string&, Type) override {}
 };
 
-/// Appends the member writes of `text` to `found`. A text with no `.` holds none, and is not
-/// scanned: most dialogue results set nothing of anyone's.
+/// Whether `line` can hold a member write at all: `set`, and past it a dot that no digit follows, as the scanner reads
+/// a number there.
+bool mayWriteMember(const std::string_view line) {
+    static constexpr std::string_view keyword = "set";
+    const auto set = std::ranges::search(line, keyword, {}, [](const char one) { return Common::toLower(one); });
+    if (set.empty()) {
+        return false;
+    }
+    const std::string_view after(set.end(), line.end());
+    for (std::size_t dot = after.find('.'); dot != std::string_view::npos; dot = after.find('.', dot + 1)) {
+        if (dot + 1 == after.size() || after[dot + 1] < '0' || after[dot + 1] > '9') {
+            return true;
+        }
+    }
+    return false;
+}
+
+/// Appends the member writes of `text` to `found`. Only the lines that may hold one are scanned, as few do and no token
+/// crosses a line.
 void findMemberWrites(std::string_view text, std::vector<MemberWrite>& found) {
-    if (text.find('.') == std::string_view::npos) {
+    std::string lines;
+    for (const auto part : std::views::split(text, '\n')) {
+        const std::string_view line(part.begin(), part.end());
+        if (mayWriteMember(line)) {
+            lines += line;
+            lines += '\n';
+        }
+    }
+    if (lines.empty()) {
         return;
     }
 
     Unheard errors;
     const NoContext context;
     MemberWrites writes(errors, context, found);
-    std::istringstream input{ std::string(text) };
+    std::istringstream input(std::move(lines));
     Compiler::Scanner scanner(errors, input);
     try {
         scanner.scan(writes);

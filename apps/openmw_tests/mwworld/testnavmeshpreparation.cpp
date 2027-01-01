@@ -576,6 +576,12 @@ TEST_F(NavMeshPreparationTest, theContentsKeyMovesWithWhatTheMeshIsMadeOf) {
     EXPECT_NE(makeNavMeshContentKey(mStore, files, *mVfs, mSettings, larger), key);
     EXPECT_NE(makeNavMeshContentKey(mStore, std::vector{ second, first }, *mVfs, mSettings, outdoors), key);
 
+    const std::filesystem::path scripts = TestingOpenMW::currentTestDirPath() / "mod.omwscripts";
+    std::ofstream(scripts) << "PLAYER: mod.lua";
+    EXPECT_EQ(makeNavMeshContentKey(mStore, std::vector{ first, scripts, second }, *mVfs, mSettings, outdoors), key)
+        << "a file that names scripts holds nothing to walk on";
+    EXPECT_NE(makeNavMeshContentKey(mStore, std::vector{ first }, *mVfs, mSettings, outdoors), key);
+
     ESM::Miscellaneous cup;
     cup.blank();
     cup.mId = ESM::RefId::stringRefId("cup");

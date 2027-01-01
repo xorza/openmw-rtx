@@ -209,8 +209,6 @@ and saved again has to hold the same records as today's build writes.
 
 Each batch leaves the tests green and is timed against the one before.
 
-5. **The smaller three.** Each player's next start prepares navigation once more, about 20 s on the large list, with no
-   tile rebuilt, as every key holds `builtin.omwscripts` today. The map is held to pictures from before.
 6. **Saves.**
 7. **The content beside the renderer**, last, as it changes the start's order. The grass's readers get the encoding,
    as the content's owner then holds it. The thread sanitizer runs a start, and a
