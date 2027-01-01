@@ -1,6 +1,8 @@
 #pragma once
 
 #include <cstdint>
+#include <optional>
+#include <span>
 #include <vector>
 
 #include <SDL3/SDL_video.h>
@@ -10,6 +12,16 @@ namespace SDLUtil {
 /// display's place in SDL's list. The primary display where the list has no such place, since a
 /// display unplugged since the setting was written is no reason not to start.
 SDL_DisplayID displayAt(std::int32_t index);
+
+/// The mode of `modes`, a display's fullscreen modes as SDL lists them, that shows as many pixels as its `desktop` mode
+/// does. None where the display lists none.
+///
+/// Wayland lists the desktop of a scaled display twice: in its pixels, and in its points under a pixel density. A
+/// window in exclusive fullscreen there has a density of one whatever its mode says, so the points would be its pixels.
+std::optional<SDL_DisplayMode> pickDesktopMode(
+    std::span<const SDL_DisplayMode* const> modes,
+    const SDL_DisplayMode& desktop
+);
 
 struct DisplayResolution {
     std::int32_t mWidth = 0;
