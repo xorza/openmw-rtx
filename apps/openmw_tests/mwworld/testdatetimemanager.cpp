@@ -299,9 +299,12 @@ TEST_F(MWWorldDateTimeManagerTest, shouldKeepTimeFromTimeRecord) {
 /// 1st of the first month of year 2.
 TEST(MWWorldDateTimeManagerCalendarTest, shouldWrapDateOverTheCalendarsOwnMonthsBothWays) {
     const std::array<TimeVariable, DateTimeManager::TimePartCount> defaults{
-        TimeVariable{ "", ESM::Variant(0.f) }, TimeVariable{ "", ESM::Variant(1) },
-        TimeVariable{ "", ESM::Variant(1) },   TimeVariable{ "", ESM::Variant(0) },
-        TimeVariable{ "", ESM::Variant(1) },   TimeVariable{ "", ESM::Variant(30.f) },
+        TimeVariable{ "", ESM::Variant(0.f) },
+        TimeVariable{ "", ESM::Variant(1) },
+        TimeVariable{ "", ESM::Variant(1) },
+        TimeVariable{ "", ESM::Variant(0) },
+        TimeVariable{ "", ESM::Variant(1) },
+        TimeVariable{ "", ESM::Variant(30.f) },
     };
     Globals globals;
     DateTimeManager manager;
