@@ -6,8 +6,8 @@ the board come the lines in the log, the harness's findings, and what a crash re
 It is a flight recorder: always on, bounded, and read after the fact, as
 [Java's](https://openjdk.org/jeps/328) is. **Nothing leaves the machine.** It is not called telemetry for that reason.
 
-The threads and files are its largest new source, and need `proposal-threads-and-files.md` done. The board does not,
-and comes first. Costs are in `docs/research/2027-01-02-what-noting-a-wait-costs.md`.
+The threads and files are its largest new source. They and the board build on the owners that
+`proposal-threads-and-files.md` brought. Costs are in `docs/research/2027-01-02-what-noting-a-wait-costs.md`.
 
 ## What is wrong
 
@@ -16,7 +16,7 @@ and comes first. Costs are in `docs/research/2027-01-02-what-noting-a-wait-costs
 - **A crash report says what each thread was doing, and nothing of how the game was.** Not that memory was nearly gone,
   nor that the card had been over its budget for a minute.
 - **A game the system killed leaves one line:** "the system or another program ended it". Running out of memory is the
-  likely reason, and nothing says whether it was.
+  likely reason, and nothing says whether it was. Nor does such an end make a package.
 - **A slow frame does not say why.** A hitch says `update 14.5`. It cannot say that 12 of those were a wait for a lock
   that a loader held while it read a file.
 - **The game times its own stages, and nobody looks.** Scripts, mechanics, physics and Lua are each timed every frame,
@@ -29,18 +29,17 @@ and comes first. Costs are in `docs/research/2027-01-02-what-noting-a-wait-costs
 ```
 who knows                     the board                          who reads
 ─────────                     ─────────                          ─────────
-renderer, residency ─┐                                        ┌─ the log: what went wrong, and why
-caches, heap         │   figures    256 numbers, as of now    ├─ the harness: findings, record, A/B
-threads, files       ├─► history    2 minutes by the second,  ├─ the crash monitor: log and dump,
-game's stages, Lua   │              2 hours by the minute     │    also for a game that was killed
-navigator, log       │   incidents  what was flagged, counted └─ `omw crash`
-the machine         ─┘
+renderer, residency ─┐   figures    256 numbers, as of now    ┌─ the log: what went wrong, and why
+caches, navigator    │   history    2 minutes by the second,  ├─ the harness: findings, record, A/B
+threads, files       ├─►            2 hours by the minute     └─ the crash monitor: log and dump,
+the game's stages    │   incidents  what was flagged, counted      also for a game that was killed
+the log, the machine ┘
 ```
 
 Three kinds of thing stand on it, and a part hands over only these:
 
 - **A figure** is one number: memory held, tiles waiting, the last frame's time. Its owner stores it when it has it,
-  which costs 0.2 ns. Nobody is called back for it, so no thread reads another's objects.
+  which costs 0.2 ns. Nobody is called back for it.
 - **An incident** is a flag that was raised: what, about which thing, how often, how bad at worst, when first and last.
 - **A limit** is a rule as data: this figure, past this bound, for this long, raises that flag.
 
@@ -52,7 +51,7 @@ namespace Vitals {
 enum class Unit : std::uint8_t { Number, Bytes, Milliseconds, Share };
 enum class Kind : std::uint8_t {
     Level,      // as it is now
-    Total,      // only grows: shown as so much a second
+    Total,      // only grows: kept in the history, and judged, as so much a second
 };
 
 /// One number on the board, written by one thread: a relaxed store.
@@ -67,10 +66,18 @@ enum class Weight : std::uint8_t {
     Sign,       // neither, and it may be the reason for one that follows
 };
 
+/// How the log tells of it.
+enum class Said : std::uint8_t {
+    Once,           // the first time for each subject
+    TenSeconds,     // the worst of each ten seconds
+    Already,        // whoever raised it has logged it
+};
+
 /// Declared by whoever raises it, beside its code. Each library lists its own.
 struct Flag {
     Common::Label mName;
     Weight mWeight;
+    Said mSaid = Said::Once;
 };
 
 /// Raises `mFlag` once `mFigure` was past the bound for `mFor`, and again only after it came back.
@@ -88,17 +95,18 @@ struct Met {
     double mWorst = 0.0;
 };
 
-/// One flag about one subject, as often as it was met.
+/// One flag about one subject, as the board's reader takes it.
 struct Incident {
     const Flag* mFlag;
     std::string mSubject, mNote;
-    std::uint64_t mCount;
+    std::uint64_t mTimes;           // since it was last taken
     double mWorst;
     std::chrono::steady_clock::time_point mFirst, mLast;
 };
 
-/// Laid out to be read by another process: names, units and values, with a version. About 300 KiB. An incident's row
-/// carries a sequence, as a crash note does, so one half written is seen to be.
+/// What the room holds, about 500 KiB: names as text and no pointer, as another process reads it. That process is this
+/// same executable, so it needs no version. An incident's row carries a sequence, as a crash note does, so one half
+/// written is seen to be.
 struct Block;
 
 class Board {
@@ -110,7 +118,7 @@ public:
     Figure addFigure(Common::Label name, Unit unit, Kind kind);
     void addLimit(const Limit& limit);
 
-    /// Any thread. Allocates nothing.
+    /// Any thread. Allocates nothing and logs nothing.
     void raise(const Flag& flag, const Met& met);
 
     /// Judges the limits and keeps a row of history.
@@ -120,20 +128,22 @@ public:
     void takeRaised(std::vector<Incident>& into);
 };
 
-/// The block's last minutes in words: for the log, a dump's summary and `omw crash` alike.
+/// The block's last minutes in words, and its history as a table of text.
 void describe(const Block& block, std::vector<std::string>& into);
-
+void describeHistory(const Block& block, std::string& into);
 } // namespace Vitals
 
 // components/vitals/watch, a library of its own, over debug, platform and threads
 namespace Vitals {
-/// Who takes what was raised: the watch, which writes it to the log, or the harness's tour.
-enum class Raised : std::uint8_t { ToTheLog, LeftToTheHarness };
+enum class Speaks : std::uint8_t {
+    InTheLog,
+    Never,          // somebody else takes what was raised
+};
 
-/// Once a second: reads the machine, counts what the log heard and samples the board.
+/// Once a second: reads the machine, samples the board and writes the log.
 class Watch {
 public:
-    Watch(Threads::ThreadSystem& threads, Board& board, Raised raised);
+    Watch(Threads::ThreadSystem& threads, Board& board, Speaks speaks);
 };
 } // namespace Vitals
 
@@ -142,13 +152,28 @@ namespace Crash {
 /// The room for a board in the memory shared with the monitor. Empty where no monitor watches.
 std::span<std::byte> boardRoom();
 } // namespace Crash
+
+// components/startup
+namespace Startup {
+/// Counts each line logged, and raises `log-error`, `log-warning` and `log-repeats`. Null before the board goes.
+void countLogInto(Vitals::Board* board);
+} // namespace Startup
 ```
 
 ```
-main ── Board, in `Crash::boardRoom()`
-     ── Watch ── its thread            samples the board, takes what was raised, writes the log
-the parts ── Figure, by value          made from the board as each part starts
-FrameJudge → Board                     raises, after each frame
+main, the game's and the harness's
+  ── Board, in `Crash::boardRoom()`   made first, and gone last
+  ── ThreadSystem, FileSystem
+  ── Watch ── its thread              the machine, a sample a second, the log
+  └─ Engine(…, Board&)                each part below takes the board as it takes the threads and the files
+       ── RendererSpec::mBoard ── RtxRenderer           the frame, the picture, video memory, the card
+       ── ResourceSystem ── CacheBudget, MemoryArbiter  memory and caches
+       ── World ── Navigator, PhysicsSystem             tiles that wait, steps left out
+       ── LuaManager, ScriptManager                     scripts that failed, Lua's memory
+       ── StateManager                                  saves
+       ── StageFigures, a `Debug::FrameStats`           the game's stages
+the log → Board                       `Startup::countLogInto`
+the run ── FrameJudge → Board         `PlayedRun` or the harness's own, after each traced frame
 the crash monitor ── its own map of the same memory → `describe`
 ```
 
@@ -156,9 +181,34 @@ the crash monitor ── its own map of the same memory → `describe`
   and a flag in its own files.
 - **The board holds headlines.** Tables with a row for each lock or file stay with their owners, and are read at the
   end of a place or a session.
-- **Bounds:** 256 figures, 120 rows by the second and 120 by the minute, 128 incidents. What goes past is counted.
+- **Each part writes its own figures and raises its own flags.** None reports for another.
+- **Bounds:** 256 figures, 120 rows by the second and 120 by the minute, 512 incidents with 256 bytes of subject each,
+  as an expected finding is known by its whole text. At the bound, the row met longest ago gives way, and its flag keeps
+  the count.
 - **A second the game did not live is no incident.** Samples a long time apart mean that the machine slept or a
-  debugger held the game. Loading screens, a paused or hidden game count for no cost.
+  debugger held the game. What a loading screen or a hidden window took is taken out of a frame before it is judged,
+  and a paused game's frames are not judged.
+
+### How a part reaches it
+
+**By its constructor, as it gets the threads and the files.** A part that only has numbers takes the board, makes its
+figures and lets go of it. One that raises flags keeps the reference. Nothing is handed along with a call.
+
+```cpp
+CacheBudget::CacheBudget(Vitals::Board& board)
+    : mHeldFigure(board.addFigure("caches held", Vitals::Unit::Bytes, Vitals::Kind::Level)) {}
+
+mHeldFigure.set(static_cast<double>(held));     // where the number changes, on any path
+```
+
+Small parts inside do not take it. They return what happened, and the owner that has the board tells it, as the physics
+does for its steps. A script's container finds the board at the `LuaState` it holds already.
+
+Two things have no constructor to take it through:
+
+- **Locks, waits and files** note to the calling thread's own `ThreadVitals`. The `ThreadSystem` made that, and the
+  `FrameJudge` and the `Watch` read it. So a lock never knows that there is a board.
+- **The log** is the process's own already, and is given the board once, by `main`.
 
 ### What goes into the log
 
@@ -169,6 +219,7 @@ explain them.
 - A **fault** or a **cost** is written the first time it is met for its subject, and its count at the session's end.
 - A **sign** is never written alone. It is written beside the next fault or cost, and in a crash report.
 - A frame of 100 ms or more is a cost: at most one line in ten seconds, for the worst.
+- What its owner logs already, as content refused or a validation error, is counted and not said again.
 
 ```
 [W] A frame took 240 ms: update 228, waited 180 for "object cache", held by "work queue", 176 of it at a file
@@ -183,9 +234,14 @@ never waits for the log's file.
 The board lies in the memory that the game already shares with its crash monitor, next to the heartbeat. The monitor
 maps it, so **it can read the board when the game is gone**, even after a kill that no handler sees.
 
-- **A crash or a hang:** the monitor writes the words into the log and the dump's summary, and the whole block into the
-  dump as a stream of its own.
-- **A kill:** the monitor writes the same words under its last line.
+**One kill takes the monitor too.** Linux's `systemd-oomd`
+[kills every process of a group](https://man7.org/linux/man-pages/man8/systemd-oomd.service.8.html), and the monitor is
+in the game's. So nearly no memory left is a cost, `memory-out`, which the log gets within seconds of it.
+
+- **A crash or a hang:** the monitor writes the words into the log and the dump's summary, and the history as a table of
+  text into a stream of its own, which `omw crash` prints.
+- **A kill:** the monitor writes the same words under its last line. No package is made, as today, so a player sends the
+  log.
 - **The public issue** gets the words too, after the summary, and they are what is cut to fit. Windows refuses a link
   past about two thousand characters, and the issue then opens with its title alone.
 - **A subject that is a file is its name in the game's data, or its bare name**, never a path, and the monitor writes
@@ -206,22 +262,23 @@ crashed process, and
 Threads and files have their own sections below. Most of the rest is known today and never reaches a player's log. A
 flag is a cost where nothing else is said.
 
-| of | figures | today | flags |
+| of | figures | today | flags, and when raised |
 |---|---|---|---|
-| the frame | its time, and its stretches | in the harness and the session's last line | `hitch`, `slow-frames` |
-| the game's stages *(new)* | input, scripts, mechanics, physics, world, Lua, windows | timed, for an overlay we do not draw | names the stage of a hitch |
-| memory | the game's, what the system has left, the heap's free, each cache's | the harness | `memory-low` *(sign)*, `cache-thrash` *(sign)*: entries loaded again soon after they were let go |
-| video memory | held, budget, the content's share | the session's end | `video-over-budget` *(sign)*, `starved` |
+| the frame | its time, and its stretches | in the harness and the session's last line | `hitch`: slow, and 1.5 times the frame before; else `slow-frames` |
+| the game's stages *(new)* | input, scripts, mechanics, physics, world, Lua, windows | timed, for an overlay we do not draw | none: a slow frame names its stage |
+| memory | the game's, what the system has left, the heap's free, the caches' and their budget | the harness | `memory-low` *(sign)*: under 1 GB for 5 s; `memory-out`: under 256 MB for 2 s; `cache-thrash` *(sign)*: 50 entries a second loaded again, for 3 s |
+| video memory | held, budget, the content's share | the session's end | `video-over-budget` *(sign)*: for 5 s; `starved` |
 | the card | time waited for it, its faults, validation errors | crash text, log | `device-lost`, `validation-error` *(faults)* |
-| the picture | stand-ins drawn, textures below their want, content refused | tour findings | `stand-in-drawn`, `below-want`, `refused` |
-| the machine *(new)* | stalls for memory, disk and CPU, swapping, power mode | the harness, Linux | `machine-stalled` *(sign)*: not our doing, and worth knowing |
-| page faults of the frame's thread *(new)* | those that went to the disk; 93 ns a reading | nobody | a name for part of `frame-unnamed` |
-| scripts *(new)* | Lua's memory, errors a minute | the overlay, log lines | `script-failing`: one error over and over |
-| the log *(new)* | lines a second, distinct errors | a tour's tally | `log-flood`: a mod that logs every frame costs a write each |
-| the navigator | tiles waiting, and for how long | its own statistics | `paths-late`: ground near the player without a path |
-| saves and loads *(new)* | how long, how large | nobody | `save-slow` |
+| the picture | stand-ins drawn, textures below their want, content refused | tour findings | `stand-in`, `below-want`, `refused` *(fault)* |
+| the machine *(new)* | stalls for memory, disk and CPU, swapping, power mode | the harness, Linux | `machine-stalled` *(sign)*: a fifth of the time, for 3 s |
+| page faults of the frame's thread *(new)* | those that went to the disk; 93 ns a reading | nobody | none: a name for part of `frame-unnamed` |
+| scripts *(new)* | Lua's memory | the overlay of the OpenGL renderer | `script-failed` *(sign)*, by the script's name |
+| the physics *(new)* | its steps a second | nobody | `physics-behind` *(sign)*: it had more steps to take than it may, and took fewer and longer ones |
+| saves *(new)* | how long the last one took, and its size | a line in the log | `save-slow` *(sign)*: over 1 s |
+| the log *(new)* | lines a second, distinct errors | a tour's tally | `log-error` *(fault)*, `log-warning`; `log-repeats`: one line 100 times; `log-flood`: 100 lines a second for 5 s |
+| the navigator | tiles waiting near the player | its own statistics | `paths-late`: some, for 5 s |
 | growth *(new)* | what each level was ten minutes in, and at the end | the closing leg of a tour | none: a line at the session's end |
-| the board itself *(new)* | what found no room, how long a sample took | nobody | `vitals-full` |
+| the board itself *(new)* | what found no room, how long a sample took | nobody | `vitals-full` *(sign)* |
 
 Left out, each for its reason:
 
@@ -249,10 +306,10 @@ disk. The frame's figures already work this way: a row that does not close is a 
 on one. Counted whole, such a stretch would be in two rows, and the rest would come out too small. So the frame's
 thread, and no other, reads its clocks at both ends of a named stretch. That is about 1 µs each, and a frame has few.
 
-**The frame's judge moves from the harness into the game.** Hitches, slow frames, stand-ins and textures below their
-want are judged by one `FrameJudge` beside the `FrameReport`, in every session. It raises flags, and is told what is
-slow: over the budget for a tour, 100 ms for a played game. The tour's watch keeps what only a flight has: its legs,
-its places, what the content is known to do.
+**A frame is judged by one rule in both, the game and the harness.** Hitches, slow frames, stand-ins and textures below
+their want move from the tour's watch into a `FrameJudge`. Each run holds one and is told what is slow: over the budget
+for a tour, 100 ms for a played game. The tour judges only the frames it measures, as now, and its watch keeps what only
+a flight has: its legs, its places, what the content is known to do.
 
 ```cpp
 // apps/openmw/mwrender/rtx/frame
@@ -260,9 +317,11 @@ namespace MWRender {
 class FrameJudge {
 public:
     FrameJudge(Vitals::Board& board, std::chrono::nanoseconds slow);
-    /// A frame of a loading screen, of a paused or a hidden game is judged for nothing it cost.
-    void judge(const FrameReport& report, const Common::FrameShare& share);
+    void judge(const FrameReport& report);
 };
+// `FrameReport` gains
+//     std::optional<Rtx::FrameSpend> mClosed;  the frame behind, closed by this one's arrival: what a hitch is read in
+//     Common::FrameShare mShare;               with the notes (step 9)
 } // namespace MWRender
 ```
 
@@ -411,13 +470,12 @@ the process ── ThreadSlot ×128                             read by other th
 - **A waiter reads its holder's time in calls before and after.** The difference is what it waited for the disk, also
   where the read began after the wait did.
 - **Everything has a bound:** 64 kinds of thread with 48 rows each, 128 slots, 65,536 files. What goes past is added to
-  a row called "others", and the report says so. A kind's rows are made when its first thread starts. A
-  file's row is made at its first open, in room kept from the start, so no frame grows a table.
+  a row called "others", and the report says so. A kind's rows are made when its first thread starts. A file's row is
+  made at its first open, in room kept from the start, so no frame grows a table.
 - **Who notes:** `Mutex`, `Condition` and `FileSystem` on their own. `runInParallel` notes its batches and turns,
-  `Monitor::serve` its turns, `Job` its waits. The preparation, the navigator, the work queue and the
-  physics have loops of their own and note theirs. A `WaitScope` goes round the card's timeline, the present, the
-  kernels' future, the frame limiter, the chunk supply's wait, and the wait in `BudgetedObjectCache::getOrLoad` for
-  another thread's load.
+  `Monitor::serve` its turns, `Job` its waits. The preparation, the navigator, the work queue and the physics have loops
+  of their own and note theirs. A `WaitScope` goes round the card's timeline, the present, the kernels' future, the
+  frame limiter, the chunk supply's wait, and the wait in `BudgetedObjectCache::getOrLoad` for another thread's load.
 - **A queue's piece carries when it was asked for**: the texels', the cell reader's, the store's, the navigator's and
   the work queue's. A batch has no queue: its last piece waits for the others by design.
 - **A read says what came from the drive.** It is asked with `RWF_NOWAIT` first, and what that leaves is read as now. A
@@ -500,8 +558,10 @@ manifest. A save needs a world and the pipeline cache a card, so of those only t
 
 - **The log and the crash report**, as above, in every session. At a session's end: the frame's times, each incident
   with its count, what grew, and the worst ten threads, locks and files.
-- **A tour's findings.** `FindingKind` goes, and each kind is a `Flag` declared where it is raised. The harness adds the
-  leg, the place and what is expected. `--fail-on` knows the names from the libraries' lists.
+- **A tour's findings.** `FindingKind` and `LogTally` go. Each kind is a `Flag` under its name of today, declared where
+  it is raised, those of a flight in the harness. The tour takes what was raised after each frame and adds the leg, the
+  place and what is expected; a finding with a figure is placed at its worst. `--fail-on` and the expected files know
+  the names from the libraries' lists.
 - **The harness's record** holds the figures, and the frame's rows in `Rtx::Timing`. The new rows are shares, so
   `describeStretches` leaves them out, and they close with the frame that arrives after (`FrameSpend::closedBy`).
   `bench --ab` compares them as it does the others. The record's version goes up.
@@ -521,13 +581,26 @@ Nothing here is built by this proposal. Each waits for its number, and then is a
 | the preparation reads in the disk's order | reads from the drive are over a tenth of its time | no number |
 | one reader at a time on a hard disk | a record from such a machine shows reads slowing each other | btrfs does not say which drive a file is on, so it would go by the times |
 | each zone's time in a played game | a player's slow frames wait for the card, and a bench shows the timestamps cost nothing | off in a played game |
-| the physics says when it falls behind | `physics` leads hitches | it drops steps without a word, in upstream's file |
 
 ## Decisions
 
 - **One board, and the parts push to it.** Refused: a collector that asks each part, as
   [OpenTelemetry's callbacks](https://opentelemetry.io/docs/specs/otel/metrics/api/) do. It would read other threads'
   objects, and a crash would find only what it had last asked for.
+- **Small lines in upstream's code are no reason to bend the design** *(user)*. A line that hands over the board, or
+  that reports something where it happens, may go in, and is noted in `UPSTREAM.md`. One that changes what upstream's
+  code does still waits for a yes. The files differ from upstream already, and the busiest one here, `worldimp.cpp`,
+  only hands the board on.
+- **`main` makes the board and it is passed down**, as the threads and the files are. Refused: one for the whole
+  process, which hides who writes to it. The cost is an argument more wherever a test makes one of these parts.
+- **`MemoryArbiter` writes the memory's figures**, as it reads them every second already, the heap's among them. That
+  reading holds every thread that allocates, so nobody makes it twice.
+- **A script's failure is raised where it is caught**, in `ScriptManager::run` and `ScriptsContainer::printError`, so it
+  has the script's name. The handlers that run on every frame and those of events log for themselves today, and go
+  through `printError` then. It is a sign, as the log line beside it is the fault.
+- **The debug window keeps the log's listener**, and the board is counted into beside it. There is one listener today,
+  and a tour takes it from the window.
+- **The monitor writes text into the dump, not the block.** Then no second reader has to know the layout.
 - **The board is not a place for everything.** It has headlines. An owner keeps its own tables, or the board would know
   what a lock, a texture and a script are.
 - **No library for it.** What we need beyond a store into an array is the crash monitor's reading, which none has.
@@ -537,10 +610,10 @@ Nothing here is built by this proposal. Each waits for its number, and then is a
   a killed game.
 - **The crash notes and the threads' slots stay in the process's own memory**, as they must work before the monitor
   starts and after it is gone.
-- **The game's stages reach the board by one line of `engine.cpp`** *(user)*, recorded in `UPSTREAM.md`. The stages are
-  timed through the fork's own `Debug::FrameStats`, and the line makes the board's class of it in place of the one that
-  writes to OpenSceneGraph's statistics. Refused: those statistics switched on and read back, which allocate for every
-  number on every frame.
+- **The game's stages keep the way they have** *(user)*. `engine.cpp` makes a `StageFigures` in place of the class that
+  writes to OpenSceneGraph's statistics, and the stages report through `Debug::FrameStats` as now. Refused: each stage
+  writing to the board itself, which touches the most places for the least gain; OpenSceneGraph's statistics switched on
+  and read back, which allocate for every number on every frame.
 - **The public issue carries all the board's words** *(user)*, the names of files, mods and scripts among them, as they
   lead to the cause. The player sees the text before sending it. The rule that it names no folder of the player's stays.
 - **The `Watch` has a thread of its own**, so a hang is recorded too. The `MemoryArbiter` keeps its own second: it acts
@@ -583,21 +656,25 @@ Nothing here is built by this proposal. Each waits for its number, and then is a
 
 ## Order
 
-One commit each, and the tree works after every one. Steps 1 to 7 need nothing of `proposal-threads-and-files.md`.
+One commit each, and the tree works after every one.
 
 **The board**
 
 1. **`Label` in place of `LockName`**, and threads named by it, as the board names things by it. No change in behavior.
 2. **`components/vitals`**: figures, history, limits, incidents, the block. Tests: a figure read from a second mapping;
-   a limit at its bound and just past it, for its time and a second less; each bound of the board; a gap in the samples.
-3. **The crash monitor reads it**, for a crash, a hang and a kill, and so does `omw crash`. Tests: each of the three
-   ends with the words in the log, on both systems; an issue too long loses the board's words before the summary's.
-4. **The `Watch`**: memory, the machine, and the lines in the log. Tests: a fault said once, a sign only beside a cost.
-5. **The renderer, the caches, the navigator, Lua and the log** write their figures.
-6. **The `FrameJudge`**, and flags in place of `FindingKind`. No finding of a tour changes: held by one tour before and
-   after.
-7. **The game's stages**, the line in `engine.cpp` and its entry. Test: a stage's time reaches its figure, and another
-   number does not.
+   a limit at its bound and just past it, for its time and a second less; a total judged by its rate; the 513th
+   incident; a gap in the samples.
+3. **`main` makes a board, and the crash monitor reads it**, for a crash, a hang and a kill, and so does `omw crash`.
+   Tests: each of the three ends with the words in the log, on both systems; an issue too long loses the board's words
+   before the summary's.
+4. **The `Watch`**: the machine, and the lines in the log. Tests: a fault said once, a sign only beside a cost,
+   `memory-out` at once, what was said already not again.
+5. **The parts take the board**: first the rule above in `AGENTS.md`, then the constructors with one entry in
+   `UPSTREAM.md`, then the figures and flags of each part, and the log's lines. Tests: a script that throws is raised by
+   its name; physics with too much to do raises, and with enough time does not; the debug window still hears the log.
+6. **The `FrameJudge`**, and flags in place of `FindingKind` and `LogTally`. Tests: today's tests of the watch and the
+   table, on flags; the two expected files read as they are. One tour before and after names the same findings.
+7. **The game's stages**, by `StageFigures`. Test: a stage's time reaches its figure, and another number does not.
 
 **Threads and files**
 
