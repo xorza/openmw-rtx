@@ -22,6 +22,7 @@
 #include <components/nav/tile/buildsettings.hpp>
 #include <components/nav/tile/makegraphtile.hpp>
 #include <components/nav/tile/settingsutils.hpp>
+#include <components/nav/tile/tilegeometry.hpp>
 #include <components/nav/tile/tilemesh.hpp>
 #include <components/nav/tile/tileposition.hpp>
 #include <components/nav/types/areatype.hpp>
@@ -348,11 +349,12 @@ TEST(NavGraphTileTest, aLinkAtTheFootOfAWallIsJoinedForAWalkerOfAnySize) {
         SCOPED_TRACE(radius);
         const float reach = (static_cast<float>(radius) + 1.3f) * 0.2f;
         const auto at = [&](const float x) { return fromNavMeshCoordinates(settings, glm::vec3(x, 1.2f, 1)); };
-        const Link links[] = { { .mStart = at(21.6f + reach - 0.01f), .mEnd = at(20), .mArea = AreaType_door },
+        TileGeometry geometry;
+        geometry.mLinks = { { .mStart = at(21.6f + reach - 0.01f), .mEnd = at(20), .mArea = AreaType_door },
             { .mStart = at(21.6f + reach + 0.01f), .mEnd = at(20), .mArea = AreaType_door } };
         AgentVoxels size = sPerson;
         size.mRadius = radius;
-        auto made = makeGraphTile(TileBlock(mesh), links, size, TilePosition(0, 0), settings);
+        auto made = makeGraphTile(TileBlock(mesh), geometry, size, TilePosition(0, 0), settings);
         ASSERT_TRUE(made.isOk());
         TileGraph graph({ .mTileSide = 25.6f, .mTilesMost = 1, .mPolygonsMost = 16 });
         const GraphTile& tile = *graph.getTile(graph.add(std::move(made.value())));
@@ -375,8 +377,9 @@ TEST(NavGraphTileTest, aLinkIsHeldByTheTileItStartsIn) {
     // The extra sample is at 1 and the corners at 1 + 0.2. A step reaches 2.2. The unused vertex adds no height.
     const Link atStep{ .mStart = at(23, 2.125f), .mEnd = at(40, 1), .mArea = AreaType_door };
     const Link above{ .mStart = at(22, 2.5f), .mEnd = at(40, 1), .mArea = AreaType_door };
-    const Link links[] = { outside, inside, atStep, above };
-    const auto made = makeGraphTile(TileBlock(mesh), links, sPerson, TilePosition(0, 0), settings);
+    TileGeometry geometry;
+    geometry.mLinks = { outside, inside, atStep, above };
+    const auto made = makeGraphTile(TileBlock(mesh), geometry, sPerson, TilePosition(0, 0), settings);
     ASSERT_TRUE(made.isOk());
     ASSERT_EQ(made.value().getConnections().size(), 2u);
     EXPECT_FLOAT_EQ(made.value().getConnections()[0].mStart.x, 22);
@@ -390,7 +393,7 @@ TEST(NavGraphTileTest, aLinkIsHeldByTheTileItStartsIn) {
     BuildSettings tight = settings;
     tight.mMaxPolygons = 2;
     EXPECT_TRUE(makeGraphTile(TileBlock(mesh), {}, sPerson, TilePosition(0, 0), tight).isOk());
-    const auto refused = makeGraphTile(TileBlock(mesh), links, sPerson, TilePosition(0, 0), tight);
+    const auto refused = makeGraphTile(TileBlock(mesh), geometry, sPerson, TilePosition(0, 0), tight);
     ASSERT_FALSE(refused.isOk());
     EXPECT_EQ(refused.error(), BuildError::TooManyPolygons);
 }

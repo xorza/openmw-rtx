@@ -100,7 +100,10 @@ void SceneEdit::remove(const ObjectId id) {
 
 void SceneEdit::setLinks(const ObjectId owner, const std::span<const Link> links) {
     const auto noteChange = [&](const Scene::PlacedLink& link) {
-        mScene.mChanged.push_back({ .mBegin = link.mTile, .mEnd = link.mTile + TilePosition(1, 1) });
+        mScene.mChanged.push_back(link.mStart);
+        if (!(link.mEnd == link.mStart)) {
+            mScene.mChanged.push_back(link.mEnd);
+        }
     };
     if (const auto found = mScene.mLinks.find(owner); found != mScene.mLinks.end()) {
         if (std::ranges::equal(found->second, links, {}, &Scene::PlacedLink::mLink)) {
@@ -115,8 +118,10 @@ void SceneEdit::setLinks(const ObjectId owner, const std::span<const Link> links
     std::vector<Scene::PlacedLink>& placed = mScene.mLinks[owner];
     placed.reserve(links.size());
     for (const Link& link : links) {
-        const glm::vec3 start = toNavMeshCoordinates(mScene.mSettings, link.mStart);
-        placed.push_back({ .mTile = getTilePosition(mScene.mSettings, start), .mLink = link });
+        const auto getTiles = [&](const osg::Vec3f& place) {
+            return getTilesAround(mScene.mSettings, toNavMeshCoordinates(mScene.mSettings, place));
+        };
+        placed.push_back({ .mStart = getTiles(link.mStart), .mEnd = getTiles(link.mEnd), .mLink = link });
     }
     std::ranges::for_each(placed, noteChange);
 }
@@ -266,7 +271,7 @@ bool Scene::gather(const TilePosition& tile, GatherBuffers& buffers, TileGeometr
         }
         for (const auto& [owner, links] : mLinks) {
             for (const PlacedLink& link : links) {
-                if (link.mTile == tile) {
+                if (link.mStart.contains(tile) || link.mEnd.contains(tile)) {
                     geometry.mLinks.push_back(link.mLink);
                 }
             }

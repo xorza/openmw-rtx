@@ -5,8 +5,6 @@
 #include <cstdint>
 #include <vector>
 
-#include <osg/Vec2i>
-
 #include <components/nav/graph/polygonref.hpp>
 #include <components/nav/types/flags.hpp>
 
@@ -23,14 +21,14 @@ public:
     /// Of a graph with room for `tilesMost` tiles.
     explicit Islands(std::size_t tilesMost);
 
-    /// The tile at `index` of `graph` was put or taken away.
+    /// The tile at `index` of `graph` was put or taken away, the last change to it.
     void update(const TileGraph& graph, std::uint32_t index);
 
     /// Whether one that may use `include` gets from polygon `from` to polygon `to`, which are both open to it.
     bool areJoined(const TileGraph& graph, PolygonRef from, PolygonRef to, Flags include);
 
 private:
-    /// Two groups next to each other: one of the tile that holds this, and one of the tile at `mTile`.
+    /// Two groups with a link between them: one of the tile that holds this, and one of the tile at `mTile`.
     struct Joint {
         std::uint32_t mTile;
         std::uint16_t mOwn;
@@ -39,10 +37,8 @@ private:
         auto operator<=>(const Joint&) const = default;
     };
 
-    /// A tile's polygons in groups, each of one set of flags and joined inside the tile.
+    /// A tile's polygons in groups, each of one set of flags and joined inside the tile. A connection is one alone.
     struct Tile {
-        osg::Vec2i mPlace;
-
         /// A polygon's group.
         std::vector<std::uint16_t> mGroups;
 

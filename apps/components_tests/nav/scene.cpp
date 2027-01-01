@@ -324,30 +324,33 @@ TEST_F(NavSceneTest, anUnknownShapeThrowsAndChangesNothing) {
     EXPECT_EQ(takeChanged(), std::vector<TileRange>());
 }
 
-/// **A link stands in the tile it starts in**, one tile alone and no ground of it, and goes with its owner.
-TEST_F(NavSceneTest, aLinkStandsInTheTileItStartsInAndGoesWithItsOwner) {
+/// **A link stands in the tiles whose border reaches either of its ends**, is no ground of theirs, and goes with its
+/// owner. A tile is 870 to a side and its border 109.
+TEST_F(NavSceneTest, aLinkStandsInTheTilesRoundItsEndsAndGoesWithItsOwner) {
     const Link there{ .mStart = { 10, 10, 0 }, .mEnd = { 900, 10, 0 }, .mArea = AreaType_door };
     const Link back{ .mStart = { 900, 10, 0 }, .mEnd = { 10, 10, 0 }, .mArea = AreaType_door };
     const Link both[] = { there, back };
     mScene.edit().add(mId, { .mGround = mBox }, at(0), ObjectPlacement::Placed);
     takeChanged();
     mScene.edit().setLinks(mId, both);
-    EXPECT_EQ(takeChanged(), (std::vector<TileRange>{ makeRange(0, 0, 1, 1), makeRange(1, 0, 2, 1) }));
+    const TileRange west = makeRange(-1, -1, 1, 1);
+    const TileRange east = makeRange(0, -1, 2, 1);
+    EXPECT_EQ(takeChanged(), (std::vector<TileRange>{ west, east, east, west }));
     mScene.edit().setLinks(mId, both);
     EXPECT_EQ(takeChanged(), std::vector<TileRange>()) << "the same again";
-    ASSERT_EQ(gather({ 0, 0 }).mLinks.size(), 1u);
-    EXPECT_EQ(gather({ 0, 0 }).mLinks[0].mEnd, there.mEnd);
+    EXPECT_EQ(gather({ 0, 0 }).mLinks, (std::vector<Link>{ there, back }));
     EXPECT_FALSE(isGround({ 1, 0 })) << "a link alone is no ground";
 
     mScene.edit().setLinks(mId, std::span(both, 1));
-    EXPECT_EQ(takeChanged().size(), 3u) << "the two that went and the one that came";
+    EXPECT_EQ(takeChanged().size(), 6u) << "both ends of the two that went and the one that came";
     mScene.edit().remove(mId);
-    EXPECT_EQ(takeChanged(), (std::vector<TileRange>{ makeRange(0, 0, 1, 1), makeRange(0, 0, 1, 1) }));
+    EXPECT_EQ(takeChanged(), (std::vector<TileRange>{ makeRange(0, 0, 1, 1), west, east }));
 
     const std::int32_t pathgrid = 0;
-    mScene.edit().addWater({ 0, 0 }, 512, 0);
+    mScene.edit().addWater({ 0, 0 }, 2048, 0);
     mScene.edit().setLinks(ObjectId(&pathgrid), both);
-    EXPECT_EQ(gather({ 0, 0 }).mLinks.size(), 1u);
+    EXPECT_EQ(gather({ 0, 0 }).mLinks.size(), 2u);
+    EXPECT_EQ(gather({ 1, 0 }).mLinks.size(), 2u);
     mScene.edit().setLinks(ObjectId(&pathgrid), {});
     EXPECT_EQ(gather({ 0, 0 }).mLinks.size(), 0u);
 }

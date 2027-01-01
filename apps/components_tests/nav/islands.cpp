@@ -1,6 +1,7 @@
 #include <algorithm>
 #include <cstddef>
 #include <cstdint>
+#include <iterator>
 #include <numeric>
 #include <random>
 #include <span>
@@ -8,12 +9,14 @@
 
 #include <gtest/gtest.h>
 
+#include <osg/Vec2i>
 #include <osg/Vec3f>
 
 #include <components/nav/graph/graphtile.hpp>
 #include <components/nav/graph/polygonref.hpp>
 #include <components/nav/graph/tilegraph.hpp>
 #include <components/nav/mesh/navmesh.hpp>
+#include <components/nav/tile/settingsutils.hpp>
 #include <components/nav/tile/tileposition.hpp>
 #include <components/nav/types/areatype.hpp>
 #include <components/nav/types/flags.hpp>
@@ -112,15 +115,78 @@ TEST_F(NavIslandsTest, aLinkIntoTheNextTileGoesWithEither) {
     const std::vector<Link> link{ { .mStart = at(96, 64), .mEnd = at(162, 64), .mArea = AreaType_pathgrid } };
     const auto isJoined = [&] { return areJoined(at(30, 64), at(200, 64), Flag_walk | Flag_usePathgrid); };
     put({ 0, 0 }, west, link);
-    put({ 1, 0 }, east);
+    put({ 1, 0 }, east, link);
     EXPECT_TRUE(isJoined());
     mMesh.putEmpty({ 1, 0 });
-    put({ 1, 0 }, east);
+    put({ 1, 0 }, east, link);
     EXPECT_TRUE(isJoined()) << "the tile it leads to came again";
     put({ 0, 0 }, west);
     EXPECT_FALSE(isJoined()) << "its own tile came without it";
     put({ 0, 0 }, west, link);
     EXPECT_TRUE(isJoined());
+}
+
+/// **A link joins the tiles of its ends however far apart they are**, and goes with either.
+TEST_F(NavIslandsTest, aLinkOverSeveralTilesGoesWithEither) {
+    Tests::VoxelScene floor;
+    floor.addFloor({ -16, 144 }, { -16, 144 }, 0);
+    for (const TilePosition& end : { TilePosition(0, 0), TilePosition(1, 1), TilePosition(1, -2) }) {
+        SCOPED_TRACE(testing::Message() << end.x() << ", " << end.y());
+        const TilePosition start(-1, 0);
+        const osg::Vec3f here = at(-64, 64);
+        const osg::Vec3f there = at(static_cast<float>(128 * end.x() + 64), static_cast<float>(128 * end.y() + 64));
+        const std::vector<Link> link{ { .mStart = here, .mEnd = there, .mArea = AreaType_pathgrid } };
+        // The first ends beside its own tile, and the ground alone joins them.
+        const bool isBeside = end == TilePosition(0, 0);
+        const auto isJoined = [&] { return areJoined(here, there, Flag_walk | Flag_usePathgrid); };
+        put(start, floor, link);
+        put(end, floor, link);
+        EXPECT_TRUE(isJoined());
+        mMesh.putEmpty(end);
+        put(end, floor, link);
+        EXPECT_TRUE(isJoined()) << "the tile it leads to came again";
+        put(start, floor);
+        EXPECT_EQ(isJoined(), isBeside) << "its own tile came without it";
+        mMesh.putEmpty(end);
+        put(start, floor, link);
+        put(end, floor, link);
+        EXPECT_TRUE(isJoined()) << "its own tile came first";
+        mMesh.putEmpty(start);
+        mMesh.putEmpty(end);
+    }
+}
+
+/// **A tile's border parts no room**: an end whose own room has its ground in the next tile alone is joined to that,
+/// whichever of the two came first, and not to the ground behind the wall in its own.
+TEST_F(NavIslandsTest, anEndByABorderJoinsItsOwnRoomInTheNextTile) {
+    Tests::VoxelScene west;
+    west.addFloor({ -16, 144 }, { -16, 144 }, 0);
+    west.addWall({ 121, 122 }, { -16, 144 }, { 0, 60 });
+    Tests::VoxelScene east;
+    east.addFloor({ -16, 144 }, { -16, 144 }, 0);
+    east.addWall({ -7, -6 }, { -16, 144 }, { 0, 60 });
+    const osg::Vec3f behind = at(60, 64);
+    const osg::Vec3f room = at(200, 64);
+    // Two voxels inside the west tile's border, and five past the wall.
+    const std::vector<Link> link{ { .mStart = at(126, 64), .mEnd = at(190, 64), .mArea = AreaType_pathgrid } };
+    const auto isJoined = [&] { return areJoined(behind, room, Flag_walk | Flag_usePathgrid); };
+    for (const bool isWestFirst : { true, false }) {
+        SCOPED_TRACE(isWestFirst);
+        put(isWestFirst ? TilePosition(0, 0) : TilePosition(1, 0), isWestFirst ? west : east, link);
+        put(isWestFirst ? TilePosition(1, 0) : TilePosition(0, 0), isWestFirst ? east : west, link);
+        EXPECT_FALSE(isJoined());
+        mMesh.putEmpty({ 0, 0 });
+        mMesh.putEmpty({ 1, 0 });
+    }
+
+    // Two floors in the east tile, and the start in the west one, which has none.
+    Tests::VoxelScene floors;
+    floors.addFloor({ -16, 50 }, { -16, 144 }, 0);
+    floors.addFloor({ 70, 144 }, { -16, 144 }, 0);
+    const std::vector<Link> over{ { .mStart = at(126, 64), .mEnd = at(218, 64), .mArea = AreaType_pathgrid } };
+    put({ 1, 0 }, floors, over);
+    EXPECT_TRUE(areJoined(at(150, 64), at(220, 64), Flag_walk | Flag_usePathgrid));
+    EXPECT_FALSE(areJoined(at(150, 64), at(220, 64), Flag_walk));
 }
 
 /// What `Islands` answers, worked out over the whole mesh at once: a number for each polygon, by its tile's place and
@@ -181,7 +247,8 @@ private:
 };
 
 /// **Islands agree with a flood over the polygons after every change**, over tiles put, put again and taken in random
-/// order while the player walks: floors at two heights, water, doors and pathgrid links into any tile around.
+/// order while the player walks: floors at two heights, water, doors and pathgrid links into tiles as
+/// many as three away.
 TEST_F(NavIslandsTest, islandsAgreeWithAFloodWhateverTheOrder) {
     std::mt19937 random(7);
     const auto draw = [&](const std::int32_t from, const std::int32_t to) {
@@ -200,6 +267,17 @@ TEST_F(NavIslandsTest, islandsAgreeWithAFloodWhateverTheOrder) {
         }
     }
 
+    std::vector<Link> links;
+    for (std::int32_t i = 0; i < 2000; ++i) {
+        const osg::Vec2i start(draw(-9 * 128, 9 * 128), draw(-9 * 128, 9 * 128));
+        const osg::Vec2i end = start + osg::Vec2i(draw(-384, 384), draw(-384, 384));
+        const auto place = [&](const osg::Vec2i& on) {
+            return at(static_cast<float>(on.x()), static_cast<float>(on.y()), static_cast<float>(draw(0, 1) * 60));
+        };
+        const AreaType area = draw(0, 1) == 0 ? AreaType_door : AreaType_pathgrid;
+        links.push_back({ .mStart = place(start), .mEnd = place(end), .mArea = area });
+    }
+
     TilePosition centre(0, 0);
     std::size_t joined = 0;
     std::size_t parted = 0;
@@ -207,18 +285,14 @@ TEST_F(NavIslandsTest, islandsAgreeWithAFloodWhateverTheOrder) {
         const TilePosition tile = centre + TilePosition(draw(-2, 2), draw(-2, 2));
         const std::int32_t deed = draw(0, 9);
         if (deed < 7) {
-            std::vector<Link> links;
-            const auto place = [&](const std::int32_t reach) {
-                return at(
-                    static_cast<float>(128 * tile.x() + draw(-reach, 127 + reach)),
-                    static_cast<float>(128 * tile.y() + draw(-reach, 127 + reach)), static_cast<float>(draw(0, 1) * 60)
-                );
-            };
-            for (std::int32_t i = 0; i < 6; ++i) {
-                const AreaType area = draw(0, 1) == 0 ? AreaType_door : AreaType_pathgrid;
-                links.push_back({ .mStart = place(0), .mEnd = place(100), .mArea = area });
-            }
-            put(tile, scenes[static_cast<std::size_t>(draw(0, 11))], links);
+            std::vector<Link> here;
+            std::ranges::copy_if(links, std::back_inserter(here), [&](const Link& link) {
+                const auto isHere = [&](const osg::Vec3f& place) {
+                    return getTilesAround(mSettings, toNavMeshCoordinates(mSettings, place)).contains(tile);
+                };
+                return isHere(link.mStart) || isHere(link.mEnd);
+            });
+            put(tile, scenes[static_cast<std::size_t>(draw(0, 11))], here);
         } else if (deed == 7) {
             mMesh.putEmpty(tile);
         } else if (deed == 8) {

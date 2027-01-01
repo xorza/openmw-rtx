@@ -24,6 +24,7 @@
 #include <memory>
 #include <optional>
 #include <span>
+#include <tuple>
 #include <vector>
 
 #include <glm/vec3.hpp>
@@ -36,12 +37,61 @@
 #include "polygonref.hpp"
 #include "side.hpp"
 
+/// The places from the first to the last, both among them. None where the last is before the first.
+struct GraphArea {
+    osg::Vec2i mFirst{ 0, 0 };
+    osg::Vec2i mLast{ -1, -1 };
+
+    bool contains(const osg::Vec2i& place) const {
+        return mFirst.x() <= place.x() && place.x() <= mLast.x() && mFirst.y() <= place.y() && place.y() <= mLast.y();
+    }
+};
+
 namespace Nav {
 /// A way from one place to another that the ground does not show: one way, and searched as a polygon of two corners.
 struct GraphConnection {
     glm::vec3 mStart;
     glm::vec3 mEnd;
     AreaType mArea = AreaType_null;
+
+    /// The places of the tiles that may have the ground its start stands on, and its end.
+    GraphArea mStartTiles;
+    GraphArea mEndTiles;
+};
+
+/// How much of a connection is seen from the ground an end may stand on. The better is the lesser.
+enum class LandingSight : std::uint8_t {
+    /// The end, and the way on where the ground is further off than a walker's touch.
+    Whole,
+
+    /// The end alone, from further off than a walker's touch: no ground to stand on, nor is any behind it.
+    EndOnly,
+
+    /// Nothing, and a walker touches the end from it.
+    None,
+};
+
+/// The ground a tile has for an end of a connection.
+struct GraphLanding {
+    glm::vec3 mEnd;
+
+    /// The connection's other end.
+    glm::vec3 mOther;
+    AreaType mArea = AreaType_null;
+    LandingSight mSight = LandingSight::None;
+    std::uint32_t mPolygon = 0;
+    glm::vec3 mPlace{};
+    float mDistanceSquared = 0;
+
+    /// What tells it from the tile's others.
+    auto getKey() const { return std::tuple(mEnd.x, mEnd.y, mEnd.z, mOther.x, mOther.y, mOther.z, mArea); }
+
+    /// Whether the end stands on this and not on `other`: on ground it sees before any it does not, and on the nearer.
+    bool isBetterThan(const GraphLanding& other) const {
+        const bool isHidden = mSight == LandingSight::None;
+        const bool isOtherHidden = other.mSight == LandingSight::None;
+        return isHidden != isOtherHidden ? isOtherHidden : mDistanceSquared < other.mDistanceSquared;
+    }
 };
 
 /// What a `GraphTile` is made of: a tile's polygons as they are stored, with no more than its indices can name.
@@ -85,7 +135,7 @@ struct GraphTileSource {
     /// where the edge is the polygon's.
     std::span<const std::uint8_t> mDetailTriangles;
 
-    /// Those that start in the tile.
+    /// Those the tile may have the ground for that they start on.
     std::span<const GraphConnection> mConnections;
 };
 
@@ -131,7 +181,7 @@ struct GraphLink {
     /// The edge it leaves by, or of a connection the end.
     std::uint8_t mEdge = sNoEdge;
 
-    /// The side of the tile it leaves by.
+    /// The side of the tile whose border it leaves over.
     std::uint8_t mSide = sNoSide;
 
     /// What part of the edge it leaves by, in 255ths.
@@ -240,11 +290,23 @@ public:
         float distanceSquaredMost
     ) const;
 
+    /// The nearest place to `place` of each of the ground's polygons whose box comes within `reach` of it, in `found`.
+    void findWithin(const glm::vec3& place, const glm::vec3& reach, std::vector<NearestPolygon>& found) const;
+
+    /// Gives the tile the ground it has for the ends round it, in the order of their keys, each key once.
+    void setLandings(std::vector<GraphLanding> landings);
+
+    /// The ground the tile has for the `end` of a connection of `area` to or from `other`, or null.
+    const GraphLanding* findLanding(const glm::vec3& end, const glm::vec3& other, AreaType area) const;
+
     /// Makes `link` the first of `polygon`'s.
     void addLink(std::uint32_t polygon, const GraphLink& link);
 
-    /// Takes away every link that leaves by `side`.
-    void removeLinks(std::uint8_t side);
+    /// Takes away every link to a polygon from `first` to `last`.
+    void removeLinks(PolygonRef first, PolygonRef last);
+
+    /// Takes away those of one `polygon`.
+    void removeLinks(std::uint32_t polygon, PolygonRef first, PolygonRef last);
 
     /// Puts a corner of a connection's polygon where it meets the ground.
     void setCorner(const GraphPolygon& connection, const std::size_t corner, const glm::vec3& place) {
@@ -267,6 +329,7 @@ private:
     std::span<GraphTriangle> mTriangles;
     std::span<GraphTreeNode> mTree;
     std::span<GraphConnection> mConnections;
+    std::vector<GraphLanding> mLandings;
 
     /// How many a tile gets is its neighbours' to say. Those that went make a list from `mFreeLink`.
     std::vector<GraphLink> mLinks;
@@ -279,6 +342,8 @@ private:
     void copyDetails(const GraphTileSource& source);
 
     std::optional<float> getHeightOn(std::uint32_t polygon, const glm::vec3& place) const;
+
+    NearestPolygon measure(std::uint32_t polygon, const glm::vec3& place) const;
 
     enum class Edges : std::uint8_t { All, Outline };
 

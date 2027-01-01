@@ -750,6 +750,135 @@ TEST(NavTileBuildTest, theFootOfAWallIsInReachOfTheGround) {
     }
 }
 
+/// Adds a quad told in voxels, the first two of its corners at `low` and the others at `high`.
+void add(
+    std::vector<GroundTriangle>& ground,
+    const std::array<glm::vec2, 4>& corners,
+    const float low,
+    const float high
+) {
+    const auto place
+        = [&](const std::size_t corner) { return glm::vec3(corners[corner], corner < 2 ? low : high) * sVoxel; };
+    ground.push_back({ AreaType_ground, { place(0), place(1), place(2) } });
+    ground.push_back({ AreaType_ground, { place(0), place(2), place(3) } });
+}
+
+/// **A pathgrid's end joins the nearest ground that no wall stands before**, in whichever of four rooms it lies whose
+/// thin walls meet, square or at 65 degrees, and on a floor that ends beside a wall. A door's end reaches no square
+/// corner.
+TEST(NavTileBuildTest, anEndInACornerJoinsItsOwnRoom) {
+    const BuildSettings settings = makeGameSettings();
+    TileBuilder builder(settings);
+    const glm::vec2 middle(64.3f, 63.8f);
+    const auto across = [](const glm::vec2& a, const glm::vec2& b) { return a.x * b.y - a.y * b.x; };
+    for (const std::int32_t radius : { 4, 7, 10 }) {
+        const AgentVoxels size{ .mRadius = radius, .mHeight = 20, .mSwimDepth = 18 };
+        std::size_t doors = 0;
+        for (std::int32_t turn = 0; turn < 12; ++turn) {
+            for (const auto& [corner, isLedge] :
+                { std::pair(90.0f, false), std::pair(65.0f, false), std::pair(90.0f, true), std::pair(65.0f, true) }) {
+                SCOPED_TRACE(
+                    testing::Message() << "radius " << radius << " turn " << turn << " corner " << corner << " ledge "
+                                       << isLedge
+                );
+                const float angle = 0.13f + 0.5f * static_cast<float>(turn);
+                const glm::vec2 along(std::cos(angle), std::sin(angle));
+                const float second = angle + glm::radians(corner);
+                const glm::vec2 aside(std::cos(second), std::sin(second));
+                std::vector<GroundTriangle> ground;
+                const auto addQuad = [&](const glm::vec2& a, const glm::vec2& b, const glm::vec2& c, const glm::vec2& d,
+                                         const float low, const float high) {
+                    const auto place = [&](const glm::vec2& at) { return middle + at * 200.0f; };
+                    add(ground, { place(a), place(b), place(c), place(d) }, low, high);
+                };
+                // With a ledge, the floor ends where the second wall would stand.
+                const glm::vec2 back = isLedge ? glm::vec2(0, 0) : -along;
+                addQuad(back - aside, back + aside, along + aside, along - aside, 0.1f, 0.1f);
+                addQuad(-along, along, along, -along, 0.1f, 80);
+                if (!isLedge) {
+                    addQuad(-aside, aside, aside, -aside, 0.1f, 80);
+                }
+                TileGeometry geometry;
+                GroundBuilder{}.setGround(geometry, {}, ground);
+                std::vector<glm::vec2> rooms{ along + aside, along - aside };
+                if (!isLedge) {
+                    rooms.insert(rooms.end(), { aside - along, -along - aside });
+                }
+                for (const glm::vec2& room : rooms) {
+                    const auto place = [&](const float way) {
+                        return Convert::toOsg(glm::vec3(middle + room * way, 0.1f) * sVoxel);
+                    };
+                    for (const AreaType area : { AreaType_pathgrid, AreaType_door }) {
+                        geometry.mLinks.push_back({ .mStart = place(0.05f), .mEnd = place(30), .mArea = area });
+                    }
+                }
+
+                const auto field = builder.fillVoxels(geometry);
+                ASSERT_TRUE(field.isOk());
+                const auto mesh = builder.buildPolygons(field.value(), {}, size);
+                ASSERT_TRUE(mesh.isOk());
+                const auto tile = makeGraphTile(TileBlock(mesh.value()), geometry, size, TilePosition(0, 0), settings);
+                ASSERT_TRUE(tile.isOk());
+                for (std::size_t i = 0; i < rooms.size(); ++i) {
+                    const glm::vec3 end = toNavMeshCoordinates(settings, geometry.mLinks[2 * i].mStart);
+                    const glm::vec3 other = toNavMeshCoordinates(settings, geometry.mLinks[2 * i].mEnd);
+                    const GraphLanding* const landing = tile.value().findLanding(end, other, AreaType_pathgrid);
+                    ASSERT_NE(landing, nullptr) << i;
+                    const glm::vec2 at = glm::vec2(landing->mPlace.x, landing->mPlace.z) / settings.mCellSize - middle;
+                    EXPECT_GT(across(along, at) * across(along, rooms[i]), 0) << i << ": past the first wall";
+                    EXPECT_GT(across(aside, at) * across(aside, rooms[i]), 0) << i << ": past the second";
+                    doors += corner == 90 && tile.value().findLanding(end, other, AreaType_door) != nullptr ? 1 : 0;
+                }
+            }
+        }
+        EXPECT_LT(doors, 8u) << radius;
+    }
+}
+
+/// A link runs along a wall from a corner of 65 degrees, whose ground is further off than a walker's touch. A post
+/// that the link passes by stands before that ground, and then the end alone sees it.
+TEST(NavTileBuildTest, groundFurtherThanATouchSeesTheWholeLink) {
+    const BuildSettings settings = makeGameSettings();
+    TileBuilder builder(settings);
+    const AgentVoxels size{ .mRadius = 4, .mHeight = 20, .mSwimDepth = 18 };
+    const glm::vec2 corner(40.3f, 30.2f);
+    const float turn = glm::radians(65.0f);
+    for (const bool hasPost : { false, true }) {
+        SCOPED_TRACE(hasPost);
+        std::vector<GroundTriangle> ground;
+        add(ground, { glm::vec2(-50, -50), glm::vec2(-50, 200), glm::vec2(200, 200), glm::vec2(200, -50) }, 0.1f, 0.1f);
+        const auto addWall = [&](const glm::vec2& from, const glm::vec2& to) {
+            add(ground, { corner + from, corner + to, corner + to, corner + from }, 0.1f, 80);
+        };
+        addWall({ 0, 0 }, { 150, 0 });
+        addWall({ 0, 0 }, glm::vec2(std::cos(turn), std::sin(turn)) * 150.0f);
+        if (hasPost) {
+            addWall({ 22, 1.5f }, { 22, 9 });
+        }
+        TileGeometry geometry;
+        GroundBuilder{}.setGround(geometry, {}, ground);
+        const auto place = [&](const float x, const float y) {
+            return Convert::toOsg(glm::vec3(corner + glm::vec2(x, y), 0.1f) * sVoxel);
+        };
+        geometry.mLinks = { { .mStart = place(0.8f, 0.5f), .mEnd = place(45, 0.8f), .mArea = AreaType_pathgrid } };
+
+        const auto field = builder.fillVoxels(geometry);
+        ASSERT_TRUE(field.isOk());
+        const auto mesh = builder.buildPolygons(field.value(), {}, size);
+        ASSERT_TRUE(mesh.isOk());
+        const auto tile = makeGraphTile(TileBlock(mesh.value()), geometry, size, TilePosition(0, 0), settings);
+        ASSERT_TRUE(tile.isOk());
+        const glm::vec3 start = toNavMeshCoordinates(settings, geometry.mLinks[0].mStart);
+        const glm::vec3 end = toNavMeshCoordinates(settings, geometry.mLinks[0].mEnd);
+        const GraphLanding* const landing = tile.value().findLanding(start, end, AreaType_pathgrid);
+        ASSERT_NE(landing, nullptr);
+        EXPECT_EQ(landing->mSight, hasPost ? LandingSight::EndOnly : LandingSight::Whole);
+        const glm::vec2 way = glm::vec2(landing->mPlace.x, landing->mPlace.z) - glm::vec2(start.x, start.z);
+        EXPECT_GT(glm::length(way), tile.value().getLinkReach());
+        EXPECT_NE(tile.value().findLanding(end, start, AreaType_pathgrid), nullptr) << "a touch from the wall";
+    }
+}
+
 TEST(NavTileBuildTest, aWiderWalkersFloorLiesInANarrowersToTheContoursError) {
     std::int32_t looked = 0;
     for (std::uint32_t seed = 0; seed < sSeeds; ++seed) {

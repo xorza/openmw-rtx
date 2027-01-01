@@ -16,6 +16,7 @@
 #include <components/nav/tile/makegraphtile.hpp>
 #include <components/nav/tile/settingsutils.hpp>
 #include <components/nav/tile/tilearea.hpp>
+#include <components/nav/tile/tilegeometry.hpp>
 #include <components/nav/tile/tilemesh.hpp>
 #include <components/nav/types/link.hpp>
 
@@ -45,14 +46,16 @@ struct SmallMesh {
         );
     }
 
-    /// Puts the first tile of `scene` at `tile`.
+    /// Puts the first tile of `scene` at `tile`, with the `links` that start or end there or in its border.
     void put(const TilePosition& tile, const VoxelScene& scene, const std::span<const Link> links = {}) {
         const TileMesh mesh = build(scene);
         if (mesh.isEmpty()) {
             mMesh.putEmpty(tile);
             return;
         }
-        auto made = makeGraphTile(TileBlock(mesh), links, sPerson, tile, mSettings);
+        TileGeometry geometry = scene.gather(0);
+        geometry.mLinks.assign(links.begin(), links.end());
+        auto made = makeGraphTile(TileBlock(mesh), geometry, sPerson, tile, mSettings);
         assert(made.isOk());
         mMesh.put(std::move(made.value()));
     }

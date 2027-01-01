@@ -3,7 +3,6 @@
 #include <algorithm>
 #include <cassert>
 #include <numeric>
-#include <optional>
 #include <span>
 
 #include <components/nav/graph/graphtile.hpp>
@@ -46,22 +45,16 @@ void Islands::update(const TileGraph& graph, const std::uint32_t index) {
     Tile& changed = mTiles[index];
     const GraphTile* const tile = graph.getTile(index);
     if (tile == nullptr) {
-        // Where it was is what its neighbours are found by.
         changed.mGroups.clear();
         changed.mFlags.clear();
         changed.mJoints.clear();
     } else {
-        changed.mPlace = tile->getPlace();
         group(*tile, index, graph);
     }
 
-    // A link is told in the tile it leaves, and reaches no further than the tiles round it.
-    for (std::int32_t x = -1; x <= 1; ++x) {
-        for (std::int32_t y = -1; y <= 1; ++y) {
-            if (const std::optional<std::uint32_t> beside = graph.findAt(changed.mPlace + osg::Vec2i(x, y))) {
-                join(*graph.getTile(*beside), *beside, graph);
-            }
-        }
+    // A link is told in the tile it leaves.
+    for (const std::uint32_t relinked : graph.getRelinked()) {
+        join(*graph.getTile(relinked), relinked, graph);
     }
     ++mRevision;
 }
@@ -92,7 +85,10 @@ void Islands::group(const GraphTile& from, const std::uint32_t index, const Tile
     for (std::uint32_t i = 0; i < polygons.size(); ++i) {
         for (std::uint32_t link = polygons[i].mFirstLink; link != sNoLink; link = from.getLink(link).mNext) {
             const PolygonIndices other = graph.getIndices(from.getLink(link).mTo);
-            if (other.mTile == index && polygons[other.mPolygon].mFlags == polygons[i].mFlags) {
+            // Which ground a connection leads to changes with the tiles round it, and this tile's groups do not.
+            const bool isGround
+                = !polygons[i].isConnection() && other.mTile == index && !polygons[other.mPolygon].isConnection();
+            if (isGround && polygons[other.mPolygon].mFlags == polygons[i].mFlags) {
                 unite(mScratch, i, other.mPolygon);
             }
         }

@@ -25,12 +25,14 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+#include <functional>
 #include <limits>
 #include <memory>
 #include <optional>
 #include <span>
 #include <tuple>
 #include <type_traits>
+#include <utility>
 #include <vector>
 
 #include <components/common/math/math.hpp>
@@ -73,7 +75,7 @@ std::uint16_t getPast(const std::uint16_t source) {
     if (source == GraphPolygon::sWall || (source & GraphPolygon::sBorder) == 0) {
         return source;
     }
-    constexpr std::array<std::uint8_t, 4> sides{ 4, 2, 0, 6 };
+    constexpr std::array<std::uint8_t, 4> sides{ 2, 1, 0, 3 };
     return GraphPolygon::sBorder | sides[source & 3];
 }
 
@@ -147,6 +149,24 @@ struct AskedBox {
         return true;
     }
 };
+
+/// The polygon of the next leaf from `at` on that `asked` meets, with `at` moved past it.
+std::optional<std::uint32_t> takeNextMet(
+    const std::span<const GraphTreeNode> tree,
+    const AskedBox& asked,
+    std::size_t& at
+) {
+    while (at < tree.size()) {
+        const GraphTreeNode& node = tree[at];
+        const bool isLeaf = node.mPolygon >= 0;
+        const bool isMet = asked.meets(node);
+        at += isMet || isLeaf ? 1 : static_cast<std::size_t>(-node.mPolygon);
+        if (isMet && isLeaf) {
+            return static_cast<std::uint32_t>(node.mPolygon);
+        }
+    }
+    return std::nullopt;
+}
 } // namespace
 
 GraphTile::GraphTile(const GraphTileSource& source)
@@ -377,28 +397,47 @@ std::optional<NearestPolygon> GraphTile::findNearest(
     const AskedBox asked(place - reach - mMin, place + reach - mMin, mCellsPerUnit);
     std::optional<NearestPolygon> nearest;
     float distanceSquared = distanceSquaredMost;
-    for (std::size_t i = 0; i < mTree.size();) {
-        const GraphTreeNode& node = mTree[i];
-        const bool isLeaf = node.mPolygon >= 0;
-        const bool isMet = asked.meets(node);
-        i += isMet || isLeaf ? 1 : static_cast<std::size_t>(-node.mPolygon);
-        if (!isMet || !isLeaf) {
+    std::size_t at = 0;
+    while (const std::optional<std::uint32_t> polygon = takeNextMet(mTree, asked, at)) {
+        if ((mPolygons[*polygon].mFlags & include) == 0) {
             continue;
         }
-        const auto polygon = static_cast<std::uint32_t>(node.mPolygon);
-        if ((mPolygons[polygon].mFlags & include) == 0) {
-            continue;
-        }
-        const PlaceOnPolygon on = getNearestOn(polygon, place);
-        const glm::vec3 way = place - on.mPlace;
-        const float step = std::max(0.0f, std::abs(way.y) - mClimb);
-        const float squared = on.mIsOver ? step * step : Common::length2(way);
-        if (squared < distanceSquared) {
-            distanceSquared = squared;
-            nearest = { .mPolygon = polygon, .mPlace = on.mPlace, .mDistanceSquared = squared };
+        const NearestPolygon found = measure(*polygon, place);
+        if (found.mDistanceSquared < distanceSquared) {
+            distanceSquared = found.mDistanceSquared;
+            nearest = found;
         }
     }
     return nearest;
+}
+
+void GraphTile::findWithin(const glm::vec3& place, const glm::vec3& reach, std::vector<NearestPolygon>& found) const {
+    found.clear();
+    const AskedBox asked(place - reach - mMin, place + reach - mMin, mCellsPerUnit);
+    std::size_t at = 0;
+    while (const std::optional<std::uint32_t> polygon = takeNextMet(mTree, asked, at)) {
+        found.push_back(measure(*polygon, place));
+    }
+}
+
+NearestPolygon GraphTile::measure(const std::uint32_t polygon, const glm::vec3& place) const {
+    const PlaceOnPolygon on = getNearestOn(polygon, place);
+    const glm::vec3 way = place - on.mPlace;
+    const float step = std::max(0.0f, std::abs(way.y) - mClimb);
+    return {
+        .mPolygon = polygon, .mPlace = on.mPlace, .mDistanceSquared = on.mIsOver ? step * step : Common::length2(way)
+    };
+}
+
+void GraphTile::setLandings(std::vector<GraphLanding> landings) {
+    assert(std::ranges::adjacent_find(landings, std::ranges::greater_equal{}, &GraphLanding::getKey) == landings.end());
+    mLandings = std::move(landings);
+}
+
+const GraphLanding* GraphTile::findLanding(const glm::vec3& end, const glm::vec3& other, const AreaType area) const {
+    const auto key = GraphLanding{ .mEnd = end, .mOther = other, .mArea = area }.getKey();
+    const auto found = std::ranges::lower_bound(mLandings, key, {}, &GraphLanding::getKey);
+    return found != mLandings.end() && found->getKey() == key ? &*found : nullptr;
 }
 
 void GraphTile::addLink(const std::uint32_t polygon, const GraphLink& link) {
@@ -414,20 +453,24 @@ void GraphTile::addLink(const std::uint32_t polygon, const GraphLink& link) {
     mPolygons[polygon].mFirstLink = index;
 }
 
-void GraphTile::removeLinks(const std::uint8_t side) {
-    for (GraphPolygon& polygon : mPolygons) {
-        std::uint32_t* at = &polygon.mFirstLink;
-        while (*at != sNoLink) {
-            GraphLink& link = mLinks[*at];
-            if (link.mSide != side) {
-                at = &link.mNext;
-                continue;
-            }
-            const std::uint32_t index = *at;
-            *at = link.mNext;
-            link.mNext = mFreeLink;
-            mFreeLink = index;
+void GraphTile::removeLinks(const PolygonRef first, const PolygonRef last) {
+    for (std::uint32_t i = 0; i < mPolygons.size(); ++i) {
+        removeLinks(i, first, last);
+    }
+}
+
+void GraphTile::removeLinks(const std::uint32_t polygon, const PolygonRef first, const PolygonRef last) {
+    std::uint32_t* at = &mPolygons[polygon].mFirstLink;
+    while (*at != sNoLink) {
+        GraphLink& link = mLinks[*at];
+        if (link.mTo < first || link.mTo > last) {
+            at = &link.mNext;
+            continue;
         }
+        const std::uint32_t index = *at;
+        *at = link.mNext;
+        link.mNext = mFreeLink;
+        mFreeLink = index;
     }
 }
 } // namespace Nav

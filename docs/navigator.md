@@ -193,13 +193,21 @@ worker          TileGeometry ── triangles, water, links of one tile
   the detail. No tile of the content sampled has such a place; random scenes do.
 - **A path may come nearer a wall than the body by the contour's error, 1.3 voxels**, and a test holds it to that. A
   smaller error means more polygons.
-- **A link's end joins ground within the walker's radius and the contour's error**, as far as the mesh may end from a
-  wall: the foot of any wall is in reach. Detour's radius alone missed most of them, and now and then a slim walker
-  found no way through a door that a wide one had. An end in a corner lies 1.4 radii off and is still missed. Refused:
-  reaching that far, for a door or for the pathgrid. Of the links that alone joined, 6% landed on ground behind a wall,
-  against 0.1% within the reach, and no rule over the mesh told the two apart. A link that is missed costs little, as a
-  walker with no way follows the pathgrid itself; one joined through a wall leads it astray. Refused too: the widest
-  walker's reach for every size.
+- **A link's end joins the nearest ground it sees.** The mesh ends a walker's radius and the contour's error from a wall,
+  and in a corner of 60 degrees twice that. Ground that far may lie behind the wall, so it is looked for while a tile is
+  made, when the triangles the walls are made of are still at hand. An end that sees none joins what a walker touches it
+  from, as a sill or a door frame often stands before both sides.
+- **Every tile whose border reaches an end offers its ground, and the graph takes the best.** A tile's border is no wall,
+  and the room an end stands in may have its ground past it alone: for the widest walker that was one in eight of the
+  ends that joined nothing. Within its border a tile knows every triangle, so what it says an end sees is so. Refused:
+  the tile the end lies in, as Detour has it, and it joins that tile to the eight round it alone, which dropped every
+  link that passes over a whole tile.
+- **Ground beyond a walker's touch must see the link's other end too.** Else the way from one landing to the other cuts
+  the corner of a wall the link passes by, as one in fifteen of such links did for the widest walker. Refused: looking
+  past the nearest ground an end sees for some that sees both ends. In a narrow doorway that is the far side, and the
+  near side lost its way.
+- **A door's end reaches no further than a walker's touch** *(user)*. A walker that lands far aside crosses the doorway
+  at a slant.
 - **The mesh keeps units of its own.** The game's would spare the conversions, but the searches and the height detail
   hold tolerances told in the mesh's, and they could no longer be held against Detour's answers to the bit.
 - **A size too wide for a tile's border paths at the widest that fits.** Its tiles did not join before.

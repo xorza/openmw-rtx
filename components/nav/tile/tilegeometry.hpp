@@ -30,7 +30,7 @@ struct TileGeometry {
 
     std::vector<WaterPlane> mWater;
 
-    /// Those that start in the tile, where the world has them: the polygons do not depend on them.
+    /// Those that start or end in the tile, where the world has them: the polygons do not depend on them.
     std::vector<Link> mLinks;
 
     /// Whether an object in it was moved after it was added: ground of one moment, whose tile is never stored.

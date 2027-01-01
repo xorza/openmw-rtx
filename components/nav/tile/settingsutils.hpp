@@ -98,6 +98,15 @@ inline TileRange getTilesCentredIn(const BuildSettings& settings, const TileBoun
     return TileRange{ .mBegin = getFirstPast(bounds.mMin), .mEnd = getFirstPast(bounds.mMax) };
 }
 
+/// The tiles that `place`, in the mesh's units, lies in or in the border of.
+inline TileRange getTilesAround(const BuildSettings& settings, const glm::vec3& place) {
+    const float border = getBorderSize(settings);
+    return TileRange{
+        .mBegin = getTilePosition(settings, glm::vec2(place.x, place.z) - border),
+        .mEnd = getTilePosition(settings, glm::vec2(place.x, place.z) + border) + TilePosition(1, 1),
+    };
+}
+
 /// The tiles that what lies in `bounds`, in the game's units, is part of: those whose border it reaches among them.
 inline TileRange getTilesReaching(const BuildSettings& settings, const TileBounds& bounds) {
     const float border = getBorderSize(settings);

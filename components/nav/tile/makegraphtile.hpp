@@ -1,7 +1,5 @@
 #pragma once
 
-#include <span>
-
 #include <components/common/language/result.hpp>
 #include <components/nav/graph/graphtile.hpp>
 
@@ -11,14 +9,14 @@
 namespace Nav {
 struct AgentVoxels;
 struct BuildSettings;
-struct Link;
+struct TileGeometry;
 class TileBlock;
 
-/// The tile `mesh` makes at `position` for walkers of `size`, with those of `links` that start in it. `mesh` has
-/// something to walk on.
+/// The tile `mesh`, built of `geometry`, makes at `position` for walkers of `size`, with those of its links that start
+/// in the tile. `mesh` has something to walk on.
 Result<GraphTile, BuildError> makeGraphTile(
     TileBlock mesh,
-    std::span<const Link> links,
+    const TileGeometry& geometry,
     const AgentVoxels& size,
     const TilePosition& position,
     const BuildSettings& settings

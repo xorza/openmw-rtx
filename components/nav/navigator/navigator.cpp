@@ -417,8 +417,7 @@ void Navigator::makeTile(const Target& target, const TileBlock mesh, const Work&
         return;
     }
     // Made ahead of the mesh's lock, which every query waits on.
-    Result<GraphTile, BuildError> made
-        = makeGraphTile(mesh, work.mGeometry.mLinks, target.mSize, tile, mSettings.mRecast);
+    Result<GraphTile, BuildError> made = makeGraphTile(mesh, work.mGeometry, target.mSize, tile, mSettings.mRecast);
     if (!made.isOk()) {
         warn(tile, target.mSize, nameOf(made.error()));
         target.mMesh->putEmpty(tile);

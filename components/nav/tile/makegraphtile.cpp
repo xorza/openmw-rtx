@@ -5,7 +5,6 @@
 #include <cstddef>
 #include <cstdint>
 #include <limits>
-#include <span>
 #include <utility>
 #include <vector>
 
@@ -15,7 +14,9 @@
 
 #include "agentvoxels.hpp"
 #include "buildsettings.hpp"
+#include "landlinks.hpp"
 #include "settingsutils.hpp"
+#include "tilegeometry.hpp"
 #include "tilemesh.hpp"
 
 namespace Nav {
@@ -52,7 +53,7 @@ HeightRange getDetailHeights(const TileMeshView& view, const float bottom, const
 
 Result<GraphTile, BuildError> makeGraphTile(
     const TileBlock mesh,
-    const std::span<const Link> links,
+    const TileGeometry& geometry,
     const AgentVoxels& size,
     const TilePosition& position,
     const BuildSettings& settings
@@ -76,18 +77,28 @@ Result<GraphTile, BuildError> makeGraphTile(
 
     const glm::vec3 detailOrigin(view.mDetailOffset, view.mMinHeight + settings.mCellHeight, view.mDetailOffset);
     std::vector<GraphConnection> connections;
+    const std::vector<Link>& links = geometry.mLinks;
     if (!links.empty()) {
         const auto [lowest, highest] = getDetailHeights(view, detailOrigin.y, settings.mCellHeight);
         const auto startsHere = [&](const glm::vec3& start) {
-            return start.x >= min.x && start.x < max.x && start.z >= min.z && start.z < max.z
-                && start.y >= lowest - climb && start.y <= highest + climb;
+            return getTilesAround(settings, start).contains(position) && start.y >= lowest - climb
+                && start.y <= highest + climb;
+        };
+        const auto getArea = [&](const glm::vec3& place) {
+            const TileRange tiles = getTilesAround(settings, place);
+            return GraphArea{ .mFirst = tiles.mBegin, .mLast = tiles.mEnd - TilePosition(1, 1) };
         };
         connections.reserve(links.size());
         for (const Link& link : links) {
             const glm::vec3 start = toNavMeshCoordinates(settings, link.mStart);
             if (startsHere(start)) {
+                const glm::vec3 end = toNavMeshCoordinates(settings, link.mEnd);
                 connections.push_back(
-                    { .mStart = start, .mEnd = toNavMeshCoordinates(settings, link.mEnd), .mArea = link.mArea }
+                    { .mStart = start,
+                        .mEnd = end,
+                        .mArea = link.mArea,
+                        .mStartTiles = getArea(start),
+                        .mEndTiles = getArea(end) }
                 );
             }
         }
@@ -100,7 +111,7 @@ Result<GraphTile, BuildError> makeGraphTile(
     if (view.mVertices.size() + 2 * connections.size() > std::numeric_limits<std::uint16_t>::max()) {
         return Err{ BuildError::TooManyCorners };
     }
-    return GraphTile(
+    GraphTile tile(
         GraphTileSource{ .mPlace = position,
             .mMin = min,
             .mMax = max,
@@ -117,5 +128,7 @@ Result<GraphTile, BuildError> makeGraphTile(
             .mDetailTriangles = view.mDetailTriangles,
             .mConnections = connections }
     );
+    tile.setLandings(landLinks(tile, geometry, size, settings));
+    return tile;
 }
 } // namespace Nav

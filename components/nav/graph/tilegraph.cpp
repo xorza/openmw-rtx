@@ -19,6 +19,7 @@
 #include "tilegraph.hpp"
 
 #include <algorithm>
+#include <array>
 #include <bit>
 #include <cassert>
 #include <cmath>
@@ -26,6 +27,7 @@
 #include <cstdint>
 #include <limits>
 #include <optional>
+#include <span>
 #include <type_traits>
 #include <utility>
 
@@ -33,8 +35,6 @@
 
 namespace Nav {
 namespace {
-constexpr Flags sAnyFlags = std::numeric_limits<Flags>::max();
-
 /// How far apart two borders may lie, and how little two edges on them may share.
 constexpr float sBorderSlack = 0.01f;
 
@@ -83,34 +83,9 @@ bool meet(const BorderEdge& a, const BorderEdge& b, const float climb) {
     return stepAtBegin * stepAtBegin <= most || stepAtEnd * stepAtEnd <= most;
 }
 
-/// Which side of `tile` `place` lies past.
-std::uint8_t getSide(const GraphTile& tile, const glm::vec3& place) {
-    const auto getOffset = [](const float at, const float min, const float max) {
-        return at >= max ? 1 : at < min ? -1 : 0;
-    };
-    const osg::Vec2i offset(
-        getOffset(place.x, tile.getMin().x, tile.getMax().x), getOffset(place.z, tile.getMin().z, tile.getMax().z)
-    );
-    for (std::uint8_t side = 0; side < sSides; ++side) {
-        if (getStep(side) == offset) {
-            return side;
-        }
-    }
-    return sNoSide;
-}
-
-/// Where a connection's end meets the ground of `tile`: within reach of its walkers across, and a step of theirs in
-/// height.
-std::optional<NearestPolygon> findLanding(const GraphTile& tile, const glm::vec3& end, const GraphTile& of) {
-    const glm::vec3 reach(of.getLinkReach(), of.getClimb(), of.getLinkReach());
-    const std::optional<NearestPolygon> found
-        = tile.findNearest(end, reach, sAnyFlags, std::numeric_limits<float>::max());
-    if (!found.has_value()) {
-        return std::nullopt;
-    }
-    const float x = found->mPlace.x - end.x;
-    const float z = found->mPlace.z - end.z;
-    return x * x + z * z > of.getLinkReach() * of.getLinkReach() ? std::nullopt : found;
+/// Whether a tile at `place` may have ground for an end of `connection`.
+bool isNear(const GraphConnection& connection, const osg::Vec2i& place) {
+    return connection.mStartTiles.contains(place) || connection.mEndTiles.contains(place);
 }
 
 std::uint8_t toShare(const float at, const float begin, const float end) {
@@ -143,14 +118,12 @@ std::uint32_t TileGraph::add(GraphTile&& tile) {
     updateArea();
 
     linkInside(index);
-    linkStarts(index);
-    linkEnds(index, index, sNoSide);
+    findRelinked(place);
+    linkConnections(place);
     for (std::uint8_t side = 0; side < sSides; ++side) {
         if (const std::optional<std::uint32_t> beside = findAt(place + getStep(side))) {
             linkBorder(index, *beside, side);
             linkBorder(*beside, index, getOpposite(side));
-            linkEnds(*beside, index, getOpposite(side));
-            linkEnds(index, *beside, side);
         }
     }
     return index;
@@ -166,15 +139,14 @@ std::uint32_t TileGraph::remove(const osg::Vec2i& place) {
     Slot& slot = mSlots[index];
     *at = slot.mNext;
     slot.mTile.reset();
+    findRelinked(place);
+    for (const std::uint32_t from : mRelinked) {
+        mSlots[from].mTile->removeLinks(getRef(index, 0), getRef(index, (1u << mPolygonBits) - 1));
+    }
+    linkConnections(place);
     slot.mGeneration = std::max((slot.mGeneration + 1) & (0xffffffff >> (mPolygonBits + mTileBits)), 1u);
     slot.mNext = std::exchange(mFree, index);
     updateArea();
-
-    for (std::uint8_t side = 0; side < sSides; ++side) {
-        if (const std::optional<std::uint32_t> beside = findAt(place + getStep(side))) {
-            mSlots[*beside].mTile->removeLinks(getOpposite(side));
-        }
-    }
     return index;
 }
 
@@ -222,6 +194,23 @@ void TileGraph::updateArea() {
     mArea = area;
 }
 
+void TileGraph::findRelinked(const osg::Vec2i& place) {
+    mRelinked.clear();
+    for (std::uint32_t i = 0; i < mSlots.size(); ++i) {
+        if (!mSlots[i].mTile.has_value()) {
+            continue;
+        }
+        const GraphTile& tile = *mSlots[i].mTile;
+        const osg::Vec2i way = tile.getPlace() - place;
+        if (std::abs(way.x()) + std::abs(way.y()) <= 1
+            || std::ranges::any_of(tile.getConnections(), [&](const GraphConnection& connection) {
+                   return isNear(connection, place);
+               })) {
+            mRelinked.push_back(i);
+        }
+    }
+}
+
 void TileGraph::linkInside(const std::uint32_t index) {
     GraphTile& tile = *mSlots[index].mTile;
     for (std::uint32_t i = 0; i < tile.getPolygons().size(); ++i) {
@@ -238,18 +227,64 @@ void TileGraph::linkInside(const std::uint32_t index) {
     }
 }
 
-void TileGraph::linkStarts(const std::uint32_t index) {
-    GraphTile& tile = *mSlots[index].mTile;
-    const std::size_t ground = tile.getPolygons().size() - tile.getConnections().size();
-    for (std::size_t i = 0; i < tile.getConnections().size(); ++i) {
-        const std::optional<NearestPolygon> landing = findLanding(tile, tile.getConnections()[i].mStart, tile);
-        if (!landing.has_value()) {
-            continue;
+std::optional<TileLanding> TileGraph::findLanding(
+    const glm::vec3& end,
+    const glm::vec3& other,
+    const AreaType area,
+    const GraphArea& tiles
+) const {
+    std::optional<TileLanding> best;
+    for (std::int32_t x = tiles.mFirst.x(); x <= tiles.mLast.x(); ++x) {
+        for (std::int32_t y = tiles.mFirst.y(); y <= tiles.mLast.y(); ++y) {
+            const std::optional<std::uint32_t> index = findAt({ x, y });
+            const GraphLanding* const landing
+                = index.has_value() ? mSlots[*index].mTile->findLanding(end, other, area) : nullptr;
+            if (landing != nullptr && (!best.has_value() || landing->isBetterThan(*best->mLanding))) {
+                best = { .mTile = *index, .mLanding = landing };
+            }
         }
-        const auto polygon = static_cast<std::uint32_t>(ground + i);
-        tile.setCorner(tile.getPolygons()[polygon], 0, landing->mPlace);
-        tile.addLink(polygon, { .mTo = getRef(index, landing->mPolygon), .mEdge = 0 });
-        tile.addLink(landing->mPolygon, { .mTo = getRef(index, polygon) });
+    }
+    return best.has_value() && best->mLanding->mSight != LandingSight::EndOnly ? best : std::nullopt;
+}
+
+void TileGraph::linkConnections(const osg::Vec2i& place) {
+    for (const std::uint32_t index : mRelinked) {
+        const std::span<const GraphConnection> connections = mSlots[index].mTile->getConnections();
+        for (std::size_t i = 0; i < connections.size(); ++i) {
+            if (isNear(connections[i], place)) {
+                linkConnection(index, i);
+            }
+        }
+    }
+}
+
+void TileGraph::linkConnection(const std::uint32_t index, const std::size_t connection) {
+    GraphTile& tile = *mSlots[index].mTile;
+    const GraphConnection& linked = tile.getConnections()[connection];
+    const std::size_t ground = tile.getPolygons().size() - tile.getConnections().size();
+    const auto polygon = static_cast<std::uint32_t>(ground + connection);
+    const PolygonRef self = getRef(index, polygon);
+    const std::array ends{ linked.mStart, linked.mEnd };
+    for (std::uint32_t i = tile.getPolygons()[polygon].mFirstLink; i != sNoLink; i = tile.getLink(i).mNext) {
+        if (tile.getLink(i).mEdge == 0) {
+            tile.removeLinks(getIndices(tile.getLink(i).mTo).mPolygon, self, self);
+        }
+    }
+    tile.removeLinks(polygon, PolygonRef::None, static_cast<PolygonRef>(0xffffffff));
+    for (std::size_t i = 0; i < ends.size(); ++i) {
+        tile.setCorner(tile.getPolygons()[polygon], i, ends[i]);
+    }
+
+    const auto start = findLanding(linked.mStart, linked.mEnd, linked.mArea, linked.mStartTiles);
+    if (!start.has_value() || start->mTile != index) {
+        return;
+    }
+    tile.setCorner(tile.getPolygons()[polygon], 0, start->mLanding->mPlace);
+    tile.addLink(polygon, { .mTo = getRef(index, start->mLanding->mPolygon), .mEdge = 0 });
+    tile.addLink(start->mLanding->mPolygon, { .mTo = self });
+    if (const auto end = findLanding(linked.mEnd, linked.mStart, linked.mArea, linked.mEndTiles)) {
+        tile.setCorner(tile.getPolygons()[polygon], 1, end->mLanding->mPlace);
+        tile.addLink(polygon, { .mTo = getRef(end->mTile, end->mLanding->mPolygon), .mEdge = 1 });
     }
 }
 
@@ -292,24 +327,6 @@ void TileGraph::linkBorder(const std::uint32_t from, const std::uint32_t to, con
                     );
                 }
             }
-        }
-    }
-}
-
-void TileGraph::linkEnds(const std::uint32_t from, const std::uint32_t to, const std::uint8_t side) {
-    GraphTile& tile = *mSlots[from].mTile;
-    const std::size_t ground = tile.getPolygons().size() - tile.getConnections().size();
-    for (std::size_t i = 0; i < tile.getConnections().size(); ++i) {
-        const auto polygon = static_cast<std::uint32_t>(ground + i);
-        const glm::vec3& end = tile.getConnections()[i].mEnd;
-        const bool isStarted = tile.getPolygons()[polygon].mFirstLink != sNoLink;
-        if (!isStarted || getSide(tile, end) != side) {
-            continue;
-        }
-        const std::optional<NearestPolygon> landing = findLanding(*mSlots[to].mTile, end, tile);
-        if (landing.has_value()) {
-            tile.setCorner(tile.getPolygons()[polygon], 1, landing->mPlace);
-            tile.addLink(polygon, { .mTo = getRef(to, landing->mPolygon), .mEdge = 1, .mSide = side });
         }
     }
 }

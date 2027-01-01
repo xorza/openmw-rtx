@@ -60,7 +60,7 @@ GraphTile makeJoinable(
     const std::size_t size,
     const BuildSettings& settings
 ) {
-    auto made = makeGraphTile(TileBlock(mesh), tile.mGeometry.mLinks, tile.mSizes[size], TilePosition(3, 5), settings);
+    auto made = makeGraphTile(TileBlock(mesh), tile.mGeometry, tile.mSizes[size], TilePosition(3, 5), settings);
     if (!made.isOk()) {
         throw std::runtime_error("a tile of the workload cannot be made");
     }

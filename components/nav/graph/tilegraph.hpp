@@ -21,6 +21,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <optional>
+#include <span>
 #include <vector>
 
 #include <glm/vec3.hpp>
@@ -40,10 +41,10 @@ struct GraphShape {
     std::int32_t mPolygonsMost = 0;
 };
 
-/// The places from the first to the last, both among them. None where the last is before the first.
-struct GraphArea {
-    osg::Vec2i mFirst{ 0, 0 };
-    osg::Vec2i mLast{ -1, -1 };
+/// The ground an end of a connection stands on, and the index of the tile it is of.
+struct TileLanding {
+    std::uint32_t mTile = 0;
+    const GraphLanding* mLanding = nullptr;
 };
 
 /// Tiles joined where their borders meet, one a place.
@@ -53,11 +54,25 @@ class TileGraph {
 public:
     explicit TileGraph(const GraphShape& shape);
 
-    /// Joins `tile` to those round it, and answers its index. Its place is free, and there is room.
+    /// Joins `tile` to those round it and to those a connection leads to or from, and answers its index. Its place is
+    /// free, and there is room.
     std::uint32_t add(GraphTile&& tile);
 
-    /// Takes the tile at `place`, which has one, away from those round it, and answers the index it had.
+    /// Takes the tile at `place`, which has one, away from those joined to it, and answers the index it
+    /// had.
     std::uint32_t remove(const osg::Vec2i& place);
+
+    /// The ground the `end` of a connection of `area` to or from `other` stands on, of what those of `tiles` that are
+    /// there have for it.
+    std::optional<TileLanding> findLanding(
+        const glm::vec3& end,
+        const glm::vec3& other,
+        AreaType area,
+        const GraphArea& tiles
+    ) const;
+
+    /// The tiles whose links the last change may have touched.
+    std::span<const std::uint32_t> getRelinked() const { return mRelinked; }
 
     /// The index of the tile at `place`.
     std::optional<std::uint32_t> findAt(const osg::Vec2i& place) const;
@@ -103,21 +118,24 @@ private:
     std::vector<std::uint32_t> mBuckets;
     std::uint32_t mFree = 0;
     GraphArea mArea;
+    std::vector<std::uint32_t> mRelinked;
 
     void updateArea();
+
+    /// Has `mRelinked` name the tiles that may have links into one at `place`, itself among them.
+    void findRelinked(const osg::Vec2i& place);
 
     std::size_t getBucket(const osg::Vec2i& place) const;
 
     void linkInside(std::uint32_t index);
 
-    /// Links the connections of the tile at `index` to where they start.
-    void linkStarts(std::uint32_t index);
+    /// Links again the connections of `mRelinked` that a tile at `place` may have ground for.
+    void linkConnections(const osg::Vec2i& place);
+
+    /// Links a connection of the tile at `index` to the ground at both its ends, where it starts on that tile's.
+    void linkConnection(std::uint32_t index, std::size_t connection);
 
     /// Links the edges of the tile at `from` on its border `side` to those of the tile at `to` past it.
     void linkBorder(std::uint32_t from, std::uint32_t to, std::uint8_t side);
-
-    /// Links the connections of the tile at `from` that end past `side`, or inside for `sNoSide`, to where they end in
-    /// the tile at `to`.
-    void linkEnds(std::uint32_t from, std::uint32_t to, std::uint8_t side);
 };
 } // namespace Nav

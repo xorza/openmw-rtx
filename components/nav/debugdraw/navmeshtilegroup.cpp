@@ -33,6 +33,8 @@
 #include <components/nav/graph/tilegraph.hpp>
 #include <components/nav/mesh/meshqueries.hpp>
 #include <components/nav/tile/buildsettings.hpp>
+#include <components/nav/tile/landlinks.hpp>
+#include <components/nav/tile/settingsutils.hpp>
 #include <components/nav/types/areatype.hpp>
 
 #include "detourdebugdraw.hpp"
@@ -147,23 +149,29 @@ void drawEdges(DebugDraw& draw, const GraphTile& tile) {
     draw.end();
 }
 
-/// Each from where it was asked for to where it meets the ground, with a red ring round an end that meets none.
-void drawConnections(DebugDraw& draw, const GraphTile& tile) {
+/// Each from where it was asked for to where it meets the ground, with a red ring round an end that meets none. The
+/// tile it starts on draws it, or where no tile has ground for that the one its start lies in.
+void drawConnections(DebugDraw& draw, const TileGraph& graph, const GraphTile& tile, const BuildSettings& settings) {
     draw.begin(osg::PrimitiveSet::LINES);
-    for (std::size_t i = 0; i < tile.getConnections().size(); ++i) {
-        const GraphConnection& connection = tile.getConnections()[i];
-        const GraphPolygon& polygon = tile.getPolygons()[countGround(tile) + i];
-        const std::uint32_t colour = Colours::withAlpha(colourOfArea(connection.mArea), 220);
-        const glm::vec3 ends[]{ connection.mStart, connection.mEnd };
-        for (std::size_t end = 0; end < 2; ++end) {
-            draw.addLine(tile.getCorner(polygon, end), ends[end], colour);
-            draw.addCircle(
-                ends[end] + glm::vec3(0, 0.1f, 0), tile.getLinkReach(),
-                isLinked(tile, polygon, end) ? colour : Colours::withAlpha(Colours::pack(220, 32, 16), 196)
-            );
-            draw.addLine(ends[end], ends[end] + glm::vec3(0, 0.2f, 0), Colours::withAlpha(sEdge, 196));
+    for (std::size_t linked = 0; linked < tile.getConnections().size(); ++linked) {
+        const GraphPolygon& polygon = tile.getPolygons()[countGround(tile) + linked];
+        const auto& [start, end, area, startTiles, endTiles] = tile.getConnections()[linked];
+        const bool isStray = getTilePosition(settings, start) == tile.getPlace()
+            && !graph.findLanding(start, end, area, startTiles).has_value();
+        if (!isStray && !isLinked(tile, polygon, 0)) {
+            continue;
         }
-        draw.addArc(connection.mStart, connection.mEnd, 0.25f, 0.6f, colour);
+        const std::uint32_t colour = Colours::withAlpha(colourOfArea(area), 220);
+        const glm::vec3 ends[]{ start, end };
+        for (std::size_t i = 0; i < 2; ++i) {
+            draw.addLine(tile.getCorner(polygon, i), ends[i], colour);
+            draw.addCircle(
+                ends[i] + glm::vec3(0, 0.1f, 0), getLandingReach(tile, area),
+                isLinked(tile, polygon, i) ? colour : Colours::withAlpha(Colours::pack(220, 32, 16), 196)
+            );
+            draw.addLine(ends[i], ends[i] + glm::vec3(0, 0.2f, 0), Colours::withAlpha(sEdge, 196));
+        }
+        draw.addArc(start, end, 0.25f, 0.6f, colour);
     }
     draw.end();
 }
@@ -195,7 +203,7 @@ osg::ref_ptr<osg::Group> createNavMeshTileGroup(
     DebugDraw draw(*group, debugDrawStateSet, osg::Vec3f(0, 0, shift), 1.0f / settings.mRecastScaleFactor);
     drawGround(draw, drawn, heat);
     drawEdges(draw, drawn);
-    drawConnections(draw, drawn);
+    drawConnections(draw, queries.getGraph(), drawn, settings);
     drawVertices(draw, drawn);
     return group;
 }

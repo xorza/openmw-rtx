@@ -2,7 +2,6 @@
 #include <cstddef>
 #include <cstdint>
 #include <random>
-#include <span>
 #include <stdexcept>
 #include <utility>
 #include <vector>

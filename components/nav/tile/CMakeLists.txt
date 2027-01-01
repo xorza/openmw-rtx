@@ -16,6 +16,7 @@ openmw_add_library(
         agentvoxels.cpp
         builderror.cpp
         groundbuilder.cpp
+        landlinks.cpp
         makegraphtile.cpp
         tilearea.cpp
         tilebuilder.cpp
@@ -26,6 +27,7 @@ openmw_add_library(
         builderror.hpp
         buildsettings.hpp
         groundbuilder.hpp
+        landlinks.hpp
         makegraphtile.hpp
         recastparams.hpp
         settingsutils.hpp

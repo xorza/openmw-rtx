@@ -178,7 +178,7 @@ void GraphSearch::findPath(
             }
             const std::uint32_t entry = polygon.isConnection() ? static_cast<std::uint32_t>(best->mPolygon)
                 : link.mSide == sNoSide                        ? 0
-                                                               : link.mSide / 2;
+                                                               : link.mSide;
             SearchNode* const node = mNodes.get(link.mTo, entry);
             if (node == nullptr) {
                 continue;
