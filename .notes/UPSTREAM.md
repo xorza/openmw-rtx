@@ -414,7 +414,8 @@ which the merge places in this layout.
 - **OpenMW-CS and the console tools** (`bsatool`, `esmtool`, `niftest`, `openmw-bulletobjecttool`,
   `openmw-essimporter`), with their tests, `extern/osgQt` and what only they read in `components/`: the editor held a
   third of the merges that conflicted, and upstream's own programs edit and unpack the same content.
-  `Settings::Manager::load` takes no switch for the editor's settings. Cost: no import of the original game's saves.
+  `Settings::Manager::load` takes no switch for the editor's settings, and `components/version` states no copyright
+  year, which only the editor's About showed. Cost: no import of the original game's saves.
 - **GitLab's pipeline, macOS and Android**, with every branch of theirs, the FreeBSD, OpenBSD and MinGW ones, and the
   from-source builds of OSG, Bullet and ICU. `omw integration` pins the example suite's revision, which `upstream.yml`
   copies from upstream's pipeline.
