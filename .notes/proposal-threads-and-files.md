@@ -244,7 +244,6 @@ void loadData(std::int32_t dataTypes, LandData& data, const Files::SharedFile& f
 
 **One lint, in `.clang-tidy`'s `CustomChecks`**, over upstream's code too and on both systems in CI. It refuses:
 
-- the standard's and OpenThreads' mutexes, and `std::condition_variable`;
 - the file streams, `std::filesystem`'s iterators and entries, and those of its functions that reach the disk;
 - `fopen`, and what SDL and OpenSceneGraph open by name;
 - `Platform`'s own calls for a thread or a file.
@@ -309,12 +308,7 @@ work there, as the renderer reads those.
 
 ## Order
 
-One commit each; the tree works after every one. Threads, locks and files are three parts that need nothing of each
-other, and the last step needs none of them.
-
-**Locks**
-
-7. **The lock rule on.**
+One commit each; the tree works after every one. The last step needs none of the others.
 
 **Files**
 

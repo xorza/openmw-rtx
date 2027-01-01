@@ -371,6 +371,7 @@ global, which is easier to add and hides who uses it, and of which two tests cou
   system asserts as it goes that every thread has ended.
 - **Every lock is a named one** *(user)*, upstream's too: a `Mutex` of `components/common/locking`, beside the data it
   guards. The name says in a report which lock is meant, and one class of locks is the one place to measure them from.
+  The lint refuses the standard's and OpenThreads' own, but in the crash catcher, the platform layer and the launcher.
 - **A wait says what it waits for.** The system may wake a wait for no reason, so `Condition::wait` takes the question
   and asks it again. Refused: `std::condition_variable_any` for all of them, which takes any lock but
   [may be slower](https://en.cppreference.com/w/cpp/thread/condition_variable_any); it stays where a stop token ends

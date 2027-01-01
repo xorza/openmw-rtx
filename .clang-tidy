@@ -228,6 +228,13 @@ CustomChecks:
       - BindName: made
         Message: "a program's `main` makes the one `Threads::ThreadSystem` and hands it down"
         Level: Warning
+  - Name: lock-without-a-name
+    Query: |
+      match typeLoc(loc(qualType(hasDeclaration(cxxRecordDecl(hasAnyName("::std::mutex", "::std::timed_mutex", "::std::recursive_mutex", "::std::recursive_timed_mutex", "::std::shared_mutex", "::std::shared_timed_mutex", "::std::condition_variable", "::OpenThreads::Mutex", "::OpenThreads::ReentrantMutex", "::OpenThreads::ReadWriteMutex", "::OpenThreads::ReentrantReadWriteMutex", "::OpenThreads::Condition"))))), unless(hasAncestor(nestedNameSpecifierLoc())), unless(hasAncestor(decl(isInstantiated()))), unless(isExpansionInFileMatching("(components.(crashcatcher|platform|common.locking)|apps.(benchmarks|[a-z]+_tests|launcher|wizard))[/\\]"))).bind("use")
+    Diagnostic:
+      - BindName: use
+        Message: "a lock is a named `Mutex`, and a wait on it a `Condition` (`components/common/locking`)"
+        Level: Warning
 CheckOptions:
   # A script that does not compile has reported why to the error handler before it throws.
   bugprone-empty-catch.AllowEmptyCatchForExceptions: 'Compiler::SourceException'
