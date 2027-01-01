@@ -7,6 +7,7 @@
 #include <gtest/gtest.h>
 
 #include <components/disk/filesystem.hpp>
+#include <components/files/conversion.hpp>
 #include <components/testing/util.hpp>
 #include <components/vfs/filemap.hpp>
 #include <components/vfs/filesystemarchive.hpp>
@@ -38,7 +39,7 @@ TEST(VFSFileSystemArchiveLinksTest, aLinkIsWalkedAndALoopIsRefused) {
         const FileSystemArchive looped(disk, folder / "data", {});
         ADD_FAILURE() << "a folder that holds itself was read";
     } catch (const std::runtime_error& refused) {
-        const std::string named = (folder / "data" / "meshes" / "back").string();
+        const std::string named = Files::pathToUnicodeString(folder / "data" / "meshes" / "back");
         EXPECT_EQ(std::string(refused.what()), "\"" + named + "\" links back to a folder it stands in");
     }
     EXPECT_NO_THROW(FileSystemArchive(disk, folder / "data", { "back/" })) << "an ignored link is not followed";
