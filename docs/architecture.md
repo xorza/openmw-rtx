@@ -274,6 +274,11 @@ them.
   every step filled it from its start.
 - **The start is one table under one loading screen** *(user)* (`Engine::load`): a new step is a line in it, and the log
   says how long each took. The archives are opened before the screen, whose own pictures and fonts are in them.
+- **A start into a save or a new game opens it as the table's last step** *(user)* (`Engine::openSave`,
+  `Engine::startNewGame`), so one wait has one bar. A new game leaves the loading screen's mode first, as it leaves the
+  main menu's: its first scripts ask for `MenuMode`. A load asked for later, a door or New Game in the menu, has a bar
+  of its own. Refused: a bar that remembers where the last load ended, which cannot tell the next step of one wait from
+  a new wait.
 - **The window is shown with its first picture** *(user)* (`Renderer::showWindow`), once the loading screen can draw
   and before any of its work. It stood empty while the device was made. The price: nothing is on the screen for about
   the first second, and a start that fails shows only its error. Shown first and then drawn, since on Wayland a window
@@ -284,7 +289,8 @@ them.
 - **The content files are read beside the window and the renderer** (`MWWorld::ContentRead`), which need nothing of
   them, by one thread. Until the reading ends, its store is that thread's alone, and nothing asks for a game setting.
   Refused: several threads, which would need a store a file and a merge that knows each record's rule, for a wait the
-  renderer mostly hides.
+  renderer mostly hides; and starting after the first picture, 0.7 s longer on a large mod list for a picture that comes
+  no sooner.
 - **Both logos play after the loading, over the menu already open** *(user)*. It costs the company logo's overlap with
   the content's reading, 2.6 s on a large mod list.
 - **A weight is a share of the bar, not a forecast.** A first start spends minutes in steps a warm one passes at once,
@@ -294,6 +300,9 @@ them.
   shows and the tiles actors walk on are waited for in the change's own load. Refused: the navigator's wait a frame
   later, which put a loading screen after a new game's video. Telling the navigator of the scene costs a crossing time,
   so a crossing tells it no more often than it did.
+- **The cell preloader does not read navmesh tiles ahead** *(user)*. No crossing waited for them
+  (`research/2027-01-01-what-a-start-and-a-crossing-wait-for.md`): what a crossing brings is a cell away, and the wait
+  asks for half a cell round the player.
 - **Every placed object is read once and kept in one table** *(user)* (`ESM::CellReferences`): the cells in play, a
   save, the navigation mesh, the distance and the counts all read it. Each opened the files again before, by a
   rule of its own for which mod wins. The rule is play's: the last file to write an object decides it, and a moved one
