@@ -24,6 +24,7 @@
 #include <memory>
 #include <optional>
 #include <span>
+#include <vector>
 
 #include <glm/vec3.hpp>
 #include <osg/Vec2i>
@@ -189,7 +190,7 @@ struct NearestPolygon {
     float mDistanceSquared = 0;
 };
 
-/// One tile: its polygons, their links and its tree, in one block it owns. Moved and never copied.
+/// One tile: its polygons and its tree in one block it owns, and their links. Moved and never copied.
 ///
 /// The links and where a connection's ends stand are the `TileGraph`'s to make, once the tile is in it.
 class GraphTile {
@@ -239,8 +240,7 @@ public:
         float distanceSquaredMost
     ) const;
 
-    /// Makes `link` the first of `polygon`'s. There is room for three over each edge on the border, one over any other
-    /// and four a connection, and a link past those is left out.
+    /// Makes `link` the first of `polygon`'s.
     void addLink(std::uint32_t polygon, const GraphLink& link);
 
     /// Takes away every link that leaves by `side`.
@@ -262,16 +262,18 @@ private:
     std::unique_ptr<std::byte[]> mBlock;
     std::span<glm::vec3> mVertices;
     std::span<GraphPolygon> mPolygons;
-    std::span<GraphLink> mLinks;
     std::span<GraphDetail> mDetails;
     std::span<glm::vec3> mDetailVertices;
     std::span<GraphTriangle> mTriangles;
     std::span<GraphTreeNode> mTree;
     std::span<GraphConnection> mConnections;
-    std::uint32_t mFreeLink = 0;
 
-    /// How many links there is room for.
-    static std::size_t countLinks(const GraphTileSource& source);
+    /// How many a tile gets is its neighbours' to say. Those that went make a list from `mFreeLink`.
+    std::vector<GraphLink> mLinks;
+    std::uint32_t mFreeLink = sNoLink;
+
+    /// How many links a tile has for the most part.
+    static std::size_t guessLinks(const GraphTileSource& source);
 
     void copyPolygons(const GraphTileSource& source);
     void copyDetails(const GraphTileSource& source);

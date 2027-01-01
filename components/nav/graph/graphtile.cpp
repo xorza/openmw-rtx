@@ -159,7 +159,6 @@ GraphTile::GraphTile(const GraphTileSource& source)
     const std::size_t ground = source.mAreas.size();
     const std::size_t connections = source.mConnections.size();
     const std::size_t vertices = source.mVertices.size() + 2 * connections;
-    const std::size_t links = countLinks(source);
     const std::size_t detailVertices = source.mDetailVertices.size() / 3;
     const std::size_t triangles = source.mDetailTriangles.size() / sizeof(GraphTriangle);
     const std::size_t nodes = 2 * ground - 1;
@@ -169,36 +168,36 @@ GraphTile::GraphTile(const GraphTileSource& source)
 
     mBlock = std::make_unique_for_overwrite<std::byte[]>(
         getSize<glm::vec3>(vertices + detailVertices) + getSize<GraphPolygon>(ground + connections)
-        + getSize<GraphLink>(links) + getSize<GraphDetail>(ground) + getSize<GraphTriangle>(triangles)
-        + getSize<GraphTreeNode>(nodes) + getSize<GraphConnection>(connections)
+        + getSize<GraphDetail>(ground) + getSize<GraphTriangle>(triangles) + getSize<GraphTreeNode>(nodes)
+        + getSize<GraphConnection>(connections)
     );
     std::byte* at = mBlock.get();
     mVertices = take<glm::vec3>(at, vertices);
     mPolygons = take<GraphPolygon>(at, ground + connections);
-    mLinks = take<GraphLink>(at, links);
     mDetails = take<GraphDetail>(at, ground);
     mDetailVertices = take<glm::vec3>(at, detailVertices);
     mTriangles = take<GraphTriangle>(at, triangles);
     mTree = take<GraphTreeNode>(at, nodes);
     mConnections = take<GraphConnection>(at, connections);
 
-    for (std::uint32_t i = 0; i + 1 < mLinks.size(); ++i) {
-        mLinks[i].mNext = i + 1;
-    }
+    mLinks.reserve(guessLinks(source));
     copyPolygons(source);
     copyDetails(source);
 }
 
-std::size_t GraphTile::countLinks(const GraphTileSource& source) {
+std::size_t GraphTile::guessLinks(const GraphTileSource& source) {
     std::size_t count = 0;
     for (std::size_t i = 0; i < source.mAreas.size(); ++i) {
         const auto polygon = source.mPolygons.subspan(i * sSourcePolygonSize, sSourcePolygonSize);
         const std::size_t corners = countCorners(polygon);
         for (const std::uint16_t past : polygon.subspan(GraphPolygon::sCornersMost, corners)) {
-            count += past != GraphPolygon::sWall && (past & GraphPolygon::sBorder) != 0 ? 3 : 1;
+            if (past != GraphPolygon::sWall) {
+                count += (past & GraphPolygon::sBorder) != 0 ? 2 : 1;
+            }
         }
     }
-    return count + 4 * source.mConnections.size();
+    // One to each end, and one back from where it starts.
+    return count + 3 * source.mConnections.size();
 }
 
 void GraphTile::copyPolygons(const GraphTileSource& source) {
@@ -403,12 +402,14 @@ std::optional<NearestPolygon> GraphTile::findNearest(
 }
 
 void GraphTile::addLink(const std::uint32_t polygon, const GraphLink& link) {
-    if (mFreeLink == sNoLink) {
-        return;
+    std::uint32_t index = mFreeLink;
+    if (index == sNoLink) {
+        index = static_cast<std::uint32_t>(mLinks.size());
+        mLinks.push_back(link);
+    } else {
+        mFreeLink = mLinks[index].mNext;
+        mLinks[index] = link;
     }
-    const std::uint32_t index = mFreeLink;
-    mFreeLink = mLinks[index].mNext;
-    mLinks[index] = link;
     mLinks[index].mNext = mPolygons[polygon].mFirstLink;
     mPolygons[polygon].mFirstLink = index;
 }

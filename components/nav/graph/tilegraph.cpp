@@ -256,7 +256,6 @@ void TileGraph::linkStarts(const std::uint32_t index) {
 void TileGraph::linkBorder(const std::uint32_t from, const std::uint32_t to, const std::uint8_t side) {
     GraphTile& tile = *mSlots[from].mTile;
     const GraphTile& other = *mSlots[to].mTile;
-    constexpr std::uint32_t linksMost = 4;
     for (std::uint32_t i = 0; i < tile.getPolygons().size(); ++i) {
         const GraphPolygon& polygon = tile.getPolygons()[i];
         for (std::uint8_t edge = 0; edge < polygon.mCorners; ++edge) {
@@ -266,8 +265,7 @@ void TileGraph::linkBorder(const std::uint32_t from, const std::uint32_t to, con
             const glm::vec3& a = tile.getCorner(polygon, edge);
             const glm::vec3& b = tile.getCorner(polygon, (edge + std::size_t{ 1 }) % polygon.mCorners);
             const BorderEdge own = makeBorderEdge(a, b, side);
-            std::uint32_t links = 0;
-            for (std::uint32_t j = 0; j < other.getPolygons().size() && links < linksMost; ++j) {
+            for (std::uint32_t j = 0; j < other.getPolygons().size(); ++j) {
                 const GraphPolygon& past = other.getPolygons()[j];
                 for (std::size_t pastEdge = 0; pastEdge < past.mCorners; ++pastEdge) {
                     if (!past.isOnBorder(pastEdge) || past.getSide(pastEdge) != getOpposite(side)) {
@@ -292,7 +290,6 @@ void TileGraph::linkBorder(const std::uint32_t from, const std::uint32_t to, con
                             .mBegin = std::min(one, two),
                             .mEnd = std::max(one, two) }
                     );
-                    ++links;
                     break;
                 }
             }
