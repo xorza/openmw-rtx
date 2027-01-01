@@ -106,6 +106,7 @@ target_link_libraries(
     openmw-tests
     PRIVATE
         openmw-rtx-test-support
+        openmw-gui-test-support
         openmw-testing
         openmw-test-options
         GTest::gtest

@@ -207,6 +207,7 @@ target_link_libraries(
         SDL3::SDL3
         openmw-cellreferences
         openmw-rtx-test-support
+        openmw-gui-test-support
         openmw-testing
         openmw-test-options
 )
