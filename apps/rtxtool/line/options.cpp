@@ -1853,8 +1853,8 @@ ToolLine ToolOptions::read(const bpo::variables_map& variables, const Verb verb)
     if (verb == Verb::Nav && named("every") && !samples) {
         throw LineRefused("nav reads --every with --tiles or --build, and asks every edge and walks every leg");
     }
-    if (verb == Verb::Nav && !line.mAgainst.empty() && samples) {
-        throw LineRefused("nav holds edges and walks against an earlier run's: `omw record` compares two builds");
+    if (verb == Verb::Nav && !line.mAgainst.empty() && line.mNav.mMode == NavMode::Tiles) {
+        throw LineRefused("nav --tiles takes tiles for a bench, and has nothing to hold --against an earlier run's");
     }
     if (line.mNav.mMode == NavMode::Join && !line.mPlaces.mCell.empty()) {
         throw LineRefused("--join reports what the parts asked, and reads no --cell");

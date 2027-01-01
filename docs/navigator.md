@@ -193,8 +193,10 @@ worker          TileGeometry ── triangles, water, links of one tile
 - **A link's end joins ground within the walker's radius and the contour's error**, as far as the mesh may end from a
   wall: the foot of any wall is in reach. Detour's radius alone missed most of them, and now and then a slim walker
   found no way through a door that a wide one had. An end in a corner lies 1.4 radii off and is still missed. Refused:
-  reaching that far, or as far for every size as for the widest, as a walker that lands so far aside would cross the
-  doorway at a slant.
+  reaching that far, for a door or for the pathgrid. Of the links that alone joined, 6% landed on ground behind a wall,
+  against 0.1% within the reach, and no rule over the mesh told the two apart. A link that is missed costs little, as a
+  walker with no way follows the pathgrid itself; one joined through a wall leads it astray. Refused too: the widest
+  walker's reach for every size.
 - **The mesh keeps units of its own.** The game's would spare the conversions, but the searches and the height detail
   hold tolerances told in the mesh's, and they could no longer be held against Detour's answers to the bit.
 - **A size too wide for a tile's border paths at the widest that fits.** Its tiles did not join before.

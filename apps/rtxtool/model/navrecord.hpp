@@ -43,39 +43,42 @@ struct EdgesAsked {
     bool operator==(const EdgesAsked&) const = default;
 };
 
-/// An edge that is worse than it should be, and why.
-struct EdgeWorse {
+/// An edge worth a look, and why.
+struct EdgeNoted {
     std::string mCell;
     std::string mWalker;
     GridEdge mEdge;
     std::string mWhy;
 
-    bool operator==(const EdgeWorse&) const = default;
+    bool operator==(const EdgeNoted&) const = default;
 };
 
 /// The edges of `now` that answer worse than in `before`, an earlier record's. A place or a size only one of them holds
 /// is no answer to compare.
-std::vector<EdgeWorse> findWorse(std::span<const EdgesAsked> now, std::span<const EdgesAsked> before);
+std::vector<EdgeNoted> findWorse(std::span<const EdgesAsked> now, std::span<const EdgesAsked> before);
+
+/// Those that answer better, which a change is made for.
+std::vector<EdgeNoted> findBetter(std::span<const EdgesAsked> now, std::span<const EdgesAsked> before);
 
 /// The edges a walker is refused and a larger one of the same cell is not: a larger one's floor lies in a smaller's, so
 /// either the two were asked from different places or a mesh is wrong. Larger in every axis, since a flat, wide
 /// creature passes where a tall, narrow one does not.
-std::vector<EdgeWorse> findCrossed(std::span<const EdgesAsked> asked);
+std::vector<EdgeNoted> findCrossed(std::span<const EdgesAsked> asked);
 
 /// The record as `readEdges` takes it back.
 std::string describeEdges(std::span<const EdgesAsked> asked);
 std::vector<EdgesAsked> readEdges(const BlockFile& file);
 
-/// The edges that are worse, as `readWorse` takes them back.
-std::string describeWorse(std::span<const EdgeWorse> edges);
-std::vector<EdgeWorse> readWorse(const BlockFile& file);
+/// The edges as `readNoted` takes them back.
+std::string describeNoted(std::span<const EdgeNoted> edges);
+std::vector<EdgeNoted> readNoted(const BlockFile& file);
 
 /// What was asked of the pathgrids' edges, by one run or by the parts of one.
 struct EdgesRecord {
     std::vector<EdgesAsked> mEdges;
 
     /// The edges a larger walker has a way over and a smaller has none, from the same two places.
-    std::vector<EdgeWorse> mCrossed;
+    std::vector<EdgeNoted> mCrossed;
 };
 
 /// The records of `parts` as one, by the name of its cells: the same however the places were shared out.
@@ -101,4 +104,10 @@ std::vector<WalkMet> readWalksMet(const BlockFile& file);
 
 /// The legs of `now` that did not arrive and did in `before`.
 std::vector<std::string> findWorse(std::span<const WalkMet> now, std::span<const WalkMet> before);
+
+/// Those that arrived and did not before.
+std::vector<std::string> findBetter(std::span<const WalkMet> now, std::span<const WalkMet> before);
+
+/// How many arrived, a line.
+std::string summarizeWalks(std::span<const WalkMet> met);
 } // namespace RtxTool

@@ -225,8 +225,8 @@ TEST(RtxToolOptionsTest, navDoesOneThing) {
         );
     }
     EXPECT_EQ(
-        refusalOf(options, { "--build", "--against=out/nav" }, Verb::Nav),
-        "nav holds edges and walks against an earlier run's: `omw record` compares two builds"
+        refusalOf(options, { "--tiles=out/tiles.bin", "--against=out/nav" }, Verb::Nav),
+        "nav --tiles takes tiles for a bench, and has nothing to hold --against an earlier run's"
     );
 }
 

@@ -72,16 +72,17 @@ Known byPlace(const std::span<const EdgesAsked> asked) {
     }
     return known;
 }
-} // namespace
 
-bool isDirect(const float way, const float edge) {
-    return way <= std::max(edge * sDirectTimes, edge + sDirectSlack);
-}
-
-std::vector<EdgeWorse> findWorse(const std::span<const EdgesAsked> now, const std::span<const EdgesAsked> before) {
-    const Known known = byPlace(before);
-    std::vector<EdgeWorse> worse;
-    for (const EdgesAsked& place : now) {
+/// The edges of `one` that answer worse than in `other`: `lost` is why of one with no way, `round` of one led round.
+std::vector<EdgeNoted> findFallen(
+    const std::span<const EdgesAsked> one,
+    const std::span<const EdgesAsked> other,
+    const std::string_view lost,
+    const std::string_view round
+) {
+    const Known known = byPlace(other);
+    std::vector<EdgeNoted> fallen;
+    for (const EdgesAsked& place : one) {
         const auto found = known.find({ place.mCell, place.mWalker });
         if (found == known.end()) {
             continue;
@@ -89,25 +90,38 @@ std::vector<EdgeWorse> findWorse(const std::span<const EdgesAsked> now, const st
         const EdgesAsked& was = *found->second;
         for (const GridEdge& edge : place.mLost) {
             if (!holds(was.mLost, edge)) {
-                worse.push_back(EdgeWorse{ place.mCell, place.mWalker, edge, "had a way" });
+                fallen.push_back(EdgeNoted{ place.mCell, place.mWalker, edge, std::string(lost) });
             }
         }
         for (const GridEdge& edge : place.mRound) {
             if (!holds(was.mLost, edge) && !holds(was.mRound, edge)) {
-                worse.push_back(EdgeWorse{ place.mCell, place.mWalker, edge, "had a direct way" });
+                fallen.push_back(EdgeNoted{ place.mCell, place.mWalker, edge, std::string(round) });
             }
         }
     }
-    return worse;
+    return fallen;
+}
+} // namespace
+
+bool isDirect(const float way, const float edge) {
+    return way <= std::max(edge * sDirectTimes, edge + sDirectSlack);
 }
 
-std::vector<EdgeWorse> findCrossed(const std::span<const EdgesAsked> asked) {
+std::vector<EdgeNoted> findWorse(const std::span<const EdgesAsked> now, const std::span<const EdgesAsked> before) {
+    return findFallen(now, before, "had a way", "had a direct way");
+}
+
+std::vector<EdgeNoted> findBetter(const std::span<const EdgesAsked> now, const std::span<const EdgesAsked> before) {
+    return findFallen(before, now, "has a way now", "has a direct way now");
+}
+
+std::vector<EdgeNoted> findCrossed(const std::span<const EdgesAsked> asked) {
     std::map<std::string_view, std::vector<const EdgesAsked*>> cells;
     for (const EdgesAsked& place : asked) {
         cells[place.mCell].push_back(&place);
     }
 
-    std::vector<EdgeWorse> crossed;
+    std::vector<EdgeNoted> crossed;
     for (const auto& [cell, places] : cells) {
         for (const EdgesAsked* const small : places) {
             for (const EdgesAsked* const large : places) {
@@ -118,7 +132,7 @@ std::vector<EdgeWorse> findCrossed(const std::span<const EdgesAsked> asked) {
                 }
                 for (const GridEdge& edge : small->mLost) {
                     if (!holds(large->mLost, edge)) {
-                        crossed.push_back(EdgeWorse{ small->mCell, small->mWalker, edge, "open to " + large->mWalker });
+                        crossed.push_back(EdgeNoted{ small->mCell, small->mWalker, edge, "open to " + large->mWalker });
                     }
                 }
             }
@@ -172,9 +186,9 @@ std::vector<EdgesAsked> readEdges(const BlockFile& file) {
     return asked;
 }
 
-std::string describeWorse(const std::span<const EdgeWorse> edges) {
+std::string describeNoted(const std::span<const EdgeNoted> edges) {
     std::string text;
-    for (const EdgeWorse& worse : edges) {
+    for (const EdgeNoted& worse : edges) {
         text += std::format(
             "[{}]\nwalker = {}\nedge = {}-{}\nwhy = {}\n", worse.mCell, worse.mWalker, worse.mEdge.mFrom,
             worse.mEdge.mTo, worse.mWhy
@@ -183,10 +197,10 @@ std::string describeWorse(const std::span<const EdgeWorse> edges) {
     return text;
 }
 
-std::vector<EdgeWorse> readWorse(const BlockFile& file) {
-    std::vector<EdgeWorse> edges;
+std::vector<EdgeNoted> readNoted(const BlockFile& file) {
+    std::vector<EdgeNoted> edges;
     for (const Block& block : file.getBlocks()) {
-        EdgeWorse worse{ .mCell = block.mName, .mWalker = {}, .mEdge = {}, .mWhy = {} };
+        EdgeNoted worse{ .mCell = block.mName, .mWalker = {}, .mEdge = {}, .mWhy = {} };
         bool isNamed = false;
         for (const BlockField& field : block.mFields) {
             if (field.mName == "walker") {
@@ -220,7 +234,7 @@ EdgesRecord joinEdges(std::vector<EdgesRecord> parts) {
     }
     // Stable, since a cell is asked whole by one part, its sizes in order.
     std::ranges::stable_sort(whole.mEdges, {}, &EdgesAsked::mCell);
-    std::ranges::stable_sort(whole.mCrossed, {}, &EdgeWorse::mCell);
+    std::ranges::stable_sort(whole.mCrossed, {}, &EdgeNoted::mCell);
     return whole;
 }
 
@@ -299,5 +313,24 @@ std::vector<std::string> findWorse(const std::span<const WalkMet> now, const std
         }
     }
     return worse;
+}
+
+std::vector<std::string> findBetter(const std::span<const WalkMet> now, const std::span<const WalkMet> before) {
+    std::vector<std::string> better;
+    for (const WalkMet& walk : now) {
+        const auto was = std::ranges::find(before, walk.mName, &WalkMet::mName);
+        if (was != before.end() && was->mEnd != WalkEnd::Arrived && walk.mEnd == WalkEnd::Arrived) {
+            better.push_back(
+                std::format("{}: arrived after {:.1f} s, and {} before", walk.mName, walk.mSeconds, nameOf(was->mEnd))
+            );
+        }
+    }
+    return better;
+}
+
+std::string summarizeWalks(const std::span<const WalkMet> met) {
+    return std::format(
+        "{} of {} legs arrived\n", std::ranges::count(met, WalkEnd::Arrived, &WalkMet::mEnd), met.size()
+    );
 }
 } // namespace RtxTool

@@ -438,7 +438,7 @@ void NavRun::askCrossed(
     const float deepest = cell.getCell()->hasWater() ? cell.getWaterLevel() - Nav::getSwimDepth(small.mBounds, settings)
                                                      : std::numeric_limits<float>::lowest();
     std::vector<osg::Vec3f> way;
-    for (EdgeWorse& crossed : findCrossed(asked)) {
+    for (EdgeNoted& crossed : findCrossed(asked)) {
         if (crossed.mWalker != small.getName()) {
             continue;
         }

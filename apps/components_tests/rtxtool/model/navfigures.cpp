@@ -50,7 +50,8 @@ TEST(RtxNavFiguresTest, aBuildTellsItsPlacesByTheirTimeAndItsMeshesByTheirNumber
         .mStoredBytes = 3 * 512 * 1024,
         .mDigest = "ab12",
         .mPlaces = { NavSpread::of(rooms), NavSpread::of(cells) },
-        .mMeshes = { NavSpread{}, NavSpread::of(ground), NavSpread{}, NavSpread::of(water) } };
+        .mMeshes = { NavSpread{}, NavSpread::of(ground), NavSpread{}, NavSpread::of(water) },
+        .mPlaceMeshes = {} };
     EXPECT_EQ(
         describeBuild(build),
         "3 places in 1.50 s on 15 threads, 20.2 s of the processors'\n"

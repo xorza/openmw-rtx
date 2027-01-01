@@ -114,10 +114,13 @@ The user runs the harness through the Zed tasks in `.zed/tasks.json`, one task a
   cut, `--upscale=native` a temporal filter that fetches its history off the pixel. An A/B is
   `./omw release noise --ab=<switch>`, with `--still` for a switch that touches short histories. Narrow it to one place
   and leg first; the suite is the verdict.
-- `./omw release nav --out=<dir>` before a change to the navigator, its shapes or its paths, and `--against=<dir>` after
-  it names the edges of the content's pathgrids that lost their way; `--walkers` sends creatures over the legs of
-  `files/rtx/walks.cfg` instead. An edge may have no way for good reason, so only the comparison is a verdict. It
-  shares the places out over as many processes as the free memory holds; `--parts=1` to time the questions.
+- `./omw release nav --ab` after a change to the navigator, its shapes or its paths holds the tree against `HEAD`, or
+  `--ab=<revision>`: the pathgrids' edges, the walkers, the meshes that moved and the times of a tile's build, on each
+  content an `--each=<label>:<args>` names. `--only=edges,meshes` while working, all of it last. By hand,
+  `./omw release nav --out=<dir>` before and `--against=<dir>` after names the edges of the content's pathgrids that
+  lost their way; `--walkers` sends creatures over the legs of `files/rtx/walks.cfg` instead. An edge may have no way
+  for good reason, so only the comparison is a verdict. It shares the places out over as many processes as the free
+  memory holds; `--parts=1` to time the questions.
 - `./omw kernels > before.txt` before a shader change and `--against=before.txt` after it names the kernels it moved.
 - `./omw repeat --pairs=10` after touching anything a frame reads: two processes walk one place with the upscaler and
   the denoiser off, and must agree frame for frame. A pair that finds nothing has found nothing. Read a difference with
