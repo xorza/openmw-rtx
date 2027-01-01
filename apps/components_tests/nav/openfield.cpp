@@ -30,8 +30,8 @@ public:
         mBuilder.add(column, row, { .mLower = top - 1, .mUpper = top, .mArea = area }, 5);
     }
 
-    OpenField open(const std::int32_t radius = 0) const {
-        return openGround(SolidBuilder(mBuilder).finish(), { .mHeight = 20, .mRadius = radius, .mClimb = 5 });
+    OpenField open(const std::int32_t radius = 0, const std::int32_t height = 20) const {
+        return openGround(SolidBuilder(mBuilder).finish(), { .mHeight = height, .mRadius = radius, .mClimb = 5 });
     }
 
 private:
@@ -58,11 +58,25 @@ TEST(NavOpenFieldTest, aFloorIsJoinedHoweverManyAreUnderIt) {
     }
 }
 
-// Extra buried spans force the general ledge and neighbour tests without changing the reachable ground.
+TEST(NavOpenFieldTest, aStepMustFitThroughBothGaps) {
+    Floors field(4, 3);
+    for (std::int32_t column = 0; column < 12; ++column) {
+        field.add(column % 4, column / 4, 8);
+    }
+    field.add(2, 1, 4);
+    // The gap from 4 to 7 fits a walker of 3 but has no clearance for the step up to 8.
+    const OpenField open = field.open(0, 3);
+    ASSERT_EQ(open.mFloors, (std::vector<std::uint16_t>{ 8, 4, 8 }));
+    EXPECT_EQ(open.mNeighbours[0][2], 2u);
+    EXPECT_EQ(open.mNeighbours[1][0], OpenField::sNone);
+    EXPECT_EQ(open.mNeighbours[2][0], 0u);
+}
+
+// Alternating the number of buried spans breaks every aligned run without changing reachable ground.
 TEST(NavOpenFieldTest, runsAgreeWithIndividualColumns) {
     constexpr std::int32_t across = 51;
     constexpr std::int32_t rows = 29;
-    for (const std::int32_t layers : { 1, 2 }) {
+    for (const std::int32_t layers : { 1, 2, 3, 29 }) {
         SCOPED_TRACE(layers);
         Floors runs(across, rows);
         Floors individual(across, rows);
@@ -71,26 +85,35 @@ TEST(NavOpenFieldTest, runsAgreeWithIndividualColumns) {
                 if ((row == 6 && x == 23) || row == 17) {
                     continue;
                 }
-                individual.add(x, row, 2, 0);
-                individual.add(x, row, 4, 0);
+                if (x % 2 == 0) {
+                    individual.add(x, row, 2, 0);
+                }
                 const std::int32_t top = 100 + (x + row) % 6 + (x > 32 ? 6 : 0);
                 for (Floors* field : { &runs, &individual }) {
                     field->add(x, row, top, (x == 8 && row == 11) ? 0 : 4);
-                    if (layers == 2) {
-                        // 26 leaves the walker its height plus the largest step, under a span one voxel thick.
-                        field->add(x, row, top + (x == 41 && row == 22 ? 20 : 26));
+                    for (std::int32_t layer = 1; layer < layers; ++layer) {
+                        // 26 leaves 20 for the walker and 5 for the step below a one-voxel span.
+                        // A low obstacle inherits the floor's area even on an aligned run.
+                        if (layer == 1 && row < 5 && x < 18) {
+                            field->add(x, row, top + 5, 0);
+                        } else {
+                            field->add(x, row, top + (layer == 1 && x == 41 && row == 22 ? 20 : 26 * layer));
+                        }
                     }
                 }
             }
         }
         for (const std::int32_t radius : { 0, 1, 4 }) {
             SCOPED_TRACE(radius);
-            const OpenField one = runs.open(radius);
-            const OpenField other = individual.open(radius);
-            EXPECT_EQ(one.mColumns, other.mColumns);
-            EXPECT_EQ(one.mFloors, other.mFloors);
-            EXPECT_EQ(one.mAreas, other.mAreas);
-            EXPECT_EQ(one.mNeighbours, other.mNeighbours);
+            for (const std::int32_t height : { 5, 20 }) {
+                SCOPED_TRACE(height);
+                const OpenField one = runs.open(radius, height);
+                const OpenField other = individual.open(radius, height);
+                EXPECT_EQ(one.mColumns, other.mColumns);
+                EXPECT_EQ(one.mFloors, other.mFloors);
+                EXPECT_EQ(one.mAreas, other.mAreas);
+                EXPECT_EQ(one.mNeighbours, other.mNeighbours);
+            }
         }
     }
 }

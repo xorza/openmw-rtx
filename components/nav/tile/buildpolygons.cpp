@@ -128,6 +128,22 @@ Result<SolidField, BuildError> addWater(
         return Err{ BuildError::OutOfRange };
     }
     SolidOverlay out(from, shape, raised, most);
+    const WaterSheet& first = sheets.front();
+    if (sheets.size() == 1 && first.mColumns.mBegin == 0 && first.mColumns.mEnd == shape.mAcross
+        && first.mRows.mBegin == 0 && first.mRows.mEnd == shape.mRows) {
+        const std::int32_t voxel = first.mVoxel - bottom;
+        const SolidSpan span{ .mLower = voxel, .mUpper = voxel + 1, .mArea = AreaType_water };
+        for (std::int32_t row = 0; row < shape.mRows; ++row) {
+            for (std::int32_t column = 0; column < shape.mAcross; ++column) {
+                if (field.isUnderLand(column, row, first.mVoxel)) {
+                    out.appendColumn();
+                } else {
+                    out.appendColumn(span, climb);
+                }
+            }
+        }
+        return std::move(out).finish();
+    }
     for (std::int32_t row = 0; row < shape.mRows; ++row) {
         for (std::int32_t column = 0; column < shape.mAcross; ++column) {
             out.appendColumn();

@@ -20,6 +20,7 @@
 
 #include <algorithm>
 #include <array>
+#include <bit>
 #include <cassert>
 #include <cstddef>
 #include <cstdint>
@@ -28,6 +29,8 @@
 #include <span>
 #include <utility>
 #include <vector>
+
+#include <emmintrin.h>
 
 #include <components/debug/debuglog.hpp>
 
@@ -40,12 +43,35 @@ constexpr std::uint16_t sNone = PolygonMesh::sNone;
 
 /// A polygon while the mesh is built.
 struct Piece {
-    std::array<std::uint16_t, PolygonMesh::sCornersMost> mCorners;
+    std::array<std::uint16_t, PolygonMesh::sCornersMost + 2> mCorners;
     std::size_t mCount = 0;
     std::uint16_t mRegion = 0;
     std::uint8_t mArea = 0;
+    std::uint64_t mEdgeMask = 0;
 
     std::span<const std::uint16_t> getCorners() const { return std::span(mCorners).first(mCount); }
+
+    void prepareForMerge() {
+        // The edge and its turn can now be read straight across the end of the ring.
+        assert(mCount >= 3);
+        assert(mCount <= PolygonMesh::sCornersMost);
+        mCorners[mCount] = mCorners[0];
+        mCorners[mCount + 1] = mCorners[1];
+        // Hash an undirected edge to one bit. Collisions only cost another exact comparison.
+        mEdgeMask = 0;
+        for (std::size_t i = 0; i < mCount; ++i) {
+            const auto [low, high] = std::minmax(mCorners[i], mCorners[i + 1]);
+            const std::uint32_t hash = 5u * low + high;
+            mEdgeMask |= std::uint64_t{ 1 } << (hash % 64);
+        }
+    }
+
+    void appendAfter(const Piece& piece, const std::size_t corner) {
+        assert(corner < piece.mCount);
+        for (std::size_t i = getNext(corner, piece.mCount); i != corner; i = getNext(i, piece.mCount)) {
+            mCorners[mCount++] = piece.mCorners[i];
+        }
+    }
 
     bool holds(const std::uint16_t vertex) const {
         return std::ranges::find(getCorners(), vertex) != getCorners().end();
@@ -276,20 +302,24 @@ struct CommonEdge {
 };
 
 std::optional<CommonEdge> findCommonEdge(const Piece& a, const Piece& b) {
-    std::optional<CommonEdge> found;
-    for (std::size_t i = 0; i < a.mCount; ++i) {
-        const std::uint16_t from = a.mCorners[i];
-        const std::uint16_t to = a.mCorners[getNext(i, a.mCount)];
-        for (std::size_t j = 0; j < b.mCount; ++j) {
-            const std::uint16_t otherFrom = b.mCorners[j];
-            const std::uint16_t otherTo = b.mCorners[getNext(j, b.mCount)];
-            if ((from == otherFrom && to == otherTo) || (from == otherTo && to == otherFrom)) {
-                found = CommonEdge{ .mInFirst = i, .mInSecond = j };
-                break;
-            }
+    const auto corners = std::bit_cast<__m128i>(b.mCorners);
+    const auto matches = [corners](const std::uint16_t vertex) {
+        const __m128i value = _mm_set1_epi16(std::bit_cast<std::int16_t>(vertex));
+        return static_cast<std::uint32_t>(_mm_movemask_epi8(_mm_cmpeq_epi16(corners, value)));
+    };
+    // Each corner has two bits. Match consecutive corners in either direction, including the closing edge.
+    const auto used = (1u << (2 * b.mCount)) - 1;
+    auto to = matches(a.mCorners[0]);
+    // A folded contour may share several edges. Keep the last of a and the first of b.
+    for (std::size_t i = a.mCount; i > 0; --i) {
+        const auto from = matches(a.mCorners[i - 1]);
+        const auto both = ((from & (to >> 2)) | (to & (from >> 2))) & used;
+        if (both != 0) {
+            return CommonEdge{ .mInFirst = i - 1, .mInSecond = static_cast<std::size_t>(std::countr_zero(both) / 2) };
         }
+        to = from;
     }
-    return found;
+    return std::nullopt;
 }
 
 /// Whether the corner after the first of an edge both polygons have stays convex where they become one.
@@ -302,7 +332,7 @@ bool staysConvex(
 ) {
     return isLeft(
         vertices.get(a.mCorners[getPrevious(inA, a.mCount)]), vertices.get(a.mCorners[inA]),
-        vertices.get(b.mCorners[(inB + 2) % b.mCount])
+        vertices.get(b.mCorners[inB + 2])
     );
 }
 
@@ -325,7 +355,7 @@ std::optional<Merge> findMerge(
         for (std::size_t j = i + 1; j < pieces.size(); ++j) {
             const Piece& a = pieces[i];
             const Piece& b = pieces[j];
-            if (a.mCount + b.mCount - 2 > cornersMost) {
+            if ((a.mEdgeMask & b.mEdgeMask) == 0 || a.mCount + b.mCount - 2 > cornersMost) {
                 continue;
             }
             const std::optional<CommonEdge> edge = findCommonEdge(a, b);
@@ -334,7 +364,7 @@ std::optional<Merge> findMerge(
                 continue;
             }
             const std::int32_t length = getLengthSquared(
-                vertices.get(a.mCorners[edge->mInFirst]), vertices.get(a.mCorners[getNext(edge->mInFirst, a.mCount)])
+                vertices.get(a.mCorners[edge->mInFirst]), vertices.get(a.mCorners[edge->mInFirst + 1])
             );
             if (length > longest) {
                 longest = length;
@@ -347,8 +377,11 @@ std::optional<Merge> findMerge(
 
 /// Makes one of those of `pieces` that stay convex with `cornersMost` corners at most.
 void mergePieces(const Vertices& vertices, const std::size_t cornersMost, std::vector<Piece>& pieces) {
-    if (cornersMost <= 3) {
+    if (cornersMost <= 3 || pieces.size() < 2) {
         return;
+    }
+    for (Piece& piece : pieces) {
+        piece.prepareForMerge();
     }
     while (const std::optional<Merge> merge = findMerge(vertices, pieces, cornersMost)) {
         Piece& first = pieces[merge->mFirst];
@@ -356,12 +389,9 @@ void mergePieces(const Vertices& vertices, const std::size_t cornersMost, std::v
         Piece merged{ .mCorners = {},
             .mRegion = first.mRegion == second.mRegion ? first.mRegion : std::uint16_t{ 0 },
             .mArea = first.mArea };
-        for (std::size_t i = 1; i < first.mCount; ++i) {
-            merged.mCorners[merged.mCount++] = first.mCorners[(merge->mEdge.mInFirst + i) % first.mCount];
-        }
-        for (std::size_t i = 1; i < second.mCount; ++i) {
-            merged.mCorners[merged.mCount++] = second.mCorners[(merge->mEdge.mInSecond + i) % second.mCount];
-        }
+        merged.appendAfter(first, merge->mEdge.mInFirst);
+        merged.appendAfter(second, merge->mEdge.mInSecond);
+        merged.prepareForMerge();
         first = merged;
         second = pieces.back();
         pieces.pop_back();

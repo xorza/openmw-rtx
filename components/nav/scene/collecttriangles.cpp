@@ -17,8 +17,8 @@
 #include <components/bullethelpers/processtrianglecallback.hpp>
 #include <components/bullethelpers/transformboundingbox.hpp>
 #include <components/convert/convert.hpp>
+#include <components/nav/tile/groundbuilder.hpp>
 #include <components/nav/tile/tilebounds.hpp>
-#include <components/nav/tile/tilegeometry.hpp>
 
 #include "shapeparts.hpp"
 

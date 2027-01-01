@@ -237,3 +237,321 @@ The last trials used the vanilla sample, with a second sample of one ground in 1
 
 The incremental release benchmark build peaked at 556 MiB in its memory scope. The largest child reported
 559 MiB of resident memory.
+
+### Another pass at the cold build
+
+At `4da8757e94`, sampling the whole preparation with `perf` put 28% of vanilla and 30% of Fullrest in
+rasterization. The calls for objects alone took 16% and 22%. Opening the ground took 26% and 28%, including
+13% and 14% in finding the floors. Gathering and ordering the geometry took 5% and 7%. An A/A over the same
+vanilla grounds as above, two runs a side and back in reverse order, differed by 0.04% in voxels and 0.36%
+in polygons.
+
+The first trials target steps repeated for every floor, triangle cut or corner. A single span has no ceiling
+to test. Most cuts fit the field's height. Ordering the corners with their indices could spare a search for
+each one afterwards.
+
+| Trial | Vanilla, ms | Fullrest, ms | Result |
+|---|---|---|---|
+| Skip the ceiling test on the top span | 314.13 → 320.68 | 546.62 → 561.20 | Drop |
+| Limit the steps once per ledge | 312.75 → 310.05 | 542.19 → 534.68 | Keep |
+| Copy the grid shape into the rasterizer | 184.52 → 184.81 | 375.59 → 376.39 | Drop |
+| Carry the next ceiling in the ledge test | 306.54 → 304.83 | 528.33 → 529.84 | Drop |
+| Clamp heights before conversion | 183.46 → 184.08 | 374.21 → 377.32 | Drop |
+| Clip heights only outside the field | 183.04 → 181.41 | 374.75 → 371.60 | Keep |
+| Skip neighbours below the lowest floor or ceiling | 305.90 → 299.05 | 528.75 → 516.97 | Keep |
+
+Gathering the town's 81 tiles took 10.19 ms. Carrying the original index with each sorted corner brought it
+to 6.67, an integer sort key for the first two coordinates to 5.46 and a cache of 256 shared corners to 3.58.
+Replaying the triangles from the samples, land in rows and objects shuffled, gave the following medians.
+Each replay checked the vertices, indices, areas and land count against the captured geometry.
+
+| Ordering the ground | Vanilla, ms | Fullrest, ms |
+|---|---|---|
+| Original | 33.84 | 96.38 |
+| Carry indices | 20.16 | 58.34 |
+| Pack two coordinates | 16.13 | 49.13 |
+| Cache 64, 256, 1,024 or 4,096 corners | 12.03, 10.39, 9.71, 9.27 | 40.57, 35.69, 31.96, 29.72 |
+| Link the occurrences instead of a second scan, 256 slots | 10.41 | 35.62 |
+| Sort indexed triangles, 4,096 slots | 6.74 | 28.40 |
+| Hand-written order on triangle indices | 6.87 | 28.76 |
+| Pack area with first index | 6.72 | 28.16 |
+| Reuse 16,384 slots, packed or plain coordinates | 6.65, 6.88 | 24.12, 23.98 |
+| Three probes per lookup | 8.74 | 27.03 |
+| 32,768, 65,536 or 262,144 slots | 6.86, 6.84, 6.85 | 22.73, 21.61, 21.55 |
+| Tuple order, 65,536 slots | 7.21 | 23.20 |
+| 16-bit slots | 6.83 | 21.58 |
+| Grow with the input up to 65,536 slots | 6.97 | 21.62 |
+
+**Sort the indexed triangles.** A sorted vertex number gives the same order as its coordinates. A direct
+lookup avoids sorting most repeated corners. The exact comparison and final sort make a collision or stale
+entry harmless. Keep plain coordinates and one probe. Rotating the coordinate bits before mixing took 7.00
+and 24.12 ms at 16,384 slots, within 1% of multiplying by three separate constants. The worker keeps the
+scratch space, up to 256 KiB for the lookup. Gathering the town took 2.69 ms, down from 10.23.
+
+In Deep Waters, opening ground still took 51% of samples and height detail 19%. Five of the fifteen grounds
+have 29 uninterrupted layers. Many other columns match all the way up to the last few floors. The next
+trials test how much of the work can be shared across layers. For water, 219 of 256 flooded vanilla meshes
+and 192 of 221 on Fullrest have one sheet over the whole field. These can skip the coverage tests.
+
+| Polygon construction | Vanilla, ms | Fullrest, ms | Deep Waters, ms | Result |
+|---|---|---|---|---|
+| Any number of full layers | 303.02 → 306.31 | | 753.44 → 502.98 | Keep with the area check below |
+| Specialize the first two layer counts | 305.22 → 302.99 | 518.60 → 516.89 | | Compare with one generic check |
+| Compare areas a column apart | 303.22 → 302.67 | 518.31 → 519.59 | 505.01 → 505.41 | Keep the simpler check |
+| Inline water overlay | 302.10 → 301.37 | 519.96 → 519.31 | | Drop |
+| Omit coverage tests for a full sheet | 301.46 → 297.94 | 518.68 → 515.17 | | Keep |
+| Merge the sheet in one forward copy | 297.44 → 290.78 | 511.73 → 509.94 | 512.68 → 500.65 | Keep |
+| Check each row for the shore | 289.59 → 288.98 | 508.36 → 509.51 | | Drop |
+| Share a loop across sheet counts | 289.35 → 293.52 | 509.04 → 508.59 | | Drop |
+| Append neighbours into reserved space | 290.59 → 290.57 | 508.51 → 508.64 | 505.51 → 501.58 | Keep |
+| Walk along neighbours to sample detail | 289.84 → 292.80 | 507.39 → 505.85 | 498.97 → 483.65 | Drop |
+| Remember exits while tracing contours | 290.90 → 284.05 | 506.44 → 499.51 | 499.23 → 473.36 | Keep |
+| Separate direction and exit bytes | 284.36 → 284.99 | 495.40 → 501.64 | | Drop |
+| Use bit fields for the same flags | 284.01 → 287.32 | 496.67 → 506.03 | | Drop |
+| Remember the previous layer for detail | 286.74 → 285.25 | 496.34 → 500.83 | 470.58 → 444.63 | Drop |
+| Check the first layer before the hint | 284.45 → 284.53 | 495.20 → 500.34 | 471.80 → 442.40 | Drop |
+| Skip matching lower floors in tall columns | 284.23 → 286.57 | 495.84 → 504.40 | 474.09 → 405.07 | Drop |
+
+Moving the common lower floors into their own function, selecting the loop once per field and preventing
+inlining took 287.42, 284.79 and 287.94 ms on vanilla, 505.61, 504.06 and 507.62 on Fullrest and 410.31,
+411.30 and 408.66 in Deep Waters. All slowed ordinary fields. The next candidate checks the slope across
+eight columns together. Among the two-layer columns still taking the general path, 780,456 on vanilla and
+1,779,496 on Fullrest passed this check.
+
+| Voxel construction | Vanilla, ms | Fullrest, ms | Deep Waters, ms | Result |
+|---|---|---|---|---|
+| Insert from the top | 182.49 → 181.70 | 371.86 → 376.01 | 228.22 → 103.31 | Keep with linear copy |
+| Also copy single spans linearly | 182.36 → 179.36 | 372.32 → 370.24 | 229.12 → 104.19 | Keep |
+| Hybrid span order | 185.67 | 388.99 | 115.77 | Drop |
+| Batch row fills | 179.27 → 190.87 | 369.54 → 386.20 | | Drop |
+| SSE across cuts, two layouts | 180.23 → 182.41, 177.93 → 180.19 | 380.30 → 373.71, 366.70 → 369.44 | | Drop |
+| Promote the 16-bit height before comparing | 179.36 → 177.59 | 371.32 → 366.28 | 103.79 → 103.11 | Keep |
+| Inline span insertion | 177.66 → 174.81 | 368.87 → 359.37 | | Keep |
+| Inline pool reuse | 175.69 → 174.66 | 360.23 → 356.90 | 101.45 → 91.64 | Keep |
+| Use zero for the end of a chain | 173.31 → 171.74 | 357.27 → 354.99 | 91.30 → 91.07 | Keep |
+
+The top span is often the next one a triangle touches, especially in a stack of floors. Scanning down
+reverses the order of a merge. Only the top span can raise its upper end, so merging that span last
+preserves the bottom-up choice of area. The synthetic room took 0.331 ms with zero as the sentinel,
+down from 0.347.
+
+| Polygon construction | Vanilla, ms | Fullrest, ms | Deep Waters, ms | Result |
+|---|---|---|---|---|
+| Limit the ledge scan to one neighbour | 281.35 → 284.20 | 495.29 → 497.49 | 470.15 → 476.55 | Drop |
+| Recheck the step for short gaps only | 282.17 → 282.13 | 494.59 → 497.81 | 471.47 → 470 | Drop |
+| Address detail samples by row | 284.98 → 283.96 | 498.19 → 496.33 | 480.96 → 468.67 | Keep |
+| Find the matching region with `std::find` | 283.15 → 285.85 | 495.35 → 499.03 | | Drop |
+| Remember possible sides when gathering pieces | 282.79 → 276.60 | 494.30 → 488.46 | 462.71 → 459.76 | Keep |
+| Hold the array addresses during the scan | 280.27 → 274.76 | 490.21 → 485.14 | 458.11 → 452.12 | Keep |
+| Reorder the writes | 274.78 → 277.89 | 499.80 → 493.17 | 454.82 → 463.08 | Drop |
+| Local column count and views | 274.81 → 278.12 | 485.11 → 492.01 | 452.73 → 462.67 | Drop |
+| Use spans for the same arrays | 274.74 → 276.38 | 485.20 → 492.71 | | Drop |
+| Filter aligned columns up to two layers | 274.29 → 270.53 | 484.73 → 478.89 | 456.97 → 468.53 | Extend |
+| Include three layers | 271.2 → 265.5 | 477.9 → 473.2 | 465.2 → 466.0 | Extend |
+| One slope check for any number of layers | 265.09 → 262.79 | 473.95 → 467.67 | 465.88 → 361.80 | Keep |
+
+On the first whole vanilla profile here, before the row addresses, side marks and alignment changes, the
+same 200,290 meshes took 17.72 s. Rasterization still took 29.4% of CPU samples, opening ground 26.3%
+and detail 12.6%. Of the 551,152 columns in groups starting with six or more layers in Deep Waters,
+431,744 aligned and 186,552 also had room to take any step. Checking complete layers beyond the first
+two could bring those into the direct neighbour join. Rasterization still initializes a fixed array for
+each part of a triangle and tests for the first corner on each addition. Long triangles also keep cutting
+the same two edges across successive rows.
+
+| Continuing aligned runs through the joins | Vanilla, ms | Fullrest, ms | Deep Waters, ms | Result |
+|---|---|---|---|---|
+| Check all layers before copying | 263.58 → 265.57 | 467.22 → 471.00 | 363.20 → 349.03 | Drop |
+| Specialize copying one and two layers | 262.55 → 267.70 | 467.86 → 478.73 | 363.01 → 343.90 | Drop |
+| Check tall stacks at the join | 263.54 → 260.86 | 466.49 → 464.11 | 365.26 → 351.66 | Keep |
+| Also check two layers at the join | 262.13 → 269.63 | 462.69 → 477.73 | 352.18 → 352.34 | Drop |
+| Share the loop with individual floors, 32-bit counts | 262.03 → 264.60 | 464.80 → 471.87 | 351.78 → 355.67 | Drop |
+| Shared loop, byte counts, against the slope check alone | 262.63 → 263.31 | 466.13 → 472.38 | 362.76 → 352.86 | Drop |
+| Share the check on each floor, 32-bit counts | 261.09 → 263.19 | 463.56 → 474.48 | 351.79 → 353.51 | Drop |
+| Share just the append, 32-bit counts | 261.07 → 264.18 | 463.80 → 473.44 | 351.32 → 354.19 | Try byte counts |
+| Record which sweeps meet instead of counting contacts | 268.19 → 261.65 | 474.36 → 465.04 | 354.08 → 346.37 | Keep |
+| Hold the row arrays and return to byte counts | 257.83 → 256.20 | 462.70 → 455.94 | 343.77 → 342.48 | Keep |
+| Test for no side separately from all sides | 256.44 → 262.30 | 462.72 → 473.90 | 341.86 → 342.87 | Drop |
+
+A region continues only if a single sweep claims it. A second sweep can mark it as shared at the first
+contact. A discontinued region never occurs on the next row, so only continued regions need clearing.
+
+The vanilla triangles crossed 1,819,583 rows. On 1,540,090 of them the cut met the same two edges as the
+last one. Fullrest had 2,546,202 such cuts in 3,260,121 rows. Also 8,943,194 of the 9,921,042 columns
+crossed in Deep Waters were in long rows of triangles entirely within one voxel in height. Heights in a
+column that round to the same voxel can share a fill if every intersection stays between its endpoints.
+
+| Rasterization trials, whole voxel stage | Vanilla, ms | Fullrest, ms | Deep Waters, ms | Result |
+|---|---|---|---|---|
+| Leave the cut's array uninitialized | 171.83 → 172.76 | 354.71 → 355.04 | 91.00 → 92.08 | Drop |
+| Use extrema instead of the first corner | 172.60 → 186.75 | 354.32 → 374.71 | 92.14 → 97.36 | Drop |
+| Direct path for a single row | 171.82 → 190.18 | 355.04 → 386.11 | 91.92 → 103.96 | Drop. The compiler outlined the row |
+| Same test in the row loop | 173.28 → 178.91 | 355.41 → 364.86 | 91.14 → 98.10 | Drop |
+| Keep the two edges across row cuts | 171.80 → 170.11 | 358.30 → 350.80 | 91.52 → 90.22 | Keep |
+| Fill a triangle in one voxel as flat | 170.04 → 167.24 | 350.81 → 346.75 | 89.94 → 65.75 | Keep |
+| Also test individual rows six columns or longer | 167.63 → 167.46 | 349.14 → 349.46 | 65.73 → 65.25 | Drop |
+
+The next whole vanilla profile took 15.635 s for the same digest. Rasterization took 30.4% of samples,
+opening ground 24.7%, height detail 12.9% and regions 7.1%. In detail the flood out from region boundaries
+checked four bounds for each neighbour. In finishing the solids, stores reloaded each array's address.
+
+| Trial | Vanilla, ms | Fullrest, ms | Deep Waters, ms | Result |
+|---|---|---|---|---|
+| Hold the output addresses in finishing the solids, voxels | 168.10 → 167.01 | 347.97 → 344.73 | 65.63 → 64.97 | Keep |
+| Spell the four neighbours out in detail | 254.96 → 256.17 | 453.58 → 458.84 | 346.60 → 339.37 | Drop |
+| A filled rim round the height patch | 254.96 → 249.62 | 453.84 → 445.72 | 342.70 → 337.93 | Keep |
+| Queue the patch offset instead of the column and row | 250.41 → 252.79 | 445.30 → 453.07 | 338.66 → 332.48 | Drop |
+| Share the two sides of the rim across rows | 250.11 → 254.34 | 444.77 → 457.12 | 338.16 → 340.87 | Drop |
+| Detect the edge by the largest neighbour, by position | 249.47 → 252.63 | 446.36 → 450.99 | 336.96 → 346.67 | Drop |
+| Detect it by value | 250.00 → 252.67 | 444.89 → 452.24 | 338.76 → 338.22 | Drop |
+| Floor both height limits together, voxels | 166.61 → 171.52 | 345.12 → 355.25 | 65.99 → 66.80 | Drop |
+| Linearize the water scan and compare with a clamped height | 249.89 → 253.07 | 445.57 → 448.40 | | Drop |
+| Keep world heights for land, voxels | 166.90 → 167.28 | 345.56 → 345.00 | | Drop |
+| Same trial, polygons | 249.51 → 250.11 | 446.11 → 443.80 | | Drop |
+| Check layers within the walker's border, index each column | 251.27 → 252.32 | 445.58 → 456.38 | 339.74 → 325.48 | Drop |
+| Require a fixed row stride | 250.03 → 247.64 | 445.44 → 444.96 | 338.69 → 320.90 | Keep |
+
+Of the additional fields that fit a complete layer inside the walker's own border, 9 of 10 in vanilla,
+8 of 9 in Fullrest and both in Deep Waters had a constant distance in memory from one row to the next.
+The outer strip is never consulted in opening the ground. No more than 19 of 468 vanilla meshes and 50 of
+661 Fullrest meshes shared a height and water level with an earlier size on the same ground. They would
+still differ in radius and border. Only 36,099 of the 12,940,126 open Fullrest floors went to a walker
+of radius one and none in the other samples, too few to specialize erosion.
+
+The detail triangulation cuts the same polygon again for each new sample it takes. For each directed edge
+a search over a prefix of the vertices has a repeatable winner up to the first near tie. At a tie a choice
+depends on which edges have already been added. Try saving only the independent results.
+
+| Polygon construction | Vanilla, ms | Fullrest, ms | Deep Waters, ms | Result |
+|---|---|---|---|---|
+| Reuse the circle area and omit testing vertex identities | 247.18 → 250.37 | 443.53 → 449.95 | 320.87 → 322.00 | Drop |
+| Keep a choice for each direction of an edge | 248.09 → 241.11 | 443.84 → 448.92 | 320.45 → 326.18 | Refine |
+| Wait for a second candidate before finding the circle | 250.44 → 241.54 | 444.17 → 447.27 | 318.57 → 322.15 | Try one choice |
+| Defer the circle alone | 247.06 → 251.85 | 443.29 → 454.99 | 318.53 → 321.52 | Drop |
+| One choice, tagged by direction | 247.78 → 241.22 | 444.36 → 449.22 | 319.87 → 321.97 | Test with tall columns |
+| Also try the previous layer in columns four or more deep | 247.38 → 239.87 | 443.88 → 441.23 | 320.26 → 294.22 | Keep |
+
+For detail alone, six interleaved passes over the same meshes and open fields gave the medians below in ms.
+The initial comparison replayed 5,365, 11,911 and 2,307 polygons and compared all three output arrays,
+including the vertex bytes. This isolates changes of a few ms from shifts elsewhere in the polygon build.
+
+| Detail | Vanilla | Fullrest | Deep Waters |
+|---|---|---|---|
+| Start, separate choices with deferred circles, one choice | 69.10, 58.01, 57.38 | 79.26, 72.66, 71.64 | 69.32, 70.68, 71.48 |
+| One choice, hint from four or eight floors, always, or after the first two | 57.87, 58.32, 58.22, 57.88, 58.08 | 71.90, 72.15, 71.90, 71.54, 71.96 | 70.49, 43.23, 44.62, 48.45, 48.54 |
+| Four, third vertices on the stack, skip empty SIMD masks | 58.84, 58.51, 58.66 | 72.63, 72.58, 73.34 | 44.33, 49.20, 44.41 |
+| Four, broadcast slopes once, reuse old slopes, both | 58.73, 56.66, 59.44, 57.20 | 72.66, 71.55, 73.16, 71.78 | 43.73, 43.87, 44.12, 43.99 |
+| Outer loop over new slopes, also broadcast | 59.00, 56.96 | 73.02, 71.38 | 43.98, 42.69 |
+| Four, broadcast, index the next hull vertex, both | 58.57, 56.36, 57.63, 55.63 | 72.66, 70.86, 71.24, 69.82 | 43.72, 43.46, 43.75, 43.36 |
+
+A slope's coordinates are broadcast into SSE lanes once per four samples. Moving that to slope construction
+and indexing the hull both helped detail, but the combined polygon time went from 240.04 to 244.88 ms
+in vanilla, 440.38 to 445.75 in Fullrest and 297.89 to 295.52 in Deep Waters. Profile the difference.
+
+Sampling 23 passes put 10.23% of the vanilla benchmark in adding a polygon's detail before, 8.84% after.
+Opening ground took 41.27% and 42.26%, regions 11.72% in both. In six more alternating passes the hull index
+took 242.08, 447.54 and 298.19 ms against 242.49, 439.91 and 296.82 ms without it. Dropped the index.
+Broadcasting just the slopes took 236.78, 438.72 and 295.75 ms against 239.31, 439.73 and 295.39 ms.
+Keep the broadcasts. This uses 224 bytes a triangle for the slopes and 31.75 KiB per worker for the table of
+edges and choices. Initializing that table in full on construction moved none of the three times by 0.3%.
+
+The next whole vanilla profile took 15.37 s for the same 200,290 meshes. Rasterization took 31.6%, opening
+ground 26.1%, height detail 10.5%, regions 7.1% and merging polygons 2.6%. Most pairs of pieces share
+no edge. Mark a bit per undirected edge to rule pairs out cheaply. For the rest, compare against every
+corner of one polygon at once. Reversing the search through the other lets it stop on the first match
+while keeping the same edge for folded contours.
+
+| Building the polygon mesh from captured outlines, 12 passes | Vanilla, ms | Fullrest, ms | Deep Waters, ms |
+|---|---:|---:|---:|
+| Original, reversed search | 9.06, 9.60 | 30.75, 33.70 | 0.469, 0.450 |
+| Mask of 32 bits, also reverse | 7.16, 6.68 | 22.79, 21.35 | 0.470, 0.449 |
+| Reverse with sums, with branchless comparisons | 9.14, 8.75 | 31.86, 30.56 | 0.447, 0.441 |
+| Mask of 64 bits, SIMD alone, both | 5.77, 5.24, 4.71 | 17.41, 16.34, 13.69 | 0.447, 0.416, 0.425 |
+| Both, avoid division at the end of a ring | 4.59 | 13.45 | 0.423 |
+| Hash by sum, XOR, five times the lesser plus the greater, triangular index | 4.73, 5.52, 4.47, 4.58 | 13.74, 17.05, 13.20, 13.40 | 0.422, 0.416, 0.417, 0.427 |
+| Third hash, native counts, test length first, also skip full pieces | 4.41, 4.47, 4.45 | 12.96, 13.15, 13.09 | 0.419, 0.415, 0.416 |
+
+Keep the 64-bit mask with the third hash, native counts and SIMD. The complete polygon stage took
+239.62 → 238.36, 438.76 → 421.67 and 299.86 → 300.15 ms. Comparing 2.4 million pairs to the nested loops
+gave identical answers, including 1,086,781 with a shared edge.
+
+The two passes of erosion look up the ends of four steps, with a conditional move before reading either
+diagonal. Putting a maximum distance before the array lets the missing neighbour index wrap to that slot.
+A missing diagonal can never win against a side on the boundary.
+
+| Erosion by itself, six passes | Vanilla, ms | Fullrest, ms | Deep Waters, ms |
+|---|---:|---:|---:|
+| Original, padded, SIMD test of four sides, maximum of four | 29.69, 28.91, 30.37, 30.88 | 49.65, 49.34, 50.49, 52.31 | 43.49, 41.39, 44.35, 44.75 |
+| Mask the output area, skip distance two, SIMD and mask, pad and mask, pad and SIMD | 30.13, 30.13, 30.51, 29.08, 29.70 | 50.39, 50.96, 50.82, 48.61, 50.21 | 44.77, 43.83, 45.80, 42.10, 42.32 |
+| Padded, reverse the last minimum, local distance, bitwise test, short-circuit zero | 28.82, 28.41, 28.94, 29.03, 33.45 | 49.31, 48.15, 48.97, 49.24, 56.75 | 41.17, 41.60, 40.88, 41.69, 44.61 |
+
+Padding alone took 232.03 → 235.17, 420.90 → 422.13 and 301.60 → 292.70 ms on whole polygons.
+SIMD alone took 233.28 → 234.20, 421.24 → 424.24 and 300.84 → 297.82 ms. Keep padding with the
+reversed minimum at 236.52 → 234.87, 421.49 → 421.03 and 297.69 → 292.23 ms.
+
+Follow-up trials targeted the corner classification at a clipping line and the checks at the start of a run.
+The scan of regions checked the border at every contact. A border that stays zero until the sweep finishes
+naturally rules out all those contacts.
+
+| Trial | Vanilla, ms | Fullrest, ms | Deep Waters, ms | Result |
+|---|---|---|---|---|
+| Add each corner once after clipping, voxels | 169.11 → 168.10 | 350.91 → 346.96 | 65.74 → 65.58 | Try branching earlier |
+| Test for a strip before the first cut | 168.97 → 181.79 | 348.71 → 371.19 | 65.09 → 64.70 | Drop |
+| Classify by the current side first | 168.36 → 165.94 | 348.58 → 342.46 | 65.39 → 66.10 | Simplify |
+| Carry the previous two height extrema | 168.66 → 167.07 | 350.01 → 352.14 | 66.13 → 65.93 | Drop |
+| Group the two same-side cases against classifying the current side first | 166.13 → 166.65 | 343.21 → 343.61 | 66.19 → 65.90 | Share the intersection |
+| Far side first against the original cut | 169.22 → 167.56 | 350.31 → 345.51 | 65.83 → 67.61 | Drop |
+| Near side first against the original cut | 169.42 → 167.31 | 350.22 → 343.87 | 66.31 → 67.53 | Keep for the two full samples |
+| Reject by the end columns first, polygons | 233.44 → 233.49 | 422.06 → 425.40 | 292.75 → 290.40 | Drop |
+| Compare adjacent column counts | 233.47 → 232.71 | 422.72 → 421.08 | 291.98 → 287.12 | Keep |
+| Short-circuit on each row | 232.49 → 234.49 | 423.43 → 425.22 | 291.56 → 294.81 | Drop |
+| Three separate row checks | 232.49 → 232.57 | 421.31 → 423.79 | 291.27 → 290.45 | Drop |
+| Paint the border after sweeping | 231.80 → 230.66 | 422.89 → 420.15 | 290.35 → 287.86 | Keep |
+| Paint each corner only once and select by area | 230.65 → 231.37 | 419.98 → 420.42 | 286.89 → 286.00 | Drop |
+| Record the area for every floor of a piece | 230.57 → 231.60 | 421.97 → 419.60 | 289.75 → 286.72 | Drop |
+
+Integer comparisons on the packed span heights also affected the generated code. The standard signed/unsigned
+comparisons helped voxel insertion at 167.12 → 165.82, 344.61 → 341.38 and 65.59 → 65.37 ms. In the water
+overlay six interleaved passes gave 230.94, 233.59, 230.82 ms for the initial version, the standard comparisons
+and widening the stored height before comparing. Fullrest gave 419.69, 425.34, 418.64 and Deep Waters 288.32,
+289.15, 288.56. Keep widening in the overlay.
+
+The next empty vanilla build under sampling took 14.61 s, 416.58 CPU seconds. Polygon merging fell to 0.61%
+of samples. Rasterization took 32.6%, opening ground 25.8%, height detail 11.0%, regions 7.1%, outlines
+3.6% and finishing the solids 3.2%. In the hot instructions the two intersections still depend on the preceding
+cut. The span copy already loads the link just once. Finding a layer in the height patch still cost about a
+fifth of the samples charged directly to adding height detail.
+
+| Detail alone, six interleaved passes | Vanilla, ms | Fullrest, ms | Deep Waters, ms |
+|---|---:|---:|---:|
+| Start | 56.53 | 71.37 | 48.16 |
+| Test the lowest floor before the hint | 55.26 | 69.37 | 43.44 |
+| Also record a hit on the first floor | 54.88 | 68.97 | 43.65 |
+| Check single floors separately | 54.85 | 68.66 | 41.83 |
+| Try the hint only when it names a high floor | 56.09 | 70.74 | 48.58 |
+
+Checking single floors separately in the whole polygon stage lost at 230.87 → 231.95, 419.80 → 424.58,
+286.67 → 292.50 ms. Checking the first floor and updating the hint took 230.37 → 228.94,
+417.81 → 416.98, 285.00 → 285.03 ms. Repeat in reverse order too.
+
+With six passes, the original, checking and updating, and checking alone took 230.71, 228.73, 229.68 ms
+in vanilla, 420.87, 417.84, 421.85 in Fullrest and 283.85, 286.21, 292.20 in Deep Waters. Keep the original
+search. The gains on short stacks came at the expense of the deep ones.
+
+### Second pass against `4da8757e94`
+
+The [whole-build results](../docs/research/2027-01-01-cold-navigation-builds.md#second-pass) include the place
+times and the hardware counters. On one performance core the combined changes took 312.08 → 230.79 ms
+to build the vanilla polygons, 539.57 → 420.01 for Fullrest and 833.19 → 284.50 for Deep Waters. Voxels
+took 183.65 → 166.65, 376.32 → 344.50 and 228.43 → 65.08 ms. The town's 81 tiles took 10.21 → 2.70 ms
+to gather. All benchmark output digests matched.
+
+| Synthetic scene, six passes, ms | Voxels | Polygons |
+|---|---:|---:|
+| Crowd | 0.538 → 0.513 | 1.946 → 0.925 |
+| Hills | 0.308 → 0.291 | 0.760 → 0.524 |
+| Room | 0.336 → 0.336 | 0.607 → 0.456 |
+| Seabed | 0.288 → 0.250 | 0.228 → 0.174 |
+| Shore | 0.333 → 0.311 | 0.840 → 0.592 |
+
+The saved work is predominantly instruction count. Across four runs with four passes of each stage,
+instructions fell 28.5%, cycles 20.3% and L1 data load misses 3.7%. Total cache misses were within 0.02%.

@@ -18,6 +18,7 @@
 #include <osg/Vec2i>
 
 #include <components/nav/tile/buildsettings.hpp>
+#include <components/nav/tile/groundbuilder.hpp>
 #include <components/nav/tile/tilegeometry.hpp>
 #include <components/nav/tile/tileposition.hpp>
 #include <components/nav/tile/tilerange.hpp>
@@ -174,6 +175,7 @@ struct Scene::GatherBuffers {
     std::vector<ObjectShape> mOwners;
     std::vector<GroundTriangle> mLand;
     std::vector<GroundTriangle> mObjects;
+    GroundBuilder mGround;
 };
 
 /// The scene's lock, and every change there is as a member of it: one made without the lock does not compile.

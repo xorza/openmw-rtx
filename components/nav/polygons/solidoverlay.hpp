@@ -10,8 +10,7 @@
 #include "solidfield.hpp"
 
 namespace Nav {
-/// Adds spans to an existing field in column order. Only the last column can move, and a span above its
-/// top (the usual case for water) moves nothing.
+/// Appends whole columns in order. Only a second overlay on the same column can move spans already written.
 class SolidOverlay {
 public:
     SolidOverlay(
@@ -32,18 +31,32 @@ public:
     }
 
     void appendColumn() {
-        assert(mColumn + 1 < mField.mColumns.size());
-        mField.mColumns[mColumn] = mCount;
-        const std::uint32_t end = mFrom.mColumns[mColumn + 1];
-        for (std::uint32_t place = mFrom.mColumns[mColumn]; place < end; ++place) {
-            assert(mFrom.mUpper[place] + mRaised <= SolidField::sHeightMost);
-            assert(mCount < mField.getCount());
-            mField.mLower[mCount] = static_cast<std::uint16_t>(mFrom.mLower[place] + mRaised);
-            mField.mUpper[mCount] = static_cast<std::uint16_t>(mFrom.mUpper[place] + mRaised);
-            mField.mAreas[mCount] = mFrom.mAreas[place];
-            ++mCount;
+        const std::uint32_t begin = startColumn();
+        copySpans(begin, mFrom.mColumns[mColumn]);
+    }
+
+    /// Merge as the source passes so a span below an existing floor never displaces it.
+    void appendColumn(SolidSpan span, const std::int32_t climb) {
+        assert(span.mLower >= 0);
+        assert(span.mLower < span.mUpper);
+        assert(span.mUpper <= SolidField::sHeightMost);
+        std::uint32_t place = startColumn();
+        const std::uint32_t end = mFrom.mColumns[mColumn];
+        while (place < end && mFrom.mUpper[place] + mRaised < span.mLower) {
+            copySpan(place);
+            ++place;
         }
-        ++mColumn;
+        while (place < end && mFrom.mLower[place] + mRaised <= span.mUpper) {
+            assert(mFrom.mUpper[place] + mRaised <= SolidField::sHeightMost);
+            span.merge(
+                static_cast<std::uint16_t>(mFrom.mLower[place] + mRaised),
+                static_cast<std::uint16_t>(mFrom.mUpper[place] + mRaised), mFrom.mAreas[place], climb
+            );
+            ++place;
+        }
+        setSpan(mCount, span);
+        ++mCount;
+        copySpans(place, end);
     }
 
     void add(SolidSpan span, const std::int32_t climb) {
@@ -53,11 +66,19 @@ public:
         assert(span.mUpper <= SolidField::sHeightMost);
         const std::uint32_t begin = mField.mColumns[mColumn - 1];
         std::uint32_t first = mCount;
-        while (first > begin && std::cmp_greater_equal(mField.mUpper[first - 1], span.mLower)) {
+        while (first > begin) {
+            const std::int32_t upper = mField.mUpper[first - 1];
+            if (upper < span.mLower) {
+                break;
+            }
             --first;
         }
         std::uint32_t last = first;
-        while (last < mCount && std::cmp_less_equal(mField.mLower[last], span.mUpper)) {
+        while (last < mCount) {
+            const std::int32_t lower = mField.mLower[last];
+            if (lower > span.mUpper) {
+                break;
+            }
             span.merge(mField.mLower[last], mField.mUpper[last], mField.mAreas[last], climb);
             ++last;
         }
@@ -70,9 +91,7 @@ public:
             shift(mField.mAreas, first + 1, last, above);
         }
         mCount = first + 1 + above;
-        mField.mLower[first] = static_cast<std::uint16_t>(span.mLower);
-        mField.mUpper[first] = static_cast<std::uint16_t>(span.mUpper);
-        mField.mAreas[first] = span.mArea;
+        setSpan(first, span);
     }
 
     SolidField finish() && {
@@ -88,6 +107,34 @@ private:
     SolidField mField;
     std::size_t mColumn = 0;
     std::uint32_t mCount = 0;
+
+    std::uint32_t startColumn() {
+        assert(mColumn + 1 < mField.mColumns.size());
+        mField.mColumns[mColumn] = mCount;
+        return mFrom.mColumns[mColumn++];
+    }
+
+    void copySpan(const std::uint32_t place) {
+        assert(mFrom.mUpper[place] + mRaised <= SolidField::sHeightMost);
+        assert(mCount < mField.getCount());
+        mField.mLower[mCount] = static_cast<std::uint16_t>(mFrom.mLower[place] + mRaised);
+        mField.mUpper[mCount] = static_cast<std::uint16_t>(mFrom.mUpper[place] + mRaised);
+        mField.mAreas[mCount] = mFrom.mAreas[place];
+        ++mCount;
+    }
+
+    void copySpans(const std::uint32_t begin, const std::uint32_t end) {
+        for (std::uint32_t place = begin; place < end; ++place) {
+            copySpan(place);
+        }
+    }
+
+    void setSpan(const std::uint32_t place, const SolidSpan& span) {
+        assert(place < mField.getCount());
+        mField.mLower[place] = static_cast<std::uint16_t>(span.mLower);
+        mField.mUpper[place] = static_cast<std::uint16_t>(span.mUpper);
+        mField.mAreas[place] = span.mArea;
+    }
 
     template <class T>
     static void shift(

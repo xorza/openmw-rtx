@@ -16,9 +16,9 @@ openmw_add_library(
         agentvoxels.cpp
         builderror.cpp
         buildpolygons.cpp
+        groundbuilder.cpp
         makegraphtile.cpp
         tilearea.cpp
-        tilegeometry.cpp
         tilemesh.cpp
         voxelfield.cpp
     HEADERS
@@ -26,6 +26,7 @@ openmw_add_library(
         builderror.hpp
         buildpolygons.hpp
         buildsettings.hpp
+        groundbuilder.hpp
         makegraphtile.hpp
         recastparams.hpp
         settingsutils.hpp

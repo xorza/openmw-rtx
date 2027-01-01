@@ -48,6 +48,13 @@ struct OpenField {
     /// The region of each, with nought for none and `sBorderRegion` in one of the border's: `cutRegions` gives them.
     std::vector<std::uint16_t> mRegions;
 
+    /// Region cutting marks possible boundaries. Tracing sets the direction bits and keeps the
+    /// exits to other ground for height sampling after the directions have been walked.
+    static constexpr std::uint8_t sSides = (1u << sDirections) - 1;
+    static constexpr std::uint8_t sHasExit = 1u << sDirections;
+    static constexpr std::uint8_t sCheckSides = 2u << sDirections;
+    std::vector<std::uint8_t> mEdges;
+
     /// The greatest of the regions but for the border's.
     std::uint16_t mLastRegion = 0;
 

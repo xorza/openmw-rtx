@@ -19,6 +19,7 @@
 #include <components/nav/tile/builderror.hpp>
 #include <components/nav/tile/buildpolygons.hpp>
 #include <components/nav/tile/buildsettings.hpp>
+#include <components/nav/tile/groundbuilder.hpp>
 #include <components/nav/tile/tilegeometry.hpp>
 #include <components/nav/tile/tilemesh.hpp>
 #include <components/nav/tile/voxelfield.hpp>
@@ -354,9 +355,8 @@ TEST(NavTileBuildTest, whatCannotBeCountedInVoxelsIsAnError) {
     const auto fill = [&](const float height) {
         std::vector<GroundTriangle> triangles{ { .mArea = AreaType_ground,
             .mVertices = { glm::vec3(0, 0, height), glm::vec3(0, 9, 0), glm::vec3() } } };
-        std::vector<GroundTriangle> land;
         TileGeometry geometry;
-        setGround(geometry, land, triangles);
+        GroundBuilder{}.setGround(geometry, {}, triangles);
         return fillVoxels(geometry, settings);
     };
     EXPECT_TRUE(fill(1000.0f).isOk());
@@ -466,12 +466,29 @@ TEST(NavTileGeometryTest, aSharedCornerIsKeptOnceAndATriangleOfNoNumberLeftOut) 
     std::vector<GroundTriangle> objects{ { .mArea = AreaType_null, .mVertices = { glm::vec3(-0.0f, 0, 0), b, c } },
         { .mArea = AreaType_null, .mVertices = { b, none, c } } };
     TileGeometry geometry;
-    setGround(geometry, land, objects);
-    EXPECT_EQ(geometry.mVertices, (std::vector<glm::vec3>{ { 0, 0, 0 }, { 0, 1, 0 }, { 1, 0, 0 }, { 1, 1, 5 } }));
+    GroundBuilder builder;
+    builder.setGround(geometry, land, objects);
+    ASSERT_EQ(geometry.mVertices, (std::vector<glm::vec3>{ { 0, 0, 0 }, { 0, 1, 0 }, { 1, 0, 0 }, { 1, 1, 5 } }));
     EXPECT_FALSE(std::signbit(geometry.mVertices[0].x));
     EXPECT_EQ(geometry.mIndices, (std::vector<std::int32_t>{ 2, 3, 1, 0, 2, 1 }));
     EXPECT_EQ(geometry.mAreas, (std::vector<AreaType>{ AreaType_ground, AreaType_null }));
     EXPECT_EQ(geometry.mLandTriangles, 1u);
+
+    builder.setGround(geometry, {}, {});
+    EXPECT_TRUE(geometry.mVertices.empty());
+    EXPECT_TRUE(geometry.mIndices.empty());
+    EXPECT_TRUE(geometry.mAreas.empty());
+    EXPECT_EQ(geometry.mLandTriangles, 0u);
+
+    const glm::vec3 below(0, 0, -1);
+    const glm::vec3 left(-1, 0, 0);
+    objects = { { .mArea = AreaType_ground, .mVertices = { left, a, below } },
+        { .mArea = AreaType_door, .mVertices = { below, left, a } },
+        { .mArea = AreaType_ground, .mVertices = { left, below, a } } };
+    builder.setGround(geometry, {}, objects);
+    EXPECT_EQ(geometry.mVertices, (std::vector<glm::vec3>{ left, below, a }));
+    EXPECT_EQ(geometry.mIndices, (std::vector<std::int32_t>{ 1, 0, 2, 0, 1, 2, 0, 2, 1 }));
+    EXPECT_EQ(geometry.mAreas, (std::vector<AreaType>{ AreaType_door, AreaType_ground, AreaType_ground }));
 }
 
 TEST(NavAgentVoxelsTest, aSizeIsTakenUpToWholeVoxelsAndItsSwimDepthDown) {

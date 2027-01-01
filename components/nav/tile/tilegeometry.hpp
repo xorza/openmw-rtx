@@ -1,7 +1,5 @@
 #pragma once
 
-#include <array>
-#include <cstddef>
 #include <cstdint>
 #include <vector>
 
@@ -12,11 +10,6 @@
 #include <components/nav/types/link.hpp>
 
 namespace Nav {
-struct GroundTriangle {
-    AreaType mArea = AreaType_null;
-    std::array<glm::vec3, 3> mVertices;
-};
-
 /// Water over a rectangle of the tile.
 struct WaterPlane {
     glm::vec2 mMin;
@@ -45,11 +38,14 @@ struct TileGeometry {
 
     bool isEmpty() const { return mIndices.empty() && mWater.empty(); }
 
-    /// Empties it and keeps its memory.
-    void clear();
+    void clear() {
+        mVertices.clear();
+        mIndices.clear();
+        mAreas.clear();
+        mLandTriangles = 0;
+        mWater.clear();
+        mLinks.clear();
+        mHoldsMoved = false;
+    }
 };
-
-/// Makes `land` and `objects` the ground of `geometry`, and orders each and the water, so all are the same to the bit
-/// in whatever order they came. A triangle with a corner that is no number is left out.
-void setGround(TileGeometry& geometry, std::vector<GroundTriangle>& land, std::vector<GroundTriangle>& objects);
 } // namespace Nav

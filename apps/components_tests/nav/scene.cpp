@@ -30,6 +30,7 @@
 #include <components/nav/scene/collecttriangles.hpp>
 #include <components/nav/scene/scene.hpp>
 #include <components/nav/store/tilekey.hpp>
+#include <components/nav/tile/groundbuilder.hpp>
 #include <components/nav/tile/settingsutils.hpp>
 #include <components/nav/tile/tilebounds.hpp>
 #include <components/nav/tile/tilegeometry.hpp>

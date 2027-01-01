@@ -50,6 +50,7 @@ struct HeightDetail {
     std::vector<std::uint8_t> mTriangles;
 };
 
+/// Uses the exits marked by tracing the contours that produced `mesh`.
 HeightDetail addHeightDetail(const PolygonMesh& mesh, const OpenField& field, const DetailSettings& settings);
 HeightDetail addHeightDetail(const PolygonMesh& mesh, const FullLayers& layers, const DetailSettings& settings);
 } // namespace Nav

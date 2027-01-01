@@ -275,7 +275,7 @@ bool Scene::gather(const TilePosition& tile, GatherBuffers& buffers, TileGeometr
             collectTriangles(part, box, corner, buffers.mObjects);
         }
         std::ranges::sort(geometry.mLinks, isBefore);
-        setGround(geometry, buffers.mLand, buffers.mObjects);
+        buffers.mGround.setGround(geometry, buffers.mLand, buffers.mObjects);
     }
     buffers.mOwners.clear();
     return stands;

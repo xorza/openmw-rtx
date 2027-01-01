@@ -21,68 +21,31 @@
 #include <cassert>
 #include <cstddef>
 #include <cstdint>
-#include <utility>
+#include <limits>
 
 namespace Nav {
 SolidBuilder::SolidBuilder(const FieldShape& shape)
     : mShape(shape) {
-    assert(shape.getColumnCount() < sNone);
+    assert(shape.getColumnCount() < std::numeric_limits<std::uint32_t>::max());
     // Most columns hold one floor or two. More share the same pool, however they are distributed.
     mSpans.reserve(shape.getColumnCount() * 2);
     mSpans.resize(shape.getColumnCount());
 }
 
-std::uint32_t SolidBuilder::keep(const Span span) {
-    std::uint32_t taken = mFree;
-    if (taken == sNone) {
-        assert(mSpans.size() < sNone);
-        taken = static_cast<std::uint32_t>(mSpans.size());
-        mSpans.push_back(span);
-    } else {
-        mFree = mSpans[taken].mNext;
-        mSpans[taken] = span;
-    }
-    return taken;
-}
-
-void SolidBuilder::insert(std::uint32_t at, SolidSpan added, const std::int32_t climb) {
-    while (std::cmp_less(mSpans[at].mUpper, added.mLower)) {
-        if (mSpans[at].mNext == sNone) {
-            const std::uint32_t next = keep(Span(added, sNone));
-            mSpans[at].mNext = next;
-            ++mCount;
-            return;
-        }
-        at = mSpans[at].mNext;
-    }
-    if (std::cmp_less(added.mUpper, mSpans[at].mLower)) {
-        const std::uint32_t next = keep(mSpans[at]);
-        mSpans[at] = Span(added, next);
-        ++mCount;
-        return;
-    }
-
-    Span& here = mSpans[at];
-    added.merge(here.mLower, here.mUpper, here.mArea, climb);
-    std::uint32_t next = here.mNext;
-    while (next != sNone && std::cmp_less_equal(mSpans[next].mLower, added.mUpper)) {
-        Span& merged = mSpans[next];
-        added.merge(merged.mLower, merged.mUpper, merged.mArea, climb);
-        const std::uint32_t taken = next;
-        next = merged.mNext;
-        merged.mNext = mFree;
-        mFree = taken;
-        --mCount;
-    }
-    here = Span(added, next);
-}
-
 std::vector<std::int32_t> SolidBuilder::getFloors() const {
-    std::vector<std::int32_t> floors;
-    floors.reserve(mShape.getColumnCount());
-    for (std::size_t i = 0; i < mShape.getColumnCount(); ++i) {
-        const Span& first = mSpans[i];
-        floors.push_back(first.mUpper == 0 ? -1 : std::int32_t{ first.mLower });
+    std::vector<std::int32_t> floors(mShape.getColumnCount());
+    if (mSpans.size() == floors.size()) {
+        for (std::size_t i = 0; i < floors.size(); ++i) {
+            floors[i] = mSpans[i].mUpper == 0 ? -1 : std::int32_t{ mSpans[i].mLower };
+        }
+        return floors;
+    }
+    for (std::size_t i = 0; i < floors.size(); ++i) {
+        const Span* first = &mSpans[i];
+        while (first->mNext != sNone) {
+            first = &mSpans[first->mNext];
+        }
+        floors[i] = first->mUpper == 0 ? -1 : std::int32_t{ first->mLower };
     }
     return floors;
 }
@@ -92,23 +55,36 @@ SolidField SolidBuilder::finish() && {
     field.mShape = mShape;
     field.mColumns.resize(mShape.getColumnCount() + 1);
     field.resizeSpans(mCount);
-    std::uint32_t at = 0;
-    for (std::size_t column = 0; column < mShape.getColumnCount(); ++column) {
-        field.mColumns[column] = at;
-        const Span* span = &mSpans[column];
-        if (span->mUpper == 0) {
-            continue;
-        }
-        do {
-            field.mLower[at] = span->mLower;
-            field.mUpper[at] = span->mUpper;
-            field.mAreas[at] = span->mArea;
-            ++at;
-            span = span->mNext == sNone ? nullptr : &mSpans[span->mNext];
-        } while (span != nullptr);
-    }
+    auto at = static_cast<std::uint32_t>(mCount);
     field.mColumns.back() = at;
-    assert(at == mCount);
+    if (mCount == mShape.getColumnCount() && mCount == mSpans.size()) {
+        for (std::size_t i = 0; i < mCount; ++i) {
+            field.mColumns[i] = static_cast<std::uint32_t>(i);
+            field.mLower[i] = mSpans[i].mLower;
+            field.mUpper[i] = mSpans[i].mUpper;
+            field.mAreas[i] = mSpans[i].mArea;
+        }
+        return field;
+    }
+    const auto* const spans = mSpans.data();
+    auto* const lower = field.mLower.data();
+    auto* const upper = field.mUpper.data();
+    auto* const areas = field.mAreas.data();
+    auto* const columns = field.mColumns.data();
+    for (std::size_t column = mShape.getColumnCount(); column-- > 0;) {
+        const Span* span = &spans[column];
+        if (span->mUpper != 0) {
+            do {
+                --at;
+                lower[at] = span->mLower;
+                upper[at] = span->mUpper;
+                areas[at] = span->mArea;
+                span = span->mNext == sNone ? nullptr : &spans[span->mNext];
+            } while (span != nullptr);
+        }
+        columns[column] = at;
+    }
+    assert(at == 0);
     return field;
 }
 } // namespace Nav

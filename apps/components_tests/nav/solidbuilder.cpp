@@ -62,33 +62,53 @@ TEST(NavSolidBuilderTest, spansThatTouchAreOne) {
     EXPECT_EQ(add(0, 1, sGround), (Spans{ { 0, 1, sGround }, { 10, 23, sWater } }));
     EXPECT_EQ(getSpans(SolidBuilder(builder).finish(), 0), Spans());
     EXPECT_EQ(builder.getFloors(), (std::vector<std::int32_t>{ -1, 0 }));
+
+    // The bridge reaches five above the ground. Raising its top to 16 first would lose that ground.
+    builder.add(0, 0, { .mLower = 1, .mUpper = 4, .mArea = sGround }, sClimb);
+    builder.add(0, 0, { .mLower = 9, .mUpper = 16, .mArea = sWater }, sClimb);
+    builder.add(0, 0, { .mLower = 4, .mUpper = 9, .mArea = sShut }, sClimb);
+    EXPECT_EQ(getSpans(std::move(builder).finish(), 0), (Spans{ { 1, 16, sGround } }));
 }
 
 /// A face at the last voxel that is counted is filled as one under it is.
 TEST(NavSolidBuilderTest, aFaceAtTheTopOfTheFieldIsFilled) {
     constexpr std::int32_t most = SolidField::sHeightMost;
-    SolidBuilder builder = makeBuilder(4, 4, most);
-    for (const std::int32_t height : { 50, most - 1 }) {
-        const float at = static_cast<float>(height) + 0.5f;
-        const std::array corners{ glm::vec3(0, at, 0), glm::vec3(0, at, 8), glm::vec3(8, at, 0) };
-        const std::array<std::int32_t, 3> indices{ 0, 1, 2 };
-        const std::array areas{ sGround };
-        rasterize({ .mCorners = corners, .mIndices = indices, .mAreas = areas }, sClimb, builder);
+    const auto top = static_cast<float>(most);
+    const std::array<std::int32_t, 3> indices{ 0, 1, 2 };
+    const std::array areas{ sGround };
+    for (const float height : { top - 0.5f, top }) {
+        SCOPED_TRACE(height);
+        SolidBuilder builder = makeBuilder(4, 4, most);
+        for (const float at : { 50.5f, height }) {
+            const std::array corners{ glm::vec3(0, at, 0), glm::vec3(0, at, 8), glm::vec3(8, at, 0) };
+            rasterize({ .mCorners = corners, .mIndices = indices, .mAreas = areas }, sClimb, builder);
+        }
+        EXPECT_EQ(
+            getSpans(std::move(builder).finish(), 5), (Spans{ { 50, 51, sGround }, { most - 1, most, sGround } })
+        );
     }
-    EXPECT_EQ(getSpans(std::move(builder).finish(), 5), (Spans{ { 50, 51, sGround }, { most - 1, most, sGround } }));
 }
 
 TEST(NavSolidBuilderTest, longRowsPreserveTheLastColumnAtAndPastAGridLine) {
     // y = x + 1/2 crosses two voxels per column, in either winding. The two long sides cross the left edge.
     const std::array corners{ glm::vec3(-4, -3.5f, 0), glm::vec3(-4, -3.5f, 32), glm::vec3(60, 60.5f, 0) };
-    // A flat face a quarter column further right covers one more column along the diagonal.
+    // A face a quarter column further right covers one more column along the diagonal.
+    // Both the flat face and the shallow slope stay within voxel 60.
     const std::array flat{ glm::vec3(-3.75f, 60, 0), glm::vec3(-3.75f, 60, 32), glm::vec3(60.25f, 60, 0) };
+    const std::array shallow{ flat[0], glm::vec3(-3.75f, 60.25f, 32), glm::vec3(60.25f, 60.75f, 0) };
     const std::array areas{ sGround };
     for (const auto& indices : { std::array<std::int32_t, 3>{ 0, 1, 2 }, { 2, 1, 0 }, { 1, 2, 0 } }) {
         SolidBuilder builder = makeBuilder(54, 24, 64);
         rasterize({ .mCorners = corners, .mIndices = indices, .mAreas = areas }, sClimb, builder);
+        SolidBuilder second = builder;
         rasterize({ .mCorners = flat, .mIndices = indices, .mAreas = areas }, sClimb, builder);
+        rasterize({ .mCorners = shallow, .mIndices = indices, .mAreas = areas }, sClimb, second);
         const SolidField field = std::move(builder).finish();
+        const SolidField sloped = std::move(second).finish();
+        EXPECT_EQ(sloped.mColumns, field.mColumns);
+        EXPECT_EQ(sloped.mLower, field.mLower);
+        EXPECT_EQ(sloped.mUpper, field.mUpper);
+        EXPECT_EQ(sloped.mAreas, field.mAreas);
         for (std::int32_t row = 0; row < 24; ++row) {
             for (std::int32_t x = 0; x < 54; ++x) {
                 Spans expected;
@@ -130,7 +150,9 @@ TEST(NavSolidBuilderTest, overlayMatchesAddingSpansInOrder) {
             SolidSpan{ .mLower = 19000, .mUpper = 19001, .mArea = sWater },
             SolidSpan{ .mLower = raised + 55, .mUpper = raised + 2708, .mArea = sShut },
             SolidSpan{ .mLower = raised + 2706, .mUpper = raised + 2708, .mArea = sGround } };
-        SolidOverlay put(from, added.getShape(), raised, from.getCount() + overlays.size() * across * rows);
+        const std::size_t capacity = from.getCount() + overlays.size() * across * rows;
+        SolidOverlay put(from, added.getShape(), raised, capacity);
+        SolidOverlay merged(from, added.getShape(), raised, capacity);
         for (std::int32_t column = 0; column < across * rows; ++column) {
             for (const auto& [lower, upper, area] : getSpans(from, static_cast<std::size_t>(column))) {
                 const SolidSpan span{
@@ -139,17 +161,25 @@ TEST(NavSolidBuilderTest, overlayMatchesAddingSpansInOrder) {
                 added.add(column % across, column / across, span, sClimb);
             }
             put.appendColumn();
-            for (const SolidSpan& overlay : overlays) {
+            for (std::size_t i = 0; i < overlays.size(); ++i) {
+                const SolidSpan& overlay = overlays[(i + static_cast<std::size_t>(column)) % overlays.size()];
                 added.add(column % across, column / across, overlay, sClimb);
                 put.add(overlay, sClimb);
+                if (i == 0) {
+                    merged.appendColumn(overlay, sClimb);
+                } else {
+                    merged.add(overlay, sClimb);
+                }
             }
         }
         const SolidField one = std::move(added).finish();
-        const SolidField other = std::move(put).finish();
-        EXPECT_EQ(one.mColumns, other.mColumns);
-        EXPECT_EQ(one.mLower, other.mLower);
-        EXPECT_EQ(one.mUpper, other.mUpper);
-        EXPECT_EQ(one.mAreas, other.mAreas);
+        for (SolidOverlay* overlay : { &put, &merged }) {
+            const SolidField other = std::move(*overlay).finish();
+            EXPECT_EQ(one.mColumns, other.mColumns);
+            EXPECT_EQ(one.mLower, other.mLower);
+            EXPECT_EQ(one.mUpper, other.mUpper);
+            EXPECT_EQ(one.mAreas, other.mAreas);
+        }
     }
 }
 } // namespace

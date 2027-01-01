@@ -84,6 +84,16 @@ RowCorner mix(const RowCorner& a, const RowCorner& b, const float t) {
     return { .mAcross = a.mAcross + (b.mAcross - a.mAcross) * t, .mHeight = a.mHeight + (b.mHeight - a.mHeight) * t };
 }
 
+template <class Corner>
+Corner crossing(const Corner& a, const Corner& b, const float from, const float to) {
+    return mix(a, b, from / (from - to));
+}
+
+template <class Corner>
+Corner crossing(const Corner& a, const Corner& b, const float line) {
+    return crossing(a, b, line - getAlong(a), line - getAlong(b));
+}
+
 /// What of a triangle lies over one row.
 struct RowPart {
     Cut<RowCorner> mPolygon;
@@ -114,21 +124,21 @@ void divide(const Cut<Corner>& polygon, const float line, Part& near, Cut<Corner
     for (std::size_t i = 0; i < polygon.mCount; ++i) {
         const Corner& corner = polygon.mCorners[i];
         const float before = line - getAlong(corner);
-        if ((before >= 0) != (lastBefore >= 0)) {
-            const Corner crossing = mix(*last, corner, lastBefore / (lastBefore - before));
-            near.add(crossing);
-            far.add(crossing);
+        if (before >= 0 && lastBefore >= 0) {
+            near.add(corner);
+            if (before == 0) {
+                far.add(corner);
+            }
+        } else if (before < 0 && lastBefore < 0) {
+            far.add(corner);
+        } else {
+            const Corner cut = crossing(*last, corner, lastBefore, before);
+            near.add(cut);
+            far.add(cut);
             // One on the line is the crossing itself.
             if (before > 0) {
                 near.add(corner);
             } else if (before < 0) {
-                far.add(corner);
-            }
-        } else {
-            if (before >= 0) {
-                near.add(corner);
-            }
-            if (before <= 0) {
                 far.add(corner);
             }
         }
@@ -167,6 +177,22 @@ struct Grid {
         return mShape.mLeast.z + static_cast<float>(row) * mShape.mCellSide;
     }
 
+    // Same sign and within a factor of two makes the subtraction in mix exact (Sterbenz's lemma).
+    // Every cut then stays between its endpoints. If both start in one voxel, any part fills that voxel.
+    bool isFlat(const float low, const float high) const {
+        if (low == high) {
+            return true;
+        }
+        if (high > 2.0f * low && low < 2.0f * high) {
+            return false;
+        }
+        const float bottom = mShape.mLeast.y;
+        const float least = low - bottom;
+        const float most = high - bottom;
+        return least >= 0.0f && most <= mShape.mMost.y - bottom
+            && static_cast<std::int32_t>(least * mPerHeight) == static_cast<std::int32_t>(most * mPerHeight);
+    }
+
     void fill(
         const std::int32_t row,
         const std::int32_t begin,
@@ -179,15 +205,20 @@ struct Grid {
         const float tall = mShape.mMost.y - bottom;
         lowest -= bottom;
         highest -= bottom;
-        if (highest < 0.0f || lowest > tall) {
-            return;
+        if (lowest < 0.0f || highest > tall) [[unlikely]] {
+            if (highest < 0.0f || lowest > tall) {
+                return;
+            }
+            lowest = std::max(lowest, 0.0f);
+            highest = std::min(highest, tall);
         }
-        const float first = std::max(lowest, 0.0f) * mPerHeight;
-        const float last = std::min(highest, tall) * mPerHeight;
-        // Held to what is counted, as a float rounds.
-        const std::int32_t lower = std::min(static_cast<std::int32_t>(first), SolidField::sHeightMost - 1);
-        const auto past = static_cast<std::int32_t>(std::ceil(last));
-        const std::int32_t upper = std::clamp(past, lower + 1, SolidField::sHeightMost);
+        auto lower = static_cast<std::int32_t>(lowest * mPerHeight);
+        const auto past = static_cast<std::int32_t>(std::ceil(highest * mPerHeight));
+        std::int32_t upper = std::max(past, lower + 1);
+        if (upper > SolidField::sHeightMost) [[unlikely]] {
+            lower = std::min(lower, SolidField::sHeightMost - 1);
+            upper = SolidField::sHeightMost;
+        }
         const SolidSpan span{ .mLower = lower, .mUpper = upper, .mArea = area };
         for (std::int32_t column = begin; column <= end; ++column) {
             mInto.add(column, row, span, mClimb);
@@ -210,6 +241,63 @@ bool isApart(const glm::vec3& least, const glm::vec3& most, const FieldShape& sh
 
 /// Between two corners each cut meets the same two edges. Keep their direction and cut from the last intersection,
 /// since interpolating from the triangle's original ends rounds differently.
+struct Strip {
+    std::size_t mFirst = 0;
+    std::size_t mSecond = 0;
+    float mUntil = std::numeric_limits<float>::lowest();
+};
+
+template <class Corner>
+Strip getStrip(const Cut<Corner>& rest, const float line) {
+    std::size_t first = 0;
+    std::size_t second = 0;
+    std::size_t count = 0;
+    float until = std::numeric_limits<float>::max();
+    for (std::size_t i = 0; i < rest.mCount; ++i) {
+        const float x = getAlong(rest.mCorners[i]);
+        if (x < line) {
+            first = second;
+            second = i;
+            ++count;
+        } else {
+            until = std::min(until, x);
+        }
+    }
+    if (count != 2 || rest.mCount < 3) {
+        return {};
+    }
+    if (first == 0 && second + 1 == rest.mCount) {
+        std::swap(first, second);
+    } else if (first + 1 != second) {
+        return {};
+    }
+    return { .mFirst = first, .mSecond = second, .mUntil = until };
+}
+
+bool takeStrip(const Strip& strip, Cut<glm::vec3>& rest, const float line, RowPart& part) {
+    if (line >= strip.mUntil) {
+        return false;
+    }
+    const std::size_t first = strip.mFirst;
+    const std::size_t second = strip.mSecond;
+    const glm::vec3& a = rest.mCorners[first == 0 ? rest.mCount - 1 : first - 1];
+    const glm::vec3& d = rest.mCorners[second + 1 == rest.mCount ? 0 : second + 1];
+    glm::vec3& b = rest.mCorners[first];
+    glm::vec3& c = rest.mCorners[second];
+    if (line <= std::max(b.z, c.z)) {
+        return false;
+    }
+    const glm::vec3 nextB = crossing(a, b, line);
+    const glm::vec3 nextC = crossing(c, d, line);
+    part.add(nextB);
+    part.add(b);
+    part.add(c);
+    part.add(nextC);
+    b = nextB;
+    c = nextC;
+    return true;
+}
+
 std::int32_t addStrip(
     const Grid& grid,
     const std::int32_t row,
@@ -220,26 +308,8 @@ std::int32_t addStrip(
 ) {
     const float side = grid.mShape.mCellSide;
     float line = grid.getColumnBegin(column) + side;
-    std::size_t first = 0;
-    std::size_t second = 0;
-    std::size_t count = 0;
-    float until = std::numeric_limits<float>::max();
-    for (std::size_t i = 0; i < rest.mCount; ++i) {
-        const float x = rest.mCorners[i].mAcross;
-        if (x < line) {
-            first = second;
-            second = i;
-            ++count;
-        } else {
-            until = std::min(until, x);
-        }
-    }
-    if (count != 2 || rest.mCount < 3) {
-        return column;
-    }
-    if (first == 0 && second + 1 == rest.mCount) {
-        std::swap(first, second);
-    } else if (first + 1 != second) {
+    const auto [first, second, until] = getStrip(rest, line);
+    if (line >= until) {
         return column;
     }
     const RowCorner a = rest.mCorners[first == 0 ? rest.mCount - 1 : first - 1];
@@ -248,10 +318,8 @@ std::int32_t addStrip(
     RowCorner c = rest.mCorners[second];
     // Leave the final column to the row. Its original extent decides whether a cut is needed.
     while (column < end && line < until && line > std::max(b.mAcross, c.mAcross)) {
-        const float beforeA = line - a.mAcross;
-        const float beforeC = line - c.mAcross;
-        const RowCorner nextB = mix(a, b, beforeA / (beforeA - (line - b.mAcross)));
-        const RowCorner nextC = mix(c, d, beforeC / (beforeC - (line - d.mAcross)));
+        const RowCorner nextB = crossing(a, b, line);
+        const RowCorner nextC = crossing(c, d, line);
         const float least = std::min({ b.mHeight, c.mHeight, nextB.mHeight, nextC.mHeight });
         const float most = std::max({ b.mHeight, c.mHeight, nextB.mHeight, nextC.mHeight });
         grid.fill(row, column, column, least, most, area);
@@ -336,7 +404,6 @@ void addTriangle(
     const std::int32_t begin = std::clamp(grid.getRow(least.z), -1, rows - 1);
     const std::int32_t end = std::clamp(grid.getRow(most.z), 0, rows - 1);
 
-    // Most of a tile's triangles lie in one column, and are cut nowhere.
     if (const std::int32_t column = grid.getColumn(least.x);
         begin == end && begin >= 0 && column == grid.getColumn(most.x) && column >= 0 && column < grid.mShape.mAcross) {
         const float columnBegin = grid.getColumnBegin(column);
@@ -348,6 +415,7 @@ void addTriangle(
         }
     }
 
+    const bool flat = grid.isFlat(least.y, most.y);
     Cut<glm::vec3> whole;
     whole.add(a);
     whole.add(b);
@@ -355,6 +423,7 @@ void addTriangle(
     Cut<glm::vec3> spare;
     Cut<glm::vec3>* rest = &whole;
     Cut<glm::vec3>* left = &spare;
+    Strip strip;
     for (std::int32_t row = begin; row <= end; ++row) {
         const float line = grid.getRowBegin(row) + grid.mShape.mCellSide;
         RowPart part;
@@ -362,12 +431,15 @@ void addTriangle(
             for (std::size_t i = 0; i < rest->mCount; ++i) {
                 part.add(rest->mCorners[i]);
             }
-        } else {
+        } else if (row == end || !takeStrip(strip, *rest, line, part)) {
             divide(*rest, line, part, *left);
             std::swap(rest, left);
+            if (row + 1 < end) {
+                strip = getStrip(*rest, grid.getRowBegin(row + 1) + grid.mShape.mCellSide);
+            }
         }
         if (part.mPolygon.mCount >= 3 && row >= 0) {
-            addRow(grid, row, part, least.y == most.y, area);
+            addRow(grid, row, part, flat, area);
         }
     }
 }

@@ -29,7 +29,7 @@ public:
     }
 
 private:
-    FullLayers(const SolidField& solid, const WalkerShape& walker, std::size_t layers);
+    FullLayers(const SolidField& solid, const WalkerShape& walker, std::size_t first, std::size_t layers);
 
     std::size_t mStride;
     std::span<const std::uint16_t> mFloors;

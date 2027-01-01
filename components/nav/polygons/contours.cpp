@@ -486,40 +486,46 @@ void joinHoles(Contours& contours, const std::uint16_t lastRegion) {
     }
 }
 
-/// Which sides of each place are on the edge of its region, a bit each.
-std::vector<std::uint8_t> markEdges(const OpenField& field) {
-    std::vector<std::uint8_t> edges(field.getCount());
-    for (std::size_t place = 0; place < edges.size(); ++place) {
+void markEdges(OpenField& field) {
+    for (std::size_t place = 0; place < field.getCount(); ++place) {
+        if (field.mEdges[place] == 0) {
+            continue;
+        }
         const std::uint16_t region = field.mRegions[place];
         if (region == 0 || isBorder(region)) {
             continue;
         }
-        std::uint8_t sides = 0;
+        std::uint8_t sides = OpenField::sCheckSides;
         for (std::size_t direction = 0; direction < sDirections; ++direction) {
             if (getBeside(field, place, direction) != region) {
                 sides = static_cast<std::uint8_t>(sides | (1u << direction));
+                if (field.mNeighbours[place][direction] != OpenField::sNone) {
+                    sides |= OpenField::sHasExit;
+                }
             }
         }
-        edges[place] = sides;
+        field.mEdges[place] = sides;
     }
-    return edges;
 }
 } // namespace
 
-Contours traceContours(const OpenField& field, const ContourSettings& settings) {
+Contours traceContours(OpenField& field, const ContourSettings& settings) {
     assert(field.mRegions.size() == field.getCount());
+    assert(field.mEdges.size() == field.getCount());
     Contours contours;
     contours.mAcross = field.mShape.mAcross - 2 * field.mShape.mBorder;
     contours.mRows = field.mShape.mRows - 2 * field.mShape.mBorder;
     contours.mBorder = field.mShape.mBorder;
 
-    std::vector<std::uint8_t> edges = markEdges(field);
+    markEdges(field);
+    auto& edges = field.mEdges;
     std::vector<EdgeCorner> edge;
     std::vector<std::size_t> kept;
     // Only the first side of an outline needs its column. Walking it clears every other side.
     for (std::size_t place = 0; place < edges.size(); ++place) {
-        if (edges[place] == 0 || edges[place] == 0xf) {
-            edges[place] = 0;
+        const auto sides = static_cast<std::uint8_t>(edges[place] & OpenField::sSides);
+        if (sides == 0 || sides == OpenField::sSides) {
+            edges[place] = static_cast<std::uint8_t>(edges[place] & ~OpenField::sSides);
             continue;
         }
         const auto end = std::ranges::upper_bound(field.mColumns, place);

@@ -75,7 +75,7 @@ struct Contours {
 
 /// Walks around each region of `field`, and leaves of its edge the corners it takes to stay near it. The holes in a
 /// region become part of its outline.
-Contours traceContours(const OpenField& field, const ContourSettings& settings);
+Contours traceContours(OpenField& field, const ContourSettings& settings);
 /// The border of each layer, in the order the walk around it meets its corners.
 Contours traceContours(const FullLayers& layers);
 } // namespace Nav

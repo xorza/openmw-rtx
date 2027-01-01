@@ -1,3 +1,4 @@
+#include <algorithm>
 #include <array>
 #include <cmath>
 #include <cstddef>
@@ -54,14 +55,14 @@ TEST(NavContoursTest, completeLayersMatchTheRegionsAndTheirHeightDetail) {
     constexpr std::int32_t across = 47;
     constexpr std::int32_t rows = 39;
     constexpr WalkerShape walker{ .mHeight = 6, .mRadius = 4, .mClimb = 3, .mBorder = 6 };
-    for (const std::int32_t count : { 1, 2 }) {
+    for (const std::int32_t count : { 1, 2, 3, 29 }) {
         SCOPED_TRACE(count);
         SolidBuilder builder(
             { .mAcross = across,
                 .mRows = rows,
                 .mBorder = 8,
                 .mLeast = glm::vec3(0),
-                .mMost = glm::vec3(across, 60, rows),
+                .mMost = glm::vec3(across, 310, rows),
                 .mCellSide = 1.0f,
                 .mCellHeight = 1.0f }
         );
@@ -77,33 +78,56 @@ TEST(NavContoursTest, completeLayersMatchTheRegionsAndTheirHeightDetail) {
                 }
             }
         }
+        // The two outer rows are outside this walker's field. A wider border includes the extra span.
+        builder.add(1, 1, { .mLower = 304, .mUpper = 305, .mArea = 0 }, walker.mClimb);
         SolidField solid = std::move(builder).finish();
         const auto layers = FullLayers::find(solid, walker);
         ASSERT_TRUE(layers);
+        WalkerShape expanded = walker;
+        ++expanded.mBorder;
+        EXPECT_FALSE(FullLayers::find(solid, expanded));
         const Contours direct = traceContours(*layers);
         OpenField open = openGround(solid, walker);
         ASSERT_TRUE(cutRegions(open, { .mGroundLeast = 1000 }));
-        const Contours traced = traceContours(open, { .mErrorMost = 1.3f, .mEdgeMost = 6 });
+        const ContourSettings outline{ .mErrorMost = 1.3f, .mEdgeMost = 6 };
+        const Contours traced = traceContours(open, outline);
+        const Contours retraced = traceContours(open, outline);
+        ASSERT_EQ(open.mEdges.size(), open.getCount());
+        for (std::size_t i = 0; i < open.getCount(); ++i) {
+            const auto region = open.mRegions[i];
+            const bool exit = region != 0 && region < OpenField::sBorderRegion
+                && std::ranges::any_of(
+                    open.mNeighbours[i],
+                    [&](const std::uint32_t beside) {
+                        return beside != OpenField::sNone && open.mRegions[beside] != region;
+                    }
+                );
+            ASSERT_EQ((open.mEdges[i] & OpenField::sHasExit) != 0, exit) << i;
+        }
         EXPECT_EQ(direct.mAcross, traced.mAcross);
         EXPECT_EQ(direct.mRows, traced.mRows);
         EXPECT_EQ(direct.mBorder, traced.mBorder);
         ASSERT_EQ(direct.mContours.size(), traced.mContours.size());
+        ASSERT_EQ(traced.mContours.size(), retraced.mContours.size());
         for (std::size_t i = 0; i < direct.mContours.size(); ++i) {
             const auto& a = direct.mContours[i];
-            const auto& b = traced.mContours[i];
-            EXPECT_EQ(a.mArea, b.mArea);
-            EXPECT_EQ(a.mRegion, b.mRegion);
-            EXPECT_EQ(a.mFirst, b.mFirst);
-            EXPECT_EQ(a.mCount, b.mCount);
+            for (const auto& b : { traced.mContours[i], retraced.mContours[i] }) {
+                EXPECT_EQ(a.mArea, b.mArea);
+                EXPECT_EQ(a.mRegion, b.mRegion);
+                EXPECT_EQ(a.mFirst, b.mFirst);
+                EXPECT_EQ(a.mCount, b.mCount);
+            }
         }
         ASSERT_EQ(direct.mCorners.size(), traced.mCorners.size());
+        ASSERT_EQ(traced.mCorners.size(), retraced.mCorners.size());
         for (std::size_t i = 0; i < direct.mCorners.size(); ++i) {
             const auto& a = direct.mCorners[i];
-            const auto& b = traced.mCorners[i];
-            EXPECT_EQ(a.mColumn, b.mColumn);
-            EXPECT_EQ(a.mRow, b.mRow);
-            EXPECT_EQ(a.mHeight, b.mHeight);
-            EXPECT_EQ(a.mOnBorder, b.mOnBorder);
+            for (const auto& b : { traced.mCorners[i], retraced.mCorners[i] }) {
+                EXPECT_EQ(a.mColumn, b.mColumn);
+                EXPECT_EQ(a.mRow, b.mRow);
+                EXPECT_EQ(a.mHeight, b.mHeight);
+                EXPECT_EQ(a.mOnBorder, b.mOnBorder);
+            }
         }
         const auto mesh = buildPolygonMesh(traced, PolygonMesh::sCornersMost);
         ASSERT_TRUE(mesh);
@@ -118,10 +142,11 @@ TEST(NavContoursTest, completeLayersMatchTheRegionsAndTheirHeightDetail) {
         ++wider.mRadius;
         EXPECT_FALSE(FullLayers::find(solid, wider));
         const auto middle = solid.mColumns[solid.mShape.getColumn(23, 19)];
-        if (count == 2) {
-            --solid.mLower[middle + 1];
+        if (count > 1) {
+            const auto last = middle + static_cast<std::uint32_t>(count - 1);
+            --solid.mLower[last];
             EXPECT_FALSE(FullLayers::find(solid, walker));
-            ++solid.mLower[middle + 1];
+            ++solid.mLower[last];
         }
         solid.mUpper[middle] += 4;
         EXPECT_FALSE(FullLayers::find(solid, walker));
@@ -129,6 +154,29 @@ TEST(NavContoursTest, completeLayersMatchTheRegionsAndTheirHeightDetail) {
         solid.mAreas[middle] = 3;
         EXPECT_FALSE(FullLayers::find(solid, walker));
     }
+}
+
+TEST(NavContoursTest, longestSharedEdgeWinsAndEqualEdgesKeepTheirOrder) {
+    // The diagonal 0–4 has squared length 16. The two left after it, 0–2 and 2–4, both have 2² + 3² = 13.
+    const Contours hexagon{ .mAcross = 6,
+        .mRows = 6,
+        .mContours = { { .mRegion = 1, .mArea = 1, .mCount = 6 } },
+        .mCorners = { { 1, 1, 2 }, { 1, 1, 4 }, { 3, 1, 5 }, { 5, 1, 4 }, { 5, 1, 2 }, { 3, 1, 1 } } };
+    const auto four = buildPolygonMesh(hexagon, 4);
+    ASSERT_TRUE(four.has_value());
+    ASSERT_EQ(four->getPolygonCount(), 3u);
+    EXPECT_TRUE(std::ranges::equal(four->getCorners(2), std::array<std::uint16_t, 4>{ 0, 2, 4, 5 }));
+
+    const auto five = buildPolygonMesh(hexagon, 5);
+    ASSERT_TRUE(five.has_value());
+    ASSERT_EQ(five->getPolygonCount(), 2u);
+    EXPECT_TRUE(std::ranges::equal(five->getCorners(0), std::array<std::uint16_t, 5>{ 0, 1, 2, 4, 5 }));
+    EXPECT_TRUE(std::ranges::equal(five->getCorners(1), std::array<std::uint16_t, 3>{ 2, 3, 4 }));
+
+    const auto six = buildPolygonMesh(hexagon, 6);
+    ASSERT_TRUE(six.has_value());
+    ASSERT_EQ(six->getPolygonCount(), 1u);
+    EXPECT_TRUE(std::ranges::equal(six->getCorners(0), std::array<std::uint16_t, 6>{ 4, 5, 0, 1, 2, 3 }));
 }
 
 TEST(NavContoursTest, heightDetailTakesTheFirstOfEquallyHighSamples) {
@@ -152,6 +200,21 @@ TEST(NavContoursTest, heightDetailTakesTheFirstOfEquallyHighSamples) {
     }
     SolidField solid = std::move(builder).finish();
     constexpr WalkerShape walker{ .mHeight = 5, .mClimb = 3, .mBorder = 2 };
+    {
+        const auto layers = FullLayers::find(solid, walker);
+        ASSERT_TRUE(layers);
+        const auto mesh = buildPolygonMesh(traceContours(*layers), PolygonMesh::sCornersMost);
+        ASSERT_TRUE(mesh);
+        // Recutting after each of the four high corners leaves two interior triangles and
+        // eight around them. Only the first four have a side on the original square.
+        const auto detail = addHeightDetail(*mesh, *layers, { .mSampleDistance = 2, .mErrorMost = 0.9f });
+        EXPECT_EQ(detail.mMeshes, (std::vector<std::uint32_t>{ 0, 8, 0, 10 }));
+        EXPECT_EQ(
+            detail.mTriangles,
+            (std::vector<std::uint8_t>{ 2, 3, 4, 1, 3, 0, 6, 1, 0, 1, 5, 1, 1, 2, 5, 1, 4, 3, 6, 0, 2, 4, 7, 0, 6, 0, 5,
+                0, 5, 2, 7, 0, 4, 6, 7, 0, 6, 5, 7, 0 })
+        );
+    }
     for (const std::int32_t row : { 2, 4, 6 }) {
         for (const std::int32_t column : { 2, 4, 6 }) {
             SCOPED_TRACE(row);

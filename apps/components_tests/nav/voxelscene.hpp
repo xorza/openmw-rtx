@@ -16,6 +16,7 @@
 #include <components/nav/tile/agentvoxels.hpp>
 #include <components/nav/tile/buildpolygons.hpp>
 #include <components/nav/tile/buildsettings.hpp>
+#include <components/nav/tile/groundbuilder.hpp>
 #include <components/nav/tile/tilegeometry.hpp>
 #include <components/nav/tile/tilemesh.hpp>
 #include <components/nav/tile/voxelfield.hpp>
@@ -110,7 +111,7 @@ public:
         }
         TileGeometry geometry;
         geometry.mWater = std::move(water);
-        setGround(geometry, land, objects);
+        GroundBuilder{}.setGround(geometry, land, objects);
         return geometry;
     }
 
