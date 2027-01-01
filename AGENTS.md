@@ -23,6 +23,9 @@ answers does not belong here.
   which renderer it has, the seam abstracts the question instead. One binary ships both, and the game starts the ray
   tracer alone: a start it cannot make ends in the fatal error box, and the OpenGL renderer stays built and unstarted
   so that upstream's code merges as it stands.
+- **A save is in upstream's format, the same and not merely compatible** *(user)*: the same records, fields, order and
+  format version, so a save goes from either build to the other and back with nothing lost. What the fork has to keep
+  that upstream's save has no place for stays out of the save.
 - **Target hardware**: NVIDIA RTX 20 series and later, AMD RDNA 2 and later. A vendor the machine has no card of is
   stood up under Mesa's drm-shim, which compiles every kernel and executes none.
 - **Tried, declined, and not to be proposed again**:
