@@ -21,6 +21,10 @@
 #include "toolline.hpp"
 #include "verbs.hpp"
 
+namespace Threads {
+class ThreadSystem;
+}
+
 namespace Files {
 struct ConfigurationManager;
 }
@@ -30,6 +34,7 @@ namespace RtxTool {
 /// configuration that line was read against, and which of the resources' shader sets a renderer
 /// reads — the one the driver's cache was pointed at.
 struct Command {
+    Threads::ThreadSystem& mThreads;
     const ToolLine& mLine;
     Files::ConfigurationManager& mConfig;
 

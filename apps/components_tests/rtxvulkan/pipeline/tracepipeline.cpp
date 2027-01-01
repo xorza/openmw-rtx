@@ -113,8 +113,8 @@ TEST_F(RtxTracePipelineTest, aLaunchsCodeIsAskedOfItsTextFormsAlone) {
     const std::filesystem::path folder = TestingOpenMW::currentTestDirPath() / "code";
     const Instance& instance = *mHarness.mInstance;
     const Device device(
-        instance, PhysicalDevice::select(instance.getHandle(), {}), Testing::getCensusShaders(), PipelineCacheSpec{},
-        DeviceReport{ .mCodeFolder = folder }
+        Testing::getThreads(), instance, PhysicalDevice::select(instance.getHandle(), {}), Testing::getCensusShaders(),
+        PipelineCacheSpec{}, DeviceReport{ .mCodeFolder = folder }
     );
 
     constexpr std::array<std::string_view, 1> modules{ "traceprobe.rgen.spv" };

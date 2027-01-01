@@ -29,6 +29,7 @@
 #include <components/terrain/world.hpp>
 #include <components/testing/bound.hpp>
 #include <components/testing/fakeland.hpp>
+#include <components/threads/threadsystem.hpp>
 #include <components/vfs/manager.hpp>
 
 namespace MWWorld {
@@ -53,8 +54,9 @@ private:
 /// and not two cells off. The preloader read the delay off the scene manager, whose cache a budget keeps
 /// and which holds none, so a played session found no terrain loaded at any crossing.
 TEST(MWWorldCellPreloaderTest, aTerrainPreloadedStaysLoadedForTheExpiryDelay) {
+    Threads::ThreadSystem threads(2);
     const VFS::Manager vfs;
-    Resource::ResourceSystem resources(&vfs, 5.0, nullptr);
+    Resource::ResourceSystem resources(threads, &vfs, 5.0, nullptr);
     const osg::ref_ptr<osg::Group> root = new osg::Group;
     TestingOpenMW::FakeLand land;
     EmptyTerrain terrain(root, land);
@@ -87,7 +89,7 @@ TEST(MWWorldCellPreloaderTest, aTerrainPreloadedStaysLoadedForTheExpiryDelay) {
 
     // **The delay read is the one last set**, as a run that holds every cache for good sets it. On a system
     // no preloader works over: the preloader's worker updates the caches of the one above while this runs.
-    Resource::ResourceSystem held(&vfs, 5.0, nullptr);
+    Resource::ResourceSystem held(threads, &vfs, 5.0, nullptr);
     EXPECT_EQ(held.getExpiryDelay(), 5.0);
     held.setExpiryDelay(std::numeric_limits<double>::infinity());
     EXPECT_EQ(held.getExpiryDelay(), std::numeric_limits<double>::infinity());
@@ -100,6 +102,7 @@ TEST(MWWorldCellPreloaderTest, aTerrainPreloadedStaysLoadedForTheExpiryDelay) {
 /// none has expired, where a destination stamped alone lost its eight neighbours; and at nine and a half, past
 /// the delay from their last, all have.
 TEST(MWWorldCellPreloaderTest, aPreloadedCellIsStampedWhateverTheBudgetSays) {
+    Threads::ThreadSystem threads(2);
     ESMStore store;
     std::deque<ESM4::Cell> records;
     for (std::uint32_t at = 0; at < 10; ++at) {
@@ -118,7 +121,7 @@ TEST(MWWorldCellPreloaderTest, aPreloadedCellIsStampedWhateverTheBudgetSays) {
     }
 
     const VFS::Manager vfs;
-    Resource::ResourceSystem resources(&vfs, 5.0, nullptr);
+    Resource::ResourceSystem resources(threads, &vfs, 5.0, nullptr);
     const osg::ref_ptr<osg::Group> root = new osg::Group;
     TestingOpenMW::FakeLand land;
     EmptyTerrain terrain(root, land);

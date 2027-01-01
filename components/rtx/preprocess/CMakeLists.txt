@@ -20,7 +20,6 @@ openmw_add_library(
     PRIVATE_DEPENDS
         openmw-common-time
         openmw-crash-notes
-        openmw-platform
     SOURCES
         contentpreprocessor.cpp
         imagederivation.cpp

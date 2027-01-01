@@ -13,7 +13,6 @@ openmw_add_library(
         openmw-common-bytes
         openmw-rtx-base
         openmw-rtx-vulkan-device-bringup
-        openmw-platform
         openmw-crashcatcher
         openmw-pixels
     LINKS

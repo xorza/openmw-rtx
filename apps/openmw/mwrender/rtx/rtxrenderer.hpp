@@ -422,6 +422,8 @@ private:
     /// where a frame runs, because the window manager outlives every frame.
     MyGUIRtx::RenderManager* mGui = nullptr;
 
+    Threads::ThreadSystem& mThreads;
+
     /// The run a played session is, for a host that installed none. Before `mRun`, which binds
     /// to it then.
     PlayedRun mPlayed;

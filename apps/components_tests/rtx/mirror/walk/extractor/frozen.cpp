@@ -34,6 +34,7 @@
 #include <components/rtx/scene/refusal.hpp>
 #include <components/rtx/scene/refusals.hpp>
 #include <components/testing/death.hpp>
+#include <components/threads/threadsystem.hpp>
 
 #include "fixture.hpp"
 
@@ -79,7 +80,8 @@ protected:
     osg::ref_ptr<osg::Group> mRoot = new osg::Group;
     osg::ref_ptr<osg::Group> mCell = new osg::Group;
     std::size_t mFrame = 1;
-    CellStreamer mRing{ mExtractor };
+    Threads::ThreadSystem mThreads{ 2 };
+    CellStreamer mRing{ mThreads, mExtractor };
 };
 
 /// **A reference nothing changes is walked once and passed after**, its rows kept through
@@ -443,7 +445,8 @@ protected:
     SceneIdentities mIdentities;
     SceneDesc mScene{ mIdentities };
     SceneExtractor mExtractor{ mScene, mContext, room(), HoldTier::Shown };
-    CellStreamer mRing{ mExtractor };
+    Threads::ThreadSystem mThreads{ 2 };
+    CellStreamer mRing{ mThreads, mExtractor };
     osg::ref_ptr<osg::Group> mRoot = new osg::Group;
     osg::ref_ptr<osg::Group> mCell = new osg::Group;
     std::size_t mFrame = 1;

@@ -33,6 +33,7 @@
 #include <components/sdlutil/vsyncmode.hpp>
 #include <components/shader/automaps.hpp>
 #include <components/testing/util.hpp>
+#include <components/threads/threadsystem.hpp>
 #include <components/vfs/manager.hpp>
 #include <components/vfs/pathutil.hpp>
 
@@ -152,19 +153,20 @@ TEST(RtxRendererTest, updatingTheEyeOfACameraWithNoCallbackDoesNothing) {
 /// **A stepped run keeps what it built, unless it asks for the game's expiry, and a run on the wall keeps the
 /// setting**, in the caches kept by time, which start at the setting's five seconds; the materials' is one.
 TEST(RtxRendererTest, aSteppedRunNeverExpiresWhatItLoadedAndARunOnTheWallKeepsTheSetting) {
+    Threads::ThreadSystem threads(2);
     constexpr double sSetting = 5.0;
     constexpr double sForever = std::numeric_limits<double>::infinity();
     const std::unique_ptr<VFS::Manager> vfs = TestingOpenMW::createTestVFS({});
 
-    Resource::ResourceSystem stepped(vfs.get(), sSetting, nullptr);
+    Resource::ResourceSystem stepped(threads, vfs.get(), sSetting, nullptr);
     RtxRenderer::setResourceExpiry(stepped, 1.0f / 60.0f, SteppedExpiry::Never);
     EXPECT_EQ(stepped.getBgsmFileManager()->getExpiryDelay(), sForever);
 
-    Resource::ResourceSystem asPlayed(vfs.get(), sSetting, nullptr);
+    Resource::ResourceSystem asPlayed(threads, vfs.get(), sSetting, nullptr);
     RtxRenderer::setResourceExpiry(asPlayed, 1.0f / 60.0f, SteppedExpiry::AsTheGame);
     EXPECT_EQ(asPlayed.getBgsmFileManager()->getExpiryDelay(), sSetting);
 
-    Resource::ResourceSystem walled(vfs.get(), sSetting, nullptr);
+    Resource::ResourceSystem walled(threads, vfs.get(), sSetting, nullptr);
     RtxRenderer::setResourceExpiry(walled, std::nullopt, SteppedExpiry::Never);
     EXPECT_EQ(walled.getBgsmFileManager()->getExpiryDelay(), sSetting);
 }
@@ -172,8 +174,9 @@ TEST(RtxRendererTest, aSteppedRunNeverExpiresWhatItLoadedAndARunOnTheWallKeepsTh
 /// **The companion maps are found whatever the rasterizer's switches say**, both off here,
 /// and by the file names the settings give.
 TEST(RtxRendererTest, theCompanionMapsAreFoundWhateverTheRasterizersSwitchesSay) {
+    Threads::ThreadSystem threads(2);
     const std::unique_ptr<VFS::Manager> vfs = TestingOpenMW::createTestVFS({});
-    Resource::ResourceSystem resources(vfs.get(), 5.0, nullptr);
+    Resource::ResourceSystem resources(threads, vfs.get(), 5.0, nullptr);
     Resource::SceneManager& scene = *resources.getSceneManager();
     scene.setAutoMaps(
         Shader::AutoMapRules{ .mNormalMaps = false,

@@ -7,8 +7,13 @@
 #include <mutex>
 #include <stop_token>
 #include <string>
-#include <thread>
 #include <vector>
+
+#include <components/threads/thread.hpp>
+
+namespace Threads {
+class ThreadSystem;
+}
 
 namespace RtxTool {
 /// **A run's files written on a thread of its own, in the order they were handed over.** A tour writes its record
@@ -31,7 +36,7 @@ public:
     /// The most failures kept for `finish` to answer: a disk that refuses every write says so eight times.
     static constexpr std::size_t sFailuresMost = 8;
 
-    FileWriter();
+    explicit FileWriter(Threads::ThreadSystem& threads);
 
     /// Writes what was handed over, then ends the thread.
     ~FileWriter() = default;
@@ -64,6 +69,6 @@ private:
     std::vector<std::string> mFailures;
 
     /// Last, so it ends before what it reads does.
-    std::jthread mWorker;
+    Threads::Thread mWorker;
 };
 } // namespace RtxTool

@@ -92,7 +92,7 @@ public:
         if (const std::optional<std::string> missing = dlssMissing()) {
             GTEST_SKIP() << *missing;
         }
-        sRenderer = std::make_unique<VulkanRenderer>(made());
+        sRenderer = std::make_unique<VulkanRenderer>(Testing::getThreads(), made());
         Testing::awaitKernels(*sRenderer);
     }
 

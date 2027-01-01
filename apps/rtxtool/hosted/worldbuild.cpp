@@ -98,7 +98,12 @@ std::optional<std::chrono::nanoseconds> readCpuTime() {
 }
 } // namespace
 
-NavBuild buildWorld(const CellAddress& only, const std::uint32_t every, const std::filesystem::path& folder) {
+NavBuild buildWorld(
+    Threads::ThreadSystem& threads,
+    const CellAddress& only,
+    const std::uint32_t every,
+    const std::filesystem::path& folder
+) {
     MWBase::World& world = *MWBase::Environment::get().getWorld();
     std::vector<MWWorld::NavMeshPlace> places;
     const std::vector<MWWorld::NavMeshPlace> all = choosePlaces(only);
@@ -111,11 +116,12 @@ NavBuild buildWorld(const CellAddress& only, const std::uint32_t every, const st
     const Crash::HangPause waiting;
     NavBuild build;
     {
-        Nav::TileStore store(folder);
+        Nav::TileStore store(threads, folder);
         const std::optional<std::chrono::nanoseconds> cpuBefore = readCpuTime();
         const std::chrono::steady_clock::time_point begun = std::chrono::steady_clock::now();
         MWWorld::NavMeshPreparation preparation(
-            { .mStore = world.getStore(),
+            { .mThreads = threads,
+                .mStore = world.getStore(),
                 .mResources = *MWBase::Environment::get().getResourceSystem(),
                 .mSettings = world.getNavigator()->getSettings().mRecast,
                 .mTiles = store,

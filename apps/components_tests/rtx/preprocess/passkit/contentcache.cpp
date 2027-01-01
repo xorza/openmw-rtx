@@ -19,6 +19,7 @@
 #include <components/rtx/preprocess/shape/shapepass.hpp>
 #include <components/rtx/shaders/tangent.h>
 #include <components/testing/util.hpp>
+#include <components/threads/threadsystem.hpp>
 
 namespace Rtx {
 namespace {
@@ -26,7 +27,8 @@ namespace {
 /// (`ShapePass::run`), which the codec keeps exactly, so a run and a later hit hand the mesh table one
 /// output. (0.5, 0.25, −1)'s word read back is unit and reads back to itself.
 TEST(RtxContentCacheTest, aKeptShapeIsHandedBackWhole) {
-    ContentStore::Store store(TestingOpenMW::currentTestDirPath() / "store", sContentStorePolicy);
+    Threads::ThreadSystem threads(2);
+    ContentStore::Store store(threads, TestingOpenMW::currentTestDirPath() / "store", sContentStorePolicy);
     ContentCache cache(&store);
     const ShapePass::Input input{
         .mPositions = Testing::sDoubledCard, .mTriangles = Testing::sDoubledCardTriangles, .mSplits = true

@@ -24,6 +24,7 @@
 #include <components/rtx/base/frameextents.hpp>
 #include <components/sky/weather.hpp>
 #include <components/testing/util.hpp>
+#include <components/threads/threadsystem.hpp>
 
 namespace RtxTool {
 namespace {
@@ -92,13 +93,14 @@ TEST(RtxToolKeyEdgeTest, aKeyHeldAcrossFramesIsOnePress) {
 }
 
 TEST(RtxToolHomeKeyTest, aPressKeepsTheFrameItAskedForAndAPressInFlightWaitsForIt) {
+    Threads::ThreadSystem threads(2);
     const std::filesystem::path dir = TestingOpenMW::currentTestDirPath();
     const std::filesystem::path keys = dir / "keys.cfg";
     const std::filesystem::path pictures = dir / "pictures";
     const Rtx::FrameExtents extents = twoByOne();
 
     {
-        HomeKey home(keys, pictures);
+        HomeKey home(threads, keys, pictures);
         EXPECT_FALSE(home.wantsPicture());
 
         home.press();
@@ -143,6 +145,7 @@ TEST(RtxToolHomeKeyTest, aPressKeepsTheFrameItAskedForAndAPressInFlightWaitsForI
 /// free number. A press whose frame the device answered past, or answered without a copy,
 /// writes nothing — and the next press is not held up by it.
 TEST(RtxToolHomeKeyTest, aPictureNeverOverwritesAndACopyThatDidNotComeIsNoPicture) {
+    Threads::ThreadSystem threads(2);
     const std::filesystem::path dir = TestingOpenMW::currentTestDirPath();
     const std::filesystem::path pictures = dir / "pictures";
     const Rtx::FrameExtents extents = twoByOne();
@@ -151,7 +154,7 @@ TEST(RtxToolHomeKeyTest, aPictureNeverOverwritesAndACopyThatDidNotComeIsNoPictur
     std::ofstream(pictures / "pier-1.png") << "somebody else's";
 
     {
-        HomeKey home({}, pictures);
+        HomeKey home(threads, {}, pictures);
         Place note = noteOf(5);
 
         home.press();

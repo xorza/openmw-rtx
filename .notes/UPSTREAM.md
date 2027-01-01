@@ -30,6 +30,12 @@ resolves by keeping the seam.
   shader loads by name and draws nothing where the renderer has no chain.
 - `WeatherManager` settles a `MWRender::SkyState` that both renderers read, in place of setting the rasterizer's sky.
 
+## Who starts a thread
+
+- **`main` makes the `Threads::ThreadSystem` and the constructors pass it on** (`docs/architecture.md`, "Threads"):
+  `OMW::Engine`, `MWWorld::World` and `Resource::ResourceSystem` take it first. Cost: a conflict where upstream changes
+  one of those calls.
+
 ## The rasterizer's picture
 
 - The optimizer merges in child order, not address order.
@@ -202,8 +208,7 @@ old place. Its files that hold behaviour stay off the kept-deleted list for that
 - **What stands in a cell is asked of one place**, as the preparation needs it for a cell that is not loaded:
   `Class::getCollisionType` in place of the `insertObjectPhysics` overrides, `mwphysics/objectcollision`,
   `mwphysics/actorshape` and `mwworld/navigatorcontent`.
-- Its threads run at the normal priority, where upstream lowers them to idle. `Threads::runInParallel`, the shared
-  runner of batches, was the ray tracer's.
+- Its threads run at the normal priority, where upstream lowers them to idle.
 
 Mended with it, all candidates for upstream:
 

@@ -24,6 +24,7 @@
 #include <components/rtx/preprocess/contentpreprocessor.hpp>
 #include <components/rtx/preprocess/passkit/contentpass.hpp>
 #include <components/testing/util.hpp>
+#include <components/threads/threadsystem.hpp>
 #include <components/vfs/pathutil.hpp>
 
 namespace Rtx {
@@ -271,8 +272,9 @@ struct FixedStamps final : ContentStore::FileStamps {
 /// filed with two keys the store holds, it stands; with one of them deleted, as a store refuses a
 /// file, it does not; and a stamp that moved is no match whatever the store holds.
 TEST(RtxPreparationManifestTest, aModelStandsOnlyWhereTheStoreHoldsEveryKeyItFiled) {
+    Threads::ThreadSystem threads(2);
     FixedStamps stamps;
-    ContentStore::Store store(TestingOpenMW::currentTestDirPath() / "store", sContentStorePolicy);
+    ContentStore::Store store(threads, TestingOpenMW::currentTestDirPath() / "store", sContentStorePolicy);
     for (const StoredKey& key : { sShared, sOwn }) {
         store.write(
             ContentStore::Filed{ .mKey = key.mKey,
@@ -295,7 +297,7 @@ TEST(RtxPreparationManifestTest, aModelStandsOnlyWhereTheStoreHoldsEveryKeyItFil
     EXPECT_TRUE(manifest.standingDigest("meshes/m.nif", stamps, store).has_value());
 
     std::filesystem::remove(store.pathOf(sOwn.mKey, storeKindOf(sOwn.mPass)));
-    ContentStore::Store reopened(TestingOpenMW::currentTestDirPath() / "store", sContentStorePolicy);
+    ContentStore::Store reopened(threads, TestingOpenMW::currentTestDirPath() / "store", sContentStorePolicy);
     EXPECT_FALSE(manifest.standingDigest("meshes/m.nif", stamps, reopened).has_value()) << "a key the store lost";
 
     manifest.keep(
@@ -315,6 +317,8 @@ TEST(RtxPreparationManifestTest, aModelStandsOnlyWhereTheStoreHoldsEveryKeyItFil
 /// digest it has replaces that entry; past the bound the least recently named goes, the earlier filed
 /// of two named the same day.
 TEST(RtxPreparationManifestTest, aModelStandsFromEveryInstallItWasWalkedFrom) {
+    Threads::ThreadSystem threads(2);
+
     struct Install final : ContentStore::FileStamps {
         std::optional<ContentStore::VfsStamp> stampOf(VFS::Path::NormalizedView) override {
             return ContentStore::VfsStamp{ .mKey{ .mHash{ mStamp } } };
@@ -324,7 +328,7 @@ TEST(RtxPreparationManifestTest, aModelStandsFromEveryInstallItWasWalkedFrom) {
     };
 
     Install stamps;
-    ContentStore::Store store(TestingOpenMW::currentTestDirPath() / "store", sContentStorePolicy);
+    ContentStore::Store store(threads, TestingOpenMW::currentTestDirPath() / "store", sContentStorePolicy);
     const std::vector<std::string> files{ "meshes/m.nif", "textures/t.dds" };
     const auto filed = [&](std::uint64_t install) {
         stamps.mStamp = install;

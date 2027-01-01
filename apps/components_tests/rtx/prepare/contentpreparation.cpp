@@ -46,6 +46,7 @@
 #include <components/testing/image.hpp>
 #include <components/testing/util.hpp>
 #include <components/threads/jobprogress.hpp>
+#include <components/threads/threadsystem.hpp>
 
 namespace Rtx {
 namespace {
@@ -190,10 +191,16 @@ Prepared prepare(
 /// walked again once its stamp moves. Each run says what it took (its two threads, and a time to its last job
 /// inside the call, nought with no job), and the loader has let go of every file a job read.
 TEST(RtxContentPreparationTest, aModelIsWalkedOnceAndAgainOnlyOnceAFileItReadMoved) {
+    Threads::ThreadSystem threads(3);
     const std::filesystem::path folder = TestingOpenMW::currentTestDirPath() / "store";
-    ContentStore::Store store(folder, sContentStorePolicy);
+    ContentStore::Store store(threads, folder, sContentStorePolicy);
     TwoModels content;
-    const PreparationSetup setup{ .mContent = content, .mStamps = content, .mStore = store, .mHands = 2 };
+    const PreparationSetup setup{
+        .mThreads = threads,
+        .mContent = content,
+        .mStamps = content,
+        .mStore = store,
+    };
     const std::filesystem::path manifest = ContentPreparation::manifestOf(store);
     const std::vector<std::string> both{ "meshes/a.nif", "meshes/b.nif" };
     const std::vector<std::string> withMissing{ "meshes/a.nif", "meshes/missing.nif" };
@@ -265,8 +272,13 @@ TEST(RtxContentPreparationTest, aModelIsWalkedOnceAndAgainOnlyOnceAFileItReadMov
             ASSERT_TRUE(std::filesystem::remove(store.pathOf(key.mKey, storeKindOf(key.mPass))));
         }
 
-        ContentStore::Store reopened(folder, sContentStorePolicy);
-        const PreparationSetup lostSetup{ .mContent = content, .mStamps = content, .mStore = reopened, .mHands = 2 };
+        ContentStore::Store reopened(threads, folder, sContentStorePolicy);
+        const PreparationSetup lostSetup{
+            .mThreads = threads,
+            .mContent = content,
+            .mStamps = content,
+            .mStore = reopened,
+        };
         EXPECT_EQ(prepare(lostSetup, both).mWalked, 1u) << "the model whose entry was lost, and no other";
         reopened.flush();
         for (const StoredKey& key : lost) {
@@ -307,9 +319,15 @@ TEST(RtxContentPreparationTest, aModelIsWalkedOnceAndAgainOnlyOnceAFileItReadMov
 /// two frames as its normal map: two chains more, the store holding neither, as a colour's chain is not a
 /// normal map's.
 TEST(RtxContentPreparationTest, aFlipbooksEveryFrameIsPreparedAsTheMapItTurns) {
-    ContentStore::Store store(TestingOpenMW::currentTestDirPath() / "store", sContentStorePolicy);
+    Threads::ThreadSystem threads(3);
+    ContentStore::Store store(threads, TestingOpenMW::currentTestDirPath() / "store", sContentStorePolicy);
     TwoModels content;
-    const PreparationSetup setup{ .mContent = content, .mStamps = content, .mStore = store, .mHands = 2 };
+    const PreparationSetup setup{
+        .mThreads = threads,
+        .mContent = content,
+        .mStamps = content,
+        .mStore = store,
+    };
 
     const std::vector<osg::ref_ptr<osg::Texture2D>> frames{
         new osg::Texture2D(TestingOpenMW::makeFlatImage("textures/tx_frame0.dds", 2, 2, 100)),
@@ -397,17 +415,18 @@ private:
 /// started over it would walk the second alone. A run of a manifest written once an hour, done and never
 /// finished, as a quit under the loading screen leaves it, hands the store both models as it goes.
 TEST(RtxContentPreparationTest, aRunStoppedMidwayLeavesAManifestOfTheWalksThatEnded) {
+    Threads::ThreadSystem threads(2);
     const std::filesystem::path folder = TestingOpenMW::currentTestDirPath() / "store";
-    ContentStore::Store store(folder, sContentStorePolicy);
+    ContentStore::Store store(threads, folder, sContentStorePolicy);
     const std::filesystem::path manifest = ContentPreparation::manifestOf(store);
     const std::vector<std::string> both{ "meshes/a.nif", "meshes/b.nif" };
     TwoModels content;
     {
         Gated gated(content);
-        const PreparationSetup setup{ .mContent = gated,
+        const PreparationSetup setup{ .mThreads = threads,
+            .mContent = gated,
             .mStamps = content,
             .mStore = store,
-            .mHands = 1,
             .mManifestEvery = std::chrono::seconds::zero() };
         ContentPreparation preparation(setup, PreparationContent{ .mModels = both });
         gated.mReached.wait();
@@ -424,9 +443,11 @@ TEST(RtxContentPreparationTest, aRunStoppedMidwayLeavesAManifestOfTheWalksThatEn
     store.flush();
     std::filesystem::remove(manifest);
 
-    const PreparationSetup hourly{
-        .mContent = content, .mStamps = content, .mStore = store, .mHands = 1, .mManifestEvery = std::chrono::hours(1)
-    };
+    const PreparationSetup hourly{ .mThreads = threads,
+        .mContent = content,
+        .mStamps = content,
+        .mStore = store,
+        .mManifestEvery = std::chrono::hours(1) };
     {
         ContentPreparation preparation(hourly, PreparationContent{ .mModels = both });
         awaitDone(preparation);
@@ -455,10 +476,16 @@ TEST(RtxContentPreparationTest, aRunStoppedMidwayLeavesAManifestOfTheWalksThatEn
 /// derived where it is read; read again only once a file of it moves or a normal map comes beside its
 /// diffuse.
 TEST(RtxContentPreparationTest, aGroundLayerIsReadAsTheGroundReaderReadsIt) {
+    Threads::ThreadSystem threads(2);
     const std::filesystem::path folder = TestingOpenMW::currentTestDirPath() / "store";
-    ContentStore::Store store(folder, sContentStorePolicy);
+    ContentStore::Store store(threads, folder, sContentStorePolicy);
     TwoModels content;
-    const PreparationSetup setup{ .mContent = content, .mStamps = content, .mStore = store, .mHands = 1 };
+    const PreparationSetup setup{
+        .mThreads = threads,
+        .mContent = content,
+        .mStamps = content,
+        .mStore = store,
+    };
     const std::vector<PreparationLayer> layers{ PreparationLayer{
         .mDiffuse = "textures/tx_ground.dds", .mNormal = "textures/tx_rock_n.dds" } };
 
@@ -485,14 +512,15 @@ TEST(RtxContentPreparationTest, aGroundLayerIsReadAsTheGroundReaderReadsIt) {
 /// nothing left again and the normal map's stamp moved, the layer is walked and both chains are found: the
 /// store is asked before the memory is.
 TEST(RtxContentPreparationTest, aChainNotAdmittedIsOwedAtTheNextStart) {
+    Threads::ThreadSystem threads(2);
     constexpr std::uint64_t gib = std::uint64_t{ 1 } << 30;
     const std::filesystem::path folder = TestingOpenMW::currentTestDirPath() / "store";
-    ContentStore::Store store(folder, sContentStorePolicy);
+    ContentStore::Store store(threads, folder, sContentStorePolicy);
     TwoModels content;
     Resource::CacheBudget budget(Resource::CacheBudget::sUnbounded);
     Resource::MemoryArbiter memory(budget, Resource::SystemSampler::Sources{});
     const PreparationSetup setup{
-        .mContent = content, .mStamps = content, .mStore = store, .mHands = 1, .mBudget = 1, .mMemory = &memory
+        .mThreads = threads, .mContent = content, .mStamps = content, .mStore = store, .mBudget = 1, .mMemory = &memory
     };
     const std::vector<PreparationLayer> layers{ PreparationLayer{
         .mDiffuse = "textures/tx_ground.dds", .mNormal = "textures/tx_rock_n.dds" } };
@@ -526,9 +554,15 @@ TEST(RtxContentPreparationTest, aChainNotAdmittedIsOwedAtTheNextStart) {
 /// another chain, a normal map's, which the store does not hold. And a texture that is a ground layer of
 /// its diffuse alone as well is one job, filed once.
 TEST(RtxContentPreparationTest, aTextureHungAtRunTimeIsReadAsAColour) {
-    ContentStore::Store store(TestingOpenMW::currentTestDirPath() / "store", sContentStorePolicy);
+    Threads::ThreadSystem threads(2);
+    ContentStore::Store store(threads, TestingOpenMW::currentTestDirPath() / "store", sContentStorePolicy);
     TwoModels content;
-    const PreparationSetup setup{ .mContent = content, .mStamps = content, .mStore = store, .mHands = 1 };
+    const PreparationSetup setup{
+        .mThreads = threads,
+        .mContent = content,
+        .mStamps = content,
+        .mStore = store,
+    };
     const PreparationContent hung{ .mTextures = { "textures/tx_rock_n.dds", "textures/tx_none.dds" } };
 
     const Prepared first = prepareContent(setup, hung);

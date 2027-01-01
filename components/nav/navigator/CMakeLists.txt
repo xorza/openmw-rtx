@@ -13,7 +13,6 @@ openmw_add_library(
     PRIVATE_DEPENDS
         openmw-common-language
         openmw-nav-graph
-        openmw-platform
         openmw-debug
     LINKS
         Threads::Threads

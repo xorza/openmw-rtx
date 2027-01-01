@@ -57,6 +57,10 @@
 #include "frametracer.hpp"
 #include "picturetracer.hpp"
 
+namespace Threads {
+class ThreadSystem;
+}
+
 namespace RtxVulkan::Testing {
 class RendererProbe;
 }
@@ -70,7 +74,7 @@ class VulkanRenderer final : public Rtx::Renderer {
 public:
     /// Throws `Unsupported` where this machine cannot run it and `DeviceError` where the device
     /// failed. `createVulkanRenderer` is how a host makes one.
-    explicit VulkanRenderer(const Rtx::RendererOptions& options);
+    VulkanRenderer(Threads::ThreadSystem& threads, const Rtx::RendererOptions& options);
     ~VulkanRenderer() override;
 
     /// Pinned: its passes hold references to its device and to one another.

@@ -23,6 +23,7 @@ Rtx::ShaderSet inNameOrder(Rtx::ShaderSet shaders) {
 } // namespace
 
 Device::Device(
+    Threads::ThreadSystem& threads,
     const Instance& instance,
     PhysicalDevice&& physicalDevice,
     const Rtx::ShaderSet& shaders,
@@ -50,7 +51,7 @@ Device::Device(
     , mPool(getMakers(), mTimeline)
     , mPipelineReport(mLogical, report.mCodeFolder)
     , mFaults(getMakers())
-    , mContent(getMakers())
+    , mContent(threads, getMakers())
     , mReporting(mLogical, *this) {
     if (mShaders.mCensus) {
         mCensus.emplace(getMakers(), mShaders);

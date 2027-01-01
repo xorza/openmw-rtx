@@ -25,7 +25,7 @@
 #include <components/nav/tile/voxelfield.hpp>
 #include <components/nav/types/link.hpp>
 #include <components/platform/process.hpp>
-#include <components/threads/parallel.hpp>
+#include <components/threads/threadsystem.hpp>
 
 #include "benches.hpp"
 #include "workload.hpp"
@@ -77,8 +77,9 @@ std::shared_ptr<const Prepared> prepare(std::shared_ptr<const Workload> workload
     const std::vector<CorpusTile>& tiles = prepared->mWorkload->mTiles;
     const BuildSettings& settings = prepared->mSettings;
     prepared->mBuilt.resize(tiles.size());
-    Threads::runInParallel(
-        "prepare", tiles.size(), Threads::Hands::Every, std::stop_token{}, [] { return 0; },
+    Threads::ThreadSystem threads(Platform::Process::usableCpuCount());
+    threads.runInParallel(
+        "prepare", tiles.size(), Threads::Hands::Every, Threads::Priority::Normal, std::stop_token{}, [] { return 0; },
         [&](const std::size_t at) {
             TileBuilder builder(settings);
             Built& built = prepared->mBuilt[at];

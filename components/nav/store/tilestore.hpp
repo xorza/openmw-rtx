@@ -15,6 +15,10 @@
 #include "placeindex.hpp"
 #include "tilepack.hpp"
 
+namespace Threads {
+class ThreadSystem;
+}
+
 namespace Nav {
 /// The folder the navigator's tiles stand in under the user's cache directory.
 inline constexpr std::string_view sTileStoreFolder = "navmesh";
@@ -35,7 +39,7 @@ public:
     static constexpr std::uint32_t sVersion = 16;
 
     /// @param directory where the store stands, made if it is not there.
-    explicit TileStore(const std::filesystem::path& directory);
+    TileStore(Threads::ThreadSystem& threads, const std::filesystem::path& directory);
 
     /// Where the tiles of `content` are, or nothing where its places were not all built.
     std::optional<PlaceIndex> readIndex(const ContentStore::Key& content);

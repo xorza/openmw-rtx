@@ -6,14 +6,18 @@
 #include <optional>
 #include <vector>
 
-#include <components/platform/thread.hpp>
 #include <components/rtx/mirror/cells/read/cellworld.hpp>
 #include <components/rtx/mirror/cells/read/readermemory.hpp>
 #include <components/threads/monitor.hpp>
 #include <components/threads/ownedby.hpp>
+#include <components/threads/thread.hpp>
 
 #include "cellreturns.hpp"
 #include "celltable.hpp"
+
+namespace Threads {
+class ThreadSystem;
+}
 
 namespace Rtx {
 class CellReader;
@@ -25,7 +29,8 @@ struct PreparedGrass;
 /// lent and given back; `Spares` says why an address and not a shared count.
 class CellSupply {
 public:
-    CellSupply();
+    /// @param threads what its reader's thread is started by, which outlives this.
+    explicit CellSupply(Threads::ThreadSystem& threads);
 
     /// Stops the thread, which stops between a cell's references.
     ~CellSupply();
@@ -102,6 +107,8 @@ private:
     /// reader's work, and the frame takes the same lock for its own.
     void recycle();
 
+    Threads::ThreadSystem& mThreads;
+
     CellWorld mWorld;
 
     /// Which thread `mReturning` belongs to. The frame's, and `mOnFrame.check()` is what says so at each of the
@@ -133,6 +140,6 @@ private:
     std::unique_ptr<CellReader> mReader;
 
     /// Last, so the thread is joined before the members it reads go.
-    std::jthread mWorker;
+    Threads::Thread mWorker;
 };
 } // namespace Rtx

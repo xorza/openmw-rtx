@@ -128,6 +128,7 @@ void World::adjustSky() {
 // The same sequence each run, on purpose.
 // NOLINTNEXTLINE(bugprone-random-generator-seed)
 World::World(
+    Threads::ThreadSystem& threads,
     LoadedContent& content,
     Resource::ResourceSystem* resourceSystem,
     std::int32_t activationDistanceOverride,
@@ -135,7 +136,8 @@ World::World(
     std::filesystem::path userDataPath,
     std::optional<std::filesystem::path> storesFolder
 )
-    : mResourceSystem(resourceSystem)
+    : mThreads(threads)
+    , mResourceSystem(resourceSystem)
     , mStore(content.mStore)
     , mGroundcoverStore(content.mGroundcover)
     , mLocalScripts(mStore)
@@ -175,11 +177,11 @@ void World::prepareNavigation(const Files::Collections& fileCollections, Loading
     if (mStoresFolder.has_value() && settings.mEnabled && settings.mEnableNavMeshDiskCache) {
         const std::filesystem::path folder = *mStoresFolder / Nav::sTileStoreFolder;
         Log(Debug::Info) << "Using " << Files::pathToUnicodeString(folder) << " to store navigation mesh tiles";
-        mNavigatorTiles = std::make_unique<Nav::TileStore>(folder);
+        mNavigatorTiles = std::make_unique<Nav::TileStore>(mThreads, folder);
         places = prepareNavMesh(fileCollections, settings.mRecast, listener);
     }
     mNavigator = std::make_unique<Nav::Navigator>(
-        settings, mNavigatorTiles.get(), mResourceSystem->getCacheBudget(), std::move(places)
+        mThreads, settings, mNavigatorTiles.get(), mResourceSystem->getCacheBudget(), std::move(places)
     );
 }
 
@@ -206,7 +208,8 @@ Nav::PlaceIndex World::prepareNavMesh(
     Nav::PlaceIndex places;
     {
         NavMeshPreparation preparation(
-            { .mStore = mStore,
+            { .mThreads = mThreads,
+                .mStore = mStore,
                 .mResources = *mResourceSystem,
                 .mSettings = settings,
                 .mTiles = *mNavigatorTiles,

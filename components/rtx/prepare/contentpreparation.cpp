@@ -41,12 +41,17 @@
 #include <components/rtx/preprocess/texture/filechain.hpp>
 #include <components/rtx/preprocess/texture/filefactspass.hpp>
 #include <components/sceneutil/embeddedimage.hpp>
+#include <components/threads/threadsystem.hpp>
 #include <components/vfs/pathutil.hpp>
 
 namespace Rtx {
+namespace {
+/// All but the thread that draws the loading screen.
+constexpr Threads::Hands sHands = Threads::Hands::AllButOne;
+} // namespace
+
 /// One thread that walks models and makes chains: the cell reader's walk, whose content makes the chains
-/// as well, the scratch a model and a chain are read into, what its walk claimed and met, and the
-/// thread, last.
+/// as well, the scratch a model and a chain are read into, and what its walk claimed and met.
 struct ContentPreparation::Hand {
     explicit Hand(ContentStore::Store& store)
         : mContent(&store)
@@ -76,8 +81,6 @@ struct ContentPreparation::Hand {
 
     /// What this thread ran on a CPU while it served, written by it alone before it ends.
     std::chrono::nanoseconds mCpu{};
-
-    std::jthread mWorker;
 };
 
 namespace {
@@ -172,18 +175,21 @@ ContentPreparation::ContentPreparation(const PreparationSetup& setup, Preparatio
     , mWalked(mModels.size() + mLayers.size())
     , mChainsLeft(mWalked.size())
     , mStood(mWalked.size())
-    , mDispatcher(setup.mHands, mWalked.size(), setup.mBudget) {
-    assert(setup.mHands >= 1 && "no thread to walk the models on");
-    for (std::size_t at = 0; at < setup.mHands; ++at) {
+    , mDispatcher(setup.mThreads.countHands(sHands, Threads::sAnyAmount), mWalked.size(), setup.mBudget) {
+    const std::size_t hands = setup.mThreads.countHands(sHands, Threads::sAnyAmount);
+    mHands.reserve(hands);
+    for (std::size_t at = 0; at < hands; ++at) {
         Hand& hand = *mHands.emplace_back(std::make_unique<Hand>(mStore));
         hand.mIndex = at;
-        hand.mWorker
-            = Platform::startThread("prepare", [this, &hand](const std::stop_token& stop) { serve(hand, stop); });
     }
+    mCrew = setup.mThreads.startCrew(
+        "prepare", sHands, Threads::sAnyAmount,
+        [this](const std::size_t hand, const std::stop_token& stop) { serve(*mHands[hand], stop); }
+    );
 }
 
 ContentPreparation::~ContentPreparation() {
-    Platform::stopThenJoin(mHands, [](const std::unique_ptr<Hand>& hand) -> std::jthread& { return hand->mWorker; });
+    mCrew = Threads::Crew();
     // What a stopped run filed since its last write, and the jobs it found standing. Nothing is dropped for its
     // age: the jobs it never reached were not named today.
     nameStood();
@@ -634,7 +640,7 @@ void ContentPreparation::finish() {
         .mThreads = mHands.size(),
         .mBudget = mBudget,
         .mHeldMost = mDispatcher.getHeldMost() };
-    Platform::stopThenJoin(mHands, [](const std::unique_ptr<Hand>& hand) -> std::jthread& { return hand->mWorker; });
+    mCrew = Threads::Crew();
     for (const std::unique_ptr<Hand>& hand : mHands) {
         mStats += hand->mContent.mPreprocessor.takeStats();
         mTimes.mThreadsCpu += hand->mCpu;

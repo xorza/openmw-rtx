@@ -5,7 +5,6 @@
 #include <cstdint>
 #include <memory>
 #include <optional>
-#include <thread>
 #include <vector>
 
 #include <osg/Image>
@@ -17,7 +16,12 @@
 #include <components/rtx/preprocess/passkit/contentstats.hpp>
 #include <components/rtx/preprocess/texture/chainadmission.hpp>
 #include <components/rtx/residency/texturefeed.hpp>
+#include <components/threads/crew.hpp>
 #include <components/threads/monitor.hpp>
+
+namespace Threads {
+class ThreadSystem;
+}
 
 namespace ContentStore {
 class Store;
@@ -59,15 +63,15 @@ public:
     /// to be asked.
     static constexpr std::size_t sPoolBytes = std::size_t{ 256 } << 20;
 
+    /// @param threads what the hands are started by, half the CPUs' worth, as the game runs meanwhile. Outlives this.
     /// @param store where the chains are found and kept, or null for none.
     /// @param pool what the made chains are read into, which outlives this and every completion it hands out, and
     ///        which nothing else reserves from: what the frame's thread finds free stays free until it asks.
-    /// @param hands how many threads make them.
     /// @param memory the one sampler of the system's memory, which a making is admitted against, or null for none.
     TextureHands(
+        Threads::ThreadSystem& threads,
         ContentStore::Store* store,
         BufferPool& pool,
-        std::size_t hands,
         const Resource::MemoryArbiter* memory
     );
 
@@ -153,8 +157,10 @@ private:
     std::size_t mGivenBackCount = 0;
     ContentStats mStats;
 
-    /// Each thread's own preprocessor and its thread, last, so the threads are joined before the members they read
-    /// go.
+    /// Each thread's own preprocessor.
     std::vector<std::unique_ptr<Hand>> mHands;
+
+    /// Last, so the threads are joined before the members they read go.
+    Threads::Crew mCrew;
 };
 } // namespace Rtx

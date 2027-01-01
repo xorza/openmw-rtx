@@ -68,7 +68,6 @@
 #include <components/myguiplatform/myguiplatform.hpp>
 #include <components/myguirtx/rendermanager.hpp>
 #include <components/platform/heap.hpp>
-#include <components/platform/process.hpp>
 #include <components/resource/memoryarbiter.hpp>
 #include <components/resource/resourcesystem.hpp>
 #include <components/resource/scenemanager.hpp>
@@ -125,6 +124,7 @@ RtxRenderer::RtxRenderer(const RendererSpec& spec, const RtxSetup* const run)
 
 RtxRenderer::RtxRenderer(const RendererSpec& spec, const RtxSetup* const run, const RunSetup& setup)
     : Renderer(spec)
+    , mThreads(spec.mThreads)
     , mRun(run != nullptr ? run->mRun : mPlayed)
     , mSetup(setup)
     , mWindow(
@@ -133,9 +133,9 @@ RtxRenderer::RtxRenderer(const RendererSpec& spec, const RtxSetup* const run, co
       )
     , mUpdateVisitor(new Rtx::PoseUpdate)
     , mStartTick(osg::Timer::instance()->tick())
-    , mContent(setup.mContentStore, std::max<std::size_t>(1, Platform::Process::usableCpuCount() / 2))
+    , mContent(spec.mThreads, setup.mContentStore)
     , mSettings(setup.mRun.mProfile.mUpscale)
-    , mMirror(setup.mMirror, mContent.getStore(), mSceneIdentities, mWalkContext) {
+    , mMirror(mThreads, setup.mMirror, mContent.getStore(), mSceneIdentities, mWalkContext) {
     // **Made here, because there is no viewer to make them.** Every renderer needs the four and
     // one built on `osgViewer` gets them already wired together.
     const osg::ref_ptr<osg::Camera> camera = new osg::Camera;
@@ -205,7 +205,7 @@ RtxRenderer::RtxRenderer(const RendererSpec& spec, const RtxSetup* const run, co
         }
     }
 
-    mRenderer = createBackend(setup.mBackend, options);
+    mRenderer = createBackend(setup.mBackend, mThreads, options);
     mResidency.emplace(*mRenderer, Rtx::SlotLayout{});
 
     Log(Debug::Info) << "Ray tracing device\n" << mRenderer->describeDevice();
@@ -613,10 +613,8 @@ void RtxRenderer::prepareContent(const MWWorld::ESMStore& store, Loading::Listen
     std::optional<StorePreparation> preparation;
     if (kept != nullptr) {
         preparation.emplace(
-            StorePreparation::Setup{ .mResources = getResources(),
-                .mStore = *kept,
-                .mHands = std::max<std::size_t>(1, Platform::Process::usableCpuCount() - 1),
-                .mDay = mContent.getDay() },
+            StorePreparation::Setup{
+                .mThreads = mThreads, .mResources = getResources(), .mStore = *kept, .mDay = mContent.getDay() },
             std::move(content)
         );
     }

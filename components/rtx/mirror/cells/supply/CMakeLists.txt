@@ -3,7 +3,6 @@ openmw_add_library(
     DEPENDS
         openmw-threads
         openmw-rtx-mirror-cells-read
-        openmw-platform
     PRIVATE_DEPENDS
         openmw-common-containers
         openmw-common-math

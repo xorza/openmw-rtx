@@ -43,6 +43,7 @@ namespace {
 struct SpecializedKernels {
     explicit SpecializedKernels(const Instance& instance)
         : mDevice(
+              Testing::getThreads(),
               instance,
               PhysicalDevice::select(instance.getHandle(), {}),
               Testing::getShippedShaders(),
@@ -53,7 +54,7 @@ struct SpecializedKernels {
         , mChannels(GBuffer::describeLayout(mDevice))
         , mVolume(FogVolume::describeLayout(mDevice))
         , mInputs(mDevice, mTextures, mChannels, mVolume)
-        , mCompiled(mDevice, mInputs.layouts(), KernelOptions{}) {
+        , mCompiled(Testing::getThreads(), mDevice, mInputs.layouts(), KernelOptions{}) {
         mCompiled.list(mKernels);
     }
 
@@ -107,7 +108,9 @@ protected:
 /// made again under the layers would be seconds of this binary for an answer the 16 already give.
 TEST_F(RtxVisibilityKernelsTest, theKernelsAreCountedAsTheyLandAndTheCountEndsWithTheCompile) {
     const TraceInputs inputs(getDevice(), mTextures, mChannels, mVolume);
-    const TraceKernels pass(getDevice(), inputs.layouts(), KernelOptions{ .mSpecialize = false });
+    const TraceKernels pass(
+        Testing::getThreads(), getDevice(), inputs.layouts(), KernelOptions{ .mSpecialize = false }
+    );
     constexpr std::uint32_t drawing = 10 + 1 + 5;
 
     Threads::JobProgress progress = pass.await(Rtx::KernelSet::Drawing, std::chrono::milliseconds::zero());
@@ -505,14 +508,14 @@ TEST_F(RtxVisibilityKernelsTest, tuplesAStageReadsAlikeShareItsPipeline) {
 TEST_F(RtxVisibilityKernelsTest, aKernelThatCannotBeMadeIsThrownToEveryAsk) {
     const Instance& instance = *mHarness.mInstance;
     const Device empty(
-        instance, PhysicalDevice::select(instance.getHandle(), {}), Rtx::ShaderSet{}, PipelineCacheSpec{},
-        DeviceReport{}
+        Testing::getThreads(), instance, PhysicalDevice::select(instance.getHandle(), {}), Rtx::ShaderSet{},
+        PipelineCacheSpec{}, DeviceReport{}
     );
     const SetLayout textures = TextureArray::describeLayout(empty);
     const SetLayout channels = GBuffer::describeLayout(empty);
     const SetLayout volume = FogVolume::describeLayout(empty);
     const TraceInputs inputs(empty, textures, channels, volume);
-    const TraceKernels pass(empty, inputs.layouts(), KernelOptions{});
+    const TraceKernels pass(Testing::getThreads(), empty, inputs.layouts(), KernelOptions{});
 
     EXPECT_THROW(pass.await(Rtx::KernelSet::Drawing, std::chrono::hours(1)), Crash::InputError);
     EXPECT_THROW(pass.await(Rtx::KernelSet::Drawing, std::chrono::hours(1)), Crash::InputError);

@@ -32,6 +32,7 @@
 #include <components/resource/cachebudget.hpp>
 #include <components/testing/death.hpp>
 #include <components/testing/util.hpp>
+#include <components/threads/threadsystem.hpp>
 
 #include "operators.hpp" // IWYU pragma: keep: the operators a test's matchers and messages call
 #include "settings.hpp"
@@ -58,8 +59,9 @@ constexpr std::int32_t heightfieldTileSize = ESM::Land::REAL_SIZE / (ESM::Land::
 struct DetourNavigatorNavigatorTest : Test {
     Settings mSettings = makeSettings();
     Resource::CacheBudget mBudget{ Resource::CacheBudget::sUnbounded };
-    TileStore mStore{ TestingOpenMW::currentTestDirPath() / "navmesh" };
-    std::unique_ptr<Navigator> mNavigator = std::make_unique<Navigator>(mSettings, &mStore, mBudget);
+    Threads::ThreadSystem mThreads{ 2 };
+    TileStore mStore{ mThreads, TestingOpenMW::currentTestDirPath() / "navmesh" };
+    std::unique_ptr<Navigator> mNavigator = std::make_unique<Navigator>(mThreads, mSettings, &mStore, mBudget);
     const osg::Vec3f mPlayerPosition{ 256, 256, 0 };
     const ESM::RefId mWorldspace = ESM::RefId::stringRefId("sys::default");
     const ObjectId mWalker{ std::size_t{ 1 } };
@@ -283,7 +285,7 @@ TEST_F(DetourNavigatorNavigatorTest, find_path_to_the_start_position_should_cont
 
 TEST_F(DetourNavigatorNavigatorTest, add_object_should_change_navmesh) {
     mSettings.mWaitUntilMinDistanceToPlayer = 0;
-    mNavigator = std::make_unique<Navigator>(mSettings, &mStore, mBudget);
+    mNavigator = std::make_unique<Navigator>(mThreads, mSettings, &mStore, mBudget);
 
     const HeightfieldSurface surface = makeSquareHeightfieldSurface(defaultHeightfieldData);
     const std::int32_t cellSize = heightfieldTileSize * static_cast<std::int32_t>(surface.mSize - 1);
@@ -719,7 +721,7 @@ TEST_F(DetourNavigatorNavigatorTest, update_then_find_random_point_around_circle
 
 TEST_F(DetourNavigatorNavigatorTest, multiple_threads_should_lock_tiles) {
     mSettings.mAsyncNavMeshUpdaterThreads = 2;
-    mNavigator = std::make_unique<Navigator>(mSettings, &mStore, mBudget);
+    mNavigator = std::make_unique<Navigator>(mThreads, mSettings, &mStore, mBudget);
 
     const HeightfieldSurface surface = makeSquareHeightfieldSurface(defaultHeightfieldData);
     const std::int32_t cellSize = heightfieldTileSize * static_cast<std::int32_t>(surface.mSize - 1);
@@ -960,8 +962,8 @@ TEST_F(DetourNavigatorNavigatorTest, a_tile_is_kept_unless_it_holds_what_moved) 
         const std::filesystem::path folder = TestingOpenMW::currentTestDirPath() / name;
         for (const bool isFirst : { true, false }) {
             SCOPED_TRACE(isFirst ? "the first session" : "the next");
-            TileStore store(folder);
-            Navigator navigator(mSettings, &store, mBudget);
+            TileStore store(mThreads, folder);
+            Navigator navigator(mThreads, mSettings, &store, mBudget);
             ASSERT_TRUE(navigator.setWalker(mWalker, mAgentBounds));
             navigator.edit().add(ObjectId(shape.get()), { .mGround = shape }, middle, placement);
             update(navigator, mPlayerPosition);
@@ -1131,7 +1133,7 @@ TEST_F(DetourNavigatorNavigatorTest, a_wait_inside_an_edit_dies) {
 /// **A navigator that is off takes the scene and every walker, and has no mesh.**
 TEST_F(DetourNavigatorNavigatorTest, one_that_is_off_has_no_mesh) {
     mSettings.mEnabled = false;
-    mNavigator = std::make_unique<Navigator>(mSettings, nullptr, mBudget);
+    mNavigator = std::make_unique<Navigator>(mThreads, mSettings, nullptr, mBudget);
     EXPECT_TRUE(mNavigator->setWalker(mWalker, mAgentBounds));
     mNavigator->edit().addHeights(mCellPosition, 8192, HeightfieldPlane{ 0 });
     update(*mNavigator, mPlayerPosition);
@@ -1273,9 +1275,10 @@ TEST_F(DetourNavigatorNavigatorTest, find_path_should_skip_unreachable_checkpoin
 struct DetourNavigatorNavigatorNotSupportedAgentBoundsTest : TestWithParam<AgentBounds> {};
 
 TEST_P(DetourNavigatorNavigatorNotSupportedAgentBoundsTest, on_add_agent) {
+    Threads::ThreadSystem threads(2);
     const Settings settings = makeSettings();
     Resource::CacheBudget budget(Resource::CacheBudget::sUnbounded);
-    Navigator navigator(settings, nullptr, budget);
+    Navigator navigator(threads, settings, nullptr, budget);
     EXPECT_FALSE(navigator.setWalker(ObjectId(std::size_t{ 1 }), GetParam()));
 }
 
@@ -1426,10 +1429,11 @@ TEST_F(DetourNavigatorNavigatorTest, should_handle_lifted_heightfield) {
 struct DetourNavigatorUpdateTest : TestWithParam<std::function<void(Navigator&)>> {};
 
 TEST_P(DetourNavigatorUpdateTest, update_should_change_covered_area_when_player_moves) {
+    Threads::ThreadSystem threads(2);
     Settings settings = makeSettings();
     settings.mMaxTilesNumber = 5;
     Resource::CacheBudget budget(Resource::CacheBudget::sUnbounded);
-    Navigator navigator(settings, nullptr, budget);
+    Navigator navigator(threads, settings, nullptr, budget);
     const AgentBounds agentBounds{ .mShapeType = CollisionShapeType::Aabb, .mHalfExtents = { 29, 29, 66 } };
     ASSERT_TRUE(navigator.setWalker(ObjectId(&agentBounds), agentBounds));
 
@@ -1461,11 +1465,12 @@ TEST_P(DetourNavigatorUpdateTest, update_should_change_covered_area_when_player_
 }
 
 TEST_P(DetourNavigatorUpdateTest, update_should_change_covered_area_when_player_moves_without_waiting_for_all) {
+    Threads::ThreadSystem threads(2);
     Settings settings = makeSettings();
     settings.mMaxTilesNumber = 1;
     settings.mWaitUntilMinDistanceToPlayer = 1;
     Resource::CacheBudget budget(Resource::CacheBudget::sUnbounded);
-    Navigator navigator(settings, nullptr, budget);
+    Navigator navigator(threads, settings, nullptr, budget);
     const AgentBounds agentBounds{ .mShapeType = CollisionShapeType::Aabb, .mHalfExtents = { 29, 29, 66 } };
     ASSERT_TRUE(navigator.setWalker(ObjectId(&agentBounds), agentBounds));
 
@@ -1497,12 +1502,13 @@ TEST_P(DetourNavigatorUpdateTest, update_should_change_covered_area_when_player_
 }
 
 TEST_P(DetourNavigatorUpdateTest, update_should_change_covered_area_when_player_moves_with_db) {
+    Threads::ThreadSystem threads(2);
     Settings settings = makeSettings();
     settings.mMaxTilesNumber = 1;
     settings.mWaitUntilMinDistanceToPlayer = 1;
     Resource::CacheBudget budget(Resource::CacheBudget::sUnbounded);
-    TileStore store(TestingOpenMW::currentTestDirPath() / "navmesh");
-    Navigator navigator(settings, &store, budget);
+    TileStore store(threads, TestingOpenMW::currentTestDirPath() / "navmesh");
+    Navigator navigator(threads, settings, &store, budget);
     const AgentBounds agentBounds{ .mShapeType = CollisionShapeType::Aabb, .mHalfExtents = { 29, 29, 66 } };
     ASSERT_TRUE(navigator.setWalker(ObjectId(&agentBounds), agentBounds));
 

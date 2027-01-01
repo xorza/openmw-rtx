@@ -65,6 +65,7 @@
 #include <components/testing/contentfile.hpp>
 #include <components/testing/util.hpp>
 #include <components/threads/jobprogress.hpp>
+#include <components/threads/threadsystem.hpp>
 #include <components/vfs/manager.hpp>
 #include <components/vfs/pathutil.hpp>
 
@@ -106,7 +107,8 @@ struct NavMeshPreparationTest : testing::Test {
             { VFS::Path::NormalizedView("meshes/beast.osgt"), &mBeast },
             { VFS::Path::NormalizedView("meshes/cup.osgt"), &mCup } }
     );
-    Resource::ResourceSystem mResources{ mVfs.get(), 1.0, nullptr };
+    Threads::ThreadSystem mThreads{ 2 };
+    Resource::ResourceSystem mResources{ mThreads, mVfs.get(), 1.0, nullptr };
     Resource::BulletShapeManager mShapes{ mVfs.get(), mResources.getSceneManager(), mResources.getNifFileManager(),
         mResources.getCacheBudget() };
     Testing::TestContent mContent;
@@ -218,7 +220,8 @@ struct NavMeshPreparationTest : testing::Test {
     std::uint64_t prepare(const ESMStore& store, Nav::TileStore& tiles, const ContentStore::Key& content) {
         const std::uint64_t before = tiles.getStats().mWritten;
         NavMeshPreparation preparation(
-            { .mStore = store,
+            { .mThreads = mThreads,
+                .mStore = store,
                 .mResources = mResources,
                 .mSettings = mSettings,
                 .mTiles = tiles,
@@ -446,7 +449,7 @@ TEST_F(NavMeshPreparationTest, everyTileOfACellIsReadAfterThePreparation) {
     mContent.finish();
 
     const ContentStore::Key content{ .mHash = { 1, 2 } };
-    Nav::TileStore tiles(getFolder("navmesh"));
+    Nav::TileStore tiles(mThreads, getFolder("navmesh"));
     EXPECT_EQ(prepare(mStore, tiles, content), 12u);
     const std::optional<Nav::PlaceIndex> places = tiles.readIndex(content);
     ASSERT_TRUE(places.has_value());
@@ -493,11 +496,12 @@ TEST_F(NavMeshPreparationTest, onlyWhatChangedIsBuiltAgain) {
     const ContentStore::Key content{ .mHash = { 1, 2 } };
     const ContentStore::Key other{ .mHash = { 3, 4 } };
 
-    Nav::TileStore tiles(getFolder("navmesh"));
+    Nav::TileStore tiles(mThreads, getFolder("navmesh"));
     EXPECT_FALSE(tiles.readIndex(content).has_value());
     {
         const NavMeshPreparation stopped(
-            { .mStore = mStore,
+            { .mThreads = mThreads,
+                .mStore = mStore,
                 .mResources = mResources,
                 .mSettings = mSettings,
                 .mTiles = tiles,
@@ -538,7 +542,7 @@ TEST_F(NavMeshPreparationTest, aPlaceThatThrowsLeavesTheOthers) {
     ASSERT_TRUE(std::filesystem::remove(gone));
 
     const ContentStore::Key content{ .mHash = { 1, 2 } };
-    Nav::TileStore tiles(getFolder("navmesh"));
+    Nav::TileStore tiles(mThreads, getFolder("navmesh"));
     ASSERT_EQ(collectNavMeshPlaces(mStore).size(), 10u);
     EXPECT_EQ(prepare(mStore, tiles, content), 1u);
     EXPECT_TRUE(tiles.readIndex(content).has_value());
@@ -547,7 +551,7 @@ TEST_F(NavMeshPreparationTest, aPlaceThatThrowsLeavesTheOthers) {
 /// A content with nowhere to walk is prepared at once.
 TEST_F(NavMeshPreparationTest, aWorldWithNoPlacesIsPreparedAtOnce) {
     const ContentStore::Key content{ .mHash = { 1, 2 } };
-    Nav::TileStore tiles(getFolder("navmesh"));
+    Nav::TileStore tiles(mThreads, getFolder("navmesh"));
     ASSERT_TRUE(collectNavMeshPlaces(mStore).empty());
     EXPECT_EQ(prepare(mStore, tiles, content), 0u);
     EXPECT_TRUE(tiles.readIndex(content).has_value());

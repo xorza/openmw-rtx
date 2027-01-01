@@ -21,6 +21,10 @@
 #include <components/rtx/renderer/framespend.hpp>
 #include <components/rtx/renderer/renderer.hpp>
 
+namespace Threads {
+class ThreadSystem;
+}
+
 namespace MWRender {
 struct FrameContext;
 struct FrameReport;
@@ -51,7 +55,7 @@ public:
     };
 
     /// Measures the stops of `request` into `record`.
-    Measurer(const SessionRequest& request, RunRecord& record);
+    Measurer(Threads::ThreadSystem& threads, const SessionRequest& request, RunRecord& record);
 
     /// Reserves every series at the longest of `stops`, so no measured frame grows one: once their lengths
     /// are settled (`settleStops`).

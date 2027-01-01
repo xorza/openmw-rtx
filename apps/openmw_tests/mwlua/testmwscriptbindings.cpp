@@ -24,6 +24,7 @@
 #include <components/esm3/loadnpc.hpp>
 #include <components/esm3/loadscpt.hpp>
 #include <components/lua/luastate.hpp>
+#include <components/threads/threadsystem.hpp>
 #include <components/translation/translation.hpp>
 
 namespace MWLua {
@@ -34,7 +35,8 @@ class MWLuaMWScriptBindingsTest : public testing::Test {
 protected:
     MWBase::Environment mEnvironment;
     MWWorld::LoadedContent mContent;
-    MWWorld::World mWorld{ mContent, nullptr, -1, {}, {}, {} };
+    Threads::ThreadSystem mThreads{ 2 };
+    MWWorld::World mWorld{ mThreads, mContent, nullptr, -1, {}, {}, {} };
     MWWorld::ESMStore& mStore = mWorld.getStore();
     MWWorld::WorldModel& mWorldModel = mWorld.getWorldModel();
     TestCompilerContext mCompilerContext;

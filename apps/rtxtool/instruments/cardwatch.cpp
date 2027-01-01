@@ -10,6 +10,7 @@
 #include <components/platform/gpu.hpp>
 #include <components/platform/process.hpp>
 #include <components/platform/thread.hpp>
+#include <components/threads/threadsystem.hpp>
 
 namespace RtxTool {
 void CardTally::take(const std::uint32_t pid, const std::string_view name) {
@@ -60,22 +61,23 @@ CardShare CardTally::summarise(const double seconds) const {
     return share;
 }
 
-CardWatch::CardWatch(const std::chrono::milliseconds period)
-    : mPeriod(period)
+CardWatch::CardWatch(Threads::ThreadSystem& threads, const std::chrono::milliseconds period)
+    : mThreads(threads)
+    , mPeriod(period)
     , mTally(Platform::Process::currentId())
     , mBegan(std::chrono::steady_clock::now()) {}
 
 CardWatch::~CardWatch() = default;
 
 void CardWatch::watch(const Platform::Gpu::CardAddress& card) {
-    if (mWorker.joinable()) {
+    if (mWorker.isStarted()) {
         return;
     }
 
     open(card);
     mMonitor.under([&] { close(); });
     // At once and every period after it, until stopped: a stop ends the period's wait at once.
-    mWorker = Platform::startThread("card watch", [this](const std::stop_token& stop) {
+    mWorker = mThreads.start("card watch", Threads::Priority::Normal, [this](const std::stop_token& stop) {
         do {
             mMonitor.under([this] {
                 if (mStartAsked.load(std::memory_order_acquire)) {

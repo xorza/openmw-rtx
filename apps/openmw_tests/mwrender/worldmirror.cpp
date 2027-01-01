@@ -41,6 +41,7 @@
 #include <components/testing/fakeland.hpp>
 #include <components/testing/image.hpp>
 #include <components/testing/util.hpp>
+#include <components/threads/threadsystem.hpp>
 
 #include "nodistance.hpp"
 
@@ -104,10 +105,11 @@ struct TwoBodyFrame {
 /// the identity that moves here is structural: the second body shifts into the first's place when the
 /// first goes. What must not stand beside it is its own old slot.
 TEST(RtxWorldMirrorTest, whatTheWalkStoppedFindingIsGoneBeforeTheHandOver) {
+    Threads::ThreadSystem threads(2);
     TwoBodyFrame world;
     Rtx::SceneIdentities identities;
     Rtx::WalkContext walk;
-    WorldMirror mirror(MWRender::MirrorKnobs{}, nullptr, identities, walk);
+    WorldMirror mirror(threads, MWRender::MirrorKnobs{}, nullptr, identities, walk);
     const glm::dmat4 view = glm::dmat4(1.0);
 
     const Rtx::ExtractionStats both = mirror.mirror(world.frame(1), view);
@@ -138,10 +140,11 @@ TEST(RtxWorldMirrorTest, whatTheWalkStoppedFindingIsGoneBeforeTheHandOver) {
 /// picture is the place's wherever the eye came from. An eye 5,000 east is nearest the corner a tile
 /// east, and back at 3,000 the world's own.
 TEST(RtxWorldMirrorTest, theScenesOriginIsTheCornerNearestTheFramesEye) {
+    Threads::ThreadSystem threads(2);
     TwoBodyFrame world;
     Rtx::SceneIdentities identities;
     Rtx::WalkContext walk;
-    WorldMirror mirror(MWRender::MirrorKnobs{}, nullptr, identities, walk);
+    WorldMirror mirror(threads, MWRender::MirrorKnobs{}, nullptr, identities, walk);
     const auto eyeAt = [](const double east) { return glm::translate(glm::dmat4(1.0), glm::dvec3(-east, 0.0, 0.0)); };
 
     mirror.mirror(world.frame(1), eyeAt(5000.0));
@@ -163,10 +166,11 @@ TEST(RtxWorldMirrorTest, theScenesOriginIsTheCornerNearestTheFramesEye) {
 /// sheets are averaged where the world is attached, before any walk, and the rain and the
 /// sea are walks whose own counts go nowhere; a count one of them took with it was lost.
 TEST(RtxWorldMirrorTest, whatTheFramesThreadPreprocessedIsCountedOnceByTheNextFrame) {
+    Threads::ThreadSystem threads(2);
     TwoBodyFrame world;
     Rtx::SceneIdentities identities;
     Rtx::WalkContext walk;
-    WorldMirror mirror(MWRender::MirrorKnobs{}, nullptr, identities, walk);
+    WorldMirror mirror(threads, MWRender::MirrorKnobs{}, nullptr, identities, walk);
     const glm::dmat4 view = glm::dmat4(1.0);
 
     osg::ref_ptr<osg::Image> sheet = TestingOpenMW::makeImage("textures/sheet.dds", 2, 2);
@@ -190,17 +194,18 @@ TEST(RtxWorldMirrorTest, whatTheFramesThreadPreprocessedIsCountedOnceByTheNextFr
 /// **The frame's thread asks the store nothing**: the sea, which stands in no model, is folded where the frame
 /// reads it, its one ask no hit, and the store the mirror was made with is neither read nor written.
 TEST(RtxWorldMirrorTest, theFramesThreadAsksTheStoreNothing) {
+    Threads::ThreadSystem threads(2);
     const std::filesystem::path folder = TestingOpenMW::currentTestDirPath() / "store";
     std::filesystem::remove_all(folder);
     TwoBodyFrame world;
     world.mRoot->removeChildren(0, world.mRoot->getNumChildren());
     const glm::dmat4 view = glm::dmat4(1.0);
 
-    ContentStore::Store store(folder, Rtx::sContentStorePolicy);
+    ContentStore::Store store(threads, folder, Rtx::sContentStorePolicy);
     store.flush();
     Rtx::SceneIdentities identities;
     Rtx::WalkContext walk;
-    WorldMirror mirror(MWRender::MirrorKnobs{}, &store, identities, walk);
+    WorldMirror mirror(threads, MWRender::MirrorKnobs{}, &store, identities, walk);
     world.mWorld.mWater.mEnabled = true;
     const Rtx::PassStats frame
         = mirror.mirror(world.frame(1), view).mPreprocessed.mOnFrame.at(Rtx::ContentPassId::Shape);
@@ -223,9 +228,10 @@ TEST(RtxWorldMirrorTest, theFramesThreadAsksTheStoreNothing) {
 /// culls by it: the game keeps the player in, a script's static camera included, and a host
 /// whose camera stands inside the body takes them out.
 TEST(RtxWorldMirrorTest, thePlayerAndTheActorsAreWalkedWhereTheViewMaskKeepsThem) {
+    Threads::ThreadSystem threads(2);
     Rtx::SceneIdentities identities;
     Rtx::WalkContext walk;
-    WorldMirror mirror(MWRender::MirrorKnobs{}, nullptr, identities, walk);
+    WorldMirror mirror(threads, MWRender::MirrorKnobs{}, nullptr, identities, walk);
 
     const osg::Node::NodeMask playing = mirror.getTraversalMask();
     EXPECT_NE(playing & Mask_Player, 0u) << "a game somebody is playing draws them";
@@ -259,13 +265,15 @@ TEST(RtxWorldMirrorTest, thePlayerAndTheActorsAreWalkedWhereTheViewMaskKeepsThem
 ///
 /// The loader is left untold here, which is the state the mirror is really built in.
 TEST(RtxWorldMirrorTest, whatTheContentHidesIsLeftOutBeforeTheLoaderIsToldWhichBitHides) {
+    Threads::ThreadSystem threads(2);
     const std::uint32_t told = NifOsg::Loader::getHiddenNodeMask();
     NifOsg::Loader::setHiddenNodeMask(0);
 
     Rtx::SceneIdentities identities;
 
     Rtx::WalkContext walk;
-    const osg::Node::NodeMask mask = WorldMirror(MWRender::MirrorKnobs{}, nullptr, identities, walk).getTraversalMask();
+    const osg::Node::NodeMask mask
+        = WorldMirror(threads, MWRender::MirrorKnobs{}, nullptr, identities, walk).getTraversalMask();
 
     NifOsg::Loader::setHiddenNodeMask(told);
 

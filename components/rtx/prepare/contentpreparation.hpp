@@ -31,10 +31,15 @@
 #include <components/rtx/preprocess/texture/chainpass.hpp>
 #include <components/rtx/preprocess/texture/conversionpass.hpp>
 #include <components/shader/automaps.hpp>
+#include <components/threads/crew.hpp>
 #include <components/threads/jobprogress.hpp>
 
 #include "preparationdispatcher.hpp"
 #include "preparationmanifest.hpp"
+
+namespace Threads {
+class ThreadSystem;
+}
 
 namespace ContentStore {
 class Store;
@@ -49,6 +54,9 @@ class ContentSource;
 
 /// What a preparation reads and where it keeps what it computes.
 struct PreparationSetup {
+    /// What its hands are started by, all the CPUs but the one that draws the loading screen.
+    Threads::ThreadSystem& mThreads;
+
     /// The models' templates and their images, as the cell reader reads them.
     ContentSource& mContent;
 
@@ -65,9 +73,6 @@ struct PreparationSetup {
     /// The companion maps the loader adds beside a diffuse, whose files a model's walk then
     /// depends on whether or not they stand: a map a mod adds is a model walked again.
     Shader::AutoMapRules mAutoMaps{};
-
-    /// How many threads walk the models and make the chains.
-    std::size_t mHands = 1;
 
     /// The bytes the jobs may hold together (`PreparationDispatcher`), or nothing for no bound, where
     /// the system states no memory (`Resource::MemoryArbiter::getAvailable`).
@@ -137,7 +142,7 @@ struct PreparationTimes {
 /// and the loader's caches let go of each file as the last job reading it ends.
 class ContentPreparation {
 public:
-    /// Starts walking `content`'s models and reading its layers and textures, on `setup.mHands` threads.
+    /// Starts walking `content`'s models and reading its layers and textures.
     ContentPreparation(const PreparationSetup& setup, PreparationContent content);
 
     /// Stops every thread, the models not yet walked left as they are, and hands the store the manifest of those
@@ -335,7 +340,10 @@ private:
     std::size_t mWalkedCount = 0;
     PreparationTimes mTimes;
 
-    /// Each thread's walk and its thread, last, so the threads are joined before the members they read go.
+    /// Each thread's walk.
     std::vector<std::unique_ptr<Hand>> mHands;
+
+    /// Last, so the threads are joined before the members they read go.
+    Threads::Crew mCrew;
 };
 } // namespace Rtx

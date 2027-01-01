@@ -13,6 +13,7 @@
 #include <components/sceneutil/attach.hpp>
 #include <components/sceneutil/riggeometry.hpp>
 #include <components/sceneutil/skeleton.hpp>
+#include <components/threads/threadsystem.hpp>
 #include <components/toutf8/toutf8.hpp>
 #include <components/vfs/manager.hpp>
 
@@ -30,9 +31,10 @@ osg::ref_ptr<SceneUtil::RigGeometry> rigNamed(const std::string& name) {
 /// the five are listed from the highest address down, which a set of pointers turned the other way round, and
 /// which part's pieces stood where in the ray tracer's tables then moved from run to run.
 TEST(SceneUtilAttachTest, aSkinnedPartsPiecesJoinInTheOrderThePartListsThem) {
+    Threads::ThreadSystem threads(2);
     const VFS::Manager vfs;
     const ToUTF8::Utf8Encoder encoder(ToUTF8::WINDOWS_1252);
-    Resource::ResourceSystem resources(&vfs, 1.0, &encoder.getStatelessEncoder());
+    Resource::ResourceSystem resources(threads, &vfs, 1.0, &encoder.getStatelessEncoder());
 
     std::vector<osg::ref_ptr<SceneUtil::RigGeometry>> pieces;
     for (const char* name : { "gauntlet a", "gauntlet b", "gauntlet c", "gauntlet d", "gauntlet e" }) {

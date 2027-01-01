@@ -29,6 +29,7 @@
 #include <components/platform/filestat.hpp>
 #include <components/platform/folder.hpp>
 #include <components/platform/wholefile.hpp>
+#include <components/threads/threadsystem.hpp>
 
 namespace ContentStore {
 struct Asked {
@@ -393,7 +394,7 @@ Temporaries sweepTemporaries(const std::filesystem::path& folder) {
 }
 } // namespace
 
-Store::Store(const std::filesystem::path& directory, const Policy& policy)
+Store::Store(Threads::ThreadSystem& threads, const std::filesystem::path& directory, const Policy& policy)
     : mDirectory(directory / ("v" + std::to_string(sLayout)))
     , mTemporaries(mDirectory / "tmp")
     , mPolicy(policy) {
@@ -418,12 +419,14 @@ Store::Store(const std::filesystem::path& directory, const Policy& policy)
         mQueue.emplace_back(StartTask{});
         return true;
     });
-    mWorker = Platform::startThread("content store", [this](const std::stop_token& stop) { serve(stop); });
+    mWorker = threads.start("content store", Threads::Priority::Normal, [this](const std::stop_token& stop) {
+        serve(stop);
+    });
 }
 
 Store::~Store() {
     flush();
-    mWorker = std::jthread();
+    mWorker = Threads::Thread();
 }
 
 std::filesystem::path Store::pathIn(const Key& key, const std::uint32_t kind, const std::uint32_t version) const {

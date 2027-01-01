@@ -109,6 +109,7 @@ constexpr osg::Node::NodeMask worldTraversal(const std::uint32_t view) {
 } // namespace
 
 WorldMirror::WorldMirror(
+    Threads::ThreadSystem& threads,
     const MirrorKnobs& knobs,
     ContentStore::Store* const store,
     Rtx::SceneIdentities& identities,
@@ -119,7 +120,8 @@ WorldMirror::WorldMirror(
     , mScene(identities, Rtx::sWorldRoom)
     , mKnobs(knobs)
     , mExtractor(mScene, mWalk, Rtx::sWorldExtractorRoom, Rtx::HoldTier::Near)
-    , mTraversal(worldTraversal(~0u)) {
+    , mTraversal(worldTraversal(~0u))
+    , mRing(threads, mExtractor) {
     mRing.setMinSize(knobs.mMinSize);
     if (knobs.mDigests) {
         mScene.keepDigests();

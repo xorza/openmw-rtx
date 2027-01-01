@@ -21,6 +21,7 @@
 #include <components/loadinglistener/loadinglistener.hpp>
 #include <components/testing/contentfile.hpp>
 #include <components/testing/util.hpp>
+#include <components/threads/threadsystem.hpp>
 #include <components/vfs/manager.hpp>
 
 namespace MWWorld {
@@ -133,17 +134,18 @@ TEST_F(ContentReadTest, aFileThatCannotBeReadThrowsByItsName) {
 }
 
 TEST_F(ContentReadTest, aReadingOnItsOwnThreadEndsInFinish) {
-    ContentRead reading(list({ "base.esm", "first.esp" }), mVFS, mContent);
+    Threads::ThreadSystem threads(2);
+    ContentRead reading(threads, list({ "base.esm", "first.esp" }), mVFS, mContent);
     reading.finish(mReports);
     EXPECT_EQ(modelOf("chair"), "first.nif");
 
     LoadedContent other;
-    ContentRead failing(list({ "base.esm", "missing.esp" }), mVFS, other);
+    ContentRead failing(threads, list({ "base.esm", "missing.esp" }), mVFS, other);
     EXPECT_THROW(failing.finish(mReports), std::runtime_error);
 
     // Never finished, as where the renderer refuses the card.
     LoadedContent abandoned;
-    const ContentRead left(list({ "base.esm", "first.esp" }), mVFS, abandoned);
+    const ContentRead left(threads, list({ "base.esm", "first.esp" }), mVFS, abandoned);
 }
 } // namespace
 } // namespace MWWorld

@@ -33,8 +33,8 @@ std::optional<ByteBuffer> unpack(const std::span<const std::byte> payload) {
 }
 } // namespace
 
-TileStore::TileStore(const std::filesystem::path& directory)
-    : mStore(directory, sPolicy) {}
+TileStore::TileStore(Threads::ThreadSystem& threads, const std::filesystem::path& directory)
+    : mStore(threads, directory, sPolicy) {}
 
 std::optional<PlaceIndex> TileStore::readIndex(const ContentStore::Key& content) {
     ByteBuffer payload;

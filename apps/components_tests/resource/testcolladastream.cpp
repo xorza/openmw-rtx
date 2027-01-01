@@ -13,6 +13,7 @@
 #include <components/resource/resourcesystem.hpp>
 #include <components/resource/scenemanager.hpp>
 #include <components/testing/util.hpp>
+#include <components/threads/threadsystem.hpp>
 #include <components/toutf8/toutf8.hpp>
 #include <components/vfs/pathutil.hpp>
 
@@ -77,6 +78,7 @@ std::size_t vertexCount(const osg::Node& root) {
 /// long one parsed on into what the long one left on the heap, and failed. Each model loads,
 /// whatever was read before it.
 TEST(ResourceSceneManager, aColladaModelLoadsWhateverWasReadBeforeIt) {
+    Threads::ThreadSystem threads(2);
     TestingOpenMW::VFSTestFile large(colladaTriangle("large", 60000));
     TestingOpenMW::VFSTestFile small(colladaTriangle("small", 0));
     constexpr VFS::Path::NormalizedView largePath("meshes/large.dae");
@@ -84,7 +86,7 @@ TEST(ResourceSceneManager, aColladaModelLoadsWhateverWasReadBeforeIt) {
     const auto vfs = TestingOpenMW::createTestVFS({ { largePath, &large }, { smallPath, &small } });
 
     const ToUTF8::Utf8Encoder encoder(ToUTF8::WINDOWS_1252);
-    Resource::ResourceSystem resources(vfs.get(), 1.0, &encoder.getStatelessEncoder());
+    Resource::ResourceSystem resources(threads, vfs.get(), 1.0, &encoder.getStatelessEncoder());
     Resource::SceneManager& scenes = *resources.getSceneManager();
     scenes.setModelPrograms(Resource::ModelPrograms::Omitted);
 

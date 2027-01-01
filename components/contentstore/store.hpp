@@ -16,10 +16,14 @@
 #include <components/common/bytes/bytebuffer.hpp>
 #include <components/common/hash/digestwords.hpp>
 #include <components/platform/file.hpp>
-#include <components/platform/thread.hpp>
 #include <components/threads/monitor.hpp>
+#include <components/threads/thread.hpp>
 
 #include "key.hpp"
+
+namespace Threads {
+class ThreadSystem;
+}
 
 namespace ContentStore {
 /// What an owner files in a store, stated once as it opens it.
@@ -192,10 +196,11 @@ public:
     /// write handed meanwhile, or the store's going, waits for at the most.
     static constexpr std::uint32_t sRetiredMostATurn = 64;
 
+    /// @param threads what its thread is started by, which outlives this.
     /// @param directory where the store stands, made if it is not there and the store's own: its files are in
     ///        the folder of its layout under it, and every folder there named as an older layout's is taken over
     ///        or retired.
-    Store(const std::filesystem::path& directory, const Policy& policy);
+    Store(Threads::ThreadSystem& threads, const std::filesystem::path& directory, const Policy& policy);
 
     /// Finishes every write handed so far, then stops its thread: what is left of a retired folder stays where
     /// it was moved to, for the next start to go on with.
@@ -366,6 +371,6 @@ private:
     std::atomic<bool> mReadFailureLogged{ false };
 
     /// Last, so the thread is joined before the members it reads go.
-    std::jthread mWorker;
+    Threads::Thread mWorker;
 };
 } // namespace ContentStore

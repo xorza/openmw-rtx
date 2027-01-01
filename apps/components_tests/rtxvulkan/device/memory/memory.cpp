@@ -446,7 +446,7 @@ TEST_F(RtxMemoryTest, aSupplyThatEndsGivesBackEveryBlockItMade) {
     const VkDeviceSize before = memory.getHeld(heap, MemoryUse::Content);
     const auto type = static_cast<std::uint32_t>(std::countr_zero(memory.getContentTypes()));
     {
-        ChunkSupply supply(memory);
+        ChunkSupply supply(Testing::getThreads(), memory);
         for (std::uint32_t block = 0; block < 3; ++block) {
             supply.ask(Rtx::BlockIndex(block), type, megabyte);
         }

@@ -9,6 +9,10 @@
 #include "traceinputs.hpp"
 #include "tracekernels.hpp"
 
+namespace Threads {
+class ThreadSystem;
+}
+
 namespace RtxVulkan {
 class Device;
 
@@ -22,6 +26,7 @@ struct TracePasses {
     /// @param masks whether the trace writes the masks the upscaler reads, which the kernels are
     ///        specialized on (`Upscaler::getMasks`).
     TracePasses(
+        Threads::ThreadSystem& threads,
         const Device& device,
         const SetLayout& textureLayout,
         bool counting,

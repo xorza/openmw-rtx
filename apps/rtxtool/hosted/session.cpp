@@ -37,11 +37,12 @@
 #include <components/startup/logging.hpp>
 
 namespace RtxTool {
-Session::Session(SessionRequest request)
+Session::Session(Threads::ThreadSystem& threads, SessionRequest request)
     : mRequest(std::move(request))
     , mInstalled{ .mSetup = mRequest.rendererSetup(), .mRun = *this }
-    , mHome(mRequest.mKeys, mRequest.mHomePictures)
-    , mMeasurer(mRequest, mRecord) {
+    , mRecord(threads)
+    , mHome(threads, mRequest.mKeys, mRequest.mHomePictures)
+    , mMeasurer(threads, mRequest, mRecord) {
     if (!mRequest.mAgainst.empty()) {
         mRecord.readReference(mRequest.mAgainst);
     }

@@ -349,10 +349,23 @@ history.
 - **The chunk supply** makes and frees the arena's device memory; **the memory arbiter** ticks the caches' budget.
 - **The kernel compile** builds the full tuple before the first frame, then the other tuples while the game runs; a
   harness run waits for every tuple, so no frame changes kernel.
-- **One-shot batches** (`Threads::runInParallel`) join their hands before they return.
+- **One-shot batches** (`ThreadSystem::runInParallel`) join their hands before they return.
 
-Every thread is a `std::jthread` started named (`Platform::startThread`); a pool asks each thread to stop before it
-joins any, and `OwnedBy` asserts which thread owns a member. A worker that throws ends the process where it threw; a job
+**One object starts every thread, and `main` owns it** (`Threads::ThreadSystem`). It is handed down by constructors, and
+so is the harness's own and each test's. It gives the one place to count, limit and measure threads from. Refused: a
+global, which is easier to add and hides who uses it, and of which two tests could not have one each.
+
+- **There are two ways to start, because there are two kinds.** A thread that waits costs no CPU, and its owner needs it
+  to itself (`start`). Hands that compute compete with all the others, so their number is the system's to say
+  (`startCrew`, `runInParallel`). Bevy parts its
+  [IO and compute pools](https://github.com/bevyengine/bevy/blob/main/crates/bevy_app/src/task_pool_plugin.rs) for the
+  same reason.
+- **No caller names a number of hands.** It says `Every`, `AllButOne` or `Half`. A count the player sets is started one
+  by one.
+- **Nothing outlives what started it**: an owner asks all the threads of a crew to stop before it joins any, and the
+  system asserts as it goes that every thread has ended.
+
+`OwnedBy` asserts which thread owns a member. A worker that throws ends the process where it threw; a job
 carries an expected failure to the thread that waits for it.
 
 ## Contracts

@@ -16,6 +16,7 @@
 #include <components/esm3/loadstat.hpp>
 #include <components/resource/resourcesystem.hpp>
 #include <components/testing/util.hpp>
+#include <components/threads/threadsystem.hpp>
 
 namespace MWPhysics {
 namespace {
@@ -28,7 +29,8 @@ struct NoFrameStats : Debug::FrameStats {
 TEST(MWPhysicsScriptedCollisions, flagsExpireOnZeroStepAndSkippedFrames) {
     MWBase::Environment environment;
     MWWorld::LoadedContent content;
-    MWWorld::World world{ content, nullptr, -1, {}, {}, {} };
+    Threads::ThreadSystem threads(2);
+    MWWorld::World world{ threads, content, nullptr, -1, {}, {}, {} };
     environment.setWorld(world);
     MWClass::Static::registerSelf();
     ESM::Static base;
@@ -55,7 +57,7 @@ osg::Geode {
 }
 )");
     const auto vfs = TestingOpenMW::createTestVFS({ { mesh, &wall } });
-    Resource::ResourceSystem resources(vfs.get(), 1.0, nullptr);
+    Resource::ResourceSystem resources(threads, vfs.get(), 1.0, nullptr);
     PhysicsSystem physics(&resources, nullptr, {});
     physics.addObject(ptr, mesh, {});
     ASSERT_NE(physics.getObject(ptr), nullptr);

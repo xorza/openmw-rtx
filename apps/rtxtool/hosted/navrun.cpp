@@ -213,8 +213,9 @@ std::string sectionOf(const CellAddress& cell, const std::string_view leg) {
 }
 } // namespace
 
-NavRun::NavRun(const SessionRequest& request, NavAsk ask)
-    : mInstalled{ .mSetup = request.rendererSetup(), .mRun = *this }
+NavRun::NavRun(Threads::ThreadSystem& threads, const SessionRequest& request, NavAsk ask)
+    : mThreads(threads)
+    , mInstalled{ .mSetup = request.rendererSetup(), .mRun = *this }
     , mStep(request.mStep)
     , mSaves(request.mSaves)
     // Without a store the game prepares no mesh, which nothing here asks.
@@ -329,12 +330,12 @@ bool NavRun::goOn() {
         case NavMode::Walkers:
             return walkNext();
         case NavMode::Tiles:
-            mTiles = gatherCorpus(mAsk.mOnly, mAsk.mEvery);
+            mTiles = gatherCorpus(mThreads, mAsk.mOnly, mAsk.mEvery);
             return false;
         case NavMode::Build:
             // Or the navigator's own threads build beside it.
             awaitMesh();
-            mBuild = buildWorld(mAsk.mOnly, mAsk.mEvery, mAsk.mStore);
+            mBuild = buildWorld(mThreads, mAsk.mOnly, mAsk.mEvery, mAsk.mStore);
             return false;
         case NavMode::Join:
             break;

@@ -3,11 +3,17 @@ openmw_add_library(
     openmw-threads
     DEPENDS
         openmw-platform
+    PRIVATE_DEPENDS
+        openmw-debug
+    SOURCES
+        threadsystem.cpp
     HEADERS
+        crew.hpp
         guarded.hpp
         job.hpp
         jobprogress.hpp
         monitor.hpp
         ownedby.hpp
-        parallel.hpp
+        thread.hpp
+        threadsystem.hpp
 )

@@ -18,7 +18,7 @@
 #include <components/nav/tile/tilebuilder.hpp>
 #include <components/nav/tile/tilemesh.hpp>
 #include <components/nav/tile/voxelfield.hpp>
-#include <components/platform/thread.hpp>
+#include <components/threads/threadsystem.hpp>
 
 namespace Nav {
 namespace {
@@ -41,7 +41,13 @@ constexpr SizeMask getBit(const std::size_t walker) {
 }
 } // namespace
 
-Navigator::Navigator(const Settings& settings, TileStore* const store, Resource::CacheBudget& budget, PlaceIndex places)
+Navigator::Navigator(
+    Threads::ThreadSystem& threads,
+    const Settings& settings,
+    TileStore* const store,
+    Resource::CacheBudget& budget,
+    PlaceIndex places
+)
     : mSettings(settings)
     , mReach(TileReach::holdingAtMost(settings.mMaxTilesNumber))
     , mScene(settings.mRecast, settings.mMinUpdateInterval)
@@ -59,7 +65,7 @@ Navigator::Navigator(const Settings& settings, TileStore* const store, Resource:
     }
     mThreads.reserve(mSettings.mAsyncNavMeshUpdaterThreads);
     for (std::size_t i = 0; i < mSettings.mAsyncNavMeshUpdaterThreads; ++i) {
-        mThreads.push_back(Platform::startThread("navigator", [this] { run(); }));
+        mThreads.push_back(threads.start("navigator", Threads::Priority::Normal, [this] { run(); }));
     }
 }
 

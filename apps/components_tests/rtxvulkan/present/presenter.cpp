@@ -136,6 +136,7 @@ struct PresentingDevice {
         , mSurface(std::make_unique<Surface>(*mInstance, window))
         , mDevice(
               std::make_unique<Device>(
+                  Testing::getThreads(),
                   *mInstance,
                   PhysicalDevice::select(
                       mInstance->getHandle(),
@@ -433,7 +434,7 @@ TEST_F(RtxPresenterDeathTest, aRendererFollowsTheSettingWhileItRuns) {
     options.mWindow = mVideo.mWindow;
     options.mRun.mProfile.mHdr = true;
     options.mRun.mProfile.mSpecializeKernels = false;
-    VulkanRenderer renderer(options);
+    VulkanRenderer renderer(Testing::getThreads(), options);
     Testing::awaitKernels(renderer);
     Testing::RendererProbe probe(renderer);
     Testing::SceneStander stander(renderer);

@@ -80,6 +80,7 @@
 #include <components/sceneutil/util.hpp>
 #include <components/testing/allocations.hpp>
 #include <components/testing/image.hpp>
+#include <components/threads/threadsystem.hpp>
 #include <components/vfs/manager.hpp>
 #include <components/vfs/pathutil.hpp>
 
@@ -1187,8 +1188,9 @@ TEST_F(RtxSceneExtractorTest, aFlipbookPastWhatAMaterialHoldsAheadIsSaidOnce) {
 /// standing in for a map that is not a base colour: 31 of an enchanted weapon's first 120 frames. A frame a
 /// sixteenth of a second, a lap and a quarter: slot `n` is sheet `n`, and the diffuse the slot past them.
 TEST_F(RtxSceneExtractorTest, anEnchantedGlowsEverySheetIsHeldFromItsMaterialsFirstFrame) {
+    Threads::ThreadSystem threads(2);
     const VFS::Manager vfs;
-    Resource::ResourceSystem resources(&vfs, 1.0, nullptr);
+    Resource::ResourceSystem resources(threads, &vfs, 1.0, nullptr);
     resources.getSceneManager()->setModelPrograms(Resource::ModelPrograms::Omitted);
 
     osg::ref_ptr<osg::Group> sword = makeShape(shapeState());
@@ -1407,8 +1409,9 @@ TEST_F(RtxSceneExtractorTest, aFadeAfterAGlowFindsItsOwnDefaultsAndLeavesNothing
 /// change the defaults by `StateSetUpdater::reset`, which the node's update consumes before the walk applies
 /// the updater to its own copy, so the copy hears it by the updater's generation.
 TEST_F(RtxSceneExtractorTest, aSpellCastGlowEndsWhenTheGameSaysAndARecolouredGlowWearsItsColour) {
+    Threads::ThreadSystem threads(2);
     const VFS::Manager vfs;
-    Resource::ResourceSystem resources(&vfs, 1.0, nullptr);
+    Resource::ResourceSystem resources(threads, &vfs, 1.0, nullptr);
 
     // The ray tracer compiles none of the rasterizer's shaders, and neither does this.
     resources.getSceneManager()->setModelPrograms(Resource::ModelPrograms::Omitted);

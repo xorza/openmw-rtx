@@ -18,6 +18,10 @@
 
 #include "rendererprobe.hpp"
 
+namespace Threads {
+class ThreadSystem;
+}
+
 namespace RtxVulkan {
 class VulkanRenderer;
 }
@@ -105,6 +109,9 @@ Harness& getUnvalidatedHarness();
 /// A device of the caller's own, closed when it lets go: what a test about a device coming and
 /// going holds, since the two above live for the whole binary.
 std::unique_ptr<Harness> makeHarness(Validation validation);
+
+/// What every device and renderer of the suites starts its threads by, for the binary's whole run.
+Threads::ThreadSystem& getThreads();
 
 /// The shaders every device and renderer of the suites reads: the census's, as every run of the
 /// harness but a measured one reads, so a kernel a test dispatches is the module `check` runs

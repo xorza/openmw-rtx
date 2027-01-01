@@ -159,10 +159,17 @@ void readContent(
     }
 }
 
-ContentRead::ContentRead(ContentList list, const VFS::Manager& vfs, LoadedContent& into) {
-    mJob.start("content", 1, [this, list = std::move(list), &vfs, &into](const std::stop_token& stop, Threads::Job&) {
-        readContent(list, vfs, stop, mReports, into);
-    });
+ContentRead::ContentRead(
+    Threads::ThreadSystem& threads,
+    ContentList list,
+    const VFS::Manager& vfs,
+    LoadedContent& into
+) {
+    mJob.start(
+        threads, "content", 1, [this, list = std::move(list), &vfs, &into](const std::stop_token& stop, Threads::Job&) {
+            readContent(list, vfs, stop, mReports, into);
+        }
+    );
 }
 
 void ContentRead::finish(Loading::Listener& screen) {

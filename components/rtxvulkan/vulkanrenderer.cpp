@@ -144,11 +144,12 @@ PhysicalDevice::PresentQuery presentsTo(const Surface* surface) {
 }
 } // namespace
 
-VulkanRenderer::VulkanRenderer(const Rtx::RendererOptions& options)
+VulkanRenderer::VulkanRenderer(Threads::ThreadSystem& threads, const Rtx::RendererOptions& options)
     : mUpscalerHost(options.mRun.mProfile.mUpscaler, options.mHostFolders)
     , mInstance(options.mRun.mValidation, surfaceExtensionsFor(options), mUpscalerHost.instanceExtensions())
     , mSurface(options.mWindow != nullptr ? std::make_unique<Surface>(mInstance, options.mWindow) : nullptr)
     , mDevice(
+          threads,
           mInstance,
           PhysicalDevice::select(mInstance.getHandle(), presentsTo(mSurface.get())),
           options.mShaders,
@@ -179,7 +180,14 @@ VulkanRenderer::VulkanRenderer(const Rtx::RendererOptions& options)
       )
     , mScenePasses(mDevice)
     , mArrival(mDevice)
-    , mTracePasses(mDevice, mScenePasses.mTextureLayout, mCounting, mProfile.mSpecializeKernels, mUpscaler.getMasks())
+    , mTracePasses(
+          threads,
+          mDevice,
+          mScenePasses.mTextureLayout,
+          mCounting,
+          mProfile.mSpecializeKernels,
+          mUpscaler.getMasks()
+      )
     , mFrame(mDevice, mTracePasses)
     , mDisplay(mDevice, mTracePasses.mKernels, mTracePasses.mInputs, mScenePasses.mTextureLayout)
     , mMedia(mDevice, Rtx::sFogNoise)

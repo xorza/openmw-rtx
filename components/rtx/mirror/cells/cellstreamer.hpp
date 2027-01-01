@@ -30,6 +30,10 @@
 #include "predictedbands.hpp"
 #include "worldaround.hpp"
 
+namespace Threads {
+class ThreadSystem;
+}
+
 namespace Rtx {
 /// The world's cells as this renderer stands them: their ground off the land records, and the statics of the cells
 /// the simulation does not hold as instances of their templates. Not `Terrain::QuadTreeWorld`'s chunks nor
@@ -58,7 +62,7 @@ class CellStreamer {
 public:
     /// @param adopter what every row this stands is adopted through, and the scene it stands
     ///        them in — the extractor whose world walk collects this.
-    explicit CellStreamer(SceneAdopter& adopter);
+    CellStreamer(Threads::ThreadSystem& threads, SceneAdopter& adopter);
 
     CellStreamer(const CellStreamer&) = delete;
     CellStreamer& operator=(const CellStreamer&) = delete;

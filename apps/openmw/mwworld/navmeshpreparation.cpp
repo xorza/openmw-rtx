@@ -8,7 +8,7 @@
 
 #include <components/debug/debuglog.hpp>
 #include <components/nav/navigator/bakeplace.hpp>
-#include <components/threads/parallel.hpp>
+#include <components/threads/threadsystem.hpp>
 
 namespace MWWorld {
 namespace {
@@ -25,9 +25,9 @@ NavMeshPreparation::NavMeshPreparation(Setup setup)
         return;
     }
     const auto count = static_cast<std::uint32_t>(mBaked.size());
-    mJob.start("navmesh", count, [this](const std::stop_token& stop, Threads::Job& job) {
-        Threads::runInParallel(
-            "navmesh", mBaked.size(), sHands, stop, [] { return 0; },
+    mJob.start(mSetup.mThreads, "navmesh", count, [this](const std::stop_token& stop, Threads::Job& job) {
+        mSetup.mThreads.runInParallel(
+            "navmesh", mBaked.size(), sHands, Threads::Priority::Normal, stop, [] { return 0; },
             [&](const std::size_t at) {
                 const std::chrono::steady_clock::time_point begun = std::chrono::steady_clock::now();
                 bakeOrWarn(at, stop);
@@ -62,7 +62,7 @@ Nav::PlaceIndex NavMeshPreparation::finish(const ContentStore::Key& content) {
 }
 
 std::size_t NavMeshPreparation::countThreads() const {
-    return Threads::countHands(sHands, mBaked.size());
+    return mSetup.mThreads.countHands(sHands, mBaked.size());
 }
 
 void NavMeshPreparation::bakeOrWarn(const std::size_t at, const std::stop_token& stop) {

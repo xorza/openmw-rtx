@@ -45,12 +45,12 @@ StorePreparation::StorePreparation(const Setup& setup, Rtx::PreparationContent c
     // rendering manager's, which stands after the loading screen, and what stands above a
     // part keys its material, not a pass.
     , mRun(
-          Rtx::PreparationSetup{ .mContent = mContent,
+          Rtx::PreparationSetup{ .mThreads = setup.mThreads,
+              .mContent = mContent,
               .mStamps = mStamps,
               .mStore = setup.mStore,
               .mMask = sWorldTraversal,
               .mAutoMaps = setup.mResources.getSceneManager()->getAutoMaps(),
-              .mHands = setup.mHands,
               .mBudget = preparationBudget(setup.mResources.getMemoryArbiter()),
               .mMemory = &setup.mResources.getMemoryArbiter(),
               .mDay = setup.mDay },

@@ -31,6 +31,7 @@
 #include <components/nav/types/objectplacement.hpp>
 #include <components/resource/cachebudget.hpp>
 #include <components/testing/util.hpp>
+#include <components/threads/threadsystem.hpp>
 
 #include "settings.hpp"
 
@@ -44,7 +45,8 @@ struct NavBakePlaceTest : testing::Test {
     std::vector<AgentVoxels> mSizes{ toVoxels(mPerson, mSettings.mRecast).value(),
         toVoxels(mGiant, mSettings.mRecast).value() };
     std::shared_ptr<btBoxShape> mBox = std::make_shared<btBoxShape>(btVector3(100, 100, 40));
-    TileStore mStore{ TestingOpenMW::currentTestDirPath() / "navmesh" };
+    Threads::ThreadSystem mThreads{ 2 };
+    TileStore mStore{ mThreads, TestingOpenMW::currentTestDirPath() / "navmesh" };
 
     void fill(SceneEdit edit, const bool hasBox) const {
         edit.addHeights(osg::Vec2i(0, 0), 8192, HeightfieldPlane{ 0 });
@@ -76,7 +78,7 @@ TEST_F(NavBakePlaceTest, playReadsWhatWasBaked) {
     mStore.flush();
 
     Resource::CacheBudget budget(Resource::CacheBudget::sUnbounded);
-    Navigator navigator(mSettings, &mStore, budget, PlaceIndex(std::vector{ *place }));
+    Navigator navigator(mThreads, mSettings, &mStore, budget, PlaceIndex(std::vector{ *place }));
     ASSERT_TRUE(navigator.setWalker(ObjectId(&mPerson), mPerson));
     ASSERT_TRUE(navigator.setWalker(ObjectId(&mGiant), mGiant));
     {

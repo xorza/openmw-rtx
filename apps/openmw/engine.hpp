@@ -17,6 +17,10 @@
 #include <components/settings/settings.hpp>
 #include <components/translation/translation.hpp>
 
+namespace Threads {
+class ThreadSystem;
+}
+
 namespace Resource {
 class ResourceSystem;
 }
@@ -211,6 +215,7 @@ class Engine {
     bool mNewGame = false;
 
     Files::ConfigurationManager& mCfgMgr;
+    Threads::ThreadSystem& mThreads;
 
     // not implemented
 
@@ -256,7 +261,8 @@ class Engine {
 public:
     Engine(const Engine&) = delete;
     Engine& operator=(const Engine&) = delete;
-    explicit Engine(Files::ConfigurationManager& configurationManager);
+    /// Both outlive the engine.
+    Engine(Files::ConfigurationManager& configurationManager, Threads::ThreadSystem& threads);
     virtual ~Engine();
 
     /// Set data dirs

@@ -319,8 +319,9 @@ bool OMW::Engine::frame(std::uint32_t frameNumber, float frametime) {
     return true;
 }
 
-OMW::Engine::Engine(Files::ConfigurationManager& configurationManager)
-    : mCfgMgr(configurationManager) {
+OMW::Engine::Engine(Files::ConfigurationManager& configurationManager, Threads::ThreadSystem& threads)
+    : mCfgMgr(configurationManager)
+    , mThreads(threads) {
     const SDL_InitFlags flags = SDL_INIT_VIDEO | SDL_INIT_GAMEPAD | SDL_INIT_JOYSTICK | SDL_INIT_SENSOR;
     if (SDL_WasInit(flags) == 0) {
         if (!SDL_Init(flags)) {
@@ -445,6 +446,7 @@ void OMW::Engine::startReading() {
 
     mContent = std::make_unique<MWWorld::LoadedContent>();
     mContentRead = std::make_unique<MWWorld::ContentRead>(
+        mThreads,
         MWWorld::ContentList{
             .mFolders = mFileCollections,
             .mFiles = mContentFiles,
@@ -466,7 +468,7 @@ void OMW::Engine::prepareEngine() {
     mRenderer->setTraversalRoot(*rootNode);
 
     mResourceSystem = std::make_unique<Resource::ResourceSystem>(
-        mVFS.get(), Settings::cells().mCacheExpiryDelay, &mEncoder.get()->getStatelessEncoder()
+        mThreads, mVFS.get(), Settings::cells().mCacheExpiryDelay, &mEncoder.get()->getStatelessEncoder()
     );
     mRenderer->prepareResources(*mResourceSystem);
     mResourceSystem->getSceneManager()->setUnRefImageDataAfterApply(
@@ -494,7 +496,7 @@ void OMW::Engine::prepareEngine() {
 
     // Create the world
     mWorld = std::make_unique<MWWorld::World>(
-        *mContent, mResourceSystem.get(), mActivationDistanceOverride, mCellName, mCfgMgr.getUserDataPath(),
+        mThreads, *mContent, mResourceSystem.get(), mActivationDistanceOverride, mCellName, mCfgMgr.getUserDataPath(),
         mHost->getStoresFolder(mCfgMgr.getCachePath())
     );
     mEnvironment.setWorld(*mWorld);
@@ -764,7 +766,8 @@ void OMW::Engine::go() {
     mClock = MWRender::LoopClock(mHost->getFrameStep());
 
     // Decided once, before the window exists
-    const MWRender::RendererSpec spec{ .mClock = mClock,
+    const MWRender::RendererSpec spec{ .mThreads = mThreads,
+        .mClock = mClock,
         .mFrameRateLimit = Settings::video().mFramerateLimit,
         .mCachePath = mCfgMgr.getCachePath(),
         .mUserLocalData = mCfgMgr.getUserLocalDataPath(),

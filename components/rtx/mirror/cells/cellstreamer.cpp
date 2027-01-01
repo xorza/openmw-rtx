@@ -30,8 +30,9 @@ static_assert(
     "the ring stands cells past where every ray ends"
 );
 
-CellStreamer::CellStreamer(SceneAdopter& adopter)
+CellStreamer::CellStreamer(Threads::ThreadSystem& threads, SceneAdopter& adopter)
     : mAdopter(adopter)
+    , mSupply(threads)
     , mPlacer(adopter.getScene()) {}
 
 CellStreamer::~CellStreamer() {

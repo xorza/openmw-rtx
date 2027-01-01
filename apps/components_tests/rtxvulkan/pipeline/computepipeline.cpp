@@ -52,8 +52,8 @@ static_assert(pushRangeOf<float>(VK_SHADER_STAGE_RAYGEN_BIT_KHR).stageFlags == V
 TEST_F(RtxComputePipelineTest, aMissingShaderLeavesNothingBehindOnTheDevice) {
     const Instance& instance = *mHarness.mInstance;
     auto device = std::make_unique<Device>(
-        instance, PhysicalDevice::select(instance.getHandle(), {}), shippedVulkanShaders(), PipelineCacheSpec{},
-        DeviceReport{}
+        Testing::getThreads(), instance, PhysicalDevice::select(instance.getHandle(), {}), shippedVulkanShaders(),
+        PipelineCacheSpec{}, DeviceReport{}
     );
 
     ValidationLog* log = instance.getValidationLog();

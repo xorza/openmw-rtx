@@ -28,6 +28,10 @@
 #include "walker.hpp"
 #include "walkerchoice.hpp"
 
+namespace Threads {
+class ThreadSystem;
+}
+
 namespace Nav {
 struct AgentBounds;
 }
@@ -48,7 +52,7 @@ namespace RtxTool {
 /// the game takes to change cells and to move a walker on.
 class NavRun final : public MWRender::RtxRun, public OMW::EngineHost {
 public:
-    NavRun(const SessionRequest& request, NavAsk ask);
+    NavRun(Threads::ThreadSystem& threads, const SessionRequest& request, NavAsk ask);
 
     /// Pinned: the renderer keeps a pointer to the setup, which answers to this.
     NavRun(const NavRun&) = delete;
@@ -136,6 +140,7 @@ private:
     /// across that.
     void addLegsOf(const CellAddress& address);
 
+    Threads::ThreadSystem& mThreads;
     const MWRender::RtxSetup mInstalled;
     const std::optional<float> mStep;
     const std::filesystem::path mSaves;

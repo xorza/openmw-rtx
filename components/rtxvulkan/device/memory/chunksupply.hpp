@@ -5,15 +5,19 @@
 #include <cstdint>
 #include <mutex>
 #include <optional>
-#include <thread>
 #include <variant>
 #include <vector>
 
 #include <vulkan/vulkan_core.h>
 
 #include <components/rtx/residency/slotledger.hpp>
+#include <components/threads/thread.hpp>
 
 #include "memory.hpp"
+
+namespace Threads {
+class ThreadSystem;
+}
 
 namespace RtxVulkan {
 /// A block the supply made, or the device's refusal of it.
@@ -32,7 +36,7 @@ public:
     static constexpr std::size_t sInFlightMost = 4096;
 
     /// @param allocator what makes and frees the blocks, which outlives this.
-    explicit ChunkSupply(MemoryAllocator& allocator);
+    ChunkSupply(Threads::ThreadSystem& threads, MemoryAllocator& allocator);
 
     ChunkSupply(const ChunkSupply&) = delete;
     ChunkSupply& operator=(const ChunkSupply&) = delete;
@@ -76,6 +80,6 @@ private:
     bool mBusy = false;
 
     /// Declared last, so it is joined before the queues it reads go.
-    std::jthread mThread;
+    Threads::Thread mThread;
 };
 } // namespace RtxVulkan

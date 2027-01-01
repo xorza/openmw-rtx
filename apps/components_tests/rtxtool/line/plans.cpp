@@ -38,6 +38,7 @@
 #include <components/settings/values.hpp>
 #include <components/testing/base64.hpp>
 #include <components/testing/util.hpp>
+#include <components/threads/threadsystem.hpp>
 #include <components/upscaling/upscaling.hpp>
 
 namespace RtxTool {
@@ -68,7 +69,8 @@ protected:
         bpo::notify(variables);
         mLine = mOptions.read(variables, verb);
         return plan(
-            Command{ .mLine = mLine,
+            Command{ .mThreads = mThreads,
+                .mLine = mLine,
                 .mConfig = mConfig,
                 .mOwnDirectory = mOwnDirectory,
                 .mShaders = RtxVulkan::shippedVulkanShaders(),
@@ -107,6 +109,7 @@ protected:
     }
 
     const ToolOptions mOptions = makeOptions(Rtx::ValidationLevel::Off);
+    Threads::ThreadSystem mThreads{ 1 };
     Files::ConfigurationManager mConfig;
     const std::filesystem::path mOwnDirectory = TestingOpenMW::currentTestDirPath() / "own";
     const ShippedDefaults mShipped;

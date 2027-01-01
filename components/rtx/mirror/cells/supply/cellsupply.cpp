@@ -11,9 +11,11 @@
 #include <components/rtx/mirror/cells/read/preparedcell.hpp>
 #include <components/rtx/mirror/cells/read/preparedgrass.hpp>
 #include <components/rtx/mirror/templates/preparedmodel.hpp>
+#include <components/threads/threadsystem.hpp>
 
 namespace Rtx {
-CellSupply::CellSupply() = default;
+CellSupply::CellSupply(Threads::ThreadSystem& threads)
+    : mThreads(threads) {}
 
 CellSupply::~CellSupply() = default;
 
@@ -23,7 +25,7 @@ void CellSupply::follow(const CellWorld& world) {
     // The thread reads the storages and the content without the lock, which is sound only
     // because it is stopped and joined here before any is replaced — and before the reader that
     // holds them goes. Nothing is given back: what the frame held dies with the reader.
-    mWorker = std::jthread();
+    mWorker = Threads::Thread();
 
     mTable.clear();
     mReturned.clear();
@@ -40,7 +42,8 @@ void CellSupply::follow(const CellWorld& world) {
     }
 
     mReader = std::make_unique<CellReader>(mWorld);
-    mWorker = Platform::startThread("cell reader", [this](const std::stop_token& stop) { work(stop); });
+    mWorker
+        = mThreads.start("cell reader", Threads::Priority::Normal, [this](const std::stop_token& stop) { work(stop); });
 }
 
 void CellSupply::retarget(const CellTarget& target, CellsDropped& dropped) {

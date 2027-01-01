@@ -9,7 +9,7 @@
 #include <components/common/language/result.hpp>
 #include <components/files/conversion.hpp>
 #include <components/platform/appendfile.hpp>
-#include <components/platform/thread.hpp>
+#include <components/threads/threadsystem.hpp>
 
 #include "reportfile.hpp"
 
@@ -23,12 +23,13 @@ Result<void, std::string> append(const std::filesystem::path& path, const std::s
 }
 } // namespace
 
-FileWriter::FileWriter() {
+FileWriter::FileWriter(Threads::ThreadSystem& threads) {
     mPending.reserve(sPendingMost);
     mFailures.reserve(sFailuresMost);
     // Started once what it reads stands: begun in the initializer list, it read the queue the lines above
     // were still reserving.
-    mWorker = Platform::startThread("file writer", [this](const std::stop_token& stop) { serve(stop); });
+    mWorker
+        = threads.start("file writer", Threads::Priority::Normal, [this](const std::stop_token& stop) { serve(stop); });
 }
 
 void FileWriter::write(std::filesystem::path path, std::string text, const As as) {

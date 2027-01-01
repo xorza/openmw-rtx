@@ -70,6 +70,7 @@
 #include <components/settings/values.hpp>
 #include <components/sky/weather.hpp>
 #include <components/startup/logging.hpp>
+#include <components/threads/threadsystem.hpp>
 #include <components/version/version.hpp>
 
 namespace RtxTool {
@@ -203,6 +204,7 @@ ExitStatus commandInfo(const Command& command) {
     // from source.
     try {
         const std::unique_ptr<Rtx::Renderer> renderer = RtxVulkan::createVulkanRenderer(
+            command.mThreads,
             Rtx::RendererOptions{
                 .mShaders = command.mShaders,
                 .mWidth = 1,
@@ -771,6 +773,8 @@ ExitStatus dispatch(std::int32_t argc, char* argv[]) {
     } else if (const std::size_t kept = Platform::Process::keepToPerformanceCores(); kept > 0) {
         Log(Debug::Info) << "Kept to the " << kept << " logical CPUs of the performance cores";
     }
+    // Once the run has the CPUs it is kept to, which are what its hands are counted by.
+    Threads::ThreadSystem threads(Platform::Process::usableCpuCount());
 
     // **Before any verb makes a device, because the driver reads where its cache is once.**
     // A cache of the shaders this run reads and of nothing else (`DriverCache`).
@@ -782,7 +786,8 @@ ExitStatus dispatch(std::int32_t argc, char* argv[]) {
     // Read once for the run, which every framed verb asks three or more of.
     const ShippedDefaults shipped(config);
     return sCommands[static_cast<std::size_t>(*chosen)].mRun(
-        Command{ .mLine = read,
+        Command{ .mThreads = threads,
+            .mLine = read,
             .mConfig = config,
             .mOwnDirectory = own,
             .mShaders = shaders.getSet(),

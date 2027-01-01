@@ -23,6 +23,7 @@
 #include <components/rtx/preprocess/sourceindex.hpp>
 #include <components/testing/image.hpp>
 #include <components/testing/util.hpp>
+#include <components/threads/threadsystem.hpp>
 #include <components/vfs/manager.hpp>
 #include <components/vfs/pathutil.hpp>
 
@@ -55,6 +56,7 @@ const Rtx::FileFacts& factsOf(const osg::ref_ptr<const osg::Referenced>& derived
 /// clock runs ahead states it: it is derived, and the index holds one record still. With no store nothing is
 /// known and everything derived.
 TEST(RtxHeaderSourcesTest, aHeaderComesFromItsRecordWhichIsWrittenAsTheSessionGoes) {
+    Threads::ThreadSystem threads(2);
     using FileClock = std::filesystem::file_time_type::clock;
     TimedFile settled(FileClock::now() - std::chrono::hours(24));
     TimedFile fresh(FileClock::now() + std::chrono::hours(1));
@@ -66,7 +68,7 @@ TEST(RtxHeaderSourcesTest, aHeaderComesFromItsRecordWhichIsWrittenAsTheSessionGo
     const osg::ref_ptr<osg::Image> texels = TestingOpenMW::makeFlatImage("", 2, 2, 200);
     const Resource::HeaderShape shape = Resource::shapeOf(*texels);
 
-    ContentStore::Store store(TestingOpenMW::currentTestDirPath() / "store", Rtx::sContentStorePolicy);
+    ContentStore::Store store(threads, TestingOpenMW::currentTestDirPath() / "store", Rtx::sContentStorePolicy);
     const std::filesystem::path index = store.getDirectory() / KeptSources::sIndexName;
     Rtx::ImageDerivation derivation(&store, 1);
     Rtx::FileFacts derived;

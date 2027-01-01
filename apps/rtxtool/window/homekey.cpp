@@ -21,17 +21,18 @@
 #include <components/debug/debuglog.hpp>
 #include <components/files/conversion.hpp>
 #include <components/platform/appendfile.hpp>
-#include <components/platform/thread.hpp>
 #include <components/rtx/renderer/framereport.hpp>
 #include <components/startup/logging.hpp>
+#include <components/threads/threadsystem.hpp>
 
 namespace RtxTool {
-HomeKey::HomeKey(std::filesystem::path keys, std::filesystem::path pictures)
-    : mKeys(std::move(keys))
+HomeKey::HomeKey(Threads::ThreadSystem& threads, std::filesystem::path keys, std::filesystem::path pictures)
+    : mThreads(threads)
+    , mKeys(std::move(keys))
     , mPictures(std::move(pictures)) {}
 
 HomeKey::~HomeKey() {
-    if (mWriter.joinable()) {
+    if (mWriter.isStarted()) {
         mMonitor.await([this] { return !anyIn(RoomState::Waiting) && !anyIn(RoomState::Developing); });
     }
     collect();
@@ -99,11 +100,11 @@ void HomeKey::answer(const Place* left, const MWRender::FrameReport& report, con
         return true;
     });
 
-    if (mWriter.joinable()) {
+    if (mWriter.isStarted()) {
         return;
     }
 
-    mWriter = Platform::startThread("home key", [this](const std::stop_token& stop) {
+    mWriter = mThreads.start("home key", Threads::Priority::Normal, [this](const std::stop_token& stop) {
         mMonitor.serve(
             stop, [this] { return anyIn(RoomState::Waiting); },
             [this] {

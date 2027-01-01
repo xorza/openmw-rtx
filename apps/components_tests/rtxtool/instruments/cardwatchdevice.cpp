@@ -17,6 +17,7 @@
 #include <components/platform/gpu.hpp>
 #include <components/platform/process.hpp>
 #include <components/testing/bound.hpp>
+#include <components/threads/threadsystem.hpp>
 
 namespace RtxTool {
 namespace {
@@ -97,6 +98,7 @@ TEST_F(RtxNvmlDeviceTest, theLibraryAnswersAClockAndNamesThisProcess) {
 /// cannot be told from a card watched throughout, so what a watch has to prove is that it
 /// took more than two.
 TEST_F(RtxCardWatchDeviceTest, aWatchSamplesAcrossTheWindowAndEveryWindowStartsFromNothing) {
+    Threads::ThreadSystem threads(2);
     const std::optional<Platform::Gpu::PciAddress> card = nvidiaCard();
     if (!card.has_value()) {
         GTEST_SKIP() << "the renderer's card is no NVIDIA card with an address";
@@ -109,7 +111,7 @@ TEST_F(RtxCardWatchDeviceTest, aWatchSamplesAcrossTheWindowAndEveryWindowStartsF
 
     // A twentieth of the harness's period: what is claimed is a few turns of the loop, and
     // not how often it turns.
-    CardWatch watch(std::chrono::milliseconds(5));
+    CardWatch watch(threads, std::chrono::milliseconds(5));
     watch.watch(rendererCard());
 
     // **Waited for and not slept out.** What the claim needs is a few turns of the watch's

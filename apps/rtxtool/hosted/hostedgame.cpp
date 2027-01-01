@@ -89,7 +89,7 @@ void prepareHost(const Command& command, HostedRun& run) {
 }
 
 HostedGame::HostedGame(const Command& command, const SessionRequest& run)
-    : mEngine(command.mConfig) {
+    : mEngine(command.mConfig, command.mThreads) {
     const ToolLine& line = command.mLine;
     const ToolLine::Game& game = line.mGame;
 

@@ -7,19 +7,18 @@
 #include <variant>
 #include <vector>
 
-#include <components/platform/thread.hpp>
+#include <components/threads/threadsystem.hpp>
 
 namespace RtxVulkan {
-ChunkSupply::ChunkSupply(MemoryAllocator& allocator)
+ChunkSupply::ChunkSupply(Threads::ThreadSystem& threads, MemoryAllocator& allocator)
     : mAllocator(allocator) {
     mRequests.reserve(sInFlightMost);
     mMade.reserve(sInFlightMost);
-    mThread = Platform::startThread("chunks", [this](const std::stop_token& stop) { serve(stop); });
+    mThread = threads.start("chunks", Threads::Priority::Normal, [this](const std::stop_token& stop) { serve(stop); });
 }
 
 ChunkSupply::~ChunkSupply() {
-    mThread.request_stop();
-    mThread = std::jthread();
+    mThread = Threads::Thread();
     // The thread ends with nothing queued, every block given freed and no ask made past the stop: what is left
     // is what it made and nobody took.
     for (BlockMade& made : mMade) {

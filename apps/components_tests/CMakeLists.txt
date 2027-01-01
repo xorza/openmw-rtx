@@ -98,7 +98,7 @@ target_sources(
         threads/ownedby.cpp
         threads/monitor.cpp
         common/hash/murmurhash3.cpp
-        threads/parallel.cpp
+        threads/threadsystem.cpp
         framing/presentation.cpp
         convert/scenegraph.cpp
         convert/testconvertglm.cpp

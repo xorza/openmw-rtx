@@ -12,8 +12,10 @@
 #include <components/fallback/validate.hpp>
 #include <components/files/configurationmanager.hpp>
 #include <components/platform/platform.hpp>
+#include <components/platform/process.hpp>
 #include <components/settings/values.hpp>
 #include <components/startup/logging.hpp>
+#include <components/threads/threadsystem.hpp>
 #include <components/version/version.hpp>
 
 #include "engine.hpp"
@@ -185,9 +187,10 @@ std::int32_t runApplication(std::int32_t argc, char* argv[]) {
     Platform::init();
 
     osg::setNotifyHandler(new OSGLogHandler());
+    Threads::ThreadSystem threads(Platform::Process::usableCpuCount());
     Files::ConfigurationManager cfgMgr;
     MWRender::PlayedHost host(cfgMgr);
-    std::unique_ptr<OMW::Engine> engine = std::make_unique<OMW::Engine>(cfgMgr);
+    std::unique_ptr<OMW::Engine> engine = std::make_unique<OMW::Engine>(cfgMgr, threads);
     engine->setHost(host);
 
     if (parseOptions(argc, argv, *engine, cfgMgr)) {

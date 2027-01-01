@@ -21,6 +21,10 @@
 #include <components/rtxvulkan/device/memory/memorybudget.hpp>
 #include <components/rtxvulkan/device/queue/commands.hpp>
 
+namespace Threads {
+class ThreadSystem;
+}
+
 namespace RtxVulkan {
 class Instance;
 
@@ -40,6 +44,7 @@ public:
     /// @param cache where the pipeline cache is kept. An empty directory keeps none, and every
     ///        pipeline is compiled from source every run.
     Device(
+        Threads::ThreadSystem& threads,
         const Instance& instance,
         PhysicalDevice&& physicalDevice,
         const Rtx::ShaderSet& shaders,

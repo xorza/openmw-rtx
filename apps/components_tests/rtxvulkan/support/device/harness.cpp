@@ -19,6 +19,7 @@
 #include <apps/components_tests/rtxvulkan/support/testinstance.hpp>
 #include <apps/rtxtool/instruments/drivercache.hpp>
 #include <components/common/language/result.hpp>
+#include <components/platform/process.hpp>
 #include <components/rtx/frame/exposurerule.hpp>
 #include <components/rtx/frame/reconstruction.hpp>
 #include <components/rtx/frame/renderprofile.hpp>
@@ -37,6 +38,7 @@
 #include <components/testing/bound.hpp>
 #include <components/testing/death.hpp>
 #include <components/threads/jobprogress.hpp>
+#include <components/threads/threadsystem.hpp>
 
 #include "scenestander.hpp"
 
@@ -110,8 +112,8 @@ std::unique_ptr<Harness> makeHarness(Validation validation) {
     }
 
     harness->mDevice = std::make_unique<Device>(
-        *harness->mInstance, PhysicalDevice::select(harness->mInstance->getHandle(), {}), getCensusShaders(),
-        getPipelineCacheSpec(), DeviceReport{ .mBreadcrumbs = true }
+        getThreads(), *harness->mInstance, PhysicalDevice::select(harness->mInstance->getHandle(), {}),
+        getCensusShaders(), getPipelineCacheSpec(), DeviceReport{ .mBreadcrumbs = true }
     );
     if (ValidationLog* log = harness->mInstance->getValidationLog(); log != nullptr) {
         log->takeErrorsOnThisThread(harness->mMadeWith);
@@ -136,7 +138,7 @@ std::vector<std::string>& rendererMadeWith() {
 
 std::unique_ptr<VulkanRenderer> buildRenderer(Validation validation) {
     // Every test resizes to what it needs; one texel is only what the first target costs.
-    auto renderer = std::make_unique<VulkanRenderer>(describeRenderer(1, 1, validation));
+    auto renderer = std::make_unique<VulkanRenderer>(getThreads(), describeRenderer(1, 1, validation));
     awaitKernels(*renderer);
     if (validation == Validation::Validated) {
         RendererProbe(*renderer).takeValidationErrors(rendererMadeWith());
@@ -228,6 +230,11 @@ Harness& getHarness() {
 
 Harness& getUnvalidatedHarness() {
     return cachedHarness(Validation::Unvalidated);
+}
+
+Threads::ThreadSystem& getThreads() {
+    static Threads::ThreadSystem sThreads(Platform::Process::usableCpuCount());
+    return sThreads;
 }
 
 const Rtx::ShaderSet& getCensusShaders() {

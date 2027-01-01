@@ -81,10 +81,11 @@ GameHeld readGameHeld() {
 }
 } // namespace
 
-Measurer::Measurer(const SessionRequest& request, RunRecord& record)
+Measurer::Measurer(Threads::ThreadSystem& threads, const SessionRequest& request, RunRecord& record)
     : mRequest(request)
     , mRecord(record)
-    , mProfiling(request.mPerfControl) {}
+    , mProfiling(request.mPerfControl)
+    , mCardWatch(threads) {}
 
 void Measurer::reserve(const std::span<const Stop> stops) {
     // Reserved once at the longest stop's length, so no measured frame grows a vector. A window that runs until

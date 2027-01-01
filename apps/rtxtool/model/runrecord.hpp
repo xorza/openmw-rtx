@@ -20,6 +20,10 @@
 #include "placefigures.hpp"
 #include "premises.hpp"
 
+namespace Threads {
+class ThreadSystem;
+}
+
 namespace RtxTool {
 /// What a run comes to as it happens: the places measured, the header they stood under, the report as it is
 /// built, and whether anything failed. One type, because a run has one verdict and one account of itself: a
@@ -27,6 +31,10 @@ namespace RtxTool {
 /// than beside the driver, because none of it needs a world.
 class RunRecord {
 public:
+    /// @param threads what its files' writer is started by, which outlives this.
+    explicit RunRecord(Threads::ThreadSystem& threads)
+        : mFiles(threads) {}
+
     void reserve(std::size_t places) { mPlaces.reserve(places); }
 
     /// Takes the premises the run states before its first frame into the header: the build, what the command

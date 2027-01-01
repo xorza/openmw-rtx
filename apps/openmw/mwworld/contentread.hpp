@@ -13,6 +13,10 @@
 #include "esmstore.hpp"
 #include "groundcoverstore.hpp"
 
+namespace Threads {
+class ThreadSystem;
+}
+
 namespace VFS {
 class Manager;
 }
@@ -56,7 +60,7 @@ void readContent(
 class ContentRead {
 public:
     /// `into` is the thread's alone until `finish` returns.
-    ContentRead(ContentList list, const VFS::Manager& vfs, LoadedContent& into);
+    ContentRead(Threads::ThreadSystem& threads, ContentList list, const VFS::Manager& vfs, LoadedContent& into);
 
     ~ContentRead() = default;
     ContentRead(const ContentRead&) = delete;

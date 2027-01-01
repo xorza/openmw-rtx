@@ -17,6 +17,7 @@
 #include <components/nav/store/tilestore.hpp>
 #include <components/nav/tile/tilemesh.hpp>
 #include <components/resource/cachebudget.hpp>
+#include <components/threads/threadsystem.hpp>
 
 #include "benches.hpp"
 
@@ -49,7 +50,8 @@ std::vector<StoredTile> makeTiles(const std::uint64_t place) {
 struct Stored {
     std::filesystem::path mFolder = std::filesystem::temp_directory_path()
         / std::format("openmw-nav-bench-{}", std::chrono::steady_clock::now().time_since_epoch().count());
-    std::unique_ptr<TileStore> mStore = std::make_unique<TileStore>(mFolder);
+    Threads::ThreadSystem mThreads{ 1 };
+    std::unique_ptr<TileStore> mStore = std::make_unique<TileStore>(mThreads, mFolder);
     PlaceIndex mPlaces;
 
     Stored() {

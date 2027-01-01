@@ -27,6 +27,10 @@
 #include "tracelayouts.hpp"
 #include "tracetuple.hpp"
 
+namespace Threads {
+class ThreadSystem;
+}
+
 namespace RtxVulkan::Testing {
 class RendererProbe;
 }
@@ -85,7 +89,12 @@ public:
     /// Starts the compile and returns without it: `tupleFor` and `await` wait for it.
     ///
     /// @param layouts what every kernel is made against, which outlive this (`TraceInputs`).
-    TraceKernels(const Device& device, const TraceLayouts& layouts, const KernelOptions& options);
+    TraceKernels(
+        Threads::ThreadSystem& threads,
+        const Device& device,
+        const TraceLayouts& layouts,
+        const KernelOptions& options
+    );
 
     TraceKernels(const TraceKernels&) = delete;
     TraceKernels& operator=(const TraceKernels&) = delete;
@@ -146,6 +155,7 @@ private:
 
     bool isMade(TraceTuple tuple) const;
 
+    Threads::ThreadSystem& mThreads;
     const Device& mDevice;
     TraceLayouts mLayouts;
     KernelOptions mOptions;

@@ -24,6 +24,7 @@
 #include <components/rtx/preprocess/shape/shapepass.hpp>
 #include <components/rtx/shaders/tangent.h>
 #include <components/testing/util.hpp>
+#include <components/threads/threadsystem.hpp>
 
 namespace Rtx {
 namespace {
@@ -129,6 +130,7 @@ TEST(RtxCreaseSplitTest, aCubeSmoothedAcrossItsRightAnglesIsCutIntoItsFaces) {
 /// keeps them in, so a pass run with no store, one run into a store and one found there hand over the same
 /// floats. The cube is turned off its axes, whose face normals a word would hold exactly.
 TEST(RtxCreaseSplitTest, aShapeIsOneOutputWithAStoreOrWithout) {
+    Threads::ThreadSystem threads(2);
     AveragedCube cube;
     const glm::quat turn = glm::angleAxis(0.7f, glm::vec3(1.0f, 2.0f, 3.0f) / std::sqrt(14.0f));
     for (glm::vec3& position : cube.mPositions) {
@@ -145,7 +147,7 @@ TEST(RtxCreaseSplitTest, aShapeIsOneOutputWithAStoreOrWithout) {
         EXPECT_EQ(Shaders::unpackNormal(Shaders::packNormal(normal)), normal) << "a normal no word holds";
     }
 
-    ContentStore::Store store(TestingOpenMW::currentTestDirPath() / "store", sContentStorePolicy);
+    ContentStore::Store store(threads, TestingOpenMW::currentTestDirPath() / "store", sContentStorePolicy);
     ContentPreprocessor stored(&store);
     const Shaped run = shape(stored, cube.mPositions, cube.mNormals, cube.mTriangles);
     store.flush();

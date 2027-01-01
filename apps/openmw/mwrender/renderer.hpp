@@ -34,6 +34,10 @@
 #include "rendersupport.hpp"
 #include "worldchange.hpp"
 
+namespace Threads {
+class ThreadSystem;
+}
+
 namespace osg {
 class Camera;
 class Drawable;
@@ -94,6 +98,9 @@ struct SceneFrame;
 
 /// What a renderer is given to exist, all of it known before the window is.
 struct RendererSpec {
+    /// What the renderer's threads are started by, which outlives it.
+    Threads::ThreadSystem& mThreads;
+
     /// The host's clock: what time it is and how long the frame now open stands for, which outlives the renderer.
     /// The ray tracer stamps what it says, which is what makes a stated step a run that repeats.
     MWRender::LoopClock& mClock;

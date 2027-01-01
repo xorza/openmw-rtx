@@ -17,6 +17,10 @@
 #include "navmeshplaceloader.hpp"
 #include "navmeshplaces.hpp"
 
+namespace Threads {
+class ThreadSystem;
+}
+
 namespace Nav {
 struct BuildSettings;
 }
@@ -37,6 +41,7 @@ class ESMStore;
 class NavMeshPreparation {
 public:
     struct Setup {
+        Threads::ThreadSystem& mThreads;
         const ESMStore& mStore;
         Resource::ResourceSystem& mResources;
         const Nav::BuildSettings& mSettings;

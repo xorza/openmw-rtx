@@ -315,8 +315,6 @@ other, and the last step needs none of them.
 
 **Threads**
 
-1. **`ThreadSystem`**, made by `main` and the harness, and the fork's threads through it. Tests: the hands for each
-   `Hands`, a crew stopped as one, the assert at the end.
 2. **The later kernels at idle priority.** Checked by first starts with the kernel cache and the content store empty:
    the preparation no longer than before, and the worst frame of the first minute of play no worse. A frame that waits
    for a lock an idle thread holds would show there.
