@@ -664,8 +664,8 @@ Shader::ShaderManager& SceneManager::getShaderManager() {
     return *mShaderManager.get();
 }
 
-void SceneManager::setShaderPath(const std::filesystem::path& path) {
-    mShaderManager->setShaderPath(path);
+void SceneManager::setShaderPath(Disk::FileSystem& disk, const std::filesystem::path& path) {
+    mShaderManager->setShaderPath(disk, path);
 }
 
 bool SceneManager::checkLoaded(VFS::Path::NormalizedView name, double timeStamp) {

@@ -1,6 +1,7 @@
 #include <gmock/gmock.h>
 #include <gtest/gtest.h>
 
+#include <components/disk/filesystem.hpp>
 #include <components/lua/luastate.hpp>
 #include <components/lua/utilpackage.hpp>
 #include <components/testing/expecterror.hpp>
@@ -9,10 +10,13 @@ namespace {
 using namespace testing;
 
 struct LuaUtilPackageTest : Test {
+    Disk::FileSystem mDisk;
     LuaUtil::LuaState mLuaState{ nullptr, nullptr };
 
     LuaUtilPackageTest() {
-        mLuaState.addInternalLibSearchPath(std::filesystem::path{ OPENMW_PROJECT_SOURCE_DIR } / "components" / "lua");
+        mLuaState.addInternalLibSearchPath(
+            mDisk, std::filesystem::path{ OPENMW_PROJECT_SOURCE_DIR } / "components" / "lua"
+        );
         sol::state_view sol = mLuaState.unsafeState();
         sol["util"] = LuaUtil::initUtilPackage(sol);
     }

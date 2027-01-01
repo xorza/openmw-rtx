@@ -2,7 +2,6 @@
 
 #include <cstdint>
 #include <filesystem>
-#include <fstream>
 #include <memory>
 #include <span>
 #include <vector>
@@ -13,6 +12,7 @@
 #include <osg/Vec3f>
 #include <osg/ref_ptr>
 
+#include <components/platform/appendfile.hpp>
 #include <components/sdlutil/graphicslistener.hpp>
 #include <components/sdlutil/vsyncmode.hpp>
 #include <components/settings/categories.hpp>
@@ -207,7 +207,7 @@ private:
     std::int32_t mMaxTextureUnits = 0;
 
     /// Where `OPENMW_OSG_STATS_FILE` is written, or closed where nothing asked for it.
-    std::ofstream mStatsFile;
+    Platform::AppendFile mStatsFile;
 
     /// How many frames behind the dump runs: the draw thread reports a frame's figures after the
     /// main thread has moved on, and three frames is where they have all landed.

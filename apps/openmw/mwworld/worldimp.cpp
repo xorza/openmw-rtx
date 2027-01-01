@@ -3454,7 +3454,7 @@ std::filesystem::path World::exportSceneGraph(const Ptr& ptr) {
         mRendering->pagingBlacklistObject(mStore.find(ptr.getCellRef().getRefId()), ptr);
         mWorldScene->removeFromPagedRefs(ptr);
     }
-    mRendering->exportSceneGraph(ptr, file, "Ascii");
+    mRendering->exportSceneGraph(mDisk, ptr, file, "Ascii");
     return file;
 }
 

@@ -378,9 +378,8 @@ std::optional<bpo::variables_map> ConfigurationManager::loadConfig(
             Log(Debug::Info) << "Loading config file: " << cfgFile;
         }
 
-        std::string text;
-        if (mDisk.readWhole(cfgFile, text, Platform::sUnbounded).isOk()) {
-            std::istringstream configFileStream(std::move(text));
+        if (Result<std::string, Platform::IoError> text = mDisk.readText(cfgFile); text.isOk()) {
+            std::istringstream configFileStream(std::move(text.value()));
             bpo::variables_map variables;
             bpo::store(Files::parse_config_file(configFileStream, description, true), variables);
             processPaths(variables, path);

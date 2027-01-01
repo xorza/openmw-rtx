@@ -17,6 +17,7 @@
 #include <apps/openmw/mwbase/inputmanager.hpp>
 #include <apps/openmw/mwinput/actions.hpp>
 #include <apps/openmw/mwinput/bindingsmanager.hpp>
+#include <components/disk/filesystem.hpp>
 #include <components/testing/util.hpp>
 
 namespace MWInput {
@@ -129,7 +130,8 @@ TEST(BindingsManagerTest, aMenusCloseTellsTheControlsEachAxisThatMovedWhileItKep
     MWBase::Environment environment;
     QuietInput input;
     environment.setInputManager(input);
-    BindingsManager bindings(TestingOpenMW::outputFilePath("bindings-catch-up.cfg"), false);
+    Disk::FileSystem disk;
+    BindingsManager bindings(disk, TestingOpenMW::outputFilePath("bindings-catch-up.cfg"), false);
 
     moveAxis(bindings, SDL_GAMEPAD_AXIS_RIGHTX, SDL_JOYSTICK_AXIS_MAX);
     ASSERT_EQ(bindings.getActionValue(A_LookLeftRight), 1.0f);

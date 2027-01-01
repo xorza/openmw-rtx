@@ -7,9 +7,7 @@
 #include <exception>
 #include <filesystem>
 #include <format>
-#include <fstream>
 #include <functional>
-#include <ios>
 #include <memory>
 #include <optional>
 #include <set>
@@ -57,11 +55,13 @@
 #include <apps/openmw/mwworld/store.hpp>
 #include <apps/openmw/mwworld/worldimp.hpp>
 #include <components/bsa/registerarchives.hpp>
+#include <components/common/language/result.hpp>
 #include <components/common/random/rng.hpp>
 #include <components/common/text/algorithm.hpp>
 #include <components/compiler/extensions0.hpp>
 #include <components/debug/debuglog.hpp>
 #include <components/debug/framestats.hpp>
+#include <components/disk/filesystem.hpp>
 #include <components/esm/stringrefid.hpp>
 #include <components/esm3/loadgmst.hpp>
 #include <components/esm3/variant.hpp>
@@ -70,6 +70,7 @@
 #include <components/l10n/manager.hpp>
 #include <components/l10n/messagebundles.hpp>
 #include <components/loadinglistener/loadinglistener.hpp>
+#include <components/platform/wholefile.hpp>
 #include <components/resource/resourcesystem.hpp>
 #include <components/resource/scenemanager.hpp>
 #include <components/sceneutil/screencapture.hpp>
@@ -392,7 +393,8 @@ void OMW::Engine::addArchive(const std::string& archive) {
 // Set resource dir
 void OMW::Engine::setResourceDir(const std::filesystem::path& parResDir) {
     mResDir = parResDir;
-    if (!Version::checkResourcesVersion(mResDir)) {
+    if (const Result<std::string, Platform::IoError> version = mDisk.readText(mResDir / "version");
+        !version.isOk() || !Version::checkResourcesVersion(version.value())) {
         Log(Debug::Error) << "Resources dir " << mResDir
                           << " doesn't match OpenMW binary, the game may work incorrectly.";
     }
@@ -417,17 +419,19 @@ void OMW::Engine::setSkipMenu(bool skipMenu, bool newGame) {
 }
 
 void OMW::Engine::setWindowIcon() {
-    std::ifstream windowIconStream;
     const auto windowIcon = mResDir / "openmw.png";
-    windowIconStream.open(windowIcon, std::ios_base::in | std::ios_base::binary);
-    if (windowIconStream.fail()) {
-        Log(Debug::Error) << "Error: Failed to open " << windowIcon;
+    std::string icon;
+    if (const Result<void, Platform::IoError> read = mDisk.readWhole(windowIcon, icon, Platform::sUnbounded);
+        !read.isOk()) {
+        Log(Debug::Error) << "Error: Failed to read " << windowIcon << ": " << read.error().mCode.message();
+        return;
     }
     osgDB::ReaderWriter* reader = osgDB::Registry::instance()->getReaderWriterForExtension("png");
     if (!reader) {
         Log(Debug::Error) << "Error: Failed to read window icon, no png readerwriter found";
         return;
     }
+    std::istringstream windowIconStream(std::move(icon));
     osgDB::ReaderWriter::ReadResult result = reader->readImage(windowIconStream);
     if (!result.success()) {
         Log(Debug::Error) << "Error: Failed to read " << windowIcon << ": " << result.message() << " code "
@@ -531,7 +535,7 @@ void OMW::Engine::prepareEngine() {
     // Load translation data
     mTranslationDataStorage.setEncoder(mEncoder.get());
     for (auto& mContentFile : mContentFiles) {
-        mTranslationDataStorage.loadTranslationData(mFileCollections, mContentFile);
+        mTranslationDataStorage.loadTranslationData(mDisk, mFileCollections, mContentFile);
     }
 
     Compiler::registerExtensions(mExtensions);
@@ -560,7 +564,7 @@ void OMW::Engine::prepareEngine() {
     mScreenCaptureOperation = new SceneUtil::AsyncScreenCaptureOperation(
         mWorkQueue,
         new SceneUtil::WriteScreenshotToFileOperation(
-            mCfgMgr.getScreenshotPath(), Settings::general().mScreenshotFormat,
+            mDisk, mCfgMgr.getScreenshotPath(), Settings::general().mScreenshotFormat,
             Settings::general().mNotifyOnSavedScreenshot ? std::function<void(std::string)>(ScreenCaptureMessageBox{})
                                                          : std::function<void(std::string)>(IgnoreString{})
         )
@@ -572,11 +576,13 @@ void OMW::Engine::prepareEngine() {
     // showing a loading screen and keeping the window responsive while doing so
 
     const auto keybinderUser = mCfgMgr.getUserConfigPath() / "input_v3.xml";
-    bool keybinderUserExists = std::filesystem::exists(keybinderUser);
+    bool keybinderUserExists = mDisk.exists(keybinderUser);
     if (!keybinderUserExists) {
         const auto input2 = (mCfgMgr.getUserConfigPath() / "input_v2.xml");
-        if (std::filesystem::exists(input2)) {
-            keybinderUserExists = std::filesystem::copy_file(input2, keybinderUser);
+        if (mDisk.exists(input2)) {
+            std::string bindings;
+            keybinderUserExists = mDisk.readWhole(input2, bindings, Platform::sUnbounded).isOk()
+                && mDisk.writeWhole(keybinderUser, bindings, Platform::Durability::Synced).isOk();
             Log(Debug::Info) << "Loading keybindings file: " << keybinderUser;
         }
     } else {
@@ -587,23 +593,23 @@ void OMW::Engine::prepareEngine() {
     const auto localdefault = mCfgMgr.getLocalPath() / "gamecontrollerdb.txt";
 
     std::filesystem::path userGameControllerdb;
-    if (std::filesystem::exists(userdefault)) {
+    if (mDisk.exists(userdefault)) {
         userGameControllerdb = userdefault;
     }
 
     std::filesystem::path gameControllerdb;
-    if (std::filesystem::exists(localdefault)) {
+    if (mDisk.exists(localdefault)) {
         gameControllerdb = localdefault;
     } else if (!mCfgMgr.getGlobalPath().empty()) {
         const auto globaldefault = mCfgMgr.getGlobalPath() / "gamecontrollerdb.txt";
-        if (std::filesystem::exists(globaldefault)) {
+        if (mDisk.exists(globaldefault)) {
             gameControllerdb = globaldefault;
         }
     }
     // else if it doesn't exist, pass in an empty path
 
     // gui needs our shaders path before everything else
-    mResourceSystem->getSceneManager()->setShaderPath(mResDir / "shaders");
+    mResourceSystem->getSceneManager()->setShaderPath(mDisk, mResDir / "shaders");
 
     mWindowManager = std::make_unique<MWGui::WindowManager>(
         mThreads, mDisk, *mRenderer, mResourceSystem.get(), mWorkQueue, mCfgMgr.getLogPath(), mScriptConsoleMode,
@@ -614,7 +620,7 @@ void OMW::Engine::prepareEngine() {
 
     mRendererKeys = std::make_unique<MWInput::RendererKeys>(*mRenderer);
     mInputManager = std::make_unique<MWInput::InputManager>(
-        *mRenderer, std::make_unique<SDLUtil::InputWrapper>(mRenderer->getWindow(), *mRendererKeys, mGrab),
+        mDisk, *mRenderer, std::make_unique<SDLUtil::InputWrapper>(mRenderer->getWindow(), *mRendererKeys, mGrab),
         keybinderUser, keybinderUserExists, userGameControllerdb, gameControllerdb
     );
     mEnvironment.setInputManager(*mInputManager);
@@ -759,7 +765,7 @@ void OMW::Engine::go() {
 
     Common::Rng::init(mRandomSeed);
 
-    Settings::ShaderManager::get().load(mCfgMgr.getUserConfigPath() / "shaders.yaml");
+    Settings::ShaderManager::get().load(mDisk, mCfgMgr.getUserConfigPath() / "shaders.yaml");
 
     MWClass::registerClasses();
 
@@ -827,7 +833,7 @@ void OMW::Engine::go() {
 
     // Save user settings
     Settings::Manager::saveUser(mDisk, mCfgMgr.getUserConfigPath() / "settings.cfg");
-    Settings::ShaderManager::get().save();
+    Settings::ShaderManager::get().save(mDisk);
     mLuaManager->savePermanentStorage(mCfgMgr.getUserConfigPath());
 }
 

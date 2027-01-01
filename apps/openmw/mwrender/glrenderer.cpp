@@ -2,16 +2,13 @@
 
 #include <atomic>
 #include <cassert>
-#include <cerrno>
 #include <cmath>
 #include <cstdint>
 #include <cstdlib>
 #include <filesystem>
-#include <ios>
 #include <limits>
 #include <mutex>
 #include <stdexcept>
-#include <system_error>
 #include <utility>
 #include <vector>
 
@@ -58,6 +55,7 @@
 #include <components/common/locking/mutex.hpp>
 #include <components/crashcatcher/crash.hpp>
 #include <components/debug/debuglog.hpp>
+#include <components/disk/filesystem.hpp>
 #include <components/esm3/loadcell.hpp>
 #include <components/framing/presentation.hpp>
 #include <components/myguiplatform/myguiplatform.hpp>
@@ -434,7 +432,7 @@ void GlRenderer::advance(double simulationTime) {
     // Every frame this renderer stamps, a loading screen's included, dumped once when its
     // figures have landed.
     const std::uint32_t frameNumber = mViewer->getFrameStamp()->getFrameNumber();
-    if (mStatsFile.is_open() && frameNumber >= sStatsReportDelay) {
+    if (mStatsFile.isOpen() && frameNumber >= sStatsReportDelay) {
         reportStats(frameNumber - sStatsReportDelay);
     }
 }
@@ -804,8 +802,9 @@ std::unique_ptr<MyGUIPlatform::Platform> GlRenderer::createGuiPlatform(
     );
     MyGUIPlatform::RenderManager& gui = *manager;
 
-    auto platform
-        = std::make_unique<MyGUIPlatform::Platform>(std::move(manager), getResources().getVFS(), resourcePath, logPath);
+    auto platform = std::make_unique<MyGUIPlatform::Platform>(
+        mDisk, std::move(manager), getResources().getVFS(), resourcePath, logPath
+    );
 
     // **Which program the GUI is drawn with is this renderer's business**, and it is settled
     // after the platform rather than before it: the drawable the program goes on is made by the
@@ -1009,16 +1008,15 @@ void GlRenderer::placeFrame() {
 void GlRenderer::installStatsOverlay(const VFS::Manager& vfs) {
     const std::filesystem::path path = Platform::Process::environmentPath("OPENMW_OSG_STATS_FILE").value_or("");
     if (!path.empty()) {
-        mStatsFile.open(path, std::ios_base::out);
-        if (mStatsFile.is_open()) {
+        mStatsFile = mDisk.openToAppend(path, Platform::AppendStart::Emptied);
+        if (mStatsFile.isOpen()) {
             Log(Debug::Info) << "OSG stats will be written to: " << path;
         } else {
-            Log(Debug::Warning) << "Failed to open file to write OSG stats \"" << path
-                                << "\": " << std::generic_category().message(errno);
+            Log(Debug::Warning) << "Failed to open file to write OSG stats \"" << path << "\"";
         }
     }
 
-    const bool toFile = mStatsFile.is_open();
+    const bool toFile = mStatsFile.isOpen();
 
     osg::ref_ptr<Resource::Profiler> profiler = new Resource::Profiler(toFile, vfs);
     initStatsHandler(*profiler);
@@ -1032,11 +1030,13 @@ void GlRenderer::installStatsOverlay(const VFS::Manager& vfs) {
 }
 
 void GlRenderer::reportStats(std::uint32_t frameNumber) {
-    mViewer->getViewerStats()->report(mStatsFile, frameNumber);
+    std::ostringstream report;
+    mViewer->getViewerStats()->report(report, frameNumber);
     osgViewer::Viewer::Cameras cameras;
     mViewer->getCameras(cameras);
     for (osg::Camera* camera : cameras) {
-        camera->getStats()->report(mStatsFile, frameNumber);
+        camera->getStats()->report(report, frameNumber);
     }
+    mStatsFile.write(report.view());
 }
 } // namespace MWRender

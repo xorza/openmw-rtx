@@ -171,7 +171,7 @@ WindowManager::WindowManager(
     MyGUI::LanguageManager::getInstance().eventRequestTag = MyGUI::newDelegate(this, &WindowManager::onRetrieveTag);
 
     mFonts = std::make_unique<Gui::InterfaceFonts>(
-        encoding, resourceSystem->getVFS(), *mGuiPlatform->getDataManagerPtr(), fontFitNow(), exportFonts
+        mDisk, encoding, resourceSystem->getVFS(), *mGuiPlatform->getDataManagerPtr(), fontFitNow(), exportFonts
     );
 
     // Register own widgets with MyGUI
@@ -304,7 +304,7 @@ void WindowManager::initUI() {
     trackWindow(mTradeWindow, makeBarterWindowSettingValues());
     mGuiModeStates[GM_Barter] = GuiModeState({ mInventoryWindow, mTradeWindow });
 
-    auto console = std::make_unique<Console>(w, h, mConsoleOnlyScripts, mCfgMgr);
+    auto console = std::make_unique<Console>(w, h, mConsoleOnlyScripts, mDisk, mCfgMgr);
     mConsole = console.get();
     mWindows.push_back(std::move(console));
     trackWindow(mConsole, makeConsoleWindowSettingValues());

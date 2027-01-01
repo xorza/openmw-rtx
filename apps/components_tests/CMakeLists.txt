@@ -157,6 +157,7 @@ target_sources(
         sceneutil/osgacontroller.cpp
         sceneutil/optimizer.cpp
         sceneutil/paintedtexture.cpp
+        sceneutil/screencapture.cpp
         sceneutil/serialize.cpp
         sceneutil/userdata.cpp
         sdlutil/sdlcursormanager.cpp
@@ -184,6 +185,7 @@ target_sources(
         sourcetree/sourcetree.cpp
         terrain/refstack.cpp
         toutf8/toutf8.cpp
+        translation/translation.cpp
         version/describe.cpp
         vfs/testfilesystemarchive.cpp
         vfs/testpathutil.cpp

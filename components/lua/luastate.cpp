@@ -4,12 +4,14 @@
 #include <cstddef>
 #include <cstdint>
 #include <filesystem>
-#include <fstream>
 
 #include <luajit.h>
 
+#include <components/common/language/result.hpp>
 #include <components/debug/debuglog.hpp>
+#include <components/disk/filesystem.hpp>
 #include <components/files/conversion.hpp>
+#include <components/platform/wholefile.hpp>
 #include <components/vfs/manager.hpp>
 
 #include "luastateptr.hpp"
@@ -33,27 +35,6 @@ VFS::Path::Normalized packageNameToVfsPath(std::string_view packageName, const V
     }
     if (vfs.exists(pathWithInit)) {
         return pathWithInit;
-    }
-    throw std::runtime_error("module not found: " + std::string(packageName));
-}
-
-std::filesystem::path packageNameToPath(
-    std::string_view packageName,
-    const std::vector<std::filesystem::path>& searchDirs
-) {
-    std::string path(packageName);
-    std::ranges::replace(path, '.', '/');
-    std::string pathWithInit = path + "/init.lua";
-    path.append(".lua");
-    for (const auto& base : searchDirs) {
-        std::filesystem::path p1 = base / path;
-        if (std::filesystem::exists(p1)) {
-            return p1;
-        }
-        std::filesystem::path p2 = base / pathWithInit;
-        if (std::filesystem::exists(p2)) {
-            return p2;
-        }
     }
     throw std::runtime_error("module not found: " + std::string(packageName));
 }
@@ -451,11 +432,24 @@ sol::function LuaState::loadFromVFS(const VFS::Path::Normalized& path) {
     return res;
 }
 
+LuaState::LibSource LuaState::readInternalLib(std::string_view name) const {
+    std::string file(name);
+    std::ranges::replace(file, '.', '/');
+    LibSource source;
+    for (const LibFolder& folder : mLibFolders) {
+        for (const std::string_view ending : { ".lua", "/init.lua" }) {
+            source.mPath = folder.mPath / (file + std::string(ending));
+            if (folder.mDisk->readWhole(source.mPath, source.mText, Platform::sUnbounded).isOk()) {
+                return source;
+            }
+        }
+    }
+    throw std::runtime_error("module not found: " + std::string(name));
+}
+
 sol::function LuaState::loadInternalLib(std::string_view libName) {
-    const auto path = packageNameToPath(libName, mLibSearchPaths);
-    std::ifstream stream(path);
-    std::string fileContent(std::istreambuf_iterator<char>(stream), {});
-    sol::load_result res = mSol.load(fileContent, Files::pathToUnicodeString(path), sol::load_mode::text);
+    const LibSource source = readInternalLib(libName);
+    sol::load_result res = mSol.load(source.mText, Files::pathToUnicodeString(source.mPath), sol::load_mode::text);
     if (!res.valid()) {
         throw std::runtime_error("Lua error: " + res.get<std::string>());
     }

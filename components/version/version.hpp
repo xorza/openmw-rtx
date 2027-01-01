@@ -1,7 +1,6 @@
 #pragma once
 
 #include <cstdint>
-#include <filesystem>
 #include <string>
 #include <string_view>
 
@@ -34,7 +33,8 @@ std::string describeVersion(const VersionNames& names);
 /// About and the launcher.
 std::string getOpenmwVersionDescription();
 
-bool checkResourcesVersion(const std::filesystem::path& resourcePath);
+/// Whether `text`, what the resources' `version` file holds, names this build.
+bool checkResourcesVersion(std::string_view text);
 
 /// Upstream's documentation of its master, which the fork merges: no upstream release is the fork's, and the
 /// newest tag's commit is the fork's own release, whose upstream version upstream may not have published.

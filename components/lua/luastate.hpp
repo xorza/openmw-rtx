@@ -13,6 +13,10 @@
 #include "configuration.hpp"
 #include "luastateptr.hpp"
 
+namespace Disk {
+class FileSystem;
+}
+
 namespace VFS {
 class Manager;
 }
@@ -167,7 +171,9 @@ public:
 
     // Load internal Lua library. All libraries are loaded in one sandbox and shouldn't be exposed to scripts
     // directly.
-    void addInternalLibSearchPath(const std::filesystem::path& path) { mLibSearchPaths.push_back(path); }
+    void addInternalLibSearchPath(Disk::FileSystem& disk, const std::filesystem::path& path) {
+        mLibFolders.push_back({ .mDisk = &disk, .mPath = path });
+    }
 
     sol::function loadInternalLib(std::string_view libName);
     sol::function loadFromVFS(const VFS::Path::Normalized& path);
@@ -231,7 +237,22 @@ private:
     std::map<VFS::Path::Normalized, sol::bytecode> mCompiledScripts;
     std::map<std::string, sol::object> mCommonPackages;
     const VFS::Manager* mVFS;
-    std::vector<std::filesystem::path> mLibSearchPaths;
+
+    /// Where this engine's own modules are searched for, by what reads them.
+    struct LibFolder {
+        Disk::FileSystem* mDisk;
+        std::filesystem::path mPath;
+    };
+
+    struct LibSource {
+        std::filesystem::path mPath;
+        std::string mText;
+    };
+
+    /// The first folder's own module `name`, a file or a folder's `init.lua`. Throws where none has it.
+    LibSource readInternalLib(std::string_view name) const;
+
+    std::vector<LibFolder> mLibFolders;
 
     static bool sProfilerEnabled;
 };

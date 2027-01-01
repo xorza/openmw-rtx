@@ -3,9 +3,13 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <filesystem>
+#include <string>
 
 #include <MyGUI_Button.h>
 #include <MyGUI_InputManager.h>
+#include <SDL3/SDL_gamepad.h>
+#include <SDL3/SDL_iostream.h>
 
 #include <apps/openmw/mwbase/environment.hpp>
 #include <apps/openmw/mwbase/inputmanager.hpp>
@@ -13,9 +17,11 @@
 #include <apps/openmw/mwbase/statemanager.hpp>
 #include <apps/openmw/mwbase/windowmanager.hpp>
 #include <apps/openmw/mwgui/windowbase.hpp>
+#include <components/common/language/result.hpp>
 #include <components/debug/debuglog.hpp>
+#include <components/disk/filesystem.hpp>
 #include <components/esm/refid.hpp>
-#include <components/files/conversion.hpp>
+#include <components/platform/wholefile.hpp>
 #include <components/sdlutil/sdlmappings.hpp>
 #include <components/settings/values.hpp>
 
@@ -23,8 +29,27 @@
 #include "bindingsmanager.hpp"
 #include "mousemanager.hpp"
 
+namespace {
+/// Tells SDL the gamepads `file` describes, of which an empty path has none.
+void addMappings(Disk::FileSystem& disk, const std::filesystem::path& file) {
+    if (file.empty()) {
+        return;
+    }
+    const Result<std::string, Platform::IoError> text = disk.readText(file);
+    if (!text.isOk()) {
+        Log(Debug::Error) << "Failed to read game controller mappings \"" << file
+                          << "\": " << text.error().mCode.message();
+        return;
+    }
+    if (SDL_AddGamepadMappingsFromIO(SDL_IOFromConstMem(text.value().data(), text.value().size()), true) < 0) {
+        Log(Debug::Error) << "Failed to add game controller mappings from file \"" << file << "\": " << SDL_GetError();
+    }
+}
+} // namespace
+
 namespace MWInput {
 ControllerManager::ControllerManager(
+    Disk::FileSystem& disk,
     BindingsManager* bindingsManager,
     MouseManager* mouseManager,
     SDL_Window* window,
@@ -34,23 +59,8 @@ ControllerManager::ControllerManager(
     : mBindingsManager(bindingsManager)
     , mMouseManager(mouseManager)
     , mWindow(window) {
-    if (!controllerBindingsFile.empty()) {
-        const std::int32_t result
-            = SDL_AddGamepadMappingsFromFile(Files::pathToUnicodeString(controllerBindingsFile).c_str());
-        if (result < 0) {
-            Log(Debug::Error) << "Failed to add game controller mappings from file \"" << controllerBindingsFile
-                              << "\": " << SDL_GetError();
-        }
-    }
-
-    if (!userControllerBindingsFile.empty()) {
-        const std::int32_t result
-            = SDL_AddGamepadMappingsFromFile(Files::pathToUnicodeString(userControllerBindingsFile).c_str());
-        if (result < 0) {
-            Log(Debug::Error) << "Failed to add game controller mappings from user file \""
-                              << userControllerBindingsFile << "\": " << SDL_GetError();
-        }
-    }
+    addMappings(disk, controllerBindingsFile);
+    addMappings(disk, userControllerBindingsFile);
 
     // Open all presently connected sticks
     std::int32_t numSticks = 0;

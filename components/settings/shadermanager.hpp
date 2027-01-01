@@ -2,10 +2,10 @@
 
 #include <cstdint>
 #include <filesystem>
-#include <fstream>
 #include <map>
 #include <optional>
 #include <string>
+#include <string_view>
 #include <variant>
 #include <vector>
 
@@ -14,8 +14,11 @@
 #include <osg/Vec4f>
 #include <yaml-cpp/yaml.h>
 
+#include <components/common/language/result.hpp>
 #include <components/debug/debuglog.hpp>
+#include <components/disk/filesystem.hpp>
 #include <components/files/conversion.hpp>
+#include <components/platform/wholefile.hpp>
 #include <components/serialization/osgyaml.hpp>
 
 namespace Settings {
@@ -88,24 +91,23 @@ public:
         return std::nullopt;
     }
 
-    bool load(const std::filesystem::path& path) {
+    bool load(Disk::FileSystem& disk, const std::filesystem::path& path) {
         mData = YAML::Null;
         mAssignedValues.clear();
         mPath = path;
 
         Log(Debug::Info) << "Loading shader settings file: " << mPath;
 
-        if (!std::filesystem::exists(mPath)) {
-            std::ofstream fout(mPath);
-            if (!fout) {
-                Log(Debug::Error) << "Failed creating shader settings file: " << mPath;
-                return false;
-            }
+        // Nothing is kept yet where there is no file.
+        Result<std::string, Platform::IoError> text = disk.readText(mPath);
+        if (!text.isOk() && text.error().mFailure != Platform::IoFailure::NotFound) {
+            Log(Debug::Error) << "Failed to read shader settings file " << mPath << ": "
+                              << text.error().mCode.message();
+            return false;
         }
 
         try {
-            std::ifstream file{ mPath };
-            mData = YAML::Load(file);
+            mData = YAML::Load(text.isOk() ? text.value() : std::string());
             mData.SetStyle(YAML::EmitterStyle::Block);
 
             if (!mData["config"]) {
@@ -120,7 +122,7 @@ public:
         return false;
     }
 
-    bool save() {
+    bool save(Disk::FileSystem& disk) {
         if (mData.IsNull()) {
             Log(Debug::Error) << "Shader settings failed to load, settings will not be saved: " << mPath;
             return false;
@@ -140,11 +142,11 @@ public:
         out.SetMapFormat(YAML::Block);
         out << data;
 
-        std::ofstream fout(mPath);
-        fout << out.c_str();
-
-        if (!fout) {
-            Log(Debug::Error) << "Failed saving shader settings file: " << mPath;
+        if (const Result<void, Platform::IoError> written
+            = disk.writeWhole(mPath, std::string_view(out.c_str(), out.size()), Platform::Durability::Synced);
+            !written.isOk()) {
+            Log(Debug::Error) << "Failed saving shader settings file " << mPath << ": "
+                              << written.error().mCode.message();
             return false;
         }
 

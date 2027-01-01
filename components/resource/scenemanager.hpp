@@ -22,6 +22,10 @@
 
 #include "resourcemanager.hpp"
 
+namespace Disk {
+class FileSystem;
+}
+
 namespace VFS {
 class Manager;
 }
@@ -138,7 +142,7 @@ public:
     void setConvertAlphaTestToAlphaToCoverage(bool convert);
     void setAdjustCoverageForAlphaTest(bool adjustCoverage);
 
-    void setShaderPath(const std::filesystem::path& path);
+    void setShaderPath(Disk::FileSystem& disk, const std::filesystem::path& path);
 
     /// Check if a given scene is loaded and if so, update its usage timestamp to prevent it from being unloaded
     bool checkLoaded(VFS::Path::NormalizedView name, double timeStamp);

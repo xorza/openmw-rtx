@@ -7,6 +7,10 @@
 
 #include "fontloader.hpp"
 
+namespace Disk {
+class FileSystem;
+}
+
 namespace MyGUIPlatform {
 class DataManager;
 }
@@ -30,6 +34,7 @@ class InterfaceFonts {
 public:
     /// @param exportFonts export the converted fonts (Images and XML with glyph metrics) to files?
     InterfaceFonts(
+        Disk::FileSystem& disk,
         ToUTF8::FromType encoding,
         const VFS::Manager* vfs,
         MyGUIPlatform::DataManager& data,

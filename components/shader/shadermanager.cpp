@@ -7,7 +7,6 @@
 #include <cstdint>
 #include <filesystem>
 #include <format>
-#include <fstream>
 #include <regex>
 #include <set>
 #include <sstream>
@@ -19,11 +18,15 @@
 #include <osg/buffered_value>
 #include <osgViewer/Viewer>
 
+#include <components/common/language/result.hpp>
 #include <components/common/text/algorithm.hpp>
 #include <components/common/text/conversion.hpp>
 #include <components/debug/debuglog.hpp>
+#include <components/disk/filesystem.hpp>
 #include <components/files/conversion.hpp>
 #include <components/files/pathhelpers.hpp>
+#include <components/platform/filestat.hpp>
+#include <components/platform/wholefile.hpp>
 
 namespace {
 osg::Shader::Type getShaderType(const std::string& templateName) {
@@ -118,6 +121,7 @@ bool addLineDirectivesAfterConditionalBlocks(std::string& source) {
 // cycleIncludeChecker is the set of files that include this file directly or indirectly, and is intentionally not a
 // reference to allow automatic cleanup.
 bool parseIncludes(
+    Disk::FileSystem& disk,
     const std::filesystem::path& shaderPath,
     std::string& source,
     const std::string& fileName,
@@ -162,21 +166,18 @@ bool parseIncludes(
         std::int32_t lineNumber = getLineNumber(source, foundPos, 0, -1);
 
         // Include the file recursively
-        std::ifstream includeFstream;
-        includeFstream.open(includePath);
-        if (includeFstream.fail()) {
+        Result<std::string, Platform::IoError> included = disk.readText(includePath);
+        if (!included.isOk()) {
             Log(Debug::Error) << "Shader " << fileName << " error: Failed to open include " << includePath << ": "
-                              << std::generic_category().message(errno);
+                              << included.error().mCode.message();
             return false;
         }
         std::int32_t includedFileNumber = fileNumber++;
 
-        std::stringstream buffer;
-        buffer << includeFstream.rdbuf();
-        std::string stringRepresentation = buffer.str();
+        std::string stringRepresentation = std::move(included.value());
         if (!addLineDirectivesAfterConditionalBlocks(stringRepresentation)
             || !parseIncludes(
-                shaderPath, stringRepresentation, includeFilename, fileNumber, cycleIncludeChecker, includedFiles
+                disk, shaderPath, stringRepresentation, includeFilename, fileNumber, cycleIncludeChecker, includedFiles
             )) {
             Log(Debug::Error) << "In file included from " << fileName << "." << lineNumber;
             return false;
@@ -228,8 +229,13 @@ struct HotReloadManager {
     void reloadTouchedShaders(ShaderManager& manager, osgViewer::Viewer& viewer) {
         bool threadsRunningToStop = false;
         for (auto& [pathShaderToTest, shaderKeys] : mShaderFiles) {
-            const std::filesystem::file_time_type writeTime = std::filesystem::last_write_time(pathShaderToTest);
-            if (writeTime.time_since_epoch() > mLastAutoRecompileTime.time_since_epoch()) {
+            const Result<Platform::FileStat, std::error_code> stat
+                = manager.mDisk->stat(Files::pathFromUnicodeString(pathShaderToTest));
+            // A file an editor is replacing is read once it stands again.
+            if (!stat.isOk()) {
+                continue;
+            }
+            if (stat.value().mModified.time_since_epoch() > mLastAutoRecompileTime.time_since_epoch()) {
                 if (!threadsRunningToStop) {
                     threadsRunningToStop = viewer.areThreadsRunning();
                     if (threadsRunningToStop) {
@@ -251,22 +257,19 @@ struct HotReloadManager {
                     std::string& shaderSource = templateIt->second;
                     std::set<std::filesystem::path> insertedPaths;
                     std::filesystem::path path = (std::filesystem::path(manager.mPath) / templateName);
-                    std::ifstream stream;
-                    stream.open(path);
-                    if (stream.fail()) {
-                        Log(Debug::Error)
-                            << "Failed to open " << path << ": " << std::generic_category().message(errno);
+                    Result<std::string, Platform::IoError> text = manager.mDisk->readText(path);
+                    if (!text.isOk()) {
+                        Log(Debug::Error) << "Failed to open " << path << ": " << text.error().mCode.message();
                         continue;
                     }
-                    std::stringstream buffer;
-                    buffer << stream.rdbuf();
 
                     // parse includes
                     std::int32_t fileNumber = 1;
-                    std::string source = buffer.str();
+                    std::string source = std::move(text.value());
                     if (!addLineDirectivesAfterConditionalBlocks(source)
                         || !parseIncludes(
-                            std::filesystem::path(manager.mPath), source, templateName, fileNumber, {}, insertedPaths
+                            *manager.mDisk, std::filesystem::path(manager.mPath), source, templateName, fileNumber, {},
+                            insertedPaths
                         )) {
                         break;
                     }
@@ -295,7 +298,8 @@ ShaderManager::ShaderManager() {
 
 ShaderManager::~ShaderManager() = default;
 
-void ShaderManager::setShaderPath(const std::filesystem::path& path) {
+void ShaderManager::setShaderPath(Disk::FileSystem& disk, const std::filesystem::path& path) {
+    mDisk = &disk;
     mPath = path;
 }
 
@@ -517,20 +521,21 @@ osg::ref_ptr<osg::Shader> ShaderManager::getShaderInternal(
 
     if (templateIt == mShaderTemplates.end()) {
         std::filesystem::path path = mPath / templateName;
-        std::ifstream stream;
-        stream.open(path);
-        if (stream.fail()) {
-            Log(Debug::Error) << "Failed to open shader " << path << ": " << std::generic_category().message(errno);
+        if (mDisk == nullptr) {
+            Log(Debug::Error) << "Failed to open shader " << path << ": no folder of shaders is set";
             return nullptr;
         }
-        std::stringstream buffer;
-        buffer << stream.rdbuf();
+        Result<std::string, Platform::IoError> text = mDisk->readText(path);
+        if (!text.isOk()) {
+            Log(Debug::Error) << "Failed to open shader " << path << ": " << text.error().mCode.message();
+            return nullptr;
+        }
 
         // parse includes
         std::int32_t fileNumber = 1;
-        std::string source = buffer.str();
+        std::string source = std::move(text.value());
         if (!addLineDirectivesAfterConditionalBlocks(source)
-            || !parseIncludes(mPath, source, templateName, fileNumber, {}, insertedPaths)) {
+            || !parseIncludes(*mDisk, mPath, source, templateName, fileNumber, {}, insertedPaths)) {
             return nullptr;
         }
         mHotReloadManager->templateIncludedFiles[templateName] = std::move(insertedPaths);

@@ -6,6 +6,10 @@
 
 #include <components/vfs/pathutil.hpp>
 
+namespace Disk {
+class FileSystem;
+}
+
 namespace osgViewer {
 class Viewer;
 }
@@ -34,11 +38,13 @@ class LogFacility;
 
 class Platform {
 public:
+    /// @param logName where MyGUI's log is written, and nowhere where it is empty.
     Platform(
+        Disk::FileSystem& disk,
         std::unique_ptr<GuiRenderManager> renderManager,
         const VFS::Manager* vfs,
         VFS::Path::NormalizedView resourcePath,
-        const std::filesystem::path& logName = "MyGUI.log"
+        const std::filesystem::path& logName
     );
 
     ~Platform();

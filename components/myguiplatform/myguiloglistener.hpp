@@ -2,7 +2,6 @@
 
 #include <cstdint>
 #include <filesystem>
-#include <fstream>
 #include <string>
 #include <utility>
 
@@ -11,6 +10,12 @@
 #include <MyGUI_LevelLogFilter.h>
 #include <MyGUI_LogSource.h>
 
+#include <components/platform/appendfile.hpp>
+
+namespace Disk {
+class FileSystem;
+}
+
 namespace MyGUIPlatform {
 
 /// \brief  Custom MyGUI::ILogListener interface implementation
@@ -18,8 +23,9 @@ namespace MyGUIPlatform {
 /// \todo try patching MyGUI to make this easier
 class CustomLogListener : public MyGUI::ILogListener {
 public:
-    explicit CustomLogListener(std::filesystem::path name)
-        : mFileName(std::move(name)) {}
+    CustomLogListener(Disk::FileSystem& disk, std::filesystem::path name)
+        : mDisk(disk)
+        , mFileName(std::move(name)) {}
 
     ~CustomLogListener() override = default;
 
@@ -37,8 +43,12 @@ public:
     ) override;
 
 private:
-    std::ofstream mStream;
+    Disk::FileSystem& mDisk;
+    ::Platform::AppendFile mFile;
     std::filesystem::path mFileName;
+
+    /// The line being written, kept for its capacity.
+    std::string mLine;
 };
 
 /// \brief Helper class holding data that required during
@@ -52,8 +62,8 @@ class LogFacility {
     MyGUI::LogLevel getCurrentLogLevel() const;
 
 public:
-    LogFacility(const std::filesystem::path& output, bool console)
-        : mFile(output) {
+    LogFacility(Disk::FileSystem& disk, const std::filesystem::path& output, bool console)
+        : mFile(disk, output) {
         mConsole.setEnabled(console);
         mFilter.setLoggingLevel(getCurrentLogLevel());
 

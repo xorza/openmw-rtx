@@ -6,6 +6,7 @@
 
 #include <MyGUI_UString.h>
 
+#include <components/disk/filesystem.hpp>
 #include <components/resource/imagemanager.hpp>
 #include <components/toutf8/toutf8.hpp>
 #include <components/vfs/filemap.hpp>
@@ -90,6 +91,7 @@ public:
 private:
     void onRetrieveTag(const MyGUI::UString& tag, MyGUI::UString& result);
 
+    Disk::FileSystem mDisk;
     std::uint32_t mVfsReads = 0;
     VFS::Manager mVfs;
     Resource::CacheBudget mBudget{ Resource::CacheBudget::sUnbounded };

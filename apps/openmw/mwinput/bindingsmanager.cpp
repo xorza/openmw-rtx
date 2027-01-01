@@ -28,8 +28,10 @@
 #include <apps/openmw/mwbase/environment.hpp>
 #include <apps/openmw/mwbase/inputmanager.hpp>
 #include <apps/openmw/mwbase/windowmanager.hpp>
+#include <components/common/language/result.hpp>
 #include <components/crashcatcher/crash.hpp>
 #include <components/debug/debuglog.hpp>
+#include <components/disk/filesystem.hpp>
 #include <components/files/conversion.hpp>
 #include <components/sdlutil/events.hpp>
 #include <components/sdlutil/sdlmappings.hpp>
@@ -209,8 +211,9 @@ private:
     bool mDetectingKeyboard = false;
 };
 
-BindingsManager::BindingsManager(const std::filesystem::path& userFile, bool userFileExists)
-    : mUserFile(userFile) {
+BindingsManager::BindingsManager(Disk::FileSystem& disk, const std::filesystem::path& userFile, bool userFileExists)
+    : mDisk(disk)
+    , mUserFile(userFile) {
     const auto file = userFileExists ? userFile : std::filesystem::path();
     mInputBinder = std::make_unique<InputControlSystem>(file);
     mListener = std::make_unique<BindingsListener>(mInputBinder.get(), this);
@@ -737,7 +740,11 @@ void BindingsManager::saveBindings() {
     try {
         newFileName = Files::pathToUnicodeString(mUserFile) + ".new";
         if (mInputBinder->save(newFileName)) {
-            std::filesystem::rename(Files::pathFromUnicodeString(newFileName), mUserFile);
+            if (const Result<void, std::error_code> renamed
+                = mDisk.rename(Files::pathFromUnicodeString(newFileName), mUserFile);
+                !renamed.isOk()) {
+                throw std::system_error(renamed.error());
+            }
             Log(Debug::Info) << "Saved input bindings: " << mUserFile;
         } else {
             Log(Debug::Error) << "Failed to save input bindings to " << newFileName;

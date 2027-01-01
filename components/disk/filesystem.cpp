@@ -53,6 +53,15 @@ Result<void, Platform::IoError> FileSystem::readWhole(
     return Platform::readWhole(path, into, most);
 }
 
+Result<std::string, Platform::IoError> FileSystem::readText(const std::filesystem::path& path) {
+    std::string text;
+    if (const Result<void, Platform::IoError> read = readWhole(path, text, Platform::sUnbounded); !read.isOk()) {
+        return Err{ read.error() };
+    }
+    std::erase(text, '\r');
+    return text;
+}
+
 Result<void, Platform::IoError> FileSystem::writeWhole(
     const std::filesystem::path& path,
     const std::span<const std::span<const std::byte>> parts,

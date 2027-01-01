@@ -10,13 +10,17 @@
 
 #include <components/sdlutil/events.hpp>
 
+namespace Disk {
+class FileSystem;
+}
+
 namespace MWInput {
 class BindingsListener;
 class InputControlSystem;
 
 class BindingsManager {
 public:
-    BindingsManager(const std::filesystem::path& userFile, bool userFileExists);
+    BindingsManager(Disk::FileSystem& disk, const std::filesystem::path& userFile, bool userFileExists);
 
     virtual ~BindingsManager();
 
@@ -79,6 +83,7 @@ private:
     std::unique_ptr<InputControlSystem> mInputBinder;
     std::unique_ptr<BindingsListener> mListener;
 
+    Disk::FileSystem& mDisk;
     std::filesystem::path mUserFile;
 
     bool mDragDrop = false;

@@ -2,7 +2,6 @@
 
 #include <cstddef>
 #include <cstdint>
-#include <fstream>
 #include <list>
 #include <string>
 #include <vector>
@@ -13,9 +12,14 @@
 #include <components/compiler/extensions.hpp>
 #include <components/compiler/output.hpp>
 #include <components/files/configurationmanager.hpp>
+#include <components/platform/appendfile.hpp>
 
 #include "referenceinterface.hpp"
 #include "windowbase.hpp"
+
+namespace Disk {
+class FileSystem;
+}
 
 namespace MWGui {
 class Console : public WindowBase, private Compiler::ErrorHandler, public ReferenceInterface {
@@ -39,10 +43,17 @@ public:
     StringList mCommandHistory;
     StringList::iterator mCurrent;
     std::string mEditString;
-    std::ofstream mCommandHistoryFile;
+    Disk::FileSystem& mDisk;
+    Platform::AppendFile mCommandHistoryFile;
 
-    Console(std::int32_t w, std::int32_t h, bool consoleOnlyScripts, Files::ConfigurationManager& cfgMgr);
-    ~Console() override;
+    Console(
+        std::int32_t w,
+        std::int32_t h,
+        bool consoleOnlyScripts,
+        Disk::FileSystem& disk,
+        Files::ConfigurationManager& cfgMgr
+    );
+    ~Console() override = default;
 
     void onOpen() override;
 

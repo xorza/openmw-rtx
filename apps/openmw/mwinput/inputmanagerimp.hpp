@@ -11,6 +11,10 @@
 
 #include "actions.hpp"
 
+namespace Disk {
+class FileSystem;
+}
+
 namespace MWWorld {
 class Player;
 }
@@ -43,6 +47,7 @@ class GyroManager;
 class InputManager final : public MWBase::InputManager {
 public:
     InputManager(
+        Disk::FileSystem& disk,
         MWRender::Renderer& renderer,
         std::unique_ptr<SDLUtil::InputWrapper> inputWrapper,
         const std::filesystem::path& userFile,

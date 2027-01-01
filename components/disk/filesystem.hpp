@@ -41,6 +41,9 @@ public:
     Result<void, Platform::IoError> readWhole(const std::filesystem::path& path, ByteBuffer& into, std::size_t most);
     Result<void, Platform::IoError> readWhole(const std::filesystem::path& path, std::string& into, std::size_t most);
 
+    /// A whole text with its lines ended by `\n` alone, whichever system wrote it.
+    Result<std::string, Platform::IoError> readText(const std::filesystem::path& path);
+
     /// `Platform::writeWhole`: a reader finds the old file or the new one, never a part.
     Result<void, Platform::IoError> writeWhole(
         const std::filesystem::path& path,

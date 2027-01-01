@@ -19,15 +19,16 @@
 #include "base64.hpp"
 
 namespace {
-/// What `file` holds with its lines ended as Linux ends them, and nothing where it is not there.
-Result<std::string, std::error_code> readText(Disk::FileSystem& disk, const std::filesystem::path& file) {
-    std::string text;
-    if (const Result<void, Platform::IoError> read = disk.readWhole(file, text, Platform::sUnbounded);
-        !read.isOk() && read.error().mFailure != Platform::IoFailure::NotFound) {
-        return Err{ read.error().mCode };
+/// What `file` holds, and nothing where it is not there.
+Result<std::string, std::error_code> readSettings(Disk::FileSystem& disk, const std::filesystem::path& file) {
+    Result<std::string, Platform::IoError> read = disk.readText(file);
+    if (read.isOk()) {
+        return std::move(read.value());
     }
-    std::erase(text, '\r');
-    return text;
+    if (read.error().mFailure == Platform::IoFailure::NotFound) {
+        return std::string();
+    }
+    return Err{ read.error().mCode };
 }
 } // namespace
 
@@ -39,7 +40,7 @@ void Settings::SettingsFileParser::loadSettingsFile(
     bool overrideExisting
 ) {
     mFile = file;
-    Result<std::string, std::error_code> read = readText(disk, file);
+    Result<std::string, std::error_code> read = readSettings(disk, file);
     if (!read.isOk()) {
         throw std::system_error(read.error(), "Failed to read the settings in " + Files::pathToUnicodeString(file));
     }
@@ -137,7 +138,7 @@ void Settings::SettingsFileParser::saveSettingsFile(
     // Open the existing settings.cfg file to copy comments.  This might not be the same file
     // as the output file if we're copying the setting from the default settings.cfg for the
     // first time.  A minor change in API to pass the source file might be in order here.
-    Result<std::string, std::error_code> read = readText(disk, file);
+    Result<std::string, std::error_code> read = readSettings(disk, file);
     if (!read.isOk()) {
         Log(Debug::Error) << "Failed to read settings file " << file
                           << ", so it is not written: " << read.error().message();

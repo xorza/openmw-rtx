@@ -223,7 +223,7 @@ void PostProcessorHud::onOpen() {
 }
 
 void PostProcessorHud::onClose() {
-    Settings::ShaderManager::get().save();
+    Settings::ShaderManager::get().save(mDisk);
     Settings::Manager::saveUser(mDisk, mCfgMgr.getUserConfigPath() / "settings.cfg");
     toggleMode(Settings::ShaderManager::Mode::Normal);
 }

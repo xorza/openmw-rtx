@@ -944,7 +944,7 @@ std::unique_ptr<MyGUIPlatform::Platform> RtxRenderer::createGuiPlatform(
     mGui = manager.get();
 
     return std::make_unique<MyGUIPlatform::Platform>(
-        std::move(manager), getResources().getVFS(), resourcePath, logPath
+        mDisk, std::move(manager), getResources().getVFS(), resourcePath, logPath
     );
 }
 

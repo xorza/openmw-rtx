@@ -101,5 +101,14 @@ TEST_F(DiskFileSystemTest, whatMovesLinksAndRemovesSaysWhetherItDid) {
     EXPECT_FALSE(mDisk.exists(mFolder / "tree"));
     EXPECT_TRUE(mDisk.removeTree(mFolder / "tree").isOk());
 }
+
+/// **A text's lines end in `\n` alone, whichever system wrote it**, and one that is not there says so.
+TEST_F(DiskFileSystemTest, aTextIsReadWithItsLinesEndedOneWay) {
+    write("text", "one\r\ntwo\nthree\r\n");
+    EXPECT_EQ(mDisk.readText(mFolder / "text").value(), "one\ntwo\nthree\n");
+    write("empty", "");
+    EXPECT_EQ(mDisk.readText(mFolder / "empty").value(), "");
+    EXPECT_EQ(mDisk.readText(mFolder / "none").error().mFailure, Platform::IoFailure::NotFound);
+}
 } // namespace
 } // namespace Disk

@@ -101,7 +101,7 @@ GuiInstance::GuiInstance(GuiSetup setup)
     auto manager = std::make_unique<MyGUIRtx::RenderManager>(mRenderer, &mImages, setup.mScale);
     mRenderManager = manager.get();
     constexpr VFS::Path::NormalizedView resources("mygui");
-    mPlatform = std::make_unique<MyGUIPlatform::Platform>(std::move(manager), &mVfs, resources, "");
+    mPlatform = std::make_unique<MyGUIPlatform::Platform>(mDisk, std::move(manager), &mVfs, resources, "");
 
     mGui = std::make_unique<MyGUI::Gui>();
     mGui->initialise({});
@@ -109,7 +109,7 @@ GuiInstance::GuiInstance(GuiSetup setup)
     MyGUI::LanguageManager::getInstance().eventRequestTag = MyGUI::newDelegate(this, &GuiInstance::onRetrieveTag);
 
     mFonts = std::make_unique<Gui::InterfaceFonts>(
-        setup.mEncoding, &mVfs, *mPlatform->getDataManagerPtr(),
+        mDisk, setup.mEncoding, &mVfs, *mPlatform->getDataManagerPtr(),
         Gui::FontFit{ .mRaster = setup.mScale,
             .mView = MyGUI::RenderManager::getInstance().getViewSize(),
             .mFontSize = setup.mFontSize },

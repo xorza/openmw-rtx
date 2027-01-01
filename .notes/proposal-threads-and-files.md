@@ -317,7 +317,6 @@ One commit each; the tree works after every one. The last step needs none of the
 
 **Files**
 
-11. **The rest of upstream's files.** The Lua storage and the shader settings are then written whole.
 12. **The file rule on.**
 
 **The harness**
@@ -325,7 +324,7 @@ One commit each; the tree works after every one. The last step needs none of the
 13. **The harness without a card.** Tests: each verb with the variable set either runs on the null backend or refuses,
     and a name that is no backend is refused.
 
-Steps 11 and 13 each close their entry in `ISSUES.md`.
+Step 13 closes its entry in `ISSUES.md`.
 
 At the end: `./omw gate`, `repeat --pairs=10`, a start under ThreadSanitizer, and `bench` and a warm start against the
 commit before the first, where no difference is expected. The decisions then go to `docs/architecture.md` ("Threads",

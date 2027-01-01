@@ -4,8 +4,7 @@
 #include <cassert>
 #include <cstdint>
 #include <filesystem>
-#include <fstream>
-#include <iomanip>
+#include <format>
 #include <sstream>
 #include <string>
 #include <utility>
@@ -15,8 +14,10 @@
 #include <osgDB/ReaderWriter>
 #include <osgDB/Registry>
 
+#include <components/common/language/result.hpp>
 #include <components/debug/debuglog.hpp>
-#include <components/files/conversion.hpp>
+#include <components/disk/filesystem.hpp>
+#include <components/platform/wholefile.hpp>
 
 #include "workqueue.hpp"
 
@@ -54,72 +55,67 @@ private:
     const std::uint32_t mContextId;
     std::atomic_bool mAborted{ false };
 };
+
+/// Writes `image` under the first number that is free in `folder`, and answers its name, none where it failed.
+std::string writeScreenshotToFile(
+    Disk::FileSystem& disk,
+    const std::filesystem::path& folder,
+    const std::string& format,
+    const osg::Image& image
+) {
+    osgDB::ReaderWriter* readerwriter = osgDB::Registry::instance()->getReaderWriterForExtension(format);
+    if (!readerwriter) {
+        Log(Debug::Error) << "Error: Can't write screenshot, no '" << format << "' readerwriter found";
+        return {};
+    }
+
+    std::ostringstream encoded;
+    const osgDB::ReaderWriter::WriteResult result = readerwriter->writeImage(image, encoded);
+    if (!result.success()) {
+        Log(Debug::Error) << "Error: Can't write screenshot: " << result.message() << " code " << result.status();
+        return {};
+    }
+
+    std::int32_t shotCount = 0;
+    std::string name;
+    do {
+        name = std::format("screenshot{:03}.{}", shotCount++, format);
+    } while (disk.exists(folder / name));
+
+    if (const Result<void, Platform::IoError> written
+        = disk.writeWhole(folder / name, encoded.view(), Platform::Durability::Whole);
+        !written.isOk()) {
+        Log(Debug::Error) << "Error: Can't write screenshot " << folder / name << ": "
+                          << written.error().mCode.message();
+        return {};
+    }
+
+    return name;
+}
 } // namespace
 
 namespace SceneUtil {
-std::filesystem::path writeScreenshotToFile(
-    const std::filesystem::path& screenshotPath,
-    const std::string& screenshotFormat,
-    const osg::Image& image
-) {
-    // Count screenshots.
-    std::int32_t shotCount = 0;
-
-    // Find the first unused filename with a do-while
-    std::ostringstream stream;
-    std::string lastFileName;
-    std::filesystem::path lastFilePath;
-    do {
-        // Reset the stream
-        stream.str("");
-        stream.clear();
-
-        stream << "screenshot" << std::setw(3) << std::setfill('0') << shotCount++ << "." << screenshotFormat;
-
-        lastFileName = stream.str();
-        lastFilePath = screenshotPath / lastFileName;
-
-    } while (std::filesystem::exists(lastFilePath));
-
-    std::ofstream outStream;
-    outStream.open(lastFilePath, std::ios::binary);
-
-    osgDB::ReaderWriter* readerwriter = osgDB::Registry::instance()->getReaderWriterForExtension(screenshotFormat);
-    if (!readerwriter) {
-        Log(Debug::Error) << "Error: Can't write screenshot, no '" << screenshotFormat << "' readerwriter found";
-        return std::string();
-    }
-
-    osgDB::ReaderWriter::WriteResult result = readerwriter->writeImage(image, outStream);
-    if (!result.success()) {
-        Log(Debug::Error) << "Error: Can't write screenshot: " << result.message() << " code " << result.status();
-        return std::string();
-    }
-
-    return lastFileName;
-}
-
 WriteScreenshotToFileOperation::WriteScreenshotToFileOperation(
+    Disk::FileSystem& disk,
     std::filesystem::path screenshotPath,
     std::string screenshotFormat,
     std::function<void(std::string)> callback
 )
-    : mScreenshotPath(std::move(screenshotPath))
+    : mDisk(disk)
+    , mScreenshotPath(std::move(screenshotPath))
     , mScreenshotFormat(std::move(screenshotFormat))
     , mCallback(std::move(callback)) {}
 
 void WriteScreenshotToFileOperation::operator()(const osg::Image& image, const std::uint32_t /*contextId*/) {
-    std::filesystem::path fileName;
+    std::string fileName;
     try {
-        fileName = writeScreenshotToFile(mScreenshotPath, mScreenshotFormat, image);
+        fileName = writeScreenshotToFile(mDisk, mScreenshotPath, mScreenshotFormat, image);
     } catch (const std::exception& e) {
         Log(Debug::Error) << "Failed to write screenshot to file with path=\"" << mScreenshotPath << "\", format=\""
                           << mScreenshotFormat << "\": " << e.what();
     }
-    if (fileName.empty()) {
-        mCallback(std::string());
-    } else {
-        mCallback(Files::pathToUnicodeString(fileName));
+    mCallback(fileName);
+    if (!fileName.empty()) {
         Log(Debug::Info) << mScreenshotPath / fileName << " has been saved";
     }
 }

@@ -72,7 +72,7 @@ TEST(ResourceResourceSystem, scenemanager_getinstance_should_be_thread_safe) {
     Resource::ResourceSystem resourceSystem(threads, &vfsManager, 1.0, &encoder.getStatelessEncoder());
     Resource::SceneManager* sceneManager = resourceSystem.getSceneManager();
     const Files::ConfigurationManager configurationManager(disk);
-    sceneManager->setShaderPath(configurationManager.getLocalPath() / "resources/shaders");
+    sceneManager->setShaderPath(disk, configurationManager.getLocalPath() / "resources/shaders");
 
     auto defines = Shader::getDefaultDefines();
 
