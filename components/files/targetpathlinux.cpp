@@ -3,6 +3,8 @@
 #include <array>
 #include <utility>
 
+#include <components/disk/entry.hpp>
+#include <components/disk/filesystem.hpp>
 #include <components/platform/userhome.hpp>
 
 #include "wineutils.hpp"
@@ -80,13 +82,13 @@ std::filesystem::path TargetPath::getGlobalDataPath() const {
     return GLOBAL_DATA_PATH;
 }
 
-std::vector<std::filesystem::path> TargetPath::getInstallPaths() const {
+std::vector<std::filesystem::path> TargetPath::getInstallPaths(Disk::FileSystem& disk) const {
     std::filesystem::path homePath = getUserHome();
     if (homePath.empty()) {
         return {};
     }
 
-    std::vector<std::filesystem::path> paths(Wine::getInstallPaths(homePath));
+    std::vector<std::filesystem::path> paths(Wine::getInstallPaths(disk, homePath));
     std::array steamPaths{
         // Default (~/.steam/steam can be a symlink or a real directory)
         homePath / ".steam/steam/steamapps/common/Morrowind",
@@ -96,7 +98,7 @@ std::vector<std::filesystem::path> TargetPath::getInstallPaths() const {
         homePath / ".var/app/com.valvesoftware.Steam/.local/share/Steam/steamapps/common/Morrowind",
     };
     for (const std::filesystem::path& steam : steamPaths) {
-        if (std::filesystem::is_directory(steam)) {
+        if (disk.entryAt(steam).mKind == Disk::Entry::Kind::Folder) {
             paths.emplace_back(steam);
         }
     }

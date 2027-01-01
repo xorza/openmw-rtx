@@ -104,8 +104,9 @@ LuaUtil::LuaStateSettings createLuaStateSettings() {
 }
 } // namespace
 
-LuaManager::LuaManager(const VFS::Manager* vfs, const std::filesystem::path& libsDir)
-    : mLua(vfs, &mConfiguration, createLuaStateSettings()) {
+LuaManager::LuaManager(Disk::FileSystem& disk, const VFS::Manager* vfs, const std::filesystem::path& libsDir)
+    : mDisk(disk)
+    , mLua(vfs, &mConfiguration, createLuaStateSettings()) {
     Log(Debug::Info) << "Lua version: " << LuaUtil::getLuaVersion();
     mLua.addInternalLibSearchPath(libsDir);
 
@@ -122,7 +123,7 @@ LuaManager::~LuaManager() {
 }
 
 void LuaManager::initConfiguration(bool reload) {
-    mConfiguration.init(MWBase::Environment::get().getESMStore()->getLuaScriptsCfg(), reload);
+    mConfiguration.init(MWBase::Environment::get().getESMStore()->getLuaScriptsCfg(mDisk), reload);
     Log(Debug::Verbose) << "Lua scripts configuration (" << mConfiguration.size() << " scripts):";
     for (std::size_t i = 0; i < mConfiguration.size(); ++i) {
         Log(Debug::Verbose) << "#" << i << " " << LuaUtil::scriptCfgToString(mConfiguration[i]);

@@ -83,11 +83,11 @@ constexpr std::string_view applicationName = "RtxTool";
 /// Opens the log, loads the settings and hands the crash catcher where reports go and how long without a
 /// frame is a hang: the game's own sequence (`parseOptions` in `apps/openmw/main.cpp`), so a hang here is
 /// reported as one in the game is.
-void startLogAndSettings(const Files::ConfigurationManager& config) {
+void startLogAndSettings(Disk::FileSystem& disk, const Files::ConfigurationManager& config) {
     Startup::setupLogging(config.getLogPath(), config.getUserDataPath(), applicationName);
     Log(Debug::Info) << Version::getOpenmwVersionDescription();
 
-    Settings::Manager::load(config);
+    Settings::Manager::load(disk, config);
     Crash::setHangLimit(std::chrono::seconds(Settings::general().mCrashHangSeconds));
 }
 
@@ -399,7 +399,9 @@ ExitStatus commandFilm(const Command& command) {
 /// A tour of the content that loaded: its route planned where the world stands, printed, and flown leg by
 /// leg, or nothing flown under `--plan`.
 ExitStatus commandTour(const Command& command) {
-    return runHosted(command, planTourRun(command, frameFrom(command), readWorldMap)).mExitStatus;
+    return runHosted(command, planTourRun(command, frameFrom(command), [&command] {
+        return readWorldMap(command.mDisk);
+    })).mExitStatus;
 }
 
 /// What `nav` writes of each half of it, and reads again under `--against`.
@@ -742,7 +744,7 @@ ExitStatus dispatch(std::int32_t argc, char* argv[]) {
     }
 
     Disk::FileSystem disk;
-    Files::ConfigurationManager config;
+    Files::ConfigurationManager config(disk);
 
     // Before the chain is walked, because this is the directory the engine writes into
     // (`ownConfigDirectory`); the log below lands there too.
@@ -752,7 +754,7 @@ ExitStatus dispatch(std::int32_t argc, char* argv[]) {
 
     config.processPaths(variables, std::filesystem::current_path());
     config.readConfiguration(variables, options.mDescription);
-    startLogAndSettings(config);
+    startLogAndSettings(disk, config);
 
     // Before the verb, as `--help` is: a switch that answers instead of the command is one
     // the command never sees.
@@ -797,7 +799,7 @@ ExitStatus dispatch(std::int32_t argc, char* argv[]) {
     driverCache.sweep();
 
     // Read once for the run, which every framed verb asks three or more of.
-    const ShippedDefaults shipped(config);
+    const ShippedDefaults shipped(disk, config);
     return sCommands[static_cast<std::size_t>(*chosen)].mRun(
         Command{ .mThreads = threads,
             .mDisk = disk,

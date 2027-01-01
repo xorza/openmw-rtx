@@ -214,13 +214,13 @@ class Engine {
     Compiler::Extensions mExtensions;
     std::unique_ptr<Compiler::Context> mScriptContext;
 
+    Disk::FileSystem& mDisk;
     Files::Collections mFileCollections;
     Translation::Storage mTranslationDataStorage;
     bool mNewGame = false;
 
     Files::ConfigurationManager& mCfgMgr;
     Threads::ThreadSystem& mThreads;
-    Disk::FileSystem& mDisk;
 
     // not implemented
 

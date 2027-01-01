@@ -9,6 +9,10 @@
 
 #include "charactermanager.hpp"
 
+namespace Disk {
+class FileSystem;
+}
+
 namespace MWState {
 class StateManager : public MWBase::StateManager {
 private:
@@ -21,6 +25,7 @@ private:
     std::optional<NewGameRequest> mNewGameRequest;
     std::optional<std::pair<const Character*, std::filesystem::path>> mLoadRequest;
     State mState = State_NoGame;
+    Disk::FileSystem& mDisk;
     CharacterManager mCharacterManager;
     double mTimePlayed = 0;
     std::filesystem::path mLastSavegame;
@@ -38,7 +43,11 @@ private:
     std::map<std::int32_t, std::int32_t> buildContentFileIndexMap(const ESM::ESMReader& reader) const;
 
 public:
-    StateManager(const std::filesystem::path& saves, const std::vector<std::string>& contentFiles);
+    StateManager(
+        Disk::FileSystem& disk,
+        const std::filesystem::path& saves,
+        const std::vector<std::string>& contentFiles
+    );
 
     void requestQuit() override;
 

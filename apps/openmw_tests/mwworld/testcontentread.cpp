@@ -11,6 +11,7 @@
 
 #include <apps/openmw/mwworld/contentread.hpp>
 #include <apps/openmw/mwworld/store.hpp>
+#include <components/disk/filesystem.hpp>
 #include <components/esm/gameformat.hpp>
 #include <components/esm/refid.hpp>
 #include <components/esm3/formatversion.hpp>
@@ -70,13 +71,13 @@ protected:
     }
 
     ContentList list(const std::vector<std::string>& files, const std::vector<std::string>& grass = {}) const {
-        return ContentList{
-            .mFolders = Files::Collections(Files::PathContainer{ mFolder }), .mFiles = files, .mGroundcoverFiles = grass
-        };
+        return ContentList{ .mFolders = Files::Collections(mDisk, Files::PathContainer{ mFolder }),
+            .mFiles = files,
+            .mGroundcoverFiles = grass };
     }
 
     void read(const std::vector<std::string>& files, const std::vector<std::string>& grass = {}) {
-        readContent(list(files, grass), mVFS, mReports.mStop.get_token(), mReports, mContent);
+        readContent(mDisk, list(files, grass), mVFS, mReports.mStop.get_token(), mReports, mContent);
     }
 
     std::string modelOf(const std::string_view id) const {
@@ -88,6 +89,7 @@ protected:
         return mContent.mStore.get<ESM::Global>().search(ESM::RefId::stringRefId("gamehour")) != nullptr;
     }
 
+    mutable Disk::FileSystem mDisk;
     std::filesystem::path mFolder = TestingOpenMW::currentTestDirPath();
     VFS::Manager mVFS;
     Reports mReports;
@@ -135,17 +137,17 @@ TEST_F(ContentReadTest, aFileThatCannotBeReadThrowsByItsName) {
 
 TEST_F(ContentReadTest, aReadingOnItsOwnThreadEndsInFinish) {
     Threads::ThreadSystem threads(2);
-    ContentRead reading(threads, list({ "base.esm", "first.esp" }), mVFS, mContent);
+    ContentRead reading(threads, mDisk, list({ "base.esm", "first.esp" }), mVFS, mContent);
     reading.finish(mReports);
     EXPECT_EQ(modelOf("chair"), "first.nif");
 
     LoadedContent other;
-    ContentRead failing(threads, list({ "base.esm", "missing.esp" }), mVFS, other);
+    ContentRead failing(threads, mDisk, list({ "base.esm", "missing.esp" }), mVFS, other);
     EXPECT_THROW(failing.finish(mReports), std::runtime_error);
 
     // Never finished, as where the renderer refuses the card.
     LoadedContent abandoned;
-    const ContentRead left(threads, list({ "base.esm", "first.esp" }), mVFS, abandoned);
+    const ContentRead left(threads, mDisk, list({ "base.esm", "first.esp" }), mVFS, abandoned);
 }
 } // namespace
 } // namespace MWWorld

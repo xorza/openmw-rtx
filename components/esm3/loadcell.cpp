@@ -203,8 +203,8 @@ void Cell::saveTempMarker(ESMWriter& esm, std::int32_t tempCount) const {
     }
 }
 
-void Cell::restore(ESMReader& esm, std::size_t iCtx) const {
-    esm.restoreContext(mContextList.at(iCtx));
+void Cell::restore(Disk::FileSystem& disk, ESMReader& esm, std::size_t iCtx) const {
+    esm.openAt(disk, mContextList.at(iCtx));
 }
 
 std::string Cell::getDescription() const {

@@ -6,6 +6,7 @@
 #include <gmock/gmock.h>
 #include <gtest/gtest.h>
 
+#include <components/disk/filesystem.hpp>
 #include <components/testing/util.hpp>
 #include <components/vfs/filemap.hpp>
 #include <components/vfs/filesystemarchive.hpp>
@@ -41,22 +42,26 @@ struct VFSFileSystemArchiveTest : Test {
 };
 
 TEST_F(VFSFileSystemArchiveTest, shouldListAllFilesWhenNothingIsIgnored) {
-    FileSystemArchive archive(mDir, {});
+    Disk::FileSystem disk;
+    FileSystemArchive archive(disk, mDir, {});
     EXPECT_THAT(listResources(archive), ElementsAre(".ds_store", ".git/head", "music/.git", "music/track.mp3"));
 }
 
 TEST_F(VFSFileSystemArchiveTest, shouldSkipOnlyFilesForIgnoredNameWithoutTrailingSlash) {
-    FileSystemArchive archive(mDir, { ".git" });
+    Disk::FileSystem disk;
+    FileSystemArchive archive(disk, mDir, { ".git" });
     EXPECT_THAT(listResources(archive), ElementsAre(".ds_store", ".git/head", "music/track.mp3"));
 }
 
 TEST_F(VFSFileSystemArchiveTest, shouldSkipOnlyDirectoriesForIgnoredNameWithTrailingSlash) {
-    FileSystemArchive archive(mDir, { ".git/" });
+    Disk::FileSystem disk;
+    FileSystemArchive archive(disk, mDir, { ".git/" });
     EXPECT_THAT(listResources(archive), ElementsAre(".ds_store", "music/.git", "music/track.mp3"));
 }
 
 TEST_F(VFSFileSystemArchiveTest, shouldMatchIgnoredNamesCaseInsensitively) {
-    FileSystemArchive archive(mDir, { ".ds_store" });
+    Disk::FileSystem disk;
+    FileSystemArchive archive(disk, mDir, { ".ds_store" });
     EXPECT_THAT(listResources(archive), ElementsAre(".git/head", "music/.git", "music/track.mp3"));
 }
 } // namespace

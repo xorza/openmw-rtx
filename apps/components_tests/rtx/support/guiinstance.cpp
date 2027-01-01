@@ -13,6 +13,7 @@
 #include <MyGUI_RenderManager.h>
 #include <MyGUI_ResourceManager.h>
 
+#include <components/disk/filesystem.hpp>
 #include <components/fontloader/interfacefonts.hpp>
 #include <components/myguiplatform/myguiplatform.hpp>
 #include <components/myguiplatform/scalinglayer.hpp>
@@ -52,7 +53,7 @@ private:
 class CountedArchive final : public VFS::Archive {
 public:
     CountedArchive(const std::filesystem::path& path, VFS::FileMap overrides, std::uint32_t& reads)
-        : mArchive(path, {})
+        : mArchive(mDisk, path, {})
         , mOverrides(std::move(overrides))
         , mReads(reads) {}
 
@@ -74,6 +75,7 @@ public:
     std::string getDescription() const override { return mArchive.getDescription(); }
 
 private:
+    Disk::FileSystem mDisk;
     VFS::FileSystemArchive mArchive;
     VFS::FileMap mOverrides;
     std::uint32_t& mReads;

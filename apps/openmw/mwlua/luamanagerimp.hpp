@@ -23,6 +23,10 @@
 #include "object.hpp"
 #include "objectlists.hpp"
 
+namespace Disk {
+class FileSystem;
+}
+
 namespace Debug {
 class FrameStats;
 }
@@ -35,7 +39,7 @@ namespace MWLua {
 // and the lua world.
 class LuaManager : public MWBase::LuaManager {
 public:
-    LuaManager(const VFS::Manager* vfs, const std::filesystem::path& libsDir);
+    LuaManager(Disk::FileSystem& disk, const VFS::Manager* vfs, const std::filesystem::path& libsDir);
     LuaManager(const LuaManager&) = delete;
     ~LuaManager() override;
     LuaManager& operator=(const LuaManager&) = delete;
@@ -273,6 +277,7 @@ private:
     bool mNewGameStarted = false;
     bool mReloadAllScriptsRequested = false;
     bool mRunningSynchronizedUpdates = false;
+    Disk::FileSystem& mDisk;
     LuaUtil::ScriptsConfiguration mConfiguration;
     LuaUtil::LuaState mLua;
     LuaUi::ResourceManager mUiResourceManager;

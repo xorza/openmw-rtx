@@ -11,6 +11,10 @@
 
 #include "windowbase.hpp"
 
+namespace Disk {
+class FileSystem;
+}
+
 namespace MyGUI {
 class ScrollView;
 class EditBox;
@@ -31,7 +35,7 @@ class PostProcessorHud : public WindowBase {
     };
 
 public:
-    explicit PostProcessorHud(Files::ConfigurationManager& cfgMgr);
+    PostProcessorHud(Disk::FileSystem& disk, Files::ConfigurationManager& cfgMgr);
 
     void onOpen() override;
 
@@ -97,6 +101,7 @@ private:
 
     std::int32_t mOffset = 0;
 
+    Disk::FileSystem& mDisk;
     Files::ConfigurationManager& mCfgMgr;
 };
 } // namespace MWGui

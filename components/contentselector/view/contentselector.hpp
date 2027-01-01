@@ -12,6 +12,10 @@
 
 class QSortFilterProxyModel;
 
+namespace Disk {
+class FileSystem;
+}
+
 namespace Ui {
 class ContentSelector;
 }
@@ -27,7 +31,7 @@ protected:
     QSortFilterProxyModel* mAddonProxyModel{};
 
 public:
-    explicit ContentSelector(QWidget* parent = nullptr, bool showOMWScripts = false);
+    explicit ContentSelector(Disk::FileSystem& disk, QWidget* parent = nullptr, bool showOMWScripts = false);
 
     ~ContentSelector() override;
 
@@ -62,7 +66,7 @@ public:
 private:
     std::unique_ptr<Ui::ContentSelector> ui;
 
-    void buildContentModel(bool showOMWScripts);
+    void buildContentModel(Disk::FileSystem& disk, bool showOMWScripts);
     void buildGameFileView();
     void buildAddonView();
     void buildContextMenu();

@@ -4,8 +4,11 @@
 #include <filesystem>
 #include <utility>
 
+#include <components/common/language/result.hpp>
 #include <components/common/text/algorithm.hpp>
 #include <components/debug/debuglog.hpp>
+#include <components/disk/entry.hpp>
+#include <components/disk/filesystem.hpp>
 #include <components/files/constrainedfilestream.hpp>
 #include <components/files/conversion.hpp>
 #include <components/loadinglistener/loadinglistener.hpp>
@@ -14,19 +17,20 @@
 
 namespace VFS {
 namespace {
-bool isIgnored(const std::filesystem::directory_entry& entry, const std::vector<std::string>& ignoredNames) {
-    const std::string name = Files::pathToUnicodeString(entry.path().filename());
+bool isIgnored(const Disk::Entry& entry, const std::vector<std::string>& ignoredNames) {
+    const std::string name = Files::pathToUnicodeString(entry.mPath.filename());
     return std::ranges::any_of(ignoredNames, [&](std::string_view ignoredName) {
         const bool directory = ignoredName.ends_with('/');
         if (directory) {
             ignoredName.remove_suffix(1);
         }
-        return Common::ciEqual(name, ignoredName) && entry.is_directory() == directory;
+        return Common::ciEqual(name, ignoredName) && (entry.mKind == Disk::Entry::Kind::Folder) == directory;
     });
 }
 } // namespace
 
 FileSystemArchive::FileSystemArchive(
+    Disk::FileSystem& disk,
     std::filesystem::path path,
     const std::vector<std::string>& ignoredNames,
     Loading::Listener* listener
@@ -39,48 +43,53 @@ FileSystemArchive::FileSystemArchive(
         ++prefix;
     }
 
-    std::filesystem::recursive_directory_iterator iterator(
-        mPath, std::filesystem::directory_options::follow_directory_symlink
-    );
+    Walk walk{ .mDisk = disk, .mIgnoredNames = ignoredNames, .mListener = listener, .mPrefix = prefix, .mFolders = {} };
+    index(walk, mPath);
+}
 
-    for (auto it = std::filesystem::begin(iterator), end = std::filesystem::end(iterator); it != end;) {
-        const std::filesystem::directory_entry& entry = *it;
+// As deep as the folders are, since a link back to one the walk stands in is refused.
+// NOLINTNEXTLINE(misc-no-recursion)
+void FileSystemArchive::index(Walk& walk, const std::filesystem::path& folder) {
+    const Result<std::vector<Disk::Entry>, std::error_code> entries = walk.mDisk.list(folder);
+    if (!entries.isOk()) {
+        throw std::runtime_error(
+            "Failed to list \"" + Files::pathToUnicodeString(folder) + "\": " + entries.error().message()
+        );
+    }
 
-        if (isIgnored(entry, ignoredNames)) {
-            Log(Debug::Verbose) << "Ignoring " << entry.path();
-            it.disable_recursion_pending();
-        } else if (!entry.is_directory()) {
-            const std::filesystem::path& filePath = entry.path();
-            const std::string proper = Files::pathToUnicodeString(filePath);
-            VFS::Path::Normalized searchable(std::string_view{ proper }.substr(prefix));
-            FileSystemArchiveFile file(filePath);
-
-            const auto inserted = mIndex.emplace(std::move(searchable), std::move(file));
-            if (!inserted.second) {
-                Log(
-                    Debug::Warning
-                ) << "Found duplicate file for '"
-                  << proper << "', please check your file system for two files with the same name in different cases.";
+    walk.mFolders.push_back(folder);
+    for (const Disk::Entry& entry : entries.value()) {
+        if (isIgnored(entry, walk.mIgnoredNames)) {
+            Log(Debug::Verbose) << "Ignoring " << entry.mPath;
+        } else if (entry.mKind != Disk::Entry::Kind::Folder) {
+            indexFile(walk, entry.mPath);
+        } else {
+            std::error_code failed;
+            if (entry.mIsLink && std::ranges::any_of(walk.mFolders, [&](const std::filesystem::path& above) {
+                    return std::filesystem::equivalent(above, entry.mPath, failed);
+                })) {
+                throw std::runtime_error(
+                    "\"" + Files::pathToUnicodeString(entry.mPath) + "\" links back to a folder it stands in"
+                );
             }
-
-            if (listener != nullptr) {
-                listener->increaseProgress();
-            }
+            index(walk, entry.mPath);
         }
+    }
+    walk.mFolders.pop_back();
+}
 
-        // Exception thrown by the operator++ may not contain the context of the error like what exact path caused
-        // the problem which makes it hard to understand what's going on when iteration happens over a directory
-        // with thousands of files and subdirectories.
-        const std::filesystem::path prevPath = entry.path();
-        std::error_code ec;
-        it.increment(ec);
-        if (ec != std::error_code()) {
-            throw std::runtime_error(
-                "Failed to recursively iterate over \"" + Files::pathToUnicodeString(mPath)
-                + "\" when incrementing to the next item from \"" + Files::pathToUnicodeString(prevPath)
-                + "\": " + ec.message()
-            );
-        }
+void FileSystemArchive::indexFile(const Walk& walk, const std::filesystem::path& file) {
+    const std::string proper = Files::pathToUnicodeString(file);
+    VFS::Path::Normalized searchable(std::string_view{ proper }.substr(walk.mPrefix));
+
+    const auto inserted = mIndex.emplace(std::move(searchable), FileSystemArchiveFile(walk.mDisk, file));
+    if (!inserted.second) {
+        Log(Debug::Warning) << "Found duplicate file for '" << proper
+                            << "', please check your file system for two files with the same name in different cases.";
+    }
+
+    if (walk.mListener != nullptr) {
+        walk.mListener->increaseProgress();
     }
 }
 
@@ -100,19 +109,24 @@ std::string FileSystemArchive::getDescription() const {
 
 // ----------------------------------------------------------------------------------
 
-FileSystemArchiveFile::FileSystemArchiveFile(std::filesystem::path path)
-    : mPath(std::move(path)) {}
+FileSystemArchiveFile::FileSystemArchiveFile(Disk::FileSystem& disk, std::filesystem::path path)
+    : mDisk(disk)
+    , mPath(std::move(path)) {}
 
 Files::IStreamPtr FileSystemArchiveFile::open() {
-    return Files::openConstrainedFileStream(mPath);
+    return Files::openConstrainedFileStream(mDisk, mPath);
 }
 
 std::filesystem::file_time_type FileSystemArchiveFile::getLastModified() const {
-    return std::filesystem::last_write_time(mPath);
+    const Result<Platform::FileStat, std::error_code> stat = mDisk.stat(mPath);
+    if (!stat.isOk()) {
+        throw std::filesystem::filesystem_error("a file's time could not be asked", mPath, stat.error());
+    }
+    return stat.value().mModified;
 }
 
 Result<FileStat, std::error_code> FileSystemArchiveFile::getStat() const {
-    const Result<Platform::FileStat, std::error_code> stat = Platform::statOf(mPath);
+    const Result<Platform::FileStat, std::error_code> stat = mDisk.stat(mPath);
     if (!stat.isOk()) {
         return Err{ stat.error() };
     }

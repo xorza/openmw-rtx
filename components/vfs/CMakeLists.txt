@@ -8,6 +8,7 @@ openmw_add_library(
         openmw-files
         openmw-platform
     PRIVATE_DEPENDS
+        openmw-disk
         openmw-debug
         openmw-loadinglistener
     SOURCES

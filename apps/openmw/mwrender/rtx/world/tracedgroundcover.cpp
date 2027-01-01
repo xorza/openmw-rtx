@@ -10,13 +10,19 @@
 #include <components/esm3/esmreader.hpp>
 
 namespace MWRender {
-TracedGroundcover::TracedGroundcover(const MWWorld::GroundcoverStore& store, const float density, const bool lampLit)
-    : mStore(store)
+TracedGroundcover::TracedGroundcover(
+    Disk::FileSystem& disk,
+    const MWWorld::GroundcoverStore& store,
+    const float density,
+    const bool lampLit
+)
+    : mDisk(disk)
+    , mStore(store)
     , mDensity(density)
     , mLampLit(lampLit) {}
 
 std::unique_ptr<Terrain::RefCollector> TracedGroundcover::makeCollector() const {
-    return std::make_unique<Collector>(mStore.getEncoding());
+    return std::make_unique<Collector>(mDisk, mStore.getEncoding());
 }
 
 void TracedGroundcover::collect(
@@ -46,7 +52,7 @@ void TracedGroundcover::collect(
             const ESM::ReadersCache::BusyItem reader
                 = reading.mReaders.get(static_cast<std::size_t>(reading.mCell.mContextList[at].index));
             reader->setEncoder(&reading.mEncoder);
-            reading.mCell.restore(*reader, at);
+            reading.mCell.restore(mDisk, *reader, at);
 
             bool deleted = false;
             while (ESM::Cell::getNextRef(*reader, reading.mRef, deleted)) {

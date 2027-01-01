@@ -1,16 +1,19 @@
 #pragma once
 
 #include <filesystem>
+#include <optional>
 
 #include "multidircollection.hpp"
+
+namespace Disk {
+class FileSystem;
+}
 
 namespace Files {
 class Collections {
 public:
-    Collections();
-
-    ///< Directories are listed with increasing priority.
-    explicit Collections(Files::PathContainer directories);
+    /// Directories are listed with increasing priority.
+    explicit Collections(Disk::FileSystem& disk, Files::PathContainer directories = {});
 
     ///< Return a file collection for the given extension.
     const MultiDirCollection& getCollection(std::string_view extension) const;
@@ -28,6 +31,11 @@ public:
     const Files::PathContainer& getPaths() const;
 
 private:
+    std::optional<std::filesystem::path> find(std::string_view file) const;
+
+    /// Never null, and a pointer so that a collection is assigned over.
+    Disk::FileSystem* mDisk;
+
     Files::PathContainer mDirectories;
 
     mutable std::map<std::string, MultiDirCollection, CiComp> mCollections;

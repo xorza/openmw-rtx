@@ -9,6 +9,10 @@
 
 #include <components/toutf8/toutf8.hpp>
 
+namespace Disk {
+class FileSystem;
+}
+
 class MwIniImporter {
 public:
     using strmap = std::map<std::string, std::string>;
@@ -22,7 +26,12 @@ public:
     static multistrmap loadCfgFile(const std::filesystem::path& filename);
     void merge(multistrmap& cfg, const multistrmap& ini) const;
     void mergeFallback(multistrmap& cfg, const multistrmap& ini) const;
-    void importGameFiles(multistrmap& cfg, const multistrmap& ini, const std::filesystem::path& iniFilename) const;
+    void importGameFiles(
+        Disk::FileSystem& disk,
+        multistrmap& cfg,
+        const multistrmap& ini,
+        const std::filesystem::path& iniFilename
+    ) const;
     void importArchives(multistrmap& cfg, const multistrmap& ini) const;
     static void writeToFile(std::ostream& out, const multistrmap& cfg);
 

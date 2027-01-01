@@ -16,4 +16,5 @@ target_link_libraries(
     PRIVATE
         Boost::program_options
         openmw-components
+        openmw-disk
 )

@@ -8,6 +8,10 @@
 
 #include "esmreader.hpp"
 
+namespace Disk {
+class FileSystem;
+}
+
 namespace ESM {
 class ReadersCache {
 private:
@@ -46,7 +50,7 @@ public:
         std::list<Item>::iterator mItem;
     };
 
-    explicit ReadersCache(std::size_t capacity = 100);
+    explicit ReadersCache(Disk::FileSystem& disk, std::size_t capacity = 100);
 
     BusyItem get(std::size_t index);
 
@@ -57,6 +61,7 @@ public:
     void clear();
 
 private:
+    Disk::FileSystem& mDisk;
     const std::size_t mCapacity;
     std::map<std::size_t, std::list<Item>::iterator> mIndex;
     std::list<Item> mBusyItems;

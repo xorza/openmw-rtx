@@ -324,9 +324,10 @@ OMW::Engine::Engine(
     Threads::ThreadSystem& threads,
     Disk::FileSystem& disk
 )
-    : mCfgMgr(configurationManager)
-    , mThreads(threads)
-    , mDisk(disk) {
+    : mDisk(disk)
+    , mFileCollections(disk)
+    , mCfgMgr(configurationManager)
+    , mThreads(threads) {
     const SDL_InitFlags flags = SDL_INIT_VIDEO | SDL_INIT_GAMEPAD | SDL_INIT_JOYSTICK | SDL_INIT_SENSOR;
     if (SDL_WasInit(flags) == 0) {
         if (!SDL_Init(flags)) {
@@ -441,17 +442,17 @@ void OMW::Engine::setWindowIcon() {
 void OMW::Engine::startReading() {
     mCfgMgr.filterOutNonExistingPaths(mDataDirs);
     mDataDirs.insert(mDataDirs.begin(), mResDir / "vfs");
-    mFileCollections = Files::Collections(mDataDirs);
+    mFileCollections = Files::Collections(mDisk, mDataDirs);
 
     mVFS = std::make_unique<VFS::Manager>();
     Bsa::registerArchives(
-        mVFS.get(), mFileCollections, mArchives, true, Settings::general().mIgnoredDataNames,
+        mDisk, mVFS.get(), mFileCollections, mArchives, true, Settings::general().mIgnoredDataNames,
         &mEncoder.get()->getStatelessEncoder()
     );
 
     mContent = std::make_unique<MWWorld::LoadedContent>();
     mContentRead = std::make_unique<MWWorld::ContentRead>(
-        mThreads,
+        mThreads, mDisk,
         MWWorld::ContentList{
             .mFolders = mFileCollections,
             .mFiles = mContentFiles,
@@ -465,7 +466,7 @@ void OMW::Engine::startReading() {
 void OMW::Engine::prepareEngine() {
     const std::optional<std::filesystem::path> hostSaves = mHost->getSavesFolder();
     mStateManager = std::make_unique<MWState::StateManager>(
-        hostSaves.value_or(mCfgMgr.getUserDataPath() / "saves"), mContentFiles
+        mDisk, hostSaves.value_or(mCfgMgr.getUserDataPath() / "saves"), mContentFiles
     );
     mEnvironment.setStateManager(*mStateManager);
 
@@ -492,7 +493,7 @@ void OMW::Engine::prepareEngine() {
     mL10nManager->setPreferredLocales(Settings::general().mPreferredLocales, Settings::general().mGmstOverridesL10n);
     mEnvironment.setL10nManager(*mL10nManager);
 
-    mLuaManager = std::make_unique<MWLua::LuaManager>(mVFS.get(), mResDir / "lua_libs");
+    mLuaManager = std::make_unique<MWLua::LuaManager>(mDisk, mVFS.get(), mResDir / "lua_libs");
     mEnvironment.setLuaManager(*mLuaManager);
 
     // Create sound system
@@ -605,7 +606,7 @@ void OMW::Engine::prepareEngine() {
     mResourceSystem->getSceneManager()->setShaderPath(mResDir / "shaders");
 
     mWindowManager = std::make_unique<MWGui::WindowManager>(
-        mThreads, *mRenderer, mResourceSystem.get(), mWorkQueue, mCfgMgr.getLogPath(), mScriptConsoleMode,
+        mThreads, mDisk, *mRenderer, mResourceSystem.get(), mWorkQueue, mCfgMgr.getLogPath(), mScriptConsoleMode,
         mTranslationDataStorage, mEncoding, mExportFonts, Version::getOpenmwVersionDescription(), mCfgMgr
     );
     mWindowManager->setScriptMessageBoxesShown(mHost->showsScriptMessageBoxes());
@@ -825,7 +826,7 @@ void OMW::Engine::go() {
     mLuaWorker->join();
 
     // Save user settings
-    Settings::Manager::saveUser(mCfgMgr.getUserConfigPath() / "settings.cfg");
+    Settings::Manager::saveUser(mDisk, mCfgMgr.getUserConfigPath() / "settings.cfg");
     Settings::ShaderManager::get().save();
     mLuaManager->savePermanentStorage(mCfgMgr.getUserConfigPath());
 }

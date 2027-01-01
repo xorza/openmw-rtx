@@ -18,6 +18,10 @@
 #include "store.hpp"
 #include "tuplemeta.hpp"
 
+namespace Disk {
+class FileSystem;
+}
+
 namespace Loading {
 class Listener;
 }
@@ -257,7 +261,7 @@ private:
 public:
     void addOMWScripts(std::filesystem::path filePath) { mLuaContent.push_back(std::move(filePath)); }
 
-    ESM::LuaScriptsCfg getLuaScriptsCfg() const;
+    ESM::LuaScriptsCfg getLuaScriptsCfg(Disk::FileSystem& disk) const;
 
     /// \todo replace with SharedIterator<StoreBase>
     using iterator = std::vector<DynamicStore*>::const_iterator;

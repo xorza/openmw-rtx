@@ -39,6 +39,10 @@
 #include <components/rtx/scene/scenedesc.hpp>
 #include <components/terrain/pagedcellref.hpp>
 
+namespace Disk {
+class FileSystem;
+}
+
 namespace Threads {
 class ThreadSystem;
 }
@@ -98,7 +102,7 @@ public:
     /// The world's groundcover, which the default worldspace's ground is made with
     /// (`RtxRenderer::createGround`): what the ring stands within `[Groundcover] rendering
     /// distance` of the eye. Nothing where `[Groundcover] enabled` is off. Once a world.
-    void growGroundcover(const MWWorld::GroundcoverStore& store);
+    void growGroundcover(Disk::FileSystem& disk, const MWWorld::GroundcoverStore& store);
 
     /// Walks this frame's world into the scene, drops what the walk did not find, and says what the walk
     /// found. The sweep is here and not after the frame, so what `hand` hands over is what this walk met:

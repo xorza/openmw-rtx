@@ -7,24 +7,27 @@
 #include <utility>
 
 #include <components/common/text/utf8stream.hpp>
+#include <components/disk/entry.hpp>
+#include <components/disk/filesystem.hpp>
 
-MWState::CharacterManager::CharacterManager(std::filesystem::path saves, const std::vector<std::string>& contentFiles)
-    : mPath(std::move(saves))
+MWState::CharacterManager::CharacterManager(
+    Disk::FileSystem& disk,
+    std::filesystem::path saves,
+    const std::vector<std::string>& contentFiles
+)
+    : mDisk(disk)
+    , mPath(std::move(saves))
     , mGame(getFirstGameFile(contentFiles)) {
-    if (!std::filesystem::is_directory(mPath)) {
-        std::filesystem::create_directories(mPath);
-    } else {
-        for (const std::filesystem::path& characterDir : std::filesystem::directory_iterator(mPath)) {
-            if (std::filesystem::is_directory(characterDir)) {
-                Character character(characterDir, mGame);
+    for (const Disk::Entry& entry : listSaves(mDisk, mPath)) {
+        if (entry.mKind == Disk::Entry::Kind::Folder) {
+            Character character(mDisk, entry.mPath, mGame);
 
-                if (character.begin() != character.end()) {
-                    mCharacters.push_back(std::move(character));
-                }
+            if (character.begin() != character.end()) {
+                mCharacters.push_back(std::move(character));
             }
         }
-        mCharacters.sort();
     }
+    mCharacters.sort();
 }
 
 MWState::Character* MWState::CharacterManager::getCurrentCharacter() {
@@ -68,14 +71,14 @@ MWState::Character* MWState::CharacterManager::createCharacter(const std::string
 
     // Append an index if necessary to ensure a unique directory
     std::int32_t i = 0;
-    while (std::filesystem::exists(path)) {
+    while (mDisk.exists(path)) {
         std::ostringstream test;
         test << stream.str();
         test << " - " << ++i;
         path = mPath / test.str();
     }
 
-    return &mCharacters.emplace_front(path, mGame);
+    return &mCharacters.emplace_front(mDisk, path, mGame);
 }
 
 std::list<MWState::Character>::iterator MWState::CharacterManager::findCharacter(const MWState::Character* character) {

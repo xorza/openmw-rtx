@@ -202,6 +202,8 @@ private:
     /// question**: a ray tracer builds no OpenGL objects and keeps none.
     void compileIncrementally();
 
+    Disk::FileSystem& mDisk;
+
     std::int32_t mMaxTextureUnits = 0;
 
     /// Where `OPENMW_OSG_STATS_FILE` is written, or closed where nothing asked for it.

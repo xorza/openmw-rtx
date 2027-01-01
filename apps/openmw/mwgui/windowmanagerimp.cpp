@@ -133,6 +133,7 @@ Settings::SettingValue<bool>* findHiddenSetting(GuiWindow window) {
 
 WindowManager::WindowManager(
     Threads::ThreadSystem& threads,
+    Disk::FileSystem& disk,
     MWRender::Renderer& renderer,
     Resource::ResourceSystem* resourceSystem,
     const std::shared_ptr<SceneUtil::WorkQueue>& workQueue,
@@ -147,6 +148,7 @@ WindowManager::WindowManager(
     : mResourceSystem(resourceSystem)
     , mWorkQueue(workQueue)
     , mThreads(threads)
+    , mDisk(disk)
     , mRenderer(renderer)
     , mConsoleOnlyScripts(consoleOnlyScripts)
     , mCurrentModals()
@@ -358,7 +360,7 @@ void WindowManager::initUI() {
     mCountDialog = countDialog.get();
     mWindows.push_back(std::move(countDialog));
 
-    auto settingsWindow = std::make_unique<SettingsWindow>(mCfgMgr, mRenderer);
+    auto settingsWindow = std::make_unique<SettingsWindow>(mDisk, mCfgMgr, mRenderer);
     mSettingsWindow = settingsWindow.get();
     mWindows.push_back(std::move(settingsWindow));
     trackWindow(mSettingsWindow, makeSettingsWindowSettingValues());
@@ -449,7 +451,7 @@ void WindowManager::initUI() {
     mWindows.push_back(std::move(debugWindow));
     trackWindow(mDebugWindow, makeDebugWindowSettingValues());
 
-    auto postProcessorHud = std::make_unique<PostProcessorHud>(mCfgMgr);
+    auto postProcessorHud = std::make_unique<PostProcessorHud>(mDisk, mCfgMgr);
     mPostProcessorHud = postProcessorHud.get();
     mWindows.push_back(std::move(postProcessorHud));
     trackWindow(mPostProcessorHud, makePostprocessorWindowSettingValues());

@@ -295,6 +295,8 @@ elseif(LINUX)
             contentstore/storelinux.cpp
             disk/filesystemlinux.cpp
             files/constrainedfilestreamlinux.cpp
+            settings/parserlinux.cpp
+            vfs/filesystemarchivelinux.cpp
             platform/filelinux.cpp
             threads/threadsystemlinux.cpp
             platform/folderlinux.cpp

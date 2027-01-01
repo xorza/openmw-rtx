@@ -48,8 +48,9 @@ void PostProcessorHud::ListWrapper::onKeyButtonPressed(MyGUI::KeyCode key, MyGUI
     MyGUI::ListBox::onKeyButtonPressed(key, ch);
 }
 
-PostProcessorHud::PostProcessorHud(Files::ConfigurationManager& cfgMgr)
+PostProcessorHud::PostProcessorHud(Disk::FileSystem& disk, Files::ConfigurationManager& cfgMgr)
     : WindowBase("openmw_postprocessor_hud.layout")
+    , mDisk(disk)
     , mCfgMgr(cfgMgr) {
     getWidget(mActiveList, "ActiveList");
     getWidget(mInactiveList, "InactiveList");
@@ -223,7 +224,7 @@ void PostProcessorHud::onOpen() {
 
 void PostProcessorHud::onClose() {
     Settings::ShaderManager::get().save();
-    Settings::Manager::saveUser(mCfgMgr.getUserConfigPath() / "settings.cfg");
+    Settings::Manager::saveUser(mDisk, mCfgMgr.getUserConfigPath() / "settings.cfg");
     toggleMode(Settings::ShaderManager::Mode::Normal);
 }
 

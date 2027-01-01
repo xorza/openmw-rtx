@@ -207,12 +207,12 @@ void WorldMirror::detach() {
     mContent.reset();
 }
 
-void WorldMirror::growGroundcover(const MWWorld::GroundcoverStore& store) {
+void WorldMirror::growGroundcover(Disk::FileSystem& disk, const MWWorld::GroundcoverStore& store) {
     assert(mGroundcover == nullptr && "the default worldspace's ground made twice for one world");
 
     if (mKnobs.mGroundcoverReach > 0.0f) {
         mGroundcover
-            = std::make_unique<TracedGroundcover>(store, mKnobs.mGroundcoverDensity, mKnobs.mGroundcoverLampLit);
+            = std::make_unique<TracedGroundcover>(disk, store, mKnobs.mGroundcoverDensity, mKnobs.mGroundcoverLampLit);
     }
 }
 

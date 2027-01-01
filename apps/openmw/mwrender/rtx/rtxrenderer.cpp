@@ -348,7 +348,7 @@ osg::ref_ptr<osg::Group> RtxRenderer::createSceneRoot() noexcept {
 std::unique_ptr<Ground> RtxRenderer::createGround(const GroundSpec& spec) noexcept {
     expectGameCall();
     if (spec.mWorldspace == ESM::Cell::sDefaultWorldspaceId) {
-        mMirror.growGroundcover(spec.mGroundcoverStore);
+        mMirror.growGroundcover(mDisk, spec.mGroundcoverStore);
     }
 
     return std::make_unique<TracedGround>(spec, *getResources().getSceneManager(), Mask_Terrain, mMirror.getRing());

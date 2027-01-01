@@ -12,6 +12,7 @@
 #include <apps/openmw/mwrender/rtx/content/vfsstamps.hpp>
 #include <components/contentstore/key.hpp>
 #include <components/contentstore/vfsstamp.hpp>
+#include <components/disk/filesystem.hpp>
 #include <components/testing/util.hpp>
 #include <components/vfs/filesystemarchive.hpp>
 #include <components/vfs/manager.hpp>
@@ -28,12 +29,13 @@ void write(const std::filesystem::path& path, const std::string_view text) {
 /// back, as an extraction restores it, it answers another, where the folder's name and the time alone
 /// answered the same and the store its old chain. No file under the name is no stamp.
 TEST(RtxVfsStampsTest, aFileReplacedWithItsTimeKeptIsAnotherStamp) {
+    Disk::FileSystem disk;
     const std::filesystem::path folder = TestingOpenMW::currentTestDirPath() / "data";
     std::filesystem::create_directories(folder / "textures");
     const std::filesystem::path file = folder / "textures" / "wall.dds";
     write(file, "one");
     VFS::Manager vfs;
-    vfs.addArchive(std::make_unique<VFS::FileSystemArchive>(folder, std::vector<std::string>()));
+    vfs.addArchive(std::make_unique<VFS::FileSystemArchive>(disk, folder, std::vector<std::string>()));
     vfs.buildIndex();
     VfsStamps stamps(vfs);
     constexpr VFS::Path::NormalizedView path("textures/wall.dds");

@@ -95,6 +95,7 @@ QList<QPair<std::int32_t, QListWidgetItem*>> sortedSelectedItems(QListWidget* li
 } // namespace
 
 Launcher::DataFilesPage::DataFilesPage(
+    Disk::FileSystem& disk,
     const Files::ConfigurationManager& cfg,
     Config::GameSettings& gameSettings,
     Config::LauncherSettings& launcherSettings,
@@ -102,6 +103,7 @@ Launcher::DataFilesPage::DataFilesPage(
 )
     : QWidget(parent)
     , mDirectoryPickerDialog(new QDialog(this))
+    , mDisk(disk)
     , mCfgMgr(cfg)
     , mGameSettings(gameSettings)
     , mLauncherSettings(launcherSettings)
@@ -112,7 +114,7 @@ Launcher::DataFilesPage::DataFilesPage(
 
     ui.directoryListWidget->installEventFilter(this);
 
-    mSelector = new ContentSelectorView::ContentSelector(ui.contentSelectorWidget, /*showOMWScripts=*/true);
+    mSelector = new ContentSelectorView::ContentSelector(mDisk, ui.contentSelectorWidget, /*showOMWScripts=*/true);
     const QString encoding = mGameSettings.value("encoding", { "win1252" }).value;
     mSelector->setEncoding(encoding);
 
@@ -902,7 +904,7 @@ void Launcher::DataFilesPage::addArchivesFromDir(const QString& path) {
 
     for (const auto& fileinfo : dir.entryInfoList(archiveFilter)) {
         const auto absPath = fileinfo.absoluteFilePath();
-        if (Bsa::BSAFile::detectVersion(QtUtil::pathFromQString(absPath)) == Bsa::BsaVersion::Unknown) {
+        if (Bsa::BSAFile::detectVersion(mDisk, QtUtil::pathFromQString(absPath)) == Bsa::BsaVersion::Unknown) {
             continue;
         }
 
@@ -989,7 +991,7 @@ void Launcher::DataFilesPage::reloadCells() {
             selectedFiles = std::move(filteredFiles);
 
             CellNameLoader cellNameLoader;
-            QSet<QString> set = cellNameLoader.getCellNames(selectedFiles);
+            QSet<QString> set = cellNameLoader.getCellNames(mDisk, selectedFiles);
             QStringList cellNamesList(set.begin(), set.end());
             std::ranges::sort(cellNamesList);
 

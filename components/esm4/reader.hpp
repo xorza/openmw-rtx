@@ -43,6 +43,10 @@
 #include "common.hpp"
 #include "loadtes4.hpp"
 
+namespace Disk {
+class FileSystem;
+}
+
 namespace ToUTF8 {
 class StatelessUtf8Encoder;
 }
@@ -142,6 +146,7 @@ enum class LocalizedStringType {
 };
 
 class Reader {
+    Disk::FileSystem& mDisk;
     VFS::Manager const* mVFS{};
     Header mHeader; // ESM4 header
     ESM::GameFormat mGameFormat = ESM::GameFormat::Unknown;
@@ -180,19 +185,12 @@ class Reader {
     // After calling close() the structure may be reused to load a new file.
     // void close();
 
-    // Raw opening. Opens the file and sets everything up but doesn't parse the header.
-    void openRaw(Files::IStreamPtr&& stream, const std::filesystem::path& filename);
-
-    // Load ES file from a new stream, parses the header.
-    // Closes the currently open file first, if any.
-    void open(Files::IStreamPtr&& stream, const std::filesystem::path& filename);
-
-    Reader() = default;
-
     bool getStringImpl(std::string& str, std::size_t size, std::istream& stream, bool hasNull = false);
 
 public:
+    /// @param disk what the file's strings are read from beside it, where there is no `vfs`.
     Reader(
+        Disk::FileSystem& disk,
         Files::IStreamPtr&& esmStream,
         const std::filesystem::path& filename,
         VFS::Manager const* vfs,
@@ -201,8 +199,6 @@ public:
     );
 
     ~Reader();
-
-    void open(const std::filesystem::path& filename);
 
     void close();
 

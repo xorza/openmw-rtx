@@ -157,6 +157,7 @@ private:
 namespace MWRender {
 GlRenderer::GlRenderer(const RendererSpec& spec)
     : Renderer(spec)
+    , mDisk(spec.mDisk)
     , mSelectDepthFormatOperation(new SceneUtil::SelectDepthFormatOperation())
     , mSelectColorFormatOperation(new SceneUtil::Color::SelectColorFormatOperation()) {
     mViewer = new osgViewer::Viewer;
@@ -620,7 +621,7 @@ std::unique_ptr<Ground> GlRenderer::createGround(const GroundSpec& spec) {
             const float density = Settings::groundcover().mDensity;
 
             groundcover = std::make_unique<Groundcover>(
-                resourceSystem->getSceneManager(), density, groundcoverDistance, spec.mGroundcoverStore
+                mDisk, resourceSystem->getSceneManager(), density, groundcoverDistance, spec.mGroundcoverStore
             );
             quadTreeWorld->addChunkManager(groundcover.get());
             resourceSystem->addResourceManager(groundcover.get());

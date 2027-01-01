@@ -4,7 +4,11 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <fstream>
+#include <ios>
 #include <limits>
+#include <memory>
+#include <stdexcept>
 #include <utility>
 
 #include <components/esm/concepts.hpp>
@@ -247,6 +251,11 @@ void Land::loadData(std::int32_t dataTypes, LandData& data) const {
     }
 
     ESMReader reader;
+    auto file = std::make_unique<std::ifstream>(mContext.filename, std::ios::binary);
+    if (!file->is_open()) {
+        throw std::runtime_error("the land's file will not open");
+    }
+    reader.openRaw(std::move(file), mContext.filename);
     reader.restoreContext(mContext);
 
     loadLandRecordData(dataTypes, reader, data);

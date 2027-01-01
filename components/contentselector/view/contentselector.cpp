@@ -12,7 +12,7 @@
 
 #include "ui_contentselector.h"
 
-ContentSelectorView::ContentSelector::ContentSelector(QWidget* parent, bool showOMWScripts)
+ContentSelectorView::ContentSelector::ContentSelector(Disk::FileSystem& disk, QWidget* parent, bool showOMWScripts)
     : QObject(parent)
     , ui(std::make_unique<Ui::ContentSelector>()) {
     ui->setupUi(parent);
@@ -23,17 +23,17 @@ ContentSelectorView::ContentSelector::ContentSelector(QWidget* parent, bool show
         ui->refreshButton->setHidden(true);
     }
 
-    buildContentModel(showOMWScripts);
+    buildContentModel(disk, showOMWScripts);
     buildGameFileView();
     buildAddonView();
 }
 
 ContentSelectorView::ContentSelector::~ContentSelector() = default;
 
-void ContentSelectorView::ContentSelector::buildContentModel(bool showOMWScripts) {
+void ContentSelectorView::ContentSelector::buildContentModel(Disk::FileSystem& disk, bool showOMWScripts) {
     QIcon warningIcon(ui->addonView->style()->standardIcon(QStyle::SP_MessageBoxWarning));
     QIcon errorIcon(ui->addonView->style()->standardIcon(QStyle::SP_MessageBoxCritical));
-    mContentModel = new ContentSelectorModel::ContentModel(this, warningIcon, errorIcon, showOMWScripts);
+    mContentModel = new ContentSelectorModel::ContentModel(disk, this, warningIcon, errorIcon, showOMWScripts);
 }
 
 void ContentSelectorView::ContentSelector::buildGameFileView() {

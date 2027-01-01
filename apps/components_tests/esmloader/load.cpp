@@ -1,5 +1,6 @@
 #include <gtest/gtest.h>
 
+#include <components/disk/filesystem.hpp>
 #include <components/esm3/loadacti.hpp> // IWYU pragma: keep: the record whole, which the stores' templates instantiate
 #include <components/esm3/loadcell.hpp> // IWYU pragma: keep: the record whole, which the stores' templates instantiate
 #include <components/esm3/loadcont.hpp> // IWYU pragma: keep: the record whole, which the stores' templates instantiate
@@ -20,11 +21,13 @@ using namespace EsmLoader;
 
 struct EsmLoaderTest : Test {
     const Files::PathContainer mDataDirs{ { std::filesystem::path{ OPENMW_DATA_DIR } } };
-    const Files::Collections mFileCollections{ mDataDirs };
+    Disk::FileSystem mDisk;
+    const Files::Collections mFileCollections{ mDisk, mDataDirs };
     const std::vector<std::string> mContentFiles{ { "template.omwgame" } };
 };
 
 TEST_F(EsmLoaderTest, loadEsmDataShouldSupportOmwgame) {
+    Disk::FileSystem disk;
     Query query;
     query.mLoadActivators = true;
     query.mLoadCells = true;
@@ -33,9 +36,9 @@ TEST_F(EsmLoaderTest, loadEsmDataShouldSupportOmwgame) {
     query.mLoadGameSettings = true;
     query.mLoadLands = true;
     query.mLoadStatics = true;
-    ESM::ReadersCache readers;
+    ESM::ReadersCache readers(disk);
     ToUTF8::Utf8Encoder* const encoder = nullptr;
-    const EsmData esmData = loadEsmData(query, mContentFiles, mFileCollections, readers, encoder);
+    const EsmData esmData = loadEsmData(mDisk, query, mContentFiles, mFileCollections, readers, encoder);
     EXPECT_EQ(esmData.mActivators.size(), 0);
     EXPECT_EQ(esmData.mCells.size(), 1);
     EXPECT_EQ(esmData.mContainers.size(), 0);
@@ -46,6 +49,7 @@ TEST_F(EsmLoaderTest, loadEsmDataShouldSupportOmwgame) {
 }
 
 TEST_F(EsmLoaderTest, shouldIgnoreCellsWhenQueryLoadCellsIsFalse) {
+    Disk::FileSystem disk;
     Query query;
     query.mLoadActivators = true;
     query.mLoadCells = false;
@@ -54,9 +58,9 @@ TEST_F(EsmLoaderTest, shouldIgnoreCellsWhenQueryLoadCellsIsFalse) {
     query.mLoadGameSettings = true;
     query.mLoadLands = true;
     query.mLoadStatics = true;
-    ESM::ReadersCache readers;
+    ESM::ReadersCache readers(disk);
     ToUTF8::Utf8Encoder* const encoder = nullptr;
-    const EsmData esmData = loadEsmData(query, mContentFiles, mFileCollections, readers, encoder);
+    const EsmData esmData = loadEsmData(mDisk, query, mContentFiles, mFileCollections, readers, encoder);
     EXPECT_EQ(esmData.mActivators.size(), 0);
     EXPECT_EQ(esmData.mCells.size(), 0);
     EXPECT_EQ(esmData.mContainers.size(), 0);
@@ -67,6 +71,7 @@ TEST_F(EsmLoaderTest, shouldIgnoreCellsWhenQueryLoadCellsIsFalse) {
 }
 
 TEST_F(EsmLoaderTest, shouldIgnoreCellsGameSettingsWhenQueryLoadGameSettingsIsFalse) {
+    Disk::FileSystem disk;
     Query query;
     query.mLoadActivators = true;
     query.mLoadCells = true;
@@ -75,9 +80,9 @@ TEST_F(EsmLoaderTest, shouldIgnoreCellsGameSettingsWhenQueryLoadGameSettingsIsFa
     query.mLoadGameSettings = false;
     query.mLoadLands = true;
     query.mLoadStatics = true;
-    ESM::ReadersCache readers;
+    ESM::ReadersCache readers(disk);
     ToUTF8::Utf8Encoder* const encoder = nullptr;
-    const EsmData esmData = loadEsmData(query, mContentFiles, mFileCollections, readers, encoder);
+    const EsmData esmData = loadEsmData(mDisk, query, mContentFiles, mFileCollections, readers, encoder);
     EXPECT_EQ(esmData.mActivators.size(), 0);
     EXPECT_EQ(esmData.mCells.size(), 1);
     EXPECT_EQ(esmData.mContainers.size(), 0);
@@ -88,10 +93,11 @@ TEST_F(EsmLoaderTest, shouldIgnoreCellsGameSettingsWhenQueryLoadGameSettingsIsFa
 }
 
 TEST_F(EsmLoaderTest, shouldIgnoreAllWithDefaultQuery) {
+    Disk::FileSystem disk;
     const Query query;
-    ESM::ReadersCache readers;
+    ESM::ReadersCache readers(disk);
     ToUTF8::Utf8Encoder* const encoder = nullptr;
-    const EsmData esmData = loadEsmData(query, mContentFiles, mFileCollections, readers, encoder);
+    const EsmData esmData = loadEsmData(mDisk, query, mContentFiles, mFileCollections, readers, encoder);
     EXPECT_EQ(esmData.mActivators.size(), 0);
     EXPECT_EQ(esmData.mCells.size(), 0);
     EXPECT_EQ(esmData.mContainers.size(), 0);
@@ -102,6 +108,7 @@ TEST_F(EsmLoaderTest, shouldIgnoreAllWithDefaultQuery) {
 }
 
 TEST_F(EsmLoaderTest, loadEsmDataShouldSkipUnsupportedFormats) {
+    Disk::FileSystem disk;
     Query query;
     query.mLoadActivators = true;
     query.mLoadCells = true;
@@ -111,9 +118,9 @@ TEST_F(EsmLoaderTest, loadEsmDataShouldSkipUnsupportedFormats) {
     query.mLoadLands = true;
     query.mLoadStatics = true;
     const std::vector<std::string> contentFiles{ { "script.omwscripts" } };
-    ESM::ReadersCache readers;
+    ESM::ReadersCache readers(disk);
     ToUTF8::Utf8Encoder* const encoder = nullptr;
-    const EsmData esmData = loadEsmData(query, contentFiles, mFileCollections, readers, encoder);
+    const EsmData esmData = loadEsmData(mDisk, query, contentFiles, mFileCollections, readers, encoder);
     EXPECT_EQ(esmData.mActivators.size(), 0);
     EXPECT_EQ(esmData.mCells.size(), 0);
     EXPECT_EQ(esmData.mContainers.size(), 0);

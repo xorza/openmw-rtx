@@ -16,6 +16,7 @@
 #include <components/cellreferences/cellreferences.hpp>
 #include <components/cellreferences/cellreferencesbuilder.hpp>
 #include <components/cellreferences/placedreference.hpp>
+#include <components/disk/filesystem.hpp>
 #include <components/esm/refid.hpp>
 #include <components/esm3/cellref.hpp>
 #include <components/esm3/esmreader.hpp>
@@ -40,9 +41,10 @@ RefId named(const std::string_view name) {
 /// Every cell of `path`, with `visit` handed the reader where the references begin.
 template <class Visit>
 void visitCells(const std::filesystem::path& path, Visit&& visit) {
+    Disk::FileSystem disk;
     ESMReader reader;
     reader.setIndex(0);
-    reader.open(path);
+    reader.open(disk, path);
     while (reader.hasMoreRecs()) {
         reader.getRecName();
         reader.getRecHeader();

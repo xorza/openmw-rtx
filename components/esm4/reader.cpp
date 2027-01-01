@@ -41,6 +41,7 @@
 #include <components/bsa/memorystream.hpp>
 #include <components/common/text/lower.hpp>
 #include <components/debug/debuglog.hpp>
+#include <components/disk/filesystem.hpp>
 #include <components/esm/refid.hpp>
 #include <components/files/constrainedfilestream.hpp>
 #include <components/files/conversion.hpp>
@@ -178,16 +179,21 @@ ReaderContext::ReaderContext()
 }
 
 Reader::Reader(
+    Disk::FileSystem& disk,
     Files::IStreamPtr&& esmStream,
     const std::filesystem::path& filename,
     VFS::Manager const* vfs,
     const ToUTF8::StatelessUtf8Encoder* encoder,
     bool ignoreMissingLocalizedStrings
 )
-    : mVFS(vfs)
+    : mDisk(disk)
+    , mVFS(vfs)
     , mEncoder(encoder)
     , mStream(std::move(esmStream))
     , mIgnoreMissingLocalizedStrings(ignoreMissingLocalizedStrings) {
+    // A read the system refused is thrown, and not taken for the end.
+    mStream->exceptions(std::ios::badbit);
+
     // used by ESMReader only?
     mCtx.filename = filename;
 
@@ -270,43 +276,6 @@ void Reader::close() {
     // mHeader.blank();
 }
 
-void Reader::openRaw(Files::IStreamPtr&& stream, const std::filesystem::path& filename) {
-    close();
-
-    mStream = std::move(stream);
-    mCtx.filename = filename;
-    mCtx.fileRead = 0;
-    mStream->seekg(0, mStream->end);
-    mFileSize = static_cast<std::size_t>(mStream->tellg());
-    mStream->seekg(0, mStream->beg);
-}
-
-void Reader::open(Files::IStreamPtr&& stream, const std::filesystem::path& filename) {
-    openRaw(std::move(stream), filename);
-
-    // should at least have the size of ESM3 record header (20 or 24 bytes for ESM4)
-    if (mFileSize < 16) {
-        throw std::runtime_error("File too small");
-    }
-    std::uint32_t modVer = 0;
-    if (getExact(modVer)) // get the first 4 bytes of the record header only
-    {
-        // FIXME: need to setup header/context
-        // Each branch states its own case, kept apart to be read and changed as its own.
-        // NOLINTBEGIN(bugprone-branch-clone)
-        if (modVer == REC_TES4) {
-        } else {
-        }
-        // NOLINTEND(bugprone-branch-clone)
-    }
-
-    throw std::runtime_error("Unknown file format"); // can't yet use fail() as mCtx is not setup
-}
-
-void Reader::open(const std::filesystem::path& filename) {
-    open(Files::openConstrainedFileStream(filename), filename);
-}
-
 void Reader::setRecHeaderSize(const std::size_t size) {
     mCtx.recHeaderSize = size;
 }
@@ -359,15 +328,15 @@ void Reader::buildLStringIndex(LocalizedStringType stringType, std::string_view 
         fileName += language;
         fileName += suffix;
         std::filesystem::path fsPath = mCtx.filename.parent_path() / strings / fileName;
-        if (!std::filesystem::exists(fsPath)) {
+        if (!mDisk.exists(fsPath)) {
             fileName = prefix;
             fileName += altLanguage;
             fileName += suffix;
             fsPath = mCtx.filename.parent_path() / strings / fileName;
         }
 
-        if (std::filesystem::exists(fsPath)) {
-            const Files::IStreamPtr stream = Files::openConstrainedFileStream(fsPath);
+        if (mDisk.exists(fsPath)) {
+            const Files::IStreamPtr stream = Files::openConstrainedFileStream(mDisk, fsPath);
             buildLStringIndex(stringType, *stream);
             return;
         }

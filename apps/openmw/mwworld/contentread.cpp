@@ -99,6 +99,7 @@ void ensureNeededRecords(ESMStore& store) {
 } // namespace
 
 void readContent(
+    Disk::FileSystem& disk,
     const ContentList& list,
     const VFS::Manager& vfs,
     const std::stop_token& stop,
@@ -115,10 +116,10 @@ void readContent(
 
     into.mFormats.assign(list.mFiles.size(), ESM::GameFormat::Unknown);
     ToUTF8::Utf8Encoder encoder(list.mEncoding);
-    ESM::ReadersCache readers;
+    ESM::ReadersCache readers(disk);
 
     GameContentLoader gameContentLoader;
-    EsmLoader esmLoader(into.mStore, readers, vfs, &encoder, into.mFormats);
+    EsmLoader esmLoader(disk, into.mStore, readers, vfs, &encoder, into.mFormats);
 
     gameContentLoader.addLoader(".esm", esmLoader);
     gameContentLoader.addLoader(".esp", esmLoader);
@@ -154,20 +155,22 @@ void readContent(
     if (!list.mGroundcoverFiles.empty() && !stop.stop_requested()) {
         Log(Debug::Info) << "Loading groundcover:";
         into.mGroundcover.init(
-            into.mStore.get<ESM::Static>(), list.mFolders, list.mGroundcoverFiles, list.mEncoding, &reports
+            disk, into.mStore.get<ESM::Static>(), list.mFolders, list.mGroundcoverFiles, list.mEncoding, &reports
         );
     }
 }
 
 ContentRead::ContentRead(
     Threads::ThreadSystem& threads,
+    Disk::FileSystem& disk,
     ContentList list,
     const VFS::Manager& vfs,
     LoadedContent& into
 ) {
     mJob.start(
-        threads, "content", 1, [this, list = std::move(list), &vfs, &into](const std::stop_token& stop, Threads::Job&) {
-            readContent(list, vfs, stop, mReports, into);
+        threads, "content", 1,
+        [this, &disk, list = std::move(list), &vfs, &into](const std::stop_token& stop, Threads::Job&) {
+            readContent(disk, list, vfs, stop, mReports, into);
         }
     );
 }

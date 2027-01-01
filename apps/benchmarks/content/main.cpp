@@ -25,6 +25,7 @@
 #include <apps/openmw/mwworld/ptr.hpp>
 #include <components/common/hash/hashstate.hpp>
 #include <components/debug/debuglog.hpp>
+#include <components/disk/filesystem.hpp>
 #include <components/esm/position.hpp>
 #include <components/esm/refid.hpp>
 #include <components/esm3/loadcell.hpp>
@@ -64,14 +65,15 @@ struct Content {
 
     explicit Content(const std::vector<std::filesystem::path>& files) {
         Files::PathContainer folders;
-        ContentList list;
+        Disk::FileSystem disk;
+        ContentList list{ .mFolders = Files::Collections(disk), .mFiles = {}, .mGroundcoverFiles = {} };
         for (const std::filesystem::path& file : files) {
             folders.push_back(file.parent_path());
             list.mFiles.push_back(Files::pathToUnicodeString(file.filename()));
         }
-        list.mFolders = Files::Collections(folders);
+        list.mFolders = Files::Collections(disk, folders);
         Loading::Listener silent;
-        readContent(list, VFS::Manager{}, {}, silent, mLoaded);
+        readContent(disk, list, VFS::Manager{}, {}, silent, mLoaded);
         mStore.setUp();
         mStore.validateRecords();
     }

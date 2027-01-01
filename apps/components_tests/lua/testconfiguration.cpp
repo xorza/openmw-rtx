@@ -5,6 +5,7 @@
 #include <gmock/gmock.h>
 #include <gtest/gtest.h>
 
+#include <components/disk/filesystem.hpp>
 #include <components/esm3/esmreader.hpp>
 #include <components/esm3/esmwriter.hpp>
 #include <components/esm3/formatversion.hpp>
@@ -176,6 +177,7 @@ TEST(LuaConfigurationTest, ConfInit) {
 }
 
 TEST(LuaConfigurationTest, Serialization) {
+    Disk::FileSystem disk;
     sol::state lua;
     LuaUtil::BasicSerializer serializer;
 
@@ -272,7 +274,7 @@ TEST(LuaConfigurationTest, Serialization) {
     }
 
     {
-        ESM::ReadersCache readers(4);
+        ESM::ReadersCache readers(disk, 4);
         readers.get(0)->openRaw(std::make_unique<std::istringstream>("dummyData"), "a.omwaddon");
         readers.get(1)->openRaw(std::make_unique<std::istringstream>("dummyData"), "b.omwaddon");
         readers.get(2)->openRaw(std::make_unique<std::istringstream>("dummyData"), "Morrowind.esm");

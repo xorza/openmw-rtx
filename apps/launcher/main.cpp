@@ -21,7 +21,8 @@ std::int32_t runLauncher(std::int32_t argc, char* argv[]) {
 
     boost::program_options::variables_map variables;
     boost::program_options::options_description description;
-    Files::ConfigurationManager configurationManager;
+    Disk::FileSystem disk;
+    Files::ConfigurationManager configurationManager(disk);
     configurationManager.addCommonOptions(description);
     configurationManager.readConfiguration(variables, description, true);
 
@@ -39,7 +40,6 @@ std::int32_t runLauncher(std::int32_t argc, char* argv[]) {
 
         QtUtil::installQtTranslations(app, "launcher", resourcesPath);
 
-        Disk::FileSystem disk;
         Launcher::MainDialog mainWin(disk, configurationManager);
 
         Launcher::FirstRunDialogResult result = mainWin.showFirstRunDialog();

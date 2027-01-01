@@ -20,6 +20,10 @@
 
 #include "loadtes3.hpp"
 
+namespace Disk {
+class FileSystem;
+}
+
 namespace LuaUtil {
 class ScriptsConfiguration;
 }
@@ -94,8 +98,11 @@ public:
      */
     ESM_Context getContext();
 
-    /** Restore a previously saved context */
+    /** Restore a previously saved context of the open file */
     void restoreContext(const ESM_Context& rc);
+
+    /// Restores a context of any file, which is opened first where the reader stands in another.
+    void openAt(Disk::FileSystem& disk, const ESM_Context& rc);
 
     /** Close the file, resets all information. After calling close()
         the structure may be reused to load a new file.
@@ -110,9 +117,9 @@ public:
     /// currently open file first, if any.
     void open(std::unique_ptr<std::istream>&& stream, const std::filesystem::path& name);
 
-    void open(const std::filesystem::path& file);
+    void open(Disk::FileSystem& disk, const std::filesystem::path& file);
 
-    void openRaw(const std::filesystem::path& filename);
+    void openRaw(Disk::FileSystem& disk, const std::filesystem::path& filename);
 
     /// Get the current position in the file. Make sure that the file has been opened!
     std::size_t getFileOffset() const { return mEsm->tell(); }

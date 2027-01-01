@@ -1,12 +1,12 @@
 #include "esmreader.hpp"
 
 #include <algorithm>
+#include <cassert>
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
 #include <filesystem>
 #include <format>
-#include <fstream> // IWYU pragma: keep: a file stream whole, which the stream pointer converts from
 #include <ios>
 #include <istream>
 #include <memory>
@@ -20,8 +20,8 @@
 #include <components/esm/esmcommon.hpp>
 #include <components/esm/formid.hpp>
 #include <components/esm/refid.hpp>
+#include <components/files/constrainedfilestream.hpp>
 #include <components/files/conversion.hpp>
-#include <components/files/openfile.hpp>
 
 #include "cellid.hpp"
 #include "formatversion.hpp"
@@ -43,16 +43,20 @@ ESMReader::ESMReader()
 }
 
 void ESMReader::restoreContext(const ESM_Context& rc) {
-    // Reopen the file if necessary
-    if (mCtx.filename != rc.filename) {
-        openRaw(rc.filename);
-    }
+    assert(mCtx.filename == rc.filename);
 
     // Copy the data
     mCtx = rc;
 
     // Make sure we seek to the right place
     mEsm->seek(mCtx.filePos);
+}
+
+void ESMReader::openAt(Disk::FileSystem& disk, const ESM_Context& rc) {
+    if (mCtx.filename != rc.filename) {
+        openRaw(disk, rc.filename);
+    }
+    restoreContext(rc);
 }
 
 void ESMReader::close() {
@@ -121,8 +125,8 @@ void ESMReader::openRaw(std::unique_ptr<std::istream>&& stream, const std::files
     mCtx.leftFile = static_cast<std::streamsize>(mFileSize = mEsm->getSize());
 }
 
-void ESMReader::openRaw(const std::filesystem::path& filename) {
-    openRaw(Files::openBinaryInputFileStream(filename), filename);
+void ESMReader::openRaw(Disk::FileSystem& disk, const std::filesystem::path& filename) {
+    openRaw(Files::openConstrainedFileStream(disk, filename), filename);
 }
 
 void ESMReader::open(std::unique_ptr<std::istream>&& stream, const std::filesystem::path& name) {
@@ -137,8 +141,8 @@ void ESMReader::open(std::unique_ptr<std::istream>&& stream, const std::filesyst
     mHeader.load(*this);
 }
 
-void ESMReader::open(const std::filesystem::path& file) {
-    open(Files::openBinaryInputFileStream(file), file);
+void ESMReader::open(Disk::FileSystem& disk, const std::filesystem::path& file) {
+    open(Files::openConstrainedFileStream(disk, file), file);
 }
 
 std::string ESMReader::getHNOString(NAME name) {

@@ -1,14 +1,12 @@
 #include "cellnameloader.hpp"
 
-#include <fstream>
-
 #include <components/debug/debuglog.hpp>
 #include <components/esm/format.hpp>
 #include <components/esm3/loadcell.hpp>
-#include <components/files/openfile.hpp>
+#include <components/files/constrainedfilestream.hpp>
 #include <components/qtutil/filepath.hpp>
 
-QSet<QString> CellNameLoader::getCellNames(const QStringList& contentPaths) {
+QSet<QString> CellNameLoader::getCellNames(Disk::FileSystem& disk, const QStringList& contentPaths) {
     QSet<QString> cellNames;
     ESM::ESMReader esmReader;
 
@@ -19,10 +17,7 @@ QSet<QString> CellNameLoader::getCellNames(const QStringList& contentPaths) {
         }
         try {
             std::filesystem::path filepath = QtUtil::pathFromQString(contentPath);
-            auto stream = Files::openBinaryInputFileStream(filepath);
-            if (!stream->is_open()) {
-                continue;
-            }
+            auto stream = Files::openConstrainedFileStream(disk, filepath);
 
             const ESM::Format format = ESM::readFormat(*stream);
             if (format != ESM::Format::Tes3) {

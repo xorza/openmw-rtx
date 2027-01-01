@@ -14,6 +14,10 @@
 
 #include "toolline.hpp"
 
+namespace Disk {
+class FileSystem;
+}
+
 namespace Threads {
 class ThreadSystem;
 }
@@ -150,10 +154,10 @@ struct Framed {
 /// directory is the last.
 class ShippedDefaults {
 public:
-    explicit ShippedDefaults(const Files::ConfigurationManager& config);
+    ShippedDefaults(Disk::FileSystem& disk, const Files::ConfigurationManager& config);
 
     /// Out of `file`, a `defaults.bin`: what a test reads its own of.
-    explicit ShippedDefaults(const std::filesystem::path& file);
+    ShippedDefaults(Disk::FileSystem& disk, const std::filesystem::path& file);
 
     /// What the file says of `setting`, the registry's own, read as the game reads its text: a
     /// number through `Common::toNumeric`, which refuses one that is not finite, and a

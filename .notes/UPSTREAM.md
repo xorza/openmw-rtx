@@ -45,8 +45,15 @@ resolves by keeping the seam.
 ## Who reaches a file
 
 - **`main` makes the `Disk::FileSystem` and the constructors pass it on** (`docs/architecture.md`, "Files"):
-  `OMW::Engine`, `MWWorld::World`, the launcher's `MainDialog` and its `GraphicsPage` take it. Cost: a conflict where
-  upstream changes one of those constructors.
+  the game's managers and windows that read or write, the configuration, the settings, the archives, the content readers
+  and the launcher's pages take it. Cost: a conflict where upstream changes one of those constructors or calls one.
+- **A content file, a loose file and an archive are read by position through `Files::openConstrainedFileStream`**, in
+  place of `openBinaryInputFileStream`, and a read the system refuses is thrown to the reader.
+- **`ESMReader::restoreContext` moves within the open file, and `openAt` opens the file first.** A reader of a save or a
+  record never opens one, and needs nothing to open it with.
+- **A settings file that stands and cannot be read stops the start, and is not written over by a save.** Upstream takes
+  it for an empty one.
+- `ESM4::Reader`'s openers that no caller had are gone.
 
 ## The rasterizer's picture
 

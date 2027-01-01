@@ -24,6 +24,10 @@
 #include "navmeshrendermode.hpp"
 #include "windowmode.hpp"
 
+namespace Disk {
+class FileSystem;
+}
+
 namespace Files {
 struct ConfigurationManager;
 }
@@ -43,10 +47,10 @@ public:
     static void clear();
     ///< clears all settings and default settings
 
-    static std::filesystem::path load(const Files::ConfigurationManager& cfgMgr);
+    static std::filesystem::path load(Disk::FileSystem& disk, const Files::ConfigurationManager& cfgMgr);
     ///< load settings from all active config dirs. Returns the path of the last loaded file.
 
-    static void saveUser(const std::filesystem::path& file);
+    static void saveUser(Disk::FileSystem& disk, const std::filesystem::path& file);
     ///< save user settings to file
 
     static void resetPendingChanges();

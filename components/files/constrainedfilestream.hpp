@@ -15,27 +15,30 @@ namespace Files {
 /// A file stream constrained to a specific region in the file, specified by the 'start' and 'length' parameters.
 using ConstrainedFileStream = StreamWithBuffer<ConstrainedFileStreamBuf>;
 
-/// A stream over `length` bytes of a shared file from `start`, which reads alongside every other stream over it.
-inline IStreamPtr openConstrainedFileStream(SharedFile file, std::size_t start, std::size_t length) {
-    return std::make_unique<ConstrainedFileStream>(
-        std::make_unique<ConstrainedFileStreamBuf>(std::move(file), start, length)
-    );
-}
+/// What a stream's length is where it runs to the file's end.
+inline constexpr std::size_t sToTheEnd = std::numeric_limits<std::size_t>::max();
 
-/// A stream over a file of its own, from `start` to the file's end unless `length` says otherwise.
-inline IStreamPtr openConstrainedFileStream(
-    const std::filesystem::path& filename,
-    std::size_t start = 0,
-    std::size_t length = std::numeric_limits<std::size_t>::max()
-) {
-    SharedFile file = openSharedFile(filename);
-    if (length == std::numeric_limits<std::size_t>::max()) {
-        const Result<std::uint64_t, std::error_code> size = Platform::File::size(*file);
+/// A stream over `length` bytes of a shared file from `start`, which reads alongside every other stream over it.
+inline IStreamPtr openConstrainedFileStream(SharedFile file, std::size_t start = 0, std::size_t length = sToTheEnd) {
+    if (length == sToTheEnd) {
+        const Result<std::uint64_t, std::error_code> size = file->size();
         if (!size.isOk()) {
             throw std::system_error(size.error(), "Failed to ask the size of an open file");
         }
         length = static_cast<std::size_t>(size.value()) - start;
     }
-    return openConstrainedFileStream(std::move(file), start, length);
+    return std::make_unique<ConstrainedFileStream>(
+        std::make_unique<ConstrainedFileStreamBuf>(std::move(file), start, length)
+    );
+}
+
+/// The same over a file of its own.
+inline IStreamPtr openConstrainedFileStream(
+    Disk::FileSystem& disk,
+    const std::filesystem::path& filename,
+    std::size_t start = 0,
+    std::size_t length = sToTheEnd
+) {
+    return openConstrainedFileStream(openSharedFile(disk, filename), start, length);
 }
 } // namespace Files

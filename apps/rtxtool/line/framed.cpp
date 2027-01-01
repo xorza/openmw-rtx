@@ -23,12 +23,12 @@
 #include <components/threads/threadsystem.hpp>
 
 namespace RtxTool {
-ShippedDefaults::ShippedDefaults(const Files::ConfigurationManager& config)
-    : ShippedDefaults(config.getActiveConfigPaths().front() / "defaults.bin") {}
+ShippedDefaults::ShippedDefaults(Disk::FileSystem& disk, const Files::ConfigurationManager& config)
+    : ShippedDefaults(disk, config.getActiveConfigPaths().front() / "defaults.bin") {}
 
-ShippedDefaults::ShippedDefaults(const std::filesystem::path& file) {
+ShippedDefaults::ShippedDefaults(Disk::FileSystem& disk, const std::filesystem::path& file) {
     Settings::SettingsFileParser parser;
-    parser.loadSettingsFile(file, mShipped, true, false);
+    parser.loadSettingsFile(disk, file, mShipped, true, false);
 }
 
 const std::string& ShippedDefaults::getText(const Settings::BaseSettingValue& setting) const {

@@ -494,6 +494,7 @@ void MwIniImporter::addPaths(std::vector<std::filesystem::path>& output, std::ve
 }
 
 void MwIniImporter::importGameFiles(
+    Disk::FileSystem& disk,
     multistrmap& cfg,
     const multistrmap& ini,
     const std::filesystem::path& iniFilename
@@ -552,7 +553,7 @@ void MwIniImporter::importGameFiles(
     ESM::ESMReader reader;
     reader.setEncoder(&encoder);
     for (auto& file : contentFiles) {
-        reader.open(file.second);
+        reader.open(disk, file.second);
         std::vector<std::string> dependencies;
         for (auto& gameFile : reader.getGameFiles()) {
             dependencies.push_back(gameFile.name);

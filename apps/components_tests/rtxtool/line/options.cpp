@@ -733,7 +733,8 @@ TEST(RtxOwnConfigTest, theDirectoryIsMadeAndComesLast) {
 /// **A run's own directory is named for this process**: under `rtxtool`, `<time>-<process id>`, with its
 /// saves inside it.
 TEST(RtxOwnConfigTest, aRunsDirectoryIsItsOwn) {
-    const Files::ConfigurationManager config;
+    Disk::FileSystem disk;
+    const Files::ConfigurationManager config(disk);
     const std::string run = nameThisRun();
     EXPECT_TRUE(run.ends_with(std::format("-{}", Platform::Process::currentId()))) << run;
     const std::string time = run.substr(0, run.find('-'));

@@ -4,6 +4,7 @@
 #include <boost/program_options/options_description.hpp>
 #include <boost/program_options/variables_map.hpp>
 
+#include <components/disk/filesystem.hpp>
 #include <components/qtutil/application.hpp>
 #include <components/qtutil/filepath.hpp>
 #include <components/qtutil/translations.hpp>
@@ -13,9 +14,10 @@
 
 namespace {
 std::int32_t runWizard(std::int32_t argc, char* argv[]) {
+    Disk::FileSystem disk;
     boost::program_options::variables_map variables;
     boost::program_options::options_description description;
-    Files::ConfigurationManager configurationManager;
+    Files::ConfigurationManager configurationManager(disk);
     configurationManager.addCommonOptions(description);
     configurationManager.readConfiguration(variables, description, true);
 

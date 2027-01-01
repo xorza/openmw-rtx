@@ -2,20 +2,28 @@
 
 #include <algorithm>
 #include <filesystem>
-#include <fstream>
+#include <istream>
+#include <sstream>
 #include <string>
 #include <string_view>
+#include <utility>
+#include <vector>
 
 #include <components/common/text/algorithm.hpp>
+#include <components/disk/entry.hpp>
+#include <components/disk/filesystem.hpp>
+#include <components/platform/wholefile.hpp>
 
 namespace Files::Wine {
 namespace Impl {
 inline std::filesystem::path searchRegistryPath(
-    std::ifstream& stream,
+    Disk::FileSystem& disk,
+    std::istream& stream,
     const std::filesystem::path& dosdevicesPath,
     std::string_view subKey,
     std::string_view valueName
 ) {
+    stream.clear();
     stream.seekg(0);
 
     bool isRegEntry = false;
@@ -59,7 +67,7 @@ inline std::filesystem::path searchRegistryPath(
             path[0] = Common::toLower(path[0]);
             std::filesystem::path installPath = dosdevicesPath / path;
 
-            if (std::filesystem::is_directory(installPath)) {
+            if (disk.entryAt(installPath).mKind == Disk::Entry::Kind::Folder) {
                 return installPath;
             }
         }
@@ -68,31 +76,32 @@ inline std::filesystem::path searchRegistryPath(
 }
 } // namespace Impl
 
-inline std::vector<std::filesystem::path> getInstallPaths(const std::filesystem::path& homePath) {
+inline std::vector<std::filesystem::path> getInstallPaths(
+    Disk::FileSystem& disk,
+    const std::filesystem::path& homePath
+) {
     std::vector<std::filesystem::path> paths;
 
     const std::filesystem::path registryPath = homePath / ".wine/system.reg";
-    if (!std::filesystem::is_regular_file(registryPath)) {
+    std::string registry;
+    if (!disk.readWhole(registryPath, registry, Platform::sUnbounded).isOk()) {
         return paths;
     }
-
-    std::ifstream registryFile(registryPath);
-    if (!registryFile.is_open()) {
-        return {};
-    }
+    std::istringstream registryFile(std::move(registry));
 
     const std::filesystem::path dosdevicesPath = homePath / ".wine/dosdevices";
     {
         std::filesystem::path path = Impl::searchRegistryPath(
-            registryFile, dosdevicesPath, "Bethesda Softworks\\\\Morrowind]", "\"Installed Path\"=\""
+            disk, registryFile, dosdevicesPath, "Bethesda Softworks\\\\Morrowind]", "\"Installed Path\"=\""
         );
         if (!path.empty()) {
             paths.emplace_back(std::move(path));
         }
     }
     {
-        std::filesystem::path path
-            = Impl::searchRegistryPath(registryFile, dosdevicesPath, "GOG.com\\\\Games\\\\1435828767]", "\"PATH\"=\"");
+        std::filesystem::path path = Impl::searchRegistryPath(
+            disk, registryFile, dosdevicesPath, "GOG.com\\\\Games\\\\1435828767]", "\"PATH\"=\""
+        );
         if (!path.empty()) {
             paths.emplace_back(std::move(path));
         }

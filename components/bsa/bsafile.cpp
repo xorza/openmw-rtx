@@ -38,6 +38,8 @@
 #include <system_error>
 #include <utility>
 
+#include <components/common/language/result.hpp>
+#include <components/disk/filesystem.hpp>
 #include <components/esm/fourcc.hpp>
 #include <components/files/constrainedfilestream.hpp>
 #include <components/files/utils.hpp>
@@ -275,24 +277,24 @@ void Bsa::BSAFile::writeHeader() {
 }
 
 /// Open an archive file.
-void BSAFile::open(const std::filesystem::path& file) {
+void BSAFile::open(Disk::FileSystem& disk, const std::filesystem::path& file) {
     if (mIsLoaded) {
         close();
     }
 
     mFilepath = file;
-    if (std::filesystem::exists(file)) {
-        std::ifstream input(mFilepath, std::ios_base::binary);
-        readHeader(input);
-        mIsLoaded = true;
-    } else {
+    const bool stood = disk.exists(file);
+    if (!stood) {
         {
             std::fstream(mFilepath, std::ios::binary | std::ios::out);
         }
         writeHeader();
-        mIsLoaded = true;
     }
-    mFile = Files::openSharedFile(mFilepath);
+    mFile = Files::openSharedFile(disk, mFilepath);
+    if (stood) {
+        readHeader(*Files::openConstrainedFileStream(mFile));
+    }
+    mIsLoaded = true;
 }
 
 /// Close the archive, write the updated headers to the file
@@ -395,17 +397,18 @@ void Bsa::BSAFile::addFile(const std::string& filename, std::istream& file) {
     mHasChanged = true;
 }
 
-BsaVersion Bsa::BSAFile::detectVersion(const std::filesystem::path& filePath) {
-    std::ifstream input(filePath, std::ios_base::binary);
+BsaVersion Bsa::BSAFile::detectVersion(Disk::FileSystem& disk, const std::filesystem::path& filePath) {
+    const Result<Disk::File, std::error_code> file = disk.open(filePath);
+    if (!file.isOk()) {
+        return BsaVersion::Unknown;
+    }
 
     // Get essential header numbers
 
     // First 12 bytes
-    std::uint32_t head[3];
-
-    input.read(reinterpret_cast<char*>(head), sizeof(head));
-
-    if (input.gcount() != sizeof(head)) {
+    std::array<std::uint32_t, 3> head{};
+    const Result<std::size_t, std::error_code> got = file.value().readAt(0, std::as_writable_bytes(std::span(head)));
+    if (!got.isOk() || got.value() != sizeof(head)) {
         return BsaVersion::Unknown;
     }
 

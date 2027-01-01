@@ -46,7 +46,7 @@ protected:
     Compiler::Extensions mExtensions;
     Translation::Storage mTranslations;
     MWDialogue::DialogueManager mDialogueManager{ mExtensions, mTranslations };
-    LuaManager mLuaManager{ nullptr, {} };
+    LuaManager mLuaManager{ mDisk, nullptr, {} };
     LuaUtil::LuaState mLua{ nullptr, nullptr };
     const ESM::RefId mScriptId = ESM::RefId::stringRefId("result_locals");
     const ESM::RefId mActorId = ESM::RefId::stringRefId("result_actor");

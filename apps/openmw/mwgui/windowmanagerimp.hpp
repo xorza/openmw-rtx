@@ -42,6 +42,10 @@
 #include "tooltips.hpp"
 #include "windowbase.hpp"
 
+namespace Disk {
+class FileSystem;
+}
+
 namespace Threads {
 class ThreadSystem;
 }
@@ -124,6 +128,7 @@ public:
 
     WindowManager(
         Threads::ThreadSystem& threads,
+        Disk::FileSystem& disk,
         MWRender::Renderer& renderer,
         Resource::ResourceSystem* resourceSystem,
         const std::shared_ptr<SceneUtil::WorkQueue>& workQueue,
@@ -465,6 +470,7 @@ private:
 
     std::unique_ptr<MyGUIPlatform::Platform> mGuiPlatform;
     Threads::ThreadSystem& mThreads;
+    Disk::FileSystem& mDisk;
     MWRender::Renderer& mRenderer;
 
     /// The fonts and every text drawn with them, refitted on each layout

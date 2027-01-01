@@ -128,7 +128,7 @@ void Launcher::MainDialog::createPages() {
         return;
     }
 
-    mDataFilesPage = new DataFilesPage(mCfgMgr, mGameSettings, mLauncherSettings, this);
+    mDataFilesPage = new DataFilesPage(mDisk, mCfgMgr, mGameSettings, mLauncherSettings, this);
     mGraphicsPage
         = new GraphicsPage(mDisk, DlssLibrary::foldersIn(mCfgMgr.getUserLocalDataPath(), mCfgMgr.getLocalPath()), this);
     mImportPage = new ImportPage(mCfgMgr, mGameSettings, mLauncherSettings, this);
@@ -475,7 +475,7 @@ bool Launcher::MainDialog::setupGameData() {
 bool Launcher::MainDialog::setupGraphicsSettings() {
     Settings::Manager::clear(); // Ensure to clear previous settings in case we had already loaded settings.
     try {
-        Settings::Manager::load(mCfgMgr);
+        Settings::Manager::load(mDisk, mCfgMgr);
         return true;
     } catch (std::exception& e) {
         cfgError(
@@ -551,7 +551,7 @@ bool Launcher::MainDialog::writeSettings() {
     // Graphics settings
     const auto settingsPath = mCfgMgr.getUserConfigPath() / "settings.cfg";
     try {
-        Settings::Manager::saveUser(settingsPath);
+        Settings::Manager::saveUser(mDisk, settingsPath);
     } catch (std::exception& e) {
         const QString msg = QStringLiteral("<br><b>Error writing settings.cfg</b><br><br>%1<br><br>%2")
                                 .arg(QtUtil::pathToQString(settingsPath).toHtmlEscaped())

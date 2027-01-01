@@ -73,6 +73,7 @@ target_link_libraries(
     openmw-wizard
     PRIVATE
         openmw-components-qt
+        openmw-disk
         openmw-startup
         Qt::Widgets
         Qt::Core

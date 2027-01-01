@@ -13,6 +13,8 @@ WindowedStream::WindowedStream(IStreamPtr stream, const std::size_t windowSize)
     , mWindowSize(windowSize)
     , mWindow(std::make_unique_for_overwrite<char[]>(windowSize)) {
     assert(windowSize > 0);
+    // A read the system refused is thrown to the reader, which would else take it for the end.
+    mStream->exceptions(std::ios::badbit);
     mStream->seekg(0, std::ios::end);
     mSize = static_cast<std::size_t>(mStream->tellg());
 }

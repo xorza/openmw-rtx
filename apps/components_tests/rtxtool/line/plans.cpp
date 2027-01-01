@@ -48,14 +48,14 @@ namespace bpo = boost::program_options;
 class RtxPlanTest : public testing::Test {
 protected:
     RtxPlanTest()
-        : mShipped([] {
+        : mShipped([this] {
             const std::filesystem::path file = TestingOpenMW::currentTestDirPath() / "plan-shipped.bin";
             std::ofstream(file, std::ios::binary) << TestingOpenMW::encodeBase64(
                 "[Video]\ngamma = 1.25\n[Cells]\npreload distance = 1000\npreload num threads = 1\n"
                 "preload cell cache min = 12\npreload cell cache max = 20\n[Physics]\nasync num threads = 1\n"
                 "[RTX]\nupscale = balanced\nupscaler = dlss\n"
             );
-            return ShippedDefaults(file);
+            return ShippedDefaults(mDisk, file);
         }()) {}
 
     /// Plans `arguments` under `verb` with `plan` over `framed`, keeping the line for as long as the command
@@ -110,7 +110,7 @@ protected:
     const ToolOptions mOptions = makeOptions(Rtx::ValidationLevel::Off);
     Threads::ThreadSystem mThreads{ 9 };
     Disk::FileSystem mDisk;
-    Files::ConfigurationManager mConfig;
+    Files::ConfigurationManager mConfig{ mDisk };
     const std::filesystem::path mOwnDirectory = TestingOpenMW::currentTestDirPath() / "own";
     const ShippedDefaults mShipped;
     ToolLine mLine;
@@ -535,9 +535,10 @@ TEST_F(RtxPlanTest, aTourSeesTenCellsAndUpscalesBalancedThroughTheShippedUpscale
 
 /// **An empty defaults file is read as one that names nothing**, and a setting asked of it is refused by name.
 TEST(RtxShippedDefaultsTest, anEmptyFileNamesNothing) {
+    Disk::FileSystem disk;
     const std::filesystem::path file = TestingOpenMW::currentTestDirPath() / "empty-shipped.bin";
     std::ofstream(file, std::ios::binary).flush();
-    const ShippedDefaults empty(file);
+    const ShippedDefaults empty(disk, file);
     EXPECT_EQ(
         Rtx::Testing::refusalOf([&] { empty.get(Settings::video().mGamma); }), "defaults.bin names no [Video] gamma"
     );

@@ -18,6 +18,10 @@ class QAbstractItemModel;
 class QMenu;
 class QTimer;
 
+namespace Disk {
+class FileSystem;
+}
+
 namespace Files {
 struct ConfigurationManager;
 }
@@ -48,7 +52,8 @@ class DataFilesPage : public QWidget {
     QMenu* mDirectoryPickerMenu{};
 
 public:
-    explicit DataFilesPage(
+    DataFilesPage(
+        Disk::FileSystem& disk,
         const Files::ConfigurationManager& cfg,
         Config::GameSettings& gameSettings,
         Config::LauncherSettings& launcherSettings,
@@ -103,6 +108,7 @@ private:
     TextInputDialog* mNewProfileDialog;
     TextInputDialog* mCloneProfileDialog;
 
+    Disk::FileSystem& mDisk;
     const Files::ConfigurationManager& mCfgMgr;
 
     Config::GameSettings& mGameSettings;

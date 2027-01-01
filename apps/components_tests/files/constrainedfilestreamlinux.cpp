@@ -1,5 +1,6 @@
 #include <gtest/gtest.h>
 
+#include <components/disk/filesystem.hpp>
 #include <components/files/constrainedfilestream.hpp>
 #include <components/files/constrainedfilestreambuf.hpp>
 #include <components/files/istreamptr.hpp>
@@ -10,8 +11,9 @@ namespace {
 /// buffer throws it, which a stream holds as its bad bit for the parser reading it. A folder opens for reading
 /// on Linux and reads as `EISDIR`.
 TEST(FilesConstrainedFileStreamLinuxTest, aReadTheSystemFailsTurnsTheStreamBad) {
+    Disk::FileSystem disk;
     const Files::IStreamPtr stream
-        = Files::openConstrainedFileStream(Files::openSharedFile(TestingOpenMW::currentTestDirPath()), 0, 16);
+        = Files::openConstrainedFileStream(Files::openSharedFile(disk, TestingOpenMW::currentTestDirPath()), 0, 16);
     char byte = 0;
     stream->read(&byte, 1);
     EXPECT_TRUE(stream->bad());

@@ -8,6 +8,10 @@
 #include <components/esm3/formatversion.hpp>
 #include <components/esm3/savedgame.hpp>
 
+namespace Disk {
+class FileSystem;
+}
+
 namespace ESM {
 class ESMReader;
 }
@@ -40,5 +44,5 @@ struct SaveVersionTooNewError : SaveFormatVersionError {
 /// Opens a saved game and answers its profile, with the reader at the record behind it. Throws for a file that is no
 /// save, for a format this build does not read, and for a file cut short: every record is walked over first, so what
 /// the running game gives way to is whole.
-ESM::SavedGame openSave(ESM::ESMReader& reader, const std::filesystem::path& file);
+ESM::SavedGame openSave(Disk::FileSystem& disk, ESM::ESMReader& reader, const std::filesystem::path& file);
 } // namespace MWState

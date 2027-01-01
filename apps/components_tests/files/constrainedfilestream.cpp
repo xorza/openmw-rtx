@@ -9,6 +9,7 @@
 
 #include <gtest/gtest.h>
 
+#include <components/disk/filesystem.hpp>
 #include <components/files/constrainedfilestream.hpp>
 #include <components/files/constrainedfilestreambuf.hpp>
 #include <components/testing/util.hpp>
@@ -48,7 +49,8 @@ std::string readRest(std::istream& stream) {
 }
 
 TEST(FilesConstrainedFileStreamTest, readsItsRangeAndEndsWhereTheRangeDoes) {
-    const Files::IStreamPtr stream = Files::openConstrainedFileStream(writeFile(), sStart, sLength);
+    Disk::FileSystem disk;
+    const Files::IStreamPtr stream = Files::openConstrainedFileStream(disk, writeFile(), sStart, sLength);
     EXPECT_EQ(readRest(*stream), expected(sStart, sLength));
     EXPECT_EQ(stream->get(), std::char_traits<char>::eof());
 }
@@ -58,12 +60,13 @@ TEST(FilesConstrainedFileStreamTest, readsItsRangeAndEndsWhereTheRangeDoes) {
 /// past the range's end, which stops there; each followed by a small read, which goes on from where the large one
 /// ended.
 TEST(FilesConstrainedFileStreamTest, aLargeReadIsItsRangesBytesAtEveryBoundary) {
+    Disk::FileSystem disk;
     const std::filesystem::path path = writeFile();
     constexpr std::size_t sBuffer = 8192;
     for (const std::size_t skip : { std::size_t{ 0 }, std::size_t{ 1 }, std::size_t{ 100 } }) {
         for (const std::size_t count : { sBuffer - 1, sBuffer, sBuffer + 1, sLength - 101, sLength }) {
             SCOPED_TRACE(testing::Message() << "skip " << skip << ", count " << count);
-            const Files::IStreamPtr stream = Files::openConstrainedFileStream(path, sStart, sLength);
+            const Files::IStreamPtr stream = Files::openConstrainedFileStream(disk, path, sStart, sLength);
             std::string skipped(skip, '\0');
             stream->read(skipped.data(), static_cast<std::streamsize>(skip));
             std::string read(count, '\0');
@@ -84,13 +87,15 @@ TEST(FilesConstrainedFileStreamTest, aLargeReadIsItsRangesBytesAtEveryBoundary) 
 }
 
 TEST(FilesConstrainedFileStreamTest, aFileOfItsOwnRunsToTheFilesEnd) {
-    const Files::IStreamPtr stream = Files::openConstrainedFileStream(writeFile(), sStart);
+    Disk::FileSystem disk;
+    const Files::IStreamPtr stream = Files::openConstrainedFileStream(disk, writeFile(), sStart);
     // 20000 - 5000 bytes, the file's from the start.
     EXPECT_EQ(readRest(*stream), expected(sStart, sFileSize - sStart));
 }
 
 TEST(FilesConstrainedFileStreamTest, aReadPastTheEndStopsAtTheEnd) {
-    const Files::IStreamPtr stream = Files::openConstrainedFileStream(writeFile(), sStart, sLength);
+    Disk::FileSystem disk;
+    const Files::IStreamPtr stream = Files::openConstrainedFileStream(disk, writeFile(), sStart, sLength);
     std::string bytes(20, '\0');
     stream->seekg(9990);
     stream->read(bytes.data(), 20);
@@ -101,7 +106,8 @@ TEST(FilesConstrainedFileStreamTest, aReadPastTheEndStopsAtTheEnd) {
 }
 
 TEST(FilesConstrainedFileStreamTest, seeksAnswerAsAFilesDo) {
-    const Files::IStreamPtr stream = Files::openConstrainedFileStream(writeFile(), sStart, sLength);
+    Disk::FileSystem disk;
+    const Files::IStreamPtr stream = Files::openConstrainedFileStream(disk, writeFile(), sStart, sLength);
 
     // The end itself is a position, which reads nothing.
     stream->seekg(10000);
@@ -131,7 +137,8 @@ TEST(FilesConstrainedFileStreamTest, seeksAnswerAsAFilesDo) {
 }
 
 TEST(FilesConstrainedFileStreamTest, streamsOverOneFileKeepTheirOwnPositionsAndOutliveTheOwner) {
-    Files::SharedFile file = Files::openSharedFile(writeFile());
+    Disk::FileSystem disk;
+    Files::SharedFile file = Files::openSharedFile(disk, writeFile());
     const Files::IStreamPtr first = Files::openConstrainedFileStream(file, 0, sFileSize);
     const Files::IStreamPtr second = Files::openConstrainedFileStream(file, sStart, sLength);
     file.reset();

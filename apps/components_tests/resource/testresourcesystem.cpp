@@ -24,6 +24,7 @@
 #include <osg/Vec4f>
 #include <osg/ref_ptr>
 
+#include <components/disk/filesystem.hpp>
 #include <components/files/configurationmanager.hpp>
 #include <components/resource/cachebudget.hpp>
 #include <components/resource/imageheader.hpp>
@@ -64,12 +65,13 @@ public:
 };
 
 TEST(ResourceResourceSystem, scenemanager_getinstance_should_be_thread_safe) {
+    Disk::FileSystem disk;
     Threads::ThreadSystem threads(2);
     const VFS::Manager vfsManager;
     const ToUTF8::Utf8Encoder encoder(ToUTF8::WINDOWS_1252);
     Resource::ResourceSystem resourceSystem(threads, &vfsManager, 1.0, &encoder.getStatelessEncoder());
     Resource::SceneManager* sceneManager = resourceSystem.getSceneManager();
-    const Files::ConfigurationManager configurationManager;
+    const Files::ConfigurationManager configurationManager(disk);
     sceneManager->setShaderPath(configurationManager.getLocalPath() / "resources/shaders");
 
     auto defines = Shader::getDefaultDefines();

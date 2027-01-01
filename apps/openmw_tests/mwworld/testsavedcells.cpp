@@ -21,6 +21,7 @@
 #include <apps/openmw/mwworld/store.hpp>
 #include <apps/openmw/mwworld/worldmodel.hpp>
 #include <apps/openmw_tests/mwlua/quietlua.hpp>
+#include <components/disk/filesystem.hpp>
 #include <components/esm/defs.hpp>
 #include <components/esm/position.hpp>
 #include <components/esm/refid.hpp>
@@ -124,8 +125,9 @@ public:
     }
 
     std::vector<CellStore::SavedChange> load(const std::filesystem::path& path) {
+        Disk::FileSystem disk;
         ESM::ESMReader reader;
-        reader.open(path);
+        reader.open(disk, path);
         std::vector<CellStore::SavedChange> changes;
         while (reader.hasMoreRecs()) {
             EXPECT_EQ(reader.getRecName(), ESM::REC_CSTA);
@@ -146,11 +148,12 @@ private:
 
 /// The records of a save, byte for byte. The cells are written in no order.
 std::vector<std::string> recordsOf(const std::filesystem::path& path) {
+    Disk::FileSystem disk;
     std::ifstream stream(path, std::ios::binary);
     const std::string bytes(std::istreambuf_iterator<char>(stream), {});
     std::vector<std::string> records;
     ESM::ESMReader reader;
-    reader.open(path);
+    reader.open(disk, path);
     while (reader.hasMoreRecs()) {
         const std::size_t start = reader.getFileOffset();
         reader.getRecName();

@@ -7,17 +7,26 @@
 
 #include "categories.hpp"
 
+namespace Disk {
+class FileSystem;
+}
+
 namespace Settings {
 class SettingsFileParser {
 public:
     void loadSettingsFile(
+        Disk::FileSystem& disk,
         const std::filesystem::path& file,
         CategorySettingValueMap& settings,
         bool base64Encoded = false,
         bool overrideExisting = false
     );
 
-    void saveSettingsFile(const std::filesystem::path& file, const CategorySettingValueMap& settings);
+    void saveSettingsFile(
+        Disk::FileSystem& disk,
+        const std::filesystem::path& file,
+        const CategorySettingValueMap& settings
+    );
 
 private:
     /// Increment i until it longer points to a whitespace character

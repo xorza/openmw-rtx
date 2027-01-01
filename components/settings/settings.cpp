@@ -12,6 +12,7 @@
 #include <components/common/text/algorithm.hpp>
 #include <components/common/text/conversion.hpp>
 #include <components/debug/debuglog.hpp>
+#include <components/disk/filesystem.hpp>
 #include <components/files/configurationmanager.hpp>
 
 #include "migration.hpp"
@@ -70,7 +71,7 @@ void Manager::clear() {
     mChangedSettings.clear();
 }
 
-std::filesystem::path Manager::load(const Files::ConfigurationManager& cfgMgr) {
+std::filesystem::path Manager::load(Disk::FileSystem& disk, const Files::ConfigurationManager& cfgMgr) {
     SettingsFileParser parser;
     const std::vector<std::filesystem::path>& paths = cfgMgr.getActiveConfigPaths();
     if (paths.empty()) {
@@ -82,12 +83,12 @@ std::filesystem::path Manager::load(const Files::ConfigurationManager& cfgMgr) {
 
     // Create the settings manager and load default settings file.
     const auto defaultsBin = paths.front() / defaultSettingsFile;
-    if (!std::filesystem::exists(defaultsBin)) {
+    if (!disk.exists(defaultsBin)) {
         throw std::runtime_error(
             "No default settings file found! Make sure the file \"" + defaultSettingsFile + "\" was properly installed."
         );
     }
-    parser.loadSettingsFile(defaultsBin, mDefaultSettings, true, false);
+    parser.loadSettingsFile(disk, defaultsBin, mDefaultSettings, true, false);
 
     const CategorySettingValueMap originalDefaultSettings = mDefaultSettings;
 
@@ -96,11 +97,11 @@ std::filesystem::path Manager::load(const Files::ConfigurationManager& cfgMgr) {
     // defaults already name every key, which the migration reads a file's age by.
     for (std::int32_t i = 0; i < static_cast<std::int32_t>(paths.size()) - 1; ++i) {
         const auto additionalDefaults = paths[static_cast<std::size_t>(i)] / userSettingsFile;
-        if (!std::filesystem::exists(additionalDefaults)) {
+        if (!disk.exists(additionalDefaults)) {
             continue;
         }
         CategorySettingValueMap layer;
-        parser.loadSettingsFile(additionalDefaults, layer, false, true);
+        parser.loadSettingsFile(disk, additionalDefaults, layer, false, true);
         migrateUserSettings(layer);
         for (auto& [key, value] : layer) {
             mDefaultSettings.insert_or_assign(key, std::move(value));
@@ -112,8 +113,8 @@ std::filesystem::path Manager::load(const Files::ConfigurationManager& cfgMgr) {
     // Load "settings.cfg" from the last config dir as user settings. This path will be used to
     // save modified settings.
     auto settingspath = paths.back() / userSettingsFile;
-    if (std::filesystem::exists(settingspath)) {
-        parser.loadSettingsFile(settingspath, mUserSettings, false, false);
+    if (disk.exists(settingspath)) {
+        parser.loadSettingsFile(disk, settingspath, mUserSettings, false, false);
     }
     migrateUserSettings(mUserSettings);
 
@@ -128,9 +129,9 @@ std::filesystem::path Manager::load(const Files::ConfigurationManager& cfgMgr) {
     return settingspath;
 }
 
-void Manager::saveUser(const std::filesystem::path& file) {
+void Manager::saveUser(Disk::FileSystem& disk, const std::filesystem::path& file) {
     SettingsFileParser parser;
-    parser.saveSettingsFile(file, mUserSettings);
+    parser.saveSettingsFile(disk, file, mUserSettings);
 }
 
 const std::string& Manager::getString(std::string_view setting, std::string_view category) {

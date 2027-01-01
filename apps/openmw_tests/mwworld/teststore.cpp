@@ -28,6 +28,7 @@
 
 #include <apps/openmw/mwworld/store.hpp>
 #include <components/common/text/algorithm.hpp>
+#include <components/disk/filesystem.hpp>
 #include <components/esm/defs.hpp>
 #include <components/esm/typetraits.hpp>
 #include <components/esm3/esmreader.hpp>
@@ -74,7 +75,7 @@ protected:
             ESM::ESMReader lEsm;
             lEsm.setEncoder(nullptr);
             lEsm.setIndex(index);
-            lEsm.open(mContentFile);
+            lEsm.open(mDisk, mContentFile);
             mEsmStore.load(lEsm, &dummyListener, dialogue);
 
             ++index;
@@ -135,7 +136,7 @@ protected:
             dataDirs.insert(dataDirs.end(), dataLocal.begin(), dataLocal.end());
         }
 
-        Files::Collections collections(dataDirs);
+        Files::Collections collections(mDisk, dataDirs);
 
         std::vector<std::string> contentFiles = variables["content"].as<std::vector<std::string>>();
         for (auto& contentFile : contentFiles) {
@@ -146,7 +147,8 @@ protected:
     }
 
 protected:
-    Files::ConfigurationManager mConfigurationManager;
+    Disk::FileSystem mDisk;
+    Files::ConfigurationManager mConfigurationManager{ mDisk };
     MWWorld::ESMStore mEsmStore;
     std::vector<std::filesystem::path> mContentFiles;
 };

@@ -5,6 +5,7 @@
 
 #include <components/common/text/conversion.hpp>
 #include <components/crashcatcher/notes/inputerror.hpp>
+#include <components/disk/filesystem.hpp>
 #include <components/settings/parser.hpp>
 #include <components/settings/values.hpp>
 #include <components/upscaling/upscaling.hpp>
@@ -21,8 +22,9 @@ struct SettingsValuesTest : Test {
         Manager::mDefaultSettings.clear();
         Manager::mUserSettings.clear();
         Manager::mChangedSettings.clear();
+        Disk::FileSystem disk;
         SettingsFileParser parser;
-        parser.loadSettingsFile(mSettingsDefaultPath, Manager::mDefaultSettings);
+        parser.loadSettingsFile(disk, mSettingsDefaultPath, Manager::mDefaultSettings);
     }
 };
 

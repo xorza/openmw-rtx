@@ -2,7 +2,6 @@
 
 #include <algorithm>
 #include <cstdint>
-#include <fstream>
 #include <memory>
 #include <stdexcept>
 #include <unordered_set>
@@ -18,18 +17,20 @@
 #include <components/esm/format.hpp>
 #include <components/esm3/esmreader.hpp>
 #include <components/esm4/reader.hpp>
-#include <components/files/openfile.hpp>
+#include <components/files/constrainedfilestream.hpp>
 #include <components/qtutil/filepath.hpp>
 
 #include "esmfile.hpp"
 
 ContentSelectorModel::ContentModel::ContentModel(
+    Disk::FileSystem& disk,
     QObject* parent,
     QIcon& warningIcon,
     QIcon& errorIcon,
     bool showOMWScripts
 )
     : QAbstractTableModel(parent)
+    , mDisk(disk)
     , mWarningIcon(warningIcon)
     , mErrorIcon(errorIcon)
     , mShowOMWScripts(showOMWScripts)
@@ -451,12 +452,7 @@ void ContentSelectorModel::ContentModel::addFiles(const QString& path, bool newf
             file->setFilePath(info.absoluteFilePath());
             std::filesystem::path filepath = QtUtil::pathFromQString(info.absoluteFilePath());
 
-            auto stream = Files::openBinaryInputFileStream(filepath);
-            if (!stream->is_open()) {
-                qWarning() << "Failed to open addon file " << info.fileName() << ": "
-                           << std::generic_category().message(errno).c_str();
-                continue;
-            }
+            auto stream = Files::openConstrainedFileStream(mDisk, filepath);
             const ESM::Format format = ESM::readFormat(*stream);
             stream->seekg(0);
             switch (format) {
@@ -475,7 +471,7 @@ void ContentSelectorModel::ContentModel::addFiles(const QString& path, bool newf
                 }
                 case ESM::Format::Tes4: {
                     ToUTF8::StatelessUtf8Encoder encoder(ToUTF8::calculateEncoding(mEncoding.toStdString()));
-                    ESM4::Reader fileReader(std::move(stream), filepath, nullptr, &encoder, true);
+                    ESM4::Reader fileReader(mDisk, std::move(stream), filepath, nullptr, &encoder, true);
                     file->setAuthor(QString::fromUtf8(fileReader.getAuthor().c_str()));
                     file->setFormat(QString::number(fileReader.esmVersionF()));
                     file->setDescription(QString::fromUtf8(fileReader.getDesc().c_str()));

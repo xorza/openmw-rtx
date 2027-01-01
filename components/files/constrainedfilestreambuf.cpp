@@ -5,40 +5,38 @@
 #include <filesystem>
 #include <ios>
 #include <memory>
+#include <span>
 #include <string>
 #include <system_error>
 #include <utility>
 
 #include <components/common/language/result.hpp>
+#include <components/disk/filesystem.hpp>
 
 #include "conversion.hpp"
 
 namespace Files {
-namespace File = Platform::File;
-
 namespace {
-/// `File::readAt`, its failure thrown: a stream's reader is a parser layers away, which hears of a read that
+/// `Disk::File::readAt`, its failure thrown: a stream's reader is a parser layers away, which hears of a read that
 /// failed as it hears of any other, by the exception the stream turns into its bad bit.
-std::size_t readOrThrow(const File::Handle file, const std::size_t offset, char* const into, const std::size_t size) {
-    const Result<std::size_t, std::error_code> got = File::readAt(file, offset, into, size);
+std::size_t readOrThrow(const Disk::File& file, const std::size_t offset, const std::span<char> into) {
+    const Result<std::size_t, std::error_code> got = file.readAt(offset, std::as_writable_bytes(into));
     if (!got.isOk()) {
         throw std::system_error(
             got.error(),
-            "An attempt to read " + std::to_string(size) + " bytes at " + std::to_string(offset) + " failed"
+            "An attempt to read " + std::to_string(into.size()) + " bytes at " + std::to_string(offset) + " failed"
         );
     }
     return got.value();
 }
 } // namespace
 
-SharedFile openSharedFile(const std::filesystem::path& path) {
-    const Result<File::Handle, std::error_code> handle = File::open(path);
-    if (!handle.isOk()) {
-        throw std::system_error(
-            handle.error(), "Failed to open '" + Files::pathToUnicodeString(path) + "' for reading"
-        );
+SharedFile openSharedFile(Disk::FileSystem& disk, const std::filesystem::path& path) {
+    Result<Disk::File, std::error_code> file = disk.open(path);
+    if (!file.isOk()) {
+        throw std::system_error(file.error(), "Failed to open '" + Files::pathToUnicodeString(path) + "' for reading");
     }
-    return std::make_shared<const File::ScopedHandle>(handle.value());
+    return std::make_shared<const Disk::File>(std::move(file.value()));
 }
 
 ConstrainedFileStreamBuf::ConstrainedFileStreamBuf(SharedFile file, std::size_t start, std::size_t length)
@@ -52,7 +50,8 @@ std::streambuf::int_type ConstrainedFileStreamBuf::underflow() {
     if (gptr() == egptr()) {
         const std::size_t toRead = std::min(mSize - mPosition, mBuffer.size());
         // A file cut short since the entry was indexed reads as the entry's end.
-        const std::size_t got = toRead == 0 ? 0 : readOrThrow(*mFile, mOrigin + mPosition, mBuffer.data(), toRead);
+        const std::size_t got
+            = toRead == 0 ? 0 : readOrThrow(*mFile, mOrigin + mPosition, std::span(mBuffer).first(toRead));
         mPosition += got;
         setg(mBuffer.data(), mBuffer.data(), mBuffer.data() + got);
     }
@@ -76,7 +75,8 @@ std::streamsize ConstrainedFileStreamBuf::xsgetn(char* const into, const std::st
     }
 
     const std::size_t wanted = std::min(static_cast<std::size_t>(rest), mSize - mPosition);
-    const std::size_t got = wanted == 0 ? 0 : readOrThrow(*mFile, mOrigin + mPosition, into + buffered, wanted);
+    const std::size_t got
+        = wanted == 0 ? 0 : readOrThrow(*mFile, mOrigin + mPosition, std::span(into + buffered, wanted));
     mPosition += got;
     // Nothing buffered past the read: the next read fetches from where this one ended.
     setg(nullptr, nullptr, nullptr);

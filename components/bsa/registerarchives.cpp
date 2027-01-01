@@ -30,6 +30,7 @@ void logInvalidIgnoredNames(const std::vector<std::string>& ignoredNames) {
 } // namespace
 
 void registerArchives(
+    Disk::FileSystem& disk,
     VFS::Manager* vfs,
     const Files::Collections& collections,
     const std::vector<std::string>& archives,
@@ -45,7 +46,7 @@ void registerArchives(
             // Last BSA has the highest priority
             const auto archivePath = collections.getPath(archive);
             Log(Debug::Info) << "Adding BSA archive " << archivePath;
-            vfs->addArchive(makeBsaArchive(archivePath, encoder));
+            vfs->addArchive(makeBsaArchive(disk, archivePath, encoder));
             if (listener != nullptr) {
                 listener->increaseProgress();
             }
@@ -62,7 +63,7 @@ void registerArchives(
             if (seen.insert(dataDir).second) {
                 Log(Debug::Info) << "Adding data directory " << dataDir;
                 // Last data dir has the highest priority
-                vfs->addArchive(std::make_unique<VFS::FileSystemArchive>(dataDir, ignoredNames, listener));
+                vfs->addArchive(std::make_unique<VFS::FileSystemArchive>(disk, dataDir, ignoredNames, listener));
             } else {
                 Log(Debug::Info) << "Ignoring duplicate data directory " << dataDir;
             }
