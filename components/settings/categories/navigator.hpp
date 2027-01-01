@@ -27,16 +27,12 @@ struct NavigatorCategory : WithIndex {
     SettingValue<std::int32_t> mTileSize{ mIndex, "Navigator", "tile size", makeMaxSanitizerInt(1) };
     SettingValue<std::int32_t> mBorderSize{ mIndex, "Navigator", "border size", makeMaxSanitizerInt(0) };
     SettingValue<std::int32_t> mMaxEdgeLen{ mIndex, "Navigator", "max edge len", makeMaxSanitizerInt(0) };
-    SettingValue<std::int32_t> mMaxNavMeshQueryNodes{ mIndex, "Navigator", "max nav mesh query nodes",
-        makeClampSanitizerInt(1, 65535) };
     SettingValue<std::int32_t> mMaxPolygonsPerTile{ mIndex, "Navigator", "max polygons per tile",
         makeClampSanitizerInt(1, 1 << 21) };
     SettingValue<std::int32_t> mMaxVertsPerPoly{ mIndex, "Navigator", "max verts per poly", makeMaxSanitizerInt(3) };
     SettingValue<std::int32_t> mRegionMinArea{ mIndex, "Navigator", "region min area", makeMaxSanitizerInt(0) };
     SettingValue<std::size_t> mAsyncNavMeshUpdaterThreads{ mIndex, "Navigator", "async nav mesh updater threads",
         makeMaxSanitizerSize(1) };
-    SettingValue<std::size_t> mMaxPolygonPathSize{ mIndex, "Navigator", "max polygon path size" };
-    SettingValue<std::size_t> mMaxSmoothPathSize{ mIndex, "Navigator", "max smooth path size" };
     SettingValue<bool> mEnableNavMeshRender{ mIndex, "Navigator", "enable nav mesh render" };
     SettingValue<NavMeshRenderMode> mNavMeshRenderMode{ mIndex, "Navigator", "nav mesh render mode" };
     SettingValue<bool> mEnableAgentsPathsRender{ mIndex, "Navigator", "enable agents paths render" };

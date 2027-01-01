@@ -182,9 +182,8 @@ old place. Its files that hold behaviour stay off the kept-deleted list for that
 - **The mesh holds an object where it last rested** (`SceneEdit::settle`), and a tile that holds what moved is never
   stored. The game says at the add whether an object stands where the content placed it (`Nav::ObjectPlacement`), so
   `CellRef` marks its position or scale written.
-- **A path is asked for with one value** (`Nav::PathRequest`) and goes into a vector. `max nav mesh query nodes` is
-  65,535, for 2,048, as a goal out of reach is known without a search. The fork reads neither it nor `max polygon path
-  size` and `max smooth path size`.
+- **A path is asked for with one value** (`Nav::PathRequest`) and goes into a vector. The settings `max nav mesh
+  query nodes`, `max polygon path size` and `max smooth path size` go: less room only lost paths.
 - **An actor's path is drawn by a view that reads the actors** (`MWRender::ActorsPaths`), where the AI told the renderer
   of each and a fight that ended left its line standing. `updateActorPath`, `removeActorPath` and
   `sceneutil/agentpath` go. `AiPackage::lookForPath` answers before a path is walked.
