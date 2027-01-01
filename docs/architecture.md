@@ -368,6 +368,11 @@ global, which is easier to add and hides who uses it, and of which two tests cou
 - **The lint holds it, over upstream's code too**: `.clang-tidy` refuses a thread started past the system, and a system
   made outside a program's `main.cpp`, a test or a bench. The crash catcher keeps threads of its own, as it works while
   the process dies. The threads of the driver, SDL, OpenAL and FFmpeg can only be counted from outside.
+- **Crews that overlap do not take turns on the CPUs.** The overlap costs about 0.14 s of a first start, and a priority
+  wins it back (`docs/research/2027-01-01-threads-and-files-of-a-start.md`). Turns would need every hand to give up its
+  CPU before it waits for another, or a start can hang.
+- **No shared pool for computing yet.** It would replace five owners' queues, each with an order and a memory bound of
+  its own. It is worth proposing once measurements show that the crews get in each other's way.
 - **Nothing outlives what started it**: an owner asks all the threads of a crew to stop before it joins any, and the
   system asserts as it goes that every thread has ended.
 - **Every lock is a named one** *(user)*, upstream's too: a `Mutex` of `components/common/locking`, beside the data it
