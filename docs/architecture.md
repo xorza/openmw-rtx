@@ -348,7 +348,9 @@ history.
   screen.
 - **The chunk supply** makes and frees the arena's device memory; **the memory arbiter** ticks the caches' budget.
 - **The kernel compile** builds the full tuple before the first frame, then the other tuples while the game runs; a
-  harness run waits for every tuple, so no frame changes kernel.
+  harness run waits for every tuple, so no frame changes kernel. **The other tuples compile at idle priority**, as a
+  frame that wants one draws with the full tuple meanwhile. They would else take CPUs from the content's preparation and
+  from the frames (`docs/research/2027-01-01-threads-and-files-of-a-start.md`).
 - **One-shot batches** (`ThreadSystem::runInParallel`) join their hands before they return.
 
 **One object starts every thread, and `main` owns it** (`Threads::ThreadSystem`). It is handed down by constructors, and

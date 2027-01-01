@@ -290,10 +290,11 @@ void TraceKernels::compileTuples(const std::stop_token& stop, Threads::Job& job)
         Crash::fatal("a turn of the tuple compile found no kernel left to make");
     };
 
-    // On half the hands: the game runs meanwhile, and half the processors are its. A kernel a turn, so a stop
-    // waits for one compile and not a tuple's, and a tuple is made when the last kernel it names lands.
+    // On half the hands and at idle priority: the content is prepared beside them and the game runs beside them, and
+    // no frame waits for a tuple (`docs/architecture.md`, "Threads"). A kernel a turn, so a stop waits for one compile
+    // and not a tuple's, and a tuple is made when the last kernel it names lands.
     mThreads.runInParallel(
-        "tuple hand", slots.size(), Threads::Hands::Half, Threads::Priority::Normal, stop,
+        "tuple hand", slots.size(), Threads::Hands::Half, Threads::Priority::Idle, stop,
         [caller = mCaller, log = mDevice.getLogical().getValidationLog()] { return AdoptedThread(log, caller); },
         [&](std::size_t) {
             const std::size_t at = claim();

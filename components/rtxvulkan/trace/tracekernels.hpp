@@ -77,9 +77,9 @@ struct KernelOptions {
 /// SWITCH TIMEOUT` and a device reset.
 ///
 /// **The full tuple first, on every hand**, which every frame draws with until its own is made: its constants
-/// are all true and the shaders' own tests answer the rest. **Every other tuple behind it, on half the hands**,
-/// since the game runs meanwhile, a kernel a turn, the tuple a frame waits on first (Dolphin's and Godot's way
-/// with the shader a frame stands on).
+/// are all true and the shaders' own tests answer the rest. **Every other tuple behind it, on half the hands and at
+/// idle priority**, since the game runs meanwhile, a kernel a turn, the tuple a frame waits on first (Dolphin's and
+/// Godot's way with the shader a frame stands on).
 ///
 /// **One pipeline for the tuples a stage reads alike**: a constant its module does not read compiles to the
 /// same kernel either way, so each stage's tuples are mapped to the tuple that stands for them before a hand

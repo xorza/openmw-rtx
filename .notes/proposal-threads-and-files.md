@@ -315,9 +315,6 @@ other, and the last step needs none of them.
 
 **Threads**
 
-2. **The later kernels at idle priority.** Checked by first starts with the kernel cache and the content store empty:
-   the preparation no longer than before, and the worst frame of the first minute of play no worse. A frame that waits
-   for a lock an idle thread holds would show there.
 3. **Upstream's threads**, each named. The menu video stops by its stop token, which ends its data race.
 4. **The thread rule on**: the query and the source rule.
 
