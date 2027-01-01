@@ -52,6 +52,7 @@
 #include <components/esm3/loaddoor.hpp>
 #include <components/esm3/loadpgrd.hpp>
 #include <components/esm3/transport.hpp>
+#include <components/esm4/loaddoor.hpp>
 #include <components/loadinglistener/loadinglistener.hpp>
 #include <components/loadinglistener/screenwait.hpp>
 #include <components/measures/constants.hpp>
@@ -197,6 +198,54 @@ std::vector<Nav::Link> makeNavigatorLinks(const ESM::Cell& cell, const ESM::Path
     return links;
 }
 
+/// Places the links of `ptr`, where it is a door, by the ground before it and behind it as that is now.
+void placeDoorLinks(
+    const MWWorld::Ptr& ptr,
+    const MWWorld::World& world,
+    const MWPhysics::PhysicsSystem& physics,
+    Nav::SceneEdit& navigatorEdit
+) {
+    const auto object = physics.getObject(ptr);
+    if (!object || !ptr.getClass().isDoor() || ptr.getCellRef().getTeleport()
+        || !MWWorld::standsInNavigator(*object->getShapeInstance())) {
+        return;
+    }
+    btVector3 aabbMin;
+    btVector3 aabbMax;
+    object->getShapeInstance()->mCollisionShape->getAabb(btTransform::getIdentity(), aabbMin, aabbMax);
+
+    const auto center = (aabbMax + aabbMin) * 0.5f;
+
+    const auto distanceFromDoor = world.getMaxActivationDistance() * 0.5f;
+    const auto toPoint = aabbMax.x() - aabbMin.x() < aabbMax.y() - aabbMin.y() ? btVector3(distanceFromDoor, 0, 0)
+                                                                               : btVector3(0, distanceFromDoor, 0);
+
+    const auto transform = object->getTransform();
+    const btTransform closedDoorTransform(
+        Convert::makeBulletQuaternion(ptr.getCellRef().getPosition()), transform.getOrigin()
+    );
+
+    const auto start = Convert::makeOsgVec3f(closedDoorTransform(center + toPoint));
+    const auto startPoint = physics.castRay(
+        start, start - osg::Vec3f(0, 0, 1000), { ptr }, {},
+        MWPhysics::CollisionType_World | MWPhysics::CollisionType_HeightMap | MWPhysics::CollisionType_Water
+    );
+    const auto connectionStart = startPoint.mHit ? startPoint.mHitPos : start;
+
+    const auto end = Convert::makeOsgVec3f(closedDoorTransform(center - toPoint));
+    const auto endPoint = physics.castRay(
+        end, end - osg::Vec3f(0, 0, 1000), { ptr }, {},
+        MWPhysics::CollisionType_World | MWPhysics::CollisionType_HeightMap | MWPhysics::CollisionType_Water
+    );
+    const auto connectionEnd = endPoint.mHit ? endPoint.mHitPos : end;
+
+    navigatorEdit.setLinks(
+        Nav::ObjectId(object),
+        std::array{ Nav::Link{ connectionStart, connectionEnd, Nav::AreaType_door },
+            Nav::Link{ connectionEnd, connectionStart, Nav::AreaType_door } }
+    );
+}
+
 void addObject(
     const MWWorld::Ptr& ptr,
     const MWWorld::World& world,
@@ -208,49 +257,9 @@ void addObject(
     if (const auto object = physics.getObject(ptr)) {
         setLowestPoint(lowestPoints, *object);
 
-        if (!MWWorld::addNavigatorObject(
-                navigatorEdit, Nav::ObjectId(object), ptr, object->getShapeInstance(), object->getTransform()
-            )) {
-            return;
-        }
-
-        if (ptr.getClass().isDoor() && !ptr.getCellRef().getTeleport()) {
-            btVector3 aabbMin;
-            btVector3 aabbMax;
-            object->getShapeInstance()->mCollisionShape->getAabb(btTransform::getIdentity(), aabbMin, aabbMax);
-
-            const auto center = (aabbMax + aabbMin) * 0.5f;
-
-            const auto distanceFromDoor = world.getMaxActivationDistance() * 0.5f;
-            const auto toPoint = aabbMax.x() - aabbMin.x() < aabbMax.y() - aabbMin.y()
-                ? btVector3(distanceFromDoor, 0, 0)
-                : btVector3(0, distanceFromDoor, 0);
-
-            const auto transform = object->getTransform();
-            const btTransform closedDoorTransform(
-                Convert::makeBulletQuaternion(ptr.getCellRef().getPosition()), transform.getOrigin()
-            );
-
-            const auto start = Convert::makeOsgVec3f(closedDoorTransform(center + toPoint));
-            const auto startPoint = physics.castRay(
-                start, start - osg::Vec3f(0, 0, 1000), { ptr }, {},
-                MWPhysics::CollisionType_World | MWPhysics::CollisionType_HeightMap | MWPhysics::CollisionType_Water
-            );
-            const auto connectionStart = startPoint.mHit ? startPoint.mHitPos : start;
-
-            const auto end = Convert::makeOsgVec3f(closedDoorTransform(center - toPoint));
-            const auto endPoint = physics.castRay(
-                end, end - osg::Vec3f(0, 0, 1000), { ptr }, {},
-                MWPhysics::CollisionType_World | MWPhysics::CollisionType_HeightMap | MWPhysics::CollisionType_Water
-            );
-            const auto connectionEnd = endPoint.mHit ? endPoint.mHitPos : end;
-
-            navigatorEdit.setLinks(
-                Nav::ObjectId(object),
-                std::array{ Nav::Link{ connectionStart, connectionEnd, Nav::AreaType_door },
-                    Nav::Link{ connectionEnd, connectionStart, Nav::AreaType_door } }
-            );
-        }
+        MWWorld::addNavigatorObject(
+            navigatorEdit, Nav::ObjectId(object), ptr, object->getShapeInstance(), object->getTransform()
+        );
     } else if (physics.getActor(ptr)) {
         const Nav::AgentBounds agentBounds = world.getPathfindingAgentBounds(ptr);
         if (!navigator.setWalker(Nav::ObjectId(ptr.mRef), agentBounds)) {
@@ -742,6 +751,8 @@ void Scene::changeCellGrid(const osg::Vec3f& pos, ESM::ExteriorCellLocation play
         }
     }
 
+    placeDoorLinks(*navigatorEdit);
+
     mNavigator.update(*navigatorEdit, pos);
 
     navigatorEdit.reset();
@@ -786,11 +797,23 @@ void Scene::addPostponedPhysicsObjects(Nav::SceneEdit& navigatorEdit) {
                         const auto rotation = makeNodeRotation(ptr, RotationOrder::direct);
                         mPhysics->addObject(ptr, model, rotation);
                         addObject(ptr, mWorld, *mPhysics, mLowestPoints, mNavigator, navigatorEdit);
+                        ::placeDoorLinks(ptr, mWorld, *mPhysics, navigatorEdit);
                     }
                 }
             }
             return true;
         });
+    }
+}
+
+void Scene::placeDoorLinks(Nav::SceneEdit& navigatorEdit) {
+    const auto place = [&](const Ptr& door) {
+        ::placeDoorLinks(door, mWorld, *mPhysics, navigatorEdit);
+        return true;
+    };
+    for (CellStore* const cell : mActiveCells) {
+        cell->forEachType<ESM::Door>(place);
+        cell->forEachType<ESM4::Door>(place);
     }
 }
 
@@ -832,6 +855,8 @@ void Scene::testExteriorCells() {
         mNavigator.enter(*navigatorEdit, ESM::Cell::sDefaultWorldspaceId, cellGridBounds);
 
         loadCell(cell, nullptr, false, position, *navigatorEdit);
+
+        placeDoorLinks(*navigatorEdit);
 
         mNavigator.update(*navigatorEdit, position);
         navigatorEdit.reset();
@@ -887,6 +912,8 @@ void Scene::testInteriorCells() {
         mWorld.findInteriorPosition(it->mName, position);
         mNavigator.enter(*navigatorEdit, cell.getCell()->getWorldSpace(), std::nullopt);
         loadCell(cell, nullptr, false, position.asVec3(), *navigatorEdit);
+
+        placeDoorLinks(*navigatorEdit);
 
         mNavigator.update(*navigatorEdit, position.asVec3());
         navigatorEdit.reset();
@@ -1046,6 +1073,8 @@ void Scene::changeToInteriorCell(
     mPagedRefs.clear();
     loadCell(cell, loadingListener, changeEvent, position.asVec3(), *navigatorEdit);
 
+    placeDoorLinks(*navigatorEdit);
+
     mNavigator.update(*navigatorEdit, position.asVec3());
 
     navigatorEdit.reset();
@@ -1130,6 +1159,7 @@ void Scene::addObjectToScene(const Ptr& ptr) {
         {
             Nav::SceneEdit navigatorEdit = mNavigator.edit();
             addObject(ptr, mWorld, *mPhysics, mLowestPoints, mNavigator, navigatorEdit);
+            ::placeDoorLinks(ptr, mWorld, *mPhysics, navigatorEdit);
         }
         mWorld.scaleObject(ptr, ptr.getCellRef().getScale());
     } catch (std::exception& e) {

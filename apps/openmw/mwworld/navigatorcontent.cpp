@@ -164,6 +164,10 @@ VFS::Path::Normalized getSceneModel(const ConstPtr& ptr) {
     return ptr.getClass().getCorrectedModel(ptr);
 }
 
+bool standsInNavigator(const Resource::BulletShapeInstance& instance) {
+    return instance.mVisualCollisionType == Resource::VisualCollisionType::None;
+}
+
 bool addNavigatorObject(
     Nav::SceneEdit& edit,
     const Nav::ObjectId id,
@@ -171,7 +175,7 @@ bool addNavigatorObject(
     const std::shared_ptr<const Resource::BulletShapeInstance>& instance,
     const btTransform& transform
 ) {
-    if (instance->mVisualCollisionType != Resource::VisualCollisionType::None) {
+    if (!standsInNavigator(*instance)) {
         return false;
     }
     edit.add(id, makeNavigatorShape(instance), transform, getNavigatorPlacement(ptr.getCellRef(), ptr.getRefData()));

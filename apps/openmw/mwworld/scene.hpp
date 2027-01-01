@@ -201,6 +201,10 @@ public:
 
     void addPostponedPhysicsObjects(Nav::SceneEdit& navigatorEdit);
 
+    /// Places the links of every door by the ground there is now. Called once all the cells stand, as a door near a
+    /// border reaches over the next one's ground, and again when something comes to rest elsewhere.
+    void placeDoorLinks(Nav::SceneEdit& navigatorEdit);
+
     void removeFromPagedRefs(const Ptr& ptr);
 
     bool isPagedRef(const Ptr& ptr) const;

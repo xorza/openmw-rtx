@@ -90,6 +90,9 @@ Accessors, stamps and hooks on state upstream already keeps:
 - **A cell's water is set in physics before its objects are inserted** (`Scene::loadCell`). A door's path links are
   placed by a ray that also meets water, which was still the water of the cell the player came from: links hung in the
   air or stood on the floor by where they came from.
+- **A door's path links are placed once every cell stands, and again when something comes to rest**
+  (`Scene::placeDoorLinks`, out of `addObject`). A door near a cell's border met no ground past it where the next cell
+  loaded later, and water that a script moved left the links at its old level.
 - `SceneManager::setModelPrograms`, so a renderer that compiles no GLSL loads models without programs; `letGo` and
   `removeFromCache`, so the preparation lets a model go with the last job that reads it.
 - `components/settings`, the launcher and the settings window name the upscaler's choice and mode out of

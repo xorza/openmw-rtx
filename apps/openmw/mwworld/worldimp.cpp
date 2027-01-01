@@ -1396,7 +1396,9 @@ void World::updateNavigator(const std::chrono::nanoseconds elapsed) {
         }
     }
 
-    edit.settle(elapsed);
+    if (edit.settle(elapsed)) {
+        mWorldScene->placeDoorLinks(edit);
+    }
 
     mNavigator->update(edit, getPlayerPtr().getRefData().getPosition().asVec3());
 }

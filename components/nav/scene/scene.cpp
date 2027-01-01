@@ -103,6 +103,9 @@ void SceneEdit::setLinks(const ObjectId owner, const std::span<const Link> links
         mScene.mChanged.push_back({ .mBegin = link.mTile, .mEnd = link.mTile + TilePosition(1, 1) });
     };
     if (const auto found = mScene.mLinks.find(owner); found != mScene.mLinks.end()) {
+        if (std::ranges::equal(found->second, links, {}, &Scene::PlacedLink::mLink)) {
+            return;
+        }
         std::ranges::for_each(found->second, noteChange);
         mScene.mLinks.erase(found);
     }
@@ -174,10 +177,10 @@ void SceneEdit::removeWater(const osg::Vec2i& cell) {
     }
 }
 
-void SceneEdit::settle(const std::chrono::nanoseconds elapsed) {
+bool SceneEdit::settle(const std::chrono::nanoseconds elapsed) {
     assert(elapsed >= std::chrono::nanoseconds::zero());
     mScene.mWorldTime += elapsed;
-    std::erase_if(mScene.mStirring, [&](Scene::Object* const object) {
+    bool hasRested = std::erase_if(mScene.mStirring, [&](Scene::Object* const object) {
         if (!mScene.hasRested(object->mSeenAt)) {
             return false;
         }
@@ -199,15 +202,17 @@ void SceneEdit::settle(const std::chrono::nanoseconds elapsed) {
             }
         }
         return true;
-    });
+    }) > 0;
     for (Scene::Water& water : mScene.mWaters) {
         if (water.mTold.has_value() && mScene.hasRested(water.mSeenAt)) {
             water.mLevel = *water.mTold;
             water.mTold.reset();
             water.mStamp = ++mScene.mStamps;
             mScene.noteChange(water);
+            hasRested = true;
         }
     }
+    return hasRested;
 }
 
 void SceneEdit::clear() {

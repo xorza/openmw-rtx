@@ -202,7 +202,8 @@ public:
     /// Takes the object away, its links with it.
     void remove(ObjectId id);
 
-    /// Gives `owner`, an object or anything else with an address, `links` in place of those it had.
+    /// Gives `owner`, an object or anything else with an address, `links` in place of those it had. The same again
+    /// change nothing.
     void setLinks(ObjectId owner, std::span<const Link> links);
 
     void addHeights(const osg::Vec2i& cell, std::int32_t cellSize, const HeightfieldShape& heights);
@@ -218,8 +219,9 @@ public:
 
     /// The world has run `elapsed` longer. **What moves rests once it has gone the rest time untold**
     /// (`docs/navigator.md`, "The navigator's mesh holds an object where it last rested"), and its tiles change
-    /// once. Called after the step's moves, with nought while the world is paused.
-    void settle(std::chrono::nanoseconds elapsed);
+    /// once. Called after the step's moves, with nought while the world is paused. Whether anything
+    /// came to rest: what was placed by the ground may have to be placed again.
+    bool settle(std::chrono::nanoseconds elapsed);
 
     void clear();
 

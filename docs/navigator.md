@@ -61,6 +61,9 @@ worker          TileGeometry ── triangles, water, links of one tile
   round what moves, and nothing here does; a kept heightfield, for the smaller part of a build.
 - **Water a script moves rests as an object does** (`Nav::SceneEdit::moveWater`), as a script drains a room a little
   each frame. Its tiles are kept across sessions: the level it is left at is the same for everyone who plays on.
+- **A door's links are placed by the ground that is there now**, once every cell round the player stands and again when
+  anything comes to rest (`Scene::placeDoorLinks`). Refused: placing them as the door is inserted, which knows nothing
+  of the next cell's land.
 - **A rest is `min update interval` of the world's own time.** Refused: a wall clock, which takes a pause for a rest and
   makes two runs differ; one step untold, which a script on a timer defeats.
 - **A tile is built from what the scene holds** (`Nav::ShapePart`), so a build made for another reason takes no pose in

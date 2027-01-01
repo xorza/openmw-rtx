@@ -176,7 +176,7 @@ TEST_F(NavSceneTest, anObjectStandsWhereItLastRested) {
             if (told.has_value()) {
                 edit.move(mId, at(0, *told));
             }
-            edit.settle(elapsed);
+            EXPECT_EQ(edit.settle(elapsed), changes);
         }
         EXPECT_EQ(getTop({ 0, 0 }), top);
         EXPECT_EQ(takeChanged().size(), changes ? 1u : 0u);
@@ -332,6 +332,8 @@ TEST_F(NavSceneTest, aLinkStandsInTheTileItStartsInAndGoesWithItsOwner) {
     takeChanged();
     mScene.edit().setLinks(mId, both);
     EXPECT_EQ(takeChanged(), (std::vector<TileRange>{ makeRange(0, 0, 1, 1), makeRange(1, 0, 2, 1) }));
+    mScene.edit().setLinks(mId, both);
+    EXPECT_EQ(takeChanged(), std::vector<TileRange>()) << "the same again";
     ASSERT_EQ(gather({ 0, 0 }).mLinks.size(), 1u);
     EXPECT_EQ(gather({ 0, 0 }).mLinks[0].mEnd, there.mEnd);
     EXPECT_FALSE(isGround({ 1, 0 })) << "a link alone is no ground";
@@ -469,7 +471,7 @@ TEST_F(NavSceneTest, waterStandsAtTheLevelWhereItLastRested) {
                 edit.moveWater({ 0, 0 }, *told);
                 edit.moveWater({ 1, 0 }, *told);
             }
-            edit.settle(elapsed);
+            EXPECT_EQ(edit.settle(elapsed), changes);
         }
         const TileGeometry geometry = gather({ 0, 0 });
         ASSERT_EQ(geometry.mWater.size(), 1u);
