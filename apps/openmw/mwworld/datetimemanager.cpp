@@ -176,7 +176,7 @@ ESM::EpochTimeStamp DateTimeManager::getEpochTimeStamp() const {
 void DateTimeManager::setMonth(std::int32_t month) {
     month = std::max(month, 0);
 
-    const std::int32_t monthCount = static_cast<std::int32_t>(mDaysPerMonth.size());
+    const auto monthCount = static_cast<std::int32_t>(mDaysPerMonth.size());
     std::int32_t years = month / monthCount;
     month = month % monthCount;
 
@@ -191,10 +191,10 @@ void DateTimeManager::setMonth(std::int32_t month) {
 }
 
 std::int32_t DateTimeManager::getDaysPerMonth(std::int32_t month) const {
-    if (month < 0 || month >= static_cast<std::int32_t>(mDaysPerMonth.size())) {
+    if (month < 0 || std::cmp_greater_equal(month, mDaysPerMonth.size())) {
         throw std::runtime_error("month out of range");
     }
-    return mDaysPerMonth[month];
+    return mDaysPerMonth[static_cast<std::size_t>(month)];
 }
 
 void DateTimeManager::advanceTime(double hours) {

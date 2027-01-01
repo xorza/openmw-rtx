@@ -293,5 +293,30 @@ TEST_F(MWWorldDateTimeManagerTest, shouldKeepTimeFromTimeRecord) {
     EXPECT_EQ(globals[Globals::sYear].getInteger(), 427);
     EXPECT_FLOAT_EQ(globals[Globals::sTimeScale].getFloat(), 10.f);
 }
+
+/// A calendar of months of 10, 20 and 5 days, no part of the time shown by a variable: day 1 is 1st of the first month
+/// of year 1. A day back wraps to the last day of the last month of year 0; 35 days on, past all three months, is the
+/// 1st of the first month of year 2.
+TEST(MWWorldDateTimeManagerCalendarTest, shouldWrapDateOverTheCalendarsOwnMonthsBothWays) {
+    const std::array<TimeVariable, DateTimeManager::TimePartCount> defaults{
+        TimeVariable{ "", ESM::Variant(0.f) }, TimeVariable{ "", ESM::Variant(1) },
+        TimeVariable{ "", ESM::Variant(1) },   TimeVariable{ "", ESM::Variant(0) },
+        TimeVariable{ "", ESM::Variant(1) },   TimeVariable{ "", ESM::Variant(30.f) },
+    };
+    Globals globals;
+    DateTimeManager manager;
+    manager.setCalendar({ 10, 20, 5 }, defaults);
+    manager.setup(globals);
+
+    manager.setGameTime(0.0);
+    EXPECT_EQ(manager.getEpochTimeStamp().mDay, 5);
+    EXPECT_EQ(manager.getEpochTimeStamp().mMonth, 2);
+    EXPECT_EQ(manager.getEpochTimeStamp().mYear, 0);
+
+    manager.setGameTime(36 * 24 * 3600.0);
+    EXPECT_EQ(manager.getEpochTimeStamp().mDay, 1);
+    EXPECT_EQ(manager.getEpochTimeStamp().mMonth, 0);
+    EXPECT_EQ(manager.getEpochTimeStamp().mYear, 2);
+}
 } // namespace
 } // namespace MWWorld

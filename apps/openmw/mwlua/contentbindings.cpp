@@ -518,7 +518,7 @@ MWWorld::TimeVariable readTimeVariable(const sol::object& variables, std::string
 
 // Gives calendar.yaml to the engine and caches a read-only copy of it for core._calendar.
 void setCalendar(const Context& context, const sol::table& calendar) {
-    const sol::table months = LuaUtil::cast<sol::table>(calendar.get<sol::object>("months"));
+    const auto months = LuaUtil::cast<sol::table>(calendar.get<sol::object>("months"));
     std::vector<std::int32_t> daysPerMonth;
     for (std::size_t month = 1; month <= months.size(); ++month) {
         daysPerMonth.push_back(LuaUtil::cast<std::int32_t>(months.get<sol::object>(month)));
