@@ -144,6 +144,12 @@ Accessors, stamps and hooks on state upstream already keeps:
 - **A save is opened and walked to its end before the running game is cleared** (`MWState::openSave`), and missing
   content files are asked about then too. A save cut short, or the answer no, leaves the game as it was.
 - The global map's saved picture is unpacked on the work queue (`GlobalMap::ReadPng`).
+- **The content files are read outside the world** (`contentread`): `World::loadData`, `loadContentFiles` and
+  `loadGroundcoverFiles` are `readContent`, which needs no world, game or window, and the world is made over the
+  `LoadedContent` the engine owns. What followed the reading is `World::setUpContent`. `EsmLoader` is handed the file
+  system.
+- **The grass is read in the content's encoding** (`GroundcoverStore::getEncoding`): its readers had none, so a plant
+  named past ASCII found no model and stood nowhere.
 
 ## The navigator
 

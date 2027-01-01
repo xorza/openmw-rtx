@@ -153,7 +153,7 @@ void readContent(
     if (!list.mGroundcoverFiles.empty() && !stop.stop_requested()) {
         Log(Debug::Info) << "Loading groundcover:";
         into.mGroundcover.init(
-            into.mStore.get<ESM::Static>(), list.mFolders, list.mGroundcoverFiles, &encoder, &reports
+            into.mStore.get<ESM::Static>(), list.mFolders, list.mGroundcoverFiles, list.mEncoding, &reports
         );
     }
 }

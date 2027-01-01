@@ -14,6 +14,7 @@
 #include <components/rtx/mirror/cells/read/groundcoversource.hpp>
 #include <components/terrain/objectstorage.hpp>
 #include <components/terrain/pagedcellref.hpp>
+#include <components/toutf8/toutf8.hpp>
 #include <components/vfs/pathutil.hpp>
 
 namespace MWWorld {
@@ -49,6 +50,12 @@ public:
 private:
     /// What one reader reads the cells with.
     struct Collector final : Terrain::RefCollector {
+        explicit Collector(const ToUTF8::FromType encoding)
+            : mEncoder(encoding) {}
+
+        /// Before the readers, which keep a pointer to it.
+        ToUTF8::Utf8Encoder mEncoder;
+
         /// The files stay open from one cell to the next.
         ESM::ReadersCache mReaders;
 

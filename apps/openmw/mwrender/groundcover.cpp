@@ -23,6 +23,7 @@
 #include <components/settings/values.hpp>
 #include <components/shader/shadermanager.hpp>
 #include <components/terrain/quadtreenode.hpp>
+#include <components/toutf8/toutf8.hpp>
 
 #include "groundcoverdensity.hpp"
 #include "vismask.hpp"
@@ -352,6 +353,7 @@ void Groundcover::collectInstances(InstanceMap& instances, float size, const osg
     osg::Vec2f minBound = (center - osg::Vec2f(size / 2.f, size / 2.f));
     osg::Vec2f maxBound = (center + osg::Vec2f(size / 2.f, size / 2.f));
     DensityCalculator calculator(mDensity);
+    ToUTF8::Utf8Encoder encoder(mGroundcoverStore.getEncoding());
     ESM::ReadersCache readers;
     osg::Vec2i startCell = osg::Vec2i(
         static_cast<std::int32_t>(std::floor(center.x() - size / 2.f)),
@@ -372,6 +374,7 @@ void Groundcover::collectInstances(InstanceMap& instances, float size, const osg
             for (std::size_t i = 0; i < cell.mContextList.size(); ++i) {
                 const auto index = static_cast<std::size_t>(cell.mContextList[i].index);
                 const ESM::ReadersCache::BusyItem reader = readers.get(index);
+                reader->setEncoder(&encoder);
                 cell.restore(*reader, i);
                 ESM::CellRef ref;
                 bool deleted = false;

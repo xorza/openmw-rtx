@@ -22,6 +22,7 @@
 #include <components/terrain/pagedcellref.hpp>
 #include <components/testing/contentfile.hpp>
 #include <components/testing/util.hpp>
+#include <components/toutf8/toutf8.hpp>
 
 namespace MWRender {
 namespace {
@@ -91,9 +92,19 @@ protected:
                 )
             );
             file.add(TestingOpenMW::makeRoom("room", { plant({ .mIndex = 11 }) }));
+
+            ESM::Static accented = fern;
+            accented.mId = ESM::RefId::stringRefId("foug\xe8re");
+            file.add(accented);
+            TestingOpenMW::ContentReference named = plant({ .mIndex = 12 });
+            named.mReference.mRefID = accented.mId;
+            file.add(TestingOpenMW::makeOutdoors({ 5, 5 }, { named }));
         }
 
-        mStore.init(mStatics, Files::Collections(Files::PathContainer{ directory }), { "grass.esp" }, nullptr, nullptr);
+        mStore.init(
+            mStatics, Files::Collections(Files::PathContainer{ directory }), { "grass.esp" }, ToUTF8::WINDOWS_1252,
+            nullptr
+        );
     }
 
     /// The numbers of the references `density` keeps in `cell`, in the order handed on.
@@ -172,6 +183,17 @@ TEST_F(TracedGroundcoverTest, aPlantKeepsItsPlacementAndItsRecordItsModel) {
     EXPECT_EQ(groundcover.modelOf(ESM::RefId::stringRefId("fern")).value(), "meshes/grass/fern.nif");
     EXPECT_TRUE(groundcover.modelOf(ESM::RefId::stringRefId("rock")).empty());
     EXPECT_TRUE(groundcover.modelOf(ESM::RefId::stringRefId("missing")).empty());
+}
+
+/// A name past ASCII is decoded as the file's records were, so the plant finds its model.
+TEST_F(TracedGroundcoverTest, aPlantOfAnAccentedNameHasItsModel) {
+    const TracedGroundcover groundcover(mStore, 1.0f, true);
+    const std::unique_ptr<Terrain::RefCollector> collector = groundcover.makeCollector();
+    std::vector<Terrain::PagedCellRef> refs;
+    groundcover.collect(glm::ivec2(5, 5), *collector, refs);
+    ASSERT_EQ(refs.size(), 1u);
+    EXPECT_EQ(refs[0].mRefId, ESM::RefId::stringRefId("foug\u00e8re"));
+    EXPECT_EQ(groundcover.modelOf(refs[0].mRefId).value(), "meshes/grass/fern.nif");
 }
 } // namespace
 } // namespace MWRender

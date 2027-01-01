@@ -16,7 +16,7 @@ TracedGroundcover::TracedGroundcover(const MWWorld::GroundcoverStore& store, con
     , mLampLit(lampLit) {}
 
 std::unique_ptr<Terrain::RefCollector> TracedGroundcover::makeCollector() const {
-    return std::make_unique<Collector>();
+    return std::make_unique<Collector>(mStore.getEncoding());
 }
 
 void TracedGroundcover::collect(
@@ -45,6 +45,7 @@ void TracedGroundcover::collect(
         try {
             const ESM::ReadersCache::BusyItem reader
                 = reading.mReaders.get(static_cast<std::size_t>(reading.mCell.mContextList[at].index));
+            reader->setEncoder(&reading.mEncoder);
             reading.mCell.restore(*reader, at);
 
             bool deleted = false;

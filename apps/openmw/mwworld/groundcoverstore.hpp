@@ -6,6 +6,7 @@
 #include <vector>
 
 #include <components/esm/refid.hpp>
+#include <components/toutf8/toutf8.hpp>
 #include <components/vfs/pathutil.hpp>
 
 namespace ESM {
@@ -22,10 +23,6 @@ namespace Files {
 class Collections;
 }
 
-namespace ToUTF8 {
-class Utf8Encoder;
-}
-
 namespace MWWorld {
 template <class T>
 class Store;
@@ -34,13 +31,14 @@ class GroundcoverStore {
 private:
     std::map<ESM::RefId, VFS::Path::Normalized> mMeshCache;
     std::map<std::pair<std::int32_t, std::int32_t>, std::vector<ESM::ESM_Context>> mCellContexts;
+    ToUTF8::FromType mEncoding = ToUTF8::WINDOWS_1252;
 
 public:
     void init(
         const Store<ESM::Static>& statics,
         const Files::Collections& fileCollections,
         const std::vector<std::string>& groundcoverFiles,
-        ToUTF8::Utf8Encoder* encoder,
+        ToUTF8::FromType encoding,
         Loading::Listener* listener
     );
 
@@ -53,5 +51,8 @@ public:
     }
 
     void initCell(ESM::Cell& cell, std::int32_t cellX, std::int32_t cellY) const;
+
+    /// What a reader of a cell's files decodes names by, or they match no record here.
+    ToUTF8::FromType getEncoding() const { return mEncoding; }
 };
 } // namespace MWWorld

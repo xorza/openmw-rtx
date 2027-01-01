@@ -16,16 +16,18 @@ void GroundcoverStore::init(
     const Store<ESM::Static>& statics,
     const Files::Collections& fileCollections,
     const std::vector<std::string>& groundcoverFiles,
-    ToUTF8::Utf8Encoder* encoder,
+    const ToUTF8::FromType encoding,
     Loading::Listener* listener
 ) {
     ::EsmLoader::Query query;
     query.mLoadStatics = true;
     query.mLoadCells = true;
 
+    mEncoding = encoding;
+    ToUTF8::Utf8Encoder encoder(encoding);
     ESM::ReadersCache readers;
     ::EsmLoader::EsmData content
-        = ::EsmLoader::loadEsmData(query, groundcoverFiles, fileCollections, readers, encoder, listener);
+        = ::EsmLoader::loadEsmData(query, groundcoverFiles, fileCollections, readers, &encoder, listener);
 
     static constexpr std::string_view prefix = "grass/";
     for (const ESM::Static& stat : statics) {
