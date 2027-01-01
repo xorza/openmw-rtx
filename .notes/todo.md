@@ -4,7 +4,7 @@ refractive crystals
 navmesh for changed tiles, like built houses
 
 audit reach of threading and fsio and see where them could be removed
-
+audit thread priorities
 
 
 
