@@ -156,7 +156,9 @@ TEST(NavContoursTest, completeLayersMatchTheRegionsAndTheirHeightDetail) {
         }
         const auto mesh = buildPolygonMesh(traced, PolygonMesh::sCornersMost);
         ASSERT_TRUE(mesh);
-        const DetailSettings settings{ .mSampleDistance = 3.0f, .mErrorMost = 0.5f, .mEdgeErrorMost = 1.3f };
+        const DetailSettings settings{
+            .mSampleDistance = 3.0f, .mErrorMost = 0.5f, .mEdgeErrorMost = 1.3f, .mClimb = walker.mClimb
+        };
         const HeightDetail a = addHeightDetail(*mesh, *layers, settings);
         const HeightDetail b = addHeightDetail(*mesh, open, settings);
         EXPECT_EQ(a.mOrigin, b.mOrigin);
@@ -238,8 +240,8 @@ TEST(NavContoursTest, heightDetailTakesTheFirstOfEquallyHighSamples) {
         EXPECT_EQ(detail.mVertices.size(), 4 * 3u);
         EXPECT_EQ(
             detail.mTriangles,
-            (std::vector<std::uint8_t>{ 2, 3, 4, 1, 3, 0, 6, 1, 0, 1, 5, 1, 1, 2, 5, 1, 4, 3, 6, 0, 2, 4, 7, 0, 6, 0, 5,
-                0, 5, 2, 7, 0, 4, 6, 7, 0, 6, 5, 7, 0 })
+            (std::vector<std::uint8_t>{ 3, 0, 6, 1, 2, 3, 4, 1, 0, 1, 5, 1, 2, 4, 7, 0, 1, 2, 5, 1, 4, 3, 6, 0, 0, 5, 6,
+                0, 6, 5, 7, 0, 4, 6, 7, 0, 5, 2, 7, 0 })
         );
     }
     for (const std::int32_t row : { 2, 4, 6 }) {
@@ -299,6 +301,75 @@ TEST(NavContoursTest, heightDetailTakesNoHeightWhereNoGroundIsNear) {
     EXPECT_EQ(std::lround(detail.mVertices[0]), 2);
     EXPECT_EQ(detail.mVertices[1], 4.0f);
     EXPECT_EQ(std::lround(detail.mVertices[2]), 2);
+}
+
+/// **An edge keeps to the polygon's own floor beside a ledge.** Columns under the middle of the first edge are raised,
+/// for a walker that steps up three voxels.
+TEST(NavContoursTest, heightDetailTakesNoHeightAcrossALedge) {
+    struct Raised {
+        std::int32_t mColumn;
+        std::int32_t mRow;
+        std::int32_t mBy;
+    };
+
+    struct Case {
+        std::string_view mName;
+        std::vector<Raised> mRaised;
+        float mEdgeErrorMost;
+        float mHighest;
+    };
+
+    std::vector<Raised> block;
+    for (std::int32_t row = 0; row < 3; ++row) {
+        for (std::int32_t column = 8; column < 13; ++column) {
+            block.push_back({ .mColumn = column, .mRow = row, .mBy = 9 });
+        }
+    }
+    const std::array<Case, 5> cases{ {
+        { "a step is the same floor", { { 10, 1, 3 } }, 1.3f, 4 },
+        { "more than a step is another", { { 10, 1, 4 } }, 1.3f, 1 },
+        { "two steps one after the other are walked up", { { 9, 1, 3 }, { 10, 1, 6 } }, 1.3f, 7 },
+        { "the polygon's floor is two columns away", block, 1.3f, 1 },
+        { "and out of reach of an edge that errs by one", block, 1.0f, 10 },
+    } };
+    for (const Case& one : cases) {
+        SCOPED_TRACE(one.mName);
+        SolidBuilder builder(
+            { .mAcross = 24,
+                .mRows = 24,
+                .mBorder = 2,
+                .mLeast = glm::vec3(-2, -1, -2),
+                .mMost = glm::vec3(22, 12, 22),
+                .mCellSide = 1.0f,
+                .mCellHeight = 1.0f }
+        );
+        for (std::int32_t row = 2; row < 22; ++row) {
+            for (std::int32_t column = 2; column < 22; ++column) {
+                builder.add(column, row, { .mLower = 0, .mUpper = 1, .mArea = 1 }, 3);
+            }
+        }
+        OpenField open;
+        openGround(builder.build(), { .mHeight = 5, .mClimb = 3 }, open);
+        ASSERT_TRUE(cutRegions(open, { .mGroundLeast = 0 }));
+        const auto mesh
+            = buildPolygonMesh(traceContours(open, { .mErrorMost = 1.3f, .mEdgeMost = 0 }), PolygonMesh::sCornersMost);
+        ASSERT_TRUE(mesh);
+        ASSERT_EQ(mesh->getPolygonCount(), 1u);
+        // The ground at the rim is no walker's, so the edge goes from 1 to 19, and the second of its four parts ends at
+        // 10. Inside, the nearest samples are in row 6.
+        for (const Raised& raised : one.mRaised) {
+            open.mFloors[open.mColumns[open.mShape.getColumn(raised.mColumn, raised.mRow)]] += raised.mBy;
+        }
+        const HeightDetail detail = addHeightDetail(
+            *mesh, open, { .mSampleDistance = 6, .mErrorMost = 1, .mEdgeErrorMost = one.mEdgeErrorMost, .mClimb = 3 }
+        );
+        float highest = 1;
+        for (std::size_t i = 1; i < detail.mVertices.size(); i += 3) {
+            highest = std::max(highest, detail.mVertices[i]);
+        }
+        EXPECT_EQ(highest, one.mHighest);
+        EXPECT_EQ(detail.mVertices.empty(), one.mHighest == 1);
+    }
 }
 
 /// **What joins a hole to the outline around it crosses neither.** The shortest way from this hole to a corner of the

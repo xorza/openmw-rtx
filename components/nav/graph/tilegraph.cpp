@@ -99,10 +99,10 @@ std::uint8_t getSide(const GraphTile& tile, const glm::vec3& place) {
     return sNoSide;
 }
 
-/// Where a connection's end meets the ground of `tile`: within its walkers' width across, and a step of theirs in
+/// Where a connection's end meets the ground of `tile`: within reach of its walkers across, and a step of theirs in
 /// height.
 std::optional<NearestPolygon> findLanding(const GraphTile& tile, const glm::vec3& end, const GraphTile& of) {
-    const glm::vec3 reach(of.getRadius(), of.getClimb(), of.getRadius());
+    const glm::vec3 reach(of.getLinkReach(), of.getClimb(), of.getLinkReach());
     const std::optional<NearestPolygon> found
         = tile.findNearest(end, reach, sAnyFlags, std::numeric_limits<float>::max());
     if (!found.has_value()) {
@@ -110,7 +110,7 @@ std::optional<NearestPolygon> findLanding(const GraphTile& tile, const glm::vec3
     }
     const float x = found->mPlace.x - end.x;
     const float z = found->mPlace.z - end.z;
-    return x * x + z * z > of.getRadius() * of.getRadius() ? std::nullopt : found;
+    return x * x + z * z > of.getLinkReach() * of.getLinkReach() ? std::nullopt : found;
 }
 
 std::uint8_t toShare(const float at, const float begin, const float end) {

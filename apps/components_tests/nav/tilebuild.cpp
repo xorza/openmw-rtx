@@ -12,15 +12,19 @@
 
 #include <gtest/gtest.h>
 
+#include <glm/geometric.hpp>
+#include <glm/vec2.hpp>
 #include <glm/vec3.hpp>
 #include <osg/Vec3f>
 
+#include <components/convert/convert.hpp>
 #include <components/nav/polygons/solidfield.hpp>
 #include <components/nav/tile/agentvoxels.hpp>
 #include <components/nav/tile/builderror.hpp>
 #include <components/nav/tile/buildsettings.hpp>
 #include <components/nav/tile/groundbuilder.hpp>
 #include <components/nav/tile/makegraphtile.hpp>
+#include <components/nav/tile/settingsutils.hpp>
 #include <components/nav/tile/tilebuilder.hpp>
 #include <components/nav/tile/tilegeometry.hpp>
 #include <components/nav/tile/tilemesh.hpp>
@@ -693,6 +697,56 @@ TEST(NavTileBuildTest, noPolygonComesNearerAPillarThanTheWalkersRadiusButByOneSq
         EXPECT_GT(looked, 1000) << radius;
         EXPECT_GE(nearest, 2 * radius - 3) << radius;
         EXPECT_LE(nearest, 2 * radius) << radius << ": the floor beside a pillar is open";
+    }
+}
+
+/// **A link that ends at the foot of a wall is joined, whatever the wall's angle and the walker's width**, where the
+/// radius alone would miss it: the outline may lie the contour's error further off.
+TEST(NavTileBuildTest, theFootOfAWallIsInReachOfTheGround) {
+    const BuildSettings settings = makeGameSettings();
+    TileBuilder builder(settings);
+    for (const std::int32_t radius : { 1, 4, 7, 13 }) {
+        const AgentVoxels size{ .mRadius = radius, .mHeight = 20, .mSwimDepth = 18 };
+        std::size_t pastRadius = 0;
+        for (std::int32_t i = 0; i < 12; ++i) {
+            SCOPED_TRACE(testing::Message() << "radius " << radius << " turn " << i);
+            // Ground on one side of a line through the middle of the tile, which a wall stands on.
+            const float angle = 0.13f + 0.5f * static_cast<float>(i);
+            const glm::vec3 along(std::cos(angle), std::sin(angle), 0);
+            const glm::vec3 out(-along.y, along.x, 0);
+            const glm::vec3 middle(64.3f, 63.8f, 0.1f);
+            const glm::vec3 from = middle - along * 200.0f;
+            const glm::vec3 to = middle + along * 200.0f;
+            const glm::vec3 up(0, 0, 80);
+            std::vector<GroundTriangle> ground;
+            const auto add = [&](const glm::vec3& a, const glm::vec3& b, const glm::vec3& c) {
+                ground.push_back({ .mArea = AreaType_ground, .mVertices = { a * sVoxel, b * sVoxel, c * sVoxel } });
+            };
+            add(from, to + out * 200.0f, to);
+            add(from, from + out * 200.0f, to + out * 200.0f);
+            add(from, to + up, to);
+            add(from, from + up, to + up);
+            TileGeometry geometry;
+            GroundBuilder{}.setGround(geometry, {}, ground);
+
+            const auto field = builder.fillVoxels(geometry);
+            ASSERT_TRUE(field.isOk());
+            const auto mesh = builder.buildPolygons(field.value(), {}, size);
+            ASSERT_TRUE(mesh.isOk());
+            const auto tile = makeGraphTile(TileBlock(mesh.value()), {}, size, TilePosition(0, 0), settings);
+            ASSERT_TRUE(tile.isOk());
+            for (std::int32_t step = -20; step <= 20; ++step) {
+                const glm::vec3 foot = (middle + along * static_cast<float>(step) + out * 0.01f) * sVoxel;
+                const glm::vec3 end = toNavMeshCoordinates(settings, Convert::toOsg(foot));
+                const auto landing
+                    = tile.value().findNearest(end, glm::vec3(4, 1, 4), Flag_walk, std::numeric_limits<float>::max());
+                ASSERT_TRUE(landing.has_value());
+                const float distance = glm::length(glm::vec2(landing->mPlace.x - end.x, landing->mPlace.z - end.z));
+                EXPECT_LE(distance, tile.value().getLinkReach());
+                pastRadius += distance > static_cast<float>(radius) * settings.mCellSize ? 1 : 0;
+            }
+        }
+        EXPECT_GT(pastRadius, 12 * 41 / 2) << radius;
     }
 }
 

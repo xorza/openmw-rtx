@@ -56,9 +56,9 @@ struct GraphTileSource {
     float mCellSize = 0;
     float mCellHeight = 0;
 
-    /// How high its walkers step, and how wide they are to each side.
+    /// How high its walkers step, and how far across from a connection's end they may step on it.
     float mClimb = 0;
-    float mRadius = 0;
+    float mLinkReach = 0;
 
     /// In voxels, from `mMin`.
     std::span<const VoxelCorner> mVertices;
@@ -204,7 +204,7 @@ public:
 
     float getClimb() const { return mClimb; }
 
-    float getRadius() const { return mRadius; }
+    float getLinkReach() const { return mLinkReach; }
 
     /// The ground's, and after them one for each of `getConnections`.
     std::span<const GraphPolygon> getPolygons() const { return mPolygons; }
@@ -257,7 +257,7 @@ private:
     glm::vec3 mMax;
     float mCellsPerUnit;
     float mClimb;
-    float mRadius;
+    float mLinkReach;
 
     std::unique_ptr<std::byte[]> mBlock;
     std::span<glm::vec3> mVertices;

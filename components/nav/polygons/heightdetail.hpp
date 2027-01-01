@@ -38,6 +38,9 @@ struct DetailSettings {
 
     /// How far a polygon's edge may lie from the ground's own, in columns: as far is looked for a height.
     float mEdgeErrorMost = 0.0f;
+
+    /// How far a walker steps up, in voxels: what no walk in such steps joins is another floor.
+    std::int32_t mClimb = 0;
 };
 
 /// Triangles over each polygon that follow the ground's height, as `TileMesh` stores them.

@@ -158,7 +158,7 @@ void drawConnections(DebugDraw& draw, const GraphTile& tile) {
         for (std::size_t end = 0; end < 2; ++end) {
             draw.addLine(tile.getCorner(polygon, end), ends[end], colour);
             draw.addCircle(
-                ends[end] + glm::vec3(0, 0.1f, 0), tile.getRadius(),
+                ends[end] + glm::vec3(0, 0.1f, 0), tile.getLinkReach(),
                 isLinked(tile, polygon, end) ? colour : Colours::withAlpha(Colours::pack(220, 32, 16), 196)
             );
             draw.addLine(ends[end], ends[end] + glm::vec3(0, 0.2f, 0), Colours::withAlpha(sEdge, 196));

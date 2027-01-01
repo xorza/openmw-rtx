@@ -155,7 +155,7 @@ GraphTile::GraphTile(const GraphTileSource& source)
     , mMax(source.mMax)
     , mCellsPerUnit(1 / source.mCellSize)
     , mClimb(source.mClimb)
-    , mRadius(source.mRadius) {
+    , mLinkReach(source.mLinkReach) {
     const std::size_t ground = source.mAreas.size();
     const std::size_t connections = source.mConnections.size();
     const std::size_t vertices = source.mVertices.size() + 2 * connections;

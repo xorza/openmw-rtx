@@ -188,7 +188,8 @@ Result<TileMesh, BuildError> makeMesh(const Field& open, const Contours& contour
     const DetailSettings heights{ .mSampleDistance
         = settings.mDetailSampleDist < 0.9f ? 0.0f : settings.mCellSize * settings.mDetailSampleDist,
         .mErrorMost = settings.mCellHeight * settings.mDetailSampleMaxError,
-        .mEdgeErrorMost = settings.mMaxSimplificationError };
+        .mEdgeErrorMost = settings.mMaxSimplificationError,
+        .mClimb = getClimbVoxels(settings) };
     const HeightDetail detail = addHeightDetail(*mesh, open, heights);
     if (detail.mVertices.size() / 3 > std::numeric_limits<std::uint16_t>::max()) {
         return Err{ BuildError::TooManyCorners };

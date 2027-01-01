@@ -173,17 +173,28 @@ worker          TileGeometry ── triangles, water, links of one tile
   corner together we take the last matching edge of the first polygon and the first of the second.
 - **Height detail checks four samples against one triangle at a time.** The slope is shared across the SIMD lanes.
   The order of operations within a sample and the first sample chosen on a tie determine the next triangulation.
-- **Each new detail sample extends the same list of vertices.** An edge can reuse its choice of a third vertex
-  over the old list until a near tie calls for checking crossings. Those depend on the edges present in this
-  triangulation, so the search starts again for such an edge.
+- **The height detail is one triangulation that takes a vertex at a time.** A vertex divides the triangle it lies in,
+  and edges are turned until no triangle has a vertex in its circle, as Lawson does. Vertices stand on a grid of 4,096
+  to a column, where the side of a line is exact, so the triangles cover the polygon once at every step. Recast looks
+  for each triangle anew among all vertices and settles near ties by a tolerance: triangles lay over each other or went
+  missing. Refused: holding every new edge against the rest where that happened, which still left a few.
+- **A polygon with no vertex inside is cut as Recast cuts it**, by the shortest way around. Refused: the rule of the
+  inside there too. It leaves 17 columns in 130 million more than a unit off the ground in place of 375, but moves
+  heights that upstream's integration suite holds to a tenth of a unit.
+- **Beside a ledge, an edge keeps to the floor nearest its own line.** An edge is cut straight and may cross a column of
+  the floor above or below, of the same region by another way around. Another floor is what no walk joins within the
+  contour's error, as far as the polygon's own can lie. Refused: the height one column further in, which in a sliver is
+  already past the other side, and the touching columns alone, as the polygon's floor may be two away.
 - **A sample with no ground near it is no height.** An edge keeps its own line there, and inside a polygon the sample is
   left out. Recast takes its mark for a missing height as a height, which put a peak as tall as sixteen bits count into
   the detail. No tile of the content sampled has such a place; random scenes do.
-- **A detail whose triangles lie over each other is cut again with every crossing checked.** Four samples near one circle
-  can have both diagonals chosen. Recast drops the triangle that is left without a corner and keeps the overlap, which
-  put the height off by up to two voxels. It is rare, so only such a polygon pays for the check.
 - **A path may come nearer a wall than the body by the contour's error, 1.3 voxels**, and a test holds it to that. A
   smaller error means more polygons.
+- **A link's end joins ground within the walker's radius and the contour's error**, as far as the mesh may end from a
+  wall: the foot of any wall is in reach. Detour's radius alone missed most of them, and now and then a slim walker
+  found no way through a door that a wide one had. An end in a corner lies 1.4 radii off and is still missed. Refused:
+  reaching that far, or as far for every size as for the widest, as a walker that lands so far aside would cross the
+  doorway at a slant.
 - **The mesh keeps units of its own.** The game's would spare the conversions, but the searches and the height detail
   hold tolerances told in the mesh's, and they could no longer be held against Detour's answers to the bit.
 - **A size too wide for a tile's border paths at the widest that fits.** Its tiles did not join before.

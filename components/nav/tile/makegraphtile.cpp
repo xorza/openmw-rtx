@@ -70,6 +70,10 @@ Result<GraphTile, BuildError> makeGraphTile(
     );
     const float climb = toNavMeshCoordinates(settings, settings.mMaxClimb);
 
+    // The mesh ends a walker's radius from a wall, and its outline as much as the error further. So a link that ends at
+    // the foot of a wall is on the ground of walkers of any size.
+    const float linkReach = (static_cast<float>(size.mRadius) + settings.mMaxSimplificationError) * settings.mCellSize;
+
     const glm::vec3 detailOrigin(view.mDetailOffset, view.mMinHeight + settings.mCellHeight, view.mDetailOffset);
     std::vector<GraphConnection> connections;
     if (!links.empty()) {
@@ -103,7 +107,7 @@ Result<GraphTile, BuildError> makeGraphTile(
             .mCellSize = settings.mCellSize,
             .mCellHeight = settings.mCellHeight,
             .mClimb = climb,
-            .mRadius = static_cast<float>(size.mRadius) * settings.mCellSize,
+            .mLinkReach = linkReach,
             .mVertices = view.mVertices,
             .mPolygons = view.mPolygons,
             .mAreas = view.mAreas,

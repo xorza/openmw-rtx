@@ -359,7 +359,7 @@ TEST(DetourNavigatorTileStoreTest, aPlaceIsReadWholeByTheIndexOfItsContent) {
     }
 
     // **What a place and an index are on the disk stays as it is under one version.**
-    EXPECT_EQ(TileStore::sVersion, 12u) << "a version raised without the digests below recorded again";
+    EXPECT_EQ(TileStore::sVersion, 16u) << "a version raised without the digests below recorded again";
     EXPECT_EQ(digestRaw(folder, makeKey(100), sPlaceKind, true), 0xab7efe8446e54c1du);
     EXPECT_EQ(digestRaw(folder, content, sIndexKind, false), 0x61554faa7b1a404u);
 
@@ -495,10 +495,10 @@ TEST(DetourNavigatorTileVersionTest, theTileVersionRecordsWhatMakesATileAndItsKe
     ContentStore::Digest bumpsDigest("guard", 0);
     bumpsDigest.add(bumps.getBytes());
 
-    constexpr std::uint32_t recordedVersion = 12;
-    constexpr std::uint64_t recordedBumps = 0x25e302fafdea6dc;
+    constexpr std::uint32_t recordedVersion = 16;
+    constexpr std::uint64_t recordedBumps = 0x608188fff5238cf1;
     constexpr std::uint64_t recordedTile = 0x824b674e7a2617;
-    constexpr std::uint64_t recordedKey = 0x93b2fa399ce84323;
+    constexpr std::uint64_t recordedKey = 0x1317ce6070f0c15e;
     EXPECT_EQ(TileStore::sVersion, recordedVersion) << "a version raised without its digests recorded again";
     EXPECT_EQ(digest.getKey().mHash[0], recordedTile)
         << "the tile moved under version " << TileStore::sVersion << ", 0x" << std::hex << digest.getKey().mHash[0];

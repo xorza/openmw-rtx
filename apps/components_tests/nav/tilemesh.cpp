@@ -265,7 +265,8 @@ TEST(NavGraphTileTest, aTileStandsAtItsPlaceAndSharesItsBorderToTheBit) {
         EXPECT_FLOAT_EQ(tile.getMax().y, 3.0f);
         EXPECT_FLOAT_EQ(tile.getMin().z, 128.0f);
         EXPECT_EQ(tile.getMax().x, right.value().getMin().x);
-        EXPECT_FLOAT_EQ(tile.getRadius(), 1.4f);
+        // The radius of 7 voxels and the outline's error of 1.3.
+        EXPECT_FLOAT_EQ(tile.getLinkReach(), 1.66f);
         EXPECT_FLOAT_EQ(tile.getClimb(), 1.0f);
     }
 }
@@ -325,6 +326,40 @@ TEST(NavGraphTileTest, aPolygonIsFoundHoweverHighItLies) {
     };
     EXPECT_TRUE(isFound(height));
     EXPECT_FALSE(isFound(height + 20));
+}
+
+/// The ground ends at 21.6. Each start is as far past it as the walker's radius and the outline's error of 1.3 voxels
+/// reach, or a hundredth further.
+TEST(NavGraphTileTest, aLinkAtTheFootOfAWallIsJoinedForAWalkerOfAnySize) {
+    const BuildSettings settings = makeGameSettings();
+    Parts parts;
+    parts.mAreas = { AreaType_ground };
+    parts.mDetailMeshes = { { 0, 2 } };
+    parts.mDetailVertices.clear();
+    parts.mVertices.resize(4);
+    for (VoxelCorner& corner : parts.mVertices) {
+        corner.mColumn -= 10;
+    }
+    parts.mPolygons.resize(12);
+    parts.mPolygons[7] = 0xffff;
+    parts.mDetailTriangles.resize(8);
+    const TileMesh mesh(parts.view());
+    for (const std::int32_t radius : { 4, 7, 10 }) {
+        SCOPED_TRACE(radius);
+        const float reach = (static_cast<float>(radius) + 1.3f) * 0.2f;
+        const auto at = [&](const float x) { return fromNavMeshCoordinates(settings, glm::vec3(x, 1.2f, 1)); };
+        const Link links[] = { { .mStart = at(21.6f + reach - 0.01f), .mEnd = at(20), .mArea = AreaType_door },
+            { .mStart = at(21.6f + reach + 0.01f), .mEnd = at(20), .mArea = AreaType_door } };
+        AgentVoxels size = sPerson;
+        size.mRadius = radius;
+        auto made = makeGraphTile(TileBlock(mesh), links, size, TilePosition(0, 0), settings);
+        ASSERT_TRUE(made.isOk());
+        TileGraph graph({ .mTileSide = 25.6f, .mTilesMost = 1, .mPolygonsMost = 16 });
+        const GraphTile& tile = *graph.getTile(graph.add(std::move(made.value())));
+        ASSERT_EQ(tile.getConnections().size(), 2u);
+        EXPECT_NE(tile.getPolygons()[1].mFirstLink, sNoLink);
+        EXPECT_EQ(tile.getPolygons()[2].mFirstLink, sNoLink);
+    }
 }
 
 TEST(NavGraphTileTest, aLinkIsHeldByTheTileItStartsIn) {
