@@ -24,6 +24,8 @@
 #include <span>
 #include <vector>
 
+#include <components/nav/types/voxelcorner.hpp>
+
 namespace Nav {
 struct Contours;
 
@@ -41,8 +43,8 @@ struct PolygonMesh {
     /// In a neighbour's place, that the edge is on the tile's own, whose side the low bits name.
     static constexpr std::uint16_t sTileEdge = 0x8000;
 
-    /// Three a corner: its column, its height and its row, from the field's border and bottom.
-    std::vector<std::uint16_t> mVertices;
+    /// From the field's border and bottom.
+    std::vector<VoxelCorner> mVertices;
     std::vector<std::uint16_t> mPolygons;
 
     /// The region of each polygon, or nought for one of several.

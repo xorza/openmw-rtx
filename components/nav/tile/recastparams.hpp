@@ -34,6 +34,11 @@ inline float getAgentHeight(const AgentBounds& agentBounds) {
     return 2.0f * agentBounds.mHalfExtents.z();
 }
 
+/// How far under the water's surface a walker's feet hang as it swims, in the game's units.
+inline float getSwimDepth(const AgentBounds& agentBounds, const BuildSettings& settings) {
+    return (1.0f + settings.mSwimHeightScale) * agentBounds.mHalfExtents.z();
+}
+
 inline float getAgentRadius(const AgentBounds& agentBounds) {
     switch (agentBounds.mShapeType) {
         case CollisionShapeType::Aabb:

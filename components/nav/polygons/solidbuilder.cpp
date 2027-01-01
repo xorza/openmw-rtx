@@ -56,7 +56,7 @@ bool SolidBuilder::tryAddRow(
         return false;
     }
     for (std::size_t i = first; i < first + count; ++i) {
-        if (mSpans[i].mUpper == 0 || std::int32_t{ mSpans[i].mUpper } >= span.mLower) {
+        if (mSpans[i].mUpper == 0 || mSpans[i].mUpper >= span.mLower) {
             return false;
         }
     }

@@ -34,6 +34,7 @@
 #include <vector>
 
 #include <components/common/math/math.hpp>
+#include <components/nav/types/voxelcorner.hpp>
 
 #include "planegeometry.hpp"
 
@@ -41,6 +42,9 @@ namespace Nav {
 namespace {
 constexpr std::size_t sSourcePolygonSize = 2 * GraphPolygon::sCornersMost;
 constexpr std::uint16_t sNoVertex = 0xffff;
+
+/// As far as the cells of a tile's tree are counted: past any tile that is built, and short of what 32 bits hold.
+constexpr float sCellMost = 0x1p30f;
 
 /// What `count` of `T` take of a block: each takes whole words, so any may follow any.
 template <class T>
@@ -73,9 +77,9 @@ std::uint16_t getPast(const std::uint16_t source) {
     return GraphPolygon::sBorder | sides[source & 3];
 }
 
-std::array<std::uint16_t, 3> toCells(const glm::vec3& fromCorner, const float cellsPerUnit) {
+std::array<std::int32_t, 3> toCells(const glm::vec3& fromCorner, const float cellsPerUnit) {
     const auto toCell = [&](const float value) {
-        return static_cast<std::uint16_t>(std::clamp(value * cellsPerUnit, 0.0f, 65535.0f));
+        return static_cast<std::int32_t>(std::clamp(value * cellsPerUnit, 0.0f, sCellMost));
     };
     return { toCell(fromCorner.x), toCell(fromCorner.y), toCell(fromCorner.z) };
 }
@@ -118,7 +122,7 @@ void addNodes(const std::span<GraphTreeNode> leaves, const std::span<GraphTreeNo
     node.mPolygon = -static_cast<std::int32_t>(next - first);
 }
 
-/// The box asked for, in cells as a node's. Past a tile's own it lies past every node, not at the last of them.
+/// The box asked for, in cells as a node's. Below a tile's own it lies past every node, not at the first of them.
 struct AskedBox {
     std::array<std::int32_t, 3> mMin{};
     std::array<std::int32_t, 3> mMax{};
@@ -126,7 +130,7 @@ struct AskedBox {
     AskedBox(const glm::vec3& low, const glm::vec3& high, const float cellsPerUnit) {
         // Rounded out, to two cells.
         const auto toCell = [&](const float value) {
-            return static_cast<std::int32_t>(std::floor(std::clamp(value * cellsPerUnit, -4.0f, 65540.0f)));
+            return static_cast<std::int32_t>(std::floor(std::clamp(value * cellsPerUnit, -4.0f, sCellMost)));
         };
         for (std::int32_t axis = 0; axis < 3; ++axis) {
             mMin[static_cast<std::size_t>(axis)] = toCell(low[axis]) & ~1;
@@ -136,9 +140,7 @@ struct AskedBox {
 
     bool meets(const GraphTreeNode& node) const {
         for (std::size_t axis = 0; axis < 3; ++axis) {
-            const std::int32_t min = node.mMin[axis];
-            const std::int32_t max = node.mMax[axis];
-            if (mMin[axis] > max || mMax[axis] < min) {
+            if (mMin[axis] > node.mMax[axis] || mMax[axis] < node.mMin[axis]) {
                 return false;
             }
         }
@@ -156,7 +158,7 @@ GraphTile::GraphTile(const GraphTileSource& source)
     , mRadius(source.mRadius) {
     const std::size_t ground = source.mAreas.size();
     const std::size_t connections = source.mConnections.size();
-    const std::size_t vertices = source.mVertices.size() / 3 + 2 * connections;
+    const std::size_t vertices = source.mVertices.size() + 2 * connections;
     const std::size_t links = countLinks(source);
     const std::size_t detailVertices = source.mDetailVertices.size() / 3;
     const std::size_t triangles = source.mDetailTriangles.size() / sizeof(GraphTriangle);
@@ -201,13 +203,13 @@ std::size_t GraphTile::countLinks(const GraphTileSource& source) {
 
 void GraphTile::copyPolygons(const GraphTileSource& source) {
     const std::size_t ground = source.mAreas.size();
-    const std::size_t vertices = source.mVertices.size() / 3;
+    const std::size_t vertices = source.mVertices.size();
     for (std::size_t i = 0; i < vertices; ++i) {
-        const auto vertex = source.mVertices.subspan(3 * i, 3);
+        const VoxelCorner& vertex = source.mVertices[i];
         mVertices[i] = glm::vec3(
-            mMin.x + static_cast<float>(vertex[0]) * source.mCellSize,
-            mMin.y + static_cast<float>(vertex[1]) * source.mCellHeight,
-            mMin.z + static_cast<float>(vertex[2]) * source.mCellSize
+            mMin.x + static_cast<float>(vertex.mColumn) * source.mCellSize,
+            mMin.y + static_cast<float>(vertex.mHeight) * source.mCellHeight,
+            mMin.z + static_cast<float>(vertex.mRow) * source.mCellSize
         );
     }
     for (std::size_t i = 0; i < ground; ++i) {
@@ -255,8 +257,8 @@ void GraphTile::copyDetails(const GraphTileSource& source) {
         glm::vec3 max(-most, -most, -most);
         const GraphPolygon& polygon = mPolygons[i];
         for (std::size_t j = 0; j < polygon.mCorners; ++j) {
-            const auto from = source.mVertices.subspan(std::size_t{ 3 } * polygon.mVertices[j], 3);
-            const glm::vec3 voxel(from[0], from[1], from[2]);
+            const VoxelCorner& from = source.mVertices[polygon.mVertices[j]];
+            const glm::vec3 voxel(from.mColumn, from.mHeight, from.mRow);
             min = getLeast(min, voxel);
             max = getMost(max, voxel);
         }

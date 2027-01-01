@@ -23,7 +23,7 @@ public:
 
     std::uint8_t getArea(const std::size_t layer) const { return mAreas[layer]; }
 
-    std::uint16_t getFloor(const std::int32_t column, const std::int32_t row, const std::size_t layer) const {
+    std::int32_t getFloor(const std::int32_t column, const std::int32_t row, const std::size_t layer) const {
         return mFloors
             [(static_cast<std::size_t>(row) * mStride + static_cast<std::size_t>(column)) * getLayerCount() + layer];
     }
@@ -32,7 +32,7 @@ private:
     FullLayers(const SolidField& solid, const WalkerShape& walker, std::size_t first, std::size_t layers);
 
     std::size_t mStride;
-    std::span<const std::uint16_t> mFloors;
+    std::span<const std::int32_t> mFloors;
     std::span<const std::uint8_t> mAreas;
 };
 } // namespace Nav

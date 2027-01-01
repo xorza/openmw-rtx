@@ -69,7 +69,7 @@ TEST(NavOpenFieldTest, aStepMustFitThroughBothGaps) {
     field.add(2, 1, 4);
     // The gap from 4 to 7 fits a walker of 3 but has no clearance for the step up to 8.
     OpenField open = field.open(0, 3);
-    ASSERT_TRUE(std::ranges::equal(open.mFloors, std::array<std::uint16_t, 3>{ 8, 4, 8 }));
+    ASSERT_TRUE(std::ranges::equal(open.mFloors, std::array<std::int32_t, 3>{ 8, 4, 8 }));
     EXPECT_EQ(open.mNeighbours[0][2], 2u);
     EXPECT_EQ(open.mNeighbours[1][0], OpenField::sNone);
     EXPECT_EQ(open.mNeighbours[2][0], 0u);
@@ -99,7 +99,7 @@ TEST(NavOpenFieldTest, aStepTallerThanTheWalkerCanReachTwoFloorsOnOneSide) {
     EXPECT_TRUE(field.open(0, 3).mFloors.empty());
     for (const std::int32_t height : { 4, 5, 6 }) {
         SCOPED_TRACE(height);
-        EXPECT_TRUE(std::ranges::equal(field.open(0, height).mFloors, std::array<std::uint16_t, 1>{ 10 }));
+        EXPECT_TRUE(std::ranges::equal(field.open(0, height).mFloors, std::array<std::int32_t, 1>{ 10 }));
     }
 }
 

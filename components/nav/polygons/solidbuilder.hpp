@@ -57,7 +57,7 @@ public:
 
     struct Floors {
         /// One plus the lowest occupied voxel in each column, or zero for an empty column.
-        std::vector<std::uint16_t> mStarts;
+        std::vector<std::int32_t> mStarts;
         bool mComplete = false;
     };
 
@@ -70,8 +70,8 @@ private:
     static constexpr std::uint32_t sNone = 0;
 
     struct Span {
-        std::uint16_t mLower = 0;
-        std::uint16_t mUpper = 0;
+        std::int32_t mLower = 0;
+        std::int32_t mUpper = 0;
         std::uint8_t mArea = 0;
 
         /// The next span down, or `sNone`.
@@ -80,12 +80,12 @@ private:
         Span() = default;
 
         Span(const SolidSpan& span, const std::uint32_t next)
-            : mLower(static_cast<std::uint16_t>(span.mLower))
-            , mUpper(static_cast<std::uint16_t>(span.mUpper))
+            : mLower(span.mLower)
+            , mUpper(span.mUpper)
             , mArea(span.mArea)
             , mNext(next) {}
 
-        std::uint16_t getFloor() const { return static_cast<std::uint16_t>(mLower + (mUpper != 0)); }
+        std::int32_t getFloor() const { return mLower + (mUpper != 0); }
     };
 
     FieldShape mShape;

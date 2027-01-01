@@ -3,8 +3,11 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <cstdlib>
+#include <random>
 #include <span>
 #include <string_view>
+#include <tuple>
 #include <vector>
 
 #include <gtest/gtest.h>
@@ -19,9 +22,27 @@
 #include <components/nav/polygons/polygonmesh.hpp>
 #include <components/nav/polygons/regions.hpp>
 #include <components/nav/polygons/solidbuilder.hpp>
+#include <components/nav/types/voxelcorner.hpp>
 
 namespace Nav::Tests {
 namespace {
+std::int32_t getTwiceArea(const std::span<const ContourCorner> corners) {
+    std::int32_t twiceArea = 0;
+    for (std::size_t i = 0; i < corners.size(); ++i) {
+        const ContourCorner& next = corners[getNext(i, corners.size())];
+        twiceArea += corners[i].mColumn * next.mRow - next.mColumn * corners[i].mRow;
+    }
+    return std::abs(twiceArea);
+}
+
+std::int32_t getTwiceArea(const PolygonMesh& mesh, const std::size_t polygon) {
+    std::vector<ContourCorner> corners;
+    for (const std::uint16_t corner : mesh.getCorners(polygon)) {
+        corners.push_back({ .mColumn = mesh.mVertices[corner].mColumn, .mRow = mesh.mVertices[corner].mRow });
+    }
+    return getTwiceArea(corners);
+}
+
 /// The outlines of flat ground of the area each figure of `rows` is, with a wall for a `.` and all round.
 Contours trace(const std::span<const std::string_view> rows) {
     const auto across = static_cast<std::int32_t>(rows.front().size());
@@ -241,6 +262,45 @@ TEST(NavContoursTest, heightDetailTakesTheFirstOfEquallyHighSamples) {
     }
 }
 
+/// **A sample with no ground near it is no height.** The polygon covers twenty columns a side, and of its ground only
+/// the first four by four are there, with one column three voxels up.
+TEST(NavContoursTest, heightDetailTakesNoHeightWhereNoGroundIsNear) {
+    const auto openWith = [](const std::int32_t ground) {
+        SolidBuilder builder(
+            { .mAcross = 24,
+                .mRows = 24,
+                .mBorder = 2,
+                .mLeast = glm::vec3(-2, -1, -2),
+                .mMost = glm::vec3(22, 8, 22),
+                .mCellSide = 1.0f,
+                .mCellHeight = 1.0f }
+        );
+        for (std::int32_t row = 0; row < ground; ++row) {
+            for (std::int32_t column = 0; column < ground; ++column) {
+                const std::int32_t height = row == 2 && column == 2 ? 4 : 1;
+                builder.add(column + 2, row + 2, { .mLower = 0, .mUpper = height, .mArea = 1 }, 3);
+            }
+        }
+        OpenField open;
+        openGround(builder.build(), { .mHeight = 5, .mClimb = 3 }, open);
+        EXPECT_TRUE(cutRegions(open, { .mGroundLeast = 0 }));
+        return open;
+    };
+    OpenField whole = openWith(20);
+    const auto mesh
+        = buildPolygonMesh(traceContours(whole, { .mErrorMost = 1.3f, .mEdgeMost = 0 }), PolygonMesh::sCornersMost);
+    ASSERT_TRUE(mesh);
+    ASSERT_EQ(mesh->getPolygonCount(), 1u);
+    OpenField part = openWith(4);
+    std::ignore = traceContours(part, { .mErrorMost = 1.3f, .mEdgeMost = 0 });
+    const HeightDetail detail = addHeightDetail(*mesh, part, { .mSampleDistance = 2, .mErrorMost = 1 });
+    EXPECT_EQ(detail.mMeshes, (std::vector<std::array<std::uint8_t, 2>>{ { 1, 4 } }));
+    ASSERT_EQ(detail.mVertices.size(), 3u);
+    EXPECT_EQ(std::lround(detail.mVertices[0]), 2);
+    EXPECT_EQ(detail.mVertices[1], 4.0f);
+    EXPECT_EQ(std::lround(detail.mVertices[2]), 2);
+}
+
 /// **What joins a hole to the outline around it crosses neither.** The shortest way from this hole to a corner of the
 /// outline crosses the notch on the left.
 TEST(NavContoursTest, aHoleIsJoinedAcrossNoEdge) {
@@ -269,6 +329,152 @@ TEST(NavContoursTest, aHoleIsJoinedAcrossNoEdge) {
         }
     }
     EXPECT_EQ(outlines, 1u) << "the hole is part of the outline";
+}
+
+/// **A hole stays one when what is left of it has no area.** Each column of the other area is a region of its own, and
+/// the corners where they touch are kept: a line there and back. It is no outline for the hole on the right to join.
+TEST(NavContoursTest, aHoleWithNoAreaLeftIsNoOutline) {
+    constexpr std::array<std::string_view, 12> rows{
+        "111111111111", //
+        "121111111111", //
+        "112111111111", //
+        "111211111111", //
+        "111121111111", //
+        "111112111111", //
+        "111111111111", //
+        "1111111...11", //
+        "1111111...11", //
+        "1111111...11", //
+        "1111111...11", //
+        "111111111111", //
+    };
+    const Contours contours = trace(rows);
+    std::vector<std::int32_t> areas;
+    for (const Contour& contour : contours.mContours) {
+        if (contour.mCount != 0) {
+            areas.push_back(getTwiceArea(contours.getCorners(contour)) / 2);
+        }
+    }
+    // The ground's 12 by 12, less the hole's 3 by 4.
+    EXPECT_EQ(areas, std::vector<std::int32_t>{ 132 });
+}
+
+/// **An outline does not run out along a line and back.** The same touching columns, from the field's edge in.
+TEST(NavContoursTest, aStretchWithNoAreaIsLeftOut) {
+    constexpr std::array<std::string_view, 8> rows{
+        "2...1111", //
+        ".2..1111", //
+        "112.1111", //
+        "11121111", //
+        "11112111", //
+        "11111211", //
+        "11111111", //
+        "11111111", //
+    };
+    const Contours contours = trace(rows);
+    for (const Contour& contour : contours.mContours) {
+        const auto corners = contours.getCorners(contour);
+        for (std::size_t i = 0; i < corners.size(); ++i) {
+            EXPECT_FALSE(isSamePlace(corners[getPrevious(i, corners.size())], corners[getNext(i, corners.size())]))
+                << corners[i].mColumn << "," << corners[i].mRow;
+        }
+    }
+}
+
+/// **The polygons cover what the outline holds, each part once.** The corner this hole is joined at stands twice in the
+/// outline, and a cut that reaches the wrong one of the two lies over the hole.
+TEST(NavContoursTest, aCornerAHoleIsJoinedAtIsReachedFromItsOwnSide) {
+    constexpr std::array<std::string_view, 14> rows{
+        "11111111111111", //
+        "11111111111111", //
+        "11111111111111", //
+        "11111111111111", //
+        "11111111111111", //
+        "11111111111111", //
+        "11111111111111", //
+        "11111111111111", //
+        "111111111.1111", //
+        "111111111.1111", //
+        "111111111.1111", //
+        "111111111....1", //
+        "111111111....1", //
+        "11111111111111", //
+    };
+    const Contours contours = trace(rows);
+    ASSERT_EQ(std::ranges::count_if(contours.mContours, [](const Contour& contour) { return contour.mCount != 0; }), 1);
+    const auto mesh = buildPolygonMesh(contours, PolygonMesh::sCornersMost);
+    ASSERT_TRUE(mesh);
+    std::int32_t twiceArea = 0;
+    for (std::size_t polygon = 0; polygon < mesh->getPolygonCount(); ++polygon) {
+        twiceArea += getTwiceArea(*mesh, polygon);
+    }
+    // 14 by 14, less the 10 that are left of the hole's 11 columns, twice.
+    EXPECT_EQ(twiceArea, 2 * (196 - 10));
+}
+
+/// **The detail covers its polygon, each part once.** On each of these grounds four samples lie so near one circle that
+/// two edges chose the two diagonals between them, and the triangles of both were kept.
+TEST(NavContoursTest, heightDetailHasNoTriangleOverAnother) {
+    struct Case {
+        std::uint32_t mSeed;
+        std::int32_t mStep;
+    };
+
+    constexpr std::int32_t side = 48;
+    constexpr std::array<Case, 6> cases{ { { 73, 10 }, { 674, 9 }, { 728, 9 }, { 1727, 11 }, { 2414, 8 },
+        { 2522, 4 } } };
+    for (const auto& [seed, step] : cases) {
+        SCOPED_TRACE(seed);
+        std::mt19937 random(seed);
+        ASSERT_EQ(static_cast<std::int32_t>(4 + random() % 8), step);
+        // Squares `step` wide, each up to five higher than the lowest, in a wall.
+        std::vector<std::int32_t> heights(400);
+        std::ranges::generate(heights, [&] { return static_cast<std::int32_t>(10 + random() % 6); });
+        SolidBuilder builder(
+            { .mAcross = side + 2,
+                .mRows = side + 2,
+                .mLeast = glm::vec3(),
+                .mMost = glm::vec3(side + 2, 60, side + 2),
+                .mCellSide = 1.0f,
+                .mCellHeight = 1.0f }
+        );
+        for (std::int32_t row = -1; row <= side; ++row) {
+            for (std::int32_t column = -1; column <= side; ++column) {
+                const bool isInside = row >= 0 && row < side && column >= 0 && column < side;
+                const std::int32_t height = isInside
+                    ? heights[static_cast<std::size_t>(row / step) * 14 + static_cast<std::size_t>(column / step)]
+                    : 50;
+                const auto area = static_cast<std::uint8_t>(isInside ? 1 : 0);
+                builder.add(column + 1, row + 1, { .mLower = 0, .mUpper = height, .mArea = area }, 5);
+            }
+        }
+        OpenField open;
+        openGround(builder.build(), { .mHeight = 20, .mClimb = 5 }, open);
+        ASSERT_TRUE(cutRegions(open, { .mGroundLeast = 0 }));
+        const auto mesh
+            = buildPolygonMesh(traceContours(open, { .mErrorMost = 1.3f, .mEdgeMost = 0 }), PolygonMesh::sCornersMost);
+        ASSERT_TRUE(mesh);
+        ASSERT_EQ(mesh->getPolygonCount(), 1u);
+        const HeightDetail detail = addHeightDetail(*mesh, open, { .mSampleDistance = 6, .mErrorMost = 1 });
+
+        std::vector<glm::vec3> vertices;
+        for (const std::uint16_t corner : mesh->getCorners(0)) {
+            const VoxelCorner& vertex = mesh->mVertices[corner];
+            vertices.push_back(glm::vec3(vertex.mColumn, vertex.mHeight, vertex.mRow) + detail.mOrigin);
+        }
+        for (std::size_t i = 0; i < detail.mVertices.size(); i += 3) {
+            vertices.emplace_back(detail.mVertices[i], detail.mVertices[i + 1], detail.mVertices[i + 2]);
+        }
+        float twiceArea = 0.0f;
+        for (std::size_t i = 0; i < detail.mTriangles.size(); i += 4) {
+            const glm::vec3 a = vertices[detail.mTriangles[i]];
+            const glm::vec3 b = vertices[detail.mTriangles[i + 1]] - a;
+            const glm::vec3 c = vertices[detail.mTriangles[i + 2]] - a;
+            twiceArea += std::abs(b.x * c.z - c.x * b.z);
+        }
+        // Within the rounding of some 80 triangles of this size. The least overlap here was 36.
+        EXPECT_NEAR(twiceArea, 2 * side * side, 0.01f);
+    }
 }
 
 /// **Two regions draw the edge between them alike**, or no polygon of the one is joined to one of the other. Here a

@@ -39,7 +39,7 @@ public:
         assert(span.mLower >= 0);
         assert(span.mLower < span.mUpper);
         assert(span.mUpper <= SolidField::sHeightMost);
-        if (mRaised != 0 || (!mFrom.mUpper.empty() && std::int32_t{ std::ranges::max(mFrom.mUpper) } >= span.mLower)) {
+        if (mRaised != 0 || (!mFrom.mUpper.empty() && std::ranges::max(mFrom.mUpper) >= span.mLower)) {
             return false;
         }
         assert(mFrom.getCount() + mFrom.mShape.getColumnCount() <= mField.getCount());
@@ -78,10 +78,7 @@ public:
         }
         while (place < end && mFrom.mLower[place] + mRaised <= span.mUpper) {
             assert(mFrom.mUpper[place] + mRaised <= SolidField::sHeightMost);
-            span.merge(
-                static_cast<std::uint16_t>(mFrom.mLower[place] + mRaised),
-                static_cast<std::uint16_t>(mFrom.mUpper[place] + mRaised), mFrom.mAreas[place], climb
-            );
+            span.merge(mFrom.mLower[place] + mRaised, mFrom.mUpper[place] + mRaised, mFrom.mAreas[place], climb);
             ++place;
         }
         setSpan(mCount, span);
@@ -147,8 +144,8 @@ private:
     void copySpan(const std::uint32_t place) {
         assert(mFrom.mUpper[place] + mRaised <= SolidField::sHeightMost);
         assert(mCount < mField.getCount());
-        mField.mLower[mCount] = static_cast<std::uint16_t>(mFrom.mLower[place] + mRaised);
-        mField.mUpper[mCount] = static_cast<std::uint16_t>(mFrom.mUpper[place] + mRaised);
+        mField.mLower[mCount] = mFrom.mLower[place] + mRaised;
+        mField.mUpper[mCount] = mFrom.mUpper[place] + mRaised;
         mField.mAreas[mCount] = mFrom.mAreas[place];
         ++mCount;
     }
@@ -161,8 +158,8 @@ private:
 
     void setSpan(const std::uint32_t place, const SolidSpan& span) {
         assert(place < mField.getCount());
-        mField.mLower[place] = static_cast<std::uint16_t>(span.mLower);
-        mField.mUpper[place] = static_cast<std::uint16_t>(span.mUpper);
+        mField.mLower[place] = span.mLower;
+        mField.mUpper[place] = span.mUpper;
         mField.mAreas[place] = span.mArea;
     }
 

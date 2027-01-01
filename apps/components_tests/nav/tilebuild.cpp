@@ -15,16 +15,21 @@
 #include <glm/vec3.hpp>
 #include <osg/Vec3f>
 
+#include <components/nav/polygons/solidfield.hpp>
 #include <components/nav/tile/agentvoxels.hpp>
 #include <components/nav/tile/builderror.hpp>
 #include <components/nav/tile/buildsettings.hpp>
 #include <components/nav/tile/groundbuilder.hpp>
+#include <components/nav/tile/makegraphtile.hpp>
 #include <components/nav/tile/tilebuilder.hpp>
 #include <components/nav/tile/tilegeometry.hpp>
 #include <components/nav/tile/tilemesh.hpp>
+#include <components/nav/tile/tileposition.hpp>
 #include <components/nav/tile/voxelfield.hpp>
 #include <components/nav/types/agentbounds.hpp>
 #include <components/nav/types/areatype.hpp>
+#include <components/nav/types/flags.hpp>
+#include <components/nav/types/voxelcorner.hpp>
 
 #include "voxelscene.hpp"
 
@@ -374,18 +379,26 @@ TEST(NavTileBuildTest, whatCannotBeCountedInVoxelsIsAnError) {
         EXPECT_EQ(field.error(), BuildError::OutOfRange);
     }
 
-    // Ground that reaches a voxel further than is counted, with one left over its highest, and water that does.
+    // Ground that reaches a voxel further than is counted, with one left over its highest, and water that does. A
+    // voxel is a quarter of a unit tall, so that each height is exact.
+    BuildSettings whole = settings;
+    whole.mRecastScaleFactor = 1.0f;
+    whole.mCellHeight = 0.25f;
+    TileBuilder tall(whole);
     for (const std::int32_t past : { 0, 1 }) {
-        VoxelScene tall;
-        tall.addFloor(sFloor, sFloor, 0);
-        const auto low = builder.fillVoxels(tall.gather(0));
-        const auto level = static_cast<float>(65532 + past + sPerson.mSwimDepth);
-        const std::vector<WaterPlane> high{
-            { .mMin = glm::vec2(-1e6f, -1e6f), .mMax = glm::vec2(1e6f, 1e6f), .mLevel = (level + 0.5f) * sVoxel }
-        };
-        EXPECT_EQ(builder.buildPolygons(low.value(), high, sPerson).isOk(), past == 0);
-        tall.addFloor(sFloor, sFloor, 65532 + past);
-        EXPECT_EQ(builder.fillVoxels(tall.gather(0)).isOk(), past == 0);
+        const std::int32_t highest = SolidField::sHeightMost - 1 + past;
+        TileGeometry ground;
+        ground.mVertices = { { 0, 0, 0 }, { 9, 0, 0 }, { 0, 9, 0 } };
+        ground.mIndices = { 0, 1, 2 };
+        ground.mAreas = { AreaType_ground };
+        const auto low = tall.fillVoxels(ground);
+        ASSERT_TRUE(low.isOk());
+        const std::array high{ WaterPlane{ .mMin = glm::vec2(-1e6f),
+            .mMax = glm::vec2(1e6f),
+            .mLevel = static_cast<float>(highest + sPerson.mSwimDepth) * whole.mCellHeight } };
+        EXPECT_EQ(tall.buildPolygons(low.value(), high, sPerson).isOk(), past == 0);
+        ground.mVertices[2].z = static_cast<float>(highest) * whole.mCellHeight;
+        EXPECT_EQ(tall.fillVoxels(ground).isOk(), past == 0);
     }
 
     VoxelScene scene;
@@ -420,6 +433,39 @@ TEST(NavTileBuildTest, whatCannotBeCountedInVoxelsIsAnError) {
     }
     const std::array sheets{ flood(-0x1p20f), flood(0x1p20f) };
     EXPECT_FALSE(small.buildPolygons(dry.value(), sheets, sPerson).isOk());
+}
+
+/// **What is parked far under a room takes no ground from it**: both are in the tile, each at its height, and found.
+TEST(NavTileBuildTest, aFloorFarOverAnotherIsBuiltAndFound) {
+    constexpr std::int32_t apart = 120000;
+    VoxelScene scene;
+    scene.addFloor(sFloor, sFloor, -apart);
+    scene.addFloor(sFloor, sFloor, 0);
+    const TileMesh mesh = build(scene);
+    const auto isOver = [](const VoxelCorner& corner) { return corner.mHeight > apart; };
+    const auto corners = mesh.view().mVertices;
+    ASSERT_EQ(corners.size(), 16u);
+    EXPECT_EQ(std::ranges::count_if(corners, isOver), 8);
+    for (const VoxelCorner& corner : corners) {
+        EXPECT_EQ(corner.mHeight, isOver(corner) ? apart + 1 : 1);
+    }
+
+    const BuildSettings settings = makeGameSettings();
+    const auto tile = makeGraphTile(TileBlock(mesh), {}, sPerson, TilePosition(0, 0), settings);
+    ASSERT_TRUE(tile.isOk());
+    const float middle = 64 * settings.mCellSize;
+    for (const float height : { 0.0f, static_cast<float>(-apart) * settings.mCellHeight }) {
+        SCOPED_TRACE(height);
+        const auto found = tile.value().findNearest(
+            glm::vec3(middle, height, middle), glm::vec3(1.0f), Flag_walk, std::numeric_limits<float>::max()
+        );
+        ASSERT_TRUE(found.has_value());
+        EXPECT_NEAR(found->mPlace.y, height, settings.mCellHeight);
+    }
+    const glm::vec3 between(middle, static_cast<float>(-apart) * settings.mCellHeight * 0.5f, middle);
+    EXPECT_FALSE(
+        tile.value().findNearest(between, glm::vec3(1.0f), Flag_walk, std::numeric_limits<float>::max()).has_value()
+    );
 }
 
 /// Floors 30 voxels apart, each cut into pieces of `across` columns by one row that no other of the same area touches,

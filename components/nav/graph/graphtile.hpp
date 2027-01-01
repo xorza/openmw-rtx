@@ -30,6 +30,7 @@
 
 #include <components/nav/types/areatype.hpp>
 #include <components/nav/types/flags.hpp>
+#include <components/nav/types/voxelcorner.hpp>
 
 #include "polygonref.hpp"
 #include "side.hpp"
@@ -60,7 +61,7 @@ struct GraphTileSource {
     float mRadius = 0;
 
     /// In voxels, from `mMin`.
-    std::span<const std::uint16_t> mVertices;
+    std::span<const VoxelCorner> mVertices;
 
     /// `2 * GraphPolygon::sCornersMost` a polygon: its vertices, 0xffff after the last, then what lies past each edge.
     /// That is another polygon, or 0xffff for a wall, or 0x8000 and a border of the tile's: towards lesser x, greater
@@ -158,8 +159,8 @@ struct GraphTriangle {
 /// The tree of a tile's polygons, depth first.
 struct GraphTreeNode {
     /// The box round what is under it, in cells from the tile's corner whatever the axis.
-    std::array<std::uint16_t, 3> mMin{};
-    std::array<std::uint16_t, 3> mMax{};
+    std::array<std::int32_t, 3> mMin{};
+    std::array<std::int32_t, 3> mMax{};
 
     /// A leaf's polygon. Below nought, how many nodes to go back past the last under it.
     std::int32_t mPolygon = 0;

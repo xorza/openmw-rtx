@@ -27,6 +27,7 @@
 #include <components/nav/types/areatype.hpp>
 #include <components/nav/types/flags.hpp>
 #include <components/nav/types/link.hpp>
+#include <components/nav/types/voxelcorner.hpp>
 
 #include "voxelscene.hpp"
 
@@ -38,7 +39,8 @@ constexpr std::size_t sHeaderSize = 24;
 struct Parts {
     std::vector<std::array<std::uint8_t, 2>> mDetailMeshes{ { 0, 2 }, { 1, 2 } };
     std::vector<float> mDetailVertices{ 24.6f, 1, 1 };
-    std::vector<std::uint16_t> mVertices{ 108, 0, 0, 118, 0, 0, 118, 0, 10, 108, 0, 10, 128, 0, 0, 128, 0, 10 };
+    std::vector<VoxelCorner> mVertices{ { .mColumn = 108 }, { .mColumn = 118 }, { .mColumn = 118, .mRow = 10 },
+        { .mColumn = 108, .mRow = 10 }, { .mColumn = 128 }, { .mColumn = 128, .mRow = 10 } };
     std::vector<std::uint16_t> mPolygons{ 0, 1, 2, 3, 0xffff, 0xffff, 0xffff, 1, 0xffff, 0xffff, 0xffff, 0xffff, 1, 4,
         5, 2, 0xffff, 0xffff, 0xffff, 0x8002, 0xffff, 0, 0xffff, 0xffff };
     std::vector<std::uint8_t> mAreas{ AreaType_ground, AreaType_water };
@@ -58,7 +60,7 @@ struct Parts {
 
 constexpr std::size_t sDetailVertices = sHeaderSize;
 constexpr std::size_t sVertices = sDetailVertices + 3 * 4;
-constexpr std::size_t sPolygons = sVertices + 18 * 2;
+constexpr std::size_t sPolygons = sVertices + 6 * sizeof(VoxelCorner);
 constexpr std::size_t sDetailMeshes = sPolygons + 24 * 2;
 constexpr std::size_t sAreas = sDetailMeshes + 2 * 2;
 constexpr std::size_t sDetailTriangles = sAreas + 2;
@@ -270,8 +272,8 @@ TEST(NavGraphTileTest, aTileStandsAtItsPlaceAndSharesItsBorderToTheBit) {
 
 TEST(NavGraphTileTest, theCroppedBorderRoundsBeforePlacingTheDetailBox) {
     Parts parts;
-    parts.mVertices[0] = 4;
-    parts.mVertices[9] = 4;
+    parts.mVertices[0].mColumn = 4;
+    parts.mVertices[3].mColumn = 4;
     TileMeshView view = parts.view();
     const auto found = [&](const float offset) {
         view.mDetailOffset = offset;
@@ -304,9 +306,30 @@ TEST(NavGraphTileTest, aPolygonIsFlaggedByItsAreaAndItsDetailMovedWithTheTile) {
     EXPECT_FLOAT_EQ(added.z, -51.2f + 1.0f);
 }
 
+/// The tree counts in cells on every axis, so voxels four times as tall as wide take it four times as far.
+TEST(NavGraphTileTest, aPolygonIsFoundHoweverHighItLies) {
+    BuildSettings settings = makeGameSettings();
+    settings.mCellHeight = 4 * settings.mCellSize;
+    Parts parts;
+    for (VoxelCorner& corner : parts.mVertices) {
+        corner.mHeight = 5000000;
+    }
+    const auto made = makeGraphTile(TileBlock(TileMesh(parts.view())), {}, sPerson, TilePosition(0, 0), settings);
+    ASSERT_TRUE(made.isOk());
+    const float height = made.value().getCorner(made.value().getPolygons()[0], 0).y;
+    EXPECT_NEAR(height, 4e6f, 1);
+    const auto isFound = [&](const float at) {
+        return made.value()
+            .findNearest(glm::vec3(22, at, 1), glm::vec3(1, 5, 1), Flag_walk, std::numeric_limits<float>::max())
+            .has_value();
+    };
+    EXPECT_TRUE(isFound(height));
+    EXPECT_FALSE(isFound(height + 20));
+}
+
 TEST(NavGraphTileTest, aLinkIsHeldByTheTileItStartsIn) {
     Parts parts;
-    parts.mVertices.insert(parts.mVertices.end(), { 0, 30, 0 });
+    parts.mVertices.push_back({ .mHeight = 30 });
     const TileMesh mesh(parts.view());
     const BuildSettings settings = makeGameSettings();
     // A tile is 25.6 to a side in the mesh's units.

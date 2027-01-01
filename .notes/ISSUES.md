@@ -1,12 +1,10 @@
 # Open issues
 
 - Configuring a build warns that the 2026 copyright year predates the 2027 revision.
-- `Delaunay::cut` discards detail triangles with a missing corner. A cold build reports 1,950 of these in
-  vanilla and 5,595 in the Fullrest Repack.
-- A cold build reports regions with multiple outlines 10 times in vanilla and 199 times in the Fullrest Repack.
-- Triangulation stops partway through a self-crossing polygon 7 times in vanilla and 121 times in the Fullrest Repack.
-- In the Fullrest Repack, tiles (3, 6) and (3, 7) in Akulakhan's Chamber exceed the supported height
-  range of 65,533 voxels. Their spans are 122,666 and 122,980 voxels.
-- The Fullrest Repack pathgrid check fails on 1,330 comparisons where a larger walker has a route and a
-  smaller one has none between the same endpoints. In Abernanit this includes edges 30–32 and 32–33 for
-  both the smallest walker and the person.
+- `Delaunay::cut` leaves one detail triangle without a corner in the Fullrest Repack and none in vanilla. Where three
+  detail vertices lie within a few ten-thousandths of a column of one line, two triangles can still overlap by a sliver:
+  one polygon in the 4,874 meshes of a vanilla sample, over 0.2% of its area.
+- A door's two ends join the mesh within the walker's own radius, so a slim walker can miss one that a wider walker
+  reaches. In the Fullrest Repack's Othmura, High Wall Cornerclub, the smallest walker's ground ends 27.5 units from a
+  door's far end and its reach is 27.2, while the person's ends at 47.1 of 47.6. It is the one edge of the content's
+  pathgrids where `nav` finds a way for a larger walker and none for a smaller.

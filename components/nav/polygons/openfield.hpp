@@ -41,9 +41,10 @@ struct OpenField {
     std::vector<std::uint32_t, DefaultInitAllocator<std::uint32_t>> mColumns;
 
     /// In voxels from the field's bottom.
-    std::vector<std::uint16_t, DefaultInitAllocator<std::uint16_t>> mFloors;
+    std::vector<std::int32_t, DefaultInitAllocator<std::int32_t>> mFloors;
 
-    /// What each may be stepped to from, past each of its sides, or `sNone`.
+    /// What each may be stepped to from, past each of its sides, or `sNone`. What is there has this one on the side
+    /// across.
     using Neighbours = std::array<std::uint32_t, sDirections>;
     std::vector<Neighbours, DefaultInitAllocator<Neighbours>> mNeighbours;
     std::vector<std::uint8_t, DefaultInitAllocator<std::uint8_t>> mAreas;

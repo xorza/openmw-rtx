@@ -21,6 +21,7 @@
 #include <components/nav/tile/tilemesh.hpp>
 #include <components/nav/tile/voxelfield.hpp>
 #include <components/nav/types/areatype.hpp>
+#include <components/nav/types/voxelcorner.hpp>
 
 namespace Nav::Tests {
 /// The game's own, where a voxel is `sVoxel` units and a step of 5 is climbed.
@@ -217,12 +218,13 @@ private:
             ++corners;
         }
         for (std::size_t i = 0, j = corners - 1; i < corners; j = i++) {
-            const auto a = view.mVertices.subspan(std::size_t{ 3 } * polygon[i], 3);
-            const auto b = view.mVertices.subspan(std::size_t{ 3 } * polygon[j], 3);
-            const auto ay = static_cast<float>(a[2]);
-            const auto by = static_cast<float>(b[2]);
+            const VoxelCorner& a = view.mVertices[polygon[i]];
+            const VoxelCorner& b = view.mVertices[polygon[j]];
+            const auto ay = static_cast<float>(a.mRow);
+            const auto by = static_cast<float>(b.mRow);
             if ((ay > y) != (by > y)
-                && x < static_cast<float>(b[0] - a[0]) * (y - ay) / (by - ay) + static_cast<float>(a[0])) {
+                && x < static_cast<float>(b.mColumn - a.mColumn) * (y - ay) / (by - ay)
+                        + static_cast<float>(a.mColumn)) {
                 inside = !inside;
             }
         }

@@ -16,6 +16,7 @@
 #include <components/nav/graph/graphtile.hpp>
 #include <components/nav/types/areatype.hpp>
 #include <components/nav/types/flags.hpp>
+#include <components/nav/types/voxelcorner.hpp>
 
 namespace Nav {
 namespace {
@@ -35,6 +36,7 @@ struct Header {
 static_assert(sizeof(Header) == 6 * sizeof(std::uint32_t));
 static_assert(alignof(Header) == TileBlock::sAlignment);
 
+static_assert(sizeof(VoxelCorner) == 2 * sizeof(std::uint16_t) + sizeof(std::int32_t));
 static_assert(sizeof(std::array<std::uint8_t, 2>) == 2);
 constexpr std::size_t sDetailTriangleSize = 4;
 constexpr std::size_t sPolygonSize = 2 * TileMesh::sPolygonVertices;
@@ -62,7 +64,7 @@ Layout makeLayout(const Header& header) {
     Layout layout{};
     layout.mDetailVertices = sizeof(Header);
     layout.mVertices = layout.mDetailVertices + std::size_t{ header.mDetailVertices } * 3 * sizeof(float);
-    layout.mPolygons = layout.mVertices + std::size_t{ header.mVertices } * 3 * sizeof(std::uint16_t);
+    layout.mPolygons = layout.mVertices + header.mVertices * sizeof(VoxelCorner);
     layout.mDetailMeshes = layout.mPolygons + header.mPolygons * sPolygonSize * sizeof(std::uint16_t);
     layout.mAreas = layout.mDetailMeshes + header.mPolygons * sizeof(std::array<std::uint8_t, 2>);
     layout.mDetailTriangles = layout.mAreas + header.mPolygons;
@@ -132,7 +134,7 @@ bool isSound(const TileMeshView& view) {
         return false;
     }
     const std::size_t polygonCount = view.mAreas.size();
-    const std::size_t vertexCount = view.mVertices.size() / 3;
+    const std::size_t vertexCount = view.mVertices.size();
     const std::size_t detailVertexCount = view.mDetailVertices.size() / 3;
     const std::size_t detailTriangleCount = view.mDetailTriangles.size() / sDetailTriangleSize;
     if (polygonCount == 0) {
@@ -181,14 +183,13 @@ TileMesh::TileMesh()
 TileMesh::TileMesh(const TileMeshView& view) {
     assert(view.mPolygons.size() == view.mAreas.size() * sPolygonSize);
     assert(view.mDetailMeshes.size() == view.mAreas.size());
-    assert(view.mVertices.size() % 3 == 0);
     assert(view.mDetailVertices.size() % 3 == 0);
     assert(view.mDetailTriangles.size() % sDetailTriangleSize == 0);
     assert(isSound(view));
     const Header header{ .mMinHeight = view.mMinHeight,
         .mMaxHeight = view.mMaxHeight,
         .mDetailOffset = view.mDetailOffset,
-        .mVertices = static_cast<std::uint16_t>(view.mVertices.size() / 3),
+        .mVertices = static_cast<std::uint16_t>(view.mVertices.size()),
         .mPolygons = static_cast<std::uint16_t>(view.mAreas.size()),
         .mDetailVertices = static_cast<std::uint32_t>(view.mDetailVertices.size() / 3),
         .mDetailTriangles = static_cast<std::uint32_t>(view.mDetailTriangles.size() / sDetailTriangleSize) };
@@ -249,7 +250,7 @@ TileMeshView TileBlock::view() const {
         .mDetailOffset = header.mDetailOffset,
         .mDetailMeshes = spanAt<std::array<std::uint8_t, 2>>(mBytes, layout.mDetailMeshes, layout.mAreas),
         .mDetailVertices = spanAt<float>(mBytes, layout.mDetailVertices, layout.mVertices),
-        .mVertices = spanAt<std::uint16_t>(mBytes, layout.mVertices, layout.mPolygons),
+        .mVertices = spanAt<VoxelCorner>(mBytes, layout.mVertices, layout.mPolygons),
         .mPolygons = spanAt<std::uint16_t>(mBytes, layout.mPolygons, layout.mDetailMeshes),
         .mAreas = spanAt<std::uint8_t>(mBytes, layout.mAreas, layout.mDetailTriangles),
         .mDetailTriangles = spanAt<std::uint8_t>(mBytes, layout.mDetailTriangles, layout.mSize) };

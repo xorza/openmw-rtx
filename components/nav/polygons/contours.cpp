@@ -23,6 +23,7 @@
 #include <cassert>
 #include <cstddef>
 #include <cstdint>
+#include <functional>
 #include <optional>
 #include <span>
 #include <utility>
@@ -295,7 +296,36 @@ void simplify(const std::vector<EdgeCorner>& edge, const ContourSettings& settin
     }
 }
 
-/// Adds the corners `kept` of `edge` as a contour, where at least three of them stand apart.
+/// Whether corners go around the other way, as those around a hole do.
+template <class Corners, class Projection>
+bool isHole(const Corners& corners, const Projection getCorner) {
+    std::int64_t twiceArea = 0;
+    for (std::size_t i = 0; i < corners.size(); ++i) {
+        const ContourCorner& corner = std::invoke(getCorner, corners[i]);
+        const ContourCorner& previous = std::invoke(getCorner, corners[getPrevious(i, corners.size())]);
+        twiceArea += corner.mColumn * previous.mRow - previous.mColumn * corner.mRow;
+    }
+    return twiceArea < 0;
+}
+
+/// Takes out of the corners from `first` on each stretch that runs out and straight back, and holds no ground.
+void dropSpurs(std::vector<ContourCorner>& corners, const std::size_t first) {
+    for (std::size_t i = 0; i < corners.size() - first;) {
+        const std::size_t count = corners.size() - first;
+        const std::size_t next = getNext(i, count);
+        if (count < 3 || !isSamePlace(corners[first + getPrevious(i, count)], corners[first + next])) {
+            ++i;
+            continue;
+        }
+        corners.erase(corners.begin() + static_cast<std::ptrdiff_t>(first + std::max(i, next)));
+        corners.erase(corners.begin() + static_cast<std::ptrdiff_t>(first + std::min(i, next)));
+        // What it ran out from may be the end of a longer one.
+        i = 0;
+    }
+}
+
+/// Adds the corners `kept` of `edge` as a contour, where at least three of them stand apart. A hole is told by its
+/// edge, as what is kept of a thin one may have no area, and there is no hole left in that.
 void addContour(
     const std::vector<EdgeCorner>& edge,
     const std::vector<std::size_t>& kept,
@@ -317,23 +347,14 @@ void addContour(
             corners.erase(corners.begin() + static_cast<std::ptrdiff_t>(i));
         }
     }
+    dropSpurs(corners, contour.mFirst);
     contour.mCount = corners.size() - contour.mFirst;
-    if (contour.mCount < 3) {
+    contour.mIsHole = isHole(edge, &EdgeCorner::mCorner);
+    if (contour.mCount < 3 || (contour.mIsHole && !isHole(into.getCorners(contour), std::identity{}))) {
         corners.resize(contour.mFirst);
         return;
     }
     into.mContours.push_back(contour);
-}
-
-/// Whether a contour goes around the other way, as one around a hole does.
-bool isHole(const std::span<const ContourCorner> corners) {
-    std::int32_t area = 0;
-    for (std::size_t i = 0; i < corners.size(); ++i) {
-        const ContourCorner& corner = corners[i];
-        const ContourCorner& previous = corners[getPrevious(i, corners.size())];
-        area += corner.mColumn * previous.mRow - previous.mColumn * corner.mRow;
-    }
-    return (area + 1) / 2 < 0;
 }
 
 struct Hole {
@@ -450,21 +471,14 @@ void joinHoles(Contours& contours, const std::uint16_t lastRegion) {
         std::vector<Hole> mHoles;
     };
 
-    std::vector<Region> regions;
-    std::vector<bool> isHoles(contours.mContours.size());
-    bool holdsHole = false;
-    for (std::size_t i = 0; i < isHoles.size(); ++i) {
-        isHoles[i] = isHole(contours.getCorners(contours.mContours[i]));
-        holdsHole = holdsHole || isHoles[i];
-    }
-    if (!holdsHole) {
+    if (std::ranges::none_of(contours.mContours, &Contour::mIsHole)) {
         return;
     }
-    regions.resize(std::size_t{ lastRegion } + 1);
-    for (std::size_t i = 0; i < isHoles.size(); ++i) {
+    std::vector<Region> regions(std::size_t{ lastRegion } + 1);
+    for (std::size_t i = 0; i < contours.mContours.size(); ++i) {
         const std::uint16_t id = contours.mContours[i].mRegion;
         Region& region = regions[id];
-        if (isHoles[i]) {
+        if (contours.mContours[i].mIsHole) {
             region.mHoles.push_back(makeHole(contours, i));
             continue;
         }
@@ -537,8 +551,8 @@ Contours traceContours(OpenField& field, const ContourSettings& settings) {
         walkEdge(field, { .mColumn = column, .mRow = row }, place, edges, edge);
         simplify(edge, settings, kept);
         addContour(
-            edge, kept, field.mShape.mBorder,
-            { .mRegion = field.mRegions[place], .mArea = field.mAreas[place], .mFirst = 0, .mCount = 0 }, contours
+            edge, kept, field.mShape.mBorder, { .mRegion = field.mRegions[place], .mArea = field.mAreas[place] },
+            contours
         );
     }
     joinHoles(contours, field.mLastRegion);

@@ -63,7 +63,7 @@ TEST(NavSolidBuilderTest, spansThatTouchAreOne) {
     EXPECT_EQ(add(0, 1, sGround), (Spans{ { 0, 1, sGround }, { 10, 23, sWater } }));
     EXPECT_EQ(getSpans(builder.build(), 0), Spans());
     const auto partial = builder.getFloors();
-    EXPECT_EQ(partial.mStarts, (std::vector<std::uint16_t>{ 0, 1 }));
+    EXPECT_EQ(partial.mStarts, (std::vector<std::int32_t>{ 0, 1 }));
     EXPECT_FALSE(partial.mComplete);
 
     // The bridge reaches five above the ground. Raising its top to 16 first would lose that ground.
@@ -71,7 +71,7 @@ TEST(NavSolidBuilderTest, spansThatTouchAreOne) {
     builder.add(0, 0, { .mLower = 9, .mUpper = 16, .mArea = sWater }, sClimb);
     builder.add(0, 0, { .mLower = 4, .mUpper = 9, .mArea = sShut }, sClimb);
     const auto complete = builder.getFloors();
-    EXPECT_EQ(complete.mStarts, (std::vector<std::uint16_t>{ 2, 1 }));
+    EXPECT_EQ(complete.mStarts, (std::vector<std::int32_t>{ 2, 1 }));
     EXPECT_TRUE(complete.mComplete);
     const SolidField field = builder.build();
     EXPECT_EQ(getSpans(field, 0), (Spans{ { 1, 16, sGround } }));
@@ -99,7 +99,7 @@ TEST(NavSolidBuilderTest, aFaceAtTheTopOfTheFieldIsFilled) {
     SolidBuilder highest = makeBuilder(2, 1, most);
     highest.add(0, 0, { .mLower = most - 1, .mUpper = most, .mArea = sGround }, sClimb);
     const auto floors = highest.getFloors();
-    EXPECT_EQ(floors.mStarts, (std::vector<std::uint16_t>{ most, 0 }));
+    EXPECT_EQ(floors.mStarts, (std::vector<std::int32_t>{ most, 0 }));
     EXPECT_FALSE(floors.mComplete);
     for (const float height : { top - 0.5f, top }) {
         SCOPED_TRACE(height);

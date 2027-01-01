@@ -199,7 +199,10 @@ bool Triangulation::isClear(const std::size_t from, const std::size_t to, const 
 }
 
 bool Triangulation::isDiagonal(const std::size_t from, const std::size_t to) const {
-    return isInCone(at(before(from)), at(from), at(after(from)), at(to)) && isClear(from, to, touches);
+    // From both ends: a corner that a hole is joined at stands twice in the ring, and only one of the two sees the
+    // line.
+    return isInCone(at(before(from)), at(from), at(after(from)), at(to))
+        && isInCone(at(before(to)), at(to), at(after(to)), at(from)) && isClear(from, to, touches);
 }
 
 bool Triangulation::isLooseDiagonal(const std::size_t from, const std::size_t to) const {
@@ -561,7 +564,7 @@ void joinPolygons(PolygonMesh& mesh) {
     };
 
     constexpr std::uint32_t none = 0xffffffff;
-    std::vector<std::uint32_t> last(mesh.mVertices.size() / 3, none);
+    std::vector<std::uint32_t> last(mesh.mVertices.size(), none);
     std::vector<Edge> edges;
     edges.reserve(3 * mesh.getPolygonCount());
     for (std::size_t polygon = 0; polygon < mesh.getPolygonCount(); ++polygon) {
@@ -689,12 +692,14 @@ std::optional<PolygonMesh> buildPolygonMesh(const Contours& contours, const std:
     }
 
     PolygonMesh mesh;
-    mesh.mVertices.reserve(3 * vertices.getCount());
+    mesh.mVertices.reserve(vertices.getCount());
     for (std::size_t i = 0; i < vertices.getCount(); ++i) {
         const ContourCorner& corner = vertices.get(static_cast<std::uint16_t>(i));
-        mesh.mVertices.push_back(static_cast<std::uint16_t>(corner.mColumn));
-        mesh.mVertices.push_back(static_cast<std::uint16_t>(corner.mHeight));
-        mesh.mVertices.push_back(static_cast<std::uint16_t>(corner.mRow));
+        mesh.mVertices.push_back(
+            { .mColumn = static_cast<std::uint16_t>(corner.mColumn),
+                .mRow = static_cast<std::uint16_t>(corner.mRow),
+                .mHeight = corner.mHeight }
+        );
     }
     mesh.mPolygons.assign(pieces.size() * PolygonMesh::sPolygonSize, sNone);
     mesh.mRegions.reserve(pieces.size());

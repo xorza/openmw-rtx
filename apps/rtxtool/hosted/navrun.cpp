@@ -5,6 +5,7 @@
 #include <chrono>
 #include <exception>
 #include <format>
+#include <limits>
 #include <ostream>
 #include <set>
 #include <span>
@@ -43,6 +44,8 @@
 #include <components/measures/worldposition.hpp>
 #include <components/nav/navigator/navigator.hpp>
 #include <components/nav/navigator/queries.hpp>
+#include <components/nav/tile/buildsettings.hpp>
+#include <components/nav/tile/recastparams.hpp>
 #include <components/nav/types/agentbounds.hpp>
 #include <components/nav/types/flags.hpp>
 #include <components/nav/types/objectid.hpp>
@@ -409,6 +412,10 @@ void NavRun::askCrossed(
     const std::span<const EdgesAsked> asked
 ) {
     const std::vector<glm::vec3> nodes = nodesOf(cell, pathgrid);
+    const Nav::BuildSettings& settings = MWBase::Environment::get().getWorld()->getNavigator()->getSettings().mRecast;
+    // Where the larger stands or swims deeper than this the smaller swims over it, and the two have no place in common.
+    const float deepest = cell.getCell()->hasWater() ? cell.getWaterLevel() - Nav::getSwimDepth(small.mBounds, settings)
+                                                     : std::numeric_limits<float>::lowest();
     std::vector<osg::Vec3f> way;
     for (EdgeWorse& crossed : findCrossed(asked)) {
         if (crossed.mWalker != small.getName()) {
@@ -421,7 +428,7 @@ void NavRun::askCrossed(
         }
         const glm::vec3 begin = Convert::toGlm(way.front());
         const glm::vec3 end = Convert::toGlm(way.back());
-        if (!hasWay(small.mBounds, begin, end, way)) {
+        if (std::min(begin.z, end.z) >= deepest && !hasWay(small.mBounds, begin, end, way)) {
             mCrossed.push_back(std::move(crossed));
         }
     }

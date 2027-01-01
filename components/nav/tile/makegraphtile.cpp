@@ -27,15 +27,15 @@ struct HeightRange {
 
 HeightRange getDetailHeights(const TileMeshView& view, const float bottom, const float cellHeight) {
     // Only corners still referenced by a polygon contribute to its detail.
-    std::uint16_t least = std::numeric_limits<std::uint16_t>::max();
-    std::uint16_t most = 0;
+    std::int32_t least = std::numeric_limits<std::int32_t>::max();
+    std::int32_t most = 0;
     for (std::size_t i = 0; i < view.mAreas.size(); ++i) {
         const auto polygon = view.mPolygons.subspan(2 * TileMesh::sPolygonVertices * i, TileMesh::sPolygonVertices);
         for (const std::uint16_t corner : polygon) {
             if (corner == TileMesh::sNoVertex) {
                 break;
             }
-            const std::uint16_t height = view.mVertices[std::size_t{ 3 } * corner + 1];
+            const std::int32_t height = view.mVertices[corner].mHeight;
             least = std::min(least, height);
             most = std::max(most, height);
         }
@@ -93,7 +93,7 @@ Result<GraphTile, BuildError> makeGraphTile(
     if (std::cmp_greater(polygons, settings.mMaxPolygons)) {
         return Err{ BuildError::TooManyPolygons };
     }
-    if (view.mVertices.size() / 3 + 2 * connections.size() > std::numeric_limits<std::uint16_t>::max()) {
+    if (view.mVertices.size() + 2 * connections.size() > std::numeric_limits<std::uint16_t>::max()) {
         return Err{ BuildError::TooManyCorners };
     }
     return GraphTile(

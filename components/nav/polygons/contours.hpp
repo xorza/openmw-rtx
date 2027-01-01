@@ -48,10 +48,11 @@ struct ContourCorner {
     bool mOnBorder = false;
 };
 
-/// The outline of a region.
+/// The outline of a region, or of a hole in it.
 struct Contour {
     std::uint16_t mRegion = 0;
     std::uint8_t mArea = 0;
+    bool mIsHole = false;
 
     /// Which of the corners are its own. None once it is part of another.
     std::size_t mFirst = 0;

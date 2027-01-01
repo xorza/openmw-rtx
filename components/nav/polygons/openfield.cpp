@@ -44,7 +44,7 @@ namespace {
 constexpr std::int32_t sSky = std::numeric_limits<std::int32_t>::max() / 2;
 
 std::int32_t getCeiling(const SolidField& solid, const std::uint32_t place, const std::uint32_t columnEnd) {
-    return place + 1 == columnEnd ? sSky : std::int32_t{ solid.mLower[place + 1] };
+    return place + 1 == columnEnd ? sSky : solid.mLower[place + 1];
 }
 
 /// The area of the span at `place`. **A low obstacle is walked as what is under it**, of which the next one up takes no
@@ -135,17 +135,17 @@ bool canAlign(const WalkerShape& walker) {
 /// A drop through the column below a neighbour is impossible when the walker is at least a step tall.
 std::int32_t getSlope(
     const std::size_t layers,
-    const std::uint16_t* const floors,
-    const std::uint16_t* const up,
-    const std::uint16_t* const down,
+    const std::int32_t* const floors,
+    const std::int32_t* const up,
+    const std::int32_t* const down,
     const std::size_t count
 ) {
-    const std::uint16_t* const left = floors - layers;
-    std::uint16_t step = 0;
+    const std::int32_t* const left = floors - layers;
+    std::int32_t step = 0;
     for (std::size_t i = 0; i < count; ++i) {
-        const std::uint16_t high = std::max({ floors[i], left[i], floors[i + layers], up[i], down[i] });
-        const std::uint16_t low = std::min({ floors[i], left[i], floors[i + layers], up[i], down[i] });
-        step = std::max(step, static_cast<std::uint16_t>(high - low));
+        const std::int32_t high = std::max({ floors[i], left[i], floors[i + layers], up[i], down[i] });
+        const std::int32_t low = std::min({ floors[i], left[i], floors[i + layers], up[i], down[i] });
+        step = std::max(step, high - low);
     }
     return step;
 }
@@ -251,9 +251,8 @@ Run checkRun(const SolidField& solid, const std::size_t here, const WalkerShape&
     }
     if (layers == 2) {
         // A gap a step taller than the walker leaves room across the highest step it can take.
-        const auto gap
-            = [&](const std::size_t at) { return static_cast<std::uint16_t>(solid.mLower[at + 1] - solid.mUpper[at]); };
-        std::uint16_t clearance = std::min(gap(begin - 2), gap(begin + sColumns * 2));
+        const auto gap = [&](const std::size_t at) { return solid.mLower[at + 1] - solid.mUpper[at]; };
+        std::int32_t clearance = std::min(gap(begin - 2), gap(begin + sColumns * 2));
         for (std::uint32_t i = 0; i < sColumns * 2; i += 2) {
             clearance = std::min({ clearance, gap(begin + i), gap(above + i), gap(below + i) });
         }
@@ -284,7 +283,7 @@ private:
 
     void openRow(std::int32_t row, std::span<std::uint8_t> runs);
     void openColumn(std::size_t here, std::size_t out);
-    void append(std::uint16_t floor, std::uint8_t area, std::int32_t ceiling);
+    void append(std::int32_t floor, std::uint8_t area, std::int32_t ceiling);
     void filterRun(std::uint32_t first, std::size_t out, std::uint32_t layers);
     template <std::uint32_t Layers>
     void copyRun(std::uint32_t begin, std::size_t out);
@@ -293,7 +292,7 @@ private:
     void joinColumn(std::size_t here);
 };
 
-void OpenColumns::append(const std::uint16_t floor, const std::uint8_t area, const std::int32_t ceiling) {
+void OpenColumns::append(const std::int32_t floor, const std::uint8_t area, const std::int32_t ceiling) {
     mOpen.mFloors[mCount] = floor;
     mOpen.mAreas[mCount] = area;
     mCeilings[mCount] = ceiling;
@@ -310,7 +309,7 @@ void OpenColumns::openColumn(const std::size_t here, const std::size_t out) {
     Sides sides = getSides(mSolid.mColumns, here, static_cast<std::size_t>(mSolid.mShape.mAcross));
     for (std::uint32_t place = begin; place < end; ++place) {
         const std::uint8_t area = getWalkedArea(mSolid, place, begin, mWalker.mClimb);
-        const std::uint16_t floor = mSolid.mUpper[place];
+        const std::int32_t floor = mSolid.mUpper[place];
         const std::int32_t ceiling = getCeiling(mSolid, place, end);
         if (area == 0 || ceiling - floor < mWalker.mHeight || isLedge(mSolid, sides, floor, ceiling, mWalker)) {
             continue;
@@ -487,6 +486,19 @@ void OpenColumns::joinRow(const std::size_t row, const std::span<const std::uint
     }
 }
 
+/// Takes out each link that does not lead back. A walker lower than its step gets from a floor down onto one whose own
+/// way up leads to the floor beneath the first, and a region is ground that is joined both ways, one floor a column.
+void dropOneWay(OpenField& field) {
+    for (std::uint32_t place = 0; place < field.getCount(); ++place) {
+        for (std::size_t direction = 0; direction < sDirections; ++direction) {
+            std::uint32_t& beside = field.mNeighbours[place][direction];
+            if (beside != OpenField::sNone && field.mNeighbours[beside][turn(direction, 2)] != place) {
+                beside = OpenField::sNone;
+            }
+        }
+    }
+}
+
 /// Every interior floor has both neighbours. If a diagonal is missing, the intervening floor is itself
 /// on the edge, so its cost of two already beats the diagonal's three.
 std::int32_t spread(
@@ -555,6 +567,9 @@ void OpenColumns::fill() {
     mOpen.mNeighbours.resize(mCount);
     mOpen.mFloors.resize(mCount);
     mOpen.mAreas.resize(mCount);
+    if (mWalker.mHeight < mWalker.mClimb) {
+        dropOneWay(mOpen);
+    }
     // The distance passes overwrite ceilings, which are needed only until the last join.
     erode(mOpen, mWalker.mRadius, std::span(mCeilings).first(static_cast<std::size_t>(mCount) + 1));
 }

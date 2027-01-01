@@ -7,6 +7,7 @@
 #include <span>
 
 #include <components/common/bytes/bytebuffer.hpp>
+#include <components/nav/types/voxelcorner.hpp>
 
 namespace Nav {
 class TileMesh;
@@ -24,7 +25,7 @@ struct TileMeshView {
     std::span<const float> mDetailVertices;
 
     /// In voxels, from the tile's corner and `mMinHeight`.
-    std::span<const std::uint16_t> mVertices;
+    std::span<const VoxelCorner> mVertices;
 
     /// `2 * TileMesh::sPolygonVertices` a polygon: its vertices, then what lies past each edge.
     std::span<const std::uint16_t> mPolygons;

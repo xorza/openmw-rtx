@@ -53,14 +53,9 @@ struct SolidSpan {
     std::int32_t mUpper = 0;
     std::uint8_t mArea = 0;
 
-    void merge(
-        const std::uint16_t lower,
-        const std::uint16_t upper,
-        const std::uint8_t area,
-        const std::int32_t climb
-    ) {
-        mLower = std::min<std::int32_t>(mLower, lower);
-        mUpper = std::max<std::int32_t>(mUpper, upper);
+    void merge(const std::int32_t lower, const std::int32_t upper, const std::uint8_t area, const std::int32_t climb) {
+        mLower = std::min(mLower, lower);
+        mUpper = std::max(mUpper, upper);
         if (mUpper - upper <= climb) {
             mArea = std::max(mArea, area);
         }
@@ -69,9 +64,9 @@ struct SolidSpan {
 
 /// Solid spans, each column's side by side from the bottom up, no two of a column touching: what `SolidBuilder` makes.
 struct SolidField {
-    /// How high the voxels of a field are counted to: one short of sixteen bits, whose last says "no height"
-    /// (`HeightPatch`).
-    static constexpr std::int32_t sHeightMost = (1 << 16) - 2;
+    /// How high the voxels of a field are counted to: as far as a `float` tells half a voxel, since a triangle's
+    /// heights are cut and a detail's are measured in one.
+    static constexpr std::int32_t sHeightMost = 1 << 23;
 
     FieldShape mShape;
 
@@ -79,8 +74,8 @@ struct SolidField {
     std::vector<std::uint32_t, DefaultInitAllocator<std::uint32_t>> mColumns;
 
     /// The voxels `[mLower, mUpper)` of each.
-    std::vector<std::uint16_t, DefaultInitAllocator<std::uint16_t>> mLower;
-    std::vector<std::uint16_t, DefaultInitAllocator<std::uint16_t>> mUpper;
+    std::vector<std::int32_t, DefaultInitAllocator<std::int32_t>> mLower;
+    std::vector<std::int32_t, DefaultInitAllocator<std::int32_t>> mUpper;
 
     /// Nought is ground nobody walks.
     std::vector<std::uint8_t, DefaultInitAllocator<std::uint8_t>> mAreas;

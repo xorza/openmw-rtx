@@ -17,6 +17,7 @@
 #include <components/nav/store/tilestore.hpp>
 #include <components/nav/tile/tilemesh.hpp>
 #include <components/nav/types/areatype.hpp>
+#include <components/nav/types/voxelcorner.hpp>
 #include <components/resource/budgetedobjectcache.hpp>
 #include <components/resource/cachebudget.hpp>
 #include <components/testing/allocations.hpp>
@@ -36,7 +37,7 @@ TileMesh makeMesh(const std::size_t polygons, const float height) {
         corners.insert(corners.end(), { 0, 1, 2 });
         corners.insert(corners.end(), 2 * TileMesh::sPolygonVertices - 3, TileMesh::sNoVertex);
     }
-    const std::vector<std::uint16_t> vertices{ 0, 0, 0, 5, 0, 0, 0, 0, 5 };
+    const std::vector<VoxelCorner> vertices{ {}, { .mColumn = 5 }, { .mRow = 5 } };
     const std::vector<std::uint8_t> areas(polygons, AreaType_ground);
     return TileMesh(
         TileMeshView{ .mMinHeight = height,
@@ -56,7 +57,7 @@ ContentStore::Key makeKey(const std::uint64_t first, const std::uint64_t second 
 
 /// A 24-byte header and three shared corners, then counts, polygon, area and one triangle per polygon.
 constexpr std::uint64_t getPackSize(const std::uint64_t tiles) {
-    constexpr std::uint64_t meshSize = 24 + 9 * 2 + 3 * (2 + 24 + 1 + 4);
+    constexpr std::uint64_t meshSize = 24 + 3 * sizeof(VoxelCorner) + 3 * (2 + 24 + 1 + 4);
     const std::uint64_t gaps = tiles == 0 ? 0 : tiles - 1;
     return sizeof(TilePack) + tiles * (sizeof(ContentStore::Key) + sizeof(TileBlock) + meshSize)
         + gaps * (TileBlock::sAlignment - 1);

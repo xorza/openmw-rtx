@@ -133,14 +133,25 @@ worker          TileGeometry ── triangles, water, links of one tile
 - **Only land seals a column from below.** Water below the entire field can be dropped as soon as land covers
   every column. A gap in the land needs the per-column test even if an object fills it. A sheet clear of every
   top can be appended directly. A sheet that touches a top must merge with it.
-- **Heights are counted in sixteen bits, and ground that reaches further is an error.** Recast's thirteen left out
-  whatever lay some 56,000 units over a tile's lowest, and its eight for headroom shut every floor to a walker 1,700
-  units tall.
+- **Heights are counted in 32 bits** *(user)*, in the field, in the stored tile and in the tree a tile is searched by.
+  A mod can park an object far under a room, in a tile the room stands in, and sixteen bits refused the whole tile, its
+  floor included. Ground is an error only past the height at which a `float` no longer tells half a voxel. Refused:
+  leaving out the part further off, which drops ground that may be real; a tile a part, as Detour's layers are, which
+  puts a layer into every key of the graph and the store for a case this rare.
 - **The ground is cut into layers** *(user)* (`Nav::cutRegions`): sweeps of rows, each joined to all beside it that lies
   nowhere over it. Recast's notes call this the "good choice to use for tiled navmesh with medium and small sized tiles"
   ([Sample_SoloMesh.cpp](https://github.com/recastnavigation/recastnavigation/blob/v1.6.0/RecastDemo/Source/Sample_SoloMesh.cpp)),
   as ours are. Refused: the watershed, best for a mesh of large open ground built ahead, which cost 13% of the whole
   build more and lost as many ways; monotone sweeps with its tidying, as fast but with more polygons, code and lost ways.
+- **Floors are joined both ways or not at all** (`polygons/openfield.cpp`). A creature lower than its step gets down
+  from a floor onto one whose own way up leads to the floor beneath the first. Joined one way, a region lay over itself
+  or fell apart, and its outline with it. Recast keeps such links.
+- **What an outline holds no ground in is left out** (`polygons/contours.cpp`): a line out and back, and a hole that
+  simplifying left no area. A hole is told by the edge walked round it, as the corners kept of a thin one may show none.
+  Taken for the region's outline, such a hole took the real holes to itself and the ground was cut as if it had none.
+  An outline of ground that comes out flat stays: the strip it stands for is walked, and most of them join two others.
+- **A cut between two corners is looked at from both**, as O'Rourke has it and Recast does not. A corner that a hole is
+  joined at stands twice in the outline, and from one end alone the wrong one of the two will do.
 - **Each region along an edge keeps the same corners of it** (`polygons/contours.cpp`), one that a third region but
   touches too. Recast keeps such a corner for one of the two alone, and at the foot of a stair nothing joined them.
 - **A tile's border is its walker's radius and three columns** (`Nav::getBorder`), Recast's own rule. Refused: one width
@@ -165,6 +176,12 @@ worker          TileGeometry ── triangles, water, links of one tile
 - **Each new detail sample extends the same list of vertices.** An edge can reuse its choice of a third vertex
   over the old list until a near tie calls for checking crossings. Those depend on the edges present in this
   triangulation, so the search starts again for such an edge.
+- **A sample with no ground near it is no height.** An edge keeps its own line there, and inside a polygon the sample is
+  left out. Recast takes its mark for a missing height as a height, which put a peak as tall as sixteen bits count into
+  the detail. No tile of the content sampled has such a place; random scenes do.
+- **A detail whose triangles lie over each other is cut again with every crossing checked.** Four samples near one circle
+  can have both diagonals chosen. Recast drops the triangle that is left without a corner and keeps the overlap, which
+  put the height off by up to two voxels. It is rare, so only such a polygon pays for the check.
 - **A path may come nearer a wall than the body by the contour's error, 1.3 voxels**, and a test holds it to that. A
   smaller error means more polygons.
 - **The mesh keeps units of its own.** The game's would spare the conversions, but the searches and the height detail
@@ -320,7 +337,8 @@ worker          TileGeometry ── triangles, water, links of one tile
   walked. The links that carry the same edges are left out of the question. Asking cannot see a creature stuck on what
   the mesh calls open, so `--walkers` walks a few legs, worked out from each cell's doors and pathgrid.
 - **A `nav` run is judged by an earlier one**, as many edges have no way for good reason: a locked gate, a wide creature
-  in a narrow door. A way that a larger creature has and a smaller has not fails a run by itself.
+  in a narrow door. A way that a larger creature has and a smaller has not fails a run by itself, but for one under
+  water deeper than the smaller wades: a giant's feet hang far below where a person swims.
 - **A walk goes through every lock**, as a locked gate hid an actor stuck behind it: the harness unlocks the cell's
   doors.
 - **A walk without a way is let go of after ten seconds.** A door that lands on a walled balcony has its nearest node on
