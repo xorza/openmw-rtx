@@ -54,6 +54,9 @@ public:
 
     ESM::Variant& operator[](GlobalVariableName name);
 
+    ESM::Variant* search(GlobalVariableName name);
+    ///< If there is no global variable with this name, nullptr is returned.
+
     char getType(GlobalVariableName name) const;
     ///< If there is no global variable with this name, ' ' is returned.
 

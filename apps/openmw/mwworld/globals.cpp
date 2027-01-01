@@ -48,6 +48,16 @@ ESM::Variant& Globals::operator[](GlobalVariableName name) {
     return find(name.getValue())->second.mValue;
 }
 
+ESM::Variant* Globals::search(GlobalVariableName name) {
+    const auto iter = mVariables.find(name.getValue());
+
+    if (iter == mVariables.end()) {
+        return nullptr;
+    }
+
+    return &iter->second.mValue;
+}
+
 char Globals::getType(GlobalVariableName name) const {
     auto iter = mVariables.find(name.getValue());
 

@@ -6,7 +6,10 @@
 #include <cstddef>
 #include <cstdint>
 #include <limits>
+#include <stdexcept>
+#include <string>
 #include <utility>
+#include <vector>
 
 #include <apps/openmw/mwbase/environment.hpp>
 #include <apps/openmw/mwbase/soundmanager.hpp>
@@ -25,36 +28,20 @@ namespace {
 // The largest game time whose days fit TimeStamp.
 constexpr double maxGameHours = std::numeric_limits<std::int32_t>::max() * 24.0;
 
-std::int32_t getDaysPerMonth(std::int32_t month) {
-    switch (month) {
-        case 0:
-            return 31;
-        case 1:
-            return 28;
-        case 2:
-            return 31;
-        case 3:
-            return 30;
-        case 4:
-            return 31;
-        case 5:
-            return 30;
-        case 6:
-        case 7:
-            return 31;
-        case 8:
-            return 30;
-        case 9:
-            return 31;
-        case 10:
-            return 30;
-        case 11:
-            return 31;
-        default:
-            break;
-    }
+const ESM::Variant& getStartValue(const MWWorld::TimeVariable& variable) {
+    return variable.mValue != nullptr ? *variable.mValue : variable.mDefault;
+}
 
-    throw std::runtime_error("month out of range");
+void updateVariable(const MWWorld::TimeVariable& variable, std::int32_t value) {
+    if (variable.mValue != nullptr) {
+        variable.mValue->setInteger(value);
+    }
+}
+
+void updateVariable(const MWWorld::TimeVariable& variable, float value) {
+    if (variable.mValue != nullptr) {
+        variable.mValue->setFloat(value);
+    }
 }
 } // namespace
 
@@ -79,23 +66,36 @@ void DateTimeManager::clear() {
 }
 
 void DateTimeManager::setup(Globals& globalVariables) {
-    // Variables in the order of TimePart.
-    constexpr std::array<GlobalVariableName, TimePartCount> names{ Globals::sGameHour, Globals::sDaysPassed,
-        Globals::sDay, Globals::sMonth, Globals::sYear, Globals::sTimeScale };
-    for (std::size_t part = 0; part < mVariables.size(); ++part) {
-        mVariables[part] = &globalVariables[names[part]];
+    if (mDaysPerMonth.empty()) {
+        throw std::runtime_error("calendar.yaml has not been read, see the errors of scripts/omw/calendardata.lua");
     }
 
-    mGameHours = mVariables[DayCounter]->getInteger() * 24.0;
+    for (TimeVariable& variable : mVariables) {
+        variable.mValue = variable.mName.empty() ? nullptr : globalVariables.search(variable.mName);
+    }
+
+    mGameHours = getStartValue(mVariables[DayCounter]).getInteger() * 24.0;
     mDayCounterShift = 0;
-    mDay = mVariables[Day]->getInteger();
-    mMonth = mVariables[Month]->getInteger();
-    mYear = mVariables[Year]->getInteger();
-    mGameTimeScale = mVariables[TimeScale]->getFloat();
+    mDay = getStartValue(mVariables[Day]).getInteger();
+    mMonth = getStartValue(mVariables[Month]).getInteger();
+    mYear = getStartValue(mVariables[Year]).getInteger();
+    mGameTimeScale = getStartValue(mVariables[TimeScale]).getFloat();
     // GameHour in the variables may be 24 or more.
-    setGameHours(writeHour(mGameHours, mVariables[Hour]->getFloat()));
+    setGameHours(writeHour(mGameHours, getStartValue(mVariables[Hour]).getFloat()));
     mRecordLoaded = false;
     updateVariables();
+}
+
+void DateTimeManager::setCalendar(
+    std::vector<std::int32_t> daysPerMonth,
+    std::array<TimeVariable, TimePartCount> variables
+) {
+    if (daysPerMonth.empty() || std::ranges::any_of(daysPerMonth, [](std::int32_t days) { return days < 1; })) {
+        throw std::runtime_error("calendar.yaml must have at least one month, and every month at least one day");
+    }
+
+    mDaysPerMonth = std::move(daysPerMonth);
+    mVariables = std::move(variables);
 }
 
 void DateTimeManager::setGameHours(double gameHours) {
@@ -124,7 +124,7 @@ void DateTimeManager::setDay(std::int32_t day) {
         if (month > 0) {
             --month;
         } else {
-            month = 11;
+            month = static_cast<std::int32_t>(mDaysPerMonth.size()) - 1;
             mYear--;
         }
 
@@ -137,7 +137,7 @@ void DateTimeManager::setDay(std::int32_t day) {
             break;
         }
 
-        if (month < 11) {
+        if (month + 1 < static_cast<std::int32_t>(mDaysPerMonth.size())) {
             ++month;
         } else {
             month = 0;
@@ -176,8 +176,9 @@ ESM::EpochTimeStamp DateTimeManager::getEpochTimeStamp() const {
 void DateTimeManager::setMonth(std::int32_t month) {
     month = std::max(month, 0);
 
-    std::int32_t years = month / 12;
-    month = month % 12;
+    const auto monthCount = static_cast<std::int32_t>(mDaysPerMonth.size());
+    std::int32_t years = month / monthCount;
+    month = month % monthCount;
 
     std::int32_t days = getDaysPerMonth(month);
     mDay = std::min(mDay, days);
@@ -189,6 +190,13 @@ void DateTimeManager::setMonth(std::int32_t month) {
     }
 }
 
+std::int32_t DateTimeManager::getDaysPerMonth(std::int32_t month) const {
+    if (month < 0 || std::cmp_greater_equal(month, mDaysPerMonth.size())) {
+        throw std::runtime_error("month out of range");
+    }
+    return mDaysPerMonth[static_cast<std::size_t>(month)];
+}
+
 void DateTimeManager::advanceTime(double hours) {
     // A negative time scale stops at the start of the day, like a write of a negative hour.
     setGameHours(std::max(mGameHours + hours, std::floor(mGameHours / 24) * 24));
@@ -196,38 +204,30 @@ void DateTimeManager::advanceTime(double hours) {
 }
 
 void DateTimeManager::updateVariables() {
-    mVariables[Hour]->setFloat(getTimeStamp().getHour());
-    mVariables[DayCounter]->setInteger(getDayCounter());
-    mVariables[Day]->setInteger(mDay);
-    mVariables[Month]->setInteger(mMonth);
-    mVariables[Year]->setInteger(mYear);
-    mVariables[TimeScale]->setFloat(mGameTimeScale);
+    updateVariable(mVariables[Hour], getTimeStamp().getHour());
+    updateVariable(mVariables[DayCounter], getDayCounter());
+    updateVariable(mVariables[Day], mDay);
+    updateVariable(mVariables[Month], mMonth);
+    updateVariable(mVariables[Year], mYear);
+    updateVariable(mVariables[TimeScale], mGameTimeScale);
 }
-
-namespace {
-std::vector<std::string> getMonthNames() {
-    auto calendarL10n = MWBase::Environment::get().getL10nManager()->getContext("Calendar");
-    std::string prefix = "month";
-    std::vector<std::string> months;
-    std::int32_t count = 12;
-    months.reserve(static_cast<std::size_t>(count));
-    for (std::int32_t i = 1; i <= count; ++i) {
-        months.push_back(calendarL10n->formatMessage(prefix + std::to_string(i), {}, {}));
-    }
-    return months;
-}
-} // namespace
 
 std::string_view DateTimeManager::getMonthName(std::int32_t month) const {
-    static std::vector<std::string> months = getMonthNames();
-
     if (month == -1) {
         month = mMonth;
     }
-    if (month < 0 || std::cmp_greater_equal(month, months.size())) {
+    if (month < 0 || std::cmp_greater_equal(month, mDaysPerMonth.size())) {
         return {};
     }
-    return months[static_cast<std::size_t>(month)];
+
+    if (mMonthNames.empty()) {
+        auto calendarL10n = MWBase::Environment::get().getL10nManager()->getContext("Calendar");
+        mMonthNames.reserve(mDaysPerMonth.size());
+        for (std::size_t i = 1; i <= mDaysPerMonth.size(); ++i) {
+            mMonthNames.push_back(calendarL10n->formatMessage("month" + std::to_string(i), {}, {}));
+        }
+    }
+    return mMonthNames[static_cast<std::size_t>(month)];
 }
 
 std::string DateTimeManager::formatTimeOfDay(float hour) const {
@@ -248,7 +248,7 @@ bool HourWatch::jumped(const double gameHours, const double step) {
 }
 
 void DateTimeManager::variableWritten(const ESM::Variant& variable) {
-    const auto written = std::ranges::find(mVariables, &variable);
+    const auto written = std::ranges::find(mVariables, &variable, &TimeVariable::mValue);
     if (written == mVariables.end()) {
         return;
     }

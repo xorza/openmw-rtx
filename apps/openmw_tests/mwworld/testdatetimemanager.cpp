@@ -1,8 +1,10 @@
+#include <array>
 #include <cmath>
 #include <cstdint>
 #include <limits>
 #include <memory>
 #include <sstream>
+#include <vector>
 
 #include <gtest/gtest.h>
 
@@ -102,6 +104,17 @@ TEST(MWWorldWriteHourTest, shouldKeepNan) {
     EXPECT_TRUE(std::isnan(writeHour(24 + 5, std::numeric_limits<float>::quiet_NaN())));
 }
 
+// As calendar.yaml in data-mw has them
+const std::vector<std::int32_t> daysPerMonth{ 31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31 };
+const std::array<TimeVariable, DateTimeManager::TimePartCount> timeVariables{
+    TimeVariable{ "GameHour", ESM::Variant(0.f) },
+    TimeVariable{ "DaysPassed", ESM::Variant(1) },
+    TimeVariable{ "Day", ESM::Variant(1) },
+    TimeVariable{ "Month", ESM::Variant(1) },
+    TimeVariable{ "Year", ESM::Variant(1) },
+    TimeVariable{ "TimeScale", ESM::Variant(30.f) },
+};
+
 class MWWorldDateTimeManagerTest : public testing::Test {
 protected:
     ESMStore mStore;
@@ -117,6 +130,7 @@ protected:
         addGlobal(Globals::sYear, ESM::Variant(427));
         addGlobal(Globals::sTimeScale, ESM::Variant(30.f));
         mGlobals.fill(mStore);
+        mManager.setCalendar(daysPerMonth, timeVariables);
         mManager.setup(mGlobals);
     }
 
@@ -259,6 +273,7 @@ TEST_F(MWWorldDateTimeManagerTest, shouldKeepTimeFromTimeRecord) {
     Globals globals;
     globals.fill(mStore);
     DateTimeManager loaded;
+    loaded.setCalendar(daysPerMonth, timeVariables);
     loaded.setup(globals);
 
     ESM::ESMReader reader;
@@ -277,6 +292,34 @@ TEST_F(MWWorldDateTimeManagerTest, shouldKeepTimeFromTimeRecord) {
     EXPECT_EQ(globals[Globals::sMonth].getInteger(), 7);
     EXPECT_EQ(globals[Globals::sYear].getInteger(), 427);
     EXPECT_FLOAT_EQ(globals[Globals::sTimeScale].getFloat(), 10.f);
+}
+
+/// A calendar of months of 10, 20 and 5 days, no part of the time shown by a variable: day 1 is 1st of the first month
+/// of year 1. A day back wraps to the last day of the last month of year 0; 35 days on, past all three months, is the
+/// 1st of the first month of year 2.
+TEST(MWWorldDateTimeManagerCalendarTest, shouldWrapDateOverTheCalendarsOwnMonthsBothWays) {
+    const std::array<TimeVariable, DateTimeManager::TimePartCount> defaults{
+        TimeVariable{ "", ESM::Variant(0.f) },
+        TimeVariable{ "", ESM::Variant(1) },
+        TimeVariable{ "", ESM::Variant(1) },
+        TimeVariable{ "", ESM::Variant(0) },
+        TimeVariable{ "", ESM::Variant(1) },
+        TimeVariable{ "", ESM::Variant(30.f) },
+    };
+    Globals globals;
+    DateTimeManager manager;
+    manager.setCalendar({ 10, 20, 5 }, defaults);
+    manager.setup(globals);
+
+    manager.setGameTime(0.0);
+    EXPECT_EQ(manager.getEpochTimeStamp().mDay, 5);
+    EXPECT_EQ(manager.getEpochTimeStamp().mMonth, 2);
+    EXPECT_EQ(manager.getEpochTimeStamp().mYear, 0);
+
+    manager.setGameTime(36 * 24 * 3600.0);
+    EXPECT_EQ(manager.getEpochTimeStamp().mDay, 1);
+    EXPECT_EQ(manager.getEpochTimeStamp().mMonth, 0);
+    EXPECT_EQ(manager.getEpochTimeStamp().mYear, 2);
 }
 } // namespace
 } // namespace MWWorld
