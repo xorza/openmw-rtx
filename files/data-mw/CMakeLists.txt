@@ -13,8 +13,8 @@ set(BUILTIN_DATA_MW_FILES
     l10n/Mechanics/gmst.yaml
     # L10n for OpenMW menus and non-game-specific messages
     l10n/OMWEngine/gmst.yaml
-    # Game-specific settings for calendar.lua
-    openmw_aux/calendarconfig.lua
+    # Morrowind calendar
+    calendar.yaml
     scripts/omw/cellhandlers.lua
     scripts/omw/esmfallbacks.lua
     scripts/omw/weather.lua

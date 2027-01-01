@@ -6,8 +6,9 @@
 #include <apps/openmw/mwbase/environment.hpp>
 #include <apps/openmw/mwbase/world.hpp>
 #include <apps/openmw/mwscript/interpretercontext.hpp>
+#include <apps/openmw/mwworld/datetimemanager.hpp>
 #include <apps/openmw/mwworld/esmstore.hpp>
-#include <apps/openmw/mwworld/globals.hpp>
+#include <components/esm/defs.hpp>
 #include <components/esm3/journalentry.hpp>
 #include <components/interpreter/defines.hpp>
 
@@ -113,10 +114,11 @@ StampedJournalEntry StampedJournalEntry::makeFromQuest(
     std::int32_t index,
     const MWWorld::Ptr& actor
 ) {
-    const std::int32_t day = MWBase::Environment::get().getWorld()->getGlobalInt(MWWorld::Globals::sDaysPassed);
-    const std::int32_t month = MWBase::Environment::get().getWorld()->getGlobalInt(MWWorld::Globals::sMonth);
-    const std::int32_t dayOfMonth = MWBase::Environment::get().getWorld()->getGlobalInt(MWWorld::Globals::sDay);
+    const MWWorld::DateTimeManager& timeManager = *MWBase::Environment::get().getWorld()->getTimeManager();
+    const ESM::EpochTimeStamp date = timeManager.getEpochTimeStamp();
 
-    return StampedJournalEntry(topic, idFromIndex(topic, index), day, month, dayOfMonth, actor);
+    return StampedJournalEntry(
+        topic, idFromIndex(topic, index), timeManager.getDayCounter(), date.mMonth, date.mDay, actor
+    );
 }
 } // namespace MWDialogue
