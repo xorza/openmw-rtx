@@ -17,6 +17,10 @@
 
 #include "checks.hpp"
 
+namespace Disk {
+class FileSystem;
+}
+
 namespace osg {
 class Image;
 }
@@ -37,6 +41,10 @@ class RunRecord;
 /// and a stop that allocates one is a stop measuring its own allocator.
 class StopWriter {
 public:
+    /// @param disk what its pictures are written through, which outlives this.
+    explicit StopWriter(Disk::FileSystem& disk)
+        : mDisk(disk) {}
+
     /// Does everything `actions` asks of the frame `owner` last drew, and says what it came to
     /// in `record`.
     ///
@@ -69,14 +77,14 @@ private:
 
     /// Writes a picture, top row first, and keeps it on the shelf where there is one. Says why
     /// it could not in the record, and fails the run, where it returns false.
-    static bool writePicture(
+    bool writePicture(
         const Writing& into,
         const std::filesystem::path& file,
         std::uint32_t width,
         std::uint32_t height,
         std::span<const std::uint8_t> pixels
     );
-    static bool writePicture(
+    bool writePicture(
         const Writing& into,
         const std::filesystem::path& file,
         std::uint32_t width,
@@ -111,6 +119,8 @@ private:
 
     /// Writes a picture that is already in main memory, bottom row first, as a PNG.
     void writeImage(const Writing& into, const osg::Image& drawn, const std::filesystem::path& file);
+
+    Disk::FileSystem& mDisk;
 
     /// What a read back lands in, refilled per stop and never freed.
     std::vector<std::uint8_t> mPixels;

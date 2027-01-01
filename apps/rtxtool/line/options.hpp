@@ -18,6 +18,10 @@
 #include "toolline.hpp"
 #include "verbs.hpp"
 
+namespace Disk {
+class FileSystem;
+}
+
 namespace RtxTool {
 /// Which commands read one option.
 struct OptionOwner {
@@ -49,7 +53,7 @@ struct ToolOptions {
     /// `std::runtime_error` or an `Crash::InputError`. `--frames` beside `--seconds`, `--length`
     /// beside `--speed`, and a place named beside `--views` are refused as two answers to one
     /// question.
-    ToolLine read(const boost::program_options::variables_map& variables, Verb verb) const;
+    ToolLine read(Disk::FileSystem& disk, const boost::program_options::variables_map& variables, Verb verb) const;
 
     /// What `noise --versus=<switch>=<value>` runs its other side with: `played` with the one
     /// switch `asked` names read at its value, as the line would have read it. A switch named

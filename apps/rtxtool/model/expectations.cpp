@@ -5,6 +5,8 @@
 #include <optional>
 #include <span>
 
+#include <components/disk/filesystem.hpp>
+
 #include "blockfile.hpp"
 #include "findingkind.hpp"
 
@@ -45,8 +47,8 @@ Expectations::Expectations(const BlockFile& file) {
     }
 }
 
-Expectations Expectations::load(const std::filesystem::path& path) {
-    return Expectations(BlockFile::load(path));
+Expectations Expectations::load(Disk::FileSystem& disk, const std::filesystem::path& path) {
+    return Expectations(BlockFile::load(disk, path));
 }
 
 bool Expectations::expects(const FindingKind kind, const std::string_view detail) const {

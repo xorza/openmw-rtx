@@ -22,6 +22,7 @@ openmw_add_library(
         openmw-rtx-base
         openmw-sky
     PRIVATE_DEPENDS
+        openmw-disk
         openmw-common-bytes
         openmw-common-containers
         openmw-common-hash

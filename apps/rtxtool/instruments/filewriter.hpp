@@ -11,6 +11,10 @@
 #include <components/common/locking/mutex.hpp>
 #include <components/threads/thread.hpp>
 
+namespace Disk {
+class FileSystem;
+}
+
 namespace Threads {
 class ThreadSystem;
 }
@@ -36,7 +40,7 @@ public:
     /// The most failures kept for `finish` to answer: a disk that refuses every write says so eight times.
     static constexpr std::size_t sFailuresMost = 8;
 
-    explicit FileWriter(Threads::ThreadSystem& threads);
+    FileWriter(Threads::ThreadSystem& threads, Disk::FileSystem& disk);
 
     /// Writes what was handed over, then ends the thread.
     ~FileWriter() = default;
@@ -59,6 +63,8 @@ private:
     };
 
     void serve(const std::stop_token& stop);
+
+    Disk::FileSystem& mDisk;
 
     Mutex mMutex{ "file writer" };
     std::condition_variable_any mChanged;

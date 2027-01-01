@@ -42,6 +42,12 @@ resolves by keeping the seam.
   a wake. Upstream's `PhysicsTaskScheduler` and the screenshot's callback asked once, and a spurious wake let the main
   thread go on while the physics' workers still moved bodies. Cost: a conflict where upstream adds or renames a lock.
 
+## Who reaches a file
+
+- **`main` makes the `Disk::FileSystem` and the constructors pass it on** (`docs/architecture.md`, "Files"):
+  `OMW::Engine`, `MWWorld::World`, the launcher's `MainDialog` and its `GraphicsPage` take it. Cost: a conflict where
+  upstream changes one of those constructors.
+
 ## The rasterizer's picture
 
 - The optimizer merges in child order, not address order.

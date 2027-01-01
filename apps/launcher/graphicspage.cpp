@@ -71,8 +71,9 @@ void addMenuItems(QComboBox* box, std::span<const MenuLabel<Enum>> labels) {
 }
 } // namespace
 
-Launcher::GraphicsPage::GraphicsPage(DlssLibrary::Folders dlss, QWidget* parent)
+Launcher::GraphicsPage::GraphicsPage(Disk::FileSystem& disk, DlssLibrary::Folders dlss, QWidget* parent)
     : QWidget(parent)
+    , mDisk(disk)
     , mDlssFolders(std::move(dlss)) {
     setObjectName("GraphicsPage");
     setupUi(this);
@@ -171,7 +172,7 @@ void Launcher::GraphicsPage::buildUpscalerItems() {
 }
 
 void Launcher::GraphicsPage::refreshDlssState() {
-    mDlssInstalled = DlssLibrary::installedIn(mDlssFolders);
+    mDlssInstalled = DlssLibrary::installedIn(mDisk, mDlssFolders);
 
     if (std::ranges::find(mUpscalers, Upscaling::UpscalerChoice::Dlss) == mUpscalers.end()) {
         downloadDlssButton->hide();

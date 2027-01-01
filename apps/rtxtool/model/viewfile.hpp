@@ -11,6 +11,10 @@
 #include "benchrun.hpp"
 #include "blockfile.hpp"
 
+namespace Disk {
+class FileSystem;
+}
+
 namespace RtxTool {
 /// A list of places to profile, by view id and not by coordinates, so the frame a screenshot
 /// shows and the frame a number was measured on are the same frame.
@@ -37,7 +41,7 @@ struct BenchSuite {
 std::vector<BenchSuite> readSuites(const BlockFile& file);
 
 /// The suite file at `path`, read whole (`readSuites`), which throws where it is missing as well.
-std::vector<BenchSuite> loadSuites(const std::filesystem::path& path);
+std::vector<BenchSuite> loadSuites(Disk::FileSystem& disk, const std::filesystem::path& path);
 
 /// The suite called `name`, or null.
 const BenchSuite* findSuite(const std::vector<BenchSuite>& suites, std::string_view name);
@@ -70,7 +74,7 @@ Stop stopFor(const View& view, const PlaceSky& given);
 std::vector<View> readViews(const BlockFile& file);
 
 /// The view file at `path`, read whole (`readViews`), which throws where it is missing as well.
-std::vector<View> loadViews(const std::filesystem::path& path);
+std::vector<View> loadViews(Disk::FileSystem& disk, const std::filesystem::path& path);
 
 /// The view called `name`, or null.
 const View* findView(const std::vector<View>& views, std::string_view name);

@@ -19,6 +19,7 @@
 #include <apps/components_tests/rtxvulkan/support/testinstance.hpp>
 #include <apps/rtxtool/instruments/drivercache.hpp>
 #include <components/common/language/result.hpp>
+#include <components/disk/filesystem.hpp>
 #include <components/platform/process.hpp>
 #include <components/rtx/frame/exposurerule.hpp>
 #include <components/rtx/frame/reconstruction.hpp>
@@ -112,7 +113,7 @@ std::unique_ptr<Harness> makeHarness(Validation validation) {
     }
 
     harness->mDevice = std::make_unique<Device>(
-        getThreads(), *harness->mInstance, PhysicalDevice::select(harness->mInstance->getHandle(), {}),
+        getThreads(), getDisk(), *harness->mInstance, PhysicalDevice::select(harness->mInstance->getHandle(), {}),
         getCensusShaders(), getPipelineCacheSpec(), DeviceReport{ .mBreadcrumbs = true }
     );
     if (ValidationLog* log = harness->mInstance->getValidationLog(); log != nullptr) {
@@ -138,7 +139,7 @@ std::vector<std::string>& rendererMadeWith() {
 
 std::unique_ptr<VulkanRenderer> buildRenderer(Validation validation) {
     // Every test resizes to what it needs; one texel is only what the first target costs.
-    auto renderer = std::make_unique<VulkanRenderer>(getThreads(), describeRenderer(1, 1, validation));
+    auto renderer = std::make_unique<VulkanRenderer>(getThreads(), getDisk(), describeRenderer(1, 1, validation));
     awaitKernels(*renderer);
     if (validation == Validation::Validated) {
         RendererProbe(*renderer).takeValidationErrors(rendererMadeWith());
@@ -156,7 +157,8 @@ VulkanRenderer& cachedRenderer(Validation validation) {
 /// program's shaders along.
 void keepDriverCache() {
     const RtxTool::DriverCache cache(
-        std::filesystem::path(OPENMW_RTX_TEST_PIPELINE_CACHE_DIR).parent_path(), "rtx-test", getCensusShaders().mDigest
+        getDisk(), std::filesystem::path(OPENMW_RTX_TEST_PIPELINE_CACHE_DIR).parent_path(), "rtx-test",
+        getCensusShaders().mDigest
     );
     cache.applyToDriver();
     cache.sweep();
@@ -232,18 +234,23 @@ Harness& getUnvalidatedHarness() {
     return cachedHarness(Validation::Unvalidated);
 }
 
+Disk::FileSystem& getDisk() {
+    static Disk::FileSystem sDisk;
+    return sDisk;
+}
+
 Threads::ThreadSystem& getThreads() {
     static Threads::ThreadSystem sThreads(Platform::Process::usableCpuCount());
     return sThreads;
 }
 
 const Rtx::ShaderSet& getCensusShaders() {
-    static const ShaderFolder sCensus(std::filesystem::path(OPENMW_RTX_CENSUS_SHADER_DIR), true);
+    static const ShaderFolder sCensus(getDisk(), std::filesystem::path(OPENMW_RTX_CENSUS_SHADER_DIR), true);
     return sCensus.getSet();
 }
 
 const Rtx::ShaderSet& getShippedShaders() {
-    static const ShaderFolder sShipped(std::filesystem::path(OPENMW_RTX_SHADER_DIR), false);
+    static const ShaderFolder sShipped(getDisk(), std::filesystem::path(OPENMW_RTX_SHADER_DIR), false);
     return sShipped.getSet();
 }
 

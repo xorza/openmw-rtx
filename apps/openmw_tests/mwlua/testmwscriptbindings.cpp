@@ -18,6 +18,7 @@
 #include <apps/openmw/mwworld/worldimp.hpp>
 #include <apps/openmw/mwworld/worldmodel.hpp>
 #include <apps/openmw_tests/mwscript/testutils.hpp>
+#include <components/disk/filesystem.hpp>
 #include <components/esm3/esmreader.hpp>
 #include <components/esm3/esmwriter.hpp>
 #include <components/esm3/loaddial.hpp>
@@ -36,7 +37,8 @@ protected:
     MWBase::Environment mEnvironment;
     MWWorld::LoadedContent mContent;
     Threads::ThreadSystem mThreads{ 2 };
-    MWWorld::World mWorld{ mThreads, mContent, nullptr, -1, {}, {}, {} };
+    Disk::FileSystem mDisk;
+    MWWorld::World mWorld{ mThreads, mDisk, mContent, nullptr, -1, {}, {}, {} };
     MWWorld::ESMStore& mStore = mWorld.getStore();
     MWWorld::WorldModel& mWorldModel = mWorld.getWorldModel();
     TestCompilerContext mCompilerContext;

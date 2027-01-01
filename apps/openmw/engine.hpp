@@ -17,6 +17,10 @@
 #include <components/settings/settings.hpp>
 #include <components/translation/translation.hpp>
 
+namespace Disk {
+class FileSystem;
+}
+
 namespace Threads {
 class ThreadSystem;
 }
@@ -216,6 +220,7 @@ class Engine {
 
     Files::ConfigurationManager& mCfgMgr;
     Threads::ThreadSystem& mThreads;
+    Disk::FileSystem& mDisk;
 
     // not implemented
 
@@ -262,7 +267,7 @@ public:
     Engine(const Engine&) = delete;
     Engine& operator=(const Engine&) = delete;
     /// Both outlive the engine.
-    Engine(Files::ConfigurationManager& configurationManager, Threads::ThreadSystem& threads);
+    Engine(Files::ConfigurationManager& configurationManager, Threads::ThreadSystem& threads, Disk::FileSystem& disk);
     virtual ~Engine();
 
     /// Set data dirs

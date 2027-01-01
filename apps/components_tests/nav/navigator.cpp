@@ -23,6 +23,7 @@
 #include <BulletCollision/CollisionShapes/btTriangleMesh.h>
 #include <osg/io_utils> // IWYU pragma: keep: the vectors' operator<<, which a test's message calls
 
+#include <components/disk/filesystem.hpp>
 #include <components/esm3/loadland.hpp>
 #include <components/nav/mesh/navmesh.hpp>
 #include <components/nav/navigator/navigator.hpp>
@@ -60,7 +61,8 @@ struct DetourNavigatorNavigatorTest : Test {
     Settings mSettings = makeSettings();
     Resource::CacheBudget mBudget{ Resource::CacheBudget::sUnbounded };
     Threads::ThreadSystem mThreads{ 2 };
-    TileStore mStore{ mThreads, TestingOpenMW::currentTestDirPath() / "navmesh" };
+    Disk::FileSystem mDisk;
+    TileStore mStore{ mThreads, mDisk, TestingOpenMW::currentTestDirPath() / "navmesh" };
     std::unique_ptr<Navigator> mNavigator = std::make_unique<Navigator>(mThreads, mSettings, &mStore, mBudget);
     const osg::Vec3f mPlayerPosition{ 256, 256, 0 };
     const ESM::RefId mWorldspace = ESM::RefId::stringRefId("sys::default");
@@ -962,7 +964,7 @@ TEST_F(DetourNavigatorNavigatorTest, a_tile_is_kept_unless_it_holds_what_moved) 
         const std::filesystem::path folder = TestingOpenMW::currentTestDirPath() / name;
         for (const bool isFirst : { true, false }) {
             SCOPED_TRACE(isFirst ? "the first session" : "the next");
-            TileStore store(mThreads, folder);
+            TileStore store(mThreads, mDisk, folder);
             Navigator navigator(mThreads, mSettings, &store, mBudget);
             ASSERT_TRUE(navigator.setWalker(mWalker, mAgentBounds));
             navigator.edit().add(ObjectId(shape.get()), { .mGround = shape }, middle, placement);
@@ -1503,11 +1505,12 @@ TEST_P(DetourNavigatorUpdateTest, update_should_change_covered_area_when_player_
 
 TEST_P(DetourNavigatorUpdateTest, update_should_change_covered_area_when_player_moves_with_db) {
     Threads::ThreadSystem threads(2);
+    Disk::FileSystem disk;
     Settings settings = makeSettings();
     settings.mMaxTilesNumber = 1;
     settings.mWaitUntilMinDistanceToPlayer = 1;
     Resource::CacheBudget budget(Resource::CacheBudget::sUnbounded);
-    TileStore store(threads, TestingOpenMW::currentTestDirPath() / "navmesh");
+    TileStore store(threads, disk, TestingOpenMW::currentTestDirPath() / "navmesh");
     Navigator navigator(threads, settings, &store, budget);
     const AgentBounds agentBounds{ .mShapeType = CollisionShapeType::Aabb, .mHalfExtents = { 29, 29, 66 } };
     ASSERT_TRUE(navigator.setWalker(ObjectId(&agentBounds), agentBounds));

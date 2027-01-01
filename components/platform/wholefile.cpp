@@ -58,15 +58,15 @@ Result<void, IoError> readWhole(const std::filesystem::path& path, std::string& 
     return WholeFileSystem::read(path, WholeFileSystem::Sink{ .mGrow = &grow<std::string>, .mBuffer = &into }, most);
 }
 
-Partial sweepStalePartial(const std::filesystem::directory_entry& entry, const std::filesystem::file_time_type now) {
-    if (!entry.path().filename().native().ends_with(std::filesystem::path(sPartialSuffix).native())) {
+Partial sweepStalePartial(const std::filesystem::path& path, const std::filesystem::file_time_type now) {
+    if (!path.filename().native().ends_with(std::filesystem::path(sPartialSuffix).native())) {
         return Partial::None;
     }
 
     std::error_code failed;
-    const std::filesystem::file_time_type time = entry.last_write_time(failed);
-    if (!failed && entry.is_regular_file(failed) && now - time > sPartialStaleAfter
-        && std::filesystem::remove(entry.path(), failed)) {
+    const std::filesystem::file_time_type time = std::filesystem::last_write_time(path, failed);
+    if (!failed && std::filesystem::is_regular_file(path, failed) && now - time > sPartialStaleAfter
+        && std::filesystem::remove(path, failed)) {
         return Partial::Removed;
     }
     return Partial::Live;

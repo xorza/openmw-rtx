@@ -9,6 +9,7 @@
 
 #include <apps/rtxtool/instruments/amdgpu.hpp>
 #include <apps/rtxtool/instruments/gpuclock.hpp>
+#include <components/disk/filesystem.hpp>
 #include <components/platform/cardaddress.hpp>
 #include <components/testing/util.hpp>
 
@@ -17,6 +18,7 @@ namespace {
 /// **The AMD card at the address and no other**: two AMD cards and an NVIDIA one under a
 /// folder laid out as `/sys/bus/pci/devices` is, each AMD card at its own clock.
 TEST(RtxAmdGpuTest, theCardAtTheAddressIsReadAndNoOther) {
+    Disk::FileSystem disk;
     const std::filesystem::path devices = TestingOpenMW::currentTestDirPath() / "devices";
     const auto card = [&](std::string_view folder, std::string_view vendor, std::string_view core) {
         const std::filesystem::path device = devices / folder;
@@ -33,7 +35,7 @@ TEST(RtxAmdGpuTest, theCardAtTheAddressIsReadAndNoOther) {
     card("0000:01:00.0", "0x10de\n", "1: 1500Mhz *\n");
 
     const Platform::Gpu::PciAddress atFirst{ .mDomain = 0, .mBus = 3, .mDevice = 0, .mFunction = 0 };
-    std::optional<AmdGpu> one = AmdGpu::at(devices, atFirst);
+    std::optional<AmdGpu> one = AmdGpu::at(disk, devices, atFirst);
     ASSERT_TRUE(one.has_value());
     const GpuClock read = one->readClock();
     ASSERT_TRUE(read.mRead);
@@ -42,15 +44,15 @@ TEST(RtxAmdGpuTest, theCardAtTheAddressIsReadAndNoOther) {
     EXPECT_EQ(read.mTemperatureC, std::optional<std::uint32_t>(61u)) << "61.4 degrees, rounded";
 
     const Platform::Gpu::PciAddress atSecond{ .mDomain = 0, .mBus = 0xa, .mDevice = 0, .mFunction = 0 };
-    std::optional<AmdGpu> other = AmdGpu::at(devices, atSecond);
+    std::optional<AmdGpu> other = AmdGpu::at(disk, devices, atSecond);
     ASSERT_TRUE(other.has_value());
     EXPECT_EQ(other->readClock().mCore.mLowestMhz, 500u) << "the second card's own clock";
     EXPECT_EQ(other->readClock().mTemperatureC, std::nullopt) << "a card with no hwmon has no temperature";
 
     const Platform::Gpu::PciAddress atNvidia{ .mDomain = 0, .mBus = 1, .mDevice = 0, .mFunction = 0 };
-    EXPECT_FALSE(AmdGpu::at(devices, atNvidia).has_value()) << "another vendor's card";
+    EXPECT_FALSE(AmdGpu::at(disk, devices, atNvidia).has_value()) << "another vendor's card";
     const Platform::Gpu::PciAddress atNothing{ .mDomain = 0, .mBus = 9, .mDevice = 0, .mFunction = 0 };
-    EXPECT_FALSE(AmdGpu::at(devices, atNothing).has_value());
+    EXPECT_FALSE(AmdGpu::at(disk, devices, atNothing).has_value());
 }
 } // namespace
 } // namespace RtxTool

@@ -3,7 +3,7 @@
 namespace RtxTool {
 struct ThreadCounters::Events {};
 
-ThreadCounters::ThreadCounters()
+ThreadCounters::ThreadCounters(Disk::FileSystem& /*disk*/)
     : mWhyNot("this system gives a process no counters of its own threads") {}
 
 ThreadCounters::~ThreadCounters() = default;

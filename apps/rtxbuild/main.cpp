@@ -3,6 +3,8 @@
 #include <iostream>
 #include <span>
 
+#include <components/disk/filesystem.hpp>
+
 #include "run.hpp"
 
 // `openmw-rtx-build <verb> <arguments>`: what the build runs to make the ray tracer's sources, one program for
@@ -10,5 +12,6 @@
 // carries it.
 
 int main(std::int32_t argc, char* argv[]) {
-    return RtxBuild::run(std::span<char* const>(argv, static_cast<std::size_t>(argc)), std::cerr);
+    Disk::FileSystem disk;
+    return RtxBuild::run(disk, std::span<char* const>(argv, static_cast<std::size_t>(argc)), std::cerr);
 }

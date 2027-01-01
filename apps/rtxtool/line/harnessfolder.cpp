@@ -28,7 +28,12 @@ std::filesystem::path expectationsFile(const std::string_view name) {
     return std::filesystem::path(OPENMW_RTX_EXPECTED_DIR) / Files::pathFromUnicodeString(std::string(name) + ".cfg");
 }
 
-HarnessShaders::HarnessShaders(const Verb verb, const bool source, const std::filesystem::path& named) {
+HarnessShaders::HarnessShaders(
+    Disk::FileSystem& disk,
+    const Verb verb,
+    const bool source,
+    const std::filesystem::path& named
+) {
     const bool census = policyOf(verb).mShaders == VerbShaders::Counting;
     if (!named.empty()) {
         if (source) {
@@ -38,7 +43,7 @@ HarnessShaders::HarnessShaders(const Verb verb, const bool source, const std::fi
             throw LineRefused("--shaders names a set that counts nothing, and this verb reads the census's modules");
         }
         mName = Files::pathToUnicodeString(named.filename());
-        mFolder.emplace(named, false);
+        mFolder.emplace(disk, named, false);
         return;
     }
 
@@ -49,7 +54,7 @@ HarnessShaders::HarnessShaders(const Verb verb, const bool source, const std::fi
     mName = Files::pathToUnicodeString(folder.filename());
     // The game's own where it is the game's set, so a measured run times the very modules it ships.
     if (source || census) {
-        mFolder.emplace(folder, census);
+        mFolder.emplace(disk, folder, census);
     }
 }
 

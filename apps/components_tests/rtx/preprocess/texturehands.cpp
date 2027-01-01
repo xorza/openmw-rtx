@@ -22,6 +22,7 @@
 
 #include <apps/components_tests/rtx/support/derivedheaders.hpp>
 #include <components/common/containers/bufferpool.hpp>
+#include <components/disk/filesystem.hpp>
 #include <components/files/istreamptr.hpp>
 #include <components/resource/cachebudget.hpp>
 #include <components/resource/imageheader.hpp>
@@ -299,6 +300,7 @@ TEST(RtxTextureHandsTest, everyHandLetsGoOfItsScratchBeforeItWaits) {
 /// is a file, nothing is kept and the write is dropped, counted, while the chain arrives all the same.
 TEST(RtxTextureHandsTest, aStoredChainIsReadByAHandAndAFailedWriteLosesNoChain) {
     Threads::ThreadSystem threads(2);
+    Disk::FileSystem disk;
     const std::filesystem::path folder = TestingOpenMW::currentTestDirPath() / "hands-store";
     std::filesystem::remove_all(folder);
     const osg::ref_ptr<const osg::Image> loose = TestingOpenMW::makeImage("textures/loose.dds", 8, 8);
@@ -321,7 +323,7 @@ TEST(RtxTextureHandsTest, aStoredChainIsReadByAHandAndAFailedWriteLosesNoChain) 
     ContentStats stats;
     std::vector<std::byte> made;
     {
-        ContentStore::Store store(threads, folder, sContentStorePolicy);
+        ContentStore::Store store(threads, disk, folder, sContentStorePolicy);
         made = chainOf(store, stats);
         ASSERT_EQ(made.size(), 112u);
         EXPECT_EQ(stats.at(ContentPassId::Chain).mHits, 0u);
@@ -330,7 +332,7 @@ TEST(RtxTextureHandsTest, aStoredChainIsReadByAHandAndAFailedWriteLosesNoChain) 
         EXPECT_EQ(store.getStats().mWritten, 1u);
     }
     {
-        ContentStore::Store store(threads, folder, sContentStorePolicy);
+        ContentStore::Store store(threads, disk, folder, sContentStorePolicy);
         EXPECT_EQ(chainOf(store, stats), made);
         EXPECT_EQ(stats.at(ContentPassId::Chain).mHits, 1u);
         EXPECT_EQ(stats.mTexelReads.mChainsFoundWhole, 1u) << "a chain read from the store was not counted";
@@ -344,7 +346,7 @@ TEST(RtxTextureHandsTest, aStoredChainIsReadByAHandAndAFailedWriteLosesNoChain) 
         std::ofstream file(blocked);
         file << "a file where a folder would stand";
     }
-    ContentStore::Store store(threads, blocked / "store", sContentStorePolicy);
+    ContentStore::Store store(threads, disk, blocked / "store", sContentStorePolicy);
     EXPECT_EQ(chainOf(store, stats), made);
     store.flush();
     EXPECT_EQ(store.getStats().mWritten, 0u);

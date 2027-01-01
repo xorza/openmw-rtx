@@ -41,8 +41,13 @@ void cfgError(const QString& title, const QString& msg) {
 }
 } // namespace
 
-Launcher::MainDialog::MainDialog(const Files::ConfigurationManager& configurationManager, QWidget* parent)
+Launcher::MainDialog::MainDialog(
+    Disk::FileSystem& disk,
+    const Files::ConfigurationManager& configurationManager,
+    QWidget* parent
+)
     : QMainWindow(parent)
+    , mDisk(disk)
     , mCfgMgr(configurationManager)
     , mGameSettings(mCfgMgr) {
     setupUi(this);
@@ -125,7 +130,7 @@ void Launcher::MainDialog::createPages() {
 
     mDataFilesPage = new DataFilesPage(mCfgMgr, mGameSettings, mLauncherSettings, this);
     mGraphicsPage
-        = new GraphicsPage(DlssLibrary::foldersIn(mCfgMgr.getUserLocalDataPath(), mCfgMgr.getLocalPath()), this);
+        = new GraphicsPage(mDisk, DlssLibrary::foldersIn(mCfgMgr.getUserLocalDataPath(), mCfgMgr.getLocalPath()), this);
     mImportPage = new ImportPage(mCfgMgr, mGameSettings, mLauncherSettings, this);
     mSettingsPage = new SettingsPage(mCfgMgr, mGameSettings, this);
 

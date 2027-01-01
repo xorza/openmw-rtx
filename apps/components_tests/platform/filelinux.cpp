@@ -12,7 +12,7 @@ namespace {
 /// **A read the system fails is answered with the system's error, and nothing is thrown**: a folder opens for
 /// reading on Linux and reads as `EISDIR`.
 TEST(PlatformFileLinuxTest, aPositionedReadTheSystemFailsAnswersItsError) {
-    const Platform::File::ScopedHandle folder(Platform::File::open(TestingOpenMW::currentTestDirPath()));
+    const Platform::File::ScopedHandle folder(Platform::File::open(TestingOpenMW::currentTestDirPath()).value());
     std::array<char, 8> into{};
     const Result<std::size_t, std::error_code> read = Platform::File::readAt(folder, 0, into.data(), into.size());
     ASSERT_FALSE(read.isOk());

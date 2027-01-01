@@ -63,7 +63,7 @@ RemovedSome removeSome(const std::filesystem::path& folder, const std::uint32_t 
     return removed;
 }
 
-std::optional<std::vector<std::filesystem::directory_entry>> listFolder(const std::filesystem::path& folder) {
+Result<std::vector<std::filesystem::directory_entry>, std::error_code> listFolder(const std::filesystem::path& folder) {
     std::vector<std::filesystem::directory_entry> entries;
     std::error_code error;
     for (std::filesystem::directory_iterator entry(folder, error), end; !error && entry != end;
@@ -71,7 +71,7 @@ std::optional<std::vector<std::filesystem::directory_entry>> listFolder(const st
         entries.push_back(*entry);
     }
     if (error) {
-        return std::nullopt;
+        return Err{ error };
     }
     return entries;
 }

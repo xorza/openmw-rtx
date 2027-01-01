@@ -13,6 +13,10 @@ class QStackedWidget;
 class QStringListModel;
 class QString;
 
+namespace Disk {
+class FileSystem;
+}
+
 namespace Files {
 struct ConfigurationManager;
 }
@@ -29,7 +33,11 @@ class MainDialog : public QMainWindow, private Ui::MainWindow {
     Q_OBJECT
 
 public:
-    explicit MainDialog(const Files::ConfigurationManager& configurationManager, QWidget* parent = nullptr);
+    MainDialog(
+        Disk::FileSystem& disk,
+        const Files::ConfigurationManager& configurationManager,
+        QWidget* parent = nullptr
+    );
     ~MainDialog() override;
 
     FirstRunDialogResult showFirstRunDialog();
@@ -84,6 +92,7 @@ private:
     Process::ProcessInvoker* mGameInvoker;
     Process::ProcessInvoker* mWizardInvoker;
 
+    Disk::FileSystem& mDisk;
     const Files::ConfigurationManager& mCfgMgr;
 
     Config::GameSettings mGameSettings;

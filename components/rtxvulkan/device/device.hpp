@@ -21,6 +21,10 @@
 #include <components/rtxvulkan/device/memory/memorybudget.hpp>
 #include <components/rtxvulkan/device/queue/commands.hpp>
 
+namespace Disk {
+class FileSystem;
+}
+
 namespace Threads {
 class ThreadSystem;
 }
@@ -45,6 +49,7 @@ public:
     ///        pipeline is compiled from source every run.
     Device(
         Threads::ThreadSystem& threads,
+        Disk::FileSystem& disk,
         const Instance& instance,
         PhysicalDevice&& physicalDevice,
         const Rtx::ShaderSet& shaders,

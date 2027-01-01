@@ -17,6 +17,10 @@
 #include "gpuclock.hpp"
 #include "nvml.hpp"
 
+namespace Disk {
+class FileSystem;
+}
+
 namespace Threads {
 class ThreadSystem;
 }
@@ -129,7 +133,7 @@ public:
     /// Reads no card until `watch` names one.
     /// @param period how often the watch reads, which only a test that waits on its readings
     ///        asks to be shorter.
-    explicit CardWatch(Threads::ThreadSystem& threads, std::chrono::milliseconds period = sPeriod);
+    CardWatch(Threads::ThreadSystem& threads, Disk::FileSystem& disk, std::chrono::milliseconds period = sPeriod);
     ~CardWatch();
 
     /// Opens the reader of `card` and starts sampling. Nothing where it already samples. A card
@@ -170,6 +174,7 @@ private:
     void open(const Platform::Gpu::CardAddress& card);
 
     Threads::ThreadSystem& mThreads;
+    Disk::FileSystem& mDisk;
 
     /// Where the clock is read: NVML for an NVIDIA card, amdgpu's sysfs files for an AMD one, or
     /// why no reader reads the card. Each answers the same calls, and the holders are NVML's

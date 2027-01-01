@@ -129,6 +129,7 @@ void World::adjustSky() {
 // NOLINTNEXTLINE(bugprone-random-generator-seed)
 World::World(
     Threads::ThreadSystem& threads,
+    Disk::FileSystem& disk,
     LoadedContent& content,
     Resource::ResourceSystem* resourceSystem,
     std::int32_t activationDistanceOverride,
@@ -137,6 +138,7 @@ World::World(
     std::optional<std::filesystem::path> storesFolder
 )
     : mThreads(threads)
+    , mDisk(disk)
     , mResourceSystem(resourceSystem)
     , mStore(content.mStore)
     , mGroundcoverStore(content.mGroundcover)
@@ -177,7 +179,7 @@ void World::prepareNavigation(const Files::Collections& fileCollections, Loading
     if (mStoresFolder.has_value() && settings.mEnabled && settings.mEnableNavMeshDiskCache) {
         const std::filesystem::path folder = *mStoresFolder / Nav::sTileStoreFolder;
         Log(Debug::Info) << "Using " << Files::pathToUnicodeString(folder) << " to store navigation mesh tiles";
-        mNavigatorTiles = std::make_unique<Nav::TileStore>(mThreads, folder);
+        mNavigatorTiles = std::make_unique<Nav::TileStore>(mThreads, mDisk, folder);
         places = prepareNavMesh(fileCollections, settings.mRecast, listener);
     }
     mNavigator = std::make_unique<Nav::Navigator>(
@@ -200,7 +202,7 @@ Nav::PlaceIndex World::prepareNavMesh(
         files.push_back(fileCollections.getPath(file));
     }
     const ContentStore::Key content
-        = makeNavMeshContentKey(mStore, files, *mResourceSystem->getVFS(), settings, getDefaultAgentBounds());
+        = makeNavMeshContentKey(mDisk, mStore, files, *mResourceSystem->getVFS(), settings, getDefaultAgentBounds());
     if (std::optional<Nav::PlaceIndex> prepared = mNavigatorTiles->readIndex(content)) {
         return std::move(*prepared);
     }

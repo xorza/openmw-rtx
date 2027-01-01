@@ -22,17 +22,22 @@ std::size_t countDerivers(const Threads::ThreadSystem& threads) {
 }
 } // namespace
 
-ContentPipeline::ContentPipeline(Threads::ThreadSystem& threads, const std::optional<std::filesystem::path>& store)
+ContentPipeline::ContentPipeline(
+    Threads::ThreadSystem& threads,
+    Disk::FileSystem& disk,
+    const std::optional<std::filesystem::path>& store
+)
     : mThreads(threads)
     , mStore(
-          store.has_value() ? std::make_unique<ContentStore::Store>(threads, *store, Rtx::sContentStorePolicy) : nullptr
+          store.has_value() ? std::make_unique<ContentStore::Store>(threads, disk, *store, Rtx::sContentStorePolicy)
+                            : nullptr
       )
     , mDay(
           static_cast<std::uint32_t>(
               std::chrono::floor<std::chrono::days>(std::chrono::system_clock::now()).time_since_epoch().count()
           )
       )
-    , mKeptSources(mStore != nullptr ? std::make_unique<KeptSources>(*mStore, mDay) : nullptr)
+    , mKeptSources(mStore != nullptr ? std::make_unique<KeptSources>(disk, *mStore, mDay) : nullptr)
     , mImages(mStore.get(), countDerivers(threads))
     , mModels(mStore.get(), countDerivers(threads)) {}
 

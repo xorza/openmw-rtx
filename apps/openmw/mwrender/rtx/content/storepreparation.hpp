@@ -11,6 +11,10 @@
 
 #include "vfsstamps.hpp"
 
+namespace Disk {
+class FileSystem;
+}
+
 namespace Threads {
 class ThreadSystem;
 }
@@ -33,6 +37,9 @@ public:
     struct Setup {
         /// What the threads are started by, which outlives this.
         Threads::ThreadSystem& mThreads;
+
+        /// What its manifest is read through, which outlives this.
+        Disk::FileSystem& mDisk;
 
         /// The game's resources, whose managers the hands load through and which outlive this.
         Resource::ResourceSystem& mResources;

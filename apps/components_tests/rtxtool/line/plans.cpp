@@ -27,6 +27,7 @@
 #include <apps/rtxtool/model/runidentity.hpp>
 #include <apps/rtxtool/model/tour.hpp>
 #include <apps/rtxtool/pictures/compare.hpp>
+#include <components/disk/filesystem.hpp>
 #include <components/files/configurationmanager.hpp>
 #include <components/files/conversion.hpp>
 #include <components/measures/worldposition.hpp>
@@ -64,9 +65,10 @@ protected:
         bpo::variables_map variables;
         bpo::store(bpo::command_line_parser(arguments).options(mOptions.mDescription).run(), variables);
         bpo::notify(variables);
-        mLine = mOptions.read(variables, verb);
+        mLine = mOptions.read(mDisk, variables, verb);
         return plan(
             Command{ .mThreads = mThreads,
+                .mDisk = mDisk,
                 .mLine = mLine,
                 .mConfig = mConfig,
                 .mOwnDirectory = mOwnDirectory,
@@ -107,6 +109,7 @@ protected:
 
     const ToolOptions mOptions = makeOptions(Rtx::ValidationLevel::Off);
     Threads::ThreadSystem mThreads{ 9 };
+    Disk::FileSystem mDisk;
     Files::ConfigurationManager mConfig;
     const std::filesystem::path mOwnDirectory = TestingOpenMW::currentTestDirPath() / "own";
     const ShippedDefaults mShipped;

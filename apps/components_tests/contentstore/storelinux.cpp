@@ -21,6 +21,7 @@
 #include <components/common/hash/hashstate.hpp>
 #include <components/contentstore/key.hpp>
 #include <components/contentstore/store.hpp>
+#include <components/disk/filesystem.hpp>
 #include <components/files/conversion.hpp>
 #include <components/testing/util.hpp>
 #include <components/threads/threadsystem.hpp>
@@ -41,7 +42,8 @@ constexpr std::size_t sLengthAt = sRecordBytes + 48;
 /// One entry of 5000 bytes, written and on the disk.
 std::filesystem::path writeEntry(const std::filesystem::path& folder) {
     Threads::ThreadSystem threads(1);
-    Store store(threads, folder, sPolicy);
+    Disk::FileSystem disk;
+    Store store(threads, disk, folder, sPolicy);
     store.write(Filed{ .mKey = sKey, .mKind = 0, .mVersion = 1, .mPayload = ByteBuffer(5000), .mSegmentEnds = {} });
     store.flush();
     return store.pathOf(sKey, 0);
@@ -52,6 +54,7 @@ std::filesystem::path writeEntry(const std::filesystem::path& folder) {
 /// read took a buffer by what the trailer said. Sparse, so the gigabyte is no gigabyte written.
 TEST(ContentStoreLinuxTest, anEntryPastTheMostAPayloadHoldsIsRefusedOnTheRangedRead) {
     Threads::ThreadSystem threads(2);
+    Disk::FileSystem disk;
     const std::filesystem::path folder = TestingOpenMW::currentTestDirPath();
     const std::filesystem::path path = writeEntry(folder);
 
@@ -78,7 +81,7 @@ TEST(ContentStoreLinuxTest, anEntryPastTheMostAPayloadHoldsIsRefusedOnTheRangedR
     }
     ASSERT_EQ(std::filesystem::file_size(path), past + sTailBytes);
 
-    Store store(threads, folder, sPolicy);
+    Store store(threads, disk, folder, sPolicy);
     EXPECT_FALSE(store.open(sKey, 0, 1).has_value());
     EXPECT_FALSE(std::filesystem::exists(path));
     EXPECT_EQ(store.getStats().mRefused, 1u);
@@ -89,6 +92,7 @@ TEST(ContentStoreLinuxTest, anEntryPastTheMostAPayloadHoldsIsRefusedOnTheRangedR
 /// read, and nothing of an entry that is not there.
 TEST(ContentStoreLinuxTest, anEntryTheSystemWillNotOpenIsAMissAndStays) {
     Threads::ThreadSystem threads(2);
+    Disk::FileSystem disk;
     if (geteuid() == 0) {
         GTEST_SKIP() << "the superuser opens a file of no permissions";
     }
@@ -97,7 +101,7 @@ TEST(ContentStoreLinuxTest, anEntryTheSystemWillNotOpenIsAMissAndStays) {
     const std::filesystem::path path = writeEntry(folder);
     std::filesystem::permissions(path, std::filesystem::perms::none);
 
-    Store store(threads, folder, sPolicy);
+    Store store(threads, disk, folder, sPolicy);
     testing::internal::CaptureStdout();
     EXPECT_FALSE(store.open(Key{ { 1, 1 } }, 0, 1).has_value());
     EXPECT_EQ(testing::internal::GetCapturedStdout(), "") << "an entry that is not there is a miss as any is";
@@ -120,6 +124,7 @@ TEST(ContentStoreLinuxTest, anEntryTheSystemWillNotOpenIsAMissAndStays) {
 /// marker written at the first had it met.
 TEST(ContentStoreLinuxTest, aFolderThatWillNotBeRetiredIsLookedForAgainByTheNextStart) {
     Threads::ThreadSystem threads(2);
+    Disk::FileSystem disk;
     if (geteuid() == 0) {
         GTEST_SKIP() << "the superuser writes a folder of no permissions";
     }
@@ -139,7 +144,7 @@ TEST(ContentStoreLinuxTest, aFolderThatWillNotBeRetiredIsLookedForAgainByTheNext
 
     std::filesystem::permissions(kind, std::filesystem::perms::owner_read | std::filesystem::perms::owner_exec);
     {
-        Store held(threads, folder, stated);
+        Store held(threads, disk, folder, stated);
         held.flushRetired();
         EXPECT_TRUE(std::filesystem::exists(path));
         EXPECT_EQ(held.getStats().mOutdated, 0u);
@@ -147,7 +152,7 @@ TEST(ContentStoreLinuxTest, aFolderThatWillNotBeRetiredIsLookedForAgainByTheNext
     }
 
     std::filesystem::permissions(kind, std::filesystem::perms::owner_all);
-    Store store(threads, folder, stated);
+    Store store(threads, disk, folder, stated);
     store.flushRetired();
     EXPECT_FALSE(std::filesystem::exists(path));
     EXPECT_EQ(store.getStats().mOutdated, 1u);
@@ -159,11 +164,12 @@ TEST(ContentStoreLinuxTest, aFolderThatWillNotBeRetiredIsLookedForAgainByTheNext
 /// the last of the three and the one of the other name, the two before passed over unwritten.
 TEST(ContentStoreLinuxTest, aLaterFileOfANameTakesThePlaceOfOneStillWaiting) {
     Threads::ThreadSystem threads(2);
+    Disk::FileSystem disk;
     const std::filesystem::path folder = TestingOpenMW::currentTestDirPath();
     const std::filesystem::path marker = folder / "v4" / "versions";
     std::filesystem::create_directories(marker.parent_path());
     ASSERT_EQ(mkfifo(marker.c_str(), 0600), 0);
-    Store store(threads, folder, sPolicy);
+    Store store(threads, disk, folder, sPolicy);
     store.writeBeside("kept.records", ByteBuffer{ std::byte{ 1 } });
     store.writeBeside("other.records", ByteBuffer{ std::byte{ 2 } });
     store.writeBeside("kept.records", ByteBuffer{ std::byte{ 3 } });

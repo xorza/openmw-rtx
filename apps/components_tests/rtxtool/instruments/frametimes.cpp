@@ -18,6 +18,7 @@
 #include <apps/rtxtool/instruments/frametimes.hpp>
 #include <apps/rtxtool/instruments/perfcontrol.hpp>
 #include <components/common/language/result.hpp>
+#include <components/disk/filesystem.hpp>
 #include <components/files/conversion.hpp>
 #include <components/rtx/renderer/framereport.hpp>
 #include <components/rtx/renderer/framespend.hpp>
@@ -53,6 +54,7 @@ namespace {
 /// The rows are read across each other a frame at a time, and the series is written the
 /// same way: one line a frame, every row a column, the wait among them.
 TEST(RtxFrameSamplesTest, everyRowIsOneSampleLongerAFrameAndTheSeriesIsWrittenAcross) {
+    Disk::FileSystem disk;
     FrameSamples samples;
     EXPECT_TRUE(samples.empty());
 
@@ -81,7 +83,7 @@ TEST(RtxFrameSamplesTest, everyRowIsOneSampleLongerAFrameAndTheSeriesIsWrittenAc
     EXPECT_DOUBLE_EQ(samples.at(Rtx::Timing::Frame)[1], 8.0);
 
     const std::filesystem::path file = TestingOpenMW::currentTestDirPath() / "frame-times.txt";
-    const Result<void, std::string> written = writeFrameTimes(file, samples);
+    const Result<void, std::string> written = writeFrameTimes(disk, file, samples);
     ASSERT_TRUE(written.isOk()) << written.error();
 
     std::ifstream read(file);
@@ -96,7 +98,7 @@ TEST(RtxFrameSamplesTest, everyRowIsOneSampleLongerAFrameAndTheSeriesIsWrittenAc
 
     // A directory nobody made is named rather than written past.
     const std::filesystem::path nowhere = TestingOpenMW::currentTestDirPath() / "no-such-dir" / "frame-times.txt";
-    const std::string refused = writeFrameTimes(nowhere, samples).error();
+    const std::string refused = writeFrameTimes(disk, nowhere, samples).error();
     const std::string named = "could not write " + Files::pathToUnicodeString(nowhere) + ": ";
     EXPECT_TRUE(refused.starts_with(named)) << refused;
     EXPECT_GT(refused.size(), named.size()) << "the reason is missing";

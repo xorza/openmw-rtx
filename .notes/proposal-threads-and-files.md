@@ -306,14 +306,17 @@ work there, as the renderer reads those.
   [costs seeks](https://www.cs.rochester.edu/~kshen/papers/eurosys2007.pdf), and would slow an SSD, which serves many at
   once. It belongs in `FileSystem` later, by the kind of disk, and measured.
 
+- **`FileSystem` has a few calls past the sketch**: `link`, `entryAt`, `removeTree` and `sweepStalePartial`, which the
+  content store and the pipeline cache need. An entry's kind is what a link leads to, and the link is a flag beside it.
+- **`Platform`'s file calls answer with results**, where opening threw and a listing gave nothing. A throw would have
+  been caught and turned into a result one layer up.
+
 ## Order
 
 One commit each; the tree works after every one. The last step needs none of the others.
 
 **Files**
 
-8. **`Disk::FileSystem`**, and the fork's files through it. Tests: the listing's kinds, links among them; the rest is
-   `Platform`'s, tested there.
 9. **The content's reads**: `components/files`, `vfs`, `bsa`, the readers, the configuration and the settings.
 10. **The land's open files.** Checked by `nav --build` before and after: the same digest of all tiles, and `strace`
     showing each content file opened a few times and not thousands.

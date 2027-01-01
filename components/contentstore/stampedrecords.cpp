@@ -5,7 +5,7 @@
 #include <span>
 #include <utility>
 
-#include <components/platform/wholefile.hpp>
+#include <components/disk/filesystem.hpp>
 
 #include "key.hpp"
 #include "store.hpp"
@@ -58,12 +58,13 @@ std::optional<std::span<const std::byte>> RecordFile::bodyOf(
 }
 
 std::optional<std::span<const std::byte>> RecordFile::read(
+    Disk::FileSystem& disk,
     const std::filesystem::path& path,
     const RecordFileKind& kind,
     const std::uint64_t signature,
     ByteBuffer& bytes
 ) {
-    if (!Platform::readWhole(path, bytes, sBytesMost).isOk()) {
+    if (!disk.readWhole(path, bytes, sBytesMost).isOk()) {
         return std::nullopt;
     }
     return bodyOf(bytes, kind, signature);

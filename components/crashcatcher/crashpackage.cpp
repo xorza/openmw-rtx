@@ -18,6 +18,7 @@
 #include <zlib.h>
 
 #include <components/common/bytes/bytebuffer.hpp>
+#include <components/common/language/result.hpp>
 #include <components/files/conversion.hpp>
 #include <components/platform/folder.hpp>
 #include <components/platform/wholefile.hpp>
@@ -329,13 +330,13 @@ std::optional<PackageName> packageNameOf(const std::filesystem::path& path, std:
 /// stands either way. A listing cut short prunes nothing, since its oldest are not the
 /// folder's.
 void pruneOldPackages(const std::filesystem::path& folder, std::string_view application) {
-    const std::optional<std::vector<std::filesystem::directory_entry>> listed = Platform::listFolder(folder);
-    if (!listed.has_value()) {
+    const Result<std::vector<std::filesystem::directory_entry>, std::error_code> listed = Platform::listFolder(folder);
+    if (!listed.isOk()) {
         return;
     }
 
     std::vector<PackageName> packages;
-    for (const std::filesystem::directory_entry& entry : *listed) {
+    for (const std::filesystem::directory_entry& entry : listed.value()) {
         if (std::optional<PackageName> package = packageNameOf(entry.path(), application)) {
             packages.push_back(std::move(*package));
         }

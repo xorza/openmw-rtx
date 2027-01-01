@@ -21,6 +21,10 @@
 #include <components/rtx/renderer/framespend.hpp>
 #include <components/rtx/renderer/renderer.hpp>
 
+namespace Disk {
+class FileSystem;
+}
+
 namespace Threads {
 class ThreadSystem;
 }
@@ -55,7 +59,7 @@ public:
     };
 
     /// Measures the stops of `request` into `record`.
-    Measurer(Threads::ThreadSystem& threads, const SessionRequest& request, RunRecord& record);
+    Measurer(Threads::ThreadSystem& threads, Disk::FileSystem& disk, const SessionRequest& request, RunRecord& record);
 
     /// Reserves every series at the longest of `stops`, so no measured frame grows one: once their lengths
     /// are settled (`settleStops`).
@@ -190,6 +194,7 @@ private:
         void restart() { Common::reuseKeeping(*this, &Progress::mSamples, &Progress::mGpu); }
     };
 
+    Disk::FileSystem& mDisk;
     const SessionRequest& mRequest;
     RunRecord& mRecord;
 

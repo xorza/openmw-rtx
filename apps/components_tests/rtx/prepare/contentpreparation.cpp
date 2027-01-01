@@ -32,6 +32,7 @@
 #include <components/contentstore/stampedrecords.hpp>
 #include <components/contentstore/store.hpp>
 #include <components/contentstore/vfsstamp.hpp>
+#include <components/disk/filesystem.hpp>
 #include <components/nifosg/controller.hpp>
 #include <components/resource/cachebudget.hpp>
 #include <components/resource/memoryarbiter.hpp>
@@ -192,11 +193,13 @@ Prepared prepare(
 /// inside the call, nought with no job), and the loader has let go of every file a job read.
 TEST(RtxContentPreparationTest, aModelIsWalkedOnceAndAgainOnlyOnceAFileItReadMoved) {
     Threads::ThreadSystem threads(3);
+    Disk::FileSystem disk;
     const std::filesystem::path folder = TestingOpenMW::currentTestDirPath() / "store";
-    ContentStore::Store store(threads, folder, sContentStorePolicy);
+    ContentStore::Store store(threads, disk, folder, sContentStorePolicy);
     TwoModels content;
     const PreparationSetup setup{
         .mThreads = threads,
+        .mDisk = disk,
         .mContent = content,
         .mStamps = content,
         .mStore = store,
@@ -243,7 +246,8 @@ TEST(RtxContentPreparationTest, aModelIsWalkedOnceAndAgainOnlyOnceAFileItReadMov
     // finished first, which run on its own thread: one still queued is an entry no file holds yet.
     {
         store.flush();
-        const PreparationManifest filed = PreparationManifest::read(manifest, ContentPreparation::signatureOf(setup));
+        const PreparationManifest filed
+            = PreparationManifest::read(disk, manifest, ContentPreparation::signatureOf(setup));
         // Each model's entry of the stamps as they stand now: the second model keeps the one of its
         // diffuse before it moved beside it.
         const auto standing = [&](std::string_view model) {
@@ -272,9 +276,10 @@ TEST(RtxContentPreparationTest, aModelIsWalkedOnceAndAgainOnlyOnceAFileItReadMov
             ASSERT_TRUE(std::filesystem::remove(store.pathOf(key.mKey, storeKindOf(key.mPass))));
         }
 
-        ContentStore::Store reopened(threads, folder, sContentStorePolicy);
+        ContentStore::Store reopened(threads, disk, folder, sContentStorePolicy);
         const PreparationSetup lostSetup{
             .mThreads = threads,
+            .mDisk = disk,
             .mContent = content,
             .mStamps = content,
             .mStore = reopened,
@@ -287,17 +292,17 @@ TEST(RtxContentPreparationTest, aModelIsWalkedOnceAndAgainOnlyOnceAFileItReadMov
     }
 
     prepare(setup, { "meshes/a.nif" });
-    EXPECT_EQ(PreparationManifest::read(manifest, ContentPreparation::signatureOf(setup)).size(), 3u)
+    EXPECT_EQ(PreparationManifest::read(disk, manifest, ContentPreparation::signatureOf(setup)).size(), 3u)
         << "another list's model stands, by both its entries";
     EXPECT_EQ(prepare(setup, both).mWalked, 0u) << "a switch back walks nothing";
     PreparationSetup monthOn = setup;
     monthOn.mDay = setup.mDay + ContentStore::sRecordUnnamedDaysMost;
     prepare(monthOn, { "meshes/a.nif" });
-    EXPECT_EQ(PreparationManifest::read(manifest, ContentPreparation::signatureOf(setup)).size(), 3u)
+    EXPECT_EQ(PreparationManifest::read(disk, manifest, ContentPreparation::signatureOf(setup)).size(), 3u)
         << "named 30 days ago";
     monthOn.mDay += 1;
     prepare(monthOn, { "meshes/a.nif" });
-    EXPECT_EQ(PreparationManifest::read(manifest, ContentPreparation::signatureOf(setup)).size(), 1u)
+    EXPECT_EQ(PreparationManifest::read(disk, manifest, ContentPreparation::signatureOf(setup)).size(), 1u)
         << "named 31 days ago";
 
     EXPECT_EQ(prepare(setup, withMissing).mWalked, 1u) << "the missing model, the first time";
@@ -320,10 +325,12 @@ TEST(RtxContentPreparationTest, aModelIsWalkedOnceAndAgainOnlyOnceAFileItReadMov
 /// normal map's.
 TEST(RtxContentPreparationTest, aFlipbooksEveryFrameIsPreparedAsTheMapItTurns) {
     Threads::ThreadSystem threads(3);
-    ContentStore::Store store(threads, TestingOpenMW::currentTestDirPath() / "store", sContentStorePolicy);
+    Disk::FileSystem disk;
+    ContentStore::Store store(threads, disk, TestingOpenMW::currentTestDirPath() / "store", sContentStorePolicy);
     TwoModels content;
     const PreparationSetup setup{
         .mThreads = threads,
+        .mDisk = disk,
         .mContent = content,
         .mStamps = content,
         .mStore = store,
@@ -352,8 +359,9 @@ TEST(RtxContentPreparationTest, aFlipbooksEveryFrameIsPreparedAsTheMapItTurns) {
     EXPECT_EQ(first.mChains, 2u) << "each frame's, the texture at rest being a name alone";
     EXPECT_EQ(first.mChainsFound, 0u);
 
-    const PreparationManifest filed
-        = PreparationManifest::read(ContentPreparation::manifestOf(store), ContentPreparation::signatureOf(setup));
+    const PreparationManifest filed = PreparationManifest::read(
+        disk, ContentPreparation::manifestOf(store), ContentPreparation::signatureOf(setup)
+    );
     const std::vector<PreparationManifest::Entry> entries = filed.entriesOf("meshes/colour.nif");
     ASSERT_EQ(entries.size(), 1u);
     // The texture at rest is a diffuse, so the files its companions would be stand beside it: with every switch
@@ -416,14 +424,16 @@ private:
 /// finished, as a quit under the loading screen leaves it, hands the store both models as it goes.
 TEST(RtxContentPreparationTest, aRunStoppedMidwayLeavesAManifestOfTheWalksThatEnded) {
     Threads::ThreadSystem threads(2);
+    Disk::FileSystem disk;
     const std::filesystem::path folder = TestingOpenMW::currentTestDirPath() / "store";
-    ContentStore::Store store(threads, folder, sContentStorePolicy);
+    ContentStore::Store store(threads, disk, folder, sContentStorePolicy);
     const std::filesystem::path manifest = ContentPreparation::manifestOf(store);
     const std::vector<std::string> both{ "meshes/a.nif", "meshes/b.nif" };
     TwoModels content;
     {
         Gated gated(content);
         const PreparationSetup setup{ .mThreads = threads,
+            .mDisk = disk,
             .mContent = gated,
             .mStamps = content,
             .mStore = store,
@@ -431,7 +441,8 @@ TEST(RtxContentPreparationTest, aRunStoppedMidwayLeavesAManifestOfTheWalksThatEn
         ContentPreparation preparation(setup, PreparationContent{ .mModels = both });
         gated.mReached.wait();
         store.flush();
-        const PreparationManifest midway = PreparationManifest::read(manifest, ContentPreparation::signatureOf(setup));
+        const PreparationManifest midway
+            = PreparationManifest::read(disk, manifest, ContentPreparation::signatureOf(setup));
         EXPECT_EQ(midway.size(), 1u);
         ASSERT_EQ(midway.entriesOf("meshes/a.nif").size(), 1u);
         EXPECT_FALSE(midway.entriesOf("meshes/a.nif")[0].mKeys.empty()) << "its chain's key among its own";
@@ -444,6 +455,7 @@ TEST(RtxContentPreparationTest, aRunStoppedMidwayLeavesAManifestOfTheWalksThatEn
     std::filesystem::remove(manifest);
 
     const PreparationSetup hourly{ .mThreads = threads,
+        .mDisk = disk,
         .mContent = content,
         .mStamps = content,
         .mStore = store,
@@ -455,7 +467,7 @@ TEST(RtxContentPreparationTest, aRunStoppedMidwayLeavesAManifestOfTheWalksThatEn
         EXPECT_FALSE(std::filesystem::exists(manifest)) << "no write is due for an hour";
     }
     store.flush();
-    EXPECT_EQ(PreparationManifest::read(manifest, ContentPreparation::signatureOf(hourly)).size(), 2u);
+    EXPECT_EQ(PreparationManifest::read(disk, manifest, ContentPreparation::signatureOf(hourly)).size(), 2u);
 
     // Both stand on day 40, in a run let go before its `finish`: named as it went, they outlast day 60, and
     // named on day nought they would be dropped by it.
@@ -466,7 +478,7 @@ TEST(RtxContentPreparationTest, aRunStoppedMidwayLeavesAManifestOfTheWalksThatEn
         awaitDone(preparation);
     }
     store.flush();
-    PreparationManifest named = PreparationManifest::read(manifest, ContentPreparation::signatureOf(later));
+    PreparationManifest named = PreparationManifest::read(disk, manifest, ContentPreparation::signatureOf(later));
     named.dropUnnamed(60);
     EXPECT_EQ(named.size(), 2u) << "a stopped run named the jobs it found standing";
 }
@@ -477,11 +489,13 @@ TEST(RtxContentPreparationTest, aRunStoppedMidwayLeavesAManifestOfTheWalksThatEn
 /// diffuse.
 TEST(RtxContentPreparationTest, aGroundLayerIsReadAsTheGroundReaderReadsIt) {
     Threads::ThreadSystem threads(2);
+    Disk::FileSystem disk;
     const std::filesystem::path folder = TestingOpenMW::currentTestDirPath() / "store";
-    ContentStore::Store store(threads, folder, sContentStorePolicy);
+    ContentStore::Store store(threads, disk, folder, sContentStorePolicy);
     TwoModels content;
     const PreparationSetup setup{
         .mThreads = threads,
+        .mDisk = disk,
         .mContent = content,
         .mStamps = content,
         .mStore = store,
@@ -513,15 +527,20 @@ TEST(RtxContentPreparationTest, aGroundLayerIsReadAsTheGroundReaderReadsIt) {
 /// store is asked before the memory is.
 TEST(RtxContentPreparationTest, aChainNotAdmittedIsOwedAtTheNextStart) {
     Threads::ThreadSystem threads(2);
+    Disk::FileSystem disk;
     constexpr std::uint64_t gib = std::uint64_t{ 1 } << 30;
     const std::filesystem::path folder = TestingOpenMW::currentTestDirPath() / "store";
-    ContentStore::Store store(threads, folder, sContentStorePolicy);
+    ContentStore::Store store(threads, disk, folder, sContentStorePolicy);
     TwoModels content;
     Resource::CacheBudget budget(Resource::CacheBudget::sUnbounded);
     Resource::MemoryArbiter memory(budget, Resource::SystemSampler::Sources{});
-    const PreparationSetup setup{
-        .mThreads = threads, .mContent = content, .mStamps = content, .mStore = store, .mBudget = 1, .mMemory = &memory
-    };
+    const PreparationSetup setup{ .mThreads = threads,
+        .mDisk = disk,
+        .mContent = content,
+        .mStamps = content,
+        .mStore = store,
+        .mBudget = 1,
+        .mMemory = &memory };
     const std::vector<PreparationLayer> layers{ PreparationLayer{
         .mDiffuse = "textures/tx_ground.dds", .mNormal = "textures/tx_rock_n.dds" } };
 
@@ -555,10 +574,12 @@ TEST(RtxContentPreparationTest, aChainNotAdmittedIsOwedAtTheNextStart) {
 /// its diffuse alone as well is one job, filed once.
 TEST(RtxContentPreparationTest, aTextureHungAtRunTimeIsReadAsAColour) {
     Threads::ThreadSystem threads(2);
-    ContentStore::Store store(threads, TestingOpenMW::currentTestDirPath() / "store", sContentStorePolicy);
+    Disk::FileSystem disk;
+    ContentStore::Store store(threads, disk, TestingOpenMW::currentTestDirPath() / "store", sContentStorePolicy);
     TwoModels content;
     const PreparationSetup setup{
         .mThreads = threads,
+        .mDisk = disk,
         .mContent = content,
         .mStamps = content,
         .mStore = store,

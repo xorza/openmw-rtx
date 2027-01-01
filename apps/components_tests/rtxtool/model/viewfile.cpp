@@ -18,6 +18,7 @@
 #include <apps/rtxtool/model/blockfile.hpp>
 #include <apps/rtxtool/model/expectations.hpp>
 #include <apps/rtxtool/model/viewfile.hpp>
+#include <components/disk/filesystem.hpp>
 #include <components/files/conversion.hpp>
 #include <components/measures/worldposition.hpp>
 #include <components/rtx/base/shaderset.hpp>
@@ -70,6 +71,7 @@ TEST(RtxBenchSuiteTest, aSuiteFileIsSectionsOfViewNames) {
 /// to waste them are a suite that silently runs nothing and a typo that silently drops a
 /// place out of the list.
 TEST(RtxBenchSuiteTest, aMalformedSuiteSaysSoRatherThanRunningNothing) {
+    Disk::FileSystem disk;
     EXPECT_EQ(
         Rtx::Testing::refusalOf([&] { suitesOf("[empty]\nnote = nothing here\n"); }),
         "benches.cfg:1: suite \"empty\" names no views"
@@ -91,7 +93,7 @@ TEST(RtxBenchSuiteTest, aMalformedSuiteSaysSoRatherThanRunningNothing) {
     const std::filesystem::path missing = TestingOpenMW::currentTestDirPath() / "no-such-suites.cfg";
     EXPECT_TRUE(
         Rtx::Testing::refusalOf([&] {
-            loadSuites(missing);
+            loadSuites(disk, missing);
         }).starts_with("cannot read " + Files::pathToUnicodeString(missing) + ": ")
     ) << "a file that is not there";
 }
@@ -103,6 +105,7 @@ TEST(RtxBenchSuiteTest, aMalformedSuiteSaysSoRatherThanRunningNothing) {
 /// and walked away from. **Read where the build put them**: the harness's folder, which holds its
 /// shader sets, apart from the resources an install carries.
 TEST(RtxBenchSuiteTest, everySuiteNamesViewsThatExist) {
+    Disk::FileSystem disk;
     const std::filesystem::path harness = harnessDirectory();
     // **A verb that measures reads the modules the game compiles in**, and every other counts: `bench`
     // and `film` time the game's kernels, and the rest are where a NaN is found. Each set is named after
@@ -124,7 +127,7 @@ TEST(RtxBenchSuiteTest, everySuiteNamesViewsThatExist) {
     }
     for (const auto& [verb, census] : counts) {
         for (const bool source : { false, true }) {
-            const HarnessShaders shaders(verb, source, {});
+            const HarnessShaders shaders(disk, verb, source, {});
             const Rtx::ShaderSet& set = shaders.getSet();
             EXPECT_FALSE(set.mModules.empty()) << shaders.getName();
             EXPECT_EQ(set.mCensus, census) << verbName(verb);
@@ -138,8 +141,8 @@ TEST(RtxBenchSuiteTest, everySuiteNamesViewsThatExist) {
         }
     }
 
-    const std::vector<RtxTool::View> views = loadViews(viewsFile());
-    const std::vector<BenchSuite> suites = loadSuites(suitesFile());
+    const std::vector<RtxTool::View> views = loadViews(disk, viewsFile());
+    const std::vector<BenchSuite> suites = loadSuites(disk, suitesFile());
 
     EXPECT_NE(findSuite(suites, "default"), nullptr) << "`bench` with no arguments runs [default]";
 
@@ -152,8 +155,8 @@ TEST(RtxBenchSuiteTest, everySuiteNamesViewsThatExist) {
 
     // And what each mod list's tour names as known (`--expected`), read whole: the repack's four, and
     // none the PBR profile's, whose file its tour's task still names.
-    EXPECT_EQ(Expectations::load(expectationsFile("mfr")).getEntries().size(), 4u);
-    EXPECT_TRUE(Expectations::load(expectationsFile("pbr")).getEntries().empty());
+    EXPECT_EQ(Expectations::load(disk, expectationsFile("mfr")).getEntries().size(), 4u);
+    EXPECT_TRUE(Expectations::load(disk, expectationsFile("pbr")).getEntries().empty());
 }
 
 /// **A run reads its shaders from a folder it names** (`--shaders`), a set another tree's build wrote, with
@@ -161,18 +164,19 @@ TEST(RtxBenchSuiteTest, everySuiteNamesViewsThatExist) {
 /// nothing. Not beside the build's own set with its source, and not for a verb that counts what its
 /// shaders store, whose modules a plain set's are not.
 TEST(RtxHarnessFolderTest, aRunReadsItsShadersFromTheFolderItNames) {
+    Disk::FileSystem disk;
     const std::filesystem::path folder(OPENMW_RTX_SHADER_DIR);
-    const HarnessShaders named(Verb::Bench, false, folder);
+    const HarnessShaders named(disk, Verb::Bench, false, folder);
     EXPECT_EQ(named.getName(), Files::pathToUnicodeString(folder.filename()));
     EXPECT_FALSE(named.getSet().mModules.empty());
     EXPECT_FALSE(named.getSet().mCensus);
 
     EXPECT_EQ(
-        Rtx::Testing::refusalOf([&] { const HarnessShaders both(Verb::Bench, true, folder); }),
+        Rtx::Testing::refusalOf([&] { const HarnessShaders both(disk, Verb::Bench, true, folder); }),
         "--shaders names a set, and --shader-source the build's own with its source"
     );
     EXPECT_EQ(
-        Rtx::Testing::refusalOf([&] { const HarnessShaders counted(Verb::Shot, false, folder); }),
+        Rtx::Testing::refusalOf([&] { const HarnessShaders counted(disk, Verb::Shot, false, folder); }),
         "--shaders names a set that counts nothing, and this verb reads the census's modules"
     );
 }

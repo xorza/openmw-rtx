@@ -125,6 +125,7 @@ RtxRenderer::RtxRenderer(const RendererSpec& spec, const RtxSetup* const run)
 RtxRenderer::RtxRenderer(const RendererSpec& spec, const RtxSetup* const run, const RunSetup& setup)
     : Renderer(spec)
     , mThreads(spec.mThreads)
+    , mDisk(spec.mDisk)
     , mRun(run != nullptr ? run->mRun : mPlayed)
     , mSetup(setup)
     , mWindow(
@@ -133,7 +134,7 @@ RtxRenderer::RtxRenderer(const RendererSpec& spec, const RtxSetup* const run, co
       )
     , mUpdateVisitor(new Rtx::PoseUpdate)
     , mStartTick(osg::Timer::instance()->tick())
-    , mContent(spec.mThreads, setup.mContentStore)
+    , mContent(mThreads, mDisk, setup.mContentStore)
     , mSettings(setup.mRun.mProfile.mUpscale)
     , mMirror(mThreads, setup.mMirror, mContent.getStore(), mSceneIdentities, mWalkContext) {
     // **Made here, because there is no viewer to make them.** Every renderer needs the four and
@@ -205,7 +206,7 @@ RtxRenderer::RtxRenderer(const RendererSpec& spec, const RtxSetup* const run, co
         }
     }
 
-    mRenderer = createBackend(setup.mBackend, mThreads, options);
+    mRenderer = createBackend(setup.mBackend, mThreads, mDisk, options);
     mResidency.emplace(*mRenderer, Rtx::SlotLayout{});
 
     Log(Debug::Info) << "Ray tracing device\n" << mRenderer->describeDevice();
@@ -613,8 +614,11 @@ void RtxRenderer::prepareContent(const MWWorld::ESMStore& store, Loading::Listen
     std::optional<StorePreparation> preparation;
     if (kept != nullptr) {
         preparation.emplace(
-            StorePreparation::Setup{
-                .mThreads = mThreads, .mResources = getResources(), .mStore = *kept, .mDay = mContent.getDay() },
+            StorePreparation::Setup{ .mThreads = mThreads,
+                .mDisk = mDisk,
+                .mResources = getResources(),
+                .mStore = *kept,
+                .mDay = mContent.getDay() },
             std::move(content)
         );
     }

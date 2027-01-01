@@ -12,6 +12,7 @@
 #include <gtest/gtest.h>
 
 #include <components/crashcatcher/notes/inputerror.hpp>
+#include <components/disk/filesystem.hpp>
 #include <components/rtx/base/shaderset.hpp>
 #include <components/rtxvulkan/createrenderer.hpp>
 #include <components/rtxvulkan/spirv/shaderfolder.hpp>
@@ -31,12 +32,13 @@ void writeModule(const std::filesystem::path& file, const std::vector<std::uint3
 /// **A folder is read whole, by name**: every `.spv` in name order and nothing else, each module's words
 /// as the file holds them, and the digest the same modules in memory have.
 TEST(RtxShaderFolderTest, everyModuleIsReadInNameOrderWithTheDigestOfItsModules) {
+    Disk::FileSystem disk;
     const std::filesystem::path folder = TestingOpenMW::currentTestDirPath() / "shaders";
     writeModule(folder / "b.comp.spv", { sMagic, 2 });
     writeModule(folder / "a.comp.spv", { sMagic, 1, 1 });
     writeModule(folder / "notes.txt", { 9 });
 
-    const ShaderFolder read(folder, true);
+    const ShaderFolder read(disk, folder, true);
     const Rtx::ShaderSet& set = read.getSet();
     ASSERT_EQ(set.mModules.size(), 2u);
     EXPECT_EQ(set.mModules[0].mName, "a.comp.spv");
@@ -50,7 +52,7 @@ TEST(RtxShaderFolderTest, everyModuleIsReadInNameOrderWithTheDigestOfItsModules)
         (std::vector<std::uint32_t>{ sMagic, 2 })
     );
     EXPECT_TRUE(set.mCensus);
-    EXPECT_FALSE(ShaderFolder(folder, false).getSet().mCensus);
+    EXPECT_FALSE(ShaderFolder(disk, folder, false).getSet().mCensus);
 
     constexpr std::array<std::uint32_t, 3> first{ sMagic, 1, 1 };
     constexpr std::array<std::uint32_t, 2> second{ sMagic, 2 };
@@ -61,18 +63,20 @@ TEST(RtxShaderFolderTest, everyModuleIsReadInNameOrderWithTheDigestOfItsModules)
 /// A folder that is not there, or a file in it that is no module, is refused rather than read as a set
 /// without it, which would fail at the first pipeline that names the module.
 TEST(RtxShaderFolderTest, aMissingFolderOrAFileThatIsNoModuleIsRefused) {
+    Disk::FileSystem disk;
     const std::filesystem::path root = TestingOpenMW::currentTestDirPath();
-    EXPECT_THROW(ShaderFolder(root / "missing", false), Crash::InputError);
+    EXPECT_THROW(ShaderFolder(disk, root / "missing", false), Crash::InputError);
 
     writeModule(root / "broken" / "a.spv", { 1, 2 });
-    EXPECT_THROW(ShaderFolder(root / "broken", false), Crash::InputError);
+    EXPECT_THROW(ShaderFolder(disk, root / "broken", false), Crash::InputError);
 }
 
 /// **The game's compiled-in set is the stripped folder without the probes**, word for word, under the digest
 /// its modules have: the build's embedding step neither drops, reorders nor alters a module, and ships
 /// nothing only the tests run.
 TEST(RtxShaderFolderTest, theGamesSetIsTheStrippedFolderWithoutTheProbes) {
-    const ShaderFolder folder(std::filesystem::path(OPENMW_RTX_SHADER_DIR), false);
+    Disk::FileSystem disk;
+    const ShaderFolder folder(disk, std::filesystem::path(OPENMW_RTX_SHADER_DIR), false);
     const Rtx::ShaderSet& shipped = shippedVulkanShaders();
     EXPECT_FALSE(shipped.mCensus);
     EXPECT_EQ(shipped.mDigest, Rtx::digestShaders(shipped.mModules));

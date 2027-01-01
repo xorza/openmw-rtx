@@ -46,6 +46,7 @@ StorePreparation::StorePreparation(const Setup& setup, Rtx::PreparationContent c
     // part keys its material, not a pass.
     , mRun(
           Rtx::PreparationSetup{ .mThreads = setup.mThreads,
+              .mDisk = setup.mDisk,
               .mContent = mContent,
               .mStamps = mStamps,
               .mStore = setup.mStore,

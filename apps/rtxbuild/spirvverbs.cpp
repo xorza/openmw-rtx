@@ -13,6 +13,7 @@
 
 #include <components/common/hash/digestwords.hpp>
 #include <components/common/language/result.hpp>
+#include <components/disk/filesystem.hpp>
 #include <components/platform/wholefile.hpp>
 #include <components/rtx/base/shaderset.hpp>
 #include <components/rtxvulkan/spirv/spirvdigest.hpp>
@@ -25,8 +26,8 @@ namespace RtxBuild {
 namespace {
 /// Written whole (`Platform::writeWhole`), so a build stopped part way leaves the file as it was, or a
 /// source it would take as made, and never part of either.
-void writeWhole(const std::filesystem::path& path, const std::span<const std::byte> bytes) {
-    const Result<void, Platform::IoError> written = Platform::writeWhole(path, bytes, Platform::Durability::Whole);
+void writeWhole(Disk::FileSystem& disk, const std::filesystem::path& path, const std::span<const std::byte> bytes) {
+    const Result<void, Platform::IoError> written = disk.writeWhole(path, bytes, Platform::Durability::Whole);
     if (!written.isOk()) {
         throw std::filesystem::filesystem_error("could not be written", path, written.error().mCode);
     }
@@ -34,16 +35,16 @@ void writeWhole(const std::filesystem::path& path, const std::span<const std::by
 
 /// The module at `path` rewritten in place by `rewrite`, an error naming the module.
 template <class Rewrite>
-void rewriteModule(const std::filesystem::path& path, Rewrite&& rewrite) {
+void rewriteModule(Disk::FileSystem& disk, const std::filesystem::path& path, Rewrite&& rewrite) {
     // Named already: the reader says which file it could not read.
-    const std::vector<std::uint32_t> words = RtxVulkan::readSpirv(path);
+    const std::vector<std::uint32_t> words = RtxVulkan::readSpirv(disk, path);
     std::vector<std::uint32_t> rewritten;
     try {
         rewritten = rewrite(words);
     } catch (const std::exception& error) {
         throw std::runtime_error(RtxVulkan::spelledPath(path) + ": " + error.what());
     }
-    writeWhole(path, std::as_bytes(std::span(rewritten)));
+    writeWhole(disk, path, std::as_bytes(std::span(rewritten)));
 }
 
 /// How many words a line of the embedded source holds.
@@ -99,19 +100,19 @@ std::string embeddedSource(const std::vector<Module>& modules) {
 }
 } // namespace
 
-void guard(const Arguments arguments) {
-    rewriteModule(std::filesystem::path(arguments[0]), [](const std::vector<std::uint32_t>& words) {
+void guard(Disk::FileSystem& disk, const Arguments arguments) {
+    rewriteModule(disk, std::filesystem::path(arguments[0]), [](const std::vector<std::uint32_t>& words) {
         return RtxVulkan::guardFloatArithmetic(words);
     });
 }
 
-void pin(const Arguments arguments) {
-    rewriteModule(std::filesystem::path(arguments[0]), [](const std::vector<std::uint32_t>& words) {
+void pin(Disk::FileSystem& disk, const Arguments arguments) {
+    rewriteModule(disk, std::filesystem::path(arguments[0]), [](const std::vector<std::uint32_t>& words) {
         return RtxVulkan::pinModule(words);
     });
 }
 
-void embed(const Arguments arguments) {
+void embed(Disk::FileSystem& disk, const Arguments arguments) {
     std::vector<Module> modules;
     for (const char* const argument : arguments.subspan(1)) {
         const std::filesystem::path path(argument);
@@ -120,16 +121,16 @@ void embed(const Arguments arguments) {
         if (name.find_first_of("\"\\") != std::string::npos) {
             throw std::runtime_error("a module named " + name + ", which a string literal cannot hold as it is");
         }
-        modules.push_back(Module{ .mName = std::move(name), .mWords = RtxVulkan::readSpirv(path) });
+        modules.push_back(Module{ .mName = std::move(name), .mWords = RtxVulkan::readSpirv(disk, path) });
     }
     // By name, which `ShaderSet::find` searches.
     std::ranges::sort(modules, {}, &Module::mName);
 
     const std::string text = embeddedSource(modules);
-    writeWhole(std::filesystem::path(arguments[0]), std::as_bytes(std::span(text)));
+    writeWhole(disk, std::filesystem::path(arguments[0]), std::as_bytes(std::span(text)));
 }
 
-void digest(Arguments /*arguments*/) {
+void digest(Disk::FileSystem& /*disk*/, Arguments /*arguments*/) {
     const std::string disassembly{ std::istreambuf_iterator<char>(std::cin), std::istreambuf_iterator<char>() };
     const DigestWords digested = RtxVulkan::digestProgram(disassembly);
     std::cout << Common::spellHash(digested) << '\n';

@@ -126,6 +126,7 @@ target_sources(
         pixels/bc1.cpp
         pixels/bc7.cpp
         pixels/blockdecode.cpp
+        disk/filesystem.cpp
         platform/appendfile.cpp
         platform/file.cpp
         platform/filestat.cpp
@@ -292,6 +293,7 @@ elseif(LINUX)
         components-tests
         PRIVATE
             contentstore/storelinux.cpp
+            disk/filesystemlinux.cpp
             files/constrainedfilestreamlinux.cpp
             platform/filelinux.cpp
             threads/threadsystemlinux.cpp

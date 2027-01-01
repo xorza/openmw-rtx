@@ -13,6 +13,7 @@
 #include <apps/openmw/mwworld/livecellref.hpp>
 #include <apps/openmw/mwworld/worldimp.hpp>
 #include <components/debug/framestats.hpp>
+#include <components/disk/filesystem.hpp>
 #include <components/esm3/loadstat.hpp>
 #include <components/resource/resourcesystem.hpp>
 #include <components/testing/util.hpp>
@@ -30,7 +31,8 @@ TEST(MWPhysicsScriptedCollisions, flagsExpireOnZeroStepAndSkippedFrames) {
     MWBase::Environment environment;
     MWWorld::LoadedContent content;
     Threads::ThreadSystem threads(2);
-    MWWorld::World world{ threads, content, nullptr, -1, {}, {}, {} };
+    Disk::FileSystem disk;
+    MWWorld::World world{ threads, disk, content, nullptr, -1, {}, {}, {} };
     environment.setWorld(world);
     MWClass::Static::registerSelf();
     ESM::Static base;

@@ -319,9 +319,14 @@ bool OMW::Engine::frame(std::uint32_t frameNumber, float frametime) {
     return true;
 }
 
-OMW::Engine::Engine(Files::ConfigurationManager& configurationManager, Threads::ThreadSystem& threads)
+OMW::Engine::Engine(
+    Files::ConfigurationManager& configurationManager,
+    Threads::ThreadSystem& threads,
+    Disk::FileSystem& disk
+)
     : mCfgMgr(configurationManager)
-    , mThreads(threads) {
+    , mThreads(threads)
+    , mDisk(disk) {
     const SDL_InitFlags flags = SDL_INIT_VIDEO | SDL_INIT_GAMEPAD | SDL_INIT_JOYSTICK | SDL_INIT_SENSOR;
     if (SDL_WasInit(flags) == 0) {
         if (!SDL_Init(flags)) {
@@ -496,8 +501,8 @@ void OMW::Engine::prepareEngine() {
 
     // Create the world
     mWorld = std::make_unique<MWWorld::World>(
-        mThreads, *mContent, mResourceSystem.get(), mActivationDistanceOverride, mCellName, mCfgMgr.getUserDataPath(),
-        mHost->getStoresFolder(mCfgMgr.getCachePath())
+        mThreads, mDisk, *mContent, mResourceSystem.get(), mActivationDistanceOverride, mCellName,
+        mCfgMgr.getUserDataPath(), mHost->getStoresFolder(mCfgMgr.getCachePath())
     );
     mEnvironment.setWorld(*mWorld);
     mEnvironment.setWorldModel(mWorld->getWorldModel());
@@ -767,6 +772,7 @@ void OMW::Engine::go() {
 
     // Decided once, before the window exists
     const MWRender::RendererSpec spec{ .mThreads = mThreads,
+        .mDisk = mDisk,
         .mClock = mClock,
         .mFrameRateLimit = Settings::video().mFramerateLimit,
         .mCachePath = mCfgMgr.getCachePath(),

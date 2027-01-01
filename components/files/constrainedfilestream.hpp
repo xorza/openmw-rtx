@@ -30,7 +30,11 @@ inline IStreamPtr openConstrainedFileStream(
 ) {
     SharedFile file = openSharedFile(filename);
     if (length == std::numeric_limits<std::size_t>::max()) {
-        length = Platform::File::size(*file) - start;
+        const Result<std::uint64_t, std::error_code> size = Platform::File::size(*file);
+        if (!size.isOk()) {
+            throw std::system_error(size.error(), "Failed to ask the size of an open file");
+        }
+        length = static_cast<std::size_t>(size.value()) - start;
     }
     return openConstrainedFileStream(std::move(file), start, length);
 }

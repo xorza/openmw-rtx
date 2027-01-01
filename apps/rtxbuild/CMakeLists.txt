@@ -22,11 +22,17 @@ target_link_libraries(
     PRIVATE
         openmw-rtx-spirv
         openmw-rtx-tablemakers
+        openmw-disk
         openmw-platform
 )
 
 add_executable(openmw-rtx-build main.cpp)
-target_link_libraries(openmw-rtx-build PRIVATE openmw-rtx-buildverbs)
+target_link_libraries(
+    openmw-rtx-build
+    PRIVATE
+        openmw-rtx-buildverbs
+        openmw-disk
+)
 # Beside its sources in the build tree, apart from the programs a run starts.
 set_target_properties(
     openmw-rtx-build

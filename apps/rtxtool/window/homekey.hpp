@@ -12,6 +12,10 @@
 
 #include "keyedge.hpp"
 
+namespace Disk {
+class FileSystem;
+}
+
 namespace Threads {
 class ThreadSystem;
 }
@@ -42,7 +46,12 @@ class HomeKey {
 public:
     /// `keys` is where a film's key is appended, or empty for none; `pictures` is the directory
     /// the pictures go into.
-    HomeKey(Threads::ThreadSystem& threads, std::filesystem::path keys, std::filesystem::path pictures);
+    HomeKey(
+        Threads::ThreadSystem& threads,
+        Disk::FileSystem& disk,
+        std::filesystem::path keys,
+        std::filesystem::path pictures
+    );
 
     /// Waits for a picture already handed over to be written and prints it, so closing a window
     /// straight after a press still keeps it.
@@ -102,6 +111,7 @@ private:
     void collect();
 
     Threads::ThreadSystem& mThreads;
+    Disk::FileSystem& mDisk;
 
     const std::filesystem::path mKeys;
     const std::filesystem::path mPictures;

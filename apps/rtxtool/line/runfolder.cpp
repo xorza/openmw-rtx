@@ -14,10 +14,13 @@
 #include <boost/program_options/variables_map.hpp>
 
 #include <apps/rtxtool/instruments/numberof.hpp>
+#include <apps/rtxtool/instruments/reportfile.hpp>
+#include <components/common/language/result.hpp>
 #include <components/crashcatcher/crash.hpp>
+#include <components/disk/entry.hpp>
+#include <components/disk/filesystem.hpp>
 #include <components/files/configurationmanager.hpp>
 #include <components/files/conversion.hpp>
-#include <components/platform/folder.hpp>
 #include <components/platform/process.hpp>
 
 namespace RtxTool {
@@ -53,13 +56,12 @@ std::filesystem::path ownSavesFolder(const std::filesystem::path& own) {
 namespace {
 /// Whether `entry` is the directory of a run still going: named `<time>-<process id>`, the whole of the
 /// name, by a process that is running.
-bool isLiveRun(const std::filesystem::directory_entry& entry) {
-    std::error_code failed;
-    if (!entry.is_directory(failed)) {
+bool isLiveRun(const Disk::Entry& entry) {
+    if (entry.mKind != Disk::Entry::Kind::Folder) {
         return false;
     }
 
-    const std::string name = Files::pathToUnicodeString(entry.path().filename());
+    const std::string name = Files::pathToUnicodeString(entry.mPath.filename());
     const std::size_t dash = name.find('-');
     if (dash == std::string::npos) {
         return false;
@@ -72,29 +74,32 @@ bool isLiveRun(const std::filesystem::directory_entry& entry) {
 }
 } // namespace
 
-void sweepAllButLiveRuns(const std::filesystem::path& runs) {
+void sweepAllButLiveRuns(Disk::FileSystem& disk, const std::filesystem::path& runs) {
     // A relative folder would be the working directory's, which under `omw` is the build's own harness folder.
     Crash::contract(runs.is_absolute(), "the runs' folder is not an absolute path");
 
     // Listed whole before anything goes, as `DriverCache::sweep` says why.
-    const std::optional<std::vector<std::filesystem::directory_entry>> listed = Platform::listFolder(runs);
-    if (!listed.has_value()) {
+    const Result<std::vector<Disk::Entry>, std::error_code> listed = disk.list(runs);
+    if (!listed.isOk()) {
         return;
     }
 
     // **The folder is the tool's own, and everything in it but a live run is left over**: a name the sweep
     // passed over stayed for good, as the runs a build named in hex did, and the files of the layout before
     // runs had folders of their own.
-    std::error_code failed;
-    for (const std::filesystem::directory_entry& entry : *listed) {
+    for (const Disk::Entry& entry : listed.value()) {
         if (!isLiveRun(entry)) {
-            std::filesystem::remove_all(entry.path(), failed);
+            std::ignore = disk.removeTree(entry.mPath);
         }
     }
 }
 
-void adoptConfigDirectory(bpo::variables_map& variables, const std::filesystem::path& directory) {
-    std::filesystem::create_directories(directory);
+void adoptConfigDirectory(
+    Disk::FileSystem& disk,
+    bpo::variables_map& variables,
+    const std::filesystem::path& directory
+) {
+    requireFolder(disk, directory);
 
     // The map's own entry and not a second parse: `config` is a composing option, so a value stored from a
     // second source would be merged by rules that are Boost's to keep, and `readConfiguration` reads the

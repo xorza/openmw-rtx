@@ -8,6 +8,7 @@
 #include <apps/openmw/mwgui/debugwindow.hpp>
 #include <apps/openmw/mwrender/rtx/playedhost.hpp>
 #include <components/crashcatcher/crashinstall.hpp>
+#include <components/disk/filesystem.hpp>
 #include <components/fallback/fallback.hpp>
 #include <components/fallback/validate.hpp>
 #include <components/files/configurationmanager.hpp>
@@ -188,9 +189,10 @@ std::int32_t runApplication(std::int32_t argc, char* argv[]) {
 
     osg::setNotifyHandler(new OSGLogHandler());
     Threads::ThreadSystem threads(Platform::Process::usableCpuCount());
+    Disk::FileSystem disk;
     Files::ConfigurationManager cfgMgr;
     MWRender::PlayedHost host(cfgMgr);
-    std::unique_ptr<OMW::Engine> engine = std::make_unique<OMW::Engine>(cfgMgr, threads);
+    std::unique_ptr<OMW::Engine> engine = std::make_unique<OMW::Engine>(cfgMgr, threads, disk);
     engine->setHost(host);
 
     if (parseOptions(argc, argv, *engine, cfgMgr)) {

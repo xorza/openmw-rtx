@@ -32,17 +32,19 @@
 #include <components/crashcatcher/crash.hpp>
 #include <components/crashcatcher/crashinstall.hpp>
 #include <components/debug/debuglog.hpp>
+#include <components/disk/filesystem.hpp>
 #include <components/platform/process.hpp>
 #include <components/rtx/frame/exposurerule.hpp>
 #include <components/startup/logging.hpp>
 
 namespace RtxTool {
-Session::Session(Threads::ThreadSystem& threads, SessionRequest request)
+Session::Session(Threads::ThreadSystem& threads, Disk::FileSystem& disk, SessionRequest request)
     : mRequest(std::move(request))
     , mInstalled{ .mSetup = mRequest.rendererSetup(), .mRun = *this }
-    , mRecord(threads)
-    , mHome(threads, mRequest.mKeys, mRequest.mHomePictures)
-    , mMeasurer(threads, mRequest, mRecord) {
+    , mRecord(threads, disk)
+    , mHome(threads, disk, mRequest.mKeys, mRequest.mHomePictures)
+    , mMeasurer(threads, disk, mRequest, mRecord)
+    , mWriter(disk) {
     if (!mRequest.mAgainst.empty()) {
         mRecord.readReference(mRequest.mAgainst);
     }

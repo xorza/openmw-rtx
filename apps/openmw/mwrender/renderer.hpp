@@ -34,6 +34,10 @@
 #include "rendersupport.hpp"
 #include "worldchange.hpp"
 
+namespace Disk {
+class FileSystem;
+}
+
 namespace Threads {
 class ThreadSystem;
 }
@@ -100,6 +104,9 @@ struct SceneFrame;
 struct RendererSpec {
     /// What the renderer's threads are started by, which outlives it.
     Threads::ThreadSystem& mThreads;
+
+    /// What the renderer's files are reached through, which outlives it.
+    Disk::FileSystem& mDisk;
 
     /// The host's clock: what time it is and how long the frame now open stands for, which outlives the renderer.
     /// The ray tracer stamps what it says, which is what makes a stated step a run that repeats.

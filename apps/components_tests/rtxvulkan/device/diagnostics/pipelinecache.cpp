@@ -21,6 +21,7 @@
 #include <components/common/bytes/bytebuffer.hpp>
 #include <components/common/hash/digestwords.hpp>
 #include <components/common/language/result.hpp>
+#include <components/disk/filesystem.hpp>
 #include <components/files/conversion.hpp>
 #include <components/rtxvulkan/device/bringup/physicaldevice.hpp>
 #include <components/rtxvulkan/device/bringup/requirements.hpp>
@@ -102,13 +103,14 @@ TEST_F(RtxPipelineCacheTest, aDeathTestsChildKeepsNoCacheAndItsParentStillKeepsT
 /// the cache still stands. A rewrite is seen by the file's time, set back an hour after the first save so that
 /// one in the same tick would still show.
 TEST_F(RtxPipelineCacheTest, aSavedCacheIsOnTheDiskAndASecondSaveWritesNothing) {
+    Disk::FileSystem disk;
     const std::filesystem::path cacheDirectory = TestingOpenMW::currentTestDirPath() / "cache-save-test";
 
     std::filesystem::file_time_type stamped;
     {
         PipelineCache cache(
-            getDevice().getLogical().getHandle(), deviceProperties(), PipelineCacheSpec{ .mDirectory = cacheDirectory },
-            getDevice().getShaders().mDigest
+            disk, getDevice().getLogical().getHandle(), deviceProperties(),
+            PipelineCacheSpec{ .mDirectory = cacheDirectory }, getDevice().getShaders().mDigest
         );
         ASSERT_NE(cache.getHandle(), VK_NULL_HANDLE) << "a cache was made";
         ASSERT_TRUE(filesIn(cacheDirectory).empty()) << "nothing on the disk before a save";
@@ -118,7 +120,8 @@ TEST_F(RtxPipelineCacheTest, aSavedCacheIsOnTheDiskAndASecondSaveWritesNothing) 
         ASSERT_EQ(saved.size(), 1u) << "the save wrote the cache's file while it stands";
 
         const std::filesystem::path file = cacheDirectory / saved.front();
-        const Result<PipelineCache::Stored, std::string_view> read = PipelineCache::read(file, deviceProperties());
+        const Result<PipelineCache::Stored, std::string_view> read
+            = PipelineCache::read(disk, file, deviceProperties());
         ASSERT_TRUE(read.isOk()) << "the saved file reads back: " << read.error();
 
         stamped = std::filesystem::file_time_type::clock::now() - std::chrono::hours(1);
@@ -212,12 +215,13 @@ TEST_F(RtxPipelineCacheTest, aBlobThisRunWillNotSeedFromIsRefused) {
 /// the blob test gives: the format's magic at nought, the driver's version at twenty, and sixty-four bytes of
 /// header in all.
 TEST_F(RtxPipelineCacheTest, aFileIsReadBackOnlyWholeAndByItsOwnDriver) {
+    Disk::FileSystem disk;
     const std::filesystem::path scratch = TestingOpenMW::currentTestDirPath() / "cache-file-test";
     const std::filesystem::path cacheDirectory = scratch / "cache";
     const VkPhysicalDeviceProperties& properties = deviceProperties();
     const auto made = [&] {
         return PipelineCache(
-            getDevice().getLogical().getHandle(), properties, PipelineCacheSpec{ .mDirectory = cacheDirectory },
+            disk, getDevice().getLogical().getHandle(), properties, PipelineCacheSpec{ .mDirectory = cacheDirectory },
             getDevice().getShaders().mDigest
         );
     };
@@ -229,7 +233,7 @@ TEST_F(RtxPipelineCacheTest, aFileIsReadBackOnlyWholeAndByItsOwnDriver) {
     ASSERT_EQ(files.size(), 1u) << "the destructor wrote the cache";
     const std::filesystem::path path = cacheDirectory / files.front();
 
-    const Result<PipelineCache::Stored, std::string_view> whole = PipelineCache::read(path, properties);
+    const Result<PipelineCache::Stored, std::string_view> whole = PipelineCache::read(disk, path, properties);
     ASSERT_TRUE(whole.isOk()) << whole.error();
     const std::span<const std::byte> body = whole.value().getBlob();
     EXPECT_TRUE(std::ranges::equal(body, deviceBlob())) << "the body is the driver's blob as it stood";
@@ -245,7 +249,7 @@ TEST_F(RtxPipelineCacheTest, aFileIsReadBackOnlyWholeAndByItsOwnDriver) {
         const std::filesystem::path copy = scratch / "copy.pipelinecache";
         std::ofstream(copy, std::ios::binary | std::ios::trunc)
             .write(file.data(), static_cast<std::streamsize>(file.size()));
-        const Result<PipelineCache::Stored, std::string_view> read = PipelineCache::read(copy, properties);
+        const Result<PipelineCache::Stored, std::string_view> read = PipelineCache::read(disk, copy, properties);
         return read.isOk() ? std::string_view("read") : read.error();
     };
 
@@ -286,6 +290,7 @@ TEST_F(RtxPipelineCacheTest, aFileIsReadBackOnlyWholeAndByItsOwnDriver) {
 /// the same and a changed shader would trace with the old one's code (`RtxShaderSetTest` holds the digest to
 /// every byte). **And a file that is not ours survives**, because the cache directory is shared.
 TEST_F(RtxPipelineCacheTest, theNameCarriesTheShadersAndOtherCachesAreKeptToABound) {
+    Disk::FileSystem disk;
     const std::filesystem::path scratch = TestingOpenMW::currentTestDirPath() / "cache-test";
 
     const std::filesystem::path cacheDirectory = scratch / "cache";
@@ -294,8 +299,8 @@ TEST_F(RtxPipelineCacheTest, theNameCarriesTheShadersAndOtherCachesAreKeptToABou
 
     const auto only = [&](const DigestWords& digest) {
         const PipelineCache cache(
-            getDevice().getLogical().getHandle(), deviceProperties(), PipelineCacheSpec{ .mDirectory = cacheDirectory },
-            digest
+            disk, getDevice().getLogical().getHandle(), deviceProperties(),
+            PipelineCacheSpec{ .mDirectory = cacheDirectory }, digest
         );
         EXPECT_NE(cache.getHandle(), VK_NULL_HANDLE) << "a cache was made";
     };
@@ -356,7 +361,9 @@ TEST_F(RtxPipelineCacheTest, theNameCarriesTheShadersAndOtherCachesAreKeptToABou
     // **And no directory is no cache object**, `PipelineCacheSpec::mDirectory`: a
     // measuring process shares nothing between its compiles, not even an empty object the
     // driver would fill as they run.
-    const PipelineCache none(getDevice().getLogical().getHandle(), deviceProperties(), PipelineCacheSpec{}, shaders);
+    const PipelineCache none(
+        disk, getDevice().getLogical().getHandle(), deviceProperties(), PipelineCacheSpec{}, shaders
+    );
     EXPECT_EQ(none.getHandle(), VK_NULL_HANDLE) << "a spec with no directory made a cache object";
     EXPECT_EQ(filesIn(cacheDirectory).size(), 6u) << "a spec with no directory touched the directory";
 }

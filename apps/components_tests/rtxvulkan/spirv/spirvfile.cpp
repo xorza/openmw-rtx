@@ -10,6 +10,7 @@
 #include <gtest/gtest.h>
 
 #include <components/crashcatcher/notes/inputerror.hpp>
+#include <components/disk/filesystem.hpp>
 #include <components/rtxvulkan/spirv/spirvfile.hpp>
 #include <components/testing/util.hpp>
 
@@ -22,8 +23,9 @@ void writeBytes(const std::filesystem::path& path, std::span<const std::uint8_t>
 
 /// The message `readSpirv` refuses `path` with, and nothing where it reads it.
 std::string refusalOf(const std::filesystem::path& path) {
+    Disk::FileSystem disk;
     try {
-        readSpirv(path);
+        readSpirv(disk, path);
     } catch (const Crash::InputError& refused) {
         return refused.what();
     }
@@ -35,11 +37,12 @@ std::string refusalOf(const std::filesystem::path& path) {
 /// words, little-endian on the file; six bytes is a word and a half; two whole words of anything else begin
 /// with no magic.
 TEST(RtxSpirvFileTest, aModuleIsItsWordsAndAnythingElseIsRefusedByName) {
+    Disk::FileSystem disk;
     const std::filesystem::path root = TestingOpenMW::currentTestDirPath();
 
     constexpr std::array<std::uint8_t, 8> module{ 0x03, 0x02, 0x23, 0x07, 0x00, 0x06, 0x01, 0x00 };
     writeBytes(root / "module.spv", module);
-    EXPECT_EQ(readSpirv(root / "module.spv"), (std::vector<std::uint32_t>{ 0x07230203, 0x00010600 }));
+    EXPECT_EQ(readSpirv(disk, root / "module.spv"), (std::vector<std::uint32_t>{ 0x07230203, 0x00010600 }));
 
     constexpr std::array<std::uint8_t, 6> ragged{ 0x03, 0x02, 0x23, 0x07, 0x00, 0x06 };
     writeBytes(root / "ragged.spv", ragged);

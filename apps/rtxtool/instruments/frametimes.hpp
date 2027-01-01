@@ -14,6 +14,10 @@
 #include <components/rtx/renderer/framezone.hpp>
 #include <components/rtx/renderer/renderer.hpp>
 
+namespace Disk {
+class FileSystem;
+}
+
 namespace RtxTool {
 /// What a run of frame times came to, in milliseconds.
 ///
@@ -82,7 +86,11 @@ struct FrameSamples {
 /// names in `sTimings`' order: the series the report summarises, for a question the summary
 /// cannot answer — whether a tail is one mode or two, and how far apart the frames that make
 /// it are. Says why where the file could not be written.
-Result<void, std::string> writeFrameTimes(const std::filesystem::path& path, const FrameSamples& samples);
+Result<void, std::string> writeFrameTimes(
+    Disk::FileSystem& disk,
+    const std::filesystem::path& path,
+    const FrameSamples& samples
+);
 
 /// Sorts `times` and summarises it. At least one time, which every caller has by construction.
 ///

@@ -15,6 +15,7 @@
 #include <glm/vec3.hpp>
 
 #include <components/common/language/result.hpp>
+#include <components/disk/filesystem.hpp>
 #include <components/files/conversion.hpp>
 #include <components/rtx/image/colour.hpp>
 #include <components/rtx/shaders/colour.h>
@@ -280,7 +281,11 @@ std::optional<double> blurredDifference(const PngImage& picture, const PngImage&
     return worst / static_cast<double>(std::size_t{ picture.getWidth() } * picture.getHeight());
 }
 
-Result<void, std::string> checkAgainst(const std::filesystem::path& out, const std::filesystem::path& against) {
+Result<void, std::string> checkAgainst(
+    Disk::FileSystem& disk,
+    const std::filesystem::path& out,
+    const std::filesystem::path& against
+) {
     if (against.empty()) {
         return {};
     }
@@ -288,7 +293,7 @@ Result<void, std::string> checkAgainst(const std::filesystem::path& out, const s
     // **By what stands there where both do, and by the path each comes to otherwise**: the folder a run writes
     // into is made where the run is hosted, after this is asked, and one not made yet is still where it writes.
     std::error_code ignored;
-    const bool both = std::filesystem::exists(out, ignored) && std::filesystem::exists(against, ignored);
+    const bool both = disk.exists(out) && disk.exists(against);
     const bool same = both
         ? std::filesystem::equivalent(out, against, ignored)
         : std::filesystem::weakly_canonical(out, ignored) == std::filesystem::weakly_canonical(against, ignored);
@@ -302,6 +307,7 @@ Result<void, std::string> checkAgainst(const std::filesystem::path& out, const s
 }
 
 ExitStatus compareRuns(
+    Disk::FileSystem& disk,
     const PictureShelf& drawn,
     const std::filesystem::path& wrote,
     const std::filesystem::path& against,
@@ -329,7 +335,7 @@ ExitStatus compareRuns(
 
     for (const WrittenPicture& picture : pictures) {
         const PngImage* const kept = drawn.find(wrote / picture.mFile);
-        const Result<PngImage, std::string> reference = readPng(against / picture.mFile);
+        const Result<PngImage, std::string> reference = readPng(disk, against / picture.mFile);
         const FrameDifference difference = kept != nullptr && reference.isOk() ? compareFrames(reference.value(), *kept)
                                                                                : FrameDifference{ .mMismatched = true };
         const PictureVerdict verdict = judgePicture(difference, picture.mRule);

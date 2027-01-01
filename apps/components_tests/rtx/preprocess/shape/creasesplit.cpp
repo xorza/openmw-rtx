@@ -15,6 +15,7 @@
 #include <components/common/math/math.hpp>
 #include <components/contentstore/key.hpp>
 #include <components/contentstore/store.hpp>
+#include <components/disk/filesystem.hpp>
 #include <components/rtx/preprocess/contentpreprocessor.hpp>
 #include <components/rtx/preprocess/passkit/contentpass.hpp>
 #include <components/rtx/preprocess/passkit/contentstats.hpp>
@@ -131,6 +132,7 @@ TEST(RtxCreaseSplitTest, aCubeSmoothedAcrossItsRightAnglesIsCutIntoItsFaces) {
 /// floats. The cube is turned off its axes, whose face normals a word would hold exactly.
 TEST(RtxCreaseSplitTest, aShapeIsOneOutputWithAStoreOrWithout) {
     Threads::ThreadSystem threads(2);
+    Disk::FileSystem disk;
     AveragedCube cube;
     const glm::quat turn = glm::angleAxis(0.7f, glm::vec3(1.0f, 2.0f, 3.0f) / std::sqrt(14.0f));
     for (glm::vec3& position : cube.mPositions) {
@@ -147,7 +149,7 @@ TEST(RtxCreaseSplitTest, aShapeIsOneOutputWithAStoreOrWithout) {
         EXPECT_EQ(Shaders::unpackNormal(Shaders::packNormal(normal)), normal) << "a normal no word holds";
     }
 
-    ContentStore::Store store(threads, TestingOpenMW::currentTestDirPath() / "store", sContentStorePolicy);
+    ContentStore::Store store(threads, disk, TestingOpenMW::currentTestDirPath() / "store", sContentStorePolicy);
     ContentPreprocessor stored(&store);
     const Shaped run = shape(stored, cube.mPositions, cube.mNormals, cube.mTriangles);
     store.flush();

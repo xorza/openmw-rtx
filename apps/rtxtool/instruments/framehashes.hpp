@@ -18,6 +18,10 @@
 
 #include "scenedigest.hpp"
 
+namespace Disk {
+class FileSystem;
+}
+
 namespace Rtx {
 struct FrameResult;
 }
@@ -58,7 +62,7 @@ class FrameHashes {
 public:
     /// Reads what a previous run wrote, out of `file`. Throws `Crash::InputError` where it cannot be read
     /// (`parse`).
-    static FrameHashes read(const std::filesystem::path& file);
+    static FrameHashes read(Disk::FileSystem& disk, const std::filesystem::path& file);
 
     /// Reads a table a previous run wrote, `text`, which `source` names in what is refused. Throws
     /// `Crash::InputError` where it will not parse, so a truncated reference is a failure and not a run that
@@ -94,7 +98,7 @@ public:
     /// Writes every row, or says which path it could not write. Dies where a row has no
     /// picture: a file with a hash of nothing in it would compare as a frame that moved, and
     /// the ring is what was not drained.
-    Result<void, std::string> write(const std::filesystem::path& file) const;
+    Result<void, std::string> write(Disk::FileSystem& disk, const std::filesystem::path& file) const;
 
     std::size_t frameCount() const { return mFrames.size(); }
 

@@ -63,6 +63,7 @@ target_sources(
 set(hosted_depends
     openmw-common-language
     openmw-common-locking
+    openmw-disk
     openmw-common-bytes
     openmw-common-hash
     openmw-common-math

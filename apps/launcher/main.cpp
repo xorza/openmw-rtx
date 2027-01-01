@@ -5,6 +5,7 @@
 #include <boost/program_options/options_description.hpp>
 #include <boost/program_options/variables_map.hpp>
 
+#include <components/disk/filesystem.hpp>
 #include <components/files/configurationmanager.hpp>
 #include <components/platform/platform.hpp>
 #include <components/qtutil/application.hpp>
@@ -38,7 +39,8 @@ std::int32_t runLauncher(std::int32_t argc, char* argv[]) {
 
         QtUtil::installQtTranslations(app, "launcher", resourcesPath);
 
-        Launcher::MainDialog mainWin(configurationManager);
+        Disk::FileSystem disk;
+        Launcher::MainDialog mainWin(disk, configurationManager);
 
         Launcher::FirstRunDialogResult result = mainWin.showFirstRunDialog();
         if (result == Launcher::FirstRunDialogResultFailure) {

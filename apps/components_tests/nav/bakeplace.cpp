@@ -15,6 +15,7 @@
 #include <osg/Vec2i>
 #include <osg/Vec3f>
 
+#include <components/disk/filesystem.hpp>
 #include <components/nav/navigator/bakeplace.hpp>
 #include <components/nav/navigator/navigator.hpp>
 #include <components/nav/navigator/settings.hpp>
@@ -46,7 +47,8 @@ struct NavBakePlaceTest : testing::Test {
         toVoxels(mGiant, mSettings.mRecast).value() };
     std::shared_ptr<btBoxShape> mBox = std::make_shared<btBoxShape>(btVector3(100, 100, 40));
     Threads::ThreadSystem mThreads{ 2 };
-    TileStore mStore{ mThreads, TestingOpenMW::currentTestDirPath() / "navmesh" };
+    Disk::FileSystem mDisk;
+    TileStore mStore{ mThreads, mDisk, TestingOpenMW::currentTestDirPath() / "navmesh" };
 
     void fill(SceneEdit edit, const bool hasBox) const {
         edit.addHeights(osg::Vec2i(0, 0), 8192, HeightfieldPlane{ 0 });

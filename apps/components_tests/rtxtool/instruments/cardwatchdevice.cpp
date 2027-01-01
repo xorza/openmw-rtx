@@ -12,6 +12,7 @@
 #include <apps/rtxtool/instruments/cardwatch.hpp>
 #include <apps/rtxtool/instruments/gpuclock.hpp>
 #include <apps/rtxtool/instruments/nvml.hpp>
+#include <components/disk/filesystem.hpp>
 #include <components/files/conversion.hpp>
 #include <components/platform/cardaddress.hpp>
 #include <components/platform/gpu.hpp>
@@ -98,6 +99,7 @@ TEST_F(RtxNvmlDeviceTest, theLibraryAnswersAClockAndNamesThisProcess) {
 /// cannot be told from a card watched throughout, so what a watch has to prove is that it
 /// took more than two.
 TEST_F(RtxCardWatchDeviceTest, aWatchSamplesAcrossTheWindowAndEveryWindowStartsFromNothing) {
+    Disk::FileSystem disk;
     Threads::ThreadSystem threads(2);
     const std::optional<Platform::Gpu::PciAddress> card = nvidiaCard();
     if (!card.has_value()) {
@@ -111,7 +113,7 @@ TEST_F(RtxCardWatchDeviceTest, aWatchSamplesAcrossTheWindowAndEveryWindowStartsF
 
     // A twentieth of the harness's period: what is claimed is a few turns of the loop, and
     // not how often it turns.
-    CardWatch watch(threads, std::chrono::milliseconds(5));
+    CardWatch watch(threads, disk, std::chrono::milliseconds(5));
     watch.watch(rendererCard());
 
     // **Waited for and not slept out.** What the claim needs is a few turns of the watch's

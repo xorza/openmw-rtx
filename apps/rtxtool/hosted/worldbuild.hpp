@@ -6,6 +6,10 @@
 #include <apps/rtxtool/model/navbuild.hpp>
 #include <apps/rtxtool/model/place.hpp>
 
+namespace Disk {
+class FileSystem;
+}
+
 namespace Threads {
 class ThreadSystem;
 }
@@ -16,6 +20,7 @@ namespace RtxTool {
 /// world stands, and nothing else works.
 NavBuild buildWorld(
     Threads::ThreadSystem& threads,
+    Disk::FileSystem& disk,
     const CellAddress& only,
     std::uint32_t every,
     const std::filesystem::path& folder

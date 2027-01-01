@@ -51,6 +51,7 @@
 #include <components/common/language/result.hpp>
 #include <components/crashcatcher/crashinstall.hpp>
 #include <components/debug/debuglog.hpp>
+#include <components/disk/filesystem.hpp>
 #include <components/files/configurationmanager.hpp>
 #include <components/files/conversion.hpp>
 #include <components/files/fixedpath.hpp>
@@ -168,8 +169,8 @@ Framed frameFrom(const Command& command) {
     return framed;
 }
 
-ExitStatus runListViews() {
-    for (const View& view : loadViews(viewsFile())) {
+ExitStatus runListViews(Disk::FileSystem& disk) {
+    for (const View& view : loadViews(disk, viewsFile())) {
         Startup::getRawStdout() << "  " << view.mPlace.mName << "\n      " << view.mPlace.mStand.mCell.getSpelling();
 
         // A place that fixes a condition is a different frame from the same camera at noon
@@ -204,7 +205,7 @@ ExitStatus commandInfo(const Command& command) {
     // from source.
     try {
         const std::unique_ptr<Rtx::Renderer> renderer = RtxVulkan::createVulkanRenderer(
-            command.mThreads,
+            command.mThreads, command.mDisk,
             Rtx::RendererOptions{
                 .mShaders = command.mShaders,
                 .mWidth = 1,
@@ -244,7 +245,7 @@ ExitStatus commandShot(const Command& command) {
     ShotPlan plan = planShot(command, frameFrom(command));
     const std::filesystem::path& against = command.mLine.mAgainst;
 
-    if (const Result<void, std::string> checked = checkAgainst(plan.mOut, against); !checked.isOk()) {
+    if (const Result<void, std::string> checked = checkAgainst(command.mDisk, plan.mOut, against); !checked.isOk()) {
         throw std::runtime_error(checked.error());
     }
 
@@ -254,14 +255,15 @@ ExitStatus commandShot(const Command& command) {
     // the run where something moved is the run whose tiles, dolls and sheets are wanted.
     const SessionResult ran = runHosted(command, std::move(plan.mRun));
     const std::vector<WrittenPicture> stood = picturesStood(plan.mPictures, ran.mPassedOver);
-    return worseOf(ran.mExitStatus, compareRuns(ran.mShelf, plan.mOut, against, stood));
+    return worseOf(ran.mExitStatus, compareRuns(command.mDisk, ran.mShelf, plan.mOut, against, stood));
 }
 
 ExitStatus commandBench(const Command& command) {
     HostedRun run = planBench(command, frameFrom(command));
 
     if (const std::optional<std::filesystem::path>& out = command.mLine.mOut; out.has_value()) {
-        if (const Result<void, std::string> checked = checkAgainst(*out, command.mLine.mAgainst); !checked.isOk()) {
+        if (const Result<void, std::string> checked = checkAgainst(command.mDisk, *out, command.mLine.mAgainst);
+            !checked.isOk()) {
             throw std::runtime_error(checked.error());
         }
     }
@@ -320,7 +322,7 @@ ExitStatus commandNoise(const Command& command) {
     // An earlier run's record goes before this one draws, so a run that ends before it judges
     // leaves none to be read as its own.
     const std::filesystem::path record = folder / sNoiseRecord;
-    std::filesystem::remove(record);
+    requireGone(command.mDisk, record);
 
     const SessionResult ran = runHosted(command, std::move(noise.mRun));
     if (ran.mExitStatus != ExitStatus::Passed) {
@@ -345,7 +347,7 @@ ExitStatus commandNoise(const Command& command) {
     }
 
     const std::span<const std::vector<NoiseFigures>> written(measured.data(), versus ? 2 : 1);
-    if (const Result<void, std::string> wrote = writeNoiseRecord(record, written); !wrote.isOk()) {
+    if (const Result<void, std::string> wrote = writeNoiseRecord(command.mDisk, record, written); !wrote.isOk()) {
         Startup::getRawStdout() << wrote.error() << '\n';
         return ExitStatus::Failed;
     }
@@ -366,7 +368,7 @@ ExitStatus commandFilm(const Command& command) {
     }
 
     const std::filesystem::path& frames = film.mFrames;
-    if (const std::size_t cleared = clearFrames(frames); cleared > 0) {
+    if (const std::size_t cleared = clearFrames(command.mDisk, frames); cleared > 0) {
         Startup::getRawStdout() << std::format("cleared {} frames of the last film\n", cleared);
     }
 
@@ -438,12 +440,16 @@ std::vector<std::string> linesOf(const std::span<const EdgeNoted> edges) {
 }
 
 /// Writes the tiles `nav` was asked to take, for a bench to build.
-ExitStatus reportTiles(const std::filesystem::path& path, const std::span<const Nav::CorpusTile> tiles) {
+ExitStatus reportTiles(
+    Disk::FileSystem& disk,
+    const std::filesystem::path& path,
+    const std::span<const Nav::CorpusTile> tiles
+) {
     if (tiles.empty()) {
         Startup::getRawStdout() << "no tile was taken: the content has none where the line asks\n";
         return ExitStatus::Failed;
     }
-    if (const Result<void, Platform::IoError> written = Nav::writeCorpus(path, tiles); !written.isOk()) {
+    if (const Result<void, Platform::IoError> written = Nav::writeCorpus(disk, path, tiles); !written.isOk()) {
         Startup::getRawStdout() << std::format(
             "{} could not be written: {}\n", Files::pathToUnicodeString(path), written.error().mCode.message()
         );
@@ -474,7 +480,7 @@ ExitStatus writeNavRecord(
         .mCell = line.mPlaces.mCell.empty() ? std::string() : line.mPlaces.mCell.getSpelling(),
         .mEvery = line.mNav.mEvery };
     const Result<void, std::string> written
-        = writeReport(out / sNavRecord, recordHeaderLine(premises) + std::string(lines));
+        = writeReport(command.mDisk, out / sNavRecord, recordHeaderLine(premises) + std::string(lines));
     if (!written.isOk()) {
         Startup::getRawStdout() << written.error() << '\n';
         return ExitStatus::Failed;
@@ -483,18 +489,18 @@ ExitStatus writeNavRecord(
 }
 
 /// Writes a record of `nav` whole or says why not: one cut short reads as fewer places asked, and passes.
-ExitStatus writeRecord(const std::filesystem::path& path, const std::string& text) {
-    if (const Result<void, std::string> written = writeReport(path, text); !written.isOk()) {
+ExitStatus writeRecord(Disk::FileSystem& disk, const std::filesystem::path& path, const std::string& text) {
+    if (const Result<void, std::string> written = writeReport(disk, path, text); !written.isOk()) {
         Startup::getRawStdout() << written.error() << '\n';
         return ExitStatus::Failed;
     }
     return ExitStatus::Passed;
 }
 
-ExitStatus writeEdges(const EdgesRecord& record, const std::filesystem::path& out) {
+ExitStatus writeEdges(Disk::FileSystem& disk, const EdgesRecord& record, const std::filesystem::path& out) {
     return worseOf(
-        writeRecord(out / sEdgesRecord, describeEdges(record.mEdges)),
-        writeRecord(out / sCrossedRecord, describeNoted(record.mCrossed))
+        writeRecord(disk, out / sEdgesRecord, describeEdges(record.mEdges)),
+        writeRecord(disk, out / sCrossedRecord, describeNoted(record.mCrossed))
     );
 }
 
@@ -518,9 +524,14 @@ ExitStatus judgeEdges(const EdgesRecord& record, const std::optional<BlockFile>&
 }
 
 /// Writes what `nav --build` built and prints it, and the meshes that moved since an earlier run's where there is one.
-ExitStatus judgeBuild(const NavBuild& build, const std::filesystem::path& out, const std::optional<BlockFile>& before) {
+ExitStatus judgeBuild(
+    Disk::FileSystem& disk,
+    const NavBuild& build,
+    const std::filesystem::path& out,
+    const std::optional<BlockFile>& before
+) {
     Startup::getRawStdout() << '\n' << describeBuild(build);
-    if (const ExitStatus written = writeRecord(out / sMeshesRecord, describeMeshes(build.mPlaceMeshes));
+    if (const ExitStatus written = writeRecord(disk, out / sMeshesRecord, describeMeshes(build.mPlaceMeshes));
         written != ExitStatus::Passed) {
         return written;
     }
@@ -543,21 +554,21 @@ ExitStatus judgeBuild(const NavBuild& build, const std::filesystem::path& out, c
 
 ExitStatus joinParts(const Command& command, const std::optional<BlockFile>& before) {
     const std::filesystem::path out = outOf(command);
-    std::filesystem::create_directories(out);
+    requireFolder(command.mDisk, out);
     std::vector<EdgesRecord> parts;
     parts.reserve(command.mLine.mNav.mJoined.size());
     for (const std::filesystem::path& part : command.mLine.mNav.mJoined) {
         parts.push_back(
-            { .mEdges = readEdges(BlockFile::load(part / sEdgesRecord)),
-                .mCrossed = readNoted(BlockFile::load(part / sCrossedRecord)) }
+            { .mEdges = readEdges(BlockFile::load(command.mDisk, part / sEdgesRecord)),
+                .mCrossed = readNoted(BlockFile::load(command.mDisk, part / sCrossedRecord)) }
         );
     }
     const EdgesRecord whole = joinEdges(std::move(parts));
-    if (writeEdges(whole, out) != ExitStatus::Passed) {
+    if (writeEdges(command.mDisk, whole, out) != ExitStatus::Passed) {
         return ExitStatus::Failed;
     }
     // Parts take the CPU from each other, so none is timed, and an earlier run's times are not this one's.
-    std::filesystem::remove(out / sNavRecord);
+    requireGone(command.mDisk, out / sNavRecord);
     if (whole.mEdges.empty()) {
         Startup::getRawStdout() << "nothing was tried: no part asked an edge\n";
         return ExitStatus::Failed;
@@ -576,10 +587,11 @@ ExitStatus commandNav(const Command& command) {
     std::optional<BlockFile> before;
     if (!against.empty()) {
         before = BlockFile::load(
+            command.mDisk,
             against
-            / (mode == NavMode::Walkers      ? sWalksRecord
-                    : mode == NavMode::Build ? sMeshesRecord
-                                             : sEdgesRecord)
+                / (mode == NavMode::Walkers      ? sWalksRecord
+                        : mode == NavMode::Build ? sMeshesRecord
+                                                 : sEdgesRecord)
         );
     }
     if (mode == NavMode::Join) {
@@ -593,9 +605,9 @@ ExitStatus commandNav(const Command& command) {
     const EdgesRecord record = joinEdges({ std::move(result.mAsked) });
     ExitStatus written = ExitStatus::Passed;
     if (mode == NavMode::Edges) {
-        written = writeEdges(record, out);
+        written = writeEdges(command.mDisk, record, out);
     } else if (mode == NavMode::Walkers) {
-        written = writeRecord(out / sWalksRecord, describeWalks(result.mWalks));
+        written = writeRecord(command.mDisk, out / sWalksRecord, describeWalks(result.mWalks));
     }
     if (written != ExitStatus::Passed) {
         return written;
@@ -605,12 +617,12 @@ ExitStatus commandNav(const Command& command) {
         return ExitStatus::Failed;
     }
     if (mode == NavMode::Tiles) {
-        return reportTiles(command.mLine.mNav.mTiles, result.mTiles);
+        return reportTiles(command.mDisk, command.mLine.mNav.mTiles, result.mTiles);
     }
     if (result.mBuild.has_value()) {
         return worseOf(
             writeNavRecord(command, identity, out, recordBuildLine(*result.mBuild)),
-            judgeBuild(*result.mBuild, out, before)
+            judgeBuild(command.mDisk, *result.mBuild, out, before)
         );
     }
     if (command.mLine.mNav.mPart.has_value()) {
@@ -729,13 +741,14 @@ ExitStatus dispatch(std::int32_t argc, char* argv[]) {
         return ExitStatus::Passed;
     }
 
+    Disk::FileSystem disk;
     Files::ConfigurationManager config;
 
     // Before the chain is walked, because this is the directory the engine writes into
     // (`ownConfigDirectory`); the log below lands there too.
     const std::filesystem::path own = ownConfigDirectory(config, nameThisRun());
-    sweepAllButLiveRuns(own.parent_path());
-    adoptConfigDirectory(variables, own);
+    sweepAllButLiveRuns(disk, own.parent_path());
+    adoptConfigDirectory(disk, variables, own);
 
     config.processPaths(variables, std::filesystem::current_path());
     config.readConfiguration(variables, options.mDescription);
@@ -744,7 +757,7 @@ ExitStatus dispatch(std::int32_t argc, char* argv[]) {
     // Before the verb, as `--help` is: a switch that answers instead of the command is one
     // the command never sees.
     if (variables["list-views"].as<bool>()) {
-        return runListViews();
+        return runListViews(disk);
     }
 
     const std::optional<Verb> chosen = verbNamed(command);
@@ -763,7 +776,7 @@ ExitStatus dispatch(std::int32_t argc, char* argv[]) {
 
     // **The line read once, into what each option means**, once the configuration filled
     // what it left: every verb reads this, and none looks an option up by its name.
-    const ToolLine read = options.read(variables, *chosen);
+    const ToolLine read = options.read(disk, variables, *chosen);
 
     // **Every verb on one kind of core unless the line says how many**, before any thread of the run starts. Eight
     // legs of `one-cell-walk` in turn: the walk's p99 read 1.75 to 1.85 ms in three of the four held to the
@@ -778,8 +791,8 @@ ExitStatus dispatch(std::int32_t argc, char* argv[]) {
 
     // **Before any verb makes a device, because the driver reads where its cache is once.**
     // A cache of the shaders this run reads and of nothing else (`DriverCache`).
-    const HarnessShaders shaders(*chosen, read.mShaderSource, read.mShaders);
-    const DriverCache driverCache(harnessDirectory(), shaders.getName(), shaders.getSet().mDigest);
+    const HarnessShaders shaders(disk, *chosen, read.mShaderSource, read.mShaders);
+    const DriverCache driverCache(disk, harnessDirectory(), shaders.getName(), shaders.getSet().mDigest);
     driverCache.applyToDriver();
     driverCache.sweep();
 
@@ -787,6 +800,7 @@ ExitStatus dispatch(std::int32_t argc, char* argv[]) {
     const ShippedDefaults shipped(config);
     return sCommands[static_cast<std::size_t>(*chosen)].mRun(
         Command{ .mThreads = threads,
+            .mDisk = disk,
             .mLine = read,
             .mConfig = config,
             .mOwnDirectory = own,

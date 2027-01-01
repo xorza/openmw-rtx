@@ -20,6 +20,10 @@
 #include "placefigures.hpp"
 #include "premises.hpp"
 
+namespace Disk {
+class FileSystem;
+}
+
 namespace Threads {
 class ThreadSystem;
 }
@@ -32,8 +36,9 @@ namespace RtxTool {
 class RunRecord {
 public:
     /// @param threads what its files' writer is started by, which outlives this.
-    explicit RunRecord(Threads::ThreadSystem& threads)
-        : mFiles(threads) {}
+    RunRecord(Threads::ThreadSystem& threads, Disk::FileSystem& disk)
+        : mDisk(disk)
+        , mFiles(threads, disk) {}
 
     void reserve(std::size_t places) { mPlaces.reserve(places); }
 
@@ -118,7 +123,7 @@ public:
     /// measured frame until then, so it settles here rather than beside the frames.
     FrameHashes& getHashes() { return mHashes; }
 
-    void readReference(const std::filesystem::path& path) { mReference = FrameHashes::read(path); }
+    void readReference(const std::filesystem::path& path) { mReference = FrameHashes::read(mDisk, path); }
 
     const std::string& getReport() const { return mReport; }
 
@@ -156,6 +161,8 @@ private:
 
     /// What `save` hands the writer, whether or not a place was measured.
     void saveOwed(const SessionRequest& request);
+
+    Disk::FileSystem& mDisk;
 
     std::vector<BenchPlace> mPlaces;
     BenchHeader mHeader;

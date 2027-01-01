@@ -9,6 +9,10 @@
 
 #include <components/common/language/result.hpp>
 
+namespace Disk {
+class FileSystem;
+}
+
 namespace RtxTool {
 /// Writes tightly packed 8-bit RGBA, top row first, as a PNG. The renderer writes row zero at
 /// the top and OSG's images start at the bottom, so this flips on the way through. Says why where
@@ -18,6 +22,7 @@ namespace RtxTool {
 /// in an `iTXt` chunk: what an image viewer's properties and `exiftool` show, so a picture
 /// carries what it is of wherever it is copied.
 Result<void, std::string> writePng(
+    Disk::FileSystem& disk,
     const std::filesystem::path& path,
     std::uint32_t width,
     std::uint32_t height,
@@ -29,6 +34,7 @@ Result<void, std::string> writePng(
 /// the eight-bit `writePng`: what a mean of pictures is written as, since rounding it to a byte moves a measure
 /// of noise by up to half a level a pixel.
 Result<void, std::string> writePng(
+    Disk::FileSystem& disk,
     const std::filesystem::path& path,
     std::uint32_t width,
     std::uint32_t height,
@@ -67,5 +73,5 @@ inline constexpr std::uint32_t sSamplesPerLevel = 257;
 /// Reads a PNG back into that layout, or says why it could not: the file is missing, does not
 /// decode, or is not eight- or sixteen-bit colour — what a caller comparing two runs reports
 /// rather than throws over.
-Result<PngImage, std::string> readPng(const std::filesystem::path& path);
+Result<PngImage, std::string> readPng(Disk::FileSystem& disk, const std::filesystem::path& path);
 } // namespace RtxTool

@@ -18,6 +18,10 @@
 
 #include "rendererprobe.hpp"
 
+namespace Disk {
+class FileSystem;
+}
+
 namespace Threads {
 class ThreadSystem;
 }
@@ -112,6 +116,9 @@ std::unique_ptr<Harness> makeHarness(Validation validation);
 
 /// What every device and renderer of the suites starts its threads by, for the binary's whole run.
 Threads::ThreadSystem& getThreads();
+
+/// What every test's files are reached through.
+Disk::FileSystem& getDisk();
 
 /// The shaders every device and renderer of the suites reads: the census's, as every run of the
 /// harness but a measured one reads, so a kernel a test dispatches is the module `check` runs

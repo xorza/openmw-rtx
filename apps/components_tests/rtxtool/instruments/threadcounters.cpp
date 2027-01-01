@@ -5,6 +5,7 @@
 #include <gtest/gtest.h>
 
 #include <apps/rtxtool/instruments/threadcounters.hpp>
+#include <components/disk/filesystem.hpp>
 
 namespace RtxTool {
 namespace {
@@ -119,7 +120,8 @@ TEST(RtxThreadCountersTest, theCountsAreScaledToTheThreadsRun) {
 /// each start, and all of its running time is counted. Skipped where the system keeps the
 /// counters from the process, which says why.
 TEST(RtxThreadCountersTest, aLoopTwiceAsLongCountsTwiceTheInstructions) {
-    ThreadCounters counters;
+    Disk::FileSystem disk;
+    ThreadCounters counters(disk);
     std::uint64_t wallNs = 0;
     const auto counted = [&](const std::uint64_t turns) {
         const auto began = std::chrono::steady_clock::now();

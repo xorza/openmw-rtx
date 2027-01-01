@@ -38,6 +38,7 @@
 #include <apps/openmw/mwrender/vismask.hpp>
 #include <apps/openmw_tests/settingscope.hpp>
 #include <components/crashcatcher/notes/inputerror.hpp>
+#include <components/disk/filesystem.hpp>
 #include <components/myguiplatform/myguiplatform.hpp>
 #include <components/resource/resourcesystem.hpp>
 #include <components/rtx/base/error.hpp>
@@ -67,10 +68,13 @@ public:
     /// Paced by `clock`, which outlives it as `threads` does, at `frameRateLimit`, nought for none.
     explicit RecordingRenderer(
         Threads::ThreadSystem& threads,
+        Disk::FileSystem& disk,
         MWRender::LoopClock& clock,
         const float frameRateLimit = 0.0f
     )
-        : Renderer(RendererSpec{ .mThreads = threads, .mClock = clock, .mFrameRateLimit = frameRateLimit }) {}
+        : Renderer(
+              RendererSpec{ .mThreads = threads, .mDisk = disk, .mClock = clock, .mFrameRateLimit = frameRateLimit }
+          ) {}
 
     /// Whether the world was to be drawn, at each `applyWorldShown`.
     /// What each `applyWorldShown` left a frame to draw: the world's view mask, or nothing under
@@ -174,6 +178,7 @@ protected:
 /// for a change it declines whole.
 TEST(RendererTest, aRendererIsHandedTheChangedSettingsItsDeclarationHonours) {
     Threads::ThreadSystem threads(1);
+    Disk::FileSystem disk;
     EXPECT_EQ(sSupport.declinedSetting("Water", "refraction"), "no water here") << "by the category";
     EXPECT_EQ(sSupport.declinedSetting("Water", "shader"), "") << "the key beats its category";
     EXPECT_EQ(sSupport.declinedSetting("RTX", "upscale"), "no upscaler here");
@@ -188,7 +193,7 @@ TEST(RendererTest, aRendererIsHandedTheChangedSettingsItsDeclarationHonours) {
     ) << "what the console says in place of a state";
 
     MWRender::LoopClock wall;
-    RecordingRenderer renderer(threads, wall);
+    RecordingRenderer renderer(threads, disk, wall);
     renderer.processChangedSettings(
         { { "Water", "refraction" }, { "Water", "shader" }, { "RTX", "upscale" }, { "Camera", "field of view" } }
     );
@@ -207,10 +212,11 @@ TEST(RendererTest, aRendererIsHandedTheChangedSettingsItsDeclarationHonours) {
 /// window manager asks every frame.
 TEST(RendererTest, aCoverAndTwsAreTwoReasonsAndTwoAnswers) {
     Threads::ThreadSystem threads(1);
+    Disk::FileSystem disk;
     constexpr std::uint32_t hidden = ~sToggleWorldMask;
 
     MWRender::LoopClock wall;
-    RecordingRenderer renderer(threads, wall);
+    RecordingRenderer renderer(threads, disk, wall);
     EXPECT_EQ(renderer.worldViewMask(), ~0u);
 
     renderer.showWorld(false);
@@ -246,6 +252,7 @@ TEST(RendererTest, aCoverAndTwsAreTwoReasonsAndTwoAnswers) {
 /// `getLastHold` says, which is the frame's `Sleep` row.
 TEST(RendererTest, awaitFrameSleepsToTheLimitAndAnswersIt) {
     Threads::ThreadSystem threads(1);
+    Disk::FileSystem disk;
     using Clock = std::chrono::steady_clock;
 
     const auto limit = std::chrono::duration_cast<Clock::duration>(std::chrono::duration<float>(1.0f / 200.0f));
@@ -256,7 +263,7 @@ TEST(RendererTest, awaitFrameSleepsToTheLimitAndAnswersIt) {
     // and an ASan runner held a frame 3.6 ms whose limiter it had made 1.4 ms before.
     const Clock::time_point made = Clock::now();
     MWRender::LoopClock wall;
-    RecordingRenderer renderer(threads, wall, 200.0f);
+    RecordingRenderer renderer(threads, disk, wall, 200.0f);
     const Clock::time_point began = Clock::now();
     const Clock::duration stood = renderer.awaitFrame();
     const Clock::time_point ended = Clock::now();
@@ -268,7 +275,7 @@ TEST(RendererTest, awaitFrameSleepsToTheLimitAndAnswersIt) {
     // **No limit is no sleep, and the wall is what stood**, bounded by the clock read around
     // the two frames and never by a number of milliseconds, which a loaded runner passes:
     // the limiter measures between its two reads, and both fall inside these.
-    RecordingRenderer free(threads, wall);
+    RecordingRenderer free(threads, disk, wall);
     const Clock::time_point before = Clock::now();
     static_cast<void>(free.awaitFrame());
     const Clock::time_point between = Clock::now();
@@ -283,8 +290,9 @@ TEST(RendererTest, awaitFrameSleepsToTheLimitAndAnswersIt) {
 /// is numbered right whether or not the window is shown.
 TEST(RendererTest, aHiddenGuiFrameDrawsNothingAndAdvancesAsADrawnOne) {
     Threads::ThreadSystem threads(1);
+    Disk::FileSystem disk;
     MWRender::LoopClock wall;
-    RecordingRenderer renderer(threads, wall);
+    RecordingRenderer renderer(threads, disk, wall);
     const osg::ref_ptr<osg::Camera> camera = new osg::Camera;
     const osg::ref_ptr<osg::FrameStamp> stamp = new osg::FrameStamp;
     const osg::ref_ptr<osg::Stats> stats = new osg::Stats("renderer test");
@@ -304,10 +312,11 @@ TEST(RendererTest, aHiddenGuiFrameDrawsNothingAndAdvancesAsADrawnOne) {
 /// height, 1280 × 1080 / 720 = 1920 wide, and (2560 − 1920) / 2 = 320 beside it.
 TEST(RendererTest, thePresentationIsAppliedWhenItMovesAndOnlyThen) {
     Threads::ThreadSystem threads(1);
+    Disk::FileSystem disk;
     const TestingOpenMW::SettingScope<std::int32_t> width(Settings::video().mResolutionX, 0);
     const TestingOpenMW::SettingScope<std::int32_t> height(Settings::video().mResolutionY, 0);
     MWRender::LoopClock wall;
-    RecordingRenderer renderer(threads, wall);
+    RecordingRenderer renderer(threads, disk, wall);
 
     renderer.presentIn(osg::Vec2i(1920, 1080));
     renderer.presentIn(osg::Vec2i(1920, 1080));
@@ -348,8 +357,9 @@ union UnbuiltWorld {
 /// over it. A moved-from attachment detaches nothing.
 TEST(RendererTest, aWorldIsDetachedOnceByWhateverEndsItsAttachment) {
     Threads::ThreadSystem threads(1);
+    Disk::FileSystem disk;
     MWRender::LoopClock wall;
-    RecordingRenderer renderer(threads, wall);
+    RecordingRenderer renderer(threads, disk, wall);
     UnbuiltWorld unbuilt;
     const osg::ref_ptr<osg::Group> root = new osg::Group;
     SceneUtil::UnrefQueue queue;
@@ -396,9 +406,10 @@ TEST(RendererTest, aWorldIsDetachedOnceByWhateverEndsItsAttachment) {
 /// it kept 32.
 TEST(RendererTest, aRendererStatesOneGraphicsContext) {
     Threads::ThreadSystem threads(1);
+    Disk::FileSystem disk;
     osg::DisplaySettings::instance()->setMaxNumberOfGraphicsContexts(32);
     MWRender::LoopClock wall;
-    const RecordingRenderer renderer(threads, wall);
+    const RecordingRenderer renderer(threads, disk, wall);
     EXPECT_EQ(osg::DisplaySettings::instance()->getMaxNumberOfGraphicsContexts(), 1u);
 }
 
@@ -426,6 +437,7 @@ TEST(MWRenderStartFailureTest, aRayTracerThatCannotStartSaysWhatFailedAndWhereTh
 /// of its own, each with `describeStartFailure`'s words; a ray tracer that starts is handed back.
 TEST(MWRenderStartFailureTest, everyFailureOfTheRayTracerEndsTheStart) {
     Threads::ThreadSystem threads(1);
+    Disk::FileSystem disk;
     std::int32_t asked = 0;
     const std::filesystem::path logs = "/home/player/logs";
     const auto failing = [&asked](const auto& thrown) {
@@ -437,9 +449,9 @@ TEST(MWRenderStartFailureTest, everyFailureOfTheRayTracerEndsTheStart) {
 
     MWRender::LoopClock wall;
     const std::unique_ptr<Renderer> started = startRenderer(
-        [&asked, &threads, &wall]() -> std::unique_ptr<Renderer> {
+        [&asked, &threads, &disk, &wall]() -> std::unique_ptr<Renderer> {
             ++asked;
-            return std::make_unique<RecordingRenderer>(threads, wall);
+            return std::make_unique<RecordingRenderer>(threads, disk, wall);
         },
         logs
     );

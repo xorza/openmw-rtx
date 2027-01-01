@@ -12,6 +12,10 @@
 
 class QNetworkAccessManager;
 
+namespace Disk {
+class FileSystem;
+}
+
 namespace Files {
 struct ConfigurationManager;
 }
@@ -25,7 +29,7 @@ class GraphicsPage : public QWidget, private Ui::GraphicsPage {
 public:
     /// @param dlss where the DLSS library is looked for and downloaded to, as the configuration
     ///        names the folders.
-    explicit GraphicsPage(DlssLibrary::Folders dlss, QWidget* parent = nullptr);
+    GraphicsPage(Disk::FileSystem& disk, DlssLibrary::Folders dlss, QWidget* parent = nullptr);
     ~GraphicsPage() override;
 
     void saveSettings();
@@ -56,6 +60,7 @@ private:
     /// it and the machine has an NVIDIA adapter.
     std::span<const Upscaling::UpscalerChoice> mUpscalers;
 
+    Disk::FileSystem& mDisk;
     DlssLibrary::Folders mDlssFolders;
     QNetworkAccessManager* mNetwork = nullptr;
 

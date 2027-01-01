@@ -10,7 +10,6 @@
 #include <optional>
 #include <span>
 #include <string>
-#include <system_error>
 #include <tuple>
 #include <utility>
 
@@ -44,6 +43,7 @@
 #include <components/common/time/clock.hpp>
 #include <components/crashcatcher/crash.hpp>
 #include <components/debug/debuglog.hpp>
+#include <components/disk/filesystem.hpp>
 #include <components/files/conversion.hpp>
 #include <components/nav/navigator/navigator.hpp>
 #include <components/platform/heap.hpp>
@@ -81,11 +81,18 @@ GameHeld readGameHeld() {
 }
 } // namespace
 
-Measurer::Measurer(Threads::ThreadSystem& threads, const SessionRequest& request, RunRecord& record)
-    : mRequest(request)
+Measurer::Measurer(
+    Threads::ThreadSystem& threads,
+    Disk::FileSystem& disk,
+    const SessionRequest& request,
+    RunRecord& record
+)
+    : mDisk(disk)
+    , mRequest(request)
     , mRecord(record)
     , mProfiling(request.mPerfControl)
-    , mCardWatch(threads) {}
+    , mCardWatch(threads, disk)
+    , mCounters(disk) {}
 
 void Measurer::reserve(const std::span<const Stop> stops) {
     // Reserved once at the longest stop's length, so no measured frame grows a vector. A window that runs until
@@ -317,10 +324,9 @@ void Measurer::writeNotFiniteFrame(Rtx::Renderer& renderer) {
     }
 
     // A folder that could not be made shows as the write's failure, which names the file and the reason.
-    std::error_code unmade;
-    std::filesystem::create_directories(mRequest.mKeptFrames, unmade);
+    std::ignore = mDisk.makeFolders(mRequest.mKeptFrames);
     const std::filesystem::path file = mRequest.mKeptFrames / std::format("frame-{}-not-finite.txt", kept->mFrame);
-    const Result<void, std::string> written = writeReport(file, describeNotFiniteFrame(*kept));
+    const Result<void, std::string> written = writeReport(mDisk, file, describeNotFiniteFrame(*kept));
     mFailure += written.isOk()
         ? std::format("; what frame {} held is in {}", kept->mFrame, Files::pathToUnicodeString(file))
         : std::format("; what frame {} held was not written: {}", kept->mFrame, written.error());
@@ -333,8 +339,9 @@ void Measurer::writeFilmFrame(
 ) {
     const Rtx::FrameExtents extents = context.mBackend.getExtents();
     context.mRenderer.readShownPixels(mFilmPixels);
-    const Result<void, std::string> written
-        = writePng(film.mDirectory / frameName(number), extents.mOutputWidth, extents.mOutputHeight, mFilmPixels);
+    const Result<void, std::string> written = writePng(
+        mDisk, film.mDirectory / frameName(number), extents.mOutputWidth, extents.mOutputHeight, mFilmPixels
+    );
     if (!written.isOk()) {
         mFailure = std::format("frame {} of the film: {}", number, written.error());
     }
@@ -351,7 +358,7 @@ void Measurer::keepPicture(const Rtx::FrameResult& finished, const Rtx::FrameExt
     }
 
     const Result<void, std::string> written = writePng(
-        mRequest.mPictures / std::format("{}-{}.png", row->mView, row->mFrame), extents.mOutputWidth,
+        mDisk, mRequest.mPictures / std::format("{}-{}.png", row->mView, row->mFrame), extents.mOutputWidth,
         extents.mOutputHeight, finished.mPixels
     );
     if (!written.isOk() && mFailure.empty()) {

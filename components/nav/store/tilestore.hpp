@@ -15,6 +15,10 @@
 #include "placeindex.hpp"
 #include "tilepack.hpp"
 
+namespace Disk {
+class FileSystem;
+}
+
 namespace Threads {
 class ThreadSystem;
 }
@@ -39,7 +43,7 @@ public:
     static constexpr std::uint32_t sVersion = 16;
 
     /// @param directory where the store stands, made if it is not there.
-    TileStore(Threads::ThreadSystem& threads, const std::filesystem::path& directory);
+    TileStore(Threads::ThreadSystem& threads, Disk::FileSystem& disk, const std::filesystem::path& directory);
 
     /// Where the tiles of `content` are, or nothing where its places were not all built.
     std::optional<PlaceIndex> readIndex(const ContentStore::Key& content);

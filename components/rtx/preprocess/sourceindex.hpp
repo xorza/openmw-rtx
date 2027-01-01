@@ -13,6 +13,10 @@
 #include <components/resource/imageheader.hpp>
 #include <components/rtx/preprocess/passkit/headerderived.hpp>
 
+namespace Disk {
+class FileSystem;
+}
+
 namespace Rtx {
 /// What a source file came to where it was last read: the header's shape, and what was derived of its texels.
 struct SourceRecord {
@@ -54,7 +58,7 @@ public:
     }
 
     /// The index at `path`, read whole where it stands under this build's signature.
-    explicit SourceIndex(const std::filesystem::path& path);
+    SourceIndex(Disk::FileSystem& disk, const std::filesystem::path& path);
 
     SourceIndex(const SourceIndex&) = delete;
     SourceIndex& operator=(const SourceIndex&) = delete;

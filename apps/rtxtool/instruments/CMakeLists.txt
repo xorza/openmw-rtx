@@ -14,6 +14,7 @@ openmw_add_library(
         openmw-platform
         openmw-threads
     PRIVATE_DEPENDS
+        openmw-disk
         openmw-common-bytes
         openmw-common-math
         openmw-nav

@@ -10,6 +10,7 @@
 #include <string>
 #include <system_error>
 
+#include <components/disk/filesystem.hpp>
 #include <components/platform/wholefile.hpp>
 
 namespace Rtx {
@@ -42,6 +43,7 @@ void spell(std::string& out, T value) {
 
 template <class T>
 void write(
+    Disk::FileSystem& disk,
     const std::filesystem::path& to,
     const TableName& name,
     std::span<const T> values,
@@ -70,22 +72,37 @@ void write(
     text += "    } };\n}\n";
 
     // The filesystem's own error, which carries the path as it stands.
-    const Result<void, Platform::IoError> written = Platform::writeWhole(to, text, Platform::Durability::Whole);
+    const Result<void, Platform::IoError> written = disk.writeWhole(to, text, Platform::Durability::Whole);
     if (!written.isOk()) {
         throw std::filesystem::filesystem_error("could not write the table", to, written.error().mCode);
     }
 }
 } // namespace
 
-void writeTable(const std::filesystem::path& to, const TableName& name, std::span<const float> values) {
-    write(to, name, values, "float");
+void writeTable(
+    Disk::FileSystem& disk,
+    const std::filesystem::path& to,
+    const TableName& name,
+    std::span<const float> values
+) {
+    write(disk, to, name, values, "float");
 }
 
-void writeTable(const std::filesystem::path& to, const TableName& name, std::span<const std::uint8_t> values) {
-    write(to, name, values, "std::uint8_t");
+void writeTable(
+    Disk::FileSystem& disk,
+    const std::filesystem::path& to,
+    const TableName& name,
+    std::span<const std::uint8_t> values
+) {
+    write(disk, to, name, values, "std::uint8_t");
 }
 
-void writeTable(const std::filesystem::path& to, const TableName& name, std::span<const std::uint32_t> values) {
-    write(to, name, values, "std::uint32_t");
+void writeTable(
+    Disk::FileSystem& disk,
+    const std::filesystem::path& to,
+    const TableName& name,
+    std::span<const std::uint32_t> values
+) {
+    write(disk, to, name, values, "std::uint32_t");
 }
 } // namespace Rtx

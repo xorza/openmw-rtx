@@ -12,6 +12,7 @@ openmw_add_library(
         openmw-rtx-vulkan-device-lifetime
         openmw-rtx-vulkan-device-memory
     PRIVATE_DEPENDS
+        openmw-disk
         openmw-crash-notes
         openmw-platform
         openmw-crashcatcher

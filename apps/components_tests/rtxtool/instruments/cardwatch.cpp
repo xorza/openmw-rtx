@@ -8,6 +8,7 @@
 #include <apps/rtxtool/instruments/cardwatch.hpp>
 #include <apps/rtxtool/instruments/gpuclock.hpp>
 #include <apps/rtxtool/instruments/nvml.hpp>
+#include <components/disk/filesystem.hpp>
 #include <components/platform/cardaddress.hpp>
 #include <components/platform/gpu.hpp>
 #include <components/threads/threadsystem.hpp>
@@ -132,6 +133,7 @@ TEST(RtxCardAddressTest, eachReaderSpellsTheAddressItsOwnWay) {
 /// **A card the watch cannot read is not read, and each window says why**: none named, one
 /// with no address, and one of a vendor no reader reads.
 TEST(RtxCardWatchTest, aCardItCannotReadIsNotReadAndTheReportSaysWhy) {
+    Disk::FileSystem disk;
     Threads::ThreadSystem threads(2);
     const auto why = [](CardWatch& watch) {
         const CardWindows windows = watch.stop();
@@ -140,14 +142,14 @@ TEST(RtxCardWatchTest, aCardItCannotReadIsNotReadAndTheReportSaysWhy) {
         return describeCard(windows.mPlace.mShare);
     };
 
-    CardWatch unnamed(threads, std::chrono::milliseconds(5));
+    CardWatch unnamed(threads, disk, std::chrono::milliseconds(5));
     EXPECT_EQ(why(unnamed), "card not watched: no card was named");
 
-    CardWatch unaddressed(threads, std::chrono::milliseconds(5));
+    CardWatch unaddressed(threads, disk, std::chrono::milliseconds(5));
     unaddressed.watch(Platform::Gpu::CardAddress{ .mVendor = Platform::Gpu::Vendor::Nvidia, .mPci = std::nullopt });
     EXPECT_EQ(why(unaddressed), "card not watched: the renderer's device names no PCI address");
 
-    CardWatch unread(threads, std::chrono::milliseconds(5));
+    CardWatch unread(threads, disk, std::chrono::milliseconds(5));
     unread.watch(
         Platform::Gpu::CardAddress{ .mVendor = Platform::Gpu::Vendor::Intel, .mPci = Platform::Gpu::PciAddress{} }
     );

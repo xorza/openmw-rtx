@@ -10,6 +10,7 @@
 #include <system_error>
 
 #include <components/debug/debuglog.hpp>
+#include <components/disk/filesystem.hpp>
 #include <components/platform/gpu.hpp>
 #include <components/version/version.hpp>
 
@@ -83,7 +84,7 @@ Debug::Level ngxLevelOf(const std::string_view message) {
     return told ? Debug::Info : Debug::Debug;
 }
 
-Application::Application(const DlssLibrary::Folders& folders) {
+Application::Application(Disk::FileSystem& disk, const DlssLibrary::Folders& folders) {
     // NGX's own level `On`, its errors and its steps, and not `Verbose`, which repeats every
     // configuration file it looks for at every feature. The game's log is the one sink: no
     // `nvngx.log` beside the library and nothing on standard output.
@@ -93,19 +94,18 @@ Application::Application(const DlssLibrary::Folders& folders) {
         .DisableOtherLoggingSinks = true,
     };
 
-    std::error_code error;
     if (!folders.mRuntime.empty()) {
         mSearchPath = folders.mRuntime.wstring();
         mSearchPaths[0] = mSearchPath.c_str();
         mCommon.PathList.Path = mSearchPaths.data();
         mCommon.PathList.Length = 1;
 
-        std::filesystem::create_directories(folders.mRuntime, error);
-        if (!error) {
+        if (disk.makeFolders(folders.mRuntime).isOk()) {
             mDataPath = mSearchPath;
         }
     }
     if (mDataPath.empty()) {
+        std::error_code error;
         mDataPath = std::filesystem::temp_directory_path(error).wstring();
     }
 }

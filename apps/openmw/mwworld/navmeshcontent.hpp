@@ -6,6 +6,10 @@
 #include <components/contentstore/key.hpp>
 #include <components/nav/types/agentbounds.hpp>
 
+namespace Disk {
+class FileSystem;
+}
+
 namespace Nav {
 struct BuildSettings;
 }
@@ -24,6 +28,7 @@ class ESMStore;
 /// **Nothing is read but the stamps**, so a file changed with its stamp kept goes unseen. That costs tiles built in
 /// play and never gives a wrong one, as each tile is keyed by its own ground.
 ContentStore::Key makeNavMeshContentKey(
+    Disk::FileSystem& disk,
     const ESMStore& store,
     std::span<const std::filesystem::path> files,
     const VFS::Manager& vfs,

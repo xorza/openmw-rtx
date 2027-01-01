@@ -11,6 +11,10 @@
 #include <components/nav/tile/tilegeometry.hpp>
 #include <components/platform/wholefile.hpp>
 
+namespace Disk {
+class FileSystem;
+}
+
 /// Tiles of a content taken out of it for a bench to build, so that it builds what the game does. The game links none
 /// of it.
 namespace Nav {
@@ -35,7 +39,11 @@ enum class CorpusError : std::uint8_t {
 /// ground as often as the content has it.
 bool isInCorpus(const ContentStore::Key& key, std::uint32_t every);
 
-Result<void, Platform::IoError> writeCorpus(const std::filesystem::path& path, std::span<const CorpusTile> tiles);
+Result<void, Platform::IoError> writeCorpus(
+    Disk::FileSystem& disk,
+    const std::filesystem::path& path,
+    std::span<const CorpusTile> tiles
+);
 
-Result<std::vector<CorpusTile>, CorpusError> readCorpus(const std::filesystem::path& path);
+Result<std::vector<CorpusTile>, CorpusError> readCorpus(Disk::FileSystem& disk, const std::filesystem::path& path);
 } // namespace Nav

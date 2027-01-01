@@ -10,6 +10,10 @@
 
 #include "verbs.hpp"
 
+namespace Disk {
+class FileSystem;
+}
+
 namespace RtxTool {
 /// The harness's own folder in the build tree that built it, `RTX_HARNESS_DIR`: its places and
 /// suites, its shaders and the driver's caches. Outside any bundle and named by no
@@ -40,7 +44,7 @@ public:
     /// @param named `--shaders`' folder, or an empty path for the build's own sets.
     /// @throws Crash::InputError where a folder's set cannot be read, or `named` is asked with `source` or of
     ///         a verb that counts, whose modules a plain set's are not.
-    HarnessShaders(Verb verb, bool source, const std::filesystem::path& named);
+    HarnessShaders(Disk::FileSystem& disk, Verb verb, bool source, const std::filesystem::path& named);
 
     /// Pinned: a folder's set points into what this holds.
     HarnessShaders(const HarnessShaders&) = delete;

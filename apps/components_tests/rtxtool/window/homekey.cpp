@@ -20,6 +20,7 @@
 #include <apps/rtxtool/window/homekey.hpp>
 #include <apps/rtxtool/window/keyedge.hpp>
 #include <components/common/language/result.hpp>
+#include <components/disk/filesystem.hpp>
 #include <components/measures/worldposition.hpp>
 #include <components/rtx/base/frameextents.hpp>
 #include <components/sky/weather.hpp>
@@ -93,6 +94,7 @@ TEST(RtxToolKeyEdgeTest, aKeyHeldAcrossFramesIsOnePress) {
 }
 
 TEST(RtxToolHomeKeyTest, aPressKeepsTheFrameItAskedForAndAPressInFlightWaitsForIt) {
+    Disk::FileSystem disk;
     Threads::ThreadSystem threads(2);
     const std::filesystem::path dir = TestingOpenMW::currentTestDirPath();
     const std::filesystem::path keys = dir / "keys.cfg";
@@ -100,7 +102,7 @@ TEST(RtxToolHomeKeyTest, aPressKeepsTheFrameItAskedForAndAPressInFlightWaitsForI
     const Rtx::FrameExtents extents = twoByOne();
 
     {
-        HomeKey home(threads, keys, pictures);
+        HomeKey home(threads, disk, keys, pictures);
         EXPECT_FALSE(home.wantsPicture());
 
         home.press();
@@ -130,7 +132,7 @@ TEST(RtxToolHomeKeyTest, aPressKeepsTheFrameItAskedForAndAPressInFlightWaitsForI
     EXPECT_EQ(descriptionOf(pictures / "pier-1.png"), describeStanding(noteOf(10)));
     EXPECT_EQ(descriptionOf(pictures / "pier-2.png"), describeStanding(noteOf(13)));
     EXPECT_FALSE(std::filesystem::exists(pictures / "pier-3.png"));
-    const Result<PngImage, std::string> first = readPng(pictures / "pier-1.png");
+    const Result<PngImage, std::string> first = readPng(disk, pictures / "pier-1.png");
     ASSERT_TRUE(first.isOk()) << first.error();
     std::vector<std::uint16_t> widened;
     widened.reserve(sPixels.size());
@@ -145,6 +147,7 @@ TEST(RtxToolHomeKeyTest, aPressKeepsTheFrameItAskedForAndAPressInFlightWaitsForI
 /// free number. A press whose frame the device answered past, or answered without a copy,
 /// writes nothing — and the next press is not held up by it.
 TEST(RtxToolHomeKeyTest, aPictureNeverOverwritesAndACopyThatDidNotComeIsNoPicture) {
+    Disk::FileSystem disk;
     Threads::ThreadSystem threads(2);
     const std::filesystem::path dir = TestingOpenMW::currentTestDirPath();
     const std::filesystem::path pictures = dir / "pictures";
@@ -154,7 +157,7 @@ TEST(RtxToolHomeKeyTest, aPictureNeverOverwritesAndACopyThatDidNotComeIsNoPictur
     std::ofstream(pictures / "pier-1.png") << "somebody else's";
 
     {
-        HomeKey home(threads, {}, pictures);
+        HomeKey home(threads, disk, {}, pictures);
         Place note = noteOf(5);
 
         home.press();

@@ -57,11 +57,15 @@ bool takeIndices(
 }
 } // namespace
 
-PreparationManifest PreparationManifest::read(const std::filesystem::path& path, const std::uint64_t signature) {
+PreparationManifest PreparationManifest::read(
+    Disk::FileSystem& disk,
+    const std::filesystem::path& path,
+    const std::uint64_t signature
+) {
     // A manifest that does not read is an empty one, whatever kept it from reading.
     ByteBuffer bytes;
     const std::optional<std::span<const std::byte>> body
-        = ContentStore::RecordFile::read(path, sKind, signature, bytes);
+        = ContentStore::RecordFile::read(disk, path, sKind, signature, bytes);
     if (!body.has_value()) {
         return {};
     }

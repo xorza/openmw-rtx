@@ -36,6 +36,7 @@
 #include <apps/openmw_tests/mwphysics/farroom.hpp>
 #include <components/contentstore/key.hpp>
 #include <components/convert/convert.hpp>
+#include <components/disk/filesystem.hpp>
 #include <components/esm/esmterrain.hpp>
 #include <components/esm/refid.hpp>
 #include <components/esm3/cellref.hpp>
@@ -108,6 +109,7 @@ struct NavMeshPreparationTest : testing::Test {
             { VFS::Path::NormalizedView("meshes/cup.osgt"), &mCup } }
     );
     Threads::ThreadSystem mThreads{ 2 };
+    Disk::FileSystem mDisk;
     Resource::ResourceSystem mResources{ mThreads, mVfs.get(), 1.0, nullptr };
     Resource::BulletShapeManager mShapes{ mVfs.get(), mResources.getSceneManager(), mResources.getNifFileManager(),
         mResources.getCacheBudget() };
@@ -450,7 +452,7 @@ TEST_F(NavMeshPreparationTest, everyTileOfACellIsReadAfterThePreparation) {
     mContent.finish();
 
     const ContentStore::Key content{ .mHash = { 1, 2 } };
-    Nav::TileStore tiles(mThreads, getFolder("navmesh"));
+    Nav::TileStore tiles(mThreads, mDisk, getFolder("navmesh"));
     EXPECT_EQ(prepare(mStore, tiles, content), 12u);
     const std::optional<Nav::PlaceIndex> places = tiles.readIndex(content);
     ASSERT_TRUE(places.has_value());
@@ -497,7 +499,7 @@ TEST_F(NavMeshPreparationTest, onlyWhatChangedIsBuiltAgain) {
     const ContentStore::Key content{ .mHash = { 1, 2 } };
     const ContentStore::Key other{ .mHash = { 3, 4 } };
 
-    Nav::TileStore tiles(mThreads, getFolder("navmesh"));
+    Nav::TileStore tiles(mThreads, mDisk, getFolder("navmesh"));
     EXPECT_FALSE(tiles.readIndex(content).has_value());
     {
         const NavMeshPreparation stopped(
@@ -543,7 +545,7 @@ TEST_F(NavMeshPreparationTest, aPlaceThatThrowsLeavesTheOthers) {
     ASSERT_TRUE(std::filesystem::remove(gone));
 
     const ContentStore::Key content{ .mHash = { 1, 2 } };
-    Nav::TileStore tiles(mThreads, getFolder("navmesh"));
+    Nav::TileStore tiles(mThreads, mDisk, getFolder("navmesh"));
     ASSERT_EQ(collectNavMeshPlaces(mStore).size(), 10u);
     EXPECT_EQ(prepare(mStore, tiles, content), 1u);
     EXPECT_TRUE(tiles.readIndex(content).has_value());
@@ -552,7 +554,7 @@ TEST_F(NavMeshPreparationTest, aPlaceThatThrowsLeavesTheOthers) {
 /// A content with nowhere to walk is prepared at once.
 TEST_F(NavMeshPreparationTest, aWorldWithNoPlacesIsPreparedAtOnce) {
     const ContentStore::Key content{ .mHash = { 1, 2 } };
-    Nav::TileStore tiles(mThreads, getFolder("navmesh"));
+    Nav::TileStore tiles(mThreads, mDisk, getFolder("navmesh"));
     ASSERT_TRUE(collectNavMeshPlaces(mStore).empty());
     EXPECT_EQ(prepare(mStore, tiles, content), 0u);
     EXPECT_TRUE(tiles.readIndex(content).has_value());
@@ -567,26 +569,27 @@ TEST_F(NavMeshPreparationTest, theContentsKeyMovesWithWhatTheMeshIsMadeOf) {
     std::ofstream(second) << "two";
     const std::vector<std::filesystem::path> files{ first, second };
     const Nav::AgentBounds outdoors = getDefaultAgentBounds();
-    const auto makeKey = [&] { return makeNavMeshContentKey(mStore, files, *mVfs, mSettings, outdoors); };
+    const auto makeKey = [&] { return makeNavMeshContentKey(mDisk, mStore, files, *mVfs, mSettings, outdoors); };
     const ContentStore::Key key = makeKey();
     EXPECT_EQ(makeKey(), key);
 
     Nav::BuildSettings settings = mSettings;
     settings.mMaxSlope += 1;
-    EXPECT_NE(makeNavMeshContentKey(mStore, files, *mVfs, settings, outdoors), key);
+    EXPECT_NE(makeNavMeshContentKey(mDisk, mStore, files, *mVfs, settings, outdoors), key);
     settings = mSettings;
     settings.mSwimHeightScale += 0.1f;
-    EXPECT_NE(makeNavMeshContentKey(mStore, files, *mVfs, settings, outdoors), key);
+    EXPECT_NE(makeNavMeshContentKey(mDisk, mStore, files, *mVfs, settings, outdoors), key);
     Nav::AgentBounds larger = outdoors;
     larger.mHalfExtents.z() += 1;
-    EXPECT_NE(makeNavMeshContentKey(mStore, files, *mVfs, mSettings, larger), key);
-    EXPECT_NE(makeNavMeshContentKey(mStore, std::vector{ second, first }, *mVfs, mSettings, outdoors), key);
+    EXPECT_NE(makeNavMeshContentKey(mDisk, mStore, files, *mVfs, mSettings, larger), key);
+    EXPECT_NE(makeNavMeshContentKey(mDisk, mStore, std::vector{ second, first }, *mVfs, mSettings, outdoors), key);
 
     const std::filesystem::path scripts = TestingOpenMW::currentTestDirPath() / "mod.omwscripts";
     std::ofstream(scripts) << "PLAYER: mod.lua";
-    EXPECT_EQ(makeNavMeshContentKey(mStore, std::vector{ first, scripts, second }, *mVfs, mSettings, outdoors), key)
-        << "a file that names scripts holds nothing to walk on";
-    EXPECT_NE(makeNavMeshContentKey(mStore, std::vector{ first }, *mVfs, mSettings, outdoors), key);
+    EXPECT_EQ(
+        makeNavMeshContentKey(mDisk, mStore, std::vector{ first, scripts, second }, *mVfs, mSettings, outdoors), key
+    ) << "a file that names scripts holds nothing to walk on";
+    EXPECT_NE(makeNavMeshContentKey(mDisk, mStore, std::vector{ first }, *mVfs, mSettings, outdoors), key);
 
     ESM::Miscellaneous cup;
     cup.blank();

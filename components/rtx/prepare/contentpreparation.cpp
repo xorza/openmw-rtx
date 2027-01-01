@@ -167,7 +167,7 @@ ContentPreparation::ContentPreparation(const PreparationSetup& setup, Preparatio
     , mModels(std::move(content.mModels))
     , mLayers(layersWith(std::move(content.mLayers), content.mTextures))
     , mLayerNames(namesOf(mLayers))
-    , mManifest(PreparationManifest::read(manifestOf(setup.mStore), mSignature))
+    , mManifest(PreparationManifest::read(setup.mDisk, manifestOf(setup.mStore), mSignature))
     , mManifestWrites(setup.mStore, sManifestName, std::chrono::steady_clock::now(), setup.mManifestEvery)
     , mDay(setup.mDay)
     , mBudget(setup.mBudget)

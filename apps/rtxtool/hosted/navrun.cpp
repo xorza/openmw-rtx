@@ -5,7 +5,6 @@
 #include <chrono>
 #include <exception>
 #include <format>
-#include <fstream>
 #include <limits>
 #include <ostream>
 #include <set>
@@ -31,6 +30,8 @@
 #include <apps/openmw/mwworld/scene.hpp>
 #include <apps/openmw/mwworld/store.hpp>
 #include <apps/openmw/mwworld/worldmodel.hpp>
+#include <apps/rtxtool/instruments/reportfile.hpp>
+#include <components/common/language/result.hpp>
 #include <components/common/math/math.hpp>
 #include <components/convert/convert.hpp>
 #include <components/crashcatcher/crashinstall.hpp>
@@ -213,8 +214,9 @@ std::string sectionOf(const CellAddress& cell, const std::string_view leg) {
 }
 } // namespace
 
-NavRun::NavRun(Threads::ThreadSystem& threads, const SessionRequest& request, NavAsk ask)
+NavRun::NavRun(Threads::ThreadSystem& threads, Disk::FileSystem& disk, const SessionRequest& request, NavAsk ask)
     : mThreads(threads)
+    , mDisk(disk)
     , mInstalled{ .mSetup = request.rendererSetup(), .mRun = *this }
     , mStep(request.mStep)
     , mSaves(request.mSaves)
@@ -284,7 +286,9 @@ void NavRun::begin() {
     }
 
     if (!mAsk.mBegun.empty()) {
-        std::ofstream begun(mAsk.mBegun);
+        if (const Result<void, std::string> begun = writeReport(mDisk, mAsk.mBegun, {}); !begun.isOk()) {
+            throw std::runtime_error(begun.error());
+        }
     }
 
     // A still world: what is asked is the content's, with its people where it puts them.
@@ -335,7 +339,7 @@ bool NavRun::goOn() {
         case NavMode::Build:
             // Or the navigator's own threads build beside it.
             awaitMesh();
-            mBuild = buildWorld(mThreads, mAsk.mOnly, mAsk.mEvery, mAsk.mStore);
+            mBuild = buildWorld(mThreads, mDisk, mAsk.mOnly, mAsk.mEvery, mAsk.mStore);
             return false;
         case NavMode::Join:
             break;

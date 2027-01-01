@@ -19,6 +19,7 @@
 #include <components/contentstore/stampedrecords.hpp>
 #include <components/contentstore/store.hpp>
 #include <components/contentstore/vfsstamp.hpp>
+#include <components/disk/filesystem.hpp>
 #include <components/platform/wholefile.hpp>
 #include <components/rtx/prepare/preparationmanifest.hpp>
 #include <components/rtx/preprocess/contentpreprocessor.hpp>
@@ -49,9 +50,10 @@ ByteBuffer writeAt(const std::filesystem::path& path, PreparationManifest& manif
 
 /// How many entries the manifest read from `unsealed`, sealed and written at `path`, holds.
 std::size_t sizeOfSealed(const std::filesystem::path& path, ByteBuffer unsealed) {
+    Disk::FileSystem disk;
     ContentStore::RecordFile::seal(unsealed, sKind);
     write(path, unsealed);
-    return PreparationManifest::read(path, sSignature).size();
+    return PreparationManifest::read(disk, path, sSignature).size();
 }
 
 template <class T>
@@ -84,6 +86,7 @@ constexpr StoredKey sOwn{ .mKey = { { 0x9999aaaabbbbccccull, 0xddddeeeeffff0000u
 /// texture and the key both name stand once in the file; a manifest signed by another preparation
 /// reads as empty, as one that is not there does.
 TEST(RtxPreparationManifestTest, aManifestIsReadBackUnderItsSignatureAloneEachNameOnce) {
+    Disk::FileSystem disk;
     const std::filesystem::path path = TestingOpenMW::currentTestDirPath() / "prepared.manifest";
     PreparationManifest written;
     written.keep(
@@ -102,7 +105,7 @@ TEST(RtxPreparationManifestTest, aManifestIsReadBackUnderItsSignatureAloneEachNa
     const ByteBuffer laid = writeAt(path, written);
     EXPECT_FALSE(written.isChanged()) << "laid, its entries count as written";
 
-    const PreparationManifest read = PreparationManifest::read(path, sSignature);
+    const PreparationManifest read = PreparationManifest::read(disk, path, sSignature);
     ASSERT_EQ(read.size(), 2u);
     EXPECT_FALSE(read.isChanged());
     const std::vector<PreparationManifest::Entry> b = read.entriesOf("meshes/b.nif");
@@ -120,8 +123,8 @@ TEST(RtxPreparationManifestTest, aManifestIsReadBackUnderItsSignatureAloneEachNa
     EXPECT_EQ(countOf(bytes, "meshes/b.nif"), 1u) << "a model's name is its first file's";
     EXPECT_EQ(countOf(bytes, std::string_view(reinterpret_cast<const char*>(&sShared.mKey), sizeof(sShared.mKey))), 1u);
 
-    EXPECT_EQ(PreparationManifest::read(path, sSignature + 1).size(), 0u);
-    EXPECT_EQ(PreparationManifest::read(path.parent_path() / "missing.manifest", sSignature).size(), 0u);
+    EXPECT_EQ(PreparationManifest::read(disk, path, sSignature + 1).size(), 0u);
+    EXPECT_EQ(PreparationManifest::read(disk, path.parent_path() / "missing.manifest", sSignature).size(), 0u);
 }
 
 /// **Each path's stamp is asked of the source once**: three asks of one path and one of another
@@ -193,6 +196,7 @@ TEST(RtxKeptStampsTest, twoThreadsHaveOneStampOfAPath) {
 /// keys, of four billion in a file of a few dozen bytes, which is never an allocation of that many, and an
 /// entry whose file is an index past the names or whose key is one past the keys.
 TEST(RtxPreparationManifestTest, aFileThatClaimsMoreThanItHoldsReadsAsEmpty) {
+    Disk::FileSystem disk;
     const std::filesystem::path path = TestingOpenMW::currentTestDirPath() / "prepared.manifest";
     PreparationManifest written;
     written.keep("m", PreparationManifest::Entry{ .mDigest = 1, .mFiles = { "f" }, .mKeys = { sOwn } }, 0);
@@ -227,19 +231,20 @@ TEST(RtxPreparationManifestTest, aFileThatClaimsMoreThanItHoldsReadsAsEmpty) {
     ByteBuffer unsealed = bytes;
     unsealed.resize(unsealed.size() + sDigestBytes, std::byte{ 0 });
     write(path, unsealed);
-    EXPECT_EQ(PreparationManifest::read(path, sSignature).size(), 0u);
+    EXPECT_EQ(PreparationManifest::read(disk, path, sSignature).size(), 0u);
 }
 
 /// **A model is kept until no run named it for `ContentStore::sRecordUnnamedDaysMost` days, and a naming is a change
 /// once a day**: named on day 11 where it was filed on day 10, the manifest changed, and named on
 /// day 11 again it did not; dropped on day 42, 31 days on, and kept on day 41.
 TEST(RtxPreparationManifestTest, aModelStandsUntilNoRunNamedItForAMonth) {
+    Disk::FileSystem disk;
     const std::filesystem::path path = TestingOpenMW::currentTestDirPath() / "prepared.manifest";
     PreparationManifest written;
     written.keep("m", PreparationManifest::Entry{ .mDigest = 1, .mFiles = { "f" } }, 10);
     writeAt(path, written);
 
-    PreparationManifest read = PreparationManifest::read(path, sSignature);
+    PreparationManifest read = PreparationManifest::read(disk, path, sSignature);
     read.name("m", 1, 10);
     EXPECT_FALSE(read.isChanged()) << "named on the day it was";
     read.name("m", 2, 11);
@@ -248,7 +253,7 @@ TEST(RtxPreparationManifestTest, aModelStandsUntilNoRunNamedItForAMonth) {
     EXPECT_TRUE(read.isChanged());
     writeAt(path, read);
 
-    PreparationManifest again = PreparationManifest::read(path, sSignature);
+    PreparationManifest again = PreparationManifest::read(disk, path, sSignature);
     again.name("m", 1, 11);
     EXPECT_FALSE(again.isChanged());
     again.dropUnnamed(11 + ContentStore::sRecordUnnamedDaysMost);
@@ -273,8 +278,9 @@ struct FixedStamps final : ContentStore::FileStamps {
 /// file, it does not; and a stamp that moved is no match whatever the store holds.
 TEST(RtxPreparationManifestTest, aModelStandsOnlyWhereTheStoreHoldsEveryKeyItFiled) {
     Threads::ThreadSystem threads(2);
+    Disk::FileSystem disk;
     FixedStamps stamps;
-    ContentStore::Store store(threads, TestingOpenMW::currentTestDirPath() / "store", sContentStorePolicy);
+    ContentStore::Store store(threads, disk, TestingOpenMW::currentTestDirPath() / "store", sContentStorePolicy);
     for (const StoredKey& key : { sShared, sOwn }) {
         store.write(
             ContentStore::Filed{ .mKey = key.mKey,
@@ -297,7 +303,7 @@ TEST(RtxPreparationManifestTest, aModelStandsOnlyWhereTheStoreHoldsEveryKeyItFil
     EXPECT_TRUE(manifest.standingDigest("meshes/m.nif", stamps, store).has_value());
 
     std::filesystem::remove(store.pathOf(sOwn.mKey, storeKindOf(sOwn.mPass)));
-    ContentStore::Store reopened(threads, TestingOpenMW::currentTestDirPath() / "store", sContentStorePolicy);
+    ContentStore::Store reopened(threads, disk, TestingOpenMW::currentTestDirPath() / "store", sContentStorePolicy);
     EXPECT_FALSE(manifest.standingDigest("meshes/m.nif", stamps, reopened).has_value()) << "a key the store lost";
 
     manifest.keep(
@@ -318,6 +324,7 @@ TEST(RtxPreparationManifestTest, aModelStandsOnlyWhereTheStoreHoldsEveryKeyItFil
 /// of two named the same day.
 TEST(RtxPreparationManifestTest, aModelStandsFromEveryInstallItWasWalkedFrom) {
     Threads::ThreadSystem threads(2);
+    Disk::FileSystem disk;
 
     struct Install final : ContentStore::FileStamps {
         std::optional<ContentStore::VfsStamp> stampOf(VFS::Path::NormalizedView) override {
@@ -328,7 +335,7 @@ TEST(RtxPreparationManifestTest, aModelStandsFromEveryInstallItWasWalkedFrom) {
     };
 
     Install stamps;
-    ContentStore::Store store(threads, TestingOpenMW::currentTestDirPath() / "store", sContentStorePolicy);
+    ContentStore::Store store(threads, disk, TestingOpenMW::currentTestDirPath() / "store", sContentStorePolicy);
     const std::vector<std::string> files{ "meshes/m.nif", "textures/t.dds" };
     const auto filed = [&](std::uint64_t install) {
         stamps.mStamp = install;
@@ -350,7 +357,7 @@ TEST(RtxPreparationManifestTest, aModelStandsFromEveryInstallItWasWalkedFrom) {
 
     const std::filesystem::path path = TestingOpenMW::currentTestDirPath() / "prepared.manifest";
     writeAt(path, manifest);
-    const PreparationManifest read = PreparationManifest::read(path, sSignature);
+    const PreparationManifest read = PreparationManifest::read(disk, path, sSignature);
     EXPECT_EQ(read.size(), 2u);
     const std::vector<PreparationManifest::Entry> both = read.entriesOf("meshes/m.nif");
     ASSERT_EQ(both.size(), 2u);
@@ -401,12 +408,13 @@ TEST(RtxPreparationManifestTest, aModelStandsFromEveryInstallItWasWalkedFrom) {
 /// **A file with more entries for a model than a manifest keeps, or two of one digest, reads as empty**:
 /// no filing leaves either, and both would hold a model past what `keep` allows.
 TEST(RtxPreparationManifestTest, aFileWithTooManyOrRepeatedEntriesForAModelReadsAsEmpty) {
+    Disk::FileSystem disk;
     const std::filesystem::path path = TestingOpenMW::currentTestDirPath() / "prepared.manifest";
     PreparationManifest written;
     written.keep("m", PreparationManifest::Entry{ .mDigest = 1, .mFiles = { "f" } }, 0);
     written.keep("m", PreparationManifest::Entry{ .mDigest = 2, .mFiles = { "f" } }, 0);
     const ByteBuffer bytes = writeAt(path, written);
-    ASSERT_EQ(PreparationManifest::read(path, sSignature).size(), 2u) << "the file as laid";
+    ASSERT_EQ(PreparationManifest::read(disk, path, sSignature).size(), 2u) << "the file as laid";
 
     // The entries close the file, each its digest, its day, one file and no keys: 8 + 4 + 4 + 4 + 4 bytes,
     // after the count of them in a byte. The second's digest made the first's is two entries of one digest.

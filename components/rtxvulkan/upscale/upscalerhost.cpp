@@ -9,11 +9,16 @@
 #include <components/rtxvulkan/device/bringup/driverprofile.hpp>
 
 namespace RtxVulkan {
-UpscalerHost::UpscalerHost(const Upscaling::UpscalerChoice choice, const Rtx::HostFolders& folders)
-    : mChoice(choice)
+UpscalerHost::UpscalerHost(
+    Disk::FileSystem& disk,
+    const Upscaling::UpscalerChoice choice,
+    const Rtx::HostFolders& folders
+)
+    : mDisk(disk)
+    , mChoice(choice)
     , mFolders(DlssLibrary::foldersIn(folders.mUserLocalData, folders.mGame)) {
     if (choice == Upscaling::UpscalerChoice::Dlss) {
-        mDlss.emplace(mFolders);
+        mDlss.emplace(mDisk, mFolders);
     }
 }
 
@@ -30,7 +35,7 @@ std::vector<std::string> UpscalerHost::deviceExtensions(
 }
 
 DlssAvailability UpscalerHost::dlssOn(const DriverProfile& driver) const {
-    return DlssUpscaler::availabilityOn(driver, mFolders);
+    return DlssUpscaler::availabilityOn(mDisk, driver, mFolders);
 }
 
 const Dlss::Application& UpscalerHost::getDlss() const {

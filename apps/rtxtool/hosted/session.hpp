@@ -35,6 +35,10 @@
 #include "walkers.hpp"
 #include "worldwatch.hpp"
 
+namespace Disk {
+class FileSystem;
+}
+
 namespace Threads {
 class ThreadSystem;
 }
@@ -57,7 +61,7 @@ namespace RtxTool {
 /// somebody closes both end, and only the first ever reaches `finish`.
 class Session final : public MWRender::RtxRun, public OMW::EngineHost {
 public:
-    Session(Threads::ThreadSystem& threads, SessionRequest request);
+    Session(Threads::ThreadSystem& threads, Disk::FileSystem& disk, SessionRequest request);
 
     /// Pinned: its measurer holds the request and the record beside it, and its installed run
     /// answers to it, by reference. The request is as it was asked from here on, which nothing rewrites.

@@ -18,6 +18,10 @@
 
 #include "compare.hpp"
 
+namespace Disk {
+class FileSystem;
+}
+
 namespace RtxTool {
 /// How many frames an unfiltered picture at a held exposure warms up over: its one history is
 /// the air's, which keeps `FOG_VOLUME_HISTORY` of itself a frame, so this is where the air's
@@ -163,6 +167,7 @@ std::vector<NoiseSide> sidesStood(std::span<const NoiseSide> sides, std::span<co
 /// a side a list of its places' figures, the first side first — for a reader that is no person:
 /// `omw noise --ab` reads it, and never the report's sentences.
 Result<void, std::string> writeNoiseRecord(
+    Disk::FileSystem& disk,
     const std::filesystem::path& path,
     std::span<const std::vector<NoiseFigures>> sides
 );

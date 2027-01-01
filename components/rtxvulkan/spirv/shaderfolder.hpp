@@ -7,6 +7,10 @@
 
 #include <components/rtx/base/shaderset.hpp>
 
+namespace Disk {
+class FileSystem;
+}
+
 namespace RtxVulkan {
 /// The compiled shaders of a folder the build wrote, read whole once and held: a harness's sets and the
 /// tests', which run only from the tree that built them. The game's are compiled into it
@@ -16,7 +20,7 @@ public:
     /// Reads every `.spv` in `folder`, whose modules count into the census where `census` says they do.
     ///
     /// @throws Crash::InputError where the folder or a module in it cannot be read, or a file is not a module.
-    ShaderFolder(const std::filesystem::path& folder, bool census);
+    ShaderFolder(Disk::FileSystem& disk, const std::filesystem::path& folder, bool census);
 
     /// Pinned: the set points into what this holds.
     ShaderFolder(const ShaderFolder&) = delete;

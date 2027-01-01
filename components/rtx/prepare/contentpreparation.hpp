@@ -36,6 +36,10 @@
 #include "preparationdispatcher.hpp"
 #include "preparationmanifest.hpp"
 
+namespace Disk {
+class FileSystem;
+}
+
 namespace Threads {
 class ThreadSystem;
 }
@@ -55,6 +59,9 @@ class ContentSource;
 struct PreparationSetup {
     /// What its hands are started by, all the CPUs but the one that draws the loading screen.
     Threads::ThreadSystem& mThreads;
+
+    /// What the manifest is read through.
+    Disk::FileSystem& mDisk;
 
     /// The models' templates and their images, as the cell reader reads them.
     ContentSource& mContent;

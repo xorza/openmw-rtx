@@ -17,6 +17,7 @@
 #include <sys/syscall.h>
 #include <unistd.h>
 
+#include <components/disk/filesystem.hpp>
 #include <components/platform/wholefile.hpp>
 
 namespace RtxTool {
@@ -26,9 +27,9 @@ constexpr std::size_t sEvents = 3;
 /// The processor's own number for one kind of core, where the kernel lists the kinds apart:
 /// a generic event names in its upper half the kind it counts on, and counts nothing on the
 /// other. Nothing where the kernel lists no such kind.
-std::optional<std::uint64_t> kindNumbered(const char* path) {
+std::optional<std::uint64_t> kindNumbered(Disk::FileSystem& disk, const char* path) {
     std::string text;
-    if (!Platform::readWhole(path, text, Platform::sUnbounded).isOk()) {
+    if (!disk.readWhole(path, text, Platform::sUnbounded).isOk()) {
         return std::nullopt;
     }
 
@@ -149,14 +150,14 @@ public:
     Events& operator=(const Events&) = delete;
 };
 
-ThreadCounters::ThreadCounters()
+ThreadCounters::ThreadCounters(Disk::FileSystem& disk)
     : mEvents(std::make_unique<Events>()) {
     Events& events = *mEvents;
     // NOLINTNEXTLINE(cppcoreguidelines-pro-type-vararg): Linux's syscall
     events.mThread = static_cast<pid_t>(syscall(SYS_gettid));
 
-    const std::optional<std::uint64_t> performance = kindNumbered("/sys/devices/cpu_core/type");
-    const std::optional<std::uint64_t> efficiency = kindNumbered("/sys/devices/cpu_atom/type");
+    const std::optional<std::uint64_t> performance = kindNumbered(disk, "/sys/devices/cpu_core/type");
+    const std::optional<std::uint64_t> efficiency = kindNumbered(disk, "/sys/devices/cpu_atom/type");
     events.mTwoKinds = performance.has_value() && efficiency.has_value();
     if (events.mTwoKinds) {
         events.mGroups.push_back(Group{ .mKind = *performance << 32 });

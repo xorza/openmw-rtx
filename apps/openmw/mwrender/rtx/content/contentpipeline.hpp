@@ -12,6 +12,10 @@
 #include <components/rtx/preprocess/passkit/contentstats.hpp>
 #include <components/rtx/preprocess/texturehands.hpp>
 
+namespace Disk {
+class FileSystem;
+}
+
 namespace Threads {
 class ThreadSystem;
 }
@@ -39,8 +43,13 @@ class KeptSources;
 class ContentPipeline {
 public:
     /// @param threads what its threads are started by, which outlives this.
+    /// @param disk what the store's files are reached through, which outlives this.
     /// @param store where the content store stands (`RunSetup::mContentStore`), or nothing for none.
-    ContentPipeline(Threads::ThreadSystem& threads, const std::optional<std::filesystem::path>& store);
+    ContentPipeline(
+        Threads::ThreadSystem& threads,
+        Disk::FileSystem& disk,
+        const std::optional<std::filesystem::path>& store
+    );
 
     ContentPipeline(const ContentPipeline&) = delete;
     ContentPipeline& operator=(const ContentPipeline&) = delete;

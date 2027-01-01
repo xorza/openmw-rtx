@@ -17,6 +17,7 @@ openmw_add_library(
         openmw-files
         openmw-sky
     PRIVATE_DEPENDS
+        openmw-disk
         openmw-common-language
         openmw-common-text
         openmw-rtx-shaders

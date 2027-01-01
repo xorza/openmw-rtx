@@ -9,7 +9,9 @@
 #include <utility>
 #include <vector>
 
-#include <components/platform/folder.hpp>
+#include <components/common/language/result.hpp>
+#include <components/disk/entry.hpp>
+#include <components/disk/filesystem.hpp>
 #include <components/platform/gpu.hpp>
 #include <components/platform/linuxtext.hpp>
 #include <components/platform/wholefile.hpp>
@@ -18,8 +20,12 @@ namespace RtxTool {
 namespace {
 /// The whole of a sysfs file into `into`, or nothing where it cannot be read. `into` is the
 /// reader's own, so a reading allocates nothing once it has been read once.
-std::optional<std::string_view> readSmall(const std::filesystem::path& path, std::string& into) {
-    if (!Platform::readWhole(path, into, Platform::sUnbounded).isOk()) {
+std::optional<std::string_view> readSmall(
+    Disk::FileSystem& disk,
+    const std::filesystem::path& path,
+    std::string& into
+) {
+    if (!disk.readWhole(path, into, Platform::sUnbounded).isOk()) {
         return std::nullopt;
     }
     return std::string_view(into);
@@ -40,34 +46,38 @@ std::optional<std::uint32_t> leadingNumber(std::string_view text) {
 }
 } // namespace
 
-AmdGpu::AmdGpu(std::filesystem::path device, std::filesystem::path temperature)
-    : mDevice(std::move(device))
+AmdGpu::AmdGpu(Disk::FileSystem& disk, std::filesystem::path device, std::filesystem::path temperature)
+    : mDisk(&disk)
+    , mDevice(std::move(device))
     , mTemperature(std::move(temperature)) {
     mText.reserve(sReadBytes);
 }
 
-std::optional<AmdGpu> AmdGpu::at(const std::filesystem::path& devices, const Platform::Gpu::PciAddress& card) {
+std::optional<AmdGpu> AmdGpu::at(
+    Disk::FileSystem& disk,
+    const std::filesystem::path& devices,
+    const Platform::Gpu::PciAddress& card
+) {
     const std::filesystem::path device = devices / folderName(card);
 
     std::string text;
-    const std::optional<std::string_view> vendor = readSmall(device / "vendor", text);
+    const std::optional<std::string_view> vendor = readSmall(disk, device / "vendor", text);
     const std::optional<std::uint16_t> id = vendor.has_value() ? Platform::LinuxText::pciId(*vendor) : std::nullopt;
     if (!id.has_value() || Platform::Gpu::vendorOf(*id) != Platform::Gpu::Vendor::Amd) {
         return std::nullopt;
     }
 
     std::filesystem::path temperature;
-    const std::optional<std::vector<std::filesystem::directory_entry>> monitors
-        = Platform::listFolder(device / "hwmon");
-    for (const std::filesystem::directory_entry& hwmon :
-        monitors.value_or(std::vector<std::filesystem::directory_entry>{})) {
-        std::error_code error;
-        if (std::filesystem::exists(hwmon.path() / "temp1_input", error)) {
-            temperature = hwmon.path() / "temp1_input";
-            break;
+    if (const Result<std::vector<Disk::Entry>, std::error_code> monitors = disk.list(device / "hwmon");
+        monitors.isOk()) {
+        for (const Disk::Entry& hwmon : monitors.value()) {
+            if (disk.exists(hwmon.mPath / "temp1_input")) {
+                temperature = hwmon.mPath / "temp1_input";
+                break;
+            }
         }
     }
-    return AmdGpu(device, std::move(temperature));
+    return AmdGpu(disk, device, std::move(temperature));
 }
 
 std::string AmdGpu::folderName(const Platform::Gpu::PciAddress& card) {
@@ -76,18 +86,18 @@ std::string AmdGpu::folderName(const Platform::Gpu::PciAddress& card) {
 
 GpuClock AmdGpu::readClock() {
     std::string& text = mText;
-    const std::optional<std::string_view> core = readSmall(mDevice / "pp_dpm_sclk", text);
+    const std::optional<std::string_view> core = readSmall(*mDisk, mDevice / "pp_dpm_sclk", text);
     const std::optional<std::uint32_t> coreMhz = core.has_value() ? currentLevelMhz(*core) : std::nullopt;
     if (!coreMhz.has_value()) {
         return {};
     }
 
-    const std::optional<std::string_view> memory = readSmall(mDevice / "pp_dpm_mclk", text);
+    const std::optional<std::string_view> memory = readSmall(*mDisk, mDevice / "pp_dpm_mclk", text);
     const std::optional<std::uint32_t> memoryMhz = memory.has_value() ? currentLevelMhz(*memory) : std::nullopt;
 
     std::optional<std::uint32_t> degrees;
     if (!mTemperature.empty()) {
-        if (const std::optional<std::string_view> read = readSmall(mTemperature, text)) {
+        if (const std::optional<std::string_view> read = readSmall(*mDisk, mTemperature, text)) {
             degrees = wholeDegrees(*read);
         }
     }

@@ -48,6 +48,10 @@
 #include "rtxrun.hpp"
 #include "rtxwindow.hpp"
 
+namespace Disk {
+class FileSystem;
+}
+
 namespace Resource {
 class ResourceSystem;
 class SceneManager;
@@ -423,6 +427,7 @@ private:
     MyGUIRtx::RenderManager* mGui = nullptr;
 
     Threads::ThreadSystem& mThreads;
+    Disk::FileSystem& mDisk;
 
     /// The run a played session is, for a host that installed none. Before `mRun`, which binds
     /// to it then.

@@ -17,9 +17,11 @@
 #include <glm/vec3.hpp>
 #include <osg/Math>
 
+#include <components/common/language/result.hpp>
 #include <components/crashcatcher/crash.hpp>
+#include <components/disk/entry.hpp>
+#include <components/disk/filesystem.hpp>
 #include <components/files/conversion.hpp>
-#include <components/platform/folder.hpp>
 #include <components/platform/process.hpp>
 #include <components/sky/weather.hpp>
 
@@ -83,8 +85,8 @@ std::vector<FilmKey> readKeys(std::istream& in, std::string source) {
     return keysOf(BlockFile(in, std::move(source)));
 }
 
-std::vector<FilmKey> loadKeys(const std::filesystem::path& path) {
-    return keysOf(BlockFile::load(path));
+std::vector<FilmKey> loadKeys(Disk::FileSystem& disk, const std::filesystem::path& path) {
+    return keysOf(BlockFile::load(disk, path));
 }
 
 std::uint32_t FilmPacing::framesOf(const float seconds) const {
@@ -883,14 +885,14 @@ std::string frameName(const std::uint32_t number) {
     return std::format("{:0{}}{}", number, sFrameDigits, sFrameExtension);
 }
 
-std::size_t clearFrames(const std::filesystem::path& frames) {
+std::size_t clearFrames(Disk::FileSystem& disk, const std::filesystem::path& frames) {
     // A folder not made yet holds no film's frames.
-    if (std::error_code ignored; !std::filesystem::exists(frames, ignored)) {
+    if (!disk.exists(frames)) {
         return 0;
     }
 
-    const std::optional<std::vector<std::filesystem::directory_entry>> listed = Platform::listFolder(frames);
-    if (!listed.has_value()) {
+    const Result<std::vector<Disk::Entry>, std::error_code> listed = disk.list(frames);
+    if (!listed.isOk()) {
         throw std::runtime_error(
             std::format("the frames in {} could not be listed", Files::pathToUnicodeString(frames))
         );
@@ -902,23 +904,22 @@ std::size_t clearFrames(const std::filesystem::path& frames) {
     };
 
     std::size_t removed = 0;
-    for (const std::filesystem::directory_entry& entry : *listed) {
-        if (!written(Files::pathToUnicodeString(entry.path().filename()))) {
+    for (const Disk::Entry& entry : listed.value()) {
+        if (!written(Files::pathToUnicodeString(entry.mPath.filename()))) {
             continue;
         }
         // The message's own spelling of the path, as `filesystem_error` narrows it through the code page. A
         // frame gone since the listing is no failure, and none removed.
-        std::error_code error;
-        if (std::filesystem::remove(entry.path(), error)) {
-            ++removed;
-        } else if (error) {
+        const Result<bool, std::error_code> gone = disk.remove(entry.mPath);
+        if (!gone.isOk()) {
             throw std::runtime_error(
                 std::format(
-                    "the last film's frame {} could not be removed: {}", Files::pathToUnicodeString(entry.path()),
-                    error.message()
+                    "the last film's frame {} could not be removed: {}", Files::pathToUnicodeString(entry.mPath),
+                    gone.error().message()
                 )
             );
         }
+        removed += gone.value() ? 1 : 0;
     }
     return removed;
 }

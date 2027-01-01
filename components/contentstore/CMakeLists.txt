@@ -2,6 +2,7 @@
 openmw_add_library(
     openmw-contentstore
     DEPENDS
+        openmw-disk
         openmw-common-locking
         openmw-common-bytes
         openmw-common-hash

@@ -71,7 +71,7 @@ bool startsFromSave(const ToolLine::Places& places) {
 }
 
 /// The view a run names, or null where it named none and gave a cell instead.
-const View* findChosenView(const ToolLine::Places& places, std::vector<View>& views) {
+const View* findChosenView(Disk::FileSystem& disk, const ToolLine::Places& places, std::vector<View>& views) {
     std::string name = places.mView;
     if (name.empty()) {
         if (!places.mCell.empty() || startsFromSave(places)) {
@@ -81,7 +81,7 @@ const View* findChosenView(const ToolLine::Places& places, std::vector<View>& vi
         name = sDefaultView;
     }
 
-    views = loadViews(viewsFile());
+    views = loadViews(disk, viewsFile());
     const View* const chosen = findView(views, name);
     if (chosen == nullptr) {
         throw LineRefused(describeUnknownView(name));
@@ -151,7 +151,7 @@ Stop stageOnePlace(const Command& command, const Framed& framed) {
 
     // Holds what the view below points into, for as long as this function needs it.
     std::vector<View> views;
-    const View* found = findChosenView(places, views);
+    const View* found = findChosenView(command.mDisk, places, views);
     const CellAddress& cell = places.mCell;
 
     // A save is the place unless the line names one over it: the stop stands where the save left the player,
@@ -196,7 +196,7 @@ std::vector<Stop> stagePlaces(const Command& command, const Framed& framed, cons
     if (!named.has_value()) {
         stops.push_back(stageOnePlace(command, framed));
     } else {
-        stops = stopsFrom(viewsNamed(loadViews(viewsFile()), *named), command.mLine, framed);
+        stops = stopsFrom(viewsNamed(loadViews(command.mDisk, viewsFile()), *named), command.mLine, framed);
     }
 
     for (Stop& stop : stops) {
@@ -259,16 +259,21 @@ HostedRun sessionFor(const Command& command, Framed framed, std::vector<Stop> st
     return hosted;
 }
 
-SuiteRun chooseBenchViews(const ToolLine& line, const std::string_view ownSuite, Framed& framed) {
+SuiteRun chooseBenchViews(
+    Disk::FileSystem& disk,
+    const ToolLine& line,
+    const std::string_view ownSuite,
+    Framed& framed
+) {
     const ToolLine::Places& places = line.mPlaces;
-    const std::vector<View> views = loadViews(viewsFile());
+    const std::vector<View> views = loadViews(disk, viewsFile());
 
     SuiteRun run;
     std::vector<std::string> wanted;
     if (!places.mViews.has_value()) {
         run.mSuite = places.mSuite.value_or(std::string(ownSuite));
 
-        const std::vector<BenchSuite> suites = loadSuites(suitesFile());
+        const std::vector<BenchSuite> suites = loadSuites(disk, suitesFile());
         const BenchSuite* suite = findSuite(suites, run.mSuite);
         if (suite == nullptr) {
             std::string known;
@@ -376,7 +381,7 @@ HostedRun planBench(const Command& command, Framed framed) {
     framed.mSetup.mHeadless = !line.mWindow;
     framed.mSetup.mRun.mZoneCounters = line.mCounters;
 
-    const SuiteRun run = chooseBenchViews(command.mLine, "default", framed);
+    const SuiteRun run = chooseBenchViews(command.mDisk, command.mLine, "default", framed);
     std::vector<Stop> stops = stopsFrom(run.mViews, command.mLine, framed);
 
     const BenchSpec spec = specFrom(line);
@@ -447,7 +452,7 @@ HostedRun planCheck(const Command& command, Framed framed) {
         framed.mSetup.mRun.mProfile.mStressOverlapMs = sCheckHoldMs;
     }
 
-    const SuiteRun run = chooseBenchViews(command.mLine, "check", framed);
+    const SuiteRun run = chooseBenchViews(command.mDisk, command.mLine, "check", framed);
     std::vector<Stop> stops = stopsFrom(run.mViews, command.mLine, framed);
 
     // Every picture a stop can write, at the first place, because each leaves through a path the frame's own
@@ -484,7 +489,7 @@ HostedRun planCheck(const Command& command, Framed framed) {
 NoiseRun planNoiseRun(const Command& command, Framed framed) {
     const ToolLine::Noise& line = command.mLine.mNoise;
 
-    const SuiteRun suite = chooseBenchViews(command.mLine, "noise", framed);
+    const SuiteRun suite = chooseBenchViews(command.mDisk, command.mLine, "noise", framed);
     const Rtx::ReconstructionRequest played = framed.mSetup.mRun.mProfile.mReconstruction;
 
     NoiseRun run{ .mRun = {},
@@ -537,7 +542,9 @@ FilmRun planFilmRun(const Command& command, Framed framed) {
     pacing.mDay = framed.mDay;
     pacing.mTurn = command.mLine.mSky.mTurn;
 
-    FilmRun run{ .mRun = {}, .mPlan = planFilm(loadKeys(keys), pacing), .mFrames = outOf(command) / "frames" };
+    FilmRun run{
+        .mRun = {}, .mPlan = planFilm(loadKeys(command.mDisk, keys), pacing), .mFrames = outOf(command) / "frames"
+    };
     run.mRun = sessionFor(command, std::move(framed), stopsFor(run.mPlan, run.mFrames));
     run.mRun.mFolders = { run.mFrames };
     return run;
@@ -551,9 +558,9 @@ HostedRun planTourRun(const Command& command, Framed framed, std::function<World
     pacing.mGridRadius = Constants::CellGridRadius;
 
     // The rooms a person named as mattering, the interiors of the suite that measures them.
-    const std::vector<BenchSuite> suites = loadSuites(suitesFile());
+    const std::vector<BenchSuite> suites = loadSuites(command.mDisk, suitesFile());
     if (const BenchSuite* interiors = findSuite(suites, "interiors")) {
-        for (const View& view : viewsOfSuite(loadViews(viewsFile()), interiors->mViews)) {
+        for (const View& view : viewsOfSuite(loadViews(command.mDisk, viewsFile()), interiors->mViews)) {
             if (const CellAddress& cell = view.mPlace.mStand.mCell; !cell.empty() && !cell.isExterior()) {
                 pacing.mNamedRooms.push_back(cell.getSpelling());
             }
@@ -658,7 +665,7 @@ NavPlan planNav(const Command& command, Framed framed) {
             .mOnly = command.mLine.mPlaces.mCell,
             .mPart = command.mLine.mNav.mPart.value_or(NavPart{}),
             .mBegun = command.mLine.mNav.mPart.has_value() ? outOf(command) / "begun" : std::filesystem::path(),
-            .mList = readWalks(BlockFile::load(walksFile())) },
+            .mList = readWalks(BlockFile::load(command.mDisk, walksFile())) },
         .mOut = outOf(command) };
     plan.mRun = sessionFor(command, std::move(framed), {});
     plan.mRun.mFolders = { plan.mOut };

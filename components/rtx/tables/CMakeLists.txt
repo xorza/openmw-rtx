@@ -4,6 +4,7 @@
 openmw_add_library(
     openmw-rtx-tablemakers
     PRIVATE_DEPENDS
+        openmw-disk
         openmw-rtx-base
         openmw-rtx-shaders
         openmw-platform

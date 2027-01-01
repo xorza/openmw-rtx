@@ -3,12 +3,17 @@
 #include <cstdint>
 #include <string>
 #include <system_error>
+#include <tuple>
 #include <vector>
 
 #include <components/common/hash/digestwords.hpp>
+#include <components/common/language/result.hpp>
+#include <components/disk/entry.hpp>
+#include <components/disk/filesystem.hpp>
 #include <components/files/conversion.hpp>
-#include <components/platform/folder.hpp>
 #include <components/platform/process.hpp>
+
+#include "reportfile.hpp"
 
 namespace RtxTool {
 namespace {
@@ -24,10 +29,16 @@ std::filesystem::path cacheRootOf(const std::filesystem::path& harness, const st
 }
 } // namespace
 
-DriverCache::DriverCache(const std::filesystem::path& harness, const std::string_view name, const DigestWords& shaders)
-    : mRoot(cacheRootOf(harness, name))
+DriverCache::DriverCache(
+    Disk::FileSystem& disk,
+    const std::filesystem::path& harness,
+    const std::string_view name,
+    const DigestWords& shaders
+)
+    : mDisk(disk)
+    , mRoot(cacheRootOf(harness, name))
     , mDirectory(mRoot / Common::spellHash(shaders)) {
-    std::filesystem::create_directories(mDirectory);
+    requireFolder(mDisk, mDirectory);
 }
 
 void DriverCache::applyToDriver() const {
@@ -48,15 +59,14 @@ void DriverCache::applyToDriver() const {
 void DriverCache::sweep() const {
     // Listed whole before anything is removed, because an iterator over a directory being
     // emptied may or may not visit what follows the removal.
-    const std::optional<std::vector<std::filesystem::directory_entry>> listed = Platform::listFolder(mRoot);
-    if (!listed.has_value()) {
+    const Result<std::vector<Disk::Entry>, std::error_code> listed = mDisk.list(mRoot);
+    if (!listed.isOk()) {
         return;
     }
 
-    std::error_code failed;
-    for (const std::filesystem::directory_entry& entry : *listed) {
-        if (entry.path() != mDirectory) {
-            std::filesystem::remove_all(entry.path(), failed);
+    for (const Disk::Entry& entry : listed.value()) {
+        if (entry.mPath != mDirectory) {
+            std::ignore = mDisk.removeTree(entry.mPath);
         }
     }
 }

@@ -9,6 +9,10 @@
 
 #include <components/common/language/namedenum.hpp>
 
+namespace Disk {
+class FileSystem;
+}
+
 namespace Threads {
 class ThreadSystem;
 }
@@ -47,6 +51,7 @@ const Rtx::ShaderSet& shippedShadersOf(RtxBackend backend);
 std::unique_ptr<Rtx::Renderer> createBackend(
     RtxBackend backend,
     Threads::ThreadSystem& threads,
+    Disk::FileSystem& disk,
     const Rtx::RendererOptions& options
 );
 } // namespace MWRender

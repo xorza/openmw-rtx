@@ -15,6 +15,10 @@
 #include <components/common/language/result.hpp>
 #include <components/rtxvulkan/device/lifetime/owned.hpp>
 
+namespace Disk {
+class FileSystem;
+}
+
 namespace RtxVulkan {
 /// Where a pipeline cache is kept.
 struct PipelineCacheSpec {
@@ -36,6 +40,7 @@ struct PipelineCacheSpec {
 /// scratch and nothing worse.
 class PipelineCache {
 public:
+    /// @param disk what the file is reached through, which outlives this.
     /// @param device the handle pipelines will be created on.
     /// @param properties identifies the driver the cache was built by. Vulkan will reject a blob
     ///        that does not match, and the name carries it so that a driver update starts a new
@@ -43,6 +48,7 @@ public:
     /// @param shaders the digest of the compiled shaders the pipelines are built from
     ///        (`ShaderSet::mDigest`), which names the file.
     PipelineCache(
+        Disk::FileSystem& disk,
         VkDevice device,
         const VkPhysicalDeviceProperties& properties,
         const PipelineCacheSpec& spec,
@@ -101,6 +107,7 @@ public:
     /// and digest this run has and `accepts` takes it; nothing where there is no file; and why it
     /// was set aside otherwise. Public for the reason `accepts` is.
     static Result<Stored, std::string_view> read(
+        Disk::FileSystem& disk,
         const std::filesystem::path& path,
         const VkPhysicalDeviceProperties& properties
     );
@@ -111,6 +118,7 @@ private:
     /// process ages out like any other cache; one swept in that window costs its writer a compile.
     void sweep() const;
 
+    Disk::FileSystem& mDisk;
     VkDevice mDevice = VK_NULL_HANDLE;
 
     /// The device the file is written for, which its header names.

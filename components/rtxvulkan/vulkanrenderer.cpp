@@ -144,12 +144,17 @@ PhysicalDevice::PresentQuery presentsTo(const Surface* surface) {
 }
 } // namespace
 
-VulkanRenderer::VulkanRenderer(Threads::ThreadSystem& threads, const Rtx::RendererOptions& options)
-    : mUpscalerHost(options.mRun.mProfile.mUpscaler, options.mHostFolders)
+VulkanRenderer::VulkanRenderer(
+    Threads::ThreadSystem& threads,
+    Disk::FileSystem& disk,
+    const Rtx::RendererOptions& options
+)
+    : mUpscalerHost(disk, options.mRun.mProfile.mUpscaler, options.mHostFolders)
     , mInstance(options.mRun.mValidation, surfaceExtensionsFor(options), mUpscalerHost.instanceExtensions())
     , mSurface(options.mWindow != nullptr ? std::make_unique<Surface>(mInstance, options.mWindow) : nullptr)
     , mDevice(
           threads,
+          disk,
           mInstance,
           PhysicalDevice::select(mInstance.getHandle(), presentsTo(mSurface.get())),
           options.mShaders,

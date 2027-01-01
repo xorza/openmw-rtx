@@ -8,6 +8,10 @@
 #include <components/rtx/renderer/renderer.hpp>
 #include <components/rtx/renderer/rendereroptions.hpp>
 
+namespace Disk {
+class FileSystem;
+}
+
 namespace Threads {
 class ThreadSystem;
 }
@@ -20,6 +24,7 @@ namespace RtxVulkan {
 /// `options` alone: what the environment asks of the layers the host reads where it makes them.
 std::unique_ptr<Rtx::Renderer> createVulkanRenderer(
     Threads::ThreadSystem& threads,
+    Disk::FileSystem& disk,
     const Rtx::RendererOptions& options
 );
 

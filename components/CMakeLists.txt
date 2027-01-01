@@ -1254,6 +1254,7 @@ include("${PROJECT_SOURCE_DIR}/cmake/Libraries.cmake")
 
 add_subdirectory(common)
 add_subdirectory(platform)
+add_subdirectory(disk)
 add_subdirectory(threads)
 add_subdirectory(measures)
 add_subdirectory(pixels)

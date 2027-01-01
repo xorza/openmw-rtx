@@ -6,6 +6,10 @@
 #include <string>
 #include <string_view>
 
+namespace Disk {
+class FileSystem;
+}
+
 namespace RtxTool {
 /// What the processor counted of one thread through a place's measured frames: it says which state a leg's host
 /// rows ran in. Six legs of one build read walk medians of 1.02 to 1.53 ms at a steady clock, and the misses per
@@ -66,7 +70,9 @@ class ThreadCounters {
 public:
     /// Opens the counters on the calling thread, stopped. Where the system has none or refuses
     /// them, every count says why.
-    ThreadCounters();
+    ///
+    /// @param disk what the system's list of the processor's kinds of core is read through.
+    explicit ThreadCounters(Disk::FileSystem& disk);
     ~ThreadCounters();
 
     ThreadCounters(const ThreadCounters&) = delete;

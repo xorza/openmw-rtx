@@ -8,6 +8,7 @@
 
 #include <apps/rtxtool/instruments/drivercache.hpp>
 #include <components/common/hash/digestwords.hpp>
+#include <components/disk/filesystem.hpp>
 #include <components/platform/process.hpp>
 #include <components/testing/util.hpp>
 
@@ -23,9 +24,10 @@ std::string variable(const char* name) {
 }
 
 TEST(RtxDriverCacheTest, aCacheSitsInTheHarnessFolderInADirectoryNamedByItsShadersDigest) {
+    Disk::FileSystem disk;
     const std::filesystem::path root = TestingOpenMW::currentTestDirPath();
 
-    const DriverCache cache(root / "rtxtool", "shaders-census", sShaders);
+    const DriverCache cache(disk, root / "rtxtool", "shaders-census", sShaders);
 
     EXPECT_EQ(cache.getDirectory(), root / "rtxtool" / "shaders-census-driver-cache" / Common::spellHash(sShaders));
     EXPECT_EQ(Common::spellHash(sShaders), "0123456789abcdeffedcba9876543210");
@@ -35,8 +37,9 @@ TEST(RtxDriverCacheTest, aCacheSitsInTheHarnessFolderInADirectoryNamedByItsShade
 /// The variables are read back as the driver reads them. Left set: they are the driver's
 /// alone, and this binary makes no device.
 TEST(RtxDriverCacheTest, theDriverIsPointedAtTheCacheAndPrunesNothing) {
+    Disk::FileSystem disk;
     const std::filesystem::path root = TestingOpenMW::currentTestDirPath();
-    const DriverCache cache(root / "rtxtool", "shaders", sShaders);
+    const DriverCache cache(disk, root / "rtxtool", "shaders", sShaders);
 
     cache.applyToDriver();
     EXPECT_EQ(variable("__GL_SHADER_DISK_CACHE"), "1");
@@ -53,9 +56,10 @@ TEST(RtxDriverCacheTest, theDriverIsPointedAtTheCacheAndPrunesNothing) {
 /// and CJK together, which no single Windows code page holds: a narrowed path is refused or
 /// becomes another folder there, and the variable is read back as the driver reads it.
 TEST(RtxDriverCacheTest, aCacheUnderAFolderNamedOutsideTheCodePageReachesTheDriverWhole) {
+    Disk::FileSystem disk;
     const std::filesystem::path root
         = TestingOpenMW::currentTestDirPath() / std::filesystem::path(u8"\u043a\u044d\u0448-\u7f13\u5b58");
-    const DriverCache cache(root / "rtxtool", "shaders", sShaders);
+    const DriverCache cache(disk, root / "rtxtool", "shaders", sShaders);
 
     cache.applyToDriver();
     EXPECT_EQ(Platform::Process::environmentPath("__GL_SHADER_DISK_CACHE_PATH"), cache.getDirectory());
@@ -67,14 +71,15 @@ TEST(RtxDriverCacheTest, aCacheUnderAFolderNamedOutsideTheCodePageReachesTheDriv
 /// that are no longer there, so the sweep takes it and whatever else stands beside the new
 /// one — and leaves another set's caches and everything else in the harness's folder alone.
 TEST(RtxDriverCacheTest, aChangedShaderMovesTheCacheAndTheSweepLeavesOnlyTheNewOne) {
+    Disk::FileSystem disk;
     const std::filesystem::path root = TestingOpenMW::currentTestDirPath();
-    const std::filesystem::path before = DriverCache(root / "rtxtool", "shaders", sShaders).getDirectory();
-    const std::filesystem::path other = DriverCache(root / "rtxtool", "shaders-census", sShaders).getDirectory();
+    const std::filesystem::path before = DriverCache(disk, root / "rtxtool", "shaders", sShaders).getDirectory();
+    const std::filesystem::path other = DriverCache(disk, root / "rtxtool", "shaders-census", sShaders).getDirectory();
     std::ofstream(before / "a driver's entry") << "compiled";
     std::ofstream(before.parent_path() / "stray") << "not a cache";
     std::ofstream(root / "rtxtool" / "views.cfg") << "a neighbour";
 
-    const DriverCache after(root / "rtxtool", "shaders", sChanged);
+    const DriverCache after(disk, root / "rtxtool", "shaders", sChanged);
     ASSERT_NE(after.getDirectory(), before);
 
     after.sweep();

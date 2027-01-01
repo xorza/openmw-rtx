@@ -15,6 +15,7 @@
 #include <apps/components_tests/rtx/support/refusal.hpp>
 #include <apps/rtxtool/instruments/framehashes.hpp>
 #include <apps/rtxtool/instruments/scenedigest.hpp>
+#include <components/disk/filesystem.hpp>
 #include <components/rtx/renderer/channel.hpp>
 #include <components/rtx/renderer/framedigest.hpp>
 #include <components/rtx/renderer/framereport.hpp>
@@ -446,6 +447,7 @@ TEST(RtxFrameHashesTest, whatTheFrameHandedTheReconstructionIsAColumnOfItsOwn) {
 /// **A view whose name holds a comma is refused as the file is written**, which a row of
 /// comma-separated fields cannot take back, so the run fails where it still can.
 TEST(RtxFrameHashesTest, aViewNamedWithACommaIsRefusedAsItIsWritten) {
+    Disk::FileSystem disk;
     FrameHashes hashes;
     hashes.note("-2,-9", 1, 10, ScenePartDigests{});
     Rtx::FrameResult finished;
@@ -454,14 +456,15 @@ TEST(RtxFrameHashesTest, aViewNamedWithACommaIsRefusedAsItIsWritten) {
     ASSERT_TRUE(hashes.picture(finished).has_value());
 
     const std::filesystem::path file = TestingOpenMW::currentTestDirPath() / "hashes-comma.csv";
-    EXPECT_FALSE(hashes.write(file).isOk());
+    EXPECT_FALSE(hashes.write(disk, file).isOk());
 }
 
 TEST(RtxFrameHashesTest, aRunSurvivesTheFileItIsWrittenTo) {
+    Disk::FileSystem disk;
     const std::filesystem::path file = TestingOpenMW::currentTestDirPath() / "hashes-test.csv";
 
-    ASSERT_TRUE(plainRun(Upscaling::Upscale::Quality).write(file).isOk());
-    const FrameHashes read = FrameHashes::read(file);
+    ASSERT_TRUE(plainRun(Upscaling::Upscale::Quality).write(disk, file).isOk());
+    const FrameHashes read = FrameHashes::read(disk, file);
 
     ASSERT_EQ(read.frameCount(), 1u);
 
@@ -482,8 +485,8 @@ TEST(RtxFrameHashesTest, aRunSurvivesTheFileItIsWrittenTo) {
 
     // And whether the denoiser composed it comes back too.
     const std::filesystem::path denoisedFile = TestingOpenMW::currentTestDirPath() / "hashes-denoised-test.csv";
-    ASSERT_TRUE(denoisedRunOf(sPixels, digestOf(100)).write(denoisedFile).isOk());
-    const FrameHashes denoisedRead = FrameHashes::read(denoisedFile);
+    ASSERT_TRUE(denoisedRunOf(sPixels, digestOf(100)).write(disk, denoisedFile).isOk());
+    const FrameHashes denoisedRead = FrameHashes::read(disk, denoisedFile);
     EXPECT_EQ(onlyView(denoisedRunOf(sPixels, digestOf(100)).against(denoisedRead)).mConfigurationDiffering, 0u);
     EXPECT_EQ(onlyView(runOf(partsOf(100), sPixels).against(denoisedRead)).mConfigurationDiffering, 1u);
 
@@ -535,6 +538,7 @@ TEST(RtxFrameHashesTest, aRunSurvivesTheFileItIsWrittenTo) {
 }
 
 TEST(RtxFrameHashesTest, aRowIsNotedAtTheFrameAndPicturedWhenItComesBack) {
+    Disk::FileSystem disk;
     FrameHashes run;
     run.note("somewhere", 1, 100, partsOf(100));
     run.note("somewhere", 2, 101, partsOf(100));
@@ -591,15 +595,18 @@ TEST(RtxFrameHashesTest, aRowIsNotedAtTheFrameAndPicturedWhenItComesBack) {
     FrameHashes half;
     half.note("somewhere", 1, 7, partsOf(100));
     const std::filesystem::path file = TestingOpenMW::currentTestDirPath() / "hashes-half.csv";
-    TestingOpenMW::expectDies([&] { static_cast<void>(half.write(file)); }, "frames were noted and never pictured");
+    TestingOpenMW::expectDies(
+        [&] { static_cast<void>(half.write(disk, file)); }, "frames were noted and never pictured"
+    );
 }
 
 TEST(RtxFrameHashesTest, aFileWhoseViewIsOutOfFrameOrderIsRefused) {
+    Disk::FileSystem disk;
     FrameHashes run;
     add(run, 1, sPixels, partsOf(100));
     add(run, 2, sPixels, partsOf(100));
     const std::filesystem::path file = TestingOpenMW::currentTestDirPath() / "hashes-order.csv";
-    ASSERT_TRUE(run.write(file).isOk());
+    ASSERT_TRUE(run.write(disk, file).isOk());
 
     std::ifstream in(file);
     std::string header;
@@ -621,10 +628,11 @@ TEST(RtxFrameHashesTest, aFileWhoseViewIsOutOfFrameOrderIsRefused) {
 /// whose last digit is no hexadecimal one, each read up to the stray character and kept
 /// what came before it.
 TEST(RtxFrameHashesTest, aFileWithAPartialNumberIsRefused) {
+    Disk::FileSystem disk;
     FrameHashes run;
     add(run, 1, sPixels, partsOf(100));
     const std::filesystem::path file = TestingOpenMW::currentTestDirPath() / "hashes-partial.csv";
-    ASSERT_TRUE(run.write(file).isOk());
+    ASSERT_TRUE(run.write(disk, file).isOk());
 
     std::string header;
     std::string row;
@@ -633,7 +641,7 @@ TEST(RtxFrameHashesTest, aFileWithAPartialNumberIsRefused) {
         std::getline(in, header);
         std::getline(in, row);
     }
-    ASSERT_NO_THROW(FrameHashes::read(file));
+    ASSERT_NO_THROW(FrameHashes::read(disk, file));
 
     const auto field = [&](std::size_t at) {
         std::size_t from = 0;

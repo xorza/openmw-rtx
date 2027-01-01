@@ -21,6 +21,10 @@
 #include "toolline.hpp"
 #include "verbs.hpp"
 
+namespace Disk {
+class FileSystem;
+}
+
 namespace Threads {
 class ThreadSystem;
 }
@@ -35,6 +39,7 @@ namespace RtxTool {
 /// reads — the one the driver's cache was pointed at.
 struct Command {
     Threads::ThreadSystem& mThreads;
+    Disk::FileSystem& mDisk;
     const ToolLine& mLine;
     Files::ConfigurationManager& mConfig;
 
@@ -94,7 +99,7 @@ struct SuiteRun {
 ///
 /// @param ownSuite the suite the verb runs when neither `--views` nor `--suite` names one: `bench` measures the
 ///        frame budget's places and `check` walks a route as well.
-SuiteRun chooseBenchViews(const ToolLine& line, std::string_view ownSuite, Framed& framed);
+SuiteRun chooseBenchViews(Disk::FileSystem& disk, const ToolLine& line, std::string_view ownSuite, Framed& framed);
 
 /// The one place a `SessionRequest` is built: the stops as the command's row holds them, the setup the line
 /// framed, and what every run reads off the line besides. A verb that wants more — a suite, a file to write —

@@ -7,6 +7,7 @@
 #include <optional>
 #include <utility>
 
+#include <components/disk/filesystem.hpp>
 #include <components/platform/gpu.hpp>
 #include <components/platform/process.hpp>
 #include <components/platform/thread.hpp>
@@ -61,8 +62,9 @@ CardShare CardTally::summarise(const double seconds) const {
     return share;
 }
 
-CardWatch::CardWatch(Threads::ThreadSystem& threads, const std::chrono::milliseconds period)
+CardWatch::CardWatch(Threads::ThreadSystem& threads, Disk::FileSystem& disk, const std::chrono::milliseconds period)
     : mThreads(threads)
+    , mDisk(disk)
     , mPeriod(period)
     , mTally(Platform::Process::currentId())
     , mBegan(std::chrono::steady_clock::now()) {}
@@ -101,7 +103,7 @@ void CardWatch::open(const Platform::Gpu::CardAddress& card) {
             mReader.emplace<Nvml>(*card.mPci);
             return;
         case Platform::Gpu::Vendor::Amd:
-            if (std::optional<AmdGpu> amd = AmdGpu::at(std::filesystem::path(AmdGpu::sDevices), *card.mPci)) {
+            if (std::optional<AmdGpu> amd = AmdGpu::at(mDisk, std::filesystem::path(AmdGpu::sDevices), *card.mPci)) {
                 mReader.emplace<AmdGpu>(std::move(*amd));
             } else {
                 mReader = UnreadCard{ "amdgpu lists no card at the renderer's address" };

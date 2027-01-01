@@ -13,6 +13,7 @@
 #include <components/common/language/result.hpp>
 #include <components/common/text/algorithm.hpp>
 #include <components/contentstore/vfsstamp.hpp>
+#include <components/disk/filesystem.hpp>
 #include <components/esm3/loadacti.hpp>
 #include <components/esm3/loadcont.hpp>
 #include <components/esm3/loadcrea.hpp>
@@ -89,6 +90,7 @@ void addRecords(ContentStore::Digest& digest, const ESMStore& store) {
 } // namespace
 
 ContentStore::Key makeNavMeshContentKey(
+    Disk::FileSystem& disk,
     const ESMStore& store,
     const std::span<const std::filesystem::path> files,
     const VFS::Manager& vfs,
@@ -107,7 +109,7 @@ ContentStore::Key makeNavMeshContentKey(
             continue; // names scripts, and what those made of the records is told below
         }
         digest.add(std::span<const char>(Files::pathToUnicodeString(file)));
-        const Result<Platform::FileStat, std::error_code> stat = Platform::statOf(file);
+        const Result<Platform::FileStat, std::error_code> stat = disk.stat(file);
         if (stat.isOk()) {
             digest.add(stat.value().mSize);
             digest.add(stat.value().mModified.time_since_epoch().count());

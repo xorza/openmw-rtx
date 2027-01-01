@@ -10,6 +10,7 @@
 
 #include <components/common/bytes/bytebuffer.hpp>
 #include <components/crashcatcher/notes/inputerror.hpp>
+#include <components/disk/filesystem.hpp>
 #include <components/platform/wholefile.hpp>
 
 namespace RtxVulkan {
@@ -30,10 +31,9 @@ std::string spelledPath(const std::filesystem::path& path) {
     return std::string(spelled.begin(), spelled.end());
 }
 
-std::vector<std::uint32_t> readSpirv(const std::filesystem::path& path) {
+std::vector<std::uint32_t> readSpirv(Disk::FileSystem& disk, const std::filesystem::path& path) {
     ByteBuffer bytes;
-    if (const Result<void, Platform::IoError> read = Platform::readWhole(path, bytes, Platform::sUnbounded);
-        !read.isOk()) {
+    if (const Result<void, Platform::IoError> read = disk.readWhole(path, bytes, Platform::sUnbounded); !read.isOk()) {
         throw Crash::InputError("cannot read " + spelledPath(path) + ": " + read.error().mCode.message());
     }
 

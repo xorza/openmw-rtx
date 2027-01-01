@@ -8,6 +8,7 @@
 
 #include <gtest/gtest.h>
 
+#include <components/disk/filesystem.hpp>
 #include <components/rtx/tables/tablesource.hpp>
 #include <components/testing/util.hpp>
 
@@ -23,10 +24,11 @@ std::string textOf(const std::filesystem::path& path) {
 /// tenth is `0x3dcccccd`, `99999a`; the largest float is all ones. A negative zero keeps its
 /// sign, and the thirteenth value opens a line of its own.
 TEST(RtxTableSourceTest, aFloatTableIsItsValuesToTheBit) {
+    Disk::FileSystem disk;
     const std::filesystem::path to = TestingOpenMW::currentTestDirPath() / "floats.cpp";
     const std::array<float, 13> values{ 0.5f, -0.25f, 0.0f, -0.0f, 1.0f / 3.0f, 1.0f, 3.0f, 0.1f,
         std::numeric_limits<float>::max(), 2.0f, 0.75f, 0.125f, 1.5f };
-    writeTable(to, TableName{ .mHeader = "components/rtx/frame/floats.hpp", .mName = "sFloats" }, values);
+    writeTable(disk, to, TableName{ .mHeader = "components/rtx/frame/floats.hpp", .mName = "sFloats" }, values);
 
     EXPECT_EQ(
         textOf(to),
@@ -57,10 +59,11 @@ TEST(RtxTableSourceTest, aFloatTableIsItsValuesToTheBit) {
 
 /// A byte in decimal, and a table written again over one that stands replaces it whole.
 TEST(RtxTableSourceTest, aByteTableIsItsValuesAndReplacesTheOneBefore) {
+    Disk::FileSystem disk;
     const std::filesystem::path to = TestingOpenMW::currentTestDirPath() / "bytes.cpp";
     const TableName name{ .mHeader = "components/rtx/world/bytes.hpp", .mName = "sBytes" };
-    writeTable(to, name, std::array<std::uint8_t, 4>{ 1, 2, 3, 4 });
-    writeTable(to, name, std::array<std::uint8_t, 3>{ 0, 7, 255 });
+    writeTable(disk, to, name, std::array<std::uint8_t, 4>{ 1, 2, 3, 4 });
+    writeTable(disk, to, name, std::array<std::uint8_t, 3>{ 0, 7, 255 });
 
     const std::string text = textOf(to);
     EXPECT_NE(
@@ -72,9 +75,10 @@ TEST(RtxTableSourceTest, aByteTableIsItsValuesAndReplacesTheOneBefore) {
 
 /// A word in decimal, up to the ten digits the largest takes.
 TEST(RtxTableSourceTest, aWordTableIsItsValuesToTheLargest) {
+    Disk::FileSystem disk;
     const std::filesystem::path to = TestingOpenMW::currentTestDirPath() / "words.cpp";
     writeTable(
-        to, TableName{ .mHeader = "components/rtx/world/words.hpp", .mName = "sWords" },
+        disk, to, TableName{ .mHeader = "components/rtx/world/words.hpp", .mName = "sWords" },
         std::array<std::uint32_t, 4>{ 0, 65536, 999999999, std::numeric_limits<std::uint32_t>::max() }
     );
 
@@ -91,10 +95,11 @@ TEST(RtxTableSourceTest, aWordTableIsItsValuesToTheLargest) {
 /// A table that cannot be written is the filesystem's error, naming the file it could not
 /// write, and leaves no table behind.
 TEST(RtxTableSourceTest, aTableThatCannotBeWrittenIsAnErrorNamingItsFile) {
+    Disk::FileSystem disk;
     const std::filesystem::path to = TestingOpenMW::currentTestDirPath() / "missing" / "table.cpp";
     try {
         writeTable(
-            to, TableName{ .mHeader = "components/rtx/world/bytes.hpp", .mName = "sBytes" },
+            disk, to, TableName{ .mHeader = "components/rtx/world/bytes.hpp", .mName = "sBytes" },
             std::array<std::uint8_t, 1>{ 0 }
         );
         ADD_FAILURE() << "a table written into a folder that is not there";

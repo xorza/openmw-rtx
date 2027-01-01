@@ -32,11 +32,12 @@ const Rtx::ShaderSet& shippedShadersOf(const RtxBackend backend) {
 std::unique_ptr<Rtx::Renderer> createBackend(
     const RtxBackend backend,
     Threads::ThreadSystem& threads,
+    Disk::FileSystem& disk,
     const Rtx::RendererOptions& options
 ) {
     switch (backend) {
         case RtxBackend::Vulkan:
-            return RtxVulkan::createVulkanRenderer(threads, options);
+            return RtxVulkan::createVulkanRenderer(threads, disk, options);
         case RtxBackend::Null:
             return std::make_unique<Rtx::NullBackend>(options);
     }

@@ -14,6 +14,7 @@
 #include <apps/rtxtool/model/hourdescription.hpp>
 #include <apps/rtxtool/model/stopdescription.hpp>
 #include <apps/rtxtool/model/viewfile.hpp>
+#include <components/disk/filesystem.hpp>
 #include <components/measures/worldposition.hpp>
 #include <components/rtx/frame/renderprofile.hpp>
 #include <components/rtx/world/frameworld.hpp>
@@ -123,6 +124,7 @@ TEST(RtxViewpointTest, theCommandLineNamesEveryCondition) {
 /// view file must take it as a comment. Exact equality on the numbers and not a tolerance: the
 /// block is written shortest round-trip so that a saved viewpoint is the viewpoint.
 TEST(RtxViewpointTest, theBlockItPrintsIsTheBlockTheViewFileReads) {
+    Disk::FileSystem disk;
     const RtxTool::Place spot = makeSpot();
 
     // The whole of what a window prints, because the command line is pasted with the rest
@@ -133,7 +135,7 @@ TEST(RtxViewpointTest, theBlockItPrintsIsTheBlockTheViewFileReads) {
         out << describeStanding(spot);
     }
 
-    const std::vector<RtxTool::View> read = loadViews(file);
+    const std::vector<RtxTool::View> read = loadViews(disk, file);
 
     ASSERT_EQ(read.size(), 1u);
     EXPECT_EQ(read.front().mPlace.mName, spot.mName);
@@ -161,7 +163,7 @@ TEST(RtxViewpointTest, theBlockItPrintsIsTheBlockTheViewFileReads) {
         std::ofstream out(farFile);
         out << describeStanding(far);
     }
-    const std::vector<RtxTool::View> farRead = loadViews(farFile);
+    const std::vector<RtxTool::View> farRead = loadViews(disk, farFile);
     ASSERT_EQ(farRead.size(), 1u);
     EXPECT_EQ(farRead.front().mPlace.mStand.mEye, far.mStand.mEye);
     EXPECT_EQ(farRead.front().mPlace.mStand.mLook, far.mStand.mLook);
@@ -189,7 +191,7 @@ TEST(RtxViewpointTest, theBlockItPrintsIsTheBlockTheViewFileReads) {
         out << describeSpot(dawn) << describeBlock(dawn);
     }
 
-    const std::vector<RtxTool::View> back = loadViews(second);
+    const std::vector<RtxTool::View> back = loadViews(disk, second);
 
     ASSERT_EQ(back.size(), 1u);
     ASSERT_TRUE(back.front().mPlace.mSky.mHour.has_value());
@@ -211,7 +213,7 @@ TEST(RtxViewpointTest, theBlockItPrintsIsTheBlockTheViewFileReads) {
         std::ofstream out(third);
         out << describeBlock(unlit);
     }
-    const std::vector<RtxTool::View> dark = loadViews(third);
+    const std::vector<RtxTool::View> dark = loadViews(disk, third);
     ASSERT_EQ(dark.size(), 1u);
     EXPECT_FALSE(dark.front().mPlace.mStand.mLamps);
     EXPECT_TRUE(dark.front().mPlace.mStand.mArms.empty()) << "an unarmed place writes no arms";
@@ -226,7 +228,7 @@ TEST(RtxViewpointTest, theBlockItPrintsIsTheBlockTheViewFileReads) {
         std::ofstream out(fourth);
         out << describeBlock(armed);
     }
-    const std::vector<RtxTool::View> held = loadViews(fourth);
+    const std::vector<RtxTool::View> held = loadViews(disk, fourth);
     ASSERT_EQ(held.size(), 1u);
     EXPECT_EQ(held.front().mPlace.mStand.mArms, "iron longsword ") << "to the space at its end";
     EXPECT_EQ(held.front().mPlace.mStand.mCell.getSpelling(), "Shrine ");
@@ -237,6 +239,7 @@ TEST(RtxViewpointTest, theBlockItPrintsIsTheBlockTheViewFileReads) {
 /// missing note line the parser treats as a missing field, would make the printed block unpasteable
 /// exactly where there is nothing to paste over.
 TEST(RtxViewpointTest, aWindowOpenedWithoutAViewStillPrintsOne) {
+    Disk::FileSystem disk;
     RtxTool::Place bare = makeSpot();
     bare.mName.clear();
     bare.mNote.clear();
@@ -265,7 +268,7 @@ TEST(RtxViewpointTest, aWindowOpenedWithoutAViewStillPrintsOne) {
         out << describeSpot(spot.mPlace) << block;
     }
 
-    const std::vector<RtxTool::View> read = loadViews(file);
+    const std::vector<RtxTool::View> read = loadViews(disk, file);
 
     ASSERT_EQ(read.size(), 1u);
     EXPECT_EQ(read.front().mPlace.mName, "balmora-guild-of-mages");

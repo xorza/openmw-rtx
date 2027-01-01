@@ -5,6 +5,10 @@
 
 #include <components/common/hash/digestwords.hpp>
 
+namespace Disk {
+class FileSystem;
+}
+
 namespace RtxTool {
 /// Where the driver keeps its compiled code of one set of shaders: a directory of its own in the
 /// harness's folder, and only the current one.
@@ -23,7 +27,12 @@ class DriverCache {
 public:
     /// The cache of the set of shaders called `name`, whose digest is `shaders`, in `harness`, its
     /// directory made where there is none.
-    DriverCache(const std::filesystem::path& harness, std::string_view name, const DigestWords& shaders);
+    DriverCache(
+        Disk::FileSystem& disk,
+        const std::filesystem::path& harness,
+        std::string_view name,
+        const DigestWords& shaders
+    );
 
     const std::filesystem::path& getDirectory() const { return mDirectory; }
 
@@ -37,6 +46,7 @@ public:
     void sweep() const;
 
 private:
+    Disk::FileSystem& mDisk;
     std::filesystem::path mRoot;
     std::filesystem::path mDirectory;
 };

@@ -30,6 +30,7 @@
 #include <apps/openmw/mwrender/skystate.hpp>
 #include <apps/openmw/mwrender/vismask.hpp>
 #include <components/contentstore/store.hpp>
+#include <components/disk/filesystem.hpp>
 #include <components/esm3/loadcell.hpp>
 #include <components/nifosg/nifloader.hpp>
 #include <components/rtx/mirror/reading/extractionstats.hpp>
@@ -195,13 +196,14 @@ TEST(RtxWorldMirrorTest, whatTheFramesThreadPreprocessedIsCountedOnceByTheNextFr
 /// reads it, its one ask no hit, and the store the mirror was made with is neither read nor written.
 TEST(RtxWorldMirrorTest, theFramesThreadAsksTheStoreNothing) {
     Threads::ThreadSystem threads(2);
+    Disk::FileSystem disk;
     const std::filesystem::path folder = TestingOpenMW::currentTestDirPath() / "store";
     std::filesystem::remove_all(folder);
     TwoBodyFrame world;
     world.mRoot->removeChildren(0, world.mRoot->getNumChildren());
     const glm::dmat4 view = glm::dmat4(1.0);
 
-    ContentStore::Store store(threads, folder, Rtx::sContentStorePolicy);
+    ContentStore::Store store(threads, disk, folder, Rtx::sContentStorePolicy);
     store.flush();
     Rtx::SceneIdentities identities;
     Rtx::WalkContext walk;

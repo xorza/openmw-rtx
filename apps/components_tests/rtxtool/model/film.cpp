@@ -22,6 +22,7 @@
 #include <apps/rtxtool/model/cameratrack.hpp>
 #include <apps/rtxtool/model/film.hpp>
 #include <apps/rtxtool/model/stopdescription.hpp>
+#include <components/disk/filesystem.hpp>
 #include <components/files/conversion.hpp>
 #include <components/measures/worldposition.hpp>
 #include <components/platform/process.hpp>
@@ -677,13 +678,14 @@ TEST(RtxFilmTest, aFilmUnderItsOwnSkyFliesAtTheCamerasPace) {
 
 /// Only what the film writes goes: six digits and `.png`.
 TEST(RtxFilmTest, clearingTheFramesLeavesEverythingElse) {
+    Disk::FileSystem disk;
     const std::filesystem::path frames = TestingOpenMW::currentTestDirPath() / "film-frames";
     std::filesystem::create_directories(frames);
     for (const char* name : { "000000.png", "000001.png", "notes.txt", "12345.png", "0000001.png", "00000a.png" }) {
         std::ofstream(frames / name) << "x";
     }
 
-    EXPECT_EQ(clearFrames(frames), 2u);
+    EXPECT_EQ(clearFrames(disk, frames), 2u);
     EXPECT_FALSE(std::filesystem::exists(frames / "000000.png"));
     EXPECT_FALSE(std::filesystem::exists(frames / "000001.png"));
     EXPECT_TRUE(std::filesystem::exists(frames / "notes.txt"));
@@ -693,11 +695,11 @@ TEST(RtxFilmTest, clearingTheFramesLeavesEverythingElse) {
 
     // A folder that cannot be listed is a film that would be written in among the last one's; one not made
     // yet holds none, and is made where the run is hosted.
-    EXPECT_EQ(clearFrames(frames / "nowhere"), 0u);
+    EXPECT_EQ(clearFrames(disk, frames / "nowhere"), 0u);
     EXPECT_FALSE(std::filesystem::exists(frames / "nowhere"));
     const std::filesystem::path unlisted = frames / "notes.txt";
     EXPECT_EQ(
-        Rtx::Testing::refusalOf([&] { clearFrames(unlisted); }),
+        Rtx::Testing::refusalOf([&] { clearFrames(disk, unlisted); }),
         "the frames in " + Files::pathToUnicodeString(unlisted) + " could not be listed"
     );
     EXPECT_EQ(frameName(42), "000042.png");

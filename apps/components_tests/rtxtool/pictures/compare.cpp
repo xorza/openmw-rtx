@@ -18,6 +18,7 @@
 #include <apps/rtxtool/pictures/compare.hpp>
 #include <apps/rtxtool/pictures/noise.hpp>
 #include <components/common/language/result.hpp>
+#include <components/disk/filesystem.hpp>
 #include <components/files/conversion.hpp>
 #include <components/testing/util.hpp>
 
@@ -47,28 +48,29 @@ void setLevel(PngImage& image, std::uint32_t x, std::uint32_t y, std::size_t cha
 /// yet, and no `--against` at all are not. **In a directory of this run's own**, because one
 /// shared by name was removed under this test by another copy of the binary running beside it.
 TEST(RtxCompareTest, aRunIsNotComparedAgainstWhatItWrites) {
+    Disk::FileSystem disk;
     const std::filesystem::path root = TestingOpenMW::currentTestDirPath();
     std::filesystem::create_directories(root / "shot");
     std::filesystem::create_directories(root / "before");
 
-    const Result<void, std::string> itself = checkAgainst(root / "shot", root / "shot");
+    const Result<void, std::string> itself = checkAgainst(disk, root / "shot", root / "shot");
     ASSERT_FALSE(itself.isOk()) << "a run compared against the directory it writes";
     EXPECT_EQ(
         itself.error(),
         "--against=" + Files::pathToUnicodeString(root / "shot") + " is where this run writes; name another --out"
     );
-    EXPECT_FALSE(checkAgainst(root / "shot", root / "before" / ".." / "shot").isOk())
+    EXPECT_FALSE(checkAgainst(disk, root / "shot", root / "before" / ".." / "shot").isOk())
         << "one directory spelled two ways";
-    EXPECT_TRUE(checkAgainst(root / "shot", root / "before").isOk());
-    EXPECT_TRUE(checkAgainst(root / "shot", root / "missing").isOk())
+    EXPECT_TRUE(checkAgainst(disk, root / "shot", root / "before").isOk());
+    EXPECT_TRUE(checkAgainst(disk, root / "shot", root / "missing").isOk())
         << "a reference nobody wrote has nothing to overwrite";
-    EXPECT_TRUE(checkAgainst(root / "shot", {}).isOk());
+    EXPECT_TRUE(checkAgainst(disk, root / "shot", {}).isOk());
 
     // **A folder not made yet is still where the run writes**: it is made where the run is hosted, after
     // this is asked.
-    EXPECT_FALSE(checkAgainst(root / "unmade", root / "unmade").isOk());
-    EXPECT_FALSE(checkAgainst(root / "unmade", root / "before" / ".." / "unmade").isOk());
-    EXPECT_TRUE(checkAgainst(root / "unmade", root / "before").isOk());
+    EXPECT_FALSE(checkAgainst(disk, root / "unmade", root / "unmade").isOk());
+    EXPECT_FALSE(checkAgainst(disk, root / "unmade", root / "before" / ".." / "unmade").isOk());
+    EXPECT_TRUE(checkAgainst(disk, root / "unmade", root / "before").isOk());
     EXPECT_FALSE(std::filesystem::exists(root / "unmade"));
 }
 
@@ -267,8 +269,10 @@ TEST(RtxCompareTest, nothingToSubtractIsSaidRatherThanCountedAsZero) {
 }
 
 void writeTo(const std::filesystem::path& file, const PngImage& image) {
+    Disk::FileSystem disk;
     std::filesystem::create_directories(file.parent_path());
-    const Result<void, std::string> written = writePng(file, image.getWidth(), image.getHeight(), image.getSamples());
+    const Result<void, std::string> written
+        = writePng(disk, file, image.getWidth(), image.getHeight(), image.getSamples());
     ASSERT_TRUE(written.isOk()) << written.error();
 }
 
@@ -279,6 +283,7 @@ void writeTo(const std::filesystem::path& file, const PngImage& image) {
 /// passes fails the run; no reference directory passes without reading anything; and a
 /// comparison asked for over no pictures fails, because it compared nothing.
 TEST(RtxCompareTest, aRunIsJudgedPictureByPictureAndFailsOnWhatItCannotCompare) {
+    Disk::FileSystem disk;
     const std::filesystem::path root = TestingOpenMW::currentTestDirPath();
     const std::filesystem::path wrote = root / "wrote";
     const std::filesystem::path against = root / "against";
@@ -323,20 +328,20 @@ TEST(RtxCompareTest, aRunIsJudgedPictureByPictureAndFailsOnWhatItCannotCompare) 
         { {}, ExitStatus::Failed, "nothing to compare" },
     };
     for (const Case& expected : cases) {
-        EXPECT_EQ(compareRuns(drawn, wrote, against, expected.mPictures), expected.mStatus) << expected.mWhat;
+        EXPECT_EQ(compareRuns(disk, drawn, wrote, against, expected.mPictures), expected.mStatus) << expected.mWhat;
     }
 
     const std::vector<WrittenPicture> moving = { { "moved.png", PictureRule::Denoised } };
-    EXPECT_EQ(compareRuns(drawn, wrote, {}, moving), ExitStatus::Passed)
+    EXPECT_EQ(compareRuns(disk, drawn, wrote, {}, moving), ExitStatus::Passed)
         << "no reference directory asks for no comparison";
 
     // **A picture the run did not keep fails as one not drawn**, as a run that ended before
     // the stop that writes it leaves it; and a picture is found under the folder it was
     // written to and no other.
     const std::vector<WrittenPicture> same = { { "same.png", PictureRule::Denoised } };
-    EXPECT_EQ(compareRuns(PictureShelf(), wrote, against, same), ExitStatus::Failed)
+    EXPECT_EQ(compareRuns(disk, PictureShelf(), wrote, against, same), ExitStatus::Failed)
         << "a picture this run did not draw";
-    EXPECT_EQ(compareRuns(drawn, root / "elsewhere", against, same), ExitStatus::Failed)
+    EXPECT_EQ(compareRuns(disk, drawn, root / "elsewhere", against, same), ExitStatus::Failed)
         << "a picture drawn into another folder";
 }
 
@@ -418,6 +423,7 @@ TEST(RtxCompareTest, theWorstTileIsTheFramesNoisiest) {
 /// - a picture not written, and a picture of another size, fail as not measured;
 /// - no place at all fails, because nothing was measured.
 TEST(RtxCompareTest, aFrameIsAsCleanAsItsBarOnlyByTheMeanAndThe99thPercentileBoth) {
+    Disk::FileSystem disk;
     const std::filesystem::path root = TestingOpenMW::currentTestDirPath();
     const PngImage limit = flat(10, 10, 100);
 
@@ -504,7 +510,7 @@ TEST(RtxCompareTest, aFrameIsAsCleanAsItsBarOnlyByTheMeanAndThe99thPercentileBot
                                 .mFireflies = 0.5,
                                 .mWorstTile = { .mX = 8, .mY = 16, .mSide = 8, .mNoise = 2.5, .mBarNoise = 1.25 } } },
         std::vector<NoiseFigures>{} };
-    ASSERT_TRUE(writeNoiseRecord(record, sides).isOk());
+    ASSERT_TRUE(writeNoiseRecord(disk, record, sides).isOk());
     std::ostringstream read;
     read << std::ifstream(record).rdbuf();
     EXPECT_EQ(

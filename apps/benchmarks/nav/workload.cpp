@@ -12,6 +12,7 @@
 #include <glm/vec3.hpp>
 
 #include <apps/components_tests/nav/voxelscene.hpp>
+#include <components/disk/filesystem.hpp>
 #include <components/nav/tile/groundbuilder.hpp>
 #include <components/nav/tile/tilegeometry.hpp>
 #include <components/nav/types/areatype.hpp>
@@ -160,10 +161,11 @@ CorpusTile makeCrowd() {
 } // namespace
 
 std::vector<Workload> readWorkloads() {
+    Disk::FileSystem disk;
     // Before a thread of the bench starts.
     // NOLINTNEXTLINE(concurrency-mt-unsafe): nothing sets a variable here
     if (const char* const path = std::getenv("OPENMW_NAV_BENCH_TILES"); path != nullptr && *path != '\0') {
-        auto tiles = readCorpus(path);
+        auto tiles = readCorpus(disk, path);
         if (!tiles.isOk() || tiles.value().empty()) {
             throw std::runtime_error(
                 std::format("OPENMW_NAV_BENCH_TILES={} is no whole corpus: `nav --tiles` writes one", path)

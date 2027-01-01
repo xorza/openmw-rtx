@@ -11,6 +11,8 @@
 
 #include <components/common/language/result.hpp>
 
+#include "conversion.hpp"
+
 namespace Files {
 namespace File = Platform::File;
 
@@ -30,8 +32,13 @@ std::size_t readOrThrow(const File::Handle file, const std::size_t offset, char*
 } // namespace
 
 SharedFile openSharedFile(const std::filesystem::path& path) {
-    File::ScopedHandle handle = File::open(path);
-    return std::make_shared<const File::ScopedHandle>(std::move(handle));
+    const Result<File::Handle, std::error_code> handle = File::open(path);
+    if (!handle.isOk()) {
+        throw std::system_error(
+            handle.error(), "Failed to open '" + Files::pathToUnicodeString(path) + "' for reading"
+        );
+    }
+    return std::make_shared<const File::ScopedHandle>(handle.value());
 }
 
 ConstrainedFileStreamBuf::ConstrainedFileStreamBuf(SharedFile file, std::size_t start, std::size_t length)

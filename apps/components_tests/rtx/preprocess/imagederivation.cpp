@@ -8,6 +8,7 @@
 #include <osg/ref_ptr>
 
 #include <components/contentstore/store.hpp>
+#include <components/disk/filesystem.hpp>
 #include <components/rtx/preprocess/contentpreprocessor.hpp>
 #include <components/rtx/preprocess/imagederivation.hpp>
 #include <components/rtx/preprocess/passkit/contentpass.hpp>
@@ -32,6 +33,7 @@ osg::ref_ptr<osg::Image> texelsOf(const std::uint8_t value) {
 /// and a second derivation of the file, by a session on the same store, finds its facts there.
 TEST(RtxImageDerivationTest, aDerivationIsTheFilesKeyAndFactsFoundThroughTheStoreAfter) {
     Threads::ThreadSystem threads(2);
+    Disk::FileSystem disk;
     const std::filesystem::path folder = TestingOpenMW::currentTestDirPath() / "store";
     const osg::ref_ptr<osg::Image> texels = texelsOf(200);
     const osg::ref_ptr<osg::Image> other = texelsOf(100);
@@ -41,7 +43,7 @@ TEST(RtxImageDerivationTest, aDerivationIsTheFilesKeyAndFactsFoundThroughTheStor
         expected = direct.derive(*texels);
     }
     {
-        ContentStore::Store store(threads, folder, sContentStorePolicy);
+        ContentStore::Store store(threads, disk, folder, sContentStorePolicy);
         ImageDerivation derivation(&store, 1);
         const osg::ref_ptr<const HeaderDerived> derived = derivation.derive(*texels);
         ASSERT_NE(derived, nullptr);
@@ -59,7 +61,7 @@ TEST(RtxImageDerivationTest, aDerivationIsTheFilesKeyAndFactsFoundThroughTheStor
         store.flush();
     }
 
-    ContentStore::Store next(threads, folder, sContentStorePolicy);
+    ContentStore::Store next(threads, disk, folder, sContentStorePolicy);
     ImageDerivation derivation(&next, 2);
     EXPECT_EQ(derivation.derive(*texels)->getFacts().mFile, expected.mFile);
     const PassStats found = derivation.takeStats().at(ContentPassId::FileFacts);

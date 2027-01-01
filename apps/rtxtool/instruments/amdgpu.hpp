@@ -13,6 +13,10 @@
 #include "cardsample.hpp"
 #include "gpuclock.hpp"
 
+namespace Disk {
+class FileSystem;
+}
+
 namespace RtxTool {
 /// AMD's kernel driver as it describes a card in sysfs: the current level of each clock and the
 /// temperature, which is what `CardWatch` asks NVML for on an NVIDIA card. Read from the files
@@ -27,7 +31,11 @@ public:
 
     /// The AMD card at `card` among `devices`, which is `sDevices` but in a test, or nothing
     /// where no AMD card stands there. Nothing is read until `readClock`.
-    static std::optional<AmdGpu> at(const std::filesystem::path& devices, const Platform::Gpu::PciAddress& card);
+    static std::optional<AmdGpu> at(
+        Disk::FileSystem& disk,
+        const std::filesystem::path& devices,
+        const Platform::Gpu::PciAddress& card
+    );
 
     /// `card` as the kernel names its folder: `0000:03:00.0`.
     static std::string folderName(const Platform::Gpu::PciAddress& card);
@@ -53,7 +61,10 @@ public:
     static std::optional<std::uint32_t> wholeDegrees(std::string_view millidegrees);
 
 private:
-    AmdGpu(std::filesystem::path device, std::filesystem::path temperature);
+    AmdGpu(Disk::FileSystem& disk, std::filesystem::path device, std::filesystem::path temperature);
+
+    /// Never null, and a pointer so that a card is assigned over.
+    Disk::FileSystem* mDisk;
 
     /// The card's `device` directory.
     std::filesystem::path mDevice;

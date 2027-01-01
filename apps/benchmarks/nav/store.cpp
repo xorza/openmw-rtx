@@ -11,6 +11,7 @@
 
 #include <apps/components_tests/nav/voxelscene.hpp>
 #include <components/contentstore/key.hpp>
+#include <components/disk/filesystem.hpp>
 #include <components/nav/store/placeindex.hpp>
 #include <components/nav/store/tilecache.hpp>
 #include <components/nav/store/tilepack.hpp>
@@ -51,7 +52,8 @@ struct Stored {
     std::filesystem::path mFolder = std::filesystem::temp_directory_path()
         / std::format("openmw-nav-bench-{}", std::chrono::steady_clock::now().time_since_epoch().count());
     Threads::ThreadSystem mThreads{ 1 };
-    std::unique_ptr<TileStore> mStore = std::make_unique<TileStore>(mThreads, mFolder);
+    Disk::FileSystem mDisk;
+    std::unique_ptr<TileStore> mStore = std::make_unique<TileStore>(mThreads, mDisk, mFolder);
     PlaceIndex mPlaces;
 
     Stored() {

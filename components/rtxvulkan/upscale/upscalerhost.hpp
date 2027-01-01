@@ -12,6 +12,10 @@
 #include "dlssapplication.hpp"
 #include "dlssupscaler.hpp"
 
+namespace Disk {
+class FileSystem;
+}
+
 namespace Rtx {
 struct HostFolders;
 } // namespace Rtx
@@ -24,7 +28,7 @@ struct DriverProfile;
 /// is handed. A run that chose another upscaler asks for nothing, and no folder is made for it.
 class UpscalerHost {
 public:
-    UpscalerHost(Upscaling::UpscalerChoice choice, const Rtx::HostFolders& folders);
+    UpscalerHost(Disk::FileSystem& disk, Upscaling::UpscalerChoice choice, const Rtx::HostFolders& folders);
 
     UpscalerHost(const UpscalerHost&) = delete;
     UpscalerHost& operator=(const UpscalerHost&) = delete;
@@ -49,6 +53,7 @@ public:
     const Dlss::Application& getDlss() const;
 
 private:
+    Disk::FileSystem& mDisk;
     Upscaling::UpscalerChoice mChoice;
 
     /// Where DLSS's files are among the host's folders: the runtime folder the launcher downloads the feature

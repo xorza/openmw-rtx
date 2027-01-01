@@ -41,6 +41,7 @@ apps/openmw                      the game
         └── components/rtxvulkan the backend: everything true of Vulkan
 
 Beside the stack:
+  components/disk                the one way to a file
   components/contentstore        what is derived from the content, kept across sessions
   components/nav                 the navigator: where actors can walk (docs/navigator.md)
   components/myguirtx            MyGUI's backend over Rtx::GuiRenderer
@@ -380,6 +381,22 @@ global, which is easier to add and hides who uses it, and of which two tests cou
 `OwnedBy` asserts which thread owns a member. A worker that throws ends the process where it threw; a job
 carries an expected failure to the thread that waits for it.
 
+## Files
+
+**One object opens every file, and `main` owns it** (`Disk::FileSystem`), handed down as the threads' is. Whoever holds
+it may reach the disk, and no one else. It is the one place to measure or order what a start reads.
+
+- **A plain class over `components/platform`, and no interface**: there is one implementation. Unreal's file layer is an
+  interface to [chain wrappers](https://dev.epicgames.com/documentation/unreal-engine/API/Runtime/Core/FPlatformFileManager)
+  that log and measure; this class is ours, and can do both itself.
+- **A call answers with a result and never throws.** A file that is missing or will not open is an everyday case, and
+  the caller alone knows whether it ends the run.
+- **What a folder holds is listed whole before anything acts on it**, and each entry says what it is, and apart from
+  that whether it is a link. A store deletes folders and must not follow a link out of its own.
+- **A file is read whole and written whole** (`readWhole`, `writeWhole`): a temporary renamed over the target, synced
+  for what a person keeps.
+- **A question about a name alone stays the standard's**, as the current folder's or whether two paths are one file.
+
 ## Contracts
 
 A contract every caller in the tree keeps is an assert: the order of the steps (`Stepped`, the phase machine),
@@ -400,5 +417,3 @@ where it was found, so the report shows it.
   note, since by the fatal box it has unwound.
 - **The log's listener is assigned under the log's own lock** *(user)*, which every reader of it already holds (Core
   Guidelines CP.2).
-- **A file is read whole and written whole** (`Platform::readWhole`, `writeWhole`): a temporary renamed over the target,
-  synced for what a person keeps.

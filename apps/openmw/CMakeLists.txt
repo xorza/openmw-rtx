@@ -1028,6 +1028,7 @@ set(game_depends
     openmw-common-containers
     openmw-common-language
     openmw-common-locking
+    openmw-disk
     openmw-common-math
     openmw-common-random
     openmw-common-text

@@ -8,9 +8,10 @@
 namespace RtxVulkan {
 std::unique_ptr<Rtx::Renderer> createVulkanRenderer(
     Threads::ThreadSystem& threads,
+    Disk::FileSystem& disk,
     const Rtx::RendererOptions& options
 ) {
-    return std::make_unique<VulkanRenderer>(threads, options);
+    return std::make_unique<VulkanRenderer>(threads, disk, options);
 }
 
 SDL_WindowFlags vulkanWindowFlags() {

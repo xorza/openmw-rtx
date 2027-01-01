@@ -20,6 +20,7 @@
 #include <components/common/bytes/bytebuffer.hpp>
 #include <components/contentstore/key.hpp>
 #include <components/contentstore/stampedrecords.hpp>
+#include <components/disk/filesystem.hpp>
 #include <components/platform/wholefile.hpp>
 #include <components/resource/imageheader.hpp>
 #include <components/rtx/image/imagefacts.hpp>
@@ -69,9 +70,10 @@ void write(const std::filesystem::path& path, const std::span<const std::byte> b
 /// comes back whole, a stamp none was filed at finds nothing, and so does a path none was. Nothing moved
 /// since the read; a find on another day marks the record named, which is a change, until it is laid again.
 TEST(RtxSourceIndexTest, whatIsFiledIsFoundByTheNextSessionAtItsPathAndStamp) {
+    Disk::FileSystem disk;
     const std::filesystem::path path = TestingOpenMW::currentTestDirPath() / "sources.index";
     {
-        SourceIndex index(path);
+        SourceIndex index(disk, path);
         EXPECT_EQ(index.size(), 0u);
         index.file("textures/a.dds", 10, recordOf(10), 100);
         index.file("textures/a.dds", 11, recordOf(11), 100);
@@ -82,7 +84,7 @@ TEST(RtxSourceIndexTest, whatIsFiledIsFoundByTheNextSessionAtItsPathAndStamp) {
         EXPECT_FALSE(index.isChanged());
     }
 
-    SourceIndex next(path);
+    SourceIndex next(disk, path);
     EXPECT_EQ(next.size(), 3u);
     expectSame(next.find("textures/a.dds", 10, 100), recordOf(10));
     expectSame(next.find("textures/a.dds", 11, 100), recordOf(11));
@@ -103,7 +105,8 @@ TEST(RtxSourceIndexTest, whatIsFiledIsFoundByTheNextSessionAtItsPathAndStamp) {
 /// passes it is of, and short of the digest that closes the file and covers the signature. One path, as a library's
 /// hash decides the order several are laid in.
 TEST(RtxSourceIndexTest, anIndexIsTheSameBytesUnderOneFormat) {
-    SourceIndex index(TestingOpenMW::currentTestDirPath() / "sources.index");
+    Disk::FileSystem disk;
+    SourceIndex index(disk, TestingOpenMW::currentTestDirPath() / "sources.index");
     index.file("textures/a.dds", 10, recordOf(10), 100);
     index.file("textures/a.dds", 11, recordOf(11), 101);
     const ByteBuffer bytes = index.serialise();
@@ -117,7 +120,8 @@ TEST(RtxSourceIndexTest, anIndexIsTheSameBytesUnderOneFormat) {
 /// **Every loader's thread asks and files at once**: two threads file 200 records each, the odd stamps and the
 /// even, and find each as they filed it, while the index is laid beside them. All 400 stand after, whole.
 TEST(RtxSourceIndexTest, twoThreadsFileAndFindAtOnce) {
-    SourceIndex index(TestingOpenMW::currentTestDirPath() / "sources.index");
+    Disk::FileSystem disk;
+    SourceIndex index(disk, TestingOpenMW::currentTestDirPath() / "sources.index");
     constexpr std::uint64_t each = 200;
     std::latch both(2);
     std::array<std::uint64_t, 2> found{};
@@ -166,16 +170,17 @@ TEST(RtxSourceIndexTest, aFileIsSettledOnceItsLastWriteIsATickOfAnyClockBehindIt
 /// of nought, a packing of three, an offset that does not rise, or three levels' offsets under sides of two
 /// texels, which halve to two levels, reads as no record; sealed again as it was laid, it reads as one.
 TEST(RtxSourceIndexTest, anIndexThatDoesNotReadWholeOrHoldsNoImagesShapeIsEmpty) {
+    Disk::FileSystem disk;
     const std::filesystem::path path = TestingOpenMW::currentTestDirPath() / "sources.index";
     ByteBuffer bytes;
     {
-        SourceIndex index(path);
+        SourceIndex index(disk, path);
         index.file("textures/a.dds", 10, recordOf(10), 100);
         bytes = index.serialise();
     }
     const auto sizeOf = [&](const ByteBuffer& file) {
         write(path, file);
-        return SourceIndex(path).size();
+        return SourceIndex(disk, path).size();
     };
     ASSERT_EQ(sizeOf(bytes), 1u) << "the file as laid";
 

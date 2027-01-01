@@ -16,6 +16,7 @@
 
 #include <apps/rtxbuild/run.hpp>
 #include <components/common/hash/digestwords.hpp>
+#include <components/disk/filesystem.hpp>
 #include <components/files/conversion.hpp>
 #include <components/rtx/base/shaderset.hpp>
 #include <components/testing/util.hpp>
@@ -29,6 +30,7 @@ struct Ran {
 
 /// `words` past the program's name, as a command line hands them.
 Ran runLine(std::vector<std::string> words) {
+    Disk::FileSystem disk;
     words.insert(words.begin(), "openmw-rtx-build");
     std::vector<char*> line;
     line.reserve(words.size());
@@ -36,7 +38,7 @@ Ran runLine(std::vector<std::string> words) {
         line.push_back(word.data());
     }
     std::ostringstream errors;
-    const std::int32_t status = run(line, errors);
+    const std::int32_t status = run(disk, line, errors);
     return Ran{ .mStatus = status, .mErrors = errors.str() };
 }
 

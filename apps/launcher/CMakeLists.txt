@@ -62,6 +62,7 @@ target_link_libraries(
         openmw-components-qt
         openmw-startup
         openmw-common-containers
+        openmw-disk
         openmw-dlss
         openmw-framing
         openmw-graphite

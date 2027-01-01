@@ -9,6 +9,8 @@
 #include <map>
 #include <optional>
 #include <span>
+#include <stdexcept>
+#include <system_error>
 #include <variant>
 #include <vector>
 
@@ -20,9 +22,12 @@
 #include <apps/rtxtool/model/place.hpp>
 #include <components/common/hash/digestwords.hpp>
 #include <components/common/hash/hashstate.hpp>
+#include <components/common/language/result.hpp>
 #include <components/common/time/clock.hpp>
 #include <components/contentstore/key.hpp>
 #include <components/crashcatcher/crashinstall.hpp>
+#include <components/disk/filesystem.hpp>
+#include <components/files/conversion.hpp>
 #include <components/nav/navigator/navigator.hpp>
 #include <components/nav/store/placeindex.hpp>
 #include <components/nav/store/tilepack.hpp>
@@ -96,10 +101,20 @@ std::optional<std::chrono::nanoseconds> readCpuTime() {
     const std::optional<Platform::Process::Usage> usage = Platform::Process::usage();
     return usage.has_value() ? std::optional(usage->mUser + usage->mSystem) : std::nullopt;
 }
+
+/// Removes the store in `folder`, as a build that found a tile there would not make it.
+void removeStore(Disk::FileSystem& disk, const std::filesystem::path& folder) {
+    if (const Result<void, std::error_code> removed = disk.removeTree(folder); !removed.isOk()) {
+        throw std::runtime_error(
+            "the tiles in " + Files::pathToUnicodeString(folder) + " could not be removed: " + removed.error().message()
+        );
+    }
+}
 } // namespace
 
 NavBuild buildWorld(
     Threads::ThreadSystem& threads,
+    Disk::FileSystem& disk,
     const CellAddress& only,
     const std::uint32_t every,
     const std::filesystem::path& folder
@@ -111,12 +126,12 @@ NavBuild buildWorld(
         places.push_back(all[i]);
     }
 
-    std::filesystem::remove_all(folder);
+    removeStore(disk, folder);
     // It takes minutes with no frame.
     const Crash::HangPause waiting;
     NavBuild build;
     {
-        Nav::TileStore store(threads, folder);
+        Nav::TileStore store(threads, disk, folder);
         const std::optional<std::chrono::nanoseconds> cpuBefore = readCpuTime();
         const std::chrono::steady_clock::time_point begun = std::chrono::steady_clock::now();
         MWWorld::NavMeshPreparation preparation(
@@ -151,7 +166,7 @@ NavBuild buildWorld(
         preparation.finish(ContentStore::Key{});
         readBack(store, places, preparation.getBaked(), build);
     }
-    std::filesystem::remove_all(folder);
+    removeStore(disk, folder);
     return build;
 }
 } // namespace RtxTool

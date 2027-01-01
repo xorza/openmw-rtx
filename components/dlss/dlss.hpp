@@ -4,6 +4,10 @@
 #include <filesystem>
 #include <string_view>
 
+namespace Disk {
+class FileSystem;
+}
+
 /// The DLSS feature library a player supplies: what the launcher downloads, and how a folder is
 /// known to hold one. The driver itself supplies the NGX core; only the feature library is per
 /// application.
@@ -55,5 +59,5 @@ bool isFeatureLibrary(const std::filesystem::path& fileName);
 
 /// Whether either folder holds a feature library. A folder that is unnamed, empty or cannot be
 /// listed holds none.
-bool installedIn(const Folders& folders);
+bool installedIn(Disk::FileSystem& disk, const Folders& folders);
 } // namespace DlssLibrary

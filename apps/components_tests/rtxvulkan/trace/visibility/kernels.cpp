@@ -44,6 +44,7 @@ struct SpecializedKernels {
     explicit SpecializedKernels(const Instance& instance)
         : mDevice(
               Testing::getThreads(),
+              Testing::getDisk(),
               instance,
               PhysicalDevice::select(instance.getHandle(), {}),
               Testing::getShippedShaders(),
@@ -508,8 +509,8 @@ TEST_F(RtxVisibilityKernelsTest, tuplesAStageReadsAlikeShareItsPipeline) {
 TEST_F(RtxVisibilityKernelsTest, aKernelThatCannotBeMadeIsThrownToEveryAsk) {
     const Instance& instance = *mHarness.mInstance;
     const Device empty(
-        Testing::getThreads(), instance, PhysicalDevice::select(instance.getHandle(), {}), Rtx::ShaderSet{},
-        PipelineCacheSpec{}, DeviceReport{}
+        Testing::getThreads(), Testing::getDisk(), instance, PhysicalDevice::select(instance.getHandle(), {}),
+        Rtx::ShaderSet{}, PipelineCacheSpec{}, DeviceReport{}
     );
     const SetLayout textures = TextureArray::describeLayout(empty);
     const SetLayout channels = GBuffer::describeLayout(empty);

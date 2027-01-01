@@ -4,7 +4,6 @@
 #include <fstream>
 #include <ios>
 #include <string>
-#include <string_view>
 #include <system_error>
 
 #include <gtest/gtest.h>
@@ -20,7 +19,7 @@ namespace {
 TEST(PlatformFileTest, aPositionedReadAnswersTheBytesAskedAndFewerOnlyAtTheFilesEnd) {
     const std::filesystem::path path = TestingOpenMW::currentTestDirPath() / "ten";
     std::ofstream(path, std::ios::binary) << "0123456789";
-    const Platform::File::ScopedHandle file(Platform::File::open(path));
+    const Platform::File::ScopedHandle file(Platform::File::open(path).value());
 
     const auto readAt = [&](const std::size_t offset, const std::size_t size) {
         std::array<char, 16> into{};
@@ -39,16 +38,11 @@ TEST(PlatformFileTest, aPositionedReadAnswersTheBytesAskedAndFewerOnlyAtTheFiles
 }
 
 /// **A file that is not there fails its open as the system's own error, one case on either system**: POSIX's
-/// `ENOENT` and Windows' `ERROR_FILE_NOT_FOUND` both compare equal to `std::errc::no_such_file_or_directory`,
-/// and the message names the file.
+/// `ENOENT` and Windows' `ERROR_FILE_NOT_FOUND` both compare equal to `std::errc::no_such_file_or_directory`.
 TEST(PlatformFileTest, aFileThatIsNotThereFailsItsOpenAsTheSystemsError) {
     const std::filesystem::path absent = TestingOpenMW::currentTestDirPath() / "absent";
-    try {
-        const Platform::File::ScopedHandle opened(Platform::File::open(absent));
-        FAIL() << "a file that is not there opened";
-    } catch (const std::system_error& failed) {
-        EXPECT_TRUE(failed.code() == std::errc::no_such_file_or_directory) << failed.code().message();
-        EXPECT_NE(std::string_view(failed.what()).find("absent"), std::string_view::npos) << failed.what();
-    }
+    const Result<Platform::File::Handle, std::error_code> opened = Platform::File::open(absent);
+    ASSERT_FALSE(opened.isOk());
+    EXPECT_EQ(opened.error(), std::errc::no_such_file_or_directory) << opened.error().message();
 }
 } // namespace

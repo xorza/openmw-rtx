@@ -17,6 +17,7 @@
 #include <components/common/hash/hashstate.hpp>
 #include <components/crashcatcher/crash.hpp>
 #include <components/crashcatcher/notes/inputerror.hpp>
+#include <components/disk/filesystem.hpp>
 #include <components/files/conversion.hpp>
 #include <components/platform/wholefile.hpp>
 #include <components/rtx/renderer/framereport.hpp>
@@ -232,7 +233,7 @@ std::size_t FrameHashes::countUnpictured() const {
     }));
 }
 
-Result<void, std::string> FrameHashes::write(const std::filesystem::path& file) const {
+Result<void, std::string> FrameHashes::write(Disk::FileSystem& disk, const std::filesystem::path& file) const {
     Crash::contract(countUnpictured() == 0, "frames were noted and never pictured; the ring was not drained");
 
     // A view's name is the row's first field, so one with a comma is a row `read` cannot take
@@ -265,13 +266,12 @@ Result<void, std::string> FrameHashes::write(const std::filesystem::path& file) 
     // **Answered, so the run fails and not only says so**: a reference that did not get
     // written and a command that still succeeded is the next run comparing against whatever
     // was at that path before.
-    return writeReport(file, out.view());
+    return writeReport(disk, file, out.view());
 }
 
-FrameHashes FrameHashes::read(const std::filesystem::path& file) {
+FrameHashes FrameHashes::read(Disk::FileSystem& disk, const std::filesystem::path& file) {
     std::string text;
-    if (const Result<void, Platform::IoError> read = Platform::readWhole(file, text, Platform::sUnbounded);
-        !read.isOk()) {
+    if (const Result<void, Platform::IoError> read = disk.readWhole(file, text, Platform::sUnbounded); !read.isOk()) {
         throw Crash::InputError(
             "could not read " + Files::pathToUnicodeString(file) + ": " + read.error().mCode.message()
         );

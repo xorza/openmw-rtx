@@ -11,6 +11,7 @@
 #include <components/common/bytes/valuebytes.hpp>
 #include <components/common/hash/digestwords.hpp>
 #include <components/common/hash/hashstate.hpp>
+#include <components/disk/filesystem.hpp>
 #include <components/nav/types/areatype.hpp>
 #include <components/nav/types/link.hpp>
 
@@ -89,6 +90,7 @@ bool isInCorpus(const ContentStore::Key& key, const std::uint32_t every) {
 }
 
 Result<void, Platform::IoError> writeCorpus(
+    Disk::FileSystem& disk,
     const std::filesystem::path& path,
     const std::span<const CorpusTile> tiles
 ) {
@@ -113,12 +115,12 @@ Result<void, Platform::IoError> writeCorpus(
         .mMagic = sMagic, .mForm = sForm, .mTiles = static_cast<std::uint32_t>(tiles.size()), .mDigest = digest(bytes)
     };
     const std::array parts{ std::as_bytes(std::span(&header, 1)), std::span<const std::byte>(bytes) };
-    return Platform::writeWhole(path, parts, Platform::Durability::Whole);
+    return disk.writeWhole(path, parts, Platform::Durability::Whole);
 }
 
-Result<std::vector<CorpusTile>, CorpusError> readCorpus(const std::filesystem::path& path) {
+Result<std::vector<CorpusTile>, CorpusError> readCorpus(Disk::FileSystem& disk, const std::filesystem::path& path) {
     ByteBuffer bytes;
-    if (!Platform::readWhole(path, bytes, Platform::sUnbounded).isOk()) {
+    if (!disk.readWhole(path, bytes, Platform::sUnbounded).isOk()) {
         return Err{ CorpusError::Unreadable };
     }
     Header header;

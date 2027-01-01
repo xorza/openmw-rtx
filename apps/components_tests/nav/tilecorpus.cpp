@@ -8,6 +8,7 @@
 
 #include <components/common/bytes/bytebuffer.hpp>
 #include <components/contentstore/key.hpp>
+#include <components/disk/filesystem.hpp>
 #include <components/nav/corpus/tilecorpus.hpp>
 #include <components/nav/store/tilekey.hpp>
 #include <components/nav/types/areatype.hpp>
@@ -42,16 +43,18 @@ ByteBuffer readBytes() {
 }
 
 CorpusError readRefused(const std::span<const std::byte> bytes) {
+    Disk::FileSystem disk;
     EXPECT_TRUE(Platform::writeWhole(getPath(), bytes, Platform::Durability::Whole).isOk());
-    const auto tiles = readCorpus(getPath());
+    const auto tiles = readCorpus(disk, getPath());
     EXPECT_FALSE(tiles.isOk());
     return tiles.isOk() ? CorpusError::Unreadable : tiles.error();
 }
 
 TEST(NavTileCorpusTest, aCorpusReadBackIsWhatWasWritten) {
+    Disk::FileSystem disk;
     const std::vector<CorpusTile> tiles = makeTiles();
-    ASSERT_TRUE(writeCorpus(getPath(), tiles).isOk());
-    const auto read = readCorpus(getPath());
+    ASSERT_TRUE(writeCorpus(disk, getPath(), tiles).isOk());
+    const auto read = readCorpus(disk, getPath());
     ASSERT_TRUE(read.isOk());
     ASSERT_EQ(read.value().size(), 2u);
     for (std::size_t i = 0; i < 2; ++i) {
@@ -69,8 +72,8 @@ TEST(NavTileCorpusTest, aCorpusReadBackIsWhatWasWritten) {
     EXPECT_EQ(link.mArea, AreaType_door);
     EXPECT_TRUE(read.value()[1].mGeometry.mLinks.empty());
 
-    ASSERT_TRUE(writeCorpus(getPath(), {}).isOk());
-    const auto none = readCorpus(getPath());
+    ASSERT_TRUE(writeCorpus(disk, getPath(), {}).isOk());
+    const auto none = readCorpus(disk, getPath());
     ASSERT_TRUE(none.isOk());
     EXPECT_TRUE(none.value().empty());
 }
@@ -78,7 +81,8 @@ TEST(NavTileCorpusTest, aCorpusReadBackIsWhatWasWritten) {
 /// **A corpus's file stays as it is under one form**, a digest of the whole of it: a corpus is measured against by
 /// builds other than the one that wrote it.
 TEST(NavTileCorpusTest, aCorpusIsTheSameBytesUnderOneForm) {
-    ASSERT_TRUE(writeCorpus(getPath(), makeTiles()).isOk());
+    Disk::FileSystem disk;
+    ASSERT_TRUE(writeCorpus(disk, getPath(), makeTiles()).isOk());
     const ByteBuffer bytes = readBytes();
     ContentStore::Digest digest("bytes", 0);
     digest.add(std::span<const std::byte>(bytes));
@@ -86,11 +90,12 @@ TEST(NavTileCorpusTest, aCorpusIsTheSameBytesUnderOneForm) {
 }
 
 TEST(NavTileCorpusTest, whatIsNoWholeCorpusIsRefused) {
-    const auto missing = readCorpus(getPath() / "missing");
+    Disk::FileSystem disk;
+    const auto missing = readCorpus(disk, getPath() / "missing");
     ASSERT_FALSE(missing.isOk());
     EXPECT_EQ(missing.error(), CorpusError::Unreadable);
 
-    ASSERT_TRUE(writeCorpus(getPath(), makeTiles()).isOk());
+    ASSERT_TRUE(writeCorpus(disk, getPath(), makeTiles()).isOk());
     const ByteBuffer whole = readBytes();
     EXPECT_EQ(readRefused(std::span(whole).first(0)), CorpusError::Unknown);
     EXPECT_EQ(readRefused(std::span(whole).first(31)), CorpusError::Unknown) << "under a header";
