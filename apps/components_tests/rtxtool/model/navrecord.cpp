@@ -50,6 +50,13 @@ TEST(RtxNavRecordTest, theRecordReadsBackAsItWasWritten) {
     std::istringstream in(text);
     EXPECT_EQ(readEdges(BlockFile(in, "edges.cfg")), edges);
 
+    const std::vector<EdgeWorse> worse{ { "Balmora, Guild of Mages", "smallest", { 3, 17 }, "open to person" } };
+    EXPECT_EQ(
+        describeWorse(worse), "[Balmora, Guild of Mages]\nwalker = smallest\nedge = 3-17\nwhy = open to person\n"
+    );
+    std::istringstream crossed(describeWorse(worse));
+    EXPECT_EQ(readWorse(BlockFile(crossed, "crossed.cfg")), worse);
+
     const std::vector<WalkMet> walks{
         { .mName = "across", .mEnd = WalkEnd::Stuck, .mSeconds = 12.25f, .mOrigin = "over the mesh" }
     };
@@ -87,6 +94,23 @@ TEST(RtxNavRecordTest, aLargerWalkerPassesNowhereASmallerDoesNot) {
         asked("b", "person", sPerson, {}),
     };
     EXPECT_EQ(findCrossed(edges), (std::vector<EdgeWorse>{ { "a", "smallest", { 0, 1 }, "open to person" } }));
+}
+
+/// By the cell's name, and a cell's own answers in the order they were asked: the sizes stand smallest first.
+TEST(RtxNavRecordTest, thePartsOfARunMakeOneRecordInAnyOrder) {
+    const EdgesRecord first{ .mEdges
+        = { asked("b", "smallest", sSmall, { { 0, 1 } }), asked("b", "person", sPerson, {}) },
+        .mCrossed
+        = { { "b", "smallest", { 0, 1 }, "open to person" }, { "b", "smallest", { 0, 1 }, "open to largest" } } };
+    const EdgesRecord second{ .mEdges = { asked("c", "person", sPerson, {}), asked("a", "person", sPerson, {}) },
+        .mCrossed = { { "a", "person", { 4, 5 }, "open to largest" } } };
+    const std::vector<EdgesAsked> edges{ second.mEdges[1], first.mEdges[0], first.mEdges[1], second.mEdges[0] };
+    const std::vector<EdgeWorse> crossed{ second.mCrossed[0], first.mCrossed[0], first.mCrossed[1] };
+    for (const EdgesRecord& whole : { joinEdges({ first, second }), joinEdges({ second, first }) }) {
+        EXPECT_EQ(whole.mEdges, edges);
+        EXPECT_EQ(whole.mCrossed, crossed);
+    }
+    EXPECT_TRUE(joinEdges({}).mEdges.empty());
 }
 
 TEST(RtxNavRecordTest, aLegIsWorseWhereItArrivedBefore) {

@@ -195,6 +195,12 @@ struct NavAsk {
     /// The one cell it is asked of, or none for every one.
     CellAddress mOnly;
 
+    NavPart mPart{};
+
+    /// The file written once the world's tiles are prepared and the first place is asked, or none: what the other
+    /// parts wait for, which would each prepare the same tiles beside this one.
+    std::filesystem::path mBegun;
+
     WalkList mList;
 };
 

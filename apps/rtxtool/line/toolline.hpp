@@ -82,6 +82,17 @@ enum class NavMode : std::uint8_t {
 
     /// The world's tiles are built as the first start builds them, and timed.
     Build,
+
+    /// The records of parts asked before are put together, in no game.
+    Join,
+};
+
+/// Which share of the places a run of `nav` asks, where several share them out: every `mOf`th from `mIndex` on.
+struct NavPart {
+    std::uint32_t mIndex = 0;
+    std::uint32_t mOf = 1;
+
+    bool operator==(const NavPart&) const = default;
 };
 
 /// The command line, read once into what each option means, after the configuration files
@@ -260,6 +271,12 @@ struct ToolLine {
         /// Where `NavMode::Tiles` writes them.
         std::filesystem::path mTiles;
         std::uint32_t mEvery = 1;
+
+        /// `--part`, or nothing for a run that asks everything and judges it.
+        std::optional<NavPart> mPart;
+
+        /// The folders `NavMode::Join` reads, one a part.
+        std::vector<std::filesystem::path> mJoined;
     };
 
     /// `--cpus`: how many logical CPUs the process keeps to, or nothing for the performance cores'. All of them is more

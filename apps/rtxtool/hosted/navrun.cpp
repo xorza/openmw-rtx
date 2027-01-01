@@ -5,6 +5,7 @@
 #include <chrono>
 #include <exception>
 #include <format>
+#include <fstream>
 #include <limits>
 #include <ostream>
 #include <set>
@@ -74,6 +75,10 @@ constexpr float sTravelled = 7000.0f;
 
 /// How far over a leg the player hangs, out of its way.
 constexpr float sPlayerAbove = 512.0f;
+
+/// How many places are asked in one frame: a frame between two places walks the scene for nothing, and with none at
+/// all the game would never let go of what it left.
+constexpr std::size_t sPlacesAFrame = 10;
 
 /// The nodes of `pathgrid` where they stand in the world.
 std::vector<glm::vec3> nodesOf(const MWWorld::CellStore& cell, const ESM::Pathgrid& pathgrid) {
@@ -261,6 +266,10 @@ void NavRun::begin() {
         return;
     }
 
+    if (!mAsk.mBegun.empty()) {
+        std::ofstream begun(mAsk.mBegun);
+    }
+
     // A still world: what is asked is the content's, with its people where it puts them.
     world.getTimeManager()->setSimulationTimeScale(0.0f);
     if (!mAsk.mOnly.empty()) {
@@ -285,12 +294,22 @@ void NavRun::begin() {
             mPlaces.push_back(CellAddress::interior(cell->mName));
         }
     }
+    std::vector<CellAddress> share;
+    for (std::size_t i = mAsk.mPart.mIndex; i < mPlaces.size(); i += mAsk.mPart.mOf) {
+        share.push_back(std::move(mPlaces[i]));
+    }
+    mPlaces = std::move(share);
 }
 
 bool NavRun::goOn() {
     switch (mAsk.mMode) {
         case NavMode::Edges:
-            return askNext();
+            for (std::size_t i = 0; i < sPlacesAFrame; ++i) {
+                if (!askNext()) {
+                    return false;
+                }
+            }
+            return true;
         case NavMode::Walkers:
             return walkNext();
         case NavMode::Tiles:
@@ -301,6 +320,8 @@ bool NavRun::goOn() {
             awaitMesh();
             mBuild = buildWorld(mAsk.mOnly, mAsk.mEvery, mAsk.mStore);
             return false;
+        case NavMode::Join:
+            break;
     }
     return false;
 }
@@ -344,14 +365,14 @@ bool NavRun::askNext() {
             if (pathgrid == nullptr) {
                 continue;
             }
-            const std::size_t first = mEdges.size();
+            const std::size_t first = mRecord.mEdges.size();
             for (const Size& size : sizes) {
-                mEdges.push_back(askCell(*cell, *pathgrid, size));
+                mRecord.mEdges.push_back(askCell(*cell, *pathgrid, size));
             }
             for (std::size_t small = 0; small < sizes.size(); ++small) {
                 for (std::size_t large = 0; large < sizes.size(); ++large) {
                     if (small != large) {
-                        const std::array asked{ mEdges[first + small], mEdges[first + large] };
+                        const std::array asked{ mRecord.mEdges[first + small], mRecord.mEdges[first + large] };
                         askCrossed(*cell, *pathgrid, sizes[small], sizes[large], asked);
                     }
                 }
@@ -429,7 +450,7 @@ void NavRun::askCrossed(
         const glm::vec3 begin = Convert::toGlm(way.front());
         const glm::vec3 end = Convert::toGlm(way.back());
         if (std::min(begin.z, end.z) >= deepest && !hasWay(small.mBounds, begin, end, way)) {
-            mCrossed.push_back(std::move(crossed));
+            mRecord.mCrossed.push_back(std::move(crossed));
         }
     }
 }

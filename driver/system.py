@@ -2,8 +2,10 @@
 
 import argparse
 import contextlib
+import ctypes
 import functools
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -275,6 +277,32 @@ def user_and_group() -> str:
     if WINDOWS:
         raise AssertionError("a user and a group are POSIX's, and no step on Windows asks for them")
     return f"{os.getuid()}:{os.getgid()}"
+
+
+MEMINFO = Path("/proc/meminfo")
+
+
+def meminfo_bytes(field: str, meminfo: str) -> int:
+    """A `field` of `/proc/meminfo`, which states it in kibibytes."""
+    found = re.search(rf"^{field}:\s+(\d+) kB$", meminfo, re.MULTILINE)
+    if found is None:
+        raise Refusal(f"{MEMINFO} states no {field}")
+    return int(found[1]) * 1024
+
+
+def available_memory_bytes() -> int:
+    """What a program may still take before the system pages others out."""
+    if sys.platform == "win32":
+        class Status(ctypes.Structure):
+            """`MEMORYSTATUSEX`, its seven figures past the load in the order the system states them."""
+            _fields_ = [("length", ctypes.c_ulong), ("load", ctypes.c_ulong), ("total", ctypes.c_ulonglong),
+                        ("available", ctypes.c_ulonglong), ("others", ctypes.c_ulonglong * 5)]
+
+        stated = Status(length=ctypes.sizeof(Status))
+        if not ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(stated)):
+            raise Refusal("the system does not state its free memory")
+        return int(stated.available)
+    return meminfo_bytes("MemAvailable", read_text(MEMINFO))
 
 
 def jobs() -> int:

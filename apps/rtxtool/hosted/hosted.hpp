@@ -21,10 +21,7 @@ SessionResult runHosted(const Command& command, HostedRun run);
 struct NavResult {
     /// Whether it came to its end: a game that quit or threw before says nothing of what it did not reach.
     bool mDone = false;
-    std::vector<EdgesAsked> mEdges;
-
-    /// The edges a larger walker has a way over and a smaller has none, from the same two places.
-    std::vector<EdgeWorse> mCrossed;
+    EdgesRecord mAsked;
     std::vector<WalkMet> mWalks;
 
     /// Those taken for a bench.

@@ -66,6 +66,21 @@ std::vector<EdgeWorse> findCrossed(std::span<const EdgesAsked> asked);
 std::string describeEdges(std::span<const EdgesAsked> asked);
 std::vector<EdgesAsked> readEdges(const BlockFile& file);
 
+/// The edges that are worse, as `readWorse` takes them back.
+std::string describeWorse(std::span<const EdgeWorse> edges);
+std::vector<EdgeWorse> readWorse(const BlockFile& file);
+
+/// What was asked of the pathgrids' edges, by one run or by the parts of one.
+struct EdgesRecord {
+    std::vector<EdgesAsked> mEdges;
+
+    /// The edges a larger walker has a way over and a smaller has none, from the same two places.
+    std::vector<EdgeWorse> mCrossed;
+};
+
+/// The records of `parts` as one, by the name of its cells: the same however the places were shared out.
+EdgesRecord joinEdges(std::vector<EdgesRecord> parts);
+
 /// How the edges came out over every place, a line a size.
 std::string summarizeEdges(std::span<const EdgesAsked> asked);
 

@@ -205,7 +205,15 @@ TEST(RtxToolOptionsTest, navDoesOneThing) {
     EXPECT_EQ(nav({ "--build" }).mEvery, 1u);
     EXPECT_EQ(nav({ "--build", "--every=8" }).mEvery, 8u);
 
-    const std::string two = "--walkers, --tiles and --build each say what nav does, so only one can be named";
+    EXPECT_EQ(nav({ "--join=a", "--join=b c" }).mMode, NavMode::Join);
+    EXPECT_EQ(nav({ "--join=a", "--join=b c" }).mJoined, (std::vector<std::filesystem::path>{ "a", "b c" }));
+
+    const std::string two = "--walkers, --tiles, --build and --join each say what nav does, so only one can be named";
+    EXPECT_EQ(refusalOf(options, { "--join=a", "--build" }, Verb::Nav), two);
+    EXPECT_EQ(
+        refusalOf(options, { "--join=a", "--cell=Balmora" }, Verb::Nav),
+        "--join reports what the parts asked, and reads no --cell"
+    );
     EXPECT_EQ(refusalOf(options, { "--walkers", "--tiles=out/tiles.bin" }, Verb::Nav), two);
     EXPECT_EQ(refusalOf(options, { "--walkers", "--build" }, Verb::Nav), two);
     EXPECT_EQ(refusalOf(options, { "--build", "--tiles=out/tiles.bin" }, Verb::Nav), two);
@@ -220,6 +228,26 @@ TEST(RtxToolOptionsTest, navDoesOneThing) {
         refusalOf(options, { "--build", "--against=out/nav" }, Verb::Nav),
         "nav holds edges and walks against an earlier run's: `omw record` compares two builds"
     );
+}
+
+/// A part is counted from one on the line and from nought after it, and judges nothing by itself.
+TEST(RtxToolOptionsTest, navAsksThePartItIsTold) {
+    const ToolOptions options = makeOptions(Rtx::ValidationLevel::Off);
+    EXPECT_EQ(lineOf(options, {}, Verb::Nav).mNav.mPart, std::nullopt);
+    EXPECT_EQ(lineOf(options, { "--part=1/1" }, Verb::Nav).mNav.mPart, (NavPart{ .mIndex = 0, .mOf = 1 }));
+    EXPECT_EQ(lineOf(options, { "--part=4/4" }, Verb::Nav).mNav.mPart, (NavPart{ .mIndex = 3, .mOf = 4 }));
+    for (const std::string wrong : { "0/4", "5/4", "2", "2/", "/4", "1/0", "a/b" }) {
+        EXPECT_EQ(
+            refusalOf(options, { "--part=" + wrong }, Verb::Nav),
+            "--part=" + wrong + " is no part of a whole, as 2/4 is the second of four"
+        );
+    }
+    for (const std::string beside : { "--build", "--against=out/nav", "--cell=Balmora" }) {
+        EXPECT_EQ(
+            refusalOf(options, { "--part=1/2", beside }, Verb::Nav),
+            "--part asks a share of every place's edges and judges nothing: no --against and no --cell"
+        );
+    }
 }
 
 /// The performance cores' unless told a number, and all is more than any machine has.

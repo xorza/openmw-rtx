@@ -64,8 +64,7 @@ NavResult runNav(const Command& command, NavPlan plan) {
         game.go(run);
     }
     return NavResult{ .mDone = run.isDone(),
-        .mEdges = run.getEdges(),
-        .mCrossed = run.getCrossed(),
+        .mAsked = run.getRecord(),
         .mWalks = run.getWalks(),
         .mTiles = run.takeTiles(),
         .mQuestions = run.getQuestions(),

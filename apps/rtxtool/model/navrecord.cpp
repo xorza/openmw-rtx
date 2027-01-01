@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <charconv>
 #include <format>
+#include <iterator>
 #include <map>
 #include <memory>
 #include <optional>
@@ -169,6 +170,58 @@ std::vector<EdgesAsked> readEdges(const BlockFile& file) {
         asked.push_back(std::move(place));
     }
     return asked;
+}
+
+std::string describeWorse(const std::span<const EdgeWorse> edges) {
+    std::string text;
+    for (const EdgeWorse& worse : edges) {
+        text += std::format(
+            "[{}]\nwalker = {}\nedge = {}-{}\nwhy = {}\n", worse.mCell, worse.mWalker, worse.mEdge.mFrom,
+            worse.mEdge.mTo, worse.mWhy
+        );
+    }
+    return text;
+}
+
+std::vector<EdgeWorse> readWorse(const BlockFile& file) {
+    std::vector<EdgeWorse> edges;
+    for (const Block& block : file.getBlocks()) {
+        EdgeWorse worse{ .mCell = block.mName, .mWalker = {}, .mEdge = {}, .mWhy = {} };
+        bool isNamed = false;
+        for (const BlockField& field : block.mFields) {
+            if (field.mName == "walker") {
+                worse.mWalker = field.mValue;
+            } else if (field.mName == "edge") {
+                const std::optional<GridEdge> edge = parseEdge(field.mValue);
+                if (!edge.has_value()) {
+                    file.refuseValue(field, "is no edge");
+                }
+                worse.mEdge = *edge;
+                isNamed = true;
+            } else if (field.mName == "why") {
+                worse.mWhy = field.mValue;
+            } else {
+                file.refuseUnknown(field, "record of worse edges");
+            }
+        }
+        if (!isNamed || worse.mWalker.empty()) {
+            file.refuse(block.mLine, "the record of \"" + block.mName + "\" names no walker's edge");
+        }
+        edges.push_back(std::move(worse));
+    }
+    return edges;
+}
+
+EdgesRecord joinEdges(std::vector<EdgesRecord> parts) {
+    EdgesRecord whole;
+    for (EdgesRecord& part : parts) {
+        std::ranges::move(part.mEdges, std::back_inserter(whole.mEdges));
+        std::ranges::move(part.mCrossed, std::back_inserter(whole.mCrossed));
+    }
+    // Stable, since a cell is asked whole by one part, its sizes in order.
+    std::ranges::stable_sort(whole.mEdges, {}, &EdgesAsked::mCell);
+    std::ranges::stable_sort(whole.mCrossed, {}, &EdgeWorse::mCell);
+    return whole;
 }
 
 std::string summarizeEdges(const std::span<const EdgesAsked> asked) {

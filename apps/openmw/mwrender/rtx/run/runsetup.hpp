@@ -62,8 +62,9 @@ struct RunSetup {
     /// What a change of cells holds the game until it stands (`RtxRenderer::standWhole`), at a door, a load and a
     /// crossing alike: the cells the game stands for itself and what they show, `HoldTier::Near`, the rest of the
     /// drawn reach streaming in behind, nearest cell first — the game's and every harness command's but one; and
-    /// the whole reach, `HoldTier::Shown`, for a tour (`RtxTool::VerbPolicy::mStandsAtChange`).
-    Rtx::HoldTier mStandsAtChange = Rtx::HoldTier::Near;
+    /// the whole reach, `HoldTier::Shown`, for a tour (`RtxTool::VerbPolicy::mStandsAtChange`). Nothing where no
+    /// frame is looked at or timed.
+    std::optional<Rtx::HoldTier> mStandsAtChange = Rtx::HoldTier::Near;
 
     /// The shaders the renderer reads, where not the ones the game compiles in (`shippedShadersOf`): the
     /// harness's sets, which count non-finite stores into the census and keep their source for a profiler,

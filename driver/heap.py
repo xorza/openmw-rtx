@@ -8,24 +8,24 @@ heaptrack opens no window when the run ends. The run's status is the tour's: a c
 unless the line names them (`--expected=<content>`)."""
 
 import os
-import re
 import subprocess
 import sys
 from pathlib import Path
 from typing import IO
 
 from driver.build import Build
-from driver.system import WINDOWS, Refusal, Switches, named_path, read_text, require, status, tee
-
-MEMINFO = Path("/proc/meminfo")
-
-
-def memory_total_bytes(meminfo: str) -> int:
-    """`MemTotal` of `/proc/meminfo`, which states it in kibibytes."""
-    found = re.search(r"^MemTotal:\s+(\d+) kB$", meminfo, re.MULTILINE)
-    if found is None:
-        raise Refusal(f"{MEMINFO} states no MemTotal")
-    return int(found[1]) * 1024
+from driver.system import (
+    MEMINFO,
+    WINDOWS,
+    Refusal,
+    Switches,
+    meminfo_bytes,
+    named_path,
+    read_text,
+    require,
+    status,
+    tee,
+)
 
 
 def heap_line(unit: str, recording: Path, cap_bytes: int, tour: list[str]) -> list[str]:
@@ -80,7 +80,7 @@ def heap(build: Build, args: list[str]) -> int:
     require("heaptrack", "it is what records the heap: heaptrack")
     require("systemd-run", "it is what holds the run to the memory cap: systemd")
     out: Path = asked.out
-    cap_bytes = (memory_total_bytes(read_text(MEMINFO)) // 2 if asked.memory_cap is None
+    cap_bytes = (meminfo_bytes("MemTotal", read_text(MEMINFO)) // 2 if asked.memory_cap is None
                  else asked.memory_cap * 1024 ** 3)
     # One leg unless told otherwise: the recording of a whole tour is what outgrew the desk.
     legs = [] if named & {"--legs", "--every"} else ["--legs=1"]

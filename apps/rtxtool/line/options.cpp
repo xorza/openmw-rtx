@@ -155,6 +155,18 @@ std::size_t parseCpus(const std::string_view text) {
     return *count;
 }
 
+/// What `--part` asked for: `2/4` is the second of four.
+NavPart parsePart(const std::string_view text) {
+    const std::size_t slash = text.find('/');
+    const std::optional<std::uint32_t> which = numberOf<std::uint32_t>(text.substr(0, slash));
+    const std::optional<std::uint32_t> of
+        = slash == std::string_view::npos ? std::nullopt : numberOf<std::uint32_t>(text.substr(slash + 1));
+    if (!which.has_value() || !of.has_value() || *which == 0 || *which > *of) {
+        throw LineRefused(std::format("--part={} is no part of a whole, as 2/4 is the second of four", text));
+    }
+    return NavPart{ .mIndex = *which - 1, .mOf = *of };
+}
+
 /// What `--exposure` asked for: a number to hold it at, or nothing to measure it.
 Rtx::ExposureRule parseExposure(const std::string_view text) {
     if (text == "auto") {
@@ -1412,6 +1424,16 @@ ToolOptions makeOptions(const Rtx::ValidationLevel validationByDefault) {
         "--every"
     );
     option(
+        { Verb::Nav }, "part", bpo::value<std::string>()->default_value(""),
+        "ask the edges of one share of the places, 2/4 the second of four, and leave the verdict to --join: how "
+        "`omw nav` asks them in several processes at once"
+    );
+    option(
+        { Verb::Nav }, "join", bpo::value<std::vector<std::string>>()->default_value({}, "")->composing(),
+        "read the record a --part left in this folder, named once for each part, and report them as one run that "
+        "asked everything, in no game"
+    );
+    option(
         { Verb::Nav }, "cpus", bpo::value<std::string>()->default_value(""),
         "how many logical CPUs the process keeps to, the performance cores' first, or all; the performance cores' "
         "unless named"
@@ -1813,21 +1835,37 @@ ToolLine ToolOptions::read(const bpo::variables_map& variables, const Verb verb)
 
     line.mNav.mTiles = text("tiles");
     line.mNav.mEvery = named("every") ? count("every") : 1;
+    for (const std::string& folder : strings("join")) {
+        line.mNav.mJoined.emplace_back(folder);
+    }
     if (static_cast<std::int32_t>(on("walkers")) + static_cast<std::int32_t>(on("build"))
             + static_cast<std::int32_t>(!line.mNav.mTiles.empty())
+            + static_cast<std::int32_t>(!line.mNav.mJoined.empty())
         > 1) {
-        throw LineRefused("--walkers, --tiles and --build each say what nav does, so only one can be named");
+        throw LineRefused("--walkers, --tiles, --build and --join each say what nav does, so only one can be named");
     }
-    line.mNav.mMode = on("walkers") ? NavMode::Walkers
-        : on("build")               ? NavMode::Build
-        : line.mNav.mTiles.empty()  ? NavMode::Edges
-                                    : NavMode::Tiles;
+    line.mNav.mMode = on("walkers")  ? NavMode::Walkers
+        : on("build")                ? NavMode::Build
+        : !line.mNav.mJoined.empty() ? NavMode::Join
+        : line.mNav.mTiles.empty()   ? NavMode::Edges
+                                     : NavMode::Tiles;
     const bool samples = line.mNav.mMode == NavMode::Tiles || line.mNav.mMode == NavMode::Build;
     if (verb == Verb::Nav && named("every") && !samples) {
         throw LineRefused("nav reads --every with --tiles or --build, and asks every edge and walks every leg");
     }
     if (verb == Verb::Nav && !line.mAgainst.empty() && samples) {
         throw LineRefused("nav holds edges and walks against an earlier run's: `omw record` compares two builds");
+    }
+    if (line.mNav.mMode == NavMode::Join && !line.mPlaces.mCell.empty()) {
+        throw LineRefused("--join reports what the parts asked, and reads no --cell");
+    }
+    if (const std::string& part = text("part"); !part.empty()) {
+        if (line.mNav.mMode != NavMode::Edges || !line.mAgainst.empty() || !line.mPlaces.mCell.empty()) {
+            throw LineRefused(
+                "--part asks a share of every place's edges and judges nothing: no --against and no --cell"
+            );
+        }
+        line.mNav.mPart = parsePart(part);
     }
     if (const std::string& cpus = text("cpus"); !cpus.empty()) {
         line.mCpus = parseCpus(cpus);

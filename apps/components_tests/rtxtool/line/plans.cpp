@@ -342,6 +342,21 @@ TEST_F(RtxPlanTest, aWindowRunsOnTheWallUntilItIsClosed) {
     EXPECT_EQ(counted.mRequest.mStops.front().mSchedule.mSpec.mRun, BenchSpan::frames(30u));
 }
 
+/// **`nav` draws nothing and waits for no picture**, and a part alone says when the others may start.
+TEST_F(RtxPlanTest, aNavRunStandsNoSceneAndAPartSaysWhenItBegan) {
+    const NavPlan whole = planOf(Verb::Nav, { "--out=asked" }, planNav);
+    const MWRender::RunSetup& setup = whole.mRun.mRequest.mSetup;
+    EXPECT_EQ(setup.mBackend, MWRender::RtxBackend::Null);
+    EXPECT_FALSE(setup.mShaders.has_value());
+    EXPECT_EQ(setup.mStandsAtChange, std::nullopt);
+    EXPECT_EQ(whole.mAsk.mPart, NavPart{});
+    EXPECT_EQ(whole.mAsk.mBegun, std::filesystem::path());
+
+    const NavPlan part = planOf(Verb::Nav, { "--out=asked", "--part=2/3" }, planNav);
+    EXPECT_EQ(part.mAsk.mPart, (NavPart{ .mIndex = 1, .mOf = 3 }));
+    EXPECT_EQ(part.mAsk.mBegun, std::filesystem::path("asked") / "begun");
+}
+
 /// **A tour plans its legs where the world stands, from the map the world gives, and goes on past a leg
 /// that fails**, each leg a track the session follows.
 TEST_F(RtxPlanTest, aTourPlansWhereTheWorldStandsAndGoesOnPastAFailedLeg) {

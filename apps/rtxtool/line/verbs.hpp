@@ -128,7 +128,7 @@ struct VerbPolicy {
     /// reach in a tour alone, whose crossings are what it measures and whose frames must not meet the distance
     /// arriving. A stop that measures or pictures still waits for the whole world before its first measured
     /// frame (`MeasureWindow`), with its clock held: that is when a frame is taken, not how the world loads.
-    Rtx::HoldTier mStandsAtChange = Rtx::HoldTier::Near;
+    std::optional<Rtx::HoldTier> mStandsAtChange = Rtx::HoldTier::Near;
 
     /// Whether the process starts again on huge pages before anything else (`main`): a timed run's figures
     /// move run to run on small ones. Every other verb starts as the game does, asking for none, so the memory

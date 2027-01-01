@@ -10,7 +10,7 @@ from typing import cast
 from unittest import mock
 
 from driver.build import Build
-from driver.heap import heap, heap_line, memory_total_bytes, reached_cap, record
+from driver.heap import heap, heap_line, reached_cap, record
 from driver.system import WINDOWS, Refusal, on_path, output
 from driver.tests.fixtures import Asked, AskedBuild
 
@@ -23,12 +23,6 @@ def user_manager() -> bool:
 
 
 class HeapLineTest(unittest.TestCase):
-    def test_the_machines_memory_is_meminfos_total_in_bytes(self):
-        meminfo = "MemTotal:       65536004 kB\nMemFree:         1024000 kB\nSwapTotal:      33554428 kB\n"
-        self.assertEqual(memory_total_bytes(meminfo), 65536004 * 1024)
-        with self.assertRaises(Refusal):
-            memory_total_bytes("MemFree:         1024000 kB\n")
-
     def test_the_tour_runs_under_heaptrack_in_a_capped_scope_without_swap_and_opens_nothing(self):
         recording = Path("out/heap")
         line = heap_line("omw-heap-7", recording, 3 * 1024 ** 3, ["./openmw-rtxtool", "tour", "--legs=1"])

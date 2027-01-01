@@ -695,6 +695,9 @@ void RtxRenderer::standWhole(
     Loading::Listener& listener
 ) noexcept {
     expectEngineCall();
+    if (!mSetup.mStandsAtChange.has_value()) {
+        return;
+    }
     const Crash::NoteScope noted("standing the world whole around where the cells changed");
 
     // The eye where the change stands it, turned as the camera is.
@@ -798,7 +801,7 @@ void RtxRenderer::coverFrame(const SceneFrame& frame, const glm::dmat4& view, Fr
     mViews.handOverHolding(getFrameStamp(), mPictureReleases);
     mMirror.release(mPictureReleases);
 
-    report.mCellsToShow = mMirror.getRing().getCellsToShow(mSetup.mStandsAtChange);
+    report.mCellsToShow = mMirror.getRing().getCellsToShow(mSetup.mStandsAtChange.value_or(Rtx::HoldTier::Near));
 
     mPhase.step(Phase::Tracing, Phase::Placing);
     mRenderer->skipFrame();
