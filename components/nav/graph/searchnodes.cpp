@@ -49,14 +49,18 @@ SearchNodes::SearchNodes(const std::size_t nodesMost)
     mOpen.reserve(nodesMost);
 }
 
+std::size_t SearchNodes::getBucket(const PolygonRef polygon) const {
+    return hash(polygon) & (mBuckets.size() - 1);
+}
+
 void SearchNodes::clear() {
     std::ranges::fill(mBuckets, SearchNode::sNone);
     mNodes.clear();
     mOpen.clear();
 }
 
-SearchNode* SearchNodes::get(const PolygonRef polygon, const std::uint8_t entry) {
-    std::uint16_t& bucket = mBuckets[hash(polygon) & (mBuckets.size() - 1)];
+SearchNode* SearchNodes::get(const PolygonRef polygon, const std::uint32_t entry) {
+    std::uint16_t& bucket = mBuckets[getBucket(polygon)];
     for (std::uint16_t i = bucket; i != SearchNode::sNone; i = mNodes[i].mNext) {
         if (mNodes[i].mPolygon == polygon && mNodes[i].mEntry == entry) {
             return &mNodes[i];
@@ -70,6 +74,22 @@ SearchNode* SearchNodes::get(const PolygonRef polygon, const std::uint8_t entry)
     node.mEntry = entry;
     node.mNext = std::exchange(bucket, getIndex(node));
     return &node;
+}
+
+bool SearchNodes::isReached(
+    const PolygonRef polygon,
+    const glm::vec3& place,
+    const float cost,
+    const float areaCost
+) const {
+    for (std::uint16_t i = mBuckets[getBucket(polygon)]; i != SearchNode::sNone; i = mNodes[i].mNext) {
+        const SearchNode& node = mNodes[i];
+        if (node.mPolygon == polygon && node.mState != SearchNode::State::New
+            && node.getCostTo(place, areaCost) <= cost) {
+            return true;
+        }
+    }
+    return false;
 }
 
 void SearchNodes::open(SearchNode& node) {

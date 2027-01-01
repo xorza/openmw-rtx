@@ -15,6 +15,7 @@
 #include <components/nav/graph/graphtile.hpp>
 #include <components/nav/graph/polygonref.hpp>
 #include <components/nav/graph/searchfilter.hpp>
+#include <components/nav/graph/searchnodes.hpp>
 #include <components/nav/graph/tilegraph.hpp>
 #include <components/nav/tile/settingsutils.hpp>
 #include <components/nav/types/flags.hpp>
@@ -39,6 +40,30 @@ struct NavGraphSearchTest : testing::Test, Tests::SmallMesh {
 
     glm::vec3 toMesh(const osg::Vec3f& place) const { return toNavMeshCoordinates(mSettings, place); }
 };
+
+/// 4 to the polygon and 3 over it.
+TEST(NavSearchNodesTest, aPlaceIsReachedStraightOverItsPolygonFromAnyWayInThatIsKnown) {
+    constexpr PolygonRef polygon{ 7 };
+    const glm::vec3 place(3, 0, 0);
+    SearchNodes nodes(8);
+    SearchNode& node = *nodes.get(polygon, 1);
+    node.mCost = 4;
+    EXPECT_FALSE(nodes.isReached(polygon, place, 100, 1)) << "no way to it is known yet";
+    nodes.open(node);
+    EXPECT_TRUE(nodes.isReached(polygon, place, 7, 1));
+    EXPECT_FALSE(nodes.isReached(polygon, place, 6.9f, 1));
+    EXPECT_FALSE(nodes.isReached(polygon, place, 7, 2)) << "4 and twice 3";
+    EXPECT_TRUE(nodes.isReached(polygon, place, 10, 2));
+    EXPECT_FALSE(nodes.isReached(PolygonRef{ 8 }, place, 100, 1));
+    EXPECT_EQ(nodes.closeNearest(), &node);
+    EXPECT_TRUE(nodes.isReached(polygon, place, 7, 1)) << "a closed one is as near";
+
+    SearchNode& second = *nodes.get(polygon, 2);
+    second.mPlace = glm::vec3(2, 0, 0);
+    second.mCost = 1;
+    nodes.open(second);
+    EXPECT_TRUE(nodes.isReached(polygon, place, 2, 1)) << "over either way in";
+}
 
 /// What a script hands over reaches a search as it is.
 TEST_F(NavGraphSearchTest, aPlaceThatIsNotFiniteIsOnNoPolygon) {

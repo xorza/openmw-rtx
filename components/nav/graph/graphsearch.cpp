@@ -189,7 +189,16 @@ std::span<const PolygonRef> GraphSearch::findPath(
             if (!filter.isOpen(next.mFlags)) {
                 continue;
             }
-            const std::uint8_t entry = link.mSide == sNoSide ? 0 : link.mSide / 2;
+            const float areaCost = filter.getCost(polygon.mArea);
+            if (polygon.isConnection()) {
+                const glm::vec3& end = tile.getCorner(polygon, link.mEdge);
+                if (mNodes.isReached(link.mTo, end, best->getCostTo(end, areaCost), filter.getCost(next.mArea))) {
+                    continue;
+                }
+            }
+            const std::uint32_t entry = polygon.isConnection() ? static_cast<std::uint32_t>(best->mPolygon)
+                : link.mSide == sNoSide                        ? 0
+                                                               : link.mSide / 2;
             SearchNode* const node = mNodes.get(link.mTo, entry);
             if (node == nullptr) {
                 continue;
@@ -198,7 +207,7 @@ std::span<const PolygonRef> GraphSearch::findPath(
                 const Portal portal = getPortal(best->mPolygon, link.mTo);
                 node->mPlace = (portal.mLeft + portal.mRight) * 0.5f;
             }
-            float cost = best->mCost + glm::length(node->mPlace - best->mPlace) * filter.getCost(polygon.mArea);
+            float cost = best->getCostTo(node->mPlace, areaCost);
             const float toGoal = glm::length(to.mPlace - node->mPlace);
             float left = 0;
             if (link.mTo == to.mPolygon) {

@@ -323,6 +323,11 @@ worker          TileGeometry ── triangles, water, links of one tile
   found. At upstream's 2,048 one question in thirty on land went without its path, and 8,192 still lost some
   (`research/2026-12-31-islands-on-land.md`). The search for the nearest place to a goal out of reach stops at 1,024, as
   it would look at all there is.
+- **A polygon is searched once for each link that lands on it.** Detour has one node for all of them, at the place the
+  first came in by, so a path went over a link far past its goal and back. Refused: one node that moves to the best
+  way's place, which loops for ever over an area that costs nothing; and a node for each edge a polygon is entered by,
+  which over the mesh alone made more paths longer than shorter. A landing that is no nearer than another and the
+  straight way over from it is left out, which changes no path.
 - **A path is searched for whole, in the frame that asks.** Refused: the queue of
   [Detour's crowd](https://github.com/recastnavigation/recastnavigation/blob/main/DetourCrowd/Source/DetourCrowd.cpp),
   under which an actor walks on with no answer, and every AI package would have to know it.
