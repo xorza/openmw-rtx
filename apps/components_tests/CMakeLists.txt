@@ -159,6 +159,7 @@ target_sources(
         sceneutil/serialize.cpp
         sceneutil/userdata.cpp
         sdlutil/sdlcursormanager.cpp
+        sdlutil/sdldisplay.cpp
         sdlutil/sdlinputwrapper.cpp
         sdlutil/sdlmappings.cpp
         sdlutil/sdlvideowrapper.cpp

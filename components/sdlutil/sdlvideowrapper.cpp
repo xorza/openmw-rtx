@@ -1,12 +1,18 @@
 #include "sdlvideowrapper.hpp"
 
 #include <cmath>
+#include <cstddef>
 #include <cstdint>
+#include <optional>
+#include <span>
 
+#include <SDL3/SDL_stdinc.h>
 #include <SDL3/SDL_video.h>
 
 #include <components/debug/debuglog.hpp>
 #include <components/settings/windowmode.hpp>
+
+#include "sdldisplay.hpp"
 
 namespace SDLUtil {
 namespace {
@@ -79,14 +85,16 @@ void setVideoMode(
     }
 
     if (windowMode == Settings::WindowMode::Fullscreen) {
-        // The listed mode nearest the desktop's, which is the desktop's own where the list has it:
-        // SDL refuses a mode its list does not hold.
+        // One of the display's list, as SDL refuses any other.
         const SDL_DisplayID display = SDL_GetDisplayForWindow(window);
-        const SDL_DisplayMode* desktop = SDL_GetDesktopDisplayMode(display);
-        SDL_DisplayMode mode;
-        if (desktop == nullptr
-            || !SDL_GetClosestFullscreenDisplayMode(display, desktop->w, desktop->h, desktop->refresh_rate, true, &mode)
-            || !SDL_SetWindowFullscreenMode(window, &mode)) {
+        const SDL_DisplayMode* const desktop = SDL_GetDesktopDisplayMode(display);
+        std::int32_t count = 0;
+        SDL_DisplayMode** const modes = SDL_GetFullscreenDisplayModes(display, &count);
+        const std::optional<SDL_DisplayMode> mode = desktop != nullptr
+            ? pickDesktopMode(std::span<const SDL_DisplayMode* const>(modes, static_cast<std::size_t>(count)), *desktop)
+            : std::nullopt;
+        SDL_free(static_cast<void*>(modes));
+        if (!mode.has_value() || !SDL_SetWindowFullscreenMode(window, &*mode)) {
             Log(Debug::Warning) << "No exclusive fullscreen mode at the desktop's: " << SDL_GetError();
             // The window may still hold a mode of another display.
             SDL_SetWindowFullscreenMode(window, nullptr);

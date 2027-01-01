@@ -87,6 +87,8 @@ Accessors, stamps and hooks on state upstream already keeps:
 - **The window is shown with the loading screen's first picture** (`Engine::load`, `Renderer::showWindow`), and
   `LoadingScreen::mLastRenderTime` starts before any time there is. At nought, a low frame-rate limit held the first
   draw back, and the window stood empty through the whole load.
+- **A loading screen with no splash picture is black** (`LoadingScreen::changeWallpaper`). It was see-through, and the
+  HUD showed behind it once a start into a new game left the loading screen's mode.
 - **A cell change is one load, the navigator's wait inside it** (`Scene::awaitChangedWorld`). `Scene::mCellLoaded` and
   its two calls go, by which `World::update` waited a frame later, after a new game's video. An interior's change tells
   the navigator of its cell itself, as an exterior's did.
@@ -267,7 +269,8 @@ Two runs of one seed must draw the same frames (`./omw repeat`), and each of the
   - `[Video] gamma` is the renderers' own, as SDL3 has no gamma ramp, and `[Video] contrast` goes;
   - a controller's buttons are bound by place and named by the label on the pad;
   - the mouse's relative motion is SDL's own, and the pointer goes unwrapped where Wayland refuses warps;
-  - a window waits to leave fullscreen before its mode changes, and holds a display mode in exclusive fullscreen alone;
+  - a window waits to leave fullscreen before its mode changes, and holds a display mode in exclusive fullscreen alone,
+    which shows the desktop's pixels at any scale (`pickDesktopMode`);
   - `[Video] window width/height` hold the desktop's unit, rounded, and only a restored window's size is stored, where
     one in pixels shrank at every start;
   - a hidden, minimized or occluded window draws nothing and pauses, as KWin reports a minimized one occluded (KDE bug
