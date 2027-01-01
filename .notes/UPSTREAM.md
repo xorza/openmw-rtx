@@ -87,6 +87,9 @@ Accessors, stamps and hooks on state upstream already keeps:
 - **A cell change is one load, the navigator's wait inside it** (`Scene::awaitChangedWorld`). `Scene::mCellLoaded` and
   its two calls go, by which `World::update` waited a frame later, after a new game's video. An interior's change tells
   the navigator of its cell itself, as an exterior's did.
+- **A cell's water is set in physics before its objects are inserted** (`Scene::loadCell`). A door's path links are
+  placed by a ray that also meets water, which was still the water of the cell the player came from: links hung in the
+  air or stood on the floor by where they came from.
 - `SceneManager::setModelPrograms`, so a renderer that compiles no GLSL loads models without programs; `letGo` and
   `removeFromCache`, so the preparation lets a model go with the last job that reads it.
 - `components/settings`, the launcher and the settings window name the upscaler's choice and mode out of

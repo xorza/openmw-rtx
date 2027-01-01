@@ -550,19 +550,23 @@ void Scene::loadCell(
         cell.respawn();
     }
 
+    // Before the objects: a door's links are placed by a ray that meets water, which is the last cell's until here.
+    bool waterEnabled = cellVariant.hasWater() || cell.isExterior();
+    float waterLevel = cell.getWaterLevel();
+    if (waterEnabled) {
+        mPhysics->enableWater(waterLevel);
+    } else {
+        mPhysics->disableWater();
+    }
+
     insertCell(cell, loadingListener, navigatorEdit);
 
     mRendering.addCell(&cell);
 
     MWBase::Environment::get().getWindowManager()->addCell(&cell);
-    bool waterEnabled = cellVariant.hasWater() || cell.isExterior();
-    float waterLevel = cell.getWaterLevel();
     mRendering.setWaterEnabled(waterEnabled);
     if (waterEnabled) {
-        mPhysics->enableWater(waterLevel);
         mRendering.setWaterHeight(waterLevel);
-    } else {
-        mPhysics->disableWater();
     }
 
     if (!cell.isExterior() && !cellVariant.isQuasiExterior()) {
