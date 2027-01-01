@@ -28,7 +28,11 @@ struct DisplayResolution {
     std::int32_t mHeight = 0;
 };
 
-/// The sizes in pixels of `display`'s fullscreen modes, largest first and each once: SDL lists a
-/// mode per refresh rate and per pixel density.
+/// The sizes in pixels of `modes`, largest first and each once: SDL lists a mode per refresh rate and per pixel
+/// density. One in points is left out where the list has the size it stands for in pixels, as its own may be a pixel or
+/// two off that.
+std::vector<DisplayResolution> resolutionsOf(std::span<const SDL_DisplayMode* const> modes);
+
+/// `resolutionsOf` the fullscreen modes of `display`.
 std::vector<DisplayResolution> displayResolutions(SDL_DisplayID display);
 } // namespace SDLUtil

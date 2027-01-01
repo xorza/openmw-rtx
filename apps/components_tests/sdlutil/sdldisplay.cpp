@@ -1,6 +1,7 @@
 #include <cstdint>
 #include <initializer_list>
 #include <optional>
+#include <utility>
 #include <vector>
 
 #include <gtest/gtest.h>
@@ -74,6 +75,35 @@ TEST(SDLUtilDisplayTest, aDesktopListedInPointsAloneIsTakenAsItIs) {
     const SDL_DisplayMode dense = modeOf(1512, 982, 2.0f);
     expectPicked({ dense, modeOf(1512, 982), modeOf(1280, 800) }, dense, dense);
     EXPECT_FALSE(pickDesktopMode({}, dense).has_value());
+}
+
+/// **Every size offered is one the display has**: 2259 by 1271 points at 3840 / 2259 pixels each come to 3840 by 2161,
+/// which is the display's own 3840 by 2160 listed again.
+TEST(SDLUtilDisplayTest, aDesktopListedInPointsAddsNoResolutionOfItsOwn) {
+    const auto sizesOf = [](const std::initializer_list<SDL_DisplayMode> modes) {
+        std::vector<const SDL_DisplayMode*> listed;
+        for (const SDL_DisplayMode& mode : modes) {
+            listed.push_back(&mode);
+        }
+        std::vector<std::pair<std::int32_t, std::int32_t>> sizes;
+        for (const DisplayResolution& resolution : resolutionsOf(listed)) {
+            sizes.emplace_back(resolution.mWidth, resolution.mHeight);
+        }
+        return sizes;
+    };
+    using Sizes = std::vector<std::pair<std::int32_t, std::int32_t>>;
+
+    EXPECT_EQ(
+        sizesOf({ modeOf(3840, 2160), modeOf(3200, 1800), modeOf(2259, 1271, 3840.0f / 2259.0f) }),
+        (Sizes{ { 3840, 2160 }, { 3200, 1800 } })
+    );
+    // In points alone it is the one there is, and a refresh rate more adds no size.
+    EXPECT_EQ(
+        sizesOf({ modeOf(1512, 982, 2.0f), modeOf(1280, 800, 1.0f, 120.0f), modeOf(1280, 800) }),
+        (Sizes{ { 3024, 1964 }, { 1280, 800 } })
+    );
+    // Two sizes in pixels stay two, however near.
+    EXPECT_EQ(sizesOf({ modeOf(1366, 768), modeOf(1368, 768) }), (Sizes{ { 1368, 768 }, { 1366, 768 } }));
 }
 } // namespace
 } // namespace SDLUtil
