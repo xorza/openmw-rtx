@@ -59,6 +59,10 @@ TEST(SDLUtilDisplayTest, theDesktopsModeIsTheOneWithItsPixels) {
     const SDL_DisplayMode upright = modeOf(1022, 3636, 1440.0f / 1022.0f);
     expectPicked({ modeOf(1440, 5120), upright, modeOf(900, 1600) }, upright, modeOf(1440, 5120));
 
+    // 2560 by 1440 at 0.75 is 3413 by 1920 points, more than it has pixels.
+    const SDL_DisplayMode shrunk = modeOf(3413, 1920, 2560.0f / 3413.0f);
+    expectPicked({ shrunk, modeOf(2560, 1440), modeOf(1920, 1080) }, shrunk, modeOf(2560, 1440));
+
     // A display that is not scaled, set below its largest mode, keeps the size it is set to, to the pixel.
     expectPicked({ modeOf(1920, 1080), modeOf(1368, 768), modeOf(1366, 768) }, modeOf(1366, 768), modeOf(1366, 768));
 }

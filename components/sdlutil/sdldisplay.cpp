@@ -56,7 +56,7 @@ std::optional<SDL_DisplayMode> pickDesktopMode(
     const auto rank = [&](const SDL_DisplayMode* const mode) {
         const std::int32_t off = apart(pixelsOf(*mode), wanted);
         const std::int32_t past = off > rounding ? off : 0;
-        return std::tuple(past, mode->pixel_density, off, std::abs(mode->refresh_rate - desktop.refresh_rate));
+        return std::tuple(past, mode->pixel_density != 1.0f, off, std::abs(mode->refresh_rate - desktop.refresh_rate));
     };
     const auto best = std::ranges::min_element(modes, std::ranges::less{}, rank);
     return best != modes.end() ? std::optional(**best) : std::nullopt;
