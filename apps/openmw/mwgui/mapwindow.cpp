@@ -1246,8 +1246,8 @@ void MapWindow::centerView() {
 }
 
 void MapWindow::setGlobalMapPlayerPosition(float worldX, float worldY) {
-    // Where a save was read, its picture is painted now: a map that stays open asks for nothing by itself.
-    mGlobalMapRender->ensureLoaded();
+    // A map that stays open over the load asks for nothing by itself.
+    mGlobalMapRender->settleSaved();
 
     float x = NAN, y = NAN;
     worldPosToGlobalMapImageSpace(worldX, worldY, x, y);

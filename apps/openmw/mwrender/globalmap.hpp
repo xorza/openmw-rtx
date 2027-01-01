@@ -64,6 +64,9 @@ public:
 
     void ensureLoaded();
 
+    /// Paints the picture of a save just read, once the base map under it is drawn. Waits for nothing where none was.
+    void settleSaved();
+
     void asyncWritePng();
 
 private:

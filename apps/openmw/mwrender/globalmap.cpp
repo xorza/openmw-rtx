@@ -407,6 +407,12 @@ void GlobalMap::ensureLoaded() {
     }
 }
 
+void GlobalMap::settleSaved() {
+    if (mReadPng) {
+        ensureLoaded();
+    }
+}
+
 void GlobalMap::asyncWritePng() {
     if (mOverlay == nullptr) {
         return;
