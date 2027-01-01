@@ -129,7 +129,6 @@ RtxRenderer::RtxRenderer(const RendererSpec& spec, const RtxSetup* const run, co
     , mSetup(setup)
     , mWindow(
           RtxWindow::hasDisplay() ? std::optional(surfaceFlagsOf(setup.mBackend)) : std::nullopt,
-          setup.mHeadless,
           setup.mWindowPixels
       )
     , mUpdateVisitor(new Rtx::PoseUpdate)
@@ -388,6 +387,18 @@ void RtxRenderer::notePreloaded(const osg::Node& model) noexcept {
         Log(Debug::Warning) << "Ray tracing read nothing ahead of the preloaded model \"" << model.getName()
                             << "\": " << e.what();
     }
+}
+
+void RtxRenderer::showWindow() noexcept {
+    expectEngineCall();
+    // Hidden and not absent: a surface still needs a window, and a swapchain on one nobody is looking at
+    // costs a present per frame, so a headless run is the same renderer rather than a second path.
+    if (mSetup.mHeadless) {
+        return;
+    }
+    mWindow.show();
+    presentIn(mWindow.readSize());
+    mWindow.apply(*mRenderer, getCamera(), getPresentation());
 }
 
 void RtxRenderer::windowResized(

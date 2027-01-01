@@ -274,6 +274,13 @@ them.
   every step filled it from its start.
 - **The start is one table under one loading screen** *(user)* (`Engine::load`): a new step is a line in it, and the log
   says how long each took. The archives are opened before the screen, whose own pictures and fonts are in them.
+- **The window is shown with its first picture** *(user)* (`Renderer::showWindow`), once the loading screen can draw
+  and before any of its work. It stood empty while the device was made. The price: nothing is on the screen for about
+  the first second, and a start that fails shows only its error. Shown first and then drawn, since on Wayland a window
+  takes no picture before it is shown. By a call and not inside the first draw, which comes after the interface is
+  laid out for the size the window had while hidden. Refused: a plain picture before the device stands, as SDL's window
+  surface [cannot share a window with Vulkan](https://wiki.libsdl.org/SDL3/SDL_GetWindowSurface), and a splash window,
+  one more that comes and goes.
 - **The content files are read beside the window and the renderer** (`MWWorld::ContentRead`), which need nothing of
   them, by one thread. Until the reading ends, its store is that thread's alone, and nothing asks for a game setting.
   Refused: several threads, which would need a store a file and a merge that knows each record's rule, for a wait the

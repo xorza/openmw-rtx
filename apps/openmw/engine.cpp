@@ -634,6 +634,9 @@ void OMW::Engine::load() {
     Loading::Listener& screen = *mWindowManager->getLoadingScreen();
     const Loading::ScopedLoad load(&screen);
     screen.setStages(stages);
+    // The first thing seen is the loading screen, before any of the work it stands over.
+    mRenderer->showWindow();
+    screen.increaseProgress(0);
     for (const StartJob& job : jobs) {
         screen.startStage();
         const Loading::ScopedLoad own(&screen);

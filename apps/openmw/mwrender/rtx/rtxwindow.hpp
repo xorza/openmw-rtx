@@ -24,11 +24,14 @@ namespace MWRender {
 /// whatever owns both, because the backend's surface is on it.
 class RtxWindow {
 public:
-    /// Makes the window from the video settings, or at `pixels` where a run states them, with
-    /// `surface`, what the backend presents to (`surfaceFlagsOf`), or none for a window no frame
-    /// is shown in; `hidden` is a headless run, the same window with nobody watching. Throws
-    /// where SDL refuses.
-    RtxWindow(std::optional<SDL_WindowFlags> surface, bool hidden, std::optional<glm::ivec2> pixels);
+    /// Makes the window, hidden, from the video settings, or at `pixels` where a run states them,
+    /// with `surface`, what the backend presents to (`surfaceFlagsOf`), or none for a window no frame
+    /// is shown in. Throws where SDL refuses.
+    RtxWindow(std::optional<SDL_WindowFlags> surface, std::optional<glm::ivec2> pixels);
+
+    /// Shows the window and waits for the size the desktop gives it, which is made the run's pixels
+    /// again where it states them.
+    void show();
 
     /// Whether SDL's video driver has a display a frame can be shown on: every driver but `offscreen`.
     /// Where it has none the window takes no surface and the backend makes no presenter but traces every
@@ -60,6 +63,7 @@ public:
 private:
     std::unique_ptr<SDL_Window, void (*)(SDL_Window*)> mWindow{ nullptr, SDL_DestroyWindow };
     bool mHasSurface = false;
+    std::optional<glm::ivec2> mPixels;
 
     /// The window size last applied or asked for, and since when. Never is further back than any moment,
     /// so a size applied stands settled.

@@ -2,6 +2,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <limits>
 #include <memory>
 #include <optional>
 #include <string>
@@ -82,7 +83,8 @@ private:
     double mTargetFrameRate = 120.0;
 
     double mLastWallpaperChangeTime = 0.0;
-    double mLastRenderTime = 0.0;
+    /// Before any time there is: nothing was drawn yet, so nothing holds the first draw back.
+    double mLastRenderTime = -std::numeric_limits<double>::infinity();
     osg::Timer mTimer;
     double mLoadingOnTime = 0.0;
 
