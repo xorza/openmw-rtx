@@ -99,7 +99,8 @@ void initCellBindings(const std::string& prefix, const Context& context) {
     });
     cellT["isExterior"] = sol::readonly_property([](const CellT& c) { return c.mStore->isExterior(); });
     cellT["hasBeenLoaded"] = sol::readonly_property([](const CellT& c) -> bool {
-        return c.mStore->getState() == MWWorld::CellStore::State::State_Loaded;
+        // A cell a save says something of was loaded in that game, and may not be built again yet.
+        return c.mStore->getState() == MWWorld::CellStore::State::State_Loaded || c.mStore->hasState();
     });
 
     // deprecated, use cell:hasTag("QuasiExterior") instead

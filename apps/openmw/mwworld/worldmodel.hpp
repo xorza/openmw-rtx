@@ -97,7 +97,9 @@ public:
 
     void write(ESM::ESMWriter& writer, Loading::Listener& progress) const;
 
-    bool readRecord(ESM::ESMReader& reader, std::uint32_t type);
+    /// Reads a cell's record of a saved game, and answers what the world has yet to hear of: the references that stand
+    /// elsewhere or are disabled. A cell with no reference saved is built when something asks for it.
+    std::vector<CellStore::SavedChange> readCellState(ESM::ESMReader& reader);
 
 private:
     struct GetCellStoreCallback;

@@ -221,6 +221,9 @@ private:
 
     void ensureNeededRecords();
 
+    /// Tells the scene and the distance of a reference a save put elsewhere or disabled.
+    void applySavedChange(const CellStore::SavedChange& change);
+
     void fillGlobalVariables();
 
     void loadContentFiles(

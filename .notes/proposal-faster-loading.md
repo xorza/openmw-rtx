@@ -209,7 +209,6 @@ and saved again has to hold the same records as today's build writes.
 
 Each batch leaves the tests green and is timed against the one before.
 
-6. **Saves.**
 7. **The content beside the renderer**, last, as it changes the start's order. The grass's readers get the encoding,
    as the content's owner then holds it. The thread sanitizer runs a start, and a
    missing file, a broken file, a refused card and a quit each end as they do today.

@@ -535,7 +535,9 @@ void World::readRecord(ESM::ESMReader& reader, std::uint32_t type) {
                 mStore.rebuildIdsIndex();
                 mIdsRebuilt = true;
             }
-            mWorldModel.readRecord(reader, type);
+            for (const CellStore::SavedChange& change : mWorldModel.readCellState(reader)) {
+                applySavedChange(change);
+            }
             break;
         case ESM::REC_TIME:
             mTimeManager->readRecord(reader);
@@ -546,6 +548,23 @@ void World::readRecord(ESM::ESMReader& reader, std::uint32_t type) {
                 throw std::runtime_error("unknown record in saved game");
             }
             break;
+    }
+}
+
+void World::applySavedChange(const CellStore::SavedChange& change) {
+    if (change.mIsMoved) {
+        const ESM::Position& position = change.mNow.getRefData().getPosition();
+        const Ptr now = moveObject(change.mNow, Measures::WorldPosition(Convert::toGlm(position.asVec3())));
+        if (change.mNow.getCell() != change.mPlaced.getCell()) {
+            // The distance holds it where the content file put it.
+            mRendering->pagingMovedObject(mStore.find(now.getCellRef().getRefId()), change.mPlaced, now);
+        }
+    }
+
+    RefData& data = change.mPlaced.getRefData();
+    if (!data.isEnabled()) {
+        data.enable();
+        disable(change.mPlaced);
     }
 }
 

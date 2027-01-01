@@ -12,7 +12,6 @@
 #include <apps/openmw/mwmechanics/creaturestats.hpp>
 #include <apps/openmw/mwmechanics/recharge.hpp>
 #include <apps/openmw/mwmechanics/spellutil.hpp>
-#include <components/convert/convert.hpp>
 #include <components/debug/debuglog.hpp>
 #include <components/esm3/actoridconverter.hpp>
 #include <components/esm3/cellref.hpp>
@@ -191,13 +190,57 @@ void fixRestocking<>(const ESM::Container* base, ESM::ContainerState& state) {
     fixRestockingImpl(base, state);
 }
 
+/// The references a cell holds that came from a content file, by number: a save names each it changed by its number,
+/// and the lists hold them in the order they were placed.
+class ReferencesByNumber {
+public:
+    void add(MWWorld::LiveCellRefBase& reference) {
+        const ESM::RefNum number = reference.mRef.getRefNum();
+        if (number.hasContentFile()) {
+            mReferences.insert(std::ranges::upper_bound(mReferences, number, std::less<>{}, numberOf), &reference);
+        }
+    }
+
+    template <typename Lists>
+    void addAll(Lists& lists) {
+        MWWorld::tupleForEach(lists, [&](auto& list) {
+            for (auto& reference : list.mList) {
+                if (reference.mRef.getRefNum().hasContentFile()) {
+                    mReferences.push_back(&reference);
+                }
+            }
+        });
+        std::ranges::stable_sort(mReferences, std::less<>{}, numberOf);
+    }
+
+    /// The first of a number, a name and a type, or null. A number may stand twice, where the save and the content no
+    /// longer agree on the name.
+    template <typename T>
+    MWWorld::LiveCellRef<T>* find(const ESM::RefNum number, const ESM::RefId& name) const {
+        for (MWWorld::LiveCellRefBase* const reference :
+            std::ranges::equal_range(mReferences, number, std::less<>{}, numberOf)) {
+            if (reference->getType() == T::sRecordId && reference->mRef.getRefId() == name) {
+                return static_cast<MWWorld::LiveCellRef<T>*>(reference);
+            }
+        }
+        return nullptr;
+    }
+
+private:
+    static ESM::RefNum numberOf(const MWWorld::LiveCellRefBase* const reference) { return reference->mRef.getRefNum(); }
+
+    std::vector<MWWorld::LiveCellRefBase*> mReferences;
+};
+
 template <typename T>
 void readReferenceCollection(
     ESM::ESMReader& reader,
     MWWorld::CellRefList<T>& collection,
     const ESM::CellRef& cref,
     const MWWorld::ESMStore& esmStore,
-    MWWorld::CellStore* cellstore
+    MWWorld::CellStore* cellstore,
+    ReferencesByNumber& known,
+    std::vector<MWWorld::CellStore::SavedChange>& changes
 ) {
     using StateType = typename RecordToState<T>::StateType;
     StateType state;
@@ -246,29 +289,22 @@ void readReferenceCollection(
     }
 
     if (state.mRef.mRefNum.hasContentFile()) {
-        for (auto iter(collection.mList.begin()); iter != collection.mList.end(); ++iter) {
-            if (iter->mRef.getRefNum() == state.mRef.mRefNum && iter->mRef.getRefId() == state.mRef.mRefID) {
-                // overwrite existing reference
-                float oldscale = iter->mRef.getScale();
-                iter->load(state);
-                const ESM::Position& oldpos = iter->mRef.getPosition();
-                const ESM::Position& newpos = iter->mData.getPosition();
-                const MWWorld::Ptr ptr(&*iter, cellstore);
-                if ((oldscale != iter->mRef.getScale() || oldpos.asVec3() != newpos.asVec3()
-                        || oldpos.rot[0] != newpos.rot[0] || oldpos.rot[1] != newpos.rot[1]
-                        || oldpos.rot[2] != newpos.rot[2])
-                    && !ptr.getClass().isActor()) {
-                    MWBase::Environment::get().getWorld()->moveObject(
-                        ptr, Measures::WorldPosition(Convert::toGlm(newpos.asVec3()))
-                    );
-                }
-                if (!iter->mData.isEnabled()) {
-                    iter->mData.enable();
-                    MWBase::Environment::get().getWorld()->disable(ptr);
-                }
-                MWBase::Environment::get().getWorldModel()->registerPtr(ptr);
-                return;
+        if (MWWorld::LiveCellRef<T>* const placed = known.find<T>(state.mRef.mRefNum, state.mRef.mRefID)) {
+            // overwrite existing reference
+            const float oldscale = placed->mRef.getScale();
+            placed->load(state);
+            const ESM::Position& oldpos = placed->mRef.getPosition();
+            const ESM::Position& newpos = placed->mData.getPosition();
+            const MWWorld::Ptr ptr(placed, cellstore);
+            const bool isMoved = (oldscale != placed->mRef.getScale() || oldpos.asVec3() != newpos.asVec3()
+                                     || oldpos.rot[0] != newpos.rot[0] || oldpos.rot[1] != newpos.rot[1]
+                                     || oldpos.rot[2] != newpos.rot[2])
+                && !ptr.getClass().isActor();
+            if (isMoved || !placed->mData.isEnabled()) {
+                changes.push_back({ .mPlaced = ptr, .mNow = ptr, .mIsMoved = isMoved });
             }
+            MWBase::Environment::get().getWorldModel()->registerPtr(ptr);
+            return;
         }
 
         // Note: we preserve RefNum when picking up or dropping an item. This includes non-carriable lights 'picked
@@ -291,6 +327,7 @@ void readReferenceCollection(
     collection.mList.push_back(std::move(ref));
 
     MWWorld::LiveCellRefBase* base = &collection.mList.back();
+    known.add(*base);
     MWBase::Environment::get().getWorldModel()->registerPtr(MWWorld::Ptr(base, cellstore));
 }
 
@@ -891,8 +928,12 @@ void CellStore::writeReferences(ESM::ESMWriter& writer) const {
     }
 }
 
-void CellStore::readReferences(ESM::ESMReader& reader, GetCellStoreCallback* callback) {
+std::vector<CellStore::SavedChange> CellStore::readReferences(ESM::ESMReader& reader, GetCellStoreCallback* callback) {
     mHasState = true;
+
+    std::vector<SavedChange> changes;
+    ReferencesByNumber known;
+    known.addAll(mCellStoreImp->mRefLists);
 
     while (reader.isNextSub("OBJE")) {
         std::uint32_t unused = 0;
@@ -915,17 +956,12 @@ void CellStore::readReferences(ESM::ESMReader& reader, GetCellStoreCallback* cal
 
         if (type != 0) {
             bool foundCorrespondingStore = false;
-            MWWorld::tupleForEach(
-                this->mCellStoreImp->mRefLists, [&reader, this, &cref, &foundCorrespondingStore, type](auto&& x) {
-                    recNameSwitcher(
-                        x, static_cast<ESM::RecNameInts>(type),
-                        [&reader, this, &cref, &foundCorrespondingStore](auto& store) {
-                            foundCorrespondingStore = true;
-                            readReferenceCollection(reader, store, cref, mStore, this);
-                        }
-                    );
-                }
-            );
+            MWWorld::tupleForEach(this->mCellStoreImp->mRefLists, [&, this](auto&& x) {
+                recNameSwitcher(x, static_cast<ESM::RecNameInts>(type), [&, this](auto& store) {
+                    foundCorrespondingStore = true;
+                    readReferenceCollection(reader, store, cref, mStore, this, known, changes);
+                });
+            });
 
             if (!foundCorrespondingStore) {
                 throw std::runtime_error("unknown type in cell reference section");
@@ -972,7 +1008,12 @@ void CellStore::readReferences(ESM::ESMReader& reader, GetCellStoreCallback* cal
         moveTo(movedRef, otherCell);
     }
 
+    for (SavedChange& change : changes) {
+        change.mNow = getCurrentPtr(change.mPlaced.getBase());
+    }
+
     requestMergedRefsUpdate();
+    return changes;
 }
 
 void CellStore::setFog(std::unique_ptr<ESM::FogState>&& fog) {

@@ -27,7 +27,9 @@ private:
 
     void cleanup(bool force = false);
 
-    void printSavegameFormatError(const std::string& exceptionText, const std::string& messageBoxText);
+    /// Says that a save was not loaded, over the running game where there still is one and over the main menu
+    /// otherwise.
+    void reportLoadError(const std::string& exceptionText, const std::string& messageBoxText);
 
     bool confirmLoading(const std::vector<std::string_view>& missingFiles) const;
 

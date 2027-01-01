@@ -884,6 +884,7 @@ target_sources(
         mwstate/character.cpp
         mwstate/charactermanager.cpp
         mwstate/quicksavemanager.cpp
+        mwstate/savefile.cpp
         mwstate/statemanagerimp.cpp
     PUBLIC
         FILE_SET HEADERS
@@ -891,6 +892,7 @@ target_sources(
                 mwstate/character.hpp
                 mwstate/charactermanager.hpp
                 mwstate/quicksavemanager.hpp
+                mwstate/savefile.hpp
                 mwstate/statemanagerimp.hpp
 )
 

@@ -8,6 +8,8 @@
 
 #include <osg/ref_ptr>
 
+#include <components/esm3/globalmap.hpp>
+
 namespace osg {
 class Texture2D;
 class Image;
@@ -15,10 +17,6 @@ class Image;
 
 namespace MyGUI {
 class ITexture;
-}
-
-namespace ESM {
-struct GlobalMap;
 }
 
 namespace SceneUtil {
@@ -54,6 +52,8 @@ public:
     void clear();
 
     void write(ESM::GlobalMap& map);
+    /// Takes the map a save holds. Its picture is unpacked beside the rest of the load, and painted when the overlay is
+    /// next asked for.
     void read(ESM::GlobalMap& map);
 
     /// The base map, for a widget to show.
@@ -68,6 +68,9 @@ public:
 
 private:
     struct WritePng;
+    struct ReadPng;
+
+    void paintSaved(const ESM::GlobalMap::Bounds& bounds, osg::ref_ptr<osg::Image> image);
 
     Renderer& mRenderer;
 
@@ -79,6 +82,7 @@ private:
     std::shared_ptr<SceneUtil::WorkQueue> mWorkQueue;
     std::shared_ptr<CreateMapWorkItem> mWorkItem;
     std::shared_ptr<WritePng> mWritePng;
+    std::shared_ptr<ReadPng> mReadPng;
 
     std::int32_t mWidth = 0;
     std::int32_t mHeight = 0;

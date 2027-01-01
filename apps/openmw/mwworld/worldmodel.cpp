@@ -3,7 +3,6 @@
 #include <algorithm>
 #include <cassert>
 #include <cstddef>
-#include <cstdint>
 #include <optional>
 #include <ranges>
 #include <stdexcept>
@@ -190,10 +189,6 @@ MWWorld::Ptr MWWorld::WorldModel::getPtrAndCache(const ESM::RefId& name, CellSto
 }
 
 void MWWorld::WorldModel::writeCell(ESM::ESMWriter& writer, CellStore& cell) const {
-    if (cell.getState() != CellStore::State_Loaded) {
-        cell.load();
-    }
-
     ESM::CellState cellState;
 
     cell.saveState(cellState);
@@ -529,40 +524,37 @@ public:
             ESM::ExteriorCellLocation location(exteriorId->getX(), exteriorId->getY(), ESM::Cell::sDefaultWorldspaceId);
             return getOrCreateExterior(location, mWorldModel.mExteriors, mWorldModel.mStore, mWorldModel.mCells, false);
         }
-        return mWorldModel.findCell(cellId);
+        return mWorldModel.findCell(cellId, false);
     }
 };
 
-bool MWWorld::WorldModel::readRecord(ESM::ESMReader& reader, std::uint32_t type) {
-    if (type == ESM::REC_CSTA) {
-        ESM::CellState state;
-        state.mId = reader.getCellId();
+std::vector<MWWorld::CellStore::SavedChange> MWWorld::WorldModel::readCellState(ESM::ESMReader& reader) {
+    ESM::CellState state;
+    state.mId = reader.getCellId();
 
-        GetCellStoreCallback callback(*this);
+    GetCellStoreCallback callback(*this);
 
-        CellStore* const cellStore = callback.getCellStore(state.mId);
+    CellStore* const cellStore = callback.getCellStore(state.mId);
 
-        if (cellStore == nullptr) {
-            Log(Debug::Warning) << "Dropping state for cell " << state.mId << " (cell no longer exists)";
-            reader.skipRecord();
-            return true;
-        }
-
-        state.load(reader);
-        cellStore->loadState(state);
-
-        if (state.mHasFogOfWar) {
-            cellStore->readFog(reader);
-        }
-
-        if (cellStore->getState() != CellStore::State_Loaded) {
-            cellStore->load();
-        }
-
-        cellStore->readReferences(reader, &callback);
-
-        return true;
+    if (cellStore == nullptr) {
+        Log(Debug::Warning) << "Dropping state for cell " << state.mId << " (cell no longer exists)";
+        reader.skipRecord();
+        return {};
     }
 
-    return false;
+    state.load(reader);
+    cellStore->loadState(state);
+
+    if (state.mHasFogOfWar) {
+        cellStore->readFog(reader);
+    }
+
+    // Half the cells of a long game's save were only walked through. An ESM4 cell is built for all that, as its
+    // references are known by number only once it is.
+    if (!reader.hasMoreSubs() && !cellStore->getCell()->isEsm4()) {
+        return {};
+    }
+
+    cellStore->load();
+    return cellStore->readReferences(reader, &callback);
 }

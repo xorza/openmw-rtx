@@ -43,6 +43,7 @@
 #include <components/settings/values.hpp>
 
 #include "quicksavemanager.hpp"
+#include "savefile.hpp"
 
 void MWState::StateManager::cleanup(bool force) {
     if (mState != State_NoGame || force) {
@@ -383,56 +384,56 @@ void MWState::StateManager::loadGame(const std::filesystem::path& filepath) {
     loadGame(character, filepath);
 }
 
-namespace {
-struct SaveFormatVersionError : public std::exception {
-    using std::exception::exception;
-
-    SaveFormatVersionError(ESM::FormatVersion savegameFormat, std::string message)
-        : mSavegameFormat(savegameFormat)
-        , mErrorMessage(std::move(message)) {}
-
-    const char* what() const noexcept override { return mErrorMessage.c_str(); }
-
-    ESM::FormatVersion getFormatVersion() const { return mSavegameFormat; }
-
-protected:
-    ESM::FormatVersion mSavegameFormat = ESM::DefaultFormatVersion;
-    std::string mErrorMessage;
-};
-
-struct SaveVersionTooOldError : SaveFormatVersionError {
-    explicit SaveVersionTooOldError(ESM::FormatVersion savegameFormat)
-        : SaveFormatVersionError(savegameFormat, "format version " + std::to_string(savegameFormat) + " is too old") {}
-};
-
-struct SaveVersionTooNewError : SaveFormatVersionError {
-    explicit SaveVersionTooNewError(ESM::FormatVersion savegameFormat)
-        : SaveFormatVersionError(savegameFormat, "format version " + std::to_string(savegameFormat) + " is too new") {}
-};
-} // namespace
-
 void MWState::StateManager::loadGame(const Character* character, const std::filesystem::path& filepath) {
+    Log(Debug::Info) << "Reading save file " << filepath.filename();
+
+    const std::string saveName = Files::pathToUnicodeString(filepath.filename());
+    const Crash::NoteScope noted("loading the save \"{}\"", saveName);
+
+    // What can be known of the file is known before the running game gives way to it.
+    ESM::ESMReader reader;
+    ESM::SavedGame profile;
+    try {
+        profile = openSave(reader, filepath);
+    } catch (const SaveVersionTooNewError& e) {
+        reportLoadError(e.what(), "#{OMWEngine:LoadingRequiresNewVersionError}");
+        return;
+    } catch (const SaveVersionTooOldError& e) {
+        const char* release = nullptr;
+        // Report the last version still capable of reading this save
+        if (e.getFormatVersion() < ESM::OpenMW0_49MinSaveGameFormatVersion) {
+            release = "OpenMW 0.48.0";
+        } else {
+            // Insert additional else if statements above to cover future releases
+            static_assert(ESM::MinSupportedSaveGameFormatVersion <= ESM::OpenMW0_49MinSaveGameFormatVersion);
+            release = "OpenMW 0.53.0";
+        }
+        auto l10n = MWBase::Environment::get().getL10nManager()->getContext("OMWEngine");
+        reportLoadError(e.what(), l10n->formatMessage("LoadingRequiresOldVersionError", { "version" }, { release }));
+        return;
+    } catch (const std::exception& e) {
+        reportLoadError(e.what(), "#{OMWEngine:LoadingFailed}: " + std::string(e.what()));
+        return;
+    }
+
+    const auto missingFiles = profile.getMissingContentFiles(MWBase::Environment::get().getWorld()->getContentFiles());
+    if (!missingFiles.empty() && !confirmLoading(missingFiles)) {
+        if (mState != State_Running) {
+            MWBase::Environment::get().getWindowManager()->pushGuiMode(MWGui::GM_MainMenu);
+        }
+        return;
+    }
+
     try {
         cleanup();
 
-        Log(Debug::Info) << "Reading save file " << filepath.filename();
-
         // Which save a crash while it is read, or any time after, came from.
-        const std::string saveName = Files::pathToUnicodeString(filepath.filename());
         Crash::annotate("save", saveName);
-        const Crash::NoteScope noted("loading the save \"{}\"", saveName);
+        mTimePlayed = profile.mTimePlayed;
+        Log(Debug::Info) << "Loading saved game '" << profile.mDescription << "' for character '" << profile.mPlayerName
+                         << "'";
 
-        ESM::ESMReader reader;
-        reader.open(filepath);
-
-        ESM::FormatVersion version = reader.getFormatVersion();
-        if (version > ESM::CurrentSaveGameFormatVersion) {
-            throw SaveVersionTooNewError(version);
-        }
-        if (version < ESM::MinSupportedSaveGameFormatVersion) {
-            throw SaveVersionTooOldError(version);
-        }
-
+        const ESM::FormatVersion version = reader.getFormatVersion();
         std::map<std::int32_t, std::int32_t> contentFileMap = buildContentFileIndexMap(reader);
         reader.setContentFileMapping(&contentFileMap);
         MWBase::Environment::get().getLuaManager()->setContentFileMapping(contentFileMap);
@@ -468,21 +469,6 @@ void MWState::StateManager::loadGame(const Character* character, const std::file
             const Crash::NoteScope record("its record {}", n.toStringView());
 
             switch (n.toInt()) {
-                case ESM::REC_SAVE: {
-                    ESM::SavedGame profile;
-                    profile.load(reader);
-                    const auto& selectedContentFiles = MWBase::Environment::get().getWorld()->getContentFiles();
-                    auto missingFiles = profile.getMissingContentFiles(selectedContentFiles);
-                    if (!missingFiles.empty() && !confirmLoading(missingFiles)) {
-                        cleanup(true);
-                        MWBase::Environment::get().getWindowManager()->pushGuiMode(MWGui::GM_MainMenu);
-                        return;
-                    }
-                    mTimePlayed = profile.mTimePlayed;
-                    Log(Debug::Info) << "Loading saved game '" << profile.mDescription << "' for character '"
-                                     << profile.mPlayerName << "'";
-                } break;
-
                 case ESM::REC_JOUR:
                 case ESM::REC_QUES:
 
@@ -636,37 +622,19 @@ void MWState::StateManager::loadGame(const Character* character, const std::file
                 MWBase::Environment::get().getMechanicsManager()->cleanupSummonedCreature(mapped->second);
             }
         }
-    } catch (const SaveVersionTooNewError& e) {
-        std::string error = "#{OMWEngine:LoadingRequiresNewVersionError}";
-        printSavegameFormatError(e.what(), error);
-    } catch (const SaveVersionTooOldError& e) {
-        const char* release = nullptr;
-        // Report the last version still capable of reading this save
-        if (e.getFormatVersion() < ESM::OpenMW0_49MinSaveGameFormatVersion) {
-            release = "OpenMW 0.48.0";
-        } else {
-            // Insert additional else if statements above to cover future releases
-            static_assert(ESM::MinSupportedSaveGameFormatVersion <= ESM::OpenMW0_49MinSaveGameFormatVersion);
-            release = "OpenMW 0.53.0";
-        }
-        auto l10n = MWBase::Environment::get().getL10nManager()->getContext("OMWEngine");
-        std::string error = l10n->formatMessage("LoadingRequiresOldVersionError", { "version" }, { release });
-        printSavegameFormatError(e.what(), error);
     } catch (const std::exception& e) {
-        std::string error = "#{OMWEngine:LoadingFailed}: " + std::string(e.what());
-        printSavegameFormatError(e.what(), error);
+        // Half a game stands by now.
+        cleanup(true);
+        reportLoadError(e.what(), "#{OMWEngine:LoadingFailed}: " + std::string(e.what()));
     }
 }
 
-void MWState::StateManager::printSavegameFormatError(
-    const std::string& exceptionText,
-    const std::string& messageBoxText
-) {
+void MWState::StateManager::reportLoadError(const std::string& exceptionText, const std::string& messageBoxText) {
     Log(Debug::Error) << "Failed to load saved game: " << exceptionText;
 
-    cleanup(true);
-
-    MWBase::Environment::get().getWindowManager()->pushGuiMode(MWGui::GM_MainMenu);
+    if (mState != State_Running) {
+        MWBase::Environment::get().getWindowManager()->pushGuiMode(MWGui::GM_MainMenu);
+    }
 
     std::vector<std::string> buttons;
     buttons.emplace_back("#{Interface:OK}");

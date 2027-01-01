@@ -69,6 +69,7 @@ target_sources(
         mwsound/testheadcache.cpp
         mwsound/testsound.cpp
         mwsound/testwarmqueue.cpp
+        mwstate/savefile.cpp
         mwworld/testcellpreloader.cpp
         mwworld/testcontentreferences.cpp
         mwworld/testdatetimemanager.cpp
@@ -82,6 +83,7 @@ target_sources(
         mwworld/testpositioncellgrid.cpp
         mwworld/testptr.cpp
         mwworld/testrefdata.cpp
+        mwworld/testsavedcells.cpp
         mwworld/teststore.cpp
         mwworld/testtimestamp.cpp
         mwworld/testweather.cpp
@@ -91,6 +93,7 @@ target_sources(
             BASE_DIRS
                 "${PROJECT_SOURCE_DIR}"
             FILES
+                mwlua/quietlua.hpp
                 mwphysics/farroom.hpp
                 mwrender/nodistance.hpp
                 mwrender/shore.hpp

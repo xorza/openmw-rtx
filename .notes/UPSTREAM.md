@@ -134,6 +134,16 @@ Accessors, stamps and hooks on state upstream already keeps:
 - A line of a deleted topic is left out in `ESMStore::load`, where it was written to freed memory.
 - The local map's pictures and fog stand in a layer widget each (`LocalMapBase::mMapLayer`, `mFogLayer`): MyGUI sorts a
   widget's children by depth again at each one added, and the map adds hundreds.
+- **A save builds only the cells it holds an object of** (`WorldModel::readCellState`, once `readRecord`): half of a
+  long game's were only walked through. An ESM4 cell is built for all that, as its references are known by number only
+  then.
+  `writeCell` builds none, and Lua's `hasBeenLoaded` is true for a cell with a state.
+- **`CellStore::readReferences` answers what the save moved or disabled, and `World::applySavedChange` tells the scene
+  and the distance**, in place of the cell calling the world. The move to another cell comes first: an object carried
+  from outdoors into a room stood in both.
+- **A save is opened and walked to its end before the running game is cleared** (`MWState::openSave`), and missing
+  content files are asked about then too. A save cut short, or the answer no, leaves the game as it was.
+- The global map's saved picture is unpacked on the work queue (`GlobalMap::ReadPng`).
 
 ## The navigator
 

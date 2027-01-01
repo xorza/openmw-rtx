@@ -22,7 +22,6 @@
 #include <apps/openmw/mwworld/esmstore.hpp>
 #include <apps/openmw/mwworld/store.hpp>
 #include <components/debug/debuglog.hpp>
-#include <components/esm3/globalmap.hpp>
 #include <components/esm3/loadland.hpp>
 #include <components/files/memorystream.hpp>
 #include <components/measures/constants.hpp>
@@ -55,6 +54,23 @@ std::vector<char> writePng(const osg::Image& overlayImage) {
 
     std::string data = ostream.str();
     return std::vector<char>(data.begin(), data.end());
+}
+
+/// Null where the picture cannot be read.
+osg::ref_ptr<osg::Image> readPng(const std::vector<char>& data) {
+    osgDB::ReaderWriter* readerwriter = osgDB::Registry::instance()->getReaderWriterForExtension("png");
+    if (!readerwriter) {
+        Log(Debug::Error) << "Error: Can't read map overlay: no png readerwriter found";
+        return nullptr;
+    }
+
+    Files::IMemStream istream(data.data(), data.size());
+    osgDB::ReaderWriter::ReadResult result = readerwriter->readImage(istream);
+    if (!result.success()) {
+        Log(Debug::Error) << "Error: Can't read map overlay: " << result.message() << " code " << result.status();
+        return nullptr;
+    }
+    return result.getImage();
 }
 } // namespace
 
@@ -158,6 +174,18 @@ struct GlobalMap::WritePng final : public SceneUtil::WorkItem {
     void doWork() override { mImageData = writePng(*mOverlayImage); }
 };
 
+struct GlobalMap::ReadPng final : public SceneUtil::WorkItem {
+    ESM::GlobalMap::Bounds mBounds;
+    std::vector<char> mImageData;
+    osg::ref_ptr<osg::Image> mImage;
+
+    ReadPng(const ESM::GlobalMap::Bounds& bounds, std::vector<char> imageData)
+        : mBounds(bounds)
+        , mImageData(std::move(imageData)) {}
+
+    void doWork() override { mImage = readPng(mImageData); }
+};
+
 GlobalMap::GlobalMap(Renderer& renderer, const std::shared_ptr<SceneUtil::WorkQueue>& workQueue)
     : mRenderer(renderer)
     , mWorkQueue(workQueue) {}
@@ -237,6 +265,7 @@ void GlobalMap::exploreCell(std::int32_t cellX, std::int32_t cellY, LocalMap& lo
 }
 
 void GlobalMap::clear() {
+    mReadPng = nullptr;
     ensureLoaded();
 
     mOverlay->clear();
@@ -277,40 +306,16 @@ struct Box {
 } // namespace
 
 void GlobalMap::read(ESM::GlobalMap& map) {
-    ensureLoaded();
-
     const ESM::GlobalMap::Bounds& bounds = map.mBounds;
-
-    if (bounds.mMaxX - bounds.mMinX < 0) {
-        return;
-    }
-    if (bounds.mMaxY - bounds.mMinY < 0) {
+    if (bounds.mMinX > bounds.mMaxX || bounds.mMinY > bounds.mMaxY || map.mImageData.empty()) {
         return;
     }
 
-    if (bounds.mMinX > bounds.mMaxX || bounds.mMinY > bounds.mMaxY) {
-        throw std::runtime_error("invalid map bounds");
-    }
+    mReadPng = std::make_shared<ReadPng>(bounds, std::move(map.mImageData));
+    mWorkQueue->addWorkItem(mReadPng, /*front=*/true);
+}
 
-    if (map.mImageData.empty()) {
-        return;
-    }
-
-    Files::IMemStream istream(map.mImageData.data(), map.mImageData.size());
-
-    osgDB::ReaderWriter* readerwriter = osgDB::Registry::instance()->getReaderWriterForExtension("png");
-    if (!readerwriter) {
-        Log(Debug::Error) << "Error: Can't read map overlay: no png readerwriter found";
-        return;
-    }
-
-    osgDB::ReaderWriter::ReadResult result = readerwriter->readImage(istream);
-    if (!result.success()) {
-        Log(Debug::Error) << "Error: Can't read map overlay: " << result.message() << " code " << result.status();
-        return;
-    }
-
-    osg::ref_ptr<osg::Image> image = result.getImage();
+void GlobalMap::paintSaved(const ESM::GlobalMap::Bounds& bounds, osg::ref_ptr<osg::Image> image) {
     std::int32_t imageWidth = image->s();
     std::int32_t imageHeight = image->t();
 
@@ -320,7 +325,8 @@ void GlobalMap::read(ESM::GlobalMap& map) {
     // Size of one cell in image space
     std::int32_t cellImageSizeSrc = imageWidth / xLength;
     if ((imageHeight / yLength) != cellImageSizeSrc) {
-        throw std::runtime_error("cell size must be quadratic");
+        Log(Debug::Error) << "Error: Can't read map overlay: its cells are not square";
+        return;
     }
 
     // If cell bounds of the currently loaded content and the loaded savegame do not match,
@@ -391,12 +397,21 @@ void GlobalMap::ensureLoaded() {
 
         mWorkItem = nullptr;
     }
+
+    if (mReadPng) {
+        const std::shared_ptr<ReadPng> saved = std::exchange(mReadPng, nullptr);
+        saved->waitTillDone();
+        if (saved->mImage) {
+            paintSaved(saved->mBounds, std::move(saved->mImage));
+        }
+    }
 }
 
 void GlobalMap::asyncWritePng() {
     if (mOverlay == nullptr) {
         return;
     }
+    ensureLoaded();
     // Use deep copy to avoid any sychronization
     mWritePng = std::make_shared<WritePng>(new osg::Image(mOverlay->getImage(), osg::CopyOp::DEEP_COPY_ALL));
     mWorkQueue->addWorkItem(mWritePng, /*front=*/true);

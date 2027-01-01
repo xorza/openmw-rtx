@@ -358,9 +358,19 @@ public:
         virtual ~GetCellStoreCallback() = default;
     };
 
+    /// A content file's reference that the save put elsewhere or disabled.
+    struct SavedChange {
+        /// In the cell its content file put it in.
+        Ptr mPlaced;
+        /// In the cell it stands in now.
+        Ptr mNow;
+        /// Whether it stands, is turned or is scaled otherwise than the content file has it.
+        bool mIsMoved = false;
+    };
+
     /// @param callback to use for retrieving of additional CellStore objects by ID (required for resolving moved
     /// references)
-    void readReferences(ESM::ESMReader& reader, GetCellStoreCallback* callback);
+    [[nodiscard]] std::vector<SavedChange> readReferences(ESM::ESMReader& reader, GetCellStoreCallback* callback);
 
     void respawn();
     ///< Check mLastRespawn and respawn references if necessary. This is a no-op if the cell is not loaded.
