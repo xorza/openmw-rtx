@@ -15,6 +15,7 @@
 #include <osg/Texture>
 #include <osg/ref_ptr>
 
+#include <components/common/locking/mutex.hpp>
 #include <components/sceneutil/lightmanager.hpp>
 #include <components/shader/automaps.hpp>
 #include <components/vfs/pathutil.hpp>
@@ -249,7 +250,7 @@ private:
     osg::ref_ptr<osg::Node> loadErrorMarker();
     osg::ref_ptr<osg::Node> cloneErrorMarker();
 
-    mutable std::mutex mSharedStateMutex;
+    mutable Mutex mSharedStateMutex{ "shared state" };
 
     std::unique_ptr<Shader::ShaderManager> mShaderManager;
     std::array<osg::ref_ptr<osg::Texture>, 2> mOpaqueDepthTex;

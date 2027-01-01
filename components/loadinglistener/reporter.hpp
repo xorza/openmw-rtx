@@ -1,8 +1,9 @@
 #pragma once
 
-#include <condition_variable>
 #include <cstddef>
-#include <mutex>
+
+#include <components/common/locking/condition.hpp>
+#include <components/common/locking/mutex.hpp>
 
 namespace Loading {
 class Listener;
@@ -21,7 +22,7 @@ private:
     std::size_t mProgress = 0;
     std::size_t mTotal = 0;
     bool mDone = false;
-    mutable std::mutex mMutex;
-    mutable std::condition_variable mUpdated;
+    mutable Mutex mMutex{ "loading reporter" };
+    mutable Condition mUpdated;
 };
 } // namespace Loading

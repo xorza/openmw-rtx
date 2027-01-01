@@ -6,7 +6,6 @@
 #include <filesystem>
 #include <map>
 #include <memory>
-#include <mutex>
 #include <optional>
 #include <string>
 #include <vector>
@@ -14,6 +13,8 @@
 #include <osg/Program>
 #include <osg/Shader>
 #include <osg/ref_ptr>
+
+#include <components/common/locking/mutex.hpp>
 
 namespace osgViewer {
 class Viewer;
@@ -136,7 +137,7 @@ private:
     using LinkedShadersMap = std::map<osg::ref_ptr<osg::Shader>, ShaderList>;
     LinkedShadersMap mLinkedShaders;
 
-    std::mutex mMutex;
+    Mutex mMutex{ "shaders" };
 
     osg::ref_ptr<const osg::Program> mProgramTemplate;
 

@@ -4,7 +4,6 @@
 #include <cstdint>
 #include <deque>
 #include <map>
-#include <mutex>
 #include <string>
 #include <vector>
 
@@ -13,6 +12,7 @@
 #include <AL/alext.h>
 #include <glm/vec3.hpp>
 
+#include <components/common/locking/mutex.hpp>
 #include <components/vfs/pathutil.hpp>
 
 #include "soundoutput.hpp"
@@ -64,7 +64,7 @@ class OpenALOutput : public SoundOutput {
 
     std::string mDeviceName;
     std::vector<ALCint> mContextAttributes;
-    std::mutex mReopenMutex;
+    Mutex mReopenMutex{ "audio device reopening" };
 
     class DefaultDeviceThread;
     std::unique_ptr<DefaultDeviceThread> mDefaultDeviceThread;

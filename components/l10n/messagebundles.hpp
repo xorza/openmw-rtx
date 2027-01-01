@@ -2,7 +2,6 @@
 
 #include <functional>
 #include <map>
-#include <shared_mutex>
 #include <string_view>
 #include <unordered_map>
 #include <vector>
@@ -10,6 +9,7 @@
 #include <unicode/locid.h>
 #include <unicode/msgfmt.h>
 
+#include <components/common/locking/mutex.hpp>
 #include <components/common/text/algorithm.hpp>
 
 namespace L10n {
@@ -74,7 +74,7 @@ private:
     mutable StringMap<StringMap<icu::MessageFormat>> mBundles;
     mutable StringMap<GmstMessageFormat> mGmsts;
     bool mGmstsLoaded{ false };
-    mutable std::shared_mutex mMutex;
+    mutable SharedMutex mMutex{ "message bundles" };
     const icu::Locale mFallbackLocale;
     std::vector<std::string> mPreferredLocaleStrings;
     std::vector<icu::Locale> mPreferredLocales;

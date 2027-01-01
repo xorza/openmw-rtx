@@ -11,6 +11,7 @@
 #include <osg/StateSet>
 
 #include <apps/openmw/mwbase/environment.hpp>
+#include <components/common/locking/mutex.hpp>
 #include <components/nav/debugdraw/detourdebugdraw.hpp>
 #include <components/nav/debugdraw/navmeshtilegroup.hpp>
 #include <components/nav/mesh/navmesh.hpp>
@@ -57,7 +58,7 @@ struct NavMesh::CreateNavMeshTileGroups final : SceneUtil::WorkItem {
     std::map<Nav::TilePosition, Tile> mTiles;
     Settings::NavMeshRenderMode mMode;
     std::atomic_bool mAborted{ false };
-    std::mutex mMutex;
+    Mutex mMutex{ "navmesh drawing" };
     bool mStarted = false;
     std::vector<std::pair<Nav::TilePosition, Tile>> mUpdatedTiles;
     std::vector<Nav::TilePosition> mRemovedTiles;

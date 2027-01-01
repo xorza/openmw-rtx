@@ -5,7 +5,6 @@
 #include <atomic>
 #include <chrono>
 #include <cmath>
-#include <condition_variable>
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
@@ -17,6 +16,8 @@
 
 #include <AL/efx-presets.h>
 
+#include <components/common/locking/condition.hpp>
+#include <components/common/locking/mutex.hpp>
 #include <components/common/math/math.hpp>
 #include <components/debug/debuglog.hpp>
 #include <components/measures/constants.hpp>
@@ -321,8 +322,8 @@ struct OpenALOutput::StreamThread {
     std::vector<OpenAL_SoundStream*> mStreams;
 
     std::atomic<bool> mQuitNow;
-    std::mutex mMutex;
-    std::condition_variable mCondVar;
+    Mutex mMutex{ "sound streams" };
+    Condition mCondVar;
 
     /// Last, so it is joined before what it reads goes.
     Threads::Thread mThread;
@@ -335,12 +336,12 @@ struct OpenALOutput::StreamThread {
         mQuitNow = true;
         mMutex.lock();
         mMutex.unlock();
-        mCondVar.notify_all();
+        mCondVar.notifyAll();
     }
 
     // thread entry point
     void run() {
-        std::unique_lock<std::mutex> lock(mMutex);
+        std::unique_lock lock(mMutex);
         while (!mQuitNow) {
             auto iter = mStreams.begin();
             while (iter != mStreams.end()) {
@@ -351,7 +352,7 @@ struct OpenALOutput::StreamThread {
                 }
             }
 
-            mCondVar.wait_for(lock, std::chrono::milliseconds(50));
+            mCondVar.waitForAny(lock, std::chrono::steady_clock::now() + std::chrono::milliseconds(50));
         }
     }
 
@@ -359,7 +360,7 @@ struct OpenALOutput::StreamThread {
         std::scoped_lock lock(mMutex);
         if (std::ranges::find(mStreams, stream) == mStreams.end()) {
             mStreams.push_back(stream);
-            mCondVar.notify_all();
+            mCondVar.notifyAll();
         }
     }
 
@@ -391,14 +392,14 @@ private:
     OpenALOutput& mOutput;
 
     std::atomic<bool> mQuitNow;
-    std::mutex mMutex;
-    std::condition_variable mCondVar;
+    Mutex mMutex{ "audio device" };
+    Condition mCondVar;
 
     /// Last, so it is joined before what it reads goes.
     Threads::Thread mThread;
 
     void run() {
-        std::unique_lock<std::mutex> lock(mMutex);
+        std::unique_lock lock(mMutex);
         while (!mQuitNow) {
             {
                 const std::scoped_lock openLock(mOutput.mReopenMutex);
@@ -413,7 +414,7 @@ private:
                     }
                 }
             }
-            mCondVar.wait_for(lock, std::chrono::seconds(2));
+            mCondVar.waitForAny(lock, std::chrono::steady_clock::now() + std::chrono::seconds(2));
         }
     }
 
@@ -432,7 +433,7 @@ public:
         mQuitNow = true;
         mMutex.lock();
         mMutex.unlock();
-        mCondVar.notify_all();
+        mCondVar.notifyAll();
     }
 };
 

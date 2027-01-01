@@ -4,9 +4,9 @@
 #include <cstddef>
 #include <cstdint>
 #include <memory>
-#include <mutex>
 #include <optional>
 
+#include <components/common/locking/mutex.hpp>
 #include <components/esm/esmterrain.hpp>
 #include <components/esm/exteriorcelllocation.hpp>
 #include <components/esm/gameformat.hpp>
@@ -207,7 +207,7 @@ private:
     VFS::Path::Normalized getTextureName(UniqueTextureId id);
 
     std::map<VFS::Path::Normalized, Terrain::LayerInfo, std::less<>> mLayerInfoMap;
-    std::mutex mLayerInfoMutex;
+    Mutex mLayerInfoMutex{ "terrain layers" };
 
     std::string mNormalMapPattern;
     std::string mNormalHeightMapPattern;

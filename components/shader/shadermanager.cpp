@@ -495,7 +495,7 @@ osg::ref_ptr<osg::Shader> ShaderManager::getShader(
     const ShaderManager::DefineMap& defines,
     std::optional<osg::Shader::Type> type
 ) {
-    std::unique_lock<std::mutex> lock(mMutex);
+    std::unique_lock lock(mMutex);
 
     return getShaderInternal(std::move(templateName), defines, type);
 }

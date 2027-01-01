@@ -38,6 +38,9 @@ resolves by keeping the seam.
   through it, each by a name. Cost: a conflict where upstream changes one of those calls.
 - The menu's background video stops by its thread's stop token. Upstream's plain `bool`, which the main thread wrote
   while the video's thread read it, was a data race.
+- **Every lock is a named `Mutex` and every wait a `Condition`** (`components/common/locking`), so a wait asks again at
+  a wake. Upstream's `PhysicsTaskScheduler` and the screenshot's callback asked once, and a spurious wake let the main
+  thread go on while the physics' workers still moved bodies. Cost: a conflict where upstream adds or renames a lock.
 
 ## The rasterizer's picture
 

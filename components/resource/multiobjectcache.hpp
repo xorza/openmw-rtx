@@ -5,6 +5,7 @@
 #include <utility>
 #include <vector>
 
+#include <components/common/locking/mutex.hpp>
 #include <components/debug/debuglog.hpp>
 #include <components/vfs/pathutil.hpp>
 
@@ -97,7 +98,7 @@ protected:
     using ObjectCacheMap = std::multimap<VFS::Path::Normalized, ValueType, std::less<>>;
 
     ObjectCacheMap mObjectCache;
-    mutable std::mutex mObjectCacheMutex;
+    mutable Mutex mObjectCacheMutex{ "multi object cache" };
     std::size_t mGet = 0;
     std::size_t mHit = 0;
     std::size_t mExpired = 0;

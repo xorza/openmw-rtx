@@ -17,7 +17,7 @@ WarmQueue::~WarmQueue() {
         std::scoped_lock lock(mMutex);
         mQuit = true;
     }
-    mCV.notify_all();
+    mCV.notifyAll();
 }
 
 void WarmQueue::enqueue(VFS::Path::Normalized path, bool urgent) {
@@ -49,12 +49,12 @@ void WarmQueue::push(VFS::Path::Normalized path, bool urgent, bool wholeFile) {
             it->second = std::prev(mQueue.end());
         }
     }
-    mCV.notify_one();
+    mCV.notifyOne();
 }
 
 void WarmQueue::run() noexcept {
     while (true) {
-        std::unique_lock<std::mutex> lock(mMutex);
+        std::unique_lock lock(mMutex);
         mCV.wait(lock, [&] { return mQuit || !mQueue.empty(); });
         if (mQuit) {
             return;

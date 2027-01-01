@@ -8,6 +8,7 @@
 #include <osg/Depth>
 #include <osg/Texture2D>
 
+#include <components/common/locking/mutex.hpp>
 #include <components/resource/scenemanager.hpp>
 #include <components/sceneutil/depth.hpp>
 #include <components/sceneutil/texmat.hpp>
@@ -43,7 +44,7 @@ public:
     }
 
 private:
-    std::mutex mMutex;
+    Mutex mMutex{ "terrain states" };
     std::map<float, osg::ref_ptr<osg::Uniform>> mTexMatMap;
 };
 
@@ -73,7 +74,7 @@ public:
     }
 
 private:
-    std::mutex mMutex;
+    Mutex mMutex{ "terrain states" };
     std::map<float, osg::ref_ptr<osg::Uniform>> mTexMatMap;
 };
 

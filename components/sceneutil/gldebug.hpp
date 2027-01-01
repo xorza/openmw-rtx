@@ -5,6 +5,8 @@
 
 #include <osgViewer/ViewerEventHandlers>
 
+#include <components/common/locking/mutex.hpp>
+
 namespace SceneUtil {
 class EnableGLDebugOperation : public osg::GraphicsOperation {
 public:
@@ -13,7 +15,7 @@ public:
     void operator()(osg::GraphicsContext* graphicsContext) override;
 
 private:
-    OpenThreads::Mutex mMutex;
+    Mutex mMutex{ "gl debug" };
 };
 
 bool shouldDebugOpenGL();

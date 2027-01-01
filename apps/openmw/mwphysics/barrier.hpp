@@ -1,8 +1,10 @@
 #pragma once
 
-#include <condition_variable>
 #include <cstdint>
 #include <mutex>
+
+#include <components/common/locking/condition.hpp>
+#include <components/common/locking/mutex.hpp>
 
 namespace MWPhysics {
 /// @brief Synchronize several threads
@@ -25,7 +27,7 @@ public:
             ++mGeneration;
             mRendezvousCount = 0;
             func();
-            mRendezvous.notify_all();
+            mRendezvous.notifyAll();
         } else {
             mRendezvous.wait(lock, [&]() { return mGeneration != currentGeneration; });
         }
@@ -35,7 +37,7 @@ private:
     std::uint32_t mThreadCount;
     std::uint32_t mRendezvousCount = 0;
     std::uint32_t mGeneration = 0;
-    mutable std::mutex mMutex;
-    std::condition_variable mRendezvous;
+    mutable Mutex mMutex{ "physics barrier" };
+    Condition mRendezvous;
 };
 } // namespace MWPhysics

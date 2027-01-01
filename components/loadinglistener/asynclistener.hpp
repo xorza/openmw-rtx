@@ -2,10 +2,11 @@
 
 #include <cstddef>
 #include <functional>
-#include <mutex>
 #include <optional>
 #include <string_view>
 #include <vector>
+
+#include <components/common/locking/mutex.hpp>
 
 #include "loadinglistener.hpp"
 
@@ -30,7 +31,7 @@ private:
     void addCall(std::function<void(Listener&)>&& call);
     void addRangeStart(std::function<void(Listener&)>&& call);
 
-    std::mutex mMutex;
+    Mutex mMutex{ "async listener" };
     std::vector<std::function<void(Listener&)>> mCalls;
     std::optional<std::size_t> mProgressUpdate;
 };

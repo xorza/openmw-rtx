@@ -1,6 +1,8 @@
 # The log, and the time a frame took.
 openmw_add_library(
     openmw-debug
+    DEPENDS
+        openmw-common-locking
     UPSTREAM
     PRIVATE_DEPENDS
         openmw-common-text

@@ -1,13 +1,13 @@
 #pragma once
 
 #include <atomic>
-#include <condition_variable>
 #include <cstddef>
 #include <deque>
 #include <memory>
-#include <mutex>
 #include <vector>
 
+#include <components/common/locking/condition.hpp>
+#include <components/common/locking/mutex.hpp>
 #include <components/threads/thread.hpp>
 
 namespace Threads {
@@ -36,8 +36,8 @@ public:
 
 private:
     std::atomic_bool mDone{ false };
-    std::mutex mMutex;
-    std::condition_variable mCondition;
+    Mutex mMutex{ "work item" };
+    Condition mCondition;
 };
 
 class WorkThread;
@@ -75,8 +75,8 @@ private:
     bool mIsReleased = false;
     std::deque<std::shared_ptr<WorkItem>> mQueue;
 
-    mutable std::mutex mMutex;
-    std::condition_variable mCondition;
+    mutable Mutex mMutex{ "work queue" };
+    Condition mCondition;
 
     std::vector<std::unique_ptr<WorkThread>> mThreads;
 };

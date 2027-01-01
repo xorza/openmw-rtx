@@ -5,6 +5,8 @@
 #include <iostream>
 #include <mutex>
 
+#include <components/common/locking/mutex.hpp>
+
 namespace Debug {
 enum Level : std::uint32_t {
     Error = 1,
@@ -16,7 +18,7 @@ enum Level : std::uint32_t {
 };
 
 /// The lock a `Log` line holds while it is written, for what a logging thread reads under it.
-[[nodiscard]] std::unique_lock<std::mutex> lockLog();
+[[nodiscard]] std::unique_lock<Mutex> lockLog();
 } // namespace Debug
 
 class Log {

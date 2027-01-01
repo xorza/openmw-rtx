@@ -314,7 +314,6 @@ other, and the last step needs none of them.
 
 **Locks**
 
-6. **Upstream's 44 locks**, and the physics' wait with its condition.
 7. **The lock rule on.**
 
 **Files**
@@ -332,7 +331,7 @@ other, and the last step needs none of them.
 13. **The harness without a card.** Tests: each verb with the variable set either runs on the null backend or refuses,
     and a name that is no backend is refused.
 
-Steps 6, 11 and 13 each close their entry in `ISSUES.md`.
+Steps 11 and 13 each close their entry in `ISSUES.md`.
 
 At the end: `./omw gate`, `repeat --pairs=10`, a start under ThreadSanitizer, and `bench` and a warm start against the
 commit before the first, where no difference is expected. The decisions then go to `docs/architecture.md` ("Threads",

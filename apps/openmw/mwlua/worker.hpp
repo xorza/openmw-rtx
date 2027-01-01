@@ -1,10 +1,10 @@
 #pragma once
 
-#include <condition_variable>
 #include <cstdint>
-#include <mutex>
 #include <optional>
 
+#include <components/common/locking/condition.hpp>
+#include <components/common/locking/mutex.hpp>
 #include <components/debug/framestats.hpp>
 #include <components/threads/thread.hpp>
 
@@ -49,8 +49,8 @@ private:
     void run() noexcept;
 
     LuaManager& mManager;
-    std::mutex mMutex;
-    std::condition_variable mCV;
+    Mutex mMutex{ "lua worker" };
+    Condition mCV;
     std::optional<UpdateRequest> mUpdateRequest;
     bool mGcRequest = false;
     bool mGcInProgress = false;

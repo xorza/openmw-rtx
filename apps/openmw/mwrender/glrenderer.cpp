@@ -55,6 +55,7 @@
 #include <apps/openmw/mwbase/environment.hpp>
 #include <apps/openmw/mwbase/windowmanager.hpp>
 #include <apps/openmw/profile.hpp>
+#include <components/common/locking/mutex.hpp>
 #include <components/crashcatcher/crash.hpp>
 #include <components/debug/debuglog.hpp>
 #include <components/esm3/loadcell.hpp>
@@ -556,7 +557,7 @@ public:
 
 private:
     osg::ref_ptr<SceneUtil::AsyncScreenCaptureOperation> mWriter;
-    mutable std::mutex mMutex;
+    mutable Mutex mMutex{ "frame stats" };
     osg::ref_ptr<osg::FrameBufferObject> mSource;
     osg::Vec2i mSize;
     mutable bool mArmed = false;

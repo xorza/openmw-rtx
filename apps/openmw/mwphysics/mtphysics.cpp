@@ -22,6 +22,8 @@
 #include <apps/openmw/mwmechanics/actorutil.hpp>
 #include <apps/openmw/mwmechanics/creaturestats.hpp>
 #include <apps/openmw/mwworld/class.hpp>
+#include <components/common/locking/condition.hpp>
+#include <components/common/locking/mutex.hpp>
 #include <components/convert/convert.hpp>
 #include <components/debug/debuglog.hpp>
 #include <components/settings/values.hpp>
@@ -140,7 +142,7 @@ namespace Visitors {
 template <class Impl, template <class> class Lock>
 struct WithLockedPtr {
     const Impl& mImpl;
-    std::shared_mutex& mCollisionWorldMutex;
+    SharedMutex& mCollisionWorldMutex;
     const MWPhysics::LockingPolicy mLockingPolicy;
 
     template <class Ptr, class FrameData>
@@ -153,7 +155,7 @@ struct WithLockedPtr {
         // Locked shared_ptr has to be destructed after releasing mCollisionWorldMutex to avoid
         // possible deadlock. Ptr destructor also acquires mCollisionWorldMutex.
         const std::pair arg(std::move(ptr), frameData);
-        const Lock<std::shared_mutex> lock(mCollisionWorldMutex, mLockingPolicy);
+        const Lock<SharedMutex> lock(mCollisionWorldMutex, mLockingPolicy);
         mImpl(arg);
     }
 };
@@ -338,27 +340,25 @@ class PhysicsTaskScheduler::WorkersSync {
 public:
     void waitForWorkers() {
         std::unique_lock lock(mWorkersDoneMutex);
-        if (mFrameCounter != mWorkersFrameCounter) {
-            mWorkersDone.wait(lock);
-        }
+        mWorkersDone.wait(lock, [&] { return mFrameCounter == mWorkersFrameCounter; });
     }
 
     void wakeUpWorkers() {
         const std::scoped_lock lock(mHasJobMutex);
         ++mFrameCounter;
-        mHasJob.notify_all();
+        mHasJob.notifyAll();
     }
 
     void stopWorkers() {
         const std::scoped_lock lock(mHasJobMutex);
         mShouldStop = true;
-        mHasJob.notify_all();
+        mHasJob.notifyAll();
     }
 
     void workIsDone() {
         const std::scoped_lock lock(mWorkersDoneMutex);
         ++mWorkersFrameCounter;
-        mWorkersDone.notify_all();
+        mWorkersDone.notifyAll();
     }
 
     template <class F>
@@ -378,12 +378,12 @@ public:
 
 private:
     std::size_t mWorkersFrameCounter = 0;
-    std::condition_variable mWorkersDone;
-    std::mutex mWorkersDoneMutex;
-    std::condition_variable mHasJob;
+    Condition mWorkersDone;
+    Mutex mWorkersDoneMutex{ "physics done" };
+    Condition mHasJob;
     bool mShouldStop = false;
     std::size_t mFrameCounter = 0;
-    std::mutex mHasJobMutex;
+    Mutex mHasJobMutex{ "physics jobs" };
 };
 
 Measures::WorldPosition interpolateMovements(const PtrHolder& ptr, float timeAccum, float physicsDt) {

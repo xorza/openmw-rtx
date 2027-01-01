@@ -13,18 +13,16 @@ void WorkItem::waitTillDone() {
         return;
     }
 
-    std::unique_lock<std::mutex> lock(mMutex);
-    while (!mDone) {
-        mCondition.wait(lock);
-    }
+    std::unique_lock lock(mMutex);
+    mCondition.wait(lock, [&] { return mDone.load(); });
 }
 
 void WorkItem::signalDone() {
     {
-        std::unique_lock<std::mutex> lock(mMutex);
+        std::unique_lock lock(mMutex);
         mDone = true;
     }
-    mCondition.notify_all();
+    mCondition.notifyAll();
 }
 
 bool WorkItem::isDone() const {
@@ -52,12 +50,12 @@ void WorkQueue::start(std::size_t workerThreads) {
 
 void WorkQueue::stop() {
     {
-        std::unique_lock<std::mutex> lock(mMutex);
+        std::unique_lock lock(mMutex);
         while (!mQueue.empty()) {
             mQueue.pop_back();
         }
         mIsReleased = true;
-        mCondition.notify_all();
+        mCondition.notifyAll();
     }
 
     mThreads.clear();
@@ -69,20 +67,18 @@ void WorkQueue::addWorkItem(std::shared_ptr<WorkItem> item, bool front) {
         return;
     }
 
-    std::unique_lock<std::mutex> lock(mMutex);
+    std::unique_lock lock(mMutex);
     if (front) {
         mQueue.push_front(std::move(item));
     } else {
         mQueue.push_back(std::move(item));
     }
-    mCondition.notify_one();
+    mCondition.notifyOne();
 }
 
 std::shared_ptr<WorkItem> WorkQueue::removeWorkItem() {
-    std::unique_lock<std::mutex> lock(mMutex);
-    while (mQueue.empty() && !mIsReleased) {
-        mCondition.wait(lock);
-    }
+    std::unique_lock lock(mMutex);
+    mCondition.wait(lock, [&] { return !mQueue.empty() || mIsReleased; });
     if (!mQueue.empty()) {
         std::shared_ptr<WorkItem> item = std::move(mQueue.front());
         mQueue.pop_front();
@@ -92,7 +88,7 @@ std::shared_ptr<WorkItem> WorkQueue::removeWorkItem() {
 }
 
 std::size_t WorkQueue::getNumItems() const {
-    std::unique_lock<std::mutex> lock(mMutex);
+    std::unique_lock lock(mMutex);
     return mQueue.size();
 }
 

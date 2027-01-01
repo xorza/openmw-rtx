@@ -1,8 +1,8 @@
 #pragma once
 
 #include <cstdint>
-#include <mutex>
 
+#include <components/common/locking/mutex.hpp>
 #include <components/esm3/refnum.hpp>
 #include <components/resource/resourcemanager.hpp>
 #include <components/terrain/quadtreeworld.hpp>
@@ -72,7 +72,7 @@ private:
     float mMinSizeMergeFactor;
     float mMinSizeCostMultiplier;
 
-    std::mutex mRefTrackerMutex;
+    Mutex mRefTrackerMutex{ "object paging references" };
 
     struct RefTracker {
         std::set<ESM::RefNum> mDisabled;
@@ -91,11 +91,11 @@ private:
 
     RefTracker& getWritableRefTracker() { return mRefTrackerLocked ? mRefTrackerNew : mRefTracker; }
 
-    std::mutex mSizeCacheMutex;
+    Mutex mSizeCacheMutex{ "object paging sizes" };
     using SizeCache = std::map<ESM::RefNum, float>;
     SizeCache mSizeCache;
 
-    std::mutex mLODNameCacheMutex;
+    Mutex mLODNameCacheMutex{ "object paging names" };
     using LODNameCacheKey = std::pair<std::string, std::uint8_t>; // Key: mesh name, lod level
     using LODNameCache = std::map<LODNameCacheKey, VFS::Path::Normalized>; // Cache: key, mesh name to use
     LODNameCache mLODNameCache;

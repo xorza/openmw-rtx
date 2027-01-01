@@ -44,7 +44,7 @@ void Worker::allowUpdate(
         std::scoped_lock lk(mMutex);
         mUpdateRequest = UpdateRequest{ .mStatsEpoch = statsEpoch, .mFrameNumber = frameNumber, .mStats = &stats };
     }
-    mCV.notify_one();
+    mCV.notifyOne();
 }
 
 void Worker::finishUpdate(
@@ -53,7 +53,7 @@ void Worker::finishUpdate(
     Debug::FrameStats& stats
 ) {
     if (mThread.isStarted()) {
-        std::unique_lock<std::mutex> lk(mMutex);
+        std::unique_lock lk(mMutex);
         mCV.wait(lk, [&] { return !mUpdateRequest.has_value(); });
     } else {
         update(statsEpoch, frameNumber, stats);
@@ -73,14 +73,14 @@ void Worker::gc() {
         std::scoped_lock lk(mMutex);
         mGcRequest = true;
     }
-    mCV.notify_one();
+    mCV.notifyOne();
 }
 
 void Worker::finishGc() {
     if (!mThread.isStarted()) {
         return;
     }
-    std::unique_lock<std::mutex> lk(mMutex);
+    std::unique_lock lk(mMutex);
     mGcRequest = false;
     mCV.wait(lk, [&] { return !mGcInProgress; });
 }
@@ -91,7 +91,7 @@ void Worker::join() {
             std::scoped_lock lk(mMutex);
             mJoinRequest = true;
         }
-        mCV.notify_one();
+        mCV.notifyOne();
         mThread = Threads::Thread();
     }
 }
@@ -104,7 +104,7 @@ void Worker::update(Debug::FrameClock::time_point statsEpoch, std::uint32_t fram
 
 void Worker::run() noexcept {
     while (true) {
-        std::unique_lock<std::mutex> lk(mMutex);
+        std::unique_lock lk(mMutex);
         mCV.wait(lk, [&] { return mUpdateRequest.has_value() || mGcRequest || mJoinRequest; });
         if (mJoinRequest) {
             break;
@@ -129,7 +129,7 @@ void Worker::run() noexcept {
             }
             if (!mGcRequest) {
                 lk.unlock();
-                mCV.notify_one();
+                mCV.notifyOne();
             }
             continue;
         }
@@ -142,7 +142,7 @@ void Worker::run() noexcept {
 
         mUpdateRequest.reset();
         lk.unlock();
-        mCV.notify_one();
+        mCV.notifyOne();
     }
 }
 } // namespace MWLua

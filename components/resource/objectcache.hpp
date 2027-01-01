@@ -31,6 +31,8 @@
 #include <osg/Node>
 #include <osg/ref_ptr>
 
+#include <components/common/locking/mutex.hpp>
+
 #include "cachestats.hpp"
 
 namespace osg {
@@ -244,7 +246,7 @@ protected:
     using Item = GenericObjectCacheItem<ValueType>;
 
     std::map<KeyType, Item, std::less<>> mItems;
-    mutable std::mutex mMutex;
+    mutable Mutex mMutex{ "object cache" };
     std::size_t mGet = 0;
     std::size_t mHit = 0;
     std::size_t mExpired = 0;
