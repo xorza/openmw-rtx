@@ -283,13 +283,16 @@ void LoadingScreen::loadingOff() {
 }
 
 void LoadingScreen::changeWallpaper() {
-    if (!mSplashScreens.empty()) {
+    mSplashImage->setVisible(true);
+    if (mSplashScreens.empty()) {
+        // What lies under the loading screen would show through a widget with no texture.
+        mSplashImage->setBackgroundImage("black");
+    } else {
         std::string const& randomSplash = mSplashScreens.at(Common::Rng::rollDice(mSplashScreens.size()));
 
         // TODO: add option (filename pattern?) to use image aspect ratio instead of 4:3
         // we can't do this by default, because the Morrowind splash screens are 1024x1024, but should be displayed
         // as 4:3
-        mSplashImage->setVisible(true);
         mSplashImage->setBackgroundImage(randomSplash, true, Settings::gui().mStretchMenuBackground);
     }
     mSceneImage->setBackgroundImage({});

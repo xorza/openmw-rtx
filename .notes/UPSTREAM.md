@@ -87,6 +87,8 @@ Accessors, stamps and hooks on state upstream already keeps:
 - **The window is shown with the loading screen's first picture** (`Engine::load`, `Renderer::showWindow`), and
   `LoadingScreen::mLastRenderTime` starts before any time there is. At nought, a low frame-rate limit held the first
   draw back, and the window stood empty through the whole load.
+- **A loading screen with no splash picture is black** (`LoadingScreen::changeWallpaper`). It was see-through, and the
+  HUD showed behind it once a start into a new game left the loading screen's mode.
 - **A cell change is one load, the navigator's wait inside it** (`Scene::awaitChangedWorld`). `Scene::mCellLoaded` and
   its two calls go, by which `World::update` waited a frame later, after a new game's video. An interior's change tells
   the navigator of its cell itself, as an exterior's did.
