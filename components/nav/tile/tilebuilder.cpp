@@ -1,6 +1,7 @@
-#include "buildpolygons.hpp"
+#include "tilebuilder.hpp"
 
 #include <algorithm>
+#include <cassert>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
@@ -11,13 +12,16 @@
 #include <vector>
 
 #include <glm/vec2.hpp>
+#include <glm/vec3.hpp>
 
 #include <components/nav/polygons/contours.hpp>
 #include <components/nav/polygons/fulllayers.hpp>
 #include <components/nav/polygons/heightdetail.hpp>
 #include <components/nav/polygons/openfield.hpp>
 #include <components/nav/polygons/polygonmesh.hpp>
+#include <components/nav/polygons/rasterize.hpp>
 #include <components/nav/polygons/regions.hpp>
+#include <components/nav/polygons/solidbuilder.hpp>
 #include <components/nav/polygons/solidfield.hpp>
 #include <components/nav/polygons/solidoverlay.hpp>
 
@@ -28,6 +32,7 @@
 #include "voxelfield.hpp"
 
 namespace Nav {
+static_assert(AreaType_null == 0);
 static_assert(PolygonMesh::sCornersMost == TileMesh::sPolygonVertices);
 static_assert(PolygonMesh::sNone == TileMesh::sNoVertex);
 
@@ -47,12 +52,6 @@ Columns getColumns(const float min, const float max, const std::int32_t across, 
         .mEnd = static_cast<std::int32_t>(std::clamp(std::ceil(max * perUnit) + border, 0.0f, most)) };
 }
 
-/// Which voxel of the world a walker of `size` stands on as it swims.
-std::int32_t getSwimVoxel(const WaterPlane& plane, const AgentVoxels& size, const BuildSettings& settings) {
-    const float level = plane.mLevel * settings.mRecastScaleFactor / settings.mCellHeight;
-    return static_cast<std::int32_t>(std::floor(level)) - size.mSwimDepth;
-}
-
 /// A plane's water as a walker swims in it.
 struct WaterSheet {
     /// Which voxel of the world the walker stands on.
@@ -63,6 +62,9 @@ struct WaterSheet {
 
 /// Whether some of `sheet` lies above the land.
 bool isInTheOpen(const WaterSheet& sheet, const VoxelField& field) {
+    if (field.hasLandEverywhere() && sheet.mVoxel < field.getBottom()) {
+        return false;
+    }
     for (std::int32_t row = sheet.mRows.mBegin; row < sheet.mRows.mEnd; ++row) {
         for (std::int32_t column = sheet.mColumns.mBegin; column < sheet.mColumns.mEnd; ++column) {
             if (!field.isUnderLand(column, row, sheet.mVoxel)) {
@@ -74,7 +76,7 @@ bool isInTheOpen(const WaterSheet& sheet, const VoxelField& field) {
 }
 
 /// Those of `water` a walker of `size` can come to at all.
-std::vector<WaterSheet> findSheets(
+Result<std::vector<WaterSheet>, BuildError> findSheets(
     const VoxelField& field,
     const std::span<const WaterPlane> water,
     const AgentVoxels& size,
@@ -83,7 +85,12 @@ std::vector<WaterSheet> findSheets(
     std::vector<WaterSheet> sheets;
     sheets.reserve(water.size());
     for (const WaterPlane& plane : water) {
-        const WaterSheet sheet{ .mVoxel = getSwimVoxel(plane, size, settings),
+        const float level = plane.mLevel * settings.mRecastScaleFactor;
+        const double voxel = static_cast<double>(std::floor(level / settings.mCellHeight)) - size.mSwimDepth;
+        if (!(std::abs(level) < sCoordinateMost) || !fitsWorldVoxel(voxel)) {
+            return Err{ BuildError::OutOfRange };
+        }
+        const WaterSheet sheet{ .mVoxel = static_cast<std::int32_t>(voxel),
             .mColumns = getColumns(plane.mMin.x, plane.mMax.x, field.get().mShape.mAcross, settings),
             .mRows = getColumns(plane.mMin.y, plane.mMax.y, field.get().mShape.mRows, settings) };
         if (isInTheOpen(sheet, field)) {
@@ -109,7 +116,7 @@ Result<SolidField, BuildError> addWater(
         bottom = std::min(bottom, field.getBottom());
         top = std::max(top, field.getTop());
     }
-    if (top - bottom > SolidField::sHeightMost) {
+    if (std::int64_t{ top } - bottom > SolidField::sHeightMost) {
         return Err{ BuildError::OutOfRange };
     }
 
@@ -133,6 +140,9 @@ Result<SolidField, BuildError> addWater(
         && first.mRows.mBegin == 0 && first.mRows.mEnd == shape.mRows) {
         const std::int32_t voxel = first.mVoxel - bottom;
         const SolidSpan span{ .mLower = voxel, .mUpper = voxel + 1, .mArea = AreaType_water };
+        if (out.tryCover(span)) {
+            return std::move(out).finish();
+        }
         for (std::int32_t row = 0; row < shape.mRows; ++row) {
             for (std::int32_t column = 0; column < shape.mAcross; ++column) {
                 if (field.isUnderLand(column, row, first.mVoxel)) {
@@ -180,9 +190,14 @@ Result<TileMesh, BuildError> makeMesh(const Field& open, const Contours& contour
         .mErrorMost = settings.mCellHeight * settings.mDetailSampleMaxError,
         .mEdgeErrorMost = settings.mMaxSimplificationError };
     const HeightDetail detail = addHeightDetail(*mesh, open, heights);
+    if (detail.mVertices.size() / 3 > std::numeric_limits<std::uint16_t>::max()) {
+        return Err{ BuildError::TooManyCorners };
+    }
+    assert(detail.mOrigin.x == detail.mOrigin.z);
     return TileMesh(
         TileMeshView{ .mMinHeight = open.mShape.mLeast.y,
             .mMaxHeight = open.mShape.mMost.y,
+            .mDetailOffset = detail.mOrigin.x,
             .mDetailMeshes = detail.mMeshes,
             .mDetailVertices = detail.mVertices,
             .mVertices = mesh->mVertices,
@@ -191,51 +206,105 @@ Result<TileMesh, BuildError> makeMesh(const Field& open, const Contours& contour
             .mDetailTriangles = detail.mTriangles }
     );
 }
+} // namespace
 
-Result<TileMesh, BuildError> buildGround(
-    const SolidField& solid,
-    const WalkerShape& walker,
-    const BuildSettings& settings
-) {
-    if (const auto layers = FullLayers::find(solid, walker)) {
-        return makeMesh(*layers, traceContours(*layers), settings);
+Result<VoxelField, BuildError> TileBuilder::fillVoxels(const TileGeometry& geometry) {
+    const float scale = mSettings.mRecastScaleFactor;
+
+    // The polygons' height is the second axis.
+    std::vector<glm::vec3> corners;
+    corners.reserve(geometry.mVertices.size());
+    float lowest = 0.0f;
+    float highest = 0.0f;
+    for (const glm::vec3& vertex : geometry.mVertices) {
+        const glm::vec3 corner(vertex.x * scale, vertex.z * scale, vertex.y * scale);
+        if (!(std::abs(corner.x) < sCoordinateMost) || !(std::abs(corner.y) < sCoordinateMost)
+            || !(std::abs(corner.z) < sCoordinateMost)) {
+            return Err{ BuildError::OutOfRange };
+        }
+        lowest = corners.empty() ? corner.y : std::min(lowest, corner.y);
+        highest = corners.empty() ? corner.y : std::max(highest, corner.y);
+        corners.push_back(corner);
     }
-    OpenField open = openGround(solid, walker);
-    if (!cutRegions(open, { .mGroundLeast = settings.mRegionMinArea })) {
+
+    // On a whole voxel of the world, so that ground is cut the same whatever lies under it.
+    const double first = std::floor(lowest / mSettings.mCellHeight);
+    const double last = std::ceil(highest / mSettings.mCellHeight);
+    if (!fitsWorldVoxel(first) || !fitsWorldVoxel(last) || last - first >= SolidField::sHeightMost) {
+        return Err{ BuildError::OutOfRange };
+    }
+    const auto bottom = static_cast<std::int32_t>(first);
+    const std::int32_t top = static_cast<std::int32_t>(last) + 1;
+    const float border = static_cast<float>(mSettings.mBorderSize) * mSettings.mCellSize;
+    const float side = static_cast<float>(mSettings.mTileSize) * mSettings.mCellSize;
+    const std::int32_t across = mSettings.mTileSize + 2 * mSettings.mBorderSize;
+    mSolid.reset(
+        FieldShape{ .mAcross = across,
+            .mRows = across,
+            .mBorder = mSettings.mBorderSize,
+            .mLeast = glm::vec3(-border, static_cast<float>(bottom) * mSettings.mCellHeight, -border),
+            .mMost = glm::vec3(side + border, static_cast<float>(top + 1) * mSettings.mCellHeight, side + border),
+            .mCellSide = mSettings.mCellSize,
+            .mCellHeight = mSettings.mCellHeight }
+    );
+    if (geometry.mIndices.empty()) {
+        return VoxelField(mSolid.build(), {}, bottom, top);
+    }
+
+    std::vector<std::uint8_t> areas(geometry.mAreas.begin(), geometry.mAreas.end());
+    const std::span<const std::int32_t> indices = geometry.mIndices;
+    clearSteep(corners, indices, mSettings.mMaxSlope, areas);
+    const TriangleView triangles{ .mCorners = corners, .mIndices = indices, .mAreas = areas };
+    const std::int32_t climb = getClimbVoxels(mSettings);
+
+    // Only land seals the ground beneath it. A room can lie under an object's floor.
+    const std::size_t land = geometry.mLandTriangles;
+    assert(land <= areas.size());
+    SolidBuilder::Floors landFloors;
+    if (land != 0) {
+        rasterize(triangles.getFirst(land), climb, mSolid);
+        landFloors = mSolid.getFloors();
+    }
+    rasterize(triangles.getAfter(land), climb, mSolid);
+    return VoxelField(mSolid.build(), std::move(landFloors), bottom, top);
+}
+
+Result<TileMesh, BuildError> TileBuilder::buildGround(const SolidField& solid, const WalkerShape& walker) {
+    if (const auto layers = FullLayers::find(solid, walker)) {
+        return makeMesh(*layers, traceContours(*layers), mSettings);
+    }
+    openGround(solid, walker, mOpen);
+    if (!cutRegions(mOpen, { .mGroundLeast = mSettings.mRegionMinArea })) {
         return Err{ BuildError::TooManyRegions };
     }
 
-    const ContourSettings outline{ .mErrorMost = settings.mMaxSimplificationError,
+    const ContourSettings outline{ .mErrorMost = mSettings.mMaxSimplificationError,
         .mEdgeMost
-        = static_cast<std::int32_t>(std::round(static_cast<float>(settings.mMaxEdgeLen) / settings.mCellSize)) };
-    return makeMesh(open, traceContours(open, outline), settings);
+        = static_cast<std::int32_t>(std::round(static_cast<float>(mSettings.mMaxEdgeLen) / mSettings.mCellSize)) };
+    return makeMesh(mOpen, traceContours(mOpen, outline), mSettings);
 }
-} // namespace
 
-Result<TileMesh, BuildError> buildPolygons(
+Result<TileMesh, BuildError> TileBuilder::buildPolygons(
     const VoxelField& field,
     const std::span<const WaterPlane> water,
-    const AgentVoxels& size,
-    const BuildSettings& settings
+    const AgentVoxels& size
 ) {
-    if (!std::ranges::all_of(water, [&](const WaterPlane& plane) {
-            return std::abs(plane.mLevel * settings.mRecastScaleFactor) < sCoordinateMost;
-        })) {
-        return Err{ BuildError::OutOfRange };
+    const auto sheets = findSheets(field, water, size, mSettings);
+    if (!sheets.isOk()) {
+        return Err{ sheets.error() };
     }
 
     const WalkerShape walker{ .mHeight = size.mHeight,
         .mRadius = size.mRadius,
-        .mClimb = getClimbVoxels(settings),
-        .mBorder = getBorder(size, settings) };
-    const std::vector<WaterSheet> sheets = findSheets(field, water, size, settings);
-    if (sheets.empty()) {
-        return buildGround(field.get(), walker, settings);
+        .mClimb = getClimbVoxels(mSettings),
+        .mBorder = getBorder(size, mSettings) };
+    if (sheets.value().empty()) {
+        return buildGround(field.get(), walker);
     }
-    const Result<SolidField, BuildError> flooded = addWater(field, sheets, settings);
+    const Result<SolidField, BuildError> flooded = addWater(field, sheets.value(), mSettings);
     if (!flooded.isOk()) {
         return Err{ flooded.error() };
     }
-    return buildGround(flooded.value(), walker, settings);
+    return buildGround(flooded.value(), walker);
 }
 } // namespace Nav

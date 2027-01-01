@@ -52,7 +52,7 @@ struct SmallMesh {
             mMesh.putEmpty(tile);
             return;
         }
-        auto made = makeGraphTile(mesh, links, sPerson, tile, mSettings);
+        auto made = makeGraphTile(TileBlock(mesh), links, sPerson, tile, mSettings);
         assert(made.isOk());
         mMesh.put(std::move(made.value()));
     }

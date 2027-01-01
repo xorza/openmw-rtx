@@ -1,6 +1,7 @@
 #include "tilemesh.hpp"
 
 #include <algorithm>
+#include <array>
 #include <bit>
 #include <cassert>
 #include <cmath>
@@ -24,15 +25,17 @@ static_assert(TileMesh::sPolygonVertices == GraphPolygon::sCornersMost);
 struct Header {
     float mMinHeight = 0.0f;
     float mMaxHeight = 0.0f;
-    std::uint32_t mVertices = 0;
-    std::uint32_t mPolygons = 0;
+    float mDetailOffset = 0.0f;
+    std::uint16_t mVertices = 0;
+    std::uint16_t mPolygons = 0;
     std::uint32_t mDetailVertices = 0;
     std::uint32_t mDetailTriangles = 0;
 };
 
 static_assert(sizeof(Header) == 6 * sizeof(std::uint32_t));
+static_assert(alignof(Header) == TileBlock::sAlignment);
 
-constexpr std::size_t sDetailMeshSize = 4;
+static_assert(sizeof(std::array<std::uint8_t, 2>) == 2);
 constexpr std::size_t sDetailTriangleSize = 4;
 constexpr std::size_t sPolygonSize = 2 * TileMesh::sPolygonVertices;
 
@@ -44,10 +47,10 @@ constexpr std::uint16_t sWall = 0xffff;
 
 /// Where each array stands in the block. The widest elements come first, so each stands aligned with nothing between.
 struct Layout {
-    std::size_t mDetailMeshes;
     std::size_t mDetailVertices;
     std::size_t mVertices;
     std::size_t mPolygons;
+    std::size_t mDetailMeshes;
     std::size_t mAreas;
     std::size_t mDetailTriangles;
     std::size_t mSize;
@@ -57,11 +60,11 @@ struct Layout {
 Layout makeLayout(const Header& header) {
     static_assert(sizeof(std::size_t) == sizeof(std::uint64_t));
     Layout layout{};
-    layout.mDetailMeshes = sizeof(Header);
-    layout.mDetailVertices = layout.mDetailMeshes + header.mPolygons * sDetailMeshSize * sizeof(std::uint32_t);
+    layout.mDetailVertices = sizeof(Header);
     layout.mVertices = layout.mDetailVertices + std::size_t{ header.mDetailVertices } * 3 * sizeof(float);
     layout.mPolygons = layout.mVertices + std::size_t{ header.mVertices } * 3 * sizeof(std::uint16_t);
-    layout.mAreas = layout.mPolygons + header.mPolygons * sPolygonSize * sizeof(std::uint16_t);
+    layout.mDetailMeshes = layout.mPolygons + header.mPolygons * sPolygonSize * sizeof(std::uint16_t);
+    layout.mAreas = layout.mDetailMeshes + header.mPolygons * sizeof(std::array<std::uint8_t, 2>);
     layout.mDetailTriangles = layout.mAreas + header.mPolygons;
     layout.mSize = layout.mDetailTriangles + header.mDetailTriangles * sDetailTriangleSize;
     return layout;
@@ -77,6 +80,7 @@ Header readHeader(const std::span<const std::byte> bytes) {
 template <class T>
 std::span<const T> spanAt(const std::span<const std::byte> bytes, const std::size_t begin, const std::size_t end) {
     assert(begin % alignof(T) == 0);
+    // The aligned arrays share the block that owns their bytes.
     return { reinterpret_cast<const T*>(bytes.data() + begin), (end - begin) / sizeof(T) };
 }
 
@@ -123,7 +127,8 @@ bool isPolygonSound(
 }
 
 bool isSound(const TileMeshView& view) {
-    if (!std::isfinite(view.mMinHeight) || !std::isfinite(view.mMaxHeight) || view.mMinHeight > view.mMaxHeight) {
+    if (!std::isfinite(view.mMinHeight) || !std::isfinite(view.mMaxHeight) || view.mMinHeight > view.mMaxHeight
+        || !std::isfinite(view.mDetailOffset)) {
         return false;
     }
     const std::size_t polygonCount = view.mAreas.size();
@@ -133,7 +138,8 @@ bool isSound(const TileMeshView& view) {
     if (polygonCount == 0) {
         return vertexCount == 0 && detailVertexCount == 0 && detailTriangleCount == 0;
     }
-    if (polygonCount > TileMesh::sPolygonsMost || vertexCount >= TileMesh::sNoVertex) {
+    if (polygonCount > TileMesh::sPolygonsMost || vertexCount >= TileMesh::sNoVertex
+        || detailVertexCount > std::numeric_limits<std::uint16_t>::max()) {
         return false;
     }
     if (!std::ranges::all_of(view.mAreas, isArea)
@@ -141,8 +147,8 @@ bool isSound(const TileMeshView& view) {
         return false;
     }
 
-    // The graph's tile counts what the polygons add to their own corners in 16 bits, and each one's in 8.
     std::size_t added = 0;
+    std::size_t firstTriangle = 0;
     for (std::size_t i = 0; i < polygonCount; ++i) {
         const auto polygon = view.mPolygons.subspan(i * sPolygonSize, sPolygonSize);
         const std::size_t corners = countCorners(polygon);
@@ -150,23 +156,22 @@ bool isSound(const TileMeshView& view) {
             return false;
         }
 
-        const auto detail = view.mDetailMeshes.subspan(i * sDetailMeshSize, sDetailMeshSize);
-        const std::size_t vertices = detail[1];
-        const std::size_t triangles = detail[3];
-        if (vertices < corners || vertices - corners > std::numeric_limits<std::uint8_t>::max()
-            || triangles > std::numeric_limits<std::uint8_t>::max() || detail[0] + vertices > detailVertexCount
-            || detail[2] + triangles > detailTriangleCount) {
+        const auto [extra, triangles] = view.mDetailMeshes[i];
+        const std::size_t vertices = corners + extra;
+        if (vertices > std::size_t{ 1 } + std::numeric_limits<std::uint8_t>::max()
+            || firstTriangle + triangles > detailTriangleCount) {
             return false;
         }
-        added += vertices - corners;
+        added += extra;
         for (std::size_t j = 0; j < triangles; ++j) {
-            const auto triangle = view.mDetailTriangles.subspan((detail[2] + j) * sDetailTriangleSize, 3);
+            const auto triangle = view.mDetailTriangles.subspan((firstTriangle + j) * sDetailTriangleSize, 3);
             if (std::ranges::any_of(triangle, [&](const std::uint8_t corner) { return corner >= vertices; })) {
                 return false;
             }
         }
+        firstTriangle += triangles;
     }
-    return added <= std::numeric_limits<std::uint16_t>::max();
+    return added == detailVertexCount && firstTriangle == detailTriangleCount;
 }
 } // namespace
 
@@ -174,23 +179,27 @@ TileMesh::TileMesh()
     : TileMesh(TileMeshView{}) {}
 
 TileMesh::TileMesh(const TileMeshView& view) {
+    assert(view.mPolygons.size() == view.mAreas.size() * sPolygonSize);
+    assert(view.mDetailMeshes.size() == view.mAreas.size());
+    assert(view.mVertices.size() % 3 == 0);
+    assert(view.mDetailVertices.size() % 3 == 0);
+    assert(view.mDetailTriangles.size() % sDetailTriangleSize == 0);
+    assert(isSound(view));
     const Header header{ .mMinHeight = view.mMinHeight,
         .mMaxHeight = view.mMaxHeight,
-        .mVertices = static_cast<std::uint32_t>(view.mVertices.size() / 3),
-        .mPolygons = static_cast<std::uint32_t>(view.mAreas.size()),
+        .mDetailOffset = view.mDetailOffset,
+        .mVertices = static_cast<std::uint16_t>(view.mVertices.size() / 3),
+        .mPolygons = static_cast<std::uint16_t>(view.mAreas.size()),
         .mDetailVertices = static_cast<std::uint32_t>(view.mDetailVertices.size() / 3),
         .mDetailTriangles = static_cast<std::uint32_t>(view.mDetailTriangles.size() / sDetailTriangleSize) };
-    assert(view.mPolygons.size() == view.mAreas.size() * sPolygonSize);
-    assert(view.mDetailMeshes.size() == view.mAreas.size() * sDetailMeshSize);
-    assert(isSound(view));
 
     const Layout layout = makeLayout(header);
     mBytes.resize(layout.mSize);
     std::memcpy(mBytes.data(), &header, sizeof(header));
-    write(mBytes, layout.mDetailMeshes, view.mDetailMeshes);
     write(mBytes, layout.mDetailVertices, view.mDetailVertices);
     write(mBytes, layout.mVertices, view.mVertices);
     write(mBytes, layout.mPolygons, view.mPolygons);
+    write(mBytes, layout.mDetailMeshes, view.mDetailMeshes);
     write(mBytes, layout.mAreas, view.mAreas);
     write(mBytes, layout.mDetailTriangles, view.mDetailTriangles);
 }
@@ -199,25 +208,49 @@ TileMesh::TileMesh(Unchecked, ByteBuffer bytes)
     : mBytes(std::move(bytes)) {}
 
 std::optional<TileMesh> TileMesh::parse(ByteBuffer bytes) {
-    if (bytes.size() < sizeof(Header) || makeLayout(readHeader(bytes)).mSize != bytes.size()) {
+    if (!TileBlock::parse(bytes)) {
         return std::nullopt;
     }
-    TileMesh mesh(Unchecked{}, std::move(bytes));
+    return TileMesh(Unchecked{}, std::move(bytes));
+}
+
+ByteBuffer TileMesh::takeBytes() && {
+    return std::move(mBytes);
+}
+
+TileBlock::TileBlock(const TileMesh& mesh)
+    : mBytes(mesh.getBytes()) {}
+
+TileBlock::TileBlock(const std::span<const std::byte> bytes)
+    : mBytes(bytes) {}
+
+std::optional<TileBlock> TileBlock::parse(const std::span<const std::byte> bytes) {
+    // The block's typed arrays are read directly at their offsets.
+    if (bytes.size() < sizeof(Header) || reinterpret_cast<std::uintptr_t>(bytes.data()) % sAlignment != 0
+        || makeLayout(readHeader(bytes)).mSize != bytes.size()) {
+        return std::nullopt;
+    }
+    const TileBlock mesh(bytes);
     if (!isSound(mesh.view())) {
         return std::nullopt;
     }
     return mesh;
 }
 
-TileMeshView TileMesh::view() const {
+bool TileBlock::operator==(const TileBlock& other) const {
+    return std::ranges::equal(mBytes, other.mBytes);
+}
+
+TileMeshView TileBlock::view() const {
     const Header header = readHeader(mBytes);
     const Layout layout = makeLayout(header);
     return TileMeshView{ .mMinHeight = header.mMinHeight,
         .mMaxHeight = header.mMaxHeight,
-        .mDetailMeshes = spanAt<std::uint32_t>(mBytes, layout.mDetailMeshes, layout.mDetailVertices),
+        .mDetailOffset = header.mDetailOffset,
+        .mDetailMeshes = spanAt<std::array<std::uint8_t, 2>>(mBytes, layout.mDetailMeshes, layout.mAreas),
         .mDetailVertices = spanAt<float>(mBytes, layout.mDetailVertices, layout.mVertices),
         .mVertices = spanAt<std::uint16_t>(mBytes, layout.mVertices, layout.mPolygons),
-        .mPolygons = spanAt<std::uint16_t>(mBytes, layout.mPolygons, layout.mAreas),
+        .mPolygons = spanAt<std::uint16_t>(mBytes, layout.mPolygons, layout.mDetailMeshes),
         .mAreas = spanAt<std::uint8_t>(mBytes, layout.mAreas, layout.mDetailTriangles),
         .mDetailTriangles = spanAt<std::uint8_t>(mBytes, layout.mDetailTriangles, layout.mSize) };
 }

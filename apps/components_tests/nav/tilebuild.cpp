@@ -17,9 +17,9 @@
 
 #include <components/nav/tile/agentvoxels.hpp>
 #include <components/nav/tile/builderror.hpp>
-#include <components/nav/tile/buildpolygons.hpp>
 #include <components/nav/tile/buildsettings.hpp>
 #include <components/nav/tile/groundbuilder.hpp>
+#include <components/nav/tile/tilebuilder.hpp>
 #include <components/nav/tile/tilegeometry.hpp>
 #include <components/nav/tile/tilemesh.hpp>
 #include <components/nav/tile/voxelfield.hpp>
@@ -48,6 +48,12 @@ TEST(NavTileBuildTest, aFloorIsOpenToARadiusFromItsBrink) {
     EXPECT_EQ(squares.count(), sFloorOpen);
     EXPECT_EQ(squares.count({ 18, 110 }, { 18, 110 }), sFloorOpen);
     EXPECT_EQ(squares.at(64, 64), std::vector<std::uint8_t>{ AreaType_ground });
+
+    // Cropping 16 columns to 13 leaves (-16 * 0.2f + 3 * 0.2f) + 13 * 0.2f on both axes.
+    AgentVoxels wider = sPerson;
+    wider.mRadius = 10;
+    EXPECT_EQ(mesh.view().mDetailOffset, 0.0f);
+    EXPECT_EQ(build(scene, 0, wider).view().mDetailOffset, 0x1p-22f);
 }
 
 TEST(NavTileBuildTest, aDoorwayIsOpenByWhatItsWidthLeavesOfTheWalker) {
@@ -141,9 +147,8 @@ TEST(NavTileBuildTest, waterFarUnderAFloorLeavesTheFloorAsItIs) {
     dry.addFloor(sFloor, sFloor, 0);
     VoxelScene wet = dry;
     wet.addWater(-300);
-    const TileMeshView dryView = build(dry).view();
+    EXPECT_FALSE(build(dry).isEmpty());
     const Squares squares(build(wet));
-    EXPECT_FALSE(dryView.mAreas.empty());
     std::vector<std::uint8_t> areas = squares.at(64, 64);
     std::ranges::sort(areas);
     EXPECT_EQ(areas, (std::vector<std::uint8_t>{ AreaType_water, AreaType_ground }));
@@ -219,12 +224,14 @@ TEST(NavTileBuildTest, waterIsUnderTheLandByEachWalkersOwnDepth) {
     scene.addLand(sBeyond, sBeyond, -10);
     scene.addWater(0);
     const TileGeometry geometry = scene.gather(0);
-    const BuildSettings settings = makeGameSettings();
-    const auto field = fillVoxels(geometry, settings);
+    TileBuilder builder(makeGameSettings());
+    const auto field = builder.fillVoxels(geometry);
     ASSERT_TRUE(field.isOk());
+    EXPECT_TRUE(field.value().isUnderLand(64, 64, std::numeric_limits<std::int32_t>::lowest()));
+    EXPECT_FALSE(field.value().isUnderLand(64, 64, std::numeric_limits<std::int32_t>::max()));
     for (const auto& [depth, area] : { std::pair(18, AreaType_ground), std::pair(4, AreaType_water) }) {
         const AgentVoxels size{ .mRadius = 7, .mHeight = 20, .mSwimDepth = depth };
-        const auto mesh = buildPolygons(field.value(), geometry.mWater, size, settings);
+        const auto mesh = builder.buildPolygons(field.value(), geometry.mWater, size);
         ASSERT_TRUE(mesh.isOk());
         const Squares squares(mesh.value());
         EXPECT_EQ(squares.count(), 128 * 128) << depth;
@@ -352,12 +359,13 @@ TEST(NavTileBuildTest, theWidestWalkerHasTilesThatJoin) {
 
 TEST(NavTileBuildTest, whatCannotBeCountedInVoxelsIsAnError) {
     const BuildSettings settings = makeGameSettings();
+    TileBuilder builder(settings);
     const auto fill = [&](const float height) {
         std::vector<GroundTriangle> triangles{ { .mArea = AreaType_ground,
             .mVertices = { glm::vec3(0, 0, height), glm::vec3(0, 9, 0), glm::vec3() } } };
         TileGeometry geometry;
         GroundBuilder{}.setGround(geometry, {}, triangles);
-        return fillVoxels(geometry, settings);
+        return builder.fillVoxels(geometry);
     };
     EXPECT_TRUE(fill(1000.0f).isOk());
     for (const float height : { 1e9f, -1e9f, std::numeric_limits<float>::infinity() }) {
@@ -370,24 +378,48 @@ TEST(NavTileBuildTest, whatCannotBeCountedInVoxelsIsAnError) {
     for (const std::int32_t past : { 0, 1 }) {
         VoxelScene tall;
         tall.addFloor(sFloor, sFloor, 0);
-        const auto low = fillVoxels(tall.gather(0), settings);
+        const auto low = builder.fillVoxels(tall.gather(0));
         const auto level = static_cast<float>(65532 + past + sPerson.mSwimDepth);
         const std::vector<WaterPlane> high{
             { .mMin = glm::vec2(-1e6f, -1e6f), .mMax = glm::vec2(1e6f, 1e6f), .mLevel = (level + 0.5f) * sVoxel }
         };
-        EXPECT_EQ(buildPolygons(low.value(), high, sPerson, settings).isOk(), past == 0);
+        EXPECT_EQ(builder.buildPolygons(low.value(), high, sPerson).isOk(), past == 0);
         tall.addFloor(sFloor, sFloor, 65532 + past);
-        EXPECT_EQ(fillVoxels(tall.gather(0), settings).isOk(), past == 0);
+        EXPECT_EQ(builder.fillVoxels(tall.gather(0)).isOk(), past == 0);
     }
 
     VoxelScene scene;
     const TileGeometry geometry = scene.gather(0);
-    const auto field = fillVoxels(geometry, settings);
+    const auto field = builder.fillVoxels(geometry);
     ASSERT_TRUE(field.isOk());
     const std::vector<WaterPlane> water{ { .mMin = {}, .mMax = {}, .mLevel = 1e9f } };
-    const auto mesh = buildPolygons(field.value(), water, sPerson, settings);
+    const auto mesh = builder.buildPolygons(field.value(), water, sPerson);
     ASSERT_FALSE(mesh.isOk());
     EXPECT_EQ(mesh.error(), BuildError::OutOfRange);
+
+    // Each endpoint fits a world voxel, but the two are 2^31 voxels apart.
+    BuildSettings fine = settings;
+    fine.mRecastScaleFactor = 1.0f;
+    fine.mCellHeight = 0x1p-10f;
+    TileBuilder small(fine);
+    TileGeometry far;
+    far.mVertices = { { 0, 0, -0x1p20f }, { 0, 1, 0x1p20f }, { 1, 0, 0 } };
+    EXPECT_FALSE(small.fillVoxels(far).isOk());
+    for (const float level : { 0x1p21f + 1, -0x1p21f - 1 }) {
+        far.mVertices = { { 0, 0, level } };
+        EXPECT_FALSE(small.fillVoxels(far).isOk());
+    }
+
+    const auto dry = small.fillVoxels({});
+    ASSERT_TRUE(dry.isOk());
+    const auto flood = [](const float level) {
+        return WaterPlane{ .mMin = glm::vec2(-1e6f), .mMax = glm::vec2(1e6f), .mLevel = level };
+    };
+    for (const float level : { 0x1p21f + 1, -0x1p21f }) {
+        EXPECT_FALSE(small.buildPolygons(dry.value(), std::array{ flood(level) }, sPerson).isOk());
+    }
+    const std::array sheets{ flood(-0x1p20f), flood(0x1p20f) };
+    EXPECT_FALSE(small.buildPolygons(dry.value(), sheets, sPerson).isOk());
 }
 
 /// Floors 30 voxels apart, each cut into pieces of `across` columns by one row that no other of the same area touches,
@@ -420,8 +452,9 @@ TEST(NavTileBuildTest, aTileOfMoreThanItsNumbersNameIsAnError) {
     const AgentVoxels thin{ .mRadius = 0, .mHeight = 20, .mSwimDepth = 18 };
     const auto getError = [&](const VoxelScene& scene) -> std::optional<BuildError> {
         const TileGeometry geometry = scene.gather(0);
-        const auto field = fillVoxels(geometry, settings);
-        const auto mesh = buildPolygons(field.value(), {}, thin, settings);
+        TileBuilder builder(settings);
+        const auto field = builder.fillVoxels(geometry);
+        const auto mesh = builder.buildPolygons(field.value(), {}, thin);
         return mesh.isOk() ? std::nullopt : std::optional(mesh.error());
     };
     // 16,384 pieces of a column a floor, and 32,767 regions have a number.
@@ -562,12 +595,17 @@ constexpr std::uint32_t sSeeds = 24;
 
 TEST(NavTileBuildTest, twoBuildsAreEqualToTheByte) {
     const BuildSettings settings = makeGameSettings();
+    TileBuilder builder(settings);
     std::size_t polygons = 0;
     for (std::uint32_t seed = 0; seed < sSeeds; ++seed) {
         const VoxelScene scene = makeRandomScene(seed);
-        const TileMesh mesh = build(scene.gather(0), sPerson, settings);
-        EXPECT_EQ(mesh, build(scene.gather(0, true), sPerson, settings)) << seed;
-        polygons += mesh.getPolygonCount();
+        const TileGeometry geometry = scene.gather(0);
+        const auto field = builder.fillVoxels(geometry);
+        ASSERT_TRUE(field.isOk());
+        const auto mesh = builder.buildPolygons(field.value(), geometry.mWater, sPerson);
+        ASSERT_TRUE(mesh.isOk());
+        EXPECT_EQ(mesh.value(), build(scene.gather(0, true), sPerson, settings)) << seed;
+        polygons += mesh.value().getPolygonCount();
     }
     EXPECT_GT(polygons, 10 * sSeeds) << "the scenes hold something";
 }

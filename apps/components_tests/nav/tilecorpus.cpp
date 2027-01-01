@@ -110,13 +110,20 @@ TEST(NavTileCorpusTest, whatIsNoWholeCorpusIsRefused) {
 
 /// One in N of 100,000 keys spread as a hash's are, the same ones each time, and all of them at one in one.
 TEST(NavTileCorpusTest, aCorpusTakesOneGroundInNByItsKey) {
+    // Both words identify the workload. A tile format change must also leave the water in the one-in-two sample.
+    const auto tiles = makeTiles();
+    const ContentStore::Key floor = digestGeometry(tiles.front().mGeometry, makeGameSettings());
+    EXPECT_EQ(floor.mHash[0], 0x21de73351a7abb47u);
+    EXPECT_EQ(floor.mHash[1], 0xc6a361883db4d65bu);
+    EXPECT_FALSE(isInCorpus(floor, 2));
+    EXPECT_TRUE(isInCorpus(digestGeometry(tiles.back().mGeometry, makeGameSettings()), 2));
+
     std::size_t taken = 0;
     for (std::uint32_t i = 0; i < 100'000; ++i) {
         ContentStore::Digest digest("corpus", 1);
         digest.add(i);
         const ContentStore::Key key = digest.getKey();
         EXPECT_TRUE(isInCorpus(key, 1));
-        EXPECT_EQ(isInCorpus(key, 100), isInCorpus(key, 100));
         taken += isInCorpus(key, 100) ? 1 : 0;
     }
     EXPECT_NEAR(static_cast<double>(taken), 1000, 100) << "three standard deviations";

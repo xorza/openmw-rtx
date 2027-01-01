@@ -555,3 +555,370 @@ to gather. All benchmark output digests matched.
 
 The saved work is predominantly instruction count. Across four runs with four passes of each stage,
 instructions fell 28.5%, cycles 20.3% and L1 data load misses 3.7%. Total cache misses were within 0.02%.
+
+## Navigation rasterization and storage, 2027-01-01
+
+The next reference was `f8a156e0c7`. A 31-worker vanilla preparation under sampling took 15.295 s,
+435.13 CPU seconds. Rasterizing the solid spans used 32.73% of CPU samples, opening them 25.62%,
+writing a place 0.28% and LZ4 compression within it 0.23%. The compiler paired the two divisions in
+a strip. The busiest instructions after the intersections were the height bounds and voxel rounding.
+The same vanilla, Fullrest and Deep Waters samples as in the second pass ran on one performance core.
+Each trial checked the output against the original.
+
+### Decisions
+
+**Keep full precision for geometry.** Round-tripping the three coordinates through binary16 changed
+330 of 374 vanilla solid fields and 379 of 403 Fullrest fields. It changed 287 of 468 and 390 of 661
+meshes, respectively. Rounding the horizontal coordinates alone changed 260 and 354 meshes. Rounding
+heights alone changed 159 and 284. Rounding just the detail coordinates for storage changed all 452
+and 610 nonempty meshes. The solid span limits and mesh corners already use 16-bit integers.
+
+**Keep direct neighbour indices.** The 373 vanilla, 609 Fullrest and 28 Deep Waters meshes that
+went through opening had up to 63,130, 110,374 and 721,718 floors. No link spanned more than 584,
+1,041 and 4,582 slots, respectively. A 16-bit displacement halves the 16 bytes of links per floor,
+but each use adds an operation before the next dependent load. Those numbers bound the samples
+alone. The trials excluded the cost of supporting longer links on other content.
+
+| Opening ground, ms | Vanilla | Fullrest | Deep Waters |
+|---|---:|---:|---:|
+| Reference | 102.17 | 229.51 | 151.51 |
+| 16-bit unsigned displacements | 107.52 | 242.16 | 171.94 |
+| Signed displacements | 107.15 | 242.23 | 165.94 |
+| Unsigned and 16-bit clearance | 107.98 | 244.87 | 171.90 |
+| Detect a missing link by minimum | 108.83 | 245.23 | 172.38 |
+| Only fields of at most 65,535 solid spans | 74.98 | 105.63 | |
+| Direct 16-bit links | 76.11 | 107.32 | |
+| Direct 16-bit links starting at one | 74.92 | 106.05 | |
+| Direct 32-bit links starting at one | 75.96 | 106.57 | |
+| All fields, fresh reference | 101.21 | 233.30 | 154.64 |
+| 16-bit ceilings, decode the sky | 102.32 | 233.39 | 156.70 |
+| Store the highest step that fits | 102.69 | 234.23 | 154.97 |
+| Also keep the space for regions | 101.49 | 232.70 | 154.39 |
+| Count the sky as voxel 65,535, sample only | 103.43 | 237.21 | 153.67 |
+
+### Building solids
+
+The vanilla sample filled 8,192,000 empty land columns out of 9,974,628 visits. Four visits added a
+separate layer. Fullrest had thirteen such visits. A single span per land column would lose them.
+Objects went below existing spans 2,505,954 times and 8,429,426 times, respectively. In Deep Waters
+8,496,109 of 9,859,254 visits went above the top and 8,887,476 fills were on flat rows.
+
+| Rasterization with span assembly, ms | Vanilla | Fullrest | Deep Waters |
+|---|---:|---:|---:|
+| Reference | 166.33 | 342.82 | 68.26 |
+| Compare 16-bit heights | 167.84 | 348.17 | 67.23 |
+| Check for a contained span first | 178.89 | 365.40 | 59.93 |
+| Eight-byte span, 24-bit link, sample only | 170.58 | 349.08 | 60.14 |
+| Align spans to 16 bytes | 167.95 | 349.49 | 70.08 |
+| Make the new span before insertion | 167.79 | 349.48 | 66.52 |
+| Special case above the top | 172.02 | 356.16 | 57.44 |
+| Fresh reference | 165.97 | 342.63 | 66.51 |
+| Hold vertical limits | 168.76 | 348.98 | 64.89 |
+| Linear column index | 168.46 | 346.72 | 64.02 |
+| Also hold limits | 166.97 | 344.93 | 64.39 |
+| Force insertion out of line | 171.34 | 354.28 | 64.39 |
+| Force it inline | 187.88 | 380.47 | 66.41 |
+| Force pool growth inline | 169.41 | 351.36 | 58.43 |
+
+Of 1,025,852 land rows, 973,700 had four corners in vanilla. The three most common first cuts took
+the final two corners, just the third, or just the fourth. Specializing the general split at those
+corners cost as much in checks as it saved.
+
+| Column clipping, ms | Vanilla | Fullrest | Deep Waters |
+|---|---:|---:|---:|
+| Reference | 166.08 | 341.02 | 66.35 |
+| Direct split at last two | 166.05 | 342.21 | 65.07 |
+| Also the single corners | 168.75 | 346.20 | 65.10 |
+| Last or first pair | 166.81 | 343.97 | 66.43 |
+| Both pairs and singles | 169.32 | 347.27 | 66.09 |
+| Unroll by four | 167.65 | 344.60 | 65.42 |
+| Specialize four corners | 166.84 | 344.63 | 64.35 |
+
+None of these changes held up on both ordinary samples.
+
+### The stored mesh
+
+In the complete vanilla store, 113.7 MB of 173.99 MB of detail vertices repeated polygon corners. The
+per-polygon table took another 38.9 MB. [Detour's builder](https://github.com/recastnavigation/recastnavigation/blob/main/Detour/Source/DetourNavMeshBuilder.cpp#L367-L387)
+keeps only the extra vertices. The two byte counts for each polygon suffice because both arrays are in
+polygon order. Reconstructing the corner X and Z from the voxel alone changed 1,274 vanilla tiles and
+8,933 Fullrest tiles. Cropping the border leaves a small rounded offset. Keeping that float once per
+tile preserved every corner. The header could hold it after narrowing the polygon and vertex counts.
+
+| Trial on every vanilla place, original input order | LZ4 output, decimal MB |
+|---|---:|
+| Original | 220.59 |
+| First occurrence of a corner per vertex | 207.88 |
+| XOR against reconstructed corners | 170.01 |
+| Transpose mesh rows | 232.76 |
+| Shuffle the bytes of floats | 252.77 |
+| Half precision, lossy | 186.69 |
+| Extra details, two counts and an extra offset | 151.51 |
+| Same with a second, byte-shuffled disk layout | 143.78 |
+
+The last 7.73 MB would require an extra pass in both directions. Keep one layout in RAM and on disk.
+Rebuilding from source in version 10 changed the store keys. Expanding the compact meshes reproduced
+all 201,755 vanilla entries and all 827,933 Fullrest entries in their original order within each place.
+
+| All 3,111 vanilla places held in memory, one core | Median pass, ms | p99 place, µs | Worst place, µs |
+|---|---:|---:|---:|
+| Pack and compress | 484.78 | 960 | 2,144 |
+| Reserve exact bytes | 476.17 | 943 | 2,238 |
+| Also hand over the compressed buffer | 468.56 | 925 | 2,013 |
+| Also write the table in place | 469.49 | 935 | 1,997 |
+| Same with compact meshes | 260.82 | 466 | 1,036 |
+| Expand, validate and sort | 163.45 | 305 | 798 |
+| Without the buffer copies | 149.17 | 279 | 655 |
+| Same with compact meshes | 116.03 | 207 | 481 |
+
+Three passes to pack and five to unpack, alternating order, median p99 across passes. In the full profile
+LZ4 took 0.23% of CPU time. A smaller store matters more on reload and for retained memory.
+
+An independent graph comparison at three world offsets matched 1,145,970 nearest-point probes, graph
+vertices, polygons, details and link admissions. For 60 passes of graph construction the forward pair of
+medians was 29.12 → 25.24 ms in vanilla, 72.96 → 64.67 in Fullrest and 6.72 → 6.22 in Deep Waters. The
+reverse pairs were 25.34 → 29.05, 64.93 → 72.34 and 6.09 → 6.77 ms.
+
+Version 10 alone cost 1.1%, 1.0% and 1.8% in the polygon benchmark over six passes. The cold profile
+still charged 32.6% to rasterization, 26.0% to opening ground and 11.1% to detail. In the water pass the
+next trial removes repeated merges where a whole sheet lies above even the highest span.
+
+### Rasterization and working buffers
+
+The most frequent land row is a quadrilateral with one side on the diagonal of a heightfield square.
+A plan for cutting it could be reused only where the horizontal coordinates were identical. All 58,226
+vanilla triangles had distinct horizontal coordinates, as did 55,150 of 55,152 Fullrest triangles.
+
+A flat strip across a stack has another saving. Where all the columns have a top strictly below
+the new span and there are no holes in the pool to reuse, move those tops together. A touching
+span still needs the ordinary merge. Keeping that check out of single-column fills mattered more
+on the ordinary samples than the bulk copy saved.
+
+| Rasterization and solids, one core, ms | Vanilla | Fullrest | Deep Waters |
+|---|---:|---:|---:|
+| Cut the first quadrilateral directly, best trial | 166.98 → 172 | 343.48 → 355 | 66 |
+| Bulk insert, same code for a column and a row | 164.82 → 172.53 | 340.30 → 351.33 | 66.20 → 46.85 |
+| Recognize the first pair of corners earlier | 164.91 → 164.93 | 341.01 → 338.61 | |
+| Carry both height bounds and take the first cut unconditionally | 165.54 → 163.94 | 341.39 → 336.64 | 65.10 → 63.63 |
+| Pack both signs of the heights into lanes for the minimum | 165.54 → 172.95 | 341.39 → 350.38 | 65.10 → 66.32 |
+| Separate the column fill from the bulk check at compile time | 169.45 → 162.41 | 350.14 → 335.47 | 47.30 → 47.55 |
+| Set X to the grid line where subtraction is exact | 161.56 → 161.64 | 335.70 → 337.36 | |
+| Omit all vertical bounds tests, sample only | 161.71 → 162.95 | 334.19 → 338.21 | 48.17 → 48.58 |
+| Truncate the preceding float instead of rounding up | 161.71 → 163.36 | 334.19 → 337.37 | 48.17 → 48.76 |
+
+Neither forcing inlining nor setting a minimum bulk width of 4, 8, 16 or 32 columns improved both
+ordinary samples. Checking individual rows for the last column and retaining the crossing indices
+between strips also lost.
+
+Land heights take one 16-bit word a column. Adding one to the first occupied voxel reserves zero
+for an empty column. The maximum lower bound is 65,533. This saves 51,200 bytes per 160 × 160
+field. Of 152 vanilla sheets entirely hidden by land, 131 lay below the whole field. Fullrest
+had 141 of 183. A complete set of land columns proves that a sheet below the field cannot be seen.
+At the other extreme 83 of 219 full sheets in vanilla, 82 of 192 in Fullrest and all 45 in Deep
+Waters lay above every span. The merge there becomes three copies per column and a new top.
+
+| Polygon stage, one core, ms | Vanilla | Fullrest | Deep Waters |
+|---|---:|---:|---:|
+| One-based 16-bit land heights | 232.72 → 230.95 | 423.53 → 421.33 | |
+| Build a separated sheet directly | 230.87 → 228.37 | 427.74 → 419.58 | 298.36 → 286.99 |
+| Copy each column as a run | 228.93 → 228.80 | 418.96 → 415.97 | 288.24 → 268.97 |
+| Skip sheets below complete land | 230.07 → 226.39 | 421.63 → 413.35 | |
+| Write neighbours once | 226.37 → 225.87 | 416.51 → 413.29 | 268.94 → 264.08 |
+| Also skip initialization before overwriting open floors | 226.07 → 223.70 | 412.80 → 410.40 | 263.91 → 263.45 |
+
+Skipping redundant initialization of the solid arrays saved 0.9–1.6% in voxels and 0.4–1% in polygons.
+Borrowing the lower bounds on bare land saved 0.44% in voxels but cost 1.2% in polygons. Scanning for
+the minimum land height took longer than checking coverage. Extending the sheet while checking
+separation cost 0.4% in vanilla and would copy the start twice on failure. Interleaving the first erosion
+pass with the joins gave 96.99 → 96.82, 225.36 → 224.45 and 146.44 → 146.48 ms on opening alone.
+
+### The place index
+
+The file already held the sorted keys and place numbers separately. Combining them on load took
+24 bytes per entry and writing them needed two extra arrays. Keeping them separate takes 20 bytes.
+A [fan-out table](https://git-scm.com/docs/gitformat-pack) in memory bounds binary search by the
+high bits of the key. Four to eight keys per prefix on average cost one to two bytes per key. The
+table is derived in order from the keys and occupies no space on disk. A long run with the same
+prefix still has logarithmic search.
+
+| Whole index, one core, original → split arrays | Vanilla | Fullrest |
+|---|---:|---:|
+| Construct, ms | 9.56 → 8.99 | 45.27 → 42.03 |
+| Write, ms | 0.40 → 0.11 | 3.13 → 0.69 |
+| Parse, ms | 0.53 → 0.26 | 2.76 → 1.37 |
+| Build prefix table, ms | 0.31 | 1.27 |
+| Look up, ns | 77.0 → 69.8 | 107.6 → 99.1 |
+| With prefix table, ns | 18.1 | 22.4 |
+
+The queries included all stored keys and one missing key per five stored entries. Halving the
+number of prefixes took 21.8 and 25.5 ns per lookup. Doubling it took 16.2 and 19.2 ns, but could
+consume the space saved by removing padding. Linear search in short runs saved a further 3–4 ns
+at the cost of another search path. The release benchmark including the cache and pack search took
+100.8 → 74.1 ns for a hit and 16.90 → 11.00 µs to load a place, ten runs in alternating groups.
+
+### Cutting both edges together
+
+The compiler divided two fractions together but interpolated the two endpoints separately.
+The strip holds each crossing as a horizontal position and a height. Interpolating both pairs in
+one SIMD register preserves each edge's direction and the rounding from the previous column.
+Duplicating the horizontal distances after subtraction gave 161.45 → 159.38 ms in vanilla and
+335.44 → 330.74 in Fullrest in an isolated replay. Duplicating before subtraction gave 161.01
+and 334.29 ms. Swapping the lanes or keeping the bounds in a vector did not improve the result.
+
+The release binary retired 1.72% and 1.78% fewer instructions for voxel construction. Cycles fell
+0.45% and 0.24%. A change that small did not stand out on one core. On 16 threads the same work
+took 268.79 → 265.58 ms in vanilla, 568.50 → 564.13 in Fullrest and 183.07 → 171.03 in Deep Waters.
+Those are medians of ten passes, five each way. Each worker built the entire sample.
+
+Skipping the initial clear of newly added lower spans cost 1.3% in Fullrest. A separate bulk path
+for entirely empty rows gave 164.05 → 162.56 and 335.82 → 335.64 ms. In a repeat it gave
+159.36 → 160.77 and 331.47 → 334.56. Checking just one end first or using a library search
+instead of a loop also lost. Keep only the bulk path for columns with existing tops.
+
+A gap above the walker's head precludes reaching a second floor on that side unless the walker
+can climb higher than its own height. A trial with only one candidate per side saved 3.8% and 5.5%
+on the samples but missed that case. For a floor at 10, a step of 5 and height 3, both 9 and 15
+in the neighbouring column can decide the ledge. Keep the loop for short walkers.
+
+| Ledge check, opening alone, ms | Vanilla | Fullrest | Deep Waters |
+|---|---:|---:|---:|
+| Reference | 97.27 | 223.21 | 144.97 |
+| Test for an ordinary walker first | 94.98 | 218.67 | 142.18 |
+| Compare the next ceiling with the limit | 97.95 | 224.07 | 144.75 |
+| Exit after the first floor for ordinary walkers | 94.70 | 215.52 | 141.80 |
+| Specialize the entire column | 95.20 | 217.60 | 140.44 |
+
+The whole polygon stage took 223.71 → 222.22, 409.56 → 404.46 and 256.77 → 253.52 ms over
+six alternating passes.
+
+### One buffer for a place
+
+Each mesh formerly needed its own allocation when a place was read. A place now owns one index
+and one aligned buffer. The index holds a key and a borrowed block. A tile of play's own gives
+its buffer straight to the pack. The cache lends the tile along with the lifetime of that pack.
+
+| Load the complete set of places in memory, five passes | Vanilla, ms | p99, µs | Fullrest, ms | p99, µs |
+|---|---:|---:|---:|---:|
+| One allocation per mesh | 116.40 | 206 | 571.95 | 351 |
+| Also read the table in place | 116.52 | 206 | 571.76 | 349 |
+| One aligned buffer per place | 108.30 | 192 | 532.08 | 325 |
+| Align on disk and retain the decompressed input | 105.24 | 188 | 516.65 | 317 |
+
+Keeping the input would keep the disk table as well as the key index. It cost 4.6 MB and 18.6 MB
+more in memory and added 121,265 and 535,385 compressed bytes respectively. Keep the exact disk
+layout and align as each mesh is validated. In the release benchmark the reference, compact tiles
+and compact tiles in one buffer took 16.78, 11.17 and 8.18 µs per 90-tile place. The corresponding
+cache hits took 100.86, 74.06 and 72.70 ns.
+
+### Clipping before the index conversion
+
+In a four-by-four field, a triangle reaching 2³¹ columns out of the field covered 12 cells of
+the expected 16. Its end had already been converted to an integer when clipping began. Bound
+the row and column indices in floating point. A column coordinate strictly between −1 and zero
+must still truncate to zero. Heights and swimming depths likewise need their range checked
+before narrowing. A span of 2³¹ vertical voxels had passed the height check.
+
+| Rasterization with span assembly, one core, ms | Vanilla | Fullrest | Deep Waters |
+|---|---:|---:|---:|
+| Reference | 162.75 | 333.66 | 47.75 |
+| Saturate both column indices | 163.19 | 335.58 | 48.24 |
+| Clip each at just one end after excluding rows outside | 161.87 | 331.94 | 47.30 |
+| Repeat reference, five passes | 160.57 | 332.31 | 47.26 |
+| Compare the two floors for the single-column shortcut | 160.18 | 331.73 | 47.37 |
+| Compare the truncated integers instead | 159.64 | 332.32 | 47.64 |
+
+Keep the floor comparison. The difference is small. The reason to keep the change is the
+range guarantee. All three captures agreed on every span and land height.
+
+The corpus took its sample and benchmark identity from the ground key. Raising the tile format
+version changed both for identical geometry. The ground retains its own version. Adding or removing
+a door link now changes the graph benchmark's input label alone. The other stages never use it.
+
+### Empty stores after clipping and packing
+
+Each pair of release harness runs started with a fresh store on disk. Reversing the order in
+every second pair kept either version from always going first. The harness reported preparation
+through the last write. The peak RSS and page faults cover the entire run.
+
+| Profile | Workers | Pairs | Wall, s | Less time | CPU, s |
+|---|---:|---:|---:|---:|---:|
+| Vanilla | 31 | 4 | 15.79 → 15.09 | 4.4% | 451 → 431 |
+| Fullrest | 31 | 2 | 88.38 → 84.76 | 4.1% | 2,503 → 2,412 |
+| Vanilla | 15 | 2 | 23.73 → 22.97 | 3.2% | 352 → 341 |
+
+| Profile | Workers | Peak RSS, MiB | Highest peak, MiB | Minor faults, millions |
+|---|---:|---:|---:|---:|
+| Vanilla | 31 | 1,372.9 → 1,373.7 | 1,373.6 → 1,375.3 | 9.48 → 8.99 |
+| Fullrest | 31 | 3,640.4 → 3,589.2 | 3,667.4 → 3,600.6 | 61.50 → 60.28 |
+| Vanilla | 15 | 1,257.9 → 1,252.1 | 1,258.0 → 1,252.2 | 13.90 → 14.06 |
+
+The long Fullrest room fell from 15.75 to 14.24 s. A profile with the store in memory took 14.53 s,
+411.35 CPU seconds. Rasterization, opening ground, height detail and regions accounted for 33.87%,
+25.15%, 11.46% and 7.50% of CPU samples. The tile bytes dropped substantially more than the peak
+RSS. Millions of minor faults remained even with no major faults in these runs. A sample of the
+faulting instructions can distinguish writes into new working memory from reading mapped files.
+
+### Reusing working memory within a place
+
+In 28,667 samples of minor faults, 45.17% came from filling the solid span pool and 42.57% from
+writing the neighbours of open floors. A release harness experiment changed the allocator for the
+process alone. Raising the trim threshold to 8 MiB took vanilla from 9.28 million faults and
+15.33 s to 1.36 million and 14.27 s. Also raising the threshold for separate mappings to 8 MiB gave
+0.49 million and 14.42 s. Those settings would change what the whole game keeps in memory.
+
+Instead, give each place one builder and release its buffers with it. These trials ran two passes in
+opposite orders per configuration with a memory-backed store on 31 workers. Each emitted the same
+version 10 payloads.
+
+| Buffers retained in the trial | Wall, s | CPU, s | Peak RSS, MiB | Minor faults, millions |
+|---|---:|---:|---:|---:|
+| None | 15.10 | 432.62 | 1,373 | 8.78 |
+| Solid spans | 14.82 | 433.58 | 1,404 | 5.14 |
+| Open field | 14.61 | 434.67 | 1,399 | 4.90 |
+| Both | 14.23 | 428.83 | 1,412 | 1.59 |
+| Both plus ceilings, vertices and areas | 14.27 | 430.46 | 1,428 | 1.58 |
+
+On 15 workers the same two buffers gave 22.77 → 21.86 s in vanilla, 13.45 → 1.55 million faults.
+One Fullrest pair on 31 workers gave 85.31 → 77.44 s and 65.61 → 7.49 million. Keep those two
+buffers. Only the first row of the open field needs clearing when there is an interior. The other
+rows, including the final sentinel, are written as they are opened.
+
+### Rounding the span endpoints
+
+The next profile put 33.73% of samples in rasterization, 25.26% in opening ground, 11.62% in height
+detail and 7.75% in regions. It took 13.27 s and 398.69 CPU seconds with a memory-backed store.
+Converting the two bounds of a voxel span took the largest share of the samples within rasterization.
+The following six-pass medians include building the solid field. All variants reproduced the same
+spans and land heights on all three captures.
+
+| Rasterization and solid field, ms | Vanilla | Fullrest | Deep Waters |
+|---|---:|---:|---:|
+| Scalar conversion | 159.96 | 331.91 | 41.97 |
+| Start each extent at the two limits | 162.03 | 336.48 | 42.30 |
+| Round the lower and negated upper down together | 164.56 | 341.58 | 42.83 |
+| Scale together and round the upper alone | 161.89 | 335.48 | 42.36 |
+| Blend after rounding | 166.21 | 344.46 | 43.10 |
+| Also subtract the bottom in parallel | 165.83 | 343.98 | 42.73 |
+| Pair the row intersections as well as the column intersections | 159.80 | 330.73 | 42.20 |
+| Fill all four row corners together | 159.79 | 331.16 | 41.96 |
+| Both row changes | 160.18 | 331.64 | 42.28 |
+
+Keep the scalar conversions. Neither row change gave a consistent improvement.
+
+### The combined result
+
+The [empty-store comparisons and CPU counters](../docs/research/2027-01-01-cold-navigation-builds.md#builds-with-an-empty-store)
+use `f8a156e0c7` as the baseline. Across four vanilla pairs and two Fullrest pairs on
+31 workers, preparation fell 10.1% and 11.6%. The two vanilla pairs on 15 workers saved 8.1%.
+The old and new digests differed as expected from the format change. Each version gave its own
+digest and payload size on every run, including both worker counts.
+
+| Profile | Retained per place, median bytes | p99 bytes | Maximum bytes |
+|---|---:|---:|---:|
+| Vanilla | 86,425 → 50,249 | 680,493 → 356,499 | 1,652,207 → 939,786 |
+| Fullrest | 106,857 → 62,253 | 1,172,876 → 608,845 | 10,689,923 → 5,735,035 |
+
+The allocation counter started with the compressed bytes already in memory. The old reader copied
+that input, decompressed it and allocated two tables and one buffer per tile. The new reader allocates
+the decompressed input, a table and one buffer for the aligned meshes. Counts and bytes requested
+matched those totals over 3,111 and 11,387 place files.

@@ -39,8 +39,7 @@ struct Policy {
     /// kind's new version left as it was is still there to take over** (`Stats::mAdopted`).
     std::uint32_t mGenerationsKept = 2;
 
-    /// The most bytes of payload the queue holds, past which a writer waits (`Store::write`). Tens of megabytes
-    /// against the largest entry an owner makes, so a burst of misses at a cell's arrival queues whole.
+    /// Writers wait past this many bytes of payload capacity. A compressed block can retain its entire output buffer.
     std::size_t mQueuedBytesMost = std::size_t{ 64 } << 20;
 };
 

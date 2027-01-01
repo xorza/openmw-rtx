@@ -13,9 +13,9 @@
 #include <components/nav/mesh/navmesh.hpp>
 #include <components/nav/store/tilekey.hpp>
 #include <components/nav/tile/builderror.hpp>
-#include <components/nav/tile/buildpolygons.hpp>
 #include <components/nav/tile/makegraphtile.hpp>
 #include <components/nav/tile/settingsutils.hpp>
+#include <components/nav/tile/tilebuilder.hpp>
 #include <components/nav/tile/tilemesh.hpp>
 #include <components/nav/tile/voxelfield.hpp>
 #include <components/platform/thread.hpp>
@@ -363,34 +363,35 @@ void Navigator::makeTile(Work& work) {
         }
 
         const ContentStore::Key ground = digestGeometry(geometry, settings);
+        TileBuilder builder(settings);
         std::optional<Result<VoxelField, BuildError>> field;
         for (const Target& target : work.mTargets) {
             const ContentStore::Key key = makeTileKey(ground, target.mSize);
             // **A tile that holds what moved is never kept** (`docs/navigator.md`): its mesh is one moment's.
             const bool isKept = !geometry.mHoldsMoved;
             if (isKept) {
-                if (const std::shared_ptr<const TileMesh> mesh = mTiles.find(key)) {
+                if (const std::shared_ptr<const TileBlock> mesh = mTiles.find(key)) {
                     makeTile(target, *mesh, work);
                     continue;
                 }
             }
 
             if (!field.has_value()) {
-                field.emplace(fillVoxels(geometry, settings));
+                field.emplace(builder.fillVoxels(geometry));
             }
             if (!field->isOk()) {
                 warn(tile, target.mSize, nameOf(field->error()));
                 target.mMesh->putEmpty(tile);
                 continue;
             }
-            Result<TileMesh, BuildError> built = buildPolygons(field->value(), geometry.mWater, target.mSize, settings);
+            Result<TileMesh, BuildError> built = builder.buildPolygons(field->value(), geometry.mWater, target.mSize);
             if (!built.isOk()) {
                 warn(tile, target.mSize, nameOf(built.error()));
                 target.mMesh->putEmpty(tile);
                 continue;
             }
             // Ahead of the store, which packs it first: a frame may stand on it.
-            makeTile(target, built.value(), work);
+            makeTile(target, TileBlock(built.value()), work);
             // **A tile with no mesh is a tile** (`docs/navigator.md`, "A navigator tile with no mesh is kept as one").
             if (isKept) {
                 mTiles.keep(key, std::move(built.value()));
@@ -409,7 +410,7 @@ void Navigator::makeTile(Work& work) {
     }
 }
 
-void Navigator::makeTile(const Target& target, const TileMesh& mesh, const Work& work) const {
+void Navigator::makeTile(const Target& target, const TileBlock mesh, const Work& work) const {
     const TilePosition& tile = work.mJob.mTile;
     if (mesh.isEmpty()) {
         target.mMesh->putEmpty(tile);

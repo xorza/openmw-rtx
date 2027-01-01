@@ -1,11 +1,14 @@
 #pragma once
 
+#include <algorithm>
 #include <cassert>
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
 #include <utility>
 #include <vector>
+
+#include <components/common/bytes/bytebuffer.hpp>
 
 #include "solidfield.hpp"
 
@@ -28,6 +31,33 @@ public:
         mField.mShape = shape;
         mField.mColumns.resize(shape.getColumnCount() + 1);
         mField.resizeSpans(spansMost);
+    }
+
+    /// A sheet clear of every top can be appended without testing each span for a merge.
+    bool tryCover(const SolidSpan span) {
+        assert(mColumn == 0);
+        assert(span.mLower >= 0);
+        assert(span.mLower < span.mUpper);
+        assert(span.mUpper <= SolidField::sHeightMost);
+        if (mRaised != 0 || (!mFrom.mUpper.empty() && std::int32_t{ std::ranges::max(mFrom.mUpper) } >= span.mLower)) {
+            return false;
+        }
+        assert(mFrom.getCount() + mFrom.mShape.getColumnCount() <= mField.getCount());
+        const auto count = static_cast<std::uint32_t>(mFrom.mShape.getColumnCount());
+        for (std::uint32_t column = 0; column < count; ++column) {
+            const std::uint32_t begin = mFrom.mColumns[column];
+            const std::uint32_t end = mFrom.mColumns[column + 1];
+            mField.mColumns[column] = begin + column;
+            if (end != begin) {
+                std::copy_n(mFrom.mLower.data() + begin, end - begin, mField.mLower.data() + begin + column);
+                std::copy_n(mFrom.mUpper.data() + begin, end - begin, mField.mUpper.data() + begin + column);
+                std::copy_n(mFrom.mAreas.data() + begin, end - begin, mField.mAreas.data() + begin + column);
+            }
+            setSpan(end + column, span);
+        }
+        mColumn = count;
+        mCount = mFrom.mColumns.back() + count;
+        return true;
     }
 
     void appendColumn() {
@@ -138,7 +168,7 @@ private:
 
     template <class T>
     static void shift(
-        std::vector<T>& values,
+        std::vector<T, DefaultInitAllocator<T>>& values,
         const std::uint32_t to,
         const std::uint32_t from,
         const std::uint32_t count

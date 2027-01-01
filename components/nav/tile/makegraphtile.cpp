@@ -19,8 +19,39 @@
 #include "tilemesh.hpp"
 
 namespace Nav {
+namespace {
+struct HeightRange {
+    float mLowest;
+    float mHighest;
+};
+
+HeightRange getDetailHeights(const TileMeshView& view, const float bottom, const float cellHeight) {
+    // Only corners still referenced by a polygon contribute to its detail.
+    std::uint16_t least = std::numeric_limits<std::uint16_t>::max();
+    std::uint16_t most = 0;
+    for (std::size_t i = 0; i < view.mAreas.size(); ++i) {
+        const auto polygon = view.mPolygons.subspan(2 * TileMesh::sPolygonVertices * i, TileMesh::sPolygonVertices);
+        for (const std::uint16_t corner : polygon) {
+            if (corner == TileMesh::sNoVertex) {
+                break;
+            }
+            const std::uint16_t height = view.mVertices[std::size_t{ 3 } * corner + 1];
+            least = std::min(least, height);
+            most = std::max(most, height);
+        }
+    }
+    float lowest = static_cast<float>(least) * cellHeight + bottom;
+    float highest = static_cast<float>(most) * cellHeight + bottom;
+    for (std::size_t i = 1; i < view.mDetailVertices.size(); i += 3) {
+        lowest = std::min(lowest, view.mDetailVertices[i]);
+        highest = std::max(highest, view.mDetailVertices[i]);
+    }
+    return { .mLowest = lowest, .mHighest = highest };
+}
+} // namespace
+
 Result<GraphTile, BuildError> makeGraphTile(
-    const TileMesh& mesh,
+    const TileBlock mesh,
     const std::span<const Link> links,
     const AgentVoxels& size,
     const TilePosition& position,
@@ -39,23 +70,22 @@ Result<GraphTile, BuildError> makeGraphTile(
     );
     const float climb = toNavMeshCoordinates(settings, settings.mMaxClimb);
 
-    float lowest = std::numeric_limits<float>::max();
-    float highest = -lowest;
-    for (std::size_t i = 1; i < view.mDetailVertices.size(); i += 3) {
-        lowest = std::min(lowest, view.mDetailVertices[i]);
-        highest = std::max(highest, view.mDetailVertices[i]);
-    }
-    const auto startsHere = [&](const glm::vec3& start) {
-        return start.x >= min.x && start.x < max.x && start.z >= min.z && start.z < max.z && start.y >= lowest - climb
-            && start.y <= highest + climb;
-    };
+    const glm::vec3 detailOrigin(view.mDetailOffset, view.mMinHeight + settings.mCellHeight, view.mDetailOffset);
     std::vector<GraphConnection> connections;
-    for (const Link& link : links) {
-        const glm::vec3 start = toNavMeshCoordinates(settings, link.mStart);
-        if (startsHere(start)) {
-            connections.push_back(
-                { .mStart = start, .mEnd = toNavMeshCoordinates(settings, link.mEnd), .mArea = link.mArea }
-            );
+    if (!links.empty()) {
+        const auto [lowest, highest] = getDetailHeights(view, detailOrigin.y, settings.mCellHeight);
+        const auto startsHere = [&](const glm::vec3& start) {
+            return start.x >= min.x && start.x < max.x && start.z >= min.z && start.z < max.z
+                && start.y >= lowest - climb && start.y <= highest + climb;
+        };
+        connections.reserve(links.size());
+        for (const Link& link : links) {
+            const glm::vec3 start = toNavMeshCoordinates(settings, link.mStart);
+            if (startsHere(start)) {
+                connections.push_back(
+                    { .mStart = start, .mEnd = toNavMeshCoordinates(settings, link.mEnd), .mArea = link.mArea }
+                );
+            }
         }
     }
 
@@ -77,6 +107,7 @@ Result<GraphTile, BuildError> makeGraphTile(
             .mVertices = view.mVertices,
             .mPolygons = view.mPolygons,
             .mAreas = view.mAreas,
+            .mDetailOrigin = detailOrigin,
             .mDetails = view.mDetailMeshes,
             .mDetailVertices = view.mDetailVertices,
             .mDetailTriangles = view.mDetailTriangles,

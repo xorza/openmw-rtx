@@ -40,7 +40,6 @@
 namespace Nav {
 namespace {
 constexpr std::size_t sSourcePolygonSize = 2 * GraphPolygon::sCornersMost;
-constexpr std::size_t sSourceDetailSize = 4;
 constexpr std::uint16_t sNoVertex = 0xffff;
 
 /// What `count` of `T` take of a block: each takes whole words, so any may follow any.
@@ -159,18 +158,7 @@ GraphTile::GraphTile(const GraphTileSource& source)
     const std::size_t connections = source.mConnections.size();
     const std::size_t vertices = source.mVertices.size() / 3 + 2 * connections;
     const std::size_t links = countLinks(source);
-    const std::size_t corners = [&] {
-        std::size_t count = 0;
-        for (std::size_t i = 0; i < ground; ++i) {
-            count += countCorners(source.mPolygons.subspan(i * sSourcePolygonSize, sSourcePolygonSize));
-        }
-        return count;
-    }();
-    std::size_t detailVertices = 0;
-    for (std::size_t i = 0; i < ground; ++i) {
-        detailVertices += source.mDetails[i * sSourceDetailSize + 1];
-    }
-    detailVertices -= corners;
+    const std::size_t detailVertices = source.mDetailVertices.size() / 3;
     const std::size_t triangles = source.mDetailTriangles.size() / sizeof(GraphTriangle);
     const std::size_t nodes = 2 * ground - 1;
     assert(ground > 0);
@@ -197,7 +185,6 @@ GraphTile::GraphTile(const GraphTileSource& source)
     }
     copyPolygons(source);
     copyDetails(source);
-    makeTree(source);
 }
 
 std::size_t GraphTile::countLinks(const GraphTileSource& source) {
@@ -249,39 +236,48 @@ void GraphTile::copyPolygons(const GraphTileSource& source) {
 }
 
 void GraphTile::copyDetails(const GraphTileSource& source) {
-    std::size_t next = 0;
-    for (std::size_t i = 0; i < mDetails.size(); ++i) {
-        const auto from = source.mDetails.subspan(i * sSourceDetailSize, sSourceDetailSize);
-        mDetails[i].mFirstTriangle = from[2];
-        mDetails[i].mFirstVertex = static_cast<std::uint16_t>(next);
-        mDetails[i].mTriangles = static_cast<std::uint8_t>(from[3]);
-        for (std::size_t j = mPolygons[i].mCorners; j < from[1]; ++j) {
-            const auto vertex = source.mDetailVertices.subspan(3 * (from[0] + j), 3);
-            mDetailVertices[next++] = glm::vec3(vertex[0] + mMin.x, vertex[1], vertex[2] + mMin.z);
-        }
-    }
-    for (std::size_t i = 0; i < mTriangles.size(); ++i) {
-        const auto from = source.mDetailTriangles.subspan(4 * i, 4);
-        mTriangles[i] = { .mCorners{ from[0], from[1], from[2] }, .mEdges = from[3] };
-    }
-}
-
-void GraphTile::makeTree(const GraphTileSource& source) {
     std::vector<GraphTreeNode> leaves(mDetails.size());
-    for (std::size_t i = 0; i < leaves.size(); ++i) {
-        const auto detail = source.mDetails.subspan(i * sSourceDetailSize, sSourceDetailSize);
+    const glm::vec3 scale(source.mCellSize, source.mCellHeight, source.mCellSize);
+    const glm::vec3 origin(mMin.x, 0.0f, mMin.z);
+    std::size_t nextVertex = 0;
+    std::uint32_t nextTriangle = 0;
+    for (std::size_t i = 0; i < mDetails.size(); ++i) {
+        const auto [extra, triangles] = source.mDetails[i];
+        mDetails[i] = { .mFirstTriangle = nextTriangle,
+            .mFirstVertex = static_cast<std::uint16_t>(nextVertex),
+            .mTriangles = triangles };
+        nextTriangle += triangles;
+
+        // Detail bounds use the field's rounded origin and stand one voxel above the polygon corners.
+        // Scale the extrema only, keeping the two translations in their original order.
         constexpr float most = std::numeric_limits<float>::max();
         glm::vec3 min(most, most, most);
         glm::vec3 max(-most, -most, -most);
-        for (std::size_t j = 0; j < detail[1]; ++j) {
-            const auto from = source.mDetailVertices.subspan(3 * (detail[0] + j), 3);
+        const GraphPolygon& polygon = mPolygons[i];
+        for (std::size_t j = 0; j < polygon.mCorners; ++j) {
+            const auto from = source.mVertices.subspan(std::size_t{ 3 } * polygon.mVertices[j], 3);
+            const glm::vec3 voxel(from[0], from[1], from[2]);
+            min = getLeast(min, voxel);
+            max = getMost(max, voxel);
+        }
+        min = (min * scale + source.mDetailOrigin) + origin;
+        max = (max * scale + source.mDetailOrigin) + origin;
+        for (std::size_t j = 0; j < extra; ++j) {
+            const auto from = source.mDetailVertices.subspan(3 * nextVertex, 3);
             const glm::vec3 vertex(from[0] + mMin.x, from[1], from[2] + mMin.z);
+            mDetailVertices[nextVertex++] = vertex;
             min = getLeast(min, vertex);
             max = getMost(max, vertex);
         }
         leaves[i] = { .mMin = toCells(min - mMin, mCellsPerUnit),
             .mMax = toCells(max - mMin, mCellsPerUnit),
             .mPolygon = static_cast<std::int32_t>(i) };
+    }
+    assert(nextVertex == mDetailVertices.size());
+    assert(nextTriangle == mTriangles.size());
+    for (std::size_t i = 0; i < mTriangles.size(); ++i) {
+        const auto from = source.mDetailTriangles.subspan(4 * i, 4);
+        mTriangles[i] = { .mCorners{ from[0], from[1], from[2] }, .mEdges = from[3] };
     }
     std::size_t next = 0;
     addNodes(leaves, mTree, next);

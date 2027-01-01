@@ -1,8 +1,12 @@
 #pragma once
 
+#include <cstddef>
 #include <cstdint>
+#include <optional>
+#include <span>
 #include <vector>
 
+#include <components/common/bytes/bytebuffer.hpp>
 #include <components/contentstore/key.hpp>
 #include <components/nav/tile/tilemesh.hpp>
 
@@ -19,17 +23,30 @@ class TilePack {
 public:
     TilePack() = default;
 
-    /// `tiles` in any order, each key once.
-    explicit TilePack(std::vector<StoredTile> tiles);
+    TilePack(const ContentStore::Key& key, TileMesh mesh);
+
+    TilePack(const TilePack&) = delete;
+    TilePack& operator=(const TilePack&) = delete;
+    TilePack(TilePack&&) = default;
+    TilePack& operator=(TilePack&&) = default;
+    ~TilePack() = default;
+
+    static ByteBuffer serialize(std::span<const StoredTile> tiles);
+    static std::optional<TilePack> parse(std::span<const std::byte> bytes);
 
     /// Null where the pack has no such tile.
-    const TileMesh* find(const ContentStore::Key& tile) const;
+    const TileBlock* find(const ContentStore::Key& tile) const;
 
     /// What it takes of the heap, for the budget.
     std::uint64_t getHeldBytes() const;
 
 private:
-    /// By key.
-    std::vector<StoredTile> mTiles;
+    struct Entry {
+        ContentStore::Key mKey;
+        TileBlock mMesh;
+    };
+
+    std::vector<Entry> mTiles;
+    ByteBuffer mBytes;
 };
 } // namespace Nav

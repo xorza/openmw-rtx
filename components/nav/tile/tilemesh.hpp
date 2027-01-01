@@ -1,5 +1,6 @@
 #pragma once
 
+#include <array>
 #include <cstddef>
 #include <cstdint>
 #include <optional>
@@ -8,13 +9,18 @@
 #include <components/common/bytes/bytebuffer.hpp>
 
 namespace Nav {
-/// The polygons of one tile: `x` and `y` from the tile's own corner, heights the world's.
+class TileMesh;
+
+/// Horizontal coordinates X and Z start at the tile's corner. Heights are in world space.
 struct TileMeshView {
     float mMinHeight = 0.0f;
     float mMaxHeight = 0.0f;
 
-    /// Four a polygon: the first detail vertex, how many, the first detail triangle, how many.
-    std::span<const std::uint32_t> mDetailMeshes;
+    /// Cropping the square field's border can leave the same rounding offset on both horizontal axes.
+    float mDetailOffset = 0.0f;
+
+    /// Additional vertices and triangles per polygon. The first triangle indices name the polygon's own corners.
+    std::span<const std::array<std::uint8_t, 2>> mDetailMeshes;
     std::span<const float> mDetailVertices;
 
     /// In voxels, from the tile's corner and `mMinHeight`.
@@ -26,7 +32,30 @@ struct TileMeshView {
     std::span<const std::uint8_t> mDetailTriangles;
 };
 
-/// A tile's polygons in one block of memory, which is also the form they are stored in.
+/// A validated mesh borrowed from a single tile or from a place's contiguous storage.
+class TileBlock {
+public:
+    static constexpr std::size_t sAlignment = alignof(float);
+
+    explicit TileBlock(const TileMesh& mesh);
+
+    static std::optional<TileBlock> parse(std::span<const std::byte> bytes);
+
+    bool isEmpty() const { return view().mAreas.empty(); }
+
+    TileMeshView view() const;
+
+    std::span<const std::byte> getBytes() const { return mBytes; }
+
+    bool operator==(const TileBlock& other) const;
+
+private:
+    explicit TileBlock(std::span<const std::byte> bytes);
+
+    std::span<const std::byte> mBytes;
+};
+
+/// An independently owned tile in its stored form.
 class TileMesh {
 public:
     /// How many corners a polygon has room for: the graph's own bound, so a tile is laid out alike whatever the
@@ -52,9 +81,11 @@ public:
 
     std::size_t getPolygonCount() const { return view().mAreas.size(); }
 
-    TileMeshView view() const;
+    TileMeshView view() const { return TileBlock(*this).view(); }
 
     std::span<const std::byte> getBytes() const { return mBytes; }
+
+    ByteBuffer takeBytes() &&;
 
     bool operator==(const TileMesh&) const = default;
 

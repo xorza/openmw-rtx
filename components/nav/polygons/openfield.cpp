@@ -31,6 +31,8 @@
 
 #include <glm/vec3.hpp>
 
+#include <components/common/bytes/bytebuffer.hpp>
+
 #include "contours.hpp"
 #include "directions.hpp"
 #include "fulllayers.hpp"
@@ -65,7 +67,7 @@ struct Side {
 
 using Sides = std::array<Side, sDirections>;
 
-Sides getSides(const std::vector<std::uint32_t>& columns, const std::size_t here, const std::size_t across) {
+Sides getSides(const std::span<const std::uint32_t> columns, const std::size_t here, const std::size_t across) {
     const auto at = [&](const std::size_t there) { return Side{ columns[there], columns[there + 1] }; };
     return { at(here - 1), at(here + across), at(here + 1), at(here - across) };
 }
@@ -94,17 +96,19 @@ bool isLedge(
         while (side.mBegin + 1 < end && solid.mLower[side.mBegin + 1] - floor <= walker.mHeight) {
             ++side.mBegin;
         }
-        for (std::uint32_t place = side.mBegin; place < end; ++place) {
+        // The next solid starts above the walker's head. Only a taller step could reach its top.
+        std::uint32_t place = side.mBegin;
+        do {
             const std::int32_t beside = solid.mUpper[place];
             if (beside > limit) {
                 break;
             }
-            if (getCeiling(solid, place, end) - beside <= walker.mHeight) {
-                continue;
+            const auto top = getCeiling(solid, place, end);
+            if (top - beside > walker.mHeight) {
+                lowest = std::min(lowest, beside);
+                highest = std::max(highest, beside);
             }
-            lowest = std::min(lowest, beside);
-            highest = std::max(highest, beside);
-        }
+        } while (walker.mClimb > walker.mHeight && ++place < end);
     }
     return highest - lowest > walker.mClimb;
 }
@@ -219,8 +223,10 @@ Run checkRun(const SolidField& solid, const std::size_t here, const WalkerShape&
     const std::uint32_t begin = columns[here];
     const std::uint32_t above = columns[here - across];
     const std::uint32_t below = columns[here + across];
-    bool regular
-        = begin - columns[here - 1] == layers && columns[here + sColumns + 1] - begin == (sColumns + 1) * layers;
+    if (begin - columns[here - 1] != layers || columns[here + sColumns + 1] - begin != (sColumns + 1) * layers) {
+        return Run::Irregular;
+    }
+    bool regular = true;
     for (std::uint32_t i = 1; i <= sColumns; ++i) {
         regular &= columns[here + i] - columns[here + i - 1] == layers;
         regular &= columns[here - across + i] - columns[here - across + i - 1] == layers;
@@ -265,7 +271,7 @@ public:
         : mSolid(solid)
         , mWalker(walker)
         , mOpen(open)
-        , mCeilings(solid.getCount() + 1, sSky) {}
+        , mCeilings(solid.getCount() + 1) {}
 
     void fill();
 
@@ -273,7 +279,7 @@ private:
     const SolidField& mSolid;
     const WalkerShape& mWalker;
     OpenField& mOpen;
-    std::vector<std::int32_t> mCeilings;
+    std::vector<std::int32_t, DefaultInitAllocator<std::int32_t>> mCeilings;
     std::uint32_t mCount = 0;
 
     void openRow(std::int32_t row, std::span<std::uint8_t> runs);
@@ -324,7 +330,10 @@ void OpenColumns::copyRun(const std::uint32_t begin, const std::size_t out) {
     if constexpr (Layers == 2) {
         for (std::uint32_t i = 0; i < count; i += 2) {
             mCeilings[mCount + i] = mSolid.mLower[begin + i + 1];
+            mCeilings[mCount + i + 1] = sSky;
         }
+    } else {
+        std::fill_n(mCeilings.data() + mCount, count, sSky);
     }
     mCount += count;
 }
@@ -424,7 +433,7 @@ bool OpenColumns::joinRun(const std::size_t here, const std::uint32_t layers) {
         }
     }
     for (std::uint32_t i = 0; i < count; ++i) {
-        mOpen.mNeighbours.push_back({ begin + i - layers, below + i, begin + i + layers, above + i });
+        mOpen.mNeighbours[begin + i] = { begin + i - layers, below + i, begin + i + layers, above + i };
     }
     return true;
 }
@@ -443,7 +452,7 @@ void OpenColumns::joinColumn(const std::size_t here) {
         const std::int32_t highest = floor + std::min(mWalker.mClimb, mCeilings[place] - head);
         // Both floors already fit the walker. A step up needs room on this side, a step down on the other.
         // The two lower bounds rise with the floor, so a gap passed over can never be used further up.
-        std::array<std::uint32_t, sDirections> adjacent{};
+        OpenField::Neighbours adjacent;
         adjacent.fill(OpenField::sNone);
         for (std::size_t direction = 0; direction < sDirections; ++direction) {
             Side& side = sides[direction];
@@ -459,7 +468,7 @@ void OpenColumns::joinColumn(const std::size_t here) {
                 ++side.mBegin;
             }
         }
-        mOpen.mNeighbours.push_back(adjacent);
+        mOpen.mNeighbours[place] = adjacent;
     }
 }
 
@@ -526,7 +535,7 @@ void OpenColumns::fill() {
     const FieldShape& shape = mOpen.mShape;
     mOpen.mFloors.resize(mSolid.getCount());
     mOpen.mAreas.resize(mSolid.getCount());
-    mOpen.mNeighbours.reserve(mSolid.getCount());
+    mOpen.mNeighbours.resize(mSolid.getCount());
     const auto across = static_cast<std::size_t>(shape.mAcross);
     std::vector<std::uint8_t> runs(2 * across);
     auto previous = std::span(runs).first(across);
@@ -541,9 +550,9 @@ void OpenColumns::fill() {
             openRow(row, current);
         }
         joinRow(static_cast<std::size_t>(row - 1), previous);
-        assert(mOpen.mNeighbours.size() == end);
         std::swap(current, previous);
     }
+    mOpen.mNeighbours.resize(mCount);
     mOpen.mFloors.resize(mCount);
     mOpen.mAreas.resize(mCount);
     // The distance passes overwrite ceilings, which are needed only until the last join.
@@ -584,13 +593,21 @@ std::optional<FullLayers> FullLayers::find(const SolidField& solid, const Walker
     return std::nullopt;
 }
 
-OpenField openGround(const SolidField& solid, const WalkerShape& walker) {
-    OpenField open;
+void openGround(const SolidField& solid, const WalkerShape& walker, OpenField& open) {
+    open.mFloors.clear();
+    open.mNeighbours.clear();
+    open.mAreas.clear();
+    open.mRegions.clear();
+    open.mEdges.clear();
+    open.mLastRegion = 0;
     open.mShape = getOpenShape(solid, walker);
     open.mColumns.resize(open.mShape.getColumnCount() + 1);
-    if (open.mShape.mRows >= 3 && open.mShape.mAcross >= 3) {
-        OpenColumns(solid, walker, open).fill();
+    if (open.mShape.mRows < 3 || open.mShape.mAcross < 3) {
+        std::ranges::fill(open.mColumns, 0);
+        return;
     }
-    return open;
+    // The outer row has no neighbours on one side. Only the rows below it are opened.
+    std::fill_n(open.mColumns.begin(), open.mShape.mAcross, 0);
+    OpenColumns(solid, walker, open).fill();
 }
 } // namespace Nav

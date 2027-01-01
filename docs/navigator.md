@@ -70,9 +70,11 @@ worker          TileGeometry ── triangles, water, links of one tile
   part of it, as loading a cell runs the game's own code, and a creature list places its creature there.
 - **Each tile's ground is gathered anew.** Refused: upstream's kept triangles a tile, which went stale where a change
   came as they were being made.
-- **A worker keeps the buffers it gathers a tile in, and not those it builds one in.** Gathering runs under the lock an
-  edit waits on, and a test holds it to no allocation. Refused: all of a build's memory from a stack the worker keeps,
-  which saved nothing measurable of a build's 5 ms and held 3 MB a worker.
+- **Gathering buffers live with the worker.** Gathering runs under the lock an edit waits on, and a test holds it to
+  no allocation. Keeping the entire build on a stack per worker held 3 MB each and saved no measurable time in play.
+- **A tile builder lasts for one place during preparation and one job in play.** Reusing the span pool and the open
+  field across tiles and walker sizes avoids most of the [page faults during preparation](research/2027-01-01-cold-navigation-builds.md#compact-tiles).
+  Finishing the job releases the largest buffers even if the worker sits idle afterwards.
 - **The objects of a tile are found in Boost.Geometry's tree** *(user)*, upstream's choice too. The lookup runs under
   the lock an edit waits on. Refused: a plain list, 5 to 12 times slower at 900 and 5,000 objects; the 28 packages the
   library brings to the dependency set cost a player nothing.
@@ -120,13 +122,17 @@ worker          TileGeometry ── triangles, water, links of one tile
 - **The voxels' bottom lies on a whole voxel of the world**, so a floor is cut the same whatever lies under it. Refused:
   the lowest point in the tile, by which rubble in a cellar moved the floor above it.
 - **Each cut starts at the last intersection.** Between corners a triangle keeps crossing the same two edges.
-  Interpolating from the original vertices instead would change which voxels those edges touch through rounding.
+  The two crossings can share a SIMD instruction when each edge keeps its direction. Interpolating from the
+  original vertices instead would change which voxels those edges touch through rounding.
   A row can fill whole columns together when every cut falls strictly inside it and even the rounded intersections
   stay in a single voxel of height.
 - **The highest solid span lives in the column.** The next triangle often touches the top, especially where many
-  floors overlap. Lower spans share a pool. Only the highest span touched can raise a new span's top, so merging it
-  last preserves the bottom-up choice of area. The finished field stores each column bottom up. A sheet of water
-  covering the tile merges into that order in one pass.
+  floors overlap. Lower spans share a pool. A flat row clear of all the tops can move them into the pool together
+  without changing their order or links. Only the highest span touched can raise a new span's top, so merging it
+  last preserves the bottom-up choice of area. The finished field stores each column bottom up.
+- **Only land seals a column from below.** Water below the entire field can be dropped as soon as land covers
+  every column. A gap in the land needs the per-column test even if an object fills it. A sheet clear of every
+  top can be appended directly. A sheet that touches a top must merge with it.
 - **Heights are counted in sixteen bits, and ground that reaches further is an error.** Recast's thirteen left out
   whatever lay some 56,000 units over a tile's lowest, and its eight for headroom shut every floor to a walker 1,700
   units tall.
@@ -147,7 +153,9 @@ worker          TileGeometry ── triangles, water, links of one tile
   order. If it holds throughout a layer of one area and erosion leaves the border connected, the outline is the
   tile rectangle. The layer can borrow the original heights across a narrower border if its rows have a fixed stride.
 - **Stacked floors are visited in height order.** A gap too low for the current floor stays too low for every
-  higher one. When joining regions, only the layer being extended needs its occupied columns marked. A deep stack
+  higher one. Once a ledge test finds a gap above the walker's head, a second floor on that side is out of
+  reach unless the step can exceed the walker's height.
+  When joining regions, only the layer being extended needs its occupied columns marked. A deep stack
   would otherwise cost a comparison for each pair of floors in every column.
 - **Edge matches keep their order.** An edge mask rules out pairs of polygons with no bits in common. The rest
   need an exact comparison of endpoints. A folded outline can share several edges, so even when testing every
@@ -162,8 +170,14 @@ worker          TileGeometry ── triangles, water, links of one tile
 - **The mesh keeps units of its own.** The game's would spare the conversions, but the searches and the height detail
   hold tolerances told in the mesh's, and they could no longer be held against Detour's answers to the bit.
 - **A size too wide for a tile's border paths at the widest that fits.** Its tiles did not join before.
-- **A tile's block holds its arrays as `GraphTile` reads them, and is checked once, when it is read.** A file that
-  rotted is then a miss and no crash in the graph. Refused: narrower rows, a little less on disk for a second layout.
+- **A tile has one layout in memory and on disk.** The reader checks the whole block before the graph uses it.
+  Like [Detour](https://github.com/recastnavigation/recastnavigation/blob/main/Detour/Source/DetourNavMeshBuilder.cpp#L367-L387),
+  the detail mesh reuses the polygon's corners. Its extra vertices and triangles follow polygon order, so their
+  counts give all the offsets. Half precision would change which voxels a triangle touches.
+- **Detail bounds retain the rounded border offset.** Cropping a field and then adding back the remaining
+  border need not give zero. The tile keeps the common horizontal remainder. Adding it before translating to
+  world space preserves the original rounding even on a cell boundary. Detail heights start one voxel above
+  the polygon origin. [Measurements and comparisons](research/2027-01-01-cold-navigation-builds.md#compact-tiles).
 - **A navigator tile with no mesh is kept as one** *(user)* (`Nav::TileMesh::isEmpty`), and a build that failed is
   not. Refused: writing whatever came back empty, which keeps one failed build for every session after; telling the two
   apart by an error log.
@@ -206,6 +220,10 @@ worker          TileGeometry ── triangles, water, links of one tile
   into memory. A place's file is written and read ten times faster than its tiles apart, and takes a sixth of the disk
   (`research/2026-12-30-one-navmesh-or-several.md`). Refused: one large pack, which must be rewritten or grow; LZ4's
   high setting, 18 times slower to save a tenth.
+- **Each place has one mesh buffer in memory.** The reader aligns each block for typed access as it fills the buffer.
+  The shared place owns the bytes for as long as any of its tiles is in use. The gaps stay off disk.
+- **The ground key is independent of the stored tile format.** The corpus takes its sample by this key. Repacking
+  the same mesh must keep the same sample and benchmark inputs. The tile and place keys carry the store version.
 - **A place is named by its tiles' keys.** After a content change every place is gathered again, and only those that
   changed are built. Refused: a record a place of what it was made from, since one plugin can change any record.
 - **An index in memory finds a tile's place, and stands for "prepared"** (`Nav::PlaceIndex`). It is written
@@ -213,6 +231,9 @@ worker          TileGeometry ── triangles, water, links of one tile
   a load script changes with no file (`MWWorld::makeNavMeshContentKey`). A stamp that lies costs a build and never gives
   a wrong tile. Refused: asking by the cell a tile lies in, which carries the cell through the scene, the job and the
   store.
+- **Tile keys and place numbers stay in separate arrays.** This keeps padding out of the index and place numbers
+  out of the search. The high bits of a key select a short range for binary search, as in the
+  [Git pack index](https://git-scm.com/docs/gitformat-pack). The prefix table is cheap to derive at load.
 - **The running game goes on writing the navigator's tiles** *(user)*: those a script changed, those of a creature a
   script brought, and those at the edge of the loaded cells. Refused: building each of these up front, at every size.
 - **A tile that holds what moved is never kept** *(user)* (`Nav::TileGeometry::mHoldsMoved`), as Unreal keeps a baked

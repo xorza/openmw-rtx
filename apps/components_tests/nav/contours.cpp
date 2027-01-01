@@ -5,7 +5,6 @@
 #include <cstdint>
 #include <span>
 #include <string_view>
-#include <utility>
 #include <vector>
 
 #include <gtest/gtest.h>
@@ -46,7 +45,8 @@ Contours trace(const std::span<const std::string_view> rows) {
             solid.add(column + 1, row + 1, span, 1);
         }
     }
-    OpenField open = openGround(std::move(solid).finish(), { .mHeight = 3, .mClimb = 1 });
+    OpenField open;
+    openGround(solid.build(), { .mHeight = 3, .mClimb = 1 }, open);
     EXPECT_TRUE(cutRegions(open, { .mGroundLeast = 0 }));
     return traceContours(open, { .mErrorMost = 1.3f, .mEdgeMost = 0 });
 }
@@ -55,7 +55,8 @@ TEST(NavContoursTest, completeLayersMatchTheRegionsAndTheirHeightDetail) {
     constexpr std::int32_t across = 47;
     constexpr std::int32_t rows = 39;
     constexpr WalkerShape walker{ .mHeight = 6, .mRadius = 4, .mClimb = 3, .mBorder = 6 };
-    for (const std::int32_t count : { 1, 2, 3, 29 }) {
+    OpenField open;
+    for (const std::int32_t count : { 1, 29, 3, 2 }) {
         SCOPED_TRACE(count);
         SolidBuilder builder(
             { .mAcross = across,
@@ -80,14 +81,17 @@ TEST(NavContoursTest, completeLayersMatchTheRegionsAndTheirHeightDetail) {
         }
         // The two outer rows are outside this walker's field. A wider border includes the extra span.
         builder.add(1, 1, { .mLower = 304, .mUpper = 305, .mArea = 0 }, walker.mClimb);
-        SolidField solid = std::move(builder).finish();
+        SolidField solid = builder.build();
         const auto layers = FullLayers::find(solid, walker);
         ASSERT_TRUE(layers);
         WalkerShape expanded = walker;
         ++expanded.mBorder;
         EXPECT_FALSE(FullLayers::find(solid, expanded));
         const Contours direct = traceContours(*layers);
-        OpenField open = openGround(solid, walker);
+        openGround(solid, walker, open);
+        EXPECT_TRUE(open.mRegions.empty());
+        EXPECT_TRUE(open.mEdges.empty());
+        EXPECT_EQ(open.mLastRegion, 0);
         ASSERT_TRUE(cutRegions(open, { .mGroundLeast = 1000 }));
         const ContourSettings outline{ .mErrorMost = 1.3f, .mEdgeMost = 6 };
         const Contours traced = traceContours(open, outline);
@@ -134,6 +138,7 @@ TEST(NavContoursTest, completeLayersMatchTheRegionsAndTheirHeightDetail) {
         const DetailSettings settings{ .mSampleDistance = 3.0f, .mErrorMost = 0.5f, .mEdgeErrorMost = 1.3f };
         const HeightDetail a = addHeightDetail(*mesh, *layers, settings);
         const HeightDetail b = addHeightDetail(*mesh, open, settings);
+        EXPECT_EQ(a.mOrigin, b.mOrigin);
         EXPECT_EQ(a.mMeshes, b.mMeshes);
         EXPECT_EQ(a.mVertices, b.mVertices);
         EXPECT_EQ(a.mTriangles, b.mTriangles);
@@ -198,7 +203,7 @@ TEST(NavContoursTest, heightDetailTakesTheFirstOfEquallyHighSamples) {
             builder.add(column, row, { .mLower = 0, .mUpper = height, .mArea = 1 }, 3);
         }
     }
-    SolidField solid = std::move(builder).finish();
+    SolidField solid = builder.build();
     constexpr WalkerShape walker{ .mHeight = 5, .mClimb = 3, .mBorder = 2 };
     {
         const auto layers = FullLayers::find(solid, walker);
@@ -208,7 +213,8 @@ TEST(NavContoursTest, heightDetailTakesTheFirstOfEquallyHighSamples) {
         // Recutting after each of the four high corners leaves two interior triangles and
         // eight around them. Only the first four have a side on the original square.
         const auto detail = addHeightDetail(*mesh, *layers, { .mSampleDistance = 2, .mErrorMost = 0.9f });
-        EXPECT_EQ(detail.mMeshes, (std::vector<std::uint32_t>{ 0, 8, 0, 10 }));
+        EXPECT_EQ(detail.mMeshes, (std::vector<std::array<std::uint8_t, 2>>{ { 4, 10 } }));
+        EXPECT_EQ(detail.mVertices.size(), 4 * 3u);
         EXPECT_EQ(
             detail.mTriangles,
             (std::vector<std::uint8_t>{ 2, 3, 4, 1, 3, 0, 6, 1, 0, 1, 5, 1, 1, 2, 5, 1, 4, 3, 6, 0, 2, 4, 7, 0, 6, 0, 5,
@@ -225,11 +231,11 @@ TEST(NavContoursTest, heightDetailTakesTheFirstOfEquallyHighSamples) {
             ASSERT_TRUE(mesh);
             const HeightDetail detail = addHeightDetail(*mesh, *layers, { .mSampleDistance = 2, .mErrorMost = 2.5f });
             // One peak splits the square into four triangles. Its jitter is at most a tenth of a voxel.
-            EXPECT_EQ(detail.mMeshes, (std::vector<std::uint32_t>{ 0, 5, 0, 4 }));
-            ASSERT_EQ(detail.mVertices.size(), 15u);
-            EXPECT_EQ(std::lround(detail.mVertices[12]), column);
-            EXPECT_EQ(detail.mVertices[13], 4.0f);
-            EXPECT_EQ(std::lround(detail.mVertices[14]), row);
+            EXPECT_EQ(detail.mMeshes, (std::vector<std::array<std::uint8_t, 2>>{ { 1, 4 } }));
+            ASSERT_EQ(detail.mVertices.size(), 3u);
+            EXPECT_EQ(std::lround(detail.mVertices[0]), column);
+            EXPECT_EQ(detail.mVertices[1], 4.0f);
+            EXPECT_EQ(std::lround(detail.mVertices[2]), row);
             solid.mUpper[solid.mColumns[solid.mShape.getColumn(column + 2, row + 2)]] = 1;
         }
     }

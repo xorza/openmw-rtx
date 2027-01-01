@@ -1,3 +1,4 @@
+#include <algorithm>
 #include <array>
 #include <cstddef>
 #include <cstdint>
@@ -31,7 +32,9 @@ public:
     }
 
     OpenField open(const std::int32_t radius = 0, const std::int32_t height = 20) const {
-        return openGround(SolidBuilder(mBuilder).finish(), { .mHeight = height, .mRadius = radius, .mClimb = 5 });
+        OpenField field;
+        openGround(mBuilder.build(), { .mHeight = height, .mRadius = radius, .mClimb = 5 }, field);
+        return field;
     }
 
 private:
@@ -65,11 +68,39 @@ TEST(NavOpenFieldTest, aStepMustFitThroughBothGaps) {
     }
     field.add(2, 1, 4);
     // The gap from 4 to 7 fits a walker of 3 but has no clearance for the step up to 8.
-    const OpenField open = field.open(0, 3);
-    ASSERT_EQ(open.mFloors, (std::vector<std::uint16_t>{ 8, 4, 8 }));
+    OpenField open = field.open(0, 3);
+    ASSERT_TRUE(std::ranges::equal(open.mFloors, std::array<std::uint16_t, 3>{ 8, 4, 8 }));
     EXPECT_EQ(open.mNeighbours[0][2], 2u);
     EXPECT_EQ(open.mNeighbours[1][0], OpenField::sNone);
     EXPECT_EQ(open.mNeighbours[2][0], 0u);
+
+    // Two columns leave no interior. Even the column sentinel must forget the preceding field.
+    const std::size_t capacity = open.mNeighbours.capacity();
+    const SolidBuilder narrow({ .mAcross = 2, .mRows = 3, .mLeast = {}, .mMost = {} });
+    openGround(narrow.build(), { .mHeight = 3, .mClimb = 5 }, open);
+    EXPECT_TRUE(std::ranges::equal(open.mColumns, std::array<std::uint32_t, 7>{}));
+    EXPECT_TRUE(open.mFloors.empty());
+    EXPECT_TRUE(open.mAreas.empty());
+    EXPECT_TRUE(open.mNeighbours.empty());
+    EXPECT_EQ(open.mNeighbours.capacity(), capacity);
+}
+
+TEST(NavOpenFieldTest, aStepTallerThanTheWalkerCanReachTwoFloorsOnOneSide) {
+    Floors field(3, 3);
+    field.add(1, 1, 10);
+    field.add(1, 0, 10);
+    field.add(1, 2, 10);
+    field.add(2, 1, 10);
+    field.add(0, 1, 9);
+    field.add(0, 1, 15);
+
+    // Below the ceiling at 14, a walker of height 3 sees a drop of 15 - 9, beyond the step of 5.
+    // At height 4 the gap closes. Only the step from 10 to 15 remains.
+    EXPECT_TRUE(field.open(0, 3).mFloors.empty());
+    for (const std::int32_t height : { 4, 5, 6 }) {
+        SCOPED_TRACE(height);
+        EXPECT_TRUE(std::ranges::equal(field.open(0, height).mFloors, std::array<std::uint16_t, 1>{ 10 }));
+    }
 }
 
 // Alternating the number of buried spans breaks every aligned run without changing reachable ground.

@@ -23,6 +23,8 @@
 #include <cstdint>
 #include <vector>
 
+#include <components/common/bytes/bytebuffer.hpp>
+
 #include "directions.hpp"
 #include "solidfield.hpp"
 
@@ -36,14 +38,15 @@ struct OpenField {
     FieldShape mShape;
 
     /// The first ground of each column, and one past the last of them all.
-    std::vector<std::uint32_t> mColumns;
+    std::vector<std::uint32_t, DefaultInitAllocator<std::uint32_t>> mColumns;
 
     /// In voxels from the field's bottom.
-    std::vector<std::uint16_t> mFloors;
+    std::vector<std::uint16_t, DefaultInitAllocator<std::uint16_t>> mFloors;
 
     /// What each may be stepped to from, past each of its sides, or `sNone`.
-    std::vector<std::array<std::uint32_t, sDirections>> mNeighbours;
-    std::vector<std::uint8_t> mAreas;
+    using Neighbours = std::array<std::uint32_t, sDirections>;
+    std::vector<Neighbours, DefaultInitAllocator<Neighbours>> mNeighbours;
+    std::vector<std::uint8_t, DefaultInitAllocator<std::uint8_t>> mAreas;
 
     /// The region of each, with nought for none and `sBorderRegion` in one of the border's: `cutRegions` gives them.
     std::vector<std::uint16_t> mRegions;
@@ -76,5 +79,5 @@ struct WalkerShape {
 };
 
 /// Ground tall enough for `walker`, connected across steps and eroded by its radius.
-OpenField openGround(const SolidField& solid, const WalkerShape& walker);
+void openGround(const SolidField& solid, const WalkerShape& walker, OpenField& open);
 } // namespace Nav

@@ -9,6 +9,8 @@
 # (`DetourNavigatorTileVersionTest`).
 openmw_add_library(
     openmw-nav-polygons
+    DEPENDS
+        openmw-common-bytes
     PRIVATE_DEPENDS
         openmw-debug
     LINKS

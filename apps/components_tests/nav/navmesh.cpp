@@ -38,7 +38,7 @@ struct NavMeshTest : testing::Test {
     }
 
     void put(const TilePosition& tile) {
-        auto made = makeGraphTile(mFloor, {}, Tests::sPerson, tile, mSettings.mRecast);
+        auto made = makeGraphTile(TileBlock(mFloor), {}, Tests::sPerson, tile, mSettings.mRecast);
         ASSERT_TRUE(made.isOk());
         mMesh.put(std::move(made.value()));
     }

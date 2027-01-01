@@ -3,22 +3,29 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+#include <limits>
+#include <span>
 #include <stdexcept>
 #include <string>
 #include <utility>
-#include <vector>
 
 #include <lz4.h>
 
+#include <components/common/bytes/bytebuffer.hpp>
+
 namespace Nav {
-std::vector<std::byte> compress(const std::vector<std::byte>& data) {
+ByteBuffer compress(const std::span<const std::byte> data) {
     const std::size_t originalSize = data.size();
-    std::vector<std::byte> result(
-        static_cast<std::size_t>(LZ4_compressBound(static_cast<std::int32_t>(originalSize))) + sizeof(originalSize)
-    );
+    if (originalSize > LZ4_MAX_INPUT_SIZE) {
+        throw std::length_error("Navigation data exceeds the LZ4 block limit");
+    }
+    const auto inputSize = static_cast<std::int32_t>(originalSize);
+    const std::int32_t bound = LZ4_compressBound(inputSize);
+    ByteBuffer result(sizeof(originalSize) + static_cast<std::size_t>(bound));
+    // LZ4 takes byte buffers through char pointers.
     const std::int32_t size = LZ4_compress_default(
         reinterpret_cast<const char*>(data.data()), reinterpret_cast<char*>(result.data()) + sizeof(originalSize),
-        static_cast<std::int32_t>(data.size()), static_cast<std::int32_t>(result.size() - sizeof(originalSize))
+        inputSize, bound
     );
     if (size == 0) {
         throw std::runtime_error("Failed to compress");
@@ -28,13 +35,24 @@ std::vector<std::byte> compress(const std::vector<std::byte>& data) {
     return result;
 }
 
-std::vector<std::byte> decompress(const std::vector<std::byte>& data) {
+ByteBuffer decompress(const std::span<const std::byte> data) {
     std::size_t originalSize = 0;
+    if (data.size() <= sizeof(originalSize)) {
+        throw std::runtime_error("Missing LZ4 block");
+    }
     std::memcpy(&originalSize, data.data(), sizeof(originalSize));
-    std::vector<std::byte> result(originalSize);
+    const auto block = data.subspan(sizeof(originalSize));
+    // Each length byte can extend an LZ4 match by at most 255 bytes. Bound the allocation before decoding.
+    constexpr std::size_t expansionMost = 255;
+    if (block.size() > std::numeric_limits<std::int32_t>::max() || originalSize > LZ4_MAX_INPUT_SIZE
+        || originalSize > block.size() * expansionMost) {
+        throw std::runtime_error("Invalid LZ4 block size");
+    }
+    ByteBuffer result(originalSize);
+    // LZ4 takes byte buffers through char pointers.
     const std::int32_t size = LZ4_decompress_safe(
-        reinterpret_cast<const char*>(data.data()) + sizeof(originalSize), reinterpret_cast<char*>(result.data()),
-        static_cast<std::int32_t>(data.size() - sizeof(originalSize)), static_cast<std::int32_t>(result.size())
+        reinterpret_cast<const char*>(block.data()), reinterpret_cast<char*>(result.data()),
+        static_cast<std::int32_t>(block.size()), static_cast<std::int32_t>(result.size())
     );
     if (size < 0) {
         throw std::runtime_error("Failed to decompress");

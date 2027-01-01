@@ -31,7 +31,9 @@ namespace Nav {
 /// Makes a field out of spans that come in any order.
 class SolidBuilder {
 public:
-    explicit SolidBuilder(const FieldShape& shape);
+    explicit SolidBuilder(const FieldShape& shape = {}) { reset(shape); }
+
+    void reset(const FieldShape& shape);
 
     const FieldShape& getShape() const { return mShape; }
 
@@ -50,10 +52,18 @@ public:
         insert(at, span, climb);
     }
 
-    /// The lower end of each column's lowest span, less than nought for a column of none.
-    std::vector<std::int32_t> getFloors() const;
+    /// Adds a span above columns [begin, end) if their tops can move together. Leaves them alone otherwise.
+    bool tryAddRow(std::int32_t row, std::int32_t begin, std::int32_t end, const SolidSpan& span);
 
-    SolidField finish() &&;
+    struct Floors {
+        /// One plus the lowest occupied voxel in each column, or zero for an empty column.
+        std::vector<std::uint16_t> mStarts;
+        bool mComplete = false;
+    };
+
+    Floors getFloors() const;
+
+    SolidField build() const;
 
 private:
     // Links point into the pool past the columns, so a zero-filled column has no link.
@@ -74,6 +84,8 @@ private:
             , mUpper(static_cast<std::uint16_t>(span.mUpper))
             , mArea(span.mArea)
             , mNext(next) {}
+
+        std::uint16_t getFloor() const { return static_cast<std::uint16_t>(mLower + (mUpper != 0)); }
     };
 
     FieldShape mShape;

@@ -52,8 +52,8 @@ public:
     }
 
     OpenField cut(const std::int32_t groundLeast) const {
-        OpenField open
-            = openGround(SolidBuilder(mBuilder).finish(), { .mHeight = 20, .mClimb = sClimb, .mBorder = mBorder });
+        OpenField open;
+        openGround(mBuilder.build(), { .mHeight = 20, .mClimb = sClimb, .mBorder = mBorder }, open);
         EXPECT_TRUE(cutRegions(open, { .mGroundLeast = groundLeast }));
         return open;
     }

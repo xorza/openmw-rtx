@@ -18,8 +18,11 @@
 
 #pragma once
 
+#include <array>
 #include <cstdint>
 #include <vector>
+
+#include <glm/vec3.hpp>
 
 namespace Nav {
 struct OpenField;
@@ -39,10 +42,13 @@ struct DetailSettings {
 
 /// Triangles over each polygon that follow the ground's height, as `TileMesh` stores them.
 struct HeightDetail {
-    /// Four a polygon: its first vertex, how many, its first triangle, how many.
-    std::vector<std::uint32_t> mMeshes;
+    /// The origin of the polygon corners in the detail's coordinates.
+    glm::vec3 mOrigin{};
 
-    /// Three a vertex, from the field's origin without its border. A polygon's own corners come first.
+    /// Additional vertices and triangles per polygon, in order.
+    std::vector<std::array<std::uint8_t, 2>> mMeshes;
+
+    /// Only vertices after a polygon's own corners, three coordinates each.
     std::vector<float> mVertices;
 
     /// Four a triangle: its vertices, counted from the polygon's first, and which of its sides are on the polygon's

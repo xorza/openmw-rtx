@@ -1092,18 +1092,15 @@ void DetailMaker::addPolygon(const std::size_t polygon, HeightDetail& into) {
         mTriangles.resize(sTrianglesMost);
     }
 
-    into.mMeshes.push_back(static_cast<std::uint32_t>(into.mVertices.size() / 3));
-    into.mMeshes.push_back(static_cast<std::uint32_t>(mVertices.size()));
-    into.mMeshes.push_back(static_cast<std::uint32_t>(into.mTriangles.size() / 4));
-    into.mMeshes.push_back(static_cast<std::uint32_t>(mTriangles.size()));
-    const float border = static_cast<float>(shape.mBorder) * shape.mCellSide;
-    const float left = shape.mLeast.x + border;
-    const float front = shape.mLeast.z + border;
-    const float bottom = shape.mLeast.y + shape.mCellHeight;
-    for (const glm::vec3& vertex : mVertices) {
-        into.mVertices.push_back(vertex.x + left);
-        into.mVertices.push_back(vertex.y + bottom);
-        into.mVertices.push_back(vertex.z + front);
+    static_assert(sVerticesMost <= std::numeric_limits<std::uint8_t>::max());
+    static_assert(sTrianglesMost <= std::numeric_limits<std::uint8_t>::max());
+    into.mMeshes.push_back(
+        { static_cast<std::uint8_t>(mVertices.size() - mCornerCount), static_cast<std::uint8_t>(mTriangles.size()) }
+    );
+    for (const glm::vec3& vertex : std::span(mVertices).subspan(mCornerCount)) {
+        into.mVertices.push_back(vertex.x + into.mOrigin.x);
+        into.mVertices.push_back(vertex.y + into.mOrigin.y);
+        into.mVertices.push_back(vertex.z + into.mOrigin.z);
     }
     const auto isOnEdge = [&](const std::int32_t from, const std::int32_t to) {
         for (std::size_t i = 0, j = mHull.size() - 1; i < mHull.size(); j = i++) {
@@ -1126,7 +1123,10 @@ void DetailMaker::addPolygon(const std::size_t polygon, HeightDetail& into) {
 template <class Field>
 HeightDetail makeDetail(const PolygonMesh& mesh, const Field& field, const DetailSettings& settings) {
     HeightDetail detail;
-    detail.mMeshes.reserve(4 * mesh.getPolygonCount());
+    const FieldShape& shape = field.mShape;
+    const float border = static_cast<float>(shape.mBorder) * shape.mCellSide;
+    detail.mOrigin = shape.mLeast + glm::vec3(border, shape.mCellHeight, border);
+    detail.mMeshes.reserve(mesh.getPolygonCount());
     DetailMaker maker(mesh, field.mShape, settings);
     for (std::size_t polygon = 0; polygon < mesh.getPolygonCount(); ++polygon) {
         maker.add(field, polygon, detail);

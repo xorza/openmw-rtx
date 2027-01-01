@@ -1,8 +1,13 @@
 # Cold navigation builds
 
-With an empty store on disk, preparing navigation took 11.2 s less for vanilla, 12.2 s less for the PBR
-profile and 44.5 s less for Fullrest. The longest room in Fullrest fell from 131.8 to 34.5 s. All three
-profiles produced the same tile bytes as their baselines.
+With [compact tiles](#compact-tiles) the median preparation time on an empty store was 13.99 s for
+vanilla and 77.85 s for Fullrest. Each of the three passes below compares against its own baseline.
+The [second pass](#second-pass) kept the original tile format. The third changed it and compared
+meshes after expanding them to the old layout.
+
+In the first pass, preparing navigation took 11.2 s less for vanilla, 12.2 s less for the PBR profile
+and 44.5 s less for Fullrest. The longest room in Fullrest fell from 131.8 to 34.5 s. All three profiles
+produced the same tile bytes as their baselines.
 
 The baseline was `afed462d8a` on a high-end laptop. Both release binaries ran `nav --build --cpus=all`
 with a new tile store each time. The clock covers the game's `NavMeshPreparation` through its last pending
@@ -181,3 +186,156 @@ rasterized fields and 50,000 shallow or grid-edge triangles. Another 12,500 fiel
 ground, regions, outlines and meshes. Extending the vertex list one sample at a time reproduced all
 126,992 triangulations. A separate comparison of 2.4 million polygon pairs selected the same shared
 edge as the scalar loops, including pairs with repeated vertices.
+
+## Compact tiles
+
+Preparing navigation took 10.1% less time on vanilla and 11.6% less on Fullrest at 31 workers.
+Reusing the solid span pool and the open field helped most in the full build. Version 10 stores
+each polygon's extra detail vertices and two counts. The index keeps its file layout. Existing
+version 9 caches need one rebuild.
+
+The baseline for this pass is `f8a156e0c7`. The timings cover the same preparation interval as
+in the first pass.
+
+### Precision and storage
+
+Rounding the geometry to binary16 changed 330 of 374 vanilla voxel fields and 379 of 403 Fullrest
+fields. The final mesh differed on 287 of 468 and 390 of 661 builds. Rounding just the stored detail
+coordinates changed every nonempty sample mesh. Of the 88,959 input vertices in Akulakhan's
+Chamber, 539 had a component that would overflow binary16. All of them were finite in binary32.
+
+Even reconstructing corners in binary32 from the integer vertices lost the rounding
+from cropping the border on 1,274 vanilla and 8,933 Fullrest tiles. One horizontal offset per
+tile restored it on both axes.
+
+Storage in decimal MB, counting each tile once in every place where it is stored. Mesh blocks have
+the same size in memory and on disk before compression. A place adds a count, keys and sizes. The
+compressed figures are the payload bytes reported by `nav --build`, excluding the content store's
+trailers, filesystem allocation and the separate index. The runs visited 3,130 and 11,431 places.
+Only places with tiles produce a file.
+
+| Profile | Place files | Stored tiles | Mesh blocks | Place payloads | LZ4 payloads |
+|---|---:|---:|---:|---:|---:|
+| Vanilla | 3,111 | 201,755 | 359.70 → 211.89 | 364.57 → 216.76 | 220.59 → 151.19 |
+| Fullrest | 11,387 | 827,933 | 1,819.07 → 1,009.01 | 1,839.03 → 1,028.97 | 1,057.17 → 681.26 |
+
+The mesh buffers shrank 41.1% and 44.5%. The compressed payloads shrank 31.5% and 35.6%.
+A 160 × 160 land field also saved 51,200 bytes during construction. The sorted tile keys, place
+numbers and prefix table used 4.32 MB in vanilla and 17.71 MB in Fullrest, including place keys.
+The previous arrays needed 4.86 and 19.96 MB at the same capacities for keys and places.
+
+The next table counts every place once. Retained bytes are the sum of the cache charges for all
+the packs, including keys, object storage and alignment gaps. At runtime the budget limits which
+packs stay resident. The allocation columns count C++ allocations and cumulative requested bytes
+during decompression and parsing, starting with the compressed payload in memory.
+
+| Profile | Retained, MB | Less retained | Allocations | Allocated, MB |
+|---|---:|---:|---:|---:|
+| Vanilla | 367.85 → 219.09 | 40.4% | 214,199 → 9,333 | 957.77 → 435.71 |
+| Fullrest | 1,852.46 → 1,038.50 | 43.9% | 873,481 → 34,161 | 4,768.26 → 2,066.93 |
+
+The previous reader used four allocations per place and one per tile. The new reader uses three
+per place. The decompressed payload is temporary. The cache retains the key table and one aligned
+buffer for all of the place's meshes.
+
+In the release store benchmark each of 64 places held 90 tiles. With the files in the system cache,
+reading a place took 16.78 → 8.18 µs at the median. An in-memory tile hit took 100.86 → 72.70 ns.
+These are ten runs per binary, five each way on a single performance core. The preparation timer
+excludes reading the meshes back.
+
+### Builds with an empty store
+
+Each pair ran the previous and new release binaries with a fresh store on the same drive. The
+order reversed each pair. The table gives medians by version. For each kind of place the median and
+p99 are medians of the runs' values. The longest time is the maximum over all runs.
+
+| Profile | Workers | Pairs | Wall, s | Less time | CPU, s |
+|---|---:|---:|---:|---:|---:|
+| Vanilla | 31 | 4 | 15.57 → 13.99 | 10.1% | 447 → 420 |
+| Fullrest | 31 | 2 | 88.02 → 77.85 | 11.6% | 2,499 → 2,320 |
+| Vanilla | 15 | 2 | 23.77 → 21.84 | 8.1% | 352 → 325 |
+
+| Profile | Workers | Place | Median, ms | p99, ms | Longest, ms |
+|---|---:|---|---:|---:|---:|
+| Vanilla | 31 | Room | 21.7 → 20.0 | 881.2 → 755.6 | 1,537.0 → 1,272.6 |
+| Vanilla | 31 | Outdoor cell | 230.9 → 212.1 | 517.8 → 421.7 | 678.2 → 618.2 |
+| Fullrest | 31 | Room | 22.5 → 20.5 | 1,728.8 → 1,510.8 | 15,815.5 → 11,764.8 |
+| Fullrest | 31 | Outdoor cell | 329.4 → 296.9 | 1,026.9 → 854.8 | 1,950.6 → 1,764.4 |
+| Vanilla | 15 | Room | 16.1 → 15.0 | 674.0 → 621.8 | 1,169.7 → 991.3 |
+| Vanilla | 15 | Outdoor cell | 171.1 → 157.0 | 369.6 → 333.8 | 535.3 → 480.5 |
+
+Reusing the span pool and open field for the tiles of one place reduced demand for new pages.
+A sample of 28,667 minor faults before reuse attributed 45% to the span pool and 43% to opening
+the ground. Each worker releases its buffers after the place. The peak resident size and fault counts
+cover the entire harness process, including reading the meshes back. The first peak column gives
+the median of the runs, the second the highest peak.
+
+| Profile | Workers | Peak RSS, MiB | Highest peak, MiB | Minor faults, millions |
+|---|---:|---:|---:|---:|
+| Vanilla | 31 | 1,373.1 → 1,400.8 | 1,375.6 → 1,401.3 | 9.49 → 1.39 |
+| Fullrest | 31 | 3,641.1 → 3,631.3 | 3,665.6 → 3,646.2 | 59.37 → 7.33 |
+| Vanilla | 15 | 1,264.7 → 1,277.6 | 1,270.1 → 1,280.5 | 12.99 → 1.49 |
+
+### Tile replay and CPU counters
+
+Each worker built the full sample. The medians use eight timed passes on one performance core and
+six on sixteen threads. The binaries ran in both orders. The benchmark kept one builder per worker
+across the sample. In a world build a builder serves the tiles of one place.
+
+| Sample | Workers | Voxels, ms | Less time | Polygons, ms | Less time |
+|---|---:|---:|---:|---:|---:|
+| Vanilla | 1 | 167.06 → 162.07 | 3.0% | 231.57 → 221.96 | 4.2% |
+| Fullrest | 1 | 343.96 → 334.97 | 2.6% | 419.73 → 406.97 | 3.0% |
+| Deep Waters | 1 | 65.67 → 42.06 | 36.0% | 290.02 → 260.69 | 10.1% |
+| Vanilla | 16 | 278.03 → 269.54 | 3.1% | 438.19 → 422.50 | 3.6% |
+| Fullrest | 16 | 577.72 → 553.53 | 4.2% | 791.58 → 768.30 | 2.9% |
+| Deep Waters | 16 | 206.39 → 103.75 | 49.7% | 721.13 → 671.52 | 6.9% |
+
+The user-space counters include setup and four passes through each of the two stages. The table gives
+the medians of four runs per release binary on one performance core.
+
+| Counter | Vanilla | Change | Fullrest | Change |
+|---|---:|---:|---:|---:|
+| Cycles, billions | 12.26 → 11.82 | −3.6% | 23.16 → 22.38 | −3.4% |
+| Instructions, billions | 39.75 → 38.17 | −4.0% | 66.39 → 63.78 | −3.9% |
+| Branches, billions | 6.11 → 5.67 | −7.2% | 10.57 → 9.78 | −7.4% |
+| Branch misses, millions | 73.42 → 73.53 | +0.1% | 201.52 → 202.41 | +0.4% |
+| L1 data load misses, millions | 29.84 → 26.17 | −12.3% | 75.34 → 69.94 | −7.2% |
+| Cache misses, millions | 4.87 → 4.77 | −2.1% | 8.59 → 8.53 | −0.8% |
+
+In a sampled vanilla build with a memory-backed store and 31 workers, rasterizing triangles took
+33.73% of the CPU samples, opening ground 25.26%, height detail 11.62% and cutting regions 7.75%.
+The time in rasterization includes inserting the solid spans. The profile covered 13.27 s of
+preparation and 398.69 CPU seconds.
+
+### Checking the geometry
+
+Keeping the ground key stable preserved the sample. The tile keys and the stored bytes changed,
+so both the microbenchmark and the whole preparation reported different output digests. Expanding
+each compact block to the old layout reproduced every byte of all 1,029,688 stored meshes in their
+original order within each place, including repetitions. The unique mesh counts remained
+200,290 and 824,132. The same two Fullrest tiles exceeded the supported height range in both builds.
+
+A separate check at three world offsets compared the graphs built from the vanilla, Fullrest
+and Deep Waters samples. It matched polygon corners, triangle data, accepted links and 1,145,970
+nearest-point probes. The previous and new builders also ran side by side under AddressSanitizer
+and UndefinedBehaviorSanitizer on 100,000 shallow and grid-edge triangles, a million rows of spans,
+50,000 fields with unordered spans and water, 25,000 rasterizations and 25,000 comparisons through
+open floors, contours, polygons and detail.
+
+The version 10 digests were `49cfce73087d7024a88195b1d3676ea0` for vanilla and
+`1fdfc7c91347be8040fca07cd5111764` for Fullrest. Every timed run matched its version's digest.
+
+The pathgrid reports matched byte for byte across 195,043 vanilla and 843,155 Fullrest edge
+queries at three walker sizes. Both Fullrest builds returned failure. In the same 1,330 cases
+a larger walker could find a route between endpoints where a smaller walker could not.
+
+The walker reports also matched byte for byte, including travel times. In vanilla 53 of 60 legs
+ended in arrival, and in Fullrest 65 of 72. Each profile had seven legs with no route.
+
+The pathgrid check also exercises sizes that the creatures present at startup do not need.
+The first Fullrest traversal added about 270,000 individual tiles to the version 10 cache.
+From the first cell load to the last, the log spanned 398.13 s on that visit and 190.64 s on
+the repeat. The version 9 cache already held individual tiles and the same traversal took
+213.53 s. Each observation covered 8,199 loads and excluded startup preparation. The repeat
+produced the same pathgrid report.

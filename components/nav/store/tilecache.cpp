@@ -3,7 +3,6 @@
 #include <cassert>
 #include <optional>
 #include <utility>
-#include <vector>
 
 #include "tilestore.hpp"
 
@@ -12,9 +11,9 @@ namespace {
 using Pack = std::shared_ptr<const TilePack>;
 
 /// The tile in `pack`, whose owner the answer then is, or null.
-std::shared_ptr<const TileMesh> findIn(const Pack& pack, const ContentStore::Key& tile) {
-    const TileMesh* const mesh = pack->find(tile);
-    return mesh != nullptr ? std::shared_ptr<const TileMesh>(pack, mesh) : nullptr;
+std::shared_ptr<const TileBlock> findIn(const Pack& pack, const ContentStore::Key& tile) {
+    const TileBlock* const mesh = pack->find(tile);
+    return mesh != nullptr ? std::shared_ptr<const TileBlock>(pack, mesh) : nullptr;
 }
 
 Resource::Loaded<Pack> makeLoaded(TilePack tiles) {
@@ -29,20 +28,20 @@ TileCache::TileCache(TileStore* const store, Resource::CacheBudget& budget, Plac
     , mPlaces(std::move(places))
     , mPacks(budget, Resource::EvictionTurn::First) {}
 
-std::shared_ptr<const TileMesh> TileCache::find(const ContentStore::Key& tile) {
+std::shared_ptr<const TileBlock> TileCache::find(const ContentStore::Key& tile) {
     mAsked.fetch_add(1, std::memory_order_relaxed);
-    std::shared_ptr<const TileMesh> mesh = findStored(tile);
+    std::shared_ptr<const TileBlock> mesh = findStored(tile);
     if (mesh != nullptr) {
         mFound.fetch_add(1, std::memory_order_relaxed);
     }
     return mesh;
 }
 
-std::shared_ptr<const TileMesh> TileCache::findStored(const ContentStore::Key& tile) {
+std::shared_ptr<const TileBlock> TileCache::findStored(const ContentStore::Key& tile) {
     const std::optional<ContentStore::Key> place = mStore != nullptr ? mPlaces.findPlace(tile) : std::nullopt;
     if (place.has_value()) {
         const Pack pack = mPacks.getOrLoad(*place, [&] { return makeLoaded(mStore->readPlace(*place)); });
-        if (std::shared_ptr<const TileMesh> mesh = findIn(pack, tile)) {
+        if (std::shared_ptr<const TileBlock> mesh = findIn(pack, tile)) {
             return mesh;
         }
     }
@@ -59,18 +58,14 @@ void TileCache::keep(const ContentStore::Key& tile, TileMesh mesh) {
     mBuilt.fetch_add(1, std::memory_order_relaxed);
     const Pack pack = keepAlone(tile, std::move(mesh));
     if (mStore != nullptr) {
-        const TileMesh* const kept = pack->find(tile);
+        const TileBlock* const kept = pack->find(tile);
         assert(kept != nullptr);
         mStore->write(tile, *kept);
     }
 }
 
 TileCache::Pack TileCache::keepAlone(const ContentStore::Key& tile, TileMesh mesh) {
-    return mPacks.getOrLoad(tile, [&] {
-        std::vector<StoredTile> tiles;
-        tiles.push_back({ .mKey = tile, .mMesh = std::move(mesh) });
-        return makeLoaded(TilePack(std::move(tiles)));
-    });
+    return mPacks.getOrLoad(tile, [&] { return makeLoaded(TilePack(tile, std::move(mesh))); });
 }
 
 TileCacheStats TileCache::getStats() const {

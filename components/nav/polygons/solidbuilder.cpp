@@ -18,39 +18,85 @@
 
 #include "solidbuilder.hpp"
 
+#include <algorithm>
 #include <cassert>
 #include <cstddef>
 #include <cstdint>
 #include <limits>
 
 namespace Nav {
-SolidBuilder::SolidBuilder(const FieldShape& shape)
-    : mShape(shape) {
+void SolidBuilder::reset(const FieldShape& shape) {
     assert(shape.getColumnCount() < std::numeric_limits<std::uint32_t>::max());
+    mShape = shape;
+    mFree = sNone;
+    mCount = 0;
+    mSpans.clear();
     // Most columns hold one floor or two. More share the same pool, however they are distributed.
     mSpans.reserve(shape.getColumnCount() * 2);
     mSpans.resize(shape.getColumnCount());
 }
 
-std::vector<std::int32_t> SolidBuilder::getFloors() const {
-    std::vector<std::int32_t> floors(mShape.getColumnCount());
-    if (mSpans.size() == floors.size()) {
-        for (std::size_t i = 0; i < floors.size(); ++i) {
-            floors[i] = mSpans[i].mUpper == 0 ? -1 : std::int32_t{ mSpans[i].mLower };
+bool SolidBuilder::tryAddRow(
+    const std::int32_t row,
+    const std::int32_t begin,
+    const std::int32_t end,
+    const SolidSpan& span
+) {
+    assert(begin >= 0);
+    assert(begin < end);
+    assert(end <= mShape.mAcross);
+    assert(row >= 0);
+    assert(row < mShape.mRows);
+    assert(span.mLower >= 0);
+    assert(span.mUpper > span.mLower);
+    assert(span.mUpper <= SolidField::sHeightMost);
+    const std::size_t first = mShape.getColumn(begin, row);
+    const auto count = static_cast<std::size_t>(end - begin);
+    if (mFree != sNone || span.mLower == 0) {
+        return false;
+    }
+    for (std::size_t i = first; i < first + count; ++i) {
+        if (mSpans[i].mUpper == 0 || std::int32_t{ mSpans[i].mUpper } >= span.mLower) {
+            return false;
+        }
+    }
+
+    // Every column gets a new top. The previous tops can move together and keep all their links.
+    const std::size_t next = mSpans.size();
+    assert(next <= std::numeric_limits<std::uint32_t>::max() - count);
+    mSpans.resize(next + count);
+    Span* const tops = mSpans.data() + first;
+    std::copy_n(tops, count, mSpans.data() + next);
+    for (std::size_t i = 0; i < count; ++i) {
+        tops[i] = Span(span, static_cast<std::uint32_t>(next + i));
+    }
+    mCount += count;
+    return true;
+}
+
+SolidBuilder::Floors SolidBuilder::getFloors() const {
+    Floors floors;
+    floors.mStarts.resize(mShape.getColumnCount());
+    if (mSpans.size() == floors.mStarts.size()) {
+        floors.mComplete = mCount == mSpans.size();
+        for (std::size_t i = 0; i < floors.mStarts.size(); ++i) {
+            floors.mStarts[i] = mSpans[i].getFloor();
         }
         return floors;
     }
-    for (std::size_t i = 0; i < floors.size(); ++i) {
+    floors.mComplete = true;
+    for (std::size_t i = 0; i < floors.mStarts.size(); ++i) {
         const Span* first = &mSpans[i];
         while (first->mNext != sNone) {
             first = &mSpans[first->mNext];
         }
-        floors[i] = first->mUpper == 0 ? -1 : std::int32_t{ first->mLower };
+        floors.mStarts[i] = first->getFloor();
+        floors.mComplete &= first->mUpper != 0;
     }
     return floors;
 }
 
-SolidField SolidBuilder::finish() && {
+SolidField SolidBuilder::build() const {
     SolidField field;
     field.mShape = mShape;
     field.mColumns.resize(mShape.getColumnCount() + 1);

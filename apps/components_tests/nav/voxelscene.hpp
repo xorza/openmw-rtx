@@ -14,9 +14,9 @@
 #include <glm/vec3.hpp>
 
 #include <components/nav/tile/agentvoxels.hpp>
-#include <components/nav/tile/buildpolygons.hpp>
 #include <components/nav/tile/buildsettings.hpp>
 #include <components/nav/tile/groundbuilder.hpp>
+#include <components/nav/tile/tilebuilder.hpp>
 #include <components/nav/tile/tilegeometry.hpp>
 #include <components/nav/tile/tilemesh.hpp>
 #include <components/nav/tile/voxelfield.hpp>
@@ -231,9 +231,10 @@ private:
 };
 
 inline TileMesh build(const TileGeometry& geometry, const AgentVoxels& size, const BuildSettings& settings) {
-    const auto field = fillVoxels(geometry, settings);
+    TileBuilder builder(settings);
+    const auto field = builder.fillVoxels(geometry);
     assert(field.isOk());
-    auto mesh = buildPolygons(field.value(), geometry.mWater, size, settings);
+    auto mesh = builder.buildPolygons(field.value(), geometry.mWater, size);
     assert(mesh.isOk());
     return std::move(mesh.value());
 }

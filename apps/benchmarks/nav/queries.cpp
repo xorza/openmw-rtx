@@ -18,6 +18,7 @@
 #include <components/nav/mesh/pathrequest.hpp>
 #include <components/nav/tile/makegraphtile.hpp>
 #include <components/nav/tile/tilearea.hpp>
+#include <components/nav/tile/tilemesh.hpp>
 #include <components/nav/tile/tileposition.hpp>
 #include <components/nav/types/flags.hpp>
 #include <components/nav/types/reach.hpp>
@@ -68,7 +69,7 @@ struct Yard {
     }
 
     void put(const TilePosition& tile, const TileMesh& mesh) {
-        auto made = makeGraphTile(mesh, {}, Tests::sPerson, tile, mSettings);
+        auto made = makeGraphTile(TileBlock(mesh), {}, Tests::sPerson, tile, mSettings);
         if (!made.isOk()) {
             throw std::runtime_error("a tile of the yard cannot be made");
         }

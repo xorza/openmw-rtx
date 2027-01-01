@@ -70,9 +70,11 @@ struct GraphTileSource {
     /// An `AreaType` a polygon.
     std::span<const std::uint8_t> mAreas;
 
-    /// Four a polygon: the first detail vertex, how many, the first detail triangle, how many. Its corners come first
-    /// of the vertices.
-    std::span<const std::uint32_t> mDetails;
+    /// Offset of the polygon corners used for the detail bounds, before placing the tile.
+    glm::vec3 mDetailOrigin{};
+
+    /// Additional vertices and triangles per polygon, in order.
+    std::span<const std::array<std::uint8_t, 2>> mDetails;
 
     /// From `mMin` across, and their height as it is.
     std::span<const float> mDetailVertices;
@@ -272,7 +274,6 @@ private:
 
     void copyPolygons(const GraphTileSource& source);
     void copyDetails(const GraphTileSource& source);
-    void makeTree(const GraphTileSource& source);
 
     std::optional<float> getHeightOn(std::uint32_t polygon, const glm::vec3& place) const;
 

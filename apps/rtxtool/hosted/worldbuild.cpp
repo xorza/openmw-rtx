@@ -45,7 +45,7 @@ void readBack(Nav::TileStore& store, const std::span<const Nav::StoredPlace> pla
         const Nav::TilePack pack = store.readPlace(place.mKey);
         for (const ContentStore::Key& tile : place.mTiles) {
             const auto [digest, isFirst] = digests.try_emplace(tile);
-            const Nav::TileMesh* const mesh = pack.find(tile);
+            const Nav::TileBlock* const mesh = pack.find(tile);
             // None for one that could not be built, which the preparation said.
             if (!isFirst || mesh == nullptr) {
                 continue;

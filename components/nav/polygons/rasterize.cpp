@@ -31,6 +31,7 @@
 
 #include <glm/geometric.hpp>
 #include <glm/vec3.hpp>
+#include <smmintrin.h>
 
 #include "solidbuilder.hpp"
 #include "solidfield.hpp"
@@ -163,11 +164,9 @@ struct Grid {
         , mInto(into)
         , mClimb(climb) {}
 
-    std::int32_t getColumn(const float at) const {
-        return static_cast<std::int32_t>((at - mShape.mLeast.x) * mPerSide);
-    }
+    float getColumn(const float at) const { return (at - mShape.mLeast.x) * mPerSide; }
 
-    std::int32_t getRow(const float at) const { return static_cast<std::int32_t>((at - mShape.mLeast.z) * mPerSide); }
+    float getRow(const float at) const { return (at - mShape.mLeast.z) * mPerSide; }
 
     float getColumnBegin(const std::int32_t column) const {
         return mShape.mLeast.x + static_cast<float>(column) * mShape.mCellSide;
@@ -193,6 +192,9 @@ struct Grid {
             && static_cast<std::int32_t>(least * mPerHeight) == static_cast<std::int32_t>(most * mPerHeight);
     }
 
+    enum class Fill { Column, Row };
+
+    template <Fill Mode = Fill::Column>
     void fill(
         const std::int32_t row,
         const std::int32_t begin,
@@ -220,6 +222,9 @@ struct Grid {
             upper = SolidField::sHeightMost;
         }
         const SolidSpan span{ .mLower = lower, .mUpper = upper, .mArea = area };
+        if (Mode == Fill::Row && mInto.tryAddRow(row, begin, end + 1, span)) {
+            return;
+        }
         for (std::int32_t column = begin; column <= end; ++column) {
             mInto.add(column, row, span, mClimb);
         }
@@ -314,21 +319,41 @@ std::int32_t addStrip(
     }
     const RowCorner a = rest.mCorners[first == 0 ? rest.mCount - 1 : first - 1];
     const RowCorner d = rest.mCorners[second + 1 == rest.mCount ? 0 : second + 1];
-    RowCorner b = rest.mCorners[first];
-    RowCorner c = rest.mCorners[second];
-    // Leave the final column to the row. Its original extent decides whether a cut is needed.
-    while (column < end && line < until && line > std::max(b.mAcross, c.mAcross)) {
-        const RowCorner nextB = crossing(a, b, line);
-        const RowCorner nextC = crossing(c, d, line);
-        const float least = std::min({ b.mHeight, c.mHeight, nextB.mHeight, nextC.mHeight });
-        const float most = std::max({ b.mHeight, c.mHeight, nextB.mHeight, nextC.mHeight });
+    const RowCorner b = rest.mCorners[first];
+    const RowCorner c = rest.mCorners[second];
+    // Traverse the two edges in polygon order, a to b and c to d. The last cut feeds the next
+    // interpolation so that the rounding at each column agrees with divide.
+    const __m128 ends = _mm_setr_ps(a.mAcross, a.mHeight, d.mAcross, d.mHeight);
+    __m128 cut = _mm_setr_ps(b.mAcross, b.mHeight, c.mAcross, c.mHeight);
+    float priorLow = std::min(b.mHeight, c.mHeight);
+    float priorHigh = std::max(b.mHeight, c.mHeight);
+    float across = 0.0f;
+    // The final column still needs the test against the original extent.
+    do {
+        const __m128 start = _mm_blend_ps(ends, cut, 12);
+        const __m128 finish = _mm_blend_ps(cut, ends, 12);
+        const __m128 at = _mm_set1_ps(line);
+        const __m128 from = _mm_moveldup_ps(_mm_sub_ps(at, start));
+        const __m128 to = _mm_moveldup_ps(_mm_sub_ps(at, finish));
+        const __m128 t = _mm_div_ps(from, _mm_sub_ps(from, to));
+        cut = _mm_add_ps(start, _mm_mul_ps(_mm_sub_ps(finish, start), t));
+        const __m128 right = _mm_movehl_ps(cut, cut);
+        const __m128 high = _mm_max_ps(cut, right);
+        const __m128 low = _mm_min_ps(cut, right);
+        const float nextLow = _mm_cvtss_f32(_mm_movehdup_ps(low));
+        const float nextHigh = _mm_cvtss_f32(_mm_movehdup_ps(high));
+        across = _mm_cvtss_f32(high);
+        const float least = std::min(priorLow, nextLow);
+        const float most = std::max(priorHigh, nextHigh);
+        priorLow = nextLow;
+        priorHigh = nextHigh;
         grid.fill(row, column, column, least, most, area);
-        b = nextB;
-        c = nextC;
         line = grid.getColumnBegin(++column) + side;
-    }
-    rest.mCorners[first] = b;
-    rest.mCorners[second] = c;
+    } while (column < end && line < until && line > across);
+    std::array<float, 4> corners{};
+    _mm_storeu_ps(corners.data(), cut);
+    rest.mCorners[first] = { .mAcross = corners[0], .mHeight = corners[1] };
+    rest.mCorners[second] = { .mAcross = corners[2], .mHeight = corners[3] };
     return column;
 }
 
@@ -347,18 +372,18 @@ bool spansRow(const Grid& grid, const Reach& reach, const std::int32_t begin, co
 
 void addRow(const Grid& grid, const std::int32_t row, RowPart& ofRow, const bool flat, const std::uint8_t area) {
     const std::int32_t columns = grid.mShape.mAcross;
-    const std::int32_t firstColumn = grid.getColumn(ofRow.mAcross.mLeast);
-    const std::int32_t lastColumn = grid.getColumn(ofRow.mAcross.mMost);
-    if (lastColumn < 0 || firstColumn >= columns) {
+    const float first = grid.getColumn(ofRow.mAcross.mLeast);
+    const float last = grid.getColumn(ofRow.mAcross.mMost);
+    if (last <= -1.0f || first >= static_cast<float>(columns)) {
         return;
     }
-    // From one before the first, so that what lies outside the field is cut off.
-    const std::int32_t begin = std::clamp(firstColumn, -1, columns - 1);
-    const std::int32_t end = std::clamp(lastColumn, 0, columns - 1);
+    // One outside the field for clipping. A distant corner can exceed the range of an integer index.
+    const auto begin = static_cast<std::int32_t>(std::max(first, -1.0f));
+    const auto end = static_cast<std::int32_t>(std::min(last, static_cast<float>(columns - 1)));
 
     if (flat && end - begin >= 3 && spansRow(grid, ofRow.mAcross, begin, end)) {
         const float height = ofRow.mPolygon.mCorners[0].mHeight;
-        grid.fill(row, std::max(begin, 0), end, height, height, area);
+        grid.fill<Grid::Fill::Row>(row, std::max(begin, 0), end, height, height, area);
         return;
     }
 
@@ -399,13 +424,14 @@ void addTriangle(
     if (isApart(least, most, grid.mShape)) {
         return;
     }
-    const std::int32_t rows = grid.mShape.mRows;
+    const auto lastRow = static_cast<float>(grid.mShape.mRows - 1);
     // From one before the first, so that what lies outside the field is cut off.
-    const std::int32_t begin = std::clamp(grid.getRow(least.z), -1, rows - 1);
-    const std::int32_t end = std::clamp(grid.getRow(most.z), 0, rows - 1);
+    const auto begin = static_cast<std::int32_t>(std::clamp(grid.getRow(least.z), -1.0f, lastRow));
+    const auto end = static_cast<std::int32_t>(std::clamp(grid.getRow(most.z), 0.0f, lastRow));
 
-    if (const std::int32_t column = grid.getColumn(least.x);
-        begin == end && begin >= 0 && column == grid.getColumn(most.x) && column >= 0 && column < grid.mShape.mAcross) {
+    if (const float first = grid.getColumn(least.x); begin == end && begin >= 0 && first >= 0.0f
+        && first < static_cast<float>(grid.mShape.mAcross) && std::floor(first) == std::floor(grid.getColumn(most.x))) {
+        const auto column = static_cast<std::int32_t>(first);
         const float columnBegin = grid.getColumnBegin(column);
         const float rowBegin = grid.getRowBegin(begin);
         if (least.x >= columnBegin && most.x <= columnBegin + grid.mShape.mCellSide && least.z >= rowBegin

@@ -25,6 +25,8 @@
 
 #include <glm/vec3.hpp>
 
+#include <components/common/bytes/bytebuffer.hpp>
+
 namespace Nav {
 /// The columns of a field and where they stand. The second axis is up in all of the library, as a tile is stored.
 struct FieldShape {
@@ -74,14 +76,14 @@ struct SolidField {
     FieldShape mShape;
 
     /// The first span of each column, and one past the last of them all.
-    std::vector<std::uint32_t> mColumns;
+    std::vector<std::uint32_t, DefaultInitAllocator<std::uint32_t>> mColumns;
 
     /// The voxels `[mLower, mUpper)` of each.
-    std::vector<std::uint16_t> mLower;
-    std::vector<std::uint16_t> mUpper;
+    std::vector<std::uint16_t, DefaultInitAllocator<std::uint16_t>> mLower;
+    std::vector<std::uint16_t, DefaultInitAllocator<std::uint16_t>> mUpper;
 
     /// Nought is ground nobody walks.
-    std::vector<std::uint8_t> mAreas;
+    std::vector<std::uint8_t, DefaultInitAllocator<std::uint8_t>> mAreas;
 
     std::size_t getCount() const { return mAreas.size(); }
 

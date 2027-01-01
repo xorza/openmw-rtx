@@ -31,7 +31,9 @@ void addSettings(ContentStore::Digest& digest, const BuildSettings& settings) {
 }
 
 ContentStore::Key digestGeometry(const TileGeometry& geometry, const BuildSettings& settings) {
-    ContentStore::Digest digest("navmesh ground", TileStore::sVersion);
+    // Corpus selection depends on this key. Keep the ground's format independent of the tiles made from it.
+    constexpr std::uint32_t groundVersion = 9;
+    ContentStore::Digest digest("navmesh ground", groundVersion);
     addSettings(digest, settings);
 
     // The triangles themselves, whatever made them: a model's file, where its object stands, a part's pose.

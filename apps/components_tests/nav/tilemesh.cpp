@@ -1,3 +1,4 @@
+#include <array>
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
@@ -35,9 +36,8 @@ constexpr std::size_t sHeaderSize = 24;
 
 /// Two squares of 10 by 10 voxels side by side, the right one water that reaches the tile's right border.
 struct Parts {
-    std::vector<std::uint32_t> mDetailMeshes{ 0, 4, 0, 2, 4, 5, 2, 2 };
-    std::vector<float> mDetailVertices{ 0, 1, 0, 2, 1, 0, 2, 1, 2, 0, 1, 2, 2, 1, 0, 4, 1, 0, 4, 1, 2, 2, 1, 2, 3, 1,
-        1 };
+    std::vector<std::array<std::uint8_t, 2>> mDetailMeshes{ { 0, 2 }, { 1, 2 } };
+    std::vector<float> mDetailVertices{ 24.6f, 1, 1 };
     std::vector<std::uint16_t> mVertices{ 108, 0, 0, 118, 0, 0, 118, 0, 10, 108, 0, 10, 128, 0, 0, 128, 0, 10 };
     std::vector<std::uint16_t> mPolygons{ 0, 1, 2, 3, 0xffff, 0xffff, 0xffff, 1, 0xffff, 0xffff, 0xffff, 0xffff, 1, 4,
         5, 2, 0xffff, 0xffff, 0xffff, 0x8002, 0xffff, 0, 0xffff, 0xffff };
@@ -56,13 +56,11 @@ struct Parts {
     }
 };
 
-/// Where each array stands in the block `Parts` make: header, detail meshes, detail vertices, vertices, polygons,
-/// areas, detail triangles.
-constexpr std::size_t sDetailMeshes = sHeaderSize;
-constexpr std::size_t sDetailVertices = sDetailMeshes + 8 * 4;
-constexpr std::size_t sVertices = sDetailVertices + 27 * 4;
+constexpr std::size_t sDetailVertices = sHeaderSize;
+constexpr std::size_t sVertices = sDetailVertices + 3 * 4;
 constexpr std::size_t sPolygons = sVertices + 18 * 2;
-constexpr std::size_t sAreas = sPolygons + 24 * 2;
+constexpr std::size_t sDetailMeshes = sPolygons + 24 * 2;
+constexpr std::size_t sAreas = sDetailMeshes + 2 * 2;
 constexpr std::size_t sDetailTriangles = sAreas + 2;
 constexpr std::size_t sSize = sDetailTriangles + 16;
 
@@ -80,16 +78,25 @@ ByteBuffer withValue(const std::size_t at, const T value) {
 
 TEST(NavTileMeshTest, aBlockGivesBackWhatItWasMadeOf) {
     const Parts parts;
-    const TileMesh mesh(parts.view());
+    TileMeshView source = parts.view();
+    source.mDetailOffset = -std::numeric_limits<float>::epsilon();
+    const TileMesh mesh(source);
     EXPECT_EQ(mesh.getBytes().size(), sSize);
     EXPECT_FALSE(mesh.isEmpty());
     EXPECT_EQ(mesh.getPolygonCount(), 2u);
+    const auto borrowed = TileBlock::parse(mesh.getBytes());
+    ASSERT_TRUE(borrowed.has_value());
+    EXPECT_EQ(borrowed->getBytes().data(), mesh.getBytes().data());
+    ByteBuffer shifted(sSize + 1);
+    std::memcpy(shifted.data() + 1, mesh.getBytes().data(), sSize);
+    EXPECT_FALSE(TileBlock::parse(std::span(shifted).subspan(1)).has_value());
     const std::optional<TileMesh> parsed = TileMesh::parse(copyBytes(mesh));
     ASSERT_TRUE(parsed.has_value());
     EXPECT_EQ(*parsed, mesh);
     const TileMeshView view = parsed->view();
     EXPECT_EQ(view.mMinHeight, 1.0f);
     EXPECT_EQ(view.mMaxHeight, 3.0f);
+    EXPECT_EQ(view.mDetailOffset, source.mDetailOffset);
     EXPECT_TRUE(std::ranges::equal(view.mDetailMeshes, parts.mDetailMeshes));
     EXPECT_TRUE(std::ranges::equal(view.mDetailVertices, parts.mDetailVertices));
     EXPECT_TRUE(std::ranges::equal(view.mVertices, parts.mVertices));
@@ -116,15 +123,22 @@ TEST(NavTileMeshTest, aBlockWithAValueOutOfPlaceIsRefused) {
     EXPECT_FALSE(TileMesh::parse(withValue(0, none)).has_value()) << "the least height";
     EXPECT_FALSE(TileMesh::parse(withValue(4, none)).has_value()) << "the greatest height";
     EXPECT_FALSE(TileMesh::parse(withValue(4, 0.5f)).has_value()) << "under the least";
-    for (std::size_t count = 8; count < sHeaderSize; count += 4) {
+    EXPECT_FALSE(TileMesh::parse(withValue(8, none)).has_value()) << "the border offset";
+    for (std::size_t count = 12; count < 16; count += 2) {
+        EXPECT_FALSE(TileMesh::parse(withValue<std::uint16_t>(count, 0)).has_value()) << count;
+        EXPECT_FALSE(TileMesh::parse(withValue<std::uint16_t>(count, 0xffff)).has_value()) << count;
+    }
+    for (std::size_t count = 16; count < sHeaderSize; count += 4) {
         EXPECT_FALSE(TileMesh::parse(withValue<std::uint32_t>(count, 0)).has_value()) << count;
         EXPECT_FALSE(TileMesh::parse(withValue<std::uint32_t>(count, 0xffffffff)).has_value()) << count;
     }
-    EXPECT_FALSE(TileMesh::parse(withValue<std::uint32_t>(sDetailMeshes, 6)).has_value()) << "past the vertices";
-    EXPECT_FALSE(TileMesh::parse(withValue<std::uint32_t>(sDetailMeshes, 0xffffffff)).has_value());
-    EXPECT_FALSE(TileMesh::parse(withValue<std::uint32_t>(sDetailMeshes + 4, 3)).has_value()) << "under the corners";
-    EXPECT_FALSE(TileMesh::parse(withValue<std::uint32_t>(sDetailMeshes + 8, 3)).has_value()) << "past the triangles";
-    EXPECT_FALSE(TileMesh::parse(withValue<std::uint32_t>(sDetailMeshes + 12, 5)).has_value());
+    EXPECT_FALSE(TileMesh::parse(withValue<std::uint8_t>(sDetailMeshes, 1)).has_value()) << "past the vertices";
+    EXPECT_FALSE(TileMesh::parse(withValue<std::uint8_t>(sDetailMeshes + 1, 5)).has_value()) << "past the triangles";
+    ByteBuffer unused = withValue<std::uint8_t>(sDetailMeshes + 2, 0);
+    unused[sDetailTriangles + 10] = std::byte{ 2 };
+    unused[sDetailTriangles + 14] = std::byte{ 3 };
+    EXPECT_FALSE(TileMesh::parse(std::move(unused)).has_value()) << "unused vertex";
+    EXPECT_FALSE(TileMesh::parse(withValue<std::uint8_t>(sDetailMeshes + 3, 1)).has_value()) << "unused triangle";
     EXPECT_FALSE(TileMesh::parse(withValue(sDetailVertices, none)).has_value());
     EXPECT_FALSE(TileMesh::parse(withValue<std::uint16_t>(sPolygons, 6)).has_value()) << "past the vertices";
     EXPECT_FALSE(TileMesh::parse(withValue<std::uint16_t>(sPolygons + 4, 0xffff)).has_value()) << "two corners";
@@ -134,6 +148,18 @@ TEST(NavTileMeshTest, aBlockWithAValueOutOfPlaceIsRefused) {
     EXPECT_FALSE(TileMesh::parse(withValue<std::uint8_t>(sAreas, 0)).has_value());
     EXPECT_FALSE(TileMesh::parse(withValue<std::uint8_t>(sAreas, 4)).has_value());
     EXPECT_FALSE(TileMesh::parse(withValue<std::uint8_t>(sDetailTriangles, 4)).has_value()) << "past its vertices";
+
+    // Four corners leave 252 other vertices addressable by a byte. Move one more from the first polygon.
+    Parts full;
+    full.mDetailMeshes = { { 1, 2 }, { 252, 2 } };
+    full.mDetailVertices.resize(253 * 3);
+    full.mDetailTriangles[14] = 255;
+    ByteBuffer bytes = copyBytes(TileMesh(full.view()));
+    ASSERT_TRUE(TileMesh::parse(bytes).has_value());
+    constexpr std::size_t counts = sDetailMeshes + 252 * 3 * sizeof(float);
+    bytes[counts] = std::byte{ 0 };
+    bytes[counts + 2] = std::byte{ 253 };
+    EXPECT_FALSE(TileMesh::parse(std::move(bytes)).has_value());
 }
 
 /// A graph of `tile` alone.
@@ -167,7 +193,7 @@ TEST(NavTileMeshTest, aDamagedBlockIsRefusedOrBuilds) {
             ++refused;
             continue;
         }
-        const TileGraph graph = makeGraph(makeGraphTile(*parsed, {}, sPerson, TilePosition(0, 0), settings));
+        const TileGraph graph = makeGraph(makeGraphTile(TileBlock(*parsed), {}, sPerson, TilePosition(0, 0), settings));
         const GraphSearch search(graph, 16);
         ++built;
         search.findNearest(glm::vec3(12, 0, 12), glm::vec3(12, 1e30f, 12), SearchFilter(Flag_walk));
@@ -181,8 +207,10 @@ TEST(NavTileMeshTest, aDamagedBlockIsRefusedOrBuilds) {
 /// from beside it and from over it.
 TEST(NavGraphTileTest, aPolygonWithNoDetailTrianglesIsFoundByItsOutline) {
     Parts parts;
-    parts.mDetailMeshes[3] = 0;
-    const auto tile = makeGraphTile(TileMesh(parts.view()), {}, sPerson, TilePosition(0, 0), makeGameSettings());
+    parts.mDetailMeshes[0][1] = 0;
+    parts.mDetailTriangles.erase(parts.mDetailTriangles.begin(), parts.mDetailTriangles.begin() + 8);
+    const auto tile
+        = makeGraphTile(TileBlock(TileMesh(parts.view())), {}, sPerson, TilePosition(0, 0), makeGameSettings());
     ASSERT_TRUE(tile.isOk());
 
     // From x 21.6 to 23.6 and z 0 to 2, at a height of 1.
@@ -203,11 +231,8 @@ TEST(NavGraphTileTest, aPolygonWithNoDetailTrianglesIsFoundByItsOutline) {
 /// into the box by nothing.
 TEST(NavGraphTileTest, aPlaceOutOfATilesBoxIsOnWhatItReachesAlone) {
     Parts parts;
-    // Its triangles over its polygons.
-    for (std::size_t i = 0; i < parts.mDetailVertices.size(); i += 3) {
-        parts.mDetailVertices[i] += 21.6f;
-    }
-    const auto made = makeGraphTile(TileMesh(parts.view()), {}, sPerson, TilePosition(0, 0), makeGameSettings());
+    const auto made
+        = makeGraphTile(TileBlock(TileMesh(parts.view())), {}, sPerson, TilePosition(0, 0), makeGameSettings());
     ASSERT_TRUE(made.isOk());
     const auto isFound = [&](const glm::vec3& place, const glm::vec3& reach) {
         return made.value().findNearest(place, reach, Flag_walk, std::numeric_limits<float>::max()).has_value();
@@ -226,8 +251,8 @@ TEST(NavGraphTileTest, aTileStandsAtItsPlaceAndSharesItsBorderToTheBit) {
     const TileMesh mesh(Parts().view());
     // Far out, where a float no longer holds a tile's side times its number exactly.
     for (const std::int32_t x : { 0, -7, 231 }) {
-        const auto left = makeGraphTile(mesh, {}, sPerson, TilePosition(x, 5), settings);
-        const auto right = makeGraphTile(mesh, {}, sPerson, TilePosition(x + 1, 5), settings);
+        const auto left = makeGraphTile(TileBlock(mesh), {}, sPerson, TilePosition(x, 5), settings);
+        const auto right = makeGraphTile(TileBlock(mesh), {}, sPerson, TilePosition(x + 1, 5), settings);
         ASSERT_TRUE(left.isOk());
         ASSERT_TRUE(right.isOk());
         const GraphTile& tile = left.value();
@@ -243,8 +268,27 @@ TEST(NavGraphTileTest, aTileStandsAtItsPlaceAndSharesItsBorderToTheBit) {
     }
 }
 
+TEST(NavGraphTileTest, theCroppedBorderRoundsBeforePlacingTheDetailBox) {
+    Parts parts;
+    parts.mVertices[0] = 4;
+    parts.mVertices[9] = 4;
+    TileMeshView view = parts.view();
+    const auto found = [&](const float offset) {
+        view.mDetailOffset = offset;
+        const auto made
+            = makeGraphTile(TileBlock(TileMesh(view)), {}, sPerson, TilePosition(-1, 0), makeGameSettings());
+        const glm::vec3 place(-25.6f + 0.5f, 1.2f, 1.0f);
+        return made.value().findNearest(place, glm::vec3(0.0f), Flag_walk, std::numeric_limits<float>::max());
+    };
+    // The search ends in cell 3. Placing 4 * 0.2f at -25.6f and subtracting that origin gives
+    // 3.999996 cells. The border's rounding before the translation puts it in cell 4.
+    EXPECT_TRUE(found(0.0f).has_value());
+    EXPECT_FALSE(found(0x1p-22f).has_value());
+}
+
 TEST(NavGraphTileTest, aPolygonIsFlaggedByItsAreaAndItsDetailMovedWithTheTile) {
-    const auto made = makeGraphTile(TileMesh(Parts().view()), {}, sPerson, TilePosition(1, -2), makeGameSettings());
+    const auto made
+        = makeGraphTile(TileBlock(TileMesh(Parts().view())), {}, sPerson, TilePosition(1, -2), makeGameSettings());
     ASSERT_TRUE(made.isOk());
     const GraphTile& tile = made.value();
     EXPECT_EQ(tile.getPolygons()[0].mFlags, Flag_walk);
@@ -255,36 +299,40 @@ TEST(NavGraphTileTest, aPolygonIsFlaggedByItsAreaAndItsDetailMovedWithTheTile) {
     // The second triangle of the water ends at the one vertex that is no polygon's corner.
     ASSERT_EQ(tile.getTriangles(1).size(), 2u);
     const glm::vec3& added = tile.getCorner(1, tile.getTriangles(1)[1], 2);
-    EXPECT_FLOAT_EQ(added.x, 25.6f + 3.0f);
+    EXPECT_FLOAT_EQ(added.x, 25.6f + 24.6f);
     EXPECT_FLOAT_EQ(added.y, 1.0f);
     EXPECT_FLOAT_EQ(added.z, -51.2f + 1.0f);
 }
 
 TEST(NavGraphTileTest, aLinkIsHeldByTheTileItStartsIn) {
-    const TileMesh mesh(Parts().view());
+    Parts parts;
+    parts.mVertices.insert(parts.mVertices.end(), { 0, 30, 0 });
+    const TileMesh mesh(parts.view());
     const BuildSettings settings = makeGameSettings();
     // A tile is 25.6 to a side in the mesh's units.
     const auto at
         = [&](const float x, const float height) { return fromNavMeshCoordinates(settings, glm::vec3(x, height, 1)); };
     const Link inside{ .mStart = at(22, 1), .mEnd = at(40, 1), .mArea = AreaType_door };
     const Link outside{ .mStart = at(40, 1), .mEnd = at(22, 1), .mArea = AreaType_door };
-    // Over all there is in the tile, whose ground is at 1, by more than a step, which is 1.
+    // The extra sample is at 1 and the corners at 1 + 0.2. A step reaches 2.2. The unused vertex adds no height.
+    const Link atStep{ .mStart = at(23, 2.125f), .mEnd = at(40, 1), .mArea = AreaType_door };
     const Link above{ .mStart = at(22, 2.5f), .mEnd = at(40, 1), .mArea = AreaType_door };
-    const Link links[] = { outside, inside, above };
-    const auto made = makeGraphTile(mesh, links, sPerson, TilePosition(0, 0), settings);
+    const Link links[] = { outside, inside, atStep, above };
+    const auto made = makeGraphTile(TileBlock(mesh), links, sPerson, TilePosition(0, 0), settings);
     ASSERT_TRUE(made.isOk());
-    ASSERT_EQ(made.value().getConnections().size(), 1u);
+    ASSERT_EQ(made.value().getConnections().size(), 2u);
     EXPECT_FLOAT_EQ(made.value().getConnections()[0].mStart.x, 22);
     EXPECT_FLOAT_EQ(made.value().getConnections()[0].mEnd.x, 40);
-    ASSERT_EQ(made.value().getPolygons().size(), 3u);
+    EXPECT_EQ(made.value().getConnections()[1].mStart.x, 23);
+    ASSERT_EQ(made.value().getPolygons().size(), 4u);
     EXPECT_TRUE(made.value().getPolygons()[2].isConnection());
     EXPECT_EQ(made.value().getPolygons()[2].mFlags, Flag_openDoor);
 
     // A link takes a polygon's number.
     BuildSettings tight = settings;
     tight.mMaxPolygons = 2;
-    EXPECT_TRUE(makeGraphTile(mesh, {}, sPerson, TilePosition(0, 0), tight).isOk());
-    const auto refused = makeGraphTile(mesh, links, sPerson, TilePosition(0, 0), tight);
+    EXPECT_TRUE(makeGraphTile(TileBlock(mesh), {}, sPerson, TilePosition(0, 0), tight).isOk());
+    const auto refused = makeGraphTile(TileBlock(mesh), links, sPerson, TilePosition(0, 0), tight);
     ASSERT_FALSE(refused.isOk());
     EXPECT_EQ(refused.error(), BuildError::TooManyPolygons);
 }
