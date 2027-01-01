@@ -2,7 +2,14 @@
 
 refractive crystals
 navmesh for changed tiles, like built houses
-consolidate all io api and the threading api: `proposal-threads-and-files.md`
+
+audit reach of threading and fsio and see where them could be removed
+
+
+
+
+
+
 
 ## Once every thread and file goes through one place
 
