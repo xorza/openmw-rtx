@@ -27,6 +27,7 @@ openmw_add_library(
         openmw-crashcatcher
         openmw-startup
         openmw-version
+        openmw-threads
     LINKS
         Boost::program_options
     SOURCES

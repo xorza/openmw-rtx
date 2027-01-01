@@ -584,7 +584,7 @@ HostedRun planTourRun(const Command& command, Framed framed, std::function<World
     HostedRun hosted = sessionFor(command, std::move(framed), {});
     // **The game as a player plays it** wherever a tour can be: its streaming at the flight's pace, its threaded
     // physics, and its interface over the frame.
-    hosted.mPreload = preloadFlownAt(command.mShipped, pacing.mSpeed);
+    hosted.mPreload = preloadFlownAt(command.mThreads, command.mShipped, pacing.mSpeed);
     hosted.mPhysicsThreads = command.mShipped.get(Settings::physics().mAsyncNumThreads);
     SessionRequest& request = hosted.mRequest;
     request.mHud = true;

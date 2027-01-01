@@ -5,6 +5,7 @@
 #include <apps/openmw/profile.hpp>
 #include <components/debug/debuglog.hpp>
 #include <components/settings/values.hpp>
+#include <components/threads/threadsystem.hpp>
 
 #include "luamanagerimp.hpp"
 
@@ -15,15 +16,15 @@ namespace {
 constexpr std::int32_t sGcStepSize = 10;
 } // namespace
 
-Worker::Worker(LuaManager& manager)
+Worker::Worker(Threads::ThreadSystem& threads, LuaManager& manager)
     : mManager(manager) {
     if (Settings::lua().mLuaNumThreads > 0) {
-        mThread = std::thread([this] { run(); });
+        mThread = threads.start("lua", Threads::Priority::Normal, [this] { run(); });
     }
 }
 
 Worker::~Worker() {
-    if (mThread && mThread->joinable()) {
+    if (mThread.isStarted()) {
         Log(
             Debug::Error
         ) << "Unexpected destruction of LuaWorker; likely there is an unhandled exception in the main thread.";
@@ -36,7 +37,7 @@ void Worker::allowUpdate(
     std::uint32_t frameNumber,
     Debug::FrameStats& stats
 ) {
-    if (!mThread) {
+    if (!mThread.isStarted()) {
         return;
     }
     {
@@ -51,7 +52,7 @@ void Worker::finishUpdate(
     std::uint32_t frameNumber,
     Debug::FrameStats& stats
 ) {
-    if (mThread) {
+    if (mThread.isStarted()) {
         std::unique_lock<std::mutex> lk(mMutex);
         mCV.wait(lk, [&] { return !mUpdateRequest.has_value(); });
     } else {
@@ -64,7 +65,7 @@ void Worker::gc() {
     if (steps <= 0) {
         return;
     }
-    if (!mThread) {
+    if (!mThread.isStarted()) {
         mManager.gcStep(steps);
         return;
     }
@@ -76,7 +77,7 @@ void Worker::gc() {
 }
 
 void Worker::finishGc() {
-    if (!mThread) {
+    if (!mThread.isStarted()) {
         return;
     }
     std::unique_lock<std::mutex> lk(mMutex);
@@ -85,13 +86,13 @@ void Worker::finishGc() {
 }
 
 void Worker::join() {
-    if (mThread) {
+    if (mThread.isStarted()) {
         {
             std::scoped_lock lk(mMutex);
             mJoinRequest = true;
         }
         mCV.notify_one();
-        mThread->join();
+        mThread = Threads::Thread();
     }
 }
 

@@ -25,6 +25,7 @@
 #include <components/convert/convert.hpp>
 #include <components/debug/debuglog.hpp>
 #include <components/settings/values.hpp>
+#include <components/threads/threadsystem.hpp>
 
 #include "actor.hpp"
 #include "barrier.hpp"
@@ -396,7 +397,11 @@ Measures::WorldPosition interpolateMovements(const PtrHolder& ptr, float timeAcc
     );
 }
 
-PhysicsTaskScheduler::PhysicsTaskScheduler(float physicsDt, btCollisionWorld* collisionWorld)
+PhysicsTaskScheduler::PhysicsTaskScheduler(
+    Threads::ThreadSystem& threads,
+    float physicsDt,
+    btCollisionWorld* collisionWorld
+)
     : mDefaultPhysicsDt(physicsDt)
     , mPhysicsDt(physicsDt)
     , mCollisionWorld(collisionWorld)
@@ -411,7 +416,7 @@ PhysicsTaskScheduler::PhysicsTaskScheduler(float physicsDt, btCollisionWorld* co
     if (mNumThreads >= 1) {
         Log(Debug::Info) << "Using " << mNumThreads << " async physics threads";
         for (std::uint32_t i = 0; i < mNumThreads; ++i) {
-            mThreads.emplace_back([&] { worker(); });
+            mThreads.push_back(threads.start("physics", Threads::Priority::Normal, [this] { worker(); }));
         }
     } else {
         mLOSCacheExpiry = 0;
@@ -434,9 +439,7 @@ PhysicsTaskScheduler::~PhysicsTaskScheduler() {
     if (mWorkersSync != nullptr) {
         mWorkersSync->stopWorkers();
     }
-    for (auto& thread : mThreads) {
-        thread.join();
-    }
+    mThreads.clear();
 }
 
 std::tuple<std::uint32_t, float> PhysicsTaskScheduler::calculateStepConfig(float timeAccum) const {

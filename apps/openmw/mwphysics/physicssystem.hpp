@@ -24,6 +24,10 @@
 #include "object.hpp"
 #include "raycasting.hpp"
 
+namespace Threads {
+class ThreadSystem;
+}
+
 namespace Resource {
 class BulletShapeManager;
 class ResourceSystem;
@@ -134,6 +138,7 @@ public:
     PhysicsSystem(const PhysicsSystem&) = delete;
     PhysicsSystem& operator=(const PhysicsSystem&) = delete;
     PhysicsSystem(
+        Threads::ThreadSystem& threads,
         Resource::ResourceSystem* resourceSystem,
         std::unique_ptr<btIDebugDraw> debugDrawer,
         GetNodeTransformRelativeToBase getNodeTransformRelativeToBase

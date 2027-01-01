@@ -61,7 +61,7 @@ TEST(MWWorldCellPreloaderTest, aTerrainPreloadedStaysLoadedForTheExpiryDelay) {
     TestingOpenMW::FakeLand land;
     EmptyTerrain terrain(root, land);
     CellPreloader preloader(&resources, nullptr, &terrain, nullptr, nullptr);
-    preloader.setWorkQueue(std::make_shared<SceneUtil::WorkQueue>(1));
+    preloader.setWorkQueue(std::make_shared<SceneUtil::WorkQueue>(threads, 1));
 
     const PositionCellGrid asked{ .mPosition = osg::Vec3f(100.0f, 200.0f, 300.0f),
         .mCellBounds = osg::Vec4i(-1, -1, 2, 2) };
@@ -126,7 +126,7 @@ TEST(MWWorldCellPreloaderTest, aPreloadedCellIsStampedWhateverTheBudgetSays) {
     TestingOpenMW::FakeLand land;
     EmptyTerrain terrain(root, land);
     CellPreloader preloader(&resources, nullptr, &terrain, nullptr, nullptr);
-    preloader.setWorkQueue(std::make_shared<SceneUtil::WorkQueue>(1));
+    preloader.setWorkQueue(std::make_shared<SceneUtil::WorkQueue>(threads, 1));
     preloader.setExpiryDelay(5.0);
     preloader.setMaxCacheSize(20);
 

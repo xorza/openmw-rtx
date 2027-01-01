@@ -6,8 +6,13 @@
 #include <deque>
 #include <memory>
 #include <mutex>
-#include <thread>
 #include <vector>
+
+#include <components/threads/thread.hpp>
+
+namespace Threads {
+class ThreadSystem;
+}
 
 namespace SceneUtil {
 
@@ -42,7 +47,8 @@ class WorkThread;
 /// if multiple work threads are involved then it is possible for a later item to complete before earlier items.
 class WorkQueue {
 public:
-    explicit WorkQueue(std::size_t workerThreads);
+    /// @param threads what its workers are started by, which outlives this.
+    WorkQueue(Threads::ThreadSystem& threads, std::size_t workerThreads);
     ~WorkQueue();
 
     void start(std::size_t workerThreads);
@@ -64,6 +70,8 @@ public:
     std::size_t getNumActiveThreads() const;
 
 private:
+    Threads::ThreadSystem& mThreadSystem;
+
     bool mIsReleased = false;
     std::deque<std::shared_ptr<WorkItem>> mQueue;
 
@@ -76,16 +84,16 @@ private:
 /// Internally used by WorkQueue.
 class WorkThread {
 public:
-    explicit WorkThread(WorkQueue& workQueue);
-
-    ~WorkThread();
+    WorkThread(Threads::ThreadSystem& threads, WorkQueue& workQueue);
 
     bool isActive() const;
 
 private:
     WorkQueue* mWorkQueue;
     std::atomic<bool> mActive;
-    std::thread mThread;
+
+    /// Last, so it is joined before what it reads goes.
+    Threads::Thread mThread;
 
     void run();
 };

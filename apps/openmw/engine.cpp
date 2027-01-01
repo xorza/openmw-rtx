@@ -480,7 +480,7 @@ void OMW::Engine::prepareEngine() {
     );
     mEnvironment.setResourceSystem(*mResourceSystem);
 
-    mWorkQueue = std::make_shared<SceneUtil::WorkQueue>(Settings::cells().mPreloadNumThreads);
+    mWorkQueue = std::make_shared<SceneUtil::WorkQueue>(mThreads, Settings::cells().mPreloadNumThreads);
     mUnrefQueue = std::make_unique<SceneUtil::UnrefQueue>();
 
     mL10nManager = std::make_unique<L10n::Manager>(mVFS.get());
@@ -491,7 +491,7 @@ void OMW::Engine::prepareEngine() {
     mEnvironment.setLuaManager(*mLuaManager);
 
     // Create sound system
-    mSoundManager = std::make_unique<MWSound::SoundManager>(mVFS.get(), mUseSound);
+    mSoundManager = std::make_unique<MWSound::SoundManager>(mThreads, mVFS.get(), mUseSound);
     mEnvironment.setSoundManager(*mSoundManager);
 
     // Create the world
@@ -600,7 +600,7 @@ void OMW::Engine::prepareEngine() {
     mResourceSystem->getSceneManager()->setShaderPath(mResDir / "shaders");
 
     mWindowManager = std::make_unique<MWGui::WindowManager>(
-        *mRenderer, mResourceSystem.get(), mWorkQueue, mCfgMgr.getLogPath(), mScriptConsoleMode,
+        mThreads, *mRenderer, mResourceSystem.get(), mWorkQueue, mCfgMgr.getLogPath(), mScriptConsoleMode,
         mTranslationDataStorage, mEncoding, mExportFonts, Version::getOpenmwVersionDescription(), mCfgMgr
     );
     mWindowManager->setScriptMessageBoxesShown(mHost->showsScriptMessageBoxes());
@@ -702,7 +702,7 @@ void OMW::Engine::startWorld(Loading::Listener& screen) {
 
     // starts a separate lua thread if "lua num threads" > 0
     mFrameStats = std::make_unique<OsgFrameStats>(mRenderer->getStats());
-    mLuaWorker = std::make_unique<MWLua::Worker>(*mLuaManager);
+    mLuaWorker = std::make_unique<MWLua::Worker>(mThreads, *mLuaManager);
 }
 
 void OMW::Engine::openSave(Loading::Listener& /*screen*/) {

@@ -315,7 +315,6 @@ other, and the last step needs none of them.
 
 **Threads**
 
-3. **Upstream's threads**, each named. The menu video stops by its stop token, which ends its data race.
 4. **The thread rule on**: the query and the source rule.
 
 **Locks**
@@ -340,7 +339,7 @@ other, and the last step needs none of them.
 13. **The harness without a card.** Tests: each verb with the variable set either runs on the null backend or refuses,
     and a name that is no backend is refused.
 
-Steps 3, 6, 11 and 13 each close their entry in `ISSUES.md`.
+Steps 6, 11 and 13 each close their entry in `ISSUES.md`.
 
 At the end: `./omw gate`, `repeat --pairs=10`, a start under ThreadSanitizer, and `bench` and a warm start against the
 commit before the first, where no difference is expected. The decisions then go to `docs/architecture.md` ("Threads",

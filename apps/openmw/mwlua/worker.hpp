@@ -4,16 +4,20 @@
 #include <cstdint>
 #include <mutex>
 #include <optional>
-#include <thread>
 
 #include <components/debug/framestats.hpp>
+#include <components/threads/thread.hpp>
+
+namespace Threads {
+class ThreadSystem;
+}
 
 namespace MWLua {
 class LuaManager;
 
 class Worker {
 public:
-    explicit Worker(LuaManager& manager);
+    Worker(Threads::ThreadSystem& threads, LuaManager& manager);
 
     ~Worker();
 
@@ -51,6 +55,8 @@ private:
     bool mGcRequest = false;
     bool mGcInProgress = false;
     bool mJoinRequest = false;
-    std::optional<std::thread> mThread;
+
+    /// Not started where the settings ask for no Lua thread.
+    Threads::Thread mThread;
 };
 } // namespace MWLua

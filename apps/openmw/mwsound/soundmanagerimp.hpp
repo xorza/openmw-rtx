@@ -20,6 +20,10 @@
 #include "type.hpp"
 #include "watersoundupdater.hpp"
 
+namespace Threads {
+class ThreadSystem;
+}
+
 namespace VFS {
 class Manager;
 }
@@ -185,7 +189,7 @@ protected:
     ///< Stop the given object from playing given sound buffer.
 
 public:
-    SoundManager(const VFS::Manager* vfs, bool useSound);
+    SoundManager(Threads::ThreadSystem& threads, const VFS::Manager* vfs, bool useSound);
     ~SoundManager() override;
 
     void warmStoreSounds();

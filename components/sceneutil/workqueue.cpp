@@ -4,6 +4,7 @@
 #include <numeric>
 
 #include <components/debug/debuglog.hpp>
+#include <components/threads/threadsystem.hpp>
 
 namespace SceneUtil {
 
@@ -30,7 +31,8 @@ bool WorkItem::isDone() const {
     return mDone;
 }
 
-WorkQueue::WorkQueue(std::size_t workerThreads) {
+WorkQueue::WorkQueue(Threads::ThreadSystem& threads, std::size_t workerThreads)
+    : mThreadSystem(threads) {
     start(workerThreads);
 }
 
@@ -44,7 +46,7 @@ void WorkQueue::start(std::size_t workerThreads) {
         mIsReleased = false;
     }
     while (mThreads.size() < workerThreads) {
-        mThreads.emplace_back(std::make_unique<WorkThread>(*this));
+        mThreads.emplace_back(std::make_unique<WorkThread>(mThreadSystem, *this));
     }
 }
 
@@ -100,14 +102,10 @@ std::size_t WorkQueue::getNumActiveThreads() const {
     });
 }
 
-WorkThread::WorkThread(WorkQueue& workQueue)
+WorkThread::WorkThread(Threads::ThreadSystem& threads, WorkQueue& workQueue)
     : mWorkQueue(&workQueue)
     , mActive(false)
-    , mThread([this] { run(); }) {}
-
-WorkThread::~WorkThread() {
-    mThread.join();
-}
+    , mThread(threads.start("work queue", Threads::Priority::Normal, [this] { run(); })) {}
 
 void WorkThread::run() {
     while (true) {

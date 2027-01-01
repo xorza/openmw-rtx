@@ -132,6 +132,7 @@ Settings::SettingValue<bool>* findHiddenSetting(GuiWindow window) {
 } // namespace
 
 WindowManager::WindowManager(
+    Threads::ThreadSystem& threads,
     MWRender::Renderer& renderer,
     Resource::ResourceSystem* resourceSystem,
     const std::shared_ptr<SceneUtil::WorkQueue>& workQueue,
@@ -145,6 +146,7 @@ WindowManager::WindowManager(
 )
     : mResourceSystem(resourceSystem)
     , mWorkQueue(workQueue)
+    , mThreads(threads)
     , mRenderer(renderer)
     , mConsoleOnlyScripts(consoleOnlyScripts)
     , mCurrentModals()
@@ -266,7 +268,7 @@ void WindowManager::initUI() {
     mGuiModeStates[GM_Recharge] = GuiModeState(recharge.get());
     mWindows.push_back(std::move(recharge));
 
-    auto menu = std::make_unique<MainMenu>(w, h, mResourceSystem->getVFS(), mVersionDescription);
+    auto menu = std::make_unique<MainMenu>(mThreads, w, h, mResourceSystem->getVFS(), mVersionDescription);
     mGuiModeStates[GM_MainMenu] = GuiModeState(menu.get());
     mWindows.push_back(std::move(menu));
 

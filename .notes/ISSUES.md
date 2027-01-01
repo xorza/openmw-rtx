@@ -1,7 +1,5 @@
 # Open issues
 
-- **The menu's background video shares a plain `bool` between two threads.** `MWGui::MenuVideo::mRunning` is written by
-  the main thread in the destructor and read by the video's thread in its loop, with no atomic and no lock.
 - **The physics' wait for its workers can end early.** `PhysicsTaskScheduler::WorkersSync::waitForWorkers`
   (`apps/openmw/mwphysics/mtphysics.cpp`) waits on a condition variable once and does not look at the counters again, so
   a spurious wake returns while the workers still move bodies.

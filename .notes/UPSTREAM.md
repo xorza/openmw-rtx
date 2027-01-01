@@ -33,8 +33,11 @@ resolves by keeping the seam.
 ## Who starts a thread
 
 - **`main` makes the `Threads::ThreadSystem` and the constructors pass it on** (`docs/architecture.md`, "Threads"):
-  `OMW::Engine`, `MWWorld::World` and `Resource::ResourceSystem` take it first. Cost: a conflict where upstream changes
-  one of those calls.
+  `OMW::Engine`, `MWWorld::World`, `Resource::ResourceSystem`, `MWGui::WindowManager`, `MWSound::SoundManager`,
+  `MWPhysics::PhysicsSystem`, `MWLua::Worker` and `SceneUtil::WorkQueue` take it first, and start upstream's threads
+  through it, each by a name. Cost: a conflict where upstream changes one of those calls.
+- The menu's background video stops by its thread's stop token. Upstream's plain `bool`, which the main thread wrote
+  while the video's thread read it, was a data race.
 
 ## The rasterizer's picture
 

@@ -241,7 +241,7 @@ void World::init(
     SceneUtil::UnrefQueue& unrefQueue
 ) {
     mPhysics = std::make_unique<MWPhysics::PhysicsSystem>(
-        mResourceSystem, std::make_unique<MWRender::DebugDrawer>(rootNode),
+        mThreads, mResourceSystem, std::make_unique<MWRender::DebugDrawer>(rootNode),
         [this](const MWWorld::Ptr& ptr, std::int32_t nifRecordIndex) -> std::optional<osg::Matrixf> {
             MWRender::Animation* animation = mRendering->getAnimation(ptr);
             if (animation == nullptr) {

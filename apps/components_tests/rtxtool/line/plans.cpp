@@ -1,13 +1,10 @@
-#include <algorithm>
 #include <chrono>
-#include <cstdint>
 #include <filesystem>
 #include <fstream>
 #include <ios>
 #include <optional>
 #include <string>
 #include <string_view>
-#include <thread>
 #include <utility>
 #include <variant>
 #include <vector>
@@ -109,7 +106,7 @@ protected:
     }
 
     const ToolOptions mOptions = makeOptions(Rtx::ValidationLevel::Off);
-    Threads::ThreadSystem mThreads{ 1 };
+    Threads::ThreadSystem mThreads{ 9 };
     Files::ConfigurationManager mConfig;
     const std::filesystem::path mOwnDirectory = TestingOpenMW::currentTestDirPath() / "own";
     const ShippedDefaults mShipped;
@@ -376,15 +373,13 @@ TEST_F(RtxPlanTest, aTourPlansWhereTheWorldStandsAndGoesOnPastAFailedLeg) {
     EXPECT_EQ(request.mSetup.mWindowPixels, glm::ivec2(800, 600)) << "the tour's own frame";
 
     // A player's preloading at the flight's speed: the doors' reach the shipped 1000 units, and 12000 over a
-    // running player's 337.5 is 35.6 times, so its one thread becomes 36, held to the ring's 16 cells and to
-    // what the processor spares.
+    // running player's 337.5 is 35.6 times, so its one thread becomes 36, held to what nine
+    // CPUs spare beside the frame's thread, and on sixty-four to the ring's 16 cells.
     ASSERT_TRUE(run.mPreload.has_value());
     EXPECT_FLOAT_EQ(run.mPreload->mDistance, 1000.0f) << "the doors' reach a player's";
     EXPECT_EQ(request.mSetup.mSteppedExpiry, MWRender::SteppedExpiry::AsTheGame) << "the game's own expiry";
-    EXPECT_EQ(
-        run.mPreload->mThreads,
-        std::min(16, std::max(1, static_cast<std::int32_t>(std::thread::hardware_concurrency()) - 1))
-    );
+    EXPECT_EQ(run.mPreload->mThreads, 8);
+    EXPECT_EQ(preloadFlownAt(Threads::ThreadSystem(64), mShipped, 12000.0f).mThreads, 16);
     EXPECT_EQ(run.mPreload->mCacheMin, 12) << "the shipped least, so what expired makes room";
     EXPECT_EQ(run.mPreload->mCacheMax, 50) << "the grid and its ring, 25, around where the player is and will be";
     EXPECT_EQ(run.mPhysicsThreads, 1) << "the game's threaded physics";

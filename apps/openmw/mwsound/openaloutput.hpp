@@ -17,6 +17,10 @@
 
 #include "soundoutput.hpp"
 
+namespace Threads {
+class ThreadSystem;
+}
+
 namespace MWSound {
 class SoundManager;
 class SoundBase;
@@ -52,6 +56,8 @@ class OpenALOutput : public SoundOutput {
     ALuint mWaterEffect = 0;
     ALuint mDefaultEffect = 0;
     ALuint mEffectSlot = 0;
+
+    Threads::ThreadSystem& mThreads;
 
     struct StreamThread;
     std::unique_ptr<StreamThread> mStreamThread;
@@ -144,7 +150,7 @@ public:
     void pauseActiveDevice() override;
     void resumeActiveDevice() override;
 
-    explicit OpenALOutput(SoundManager& mgr);
+    OpenALOutput(Threads::ThreadSystem& threads, SoundManager& mgr);
     ~OpenALOutput() override;
 };
 } // namespace MWSound

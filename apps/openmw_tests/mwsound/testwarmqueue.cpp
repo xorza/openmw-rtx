@@ -10,6 +10,7 @@
 #include <apps/openmw/mwsound/headcache.hpp>
 #include <apps/openmw/mwsound/warmqueue.hpp>
 #include <components/testing/util.hpp>
+#include <components/threads/threadsystem.hpp>
 #include <components/vfs/pathutil.hpp>
 
 namespace MWSound {
@@ -62,12 +63,13 @@ bool waitFor(Predicate predicate) {
 }
 
 TEST(MWSoundWarmQueueTest, warmsWholeEffect) {
+    Threads::ThreadSystem threads(1);
     const std::string content = makeContent(64);
     TestingOpenMW::VFSTestFile file(content);
     const auto vfs = TestingOpenMW::createTestVFS({ { sEffect, &file } });
     HeadCache cache(*vfs, 4 * 1024 * 1024);
     {
-        WarmQueue queue(*vfs, cache);
+        WarmQueue queue(threads, *vfs, cache);
         queue.enqueue(VFS::Path::Normalized(sEffect));
         EXPECT_TRUE(waitFor([&] { return cache.contains(sEffect); }));
     }
@@ -78,17 +80,19 @@ TEST(MWSoundWarmQueueTest, warmsWholeEffect) {
 }
 
 TEST(MWSoundWarmQueueTest, warmsStreamedSound) {
+    Threads::ThreadSystem threads(1);
     TestingOpenMW::VFSTestFile file(makeWav(4000));
     const auto vfs = TestingOpenMW::createTestVFS({ { sStreamed, &file } });
     HeadCache cache(*vfs, 4 * 1024 * 1024);
 
-    WarmQueue queue(*vfs, cache);
+    WarmQueue queue(threads, *vfs, cache);
     queue.enqueueStreamed(VFS::Path::Normalized(sStreamed));
 
     EXPECT_TRUE(waitFor([&] { return cache.contains(sStreamed); }));
 }
 
 TEST(MWSoundWarmQueueTest, prioritizesUrgentWarm) {
+    Threads::ThreadSystem threads(1);
     const std::string content = makeContent(64);
     TestingOpenMW::VFSTestFile file(content);
     TestingOpenMW::VFSTestFile otherFile(content);
@@ -97,7 +101,7 @@ TEST(MWSoundWarmQueueTest, prioritizesUrgentWarm) {
     HeadCache cache(*vfs, 512 * 1024);
     ASSERT_TRUE(cache.full());
 
-    WarmQueue queue(*vfs, cache);
+    WarmQueue queue(threads, *vfs, cache);
     queue.enqueue(VFS::Path::Normalized(sEffect));
     queue.enqueue(VFS::Path::Normalized(sOtherEffect), true);
 

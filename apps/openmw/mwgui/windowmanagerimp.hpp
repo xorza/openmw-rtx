@@ -42,6 +42,10 @@
 #include "tooltips.hpp"
 #include "windowbase.hpp"
 
+namespace Threads {
+class ThreadSystem;
+}
+
 namespace MyGUI {
 class Widget;
 class Window;
@@ -119,6 +123,7 @@ public:
     using FactionList = std::vector<Faction>;
 
     WindowManager(
+        Threads::ThreadSystem& threads,
         MWRender::Renderer& renderer,
         Resource::ResourceSystem* resourceSystem,
         const std::shared_ptr<SceneUtil::WorkQueue>& workQueue,
@@ -459,6 +464,7 @@ private:
     std::shared_ptr<SceneUtil::WorkQueue> mWorkQueue;
 
     std::unique_ptr<MyGUIPlatform::Platform> mGuiPlatform;
+    Threads::ThreadSystem& mThreads;
     MWRender::Renderer& mRenderer;
 
     /// The fonts and every text drawn with them, refitted on each layout

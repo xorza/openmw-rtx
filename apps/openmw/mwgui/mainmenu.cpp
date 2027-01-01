@@ -14,6 +14,7 @@
 #include <apps/openmw/mwbase/world.hpp>
 #include <apps/openmw/mwworld/globals.hpp>
 #include <components/settings/values.hpp>
+#include <components/threads/threadsystem.hpp>
 #include <components/vfs/manager.hpp>
 #include <components/vfs/pathutil.hpp>
 #include <components/widgets/imagebutton.hpp>
@@ -25,12 +26,12 @@
 #include "videowidget.hpp"
 
 namespace MWGui {
-void MenuVideo::run() {
+void MenuVideo::run(const std::stop_token& stop) {
     MWGui::FrameRateLimiter frameRateLimiter
         = MWGui::makeFrameRateLimiter(MWBase::Environment::get().getFrameRateLimit());
     const MWBase::WindowManager& windowManager = *MWBase::Environment::get().getWindowManager();
     bool paused = false;
-    while (mRunning) {
+    while (!stop.stop_requested()) {
         if (windowManager.isWindowVisible()) {
             if (paused) {
                 mVideo->resume();
@@ -48,7 +49,7 @@ void MenuVideo::run() {
     }
 }
 
-MenuVideo::MenuVideo(const VFS::Manager* vfs) {
+MenuVideo::MenuVideo(Threads::ThreadSystem& threads, const VFS::Manager* vfs) {
     // Use black background to correct aspect ratio
     mVideoBackground = MyGUI::Gui::getInstance().createWidgetReal<MyGUI::ImageBox>(
         "ImageBox", 0, 0, 1, 1, MyGUI::Align::Default, "MainMenuBackground"
@@ -61,7 +62,8 @@ MenuVideo::MenuVideo(const VFS::Manager* vfs) {
     mVideo->setVFS(vfs);
 
     mVideo->playVideo("video\\menu_background.bik");
-    mThread = std::thread([this] { run(); });
+    mThread
+        = threads.start("menu video", Threads::Priority::Normal, [this](const std::stop_token& stop) { run(stop); });
 }
 
 void MenuVideo::resize(std::int32_t screenWidth, std::int32_t screenHeight) {
@@ -78,8 +80,7 @@ void MenuVideo::commitFrame() {
 }
 
 MenuVideo::~MenuVideo() {
-    mRunning = false;
-    mThread.join();
+    mThread = Threads::Thread();
     try {
         MyGUI::Gui::getInstance().destroyWidget(mVideoBackground);
     } catch (const MyGUI::Exception& e) {
@@ -87,10 +88,17 @@ MenuVideo::~MenuVideo() {
     }
 }
 
-MainMenu::MainMenu(std::int32_t w, std::int32_t h, const VFS::Manager* vfs, const std::string& versionDescription)
+MainMenu::MainMenu(
+    Threads::ThreadSystem& threads,
+    std::int32_t w,
+    std::int32_t h,
+    const VFS::Manager* vfs,
+    const std::string& versionDescription
+)
     : WindowBase("openmw_mainmenu.layout")
     , mWidth(w)
     , mHeight(h)
+    , mThreads(threads)
     , mVFS(vfs) {
     getWidget(mVersionText, "VersionText");
     mVersionText->setCaption(versionDescription);
@@ -227,7 +235,7 @@ void MainMenu::showBackground(bool show) {
 
     if (mHasAnimatedMenu) {
         if (!mVideo) {
-            mVideo.emplace(mVFS);
+            mVideo.emplace(mThreads, mVFS);
         }
 
         const auto& viewSize = MyGUI::RenderManager::getInstance().getViewSize();

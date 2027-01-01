@@ -58,7 +58,7 @@ osg::Geode {
 )");
     const auto vfs = TestingOpenMW::createTestVFS({ { mesh, &wall } });
     Resource::ResourceSystem resources(threads, vfs.get(), 1.0, nullptr);
-    PhysicsSystem physics(&resources, nullptr, {});
+    PhysicsSystem physics(threads, &resources, nullptr, {});
     physics.addObject(ptr, mesh, {});
     ASSERT_NE(physics.getObject(ptr), nullptr);
     auto* object = const_cast<Object*>(physics.getObject(ptr));

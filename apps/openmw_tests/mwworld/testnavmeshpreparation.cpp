@@ -286,7 +286,8 @@ TEST_F(NavMeshPreparationTest, aCellReadAheadIsTheGroundPlayMakes) {
     }
 
     MWPhysics::Testing::FarRoom room;
-    MWPhysics::PhysicsTaskScheduler scheduler(1.0f / 60.0f, &room.getWorld());
+    Threads::ThreadSystem threads(2);
+    MWPhysics::PhysicsTaskScheduler scheduler(threads, 1.0f / 60.0f, &room.getWorld());
     std::list<MWPhysics::Object> objects;
     Nav::Scene played(mSettings, std::chrono::nanoseconds::zero());
     {

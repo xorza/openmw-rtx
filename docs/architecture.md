@@ -363,7 +363,7 @@ global, which is easier to add and hides who uses it, and of which two tests cou
   [IO and compute pools](https://github.com/bevyengine/bevy/blob/main/crates/bevy_app/src/task_pool_plugin.rs) for the
   same reason.
 - **No caller names a number of hands.** It says `Every`, `AllButOne` or `Half`. A count the player sets is started one
-  by one.
+  by one: the physics, the work queue, the navigator.
 - **Nothing outlives what started it**: an owner asks all the threads of a crew to stop before it joins any, and the
   system asserts as it goes that every thread has ended.
 

@@ -14,6 +14,10 @@
 
 #include "toolline.hpp"
 
+namespace Threads {
+class ThreadSystem;
+}
+
 namespace Files {
 struct ConfigurationManager;
 }
@@ -200,7 +204,7 @@ inline constexpr float sPlayerRunSpeed = 150.0f * 2.25f;
 /// itself asks for when the ring and the cells around a teleport do not fit (50); and as many threads as the
 /// shipped file's single one would need to keep pace, at most the ring's sixteen cells and the processor's own
 /// less the frame's.
-CellPreload preloadFlownAt(const ShippedDefaults& shipped, float speed);
+CellPreload preloadFlownAt(const Threads::ThreadSystem& system, const ShippedDefaults& shipped, float speed);
 
 /// **The one rule for what a run's line names**: each setting the line names is the line's,
 /// and every other is `source`'s — the player's registry for a window they watch, which is the

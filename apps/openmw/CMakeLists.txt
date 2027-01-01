@@ -847,7 +847,6 @@ target_sources(
     PRIVATE
         mwsound/ffmpegdecoder.cpp
         mwsound/headcache.cpp
-        mwsound/idlepriority.cpp
         mwsound/loudness.cpp
         mwsound/movieaudiofactory.cpp
         mwsound/openaloutput.cpp
@@ -862,7 +861,6 @@ target_sources(
                 mwsound/constants.hpp
                 mwsound/ffmpegdecoder.hpp
                 mwsound/headcache.hpp
-                mwsound/idlepriority.hpp
                 mwsound/loudness.hpp
                 mwsound/movieaudiofactory.hpp
                 mwsound/objectpool.hpp
