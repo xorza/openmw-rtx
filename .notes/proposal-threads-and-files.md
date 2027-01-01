@@ -315,10 +315,6 @@ work there, as the renderer reads those.
 
 One commit each; the tree works after every one. The last step needs none of the others.
 
-**Files**
-
-12. **The file rule on.**
-
 **The harness**
 
 13. **The harness without a card.** Tests: each verb with the variable set either runs on the null backend or refuses,

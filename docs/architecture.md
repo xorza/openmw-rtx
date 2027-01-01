@@ -394,8 +394,22 @@ it may reach the disk, and no one else. It is the one place to measure or order 
 - **What a folder holds is listed whole before anything acts on it**, and each entry says what it is, and apart from
   that whether it is a link. A store deletes folders and must not follow a link out of its own.
 - **A file is read whole and written whole** (`readWhole`, `writeWhole`): a temporary renamed over the target, synced
-  for what a person keeps.
+  for what a person keeps. What grows by the line, as a log does, is written at its end (`openToAppend`).
+- **A file that stands and will not be read is not written over.** Settings and storages that start empty for it would
+  else take the player's with them at the next save.
+- **The land store holds each content file with land open and lends it** (`Store<ESM::Land>::fileOf`). Opened by name
+  for each cell, one file was opened thousands of times in a start. Refused: a share of the file in each land record,
+  whose content file's index already names it.
 - **A question about a name alone stays the standard's**, as the current folder's or whether two paths are one file.
+- **Reads are not put in one line.** That helps a hard disk, where switching between readers
+  [costs seeks](https://www.cs.rochester.edu/~kshen/papers/eurosys2007.pdf), and would slow an SSD, which serves many at
+  once. It belongs in `FileSystem`, by the kind of disk, and measured.
+- **The lint holds it, over upstream's code too**: `.clang-tidy` refuses the standard's streams and folders, SDL's and
+  OpenSceneGraph's opening by name, and the platform layer's own calls, and a `FileSystem` made outside a program's
+  `main.cpp`, a test or a bench. The library graph cannot, as the platform layer's files and the rest of it use each
+  other. Let through are the crash catcher and the log's set-up, which work before the object stands, and the programs
+  beside the game. The writer of BSA archives writes in place, for the tests alone. What the driver, SDL, OpenAL,
+  FFmpeg and the libraries in `extern/` open can only be counted from outside.
 
 ## Contracts
 
