@@ -210,6 +210,24 @@ CustomChecks:
       - BindName: using
         Message: "a header gives another namespace's name a second home in the root"
         Level: Warning
+  # One object starts every thread, and `main` owns it (`docs/architecture.md`, "Threads"). The type is refused and not
+  # its construction, as a container makes its threads inside `emplace_back`. Let through: the two folders that are the
+  # object's own; the crash catcher, which works while the process dies; the launcher; the tests and the benches.
+  - Name: thread-outside-the-system
+    Query: |
+      match typeLoc(loc(qualType(hasDeclaration(cxxRecordDecl(hasAnyName("::std::thread", "::std::jthread"))))), unless(hasAncestor(nestedNameSpecifierLoc())), unless(hasAncestor(decl(isInstantiated()))), unless(isExpansionInFileMatching("(components.(crashcatcher|platform|threads)|apps.(benchmarks|[a-z]+_tests|launcher))[/\\]"))).bind("use")
+      match declRefExpr(to(functionDecl(hasAnyName("::Platform::startThread", "::std::async", "::std::jthread::hardware_concurrency", "::std::thread::hardware_concurrency"))), unless(isExpansionInFileMatching("(components.(crashcatcher|platform|threads)|apps.(benchmarks|[a-z]+_tests|launcher))[/\\]"))).bind("use")
+    Diagnostic:
+      - BindName: use
+        Message: "a thread is started, and its processors counted, through the `Threads::ThreadSystem` the caller was handed"
+        Level: Warning
+  - Name: thread-system-outside-main
+    Query: |
+      match cxxConstructExpr(hasDeclaration(cxxConstructorDecl(ofClass(hasName("::Threads::ThreadSystem")))), unless(isExpansionInFileMatching("apps.((benchmarks|[a-z]+_tests)[/\\]|[a-z]+.main.cpp$)"))).bind("made")
+    Diagnostic:
+      - BindName: made
+        Message: "a program's `main` makes the one `Threads::ThreadSystem` and hands it down"
+        Level: Warning
 CheckOptions:
   # A script that does not compile has reported why to the error handler before it throws.
   bugprone-empty-catch.AllowEmptyCatchForExceptions: 'Compiler::SourceException'
