@@ -1,5 +1,7 @@
+#include <optional>
 #include <sstream>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include <gtest/gtest.h>
@@ -20,14 +22,15 @@ EdgesAsked asked(
     const std::string& walker,
     const glm::vec3& half,
     std::vector<GridEdge> lost,
-    std::vector<GridEdge> round = {}
+    std::vector<GridEdge> round = {},
+    std::optional<EdgesFailed> linked = {}
 ) {
     return EdgesAsked{ .mCell = cell,
         .mWalker = walker,
         .mHalfExtents = half,
         .mAsked = 9,
-        .mLost = std::move(lost),
-        .mRound = std::move(round) };
+        .mGround = { .mLost = std::move(lost), .mRound = std::move(round) },
+        .mLinked = std::move(linked) };
 }
 
 /// Twice an edge or 256 more than it, whichever is longer: they meet at an edge of 256.
@@ -40,12 +43,15 @@ TEST(RtxNavRecordTest, aWayThatLeadsRoundIsNoDirectOne) {
 
 TEST(RtxNavRecordTest, theRecordReadsBackAsItWasWritten) {
     const std::vector<EdgesAsked> edges{ asked("Balmora, Guild of Mages", "person", sPerson, { { 1, 2 }, { 3, 17 } }),
-        asked("-3,-2", "smallest", sSmall, {}, { { 0, 4 } }) };
+        asked("-3,-2", "smallest", sSmall, {}, { { 0, 4 } }, EdgesFailed{}),
+        asked("b", "person", sPerson, { { 1, 2 }, { 2, 3 } }, {}, EdgesFailed{ { { 1, 2 } }, { { 2, 3 } } }) };
     const std::string text = describeEdges(edges);
     EXPECT_EQ(
         text,
         "[Balmora, Guild of Mages]\nwalker = person\nhalf = 29.5, 28.5, 66.5\nasked = 9\nlost = 1-2, 3-17\n"
-        "[-3,-2]\nwalker = smallest\nhalf = 10, 10, 20\nasked = 9\nround = 0-4\n"
+        "[-3,-2]\nwalker = smallest\nhalf = 10, 10, 20\nasked = 9\nround = 0-4\nasked over links = 0\n"
+        "[b]\nwalker = person\nhalf = 29.5, 28.5, 66.5\nasked = 9\nlost = 1-2, 2-3\nasked over links = 2\n"
+        "lost over links = 1-2\nround over links = 2-3\n"
     );
     std::istringstream in(text);
     EXPECT_EQ(readEdges(BlockFile(in, "edges.cfg")), edges);
@@ -89,6 +95,35 @@ TEST(RtxNavRecordTest, onlyWhatAnsweredBetterBeforeIsWorse) {
         (std::vector<EdgeNoted>{ { "a", "person", { 2, 3 }, "has a way now" },
             { "a", "person", { 4, 5 }, "has a way now" }, { "a", "person", { 5, 6 }, "has a direct way now" } })
     );
+}
+
+/// An edge is asked over the links where it has no way over the ground, and held against an earlier answer to the same.
+TEST(RtxNavRecordTest, anEdgeIsWorseOverLinksWhereItHadNoWayOverTheGroundBefore) {
+    const std::vector<GridEdge> lost{ { 0, 1 }, { 1, 2 }, { 2, 3 }, { 3, 4 }, { 4, 5 } };
+    const std::vector<EdgesAsked> before{
+        asked("a", "person", sPerson, lost, {}, EdgesFailed{ { { 2, 3 } }, { { 3, 4 } } })
+    };
+    std::vector<GridEdge> more = lost;
+    more.push_back({ 5, 6 });
+    const std::vector<EdgesAsked> now{
+        asked("a", "person", sPerson, more, {}, EdgesFailed{ { { 0, 1 }, { 3, 4 }, { 5, 6 } }, { { 1, 2 }, { 2, 3 } } })
+    };
+    EXPECT_EQ(
+        findWorse(now, before),
+        (std::vector<EdgeNoted>{ { "a", "person", { 5, 6 }, "had a way" },
+            { "a", "person", { 0, 1 }, "had a way over links" }, { "a", "person", { 3, 4 }, "had a way over links" },
+            { "a", "person", { 1, 2 }, "had a direct way over links" } })
+    );
+    EXPECT_EQ(
+        findBetter(now, before), (std::vector<EdgeNoted>{ { "a", "person", { 2, 3 }, "has a way over links now" } })
+    ) << "it leads round now, and had none";
+
+    const std::vector<EdgesAsked> unasked{ asked("a", "person", sPerson, lost) };
+    EXPECT_EQ(findWorse(now, unasked), (std::vector<EdgeNoted>{ { "a", "person", { 5, 6 }, "had a way" } }));
+    const std::string without = summarizeEdges(unasked);
+    EXPECT_TRUE(without.ends_with("    5 with no way (55.56%),     0 led round (0.00%)\n")) << without;
+    const std::string with = summarizeEdges(now);
+    EXPECT_TRUE(with.ends_with("    0 led round (0.00%),     3 with none over links either\n")) << with;
 }
 
 /// Only a walker larger in every axis is held against a smaller one: a flat, wide one passes under what stops a person.

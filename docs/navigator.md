@@ -352,8 +352,9 @@ worker          TileGeometry ── triangles, water, links of one tile
   before the walk is asked by the package itself (`AiPackage::lookForPath`). Refused: a question put together by the
   harness, which would drift from the AI's.
 - **`nav` asks the mesh every edge of the content's own pathgrids**, in every cell: the ways its makers meant to be
-  walked. The links that carry the same edges are left out of the question. Asking cannot see a creature stuck on what
-  the mesh calls open, so `--walkers` walks a few legs, worked out from each cell's doors and pathgrid.
+  walked. The links that carry the same edges are left out of the question, and allowed in a second one for an edge
+  with no way, as the game asks. Asking cannot see a creature stuck on what the mesh calls open, so `--walkers` walks a
+  few legs, worked out from each cell's doors and pathgrid.
 - **A `nav` run is judged by an earlier one**, as many edges have no way for good reason: a locked gate, a wide creature
   in a narrow door. A way that a larger creature has and a smaller has not fails a run by itself, but for one under
   water deeper than the smaller wades: a giant's feet hang far below where a person swims.

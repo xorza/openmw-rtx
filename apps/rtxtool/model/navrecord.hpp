@@ -2,6 +2,7 @@
 
 #include <compare>
 #include <cstdint>
+#include <optional>
 #include <span>
 #include <string>
 #include <vector>
@@ -25,6 +26,14 @@ struct GridEdge {
 /// longer way and seldom as none.
 bool isDirect(float way, float edge);
 
+/// The edges with no way, and those whose way leads round (`isDirect`), each in order.
+struct EdgesFailed {
+    std::vector<GridEdge> mLost;
+    std::vector<GridEdge> mRound;
+
+    bool operator==(const EdgesFailed&) const = default;
+};
+
 /// What the mesh of one size answered for the edges of one cell's pathgrid. Morrowind's own actors walk each edge
 /// straight, so each is a question with a known answer.
 struct EdgesAsked {
@@ -36,9 +45,12 @@ struct EdgesAsked {
 
     std::uint32_t mAsked = 0;
 
-    /// The edges with no way, and those whose way leads round (`isDirect`), each in order.
-    std::vector<GridEdge> mLost{};
-    std::vector<GridEdge> mRound{};
+    /// Over the ground alone.
+    EdgesFailed mGround{};
+
+    /// Of those with no way over the ground, asked again with the pathgrid's own links allowed, as the game asks. None
+    /// in the record of a run from before they were.
+    std::optional<EdgesFailed> mLinked{};
 
     bool operator==(const EdgesAsked&) const = default;
 };

@@ -15,6 +15,9 @@ enum class NavQuestion : std::uint8_t {
     /// The two nodes of an edge of a pathgrid, which is short.
     Edge,
 
+    /// Those of an edge with no way, asked again over the pathgrid's own links.
+    Linked,
+
     /// The two of a cell's nodes that lie furthest apart and that a creature still travels between.
     Across,
 };

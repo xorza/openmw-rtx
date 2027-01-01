@@ -73,12 +73,19 @@ Known byPlace(const std::span<const EdgesAsked> asked) {
     return known;
 }
 
-/// The edges of `one` that answer worse than in `other`: `lost` is why of one with no way, `round` of one led round.
+/// Why an edge is noted.
+struct Whys {
+    std::string_view mLost;
+    std::string_view mRound;
+    std::string_view mLinkedLost;
+    std::string_view mLinkedRound;
+};
+
+/// The edges of `one` that answer worse than in `other`.
 std::vector<EdgeNoted> findFallen(
     const std::span<const EdgesAsked> one,
     const std::span<const EdgesAsked> other,
-    const std::string_view lost,
-    const std::string_view round
+    const Whys& whys
 ) {
     const Known known = byPlace(other);
     std::vector<EdgeNoted> fallen;
@@ -88,14 +95,32 @@ std::vector<EdgeNoted> findFallen(
             continue;
         }
         const EdgesAsked& was = *found->second;
-        for (const GridEdge& edge : place.mLost) {
-            if (!holds(was.mLost, edge)) {
-                fallen.push_back(EdgeNoted{ place.mCell, place.mWalker, edge, std::string(lost) });
+        const auto note = [&](const GridEdge& edge, const std::string_view why) {
+            fallen.push_back(EdgeNoted{ place.mCell, place.mWalker, edge, std::string(why) });
+        };
+        for (const GridEdge& edge : place.mGround.mLost) {
+            if (!holds(was.mGround.mLost, edge)) {
+                note(edge, whys.mLost);
             }
         }
-        for (const GridEdge& edge : place.mRound) {
-            if (!holds(was.mLost, edge) && !holds(was.mRound, edge)) {
-                fallen.push_back(EdgeNoted{ place.mCell, place.mWalker, edge, std::string(round) });
+        for (const GridEdge& edge : place.mGround.mRound) {
+            if (!holds(was.mGround.mLost, edge) && !holds(was.mGround.mRound, edge)) {
+                note(edge, whys.mRound);
+            }
+        }
+        if (!place.mLinked.has_value() || !was.mLinked.has_value()) {
+            continue;
+        }
+        // One that had a way over the ground is noted by that already.
+        for (const GridEdge& edge : place.mLinked->mLost) {
+            if (holds(was.mGround.mLost, edge) && !holds(was.mLinked->mLost, edge)) {
+                note(edge, whys.mLinkedLost);
+            }
+        }
+        for (const GridEdge& edge : place.mLinked->mRound) {
+            if (holds(was.mGround.mLost, edge) && !holds(was.mLinked->mLost, edge)
+                && !holds(was.mLinked->mRound, edge)) {
+                note(edge, whys.mLinkedRound);
             }
         }
     }
@@ -108,11 +133,23 @@ bool isDirect(const float way, const float edge) {
 }
 
 std::vector<EdgeNoted> findWorse(const std::span<const EdgesAsked> now, const std::span<const EdgesAsked> before) {
-    return findFallen(now, before, "had a way", "had a direct way");
+    return findFallen(
+        now, before,
+        { .mLost = "had a way",
+            .mRound = "had a direct way",
+            .mLinkedLost = "had a way over links",
+            .mLinkedRound = "had a direct way over links" }
+    );
 }
 
 std::vector<EdgeNoted> findBetter(const std::span<const EdgesAsked> now, const std::span<const EdgesAsked> before) {
-    return findFallen(before, now, "has a way now", "has a direct way now");
+    return findFallen(
+        before, now,
+        { .mLost = "has a way now",
+            .mRound = "has a direct way now",
+            .mLinkedLost = "has a way over links now",
+            .mLinkedRound = "has a direct way over links now" }
+    );
 }
 
 std::vector<EdgeNoted> findCrossed(const std::span<const EdgesAsked> asked) {
@@ -130,8 +167,8 @@ std::vector<EdgeNoted> findCrossed(const std::span<const EdgesAsked> asked) {
                     || Common::length2(more) == 0.0f) {
                     continue;
                 }
-                for (const GridEdge& edge : small->mLost) {
-                    if (!holds(large->mLost, edge)) {
+                for (const GridEdge& edge : small->mGround.mLost) {
+                    if (!holds(large->mGround.mLost, edge)) {
                         crossed.push_back(EdgeNoted{ small->mCell, small->mWalker, edge, "open to " + large->mWalker });
                     }
                 }
@@ -148,11 +185,17 @@ std::string describeEdges(const std::span<const EdgesAsked> asked) {
             "[{}]\nwalker = {}\nhalf = {}, {}, {}\nasked = {}\n", place.mCell, place.mWalker, place.mHalfExtents.x,
             place.mHalfExtents.y, place.mHalfExtents.z, place.mAsked
         );
-        if (!place.mLost.empty()) {
-            text += "lost = " + listed(place.mLost) + '\n';
-        }
-        if (!place.mRound.empty()) {
-            text += "round = " + listed(place.mRound) + '\n';
+        const auto list = [&](const std::string_view name, const std::vector<GridEdge>& edges) {
+            if (!edges.empty()) {
+                text += std::format("{} = {}\n", name, listed(edges));
+            }
+        };
+        list("lost", place.mGround.mLost);
+        list("round", place.mGround.mRound);
+        if (place.mLinked.has_value()) {
+            text += std::format("asked over links = {}\n", place.mGround.mLost.size());
+            list("lost over links", place.mLinked->mLost);
+            list("round over links", place.mLinked->mRound);
         }
     }
     return text;
@@ -171,9 +214,15 @@ std::vector<EdgesAsked> readEdges(const BlockFile& file) {
                 const float count = file.notNegative(field, "a count");
                 place.mAsked = static_cast<std::uint32_t>(count);
             } else if (field.mName == "lost") {
-                place.mLost = readList(file, field);
+                place.mGround.mLost = readList(file, field);
             } else if (field.mName == "round") {
-                place.mRound = readList(file, field);
+                place.mGround.mRound = readList(file, field);
+            } else if (field.mName == "asked over links") {
+                place.mLinked.emplace();
+            } else if (place.mLinked.has_value() && field.mName == "lost over links") {
+                place.mLinked->mLost = readList(file, field);
+            } else if (place.mLinked.has_value() && field.mName == "round over links") {
+                place.mLinked->mRound = readList(file, field);
             } else {
                 file.refuseUnknown(field, "record of edges");
             }
@@ -244,6 +293,9 @@ std::string summarizeEdges(const std::span<const EdgesAsked> asked) {
         std::uint64_t mAsked = 0;
         std::uint64_t mLost = 0;
         std::uint64_t mRound = 0;
+
+        /// None where a place was asked without the links.
+        std::optional<std::uint64_t> mLinkedLost = 0;
     };
 
     std::map<std::string_view, Sum> sums;
@@ -251,19 +303,28 @@ std::string summarizeEdges(const std::span<const EdgesAsked> asked) {
         Sum& sum = sums[place.mWalker];
         ++sum.mPlaces;
         sum.mAsked += place.mAsked;
-        sum.mLost += place.mLost.size();
-        sum.mRound += place.mRound.size();
+        sum.mLost += place.mGround.mLost.size();
+        sum.mRound += place.mGround.mRound.size();
+        if (!place.mLinked.has_value()) {
+            sum.mLinkedLost.reset();
+        } else if (sum.mLinkedLost.has_value()) {
+            *sum.mLinkedLost += place.mLinked->mLost.size();
+        }
     }
 
     std::string text;
     for (const auto& [walker, sum] : sums) {
         text += std::format(
-            "  {:<8} {:>7} edges in {:>4} places, {:>5} with no way ({:.2f}%), {:>5} led round ({:.2f}%)\n", walker,
+            "  {:<8} {:>7} edges in {:>4} places, {:>5} with no way ({:.2f}%), {:>5} led round ({:.2f}%)", walker,
             sum.mAsked, sum.mPlaces, sum.mLost,
             100.0 * static_cast<double>(sum.mLost) / static_cast<double>(std::max<std::uint64_t>(sum.mAsked, 1)),
             sum.mRound,
             100.0 * static_cast<double>(sum.mRound) / static_cast<double>(std::max<std::uint64_t>(sum.mAsked, 1))
         );
+        if (sum.mLinkedLost.has_value()) {
+            text += std::format(", {:>5} with none over links either", *sum.mLinkedLost);
+        }
+        text += '\n';
     }
     return text;
 }

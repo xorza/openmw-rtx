@@ -1,8 +1,6 @@
 # Open issues
 
 - Configuring a build warns that the 2026 copyright year predates the 2027 revision.
-- `omw nav` asks a pathgrid's edges without the pathgrid's own links, so neither it nor `nav --ab` shows a change to how
-  those are joined.
 - An edge may have a way or none by what was loaded before its cell. With the pathgrid's links allowed, a person in the
   Fullrest Repack's cell -104,4 had a way over edge 159-160 in one run of the whole content, none in two others, and
   none in six runs of the cell alone. No other of 843,155 edges differed between those runs.
