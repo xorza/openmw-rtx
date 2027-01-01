@@ -4,6 +4,7 @@ openmw_add_benchmark(
     openmw_content_benchmark
     SOURCES
         main.cpp
+        owncontent.cpp
     LINKS
         openmw-common-hash
         openmw-common-text

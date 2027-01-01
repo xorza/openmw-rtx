@@ -88,8 +88,8 @@ struct WindowRequest {
 /// where a command is framed and asked in the one place a run is hosted (`runHosted`): framing a command
 /// writes no setting and touches no process, so a frame can be made, and tested, without a run.
 struct HostAsks {
-    /// `[Groundcover] enabled`: the world reads the groundcover files only where it says
-    /// (`World::loadGroundcoverFiles`), so the run's answer is written where the world reads it, as the
+    /// `[Groundcover] enabled`: the start reads the groundcover files only where it says
+    /// (`Engine::startReading`), so the run's answer is written where the start reads it, as the
     /// companion maps' rules are.
     bool mGroundcover = false;
 

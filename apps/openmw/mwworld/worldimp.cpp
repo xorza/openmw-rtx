@@ -115,7 +115,6 @@ osg::Vec3f getActorVelocity(const MWPhysics::PhysicsSystem& physics, const Const
     const osg::Vec3f displacement = physicsActor->getPosition() - physicsActor->getPreviousPosition();
     return displacement / physics.getPhysicsDt();
 }
-
 } // namespace
 
 void World::adjustSky() {

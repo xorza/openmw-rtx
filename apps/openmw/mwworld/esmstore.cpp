@@ -384,7 +384,7 @@ void ESMStore::load(ESM::ESMReader& esm, Loading::Listener* listener, ESM::Dialo
             RecordId id = it->second->load(esm);
             if (id.mIsDeleted) {
                 it->second->eraseStatic(id.mId);
-                dialogue = nullptr; // it may be the one erased
+                dialogue = nullptr; // what lines follow are the erased one's
                 continue;
             }
 

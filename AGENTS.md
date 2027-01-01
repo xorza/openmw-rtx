@@ -143,7 +143,8 @@ The user runs the harness through the Zed tasks in `.zed/tasks.json`, one task a
   `./omw record <dir>/nav.jsonl --against=<dir>/nav.jsonl` holds two of them together, the digest of all the tiles
   too. A change that moves a tile raises `Nav::TileStore::sVersion`.
 - The content's reading: `OPENMW_CONTENT_BENCH_FILES=<file> ./omw micro content`, the file a path a line in the order
-  they load. `read` is what a start does with them, `cells` every cell loaded as play does.
+  they load. `read` is what a start does with them, `cells` every cell loaded as play does. Without the variable it
+  reads a small file of its own, which only says that the bench runs.
 - A new bench is one `openmw_add_benchmark` call in `apps/benchmarks/`.
 - An A/B reads medians and the p99, never a mean — the zones' from the record `--json` writes, since the `gpu` row is
   each zone's share of the mean.

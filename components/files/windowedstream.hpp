@@ -1,7 +1,7 @@
 #pragma once
 
+#include <algorithm>
 #include <cstddef>
-#include <cstring>
 #include <memory>
 #include <optional>
 
@@ -26,7 +26,8 @@ public:
     /// Answers how many of the `size` bytes there were.
     std::size_t read(void* const to, const std::size_t size) {
         if (size <= mHeld - mAt) {
-            std::memcpy(to, mWindow.get() + mAt, size);
+            // Not `memcpy`, which may be given no null even for no bytes, as an empty vector has for its data.
+            std::copy_n(mWindow.get() + mAt, size, static_cast<char*>(to));
             mAt += size;
             return size;
         }

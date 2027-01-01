@@ -17,8 +17,6 @@
 #include "navmeshplaceloader.hpp"
 #include "navmeshplaces.hpp"
 
-namespace ESM {}
-
 namespace Nav {
 struct BuildSettings;
 }

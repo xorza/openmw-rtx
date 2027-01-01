@@ -18,11 +18,13 @@
 #include <apps/openmw/mwworld/cellstore.hpp>
 #include <apps/openmw/mwworld/livecellref.hpp>
 #include <apps/openmw/mwworld/ptr.hpp>
+#include <apps/openmw/mwworld/store.hpp>
 #include <apps/openmw/mwworld/worldmodel.hpp>
 #include <apps/openmw_tests/mwlua/quietlua.hpp>
 #include <components/esm/defs.hpp>
 #include <components/esm/position.hpp>
 #include <components/esm/refid.hpp>
+#include <components/esm3/cellref.hpp>
 #include <components/esm3/cellstate.hpp>
 #include <components/esm3/esmreader.hpp>
 #include <components/esm3/esmwriter.hpp>
@@ -87,7 +89,13 @@ public:
         return found;
     }
 
-    void add(const ESM::RefId& id, const LiveCellRef<ESM::Miscellaneous>& reference) {
+    /// So many more cups, which no file placed.
+    void addCups(const ESM::RefId& id, const std::int32_t count) {
+        ESM::CellRef added;
+        added.blank();
+        added.mRefID = sCup;
+        added.mCount = count;
+        const LiveCellRef<ESM::Miscellaneous> reference(added, mContent.mStore.get<ESM::Miscellaneous>().find(sCup));
         CellStore& in = cell(id);
         mCells.registerPtr(Ptr(in.insert(&reference), &in));
     }
@@ -219,14 +227,7 @@ TEST_F(SavedCellsTest, whatChangedComesBack) {
         putAt(game.placed(sHome, 1), 100);
         game.placed(sHome, 2).getCellRef().setCount(7);
         game.placed(sRoom, 3).getRefData().disable();
-
-        const auto cup = makeRecord<ESM::Miscellaneous>("cup");
-        ESM::CellRef added;
-        added.blank();
-        added.mRefID = sCup;
-        added.mCount = 5;
-        const LiveCellRef<ESM::Miscellaneous> reference(added, &cup);
-        game.add(sRoom, reference);
+        game.addCups(sRoom, 5);
     });
 
     Game game(mContent);

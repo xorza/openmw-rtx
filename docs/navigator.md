@@ -188,9 +188,10 @@ worker          TileGeometry ── triangles, water, links of one tile
 - **A place is named by its tiles' keys.** After a content change every place is gathered again, and only those that
   changed are built. Refused: a record a place of what it was made from, since one plugin can change any record.
 - **An index in memory finds a tile's place, and stands for "prepared"** (`Nav::PlaceIndex`). It is written
-  last, under a key of the settings and of the stamps of the content files and models
-  (`MWWorld::makeNavMeshContentKey`). A stamp that lies costs a build and never gives a wrong tile. Refused: asking by
-  the cell a tile lies in, which carries the cell through the scene, the job and the store.
+  last, under a key of the settings, of the stamps of the content files and models, and of the records themselves, which
+  a load script changes with no file (`MWWorld::makeNavMeshContentKey`). A stamp that lies costs a build and never gives
+  a wrong tile. Refused: asking by the cell a tile lies in, which carries the cell through the scene, the job and the
+  store.
 - **The running game goes on writing the navigator's tiles** *(user)*: those a script changed, those of a creature a
   script brought, and those at the edge of the loaded cells. Refused: building each of these up front, at every size.
 - **A tile that holds what moved is never kept** *(user)* (`Nav::TileGeometry::mHoldsMoved`), as Unreal keeps a baked

@@ -131,7 +131,8 @@ Accessors, stamps and hooks on state upstream already keeps:
   `ObjectPaging` read it, where each read the files again by a rule of its own. Gone: `Cell::mMovedRefs`, `mLeasedRefs`,
   `postLoad`, `MovedCellRefTracker`, `readRefs`, `getRefCount`, `getRefCells`, `CellRefList::remove`, and the readers a
   `CellStore` held. A move into a room (`MVRF` with `CNAM`) is read, where it ended the reading of its cell.
-- A line of a deleted topic is left out in `ESMStore::load`, where it was written to freed memory.
+- A line of a deleted topic is left out in `ESMStore::load`, where it went to the topic before it, or to freed memory
+  where that was the one deleted.
 - The local map's pictures and fog stand in a layer widget each (`LocalMapBase::mMapLayer`, `mFogLayer`): MyGUI sorts a
   widget's children by depth again at each one added, and the map adds hundreds.
 - **A save builds only the cells it holds an object of** (`WorldModel::readCellState`, once `readRecord`): half of a

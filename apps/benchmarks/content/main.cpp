@@ -7,6 +7,7 @@
 #include <fstream>
 #include <iostream>
 #include <memory>
+#include <optional>
 #include <set>
 #include <span>
 #include <stdexcept>
@@ -35,18 +36,14 @@
 #include <components/platform/process.hpp>
 #include <components/vfs/manager.hpp>
 
+#include "owncontent.hpp"
+
 namespace MWWorld {
 namespace {
 constexpr const char* sFilesVariable = "OPENMW_CONTENT_BENCH_FILES";
 
-/// The content files the environment's list names, one path a line, in the order they load.
-std::vector<std::filesystem::path> readFileList() {
-    // Before a thread of the bench starts.
-    // NOLINTNEXTLINE(concurrency-mt-unsafe): nothing sets a variable here
-    const char* const path = std::getenv(sFilesVariable);
-    if (path == nullptr) {
-        throw std::runtime_error(std::format("{} names no list of content files, one path a line", sFilesVariable));
-    }
+/// The content files a list names, one path a line, in the order they load.
+std::vector<std::filesystem::path> readFileList(const char* const path) {
     std::ifstream list(path);
     std::vector<std::filesystem::path> files;
     for (std::string line; std::getline(list, line);) {
@@ -170,12 +167,19 @@ int main(std::int32_t argc, char** argv) {
     Log::sMinDebugLevel = Debug::Error;
     MWClass::registerClasses();
     try {
-        MWWorld::registerBenches(MWWorld::readFileList());
+        // Before a thread of the bench starts.
+        // NOLINTNEXTLINE(concurrency-mt-unsafe): nothing sets a variable here
+        const char* const list = std::getenv(MWWorld::sFilesVariable);
+        std::optional<MWWorld::OwnContent> own;
+        if (list == nullptr || *list == '\0') {
+            own.emplace();
+        }
+        MWWorld::registerBenches(own.has_value() ? std::vector{ own->getFile() } : MWWorld::readFileList(list));
+        benchmark::RunSpecifiedBenchmarks();
+        benchmark::Shutdown();
     } catch (const std::exception& failure) {
         std::cerr << failure.what() << '\n';
         return EXIT_FAILURE;
     }
-    benchmark::RunSpecifiedBenchmarks();
-    benchmark::Shutdown();
     return EXIT_SUCCESS;
 }

@@ -91,6 +91,15 @@ TEST(WindowedStreamTest, theWindowIsNeverSeen) {
     }
 }
 
+/// No bytes may be read into nowhere, as into an empty vector: a save with no picture of its own asks for that.
+TEST(WindowedStreamTest, noBytesAreReadIntoNowhere) {
+    WindowedStream stream(std::make_unique<std::istringstream>("ab"), 2);
+    EXPECT_EQ(stream.read(nullptr, 0), 0U);
+    EXPECT_EQ(stream.peek(), 'a');
+    EXPECT_EQ(stream.read(nullptr, 0), 0U);
+    EXPECT_EQ(stream.tell(), 0U);
+}
+
 /// The stream behind is asked once a window, and not for a seek inside it, back to its first byte or on to its end.
 TEST(WindowedStreamTest, theStreamIsAskedOnceAWindow) {
     const std::string text = makeText();

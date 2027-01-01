@@ -74,9 +74,9 @@ private:
     std::vector<Said> mSaid;
 };
 
-/// What one caller of `ObjectStorage::collect` keeps from one call to the next: the
-/// buffers an implementation uses. Made by `makeCollector` and handed back to every call that caller
-/// makes, so a thread reuses them and two threads never share them.
+/// What one caller of `ObjectStorage::collect` keeps from one call to the next: the buffers an
+/// implementation uses. Made by `makeCollector` and handed back to every call that caller makes, so a
+/// thread reuses them and two threads never share them.
 class RefCollector {
 public:
     virtual ~RefCollector() = default;

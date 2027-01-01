@@ -115,7 +115,6 @@ all.
 The navigation mesh's walk after a change of content, on the Repack: 18.9 s with every cell's references in memory and
 no lock on the readers, and 18.9 s without. The threads spend it gathering geometry.
 
-
 A table of 4,096 recent names in the reader, before the shared table of names: 1.98 s against 2.00 s to the first video,
 0.555 s against 0.565 s for a save. That is inside the spread of the runs.
 

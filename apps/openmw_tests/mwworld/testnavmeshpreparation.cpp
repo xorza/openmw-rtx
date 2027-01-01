@@ -43,6 +43,7 @@
 #include <components/esm3/loadcrea.hpp>
 #include <components/esm3/loadland.hpp>
 #include <components/esm3/loadlevlist.hpp>
+#include <components/esm3/loadligh.hpp>
 #include <components/esm3/loadmisc.hpp>
 #include <components/esm3/loadstat.hpp>
 #include <components/esmterrain/storage.hpp>
@@ -596,8 +597,44 @@ TEST_F(NavMeshPreparationTest, theContentsKeyMovesWithWhatTheMeshIsMadeOf) {
     const ContentStore::Key withStand = makeKey();
     EXPECT_NE(withStand, key);
 
+    // A load script changes records, and no file with them.
+    const auto write = [&]<class Record>(const Record& record) { mStore.getWritable<Record>().insertStatic(record); };
+    ESM::Static other = stand;
+    other.mId = ESM::RefId::stringRefId("other");
+    other.mModel = "other.osgt";
+    write(other);
+    const ContentStore::Key withBoth = makeKey();
+    std::swap(stand.mModel, other.mModel);
+    write(stand);
+    write(other);
+    EXPECT_NE(makeKey(), withBoth) << "the two stand where the other stood";
+    std::swap(stand.mModel, other.mModel);
+    write(stand);
+    write(other);
+    EXPECT_EQ(makeKey(), withBoth);
+
+    ESM::Light lamp;
+    lamp.blank();
+    lamp.mId = ESM::RefId::stringRefId("lamp");
+    lamp.mModel = "cup.osgt";
+    write(lamp);
+    const ContentStore::Key withLamp = makeKey();
+    lamp.mData.mFlags |= ESM::Light::Carry;
+    write(lamp);
+    EXPECT_NE(makeKey(), withLamp) << "nothing collides with a lamp that can be carried";
+
+    ESM::CreatureLevList list;
+    list.blank();
+    list.mId = ESM::RefId::stringRefId("list");
+    write(list);
+    const ContentStore::Key withList = makeKey();
+    list.mList.push_back({ .mId = ESM::RefId::stringRefId("rat"), .mLevel = 1 });
+    write(list);
+    const ContentStore::Key withRat = makeKey();
+    EXPECT_NE(withRat, withList);
+
     std::ofstream(second) << "three";
-    EXPECT_NE(makeKey(), withStand);
+    EXPECT_NE(makeKey(), withRat);
 }
 } // namespace
 } // namespace MWWorld

@@ -13,6 +13,7 @@
 #include <span>
 #include <sstream>
 #include <string>
+#include <string_view>
 #include <tuple>
 #include <type_traits>
 #include <utility>
@@ -35,6 +36,7 @@
 #include <components/files/configurationmanager.hpp>
 #include <components/files/conversion.hpp>
 #include <components/loadinglistener/loadinglistener.hpp>
+#include <components/testing/contentfile.hpp>
 #include <components/testing/util.hpp>
 // Every record type whole, which the type lists below detect a member of: one left incomplete would drop out of the
 // lists unseen.
@@ -657,6 +659,40 @@ TEST(MWWorldStoreTest, shouldLoadDialogueWithInfos) {
     const ESM::Dialogue* dialogue = esmStore.get<ESM::Dialogue>().search(ESM::RefId::stringRefId("dialogue"));
     ASSERT_NE(dialogue, nullptr);
     EXPECT_THAT(dialogue->mInfo, ElementsAre(HasIdEqualTo("info0"), HasIdEqualTo("info1"), HasIdEqualTo("info2")));
+}
+
+/// The lines behind a deleted topic go with it, and not to the topic the file wrote before it.
+TEST(MWWorldStoreTest, linesOfADeletedDialogueAreLeftOut) {
+    const auto makeTopic = [](const std::string_view id) {
+        ESM::Dialogue topic;
+        topic.blank();
+        topic.mId = ESM::RefId::stringRefId(id);
+        topic.mStringId = id;
+        return topic;
+    };
+    const auto makeLine = [](const std::string_view id) {
+        ESM::DialInfo line;
+        line.blank();
+        line.mId = ESM::RefId::stringRefId(id);
+        return line;
+    };
+    const std::filesystem::path path = TestingOpenMW::outputFilePath("topics.esm");
+    {
+        TestingOpenMW::ContentFile file(path);
+        file.add(makeTopic("kept"));
+        file.add(makeLine("of kept"));
+        file.add(makeTopic("gone"), true);
+        file.add(makeLine("of gone"));
+    }
+
+    MWWorld::ESMStore esmStore;
+    loadEsmStore(0, std::make_unique<std::ifstream>(path, std::ios::binary), esmStore);
+    esmStore.setUp();
+
+    EXPECT_EQ(esmStore.get<ESM::Dialogue>().search(ESM::RefId::stringRefId("gone")), nullptr);
+    const ESM::Dialogue* const kept = esmStore.get<ESM::Dialogue>().search(ESM::RefId::stringRefId("kept"));
+    ASSERT_NE(kept, nullptr);
+    EXPECT_THAT(kept->mInfo, ElementsAre(HasIdEqualTo("of kept")));
 }
 
 TEST(MWWorldStoreTest, shouldIgnoreNextWhenLoadingDialogueInfos) {
