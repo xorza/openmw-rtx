@@ -4,6 +4,7 @@
 #include <filesystem>
 #include <memory>
 #include <optional>
+#include <string_view>
 
 #include <osg/ref_ptr>
 
@@ -75,6 +76,7 @@ class SoundManager;
 
 namespace MWWorld {
 class World;
+class ContentRead;
 struct LoadedContent;
 } // namespace MWWorld
 
@@ -153,6 +155,8 @@ class Engine {
     std::shared_ptr<SceneUtil::WorkQueue> mWorkQueue;
     std::unique_ptr<SceneUtil::UnrefQueue> mUnrefQueue;
     std::unique_ptr<MWWorld::LoadedContent> mContent;
+    /// Null once `mContent` is whole.
+    std::unique_ptr<MWWorld::ContentRead> mContentRead;
     std::unique_ptr<MWWorld::World> mWorld;
     std::unique_ptr<MWSound::SoundManager> mSoundManager;
     std::unique_ptr<MWScript::ScriptManager> mScriptManager;
@@ -214,11 +218,16 @@ class Engine {
 
     bool frame(std::uint32_t frameNumber, float frametime);
 
+    /// Opens the archives, and starts reading the content files into `mContent`.
+    void startReading();
+
     /// Makes what the loading screen itself needs, and what holds the content once it is read.
     void prepareEngine();
 
     /// One step of the start.
     struct StartJob {
+        /// What the log calls it.
+        std::string_view mName;
         /// The step's share of the bar, beside the others'.
         float mWeight;
         void (Engine::*mRun)(Loading::Listener& screen);

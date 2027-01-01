@@ -68,11 +68,14 @@ protected:
         TestingOpenMW::ContentFile(mFolder / file, {}, version).add(makeStatic(id, model));
     }
 
-    void read(const std::vector<std::string>& files, const std::vector<std::string>& grass = {}) {
-        const ContentList list{
+    ContentList list(const std::vector<std::string>& files, const std::vector<std::string>& grass = {}) const {
+        return ContentList{
             .mFolders = Files::Collections(Files::PathContainer{ mFolder }), .mFiles = files, .mGroundcoverFiles = grass
         };
-        readContent(list, mVFS, mReports.mStop.get_token(), mReports, mContent);
+    }
+
+    void read(const std::vector<std::string>& files, const std::vector<std::string>& grass = {}) {
+        readContent(list(files, grass), mVFS, mReports.mStop.get_token(), mReports, mContent);
     }
 
     std::string modelOf(const std::string_view id) const {
@@ -127,6 +130,20 @@ TEST_F(ContentReadTest, aFileThatCannotBeReadThrowsByItsName) {
             EXPECT_NE(std::string_view(failure.what()).find(file), std::string_view::npos) << failure.what();
         }
     }
+}
+
+TEST_F(ContentReadTest, aReadingOnItsOwnThreadEndsInFinish) {
+    ContentRead reading(list({ "base.esm", "first.esp" }), mVFS, mContent);
+    reading.finish(mReports);
+    EXPECT_EQ(modelOf("chair"), "first.nif");
+
+    LoadedContent other;
+    ContentRead failing(list({ "base.esm", "missing.esp" }), mVFS, other);
+    EXPECT_THROW(failing.finish(mReports), std::runtime_error);
+
+    // Never finished, as where the renderer refuses the card.
+    LoadedContent abandoned;
+    const ContentRead left(list({ "base.esm", "first.esp" }), mVFS, abandoned);
 }
 } // namespace
 } // namespace MWWorld

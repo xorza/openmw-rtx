@@ -6,9 +6,9 @@
 #include <cstdint>
 #include <exception>
 #include <filesystem>
+#include <format>
 #include <fstream>
 #include <functional>
-#include <future>
 #include <ios>
 #include <memory>
 #include <optional>
@@ -69,7 +69,6 @@
 #include <components/files/multidircollection.hpp>
 #include <components/l10n/manager.hpp>
 #include <components/l10n/messagebundles.hpp>
-#include <components/loadinglistener/asynclistener.hpp>
 #include <components/loadinglistener/loadinglistener.hpp>
 #include <components/resource/resourcesystem.hpp>
 #include <components/resource/scenemanager.hpp>
@@ -331,6 +330,8 @@ OMW::Engine::Engine(Files::ConfigurationManager& configurationManager)
 }
 
 OMW::Engine::~Engine() {
+    mContentRead = nullptr;
+
     // **The threads that read the managers end before the managers do.** A frame the renderer threw
     // out of on purpose left the Lua worker inside its update; and the ray tracer's cell reader marks
     // the visibility gates through the script manager until the world's renderer lets it go.
@@ -431,16 +432,7 @@ void OMW::Engine::setWindowIcon() {
     }
 }
 
-void OMW::Engine::prepareEngine() {
-    const std::optional<std::filesystem::path> hostSaves = mHost->getSavesFolder();
-    mStateManager = std::make_unique<MWState::StateManager>(
-        hostSaves.value_or(mCfgMgr.getUserDataPath() / "saves"), mContentFiles
-    );
-    mEnvironment.setStateManager(*mStateManager);
-
-    osg::ref_ptr<osg::Group> rootNode(new osg::Group);
-    mRenderer->setTraversalRoot(*rootNode);
-
+void OMW::Engine::startReading() {
     mCfgMgr.filterOutNonExistingPaths(mDataDirs);
     mDataDirs.insert(mDataDirs.begin(), mResDir / "vfs");
     mFileCollections = Files::Collections(mDataDirs);
@@ -450,6 +442,28 @@ void OMW::Engine::prepareEngine() {
         mVFS.get(), mFileCollections, mArchives, true, Settings::general().mIgnoredDataNames,
         &mEncoder.get()->getStatelessEncoder()
     );
+
+    mContent = std::make_unique<MWWorld::LoadedContent>();
+    mContentRead = std::make_unique<MWWorld::ContentRead>(
+        MWWorld::ContentList{
+            .mFolders = mFileCollections,
+            .mFiles = mContentFiles,
+            .mGroundcoverFiles = Settings::groundcover().mEnabled ? mGroundcoverFiles : std::vector<std::string>{},
+            .mEncoding = mEncoding,
+        },
+        *mVFS, *mContent
+    );
+}
+
+void OMW::Engine::prepareEngine() {
+    const std::optional<std::filesystem::path> hostSaves = mHost->getSavesFolder();
+    mStateManager = std::make_unique<MWState::StateManager>(
+        hostSaves.value_or(mCfgMgr.getUserDataPath() / "saves"), mContentFiles
+    );
+    mEnvironment.setStateManager(*mStateManager);
+
+    osg::ref_ptr<osg::Group> rootNode(new osg::Group);
+    mRenderer->setTraversalRoot(*rootNode);
 
     mResourceSystem = std::make_unique<Resource::ResourceSystem>(
         mVFS.get(), Settings::cells().mCacheExpiryDelay, &mEncoder.get()->getStatelessEncoder()
@@ -479,7 +493,6 @@ void OMW::Engine::prepareEngine() {
     mEnvironment.setSoundManager(*mSoundManager);
 
     // Create the world
-    mContent = std::make_unique<MWWorld::LoadedContent>();
     mWorld = std::make_unique<MWWorld::World>(
         *mContent, mResourceSystem.get(), mActivationDistanceOverride, mCellName, mCfgMgr.getUserDataPath(),
         mHost->getStoresFolder(mCfgMgr.getCachePath())
@@ -490,7 +503,12 @@ void OMW::Engine::prepareEngine() {
 
     const MWWorld::Store<ESM::GameSetting>* gmst = &mWorld->getStore().get<ESM::GameSetting>();
     mL10nManager->setGmstLoader(
-        [gmst, misses = std::set<std::string, CiComp>()](std::string_view gmstName) mutable -> const std::string* {
+        [this, gmst,
+            misses = std::set<std::string, CiComp>()](std::string_view gmstName) mutable -> const std::string* {
+            if (mContentRead != nullptr) {
+                Log(Debug::Error) << "GMST " << gmstName << " asked for before the content is read";
+                return nullptr;
+            }
             const ESM::GameSetting* res = gmst->search(gmstName);
             if (res && res->mValue.getType() == ESM::VT_String) {
                 return &res->mValue.getString();
@@ -592,21 +610,19 @@ void OMW::Engine::prepareEngine() {
         keybinderUser, keybinderUserExists, userGameControllerdb, gameControllerdb
     );
     mEnvironment.setInputManager(*mInputManager);
-
-    mWindowManager->setStore(mWorld->getStore());
 }
 
 void OMW::Engine::load() {
     constexpr std::array always{
-        StartJob{ .mWeight = 3.5f, .mRun = &Engine::loadContent },
-        StartJob{ .mWeight = 0.5f, .mRun = &Engine::setUpContent },
-        StartJob{ .mWeight = 5.f, .mRun = &Engine::prepareRenderer },
-        StartJob{ .mWeight = 3.f, .mRun = &Engine::prepareNavigation },
-        StartJob{ .mWeight = 1.f, .mRun = &Engine::startWorld },
+        StartJob{ .mName = "content", .mWeight = 3.5f, .mRun = &Engine::loadContent },
+        StartJob{ .mName = "content set-up", .mWeight = 0.5f, .mRun = &Engine::setUpContent },
+        StartJob{ .mName = "renderer", .mWeight = 5.f, .mRun = &Engine::prepareRenderer },
+        StartJob{ .mName = "navigation", .mWeight = 3.f, .mRun = &Engine::prepareNavigation },
+        StartJob{ .mName = "world", .mWeight = 1.f, .mRun = &Engine::startWorld },
     };
     std::vector<StartJob> jobs(always.begin(), always.end());
     if (!mSaveGameFile.empty()) {
-        jobs.push_back(StartJob{ .mWeight = 4.f, .mRun = &Engine::openSave });
+        jobs.push_back(StartJob{ .mName = "save", .mWeight = 4.f, .mRun = &Engine::openSave });
     }
 
     std::vector<Loading::Stage> stages;
@@ -621,28 +637,17 @@ void OMW::Engine::load() {
     for (const StartJob& job : jobs) {
         screen.startStage();
         const Loading::ScopedLoad own(&screen);
+        const auto start = std::chrono::steady_clock::now();
         (this->*job.mRun)(screen);
+        const std::chrono::duration<double, std::milli> took = std::chrono::steady_clock::now() - start;
+        Log(Debug::Info) << std::format("Start: {} in {:.0f} ms", job.mName, took.count());
     }
 }
 
 void OMW::Engine::loadContent(Loading::Listener& screen) {
-    // The thread opens no load of its own: what it reports last is dropped with the queue, and an end among it
-    // would leave the load open for good.
-    Loading::AsyncListener asyncListener(screen);
-    const MWWorld::ContentList list{ .mFolders = mFileCollections,
-        .mFiles = mContentFiles,
-        .mGroundcoverFiles = Settings::groundcover().mEnabled ? mGroundcoverFiles : std::vector<std::string>{},
-        .mEncoding = mEncoding };
-    auto dataLoading
-        = std::async(std::launch::async, [&] { MWWorld::readContent(list, *mVFS, {}, asyncListener, *mContent); });
-
-    using namespace std::chrono_literals;
-    while (dataLoading.wait_for(50ms) != std::future_status::ready) {
-        asyncListener.update();
-        // Keep the window responsive while the loading reports no progress
-        screen.increaseProgress(0);
-    }
-    dataLoading.get();
+    mContentRead->finish(screen);
+    mContentRead = nullptr;
+    mWindowManager->setStore(mWorld->getStore());
 }
 
 void OMW::Engine::setUpContent(Loading::Listener& screen) {
@@ -750,6 +755,8 @@ void OMW::Engine::go() {
         .mCachePath = mCfgMgr.getCachePath(),
         .mUserLocalData = mCfgMgr.getUserLocalDataPath(),
         .mGameFiles = mCfgMgr.getLocalPath() };
+    // Beside the window and the renderer, which take as long.
+    startReading();
     mRenderer = mHost->createRenderer(spec);
 
     setWindowIcon();

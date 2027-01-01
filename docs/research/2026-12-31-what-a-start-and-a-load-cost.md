@@ -107,7 +107,8 @@ Every reference, the grass among them, was decoded into rows in 0.20 s on one th
 
 What several files write, on the Repack: 15,257 references are written by more than one record, 955 of them under
 another name, 1,467 deleted last. 228 are moved, 35 of those deleted by the move. None is moved in or into a room, into
-a cell no file records, or written plainly by a later file. No name goes past ASCII. Vanilla has no such reference at all.
+a cell no file records, or written plainly by a later file. No name goes past ASCII. Vanilla has no such reference at
+all.
 
 ## Tried without a gain
 
@@ -117,3 +118,30 @@ no lock on the readers, and 18.9 s without. The threads spend it gathering geome
 
 A table of 4,096 recent names in the reader, before the shared table of names: 1.98 s against 2.00 s to the first video,
 0.555 s against 0.565 s for a save. That is inside the spread of the runs.
+
+## As it landed
+
+2027-01-01, the same laptop, display and contents, by the same tool, the median. The first column is today's of the
+tables above.
+
+| | runs | before | landed |
+|---|---|---|---|
+| Repack, to the first video | 5 | 3.45 | 2.00 |
+| Repack, New Game's intro from launch | 3 | 3.62 | 2.14 |
+| Repack, straight into a save | 3 | 4.39 | 2.39 |
+| vanilla, to the first video | 5 | 0.79 | 0.60 |
+| vanilla, straight into a save | 3 | 0.93 | 0.71 |
+
+A save loaded in play, over and over, the median of the loads after the first, the builds in turn, twice:
+
+| | before the table | landed |
+|---|---|---|
+| Repack | 0.59 | 0.28 |
+| vanilla | 0.10 | 0.08 |
+
+Loaded and saved again, every saved cell held the same bytes as from the build before the table, but for the cells about
+the player, which differ between two runs of one build too. On the Repack that is 2,144 of 2,145 cells, on vanilla 306
+of 312.
+
+A start of each content under the thread sanitizer reported races inside the graphics driver alone, and none on the
+thread that reads the content.

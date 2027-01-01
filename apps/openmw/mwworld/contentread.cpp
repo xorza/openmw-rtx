@@ -1,5 +1,6 @@
 #include "contentread.hpp"
 
+#include <chrono>
 #include <cstdint>
 #include <filesystem>
 #include <map>
@@ -155,6 +156,21 @@ void readContent(
         into.mGroundcover.init(
             into.mStore.get<ESM::Static>(), list.mFolders, list.mGroundcoverFiles, list.mEncoding, &reports
         );
+    }
+}
+
+ContentRead::ContentRead(ContentList list, const VFS::Manager& vfs, LoadedContent& into) {
+    mJob.start("content", 1, [this, list = std::move(list), &vfs, &into](const std::stop_token& stop, Threads::Job&) {
+        readContent(list, vfs, stop, mReports, into);
+    });
+}
+
+void ContentRead::finish(Loading::Listener& screen) {
+    constexpr std::chrono::milliseconds patience{ 50 };
+    while (!mJob.waitFor(patience).isDone()) {
+        mReports.update(screen);
+        // Keep the window responsive while the reading reports no progress
+        screen.increaseProgress(0);
     }
 }
 } // namespace MWWorld

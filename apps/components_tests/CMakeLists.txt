@@ -70,6 +70,7 @@ target_sources(
         fx/lexer.cpp
         fx/technique.cpp
         l10n/shippedmessages.cpp
+        loadinglistener/asynclistener.cpp
         loadinglistener/screenwait.cpp
         loadinglistener/sequencestack.cpp
         lua/testasync.cpp

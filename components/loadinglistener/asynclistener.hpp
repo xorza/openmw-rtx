@@ -10,11 +10,9 @@
 #include "loadinglistener.hpp"
 
 namespace Loading {
+/// Keeps what one thread reports until another shows it, which may have no screen for it yet.
 class AsyncListener : public Listener {
 public:
-    explicit AsyncListener(Listener& baseListener)
-        : mBaseListener(baseListener) {}
-
     void setLabel(std::string_view label, bool important) override;
     void setStages(const std::vector<Stage>& stages) override;
     void startStage() override;
@@ -25,13 +23,13 @@ public:
 
     void increaseProgress(std::size_t increase) override { /* not implemented */ }
 
-    void update();
+    /// Tells `listener` what was reported since the last call.
+    void update(Listener& listener);
 
 private:
     void addCall(std::function<void(Listener&)>&& call);
     void addRangeStart(std::function<void(Listener&)>&& call);
 
-    Listener& mBaseListener;
     std::mutex mMutex;
     std::vector<std::function<void(Listener&)>> mCalls;
     std::optional<std::size_t> mProgressUpdate;

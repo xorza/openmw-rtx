@@ -272,8 +272,12 @@ them.
   and Eclipse's [`SubMonitor`](https://eclipse.org/articles/Article-Progress-Monitors/article.html) nest. A step divides
   its own share and knows nothing of the others. The class keeps the bar from going back, so no caller has to: before,
   every step filled it from its start.
-- **The start is one table under one loading screen** *(user)* (`Engine::load`): a new step is a line in it. The
-  archives are opened before the screen, whose own pictures and fonts are in them.
+- **The start is one table under one loading screen** *(user)* (`Engine::load`): a new step is a line in it, and the log
+  says how long each took. The archives are opened before the screen, whose own pictures and fonts are in them.
+- **The content files are read beside the window and the renderer** (`MWWorld::ContentRead`), which need nothing of
+  them, by one thread. Until the reading ends, its store is that thread's alone, and nothing asks for a game setting.
+  Refused: several threads, which would need a store a file and a merge that knows each record's rule, for a wait the
+  renderer mostly hides.
 - **Both logos play after the loading, over the menu already open** *(user)*. It costs the company logo's overlap with
   the content's reading, 2.6 s on a large mod list.
 - **A weight is a share of the bar, not a forecast.** A first start spends minutes in steps a warm one passes at once,
@@ -283,6 +287,21 @@ them.
   shows and the tiles actors walk on are waited for in the change's own load. Refused: the navigator's wait a frame
   later, which put a loading screen after a new game's video. Telling the navigator of the scene costs a crossing time,
   so a crossing tells it no more often than it did.
+- **Every placed object is read once and kept in one table** *(user)* (`ESM::CellReferences`): the cells in play, a
+  save, the navigation mesh, the distance and the counts all read it. Each opened the files again before, by a
+  rule of its own for which mod wins. The rule is play's: the last file to write an object decides it, and a moved one
+  stands where the last move put it. What few objects carry stands apart, and equal sets of it once, as
+  [data-oriented design](https://tweedegolf.nl/en/blog/88/data-oriented-design/) has it.
+- **The land stays on disk.** A session walks a small part of it, and each cell of it is one short read, so holding it
+  all would mean more reading, not less.
+- **The grass has a reading of its own** (`GroundcoverStore`): it thins the plants in the order the files give them,
+  before a later file overrides one, so a table already resolved is no use to it.
+- **A content file is read through a window, not mapped.** A mapped file that shrinks kills the process.
+- **A save builds the cells it holds an object of, and no others** *(user)* (`WorldModel::readCellState`). Those are
+  still built at the load: followers, scripts and Lua look objects up by number, and one missed would lose a player's
+  item without a word.
+- **A save is read to its end before the running game is cleared** (`MWState::openSave`), so one cut short costs the
+  player nothing.
 
 ## A frame
 
