@@ -26,6 +26,7 @@
 #include <limits>
 #include <optional>
 #include <span>
+#include <vector>
 
 #include <glm/geometric.hpp>
 #include <osg/Vec2i>
@@ -71,31 +72,12 @@ Places getPlacesNear(
     return { .mFirst = static_cast<std::int32_t>(low), .mLast = static_cast<std::int32_t>(high) };
 }
 
-/// The corners of a way, each once.
-class Corners {
-public:
-    explicit Corners(const std::span<glm::vec3> into)
-        : mInto(into) {}
-
-    /// Whether there is room for another after it.
-    bool add(const glm::vec3& corner) {
-        if (mCount > 0 && isSamePlace(getLast(), corner)) {
-            return true;
-        }
-        if (mCount < mInto.size()) {
-            mInto[mCount++] = corner;
-        }
-        return mCount < mInto.size();
+/// Adds `corner` where the way is not at it already.
+void addCorner(std::vector<glm::vec3>& corners, const glm::vec3& corner) {
+    if (corners.empty() || !isSamePlace(corners.back(), corner)) {
+        corners.push_back(corner);
     }
-
-    const glm::vec3& getLast() const { return mInto[mCount - 1]; }
-
-    std::size_t getCount() const { return mCount; }
-
-private:
-    std::span<glm::vec3> mInto;
-    std::size_t mCount = 0;
-};
+}
 
 /// One side of what is seen of the way ahead: a place, and which portal it is of.
 struct Bend {
@@ -149,18 +131,16 @@ std::uint8_t GraphSearch::getArea(const PolygonRef polygon) const {
     return getPolygon(polygon).mArea;
 }
 
-std::span<const PolygonRef> GraphSearch::findPath(
+void GraphSearch::findPath(
     const GraphPlace& from,
     const GraphPlace& to,
     const SearchFilter& filter,
-    const std::span<PolygonRef> into
+    std::vector<PolygonRef>& path
 ) {
-    if (into.empty()) {
-        return {};
-    }
+    path.clear();
     if (from.mPolygon == to.mPolygon) {
-        into.front() = from.mPolygon;
-        return into.first(1);
+        path.push_back(from.mPolygon);
+        return;
     }
     mNodes.clear();
     SearchNode* const start = mNodes.get(from.mPolygon, 0);
@@ -189,7 +169,16 @@ std::span<const PolygonRef> GraphSearch::findPath(
             if (!filter.isOpen(next.mFlags)) {
                 continue;
             }
-            const std::uint8_t entry = link.mSide == sNoSide ? 0 : link.mSide / 2;
+            const float areaCost = filter.getCost(polygon.mArea);
+            if (polygon.isConnection()) {
+                const glm::vec3& end = tile.getCorner(polygon, link.mEdge);
+                if (mNodes.isReached(link.mTo, end, best->getCostTo(end, areaCost), filter.getCost(next.mArea))) {
+                    continue;
+                }
+            }
+            const std::uint32_t entry = polygon.isConnection() ? static_cast<std::uint32_t>(best->mPolygon)
+                : link.mSide == sNoSide                        ? 0
+                                                               : link.mSide / 2;
             SearchNode* const node = mNodes.get(link.mTo, entry);
             if (node == nullptr) {
                 continue;
@@ -198,7 +187,7 @@ std::span<const PolygonRef> GraphSearch::findPath(
                 const Portal portal = getPortal(best->mPolygon, link.mTo);
                 node->mPlace = (portal.mLeft + portal.mRight) * 0.5f;
             }
-            float cost = best->mCost + glm::length(node->mPlace - best->mPlace) * filter.getCost(polygon.mArea);
+            float cost = best->getCostTo(node->mPlace, areaCost);
             const float toGoal = glm::length(to.mPlace - node->mPlace);
             float left = 0;
             if (link.mTo == to.mPolygon) {
@@ -221,25 +210,17 @@ std::span<const PolygonRef> GraphSearch::findPath(
         }
     }
 
-    std::size_t length = 0;
     for (const SearchNode* node = nearest; node != nullptr; node = mNodes.getParent(*node)) {
-        ++length;
+        path.push_back(node->mPolygon);
     }
-    const std::size_t count = std::min(length, into.size());
-    for (const SearchNode* node = nearest; node != nullptr; node = mNodes.getParent(*node)) {
-        --length;
-        if (length < count) {
-            into[length] = node->mPolygon;
-        }
-    }
-    return into.first(count);
+    std::ranges::reverse(path);
 }
 
-std::size_t GraphSearch::findCorners(
+void GraphSearch::findCorners(
     const glm::vec3& from,
     const glm::vec3& to,
     const std::span<const PolygonRef> path,
-    const std::span<glm::vec3> into
+    std::vector<glm::vec3>& corners
 ) const {
     assert(!path.empty());
     // The funnel of Lee and Preparata, as Mononen has it: the apex, and how far to either side what is ahead is seen
@@ -248,26 +229,22 @@ std::size_t GraphSearch::findCorners(
     Bend apex{ .mPlace = clampTo(path.front(), from) };
     Bend left = apex;
     Bend right = apex;
-    Corners corners(into);
-    if (!corners.add(apex.mPlace)) {
-        return corners.getCount();
-    }
+    corners.assign(1, apex.mPlace);
 
-    /// Goes straight on to `bend`, and over each portal on the way there where the area changes. Whether there is room
-    /// for more.
+    /// Goes straight on to `bend`, and over each portal on the way there where the area changes.
     const auto goTo = [&](const Bend& bend) {
-        const glm::vec3 start = corners.getLast();
+        const glm::vec3 start = corners.back();
         for (std::size_t i = apex.mPortal; i < bend.mPortal; ++i) {
             if (getArea(path[i]) == getArea(path[i + 1])) {
                 continue;
             }
             const Portal portal = getPortal(path[i], path[i + 1]);
             const std::optional<float> share = getCrossing(start, bend.mPlace, portal.mLeft, portal.mRight);
-            if (share.has_value() && !corners.add(mix(portal.mLeft, portal.mRight, *share))) {
-                return false;
+            if (share.has_value()) {
+                addCorner(corners, mix(portal.mLeft, portal.mRight, *share));
             }
         }
-        return corners.add(bend.mPlace);
+        addCorner(corners, bend.mPlace);
     };
 
     for (std::size_t i = 0; i < path.size(); ++i) {
@@ -294,9 +271,7 @@ std::size_t GraphSearch::findCorners(
             }
         }
         if (turn != nullptr) {
-            if (!goTo(*turn)) {
-                return corners.getCount();
-            }
+            goTo(*turn);
             apex = *turn;
             left = apex;
             right = apex;
@@ -304,7 +279,6 @@ std::size_t GraphSearch::findCorners(
         }
     }
     goTo({ .mPlace = end, .mPortal = path.size() - 1 });
-    return corners.getCount();
 }
 
 std::optional<glm::vec3> GraphSearch::raycast(
@@ -441,6 +415,17 @@ const GraphLink& GraphSearch::getLink(const PolygonRef from, const PolygonRef to
     return tile.getLink(link);
 }
 
+GraphSearch::Portal GraphSearch::getShare(const GraphTile& tile, const GraphPolygon& polygon, const GraphLink& link) {
+    const glm::vec3& a = tile.getCorner(polygon, link.mEdge);
+    const glm::vec3& b = tile.getCorner(polygon, (link.mEdge + std::size_t{ 1 }) % polygon.mCorners);
+    if (link.mBegin == 0 && link.mEnd == 255) {
+        return { .mLeft = a, .mRight = b };
+    }
+    constexpr float part = 1.0f / 255;
+    return { .mLeft = mix(a, b, static_cast<float>(link.mBegin) * part),
+        .mRight = mix(a, b, static_cast<float>(link.mEnd) * part) };
+}
+
 GraphSearch::Portal GraphSearch::getPortal(const PolygonRef from, const PolygonRef to) const {
     const PolygonIndices indices = mGraph.getIndices(from);
     const GraphTile& tile = *mGraph.getTile(indices.mTile);
@@ -454,14 +439,22 @@ GraphSearch::Portal GraphSearch::getPortal(const PolygonRef from, const PolygonR
         const glm::vec3& end = mGraph.getTile(mGraph.getIndices(to).mTile)->getCorner(past, getLink(to, from).mEdge);
         return { .mLeft = end, .mRight = end };
     }
-    const glm::vec3& a = tile.getCorner(polygon, link.mEdge);
-    const glm::vec3& b = tile.getCorner(polygon, (link.mEdge + std::size_t{ 1 }) % polygon.mCorners);
-    if (link.mBegin == 0 && link.mEnd == 255) {
-        return { .mLeft = a, .mRight = b };
+    Portal portal = getShare(tile, polygon, link);
+    for (std::uint32_t i = link.mNext; i != sNoLink; i = tile.getLink(i).mNext) {
+        if (tile.getLink(i).mTo != to) {
+            continue;
+        }
+        const Portal other = getShare(tile, polygon, tile.getLink(i));
+        const glm::vec3 along = tile.getCorner(polygon, (link.mEdge + std::size_t{ 1 }) % polygon.mCorners)
+            - tile.getCorner(polygon, link.mEdge);
+        if (glm::dot(other.mLeft - portal.mLeft, along) < 0) {
+            portal.mLeft = other.mLeft;
+        }
+        if (glm::dot(other.mRight - portal.mRight, along) > 0) {
+            portal.mRight = other.mRight;
+        }
     }
-    constexpr float part = 1.0f / 255;
-    return { .mLeft = mix(a, b, static_cast<float>(link.mBegin) * part),
-        .mRight = mix(a, b, static_cast<float>(link.mEnd) * part) };
+    return portal;
 }
 
 glm::vec3 GraphSearch::clampTo(const PolygonRef polygon, const glm::vec3& place) const {

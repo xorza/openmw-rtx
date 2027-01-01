@@ -1,4 +1,4 @@
-# What the settings, the AI and Lua name of the navigator: below `openmw-components`.
+# What the settings, the AI and Lua name of the navigator, and what its own libraries share: below `openmw-components`.
 openmw_add_library(
     openmw-nav-types
     LINKS
@@ -17,4 +17,5 @@ openmw_add_library(
         objectplacement.hpp
         reach.hpp
         status.hpp
+        voxelcorner.hpp
 )

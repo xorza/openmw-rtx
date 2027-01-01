@@ -33,7 +33,7 @@ struct SmallMesh {
     static constexpr std::int32_t sTilesMost = 21;
 
     BuildSettings mSettings = makeGameSettings();
-    NavMesh mMesh{ mSettings, makeSettings().mDetour, sTilesMost };
+    NavMesh mMesh{ mSettings, sTilesMost };
 
     SmallMesh() { moveTo({ 0, 0 }); }
 
@@ -52,7 +52,7 @@ struct SmallMesh {
             mMesh.putEmpty(tile);
             return;
         }
-        auto made = makeGraphTile(mesh, links, sPerson, tile, mSettings);
+        auto made = makeGraphTile(TileBlock(mesh), links, sPerson, tile, mSettings);
         assert(made.isOk());
         mMesh.put(std::move(made.value()));
     }

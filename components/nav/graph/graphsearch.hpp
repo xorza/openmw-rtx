@@ -22,6 +22,7 @@
 #include <cstdint>
 #include <optional>
 #include <span>
+#include <vector>
 
 #include <glm/vec3.hpp>
 
@@ -29,6 +30,7 @@
 #include "searchnodes.hpp"
 
 namespace Nav {
+class GraphTile;
 class SearchFilter;
 class TileGraph;
 struct GraphLink;
@@ -59,22 +61,22 @@ public:
 
     std::uint8_t getArea(PolygonRef polygon) const;
 
-    /// The polygons from `from` as near to `to` as the search gets, in `into`, whose first they are where it holds no
-    /// more. The last is `to`'s where the search got there.
-    std::span<const PolygonRef> findPath(
+    /// Fills `path` with the polygons from `from` as near to `to` as the search gets. The last is `to`'s where the
+    /// search got there.
+    void findPath(
         const GraphPlace& from,
         const GraphPlace& to,
         const SearchFilter& filter,
-        std::span<PolygonRef> into
+        std::vector<PolygonRef>& path
     );
 
-    /// The corners of the shortest way over `path`, which `findPath` answered: where it starts, where it turns, where
-    /// the area under it changes and where it ends. How many, no more than `into` holds.
-    std::size_t findCorners(
+    /// Fills `corners` with those of the shortest way over `path`, which `findPath` answered: where it starts, where it
+    /// turns, where the area under it changes and where it ends.
+    void findCorners(
         const glm::vec3& from,
         const glm::vec3& to,
         std::span<const PolygonRef> path,
-        std::span<glm::vec3> into
+        std::vector<glm::vec3>& corners
     ) const;
 
     /// The place nearest to `to` on the last polygon a straight line there gets to. It crosses no more of them than a
@@ -105,9 +107,14 @@ private:
 
     const GraphPolygon& getPolygon(PolygonRef polygon) const;
 
-    /// The link from one polygon to another it has one to.
+    /// The first link from one polygon to another it has one to.
     const GraphLink& getLink(PolygonRef from, PolygonRef to) const;
 
+    /// What `link` joins of its edge.
+    static Portal getShare(const GraphTile& tile, const GraphPolygon& polygon, const GraphLink& link);
+
+    /// From one end to the other of all they share: two polygons may meet over several edges of a tile's border, which
+    /// lie in one line.
     Portal getPortal(PolygonRef from, PolygonRef to) const;
 
     /// `place`, or the nearest on the outline of `polygon` where it is not over that.

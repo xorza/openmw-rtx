@@ -7,7 +7,6 @@
 #include <exception>
 #include <filesystem>
 #include <format>
-#include <fstream>
 #include <memory>
 #include <optional>
 #include <ostream>
@@ -403,6 +402,12 @@ ExitStatus commandTour(const Command& command) {
 constexpr std::string_view sEdgesRecord = "edges.cfg";
 constexpr std::string_view sWalksRecord = "walks.cfg";
 
+/// The edges a larger walker has a way over and a smaller has none, which `nav --join` reads of each part.
+constexpr std::string_view sCrossedRecord = "crossed.cfg";
+
+/// The meshes of each place `nav --build` built, which a later one compares.
+constexpr std::string_view sMeshesRecord = "meshes.cfg";
+
 /// What `nav` was timed at, for `omw record`.
 constexpr std::string_view sNavRecord = "nav.jsonl";
 
@@ -419,10 +424,10 @@ void printSome(const std::string_view what, const std::span<const std::string> l
     }
 }
 
-std::vector<std::string> linesOf(const std::span<const EdgeWorse> edges) {
+std::vector<std::string> linesOf(const std::span<const EdgeNoted> edges) {
     std::vector<std::string> lines;
     lines.reserve(edges.size());
-    for (const EdgeWorse& edge : edges) {
+    for (const EdgeNoted& edge : edges) {
         lines.push_back(
             std::format("{}, {}: {}-{} {}", edge.mCell, edge.mWalker, edge.mEdge.mFrom, edge.mEdge.mTo, edge.mWhy)
         );
@@ -475,64 +480,161 @@ ExitStatus writeNavRecord(
     return ExitStatus::Passed;
 }
 
+/// Writes a record of `nav` whole or says why not: one cut short reads as fewer places asked, and passes.
+ExitStatus writeRecord(const std::filesystem::path& path, const std::string& text) {
+    if (const Result<void, std::string> written = writeReport(path, text); !written.isOk()) {
+        Startup::getRawStdout() << written.error() << '\n';
+        return ExitStatus::Failed;
+    }
+    return ExitStatus::Passed;
+}
+
+ExitStatus writeEdges(const EdgesRecord& record, const std::filesystem::path& out) {
+    return worseOf(
+        writeRecord(out / sEdgesRecord, describeEdges(record.mEdges)),
+        writeRecord(out / sCrossedRecord, describeNoted(record.mCrossed))
+    );
+}
+
+/// Prints the verdict on what was asked, against an earlier run's where there is one.
+ExitStatus judgeEdges(const EdgesRecord& record, const std::optional<BlockFile>& before) {
+    printSome(
+        "edges a larger walker has a way over and a smaller has none, from the same places", linesOf(record.mCrossed)
+    );
+    std::vector<std::string> worse;
+    if (before.has_value()) {
+        const std::vector<EdgesAsked> was = readEdges(*before);
+        worse = linesOf(findWorse(record.mEdges, was));
+        Startup::getRawStdout() << "\nbefore:\n" << summarizeEdges(was);
+        printSome("better than before", linesOf(findBetter(record.mEdges, was)));
+    }
+    printSome("worse than before", worse);
+    if (!record.mCrossed.empty()) {
+        return ExitStatus::Failed;
+    }
+    return worse.empty() ? ExitStatus::Passed : ExitStatus::Differed;
+}
+
+/// Writes what `nav --build` built and prints it, and the meshes that moved since an earlier run's where there is one.
+ExitStatus judgeBuild(const NavBuild& build, const std::filesystem::path& out, const std::optional<BlockFile>& before) {
+    Startup::getRawStdout() << '\n' << describeBuild(build);
+    if (const ExitStatus written = writeRecord(out / sMeshesRecord, describeMeshes(build.mPlaceMeshes));
+        written != ExitStatus::Passed) {
+        return written;
+    }
+    if (!before.has_value()) {
+        return ExitStatus::Passed;
+    }
+
+    const std::vector<PlaceMoved> places = findMoved(build.mPlaceMeshes, readMeshes(*before));
+    std::size_t meshes = 0;
+    std::vector<std::string> lines;
+    lines.reserve(places.size());
+    for (const PlaceMoved& place : places) {
+        meshes += place.mMoved;
+        lines.push_back(std::format("{}: {} of {}", place.mPlace, place.mMoved, place.mMeshes));
+    }
+    Startup::getRawStdout() << std::format("{} meshes moved\n", meshes);
+    printSome("places have meshes that moved", lines);
+    return places.empty() ? ExitStatus::Passed : ExitStatus::Differed;
+}
+
+ExitStatus joinParts(const Command& command, const std::optional<BlockFile>& before) {
+    const std::filesystem::path out = outOf(command);
+    std::filesystem::create_directories(out);
+    std::vector<EdgesRecord> parts;
+    parts.reserve(command.mLine.mNav.mJoined.size());
+    for (const std::filesystem::path& part : command.mLine.mNav.mJoined) {
+        parts.push_back(
+            { .mEdges = readEdges(BlockFile::load(part / sEdgesRecord)),
+                .mCrossed = readNoted(BlockFile::load(part / sCrossedRecord)) }
+        );
+    }
+    const EdgesRecord whole = joinEdges(std::move(parts));
+    if (writeEdges(whole, out) != ExitStatus::Passed) {
+        return ExitStatus::Failed;
+    }
+    // Parts take the CPU from each other, so none is timed, and an earlier run's times are not this one's.
+    std::filesystem::remove(out / sNavRecord);
+    if (whole.mEdges.empty()) {
+        Startup::getRawStdout() << "nothing was tried: no part asked an edge\n";
+        return ExitStatus::Failed;
+    }
+    Startup::getRawStdout() << '\n' << summarizeEdges(whole.mEdges);
+    return judgeEdges(whole, before);
+}
+
 /// The navigator tried without a hand: the mesh asked every edge of the content's own pathgrids, for each size, or
 /// walkers sent over the legs of `walks.cfg`. An edge may fail for good reason, so a run is judged by an earlier one's.
 ExitStatus commandNav(const Command& command) {
-    NavPlan plan = planNav(command, frameFrom(command));
-    const std::filesystem::path out = plan.mOut;
-    const RunIdentity identity = plan.mRun.mRequest.mIdentity;
-    const std::string_view record = plan.mAsk.mMode == NavMode::Walkers ? sWalksRecord : sEdgesRecord;
+    const NavMode mode = command.mLine.mNav.mMode;
 
     // Read before the run, which takes minutes and may write over it.
     const std::filesystem::path& against = command.mLine.mAgainst;
     std::optional<BlockFile> before;
     if (!against.empty()) {
-        before = BlockFile::load(against / record);
+        before = BlockFile::load(
+            against
+            / (mode == NavMode::Walkers      ? sWalksRecord
+                    : mode == NavMode::Build ? sMeshesRecord
+                                             : sEdgesRecord)
+        );
+    }
+    if (mode == NavMode::Join) {
+        return joinParts(command, before);
     }
 
-    const NavResult result = runNav(command, std::move(plan));
-    if (command.mLine.mNav.mMode == NavMode::Edges || command.mLine.mNav.mMode == NavMode::Walkers) {
-        std::ofstream(out / record) << describeEdges(result.mEdges) << describeWalks(result.mWalks);
+    NavPlan plan = planNav(command, frameFrom(command));
+    const std::filesystem::path out = plan.mOut;
+    const RunIdentity identity = plan.mRun.mRequest.mIdentity;
+    NavResult result = runNav(command, std::move(plan));
+    const EdgesRecord record = joinEdges({ std::move(result.mAsked) });
+    ExitStatus written = ExitStatus::Passed;
+    if (mode == NavMode::Edges) {
+        written = writeEdges(record, out);
+    } else if (mode == NavMode::Walkers) {
+        written = writeRecord(out / sWalksRecord, describeWalks(result.mWalks));
+    }
+    if (written != ExitStatus::Passed) {
+        return written;
     }
     if (!result.mDone) {
         Startup::getRawStdout() << "the run ended before its last place\n";
         return ExitStatus::Failed;
     }
-    if (command.mLine.mNav.mMode == NavMode::Tiles) {
+    if (mode == NavMode::Tiles) {
         return reportTiles(command.mLine.mNav.mTiles, result.mTiles);
     }
     if (result.mBuild.has_value()) {
-        Startup::getRawStdout() << '\n' << describeBuild(*result.mBuild);
-        return writeNavRecord(command, identity, out, recordBuildLine(*result.mBuild));
+        return worseOf(
+            writeNavRecord(command, identity, out, recordBuildLine(*result.mBuild)),
+            judgeBuild(*result.mBuild, out, before)
+        );
     }
-    if (result.mEdges.empty() && result.mWalks.empty()) {
+    if (command.mLine.mNav.mPart.has_value()) {
+        return ExitStatus::Passed;
+    }
+    if (record.mEdges.empty() && result.mWalks.empty()) {
         Startup::getRawStdout() << "nothing was tried: no pathgrid and no leg is where the line asks\n";
         return ExitStatus::Failed;
     }
-
-    std::vector<std::string> worse;
-    if (command.mLine.mNav.mMode == NavMode::Walkers) {
+    if (mode == NavMode::Walkers) {
+        Startup::getRawStdout() << '\n' << summarizeWalks(result.mWalks);
+        std::vector<std::string> worse;
         if (before.has_value()) {
-            worse = findWorse(result.mWalks, readWalksMet(*before));
+            const std::vector<WalkMet> was = readWalksMet(*before);
+            Startup::getRawStdout() << "before: " << summarizeWalks(was);
+            printSome("better than before", findBetter(result.mWalks, was));
+            worse = findWorse(result.mWalks, was);
         }
-    } else {
-        Startup::getRawStdout() << '\n' << summarizeEdges(result.mEdges) << result.mQuestions.describe();
-        if (writeNavRecord(command, identity, out, result.mQuestions.toRecord()) != ExitStatus::Passed) {
-            return ExitStatus::Failed;
-        }
-        printSome(
-            "edges a larger walker has a way over and a smaller has none, from the same places",
-            linesOf(result.mCrossed)
-        );
-        if (before.has_value()) {
-            worse = linesOf(findWorse(result.mEdges, readEdges(*before)));
-        }
+        printSome("worse than before", worse);
+        return worse.empty() ? ExitStatus::Passed : ExitStatus::Differed;
     }
-    printSome("worse than before", worse);
-    if (!result.mCrossed.empty()) {
+    Startup::getRawStdout() << '\n' << summarizeEdges(record.mEdges) << result.mQuestions.describe();
+    if (writeNavRecord(command, identity, out, result.mQuestions.toRecord()) != ExitStatus::Passed) {
         return ExitStatus::Failed;
     }
-    return worse.empty() ? ExitStatus::Passed : ExitStatus::Differed;
+    return judgeEdges(record, before);
 }
 
 /// One command: the line `--help` prints for it, and what it does. Identified by enum and not by name, because

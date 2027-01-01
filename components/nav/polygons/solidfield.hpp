@@ -18,11 +18,14 @@
 
 #pragma once
 
+#include <algorithm>
 #include <cstddef>
 #include <cstdint>
 #include <vector>
 
 #include <glm/vec3.hpp>
+
+#include <components/common/bytes/bytebuffer.hpp>
 
 namespace Nav {
 /// The columns of a field and where they stand. The second axis is up in all of the library, as a tile is stored.
@@ -44,24 +47,45 @@ struct FieldShape {
     std::size_t getColumnCount() const { return static_cast<std::size_t>(mAcross) * static_cast<std::size_t>(mRows); }
 };
 
+/// The voxels `[mLower, mUpper)` of a column. An area of nought is ground nobody walks.
+struct SolidSpan {
+    std::int32_t mLower = 0;
+    std::int32_t mUpper = 0;
+    std::uint8_t mArea = 0;
+
+    void merge(const std::int32_t lower, const std::int32_t upper, const std::uint8_t area, const std::int32_t climb) {
+        mLower = std::min(mLower, lower);
+        mUpper = std::max(mUpper, upper);
+        if (mUpper - upper <= climb) {
+            mArea = std::max(mArea, area);
+        }
+    }
+};
+
 /// Solid spans, each column's side by side from the bottom up, no two of a column touching: what `SolidBuilder` makes.
 struct SolidField {
-    /// How high the voxels of a field are counted to: one short of sixteen bits, whose last says "no height"
-    /// (`HeightPatch`).
-    static constexpr std::int32_t sHeightMost = (1 << 16) - 2;
+    /// How high the voxels of a field are counted to: as far as a `float` tells half a voxel, since a triangle's
+    /// heights are cut and a detail's are measured in one.
+    static constexpr std::int32_t sHeightMost = 1 << 23;
 
     FieldShape mShape;
 
     /// The first span of each column, and one past the last of them all.
-    std::vector<std::uint32_t> mColumns;
+    std::vector<std::uint32_t, DefaultInitAllocator<std::uint32_t>> mColumns;
 
     /// The voxels `[mLower, mUpper)` of each.
-    std::vector<std::uint16_t> mLower;
-    std::vector<std::uint16_t> mUpper;
+    std::vector<std::int32_t, DefaultInitAllocator<std::int32_t>> mLower;
+    std::vector<std::int32_t, DefaultInitAllocator<std::int32_t>> mUpper;
 
     /// Nought is ground nobody walks.
-    std::vector<std::uint8_t> mAreas;
+    std::vector<std::uint8_t, DefaultInitAllocator<std::uint8_t>> mAreas;
 
     std::size_t getCount() const { return mAreas.size(); }
+
+    void resizeSpans(const std::size_t count) {
+        mLower.resize(count);
+        mUpper.resize(count);
+        mAreas.resize(count);
+    }
 };
 } // namespace Nav

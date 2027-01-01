@@ -21,7 +21,6 @@ struct StoredPlace {
 /// Which place of a content holds a tile. Made whole and never changed, so any thread may ask it.
 class PlaceIndex {
 public:
-    /// Of no place.
     PlaceIndex() = default;
 
     explicit PlaceIndex(std::span<const StoredPlace> places);
@@ -35,16 +34,14 @@ public:
     std::optional<ContentStore::Key> findPlace(const ContentStore::Key& tile) const;
 
 private:
-    struct IndexedTile {
-        ContentStore::Key mKey;
-
-        /// Which of `mPlaces` holds it.
-        std::uint32_t mPlace = 0;
-    };
-
     std::vector<ContentStore::Key> mPlaces;
+    std::vector<ContentStore::Key> mTiles;
+    std::vector<std::uint32_t> mPlaceOfTile;
 
-    /// By key, a tile once.
-    std::vector<IndexedTile> mTiles;
+    std::vector<std::size_t> mStarts;
+    std::int32_t mPrefixShift = 0;
+
+    std::size_t prefixOf(const ContentStore::Key& tile) const;
+    void indexPrefixes();
 };
 } // namespace Nav

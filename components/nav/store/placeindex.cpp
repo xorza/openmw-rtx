@@ -1,70 +1,120 @@
 #include "placeindex.hpp"
 
 #include <algorithm>
+#include <bit>
+#include <cassert>
 #include <functional>
-#include <utility>
+#include <limits>
 
 #include <components/common/bytes/valuebytes.hpp>
 
 namespace Nav {
+namespace {
+struct IndexedTile {
+    ContentStore::Key mKey;
+    std::uint32_t mPlace;
+
+    auto operator<=>(const IndexedTile&) const = default;
+};
+} // namespace
+
 PlaceIndex::PlaceIndex(const std::span<const StoredPlace> places) {
+    std::size_t count = 0;
     for (const StoredPlace& place : places) {
+        count += place.mTiles.size();
+    }
+
+    std::vector<IndexedTile> ordered;
+    ordered.reserve(count);
+    mPlaces.reserve(places.size());
+    for (const StoredPlace& place : places) {
+        assert(mPlaces.size() <= std::numeric_limits<std::uint32_t>::max());
         const auto number = static_cast<std::uint32_t>(mPlaces.size());
         mPlaces.push_back(place.mKey);
         for (const ContentStore::Key& tile : place.mTiles) {
-            mTiles.push_back({ .mKey = tile, .mPlace = number });
+            ordered.push_back({ .mKey = tile, .mPlace = number });
         }
     }
-    // Of the places that hold one tile, the first.
-    std::ranges::sort(mTiles, {}, [](const IndexedTile& tile) { return std::pair(tile.mKey, tile.mPlace); });
-    mTiles.erase(std::ranges::unique(mTiles, {}, &IndexedTile::mKey).begin(), mTiles.end());
-    mTiles.shrink_to_fit();
+    // The place number breaks ties so each shared tile goes to its first place.
+    std::ranges::sort(ordered);
+    const auto duplicates = std::ranges::unique(ordered, {}, &IndexedTile::mKey);
+    ordered.erase(duplicates.begin(), duplicates.end());
+    mTiles.reserve(ordered.size());
+    mPlaceOfTile.reserve(ordered.size());
+    for (const IndexedTile& tile : ordered) {
+        mTiles.push_back(tile.mKey);
+        mPlaceOfTile.push_back(tile.mPlace);
+    }
+    indexPrefixes();
 }
 
 std::optional<PlaceIndex> PlaceIndex::parse(std::span<const std::byte> bytes) {
     std::uint64_t placeCount = 0;
     std::uint64_t tileCount = 0;
-    std::vector<ContentStore::Key> places;
-    std::vector<ContentStore::Key> tiles;
-    std::vector<std::uint32_t> placeOfTile;
+    PlaceIndex index;
     const bool reads = Common::takeValue(bytes, placeCount) && Common::takeValue(bytes, tileCount)
-        && Common::takeValues(bytes, placeCount, places) && Common::takeValues(bytes, tileCount, tiles)
-        && Common::takeValues(bytes, tileCount, placeOfTile) && bytes.empty()
-        && std::ranges::adjacent_find(tiles, std::greater_equal{}) == tiles.end()
-        && std::ranges::all_of(placeOfTile, [&](const std::uint32_t place) { return place < placeCount; });
+        && Common::takeValues(bytes, placeCount, index.mPlaces) && Common::takeValues(bytes, tileCount, index.mTiles)
+        && Common::takeValues(bytes, tileCount, index.mPlaceOfTile) && bytes.empty()
+        && std::ranges::adjacent_find(index.mTiles, std::greater_equal{}) == index.mTiles.end()
+        && std::ranges::all_of(index.mPlaceOfTile, [placeCount](const std::uint32_t place) {
+               return place < placeCount;
+           });
     if (!reads) {
         return std::nullopt;
     }
-
-    PlaceIndex index;
-    index.mPlaces = std::move(places);
-    index.mTiles.reserve(tiles.size());
-    for (std::size_t i = 0; i < tiles.size(); ++i) {
-        index.mTiles.push_back({ .mKey = tiles[i], .mPlace = placeOfTile[i] });
-    }
+    index.indexPrefixes();
     return index;
 }
 
 ByteBuffer PlaceIndex::getBytes() const {
-    std::vector<ContentStore::Key> tiles;
-    std::vector<std::uint32_t> placeOfTile;
-    tiles.reserve(mTiles.size());
-    placeOfTile.reserve(mTiles.size());
-    for (const IndexedTile& tile : mTiles) {
-        tiles.push_back(tile.mKey);
-        placeOfTile.push_back(tile.mPlace);
-    }
+    const std::span places(mPlaces);
+    const std::span tiles(mTiles);
+    const std::span numbers(mPlaceOfTile);
     ByteBuffer bytes;
-    Common::putValue(bytes, std::uint64_t{ mPlaces.size() });
+    bytes.reserve(2 * sizeof(std::uint64_t) + places.size_bytes() + tiles.size_bytes() + numbers.size_bytes());
+    Common::putValue(bytes, std::uint64_t{ places.size() });
     Common::putValue(bytes, std::uint64_t{ tiles.size() });
-    Common::putValues(bytes, std::span<const ContentStore::Key>(mPlaces));
-    Common::putValues(bytes, std::span<const ContentStore::Key>(tiles));
-    Common::putValues(bytes, std::span<const std::uint32_t>(placeOfTile));
+    Common::putValues(bytes, places);
+    Common::putValues(bytes, tiles);
+    Common::putValues(bytes, numbers);
     return bytes;
 }
 
+std::size_t PlaceIndex::prefixOf(const ContentStore::Key& tile) const {
+    return tile.mHash.front() >> mPrefixShift;
+}
+
+void PlaceIndex::indexPrefixes() {
+    // Four to eight keys per prefix on average. Searches remain logarithmic even if all keys share a prefix.
+    const auto bits = std::bit_width(mTiles.size() / 8);
+    if (bits == 0) {
+        return;
+    }
+    mPrefixShift = std::numeric_limits<std::uint64_t>::digits - bits;
+    const std::size_t count = std::size_t{ 1 } << bits;
+    mStarts.reserve(count + 1);
+    for (std::size_t i = 0; i < mTiles.size(); ++i) {
+        const std::size_t prefix = prefixOf(mTiles[i]);
+        if (prefix >= mStarts.size()) {
+            mStarts.resize(prefix + 1, i);
+        }
+    }
+    mStarts.resize(count + 1, mTiles.size());
+}
+
 std::optional<ContentStore::Key> PlaceIndex::findPlace(const ContentStore::Key& tile) const {
-    const auto indexed = std::ranges::lower_bound(mTiles, tile, {}, &IndexedTile::mKey);
-    return indexed != mTiles.end() && indexed->mKey == tile ? std::optional(mPlaces[indexed->mPlace]) : std::nullopt;
+    std::span keys(mTiles);
+    std::size_t begin = 0;
+    if (!mStarts.empty()) {
+        const std::size_t prefix = prefixOf(tile);
+        begin = mStarts[prefix];
+        keys = keys.subspan(begin, mStarts[prefix + 1] - begin);
+    }
+    const auto found = std::ranges::lower_bound(keys, tile);
+    if (found == keys.end() || *found != tile) {
+        return std::nullopt;
+    }
+    const std::size_t index = begin + static_cast<std::size_t>(found - keys.begin());
+    return mPlaces[mPlaceOfTile[index]];
 }
 } // namespace Nav

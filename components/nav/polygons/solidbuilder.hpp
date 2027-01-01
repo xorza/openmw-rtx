@@ -18,61 +18,131 @@
 
 #pragma once
 
+#include <cassert>
 #include <cstddef>
 #include <cstdint>
+#include <limits>
+#include <utility>
 #include <vector>
 
 #include "solidfield.hpp"
 
 namespace Nav {
-/// The voxels `[mLower, mUpper)` of a column. An area of nought is ground nobody walks.
-struct SolidSpan {
-    std::int32_t mLower = 0;
-    std::int32_t mUpper = 0;
-    std::uint8_t mArea = 0;
-};
-
 /// Makes a field out of spans that come in any order.
 class SolidBuilder {
 public:
-    explicit SolidBuilder(const FieldShape& shape);
+    explicit SolidBuilder(const FieldShape& shape = {}) { reset(shape); }
 
-    /// With the spans of `from`, a field of as many columns as `shape` has, `raised` voxels further up.
-    SolidBuilder(const FieldShape& shape, const SolidField& from, std::int32_t raised);
+    void reset(const FieldShape& shape);
 
     const FieldShape& getShape() const { return mShape; }
 
-    /// Adds `span`, as one with those it touches. The area is the greatest of those whose tops lie within `climb` of
-    /// the whole's.
-    void add(std::int32_t column, std::int32_t row, const SolidSpan& span, std::int32_t climb);
+    /// Merges touching spans with the area a bottom-up scan would give them.
+    void add(const std::int32_t column, const std::int32_t row, const SolidSpan& span, const std::int32_t climb) {
+        assert(span.mLower >= 0);
+        assert(span.mLower < span.mUpper);
+        assert(span.mUpper <= SolidField::sHeightMost);
+        const auto at = static_cast<std::uint32_t>(mShape.getColumn(column, row));
+        Span& first = mSpans[at];
+        if (first.mUpper == 0) {
+            first = Span(span, sNone);
+            ++mCount;
+            return;
+        }
+        insert(at, span, climb);
+    }
 
-    /// The lower end of each column's lowest span, less than nought for a column of none.
-    std::vector<std::int32_t> getFloors() const;
+    /// Adds a span above columns [begin, end) if their tops can move together. Leaves them alone otherwise.
+    bool tryAddRow(std::int32_t row, std::int32_t begin, std::int32_t end, const SolidSpan& span);
 
-    SolidField finish() &&;
+    struct Floors {
+        /// One plus the lowest occupied voxel in each column, or zero for an empty column.
+        std::vector<std::int32_t> mStarts;
+        bool mComplete = false;
+    };
+
+    Floors getFloors() const;
+
+    SolidField build() const;
 
 private:
-    /// The place of a span that is not there.
-    static constexpr std::uint32_t sNone = 0xffffffff;
+    // Links point into the pool past the columns, so a zero-filled column has no link.
+    static constexpr std::uint32_t sNone = 0;
 
     struct Span {
-        std::uint16_t mLower;
-        std::uint16_t mUpper;
-        std::uint8_t mArea;
+        std::int32_t mLower = 0;
+        std::int32_t mUpper = 0;
+        std::uint8_t mArea = 0;
 
-        /// The place of the next one up, or `sNone`.
-        std::uint32_t mNext;
+        /// The next span down, or `sNone`.
+        std::uint32_t mNext = sNone;
+
+        Span() = default;
+
+        Span(const SolidSpan& span, const std::uint32_t next)
+            : mLower(span.mLower)
+            , mUpper(span.mUpper)
+            , mArea(span.mArea)
+            , mNext(next) {}
+
+        std::int32_t getFloor() const { return mLower + (mUpper != 0); }
     };
 
     FieldShape mShape;
 
-    /// The place of each column's lowest span, or `sNone`.
-    std::vector<std::uint32_t> mColumns;
+    /// The top span of each column, with an upper end of zero if empty, then the pool of lower spans.
     std::vector<Span> mSpans;
 
     /// The first of the places no span is at any more, each of which names the next.
     std::uint32_t mFree = sNone;
 
     std::size_t mCount = 0;
+
+    void insert(std::uint32_t at, SolidSpan added, const std::int32_t climb) {
+        while (std::cmp_less(added.mUpper, mSpans[at].mLower)) {
+            if (mSpans[at].mNext == sNone) {
+                const std::uint32_t next = keep(Span(added, sNone));
+                mSpans[at].mNext = next;
+                ++mCount;
+                return;
+            }
+            at = mSpans[at].mNext;
+        }
+        if (std::cmp_less(mSpans[at].mUpper, added.mLower)) {
+            const std::uint32_t next = keep(mSpans[at]);
+            mSpans[at] = Span(added, next);
+            ++mCount;
+            return;
+        }
+
+        Span& here = mSpans[at];
+        // Only the highest span touched can raise the top. Merge it last so every lower span's area
+        // is tested against the original top, just as in bottom-up order.
+        std::uint32_t next = here.mNext;
+        while (next != sNone && std::cmp_greater_equal(mSpans[next].mUpper, added.mLower)) {
+            Span& merged = mSpans[next];
+            added.merge(merged.mLower, merged.mUpper, merged.mArea, climb);
+            const std::uint32_t taken = next;
+            next = merged.mNext;
+            merged.mNext = mFree;
+            mFree = taken;
+            --mCount;
+        }
+        added.merge(here.mLower, here.mUpper, here.mArea, climb);
+        here = Span(added, next);
+    }
+
+    std::uint32_t keep(const Span span) {
+        std::uint32_t taken = mFree;
+        if (taken == sNone) {
+            assert(mSpans.size() < std::numeric_limits<std::uint32_t>::max());
+            taken = static_cast<std::uint32_t>(mSpans.size());
+            mSpans.push_back(span);
+        } else {
+            mFree = mSpans[taken].mNext;
+            mSpans[taken] = span;
+        }
+        return taken;
+    }
 };
 } // namespace Nav

@@ -19,8 +19,39 @@
 #include "tilemesh.hpp"
 
 namespace Nav {
+namespace {
+struct HeightRange {
+    float mLowest;
+    float mHighest;
+};
+
+HeightRange getDetailHeights(const TileMeshView& view, const float bottom, const float cellHeight) {
+    // Only corners still referenced by a polygon contribute to its detail.
+    std::int32_t least = std::numeric_limits<std::int32_t>::max();
+    std::int32_t most = 0;
+    for (std::size_t i = 0; i < view.mAreas.size(); ++i) {
+        const auto polygon = view.mPolygons.subspan(2 * TileMesh::sPolygonVertices * i, TileMesh::sPolygonVertices);
+        for (const std::uint16_t corner : polygon) {
+            if (corner == TileMesh::sNoVertex) {
+                break;
+            }
+            const std::int32_t height = view.mVertices[corner].mHeight;
+            least = std::min(least, height);
+            most = std::max(most, height);
+        }
+    }
+    float lowest = static_cast<float>(least) * cellHeight + bottom;
+    float highest = static_cast<float>(most) * cellHeight + bottom;
+    for (std::size_t i = 1; i < view.mDetailVertices.size(); i += 3) {
+        lowest = std::min(lowest, view.mDetailVertices[i]);
+        highest = std::max(highest, view.mDetailVertices[i]);
+    }
+    return { .mLowest = lowest, .mHighest = highest };
+}
+} // namespace
+
 Result<GraphTile, BuildError> makeGraphTile(
-    const TileMesh& mesh,
+    const TileBlock mesh,
     const std::span<const Link> links,
     const AgentVoxels& size,
     const TilePosition& position,
@@ -39,23 +70,26 @@ Result<GraphTile, BuildError> makeGraphTile(
     );
     const float climb = toNavMeshCoordinates(settings, settings.mMaxClimb);
 
-    float lowest = std::numeric_limits<float>::max();
-    float highest = -lowest;
-    for (std::size_t i = 1; i < view.mDetailVertices.size(); i += 3) {
-        lowest = std::min(lowest, view.mDetailVertices[i]);
-        highest = std::max(highest, view.mDetailVertices[i]);
-    }
-    const auto startsHere = [&](const glm::vec3& start) {
-        return start.x >= min.x && start.x < max.x && start.z >= min.z && start.z < max.z && start.y >= lowest - climb
-            && start.y <= highest + climb;
-    };
+    // The mesh ends a walker's radius from a wall, and its outline as much as the error further. So a link that ends at
+    // the foot of a wall is on the ground of walkers of any size.
+    const float linkReach = (static_cast<float>(size.mRadius) + settings.mMaxSimplificationError) * settings.mCellSize;
+
+    const glm::vec3 detailOrigin(view.mDetailOffset, view.mMinHeight + settings.mCellHeight, view.mDetailOffset);
     std::vector<GraphConnection> connections;
-    for (const Link& link : links) {
-        const glm::vec3 start = toNavMeshCoordinates(settings, link.mStart);
-        if (startsHere(start)) {
-            connections.push_back(
-                { .mStart = start, .mEnd = toNavMeshCoordinates(settings, link.mEnd), .mArea = link.mArea }
-            );
+    if (!links.empty()) {
+        const auto [lowest, highest] = getDetailHeights(view, detailOrigin.y, settings.mCellHeight);
+        const auto startsHere = [&](const glm::vec3& start) {
+            return start.x >= min.x && start.x < max.x && start.z >= min.z && start.z < max.z
+                && start.y >= lowest - climb && start.y <= highest + climb;
+        };
+        connections.reserve(links.size());
+        for (const Link& link : links) {
+            const glm::vec3 start = toNavMeshCoordinates(settings, link.mStart);
+            if (startsHere(start)) {
+                connections.push_back(
+                    { .mStart = start, .mEnd = toNavMeshCoordinates(settings, link.mEnd), .mArea = link.mArea }
+                );
+            }
         }
     }
 
@@ -63,7 +97,7 @@ Result<GraphTile, BuildError> makeGraphTile(
     if (std::cmp_greater(polygons, settings.mMaxPolygons)) {
         return Err{ BuildError::TooManyPolygons };
     }
-    if (view.mVertices.size() / 3 + 2 * connections.size() > std::numeric_limits<std::uint16_t>::max()) {
+    if (view.mVertices.size() + 2 * connections.size() > std::numeric_limits<std::uint16_t>::max()) {
         return Err{ BuildError::TooManyCorners };
     }
     return GraphTile(
@@ -73,10 +107,11 @@ Result<GraphTile, BuildError> makeGraphTile(
             .mCellSize = settings.mCellSize,
             .mCellHeight = settings.mCellHeight,
             .mClimb = climb,
-            .mRadius = static_cast<float>(size.mRadius) * settings.mCellSize,
+            .mLinkReach = linkReach,
             .mVertices = view.mVertices,
             .mPolygons = view.mPolygons,
             .mAreas = view.mAreas,
+            .mDetailOrigin = detailOrigin,
             .mDetails = view.mDetailMeshes,
             .mDetailVertices = view.mDetailVertices,
             .mDetailTriangles = view.mDetailTriangles,

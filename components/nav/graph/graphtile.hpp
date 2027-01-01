@@ -24,12 +24,14 @@
 #include <memory>
 #include <optional>
 #include <span>
+#include <vector>
 
 #include <glm/vec3.hpp>
 #include <osg/Vec2i>
 
 #include <components/nav/types/areatype.hpp>
 #include <components/nav/types/flags.hpp>
+#include <components/nav/types/voxelcorner.hpp>
 
 #include "polygonref.hpp"
 #include "side.hpp"
@@ -55,12 +57,12 @@ struct GraphTileSource {
     float mCellSize = 0;
     float mCellHeight = 0;
 
-    /// How high its walkers step, and how wide they are to each side.
+    /// How high its walkers step, and how far across from a connection's end they may step on it.
     float mClimb = 0;
-    float mRadius = 0;
+    float mLinkReach = 0;
 
     /// In voxels, from `mMin`.
-    std::span<const std::uint16_t> mVertices;
+    std::span<const VoxelCorner> mVertices;
 
     /// `2 * GraphPolygon::sCornersMost` a polygon: its vertices, 0xffff after the last, then what lies past each edge.
     /// That is another polygon, or 0xffff for a wall, or 0x8000 and a border of the tile's: towards lesser x, greater
@@ -70,9 +72,11 @@ struct GraphTileSource {
     /// An `AreaType` a polygon.
     std::span<const std::uint8_t> mAreas;
 
-    /// Four a polygon: the first detail vertex, how many, the first detail triangle, how many. Its corners come first
-    /// of the vertices.
-    std::span<const std::uint32_t> mDetails;
+    /// Offset of the polygon corners used for the detail bounds, before placing the tile.
+    glm::vec3 mDetailOrigin{};
+
+    /// Additional vertices and triangles per polygon, in order.
+    std::span<const std::array<std::uint8_t, 2>> mDetails;
 
     /// From `mMin` across, and their height as it is.
     std::span<const float> mDetailVertices;
@@ -156,8 +160,8 @@ struct GraphTriangle {
 /// The tree of a tile's polygons, depth first.
 struct GraphTreeNode {
     /// The box round what is under it, in cells from the tile's corner whatever the axis.
-    std::array<std::uint16_t, 3> mMin{};
-    std::array<std::uint16_t, 3> mMax{};
+    std::array<std::int32_t, 3> mMin{};
+    std::array<std::int32_t, 3> mMax{};
 
     /// A leaf's polygon. Below nought, how many nodes to go back past the last under it.
     std::int32_t mPolygon = 0;
@@ -186,7 +190,7 @@ struct NearestPolygon {
     float mDistanceSquared = 0;
 };
 
-/// One tile: its polygons, their links and its tree, in one block it owns. Moved and never copied.
+/// One tile: its polygons and its tree in one block it owns, and their links. Moved and never copied.
 ///
 /// The links and where a connection's ends stand are the `TileGraph`'s to make, once the tile is in it.
 class GraphTile {
@@ -201,7 +205,7 @@ public:
 
     float getClimb() const { return mClimb; }
 
-    float getRadius() const { return mRadius; }
+    float getLinkReach() const { return mLinkReach; }
 
     /// The ground's, and after them one for each of `getConnections`.
     std::span<const GraphPolygon> getPolygons() const { return mPolygons; }
@@ -236,8 +240,7 @@ public:
         float distanceSquaredMost
     ) const;
 
-    /// Makes `link` the first of `polygon`'s. There is room for three over each edge on the border, one over any other
-    /// and four a connection, and a link past those is left out.
+    /// Makes `link` the first of `polygon`'s.
     void addLink(std::uint32_t polygon, const GraphLink& link);
 
     /// Takes away every link that leaves by `side`.
@@ -254,25 +257,26 @@ private:
     glm::vec3 mMax;
     float mCellsPerUnit;
     float mClimb;
-    float mRadius;
+    float mLinkReach;
 
     std::unique_ptr<std::byte[]> mBlock;
     std::span<glm::vec3> mVertices;
     std::span<GraphPolygon> mPolygons;
-    std::span<GraphLink> mLinks;
     std::span<GraphDetail> mDetails;
     std::span<glm::vec3> mDetailVertices;
     std::span<GraphTriangle> mTriangles;
     std::span<GraphTreeNode> mTree;
     std::span<GraphConnection> mConnections;
-    std::uint32_t mFreeLink = 0;
 
-    /// How many links there is room for.
-    static std::size_t countLinks(const GraphTileSource& source);
+    /// How many a tile gets is its neighbours' to say. Those that went make a list from `mFreeLink`.
+    std::vector<GraphLink> mLinks;
+    std::uint32_t mFreeLink = sNoLink;
+
+    /// How many links a tile has for the most part.
+    static std::size_t guessLinks(const GraphTileSource& source);
 
     void copyPolygons(const GraphTileSource& source);
     void copyDetails(const GraphTileSource& source);
-    void makeTree(const GraphTileSource& source);
 
     std::optional<float> getHeightOn(std::uint32_t polygon, const glm::vec3& place) const;
 

@@ -12,12 +12,12 @@ namespace Nav {
 struct AgentVoxels;
 struct BuildSettings;
 struct Link;
-class TileMesh;
+class TileBlock;
 
 /// The tile `mesh` makes at `position` for walkers of `size`, with those of `links` that start in it. `mesh` has
 /// something to walk on.
 Result<GraphTile, BuildError> makeGraphTile(
-    const TileMesh& mesh,
+    TileBlock mesh,
     std::span<const Link> links,
     const AgentVoxels& size,
     const TilePosition& position,

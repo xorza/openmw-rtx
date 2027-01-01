@@ -22,6 +22,7 @@
 #include <components/nav/tile/agentvoxels.hpp>
 #include <components/nav/tile/tilearea.hpp>
 #include <components/nav/tile/tilegeometry.hpp>
+#include <components/nav/tile/tilemesh.hpp>
 #include <components/nav/types/agentbounds.hpp>
 #include <components/nav/types/cellgridbounds.hpp>
 #include <components/nav/types/objectid.hpp>
@@ -177,7 +178,7 @@ private:
     void makeTile(Work& work);
 
     /// The tile of `target` on the ground gathered, or an empty one where it cannot be built.
-    void makeTile(const Target& target, const TileMesh& mesh, const Work& work) const;
+    void makeTile(const Target& target, TileBlock mesh, const Work& work) const;
 
     void warn(const TilePosition& tile, const AgentVoxels& size, std::string_view reason) const;
 };

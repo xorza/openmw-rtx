@@ -643,7 +643,11 @@ HostedRun planTourRun(const Command& command, Framed framed, std::function<World
 }
 
 NavPlan planNav(const Command& command, Framed framed) {
-    // The world the navigator stands in and no more: no distance, and nothing waited for but the cells.
+    assert(command.mLine.mNav.mMode != NavMode::Join && "records are joined in no game");
+
+    // The world the navigator stands in and no more: no picture, no distance, and nothing waited for but the cells.
+    framed.mSetup.mBackend = MWRender::RtxBackend::Null;
+    framed.mSetup.mShaders.reset();
     framed.mSetup.mMirror.mReach.mCells = 0.0f;
     framed.mSetup.mSettled = false;
 
@@ -652,6 +656,8 @@ NavPlan planNav(const Command& command, Framed framed) {
             .mEvery = command.mLine.mNav.mEvery,
             .mStore = outOf(command) / "navmesh-store",
             .mOnly = command.mLine.mPlaces.mCell,
+            .mPart = command.mLine.mNav.mPart.value_or(NavPart{}),
+            .mBegun = command.mLine.mNav.mPart.has_value() ? outOf(command) / "begun" : std::filesystem::path(),
             .mList = readWalks(BlockFile::load(walksFile())) },
         .mOut = outOf(command) };
     plan.mRun = sessionFor(command, std::move(framed), {});

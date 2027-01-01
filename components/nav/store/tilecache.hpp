@@ -25,7 +25,7 @@ public:
     TileCache(TileStore* store, Resource::CacheBudget& budget, PlaceIndex places = {});
 
     /// The tile, which keeps the pack it lies in, from memory or else the disk. Null where it must be built.
-    std::shared_ptr<const TileMesh> find(const ContentStore::Key& tile);
+    std::shared_ptr<const TileBlock> find(const ContentStore::Key& tile);
 
     /// Keeps a tile that play built, and files it.
     void keep(const ContentStore::Key& tile, TileMesh mesh);
@@ -45,7 +45,7 @@ private:
     std::atomic<std::size_t> mFound = 0;
     std::atomic<std::size_t> mBuilt = 0;
 
-    std::shared_ptr<const TileMesh> findStored(const ContentStore::Key& tile);
+    std::shared_ptr<const TileBlock> findStored(const ContentStore::Key& tile);
 
     /// The pack of `mesh` alone, or the one that another thread kept of the same tile.
     Pack keepAlone(const ContentStore::Key& tile, TileMesh mesh);

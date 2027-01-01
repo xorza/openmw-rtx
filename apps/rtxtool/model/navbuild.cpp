@@ -1,10 +1,18 @@
 #include "navbuild.hpp"
 
+#include <algorithm>
+#include <charconv>
 #include <format>
+#include <iterator>
+#include <map>
+#include <memory>
 #include <span>
+#include <system_error>
 
 #include <apps/rtxtool/instruments/jsontext.hpp>
 #include <components/common/bytes/mebibytes.hpp>
+
+#include "blockfile.hpp"
 
 namespace RtxTool {
 namespace {
@@ -54,6 +62,69 @@ NavMeshKind kindOfMesh(const bool hasGround, const bool hasWater) {
         return hasWater ? NavMeshKind::GroundAndWater : NavMeshKind::Ground;
     }
     return hasWater ? NavMeshKind::Water : NavMeshKind::Nothing;
+}
+
+std::vector<PlaceMoved> findMoved(const std::span<const PlaceMeshes> now, const std::span<const PlaceMeshes> before) {
+    struct Sides {
+        std::span<const std::uint64_t> mNow;
+        std::span<const std::uint64_t> mBefore;
+    };
+
+    std::map<std::string_view, Sides> places;
+    for (const PlaceMeshes& place : now) {
+        places[place.mPlace].mNow = place.mMeshes;
+    }
+    for (const PlaceMeshes& place : before) {
+        places[place.mPlace].mBefore = place.mMeshes;
+    }
+
+    std::vector<PlaceMoved> moved;
+    std::vector<std::uint64_t> same;
+    for (const auto& [name, sides] : places) {
+        same.clear();
+        std::ranges::set_intersection(sides.mNow, sides.mBefore, std::back_inserter(same));
+        const std::size_t meshes = std::max(sides.mNow.size(), sides.mBefore.size());
+        if (same.size() != meshes) {
+            moved.push_back({ .mPlace = std::string(name), .mMoved = meshes - same.size(), .mMeshes = meshes });
+        }
+    }
+    return moved;
+}
+
+std::string describeMeshes(const std::span<const PlaceMeshes> places) {
+    std::string text;
+    for (const PlaceMeshes& place : places) {
+        text += '[' + place.mPlace + "]\n";
+        for (std::size_t i = 0; i < place.mMeshes.size(); ++i) {
+            std::format_to(std::back_inserter(text), "{}{:016x}", i == 0 ? "meshes = " : ", ", place.mMeshes[i]);
+        }
+        text += place.mMeshes.empty() ? "" : "\n";
+    }
+    return text;
+}
+
+std::vector<PlaceMeshes> readMeshes(const BlockFile& file) {
+    std::vector<PlaceMeshes> places;
+    places.reserve(file.getBlocks().size());
+    for (const Block& block : file.getBlocks()) {
+        PlaceMeshes& place = places.emplace_back(PlaceMeshes{ .mPlace = block.mName, .mMeshes = {} });
+        for (const BlockField& field : block.mFields) {
+            if (field.mName != "meshes") {
+                file.refuseUnknown(field, "record of meshes");
+            }
+            for (const std::string& name : splitNames(field.mValue)) {
+                std::uint64_t mesh = 0;
+                const char* const end = std::to_address(name.end());
+                const auto [last, failed] = std::from_chars(std::to_address(name.begin()), end, mesh, 16);
+                if (failed != std::errc() || last != end) {
+                    file.refuseValue(field, "is not a list of digests");
+                }
+                place.mMeshes.push_back(mesh);
+            }
+        }
+        std::ranges::sort(place.mMeshes);
+    }
+    return places;
 }
 
 std::string describeBuild(const NavBuild& build) {

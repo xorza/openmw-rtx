@@ -26,7 +26,7 @@ struct NavMeshTest : testing::Test {
         settings.mMaxTilesNumber = 5;
         return settings;
     }();
-    NavMesh mMesh{ mSettings.mRecast, mSettings.mDetour, mSettings.mMaxTilesNumber };
+    NavMesh mMesh{ mSettings.mRecast, mSettings.mMaxTilesNumber };
     TileMesh mFloor = [] {
         Tests::VoxelScene scene;
         scene.addFloor({ -16, 144 }, { -16, 144 }, 0);
@@ -38,7 +38,7 @@ struct NavMeshTest : testing::Test {
     }
 
     void put(const TilePosition& tile) {
-        auto made = makeGraphTile(mFloor, {}, Tests::sPerson, tile, mSettings.mRecast);
+        auto made = makeGraphTile(TileBlock(mFloor), {}, Tests::sPerson, tile, mSettings.mRecast);
         ASSERT_TRUE(made.isOk());
         mMesh.put(std::move(made.value()));
     }

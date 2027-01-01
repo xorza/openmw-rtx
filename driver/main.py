@@ -23,6 +23,8 @@ from driver import (
     libraries,
     listing,
     micro,
+    nav,
+    navab,
     noise,
     package,
     perf,
@@ -95,6 +97,12 @@ omw [flavour] <verb> [args]: one grammar for every build, on the desk and in CI,
                                run a leg, the still leg with `--still`, a leg N frames after a cut
                                for each `--cut=N`, a distance of 0 leaving its leg out, and the
                                figures side by side
+  nav [--parts=N] [--out=<dir>] [--against=<dir>] [nav args]
+                               every pathgrid's edges asked in several processes, as many as the free memory
+                               holds; --parts=1 to time the questions
+  nav --ab[=<revision>] [--each=<label>:<args>] [--only=<steps>] [nav args]
+                               the tree against an older revision, HEAD unless named: the edges, the walkers, the
+                               meshes that moved and the times of a tile's build, on each content
   tour --each=<label>:<args> [--each=...] [--out=<dir>] [tour args]
                                a tour of each content one after another, a folder a content
                                under --out, and one table with the worst status
@@ -302,6 +310,10 @@ def dispatch(line: Line) -> int:
         return benchab.ab(build, line.args)
     if line.verb == "tour" and tour.wants_each(line.args):
         return tour.run(build, line.args)
+    if line.verb == "nav" and navab.wants_ab(line.args):
+        return navab.ab(build, line.args)
+    if line.verb == "nav" and nav.wants_parts(line.args):
+        return nav.run(build, line.args)
     return _harness(build, line.verb, line.args)
 
 

@@ -1,3 +1,4 @@
+#include <algorithm>
 #include <array>
 #include <cstddef>
 #include <cstdint>
@@ -30,7 +31,11 @@ public:
         mBuilder.add(column, row, { .mLower = top - 1, .mUpper = top, .mArea = area }, 5);
     }
 
-    OpenField open() const { return openGround(SolidBuilder(mBuilder).finish(), { .mHeight = 20, .mClimb = 5 }); }
+    OpenField open(const std::int32_t radius = 0, const std::int32_t height = 20) const {
+        OpenField field;
+        openGround(mBuilder.build(), { .mHeight = height, .mRadius = radius, .mClimb = 5 }, field);
+        return field;
+    }
 
 private:
     SolidBuilder mBuilder;
@@ -53,6 +58,94 @@ TEST(NavOpenFieldTest, aFloorIsJoinedHoweverManyAreUnderIt) {
     for (std::uint32_t floor = 0; floor < floors; ++floor) {
         EXPECT_EQ(open.mNeighbours[floor], (std::array{ none, none, floor + floors, none }));
         EXPECT_EQ(open.mNeighbours[floor + floors], (std::array{ floor, none, none, none }));
+    }
+}
+
+TEST(NavOpenFieldTest, aStepMustFitThroughBothGaps) {
+    Floors field(4, 3);
+    for (std::int32_t column = 0; column < 12; ++column) {
+        field.add(column % 4, column / 4, 8);
+    }
+    field.add(2, 1, 4);
+    // The gap from 4 to 7 fits a walker of 3 but has no clearance for the step up to 8.
+    OpenField open = field.open(0, 3);
+    ASSERT_TRUE(std::ranges::equal(open.mFloors, std::array<std::int32_t, 3>{ 8, 4, 8 }));
+    EXPECT_EQ(open.mNeighbours[0][2], 2u);
+    EXPECT_EQ(open.mNeighbours[1][0], OpenField::sNone);
+    EXPECT_EQ(open.mNeighbours[2][0], 0u);
+
+    // Two columns leave no interior. Even the column sentinel must forget the preceding field.
+    const std::size_t capacity = open.mNeighbours.capacity();
+    const SolidBuilder narrow({ .mAcross = 2, .mRows = 3, .mLeast = {}, .mMost = {} });
+    openGround(narrow.build(), { .mHeight = 3, .mClimb = 5 }, open);
+    EXPECT_TRUE(std::ranges::equal(open.mColumns, std::array<std::uint32_t, 7>{}));
+    EXPECT_TRUE(open.mFloors.empty());
+    EXPECT_TRUE(open.mAreas.empty());
+    EXPECT_TRUE(open.mNeighbours.empty());
+    EXPECT_EQ(open.mNeighbours.capacity(), capacity);
+}
+
+TEST(NavOpenFieldTest, aStepTallerThanTheWalkerCanReachTwoFloorsOnOneSide) {
+    Floors field(3, 3);
+    field.add(1, 1, 10);
+    field.add(1, 0, 10);
+    field.add(1, 2, 10);
+    field.add(2, 1, 10);
+    field.add(0, 1, 9);
+    field.add(0, 1, 15);
+
+    // Below the ceiling at 14, a walker of height 3 sees a drop of 15 - 9, beyond the step of 5.
+    // At height 4 the gap closes. Only the step from 10 to 15 remains.
+    EXPECT_TRUE(field.open(0, 3).mFloors.empty());
+    for (const std::int32_t height : { 4, 5, 6 }) {
+        SCOPED_TRACE(height);
+        EXPECT_TRUE(std::ranges::equal(field.open(0, height).mFloors, std::array<std::int32_t, 1>{ 10 }));
+    }
+}
+
+// Alternating the number of buried spans breaks every aligned run without changing reachable ground.
+TEST(NavOpenFieldTest, runsAgreeWithIndividualColumns) {
+    constexpr std::int32_t across = 51;
+    constexpr std::int32_t rows = 29;
+    for (const std::int32_t layers : { 1, 2, 3, 29 }) {
+        SCOPED_TRACE(layers);
+        Floors runs(across, rows);
+        Floors individual(across, rows);
+        for (std::int32_t row = 0; row < rows; ++row) {
+            for (std::int32_t x = 0; x < across; ++x) {
+                if ((row == 6 && x == 23) || row == 17) {
+                    continue;
+                }
+                if (x % 2 == 0) {
+                    individual.add(x, row, 2, 0);
+                }
+                const std::int32_t top = 100 + (x + row) % 6 + (x > 32 ? 6 : 0);
+                for (Floors* field : { &runs, &individual }) {
+                    field->add(x, row, top, (x == 8 && row == 11) ? 0 : 4);
+                    for (std::int32_t layer = 1; layer < layers; ++layer) {
+                        // 26 leaves 20 for the walker and 5 for the step below a one-voxel span.
+                        // A low obstacle inherits the floor's area even on an aligned run.
+                        if (layer == 1 && row < 5 && x < 18) {
+                            field->add(x, row, top + 5, 0);
+                        } else {
+                            field->add(x, row, top + (layer == 1 && x == 41 && row == 22 ? 20 : 26 * layer));
+                        }
+                    }
+                }
+            }
+        }
+        for (const std::int32_t radius : { 0, 1, 4 }) {
+            SCOPED_TRACE(radius);
+            for (const std::int32_t height : { 5, 20 }) {
+                SCOPED_TRACE(height);
+                const OpenField one = runs.open(radius, height);
+                const OpenField other = individual.open(radius, height);
+                EXPECT_EQ(one.mColumns, other.mColumns);
+                EXPECT_EQ(one.mFloors, other.mFloors);
+                EXPECT_EQ(one.mAreas, other.mAreas);
+                EXPECT_EQ(one.mNeighbours, other.mNeighbours);
+            }
+        }
     }
 }
 

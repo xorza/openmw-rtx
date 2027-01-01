@@ -103,6 +103,9 @@ void SceneEdit::setLinks(const ObjectId owner, const std::span<const Link> links
         mScene.mChanged.push_back({ .mBegin = link.mTile, .mEnd = link.mTile + TilePosition(1, 1) });
     };
     if (const auto found = mScene.mLinks.find(owner); found != mScene.mLinks.end()) {
+        if (std::ranges::equal(found->second, links, {}, &Scene::PlacedLink::mLink)) {
+            return;
+        }
         std::ranges::for_each(found->second, noteChange);
         mScene.mLinks.erase(found);
     }
@@ -275,7 +278,7 @@ bool Scene::gather(const TilePosition& tile, GatherBuffers& buffers, TileGeometr
             collectTriangles(part, box, corner, buffers.mObjects);
         }
         std::ranges::sort(geometry.mLinks, isBefore);
-        setGround(geometry, buffers.mLand, buffers.mObjects);
+        buffers.mGround.setGround(geometry, buffers.mLand, buffers.mObjects);
     }
     buffers.mOwners.clear();
     return stands;

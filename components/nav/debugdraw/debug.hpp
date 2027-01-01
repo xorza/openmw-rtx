@@ -11,7 +11,6 @@
 namespace Nav {
 struct TileRange;
 struct AreaCosts;
-struct DetourSettings;
 
 std::ostream& operator<<(std::ostream& stream, const TileBounds& value);
 
@@ -35,5 +34,4 @@ std::ostream& operator<<(std::ostream& stream, const TileRange& value);
 
 std::ostream& operator<<(std::ostream& stream, const AreaCosts& value);
 
-std::ostream& operator<<(std::ostream& stream, const DetourSettings& value);
 } // namespace Nav

@@ -22,6 +22,7 @@
 #include <cstdint>
 #include <vector>
 
+#include <glm/geometric.hpp>
 #include <glm/vec3.hpp>
 
 #include "polygonref.hpp"
@@ -47,9 +48,14 @@ struct SearchNode {
     /// The next node whose polygon shares a bucket.
     std::uint16_t mNext = sNone;
 
-    /// Which way it was come to, as one polygon may be come to from more than one tile, each time at another place.
-    std::uint8_t mEntry = 0;
+    /// Which way it was come to, each at another place: over a connection, by that one, or from another tile.
+    std::uint32_t mEntry = 0;
     State mState = State::New;
+
+    /// Of the way there and straight on to `place`, at `areaCost`.
+    float getCostTo(const glm::vec3& place, const float areaCost) const {
+        return mCost + glm::length(place - mPlace) * areaCost;
+    }
 };
 
 /// The nodes of one search, those still open in order of their total. A node stays where it is until `clear`.
@@ -61,7 +67,11 @@ public:
     void clear();
 
     /// The node of `polygon` come to by `entry`, made where there is none. Null where there is no room for it.
-    SearchNode* get(PolygonRef polygon, std::uint8_t entry);
+    SearchNode* get(PolygonRef polygon, std::uint32_t entry);
+
+    /// Whether a way to `polygon` that is known, and straight over it at `areaCost`, gets to `place` for no more than
+    /// `cost`. Any way on from there is then no longer by it.
+    bool isReached(PolygonRef polygon, const glm::vec3& place, float cost, float areaCost) const;
 
     const SearchNode* getParent(const SearchNode& node) const {
         return node.mParent == SearchNode::sNone ? nullptr : &mNodes[node.mParent];
@@ -90,6 +100,8 @@ private:
 
     /// A heap of the open ones, the least total first.
     std::vector<SearchNode*> mOpen;
+
+    std::size_t getBucket(PolygonRef polygon) const;
 
     void moveUp(std::size_t at, SearchNode* node);
 };

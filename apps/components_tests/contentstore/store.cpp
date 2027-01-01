@@ -15,6 +15,7 @@
 #include <span>
 #include <string>
 #include <thread>
+#include <utility>
 #include <vector>
 
 #include <gtest/gtest.h>
@@ -576,8 +577,10 @@ TEST(ContentStoreTest, anEmptyQueueAdmitsAnyWriteAndADiskWriterNeverDrops) {
     EXPECT_TRUE(std::filesystem::exists(store.pathOf(sKey, sFact)));
 
     const std::size_t half = sSmallQueue.mQueuedBytesMost / 2 + 1;
+    ByteBuffer compressed = payloadOf(half, 1);
+    compressed.reserve(sSmallQueue.mQueuedBytesMost + 1);
     store.write(
-        Filed{ .mKey = sOther, .mKind = sFact, .mVersion = 3, .mPayload = payloadOf(half, 1), .mSegmentEnds = {} }
+        Filed{ .mKey = sOther, .mKind = sFact, .mVersion = 3, .mPayload = std::move(compressed), .mSegmentEnds = {} }
     );
     const Key third{ .mHash = { 3, 4 } };
     store.write(
@@ -586,6 +589,7 @@ TEST(ContentStoreTest, anEmptyQueueAdmitsAnyWriteAndADiskWriterNeverDrops) {
     store.flush();
     const Stats stats = store.getStats();
     EXPECT_EQ(stats.mWritten, 3u);
+    EXPECT_EQ(stats.mWrittenBytes, sSmallQueue.mQueuedBytesMost + 1 + 2 * half);
     EXPECT_EQ(stats.mDropped, 0u);
     EXPECT_TRUE(std::filesystem::exists(store.pathOf(third, sFact)));
 }

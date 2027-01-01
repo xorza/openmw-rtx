@@ -15,6 +15,7 @@ from driver.system import (
     fetch_upstream,
     files_upstream_lacks,
     fresh_folder,
+    meminfo_bytes,
     named_path,
     on_path,
     parse_set_output,
@@ -168,6 +169,15 @@ class ParseSetOutputTest(unittest.TestCase):
             environment_key("A"): "1", environment_key("Path"): "x;y", environment_key("EMPTY"): "",
             environment_key("B"): "c=d",
         })
+
+
+class MemoryTest(unittest.TestCase):
+    def test_a_figure_of_the_memory_is_meminfos_in_bytes(self):
+        meminfo = "MemTotal:       65536004 kB\nMemFree:         1024000 kB\nSwapTotal:      33554428 kB\n"
+        self.assertEqual(meminfo_bytes("MemTotal", meminfo), 65536004 * 1024)
+        with self.assertRaises(Refusal):
+            meminfo_bytes("MemTotal", "MemFree:         1024000 kB\n")
+
 
 if __name__ == "__main__":
     unittest.main()

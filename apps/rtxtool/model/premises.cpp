@@ -256,7 +256,7 @@ void gather(const MWRender::RunSetup& setup, Gathered& into) {
     into.line("windowPixels", window.has_value() ? pairOf(window->x, window->y) : std::string("null"));
     into.line("interface", std::format("{}", interface));
     into.line("settled", jsonOptional(settled), std::format("walks {}", describeSettled(settled)));
-    into.run("standsAtChange", jsonString(sStandNames.name(standsAtChange)));
+    into.run("standsAtChange", jsonString(standsAtChange.has_value() ? sStandNames.name(*standsAtChange) : "nothing"));
     into.line("memoryBudget", jsonOptional(memoryBudget), "memory budget " + describeBudget(memoryBudget));
     into.line("cacheBudget", jsonOptional(cacheBudget), "cache budget " + describeBudget(cacheBudget));
     into.run("steppedExpiry", std::format("{}", expiry == MWRender::SteppedExpiry::AsTheGame));

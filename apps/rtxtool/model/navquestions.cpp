@@ -11,6 +11,8 @@ std::string_view nameOf(const NavQuestion question) {
     switch (question) {
         case NavQuestion::Edge:
             return "edge";
+        case NavQuestion::Linked:
+            return "linked";
         case NavQuestion::Across:
             return "across";
     }

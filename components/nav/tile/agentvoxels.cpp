@@ -30,7 +30,7 @@ std::optional<AgentVoxels> toVoxels(const AgentBounds& bounds, const BuildSettin
     }
 
     // Down, which with the level taken down as well gives the voxel the feet are in, or the one above.
-    const float swimDepth = (1.0f + settings.mSwimHeightScale) * bounds.mHalfExtents.z();
+    const float swimDepth = getSwimDepth(bounds, settings);
     return AgentVoxels{ .mRadius = std::min(radius, std::max(1, settings.mBorderSize - sBorderPastRadius)),
         .mHeight = height,
         .mSwimDepth = static_cast<std::int32_t>(std::floor(swimDepth * up)) };

@@ -9,6 +9,7 @@
 
 #include <gtest/gtest.h>
 
+#include <osg/Vec2f>
 #include <osg/Vec3f>
 #include <osg/io_utils> // IWYU pragma: keep: the vectors' operator<<, which a test's message calls
 
@@ -68,6 +69,54 @@ TEST_F(NavFindPathTest, aGoalOutOfReachIsKnownWithoutASearch) {
     EXPECT_TRUE(found.mOverPathgrid);
     EXPECT_GT(countWhole(), 0u);
     EXPECT_EQ(countNearest(), 0u) << "that one is for a goal out of reach";
+}
+
+/// Two links lead to the goal's floor. The first looked at, straight towards the goal, ends far past it, and the other
+/// a few steps from it: each way is priced to where it comes out.
+TEST(NavFindPathLinksTest, aWayIsPricedToWhereItEntersAndNotToWhereAnotherDid) {
+    Tests::VoxelScene scene;
+    scene.addFloor({ -16, 54 }, { -16, 144 }, 0);
+    scene.addFloor({ 74, 144 }, { -16, 144 }, 0);
+    const Link links[] = { { .mStart = at(40, 64), .mEnd = at(120, 116), .mArea = AreaType_pathgrid },
+        { .mStart = at(40, 90), .mEnd = at(90, 66), .mArea = AreaType_pathgrid } };
+    Tests::SmallMesh mesh;
+    mesh.put({ 0, 0 }, scene, links);
+    std::vector<osg::Vec3f> path;
+    const PathRequest request{ .mStart = at(20, 64), .mEnd = at(100, 64), .mInclude = Flag_walk | Flag_usePathgrid };
+    ASSERT_EQ(mesh.mMesh.query()->findPath(at(4, 4, 10), request, path).mStatus, Status::Success);
+    // 33 + 55 + 10 voxels over the second, and 20 + 95 + 56 over the first.
+    const std::vector<osg::Vec3f> way{ at(20, 64), at(40, 90), at(90, 66), at(100, 64) };
+    ASSERT_EQ(path.size(), way.size());
+    for (std::size_t i = 0; i < way.size(); ++i) {
+        EXPECT_LT((osg::Vec2f(path[i].x(), path[i].y()) - osg::Vec2f(way[i].x(), way[i].y())).length(), 0.1f) << i;
+    }
+}
+
+/// Six strips of floor, each too far from the next for a walker, lie against one edge of the next tile's floor.
+TEST(NavFindPathBorderTest, anEdgeOnABorderLeadsToEveryPolygonPastIt) {
+    Tests::VoxelScene floor;
+    floor.addFloor({ -16, 144 }, { -16, 144 }, 0);
+    Tests::VoxelScene strips;
+    const auto getMiddle = [](const std::int32_t strip) { return 11 + 21 * strip; };
+    for (std::int32_t i = 0; i < 6; ++i) {
+        strips.addFloor({ -16, 144 }, { getMiddle(i) - 10, getMiddle(i) + 10 }, 0);
+    }
+    Tests::SmallMesh mesh;
+    mesh.put({ 0, 0 }, floor);
+    mesh.put({ 1, 0 }, strips);
+    for (std::int32_t i = 0; i < 6; ++i) {
+        const auto middle = static_cast<float>(getMiddle(i));
+        for (const bool isBack : { false, true }) {
+            const osg::Vec3f here = at(64, 64);
+            const osg::Vec3f there = at(200, middle);
+            const PathRequest request{
+                .mStart = isBack ? there : here, .mEnd = isBack ? here : there, .mInclude = Flag_walk
+            };
+            std::vector<osg::Vec3f> path;
+            EXPECT_EQ(mesh.mMesh.query()->findPath(at(4, 4, 10), request, path).mStatus, Status::Success)
+                << i << ' ' << isBack;
+        }
+    }
 }
 
 /// As near as the ground gets to a goal on the other floor, by the search that is kept for it.

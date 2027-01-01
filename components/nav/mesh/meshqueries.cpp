@@ -8,30 +8,24 @@
 #include <components/nav/types/areatype.hpp>
 #include <components/nav/types/status.hpp>
 
-#include "detoursettings.hpp"
 #include "islands.hpp"
 
 namespace Nav {
 namespace {
+/// The most a node counts to.
+constexpr std::size_t sWholeNodes = 65'535;
 constexpr std::size_t sNearestNodes = 1024;
 
 /// How many of its own sizes a walker is looked for a floor within.
 constexpr float sFloorReach = 4;
 } // namespace
 
-MeshQueries::MeshQueries(
-    const TileGraph& graph,
-    Islands& islands,
-    const DetourSettings& settings,
-    const BuildSettings& buildSettings
-)
+MeshQueries::MeshQueries(const TileGraph& graph, Islands& islands, const BuildSettings& buildSettings)
     : mGraph(graph)
     , mIslands(islands)
     , mBuildSettings(buildSettings)
-    , mWhole(graph, static_cast<std::size_t>(settings.mMaxNavMeshQueryNodes))
-    , mNearest(graph, sNearestNodes)
-    , mPolygons(settings.mMaxPolygonPathSize)
-    , mCorners(settings.mMaxSmoothPathSize) {}
+    , mWhole(graph, sWholeNodes)
+    , mNearest(graph, sNearestNodes) {}
 
 FoundPath MeshQueries::findPath(
     const osg::Vec3f& halfExtents,
@@ -140,50 +134,36 @@ FoundPath MeshQueries::search(
         if (!next.has_value() || !isInReach(*next)) {
             continue;
         }
-        const std::span<const PolygonRef> polygons = mWhole.findPath(at, *next, filter, mPolygons);
-        if (polygons.empty() || polygons.back() != next->mPolygon) {
+        mWhole.findPath(at, *next, filter, mPolygons);
+        if (mPolygons.back() != next->mPolygon) {
             continue;
         }
-        if (!addCorners(at.mPlace, next->mPlace, polygons, path)) {
-            return { .mStatus = Status::FindStraightPathFailed };
-        }
-        overPathgrid |= isOverPathgrid(polygons);
+        addCorners(at.mPlace, next->mPlace, path);
+        overPathgrid |= isOverPathgrid();
         at = *next;
     }
 
-    const std::span<const PolygonRef> polygons
-        = (isEndInReach ? mWhole : mNearest).findPath(at, *end, filter, mPolygons);
-    if (polygons.empty()) {
-        return { .mStatus = Status::FindPathOverPolygonsFailed };
-    }
-    const bool isReached = polygons.back() == end->mPolygon;
+    (isEndInReach ? mWhole : mNearest).findPath(at, *end, filter, mPolygons);
+    const bool isReached = mPolygons.back() == end->mPolygon;
     if (!isReached && request.mReach == Reach::Goal) {
         return { .mStatus = Status::PartialPath };
     }
 
-    const glm::vec3 target = mWhole.getNearestOn(polygons.back(), goal);
-    if (!addCorners(at.mPlace, target, polygons, path)) {
-        return { .mStatus = Status::FindStraightPathFailed };
-    }
+    const glm::vec3 target = mWhole.getNearestOn(mPolygons.back(), goal);
+    addCorners(at.mPlace, target, path);
     return { .mStatus = isReached ? Status::Success : Status::PartialPath,
-        .mOverPathgrid = overPathgrid || isOverPathgrid(polygons) };
+        .mOverPathgrid = overPathgrid || isOverPathgrid() };
 }
 
-bool MeshQueries::addCorners(
-    const glm::vec3& from,
-    const glm::vec3& to,
-    const std::span<const PolygonRef> polygons,
-    std::vector<osg::Vec3f>& path
-) {
-    const std::size_t count = mWhole.findCorners(from, to, polygons, mCorners);
-    for (std::size_t i = path.empty() ? 0 : 1; i < count; ++i) {
+void MeshQueries::addCorners(const glm::vec3& from, const glm::vec3& to, std::vector<osg::Vec3f>& path) {
+    mWhole.findCorners(from, to, mPolygons, mCorners);
+    for (std::size_t i = path.empty() ? 0 : 1; i < mCorners.size(); ++i) {
         path.push_back(fromNavMeshCoordinates(mBuildSettings, mCorners[i]));
     }
-    return count > 0;
 }
 
-bool MeshQueries::isOverPathgrid(const std::span<const PolygonRef> polygons) const {
-    return std::ranges::any_of(polygons, [&](const PolygonRef polygon) {
+bool MeshQueries::isOverPathgrid() const {
+    return std::ranges::any_of(mPolygons, [&](const PolygonRef polygon) {
         return mWhole.getArea(polygon) == AreaType_pathgrid;
     });
 }

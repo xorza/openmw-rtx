@@ -23,6 +23,7 @@
 #include <cassert>
 #include <cstddef>
 #include <cstdint>
+#include <functional>
 #include <optional>
 #include <span>
 #include <utility>
@@ -32,13 +33,11 @@
 
 #include "cornergeometry.hpp"
 #include "directions.hpp"
+#include "fulllayers.hpp"
 #include "openfield.hpp"
 
 namespace Nav {
 namespace {
-/// The most steps along a region's edge, as the walk need not come back to where it began.
-constexpr std::int32_t sStepsMost = 40000;
-
 /// A corner of a region's edge, column by column, and the side that follows it.
 struct EdgeCorner {
     ContourCorner mCorner;
@@ -137,7 +136,7 @@ void walkEdge(
     std::size_t facing = first;
     std::int32_t column = from.mColumn;
     std::int32_t row = from.mRow;
-    for (std::int32_t step = 1; step < sStepsMost; ++step) {
+    for (std::int32_t step = 1; step < ContourSettings::sStepsMost; ++step) {
         const std::uint32_t beside = field.mNeighbours[at][facing];
         if ((edges[at] & (1u << facing)) != 0) {
             const CornerFloor floor = getCornerFloor(field, at, facing);
@@ -297,7 +296,36 @@ void simplify(const std::vector<EdgeCorner>& edge, const ContourSettings& settin
     }
 }
 
-/// Adds the corners `kept` of `edge` as a contour, where at least three of them stand apart.
+/// Whether corners go around the other way, as those around a hole do.
+template <class Corners, class Projection>
+bool isHole(const Corners& corners, const Projection getCorner) {
+    std::int64_t twiceArea = 0;
+    for (std::size_t i = 0; i < corners.size(); ++i) {
+        const ContourCorner& corner = std::invoke(getCorner, corners[i]);
+        const ContourCorner& previous = std::invoke(getCorner, corners[getPrevious(i, corners.size())]);
+        twiceArea += corner.mColumn * previous.mRow - previous.mColumn * corner.mRow;
+    }
+    return twiceArea < 0;
+}
+
+/// Takes out of the corners from `first` on each stretch that runs out and straight back, and holds no ground.
+void dropSpurs(std::vector<ContourCorner>& corners, const std::size_t first) {
+    for (std::size_t i = 0; i < corners.size() - first;) {
+        const std::size_t count = corners.size() - first;
+        const std::size_t next = getNext(i, count);
+        if (count < 3 || !isSamePlace(corners[first + getPrevious(i, count)], corners[first + next])) {
+            ++i;
+            continue;
+        }
+        corners.erase(corners.begin() + static_cast<std::ptrdiff_t>(first + std::max(i, next)));
+        corners.erase(corners.begin() + static_cast<std::ptrdiff_t>(first + std::min(i, next)));
+        // What it ran out from may be the end of a longer one.
+        i = 0;
+    }
+}
+
+/// Adds the corners `kept` of `edge` as a contour, where at least three of them stand apart. A hole is told by its
+/// edge, as what is kept of a thin one may have no area, and there is no hole left in that.
 void addContour(
     const std::vector<EdgeCorner>& edge,
     const std::vector<std::size_t>& kept,
@@ -319,23 +347,14 @@ void addContour(
             corners.erase(corners.begin() + static_cast<std::ptrdiff_t>(i));
         }
     }
+    dropSpurs(corners, contour.mFirst);
     contour.mCount = corners.size() - contour.mFirst;
-    if (contour.mCount < 3) {
+    contour.mIsHole = isHole(edge, &EdgeCorner::mCorner);
+    if (contour.mCount < 3 || (contour.mIsHole && !isHole(into.getCorners(contour), std::identity{}))) {
         corners.resize(contour.mFirst);
         return;
     }
     into.mContours.push_back(contour);
-}
-
-/// Whether a contour goes around the other way, as one around a hole does.
-bool isHole(const std::span<const ContourCorner> corners) {
-    std::int32_t area = 0;
-    for (std::size_t i = 0; i < corners.size(); ++i) {
-        const ContourCorner& corner = corners[i];
-        const ContourCorner& previous = corners[getPrevious(i, corners.size())];
-        area += corner.mColumn * previous.mRow - previous.mColumn * corner.mRow;
-    }
-    return (area + 1) / 2 < 0;
 }
 
 struct Hole {
@@ -452,21 +471,14 @@ void joinHoles(Contours& contours, const std::uint16_t lastRegion) {
         std::vector<Hole> mHoles;
     };
 
-    std::vector<Region> regions;
-    std::vector<bool> isHoles(contours.mContours.size());
-    bool holdsHole = false;
-    for (std::size_t i = 0; i < isHoles.size(); ++i) {
-        isHoles[i] = isHole(contours.getCorners(contours.mContours[i]));
-        holdsHole = holdsHole || isHoles[i];
-    }
-    if (!holdsHole) {
+    if (std::ranges::none_of(contours.mContours, &Contour::mIsHole)) {
         return;
     }
-    regions.resize(std::size_t{ lastRegion } + 1);
-    for (std::size_t i = 0; i < isHoles.size(); ++i) {
+    std::vector<Region> regions(std::size_t{ lastRegion } + 1);
+    for (std::size_t i = 0; i < contours.mContours.size(); ++i) {
         const std::uint16_t id = contours.mContours[i].mRegion;
         Region& region = regions[id];
-        if (isHoles[i]) {
+        if (contours.mContours[i].mIsHole) {
             region.mHoles.push_back(makeHole(contours, i));
             continue;
         }
@@ -488,57 +500,94 @@ void joinHoles(Contours& contours, const std::uint16_t lastRegion) {
     }
 }
 
-/// Which sides of each place are on the edge of its region, a bit each.
-std::vector<std::uint8_t> markEdges(const OpenField& field) {
-    std::vector<std::uint8_t> edges(field.getCount());
-    for (std::size_t place = 0; place < edges.size(); ++place) {
+void markEdges(OpenField& field) {
+    for (std::size_t place = 0; place < field.getCount(); ++place) {
+        if (field.mEdges[place] == 0) {
+            continue;
+        }
         const std::uint16_t region = field.mRegions[place];
         if (region == 0 || isBorder(region)) {
             continue;
         }
-        std::uint8_t sides = 0;
+        std::uint8_t sides = OpenField::sCheckSides;
         for (std::size_t direction = 0; direction < sDirections; ++direction) {
             if (getBeside(field, place, direction) != region) {
                 sides = static_cast<std::uint8_t>(sides | (1u << direction));
+                if (field.mNeighbours[place][direction] != OpenField::sNone) {
+                    sides |= OpenField::sHasExit;
+                }
             }
         }
-        edges[place] = sides;
+        field.mEdges[place] = sides;
     }
-    return edges;
 }
 } // namespace
 
-Contours traceContours(const OpenField& field, const ContourSettings& settings) {
+Contours traceContours(OpenField& field, const ContourSettings& settings) {
     assert(field.mRegions.size() == field.getCount());
+    assert(field.mEdges.size() == field.getCount());
     Contours contours;
     contours.mAcross = field.mShape.mAcross - 2 * field.mShape.mBorder;
     contours.mRows = field.mShape.mRows - 2 * field.mShape.mBorder;
     contours.mBorder = field.mShape.mBorder;
 
-    std::vector<std::uint8_t> edges = markEdges(field);
+    markEdges(field);
+    auto& edges = field.mEdges;
     std::vector<EdgeCorner> edge;
     std::vector<std::size_t> kept;
-    for (std::int32_t row = 0; row < field.mShape.mRows; ++row) {
-        for (std::int32_t column = 0; column < field.mShape.mAcross; ++column) {
-            const std::size_t at = field.mShape.getColumn(column, row);
-            for (std::uint32_t place = field.mColumns[at]; place < field.mColumns[at + 1]; ++place) {
-                // One by itself makes no contour.
-                if (edges[place] == 0 || edges[place] == 0xf) {
-                    edges[place] = 0;
-                    continue;
-                }
-                edge.clear();
-                walkEdge(field, { .mColumn = column, .mRow = row }, place, edges, edge);
-                simplify(edge, settings, kept);
-                addContour(
-                    edge, kept, field.mShape.mBorder,
-                    { .mRegion = field.mRegions[place], .mArea = field.mAreas[place], .mFirst = 0, .mCount = 0 },
-                    contours
-                );
-            }
+    // Only the first side of an outline needs its column. Walking it clears every other side.
+    for (std::size_t place = 0; place < edges.size(); ++place) {
+        const auto sides = static_cast<std::uint8_t>(edges[place] & OpenField::sSides);
+        if (sides == 0 || sides == OpenField::sSides) {
+            edges[place] = static_cast<std::uint8_t>(edges[place] & ~OpenField::sSides);
+            continue;
         }
+        const auto end = std::ranges::upper_bound(field.mColumns, place);
+        const auto at = static_cast<std::size_t>(end - field.mColumns.begin() - 1);
+        const auto across = static_cast<std::size_t>(field.mShape.mAcross);
+        const auto column = static_cast<std::int32_t>(at % across);
+        const auto row = static_cast<std::int32_t>(at / across);
+        edge.clear();
+        walkEdge(field, { .mColumn = column, .mRow = row }, place, edges, edge);
+        simplify(edge, settings, kept);
+        addContour(
+            edge, kept, field.mShape.mBorder, { .mRegion = field.mRegions[place], .mArea = field.mAreas[place] },
+            contours
+        );
     }
     joinHoles(contours, field.mLastRegion);
+    return contours;
+}
+
+Contours traceContours(const FullLayers& layers) {
+    const FieldShape& shape = layers.mShape;
+    Contours contours;
+    contours.mAcross = shape.mAcross - 2 * shape.mBorder;
+    contours.mRows = shape.mRows - 2 * shape.mBorder;
+    contours.mBorder = shape.mBorder;
+    contours.mContours.reserve(layers.getLayerCount());
+    contours.mCorners.reserve(4 * layers.getLayerCount());
+    for (std::size_t layer = 0; layer < layers.getLayerCount(); ++layer) {
+        const auto add = [&](const std::int32_t x, const std::int32_t y) {
+            const std::int32_t column = x + shape.mBorder;
+            const std::int32_t row = y + shape.mBorder;
+            const auto high = std::max(
+                { layers.getFloor(column, row, layer), layers.getFloor(column - 1, row, layer),
+                    layers.getFloor(column, row - 1, layer), layers.getFloor(column - 1, row - 1, layer) }
+            );
+            contours.mCorners.push_back({ .mColumn = x, .mHeight = high, .mRow = y });
+        };
+        contours.mContours.push_back(
+            { .mRegion = static_cast<std::uint16_t>(layer + 1),
+                .mArea = layers.getArea(layer),
+                .mFirst = contours.mCorners.size(),
+                .mCount = 4 }
+        );
+        add(0, contours.mRows);
+        add(contours.mAcross, contours.mRows);
+        add(contours.mAcross, 0);
+        add(0, 0);
+    }
     return contours;
 }
 } // namespace Nav

@@ -15,22 +15,23 @@ openmw_add_library(
     SOURCES
         agentvoxels.cpp
         builderror.cpp
-        buildpolygons.cpp
+        groundbuilder.cpp
         makegraphtile.cpp
         tilearea.cpp
-        tilegeometry.cpp
+        tilebuilder.cpp
         tilemesh.cpp
         voxelfield.cpp
     HEADERS
         agentvoxels.hpp
         builderror.hpp
-        buildpolygons.hpp
         buildsettings.hpp
+        groundbuilder.hpp
         makegraphtile.hpp
         recastparams.hpp
         settingsutils.hpp
         tilearea.hpp
         tilebounds.hpp
+        tilebuilder.hpp
         tilegeometry.hpp
         tilemesh.hpp
         tileposition.hpp

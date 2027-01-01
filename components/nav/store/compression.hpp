@@ -1,10 +1,12 @@
 #pragma once
 
 #include <cstddef>
-#include <vector>
+#include <span>
+
+#include <components/common/bytes/bytebuffer.hpp>
 
 namespace Nav {
-std::vector<std::byte> compress(const std::vector<std::byte>& data);
+[[nodiscard]] ByteBuffer compress(std::span<const std::byte> data);
 
-std::vector<std::byte> decompress(const std::vector<std::byte>& data);
+[[nodiscard]] ByteBuffer decompress(std::span<const std::byte> data);
 } // namespace Nav

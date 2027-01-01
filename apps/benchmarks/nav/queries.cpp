@@ -18,6 +18,7 @@
 #include <components/nav/mesh/pathrequest.hpp>
 #include <components/nav/tile/makegraphtile.hpp>
 #include <components/nav/tile/tilearea.hpp>
+#include <components/nav/tile/tilemesh.hpp>
 #include <components/nav/tile/tileposition.hpp>
 #include <components/nav/types/flags.hpp>
 #include <components/nav/types/reach.hpp>
@@ -34,7 +35,7 @@ constexpr std::int32_t sTilesMost = 1024;
 /// A floor full of pillars over all a mesh holds in play, and a ledge over its middle tile that nothing leads to.
 struct Yard {
     BuildSettings mSettings = Tests::makeGameSettings();
-    NavMesh mMesh{ mSettings, Tests::makeSettings().mDetour, sTilesMost };
+    NavMesh mMesh{ mSettings, sTilesMost };
     TileMesh mFloor;
     TileMesh mUnderLedge;
     std::vector<osg::Vec3f> mPath;
@@ -68,7 +69,7 @@ struct Yard {
     }
 
     void put(const TilePosition& tile, const TileMesh& mesh) {
-        auto made = makeGraphTile(mesh, {}, Tests::sPerson, tile, mSettings);
+        auto made = makeGraphTile(TileBlock(mesh), {}, Tests::sPerson, tile, mSettings);
         if (!made.isOk()) {
             throw std::runtime_error("a tile of the yard cannot be made");
         }

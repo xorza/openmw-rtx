@@ -61,6 +61,9 @@ worker          TileGeometry ── triangles, water, links of one tile
   round what moves, and nothing here does; a kept heightfield, for the smaller part of a build.
 - **Water a script moves rests as an object does** (`Nav::SceneEdit::moveWater`), as a script drains a room a little
   each frame. Its tiles are kept across sessions: the level it is left at is the same for everyone who plays on.
+- **A door's links are placed by the ground that is there now**, once every cell round the player stands and again with
+  any change to the scene (`Scene::updateNavigator`). Refused: placing them as the door is inserted, which knows nothing
+  of the next cell's land.
 - **A rest is `min update interval` of the world's own time.** Refused: a wall clock, which takes a pause for a rest and
   makes two runs differ; one step untold, which a script on a timer defeats.
 - **A tile is built from what the scene holds** (`Nav::ShapePart`), so a build made for another reason takes no pose in
@@ -70,9 +73,11 @@ worker          TileGeometry ── triangles, water, links of one tile
   part of it, as loading a cell runs the game's own code, and a creature list places its creature there.
 - **Each tile's ground is gathered anew.** Refused: upstream's kept triangles a tile, which went stale where a change
   came as they were being made.
-- **A worker keeps the buffers it gathers a tile in, and not those it builds one in.** Gathering runs under the lock an
-  edit waits on, and a test holds it to no allocation. Refused: all of a build's memory from a stack the worker keeps,
-  which saved nothing measurable of a build's 5 ms and held 3 MB a worker.
+- **Gathering buffers live with the worker.** Gathering runs under the lock an edit waits on, and a test holds it to
+  no allocation. Keeping the entire build on a stack per worker held 3 MB each and saved no measurable time in play.
+- **A tile builder lasts for one place during preparation and one job in play.** Reusing the span pool and the open
+  field across tiles and walker sizes avoids most of the [page faults during preparation](research/2027-01-01-cold-navigation-builds.md#compact-tiles).
+  Finishing the job releases the largest buffers even if the worker sits idle afterwards.
 - **The objects of a tile are found in Boost.Geometry's tree** *(user)*, upstream's choice too. The lookup runs under
   the lock an edit waits on. Refused: a plain list, 5 to 12 times slower at 900 and 5,000 objects; the 28 packages the
   library brings to the dependency set cost a player nothing.
@@ -109,6 +114,9 @@ worker          TileGeometry ── triangles, water, links of one tile
 - **Equal ground makes one tile wherever it lies.** It is laid out from the tile's own corner and cut to one box, the
   same for every tile, so a key names no place and no worldspace. Heights stay the world's, since water and links are
   told in them.
+- **Sort triangles by their final vertex numbers.** Numbering the vertices in coordinate order preserves the order
+  of the triangles and the tile key. A worker keeps a table of recently seen corners. It checks each hit, normalizes
+  signed zero and folds any missed duplicates into the same number when sorting.
 - **Land has no water under it.** Morrowind's land has no holes, so what lies below it is solid, and no path led to the
   water there. Under a bridge or a floor the water stays. The cost: content that puts a place to be reached under its
   land in an outdoor cell gets no water there. Refused: leaving the water out only where all of a tile's land is above
@@ -116,17 +124,37 @@ worker          TileGeometry ── triangles, water, links of one tile
   over a steep slope.
 - **The voxels' bottom lies on a whole voxel of the world**, so a floor is cut the same whatever lies under it. Refused:
   the lowest point in the tile, by which rubble in a cellar moved the floor above it.
-- **Voxels are filled as lists and read as flat columns** (`Nav::SolidField`). Triangles come in any order, so a column
-  grows in the middle; every reader after them walks each column up, and most hold one floor or two. Refused: appending
-  every span and sorting them by column, 15% slower.
-- **Heights are counted in sixteen bits, and ground that reaches further is an error.** Recast's thirteen left out
-  whatever lay some 56,000 units over a tile's lowest, and its eight for headroom shut every floor to a walker 1,700
-  units tall.
+- **Each cut starts at the last intersection.** Between corners a triangle keeps crossing the same two edges.
+  The two crossings can share a SIMD instruction when each edge keeps its direction. Interpolating from the
+  original vertices instead would change which voxels those edges touch through rounding.
+  A row can fill whole columns together when every cut falls strictly inside it and even the rounded intersections
+  stay in a single voxel of height.
+- **The highest solid span lives in the column.** The next triangle often touches the top, especially where many
+  floors overlap. Lower spans share a pool. A flat row clear of all the tops can move them into the pool together
+  without changing their order or links. Only the highest span touched can raise a new span's top, so merging it
+  last preserves the bottom-up choice of area. The finished field stores each column bottom up.
+- **Only land seals a column from below.** Water below the entire field can be dropped as soon as land covers
+  every column. A gap in the land needs the per-column test even if an object fills it. A sheet clear of every
+  top can be appended directly. A sheet that touches a top must merge with it.
+- **Heights are counted in 32 bits** *(user)*, in the field, in the stored tile and in the tree a tile is searched by.
+  A mod can park an object far under a room, in a tile the room stands in, and sixteen bits refused the whole tile, its
+  floor included. Ground is an error only past the height at which a `float` no longer tells half a voxel. Refused:
+  leaving out the part further off, which drops ground that may be real; a tile a part, as Detour's layers are, which
+  puts a layer into every key of the graph and the store for a case this rare.
 - **The ground is cut into layers** *(user)* (`Nav::cutRegions`): sweeps of rows, each joined to all beside it that lies
   nowhere over it. Recast's notes call this the "good choice to use for tiled navmesh with medium and small sized tiles"
   ([Sample_SoloMesh.cpp](https://github.com/recastnavigation/recastnavigation/blob/v1.6.0/RecastDemo/Source/Sample_SoloMesh.cpp)),
   as ours are. Refused: the watershed, best for a mesh of large open ground built ahead, which cost 13% of the whole
   build more and lost as many ways; monotone sweeps with its tidying, as fast but with more polygons, code and lost ways.
+- **Floors are joined both ways or not at all** (`polygons/openfield.cpp`). A creature lower than its step gets down
+  from a floor onto one whose own way up leads to the floor beneath the first. Joined one way, a region lay over itself
+  or fell apart, and its outline with it. Recast keeps such links.
+- **What an outline holds no ground in is left out** (`polygons/contours.cpp`): a line out and back, and a hole that
+  simplifying left no area. A hole is told by the edge walked round it, as the corners kept of a thin one may show none.
+  Taken for the region's outline, such a hole took the real holes to itself and the ground was cut as if it had none.
+  An outline of ground that comes out flat stays: the strip it stands for is walked, and most of them join two others.
+- **A cut between two corners is looked at from both**, as O'Rourke has it and Recast does not. A corner that a hole is
+  joined at stands twice in the outline, and from one end alone the wrong one of the two will do.
 - **Each region along an edge keeps the same corners of it** (`polygons/contours.cpp`), one that a third region but
   touches too. Recast keeps such a corner for one of the two alone, and at the foot of a stair nothing joined them.
 - **A tile's border is its walker's radius and three columns** (`Nav::getBorder`), Recast's own rule. Refused: one width
@@ -134,15 +162,55 @@ worker          TileGeometry ── triangles, water, links of one tile
 - **The voxels are filled at the widest border the setting allows, and each size opens its own out of them.** Refused:
   the widest of the sizes that share a tile, as a column's edge would then round another way with the company it is in,
   and one key would stand for two meshes.
-- **The stages are plain code.** Refused for now: the pass that opens the ground worked eight columns at once, some 300
-  lines of SSE for 6% of the build. It gives the same bytes, so it can come without moving a tile.
+- **Regular floors are checked together.** The range of a floor and its four neighbours must fit one step, with
+  enough clearance even after that step. Where that holds and every floor survives, adjacent columns connect in
+  order. If it holds throughout a layer of one area and erosion leaves the border connected, the outline is the
+  tile rectangle. The layer can borrow the original heights across a narrower border if its rows have a fixed stride.
+- **Stacked floors are visited in height order.** A gap too low for the current floor stays too low for every
+  higher one. Once a ledge test finds a gap above the walker's head, a second floor on that side is out of
+  reach unless the step can exceed the walker's height.
+  When joining regions, only the layer being extended needs its occupied columns marked. A deep stack
+  would otherwise cost a comparison for each pair of floors in every column.
+- **Edge matches keep their order.** An edge mask rules out pairs of polygons with no bits in common. The rest
+  need an exact comparison of endpoints. A folded outline can share several edges, so even when testing every
+  corner together we take the last matching edge of the first polygon and the first of the second.
+- **Height detail checks four samples against one triangle at a time.** The slope is shared across the SIMD lanes.
+  The order of operations within a sample and the first sample chosen on a tie determine the next triangulation.
+- **The height detail is one triangulation that takes a vertex at a time.** A vertex divides the triangle it lies in,
+  and edges are turned until no triangle has a vertex in its circle, as Lawson does. Vertices stand on a grid of 4,096
+  to a column, where the side of a line is exact, so the triangles cover the polygon once at every step. Recast looks
+  for each triangle anew among all vertices and settles near ties by a tolerance: triangles lay over each other or went
+  missing. Refused: holding every new edge against the rest where that happened, which still left a few.
+- **A polygon with no vertex inside is cut as Recast cuts it**, by the shortest way around. Refused: the rule of the
+  inside there too. It leaves 17 columns in 130 million more than a unit off the ground in place of 375, but moves
+  heights that upstream's integration suite holds to a tenth of a unit.
+- **Beside a ledge, an edge keeps to the floor nearest its own line.** An edge is cut straight and may cross a column of
+  the floor above or below, of the same region by another way around. Another floor is what no walk joins within the
+  contour's error, as far as the polygon's own can lie. Refused: the height one column further in, which in a sliver is
+  already past the other side, and the touching columns alone, as the polygon's floor may be two away.
+- **A sample with no ground near it is no height.** An edge keeps its own line there, and inside a polygon the sample is
+  left out. Recast takes its mark for a missing height as a height, which put a peak as tall as sixteen bits count into
+  the detail. No tile of the content sampled has such a place; random scenes do.
 - **A path may come nearer a wall than the body by the contour's error, 1.3 voxels**, and a test holds it to that. A
   smaller error means more polygons.
+- **A link's end joins ground within the walker's radius and the contour's error**, as far as the mesh may end from a
+  wall: the foot of any wall is in reach. Detour's radius alone missed most of them, and now and then a slim walker
+  found no way through a door that a wide one had. An end in a corner lies 1.4 radii off and is still missed. Refused:
+  reaching that far, for a door or for the pathgrid. Of the links that alone joined, 6% landed on ground behind a wall,
+  against 0.1% within the reach, and no rule over the mesh told the two apart. A link that is missed costs little, as a
+  walker with no way follows the pathgrid itself; one joined through a wall leads it astray. Refused too: the widest
+  walker's reach for every size.
 - **The mesh keeps units of its own.** The game's would spare the conversions, but the searches and the height detail
   hold tolerances told in the mesh's, and they could no longer be held against Detour's answers to the bit.
 - **A size too wide for a tile's border paths at the widest that fits.** Its tiles did not join before.
-- **A tile's block holds its arrays as `GraphTile` reads them, and is checked once, when it is read.** A file that
-  rotted is then a miss and no crash in the graph. Refused: narrower rows, a little less on disk for a second layout.
+- **A tile has one layout in memory and on disk.** The reader checks the whole block before the graph uses it.
+  Like [Detour](https://github.com/recastnavigation/recastnavigation/blob/main/Detour/Source/DetourNavMeshBuilder.cpp#L367-L387),
+  the detail mesh reuses the polygon's corners. Its extra vertices and triangles follow polygon order, so their
+  counts give all the offsets. Half precision would change which voxels a triangle touches.
+- **Detail bounds retain the rounded border offset.** Cropping a field and then adding back the remaining
+  border need not give zero. The tile keeps the common horizontal remainder. Adding it before translating to
+  world space preserves the original rounding even on a cell boundary. Detail heights start one voxel above
+  the polygon origin. [Measurements and comparisons](research/2027-01-01-cold-navigation-builds.md#compact-tiles).
 - **A navigator tile with no mesh is kept as one** *(user)* (`Nav::TileMesh::isEmpty`), and a build that failed is
   not. Refused: writing whatever came back empty, which keeps one failed build for every session after; telling the two
   apart by an error log.
@@ -160,9 +228,9 @@ worker          TileGeometry ── triangles, water, links of one tile
   everything it is built from, by value (`research/2026-11-10-navmesh-cache.md`). Refused: SQLite; a key of model
   paths and transforms.
 - **The world's tiles are built on the first start's loading screen** *(user)* (`MWWorld::NavMeshPreparation`), after
-  the content, so play reads what it would have built. Vanilla takes 50 seconds on a laptop's fifteen threads
-  (`research/2026-12-31-the-navigators-tiles-by-layers.md`). A quit stops it, and the next start goes on from the places stored. Refused: a tool and a button for it, a second route with
-  a reading of its own.
+  the content, so play reads what it would have built. A quit stops it, and the next start goes on from the places
+  stored. A separate tool would need a second reading of the world. The
+  [cold build measurements](research/2027-01-01-cold-navigation-builds.md#second-pass) cover two worker counts.
 - **The whole world is built** *(user)*. Refused: rooms and the ground around arrivals alone, which leaves the open
   country to be built as it is crossed.
 - **A creature's size is built where the creature is** *(user)* (`MWWorld::collectAgentSizes`), placed there or brought
@@ -185,6 +253,10 @@ worker          TileGeometry ── triangles, water, links of one tile
   into memory. A place's file is written and read ten times faster than its tiles apart, and takes a sixth of the disk
   (`research/2026-12-30-one-navmesh-or-several.md`). Refused: one large pack, which must be rewritten or grow; LZ4's
   high setting, 18 times slower to save a tenth.
+- **Each place has one mesh buffer in memory.** The reader aligns each block for typed access as it fills the buffer.
+  The shared place owns the bytes for as long as any of its tiles is in use. The gaps stay off disk.
+- **The ground key is independent of the stored tile format.** The corpus takes its sample by this key. Repacking
+  the same mesh must keep the same sample and benchmark inputs. The tile and place keys carry the store version.
 - **A place is named by its tiles' keys.** After a content change every place is gathered again, and only those that
   changed are built. Refused: a record a place of what it was made from, since one plugin can change any record.
 - **An index in memory finds a tile's place, and stands for "prepared"** (`Nav::PlaceIndex`). It is written
@@ -192,6 +264,9 @@ worker          TileGeometry ── triangles, water, links of one tile
   a load script changes with no file (`MWWorld::makeNavMeshContentKey`). A stamp that lies costs a build and never gives
   a wrong tile. Refused: asking by the cell a tile lies in, which carries the cell through the scene, the job and the
   store.
+- **Tile keys and place numbers stay in separate arrays.** This keeps padding out of the index and place numbers
+  out of the search. The high bits of a key select a short range for binary search, as in the
+  [Git pack index](https://git-scm.com/docs/gitformat-pack). The prefix table is cheap to derive at load.
 - **The running game goes on writing the navigator's tiles** *(user)*: those a script changed, those of a creature a
   script brought, and those at the edge of the loaded cells. Refused: building each of these up front, at every size.
 - **A tile that holds what moved is never kept** *(user)* (`Nav::TileGeometry::mHoldsMoved`), as Unreal keeps a baked
@@ -251,6 +326,14 @@ worker          TileGeometry ── triangles, water, links of one tile
   found. At upstream's 2,048 one question in thirty on land went without its path, and 8,192 still lost some
   (`research/2026-12-31-islands-on-land.md`). The search for the nearest place to a goal out of reach stops at 1,024, as
   it would look at all there is.
+- **How far a search looks is no setting**, and a path is as long as it is. Less room only loses paths that are there,
+  or cuts one short and calls it whole. Mod lists ship whole settings files, which hold upstream's 2,048 as if somebody
+  had chosen it.
+- **A polygon is searched once for each link that lands on it.** Detour has one node for all of them, at the place the
+  first came in by, so a path went over a link far past its goal and back. Refused: one node that moves to the best
+  way's place, which loops for ever over an area that costs nothing; and a node for each edge a polygon is entered by,
+  which over the mesh alone made more paths longer than shorter. A landing that is no nearer than another and the
+  straight way over from it is left out, which changes no path.
 - **A path is searched for whole, in the frame that asks.** Refused: the queue of
   [Detour's crowd](https://github.com/recastnavigation/recastnavigation/blob/main/DetourCrowd/Source/DetourCrowd.cpp),
   under which an actor walks on with no answer, and every AI package would have to know it.
@@ -275,10 +358,12 @@ worker          TileGeometry ── triangles, water, links of one tile
   before the walk is asked by the package itself (`AiPackage::lookForPath`). Refused: a question put together by the
   harness, which would drift from the AI's.
 - **`nav` asks the mesh every edge of the content's own pathgrids**, in every cell: the ways its makers meant to be
-  walked. The links that carry the same edges are left out of the question. Asking cannot see a creature stuck on what
-  the mesh calls open, so `--walkers` walks a few legs, worked out from each cell's doors and pathgrid.
+  walked. The links that carry the same edges are left out of the question, and allowed in a second one for an edge
+  with no way, as the game asks. Asking cannot see a creature stuck on what the mesh calls open, so `--walkers` walks a
+  few legs, worked out from each cell's doors and pathgrid.
 - **A `nav` run is judged by an earlier one**, as many edges have no way for good reason: a locked gate, a wide creature
-  in a narrow door. A way that a larger creature has and a smaller has not fails a run by itself.
+  in a narrow door. A way that a larger creature has and a smaller has not fails a run by itself, but for one under
+  water deeper than the smaller wades: a giant's feet hang far below where a person swims.
 - **A walk goes through every lock**, as a locked gate hid an actor stuck behind it: the harness unlocks the cell's
   doors.
 - **A walk without a way is let go of after ten seconds.** A door that lands on a walled balcony has its nearest node on

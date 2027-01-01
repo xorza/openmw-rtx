@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <array>
+#include <cassert>
 #include <chrono>
 #include <cstddef>
 #include <cstdint>
@@ -15,6 +16,8 @@
 #include <apps/openmw/mwbase/world.hpp>
 #include <apps/openmw/mwworld/navmeshplaces.hpp>
 #include <apps/openmw/mwworld/navmeshpreparation.hpp>
+#include <apps/rtxtool/model/navbuild.hpp>
+#include <apps/rtxtool/model/place.hpp>
 #include <components/common/hash/digestwords.hpp>
 #include <components/common/hash/hashstate.hpp>
 #include <components/common/time/clock.hpp>
@@ -37,15 +40,24 @@ constexpr std::size_t indexOf(const Kind kind) {
     return static_cast<std::size_t>(kind);
 }
 
-/// Reads every tile of `places` back out of `store`, once, into the figures of `build` that are the tiles' own.
-void readBack(Nav::TileStore& store, const std::span<const Nav::StoredPlace> places, NavBuild& build) {
+/// Reads every tile of what `places` were baked to back out of `store`, once, into the figures of `build` that are the
+/// tiles' own.
+void readBack(
+    Nav::TileStore& store,
+    const std::span<const MWWorld::NavMeshPlace> places,
+    const std::span<const Nav::StoredPlace> baked,
+    NavBuild& build
+) {
+    assert(places.size() == baked.size());
     std::map<ContentStore::Key, DigestWords> digests;
     std::array<std::vector<double>, indexOf(NavMeshKind::Count)> polygons;
-    for (const Nav::StoredPlace& place : places) {
+    build.mPlaceMeshes.reserve(places.size());
+    for (std::size_t i = 0; i < places.size(); ++i) {
+        const Nav::StoredPlace& place = baked[i];
         const Nav::TilePack pack = store.readPlace(place.mKey);
         for (const ContentStore::Key& tile : place.mTiles) {
             const auto [digest, isFirst] = digests.try_emplace(tile);
-            const Nav::TileMesh* const mesh = pack.find(tile);
+            const Nav::TileBlock* const mesh = pack.find(tile);
             // None for one that could not be built, which the preparation said.
             if (!isFirst || mesh == nullptr) {
                 continue;
@@ -58,6 +70,14 @@ void readBack(Nav::TileStore& store, const std::span<const Nav::StoredPlace> pla
             const bool hasGround = std::ranges::find(areas, Nav::AreaType_ground) != areas.end();
             polygons[indexOf(kindOfMesh(hasGround, hasWater))].push_back(static_cast<double>(areas.size()));
         }
+
+        PlaceMeshes& meshes = build.mPlaceMeshes.emplace_back(
+            PlaceMeshes{ .mPlace = addressOf(places[i]).getSpelling(), .mMeshes = {} }
+        );
+        for (const ContentStore::Key& tile : place.mTiles) {
+            meshes.mMeshes.push_back(digests.at(tile)[0]);
+        }
+        std::ranges::sort(meshes.mMeshes);
     }
 
     // By key, as which thread was at a place first is chance.
@@ -123,7 +143,7 @@ NavBuild buildWorld(const CellAddress& only, const std::uint32_t every, const st
 
         // Which names no content, so no game takes the store for its own.
         preparation.finish(ContentStore::Key{});
-        readBack(store, preparation.getBaked(), build);
+        readBack(store, places, preparation.getBaked(), build);
     }
     std::filesystem::remove_all(folder);
     return build;

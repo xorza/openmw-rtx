@@ -18,6 +18,7 @@
 #include <osg/Vec2i>
 
 #include <components/nav/tile/buildsettings.hpp>
+#include <components/nav/tile/groundbuilder.hpp>
 #include <components/nav/tile/tilegeometry.hpp>
 #include <components/nav/tile/tileposition.hpp>
 #include <components/nav/tile/tilerange.hpp>
@@ -174,6 +175,7 @@ struct Scene::GatherBuffers {
     std::vector<ObjectShape> mOwners;
     std::vector<GroundTriangle> mLand;
     std::vector<GroundTriangle> mObjects;
+    GroundBuilder mGround;
 };
 
 /// The scene's lock, and every change there is as a member of it: one made without the lock does not compile.
@@ -200,7 +202,8 @@ public:
     /// Takes the object away, its links with it.
     void remove(ObjectId id);
 
-    /// Gives `owner`, an object or anything else with an address, `links` in place of those it had.
+    /// Gives `owner`, an object or anything else with an address, `links` in place of those it had. The same again
+    /// change nothing.
     void setLinks(ObjectId owner, std::span<const Link> links);
 
     void addHeights(const osg::Vec2i& cell, std::int32_t cellSize, const HeightfieldShape& heights);
@@ -220,6 +223,9 @@ public:
     void settle(std::chrono::nanoseconds elapsed);
 
     void clear();
+
+    /// Whether `takeChanged` has anything to tell.
+    bool hasChanged() const { return !mScene.mChanged.empty(); }
 
     /// Fills `changed` with the tiles that something came to or left since the last call, in ranges that may
     /// overlap.

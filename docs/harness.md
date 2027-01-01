@@ -55,6 +55,20 @@ keys (`window/`), each a library that knows no engine. What drives the game (`ho
   to the time asked; a fixed allowance (`research/2026-12-01-hold-zone-clocks.md`).
 - **The navigator is measured at three levels, each for one question**: `micro nav`, whether a stage is faster and its
   output the same; `nav --build`, how long a player waits; `nav`, how long a question takes in play.
+- **`nav` draws nothing and asks its places in several processes** *(user)* (`driver/nav.py`). Its questions are under a
+  second of a run, and the rest loads places one after another on one thread. The parts' records are joined into the
+  bytes one process writes, so the count changes no verdict. Parts take the CPU from each other, so a question is
+  timed by `--parts=1` alone. Refused: several cells loaded at once in one process, which the game's world has no room
+  for.
+- **The first part prepares the tiles before the others start.** Four that prepared the same empty store together took
+  56 s where one took 13.
+- **One command holds a navigator change against the code before it** *(user)* (`nav --ab`, `driver/navab.py`). The
+  older revision stands in a worktree and runs through its own `omw`, so it needs no switch of today's harness. Refused:
+  a revision that needs another set of libraries, since both trees read one and would build whole at every switch.
+- **The changed code builds its tiles into an empty store at each comparison.** A tile's key tells two builds apart only
+  by the version in it, so code that forgot to raise it would read the old tiles and differ in nothing.
+- **Moved meshes are found by their bytes, place by place** (`nav --build --against`). Their keys hold the version and
+  change with it, and a digest of the world says that something moved and never where.
 - **A bench that judges a change to a tile's build runs on the content's own tiles** (`nav --tiles`), one in N by its
   key, so each kind has the weight it has in the world. They are the player's files and never committed; without them
   the bench builds a made scene of each kind that holds the time. Refused: tiles picked by hand, which is how the bench

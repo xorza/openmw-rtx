@@ -87,6 +87,13 @@ Accessors, stamps and hooks on state upstream already keeps:
 - **A cell change is one load, the navigator's wait inside it** (`Scene::awaitChangedWorld`). `Scene::mCellLoaded` and
   its two calls go, by which `World::update` waited a frame later, after a new game's video. An interior's change tells
   the navigator of its cell itself, as an exterior's did.
+- **A cell's water is set in physics before its objects are inserted** (`Scene::loadCell`). A door's path links are
+  placed by a ray that also meets water, which was still the water of the cell the player came from: links hung in the
+  air or stood on the floor by where they came from.
+- **A door's path links are placed once every cell stands, and again with any change to the scene**
+  (`Scene::updateNavigator`, out of `addObject`), which every update of the navigator goes through. A door near a cell's
+  border met no ground past it where the next cell loaded later, and water or a floor that a script moved or took away
+  left the links where it was.
 - `SceneManager::setModelPrograms`, so a renderer that compiles no GLSL loads models without programs; `letGo` and
   `removeFromCache`, so the preparation lets a model go with the last job that reads it.
 - `components/settings`, the launcher and the settings window name the upscaler's choice and mode out of
@@ -179,8 +186,8 @@ old place. Its files that hold behaviour stay off the kept-deleted list for that
 - **The mesh holds an object where it last rested** (`SceneEdit::settle`), and a tile that holds what moved is never
   stored. The game says at the add whether an object stands where the content placed it (`Nav::ObjectPlacement`), so
   `CellRef` marks its position or scale written.
-- **A path is asked for with one value** (`Nav::PathRequest`) and goes into a vector. `max nav mesh query nodes` is
-  65,535, for 2,048, as a goal out of reach is known without a search.
+- **A path is asked for with one value** (`Nav::PathRequest`) and goes into a vector. The settings `max nav mesh
+  query nodes`, `max polygon path size` and `max smooth path size` go: less room only lost paths.
 - **An actor's path is drawn by a view that reads the actors** (`MWRender::ActorsPaths`), where the AI told the renderer
   of each and a fight that ended left its line standing. `updateActorPath`, `removeActorPath` and
   `sceneutil/agentpath` go. `AiPackage::lookForPath` answers before a path is walked.

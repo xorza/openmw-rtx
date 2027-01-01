@@ -12,6 +12,7 @@
 #include <glm/vec3.hpp>
 
 #include <apps/components_tests/nav/voxelscene.hpp>
+#include <components/nav/tile/groundbuilder.hpp>
 #include <components/nav/tile/tilegeometry.hpp>
 #include <components/nav/types/areatype.hpp>
 
@@ -88,7 +89,7 @@ public:
     }
 
     CorpusTile take() {
-        setGround(mGeometry, mLand, mObjects);
+        GroundBuilder{}.setGround(mGeometry, mLand, mObjects);
         return CorpusTile{ .mGeometry = std::move(mGeometry), .mSizes = { Tests::sPerson } };
     }
 

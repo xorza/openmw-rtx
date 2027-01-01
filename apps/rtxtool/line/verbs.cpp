@@ -42,7 +42,8 @@ constexpr std::array<VerbRow, static_cast<std::size_t>(Verb::Count)> sRows{ {
     { Verb::Noise, "noise", VerbPolicy{ .mFreezes = true, .mRestartsOnHugePages = true } },
     { Verb::Tour, "tour",
         VerbPolicy{ .mFollowsTracks = true, .mUse = FrameUse::Timed, .mStandsAtChange = Rtx::HoldTier::Shown } },
-    { Verb::Nav, "nav", VerbPolicy{ .mUse = FrameUse::Timed, .mShaders = VerbShaders::Shipped } },
+    { Verb::Nav, "nav",
+        VerbPolicy{ .mUse = FrameUse::Timed, .mShaders = VerbShaders::Shipped, .mStandsAtChange = std::nullopt } },
 } };
 
 /// The names, checked where they are declared: each command once, in enum order, no spelling shared.

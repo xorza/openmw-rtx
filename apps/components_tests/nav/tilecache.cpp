@@ -1,7 +1,9 @@
+#include <array>
 #include <cstddef>
 #include <cstdint>
 #include <filesystem>
 #include <memory>
+#include <optional>
 #include <utility>
 #include <vector>
 
@@ -15,30 +17,33 @@
 #include <components/nav/store/tilestore.hpp>
 #include <components/nav/tile/tilemesh.hpp>
 #include <components/nav/types/areatype.hpp>
+#include <components/nav/types/voxelcorner.hpp>
 #include <components/resource/budgetedobjectcache.hpp>
 #include <components/resource/cachebudget.hpp>
+#include <components/testing/allocations.hpp>
 #include <components/testing/util.hpp>
 
 namespace Nav {
 namespace {
 /// A tile of `polygons` triangles, each at the height `height`: two heights make two tiles of one size.
 TileMesh makeMesh(const std::size_t polygons, const float height) {
-    std::vector<std::uint32_t> detailMeshes;
+    const std::vector<std::array<std::uint8_t, 2>> detailMeshes(polygons, { 0, 1 });
     std::vector<std::uint16_t> corners;
+    corners.reserve(polygons * 2 * TileMesh::sPolygonVertices);
+    std::vector<std::uint8_t> detailTriangles;
+    detailTriangles.reserve(4 * polygons);
     for (std::size_t i = 0; i < polygons; ++i) {
-        detailMeshes.insert(detailMeshes.end(), { 0, 3, 0, 1 });
+        detailTriangles.insert(detailTriangles.end(), { 0, 1, 2, 0 });
         corners.insert(corners.end(), { 0, 1, 2 });
         corners.insert(corners.end(), 2 * TileMesh::sPolygonVertices - 3, TileMesh::sNoVertex);
     }
-    const std::vector<float> detailVertices{ 0, height, 0, 1, height, 0, 0, height, 1 };
-    const std::vector<std::uint16_t> vertices{ 0, 0, 0, 5, 0, 0, 0, 0, 5 };
+    const std::vector<VoxelCorner> vertices{ {}, { .mColumn = 5 }, { .mRow = 5 } };
     const std::vector<std::uint8_t> areas(polygons, AreaType_ground);
-    const std::vector<std::uint8_t> detailTriangles{ 0, 1, 2, 0 };
     return TileMesh(
         TileMeshView{ .mMinHeight = height,
             .mMaxHeight = height,
             .mDetailMeshes = detailMeshes,
-            .mDetailVertices = detailVertices,
+            .mDetailVertices = {},
             .mVertices = vertices,
             .mPolygons = corners,
             .mAreas = areas,
@@ -50,10 +55,12 @@ ContentStore::Key makeKey(const std::uint64_t first, const std::uint64_t second 
     return ContentStore::Key{ .mHash = { first, second } };
 }
 
-/// What a pack of `tiles` tiles of `makeMesh(3)` holds. A mesh is a header of 24 bytes, 9 floats, 9 vertices' numbers
-/// and 4 bytes of a triangle, with 16, 24 and 1 a polygon.
+/// A 24-byte header and three shared corners, then counts, polygon, area and one triangle per polygon.
 constexpr std::uint64_t getPackSize(const std::uint64_t tiles) {
-    return sizeof(TilePack) + tiles * (sizeof(StoredTile) + 24 + 9 * 4 + 9 * 2 + 4 + 3 * (16 + 24 + 1));
+    constexpr std::uint64_t meshSize = 24 + 3 * sizeof(VoxelCorner) + 3 * (2 + 24 + 1 + 4);
+    const std::uint64_t gaps = tiles == 0 ? 0 : tiles - 1;
+    return sizeof(TilePack) + tiles * (sizeof(ContentStore::Key) + sizeof(TileBlock) + meshSize)
+        + gaps * (TileBlock::sAlignment - 1);
 }
 
 /// A place of two tiles, under the key 100, and what is asked of it.
@@ -82,15 +89,23 @@ TEST(NavTilePackTest, aTileIsFoundByItsWholeKey) {
     tiles.push_back({ .mKey = makeKey(2, 1), .mMesh = makeMesh(3, 1) });
     tiles.push_back({ .mKey = makeKey(1, 2), .mMesh = makeMesh(3, 2) });
     tiles.push_back({ .mKey = makeKey(1, 1), .mMesh = TileMesh() });
-    const TilePack pack(std::move(tiles));
+    const auto bytes = TilePack::serialize(tiles);
+    std::optional<TilePack> decoded;
+    EXPECT_EQ(TestingOpenMW::allocationsIn([&] { decoded = TilePack::parse(bytes); }), 2u)
+        << "one index and one buffer";
+    ASSERT_TRUE(decoded.has_value());
+    const TilePack pack = std::move(*decoded);
     ASSERT_NE(pack.find(makeKey(2, 1)), nullptr);
-    EXPECT_EQ(*pack.find(makeKey(2, 1)), makeMesh(3, 1));
+    EXPECT_EQ(*pack.find(makeKey(2, 1)), TileBlock(makeMesh(3, 1)));
     ASSERT_NE(pack.find(makeKey(1, 2)), nullptr);
-    EXPECT_EQ(*pack.find(makeKey(1, 2)), makeMesh(3, 2));
+    EXPECT_EQ(*pack.find(makeKey(1, 2)), TileBlock(makeMesh(3, 2)));
     ASSERT_NE(pack.find(makeKey(1, 1)), nullptr);
     EXPECT_TRUE(pack.find(makeKey(1, 1))->isEmpty());
     EXPECT_EQ(pack.find(makeKey(2, 2)), nullptr);
     EXPECT_EQ(TilePack().find(makeKey(1, 1)), nullptr);
+    const auto empty = TilePack::parse(TilePack::serialize({}));
+    ASSERT_TRUE(empty.has_value());
+    EXPECT_EQ(empty->getHeldBytes(), getPackSize(0));
 }
 
 /// **A second tile of a place reads no file**, and what the cache held leaves the budget with it.
@@ -99,12 +114,12 @@ TEST_F(NavTileCacheTest, aPlaceIsReadOnceForAllItsTiles) {
     writePlace(store);
     {
         TileCache cache(&store, mBudget, makeIndex());
-        const std::shared_ptr<const TileMesh> first = cache.find(makeKey(5));
-        const std::shared_ptr<const TileMesh> second = cache.find(makeKey(3));
+        const std::shared_ptr<const TileBlock> first = cache.find(makeKey(5));
+        const std::shared_ptr<const TileBlock> second = cache.find(makeKey(3));
         ASSERT_NE(first, nullptr);
         ASSERT_NE(second, nullptr);
-        EXPECT_EQ(*first, mMesh);
-        EXPECT_EQ(*second, mOther);
+        EXPECT_EQ(*first, TileBlock(mMesh));
+        EXPECT_EQ(*second, TileBlock(mOther));
         EXPECT_FALSE(first.owner_before(second) || second.owner_before(first)) << "one pack";
         EXPECT_EQ(store.getStats().mFound, 1u);
         EXPECT_EQ(store.getStats().mMissed, 0u);
@@ -143,9 +158,9 @@ TEST_F(NavTileCacheTest, aPlaceThatDoesNotAnswerIsReadOnceAndLeftToPlay) {
             EXPECT_EQ(asked.mMissed, 1u);
 
             cache.keep(makeKey(3), mMesh);
-            const std::shared_ptr<const TileMesh> kept = cache.find(makeKey(3));
+            const std::shared_ptr<const TileBlock> kept = cache.find(makeKey(3));
             ASSERT_NE(kept, nullptr);
-            EXPECT_EQ(*kept, mMesh);
+            EXPECT_EQ(*kept, TileBlock(mMesh));
             EXPECT_EQ(cache.getStats().mBuilt, 1u);
             store.flush();
         }
@@ -154,9 +169,9 @@ TEST_F(NavTileCacheTest, aPlaceThatDoesNotAnswerIsReadOnceAndLeftToPlay) {
         const ContentStore::Stats before = store.getStats();
         TileCache cache(&store, mBudget, makeIndex());
         for (std::size_t asked = 0; asked < 2; ++asked) {
-            const std::shared_ptr<const TileMesh> read = cache.find(makeKey(3));
+            const std::shared_ptr<const TileBlock> read = cache.find(makeKey(3));
             ASSERT_NE(read, nullptr);
-            EXPECT_EQ(*read, mMesh);
+            EXPECT_EQ(*read, TileBlock(mMesh));
             // The tile's file, and the place's where it stands.
             EXPECT_EQ(store.getStats().since(before).mFound, isGone ? 1u : 2u) << asked;
         }
@@ -169,9 +184,9 @@ TEST_F(NavTileCacheTest, aTileOfPlaysOwnIsKeptWithoutAStore) {
     EXPECT_EQ(cache.find(makeKey(3)), nullptr);
     cache.keep(makeKey(3), mMesh);
     cache.keep(makeKey(3), mOther);
-    const std::shared_ptr<const TileMesh> kept = cache.find(makeKey(3));
+    const std::shared_ptr<const TileBlock> kept = cache.find(makeKey(3));
     ASSERT_NE(kept, nullptr);
-    EXPECT_EQ(*kept, mMesh);
+    EXPECT_EQ(*kept, TileBlock(mMesh));
     EXPECT_EQ(mBudget.getHeld(), getPackSize(1));
     EXPECT_EQ(cache.getStats().mPacks.mSize, 1u);
 }
@@ -193,7 +208,7 @@ TEST_F(NavTileCacheTest, navigationGoesBeforeAModelUsedEarlier) {
     cache.keep(makeKey(3), mMesh);
 
     EXPECT_EQ(cache.find(makeKey(2)), nullptr) << "used longest ago";
-    std::shared_ptr<const TileMesh> inUse = cache.find(makeKey(1));
+    std::shared_ptr<const TileBlock> inUse = cache.find(makeKey(1));
     ASSERT_NE(inUse, nullptr);
     EXPECT_NE(cache.find(makeKey(3)), nullptr);
     EXPECT_EQ(models.getStats().mSize, 1u);

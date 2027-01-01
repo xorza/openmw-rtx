@@ -1,4 +1,5 @@
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
@@ -51,9 +52,9 @@ public:
         mBuilder.add(column + 1, row + 1, { .mLower = 0, .mUpper = 900, .mArea = 0 }, sClimb);
     }
 
-    OpenField cut(const std::int32_t groundLeast) const {
-        OpenField open
-            = openGround(SolidBuilder(mBuilder).finish(), { .mHeight = 20, .mClimb = sClimb, .mBorder = mBorder });
+    OpenField cut(const std::int32_t groundLeast, const std::int32_t height = 20) const {
+        OpenField open;
+        openGround(mBuilder.build(), { .mHeight = height, .mClimb = sClimb, .mBorder = mBorder }, open);
         EXPECT_TRUE(cutRegions(open, { .mGroundLeast = groundLeast }));
         return open;
     }
@@ -140,6 +141,23 @@ TEST(NavRegionsTest, aSmallRegionBetweenTwoLargerIsKept) {
         (Regions{ 1, 1, 1, 1, 2, 3, 3, 3, 3, 1, 1, 1, 1, 2, 2, 3, 3, 3, 3, 1, 1, 1, 1, 2, 3, 3, 3, 3, 0, 0, 0, 0 })
     );
     EXPECT_EQ(field.mLastRegion, 3);
+}
+
+/// A walker lower than its climb gets onto the floor at 5 from both floors beside it. It gets back to the lower alone,
+/// so the higher is joined to neither.
+TEST(NavRegionsTest, twoFloorsThatMeetOneBesideThemAreTwoRegions) {
+    Ground ground(2, 2);
+    for (std::int32_t row = 0; row < 2; ++row) {
+        ground.add(0, row, 5, 1);
+        ground.add(1, row, 5, 1);
+        ground.add(1, row, 10, 1);
+    }
+    const OpenField field = ground.cut(0, 4);
+    ASSERT_TRUE(std::ranges::equal(field.mFloors, std::array{ 5, 5, 10, 5, 5, 10 }));
+    EXPECT_EQ(field.mNeighbours[0][2], 1u);
+    EXPECT_EQ(field.mNeighbours[1][0], 0u);
+    EXPECT_EQ(field.mNeighbours[2][0], OpenField::sNone);
+    EXPECT_EQ(field.mRegions, (std::vector<std::uint16_t>{ 1, 1, 2, 1, 1, 2 }));
 }
 
 /// **No region lies over itself, and none is of two areas**: a ramp that winds up over its own beginning is cut, and so

@@ -20,6 +20,7 @@ target_sources(
         crashcatcher/crashsummary.cpp
         nav/bakeplace.cpp
         nav/contours.cpp
+        nav/delaunay.cpp
         nav/findpath.cpp
         nav/graphsearch.cpp
         nav/islands.cpp

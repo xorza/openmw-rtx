@@ -1,3 +1,4 @@
+#include <concepts>
 #include <cstddef>
 #include <cstdint>
 #include <format>
@@ -16,12 +17,13 @@
 #include <components/contentstore/key.hpp>
 #include <components/nav/graph/graphtile.hpp>
 #include <components/nav/store/tilekey.hpp>
-#include <components/nav/tile/buildpolygons.hpp>
 #include <components/nav/tile/buildsettings.hpp>
 #include <components/nav/tile/makegraphtile.hpp>
+#include <components/nav/tile/tilebuilder.hpp>
 #include <components/nav/tile/tilemesh.hpp>
 #include <components/nav/tile/tileposition.hpp>
 #include <components/nav/tile/voxelfield.hpp>
+#include <components/nav/types/link.hpp>
 #include <components/platform/process.hpp>
 #include <components/threads/parallel.hpp>
 
@@ -49,6 +51,7 @@ struct Prepared {
 
     /// The workload's digest, and that of every mesh built of it.
     std::string mLabel;
+    std::string mGraphLabel;
 };
 
 GraphTile makeJoinable(
@@ -57,7 +60,7 @@ GraphTile makeJoinable(
     const std::size_t size,
     const BuildSettings& settings
 ) {
-    auto made = makeGraphTile(mesh, tile.mGeometry.mLinks, tile.mSizes[size], TilePosition(3, 5), settings);
+    auto made = makeGraphTile(TileBlock(mesh), tile.mGeometry.mLinks, tile.mSizes[size], TilePosition(3, 5), settings);
     if (!made.isOk()) {
         throw std::runtime_error("a tile of the workload cannot be made");
     }
@@ -77,13 +80,15 @@ std::shared_ptr<const Prepared> prepare(std::shared_ptr<const Workload> workload
     Threads::runInParallel(
         "prepare", tiles.size(), Threads::Hands::Every, std::stop_token{}, [] { return 0; },
         [&](const std::size_t at) {
+            TileBuilder builder(settings);
             Built& built = prepared->mBuilt[at];
-            auto field = fillVoxels(tiles[at].mGeometry, settings);
+            built.mMeshes.reserve(tiles[at].mSizes.size());
+            auto field = builder.fillVoxels(tiles[at].mGeometry);
             if (!field.isOk()) {
                 throw std::runtime_error("a tile of the workload has no voxels");
             }
             for (const AgentVoxels& size : tiles[at].mSizes) {
-                auto mesh = buildPolygons(field.value(), tiles[at].mGeometry.mWater, size, settings);
+                auto mesh = builder.buildPolygons(field.value(), tiles[at].mGeometry.mWater, size);
                 if (!mesh.isOk()) {
                     throw std::runtime_error("a tile of the workload has no polygons");
                 }
@@ -111,6 +116,17 @@ std::shared_ptr<const Prepared> prepare(std::shared_ptr<const Workload> workload
         }
     }
     prepared->mLabel = spell(given) + ' ' + spell(made);
+    // Links and the limit on polygons affect only the graph. A Link has padding after its area.
+    given.add(settings.mMaxPolygons);
+    for (const CorpusTile& tile : tiles) {
+        given.add(tile.mGeometry.mLinks.size());
+        for (const Link& link : tile.mGeometry.mLinks) {
+            given.add(std::span(link.mStart.ptr(), 3));
+            given.add(std::span(link.mEnd.ptr(), 3));
+            given.add(link.mArea);
+        }
+    }
+    prepared->mGraphLabel = spell(given) + ' ' + spell(made);
     return prepared;
 }
 
@@ -120,8 +136,10 @@ struct DigestStage {
 
     static std::size_t count(const Prepared& prepared) { return prepared.mBuilt.size(); }
 
-    static void run(const Prepared& prepared, const std::size_t at) {
-        benchmark::DoNotOptimize(digestGeometry(prepared.mWorkload->mTiles[at].mGeometry, prepared.mSettings));
+    const Prepared& mPrepared;
+
+    void run(const std::size_t at) const {
+        benchmark::DoNotOptimize(digestGeometry(mPrepared.mWorkload->mTiles[at].mGeometry, mPrepared.mSettings));
     }
 };
 
@@ -130,8 +148,11 @@ struct VoxelsStage {
 
     static std::size_t count(const Prepared& prepared) { return prepared.mBuilt.size(); }
 
-    static void run(const Prepared& prepared, const std::size_t at) {
-        benchmark::DoNotOptimize(fillVoxels(prepared.mWorkload->mTiles[at].mGeometry, prepared.mSettings));
+    const Prepared& mPrepared;
+    TileBuilder mBuilder{ mPrepared.mSettings };
+
+    void run(const std::size_t at) {
+        benchmark::DoNotOptimize(mBuilder.fillVoxels(mPrepared.mWorkload->mTiles[at].mGeometry));
     }
 };
 
@@ -140,12 +161,13 @@ struct PolygonsStage {
 
     static std::size_t count(const Prepared& prepared) { return prepared.mMeshes; }
 
-    static void run(const Prepared& prepared, const std::size_t at) {
-        const CorpusTile& tile = prepared.mWorkload->mTiles[at];
+    const Prepared& mPrepared;
+    TileBuilder mBuilder{ mPrepared.mSettings };
+
+    void run(const std::size_t at) {
+        const CorpusTile& tile = mPrepared.mWorkload->mTiles[at];
         for (const AgentVoxels& size : tile.mSizes) {
-            benchmark::DoNotOptimize(
-                buildPolygons(*prepared.mBuilt[at].mField, tile.mGeometry.mWater, size, prepared.mSettings)
-            );
+            benchmark::DoNotOptimize(mBuilder.buildPolygons(*mPrepared.mBuilt[at].mField, tile.mGeometry.mWater, size));
         }
     }
 };
@@ -155,12 +177,14 @@ struct GraphStage {
 
     static std::size_t count(const Prepared& prepared) { return prepared.mWalkable; }
 
-    static void run(const Prepared& prepared, const std::size_t at) {
-        const std::vector<TileMesh>& meshes = prepared.mBuilt[at].mMeshes;
+    const Prepared& mPrepared;
+
+    void run(const std::size_t at) const {
+        const std::vector<TileMesh>& meshes = mPrepared.mBuilt[at].mMeshes;
         for (std::size_t size = 0; size < meshes.size(); ++size) {
             if (!meshes[size].isEmpty()) {
                 benchmark::DoNotOptimize(
-                    makeJoinable(meshes[size], prepared.mWorkload->mTiles[at], size, prepared.mSettings)
+                    makeJoinable(meshes[size], mPrepared.mWorkload->mTiles[at], size, mPrepared.mSettings)
                 );
             }
         }
@@ -171,13 +195,14 @@ template <class Stage>
 void addStage(const std::shared_ptr<const Prepared>& prepared) {
     const std::string name = std::format("tiles/{}/{}", Stage::sName, prepared->mWorkload->mName);
     const auto run = [prepared](benchmark::State& state) {
+        Stage stage{ *prepared };
         const std::size_t tiles = prepared->mBuilt.size();
         // Each thread from a place of its own, so no two build one tile side by side.
         const std::size_t first
             = tiles * static_cast<std::size_t>(state.thread_index()) / static_cast<std::size_t>(state.threads());
         for ([[maybe_unused]] auto _ : state) {
             for (std::size_t i = 0; i < tiles; ++i) {
-                Stage::run(*prepared, (first + i) % tiles);
+                stage.run((first + i) % tiles);
             }
         }
         state.counters["per"]
@@ -186,7 +211,7 @@ void addStage(const std::shared_ptr<const Prepared>& prepared) {
             const auto meshes = static_cast<double>(prepared->mMeshes);
             state.counters["triangles"] = static_cast<double>(prepared->mTriangles) / meshes;
             state.counters["polygons"] = static_cast<double>(prepared->mPolygons) / meshes;
-            state.SetLabel(prepared->mLabel);
+            state.SetLabel(std::same_as<Stage, GraphStage> ? prepared->mGraphLabel : prepared->mLabel);
         }
     };
     benchmark::RegisterBenchmark(name, run)->Unit(benchmark::kMicrosecond)->UseRealTime();

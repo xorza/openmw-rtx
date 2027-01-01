@@ -52,6 +52,7 @@
 #include <components/esm3/loaddoor.hpp>
 #include <components/esm3/loadpgrd.hpp>
 #include <components/esm3/transport.hpp>
+#include <components/esm4/loaddoor.hpp>
 #include <components/loadinglistener/loadinglistener.hpp>
 #include <components/loadinglistener/screenwait.hpp>
 #include <components/measures/constants.hpp>
@@ -197,6 +198,54 @@ std::vector<Nav::Link> makeNavigatorLinks(const ESM::Cell& cell, const ESM::Path
     return links;
 }
 
+/// Places the links of `ptr`, where it is a door, by the ground before it and behind it as that is now.
+void placeDoorLinks(
+    const MWWorld::Ptr& ptr,
+    const MWWorld::World& world,
+    const MWPhysics::PhysicsSystem& physics,
+    Nav::SceneEdit& navigatorEdit
+) {
+    const auto object = physics.getObject(ptr);
+    if (!object || !ptr.getClass().isDoor() || ptr.getCellRef().getTeleport()
+        || !MWWorld::standsInNavigator(*object->getShapeInstance())) {
+        return;
+    }
+    btVector3 aabbMin;
+    btVector3 aabbMax;
+    object->getShapeInstance()->mCollisionShape->getAabb(btTransform::getIdentity(), aabbMin, aabbMax);
+
+    const auto center = (aabbMax + aabbMin) * 0.5f;
+
+    const auto distanceFromDoor = world.getMaxActivationDistance() * 0.5f;
+    const auto toPoint = aabbMax.x() - aabbMin.x() < aabbMax.y() - aabbMin.y() ? btVector3(distanceFromDoor, 0, 0)
+                                                                               : btVector3(0, distanceFromDoor, 0);
+
+    const auto transform = object->getTransform();
+    const btTransform closedDoorTransform(
+        Convert::makeBulletQuaternion(ptr.getCellRef().getPosition()), transform.getOrigin()
+    );
+
+    const auto start = Convert::makeOsgVec3f(closedDoorTransform(center + toPoint));
+    const auto startPoint = physics.castRay(
+        start, start - osg::Vec3f(0, 0, 1000), { ptr }, {},
+        MWPhysics::CollisionType_World | MWPhysics::CollisionType_HeightMap | MWPhysics::CollisionType_Water
+    );
+    const auto connectionStart = startPoint.mHit ? startPoint.mHitPos : start;
+
+    const auto end = Convert::makeOsgVec3f(closedDoorTransform(center - toPoint));
+    const auto endPoint = physics.castRay(
+        end, end - osg::Vec3f(0, 0, 1000), { ptr }, {},
+        MWPhysics::CollisionType_World | MWPhysics::CollisionType_HeightMap | MWPhysics::CollisionType_Water
+    );
+    const auto connectionEnd = endPoint.mHit ? endPoint.mHitPos : end;
+
+    navigatorEdit.setLinks(
+        Nav::ObjectId(object),
+        std::array{ Nav::Link{ connectionStart, connectionEnd, Nav::AreaType_door },
+            Nav::Link{ connectionEnd, connectionStart, Nav::AreaType_door } }
+    );
+}
+
 void addObject(
     const MWWorld::Ptr& ptr,
     const MWWorld::World& world,
@@ -208,49 +257,9 @@ void addObject(
     if (const auto object = physics.getObject(ptr)) {
         setLowestPoint(lowestPoints, *object);
 
-        if (!MWWorld::addNavigatorObject(
-                navigatorEdit, Nav::ObjectId(object), ptr, object->getShapeInstance(), object->getTransform()
-            )) {
-            return;
-        }
-
-        if (ptr.getClass().isDoor() && !ptr.getCellRef().getTeleport()) {
-            btVector3 aabbMin;
-            btVector3 aabbMax;
-            object->getShapeInstance()->mCollisionShape->getAabb(btTransform::getIdentity(), aabbMin, aabbMax);
-
-            const auto center = (aabbMax + aabbMin) * 0.5f;
-
-            const auto distanceFromDoor = world.getMaxActivationDistance() * 0.5f;
-            const auto toPoint = aabbMax.x() - aabbMin.x() < aabbMax.y() - aabbMin.y()
-                ? btVector3(distanceFromDoor, 0, 0)
-                : btVector3(0, distanceFromDoor, 0);
-
-            const auto transform = object->getTransform();
-            const btTransform closedDoorTransform(
-                Convert::makeBulletQuaternion(ptr.getCellRef().getPosition()), transform.getOrigin()
-            );
-
-            const auto start = Convert::makeOsgVec3f(closedDoorTransform(center + toPoint));
-            const auto startPoint = physics.castRay(
-                start, start - osg::Vec3f(0, 0, 1000), { ptr }, {},
-                MWPhysics::CollisionType_World | MWPhysics::CollisionType_HeightMap | MWPhysics::CollisionType_Water
-            );
-            const auto connectionStart = startPoint.mHit ? startPoint.mHitPos : start;
-
-            const auto end = Convert::makeOsgVec3f(closedDoorTransform(center - toPoint));
-            const auto endPoint = physics.castRay(
-                end, end - osg::Vec3f(0, 0, 1000), { ptr }, {},
-                MWPhysics::CollisionType_World | MWPhysics::CollisionType_HeightMap | MWPhysics::CollisionType_Water
-            );
-            const auto connectionEnd = endPoint.mHit ? endPoint.mHitPos : end;
-
-            navigatorEdit.setLinks(
-                Nav::ObjectId(object),
-                std::array{ Nav::Link{ connectionStart, connectionEnd, Nav::AreaType_door },
-                    Nav::Link{ connectionEnd, connectionStart, Nav::AreaType_door } }
-            );
-        }
+        MWWorld::addNavigatorObject(
+            navigatorEdit, Nav::ObjectId(object), ptr, object->getShapeInstance(), object->getTransform()
+        );
     } else if (physics.getActor(ptr)) {
         const Nav::AgentBounds agentBounds = world.getPathfindingAgentBounds(ptr);
         if (!navigator.setWalker(Nav::ObjectId(ptr.mRef), agentBounds)) {
@@ -550,19 +559,23 @@ void Scene::loadCell(
         cell.respawn();
     }
 
+    // Before the objects: a door's links are placed by a ray that meets water, which is the last cell's until here.
+    bool waterEnabled = cellVariant.hasWater() || cell.isExterior();
+    float waterLevel = cell.getWaterLevel();
+    if (waterEnabled) {
+        mPhysics->enableWater(waterLevel);
+    } else {
+        mPhysics->disableWater();
+    }
+
     insertCell(cell, loadingListener, navigatorEdit);
 
     mRendering.addCell(&cell);
 
     MWBase::Environment::get().getWindowManager()->addCell(&cell);
-    bool waterEnabled = cellVariant.hasWater() || cell.isExterior();
-    float waterLevel = cell.getWaterLevel();
     mRendering.setWaterEnabled(waterEnabled);
     if (waterEnabled) {
-        mPhysics->enableWater(waterLevel);
         mRendering.setWaterHeight(waterLevel);
-    } else {
-        mPhysics->disableWater();
     }
 
     if (!cell.isExterior() && !cellVariant.isQuasiExterior()) {
@@ -738,7 +751,7 @@ void Scene::changeCellGrid(const osg::Vec3f& pos, ESM::ExteriorCellLocation play
         }
     }
 
-    mNavigator.update(*navigatorEdit, pos);
+    updateNavigator(*navigatorEdit, pos);
 
     navigatorEdit.reset();
 
@@ -790,6 +803,20 @@ void Scene::addPostponedPhysicsObjects(Nav::SceneEdit& navigatorEdit) {
     }
 }
 
+void Scene::updateNavigator(Nav::SceneEdit& navigatorEdit, const osg::Vec3f& position) {
+    if (navigatorEdit.hasChanged()) {
+        const auto place = [&](const Ptr& door) {
+            placeDoorLinks(door, mWorld, *mPhysics, navigatorEdit);
+            return true;
+        };
+        for (CellStore* const cell : mActiveCells) {
+            cell->forEachType<ESM::Door>(place);
+            cell->forEachType<ESM4::Door>(place);
+        }
+    }
+    mNavigator.update(navigatorEdit, position);
+}
+
 void Scene::testExteriorCells() {
     // Note: temporary disable ICO to decrease memory usage
     mRendering.getResourceSystem()->getSceneManager()->setIncrementalCompileOperation(nullptr);
@@ -829,7 +856,7 @@ void Scene::testExteriorCells() {
 
         loadCell(cell, nullptr, false, position, *navigatorEdit);
 
-        mNavigator.update(*navigatorEdit, position);
+        updateNavigator(*navigatorEdit, position);
         navigatorEdit.reset();
         awaitNavigator(mNavigator);
         navigatorEdit.emplace(mNavigator.edit());
@@ -884,7 +911,7 @@ void Scene::testInteriorCells() {
         mNavigator.enter(*navigatorEdit, cell.getCell()->getWorldSpace(), std::nullopt);
         loadCell(cell, nullptr, false, position.asVec3(), *navigatorEdit);
 
-        mNavigator.update(*navigatorEdit, position.asVec3());
+        updateNavigator(*navigatorEdit, position.asVec3());
         navigatorEdit.reset();
         awaitNavigator(mNavigator);
         navigatorEdit.emplace(mNavigator.edit());
@@ -1042,7 +1069,7 @@ void Scene::changeToInteriorCell(
     mPagedRefs.clear();
     loadCell(cell, loadingListener, changeEvent, position.asVec3(), *navigatorEdit);
 
-    mNavigator.update(*navigatorEdit, position.asVec3());
+    updateNavigator(*navigatorEdit, position.asVec3());
 
     navigatorEdit.reset();
 

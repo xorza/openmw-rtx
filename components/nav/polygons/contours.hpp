@@ -25,8 +25,12 @@
 
 namespace Nav {
 struct OpenField;
+class FullLayers;
 
 struct ContourSettings {
+    /// A damaged outline need never come back to its start.
+    static constexpr std::int32_t sStepsMost = 40000;
+
     /// How far an edge may lie from the ground's own, in columns.
     float mErrorMost = 0.0f;
 
@@ -44,10 +48,11 @@ struct ContourCorner {
     bool mOnBorder = false;
 };
 
-/// The outline of a region.
+/// The outline of a region, or of a hole in it.
 struct Contour {
     std::uint16_t mRegion = 0;
     std::uint8_t mArea = 0;
+    bool mIsHole = false;
 
     /// Which of the corners are its own. None once it is part of another.
     std::size_t mFirst = 0;
@@ -71,5 +76,7 @@ struct Contours {
 
 /// Walks around each region of `field`, and leaves of its edge the corners it takes to stay near it. The holes in a
 /// region become part of its outline.
-Contours traceContours(const OpenField& field, const ContourSettings& settings);
+Contours traceContours(OpenField& field, const ContourSettings& settings);
+/// The border of each layer, in the order the walk around it meets its corners.
+Contours traceContours(const FullLayers& layers);
 } // namespace Nav

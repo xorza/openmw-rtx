@@ -13,7 +13,7 @@
 #include <components/nav/store/placeindex.hpp>
 #include <components/nav/store/tilekey.hpp>
 #include <components/nav/tile/builderror.hpp>
-#include <components/nav/tile/buildpolygons.hpp>
+#include <components/nav/tile/tilebuilder.hpp>
 #include <components/nav/tile/tilegeometry.hpp>
 #include <components/nav/tile/tilemesh.hpp>
 #include <components/nav/tile/tileposition.hpp>
@@ -30,16 +30,16 @@ void warn(const BuildError error) {
 void buildTiles(
     const Ground& ground,
     const std::span<const AgentVoxels> sizes,
-    const BuildSettings& settings,
+    TileBuilder& builder,
     std::vector<StoredTile>& built
 ) {
-    const Result<VoxelField, BuildError> field = fillVoxels(ground.mGeometry, settings);
+    const Result<VoxelField, BuildError> field = builder.fillVoxels(ground.mGeometry);
     if (!field.isOk()) {
         warn(field.error());
         return;
     }
     for (const AgentVoxels& size : sizes) {
-        Result<TileMesh, BuildError> mesh = buildPolygons(field.value(), ground.mGeometry.mWater, size, settings);
+        Result<TileMesh, BuildError> mesh = builder.buildPolygons(field.value(), ground.mGeometry.mWater, size);
         if (!mesh.isOk()) {
             warn(mesh.error());
             continue;
@@ -85,6 +85,7 @@ std::optional<StoredPlace> bakePlace(
     const std::stop_token& stop
 ) {
     StoredPlace place;
+    place.mTiles.reserve(grounds.size() * sizes.size());
     for (const Ground& ground : grounds) {
         for (const AgentVoxels& size : sizes) {
             place.mTiles.push_back(makeTileKey(ground.mKey, size));
@@ -97,13 +98,14 @@ std::optional<StoredPlace> bakePlace(
         return place;
     }
 
+    TileBuilder builder(settings);
     std::vector<StoredTile> built;
     built.reserve(place.mTiles.size());
     for (const Ground& ground : grounds) {
         if (stop.stop_requested()) {
             return std::nullopt;
         }
-        buildTiles(ground, sizes, settings, built);
+        buildTiles(ground, sizes, builder, built);
     }
     store.writePlace(place.mKey, built);
     return place;

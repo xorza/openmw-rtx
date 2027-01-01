@@ -11,5 +11,7 @@ struct Link {
     osg::Vec3f mStart;
     osg::Vec3f mEnd;
     AreaType mArea = AreaType_null;
+
+    bool operator==(const Link&) const = default;
 };
 } // namespace Nav

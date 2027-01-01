@@ -32,7 +32,7 @@ class TileStore {
 public:
     /// What a key and the tile it names are made by: the key's layout, the gathering of a tile's ground, and the stages
     /// of its build. `DetourNavigatorTileVersionTest` holds it, and the folder the tiles stand in is named by it.
-    static constexpr std::uint32_t sVersion = 9;
+    static constexpr std::uint32_t sVersion = 16;
 
     /// @param directory where the store stands, made if it is not there.
     explicit TileStore(const std::filesystem::path& directory);
@@ -55,7 +55,7 @@ public:
     /// A tile of play's own. One that does not read is discarded, and written once it is built again.
     std::optional<TileMesh> readTile(const ContentStore::Key& tile);
 
-    void write(const ContentStore::Key& key, const TileMesh& mesh);
+    void write(const ContentStore::Key& key, TileBlock mesh);
 
     /// Waits until every write handed so far is on disk, or counted as failed.
     void flush();

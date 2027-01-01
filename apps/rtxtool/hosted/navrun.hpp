@@ -42,7 +42,7 @@ class CellStore;
 
 namespace RtxTool {
 /// Tries the navigator in the game itself, and nobody looks: it asks the mesh of every place the edges of
-/// Morrowind's own pathgrids, a place a frame, or walks legs one after another.
+/// Morrowind's own pathgrids, several a frame, or walks legs one after another.
 ///
 /// A host of its own beside `Session`, which measures the frames of the stops it stands at: here a frame is only what
 /// the game takes to change cells and to move a walker on.
@@ -92,9 +92,7 @@ public:
     /// Whether it asked or walked all it was to. A game that ended before did not.
     bool isDone() const { return mDone; }
 
-    const std::vector<EdgesAsked>& getEdges() const { return mEdges; }
-
-    const std::vector<EdgeWorse>& getCrossed() const { return mCrossed; }
+    const EdgesRecord& getRecord() const { return mRecord; }
 
     const std::vector<WalkMet>& getWalks() const { return mWalks; }
 
@@ -157,8 +155,7 @@ private:
     std::vector<Walk> mLegs;
     std::optional<Walker> mWalker;
 
-    std::vector<EdgesAsked> mEdges;
-    std::vector<EdgeWorse> mCrossed;
+    EdgesRecord mRecord;
     std::vector<WalkMet> mWalks;
     std::vector<Nav::CorpusTile> mTiles;
     NavQuestions mQuestions;

@@ -18,11 +18,15 @@
 
 #pragma once
 
+#include <array>
 #include <cstdint>
 #include <vector>
 
+#include <glm/vec3.hpp>
+
 namespace Nav {
 struct OpenField;
+class FullLayers;
 struct PolygonMesh;
 
 struct DetailSettings {
@@ -34,14 +38,20 @@ struct DetailSettings {
 
     /// How far a polygon's edge may lie from the ground's own, in columns: as far is looked for a height.
     float mEdgeErrorMost = 0.0f;
+
+    /// How far a walker steps up, in voxels: what no walk in such steps joins is another floor.
+    std::int32_t mClimb = 0;
 };
 
 /// Triangles over each polygon that follow the ground's height, as `TileMesh` stores them.
 struct HeightDetail {
-    /// Four a polygon: its first vertex, how many, its first triangle, how many.
-    std::vector<std::uint32_t> mMeshes;
+    /// The origin of the polygon corners in the detail's coordinates.
+    glm::vec3 mOrigin{};
 
-    /// Three a vertex, from the field's origin without its border. A polygon's own corners come first.
+    /// Additional vertices and triangles per polygon, in order.
+    std::vector<std::array<std::uint8_t, 2>> mMeshes;
+
+    /// Only vertices after a polygon's own corners, three coordinates each.
     std::vector<float> mVertices;
 
     /// Four a triangle: its vertices, counted from the polygon's first, and which of its sides are on the polygon's
@@ -49,5 +59,7 @@ struct HeightDetail {
     std::vector<std::uint8_t> mTriangles;
 };
 
+/// Uses the exits marked by tracing the contours that produced `mesh`.
 HeightDetail addHeightDetail(const PolygonMesh& mesh, const OpenField& field, const DetailSettings& settings);
+HeightDetail addHeightDetail(const PolygonMesh& mesh, const FullLayers& layers, const DetailSettings& settings);
 } // namespace Nav

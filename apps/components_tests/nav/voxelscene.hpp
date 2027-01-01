@@ -14,12 +14,14 @@
 #include <glm/vec3.hpp>
 
 #include <components/nav/tile/agentvoxels.hpp>
-#include <components/nav/tile/buildpolygons.hpp>
 #include <components/nav/tile/buildsettings.hpp>
+#include <components/nav/tile/groundbuilder.hpp>
+#include <components/nav/tile/tilebuilder.hpp>
 #include <components/nav/tile/tilegeometry.hpp>
 #include <components/nav/tile/tilemesh.hpp>
 #include <components/nav/tile/voxelfield.hpp>
 #include <components/nav/types/areatype.hpp>
+#include <components/nav/types/voxelcorner.hpp>
 
 namespace Nav::Tests {
 /// The game's own, where a voxel is `sVoxel` units and a step of 5 is climbed.
@@ -110,7 +112,7 @@ public:
         }
         TileGeometry geometry;
         geometry.mWater = std::move(water);
-        setGround(geometry, land, objects);
+        GroundBuilder{}.setGround(geometry, land, objects);
         return geometry;
     }
 
@@ -216,12 +218,13 @@ private:
             ++corners;
         }
         for (std::size_t i = 0, j = corners - 1; i < corners; j = i++) {
-            const auto a = view.mVertices.subspan(std::size_t{ 3 } * polygon[i], 3);
-            const auto b = view.mVertices.subspan(std::size_t{ 3 } * polygon[j], 3);
-            const auto ay = static_cast<float>(a[2]);
-            const auto by = static_cast<float>(b[2]);
+            const VoxelCorner& a = view.mVertices[polygon[i]];
+            const VoxelCorner& b = view.mVertices[polygon[j]];
+            const auto ay = static_cast<float>(a.mRow);
+            const auto by = static_cast<float>(b.mRow);
             if ((ay > y) != (by > y)
-                && x < static_cast<float>(b[0] - a[0]) * (y - ay) / (by - ay) + static_cast<float>(a[0])) {
+                && x < static_cast<float>(b.mColumn - a.mColumn) * (y - ay) / (by - ay)
+                        + static_cast<float>(a.mColumn)) {
                 inside = !inside;
             }
         }
@@ -230,9 +233,10 @@ private:
 };
 
 inline TileMesh build(const TileGeometry& geometry, const AgentVoxels& size, const BuildSettings& settings) {
-    const auto field = fillVoxels(geometry, settings);
+    TileBuilder builder(settings);
+    const auto field = builder.fillVoxels(geometry);
     assert(field.isOk());
-    auto mesh = buildPolygons(field.value(), geometry.mWater, size, settings);
+    auto mesh = builder.buildPolygons(field.value(), geometry.mWater, size);
     assert(mesh.isOk());
     return std::move(mesh.value());
 }

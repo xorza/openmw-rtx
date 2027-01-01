@@ -54,8 +54,11 @@ void addNavigatorGround(Nav::SceneEdit& edit, const Cell& cell, float waterLevel
 /// The model `ptr` is drawn as and collides with, empty for a marker the game hides.
 VFS::Path::Normalized getSceneModel(const ConstPtr& ptr);
 
-/// Puts `ptr` in under `id`, which collides with `instance` at `transform`, and says whether it stands in the mesh:
-/// actors walk through a shape made for the eye or the camera alone, a door's as well.
+/// Whether what collides with `instance` stands in the mesh: actors walk through a shape made for the eye or the camera
+/// alone, a door's as well.
+bool standsInNavigator(const Resource::BulletShapeInstance& instance);
+
+/// Puts `ptr` in under `id`, which collides with `instance` at `transform`, and says whether it stands in the mesh.
 bool addNavigatorObject(
     Nav::SceneEdit& edit,
     Nav::ObjectId id,

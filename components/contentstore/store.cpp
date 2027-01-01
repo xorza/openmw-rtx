@@ -635,8 +635,8 @@ void Store::write(Filed entry) {
     // beside it. A store that is stopping has no thread to make room, and the wait ends.
     const std::size_t most = mPolicy.mQueuedBytesMost;
     mMonitor.give([&] {
-        mQueuedBytes += entry.mPayload.size();
-        mQueue.emplace_back(std::move(entry));
+        const auto& queued = std::get<Filed>(mQueue.emplace_back(std::move(entry)));
+        mQueuedBytes += queued.mPayload.capacity();
         return true;
     });
     mMonitor.await([&] { return mQueuedBytes <= most; });
@@ -698,11 +698,11 @@ void Store::serve(const std::stop_token& stop) {
             if (!handed) {
                 return;
             }
+            if (const Filed* const write = std::get_if<Filed>(&mQueue.front())) {
+                mQueuedBytes -= write->mPayload.capacity();
+            }
             task = std::move(mQueue.front());
             mQueue.pop_front();
-            if (const Filed* const write = std::get_if<Filed>(&task)) {
-                mQueuedBytes -= write->mPayload.size();
-            }
             ++mInFlight;
         },
         [&](const std::stop_token&) {

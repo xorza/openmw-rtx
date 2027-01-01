@@ -201,6 +201,10 @@ public:
 
     void addPostponedPhysicsObjects(Nav::SceneEdit& navigatorEdit);
 
+    /// Tells the navigator what changed, with the player at `position`, and places every door's links by the ground
+    /// there is now: a door near a cell's border reaches over the next one's.
+    void updateNavigator(Nav::SceneEdit& navigatorEdit, const osg::Vec3f& position);
+
     void removeFromPagedRefs(const Ptr& ptr);
 
     bool isPagedRef(const Ptr& ptr) const;

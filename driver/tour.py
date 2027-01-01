@@ -44,21 +44,26 @@ def wants_each(args: list[str]) -> bool:
     return any(arg.startswith("--each=") for arg in args)
 
 
-def plan(args: list[str]) -> Plan:
-    switches = Switches("tour", "a tour of each content, one after another; the rest of the line goes to every tour")
-    switches.add_argument("--each", action="append", required=True,
-                          help="<label>:<args>, the line that loads one content")
-    switches.add_argument("--out", type=named_path, help="where the tours go, the build's `tours` if not given")
-    asked, rest = switches.parse_known_args(args)
+def contents_of(eaches: list[str]) -> tuple[Content, ...]:
+    """What each `--each` names, in their order."""
     contents: list[Content] = []
-    for each in asked.each:
+    for each in eaches:
         label, colon, line = each.partition(":")
         if not colon or not re.fullmatch(r"[\w.-]+", label):
             raise Refusal(f"--each={each} names no label: `--each=vanilla:--content=Tribunal.esm`")
         if any(content.label == label for content in contents):
             raise Refusal(f"--each names {label} twice")
         contents.append(Content(label, tuple(shlex.split(line))))
-    return Plan(tuple(contents), asked.out, tuple(rest))
+    return tuple(contents)
+
+
+def plan(args: list[str]) -> Plan:
+    switches = Switches("tour", "a tour of each content, one after another; the rest of the line goes to every tour")
+    switches.add_argument("--each", action="append", required=True,
+                          help="<label>:<args>, the line that loads one content")
+    switches.add_argument("--out", type=named_path, help="where the tours go, the build's `tours` if not given")
+    asked, rest = switches.parse_known_args(args)
+    return Plan(contents_of(asked.each), asked.out, tuple(rest))
 
 
 def read_counts(record: Record) -> tuple[int, int] | None:

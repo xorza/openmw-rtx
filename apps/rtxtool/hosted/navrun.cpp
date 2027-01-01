@@ -5,6 +5,8 @@
 #include <chrono>
 #include <exception>
 #include <format>
+#include <fstream>
+#include <limits>
 #include <ostream>
 #include <set>
 #include <span>
@@ -43,6 +45,8 @@
 #include <components/measures/worldposition.hpp>
 #include <components/nav/navigator/navigator.hpp>
 #include <components/nav/navigator/queries.hpp>
+#include <components/nav/tile/buildsettings.hpp>
+#include <components/nav/tile/recastparams.hpp>
 #include <components/nav/types/agentbounds.hpp>
 #include <components/nav/types/flags.hpp>
 #include <components/nav/types/objectid.hpp>
@@ -71,6 +75,10 @@ constexpr float sTravelled = 7000.0f;
 
 /// How far over a leg the player hangs, out of its way.
 constexpr float sPlayerAbove = 512.0f;
+
+/// How many places are asked in one frame: a frame between two places walks the scene for nothing, and with none at
+/// all the game would never let go of what it left.
+constexpr std::size_t sPlacesAFrame = 10;
 
 /// The nodes of `pathgrid` where they stand in the world.
 std::vector<glm::vec3> nodesOf(const MWWorld::CellStore& cell, const ESM::Pathgrid& pathgrid) {
@@ -171,16 +179,32 @@ void awaitMesh() {
     navigator.awaitAll();
 }
 
-/// Whether `walker` has a way between two places, which goes into `way`. Over the ground alone, without the links that
-/// carry the pathgrid's own edges into the mesh.
-bool hasWay(const Nav::AgentBounds& walker, const glm::vec3& from, const glm::vec3& to, std::vector<osg::Vec3f>& way) {
-    constexpr Nav::Flags flags = Nav::Flag_walk | Nav::Flag_swim | Nav::Flag_openDoor;
+/// Over the ground alone, without the links that carry the pathgrid's own edges into the mesh.
+constexpr Nav::Flags sGround = Nav::Flag_walk | Nav::Flag_swim | Nav::Flag_openDoor;
+
+/// Whether `walker` has a way between two places over what `flags` open, which goes into `way`.
+bool hasWay(
+    const Nav::AgentBounds& walker,
+    const glm::vec3& from,
+    const glm::vec3& to,
+    const Nav::Flags flags,
+    std::vector<osg::Vec3f>& way
+) {
     const Nav::Navigator& navigator = *MWBase::Environment::get().getWorld()->getNavigator();
     return Nav::findPath(
                navigator, walker, { .mStart = Convert::toOsg(from), .mEnd = Convert::toOsg(to), .mInclude = flags }, way
            )
                .mStatus
         == Nav::Status::Success;
+}
+
+/// Whether `way` leads from one place to the other without going round.
+bool leadsStraight(const std::span<const osg::Vec3f> way, const glm::vec3& from, const glm::vec3& to) {
+    float length = 0.0f;
+    for (std::size_t i = 1; i < way.size(); ++i) {
+        length += glm::length(Convert::toGlm(way[i] - way[i - 1]));
+    }
+    return isDirect(length, glm::length(to - from));
 }
 
 /// A name a section may have, out of a cell's.
@@ -258,6 +282,10 @@ void NavRun::begin() {
         return;
     }
 
+    if (!mAsk.mBegun.empty()) {
+        std::ofstream begun(mAsk.mBegun);
+    }
+
     // A still world: what is asked is the content's, with its people where it puts them.
     world.getTimeManager()->setSimulationTimeScale(0.0f);
     if (!mAsk.mOnly.empty()) {
@@ -282,12 +310,22 @@ void NavRun::begin() {
             mPlaces.push_back(CellAddress::interior(cell->mName));
         }
     }
+    std::vector<CellAddress> share;
+    for (std::size_t i = mAsk.mPart.mIndex; i < mPlaces.size(); i += mAsk.mPart.mOf) {
+        share.push_back(std::move(mPlaces[i]));
+    }
+    mPlaces = std::move(share);
 }
 
 bool NavRun::goOn() {
     switch (mAsk.mMode) {
         case NavMode::Edges:
-            return askNext();
+            for (std::size_t i = 0; i < sPlacesAFrame; ++i) {
+                if (!askNext()) {
+                    return false;
+                }
+            }
+            return true;
         case NavMode::Walkers:
             return walkNext();
         case NavMode::Tiles:
@@ -298,6 +336,8 @@ bool NavRun::goOn() {
             awaitMesh();
             mBuild = buildWorld(mAsk.mOnly, mAsk.mEvery, mAsk.mStore);
             return false;
+        case NavMode::Join:
+            break;
     }
     return false;
 }
@@ -341,14 +381,14 @@ bool NavRun::askNext() {
             if (pathgrid == nullptr) {
                 continue;
             }
-            const std::size_t first = mEdges.size();
+            const std::size_t first = mRecord.mEdges.size();
             for (const Size& size : sizes) {
-                mEdges.push_back(askCell(*cell, *pathgrid, size));
+                mRecord.mEdges.push_back(askCell(*cell, *pathgrid, size));
             }
             for (std::size_t small = 0; small < sizes.size(); ++small) {
                 for (std::size_t large = 0; large < sizes.size(); ++large) {
                     if (small != large) {
-                        const std::array asked{ mEdges[first + small], mEdges[first + large] };
+                        const std::array asked{ mRecord.mEdges[first + small], mRecord.mEdges[first + large] };
                         askCrossed(*cell, *pathgrid, sizes[small], sizes[large], asked);
                     }
                 }
@@ -371,32 +411,37 @@ EdgesAsked NavRun::askCell(const MWWorld::CellStore& cell, const ESM::Pathgrid& 
         .mHalfExtents = Convert::toGlm(size.mBounds.mHalfExtents) };
     const std::vector<glm::vec3> nodes = nodesOf(cell, pathgrid);
     std::vector<osg::Vec3f> way;
-    const auto ask = [&](const NavQuestion question, const glm::vec3& from, const glm::vec3& to) {
-        const std::chrono::steady_clock::time_point begun = std::chrono::steady_clock::now();
-        const bool found = hasWay(size.mBounds, from, to, way);
-        mQuestions.add(size.getName(), question, std::chrono::steady_clock::now() - begun);
-        return found;
-    };
+    const auto ask
+        = [&](const NavQuestion question, const glm::vec3& from, const glm::vec3& to, const Nav::Flags flags) {
+              const std::chrono::steady_clock::time_point begun = std::chrono::steady_clock::now();
+              const bool found = hasWay(size.mBounds, from, to, flags, way);
+              mQuestions.add(size.getName(), question, std::chrono::steady_clock::now() - begun);
+              return found;
+          };
     const std::set<GridEdge> edges = edgesOf(pathgrid);
     for (const GridEdge& edge : edges) {
         const glm::vec3& from = nodes[edge.mFrom];
         const glm::vec3& to = nodes[edge.mTo];
         ++asked.mAsked;
-        if (!ask(NavQuestion::Edge, from, to)) {
-            asked.mLost.push_back(edge);
-            continue;
+        if (!ask(NavQuestion::Edge, from, to, sGround)) {
+            asked.mGround.mLost.push_back(edge);
+        } else if (!leadsStraight(way, from, to)) {
+            asked.mGround.mRound.push_back(edge);
         }
-        float length = 0.0f;
-        for (std::size_t i = 1; i < way.size(); ++i) {
-            length += glm::length(Convert::toGlm(way[i] - way[i - 1]));
-        }
-        if (!isDirect(length, glm::length(to - from))) {
-            asked.mRound.push_back(edge);
+    }
+    EdgesFailed& linked = asked.mLinked.emplace();
+    for (const GridEdge& edge : asked.mGround.mLost) {
+        const glm::vec3& from = nodes[edge.mFrom];
+        const glm::vec3& to = nodes[edge.mTo];
+        if (!ask(NavQuestion::Linked, from, to, sGround | Nav::Flag_usePathgrid)) {
+            linked.mLost.push_back(edge);
+        } else if (!leadsStraight(way, from, to)) {
+            linked.mRound.push_back(edge);
         }
     }
     // After them, as the first question of a mesh numbers its islands.
     if (const std::optional<GridEdge> ends = findAcross(nodes, edges); ends.has_value()) {
-        ask(NavQuestion::Across, nodes[ends->mFrom], nodes[ends->mTo]);
+        ask(NavQuestion::Across, nodes[ends->mFrom], nodes[ends->mTo], sGround);
     }
     return asked;
 }
@@ -409,20 +454,24 @@ void NavRun::askCrossed(
     const std::span<const EdgesAsked> asked
 ) {
     const std::vector<glm::vec3> nodes = nodesOf(cell, pathgrid);
+    const Nav::BuildSettings& settings = MWBase::Environment::get().getWorld()->getNavigator()->getSettings().mRecast;
+    // Where the larger stands or swims deeper than this the smaller swims over it, and the two have no place in common.
+    const float deepest = cell.getCell()->hasWater() ? cell.getWaterLevel() - Nav::getSwimDepth(small.mBounds, settings)
+                                                     : std::numeric_limits<float>::lowest();
     std::vector<osg::Vec3f> way;
-    for (EdgeWorse& crossed : findCrossed(asked)) {
+    for (EdgeNoted& crossed : findCrossed(asked)) {
         if (crossed.mWalker != small.getName()) {
             continue;
         }
         const glm::vec3& from = nodes[crossed.mEdge.mFrom];
         const glm::vec3& to = nodes[crossed.mEdge.mTo];
-        if (!hasWay(large.mBounds, from, to, way)) {
+        if (!hasWay(large.mBounds, from, to, sGround, way)) {
             throw std::logic_error("a way that was there a moment ago is gone");
         }
         const glm::vec3 begin = Convert::toGlm(way.front());
         const glm::vec3 end = Convert::toGlm(way.back());
-        if (!hasWay(small.mBounds, begin, end, way)) {
-            mCrossed.push_back(std::move(crossed));
+        if (std::min(begin.z, end.z) >= deepest && !hasWay(small.mBounds, begin, end, sGround, way)) {
+            mRecord.mCrossed.push_back(std::move(crossed));
         }
     }
 }
