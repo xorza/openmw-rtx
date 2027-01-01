@@ -15,6 +15,9 @@ real ones. Nothing here ran inside the game.
 | the thread's CPU time (`CLOCK_THREAD_CPUTIME_ID`) | 210 |
 | the thread's `schedstat`, its file kept open | 330 |
 | the same file opened, read and closed | 2,700 |
+| a thread's page faults (`getrusage`, `RUSAGE_THREAD`) | 93 |
+| one figure stored for others to read (relaxed store) | 0.2 |
+| 256 figures copied into a row of history | 64 |
 
 A read of 64 KiB, asked first with `RWF_NOWAIT`, which answers only from memory, and again without it where that gave
 nothing:
