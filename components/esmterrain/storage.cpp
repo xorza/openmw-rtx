@@ -91,8 +91,8 @@ LandObject::LandObject(const ESM4::Land& land, std::int32_t loadFlags)
     mEsm4DefaultLayerInfo.mNormalMap = land.mDefaultNormalMap;
 }
 
-LandObject::LandObject(const ESM::Land& land, std::int32_t loadFlags)
-    : mData(land, loadFlags) {}
+LandObject::LandObject(const ESM::Land& land, std::int32_t loadFlags, const Files::SharedFile& file)
+    : mData(land, loadFlags, file) {}
 
 const float defaultHeight = ESM::Land::DEFAULT_HEIGHT;
 

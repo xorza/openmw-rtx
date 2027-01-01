@@ -317,8 +317,6 @@ One commit each; the tree works after every one. The last step needs none of the
 
 **Files**
 
-10. **The land's open files.** Checked by `nav --build` before and after: the same digest of all tiles, and `strace`
-    showing each content file opened a few times and not thousands.
 11. **The rest of upstream's files.** The Lua storage and the shader settings are then written whole.
 12. **The file rule on.**
 

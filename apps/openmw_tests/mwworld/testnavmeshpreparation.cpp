@@ -459,7 +459,9 @@ TEST_F(NavMeshPreparationTest, everyTileOfACellIsReadAfterThePreparation) {
 
     // As the game loads them, by its own hand over the land.
     std::list<ESM::Cell> made;
-    const ESMTerrain::LandObject land(*mStore.get<ESM::Land>().find(0, 0), ESM::Land::DATA_VHGT);
+    const Store<ESM::Land>& lands = mStore.get<ESM::Land>();
+    const ESM::Land& read = *lands.find(0, 0);
+    const ESMTerrain::LandObject land(read, ESM::Land::DATA_VHGT, lands.fileOf(read));
     Nav::Scene scene(mSettings, std::chrono::nanoseconds::zero());
     for (std::int32_t x = -1; x <= 1; ++x) {
         for (std::int32_t y = -1; y <= 1; ++y) {
@@ -529,8 +531,8 @@ TEST_F(NavMeshPreparationTest, onlyWhatChangedIsBuiltAgain) {
     EXPECT_TRUE(tiles.readIndex(content).has_value()) << "the first is still prepared";
 }
 
-/// **A place that can't be loaded is left to play, and the others are built**: here land whose file went, which nine
-/// places stand on.
+/// **A place that can't be loaded is left to play, and the others are built**: here land whose file was cut
+/// short, which nine places stand on.
 TEST_F(NavMeshPreparationTest, aPlaceThatThrowsLeavesTheOthers) {
     ESM::Land hills;
     hills.blank();
@@ -538,11 +540,11 @@ TEST_F(NavMeshPreparationTest, aPlaceThatThrowsLeavesTheOthers) {
     hills.mY = 0;
     hills.mFlags = ESM::Land::Flag_HeightsNormals;
     hills.add(ESM::Land::DATA_VHGT);
-    const std::filesystem::path gone = addContent({}, { &hills });
+    const std::filesystem::path cut = addContent({}, { &hills });
     addContent({ makeRoom("room", { { makeReference(sFloor, {}) } }) });
     mContent.finish();
     mContent.mReaders.clear();
-    ASSERT_TRUE(std::filesystem::remove(gone));
+    std::filesystem::resize_file(cut, 100);
 
     const ContentStore::Key content{ .mHash = { 1, 2 } };
     Nav::TileStore tiles(mThreads, mDisk, getFolder("navmesh"));

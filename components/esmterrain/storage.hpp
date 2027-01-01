@@ -11,6 +11,7 @@
 #include <components/esm/exteriorcelllocation.hpp>
 #include <components/esm/gameformat.hpp>
 #include <components/esm3/loadltex.hpp>
+#include <components/files/constrainedfilestreambuf.hpp>
 #include <components/terrain/defs.hpp>
 #include <components/terrain/storage.hpp>
 
@@ -45,7 +46,7 @@ class LandCache;
 class LandObject {
 public:
     LandObject() = default;
-    LandObject(const ESM::Land& land, std::int32_t loadFlags);
+    LandObject(const ESM::Land& land, std::int32_t loadFlags, const Files::SharedFile& file);
     LandObject(const ESM4::Land& land, std::int32_t loadFlags);
 
     const ESM::LandData* getData(std::int32_t flags) const {

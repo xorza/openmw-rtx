@@ -70,7 +70,7 @@ TEST(NavigatorContentTest, anOutdoorCellHasItsLandOrTheSeabed) {
 
     ESM::Land record;
     record.blank();
-    const ESM::LandData land(record, ESM::Land::DATA_VHGT);
+    const ESM::LandData land(record, ESM::Land::DATA_VHGT, nullptr);
     const NavigatorGround ground = makeNavigatorGround(cell, -1.0f, &land);
     ASSERT_TRUE(ground.mHeights.has_value());
     ASSERT_TRUE(std::holds_alternative<Nav::HeightfieldSurface>(*ground.mHeights));

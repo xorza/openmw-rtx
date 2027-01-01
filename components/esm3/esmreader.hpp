@@ -15,6 +15,7 @@
 #include <components/esm/decompose.hpp>
 #include <components/esm/esmcommon.hpp>
 #include <components/esm/refid.hpp>
+#include <components/files/constrainedfilestreambuf.hpp>
 #include <components/files/windowedstream.hpp>
 #include <components/toutf8/toutf8.hpp>
 
@@ -86,6 +87,9 @@ public:
     const std::filesystem::path& getName() const { return mCtx.filename; }
 
     bool isOpen() const { return mEsm.has_value(); }
+
+    /// The open file, for what reads on in it once the reader has left it; null where a stream was opened.
+    const Files::SharedFile& getFile() const { return mFile; }
 
     /*************************************************************************
      *
@@ -382,8 +386,12 @@ private:
 
     void clearCtx();
 
+    /// The file's own record, which every other stands behind.
+    void readHeader();
+
     RefId getRefIdImpl(std::size_t size);
 
+    Files::SharedFile mFile;
     std::optional<Files::WindowedStream> mEsm;
 
     ESM_Context mCtx;

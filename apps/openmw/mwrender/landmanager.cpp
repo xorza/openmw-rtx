@@ -39,9 +39,10 @@ std::shared_ptr<const ESMTerrain::LandObject> LandManager::getLand(ESM::Exterior
             landObj = std::make_shared<const ESMTerrain::LandObject>(*land, mLoadFlags);
         }
     } else {
-        const ESM::Land* land = world.getStore().get<ESM::Land>().search(cellIndex.mX, cellIndex.mY);
+        const MWWorld::Store<ESM::Land>& lands = world.getStore().get<ESM::Land>();
+        const ESM::Land* land = lands.search(cellIndex.mX, cellIndex.mY);
         if (land != nullptr) {
-            landObj = std::make_shared<const ESMTerrain::LandObject>(*land, mLoadFlags);
+            landObj = std::make_shared<const ESMTerrain::LandObject>(*land, mLoadFlags, lands.fileOf(*land));
         }
     }
 

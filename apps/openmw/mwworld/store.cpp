@@ -507,11 +507,21 @@ const ESM::Land* Store<ESM::Land>::find(std::int32_t x, std::int32_t y) const {
     return ptr;
 }
 
+const Files::SharedFile& Store<ESM::Land>::fileOf(const ESM::Land& land) const {
+    return land.mContext.filename.empty() ? mNoFile : mFiles.at(static_cast<std::size_t>(land.getPlugin()));
+}
+
 RecordId Store<ESM::Land>::load(ESM::ESMReader& esm) {
     ESM::Land land;
     bool isDeleted = false;
 
     land.load(esm, isDeleted);
+
+    const auto content = static_cast<std::size_t>(land.getPlugin());
+    if (content >= mFiles.size()) {
+        mFiles.resize(content + 1);
+    }
+    mFiles[content] = esm.getFile();
 
     // Same area defined in multiple plugins? -> last plugin wins
     auto it = mStatic.lower_bound(land);

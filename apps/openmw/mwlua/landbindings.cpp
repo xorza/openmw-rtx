@@ -113,7 +113,7 @@ sol::table initCoreLandBindings(const Context& context) {
         land = landStore.search(cellX, cellY);
 
         if (land != nullptr) {
-            landData = land->getLandData(ESM::Land::DATA_VTEX);
+            landData = land->getLandData(ESM::Land::DATA_VTEX, landStore.fileOf(*land));
         }
 
         // If we fail to preload land data, return, we need to be able to get *any* land to know how to correct

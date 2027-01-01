@@ -1,7 +1,6 @@
 #include "worldmap.hpp"
 
 #include <algorithm>
-#include <cstddef>
 #include <cstdint>
 #include <limits>
 #include <optional>
@@ -24,10 +23,8 @@
 #include <components/debug/debuglog.hpp>
 #include <components/esm/position.hpp>
 #include <components/esm/refid.hpp>
-#include <components/esm3/esmreader.hpp>
 #include <components/esm3/loadcell.hpp>
 #include <components/esm3/loadland.hpp>
-#include <components/esm3/readerscache.hpp>
 #include <components/measures/worldposition.hpp>
 
 namespace RtxTool {
@@ -36,31 +33,17 @@ namespace {
 /// first correction measured at the pier (`CameraDriver::settleBody`).
 constexpr float sEyeOverFeet = 162.0f;
 
-/// The highest the ground of `land` stands, its heights read through `readers` into `data`, or nothing
-/// where the record holds no heights.
+/// The highest the ground of `land` stands, its heights read into `data`, or nothing where the record holds no heights.
 std::optional<float> highestOf(
-    Disk::FileSystem& disk,
+    const MWWorld::Store<ESM::Land>& lands,
     const ESM::Land& land,
-    ESM::ReadersCache& readers,
     ESM::Land::LandData& data
 ) {
-    if ((land.mDataTypes & ESM::Land::DATA_VHGT) == 0) {
+    data.mDataLoaded = 0;
+    land.loadData(ESM::Land::DATA_VHGT, data, lands.fileOf(land));
+    if ((data.mDataLoaded & ESM::Land::DATA_VHGT) == 0) {
         return std::nullopt;
     }
-
-    // A record the game made rather than read keeps its data, which nothing reads a file for.
-    if (land.mContext.filename.empty()) {
-        const ESM::Land::LandData* held = land.getLandData();
-        if (held == nullptr || (held->mDataLoaded & ESM::Land::DATA_VHGT) == 0) {
-            return std::nullopt;
-        }
-        return held->mMaxHeight;
-    }
-
-    data.mDataLoaded = 0;
-    const ESM::ReadersCache::BusyItem reader = readers.get(static_cast<std::size_t>(land.mContext.index));
-    reader->openAt(disk, land.mContext);
-    ESM::loadLandRecordData(ESM::Land::DATA_VHGT, *reader, data);
     return data.mMaxHeight;
 }
 
@@ -79,17 +62,17 @@ void noteEntered(
 }
 } // namespace
 
-WorldMap readWorldMap(Disk::FileSystem& disk) {
+WorldMap readWorldMap() {
     MWBase::World& world = *MWBase::Environment::get().getWorld();
     const MWWorld::ESMStore& store = world.getStore();
 
     WorldMap map;
     map.mFiles = world.getContentFiles();
 
-    ESM::ReadersCache readers(disk);
+    const MWWorld::Store<ESM::Land>& lands = store.get<ESM::Land>();
     ESM::Land::LandData data;
-    for (const ESM::Land& land : store.get<ESM::Land>()) {
-        if (const std::optional<float> highest = highestOf(disk, land, readers, data)) {
+    for (const ESM::Land& land : lands) {
+        if (const std::optional<float> highest = highestOf(lands, land, data)) {
             map.mLand.push_back(LandCell{ .mCell = glm::ivec2(land.mX, land.mY), .mHighest = *highest });
         }
     }

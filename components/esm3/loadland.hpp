@@ -7,6 +7,7 @@
 
 #include <components/esm/defs.hpp>
 #include <components/esm/esmcommon.hpp>
+#include <components/files/constrainedfilestreambuf.hpp>
 #include <components/measures/constants.hpp>
 #include <components/vfs/pathutil.hpp>
 
@@ -100,9 +101,9 @@ struct Land {
 
     void blank();
 
-    void loadData(std::int32_t dataTypes) const;
-
-    void loadData(std::int32_t dataTypes, LandData& data) const;
+    /// Reads what `data` lacks of `dataTypes` from `file`, the content file this was read from
+    /// (`MWWorld::Store<ESM::Land>::fileOf`), which a land the game made needs none of.
+    void loadData(std::int32_t dataTypes, LandData& data, const Files::SharedFile& file) const;
 
     /**
      * Frees memory allocated for mLandData
@@ -115,7 +116,7 @@ struct Land {
     /// Return land data with at least the data types specified in \a flags loaded (if they
     /// are available). Will return a 0-pointer if there is no data for any of the
     /// specified types.
-    const LandData* getLandData(std::int32_t flags) const;
+    const LandData* getLandData(std::int32_t flags, const Files::SharedFile& file) const;
 
     /// Return land data without loading first anything. Can return a 0-pointer.
     const LandData* getLandData() const { return mLandData.get(); }

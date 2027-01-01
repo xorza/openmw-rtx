@@ -51,6 +51,9 @@ resolves by keeping the seam.
   place of `openBinaryInputFileStream`, and a read the system refuses is thrown to the reader.
 - **`ESMReader::restoreContext` moves within the open file, and `openAt` opens the file first.** A reader of a save or a
   record never opens one, and needs nothing to open it with.
+- **The land store keeps each content file with land open and lends it** (`Store<ESM::Land>::fileOf`), where
+  `ESM::Land` opened it by name for each cell. `ESM::LandData` and `LandObject` take the file beside the land, and a
+  land past the end of a file cut short since is an error and not a flat sea.
 - **A settings file that stands and cannot be read stops the start, and is not written over by a save.** Upstream takes
   it for an empty one.
 - `ESM4::Reader`'s openers that no caller had are gone.

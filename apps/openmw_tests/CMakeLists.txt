@@ -77,6 +77,7 @@ target_sources(
         mwworld/testduration.cpp
         mwworld/testlocalscripts.cpp
         mwworld/testlowestpoints.cpp
+        mwworld/testlandstore.cpp
         mwworld/testnavigatorcontent.cpp
         mwworld/testnavigatorplacement.cpp
         mwworld/testnavigatorsettings.cpp

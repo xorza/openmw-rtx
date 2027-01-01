@@ -61,6 +61,7 @@ void ESMReader::openAt(Disk::FileSystem& disk, const ESM_Context& rc) {
 
 void ESMReader::close() {
     mEsm.reset();
+    mFile.reset();
     clearCtx();
     mHeader.blank();
 }
@@ -126,12 +127,22 @@ void ESMReader::openRaw(std::unique_ptr<std::istream>&& stream, const std::files
 }
 
 void ESMReader::openRaw(Disk::FileSystem& disk, const std::filesystem::path& filename) {
-    openRaw(Files::openConstrainedFileStream(disk, filename), filename);
+    Files::SharedFile file = Files::openSharedFile(disk, filename);
+    openRaw(Files::openConstrainedFileStream(file), filename);
+    mFile = std::move(file);
 }
 
 void ESMReader::open(std::unique_ptr<std::istream>&& stream, const std::filesystem::path& name) {
     openRaw(std::move(stream), name);
+    readHeader();
+}
 
+void ESMReader::open(Disk::FileSystem& disk, const std::filesystem::path& file) {
+    openRaw(disk, file);
+    readHeader();
+}
+
+void ESMReader::readHeader() {
     if (getRecName() != "TES3") {
         fail("Not a valid Morrowind file");
     }
@@ -139,10 +150,6 @@ void ESMReader::open(std::unique_ptr<std::istream>&& stream, const std::filesyst
     getRecHeader();
 
     mHeader.load(*this);
-}
-
-void ESMReader::open(Disk::FileSystem& disk, const std::filesystem::path& file) {
-    open(Files::openConstrainedFileStream(disk, file), file);
 }
 
 std::string ESMReader::getHNOString(NAME name) {

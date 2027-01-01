@@ -91,9 +91,10 @@ const LoadedPlace::Cell& NavMeshPlaceLoader::load(const ESM::Cell& record, std::
     LoadedPlace::Cell& loaded = cells.emplace_back(record, mStore);
     loaded.mCell.load();
     if (loaded.mCell.isExterior()) {
-        const ESM::Land* const land = mStore.get<ESM::Land>().search(record.getGridX(), record.getGridY());
+        const Store<ESM::Land>& lands = mStore.get<ESM::Land>();
+        const ESM::Land* const land = lands.search(record.getGridX(), record.getGridY());
         if (land != nullptr) {
-            auto data = std::make_unique<const ESM::LandData>(*land, ESM::Land::DATA_VHGT);
+            auto data = std::make_unique<const ESM::LandData>(*land, ESM::Land::DATA_VHGT, lands.fileOf(*land));
             if ((data->getLoadFlags() & ESM::Land::DATA_VHGT) != 0) {
                 loaded.mLand = std::move(data);
             }

@@ -30,6 +30,7 @@
 #include <components/esm4/loadcell.hpp>
 #include <components/esm4/loadland.hpp>
 #include <components/esm4/loadrefr.hpp>
+#include <components/files/constrainedfilestreambuf.hpp>
 
 namespace ESM {
 struct LandTexture;
@@ -349,10 +350,17 @@ public:
     const ESM::Land* search(std::int32_t x, std::int32_t y) const;
     const ESM::Land* find(std::int32_t x, std::int32_t y) const;
 
+    /// The content file `land` was read from, open for as long as this stands, and null for a land the game made.
+    const Files::SharedFile& fileOf(const ESM::Land& land) const;
+
     RecordId load(ESM::ESMReader& esm) override;
     void setUp() override;
 
 private:
+    /// By a content file's index, null where it has no land.
+    std::vector<Files::SharedFile> mFiles;
+
+    Files::SharedFile mNoFile;
     bool mBuilt = false;
 };
 

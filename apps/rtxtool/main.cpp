@@ -399,9 +399,7 @@ ExitStatus commandFilm(const Command& command) {
 /// A tour of the content that loaded: its route planned where the world stands, printed, and flown leg by
 /// leg, or nothing flown under `--plan`.
 ExitStatus commandTour(const Command& command) {
-    return runHosted(command, planTourRun(command, frameFrom(command), [&command] {
-        return readWorldMap(command.mDisk);
-    })).mExitStatus;
+    return runHosted(command, planTourRun(command, frameFrom(command), readWorldMap)).mExitStatus;
 }
 
 /// What `nav` writes of each half of it, and reads again under `--against`.

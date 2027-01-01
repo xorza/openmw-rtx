@@ -10,9 +10,13 @@
 namespace {
 constexpr std::uint16_t textures[ESM::LandRecordData::sLandNumTextures]{ 0 };
 
-std::unique_ptr<const ESM::LandRecordData> loadData(const ESM::Land& land, std::int32_t loadFlags) {
+std::unique_ptr<const ESM::LandRecordData> loadData(
+    const ESM::Land& land,
+    std::int32_t loadFlags,
+    const Files::SharedFile& file
+) {
     std::unique_ptr<ESM::LandRecordData> result = std::make_unique<ESM::LandRecordData>();
-    land.loadData(loadFlags, *result);
+    land.loadData(loadFlags, *result, file);
     return result;
 }
 } // namespace
@@ -21,8 +25,8 @@ namespace ESM {
 LandData::LandData() = default;
 }
 
-ESM::LandData::LandData(const ESM::Land& land, std::int32_t loadFlags)
-    : mData(loadData(land, loadFlags))
+ESM::LandData::LandData(const ESM::Land& land, std::int32_t loadFlags, const Files::SharedFile& file)
+    : mData(loadData(land, loadFlags, file))
     , mHeights(mData->mHeights)
     , mNormals(mData->mNormals)
     , mColors(mData->mColours)
