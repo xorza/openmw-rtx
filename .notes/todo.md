@@ -6,6 +6,7 @@ consolidate all io api
 show window with progressbar before starting the load. 
 make sure progressbar doesnt restart while loading - it should be continuous
 preload navmeshes same way as distant lands?
+consolidate threading api 
 
 ## Check by hand
 
