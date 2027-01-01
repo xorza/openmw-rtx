@@ -49,7 +49,7 @@ ESM::Variant& Globals::operator[](GlobalVariableName name) {
 }
 
 ESM::Variant* Globals::search(GlobalVariableName name) {
-    const Collection::iterator iter = mVariables.find(name.getValue());
+    const auto iter = mVariables.find(name.getValue());
 
     if (iter == mVariables.end()) {
         return nullptr;
