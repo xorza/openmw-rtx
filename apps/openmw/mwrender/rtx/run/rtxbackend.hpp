@@ -17,7 +17,7 @@ struct ShaderSet;
 
 namespace MWRender {
 /// What draws the frames: the device, through the Vulkan backend, or nothing at all
-/// (`Rtx::NullRenderer`), for a run of the game on a machine with no device. The one place the
+/// (`Rtx::NullBackend`), for a run of the game on a machine with no device. The one place the
 /// game tells the backends apart: what each window is made with, and what each is made by.
 enum class RtxBackend {
     Vulkan,

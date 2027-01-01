@@ -1,8 +1,7 @@
 # Proposal: a start that shows its picture first, on one bar
 
-Three changes: the window comes up with its loading screen in it, a start into a new game fills one bar, and the null
-renderer gets a name that says what it is. The numbers are in
-`docs/research/2027-01-01-what-a-start-and-a-crossing-wait-for.md`.
+Two changes: the window comes up with its loading screen in it, and a start into a new game fills one bar. The numbers
+are in `docs/research/2027-01-01-what-a-start-and-a-crossing-wait-for.md`.
 
 ## 1. The window comes up with its first picture
 
@@ -78,12 +77,6 @@ skipped.
   nothing is drawn between its end and the screen's.
 - **A load the player asks for later keeps a bar of its own**: a door, a save, New Game in the menu.
 
-## 3. `Rtx::NullRenderer` becomes `Rtx::NullBackend`
-
-It stands in for the graphics card under the ray tracer, so CI, which has no card, runs our game-side code. The files
-become `nullbackend.{hpp,cpp}`, its test and suite follow (`RtxNullBackendTest`), and so do the file names
-`sourcerules.cpp` lists. `RtxBackend::Null` and `OPENMW_RTX_BACKEND=null` stay.
-
 ## Upstream's files
 
 `engine.cpp`, `engine.hpp` and `mwgui/loadingscreen.hpp` (one initial value), recorded in `UPSTREAM.md`.
@@ -113,11 +106,10 @@ become `nullbackend.{hpp,cpp}`, its test and suite follow (`RtxNullBackendTest`)
 
 One commit each:
 
-1. **The rename**, with no change in behavior.
-2. **The window.** `RtxWindowTest`: a window made is hidden, one shown is not, and it has the run's pixels.
-3. **The bar.** `SequenceStackTest` already holds that a load inside a step moves the bar only within that step. That
+1. **The window.** `RtxWindowTest`: a window made is hidden, one shown is not, and it has the run's pixels.
+2. **The bar.** `SequenceStackTest` already holds that a load inside a step moves the bar only within that step. That
    the new game is a step is read from the log (`Start: new game in … ms`), in a harness place and in a new game with
    its intro, which has to play and to skip on Escape. A start into a save and one into the menu stay as they are.
 
-The window itself has to be looked at on a real desktop, and on Windows. When all three stand, the decisions go to
-`docs/architecture.md` ("Loading", "A null backend") and this file goes.
+The window itself has to be looked at on a real desktop, and on Windows. When both stand, the decisions go to
+`docs/architecture.md` ("Loading") and this file goes.

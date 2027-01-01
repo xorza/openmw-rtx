@@ -176,7 +176,7 @@ const std::array sLineRules{
             },
         .mExample = "const SceneSlot scene = renderer.addViewScene();",
         .mAllowedFiles = { "viewscene.cpp", "sceneholder.hpp", "vulkanrenderer.hpp", "vulkanrenderer.cpp",
-            "nullrenderer.hpp", "nullrenderer.cpp" },
+            "nullbackend.hpp", "nullbackend.cpp" },
         .mFix = "hold an Rtx::ViewScene and delete the drop" },
 };
 

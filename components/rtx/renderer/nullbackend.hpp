@@ -42,9 +42,9 @@ namespace Rtx {
 /// `readShownPixels` and `readDeepPixels` answer a frame of noughts, and `takeGuiCopy` a copy of noughts once a
 /// trace left one. Not final: a test's double records what it is handed over it, and keeps every
 /// other promise by it (`Rtx::Testing::CountingRenderer`).
-class NullRenderer : public Renderer {
+class NullBackend : public Renderer {
 public:
-    explicit NullRenderer(const RendererOptions& options);
+    explicit NullBackend(const RendererOptions& options);
 
     ArenaIndex arenaOf(SlotKind kind) const override { return mDevice.arenaOf(kind); }
 

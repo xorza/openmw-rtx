@@ -6,7 +6,7 @@
 
 #include <components/pixels/textureformat.hpp>
 #include <components/rtx/renderer/memoryprices.hpp>
-#include <components/rtx/renderer/nullrenderer.hpp>
+#include <components/rtx/renderer/nullbackend.hpp>
 #include <components/rtx/renderer/rendereroptions.hpp>
 
 namespace Rtx {
@@ -78,7 +78,7 @@ TEST(RtxMemoryPricesTest, aCopysRateIsItsBytesOverItsTime) {
 /// **With no device a texture costs its texels**, every priced format at every side to 4096, 13 a format, in
 /// the order the formats are priced in.
 TEST(RtxMemoryPricesTest, withNoDeviceATextureCostsItsTexels) {
-    const MemoryPrices prices = NullRenderer(RendererOptions{}).priceMemory();
+    const MemoryPrices prices = NullBackend(RendererOptions{}).priceMemory();
     ASSERT_EQ(prices.mTextures.size(), sPricedFormats.size() * 13);
     EXPECT_EQ(
         prices.mTextures[0],

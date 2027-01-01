@@ -2,7 +2,7 @@
 
 #include <components/crashcatcher/crash.hpp>
 #include <components/rtx/base/shaderset.hpp>
-#include <components/rtx/renderer/nullrenderer.hpp>
+#include <components/rtx/renderer/nullbackend.hpp>
 #include <components/rtx/renderer/renderer.hpp>
 #include <components/rtx/renderer/rendereroptions.hpp>
 #include <components/rtxvulkan/createrenderer.hpp>
@@ -34,7 +34,7 @@ std::unique_ptr<Rtx::Renderer> createBackend(const RtxBackend backend, const Rtx
         case RtxBackend::Vulkan:
             return RtxVulkan::createVulkanRenderer(options);
         case RtxBackend::Null:
-            return std::make_unique<Rtx::NullRenderer>(options);
+            return std::make_unique<Rtx::NullBackend>(options);
     }
     Crash::fatal("a ray tracing backend past the two");
 }
