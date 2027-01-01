@@ -290,7 +290,6 @@ void TileGraph::linkBorder(const std::uint32_t from, const std::uint32_t to, con
                             .mBegin = std::min(one, two),
                             .mEnd = std::max(one, two) }
                     );
-                    break;
                 }
             }
         }

@@ -4,6 +4,7 @@
 #include <limits>
 #include <optional>
 #include <span>
+#include <vector>
 
 #include <gtest/gtest.h>
 
@@ -18,7 +19,9 @@
 #include <components/nav/graph/searchnodes.hpp>
 #include <components/nav/graph/tilegraph.hpp>
 #include <components/nav/tile/settingsutils.hpp>
+#include <components/nav/types/areatype.hpp>
 #include <components/nav/types/flags.hpp>
+#include <components/nav/types/voxelcorner.hpp>
 
 #include "smallmesh.hpp"
 #include "voxelscene.hpp"
@@ -123,6 +126,76 @@ TEST_F(NavGraphSearchTest, anAnswerIsWholeHoweverLongItIs) {
         const glm::vec3 hit = few.raycast(from, to.mPlace, mWalk).value();
         const float end = tiles == 3 ? to.mPlace.x : toMesh(at(static_cast<float>(tiles * 128), 0)).x;
         EXPECT_NEAR(hit.x, end, 1e-3f) << tiles;
+    }
+}
+
+/// A square on each side of the border between two tiles, 20 voxels along it. The second has a corner 8 along it, and
+/// so two edges there: a line and a way go over either.
+TEST(NavGraphBorderTest, aPolygonIsComeToOverEachOfItsEdgesOnTheBorder) {
+    constexpr std::uint16_t none = 0xffff;
+    constexpr float voxel = 0.2f;
+    constexpr float side = 128 * voxel;
+    const std::array<std::uint8_t, 1> areas{ AreaType_ground };
+    const auto makeTile
+        = [&](const std::int32_t place, const auto& corners, const auto& polygon, const auto& triangles) {
+              const std::array<std::array<std::uint8_t, 2>, 1> details{
+                  { { 0, static_cast<std::uint8_t>(triangles.size() / 4) } }
+              };
+              return GraphTile(
+                  GraphTileSource{ .mPlace = { place, 0 },
+                      .mMin = glm::vec3(static_cast<float>(place) * side, 0, 0),
+                      .mMax = glm::vec3(static_cast<float>(place + 1) * side, 1, side),
+                      .mCellSize = voxel,
+                      .mCellHeight = voxel,
+                      .mClimb = 1,
+                      .mVertices = corners,
+                      .mPolygons = polygon,
+                      .mAreas = areas,
+                      .mDetails = details,
+                      .mDetailVertices = {},
+                      .mDetailTriangles = triangles,
+                      .mConnections = {} }
+              );
+          };
+    TileGraph graph({ .mTileSide = side, .mTilesMost = 2, .mPolygonsMost = 4 });
+    graph.add(makeTile(
+        0,
+        std::array<VoxelCorner, 4>{ { { .mColumn = 108 }, { .mColumn = 108, .mRow = 20 },
+            { .mColumn = 128, .mRow = 20 }, { .mColumn = 128 } } },
+        std::array<std::uint16_t, 12>{ 0, 1, 2, 3, none, none, none, none, 0x8002, none, none, none },
+        std::array<std::uint8_t, 8>{ 0, 1, 2, 0, 0, 2, 3, 0 }
+    ));
+    graph.add(makeTile(
+        1,
+        std::array<VoxelCorner, 5>{ { { .mColumn = 0 }, { .mColumn = 0, .mRow = 8 }, { .mColumn = 0, .mRow = 20 },
+            { .mColumn = 20, .mRow = 20 }, { .mColumn = 20 } } },
+        std::array<std::uint16_t, 12>{ 0, 1, 2, 3, 4, none, 0x8000, 0x8000, none, none, none, none },
+        std::array<std::uint8_t, 12>{ 1, 2, 3, 0, 1, 3, 4, 0, 1, 4, 0, 0 }
+    ));
+    GraphSearch search(graph, 8);
+    const SearchFilter walk(Flag_walk);
+
+    for (const float row : { 4.0f, 14.0f }) {
+        for (const bool isBack : { false, true }) {
+            SCOPED_TRACE(testing::Message() << row << ' ' << isBack);
+            const std::optional<GraphPlace> from
+                = search.findNearest(glm::vec3(isBack ? 138 : 118, 0, row) * voxel, glm::vec3(0.1f, 1, 0.1f), walk);
+            const std::optional<GraphPlace> to
+                = search.findNearest(glm::vec3(isBack ? 118 : 138, 0, row) * voxel, glm::vec3(0.1f, 1, 0.1f), walk);
+            ASSERT_TRUE(from.has_value());
+            ASSERT_TRUE(to.has_value());
+
+            const std::optional<glm::vec3> reached = search.raycast(*from, to->mPlace, walk);
+            ASSERT_TRUE(reached.has_value());
+            EXPECT_NEAR(reached->x, to->mPlace.x, 1e-3f);
+
+            std::vector<PolygonRef> path;
+            search.findPath(*from, *to, walk, path);
+            EXPECT_EQ(path, (std::vector<PolygonRef>{ from->mPolygon, to->mPolygon }));
+            std::vector<glm::vec3> corners;
+            search.findCorners(from->mPlace, to->mPlace, path, corners);
+            EXPECT_EQ(corners, (std::vector<glm::vec3>{ from->mPlace, to->mPlace })) << "the straight way";
+        }
     }
 }
 

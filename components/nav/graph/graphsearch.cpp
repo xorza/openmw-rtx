@@ -415,6 +415,17 @@ const GraphLink& GraphSearch::getLink(const PolygonRef from, const PolygonRef to
     return tile.getLink(link);
 }
 
+GraphSearch::Portal GraphSearch::getShare(const GraphTile& tile, const GraphPolygon& polygon, const GraphLink& link) {
+    const glm::vec3& a = tile.getCorner(polygon, link.mEdge);
+    const glm::vec3& b = tile.getCorner(polygon, (link.mEdge + std::size_t{ 1 }) % polygon.mCorners);
+    if (link.mBegin == 0 && link.mEnd == 255) {
+        return { .mLeft = a, .mRight = b };
+    }
+    constexpr float part = 1.0f / 255;
+    return { .mLeft = mix(a, b, static_cast<float>(link.mBegin) * part),
+        .mRight = mix(a, b, static_cast<float>(link.mEnd) * part) };
+}
+
 GraphSearch::Portal GraphSearch::getPortal(const PolygonRef from, const PolygonRef to) const {
     const PolygonIndices indices = mGraph.getIndices(from);
     const GraphTile& tile = *mGraph.getTile(indices.mTile);
@@ -428,14 +439,22 @@ GraphSearch::Portal GraphSearch::getPortal(const PolygonRef from, const PolygonR
         const glm::vec3& end = mGraph.getTile(mGraph.getIndices(to).mTile)->getCorner(past, getLink(to, from).mEdge);
         return { .mLeft = end, .mRight = end };
     }
-    const glm::vec3& a = tile.getCorner(polygon, link.mEdge);
-    const glm::vec3& b = tile.getCorner(polygon, (link.mEdge + std::size_t{ 1 }) % polygon.mCorners);
-    if (link.mBegin == 0 && link.mEnd == 255) {
-        return { .mLeft = a, .mRight = b };
+    Portal portal = getShare(tile, polygon, link);
+    for (std::uint32_t i = link.mNext; i != sNoLink; i = tile.getLink(i).mNext) {
+        if (tile.getLink(i).mTo != to) {
+            continue;
+        }
+        const Portal other = getShare(tile, polygon, tile.getLink(i));
+        const glm::vec3 along = tile.getCorner(polygon, (link.mEdge + std::size_t{ 1 }) % polygon.mCorners)
+            - tile.getCorner(polygon, link.mEdge);
+        if (glm::dot(other.mLeft - portal.mLeft, along) < 0) {
+            portal.mLeft = other.mLeft;
+        }
+        if (glm::dot(other.mRight - portal.mRight, along) > 0) {
+            portal.mRight = other.mRight;
+        }
     }
-    constexpr float part = 1.0f / 255;
-    return { .mLeft = mix(a, b, static_cast<float>(link.mBegin) * part),
-        .mRight = mix(a, b, static_cast<float>(link.mEnd) * part) };
+    return portal;
 }
 
 glm::vec3 GraphSearch::clampTo(const PolygonRef polygon, const glm::vec3& place) const {

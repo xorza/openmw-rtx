@@ -30,6 +30,7 @@
 #include "searchnodes.hpp"
 
 namespace Nav {
+class GraphTile;
 class SearchFilter;
 class TileGraph;
 struct GraphLink;
@@ -106,9 +107,14 @@ private:
 
     const GraphPolygon& getPolygon(PolygonRef polygon) const;
 
-    /// The link from one polygon to another it has one to.
+    /// The first link from one polygon to another it has one to.
     const GraphLink& getLink(PolygonRef from, PolygonRef to) const;
 
+    /// What `link` joins of its edge.
+    static Portal getShare(const GraphTile& tile, const GraphPolygon& polygon, const GraphLink& link);
+
+    /// From one end to the other of all they share: two polygons may meet over several edges of a tile's border, which
+    /// lie in one line.
     Portal getPortal(PolygonRef from, PolygonRef to) const;
 
     /// `place`, or the nearest on the outline of `polygon` where it is not over that.
