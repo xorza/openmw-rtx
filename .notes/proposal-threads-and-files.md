@@ -244,7 +244,6 @@ void loadData(std::int32_t dataTypes, LandData& data, const Files::SharedFile& f
 
 **One lint, in `.clang-tidy`'s `CustomChecks`**, over upstream's code too and on both systems in CI. It refuses:
 
-- `std::thread` and `std::jthread`, `std::async`;
 - the standard's and OpenThreads' mutexes, and `std::condition_variable`;
 - the file streams, `std::filesystem`'s iterators and entries, and those of its functions that reach the disk;
 - `fopen`, and what SDL and OpenSceneGraph open by name;
@@ -261,8 +260,8 @@ the crash catcher and the log's set-up, which work before these objects exist an
 importer and `rtxbuild`. Those still make a `FileSystem` for the components they call. One place carries a `NOLINT`:
 the writer of BSA archives, which writes in place and which only tests call.
 
-**Two smaller checks:** the assert that every thread has ended, and a source rule that a `ThreadSystem` and a
-`FileSystem` are made in a program's `main`, in tests and in benches alone.
+**One smaller query:** a `FileSystem` is made in a program's `main.cpp`, in tests and in benches alone, as the
+`ThreadSystem` is (`thread-system-outside-main`).
 
 **What nobody here can hold:** the threads and files of the graphics driver, SDL, OpenAL and FFmpeg, and of the video
 player and the key bindings' XML reader in `extern/`, which holds what the fork takes as it is (`docs/build.md`). They
@@ -313,10 +312,6 @@ work there, as the renderer reads those.
 One commit each; the tree works after every one. Threads, locks and files are three parts that need nothing of each
 other, and the last step needs none of them.
 
-**Threads**
-
-4. **The thread rule on**: the query and the source rule.
-
 **Locks**
 
 5. **`components/common/locking`**, and the fork's 32 locks. Tests: a wake with nothing ready goes back to waiting, a
@@ -344,3 +339,8 @@ Steps 6, 11 and 13 each close their entry in `ISSUES.md`.
 At the end: `./omw gate`, `repeat --pairs=10`, a start under ThreadSanitizer, and `bench` and a warm start against the
 commit before the first, where no difference is expected. The decisions then go to `docs/architecture.md` ("Threads",
 and a new "Files"), and this file goes.
+
+## Changed
+
+- **That `main` alone makes a `ThreadSystem` is a lint query, not a source rule**: the query sees what is constructed,
+  where a rule over lines sees only what is spelled.

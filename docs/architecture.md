@@ -364,6 +364,9 @@ global, which is easier to add and hides who uses it, and of which two tests cou
   same reason.
 - **No caller names a number of hands.** It says `Every`, `AllButOne` or `Half`. A count the player sets is started one
   by one: the physics, the work queue, the navigator.
+- **The lint holds it, over upstream's code too**: `.clang-tidy` refuses a thread started past the system, and a system
+  made outside a program's `main.cpp`, a test or a bench. The crash catcher keeps threads of its own, as it works while
+  the process dies. The threads of the driver, SDL, OpenAL and FFmpeg can only be counted from outside.
 - **Nothing outlives what started it**: an owner asks all the threads of a crew to stop before it joins any, and the
   system asserts as it goes that every thread has ended.
 
