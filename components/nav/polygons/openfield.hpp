@@ -59,6 +59,7 @@ struct OpenField {
 /// A walker as its ground is opened, in voxels.
 struct WalkerShape {
     std::int32_t mHeight = 0;
+    std::int32_t mRadius = 0;
 
     /// How far up or down it steps.
     std::int32_t mClimb = 0;
@@ -67,10 +68,6 @@ struct WalkerShape {
     std::int32_t mBorder = 0;
 };
 
-/// The ground of `solid` that `walker` can stand on, with what joins it: two floors a step apart, with its height over
-/// both. None of the outermost columns left within its border.
+/// Ground tall enough for `walker`, connected across steps and eroded by its radius.
 OpenField openGround(const SolidField& solid, const WalkerShape& walker);
-
-/// Shuts the ground within `radius` columns of a brink or a wall.
-void erode(OpenField& field, std::int32_t radius);
 } // namespace Nav

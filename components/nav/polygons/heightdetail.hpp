@@ -23,6 +23,7 @@
 
 namespace Nav {
 struct OpenField;
+class FullLayers;
 struct PolygonMesh;
 
 struct DetailSettings {
@@ -50,4 +51,5 @@ struct HeightDetail {
 };
 
 HeightDetail addHeightDetail(const PolygonMesh& mesh, const OpenField& field, const DetailSettings& settings);
+HeightDetail addHeightDetail(const PolygonMesh& mesh, const FullLayers& layers, const DetailSettings& settings);
 } // namespace Nav

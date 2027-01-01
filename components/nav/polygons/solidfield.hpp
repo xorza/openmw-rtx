@@ -18,6 +18,7 @@
 
 #pragma once
 
+#include <algorithm>
 #include <cstddef>
 #include <cstdint>
 #include <vector>
@@ -44,6 +45,26 @@ struct FieldShape {
     std::size_t getColumnCount() const { return static_cast<std::size_t>(mAcross) * static_cast<std::size_t>(mRows); }
 };
 
+/// The voxels `[mLower, mUpper)` of a column. An area of nought is ground nobody walks.
+struct SolidSpan {
+    std::int32_t mLower = 0;
+    std::int32_t mUpper = 0;
+    std::uint8_t mArea = 0;
+
+    void merge(
+        const std::uint16_t lower,
+        const std::uint16_t upper,
+        const std::uint8_t area,
+        const std::int32_t climb
+    ) {
+        mLower = std::min<std::int32_t>(mLower, lower);
+        mUpper = std::max<std::int32_t>(mUpper, upper);
+        if (mUpper - upper <= climb) {
+            mArea = std::max(mArea, area);
+        }
+    }
+};
+
 /// Solid spans, each column's side by side from the bottom up, no two of a column touching: what `SolidBuilder` makes.
 struct SolidField {
     /// How high the voxels of a field are counted to: one short of sixteen bits, whose last says "no height"
@@ -63,5 +84,11 @@ struct SolidField {
     std::vector<std::uint8_t> mAreas;
 
     std::size_t getCount() const { return mAreas.size(); }
+
+    void resizeSpans(const std::size_t count) {
+        mLower.resize(count);
+        mUpper.resize(count);
+        mAreas.resize(count);
+    }
 };
 } // namespace Nav

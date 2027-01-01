@@ -26,6 +26,7 @@ openmw_add_library(
         contours.hpp
         cornergeometry.hpp
         directions.hpp
+        fulllayers.hpp
         heightdetail.hpp
         openfield.hpp
         polygonmesh.hpp
@@ -33,4 +34,5 @@ openmw_add_library(
         regions.hpp
         solidbuilder.hpp
         solidfield.hpp
+        solidoverlay.hpp
 )

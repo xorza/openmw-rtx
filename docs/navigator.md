@@ -116,9 +116,13 @@ worker          TileGeometry ── triangles, water, links of one tile
   over a steep slope.
 - **The voxels' bottom lies on a whole voxel of the world**, so a floor is cut the same whatever lies under it. Refused:
   the lowest point in the tile, by which rubble in a cellar moved the floor above it.
-- **Voxels are filled as lists and read as flat columns** (`Nav::SolidField`). Triangles come in any order, so a column
-  grows in the middle; every reader after them walks each column up, and most hold one floor or two. Refused: appending
-  every span and sorting them by column, 15% slower.
+- **Each cut starts at the last intersection.** Between corners a triangle keeps crossing the same two edges.
+  Interpolating from the original vertices instead would change which voxels those edges touch through rounding.
+  A flat face can fill whole columns together where each cut falls strictly inside it.
+- **The first solid span lives in the column.** Most columns hold one floor or two. Higher spans share a pool because
+  triangles arrive in any order. Once filled, the field is read in column order (`Nav::SolidField`). Water merges into
+  that order directly, keeping the same bottom-up rule where surfaces touch. Sorting all spans by column after
+  filling took 15% longer.
 - **Heights are counted in sixteen bits, and ground that reaches further is an error.** Recast's thirteen left out
   whatever lay some 56,000 units over a tile's lowest, and its eight for headroom shut every floor to a walker 1,700
   units tall.
@@ -134,8 +138,15 @@ worker          TileGeometry ── triangles, water, links of one tile
 - **The voxels are filled at the widest border the setting allows, and each size opens its own out of them.** Refused:
   the widest of the sizes that share a tile, as a column's edge would then round another way with the company it is in,
   and one key would stand for two meshes.
-- **The stages are plain code.** Refused for now: the pass that opens the ground worked eight columns at once, some 300
-  lines of SSE for 6% of the build. It gives the same bytes, so it can come without moving a tile.
+- **Regular floors are checked together.** The range of a floor and its four neighbours must fit one step, with
+  enough clearance even after that step. Where that holds, adjacent columns with the same number of surviving
+  floors connect in order. If it holds throughout a layer of one area and erosion leaves the border connected,
+  the outline is the tile rectangle. Its corner heights and detail still come from the original floors.
+- **Stacked floors are visited in height order.** A gap too low for the current floor stays too low for every
+  higher one. When joining regions, only the layer being extended needs its occupied columns marked. A deep stack
+  would otherwise cost a comparison for each pair of floors in every column.
+- **Height detail checks four samples against one triangle at a time.** The order of operations within each sample
+  and the first sample chosen on a tie determine the next triangulation. Both stay fixed across the SIMD lanes.
 - **A path may come nearer a wall than the body by the contour's error, 1.3 voxels**, and a test holds it to that. A
   smaller error means more polygons.
 - **The mesh keeps units of its own.** The game's would spare the conversions, but the searches and the height detail
@@ -160,9 +171,9 @@ worker          TileGeometry ── triangles, water, links of one tile
   everything it is built from, by value (`research/2026-11-10-navmesh-cache.md`). Refused: SQLite; a key of model
   paths and transforms.
 - **The world's tiles are built on the first start's loading screen** *(user)* (`MWWorld::NavMeshPreparation`), after
-  the content, so play reads what it would have built. Vanilla takes 50 seconds on a laptop's fifteen threads
-  (`research/2026-12-31-the-navigators-tiles-by-layers.md`). A quit stops it, and the next start goes on from the places stored. Refused: a tool and a button for it, a second route with
-  a reading of its own.
+  the content, so play reads what it would have built. Vanilla took [31 seconds on fifteen workers](research/2027-01-01-cold-navigation-builds.md).
+  A quit stops it, and the next start goes on from the places stored. A separate tool would need a second reading
+  of the world.
 - **The whole world is built** *(user)*. Refused: rooms and the ground around arrivals alone, which leaves the open
   country to be built as it is crossed.
 - **A creature's size is built where the creature is** *(user)* (`MWWorld::collectAgentSizes`), placed there or brought

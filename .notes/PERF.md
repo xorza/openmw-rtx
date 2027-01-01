@@ -159,3 +159,81 @@ costs next to nothing is in `docs/research/2026-12-06-work-a-batch-does-once.md`
   (`docs/research/2026-12-03-radv-ray-query-fields.md`, which holds the diff). Refused: a patched driver on the
   handheld, a build nobody plays under; a second query or `rayQueryTerminateEXT` in the modules, neither of which writes
   the records.
+
+## Cold navigation builds
+
+The release build at `afed462d8a` on a high-end laptop, vanilla plus both expansions. `nav --build --cpus=all`
+started with an empty store and took 31.62 s on 31 workers. One ground in 400 gave 374 grounds and 468 meshes.
+On that sample, `perf` put 27% in opening ground, 22% in rasterization, 11% in height detail plus 3% in triangulation,
+9% in erosion and 7% in regions.
+
+### Experiments
+
+A/A on one performance core, four runs a side, was 248.19 and 248.15 ms in voxels and 578.75 and 576.55 ms in
+polygons. These are medians for the whole sample. In the table each trial follows the last one kept.
+
+| Trial | Stage | Before → after, ms | Result |
+|---|---|---|---|
+| Carry two cut edges | Voxels | 250 → 221 | Keep |
+| First span in the column | Voxels | 215 → 204 | Keep |
+| Join both ends of an edge at once | Polygons | 598 → 601 | Drop. Looking for every match cost the gain |
+| Test eight columns together | Polygons | 590 → 540 | Keep |
+| Reduce the largest step with packed minima and maxima | Polygons | 540 → 516 | Keep |
+| Infer neighbours where all the floors survived | Polygons | 522 → 459 | Keep |
+| Merge water into columns in order | Polygons | 458 → 435 | Keep |
+| Start and finish erosion in the distance passes | Polygons | 437 → 408 | Keep |
+| Take the radius when opening the ground | Polygons | 410 → 407 | Keep |
+| Height samples in groups of four or eight in C++ | Polygons | 407 → 422, 409 → 432 | Drop. Both loops stayed scalar |
+| Four samples in SSE | Polygons | 408 → 383 | Keep |
+| Index edges by their ends | Polygons | 394 → 383 | Try a smaller table |
+| Direct outlines of complete layers | Polygons | 376 → 335 | Keep |
+
+The first combined trial through the four samples took 21.99 s for the world and gave the same digest as the start.
+
+The Fullrest Repack took 151.35 s. A single room, Deep Waters, took 128.33 s. A probe with the first round of
+changes took 125.00 s, of which that place took 105.40 s, all but 6 ms of it in building tiles. On that room
+alone, `perf` put 44% in opening ground and 40% in regions. Long stacks of floors meant starting each search from
+the bottom and testing every pair of floors for overlap at every column. The sample below is 15 of its 152
+grounds, chosen with `--every=17`, for 45 meshes. A single run of the whole sample on one core.
+
+| Trial | Vanilla, ms | Deep Waters, ms | Result |
+|---|---|---|---|
+| Triangular table of edges, half the space | 335 → 332 | | Keep |
+| Another check for merging a single span, and round up with ceil | 203 → 207 | | Drop the check |
+| Round up with ceil | 204 → 199 | | Keep |
+| Mark columns occupied by the current layer | 335 → 332 | 4,809 → 2,755 | Keep |
+| Advance up neighbouring columns with the floor | 329 → 323 | 2,755 → 893 | Keep |
+| Scan the sides in order and look up a column only at the start of an outline | 323 → 316 | | Keep |
+| Carry height bounds from one cut to the next | 196 → 196 | | Drop |
+| Fill rows of flat triangles at one height | 197 → 187 | | Keep |
+
+Through flat triangles the whole build took 19.12 s for vanilla and 106.35 s for Fullrest. The longest room
+in Fullrest fell from 128.33 s to 32.16 s.
+
+The last trials used the vanilla sample, with a second sample of one ground in 1,400 of Fullrest
+(403 grounds, 661 meshes) where named. Times in ms for the whole sample.
+
+| Trial | Vanilla | Fullrest | Result |
+|---|---|---|---|
+| Join rows as soon as the next is open | 319.77 → 316.60 | | Keep. Deep Waters 865 → 857 |
+| Reuse the ceilings for distances | 316.60 → 315.35 | | Keep. Deep Waters 857 → 852 |
+| Start the distance pass a row behind the joins | 312.67 → 311.97 | | Drop. Within noise |
+| Check for a flat patch before sampling | 313.53 → 311.62 | | Drop. Crowd 1.75 → 1.95 |
+| Read complete layers in place | 317.14 → 314.35 | | Keep. Saves a copy and an allocation |
+| One pool for all spans, voxels | 187.10 → 183.80 | 378.60 → 375.20 | Keep |
+| Four columns together | 310.45 → 314.53 | 539.16 → 549.62 | Drop |
+| Sixteen columns together | 313.17 → 313.78 | 542.94 → 545.13 | Drop |
+| Round four heights together, voxels | 184.37 → 212.07 | 376.85 → 423.35 | Drop |
+| Scan for empty ground before cutting regions | 311.28 → 312.18 | 540.58 → 539.39 | Drop. Within noise |
+
+### Decisions
+
+- **Eight columns in ordinary C++.** The compiler emits packed unsigned minima and maxima. On irregular ground
+  the same ledge and join tests walk each stack in order. Keeping a cursor took Deep Waters from 2,755 to 893 ms.
+- **Four height samples in SSE.** The two scalar loops cost time. Explicit lanes saved 25 ms on the vanilla
+  sample and need only the project's existing instruction set. The triangular edge index takes 16 KiB per worker.
+- **Keep the tile format and key.** The cold builds produced the same tiles. The comparisons and counters are in
+  [the measurements](../docs/research/2027-01-01-cold-navigation-builds.md).
+
+The incremental release benchmark build peaked at 556 MiB in its memory scope. The largest child reported
+559 MiB of resident memory.

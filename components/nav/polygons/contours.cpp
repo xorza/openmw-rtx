@@ -32,13 +32,11 @@
 
 #include "cornergeometry.hpp"
 #include "directions.hpp"
+#include "fulllayers.hpp"
 #include "openfield.hpp"
 
 namespace Nav {
 namespace {
-/// The most steps along a region's edge, as the walk need not come back to where it began.
-constexpr std::int32_t sStepsMost = 40000;
-
 /// A corner of a region's edge, column by column, and the side that follows it.
 struct EdgeCorner {
     ContourCorner mCorner;
@@ -137,7 +135,7 @@ void walkEdge(
     std::size_t facing = first;
     std::int32_t column = from.mColumn;
     std::int32_t row = from.mRow;
-    for (std::int32_t step = 1; step < sStepsMost; ++step) {
+    for (std::int32_t step = 1; step < ContourSettings::sStepsMost; ++step) {
         const std::uint32_t beside = field.mNeighbours[at][facing];
         if ((edges[at] & (1u << facing)) != 0) {
             const CornerFloor floor = getCornerFloor(field, at, facing);
@@ -518,27 +516,58 @@ Contours traceContours(const OpenField& field, const ContourSettings& settings) 
     std::vector<std::uint8_t> edges = markEdges(field);
     std::vector<EdgeCorner> edge;
     std::vector<std::size_t> kept;
-    for (std::int32_t row = 0; row < field.mShape.mRows; ++row) {
-        for (std::int32_t column = 0; column < field.mShape.mAcross; ++column) {
-            const std::size_t at = field.mShape.getColumn(column, row);
-            for (std::uint32_t place = field.mColumns[at]; place < field.mColumns[at + 1]; ++place) {
-                // One by itself makes no contour.
-                if (edges[place] == 0 || edges[place] == 0xf) {
-                    edges[place] = 0;
-                    continue;
-                }
-                edge.clear();
-                walkEdge(field, { .mColumn = column, .mRow = row }, place, edges, edge);
-                simplify(edge, settings, kept);
-                addContour(
-                    edge, kept, field.mShape.mBorder,
-                    { .mRegion = field.mRegions[place], .mArea = field.mAreas[place], .mFirst = 0, .mCount = 0 },
-                    contours
-                );
-            }
+    // Only the first side of an outline needs its column. Walking it clears every other side.
+    for (std::size_t place = 0; place < edges.size(); ++place) {
+        if (edges[place] == 0 || edges[place] == 0xf) {
+            edges[place] = 0;
+            continue;
         }
+        const auto end = std::ranges::upper_bound(field.mColumns, place);
+        const auto at = static_cast<std::size_t>(end - field.mColumns.begin() - 1);
+        const auto across = static_cast<std::size_t>(field.mShape.mAcross);
+        const auto column = static_cast<std::int32_t>(at % across);
+        const auto row = static_cast<std::int32_t>(at / across);
+        edge.clear();
+        walkEdge(field, { .mColumn = column, .mRow = row }, place, edges, edge);
+        simplify(edge, settings, kept);
+        addContour(
+            edge, kept, field.mShape.mBorder,
+            { .mRegion = field.mRegions[place], .mArea = field.mAreas[place], .mFirst = 0, .mCount = 0 }, contours
+        );
     }
     joinHoles(contours, field.mLastRegion);
+    return contours;
+}
+
+Contours traceContours(const FullLayers& layers) {
+    const FieldShape& shape = layers.mShape;
+    Contours contours;
+    contours.mAcross = shape.mAcross - 2 * shape.mBorder;
+    contours.mRows = shape.mRows - 2 * shape.mBorder;
+    contours.mBorder = shape.mBorder;
+    contours.mContours.reserve(layers.getLayerCount());
+    contours.mCorners.reserve(4 * layers.getLayerCount());
+    for (std::size_t layer = 0; layer < layers.getLayerCount(); ++layer) {
+        const auto add = [&](const std::int32_t x, const std::int32_t y) {
+            const std::int32_t column = x + shape.mBorder;
+            const std::int32_t row = y + shape.mBorder;
+            const auto high = std::max(
+                { layers.getFloor(column, row, layer), layers.getFloor(column - 1, row, layer),
+                    layers.getFloor(column, row - 1, layer), layers.getFloor(column - 1, row - 1, layer) }
+            );
+            contours.mCorners.push_back({ .mColumn = x, .mHeight = high, .mRow = y });
+        };
+        contours.mContours.push_back(
+            { .mRegion = static_cast<std::uint16_t>(layer + 1),
+                .mArea = layers.getArea(layer),
+                .mFirst = contours.mCorners.size(),
+                .mCount = 4 }
+        );
+        add(0, contours.mRows);
+        add(contours.mAcross, contours.mRows);
+        add(contours.mAcross, 0);
+        add(0, 0);
+    }
     return contours;
 }
 } // namespace Nav

@@ -141,8 +141,13 @@ std::optional<std::uint16_t> sweepRows(OpenField& field) {
 
 /// A region of the sweeps, as the layers are made of them.
 struct Piece {
-    /// Those over it or under it somewhere, each once.
-    std::vector<std::uint16_t> mOverlaps;
+    /// Columns with more than one floor, consecutive ones together.
+    struct Run {
+        std::size_t mBegin;
+        std::size_t mEnd;
+    };
+
+    std::vector<Run> mRuns;
 
     /// Those beside it, each once.
     std::vector<std::uint16_t> mBeside;
@@ -152,12 +157,8 @@ struct Piece {
     bool mReachesBorder = false;
 };
 
-bool holds(const std::vector<std::uint16_t>& regions, const std::uint16_t region) {
-    return std::ranges::find(regions, region) != regions.end();
-}
-
 void addOnce(std::vector<std::uint16_t>& regions, const std::uint16_t region) {
-    if (!holds(regions, region)) {
+    if (std::ranges::find(regions, region) == regions.end()) {
         regions.push_back(region);
     }
 }
@@ -165,30 +166,36 @@ void addOnce(std::vector<std::uint16_t>& regions, const std::uint16_t region) {
 std::vector<Piece> gatherPieces(const OpenField& field, const std::uint16_t count) {
     const std::vector<std::uint16_t>& regions = field.mRegions;
     std::vector<Piece> pieces(count);
-    for (std::size_t column = 0; column + 1 < field.mColumns.size(); ++column) {
-        const std::uint32_t end = field.mColumns[column + 1];
-        for (std::uint32_t place = field.mColumns[column]; place < end; ++place) {
-            const std::uint16_t region = regions[place];
-            if (!isInside(region)) {
-                continue;
-            }
-            Piece& piece = pieces[region];
-            ++piece.mGround;
-            piece.mArea = field.mAreas[place];
-            for (std::uint32_t other = place + 1; other < end; ++other) {
-                if (isInside(regions[other])) {
-                    addOnce(piece.mOverlaps, regions[other]);
-                    addOnce(pieces[regions[other]].mOverlaps, region);
-                }
-            }
-            for (const std::uint32_t beside : field.mNeighbours[place]) {
-                if (beside == sNone || regions[beside] == region) {
+    const FieldShape& shape = field.mShape;
+    for (std::int32_t row = shape.mBorder; row < shape.mRows - shape.mBorder; ++row) {
+        const std::size_t last = shape.getColumn(shape.mAcross - shape.mBorder, row);
+        for (std::size_t column = shape.getColumn(shape.mBorder, row); column < last; ++column) {
+            const std::uint32_t begin = field.mColumns[column];
+            const std::uint32_t end = field.mColumns[column + 1];
+            for (std::uint32_t place = begin; place < end; ++place) {
+                const std::uint16_t region = regions[place];
+                if (region == 0) {
                     continue;
                 }
-                if (isBorder(regions[beside])) {
-                    piece.mReachesBorder = true;
-                } else if (regions[beside] != 0) {
-                    addOnce(piece.mBeside, regions[beside]);
+                Piece& piece = pieces[region];
+                ++piece.mGround;
+                piece.mArea = field.mAreas[place];
+                if (end - begin > 1) {
+                    if (piece.mRuns.empty() || piece.mRuns.back().mEnd != column) {
+                        piece.mRuns.push_back({ column, column + 1 });
+                    } else {
+                        ++piece.mRuns.back().mEnd;
+                    }
+                }
+                for (const std::uint32_t beside : field.mNeighbours[place]) {
+                    if (beside == sNone || regions[beside] == region) {
+                        continue;
+                    }
+                    if (isBorder(regions[beside])) {
+                        piece.mReachesBorder = true;
+                    } else if (regions[beside] != 0) {
+                        addOnce(piece.mBeside, regions[beside]);
+                    }
                 }
             }
         }
@@ -234,30 +241,42 @@ void dropIslands(std::vector<Piece>& pieces, const std::int32_t groundLeast) {
 
 /// Gives each region a layer: that of one beside it of its area, unless it lies over something of that layer. The last
 /// layer.
-std::uint16_t joinLayers(std::vector<Piece>& pieces) {
+std::uint16_t joinLayers(std::vector<Piece>& pieces, const std::size_t columns) {
     std::uint16_t last = 0;
     std::vector<std::uint16_t> joined;
-    // What the layer lies over or under so far.
-    std::vector<std::uint16_t> overlaps;
+    // Only the current layer can grow. Stamp its columns instead of comparing every pair of floors in a column.
+    std::vector<std::uint16_t> occupied(columns);
+    const auto mark = [&](const Piece& piece) {
+        for (const auto& run : piece.mRuns) {
+            std::fill_n(occupied.data() + run.mBegin, run.mEnd - run.mBegin, last);
+        }
+    };
+    const auto overlaps = [&](const Piece& piece) {
+        for (const auto& run : piece.mRuns) {
+            auto* const end = occupied.data() + run.mEnd;
+            if (std::find(occupied.data() + run.mBegin, end, last) != end) {
+                return true;
+            }
+        }
+        return false;
+    };
     for (std::size_t first = 1; first < pieces.size(); ++first) {
         if (pieces[first].mLayer != 0) {
             continue;
         }
         pieces[first].mLayer = ++last;
         joined.assign(1, static_cast<std::uint16_t>(first));
-        overlaps = pieces[first].mOverlaps;
+        mark(pieces[first]);
         for (std::size_t at = 0; at < joined.size(); ++at) {
             const Piece& piece = pieces[joined[at]];
             for (const std::uint16_t beside : piece.mBeside) {
                 Piece& other = pieces[beside];
-                if (other.mLayer != 0 || other.mArea != piece.mArea || holds(overlaps, beside)) {
+                if (other.mLayer != 0 || other.mArea != piece.mArea || overlaps(other)) {
                     continue;
                 }
                 other.mLayer = last;
                 joined.push_back(beside);
-                for (const std::uint16_t overlap : other.mOverlaps) {
-                    addOnce(overlaps, overlap);
-                }
+                mark(other);
             }
         }
     }
@@ -282,7 +301,7 @@ bool cutRegions(OpenField& field, const RegionSettings& settings) {
     }
     std::vector<Piece> pieces = gatherPieces(field, *count);
     dropIslands(pieces, settings.mGroundLeast);
-    field.mLastRegion = joinLayers(pieces);
+    field.mLastRegion = joinLayers(pieces, field.mShape.getColumnCount());
     for (std::uint16_t& region : field.mRegions) {
         if (isInside(region)) {
             const std::uint16_t layer = pieces[region].mLayer;

@@ -18,97 +18,71 @@
 
 #include "solidbuilder.hpp"
 
-#include <algorithm>
 #include <cassert>
 #include <cstddef>
 #include <cstdint>
+#include <utility>
 
 namespace Nav {
 SolidBuilder::SolidBuilder(const FieldShape& shape)
-    : mShape(shape)
-    , mColumns(shape.getColumnCount(), sNone) {}
-
-SolidBuilder::SolidBuilder(const FieldShape& shape, const SolidField& from, const std::int32_t raised)
-    : SolidBuilder(shape) {
-    assert(raised >= 0);
-    assert(from.mShape.mAcross == mShape.mAcross);
-    assert(from.mShape.mRows == mShape.mRows);
-
-    // In order and apart already, so none looks for its place in the column.
-    mCount = from.getCount();
-    mSpans.reserve(mCount);
-    for (std::size_t column = 0; column < mColumns.size(); ++column) {
-        const std::uint32_t end = from.mColumns[column + 1];
-        for (std::uint32_t place = from.mColumns[column]; place < end; ++place) {
-            assert(from.mUpper[place] + raised <= SolidField::sHeightMost);
-            mSpans.push_back(
-                { .mLower = static_cast<std::uint16_t>(from.mLower[place] + raised),
-                    .mUpper = static_cast<std::uint16_t>(from.mUpper[place] + raised),
-                    .mArea = from.mAreas[place],
-                    .mNext = place + 1 < end ? place + 1 : sNone }
-            );
-        }
-        if (from.mColumns[column] < end) {
-            mColumns[column] = from.mColumns[column];
-        }
-    }
+    : mShape(shape) {
+    assert(shape.getColumnCount() < sNone);
+    // Most columns hold one floor or two. More share the same pool, however they are distributed.
+    mSpans.reserve(shape.getColumnCount() * 2);
+    mSpans.resize(shape.getColumnCount());
 }
 
-void SolidBuilder::add(
-    const std::int32_t column,
-    const std::int32_t row,
-    const SolidSpan& span,
-    const std::int32_t climb
-) {
-    assert(span.mLower >= 0);
-    assert(span.mLower < span.mUpper);
-    assert(span.mUpper <= SolidField::sHeightMost);
-
-    SolidSpan added = span;
-    std::uint32_t below = sNone;
-    std::uint32_t place = mColumns[mShape.getColumn(column, row)];
-    while (place != sNone) {
-        Span& other = mSpans[place];
-        if (std::int32_t{ other.mLower } > added.mUpper) {
-            break;
-        }
-        const std::uint32_t next = other.mNext;
-        if (std::int32_t{ other.mUpper } < added.mLower) {
-            below = place;
-        } else {
-            added.mLower = std::min<std::int32_t>(added.mLower, other.mLower);
-            added.mUpper = std::max<std::int32_t>(added.mUpper, other.mUpper);
-            if (added.mUpper - other.mUpper <= climb) {
-                added.mArea = std::max(added.mArea, other.mArea);
-            }
-            other.mNext = mFree;
-            mFree = place;
-            --mCount;
-        }
-        place = next;
-    }
-    const Span kept{ .mLower = static_cast<std::uint16_t>(added.mLower),
-        .mUpper = static_cast<std::uint16_t>(added.mUpper),
-        .mArea = added.mArea,
-        .mNext = place };
-
+std::uint32_t SolidBuilder::keep(const Span span) {
     std::uint32_t taken = mFree;
     if (taken == sNone) {
+        assert(mSpans.size() < sNone);
         taken = static_cast<std::uint32_t>(mSpans.size());
-        mSpans.push_back(kept);
+        mSpans.push_back(span);
     } else {
         mFree = mSpans[taken].mNext;
-        mSpans[taken] = kept;
+        mSpans[taken] = span;
     }
-    ++mCount;
-    (below == sNone ? mColumns[mShape.getColumn(column, row)] : mSpans[below].mNext) = taken;
+    return taken;
+}
+
+void SolidBuilder::insert(std::uint32_t at, SolidSpan added, const std::int32_t climb) {
+    while (std::cmp_less(mSpans[at].mUpper, added.mLower)) {
+        if (mSpans[at].mNext == sNone) {
+            const std::uint32_t next = keep(Span(added, sNone));
+            mSpans[at].mNext = next;
+            ++mCount;
+            return;
+        }
+        at = mSpans[at].mNext;
+    }
+    if (std::cmp_less(added.mUpper, mSpans[at].mLower)) {
+        const std::uint32_t next = keep(mSpans[at]);
+        mSpans[at] = Span(added, next);
+        ++mCount;
+        return;
+    }
+
+    Span& here = mSpans[at];
+    added.merge(here.mLower, here.mUpper, here.mArea, climb);
+    std::uint32_t next = here.mNext;
+    while (next != sNone && std::cmp_less_equal(mSpans[next].mLower, added.mUpper)) {
+        Span& merged = mSpans[next];
+        added.merge(merged.mLower, merged.mUpper, merged.mArea, climb);
+        const std::uint32_t taken = next;
+        next = merged.mNext;
+        merged.mNext = mFree;
+        mFree = taken;
+        --mCount;
+    }
+    here = Span(added, next);
 }
 
 std::vector<std::int32_t> SolidBuilder::getFloors() const {
     std::vector<std::int32_t> floors;
-    floors.reserve(mColumns.size());
-    for (const std::uint32_t first : mColumns) {
-        floors.push_back(first == sNone ? -1 : std::int32_t{ mSpans[first].mLower });
+    floors.reserve(mShape.getColumnCount());
+    for (std::size_t i = 0; i < mShape.getColumnCount(); ++i) {
+        const Span& first = mSpans[i];
+        floors.push_back(first.mUpper == 0 ? -1 : std::int32_t{ first.mLower });
     }
     return floors;
 }
@@ -116,20 +90,22 @@ std::vector<std::int32_t> SolidBuilder::getFloors() const {
 SolidField SolidBuilder::finish() && {
     SolidField field;
     field.mShape = mShape;
-    field.mColumns.resize(mColumns.size() + 1);
-    field.mLower.resize(mCount);
-    field.mUpper.resize(mCount);
-    field.mAreas.resize(mCount);
+    field.mColumns.resize(mShape.getColumnCount() + 1);
+    field.resizeSpans(mCount);
     std::uint32_t at = 0;
-    for (std::size_t column = 0; column < mColumns.size(); ++column) {
+    for (std::size_t column = 0; column < mShape.getColumnCount(); ++column) {
         field.mColumns[column] = at;
-        for (std::uint32_t place = mColumns[column]; place != sNone; ++at) {
-            const Span& span = mSpans[place];
-            field.mLower[at] = span.mLower;
-            field.mUpper[at] = span.mUpper;
-            field.mAreas[at] = span.mArea;
-            place = span.mNext;
+        const Span* span = &mSpans[column];
+        if (span->mUpper == 0) {
+            continue;
         }
+        do {
+            field.mLower[at] = span->mLower;
+            field.mUpper[at] = span->mUpper;
+            field.mAreas[at] = span->mArea;
+            ++at;
+            span = span->mNext == sNone ? nullptr : &mSpans[span->mNext];
+        } while (span != nullptr);
     }
     field.mColumns.back() = at;
     assert(at == mCount);

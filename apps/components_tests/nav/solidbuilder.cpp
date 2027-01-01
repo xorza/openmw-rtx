@@ -12,6 +12,7 @@
 #include <components/nav/polygons/rasterize.hpp>
 #include <components/nav/polygons/solidbuilder.hpp>
 #include <components/nav/polygons/solidfield.hpp>
+#include <components/nav/polygons/solidoverlay.hpp>
 
 namespace Nav::Tests {
 namespace {
@@ -77,9 +78,33 @@ TEST(NavSolidBuilderTest, aFaceAtTheTopOfTheFieldIsFilled) {
     EXPECT_EQ(getSpans(std::move(builder).finish(), 5), (Spans{ { 50, 51, sGround }, { most - 1, most, sGround } }));
 }
 
-/// **A field put into a builder is the field added span by span**, and takes more spans after: columns of none, one
-/// and many.
-TEST(NavSolidBuilderTest, aFieldPutInIsTheFieldAddedSpanBySpan) {
+TEST(NavSolidBuilderTest, longRowsPreserveTheLastColumnAtAndPastAGridLine) {
+    // y = x + 1/2 crosses two voxels per column, in either winding. The two long sides cross the left edge.
+    const std::array corners{ glm::vec3(-4, -3.5f, 0), glm::vec3(-4, -3.5f, 32), glm::vec3(60, 60.5f, 0) };
+    // A flat face a quarter column further right covers one more column along the diagonal.
+    const std::array flat{ glm::vec3(-3.75f, 60, 0), glm::vec3(-3.75f, 60, 32), glm::vec3(60.25f, 60, 0) };
+    const std::array areas{ sGround };
+    for (const auto& indices : { std::array<std::int32_t, 3>{ 0, 1, 2 }, { 2, 1, 0 }, { 1, 2, 0 } }) {
+        SolidBuilder builder = makeBuilder(54, 24, 64);
+        rasterize({ .mCorners = corners, .mIndices = indices, .mAreas = areas }, sClimb, builder);
+        rasterize({ .mCorners = flat, .mIndices = indices, .mAreas = areas }, sClimb, builder);
+        const SolidField field = std::move(builder).finish();
+        for (std::int32_t row = 0; row < 24; ++row) {
+            for (std::int32_t x = 0; x < 54; ++x) {
+                Spans expected;
+                if (x + 2 * row < 60) {
+                    expected.emplace_back(x, x + 2, sGround);
+                }
+                if (x + 2 * row <= 60) {
+                    expected.emplace_back(60, 61, sGround);
+                }
+                EXPECT_EQ(getSpans(field, field.mShape.getColumn(x, row)), expected) << x << ", " << row;
+            }
+        }
+    }
+}
+
+TEST(NavSolidBuilderTest, overlayMatchesAddingSpansInOrder) {
     constexpr std::int32_t across = 100;
     constexpr std::int32_t rows = 60;
     constexpr std::int32_t up = 20000;
@@ -100,7 +125,12 @@ TEST(NavSolidBuilderTest, aFieldPutInIsTheFieldAddedSpanBySpan) {
     for (const std::int32_t raised : { 0, 50, 8191 }) {
         SCOPED_TRACE(raised);
         SolidBuilder added = makeBuilder(across, rows, up);
-        SolidBuilder put(added.getShape(), from, raised);
+        // Insertion below, between and above floors, touching one and bridging two under a third.
+        const std::array overlays{ SolidSpan{ .mLower = 2700, .mUpper = 2701, .mArea = sWater },
+            SolidSpan{ .mLower = 19000, .mUpper = 19001, .mArea = sWater },
+            SolidSpan{ .mLower = raised + 55, .mUpper = raised + 2708, .mArea = sShut },
+            SolidSpan{ .mLower = raised + 2706, .mUpper = raised + 2708, .mArea = sGround } };
+        SolidOverlay put(from, added.getShape(), raised, from.getCount() + overlays.size() * across * rows);
         for (std::int32_t column = 0; column < across * rows; ++column) {
             for (const auto& [lower, upper, area] : getSpans(from, static_cast<std::size_t>(column))) {
                 const SolidSpan span{
@@ -108,13 +138,10 @@ TEST(NavSolidBuilderTest, aFieldPutInIsTheFieldAddedSpanBySpan) {
                 };
                 added.add(column % across, column / across, span, sClimb);
             }
-        }
-        // Water between two, and against one.
-        for (SolidBuilder* const builder : { &added, &put }) {
-            for (std::int32_t column = 0; column < across * rows; ++column) {
-                builder->add(
-                    column % across, column / across, { .mLower = 2700, .mUpper = 2701, .mArea = sWater }, sClimb
-                );
+            put.appendColumn();
+            for (const SolidSpan& overlay : overlays) {
+                added.add(column % across, column / across, overlay, sClimb);
+                put.add(overlay, sClimb);
             }
         }
         const SolidField one = std::move(added).finish();

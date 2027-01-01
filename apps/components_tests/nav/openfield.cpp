@@ -30,7 +30,9 @@ public:
         mBuilder.add(column, row, { .mLower = top - 1, .mUpper = top, .mArea = area }, 5);
     }
 
-    OpenField open() const { return openGround(SolidBuilder(mBuilder).finish(), { .mHeight = 20, .mClimb = 5 }); }
+    OpenField open(const std::int32_t radius = 0) const {
+        return openGround(SolidBuilder(mBuilder).finish(), { .mHeight = 20, .mRadius = radius, .mClimb = 5 });
+    }
 
 private:
     SolidBuilder mBuilder;
@@ -53,6 +55,43 @@ TEST(NavOpenFieldTest, aFloorIsJoinedHoweverManyAreUnderIt) {
     for (std::uint32_t floor = 0; floor < floors; ++floor) {
         EXPECT_EQ(open.mNeighbours[floor], (std::array{ none, none, floor + floors, none }));
         EXPECT_EQ(open.mNeighbours[floor + floors], (std::array{ floor, none, none, none }));
+    }
+}
+
+// Extra buried spans force the general ledge and neighbour tests without changing the reachable ground.
+TEST(NavOpenFieldTest, runsAgreeWithIndividualColumns) {
+    constexpr std::int32_t across = 51;
+    constexpr std::int32_t rows = 29;
+    for (const std::int32_t layers : { 1, 2 }) {
+        SCOPED_TRACE(layers);
+        Floors runs(across, rows);
+        Floors individual(across, rows);
+        for (std::int32_t row = 0; row < rows; ++row) {
+            for (std::int32_t x = 0; x < across; ++x) {
+                if ((row == 6 && x == 23) || row == 17) {
+                    continue;
+                }
+                individual.add(x, row, 2, 0);
+                individual.add(x, row, 4, 0);
+                const std::int32_t top = 100 + (x + row) % 6 + (x > 32 ? 6 : 0);
+                for (Floors* field : { &runs, &individual }) {
+                    field->add(x, row, top, (x == 8 && row == 11) ? 0 : 4);
+                    if (layers == 2) {
+                        // 26 leaves the walker its height plus the largest step, under a span one voxel thick.
+                        field->add(x, row, top + (x == 41 && row == 22 ? 20 : 26));
+                    }
+                }
+            }
+        }
+        for (const std::int32_t radius : { 0, 1, 4 }) {
+            SCOPED_TRACE(radius);
+            const OpenField one = runs.open(radius);
+            const OpenField other = individual.open(radius);
+            EXPECT_EQ(one.mColumns, other.mColumns);
+            EXPECT_EQ(one.mFloors, other.mFloors);
+            EXPECT_EQ(one.mAreas, other.mAreas);
+            EXPECT_EQ(one.mNeighbours, other.mNeighbours);
+        }
     }
 }
 
