@@ -126,6 +126,12 @@ Accessors, stamps and hooks on state upstream already keeps:
 - `ESMReader` reads through a window of the file (`Files::WindowedStream`), as a stream asked for each field of four
   bytes took a quarter of the content's reading. A string past the end of the file ends with it, in place of holding
   what the string before it left.
+- **The references are read once, into one table** (`ESM::CellReferences`, `components/cellreferences`), which
+  `ESMStore` owns and `Store<ESM::Cell>` fills as it reads. The cells in play, the counts, the marks on keys and
+  `ObjectPaging` read it, where each read the files again by a rule of its own. Gone: `Cell::mMovedRefs`, `mLeasedRefs`,
+  `postLoad`, `MovedCellRefTracker`, `readRefs`, `getRefCount`, `getRefCells`, `CellRefList::remove`, and the readers a
+  `CellStore` held. A move into a room (`MVRF` with `CNAM`) is read, where it ended the reading of its cell.
+- A line of a deleted topic is left out in `ESMStore::load`, where it was written to freed memory.
 
 ## The navigator
 

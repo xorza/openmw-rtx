@@ -21,7 +21,6 @@
 #include "tuplemeta.hpp"
 
 namespace ESM {
-class ReadersCache;
 struct Cell;
 struct CellState;
 struct FormId;
@@ -166,7 +165,7 @@ public:
     }
 
     /// @param readerList The readers to use for loading of the cell on-demand.
-    CellStore(MWWorld::Cell&& cell, const MWWorld::ESMStore& store, ESM::ReadersCache& readers);
+    CellStore(MWWorld::Cell&& cell, const MWWorld::ESMStore& store);
 
     CellStore(const CellStore&) = delete;
 
@@ -374,7 +373,6 @@ private:
     friend struct CellStoreImp;
 
     const MWWorld::ESMStore& mStore;
-    ESM::ReadersCache& mReaders;
 
     // Even though fog actually belongs to the player and not cells,
     // it makes sense to store it here since we need it once for each cell.
@@ -452,14 +450,14 @@ private:
     void listRefs(const ESM4::Cell& cell);
     void listRefs();
 
-    void loadRefs(const ESM::Cell& cell, std::map<ESM::RefNum, ESM::RefId>& refNumToID);
-    void loadRefs(const ESM4::Cell& cell, std::map<ESM::RefNum, ESM::RefId>& refNumToID);
+    void loadRefs(const ESM::Cell& cell);
+    void loadRefs(const ESM4::Cell& cell);
 
     void loadRefs();
 
     void loadRef(const ESM4::Reference& ref);
     void loadRef(const ESM4::ActorCharacter& ref);
-    void loadRef(ESM::CellRef& ref, bool deleted, std::map<ESM::RefNum, ESM::RefId>& refNumToID);
+    void loadRef(const ESM::CellRef& ref, bool deleted);
     ///< Make case-adjustments to \a ref and insert it into the respective container.
     ///
     /// Invalid \a ref objects are silently dropped.

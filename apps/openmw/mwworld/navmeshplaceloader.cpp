@@ -8,7 +8,6 @@
 
 #include <components/esm/esmterrain.hpp>
 #include <components/esm3/loadland.hpp>
-#include <components/esm3/readerscache.hpp>
 #include <components/resource/resourcesystem.hpp>
 
 #include "cell.hpp"
@@ -17,8 +16,8 @@
 #include "store.hpp"
 
 namespace MWWorld {
-LoadedPlace::Cell::Cell(const ESM::Cell& record, const ESMStore& store, ESM::ReadersCache& readers)
-    : mCell(MWWorld::Cell(record), store, readers) {}
+LoadedPlace::Cell::Cell(const ESM::Cell& record, const ESMStore& store)
+    : mCell(MWWorld::Cell(record), store) {}
 
 LoadedPlace::Cell::~Cell() = default;
 
@@ -27,12 +26,10 @@ LoadedPlace::LoadedPlace(const Nav::BuildSettings& settings)
 
 NavMeshPlaceLoader::NavMeshPlaceLoader(
     const ESMStore& store,
-    ESM::ReadersCache& readers,
     Resource::ResourceSystem& resources,
     const Nav::BuildSettings& settings
 )
     : mStore(store)
-    , mReaders(readers)
     , mResources(resources)
     , mSettings(settings)
     , mShapes(
@@ -91,11 +88,8 @@ std::unique_ptr<const LoadedPlace> NavMeshPlaceLoader::load(const ExteriorPlace&
 }
 
 const LoadedPlace::Cell& NavMeshPlaceLoader::load(const ESM::Cell& record, std::list<LoadedPlace::Cell>& cells) {
-    LoadedPlace::Cell& loaded = cells.emplace_back(record, mStore, mReaders);
-    {
-        const std::scoped_lock lock(mReading);
-        loaded.mCell.load();
-    }
+    LoadedPlace::Cell& loaded = cells.emplace_back(record, mStore);
+    loaded.mCell.load();
     if (loaded.mCell.isExterior()) {
         const ESM::Land* const land = mStore.get<ESM::Land>().search(record.getGridX(), record.getGridY());
         if (land != nullptr) {

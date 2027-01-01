@@ -8,11 +8,8 @@
 #include <filesystem>
 #include <fstream>
 #include <iterator>
-#include <limits>
 #include <map>
 #include <memory>
-#include <set>
-#include <span>
 #include <stdexcept>
 #include <string>
 #include <tuple>
@@ -23,19 +20,15 @@
 #include <vector>
 
 #include <apps/openmw/mwmechanics/spelllist.hpp>
-#include <components/common/containers/algorithm.hpp>
 #include <components/debug/debuglog.hpp>
 #include <components/esm/defs.hpp>
 #include <components/esm/esmcommon.hpp>
 #include <components/esm/luascripts.hpp>
 #include <components/esm/records.hpp> // IWYU pragma: keep: every record type whole, which the stores' tuple instantiates
 #include <components/esm/refid.hpp>
-#include <components/esm3/cellref.hpp>
 #include <components/esm3/esmreader.hpp>
 #include <components/esm3/esmwriter.hpp>
 #include <components/esm3/formatversion.hpp>
-#include <components/esm3/readerscache.hpp>
-#include <components/esm3/refnum.hpp>
 #include <components/esm4/common.hpp>
 #include <components/esm4/reader.hpp>
 #include <components/esm4/readerutils.hpp>
@@ -46,60 +39,6 @@
 #include "store.hpp"
 
 namespace {
-struct Ref {
-    ESM::RefNum mRefNum;
-    std::size_t mRefID;
-    std::size_t mCellIndex;
-
-    Ref(ESM::RefNum refNum, std::size_t refID, std::size_t cellIndex)
-        : mRefNum(refNum)
-        , mRefID(refID)
-        , mCellIndex(cellIndex) {}
-};
-
-constexpr std::size_t deletedRefID = std::numeric_limits<std::size_t>::max();
-
-void readRefs(
-    const ESM::Cell& cell,
-    std::size_t cellIndex,
-    std::vector<Ref>& refs,
-    std::vector<ESM::RefId>& refIDs,
-    std::set<ESM::RefId>& keyIDs,
-    ESM::ReadersCache& readers
-) {
-    // TODO: we have many similar copies of this code.
-    for (std::size_t i = 0; i < cell.mContextList.size(); i++) {
-        const auto index = static_cast<std::size_t>(cell.mContextList[i].index);
-        const ESM::ReadersCache::BusyItem reader = readers.get(index);
-        cell.restore(*reader, i);
-        ESM::CellRef ref;
-        bool deleted = false;
-        while (cell.getNextRef(*reader, ref, deleted)) {
-            if (deleted) {
-                refs.emplace_back(ref.mRefNum, deletedRefID, cellIndex);
-            } else if (std::ranges::find(cell.mMovedRefs, ref.mRefNum, &ESM::MovedCellRef::mRefNum)
-                == cell.mMovedRefs.end()) {
-                if (!ref.mKey.empty()) {
-                    keyIDs.insert(ref.mKey);
-                }
-                refs.emplace_back(ref.mRefNum, refIDs.size(), cellIndex);
-                refIDs.push_back(ref.mRefID);
-            }
-        }
-    }
-    for (const auto& [value, deleted] : cell.mLeasedRefs) {
-        if (deleted) {
-            refs.emplace_back(value.mRefNum, deletedRefID, cellIndex);
-        } else {
-            if (!value.mKey.empty()) {
-                keyIDs.insert(value.mKey);
-            }
-            refs.emplace_back(value.mRefNum, refIDs.size(), cellIndex);
-            refIDs.push_back(value.mRefID);
-        }
-    }
-}
-
 const ESM::RefId& getDefaultClass(const MWWorld::Store<ESM::Class>& classes) {
     auto it = classes.begin();
     if (it != classes.end()) {
@@ -445,6 +384,7 @@ void ESMStore::load(ESM::ESMReader& esm, Loading::Listener* listener, ESM::Dialo
             RecordId id = it->second->load(esm);
             if (id.mIsDeleted) {
                 it->second->eraseStatic(id.mId);
+                dialogue = nullptr; // it may be the one erased
                 continue;
             }
 
@@ -513,6 +453,7 @@ void ESMStore::setUp() {
 
     rebuildIdsIndex();
     mStoreImp->mStaticIds = mStoreImp->mIds;
+    mReferences = getWritable<ESM::Cell>().takeReferences();
 }
 
 void ESMStore::rebuildIdsIndex() {
@@ -528,83 +469,14 @@ void ESMStore::rebuildIdsIndex() {
     }
 }
 
-void ESMStore::validateRecords(ESM::ReadersCache& readers, Loading::Listener* listener) {
+void ESMStore::validateRecords() {
     validate();
-    countAllCellRefsAndMarkKeys(readers, listener);
-}
-
-void ESMStore::countAllCellRefsAndMarkKeys(ESM::ReadersCache& readers, Loading::Listener* listener) {
-    // TODO: We currently need to read entire files here again.
-    // We should consider consolidating or deferring this reading.
-    if (!mRefInfo.empty()) {
-        return;
-    }
-    std::vector<Ref> refs;
-    std::set<ESM::RefId> keyIDs;
-    std::vector<ESM::RefId> refIDs;
-    const Store<ESM::Cell>& cells = get<ESM::Cell>();
-    const std::size_t cellCount = cells.getSize();
-    const std::size_t interiorCellCount = cells.getIntSize();
-    const std::size_t exteriorCellCount = cells.getExtSize();
-    if (listener != nullptr) {
-        listener->setProgressRange(cellCount);
-    }
-    for (std::size_t i = 0; i < cellCount; ++i) {
-        readRefs(*cells.at(i), i, refs, refIDs, keyIDs, readers);
-        if (listener != nullptr) {
-            listener->setProgress(i + 1);
+    auto& items = getWritable<ESM::Miscellaneous>().mStatic;
+    for (const ESM::RefId& key : mReferences.keys()) {
+        if (const auto item = items.find(key); item != items.end()) {
+            item->second.mData.mFlags |= ESM::Miscellaneous::Key;
         }
     }
-    const auto lessByRefNum = [](const Ref& l, const Ref& r) { return l.mRefNum < r.mRefNum; };
-    std::ranges::stable_sort(refs, lessByRefNum);
-    const auto equalByRefNum = [](const Ref& l, const Ref& r) { return l.mRefNum == r.mRefNum; };
-    const auto forEachEffectiveRef = [&](auto&& fn) {
-        Common::forEachUnique(refs.rbegin(), refs.rend(), equalByRefNum, [&](const Ref& value) {
-            if (value.mRefID != deletedRefID) {
-                fn(value, refIDs[value.mRefID]);
-            }
-        });
-    };
-
-    std::vector<std::vector<RefInfo*>> refsPerCell(cellCount);
-    forEachEffectiveRef([&](const Ref& value, const ESM::RefId& refId) {
-        RefInfo& info = mRefInfo[refId];
-        ++info.mCount;
-        refsPerCell[value.mCellIndex].push_back(&info);
-    });
-    // Exteriors first, matching world lookup order.
-    for (std::size_t i = 0; i < cellCount; ++i) {
-        const std::size_t cellIndex = i < exteriorCellCount ? interiorCellCount + i : i - exteriorCellCount;
-        const ESM::Cell* const cell = cells.at(cellIndex);
-        for (RefInfo* info : refsPerCell[cellIndex]) {
-            if (info->mCells.empty() || info->mCells.back() != cell) {
-                info->mCells.push_back(cell);
-            }
-        }
-    }
-    auto& store = getWritable<ESM::Miscellaneous>().mStatic;
-    for (const auto& id : keyIDs) {
-        auto it = store.find(id);
-        if (it != store.end()) {
-            it->second.mData.mFlags |= ESM::Miscellaneous::Key;
-        }
-    }
-}
-
-std::int32_t ESMStore::getRefCount(const ESM::RefId& id) const {
-    auto it = mRefInfo.find(id);
-    if (it == mRefInfo.end()) {
-        return 0;
-    }
-    return it->second.mCount;
-}
-
-std::span<const ESM::Cell* const> ESMStore::getRefCells(const ESM::RefId& id) const {
-    const auto it = mRefInfo.find(id);
-    if (it == mRefInfo.end()) {
-        return {};
-    }
-    return it->second.mCells;
 }
 
 void ESMStore::validate() {

@@ -31,7 +31,6 @@
 #include <components/esm/typetraits.hpp>
 #include <components/esm3/esmreader.hpp>
 #include <components/esm3/esmwriter.hpp>
-#include <components/esm3/readerscache.hpp>
 #include <components/esm3/typetraits.hpp>
 #include <components/files/configurationmanager.hpp>
 #include <components/files/conversion.hpp>
@@ -854,78 +853,35 @@ TEST(MWWorldStoreTest, setUpShouldNotKeepSecondCopyOfDialogueInfos) {
     EXPECT_THAT(dialogue->mInfoOrder.getOrderedInfo(), IsEmpty());
 }
 
-void saveCell(ESM::ESMWriter& writer, const ESM::Cell& cell, std::span<const ESM::CellRef> refs) {
-    writer.startRecord(ESM::REC_CELL);
-    cell.save(writer);
-    for (const ESM::CellRef& ref : refs) {
-        ref.save(writer);
-    }
-    writer.endRecord(ESM::REC_CELL);
-}
+/// The line of a topic the file deletes belongs to no topic, the one before it least of all.
+TEST(MWWorldStoreTest, aLineOfADeletedTopicIsLeftOut) {
+    const DialogueData data = generateDialogueWithInfos(2);
+    ESM::Dialogue deleted = data.mDialogue;
+    deleted.mId = ESM::RefId::stringRefId("deleted");
+    deleted.mStringId = "deleted";
 
-ESM::CellRef makeRef(std::uint32_t index, std::string_view id) {
-    ESM::CellRef ref;
-    ref.blank();
-    ref.mRefNum.mIndex = index;
-    ref.mRefNum.mContentFile = 0;
-    ref.mRefID = ESM::RefId::stringRefId(id);
-    return ref;
-}
+    std::unique_ptr<std::stringstream> stream = saveDialogueWithInfos(data.mDialogue, std::span(data.mInfos).first(1));
+    ESM::ESMWriter writer;
+    writer.setFormatVersion(ESM::CurrentSaveGameFormatVersion);
+    std::stringstream rest;
+    writer.save(rest);
+    const std::streampos header = rest.tellp();
+    writer.startRecord(ESM::REC_DIAL);
+    deleted.save(writer, true);
+    writer.endRecord(ESM::REC_DIAL);
+    writer.startRecord(ESM::REC_INFO);
+    data.mInfos[1].save(writer);
+    writer.endRecord(ESM::REC_INFO);
+    stream->seekp(0, std::ios::end);
+    *stream << rest.str().substr(static_cast<std::size_t>(header));
 
-TEST(MWWorldStoreTest, shouldIndexRefCellsExteriorsFirst) {
-    const std::filesystem::path path = TestingOpenMW::outputFilePath("test_ref_cells.esm");
-    {
-        ESM::Cell interior;
-        interior.blank();
-        interior.mName = "room";
-        interior.mData.mFlags = ESM::Cell::Interior;
-        ESM::Cell exterior;
-        exterior.blank();
-        exterior.mData.mX = 1;
-        exterior.mData.mY = 2;
-
-        // validateRecords() needs one class and one race.
-        ESM::Class cls;
-        cls.blank();
-        cls.mId = ESM::RefId::stringRefId("class");
-        ESM::Race race;
-        race.blank();
-        race.mId = ESM::RefId::stringRefId("race");
-
-        std::ofstream stream(path, std::ios::binary);
-        ESM::ESMWriter writer;
-        writer.setFormatVersion(ESM::CurrentContentFormatVersion);
-        writer.save(stream);
-        writer.startRecord(ESM::REC_CLAS);
-        cls.save(writer);
-        writer.endRecord(ESM::REC_CLAS);
-        writer.startRecord(ESM::REC_RACE);
-        race.save(writer);
-        writer.endRecord(ESM::REC_RACE);
-        saveCell(writer, interior, std::array{ makeRef(1, "chair") });
-        saveCell(writer, exterior, std::array{ makeRef(2, "chair"), makeRef(3, "chair"), makeRef(4, "rock") });
-        writer.close();
-    }
-
-    ESM::ReadersCache readers;
     MWWorld::ESMStore esmStore;
-    {
-        ESM::ReadersCache::BusyItem reader = readers.get(0);
-        reader->setIndex(0);
-        reader->open(path);
-        ESM::Dialogue* dialogue = nullptr;
-        esmStore.load(*reader, &dummyListener, dialogue);
-    }
+    loadEsmStore(0, std::move(stream), esmStore);
     esmStore.setUp();
-    esmStore.validateRecords(readers, nullptr);
 
-    const ESM::RefId chair = ESM::RefId::stringRefId("chair");
-    EXPECT_EQ(esmStore.getRefCount(chair), 3);
-    const std::span<const ESM::Cell* const> cells = esmStore.getRefCells(chair);
-    ASSERT_EQ(cells.size(), 2u);
-    EXPECT_TRUE(cells[0]->isExterior());
-    EXPECT_FALSE(cells[1]->isExterior());
-    EXPECT_EQ(esmStore.getRefCells(ESM::RefId::stringRefId("rock")).size(), 1u);
-    EXPECT_TRUE(esmStore.getRefCells(ESM::RefId::stringRefId("missing")).empty());
+    const ESM::Dialogue* dialogue = esmStore.get<ESM::Dialogue>().search(ESM::RefId::stringRefId("dialogue"));
+    ASSERT_NE(dialogue, nullptr);
+    EXPECT_THAT(dialogue->mInfo, ElementsAre(HasIdEqualTo("info0")));
+    EXPECT_EQ(esmStore.get<ESM::Dialogue>().search(deleted.mId), nullptr);
 }
 } // namespace

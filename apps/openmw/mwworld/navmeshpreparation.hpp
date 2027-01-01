@@ -17,9 +17,7 @@
 #include "navmeshplaceloader.hpp"
 #include "navmeshplaces.hpp"
 
-namespace ESM {
-class ReadersCache;
-}
+namespace ESM {}
 
 namespace Nav {
 struct BuildSettings;
@@ -42,9 +40,6 @@ class NavMeshPreparation {
 public:
     struct Setup {
         const ESMStore& mStore;
-
-        /// Nothing else reads them meanwhile.
-        ESM::ReadersCache& mReaders;
         Resource::ResourceSystem& mResources;
         const Nav::BuildSettings& mSettings;
         Nav::TileStore& mTiles;

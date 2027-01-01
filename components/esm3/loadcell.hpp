@@ -2,7 +2,6 @@
 
 #include <cstddef>
 #include <cstdint>
-#include <list>
 #include <string>
 #include <vector>
 
@@ -21,37 +20,11 @@ namespace ESM {
 class ESMReader;
 class ESMWriter;
 
-/* Moved cell reference tracking object. This mainly stores the target cell
-        of the reference, so we can easily know where it has been moved when another
-        plugin tries to move it independently.
-    Unfortunately, we need to implement this here.
-    */
+/// Where a content file puts a reference that another file placed elsewhere.
 class MovedCellRef {
 public:
     RefNum mRefNum;
-
-    // Coordinates of target exterior cell
-    std::int32_t mTarget[2]{};
-
-    // The content file format does not support moving objects to an interior cell.
-    // The save game format does support moving to interior cells, but uses a different mechanism
-    // (see the MovedRefTracker implementation in MWWorld::CellStore for more details).
-};
-
-/// Overloaded compare operator used to search inside a list of cell refs.
-bool operator==(const MovedCellRef& ref, const RefNum& refNum);
-bool operator==(const CellRef& ref, const RefNum& refNum);
-
-using MovedCellRefTracker = std::list<MovedCellRef>;
-using CellRefTracker = std::list<std::pair<CellRef, bool>>;
-
-struct CellRefTrackerPredicate {
-    RefNum mRefNum;
-
-    explicit CellRefTrackerPredicate(const RefNum& refNum)
-        : mRefNum(refNum) {}
-
-    bool operator()(const std::pair<CellRef, bool>& refdelPair) { return refdelPair.first == mRefNum; }
+    RefId mTarget; // the cell's id, empty where the file names none
 };
 
 /* Cells hold data about objects, creatures, statics (rocks, walls,
@@ -71,12 +44,6 @@ struct Cell {
 
     /// Return a string descriptor for this record type. Currently used for debugging / error logs only.
     static std::string_view getRecordType() { return "Cell"; }
-
-    enum class GetNextRefMode {
-        LoadAll,
-        LoadOnlyMoved,
-        LoadOnlyNotMoved,
-    };
 
     enum Flags {
         Interior = 0x01, // Interior cell
@@ -122,15 +89,6 @@ struct Cell {
     // as that would collide with refs when a content file is upgraded.
     std::int32_t mRefNumCounter = 0;
 
-    // References "leased" from another cell (i.e. a different cell
-    //  introduced this ref, and it has been moved here by a plugin)
-    CellRefTracker mLeasedRefs;
-    MovedCellRefTracker mMovedRefs;
-
-    void postLoad(ESMReader& esm);
-
-    // This method is left in for compatibility with esmtool. Parsing moved references currently requires
-    //  passing ESMStore, bit it does not know about this parameter, so we do it this way.
     void load(ESMReader& esm, bool& isDeleted, bool saveContext = true); // Load everything (except references)
     void loadNameAndData(ESMReader& esm, bool& isDeleted); // Load NAME and DATAstruct
     void loadCell(ESMReader& esm, bool saveContext = true); // Load everything, except NAME, DATAstruct and references
@@ -171,14 +129,7 @@ struct Cell {
     */
     static bool getNextRef(ESMReader& esm, CellRef& ref, bool& deleted);
 
-    static bool getNextRef(
-        ESMReader& esm,
-        CellRef& cellRef,
-        bool& deleted,
-        MovedCellRef& movedCellRef,
-        bool& moved,
-        GetNextRefMode mode = GetNextRefMode::LoadAll
-    );
+    static bool getNextRef(ESMReader& esm, CellRef& cellRef, bool& deleted, MovedCellRef& movedCellRef, bool& moved);
 
     /* This fetches an MVRF record, which is used to track moved references.
      * Since they are comparably rare, we use a separate method for this.

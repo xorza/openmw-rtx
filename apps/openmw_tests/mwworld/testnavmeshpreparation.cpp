@@ -109,7 +109,6 @@ struct NavMeshPreparationTest : testing::Test {
     Resource::BulletShapeManager mShapes{ mVfs.get(), mResources.getSceneManager(), mResources.getNifFileManager(),
         mResources.getCacheBudget() };
     Testing::TestContent mContent;
-    ESM::ReadersCache& mReaders = mContent.mReaders;
     ESMStore& mStore = mContent.mStore;
     Nav::BuildSettings mSettings = makeSettings();
     std::uint32_t mRefCount = 0;
@@ -121,11 +120,7 @@ struct NavMeshPreparationTest : testing::Test {
         MWClass::Creature::registerSelf();
         MWClass::CreatureLevList::registerSelf();
 
-        ESM::Static floor;
-        floor.blank();
-        floor.mId = ESM::RefId::stringRefId(sFloor);
-        floor.mModel = "floor.osgt";
-        mStore.insertStatic(floor);
+        insertFloor(mStore);
 
         ESM::Creature beast;
         beast.blank();
@@ -133,6 +128,14 @@ struct NavMeshPreparationTest : testing::Test {
         beast.mModel = "beast.osgt";
         beast.mScale = 1;
         mStore.insertStatic(beast);
+    }
+
+    static void insertFloor(ESMStore& store) {
+        ESM::Static floor;
+        floor.blank();
+        floor.mId = ESM::RefId::stringRefId(sFloor);
+        floor.mModel = "floor.osgt";
+        store.insertStatic(floor);
     }
 
     static Nav::BuildSettings makeSettings() {
@@ -171,8 +174,8 @@ struct NavMeshPreparationTest : testing::Test {
         return room;
     }
 
-    /// Writes `cells` and `lands` as the next content file, reads it as the game does, and answers where it is.
-    std::filesystem::path addContent(
+    /// Writes `cells` and `lands` as the next content file, and answers where it is.
+    std::filesystem::path writeContent(
         const std::vector<ContentCell>& cells,
         const std::vector<const ESM::Land*>& lands = {}
     ) {
@@ -187,17 +190,27 @@ struct NavMeshPreparationTest : testing::Test {
                 file.add(*land);
             }
         }
+        return path;
+    }
+
+    /// `writeContent`, and reads the file as the game does.
+    std::filesystem::path addContent(
+        const std::vector<ContentCell>& cells,
+        const std::vector<const ESM::Land*>& lands = {}
+    ) {
+        std::filesystem::path path = writeContent(cells, lands);
         mContent.read(path);
         return path;
     }
 
-    /// A room of `references`, loaded.
-    CellStore& loadRoom(const std::vector<ContentReference>& references, const bool hasWater = false) {
-        const std::string name = "loaded room " + std::to_string(mFileCount);
-        addContent({ hasWater ? makeWetRoom(name, references) : makeRoom(name, references) });
-        CellStore& cell = mLoaded.emplace_back(Cell(*mStore.get<ESM::Cell>().find(name)), mStore, mReaders);
-        cell.load();
-        return cell;
+    /// The whole content of a test, `rooms`, loaded.
+    std::list<CellStore>& loadRooms(const std::vector<ContentCell>& rooms) {
+        addContent(rooms);
+        mContent.finish();
+        for (const ContentCell& room : rooms) {
+            mLoaded.emplace_back(Cell(*mStore.get<ESM::Cell>().find(room.mCell.mName)), mStore).load();
+        }
+        return mLoaded;
     }
 
     /// Prepares all of `store` into `tiles`, and answers how many places it built.
@@ -205,7 +218,6 @@ struct NavMeshPreparationTest : testing::Test {
         const std::uint64_t before = tiles.getStats().mWritten;
         NavMeshPreparation preparation(
             { .mStore = store,
-                .mReaders = mReaders,
                 .mResources = mResources,
                 .mSettings = mSettings,
                 .mTiles = tiles,
@@ -257,9 +269,11 @@ TEST_F(NavMeshPreparationTest, aCellReadAheadIsTheGroundPlayMakes) {
     turned.mPos.rot[1] = -0.2f;
     turned.mPos.rot[2] = 1.3f;
     turned.mScale = 1.37f;
-    CellStore& cell = loadRoom(
-        { { turned }, { makeReference(sFloor, osg::Vec3f(2000, 0, 0)) }, { makeReference(sBeast, {}) } }, true
-    );
+    CellStore& cell = loadRooms(
+        { makeWetRoom(
+            "room", { { turned }, { makeReference(sFloor, osg::Vec3f(2000, 0, 0)) }, { makeReference(sBeast, {}) } }
+        ) }
+    ).front();
 
     Nav::Scene ahead(mSettings, std::chrono::nanoseconds::zero());
     {
@@ -305,8 +319,7 @@ TEST_F(NavMeshPreparationTest, whatIsDeletedOrMissesItsModelIsLeftOut) {
     mStore.insertStatic(ghost);
 
     const ContentReference floor{ makeReference(sFloor, {}) };
-    const auto getKeysOf = [&](const std::vector<ContentReference>& references) {
-        const CellStore& cell = loadRoom(references);
+    const auto getKeysOf = [&](const CellStore& cell) {
         Nav::Scene scene(mSettings, std::chrono::nanoseconds::zero());
         {
             Nav::SceneEdit edit = scene.edit();
@@ -315,12 +328,16 @@ TEST_F(NavMeshPreparationTest, whatIsDeletedOrMissesItsModelIsLeftOut) {
         const Nav::AgentVoxels size = Nav::toVoxels(getDefaultAgentBounds(), mSettings).value();
         return getKeys(scene, scene.getRange(), size, mSettings);
     };
-    const std::set<ContentStore::Key> alone = getKeysOf({ floor });
-    EXPECT_FALSE(alone.empty());
-    EXPECT_EQ(
-        getKeysOf({ { makeReference("ghost", {}) }, floor, { makeReference(sFloor, osg::Vec3f(0, 0, 500)), true } }),
-        alone
+    const std::list<CellStore>& rooms = loadRooms(
+        { makeRoom("alone", { floor }),
+            makeRoom(
+                "among others",
+                { { makeReference("ghost", {}) }, floor, { makeReference(sFloor, osg::Vec3f(0, 0, 500)), true } }
+            ) }
     );
+    const std::set<ContentStore::Key> alone = getKeysOf(rooms.front());
+    EXPECT_FALSE(alone.empty());
+    EXPECT_EQ(getKeysOf(rooms.back()), alone);
 }
 
 /// **A room's sizes are those of who stands in it and of all its lists can bring**: at the reference's scale, through
@@ -360,23 +377,29 @@ TEST_F(NavMeshPreparationTest, aRoomIsBuiltForWhoeverCanStandInIt) {
             .value();
     };
     const Nav::AgentVoxels outdoors = Nav::toVoxels(getDefaultAgentBounds(), mSettings).value();
-    const auto getSizes = [&](const std::vector<ContentReference>& references) {
-        return collectAgentSizes(loadRoom(references), mStore, mSettings, mShapes, *mVfs);
-    };
     const auto inOrder = [](const std::set<Nav::AgentVoxels>& sizes) {
         return std::vector<Nav::AgentVoxels>(sizes.begin(), sizes.end());
     };
 
-    EXPECT_EQ(getSizes({ { makeReference(sFloor, {}) } }), inOrder({ outdoors }));
-    EXPECT_EQ(
-        getSizes({ { makeReference(sBeast, {}) }, { makeReference(sBeast, {}) }, { makeReference("ogre", {}), true } }),
-        inOrder({ outdoors, getSize(1) })
-    );
-    EXPECT_EQ(getSizes({ { makeReference("empty", {}) } }), inOrder({ outdoors }));
-
     ESM::CellRef list = makeReference("outer", {});
     list.mScale = 0.5f;
-    EXPECT_EQ(getSizes({ { list } }), inOrder({ outdoors, getSize(1.5f), getSize(2) }));
+    std::vector<std::vector<Nav::AgentVoxels>> sizes;
+    for (const CellStore& room : loadRooms(
+             { makeRoom("nobody", { { makeReference(sFloor, {}) } }),
+                 makeRoom(
+                     "beasts",
+                     { { makeReference(sBeast, {}) }, { makeReference(sBeast, {}) },
+                         { makeReference("ogre", {}), true } }
+                 ),
+                 makeRoom("an empty list", { { makeReference("empty", {}) } }), makeRoom("lists", { { list } }) }
+         )) {
+        sizes.push_back(collectAgentSizes(room, mStore, mSettings, mShapes, *mVfs));
+    }
+    EXPECT_EQ(
+        sizes,
+        (std::vector{ inOrder({ outdoors }), inOrder({ outdoors, getSize(1) }), inOrder({ outdoors }),
+            inOrder({ outdoors, getSize(1.5f), getSize(2) }) })
+    );
 }
 
 /// **The places are every room, and every outdoor cell with all about it**, once each: a cell's eight neighbours are
@@ -419,6 +442,7 @@ TEST_F(NavMeshPreparationTest, everyTileOfACellIsReadAfterThePreparation) {
             makeOutdoors({ 1, 0 }, { { makeReference(sFloor, osg::Vec3f(sCellSide + 200, 3000, 200)) } }) },
         { &hills }
     );
+    mContent.finish();
 
     const ContentStore::Key content{ .mHash = { 1, 2 } };
     Nav::TileStore tiles(getFolder("navmesh"));
@@ -436,7 +460,7 @@ TEST_F(NavMeshPreparationTest, everyTileOfACellIsReadAfterThePreparation) {
             if (record == nullptr) {
                 record = &made.emplace_back(makeOutdoors({ x, y }, {}).mCell);
             }
-            CellStore& cell = mLoaded.emplace_back(Cell(*record), mStore, mReaders);
+            CellStore& cell = mLoaded.emplace_back(Cell(*record), mStore);
             cell.load();
             Nav::SceneEdit edit = scene.edit();
             const bool hasLand = x == 0 && y == 0;
@@ -463,7 +487,8 @@ TEST_F(NavMeshPreparationTest, onlyWhatChangedIsBuiltAgain) {
         const osg::Vec3f at(static_cast<float>(i) * 100, 0, 0);
         rooms.push_back(makeRoom("room " + std::to_string(i), { { makeReference(sFloor, at) } }));
     }
-    addContent(rooms);
+    const std::filesystem::path file = addContent(rooms);
+    mContent.finish();
     const ContentStore::Key content{ .mHash = { 1, 2 } };
     const ContentStore::Key other{ .mHash = { 3, 4 } };
 
@@ -472,7 +497,6 @@ TEST_F(NavMeshPreparationTest, onlyWhatChangedIsBuiltAgain) {
     {
         const NavMeshPreparation stopped(
             { .mStore = mStore,
-                .mReaders = mReaders,
                 .mResources = mResources,
                 .mSettings = mSettings,
                 .mTiles = tiles,
@@ -487,8 +511,12 @@ TEST_F(NavMeshPreparationTest, onlyWhatChangedIsBuiltAgain) {
     EXPECT_FALSE(tiles.readIndex(other).has_value());
 
     // Another content of the same rooms and one more.
-    addContent({ makeWetRoom("new", { { makeReference(sFloor, osg::Vec3f(0, 0, 700)) } }) });
-    EXPECT_EQ(prepare(mStore, tiles, other), 1u);
+    Testing::TestContent more;
+    insertFloor(more.mStore);
+    more.read(file);
+    more.read(writeContent({ makeWetRoom("new", { { makeReference(sFloor, osg::Vec3f(0, 0, 700)) } }) }));
+    more.finish();
+    EXPECT_EQ(prepare(more.mStore, tiles, other), 1u);
     EXPECT_TRUE(tiles.readIndex(other).has_value());
     EXPECT_TRUE(tiles.readIndex(content).has_value()) << "the first is still prepared";
 }
@@ -504,7 +532,8 @@ TEST_F(NavMeshPreparationTest, aPlaceThatThrowsLeavesTheOthers) {
     hills.add(ESM::Land::DATA_VHGT);
     const std::filesystem::path gone = addContent({}, { &hills });
     addContent({ makeRoom("room", { { makeReference(sFloor, {}) } }) });
-    mReaders.clear();
+    mContent.finish();
+    mContent.mReaders.clear();
     ASSERT_TRUE(std::filesystem::remove(gone));
 
     const ContentStore::Key content{ .mHash = { 1, 2 } };

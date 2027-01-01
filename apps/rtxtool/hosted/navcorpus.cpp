@@ -11,12 +11,10 @@
 
 #include <apps/openmw/mwbase/environment.hpp>
 #include <apps/openmw/mwbase/world.hpp>
-#include <apps/openmw/mwworld/esmstore.hpp>
 #include <apps/openmw/mwworld/navmeshplaceloader.hpp>
 #include <apps/openmw/mwworld/navmeshplaces.hpp>
 #include <components/contentstore/key.hpp>
 #include <components/crashcatcher/crashinstall.hpp>
-#include <components/esm3/readerscache.hpp>
 #include <components/nav/navigator/bakeplace.hpp>
 #include <components/nav/navigator/navigator.hpp>
 #include <components/nav/tile/agentvoxels.hpp>
@@ -31,11 +29,7 @@ std::vector<Nav::CorpusTile> gatherCorpus(const CellAddress& only, const std::ui
     const Nav::BuildSettings& settings = world.getNavigator()->getSettings().mRecast;
     const std::vector<MWWorld::NavMeshPlace> places = choosePlaces(only);
 
-    // Not the world's, which it reads its own cells by.
-    ESM::ReadersCache readers;
-    MWWorld::NavMeshPlaceLoader loader(
-        world.getStore(), readers, *MWBase::Environment::get().getResourceSystem(), settings
-    );
+    MWWorld::NavMeshPlaceLoader loader(world.getStore(), *MWBase::Environment::get().getResourceSystem(), settings);
 
     std::mutex mutex;
     std::map<ContentStore::Key, Nav::CorpusTile> tiles;

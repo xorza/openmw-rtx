@@ -4,13 +4,13 @@
 #include <filesystem>
 #include <fstream>
 #include <initializer_list>
-#include <optional>
 #include <string>
 #include <string_view>
 #include <vector>
 
 #include <glm/vec2.hpp>
 
+#include <components/esm/refid.hpp>
 #include <components/esm3/cellref.hpp>
 #include <components/esm3/esmwriter.hpp>
 #include <components/esm3/formatversion.hpp>
@@ -22,7 +22,7 @@ namespace TestingOpenMW {
 struct ContentReference {
     ESM::CellRef mReference;
     bool mIsDeleted = false;
-    std::optional<glm::ivec2> mMovedTo{}; // the outdoor cell the file moves it to
+    ESM::RefId mMovedTo{}; // the cell the file moves it to, empty where it stays
 };
 
 struct ContentCell {

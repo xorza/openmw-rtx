@@ -10,6 +10,7 @@
 #include <unordered_map>
 #include <vector>
 
+#include <components/cellreferences/cellreferences.hpp>
 #include <components/esm/luascripts.hpp>
 #include <components/esm/refid.hpp>
 #include <components/esm3/loadgmst.hpp>
@@ -26,7 +27,6 @@ class SpellList;
 }
 
 namespace ESM {
-class ReadersCache;
 class Script;
 struct Activator;
 struct Apparatus;
@@ -230,12 +230,7 @@ private:
 
     std::unique_ptr<ESMStoreImp> mStoreImp;
 
-    struct RefInfo {
-        std::int32_t mCount = 0;
-        std::vector<const ESM::Cell*> mCells;
-    };
-
-    std::unordered_map<ESM::RefId, RefInfo> mRefInfo;
+    ESM::CellReferences mReferences;
 
     std::vector<StoreBase*> mStores;
     std::vector<DynamicStore*> mDynamicStores;
@@ -246,8 +241,6 @@ private:
 
     /// Validate entries in store after setup
     void validate();
-
-    void countAllCellRefsAndMarkKeys(ESM::ReadersCache& readers, Loading::Listener* listener);
 
     template <class T>
     void removeMissingObjects(Store<T>& store);
@@ -354,7 +347,7 @@ public:
     // This method must be called once, after loading all master/plugin files. This can only be done
     //  from the outside, so it must be public.
     void setUp();
-    void validateRecords(ESM::ReadersCache& readers, Loading::Listener* listener);
+    void validateRecords();
 
     std::size_t countSavedGameRecords() const;
 
@@ -366,11 +359,8 @@ public:
     // To be called when we are done with dynamic record loading
     void checkPlayer();
 
-    /// @return The number of instances defined in the base files. Excludes changes from the save file.
-    std::int32_t getRefCount(const ESM::RefId& id) const;
-
-    /// @return Cells defining the ref, exteriors first.
-    std::span<const ESM::Cell* const> getRefCells(const ESM::RefId& id) const;
+    /// What the content files place where, once `setUp` is done. Excludes changes from the save file.
+    const ESM::CellReferences& getReferences() const { return mReferences; }
 
     /// Actors with the same ID share spells, abilities, etc.
     /// @return The shared spell list to use for this actor and whether or not it has already been initialized.

@@ -1043,6 +1043,7 @@ set(game_depends
     openmw-startup
     openmw-contentstore
     openmw-components
+    openmw-cellreferences
     openmw-nav-types
     openmw-nav-tile
     openmw-nav-scene

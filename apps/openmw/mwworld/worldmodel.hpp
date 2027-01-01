@@ -18,7 +18,6 @@
 namespace ESM {
 class ESMReader;
 class ESMWriter;
-class ReadersCache;
 struct Cell;
 } // namespace ESM
 
@@ -36,7 +35,7 @@ class ESMStore;
 /// \brief Cell container
 class WorldModel {
 public:
-    explicit WorldModel(ESMStore& store, ESM::ReadersCache& reader);
+    explicit WorldModel(ESMStore& store);
 
     WorldModel(const WorldModel&) = delete;
     WorldModel& operator=(const WorldModel&) = delete;
@@ -106,7 +105,6 @@ private:
     PtrRegistry mPtrRegistry; // defined before mCells because during destruction it should be the last
 
     MWWorld::ESMStore& mStore;
-    ESM::ReadersCache& mReaders;
     mutable std::unordered_map<ESM::RefId, CellStore> mCells;
     mutable std::map<std::string, CellStore*, CiComp> mInteriors;
     mutable std::map<ESM::ExteriorCellLocation, CellStore*> mExteriors;

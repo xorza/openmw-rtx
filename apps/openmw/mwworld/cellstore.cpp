@@ -47,7 +47,6 @@
 #include <components/esm3/loadweap.hpp>
 #include <components/esm3/npcstate.hpp>
 #include <components/esm3/objectstate.hpp>
-#include <components/esm3/readerscache.hpp>
 #include <components/esm4/loadachr.hpp>
 #include <components/esm4/loadacti.hpp> // IWYU pragma: keep: the record whole, which the stores' templates instantiate
 #include <components/esm4/loadalch.hpp> // IWYU pragma: keep: the record whole, which the stores' templates instantiate
@@ -376,22 +375,13 @@ struct CellStoreImp {
 };
 
 template <typename X>
-void CellRefList<X>::load(ESM::CellRef& ref, bool deleted, bool replaceExisting, const MWWorld::ESMStore& esmStore) {
+void CellRefList<X>::load(const ESM::CellRef& ref, bool deleted, const MWWorld::ESMStore& esmStore) {
     const MWWorld::Store<X>& store = esmStore.get<X>();
 
     if (const X* ptr = store.search(ref.mRefID)) {
-        auto iter = replaceExisting ? std::find(mList.begin(), mList.end(), ref.mRefNum) : mList.end();
-
-        LiveRef liveCellRef(ref, ptr);
-
+        mList.emplace_back(ref, ptr);
         if (deleted) {
-            liveCellRef.mData.setDeletedByContentFile(true);
-        }
-
-        if (iter != mList.end()) {
-            *iter = std::move(liveCellRef);
-        } else {
-            mList.push_back(std::move(liveCellRef));
+            mList.back().mData.setDeletedByContentFile(true);
         }
     } else {
         Log(Debug::Warning) << "Warning: could not resolve cell reference " << ref.mRefID << " (dropping reference)";
@@ -583,9 +573,8 @@ bool CellStore::movedHere(const MWWorld::Ptr& ptr) const {
     return false;
 }
 
-CellStore::CellStore(MWWorld::Cell&& cell, const MWWorld::ESMStore& esmStore, ESM::ReadersCache& readers)
+CellStore::CellStore(MWWorld::Cell&& cell, const MWWorld::ESMStore& esmStore)
     : mStore(esmStore)
-    , mReaders(readers)
     , mCellVariant(std::move(cell))
     , mLastRespawn(0, 0)
     , mCellStoreImp(std::make_unique<CellStoreImp>()) {
@@ -727,73 +716,24 @@ void CellStore::preload() {
 }
 
 void CellStore::listRefs(const ESM::Cell& cell) {
-    if (cell.mContextList.empty()) {
-        return; // this is a dynamically generated cell -> skipping.
-    }
-
-    // Load references from all plugins that do something with this cell.
-    for (std::size_t i = 0; i < cell.mContextList.size(); i++) {
-        try {
-            // Reopen the ESM reader and seek to the right position.
-            const auto index = static_cast<std::size_t>(cell.mContextList[i].index);
-            const ESM::ReadersCache::BusyItem reader = mReaders.get(index);
-            cell.restore(*reader, i);
-
-            ESM::CellRef ref;
-
-            // Get each reference in turn
-            ESM::MovedCellRef cMRef;
-            bool deleted = false;
-            bool moved = false;
-            while (ESM::Cell::getNextRef(
-                *reader, ref, deleted, cMRef, moved, ESM::Cell::GetNextRefMode::LoadOnlyNotMoved
-            )) {
-                if (deleted || moved) {
-                    continue;
-                }
-
-                // Don't list reference if it was moved to a different cell.
-                auto iter = std::ranges::find(cell.mMovedRefs, ref.mRefNum, &ESM::MovedCellRef::mRefNum);
-                if (iter != cell.mMovedRefs.end()) {
-                    continue;
-                }
-
-                mIds.push_back(ref.mRefID);
-            }
-        } catch (std::exception& e) {
-            Log(Debug::Error) << "An error occurred listing references for cell " << getCell()->getDescription() << ": "
-                              << e.what();
-        }
-    }
-
-    // List moved references, from separately tracked list.
-    for (const auto& [ref, deleted] : cell.mLeasedRefs) {
-        if (!deleted) {
-            mIds.push_back(ref.mRefID);
+    const ESM::CellReferences& references = mStore.getReferences();
+    for (const ESM::PlacedReference& placed : references.of(cell.mId)) {
+        if (!references.extrasOf(placed).mIsDeleted) {
+            mIds.push_back(placed.mName);
         }
     }
 }
 
 namespace {
 template <typename ReferenceInvocable>
-void visitCell4References(
-    const ESM4::Cell& cell,
-    const ESMStore& esmStore,
-    ESM::ReadersCache& readers,
-    ReferenceInvocable&& invocable
-) {
+void visitCell4References(const ESM4::Cell& cell, const ESMStore& esmStore, ReferenceInvocable&& invocable) {
     for (const ESM4::Reference* ref : esmStore.get<ESM4::Reference>().getByCell(cell.mId)) {
         invocable(*ref);
     }
 }
 
 template <typename ReferenceInvocable>
-void visitCell4ActorReferences(
-    const ESM4::Cell& cell,
-    const ESMStore& esmStore,
-    ESM::ReadersCache& readers,
-    ReferenceInvocable&& invocable
-) {
+void visitCell4ActorReferences(const ESM4::Cell& cell, const ESMStore& esmStore, ReferenceInvocable&& invocable) {
     for (const ESM4::ActorCharacter* ref : esmStore.get<ESM4::ActorCharacter>().getByCell(cell.mId)) {
         invocable(*ref);
     }
@@ -804,10 +744,8 @@ void visitCell4ActorReferences(
 } // namespace
 
 void CellStore::listRefs(const ESM4::Cell& cell) {
-    visitCell4References(cell, mStore, mReaders, [&](const ESM4::Reference& ref) { mIds.push_back(ref.mBaseObj); });
-    visitCell4ActorReferences(cell, mStore, mReaders, [&](const ESM4::ActorCharacter& ref) {
-        mIds.push_back(ref.mBaseObj);
-    });
+    visitCell4References(cell, mStore, [&](const ESM4::Reference& ref) { mIds.push_back(ref.mBaseObj); });
+    visitCell4ActorReferences(cell, mStore, [&](const ESM4::ActorCharacter& ref) { mIds.push_back(ref.mBaseObj); });
 }
 
 void CellStore::listRefs() {
@@ -815,62 +753,20 @@ void CellStore::listRefs() {
     std::ranges::sort(mIds, std::less<>{});
 }
 
-void CellStore::loadRefs(const ESM::Cell& cell, std::map<ESM::RefNum, ESM::RefId>& refNumToID) {
-    if (cell.mContextList.empty()) {
-        return; // this is a dynamically generated cell -> skipping.
-    }
-
-    // Load references from all plugins that do something with this cell.
-    for (std::size_t i = 0; i < cell.mContextList.size(); i++) {
-        try {
-            // Reopen the ESM reader and seek to the right position.
-            const auto index = static_cast<std::size_t>(cell.mContextList[i].index);
-            const ESM::ReadersCache::BusyItem reader = mReaders.get(index);
-            cell.restore(*reader, i);
-
-            ESM::CellRef ref;
-            // Get each reference in turn
-            ESM::MovedCellRef cMRef;
-            bool deleted = false;
-            bool moved = false;
-            while (ESM::Cell::getNextRef(
-                *reader, ref, deleted, cMRef, moved, ESM::Cell::GetNextRefMode::LoadOnlyNotMoved
-            )) {
-                if (moved) {
-                    continue;
-                }
-
-                // Don't load reference if it was moved to a different cell.
-                auto iter = std::ranges::find(cell.mMovedRefs, ref.mRefNum, &ESM::MovedCellRef::mRefNum);
-                if (iter != cell.mMovedRefs.end()) {
-                    continue;
-                }
-
-                loadRef(ref, deleted, refNumToID);
-            }
-        } catch (std::exception& e) {
-            Log(Debug::Error) << "An error occurred loading references for cell " << getCell()->getDescription() << ": "
-                              << e.what();
-        }
-    }
-    // Load moved references, from separately tracked list.
-    for (const auto& leasedRef : cell.mLeasedRefs) {
-        auto& ref = const_cast<ESM::CellRef&>(leasedRef.first);
-        bool deleted = leasedRef.second;
-
-        loadRef(ref, deleted, refNumToID);
+void CellStore::loadRefs(const ESM::Cell& cell) {
+    const ESM::CellReferences& references = mStore.getReferences();
+    for (const ESM::PlacedReference& placed : references.of(cell.mId)) {
+        loadRef(references.toCellRef(placed), references.extrasOf(placed).mIsDeleted);
     }
 }
 
-void CellStore::loadRefs(const ESM4::Cell& cell, std::map<ESM::RefNum, ESM::RefId>& refNumToID) {
-    visitCell4References(cell, mStore, mReaders, [&](const ESM4::Reference& ref) { loadRef(ref); });
-    visitCell4ActorReferences(cell, mStore, mReaders, [&](const ESM4::ActorCharacter& ref) { loadRef(ref); });
+void CellStore::loadRefs(const ESM4::Cell& cell) {
+    visitCell4References(cell, mStore, [&](const ESM4::Reference& ref) { loadRef(ref); });
+    visitCell4ActorReferences(cell, mStore, [&](const ESM4::ActorCharacter& ref) { loadRef(ref); });
 }
 
 void CellStore::loadRefs() {
-    std::map<ESM::RefNum, ESM::RefId> refNumToID; // used to detect refID modifications
-
-    ESM::visit([&](auto&& cell) { loadRefs(cell, refNumToID); }, mCellVariant);
+    ESM::visit([&](auto&& cell) { loadRefs(cell); }, mCellVariant);
 
     requestMergedRefsUpdate();
 }
@@ -924,46 +820,26 @@ void CellStore::loadRef(const ESM4::ActorCharacter& ref) {
     });
 }
 
-void CellStore::loadRef(ESM::CellRef& ref, bool deleted, std::map<ESM::RefNum, ESM::RefId>& refNumToID) {
+void CellStore::loadRef(const ESM::CellRef& ref, bool deleted) {
     const MWWorld::ESMStore& store = mStore;
 
-    auto it = refNumToID.find(ref.mRefNum);
-    const bool replaceExisting = it != refNumToID.end();
-    if (replaceExisting) {
-        if (it->second != ref.mRefID) {
-            // refID was modified, make sure we don't end up with duplicated refs
-            auto foundType = static_cast<ESM::RecNameInts>(store.find(it->second));
-            if (foundType != 0) {
-                MWWorld::tupleForEach(this->mCellStoreImp->mRefLists, [&ref, foundType](auto& x) {
-                    recNameSwitcher(x, foundType, [&ref](auto& storeIn) { storeIn.remove(ref.mRefNum); });
-                });
-            }
-        }
-    }
-
     auto foundType = static_cast<ESM::RecNameInts>(store.find(ref.mRefID));
-    bool handledType = false;
-    if (foundType != 0) {
-        MWWorld::tupleForEach(
-            this->mCellStoreImp->mRefLists,
-            [&ref, &deleted, replaceExisting, &store, foundType, &handledType](auto& x) {
-                recNameSwitcher(x, foundType, [&ref, &deleted, replaceExisting, &store, &handledType](auto& storeIn) {
-                    handledType = true;
-                    storeIn.load(ref, deleted, replaceExisting, store);
-                });
-            }
-        );
-    } else {
+    if (foundType == 0) {
         Log(Debug::Error) << "Cell reference " << ref.mRefID << " is not found!";
         return;
     }
 
+    bool handledType = false;
+    MWWorld::tupleForEach(this->mCellStoreImp->mRefLists, [&ref, deleted, &store, foundType, &handledType](auto& x) {
+        recNameSwitcher(x, foundType, [&ref, deleted, &store, &handledType](auto& storeIn) {
+            handledType = true;
+            storeIn.load(ref, deleted, store);
+        });
+    });
+
     if (!handledType) {
         Log(Debug::Error) << "Error: Ignoring reference " << ref.mRefID << " of unhandled type";
-        return;
     }
-
-    refNumToID[ref.mRefNum] = ref.mRefID;
 }
 
 void CellStore::loadState(const ESM::CellState& state) {

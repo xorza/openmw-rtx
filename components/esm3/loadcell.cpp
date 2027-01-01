@@ -60,15 +60,6 @@ static void decompose(T&& v, const auto& f) {
 
 // NOLINTEND(misc-use-anonymous-namespace)
 
-// Some overloaded compare operators.
-bool operator==(const MovedCellRef& ref, const RefNum& refNum) {
-    return ref.mRefNum == refNum;
-}
-
-bool operator==(const CellRef& ref, const RefNum& refNum) {
-    return ref.mRefNum == refNum;
-}
-
 void Cell::load(ESMReader& esm, bool& isDeleted, bool saveContext) {
     loadNameAndData(esm, isDeleted);
     loadCell(esm, saveContext);
@@ -177,12 +168,6 @@ void Cell::loadCell(ESMReader& esm, bool saveContext) {
     }
 }
 
-void Cell::postLoad(ESMReader& esm) {
-    // Save position of the cell references and move on
-    mContextList.push_back(esm.getContext());
-    esm.skipRecord();
-}
-
 void Cell::save(ESMWriter& esm, bool isDeleted) const {
     esm.writeHNCString("NAME", mName);
     esm.writeNamedComposite("DATA", mData);
@@ -252,8 +237,7 @@ bool Cell::getNextRef(ESMReader& esm, CellRef& ref, bool& isDeleted) {
         // This function has to skip all moved CellRefs therefore read all such pairs to ignored values.
         while (esm.isNextSub("MVRF")) {
             MovedCellRef movedCellRef;
-            esm.getHT(movedCellRef.mRefNum.mIndex);
-            esm.getHNOT(movedCellRef.mTarget, "CNDT");
+            getNextMVRF(esm, movedCellRef);
             CellRef skippedCellRef;
             if (!esm.peekNextSub("FRMR")) {
                 return false;
@@ -277,14 +261,7 @@ bool Cell::getNextRef(ESMReader& esm, CellRef& ref, bool& isDeleted) {
     }
 }
 
-bool Cell::getNextRef(
-    ESMReader& esm,
-    CellRef& cellRef,
-    bool& deleted,
-    MovedCellRef& movedCellRef,
-    bool& moved,
-    GetNextRefMode mode
-) {
+bool Cell::getNextRef(ESMReader& esm, CellRef& cellRef, bool& deleted, MovedCellRef& movedCellRef, bool& moved) {
     // A reference no number holds, moved or not, is read past (`adjustRefNum`), and the one after it answers.
     for (;;) {
         deleted = false;
@@ -304,11 +281,6 @@ bool Cell::getNextRef(
             return false;
         }
 
-        if ((!moved && mode == GetNextRefMode::LoadOnlyMoved) || (moved && mode == GetNextRefMode::LoadOnlyNotMoved)) {
-            skipLoadCellRef(esm);
-            return true;
-        }
-
         if (!numbered) {
             skipLoadCellRef(esm);
             continue;
@@ -323,7 +295,15 @@ bool Cell::getNextRef(
 
 bool Cell::getNextMVRF(ESMReader& esm, MovedCellRef& mref) {
     esm.getHT(mref.mRefNum.mIndex);
-    esm.getHNOT(mref.mTarget, "CNDT");
+    mref.mTarget = {};
+    if (esm.isNextSub("CNAM")) {
+        mref.mTarget = RefId::stringRefId(esm.getHString());
+    }
+    if (esm.isNextSub("CNDT")) {
+        std::int32_t target[2]{};
+        esm.getHT(target);
+        mref.mTarget = RefId::esm3ExteriorCell(target[0], target[1]);
+    }
 
     return adjustRefNum(mref.mRefNum, esm);
 }

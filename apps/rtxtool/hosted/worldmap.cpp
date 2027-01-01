@@ -1,9 +1,10 @@
 #include "worldmap.hpp"
 
+#include <algorithm>
 #include <cstddef>
 #include <cstdint>
+#include <limits>
 #include <optional>
-#include <set>
 #include <string>
 #include <string_view>
 #include <unordered_set>
@@ -16,17 +17,17 @@
 #include <apps/openmw/mwbase/world.hpp>
 #include <apps/openmw/mwworld/esmstore.hpp>
 #include <apps/openmw/mwworld/store.hpp>
+#include <components/cellreferences/cellreferences.hpp>
+#include <components/cellreferences/placedreference.hpp>
 #include <components/common/text/lower.hpp>
 #include <components/convert/convert.hpp>
 #include <components/debug/debuglog.hpp>
 #include <components/esm/position.hpp>
 #include <components/esm/refid.hpp>
-#include <components/esm3/cellref.hpp>
 #include <components/esm3/esmreader.hpp>
 #include <components/esm3/loadcell.hpp>
 #include <components/esm3/loadland.hpp>
 #include <components/esm3/readerscache.hpp>
-#include <components/esm3/refnum.hpp>
 #include <components/measures/worldposition.hpp>
 
 namespace RtxTool {
@@ -58,32 +59,18 @@ std::optional<float> highestOf(const ESM::Land& land, ESM::ReadersCache& readers
     return data.mMaxHeight;
 }
 
-/// How many references `cell` holds once every file that names it is read, a later file's deletion taking
-/// one away; and the interior each door among them leads into, into `entered`, lower case.
-std::uint32_t referencesIn(
+/// Notes the interior each door that stands in `cell` leads into, lower case.
+void noteEntered(
+    const ESM::CellReferences& references,
     const ESM::Cell& cell,
-    ESM::ReadersCache& readers,
-    std::set<ESM::RefNum>& held,
     std::unordered_set<std::string>& entered
 ) {
-    held.clear();
-    for (std::size_t at = 0; at < cell.mContextList.size(); ++at) {
-        const ESM::ReadersCache::BusyItem reader = readers.get(static_cast<std::size_t>(cell.mContextList[at].index));
-        cell.restore(*reader, at);
-        ESM::CellRef ref;
-        bool deleted = false;
-        while (ESM::Cell::getNextRef(*reader, ref, deleted)) {
-            if (deleted) {
-                held.erase(ref.mRefNum);
-                continue;
-            }
-            held.insert(ref.mRefNum);
-            if (ref.mTeleport && !ref.mDestCell.empty()) {
-                entered.insert(Common::lowerCase(ref.mDestCell));
-            }
+    for (const ESM::PlacedReference& placed : references.of(cell.mId)) {
+        const ESM::ReferenceExtras& extras = references.extrasOf(placed);
+        if (!extras.mIsDeleted && extras.mTeleport && !extras.mDestCell.empty()) {
+            entered.insert(Common::lowerCase(extras.mDestCell));
         }
     }
-    return static_cast<std::uint32_t>(held.size());
 }
 } // namespace
 
@@ -104,23 +91,26 @@ WorldMap readWorldMap() {
 
     // **Only a room a door leads into**, from outside or from another room: a player walks into no other, and a
     // content's test cells, which nothing leads to, have no lamps to light them by design.
-    std::set<ESM::RefNum> held;
+    const ESM::CellReferences& references = store.getReferences();
     std::unordered_set<std::string> entered;
     const MWWorld::Store<ESM::Cell>& cells = store.get<ESM::Cell>();
     for (auto cell = cells.extBegin(); cell != cells.extEnd(); ++cell) {
-        referencesIn(*cell, readers, held, entered);
+        noteEntered(references, *cell, entered);
     }
     // Every room walked before any is kept, since a door into one may stand in a room read after it.
     std::vector<Room> rooms;
     for (auto cell = cells.intBegin(); cell != cells.intEnd(); ++cell) {
-        if (cell->mContextList.empty()) {
-            continue;
+        noteEntered(references, *cell, entered);
+
+        Room room{ .mName = cell->mName, .mFile = std::numeric_limits<std::uint32_t>::max(), .mReferences = 0 };
+        for (const ESM::PlacedReference& placed : references.of(cell->mId)) {
+            // A file that adds to another's room keeps the numbers of what that one put there.
+            room.mFile = std::min(room.mFile, static_cast<std::uint32_t>(placed.mNumber.mContentFile));
+            room.mReferences += references.extrasOf(placed).mIsDeleted ? 0 : 1;
         }
-        rooms.push_back(
-            Room{ .mName = cell->mName,
-                .mFile = static_cast<std::uint32_t>(cell->mContextList.front().index),
-                .mReferences = referencesIn(*cell, readers, held, entered) }
-        );
+        if (room.mReferences > 0) {
+            rooms.push_back(std::move(room));
+        }
     }
     for (Room& room : rooms) {
         if (entered.contains(Common::lowerCase(room.mName))) {

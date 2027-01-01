@@ -194,7 +194,7 @@ World::World(
 )
     : mResourceSystem(resourceSystem)
     , mLocalScripts(mStore)
-    , mWorldModel(mStore, mReaders)
+    , mWorldModel(mStore)
     , mWeatherStore(std::make_unique<MWWorld::WeatherStore>())
     , mTimeManager(std::make_unique<DateTimeManager>())
     , mUserDataPath(std::move(userDataPath))
@@ -218,7 +218,7 @@ void World::loadData(
             {
                 Loading::Stage{ .mLabel = {}, .mWeight = 6.f },
                 Loading::Stage{ .mLabel = {}, .mWeight = hasGroundcover ? 1.f : 0.f },
-                Loading::Stage{ .mLabel = {}, .mWeight = 2.f },
+                Loading::Stage{ .mLabel = {}, .mWeight = 1.f },
             }
         );
         listener->startStage();
@@ -244,7 +244,7 @@ void World::loadData(
     }
 
     mStore.setUp();
-    mStore.validateRecords(mReaders, listener);
+    mStore.validateRecords();
     mStore.movePlayerRecord();
 
     mResourceSystem->getSceneManager()->setOptimizerBlacklist(MWRender::getESM4ActorModels(mStore));
@@ -291,7 +291,6 @@ Nav::PlaceIndex World::prepareNavMesh(
     {
         NavMeshPreparation preparation(
             { .mStore = mStore,
-                .mReaders = mReaders,
                 .mResources = *mResourceSystem,
                 .mSettings = settings,
                 .mTiles = *mNavigatorTiles,

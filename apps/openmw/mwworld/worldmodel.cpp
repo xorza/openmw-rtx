@@ -34,12 +34,10 @@ CellStore& emplaceCellStore(
     ESM::RefId id,
     const T& cell,
     ESMStore& store,
-    ESM::ReadersCache& readers,
     std::unordered_map<ESM::RefId, CellStore>& cells
 ) {
-    const auto [it, inserted] = cells.emplace(
-        std::piecewise_construct, std::forward_as_tuple(id), std::forward_as_tuple(Cell(cell), store, readers)
-    );
+    const auto [it, inserted]
+        = cells.emplace(std::piecewise_construct, std::forward_as_tuple(id), std::forward_as_tuple(Cell(cell), store));
     assert(inserted);
     return it->second;
 }
@@ -47,14 +45,13 @@ CellStore& emplaceCellStore(
 CellStore* emplaceInteriorCellStore(
     std::string_view name,
     ESMStore& store,
-    ESM::ReadersCache& readers,
     std::unordered_map<ESM::RefId, CellStore>& cells
 ) {
     if (const ESM::Cell* cell = store.get<ESM::Cell>().search(name)) {
-        return &emplaceCellStore(cell->mId, *cell, store, readers, cells);
+        return &emplaceCellStore(cell->mId, *cell, store, cells);
     }
     if (const ESM4::Cell* cell = store.get<ESM4::Cell>().searchCellName(name); cell != nullptr && !cell->isExterior()) {
-        return &emplaceCellStore(cell->mId, *cell, store, readers, cells);
+        return &emplaceCellStore(cell->mId, *cell, store, cells);
     }
     return nullptr;
 }
@@ -113,7 +110,6 @@ CellStore* getOrCreateExterior(
     const ESM::ExteriorCellLocation& location,
     std::map<ESM::ExteriorCellLocation, MWWorld::CellStore*>& exteriors,
     ESMStore& store,
-    ESM::ReadersCache& readers,
     std::unordered_map<ESM::RefId, CellStore>& cells,
     bool triggerEvent
 ) {
@@ -123,7 +119,7 @@ CellStore* getOrCreateExterior(
     }
     auto [cell, created] = createExteriorCell(location, store);
     const ESM::RefId id = cell.getId();
-    CellStore* const cellStore = &emplaceCellStore(id, cell, store, readers, cells);
+    CellStore* const cellStore = &emplaceCellStore(id, cell, store, cells);
     exteriors.emplace(location, cellStore);
     if (created && triggerEvent) {
         MWBase::Environment::get().getLuaManager()->exteriorCreated(*cellStore);
@@ -149,7 +145,7 @@ MWWorld::CellStore& MWWorld::WorldModel::getOrInsertCellStore(const ESM::Cell& c
 }
 
 MWWorld::CellStore& MWWorld::WorldModel::insertCellStore(const ESM::Cell& cell) {
-    CellStore& cellStore = emplaceCellStore(cell.mId, cell, mStore, mReaders, mCells);
+    CellStore& cellStore = emplaceCellStore(cell.mId, cell, mStore, mCells);
     if (cell.mData.mFlags & ESM::Cell::Interior) {
         mInteriors.emplace(cell.mName, &cellStore);
     } else {
@@ -161,7 +157,7 @@ MWWorld::CellStore& MWWorld::WorldModel::insertCellStore(const ESM::Cell& cell) 
 }
 
 MWWorld::CellStore& MWWorld::WorldModel::insertCellStore(const ESM4::Cell& cell) {
-    CellStore& cellStore = emplaceCellStore(cell.mId, cell, mStore, mReaders, mCells);
+    CellStore& cellStore = emplaceCellStore(cell.mId, cell, mStore, mCells);
     if (cellStore.isExterior()) {
         mExteriors.emplace(cellStore.getCell()->getExteriorCellLocation(), &cellStore);
     } else {
@@ -211,16 +207,15 @@ void MWWorld::WorldModel::writeCell(ESM::ESMWriter& writer, CellStore& cell) con
     writer.endRecord(ESM::REC_CSTA);
 }
 
-MWWorld::WorldModel::WorldModel(MWWorld::ESMStore& store, ESM::ReadersCache& readers)
+MWWorld::WorldModel::WorldModel(MWWorld::ESMStore& store)
     : mStore(store)
-    , mReaders(readers)
     , mIdCache(static_cast<std::size_t>(Settings::cells().mPointersCacheSize), { ESM::RefId(), nullptr }) {
     mDraftCell.mId = draftCellId;
 }
 
 namespace MWWorld {
 CellStore& WorldModel::getExterior(ESM::ExteriorCellLocation location, bool forceLoad) const {
-    CellStore* cellStore = getOrCreateExterior(location, mExteriors, mStore, mReaders, mCells, true);
+    CellStore* cellStore = getOrCreateExterior(location, mExteriors, mStore, mCells, true);
 
     if (forceLoad && cellStore->getState() != CellStore::State_Loaded) {
         cellStore->load();
@@ -234,7 +229,7 @@ CellStore* WorldModel::findInterior(std::string_view name, bool forceLoad) const
     CellStore* cellStore = nullptr;
 
     if (it == mInteriors.end()) {
-        cellStore = emplaceInteriorCellStore(name, mStore, mReaders, mCells);
+        cellStore = emplaceInteriorCellStore(name, mStore, mCells);
         if (cellStore == nullptr) {
             return cellStore;
         }
@@ -270,7 +265,7 @@ CellStore* WorldModel::findCell(ESM::RefId id, bool forceLoad) const {
     }
 
     if (id == draftCellId) {
-        CellStore& cellStore = emplaceCellStore(id, Cell(mDraftCell), mStore, mReaders, mCells);
+        CellStore& cellStore = emplaceCellStore(id, Cell(mDraftCell), mStore, mCells);
         cellStore.load();
         return &cellStore;
     }
@@ -287,7 +282,7 @@ CellStore* WorldModel::findCell(ESM::RefId id, bool forceLoad) const {
         return nullptr;
     }
 
-    CellStore& cellStore = emplaceCellStore(id, *cell, mStore, mReaders, mCells);
+    CellStore& cellStore = emplaceCellStore(id, *cell, mStore, mCells);
 
     if (cellStore.isExterior()) {
         mExteriors.emplace(
@@ -413,8 +408,9 @@ MWWorld::Ptr MWWorld::WorldModel::getPtrByRefId(const ESM::RefId& name) {
     }
 
     // Now try the other cells
-    for (const ESM::Cell* cell : mStore.getRefCells(name)) {
-        if (mCells.contains(cell->mId)) {
+    for (const ESM::RefId& id : mStore.getReferences().cellsHolding(name)) {
+        const ESM::Cell* const cell = mStore.get<ESM::Cell>().search(id);
+        if (cell == nullptr || mCells.contains(id)) {
             continue;
         }
 
@@ -531,9 +527,7 @@ public:
     CellStore* getCellStore(const ESM::RefId& cellId) override {
         if (const auto* exteriorId = cellId.getIf<ESM::ESM3ExteriorCellRefId>()) {
             ESM::ExteriorCellLocation location(exteriorId->getX(), exteriorId->getY(), ESM::Cell::sDefaultWorldspaceId);
-            return getOrCreateExterior(
-                location, mWorldModel.mExteriors, mWorldModel.mStore, mWorldModel.mReaders, mWorldModel.mCells, false
-            );
+            return getOrCreateExterior(location, mWorldModel.mExteriors, mWorldModel.mStore, mWorldModel.mCells, false);
         }
         return mWorldModel.findCell(cellId);
     }

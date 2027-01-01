@@ -49,9 +49,13 @@ void ContentFile::add(const ContentCell& cell) {
     mWriter.startRecord(ESM::REC_CELL);
     cell.mCell.save(mWriter);
     for (const ContentReference& placed : cell.mReferences) {
-        if (placed.mMovedTo.has_value()) {
+        if (!placed.mMovedTo.empty()) {
             mWriter.writeHNT("MVRF", placed.mReference.mRefNum.toUint32());
-            mWriter.writeHNT("CNDT", std::array{ placed.mMovedTo->x, placed.mMovedTo->y });
+            if (const auto* const outdoors = placed.mMovedTo.getIf<ESM::ESM3ExteriorCellRefId>()) {
+                mWriter.writeHNT("CNDT", std::array{ outdoors->getX(), outdoors->getY() });
+            } else {
+                mWriter.writeHNCString("CNAM", placed.mMovedTo.getRefIdString());
+            }
         }
         placed.mReference.save(mWriter, false, false, placed.mIsDeleted);
     }

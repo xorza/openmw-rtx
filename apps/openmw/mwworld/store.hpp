@@ -7,8 +7,11 @@
 #include <span>
 #include <string>
 #include <unordered_map>
+#include <utility>
 #include <vector>
 
+#include <components/cellreferences/cellreferences.hpp>
+#include <components/cellreferences/cellreferencesbuilder.hpp>
 #include <components/common/random/rng.hpp>
 #include <components/common/text/algorithm.hpp>
 #include <components/esm/attr.hpp>
@@ -370,8 +373,10 @@ class Store<ESM::Cell> : public DynamicStore {
     DynamicInt mDynamicInt;
     DynamicExt mDynamicExt;
 
+    ESM::CellReferencesBuilder mReferences;
+
     const ESM::Cell* search(const ESM::Cell& cell) const;
-    void handleMovedCellRefs(ESM::ESMReader& esm, ESM::Cell* cell);
+    void addExterior(const ESM::RefId& id);
 
 public:
     using iterator = SharedIterator<ESM::Cell>;
@@ -380,7 +385,6 @@ public:
     const ESM::Cell* search(std::string_view name) const;
     const ESM::Cell* search(std::int32_t x, std::int32_t y) const;
     const ESM::Cell* searchStatic(std::int32_t x, std::int32_t y) const;
-    const ESM::Cell* searchOrCreate(std::int32_t x, std::int32_t y);
 
     const ESM::Cell* find(const ESM::RefId& id) const;
     const ESM::Cell* find(std::string_view id) const;
@@ -394,6 +398,9 @@ public:
     iterator intEnd() const;
     iterator extBegin() const;
     iterator extEnd() const;
+
+    /// What the cells read hold, once the last of them is: a cell read later adds to none of it.
+    ESM::CellReferences takeReferences() { return std::exchange(mReferences, {}).finish(); }
 
     std::size_t getSize() const override;
     std::size_t getExtSize() const;

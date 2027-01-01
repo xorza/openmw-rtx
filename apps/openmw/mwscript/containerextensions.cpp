@@ -115,7 +115,7 @@ public:
 
         // Explicit calls to non-unique actors affect the base record
         if (!R::implicit && ptr.getClass().isActor()
-            && MWBase::Environment::get().getESMStore()->getRefCount(ptr.getCellRef().getRefId()) > 1) {
+            && MWBase::Environment::get().getESMStore()->getReferences().count(ptr.getCellRef().getRefId()) > 1) {
             ptr.getClass().modifyBaseInventory(ptr.getCellRef().getRefId(), item, count);
             return;
         }
@@ -225,7 +225,7 @@ public:
 
         // Explicit calls to non-unique actors affect the base record
         if (!R::implicit && ptr.getClass().isActor()
-            && MWBase::Environment::get().getESMStore()->getRefCount(ptr.getCellRef().getRefId()) > 1) {
+            && MWBase::Environment::get().getESMStore()->getReferences().count(ptr.getCellRef().getRefId()) > 1) {
             ptr.getClass().modifyBaseInventory(ptr.getCellRef().getRefId(), item, -count);
             return;
         }

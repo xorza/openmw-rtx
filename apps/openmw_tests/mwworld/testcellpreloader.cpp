@@ -21,7 +21,6 @@
 #include <apps/openmw/mwworld/worldmodel.hpp>
 #include <components/esm/formid.hpp>
 #include <components/esm3/loadcell.hpp>
-#include <components/esm3/readerscache.hpp>
 #include <components/esm4/loadcell.hpp>
 #include <components/measures/constants.hpp>
 #include <components/resource/resourcesystem.hpp>
@@ -109,14 +108,13 @@ TEST(MWWorldCellPreloaderTest, aPreloadedCellIsStampedWhateverTheBudgetSays) {
         record.mCellFlags = ESM4::CELL_Interior;
         store.getWritable<ESM4::Cell>().insertStatic(record);
     }
-    ESM::ReadersCache readersCache;
-    WorldModel worldModel(store, readersCache);
+    WorldModel worldModel(store);
     MWBase::Environment environment;
     environment.setWorldModel(worldModel);
     environment.setESMStore(store);
     std::deque<CellStore> cells;
     for (const ESM4::Cell& record : records) {
-        cells.emplace_back(Cell(record), store, readersCache).load();
+        cells.emplace_back(Cell(record), store).load();
     }
 
     const VFS::Manager vfs;

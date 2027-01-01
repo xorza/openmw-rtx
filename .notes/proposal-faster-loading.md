@@ -209,21 +209,20 @@ and saved again has to hold the same records as today's build writes.
 
 Each batch leaves the tests green and is timed against the one before.
 
-3. **The table**, built beside today's lists and held against them on both contents. Then the counts and keys read it,
-   and the second reading goes. The fault where a deleted topic's next line is written to freed memory goes too.
-4. **Everyone reads the table**: play, saves, navigation mesh, distant objects, harness. The loops and lists go.
-   `omw shot --views=all` names the pictures moved, `omw release nav --against` the ways, and `omw repeat --pairs=10`
-   holds.
 5. **The smaller three.** Each player's next start prepares navigation once more, about 20 s on the large list, with no
    tile rebuilt, as every key holds `builtin.omwscripts` today. The map is held to pictures from before.
 6. **Saves.**
-7. **The content beside the renderer**, last, as it changes the start's order. The thread sanitizer runs a start, and a
+7. **The content beside the renderer**, last, as it changes the start's order. The grass's readers get the encoding,
+   as the content's owner then holds it. The thread sanitizer runs a start, and a
    missing file, a broken file, a refused card and a quit each end as they do today.
 
 When it lands, `docs/architecture.md` takes the table and the start's order, and `.notes/UPSTREAM.md` the files below.
 
 ## Changed
 
+- **The table and its readers landed as one batch**: the lists beside it could go only with their last reader.
+- **"One answer for all" needs no test of its own**: every reader loops over the same span, so none has a rule to differ
+  by. The table's cases are held through play's cells and the counts.
 - **The content file of a test is plain data given to `ContentFile`, in `components/testing`**, not a chained
   `ContentBuilder` beside the game's tests: the table's own tests, which link no game, write files too.
 

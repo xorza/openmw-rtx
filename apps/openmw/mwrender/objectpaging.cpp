@@ -29,14 +29,12 @@
 #include <components/common/random/rng.hpp>
 #include <components/esm/gameformat.hpp>
 #include <components/esm/path.hpp>
-#include <components/esm3/esmreader.hpp>
 #include <components/esm3/loadacti.hpp>
 #include <components/esm3/loadcell.hpp>
 #include <components/esm3/loadcont.hpp>
 #include <components/esm3/loaddoor.hpp>
 #include <components/esm3/loadligh.hpp>
 #include <components/esm3/loadstat.hpp>
-#include <components/esm3/readerscache.hpp>
 #include <components/esm4/loadacti.hpp>
 #include <components/esm4/loadcont.hpp>
 #include <components/esm4/loaddoor.hpp>
@@ -582,12 +580,12 @@ osg::ref_ptr<osg::Node> createBillboardInstances(
     return billboard.createInstances(instances);
 }
 
-PagedCellRef makePagedCellRef(const ESM::CellRef& value) {
+PagedCellRef makePagedCellRef(const ESM::PlacedReference& value) {
     return PagedCellRef{
-        .mRefId = value.mRefID,
-        .mRefNum = value.mRefNum,
-        .mPosition = value.mPos.asVec3(),
-        .mRotation = value.mPos.asRotationVec3(),
+        .mRefId = value.mName,
+        .mRefNum = value.mNumber,
+        .mPosition = value.mPosition.asVec3(),
+        .mRotation = value.mPosition.asRotationVec3(),
         .mScale = osg::Vec3f(value.mScale, value.mScale, value.mScale),
     };
 }
@@ -603,15 +601,12 @@ PagedCellRef makePagedCellRef(const ESM4::Reference& value) {
     };
 }
 
-// The walks tell a sink what each reference comes to, `assign` or `erase`, in the order the
-// content files stack; the paging reduces into a map and the ray tracer's collector into a
-// buffer it keeps.
+// The walks hand a sink each reference that stands; the paging gathers a map and the ray tracer's collector
+// a buffer it keeps.
 struct RefMap {
     std::map<ESM::RefNum, PagedCellRef> mRefs;
 
     void assign(const ESM::RefNum& refNum, const PagedCellRef& ref) { mRefs.insert_or_assign(refNum, ref); }
-
-    void erase(const ESM::RefNum& refNum) { mRefs.erase(refNum); }
 };
 
 template <class Sink>
@@ -620,64 +615,18 @@ void visitESM3References(
     const osg::Vec2i& startCell,
     const StaticRecords& records,
     Terrain::RefKinds kinds,
-    ESM::ReadersCache& readers,
     Sink& refs
 ) {
+    const ESM::CellReferences& references = records.getReferences();
     for (std::int32_t cellX = startCell.x(); static_cast<float>(cellX) < static_cast<float>(startCell.x()) + size;
         ++cellX) {
         for (std::int32_t cellY = startCell.y(); static_cast<float>(cellY) < static_cast<float>(startCell.y()) + size;
             ++cellY) {
-            const ESM::Cell* cell = records.searchExterior(cellX, cellY);
-            if (!cell) {
-                continue;
-            }
-            for (std::size_t i = 0; i < cell->mContextList.size(); ++i) {
-                try {
-                    const auto index = static_cast<std::size_t>(cell->mContextList[i].index);
-                    const ESM::ReadersCache::BusyItem reader = readers.get(index);
-                    cell->restore(*reader, i);
-                    ESM::CellRef ref;
-                    ESM::MovedCellRef cMRef;
-                    bool deleted = false;
-                    bool moved = false;
-                    while (ESM::Cell::getNextRef(
-                        *reader, ref, deleted, cMRef, moved, ESM::Cell::GetNextRefMode::LoadOnlyNotMoved
-                    )) {
-                        if (moved) {
-                            continue;
-                        }
-
-                        if (std::ranges::find(cell->mMovedRefs, ref.mRefNum, &ESM::MovedCellRef::mRefNum)
-                            != cell->mMovedRefs.end()) {
-                            continue;
-                        }
-
-                        std::int32_t type = records.findType(ref.mRefID);
-                        if (!typeFilter(type, size >= 2, kinds)) {
-                            continue;
-                        }
-                        if (deleted) {
-                            refs.erase(ref.mRefNum);
-                            continue;
-                        }
-                        refs.assign(ref.mRefNum, makePagedCellRef(ref));
-                    }
-                } catch (const std::exception& e) {
-                    Log(Debug::Warning) << "Failed to collect references from cell \"" << cell->getDescription()
-                                        << "\": " << e.what();
-                    continue;
+            for (const ESM::PlacedReference& placed : references.of(ESM::RefId::esm3ExteriorCell(cellX, cellY))) {
+                if (typeFilter(records.findType(placed.mName), size >= 2, kinds)
+                    && !references.extrasOf(placed).mIsDeleted) {
+                    refs.assign(placed.mNumber, makePagedCellRef(placed));
                 }
-            }
-            for (const auto& [ref, deleted] : cell->mLeasedRefs) {
-                if (deleted) {
-                    refs.erase(ref.mRefNum);
-                    continue;
-                }
-                std::int32_t type = records.findType(ref.mRefID);
-                if (!typeFilter(type, size >= 2, kinds)) {
-                    continue;
-                }
-                refs.assign(ref.mRefNum, makePagedCellRef(ref));
             }
         }
     }
@@ -690,8 +639,7 @@ std::map<ESM::RefNum, PagedCellRef> collectESM3References(
     Terrain::RefKinds kinds = Terrain::RefKinds::Paged
 ) {
     RefMap refs;
-    ESM::ReadersCache readers;
-    visitESM3References(size, startCell, StaticRecords(store), kinds, readers, refs);
+    visitESM3References(size, startCell, StaticRecords(store), kinds, refs);
     return std::move(refs.mRefs);
 }
 
@@ -758,11 +706,9 @@ std::map<ESM::RefNum, PagedCellRef> collectESM4References(
     return std::move(refs.mRefs);
 }
 
-/// `ObjectStorage`'s collector: the readers the walk opens, kept open for the next cell,
-/// and what the walk said of each reference.
+/// `ObjectStorage`'s collector.
 class RefBuffer final : public Terrain::RefCollector {
 public:
-    ESM::ReadersCache mReaders;
     Terrain::RefStack mStack;
 };
 } // namespace
@@ -1311,7 +1257,7 @@ void ObjectStorage::collect(
     buffer.mStack.clear();
 
     if (worldspace == ESM::Cell::sDefaultWorldspaceId) {
-        visitESM3References(size, startCell, records(), kinds, buffer.mReaders, buffer.mStack);
+        visitESM3References(size, startCell, records(), kinds, buffer.mStack);
     } else {
         visitESM4References(size, startCell, worldspace, kinds, buffer.mStack);
     }
@@ -1342,8 +1288,8 @@ std::int32_t StaticRecords::findType(const ESM::RefId& id) const {
     return mStore.findStatic(id);
 }
 
-const ESM::Cell* StaticRecords::searchExterior(const std::int32_t x, const std::int32_t y) const {
-    return mStore.get<ESM::Cell>().searchStatic(x, y);
+const ESM::CellReferences& StaticRecords::getReferences() const {
+    return mStore.getReferences();
 }
 
 std::optional<SceneUtil::LightCommon> StaticRecords::getLight(const ESM::RefId& id) const {

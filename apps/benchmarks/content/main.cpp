@@ -28,6 +28,7 @@
 #include <components/esm/position.hpp>
 #include <components/esm/refid.hpp>
 #include <components/esm3/loadcell.hpp>
+#include <components/esm3/loadmisc.hpp>
 #include <components/esm3/readerscache.hpp>
 #include <components/files/conversion.hpp>
 #include <components/platform/process.hpp>
@@ -73,14 +74,14 @@ struct Content {
             loader.load(files[i], index, nullptr);
         }
         mStore.setUp();
-        mStore.validateRecords(mReaders, nullptr);
+        mStore.validateRecords();
     }
 
     template <class Visitor>
     void forEachCell(Visitor&& visitor) {
         const Store<ESM::Cell>& cells = mStore.get<ESM::Cell>();
         for (std::size_t i = 0; i < cells.getSize(); ++i) {
-            CellStore cell(Cell(*cells.at(i)), mStore, mReaders);
+            CellStore cell(Cell(*cells.at(i)), mStore);
             cell.load();
             visitor(cell);
         }
@@ -91,7 +92,8 @@ std::string spell(const HashState& state) {
     return Common::spellHash(state.getWords());
 }
 
-/// The files given, and what became of them: every reference that stands, and each name's count, cells and key.
+/// The files given, and what became of them: every reference that stands, in order, and each name's count, cells and
+/// key.
 std::string makeLabel(const std::vector<std::filesystem::path>& files) {
     HashState given;
     for (const std::filesystem::path& file : files) {
@@ -103,17 +105,16 @@ std::string makeLabel(const std::vector<std::filesystem::path>& files) {
     Content content(files);
     HashState made;
     const auto addText = [&](const std::string_view text) { made.add(std::as_bytes(std::span(text))); };
-    std::set<std::string> names;
+    std::set<ESM::RefId> names;
     content.forEachCell([&](CellStore& cell) {
         addText(cell.getCell()->getDescription());
-        std::set<std::string> standing;
         cell.forEach(
             [&](const Ptr& ptr) {
                 const CellRef& reference = ptr.getCellRef();
                 const ESM::Position& at = reference.getPosition();
                 const std::string name = reference.getRefId().toDebugString();
-                names.insert(name);
-                standing.insert(
+                names.insert(reference.getRefId());
+                addText(
                     std::format(
                         "{} {} {} {} {} {} {} {} {} {} {} {} {} {}", reference.getRefNum().toString(), name,
                         reference.getScale(), at.pos[0], at.pos[1], at.pos[2], at.rot[0], at.rot[1], at.rot[2],
@@ -125,10 +126,16 @@ std::string makeLabel(const std::vector<std::filesystem::path>& files) {
             },
             true
         );
-        for (const std::string& reference : standing) {
-            addText(reference);
-        }
     });
+    for (const ESM::RefId& name : names) {
+        addText(std::format("{} {}", name.toDebugString(), content.mStore.getReferences().count(name)));
+        for (const ESM::RefId& cell : content.mStore.getReferences().cellsHolding(name)) {
+            addText(content.mStore.get<ESM::Cell>().find(cell)->getDescription());
+        }
+    }
+    for (const ESM::Miscellaneous& item : content.mStore.get<ESM::Miscellaneous>()) {
+        made.add(item.mData.mFlags & ESM::Miscellaneous::Key);
+    }
     return spell(given) + ' ' + spell(made);
 }
 

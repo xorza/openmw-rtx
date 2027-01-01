@@ -14,11 +14,9 @@
 #include <vector>
 
 #include <components/common/random/rng.hpp>
-#include <components/debug/debuglog.hpp>
 #include <components/esm/attr.hpp>
 #include <components/esm/defs.hpp>
 #include <components/esm/esmbridge.hpp>
-#include <components/esm/esmcommon.hpp>
 #include <components/esm/exteriorcelllocation.hpp>
 #include <components/esm/formid.hpp>
 #include <components/esm/generatedrefid.hpp>
@@ -552,45 +550,6 @@ const ESM::Cell* Store<ESM::Cell>::search(const ESM::Cell& cell) const {
     return search(cell.mId);
 }
 
-// this method *must* be called right after esm3.loadCell()
-void Store<ESM::Cell>::handleMovedCellRefs(ESM::ESMReader& esm, ESM::Cell* cell) {
-    ESM::CellRef ref;
-    ESM::MovedCellRef cMRef;
-    bool deleted = false;
-    bool moved = false;
-
-    ESM::ESM_Context ctx = esm.getContext();
-
-    // Handling MovedCellRefs, there is no way to do it inside loadcell
-    // TODO: verify above comment
-    //
-    // Get regular moved reference data. Adapted from CellStore::loadRefs. Maybe we can optimize the following
-    //  implementation when the oher implementation works as well.
-    while (ESM::Cell::getNextRef(esm, ref, deleted, cMRef, moved, ESM::Cell::GetNextRefMode::LoadOnlyMoved)) {
-        if (!moved) {
-            continue;
-        }
-
-        auto* cellAlt = const_cast<ESM::Cell*>(searchOrCreate(cMRef.mTarget[0], cMRef.mTarget[1]));
-
-        // Add data required to make reference appear in the correct cell.
-        // We should not need to test for duplicates, as this part of the code is pre-cell merge.
-        cell->mMovedRefs.push_back(cMRef);
-
-        // But there may be duplicates here!
-        auto iter = std::ranges::find_if(cellAlt->mLeasedRefs, ESM::CellRefTrackerPredicate(ref.mRefNum));
-        if (iter == cellAlt->mLeasedRefs.end()) {
-            cellAlt->mLeasedRefs.emplace_back(std::move(ref), deleted);
-        } else {
-            *iter = std::make_pair(std::move(ref), deleted);
-        }
-
-        cMRef.mRefNum.mIndex = 0;
-    }
-
-    esm.restoreContext(ctx);
-}
-
 const ESM::Cell* Store<ESM::Cell>::search(std::string_view name) const {
     auto it = mInt.find(name);
     if (it != mInt.end()) {
@@ -628,32 +587,20 @@ const ESM::Cell* Store<ESM::Cell>::searchStatic(std::int32_t x, std::int32_t y) 
     return nullptr;
 }
 
-const ESM::Cell* Store<ESM::Cell>::searchOrCreate(std::int32_t x, std::int32_t y) {
-    std::pair<std::int32_t, std::int32_t> key(x, y);
-    auto it = mExt.find(key);
-    if (it != mExt.end()) {
-        return (it->second);
+/// Makes the cell `id` where it is one outdoors that no file recorded yet.
+void Store<ESM::Cell>::addExterior(const ESM::RefId& id) {
+    const auto* const at = id.getIf<ESM::ESM3ExteriorCellRefId>();
+    if (at == nullptr || mCells.contains(id)) {
+        return;
     }
-
-    auto dit = mDynamicExt.find(key);
-    if (dit != mDynamicExt.end()) {
-        return dit->second;
-    }
-
-    ESM::Cell newCell;
-    newCell.mData.mX = x;
-    newCell.mData.mY = y;
-    newCell.mData.mFlags = ESM::Cell::HasWater;
-    newCell.mAmbi.mAmbient = 0;
-    newCell.mAmbi.mSunlight = 0;
-    newCell.mAmbi.mFog = 0;
-    newCell.mAmbi.mFogDensity = 0;
-    newCell.updateId();
-
-    ESM::Cell* newCellInserted = &mCells.emplace(newCell.mId, newCell).first->second;
-    mExt.emplace(key, newCellInserted);
-    mSharedExt.emplace_back(newCellInserted);
-    return newCellInserted;
+    ESM::Cell cell;
+    cell.mData.mX = at->getX();
+    cell.mData.mY = at->getY();
+    cell.mData.mFlags = ESM::Cell::HasWater;
+    cell.updateId();
+    ESM::Cell* const added = &mCells.emplace(id, std::move(cell)).first->second;
+    mExt.emplace(std::pair(at->getX(), at->getY()), added);
+    mSharedExt.push_back(added);
 }
 
 const ESM::Cell* Store<ESM::Cell>::find(const ESM::RefId& id) const {
@@ -722,53 +669,20 @@ RecordId Store<ESM::Cell>::load(ESM::ESMReader& esm) {
     ESM::Cell& cell = *emplacedCell;
     // Load the (x,y) coordinates of the cell, if it is an exterior cell,
     // so we can find the cell we need to merge with
-    if (cell.mData.mFlags & ESM::Cell::Interior) {
-        cell.loadCell(esm, true);
-        if (newCell) {
-            mInt[cell.mName] = &cell;
-            mSharedInt.push_back(&cell);
-        }
-    } else {
-        cell.loadCell(esm, false);
-        // handle moved ref (MVRF) subrecords
-        ESM::MovedCellRefTracker newMovedRefs;
-        std::swap(newMovedRefs, cell.mMovedRefs);
-        handleMovedCellRefs(esm, &cell);
-        std::swap(newMovedRefs, cell.mMovedRefs);
-        // push the new references on the list of references to manage
-        cell.postLoad(esm);
-        if (newCell) {
+    cell.loadCell(esm, false);
+    if (newCell) {
+        if (cell.isExterior()) {
             mExt[std::make_pair(cell.mData.mX, cell.mData.mY)] = &cell;
             mSharedExt.push_back(&cell);
         } else {
-            // merge lists of leased references, use newer data in case of conflict
-            for (const auto& movedRef : newMovedRefs) {
-                // remove reference from current leased ref tracker and add it to new cell
-                auto itOld = std::ranges::find(cell.mMovedRefs, movedRef.mRefNum, &ESM::MovedCellRef::mRefNum);
-                if (itOld != cell.mMovedRefs.end()) {
-                    if (movedRef.mTarget[0] != itOld->mTarget[0] || movedRef.mTarget[1] != itOld->mTarget[1]) {
-                        auto* wipecell = const_cast<ESM::Cell*>(search(itOld->mTarget[0], itOld->mTarget[1]));
-                        auto itLease = std::ranges::find_if(
-                            wipecell->mLeasedRefs, ESM::CellRefTrackerPredicate(movedRef.mRefNum)
-                        );
-                        if (itLease != wipecell->mLeasedRefs.end()) {
-                            wipecell->mLeasedRefs.erase(itLease);
-                        } else {
-                            Log(Debug::Error) << "Error: can't find " << movedRef.mRefNum.mIndex << " "
-                                              << movedRef.mRefNum.mContentFile << " in leasedRefs";
-                        }
-                    }
-                    *itOld = movedRef;
-                } else {
-                    cell.mMovedRefs.push_back(movedRef);
-                }
-            }
-
-            // We don't need to merge mLeasedRefs of cell / oldcell. This list is filled when another cell moves a
-            // reference to this cell, so the list for the new cell should be empty. The list for oldcell,
-            // however, could have leased refs in it and so should be kept.
+            mInt[cell.mName] = &cell;
+            mSharedInt.push_back(&cell);
         }
     }
+    for (const ESM::RefId& target : mReferences.read(esm, cell.mId)) {
+        addExterior(target);
+    }
+    esm.skipRecord();
 
     return RecordId(cell.mId, isDeleted);
 }

@@ -11,7 +11,6 @@
 #include <apps/openmw/mwworld/ptr.hpp>
 #include <apps/openmw/mwworld/worldmodel.hpp>
 #include <components/esm3/loadnpc.hpp>
-#include <components/esm3/readerscache.hpp>
 #include <components/esm4/loadcell.hpp>
 #include <components/esm4/loadrefr.hpp>
 #include <components/esm4/loadstat.hpp>
@@ -65,8 +64,7 @@ TEST(MWWorldPtrTest, underlyingLiveCellRefShouldBeDeregisteredOnDestruction) {
     npc.mId = ESM::RefId::stringRefId("Player");
     ESMStore store;
     store.insert(npc);
-    ESM::ReadersCache readersCache;
-    WorldModel worldModel(store, readersCache);
+    WorldModel worldModel(store);
     ESM::CellRef cellRef;
     cellRef.blank();
     cellRef.mRefID = npc.mId;
@@ -124,13 +122,12 @@ TEST(MWWorldPtrTest, esm4RefDisabledAtLoadShouldBeResolvableByFormId) {
     store.rebuildIdsIndex();
     store.getWritable<ESM4::Reference>().preprocessReferences(store.get<ESM4::Cell>());
 
-    ESM::ReadersCache readersCache;
-    WorldModel worldModel(store, readersCache);
+    WorldModel worldModel(store);
     MWBase::Environment environment;
     environment.setWorldModel(worldModel);
     environment.setESMStore(store);
 
-    CellStore cellStore(Cell(cell4), store, readersCache);
+    CellStore cellStore(Cell(cell4), store);
     cellStore.load();
 
     Ptr childPtr = worldModel.getPtr(childFormId);
@@ -174,13 +171,12 @@ TEST(MWWorldPtrTest, aLoadedCellStoreAnswersWhetherItHoldsAnIdWithoutWalkingItsR
     store.rebuildIdsIndex();
     store.getWritable<ESM4::Reference>().preprocessReferences(store.get<ESM4::Cell>());
 
-    ESM::ReadersCache readersCache;
-    WorldModel worldModel(store, readersCache);
+    WorldModel worldModel(store);
     MWBase::Environment environment;
     environment.setWorldModel(worldModel);
     environment.setESMStore(store);
 
-    CellStore cellStore(Cell(cell4), store, readersCache);
+    CellStore cellStore(Cell(cell4), store);
     cellStore.load();
 
     const ESM::RefId heldId = ESM::RefId(held.mId);

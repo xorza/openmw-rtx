@@ -35,31 +35,18 @@ constexpr bool holds(RefKinds set, RefKinds one) {
     return (static_cast<std::uint32_t>(set) & static_cast<std::uint32_t>(one)) != 0;
 }
 
-/// What a walk of the content files says of each reference, in the order the files stack, reduced
-/// the way they stack: a reference's last word wins, and a last word that deletes it leaves it out.
+/// What a walk says of each reference, whose last word wins: two files may each put one number in a cell of its own.
 /// Flat and sorted once, where a map makes a node per reference; kept by a collector and emptied per
 /// call, so a walk allocates nothing once it has held the most any cell said.
 class RefStack {
 public:
     void assign(const ESM::RefNum& refNum, const PagedCellRef& ref) {
-        mSaid.push_back(
-            Said{ .mRefNum = refNum, .mOrder = static_cast<std::uint32_t>(mSaid.size()), .mErased = false, .mRef = ref }
-        );
-    }
-
-    void erase(const ESM::RefNum& refNum) {
-        mSaid.push_back(
-            Said{ .mRefNum = refNum,
-                .mOrder = static_cast<std::uint32_t>(mSaid.size()),
-                .mErased = true,
-                .mRef = PagedCellRef{} }
-        );
+        mSaid.push_back(Said{ .mRefNum = refNum, .mOrder = static_cast<std::uint32_t>(mSaid.size()), .mRef = ref });
     }
 
     void clear() { mSaid.clear(); }
 
-    /// Every reference whose last word was not a deletion, that word, appended to `into` in
-    /// reference order.
+    /// The last word on every reference, appended to `into` in reference order.
     void reduceInto(std::vector<PagedCellRef>& into) {
         std::ranges::sort(mSaid, [](const Said& a, const Said& b) {
             return a.mRefNum < b.mRefNum || (a.mRefNum == b.mRefNum && a.mOrder < b.mOrder);
@@ -68,7 +55,7 @@ public:
         for (std::size_t at = 0; at < mSaid.size(); ++at) {
             const Said& said = mSaid[at];
             const bool last = at + 1 == mSaid.size() || !(mSaid[at + 1].mRefNum == said.mRefNum);
-            if (last && !said.mErased) {
+            if (last) {
                 into.push_back(said.mRef);
             }
         }
@@ -81,14 +68,13 @@ private:
         /// Which word this was, so the last on a reference is the one kept.
         std::uint32_t mOrder;
 
-        bool mErased;
         PagedCellRef mRef;
     };
 
     std::vector<Said> mSaid;
 };
 
-/// What one caller of `ObjectStorage::collect` keeps from one call to the next: the readers and
+/// What one caller of `ObjectStorage::collect` keeps from one call to the next: the
 /// buffers an implementation uses. Made by `makeCollector` and handed back to every call that caller
 /// makes, so a thread reuses them and two threads never share them.
 class RefCollector {

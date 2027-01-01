@@ -23,6 +23,9 @@ public:
         mLoader.load(file, index, nullptr);
     }
 
+    /// Once the last file is read, and what a test adds by hand is in the store.
+    void finish() { mStore.setUp(); }
+
 private:
     std::vector<ESM::GameFormat> mFormats;
     EsmLoader mLoader{ mStore, mReaders, nullptr, mFormats };

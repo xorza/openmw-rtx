@@ -81,6 +81,7 @@ set(hosted_depends
     openmw-measures
     openmw-lib
     openmw-components
+    openmw-cellreferences
     openmw-nav-types
     openmw-nav-tile
     openmw-nav-corpus

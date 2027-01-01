@@ -11,7 +11,6 @@
 #include <components/esm3/cellref.hpp>
 #include <components/esm3/loadcell.hpp>
 #include <components/esm3/loadnpc.hpp>
-#include <components/esm3/readerscache.hpp>
 #include <components/measures/worldposition.hpp>
 
 namespace MWRender {
@@ -25,8 +24,8 @@ struct Shore {
         mPlaced.mRefID = mNpc.mId;
         ESM::Cell cell;
         cell.blank();
-        mNear.emplace(MWWorld::Cell(cell), mStore, mReaders);
-        mFar.emplace(MWWorld::Cell(cell), mStore, mReaders);
+        mNear.emplace(MWWorld::Cell(cell), mStore);
+        mFar.emplace(MWWorld::Cell(cell), mStore);
     }
 
     /// A reference standing at `at`, which no float holds where its figures are not one.
@@ -39,7 +38,6 @@ struct Shore {
     ESM::NPC mNpc;
     ESM::CellRef mPlaced;
     MWWorld::ESMStore mStore;
-    ESM::ReadersCache mReaders;
     std::optional<MWWorld::CellStore> mNear;
     std::optional<MWWorld::CellStore> mFar;
 };

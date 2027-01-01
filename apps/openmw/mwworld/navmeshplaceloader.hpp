@@ -2,7 +2,6 @@
 
 #include <list>
 #include <memory>
-#include <mutex>
 #include <stop_token>
 #include <vector>
 
@@ -17,7 +16,6 @@
 
 namespace ESM {
 class LandData;
-class ReadersCache;
 } // namespace ESM
 
 namespace Nav {
@@ -34,7 +32,7 @@ class ESMStore;
 /// A part of the world as it stands before play, which the game's own cells know nothing of.
 struct LoadedPlace {
     struct Cell {
-        Cell(const ESM::Cell& record, const ESMStore& store, ESM::ReadersCache& readers);
+        Cell(const ESM::Cell& record, const ESMStore& store);
         ~Cell();
 
         CellStore mCell;
@@ -59,13 +57,8 @@ struct LoadedPlace {
 /// **Loads a place as the game loads it**, so that its tiles are those play asks for. Any thread's.
 class NavMeshPlaceLoader {
 public:
-    /// All of it outlives this. Nothing else reads `readers` meanwhile.
-    NavMeshPlaceLoader(
-        const ESMStore& store,
-        ESM::ReadersCache& readers,
-        Resource::ResourceSystem& resources,
-        const Nav::BuildSettings& settings
-    );
+    /// All of it outlives this.
+    NavMeshPlaceLoader(const ESMStore& store, Resource::ResourceSystem& resources, const Nav::BuildSettings& settings);
 
     ~NavMeshPlaceLoader() = default;
 
@@ -77,15 +70,11 @@ public:
 
 private:
     const ESMStore& mStore;
-    ESM::ReadersCache& mReaders;
     Resource::ResourceSystem& mResources;
     const Nav::BuildSettings& mSettings;
 
     /// Its own, which goes with it: the game's are the physics'.
     Resource::BulletShapeManager mShapes;
-
-    /// The content files have no lock of their own.
-    std::mutex mReading;
 
     std::unique_ptr<const LoadedPlace> load(const InteriorPlace& place, const std::stop_token& stop);
     std::unique_ptr<const LoadedPlace> load(const ExteriorPlace& place, const std::stop_token& stop);

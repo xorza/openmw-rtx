@@ -20,7 +20,6 @@
 #include <components/common/time/clock.hpp>
 #include <components/contentstore/key.hpp>
 #include <components/crashcatcher/crashinstall.hpp>
-#include <components/esm3/readerscache.hpp>
 #include <components/nav/navigator/navigator.hpp>
 #include <components/nav/store/placeindex.hpp>
 #include <components/nav/store/tilepack.hpp>
@@ -93,13 +92,10 @@ NavBuild buildWorld(const CellAddress& only, const std::uint32_t every, const st
     NavBuild build;
     {
         Nav::TileStore store(folder);
-        // Not the world's, which it reads its own cells by.
-        ESM::ReadersCache readers;
         const std::optional<std::chrono::nanoseconds> cpuBefore = readCpuTime();
         const std::chrono::steady_clock::time_point begun = std::chrono::steady_clock::now();
         MWWorld::NavMeshPreparation preparation(
             { .mStore = world.getStore(),
-                .mReaders = readers,
                 .mResources = *MWBase::Environment::get().getResourceSystem(),
                 .mSettings = world.getNavigator()->getSettings().mRecast,
                 .mTiles = store,

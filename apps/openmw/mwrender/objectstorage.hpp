@@ -14,7 +14,7 @@
 #include <components/vfs/pathutil.hpp>
 
 namespace ESM {
-struct Cell;
+class CellReferences;
 }
 
 namespace MWWorld {
@@ -34,7 +34,7 @@ public:
     /// The record type a base record id names, or 0.
     std::int32_t findType(const ESM::RefId& id) const;
 
-    const ESM::Cell* searchExterior(std::int32_t x, std::int32_t y) const;
+    const ESM::CellReferences& getReferences() const;
 
     std::optional<SceneUtil::LightCommon> getLight(const ESM::RefId& id) const;
 

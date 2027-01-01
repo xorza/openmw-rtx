@@ -8,6 +8,7 @@ target_sources(
     PRIVATE
         bsa/testbsafile.cpp
         bsa/testcompressedbsafile.cpp
+        cellreferences/cellreferences.cpp
         contentstore/key.cpp
         contentstore/stampedrecords.cpp
         contentstore/store.cpp
@@ -201,6 +202,7 @@ target_link_libraries(
     components-tests
     PRIVATE
         SDL3::SDL3
+        openmw-cellreferences
         openmw-rtx-test-support
         openmw-testing
         openmw-test-options
