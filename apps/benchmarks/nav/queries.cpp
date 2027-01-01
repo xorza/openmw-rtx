@@ -10,7 +10,6 @@
 #include <benchmark/benchmark.h> // IWYU pragma: keep: the library's one public header
 #include <osg/Vec3f>
 
-#include <apps/components_tests/nav/settings.hpp>
 #include <apps/components_tests/nav/smallmesh.hpp>
 #include <apps/components_tests/nav/voxelscene.hpp>
 #include <components/nav/mesh/meshqueries.hpp>
