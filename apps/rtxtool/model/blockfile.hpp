@@ -37,6 +37,11 @@ std::string_view trimmed(std::string_view text);
 /// about a trailing comma.
 std::vector<std::string> splitNames(std::string_view text);
 
+/// `name` as a field's value that `BlockFile::name` reads back whole: in double quotes where a blank or a pair of
+/// quotes at its ends would be lost. The content has cells whose names end in a space, and an editor strips one that
+/// ends a line.
+std::string describeName(std::string_view name);
+
 /// One `field = value` line of a block, and the line it was written on.
 struct BlockField {
     std::string mName;
@@ -46,6 +51,7 @@ struct BlockField {
 
 /// One `[name]` section and its fields, in the order they were written.
 struct Block {
+    /// All that stands between the brackets, spaces too.
     std::string mName;
 
     /// The line the section opens on, which a refusal of the whole block names.
@@ -140,6 +146,9 @@ public:
 
     /// A whole number of days from the one a new game begins on.
     std::int32_t day(const BlockField& field) const;
+
+    /// A name the content gives, without the double quotes round it where it has them.
+    std::string name(const BlockField& field) const;
 
     /// A weapon's id as the content files spell it, which only the game can resolve: here,
     /// anything but nothing.

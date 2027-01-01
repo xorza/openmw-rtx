@@ -103,7 +103,7 @@ Approach Stand::approachFrom(const float left, const float behind, const float s
 
 bool readPlace(const BlockFile& file, const BlockField& field, Place& place) {
     if (field.mName == "cell") {
-        place.mStand.mCell = CellAddress(field.mValue);
+        place.mStand.mCell = CellAddress(file.name(field));
     } else if (field.mName == "pos") {
         place.mStand.mEye = file.point(field);
     } else if (field.mName == "look") {

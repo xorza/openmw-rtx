@@ -38,6 +38,11 @@ bool splitExactly(std::string_view text, std::span<std::string_view> into) {
 
     return true;
 }
+
+/// Whether `text` opens and ends with a double quote, each its own.
+bool isQuoted(const std::string_view text) {
+    return text.size() >= 2 && text.front() == '"' && text.back() == '"';
+}
 } // namespace
 
 std::optional<Measures::WorldPosition> parsePosition(std::string_view text) {
@@ -112,6 +117,11 @@ std::vector<std::string> splitNames(std::string_view text) {
     return names;
 }
 
+std::string describeName(const std::string_view name) {
+    const bool isWhole = trimmed(name).size() == name.size() && !isQuoted(name);
+    return isWhole ? std::string(name) : std::format("\"{}\"", name);
+}
+
 BlockFile::BlockFile(std::istream& in, std::string source)
     : mSource(std::move(source)) {
     std::size_t number = 0;
@@ -127,7 +137,7 @@ BlockFile::BlockFile(std::istream& in, std::string source)
                 refuse(number, "a section's name is not closed by ]");
             }
 
-            mBlocks.push_back(Block{ .mName = std::string(trimmed(text.substr(1, text.size() - 2))), .mLine = number });
+            mBlocks.push_back(Block{ .mName = std::string(text.substr(1, text.size() - 2)), .mLine = number });
             continue;
         }
 
@@ -318,11 +328,17 @@ std::int32_t BlockFile::day(const BlockField& field) const {
     return *value;
 }
 
+std::string BlockFile::name(const BlockField& field) const {
+    const std::string_view text = field.mValue;
+    return std::string(isQuoted(text) ? text.substr(1, text.size() - 2) : text);
+}
+
 std::string BlockFile::weaponId(const BlockField& field) const {
-    if (field.mValue.empty()) {
+    std::string id = name(field);
+    if (id.empty()) {
         refuseValue(field, "names no weapon");
     }
 
-    return field.mValue;
+    return id;
 }
 } // namespace RtxTool

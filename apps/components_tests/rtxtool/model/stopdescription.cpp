@@ -219,7 +219,8 @@ TEST(RtxViewpointTest, theBlockItPrintsIsTheBlockTheViewFileReads) {
     // **An armed place writes its weapon**, or a window flown with it pastes a view that
     // measures the world alone.
     RtxTool::Place armed = spot;
-    armed.mStand.mArms = "iron longsword";
+    armed.mStand.mArms = "iron longsword ";
+    armed.mStand.mCell = RtxTool::CellAddress::interior("Shrine ");
     const std::filesystem::path fourth = TestingOpenMW::currentTestDirPath() / "viewpoint-armed.cfg";
     {
         std::ofstream out(fourth);
@@ -227,7 +228,8 @@ TEST(RtxViewpointTest, theBlockItPrintsIsTheBlockTheViewFileReads) {
     }
     const std::vector<RtxTool::View> held = loadViews(fourth);
     ASSERT_EQ(held.size(), 1u);
-    EXPECT_EQ(held.front().mPlace.mStand.mArms, "iron longsword");
+    EXPECT_EQ(held.front().mPlace.mStand.mArms, "iron longsword ") << "to the space at its end";
+    EXPECT_EQ(held.front().mPlace.mStand.mCell.getSpelling(), "Shrine ");
 }
 
 /// A window opened by `--cell` has no view to replace: `stopFor` names the stop after the cell, and

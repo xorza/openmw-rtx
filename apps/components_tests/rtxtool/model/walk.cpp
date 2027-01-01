@@ -108,6 +108,12 @@ TEST(RtxWalkTest, aWalkIsWrittenAsItsFileReadsIt) {
         "[balmora-guar]\n# arrived after 3.0 s\ncell = -3,-2\nwalker = guar\nfrom = -22528.1, 0.5, 100\nto = 1, 2, 3\n"
     );
 
+    Walk spaced = walk;
+    spaced.mName = "shrine-rat ";
+    spaced.mCell = CellAddress::interior("Shrine ");
+    spaced.mWalker = "rat ";
+    EXPECT_EQ(readText(describeWalk(spaced, "on its way")).mWalks, std::vector<Walk>{ spaced });
+
     const WalkList list
         = readText(text + "[a room]\ncell = Addamasartus\n[plain]\ncell = 1,2\nfrom = 0,0,0\nto = 1,1,1\n");
     ASSERT_EQ(list.mWalks.size(), 2u);

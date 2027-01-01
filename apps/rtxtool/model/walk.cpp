@@ -59,9 +59,9 @@ WalkList readWalks(const BlockFile& file) {
         bool names = false;
         for (const BlockField& field : block.mFields) {
             if (field.mName == "cell") {
-                cell = CellAddress(field.mValue);
+                cell = CellAddress(file.name(field));
             } else if (field.mName == "walker") {
-                walker = field.mValue;
+                walker = file.name(field);
                 names = true;
             } else if (field.mName == "from") {
                 from = file.point(field).narrowed();
@@ -94,8 +94,8 @@ WalkList readWalks(const BlockFile& file) {
 std::string describeWalk(const Walk& walk, const std::string_view came) {
     return std::format(
         "[{}]\n# {}\ncell = {}\nwalker = {}\nfrom = {}, {}, {}\nto = {}, {}, {}\n", walk.mName, came,
-        walk.mCell.getSpelling(), walk.mWalker, walk.mFrom.x, walk.mFrom.y, walk.mFrom.z, walk.mTo.x, walk.mTo.y,
-        walk.mTo.z
+        describeName(walk.mCell.getSpelling()), describeName(walk.mWalker), walk.mFrom.x, walk.mFrom.y, walk.mFrom.z,
+        walk.mTo.x, walk.mTo.y, walk.mTo.z
     );
 }
 

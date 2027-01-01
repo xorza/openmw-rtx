@@ -17,6 +17,13 @@ TEST(RtxNavBuildTest, theMeshesReadBackAsTheyWereWritten) {
     EXPECT_EQ(readMeshes(BlockFile(in, "meshes.cfg")), places);
 }
 
+/// The content has cells whose names end in a space. Read back without it, one was gone and another new.
+TEST(RtxNavBuildTest, aPlaceWhoseNameEndsInASpaceIsHeldAgainstItself) {
+    const std::vector<PlaceMeshes> places{ { "Shrine ", { 1, 2 } } };
+    std::istringstream in(describeMeshes(places));
+    EXPECT_TRUE(findMoved(places, readMeshes(BlockFile(in, "meshes.cfg"))).empty());
+}
+
 /// Equal meshes may stand twice in a place, and each is held against one; a place on one side alone moved whole.
 TEST(RtxNavBuildTest, aMeshMovedIsOneThePlaceHadNot) {
     const std::vector<PlaceMeshes> before{ { "a", { 1, 2, 2, 3 } }, { "b", { 4 } }, { "gone", { 5, 6 } },

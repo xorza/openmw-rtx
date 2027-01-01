@@ -1,8 +1,10 @@
+#include <array>
 #include <optional>
 #include <sstream>
 #include <stdexcept>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 #include <gtest/gtest.h>
@@ -128,6 +130,28 @@ TEST(RtxBlockFileTest, blocksKeepTheFilesOrderAndARepeatedNameIsTwo) {
         "places.cfg:4: a second \"speed\" in [a], which line 2 already sets"
     );
     EXPECT_EQ(readBlocks("[a]\nspeed = 1\n[b]\nspeed = 2\n").getBlocks().size(), 2u);
+
+    // A name is kept to the space, and the line round it is not.
+    EXPECT_EQ(readBlocks(" [a ] \n").getBlocks()[0].mName, "a ");
+}
+
+/// **A name is read back as it was written**, whatever stands at its ends, and is quoted only where it must be. One
+/// written by hand may be quoted or not.
+TEST(RtxBlockFileTest, aNameIsReadBackToTheSpace) {
+    const auto read = [](const std::string& value) {
+        const BlockFile file = readBlocks("[a]\ncell = " + value + "\n");
+        return file.name(file.getBlocks()[0].mFields[0]);
+    };
+    const std::array<std::pair<const char*, const char*>, 9> names{ { { "Shrine", "Shrine" },
+        { "Balmora, Guild of Mages", "Balmora, Guild of Mages" }, { "Shrine ", "\"Shrine \"" },
+        { "\tShrine", "\"\tShrine\"" }, { " ", "\" \"" }, { "", "" }, { "\"Shrine\"", "\"\"Shrine\"\"" },
+        { "The \"Shrine\"", "The \"Shrine\"" }, { "\"", "\"" } } };
+    for (const auto& [name, written] : names) {
+        SCOPED_TRACE(name);
+        EXPECT_EQ(describeName(name), written);
+        EXPECT_EQ(read(describeName(name)), name);
+    }
+    EXPECT_EQ(read("\"Shrine\""), "Shrine");
 }
 
 /// The views keep the file's order, which is what `--list-views` prints, and a view file

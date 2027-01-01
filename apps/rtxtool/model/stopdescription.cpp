@@ -17,6 +17,7 @@
 #include <components/sky/weather.hpp>
 #include <components/upscaling/upscaling.hpp>
 
+#include "blockfile.hpp"
 #include "hourdescription.hpp"
 
 namespace RtxTool {
@@ -83,8 +84,8 @@ std::string describeBlock(const Place& place) {
     const Measures::WorldPosition& eye = *place.mStand.mEye;
     const Measures::WorldPosition look = place.mStand.getLook();
     block += std::format(
-        "cell = {}\npos = {}, {}, {}\nlook = {}, {}, {}\n", place.mStand.mCell.getSpelling(), eye.x(), eye.y(), eye.z(),
-        look.x(), look.y(), look.z()
+        "cell = {}\npos = {}, {}, {}\nlook = {}, {}, {}\n", describeName(place.mStand.mCell.getSpelling()), eye.x(),
+        eye.y(), eye.z(), look.x(), look.y(), look.z()
     );
 
     // Each condition only where the window was not at the file's own, because one written down fixes the place
@@ -103,7 +104,7 @@ std::string describeBlock(const Place& place) {
     }
 
     if (!place.mStand.mArms.empty()) {
-        block += std::format("arms = {}\n", place.mStand.mArms);
+        block += std::format("arms = {}\n", describeName(place.mStand.mArms));
     }
 
     // Always where it is known, since no air is the file's own: one left out is whatever the

@@ -44,13 +44,13 @@ TEST(RtxNavRecordTest, aWayThatLeadsRoundIsNoDirectOne) {
 TEST(RtxNavRecordTest, theRecordReadsBackAsItWasWritten) {
     const std::vector<EdgesAsked> edges{ asked("Balmora, Guild of Mages", "person", sPerson, { { 1, 2 }, { 3, 17 } }),
         asked("-3,-2", "smallest", sSmall, {}, { { 0, 4 } }, EdgesFailed{}),
-        asked("b", "person", sPerson, { { 1, 2 }, { 2, 3 } }, {}, EdgesFailed{ { { 1, 2 } }, { { 2, 3 } } }) };
+        asked("b ", "person", sPerson, { { 1, 2 }, { 2, 3 } }, {}, EdgesFailed{ { { 1, 2 } }, { { 2, 3 } } }) };
     const std::string text = describeEdges(edges);
     EXPECT_EQ(
         text,
         "[Balmora, Guild of Mages]\nwalker = person\nhalf = 29.5, 28.5, 66.5\nasked = 9\nlost = 1-2, 3-17\n"
         "[-3,-2]\nwalker = smallest\nhalf = 10, 10, 20\nasked = 9\nround = 0-4\nasked over links = 0\n"
-        "[b]\nwalker = person\nhalf = 29.5, 28.5, 66.5\nasked = 9\nlost = 1-2, 2-3\nasked over links = 2\n"
+        "[b ]\nwalker = person\nhalf = 29.5, 28.5, 66.5\nasked = 9\nlost = 1-2, 2-3\nasked over links = 2\n"
         "lost over links = 1-2\nround over links = 2-3\n"
     );
     std::istringstream in(text);
