@@ -7,7 +7,7 @@
 #include <apps/openmw/mwrender/rtx/run/rtxsettings.hpp>
 #include <components/rtx/frame/renderprofile.hpp>
 #include <components/rtx/mirror/cells/read/cellgrid.hpp>
-#include <components/rtx/renderer/nullrenderer.hpp>
+#include <components/rtx/renderer/nullbackend.hpp>
 #include <components/rtx/renderer/rendereroptions.hpp>
 #include <components/rtx/renderer/verticalsync.hpp>
 #include <components/settings/categories.hpp>
@@ -17,19 +17,19 @@ namespace MWRender {
 namespace {
 /// The null backend, counting the calls whose cost on a card is a rebuild, and keeping the sync, which its
 /// profile does not.
-class CountingBackend final : public Rtx::NullRenderer {
+class CountingBackend final : public Rtx::NullBackend {
 public:
     CountingBackend()
-        : NullRenderer(Rtx::RendererOptions{}) {}
+        : NullBackend(Rtx::RendererOptions{}) {}
 
     void setUpscale(const Upscaling::Upscale upscale) override {
         ++mUpscaled;
-        NullRenderer::setUpscale(upscale);
+        NullBackend::setUpscale(upscale);
     }
 
     void setAnisotropy(const std::uint32_t anisotropy) override {
         ++mAnisotropySet;
-        NullRenderer::setAnisotropy(anisotropy);
+        NullBackend::setAnisotropy(anisotropy);
     }
 
     void setVerticalSync(const Rtx::VerticalSync mode) override { mSync = mode; }
@@ -64,7 +64,7 @@ Rtx::RenderProfile appliedOf(const Settings::CategorySettingVector& changed) {
 /// **Each setting the menu names moves its own value and no other**: every one of the six taken alone, held
 /// against a backend nothing moved.
 TEST(RtxFrameSettingsTest, eachSettingNamedMovesItsOwnValueAlone) {
-    const Rtx::RenderProfile fresh = Rtx::NullRenderer(Rtx::RendererOptions{}).getProfile();
+    const Rtx::RenderProfile fresh = Rtx::NullBackend(Rtx::RendererOptions{}).getProfile();
     const auto held
         = [&](const Rtx::RenderProfile& profile, const Upscaling::Upscale upscale, const bool indirect,
               const std::uint32_t rays, const std::uint32_t anisotropy, const float gamma, const bool hdr = false) {

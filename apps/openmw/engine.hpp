@@ -246,6 +246,8 @@ class Engine {
 
     /// Loads the save the command line named, but where the player asked to quit meanwhile.
     void openSave(Loading::Listener& screen);
+    /// Starts the game the command line asked for in place of the menu, but where the player asked to quit meanwhile.
+    void startNewGame(Loading::Listener& screen);
 
     void openMainMenu();
 

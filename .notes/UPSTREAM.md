@@ -79,11 +79,14 @@ Accessors, stamps and hooks on state upstream already keeps:
   `Listener::setStages` says so.
   `LoadingScreen` keeps no progress of its own, and `saveGame` and `loadGame` set their range and label once their load
   is open.
-- **All of the start's work is one table under one loading screen** (`Engine::load`), the save on the command line
-  included, and both logos play after it (`Engine::openMainMenu`). Each step filled a bar of its own, and the company's
-  logo stood before a loading screen and the game's after it. Content files share one bar in `World::loadContentFiles`
-  and in `EsmLoader`'s `shallowLoad`. A quit asked under the screen no longer loads the save or a
-  new game first.
+- **All of the start's work is one table under one loading screen** (`Engine::load`), the save on the command line or a
+  new game included, and both logos play after it (`Engine::openMainMenu`). Each step filled a bar of its own, and the
+  company's logo stood before a loading screen and the game's after it. Content files share one bar in
+  `World::loadContentFiles` and in `EsmLoader`'s `shallowLoad`. A quit asked under the screen no longer loads the save
+  or a new game first.
+- **The window is shown with the loading screen's first picture** (`Engine::load`, `Renderer::showWindow`), and
+  `LoadingScreen::mLastRenderTime` starts before any time there is. At nought, a low frame-rate limit held the first
+  draw back, and the window stood empty through the whole load.
 - **A cell change is one load, the navigator's wait inside it** (`Scene::awaitChangedWorld`). `Scene::mCellLoaded` and
   its two calls go, by which `World::update` waited a frame later, after a new game's video. An interior's change tells
   the navigator of its cell itself, as an exterior's did.

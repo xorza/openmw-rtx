@@ -25,12 +25,9 @@ namespace {
 constexpr double sSettleSeconds = 0.1;
 } // namespace
 
-RtxWindow::RtxWindow(
-    const std::optional<SDL_WindowFlags> surface,
-    const bool hidden,
-    const std::optional<glm::ivec2> pixels
-)
-    : mHasSurface(surface.has_value()) {
+RtxWindow::RtxWindow(const std::optional<SDL_WindowFlags> surface, const std::optional<glm::ivec2> pixels)
+    : mHasSurface(surface.has_value())
+    , mPixels(pixels) {
     // The backend's own flags, and no `SDL_GL_SetAttribute`: no GL context is ever made.
     mWindow.reset(openWindow(
         surface.value_or(SDL_WindowFlags{ 0 }),
@@ -42,26 +39,21 @@ RtxWindow::RtxWindow(
     if (const char* const driver = SDL_GetCurrentVideoDriver()) {
         Crash::annotate("video driver", driver);
     }
+}
 
-    // Hidden and not absent: a surface still needs a window, and a swapchain on one nobody is looking at
-    // costs a present per frame, so a headless run is the same renderer rather than a second path.
-    if (hidden) {
-        return;
-    }
+void RtxWindow::show() {
     SDL_ShowWindow(mWindow.get());
+    // A desktop may give a window another size as it shows it, as a tiling one does.
+    SDL_SyncWindow(mWindow.get());
 
     // A hidden Wayland window takes the largest scale of any display, and keeps its size in
     // points on the display it shows on: a run's pixels are made again at that one's density.
-    if (!pixels.has_value()) {
-        return;
-    }
-    SDL_SyncWindow(mWindow.get());
-    if (readSize() == Convert::toOsg(*pixels)) {
+    if (!mPixels.has_value() || readSize() == Convert::toOsg(*mPixels)) {
         return;
     }
     const float density = SDLUtil::pixelDensity(mWindow.get());
     SDL_SetWindowSize(
-        mWindow.get(), SDLUtil::windowPoints(pixels->x, density), SDLUtil::windowPoints(pixels->y, density)
+        mWindow.get(), SDLUtil::windowPoints(mPixels->x, density), SDLUtil::windowPoints(mPixels->y, density)
     );
     SDL_SyncWindow(mWindow.get());
 }

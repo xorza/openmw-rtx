@@ -175,6 +175,10 @@ public:
     /// The window the renderer made, for input and the GUI's scale.
     virtual SDL_Window* getWindow() const = 0;
 
+    /// Puts the window on the screen, at the size it has there. The caller draws a frame next, so that it is not seen
+    /// empty. Nothing for a renderer that showed its window already.
+    virtual void showWindow() {}
+
     /// Where the frame lands in the window: the frame's size, which is the screen's size to
     /// everything that asks — the GUI, the projection, input, Lua — and the rectangle it is
     /// shown in.

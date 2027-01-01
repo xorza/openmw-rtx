@@ -16,7 +16,7 @@
 #include <components/rtx/renderer/framedescriber.hpp>
 #include <components/rtx/renderer/framereport.hpp>
 #include <components/rtx/renderer/framesinflight.hpp>
-#include <components/rtx/renderer/nullrenderer.hpp>
+#include <components/rtx/renderer/nullbackend.hpp>
 #include <components/rtx/renderer/picturerenderer.hpp>
 #include <components/rtx/renderer/renderer.hpp>
 #include <components/rtx/renderer/rendereroptions.hpp>
@@ -64,9 +64,9 @@ Viewpoint viewOf(const std::uint32_t width, const std::uint32_t height) {
 /// The ring a backend keeps, kept by a renderer with no device: each frame reported once and
 /// in order, the frame behind collected only where the next would not fit, and a skipped
 /// frame numbered where a placement opened it, and never reported.
-TEST(RtxNullRendererTest, eachFrameIsReportedOnceInOrderAndCollectedOnlyWhereTheRingIsFull) {
+TEST(RtxNullBackendTest, eachFrameIsReportedOnceInOrderAndCollectedOnlyWhereTheRingIsFull) {
     static_assert(sFramesInFlight == 2, "the frames below fill a ring of two");
-    NullRenderer renderer(optionsOf(8, 4));
+    NullBackend renderer(optionsOf(8, 4));
     SceneIdentities identities;
     const SceneDesc scene(identities);
     renderer.standScene(SceneSlot::world(), scene);
@@ -109,8 +109,8 @@ TEST(RtxNullRendererTest, eachFrameIsReportedOnceInOrderAndCollectedOnlyWhereThe
 
 /// **A frame is described as a device's renderer describes it**, by the core's describer: its constants
 /// those a describer of its own makes of the same request, and the air held stands in the next frame's carry.
-TEST(RtxNullRendererTest, aFrameIsDescribedAsTheCoreDescribesItAndTheAirHeldIsCarried) {
-    NullRenderer renderer(optionsOf(8, 4));
+TEST(RtxNullBackendTest, aFrameIsDescribedAsTheCoreDescribesItAndTheAirHeldIsCarried) {
+    NullBackend renderer(optionsOf(8, 4));
     SceneIdentities identities;
     const SceneDesc scene(identities);
     renderer.standScene(SceneSlot::world(), scene);
@@ -133,15 +133,15 @@ TEST(RtxNullRendererTest, aFrameIsDescribedAsTheCoreDescribesItAndTheAirHeldIsCa
 /// asked for no denoiser reports none where the profile wants one, and one traced before a
 /// menu turned the upscaler on reports none, collected after it. And the profile holds what
 /// the upscaler the run asked for came to, never `auto`: FSR, with no device to offer DLSS.
-TEST(RtxNullRendererTest, aFrameReportsTheReconstructionItWasTracedUnder) {
+TEST(RtxNullBackendTest, aFrameReportsTheReconstructionItWasTracedUnder) {
     for (const Upscaling::UpscalerChoice asked : Upscaling::sUpscalerMenu) {
         RendererOptions options = optionsOf(8, 4);
         options.mRun.mProfile.mUpscaler = asked;
-        EXPECT_EQ(NullRenderer(options).getProfile().mUpscaler, Upscaling::UpscalerChoice::Fsr)
+        EXPECT_EQ(NullBackend(options).getProfile().mUpscaler, Upscaling::UpscalerChoice::Fsr)
             << Upscaling::sUpscalerNames.name(asked);
     }
 
-    NullRenderer renderer(optionsOf(8, 4));
+    NullBackend renderer(optionsOf(8, 4));
     SceneIdentities identities;
     const SceneDesc scene(identities);
     renderer.standScene(SceneSlot::world(), scene);
@@ -165,8 +165,8 @@ TEST(RtxNullRendererTest, aFrameReportsTheReconstructionItWasTracedUnder) {
 /// **One residency frame is open at a time**: the report an open zeroes is the one the close adds to the
 /// totals, so a frame opened inside another lost the outer one's counts and added the inner one's twice. An
 /// open inside an open, and a close with none open, each end the process where asserts are on.
-TEST(RtxNullRendererTest, aResidencyFrameOpenedInsideAnotherDies) {
-    NullRenderer renderer(optionsOf(8, 4));
+TEST(RtxNullBackendTest, aResidencyFrameOpenedInsideAnotherDies) {
+    NullBackend renderer(optionsOf(8, 4));
     Residency residency(renderer, SlotLayout{});
     Testing::NullFeed feed;
 
@@ -180,11 +180,11 @@ TEST(RtxNullRendererTest, aResidencyFrameOpenedInsideAnotherDies) {
     residency.closeFrame(renderer);
 }
 
-/// What the null renderer says it holds is what an uploader decides by: a scene it was given
+/// What the null backend says it holds is what an uploader decides by: a scene it was given
 /// is placed, not built again, and grown, not built again, as on a device.
-TEST(RtxNullRendererTest, anUploaderBuildsOncePlacesAndExtendsWhatTheRendererHolds) {
+TEST(RtxNullBackendTest, anUploaderBuildsOncePlacesAndExtendsWhatTheRendererHolds) {
     SceneIdentities identities;
-    NullRenderer renderer(optionsOf(8, 4));
+    NullBackend renderer(optionsOf(8, 4));
     SceneDesc scene(identities);
     Residency residency(renderer, SlotLayout{});
     Testing::NullFeed feed;
@@ -233,8 +233,8 @@ TEST(RtxNullRendererTest, anUploaderBuildsOncePlacesAndExtendsWhatTheRendererHol
 
 /// A picture's copy stands, as black, from the first trace that left one until its texture is
 /// dropped, as a device's does, and the texture's slot goes back to be taken again empty.
-TEST(RtxNullRendererTest, aPicturesCopyStandsFromTheTraceThatLeftItUntilItsTextureIsDropped) {
-    NullRenderer renderer(optionsOf(8, 4));
+TEST(RtxNullBackendTest, aPicturesCopyStandsFromTheTraceThatLeftItUntilItsTextureIsDropped) {
+    NullBackend renderer(optionsOf(8, 4));
     const GuiSlot texture = renderer.addGuiTexture(4, 2);
     EXPECT_EQ(texture, GuiSlot(0));
 
@@ -288,8 +288,8 @@ TEST(RtxNullRendererTest, aPicturesCopyStandsFromTheTraceThatLeftItUntilItsTextu
 
 /// The extents follow the size and the upscaler as a device's do, and the picture read back
 /// is black at the output extent.
-TEST(RtxNullRendererTest, theExtentsAndThePictureFollowTheSizeAndTheUpscale) {
-    NullRenderer renderer(optionsOf(8, 4));
+TEST(RtxNullBackendTest, theExtentsAndThePictureFollowTheSizeAndTheUpscale) {
+    NullBackend renderer(optionsOf(8, 4));
     EXPECT_EQ(renderer.getExtents().mRenderWidth, 8u);
     EXPECT_EQ(renderer.getExtents().mRenderHeight, 4u);
 

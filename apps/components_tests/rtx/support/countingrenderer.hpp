@@ -17,7 +17,7 @@
 #include <components/rtx/gui/guirenderer.hpp>
 #include <components/rtx/gui/guislot.hpp>
 #include <components/rtx/image/texturedata.hpp>
-#include <components/rtx/renderer/nullrenderer.hpp>
+#include <components/rtx/renderer/nullbackend.hpp>
 #include <components/rtx/renderer/renderer.hpp>
 #include <components/rtx/renderer/rendereroptions.hpp>
 #include <components/rtx/residency/residencyop.hpp>
@@ -30,23 +30,23 @@
 #include "firsttexel.hpp"
 
 namespace Rtx::Testing {
-/// A renderer that records what it was given, over `NullRenderer`, which keeps every promise it does
+/// A renderer that records what it was given, over `NullBackend`, which keeps every promise it does
 /// not record.
 ///
 /// **The decision is what is under test, so nothing here draws.** What a backend stands of residency's
 /// operations has its own tests against a real device (`apps/components_tests/rtxvulkan/`); what nothing else
 /// covers is what a frame hands over, and that answer is the same one on every machine.
-class CountingRenderer final : public Rtx::NullRenderer {
+class CountingRenderer final : public Rtx::NullBackend {
 public:
     CountingRenderer()
-        : NullRenderer(Rtx::RendererOptions{}) {}
+        : NullBackend(Rtx::RendererOptions{}) {}
 
     const Rtx::RenderProfile& getProfile() const override { return mProfile; }
 
     void standScene(Rtx::SceneSlot slot, const Rtx::SceneDesc& scene) override {
         ++mRebuilt;
         mDroppedThrough = scene.textures().getFreedCount();
-        NullRenderer::standScene(slot, scene);
+        NullBackend::standScene(slot, scene);
 
         // What the backend does: the array is made again and ends where the scene's table does, whatever it held
         // before.
@@ -70,14 +70,14 @@ public:
         // arrival can land below the end and lengthen nothing at all.
         countAt(slot) = std::max(countAt(slot), static_cast<std::uint32_t>(scene.textures().getRows().size()));
         heldAt(slot).mRevision = scene.getStructureRevision();
-        return NullRenderer::handOver(slot, scene, ops);
+        return NullBackend::handOver(slot, scene, ops);
     }
 
     Rtx::SceneHeld describeHeld(Rtx::SceneSlot slot) const override {
         const Built& built = heldAt(slot);
         return Rtx::SceneHeld{ .mIdentity = built.mIdentity,
             .mStructureRevision = built.mRevision,
-            .mOrigin = NullRenderer::describeHeld(slot).mOrigin };
+            .mOrigin = NullBackend::describeHeld(slot).mOrigin };
     }
 
     /// How long `slot`'s texture array stands: its scene's table.
@@ -138,7 +138,7 @@ public:
 
     Rtx::SceneSlot addViewScene() override {
         // The base's slot, which a hand-over of it reaches.
-        const Rtx::SceneSlot slot = NullRenderer::addViewScene();
+        const Rtx::SceneSlot slot = NullBackend::addViewScene();
         ++mViewScenes;
         const std::size_t at = slot.getViewIndex();
         if (at >= mViewTextures.size()) {
@@ -211,7 +211,7 @@ public:
 
     void dropViewScene(Rtx::SceneSlot slot) override {
         mViewDropped.push_back(slot.getViewIndex());
-        NullRenderer::dropViewScene(slot);
+        NullBackend::dropViewScene(slot);
     }
 
     bool takeGuiCopy(Rtx::GuiSlot, std::span<std::uint8_t>) override { return false; }

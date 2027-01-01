@@ -1,4 +1,4 @@
-#include "nullrenderer.hpp"
+#include "nullbackend.hpp"
 
 #include <algorithm>
 #include <cassert>
@@ -15,7 +15,7 @@
 #include "rendereroptions.hpp"
 
 namespace Rtx {
-NullRenderer::NullRenderer(const RendererOptions& options)
+NullBackend::NullBackend(const RendererOptions& options)
     : mDevice(options.mRun.mMemoryBudget.value_or(sCapBytes))
     , mProfile(options.mRun.mProfile)
     , mExtents(extentsFor(options.mWidth, options.mHeight, options.mRun.mProfile.mUpscale)) {
@@ -23,21 +23,21 @@ NullRenderer::NullRenderer(const RendererOptions& options)
     mProfile.mUpscaler = Upscaling::UpscalerChoice::Fsr;
 }
 
-bool NullRenderer::holds(const SceneSlot slot) const {
+bool NullBackend::holds(const SceneSlot slot) const {
     return slot.isWorld() || (slot.getViewIndex() < mViews.size() && mViews.isLive(ViewRow(slot.getViewIndex())));
 }
 
-SceneHeld& NullRenderer::heldAt(const SceneSlot slot) {
+SceneHeld& NullBackend::heldAt(const SceneSlot slot) {
     assert(holds(slot) && "a view scene that was never made or was dropped");
     return slot.isWorld() ? mWorld : mViews.at(ViewRow(slot.getViewIndex()));
 }
 
-const SceneHeld& NullRenderer::heldAt(const SceneSlot slot) const {
+const SceneHeld& NullBackend::heldAt(const SceneSlot slot) const {
     assert(holds(slot) && "a view scene that was never made or was dropped");
     return slot.isWorld() ? mWorld : mViews.at(ViewRow(slot.getViewIndex()));
 }
 
-void NullRenderer::standScene(const SceneSlot slot, const SceneDesc& scene) {
+void NullBackend::standScene(const SceneSlot slot, const SceneDesc& scene) {
     mDevice.forgetScene(slot);
     heldAt(slot) = SceneHeld{ .mIdentity = scene.getIdentity(),
         .mStructureRevision = scene.getStructureRevision(),
@@ -45,7 +45,7 @@ void NullRenderer::standScene(const SceneSlot slot, const SceneDesc& scene) {
     mOpen = mOpen || slot.isWorld();
 }
 
-DeviceEpoch NullRenderer::handOver(
+DeviceEpoch NullBackend::handOver(
     const SceneSlot slot,
     const SceneDesc& scene,
     const std::span<const ResidencyOp> ops
@@ -57,28 +57,28 @@ DeviceEpoch NullRenderer::handOver(
     return mDevice.handOver(slot, scene, ops);
 }
 
-SceneHeld NullRenderer::describeHeld(const SceneSlot slot) const {
+SceneHeld NullBackend::describeHeld(const SceneSlot slot) const {
     return heldAt(slot);
 }
 
-SceneSlot NullRenderer::addViewScene() {
+SceneSlot NullBackend::addViewScene() {
     return SceneSlot::view(mViews.take(SceneHeld{}).at());
 }
 
-void NullRenderer::dropViewScene(const SceneSlot slot) {
+void NullBackend::dropViewScene(const SceneSlot slot) {
     assert(!slot.isWorld() && "a view scene dropped that is not held");
     assert(holds(slot) && "a view scene dropped that is not held");
     mDevice.forgetScene(slot);
     mViews.free(ViewRow(slot.getViewIndex()));
 }
 
-NullRenderer::GuiTexture& NullRenderer::textureAt(const GuiSlot slot) {
+NullBackend::GuiTexture& NullBackend::textureAt(const GuiSlot slot) {
     assert(!slot.isNone() && "a gui texture nothing names");
     assert(mGuiTextures.isLive(GuiTextureRow(slot.at())) && "a gui texture that was never made or was dropped");
     return mGuiTextures.at(GuiTextureRow(slot.at()));
 }
 
-bool NullRenderer::traceGuiTexture(
+bool NullBackend::traceGuiTexture(
     const GuiSlot texture,
     [[maybe_unused]] const SceneSlot scene,
     const Viewpoint& view,
@@ -94,7 +94,7 @@ bool NullRenderer::traceGuiTexture(
     return true;
 }
 
-bool NullRenderer::takeGuiCopy(const GuiSlot texture, const std::span<std::uint8_t> into) {
+bool NullBackend::takeGuiCopy(const GuiSlot texture, const std::span<std::uint8_t> into) {
     const GuiTexture& copied = textureAt(texture);
     if (!copied.mCopied) {
         return false;
@@ -105,7 +105,7 @@ bool NullRenderer::takeGuiCopy(const GuiSlot texture, const std::span<std::uint8
     return true;
 }
 
-GuiSlot NullRenderer::addGuiTexture(const std::uint32_t width, const std::uint32_t height) {
+GuiSlot NullBackend::addGuiTexture(const std::uint32_t width, const std::uint32_t height) {
     // As a device refuses a size no image takes: a widget made at nought fails that one texture.
     if (width == 0 || height == 0) {
         return GuiSlot();
@@ -113,7 +113,7 @@ GuiSlot NullRenderer::addGuiTexture(const std::uint32_t width, const std::uint32
     return GuiSlot(mGuiTextures.take(GuiTexture{ .mWidth = width, .mHeight = height, .mCopied = false }).at());
 }
 
-std::span<std::uint8_t> NullRenderer::lendGuiTexture(const GuiSlot texture, const GuiRegion& region) {
+std::span<std::uint8_t> NullBackend::lendGuiTexture(const GuiSlot texture, const GuiRegion& region) {
     [[maybe_unused]] const GuiTexture& lent = textureAt(texture);
     assert(!mLent.has_value() && "a second rectangle lent before the first was sent");
     assert(
@@ -129,42 +129,42 @@ std::span<std::uint8_t> NullRenderer::lendGuiTexture(const GuiSlot texture, cons
     return std::span<std::uint8_t>(mLending.data(), bytes);
 }
 
-void NullRenderer::sendGuiTexture([[maybe_unused]] const GuiSlot texture) {
+void NullBackend::sendGuiTexture([[maybe_unused]] const GuiSlot texture) {
     assert(mLent == texture && "a texture sent that was not lent");
     mLent.reset();
 }
 
-void NullRenderer::dropGuiTexture(const GuiSlot texture) {
+void NullBackend::dropGuiTexture(const GuiSlot texture) {
     assert(!texture.isNone() && "a gui texture nothing names");
     mGuiTextures.free(GuiTextureRow(texture.at()));
 }
 
-void NullRenderer::resize(const std::uint32_t width, const std::uint32_t height) {
+void NullBackend::resize(const std::uint32_t width, const std::uint32_t height) {
     mExtents = extentsFor(width, height, mProfile.mUpscale);
 }
 
-void NullRenderer::setUpscale(const Upscaling::Upscale upscale) {
+void NullBackend::setUpscale(const Upscaling::Upscale upscale) {
     mProfile.mUpscale = upscale;
     mExtents = extentsFor(mExtents.mOutputWidth, mExtents.mOutputHeight, upscale);
 }
 
-void NullRenderer::setGamma(const float gamma) {
+void NullBackend::setGamma(const float gamma) {
     assert(gamma > 0.0f && "a gamma its reader should have refused");
     assert(std::isfinite(gamma) && "a gamma its reader should have refused");
     mProfile.mGamma = gamma;
 }
 
-void NullRenderer::setIndirectLighting(const bool traced) {
+void NullBackend::setIndirectLighting(const bool traced) {
     mProfile.mReconstruction.mSampling.mIndirect = traced;
 }
 
-void NullRenderer::setBounceRays(const std::uint32_t rays) {
+void NullBackend::setBounceRays(const std::uint32_t rays) {
     assert(rays >= 1 && "a count its reader should have refused");
     assert(rays <= Shaders::MAX_BOUNCE_RAYS && "a count its reader should have refused");
     mProfile.mReconstruction.mSampling.mBounceRays = rays;
 }
 
-FrameTraced NullRenderer::renderFrame(const FrameRequest& request) {
+FrameTraced NullBackend::renderFrame(const FrameRequest& request) {
     assert(mWorld.mIdentity != SceneIdentity{} && "a frame traced before the world's scene was set");
     // The host collects a frame before it places the next where the ring is full
     // (`collectFrame`), so a frame never finds the ring full here.
@@ -178,7 +178,7 @@ FrameTraced NullRenderer::renderFrame(const FrameRequest& request) {
     return mDescriber.describe(request, mWorld.mOrigin).mTraced;
 }
 
-void NullRenderer::skipFrame() {
+void NullBackend::skipFrame() {
     if (!mOpen) {
         return;
     }
@@ -186,7 +186,7 @@ void NullRenderer::skipFrame() {
     mOpen = false;
 }
 
-FrameResult NullRenderer::resultOf(const Unreported& frame) const {
+FrameResult NullBackend::resultOf(const Unreported& frame) const {
     FrameResult result;
     result.mFrame = frame.mFrame;
     result.mInFlight = frame.mInFlight;
@@ -194,7 +194,7 @@ FrameResult NullRenderer::resultOf(const Unreported& frame) const {
     return result;
 }
 
-std::optional<FrameResult> NullRenderer::finishFrame() {
+std::optional<FrameResult> NullBackend::finishFrame() {
     if (mUnreportedCount == 0) {
         return std::nullopt;
     }
@@ -206,14 +206,14 @@ std::optional<FrameResult> NullRenderer::finishFrame() {
     return result;
 }
 
-std::optional<FrameResult> NullRenderer::collectFrame() {
+std::optional<FrameResult> NullBackend::collectFrame() {
     if (mUnreportedCount < sFramesInFlight) {
         return std::nullopt;
     }
     return finishFrame();
 }
 
-MemoryPrices NullRenderer::priceMemory() const {
+MemoryPrices NullBackend::priceMemory() const {
     // No device charges anything over the texels: each texture at its texels' bytes, up to a side of 4096, and
     // no structure priced, as none is built.
     MemoryPrices prices;
@@ -234,15 +234,15 @@ MemoryPrices NullRenderer::priceMemory() const {
     return prices;
 }
 
-std::string NullRenderer::describeDevice() const {
-    return "no device: the null renderer, which keeps every promise and draws nothing";
+std::string NullBackend::describeDevice() const {
+    return "no device: the null backend, which keeps every promise and draws nothing";
 }
 
-void NullRenderer::readPixels(std::vector<std::uint8_t>& pixels) {
+void NullBackend::readPixels(std::vector<std::uint8_t>& pixels) {
     pixels.assign(std::size_t{ mExtents.mOutputWidth } * mExtents.mOutputHeight * 4, 0);
 }
 
-void NullRenderer::readDeepPixels(std::vector<std::uint16_t>& samples) {
+void NullBackend::readDeepPixels(std::vector<std::uint16_t>& samples) {
     samples.assign(std::size_t{ mExtents.mOutputWidth } * mExtents.mOutputHeight * 4, 0);
 }
 } // namespace Rtx

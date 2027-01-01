@@ -623,6 +623,8 @@ void OMW::Engine::load() {
     std::vector<StartJob> jobs(always.begin(), always.end());
     if (!mSaveGameFile.empty()) {
         jobs.push_back(StartJob{ .mName = "save", .mWeight = 4.f, .mRun = &Engine::openSave });
+    } else if (mSkipMenu) {
+        jobs.push_back(StartJob{ .mName = "new game", .mWeight = 2.f, .mRun = &Engine::startNewGame });
     }
 
     std::vector<Loading::Stage> stages;
@@ -634,6 +636,9 @@ void OMW::Engine::load() {
     Loading::Listener& screen = *mWindowManager->getLoadingScreen();
     const Loading::ScopedLoad load(&screen);
     screen.setStages(stages);
+    // The first thing seen is the loading screen, before any of the work it stands over.
+    mRenderer->showWindow();
+    screen.increaseProgress(0);
     for (const StartJob& job : jobs) {
         screen.startStage();
         const Loading::ScopedLoad own(&screen);
@@ -704,6 +709,15 @@ void OMW::Engine::openSave(Loading::Listener& /*screen*/) {
     }
 }
 
+void OMW::Engine::startNewGame(Loading::Listener& /*screen*/) {
+    if (mStateManager->hasQuitRequest()) {
+        return;
+    }
+    // As the main menu leaves its own: the game's first scripts ask for `MenuMode`.
+    mWindowManager->removeGuiMode(MWGui::GM_LoadingWallpaper);
+    mStateManager->newGame(!mNewGame);
+}
+
 void OMW::Engine::openMainMenu() {
     // Before either logo, so nothing stands between them and the menu.
     mWindowManager->pushGuiMode(MWGui::GM_MainMenu);
@@ -767,13 +781,9 @@ void OMW::Engine::go() {
 
     load();
 
-    // A save on the command line is open by now.
-    if (mSaveGameFile.empty() && !mStateManager->hasQuitRequest()) {
-        if (mSkipMenu) {
-            mStateManager->newGame(!mNewGame);
-        } else {
-            openMainMenu();
-        }
+    // A save on the command line, or a new game, is open by now.
+    if (mSaveGameFile.empty() && !mSkipMenu && !mStateManager->hasQuitRequest()) {
+        openMainMenu();
     }
 
     if (!mStartupScript.empty() && mStateManager->getState() == MWState::StateManager::State_Running) {

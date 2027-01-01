@@ -31,7 +31,7 @@ openmw_add_library(
         memoryprices.cpp
         memoryreport.cpp
         nulldevice.cpp
-        nullrenderer.cpp
+        nullbackend.cpp
         sceneuploader.cpp
         structuretightness.cpp
     HEADERS
@@ -50,7 +50,7 @@ openmw_add_library(
         memoryprices.hpp
         memoryreport.hpp
         nulldevice.hpp
-        nullrenderer.hpp
+        nullbackend.hpp
         picturerenderer.hpp
         renderer.hpp
         rendereroptions.hpp

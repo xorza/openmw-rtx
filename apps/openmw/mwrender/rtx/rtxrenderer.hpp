@@ -141,6 +141,9 @@ public:
 
     SDL_Window* getWindow() const noexcept override { return mWindow.get(); }
 
+    /// And sizes everything to it at once, as no frame has settled at the size before. Nothing for a headless run.
+    void showWindow() noexcept override;
+
     /// Into the presentation, which the next frame's fit sizes the trace and the surface to.
     void windowResized(std::int32_t x, std::int32_t y, std::int32_t width, std::int32_t height) noexcept override;
 

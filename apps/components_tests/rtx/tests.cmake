@@ -102,7 +102,7 @@ target_sources(
         rtx/renderer/structuretightness.cpp
         rtx/renderer/worldlack.cpp
         rtx/renderer/notfinite.cpp
-        rtx/renderer/nullrenderer.cpp
+        rtx/renderer/nullbackend.cpp
         rtx/renderer/sceneuploader.cpp
         rtx/base/shaderset.cpp
         rtx/scene/compositequeue.cpp
