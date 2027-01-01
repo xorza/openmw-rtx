@@ -33,7 +33,7 @@ struct SmallMesh {
     static constexpr std::int32_t sTilesMost = 21;
 
     BuildSettings mSettings = makeGameSettings();
-    NavMesh mMesh{ mSettings, makeSettings().mDetour, sTilesMost };
+    NavMesh mMesh{ mSettings, sTilesMost };
 
     SmallMesh() { moveTo({ 0, 0 }); }
 

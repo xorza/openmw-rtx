@@ -35,7 +35,7 @@ constexpr std::int32_t sTilesMost = 1024;
 /// A floor full of pillars over all a mesh holds in play, and a ledge over its middle tile that nothing leads to.
 struct Yard {
     BuildSettings mSettings = Tests::makeGameSettings();
-    NavMesh mMesh{ mSettings, Tests::makeSettings().mDetour, sTilesMost };
+    NavMesh mMesh{ mSettings, sTilesMost };
     TileMesh mFloor;
     TileMesh mUnderLedge;
     std::vector<osg::Vec3f> mPath;

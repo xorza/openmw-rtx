@@ -88,8 +88,8 @@ TEST_F(NavGraphSearchTest, aPlaceThatIsNotFiniteIsOnNoPolygon) {
     }
 }
 
-/// A span with room for less than there is gets the first of it, and an empty one nothing.
-TEST_F(NavGraphSearchTest, anAnswerLongerThanItsRoomIsCutAtItsEnd) {
+/// Whatever the vector it goes into held before.
+TEST_F(NavGraphSearchTest, anAnswerIsWholeHoweverLongItIs) {
     const glm::vec3 reach(1, 1, 1);
     Tests::VoxelScene floor;
     floor.addFloor({ -16, 144 }, { -16, 144 }, 0);
@@ -101,25 +101,21 @@ TEST_F(NavGraphSearchTest, anAnswerLongerThanItsRoomIsCutAtItsEnd) {
     const GraphPlace from = search.findNearest(toMesh(at(20, 64)), reach, mWalk).value();
     const GraphPlace to = search.findNearest(toMesh(at(2 * 128 + 100, 64)), reach, mWalk).value();
 
-    std::array<PolygonRef, 16> whole{};
-    const auto path = search.findPath(from, to, mWalk, whole);
+    std::vector<PolygonRef> path;
+    search.findPath(from, to, mWalk, path);
     ASSERT_GE(path.size(), 3u) << "one a tile at the least";
     EXPECT_EQ(path.front(), from.mPolygon);
     EXPECT_EQ(path.back(), to.mPolygon);
-    std::array<PolygonRef, 2> two{};
-    const auto cut = search.findPath(from, to, mWalk, two);
-    ASSERT_EQ(cut.size(), 2u);
-    EXPECT_EQ(cut[0], path[0]);
-    EXPECT_EQ(cut[1], path[1]);
-    EXPECT_TRUE(search.findPath(from, to, mWalk, {}).empty());
+    std::vector<PolygonRef> again(100, PolygonRef{ 1 });
+    search.findPath(from, to, mWalk, again);
+    EXPECT_EQ(again, path);
+    search.findPath(from, from, mWalk, again);
+    EXPECT_EQ(again, std::vector<PolygonRef>{ from.mPolygon });
 
     // Over a bare floor the way is straight, and its corners are its ends.
-    std::array<glm::vec3, 4> corners{};
-    ASSERT_EQ(search.findCorners(from.mPlace, to.mPlace, path, corners), 2u);
-    EXPECT_EQ(corners[0], from.mPlace);
-    EXPECT_EQ(corners[1], to.mPlace);
-    EXPECT_EQ(search.findCorners(from.mPlace, to.mPlace, path, std::span(corners).first(1)), 1u);
-    EXPECT_EQ(search.findCorners(from.mPlace, to.mPlace, path, {}), 0u);
+    std::vector<glm::vec3> corners(5);
+    search.findCorners(from.mPlace, to.mPlace, path, corners);
+    EXPECT_EQ(corners, (std::vector<glm::vec3>{ from.mPlace, to.mPlace }));
 
     // A line goes over as many polygons as a search looks at, each tile one here.
     for (std::int32_t tiles = 1; tiles <= 3; ++tiles) {

@@ -22,6 +22,7 @@
 #include <cstdint>
 #include <optional>
 #include <span>
+#include <vector>
 
 #include <glm/vec3.hpp>
 
@@ -59,22 +60,22 @@ public:
 
     std::uint8_t getArea(PolygonRef polygon) const;
 
-    /// The polygons from `from` as near to `to` as the search gets, in `into`, whose first they are where it holds no
-    /// more. The last is `to`'s where the search got there.
-    std::span<const PolygonRef> findPath(
+    /// Fills `path` with the polygons from `from` as near to `to` as the search gets. The last is `to`'s where the
+    /// search got there.
+    void findPath(
         const GraphPlace& from,
         const GraphPlace& to,
         const SearchFilter& filter,
-        std::span<PolygonRef> into
+        std::vector<PolygonRef>& path
     );
 
-    /// The corners of the shortest way over `path`, which `findPath` answered: where it starts, where it turns, where
-    /// the area under it changes and where it ends. How many, no more than `into` holds.
-    std::size_t findCorners(
+    /// Fills `corners` with those of the shortest way over `path`, which `findPath` answered: where it starts, where it
+    /// turns, where the area under it changes and where it ends.
+    void findCorners(
         const glm::vec3& from,
         const glm::vec3& to,
         std::span<const PolygonRef> path,
-        std::span<glm::vec3> into
+        std::vector<glm::vec3>& corners
     ) const;
 
     /// The place nearest to `to` on the last polygon a straight line there gets to. It crosses no more of them than a

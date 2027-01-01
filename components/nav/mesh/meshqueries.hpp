@@ -17,7 +17,6 @@
 #include "pathrequest.hpp"
 
 namespace Nav {
-struct DetourSettings;
 class Islands;
 class TileGraph;
 
@@ -27,12 +26,7 @@ class TileGraph;
 class MeshQueries {
 public:
     /// Of `graph`, whose islands are `islands`. Both outlive this.
-    MeshQueries(
-        const TileGraph& graph,
-        Islands& islands,
-        const DetourSettings& settings,
-        const BuildSettings& buildSettings
-    );
+    MeshQueries(const TileGraph& graph, Islands& islands, const BuildSettings& buildSettings);
     ~MeshQueries() = default;
 
     MeshQueries(const MeshQueries&) = delete;
@@ -83,20 +77,16 @@ private:
     /// The search for the nearest place to one that cannot, which visits all it may: a shorter one.
     GraphSearch mNearest;
 
+    /// The way last searched for, and its corners.
     std::vector<PolygonRef> mPolygons;
     std::vector<glm::vec3> mCorners;
 
     /// `findPath`, with what it found until it failed left in `path`.
     FoundPath search(const osg::Vec3f& halfExtents, const PathRequest& request, std::vector<osg::Vec3f>& path);
 
-    /// Adds the corners of the way over `polygons` to `path`, but for the first where that is the last way's end.
-    bool addCorners(
-        const glm::vec3& from,
-        const glm::vec3& to,
-        std::span<const PolygonRef> polygons,
-        std::vector<osg::Vec3f>& path
-    );
+    /// Adds the corners of the way over `mPolygons` to `path`, but for the first where that is the last way's end.
+    void addCorners(const glm::vec3& from, const glm::vec3& to, std::vector<osg::Vec3f>& path);
 
-    bool isOverPathgrid(std::span<const PolygonRef> polygons) const;
+    bool isOverPathgrid() const;
 };
 } // namespace Nav

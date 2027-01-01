@@ -14,7 +14,6 @@ openmw_add_library(
         meshqueries.cpp
         navmesh.cpp
     HEADERS
-        detoursettings.hpp
         islands.hpp
         meshqueries.hpp
         navmesh.hpp

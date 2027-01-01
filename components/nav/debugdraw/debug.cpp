@@ -7,7 +7,6 @@
 #include <osg/io_utils>
 
 #include <components/common/math/glmio.hpp> // IWYU pragma: keep: glm's operator<<, which the bounds are written with
-#include <components/nav/mesh/detoursettings.hpp>
 #include <components/nav/tile/tilerange.hpp>
 
 namespace Nav {
@@ -113,12 +112,5 @@ std::ostream& operator<<(std::ostream& stream, const AreaCosts& value) {
     return stream << "AreaCosts {"
                   << ".mWater = " << value.mWater << ", .mDoor = " << value.mDoor
                   << ", .mPathgrid = " << value.mPathgrid << ", .mGround = " << value.mGround << "}";
-}
-
-std::ostream& operator<<(std::ostream& stream, const DetourSettings& value) {
-    return stream << "DetourSettings {"
-                  << ".mMaxNavMeshQueryNodes = " << value.mMaxNavMeshQueryNodes
-                  << ", .mMaxPolygonPathSize = " << value.mMaxPolygonPathSize
-                  << ", .mMaxSmoothPathSize = " << value.mMaxSmoothPathSize << "}";
 }
 } // namespace Nav

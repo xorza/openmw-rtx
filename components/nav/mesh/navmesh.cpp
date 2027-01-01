@@ -7,16 +7,14 @@
 #include <components/nav/tile/buildsettings.hpp>
 #include <components/nav/tile/settingsutils.hpp>
 
-#include "detoursettings.hpp"
-
 namespace Nav {
-NavMesh::NavMesh(const BuildSettings& settings, const DetourSettings& detour, const std::int32_t tilesMost)
+NavMesh::NavMesh(const BuildSettings& settings, const std::int32_t tilesMost)
     : mTilesMost(static_cast<std::size_t>(tilesMost))
     , mArea{ .mReach = TileReach::holdingAtMost(tilesMost) }
     , mSlots(mArea.mReach)
     , mGraph({ .mTileSide = getTileSize(settings), .mTilesMost = tilesMost, .mPolygonsMost = settings.mMaxPolygons })
     , mIslands(mTilesMost)
-    , mQueries(mGraph, mIslands, detour, settings) {}
+    , mQueries(mGraph, mIslands, settings) {}
 
 void NavMesh::setArea(const TileArea& area) {
     assert(area.mReach == mArea.mReach);

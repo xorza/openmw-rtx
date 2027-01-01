@@ -22,14 +22,11 @@ inline Settings makeSettings() {
     result.mRecast.mRecastScaleFactor = 0.017647058823529415f;
     result.mRecast.mSwimHeightScale = 0.89999997615814208984375f;
     result.mRecast.mMaxEdgeLen = 12;
-    result.mDetour.mMaxNavMeshQueryNodes = 2048;
     result.mRecast.mMaxVertsPerPoly = 6;
     result.mRecast.mRegionMinArea = 64;
     result.mRecast.mTileSize = 64;
     result.mWaitUntilMinDistanceToPlayer = std::numeric_limits<std::int32_t>::max();
     result.mAsyncNavMeshUpdaterThreads = 1;
-    result.mDetour.mMaxPolygonPathSize = 1024;
-    result.mDetour.mMaxSmoothPathSize = 1024;
     result.mRecast.mMaxPolygons = 4096;
     result.mMaxTilesNumber = 1024;
     result.mMinUpdateInterval = std::chrono::milliseconds(50);

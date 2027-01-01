@@ -256,7 +256,7 @@ std::size_t Navigator::findWalker(const AgentVoxels& size) const {
 }
 
 std::shared_ptr<NavMesh> Navigator::makeMesh() const {
-    return std::make_shared<NavMesh>(mSettings.mRecast, mSettings.mDetour, mSettings.mMaxTilesNumber);
+    return std::make_shared<NavMesh>(mSettings.mRecast, mSettings.mMaxTilesNumber);
 }
 
 SizeMask Navigator::findLacking(const TilePosition& tile, const TileState most) const {

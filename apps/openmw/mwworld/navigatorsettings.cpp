@@ -7,7 +7,6 @@
 
 #include <components/debug/debuglog.hpp>
 #include <components/measures/constants.hpp>
-#include <components/nav/mesh/detoursettings.hpp>
 #include <components/nav/tile/buildsettings.hpp>
 #include <components/settings/values.hpp>
 
@@ -65,16 +64,6 @@ Nav::BuildSettings makeRecastSettingsFromSettingsManager() {
 
     return result;
 }
-
-Nav::DetourSettings makeDetourSettingsFromSettingsManager() {
-    Nav::DetourSettings result;
-
-    result.mMaxNavMeshQueryNodes = Settings::navigator().mMaxNavMeshQueryNodes;
-    result.mMaxPolygonPathSize = std::max<std::size_t>(1, Settings::navigator().mMaxPolygonPathSize);
-    result.mMaxSmoothPathSize = std::max<std::size_t>(1, Settings::navigator().mMaxSmoothPathSize);
-
-    return result;
-}
 } // namespace
 
 Nav::Settings makeNavigatorSettings() {
@@ -82,7 +71,6 @@ Nav::Settings makeNavigatorSettings() {
 
     result.mEnabled = Settings::navigator().mEnable;
     result.mRecast = makeRecastSettingsFromSettingsManager();
-    result.mDetour = makeDetourSettingsFromSettingsManager();
 
     const NavMeshLimits limits = getNavMeshTileLimits(Settings::navigator().mMaxPolygonsPerTile);
 
