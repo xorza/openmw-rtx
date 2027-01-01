@@ -88,6 +88,19 @@ enum class VerbShaders : std::uint8_t {
     Counting,
 };
 
+/// Whether a command is of use where nothing is drawn (`OPENMW_RTX_BACKEND=null`).
+enum class VerbPicture : std::uint8_t {
+    /// What it answers is the picture, or is read out of it. It refuses the null backend, whose empty picture would
+    /// pass for a result.
+    Needed,
+
+    /// It answers of the host's work as well, and runs on the backend the environment names.
+    Spared,
+
+    /// It draws nothing, whatever the environment names.
+    Never,
+};
+
 /// What one command does with the places it runs at: one row a command, which the staging, the
 /// hold and the setup every command shares all read, so what `shot` does with a routed view is
 /// a fact of the table and not of whichever branch staged it.
@@ -115,6 +128,8 @@ struct VerbPolicy {
     /// Which shaders the frames run: the counting set unless the command measures the game's figures, and a
     /// tour's both ways, the game's frames traced with the census.
     VerbShaders mShaders = VerbShaders::Counting;
+
+    VerbPicture mPicture = VerbPicture::Needed;
 
     /// Whether somebody plays the session, so the interface is the game's — its menus, its
     /// console, a script's window — and `--hud` decides the bars alone. Everywhere else a

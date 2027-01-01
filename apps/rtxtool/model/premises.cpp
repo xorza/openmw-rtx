@@ -251,7 +251,10 @@ void gather(const MWRender::RunSetup& setup, Gathered& into) {
     gather(profile, into);
     gather(mirror, into);
     gather(validation, into);
-    into.run("backend", jsonString(MWRender::sRtxBackendNames.name(backend)));
+    into.run(
+        "backend", jsonString(MWRender::sRtxBackendNames.name(backend)),
+        backend == MWRender::RtxBackend::Null ? "drawn by the null backend" : ""
+    );
     into.line("window", std::format("{}", !headless));
     into.line("windowPixels", window.has_value() ? pairOf(window->x, window->y) : std::string("null"));
     into.line("interface", std::format("{}", interface));

@@ -20,8 +20,10 @@
 #include <boost/program_options/variables_map.hpp>
 
 #include <apps/components_tests/rtx/support/refusal.hpp>
+#include <apps/openmw/mwrender/rtx/run/rtxbackend.hpp>
 #include <apps/rtxtool/line/framed.hpp>
 #include <apps/rtxtool/line/options.hpp>
+#include <apps/rtxtool/line/plans.hpp>
 #include <apps/rtxtool/line/runfolder.hpp>
 #include <apps/rtxtool/line/toolline.hpp>
 #include <apps/rtxtool/line/verbs.hpp>
@@ -688,6 +690,22 @@ TEST(RtxVerbsTest, everyCommandHasOneRowOfPolicy) {
         EXPECT_EQ(policyOf(verb).radianceWidth(), shown ? Rtx::RadianceWidth::Shown : Rtx::RadianceWidth::Summed)
             << verbName(verb);
     }
+}
+
+/// **A command that needs a picture refuses the backend that draws none**, one that answers of the host's work too runs
+/// on whichever is asked for, and `nav` draws nothing at all.
+TEST(RtxVerbsTest, aCommandThatNeedsAPictureRefusesTheNullBackend) {
+    using MWRender::RtxBackend;
+    for (const Verb verb : { Verb::Shot, Verb::View, Verb::Check, Verb::Film, Verb::Noise }) {
+        EXPECT_EQ(backendFor(verb, RtxBackend::Vulkan), RtxBackend::Vulkan) << verbName(verb);
+        EXPECT_THROW(backendFor(verb, RtxBackend::Null), LineRefused) << verbName(verb);
+    }
+    for (const Verb verb : { Verb::Info, Verb::Scene, Verb::Bench, Verb::Tour }) {
+        EXPECT_EQ(backendFor(verb, RtxBackend::Vulkan), RtxBackend::Vulkan) << verbName(verb);
+        EXPECT_EQ(backendFor(verb, RtxBackend::Null), RtxBackend::Null) << verbName(verb);
+    }
+    EXPECT_EQ(backendFor(Verb::Nav, RtxBackend::Vulkan), RtxBackend::Null);
+    EXPECT_EQ(backendFor(Verb::Nav, RtxBackend::Null), RtxBackend::Null);
 }
 } // namespace
 

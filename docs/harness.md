@@ -27,6 +27,10 @@ keys (`window/`), each a library that knows no engine. What drives the game (`ho
   picture follows it as it does a fast clock. A whole day's move is a cut, as the moons' light goes with it.
 - **A verb's plan is a function of its line, and the run's host makes its folders, writes the settings and asks the
   process** (`HostedRun`, `runHosted`), so every plan is made under test, with no engine, and leaves nothing behind.
+- **The harness runs without a card where the environment says so** (`OPENMW_RTX_BACKEND=null`), as the game does: one
+  spelling, and no option beside it. `bench`, `scene` and `tour` then answer of the host's work alone, and the report
+  says so. A command whose answer is the picture refuses, as does a hash, and a tour leaves out the claims about what
+  the device did: an empty picture would pass each of them.
 - **An A/B ends at the first leg that ran under another premise than its side's first**, and takes the lower median of
   its legs, a figure some leg measured
   ([`statistics.median_low`](https://docs.python.org/3/library/statistics.html#statistics.median_low)). Refused: every

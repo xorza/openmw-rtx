@@ -223,6 +223,24 @@ std::filesystem::path outOf(const Command& command) {
     return command.mLine.mOut.value_or(std::filesystem::path(verbName(command.mVerb)));
 }
 
+MWRender::RtxBackend backendFor(const Verb verb, const MWRender::RtxBackend asked) {
+    switch (policyOf(verb).mPicture) {
+        case VerbPicture::Never:
+            return MWRender::RtxBackend::Null;
+        case VerbPicture::Spared:
+            return asked;
+        case VerbPicture::Needed:
+            break;
+    }
+    if (asked == MWRender::RtxBackend::Null) {
+        throw LineRefused(
+            "`" + std::string(verbName(verb))
+            + "` needs a picture, and OPENMW_RTX_BACKEND names the backend that draws none"
+        );
+    }
+    return asked;
+}
+
 HostedRun sessionFor(const Command& command, Framed framed, std::vector<Stop> stops) {
     const ToolLine::Session& line = command.mLine.mSession;
 
@@ -235,6 +253,12 @@ HostedRun sessionFor(const Command& command, Framed framed, std::vector<Stop> st
     SessionRequest& request = hosted.mRequest;
     request.mStops = std::move(stops);
     request.mSetup = std::move(framed.mSetup);
+    if (command.mBackend == MWRender::RtxBackend::Null) {
+        request.mSetup.drawNothing();
+        if (std::ranges::any_of(request.mStops, [](const Stop& stop) { return stop.mActions.mHash; })) {
+            throw LineRefused("frames are hashed for --out and --against, and the null backend draws none");
+        }
+    }
     // A tour's stops are planned once the world stands, and hash as the verb does.
     request.mSetup.mMirror.mDigests = policy.mHashes || std::ranges::any_of(request.mStops, [](const Stop& stop) {
         return stop.mActions.mHash || stop.mActions.mDigest;
@@ -469,7 +493,7 @@ HostedRun planCheck(const Command& command, Framed framed) {
         measureFrames(stop);
 
         for (const Check check : every) {
-            if (canAsk(check, stop, framed.mSetup.mRun.mProfile)) {
+            if (canAsk(check, stop, framed.mSetup)) {
                 stop.mActions.mChecks.push_back(check);
             }
         }
@@ -587,7 +611,6 @@ HostedRun planTourRun(const Command& command, Framed framed, std::function<World
     const std::filesystem::path out = outOf(command);
     const std::filesystem::path frameTimes = command.mLine.mBench.mFrameTimes;
 
-    const Rtx::RenderProfile profile = framed.mSetup.mRun.mProfile;
     HostedRun hosted = sessionFor(command, std::move(framed), {});
     // **The game as a player plays it** wherever a tour can be: its streaming at the flight's pace, its threaded
     // physics, and its interface over the frame.
@@ -613,7 +636,7 @@ HostedRun planTourRun(const Command& command, Framed framed, std::function<World
             .mExpected = line.mExpected };
         request.mHomePictures = out / "marks";
     }
-    request.mPlanWhereTheWorldStands = [pacing, line, profile, frameTimes, readMap = std::move(readMap),
+    request.mPlanWhereTheWorldStands = [pacing, line, setup = request.mSetup, frameTimes, readMap = std::move(readMap),
                                            policy = policyOf(command.mVerb)](const float ownTimeScale) mutable {
         pacing.mTimeScale = ownTimeScale;
         const auto reading = std::chrono::steady_clock::now();
@@ -635,7 +658,7 @@ HostedRun planTourRun(const Command& command, Framed framed, std::function<World
         for (Stop& stop : stops) {
             applyPolicy(policy, stop);
             for (const Check check : everyCheck()) {
-                if (canAsk(check, stop, profile)) {
+                if (canAsk(check, stop, setup)) {
                     stop.mActions.mChecks.push_back(check);
                 }
             }
@@ -652,9 +675,7 @@ HostedRun planTourRun(const Command& command, Framed framed, std::function<World
 NavPlan planNav(const Command& command, Framed framed) {
     assert(command.mLine.mNav.mMode != NavMode::Join && "records are joined in no game");
 
-    // The world the navigator stands in and no more: no picture, no distance, and nothing waited for but the cells.
-    framed.mSetup.mBackend = MWRender::RtxBackend::Null;
-    framed.mSetup.mShaders.reset();
+    // The world the navigator stands in and no more: no distance, and nothing waited for but the cells.
     framed.mSetup.mMirror.mReach.mCells = 0.0f;
     framed.mSetup.mSettled = false;
 

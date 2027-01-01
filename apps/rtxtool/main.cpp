@@ -21,7 +21,9 @@
 #include <boost/program_options/parsers.hpp>
 #include <boost/program_options/variables_map.hpp>
 
+#include <apps/openmw/mwrender/rtx/run/rtxbackend.hpp>
 #include <apps/openmw/mwrender/rtx/run/rtxsettings.hpp>
+#include <apps/openmw/mwrender/rtx/run/runsetup.hpp>
 #include <apps/rtxtool/hosted/hosted.hpp>
 #include <apps/rtxtool/hosted/worldmap.hpp>
 #include <apps/rtxtool/instruments/drivercache.hpp>
@@ -66,7 +68,6 @@
 #include <components/rtx/renderer/memoryprices.hpp>
 #include <components/rtx/renderer/renderer.hpp>
 #include <components/rtx/renderer/rendereroptions.hpp>
-#include <components/rtxvulkan/createrenderer.hpp>
 #include <components/settings/settings.hpp>
 #include <components/settings/values.hpp>
 #include <components/sky/weather.hpp>
@@ -204,8 +205,8 @@ ExitStatus commandInfo(const Command& command) {
     // No pipeline cache, as no verb of this tool keeps one: `RtxRenderer` says why a measured run compiles
     // from source.
     try {
-        const std::unique_ptr<Rtx::Renderer> renderer = RtxVulkan::createVulkanRenderer(
-            command.mThreads, command.mDisk,
+        const std::unique_ptr<Rtx::Renderer> renderer = MWRender::createBackend(
+            command.mBackend, command.mThreads, command.mDisk,
             Rtx::RendererOptions{
                 .mShaders = command.mShaders,
                 .mWidth = 1,
@@ -774,6 +775,8 @@ ExitStatus dispatch(std::int32_t argc, char* argv[]) {
         return ExitStatus::Refused;
     }
 
+    const MWRender::RtxBackend backend = backendFor(*chosen, MWRender::askedBackend());
+
     // **The line read once, into what each option means**, once the configuration filled
     // what it left: every verb reads this, and none looks an option up by its name.
     const ToolLine read = options.read(disk, variables, *chosen);
@@ -807,6 +810,7 @@ ExitStatus dispatch(std::int32_t argc, char* argv[]) {
             .mShaders = shaders.getSet(),
             .mShadersName = shaders.getName(),
             .mVerb = *chosen,
+            .mBackend = backend,
             .mShipped = shipped }
     );
 }

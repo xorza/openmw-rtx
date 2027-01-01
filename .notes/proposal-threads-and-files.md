@@ -315,13 +315,6 @@ work there, as the renderer reads those.
 
 One commit each; the tree works after every one. The last step needs none of the others.
 
-**The harness**
-
-13. **The harness without a card.** Tests: each verb with the variable set either runs on the null backend or refuses,
-    and a name that is no backend is refused.
-
-Step 13 closes its entry in `ISSUES.md`.
-
 At the end: `./omw gate`, `repeat --pairs=10`, a start under ThreadSanitizer, and `bench` and a warm start against the
 commit before the first, where no difference is expected. The decisions then go to `docs/architecture.md` ("Threads",
 and a new "Files"), and this file goes.

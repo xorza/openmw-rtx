@@ -101,7 +101,6 @@ set(hosted_depends
     openmw-rtx-mirror-reading
     openmw-rtx-mirror-cells-read
     openmw-rtx-mirror-cells
-    openmw-rtx-vulkan
     openmw-rtx-run
     openmw-rtx-game-world
     openmw-rtx-game-view

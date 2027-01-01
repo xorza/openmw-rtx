@@ -145,7 +145,7 @@ struct Stop;
 
 /// Whether a place staged as `stop` can answer `check` at all, which is a different question
 /// from whether it passes. Beside the name in one table, so a new check says both.
-bool canAsk(Check check, const Stop& stop, const Rtx::RenderProfile& profile);
+bool canAsk(Check check, const Stop& stop, const MWRender::RunSetup& setup);
 
 /// **A length in samples a shown pixel**: as many frames, summed, as a frame of the run's own mode holds
 /// samples a shown pixel after `mAfter` frames of history, rounded down, at most `mMost` and never under one.

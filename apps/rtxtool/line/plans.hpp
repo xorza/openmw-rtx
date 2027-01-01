@@ -9,6 +9,7 @@
 #include <string_view>
 #include <vector>
 
+#include <apps/openmw/mwrender/rtx/run/rtxbackend.hpp>
 #include <apps/rtxtool/model/benchrun.hpp>
 #include <apps/rtxtool/model/film.hpp>
 #include <apps/rtxtool/model/viewfile.hpp>
@@ -51,8 +52,15 @@ struct Command {
     /// The set's name (`HarnessShaders::getName`).
     std::string_view mShadersName;
     Verb mVerb;
+
+    /// What draws the run's frames (`backendFor`).
+    MWRender::RtxBackend mBackend;
     const ShippedDefaults& mShipped;
 };
+
+/// The backend `verb` runs on where the environment asks for `asked` (`MWRender::askedBackend`). Throws `LineRefused`
+/// where the command needs a picture and that one draws none.
+MWRender::RtxBackend backendFor(Verb verb, MWRender::RtxBackend asked);
 
 /// A run as a verb hands it to the game: the window it is presented in, and everything else the session reads.
 struct HostedRun {

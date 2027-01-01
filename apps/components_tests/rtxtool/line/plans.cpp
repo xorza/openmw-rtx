@@ -61,7 +61,13 @@ protected:
     /// Plans `arguments` under `verb` with `plan` over `framed`, keeping the line for as long as the command
     /// it is read into is asked.
     template <class Plan>
-    auto planOf(const Verb verb, const std::vector<std::string>& arguments, Plan plan, Framed framed = Framed{}) {
+    auto planOf(
+        const Verb verb,
+        const std::vector<std::string>& arguments,
+        Plan plan,
+        Framed framed = Framed{},
+        const MWRender::RtxBackend asked = MWRender::RtxBackend::Vulkan
+    ) {
         bpo::variables_map variables;
         bpo::store(bpo::command_line_parser(arguments).options(mOptions.mDescription).run(), variables);
         bpo::notify(variables);
@@ -75,6 +81,7 @@ protected:
                 .mShaders = RtxVulkan::shippedVulkanShaders(),
                 .mShadersName = "shipped",
                 .mVerb = verb,
+                .mBackend = backendFor(verb, asked),
                 .mShipped = mShipped },
             std::move(framed)
         );
@@ -358,6 +365,20 @@ TEST_F(RtxPlanTest, aNavRunStandsNoSceneAndAPartSaysWhenItBegan) {
     const NavPlan part = planOf(Verb::Nav, { "--out=asked", "--part=2/3" }, planNav);
     EXPECT_EQ(part.mAsk.mPart, (NavPart{ .mIndex = 1, .mOf = 3 }));
     EXPECT_EQ(part.mAsk.mBegun, std::filesystem::path("asked") / "begun");
+}
+
+/// **A bench told to draw nothing does so without a shader or a window**, whatever the line says of a window, and
+/// refuses what reads a frame back: an empty picture's hash would pass for a result.
+TEST_F(RtxPlanTest, aBenchOnTheNullBackendOpensNoWindowAndHashesNothing) {
+    constexpr MWRender::RtxBackend null = MWRender::RtxBackend::Null;
+    const HostedRun bench = planOf(Verb::Bench, { "--views=seyda-neen-ship", "--window" }, planBench, {}, null);
+    EXPECT_EQ(bench.mRequest.mSetup.mBackend, null);
+    EXPECT_FALSE(bench.mRequest.mSetup.mShaders.has_value());
+    EXPECT_TRUE(bench.mRequest.mSetup.mHeadless);
+
+    EXPECT_THROW(planOf(Verb::Bench, { "--views=seyda-neen-ship", "--out=asked" }, planBench, {}, null), LineRefused);
+    const HostedRun drawn = planOf(Verb::Bench, { "--views=seyda-neen-ship", "--out=asked" }, planBench);
+    EXPECT_EQ(drawn.mRequest.mSetup.mBackend, MWRender::RtxBackend::Vulkan);
 }
 
 /// **A tour plans its legs where the world stands, from the map the world gives, and goes on past a leg

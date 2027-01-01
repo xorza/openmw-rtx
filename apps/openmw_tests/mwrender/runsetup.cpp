@@ -7,6 +7,7 @@
 #include <gtest/gtest.h>
 
 #include <apps/openmw/mwrender/rtx/run/runsetup.hpp>
+#include <components/crashcatcher/notes/inputerror.hpp>
 #include <components/platform/process.hpp>
 #include <components/rtx/frame/renderprofile.hpp>
 #include <components/rtx/mirror/cells/read/cellgrid.hpp>
@@ -92,6 +93,10 @@ TEST(RtxRunSetupTest, aPlayedSessionsBackendIsTheEnvironmentsAndItsStoreUnderThe
         const RunSetup played = playedRunSetup({});
         EXPECT_EQ(played.mBackend, RtxBackend::Null);
         EXPECT_TRUE(played.mHeadless);
+    }
+    {
+        const EnvironmentFor unknown("OPENMW_RTX_BACKEND", "metal");
+        EXPECT_THROW(askedBackend(), Crash::InputError);
     }
 }
 
