@@ -71,6 +71,7 @@ target_sources(
         mwsound/testwarmqueue.cpp
         mwstate/savefile.cpp
         mwworld/testcellpreloader.cpp
+        mwworld/testcontentread.cpp
         mwworld/testcontentreferences.cpp
         mwworld/testdatetimemanager.cpp
         mwworld/testduration.cpp

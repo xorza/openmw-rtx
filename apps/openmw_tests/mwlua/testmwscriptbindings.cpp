@@ -12,6 +12,7 @@
 #include <apps/openmw/mwlua/mwscriptbindings.hpp>
 #include <apps/openmw/mwscript/globalscripts.hpp>
 #include <apps/openmw/mwscript/scriptmanagerimp.hpp>
+#include <apps/openmw/mwworld/contentread.hpp>
 #include <apps/openmw/mwworld/esmstore.hpp>
 #include <apps/openmw/mwworld/livecellref.hpp>
 #include <apps/openmw/mwworld/worldimp.hpp>
@@ -32,7 +33,8 @@ using namespace MWScriptTesting;
 class MWLuaMWScriptBindingsTest : public testing::Test {
 protected:
     MWBase::Environment mEnvironment;
-    MWWorld::World mWorld{ nullptr, -1, {}, {}, {} };
+    MWWorld::LoadedContent mContent;
+    MWWorld::World mWorld{ mContent, nullptr, -1, {}, {}, {} };
     MWWorld::ESMStore& mStore = mWorld.getStore();
     MWWorld::WorldModel& mWorldModel = mWorld.getWorldModel();
     TestCompilerContext mCompilerContext;

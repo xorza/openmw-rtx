@@ -13,11 +13,9 @@
 #include <components/common/random/rng.hpp>
 #include <components/debug/debuglog.hpp>
 #include <components/debug/framestats.hpp>
-#include <components/esm3/readerscache.hpp>
 #include <components/settings/settings.hpp>
 #include <components/vfs/pathutil.hpp>
 
-#include "contentloader.hpp"
 #include "datetimemanager.hpp"
 #include "esmstore.hpp"
 #include "globals.hpp"
@@ -65,16 +63,13 @@ class PostProcessor;
 class Renderer;
 } // namespace MWRender
 
-namespace ToUTF8 {
-class Utf8Encoder;
-}
-
 namespace MWPhysics {
 class Object;
 }
 
 namespace MWWorld {
 class DateTimeManager;
+struct LoadedContent;
 class WeatherManager;
 class Player;
 class ProjectileManager;
@@ -85,14 +80,13 @@ class World final : public MWBase::World {
 private:
     Resource::ResourceSystem* mResourceSystem;
 
-    ESM::ReadersCache mReaders;
-    MWWorld::ESMStore mStore;
-    GroundcoverStore mGroundcoverStore;
+    MWWorld::ESMStore& mStore;
+    const GroundcoverStore& mGroundcoverStore;
     LocalScripts mLocalScripts;
     MWWorld::Globals mGlobalVariables;
     Common::Rng::Generator mPrng;
     WorldModel mWorldModel;
-    std::vector<ESM::GameFormat> mGameFormats; // the game formats of esm files
+    const std::vector<ESM::GameFormat>& mGameFormats; // the game formats of esm files
 
     std::string mCurrentWorldSpace;
 
@@ -219,26 +213,10 @@ private:
         Loading::Listener& listener
     );
 
-    void ensureNeededRecords();
-
     /// Tells the scene and the distance of a reference a save put elsewhere or disabled.
     void applySavedChange(const CellStore::SavedChange& change);
 
     void fillGlobalVariables();
-
-    void loadContentFiles(
-        const Files::Collections& fileCollections,
-        const std::vector<std::string>& content,
-        ToUTF8::Utf8Encoder* encoder,
-        Loading::Listener* listener
-    );
-
-    void loadGroundcoverFiles(
-        const Files::Collections& fileCollections,
-        const std::vector<std::string>& groundcoverFiles,
-        ToUTF8::Utf8Encoder* encoder,
-        Loading::Listener* listener
-    );
 
     float feetToGameUnits(float feet);
 
@@ -257,7 +235,9 @@ public:
     void addContainerScripts(const Ptr& reference, CellStore* cell) override;
     void removeContainerScripts(const Ptr& reference) override;
 
+    /// Keeps `content`, which `setUpContent` finds whole.
     World(
+        LoadedContent& content,
         Resource::ResourceSystem* resourceSystem,
         std::int32_t activationDistanceOverride,
         std::string startCell,
@@ -265,16 +245,11 @@ public:
         std::optional<std::filesystem::path> storesFolder
     );
 
-    void loadData(
-        const Files::Collections& fileCollections,
-        const std::vector<std::string>& contentFiles,
-        const std::vector<std::string>& groundcoverFiles,
-        ToUTF8::Utf8Encoder* encoder,
-        Loading::Listener* listener
-    );
+    /// Runs the load scripts over the content once it is read, and makes of it what the game looks up.
+    void setUpContent(const std::vector<std::string>& contentFiles, Loading::Listener& listener);
 
     /// Makes the navigator, and before it, under the loading screen, the navigation mesh of the whole content where
-    /// the store does not hold it. Called after `loadData`.
+    /// the store does not hold it. Called after `setUpContent`.
     void prepareNavigation(const Files::Collections& fileCollections, Loading::Listener& listener);
 
     // Must be called after `prepareNavigation`.

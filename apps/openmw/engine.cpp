@@ -51,6 +51,7 @@
 #include <apps/openmw/mwsound/soundmanagerimp.hpp>
 #include <apps/openmw/mwstate/statemanagerimp.hpp>
 #include <apps/openmw/mwworld/class.hpp>
+#include <apps/openmw/mwworld/contentread.hpp>
 #include <apps/openmw/mwworld/datetimemanager.hpp>
 #include <apps/openmw/mwworld/localscripts.hpp>
 #include <apps/openmw/mwworld/store.hpp>
@@ -478,8 +479,9 @@ void OMW::Engine::prepareEngine() {
     mEnvironment.setSoundManager(*mSoundManager);
 
     // Create the world
+    mContent = std::make_unique<MWWorld::LoadedContent>();
     mWorld = std::make_unique<MWWorld::World>(
-        mResourceSystem.get(), mActivationDistanceOverride, mCellName, mCfgMgr.getUserDataPath(),
+        *mContent, mResourceSystem.get(), mActivationDistanceOverride, mCellName, mCfgMgr.getUserDataPath(),
         mHost->getStoresFolder(mCfgMgr.getCachePath())
     );
     mEnvironment.setWorld(*mWorld);
@@ -596,7 +598,8 @@ void OMW::Engine::prepareEngine() {
 
 void OMW::Engine::load() {
     constexpr std::array always{
-        StartJob{ .mWeight = 4.f, .mRun = &Engine::loadContent },
+        StartJob{ .mWeight = 3.5f, .mRun = &Engine::loadContent },
+        StartJob{ .mWeight = 0.5f, .mRun = &Engine::setUpContent },
         StartJob{ .mWeight = 5.f, .mRun = &Engine::prepareRenderer },
         StartJob{ .mWeight = 3.f, .mRun = &Engine::prepareNavigation },
         StartJob{ .mWeight = 1.f, .mRun = &Engine::startWorld },
@@ -626,9 +629,12 @@ void OMW::Engine::loadContent(Loading::Listener& screen) {
     // The thread opens no load of its own: what it reports last is dropped with the queue, and an end among it
     // would leave the load open for good.
     Loading::AsyncListener asyncListener(screen);
-    auto dataLoading = std::async(std::launch::async, [&] {
-        mWorld->loadData(mFileCollections, mContentFiles, mGroundcoverFiles, mEncoder.get(), &asyncListener);
-    });
+    const MWWorld::ContentList list{ .mFolders = mFileCollections,
+        .mFiles = mContentFiles,
+        .mGroundcoverFiles = Settings::groundcover().mEnabled ? mGroundcoverFiles : std::vector<std::string>{},
+        .mEncoding = mEncoding };
+    auto dataLoading
+        = std::async(std::launch::async, [&] { MWWorld::readContent(list, *mVFS, {}, asyncListener, *mContent); });
 
     using namespace std::chrono_literals;
     while (dataLoading.wait_for(50ms) != std::future_status::ready) {
@@ -637,6 +643,10 @@ void OMW::Engine::loadContent(Loading::Listener& screen) {
         screen.increaseProgress(0);
     }
     dataLoading.get();
+}
+
+void OMW::Engine::setUpContent(Loading::Listener& screen) {
+    mWorld->setUpContent(mContentFiles, screen);
     mSoundManager->warmStoreSounds();
 }
 

@@ -66,7 +66,6 @@
 #include <components/esmloader/load.hpp>
 #include <components/files/collections.hpp>
 #include <components/files/conversion.hpp>
-#include <components/files/pathhelpers.hpp>
 #include <components/loadinglistener/loadinglistener.hpp>
 #include <components/loadinglistener/screenwait.hpp>
 #include <components/measures/constants.hpp>
@@ -91,9 +90,8 @@
 #include "actionteleport.hpp"
 #include "cellstore.hpp"
 #include "containerstore.hpp"
-#include "contentloader.hpp"
+#include "contentread.hpp"
 #include "datetimemanager.hpp"
-#include "esmloader.hpp"
 #include "inventorystore.hpp"
 #include "manualref.hpp"
 #include "navigatorcontent.hpp"
@@ -107,27 +105,6 @@
 
 namespace MWWorld {
 namespace {
-std::vector<std::pair<GlobalVariableName, ESM::Variant>> generateDefaultGlobals() {
-    return {
-        // vanilla Morrowind does not define dayspassed.
-        { Globals::sDaysPassed, ESM::Variant(1) }, // but the addons start counting at 1 :(
-        { Globals::sWerewolfClawMult, ESM::Variant(25.f) },
-        { Globals::sPCKnownWerewolf, ESM::Variant(0) },
-        // following should exist in all versions of MW, but not necessarily in TCs
-        { Globals::sGameHour, ESM::Variant(0.f) },
-        { Globals::sTimeScale, ESM::Variant(30.f) },
-        { Globals::sDay, ESM::Variant(1) },
-        { Globals::sMonth, ESM::Variant(1) },
-        { Globals::sYear, ESM::Variant(1) },
-        { Globals::sPCRace, ESM::Variant(0) },
-        { Globals::sPCHasCrimeGold, ESM::Variant(0) },
-        { Globals::sPCHasGoldDiscount, ESM::Variant(0) },
-        { Globals::sCrimeGoldDiscount, ESM::Variant(0) },
-        { Globals::sCrimeGoldTurnIn, ESM::Variant(0) },
-        { Globals::sPCHasTurnIn, ESM::Variant(0) },
-    };
-}
-
 // Estimate an actor's velocity from its last physics step
 osg::Vec3f getActorVelocity(const MWPhysics::PhysicsSystem& physics, const ConstPtr& actor) {
     const MWPhysics::Actor* physicsActor = physics.getActor(actor);
@@ -139,40 +116,6 @@ osg::Vec3f getActorVelocity(const MWPhysics::PhysicsSystem& physics, const Const
     return displacement / physics.getPhysicsDt();
 }
 
-struct GameContentLoader : public ContentLoader {
-    void addLoader(std::string&& extension, ContentLoader& loader) { mLoaders.emplace(std::move(extension), &loader); }
-
-    void load(const std::filesystem::path& filepath, std::int32_t& index, Loading::Listener* listener) override {
-        const auto it = mLoaders.find(Common::lowerCase(Files::pathToUnicodeString(filepath.extension())));
-        if (it != mLoaders.end()) {
-            const auto filename = filepath.filename();
-            Log(Debug::Info) << "Loading content file " << filename;
-            if (listener != nullptr) {
-                listener->startItem(Files::pathToUnicodeString(filename), ::EsmLoader::fileProgress);
-            }
-            it->second->load(filepath, index, listener);
-        } else {
-            std::string msg("Cannot load file: ");
-            msg += Files::pathToUnicodeString(filepath);
-            throw std::runtime_error(msg.c_str());
-        }
-    }
-
-private:
-    std::map<std::string, ContentLoader*> mLoaders;
-};
-
-struct OMWScriptsLoader : public ContentLoader {
-    ESMStore& mStore;
-
-    explicit OMWScriptsLoader(ESMStore& store)
-        : mStore(store) {}
-
-    void
-    load(const std::filesystem::path& filepath, std::int32_t& /*index*/, Loading::Listener* /*listener*/) override {
-        mStore.addOMWScripts(filepath);
-    }
-};
 } // namespace
 
 void World::adjustSky() {
@@ -186,6 +129,7 @@ void World::adjustSky() {
 // The same sequence each run, on purpose.
 // NOLINTNEXTLINE(bugprone-random-generator-seed)
 World::World(
+    LoadedContent& content,
     Resource::ResourceSystem* resourceSystem,
     std::int32_t activationDistanceOverride,
     std::string startCell,
@@ -193,8 +137,11 @@ World::World(
     std::optional<std::filesystem::path> storesFolder
 )
     : mResourceSystem(resourceSystem)
+    , mStore(content.mStore)
+    , mGroundcoverStore(content.mGroundcover)
     , mLocalScripts(mStore)
     , mWorldModel(mStore)
+    , mGameFormats(content.mFormats)
     , mWeatherStore(std::make_unique<MWWorld::WeatherStore>())
     , mTimeManager(std::make_unique<DateTimeManager>())
     , mUserDataPath(std::move(userDataPath))
@@ -202,46 +149,16 @@ World::World(
     , mActivationDistanceOverride(activationDistanceOverride)
     , mStartCell(std::move(startCell)) {}
 
-void World::loadData(
-    const Files::Collections& fileCollections,
-    const std::vector<std::string>& contentFiles,
-    const std::vector<std::string>& groundcoverFiles,
-    ToUTF8::Utf8Encoder* encoder,
-    Loading::Listener* listener
-) {
+void World::setUpContent(const std::vector<std::string>& contentFiles, Loading::Listener& listener) {
     mContentFiles = contentFiles;
-    mGameFormats.resize(mContentFiles.size(), ESM::GameFormat::Unknown);
-
-    if (listener != nullptr) {
-        const bool hasGroundcover = Settings::groundcover().mEnabled && !groundcoverFiles.empty();
-        listener->setStages(
-            {
-                Loading::Stage{ .mLabel = {}, .mWeight = 6.f },
-                Loading::Stage{ .mLabel = {}, .mWeight = hasGroundcover ? 1.f : 0.f },
-                Loading::Stage{ .mLabel = {}, .mWeight = 1.f },
-            }
-        );
-        listener->startStage();
-    }
-    loadContentFiles(fileCollections, contentFiles, encoder, listener);
-
-    if (listener != nullptr) {
-        listener->startStage();
-    }
-    loadGroundcoverFiles(fileCollections, groundcoverFiles, encoder, listener);
-
-    // The load scripts can still write GMSTs, so a translated label can't be shown yet
-    if (listener != nullptr) {
-        listener->startStage();
-    }
 
     MWBase::Environment::get().getLuaManager()->contentFilesLoaded();
 
     fillGlobalVariables();
 
-    if (listener != nullptr) {
-        listener->setLabel("#{OMWEngine:InitializingData}");
-    }
+    // Not before: the load scripts can still write GMSTs, and a label is translated once.
+    listener.setLabel("#{OMWEngine:InitializingData}");
+    listener.increaseProgress(0);
 
     mStore.setUp();
     mStore.validateRecords();
@@ -565,18 +482,6 @@ void World::applySavedChange(const CellStore::SavedChange& change) {
     if (!data.isEnabled()) {
         data.enable();
         disable(change.mPlaced);
-    }
-}
-
-void World::ensureNeededRecords() {
-    for (const auto& [name, value] : generateDefaultGlobals()) {
-        if (mStore.get<ESM::Global>().search(ESM::RefId::stringRefId(name.getValue())) == nullptr) {
-            ESM::Global record;
-            record.mId = ESM::RefId::stringRefId(name.getValue());
-            record.mValue = value;
-            record.mRecordFlags = 0;
-            mStore.insertStatic(record);
-        }
     }
 }
 
@@ -2814,60 +2719,6 @@ bool World::toggleScripts() {
 
 bool World::getScriptsEnabled() const {
     return mScriptsEnabled;
-}
-
-void World::loadContentFiles(
-    const Files::Collections& fileCollections,
-    const std::vector<std::string>& content,
-    ToUTF8::Utf8Encoder* encoder,
-    Loading::Listener* listener
-) {
-    GameContentLoader gameContentLoader;
-    EsmLoader esmLoader(mStore, mReaders, encoder, mGameFormats);
-
-    gameContentLoader.addLoader(".esm", esmLoader);
-    gameContentLoader.addLoader(".esp", esmLoader);
-    gameContentLoader.addLoader(".omwgame", esmLoader);
-    gameContentLoader.addLoader(".omwaddon", esmLoader);
-    gameContentLoader.addLoader(".project", esmLoader);
-
-    OMWScriptsLoader omwScriptsLoader(mStore);
-    gameContentLoader.addLoader(".omwscripts", omwScriptsLoader);
-
-    if (listener != nullptr) {
-        listener->setItems(content.size(), Loading::ItemBar::Shared);
-    }
-
-    std::int32_t idx = 0;
-    for (const std::string& file : content) {
-        const Files::MultiDirCollection& col = fileCollections.getCollection(Files::getFileExtension(file));
-        if (col.doesExist(file)) {
-            gameContentLoader.load(col.getPath(file), idx, listener);
-        } else {
-            std::string message = "Failed loading " + file + ": the content file does not exist";
-            throw std::runtime_error(message);
-        }
-        idx++;
-    }
-
-    if (const auto v = esmLoader.getMasterFileFormat(); v.has_value() && *v == 0) {
-        ensureNeededRecords(); // Insert records that may not be present in all versions of master files.
-    }
-}
-
-void World::loadGroundcoverFiles(
-    const Files::Collections& fileCollections,
-    const std::vector<std::string>& groundcoverFiles,
-    ToUTF8::Utf8Encoder* encoder,
-    Loading::Listener* listener
-) {
-    if (!Settings::groundcover().mEnabled) {
-        return;
-    }
-
-    Log(Debug::Info) << "Loading groundcover:";
-
-    mGroundcoverStore.init(mStore.get<ESM::Static>(), fileCollections, groundcoverFiles, encoder, listener);
 }
 
 MWWorld::SpellCastState World::startSpellCast(const Ptr& actor) {

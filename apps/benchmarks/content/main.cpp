@@ -19,20 +19,21 @@
 #include <apps/openmw/mwclass/classes.hpp>
 #include <apps/openmw/mwworld/cell.hpp>
 #include <apps/openmw/mwworld/cellstore.hpp>
-#include <apps/openmw/mwworld/esmloader.hpp>
+#include <apps/openmw/mwworld/contentread.hpp>
 #include <apps/openmw/mwworld/esmstore.hpp>
 #include <apps/openmw/mwworld/ptr.hpp>
 #include <components/common/hash/hashstate.hpp>
 #include <components/debug/debuglog.hpp>
-#include <components/esm/gameformat.hpp>
 #include <components/esm/position.hpp>
 #include <components/esm/refid.hpp>
 #include <components/esm3/loadcell.hpp>
 #include <components/esm3/loadmisc.hpp>
-#include <components/esm3/readerscache.hpp>
+#include <components/files/collections.hpp>
 #include <components/files/conversion.hpp>
+#include <components/files/multidircollection.hpp>
+#include <components/loadinglistener/loadinglistener.hpp>
 #include <components/platform/process.hpp>
-#include <components/toutf8/toutf8.hpp>
+#include <components/vfs/manager.hpp>
 
 namespace MWWorld {
 namespace {
@@ -61,18 +62,19 @@ std::vector<std::filesystem::path> readFileList() {
 
 /// The files as a start reads them, up to where the world is made of them.
 struct Content {
-    ToUTF8::Utf8Encoder mEncoder{ ToUTF8::WINDOWS_1252 };
-    ESM::ReadersCache mReaders;
-    ESMStore mStore;
-    std::vector<ESM::GameFormat> mFormats;
+    LoadedContent mLoaded;
+    ESMStore& mStore = mLoaded.mStore;
 
-    explicit Content(const std::vector<std::filesystem::path>& files)
-        : mFormats(files.size()) {
-        EsmLoader loader(mStore, mReaders, &mEncoder, mFormats);
-        for (std::size_t i = 0; i < files.size(); ++i) {
-            auto index = static_cast<std::int32_t>(i);
-            loader.load(files[i], index, nullptr);
+    explicit Content(const std::vector<std::filesystem::path>& files) {
+        Files::PathContainer folders;
+        ContentList list;
+        for (const std::filesystem::path& file : files) {
+            folders.push_back(file.parent_path());
+            list.mFiles.push_back(Files::pathToUnicodeString(file.filename()));
         }
+        list.mFolders = Files::Collections(folders);
+        Loading::Listener silent;
+        readContent(list, VFS::Manager{}, {}, silent, mLoaded);
         mStore.setUp();
         mStore.validateRecords();
     }

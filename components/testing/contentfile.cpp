@@ -38,6 +38,7 @@ ContentFile::ContentFile(
     const ESM::FormatVersion version
 )
     : mStream(path, std::ios::binary) {
+    mWriter.setVersion();
     mWriter.setFormatVersion(version);
     for (const std::string_view master : masters) {
         mWriter.addMaster(master, 0);

@@ -9,6 +9,7 @@
 #include <apps/openmw/mwworld/esmstore.hpp>
 #include <components/esm/gameformat.hpp>
 #include <components/esm3/readerscache.hpp>
+#include <components/vfs/manager.hpp>
 
 namespace MWWorld::Testing {
 /// The content files of a test, read one after another as the game reads them.
@@ -27,7 +28,8 @@ public:
     void finish() { mStore.setUp(); }
 
 private:
+    VFS::Manager mVFS;
     std::vector<ESM::GameFormat> mFormats;
-    EsmLoader mLoader{ mStore, mReaders, nullptr, mFormats };
+    EsmLoader mLoader{ mStore, mReaders, mVFS, nullptr, mFormats };
 };
 } // namespace MWWorld::Testing

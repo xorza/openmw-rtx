@@ -11,6 +11,10 @@ namespace ToUTF8 {
 class Utf8Encoder;
 }
 
+namespace VFS {
+class Manager;
+}
+
 namespace ESM {
 class ReadersCache;
 struct Dialogue;
@@ -25,6 +29,7 @@ struct EsmLoader : public ContentLoader {
     explicit EsmLoader(
         MWWorld::ESMStore& store,
         ESM::ReadersCache& readers,
+        const VFS::Manager& vfs,
         ToUTF8::Utf8Encoder* encoder,
         std::vector<ESM::GameFormat>& gameFormats
     );
@@ -36,6 +41,7 @@ struct EsmLoader : public ContentLoader {
 private:
     ESM::ReadersCache& mReaders;
     MWWorld::ESMStore& mStore;
+    const VFS::Manager& mVFS;
     ToUTF8::Utf8Encoder* mEncoder;
     ESM::Dialogue* mDialogue = nullptr;
     std::optional<std::int32_t> mMasterFileFormat;

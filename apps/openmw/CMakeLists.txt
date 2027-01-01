@@ -920,6 +920,7 @@ target_sources(
         mwworld/cellstore.cpp
         mwworld/class.cpp
         mwworld/containerstore.cpp
+        mwworld/contentread.cpp
         mwworld/customdata.cpp
         mwworld/datetimemanager.cpp
         mwworld/esmloader.cpp
@@ -978,6 +979,7 @@ target_sources(
                 mwworld/class.hpp
                 mwworld/containerstore.hpp
                 mwworld/contentloader.hpp
+                mwworld/contentread.hpp
                 mwworld/customdata.hpp
                 mwworld/datetimemanager.hpp
                 mwworld/doorstate.hpp

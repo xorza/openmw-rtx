@@ -9,6 +9,7 @@
 #include <apps/openmw/mwclass/static.hpp>
 #include <apps/openmw/mwphysics/object.hpp>
 #include <apps/openmw/mwphysics/physicssystem.hpp>
+#include <apps/openmw/mwworld/contentread.hpp>
 #include <apps/openmw/mwworld/livecellref.hpp>
 #include <apps/openmw/mwworld/worldimp.hpp>
 #include <components/debug/framestats.hpp>
@@ -26,7 +27,8 @@ struct NoFrameStats : Debug::FrameStats {
 
 TEST(MWPhysicsScriptedCollisions, flagsExpireOnZeroStepAndSkippedFrames) {
     MWBase::Environment environment;
-    MWWorld::World world{ nullptr, -1, {}, {}, {} };
+    MWWorld::LoadedContent content;
+    MWWorld::World world{ content, nullptr, -1, {}, {}, {} };
     environment.setWorld(world);
     MWClass::Static::registerSelf();
     ESM::Static base;

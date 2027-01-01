@@ -4,7 +4,6 @@
 #include <cstdint>
 #include <fstream>
 
-#include <apps/openmw/mwbase/environment.hpp>
 #include <components/common/text/lower.hpp>
 #include <components/esm/format.hpp>
 #include <components/esm/gameformat.hpp>
@@ -13,7 +12,6 @@
 #include <components/esm4/reader.hpp>
 #include <components/files/conversion.hpp>
 #include <components/files/openfile.hpp>
-#include <components/resource/resourcesystem.hpp>
 
 #include "esmstore.hpp"
 
@@ -22,11 +20,13 @@ namespace MWWorld {
 EsmLoader::EsmLoader(
     MWWorld::ESMStore& store,
     ESM::ReadersCache& readers,
+    const VFS::Manager& vfs,
     ToUTF8::Utf8Encoder* encoder,
     std::vector<ESM::GameFormat>& gameFormats
 )
     : mReaders(readers)
     , mStore(store)
+    , mVFS(vfs)
     , mEncoder(encoder)
     , mGameFormats(gameFormats) {}
 
@@ -68,8 +68,7 @@ void EsmLoader::load(const std::filesystem::path& filepath, std::int32_t& index,
         }
         case ESM::Format::Tes4: {
             ESM4::Reader reader(
-                std::move(stream), filepath, MWBase::Environment::get().getResourceSystem()->getVFS(),
-                mEncoder != nullptr ? &mEncoder->getStatelessEncoder() : nullptr
+                std::move(stream), filepath, &mVFS, mEncoder != nullptr ? &mEncoder->getStatelessEncoder() : nullptr
             );
             reader.setModIndex(static_cast<std::uint32_t>(index));
             reader.updateModIndices(mNameToIndex);

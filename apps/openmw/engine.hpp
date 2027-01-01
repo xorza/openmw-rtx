@@ -75,7 +75,8 @@ class SoundManager;
 
 namespace MWWorld {
 class World;
-}
+struct LoadedContent;
+} // namespace MWWorld
 
 namespace MWScript {
 class ScriptManager;
@@ -151,6 +152,7 @@ class Engine {
     std::unique_ptr<Resource::ResourceSystem> mResourceSystem;
     std::shared_ptr<SceneUtil::WorkQueue> mWorkQueue;
     std::unique_ptr<SceneUtil::UnrefQueue> mUnrefQueue;
+    std::unique_ptr<MWWorld::LoadedContent> mContent;
     std::unique_ptr<MWWorld::World> mWorld;
     std::unique_ptr<MWSound::SoundManager> mSoundManager;
     std::unique_ptr<MWScript::ScriptManager> mScriptManager;
@@ -226,6 +228,7 @@ class Engine {
     void load();
 
     void loadContent(Loading::Listener& screen);
+    void setUpContent(Loading::Listener& screen);
     void prepareRenderer(Loading::Listener& screen);
     void prepareNavigation(Loading::Listener& screen);
 
