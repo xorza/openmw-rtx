@@ -20,7 +20,7 @@ using StringsSet = std::unordered_set<std::string, CiHash, CiEqual>;
 const std::string emptyString;
 
 Threads::ScopeGuarded<StringsSet>& getRefIds() {
-    static Threads::ScopeGuarded<StringsSet> refIds;
+    static Threads::ScopeGuarded<StringsSet> refIds("reference ids");
     return refIds;
 }
 

@@ -3,12 +3,12 @@
 #include <array>
 #include <cstddef>
 #include <functional>
-#include <mutex>
 #include <optional>
 #include <string>
 #include <string_view>
 #include <unordered_map>
 
+#include <components/common/locking/mutex.hpp>
 #include <components/common/text/algorithm.hpp>
 #include <components/vfs/pathutil.hpp>
 
@@ -42,7 +42,7 @@ public:
 private:
     /// The paths whose hash leads with the shard's index.
     struct Shard {
-        std::mutex mMutex;
+        Mutex mMutex{ "file stamps" };
         std::unordered_map<std::string, std::optional<VfsStamp>, StringHash, std::equal_to<>> mKept;
     };
 

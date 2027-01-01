@@ -99,7 +99,7 @@ void ChunkSupply::serve(const std::stop_token& stop) {
             mMade.push_back(std::move(each));
         }
         made.clear();
-        mIdle.notify_all();
+        mIdle.notifyAll();
     }
 }
 } // namespace RtxVulkan

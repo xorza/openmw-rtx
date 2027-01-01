@@ -1,6 +1,7 @@
 openmw_add_library(
     openmw-rtx-vulkan-device-lifetime
     DEPENDS
+        openmw-common-locking
         openmw-common-containers
         openmw-threads
         openmw-rtx-vulkan-device-bringup

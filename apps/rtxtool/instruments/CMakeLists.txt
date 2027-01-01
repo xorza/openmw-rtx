@@ -1,6 +1,7 @@
 openmw_add_library(
     openmw-rtxtool-instruments
     DEPENDS
+        openmw-common-locking
         openmw-common-containers
         openmw-common-hash
         openmw-common-language

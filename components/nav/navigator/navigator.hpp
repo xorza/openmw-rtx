@@ -2,11 +2,9 @@
 
 #include <array>
 #include <chrono>
-#include <condition_variable>
 #include <cstddef>
 #include <cstdint>
 #include <memory>
-#include <mutex>
 #include <optional>
 #include <string_view>
 #include <unordered_map>
@@ -14,6 +12,8 @@
 
 #include <osg/Vec3f>
 
+#include <components/common/locking/condition.hpp>
+#include <components/common/locking/mutex.hpp>
 #include <components/esm/refid.hpp>
 #include <components/nav/scene/scene.hpp>
 #include <components/nav/store/placeindex.hpp>
@@ -141,9 +141,9 @@ private:
     std::optional<CellGridBounds> mBounds;
     std::vector<TileRange> mChanged;
 
-    mutable std::mutex mMutex;
-    std::condition_variable mHasWork;
-    std::condition_variable mHasEnded;
+    mutable Mutex mMutex{ "navigator" };
+    Condition mHasWork;
+    Condition mHasEnded;
 
     TileSchedule mSchedule;
 

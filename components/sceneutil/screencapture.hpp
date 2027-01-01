@@ -59,6 +59,6 @@ public:
 private:
     const std::shared_ptr<SceneUtil::WorkQueue> mQueue;
     const osg::ref_ptr<osgViewer::ScreenCaptureHandler::CaptureOperation> mImpl;
-    Threads::ScopeGuarded<std::vector<std::shared_ptr<SceneUtil::WorkItem>>> mWorkItems;
+    Threads::ScopeGuarded<std::vector<std::shared_ptr<SceneUtil::WorkItem>>> mWorkItems{ "screen captures" };
 };
 } // namespace SceneUtil

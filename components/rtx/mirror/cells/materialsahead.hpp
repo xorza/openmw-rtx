@@ -3,7 +3,6 @@
 #include <cstddef>
 #include <cstdint>
 #include <memory>
-#include <mutex>
 #include <optional>
 #include <vector>
 
@@ -11,6 +10,7 @@
 #include <osg/StateSet>
 #include <osg/ref_ptr>
 
+#include <components/common/locking/mutex.hpp>
 #include <components/rtx/mirror/templates/modelmaterials.hpp>
 #include <components/rtx/scene/rowhold.hpp>
 #include <components/threads/ownedby.hpp>
@@ -149,7 +149,7 @@ private:
     /// index of the live ones sorted by template, with the scratch a walk picks the longest untold in. **And the
     /// templates let go of, which the next read drops on its own thread**: the last reference to one frees a
     /// model, which is no frame's work.
-    mutable std::mutex mMutex;
+    mutable Mutex mMutex{ "materials ahead" };
     std::optional<World> mWorld;
     std::vector<ModelMaterials> mWaiting;
     std::vector<ModelMaterials> mSpare;
@@ -164,7 +164,7 @@ private:
 
     /// One read at a time, and what it reads with, made again where the world moved: the walk is its thread's own
     /// (`TemplateWalk`), and so is the content it asks. And what it took of `mGone` to drop.
-    std::mutex mReadMutex;
+    Mutex mReadMutex{ "materials read" };
     std::vector<osg::ref_ptr<const osg::Node>> mDropping;
     std::optional<World> mReadWorld;
     std::unique_ptr<TemplateWalk> mWalk;

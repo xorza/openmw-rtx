@@ -3,13 +3,14 @@
 #include <condition_variable>
 #include <cstddef>
 #include <cstdint>
-#include <mutex>
 #include <optional>
 #include <variant>
 #include <vector>
 
 #include <vulkan/vulkan_core.h>
 
+#include <components/common/locking/condition.hpp>
+#include <components/common/locking/mutex.hpp>
 #include <components/rtx/residency/slotledger.hpp>
 #include <components/threads/thread.hpp>
 
@@ -72,9 +73,9 @@ private:
 
     MemoryAllocator& mAllocator;
 
-    mutable std::mutex mMutex;
+    mutable Mutex mMutex{ "chunk supply" };
     std::condition_variable_any mWake;
-    mutable std::condition_variable mIdle;
+    mutable Condition mIdle;
     std::vector<Request> mRequests;
     std::vector<BlockMade> mMade;
     bool mBusy = false;

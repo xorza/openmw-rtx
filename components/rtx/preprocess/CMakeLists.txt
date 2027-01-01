@@ -5,6 +5,7 @@ add_subdirectory(texture)
 openmw_add_library(
     openmw-rtx-preprocess
     DEPENDS
+        openmw-common-locking
         openmw-common-bytes
         openmw-common-containers
         openmw-components

@@ -207,7 +207,7 @@ Threads::JobProgress ContentPreparation::awaitProgress(const std::chrono::millis
     // take the queue's tail for the end.
     const auto count = static_cast<std::uint32_t>(mWalked.size());
     std::unique_lock lock(mMutex);
-    mToWaiter.wait_for(lock, patience, [&] { return mFinished; });
+    mToWaiter.waitUntil(lock, std::chrono::steady_clock::now() + patience, [&] { return mFinished; });
     return Threads::JobProgress::of(mMade, count, mFinished);
 }
 
@@ -268,24 +268,24 @@ void ContentPreparation::serveJobs(Hand& hand, const std::stop_token& stop) {
     // Under the lock, or the wake could land between this thread's ask and its wait.
     const std::stop_callback woken(stop, [this] {
         const std::scoped_lock lock(mMutex);
-        mToHands.notify_all();
+        mToHands.notifyAll();
     });
 
     std::unique_lock lock(mMutex);
     while (!stop.stop_requested()) {
         const Dispatch dispatch = mDispatcher.next(hand.mIndex, secondsNow());
         if (dispatch.mWakes) {
-            mToHands.notify_all();
+            mToHands.notifyAll();
         }
 
         switch (dispatch.mKind) {
             case Dispatch::Kind::Wait:
-                mToHands.wait(lock);
+                mToHands.waitForAny(lock, std::nullopt);
                 continue;
             case Dispatch::Kind::Finished:
                 mFinished = true;
-                mToHands.notify_all();
-                mToWaiter.notify_all();
+                mToHands.notifyAll();
+                mToWaiter.notifyAll();
                 return;
             case Dispatch::Kind::LetGo: {
                 lock.unlock();
@@ -296,7 +296,7 @@ void ContentPreparation::serveJobs(Hand& hand, const std::stop_token& stop) {
                 Platform::trimHeap();
                 lock.lock();
                 mDispatcher.letGo(hand.mIndex);
-                mToHands.notify_all();
+                mToHands.notifyAll();
                 continue;
             }
             case Dispatch::Kind::Walk: {
@@ -364,8 +364,8 @@ void ContentPreparation::serveJobs(Hand& hand, const std::stop_token& stop) {
         const ChainScratch kept = hand.mContent.mPreprocessor.chainScratch();
         mDispatcher.ended(hand.mIndex, kept, hand.mModel.getRoomBytes(), hand.mMetBytes);
         mDone = std::chrono::steady_clock::now();
-        mToHands.notify_all();
-        mToWaiter.notify_all();
+        mToHands.notifyAll();
+        mToWaiter.notifyAll();
 
         lock.unlock();
         letGoOf(hand.mLetGo);

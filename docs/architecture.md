@@ -369,6 +369,12 @@ global, which is easier to add and hides who uses it, and of which two tests cou
   the process dies. The threads of the driver, SDL, OpenAL and FFmpeg can only be counted from outside.
 - **Nothing outlives what started it**: an owner asks all the threads of a crew to stop before it joins any, and the
   system asserts as it goes that every thread has ended.
+- **Every lock is a named one** *(user)*, upstream's too: a `Mutex` of `components/common/locking`, beside the data it
+  guards. The name says in a report which lock is meant, and one class of locks is the one place to measure them from.
+- **A wait says what it waits for.** The system may wake a wait for no reason, so `Condition::wait` takes the question
+  and asks it again. Refused: `std::condition_variable_any` for all of them, which takes any lock but
+  [may be slower](https://en.cppreference.com/w/cpp/thread/condition_variable_any); it stays where a stop token ends
+  the wait, which it alone can do.
 
 `OwnedBy` asserts which thread owns a member. A worker that throws ends the process where it threw; a job
 carries an expected failure to the thread that waits for it.

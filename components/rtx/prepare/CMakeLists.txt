@@ -1,6 +1,7 @@
 openmw_add_library(
     openmw-rtx-prepare
     DEPENDS
+        openmw-common-locking
         openmw-common-bytes
         openmw-components
         openmw-rtx-image

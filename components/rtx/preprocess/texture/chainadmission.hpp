@@ -1,8 +1,9 @@
 #pragma once
 
 #include <cstdint>
-#include <mutex>
 #include <optional>
+
+#include <components/common/locking/mutex.hpp>
 
 #include "chainscratch.hpp"
 
@@ -64,7 +65,7 @@ private:
 
     const Resource::MemoryArbiter* const mMemory;
 
-    std::mutex mMutex;
+    Mutex mMutex{ "chain admission" };
     std::uint64_t mHeld = 0;
 };
 } // namespace Rtx

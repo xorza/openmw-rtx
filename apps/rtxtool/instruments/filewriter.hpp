@@ -4,11 +4,11 @@
 #include <cstddef>
 #include <cstdint>
 #include <filesystem>
-#include <mutex>
 #include <stop_token>
 #include <string>
 #include <vector>
 
+#include <components/common/locking/mutex.hpp>
 #include <components/threads/thread.hpp>
 
 namespace Threads {
@@ -60,7 +60,7 @@ private:
 
     void serve(const std::stop_token& stop);
 
-    std::mutex mMutex;
+    Mutex mMutex{ "file writer" };
     std::condition_variable_any mChanged;
 
     /// What waits, the oldest first: `sPendingMost` at most.

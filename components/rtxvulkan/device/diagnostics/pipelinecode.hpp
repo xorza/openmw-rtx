@@ -4,10 +4,11 @@
 #include <filesystem>
 #include <functional>
 #include <map>
-#include <mutex>
 #include <span>
 #include <string>
 #include <string_view>
+
+#include <components/common/locking/mutex.hpp>
 
 namespace RtxVulkan {
 /// One of the forms a driver gives an executable of a pipeline in, as text: its name and what it
@@ -60,7 +61,7 @@ public:
 
 private:
     std::filesystem::path mFolder;
-    std::mutex mLock;
+    Mutex mLock{ "pipeline code" };
     std::map<std::string, std::uint32_t, std::less<>> mClaimed;
 };
 } // namespace RtxVulkan

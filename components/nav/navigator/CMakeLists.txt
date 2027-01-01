@@ -2,6 +2,7 @@
 openmw_add_library(
     openmw-nav
     DEPENDS
+        openmw-common-locking
         openmw-components
         openmw-nav-types
         openmw-nav-tile

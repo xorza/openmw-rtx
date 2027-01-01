@@ -7,7 +7,6 @@
 #include <cstddef>
 #include <cstdint>
 #include <limits>
-#include <mutex>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -15,6 +14,7 @@
 #include <vulkan/vulkan_core.h>
 
 #include <components/common/containers/retiring.hpp>
+#include <components/common/locking/mutex.hpp>
 #include <components/rtx/renderer/memoryreport.hpp>
 
 #include "largestowed.hpp"
@@ -402,7 +402,7 @@ private:
     std::atomic<VkDeviceSize> mBlockLimit = std::numeric_limits<VkDeviceSize>::max();
 
     /// The ranges let go of, by the submit each waits for, and the lock any thread's burial takes.
-    mutable std::mutex mBuriedLock;
+    mutable Mutex mBuriedLock{ "buried memory" };
     Retiring<DeviceMemory> mBuried;
 
     /// What the essential owners owe their next growth on the video heap, by its largest (`OwedGrowth`).

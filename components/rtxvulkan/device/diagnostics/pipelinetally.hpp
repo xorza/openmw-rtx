@@ -2,11 +2,12 @@
 
 #include <chrono>
 #include <cstdint>
-#include <mutex>
 #include <optional>
 #include <string>
 #include <string_view>
 #include <vector>
+
+#include <components/common/locking/mutex.hpp>
 
 namespace RtxVulkan {
 /// Where a pipeline came from, as the driver's creation feedback says.
@@ -86,7 +87,7 @@ public:
 
 private:
     const std::uint64_t mScratchFreeBytes;
-    std::mutex mLock;
+    Mutex mLock{ "pipeline tally" };
     std::chrono::steady_clock::time_point mStart;
     PipelineSummary mSummary;
 };

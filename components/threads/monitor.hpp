@@ -1,12 +1,13 @@
 #pragma once
 
 #include <chrono>
-#include <condition_variable>
 #include <cstdint>
 #include <mutex>
 #include <stop_token>
 #include <utility>
 
+#include <components/common/locking/condition.hpp>
+#include <components/common/locking/mutex.hpp>
 #include <components/platform/thread.hpp>
 
 namespace Threads {
@@ -57,7 +58,7 @@ public:
             return gave;
         });
         if (given) {
-            mToWorker.notify_one();
+            mToWorker.notifyOne();
         }
         return given;
     }
@@ -66,7 +67,7 @@ public:
     template <class Write>
     void hand(Write write) {
         under(std::move(write));
-        mToFrame.notify_all();
+        mToFrame.notifyAll();
     }
 
     /// The frame's side: waits until `ready`, or until no worker can make it so — none in a turn,
@@ -74,7 +75,7 @@ public:
     /// for what nothing will hand over ends rather than waiting for ever.
     template <class Ready>
     bool await(Ready ready) {
-        std::unique_lock<std::mutex> lock(mMutex);
+        std::unique_lock lock(mMutex);
         mToFrame.wait(lock, [&] { return ready() || (mIdle && mBusy == 0); });
         return ready();
     }
@@ -82,8 +83,10 @@ public:
     /// `await` for `patience` at most: for a frame that waits on its workers under a screen it must keep drawing.
     template <class Ready>
     Awaited awaitFor(const std::chrono::milliseconds patience, Ready ready) {
-        std::unique_lock<std::mutex> lock(mMutex);
-        if (!mToFrame.wait_for(lock, patience, [&] { return ready() || (mIdle && mBusy == 0); })) {
+        std::unique_lock lock(mMutex);
+        if (!mToFrame.waitUntil(lock, std::chrono::steady_clock::now() + patience, [&] {
+                return ready() || (mIdle && mBusy == 0);
+            })) {
             return Awaited::StillWaiting;
         }
         return ready() ? Awaited::Ready : Awaited::Hopeless;
@@ -111,13 +114,13 @@ public:
         // Under the lock, or the wake could land between a worker's check and its wait.
         const std::stop_callback woken(stop, [this] {
             const std::scoped_lock lock(mMutex);
-            mToWorker.notify_all();
+            mToWorker.notifyAll();
         });
 
         bool busy = false;
         for (;;) {
             {
-                std::unique_lock<std::mutex> lock(mMutex);
+                std::unique_lock lock(mMutex);
                 if (busy) {
                     if (!stop.stop_requested() && !ready()) {
                         lock.unlock();
@@ -126,7 +129,7 @@ public:
                     }
                     busy = false;
                     if (--mBusy == 0) {
-                        mToFrame.notify_all();
+                        mToFrame.notifyAll();
                     }
                 }
 
@@ -138,14 +141,14 @@ public:
                     // Idle is said under the lock it is read under, and once per wait.
                     if (!mIdle) {
                         mIdle = true;
-                        mToFrame.notify_all();
+                        mToFrame.notifyAll();
                     }
                     return false;
                 });
 
                 if (stop.stop_requested()) {
                     mIdle = true;
-                    mToFrame.notify_all();
+                    mToFrame.notifyAll();
                     return;
                 }
 
@@ -159,10 +162,10 @@ public:
     }
 
 private:
-    std::mutex mMutex;
+    Mutex mMutex{ "monitor" };
 
-    std::condition_variable mToWorker;
-    std::condition_variable mToFrame;
+    Condition mToWorker;
+    Condition mToFrame;
 
     /// Whether the last worker to look found nothing ready since the last `give`, and how many are
     /// in a turn: no worker can hand anything over where the first holds and none is busy. Until

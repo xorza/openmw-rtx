@@ -1,15 +1,12 @@
 #pragma once
 
 #include <chrono>
-#include <condition_variable>
 #include <cstddef>
 #include <cstdint>
 #include <deque>
 #include <filesystem>
 #include <memory>
-#include <mutex>
 #include <optional>
-#include <shared_mutex>
 #include <string>
 #include <string_view>
 #include <unordered_map>
@@ -21,6 +18,8 @@
 #include <osg/Node>
 #include <osg/ref_ptr>
 
+#include <components/common/locking/condition.hpp>
+#include <components/common/locking/mutex.hpp>
 #include <components/contentstore/filestamps.hpp>
 #include <components/contentstore/key.hpp>
 #include <components/contentstore/stampedrecords.hpp>
@@ -290,7 +289,7 @@ private:
     /// What the preparations read, this one as its jobs end: asked by every thread at once for a job that
     /// stands (`PreparationManifest::standingDigest`, which stats a model's files, so not under `mMutex`), and
     /// filed into by one alone. Taken after `mMutex` where both are held.
-    std::shared_mutex mManifestMutex;
+    SharedMutex mManifestMutex{ "preparation manifest" };
     PreparationManifest mManifest;
     ContentStore::RecordWrites mManifestWrites;
 
@@ -318,9 +317,9 @@ private:
 
     /// What the threads share under it: which job each takes, the chains queued and claimed, the paths
     /// in use, how many walks are done and when the last job was, which a waiter is woken by.
-    std::mutex mMutex;
-    std::condition_variable mToHands;
-    std::condition_variable mToWaiter;
+    Mutex mMutex{ "content preparation" };
+    Condition mToHands;
+    Condition mToWaiter;
     PreparationDispatcher mDispatcher;
 
     /// In a deque, whose elements stand where they are as it grows: a thread makes a chain out of the

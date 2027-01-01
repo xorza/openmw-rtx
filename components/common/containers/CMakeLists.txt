@@ -1,6 +1,7 @@
 openmw_add_library(
     openmw-common-containers
     DEPENDS
+        openmw-common-locking
         openmw-common-text
     SOURCES
         bufferpool.cpp

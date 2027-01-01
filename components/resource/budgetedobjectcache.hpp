@@ -17,6 +17,8 @@
 
 #include <osg/Node>
 
+#include <components/common/locking/mutex.hpp>
+
 #include "cachebudget.hpp"
 #include "cachestats.hpp"
 #include "objectcache.hpp"
@@ -258,7 +260,7 @@ private:
     static constexpr std::size_t sTouchRun = 256;
 
     std::map<KeyType, Item, std::less<>> mItems;
-    mutable std::mutex mMutex;
+    mutable Mutex mMutex{ "budgeted cache" };
     std::size_t mGet = 0;
     std::size_t mHit = 0;
     std::size_t mExpired = 0;

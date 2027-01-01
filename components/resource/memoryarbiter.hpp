@@ -2,8 +2,9 @@
 
 #include <chrono>
 #include <cstdint>
-#include <mutex>
 #include <optional>
+
+#include <components/common/locking/mutex.hpp>
 
 #include "systemsampler.hpp"
 #include "systemshare.hpp"
@@ -59,7 +60,7 @@ private:
     SystemSampler mSampler;
 
     /// Under it: what the device posted, its share, and the last reading's figure and moment.
-    mutable std::mutex mMutex;
+    mutable Mutex mMutex{ "memory arbiter" };
     std::optional<std::uint64_t> mDeviceHeld;
     SystemShare mShare;
     std::optional<std::uint64_t> mAvailable;

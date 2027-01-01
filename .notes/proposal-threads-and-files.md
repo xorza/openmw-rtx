@@ -314,8 +314,6 @@ other, and the last step needs none of them.
 
 **Locks**
 
-5. **`components/common/locking`**, and the fork's 32 locks. Tests: a wake with nothing ready goes back to waiting, a
-   deadline ends a wait.
 6. **Upstream's 44 locks**, and the physics' wait with its condition.
 7. **The lock rule on.**
 

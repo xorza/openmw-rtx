@@ -1,6 +1,7 @@
 openmw_add_library(
     openmw-rtx-vulkan-device-diagnostics
     DEPENDS
+        openmw-common-locking
         openmw-common-bytes
         openmw-common-hash
         openmw-common-language

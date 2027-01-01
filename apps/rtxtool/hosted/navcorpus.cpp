@@ -13,6 +13,7 @@
 #include <apps/openmw/mwbase/world.hpp>
 #include <apps/openmw/mwworld/navmeshplaceloader.hpp>
 #include <apps/openmw/mwworld/navmeshplaces.hpp>
+#include <components/common/locking/mutex.hpp>
 #include <components/contentstore/key.hpp>
 #include <components/crashcatcher/crashinstall.hpp>
 #include <components/nav/navigator/bakeplace.hpp>
@@ -35,7 +36,7 @@ std::vector<Nav::CorpusTile> gatherCorpus(
 
     MWWorld::NavMeshPlaceLoader loader(world.getStore(), *MWBase::Environment::get().getResourceSystem(), settings);
 
-    std::mutex mutex;
+    Mutex mutex{ "nav corpus" };
     std::map<ContentStore::Key, Nav::CorpusTile> tiles;
     const Crash::HangPause waiting;
     threads.runInParallel(

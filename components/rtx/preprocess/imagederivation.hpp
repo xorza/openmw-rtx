@@ -1,11 +1,11 @@
 #pragma once
 
 #include <cstddef>
-#include <mutex>
 
 #include <osg/ref_ptr>
 
 #include <components/common/containers/leasedpool.hpp>
+#include <components/common/locking/mutex.hpp>
 #include <components/rtx/preprocess/passkit/contentstats.hpp>
 #include <components/rtx/preprocess/passkit/headerderived.hpp>
 
@@ -46,7 +46,7 @@ private:
     LeasedPool<ContentPreprocessor> mPreprocessors;
 
     /// What the preprocessors' passes cost, summed as each derivation ends.
-    std::mutex mStatsMutex;
+    Mutex mStatsMutex{ "image derivation" };
     ContentStats mStats;
 };
 } // namespace Rtx

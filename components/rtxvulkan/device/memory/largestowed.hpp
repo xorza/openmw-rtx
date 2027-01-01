@@ -1,10 +1,11 @@
 #pragma once
 
 #include <atomic>
-#include <mutex>
 #include <vector>
 
 #include <vulkan/vulkan_core.h>
+
+#include <components/common/locking/mutex.hpp>
 
 namespace RtxVulkan {
 /// **The largest of what one use's owners owe their next growth** (`OwedGrowth`): each owner changes its own
@@ -23,7 +24,7 @@ public:
     VkDeviceSize largest() const noexcept { return mLargest.load(std::memory_order_relaxed); }
 
 private:
-    std::mutex mMutex;
+    Mutex mMutex{ "largest owed" };
 
     /// Every owner's figure but nought, ascending.
     std::vector<VkDeviceSize> mOwed;

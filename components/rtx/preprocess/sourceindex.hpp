@@ -4,11 +4,11 @@
 #include <cstddef>
 #include <cstdint>
 #include <filesystem>
-#include <mutex>
 #include <optional>
 #include <string_view>
 
 #include <components/common/bytes/bytebuffer.hpp>
+#include <components/common/locking/mutex.hpp>
 #include <components/contentstore/stampedrecords.hpp>
 #include <components/resource/imageheader.hpp>
 #include <components/rtx/preprocess/passkit/headerderived.hpp>
@@ -80,7 +80,7 @@ public:
     std::size_t size() const;
 
 private:
-    mutable std::mutex mMutex;
+    mutable Mutex mMutex{ "source index" };
     ContentStore::StampedRecords<SourceRecord> mRecords;
 
     /// What the last file laid came to, which the next is reserved at.

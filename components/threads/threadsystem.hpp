@@ -14,6 +14,7 @@
 #include <utility>
 #include <vector>
 
+#include <components/common/locking/mutex.hpp>
 #include <components/platform/thread.hpp>
 
 #include "crew.hpp"
@@ -108,7 +109,7 @@ public:
         }
 
         std::atomic<std::size_t> next{ 0 };
-        std::mutex kept;
+        Mutex kept{ "parallel run" };
         std::exception_ptr failed;
 
         const auto keep = [&] {

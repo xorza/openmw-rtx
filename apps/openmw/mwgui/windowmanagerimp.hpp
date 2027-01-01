@@ -648,7 +648,7 @@ private:
             , mShowInDialogueMode(showInDialogueMode) {}
     };
 
-    Threads::ScopeGuarded<std::vector<ScheduledMessageBox>> mScheduledMessageBoxes;
+    Threads::ScopeGuarded<std::vector<ScheduledMessageBox>> mScheduledMessageBoxes{ "scheduled message boxes" };
 
     /**
      * Called when MyGUI tries to retrieve a tag's value. Tags must be denoted in #{tag} notation and will be

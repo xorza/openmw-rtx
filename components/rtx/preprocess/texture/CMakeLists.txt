@@ -1,6 +1,7 @@
 openmw_add_library(
     openmw-rtx-preprocess-texture
     DEPENDS
+        openmw-common-locking
         openmw-common-bytes
         openmw-common-containers
         openmw-rtx-image

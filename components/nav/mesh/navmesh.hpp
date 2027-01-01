@@ -2,9 +2,9 @@
 
 #include <cstddef>
 #include <cstdint>
-#include <mutex>
 #include <vector>
 
+#include <components/common/locking/mutex.hpp>
 #include <components/nav/graph/graphtile.hpp>
 #include <components/nav/graph/tilegraph.hpp>
 #include <components/nav/tile/tilearea.hpp>
@@ -79,7 +79,7 @@ private:
 
     const std::size_t mTilesMost;
 
-    mutable std::mutex mMutex;
+    mutable Mutex mMutex{ "navmesh" };
     TileArea mArea;
     TileWindow<Slot> mSlots;
 

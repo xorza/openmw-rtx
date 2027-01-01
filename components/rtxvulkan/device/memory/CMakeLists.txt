@@ -1,6 +1,7 @@
 openmw_add_library(
     openmw-rtx-vulkan-device-memory
     DEPENDS
+        openmw-common-locking
         openmw-common-containers
         openmw-common-language
         openmw-rtx-shaders

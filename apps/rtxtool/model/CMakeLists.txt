@@ -1,6 +1,7 @@
 openmw_add_library(
     openmw-rtxtool-model
     DEPENDS
+        openmw-common-locking
         openmw-common-language
         openmw-common-text
         openmw-rtx-shaders
