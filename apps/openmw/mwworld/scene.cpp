@@ -751,9 +751,7 @@ void Scene::changeCellGrid(const osg::Vec3f& pos, ESM::ExteriorCellLocation play
         }
     }
 
-    placeDoorLinks(*navigatorEdit);
-
-    mNavigator.update(*navigatorEdit, pos);
+    updateNavigator(*navigatorEdit, pos);
 
     navigatorEdit.reset();
 
@@ -797,7 +795,6 @@ void Scene::addPostponedPhysicsObjects(Nav::SceneEdit& navigatorEdit) {
                         const auto rotation = makeNodeRotation(ptr, RotationOrder::direct);
                         mPhysics->addObject(ptr, model, rotation);
                         addObject(ptr, mWorld, *mPhysics, mLowestPoints, mNavigator, navigatorEdit);
-                        ::placeDoorLinks(ptr, mWorld, *mPhysics, navigatorEdit);
                     }
                 }
             }
@@ -806,15 +803,18 @@ void Scene::addPostponedPhysicsObjects(Nav::SceneEdit& navigatorEdit) {
     }
 }
 
-void Scene::placeDoorLinks(Nav::SceneEdit& navigatorEdit) {
-    const auto place = [&](const Ptr& door) {
-        ::placeDoorLinks(door, mWorld, *mPhysics, navigatorEdit);
-        return true;
-    };
-    for (CellStore* const cell : mActiveCells) {
-        cell->forEachType<ESM::Door>(place);
-        cell->forEachType<ESM4::Door>(place);
+void Scene::updateNavigator(Nav::SceneEdit& navigatorEdit, const osg::Vec3f& position) {
+    if (navigatorEdit.hasChanged()) {
+        const auto place = [&](const Ptr& door) {
+            placeDoorLinks(door, mWorld, *mPhysics, navigatorEdit);
+            return true;
+        };
+        for (CellStore* const cell : mActiveCells) {
+            cell->forEachType<ESM::Door>(place);
+            cell->forEachType<ESM4::Door>(place);
+        }
     }
+    mNavigator.update(navigatorEdit, position);
 }
 
 void Scene::testExteriorCells() {
@@ -856,9 +856,7 @@ void Scene::testExteriorCells() {
 
         loadCell(cell, nullptr, false, position, *navigatorEdit);
 
-        placeDoorLinks(*navigatorEdit);
-
-        mNavigator.update(*navigatorEdit, position);
+        updateNavigator(*navigatorEdit, position);
         navigatorEdit.reset();
         awaitNavigator(mNavigator);
         navigatorEdit.emplace(mNavigator.edit());
@@ -913,9 +911,7 @@ void Scene::testInteriorCells() {
         mNavigator.enter(*navigatorEdit, cell.getCell()->getWorldSpace(), std::nullopt);
         loadCell(cell, nullptr, false, position.asVec3(), *navigatorEdit);
 
-        placeDoorLinks(*navigatorEdit);
-
-        mNavigator.update(*navigatorEdit, position.asVec3());
+        updateNavigator(*navigatorEdit, position.asVec3());
         navigatorEdit.reset();
         awaitNavigator(mNavigator);
         navigatorEdit.emplace(mNavigator.edit());
@@ -1073,9 +1069,7 @@ void Scene::changeToInteriorCell(
     mPagedRefs.clear();
     loadCell(cell, loadingListener, changeEvent, position.asVec3(), *navigatorEdit);
 
-    placeDoorLinks(*navigatorEdit);
-
-    mNavigator.update(*navigatorEdit, position.asVec3());
+    updateNavigator(*navigatorEdit, position.asVec3());
 
     navigatorEdit.reset();
 
@@ -1159,7 +1153,6 @@ void Scene::addObjectToScene(const Ptr& ptr) {
         {
             Nav::SceneEdit navigatorEdit = mNavigator.edit();
             addObject(ptr, mWorld, *mPhysics, mLowestPoints, mNavigator, navigatorEdit);
-            ::placeDoorLinks(ptr, mWorld, *mPhysics, navigatorEdit);
         }
         mWorld.scaleObject(ptr, ptr.getCellRef().getScale());
     } catch (std::exception& e) {

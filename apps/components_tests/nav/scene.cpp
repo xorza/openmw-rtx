@@ -176,7 +176,8 @@ TEST_F(NavSceneTest, anObjectStandsWhereItLastRested) {
             if (told.has_value()) {
                 edit.move(mId, at(0, *told));
             }
-            EXPECT_EQ(edit.settle(elapsed), changes);
+            edit.settle(elapsed);
+            EXPECT_EQ(edit.hasChanged(), changes);
         }
         EXPECT_EQ(getTop({ 0, 0 }), top);
         EXPECT_EQ(takeChanged().size(), changes ? 1u : 0u);
@@ -471,7 +472,8 @@ TEST_F(NavSceneTest, waterStandsAtTheLevelWhereItLastRested) {
                 edit.moveWater({ 0, 0 }, *told);
                 edit.moveWater({ 1, 0 }, *told);
             }
-            EXPECT_EQ(edit.settle(elapsed), changes);
+            edit.settle(elapsed);
+            EXPECT_EQ(edit.hasChanged(), changes);
         }
         const TileGeometry geometry = gather({ 0, 0 });
         ASSERT_EQ(geometry.mWater.size(), 1u);

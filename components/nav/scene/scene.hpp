@@ -219,11 +219,13 @@ public:
 
     /// The world has run `elapsed` longer. **What moves rests once it has gone the rest time untold**
     /// (`docs/navigator.md`, "The navigator's mesh holds an object where it last rested"), and its tiles change
-    /// once. Called after the step's moves, with nought while the world is paused. Whether anything
-    /// came to rest: what was placed by the ground may have to be placed again.
-    bool settle(std::chrono::nanoseconds elapsed);
+    /// once. Called after the step's moves, with nought while the world is paused.
+    void settle(std::chrono::nanoseconds elapsed);
 
     void clear();
+
+    /// Whether `takeChanged` has anything to tell.
+    bool hasChanged() const { return !mScene.mChanged.empty(); }
 
     /// Fills `changed` with the tiles that something came to or left since the last call, in ranges that may
     /// overlap.

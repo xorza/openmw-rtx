@@ -201,9 +201,9 @@ public:
 
     void addPostponedPhysicsObjects(Nav::SceneEdit& navigatorEdit);
 
-    /// Places the links of every door by the ground there is now. Called once all the cells stand, as a door near a
-    /// border reaches over the next one's ground, and again when something comes to rest elsewhere.
-    void placeDoorLinks(Nav::SceneEdit& navigatorEdit);
+    /// Tells the navigator what changed, with the player at `position`, and places every door's links by the ground
+    /// there is now: a door near a cell's border reaches over the next one's.
+    void updateNavigator(Nav::SceneEdit& navigatorEdit, const osg::Vec3f& position);
 
     void removeFromPagedRefs(const Ptr& ptr);
 

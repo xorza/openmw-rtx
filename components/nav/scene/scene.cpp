@@ -177,10 +177,10 @@ void SceneEdit::removeWater(const osg::Vec2i& cell) {
     }
 }
 
-bool SceneEdit::settle(const std::chrono::nanoseconds elapsed) {
+void SceneEdit::settle(const std::chrono::nanoseconds elapsed) {
     assert(elapsed >= std::chrono::nanoseconds::zero());
     mScene.mWorldTime += elapsed;
-    bool hasRested = std::erase_if(mScene.mStirring, [&](Scene::Object* const object) {
+    std::erase_if(mScene.mStirring, [&](Scene::Object* const object) {
         if (!mScene.hasRested(object->mSeenAt)) {
             return false;
         }
@@ -202,17 +202,15 @@ bool SceneEdit::settle(const std::chrono::nanoseconds elapsed) {
             }
         }
         return true;
-    }) > 0;
+    });
     for (Scene::Water& water : mScene.mWaters) {
         if (water.mTold.has_value() && mScene.hasRested(water.mSeenAt)) {
             water.mLevel = *water.mTold;
             water.mTold.reset();
             water.mStamp = ++mScene.mStamps;
             mScene.noteChange(water);
-            hasRested = true;
         }
     }
-    return hasRested;
 }
 
 void SceneEdit::clear() {

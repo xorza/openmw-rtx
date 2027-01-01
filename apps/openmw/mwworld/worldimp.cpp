@@ -1396,11 +1396,9 @@ void World::updateNavigator(const std::chrono::nanoseconds elapsed) {
         }
     }
 
-    if (edit.settle(elapsed)) {
-        mWorldScene->placeDoorLinks(edit);
-    }
+    edit.settle(elapsed);
 
-    mNavigator->update(edit, getPlayerPtr().getRefData().getPosition().asVec3());
+    mWorldScene->updateNavigator(edit, getPlayerPtr().getRefData().getPosition().asVec3());
 }
 
 void World::collisionObjectChanged(const MWPhysics::Object& object) {
