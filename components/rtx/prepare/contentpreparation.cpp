@@ -41,12 +41,17 @@
 #include <components/rtx/preprocess/texture/filechain.hpp>
 #include <components/rtx/preprocess/texture/filefactspass.hpp>
 #include <components/sceneutil/embeddedimage.hpp>
+#include <components/threads/threadsystem.hpp>
 #include <components/vfs/pathutil.hpp>
 
 namespace Rtx {
+namespace {
+/// All but the thread that draws the loading screen.
+constexpr Threads::Hands sHands = Threads::Hands::AllButOne;
+} // namespace
+
 /// One thread that walks models and makes chains: the cell reader's walk, whose content makes the chains
-/// as well, the scratch a model and a chain are read into, what its walk claimed and met, and the
-/// thread, last.
+/// as well, the scratch a model and a chain are read into, and what its walk claimed and met.
 struct ContentPreparation::Hand {
     explicit Hand(ContentStore::Store& store)
         : mContent(&store)
@@ -76,8 +81,6 @@ struct ContentPreparation::Hand {
 
     /// What this thread ran on a CPU while it served, written by it alone before it ends.
     std::chrono::nanoseconds mCpu{};
-
-    std::jthread mWorker;
 };
 
 namespace {
@@ -164,7 +167,7 @@ ContentPreparation::ContentPreparation(const PreparationSetup& setup, Preparatio
     , mModels(std::move(content.mModels))
     , mLayers(layersWith(std::move(content.mLayers), content.mTextures))
     , mLayerNames(namesOf(mLayers))
-    , mManifest(PreparationManifest::read(manifestOf(setup.mStore), mSignature))
+    , mManifest(PreparationManifest::read(setup.mDisk, manifestOf(setup.mStore), mSignature))
     , mManifestWrites(setup.mStore, sManifestName, std::chrono::steady_clock::now(), setup.mManifestEvery)
     , mDay(setup.mDay)
     , mBudget(setup.mBudget)
@@ -172,18 +175,21 @@ ContentPreparation::ContentPreparation(const PreparationSetup& setup, Preparatio
     , mWalked(mModels.size() + mLayers.size())
     , mChainsLeft(mWalked.size())
     , mStood(mWalked.size())
-    , mDispatcher(setup.mHands, mWalked.size(), setup.mBudget) {
-    assert(setup.mHands >= 1 && "no thread to walk the models on");
-    for (std::size_t at = 0; at < setup.mHands; ++at) {
+    , mDispatcher(setup.mThreads.countHands(sHands, Threads::sAnyAmount), mWalked.size(), setup.mBudget) {
+    const std::size_t hands = setup.mThreads.countHands(sHands, Threads::sAnyAmount);
+    mHands.reserve(hands);
+    for (std::size_t at = 0; at < hands; ++at) {
         Hand& hand = *mHands.emplace_back(std::make_unique<Hand>(mStore));
         hand.mIndex = at;
-        hand.mWorker
-            = Platform::startThread("prepare", [this, &hand](const std::stop_token& stop) { serve(hand, stop); });
     }
+    mCrew = setup.mThreads.startCrew(
+        "prepare", sHands, Threads::sAnyAmount,
+        [this](const std::size_t hand, const std::stop_token& stop) { serve(*mHands[hand], stop); }
+    );
 }
 
 ContentPreparation::~ContentPreparation() {
-    Platform::stopThenJoin(mHands, [](const std::unique_ptr<Hand>& hand) -> std::jthread& { return hand->mWorker; });
+    mCrew = Threads::Crew();
     // What a stopped run filed since its last write, and the jobs it found standing. Nothing is dropped for its
     // age: the jobs it never reached were not named today.
     nameStood();
@@ -201,7 +207,7 @@ Threads::JobProgress ContentPreparation::awaitProgress(const std::chrono::millis
     // take the queue's tail for the end.
     const auto count = static_cast<std::uint32_t>(mWalked.size());
     std::unique_lock lock(mMutex);
-    mToWaiter.wait_for(lock, patience, [&] { return mFinished; });
+    mToWaiter.waitUntil(lock, std::chrono::steady_clock::now() + patience, [&] { return mFinished; });
     return Threads::JobProgress::of(mMade, count, mFinished);
 }
 
@@ -262,24 +268,24 @@ void ContentPreparation::serveJobs(Hand& hand, const std::stop_token& stop) {
     // Under the lock, or the wake could land between this thread's ask and its wait.
     const std::stop_callback woken(stop, [this] {
         const std::scoped_lock lock(mMutex);
-        mToHands.notify_all();
+        mToHands.notifyAll();
     });
 
     std::unique_lock lock(mMutex);
     while (!stop.stop_requested()) {
         const Dispatch dispatch = mDispatcher.next(hand.mIndex, secondsNow());
         if (dispatch.mWakes) {
-            mToHands.notify_all();
+            mToHands.notifyAll();
         }
 
         switch (dispatch.mKind) {
             case Dispatch::Kind::Wait:
-                mToHands.wait(lock);
+                mToHands.waitForAny(lock, std::nullopt);
                 continue;
             case Dispatch::Kind::Finished:
                 mFinished = true;
-                mToHands.notify_all();
-                mToWaiter.notify_all();
+                mToHands.notifyAll();
+                mToWaiter.notifyAll();
                 return;
             case Dispatch::Kind::LetGo: {
                 lock.unlock();
@@ -290,7 +296,7 @@ void ContentPreparation::serveJobs(Hand& hand, const std::stop_token& stop) {
                 Platform::trimHeap();
                 lock.lock();
                 mDispatcher.letGo(hand.mIndex);
-                mToHands.notify_all();
+                mToHands.notifyAll();
                 continue;
             }
             case Dispatch::Kind::Walk: {
@@ -358,8 +364,8 @@ void ContentPreparation::serveJobs(Hand& hand, const std::stop_token& stop) {
         const ChainScratch kept = hand.mContent.mPreprocessor.chainScratch();
         mDispatcher.ended(hand.mIndex, kept, hand.mModel.getRoomBytes(), hand.mMetBytes);
         mDone = std::chrono::steady_clock::now();
-        mToHands.notify_all();
-        mToWaiter.notify_all();
+        mToHands.notifyAll();
+        mToWaiter.notifyAll();
 
         lock.unlock();
         letGoOf(hand.mLetGo);
@@ -634,7 +640,7 @@ void ContentPreparation::finish() {
         .mThreads = mHands.size(),
         .mBudget = mBudget,
         .mHeldMost = mDispatcher.getHeldMost() };
-    Platform::stopThenJoin(mHands, [](const std::unique_ptr<Hand>& hand) -> std::jthread& { return hand->mWorker; });
+    mCrew = Threads::Crew();
     for (const std::unique_ptr<Hand>& hand : mHands) {
         mStats += hand->mContent.mPreprocessor.takeStats();
         mTimes.mThreadsCpu += hand->mCpu;

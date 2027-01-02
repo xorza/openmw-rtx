@@ -1,17 +1,17 @@
 #pragma once
 
-#include <condition_variable>
 #include <functional>
-#include <memory>
 #include <mutex>
 #include <type_traits>
-#include <utility>
+
+#include <components/common/locking/lockname.hpp>
+#include <components/common/locking/mutex.hpp>
 
 namespace Threads {
 template <class T>
 class Locked {
 public:
-    Locked(std::mutex& mutex, std::remove_reference_t<T>& value)
+    Locked(Mutex& mutex, std::remove_reference_t<T>& value)
         : mLock(mutex)
         , mValue(value) {}
 
@@ -22,54 +22,23 @@ public:
     std::remove_reference_t<T>& operator*() const { return get(); }
 
 private:
-    std::unique_lock<std::mutex> mLock;
+    std::unique_lock<Mutex> mLock;
     std::reference_wrapper<std::remove_reference_t<T>> mValue;
 };
 
+/// A value reached under its lock alone.
 template <class T>
 class ScopeGuarded {
 public:
-    ScopeGuarded()
-        : mMutex()
-        , mValue() {}
-
-    explicit ScopeGuarded(const T& value)
-        : mMutex()
-        , mValue(value) {}
-
-    explicit ScopeGuarded(T&& value)
-        : mMutex()
-        , mValue(std::move(value)) {}
-
-    template <class... Args>
-    explicit ScopeGuarded(Args&&... args)
-        : mMutex()
-        , mValue(std::forward<Args>(args)...) {}
-
-    ScopeGuarded(const ScopeGuarded& other)
-        : mMutex()
-        , mValue(other.lock().get()) {}
-
-    ScopeGuarded(ScopeGuarded&& other) noexcept
-        : mMutex()
-        , mValue(std::move(other.lock().get())) {}
-
-    ~ScopeGuarded() = default;
-    ScopeGuarded& operator=(const ScopeGuarded&) = delete;
-    ScopeGuarded& operator=(ScopeGuarded&&) = delete;
+    explicit ScopeGuarded(const LockName name)
+        : mMutex(name) {}
 
     Locked<T> lock() { return Locked<T>(mMutex, mValue); }
 
     Locked<const T> lockConst() const { return Locked<const T>(mMutex, mValue); }
 
-    template <class Predicate>
-    void wait(std::condition_variable& cv, Predicate&& predicate) {
-        std::unique_lock<std::mutex> lock(mMutex);
-        cv.wait(lock, [&] { return predicate(mValue); });
-    }
-
 private:
-    mutable std::mutex mMutex;
-    T mValue;
+    mutable Mutex mMutex;
+    T mValue{};
 };
 } // namespace Threads

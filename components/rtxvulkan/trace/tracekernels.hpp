@@ -27,6 +27,10 @@
 #include "tracelayouts.hpp"
 #include "tracetuple.hpp"
 
+namespace Threads {
+class ThreadSystem;
+}
+
 namespace RtxVulkan::Testing {
 class RendererProbe;
 }
@@ -73,9 +77,9 @@ struct KernelOptions {
 /// SWITCH TIMEOUT` and a device reset.
 ///
 /// **The full tuple first, on every hand**, which every frame draws with until its own is made: its constants
-/// are all true and the shaders' own tests answer the rest. **Every other tuple behind it, on half the hands**,
-/// since the game runs meanwhile, a kernel a turn, the tuple a frame waits on first (Dolphin's and Godot's way
-/// with the shader a frame stands on).
+/// are all true and the shaders' own tests answer the rest. **Every other tuple behind it, on half the hands and at
+/// idle priority**, since the game runs meanwhile, a kernel a turn, the tuple a frame waits on first (Dolphin's and
+/// Godot's way with the shader a frame stands on).
 ///
 /// **One pipeline for the tuples a stage reads alike**: a constant its module does not read compiles to the
 /// same kernel either way, so each stage's tuples are mapped to the tuple that stands for them before a hand
@@ -85,7 +89,12 @@ public:
     /// Starts the compile and returns without it: `tupleFor` and `await` wait for it.
     ///
     /// @param layouts what every kernel is made against, which outlive this (`TraceInputs`).
-    TraceKernels(const Device& device, const TraceLayouts& layouts, const KernelOptions& options);
+    TraceKernels(
+        Threads::ThreadSystem& threads,
+        const Device& device,
+        const TraceLayouts& layouts,
+        const KernelOptions& options
+    );
 
     TraceKernels(const TraceKernels&) = delete;
     TraceKernels& operator=(const TraceKernels&) = delete;
@@ -146,6 +155,7 @@ private:
 
     bool isMade(TraceTuple tuple) const;
 
+    Threads::ThreadSystem& mThreads;
     const Device& mDevice;
     TraceLayouts mLayouts;
     KernelOptions mOptions;

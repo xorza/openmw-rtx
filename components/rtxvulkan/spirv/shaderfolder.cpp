@@ -3,26 +3,27 @@
 #include <algorithm>
 #include <cstddef>
 #include <cstdint>
-#include <optional>
 #include <span>
 #include <system_error>
 
+#include <components/common/language/result.hpp>
 #include <components/crashcatcher/notes/inputerror.hpp>
-#include <components/platform/folder.hpp>
+#include <components/disk/entry.hpp>
+#include <components/disk/filesystem.hpp>
 
 #include "spirvfile.hpp"
 
 namespace RtxVulkan {
-ShaderFolder::ShaderFolder(const std::filesystem::path& folder, const bool census) {
-    const std::optional<std::vector<std::filesystem::directory_entry>> listed = Platform::listFolder(folder);
-    if (!listed.has_value()) {
+ShaderFolder::ShaderFolder(Disk::FileSystem& disk, const std::filesystem::path& folder, const bool census) {
+    const Result<std::vector<Disk::Entry>, std::error_code> listed = disk.list(folder);
+    if (!listed.isOk()) {
         throw Crash::InputError("cannot list the shaders in " + spelledPath(folder));
     }
 
     std::vector<std::filesystem::path> files;
-    for (const std::filesystem::directory_entry& entry : *listed) {
-        if (std::error_code typed; entry.is_regular_file(typed) && entry.path().extension() == ".spv") {
-            files.push_back(entry.path());
+    for (const Disk::Entry& entry : listed.value()) {
+        if (entry.mKind == Disk::Entry::Kind::File && entry.mPath.extension() == ".spv") {
+            files.push_back(entry.mPath);
         }
     }
     // By the names `ShaderSet::find` compares, which a path's own order need not be on every system.
@@ -32,7 +33,7 @@ ShaderFolder::ShaderFolder(const std::filesystem::path& folder, const bool censu
     starts.reserve(files.size() + 1);
     mNames.reserve(files.size());
     for (const std::filesystem::path& file : files) {
-        const std::vector<std::uint32_t> words = readSpirv(file);
+        const std::vector<std::uint32_t> words = readSpirv(disk, file);
         mNames.push_back(spelledPath(file.filename()));
         starts.push_back(mWords.size());
         mWords.insert(mWords.end(), words.begin(), words.end());

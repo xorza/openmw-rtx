@@ -2,12 +2,13 @@
 #include <cstdint>
 #include <filesystem>
 #include <fstream>
-#include <optional>
 #include <string>
+#include <system_error>
 #include <vector>
 
 #include <gtest/gtest.h>
 
+#include <components/common/language/result.hpp>
 #include <components/files/conversion.hpp>
 #include <components/platform/folder.hpp>
 #include <components/testing/util.hpp>
@@ -24,22 +25,22 @@ TEST(PlatformFolderTest, aFolderIsListedWholeAndAMissingOneIsNothing) {
     std::ofstream(folder / "one") << "1";
     std::ofstream(folder / "two") << "2";
 
-    const std::optional<std::vector<std::filesystem::directory_entry>> listed = Platform::listFolder(folder);
-    ASSERT_TRUE(listed.has_value());
+    const Result<std::vector<std::filesystem::directory_entry>, std::error_code> listed = Platform::listFolder(folder);
+    ASSERT_TRUE(listed.isOk());
     std::vector<std::string> names;
-    for (const std::filesystem::directory_entry& entry : *listed) {
+    for (const std::filesystem::directory_entry& entry : listed.value()) {
         names.push_back(Files::pathToUnicodeString(entry.path().filename()));
     }
     std::ranges::sort(names);
     EXPECT_EQ(names, (std::vector<std::string>{ "inner", "one", "two" }));
 
-    for (const std::filesystem::directory_entry& entry : *listed) {
+    for (const std::filesystem::directory_entry& entry : listed.value()) {
         std::filesystem::remove_all(entry.path());
     }
-    EXPECT_EQ(Platform::listFolder(folder)->size(), 0u);
+    EXPECT_EQ(Platform::listFolder(folder).value().size(), 0u);
 
     std::filesystem::remove(folder);
-    EXPECT_FALSE(Platform::listFolder(folder).has_value());
+    EXPECT_EQ(Platform::listFolder(folder).error(), std::errc::no_such_file_or_directory);
 }
 
 /// **A folder is removed a bounded step at a time**: five files in one folder, two in another and one beside

@@ -13,29 +13,34 @@
 #include <apps/openmw/mwbase/world.hpp>
 #include <apps/openmw/mwworld/navmeshplaceloader.hpp>
 #include <apps/openmw/mwworld/navmeshplaces.hpp>
+#include <components/common/locking/mutex.hpp>
 #include <components/contentstore/key.hpp>
 #include <components/crashcatcher/crashinstall.hpp>
 #include <components/nav/navigator/bakeplace.hpp>
 #include <components/nav/navigator/navigator.hpp>
 #include <components/nav/tile/agentvoxels.hpp>
 #include <components/nav/tile/buildsettings.hpp>
-#include <components/threads/parallel.hpp>
+#include <components/threads/threadsystem.hpp>
 
 #include "navplaces.hpp"
 
 namespace RtxTool {
-std::vector<Nav::CorpusTile> gatherCorpus(const CellAddress& only, const std::uint32_t every) {
+std::vector<Nav::CorpusTile> gatherCorpus(
+    Threads::ThreadSystem& threads,
+    const CellAddress& only,
+    const std::uint32_t every
+) {
     MWBase::World& world = *MWBase::Environment::get().getWorld();
     const Nav::BuildSettings& settings = world.getNavigator()->getSettings().mRecast;
     const std::vector<MWWorld::NavMeshPlace> places = choosePlaces(only);
 
     MWWorld::NavMeshPlaceLoader loader(world.getStore(), *MWBase::Environment::get().getResourceSystem(), settings);
 
-    std::mutex mutex;
+    Mutex mutex{ "nav corpus" };
     std::map<ContentStore::Key, Nav::CorpusTile> tiles;
     const Crash::HangPause waiting;
-    Threads::runInParallel(
-        "corpus", places.size(), Threads::Hands::Every, std::stop_token{}, [] { return 0; },
+    threads.runInParallel(
+        "corpus", places.size(), Threads::Hands::Every, Threads::Priority::Normal, std::stop_token{}, [] { return 0; },
         [&](const std::size_t at) {
             const std::unique_ptr<const MWWorld::LoadedPlace> place = loader.load(places[at], std::stop_token{});
             std::optional<std::vector<Nav::Ground>> grounds

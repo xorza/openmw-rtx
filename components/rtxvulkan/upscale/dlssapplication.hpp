@@ -13,6 +13,10 @@
 
 #include "ngx.hpp"
 
+namespace Disk {
+class FileSystem;
+}
+
 namespace RtxVulkan::Dlss {
 /// What NGX is told of the application at every call that takes it, from the folders the host names: the folder it
 /// searches for the feature library besides the game's own, the folder it keeps its own files in, and where its log
@@ -20,7 +24,7 @@ namespace RtxVulkan::Dlss {
 /// the call that first hands them over. Made only where a run may use DLSS.
 class Application {
 public:
-    explicit Application(const DlssLibrary::Folders& folders);
+    Application(Disk::FileSystem& disk, const DlssLibrary::Folders& folders);
 
     Application(const Application&) = delete;
     Application& operator=(const Application&) = delete;

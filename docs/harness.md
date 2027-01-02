@@ -19,6 +19,12 @@ keys (`window/`), each a library that knows no engine. What drives the game (`ho
 - **A stop's own time begins on the frame after its world stands whole**, its clock held from the move.
 - **The harness's clock has one writer** (`RtxTool::GameClock`), which the stops, a film's track and the keys go through:
   a game's hour, day and timescale written apart let the date and the moons part from the time.
+- **What a run records of the game is read before the scripts start** (`RtxTool::GameReading`). They run on a thread of
+  their own while the frame is drawn, and may move the camera, turn the hour or pause the world at once: a read during
+  the draw would record what was not drawn.
+- **A stop ends after its last frame, once the scripts are done** *(user)* (`EngineHost::afterFrame`). It counts the
+  game's cells, asks for references and places a figure for a picture, in tables a script may add to. Refused: ending it
+  ahead of the next frame, which a run that quits never draws.
 - **A clock key is read off SDL, as the weather's are**, so a watched window loads the content a measured run does.
   Refused: scripts in a data folder of the harness's own.
 - **The date follows the time, both ways** *(user)*, where the game's own moves on alone: a stop that ran past midnight
@@ -27,6 +33,10 @@ keys (`window/`), each a library that knows no engine. What drives the game (`ho
   picture follows it as it does a fast clock. A whole day's move is a cut, as the moons' light goes with it.
 - **A verb's plan is a function of its line, and the run's host makes its folders, writes the settings and asks the
   process** (`HostedRun`, `runHosted`), so every plan is made under test, with no engine, and leaves nothing behind.
+- **The harness runs without a card where the environment says so** (`OPENMW_RTX_BACKEND=null`), as the game does: one
+  spelling, and no option beside it. `bench`, `scene` and `tour` then answer of the host's work alone, and the report
+  says so. A command whose answer is the picture refuses, as does a hash, and a tour leaves out the claims about what
+  the device did: an empty picture would pass each of them.
 - **An A/B ends at the first leg that ran under another premise than its side's first**, and takes the lower median of
   its legs, a figure some leg measured
   ([`statistics.median_low`](https://docs.python.org/3/library/statistics.html#statistics.median_low)). Refused: every
@@ -82,5 +92,5 @@ keys (`window/`), each a library that knows no engine. What drives the game (`ho
 - **A table is tested through the contract of what owns it**, and a wait is told from none by a delay
   (`Testing::HeldSubmit`).
 - **Every waiting loop of a test has a bound** (`TestingOpenMW::WaitBound`), past which it fails naming what it waited for.
-- **Qt's painting pool is off under ThreadSanitizer**, since Qt is built without the sanitizer. Refused: a suppressions
-  file, which hides a race rather than the pool.
+- **Qt's painting pool and SDL's libusb thread are off under ThreadSanitizer**: Qt is built without the sanitizer, and
+  SDL stops that thread by a plain flag. Refused: a suppressions file, which hides a race rather than the thread.

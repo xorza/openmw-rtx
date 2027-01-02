@@ -5,6 +5,10 @@
 
 #include <components/esm3/esmreader.hpp>
 
+namespace Disk {
+class FileSystem;
+}
+
 namespace ESM {
 class ESMReader;
 struct Cell;
@@ -22,7 +26,7 @@ public:
      * @param contentPaths the file paths of each content file to be examined
      * @return the names of all cells
      */
-    QSet<QString> getCellNames(const QStringList& contentPaths);
+    QSet<QString> getCellNames(Disk::FileSystem& disk, const QStringList& contentPaths);
 
 private:
     /**

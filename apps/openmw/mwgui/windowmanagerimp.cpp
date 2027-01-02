@@ -132,6 +132,8 @@ Settings::SettingValue<bool>* findHiddenSetting(GuiWindow window) {
 } // namespace
 
 WindowManager::WindowManager(
+    Threads::ThreadSystem& threads,
+    Disk::FileSystem& disk,
     MWRender::Renderer& renderer,
     Resource::ResourceSystem* resourceSystem,
     const std::shared_ptr<SceneUtil::WorkQueue>& workQueue,
@@ -145,6 +147,8 @@ WindowManager::WindowManager(
 )
     : mResourceSystem(resourceSystem)
     , mWorkQueue(workQueue)
+    , mThreads(threads)
+    , mDisk(disk)
     , mRenderer(renderer)
     , mConsoleOnlyScripts(consoleOnlyScripts)
     , mCurrentModals()
@@ -167,7 +171,7 @@ WindowManager::WindowManager(
     MyGUI::LanguageManager::getInstance().eventRequestTag = MyGUI::newDelegate(this, &WindowManager::onRetrieveTag);
 
     mFonts = std::make_unique<Gui::InterfaceFonts>(
-        encoding, resourceSystem->getVFS(), *mGuiPlatform->getDataManagerPtr(), fontFitNow(), exportFonts
+        mDisk, encoding, resourceSystem->getVFS(), *mGuiPlatform->getDataManagerPtr(), fontFitNow(), exportFonts
     );
 
     // Register own widgets with MyGUI
@@ -266,7 +270,7 @@ void WindowManager::initUI() {
     mGuiModeStates[GM_Recharge] = GuiModeState(recharge.get());
     mWindows.push_back(std::move(recharge));
 
-    auto menu = std::make_unique<MainMenu>(w, h, mResourceSystem->getVFS(), mVersionDescription);
+    auto menu = std::make_unique<MainMenu>(mThreads, w, h, mResourceSystem->getVFS(), mVersionDescription);
     mGuiModeStates[GM_MainMenu] = GuiModeState(menu.get());
     mWindows.push_back(std::move(menu));
 
@@ -300,7 +304,7 @@ void WindowManager::initUI() {
     trackWindow(mTradeWindow, makeBarterWindowSettingValues());
     mGuiModeStates[GM_Barter] = GuiModeState({ mInventoryWindow, mTradeWindow });
 
-    auto console = std::make_unique<Console>(w, h, mConsoleOnlyScripts, mCfgMgr);
+    auto console = std::make_unique<Console>(w, h, mConsoleOnlyScripts, mDisk, mCfgMgr);
     mConsole = console.get();
     mWindows.push_back(std::move(console));
     trackWindow(mConsole, makeConsoleWindowSettingValues());
@@ -356,7 +360,7 @@ void WindowManager::initUI() {
     mCountDialog = countDialog.get();
     mWindows.push_back(std::move(countDialog));
 
-    auto settingsWindow = std::make_unique<SettingsWindow>(mCfgMgr, mRenderer);
+    auto settingsWindow = std::make_unique<SettingsWindow>(mDisk, mCfgMgr, mRenderer);
     mSettingsWindow = settingsWindow.get();
     mWindows.push_back(std::move(settingsWindow));
     trackWindow(mSettingsWindow, makeSettingsWindowSettingValues());
@@ -447,7 +451,7 @@ void WindowManager::initUI() {
     mWindows.push_back(std::move(debugWindow));
     trackWindow(mDebugWindow, makeDebugWindowSettingValues());
 
-    auto postProcessorHud = std::make_unique<PostProcessorHud>(mCfgMgr);
+    auto postProcessorHud = std::make_unique<PostProcessorHud>(mDisk, mCfgMgr);
     mPostProcessorHud = postProcessorHud.get();
     mWindows.push_back(std::move(postProcessorHud));
     trackWindow(mPostProcessorHud, makePostprocessorWindowSettingValues());

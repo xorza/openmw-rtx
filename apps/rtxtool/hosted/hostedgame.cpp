@@ -7,6 +7,7 @@
 #include <string_view>
 #include <utility>
 
+#include <apps/rtxtool/instruments/reportfile.hpp>
 #include <apps/rtxtool/line/runfolder.hpp>
 #include <apps/rtxtool/line/toolline.hpp>
 #include <apps/rtxtool/model/benchrun.hpp>
@@ -79,7 +80,7 @@ void prepareHost(const Command& command, HostedRun& run) {
     askOfProcess(run.mAsks);
     applyHostedSettings(run);
     for (const std::filesystem::path& folder : run.mFolders) {
-        std::filesystem::create_directories(folder);
+        requireFolder(command.mDisk, folder);
     }
     run.mRequest.mSaves = ownSavesFolder(command.mOwnDirectory);
     run.mRequest.mStores = findStoresFolder(command.mLine.mFrame.mContentCache, command.mConfig.getCachePath());
@@ -89,7 +90,7 @@ void prepareHost(const Command& command, HostedRun& run) {
 }
 
 HostedGame::HostedGame(const Command& command, const SessionRequest& run)
-    : mEngine(command.mConfig) {
+    : mEngine(command.mConfig, command.mThreads, command.mDisk) {
     const ToolLine& line = command.mLine;
     const ToolLine::Game& game = line.mGame;
 

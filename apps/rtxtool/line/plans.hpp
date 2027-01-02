@@ -9,6 +9,7 @@
 #include <string_view>
 #include <vector>
 
+#include <apps/openmw/mwrender/rtx/run/rtxbackend.hpp>
 #include <apps/rtxtool/model/benchrun.hpp>
 #include <apps/rtxtool/model/film.hpp>
 #include <apps/rtxtool/model/viewfile.hpp>
@@ -21,6 +22,14 @@
 #include "toolline.hpp"
 #include "verbs.hpp"
 
+namespace Disk {
+class FileSystem;
+}
+
+namespace Threads {
+class ThreadSystem;
+}
+
 namespace Files {
 struct ConfigurationManager;
 }
@@ -30,6 +39,8 @@ namespace RtxTool {
 /// configuration that line was read against, and which of the resources' shader sets a renderer
 /// reads — the one the driver's cache was pointed at.
 struct Command {
+    Threads::ThreadSystem& mThreads;
+    Disk::FileSystem& mDisk;
     const ToolLine& mLine;
     Files::ConfigurationManager& mConfig;
 
@@ -41,8 +52,15 @@ struct Command {
     /// The set's name (`HarnessShaders::getName`).
     std::string_view mShadersName;
     Verb mVerb;
+
+    /// What draws the run's frames (`backendFor`).
+    MWRender::RtxBackend mBackend;
     const ShippedDefaults& mShipped;
 };
+
+/// The backend `verb` runs on where the environment asks for `asked` (`MWRender::askedBackend`). Throws `LineRefused`
+/// where the command needs a picture and that one draws none.
+MWRender::RtxBackend backendFor(Verb verb, MWRender::RtxBackend asked);
 
 /// A run as a verb hands it to the game: the window it is presented in, and everything else the session reads.
 struct HostedRun {
@@ -89,7 +107,7 @@ struct SuiteRun {
 ///
 /// @param ownSuite the suite the verb runs when neither `--views` nor `--suite` names one: `bench` measures the
 ///        frame budget's places and `check` walks a route as well.
-SuiteRun chooseBenchViews(const ToolLine& line, std::string_view ownSuite, Framed& framed);
+SuiteRun chooseBenchViews(Disk::FileSystem& disk, const ToolLine& line, std::string_view ownSuite, Framed& framed);
 
 /// The one place a `SessionRequest` is built: the stops as the command's row holds them, the setup the line
 /// framed, and what every run reads off the line besides. A verb that wants more — a suite, a file to write —

@@ -15,6 +15,10 @@
 #include <components/rtx/world/frameworld.hpp>
 #include <components/sky/weather.hpp>
 
+namespace Disk {
+class FileSystem;
+}
+
 namespace RtxTool {
 
 /// The point `x,y,z` spells, with spaces around each number, or nothing where the text is
@@ -97,7 +101,7 @@ public:
     BlockFile(std::istream& in, std::string source);
 
     /// The same, from the file at `path`, which is refused where it cannot be read.
-    static BlockFile load(const std::filesystem::path& path);
+    static BlockFile load(Disk::FileSystem& disk, const std::filesystem::path& path);
 
     std::span<const Block> getBlocks() const { return mBlocks; }
 

@@ -22,7 +22,6 @@
 #include <cstdint>
 #include <array>
 #include <memory>
-#include <mutex>
 #include <string>
 
 #include <osg/Camera>
@@ -31,6 +30,7 @@
 
 #include <osgShadow/ShadowTechnique>
 
+#include <components/common/locking/mutex.hpp>
 #include <components/shader/shadermanager.hpp>
 
 // NOLINTBEGIN(readability-identifier-naming)
@@ -285,7 +285,7 @@ namespace SceneUtil {
         osg::ref_ptr<ComputeLightSpaceBounds>   _clsb;
 
         using ViewDependentDataMap = std::map< osgUtil::CullVisitor*, osg::ref_ptr<ViewDependentData> >;
-        mutable std::mutex                      _viewDependentDataMapMutex;
+        mutable Mutex                      _viewDependentDataMapMutex{ "shadow views" };
         ViewDependentDataMap                    _viewDependentDataMap;
         osg::ref_ptr<CustomFrustumCallback>     _customFrustumCallback;
         osg::BoundingBoxd                       _customClipSpace;

@@ -5,6 +5,10 @@
 #include <string_view>
 #include <vector>
 
+namespace Disk {
+class FileSystem;
+}
+
 /**
  * \namespace Files
  */
@@ -53,7 +57,7 @@ struct TargetPath {
     /**
      * \brief Gets the paths of any installed Morrowind versions we can find.
      */
-    std::vector<std::filesystem::path> getInstallPaths() const;
+    std::vector<std::filesystem::path> getInstallPaths(Disk::FileSystem& disk) const;
 
     std::string mName;
 };

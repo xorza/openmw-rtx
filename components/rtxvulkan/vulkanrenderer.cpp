@@ -144,11 +144,17 @@ PhysicalDevice::PresentQuery presentsTo(const Surface* surface) {
 }
 } // namespace
 
-VulkanRenderer::VulkanRenderer(const Rtx::RendererOptions& options)
-    : mUpscalerHost(options.mRun.mProfile.mUpscaler, options.mHostFolders)
+VulkanRenderer::VulkanRenderer(
+    Threads::ThreadSystem& threads,
+    Disk::FileSystem& disk,
+    const Rtx::RendererOptions& options
+)
+    : mUpscalerHost(disk, options.mRun.mProfile.mUpscaler, options.mHostFolders)
     , mInstance(options.mRun.mValidation, surfaceExtensionsFor(options), mUpscalerHost.instanceExtensions())
     , mSurface(options.mWindow != nullptr ? std::make_unique<Surface>(mInstance, options.mWindow) : nullptr)
     , mDevice(
+          threads,
+          disk,
           mInstance,
           PhysicalDevice::select(mInstance.getHandle(), presentsTo(mSurface.get())),
           options.mShaders,
@@ -179,7 +185,14 @@ VulkanRenderer::VulkanRenderer(const Rtx::RendererOptions& options)
       )
     , mScenePasses(mDevice)
     , mArrival(mDevice)
-    , mTracePasses(mDevice, mScenePasses.mTextureLayout, mCounting, mProfile.mSpecializeKernels, mUpscaler.getMasks())
+    , mTracePasses(
+          threads,
+          mDevice,
+          mScenePasses.mTextureLayout,
+          mCounting,
+          mProfile.mSpecializeKernels,
+          mUpscaler.getMasks()
+      )
     , mFrame(mDevice, mTracePasses)
     , mDisplay(mDevice, mTracePasses.mKernels, mTracePasses.mInputs, mScenePasses.mTextureLayout)
     , mMedia(mDevice, Rtx::sFogNoise)
@@ -1192,22 +1205,30 @@ void VulkanRenderer::finishGuiTraces() {
 }
 
 void VulkanRenderer::readPixels(std::vector<std::uint8_t>& pixels) {
+    readBytes(mTarget.getPicture(), pixels);
+}
+
+void VulkanRenderer::readShownPixels(std::vector<std::uint8_t>& pixels) {
+    assert(mTarget.isShownCurrent() && "what is shown read before the interface was drawn over the picture");
+
+    // The draw a window's present would have recorded (`drawGui`).
+    if (mGui.isPrepared()) {
+        mGui.submit(mTarget.getPicture(), mTarget.getShown());
+    }
+    readBytes(mTarget.getShown(), pixels);
+    mTarget.spendShown();
+}
+
+void VulkanRenderer::readBytes(const Image& read, std::vector<std::uint8_t>& pixels) {
     assert(mTarget.isOpen());
 
     CommandPool& pool = mDevice.getPool();
     pixels.resize(mTarget.getReadBytes());
     mReadBack.ensure(pixels.size());
-    pool.submitAndWait([&](const VkCommandBuffer commands) { mTarget.recordRead(pool, commands, mReadBack.get()); });
+    pool.submitAndWait([&](const VkCommandBuffer commands) {
+        mTarget.recordRead(pool, commands, read, mReadBack.get());
+    });
     std::memcpy(pixels.data(), mReadBack.get().map(), pixels.size());
-}
-
-void VulkanRenderer::readShownPixels(std::vector<std::uint8_t>& pixels) {
-    assert(mPresenter == nullptr && "what is shown read off a renderer whose present draws the interface");
-    assert(mTarget.isShownCurrent() && "what is shown read before the interface was drawn over the picture");
-
-    const Image& shown = mTarget.getShown();
-    pixels.resize(shown.getReadBytes());
-    readImage(mDevice.getPool(), shown, VK_IMAGE_LAYOUT_GENERAL, mReadBack, std::as_writable_bytes(std::span(pixels)));
 }
 
 std::optional<Rtx::NotFiniteFrame> VulkanRenderer::takeNotFiniteFrame() {

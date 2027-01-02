@@ -2,16 +2,23 @@
 
 #include <algorithm>
 #include <cstdint>
-#include <fstream>
 #include <map>
 #include <ranges>
+#include <sstream>
+#include <string>
+#include <system_error>
+#include <utility>
 
 #include <boost/program_options/options_description.hpp>
 #include <boost/program_options/variables_map.hpp>
 
+#include <components/common/language/result.hpp>
 #include <components/common/text/conversion.hpp>
 #include <components/debug/debuglog.hpp>
+#include <components/disk/entry.hpp>
+#include <components/disk/filesystem.hpp>
 #include <components/fallback/validate.hpp>
+#include <components/platform/wholefile.hpp>
 
 #include "configfileparser.hpp"
 
@@ -32,8 +39,9 @@ constexpr std::array<std::pair<std::u8string_view, GetPath>, 4> sTokenMappings =
 };
 } // namespace
 
-ConfigurationManager::ConfigurationManager(bool silent)
-    : mFixedPath(std::string(applicationName()))
+ConfigurationManager::ConfigurationManager(Disk::FileSystem& disk, bool silent)
+    : mDisk(disk)
+    , mFixedPath(std::string(applicationName()))
     , mSilent(silent) {
     // Initialize with fixed paths, will be overridden in `readConfiguration`.
     mUserDataPath = mFixedPath.getUserDataPath();
@@ -141,12 +149,12 @@ void ConfigurationManager::readConfiguration(
     }
     mScreenshotPath = mUserDataPath / "screenshots";
 
-    std::filesystem::create_directories(getUserConfigPath());
-    std::filesystem::create_directories(mScreenshotPath);
-
-    // probably not necessary but validate the creation of the screenshots directory and fallback to the original
-    // behavior if it fails
-    if (!std::filesystem::is_directory(mScreenshotPath)) {
+    if (const Result<void, std::error_code> made = mDisk.makeFolders(getUserConfigPath()); !made.isOk()) {
+        throw std::filesystem::filesystem_error(
+            "the configuration's folder could not be made", getUserConfigPath(), made.error()
+        );
+    }
+    if (!mDisk.makeFolders(mScreenshotPath).isOk()) {
         mScreenshotPath = mUserDataPath;
     }
 
@@ -348,7 +356,7 @@ void ConfigurationManager::filterOutNonExistingPaths(Files::PathContainer& dataD
         std::ranges::remove_if(
             dataDirs,
             [this](const std::filesystem::path& p) {
-                bool exists = std::filesystem::is_directory(p);
+                bool exists = mDisk.entryAt(p).mKind == Disk::Entry::Kind::Folder;
                 if (!exists && !mSilent) {
                     Log(Debug::Warning) << "No such dir: " << p;
                 }
@@ -365,14 +373,13 @@ std::optional<bpo::variables_map> ConfigurationManager::loadConfig(
 ) const {
     std::filesystem::path cfgFile(path);
     cfgFile /= openmwCfgFile;
-    if (std::filesystem::is_regular_file(cfgFile)) {
+    if (mDisk.entryAt(cfgFile).mKind == Disk::Entry::Kind::File) {
         if (!mSilent) {
             Log(Debug::Info) << "Loading config file: " << cfgFile;
         }
 
-        std::ifstream configFileStream(cfgFile);
-
-        if (configFileStream.is_open()) {
+        if (Result<std::string, Platform::IoError> text = mDisk.readText(cfgFile); text.isOk()) {
+            std::istringstream configFileStream(std::move(text.value()));
             bpo::variables_map variables;
             bpo::store(Files::parse_config_file(configFileStream, description, true), variables);
             processPaths(variables, path);
@@ -413,7 +420,7 @@ const std::filesystem::path& ConfigurationManager::getUserLocalDataPath() const 
 }
 
 std::vector<std::filesystem::path> ConfigurationManager::getInstallPaths() const {
-    return mFixedPath.getInstallPaths();
+    return mFixedPath.getInstallPaths(mDisk);
 }
 
 const std::filesystem::path& ConfigurationManager::getScreenshotPath() const {

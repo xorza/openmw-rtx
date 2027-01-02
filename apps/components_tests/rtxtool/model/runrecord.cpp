@@ -25,6 +25,7 @@
 #include <apps/rtxtool/model/premises.hpp>
 #include <apps/rtxtool/model/runrecord.hpp>
 #include <components/common/language/asserts.hpp>
+#include <components/disk/filesystem.hpp>
 #include <components/files/conversion.hpp>
 #include <components/platform/heap.hpp>
 #include <components/platform/process.hpp>
@@ -33,6 +34,7 @@
 #include <components/rtx/renderer/framereport.hpp>
 #include <components/sky/weather.hpp>
 #include <components/testing/util.hpp>
+#include <components/threads/threadsystem.hpp>
 
 namespace RtxTool {
 namespace {
@@ -57,12 +59,14 @@ TEST(RtxExitStatusTest, twoPartsOfARunAnswerTheWorse) {
 /// **The result carries what the run kept**: the pictures where the request kept them, and the extents the
 /// renderer made where one was made; a run that keeps none hands back an empty shelf.
 TEST(RtxRunRecordTest, theResultCarriesThePicturesKeptAndTheExtentsTraced) {
+    Disk::FileSystem disk;
+    Threads::ThreadSystem threads(2);
     const std::filesystem::path file = "place.png";
     const std::array<std::uint8_t, 4> pixel{ 1, 2, 3, 255 };
 
     SessionRequest keeping;
     keeping.mKeepsPictures = true;
-    RunRecord kept;
+    RunRecord kept(threads, disk);
     kept.begin(keeping, Counters{});
     ASSERT_NE(kept.getShelf(), nullptr);
     kept.getShelf()->keep(file, 1, 1, pixel);
@@ -78,7 +82,7 @@ TEST(RtxRunRecordTest, theResultCarriesThePicturesKeptAndTheExtentsTraced) {
     EXPECT_EQ(result.mTraced->mRenderWidth, 638u);
     EXPECT_EQ(result.mTraced->mOutputHeight, 539u);
 
-    RunRecord unkept;
+    RunRecord unkept(threads, disk);
     unkept.begin(SessionRequest{}, Counters{});
     EXPECT_EQ(unkept.getShelf(), nullptr);
     const SessionResult none = unkept.conclude(nullptr);
@@ -90,22 +94,24 @@ TEST(RtxRunRecordTest, theResultCarriesThePicturesKeptAndTheExtentsTraced) {
 /// reference answers differed, one that failed answers failed whatever else differed, and
 /// a failed check is a failure, but for a run that watches for findings, whose table judges it.
 TEST(RtxRunRecordTest, aRunThatDifferedIsToldApartFromOneThatFailed) {
-    EXPECT_EQ(RunRecord().conclude(nullptr).mExitStatus, ExitStatus::Passed);
+    Disk::FileSystem disk;
+    Threads::ThreadSystem threads(2);
+    EXPECT_EQ(RunRecord(threads, disk).conclude(nullptr).mExitStatus, ExitStatus::Passed);
 
-    RunRecord differed;
+    RunRecord differed(threads, disk);
     differed.differ();
     EXPECT_EQ(differed.conclude(nullptr).mExitStatus, ExitStatus::Differed);
 
-    RunRecord both;
+    RunRecord both(threads, disk);
     both.differ();
     both.fail();
     EXPECT_EQ(both.conclude(nullptr).mExitStatus, ExitStatus::Failed);
-    RunRecord bothAfter;
+    RunRecord bothAfter(threads, disk);
     bothAfter.fail();
     bothAfter.differ();
     EXPECT_EQ(bothAfter.conclude(nullptr).mExitStatus, ExitStatus::Failed) << "whichever came first";
 
-    RunRecord checked;
+    RunRecord checked(threads, disk);
     checked.checked(Check::Finite, true);
     EXPECT_EQ(checked.conclude(nullptr).mExitStatus, ExitStatus::Passed);
     EXPECT_TRUE(checked.takeFailedChecks().empty());
@@ -118,14 +124,14 @@ TEST(RtxRunRecordTest, aRunThatDifferedIsToldApartFromOneThatFailed) {
     // A tour's failed check is one of its findings, which the content may be known to meet.
     SessionRequest touring;
     touring.mWatching = SessionRequest::Watching{};
-    RunRecord watched;
+    RunRecord watched(threads, disk);
     watched.begin(touring, Counters{});
     watched.checked(Check::TexturesReadable, false);
     EXPECT_EQ(watched.conclude(nullptr).mExitStatus, ExitStatus::Passed) << "the record judged a finding";
     EXPECT_EQ(watched.takeFailedChecks(), (std::vector<Check>{ Check::TexturesReadable }));
 
     // **A stop passed over fails the run where somebody named it**, and not where it came of every view.
-    RunRecord passed;
+    RunRecord passed(threads, disk);
     passed.skip(
         Stop{ .mPlace = { .mName = "mournhold-arrival" }, .mWhenAbsent = WhenAbsent::Skips },
         R"(no interior is called "Mournhold, Royal Palace: Reception Area")"
@@ -157,6 +163,8 @@ std::string textOf(const std::filesystem::path& path) {
 /// `recordHeaderLine`): two records that were not one run twice then cannot be read as an A/B, and a table a
 /// command took while it looked at its frames says so.
 TEST(RtxRunRecordTest, theReportAndTheRecordOpenWithWhatTheRunStoodUnder) {
+    Disk::FileSystem disk;
+    Threads::ThreadSystem threads(2);
     Stop turning;
     turning.mSchedule.mTurnThrough = { Sky::Weather::Rain };
     turning.mActions.mHash = true;
@@ -173,7 +181,7 @@ TEST(RtxRunRecordTest, theReportAndTheRecordOpenWithWhatTheRunStoodUnder) {
     request.mStep = 0.0625f;
     request.mPlayed = true;
 
-    RunRecord record;
+    RunRecord record(threads, disk);
     record.begin(request, Counters{});
     BenchHeader& header = record.getHeader();
     EXPECT_EQ(header.mSuite, "near");
@@ -223,6 +231,8 @@ TEST(RtxRunRecordTest, theReportAndTheRecordOpenWithWhatTheRunStoodUnder) {
 /// **What a place spent is its counts' difference from the place before's, the first's from the run's
 /// beginning, and the run's from there to its end.**
 TEST(RtxRunRecordTest, whatAPlaceSpentIsCountedFromThePlaceBefore) {
+    Disk::FileSystem disk;
+    Threads::ThreadSystem threads(2);
     constexpr std::uint64_t sMiB = std::uint64_t{ 1 } << 20;
     using Platform::Process::MachineStalls;
     using Platform::Process::Usage;
@@ -231,7 +241,7 @@ TEST(RtxRunRecordTest, whatAPlaceSpentIsCountedFromThePlaceBefore) {
     std::get<Flies>(request.mPurpose).mFiles.mJson = file;
 
     // The machine had stalled 100 ms on memory and compacted it 5 times as the run began, which is no stop's.
-    RunRecord record;
+    RunRecord record(threads, disk);
     record.begin(request, Counters::atStart(MachineStalls{ .mMemorySome = std::chrono::milliseconds(100) }, 5));
 
     BenchPlace place;
@@ -354,12 +364,12 @@ TEST(RtxRunRecordTest, whatAPlaceSpentIsCountedFromThePlaceBefore) {
     EXPECT_NE(json.find(R"("compactionStalls": 3, "texelReads": )"), std::string::npos) << json;
 
     // **A stall as the run's first place loaded is the run's**, though no place stood before it.
-    RunRecord one;
+    RunRecord one(threads, disk);
     one.begin(SessionRequest{}, Counters::atStart(std::nullopt, 5));
     one.add(balmora);
     one.finish(SessionRequest{});
     EXPECT_EQ(one.getReport().find("the kernel compacted"), std::string::npos);
-    RunRecord stalled;
+    RunRecord stalled(threads, disk);
     stalled.begin(SessionRequest{}, Counters::atStart(std::nullopt, 4));
     stalled.add(balmora);
     stalled.finish(SessionRequest{});
@@ -369,7 +379,9 @@ TEST(RtxRunRecordTest, whatAPlaceSpentIsCountedFromThePlaceBefore) {
 
 /// **A run says each figure a stop's end measured at its peak, with the stop that found it.**
 TEST(RtxRunRecordTest, eachFiguresPeakNamesTheStopThatFoundIt) {
-    RunRecord record;
+    Disk::FileSystem disk;
+    Threads::ThreadSystem threads(2);
+    RunRecord record(threads, disk);
     record.begin(SessionRequest{}, Counters{});
     BenchPlace seydaNeen;
     seydaNeen.mView = "seyda-neen";
@@ -482,6 +494,8 @@ TEST(RtxRunRecordTest, eachFiguresPeakNamesTheStopThatFoundIt) {
 /// moved. What a tour does after every leg, so a save costs a place's worth and one that dies has said how far
 /// it came; the end adds what is left, and a record that measured nothing is still its header.
 TEST(RtxRunRecordTest, aSaveAddsWhatTheRecordGainedALineEach) {
+    Disk::FileSystem disk;
+    Threads::ThreadSystem threads(2);
     const std::filesystem::path folder = TestingOpenMW::currentTestDirPath() / "record-lines";
     std::filesystem::remove_all(folder);
     std::filesystem::create_directories(folder);
@@ -505,7 +519,7 @@ TEST(RtxRunRecordTest, aSaveAddsWhatTheRecordGainedALineEach) {
         // **Nothing before the first place**: a tour whose first leg failed saves there, and a header
         // written then would state the whole record's extents and reconstruction before any stop filled
         // them.
-        RunRecord record;
+        RunRecord record(threads, disk);
         record.count(FindingCounts{ .mFaults = 1, .mCosts = 0, .mExpected = 0 });
         record.save(request);
         EXPECT_FALSE(std::filesystem::exists(std::get<Flies>(request.mPurpose).mFiles.mJson))
@@ -534,7 +548,7 @@ TEST(RtxRunRecordTest, aSaveAddsWhatTheRecordGainedALineEach) {
     );
 
     std::get<Flies>(request.mPurpose).mFiles.mJson = folder / "nothing.jsonl";
-    RunRecord nothing;
+    RunRecord nothing(threads, disk);
     nothing.finish(request);
     EXPECT_EQ(
         linesOf(std::get<Flies>(request.mPurpose).mFiles.mJson), (std::vector<std::string>{ R"({"header": {"recor)" })
@@ -545,10 +559,12 @@ TEST(RtxRunRecordTest, aSaveAddsWhatTheRecordGainedALineEach) {
 /// the engine's frame, so a throw from there would lose every measured place; a path nobody can
 /// write is one line under them and a status of 1.
 TEST(RtxRunRecordTest, aFileItCannotWriteFailsTheRunAndKeepsTheReport) {
+    Disk::FileSystem disk;
+    Threads::ThreadSystem threads(2);
     const std::filesystem::path nowhere = TestingOpenMW::currentTestDirPath() / "no-such-folder" / "deeper";
     std::filesystem::remove_all(nowhere.parent_path());
 
-    RunRecord record;
+    RunRecord record(threads, disk);
     BenchPlace measured;
     measured.mView = "seyda-neen";
     record.add(measured);
@@ -575,13 +591,15 @@ TEST(RtxRunRecordTest, aFileItCannotWriteFailsTheRunAndKeepsTheReport) {
 /// the run before it does not stand at the path as this one's. A frame noted and never pictured is
 /// dropped rather than written as a hash of nothing, and the run fails.
 TEST(RtxRunRecordTest, anAbandonedRunWritesWhatItReachedAndFails) {
+    Disk::FileSystem disk;
+    Threads::ThreadSystem threads(2);
     const std::filesystem::path hashes = TestingOpenMW::currentTestDirPath() / "abandoned-hashes.csv";
     {
         std::ofstream stale(hashes);
         stale << "the run before\n";
     }
 
-    RunRecord record;
+    RunRecord record(threads, disk);
     record.getHashes().note("seyda-neen", 1, 10, ScenePartDigests{});
     Rtx::FrameResult finished;
     finished.mFrame = 10;
@@ -609,6 +627,8 @@ TEST(RtxRunRecordTest, anAbandonedRunWritesWhatItReachedAndFails) {
 /// its pictures. What the run does not name stays: another view's pictures, and a file of the
 /// stop's name that is no frame's.
 TEST(RtxRunRecordTest, aRunThatBeginsRemovesTheLastRunsOutputs) {
+    Disk::FileSystem disk;
+    Threads::ThreadSystem threads(2);
     const std::filesystem::path folder = TestingOpenMW::currentTestDirPath() / "begun";
     std::filesystem::create_directories(folder);
 
@@ -637,7 +657,7 @@ TEST(RtxRunRecordTest, aRunThatBeginsRemovesTheLastRunsOutputs) {
 
     // The record and the hashes go as the run begins, and each stop's files where the stops are known: a
     // tour's are not until its world stands.
-    RunRecord record;
+    RunRecord record(threads, disk);
     record.begin(request, Counters{});
     for (const std::string& name : { "hashes.csv", "begun.json" }) {
         EXPECT_FALSE(std::filesystem::exists(folder / name)) << "the last run's " << name << " stood";
@@ -657,7 +677,7 @@ TEST(RtxRunRecordTest, aRunThatBeginsRemovesTheLastRunsOutputs) {
     std::ofstream(folder / "begun.json", std::ios::binary) << "the tour before\n";
     SessionRequest plan;
     plan.mPurpose = PlansOnly{};
-    RunRecord planned;
+    RunRecord planned(threads, disk);
     planned.begin(plan, Counters{});
     planned.save(plan);
     planned.finish(plan);

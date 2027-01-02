@@ -17,6 +17,10 @@
 #include <components/contentstore/store.hpp>
 #include <components/rtx/preprocess/passkit/contentpass.hpp>
 
+namespace Disk {
+class FileSystem;
+}
+
 namespace ContentStore {
 class FileStamps;
 }
@@ -65,7 +69,7 @@ public:
 
     /// The manifest at `path`, made under `signature` — what the preparation computes and how, so
     /// a pass whose version moved walks every model again — or an empty one.
-    static PreparationManifest read(const std::filesystem::path& path, std::uint64_t signature);
+    static PreparationManifest read(Disk::FileSystem& disk, const std::filesystem::path& path, std::uint64_t signature);
 
     /// The digest of `files`' stamps now, in their order.
     static std::uint64_t digestOf(std::span<const std::string> files, ContentStore::FileStamps& stamps);

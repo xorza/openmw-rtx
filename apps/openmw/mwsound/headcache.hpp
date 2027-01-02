@@ -5,10 +5,10 @@
 #include <ios>
 #include <list>
 #include <memory>
-#include <mutex>
 #include <unordered_map>
 #include <vector>
 
+#include <components/common/locking/mutex.hpp>
 #include <components/files/istreamptr.hpp>
 #include <components/vfs/pathutil.hpp>
 
@@ -97,7 +97,7 @@ private:
 
     const VFS::Manager& mVfs;
     const std::size_t mMaxBytes;
-    mutable std::mutex mMutex;
+    mutable Mutex mMutex{ "sound heads" };
     // The buffer lives in the list so a lookup reaches it through the map
     // once; the map value is the list iterator that keeps it there.
     std::list<std::shared_ptr<const HeadBuffer>> mLru;

@@ -6,7 +6,6 @@
 #include <cstdint>
 #include <exception>
 #include <filesystem>
-#include <fstream>
 #include <iterator>
 #include <map>
 #include <memory>
@@ -20,7 +19,9 @@
 #include <vector>
 
 #include <apps/openmw/mwmechanics/spelllist.hpp>
+#include <components/common/language/result.hpp>
 #include <components/debug/debuglog.hpp>
+#include <components/disk/filesystem.hpp>
 #include <components/esm/defs.hpp>
 #include <components/esm/esmcommon.hpp>
 #include <components/esm/luascripts.hpp>
@@ -33,8 +34,10 @@
 #include <components/esm4/reader.hpp>
 #include <components/esm4/readerutils.hpp>
 #include <components/esmloader/load.hpp>
+#include <components/files/conversion.hpp>
 #include <components/loadinglistener/loadinglistener.hpp>
 #include <components/lua/configuration.hpp>
+#include <components/platform/wholefile.hpp>
 
 #include "store.hpp"
 
@@ -415,15 +418,20 @@ void ESMStore::setIdType(const ESM::RefId& id, ESM::RecNameInts type) {
     mStoreImp->mIds[id] = static_cast<std::int32_t>(type);
 }
 
-ESM::LuaScriptsCfg ESMStore::getLuaScriptsCfg() const {
+ESM::LuaScriptsCfg ESMStore::getLuaScriptsCfg(Disk::FileSystem& disk) const {
     ESM::LuaScriptsCfg cfg;
     for (const LuaContent& c : mLuaContent) {
         if (std::holds_alternative<std::filesystem::path>(c)) {
             // *.omwscripts are intentionally reloaded every time when `getLuaScriptsCfg` is called.
             // It is important for the `reloadlua` console command.
             try {
-                auto file = std::ifstream(std::get<std::filesystem::path>(c));
-                std::string fileContent(std::istreambuf_iterator<char>(file), {});
+                const auto& file = std::get<std::filesystem::path>(c);
+                std::string fileContent;
+                if (const Result<void, Platform::IoError> read
+                    = disk.readWhole(file, fileContent, Platform::sUnbounded);
+                    !read.isOk()) {
+                    throw std::system_error(read.error().mCode, "Failed to read " + Files::pathToUnicodeString(file));
+                }
                 LuaUtil::parseOMWScripts(cfg, fileContent);
             } catch (std::exception& e) {
                 Log(Debug::Error) << e.what();

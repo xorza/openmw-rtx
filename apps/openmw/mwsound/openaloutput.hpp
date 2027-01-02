@@ -4,7 +4,6 @@
 #include <cstdint>
 #include <deque>
 #include <map>
-#include <mutex>
 #include <string>
 #include <vector>
 
@@ -13,9 +12,14 @@
 #include <AL/alext.h>
 #include <glm/vec3.hpp>
 
+#include <components/common/locking/mutex.hpp>
 #include <components/vfs/pathutil.hpp>
 
 #include "soundoutput.hpp"
+
+namespace Threads {
+class ThreadSystem;
+}
 
 namespace MWSound {
 class SoundManager;
@@ -53,12 +57,14 @@ class OpenALOutput : public SoundOutput {
     ALuint mDefaultEffect = 0;
     ALuint mEffectSlot = 0;
 
+    Threads::ThreadSystem& mThreads;
+
     struct StreamThread;
     std::unique_ptr<StreamThread> mStreamThread;
 
     std::string mDeviceName;
     std::vector<ALCint> mContextAttributes;
-    std::mutex mReopenMutex;
+    Mutex mReopenMutex{ "audio device reopening" };
 
     class DefaultDeviceThread;
     std::unique_ptr<DefaultDeviceThread> mDefaultDeviceThread;
@@ -144,7 +150,7 @@ public:
     void pauseActiveDevice() override;
     void resumeActiveDevice() override;
 
-    explicit OpenALOutput(SoundManager& mgr);
+    OpenALOutput(Threads::ThreadSystem& threads, SoundManager& mgr);
     ~OpenALOutput() override;
 };
 } // namespace MWSound

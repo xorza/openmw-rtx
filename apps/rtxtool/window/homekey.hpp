@@ -7,10 +7,18 @@
 #include <string>
 #include <vector>
 
-#include <components/platform/thread.hpp>
 #include <components/threads/monitor.hpp>
+#include <components/threads/thread.hpp>
 
 #include "keyedge.hpp"
+
+namespace Disk {
+class FileSystem;
+}
+
+namespace Threads {
+class ThreadSystem;
+}
 
 namespace MWRender {
 struct FrameReport;
@@ -38,7 +46,12 @@ class HomeKey {
 public:
     /// `keys` is where a film's key is appended, or empty for none; `pictures` is the directory
     /// the pictures go into.
-    HomeKey(std::filesystem::path keys, std::filesystem::path pictures);
+    HomeKey(
+        Threads::ThreadSystem& threads,
+        Disk::FileSystem& disk,
+        std::filesystem::path keys,
+        std::filesystem::path pictures
+    );
 
     /// Waits for a picture already handed over to be written and prints it, so closing a window
     /// straight after a press still keeps it.
@@ -97,6 +110,9 @@ private:
     /// The frame's side: prints every developed room, in the order of the presses, and empties it.
     void collect();
 
+    Threads::ThreadSystem& mThreads;
+    Disk::FileSystem& mDisk;
+
     const std::filesystem::path mKeys;
     const std::filesystem::path mPictures;
 
@@ -118,6 +134,6 @@ private:
     Threads::Monitor mMonitor;
 
     /// Last, so the thread is joined before the members it reads go.
-    std::jthread mWriter;
+    Threads::Thread mWriter;
 };
 } // namespace RtxTool

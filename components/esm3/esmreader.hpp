@@ -15,10 +15,15 @@
 #include <components/esm/decompose.hpp>
 #include <components/esm/esmcommon.hpp>
 #include <components/esm/refid.hpp>
+#include <components/files/constrainedfilestreambuf.hpp>
 #include <components/files/windowedstream.hpp>
 #include <components/toutf8/toutf8.hpp>
 
 #include "loadtes3.hpp"
+
+namespace Disk {
+class FileSystem;
+}
 
 namespace LuaUtil {
 class ScriptsConfiguration;
@@ -83,6 +88,9 @@ public:
 
     bool isOpen() const { return mEsm.has_value(); }
 
+    /// The open file, for what reads on in it once the reader has left it; null where a stream was opened.
+    const Files::SharedFile& getFile() const { return mFile; }
+
     /*************************************************************************
      *
      *  Opening and closing
@@ -94,8 +102,11 @@ public:
      */
     ESM_Context getContext();
 
-    /** Restore a previously saved context */
+    /** Restore a previously saved context of the open file */
     void restoreContext(const ESM_Context& rc);
+
+    /// Restores a context of any file, which is opened first where the reader stands in another.
+    void openAt(Disk::FileSystem& disk, const ESM_Context& rc);
 
     /** Close the file, resets all information. After calling close()
         the structure may be reused to load a new file.
@@ -110,9 +121,9 @@ public:
     /// currently open file first, if any.
     void open(std::unique_ptr<std::istream>&& stream, const std::filesystem::path& name);
 
-    void open(const std::filesystem::path& file);
+    void open(Disk::FileSystem& disk, const std::filesystem::path& file);
 
-    void openRaw(const std::filesystem::path& filename);
+    void openRaw(Disk::FileSystem& disk, const std::filesystem::path& filename);
 
     /// Get the current position in the file. Make sure that the file has been opened!
     std::size_t getFileOffset() const { return mEsm->tell(); }
@@ -375,8 +386,12 @@ private:
 
     void clearCtx();
 
+    /// The file's own record, which every other stands behind.
+    void readHeader();
+
     RefId getRefIdImpl(std::size_t size);
 
+    Files::SharedFile mFile;
     std::optional<Files::WindowedStream> mEsm;
 
     ESM_Context mCtx;

@@ -2,21 +2,29 @@
 
 #include <filesystem>
 
+#include <components/common/language/result.hpp>
 #include <components/debug/debuglog.hpp>
+#include <components/disk/entry.hpp>
+#include <components/disk/filesystem.hpp>
 
 #include "conversion.hpp"
 
 namespace Files {
 
-MultiDirCollection::MultiDirCollection(const Files::PathContainer& directories, std::string_view extension) {
+MultiDirCollection::MultiDirCollection(
+    Disk::FileSystem& disk,
+    const Files::PathContainer& directories,
+    std::string_view extension
+) {
     for (const auto& directory : directories) {
-        if (!std::filesystem::is_directory(directory)) {
+        const Result<std::vector<Disk::Entry>, std::error_code> entries = disk.list(directory);
+        if (!entries.isOk()) {
             Log(Debug::Info) << "Skipping invalid directory: " << directory;
             continue;
         }
 
-        for (const auto& dirIter : std::filesystem::directory_iterator(directory)) {
-            const auto& path = dirIter.path();
+        for (const Disk::Entry& entry : entries.value()) {
+            const auto& path = entry.mPath;
 
             std::string ext = Files::pathToUnicodeString(path.extension());
             if (ext.size() != extension.size() + 1 || !Common::ciEndsWith(ext, extension)) {

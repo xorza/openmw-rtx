@@ -1,8 +1,7 @@
 # Upstream changes
 
-What the fork changes in upstream's code and keeps, each approved by the user, with its reason. A change to upstream
-code that is not here is held to `AGENTS.md`'s first rule: proposed, made only on the user's explicit yes, then added
-here. How a system works stands in its design document, not here.
+What the fork changes in upstream's code and keeps, each with its reason. `AGENTS.md`'s first rule says when upstream
+code may change; a change is added here as it is made. How a system works stands in its design document, not here.
 
 Every change costs a conflict where upstream edits the same lines, so an item states only a cost past that. Upstream's
 edit to a path `.github/kept-deleted.txt` lists is dropped by the merge (`upstream.yml`). One to a file
@@ -29,6 +28,40 @@ resolves by keeping the seam.
 - The console, Lua and F2 ask `Renderer::support` before they toggle what does nothing. A script's post-processing
   shader loads by name and draws nothing where the renderer has no chain.
 - `WeatherManager` settles a `MWRender::SkyState` that both renderers read, in place of setting the rasterizer's sky.
+
+## Who starts a thread
+
+- **`main` makes the `Threads::ThreadSystem` and the constructors pass it on** (`docs/architecture.md`, "Threads"):
+  `OMW::Engine`, `MWWorld::World`, `Resource::ResourceSystem`, `MWGui::WindowManager`, `MWSound::SoundManager`,
+  `MWPhysics::PhysicsSystem`, `MWLua::Worker` and `SceneUtil::WorkQueue` take it first, and start upstream's threads
+  through it, each by a name. Cost: a conflict where upstream changes one of those calls.
+- The menu's background video stops by its thread's stop token. Upstream's plain `bool`, which the main thread wrote
+  while the video's thread read it, was a data race.
+- **Every lock is a named `Mutex` and every wait a `Condition`** (`components/common/locking`), so a wait asks again at
+  a wake. Upstream's `PhysicsTaskScheduler` and the screenshot's callback asked once, and a spurious wake let the main
+  thread go on while the physics' workers still moved bodies. Cost: a conflict where upstream adds or renames a lock.
+
+## Who reaches a file
+
+- **`main` makes the `Disk::FileSystem` and the constructors pass it on** (`docs/architecture.md`, "Files"):
+  the game's managers and windows that read or write, the configuration, the settings, the archives, the content readers
+  and the launcher's pages take it. Cost: a conflict where upstream changes one of those constructors or calls one.
+- **A content file, a loose file and an archive are read by position through `Files::openConstrainedFileStream`**, in
+  place of `openBinaryInputFileStream`, and a read the system refuses is thrown to the reader.
+- **`ESMReader::restoreContext` moves within the open file, and `openAt` opens the file first.** A reader of a save or a
+  record never opens one, and needs nothing to open it with.
+- **The land store keeps each content file with land open and lends it** (`Store<ESM::Land>::fileOf`), where
+  `ESM::Land` opened it by name for each cell. `ESM::LandData` and `LandObject` take the file beside the land, and a
+  land past the end of a file cut short since is an error and not a flat sea.
+- **A settings file that stands and cannot be read stops the start, and is not written over by a save.** Upstream takes
+  it for an empty one.
+- **The Lua storage, the shader settings and the console's history are written whole, and not at all over a file that
+  would not be read.** A shader settings file that is not there is no longer made by asking for it. The history's file is
+  read and cut down in `mwgui/consolehistory.cpp`, where a test reaches it.
+- **What upstream wrote through a stream is made in memory and written at once**: screenshots, the exported scene, the
+  fonts' pictures. One that fails leaves no cut file.
+- `Version::checkResourcesVersion` judges the version file's text, which the engine reads.
+- `ESM4::Reader`'s openers that no caller had are gone.
 
 ## The rasterizer's picture
 
@@ -202,8 +235,7 @@ old place. Its files that hold behaviour stay off the kept-deleted list for that
 - **What stands in a cell is asked of one place**, as the preparation needs it for a cell that is not loaded:
   `Class::getCollisionType` in place of the `insertObjectPhysics` overrides, `mwphysics/objectcollision`,
   `mwphysics/actorshape` and `mwworld/navigatorcontent`.
-- Its threads run at the normal priority, where upstream lowers them to idle. `Threads::runInParallel`, the shared
-  runner of batches, was the ray tracer's.
+- Its threads run at the normal priority, where upstream lowers them to idle.
 
 Mended with it, all candidates for upstream:
 
@@ -253,6 +285,8 @@ Two runs of one seed must draw the same frames (`./omw repeat`), and each of the
 
 ## What the harness holds of the game
 
+- `Engine::frame` calls its host once more as the frame ends (`EngineHost::afterFrame`), behind the wait for the scripts:
+  the harness walks the world's tables there, which a script beside the draw may add to.
 - `OMW::EngineHost` holds a sky between two weathers, a stated hour, a script's message boxes and the folders of the
   run's own.
 - `DateTimeManager::setGameTime` places the clock either way, and the date goes back with it (`setDay`), where

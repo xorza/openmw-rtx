@@ -2,11 +2,11 @@
 
 #include <cstdint>
 #include <memory>
-#include <mutex>
 
 #include <osg/Quat>
 #include <osg/Vec3f>
 
+#include <components/common/locking/mutex.hpp>
 #include <components/nav/types/collisionshapetype.hpp>
 
 #include "ptrholder.hpp"
@@ -185,7 +185,7 @@ private:
     osg::Vec3f mScale;
     osg::Vec3d mPositionOffset;
     bool mSkipSimulation = true;
-    mutable std::mutex mPositionMutex;
+    mutable Mutex mPositionMutex{ "actor position" };
 
     std::uint32_t mStuckFrames = 0;
     osg::Vec3d mLastStuckPosition;

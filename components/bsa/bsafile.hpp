@@ -34,6 +34,10 @@
 #include <components/files/conversion.hpp>
 #include <components/files/istreamptr.hpp>
 
+namespace Disk {
+class FileSystem;
+}
+
 namespace Bsa {
 
 enum class BsaVersion : std::uint32_t {
@@ -116,8 +120,8 @@ public:
     BSAFile(const BSAFile&) = delete;
     BSAFile& operator=(const BSAFile&) = delete;
 
-    /// Open an archive file.
-    void open(const std::filesystem::path& file);
+    /// Open an archive file, made empty where there is none.
+    void open(Disk::FileSystem& disk, const std::filesystem::path& file);
 
     void close();
 
@@ -144,6 +148,6 @@ public:
     const std::filesystem::path& getPath() const { return mFilepath; }
 
     // checks version of BSA from file header
-    static BsaVersion detectVersion(const std::filesystem::path& filePath);
+    static BsaVersion detectVersion(Disk::FileSystem& disk, const std::filesystem::path& filePath);
 };
 } // namespace Bsa

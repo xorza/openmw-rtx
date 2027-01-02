@@ -6,7 +6,6 @@
 #include <filesystem>
 #include <map>
 #include <memory>
-#include <mutex>
 #include <optional>
 #include <string>
 #include <vector>
@@ -14,6 +13,12 @@
 #include <osg/Program>
 #include <osg/Shader>
 #include <osg/ref_ptr>
+
+#include <components/common/locking/mutex.hpp>
+
+namespace Disk {
+class FileSystem;
+}
 
 namespace osgViewer {
 class Viewer;
@@ -30,7 +35,8 @@ public:
     ShaderManager();
     ~ShaderManager();
 
-    void setShaderPath(const std::filesystem::path& path);
+    /// Where the shaders' sources are, and what reads them.
+    void setShaderPath(Disk::FileSystem& disk, const std::filesystem::path& path);
 
     using DefineMap = std::map<std::string, std::string>;
 
@@ -116,6 +122,8 @@ private:
     );
     void addLinkedShaders(const osg::ref_ptr<osg::Shader>& shader, const osg::ref_ptr<osg::Program>& program);
 
+    /// Null until `setShaderPath`, before which there is no shader.
+    Disk::FileSystem* mDisk = nullptr;
     std::filesystem::path mPath;
 
     DefineMap mGlobalDefines;
@@ -136,7 +144,7 @@ private:
     using LinkedShadersMap = std::map<osg::ref_ptr<osg::Shader>, ShaderList>;
     LinkedShadersMap mLinkedShaders;
 
-    std::mutex mMutex;
+    Mutex mMutex{ "shaders" };
 
     osg::ref_ptr<const osg::Program> mProgramTemplate;
 

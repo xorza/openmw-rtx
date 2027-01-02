@@ -3,48 +3,64 @@
 #include <cstddef>
 #include <filesystem>
 #include <format>
-#include <fstream>
 #include <optional>
 #include <sstream>
 #include <string>
+#include <system_error>
 #include <utility>
 
+#include <components/common/language/result.hpp>
 #include <components/common/text/algorithm.hpp>
 #include <components/debug/debuglog.hpp>
+#include <components/disk/filesystem.hpp>
 #include <components/files/conversion.hpp>
 #include <components/platform/wholefile.hpp>
 
 #include "base64.hpp"
 
+namespace {
+/// What `file` holds, and nothing where it is not there.
+Result<std::string, std::error_code> readSettings(Disk::FileSystem& disk, const std::filesystem::path& file) {
+    Result<std::string, Platform::IoError> read = disk.readText(file);
+    if (read.isOk()) {
+        return std::move(read.value());
+    }
+    if (read.error().mFailure == Platform::IoFailure::NotFound) {
+        return std::string();
+    }
+    return Err{ read.error().mCode };
+}
+} // namespace
+
 void Settings::SettingsFileParser::loadSettingsFile(
+    Disk::FileSystem& disk,
     const std::filesystem::path& file,
     CategorySettingValueMap& settings,
     bool base64Encoded,
     bool overrideExisting
 ) {
     mFile = file;
-    std::ifstream fstream;
-    fstream.open(file);
-    auto stream = std::ref<std::istream>(fstream);
-
-    std::istringstream decodedStream;
+    Result<std::string, std::error_code> read = readSettings(disk, file);
+    if (!read.isOk()) {
+        throw std::system_error(read.error(), "Failed to read the settings in " + Files::pathToUnicodeString(file));
+    }
+    std::string text = std::move(read.value());
     if (base64Encoded) {
-        std::string base64String(std::istreambuf_iterator<char>(fstream), {});
-        std::optional<std::string> decodedString = Settings::decodeBase64(base64String);
+        std::optional<std::string> decodedString = Settings::decodeBase64(text);
         if (!decodedString) {
             fail("Could not decode Base64 file");
         }
-        decodedStream.str(*std::move(decodedString));
-        stream = std::ref<std::istream>(decodedStream);
+        text = *std::move(decodedString);
     }
+    std::istringstream stream(std::move(text));
 
     Log(Debug::Info) << "Loading settings file: " << file;
     std::string currentCategory;
     mLine = 0;
-    while (!stream.get().eof() && !stream.get().fail()) {
+    while (!stream.eof() && !stream.fail()) {
         ++mLine;
         std::string line;
-        std::getline(stream.get(), line);
+        std::getline(stream, line);
 
         std::size_t i = 0;
         if (!skipWhiteSpace(i, line)) {
@@ -95,6 +111,7 @@ void Settings::SettingsFileParser::loadSettingsFile(
 }
 
 void Settings::SettingsFileParser::saveSettingsFile(
+    Disk::FileSystem& disk,
     const std::filesystem::path& file,
     const CategorySettingValueMap& settings
 ) {
@@ -121,8 +138,13 @@ void Settings::SettingsFileParser::saveSettingsFile(
     // Open the existing settings.cfg file to copy comments.  This might not be the same file
     // as the output file if we're copying the setting from the default settings.cfg for the
     // first time.  A minor change in API to pass the source file might be in order here.
-    std::ifstream istream;
-    istream.open(file);
+    Result<std::string, std::error_code> read = readSettings(disk, file);
+    if (!read.isOk()) {
+        Log(Debug::Error) << "Failed to read settings file " << file
+                          << ", so it is not written: " << read.error().message();
+        return;
+    }
+    std::istringstream istream(std::move(read.value()));
 
     // Create a new string stream to write the current settings to.  It's likely that the
     // input file and the output file are the same, so this stream serves as a temporary file
@@ -265,9 +287,6 @@ void Settings::SettingsFileParser::saveSettingsFile(
         // allowed, and the comment becomes part of the value.  Was that intended?
     }
 
-    // We're done with the input stream file.
-    istream.close();
-
     // Ensure that all options in the current category have been written.  We must complete
     // the current category at the end of the file before moving on to any new categories.
     for (auto& entry : written) {
@@ -324,7 +343,7 @@ void Settings::SettingsFileParser::saveSettingsFile(
         Log(Debug::Info) << "Updating settings file: " << file;
         // Written whole and synced, so a crash or a full disk leaves the old file and never a part.
         const Result<void, Platform::IoError> saved
-            = Platform::writeWhole(file, ostream.view(), Platform::Durability::Synced);
+            = disk.writeWhole(file, ostream.view(), Platform::Durability::Synced);
         if (!saved.isOk() && saved.error().mFailure == Platform::IoFailure::NotDurable) {
             Log(Debug::Warning) << "Wrote settings file " << file
                                 << ", which the system could not confirm on the disk: "

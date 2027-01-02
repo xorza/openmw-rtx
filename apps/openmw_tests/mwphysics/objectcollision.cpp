@@ -23,6 +23,7 @@
 #include <components/resource/bulletshapemanager.hpp>
 #include <components/resource/resourcesystem.hpp>
 #include <components/testing/util.hpp>
+#include <components/threads/threadsystem.hpp>
 #include <components/vfs/pathutil.hpp>
 
 namespace MWPhysics {
@@ -53,7 +54,8 @@ osg::Group {
 }
 )" };
     std::unique_ptr<VFS::Manager> mVfs = TestingOpenMW::createTestVFS({ { sWall, &mWall }, { sAir, &mAir } });
-    Resource::ResourceSystem mResources{ mVfs.get(), 1.0, nullptr };
+    Threads::ThreadSystem mThreads{ 2 };
+    Resource::ResourceSystem mResources{ mThreads, mVfs.get(), 1.0, nullptr };
     Resource::BulletShapeManager mShapes{ mVfs.get(), mResources.getSceneManager(), mResources.getNifFileManager(),
         mResources.getCacheBudget() };
 

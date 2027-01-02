@@ -1,13 +1,10 @@
-#include <algorithm>
 #include <chrono>
-#include <cstdint>
 #include <filesystem>
 #include <fstream>
 #include <ios>
 #include <optional>
 #include <string>
 #include <string_view>
-#include <thread>
 #include <utility>
 #include <variant>
 #include <vector>
@@ -30,6 +27,7 @@
 #include <apps/rtxtool/model/runidentity.hpp>
 #include <apps/rtxtool/model/tour.hpp>
 #include <apps/rtxtool/pictures/compare.hpp>
+#include <components/disk/filesystem.hpp>
 #include <components/files/configurationmanager.hpp>
 #include <components/files/conversion.hpp>
 #include <components/measures/worldposition.hpp>
@@ -38,6 +36,7 @@
 #include <components/settings/values.hpp>
 #include <components/testing/base64.hpp>
 #include <components/testing/util.hpp>
+#include <components/threads/threadsystem.hpp>
 #include <components/upscaling/upscaling.hpp>
 
 namespace RtxTool {
@@ -49,31 +48,40 @@ namespace bpo = boost::program_options;
 class RtxPlanTest : public testing::Test {
 protected:
     RtxPlanTest()
-        : mShipped([] {
+        : mShipped([this] {
             const std::filesystem::path file = TestingOpenMW::currentTestDirPath() / "plan-shipped.bin";
             std::ofstream(file, std::ios::binary) << TestingOpenMW::encodeBase64(
                 "[Video]\ngamma = 1.25\n[Cells]\npreload distance = 1000\npreload num threads = 1\n"
                 "preload cell cache min = 12\npreload cell cache max = 20\n[Physics]\nasync num threads = 1\n"
                 "[RTX]\nupscale = balanced\nupscaler = dlss\n"
             );
-            return ShippedDefaults(file);
+            return ShippedDefaults(mDisk, file);
         }()) {}
 
     /// Plans `arguments` under `verb` with `plan` over `framed`, keeping the line for as long as the command
     /// it is read into is asked.
     template <class Plan>
-    auto planOf(const Verb verb, const std::vector<std::string>& arguments, Plan plan, Framed framed = Framed{}) {
+    auto planOf(
+        const Verb verb,
+        const std::vector<std::string>& arguments,
+        Plan plan,
+        Framed framed = Framed{},
+        const MWRender::RtxBackend asked = MWRender::RtxBackend::Vulkan
+    ) {
         bpo::variables_map variables;
         bpo::store(bpo::command_line_parser(arguments).options(mOptions.mDescription).run(), variables);
         bpo::notify(variables);
-        mLine = mOptions.read(variables, verb);
+        mLine = mOptions.read(mDisk, variables, verb);
         return plan(
-            Command{ .mLine = mLine,
+            Command{ .mThreads = mThreads,
+                .mDisk = mDisk,
+                .mLine = mLine,
                 .mConfig = mConfig,
                 .mOwnDirectory = mOwnDirectory,
                 .mShaders = RtxVulkan::shippedVulkanShaders(),
                 .mShadersName = "shipped",
                 .mVerb = verb,
+                .mBackend = backendFor(verb, asked),
                 .mShipped = mShipped },
             std::move(framed)
         );
@@ -107,7 +115,9 @@ protected:
     }
 
     const ToolOptions mOptions = makeOptions(Rtx::ValidationLevel::Off);
-    Files::ConfigurationManager mConfig;
+    Threads::ThreadSystem mThreads{ 9 };
+    Disk::FileSystem mDisk;
+    Files::ConfigurationManager mConfig{ mDisk };
     const std::filesystem::path mOwnDirectory = TestingOpenMW::currentTestDirPath() / "own";
     const ShippedDefaults mShipped;
     ToolLine mLine;
@@ -357,6 +367,20 @@ TEST_F(RtxPlanTest, aNavRunStandsNoSceneAndAPartSaysWhenItBegan) {
     EXPECT_EQ(part.mAsk.mBegun, std::filesystem::path("asked") / "begun");
 }
 
+/// **A bench told to draw nothing does so without a shader or a window**, whatever the line says of a window, and
+/// refuses what reads a frame back: an empty picture's hash would pass for a result.
+TEST_F(RtxPlanTest, aBenchOnTheNullBackendOpensNoWindowAndHashesNothing) {
+    constexpr MWRender::RtxBackend null = MWRender::RtxBackend::Null;
+    const HostedRun bench = planOf(Verb::Bench, { "--views=seyda-neen-ship", "--window" }, planBench, {}, null);
+    EXPECT_EQ(bench.mRequest.mSetup.mBackend, null);
+    EXPECT_FALSE(bench.mRequest.mSetup.mShaders.has_value());
+    EXPECT_TRUE(bench.mRequest.mSetup.mHeadless);
+
+    EXPECT_THROW(planOf(Verb::Bench, { "--views=seyda-neen-ship", "--out=asked" }, planBench, {}, null), LineRefused);
+    const HostedRun drawn = planOf(Verb::Bench, { "--views=seyda-neen-ship", "--out=asked" }, planBench);
+    EXPECT_EQ(drawn.mRequest.mSetup.mBackend, MWRender::RtxBackend::Vulkan);
+}
+
 /// **A tour plans its legs where the world stands, from the map the world gives, and goes on past a leg
 /// that fails**, each leg a track the session follows.
 TEST_F(RtxPlanTest, aTourPlansWhereTheWorldStandsAndGoesOnPastAFailedLeg) {
@@ -373,15 +397,13 @@ TEST_F(RtxPlanTest, aTourPlansWhereTheWorldStandsAndGoesOnPastAFailedLeg) {
     EXPECT_EQ(request.mSetup.mWindowPixels, glm::ivec2(800, 600)) << "the tour's own frame";
 
     // A player's preloading at the flight's speed: the doors' reach the shipped 1000 units, and 12000 over a
-    // running player's 337.5 is 35.6 times, so its one thread becomes 36, held to the ring's 16 cells and to
-    // what the processor spares.
+    // running player's 337.5 is 35.6 times, so its one thread becomes 36, held to what nine
+    // CPUs spare beside the frame's thread, and on sixty-four to the ring's 16 cells.
     ASSERT_TRUE(run.mPreload.has_value());
     EXPECT_FLOAT_EQ(run.mPreload->mDistance, 1000.0f) << "the doors' reach a player's";
     EXPECT_EQ(request.mSetup.mSteppedExpiry, MWRender::SteppedExpiry::AsTheGame) << "the game's own expiry";
-    EXPECT_EQ(
-        run.mPreload->mThreads,
-        std::min(16, std::max(1, static_cast<std::int32_t>(std::thread::hardware_concurrency()) - 1))
-    );
+    EXPECT_EQ(run.mPreload->mThreads, 8);
+    EXPECT_EQ(preloadFlownAt(Threads::ThreadSystem(64), mShipped, 12000.0f).mThreads, 16);
     EXPECT_EQ(run.mPreload->mCacheMin, 12) << "the shipped least, so what expired makes room";
     EXPECT_EQ(run.mPreload->mCacheMax, 50) << "the grid and its ring, 25, around where the player is and will be";
     EXPECT_EQ(run.mPhysicsThreads, 1) << "the game's threaded physics";
@@ -534,9 +556,10 @@ TEST_F(RtxPlanTest, aTourSeesTenCellsAndUpscalesBalancedThroughTheShippedUpscale
 
 /// **An empty defaults file is read as one that names nothing**, and a setting asked of it is refused by name.
 TEST(RtxShippedDefaultsTest, anEmptyFileNamesNothing) {
+    Disk::FileSystem disk;
     const std::filesystem::path file = TestingOpenMW::currentTestDirPath() / "empty-shipped.bin";
     std::ofstream(file, std::ios::binary).flush();
-    const ShippedDefaults empty(file);
+    const ShippedDefaults empty(disk, file);
     EXPECT_EQ(
         Rtx::Testing::refusalOf([&] { empty.get(Settings::video().mGamma); }), "defaults.bin names no [Video] gamma"
     );

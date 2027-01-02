@@ -110,7 +110,6 @@ RtxBackend askedBackend() {
 
 RunSetup playedRunSetup(const std::filesystem::path& cachePath) {
     const RtxSettings settings = RtxSettings::derive(RtxSettingValues::fromRegistry());
-    const RtxBackend backend = askedBackend();
 
     Rtx::RenderProfile profile{
         .mExposure = Rtx::ExposureRule{},
@@ -118,18 +117,20 @@ RunSetup playedRunSetup(const std::filesystem::path& cachePath) {
     };
     settings.applyTo(profile);
 
-    return RunSetup{
+    RunSetup setup{
             .mRun = {
                 .mProfile = profile,
                 .mValidation
                 = { .mLevel = Rtx::sValidationByDefault ? Rtx::ValidationLevel::On : Rtx::ValidationLevel::Off },
             },
             .mMirror = settings.mMirror,
-            .mBackend = backend,
-            .mHeadless = backend == RtxBackend::Null,
             .mSettled = std::nullopt,
             .mContentStore
             = cachePath.empty() ? std::nullopt : std::optional(cachePath / Rtx::sContentStoreFolder),
         };
+    if (askedBackend() == RtxBackend::Null) {
+        setup.drawNothing();
+    }
+    return setup;
 }
 } // namespace MWRender

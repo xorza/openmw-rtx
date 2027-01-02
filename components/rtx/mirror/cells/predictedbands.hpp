@@ -1,6 +1,5 @@
 #pragma once
 
-#include <mutex>
 #include <optional>
 #include <vector>
 
@@ -8,6 +7,7 @@
 
 #include <components/common/containers/rowindex.hpp>
 #include <components/common/containers/slots.hpp>
+#include <components/common/locking/mutex.hpp>
 
 namespace Rtx {
 /// **Where the game predicts the eye will stand**, a centre a band of cells the streamer stands hidden around: one
@@ -38,7 +38,7 @@ private:
     /// `slot`'s centre, an open slot's.
     std::optional<glm::vec3>& centreOf(Slot slot);
 
-    mutable std::mutex mMutex;
+    mutable Mutex mMutex{ "predicted bands" };
 
     /// One a slot ever opened, and the slots no view holds, each of no centre.
     std::vector<std::optional<glm::vec3>> mCentres;

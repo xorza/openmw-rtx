@@ -41,6 +41,7 @@ apps/openmw                      the game
         └── components/rtxvulkan the backend: everything true of Vulkan
 
 Beside the stack:
+  components/disk                the one way to a file
   components/contentstore        what is derived from the content, kept across sessions
   components/nav                 the navigator: where actors can walk (docs/navigator.md)
   components/myguirtx            MyGUI's backend over Rtx::GuiRenderer
@@ -348,12 +349,75 @@ history.
   screen.
 - **The chunk supply** makes and frees the arena's device memory; **the memory arbiter** ticks the caches' budget.
 - **The kernel compile** builds the full tuple before the first frame, then the other tuples while the game runs; a
-  harness run waits for every tuple, so no frame changes kernel.
-- **One-shot batches** (`Threads::runInParallel`) join their hands before they return.
+  harness run waits for every tuple, so no frame changes kernel. **The other tuples compile at idle priority**, as a
+  frame that wants one draws with the full tuple meanwhile. They would else take CPUs from the content's preparation and
+  from the frames (`docs/research/2027-01-01-threads-and-files-of-a-start.md`).
+- **One-shot batches** (`ThreadSystem::runInParallel`) join their hands before they return.
 
-Every thread is a `std::jthread` started named (`Platform::startThread`); a pool asks each thread to stop before it
-joins any, and `OwnedBy` asserts which thread owns a member. A worker that throws ends the process where it threw; a job
+**One object starts every thread, and `main` owns it** (`Threads::ThreadSystem`). It is handed down by constructors, and
+so is the harness's own and each test's. It gives the one place to count, limit and measure threads from. Refused: a
+global, which is easier to add and hides who uses it, and of which two tests could not have one each.
+
+- **There are two ways to start, because there are two kinds.** A thread that waits costs no CPU, and its owner needs it
+  to itself (`start`). Hands that compute compete with all the others, so their number is the system's to say
+  (`startCrew`, `runInParallel`). Bevy parts its
+  [IO and compute pools](https://github.com/bevyengine/bevy/blob/main/crates/bevy_app/src/task_pool_plugin.rs) for the
+  same reason.
+- **No caller names a number of hands.** It says `Every`, `AllButOne` or `Half`. A count the player sets is started one
+  by one: the physics, the work queue, the navigator.
+- **The lint holds it, over upstream's code too**: `.clang-tidy` refuses a thread started past the system, and a system
+  made outside a program's `main.cpp`, a test or a bench. The crash catcher keeps threads of its own, as it works while
+  the process dies. The threads of the driver, SDL, OpenAL and FFmpeg can only be counted from outside.
+- **Crews that overlap do not take turns on the CPUs.** The overlap costs about 0.14 s of a first start, and a priority
+  wins it back (`docs/research/2027-01-01-threads-and-files-of-a-start.md`). Turns would need every hand to give up its
+  CPU before it waits for another, or a start can hang.
+- **No shared pool for computing yet.** It would replace five owners' queues, each with an order and a memory bound of
+  its own. It is worth proposing once measurements show that the crews get in each other's way.
+- **Nothing outlives what started it**: an owner asks all the threads of a crew to stop before it joins any, and the
+  system asserts as it goes that every thread has ended.
+- **Every lock is a named one** *(user)*, upstream's too: a `Mutex` of `components/common/locking`, beside the data it
+  guards. The name says in a report which lock is meant, and one class of locks is the one place to measure them from.
+  The lint refuses the standard's and OpenThreads' own, but in the crash catcher, the platform layer and the launcher.
+- **A wait says what it waits for.** The system may wake a wait for no reason, so `Condition::wait` takes the question
+  and asks it again. Refused: `std::condition_variable_any` for all of them, which takes any lock but
+  [may be slower](https://en.cppreference.com/w/cpp/thread/condition_variable_any); it stays where a stop token ends
+  the wait, which it alone can do.
+
+`OwnedBy` asserts which thread owns a member. A worker that throws ends the process where it threw; a job
 carries an expected failure to the thread that waits for it.
+
+## Files
+
+**One object opens every file, and `main` owns it** (`Disk::FileSystem`), handed down as the threads' is. Whoever holds
+it may reach the disk, and no one else. It is the one place to measure or order what a start reads.
+
+- **A plain class over `components/platform`, and no interface**: there is one implementation. Unreal's file layer is an
+  interface to [chain wrappers](https://dev.epicgames.com/documentation/unreal-engine/API/Runtime/Core/FPlatformFileManager)
+  that log and measure; this class is ours, and can do both itself.
+- **A call answers with a result and never throws.** A file that is missing or will not open is an everyday case, and
+  the caller alone knows whether it ends the run.
+- **What a folder holds is listed whole before anything acts on it**, and each entry says what it is, and apart from
+  that whether it is a link, a junction on Windows among them. A store deletes folders and must not follow a link out of
+  its own.
+- **A file is read whole and written whole** (`readWhole`, `writeWhole`): a temporary renamed over the target, synced
+  for what a person keeps. What grows by the line, as a log does, is written at its end (`openToAppend`).
+- **A file that stands and will not be read is not written over.** Settings and storages that start empty for it would
+  else take the player's with them at the next save.
+- **The land store holds each content file with land open and lends it** (`Store<ESM::Land>::fileOf`). Opened by name
+  for each cell, one file was opened thousands of times in a start. Refused: a share of the file in each land record,
+  whose content file's index already names it. The files open at once then grow with the content, as the archives' do,
+  so a process starts by [raising its limit to the system's](https://0pointer.net/blog/file-descriptor-limits.html)
+  (`Platform::init`): most systems start a program with 1024.
+- **A question about a name alone stays the standard's**, as the current folder's or whether two paths are one file.
+- **Reads are not put in one line.** That helps a hard disk, where switching between readers
+  [costs seeks](https://www.cs.rochester.edu/~kshen/papers/eurosys2007.pdf), and would slow an SSD, which serves many at
+  once. It belongs in `FileSystem`, by the kind of disk, and measured.
+- **The lint holds it, over upstream's code too**: `.clang-tidy` refuses the standard's streams and folders, SDL's and
+  OpenSceneGraph's opening by name, and the platform layer's own calls, and a `FileSystem` made outside a program's
+  `main.cpp`, a test or a bench. The library graph cannot, as the platform layer's files and the rest of it use each
+  other. Let through are the crash catcher and the log's set-up, which work before the object stands, and the programs
+  beside the game. The writer of BSA archives writes in place, for the tests alone. What the driver, SDL, OpenAL,
+  FFmpeg and the libraries in `extern/` open can only be counted from outside.
 
 ## Contracts
 
@@ -375,5 +439,3 @@ where it was found, so the report shows it.
   note, since by the fatal box it has unwound.
 - **The log's listener is assigned under the log's own lock** *(user)*, which every reader of it already holds (Core
   Guidelines CP.2).
-- **A file is read whole and written whole** (`Platform::readWhole`, `writeWhole`): a temporary renamed over the target,
-  synced for what a person keeps.

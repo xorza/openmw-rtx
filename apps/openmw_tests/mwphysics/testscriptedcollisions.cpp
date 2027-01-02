@@ -13,9 +13,11 @@
 #include <apps/openmw/mwworld/livecellref.hpp>
 #include <apps/openmw/mwworld/worldimp.hpp>
 #include <components/debug/framestats.hpp>
+#include <components/disk/filesystem.hpp>
 #include <components/esm3/loadstat.hpp>
 #include <components/resource/resourcesystem.hpp>
 #include <components/testing/util.hpp>
+#include <components/threads/threadsystem.hpp>
 
 namespace MWPhysics {
 namespace {
@@ -28,7 +30,9 @@ struct NoFrameStats : Debug::FrameStats {
 TEST(MWPhysicsScriptedCollisions, flagsExpireOnZeroStepAndSkippedFrames) {
     MWBase::Environment environment;
     MWWorld::LoadedContent content;
-    MWWorld::World world{ content, nullptr, -1, {}, {}, {} };
+    Threads::ThreadSystem threads(2);
+    Disk::FileSystem disk;
+    MWWorld::World world{ threads, disk, content, nullptr, -1, {}, {}, {} };
     environment.setWorld(world);
     MWClass::Static::registerSelf();
     ESM::Static base;
@@ -55,8 +59,8 @@ osg::Geode {
 }
 )");
     const auto vfs = TestingOpenMW::createTestVFS({ { mesh, &wall } });
-    Resource::ResourceSystem resources(vfs.get(), 1.0, nullptr);
-    PhysicsSystem physics(&resources, nullptr, {});
+    Resource::ResourceSystem resources(threads, vfs.get(), 1.0, nullptr);
+    PhysicsSystem physics(threads, &resources, nullptr, {});
     physics.addObject(ptr, mesh, {});
     ASSERT_NE(physics.getObject(ptr), nullptr);
     auto* object = const_cast<Object*>(physics.getObject(ptr));

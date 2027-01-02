@@ -5,15 +5,12 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
-#include <string>
 #include <system_error>
 
 #include <fcntl.h>
 #include <sys/stat.h>
 #include <sys/types.h>
 #include <unistd.h>
-
-#include <components/common/text/conversion.hpp>
 
 namespace Platform::File {
 
@@ -25,15 +22,12 @@ auto getNativeHandle(Handle handle) {
 }
 } // namespace
 
-Handle open(const std::filesystem::path& filename) {
+Result<Handle, std::error_code> open(const std::filesystem::path& filename) {
     // Closed in a child that execs: an archive is held open for the session, and the crash reporter and every
     // tool the game starts would inherit each of them.
     auto handle = ::open(filename.c_str(), O_RDONLY | O_CLOEXEC, 0);
     if (handle == -1) {
-        throw std::system_error(
-            errno, std::generic_category(),
-            std::string("Failed to open '") + Common::u8StringToString(filename.u8string()) + "' for reading"
-        );
+        return Err{ std::error_code(errno, std::generic_category()) };
     }
     return static_cast<Handle>(handle);
 }
@@ -44,13 +38,13 @@ void close(Handle handle) {
     ::close(nativeHandle);
 }
 
-std::size_t size(Handle handle) {
+Result<std::uint64_t, std::error_code> size(Handle handle) noexcept {
     // One call, and the handle's position left alone, which other threads read through at once.
     struct stat status{};
     if (::fstat(getNativeHandle(handle), &status) == -1) {
-        throw std::system_error(errno, std::generic_category(), "An fstat() call failed");
+        return Err{ std::error_code(errno, std::generic_category()) };
     }
-    return static_cast<std::size_t>(status.st_size);
+    return static_cast<std::uint64_t>(status.st_size);
 }
 
 Result<std::size_t, std::error_code> readAt(

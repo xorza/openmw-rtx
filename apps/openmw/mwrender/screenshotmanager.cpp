@@ -1,11 +1,12 @@
 #include "screenshotmanager.hpp"
 
-#include <condition_variable>
 #include <cstdint>
 #include <mutex>
 
 #include <apps/openmw/mwbase/environment.hpp>
 #include <apps/openmw/mwbase/world.hpp>
+#include <components/common/locking/condition.hpp>
+#include <components/common/locking/mutex.hpp>
 #include <components/stereo/stereomanager.hpp>
 
 #include "postprocessor.hpp"
@@ -20,16 +21,13 @@ public:
         std::scoped_lock lock(mMutex);
         if (renderInfo.getState()->getFrameStamp()->getFrameNumber() >= mFrame && !mDone) {
             mDone = true;
-            mCondition.notify_one();
+            mCondition.notifyOne();
         }
     }
 
     void waitTillDone() {
-        std::unique_lock<std::mutex> lock(mMutex);
-        if (mDone) {
-            return;
-        }
-        mCondition.wait(lock);
+        std::unique_lock lock(mMutex);
+        mCondition.wait(lock, [&] { return mDone; });
     }
 
     void reset(std::uint32_t frame) {
@@ -38,8 +36,8 @@ public:
         mFrame = frame;
     }
 
-    mutable std::condition_variable mCondition;
-    mutable std::mutex mMutex;
+    mutable Condition mCondition;
+    mutable Mutex mMutex{ "screenshot" };
     mutable bool mDone = false;
     std::uint32_t mFrame = 0;
 };

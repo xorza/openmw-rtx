@@ -1234,6 +1234,7 @@ void RenderingManager::resetFieldOfView() {
 }
 
 void RenderingManager::exportSceneGraph(
+    Disk::FileSystem& disk,
     const MWWorld::Ptr& ptr,
     const std::filesystem::path& filename,
     const std::string& format
@@ -1243,7 +1244,7 @@ void RenderingManager::exportSceneGraph(
         node = ptr.getRefData().getBaseNode();
     }
 
-    SceneUtil::writeScene(node, filename, format);
+    SceneUtil::writeScene(disk, node, filename, format);
 }
 
 LandManager* RenderingManager::getLandManager() const {

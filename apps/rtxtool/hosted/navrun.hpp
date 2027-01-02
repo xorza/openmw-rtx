@@ -28,6 +28,14 @@
 #include "walker.hpp"
 #include "walkerchoice.hpp"
 
+namespace Disk {
+class FileSystem;
+}
+
+namespace Threads {
+class ThreadSystem;
+}
+
 namespace Nav {
 struct AgentBounds;
 }
@@ -48,7 +56,7 @@ namespace RtxTool {
 /// the game takes to change cells and to move a walker on.
 class NavRun final : public MWRender::RtxRun, public OMW::EngineHost {
 public:
-    NavRun(const SessionRequest& request, NavAsk ask);
+    NavRun(Threads::ThreadSystem& threads, Disk::FileSystem& disk, const SessionRequest& request, NavAsk ask);
 
     /// Pinned: the renderer keeps a pointer to the setup, which answers to this.
     NavRun(const NavRun&) = delete;
@@ -84,6 +92,8 @@ public:
     bool wantsFrameCopy() const override { return false; }
 
     std::optional<Rtx::AirClock> getHeldAir() const override { return std::nullopt; }
+
+    void afterUpdate() override {}
 
     void frame(const MWRender::FrameContext& context, const MWRender::FrameReport& report) override {}
 
@@ -136,6 +146,8 @@ private:
     /// across that.
     void addLegsOf(const CellAddress& address);
 
+    Threads::ThreadSystem& mThreads;
+    Disk::FileSystem& mDisk;
     const MWRender::RtxSetup mInstalled;
     const std::optional<float> mStep;
     const std::filesystem::path mSaves;

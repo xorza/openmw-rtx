@@ -5,8 +5,13 @@
 
 #include "character.hpp"
 
+namespace Disk {
+class FileSystem;
+}
+
 namespace MWState {
 class CharacterManager {
+    Disk::FileSystem& mDisk;
     std::filesystem::path mPath;
 
     // Uses std::list, so that mCurrent stays valid when characters are deleted
@@ -19,7 +24,7 @@ private:
     std::list<Character>::iterator findCharacter(const MWState::Character* character);
 
 public:
-    CharacterManager(std::filesystem::path saves, const std::vector<std::string>& contentFiles);
+    CharacterManager(Disk::FileSystem& disk, std::filesystem::path saves, const std::vector<std::string>& contentFiles);
     ~CharacterManager() = default;
     CharacterManager(const CharacterManager&) = delete;
     CharacterManager& operator=(const CharacterManager&) = delete;

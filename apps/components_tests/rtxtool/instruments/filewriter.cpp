@@ -8,7 +8,9 @@
 #include <gtest/gtest.h>
 
 #include <apps/rtxtool/instruments/filewriter.hpp>
+#include <components/disk/filesystem.hpp>
 #include <components/testing/util.hpp>
+#include <components/threads/threadsystem.hpp>
 
 namespace RtxTool {
 namespace {
@@ -23,6 +25,8 @@ std::string textOf(const std::filesystem::path& path) {
 /// again stands as the last text alone; and a write that fails is answered once, by its file, while the
 /// writes after it go on.
 TEST(RtxFileWriterTest, whatIsHandedOverIsWrittenInItsOrderAndAFailureIsAnsweredOnce) {
+    Disk::FileSystem disk;
+    Threads::ThreadSystem threads(2);
     const std::filesystem::path folder = TestingOpenMW::currentTestDirPath() / "file-writer";
     std::filesystem::remove_all(folder);
     std::filesystem::create_directories(folder);
@@ -32,7 +36,7 @@ TEST(RtxFileWriterTest, whatIsHandedOverIsWrittenInItsOrderAndAFailureIsAnswered
 
     std::string expected = "header\n";
     {
-        FileWriter writer;
+        FileWriter writer(threads, disk);
         writer.write(record, "header\n", FileWriter::As::Whole);
         for (std::size_t leg = 0; leg < 2 * FileWriter::sPendingMost + 3; ++leg) {
             const std::string line = "leg " + std::to_string(leg) + "\n";

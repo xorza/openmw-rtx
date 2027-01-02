@@ -18,7 +18,7 @@
 #include <components/nav/tile/tilebuilder.hpp>
 #include <components/nav/tile/tilemesh.hpp>
 #include <components/nav/tile/voxelfield.hpp>
-#include <components/platform/thread.hpp>
+#include <components/threads/threadsystem.hpp>
 
 namespace Nav {
 namespace {
@@ -41,7 +41,13 @@ constexpr SizeMask getBit(const std::size_t walker) {
 }
 } // namespace
 
-Navigator::Navigator(const Settings& settings, TileStore* const store, Resource::CacheBudget& budget, PlaceIndex places)
+Navigator::Navigator(
+    Threads::ThreadSystem& threads,
+    const Settings& settings,
+    TileStore* const store,
+    Resource::CacheBudget& budget,
+    PlaceIndex places
+)
     : mSettings(settings)
     , mReach(TileReach::holdingAtMost(settings.mMaxTilesNumber))
     , mScene(settings.mRecast, settings.mMinUpdateInterval)
@@ -59,14 +65,14 @@ Navigator::Navigator(const Settings& settings, TileStore* const store, Resource:
     }
     mThreads.reserve(mSettings.mAsyncNavMeshUpdaterThreads);
     for (std::size_t i = 0; i < mSettings.mAsyncNavMeshUpdaterThreads; ++i) {
-        mThreads.push_back(Platform::startThread("navigator", [this] { run(); }));
+        mThreads.push_back(threads.start("navigator", Threads::Priority::Normal, [this] { run(); }));
     }
 }
 
 Navigator::~Navigator() {
     const std::scoped_lock lock(mMutex);
     mStops = true;
-    mHasWork.notify_all();
+    mHasWork.notifyAll();
 }
 
 void Navigator::enter(SceneEdit& edit, const ESM::RefId worldspace, const std::optional<CellGridBounds>& bounds) {
@@ -87,7 +93,7 @@ void Navigator::enter(SceneEdit& edit, const ESM::RefId worldspace, const std::o
             walker.mMesh = makeMesh();
         }
     }
-    mHasWork.notify_all();
+    mHasWork.notifyAll();
 }
 
 void Navigator::update(SceneEdit& edit, const osg::Vec3f& player) {
@@ -124,7 +130,7 @@ void Navigator::update(SceneEdit& edit, const osg::Vec3f& player) {
         mLacksTiles = false;
     }
     mRequiredMost = 0;
-    mHasWork.notify_all();
+    mHasWork.notifyAll();
 }
 
 bool Navigator::setWalker(const ObjectId actor, const AgentBounds& bounds) {
@@ -184,7 +190,7 @@ Threads::JobProgress Navigator::awaitRequired(const std::chrono::milliseconds pa
     };
     if (!isDone()) {
         mRequiredMost = std::max(mRequiredMost, left);
-        mHasEnded.wait_for(lock, patience, isDone);
+        mHasEnded.waitUntil(lock, std::chrono::steady_clock::now() + patience, isDone);
     }
     const auto count = static_cast<std::uint32_t>(mRequiredMost);
     return Threads::JobProgress::of(count - static_cast<std::uint32_t>(left), count, left == 0);
@@ -298,7 +304,7 @@ void Navigator::postTiles(const TileRange& tiles, const bool unknownAlone) {
 void Navigator::clearLater(const std::shared_ptr<NavMesh>& mesh) {
     if (std::ranges::find(mLeavings, mesh) == mLeavings.end()) {
         mLeavings.push_back(mesh);
-        mHasWork.notify_one();
+        mHasWork.notifyOne();
     }
 }
 
@@ -328,7 +334,7 @@ void Navigator::run() noexcept {
             work.mTargets.clear();
             lock.lock();
             mSchedule.finish(*job, findLacking(job->mTile, TileState::Empty));
-            mHasEnded.notify_all();
+            mHasEnded.notifyAll();
         } else if (!mLeavings.empty()) {
             leavings.swap(mLeavings);
             ++mClearing;
@@ -341,11 +347,9 @@ void Navigator::run() noexcept {
             leavings.clear();
             lock.lock();
             --mClearing;
-            mHasEnded.notify_all();
-        } else if (const std::optional<TimePoint> due = mSchedule.getNextDue()) {
-            mHasWork.wait_until(lock, *due);
+            mHasEnded.notifyAll();
         } else {
-            mHasWork.wait(lock);
+            mHasWork.waitForAny(lock, mSchedule.getNextDue());
         }
     }
 }

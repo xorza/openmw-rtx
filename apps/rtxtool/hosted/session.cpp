@@ -32,16 +32,19 @@
 #include <components/crashcatcher/crash.hpp>
 #include <components/crashcatcher/crashinstall.hpp>
 #include <components/debug/debuglog.hpp>
+#include <components/disk/filesystem.hpp>
 #include <components/platform/process.hpp>
 #include <components/rtx/frame/exposurerule.hpp>
 #include <components/startup/logging.hpp>
 
 namespace RtxTool {
-Session::Session(SessionRequest request)
+Session::Session(Threads::ThreadSystem& threads, Disk::FileSystem& disk, SessionRequest request)
     : mRequest(std::move(request))
     , mInstalled{ .mSetup = mRequest.rendererSetup(), .mRun = *this }
-    , mHome(mRequest.mKeys, mRequest.mHomePictures)
-    , mMeasurer(mRequest, mRecord) {
+    , mRecord(threads, disk)
+    , mHome(threads, disk, mRequest.mKeys, mRequest.mHomePictures)
+    , mMeasurer(threads, disk, mRequest, mRecord)
+    , mWriter(disk) {
     if (!mRequest.mAgainst.empty()) {
         mRecord.readReference(mRequest.mAgainst);
     }
@@ -280,6 +283,7 @@ void Session::beginStop() {
 
     mCamera.begin(stop, *mClock);
     mNote.begin(stop.mPlace, mClock->getFirstDay());
+    mReading.reset();
     mMeasurer.begin(stop, stands);
     if (mWatch.has_value()) {
         mWatch->begin(stop, stands);
@@ -484,6 +488,16 @@ bool Session::holdsGameClock() const {
     return stop != nullptr && stop->mSchedule.getTrack() != nullptr && !mMeasurer.getMeasuredIndex().has_value();
 }
 
+void Session::afterUpdate() {
+    if (standingStop() == nullptr) {
+        return;
+    }
+    if (!mReading.has_value()) {
+        mReading.emplace();
+    }
+    mReading->read();
+}
+
 void Session::frame(const MWRender::FrameContext& context, const MWRender::FrameReport& report) {
     mUpscaler = describeUpscaler(context.mBackend.getProfile());
     const Stop* standing = standingStop();
@@ -491,6 +505,8 @@ void Session::frame(const MWRender::FrameContext& context, const MWRender::Frame
         return;
     }
     const Stop& stop = *standing;
+    assert(mReading.has_value() && "a frame drawn that no update came before");
+    assert(!mLastFrame.has_value() && "a frame drawn between a stop's last and its end");
 
     // The frame just drawn, which is the one on the screen: the camera the player turned during the frame's own
     // update, the eye the route flew, the sky the turn crossed and the air the renderer stepped; taken before
@@ -499,23 +515,21 @@ void Session::frame(const MWRender::FrameContext& context, const MWRender::Frame
     // shows the note and the Home key reads it: work here lands in the next frame's time, so a measured run
     // takes the note once, at each stop's end.
     if (mRequest.mPlayed) {
-        mNote.take(report.mAir);
+        mNote.take(*mReading, report.mAir);
         mHome.answer(mNote.getLeft(), report, context.mBackend.getExtents());
         mMemoryKey.answer(context);
     } else if (watchesWindow()) {
-        mNote.take(report.mAir);
+        mNote.take(*mReading, report.mAir);
         mHome.answer(mNote.getLeft(), report, context.mBackend.getExtents());
     }
 
     if (mSequence.probeSample().has_value()) {
-        mMeasurer.probe(stop, context.mBackend, report.mFrame);
-        mSequence.probed();
-        finishIfDone();
+        mLastFrame.emplace(LastFrame{ .mCloses = Closes::Probed, .mContext = context, .mReport = report });
         return;
     }
 
     // The watch after the measurer, which closes the span the frame before worked in: a hitch is read there.
-    const Measurer::Verdict verdict = mMeasurer.frame(stop, context, report, mCamera.hasArrived());
+    const Measurer::Verdict verdict = mMeasurer.frame(stop, context, report, *mReading, mCamera.hasArrived());
     if (mWatch.has_value()) {
         mWatch->frame(mWorldWatch.frameOf(context, report, mMeasurer.getMeasuredSpan()), mWorldWatch);
     }
@@ -524,12 +538,34 @@ void Session::frame(const MWRender::FrameContext& context, const MWRender::Frame
         case Measurer::Verdict::Going:
             return;
         case Measurer::Verdict::Failed:
-            // The stop measured no place, so the measurer is left and not finished.
-            mMeasurer.leave(context);
-            failStop(stop, mMeasurer.getFailure());
+            mLastFrame.emplace(LastFrame{ .mCloses = Closes::Failed, .mContext = context, .mReport = report });
             return;
         case Measurer::Verdict::Ended:
-            endStop(stop, context, report);
+            mLastFrame.emplace(LastFrame{ .mCloses = Closes::Measured, .mContext = context, .mReport = report });
+            return;
+    }
+}
+
+void Session::afterFrame() {
+    if (!mLastFrame.has_value()) {
+        return;
+    }
+    const LastFrame last = *std::exchange(mLastFrame, std::nullopt);
+    const Stop& stop = *standingStop();
+
+    switch (last.mCloses) {
+        case Closes::Measured:
+            endStop(stop, last.mContext, last.mReport);
+            return;
+        case Closes::Failed:
+            // The stop measured no place, so the measurer is left and not finished.
+            mMeasurer.leave(last.mContext);
+            failStop(stop, mMeasurer.getFailure());
+            return;
+        case Closes::Probed:
+            mMeasurer.probe(stop, last.mContext.mBackend, last.mReport.mFrame);
+            mSequence.probed();
+            finishIfDone();
             return;
     }
 }
@@ -538,12 +574,12 @@ void Session::endStop(const Stop& stop, const MWRender::FrameContext& context, c
     const Route* const route = stop.mSchedule.getRoute();
 
     if (!mRequest.mPlayed) {
-        mNote.take(report.mAir);
+        mNote.take(*mReading, report.mAir);
     }
 
-    mRecord.add(
-        mMeasurer.finish(stop, context, report, route != nullptr ? mCamera.getTravelled(*route) : 1.0f, mWriter)
-    );
+    mRecord.add(mMeasurer.finish(
+        stop, context, report, *mReading, route != nullptr ? mCamera.getTravelled(*route) : 1.0f, mWriter
+    ));
 
     // What the process holds and what the stop spent, at every stop's end: a run cut short still says it, where
     // the report is printed at the run's end.

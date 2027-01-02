@@ -5,10 +5,11 @@
 #include <cstddef>
 #include <cstdint>
 #include <memory>
-#include <mutex>
 #include <optional>
 #include <span>
 #include <vector>
+
+#include <components/common/locking/mutex.hpp>
 
 namespace Common {
 class BufferPool;
@@ -156,7 +157,7 @@ private:
     static std::size_t classOf(std::size_t capacity);
 
     const std::size_t mMostBytes;
-    mutable std::mutex mMutex;
+    mutable Mutex mMutex{ "buffer pool" };
     std::array<std::vector<std::unique_ptr<std::byte[]>>, sClassCount> mFree;
     std::size_t mCharged = 0;
     std::size_t mFreeBytes = 0;

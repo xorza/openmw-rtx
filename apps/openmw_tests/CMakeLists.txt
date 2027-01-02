@@ -6,6 +6,7 @@ target_sources(
         mwclass/preloadmodels.cpp
         mwdialogue/testkeywordsearch.cpp
         mwgui/bookpage.cpp
+        mwgui/consolehistory.cpp
         mwgui/fontsize.cpp
         mwgui/tooltips.cpp
         mwgui/weightedsearch.cpp
@@ -77,6 +78,7 @@ target_sources(
         mwworld/testduration.cpp
         mwworld/testlocalscripts.cpp
         mwworld/testlowestpoints.cpp
+        mwworld/testlandstore.cpp
         mwworld/testnavigatorcontent.cpp
         mwworld/testnavigatorplacement.cpp
         mwworld/testnavigatorsettings.cpp
@@ -102,10 +104,20 @@ target_sources(
                 mwworld/testcontent.hpp
                 settingscope.hpp
 )
+# What links lead to, which a person may make on Windows only where the system was told to let them.
+if(LINUX)
+    target_sources(
+        openmw-tests
+        PRIVATE
+            mwgui/consolehistorylinux.cpp
+            mwstate/characterlinux.cpp
+    )
+endif()
 target_link_libraries(
     openmw-tests
     PRIVATE
         openmw-rtx-test-support
+        openmw-gui-test-support
         openmw-testing
         openmw-test-options
         GTest::gtest

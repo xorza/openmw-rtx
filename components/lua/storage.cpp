@@ -2,9 +2,13 @@
 
 #include <algorithm>
 #include <filesystem>
-#include <fstream>
+#include <stdexcept>
+#include <string>
 
+#include <components/common/language/result.hpp>
 #include <components/debug/debuglog.hpp>
+#include <components/disk/filesystem.hpp>
+#include <components/platform/wholefile.hpp>
 
 #include "luastate.hpp"
 
@@ -253,23 +257,22 @@ void LuaStorage::clearTemporaryAndRemoveCallbacks() {
     }
 }
 
-void LuaStorage::load(lua_State* state, const std::filesystem::path& path) {
+void LuaStorage::load(Disk::FileSystem& disk, lua_State* state, const std::filesystem::path& path) {
     assert(mData.empty()); // Shouldn't be used before loading
+    std::string serializedData;
+    if (const Result<void, Platform::IoError> read = disk.readWhole(path, serializedData, Platform::sUnbounded);
+        !read.isOk()) {
+        mIsRefused = read.error().mFailure != Platform::IoFailure::NotFound;
+        if (mIsRefused) {
+            Log(Debug::Error) << "Cannot read \"" << path << "\": " << read.error().mCode.message();
+        }
+        return;
+    }
+
     try {
-        std::uintmax_t fileSize = std::filesystem::file_size(path);
-        Log(Debug::Info) << "Loading Lua storage \"" << path << "\" (" << fileSize << " bytes)";
-        if (fileSize == 0) {
+        Log(Debug::Info) << "Loading Lua storage \"" << path << "\" (" << serializedData.size() << " bytes)";
+        if (serializedData.empty()) {
             throw std::runtime_error("Storage file has zero length");
-        }
-
-        std::ifstream fin(path, std::ios::binary);
-        if (!fin) {
-            throw std::runtime_error("Failed to open storage file");
-        }
-
-        std::string serializedData((std::istreambuf_iterator<char>(fin)), std::istreambuf_iterator<char>());
-        if (serializedData.size() != fileSize) {
-            throw std::runtime_error("Failed to read storage file");
         }
 
         sol::object serializedObject = deserialize(state, serializedData);
@@ -289,7 +292,12 @@ void LuaStorage::load(lua_State* state, const std::filesystem::path& path) {
     }
 }
 
-void LuaStorage::save(lua_State* state, const std::filesystem::path& path) const {
+void LuaStorage::save(Disk::FileSystem& disk, lua_State* state, const std::filesystem::path& path) const {
+    if (mIsRefused) {
+        Log(Debug::Error) << "\"" << path << "\" could not be read, so it is not written";
+        return;
+    }
+
     sol::table data(state, sol::create);
     for (const auto& [sectionName, section] : mData) {
         if (section->mLifeTime == Section::Persistent && !section->mValues.empty()) {
@@ -298,9 +306,11 @@ void LuaStorage::save(lua_State* state, const std::filesystem::path& path) const
     }
     std::string serializedData = serialize(data);
     Log(Debug::Info) << "Saving Lua storage \"" << path << "\" (" << serializedData.size() << " bytes)";
-    std::ofstream fout(path, std::fstream::binary);
-    fout.write(serializedData.data(), static_cast<std::streamsize>(serializedData.size()));
-    fout.close();
+    if (const Result<void, Platform::IoError> written
+        = disk.writeWhole(path, serializedData, Platform::Durability::Synced);
+        !written.isOk()) {
+        Log(Debug::Error) << "Failed to save Lua storage \"" << path << "\": " << written.error().mCode.message();
+    }
 }
 
 const std::shared_ptr<LuaStorage::Section>& LuaStorage::getSection(std::string_view sectionName) {

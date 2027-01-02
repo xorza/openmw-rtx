@@ -13,6 +13,7 @@
 #include <components/resource/resourcesystem.hpp>
 #include <components/testing/ddsfile.hpp>
 #include <components/testing/util.hpp>
+#include <components/threads/threadsystem.hpp>
 #include <components/vfs/manager.hpp>
 #include <components/vfs/pathutil.hpp>
 
@@ -23,10 +24,11 @@ namespace {
 /// corrected name; asked as an image, it held its texels and was read at every cast that followed a header
 /// of the same file being let go of.
 TEST(MWRenderUtilTest, anEffectsParticleTextureIsAHeaderWhereAModelsTexturesAre) {
+    Threads::ThreadSystem threads(2);
     TestingOpenMW::VFSTestFile file(TestingOpenMW::ddsDxt1(8, 8, 3, 0x55));
     const std::unique_ptr<VFS::Manager> vfs
         = TestingOpenMW::createTestVFS({ { VFS::Path::NormalizedView("textures/vfx_fire.dds"), &file } });
-    Resource::ResourceSystem resources(vfs.get(), 5.0, nullptr);
+    Resource::ResourceSystem resources(threads, vfs.get(), 5.0, nullptr);
     const Rtx::Testing::DerivedHeaders derived(*resources.getImageManager());
 
     const osg::ref_ptr<osg::Group> node = new osg::Group;

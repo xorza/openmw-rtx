@@ -17,12 +17,9 @@
 #include <glm/trigonometric.hpp>
 #include <glm/vec2.hpp>
 #include <glm/vec3.hpp>
-#include <osg/Vec3f>
 
 #include <apps/openmw/mwbase/environment.hpp>
 #include <apps/openmw/mwbase/world.hpp>
-#include <apps/openmw/mwrender/camera.hpp>
-#include <apps/openmw/mwrender/renderingmanager.hpp>
 #include <apps/openmw/mwrender/rtx/rtxrun.hpp>
 #include <apps/openmw/mwrender/rtx/run/framereport.hpp>
 #include <apps/openmw/mwrender/rtx/world/worldmirror.hpp>
@@ -37,7 +34,6 @@
 #include <apps/rtxtool/model/runrecord.hpp>
 #include <components/common/math/aabb.hpp>
 #include <components/common/math/math.hpp>
-#include <components/convert/convert.hpp>
 #include <components/esm3/refnum.hpp>
 #include <components/measures/constants.hpp>
 #include <components/measures/worldposition.hpp>
@@ -317,9 +313,8 @@ bool checkHolds(
         case Check::SkyNamed: {
             // `canAsk` asks this only of a stop that names its weather.
             assert(facts.mWeather.has_value());
-            const MWBase::World& world = *MWBase::Environment::get().getWorld();
-            const std::optional<Sky::Weather> standing = Sky::weatherOfScriptId(world.getCurrentWeatherScriptId());
-            const std::optional<Sky::Weather> next = Sky::weatherOfScriptId(world.getNextWeatherScriptId());
+            const std::optional<Sky::Weather>& standing = facts.mGame.mWeather;
+            const std::optional<Sky::Weather>& next = facts.mGame.mArriving;
             found = std::format(
                 "under {}{}, named {}", standing.has_value() ? Sky::nameOf(*standing) : "no weather",
                 next.has_value() ? std::format(" crossing into {}", Sky::nameOf(*next)) : std::string(),
@@ -338,12 +333,7 @@ bool checkHolds(
             const Stand& stand = facts.mStand;
             assert(stand.mEye.has_value());
 
-            // **The game's camera and not the note the session took**, which is read off the
-            // same object: a check against that would agree with itself however far either had
-            // drifted from what the stop asked for.
-            const MWRender::Camera& camera = *MWBase::Environment::get().getWorld()->getRenderingManager()->getCamera();
-            const Measures::WorldPosition eye(Convert::toGlm(camera.getPosition()));
-            const glm::vec3 forward = Convert::toGlm(camera.getOrient() * osg::Vec3f(0.0f, 1.0f, 0.0f));
+            const glm::vec3 forward(facts.mGame.mForward);
 
             glm::vec3 asked(stand.getLook() - *stand.mEye);
             Common::normalizeInPlace(asked);
@@ -352,7 +342,7 @@ bool checkHolds(
             // outright, and the aim goes out through a pitch and a yaw and comes back through a
             // quaternion, so what survives is float rounding rather than a tolerance on a
             // measurement.
-            const auto slipped = static_cast<float>(glm::length(eye - *stand.mEye));
+            const auto slipped = static_cast<float>(glm::length(facts.mGame.mEye - *stand.mEye));
             const float turned = glm::degrees(std::acos(std::clamp(glm::dot(forward, asked), -1.0f, 1.0f)));
 
             found = std::format("the eye stands {:.2f} units and {:.2f}° from what the stop asked", slipped, turned);

@@ -14,6 +14,8 @@
 #undef FAR
 
 #include <components/debug/debuglog.hpp>
+#include <components/disk/entry.hpp>
+#include <components/disk/filesystem.hpp>
 
 /**
  * \namespace Files
@@ -145,18 +147,18 @@ std::filesystem::path TargetPath::getUserLocalDataPath() const {
     return localPath;
 }
 
-std::vector<std::filesystem::path> TargetPath::getInstallPaths() const {
+std::vector<std::filesystem::path> TargetPath::getInstallPaths(Disk::FileSystem& disk) const {
     std::vector<std::filesystem::path> paths;
     {
-        std::filesystem::path disk
+        std::filesystem::path installed
             = getRegistryPath(L"SOFTWARE\\Bethesda Softworks\\Morrowind", L"Installed Path", true);
-        if (!disk.empty() && std::filesystem::is_directory(disk)) {
-            paths.emplace_back(std::move(disk));
+        if (!installed.empty() && disk.entryAt(installed).mKind == Disk::Entry::Kind::Folder) {
+            paths.emplace_back(std::move(installed));
         }
     }
     {
         std::filesystem::path gog = getRegistryPath(L"SOFTWARE\\GOG.com\\Games\\1435828767", L"path", true);
-        if (!gog.empty() && std::filesystem::is_directory(gog)) {
+        if (!gog.empty() && disk.entryAt(gog).mKind == Disk::Entry::Kind::Folder) {
             paths.emplace_back(std::move(gog));
         }
     }
@@ -164,7 +166,7 @@ std::vector<std::filesystem::path> TargetPath::getInstallPaths() const {
         std::filesystem::path steam = getRegistryPath(
             L"SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\Steam App 22320", L"InstallLocation", false
         );
-        if (!steam.empty() && std::filesystem::is_directory(steam)) {
+        if (!steam.empty() && disk.entryAt(steam).mKind == Disk::Entry::Kind::Folder) {
             paths.emplace_back(std::move(steam));
         }
     }

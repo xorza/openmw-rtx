@@ -2,11 +2,12 @@
 
 #include <cstdint>
 #include <map>
-#include <mutex>
 
 #include <osg/Array>
 #include <osg/PrimitiveSet>
 #include <osg/ref_ptr>
+
+#include <components/common/locking/mutex.hpp>
 
 namespace Terrain {
 
@@ -29,10 +30,10 @@ private:
     // Index buffers are shared across terrain batches where possible. There is one index buffer for each
     // combination of LOD deltas and index buffer LOD we may need.
     std::map<std::pair<std::int32_t, std::int32_t>, osg::ref_ptr<osg::DrawElements>> mIndexBufferMap;
-    std::mutex mIndexBufferMutex;
+    Mutex mIndexBufferMutex{ "terrain indices" };
 
     std::map<std::int32_t, osg::ref_ptr<osg::Vec2Array>> mUvBufferMap;
-    std::mutex mUvBufferMutex;
+    Mutex mUvBufferMutex{ "terrain coordinates" };
 };
 
 } // namespace Terrain

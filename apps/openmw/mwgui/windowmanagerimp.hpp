@@ -42,6 +42,14 @@
 #include "tooltips.hpp"
 #include "windowbase.hpp"
 
+namespace Disk {
+class FileSystem;
+}
+
+namespace Threads {
+class ThreadSystem;
+}
+
 namespace MyGUI {
 class Widget;
 class Window;
@@ -119,6 +127,8 @@ public:
     using FactionList = std::vector<Faction>;
 
     WindowManager(
+        Threads::ThreadSystem& threads,
+        Disk::FileSystem& disk,
         MWRender::Renderer& renderer,
         Resource::ResourceSystem* resourceSystem,
         const std::shared_ptr<SceneUtil::WorkQueue>& workQueue,
@@ -459,6 +469,8 @@ private:
     std::shared_ptr<SceneUtil::WorkQueue> mWorkQueue;
 
     std::unique_ptr<MyGUIPlatform::Platform> mGuiPlatform;
+    Threads::ThreadSystem& mThreads;
+    Disk::FileSystem& mDisk;
     MWRender::Renderer& mRenderer;
 
     /// The fonts and every text drawn with them, refitted on each layout
@@ -642,7 +654,7 @@ private:
             , mShowInDialogueMode(showInDialogueMode) {}
     };
 
-    Threads::ScopeGuarded<std::vector<ScheduledMessageBox>> mScheduledMessageBoxes;
+    Threads::ScopeGuarded<std::vector<ScheduledMessageBox>> mScheduledMessageBoxes{ "scheduled message boxes" };
 
     /**
      * Called when MyGUI tries to retrieve a tag's value. Tags must be denoted in #{tag} notation and will be

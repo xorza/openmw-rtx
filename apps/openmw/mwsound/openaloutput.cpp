@@ -5,26 +5,27 @@
 #include <atomic>
 #include <chrono>
 #include <cmath>
-#include <condition_variable>
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
 #include <memory>
 #include <source_location>
 #include <string_view>
-#include <thread>
 #include <utility>
 #include <vector>
 
 #include <AL/efx-presets.h>
 
+#include <components/common/locking/condition.hpp>
+#include <components/common/locking/mutex.hpp>
 #include <components/common/math/math.hpp>
 #include <components/debug/debuglog.hpp>
 #include <components/measures/constants.hpp>
 #include <components/resource/resourcehelpers.hpp>
 #include <components/settings/values.hpp>
+#include <components/threads/thread.hpp>
+#include <components/threads/threadsystem.hpp>
 
-#include "idlepriority.hpp"
 #include "loudness.hpp"
 #include "sound.hpp"
 #include "sounddecoder.hpp"
@@ -321,25 +322,26 @@ struct OpenALOutput::StreamThread {
     std::vector<OpenAL_SoundStream*> mStreams;
 
     std::atomic<bool> mQuitNow;
-    std::mutex mMutex;
-    std::condition_variable mCondVar;
-    std::thread mThread;
+    Mutex mMutex{ "sound streams" };
+    Condition mCondVar;
 
-    StreamThread()
+    /// Last, so it is joined before what it reads goes.
+    Threads::Thread mThread;
+
+    explicit StreamThread(Threads::ThreadSystem& threads)
         : mQuitNow(false)
-        , mThread([this] { run(); }) {}
+        , mThread(threads.start("sound streams", Threads::Priority::Normal, [this] { run(); })) {}
 
     ~StreamThread() {
         mQuitNow = true;
         mMutex.lock();
         mMutex.unlock();
-        mCondVar.notify_all();
-        mThread.join();
+        mCondVar.notifyAll();
     }
 
     // thread entry point
     void run() {
-        std::unique_lock<std::mutex> lock(mMutex);
+        std::unique_lock lock(mMutex);
         while (!mQuitNow) {
             auto iter = mStreams.begin();
             while (iter != mStreams.end()) {
@@ -350,7 +352,7 @@ struct OpenALOutput::StreamThread {
                 }
             }
 
-            mCondVar.wait_for(lock, std::chrono::milliseconds(50));
+            mCondVar.waitForAny(lock, std::chrono::steady_clock::now() + std::chrono::milliseconds(50));
         }
     }
 
@@ -358,7 +360,7 @@ struct OpenALOutput::StreamThread {
         std::scoped_lock lock(mMutex);
         if (std::ranges::find(mStreams, stream) == mStreams.end()) {
             mStreams.push_back(stream);
-            mCondVar.notify_all();
+            mCondVar.notifyAll();
         }
     }
 
@@ -390,13 +392,14 @@ private:
     OpenALOutput& mOutput;
 
     std::atomic<bool> mQuitNow;
-    std::mutex mMutex;
-    std::condition_variable mCondVar;
-    std::thread mThread;
+    Mutex mMutex{ "audio device" };
+    Condition mCondVar;
+
+    /// Last, so it is joined before what it reads goes.
+    Threads::Thread mThread;
 
     void run() {
-        MWSound::setCurrentThreadIdlePriority();
-        std::unique_lock<std::mutex> lock(mMutex);
+        std::unique_lock lock(mMutex);
         while (!mQuitNow) {
             {
                 const std::scoped_lock openLock(mOutput.mReopenMutex);
@@ -411,23 +414,26 @@ private:
                     }
                 }
             }
-            mCondVar.wait_for(lock, std::chrono::seconds(2));
+            mCondVar.waitForAny(lock, std::chrono::steady_clock::now() + std::chrono::seconds(2));
         }
     }
 
 public:
-    explicit DefaultDeviceThread(OpenALOutput& output, std::basic_string_view<ALCchar> name = {})
+    explicit DefaultDeviceThread(
+        Threads::ThreadSystem& threads,
+        OpenALOutput& output,
+        std::basic_string_view<ALCchar> name = {}
+    )
         : mCurrentName(name)
         , mOutput(output)
         , mQuitNow(false)
-        , mThread([this] { run(); }) {}
+        , mThread(threads.start("audio device", Threads::Priority::Idle, [this] { run(); })) {}
 
     ~DefaultDeviceThread() {
         mQuitNow = true;
         mMutex.lock();
         mMutex.unlock();
-        mCondVar.notify_all();
-        mThread.join();
+        mCondVar.notifyAll();
     }
 };
 
@@ -648,7 +654,7 @@ void OpenALOutput::onDisconnect() {
     if (reopened == AL_FALSE && !mDeviceName.empty()) {
         reopened = alcReopenDeviceSOFT(mDevice, nullptr, mContextAttributes.data());
         if (reopened == AL_TRUE && !mDefaultDeviceThread) {
-            mDefaultDeviceThread = std::make_unique<DefaultDeviceThread>(*this);
+            mDefaultDeviceThread = std::make_unique<DefaultDeviceThread>(mThreads, *this);
         }
     }
     if (reopened == AL_FALSE) {
@@ -761,7 +767,7 @@ bool OpenALOutput::init(const std::string& devname, const std::string& hrtfname,
     if (mDeviceName.empty() && !name.empty()) {
         // If we opened the default device, switch devices if a new default is selected
         if (alcReopenDeviceSOFT) {
-            mDefaultDeviceThread = std::make_unique<DefaultDeviceThread>(*this, name);
+            mDefaultDeviceThread = std::make_unique<DefaultDeviceThread>(mThreads, *this, name);
         } else {
             Log(Debug::Warning) << "Cannot switch audio devices if the default changes";
         }
@@ -1545,9 +1551,10 @@ void OpenALOutput::resumeSounds(std::int32_t types) {
     }
 }
 
-OpenALOutput::OpenALOutput(SoundManager& mgr)
+OpenALOutput::OpenALOutput(Threads::ThreadSystem& threads, SoundManager& mgr)
     : SoundOutput(mgr)
-    , mStreamThread(std::make_unique<StreamThread>()) {}
+    , mThreads(threads)
+    , mStreamThread(std::make_unique<StreamThread>(threads)) {}
 
 OpenALOutput::~OpenALOutput() {
     OpenALOutput::deinit();

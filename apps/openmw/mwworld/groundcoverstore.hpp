@@ -9,6 +9,10 @@
 #include <components/toutf8/toutf8.hpp>
 #include <components/vfs/pathutil.hpp>
 
+namespace Disk {
+class FileSystem;
+}
+
 namespace ESM {
 struct ESM_Context;
 struct Static;
@@ -35,6 +39,7 @@ private:
 
 public:
     void init(
+        Disk::FileSystem& disk,
         const Store<ESM::Static>& statics,
         const Files::Collections& fileCollections,
         const std::vector<std::string>& groundcoverFiles,

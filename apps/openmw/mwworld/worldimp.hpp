@@ -26,6 +26,14 @@
 #include "timestamp.hpp"
 #include "worldmodel.hpp"
 
+namespace Disk {
+class FileSystem;
+}
+
+namespace Threads {
+class ThreadSystem;
+}
+
 namespace osg {
 class Group;
 }
@@ -78,6 +86,8 @@ class ProjectileManager;
 
 class World final : public MWBase::World {
 private:
+    Threads::ThreadSystem& mThreads;
+    Disk::FileSystem& mDisk;
     Resource::ResourceSystem* mResourceSystem;
 
     MWWorld::ESMStore& mStore;
@@ -237,6 +247,8 @@ public:
 
     /// Keeps `content`, which `setUpContent` finds whole.
     World(
+        Threads::ThreadSystem& threads,
+        Disk::FileSystem& disk,
         LoadedContent& content,
         Resource::ResourceSystem* resourceSystem,
         std::int32_t activationDistanceOverride,

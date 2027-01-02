@@ -15,13 +15,14 @@
 #include <osg/Image>
 #include <osg/ref_ptr>
 #include <osgDB/Options>
-#include <osgDB/ReadFile>
 #include <osgDB/ReaderWriter>
 #include <osgDB/Registry>
 #include <zlib.h>
 
 #include <components/crashcatcher/crash.hpp>
+#include <components/disk/filesystem.hpp>
 #include <components/files/conversion.hpp>
+#include <components/platform/wholefile.hpp>
 #include <components/rtx/renderer/frameimage.hpp>
 
 #include "reportfile.hpp"
@@ -56,6 +57,7 @@ std::string textChunk(const std::string_view keyword, const std::string_view tex
 
 /// `image` as a PNG at `path`, with `description` as its text where there is one.
 Result<void, std::string> writeImage(
+    Disk::FileSystem& disk,
     const std::filesystem::path& path,
     const osg::Image& image,
     const std::string_view description
@@ -87,7 +89,7 @@ Result<void, std::string> writeImage(
         bytes.insert(bytes.size() - endChunk, textChunk("Description", description));
     }
 
-    return writeReport(path, bytes);
+    return writeReport(disk, path, bytes);
 }
 } // namespace
 
@@ -99,6 +101,7 @@ PngImage::PngImage(const std::uint32_t width, const std::uint32_t height, std::v
 }
 
 Result<void, std::string> writePng(
+    Disk::FileSystem& disk,
     const std::filesystem::path& path,
     std::uint32_t width,
     std::uint32_t height,
@@ -111,10 +114,11 @@ Result<void, std::string> writePng(
         static_cast<std::int32_t>(height), Rtx::RowOrder::BottomFirst
     );
     Crash::contract(image != nullptr, "a picture written from fewer pixels than its size");
-    return writeImage(path, *image, description);
+    return writeImage(disk, path, *image, description);
 }
 
 Result<void, std::string> writePng(
+    Disk::FileSystem& disk,
     const std::filesystem::path& path,
     const std::uint32_t width,
     const std::uint32_t height,
@@ -137,15 +141,24 @@ Result<void, std::string> writePng(
             samples.data() + row * y, row * sizeof(std::uint16_t)
         );
     }
-    return writeImage(path, *image, description);
+    return writeImage(disk, path, *image, description);
 }
 
-Result<PngImage, std::string> readPng(const std::filesystem::path& path) {
-    if (!std::filesystem::exists(path)) {
-        return Err{ Files::pathToUnicodeString(path) + " is missing" };
+Result<PngImage, std::string> readPng(Disk::FileSystem& disk, const std::filesystem::path& path) {
+    std::string bytes;
+    if (const Result<void, Platform::IoError> read = disk.readWhole(path, bytes, Platform::sUnbounded); !read.isOk()) {
+        return Err{ Files::pathToUnicodeString(path)
+            + (read.error().mFailure == Platform::IoFailure::NotFound
+                    ? " is missing"
+                    : " could not be read: " + read.error().mCode.message()) };
     }
 
-    const osg::ref_ptr<osg::Image> image = osgDB::readRefImageFile(Files::pathToUnicodeString(path));
+    osgDB::ReaderWriter* const png = osgDB::Registry::instance()->getReaderWriterForExtension("png");
+    if (png == nullptr) {
+        return Err{ "cannot read " + Files::pathToUnicodeString(path) + ": no PNG plugin" };
+    }
+    std::istringstream encoded(std::move(bytes), std::ios::binary);
+    const osg::ref_ptr<osg::Image> image = png->readImage(encoded).getImage();
     if (image == nullptr || image->s() <= 0 || image->t() <= 0) {
         return Err{ Files::pathToUnicodeString(path) + " does not decode" };
     }

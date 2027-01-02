@@ -1,6 +1,5 @@
 #pragma once
 
-#include <algorithm>
 #include <atomic>
 #include <cassert>
 #include <chrono>
@@ -9,12 +8,10 @@
 #include <future>
 #include <stop_token>
 #include <string_view>
-#include <thread>
 #include <utility>
 
-#include <components/platform/thread.hpp>
-
 #include "jobprogress.hpp"
+#include "threadsystem.hpp"
 
 namespace Threads {
 /// One task on a thread of its own: started once, counted as it goes, its end and what it threw
@@ -35,14 +32,15 @@ public:
     /// each of the `count` steps it makes. Once, and of one step at least: a job of none could
     /// not say it is unfinished.
     template <class Work>
-    void start(std::string_view name, const std::uint32_t count, Work work) {
+    void start(ThreadSystem& threads, const std::string_view name, const std::uint32_t count, Work work) {
         assert(count > 0 && "a job of no steps");
-        assert(!mThread.joinable() && "a job started twice");
+        assert(!mThread.isStarted() && "a job started twice");
         mCount = count;
         std::promise<void> promise;
         mDone = promise.get_future().share();
-        mThread = Platform::startThread(
-            name, [this, work = std::move(work), promise = std::move(promise)](const std::stop_token& stop) mutable {
+        mThread = threads.start(
+            name, Priority::Normal,
+            [this, work = std::move(work), promise = std::move(promise)](const std::stop_token& stop) mutable {
                 // Nothing after the work inside the `try`: for work that always throws, MSVC
                 // calls whatever follows it unreachable, and the build treats that as an error.
                 std::exception_ptr failed;
@@ -86,6 +84,6 @@ private:
     std::shared_future<void> mDone;
 
     /// Last, so it is joined before anything the work writes goes.
-    std::jthread mThread;
+    Thread mThread;
 };
 } // namespace Threads

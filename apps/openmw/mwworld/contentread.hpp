@@ -13,6 +13,14 @@
 #include "esmstore.hpp"
 #include "groundcoverstore.hpp"
 
+namespace Disk {
+class FileSystem;
+}
+
+namespace Threads {
+class ThreadSystem;
+}
+
 namespace VFS {
 class Manager;
 }
@@ -44,6 +52,7 @@ struct LoadedContent {
 /// Reads the files in their order, up to the one at hand when `stop` is asked. Throws for one that is missing or
 /// broken.
 void readContent(
+    Disk::FileSystem& disk,
     const ContentList& list,
     const VFS::Manager& vfs,
     const std::stop_token& stop,
@@ -56,7 +65,13 @@ void readContent(
 class ContentRead {
 public:
     /// `into` is the thread's alone until `finish` returns.
-    ContentRead(ContentList list, const VFS::Manager& vfs, LoadedContent& into);
+    ContentRead(
+        Threads::ThreadSystem& threads,
+        Disk::FileSystem& disk,
+        ContentList list,
+        const VFS::Manager& vfs,
+        LoadedContent& into
+    );
 
     ~ContentRead() = default;
     ContentRead(const ContentRead&) = delete;

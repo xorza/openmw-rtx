@@ -5,6 +5,7 @@ openmw_add_library(
         openmw-platform
         openmw-threads
     PRIVATE_DEPENDS
+        openmw-disk
         openmw-common-language
         openmw-rtx-renderer
         openmw-rtx-run

@@ -196,9 +196,9 @@ TEST(RtxBenchRunTest, everyCheckIsNamedAndSaysWhenItMayBeAsked) {
 
     Stop still;
     still.mPlace.mStand.mEye = Measures::WorldPosition(1.0, 2.0, 3.0);
-    Rtx::RenderProfile unheld;
-    Rtx::RenderProfile held = unheld;
-    held.mStressOverlapMs = 8.0;
+    MWRender::RunSetup unheld;
+    MWRender::RunSetup held = unheld;
+    held.mRun.mProfile.mStressOverlapMs = 8.0;
 
     EXPECT_TRUE(canAsk(Check::WalkTwice, still, unheld));
     EXPECT_TRUE(canAsk(Check::CameraStands, still, unheld)) << "a still stop names its eye";
@@ -210,6 +210,14 @@ TEST(RtxBenchRunTest, everyCheckIsNamedAndSaysWhenItMayBeAsked) {
     EXPECT_TRUE(canAsk(Check::GatesAgree, still, unheld)) << "a place holds gated cells or holds none";
     EXPECT_TRUE(canAsk(Check::RoomsHeld, still, unheld)) << "every walk fills the mirror's maps";
     EXPECT_FALSE(canAsk(Check::SkyNamed, still, unheld)) << "no weather named, the world's own stands";
+
+    // **What the device did is asked of frames it drew**: of nothing drawn, each would hold.
+    MWRender::RunSetup undrawn = held;
+    undrawn.drawNothing();
+    for (const Check check : every) {
+        const bool ofTheDevice = check == Check::Finite || check == Check::FramesOverlap || check == Check::QueueHeld;
+        EXPECT_EQ(canAsk(check, still, undrawn), canAsk(check, still, held) && !ofTheDevice) << checkName(check);
+    }
 
     // A take's flight leaves the camera where its track ends, with cells arriving under it.
     Stop tracked = still;

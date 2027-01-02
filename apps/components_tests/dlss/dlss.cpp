@@ -4,6 +4,7 @@
 
 #include <gtest/gtest.h>
 
+#include <components/disk/filesystem.hpp>
 #include <components/dlss/dlss.hpp>
 #include <components/testing/util.hpp>
 
@@ -13,6 +14,7 @@ namespace {
 /// folder of another name, not a library NGX would not load, not a folder that is missing or
 /// unnamed.
 TEST(DlssLibraryTest, theDownloadedLibraryIsInstalledWhereverAFolderHoldsIt) {
+    Disk::FileSystem disk;
     const std::filesystem::path root = TestingOpenMW::currentTestDirPath();
     const std::filesystem::path empty = root / "empty";
     const std::filesystem::path other = root / "other";
@@ -37,13 +39,13 @@ TEST(DlssLibraryTest, theDownloadedLibraryIsInstalledWhereverAFolderHoldsIt) {
     EXPECT_NE(DlssLibrary::download().mFileName.find("dlssd"), std::string_view::npos)
         << "the download is Ray Reconstruction's library";
 
-    EXPECT_TRUE(DlssLibrary::installedIn({ .mRuntime = held, .mGame = missing }));
-    EXPECT_TRUE(DlssLibrary::installedIn({ .mRuntime = empty, .mGame = held }));
-    EXPECT_FALSE(DlssLibrary::installedIn({ .mRuntime = empty, .mGame = other }))
+    EXPECT_TRUE(DlssLibrary::installedIn(disk, { .mRuntime = held, .mGame = missing }));
+    EXPECT_TRUE(DlssLibrary::installedIn(disk, { .mRuntime = empty, .mGame = held }));
+    EXPECT_FALSE(DlssLibrary::installedIn(disk, { .mRuntime = empty, .mGame = other }))
         << "a folder named as the library and libraries of another feature, Super Resolution's among them, are no "
            "feature library";
-    EXPECT_FALSE(DlssLibrary::installedIn({ .mRuntime = missing, .mGame = {} }));
-    EXPECT_FALSE(DlssLibrary::installedIn({}));
+    EXPECT_FALSE(DlssLibrary::installedIn(disk, { .mRuntime = missing, .mGame = {} }));
+    EXPECT_FALSE(DlssLibrary::installedIn(disk, {}));
 }
 
 /// **The runtime folder is `dlss` in the user's local data**, and none where the configuration

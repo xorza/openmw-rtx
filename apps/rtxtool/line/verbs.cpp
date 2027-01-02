@@ -27,23 +27,30 @@ struct VerbRow {
 /// one frame; `tour` flies a living world's frames as a player sees them, under the census;
 /// `nav` draws only what the game must to change cells, and nobody looks.
 constexpr std::array<VerbRow, static_cast<std::size_t>(Verb::Count)> sRows{ {
-    { Verb::Info, "info", VerbPolicy{} },
-    { Verb::Scene, "scene", VerbPolicy{ .mFreezes = true } },
+    { Verb::Info, "info", VerbPolicy{ .mPicture = VerbPicture::Spared } },
+    { Verb::Scene, "scene", VerbPolicy{ .mFreezes = true, .mPicture = VerbPicture::Spared } },
     { Verb::Shot, "shot", VerbPolicy{ .mFreezes = true, .mFliesRoutes = true, .mHashes = true } },
     { Verb::View, "view", VerbPolicy{ .mPlayed = true } },
     { Verb::Bench, "bench",
         VerbPolicy{ .mFliesRoutes = true,
             .mUse = FrameUse::Timed,
             .mShaders = VerbShaders::Shipped,
+            .mPicture = VerbPicture::Spared,
             .mRestartsOnHugePages = true } },
     { Verb::Check, "check", VerbPolicy{ .mFreezes = true, .mFliesRoutes = true } },
     { Verb::Film, "film",
         VerbPolicy{ .mFollowsTracks = true, .mUse = FrameUse::Filmed, .mShaders = VerbShaders::Shipped } },
     { Verb::Noise, "noise", VerbPolicy{ .mFreezes = true, .mRestartsOnHugePages = true } },
     { Verb::Tour, "tour",
-        VerbPolicy{ .mFollowsTracks = true, .mUse = FrameUse::Timed, .mStandsAtChange = Rtx::HoldTier::Shown } },
+        VerbPolicy{ .mFollowsTracks = true,
+            .mUse = FrameUse::Timed,
+            .mPicture = VerbPicture::Spared,
+            .mStandsAtChange = Rtx::HoldTier::Shown } },
     { Verb::Nav, "nav",
-        VerbPolicy{ .mUse = FrameUse::Timed, .mShaders = VerbShaders::Shipped, .mStandsAtChange = std::nullopt } },
+        VerbPolicy{ .mUse = FrameUse::Timed,
+            .mShaders = VerbShaders::Shipped,
+            .mPicture = VerbPicture::Never,
+            .mStandsAtChange = std::nullopt } },
 } };
 
 /// The names, checked where they are declared: each command once, in enum order, no spelling shared.

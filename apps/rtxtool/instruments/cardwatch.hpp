@@ -9,13 +9,21 @@
 #include <vector>
 
 #include <components/platform/cardaddress.hpp>
-#include <components/platform/thread.hpp>
 #include <components/threads/monitor.hpp>
+#include <components/threads/thread.hpp>
 
 #include "amdgpu.hpp"
 #include "cardsample.hpp"
 #include "gpuclock.hpp"
 #include "nvml.hpp"
+
+namespace Disk {
+class FileSystem;
+}
+
+namespace Threads {
+class ThreadSystem;
+}
 
 namespace RtxTool {
 /// One process other than this one that held the card, and in how many of the driver's
@@ -125,7 +133,7 @@ public:
     /// Reads no card until `watch` names one.
     /// @param period how often the watch reads, which only a test that waits on its readings
     ///        asks to be shorter.
-    explicit CardWatch(std::chrono::milliseconds period = sPeriod);
+    CardWatch(Threads::ThreadSystem& threads, Disk::FileSystem& disk, std::chrono::milliseconds period = sPeriod);
     ~CardWatch();
 
     /// Opens the reader of `card` and starts sampling. Nothing where it already samples. A card
@@ -165,6 +173,9 @@ private:
     /// Opens the reader `card`'s vendor has, or says why there is none.
     void open(const Platform::Gpu::CardAddress& card);
 
+    Threads::ThreadSystem& mThreads;
+    Disk::FileSystem& mDisk;
+
     /// Where the clock is read: NVML for an NVIDIA card, amdgpu's sysfs files for an AMD one, or
     /// why no reader reads the card. Each answers the same calls, and the holders are NVML's
     /// alone, which the others say why. Chosen once, by `open`.
@@ -190,7 +201,7 @@ private:
     std::atomic<bool> mStartAsked{ false };
 
     /// Last, so the thread is joined before the members it reads go.
-    std::jthread mWorker;
+    Threads::Thread mWorker;
 };
 
 /// The share as one line of the report, without the indent and the line break, so a caller

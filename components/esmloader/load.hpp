@@ -5,6 +5,10 @@
 
 #include <components/esm3/esmreader.hpp>
 
+namespace Disk {
+class FileSystem;
+}
+
 namespace ToUTF8 {
 class Utf8Encoder;
 }
@@ -33,6 +37,7 @@ struct Query {
 };
 
 EsmData loadEsmData(
+    Disk::FileSystem& disk,
     const Query& query,
     const std::vector<std::string>& contentFiles,
     const Files::Collections& fileCollections,

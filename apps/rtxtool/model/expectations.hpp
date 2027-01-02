@@ -8,6 +8,10 @@
 
 #include "findingkind.hpp"
 
+namespace Disk {
+class FileSystem;
+}
+
 namespace RtxTool {
 class BlockFile;
 
@@ -34,7 +38,7 @@ public:
     explicit Expectations(const BlockFile& file);
 
     /// The same, from the file at `path`, which is refused where it cannot be read.
-    static Expectations load(const std::filesystem::path& path);
+    static Expectations load(Disk::FileSystem& disk, const std::filesystem::path& path);
 
     /// Whether a finding of `kind` and `detail` is one of these.
     bool expects(FindingKind kind, std::string_view detail) const;

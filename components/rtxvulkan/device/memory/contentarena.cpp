@@ -35,9 +35,9 @@ Rtx::ArenaIndex arenaAmong(const std::uint32_t types, const std::uint32_t conten
 }
 } // namespace
 
-ContentArena::ContentArena(const DeviceMakers makers)
+ContentArena::ContentArena(Threads::ThreadSystem& threads, const DeviceMakers makers)
     : mGraveyard(makers.getGraveyard())
-    , mSupply(makers.getMemory()) {
+    , mSupply(threads, makers.getMemory()) {
     // **Every colour image of one tiling asks the same types**, as Vulkan states of `memoryTypeBits`; one
     // texture's image stands for every one. A description the device takes: a compressed image asking for storage
     // with no second format is no valid image, which AMD's Windows driver answered with no types at all.

@@ -98,7 +98,7 @@ target_sources(
         threads/ownedby.cpp
         threads/monitor.cpp
         common/hash/murmurhash3.cpp
-        threads/parallel.cpp
+        threads/threadsystem.cpp
         framing/presentation.cpp
         convert/scenegraph.cpp
         convert/testconvertglm.cpp
@@ -126,6 +126,7 @@ target_sources(
         pixels/bc1.cpp
         pixels/bc7.cpp
         pixels/blockdecode.cpp
+        disk/filesystem.cpp
         platform/appendfile.cpp
         platform/file.cpp
         platform/filestat.cpp
@@ -156,6 +157,7 @@ target_sources(
         sceneutil/osgacontroller.cpp
         sceneutil/optimizer.cpp
         sceneutil/paintedtexture.cpp
+        sceneutil/screencapture.cpp
         sceneutil/serialize.cpp
         sceneutil/userdata.cpp
         sdlutil/sdlcursormanager.cpp
@@ -183,6 +185,7 @@ target_sources(
         sourcetree/sourcetree.cpp
         terrain/refstack.cpp
         toutf8/toutf8.cpp
+        translation/translation.cpp
         version/describe.cpp
         vfs/testfilesystemarchive.cpp
         vfs/testpathutil.cpp
@@ -207,6 +210,7 @@ target_link_libraries(
         SDL3::SDL3
         openmw-cellreferences
         openmw-rtx-test-support
+        openmw-gui-test-support
         openmw-testing
         openmw-test-options
 )
@@ -285,17 +289,27 @@ target_compile_definitions(
 # One `Platform::Process` test per system, and the fifo and sysfs where the system has them: a PCI
 # card's folder in sysfs is a name Windows does not allow.
 if(WIN32)
-    target_sources(components-tests PRIVATE platform/processwin32.cpp)
+    target_sources(
+        components-tests
+        PRIVATE
+            disk/filesystemwin32.cpp
+            platform/processwin32.cpp
+    )
 elseif(LINUX)
     target_sources(
         components-tests
         PRIVATE
             contentstore/storelinux.cpp
+            disk/filesystemlinux.cpp
             files/constrainedfilestreamlinux.cpp
+            settings/parserlinux.cpp
+            vfs/filesystemarchivelinux.cpp
             platform/filelinux.cpp
+            threads/threadsystemlinux.cpp
             platform/folderlinux.cpp
             platform/gpulinux.cpp
             platform/kernelfilelinux.cpp
+            platform/platformposix.cpp
             platform/processholdlinux.cpp
             platform/processlinux.cpp
             platform/wholefilelinux.cpp

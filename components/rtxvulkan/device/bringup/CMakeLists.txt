@@ -1,6 +1,7 @@
 openmw_add_library(
     openmw-rtx-vulkan-device-bringup
     DEPENDS
+        openmw-common-locking
         openmw-common-language
         openmw-rtx-shaders
         openmw-rtx-base

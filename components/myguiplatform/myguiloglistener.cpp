@@ -1,29 +1,27 @@
 #include "myguiloglistener.hpp"
 
 #include <cstdint>
-#include <iomanip>
+#include <format>
+#include <iterator>
+#include <string_view>
 
 #include <components/debug/debuglog.hpp>
+#include <components/disk/filesystem.hpp>
 
 namespace MyGUIPlatform {
 void CustomLogListener::open() {
-    mStream.open(mFileName, std::ios_base::out);
-    if (!mStream.is_open()) {
+    mFile = mDisk.openToAppend(mFileName, ::Platform::AppendStart::Emptied);
+    if (!mFile.isOpen()) {
         Log(Debug::Error) << "Unable to create MyGUI log with path " << mFileName;
     }
 }
 
 void CustomLogListener::close() {
-    if (mStream.is_open()) {
-        mStream.close();
-    }
+    mFile = {};
 }
 
-void CustomLogListener::flush() {
-    if (mStream.is_open()) {
-        mStream.flush();
-    }
-}
+// Each line is the system's once it is written.
+void CustomLogListener::flush() {}
 
 void CustomLogListener::log(
     std::string_view section,
@@ -33,13 +31,15 @@ void CustomLogListener::log(
     std::string_view file,
     std::int32_t line
 ) {
-    if (mStream.is_open()) {
-        std::string_view separator = "  |  ";
-        mStream << std::setw(2) << std::setfill('0') << time->tm_hour << ":" << std::setw(2) << std::setfill('0')
-                << time->tm_min << ":" << std::setw(2) << std::setfill('0') << time->tm_sec << separator << section
-                << separator << level.print() << separator << message << separator << file << separator << line
-                << std::endl;
+    if (!mFile.isOpen()) {
+        return;
     }
+    mLine.clear();
+    std::format_to(
+        std::back_inserter(mLine), "{:02}:{:02}:{:02}  |  {}  |  {}  |  {}  |  {}  |  {}\n", time->tm_hour,
+        time->tm_min, time->tm_sec, section, std::string_view(level.print()), message, file, line
+    );
+    mFile.write(mLine);
 }
 
 MyGUI::LogLevel LogFacility::getCurrentLogLevel() const {

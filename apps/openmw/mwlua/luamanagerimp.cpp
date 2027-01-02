@@ -104,10 +104,11 @@ LuaUtil::LuaStateSettings createLuaStateSettings() {
 }
 } // namespace
 
-LuaManager::LuaManager(const VFS::Manager* vfs, const std::filesystem::path& libsDir)
-    : mLua(vfs, &mConfiguration, createLuaStateSettings()) {
+LuaManager::LuaManager(Disk::FileSystem& disk, const VFS::Manager* vfs, const std::filesystem::path& libsDir)
+    : mDisk(disk)
+    , mLua(vfs, &mConfiguration, createLuaStateSettings()) {
     Log(Debug::Info) << "Lua version: " << LuaUtil::getLuaVersion();
-    mLua.addInternalLibSearchPath(libsDir);
+    mLua.addInternalLibSearchPath(mDisk, libsDir);
 
     mGlobalSerializer = createUserdataSerializer(false);
     mLocalSerializer = createUserdataSerializer(true);
@@ -122,7 +123,7 @@ LuaManager::~LuaManager() {
 }
 
 void LuaManager::initConfiguration(bool reload) {
-    mConfiguration.init(MWBase::Environment::get().getESMStore()->getLuaScriptsCfg(), reload);
+    mConfiguration.init(MWBase::Environment::get().getESMStore()->getLuaScriptsCfg(mDisk), reload);
     Log(Debug::Verbose) << "Lua scripts configuration (" << mConfiguration.size() << " scripts):";
     for (std::size_t i = 0; i < mConfiguration.size(); ++i) {
         Log(Debug::Verbose) << "#" << i << " " << LuaUtil::scriptCfgToString(mConfiguration[i]);
@@ -212,21 +213,17 @@ void LuaManager::loadPermanentStorage(const std::filesystem::path& userConfigPat
     const auto playerPath = userConfigPath / "player_storage.bin";
 
     mLua.protectedCall([&](LuaUtil::LuaView& view) {
-        if (std::filesystem::exists(globalPath)) {
-            mGlobalStorage.load(view.sol(), globalPath);
-        }
-        if (std::filesystem::exists(playerPath)) {
-            mPlayerStorage.load(view.sol(), playerPath);
-        }
+        mGlobalStorage.load(mDisk, view.sol(), globalPath);
+        mPlayerStorage.load(mDisk, view.sol(), playerPath);
     });
 }
 
 void LuaManager::savePermanentStorage(const std::filesystem::path& userConfigPath) {
     mLua.protectedCall([&](LuaUtil::LuaView& view) {
         if (mGlobalScriptsStarted) {
-            mGlobalStorage.save(view.sol(), userConfigPath / "global_storage.bin");
+            mGlobalStorage.save(mDisk, view.sol(), userConfigPath / "global_storage.bin");
         }
-        mPlayerStorage.save(view.sol(), userConfigPath / "player_storage.bin");
+        mPlayerStorage.save(mDisk, view.sol(), userConfigPath / "player_storage.bin");
     });
 }
 

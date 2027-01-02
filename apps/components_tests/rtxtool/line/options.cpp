@@ -20,14 +20,17 @@
 #include <boost/program_options/variables_map.hpp>
 
 #include <apps/components_tests/rtx/support/refusal.hpp>
+#include <apps/openmw/mwrender/rtx/run/rtxbackend.hpp>
 #include <apps/rtxtool/line/framed.hpp>
 #include <apps/rtxtool/line/options.hpp>
+#include <apps/rtxtool/line/plans.hpp>
 #include <apps/rtxtool/line/runfolder.hpp>
 #include <apps/rtxtool/line/toolline.hpp>
 #include <apps/rtxtool/line/verbs.hpp>
 #include <apps/rtxtool/model/film.hpp>
 #include <apps/rtxtool/model/frameuse.hpp>
 #include <apps/rtxtool/model/linerefused.hpp>
+#include <components/disk/filesystem.hpp>
 #include <components/files/configurationmanager.hpp>
 #include <components/measures/worldposition.hpp>
 #include <components/platform/process.hpp>
@@ -53,10 +56,11 @@ bpo::parsed_options parse(const ToolOptions& options, const std::vector<std::str
 /// What `arguments` come to for `verb`, read as the harness reads a line: parsed against its own
 /// description, with no configuration file.
 ToolLine lineOf(const ToolOptions& options, const std::vector<std::string>& arguments, const Verb verb) {
+    Disk::FileSystem disk;
     bpo::variables_map variables;
     bpo::store(parse(options, arguments), variables);
     bpo::notify(variables);
-    return options.read(variables, verb);
+    return options.read(disk, variables, verb);
 }
 
 /// What refuses a line read for `verb`, or that nothing did.
@@ -687,6 +691,22 @@ TEST(RtxVerbsTest, everyCommandHasOneRowOfPolicy) {
             << verbName(verb);
     }
 }
+
+/// **A command that needs a picture refuses the backend that draws none**, one that answers of the host's work too runs
+/// on whichever is asked for, and `nav` draws nothing at all.
+TEST(RtxVerbsTest, aCommandThatNeedsAPictureRefusesTheNullBackend) {
+    using MWRender::RtxBackend;
+    for (const Verb verb : { Verb::Shot, Verb::View, Verb::Check, Verb::Film, Verb::Noise }) {
+        EXPECT_EQ(backendFor(verb, RtxBackend::Vulkan), RtxBackend::Vulkan) << verbName(verb);
+        EXPECT_THROW(backendFor(verb, RtxBackend::Null), LineRefused) << verbName(verb);
+    }
+    for (const Verb verb : { Verb::Info, Verb::Scene, Verb::Bench, Verb::Tour }) {
+        EXPECT_EQ(backendFor(verb, RtxBackend::Vulkan), RtxBackend::Vulkan) << verbName(verb);
+        EXPECT_EQ(backendFor(verb, RtxBackend::Null), RtxBackend::Null) << verbName(verb);
+    }
+    EXPECT_EQ(backendFor(Verb::Nav, RtxBackend::Vulkan), RtxBackend::Null);
+    EXPECT_EQ(backendFor(Verb::Nav, RtxBackend::Null), RtxBackend::Null);
+}
 } // namespace
 
 namespace {
@@ -714,15 +734,16 @@ std::vector<std::filesystem::path> configDirectories(const bpo::variables_map& v
 /// The directory is created, and it is the last one whatever `--config` named before it —
 /// because the last configuration directory is the one the engine writes into.
 TEST(RtxOwnConfigTest, theDirectoryIsMadeAndComesLast) {
+    Disk::FileSystem disk;
     const std::filesystem::path own = TestingOpenMW::currentTestDirPath() / "own-config-test";
 
     bpo::variables_map bare = parse({ "openmw-rtxtool" });
-    adoptConfigDirectory(bare, own);
+    adoptConfigDirectory(disk, bare, own);
     EXPECT_TRUE(std::filesystem::is_directory(own)) << "made, because the engine writes into it";
     EXPECT_EQ(configDirectories(bare), std::vector<std::filesystem::path>{ own });
 
     bpo::variables_map named = parse({ "openmw-rtxtool", "--config", "/one", "--config", "/two" });
-    adoptConfigDirectory(named, own);
+    adoptConfigDirectory(disk, named, own);
     EXPECT_EQ(configDirectories(named), (std::vector<std::filesystem::path>{ "/one", "/two", own }))
         << "after what the command line named, so it is the one the engine saves into";
 }
@@ -730,7 +751,8 @@ TEST(RtxOwnConfigTest, theDirectoryIsMadeAndComesLast) {
 /// **A run's own directory is named for this process**: under `rtxtool`, `<time>-<process id>`, with its
 /// saves inside it.
 TEST(RtxOwnConfigTest, aRunsDirectoryIsItsOwn) {
-    const Files::ConfigurationManager config;
+    Disk::FileSystem disk;
+    const Files::ConfigurationManager config(disk);
     const std::string run = nameThisRun();
     EXPECT_TRUE(run.ends_with(std::format("-{}", Platform::Process::currentId()))) << run;
     const std::string time = run.substr(0, run.find('-'));
@@ -747,6 +769,7 @@ TEST(RtxOwnConfigTest, aRunsDirectoryIsItsOwn) {
 /// an earlier build named its runs in, a letter past the number, no time, no process — is left
 /// over, and so is a file whatever its name, as the layout before runs had folders left them.
 TEST(RtxOwnConfigTest, everythingButALiveRunsDirectoryIsSwept) {
+    Disk::FileSystem disk;
     const std::filesystem::path runs = TestingOpenMW::currentTestDirPath();
     const std::string running = std::format("6-{}", Platform::Process::currentId());
     for (const std::string& name :
@@ -756,7 +779,7 @@ TEST(RtxOwnConfigTest, everythingButALiveRunsDirectoryIsSwept) {
     std::ofstream(runs / "settings.cfg") << "a file";
     std::ofstream(runs / std::format("9-{}", Platform::Process::currentId())) << "a file named as a live run";
 
-    sweepAllButLiveRuns(runs);
+    sweepAllButLiveRuns(disk, runs);
 
     EXPECT_TRUE(std::filesystem::exists(runs / running / "settings")) << "the live run was swept";
     std::size_t left = 0;
@@ -766,7 +789,9 @@ TEST(RtxOwnConfigTest, everythingButALiveRunsDirectoryIsSwept) {
     EXPECT_EQ(left, 1u) << "only the live run stays";
 
     // A relative folder is the working directory's, which is no folder of runs.
-    TestingOpenMW::expectDies([] { sweepAllButLiveRuns("rtxtool"); }, "the runs' folder is not an absolute path");
+    TestingOpenMW::expectDies(
+        [&] { sweepAllButLiveRuns(disk, "rtxtool"); }, "the runs' folder is not an absolute path"
+    );
 }
 
 /// **One choice says where every store of a run is**: the player's cache, a directory of the run's own, or nowhere.

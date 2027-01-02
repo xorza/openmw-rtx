@@ -4,6 +4,7 @@ add_subdirectory(supply)
 openmw_add_library(
     openmw-rtx-mirror-cells
     DEPENDS
+        openmw-common-locking
         openmw-common-containers
         openmw-common-language
         openmw-common-math

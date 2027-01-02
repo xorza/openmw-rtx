@@ -1,9 +1,9 @@
 #pragma once
 
 #include <cstddef>
-#include <mutex>
 
 #include <components/common/containers/leasedpool.hpp>
+#include <components/common/locking/mutex.hpp>
 #include <components/resource/scenemanager.hpp>
 #include <components/rtx/preprocess/passkit/contentstats.hpp>
 
@@ -43,7 +43,7 @@ private:
     LeasedPool<Hand> mHands;
 
     /// What the hands' passes cost, summed as each derivation ends.
-    std::mutex mStatsMutex;
+    Mutex mStatsMutex{ "model derivation" };
     ContentStats mStats;
 };
 } // namespace Rtx

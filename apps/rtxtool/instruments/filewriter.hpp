@@ -4,11 +4,20 @@
 #include <cstddef>
 #include <cstdint>
 #include <filesystem>
-#include <mutex>
 #include <stop_token>
 #include <string>
-#include <thread>
 #include <vector>
+
+#include <components/common/locking/mutex.hpp>
+#include <components/threads/thread.hpp>
+
+namespace Disk {
+class FileSystem;
+}
+
+namespace Threads {
+class ThreadSystem;
+}
 
 namespace RtxTool {
 /// **A run's files written on a thread of its own, in the order they were handed over.** A tour writes its record
@@ -31,7 +40,7 @@ public:
     /// The most failures kept for `finish` to answer: a disk that refuses every write says so eight times.
     static constexpr std::size_t sFailuresMost = 8;
 
-    FileWriter();
+    FileWriter(Threads::ThreadSystem& threads, Disk::FileSystem& disk);
 
     /// Writes what was handed over, then ends the thread.
     ~FileWriter() = default;
@@ -55,7 +64,9 @@ private:
 
     void serve(const std::stop_token& stop);
 
-    std::mutex mMutex;
+    Disk::FileSystem& mDisk;
+
+    Mutex mMutex{ "file writer" };
     std::condition_variable_any mChanged;
 
     /// What waits, the oldest first: `sPendingMost` at most.
@@ -64,6 +75,6 @@ private:
     std::vector<std::string> mFailures;
 
     /// Last, so it ends before what it reads does.
-    std::jthread mWorker;
+    Threads::Thread mWorker;
 };
 } // namespace RtxTool

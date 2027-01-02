@@ -26,7 +26,8 @@
 
 #include <cstdint>
 #include <set>
-#include <mutex>
+
+#include <components/common/locking/mutex.hpp>
 
 // NOLINTBEGIN(readability-identifier-naming)
 
@@ -130,7 +131,7 @@ class Optimizer
         void setMergeAlphaBlending(bool merge) { _mergeAlphaBlending = merge; }
         void setViewPoint(const osg::Vec3f& viewPoint) { _viewPoint = viewPoint; }
 
-        void setSharedStateManager(osgDB::SharedStateManager* sharedStateManager, std::mutex* sharedStateMutex) { _sharedStateMutex = sharedStateMutex; _sharedStateManager = sharedStateManager; }
+        void setSharedStateManager(osgDB::SharedStateManager* sharedStateManager, Mutex* sharedStateMutex) { _sharedStateMutex = sharedStateMutex; _sharedStateManager = sharedStateManager; }
 
         /** Reset internal data to initial state - the getPermissibleOptionsMap is cleared.*/
         void reset();
@@ -266,7 +267,7 @@ class Optimizer
         bool _mergeAlphaBlending = false;
 
         osgDB::SharedStateManager* _sharedStateManager = nullptr;
-        mutable std::mutex* _sharedStateMutex = nullptr;
+        mutable Mutex* _sharedStateMutex = nullptr;
 
     public:
 

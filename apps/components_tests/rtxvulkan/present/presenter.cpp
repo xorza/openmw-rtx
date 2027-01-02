@@ -1,4 +1,5 @@
 #include <algorithm>
+#include <array>
 #include <cstddef>
 #include <cstdint>
 #include <memory>
@@ -17,6 +18,7 @@
 #include <volk.h>
 
 #include <apps/components_tests/rtx/support/geometry.hpp>
+#include <apps/components_tests/rtx/support/guiquad.hpp>
 #include <apps/components_tests/rtx/support/testcamera.hpp>
 #include <apps/components_tests/rtxvulkan/support/device/harness.hpp>
 #include <apps/components_tests/rtxvulkan/support/device/readback.hpp>
@@ -24,6 +26,8 @@
 #include <apps/components_tests/rtxvulkan/support/device/scenestander.hpp>
 #include <components/platform/process.hpp>
 #include <components/rtx/frame/frameoptions.hpp>
+#include <components/rtx/gui/guirenderer.hpp>
+#include <components/rtx/gui/guislot.hpp>
 #include <components/rtx/renderer/rendereroptions.hpp>
 #include <components/rtx/renderer/verticalsync.hpp>
 #include <components/rtx/scene/material.hpp>
@@ -136,6 +140,8 @@ struct PresentingDevice {
         , mSurface(std::make_unique<Surface>(*mInstance, window))
         , mDevice(
               std::make_unique<Device>(
+                  Testing::getThreads(),
+                  Testing::getDisk(),
                   *mInstance,
                   PhysicalDevice::select(
                       mInstance->getHandle(),
@@ -426,6 +432,9 @@ TEST_F(RtxPresenterTest, aRebuildTakesWhatTheSurfaceStillOffers) {
 /// offers it, and leaves them where it does not. A lamp's glow then stands over white in the picture, and
 /// what the host reads is SDR's picture either way, to a byte. Asked from the start, the first targets are
 /// already made in it.
+///
+/// **What is shown is read ahead of its present, from the frame's own picture and the interface over it**: the
+/// present would have drawn it, and a read that left it to the present found the frame before.
 TEST_F(RtxPresenterDeathTest, aRendererFollowsTheSettingWhileItRuns) {
     const VkExtent2D extent{ .width = 64, .height = 32 };
     Rtx::RendererOptions options
@@ -433,7 +442,7 @@ TEST_F(RtxPresenterDeathTest, aRendererFollowsTheSettingWhileItRuns) {
     options.mWindow = mVideo.mWindow;
     options.mRun.mProfile.mHdr = true;
     options.mRun.mProfile.mSpecializeKernels = false;
-    VulkanRenderer renderer(options);
+    VulkanRenderer renderer(Testing::getThreads(), Testing::getDisk(), options);
     Testing::awaitKernels(renderer);
     Testing::RendererProbe probe(renderer);
     Testing::SceneStander stander(renderer);
@@ -460,14 +469,39 @@ TEST_F(RtxPresenterDeathTest, aRendererFollowsTheSettingWhileItRuns) {
         glm::vec3(), glm::vec3(0.0f, 100.0f, 0.0f), 60.0f, extent.width, extent.height, 100000.0f
     );
 
+    const Rtx::GuiSlot white = renderer.addGuiTexture(1, 1);
+    Rtx::Testing::writeTexture(
+        renderer, white, Rtx::GuiRegion{ 0, 0, 1, 1 }, std::array<std::uint8_t, 4>{ 255, 255, 255, 255 }
+    );
+    const std::array<Rtx::GuiVertex, 6> leftHalf
+        = Rtx::Testing::makeGuiQuad(-1.0f, 1.0f, 0.0f, -1.0f, Rtx::Testing::packColour(17, 34, 51, 255));
+    const std::array<Rtx::GuiBatch, 1> batches{ Rtx::GuiBatch{ white, 0, 6 } };
+    constexpr std::array<std::uint8_t, 4> covered{ 17, 34, 51, 255 };
+
     std::vector<std::vector<std::uint8_t>> read;
+    std::vector<std::uint8_t> picture;
+    std::vector<std::uint8_t> shown;
     for (const bool hdr : { false, true }) {
         renderer.setHdr(hdr);
         EXPECT_EQ(probe.getPicture().getFormat(), owed(hdr)) << "HDR " << hdr;
         for (std::int32_t frame = 0; frame < 3; ++frame) {
             renderer.showIn(extent.width, extent.height);
             probe.traceFrame(camera, Rtx::FrameOptions{});
-            renderer.drawGui({}, {});
+            renderer.drawGui(leftHalf, batches);
+            renderer.readShownPixels(shown);
+            renderer.readPixels(picture);
+            ASSERT_EQ(shown.size(), picture.size());
+            EXPECT_GT(picture[0], 230) << "a picture that reads as the black one before it";
+            for (std::uint32_t at = 0; at < shown.size(); ++at) {
+                const std::uint32_t x = at / 4 % extent.width;
+                const std::uint8_t owes = x < extent.width / 2 ? covered[at % 4] : picture[at];
+                ASSERT_NEAR(shown[at], owes, 1) << "byte " << at << " of frame " << frame << ", HDR " << hdr;
+            }
+
+            // Presented after the read with the interface drawn again, and the last time without.
+            if (frame < 2) {
+                renderer.drawGui(leftHalf, batches);
+            }
             renderer.presentFrame();
             EXPECT_TRUE(renderer.finishFrame().has_value());
         }
@@ -479,6 +513,8 @@ TEST_F(RtxPresenterDeathTest, aRendererFollowsTheSettingWhileItRuns) {
                 << "a glow held under white";
         }
     }
+
+    renderer.dropGuiTexture(white);
 
     ASSERT_EQ(read[0].size(), std::size_t{ extent.width } * extent.height * 4);
     ASSERT_EQ(read[1].size(), read[0].size());

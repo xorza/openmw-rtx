@@ -14,6 +14,14 @@
 
 #include "toolline.hpp"
 
+namespace Disk {
+class FileSystem;
+}
+
+namespace Threads {
+class ThreadSystem;
+}
+
 namespace Files {
 struct ConfigurationManager;
 }
@@ -146,10 +154,10 @@ struct Framed {
 /// directory is the last.
 class ShippedDefaults {
 public:
-    explicit ShippedDefaults(const Files::ConfigurationManager& config);
+    ShippedDefaults(Disk::FileSystem& disk, const Files::ConfigurationManager& config);
 
     /// Out of `file`, a `defaults.bin`: what a test reads its own of.
-    explicit ShippedDefaults(const std::filesystem::path& file);
+    ShippedDefaults(Disk::FileSystem& disk, const std::filesystem::path& file);
 
     /// What the file says of `setting`, the registry's own, read as the game reads its text: a
     /// number through `Common::toNumeric`, which refuses one that is not finite, and a
@@ -200,7 +208,7 @@ inline constexpr float sPlayerRunSpeed = 150.0f * 2.25f;
 /// itself asks for when the ring and the cells around a teleport do not fit (50); and as many threads as the
 /// shipped file's single one would need to keep pace, at most the ring's sixteen cells and the processor's own
 /// less the frame's.
-CellPreload preloadFlownAt(const ShippedDefaults& shipped, float speed);
+CellPreload preloadFlownAt(const Threads::ThreadSystem& system, const ShippedDefaults& shipped, float speed);
 
 /// **The one rule for what a run's line names**: each setting the line names is the line's,
 /// and every other is `source`'s — the player's registry for a window they watch, which is the

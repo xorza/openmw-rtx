@@ -5,33 +5,41 @@
 #include <cstdint>
 #include <cstring>
 #include <filesystem>
-#include <fstream>
-#include <iterator>
+#include <sstream>
 #include <stdexcept>
 #include <system_error>
 #include <utility>
+#include <vector>
 
 #include <components/common/bytes/endianness.hpp>
+#include <components/common/language/result.hpp>
 #include <components/common/text/algorithm.hpp>
+#include <components/disk/entry.hpp>
+#include <components/disk/filesystem.hpp>
 #include <components/files/conversion.hpp>
 #include <components/files/pathhelpers.hpp>
+#include <components/platform/wholefile.hpp>
 
 namespace Translation {
 namespace {
 // Returns an empty string if there is no such file. The files are originally located next to Morrowind.exe, one
 // level above the data directory.
-std::string readBinaryFile(const std::filesystem::path& dataDirectory, std::string_view fileName) {
+std::string readBinaryFile(
+    Disk::FileSystem& disk,
+    const std::filesystem::path& dataDirectory,
+    std::string_view fileName
+) {
     for (const std::filesystem::path& directory : { dataDirectory, dataDirectory.parent_path() }) {
         // The directory above may be unreadable, which is not an error
-        std::error_code ec;
-        for (std::filesystem::directory_iterator it(directory, ec), end; it != end; it.increment(ec)) {
-            if (!Common::ciEqual(Files::pathToUnicodeString(it->path().filename()), fileName)) {
-                continue;
-            }
-
-            std::ifstream stream(it->path(), std::ios::binary);
-            if (stream.is_open()) {
-                return std::string(std::istreambuf_iterator<char>(stream), {});
+        const Result<std::vector<Disk::Entry>, std::error_code> entries = disk.list(directory);
+        if (!entries.isOk()) {
+            continue;
+        }
+        for (const Disk::Entry& entry : entries.value()) {
+            std::string data;
+            if (Common::ciEqual(Files::pathToUnicodeString(entry.mPath.filename()), fileName)
+                && disk.readWhole(entry.mPath, data, Platform::sUnbounded).isOk()) {
+                return data;
             }
         }
     }
@@ -58,19 +66,24 @@ std::string_view getString(std::string_view data, std::size_t offset) {
 
 Storage::Storage() = default;
 
-void Storage::loadTranslationData(const Files::Collections& dataFileCollections, std::string_view esmFileName) {
+void Storage::loadTranslationData(
+    Disk::FileSystem& disk,
+    const Files::Collections& dataFileCollections,
+    std::string_view esmFileName
+) {
     std::string_view esmNameNoExtension = Files::stemFile(esmFileName);
 
-    loadData(mCellNamesTranslations, esmNameNoExtension, "cel", dataFileCollections);
-    loadData(mPhraseForms, esmNameNoExtension, "top", dataFileCollections);
-    loadData(mKeywords, esmNameNoExtension, "mrk", dataFileCollections);
+    loadData(disk, mCellNamesTranslations, esmNameNoExtension, "cel", dataFileCollections);
+    loadData(disk, mPhraseForms, esmNameNoExtension, "top", dataFileCollections);
+    loadData(disk, mKeywords, esmNameNoExtension, "mrk", dataFileCollections);
 
     if (Common::ciEqual(esmFileName, "Morrowind.esm")) {
-        loadBinaryData(dataFileCollections);
+        loadBinaryData(disk, dataFileCollections);
     }
 }
 
 void Storage::loadData(
+    Disk::FileSystem& disk,
     ContainerType& container,
     std::string_view fileNameNoExtension,
     std::string_view extension,
@@ -82,11 +95,11 @@ void Storage::loadData(
 
     const Files::MultiDirCollection& collection = dataFileCollections.getCollection(extension);
     if (collection.doesExist(fileName)) {
-        std::ifstream stream(collection.getPath(fileName));
-
-        if (!stream.is_open()) {
-            throw std::runtime_error("failed to open translation file: " + fileName);
+        Result<std::string, Platform::IoError> text = disk.readText(collection.getPath(fileName));
+        if (!text.isOk()) {
+            throw std::runtime_error("failed to read translation file: " + fileName);
         }
+        std::istringstream stream(std::move(text.value()));
 
         loadDataFromStream(container, stream);
     }
@@ -96,10 +109,6 @@ void Storage::loadDataFromStream(ContainerType& container, std::istream& stream)
     std::string line;
     while (!stream.eof() && !stream.fail()) {
         std::getline(stream, line);
-        if (!line.empty() && *line.rbegin() == '\r') {
-            line.resize(line.size() - 1);
-        }
-
         if (!line.empty()) {
             const std::string_view utf8 = mEncoder->getUtf8(line);
 
@@ -116,7 +125,7 @@ void Storage::loadDataFromStream(ContainerType& container, std::istream& stream)
     }
 }
 
-void Storage::loadBinaryData(const Files::Collections& dataFileCollections) {
+void Storage::loadBinaryData(Disk::FileSystem& disk, const Files::Collections& dataFileCollections) {
     const Files::MultiDirCollection& collection = dataFileCollections.getCollection("esm");
     if (!collection.doesExist("Morrowind.esm")) {
         return;
@@ -125,10 +134,10 @@ void Storage::loadBinaryData(const Files::Collections& dataFileCollections) {
     const std::filesystem::path dataDirectory = collection.getPath("Morrowind.esm").parent_path();
 
     if (!dataFileCollections.getCollection("cel").doesExist("Morrowind.cel")) {
-        loadBinaryCellNames(readBinaryFile(dataDirectory, "celldata.bin"));
+        loadBinaryCellNames(readBinaryFile(disk, dataDirectory, "celldata.bin"));
     }
     if (!dataFileCollections.getCollection("top").doesExist("Morrowind.top")) {
-        loadBinaryPhraseForms(readBinaryFile(dataDirectory, "topdata.bin"));
+        loadBinaryPhraseForms(readBinaryFile(disk, dataDirectory, "topdata.bin"));
     }
 }
 

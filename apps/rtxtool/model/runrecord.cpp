@@ -14,8 +14,10 @@
 
 #include <components/common/bytes/mebibytes.hpp>
 #include <components/common/language/asserts.hpp>
+#include <components/common/language/result.hpp>
+#include <components/disk/entry.hpp>
+#include <components/disk/filesystem.hpp>
 #include <components/files/conversion.hpp>
-#include <components/platform/folder.hpp>
 #include <components/platform/process.hpp>
 #include <components/rtx/renderer/memoryreport.hpp>
 
@@ -117,10 +119,9 @@ std::string describePeaks(const std::vector<BenchPlace>& places) {
     return out.empty() ? out : "\n" + out;
 }
 
-void removeEarlier(const std::filesystem::path& earlier) {
-    std::error_code ignored;
+void removeEarlier(Disk::FileSystem& disk, const std::filesystem::path& earlier) {
     if (!earlier.empty()) {
-        std::filesystem::remove(earlier, ignored);
+        std::ignore = disk.remove(earlier);
     }
 }
 } // namespace
@@ -143,8 +144,8 @@ void RunRecord::begin(const SessionRequest& request, const Counters& start) {
     // `--against` to compare. The record and the hashes here, and each stop's files where the stops are known
     // (`expect`).
     if (const RecordFiles* const files = filesOf(request.mPurpose)) {
-        removeEarlier(files->mHashes);
-        removeEarlier(files->mJson);
+        removeEarlier(mDisk, files->mHashes);
+        removeEarlier(mDisk, files->mJson);
     }
 }
 
@@ -157,30 +158,31 @@ void RunRecord::expect(const std::span<const Stop> stops, const SessionRequest& 
 
     // A stop this run never reached would read as the last run's picture: each stop's files, and the measured
     // frames' pictures.
-    std::error_code ignored;
     for (const Stop& stop : stops) {
         const Actions& actions = stop.mActions;
         for (const std::filesystem::path& file : { actions.mFrameTimes, actions.mMapTile }) {
-            removeEarlier(file);
+            removeEarlier(mDisk, file);
         }
         if (actions.mCapture.has_value()) {
-            removeEarlier(actions.mCapture->mFile);
+            removeEarlier(mDisk, actions.mCapture->mFile);
         }
         if (actions.mMean.has_value()) {
-            removeEarlier(actions.mMean->mFile);
+            removeEarlier(mDisk, actions.mMean->mFile);
         }
         if (actions.mDoll.has_value()) {
-            removeEarlier(actions.mDoll->mFile);
+            removeEarlier(mDisk, actions.mDoll->mFile);
         }
     }
 
-    if (request.mPictures.empty() || !std::filesystem::is_directory(request.mPictures, ignored)) {
+    if (request.mPictures.empty()) {
         return;
     }
-    std::vector<std::filesystem::path> pictured;
-    for (const std::filesystem::directory_entry& entry :
-        Platform::listFolder(request.mPictures).value_or(std::vector<std::filesystem::directory_entry>())) {
-        const std::string name = Files::pathToUnicodeString(entry.path().filename());
+    const Result<std::vector<Disk::Entry>, std::error_code> listed = mDisk.list(request.mPictures);
+    if (!listed.isOk()) {
+        return;
+    }
+    for (const Disk::Entry& entry : listed.value()) {
+        const std::string name = Files::pathToUnicodeString(entry.mPath.filename());
         const bool ofAStop = std::ranges::any_of(stops, [&](const Stop& stop) {
             constexpr std::string_view extension = ".png";
             const std::size_t from = stop.mPlace.mName.size() + 1;
@@ -191,12 +193,9 @@ void RunRecord::expect(const std::span<const Stop> stops, const SessionRequest& 
             const std::string_view frame = std::string_view(name).substr(from, name.size() - from - extension.size());
             return std::ranges::all_of(frame, [](char c) { return c >= '0' && c <= '9'; });
         });
-        if (entry.is_regular_file(ignored) && ofAStop) {
-            pictured.push_back(entry.path());
+        if (entry.mKind == Disk::Entry::Kind::File && ofAStop) {
+            removeEarlier(mDisk, entry.mPath);
         }
-    }
-    for (const std::filesystem::path& path : pictured) {
-        removeEarlier(path);
     }
 }
 
@@ -313,7 +312,7 @@ void RunRecord::finish(const SessionRequest& request) {
     }
 
     const RecordFiles* const files = filesOf(request.mPurpose);
-    if (files != nullptr && !files->mHashes.empty() && wrote(mHashes.write(files->mHashes))) {
+    if (files != nullptr && !files->mHashes.empty() && wrote(mHashes.write(mDisk, files->mHashes))) {
         mReport += std::format(
             "\nwrote {} frame hashes to {}\n", mHashes.frameCount(), Files::pathToUnicodeString(files->mHashes)
         );

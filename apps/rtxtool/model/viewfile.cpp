@@ -10,14 +10,15 @@
 #include <string_view>
 #include <vector>
 
+#include <components/disk/filesystem.hpp>
 #include <components/rtx/mirror/cells/read/cellgrid.hpp>
 #include <components/sky/weather.hpp>
 
 #include "blockfile.hpp"
 
 namespace RtxTool {
-std::vector<BenchSuite> loadSuites(const std::filesystem::path& path) {
-    return readSuites(BlockFile::load(path));
+std::vector<BenchSuite> loadSuites(Disk::FileSystem& disk, const std::filesystem::path& path) {
+    return readSuites(BlockFile::load(disk, path));
 }
 
 std::vector<BenchSuite> readSuites(const BlockFile& file) {
@@ -235,8 +236,8 @@ Stop stopFor(const View& view, const PlaceSky& given) {
     return stop;
 }
 
-std::vector<View> loadViews(const std::filesystem::path& path) {
-    return readViews(BlockFile::load(path));
+std::vector<View> loadViews(Disk::FileSystem& disk, const std::filesystem::path& path) {
+    return readViews(BlockFile::load(disk, path));
 }
 
 std::vector<View> readViews(const BlockFile& file) {

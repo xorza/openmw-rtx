@@ -55,15 +55,19 @@ RemovedSome removeSome(const std::filesystem::path& folder, const std::uint32_t 
     assert(most > 0 && "a step that may remove nothing");
     RemovedSome removed;
     std::error_code failed;
-    if (std::filesystem::symlink_status(folder, failed).type() == std::filesystem::file_type::not_found) {
+    const std::filesystem::file_type type = std::filesystem::symlink_status(folder, failed).type();
+    if (type == std::filesystem::file_type::not_found) {
         removed.mGone = true;
-    } else {
+    } else if (type == std::filesystem::file_type::directory) {
         removed.mGone = removeUnder(folder, 0, most, removed);
+    } else if (std::filesystem::remove(folder, failed)) {
+        ++removed.mFiles;
+        removed.mGone = true;
     }
     return removed;
 }
 
-std::optional<std::vector<std::filesystem::directory_entry>> listFolder(const std::filesystem::path& folder) {
+Result<std::vector<std::filesystem::directory_entry>, std::error_code> listFolder(const std::filesystem::path& folder) {
     std::vector<std::filesystem::directory_entry> entries;
     std::error_code error;
     for (std::filesystem::directory_iterator entry(folder, error), end; !error && entry != end;
@@ -71,7 +75,7 @@ std::optional<std::vector<std::filesystem::directory_entry>> listFolder(const st
         entries.push_back(*entry);
     }
     if (error) {
-        return std::nullopt;
+        return Err{ error };
     }
     return entries;
 }

@@ -24,6 +24,7 @@
 #include <osg/Vec4f>
 #include <osg/ref_ptr>
 
+#include <components/disk/filesystem.hpp>
 #include <components/files/configurationmanager.hpp>
 #include <components/resource/cachebudget.hpp>
 #include <components/resource/imageheader.hpp>
@@ -37,6 +38,7 @@
 #include <components/spt/file.hpp>
 #include <components/testing/ddsfile.hpp>
 #include <components/testing/util.hpp>
+#include <components/threads/threadsystem.hpp>
 #include <components/toutf8/toutf8.hpp>
 #include <components/vfs/manager.hpp>
 #include <components/vfs/pathutil.hpp>
@@ -63,12 +65,14 @@ public:
 };
 
 TEST(ResourceResourceSystem, scenemanager_getinstance_should_be_thread_safe) {
+    Disk::FileSystem disk;
+    Threads::ThreadSystem threads(2);
     const VFS::Manager vfsManager;
     const ToUTF8::Utf8Encoder encoder(ToUTF8::WINDOWS_1252);
-    Resource::ResourceSystem resourceSystem(&vfsManager, 1.0, &encoder.getStatelessEncoder());
+    Resource::ResourceSystem resourceSystem(threads, &vfsManager, 1.0, &encoder.getStatelessEncoder());
     Resource::SceneManager* sceneManager = resourceSystem.getSceneManager();
-    const Files::ConfigurationManager configurationManager;
-    sceneManager->setShaderPath(configurationManager.getLocalPath() / "resources/shaders");
+    const Files::ConfigurationManager configurationManager(disk);
+    sceneManager->setShaderPath(disk, configurationManager.getLocalPath() / "resources/shaders");
 
     auto defines = Shader::getDefaultDefines();
 
@@ -88,13 +92,13 @@ TEST(ResourceResourceSystem, scenemanager_getinstance_should_be_thread_safe) {
     sceneManager->getShaderManager().setGlobalDefines(defines);
 
     constexpr VFS::Path::NormalizedView noSuchPath("meshes/whatever.nif");
-    std::vector<std::thread> threads;
+    std::vector<std::thread> loaders;
 
-    threads.reserve(50);
+    loaders.reserve(50);
     for (std::int32_t i = 0; i < 50; ++i) {
-        threads.emplace_back([=]() { sceneManager->getInstance(noSuchPath); });
+        loaders.emplace_back([=]() { sceneManager->getInstance(noSuchPath); });
     }
-    for (std::thread& thread : threads) {
+    for (std::thread& thread : loaders) {
         thread.join();
     }
 }
@@ -102,9 +106,10 @@ TEST(ResourceResourceSystem, scenemanager_getinstance_should_be_thread_safe) {
 /// **A path let go of is loaded again**: a template asked twice is the one the cache kept, and asked
 /// after `letGo` names its path, a new one, while one another path names stays.
 TEST(ResourceResourceSystem, scenemanager_letgo_drops_the_paths_it_names) {
+    Threads::ThreadSystem threads(2);
     const VFS::Manager vfsManager;
     const ToUTF8::Utf8Encoder encoder(ToUTF8::WINDOWS_1252);
-    Resource::ResourceSystem resourceSystem(&vfsManager, 1.0, &encoder.getStatelessEncoder());
+    Resource::ResourceSystem resourceSystem(threads, &vfsManager, 1.0, &encoder.getStatelessEncoder());
     Resource::SceneManager* sceneManager = resourceSystem.getSceneManager();
     sceneManager->setModelPrograms(Resource::ModelPrograms::Omitted);
 
@@ -124,9 +129,10 @@ TEST(ResourceResourceSystem, scenemanager_letgo_drops_the_paths_it_names) {
 /// (`SceneManager::getTemplate`, `ModelDeriver`): the deriver runs on one loader's thread, with the model whole,
 /// and every loader takes that very template; a template asked again is not derived again.
 TEST(ResourceResourceSystem, a_template_loaders_ask_at_once_is_derived_once) {
+    Threads::ThreadSystem threads(2);
     const VFS::Manager vfs;
     const ToUTF8::Utf8Encoder encoder(ToUTF8::WINDOWS_1252);
-    Resource::ResourceSystem resources(&vfs, 1.0, &encoder.getStatelessEncoder());
+    Resource::ResourceSystem resources(threads, &vfs, 1.0, &encoder.getStatelessEncoder());
     Resource::SceneManager& scenes = *resources.getSceneManager();
     scenes.setModelPrograms(Resource::ModelPrograms::Omitted);
 
@@ -170,6 +176,7 @@ TEST(ResourceResourceSystem, a_template_loaders_ask_at_once_is_derived_once) {
 /// **An image is kept by its pixels' bytes**: a 2 by 2 TGA of 32-bit pixels holds 2 * 2 * 4 = 16, which its
 /// cache and the budget count.
 TEST(ResourceResourceSystem, an_image_is_kept_by_its_pixels_bytes) {
+    Threads::ThreadSystem threads(2);
     // 18 bytes of header (type 2, uncompressed true colour; 2 by 2; 32 bits, 8 of them alpha), then the pixels.
     std::string tga(18, '\0');
     tga[2] = 2;
@@ -182,7 +189,7 @@ TEST(ResourceResourceSystem, an_image_is_kept_by_its_pixels_bytes) {
     constexpr VFS::Path::NormalizedView path("textures/two.tga");
     const std::unique_ptr<VFS::Manager> vfs = TestingOpenMW::createTestVFS({ { path, &file } });
     const ToUTF8::Utf8Encoder encoder(ToUTF8::WINDOWS_1252);
-    Resource::ResourceSystem resources(vfs.get(), 1.0, &encoder.getStatelessEncoder());
+    Resource::ResourceSystem resources(threads, vfs.get(), 1.0, &encoder.getStatelessEncoder());
 
     const osg::ref_ptr<osg::Image> image = resources.getImageManager()->getImage(path);
     ASSERT_NE(image.get(), resources.getImageManager()->getWarningImage());
@@ -195,12 +202,13 @@ TEST(ResourceResourceSystem, an_image_is_kept_by_its_pixels_bytes) {
 /// from the cache while it holds them and from the file once let go of, a reload. The image itself where models
 /// keep their texels, and the warning image for a file there is none of.
 TEST(ResourceResourceSystem, a_models_image_is_its_header_whose_texels_its_manager_reads) {
+    Threads::ThreadSystem threads(2);
     // 8 by 8 in DXT1, three levels: 4 blocks, 1 and 1, 8 bytes each, 48.
     TestingOpenMW::VFSTestFile file(TestingOpenMW::ddsDxt1(8, 8, 3, 0x55));
     constexpr VFS::Path::NormalizedView path("textures/eight.dds");
     const std::unique_ptr<VFS::Manager> vfs = TestingOpenMW::createTestVFS({ { path, &file } });
     const ToUTF8::Utf8Encoder encoder(ToUTF8::WINDOWS_1252);
-    Resource::ResourceSystem resources(vfs.get(), 1.0, &encoder.getStatelessEncoder());
+    Resource::ResourceSystem resources(threads, vfs.get(), 1.0, &encoder.getStatelessEncoder());
     Resource::ImageManager& images = *resources.getImageManager();
 
     const osg::ref_ptr<osg::Image> texels = images.getModelImage(path);
@@ -250,12 +258,13 @@ TEST(ResourceResourceSystem, a_models_image_is_its_header_whose_texels_its_manag
 /// none**: the known file reads as 8 by 8, another shape than its header was handed, and a file known and not
 /// there reads as the manager's warning image, and neither is handed over as the header's texels.
 TEST(ResourceResourceSystem, a_file_the_deriver_knows_is_a_header_with_no_read) {
+    Threads::ThreadSystem threads(2);
     TestingOpenMW::VFSTestFile file(TestingOpenMW::ddsDxt1(8, 8, 3, 0x55));
     constexpr VFS::Path::NormalizedView known("textures/known.dds");
     constexpr VFS::Path::NormalizedView unknown("textures/unknown.dds");
     const std::unique_ptr<VFS::Manager> vfs = TestingOpenMW::createTestVFS({ { known, &file }, { unknown, &file } });
     const ToUTF8::Utf8Encoder encoder(ToUTF8::WINDOWS_1252);
-    Resource::ResourceSystem resources(vfs.get(), 1.0, &encoder.getStatelessEncoder());
+    Resource::ResourceSystem resources(threads, vfs.get(), 1.0, &encoder.getStatelessEncoder());
     Resource::ImageManager& images = *resources.getImageManager();
 
     CountedDeriver deriver;
@@ -323,11 +332,12 @@ TEST(ResourceResourceSystem, a_file_the_deriver_knows_is_a_header_with_no_read) 
 /// **A file eight loaders meet at once is derived once** (`ImageManager::getModelImage`): each takes the one
 /// header, and the deriver ran for one of them, the others waiting on its load or finding its header filed.
 TEST(ResourceResourceSystem, a_file_loaders_meet_at_once_is_derived_once) {
+    Threads::ThreadSystem threads(2);
     TestingOpenMW::VFSTestFile file(TestingOpenMW::ddsDxt1(8, 8, 3, 0x55));
     constexpr VFS::Path::NormalizedView path("textures/eight.dds");
     const std::unique_ptr<VFS::Manager> vfs = TestingOpenMW::createTestVFS({ { path, &file } });
     const ToUTF8::Utf8Encoder encoder(ToUTF8::WINDOWS_1252);
-    Resource::ResourceSystem resources(vfs.get(), 1.0, &encoder.getStatelessEncoder());
+    Resource::ResourceSystem resources(threads, vfs.get(), 1.0, &encoder.getStatelessEncoder());
     Resource::ImageManager& images = *resources.getImageManager();
     CountedDeriver deriver;
     images.setModelImages(Resource::ModelImages::Headers, &deriver);
@@ -374,6 +384,7 @@ std::string headerOnlySpeedTree() {
 /// drops a NIF file, so the preparation's memory does not keep every tree it read, while one another
 /// path names stays.
 TEST(ResourceResourceSystem, scenemanager_letgo_drops_the_speedtree_files_it_names) {
+    Threads::ThreadSystem threads(2);
     TestingOpenMW::VFSTestFile firstFile(headerOnlySpeedTree());
     TestingOpenMW::VFSTestFile keptFile(headerOnlySpeedTree());
     constexpr VFS::Path::NormalizedView first("trees/first.spt");
@@ -381,7 +392,7 @@ TEST(ResourceResourceSystem, scenemanager_letgo_drops_the_speedtree_files_it_nam
     const std::unique_ptr<VFS::Manager> vfs
         = TestingOpenMW::createTestVFS({ { first, &firstFile }, { kept, &keptFile } });
     const ToUTF8::Utf8Encoder encoder(ToUTF8::WINDOWS_1252);
-    Resource::ResourceSystem resourceSystem(vfs.get(), 1.0, &encoder.getStatelessEncoder());
+    Resource::ResourceSystem resourceSystem(threads, vfs.get(), 1.0, &encoder.getStatelessEncoder());
     Resource::SptFileManager& trees = *resourceSystem.getSptFileManager();
 
     const Spt::SPTFilePtr read = trees.get(first);
@@ -426,9 +437,10 @@ private:
 /// manager registers as it is made, so a model loaded where there is none is the marker `ErrorMarker::sValue`
 /// states, its material's every value as written there.
 TEST(ResourceResourceSystem, scenemanager_error_marker_keeps_its_material) {
+    Threads::ThreadSystem threads(2);
     const VFS::Manager vfsManager;
     const ToUTF8::Utf8Encoder encoder(ToUTF8::WINDOWS_1252);
-    Resource::ResourceSystem resourceSystem(&vfsManager, 1.0, &encoder.getStatelessEncoder());
+    Resource::ResourceSystem resourceSystem(threads, &vfsManager, 1.0, &encoder.getStatelessEncoder());
     Resource::SceneManager* sceneManager = resourceSystem.getSceneManager();
     sceneManager->setModelPrograms(Resource::ModelPrograms::Omitted);
 

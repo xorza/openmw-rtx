@@ -24,6 +24,10 @@
 #include "renderinginterface.hpp"
 #include "rendermode.hpp"
 
+namespace Disk {
+class FileSystem;
+}
+
 namespace osg {
 class Group;
 class PositionAttitudeTransform;
@@ -306,7 +310,12 @@ public:
     // Return local bounding box. Safe to be called in parallel with cull thread.
     osg::BoundingBox getCullSafeBoundingBox(const MWWorld::Ptr& ptr) const;
 
-    void exportSceneGraph(const MWWorld::Ptr& ptr, const std::filesystem::path& filename, const std::string& format);
+    void exportSceneGraph(
+        Disk::FileSystem& disk,
+        const MWWorld::Ptr& ptr,
+        const std::filesystem::path& filename,
+        const std::string& format
+    );
 
     LandManager* getLandManager() const;
 

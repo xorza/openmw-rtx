@@ -1,14 +1,20 @@
 #include "loadland.hpp"
 
 #include <algorithm>
+#include <cassert>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <limits>
+#include <memory>
+#include <stdexcept>
+#include <string>
 #include <utility>
 
 #include <components/esm/concepts.hpp>
 #include <components/esm/defs.hpp>
+#include <components/files/constrainedfilestream.hpp>
+#include <components/files/conversion.hpp>
 
 #include "esmreader.hpp"
 #include "esmwriter.hpp"
@@ -221,15 +227,7 @@ void Land::blank() {
     mContext.filename.clear();
 }
 
-void Land::loadData(std::int32_t dataTypes) const {
-    if (mLandData == nullptr) {
-        mLandData = std::make_unique<LandData>();
-    }
-
-    loadData(dataTypes, *mLandData);
-}
-
-void Land::loadData(std::int32_t dataTypes, LandData& data) const {
+void Land::loadData(std::int32_t dataTypes, LandData& data, const Files::SharedFile& file) const {
     // Try to load only available data
     dataTypes = dataTypes & mDataTypes;
     // Return if all required data is loaded
@@ -246,7 +244,16 @@ void Land::loadData(std::int32_t dataTypes, LandData& data) const {
         return;
     }
 
+    assert(file != nullptr);
     ESMReader reader;
+    reader.openRaw(Files::openConstrainedFileStream(file), mContext.filename);
+    // The reader takes what is past a file's end for noughts, which would stand as a flat sea.
+    if (mContext.filePos + static_cast<std::size_t>(mContext.leftRec) > reader.getFileSize()) {
+        throw std::runtime_error(
+            "The land at " + std::to_string(mX) + ", " + std::to_string(mY) + " is past the end of \""
+            + Files::pathToUnicodeString(mContext.filename) + "\", which was cut short since it was read"
+        );
+    }
     reader.restoreContext(mContext);
 
     loadLandRecordData(dataTypes, reader, data);
@@ -275,12 +282,16 @@ Land& Land::operator=(const Land& land) {
     return *this;
 }
 
-const Land::LandData* Land::getLandData(std::int32_t flags) const {
+const Land::LandData* Land::getLandData(std::int32_t flags, const Files::SharedFile& file) const {
     if (!(flags & mDataTypes)) {
         return nullptr;
     }
 
-    loadData(flags);
+    if (mLandData == nullptr) {
+        mLandData = std::make_unique<LandData>();
+    }
+
+    loadData(flags, *mLandData, file);
     return mLandData.get();
 }
 

@@ -15,10 +15,9 @@ two passes of `passes.md`.
   go, or carry it over.
 - **What the merge adds** (`.upstream-merge/added.txt`) where it lands in code the fork removed or replaced: a
   file there goes, by its path in `.upstream-merge/removed.txt`.
-- **Nothing else.** What upstream changed and git merged cleanly is upstream's and is not reviewed: `AGENTS.md`
-  says upstream code changes only on the maintainer's yes, and a finding outside the scope goes into the report,
-  unfixed. The pull request's CI builds, tests and lints the merge, clang-tidy included, and what it finds is
-  answered there.
+- **Nothing else.** What upstream changed and git merged cleanly is not reviewed, whatever `AGENTS.md` lets other work
+  change: a merge only brings upstream's changes in. A finding outside the scope goes into the report, unfixed. The
+  pull request's CI builds, tests and lints the merge, clang-tidy included, and what it finds is answered there.
 
 Fix every finding you can defend, in the working tree. A redesign that reaches past the merge: describe it in
 the report and change nothing.

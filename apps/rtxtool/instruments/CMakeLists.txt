@@ -1,6 +1,7 @@
 openmw_add_library(
     openmw-rtxtool-instruments
     DEPENDS
+        openmw-common-locking
         openmw-common-containers
         openmw-common-hash
         openmw-common-language
@@ -13,6 +14,7 @@ openmw_add_library(
         openmw-platform
         openmw-threads
     PRIVATE_DEPENDS
+        openmw-disk
         openmw-common-bytes
         openmw-common-math
         openmw-nav

@@ -19,19 +19,27 @@
 #include <components/common/language/result.hpp>
 #include <components/crashcatcher/crash.hpp>
 #include <components/debug/debuglog.hpp>
+#include <components/disk/filesystem.hpp>
 #include <components/files/conversion.hpp>
 #include <components/platform/appendfile.hpp>
-#include <components/platform/thread.hpp>
 #include <components/rtx/renderer/framereport.hpp>
 #include <components/startup/logging.hpp>
+#include <components/threads/threadsystem.hpp>
 
 namespace RtxTool {
-HomeKey::HomeKey(std::filesystem::path keys, std::filesystem::path pictures)
-    : mKeys(std::move(keys))
+HomeKey::HomeKey(
+    Threads::ThreadSystem& threads,
+    Disk::FileSystem& disk,
+    std::filesystem::path keys,
+    std::filesystem::path pictures
+)
+    : mThreads(threads)
+    , mDisk(disk)
+    , mKeys(std::move(keys))
     , mPictures(std::move(pictures)) {}
 
 HomeKey::~HomeKey() {
-    if (mWriter.joinable()) {
+    if (mWriter.isStarted()) {
         mMonitor.await([this] { return !anyIn(RoomState::Waiting) && !anyIn(RoomState::Developing); });
     }
     collect();
@@ -56,7 +64,7 @@ void HomeKey::answer(const Place* left, const MWRender::FrameReport& report, con
 
         if (!mKeys.empty()) {
             // Appended, so a key a film's earlier stops wrote stays (`Platform::AppendFile`).
-            const Platform::AppendFile keys = Platform::AppendFile::open(mKeys, Platform::AppendStart::Kept);
+            const Platform::AppendFile keys = mDisk.openToAppend(mKeys, Platform::AppendStart::Kept);
             if (keys.write('\n' + describeKey(*left))) {
                 Log(Debug::Info) << "Ray tracing session: a film's key appended to "
                                  << Files::pathToUnicodeString(mKeys);
@@ -99,11 +107,11 @@ void HomeKey::answer(const Place* left, const MWRender::FrameReport& report, con
         return true;
     });
 
-    if (mWriter.joinable()) {
+    if (mWriter.isStarted()) {
         return;
     }
 
-    mWriter = Platform::startThread("home key", [this](const std::stop_token& stop) {
+    mWriter = mThreads.start("home key", Threads::Priority::Normal, [this](const std::stop_token& stop) {
         mMonitor.serve(
             stop, [this] { return anyIn(RoomState::Waiting); },
             [this] {
@@ -146,11 +154,10 @@ void HomeKey::develop(Darkroom& room) {
 
     // Written or said why not: a directory nobody can write to is no reason to close a window
     // somebody is looking through.
-    std::error_code error;
-    std::filesystem::create_directories(mPictures, error);
-    if (error) {
+    if (const Result<void, std::error_code> made = mDisk.makeFolders(mPictures); !made.isOk()) {
         room.mSaid = std::format(
-            "# picture not written: {} could not be made: {}\n", Files::pathToUnicodeString(mPictures), error.message()
+            "# picture not written: {} could not be made: {}\n", Files::pathToUnicodeString(mPictures),
+            made.error().message()
         );
         return;
     }
@@ -159,11 +166,12 @@ void HomeKey::develop(Darkroom& room) {
     // directory keeps the first one's pictures. A file whose existence cannot be asked is taken
     // as free, and the write says what was wrong with it.
     std::filesystem::path path;
-    for (std::uint32_t number = 1; path.empty() || std::filesystem::exists(path, error); ++number) {
+    for (std::uint32_t number = 1; path.empty() || mDisk.exists(path); ++number) {
         path = mPictures / std::format("{}-{}.png", room.mId, number);
     }
 
-    const Result<void, std::string> written = writePng(path, room.mWidth, room.mHeight, room.mPixels, room.mNote);
+    const Result<void, std::string> written
+        = writePng(mDisk, path, room.mWidth, room.mHeight, room.mPixels, room.mNote);
     room.mSaid = written.isOk() ? std::format("# picture {}\n", Files::pathToUnicodeString(path))
                                 : std::format("# picture not written: {}\n", written.error());
 }

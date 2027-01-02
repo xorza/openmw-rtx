@@ -10,6 +10,7 @@
 #include <boost/program_options/parsers.hpp>
 #include <boost/program_options/variables_map.hpp>
 
+#include <components/disk/filesystem.hpp>
 #include <components/files/configurationmanager.hpp>
 #include <components/files/conversion.hpp>
 #include <components/settings/categories.hpp>
@@ -115,6 +116,7 @@ TEST(SettingsMigrationTest, aReleasedBuildsNoUpscalerMovesToTheUpscaler) {
 /// defaults first, a 0.4.5 file in the second and nothing in the last: the upscaler reads `off`, and the mode
 /// the shipped `balanced`, as the user layer's migration leaves them.
 TEST(SettingsMigrationTest, aLayerAheadOfTheUsersIsMigratedAsTheUsersIs) {
+    Disk::FileSystem disk;
     const std::filesystem::path root = TestingOpenMW::currentTestDirPath();
     const std::filesystem::path player = root / "player";
     const std::filesystem::path run = root / "run";
@@ -138,7 +140,7 @@ TEST(SettingsMigrationTest, aLayerAheadOfTheUsersIsMigratedAsTheUsersIs) {
         variables
     );
     bpo::notify(variables);
-    Files::ConfigurationManager config(true);
+    Files::ConfigurationManager config(disk, true);
     config.readConfiguration(variables, description, true);
     ASSERT_EQ(
         config.getActiveConfigPaths(), (std::vector<std::filesystem::path>{ config.getLocalPath(), player, run })
@@ -146,7 +148,7 @@ TEST(SettingsMigrationTest, aLayerAheadOfTheUsersIsMigratedAsTheUsersIs) {
 
     // The binary's registry, which a load adds to rather than replaces, made again for the tests after.
     Manager::clear();
-    Manager::load(config);
+    Manager::load(disk, config);
     EXPECT_EQ(Manager::getString("upscaler", "RTX"), "off");
     EXPECT_EQ(Manager::getString("upscale", "RTX"), "balanced") << "the shipped mode, the layer's gone";
     standShippedSettings();

@@ -2,6 +2,7 @@
 
 namespace Gui {
 InterfaceFonts::InterfaceFonts(
+    Disk::FileSystem& disk,
     ToUTF8::FromType encoding,
     const VFS::Manager* vfs,
     MyGUIPlatform::DataManager& data,
@@ -11,7 +12,7 @@ InterfaceFonts::InterfaceFonts(
     : mTexts(FontUsers::Users::Texts, fit.mFontSize)
     , mLists(FontUsers::Users::Lists, fit.mFontSize)
     , mPages(FontUsers::Users::Entered, fit.mFontSize)
-    , mLoader(encoding, vfs, data, fit, exportFonts) {}
+    , mLoader(disk, encoding, vfs, data, fit, exportFonts) {}
 
 void InterfaceFonts::fit(const FontFit& fit) {
     // A bitmap font is not rasterized at a size, and a text drawn with one still takes the

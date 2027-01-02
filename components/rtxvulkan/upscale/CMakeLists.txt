@@ -14,6 +14,7 @@ openmw_add_library(
         openmw-rtx-base
         openmw-rtx-frame
     PRIVATE_DEPENDS
+        openmw-disk
         openmw-rtx-vulkan-device-queue
         openmw-rtx-vulkan-device-diagnostics
         openmw-rtx-vulkan-device

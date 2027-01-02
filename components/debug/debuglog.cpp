@@ -2,13 +2,14 @@
 
 #include <mutex>
 
+#include <components/common/locking/mutex.hpp>
 #include <components/common/text/conversion.hpp>
 
 namespace {
-std::mutex sLock;
+Mutex sLock{ "log" };
 }
 
-std::unique_lock<std::mutex> Debug::lockLog() {
+std::unique_lock<Mutex> Debug::lockLog() {
     return std::unique_lock(sLock);
 }
 

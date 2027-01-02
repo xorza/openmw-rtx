@@ -1,8 +1,12 @@
 #include "targetpath.hpp"
 
 #include <array>
+#include <optional>
 #include <utility>
 
+#include <components/disk/entry.hpp>
+#include <components/disk/filesystem.hpp>
+#include <components/platform/process.hpp>
 #include <components/platform/userhome.hpp>
 
 #include "wineutils.hpp"
@@ -59,34 +63,21 @@ std::filesystem::path TargetPath::getGlobalConfigPath() const {
 }
 
 std::filesystem::path TargetPath::getLocalPath() const {
-    auto localPath = std::filesystem::current_path() / "";
-
-    static const std::filesystem::path statusPaths[]
-        = { "/proc/self/exe", "/proc/self/file", "/proc/curproc/exe", "/proc/curproc/file" };
-
-    for (const auto& path : statusPaths) {
-        std::error_code ec;
-        const auto binPath = read_symlink(path, ec);
-        if (!ec) {
-            localPath = binPath.parent_path() / "";
-            break;
-        }
-    }
-
-    return localPath;
+    const std::optional<std::filesystem::path> self = Platform::Process::executable();
+    return (self.has_value() ? self->parent_path() : std::filesystem::current_path()) / "";
 }
 
 std::filesystem::path TargetPath::getGlobalDataPath() const {
     return GLOBAL_DATA_PATH;
 }
 
-std::vector<std::filesystem::path> TargetPath::getInstallPaths() const {
+std::vector<std::filesystem::path> TargetPath::getInstallPaths(Disk::FileSystem& disk) const {
     std::filesystem::path homePath = getUserHome();
     if (homePath.empty()) {
         return {};
     }
 
-    std::vector<std::filesystem::path> paths(Wine::getInstallPaths(homePath));
+    std::vector<std::filesystem::path> paths(Wine::getInstallPaths(disk, homePath));
     std::array steamPaths{
         // Default (~/.steam/steam can be a symlink or a real directory)
         homePath / ".steam/steam/steamapps/common/Morrowind",
@@ -96,7 +87,7 @@ std::vector<std::filesystem::path> TargetPath::getInstallPaths() const {
         homePath / ".var/app/com.valvesoftware.Steam/.local/share/Steam/steamapps/common/Morrowind",
     };
     for (const std::filesystem::path& steam : steamPaths) {
-        if (std::filesystem::is_directory(steam)) {
+        if (disk.entryAt(steam).mKind == Disk::Entry::Kind::Folder) {
             paths.emplace_back(steam);
         }
     }

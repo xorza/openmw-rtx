@@ -7,6 +7,7 @@
 #include <random>
 #include <sstream>
 #include <string>
+#include <system_error>
 
 #include <gtest/gtest.h>
 
@@ -120,6 +121,26 @@ TEST(WindowedStreamTest, theStreamIsAskedOnceAWindow) {
     // Past what the window holds by a whole one or more, straight to where it is wanted.
     EXPECT_EQ(readString(stream, 500), text.substr(101, 500));
     EXPECT_EQ(reads, 3u);
+}
+
+/// A file of a known size that the system serves no byte of.
+class RefusingBuffer : public std::stringbuf {
+public:
+    RefusingBuffer()
+        : std::stringbuf("abcd", std::ios::in) {}
+
+protected:
+    std::streamsize xsgetn(char*, std::streamsize) override {
+        throw std::system_error(std::make_error_code(std::errc::io_error));
+    }
+};
+
+/// A read the system refused is the reader's to hear of, and never the file's end.
+TEST(WindowedStreamTest, aRefusedReadIsThrown) {
+    RefusingBuffer buffer;
+    WindowedStream stream(std::make_unique<std::istream>(&buffer), 2);
+    EXPECT_EQ(stream.getSize(), 4u);
+    EXPECT_THROW(readString(stream, 1), std::system_error);
 }
 } // namespace
 } // namespace Files

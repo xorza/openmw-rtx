@@ -9,6 +9,14 @@
 
 #include <components/common/language/namedenum.hpp>
 
+namespace Disk {
+class FileSystem;
+}
+
+namespace Threads {
+class ThreadSystem;
+}
+
 namespace Rtx {
 class Renderer;
 struct RendererOptions;
@@ -40,5 +48,10 @@ SDL_WindowFlags surfaceFlagsOf(RtxBackend backend);
 const Rtx::ShaderSet& shippedShadersOf(RtxBackend backend);
 
 /// The backend itself, over the window `options` names.
-std::unique_ptr<Rtx::Renderer> createBackend(RtxBackend backend, const Rtx::RendererOptions& options);
+std::unique_ptr<Rtx::Renderer> createBackend(
+    RtxBackend backend,
+    Threads::ThreadSystem& threads,
+    Disk::FileSystem& disk,
+    const Rtx::RendererOptions& options
+);
 } // namespace MWRender

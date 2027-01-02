@@ -36,6 +36,7 @@ either expressed or implied, of the FreeBSD Project.
 #include <cstdint>
 #include <cstdlib>
 #include <memory>
+#include <mutex>
 #include <utility>
 
 #include <components/debug/debuglog.hpp>
@@ -134,7 +135,7 @@ EnableGLDebugOperation::EnableGLDebugOperation()
     : osg::GraphicsOperation("EnableGLDebugOperation", false) {}
 
 void EnableGLDebugOperation::operator()(osg::GraphicsContext* graphicsContext) {
-    OpenThreads::ScopedLock<OpenThreads::Mutex> lock(mMutex);
+    std::scoped_lock lock(mMutex);
 
     std::uint32_t contextID = graphicsContext->getState()->getContextID();
 

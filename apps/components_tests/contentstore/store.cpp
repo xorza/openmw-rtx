@@ -25,8 +25,10 @@
 #include <components/common/hash/hashstate.hpp>
 #include <components/contentstore/key.hpp>
 #include <components/contentstore/store.hpp>
+#include <components/disk/filesystem.hpp>
 #include <components/files/conversion.hpp>
 #include <components/testing/util.hpp>
+#include <components/threads/threadsystem.hpp>
 
 namespace ContentStore {
 namespace {
@@ -184,10 +186,12 @@ std::size_t countRetired(const std::filesystem::path& folder) {
 /// in the folder of its kind's version, `3`, in the folder of its kind, `0`, in the folder of the layout,
 /// `v4`, and another store on the same folder reads it whole.
 TEST(ContentStoreTest, anEntryWrittenIsReadBackWholeByAnotherStoreOnTheSameFolder) {
+    Threads::ThreadSystem threads(2);
+    Disk::FileSystem disk;
     const std::filesystem::path folder = TestingOpenMW::currentTestDirPath() / "store";
     const ByteBuffer payload = payloadOf(sLarge, 7);
     {
-        Store store(folder, sPolicy);
+        Store store(threads, disk, folder, sPolicy);
         store.write(Filed{ .mKey = sKey, .mKind = sFact, .mVersion = 3, .mPayload = payload, .mSegmentEnds = {} });
         store.flush();
         EXPECT_EQ(store.getStats().mWritten, 1u);
@@ -205,7 +209,7 @@ TEST(ContentStoreTest, anEntryWrittenIsReadBackWholeByAnotherStoreOnTheSameFolde
     {
         const std::filesystem::path apart = TestingOpenMW::currentTestDirPath() / "store-waited";
         std::filesystem::remove_all(apart);
-        Store waited(apart, sPolicy);
+        Store waited(threads, disk, apart, sPolicy);
         waited.write(Filed{ .mKey = sKey, .mKind = sFact, .mVersion = 3, .mPayload = payload, .mSegmentEnds = {} });
         std::size_t asks = 0;
         while (waited.flushFor(std::chrono::milliseconds(1)) > 0) {
@@ -215,7 +219,7 @@ TEST(ContentStoreTest, anEntryWrittenIsReadBackWholeByAnotherStoreOnTheSameFolde
         EXPECT_EQ(waited.flushFor(std::chrono::milliseconds::zero()), 0u);
     }
 
-    Store again(folder, sPolicy);
+    Store again(threads, disk, folder, sPolicy);
     again.flush();
     ByteBuffer read;
     ASSERT_TRUE(again.read(sKey, sFact, 3, read));
@@ -238,6 +242,9 @@ TEST(ContentStoreTest, anEntryWrittenIsReadBackWholeByAnotherStoreOnTheSameFolde
 /// nothing and refuses nothing: a file as long as a trailer is held, whatever a fault did to it,
 /// and the read that reaches it finds the fault.
 TEST(ContentStoreTest, aFileThatDoesNotMatchIsAMissAndIsDeleted) {
+    Threads::ThreadSystem threads(2);
+    Disk::FileSystem disk;
+
     struct Fault {
         const char* mName;
         std::function<void(std::vector<char>&)> mSpoil;
@@ -264,14 +271,14 @@ TEST(ContentStoreTest, aFileThatDoesNotMatchIsAMissAndIsDeleted) {
     for (const Fault& fault : faults) {
         const std::filesystem::path folder = TestingOpenMW::currentTestDirPath() / fault.mName;
         {
-            Store store(folder, sPolicy);
+            Store store(threads, disk, folder, sPolicy);
             store.write(
                 Filed{
                     .mKey = sKey, .mKind = sFact, .mVersion = 3, .mPayload = payloadOf(sLarge, 1), .mSegmentEnds = {} }
             );
         }
 
-        Store again(folder, sPolicy);
+        Store again(threads, disk, folder, sPolicy);
         again.flush();
         const std::filesystem::path path = again.pathOf(sKey, sFact);
         std::vector<char> bytes = readAll(path);
@@ -297,13 +304,15 @@ TEST(ContentStoreTest, aFileThatDoesNotMatchIsAMissAndIsDeleted) {
 /// process left and goes; one written now is a live write and stays. **Every temporary stands in
 /// one folder**, the only one of the store's own a start lists.
 TEST(ContentStoreTest, theSweepRemovesStaleTemporariesAndNoEntry) {
+    Threads::ThreadSystem threads(2);
+    Disk::FileSystem disk;
     const std::filesystem::path folder = TestingOpenMW::currentTestDirPath();
     const auto now = std::filesystem::file_time_type::clock::now();
     std::filesystem::path oldest;
     std::filesystem::path middle;
     std::filesystem::path newest;
     {
-        Store store(folder, sPolicy);
+        Store store(threads, disk, folder, sPolicy);
         store.write(
             Filed{ .mKey = sKey, .mKind = sFact, .mVersion = 3, .mPayload = payloadOf(sLarge, 1), .mSegmentEnds = {} }
         );
@@ -328,7 +337,7 @@ TEST(ContentStoreTest, theSweepRemovesStaleTemporariesAndNoEntry) {
     writeAll(live, { 'x' });
     std::filesystem::last_write_time(stale, now - std::chrono::hours(48));
 
-    Store swept(folder, sPolicy);
+    Store swept(threads, disk, folder, sPolicy);
     swept.flushRetired();
     EXPECT_TRUE(std::filesystem::exists(oldest));
     EXPECT_TRUE(std::filesystem::exists(middle));
@@ -349,12 +358,14 @@ TEST(ContentStoreTest, theSweepRemovesStaleTemporariesAndNoEntry) {
 /// an A/B of two trees does. A third build, stating 5, takes the place of the one started longest ago, and
 /// the facts of version 3 go. **Kept one build deep**, each switch retires the other's.
 TEST(ContentStoreTest, theFolderOfAVersionNoBuildKeptStatesIsRetiredOnceTheVersionsChange) {
+    Threads::ThreadSystem threads(2);
+    Disk::FileSystem disk;
     const std::filesystem::path folder = TestingOpenMW::currentTestDirPath();
     static constexpr std::array<std::uint32_t, 3> sNow{ 3, 2, 2 };
     static constexpr std::array<std::uint32_t, 3> sNext{ 4, 2, 2 };
     static constexpr std::array<std::uint32_t, 3> sLater{ 5, 2, 2 };
     const auto writeOne = [&](const std::span<const std::uint32_t> versions, const Key& key, const std::size_t bytes) {
-        Store store(folder, Policy{ .mVersions = versions });
+        Store store(threads, disk, folder, Policy{ .mVersions = versions });
         store.write(
             Filed{ .mKey = key,
                 .mKind = sFact,
@@ -386,7 +397,7 @@ TEST(ContentStoreTest, theFolderOfAVersionNoBuildKeptStatesIsRetiredOnceTheVersi
     writeAll(means / "9", { 'x' });
 
     {
-        Store swept(folder, Policy{ .mVersions = sNow });
+        Store swept(threads, disk, folder, Policy{ .mVersions = sNow });
         swept.flush();
         EXPECT_FALSE(std::filesystem::exists(means / "1")) << "retired by the start itself";
         EXPECT_TRUE(std::filesystem::exists(fact));
@@ -404,14 +415,14 @@ TEST(ContentStoreTest, theFolderOfAVersionNoBuildKeptStatesIsRetiredOnceTheVersi
 
     makeMean();
     {
-        Store again(folder, Policy{ .mVersions = sNow });
+        Store again(threads, disk, folder, Policy{ .mVersions = sNow });
         again.flushRetired();
         EXPECT_EQ(again.getStats().mOutdated, 0u) << "the versions retired already";
         EXPECT_TRUE(std::filesystem::exists(mean));
     }
 
     const auto outdatedAt = [&](const std::span<const std::uint32_t> versions, const std::uint32_t kept = 2) {
-        Store started(folder, Policy{ .mVersions = versions, .mGenerationsKept = kept });
+        Store started(threads, disk, folder, Policy{ .mVersions = versions, .mGenerationsKept = kept });
         started.flushRetired();
         return started.getStats().mOutdated;
     };
@@ -443,6 +454,8 @@ TEST(ContentStoreTest, theFolderOfAVersionNoBuildKeptStatesIsRetiredOnceTheVersi
 /// entry handed to the store is written whatever is left to delete. Deleted behind it: 150 files and `v3`'s
 /// two, 152, with every folder that held them.
 TEST(ContentStoreTest, anOlderLayoutsFolderAndARetiredOneLeftBehindAreDeletedBehindTheWrites) {
+    Threads::ThreadSystem threads(2);
+    Disk::FileSystem disk;
     const std::filesystem::path folder = TestingOpenMW::currentTestDirPath();
     const std::filesystem::path older = folder / "v3";
     std::filesystem::create_directories(older / "0" / "01");
@@ -466,7 +479,7 @@ TEST(ContentStoreTest, anOlderLayoutsFolderAndARetiredOneLeftBehindAreDeletedBeh
     ASSERT_GT(150u, Store::sRetiredMostATurn) << "more than one turn deletes";
     writeAll(folder / "v4" / "versions", markerOf(3, { 3, 7, 1 }));
 
-    Store store(folder, sPolicy);
+    Store store(threads, disk, folder, sPolicy);
     store.write(Filed{ .mKey = sKey, .mKind = sFact, .mVersion = 3, .mPayload = payloadOf(16, 1), .mSegmentEnds = {} });
     store.flush();
     EXPECT_FALSE(std::filesystem::exists(older)) << "retired by the start itself";
@@ -486,15 +499,17 @@ TEST(ContentStoreTest, anOlderLayoutsFolderAndARetiredOneLeftBehindAreDeletedBeh
 /// **A write of a key whose file stands writes nothing**: a key is its entry's whole input, so the file holds
 /// the same bytes in a real store and another here, to show it was not written; its time stays.
 TEST(ContentStoreTest, aWriteOfAKeyWhoseFileStandsWritesNothing) {
+    Threads::ThreadSystem threads(2);
+    Disk::FileSystem disk;
     const std::filesystem::path folder = TestingOpenMW::currentTestDirPath() / "store";
     const auto now = std::filesystem::file_time_type::clock::now();
     const ByteBuffer first = payloadOf(16, 1);
     {
-        Store store(folder, sPolicy);
+        Store store(threads, disk, folder, sPolicy);
         store.write(Filed{ .mKey = sKey, .mKind = sFact, .mVersion = 3, .mPayload = first, .mSegmentEnds = {} });
     }
 
-    Store again(folder, sPolicy);
+    Store again(threads, disk, folder, sPolicy);
     again.flush();
     const std::filesystem::path path = again.pathOf(sKey, sFact);
     std::filesystem::last_write_time(path, now - std::chrono::hours(48));
@@ -513,15 +528,17 @@ TEST(ContentStoreTest, aWriteOfAKeyWhoseFileStandsWritesNothing) {
 /// nothing; the write of the key that follows leaves a whole entry, which is held and read back. A write
 /// that passed over the file because it existed left the entry asked for, and made, at every start.
 TEST(ContentStoreTest, aWriteOverAFileShorterThanATrailerLeavesAWholeEntry) {
+    Threads::ThreadSystem threads(2);
+    Disk::FileSystem disk;
     for (const std::size_t left : { std::size_t{ 0 }, std::size_t{ 63 } }) {
         const std::filesystem::path folder = TestingOpenMW::currentTestDirPath() / std::to_string(left);
         const ByteBuffer payload = payloadOf(sLarge, 5);
         {
-            Store store(folder, sPolicy);
+            Store store(threads, disk, folder, sPolicy);
             store.write(Filed{ .mKey = sKey, .mKind = sFact, .mVersion = 3, .mPayload = payload, .mSegmentEnds = {} });
         }
 
-        Store again(folder, sPolicy);
+        Store again(threads, disk, folder, sPolicy);
         again.flush();
         const std::filesystem::path path = again.pathOf(sKey, sFact);
         std::vector<char> bytes = readAll(path);
@@ -543,8 +560,10 @@ TEST(ContentStoreTest, aWriteOverAFileShorterThanATrailerLeavesAWholeEntry) {
 
 /// **A discarded entry is gone from its folder once the store's thread has refused it**, and counted refused.
 TEST(ContentStoreTest, aDiscardedEntryIsGoneFromItsFolder) {
+    Threads::ThreadSystem threads(2);
+    Disk::FileSystem disk;
     const std::filesystem::path folder = TestingOpenMW::currentTestDirPath() / "store";
-    Store store(folder, sPolicy);
+    Store store(threads, disk, folder, sPolicy);
     store.write(Filed{ .mKey = sKey, .mKind = sFact, .mVersion = 3, .mPayload = payloadOf(16, 1), .mSegmentEnds = {} });
     store.flush();
     ASSERT_TRUE(std::filesystem::exists(store.pathOf(sKey, sFact)));
@@ -562,8 +581,10 @@ TEST(ContentStoreTest, aDiscardedEntryIsGoneFromItsFolder) {
 /// written from a reach to the disk, are both written, the second waiting for room where the
 /// first still stood in the queue.
 TEST(ContentStoreTest, anEmptyQueueAdmitsAnyWriteAndADiskWriterNeverDrops) {
+    Threads::ThreadSystem threads(2);
+    Disk::FileSystem disk;
     const std::filesystem::path folder = TestingOpenMW::currentTestDirPath() / "store";
-    Store store(folder, sSmallQueue);
+    Store store(threads, disk, folder, sSmallQueue);
     store.write(
         Filed{ .mKey = sKey,
             .mKind = sFact,
@@ -599,7 +620,9 @@ TEST(ContentStoreTest, anEmptyQueueAdmitsAnyWriteAndADiskWriterNeverDrops) {
 /// as it was handed, and written again it holds the later bytes; a name a folder already stands under is a
 /// write dropped, which no caller waited on.
 TEST(ContentStoreTest, aFileBesideTheEntriesIsWrittenInItsTurn) {
-    Store store(TestingOpenMW::currentTestDirPath() / "store", sPolicy);
+    Threads::ThreadSystem threads(2);
+    Disk::FileSystem disk;
+    Store store(threads, disk, TestingOpenMW::currentTestDirPath() / "store", sPolicy);
     store.write(
         Filed{
             .mKey = sKey, .mKind = sFact, .mVersion = 1, .mPayload = ByteBuffer{ std::byte{ 9 } }, .mSegmentEnds = {} }
@@ -642,8 +665,10 @@ TEST(ContentStoreTest, aFileBesideTheEntriesIsWrittenInItsTurn) {
 /// seconds. Admitted only into an empty queue, it waited for as long as the small ones came, each of which
 /// fitted the room the store's thread made and was filed ahead of it.
 TEST(ContentStoreTest, aPayloadPastTheBoundIsFiledInItsTurnBesideSmallWriters) {
+    Threads::ThreadSystem threads(2);
+    Disk::FileSystem disk;
     const std::filesystem::path folder = TestingOpenMW::currentTestDirPath() / "store";
-    Store store(folder, sSmallQueue);
+    Store store(threads, disk, folder, sSmallQueue);
     std::atomic<bool> done{ false };
     std::atomic<std::uint64_t> written{ 0 };
     bool filed = false;
@@ -687,9 +712,11 @@ TEST(ContentStoreTest, aPayloadPastTheBoundIsFiledInItsTurnBesideSmallWriters) {
 /// two lock holds let the second writer read a queue that held work beside a thread that said it had
 /// none, and drop its entry as one no thread would make room for. 2 × 256 writes, every one written.
 TEST(ContentStoreTest, twoWritersOnASmallQueueDropNothingThatReachesTheDisk) {
+    Threads::ThreadSystem threads(2);
+    Disk::FileSystem disk;
     constexpr std::uint64_t sRounds = 256;
     const std::filesystem::path folder = TestingOpenMW::currentTestDirPath() / "store";
-    Store store(folder, sSmallQueue);
+    Store store(threads, disk, folder, sSmallQueue);
     const ByteBuffer payload = payloadOf(sSmallQueue.mQueuedBytesMost / 2 + 1, 0);
     std::barrier rounds(2);
     const auto writeAll = [&](const std::uint64_t writer) {
@@ -721,17 +748,19 @@ TEST(ContentStoreTest, twoWritersOnASmallQueueDropNothingThatReachesTheDisk) {
 /// **Two stores writing one key leave one whole entry**, as a game and a tool may: each
 /// writes whole (`Platform::writeWhole`), through a temporary of its own.
 TEST(ContentStoreTest, twoStoresWritingOneKeyLeaveOneWholeEntry) {
+    Threads::ThreadSystem threads(2);
+    Disk::FileSystem disk;
     const std::filesystem::path folder = TestingOpenMW::currentTestDirPath() / "store";
     const ByteBuffer payload = payloadOf(sLarge, 9);
     {
-        Store first(folder, sPolicy);
-        Store second(folder, sPolicy);
+        Store first(threads, disk, folder, sPolicy);
+        Store second(threads, disk, folder, sPolicy);
         first.write(Filed{ .mKey = sKey, .mKind = sFact, .mVersion = 3, .mPayload = payload, .mSegmentEnds = {} });
         second.write(Filed{ .mKey = sKey, .mKind = sFact, .mVersion = 3, .mPayload = payload, .mSegmentEnds = {} });
     }
     EXPECT_EQ(countFiles(folder, ".partial"), 0u);
 
-    Store reader(folder, sPolicy);
+    Store reader(threads, disk, folder, sPolicy);
     ByteBuffer read;
     ASSERT_TRUE(reader.read(sKey, sFact, 3, read));
     EXPECT_EQ(read, payload);
@@ -741,9 +770,11 @@ TEST(ContentStoreTest, twoStoresWritingOneKeyLeaveOneWholeEntry) {
 /// opened with three kinds wrote what a store of two finds where it looks, its file moved into the first
 /// kind's folder. Left in its own kind's folder, the store of two never opens it.
 TEST(ContentStoreTest, aKindItsOwnerDoesNotHaveIsRefused) {
+    Threads::ThreadSystem threads(2);
+    Disk::FileSystem disk;
     const std::filesystem::path folder = TestingOpenMW::currentTestDirPath() / "store";
     {
-        Store store(folder, sPolicy);
+        Store store(threads, disk, folder, sPolicy);
         store.write(
             Filed{ .mKey = sKey, .mKind = sShape, .mVersion = 1, .mPayload = payloadOf(16, 1), .mSegmentEnds = {} }
         );
@@ -752,7 +783,7 @@ TEST(ContentStoreTest, aKindItsOwnerDoesNotHaveIsRefused) {
     static constexpr std::array<std::uint32_t, 2> sTwo{ 3, 7 };
     constexpr Policy twoKinds{ .mVersions = sTwo };
     {
-        Store untouched(folder, twoKinds);
+        Store untouched(threads, disk, folder, twoKinds);
         untouched.flush();
         ByteBuffer read;
         EXPECT_FALSE(untouched.read(sKey, sFact, 1, read));
@@ -763,7 +794,7 @@ TEST(ContentStoreTest, aKindItsOwnerDoesNotHaveIsRefused) {
         std::filesystem::rename(written, untouched.pathOf(sKey, sFact));
     }
 
-    Store fewer(folder, twoKinds);
+    Store fewer(threads, disk, folder, twoKinds);
     fewer.flush();
     ByteBuffer read;
     EXPECT_FALSE(fewer.read(sKey, sFact, 1, read));
@@ -777,9 +808,11 @@ TEST(ContentStoreTest, aKindItsOwnerDoesNotHaveIsRefused) {
 /// segment changed on disk fails that read, refuses and deletes the file. An entry filed with no segment ends
 /// opens as one segment, its whole payload.
 TEST(ContentStoreTest, anEntrysSegmentsReadAloneEachCheckedAgainstItsDigest) {
+    Threads::ThreadSystem threads(2);
+    Disk::FileSystem disk;
     const std::filesystem::path folder = TestingOpenMW::currentTestDirPath() / "store";
     const ByteBuffer payload = payloadOf(6000, 3);
-    Store store(folder, sPolicy);
+    Store store(threads, disk, folder, sPolicy);
     store.write(
         Filed{ .mKey = sKey, .mKind = sFact, .mVersion = 3, .mPayload = payload, .mSegmentEnds = { 1000, 5000, 6000 } }
     );
@@ -834,6 +867,8 @@ TEST(ContentStoreTest, anEntrysSegmentsReadAloneEachCheckedAgainstItsDigest) {
 /// is refused. **And the format before it reads as this one does**: the same file stating 3, as a store of the
 /// layout before wrote it, is read whole and left as it was written.
 TEST(ContentStoreTest, anEntryInTheFormatIsReadAsItWasWritten) {
+    Threads::ThreadSystem threads(2);
+    Disk::FileSystem disk;
     const std::filesystem::path folder = TestingOpenMW::currentTestDirPath() / "store";
     const std::filesystem::path path = folder / "v4" / "1" / "7" / "01" / "0123456789abcdeffedcba9876543210";
     const std::array<std::byte, 8> payload{ std::byte{ 1 }, std::byte{ 2 }, std::byte{ 3 }, std::byte{ 4 },
@@ -854,7 +889,7 @@ TEST(ContentStoreTest, anEntryInTheFormatIsReadAsItWasWritten) {
     EXPECT_EQ(Store::sEntryFormatOldest, 3u);
 
     {
-        Store store(folder, sPolicy);
+        Store store(threads, disk, folder, sPolicy);
         store.flush();
         EXPECT_EQ(store.pathOf(sKey, sMean), path);
         std::filesystem::create_directories(path.parent_path());
@@ -888,7 +923,7 @@ TEST(ContentStoreTest, anEntryInTheFormatIsReadAsItWasWritten) {
 
     bytes[5] ^= 1;
     writeAll(path, bytes);
-    Store again(folder, sPolicy);
+    Store again(threads, disk, folder, sPolicy);
     again.flush();
     ByteBuffer read;
     EXPECT_FALSE(again.read(sKey, sMean, 7, read)) << "the second segment's byte";
@@ -903,13 +938,15 @@ TEST(ContentStoreTest, anEntryInTheFormatIsReadAsItWasWritten) {
 /// folder and retires the second's, three names of files that stand, and takes the first's entry over in
 /// its turn.
 TEST(ContentStoreTest, anEntryAnotherKeptBuildFiledIsTakenOverAndNotMadeAgain) {
+    Threads::ThreadSystem threads(2);
+    Disk::FileSystem disk;
     const std::filesystem::path folder = TestingOpenMW::currentTestDirPath() / "store";
     static constexpr std::array<std::uint32_t, 3> sNext{ 4, 7, 1 };
     static constexpr std::array<std::uint32_t, 3> sLater{ 5, 7, 1 };
     constexpr Key sFourth{ { 5, 6 } };
     const ByteBuffer payload = payloadOf(sLarge, 5);
     {
-        Store first(folder, sPolicy);
+        Store first(threads, disk, folder, sPolicy);
         for (const Key& key : { sKey, sOther, sThird }) {
             first.write(Filed{ .mKey = key, .mKind = sFact, .mVersion = 3, .mPayload = payload, .mSegmentEnds = {} });
         }
@@ -917,7 +954,7 @@ TEST(ContentStoreTest, anEntryAnotherKeptBuildFiledIsTakenOverAndNotMadeAgain) {
     const std::filesystem::path left = folder / "v4" / "0" / "3" / "01" / "0123456789abcdeffedcba9876543210";
     const std::filesystem::path taken = folder / "v4" / "0" / "4" / "01" / "0123456789abcdeffedcba9876543210";
     {
-        Store next(folder, Policy{ .mVersions = sNext });
+        Store next(threads, disk, folder, Policy{ .mVersions = sNext });
         EXPECT_EQ(next.pathOf(sKey, sFact), taken);
         EXPECT_TRUE(next.holds(sKey, sFact)) << "asked before the start was waited for";
         EXPECT_TRUE(std::filesystem::equivalent(left, taken)) << "one file under two names";
@@ -944,14 +981,14 @@ TEST(ContentStoreTest, anEntryAnotherKeptBuildFiledIsTakenOverAndNotMadeAgain) {
         EXPECT_EQ(next.getStats().mAdopted, 3u) << "it stands in this build's folder now";
     }
     {
-        Store first(folder, sPolicy);
+        Store first(threads, disk, folder, sPolicy);
         ByteBuffer read;
         ASSERT_TRUE(first.read(sKey, sFact, 3, read)) << "the build that filed it";
         EXPECT_EQ(read, payload);
         EXPECT_EQ(first.getStats().mAdopted, 0u);
     }
 
-    Store later(folder, Policy{ .mVersions = sLater });
+    Store later(threads, disk, folder, Policy{ .mVersions = sLater });
     ByteBuffer read;
     ASSERT_TRUE(later.read(sKey, sFact, 3, read));
     EXPECT_EQ(read, payload);
@@ -977,6 +1014,8 @@ TEST(ContentStoreTest, anEntryAnotherKeptBuildFiledIsTakenOverAndNotMadeAgain) {
 /// Each marker a store of that layout has: one of 26.12.0's, tables of versions, and those not this build's;
 /// the eight bytes a release before it kept, which state no version; and none.
 TEST(ContentStoreTest, theLayoutBeforeIsTakenOverByTheFirstStoreMadeHere) {
+    Threads::ThreadSystem threads(2);
+    Disk::FileSystem disk;
     static constexpr std::array<std::uint32_t, 3> sNow{ 3, 7, 0 };
     constexpr Policy policy{ .mVersions = sNow };
     constexpr Key sOlderMean{ { 0x1111111111111111ull, 0x5555555555555555ull } };
@@ -1027,7 +1066,7 @@ TEST(ContentStoreTest, theLayoutBeforeIsTakenOverByTheFirstStoreMadeHere) {
         lay();
 
         {
-            Store store(folder, policy);
+            Store store(threads, disk, folder, policy);
             EXPECT_EQ(readAll(store.getDirectory() / "kept.records"), (std::vector<char>{ 'a', 'b', 'c' }))
                 << "read as soon as the store is made";
             EXPECT_EQ(store.pathOf(sKey, sFact), folder / "v4" / "0" / "3" / "01" / "0123456789abcdeffedcba9876543210");
@@ -1057,13 +1096,13 @@ TEST(ContentStoreTest, theLayoutBeforeIsTakenOverByTheFirstStoreMadeHere) {
             EXPECT_EQ(readAll(folder / "v4" / "versions"), markerOf(3, { 3, 7, 0 })) << "this build's alone";
         }
         {
-            Store again(folder, policy);
+            Store again(threads, disk, folder, policy);
             again.flushRetired();
             EXPECT_EQ(again.getStats().mOutdated, 0u);
         }
 
         lay();
-        Store started(folder, policy);
+        Store started(threads, disk, folder, policy);
         started.flushRetired();
         EXPECT_EQ(started.getStats().mOutdated, 6u + markerFiles);
         EXPECT_FALSE(std::filesystem::exists(older));
@@ -1077,6 +1116,8 @@ TEST(ContentStoreTest, theLayoutBeforeIsTakenOverByTheFirstStoreMadeHere) {
 /// this layout has none of yet. A store made then moves what is left and reads both entries, the fact from
 /// where the first left it.
 TEST(ContentStoreTest, aTakeOverCutShortGoesOnAtTheNextStoreMade) {
+    Threads::ThreadSystem threads(2);
+    Disk::FileSystem disk;
     const std::filesystem::path folder = TestingOpenMW::currentTestDirPath() / "store";
     const ByteBuffer fact = payloadOf(24, 1);
     const ByteBuffer mean = payloadOf(40, 2);
@@ -1098,7 +1139,7 @@ TEST(ContentStoreTest, aTakeOverCutShortGoesOnAtTheNextStoreMade) {
     );
     writeAll(folder / "v3" / "versions", markerOf(3, { 3, 7, 1 }));
 
-    Store store(folder, sPolicy);
+    Store store(threads, disk, folder, sPolicy);
     ByteBuffer read;
     ASSERT_TRUE(store.read(sKey, sFact, 3, read));
     EXPECT_EQ(read, fact);
@@ -1116,10 +1157,12 @@ TEST(ContentStoreTest, aTakeOverCutShortGoesOnAtTheNextStoreMade) {
 /// the mean over, where a marker read as none had it retire the folder; and the first build, started again
 /// on the marker the second wrote, retires nothing of the second's, nor of its own third kind.
 TEST(ContentStoreTest, aMarkerOfAnotherCountOfKindsIsReadByTheKindsTheTwoShare) {
+    Threads::ThreadSystem threads(2);
+    Disk::FileSystem disk;
     const std::filesystem::path folder = TestingOpenMW::currentTestDirPath() / "store";
     static constexpr std::array<std::uint32_t, 2> sFewer{ 3, 8 };
     {
-        Store three(folder, sPolicy);
+        Store three(threads, disk, folder, sPolicy);
         three.write(
             Filed{ .mKey = sKey, .mKind = sMean, .mVersion = 7, .mPayload = payloadOf(16, 1), .mSegmentEnds = {} }
         );
@@ -1128,14 +1171,14 @@ TEST(ContentStoreTest, aMarkerOfAnotherCountOfKindsIsReadByTheKindsTheTwoShare) 
         );
     }
     {
-        Store two(folder, Policy{ .mVersions = sFewer });
+        Store two(threads, disk, folder, Policy{ .mVersions = sFewer });
         two.flushRetired();
         EXPECT_EQ(two.getStats().mOutdated, 0u);
         EXPECT_TRUE(two.holds(sKey, sMean));
         EXPECT_EQ(two.getStats().mAdopted, 1u);
     }
 
-    Store three(folder, sPolicy);
+    Store three(threads, disk, folder, sPolicy);
     three.flushRetired();
     EXPECT_EQ(three.getStats().mOutdated, 0u);
     EXPECT_TRUE(std::filesystem::exists(folder / "v4" / "1" / "8" / "01" / "0123456789abcdeffedcba9876543210"));

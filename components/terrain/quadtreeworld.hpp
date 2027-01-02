@@ -3,8 +3,8 @@
 #include <atomic>
 #include <cstdint>
 #include <memory>
-#include <mutex>
 
+#include <components/common/locking/mutex.hpp>
 #include <components/esm/refid.hpp>
 
 #include "terraingrid.hpp"
@@ -130,7 +130,7 @@ private:
 
     std::vector<ChunkManager*> mChunkManagers;
 
-    std::mutex mQuadTreeMutex;
+    Mutex mQuadTreeMutex{ "quad tree" };
     bool mQuadTreeBuilt = false;
     float mLodFactor;
     std::int32_t mVertexLodMod;

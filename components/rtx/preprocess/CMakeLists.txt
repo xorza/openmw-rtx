@@ -5,6 +5,7 @@ add_subdirectory(texture)
 openmw_add_library(
     openmw-rtx-preprocess
     DEPENDS
+        openmw-common-locking
         openmw-common-bytes
         openmw-common-containers
         openmw-components
@@ -20,7 +21,6 @@ openmw_add_library(
     PRIVATE_DEPENDS
         openmw-common-time
         openmw-crash-notes
-        openmw-platform
     SOURCES
         contentpreprocessor.cpp
         imagederivation.cpp

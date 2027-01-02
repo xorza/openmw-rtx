@@ -27,7 +27,7 @@ SessionResult runHosted(const Command& command, HostedRun run) {
     // somebody closes both have to be reported, and only the first ever reaches `finish` — so
     // what the run came to is asked for once the engine has gone, off what the run noted on
     // every frame it still had a world to note it from.
-    Session session(std::move(request));
+    Session session(command.mThreads, command.mDisk, std::move(request));
 
     {
         HostedGame game(command, session.getRequest());
@@ -58,7 +58,7 @@ SessionResult runHosted(const Command& command, HostedRun run) {
 
 NavResult runNav(const Command& command, NavPlan plan) {
     prepareHost(command, plan.mRun);
-    NavRun run(plan.mRun.mRequest, std::move(plan.mAsk));
+    NavRun run(command.mThreads, command.mDisk, plan.mRun.mRequest, std::move(plan.mAsk));
     {
         HostedGame game(command, plan.mRun.mRequest);
         game.go(run);

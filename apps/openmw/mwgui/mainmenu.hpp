@@ -3,10 +3,16 @@
 #include <cstdint>
 #include <memory>
 #include <optional>
-#include <thread>
+#include <stop_token>
+
+#include <components/threads/thread.hpp>
 
 #include "savegamedialog.hpp"
 #include "windowbase.hpp"
+
+namespace Threads {
+class ThreadSystem;
+}
 
 namespace Gui {
 class ImageButton;
@@ -24,13 +30,12 @@ class VideoWidget;
 class MenuVideo {
     MyGUI::ImageBox* mVideoBackground;
     VideoWidget* mVideo;
-    std::thread mThread;
-    bool mRunning = true;
+    Threads::Thread mThread;
 
-    void run();
+    void run(const std::stop_token& stop);
 
 public:
-    explicit MenuVideo(const VFS::Manager* vfs);
+    MenuVideo(Threads::ThreadSystem& threads, const VFS::Manager* vfs);
     void resize(std::int32_t screenWidth, std::int32_t screenHeight);
     void commitFrame();
     ~MenuVideo();
@@ -43,7 +48,13 @@ class MainMenu : public WindowBase {
     bool mHasAnimatedMenu;
 
 public:
-    MainMenu(std::int32_t w, std::int32_t h, const VFS::Manager* vfs, const std::string& versionDescription);
+    MainMenu(
+        Threads::ThreadSystem& threads,
+        std::int32_t w,
+        std::int32_t h,
+        const VFS::Manager* vfs,
+        const std::string& versionDescription
+    );
 
     void onResChange(std::int32_t w, std::int32_t h) override;
     bool onControllerButtonEvent(const SDL_GamepadButtonEvent& arg) override;
@@ -55,6 +66,7 @@ public:
     bool exit() override;
 
 private:
+    Threads::ThreadSystem& mThreads;
     const VFS::Manager* mVFS;
 
     MyGUI::Widget* mButtonBox = nullptr;

@@ -8,6 +8,10 @@
 #include <components/contentstore/stampedrecords.hpp>
 #include <components/rtx/preprocess/sourceindex.hpp>
 
+namespace Disk {
+class FileSystem;
+}
+
 namespace ContentStore {
 class Store;
 }
@@ -22,10 +26,12 @@ public:
     /// The index's file's name beside the store's entries.
     static constexpr std::string_view sIndexName = "sources.index";
 
+    /// @param disk what the index is read through.
     /// @param store the store the index stands beside, which outlives this.
     /// @param day the day this session names its records on, since the epoch (`ContentPipeline::getDay`).
     /// @param every how long after one write of the index the next waits.
     KeptSources(
+        Disk::FileSystem& disk,
         ContentStore::Store& store,
         std::uint32_t day,
         std::chrono::steady_clock::duration every = ContentStore::RecordWrites::sEvery

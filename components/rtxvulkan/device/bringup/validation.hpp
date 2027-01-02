@@ -1,12 +1,13 @@
 #pragma once
 
-#include <mutex>
 #include <span>
 #include <string>
 #include <thread>
 #include <vector>
 
 #include <vulkan/vulkan_core.h>
+
+#include <components/common/locking/mutex.hpp>
 
 namespace RtxVulkan {
 struct ValidationMessage {
@@ -69,7 +70,7 @@ private:
     };
 
     const bool mAbortOnError;
-    mutable std::mutex mMutex;
+    mutable Mutex mMutex{ "validation log" };
     std::vector<ValidationMessage> mErrors;
 
     /// Every adoption standing, under `mMutex`: one a worker of a pass that compiles, at most a thread a core.

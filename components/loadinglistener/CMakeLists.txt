@@ -3,6 +3,7 @@ openmw_add_library(
     openmw-loadinglistener
     UPSTREAM
     DEPENDS
+        openmw-common-locking
         openmw-threads
     SOURCES
         asynclistener.cpp

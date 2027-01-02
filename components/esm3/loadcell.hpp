@@ -12,6 +12,10 @@
 
 #include "cellref.hpp"
 
+namespace Disk {
+class FileSystem;
+}
+
 namespace MWWorld {
 class ESMStore;
 }
@@ -115,7 +119,7 @@ struct Cell {
     // somewhere other than the file system, you need to pre-open the
     // ESMReader, and the filename must match the stored filename
     // exactly.
-    void restore(ESMReader& esm, std::size_t iCtx) const;
+    void restore(Disk::FileSystem& disk, ESMReader& esm, std::size_t iCtx) const;
 
     std::string getDescription() const;
     ///< Return a short string describing the cell (mostly used for debugging/logging purpose)

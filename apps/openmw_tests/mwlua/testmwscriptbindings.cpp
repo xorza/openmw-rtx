@@ -18,12 +18,14 @@
 #include <apps/openmw/mwworld/worldimp.hpp>
 #include <apps/openmw/mwworld/worldmodel.hpp>
 #include <apps/openmw_tests/mwscript/testutils.hpp>
+#include <components/disk/filesystem.hpp>
 #include <components/esm3/esmreader.hpp>
 #include <components/esm3/esmwriter.hpp>
 #include <components/esm3/loaddial.hpp>
 #include <components/esm3/loadnpc.hpp>
 #include <components/esm3/loadscpt.hpp>
 #include <components/lua/luastate.hpp>
+#include <components/threads/threadsystem.hpp>
 #include <components/translation/translation.hpp>
 
 namespace MWLua {
@@ -34,7 +36,9 @@ class MWLuaMWScriptBindingsTest : public testing::Test {
 protected:
     MWBase::Environment mEnvironment;
     MWWorld::LoadedContent mContent;
-    MWWorld::World mWorld{ mContent, nullptr, -1, {}, {}, {} };
+    Threads::ThreadSystem mThreads{ 2 };
+    Disk::FileSystem mDisk;
+    MWWorld::World mWorld{ mThreads, mDisk, mContent, nullptr, -1, {}, {}, {} };
     MWWorld::ESMStore& mStore = mWorld.getStore();
     MWWorld::WorldModel& mWorldModel = mWorld.getWorldModel();
     TestCompilerContext mCompilerContext;
@@ -42,7 +46,7 @@ protected:
     Compiler::Extensions mExtensions;
     Translation::Storage mTranslations;
     MWDialogue::DialogueManager mDialogueManager{ mExtensions, mTranslations };
-    LuaManager mLuaManager{ nullptr, {} };
+    LuaManager mLuaManager{ mDisk, nullptr, {} };
     LuaUtil::LuaState mLua{ nullptr, nullptr };
     const ESM::RefId mScriptId = ESM::RefId::stringRefId("result_locals");
     const ESM::RefId mActorId = ESM::RefId::stringRefId("result_actor");

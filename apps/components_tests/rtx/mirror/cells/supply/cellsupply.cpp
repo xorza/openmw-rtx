@@ -18,6 +18,7 @@
 #include <components/testing/allocations.hpp>
 #include <components/testing/bound.hpp>
 #include <components/testing/fakeland.hpp>
+#include <components/threads/threadsystem.hpp>
 
 namespace Rtx::Testing {
 namespace {
@@ -28,10 +29,11 @@ namespace {
 /// publish reaches the heap: a list grown where it is handed grew by how far the reader lagged. Nothing is
 /// lost on the way: the two reads after are made in the two cells given back, and in no new one.
 TEST(RtxCellSupplyTest, whatIsGivenBackIsHandedAtOnceIntoRoomTheReaderMade) {
+    Threads::ThreadSystem threads(2);
     ArmedLand land;
     FewStatics storage;
     FewContent content;
-    CellSupply supply;
+    CellSupply supply(threads);
     supply.follow(
         CellWorld{
             .mStorage = &storage,
@@ -119,10 +121,11 @@ TEST(RtxCellSupplyTest, whatIsGivenBackIsHandedAtOnceIntoRoomTheReaderMade) {
 /// held inside the eye's cell while the eye leaves for a cell ten away, past what the band keeps; let go, it
 /// files the new band's cell and nothing of the old one.
 TEST(RtxCellSupplyTest, aReadNoBandKeepsAsItEndsIsGivenBackAndTheReaderReadsOn) {
+    Threads::ThreadSystem threads(2);
     TestingOpenMW::FakeLand land;
     FewStatics storage;
     HeldContent content;
-    CellSupply supply;
+    CellSupply supply(threads);
     supply.follow(
         CellWorld{
             .mStorage = &storage,

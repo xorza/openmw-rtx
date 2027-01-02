@@ -47,25 +47,25 @@ const std::shared_ptr<Resource::BulletShapeInstance>& Object::getShapeInstance()
 }
 
 void Object::setScale(float scale) {
-    std::unique_lock<std::mutex> lock(mPositionMutex);
+    std::unique_lock lock(mPositionMutex);
     mScale = { scale, scale, scale };
     mScaleUpdatePending = true;
 }
 
 void Object::setRotation(const osg::Quat& quat) {
-    std::unique_lock<std::mutex> lock(mPositionMutex);
+    std::unique_lock lock(mPositionMutex);
     mRotation = quat;
     mTransformUpdatePending = true;
 }
 
 void Object::updatePosition() {
-    std::unique_lock<std::mutex> lock(mPositionMutex);
+    std::unique_lock lock(mPositionMutex);
     mPosition = Convert::toOsg(mPtr.getRefData().getWorldPosition().fromOrigin());
     mTransformUpdatePending = true;
 }
 
 void Object::commitPositionChange() {
-    std::unique_lock<std::mutex> lock(mPositionMutex);
+    std::unique_lock lock(mPositionMutex);
     if (mScaleUpdatePending) {
         mShapeInstance->setLocalScaling(mScale);
         mScaleUpdatePending = false;
@@ -80,7 +80,7 @@ void Object::commitPositionChange() {
 }
 
 btTransform Object::getTransform() const {
-    std::unique_lock<std::mutex> lock(mPositionMutex);
+    std::unique_lock lock(mPositionMutex);
     btTransform trans;
     trans.setOrigin(Convert::toBullet(mPosition));
     trans.setRotation(Convert::toBullet(mRotation));

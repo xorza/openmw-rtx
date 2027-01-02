@@ -18,7 +18,7 @@ struct Verb {
     std::string_view mArguments;
     std::size_t mLeast;
     std::size_t mMost;
-    void (*mRun)(RtxBuild::Arguments);
+    void (*mRun)(Disk::FileSystem&, RtxBuild::Arguments);
 };
 
 constexpr std::size_t sUnbounded = std::numeric_limits<std::size_t>::max();
@@ -43,7 +43,7 @@ std::int32_t usage(std::ostream& errors) {
 } // namespace
 
 namespace RtxBuild {
-std::int32_t run(const std::span<char* const> line, std::ostream& errors) {
+std::int32_t run(Disk::FileSystem& disk, const std::span<char* const> line, std::ostream& errors) {
     if (line.size() < 2) {
         return usage(errors);
     }
@@ -62,7 +62,7 @@ std::int32_t run(const std::span<char* const> line, std::ostream& errors) {
     }
 
     try {
-        found->mRun(arguments);
+        found->mRun(disk, arguments);
         return 0;
     } catch (const std::exception& error) {
         errors << "openmw-rtx-build " << name << ": " << error.what() << '\n';

@@ -8,12 +8,15 @@
 #include <apps/openmw/mwgui/debugwindow.hpp>
 #include <apps/openmw/mwrender/rtx/playedhost.hpp>
 #include <components/crashcatcher/crashinstall.hpp>
+#include <components/disk/filesystem.hpp>
 #include <components/fallback/fallback.hpp>
 #include <components/fallback/validate.hpp>
 #include <components/files/configurationmanager.hpp>
 #include <components/platform/platform.hpp>
+#include <components/platform/process.hpp>
 #include <components/settings/values.hpp>
 #include <components/startup/logging.hpp>
+#include <components/threads/threadsystem.hpp>
 #include <components/version/version.hpp>
 
 #include "engine.hpp"
@@ -30,7 +33,13 @@
  * \retval false - Error
  */
 namespace {
-bool parseOptions(std::int32_t argc, char** argv, OMW::Engine& engine, Files::ConfigurationManager& cfgMgr) {
+bool parseOptions(
+    std::int32_t argc,
+    char** argv,
+    OMW::Engine& engine,
+    Disk::FileSystem& disk,
+    Files::ConfigurationManager& cfgMgr
+) {
     // Create a local alias for brevity
     namespace bpo = boost::program_options;
     using StringsVector = std::vector<std::string>;
@@ -58,7 +67,7 @@ bool parseOptions(std::int32_t argc, char** argv, OMW::Engine& engine, Files::Co
     Startup::setupLogging(cfgMgr.getLogPath(), cfgMgr.getUserDataPath(), "OpenMW");
     Log(Debug::Info) << Version::getOpenmwVersionDescription();
 
-    Settings::Manager::load(cfgMgr);
+    Settings::Manager::load(disk, cfgMgr);
     Crash::setHangLimit(std::chrono::seconds(Settings::general().mCrashHangSeconds));
 
     MWGui::DebugWindow::startLogRecording();
@@ -185,12 +194,14 @@ std::int32_t runApplication(std::int32_t argc, char* argv[]) {
     Platform::init();
 
     osg::setNotifyHandler(new OSGLogHandler());
-    Files::ConfigurationManager cfgMgr;
+    Threads::ThreadSystem threads(Platform::Process::usableCpuCount());
+    Disk::FileSystem disk;
+    Files::ConfigurationManager cfgMgr(disk);
     MWRender::PlayedHost host(cfgMgr);
-    std::unique_ptr<OMW::Engine> engine = std::make_unique<OMW::Engine>(cfgMgr);
+    std::unique_ptr<OMW::Engine> engine = std::make_unique<OMW::Engine>(cfgMgr, threads, disk);
     engine->setHost(host);
 
-    if (parseOptions(argc, argv, *engine, cfgMgr)) {
+    if (parseOptions(argc, argv, *engine, disk, cfgMgr)) {
         engine->go();
     }
 

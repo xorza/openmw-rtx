@@ -8,6 +8,7 @@
 
 namespace RtxVulkan {
 TracePasses::TracePasses(
+    Threads::ThreadSystem& threads,
     const Device& device,
     const SetLayout& textureLayout,
     const bool counting,
@@ -19,6 +20,7 @@ TracePasses::TracePasses(
     , mFog(FogVolume::describeLayout(device))
     , mInputs(device, textureLayout, mChannels, mFog)
     , mKernels(
+          threads,
           device,
           mInputs.layouts(),
           KernelOptions{ .mCounting = counting, .mSpecialize = specialize, .mMasks = masks }

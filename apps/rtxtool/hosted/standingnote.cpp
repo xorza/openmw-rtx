@@ -7,18 +7,12 @@
 #include <span>
 #include <string_view>
 
-#include <osg/Vec3d>
-
 #include <apps/openmw/mwbase/environment.hpp>
 #include <apps/openmw/mwbase/world.hpp>
-#include <apps/openmw/mwrender/camera.hpp>
-#include <apps/openmw/mwrender/renderingmanager.hpp>
 #include <apps/openmw/mwworld/cell.hpp>
 #include <apps/openmw/mwworld/cellstore.hpp>
 #include <apps/openmw/mwworld/ptr.hpp>
-#include <apps/openmw/mwworld/timestamp.hpp>
 #include <apps/rtxtool/model/stopdescription.hpp>
-#include <components/convert/convert.hpp>
 #include <components/measures/worldposition.hpp>
 #include <components/sky/weather.hpp>
 
@@ -36,21 +30,20 @@ void StandingNote::begin(const Place& place, const std::int32_t firstDay) {
     mNotedCell = ESM::RefId();
 }
 
-void StandingNote::take(const Rtx::AirClock& air) {
-    MWBase::World& world = *MWBase::Environment::get().getWorld();
-    const MWRender::Camera& camera = *world.getRenderingManager()->getCamera();
-    const MWWorld::TimeStamp now = world.getTimeStamp();
-
-    const Measures::WorldPosition at(Convert::toGlm(camera.getPosition()));
-
+void StandingNote::take(const GameReading& game, const Rtx::AirClock& air) {
     // Assigned field by field into the note it already holds, which `begin` made.
     Place& stood = *mStood;
-    stood.mStand.mEye = at;
+    stood.mStand.mEye = game.mEye;
+    // A point far along the direction and not one a unit ahead: a float ulp where Morrowind's
+    // cells are is a hundredth of a unit, so two points a unit apart name a direction a fifth
+    // of a degree out. A view file holds a `look`, and a landmark's distance is what makes one
+    // readable.
+    stood.mStand.mLook = game.mEye + game.mForward * sLookAhead;
 
     // The cell the player stands in now, and not the one the stop began in: a window walked through a door
     // stands in the interior, whose coordinates are its own, and a note naming the exterior it left puts them
     // somewhere else. Spelt again only where the cell changed, so a frame that stays in one builds no string.
-    const MWWorld::CellStore* const standing = world.getPlayerPtr().getCell();
+    const MWWorld::CellStore* const standing = MWBase::Environment::get().getWorld()->getPlayerPtr().getCell();
     if (standing != nullptr && standing->getCell()->getId() != mNotedCell) {
         const MWWorld::Cell& cell = *standing->getCell();
         stood.mStand.mCell = cell.isExterior() ? CellAddress::exterior(cell.getGridX(), cell.getGridY())
@@ -58,21 +51,14 @@ void StandingNote::take(const Rtx::AirClock& air) {
         mNotedCell = cell.getId();
     }
 
-    // A point far along the direction and not one a unit ahead: a float ulp where Morrowind's
-    // cells are is a hundredth of a unit, so two points a unit apart name a direction a fifth
-    // of a degree out. A view file holds a `look`, and a landmark's distance is what makes one
-    // readable.
-    stood.mStand.mLook = at + Convert::toGlm(camera.getOrient() * osg::Vec3d(0.0, sLookAhead, 0.0));
-    stood.mSky.mHour = now.getHour();
+    stood.mSky.mHour = game.mHour;
     // Counted from the new game's day, as `--day` and a key's `day` are, so the line read back
     // stands on the day it was noted on.
-    stood.mSky.mDay = now.getDay() - mFirstDay;
-    stood.mSky.mWeather = Sky::weatherOfScriptId(world.getCurrentWeatherScriptId());
+    stood.mSky.mDay = game.mDay - mFirstDay;
+    stood.mSky.mWeather = game.mWeather;
 
-    // The factor the weather system counts down from one, so what is noted counts up.
-    const std::optional<Sky::Weather> arriving = Sky::weatherOfScriptId(world.getNextWeatherScriptId());
-    mArriving = arriving.has_value() ? Sky::nameOf(*arriving) : std::string_view();
-    mCrossed = 1.0f - world.getWeatherTransition();
+    mArriving = game.mArriving.has_value() ? Sky::nameOf(*game.mArriving) : std::string_view();
+    mCrossed = game.mCrossed;
 
     stood.mSky.mAir = air;
 }

@@ -120,9 +120,10 @@ bool takePath(std::span<const std::byte>& from, std::string& path) {
 }
 } // namespace
 
-SourceIndex::SourceIndex(const std::filesystem::path& path) {
+SourceIndex::SourceIndex(Disk::FileSystem& disk, const std::filesystem::path& path) {
     ByteBuffer bytes;
-    std::optional<std::span<const std::byte>> body = ContentStore::RecordFile::read(path, sKind, signatureNow(), bytes);
+    std::optional<std::span<const std::byte>> body
+        = ContentStore::RecordFile::read(disk, path, sKind, signatureNow(), bytes);
     if (!body.has_value()) {
         return;
     }

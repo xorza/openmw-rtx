@@ -20,6 +20,10 @@
 #include <components/common/bytes/valuebytes.hpp>
 #include <components/common/text/algorithm.hpp>
 
+namespace Disk {
+class FileSystem;
+}
+
 namespace ContentStore {
 class Store;
 }
@@ -231,6 +235,7 @@ std::optional<std::span<const std::byte>> bodyOf(
 /// Reads the file at `path` into `bytes` and answers its body there (`bodyOf`), or nothing where it does not
 /// read or is no such file.
 std::optional<std::span<const std::byte>> read(
+    Disk::FileSystem& disk,
     const std::filesystem::path& path,
     const RecordFileKind& kind,
     std::uint64_t signature,

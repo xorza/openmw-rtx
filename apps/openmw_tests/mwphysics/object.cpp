@@ -19,6 +19,7 @@
 #include <components/esm3/cellref.hpp>
 #include <components/esm3/loadstat.hpp>
 #include <components/resource/bulletshape.hpp>
+#include <components/threads/threadsystem.hpp>
 
 #include "farroom.hpp"
 
@@ -37,7 +38,8 @@ TEST(PhysicsObjectTest, anObjectCollidesAtItsReferencesPlace) {
     reference.mData.setWorldPosition(place);
 
     Testing::FarRoom room;
-    PhysicsTaskScheduler scheduler(1.0f / 60.0f, &room.getWorld());
+    Threads::ThreadSystem threads(2);
+    PhysicsTaskScheduler scheduler(threads, 1.0f / 60.0f, &room.getWorld());
     auto shape = std::make_shared<Resource::BulletShape>();
     shape->mCollisionShape = Resource::CollisionShapePtr(new btBoxShape(btVector3(1.0, 1.0, 1.0)));
     Object object(

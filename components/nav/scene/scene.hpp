@@ -17,6 +17,7 @@
 #include <boost/geometry/index/rtree.hpp>
 #include <osg/Vec2i>
 
+#include <components/common/locking/mutex.hpp>
 #include <components/nav/tile/buildsettings.hpp>
 #include <components/nav/tile/groundbuilder.hpp>
 #include <components/nav/tile/tilegeometry.hpp>
@@ -130,7 +131,7 @@ private:
     const std::chrono::nanoseconds mRestTime;
 
     /// One that nests, as an edit does: the game places an object while it is placing another.
-    mutable std::recursive_mutex mMutex;
+    mutable RecursiveMutex mMutex{ "navigator scene" };
 
     /// How many edits are open, one inside the other. The editing thread's alone.
     std::uint32_t mEdits = 0;
@@ -245,7 +246,7 @@ private:
     }
 
     Scene& mScene;
-    std::unique_lock<std::recursive_mutex> mLock;
+    std::unique_lock<RecursiveMutex> mLock;
 };
 
 inline SceneEdit Scene::edit() {

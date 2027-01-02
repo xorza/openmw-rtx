@@ -105,9 +105,13 @@ std::string describeStatistics(
     return line;
 }
 
-PipelineReport::PipelineReport(const LogicalDevice& device, const std::filesystem::path& codeFolder)
+PipelineReport::PipelineReport(
+    Disk::FileSystem& disk,
+    const LogicalDevice& device,
+    const std::filesystem::path& codeFolder
+)
     : mDevice(device)
-    , mCode(codeFolder.empty() ? nullptr : std::make_unique<PipelineCodeFolder>(codeFolder))
+    , mCode(codeFolder.empty() ? nullptr : std::make_unique<PipelineCodeFolder>(disk, codeFolder))
     , mTally(
           std::make_unique<PipelineTally>(
               std::chrono::steady_clock::now(),

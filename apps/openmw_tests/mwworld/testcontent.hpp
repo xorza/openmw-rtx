@@ -7,6 +7,7 @@
 
 #include <apps/openmw/mwworld/esmloader.hpp>
 #include <apps/openmw/mwworld/esmstore.hpp>
+#include <components/disk/filesystem.hpp>
 #include <components/esm/gameformat.hpp>
 #include <components/esm3/readerscache.hpp>
 #include <components/vfs/manager.hpp>
@@ -15,7 +16,8 @@ namespace MWWorld::Testing {
 /// The content files of a test, read one after another as the game reads them.
 class TestContent {
 public:
-    ESM::ReadersCache mReaders;
+    Disk::FileSystem mDisk;
+    ESM::ReadersCache mReaders{ mDisk };
     ESMStore mStore;
 
     void read(const std::filesystem::path& file) {
@@ -30,6 +32,6 @@ public:
 private:
     VFS::Manager mVFS;
     std::vector<ESM::GameFormat> mFormats;
-    EsmLoader mLoader{ mStore, mReaders, mVFS, nullptr, mFormats };
+    EsmLoader mLoader{ mDisk, mStore, mReaders, mVFS, nullptr, mFormats };
 };
 } // namespace MWWorld::Testing

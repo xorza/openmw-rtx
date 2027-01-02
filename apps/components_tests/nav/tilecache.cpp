@@ -11,6 +11,7 @@
 
 #include <components/contentstore/key.hpp>
 #include <components/contentstore/store.hpp>
+#include <components/disk/filesystem.hpp>
 #include <components/nav/store/placeindex.hpp>
 #include <components/nav/store/tilecache.hpp>
 #include <components/nav/store/tilepack.hpp>
@@ -22,6 +23,7 @@
 #include <components/resource/cachebudget.hpp>
 #include <components/testing/allocations.hpp>
 #include <components/testing/util.hpp>
+#include <components/threads/threadsystem.hpp>
 
 namespace Nav {
 namespace {
@@ -110,7 +112,9 @@ TEST(NavTilePackTest, aTileIsFoundByItsWholeKey) {
 
 /// **A second tile of a place reads no file**, and what the cache held leaves the budget with it.
 TEST_F(NavTileCacheTest, aPlaceIsReadOnceForAllItsTiles) {
-    TileStore store(mFolder);
+    Threads::ThreadSystem threads(2);
+    Disk::FileSystem disk;
+    TileStore store(threads, disk, mFolder);
     writePlace(store);
     {
         TileCache cache(&store, mBudget, makeIndex());
@@ -139,11 +143,13 @@ TEST_F(NavTileCacheTest, aPlaceIsReadOnceForAllItsTiles) {
 /// **A place whose file went, or that lacks the tile, is read once**, and its tile is then play's own: kept, and read
 /// off a file of its own in the next session.
 TEST_F(NavTileCacheTest, aPlaceThatDoesNotAnswerIsReadOnceAndLeftToPlay) {
+    Threads::ThreadSystem threads(2);
+    Disk::FileSystem disk;
     for (const bool isGone : { true, false }) {
         SCOPED_TRACE(isGone);
         const std::filesystem::path folder = mFolder / (isGone ? "gone" : "lacking");
         {
-            TileStore store(folder);
+            TileStore store(threads, disk, folder);
             if (!isGone) {
                 store.writePlace(mPlace, std::vector<StoredTile>{ { .mKey = makeKey(4), .mMesh = mOther } });
             }
@@ -165,7 +171,7 @@ TEST_F(NavTileCacheTest, aPlaceThatDoesNotAnswerIsReadOnceAndLeftToPlay) {
             store.flush();
         }
 
-        TileStore store(folder);
+        TileStore store(threads, disk, folder);
         const ContentStore::Stats before = store.getStats();
         TileCache cache(&store, mBudget, makeIndex());
         for (std::size_t asked = 0; asked < 2; ++asked) {

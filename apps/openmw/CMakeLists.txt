@@ -148,6 +148,7 @@ target_sources(
         mwgui/companionwindow.cpp
         mwgui/confirmationdialog.cpp
         mwgui/console.cpp
+        mwgui/consolehistory.cpp
         mwgui/container.cpp
         mwgui/containeritemmodel.cpp
         mwgui/controllerbuttonsoverlay.cpp
@@ -233,6 +234,7 @@ target_sources(
                 mwgui/companionwindow.hpp
                 mwgui/confirmationdialog.hpp
                 mwgui/console.hpp
+                mwgui/consolehistory.hpp
                 mwgui/container.hpp
                 mwgui/containeritemmodel.hpp
                 mwgui/controllerbuttonsoverlay.hpp
@@ -847,7 +849,6 @@ target_sources(
     PRIVATE
         mwsound/ffmpegdecoder.cpp
         mwsound/headcache.cpp
-        mwsound/idlepriority.cpp
         mwsound/loudness.cpp
         mwsound/movieaudiofactory.cpp
         mwsound/openaloutput.cpp
@@ -862,7 +863,6 @@ target_sources(
                 mwsound/constants.hpp
                 mwsound/ffmpegdecoder.hpp
                 mwsound/headcache.hpp
-                mwsound/idlepriority.hpp
                 mwsound/loudness.hpp
                 mwsound/movieaudiofactory.hpp
                 mwsound/objectpool.hpp
@@ -1029,6 +1029,8 @@ set(game_depends
     openmw-common-bytes
     openmw-common-containers
     openmw-common-language
+    openmw-common-locking
+    openmw-disk
     openmw-common-math
     openmw-common-random
     openmw-common-text

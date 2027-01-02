@@ -21,6 +21,16 @@
 #include <components/rtx/renderer/framespend.hpp>
 #include <components/rtx/renderer/renderer.hpp>
 
+#include "gamereading.hpp"
+
+namespace Disk {
+class FileSystem;
+}
+
+namespace Threads {
+class ThreadSystem;
+}
+
 namespace MWRender {
 struct FrameContext;
 struct FrameReport;
@@ -51,7 +61,7 @@ public:
     };
 
     /// Measures the stops of `request` into `record`.
-    Measurer(const SessionRequest& request, RunRecord& record);
+    Measurer(Threads::ThreadSystem& threads, Disk::FileSystem& disk, const SessionRequest& request, RunRecord& record);
 
     /// Reserves every series at the longest of `stops`, so no measured frame grows one: once their lengths
     /// are settled (`settleStops`).
@@ -92,16 +102,18 @@ public:
         const Stop& stop,
         const MWRender::FrameContext& context,
         const MWRender::FrameReport& report,
+        const GameReading& game,
         bool arrived
     );
 
     /// Closes `stop` on the frame `report` is of, its last measured one: waits out the frames
     /// still on the queue, writes what the stop asked through `writer`, and gives back the place
-    /// it came to, `travelled` of its route flown.
+    /// it came to, `travelled` of its route flown. `game` is what the frame read.
     BenchPlace finish(
         const Stop& stop,
         const MWRender::FrameContext& context,
         const MWRender::FrameReport& report,
+        const GameReading& game,
         float travelled,
         StopWriter& writer
     );
@@ -186,6 +198,7 @@ private:
         void restart() { Common::reuseKeeping(*this, &Progress::mSamples, &Progress::mGpu); }
     };
 
+    Disk::FileSystem& mDisk;
     const SessionRequest& mRequest;
     RunRecord& mRecord;
 

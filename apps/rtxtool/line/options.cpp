@@ -29,6 +29,7 @@
 #include <apps/rtxtool/pictures/noise.hpp>
 #include <components/common/language/namedenum.hpp>
 #include <components/common/language/result.hpp>
+#include <components/disk/filesystem.hpp>
 #include <components/fallback/validate.hpp>
 #include <components/files/configurationmanager.hpp>
 #include <components/measures/constants.hpp>
@@ -1584,7 +1585,7 @@ ToolOptions makeOptions(const Rtx::ValidationLevel validationByDefault) {
     return result;
 }
 
-ToolLine ToolOptions::read(const bpo::variables_map& variables, const Verb verb) const {
+ToolLine ToolOptions::read(Disk::FileSystem& disk, const bpo::variables_map& variables, const Verb verb) const {
     const auto named = [&](const char* name) { return variables.contains(name) && !variables[name].defaulted(); };
     const auto text = [&](const char* name) -> const std::string& { return variables[name].as<std::string>(); };
     const auto real = [&](const char* name) { return variables[name].as<float>(); };
@@ -1830,7 +1831,7 @@ ToolLine ToolOptions::read(const bpo::variables_map& variables, const Verb verb)
         tour.mFailOn.push_back(*found);
     }
     if (const std::string& expected = text("expected"); !expected.empty()) {
-        tour.mExpected = Expectations::load(expectationsFile(expected));
+        tour.mExpected = Expectations::load(disk, expectationsFile(expected));
     }
 
     line.mNav.mTiles = text("tiles");

@@ -10,6 +10,10 @@
 
 #include "loadordererror.hpp"
 
+namespace Disk {
+class FileSystem;
+}
+
 namespace ContentSelectorModel {
 class EsmFile;
 
@@ -20,7 +24,7 @@ enum ContentType { ContentType_GameFile, ContentType_Addon };
 class ContentModel : public QAbstractTableModel {
     Q_OBJECT
 public:
-    explicit ContentModel(QObject* parent, QIcon& warningIcon, QIcon& errorIcon, bool showOMWScripts);
+    ContentModel(Disk::FileSystem& disk, QObject* parent, QIcon& warningIcon, QIcon& errorIcon, bool showOMWScripts);
     ~ContentModel() override;
 
     void setEncoding(const QString& encoding);
@@ -90,6 +94,7 @@ private:
     std::set<const EsmFile*> mCheckedFiles;
     QHash<QString, bool> mNewFiles;
     QString mEncoding;
+    Disk::FileSystem& mDisk;
     QIcon mWarningIcon;
     QIcon mErrorIcon;
     bool mShowOMWScripts;

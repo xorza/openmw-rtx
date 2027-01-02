@@ -2,19 +2,18 @@
 
 #include <array>
 #include <chrono>
-#include <condition_variable>
 #include <cstddef>
 #include <cstdint>
 #include <memory>
-#include <mutex>
 #include <optional>
 #include <string_view>
-#include <thread>
 #include <unordered_map>
 #include <vector>
 
 #include <osg/Vec3f>
 
+#include <components/common/locking/condition.hpp>
+#include <components/common/locking/mutex.hpp>
 #include <components/esm/refid.hpp>
 #include <components/nav/scene/scene.hpp>
 #include <components/nav/store/placeindex.hpp>
@@ -27,10 +26,15 @@
 #include <components/nav/types/cellgridbounds.hpp>
 #include <components/nav/types/objectid.hpp>
 #include <components/threads/jobprogress.hpp>
+#include <components/threads/thread.hpp>
 
 #include "settings.hpp"
 #include "stats.hpp"
 #include "tileschedule.hpp"
+
+namespace Threads {
+class ThreadSystem;
+}
 
 namespace Resource {
 class CacheBudget;
@@ -49,7 +53,13 @@ public:
     /// @param store where tiles are kept across sessions, or null for nowhere. Outlives this.
     /// @param budget what the caches of the process may hold. Outlives this.
     /// @param places where the tiles built ahead of play are in `store`.
-    Navigator(const Settings& settings, TileStore* store, Resource::CacheBudget& budget, PlaceIndex places = {});
+    Navigator(
+        Threads::ThreadSystem& threads,
+        const Settings& settings,
+        TileStore* store,
+        Resource::CacheBudget& budget,
+        PlaceIndex places = {}
+    );
     ~Navigator();
 
     Navigator(const Navigator&) = delete;
@@ -131,9 +141,9 @@ private:
     std::optional<CellGridBounds> mBounds;
     std::vector<TileRange> mChanged;
 
-    mutable std::mutex mMutex;
-    std::condition_variable mHasWork;
-    std::condition_variable mHasEnded;
+    mutable Mutex mMutex{ "navigator" };
+    Condition mHasWork;
+    Condition mHasEnded;
 
     TileSchedule mSchedule;
 
@@ -152,7 +162,7 @@ private:
     bool mStops = false;
 
     /// None where the navigator is off.
-    std::vector<std::jthread> mThreads;
+    std::vector<Threads::Thread> mThreads;
 
     TileArea makeArea(const osg::Vec3f& player, const TileRange& stands) const;
 

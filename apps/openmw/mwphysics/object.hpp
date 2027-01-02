@@ -4,12 +4,13 @@
 #include <cstdint>
 #include <functional>
 #include <memory>
-#include <mutex>
 #include <optional>
 #include <type_traits>
 
 #include <LinearMath/btTransform.h>
 #include <osg/Matrixf>
+
+#include <components/common/locking/mutex.hpp>
 
 #include "ptrholder.hpp"
 
@@ -72,7 +73,7 @@ private:
     osg::Quat mRotation;
     bool mScaleUpdatePending = false;
     bool mTransformUpdatePending = false;
-    mutable std::mutex mPositionMutex;
+    mutable Mutex mPositionMutex{ "object position" };
     PhysicsTaskScheduler* mTaskScheduler;
     std::atomic<ScriptedCollisionState> mScriptedCollisions{ ScriptedCollisionState{} };
 };

@@ -62,4 +62,31 @@ Medians, in seconds; "done" and "begun" count from the start of the compile.
 - **The overlap costs the preparation about 0.14 s**, and idle priority wins that back. Nice 10 changes nothing.
 - **Idle priority ends the later kernels about 0.2 s later.** They take 12 to 13 s of CPU in all.
 - **When the preparation begins varies by up to 0.5 s from run to run**, so its end shows no difference in three runs.
-- Not measured: a large mod list, a processor with few cores, and frames drawn while an idle hand still compiles.
+- Not measured: a large mod list.
+
+## Idle priority, as built
+
+The harness with those hands at either priority, switched by a variable, and told to wait for no more kernels than a
+played start does. Each run began with an empty kernel cache, the two kinds in turn, on the same machine.
+
+**With the content store empty too** (eight runs of each, 16 logical CPUs, medians): the preparation took 1.37 s beside
+hands at normal priority and 1.21 s beside idle ones, and the later kernels were done after 3.0 s and 5.4 s. They were
+done before the first frame either way, as the navigation mesh of the world is built first.
+
+**With the content prepared before**, as after a driver update, frames are drawn while those kernels compile. Three runs
+of each, held to fewer CPUs, 1,500 frames at `seyda-neen-ship`, medians, in ms:
+
+| CPUs | those hands at | frames beside the compile | median | p95 | worst | compile done |
+|---|---|---|---|---|---|---|
+| 8 | normal priority | 354 | 4.96 | 5.84 | 35.6 | 3.1 s |
+| 8 | idle | 382 | 4.92 | 5.84 | 36.3 | 3.1 s |
+| 4 | normal priority | 1,105 | 5.19 | 7.40 | 41.9 | 6.8 s |
+| 4 | idle | 1,499 | 4.79 | 5.89 | 33.6 | 8.1 s |
+
+- **No frame waited for an idle hand**: past the first 30 frames, in which the world appears, the worst was 17.5 ms and
+  15.8 ms with idle hands, and 18.8 ms and 16.6 ms without.
+- **A run that waits for every kernel waits longer where the cache is empty**, as the harness does: by the 2.4 s above,
+  and for as long as other programs keep every CPU busy.
+- **The idle priority stays with the hands**: the driver started no other thread at it.
+- Not measured: a machine whose every CPU another program keeps busy, where those kernels may never be done and every
+  frame draws with the full tuple, and Windows.

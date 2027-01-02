@@ -2,6 +2,7 @@
 openmw_add_library(
     openmw-nav-scene
     DEPENDS
+        openmw-common-locking
         openmw-nav-types
         openmw-nav-tile
     PRIVATE_DEPENDS

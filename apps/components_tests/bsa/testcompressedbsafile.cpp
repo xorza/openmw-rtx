@@ -9,6 +9,7 @@
 #include <gtest/gtest.h>
 
 #include <components/bsa/compressedbsafile.hpp>
+#include <components/disk/filesystem.hpp>
 #include <components/testing/util.hpp>
 
 #include "operators.hpp" // IWYU pragma: keep: the operators a test's matchers and messages call
@@ -78,6 +79,7 @@ std::filesystem::path makeOutputPath() {
 }
 
 TEST(CompressedBSAFileTest, shouldHandleEmpty) {
+    Disk::FileSystem disk;
     const std::filesystem::path path = makeOutputPath();
 
     {
@@ -87,12 +89,13 @@ TEST(CompressedBSAFileTest, shouldHandleEmpty) {
     }
 
     CompressedBSAFile file;
-    EXPECT_THROW(file.open(path), std::runtime_error);
+    EXPECT_THROW(file.open(disk, path), std::runtime_error);
 
     EXPECT_THAT(file.getList(), IsEmpty());
 }
 
 TEST(CompressedBSAFileTest, shouldHandleSingleFile) {
+    Disk::FileSystem disk;
     const std::filesystem::path path = makeOutputPath();
 
     {
@@ -137,7 +140,7 @@ TEST(CompressedBSAFileTest, shouldHandleSingleFile) {
     }
 
     CompressedBSAFile file;
-    file.open(path);
+    file.open(disk, path);
 
     std::vector<char> namesBuffer;
     constexpr std::string_view filePath = "folder\\filename";
@@ -160,6 +163,7 @@ TEST(CompressedBSAFileTest, shouldHandleSingleFile) {
 }
 
 TEST(CompressedBSAFileTest, shouldHandleEmptyFileName) {
+    Disk::FileSystem disk;
     const std::filesystem::path path = makeOutputPath();
 
     {
@@ -204,10 +208,11 @@ TEST(CompressedBSAFileTest, shouldHandleEmptyFileName) {
     }
 
     CompressedBSAFile file;
-    EXPECT_THROW(file.open(path), std::runtime_error);
+    EXPECT_THROW(file.open(disk, path), std::runtime_error);
 }
 
 TEST(CompressedBSAFileTest, shouldHandleFoldersWithDuplicateHash) {
+    Disk::FileSystem disk;
     const std::filesystem::path path = makeOutputPath();
 
     {
@@ -260,7 +265,7 @@ TEST(CompressedBSAFileTest, shouldHandleFoldersWithDuplicateHash) {
     }
 
     CompressedBSAFile file;
-    file.open(path);
+    file.open(disk, path);
 
     std::vector<char> namesBuffer;
     constexpr std::string_view filePath = "folder2\\filename";
@@ -283,6 +288,7 @@ TEST(CompressedBSAFileTest, shouldHandleFoldersWithDuplicateHash) {
 }
 
 TEST(CompressedBSAFileTest, shouldHandleFilesWithDuplicateHash) {
+    Disk::FileSystem disk;
     const std::filesystem::path path = makeOutputPath();
 
     {
@@ -334,7 +340,7 @@ TEST(CompressedBSAFileTest, shouldHandleFilesWithDuplicateHash) {
     }
 
     CompressedBSAFile file;
-    file.open(path);
+    file.open(disk, path);
 
     std::vector<char> namesBuffer;
     constexpr std::string_view filePath = "folder\\filename2";

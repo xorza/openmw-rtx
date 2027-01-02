@@ -17,6 +17,14 @@
 #include <components/settings/settings.hpp>
 #include <components/translation/translation.hpp>
 
+namespace Disk {
+class FileSystem;
+}
+
+namespace Threads {
+class ThreadSystem;
+}
+
 namespace Resource {
 class ResourceSystem;
 }
@@ -117,11 +125,15 @@ public:
     /// engine's clock is made with (`MWRender::LoopClock`).
     virtual std::optional<float> getFrameStep() const { return std::nullopt; }
 
-    /// The one point in the frame where the world is the calling thread's alone, for a host
+    /// The point ahead of the frame where the world is the calling thread's alone, for a host
     /// with a schedule: a teleport, an aimed camera, a turned sky, each a change to the
     /// simulation. From `Engine::frame` and from nowhere else, because a loading screen drives
     /// frames of its own and a teleport made from inside one re-enters it.
     virtual void beforeFrame() {}
+
+    /// The frame is drawn and shown, and the scripts that ran beside the draw are done: where a host reads or changes
+    /// the game behind a frame. From `Engine::frame` alone, as `beforeFrame` is.
+    virtual void afterFrame() {}
 
     /// Whether the host stated the game's hour itself in this frame's `beforeFrame`, so the
     /// engine's clock leaves it where the host put it. **The clock and not its time scale**,
@@ -206,11 +218,13 @@ class Engine {
     Compiler::Extensions mExtensions;
     std::unique_ptr<Compiler::Context> mScriptContext;
 
+    Disk::FileSystem& mDisk;
     Files::Collections mFileCollections;
     Translation::Storage mTranslationDataStorage;
     bool mNewGame = false;
 
     Files::ConfigurationManager& mCfgMgr;
+    Threads::ThreadSystem& mThreads;
 
     // not implemented
 
@@ -256,7 +270,8 @@ class Engine {
 public:
     Engine(const Engine&) = delete;
     Engine& operator=(const Engine&) = delete;
-    explicit Engine(Files::ConfigurationManager& configurationManager);
+    /// Both outlive the engine.
+    Engine(Files::ConfigurationManager& configurationManager, Threads::ThreadSystem& threads, Disk::FileSystem& disk);
     virtual ~Engine();
 
     /// Set data dirs

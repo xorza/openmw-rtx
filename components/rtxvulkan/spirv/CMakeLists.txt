@@ -30,6 +30,8 @@ openmw_add_library(
         openmw-rtx-base
         openmw-crash-notes
     PRIVATE_DEPENDS
+        openmw-disk
+        openmw-common-language
         openmw-common-bytes
         openmw-platform
     SOURCES

@@ -7,6 +7,7 @@
 #include <components/platform/heap.hpp>
 #include <components/platform/memory.hpp>
 #include <components/platform/thread.hpp>
+#include <components/threads/threadsystem.hpp>
 
 #include "animblendrulesmanager.hpp"
 #include "bgsmfilemanager.hpp"
@@ -19,7 +20,12 @@
 
 namespace Resource {
 
-ResourceSystem::ResourceSystem(const VFS::Manager* vfs, double expiryDelay, const ToUTF8::StatelessUtf8Encoder* encoder)
+ResourceSystem::ResourceSystem(
+    Threads::ThreadSystem& threads,
+    const VFS::Manager* vfs,
+    double expiryDelay,
+    const ToUTF8::StatelessUtf8Encoder* encoder
+)
     : mCacheBudget(CacheBudget::sUnbounded)
     , mArbiter(
           mCacheBudget,
@@ -50,7 +56,9 @@ ResourceSystem::ResourceSystem(const VFS::Manager* vfs, double expiryDelay, cons
 
     // The budget derived before anything is loaded under it, and once a second after.
     mArbiter.tick(std::chrono::steady_clock::now());
-    mArbiterThread = Platform::startThread("memory arbiter", [this](const std::stop_token& stop) { arbitrate(stop); });
+    mArbiterThread = threads.start("memory arbiter", Threads::Priority::Normal, [this](const std::stop_token& stop) {
+        arbitrate(stop);
+    });
 }
 
 ResourceSystem::~ResourceSystem() {

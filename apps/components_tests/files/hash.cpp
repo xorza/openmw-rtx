@@ -7,6 +7,7 @@
 #include <gmock/gmock.h>
 #include <gtest/gtest.h>
 
+#include <components/disk/filesystem.hpp>
 #include <components/files/constrainedfilestream.hpp>
 #include <components/files/conversion.hpp>
 #include <components/files/hash.hpp>
@@ -52,7 +53,8 @@ TEST_P(FilesGetHash, shouldReturnHashForConstrainedFileStream) {
     const auto file = outputFilePath(fileName);
     std::fstream(file, std::ios_base::out | std::ios_base::binary)
         .write(content.data(), static_cast<std::streamsize>(content.size()));
-    const auto stream = Files::openConstrainedFileStream(file, 0, content.size());
+    Disk::FileSystem disk;
+    const auto stream = Files::openConstrainedFileStream(disk, file, 0, content.size());
     EXPECT_EQ(getHash(Files::pathToUnicodeString(file), *stream), GetParam().mHash);
 }
 

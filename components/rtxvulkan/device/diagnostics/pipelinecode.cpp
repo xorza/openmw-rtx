@@ -1,10 +1,12 @@
 #include "pipelinecode.hpp"
 
 #include <format>
+#include <system_error>
 #include <utility>
 
 #include <components/common/language/result.hpp>
 #include <components/debug/debuglog.hpp>
+#include <components/disk/filesystem.hpp>
 #include <components/platform/wholefile.hpp>
 
 namespace RtxVulkan {
@@ -48,9 +50,12 @@ std::string pipelineCodeText(const std::span<const PipelineCodeForm> forms) {
     return text;
 }
 
-PipelineCodeFolder::PipelineCodeFolder(std::filesystem::path folder)
-    : mFolder(std::move(folder)) {
-    std::filesystem::create_directories(mFolder);
+PipelineCodeFolder::PipelineCodeFolder(Disk::FileSystem& disk, std::filesystem::path folder)
+    : mDisk(disk)
+    , mFolder(std::move(folder)) {
+    if (const Result<void, std::error_code> made = mDisk.makeFolders(mFolder); !made.isOk()) {
+        throw std::filesystem::filesystem_error("the pipelines' code has no folder", mFolder, made.error());
+    }
 }
 
 std::uint32_t PipelineCodeFolder::claim(const std::string_view pipeline) {
@@ -72,7 +77,7 @@ void PipelineCodeFolder::write(
 ) const {
     const std::filesystem::path path = pipelineCodeFile(mFolder, pipeline, copy, executable, executables);
     if (const Result<void, Platform::IoError> written
-        = Platform::writeWhole(path, pipelineCodeText(forms), Platform::Durability::Whole);
+        = mDisk.writeWhole(path, pipelineCodeText(forms), Platform::Durability::Whole);
         !written.isOk()) {
         Log(Debug::Warning) << "pipeline " << pipeline << ": its code could not be written to " << path << ": "
                             << written.error().mCode.message();

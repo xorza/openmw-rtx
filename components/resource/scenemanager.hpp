@@ -15,11 +15,16 @@
 #include <osg/Texture>
 #include <osg/ref_ptr>
 
+#include <components/common/locking/mutex.hpp>
 #include <components/sceneutil/lightmanager.hpp>
 #include <components/shader/automaps.hpp>
 #include <components/vfs/pathutil.hpp>
 
 #include "resourcemanager.hpp"
+
+namespace Disk {
+class FileSystem;
+}
 
 namespace VFS {
 class Manager;
@@ -137,7 +142,7 @@ public:
     void setConvertAlphaTestToAlphaToCoverage(bool convert);
     void setAdjustCoverageForAlphaTest(bool adjustCoverage);
 
-    void setShaderPath(const std::filesystem::path& path);
+    void setShaderPath(Disk::FileSystem& disk, const std::filesystem::path& path);
 
     /// Check if a given scene is loaded and if so, update its usage timestamp to prevent it from being unloaded
     bool checkLoaded(VFS::Path::NormalizedView name, double timeStamp);
@@ -249,7 +254,7 @@ private:
     osg::ref_ptr<osg::Node> loadErrorMarker();
     osg::ref_ptr<osg::Node> cloneErrorMarker();
 
-    mutable std::mutex mSharedStateMutex;
+    mutable Mutex mSharedStateMutex{ "shared state" };
 
     std::unique_ptr<Shader::ShaderManager> mShaderManager;
     std::array<osg::ref_ptr<osg::Texture>, 2> mOpaqueDepthTex;

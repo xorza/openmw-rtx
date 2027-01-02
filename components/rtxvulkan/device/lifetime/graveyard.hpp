@@ -2,11 +2,11 @@
 
 #include <cstddef>
 #include <cstdint>
-#include <mutex>
 
 #include <vulkan/vulkan_core.h>
 
 #include <components/common/containers/retiring.hpp>
+#include <components/common/locking/mutex.hpp>
 
 namespace RtxVulkan {
 class LogicalDevice;
@@ -71,7 +71,7 @@ private:
     const Timeline& mTimeline;
 
     /// Guards `mHeld`, for the burials a compiling thread makes.
-    mutable std::mutex mLock;
+    mutable Mutex mLock{ "graveyard" };
 
     Retiring<BuriedHandle> mHeld;
 };

@@ -27,6 +27,7 @@
 
 #include "cameradriver.hpp"
 #include "gameclock.hpp"
+#include "gamereading.hpp"
 #include "measurer.hpp"
 #include "memorykey.hpp"
 #include "stager.hpp"
@@ -34,6 +35,14 @@
 #include "stopwriter.hpp"
 #include "walkers.hpp"
 #include "worldwatch.hpp"
+
+namespace Disk {
+class FileSystem;
+}
+
+namespace Threads {
+class ThreadSystem;
+}
 
 namespace MWRender {
 class Renderer;
@@ -53,7 +62,7 @@ namespace RtxTool {
 /// somebody closes both end, and only the first ever reaches `finish`.
 class Session final : public MWRender::RtxRun, public OMW::EngineHost {
 public:
-    explicit Session(SessionRequest request);
+    Session(Threads::ThreadSystem& threads, Disk::FileSystem& disk, SessionRequest request);
 
     /// Pinned: its measurer holds the request and the record beside it, and its installed run
     /// answers to it, by reference. The request is as it was asked from here on, which nothing rewrites.
@@ -83,6 +92,10 @@ public:
     /// game has a world to stand in.
     void beforeFrame() override;
 
+    /// Closes the stop whose last frame was just drawn: it walks the game's tables, places what a picture is of and may
+    /// ask the game to quit, which no script may do beside it.
+    void afterFrame() override;
+
     /// Through the frames of a take ahead of its measured ones: on those the world runs the clock, at the pace
     /// the track's hours ask (`CameraDriver::step`) or the stop names (`Schedule::mClockTimes`).
     bool holdsGameClock() const override;
@@ -95,7 +108,10 @@ public:
 
     std::optional<std::filesystem::path> getStoresFolder(const std::filesystem::path& cache) const override;
 
-    /// Measures the frame, and asks the game to quit once the last stop is done.
+    /// Reads what the frame about to be drawn records of the game (`GameReading`).
+    void afterUpdate() override;
+
+    /// Measures the frame, and keeps it where it is its stop's last.
     void frame(const MWRender::FrameContext& context, const MWRender::FrameReport& report) override;
 
     /// The note, and for a tour the leg and the findings so far before it.
@@ -181,6 +197,28 @@ private:
     /// Whether the log's listener is this run's (`TourWatch::getLog`).
     bool mListening = false;
 
+    /// What the last frame of a stop came to.
+    enum class Closes {
+        /// The stop measured its place.
+        Measured,
+
+        /// The stop failed on a frame, its place not measured.
+        Failed,
+
+        /// The frame was the probe a still stands after its measured ones.
+        Probed,
+    };
+
+    /// The last frame of the stop running, once it is drawn: what `afterFrame` closes the stop on. Good until the next
+    /// frame is drawn, as what it was copied from.
+    struct LastFrame {
+        Closes mCloses;
+        MWRender::FrameContext mContext;
+        MWRender::FrameReport mReport;
+    };
+
+    std::optional<LastFrame> mLastFrame;
+
     /// What the renderer came to, once it is made: what the run's stops are settled under (`adoptStops`).
     std::optional<TracedUnder> mTraced;
 
@@ -198,8 +236,11 @@ private:
     CameraDriver mCamera;
     StandingNote mNote;
 
-    /// What reads the game for the watch. After the note it takes a finding's place by.
-    WorldWatch mWorldWatch{ mNote };
+    /// What the stop's last frame read of the game, empty until its first.
+    std::optional<GameReading> mReading;
+
+    /// What reads the game for the watch. After the note and the reading it takes a finding's place by.
+    WorldWatch mWorldWatch{ mNote, mReading };
 
     /// The upscaler the last frame passed through, as the title names it (`describeUpscaler`):
     /// read every frame, since a stop may trace at a mode of its own.

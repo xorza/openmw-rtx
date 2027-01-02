@@ -13,6 +13,10 @@
 
 #include <components/rtxvulkan/device/bringup/driverprofile.hpp>
 
+namespace Disk {
+class FileSystem;
+}
+
 namespace RtxVulkan {
 class LogicalDevice;
 class PipelineCodeFolder;
@@ -65,7 +69,7 @@ class PipelineReport {
 public:
     /// @param codeFolder where each pipeline's code is written (`DeviceReport::mCodeFolder`), or empty for
     ///        none.
-    PipelineReport(const LogicalDevice& device, const std::filesystem::path& codeFolder);
+    PipelineReport(Disk::FileSystem& disk, const LogicalDevice& device, const std::filesystem::path& codeFolder);
 
     /// Logs what came after the last summary. Every compile on the device has ended by then: what makes
     /// pipelines is torn down before the device.

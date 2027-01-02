@@ -13,6 +13,7 @@
 #include <string>
 #include <string_view>
 
+#include <components/disk/filesystem.hpp>
 #include <components/rtx/renderer/framereport.hpp>
 #include <components/rtx/renderer/framezone.hpp>
 
@@ -38,7 +39,11 @@ double FrameTimes::getLowRate() const {
     return mP99 > 0.0 ? 1000.0 / mP99 : 0.0;
 }
 
-Result<void, std::string> writeFrameTimes(const std::filesystem::path& path, const FrameSamples& samples) {
+Result<void, std::string> writeFrameTimes(
+    Disk::FileSystem& disk,
+    const std::filesystem::path& path,
+    const FrameSamples& samples
+) {
     std::ostringstream file;
 
     for (const Rtx::Timing timing : Rtx::sTimings.values()) {
@@ -53,7 +58,7 @@ Result<void, std::string> writeFrameTimes(const std::filesystem::path& path, con
         file << '\n';
     }
 
-    return writeReport(path, file.view());
+    return writeReport(disk, path, file.view());
 }
 
 FrameTimes summarise(std::vector<double>& times) {

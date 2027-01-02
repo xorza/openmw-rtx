@@ -7,12 +7,13 @@
 namespace MyGUIPlatform {
 
 Platform::Platform(
+    Disk::FileSystem& disk,
     std::unique_ptr<GuiRenderManager> renderManager,
     const VFS::Manager* vfs,
     VFS::Path::NormalizedView resourcePath,
     const std::filesystem::path& logName
 )
-    : mLogFacility(logName.empty() ? nullptr : std::make_unique<LogFacility>(logName, false))
+    : mLogFacility(logName.empty() ? nullptr : std::make_unique<LogFacility>(disk, logName, false))
     , mLogManager(std::make_unique<MyGUI::LogManager>())
     , mDataManager(std::make_unique<DataManager>(resourcePath, vfs))
     , mRenderManager(std::move(renderManager)) {

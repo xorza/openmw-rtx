@@ -16,6 +16,7 @@ target_sources(
         hosted/cameradriver.cpp
         hosted/checks.cpp
         hosted/gameclock.cpp
+        hosted/gamereading.cpp
         hosted/hosted.cpp
         hosted/hostedgame.cpp
         hosted/measurer.cpp
@@ -41,6 +42,7 @@ target_sources(
                 hosted/cameradriver.hpp
                 hosted/checks.hpp
                 hosted/gameclock.hpp
+                hosted/gamereading.hpp
                 hosted/hosted.hpp
                 hosted/hostedgame.hpp
                 hosted/measurer.hpp
@@ -62,6 +64,8 @@ target_sources(
 
 set(hosted_depends
     openmw-common-language
+    openmw-common-locking
+    openmw-disk
     openmw-common-bytes
     openmw-common-hash
     openmw-common-math
@@ -99,7 +103,6 @@ set(hosted_depends
     openmw-rtx-mirror-reading
     openmw-rtx-mirror-cells-read
     openmw-rtx-mirror-cells
-    openmw-rtx-vulkan
     openmw-rtx-run
     openmw-rtx-game-world
     openmw-rtx-game-view

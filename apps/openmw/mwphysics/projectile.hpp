@@ -2,9 +2,10 @@
 
 #include <atomic>
 #include <memory>
-#include <mutex>
 
 #include <LinearMath/btVector3.h>
+
+#include <components/common/locking/mutex.hpp>
 
 #include "ptrholder.hpp"
 
@@ -73,7 +74,7 @@ private:
 
     std::vector<const btCollisionObject*> mValidTargets;
 
-    mutable std::mutex mMutex;
+    mutable Mutex mMutex{ "projectile" };
 
     PhysicsSystem* mPhysics;
     PhysicsTaskScheduler* mTaskScheduler;

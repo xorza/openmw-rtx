@@ -8,6 +8,10 @@
 #include "asyncpackage.hpp"
 #include "serialization.hpp"
 
+namespace Disk {
+class FileSystem;
+}
+
 namespace LuaUtil {
 class LuaView;
 
@@ -23,8 +27,12 @@ public:
     explicit LuaStorage() = default;
 
     void clearTemporaryAndRemoveCallbacks();
-    void load(lua_State* state, const std::filesystem::path& path);
-    void save(lua_State* state, const std::filesystem::path& path) const;
+
+    /// What `path` keeps of earlier sessions, none where it is not there.
+    void load(Disk::FileSystem& disk, lua_State* state, const std::filesystem::path& path);
+
+    /// Writes `path` whole, and leaves it where `load` could not read it.
+    void save(Disk::FileSystem& disk, lua_State* state, const std::filesystem::path& path) const;
 
     sol::object getSection(lua_State* state, std::string_view sectionName, bool readOnly, bool forMenuScripts = false);
 
@@ -111,6 +119,9 @@ private:
     const Listener* mListener = nullptr;
     std::set<const Section*> mRunningCallbacks;
     bool mActive = false;
+
+    /// A file that stands and the system would not give, whose sections are not known here.
+    bool mIsRefused = false;
 
     void checkIfActive() const {
         if (!mActive) {

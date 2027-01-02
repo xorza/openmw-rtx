@@ -1,12 +1,12 @@
 #include "esmreader.hpp"
 
 #include <algorithm>
+#include <cassert>
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
 #include <filesystem>
 #include <format>
-#include <fstream> // IWYU pragma: keep: a file stream whole, which the stream pointer converts from
 #include <ios>
 #include <istream>
 #include <memory>
@@ -20,8 +20,8 @@
 #include <components/esm/esmcommon.hpp>
 #include <components/esm/formid.hpp>
 #include <components/esm/refid.hpp>
+#include <components/files/constrainedfilestream.hpp>
 #include <components/files/conversion.hpp>
-#include <components/files/openfile.hpp>
 
 #include "cellid.hpp"
 #include "formatversion.hpp"
@@ -43,10 +43,7 @@ ESMReader::ESMReader()
 }
 
 void ESMReader::restoreContext(const ESM_Context& rc) {
-    // Reopen the file if necessary
-    if (mCtx.filename != rc.filename) {
-        openRaw(rc.filename);
-    }
+    assert(mCtx.filename == rc.filename);
 
     // Copy the data
     mCtx = rc;
@@ -55,8 +52,16 @@ void ESMReader::restoreContext(const ESM_Context& rc) {
     mEsm->seek(mCtx.filePos);
 }
 
+void ESMReader::openAt(Disk::FileSystem& disk, const ESM_Context& rc) {
+    if (mCtx.filename != rc.filename) {
+        openRaw(disk, rc.filename);
+    }
+    restoreContext(rc);
+}
+
 void ESMReader::close() {
     mEsm.reset();
+    mFile.reset();
     clearCtx();
     mHeader.blank();
 }
@@ -121,13 +126,23 @@ void ESMReader::openRaw(std::unique_ptr<std::istream>&& stream, const std::files
     mCtx.leftFile = static_cast<std::streamsize>(mFileSize = mEsm->getSize());
 }
 
-void ESMReader::openRaw(const std::filesystem::path& filename) {
-    openRaw(Files::openBinaryInputFileStream(filename), filename);
+void ESMReader::openRaw(Disk::FileSystem& disk, const std::filesystem::path& filename) {
+    Files::SharedFile file = Files::openSharedFile(disk, filename);
+    openRaw(Files::openConstrainedFileStream(file), filename);
+    mFile = std::move(file);
 }
 
 void ESMReader::open(std::unique_ptr<std::istream>&& stream, const std::filesystem::path& name) {
     openRaw(std::move(stream), name);
+    readHeader();
+}
 
+void ESMReader::open(Disk::FileSystem& disk, const std::filesystem::path& file) {
+    openRaw(disk, file);
+    readHeader();
+}
+
+void ESMReader::readHeader() {
     if (getRecName() != "TES3") {
         fail("Not a valid Morrowind file");
     }
@@ -135,10 +150,6 @@ void ESMReader::open(std::unique_ptr<std::istream>&& stream, const std::filesyst
     getRecHeader();
 
     mHeader.load(*this);
-}
-
-void ESMReader::open(const std::filesystem::path& file) {
-    open(Files::openBinaryInputFileStream(file), file);
 }
 
 std::string ESMReader::getHNOString(NAME name) {

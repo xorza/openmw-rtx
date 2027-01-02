@@ -3,11 +3,11 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
-#include <mutex>
 #include <string>
 #include <string_view>
 #include <vector>
 
+#include <components/common/locking/mutex.hpp>
 #include <components/debug/debuglog.hpp>
 
 #include "finding.hpp"
@@ -40,7 +40,7 @@ private:
         std::uint32_t mCount = 0;
     };
 
-    std::mutex mMutex;
+    Mutex mMutex{ "log tally" };
     std::vector<Line> mLines;
     std::string mLeg;
     std::uint32_t mFrame = 0;

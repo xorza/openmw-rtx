@@ -16,6 +16,10 @@
 #include "devicemakers.hpp"
 #include "memory.hpp"
 
+namespace Threads {
+class ThreadSystem;
+}
+
 namespace RtxVulkan {
 /// **The device memory content stands in** (`docs/memory.md`, "Device memory"): blocks of the memory types
 /// the core knows as arenas, made and freed on the supply's thread and named by the core's ledger, which says what
@@ -25,7 +29,7 @@ class ContentArena {
 public:
     /// Reads the memory type an image of a texture and a structure's buffer stand in, which each is the lowest of
     /// video memory alone that the device places such a resource in.
-    explicit ContentArena(DeviceMakers makers);
+    ContentArena(Threads::ThreadSystem& threads, DeviceMakers makers);
 
     ContentArena(const ContentArena&) = delete;
     ContentArena& operator=(const ContentArena&) = delete;

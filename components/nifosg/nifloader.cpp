@@ -17,6 +17,7 @@
 #include <yaml-cpp/yaml.h>
 
 // resource
+#include <components/common/locking/mutex.hpp>
 #include <components/common/text/algorithm.hpp>
 #include <components/common/text/lower.hpp>
 #include <components/convert/convert.hpp>
@@ -2960,7 +2961,7 @@ public:
     static Attribute* shareAttribute(const osg::ref_ptr<Attribute>& attr) {
         using Cache = std::set<osg::ref_ptr<Attribute>, CompareStateAttribute>;
         static Cache sCache;
-        static std::mutex sMutex;
+        static Mutex sMutex{ "nif controllers" };
         std::scoped_lock lock(sMutex);
         auto found = sCache.find(attr);
         if (found == sCache.end()) {

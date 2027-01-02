@@ -7,6 +7,7 @@ openmw_add_library(
         openmw-rtxtool-instruments
         openmw-rtxtool-model
     PRIVATE_DEPENDS
+        openmw-disk
         openmw-rtx-image
         openmw-files
         openmw-startup

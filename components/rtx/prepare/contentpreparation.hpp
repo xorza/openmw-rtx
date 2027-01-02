@@ -1,15 +1,12 @@
 #pragma once
 
 #include <chrono>
-#include <condition_variable>
 #include <cstddef>
 #include <cstdint>
 #include <deque>
 #include <filesystem>
 #include <memory>
-#include <mutex>
 #include <optional>
-#include <shared_mutex>
 #include <string>
 #include <string_view>
 #include <unordered_map>
@@ -21,6 +18,8 @@
 #include <osg/Node>
 #include <osg/ref_ptr>
 
+#include <components/common/locking/condition.hpp>
+#include <components/common/locking/mutex.hpp>
 #include <components/contentstore/filestamps.hpp>
 #include <components/contentstore/key.hpp>
 #include <components/contentstore/stampedrecords.hpp>
@@ -31,10 +30,19 @@
 #include <components/rtx/preprocess/texture/chainpass.hpp>
 #include <components/rtx/preprocess/texture/conversionpass.hpp>
 #include <components/shader/automaps.hpp>
+#include <components/threads/crew.hpp>
 #include <components/threads/jobprogress.hpp>
 
 #include "preparationdispatcher.hpp"
 #include "preparationmanifest.hpp"
+
+namespace Disk {
+class FileSystem;
+}
+
+namespace Threads {
+class ThreadSystem;
+}
 
 namespace ContentStore {
 class Store;
@@ -49,6 +57,12 @@ class ContentSource;
 
 /// What a preparation reads and where it keeps what it computes.
 struct PreparationSetup {
+    /// What its hands are started by, all the CPUs but the one that draws the loading screen.
+    Threads::ThreadSystem& mThreads;
+
+    /// What the manifest is read through.
+    Disk::FileSystem& mDisk;
+
     /// The models' templates and their images, as the cell reader reads them.
     ContentSource& mContent;
 
@@ -65,9 +79,6 @@ struct PreparationSetup {
     /// The companion maps the loader adds beside a diffuse, whose files a model's walk then
     /// depends on whether or not they stand: a map a mod adds is a model walked again.
     Shader::AutoMapRules mAutoMaps{};
-
-    /// How many threads walk the models and make the chains.
-    std::size_t mHands = 1;
 
     /// The bytes the jobs may hold together (`PreparationDispatcher`), or nothing for no bound, where
     /// the system states no memory (`Resource::MemoryArbiter::getAvailable`).
@@ -137,7 +148,7 @@ struct PreparationTimes {
 /// and the loader's caches let go of each file as the last job reading it ends.
 class ContentPreparation {
 public:
-    /// Starts walking `content`'s models and reading its layers and textures, on `setup.mHands` threads.
+    /// Starts walking `content`'s models and reading its layers and textures.
     ContentPreparation(const PreparationSetup& setup, PreparationContent content);
 
     /// Stops every thread, the models not yet walked left as they are, and hands the store the manifest of those
@@ -285,7 +296,7 @@ private:
     /// What the preparations read, this one as its jobs end: asked by every thread at once for a job that
     /// stands (`PreparationManifest::standingDigest`, which stats a model's files, so not under `mMutex`), and
     /// filed into by one alone. Taken after `mMutex` where both are held.
-    std::shared_mutex mManifestMutex;
+    SharedMutex mManifestMutex{ "preparation manifest" };
     PreparationManifest mManifest;
     ContentStore::RecordWrites mManifestWrites;
 
@@ -313,9 +324,9 @@ private:
 
     /// What the threads share under it: which job each takes, the chains queued and claimed, the paths
     /// in use, how many walks are done and when the last job was, which a waiter is woken by.
-    std::mutex mMutex;
-    std::condition_variable mToHands;
-    std::condition_variable mToWaiter;
+    Mutex mMutex{ "content preparation" };
+    Condition mToHands;
+    Condition mToWaiter;
     PreparationDispatcher mDispatcher;
 
     /// In a deque, whose elements stand where they are as it grows: a thread makes a chain out of the
@@ -335,7 +346,10 @@ private:
     std::size_t mWalkedCount = 0;
     PreparationTimes mTimes;
 
-    /// Each thread's walk and its thread, last, so the threads are joined before the members they read go.
+    /// Each thread's walk.
     std::vector<std::unique_ptr<Hand>> mHands;
+
+    /// Last, so the threads are joined before the members they read go.
+    Threads::Crew mCrew;
 };
 } // namespace Rtx

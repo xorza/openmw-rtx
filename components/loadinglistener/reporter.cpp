@@ -1,8 +1,8 @@
 #include "reporter.hpp"
 
-#include <condition_variable>
 #include <cstddef>
 #include <mutex>
+#include <optional>
 
 #include "loadinglistener.hpp"
 
@@ -10,19 +10,19 @@ namespace Loading {
 void Reporter::addTotal(std::size_t value) {
     const std::scoped_lock lock(mMutex);
     mTotal += value;
-    mUpdated.notify_all();
+    mUpdated.notifyAll();
 }
 
 void Reporter::addProgress(std::size_t value) {
     const std::scoped_lock lock(mMutex);
     mProgress += value;
-    mUpdated.notify_all();
+    mUpdated.notifyAll();
 }
 
 void Reporter::complete() {
     const std::scoped_lock lock(mMutex);
     mDone = true;
-    mUpdated.notify_all();
+    mUpdated.notifyAll();
 }
 
 void Reporter::wait(Listener& listener) const {
@@ -30,7 +30,7 @@ void Reporter::wait(Listener& listener) const {
     while (!mDone) {
         listener.setProgressRange(mTotal);
         listener.setProgress(mProgress);
-        mUpdated.wait(lock);
+        mUpdated.waitForAny(lock, std::nullopt);
     }
 }
 } // namespace Loading

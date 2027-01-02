@@ -17,6 +17,10 @@
 #include <components/toutf8/toutf8.hpp>
 #include <components/vfs/pathutil.hpp>
 
+namespace Disk {
+class FileSystem;
+}
+
 namespace MWWorld {
 class GroundcoverStore;
 }
@@ -33,7 +37,7 @@ class TracedGroundcover final : public Rtx::GroundcoverSource {
 public:
     /// @param density `[Groundcover] density`.
     /// @param lampLit `[Groundcover] point lighting`.
-    TracedGroundcover(const MWWorld::GroundcoverStore& store, float density, bool lampLit);
+    TracedGroundcover(Disk::FileSystem& disk, const MWWorld::GroundcoverStore& store, float density, bool lampLit);
 
     std::unique_ptr<Terrain::RefCollector> makeCollector() const override;
 
@@ -50,8 +54,9 @@ public:
 private:
     /// What one reader reads the cells with.
     struct Collector final : Terrain::RefCollector {
-        explicit Collector(const ToUTF8::FromType encoding)
-            : mEncoder(encoding) {}
+        Collector(Disk::FileSystem& disk, const ToUTF8::FromType encoding)
+            : mEncoder(encoding)
+            , mReaders(disk) {}
 
         /// Before the readers, which keep a pointer to it.
         ToUTF8::Utf8Encoder mEncoder;
@@ -68,6 +73,7 @@ private:
         boost::container::flat_map<ESM::RefNum, Terrain::PagedCellRef> mKept;
     };
 
+    Disk::FileSystem& mDisk;
     const MWWorld::GroundcoverStore& mStore;
     float mDensity;
     bool mLampLit;

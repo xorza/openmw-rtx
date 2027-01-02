@@ -5,6 +5,7 @@
 #include <apps/openmw/profile.hpp>
 #include <components/debug/debuglog.hpp>
 #include <components/settings/values.hpp>
+#include <components/threads/threadsystem.hpp>
 
 #include "luamanagerimp.hpp"
 
@@ -15,15 +16,15 @@ namespace {
 constexpr std::int32_t sGcStepSize = 10;
 } // namespace
 
-Worker::Worker(LuaManager& manager)
+Worker::Worker(Threads::ThreadSystem& threads, LuaManager& manager)
     : mManager(manager) {
     if (Settings::lua().mLuaNumThreads > 0) {
-        mThread = std::thread([this] { run(); });
+        mThread = threads.start("lua", Threads::Priority::Normal, [this] { run(); });
     }
 }
 
 Worker::~Worker() {
-    if (mThread && mThread->joinable()) {
+    if (mThread.isStarted()) {
         Log(
             Debug::Error
         ) << "Unexpected destruction of LuaWorker; likely there is an unhandled exception in the main thread.";
@@ -36,14 +37,14 @@ void Worker::allowUpdate(
     std::uint32_t frameNumber,
     Debug::FrameStats& stats
 ) {
-    if (!mThread) {
+    if (!mThread.isStarted()) {
         return;
     }
     {
         std::scoped_lock lk(mMutex);
         mUpdateRequest = UpdateRequest{ .mStatsEpoch = statsEpoch, .mFrameNumber = frameNumber, .mStats = &stats };
     }
-    mCV.notify_one();
+    mCV.notifyOne();
 }
 
 void Worker::finishUpdate(
@@ -51,8 +52,8 @@ void Worker::finishUpdate(
     std::uint32_t frameNumber,
     Debug::FrameStats& stats
 ) {
-    if (mThread) {
-        std::unique_lock<std::mutex> lk(mMutex);
+    if (mThread.isStarted()) {
+        std::unique_lock lk(mMutex);
         mCV.wait(lk, [&] { return !mUpdateRequest.has_value(); });
     } else {
         update(statsEpoch, frameNumber, stats);
@@ -64,7 +65,7 @@ void Worker::gc() {
     if (steps <= 0) {
         return;
     }
-    if (!mThread) {
+    if (!mThread.isStarted()) {
         mManager.gcStep(steps);
         return;
     }
@@ -72,26 +73,26 @@ void Worker::gc() {
         std::scoped_lock lk(mMutex);
         mGcRequest = true;
     }
-    mCV.notify_one();
+    mCV.notifyOne();
 }
 
 void Worker::finishGc() {
-    if (!mThread) {
+    if (!mThread.isStarted()) {
         return;
     }
-    std::unique_lock<std::mutex> lk(mMutex);
+    std::unique_lock lk(mMutex);
     mGcRequest = false;
     mCV.wait(lk, [&] { return !mGcInProgress; });
 }
 
 void Worker::join() {
-    if (mThread) {
+    if (mThread.isStarted()) {
         {
             std::scoped_lock lk(mMutex);
             mJoinRequest = true;
         }
-        mCV.notify_one();
-        mThread->join();
+        mCV.notifyOne();
+        mThread = Threads::Thread();
     }
 }
 
@@ -103,7 +104,7 @@ void Worker::update(Debug::FrameClock::time_point statsEpoch, std::uint32_t fram
 
 void Worker::run() noexcept {
     while (true) {
-        std::unique_lock<std::mutex> lk(mMutex);
+        std::unique_lock lk(mMutex);
         mCV.wait(lk, [&] { return mUpdateRequest.has_value() || mGcRequest || mJoinRequest; });
         if (mJoinRequest) {
             break;
@@ -128,7 +129,7 @@ void Worker::run() noexcept {
             }
             if (!mGcRequest) {
                 lk.unlock();
-                mCV.notify_one();
+                mCV.notifyOne();
             }
             continue;
         }
@@ -141,7 +142,7 @@ void Worker::run() noexcept {
 
         mUpdateRequest.reset();
         lk.unlock();
-        mCV.notify_one();
+        mCV.notifyOne();
     }
 }
 } // namespace MWLua

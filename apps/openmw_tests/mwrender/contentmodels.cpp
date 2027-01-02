@@ -16,6 +16,7 @@
 #include <components/resource/resourcesystem.hpp>
 #include <components/settings/values.hpp>
 #include <components/testing/util.hpp>
+#include <components/threads/threadsystem.hpp>
 #include <components/vfs/manager.hpp>
 #include <components/vfs/pathutil.hpp>
 
@@ -26,6 +27,7 @@ namespace {
 /// Each switch adds its own items' siblings and nothing of the other's; the axe's, which no
 /// file holds, is never listed.
 TEST(RtxContentModelsTest, aSheathedItemsSiblingIsPreparedWhereTheGameWouldWearIt) {
+    Threads::ThreadSystem threads(2);
     TestingOpenMW::VFSTestFile file("");
     const std::unique_ptr<VFS::Manager> vfs = TestingOpenMW::createTestVFS(
         {
@@ -38,7 +40,7 @@ TEST(RtxContentModelsTest, aSheathedItemsSiblingIsPreparedWhereTheGameWouldWearI
             { VFS::Path::NormalizedView("meshes/a/shield_part_sh.nif"), &file },
         }
     );
-    Resource::ResourceSystem resources(vfs.get(), 5.0, nullptr);
+    Resource::ResourceSystem resources(threads, vfs.get(), 5.0, nullptr);
 
     MWWorld::ESMStore store;
     const auto weapon = [&](std::string_view id, std::string_view model) {
@@ -94,13 +96,14 @@ TEST(RtxContentModelsTest, aSheathedItemsSiblingIsPreparedWhereTheGameWouldWearI
 /// that stands, once however many effects name it and none for an effect that names none, and the enchanted
 /// glow's thirty-two sheets.
 TEST(RtxContentModelsTest, theTexturesHungAtRunTimeAreAnEffectsParticlesAndTheGlowsSheets) {
+    Threads::ThreadSystem threads(2);
     TestingOpenMW::VFSTestFile file("");
     const std::unique_ptr<VFS::Manager> vfs = TestingOpenMW::createTestVFS(
         {
             { VFS::Path::NormalizedView("textures/vfx_fire.dds"), &file },
         }
     );
-    Resource::ResourceSystem resources(vfs.get(), 5.0, nullptr);
+    Resource::ResourceSystem resources(threads, vfs.get(), 5.0, nullptr);
 
     MWWorld::ESMStore store;
     const auto effect = [&](const ESM::RefId id, std::string_view particle) {

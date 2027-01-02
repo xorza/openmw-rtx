@@ -3,10 +3,8 @@
 #include <cstdint>
 #include <filesystem>
 #include <format>
-#include <fstream>
 #include <initializer_list>
 #include <iterator>
-#include <memory>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -22,7 +20,8 @@
 #include <MyGUI_ResourceTrueTypeFont.h>
 
 #include <apps/components_tests/rtx/support/guiinstance.hpp>
-#include <components/files/openfile.hpp>
+#include <components/disk/filesystem.hpp>
+#include <components/files/constrainedfilestream.hpp>
 #include <components/fontloader/interfacefonts.hpp>
 #include <components/myguirtx/slottexture.hpp>
 #include <components/testing/util.hpp>
@@ -235,8 +234,9 @@ TEST(FontFitTest, theGlyphsMyGuiMakesOfNoFaceAreItsOwnAtTheLoadAndAfterEveryFit)
 /// `DemonicLetters.ttf` with the two things of a face that no shipped font has where FreeType looks: a glyph for the
 /// tab, and a pair of letters, A before V, set half an em closer.
 std::string faceWithATabAndAPair() {
-    const std::unique_ptr<std::ifstream> file = Files::openBinaryInputFileStream(
-        std::filesystem::path{ OPENMW_PROJECT_SOURCE_DIR } / "files" / "data" / "fonts" / "DemonicLetters.ttf"
+    Disk::FileSystem disk;
+    const Files::IStreamPtr file = Files::openConstrainedFileStream(
+        disk, std::filesystem::path{ OPENMW_PROJECT_SOURCE_DIR } / "files" / "data" / "fonts" / "DemonicLetters.ttf"
     );
     std::string face(std::istreambuf_iterator<char>(*file), {});
 

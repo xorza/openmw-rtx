@@ -20,6 +20,14 @@
 #include "placefigures.hpp"
 #include "premises.hpp"
 
+namespace Disk {
+class FileSystem;
+}
+
+namespace Threads {
+class ThreadSystem;
+}
+
 namespace RtxTool {
 /// What a run comes to as it happens: the places measured, the header they stood under, the report as it is
 /// built, and whether anything failed. One type, because a run has one verdict and one account of itself: a
@@ -27,6 +35,11 @@ namespace RtxTool {
 /// than beside the driver, because none of it needs a world.
 class RunRecord {
 public:
+    /// @param threads what its files' writer is started by, which outlives this.
+    RunRecord(Threads::ThreadSystem& threads, Disk::FileSystem& disk)
+        : mDisk(disk)
+        , mFiles(threads, disk) {}
+
     void reserve(std::size_t places) { mPlaces.reserve(places); }
 
     /// Takes the premises the run states before its first frame into the header: the build, what the command
@@ -110,7 +123,7 @@ public:
     /// measured frame until then, so it settles here rather than beside the frames.
     FrameHashes& getHashes() { return mHashes; }
 
-    void readReference(const std::filesystem::path& path) { mReference = FrameHashes::read(path); }
+    void readReference(const std::filesystem::path& path) { mReference = FrameHashes::read(mDisk, path); }
 
     const std::string& getReport() const { return mReport; }
 
@@ -148,6 +161,8 @@ private:
 
     /// What `save` hands the writer, whether or not a place was measured.
     void saveOwed(const SessionRequest& request);
+
+    Disk::FileSystem& mDisk;
 
     std::vector<BenchPlace> mPlaces;
     BenchHeader mHeader;

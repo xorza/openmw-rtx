@@ -25,6 +25,7 @@
 #include <components/common/containers/bufferpool.hpp>
 #include <components/contentstore/key.hpp>
 #include <components/contentstore/store.hpp>
+#include <components/disk/filesystem.hpp>
 #include <components/pixels/textureformat.hpp>
 #include <components/resource/cachebudget.hpp>
 #include <components/resource/memoryarbiter.hpp>
@@ -47,6 +48,7 @@
 #include <components/rtx/shaders/tangent.h>
 #include <components/testing/image.hpp>
 #include <components/testing/util.hpp>
+#include <components/threads/threadsystem.hpp>
 
 namespace Rtx {
 namespace {
@@ -198,9 +200,11 @@ TEST(RtxContentPreprocessorTest, theSameInputAskedAgainRunsAgainAndATakeEmptiesT
 /// through a store is run once and found once, and a later session's reader finds its front
 /// and its sheet in the file.
 TEST(RtxContentPreprocessorTest, aShapeIsFoundAgainThroughTheStore) {
+    Threads::ThreadSystem threads(2);
+    Disk::FileSystem disk;
     const std::filesystem::path folder = TestingOpenMW::currentTestDirPath() / "store";
     {
-        ContentStore::Store store(folder, sContentStorePolicy);
+        ContentStore::Store store(threads, disk, folder, sContentStorePolicy);
         ContentPreprocessor content(&store);
         std::vector<std::uint32_t> kept;
         foldCard(content, kept);
@@ -214,7 +218,7 @@ TEST(RtxContentPreprocessorTest, aShapeIsFoundAgainThroughTheStore) {
         EXPECT_GT(stats.mFoundMs, 0.0) << "the hit's read and decode not counted";
     }
 
-    ContentStore::Store next(folder, sContentStorePolicy);
+    ContentStore::Store next(threads, disk, folder, sContentStorePolicy);
     ContentPreprocessor reader(&next);
     std::vector<std::uint32_t> kept;
     EXPECT_TRUE(foldCard(reader, kept).mSheet);
@@ -436,12 +440,14 @@ constexpr std::uint64_t sFinestKeyBytes = sizeof(ContentStore::Key);
 /// once, keyed both times on what they read, and answer the same, one entry written; and a later session finds
 /// them in a store made on the same folder.
 TEST(RtxContentPreprocessorTest, aStoredPassIsFoundAgainInThisSessionAndTheNext) {
+    Threads::ThreadSystem threads(2);
+    Disk::FileSystem disk;
     const std::filesystem::path folder = TestingOpenMW::currentTestDirPath() / "store";
     const osg::ref_ptr<osg::Image> painted = makeImage(sPaint, "painted.dds");
     TexelScratch scratch;
     const MeanTexel direct = meanTexel(*describeFinest(*painted, scratch), scratch);
     {
-        ContentStore::Store store(folder, sContentStorePolicy);
+        ContentStore::Store store(threads, disk, folder, sContentStorePolicy);
         ContentPreprocessor content(&store);
         const ImageFacts run = content.facts(*painted);
         store.flush();
@@ -462,7 +468,7 @@ TEST(RtxContentPreprocessorTest, aStoredPassIsFoundAgainInThisSessionAndTheNext)
         EXPECT_EQ(store.getStats().mWritten, 1u) << "one entry for every fact";
     }
 
-    ContentStore::Store next(folder, sContentStorePolicy);
+    ContentStore::Store next(threads, disk, folder, sContentStorePolicy);
     next.flush();
     ContentPreprocessor frame(&next);
     const ImageFacts found = frame.facts(*painted);
@@ -477,6 +483,8 @@ TEST(RtxContentPreprocessorTest, aStoredPassIsFoundAgainInThisSessionAndTheNext)
 /// as it was, a coarser chain of one byte, nine; an ask for the output then reads the bytes a run with
 /// no store makes.
 TEST(RtxContentPreprocessorTest, aChainAskedOnlyToBeStoredIsNotReadWhereTheStoreHoldsIt) {
+    Threads::ThreadSystem threads(2);
+    Disk::FileSystem disk;
     const std::filesystem::path folder = TestingOpenMW::currentTestDirPath() / "store";
     const osg::ref_ptr<osg::Image> painted = makeImage(sPaint, "painted.dds");
     const ChainPass::Input input{ .mImage = *painted, .mEncoding = TextureEncoding::Normal };
@@ -485,7 +493,7 @@ TEST(RtxContentPreprocessorTest, aChainAskedOnlyToBeStoredIsNotReadWhereTheStore
     ASSERT_TRUE(made.has_value());
     ASSERT_FALSE(made->mBytes.empty());
     {
-        ContentStore::Store store(folder, sContentStorePolicy);
+        ContentStore::Store store(threads, disk, folder, sContentStorePolicy);
         ContentPreprocessor content(&store);
         ASSERT_EQ(content.prepareChain(input, nullptr), Making::Made);
         const PassStats stats = content.takeStats().at(ContentPassId::Chain);
@@ -493,7 +501,7 @@ TEST(RtxContentPreprocessorTest, aChainAskedOnlyToBeStoredIsNotReadWhereTheStore
         EXPECT_EQ(stats.mAsked, 1u);
     }
 
-    ContentStore::Store next(folder, sContentStorePolicy);
+    ContentStore::Store next(threads, disk, folder, sContentStorePolicy);
     ContentPreprocessor content(&next);
     ASSERT_EQ(content.prepareChain(input, nullptr), Making::Made);
     EXPECT_EQ(content.takeStats().at(ContentPassId::Chain).mHits, 1u) << "a stored ask read what it made";
@@ -561,7 +569,9 @@ TEST(RtxContentPreprocessorTest, aFileIsKeyedOnItsTexelsAndNotOnItsName) {
 /// run's output replaces the held payload, so the next ask finds it, and the file, so the next
 /// session reads the 36.
 TEST(RtxContentPreprocessorTest, aPayloadItsCodecCannotReadIsRunAgainAndReplaced) {
-    ContentStore::Store store(TestingOpenMW::currentTestDirPath() / "store", sContentStorePolicy);
+    Threads::ThreadSystem threads(2);
+    Disk::FileSystem disk;
+    ContentStore::Store store(threads, disk, TestingOpenMW::currentTestDirPath() / "store", sContentStorePolicy);
     const osg::ref_ptr<osg::Image> painted = makeImage(sPaint, "painted.dds");
 
     TexelScratch scratch;
@@ -590,7 +600,7 @@ TEST(RtxContentPreprocessorTest, aPayloadItsCodecCannotReadIsRunAgainAndReplaced
 
     store.flush();
     ByteBuffer filed;
-    ContentStore::Store next(TestingOpenMW::currentTestDirPath() / "store", sContentStorePolicy);
+    ContentStore::Store next(threads, disk, TestingOpenMW::currentTestDirPath() / "store", sContentStorePolicy);
     ASSERT_TRUE(next.read(digest.getKey(), storeKindOf(ContentPassId::FileFacts), FileFactsPass::sVersion, filed));
     EXPECT_EQ(filed.size(), 36u) << "the broken file stood";
 }
@@ -601,6 +611,8 @@ TEST(RtxContentPreprocessorTest, aPayloadItsCodecCannotReadIsRunAgainAndReplaced
 /// added vertex copying vertex 8, and normals for seven of eight vertices are each a miss, the card's front
 /// kept as a run keeps it, and the run's output filed in the misfit's place.
 TEST(RtxContentPreprocessorTest, aStoredShapeThatDoesNotFitItsInputIsRunAgain) {
+    Threads::ThreadSystem threads(2);
+    Disk::FileSystem disk;
     const ShapePass::Input input{
         .mPositions = Testing::sDoubledCard, .mTriangles = Testing::sDoubledCardTriangles, .mSplits = true
     };
@@ -634,7 +646,7 @@ TEST(RtxContentPreprocessorTest, aStoredShapeThatDoesNotFitItsInputIsRunAgain) {
         ) << misfit.mName;
 
         ContentStore::Store store(
-            TestingOpenMW::currentTestDirPath() / ("store" + std::to_string(at)), sContentStorePolicy
+            threads, disk, TestingOpenMW::currentTestDirPath() / ("store" + std::to_string(at)), sContentStorePolicy
         );
         store.write(
             ContentStore::Filed{ .mKey = digest.getKey(),
@@ -671,6 +683,8 @@ TEST(RtxContentPreprocessorTest, aStoredShapeThatDoesNotFitItsInputIsRunAgain) {
 /// those five segments' records. A chain that stands is one segment, and one that does not fill its layout
 /// states none.
 TEST(RtxContentPreprocessorTest, aMadeChainIsFiledASegmentALevel) {
+    Threads::ThreadSystem threads(2);
+    Disk::FileSystem disk;
     const osg::ref_ptr<osg::Image> single = makeBc1(8, 8, 1);
     const ChainPass::Input input{ .mImage = *single, .mEncoding = TextureEncoding::Colour };
     std::vector<std::uint64_t> ends;
@@ -683,7 +697,7 @@ TEST(RtxContentPreprocessorTest, aMadeChainIsFiledASegmentALevel) {
     EXPECT_TRUE(ends.empty()) << "a chain short of its layout";
 
     const std::filesystem::path folder = TestingOpenMW::currentTestDirPath() / "store";
-    ContentStore::Store store(folder, sContentStorePolicy);
+    ContentStore::Store store(threads, disk, folder, sContentStorePolicy);
     ContentPreprocessor content(&store);
     TexelScratch scratch;
     ContentStore::Digest digest(sContentPasses.name(ContentPassId::Chain), ChainPass::versionOf(input));
@@ -703,12 +717,14 @@ TEST(RtxContentPreprocessorTest, aMadeChainIsFiledASegmentALevel) {
 /// bytes, past what the store holds in memory, is made and copied into a 64 KiB buffer at the first ask; a
 /// later session reads it from its file into the buffer given back, the same bytes, found and not made.
 TEST(RtxContentPreprocessorTest, aChainIsHandedOverInAPoolsBufferReadFromTheStore) {
+    Threads::ThreadSystem threads(2);
+    Disk::FileSystem disk;
     const osg::ref_ptr<osg::Image> file = makeBc1(64, 64, 1);
     const ChainPass::Input input{ .mImage = *file, .mEncoding = TextureEncoding::Colour };
     const std::filesystem::path folder = TestingOpenMW::currentTestDirPath() / "store";
     BufferPool pool(std::size_t{ 1 } << 20);
 
-    ContentStore::Store store(folder, sContentStorePolicy);
+    ContentStore::Store store(threads, disk, folder, sContentStorePolicy);
     ByteBuffer madeBytes;
     const std::byte* buffer = nullptr;
     {
@@ -726,7 +742,7 @@ TEST(RtxContentPreprocessorTest, aChainIsHandedOverInAPoolsBufferReadFromTheStor
     store.flush();
     EXPECT_EQ(pool.getHeld().mFree, std::size_t{ 64 } << 10) << "given back";
 
-    ContentStore::Store next(folder, sContentStorePolicy);
+    ContentStore::Store next(threads, disk, folder, sContentStorePolicy);
     next.flush();
     ContentPreprocessor content(&next);
     PooledChain found;
@@ -779,12 +795,14 @@ TEST(RtxContentPreprocessorTest, aChainIsHandedOverInAPoolsBufferReadFromTheStor
 /// and is handed it from the folder the first left it in: one ask, one hit, one entry taken over and none
 /// written.
 TEST(RtxContentPreprocessorTest, aChainFiledBeforeItsKindsVersionWentUpIsFoundAndNotMadeAgain) {
+    Threads::ThreadSystem threads(2);
+    Disk::FileSystem disk;
     const osg::ref_ptr<osg::Image> file = makeBc1(8, 8, 1);
     const ChainPass::Input input{ .mImage = *file, .mEncoding = TextureEncoding::Colour };
     const std::filesystem::path folder = TestingOpenMW::currentTestDirPath() / "store";
     std::optional<MadeChain> made;
     {
-        ContentStore::Store store(folder, sContentStorePolicy);
+        ContentStore::Store store(threads, disk, folder, sContentStorePolicy);
         ContentPreprocessor content(&store);
         made = Testing::chainOf(content, input);
         ASSERT_TRUE(made.has_value());
@@ -795,7 +813,7 @@ TEST(RtxContentPreprocessorTest, aChainFiledBeforeItsKindsVersionWentUpIsFoundAn
         ++versions[storeKindOf(ContentPassId::Chain)];
         return versions;
     }();
-    ContentStore::Store store(folder, ContentStore::Policy{ .mVersions = sMoved });
+    ContentStore::Store store(threads, disk, folder, ContentStore::Policy{ .mVersions = sMoved });
     ContentPreprocessor content(&store);
     const std::optional<MadeChain> found = Testing::chainOf(content, input);
     ASSERT_TRUE(found.has_value());
@@ -814,6 +832,8 @@ TEST(RtxContentPreprocessorTest, aChainFiledBeforeItsKindsVersionWentUpIsFoundAn
 /// credit is spent again on the chain made, the run's own 112 bytes, and the pool charges the credit's 64 KiB
 /// while it stands and nothing after. Spent and not refunded, the run had no room to spend.
 TEST(RtxContentPreprocessorTest, aLevelThatFailsItsDigestKeepsItsRoomForTheRun) {
+    Threads::ThreadSystem threads(2);
+    Disk::FileSystem disk;
     const osg::ref_ptr<osg::Image> single = makeBc1(8, 8, 1);
     const ChainPass::Input input{ .mImage = *single, .mEncoding = TextureEncoding::Colour };
     const std::filesystem::path folder = TestingOpenMW::currentTestDirPath() / "store";
@@ -826,7 +846,7 @@ TEST(RtxContentPreprocessorTest, aLevelThatFailsItsDigestKeepsItsRoomForTheRun) 
     ByteBuffer madeBytes;
     std::filesystem::path path;
     {
-        ContentStore::Store store(folder, sContentStorePolicy);
+        ContentStore::Store store(threads, disk, folder, sContentStorePolicy);
         ContentPreprocessor content(&store);
         PooledChain made;
         PoolCredit room5 = *pool.reserve(112);
@@ -845,7 +865,7 @@ TEST(RtxContentPreprocessorTest, aLevelThatFailsItsDigestKeepsItsRoomForTheRun) 
         file.write(&first, 1);
     }
 
-    ContentStore::Store next(folder, sContentStorePolicy);
+    ContentStore::Store next(threads, disk, folder, sContentStorePolicy);
     next.flush();
     ContentPreprocessor content(&next);
     PooledChain again;
@@ -864,6 +884,8 @@ TEST(RtxContentPreprocessorTest, aLevelThatFailsItsDigestKeepsItsRoomForTheRun) 
 /// form's byte, filed under an 8 by 8 file's key, whose chain is 112 bytes: the chain is made and handed over
 /// in the smallest buffer, 64 KiB, and the pool has made no other, where the misfit's took 256 KiB.
 TEST(RtxContentPreprocessorTest, anEntryThatFillsNoLayoutOfItsFileIsDiscardedBeforeABufferIsTaken) {
+    Threads::ThreadSystem threads(2);
+    Disk::FileSystem disk;
     const osg::ref_ptr<osg::Image> single = makeBc1(8, 8, 1);
     const ChainPass::Input input{ .mImage = *single, .mEncoding = TextureEncoding::Colour };
     ContentStore::Digest digest(sContentPasses.name(ContentPassId::Chain), ChainPass::versionOf(input));
@@ -881,7 +903,7 @@ TEST(RtxContentPreprocessorTest, anEntryThatFillsNoLayoutOfItsFileIsDiscardedBef
     ContentStore::ContentCodec<MadeChain>::encode(
         MadeChain{ .mForm = ChainForm::Bc7, .mBytes = ByteBuffer(std::size_t{ 200 } << 10) }, payload
     );
-    ContentStore::Store store(TestingOpenMW::currentTestDirPath() / "store", sContentStorePolicy);
+    ContentStore::Store store(threads, disk, TestingOpenMW::currentTestDirPath() / "store", sContentStorePolicy);
     store.write(
         ContentStore::Filed{ .mKey = digest.getKey(),
             .mKind = storeKindOf(ContentPassId::Chain),
@@ -910,6 +932,8 @@ TEST(RtxContentPreprocessorTest, anEntryThatFillsNoLayoutOfItsFileIsDiscardedBef
 /// 8 file of two levels keeps both in its own chain, 32 + 8 = 40, as data or painted, and its 4 by 4 level
 /// alone fits neither; a loose file has no chain but BC7's.
 TEST(RtxContentPreprocessorTest, aStoredChainThatDoesNotFitItsFileIsRunAgain) {
+    Threads::ThreadSystem threads(2);
+    Disk::FileSystem disk;
     const osg::ref_ptr<osg::Image> single = makeBc1(8, 8, 1);
     const ChainPass::Input input{ .mImage = *single, .mEncoding = TextureEncoding::Colour };
     ContentStore::Digest digest(sContentPasses.name(ContentPassId::Chain), ChainPass::versionOf(input));
@@ -950,7 +974,7 @@ TEST(RtxContentPreprocessorTest, aStoredChainThatDoesNotFitItsFileIsRunAgain) {
         ByteBuffer payload;
         ContentStore::ContentCodec<MadeChain>::encode(stored, payload);
         ContentStore::Store store(
-            TestingOpenMW::currentTestDirPath() / ("store" + std::to_string(at)), sContentStorePolicy
+            threads, disk, TestingOpenMW::currentTestDirPath() / ("store" + std::to_string(at)), sContentStorePolicy
         );
         store.write(
             ContentStore::Filed{ .mKey = digest.getKey(),
@@ -1008,7 +1032,9 @@ TEST(RtxContentPreprocessorTest, aStoredChainThatDoesNotFitItsFileIsRunAgain) {
 /// key; and under the admission that admits nothing it is then found, the store asked first. One key, noted
 /// at each of the three asks.
 TEST(RtxContentPreprocessorTest, aPreparedChainSaysWhatItCameToAndNotesItsKeyFirst) {
-    ContentStore::Store store(TestingOpenMW::currentTestDirPath() / "store", sContentStorePolicy);
+    Threads::ThreadSystem threads(2);
+    Disk::FileSystem disk;
+    ContentStore::Store store(threads, disk, TestingOpenMW::currentTestDirPath() / "store", sContentStorePolicy);
     ContentPreprocessor content(&store);
     Resource::CacheBudget budget(Resource::CacheBudget::sUnbounded);
     Resource::MemoryArbiter memory(budget, Resource::SystemSampler::Sources{});
@@ -1041,6 +1067,7 @@ TEST(RtxContentPreprocessorTest, aPreparedChainSaysWhatItCameToAndNotesItsKeyFir
 /// A sum is pass by pass and figure by figure, and the whole is every key, every found output's
 /// read and every run: 1 + 0.5 + 2 + 3 + 0.25 + 4 = 10.75 ms.
 TEST(RtxContentStatsTest, aSumIsPassByPassAndTheWholeIsEveryKeyAndRun) {
+    Threads::ThreadSystem threads(2);
     ContentStats first;
     first.at(ContentPassId::Shape)
         = PassStats{ .mAsked = 2, .mHits = 1, .mKeyMs = 1.0, .mFoundMs = 0.5, .mRunMs = 2.0, .mKeyBytes = 10 };

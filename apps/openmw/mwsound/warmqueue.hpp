@@ -1,13 +1,17 @@
 #pragma once
 
-#include <condition_variable>
 #include <functional>
 #include <list>
-#include <mutex>
-#include <thread>
 #include <unordered_map>
 
+#include <components/common/locking/condition.hpp>
+#include <components/common/locking/mutex.hpp>
+#include <components/threads/thread.hpp>
 #include <components/vfs/pathutil.hpp>
+
+namespace Threads {
+class ThreadSystem;
+}
 
 namespace VFS {
 class Manager;
@@ -19,7 +23,7 @@ class HeadCache;
 // Warms likely sounds off the frame thread.
 class WarmQueue {
 public:
-    WarmQueue(const VFS::Manager& vfs, HeadCache& cache);
+    WarmQueue(Threads::ThreadSystem& threads, const VFS::Manager& vfs, HeadCache& cache);
     ~WarmQueue();
 
     void enqueue(VFS::Path::Normalized path, bool urgent = false);
@@ -38,11 +42,13 @@ private:
 
     const VFS::Manager& mVfs;
     HeadCache& mCache;
-    std::mutex mMutex;
-    std::condition_variable mCV;
+    Mutex mMutex{ "sound warmer" };
+    Condition mCV;
     std::list<Item> mQueue;
     std::unordered_map<VFS::Path::Normalized, std::list<Item>::iterator, VFS::Path::Hash, std::equal_to<>> mQueued;
     bool mQuit = false;
-    std::thread mThread;
+
+    /// Last, so it is joined before what it reads goes.
+    Threads::Thread mThread;
 };
 } // namespace MWSound

@@ -2,7 +2,6 @@
 
 #include <cstddef>
 #include <cstdint>
-#include <fstream>
 
 #include <components/common/text/lower.hpp>
 #include <components/esm/format.hpp>
@@ -10,21 +9,23 @@
 #include <components/esm3/esmreader.hpp>
 #include <components/esm3/readerscache.hpp>
 #include <components/esm4/reader.hpp>
+#include <components/files/constrainedfilestream.hpp>
 #include <components/files/conversion.hpp>
-#include <components/files/openfile.hpp>
 
 #include "esmstore.hpp"
 
 namespace MWWorld {
 
 EsmLoader::EsmLoader(
+    Disk::FileSystem& disk,
     MWWorld::ESMStore& store,
     ESM::ReadersCache& readers,
     const VFS::Manager& vfs,
     ToUTF8::Utf8Encoder* encoder,
     std::vector<ESM::GameFormat>& gameFormats
 )
-    : mReaders(readers)
+    : mDisk(disk)
+    , mReaders(readers)
     , mStore(store)
     , mVFS(vfs)
     , mEncoder(encoder)
@@ -32,7 +33,7 @@ EsmLoader::EsmLoader(
 
 void EsmLoader::load(const std::filesystem::path& filepath, std::int32_t& index, Loading::Listener* listener) {
 
-    auto stream = Files::openBinaryInputFileStream(filepath);
+    auto stream = Files::openConstrainedFileStream(mDisk, filepath);
     const ESM::Format format = ESM::readFormat(*stream);
     stream->seekg(0);
 
@@ -41,7 +42,7 @@ void EsmLoader::load(const std::filesystem::path& filepath, std::int32_t& index,
             const ESM::ReadersCache::BusyItem reader = mReaders.get(static_cast<std::size_t>(index));
             reader->setEncoder(mEncoder);
             reader->setIndex(index);
-            reader->open(filepath);
+            reader->open(mDisk, filepath);
             reader->resolveParentFileIndices(mReaders);
 
             const std::vector<std::int32_t>& parentIndices = reader->getParentFileIndices();
@@ -68,7 +69,8 @@ void EsmLoader::load(const std::filesystem::path& filepath, std::int32_t& index,
         }
         case ESM::Format::Tes4: {
             ESM4::Reader reader(
-                std::move(stream), filepath, &mVFS, mEncoder != nullptr ? &mEncoder->getStatelessEncoder() : nullptr
+                mDisk, std::move(stream), filepath, &mVFS,
+                mEncoder != nullptr ? &mEncoder->getStatelessEncoder() : nullptr
             );
             reader.setModIndex(static_cast<std::uint32_t>(index));
             reader.updateModIndices(mNameToIndex);

@@ -10,6 +10,10 @@
 
 #include "windowbase.hpp"
 
+namespace Disk {
+class FileSystem;
+}
+
 namespace MWRender {
 class Renderer;
 }
@@ -18,7 +22,7 @@ namespace MWGui {
 class SettingsWindow : public WindowBase {
 public:
     /// @param renderer asked what it offers the player, and outlives the window.
-    SettingsWindow(Files::ConfigurationManager& cfgMgr, const MWRender::Renderer& renderer);
+    SettingsWindow(Disk::FileSystem& disk, Files::ConfigurationManager& cfgMgr, const MWRender::Renderer& renderer);
 
     void onOpen() override;
 
@@ -134,6 +138,7 @@ protected:
 
 private:
     void resetScrollbars();
+    Disk::FileSystem& mDisk;
     Files::ConfigurationManager& mCfgMgr;
 };
 } // namespace MWGui

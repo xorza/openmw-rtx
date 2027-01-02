@@ -2,6 +2,7 @@
 openmw_add_library(
     openmw-nav-mesh
     DEPENDS
+        openmw-common-locking
         openmw-nav-graph
         openmw-nav-types
         openmw-nav-tile

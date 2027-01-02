@@ -8,6 +8,8 @@ target_sources(
         common/containers/bufferpool.cpp
         rtx/base/error.cpp
         common/math/halffloat.cpp
+        common/locking/condition.cpp
+        common/locking/mutex.cpp
         common/containers/leasedpool.cpp
         common/containers/steadymap.cpp
         common/containers/classanswers.cpp
@@ -248,7 +250,6 @@ target_sources(
     openmw-rtx-test-support
     PRIVATE
         rtx/support/firsttexel.cpp
-        rtx/support/guiinstance.cpp
         rtx/support/nullfeed.cpp
         rtx/support/ownedtexture.cpp
         rtx/support/spritelightbake.cpp
@@ -267,7 +268,6 @@ target_sources(
                 rtx/support/geometry.hpp
                 rtx/support/graph.hpp
                 rtx/support/graphlight.hpp
-                rtx/support/guiinstance.hpp
                 rtx/support/guiquad.hpp
                 rtx/support/halfstep.hpp
                 rtx/support/heldimages.hpp
@@ -292,12 +292,36 @@ target_link_libraries(
         openmw-test-options
         openmw-testing
         openmw-components
-        openmw-myguirtx
         openmw-rtx
         openmw-rtx-vulkan
         openmw-rtx-vulkan-api
 )
-target_compile_definitions(openmw-rtx-test-support PRIVATE OPENMW_PROJECT_SOURCE_DIR=u8"${PROJECT_SOURCE_DIR}")
+
+# An interface to draw with, for the two binaries that make one. Apart from the rest, as `rtx-gpu-tests` makes none:
+# linked into it, the interface could never be made there, and MSVC's link-time code generation refuses its destructors,
+# which then never return (C4722).
+add_library(openmw-gui-test-support OBJECT EXCLUDE_FROM_ALL)
+target_sources(
+    openmw-gui-test-support
+    PRIVATE
+        rtx/support/guiinstance.cpp
+    PRIVATE
+        FILE_SET HEADERS
+            BASE_DIRS
+                "${PROJECT_SOURCE_DIR}"
+            FILES
+                rtx/support/guiinstance.hpp
+)
+target_link_libraries(
+    openmw-gui-test-support
+    PRIVATE
+        openmw-test-options
+        openmw-testing
+        openmw-components
+        openmw-myguirtx
+        openmw-rtx
+)
+target_compile_definitions(openmw-gui-test-support PRIVATE OPENMW_PROJECT_SOURCE_DIR=u8"${PROJECT_SOURCE_DIR}")
 
 if(LINUX)
     target_sources(

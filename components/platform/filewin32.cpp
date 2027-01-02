@@ -5,15 +5,11 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstdio>
-#include <format>
 #include <limits>
-#include <string>
 #include <system_error>
 
 #include <fcntl.h>
 #include <io.h>
-
-#include <components/common/text/conversion.hpp>
 
 #include "windows.hpp"
 
@@ -26,19 +22,14 @@ auto getNativeHandle(Handle handle) {
 }
 } // namespace
 
-Handle open(const std::filesystem::path& filename) {
+Result<Handle, std::error_code> open(const std::filesystem::path& filename) {
     // Shared as a POSIX system shares it: an archive held open for its entries' reads is written by its own tool.
     HANDLE handle = CreateFileW(
         filename.c_str(), GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, nullptr, OPEN_EXISTING,
         0, nullptr
     );
     if (handle == INVALID_HANDLE_VALUE) {
-        // Read before the path is converted, which asks the system again.
-        const DWORD error = GetLastError();
-        throw std::system_error(
-            static_cast<std::int32_t>(error), std::system_category(),
-            std::format("Failed to open '{}' for reading", Common::u8StringToString(filename.u8string()))
-        );
+        return Err{ std::error_code(static_cast<std::int32_t>(GetLastError()), std::system_category()) };
     }
     return static_cast<Handle>(reinterpret_cast<std::intptr_t>(handle));
 }
@@ -48,16 +39,14 @@ void close(Handle handle) {
     CloseHandle(nativeHandle);
 }
 
-std::size_t size(Handle handle) {
+Result<std::uint64_t, std::error_code> size(Handle handle) noexcept {
     const auto nativeHandle = getNativeHandle(handle);
     LARGE_INTEGER li;
     if (!GetFileSizeEx(nativeHandle, &li)) {
-        throw std::system_error(
-            static_cast<std::int32_t>(GetLastError()), std::system_category(), "Failed to get file size"
-        );
+        return Err{ std::error_code(static_cast<std::int32_t>(GetLastError()), std::system_category()) };
     }
 
-    return static_cast<std::size_t>(li.QuadPart);
+    return static_cast<std::uint64_t>(li.QuadPart);
 }
 
 Result<std::size_t, std::error_code> readAt(

@@ -2,10 +2,12 @@
 
 #include <mutex>
 
+#include <components/common/locking/mutex.hpp>
+
 namespace MWPhysics {
 namespace {
 // Concurrent calls to contactPairTest (and by extension contactTest) are forbidden.
-std::mutex contactMutex;
+Mutex contactMutex{ "physics contact test" };
 } // namespace
 
 void ContactTestWrapper::contactTest(

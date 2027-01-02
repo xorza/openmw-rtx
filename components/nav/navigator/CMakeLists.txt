@@ -2,6 +2,7 @@
 openmw_add_library(
     openmw-nav
     DEPENDS
+        openmw-common-locking
         openmw-components
         openmw-nav-types
         openmw-nav-tile
@@ -13,7 +14,6 @@ openmw_add_library(
     PRIVATE_DEPENDS
         openmw-common-language
         openmw-nav-graph
-        openmw-platform
         openmw-debug
     LINKS
         Threads::Threads

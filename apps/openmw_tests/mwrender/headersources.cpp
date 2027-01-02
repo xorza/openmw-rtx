@@ -16,6 +16,7 @@
 #include <apps/openmw/mwrender/rtx/content/keptsources.hpp>
 #include <components/contentstore/stampedrecords.hpp>
 #include <components/contentstore/store.hpp>
+#include <components/disk/filesystem.hpp>
 #include <components/resource/imageheader.hpp>
 #include <components/rtx/preprocess/contentpreprocessor.hpp>
 #include <components/rtx/preprocess/imagederivation.hpp>
@@ -23,6 +24,7 @@
 #include <components/rtx/preprocess/sourceindex.hpp>
 #include <components/testing/image.hpp>
 #include <components/testing/util.hpp>
+#include <components/threads/threadsystem.hpp>
 #include <components/vfs/manager.hpp>
 #include <components/vfs/pathutil.hpp>
 
@@ -55,6 +57,8 @@ const Rtx::FileFacts& factsOf(const osg::ref_ptr<const osg::Referenced>& derived
 /// clock runs ahead states it: it is derived, and the index holds one record still. With no store nothing is
 /// known and everything derived.
 TEST(RtxHeaderSourcesTest, aHeaderComesFromItsRecordWhichIsWrittenAsTheSessionGoes) {
+    Threads::ThreadSystem threads(2);
+    Disk::FileSystem disk;
     using FileClock = std::filesystem::file_time_type::clock;
     TimedFile settled(FileClock::now() - std::chrono::hours(24));
     TimedFile fresh(FileClock::now() + std::chrono::hours(1));
@@ -66,13 +70,13 @@ TEST(RtxHeaderSourcesTest, aHeaderComesFromItsRecordWhichIsWrittenAsTheSessionGo
     const osg::ref_ptr<osg::Image> texels = TestingOpenMW::makeFlatImage("", 2, 2, 200);
     const Resource::HeaderShape shape = Resource::shapeOf(*texels);
 
-    ContentStore::Store store(TestingOpenMW::currentTestDirPath() / "store", Rtx::sContentStorePolicy);
+    ContentStore::Store store(threads, disk, TestingOpenMW::currentTestDirPath() / "store", Rtx::sContentStorePolicy);
     const std::filesystem::path index = store.getDirectory() / KeptSources::sIndexName;
     Rtx::ImageDerivation derivation(&store, 1);
     Rtx::FileFacts derived;
     constexpr std::uint32_t day = 20000;
     {
-        KeptSources kept(store, day, std::chrono::seconds::zero());
+        KeptSources kept(disk, store, day, std::chrono::seconds::zero());
         HeaderSources sources(*vfs, derivation, &kept);
         const Resource::HeaderLookup unknown = sources.find(known);
         EXPECT_FALSE(unknown.mFound.has_value());
@@ -82,7 +86,7 @@ TEST(RtxHeaderSourcesTest, aHeaderComesFromItsRecordWhichIsWrittenAsTheSessionGo
                 .mPath = known, .mStamp = unknown.mStamp, .mShape = shape, .mTexels = *texels }
         ));
         store.flush();
-        EXPECT_EQ(Rtx::SourceIndex(index).size(), 1u) << "written as the session goes";
+        EXPECT_EQ(Rtx::SourceIndex(disk, index).size(), 1u) << "written as the session goes";
 
         HeaderSources handedAgain(*vfs, derivation, &kept);
         const Resource::HeaderLookup again = handedAgain.find(known);
@@ -102,10 +106,10 @@ TEST(RtxHeaderSourcesTest, aHeaderComesFromItsRecordWhichIsWrittenAsTheSessionGo
         ) << "derived all the same";
     }
     store.flush();
-    EXPECT_EQ(Rtx::SourceIndex(index).size(), 1u) << "the unsettled file filed under nothing";
+    EXPECT_EQ(Rtx::SourceIndex(disk, index).size(), 1u) << "the unsettled file filed under nothing";
 
     {
-        KeptSources kept(store, day + ContentStore::sRecordUnnamedDaysMost);
+        KeptSources kept(disk, store, day + ContentStore::sRecordUnnamedDaysMost);
         HeaderSources next(*vfs, derivation, &kept);
         const Resource::HeaderLookup found = next.find(known);
         ASSERT_TRUE(found.mFound.has_value());
@@ -123,10 +127,10 @@ TEST(RtxHeaderSourcesTest, aHeaderComesFromItsRecordWhichIsWrittenAsTheSessionGo
         { std::pair{ named + 1, 1u }, std::pair{ named + ContentStore::sRecordUnnamedDaysMost, 1u },
             std::pair{ named + ContentStore::sRecordUnnamedDaysMost + 1, 0u } }) {
         {
-            const KeptSources kept(store, later);
+            const KeptSources kept(disk, store, later);
         }
         store.flush();
-        EXPECT_EQ(Rtx::SourceIndex(index).size(), records) << "ended on day " << later;
+        EXPECT_EQ(Rtx::SourceIndex(disk, index).size(), records) << "ended on day " << later;
     }
 
     HeaderSources none(*vfs, derivation, nullptr);

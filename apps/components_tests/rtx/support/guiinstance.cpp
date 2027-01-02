@@ -13,6 +13,7 @@
 #include <MyGUI_RenderManager.h>
 #include <MyGUI_ResourceManager.h>
 
+#include <components/disk/filesystem.hpp>
 #include <components/fontloader/interfacefonts.hpp>
 #include <components/myguiplatform/myguiplatform.hpp>
 #include <components/myguiplatform/scalinglayer.hpp>
@@ -52,7 +53,7 @@ private:
 class CountedArchive final : public VFS::Archive {
 public:
     CountedArchive(const std::filesystem::path& path, VFS::FileMap overrides, std::uint32_t& reads)
-        : mArchive(path, {})
+        : mArchive(mDisk, path, {})
         , mOverrides(std::move(overrides))
         , mReads(reads) {}
 
@@ -74,6 +75,7 @@ public:
     std::string getDescription() const override { return mArchive.getDescription(); }
 
 private:
+    Disk::FileSystem mDisk;
     VFS::FileSystemArchive mArchive;
     VFS::FileMap mOverrides;
     std::uint32_t& mReads;
@@ -99,7 +101,7 @@ GuiInstance::GuiInstance(GuiSetup setup)
     auto manager = std::make_unique<MyGUIRtx::RenderManager>(mRenderer, &mImages, setup.mScale);
     mRenderManager = manager.get();
     constexpr VFS::Path::NormalizedView resources("mygui");
-    mPlatform = std::make_unique<MyGUIPlatform::Platform>(std::move(manager), &mVfs, resources, "");
+    mPlatform = std::make_unique<MyGUIPlatform::Platform>(mDisk, std::move(manager), &mVfs, resources, "");
 
     mGui = std::make_unique<MyGUI::Gui>();
     mGui->initialise({});
@@ -107,7 +109,7 @@ GuiInstance::GuiInstance(GuiSetup setup)
     MyGUI::LanguageManager::getInstance().eventRequestTag = MyGUI::newDelegate(this, &GuiInstance::onRetrieveTag);
 
     mFonts = std::make_unique<Gui::InterfaceFonts>(
-        setup.mEncoding, &mVfs, *mPlatform->getDataManagerPtr(),
+        mDisk, setup.mEncoding, &mVfs, *mPlatform->getDataManagerPtr(),
         Gui::FontFit{ .mRaster = setup.mScale,
             .mView = MyGUI::RenderManager::getInstance().getViewSize(),
             .mFontSize = setup.mFontSize },

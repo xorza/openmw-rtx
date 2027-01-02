@@ -31,6 +31,7 @@
 #include <components/crashcatcher/crash.hpp>
 #include <components/crashcatcher/notes/crashnote.hpp>
 #include <components/debug/debuglog.hpp>
+#include <components/disk/filesystem.hpp>
 #include <components/esm3/actoridconverter.hpp>
 #include <components/esm3/esmreader.hpp>
 #include <components/esm3/esmwriter.hpp>
@@ -91,8 +92,13 @@ std::map<std::int32_t, std::int32_t> MWState::StateManager::buildContentFileInde
     return map;
 }
 
-MWState::StateManager::StateManager(const std::filesystem::path& saves, const std::vector<std::string>& contentFiles)
-    : mCharacterManager(saves, contentFiles) {}
+MWState::StateManager::StateManager(
+    Disk::FileSystem& disk,
+    const std::filesystem::path& saves,
+    const std::vector<std::string>& contentFiles
+)
+    : mDisk(disk)
+    , mCharacterManager(disk, saves, contentFiles) {}
 
 void MWState::StateManager::requestQuit() {
     mQuitRequest = true;
@@ -312,7 +318,7 @@ void MWState::StateManager::saveGame(std::string_view description, const Slot* s
 
         // All good, write to file: whole and synced, so a crash or a full disk leaves the old save and never a part
         const Result<void, Platform::IoError> written
-            = Platform::writeWhole(slot->mPath, stream.view(), Platform::Durability::Synced);
+            = mDisk.writeWhole(slot->mPath, stream.view(), Platform::Durability::Synced);
         if (!written.isOk() && written.error().mFailure == Platform::IoFailure::NotDurable) {
             Log(Debug::Warning) << "Saved " << slot->mPath << ", which the system could not confirm on the disk: "
                                 << written.error().mCode.message();
@@ -339,7 +345,7 @@ void MWState::StateManager::saveGame(std::string_view description, const Slot* s
         MWBase::Environment::get().getWindowManager()->interactiveMessageBox(error.str(), buttons);
 
         // If no file was written, clean up the slot
-        if (character && slot && !std::filesystem::exists(slot->mPath)) {
+        if (character && slot && !mDisk.exists(slot->mPath)) {
             character->deleteSlot(slot);
             character->cleanup();
         }
@@ -394,7 +400,7 @@ void MWState::StateManager::loadGame(const Character* character, const std::file
     ESM::ESMReader reader;
     ESM::SavedGame profile;
     try {
-        profile = openSave(reader, filepath);
+        profile = openSave(mDisk, reader, filepath);
     } catch (const SaveVersionTooNewError& e) {
         reportLoadError(e.what(), "#{OMWEngine:LoadingRequiresNewVersionError}");
         return;

@@ -13,6 +13,7 @@
 #include <apps/openmw/mwrender/rtx/world/tracedgroundcover.hpp>
 #include <apps/openmw/mwworld/groundcoverstore.hpp>
 #include <apps/openmw/mwworld/store.hpp>
+#include <components/disk/filesystem.hpp>
 #include <components/esm/refid.hpp>
 #include <components/esm3/cellref.hpp>
 #include <components/esm3/formatversion.hpp>
@@ -102,14 +103,14 @@ protected:
         }
 
         mStore.init(
-            mStatics, Files::Collections(Files::PathContainer{ directory }), { "grass.esp" }, ToUTF8::WINDOWS_1252,
-            nullptr
+            mDisk, mStatics, Files::Collections(mDisk, Files::PathContainer{ directory }), { "grass.esp" },
+            ToUTF8::WINDOWS_1252, nullptr
         );
     }
 
     /// The numbers of the references `density` keeps in `cell`, in the order handed on.
     std::vector<std::uint32_t> kept(float density, const glm::ivec2& cell) {
-        const TracedGroundcover groundcover(mStore, density, true);
+        const TracedGroundcover groundcover(mDisk, mStore, density, true);
         const std::unique_ptr<Terrain::RefCollector> collector = groundcover.makeCollector();
         std::vector<Terrain::PagedCellRef> refs;
         groundcover.collect(cell, *collector, refs);
@@ -122,6 +123,7 @@ protected:
         return numbers;
     }
 
+    mutable Disk::FileSystem mDisk;
     MWWorld::Store<ESM::Static> mStatics;
     MWWorld::GroundcoverStore mStore;
 };
@@ -143,7 +145,7 @@ TEST_F(TracedGroundcoverTest, theDensityKeepsTheRasterizersPlantsCellByCell) {
 
     // One source read through two collectors, as a frame's source is by a reader made again: each reads the
     // cells as its own, whatever the other read last.
-    const TracedGroundcover groundcover(mStore, 0.5f, true);
+    const TracedGroundcover groundcover(mDisk, mStore, 0.5f, true);
     const std::unique_ptr<Terrain::RefCollector> collector = groundcover.makeCollector();
     const std::unique_ptr<Terrain::RefCollector> another = groundcover.makeCollector();
     std::vector<Terrain::PagedCellRef> refs;
@@ -166,7 +168,7 @@ TEST_F(TracedGroundcoverTest, theDensityKeepsTheRasterizersPlantsCellByCell) {
 /// A plant is handed on where the file placed it, and its record names the model the store
 /// corrected under `meshes/`; a record outside `grass/` names none.
 TEST_F(TracedGroundcoverTest, aPlantKeepsItsPlacementAndItsRecordItsModel) {
-    const TracedGroundcover groundcover(mStore, 1.0f, true);
+    const TracedGroundcover groundcover(mDisk, mStore, 1.0f, true);
     const std::unique_ptr<Terrain::RefCollector> collector = groundcover.makeCollector();
     std::vector<Terrain::PagedCellRef> refs;
     groundcover.collect(glm::ivec2(2, 3), *collector, refs);
@@ -187,7 +189,7 @@ TEST_F(TracedGroundcoverTest, aPlantKeepsItsPlacementAndItsRecordItsModel) {
 
 /// A name past ASCII is decoded as the file's records were, so the plant finds its model.
 TEST_F(TracedGroundcoverTest, aPlantOfAnAccentedNameHasItsModel) {
-    const TracedGroundcover groundcover(mStore, 1.0f, true);
+    const TracedGroundcover groundcover(mDisk, mStore, 1.0f, true);
     const std::unique_ptr<Terrain::RefCollector> collector = groundcover.makeCollector();
     std::vector<Terrain::PagedCellRef> refs;
     groundcover.collect(glm::ivec2(5, 5), *collector, refs);

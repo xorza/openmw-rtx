@@ -1,22 +1,25 @@
 #pragma once
 
 #include <atomic>
-#include <condition_variable>
 #include <cstdint>
 #include <memory>
 #include <optional>
 #include <set>
-#include <shared_mutex>
-#include <thread>
 #include <unordered_set>
 
 #include <BulletCollision/CollisionDispatch/btCollisionWorld.h>
 
+#include <components/common/locking/mutex.hpp>
 #include <components/debug/framestats.hpp>
+#include <components/threads/thread.hpp>
 
 #include "budgetmeasurement.hpp"
 #include "physicssystem.hpp"
 #include "ptrholder.hpp"
+
+namespace Threads {
+class ThreadSystem;
+}
 
 namespace MWPhysics {
 class Barrier;
@@ -34,7 +37,7 @@ Measures::WorldPosition interpolateMovements(const PtrHolder& ptr, float timeAcc
 
 class PhysicsTaskScheduler {
 public:
-    PhysicsTaskScheduler(float physicsDt, btCollisionWorld* collisionWorld);
+    PhysicsTaskScheduler(Threads::ThreadSystem& threads, float physicsDt, btCollisionWorld* collisionWorld);
     ~PhysicsTaskScheduler();
 
     /// @brief move actors taking into account desired movements and collisions
@@ -135,12 +138,12 @@ private:
     bool mAdvanceSimulation = false;
     std::atomic<std::int32_t> mNextJob;
     std::atomic<std::int32_t> mNextLOS;
-    std::vector<std::thread> mThreads;
+    std::vector<Threads::Thread> mThreads;
 
-    mutable std::shared_mutex mSimulationMutex;
-    mutable std::shared_mutex mCollisionWorldMutex;
-    mutable std::shared_mutex mLOSCacheMutex;
-    mutable std::mutex mUpdateAabbMutex;
+    mutable SharedMutex mSimulationMutex{ "physics simulation" };
+    mutable SharedMutex mCollisionWorldMutex{ "collision world" };
+    mutable SharedMutex mLOSCacheMutex{ "line of sight cache" };
+    mutable Mutex mUpdateAabbMutex{ "collision bounds" };
 
     std::uint32_t mFrameNumber = 0;
     std::atomic<std::uint32_t> mCollisionFrame{ 0 };

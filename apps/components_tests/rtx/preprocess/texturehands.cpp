@@ -22,6 +22,7 @@
 
 #include <apps/components_tests/rtx/support/derivedheaders.hpp>
 #include <components/common/containers/bufferpool.hpp>
+#include <components/disk/filesystem.hpp>
 #include <components/files/istreamptr.hpp>
 #include <components/resource/cachebudget.hpp>
 #include <components/resource/imageheader.hpp>
@@ -35,6 +36,7 @@
 #include <components/testing/ddsfile.hpp>
 #include <components/testing/image.hpp>
 #include <components/testing/util.hpp>
+#include <components/threads/threadsystem.hpp>
 #include <components/vfs/file.hpp>
 #include <components/vfs/manager.hpp>
 #include <components/vfs/pathutil.hpp>
@@ -111,8 +113,9 @@ std::vector<FeedArrival> takeAll(TextureHands& hands) {
 /// arrival holds all 112, and from level 2 the 32 of levels 2 and 3, level 2 at offset nought. Asked after it,
 /// a file in a format no reader here decodes fails, saying why, and arrives after the others.
 TEST(RtxTextureHandsTest, aChainIsHandedOverFromTheFirstLevelAskedInTheOrderAsked) {
+    Threads::ThreadSystem threads(4);
     BufferPool pool(TextureHands::sPoolBytes);
-    TextureHands hands(nullptr, pool, 2, nullptr);
+    TextureHands hands(threads, nullptr, pool, nullptr);
     const osg::ref_ptr<const osg::Image> loose = TestingOpenMW::makeImage("textures/loose.dds", 8, 8);
     const osg::ref_ptr<const osg::Image> odd
         = TestingOpenMW::makeImage("textures/odd.dds", 2, 2, GL_RGB, GL_UNSIGNED_BYTE_3_3_2);
@@ -159,8 +162,9 @@ TEST(RtxTextureHandsTest, aChainIsHandedOverFromTheFirstLevelAskedInTheOrderAske
 /// and filled the pool, and the first waited for ever on room only the ones behind it held. A closed room
 /// refuses every request though the pool has room, and a full ring refuses before the room is asked.
 TEST(RtxTextureHandsTest, aRequestIsAdmittedWithTheRoomItsTexelsTake) {
+    Threads::ThreadSystem threads(4);
     BufferPool pool(std::size_t{ 128 } << 10);
-    TextureHands hands(nullptr, pool, 2, nullptr);
+    TextureHands hands(threads, nullptr, pool, nullptr);
     const osg::ref_ptr<const osg::Image> large = TestingOpenMW::makeImage("textures/large.dds", 256, 256);
     const osg::ref_ptr<const osg::Image> small = TestingOpenMW::makeImage("textures/small.dds", 8, 8);
     const osg::ref_ptr<const osg::Image> odd
@@ -207,7 +211,7 @@ TEST(RtxTextureHandsTest, aRequestIsAdmittedWithTheRoomItsTexelsTake) {
     EXPECT_EQ(pool.getHeld().mCharged, 0u);
 
     BufferPool wide(TextureHands::sInFlightMost * BufferPool::sClassLeast);
-    TextureHands ring(nullptr, wide, 2, nullptr);
+    TextureHands ring(threads, nullptr, wide, nullptr);
     for (std::uint32_t at = 0; at < TextureHands::sInFlightMost; ++at) {
         ASSERT_EQ(ring.ask(requestOf(odd, 10 + at, 0), FeedRoom::Open), FeedAdmission::Admitted);
     }
@@ -224,8 +228,9 @@ TEST(RtxTextureHandsTest, aRequestIsAdmittedWithTheRoomItsTexelsTake) {
 /// pool charged while it lives. Given back as the file's last hold, it is destroyed on a hand's thread and not
 /// this one, and the pool is charged nothing.
 TEST(RtxTextureHandsTest, aStandingFileIsChargedToThePoolAndGivenBackToAHand) {
+    Threads::ThreadSystem threads(4);
     BufferPool pool(std::size_t{ 128 } << 10);
-    TextureHands hands(nullptr, pool, 2, nullptr);
+    TextureHands hands(threads, nullptr, pool, nullptr);
     std::thread::id destroyedOn;
     osg::ref_ptr<osg::Image> file = standingChain("textures/standing.dds", 256);
     file->setUserData(new DestroyedOn(destroyedOn));
@@ -269,8 +274,9 @@ TEST(RtxTextureHandsTest, aStandingFileIsChargedToThePoolAndGivenBackToAHand) {
 /// at rest. The one hand in a turn as it ended was once the only one to let go, so of two that missed together
 /// one kept its scratch for the session.
 TEST(RtxTextureHandsTest, everyHandLetsGoOfItsScratchBeforeItWaits) {
+    Threads::ThreadSystem threads(4);
     BufferPool pool(TextureHands::sPoolBytes);
-    TextureHands hands(nullptr, pool, 2, nullptr);
+    TextureHands hands(threads, nullptr, pool, nullptr);
     for (std::uint32_t round = 0; round < 4; ++round) {
         ASSERT_EQ(
             hands.ask(requestOf(TestingOpenMW::makeImage("textures/one.dds", 256, 256), 2 * round, 0), FeedRoom::Open),
@@ -293,12 +299,14 @@ TEST(RtxTextureHandsTest, everyHandLetsGoOfItsScratchBeforeItWaits) {
 /// on the same folder then find it, its 112 bytes the same, with one hit and no run. Over a store whose folder
 /// is a file, nothing is kept and the write is dropped, counted, while the chain arrives all the same.
 TEST(RtxTextureHandsTest, aStoredChainIsReadByAHandAndAFailedWriteLosesNoChain) {
+    Threads::ThreadSystem threads(2);
+    Disk::FileSystem disk;
     const std::filesystem::path folder = TestingOpenMW::currentTestDirPath() / "hands-store";
     std::filesystem::remove_all(folder);
     const osg::ref_ptr<const osg::Image> loose = TestingOpenMW::makeImage("textures/loose.dds", 8, 8);
     BufferPool pool(TextureHands::sPoolBytes);
     const auto chainOf = [&](ContentStore::Store& store, ContentStats& stats) {
-        TextureHands hands(&store, pool, 1, nullptr);
+        TextureHands hands(threads, &store, pool, nullptr);
         EXPECT_EQ(hands.ask(requestOf(loose, 1, 0), FeedRoom::Open), FeedAdmission::Admitted);
         hands.flush();
         std::vector<FeedArrival> taken = takeAll(hands);
@@ -315,7 +323,7 @@ TEST(RtxTextureHandsTest, aStoredChainIsReadByAHandAndAFailedWriteLosesNoChain) 
     ContentStats stats;
     std::vector<std::byte> made;
     {
-        ContentStore::Store store(folder, sContentStorePolicy);
+        ContentStore::Store store(threads, disk, folder, sContentStorePolicy);
         made = chainOf(store, stats);
         ASSERT_EQ(made.size(), 112u);
         EXPECT_EQ(stats.at(ContentPassId::Chain).mHits, 0u);
@@ -324,7 +332,7 @@ TEST(RtxTextureHandsTest, aStoredChainIsReadByAHandAndAFailedWriteLosesNoChain) 
         EXPECT_EQ(store.getStats().mWritten, 1u);
     }
     {
-        ContentStore::Store store(folder, sContentStorePolicy);
+        ContentStore::Store store(threads, disk, folder, sContentStorePolicy);
         EXPECT_EQ(chainOf(store, stats), made);
         EXPECT_EQ(stats.at(ContentPassId::Chain).mHits, 1u);
         EXPECT_EQ(stats.mTexelReads.mChainsFoundWhole, 1u) << "a chain read from the store was not counted";
@@ -338,7 +346,7 @@ TEST(RtxTextureHandsTest, aStoredChainIsReadByAHandAndAFailedWriteLosesNoChain) 
         std::ofstream file(blocked);
         file << "a file where a folder would stand";
     }
-    ContentStore::Store store(blocked / "store", sContentStorePolicy);
+    ContentStore::Store store(threads, disk, blocked / "store", sContentStorePolicy);
     EXPECT_EQ(chainOf(store, stats), made);
     store.flush();
     EXPECT_EQ(store.getStats().mWritten, 0u);
@@ -352,10 +360,11 @@ TEST(RtxTextureHandsTest, aStoredChainIsReadByAHandAndAFailedWriteLosesNoChain) 
 /// go before any is taken stop and drop them. **A request forgotten before a hand began it is counted
 /// cancelled and asks no chain**: of the three, each was either asked of the chain's pass or cancelled.
 TEST(RtxTextureHandsTest, aForgottenRequestNeverArrivesAndTheHandsGoWithRequestsInFlight) {
+    Threads::ThreadSystem threads(4);
     BufferPool pool(TextureHands::sPoolBytes);
     const osg::ref_ptr<const osg::Image> loose = TestingOpenMW::makeImage("textures/loose.dds", 64, 64);
     {
-        TextureHands hands(nullptr, pool, 1, nullptr);
+        TextureHands hands(threads, nullptr, pool, nullptr);
         ASSERT_EQ(hands.ask(requestOf(loose, 1, 0), FeedRoom::Open), FeedAdmission::Admitted);
         ASSERT_EQ(hands.ask(requestOf(loose, 2, 0), FeedRoom::Open), FeedAdmission::Admitted);
         hands.forget(FeedTicket{ 2 });
@@ -375,7 +384,7 @@ TEST(RtxTextureHandsTest, aForgottenRequestNeverArrivesAndTheHandsGoWithRequests
         EXPECT_EQ(pool.getHeld().mCharged, 0u) << "a forgotten request's chain held past the hands' rest";
     }
     {
-        TextureHands going(nullptr, pool, 2, nullptr);
+        TextureHands going(threads, nullptr, pool, nullptr);
         for (std::uint32_t at = 0; at < 12; ++at) {
             ASSERT_EQ(going.ask(requestOf(loose, 10 + at, 0), FeedRoom::Open), FeedAdmission::Admitted);
         }
@@ -390,12 +399,13 @@ TEST(RtxTextureHandsTest, aForgottenRequestNeverArrivesAndTheHandsGoWithRequests
 /// colour file of one level stands as its 64 bytes. Asked again once the arbiter reads ten gibibytes left,
 /// each of the three is made, so the wait was the memory's and no other cause.
 TEST(RtxTextureHandsTest, aChainNotAdmittedDefersWhatCannotStandAsItsFile) {
+    Threads::ThreadSystem threads(2);
     constexpr std::uint64_t gib = std::uint64_t{ 1 } << 30;
     Resource::CacheBudget budget(Resource::CacheBudget::sUnbounded);
     Resource::MemoryArbiter memory(budget, Resource::SystemSampler::Sources{});
     memory.take(Resource::SystemReading{ .mAvailable = 0, .mHeapFree = 0, .mAt = {} });
     BufferPool pool(TextureHands::sPoolBytes);
-    TextureHands hands(nullptr, pool, 1, &memory);
+    TextureHands hands(threads, nullptr, pool, &memory);
 
     const osg::ref_ptr<const osg::Image> diffuse = TestingOpenMW::makeImage("textures/classic.tga", 8, 8);
     const osg::ref_ptr<const osg::Image> specular = TestingOpenMW::makeImage("textures/classic_spec.tga", 8, 8);
@@ -473,6 +483,7 @@ TEST(RtxTextureHandsTest, aChainNotAdmittedDefersWhatCannotStandAsItsFile) {
 /// ask. Asked with room and its file replaced by one of another size, it fails, and the image manager's cache
 /// holds what it held before the ask.
 TEST(RtxTextureHandsTest, aRequestDeferredReadsNothingAndAFailedOneLeavesNoTexels) {
+    Threads::ThreadSystem threads(2);
     ReplacedFile file(TestingOpenMW::tga24(256, 256, 0x55));
     constexpr VFS::Path::NormalizedView path("textures/widened.tga");
     const std::unique_ptr<VFS::Manager> vfs = TestingOpenMW::createTestVFS({ { path, &file } });
@@ -487,7 +498,7 @@ TEST(RtxTextureHandsTest, aRequestDeferredReadsNothingAndAFailedOneLeavesNoTexel
     Resource::MemoryArbiter memory(budget, Resource::SystemSampler::Sources{});
     memory.take(Resource::SystemReading{ .mAvailable = 0, .mHeapFree = 0, .mAt = {} });
     BufferPool pool(TextureHands::sPoolBytes);
-    TextureHands hands(nullptr, pool, 1, &memory);
+    TextureHands hands(threads, nullptr, pool, &memory);
     const auto outcomeOf = [&](const std::uint32_t ticket) {
         EXPECT_EQ(hands.ask(requestOf(header, ticket, 0), FeedRoom::Open), FeedAdmission::Admitted);
         hands.flush();
@@ -515,6 +526,7 @@ TEST(RtxTextureHandsTest, aRequestDeferredReadsNothingAndAFailedOneLeavesNoTexel
 /// the least class: refused with both held, so it takes some, and admitted with one held, so it takes no more than
 /// the other. The charge itself is gone as soon as the hand fails the request, which may be before `ask` returns.
 TEST(RtxTextureHandsTest, aFilePastThePoolsLargestBufferFailsItsRequest) {
+    Threads::ThreadSystem threads(2);
     osg::ref_ptr<osg::Image> stated = new osg::Image;
     stated->setFileName("textures/huge.tga");
     stated->setImage(32768, 32768, 1, GL_RGBA8, GL_RGBA, GL_UNSIGNED_BYTE, nullptr, osg::Image::NO_DELETE);
@@ -526,7 +538,7 @@ TEST(RtxTextureHandsTest, aFilePastThePoolsLargestBufferFailsItsRequest) {
     std::optional<PoolCredit> last = pool.reserve(BufferPool::sClassLeast);
     ASSERT_TRUE(kept.has_value());
     ASSERT_TRUE(last.has_value());
-    TextureHands hands(nullptr, pool, 1, nullptr);
+    TextureHands hands(threads, nullptr, pool, nullptr);
     EXPECT_EQ(hands.ask(requestOf(huge, 1, 0), FeedRoom::Open), FeedAdmission::NoRoom) << "admitted with no room";
     last.reset();
     ASSERT_EQ(hands.ask(requestOf(huge, 1, 0), FeedRoom::Open), FeedAdmission::Admitted)
@@ -547,6 +559,7 @@ TEST(RtxTextureHandsTest, aFilePastThePoolsLargestBufferFailsItsRequest) {
 /// Each request fails saying which, with no buffer left charged: laid out by the header and filled from the
 /// file that came, the chain was another length than its layout.
 TEST(RtxTextureHandsTest, aFileThatIsNoLongerItsHeadersFailsItsRequest) {
+    Threads::ThreadSystem threads(2);
     ReplacedFile file(TestingOpenMW::ddsDxt1(8, 8, 1, 0x55));
     constexpr VFS::Path::NormalizedView path("textures/replaced.dds");
     const std::unique_ptr<VFS::Manager> vfs = TestingOpenMW::createTestVFS({ { path, &file } });
@@ -558,7 +571,7 @@ TEST(RtxTextureHandsTest, aFileThatIsNoLongerItsHeadersFailsItsRequest) {
     ASSERT_EQ(pooledBytesOf(requestOf(header, 1, 0)), 112u);
 
     BufferPool pool(TextureHands::sPoolBytes);
-    TextureHands hands(nullptr, pool, 1, nullptr);
+    TextureHands hands(threads, nullptr, pool, nullptr);
     const auto failureOf = [&](const std::uint32_t ticket, const std::uint8_t first) {
         Resource::releaseTexels(*header);
         EXPECT_EQ(hands.ask(requestOf(header, ticket, first), FeedRoom::Open), FeedAdmission::Admitted);

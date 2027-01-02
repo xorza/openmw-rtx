@@ -8,7 +8,6 @@
 #include <stdexcept>
 #include <string>
 #include <string_view>
-#include <thread>
 #include <type_traits>
 
 #include <components/common/text/algorithm.hpp>
@@ -21,14 +20,15 @@
 #include <components/settings/parser.hpp>
 #include <components/settings/values.hpp>
 #include <components/settings/windowmode.hpp>
+#include <components/threads/threadsystem.hpp>
 
 namespace RtxTool {
-ShippedDefaults::ShippedDefaults(const Files::ConfigurationManager& config)
-    : ShippedDefaults(config.getActiveConfigPaths().front() / "defaults.bin") {}
+ShippedDefaults::ShippedDefaults(Disk::FileSystem& disk, const Files::ConfigurationManager& config)
+    : ShippedDefaults(disk, config.getActiveConfigPaths().front() / "defaults.bin") {}
 
-ShippedDefaults::ShippedDefaults(const std::filesystem::path& file) {
+ShippedDefaults::ShippedDefaults(Disk::FileSystem& disk, const std::filesystem::path& file) {
     Settings::SettingsFileParser parser;
-    parser.loadSettingsFile(file, mShipped, true, false);
+    parser.loadSettingsFile(disk, file, mShipped, true, false);
 }
 
 const std::string& ShippedDefaults::getText(const Settings::BaseSettingValue& setting) const {
@@ -104,16 +104,16 @@ void CellPreload::writeSettings() const {
     cells.mPreloadCellCacheMax.set(mCacheMax);
 }
 
-CellPreload preloadFlownAt(const ShippedDefaults& shipped, const float speed) {
+CellPreload preloadFlownAt(const Threads::ThreadSystem& system, const ShippedDefaults& shipped, const float speed) {
     const Settings::CellsCategory& cells = Settings::cells();
     const float faster = speed / sPlayerRunSpeed;
     const auto threads
         = static_cast<std::int32_t>(std::ceil(static_cast<float>(shipped.get(cells.mPreloadNumThreads)) * faster));
     // No more than the ring around the active grid holds cells, (2r + 3)² - (2r + 1)², which is the most the
     // preloader has to load at once on a flight, nor than the processor spares beside the frame's thread.
-    constexpr std::int32_t sRing = (2 * Constants::CellGridRadius + 3) * (2 * Constants::CellGridRadius + 3)
+    constexpr std::size_t sRing = (2 * Constants::CellGridRadius + 3) * (2 * Constants::CellGridRadius + 3)
         - (2 * Constants::CellGridRadius + 1) * (2 * Constants::CellGridRadius + 1);
-    const std::int32_t processors = std::max(1, static_cast<std::int32_t>(std::thread::hardware_concurrency()) - 1);
+    const auto most = static_cast<std::int32_t>(system.countHands(Threads::Hands::AllButOne, sRing));
     // What the preloader may hold at once: the grid and its ring around the centre the player stands at and
     // around the one the flight is predicted to reach, (2r + 3)² each, 50 at a radius of one; past the 43 and 44
     // the game asked for under the three contents' tours, a door's surroundings among them.
@@ -122,7 +122,7 @@ CellPreload preloadFlownAt(const ShippedDefaults& shipped, const float speed) {
     // The doors' reach the shipped one, as a player's: scaled with the flight, it followed every door of the active
     // grid and loaded every destination's references for good.
     return CellPreload{ .mDistance = shipped.get(cells.mPreloadDistance),
-        .mThreads = std::clamp(threads, 1, std::min(sRing, processors)),
+        .mThreads = std::clamp(threads, 1, most),
         // The least kept stays the shipped file's, so what expired makes room: a cache held full at its most
         // asked for more on every door, 58 against 50.
         .mCacheMin = shipped.get(cells.mPreloadCellCacheMin),

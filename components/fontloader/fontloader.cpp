@@ -24,12 +24,16 @@
 #include <MyGUI_Version.h>
 #include <MyGUI_XmlDocument.h>
 #include <osg/Image>
-#include <osgDB/WriteFile>
+#include <osgDB/ReaderWriter>
+#include <osgDB/Registry>
 
+#include <components/common/language/result.hpp>
 #include <components/common/text/algorithm.hpp>
 #include <components/debug/debuglog.hpp>
+#include <components/disk/filesystem.hpp>
 #include <components/fallback/fallback.hpp>
 #include <components/myguiplatform/scalinglayer.hpp>
+#include <components/platform/wholefile.hpp>
 #include <components/vfs/manager.hpp>
 
 namespace {
@@ -204,18 +208,39 @@ std::uint32_t getUnicode(std::uint8_t c, ToUTF8::Utf8Encoder& encoder, ToUTF8::F
     error << "\n  Offset: 0x" << std::hex << stream.tellg();
     throw std::runtime_error(error.str());
 }
+
+/// Writes `image` as the PNG `file`.
+void exportImage(Disk::FileSystem& disk, const osg::Image& image, const std::filesystem::path& file) {
+    osgDB::ReaderWriter* const writer = osgDB::Registry::instance()->getReaderWriterForExtension("png");
+    if (writer == nullptr) {
+        Log(Debug::Error) << "Failed to write " << file << ": no png readerwriter found";
+        return;
+    }
+    std::ostringstream encoded;
+    if (const osgDB::ReaderWriter::WriteResult result = writer->writeImage(image, encoded); !result.success()) {
+        Log(Debug::Error) << "Failed to write " << file << ": " << result.message();
+        return;
+    }
+    if (const Result<void, Platform::IoError> written
+        = disk.writeWhole(file, encoded.view(), Platform::Durability::Whole);
+        !written.isOk()) {
+        Log(Debug::Error) << "Failed to write " << file << ": " << written.error().mCode.message();
+    }
+}
 } // namespace
 
 namespace Gui {
 
 FontLoader::FontLoader(
+    Disk::FileSystem& disk,
     ToUTF8::FromType encoding,
     const VFS::Manager* vfs,
     MyGUIPlatform::DataManager& data,
     const FontFit& fit,
     bool exportFonts
 )
-    : mVFS(vfs)
+    : mDisk(disk)
+    , mVFS(vfs)
     , mData(data)
     , mExportFonts(exportFonts)
     , mFit(fit) {
@@ -482,7 +507,7 @@ void FontLoader::loadBitmapFont(FontId fontId, const VFS::Path::Normalized& path
         image->flipVertical();
 
         Log(Debug::Info) << "Writing " << name + ".png";
-        osgDB::writeImageFile(*image, name + ".png");
+        exportImage(mDisk, *image, name + ".png");
     }
 
     MyGUI::ITexture* texture = MyGUI::RenderManager::getInstance().createTexture(bitmapPath);

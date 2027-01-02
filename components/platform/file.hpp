@@ -12,13 +12,13 @@ namespace Platform::File {
 
 enum class Handle : std::intptr_t { Invalid = -1 };
 
-/// Throws `std::system_error`, the system's own error on either system, where the file does not open.
-Handle open(const std::filesystem::path& filename);
+/// `filename` open to be read, or the system's own error on either system.
+Result<Handle, std::error_code> open(const std::filesystem::path& filename);
 
 void close(Handle handle);
 
-/// Throws `std::system_error`, the system's own error on either system, where the system does not say.
-std::size_t size(Handle handle);
+/// The file's bytes, or the system's own error.
+Result<std::uint64_t, std::error_code> size(Handle handle) noexcept;
 
 /// Reads `size` bytes at `offset` into `data`, whatever the handle's own position: what any number of
 /// threads may do at once through one handle (POSIX `pread`, Windows `ReadFile` with the offset in an

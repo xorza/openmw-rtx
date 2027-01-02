@@ -89,6 +89,7 @@
 #include <components/testing/bound.hpp>
 #include <components/testing/death.hpp>
 #include <components/testing/fakeland.hpp>
+#include <components/threads/threadsystem.hpp>
 #include <components/vfs/pathutil.hpp>
 
 namespace Rtx::Testing {
@@ -332,7 +333,8 @@ protected:
     SceneIdentities mIdentities;
     SceneDesc mScene{ mIdentities, sRingRoom };
     SceneExtractor mExtractor{ mScene, mContext, sWorldExtractorRoom, HoldTier::Shown };
-    CellStreamer mRing{ mExtractor };
+    Threads::ThreadSystem mThreads{ 2 };
+    CellStreamer mRing{ mThreads, mExtractor };
 
     /// The eye every `walk` is told, which a test of the turn sets: none unless it does.
     std::optional<ViewBasis> mEye;
@@ -362,7 +364,7 @@ TEST_F(RtxCellStreamerTest, aRingIsWalkedOnlyByTheExtractorItAdoptsThrough) {
 /// sweep. One ring of its own, walked until its band stands whole, then ended.
 TEST_F(RtxCellStreamerTest, aRingThatEndsGivesItsHoldsBackWithoutADetach) {
     start();
-    std::optional<CellStreamer> ring(std::in_place, mExtractor);
+    std::optional<CellStreamer> ring(std::in_place, mThreads, mExtractor);
     ring->setMinSize(0.0f);
     ring->setSettled(true);
     std::size_t frame = 0;
@@ -393,7 +395,7 @@ TEST_F(RtxCellStreamerTest, aRingStoppedUnderAThrowDropsNothing) {
         WalkContext context{};
         SceneDesc scene(identities);
         SceneExtractor extractor(scene, context, sWorldExtractorRoom, HoldTier::Shown);
-        CellStreamer ring(extractor);
+        CellStreamer ring(mThreads, extractor);
         ring.setMinSize(0.0f);
         ring.setSettled(true);
         std::size_t frame = 0;

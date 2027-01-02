@@ -5,6 +5,8 @@
 #include <memory>
 #include <stdexcept>
 
+#include <components/common/language/result.hpp>
+#include <components/disk/filesystem.hpp>
 #include <components/toutf8/toutf8.hpp>
 #include <components/vfs/archive.hpp>
 #include <components/vfs/file.hpp>
@@ -29,11 +31,16 @@ public:
     Files::IStreamPtr open() override { return mFile->getFile()->getFile(mInfo); }
 
     std::filesystem::file_time_type getLastModified() const override {
-        return std::filesystem::last_write_time(mFile->getFile()->getPath());
+        const std::filesystem::path& path = mFile->getFile()->getPath();
+        const Result<Platform::FileStat, std::error_code> archive = mFile->getDisk().stat(path);
+        if (!archive.isOk()) {
+            throw std::filesystem::filesystem_error("an archive's time could not be asked", path, archive.error());
+        }
+        return archive.value().mModified;
     }
 
     Result<VFS::FileStat, std::error_code> getStat() const override {
-        const Result<Platform::FileStat, std::error_code> archive = Platform::statOf(mFile->getFile()->getPath());
+        const Result<Platform::FileStat, std::error_code> archive = mFile->getDisk().stat(mFile->getFile()->getPath());
         if (!archive.isOk()) {
             return Err{ archive.error() };
         }
@@ -69,11 +76,16 @@ public:
 template <typename BSAFileType>
 class BsaArchive : public VFS::Archive {
 public:
-    BsaArchive(const std::filesystem::path& filename, const ToUTF8::StatelessUtf8Encoder* encoder)
+    BsaArchive(
+        Disk::FileSystem& disk,
+        const std::filesystem::path& filename,
+        const ToUTF8::StatelessUtf8Encoder* encoder
+    )
         : VFS::Archive()
+        , mDisk(disk)
         , mEncoder(encoder) {
         mFile = std::make_unique<BSAFileType>();
-        mFile->open(filename);
+        mFile->open(mDisk, filename);
 
         std::string buffer;
         for (const Bsa::BSAFile::FileStruct& file : mFile->getList()) {
@@ -98,6 +110,8 @@ public:
 
     std::string getDescription() const override { return std::string{ "BSA: " } + mFile->getFilename(); }
 
+    Disk::FileSystem& getDisk() const { return mDisk; }
+
     BSAFileType* getFile() const { return mFile.get(); }
 
     std::string_view getUtf8(std::string_view input, std::string& buffer) const {
@@ -108,6 +122,7 @@ public:
     }
 
 private:
+    Disk::FileSystem& mDisk;
     std::unique_ptr<BSAFileType> mFile;
     std::vector<BsaArchiveFile<BSAFileType>> mResources;
     std::vector<VFS::Path::Normalized> mFiles;
@@ -115,20 +130,21 @@ private:
 };
 
 inline std::unique_ptr<VFS::Archive> makeBsaArchive(
+    Disk::FileSystem& disk,
     const std::filesystem::path& path,
     const ToUTF8::StatelessUtf8Encoder* encoder
 ) {
-    switch (Bsa::BSAFile::detectVersion(path)) {
+    switch (Bsa::BSAFile::detectVersion(disk, path)) {
         case Bsa::BsaVersion::Unknown:
             break;
         case Bsa::BsaVersion::Uncompressed:
-            return std::make_unique<BsaArchive<Bsa::BSAFile>>(path, encoder);
+            return std::make_unique<BsaArchive<Bsa::BSAFile>>(disk, path, encoder);
         case Bsa::BsaVersion::Compressed:
-            return std::make_unique<BsaArchive<Bsa::CompressedBSAFile>>(path, encoder);
+            return std::make_unique<BsaArchive<Bsa::CompressedBSAFile>>(disk, path, encoder);
         case Bsa::BsaVersion::BA2GNRL:
-            return std::make_unique<BsaArchive<Bsa::BA2GNRLFile>>(path, encoder);
+            return std::make_unique<BsaArchive<Bsa::BA2GNRLFile>>(disk, path, encoder);
         case Bsa::BsaVersion::BA2DX10:
-            return std::make_unique<BsaArchive<Bsa::BA2DX10File>>(path, encoder);
+            return std::make_unique<BsaArchive<Bsa::BA2DX10File>>(disk, path, encoder);
     }
 
     throw std::runtime_error("Unknown archive type '" + Files::pathToUnicodeString(path) + "'");

@@ -6,13 +6,18 @@
 #include <memory>
 #include <streambuf>
 
-#include <components/platform/file.hpp>
+#include <components/disk/file.hpp>
+
+namespace Disk {
+class FileSystem;
+}
 
 namespace Files {
 /// A file opened once and read by position, which every stream over it shares and which closes after the last.
-using SharedFile = std::shared_ptr<const Platform::File::ScopedHandle>;
+using SharedFile = std::shared_ptr<const Disk::File>;
 
-SharedFile openSharedFile(const std::filesystem::path& path);
+/// Throws `std::system_error` where it will not open.
+SharedFile openSharedFile(Disk::FileSystem& disk, const std::filesystem::path& path);
 
 /// A file streambuf constrained to a specific region in the file, specified by the 'start' and 'length' parameters.
 /// It keeps its own position and reads by offset, so any number of them read one shared handle at once.

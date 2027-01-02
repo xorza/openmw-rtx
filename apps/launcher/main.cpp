@@ -5,6 +5,7 @@
 #include <boost/program_options/options_description.hpp>
 #include <boost/program_options/variables_map.hpp>
 
+#include <components/disk/filesystem.hpp>
 #include <components/files/configurationmanager.hpp>
 #include <components/platform/platform.hpp>
 #include <components/qtutil/application.hpp>
@@ -20,7 +21,8 @@ std::int32_t runLauncher(std::int32_t argc, char* argv[]) {
 
     boost::program_options::variables_map variables;
     boost::program_options::options_description description;
-    Files::ConfigurationManager configurationManager;
+    Disk::FileSystem disk;
+    Files::ConfigurationManager configurationManager(disk);
     configurationManager.addCommonOptions(description);
     configurationManager.readConfiguration(variables, description, true);
 
@@ -38,7 +40,7 @@ std::int32_t runLauncher(std::int32_t argc, char* argv[]) {
 
         QtUtil::installQtTranslations(app, "launcher", resourcesPath);
 
-        Launcher::MainDialog mainWin(configurationManager);
+        Launcher::MainDialog mainWin(disk, configurationManager);
 
         Launcher::FirstRunDialogResult result = mainWin.showFirstRunDialog();
         if (result == Launcher::FirstRunDialogResultFailure) {

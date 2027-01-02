@@ -1,6 +1,7 @@
 openmw_add_library(
     openmw-rtx-vulkan-device-diagnostics
     DEPENDS
+        openmw-common-locking
         openmw-common-bytes
         openmw-common-hash
         openmw-common-language
@@ -11,6 +12,7 @@ openmw_add_library(
         openmw-rtx-vulkan-device-lifetime
         openmw-rtx-vulkan-device-memory
     PRIVATE_DEPENDS
+        openmw-disk
         openmw-crash-notes
         openmw-platform
         openmw-crashcatcher

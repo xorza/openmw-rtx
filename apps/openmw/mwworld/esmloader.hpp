@@ -7,6 +7,10 @@
 
 #include "contentloader.hpp"
 
+namespace Disk {
+class FileSystem;
+}
+
 namespace ToUTF8 {
 class Utf8Encoder;
 }
@@ -26,7 +30,8 @@ namespace MWWorld {
 class ESMStore;
 
 struct EsmLoader : public ContentLoader {
-    explicit EsmLoader(
+    EsmLoader(
+        Disk::FileSystem& disk,
         MWWorld::ESMStore& store,
         ESM::ReadersCache& readers,
         const VFS::Manager& vfs,
@@ -39,6 +44,7 @@ struct EsmLoader : public ContentLoader {
     void load(const std::filesystem::path& filepath, std::int32_t& index, Loading::Listener* listener) override;
 
 private:
+    Disk::FileSystem& mDisk;
     ESM::ReadersCache& mReaders;
     MWWorld::ESMStore& mStore;
     const VFS::Manager& mVFS;

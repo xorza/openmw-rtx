@@ -7,11 +7,12 @@
 
 namespace MWRender {
 KeptSources::KeptSources(
+    Disk::FileSystem& disk,
     ContentStore::Store& store,
     const std::uint32_t day,
     const std::chrono::steady_clock::duration every
 )
-    : mIndex(store.getDirectory() / sIndexName)
+    : mIndex(disk, store.getDirectory() / sIndexName)
     , mWrites(store, sIndexName, std::chrono::steady_clock::now(), every)
     , mDay(day) {}
 

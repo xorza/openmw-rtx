@@ -7,6 +7,10 @@
 #include <components/terrain/quadtreeworld.hpp>
 #include <components/vfs/pathutil.hpp>
 
+namespace Disk {
+class FileSystem;
+}
+
 namespace MWWorld {
 class ESMStore;
 class GroundcoverStore;
@@ -23,6 +27,7 @@ class Groundcover : public Resource::NodeResourceManager<GroundcoverChunkId>,
                     public Terrain::QuadTreeWorld::ChunkManager {
 public:
     Groundcover(
+        Disk::FileSystem& disk,
         Resource::SceneManager* sceneManager,
         float density,
         float viewDistance,
@@ -60,6 +65,7 @@ private:
     float mDensity;
     osg::ref_ptr<osg::StateSet> mStateset;
     osg::ref_ptr<osg::Program> mProgramTemplate;
+    Disk::FileSystem& mDisk;
     const MWWorld::GroundcoverStore& mGroundcoverStore;
 
     osg::ref_ptr<osg::Node> createChunk(InstanceMap& instances, const osg::Vec2f& center);

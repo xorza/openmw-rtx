@@ -15,8 +15,10 @@
 #include <components/common/bytes/valuebytes.hpp>
 #include <components/contentstore/stampedrecords.hpp>
 #include <components/contentstore/store.hpp>
+#include <components/disk/filesystem.hpp>
 #include <components/platform/wholefile.hpp>
 #include <components/testing/util.hpp>
+#include <components/threads/threadsystem.hpp>
 
 namespace ContentStore {
 namespace {
@@ -189,6 +191,7 @@ TEST(ContentStoreStampedRecordsTest, whatIsLaidIsReadBackAndNothingNoFilingLeave
 /// changed, which the digest finds, a file cut short and one shorter than a digest are each no file, as one
 /// that is not there is.
 TEST(ContentStoreRecordFileTest, aFileIsItsKindsUnderItsSignatureWholeOrNone) {
+    Disk::FileSystem disk;
     constexpr RecordFileKind kind{ .mMagic = 0x54534554, .mFormat = 3, .mName = "test" };
     ByteBuffer file;
     RecordFile::begin(file, kind, 77);
@@ -218,9 +221,9 @@ TEST(ContentStoreRecordFileTest, aFileIsItsKindsUnderItsSignatureWholeOrNone) {
 
     const std::filesystem::path path = TestingOpenMW::currentTestDirPath() / "records";
     ByteBuffer bytes;
-    EXPECT_FALSE(RecordFile::read(path, kind, 77, bytes).has_value()) << "no file";
+    EXPECT_FALSE(RecordFile::read(disk, path, kind, 77, bytes).has_value()) << "no file";
     ASSERT_TRUE(Platform::writeWhole(path, std::span<const std::byte>(file), Platform::Durability::Whole).isOk());
-    const std::optional<std::span<const std::byte>> read = RecordFile::read(path, kind, 77, bytes);
+    const std::optional<std::span<const std::byte>> read = RecordFile::read(disk, path, kind, 77, bytes);
     ASSERT_TRUE(read.has_value());
     EXPECT_EQ(read->size(), 4u);
 }
@@ -230,10 +233,12 @@ TEST(ContentStoreRecordFileTest, aFileIsItsKindsUnderItsSignatureWholeOrNone) {
 /// first's, the next at 11 and at 20.999 are refused again, and the one at 25 is due, the next after it at
 /// 35. What is handed stands beside the store's entries once its thread wrote it.
 TEST(ContentStoreRecordWritesTest, aWriteIsDueOnceAnIntervalAndLandsBesideTheStore) {
+    Threads::ThreadSystem threads(2);
+    Disk::FileSystem disk;
     using Clock = std::chrono::steady_clock;
     using namespace std::chrono_literals;
     constexpr std::array<std::uint32_t, 1> versions{ 1 };
-    Store store(TestingOpenMW::currentTestDirPath() / "store", Policy{ .mVersions = versions });
+    Store store(threads, disk, TestingOpenMW::currentTestDirPath() / "store", Policy{ .mVersions = versions });
     const Clock::time_point epoch{};
     RecordWrites writes(store, "kept.records", epoch + 1s, 10s);
     EXPECT_FALSE(writes.claim(epoch + 1s));

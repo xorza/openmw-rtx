@@ -87,6 +87,13 @@ struct RunSetup {
     /// draws with, a run that measures or compares waits for every tuple's so two runs change kernel at
     /// no frame.
     Rtx::KernelSet mKernels = Rtx::KernelSet::Drawing;
+
+    /// Has the null backend draw the frames, with no shader and no window.
+    void drawNothing() {
+        mBackend = RtxBackend::Null;
+        mShaders.reset();
+        mHeadless = true;
+    }
 };
 
 /// What the run was set up with, for the log; said once, where the renderer is made.

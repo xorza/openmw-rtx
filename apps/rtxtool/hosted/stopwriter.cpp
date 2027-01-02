@@ -31,6 +31,7 @@
 #include <components/common/containers/rowindex.hpp>
 #include <components/common/language/result.hpp>
 #include <components/convert/convert.hpp>
+#include <components/disk/filesystem.hpp>
 #include <components/esm/refid.hpp>
 #include <components/esm3/loadnpc.hpp>
 #include <components/files/conversion.hpp>
@@ -46,7 +47,7 @@
 
 namespace RtxTool {
 namespace {
-/// Draws every picture asked for since the frame, and waits for it: a stop stands after the frame and a
+/// Draws every picture asked for since the frame, and waits for it: a stop ends after its last frame and a
 /// picture is drawn inside the next, so this is a drain a stop may pay and a frame may not.
 void drawPicturesNow(const MWRender::FrameContext& context) {
     context.mRenderer.drawViewsAtStop();
@@ -55,6 +56,7 @@ void drawPicturesNow(const MWRender::FrameContext& context) {
 
 template <class Sample>
 bool writeAndKeep(
+    Disk::FileSystem& disk,
     RunRecord& record,
     PictureShelf* const shelf,
     const std::filesystem::path& file,
@@ -62,7 +64,7 @@ bool writeAndKeep(
     const std::uint32_t height,
     const std::span<const Sample> samples
 ) {
-    if (const Result<void, std::string> written = writePng(file, width, height, samples); !written.isOk()) {
+    if (const Result<void, std::string> written = writePng(disk, file, width, height, samples); !written.isOk()) {
         record.note(written.error() + "\n");
         record.fail();
         return false;
@@ -82,7 +84,7 @@ bool StopWriter::writePicture(
     const std::uint32_t height,
     const std::span<const std::uint8_t> pixels
 ) {
-    return writeAndKeep(into.mRecord, into.mShelf, file, width, height, pixels);
+    return writeAndKeep(mDisk, into.mRecord, into.mShelf, file, width, height, pixels);
 }
 
 bool StopWriter::writePicture(
@@ -92,7 +94,7 @@ bool StopWriter::writePicture(
     const std::uint32_t height,
     const std::span<const std::uint16_t> samples
 ) {
-    return writeAndKeep(into.mRecord, into.mShelf, file, width, height, samples);
+    return writeAndKeep(mDisk, into.mRecord, into.mShelf, file, width, height, samples);
 }
 
 void StopWriter::write(
@@ -204,7 +206,7 @@ void StopWriter::writeCapture(const Writing& into, const Actions::Capture& captu
 }
 
 void StopWriter::writeFrameTimes(const Writing& into, const std::filesystem::path& file, const FrameSamples& samples) {
-    const Result<void, std::string> written = RtxTool::writeFrameTimes(file, samples);
+    const Result<void, std::string> written = RtxTool::writeFrameTimes(mDisk, file, samples);
     if (!written.isOk()) {
         into.mRecord.note(written.error() + "\n");
         into.mRecord.fail();

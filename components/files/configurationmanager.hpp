@@ -16,6 +16,10 @@ class variables_map;
 
 // NOLINTEND(readability-identifier-naming)
 
+namespace Disk {
+class FileSystem;
+}
+
 /**
  * \namespace Files
  */
@@ -26,7 +30,10 @@ inline constexpr std::string_view openmwCfgFile = "openmw.cfg";
  * \struct ConfigurationManager
  */
 struct ConfigurationManager {
-    explicit ConfigurationManager(bool silent = false); /// @param silent Emit log messages to cout?
+    explicit ConfigurationManager(
+        Disk::FileSystem& disk,
+        bool silent = false
+    ); /// @param silent Emit log messages to cout?
     virtual ~ConfigurationManager();
 
     void readConfiguration(
@@ -73,6 +80,8 @@ private:
         std::stack<std::filesystem::path>& dirs,
         const boost::program_options::variables_map& variables
     ) const;
+
+    Disk::FileSystem& mDisk;
 
     std::vector<std::filesystem::path> mActiveConfigPaths;
 

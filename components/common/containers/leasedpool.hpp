@@ -2,7 +2,6 @@
 
 #include <cassert>
 #include <concepts>
-#include <condition_variable>
 #include <cstddef>
 #include <cstdint>
 #include <exception>
@@ -11,6 +10,9 @@
 #include <type_traits>
 #include <utility>
 #include <vector>
+
+#include <components/common/locking/condition.hpp>
+#include <components/common/locking/mutex.hpp>
 
 namespace Common {
 /// **A few of `T`, made as first asked for and lent one a caller**: a caller past them waits for one to come back.
@@ -110,12 +112,12 @@ private:
                 mFree.push_back(std::move(held));
             }
         }
-        mFreed.notify_one();
+        mFreed.notifyOne();
     }
 
     const std::size_t mMost;
-    std::mutex mMutex;
-    std::condition_variable mFreed;
+    Mutex mMutex{ "leased pool" };
+    Condition mFreed;
     std::vector<std::unique_ptr<T>> mFree;
     std::size_t mOut = 0;
 };

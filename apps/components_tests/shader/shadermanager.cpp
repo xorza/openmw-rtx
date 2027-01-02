@@ -2,6 +2,7 @@
 
 #include <gtest/gtest.h>
 
+#include <components/disk/filesystem.hpp>
 #include <components/files/conversion.hpp>
 #include <components/shader/shadermanager.hpp>
 #include <components/testing/util.hpp>
@@ -11,10 +12,11 @@ using namespace testing;
 using namespace Shader;
 
 struct ShaderManagerTest : Test {
+    Disk::FileSystem mDisk;
     ShaderManager mManager;
     ShaderManager::DefineMap mDefines;
 
-    ShaderManagerTest() { mManager.setShaderPath(TestingOpenMW::outputDir()); }
+    ShaderManagerTest() { mManager.setShaderPath(mDisk, TestingOpenMW::outputDir()); }
 
     template <class F>
     void withShaderFile(const std::string& content, F&& f) {

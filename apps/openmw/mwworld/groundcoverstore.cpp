@@ -13,6 +13,7 @@
 
 namespace MWWorld {
 void GroundcoverStore::init(
+    Disk::FileSystem& disk,
     const Store<ESM::Static>& statics,
     const Files::Collections& fileCollections,
     const std::vector<std::string>& groundcoverFiles,
@@ -25,9 +26,9 @@ void GroundcoverStore::init(
 
     mEncoding = encoding;
     ToUTF8::Utf8Encoder encoder(encoding);
-    ESM::ReadersCache readers;
+    ESM::ReadersCache readers(disk);
     ::EsmLoader::EsmData content
-        = ::EsmLoader::loadEsmData(query, groundcoverFiles, fileCollections, readers, &encoder, listener);
+        = ::EsmLoader::loadEsmData(disk, query, groundcoverFiles, fileCollections, readers, &encoder, listener);
 
     static constexpr std::string_view prefix = "grass/";
     for (const ESM::Static& stat : statics) {

@@ -3,11 +3,16 @@
 #include <cstdint>
 #include <memory>
 #include <stop_token>
-#include <thread>
 #include <vector>
+
+#include <components/threads/thread.hpp>
 
 #include "cachebudget.hpp"
 #include "memoryarbiter.hpp"
+
+namespace Threads {
+class ThreadSystem;
+}
 
 namespace VFS {
 class Manager;
@@ -41,7 +46,12 @@ class ResourceSystem {
 public:
     ResourceSystem(const ResourceSystem&) = delete;
     void operator=(const ResourceSystem&) = delete;
-    explicit ResourceSystem(const VFS::Manager* vfs, double expiryDelay, const ToUTF8::StatelessUtf8Encoder* encoder);
+    ResourceSystem(
+        Threads::ThreadSystem& threads,
+        const VFS::Manager* vfs,
+        double expiryDelay,
+        const ToUTF8::StatelessUtf8Encoder* encoder
+    );
     ~ResourceSystem();
 
     SceneManager* getSceneManager();
@@ -117,7 +127,7 @@ private:
     double mExpiryDelay;
 
     /// Last, so the arbiter's thread is joined before anything it ticks goes.
-    std::jthread mArbiterThread;
+    Threads::Thread mArbiterThread;
 };
 
 } // namespace Resource

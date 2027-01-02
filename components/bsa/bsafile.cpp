@@ -38,9 +38,12 @@
 #include <system_error>
 #include <utility>
 
+#include <components/common/language/result.hpp>
+#include <components/disk/filesystem.hpp>
 #include <components/esm/fourcc.hpp>
 #include <components/files/constrainedfilestream.hpp>
 #include <components/files/utils.hpp>
+#include <components/platform/wholefile.hpp>
 
 using namespace Bsa;
 
@@ -237,6 +240,9 @@ void BSAFile::readHeader(std::istream& input) {
     });
 }
 
+// What writes an archive does so in place, which no program of the tree asks for and the tests alone do: the file
+// system writes a file whole or at its end.
+// NOLINTBEGIN(custom-file-outside-the-system)
 /// Write header information to the output sink
 void Bsa::BSAFile::writeHeader() {
     std::fstream output(mFilepath, std::ios::binary | std::ios::in | std::ios::out);
@@ -274,25 +280,28 @@ void Bsa::BSAFile::writeHeader() {
     output.write(reinterpret_cast<char*>(hashes.data()), static_cast<std::streamsize>(sizeof(Hash) * hashes.size()));
 }
 
+// NOLINTEND(custom-file-outside-the-system)
+
 /// Open an archive file.
-void BSAFile::open(const std::filesystem::path& file) {
+void BSAFile::open(Disk::FileSystem& disk, const std::filesystem::path& file) {
     if (mIsLoaded) {
         close();
     }
 
     mFilepath = file;
-    if (std::filesystem::exists(file)) {
-        std::ifstream input(mFilepath, std::ios_base::binary);
-        readHeader(input);
-        mIsLoaded = true;
-    } else {
-        {
-            std::fstream(mFilepath, std::ios::binary | std::ios::out);
+    const bool stood = disk.exists(file);
+    if (!stood) {
+        if (const Result<void, Platform::IoError> made = disk.writeWhole(file, "", Platform::Durability::Whole);
+            !made.isOk()) {
+            fail("Unable to make the archive: " + made.error().mCode.message());
         }
         writeHeader();
-        mIsLoaded = true;
     }
-    mFile = Files::openSharedFile(mFilepath);
+    mFile = Files::openSharedFile(disk, mFilepath);
+    if (stood) {
+        readHeader(*Files::openConstrainedFileStream(mFile));
+    }
+    mIsLoaded = true;
 }
 
 /// Close the archive, write the updated headers to the file
@@ -316,6 +325,7 @@ Files::IStreamPtr Bsa::BSAFile::openRange(std::uint64_t offset, std::size_t size
     return Files::openConstrainedFileStream(mFile, offset, size);
 }
 
+// NOLINTBEGIN(custom-file-outside-the-system): in place, as `writeHeader`.
 void Bsa::BSAFile::addFile(const std::string& filename, std::istream& file) {
     if (!mIsLoaded) {
         fail("Unable to add file " + filename + " the archive is not opened");
@@ -395,17 +405,20 @@ void Bsa::BSAFile::addFile(const std::string& filename, std::istream& file) {
     mHasChanged = true;
 }
 
-BsaVersion Bsa::BSAFile::detectVersion(const std::filesystem::path& filePath) {
-    std::ifstream input(filePath, std::ios_base::binary);
+// NOLINTEND(custom-file-outside-the-system)
+
+BsaVersion Bsa::BSAFile::detectVersion(Disk::FileSystem& disk, const std::filesystem::path& filePath) {
+    const Result<Disk::File, std::error_code> file = disk.open(filePath);
+    if (!file.isOk()) {
+        return BsaVersion::Unknown;
+    }
 
     // Get essential header numbers
 
     // First 12 bytes
-    std::uint32_t head[3];
-
-    input.read(reinterpret_cast<char*>(head), sizeof(head));
-
-    if (input.gcount() != sizeof(head)) {
+    std::array<std::uint32_t, 3> head{};
+    const Result<std::size_t, std::error_code> got = file.value().readAt(0, std::as_writable_bytes(std::span(head)));
+    if (!got.isOk() || got.value() != sizeof(head)) {
         return BsaVersion::Unknown;
     }
 

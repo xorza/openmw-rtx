@@ -5,8 +5,10 @@
 #include <gmock/gmock.h>
 #include <gtest/gtest.h>
 
+#include <components/disk/filesystem.hpp>
 #include <components/lua/asyncpackage.hpp>
 #include <components/lua/storage.hpp>
+#include <components/platform/wholefile.hpp>
 #include <components/testing/util.hpp>
 
 namespace {
@@ -99,8 +101,9 @@ TEST(LuaUtilStorageTest, Saving) {
         lua.safe_script("permanent:set('x', 1)");
         lua.safe_script("temporary:set('y', 2)");
 
+        Disk::FileSystem disk;
         const auto tmpFile = TestingOpenMW::outputFilePath("test_storage.bin");
-        storage.save(lua, tmpFile);
+        storage.save(disk, lua, tmpFile);
         EXPECT_EQ(get<std::int32_t>(lua, "permanent:get('x')"), 1);
         EXPECT_EQ(get<std::int32_t>(lua, "temporary:get('y')"), 2);
 
@@ -115,7 +118,7 @@ TEST(LuaUtilStorageTest, Saving) {
 
         LuaUtil::LuaStorage storage2;
         storage2.setActive(true);
-        storage2.load(lua, tmpFile);
+        storage2.load(disk, lua, tmpFile);
         lua["permanent"] = storage2.getMutableSection(lua, "permanent");
         lua["temporary"] = storage2.getMutableSection(lua, "temporary");
 
@@ -133,6 +136,7 @@ TEST(LuaUtilStorageTest, InvalidData) {
         auto& lua = view.sol();
         storage.setActive(true);
 
+        Disk::FileSystem disk;
         const auto tmpFile = TestingOpenMW::outputFilePath("test_invalid_storage.bin");
         {
             std::ofstream fout(tmpFile, std::ios::binary);
@@ -140,10 +144,57 @@ TEST(LuaUtilStorageTest, InvalidData) {
             fout.write(serialized.data(), static_cast<std::streamsize>(serialized.size()));
         }
 
-        EXPECT_NO_THROW(storage.load(lua, tmpFile));
+        EXPECT_NO_THROW(storage.load(disk, lua, tmpFile));
         EXPECT_EQ(storage.getAllSections(lua).size(), 0);
         std::filesystem::remove(tmpFile);
     });
 }
 
+/// **A storage whose file stands and will not be read is not written over**: the session goes on with none of its
+/// sections, and the file keeps them for the next. A folder stands where the file belongs, which no system reads.
+TEST(LuaUtilStorageTest, aFileThatWouldNotBeReadIsNotWrittenOver) {
+    LuaUtil::LuaState luaState{ nullptr, nullptr };
+    luaState.protectedCall([](LuaUtil::LuaView& view) {
+        LuaUtil::LuaStorage::initLuaBindings(view);
+        auto& lua = view.sol();
+        Disk::FileSystem disk;
+        const std::filesystem::path path = TestingOpenMW::outputFilePath("test_refused_storage.bin");
+        std::filesystem::remove_all(path);
+        std::filesystem::create_directory(path);
+
+        LuaUtil::LuaStorage storage;
+        storage.setActive(true);
+        EXPECT_NO_THROW(storage.load(disk, lua, path));
+        lua["section"] = storage.getMutableSection(lua, "section");
+        lua.safe_script("section:set('x', 1)");
+
+        // The folder gives way to a file, as a lock another program held would be let go of.
+        std::filesystem::remove(path);
+        ASSERT_TRUE(disk.writeWhole(path, "kept", Platform::Durability::Whole).isOk());
+        storage.save(disk, lua, path);
+        EXPECT_EQ(disk.readText(path).value(), "kept");
+        std::filesystem::remove(path);
+    });
+}
+
+/// **A storage that has no file yet starts empty and writes one.**
+TEST(LuaUtilStorageTest, aStorageWithoutAFileStartsEmptyAndWritesOne) {
+    LuaUtil::LuaState luaState{ nullptr, nullptr };
+    luaState.protectedCall([](LuaUtil::LuaView& view) {
+        LuaUtil::LuaStorage::initLuaBindings(view);
+        auto& lua = view.sol();
+        Disk::FileSystem disk;
+        const std::filesystem::path path = TestingOpenMW::outputFilePath("test_first_storage.bin");
+        std::filesystem::remove(path);
+
+        LuaUtil::LuaStorage storage;
+        storage.setActive(true);
+        storage.load(disk, lua, path);
+        EXPECT_FALSE(disk.exists(path));
+        EXPECT_EQ(storage.getAllSections(lua).size(), 0);
+        storage.save(disk, lua, path);
+        EXPECT_TRUE(disk.exists(path));
+        std::filesystem::remove(path);
+    });
+}
 } // namespace

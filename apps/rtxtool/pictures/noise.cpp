@@ -24,6 +24,7 @@
 #include <apps/rtxtool/model/linerefused.hpp>
 #include <apps/rtxtool/model/pictureshelf.hpp>
 #include <components/common/language/result.hpp>
+#include <components/disk/filesystem.hpp>
 #include <components/files/conversion.hpp>
 #include <components/rtx/frame/exposurerule.hpp>
 #include <components/startup/logging.hpp>
@@ -158,6 +159,7 @@ std::vector<NoiseSide> sidesStood(
 }
 
 Result<void, std::string> writeNoiseRecord(
+    Disk::FileSystem& disk,
     const std::filesystem::path& path,
     const std::span<const std::vector<NoiseFigures>> sides
 ) {
@@ -183,7 +185,7 @@ Result<void, std::string> writeNoiseRecord(
     }
     file << "\n]}\n";
 
-    return writeReport(path, file.view());
+    return writeReport(disk, path, file.view());
 }
 
 namespace {

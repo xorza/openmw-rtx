@@ -10,6 +10,7 @@
 #include <apps/components_tests/graphite/offscreen.hpp>
 #include <components/contentselector/model/contentmodel.hpp>
 #include <components/contentselector/model/esmfile.hpp>
+#include <components/disk/filesystem.hpp>
 #include <components/qtutil/filepath.hpp>
 #include <components/testing/util.hpp>
 
@@ -29,6 +30,7 @@ QStringList checkedNames(const ContentModel& model) {
 /// order, the two missing. A folder read later that holds one of them fills that entry, still checked, where
 /// it stood. An order alone, as the launcher sorts by, adds nothing.
 TEST(ContentModelTest, aContentListKeepsTheFilesNoDataFolderHoldsInItsOrder) {
+    Disk::FileSystem disk;
     Graphite::offscreenApplication();
     const std::filesystem::path first = TestingOpenMW::outputDirPath("content-first");
     const std::filesystem::path later = TestingOpenMW::outputDirPath("content-later");
@@ -36,7 +38,7 @@ TEST(ContentModelTest, aContentListKeepsTheFilesNoDataFolderHoldsInItsOrder) {
 
     QIcon warning;
     QIcon error;
-    ContentModel model(nullptr, warning, error, true);
+    ContentModel model(disk, nullptr, warning, error, true);
     model.addFiles(QtUtil::pathToQString(first), false);
     model.setContentList({ "Morrowind.esm", "kept.omwscripts", "late.omwscripts" });
     EXPECT_EQ(
@@ -47,7 +49,7 @@ TEST(ContentModelTest, aContentListKeepsTheFilesNoDataFolderHoldsInItsOrder) {
     model.addFiles(QtUtil::pathToQString(later), false);
     EXPECT_EQ(checkedNames(model), (QStringList{ "Morrowind.esm missing", "kept.omwscripts", "late.omwscripts" }));
 
-    ContentModel ordered(nullptr, warning, error, true);
+    ContentModel ordered(disk, nullptr, warning, error, true);
     ordered.setContentList({ "Morrowind.esm" }, true);
     EXPECT_EQ(ordered.rowCount(), 0);
 }

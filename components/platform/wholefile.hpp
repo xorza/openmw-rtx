@@ -84,10 +84,10 @@ enum class Partial : std::uint8_t {
     Removed,
 };
 
-/// Removes `entry` where it is a temporary a killed process left (`sPartialSuffix`, older than
+/// Removes `path` where it is a temporary a killed process left (`sPartialSuffix`, older than
 /// `sPartialStaleAfter` at `now`), and says what it was: the one sweep of a folder `writeWhole`
 /// writes into, which its owner runs over its listing.
-Partial sweepStalePartial(const std::filesystem::directory_entry& entry, std::filesystem::file_time_type now);
+Partial sweepStalePartial(const std::filesystem::path& path, std::filesystem::file_time_type now);
 
 /// No bound on what `readWhole` reads past what memory holds: a file the fork wrote itself.
 inline constexpr std::size_t sUnbounded = std::numeric_limits<std::size_t>::max();

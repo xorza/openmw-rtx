@@ -47,6 +47,7 @@
 #include <components/sceneutil/skeleton.hpp>
 #include <components/sceneutil/statesetupdater.hpp>
 #include <components/testing/image.hpp>
+#include <components/threads/threadsystem.hpp>
 
 namespace Rtx {
 namespace {
@@ -350,6 +351,7 @@ TEST(RtxOffscreenTraceTest, aSubjectsWalkSharesTheThreadsContentAndRunsAtTheWorl
 /// chain and residency took it, the next rebuild stands the slot with the chain, its second level white under a
 /// quarter's alpha, and awaits nothing.
 TEST(RtxOffscreenTraceTest, aPictureAwaitsTheTexelsOnTheirWay) {
+    Threads::ThreadSystem threads(2);
     SceneIdentities identities;
     Released releasing;
 
@@ -374,7 +376,7 @@ TEST(RtxOffscreenTraceTest, aPictureAwaitsTheTexelsOnTheirWay) {
 
     Testing::CountingRenderer renderer;
     BufferPool pool(TextureHands::sPoolBytes);
-    TextureHands hands(nullptr, pool, 1, nullptr);
+    TextureHands hands(threads, nullptr, pool, nullptr);
     Residency residency(renderer, SlotLayout{});
     WalkContext context;
     const PictureHost host{

@@ -34,6 +34,7 @@
 #include <components/rtx/scene/texturetable.hpp>
 #include <components/testing/bound.hpp>
 #include <components/testing/image.hpp>
+#include <components/threads/threadsystem.hpp>
 
 namespace Rtx::Testing {
 namespace {
@@ -119,7 +120,8 @@ protected:
     SceneIdentities mIdentities;
     SceneDesc mScene{ mIdentities, sRoom };
     SceneExtractor mExtractor{ mScene, mContext, sWorldExtractorRoom, HoldTier::Shown };
-    CellStreamer mRing{ mExtractor };
+    Threads::ThreadSystem mThreads{ 2 };
+    CellStreamer mRing{ mThreads, mExtractor };
     std::size_t mFrame = 1;
 };
 

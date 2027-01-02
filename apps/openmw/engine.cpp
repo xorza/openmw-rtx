@@ -7,9 +7,7 @@
 #include <exception>
 #include <filesystem>
 #include <format>
-#include <fstream>
 #include <functional>
-#include <ios>
 #include <memory>
 #include <optional>
 #include <set>
@@ -57,11 +55,13 @@
 #include <apps/openmw/mwworld/store.hpp>
 #include <apps/openmw/mwworld/worldimp.hpp>
 #include <components/bsa/registerarchives.hpp>
+#include <components/common/language/result.hpp>
 #include <components/common/random/rng.hpp>
 #include <components/common/text/algorithm.hpp>
 #include <components/compiler/extensions0.hpp>
 #include <components/debug/debuglog.hpp>
 #include <components/debug/framestats.hpp>
+#include <components/disk/filesystem.hpp>
 #include <components/esm/stringrefid.hpp>
 #include <components/esm3/loadgmst.hpp>
 #include <components/esm3/variant.hpp>
@@ -70,6 +70,7 @@
 #include <components/l10n/manager.hpp>
 #include <components/l10n/messagebundles.hpp>
 #include <components/loadinglistener/loadinglistener.hpp>
+#include <components/platform/wholefile.hpp>
 #include <components/resource/resourcesystem.hpp>
 #include <components/resource/scenemanager.hpp>
 #include <components/sceneutil/screencapture.hpp>
@@ -312,6 +313,8 @@ bool OMW::Engine::frame(std::uint32_t frameNumber, float frametime) {
 
     mLuaWorker->finishUpdate(statsEpoch, frameNumber, frameStats);
 
+    mHost->afterFrame();
+
     // The Lua state is unused until the next frame starts: the worker collects
     // garbage through the frame tail and the framerate-limiter sleep.
     mLuaWorker->gc();
@@ -319,8 +322,15 @@ bool OMW::Engine::frame(std::uint32_t frameNumber, float frametime) {
     return true;
 }
 
-OMW::Engine::Engine(Files::ConfigurationManager& configurationManager)
-    : mCfgMgr(configurationManager) {
+OMW::Engine::Engine(
+    Files::ConfigurationManager& configurationManager,
+    Threads::ThreadSystem& threads,
+    Disk::FileSystem& disk
+)
+    : mDisk(disk)
+    , mFileCollections(disk)
+    , mCfgMgr(configurationManager)
+    , mThreads(threads) {
     const SDL_InitFlags flags = SDL_INIT_VIDEO | SDL_INIT_GAMEPAD | SDL_INIT_JOYSTICK | SDL_INIT_SENSOR;
     if (SDL_WasInit(flags) == 0) {
         if (!SDL_Init(flags)) {
@@ -385,7 +395,8 @@ void OMW::Engine::addArchive(const std::string& archive) {
 // Set resource dir
 void OMW::Engine::setResourceDir(const std::filesystem::path& parResDir) {
     mResDir = parResDir;
-    if (!Version::checkResourcesVersion(mResDir)) {
+    if (const Result<std::string, Platform::IoError> version = mDisk.readText(mResDir / "version");
+        !version.isOk() || !Version::checkResourcesVersion(version.value())) {
         Log(Debug::Error) << "Resources dir " << mResDir
                           << " doesn't match OpenMW binary, the game may work incorrectly.";
     }
@@ -410,17 +421,19 @@ void OMW::Engine::setSkipMenu(bool skipMenu, bool newGame) {
 }
 
 void OMW::Engine::setWindowIcon() {
-    std::ifstream windowIconStream;
     const auto windowIcon = mResDir / "openmw.png";
-    windowIconStream.open(windowIcon, std::ios_base::in | std::ios_base::binary);
-    if (windowIconStream.fail()) {
-        Log(Debug::Error) << "Error: Failed to open " << windowIcon;
+    std::string icon;
+    if (const Result<void, Platform::IoError> read = mDisk.readWhole(windowIcon, icon, Platform::sUnbounded);
+        !read.isOk()) {
+        Log(Debug::Error) << "Error: Failed to read " << windowIcon << ": " << read.error().mCode.message();
+        return;
     }
     osgDB::ReaderWriter* reader = osgDB::Registry::instance()->getReaderWriterForExtension("png");
     if (!reader) {
         Log(Debug::Error) << "Error: Failed to read window icon, no png readerwriter found";
         return;
     }
+    std::istringstream windowIconStream(std::move(icon));
     osgDB::ReaderWriter::ReadResult result = reader->readImage(windowIconStream);
     if (!result.success()) {
         Log(Debug::Error) << "Error: Failed to read " << windowIcon << ": " << result.message() << " code "
@@ -435,16 +448,17 @@ void OMW::Engine::setWindowIcon() {
 void OMW::Engine::startReading() {
     mCfgMgr.filterOutNonExistingPaths(mDataDirs);
     mDataDirs.insert(mDataDirs.begin(), mResDir / "vfs");
-    mFileCollections = Files::Collections(mDataDirs);
+    mFileCollections = Files::Collections(mDisk, mDataDirs);
 
     mVFS = std::make_unique<VFS::Manager>();
     Bsa::registerArchives(
-        mVFS.get(), mFileCollections, mArchives, true, Settings::general().mIgnoredDataNames,
+        mDisk, mVFS.get(), mFileCollections, mArchives, true, Settings::general().mIgnoredDataNames,
         &mEncoder.get()->getStatelessEncoder()
     );
 
     mContent = std::make_unique<MWWorld::LoadedContent>();
     mContentRead = std::make_unique<MWWorld::ContentRead>(
+        mThreads, mDisk,
         MWWorld::ContentList{
             .mFolders = mFileCollections,
             .mFiles = mContentFiles,
@@ -458,7 +472,7 @@ void OMW::Engine::startReading() {
 void OMW::Engine::prepareEngine() {
     const std::optional<std::filesystem::path> hostSaves = mHost->getSavesFolder();
     mStateManager = std::make_unique<MWState::StateManager>(
-        hostSaves.value_or(mCfgMgr.getUserDataPath() / "saves"), mContentFiles
+        mDisk, hostSaves.value_or(mCfgMgr.getUserDataPath() / "saves"), mContentFiles
     );
     mEnvironment.setStateManager(*mStateManager);
 
@@ -466,7 +480,7 @@ void OMW::Engine::prepareEngine() {
     mRenderer->setTraversalRoot(*rootNode);
 
     mResourceSystem = std::make_unique<Resource::ResourceSystem>(
-        mVFS.get(), Settings::cells().mCacheExpiryDelay, &mEncoder.get()->getStatelessEncoder()
+        mThreads, mVFS.get(), Settings::cells().mCacheExpiryDelay, &mEncoder.get()->getStatelessEncoder()
     );
     mRenderer->prepareResources(*mResourceSystem);
     mResourceSystem->getSceneManager()->setUnRefImageDataAfterApply(
@@ -478,24 +492,24 @@ void OMW::Engine::prepareEngine() {
     );
     mEnvironment.setResourceSystem(*mResourceSystem);
 
-    mWorkQueue = std::make_shared<SceneUtil::WorkQueue>(Settings::cells().mPreloadNumThreads);
+    mWorkQueue = std::make_shared<SceneUtil::WorkQueue>(mThreads, Settings::cells().mPreloadNumThreads);
     mUnrefQueue = std::make_unique<SceneUtil::UnrefQueue>();
 
     mL10nManager = std::make_unique<L10n::Manager>(mVFS.get());
     mL10nManager->setPreferredLocales(Settings::general().mPreferredLocales, Settings::general().mGmstOverridesL10n);
     mEnvironment.setL10nManager(*mL10nManager);
 
-    mLuaManager = std::make_unique<MWLua::LuaManager>(mVFS.get(), mResDir / "lua_libs");
+    mLuaManager = std::make_unique<MWLua::LuaManager>(mDisk, mVFS.get(), mResDir / "lua_libs");
     mEnvironment.setLuaManager(*mLuaManager);
 
     // Create sound system
-    mSoundManager = std::make_unique<MWSound::SoundManager>(mVFS.get(), mUseSound);
+    mSoundManager = std::make_unique<MWSound::SoundManager>(mThreads, mVFS.get(), mUseSound);
     mEnvironment.setSoundManager(*mSoundManager);
 
     // Create the world
     mWorld = std::make_unique<MWWorld::World>(
-        *mContent, mResourceSystem.get(), mActivationDistanceOverride, mCellName, mCfgMgr.getUserDataPath(),
-        mHost->getStoresFolder(mCfgMgr.getCachePath())
+        mThreads, mDisk, *mContent, mResourceSystem.get(), mActivationDistanceOverride, mCellName,
+        mCfgMgr.getUserDataPath(), mHost->getStoresFolder(mCfgMgr.getCachePath())
     );
     mEnvironment.setWorld(*mWorld);
     mEnvironment.setWorldModel(mWorld->getWorldModel());
@@ -523,7 +537,7 @@ void OMW::Engine::prepareEngine() {
     // Load translation data
     mTranslationDataStorage.setEncoder(mEncoder.get());
     for (auto& mContentFile : mContentFiles) {
-        mTranslationDataStorage.loadTranslationData(mFileCollections, mContentFile);
+        mTranslationDataStorage.loadTranslationData(mDisk, mFileCollections, mContentFile);
     }
 
     Compiler::registerExtensions(mExtensions);
@@ -552,7 +566,7 @@ void OMW::Engine::prepareEngine() {
     mScreenCaptureOperation = new SceneUtil::AsyncScreenCaptureOperation(
         mWorkQueue,
         new SceneUtil::WriteScreenshotToFileOperation(
-            mCfgMgr.getScreenshotPath(), Settings::general().mScreenshotFormat,
+            mDisk, mCfgMgr.getScreenshotPath(), Settings::general().mScreenshotFormat,
             Settings::general().mNotifyOnSavedScreenshot ? std::function<void(std::string)>(ScreenCaptureMessageBox{})
                                                          : std::function<void(std::string)>(IgnoreString{})
         )
@@ -564,11 +578,22 @@ void OMW::Engine::prepareEngine() {
     // showing a loading screen and keeping the window responsive while doing so
 
     const auto keybinderUser = mCfgMgr.getUserConfigPath() / "input_v3.xml";
-    bool keybinderUserExists = std::filesystem::exists(keybinderUser);
+    bool keybinderUserExists = mDisk.exists(keybinderUser);
     if (!keybinderUserExists) {
         const auto input2 = (mCfgMgr.getUserConfigPath() / "input_v2.xml");
-        if (std::filesystem::exists(input2)) {
-            keybinderUserExists = std::filesystem::copy_file(input2, keybinderUser);
+        if (mDisk.exists(input2)) {
+            // Thrown, as the defaults would be saved in the old bindings' place.
+            std::string bindings;
+            Result<void, Platform::IoError> copied = mDisk.readWhole(input2, bindings, Platform::sUnbounded);
+            if (copied.isOk()) {
+                copied = mDisk.writeWhole(keybinderUser, bindings, Platform::Durability::Whole);
+            }
+            if (!copied.isOk()) {
+                throw std::filesystem::filesystem_error(
+                    "the key bindings could not be copied", input2, keybinderUser, copied.error().mCode
+                );
+            }
+            keybinderUserExists = true;
             Log(Debug::Info) << "Loading keybindings file: " << keybinderUser;
         }
     } else {
@@ -579,26 +604,26 @@ void OMW::Engine::prepareEngine() {
     const auto localdefault = mCfgMgr.getLocalPath() / "gamecontrollerdb.txt";
 
     std::filesystem::path userGameControllerdb;
-    if (std::filesystem::exists(userdefault)) {
+    if (mDisk.exists(userdefault)) {
         userGameControllerdb = userdefault;
     }
 
     std::filesystem::path gameControllerdb;
-    if (std::filesystem::exists(localdefault)) {
+    if (mDisk.exists(localdefault)) {
         gameControllerdb = localdefault;
     } else if (!mCfgMgr.getGlobalPath().empty()) {
         const auto globaldefault = mCfgMgr.getGlobalPath() / "gamecontrollerdb.txt";
-        if (std::filesystem::exists(globaldefault)) {
+        if (mDisk.exists(globaldefault)) {
             gameControllerdb = globaldefault;
         }
     }
     // else if it doesn't exist, pass in an empty path
 
     // gui needs our shaders path before everything else
-    mResourceSystem->getSceneManager()->setShaderPath(mResDir / "shaders");
+    mResourceSystem->getSceneManager()->setShaderPath(mDisk, mResDir / "shaders");
 
     mWindowManager = std::make_unique<MWGui::WindowManager>(
-        *mRenderer, mResourceSystem.get(), mWorkQueue, mCfgMgr.getLogPath(), mScriptConsoleMode,
+        mThreads, mDisk, *mRenderer, mResourceSystem.get(), mWorkQueue, mCfgMgr.getLogPath(), mScriptConsoleMode,
         mTranslationDataStorage, mEncoding, mExportFonts, Version::getOpenmwVersionDescription(), mCfgMgr
     );
     mWindowManager->setScriptMessageBoxesShown(mHost->showsScriptMessageBoxes());
@@ -606,7 +631,7 @@ void OMW::Engine::prepareEngine() {
 
     mRendererKeys = std::make_unique<MWInput::RendererKeys>(*mRenderer);
     mInputManager = std::make_unique<MWInput::InputManager>(
-        *mRenderer, std::make_unique<SDLUtil::InputWrapper>(mRenderer->getWindow(), *mRendererKeys, mGrab),
+        mDisk, *mRenderer, std::make_unique<SDLUtil::InputWrapper>(mRenderer->getWindow(), *mRendererKeys, mGrab),
         keybinderUser, keybinderUserExists, userGameControllerdb, gameControllerdb
     );
     mEnvironment.setInputManager(*mInputManager);
@@ -700,7 +725,7 @@ void OMW::Engine::startWorld(Loading::Listener& screen) {
 
     // starts a separate lua thread if "lua num threads" > 0
     mFrameStats = std::make_unique<OsgFrameStats>(mRenderer->getStats());
-    mLuaWorker = std::make_unique<MWLua::Worker>(*mLuaManager);
+    mLuaWorker = std::make_unique<MWLua::Worker>(mThreads, *mLuaManager);
 }
 
 void OMW::Engine::openSave(Loading::Listener& /*screen*/) {
@@ -751,7 +776,7 @@ void OMW::Engine::go() {
 
     Common::Rng::init(mRandomSeed);
 
-    Settings::ShaderManager::get().load(mCfgMgr.getUserConfigPath() / "shaders.yaml");
+    Settings::ShaderManager::get().load(mDisk, mCfgMgr.getUserConfigPath() / "shaders.yaml");
 
     MWClass::registerClasses();
 
@@ -764,7 +789,9 @@ void OMW::Engine::go() {
     mClock = MWRender::LoopClock(mHost->getFrameStep());
 
     // Decided once, before the window exists
-    const MWRender::RendererSpec spec{ .mClock = mClock,
+    const MWRender::RendererSpec spec{ .mThreads = mThreads,
+        .mDisk = mDisk,
+        .mClock = mClock,
         .mFrameRateLimit = Settings::video().mFramerateLimit,
         .mCachePath = mCfgMgr.getCachePath(),
         .mUserLocalData = mCfgMgr.getUserLocalDataPath(),
@@ -816,8 +843,8 @@ void OMW::Engine::go() {
     mLuaWorker->join();
 
     // Save user settings
-    Settings::Manager::saveUser(mCfgMgr.getUserConfigPath() / "settings.cfg");
-    Settings::ShaderManager::get().save();
+    Settings::Manager::saveUser(mDisk, mCfgMgr.getUserConfigPath() / "settings.cfg");
+    Settings::ShaderManager::get().save(mDisk);
     mLuaManager->savePermanentStorage(mCfgMgr.getUserConfigPath());
 }
 

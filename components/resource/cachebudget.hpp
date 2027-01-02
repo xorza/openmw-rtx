@@ -4,10 +4,10 @@
 #include <cstddef>
 #include <cstdint>
 #include <limits>
-#include <mutex>
 #include <optional>
-#include <shared_mutex>
 #include <vector>
+
+#include <components/common/locking/mutex.hpp>
 
 namespace Resource {
 /// A cache a `CacheBudget` holds to its bytes: it answers for its least recently used entry nothing outside it
@@ -189,8 +189,8 @@ private:
     /// destruction of what was evicted, and alone by a cache that joins or leaves. A member's `mOldest` and
     /// `mAllHeld` are the evicting thread's, under `mEvicting`. `mEvicting` first, then the members, then a
     /// member's own lock, never the other way.
-    std::mutex mEvicting;
-    std::shared_mutex mMembersMutex;
+    Mutex mEvicting{ "cache eviction" };
+    SharedMutex mMembersMutex{ "cache budget" };
     std::vector<Member> mMembers;
 
     /// Whether the last eviction found everything in use past the budget. Until the next `makeRoom`, an

@@ -19,6 +19,7 @@
 #include <sys/wait.h>
 #include <unistd.h>
 
+#include <components/common/language/result.hpp>
 #include <components/files/conversion.hpp>
 #include <components/platform/folder.hpp>
 #include <components/platform/kernelfilelinux.hpp>
@@ -74,13 +75,13 @@ struct Parented {
 /// cannot tell — and so does any listing or reading that fails, which nothing here may throw
 /// out of. A process that ended since the listing is no longer the image's.
 bool imageRuns(pid_t keeper, const std::string& appDir) {
-    const std::optional<std::vector<std::filesystem::directory_entry>> listed = Platform::listFolder("/proc");
-    if (!listed.has_value()) {
+    const Result<std::vector<std::filesystem::directory_entry>, std::error_code> listed = Platform::listFolder("/proc");
+    if (!listed.isOk()) {
         return true;
     }
 
     std::vector<Parented> processes;
-    for (const std::filesystem::directory_entry& entry : *listed) {
+    for (const std::filesystem::directory_entry& entry : listed.value()) {
         const std::string name = Files::pathToUnicodeString(entry.path().filename());
         pid_t id = 0;
         if (std::from_chars(name.data(), name.data() + name.size(), id).ptr != name.data() + name.size()) {

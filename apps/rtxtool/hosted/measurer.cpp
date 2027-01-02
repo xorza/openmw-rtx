@@ -10,7 +10,6 @@
 #include <optional>
 #include <span>
 #include <string>
-#include <system_error>
 #include <tuple>
 #include <utility>
 
@@ -22,7 +21,6 @@
 #include <apps/openmw/mwrender/rtx/world/worldmirror.hpp>
 #include <apps/openmw/mwworld/cellstore.hpp>
 #include <apps/openmw/mwworld/ptr.hpp>
-#include <apps/openmw/mwworld/timestamp.hpp>
 #include <apps/openmw/mwworld/worldmodel.hpp>
 #include <apps/rtxtool/instruments/cardwatch.hpp>
 #include <apps/rtxtool/instruments/framehashes.hpp>
@@ -44,6 +42,7 @@
 #include <components/common/time/clock.hpp>
 #include <components/crashcatcher/crash.hpp>
 #include <components/debug/debuglog.hpp>
+#include <components/disk/filesystem.hpp>
 #include <components/files/conversion.hpp>
 #include <components/nav/navigator/navigator.hpp>
 #include <components/platform/heap.hpp>
@@ -81,10 +80,18 @@ GameHeld readGameHeld() {
 }
 } // namespace
 
-Measurer::Measurer(const SessionRequest& request, RunRecord& record)
-    : mRequest(request)
+Measurer::Measurer(
+    Threads::ThreadSystem& threads,
+    Disk::FileSystem& disk,
+    const SessionRequest& request,
+    RunRecord& record
+)
+    : mDisk(disk)
+    , mRequest(request)
     , mRecord(record)
-    , mProfiling(request.mPerfControl) {}
+    , mProfiling(request.mPerfControl)
+    , mCardWatch(threads, disk)
+    , mCounters(disk) {}
 
 void Measurer::reserve(const std::span<const Stop> stops) {
     // Reserved once at the longest stop's length, so no measured frame grows a vector. A window that runs until
@@ -128,6 +135,7 @@ Measurer::Verdict Measurer::frame(
     const Stop& stop,
     const MWRender::FrameContext& context,
     const MWRender::FrameReport& report,
+    const GameReading& game,
     const bool arrived
 ) {
     Rtx::Renderer& renderer = context.mBackend;
@@ -142,7 +150,7 @@ Measurer::Verdict Measurer::frame(
     const MeasureWindow::Taken taken = mProgress.mWindow.take(
         WindowFrame{
             // The stager's own hold is the wait, which the window counts as one; a pause is anything else.
-            .mPaused = report.mPaused && Staging::pausedBeyondHold(),
+            .mPaused = report.mPaused && !game.mPausedBy.empty(),
             .mLack = report.lack(),
             .mArrivedMeshes = report.mUpload.mArrivedMeshes,
             .mCell = MWBase::Environment::get().getWorld()->getPlayerPtr().getCell(),
@@ -196,7 +204,7 @@ Measurer::Verdict Measurer::frame(
 
     // Named once, on the first paused frame ahead of the measurement, for its note and its failure.
     if (taken.mFirstPause) {
-        mProgress.mPausedBy = Staging::describePause();
+        mProgress.mPausedBy = game.mPausedBy;
     }
 
     switch (taken.mOutcome) {
@@ -234,8 +242,8 @@ Measurer::Verdict Measurer::frame(
     // A measured frame of a paused world is a frame of something else, and nothing in a report says so. A menu
     // a script opens (M[FR]'s hotkey notice), the console, a message box and a script's own tag pause it;
     // `Staging::closeMenus` closes the first kind. Not in a session somebody plays, whose pauses are theirs.
-    if (report.mPaused && !mRequest.mPlayed && Staging::pausedBeyondHold() && mProgress.mPausedFrames++ == 0) {
-        mProgress.mPausedBy = Staging::describePause();
+    if (report.mPaused && !mRequest.mPlayed && !game.mPausedBy.empty() && mProgress.mPausedFrames++ == 0) {
+        mProgress.mPausedBy = game.mPausedBy;
     }
 
     // Counted here and not where the route moved, because a crossing is a dropped frame and only here is what it
@@ -316,10 +324,9 @@ void Measurer::writeNotFiniteFrame(Rtx::Renderer& renderer) {
     }
 
     // A folder that could not be made shows as the write's failure, which names the file and the reason.
-    std::error_code unmade;
-    std::filesystem::create_directories(mRequest.mKeptFrames, unmade);
+    std::ignore = mDisk.makeFolders(mRequest.mKeptFrames);
     const std::filesystem::path file = mRequest.mKeptFrames / std::format("frame-{}-not-finite.txt", kept->mFrame);
-    const Result<void, std::string> written = writeReport(file, describeNotFiniteFrame(*kept));
+    const Result<void, std::string> written = writeReport(mDisk, file, describeNotFiniteFrame(*kept));
     mFailure += written.isOk()
         ? std::format("; what frame {} held is in {}", kept->mFrame, Files::pathToUnicodeString(file))
         : std::format("; what frame {} held was not written: {}", kept->mFrame, written.error());
@@ -332,8 +339,9 @@ void Measurer::writeFilmFrame(
 ) {
     const Rtx::FrameExtents extents = context.mBackend.getExtents();
     context.mRenderer.readShownPixels(mFilmPixels);
-    const Result<void, std::string> written
-        = writePng(film.mDirectory / frameName(number), extents.mOutputWidth, extents.mOutputHeight, mFilmPixels);
+    const Result<void, std::string> written = writePng(
+        mDisk, film.mDirectory / frameName(number), extents.mOutputWidth, extents.mOutputHeight, mFilmPixels
+    );
     if (!written.isOk()) {
         mFailure = std::format("frame {} of the film: {}", number, written.error());
     }
@@ -350,7 +358,7 @@ void Measurer::keepPicture(const Rtx::FrameResult& finished, const Rtx::FrameExt
     }
 
     const Result<void, std::string> written = writePng(
-        mRequest.mPictures / std::format("{}-{}.png", row->mView, row->mFrame), extents.mOutputWidth,
+        mDisk, mRequest.mPictures / std::format("{}-{}.png", row->mView, row->mFrame), extents.mOutputWidth,
         extents.mOutputHeight, finished.mPixels
     );
     if (!written.isOk() && mFailure.empty()) {
@@ -417,6 +425,7 @@ BenchPlace Measurer::finish(
     const Stop& stop,
     const MWRender::FrameContext& context,
     const MWRender::FrameReport& report,
+    const GameReading& game,
     const float travelled,
     StopWriter& writer
 ) {
@@ -489,6 +498,7 @@ BenchPlace Measurer::finish(
             .mSamples = mProgress.mSamples,
             .mCrossings = place.mCrossings,
             .mStand = stop.mPlace.mStand,
+            .mGame = game,
             .mWeather = stop.mPlace.mSky.mWeather,
             .mOverlap = place.mOverlap,
             .mZones = zones,
@@ -503,10 +513,8 @@ BenchPlace Measurer::finish(
 
     // The hour and the sky of one moment, the stop's last frame, so a stop the sky turned over is not reported
     // at its closing hour under its opening sky.
-    const MWBase::World& world = *MWBase::Environment::get().getWorld();
-    place.mHour = world.getTimeStamp().getHour();
-    const std::optional<Sky::Weather> weather = Sky::weatherOfScriptId(world.getCurrentWeatherScriptId());
-    place.mWeather = weather.has_value() ? Sky::nameOf(*weather) : std::string_view();
+    place.mHour = game.mHour;
+    place.mWeather = game.mWeather.has_value() ? Sky::nameOf(*game.mWeather) : std::string_view();
     place.mFrames = mProgress.mSamples.size();
     place.mWallSeconds = mProgress.mWallMs / 1000.0;
     for (std::size_t at = 0; at < Rtx::sTimingCount; ++at) {

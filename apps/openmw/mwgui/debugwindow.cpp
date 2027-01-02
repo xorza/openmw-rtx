@@ -10,6 +10,7 @@
 
 #include <apps/openmw/mwbase/environment.hpp>
 #include <apps/openmw/mwbase/luamanager.hpp>
+#include <components/common/locking/mutex.hpp>
 #include <components/settings/values.hpp>
 #include <components/startup/logging.hpp>
 
@@ -40,7 +41,7 @@ DebugWindow::DebugWindow()
 
 namespace {
 std::vector<char> sLogCircularBuffer;
-std::mutex sBufferMutex;
+Mutex sBufferMutex{ "debug window" };
 std::int64_t sLogStartIndex;
 std::int64_t sLogEndIndex;
 bool hasPrefix = false;

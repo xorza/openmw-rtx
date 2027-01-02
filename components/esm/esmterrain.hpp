@@ -8,6 +8,7 @@
 #include <vector>
 
 #include <components/esm4/loadland.hpp>
+#include <components/files/constrainedfilestreambuf.hpp>
 
 namespace ESM {
 struct Land;
@@ -16,7 +17,8 @@ struct LandRecordData;
 class LandData {
 public:
     LandData();
-    explicit LandData(const ESM::Land& land, std::int32_t loadFlags);
+    /// @param file what `land` was read from (`ESM::Land::loadData`).
+    LandData(const ESM::Land& land, std::int32_t loadFlags, const Files::SharedFile& file);
     explicit LandData(const ESM4::Land& land, std::int32_t loadFlags);
 
     ~LandData();

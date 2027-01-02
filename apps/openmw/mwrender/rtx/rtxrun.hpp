@@ -87,6 +87,10 @@ public:
     /// run: a stop naming a moment holds them there until its first counted frame.
     virtual std::optional<Rtx::AirClock> getHeldAir() const = 0;
 
+    /// The frame's update is done and the game's scripts do not run yet, which they do beside the draw: the one place
+    /// a run reads what a script may change at once, as the camera or the hour. For the frames that show the world.
+    virtual void afterUpdate() = 0;
+
     /// Takes one traced frame, and with it whatever the device answered for an earlier one
     /// (`FrameReport::mResult`). Every traced frame and not only the answered ones: an answer comes back
     /// a frame or two later by whether the card had finished, so a run counting answers stood at different
@@ -118,6 +122,8 @@ public:
     bool wantsFrameCopy() const override { return false; }
 
     std::optional<Rtx::AirClock> getHeldAir() const override { return std::nullopt; }
+
+    void afterUpdate() override {}
 
     void frame(const FrameContext& context, const FrameReport& report) override {}
 

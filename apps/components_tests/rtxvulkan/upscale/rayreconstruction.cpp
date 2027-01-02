@@ -16,6 +16,7 @@
 #include <apps/components_tests/rtxvulkan/support/device/harness.hpp>
 #include <apps/components_tests/rtxvulkan/support/device/rendererprobe.hpp>
 #include <apps/components_tests/rtxvulkan/support/device/scenestander.hpp>
+#include <components/disk/filesystem.hpp>
 #include <components/dlss/dlss.hpp>
 #include <components/platform/gpu.hpp>
 #include <components/rtx/base/frameextents.hpp>
@@ -70,10 +71,11 @@ Rtx::RendererOptions withDlss(Rtx::RendererOptions options, const Upscaling::Ups
 /// Whether DLSS can run here, and if not why: the card is not NVIDIA's, or the library is not
 /// beside the test binary, the two facts DLSS needs before NGX is asked anything.
 std::optional<std::string> dlssMissing() {
+    Disk::FileSystem disk;
     if (!Platform::Gpu::has(Platform::Gpu::Vendor::Nvidia)) {
         return "DLSS needs an NVIDIA card";
     }
-    if (!DlssLibrary::installedIn(DlssLibrary::Folders{ .mRuntime = {}, .mGame = libraryFolders().mGame })) {
+    if (!DlssLibrary::installedIn(disk, DlssLibrary::Folders{ .mRuntime = {}, .mGame = libraryFolders().mGame })) {
         return "Ray Reconstruction's library is not beside the test binary: "
             + std::string(DlssLibrary::download().mFileName);
     }
@@ -92,7 +94,7 @@ public:
         if (const std::optional<std::string> missing = dlssMissing()) {
             GTEST_SKIP() << *missing;
         }
-        sRenderer = std::make_unique<VulkanRenderer>(made());
+        sRenderer = std::make_unique<VulkanRenderer>(Testing::getThreads(), Testing::getDisk(), made());
         Testing::awaitKernels(*sRenderer);
     }
 

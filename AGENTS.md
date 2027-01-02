@@ -14,11 +14,16 @@ answers does not belong here.
 
 ## Rules
 
-- **Upstream code changes only on the user's explicit yes**, anywhere in the tree: a fix, an improvement or a change of
-  design. Each is proposed first, with what it changes, why, and what it costs upstream's merges, and waits for a yes.
-  An approved change is recorded in [`.notes/UPSTREAM.md`](.notes/UPSTREAM.md) with its reason. One you made without
-  recording it there is reverted; one already in the tree that you did not make is reported and left alone. The diff
-  stays small, but never at the cost of reuse or of the abstraction's quality.
+- **Upstream code changes for a reason, and then properly** *(user)*. Two reasons are enough, without asking: the work
+  at hand integrates more cleanly, canonically or idiomatically with the change, or the code is a clear bug or an
+  obviously bad design. Without one it stays as it is, as every changed line can conflict at a merge; its style, names
+  and comments alone are no reason.
+  - A change is the structural solution, in the layer that owns the problem, never a shortcut or a hack that makes room
+    for the fork's code. The diff stays small, but never at the cost of reuse or of the abstraction's quality.
+  - Each is recorded in [`.notes/UPSTREAM.md`](.notes/UPSTREAM.md) with its reason, in the same change. An unrecorded
+    one that you did not make is reported and left alone.
+  - A clear bug or an obviously bad design met beside the work may be fixed there and then. The user's general rules
+    would protect upstream code and log what they find in it; this rule wins over both.
 - **Both renderers stand behind one interface** that exposes no implementation detail. Where the game would branch on
   which renderer it has, the seam abstracts the question instead. One binary ships both, and the game starts the ray
   tracer alone: a start it cannot make ends in the fatal error box, and the OpenGL renderer stays built and unstarted

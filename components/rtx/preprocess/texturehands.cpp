@@ -10,7 +10,6 @@
 
 #include <components/contentstore/store.hpp>
 #include <components/pixels/textureformat.hpp>
-#include <components/platform/thread.hpp>
 #include <components/resource/imageheader.hpp>
 #include <components/rtx/image/imagedescription.hpp>
 #include <components/rtx/image/madelayout.hpp>
@@ -19,12 +18,13 @@
 #include <components/rtx/preprocess/texture/conversionpass.hpp>
 #include <components/rtx/preprocess/texture/filechain.hpp>
 #include <components/sceneutil/embeddedimage.hpp>
+#include <components/threads/threadsystem.hpp>
 
 #include "contentpreprocessor.hpp"
 
 namespace Rtx {
 /// One thread that reads and makes texels: its own preprocessor, whose asks reach the store's files, the chain it
-/// makes, and the thread, last.
+/// makes.
 struct TextureHands::Hand {
     Hand(ContentStore::Store* store, ChainAdmission& admission)
         : mContent(store, &admission) {}
@@ -34,7 +34,6 @@ struct TextureHands::Hand {
 
     /// What this hand took of the completions given back, destroyed outside the lock.
     std::vector<FeedMade> mLetGo;
-    std::jthread mWorker;
 };
 
 namespace {
@@ -88,25 +87,27 @@ ImageShape shapeOfTexels(const TextureData& texels) {
 } // namespace
 
 TextureHands::TextureHands(
+    Threads::ThreadSystem& threads,
     ContentStore::Store* const store,
     BufferPool& pool,
-    const std::size_t hands,
     const Resource::MemoryArbiter* const memory
 )
     : mStore(store)
     , mPool(pool)
     , mAdmission(memory) {
-    assert(hands >= 1 && "no thread to make texels on");
+    constexpr Threads::Hands taken = Threads::Hands::Half;
+    const std::size_t hands = threads.countHands(taken, sInFlightMost);
+    mHands.reserve(hands);
     for (std::size_t at = 0; at < hands; ++at) {
-        Hand& hand = *mHands.emplace_back(std::make_unique<Hand>(mStore, mAdmission));
-        hand.mWorker
-            = Platform::startThread("texels", [this, &hand](const std::stop_token& stop) { serve(hand, stop); });
+        mHands.push_back(std::make_unique<Hand>(mStore, mAdmission));
     }
+    mCrew = threads.startCrew(
+        "texels", taken, sInFlightMost,
+        [this](const std::size_t hand, const std::stop_token& stop) { serve(*mHands[hand], stop); }
+    );
 }
 
-TextureHands::~TextureHands() {
-    Platform::stopThenJoin(mHands, [](const std::unique_ptr<Hand>& hand) -> std::jthread& { return hand->mWorker; });
-}
+TextureHands::~TextureHands() = default;
 
 std::size_t pooledBytesOf(const FeedRequest& request) {
     assert(request.mFile != nullptr && "a request of no file");

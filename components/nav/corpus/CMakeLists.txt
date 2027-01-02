@@ -7,6 +7,7 @@ openmw_add_library(
         openmw-platform
         openmw-contentstore
     PRIVATE_DEPENDS
+        openmw-disk
         openmw-common-bytes
         openmw-common-hash
         openmw-nav-types

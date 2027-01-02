@@ -81,6 +81,7 @@ void handleJump(const MWWorld::Ptr& ptr) {
 
 namespace MWPhysics {
 PhysicsSystem::PhysicsSystem(
+    Threads::ThreadSystem& threads,
     Resource::ResourceSystem* resourceSystem,
     std::unique_ptr<btIDebugDraw> debugDrawer,
     GetNodeTransformRelativeToBase getNodeTransformRelativeToBase
@@ -122,7 +123,7 @@ PhysicsSystem::PhysicsSystem(
         }
     }
 
-    mTaskScheduler = std::make_unique<PhysicsTaskScheduler>(mPhysicsDt, mCollisionWorld.get());
+    mTaskScheduler = std::make_unique<PhysicsTaskScheduler>(threads, mPhysicsDt, mCollisionWorld.get());
 }
 
 PhysicsSystem::~PhysicsSystem() {

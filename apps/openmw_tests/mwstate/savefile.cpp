@@ -9,6 +9,7 @@
 #include <gtest/gtest.h>
 
 #include <apps/openmw/mwstate/savefile.hpp>
+#include <components/disk/filesystem.hpp>
 #include <components/esm/defs.hpp>
 #include <components/esm3/esmreader.hpp>
 #include <components/esm3/esmwriter.hpp>
@@ -50,8 +51,9 @@ std::filesystem::path write(const std::string& bytes) {
 }
 
 TEST(SaveFileTest, aWholeSaveIsReadFromTheRecordBehindItsProfile) {
+    Disk::FileSystem disk;
     ESM::ESMReader reader;
-    const ESM::SavedGame profile = openSave(reader, write(makeSave()));
+    const ESM::SavedGame profile = openSave(disk, reader, write(makeSave()));
     EXPECT_EQ(profile.mPlayerName, "Nerevar");
     EXPECT_EQ(profile.mTimePlayed, 12.5);
 
@@ -66,21 +68,25 @@ TEST(SaveFileTest, aWholeSaveIsReadFromTheRecordBehindItsProfile) {
 }
 
 TEST(SaveFileTest, aSaveCutShortIsRefused) {
+    Disk::FileSystem disk;
     const std::string whole = makeSave();
     // In the last record's text, in its header, and in the profile.
     for (const std::size_t length : { whole.size() - 1, whole.find("second..") - 12, whole.find("Nerevar") + 3 }) {
         SCOPED_TRACE(length);
         ESM::ESMReader reader;
-        EXPECT_THROW(openSave(reader, write(whole.substr(0, length))), std::runtime_error);
+        EXPECT_THROW(openSave(disk, reader, write(whole.substr(0, length))), std::runtime_error);
     }
 }
 
 TEST(SaveFileTest, aFormatThisBuildDoesNotReadIsNamed) {
+    Disk::FileSystem disk;
     ESM::ESMReader tooNew;
-    EXPECT_THROW(openSave(tooNew, write(makeSave(ESM::CurrentSaveGameFormatVersion + 1))), SaveVersionTooNewError);
+    EXPECT_THROW(
+        openSave(disk, tooNew, write(makeSave(ESM::CurrentSaveGameFormatVersion + 1))), SaveVersionTooNewError
+    );
     try {
         ESM::ESMReader tooOld;
-        openSave(tooOld, write(makeSave(ESM::MinSupportedSaveGameFormatVersion - 1)));
+        openSave(disk, tooOld, write(makeSave(ESM::MinSupportedSaveGameFormatVersion - 1)));
         FAIL() << "a save too old was opened";
     } catch (const SaveVersionTooOldError& error) {
         EXPECT_EQ(error.getFormatVersion(), ESM::MinSupportedSaveGameFormatVersion - 1);
@@ -88,6 +94,7 @@ TEST(SaveFileTest, aFormatThisBuildDoesNotReadIsNamed) {
 }
 
 TEST(SaveFileTest, whatIsNoSaveIsRefused) {
+    Disk::FileSystem disk;
     const std::filesystem::path path = TestingOpenMW::outputFilePath("content.esp");
     {
         std::ofstream stream(path, std::ios::binary);
@@ -100,9 +107,9 @@ TEST(SaveFileTest, whatIsNoSaveIsRefused) {
         writer.close();
     }
     ESM::ESMReader reader;
-    EXPECT_THROW(openSave(reader, path), std::runtime_error);
+    EXPECT_THROW(openSave(disk, reader, path), std::runtime_error);
     ESM::ESMReader missing;
-    EXPECT_ANY_THROW(openSave(missing, TestingOpenMW::outputFilePath("no such file")));
+    EXPECT_ANY_THROW(openSave(disk, missing, TestingOpenMW::outputFilePath("no such file")));
 }
 } // namespace
 } // namespace MWState

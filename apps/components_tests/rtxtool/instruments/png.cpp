@@ -11,6 +11,7 @@
 #include <apps/rtxtool/instruments/png.hpp>
 #include <apps/rtxtool/model/pictureshelf.hpp>
 #include <components/common/language/result.hpp>
+#include <components/disk/filesystem.hpp>
 #include <components/files/conversion.hpp>
 #include <components/testing/death.hpp>
 #include <components/testing/util.hpp>
@@ -32,13 +33,14 @@ TEST(RtxPngTest, theChunkCrcIsTheOneThePngSpecificationPublishes) {
 /// chunk of the file, under the keyword viewers show; and the pixels are the pixels a
 /// picture written without one has. Written without one, the file carries no text.
 TEST(RtxPngTest, aDescriptionTravelsInsideThePictureAndLeavesItsPixelsAlone) {
+    Disk::FileSystem disk;
     constexpr std::array<std::uint8_t, 8> pixels{ 255, 0, 0, 255, 0, 128, 255, 64 };
     const std::string description = "# -2,-10 at -9491, -74261, 450 — bearing 265°\n[view]\npos = 1, 2, 3\n";
 
     const std::filesystem::path plain = TestingOpenMW::currentTestDirPath() / "plain.png";
     const std::filesystem::path described = TestingOpenMW::currentTestDirPath() / "described.png";
-    ASSERT_TRUE(writePng(plain, 2, 1, pixels).isOk());
-    ASSERT_TRUE(writePng(described, 2, 1, pixels, description).isOk());
+    ASSERT_TRUE(writePng(disk, plain, 2, 1, pixels).isOk());
+    ASSERT_TRUE(writePng(disk, described, 2, 1, pixels, description).isOk());
 
     EXPECT_TRUE(Rtx::Testing::readPngTexts(plain).empty());
 
@@ -47,7 +49,7 @@ TEST(RtxPngTest, aDescriptionTravelsInsideThePictureAndLeavesItsPixelsAlone) {
     EXPECT_EQ(texts[0].mKey, "Description");
     EXPECT_EQ(texts[0].mText, description);
 
-    const Result<PngImage, std::string> read = readPng(described);
+    const Result<PngImage, std::string> read = readPng(disk, described);
     ASSERT_TRUE(read.isOk()) << read.error();
     EXPECT_EQ(read.value().getWidth(), 2u);
     EXPECT_EQ(read.value().getHeight(), 1u);
@@ -73,8 +75,8 @@ TEST(RtxPngTest, aDescriptionTravelsInsideThePictureAndLeavesItsPixelsAlone) {
     // at the write or at the close, and either way the run is told.
     const std::filesystem::path full("/dev/full");
     if (std::filesystem::exists(full)) {
-        EXPECT_FALSE(writePng(full, 2, 1, pixels).isOk()) << "a full disk took a picture";
-        EXPECT_FALSE(writePng(full, 2, 1, pixels, description).isOk()) << "a full disk took a picture";
+        EXPECT_FALSE(writePng(disk, full, 2, 1, pixels).isOk()) << "a full disk took a picture";
+        EXPECT_FALSE(writePng(disk, full, 2, 1, pixels, description).isOk()) << "a full disk took a picture";
     }
 }
 
@@ -93,12 +95,13 @@ TEST(RtxPngTest, aPictureOfAnotherSizeThanItSaysIsRefusedWhereItIsBuilt) {
 /// and an eight-bit one reads on the same scale, a level `v` as `257 v`, which the test above
 /// holds.
 TEST(RtxPngTest, aSixteenBitPictureReadsBackSampleForSample) {
+    Disk::FileSystem disk;
     constexpr std::array<std::uint16_t, 8> samples{ 0, 1, 32768, 65535, 257, 258, 25700, 25829 };
 
     const std::filesystem::path deep = TestingOpenMW::currentTestDirPath() / "deep.png";
-    ASSERT_TRUE(writePng(deep, 2, 1, samples, "a mean").isOk());
+    ASSERT_TRUE(writePng(disk, deep, 2, 1, samples, "a mean").isOk());
 
-    const Result<PngImage, std::string> read = readPng(deep);
+    const Result<PngImage, std::string> read = readPng(disk, deep);
     ASSERT_TRUE(read.isOk()) << read.error();
     EXPECT_EQ(read.value().getWidth(), 2u);
     EXPECT_EQ(read.value().getHeight(), 1u);
@@ -124,22 +127,23 @@ TEST(RtxPngTest, aSixteenBitPictureReadsBackSampleForSample) {
 /// What could not be written or read says which file and what was wrong with it, each of the
 /// three ways a read fails apart.
 TEST(RtxPngTest, aFailedWriteOrReadSaysWhichFileAndWhy) {
+    Disk::FileSystem disk;
     constexpr std::array<std::uint8_t, 4> pixel{ 1, 2, 3, 255 };
 
     const std::filesystem::path nowhere = TestingOpenMW::currentTestDirPath() / "no-such-dir" / "picture.png";
     // The file's name, then the system's own words for why, which are each system's to spell.
     const std::string named = "could not write " + Files::pathToUnicodeString(nowhere) + ": ";
     for (const std::string& refused :
-        { writePng(nowhere, 1, 1, pixel).error(), writePng(nowhere, 1, 1, pixel, "described").error() }) {
+        { writePng(disk, nowhere, 1, 1, pixel).error(), writePng(disk, nowhere, 1, 1, pixel, "described").error() }) {
         EXPECT_TRUE(refused.starts_with(named)) << refused;
         EXPECT_GT(refused.size(), named.size()) << "the reason is missing";
     }
 
-    EXPECT_EQ(readPng(nowhere).error(), Files::pathToUnicodeString(nowhere) + " is missing");
+    EXPECT_EQ(readPng(disk, nowhere).error(), Files::pathToUnicodeString(nowhere) + " is missing");
 
     const std::filesystem::path text = TestingOpenMW::currentTestDirPath() / "text.png";
     std::ofstream(text) << "not a picture";
-    EXPECT_EQ(readPng(text).error(), Files::pathToUnicodeString(text) + " does not decode");
+    EXPECT_EQ(readPng(disk, text).error(), Files::pathToUnicodeString(text) + " does not decode");
 }
 } // namespace
 } // namespace RtxTool

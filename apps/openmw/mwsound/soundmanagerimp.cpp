@@ -158,10 +158,10 @@ static std::int32_t operator|(PlayMode a, Type b) {
 
 // NOLINTEND(misc-use-anonymous-namespace)
 
-SoundManager::SoundManager(const VFS::Manager* vfs, bool useSound)
+SoundManager::SoundManager(Threads::ThreadSystem& threads, const VFS::Manager* vfs, bool useSound)
     : mVFS(vfs)
     , mHeadCache(makeHeadCache(*vfs))
-    , mOutput(std::make_unique<OpenALOutput>(*this))
+    , mOutput(std::make_unique<OpenALOutput>(threads, *this))
     , mWaterSoundUpdater(makeWaterSoundUpdaterSettings())
     , mSoundBuffers(*mOutput)
     , mListenerPos(0, 0, 0)
@@ -200,7 +200,7 @@ SoundManager::SoundManager(const VFS::Manager* vfs, bool useSound)
     }
 
     if (mHeadCache != nullptr && Settings::sound().mWarmSounds) {
-        mWarmQueue = std::make_unique<WarmQueue>(*vfs, *mHeadCache);
+        mWarmQueue = std::make_unique<WarmQueue>(threads, *vfs, *mHeadCache);
         // Music is independent of cell changes.
         constexpr VFS::Path::NormalizedView musicDir("music/");
         for (const VFS::Path::Normalized& name : vfs->getRecursiveDirectoryIterator(musicDir)) {

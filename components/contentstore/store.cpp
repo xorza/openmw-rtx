@@ -24,11 +24,16 @@
 #include <components/common/bytes/bytebuffer.hpp>
 #include <components/common/hash/digestwords.hpp>
 #include <components/common/hash/hashstate.hpp>
+#include <components/common/language/result.hpp>
 #include <components/debug/debuglog.hpp>
+#include <components/disk/entry.hpp>
+#include <components/disk/file.hpp>
+#include <components/disk/filesystem.hpp>
 #include <components/files/conversion.hpp>
 #include <components/platform/filestat.hpp>
 #include <components/platform/folder.hpp>
 #include <components/platform/wholefile.hpp>
+#include <components/threads/threadsystem.hpp>
 
 namespace ContentStore {
 struct Asked {
@@ -76,8 +81,8 @@ std::uint64_t tailBytesOf(const std::uint32_t segments) {
 /// trailer long. **The one test `holds` and a write share**: a file a fault cut shorter, the empty one an
 /// unsynced rename leaves after a power loss among them, is held by neither, so the write that follows a
 /// `holds` that answered no writes over it.
-bool entryStands(const std::filesystem::path& path) {
-    const Result<Platform::FileStat, std::error_code> stat = Platform::statOf(path);
+bool entryStands(Disk::FileSystem& disk, const std::filesystem::path& path) {
+    const Result<Platform::FileStat, std::error_code> stat = disk.stat(path);
     return stat.isOk() && stat.value().mSize >= sizeof(EntryTrailer);
 }
 
@@ -136,12 +141,12 @@ enum class Read : std::uint8_t {
 
 /// Reads `into`'s length of `file` at `offset`, `failed` the system's word where it failed.
 Read readAt(
-    const Platform::File::ScopedHandle& file,
+    const Disk::File& file,
     const std::uint64_t offset,
     const std::span<std::byte> into,
     std::error_code& failed
 ) {
-    const Result<std::size_t, std::error_code> read = Platform::File::readAt(file, offset, into.data(), into.size());
+    const Result<std::size_t, std::error_code> read = file.readAt(offset, into);
     if (read.isOk()) {
         return read.value() == into.size() ? Read::Whole : Read::Short;
     }
@@ -151,12 +156,7 @@ Read readAt(
 
 /// The read of a trailer off an opened entry's file: the last `sizeof(EntryTrailer)` bytes of `file`,
 /// `fileBytes` long.
-Read readTail(
-    const Platform::File::ScopedHandle& file,
-    const std::uint64_t fileBytes,
-    EntryTrailer& trailer,
-    std::error_code& failed
-) {
+Read readTail(const Disk::File& file, const std::uint64_t fileBytes, EntryTrailer& trailer, std::error_code& failed) {
     if (fileBytes < sizeof(trailer)) {
         return Read::Short;
     }
@@ -227,15 +227,13 @@ std::optional<std::uint32_t> numberOf(std::string_view name, const std::string_v
 }
 
 /// Whether `entry` is a folder and no link to one.
-bool isFolder(const std::filesystem::directory_entry& entry) {
-    std::error_code failed;
-    return entry.symlink_status(failed).type() == std::filesystem::file_type::directory && !failed;
+bool isFolder(const Disk::Entry& entry) {
+    return entry.mKind == Disk::Entry::Kind::Folder && !entry.mIsLink;
 }
 
 /// Whether `entry` is a file and no link to one.
-bool isFile(const std::filesystem::directory_entry& entry) {
-    std::error_code failed;
-    return entry.symlink_status(failed).type() == std::filesystem::file_type::regular && !failed;
+bool isFile(const Disk::Entry& entry) {
+    return entry.mKind == Disk::Entry::Kind::File && !entry.mIsLink;
 }
 
 /// What a start found in the folder of the temporaries.
@@ -266,10 +264,14 @@ constexpr std::string_view sMarkerName = "versions";
 /// count of kinds is read by the kinds the two share**, a kind it lacks at nought, so a build that has a
 /// kind more and the one before it keep each other's folders as two builds of one count do, where a marker
 /// read as none had each retire the other's at every switch.
-std::vector<std::uint32_t> readMarker(const std::filesystem::path& path, const std::uint32_t kinds) {
+std::vector<std::uint32_t> readMarker(
+    Disk::FileSystem& disk,
+    const std::filesystem::path& path,
+    const std::uint32_t kinds
+) {
     ByteBuffer read;
     const std::size_t most = sizeof(std::uint32_t) * (3 + std::size_t{ sGenerationsMost } * sKindsMost);
-    if (!Platform::readWhole(path, read, most).isOk() || read.size() < 3 * sizeof(std::uint32_t)) {
+    if (!disk.readWhole(path, read, most).isOk() || read.size() < 3 * sizeof(std::uint32_t)) {
         return {};
     }
     std::array<std::uint32_t, 3> head{};
@@ -294,20 +296,20 @@ std::vector<std::uint32_t> readMarker(const std::filesystem::path& path, const s
 /// The folders under `directory` of the versions that are their kind's in none of `kept`'s tables, `kinds`
 /// versions each: each kind's folder listed, a few names, and no entry opened.
 std::vector<std::filesystem::path> foldersNoBuildMakes(
+    Disk::FileSystem& disk,
     const std::filesystem::path& directory,
     const std::uint32_t kinds,
     const std::span<const std::uint32_t> kept
 ) {
     std::vector<std::filesystem::path> folders;
     for (std::uint32_t kind = 0; kind < kinds; ++kind) {
-        const std::optional<std::vector<std::filesystem::directory_entry>> versions
-            = Platform::listFolder(directory / std::to_string(kind));
-        if (!versions.has_value()) {
+        const Result<std::vector<Disk::Entry>, std::error_code> versions = disk.list(directory / std::to_string(kind));
+        if (!versions.isOk()) {
             continue;
         }
-        for (const std::filesystem::directory_entry& entry : *versions) {
+        for (const Disk::Entry& entry : versions.value()) {
             const std::optional<std::uint32_t> version
-                = numberOf(Files::pathToUnicodeString(entry.path().filename()), {});
+                = numberOf(Files::pathToUnicodeString(entry.mPath.filename()), {});
             if (!version.has_value() || !isFolder(entry)) {
                 continue;
             }
@@ -316,7 +318,7 @@ std::vector<std::filesystem::path> foldersNoBuildMakes(
                 made = kept[table * kinds + kind] == *version;
             }
             if (!made) {
-                folders.push_back(entry.path());
+                folders.push_back(entry.mPath);
             }
         }
     }
@@ -334,34 +336,33 @@ std::vector<std::filesystem::path> foldersNoBuildMakes(
 /// not move, a kind its owner files no more among it, is left for the start to retire with what remains of
 /// `older`.
 void adoptOlderLayout(
+    Disk::FileSystem& disk,
     const std::filesystem::path& older,
     const std::filesystem::path& directory,
     const std::span<const std::uint32_t> versions
 ) {
     // A start cut short before it wrote the marker finds this layout without one, and goes on.
-    std::error_code failed;
-    if (std::filesystem::exists(directory / sMarkerName, failed)) {
+    if (disk.exists(directory / sMarkerName)) {
         return;
     }
 
     for (std::size_t kind = 0; kind < versions.size(); ++kind) {
-        const std::filesystem::directory_entry from(older / std::to_string(kind), failed);
+        const Disk::Entry from = disk.entryAt(older / std::to_string(kind));
         if (versions[kind] == 0 || !isFolder(from)) {
             continue;
         }
         const std::filesystem::path to = directory / std::to_string(kind) / std::to_string(versions[kind]);
-        std::filesystem::create_directories(to.parent_path(), failed);
-        std::filesystem::rename(from.path(), to, failed);
+        std::ignore = disk.makeFolders(to.parent_path());
+        std::ignore = disk.rename(from.mPath, to);
     }
 
     // A file beside the entries is its owner's to check as it reads it, as it is where it was written. The
     // marker stays: the builds it names filed in no folder of this layout.
-    if (const std::optional<std::vector<std::filesystem::directory_entry>> beside = Platform::listFolder(older);
-        beside.has_value()) {
-        for (const std::filesystem::directory_entry& entry : *beside) {
-            const std::filesystem::path to = directory / entry.path().filename();
-            if (entry.path().filename() != sMarkerName && isFile(entry) && !std::filesystem::exists(to, failed)) {
-                std::filesystem::rename(entry.path(), to, failed);
+    if (const Result<std::vector<Disk::Entry>, std::error_code> beside = disk.list(older); beside.isOk()) {
+        for (const Disk::Entry& entry : beside.value()) {
+            const std::filesystem::path to = directory / entry.mPath.filename();
+            if (entry.mPath.filename() != sMarkerName && isFile(entry) && !disk.exists(to)) {
+                std::ignore = disk.rename(entry.mPath, to);
             }
         }
     }
@@ -369,32 +370,38 @@ void adoptOlderLayout(
 
 /// Removes every temporary under `folder` older than `Platform::sPartialStaleAfter`, and finds the retired
 /// folders standing there.
-Temporaries sweepTemporaries(const std::filesystem::path& folder) {
+Temporaries sweepTemporaries(Disk::FileSystem& disk, const std::filesystem::path& folder) {
     Temporaries found;
-    const std::optional<std::vector<std::filesystem::directory_entry>> listed = Platform::listFolder(folder);
-    if (!listed.has_value()) {
+    const Result<std::vector<Disk::Entry>, std::error_code> listed = disk.list(folder);
+    if (!listed.isOk()) {
         return found;
     }
     const std::filesystem::file_time_type now = std::filesystem::file_time_type::clock::now();
-    for (const std::filesystem::directory_entry& entry : *listed) {
-        const std::string name = Files::pathToUnicodeString(entry.path().filename());
+    for (const Disk::Entry& entry : listed.value()) {
+        const std::string name = Files::pathToUnicodeString(entry.mPath.filename());
         if (name.ends_with(sRetiredSuffix) && isFolder(entry)) {
-            found.mRetired.push_back(entry.path());
+            found.mRetired.push_back(entry.mPath);
             if (const std::optional<std::uint32_t> number
                 = numberOf(std::string_view(name).substr(0, name.size() - sRetiredSuffix.size()), {});
                 number.has_value() && *number < std::numeric_limits<std::uint32_t>::max()) {
                 found.mNextRetired = std::max(found.mNextRetired, *number + 1);
             }
         } else {
-            found.mStale += Platform::sweepStalePartial(entry, now) == Platform::Partial::Removed ? 1 : 0;
+            found.mStale += disk.sweepStalePartial(entry.mPath, now) == Platform::Partial::Removed ? 1 : 0;
         }
     }
     return found;
 }
 } // namespace
 
-Store::Store(const std::filesystem::path& directory, const Policy& policy)
-    : mDirectory(directory / ("v" + std::to_string(sLayout)))
+Store::Store(
+    Threads::ThreadSystem& threads,
+    Disk::FileSystem& disk,
+    const std::filesystem::path& directory,
+    const Policy& policy
+)
+    : mDisk(disk)
+    , mDirectory(directory / ("v" + std::to_string(sLayout)))
     , mTemporaries(mDirectory / "tmp")
     , mPolicy(policy) {
     assert(
@@ -403,27 +410,27 @@ Store::Store(const std::filesystem::path& directory, const Policy& policy)
     );
     assert(!policy.mVersions.empty() && "a store of no kind");
     assert(policy.mVersions.size() <= sKindsMost && "more kinds than a marker states");
-    std::error_code failed;
-    std::filesystem::create_directories(mTemporaries, failed);
-    if (failed) {
+    if (const Result<void, std::error_code> made = mDisk.makeFolders(mTemporaries); !made.isOk()) {
         Log(Debug::Warning) << "The content store at " << Files::pathToUnicodeString(mDirectory)
-                            << " could not be made, and will miss: " << failed.message();
+                            << " could not be made, and will miss: " << made.error().message();
     }
 
     // **Before anything is read here, and not at the start**: a file beside the entries is read by its owner as
     // soon as the store is made, and an entry is asked for before the store's thread has run.
-    adoptOlderLayout(directory / ("v" + std::to_string(sLayoutAdopted)), mDirectory, policy.mVersions);
+    adoptOlderLayout(mDisk, directory / ("v" + std::to_string(sLayoutAdopted)), mDirectory, policy.mVersions);
 
     mMonitor.give([&] {
         mQueue.emplace_back(StartTask{});
         return true;
     });
-    mWorker = Platform::startThread("content store", [this](const std::stop_token& stop) { serve(stop); });
+    mWorker = threads.start("content store", Threads::Priority::Normal, [this](const std::stop_token& stop) {
+        serve(stop);
+    });
 }
 
 Store::~Store() {
     flush();
-    mWorker = std::jthread();
+    mWorker = Threads::Thread();
 }
 
 std::filesystem::path Store::pathIn(const Key& key, const std::uint32_t kind, const std::uint32_t version) const {
@@ -452,24 +459,23 @@ bool Store::adopt(const Key& key, const std::uint32_t kind, const std::filesyste
             continue;
         }
         const std::filesystem::path from = pathIn(key, kind, version);
-        if (!Platform::statOf(from).isOk()) {
+        if (!mDisk.exists(from)) {
             continue;
         }
 
         // **Linked, so the build that left it reads it still**, and an A/B of the two makes it once; moved where
         // the volume links nothing, as exFAT does not, and that build then makes its own again.
-        std::error_code failed;
-        std::filesystem::create_directories(path.parent_path(), failed);
-        std::filesystem::create_hard_link(from, path, failed);
-        if (failed && failed != std::errc::file_exists) {
-            std::filesystem::rename(from, path, failed);
+        std::ignore = mDisk.makeFolders(path.parent_path());
+        Result<void, std::error_code> taken = mDisk.link(from, path);
+        if (!taken.isOk() && taken.error() != std::errc::file_exists) {
+            taken = mDisk.rename(from, path);
         }
-        if (!failed) {
+        if (taken.isOk()) {
             mMonitor.under([&] { ++mStats.mAdopted; });
             return true;
         }
         // Another thread or process took it over first, or it would not come.
-        if (Platform::statOf(path).isOk()) {
+        if (mDisk.exists(path)) {
             return true;
         }
     }
@@ -495,12 +501,9 @@ bool Store::read(const Key& key, const std::uint32_t kind, const std::uint32_t v
 }
 
 std::optional<Opened> Store::open(const Key& key, const std::uint32_t kind, const std::uint32_t version) {
-    // The file opened only where it stands: a miss is the common case at a content's first sessions, and opening
-    // a missing file throws.
     Opened opened;
     opened.mPath = pathOf(key, kind);
-    std::error_code missing;
-    const bool found = (std::filesystem::is_regular_file(opened.mPath, missing) || adopt(key, kind, opened.mPath))
+    const bool found = (mDisk.entryAt(opened.mPath).mKind == Disk::Entry::Kind::File || adopt(key, kind, opened.mPath))
         && openFile(opened, Asked{ .mKey = key, .mKind = kind, .mVersion = version });
 
     mMonitor.under([&] { ++(found ? mStats.mFound : mStats.mMissed); });
@@ -519,23 +522,23 @@ void Store::noteReadFailure(const std::filesystem::path& path, const std::error_
 }
 
 bool Store::openFile(Opened& opened, const Asked& asked) {
-    std::uint64_t fileBytes = 0;
-    try {
-        opened.mFile = Platform::File::open(opened.mPath);
-        fileBytes = Platform::File::size(opened.mFile);
-    } catch (const std::system_error& failed) {
+    Result<Disk::File, std::error_code> file = mDisk.open(opened.mPath);
+    const Result<std::uint64_t, std::error_code> size
+        = file.isOk() ? file.value().size() : Result<std::uint64_t, std::error_code>(Err{ file.error() });
+    if (!size.isOk()) {
         // Gone since it was found is the miss it reads as; any other failure leaves the entry unread every session.
-        if (failed.code() != std::errc::no_such_file_or_directory) {
-            noteReadFailure(opened.mPath, failed.code());
+        if (size.error() != std::errc::no_such_file_or_directory) {
+            noteReadFailure(opened.mPath, size.error());
         }
-        opened.mFile = Platform::File::ScopedHandle();
         return false;
     }
+    const std::uint64_t fileBytes = size.value();
+    opened.mFile = std::move(file.value());
 
     EntryTrailer trailer{};
     std::string_view failed;
     std::error_code unread;
-    Read read = readTail(opened.mFile, fileBytes, trailer, unread);
+    Read read = readTail(*opened.mFile, fileBytes, trailer, unread);
     if (read == Read::Short) {
         failed = "its length";
     }
@@ -546,7 +549,7 @@ bool Store::openFile(Opened& opened, const Asked& asked) {
     std::array<SegmentRecord, sSegmentsMost> records{};
     const std::span<SegmentRecord> table(records.data(), failed.empty() ? trailer.mSegments : 0);
     if (read == Read::Whole && failed.empty()) {
-        read = readAt(opened.mFile, trailer.mPayloadBytes, std::as_writable_bytes(table), unread);
+        read = readAt(*opened.mFile, trailer.mPayloadBytes, std::as_writable_bytes(table), unread);
         if (read == Read::Short) {
             failed = "its length";
         }
@@ -555,14 +558,14 @@ bool Store::openFile(Opened& opened, const Asked& asked) {
     // entry deleted for it is one a play computes again for nothing.
     if (read == Read::Failed) {
         noteReadFailure(opened.mPath, unread);
-        opened.mFile = Platform::File::ScopedHandle();
+        opened.mFile.reset();
         return false;
     }
     if (failed.empty()) {
         failed = checkTable(trailer, table);
     }
     if (!failed.empty()) {
-        opened.mFile = Platform::File::ScopedHandle();
+        opened.mFile.reset();
         refuse(opened.mPath, failed);
         return false;
     }
@@ -587,7 +590,7 @@ bool Store::readSegments(
     assert(into.size() == entry.endOf(first + count - 1) - start && "a read into another length than its segments");
 
     std::error_code unread;
-    const Read read = readAt(entry.mFile, start, into, unread);
+    const Read read = readAt(*entry.mFile, start, into, unread);
     bool whole = read == Read::Whole;
     for (std::uint32_t at = first; whole && at < first + count; ++at) {
         whole = digestOf(into.subspan(
@@ -602,7 +605,7 @@ bool Store::readSegments(
         } else {
             refuse(entry.mPath, read == Read::Short ? "its length" : "its digest");
         }
-        entry.mFile = Platform::File::ScopedHandle();
+        entry.mFile.reset();
     } else {
         mMonitor.under([&] { mStats.mReadBytes += into.size(); });
     }
@@ -611,7 +614,7 @@ bool Store::readSegments(
 
 bool Store::holds(const Key& key, const std::uint32_t kind) {
     const std::filesystem::path path = pathOf(key, kind);
-    const bool found = entryStands(path) || (adopt(key, kind, path) && entryStands(path));
+    const bool found = entryStands(mDisk, path) || (adopt(key, kind, path) && entryStands(mDisk, path));
     mMonitor.under([&] { ++(found ? mStats.mHeld : mStats.mUnheld); });
     return found;
 }
@@ -727,7 +730,7 @@ void Store::run(Task& task) {
                 writeFile(one);
             } else if constexpr (std::is_same_v<Kind, BesideTask>) {
                 const std::filesystem::path path = mDirectory / one.mName;
-                const Result<void, Platform::IoError> written = Platform::writeWhole(
+                const Result<void, Platform::IoError> written = mDisk.writeWhole(
                     path, std::array{ std::span<const std::byte>(one.mBytes) }, Platform::Durability::Whole,
                     mTemporaries
                 );
@@ -742,7 +745,7 @@ void Store::run(Task& task) {
 
 void Store::start() {
     const auto kinds = static_cast<std::uint32_t>(mPolicy.mVersions.size());
-    Temporaries found = sweepTemporaries(mTemporaries);
+    Temporaries found = sweepTemporaries(mDisk, mTemporaries);
 
     // **A folder no build kept makes is retired by a rename into the temporaries**, one step whatever it holds,
     // and deleted behind the writes (`retireSome`). A rename the system refused leaves the folder where it is,
@@ -750,9 +753,7 @@ void Store::start() {
     const auto retire = [&](const std::filesystem::path& folder) {
         std::filesystem::path to = mTemporaries / std::to_string(found.mNextRetired);
         to += sRetiredSuffix;
-        std::error_code failed;
-        std::filesystem::rename(folder, to, failed);
-        if (failed) {
+        if (!mDisk.rename(folder, to).isOk()) {
             return false;
         }
         ++found.mNextRetired;
@@ -763,14 +764,13 @@ void Store::start() {
     // **An older layout's folder beside this one's is no build's that still starts here**, by the user's
     // decision, with whatever this one did not take over: looked for at every start, as no marker says a layout
     // was met. A newer layout's is left.
-    if (const std::optional<std::vector<std::filesystem::directory_entry>> beside
-        = Platform::listFolder(mDirectory.parent_path());
-        beside.has_value()) {
-        for (const std::filesystem::directory_entry& entry : *beside) {
+    if (const Result<std::vector<Disk::Entry>, std::error_code> beside = mDisk.list(mDirectory.parent_path());
+        beside.isOk()) {
+        for (const Disk::Entry& entry : beside.value()) {
             if (const std::optional<std::uint32_t> layout
-                = numberOf(Files::pathToUnicodeString(entry.path().filename()), "v");
+                = numberOf(Files::pathToUnicodeString(entry.mPath.filename()), "v");
                 layout.has_value() && *layout < sLayout && isFolder(entry)) {
-                retire(entry.path());
+                retire(entry.mPath);
             }
         }
     }
@@ -781,7 +781,7 @@ void Store::start() {
     // moves to its front and retires nothing, its entries and the others' standing side by side.
     const std::span<const std::uint32_t> now = mPolicy.mVersions;
     const std::filesystem::path marker = mDirectory / sMarkerName;
-    const std::vector<std::uint32_t> held = readMarker(marker, kinds);
+    const std::vector<std::uint32_t> held = readMarker(mDisk, marker, kinds);
     const auto tableAt = [&](const std::size_t table) { return std::span(held).subspan(table * kinds, kinds); };
     std::optional<std::size_t> met;
     for (std::size_t table = 0; table < held.size() / kinds && !met.has_value(); ++table) {
@@ -807,7 +807,7 @@ void Store::start() {
         // one looks again.
         bool retired = true;
         if (!met.has_value() || mKept.size() < held.size()) {
-            for (const std::filesystem::path& folder : foldersNoBuildMakes(mDirectory, kinds, mKept)) {
+            for (const std::filesystem::path& folder : foldersNoBuildMakes(mDisk, mDirectory, kinds, mKept)) {
                 retired = retire(folder) && retired;
             }
         }
@@ -818,7 +818,7 @@ void Store::start() {
                 static_cast<std::uint32_t>(mKept.size() / kinds) };
             const std::array<std::span<const std::byte>, 2> parts{ std::as_bytes(std::span(head)),
                 std::as_bytes(std::span<const std::uint32_t>(mKept)) };
-            std::ignore = Platform::writeWhole(marker, parts, Platform::Durability::Whole, mTemporaries);
+            std::ignore = mDisk.writeWhole(marker, parts, Platform::Durability::Whole, mTemporaries);
         }
     }
 
@@ -831,7 +831,7 @@ void Store::start() {
 
 void Store::retireSome() {
     assert(!mRetired.empty() && "a turn at a retired folder with none to delete");
-    const Platform::RemovedSome removed = Platform::removeSome(mRetired.back(), sRetiredMostATurn);
+    const Platform::RemovedSome removed = mDisk.removeSome(mRetired.back(), sRetiredMostATurn);
 
     // **A folder that will not go is left where it stands**, for the next start to try: a turn that removed
     // nothing removes nothing the next time, and would be taken for ever.
@@ -848,7 +848,7 @@ Store::Whole Store::readFile(const std::filesystem::path& path, const Asked& ask
     // **Bounded before it is read**: a file is untrusted, and one past the most a payload holds is
     // refused on its size, unread rather than allocated for.
     if (const Result<void, Platform::IoError> read
-        = Platform::readWhole(path, payload, tailBytesOf(sSegmentsMost) + sPayloadMost);
+        = mDisk.readWhole(path, payload, tailBytesOf(sSegmentsMost) + sPayloadMost);
         !read.isOk()) {
         if (read.error().mFailure == Platform::IoFailure::NotFound) {
             return Whole::Missing;
@@ -886,12 +886,11 @@ Store::Whole Store::readFile(const std::filesystem::path& path, const Asked& ask
 void Store::refuse(const std::filesystem::path& path, const std::string_view check) {
     // **What the delete answered is read**: a file that stays is refused again by the next read that reaches it,
     // and a delete the system failed is said once, beside the refusal.
-    std::error_code failed;
-    const bool deleted = std::filesystem::remove(path, failed);
+    const Result<bool, std::error_code> removed = mDisk.remove(path);
     mMonitor.under([&] { ++mStats.mRefused; });
     if (!mRefusalLogged.exchange(true, std::memory_order_relaxed)) {
         Log(Debug::Warning) << "The content store refused " << Files::pathToUnicodeString(path) << " on " << check
-                            << (deleted ? ", deleted it" : ", could not delete it: " + failed.message())
+                            << (removed.isOk() ? ", deleted it" : ", could not delete it: " + removed.error().message())
                             << ", and counts every refusal after it";
     }
 }
@@ -903,11 +902,11 @@ void Store::writeFile(const Filed& task) {
     // A key whose file stands is not written again: a key is its entry's whole input, so the file holds these
     // bytes. A file a fault left as long as a trailer is refused by the next read that reaches it, and the next
     // write makes it; a shorter one is written over here (`entryStands`).
-    if (entryStands(path)) {
+    if (entryStands(mDisk, path)) {
         return;
     }
 
-    std::filesystem::create_directories(path.parent_path(), failed);
+    std::ignore = mDisk.makeFolders(path.parent_path());
 
     // One segment, the whole payload, where the entry states none.
     std::array<SegmentRecord, sSegmentsMost> records{};
@@ -941,7 +940,7 @@ void Store::writeFile(const Filed& task) {
     const std::array<std::span<const std::byte>, 3> parts{ std::span<const std::byte>(task.mPayload),
         std::as_bytes(table), std::as_bytes(std::span(&trailer, 1)) };
     if (const Result<void, Platform::IoError> written
-        = Platform::writeWhole(path, parts, Platform::Durability::Whole, mTemporaries);
+        = mDisk.writeWhole(path, parts, Platform::Durability::Whole, mTemporaries);
         !written.isOk()) {
         failed = written.error().mCode;
     }

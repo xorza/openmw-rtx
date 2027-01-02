@@ -12,6 +12,7 @@
 #include <string>
 #include <string_view>
 #include <system_error>
+#include <tuple>
 #include <utility>
 #include <vector>
 
@@ -22,8 +23,10 @@
 #include <components/common/language/result.hpp>
 #include <components/crashcatcher/notes/crashnote.hpp>
 #include <components/debug/debuglog.hpp>
+#include <components/disk/entry.hpp>
+#include <components/disk/filesystem.hpp>
 #include <components/files/conversion.hpp>
-#include <components/platform/folder.hpp>
+#include <components/platform/filestat.hpp>
 #include <components/platform/wholefile.hpp>
 #include <components/rtxvulkan/device/bringup/result.hpp>
 
@@ -109,6 +112,7 @@ void appendHex(std::string& name, std::span<const std::uint8_t> bytes) {
 /// The name is the key (driver, shaders), so a run reads only the file it can use and
 /// `sweep` bounds the rest.
 std::filesystem::path cachePath(
+    Disk::FileSystem& disk,
     const PipelineCacheSpec& spec,
     const VkPhysicalDeviceProperties& properties,
     const DigestWords& shaders
@@ -117,9 +121,7 @@ std::filesystem::path cachePath(
         return {};
     }
 
-    std::error_code failed;
-    std::filesystem::create_directories(spec.mDirectory, failed);
-    if (failed) {
+    if (!disk.makeFolders(spec.mDirectory).isOk()) {
         return {};
     }
 
@@ -170,13 +172,14 @@ std::span<const std::byte> PipelineCache::Stored::getBlob() const {
 }
 
 Result<PipelineCache::Stored, std::string_view> PipelineCache::read(
+    Disk::FileSystem& disk,
     const std::filesystem::path& path,
     const VkPhysicalDeviceProperties& properties
 ) {
     // Bounded before the body is read: the file refused for its size is the costliest to read.
     Stored stored;
     if (const Result<void, Platform::IoError> read
-        = Platform::readWhole(path, stored.mFile, sizeof(FileHeader) + sMostBytes);
+        = disk.readWhole(path, stored.mFile, sizeof(FileHeader) + sMostBytes);
         !read.isOk()) {
         if (read.error().mFailure == Platform::IoFailure::NotFound) {
             stored.mFile.clear();
@@ -222,14 +225,16 @@ Result<PipelineCache::Stored, std::string_view> PipelineCache::read(
 }
 
 PipelineCache::PipelineCache(
+    Disk::FileSystem& disk,
     VkDevice device,
     const VkPhysicalDeviceProperties& properties,
     const PipelineCacheSpec& spec,
     const DigestWords& shaders
 )
-    : mDevice(device)
+    : mDisk(disk)
+    , mDevice(device)
     , mProperties(properties)
-    , mPath(cachePath(spec, properties, shaders)) {
+    , mPath(cachePath(disk, spec, properties, shaders)) {
     // A player whose driver chokes on the cache reads which file to delete.
     const Crash::NoteScope noted("loading the pipeline cache \"{}\"", Files::pathToUnicodeString(mPath));
 
@@ -245,7 +250,7 @@ PipelineCache::PipelineCache(
     Stored loaded{ .mFile = {}, .mDigest = digestOf({}) };
     tearDown("the pipeline cache starts empty", [&] {
         sweep();
-        Result<Stored, std::string_view> found = read(mPath, properties);
+        Result<Stored, std::string_view> found = read(mDisk, mPath, properties);
         if (found.isOk()) {
             loaded = std::move(found.value());
         } else {
@@ -292,20 +297,19 @@ void PipelineCache::sweep() const {
     std::vector<std::pair<std::filesystem::file_time_type, std::filesystem::path>> others;
 
     // Listed whole before anything goes, and nothing swept where it could not be listed.
-    const std::optional<std::vector<std::filesystem::directory_entry>> listed
-        = Platform::listFolder(mPath.parent_path());
-    if (!listed.has_value()) {
+    const Result<std::vector<Disk::Entry>, std::error_code> listed = mDisk.list(mPath.parent_path());
+    if (!listed.isOk()) {
         return;
     }
 
     const std::filesystem::file_time_type now = std::filesystem::file_time_type::clock::now();
-    for (const std::filesystem::directory_entry& entry : *listed) {
-        const std::filesystem::path::string_type name = entry.path().filename().native();
+    for (const Disk::Entry& entry : listed.value()) {
+        const std::filesystem::path::string_type name = entry.mPath.filename().native();
         if (name == mine || !name.starts_with(prefix)) {
             continue;
         }
 
-        if (Platform::sweepStalePartial(entry, now) != Platform::Partial::None) {
+        if (mDisk.sweepStalePartial(entry.mPath, now) != Platform::Partial::None) {
             continue;
         }
 
@@ -313,14 +317,15 @@ void PipelineCache::sweep() const {
             continue;
         }
 
-        std::error_code ignored;
         // A directory somebody named `rtx-something` is not this renderer's to remove, and
         // neither is a link: what is swept is the kind of thing `write` leaves.
-        if (!entry.is_regular_file(ignored)) {
+        if (entry.mKind != Disk::Entry::Kind::File || entry.mIsLink) {
             continue;
         }
 
-        others.emplace_back(entry.last_write_time(ignored), entry.path());
+        if (const Result<Platform::FileStat, std::error_code> stat = mDisk.stat(entry.mPath); stat.isOk()) {
+            others.emplace_back(stat.value().mModified, entry.mPath);
+        }
     }
 
     if (others.size() <= sKeptCaches) {
@@ -331,8 +336,7 @@ void PipelineCache::sweep() const {
     // newest there will be, so the bound counts the others.
     std::ranges::sort(others);
     for (std::size_t at = 0; at < others.size() - sKeptCaches; ++at) {
-        std::error_code ignored;
-        std::filesystem::remove(others[at].second, ignored);
+        std::ignore = mDisk.remove(others[at].second);
     }
 }
 
@@ -389,8 +393,7 @@ void PipelineCache::save() {
             "Rtx: the pipeline cache reached {:.1f} MiB and was dropped rather than kept", Common::mebibytes(bytes)
         );
 
-        std::error_code tooBig;
-        std::filesystem::remove(mPath, tooBig);
+        std::ignore = mDisk.remove(mPath);
         return;
     }
 
@@ -400,7 +403,7 @@ void PipelineCache::save() {
     const FileHeader header = headerFor(data, mProperties);
     const std::array<std::span<const std::byte>, 2> parts{ std::as_bytes(std::span(&header, 1)),
         std::as_bytes(std::span(data.data(), bytes)) };
-    if (Platform::writeWhole(mPath, parts, Platform::Durability::Synced).isOk()) {
+    if (mDisk.writeWhole(mPath, parts, Platform::Durability::Synced).isOk()) {
         mKeptBytes = bytes;
         mKeptDigest = digest;
     }

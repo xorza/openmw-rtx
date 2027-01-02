@@ -1,5 +1,6 @@
 #include <gtest/gtest.h>
 
+#include <components/disk/filesystem.hpp>
 #include <components/lua/luastate.hpp>
 #include <components/lua_ui/content.hpp>
 
@@ -7,12 +8,13 @@ namespace {
 using namespace testing;
 
 struct LuaUiContentTest : Test {
+    Disk::FileSystem mDisk;
     LuaUtil::LuaState mLuaState{ nullptr, nullptr };
     sol::protected_function mNew;
 
     LuaUiContentTest() {
         mLuaState.addInternalLibSearchPath(
-            std::filesystem::path{ OPENMW_PROJECT_SOURCE_DIR } / "components" / "lua_ui"
+            mDisk, std::filesystem::path{ OPENMW_PROJECT_SOURCE_DIR } / "components" / "lua_ui"
         );
         mNew = LuaUi::loadContentConstructor(&mLuaState);
     }

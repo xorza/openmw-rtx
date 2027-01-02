@@ -8,6 +8,10 @@
 #include <components/myguiplatform/myguidatamanager.hpp>
 #include <components/toutf8/toutf8.hpp>
 
+namespace Disk {
+class FileSystem;
+}
+
 namespace VFS {
 class Manager;
 }
@@ -42,6 +46,7 @@ public:
     /// load to read again (`MyGUIPlatform::DataManager::hold`).
     /// @param exportFonts export the converted fonts (Images and XML with glyph metrics) to files?
     FontLoader(
+        Disk::FileSystem& disk,
         ToUTF8::FromType encoding,
         const VFS::Manager* vfs,
         MyGUIPlatform::DataManager& data,
@@ -86,6 +91,7 @@ private:
     /// Rasterizes a loaded `face` again at `size` and `resolution`, as a load at them has it.
     static void rasterize(const TrueTypeFace& face, std::int32_t size, std::uint32_t resolution);
 
+    Disk::FileSystem& mDisk;
     ToUTF8::FromType mEncoding;
     const VFS::Manager* mVFS;
     MyGUIPlatform::DataManager& mData;

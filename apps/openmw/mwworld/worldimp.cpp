@@ -128,6 +128,8 @@ void World::adjustSky() {
 // The same sequence each run, on purpose.
 // NOLINTNEXTLINE(bugprone-random-generator-seed)
 World::World(
+    Threads::ThreadSystem& threads,
+    Disk::FileSystem& disk,
     LoadedContent& content,
     Resource::ResourceSystem* resourceSystem,
     std::int32_t activationDistanceOverride,
@@ -135,7 +137,9 @@ World::World(
     std::filesystem::path userDataPath,
     std::optional<std::filesystem::path> storesFolder
 )
-    : mResourceSystem(resourceSystem)
+    : mThreads(threads)
+    , mDisk(disk)
+    , mResourceSystem(resourceSystem)
     , mStore(content.mStore)
     , mGroundcoverStore(content.mGroundcover)
     , mLocalScripts(mStore)
@@ -175,11 +179,11 @@ void World::prepareNavigation(const Files::Collections& fileCollections, Loading
     if (mStoresFolder.has_value() && settings.mEnabled && settings.mEnableNavMeshDiskCache) {
         const std::filesystem::path folder = *mStoresFolder / Nav::sTileStoreFolder;
         Log(Debug::Info) << "Using " << Files::pathToUnicodeString(folder) << " to store navigation mesh tiles";
-        mNavigatorTiles = std::make_unique<Nav::TileStore>(folder);
+        mNavigatorTiles = std::make_unique<Nav::TileStore>(mThreads, mDisk, folder);
         places = prepareNavMesh(fileCollections, settings.mRecast, listener);
     }
     mNavigator = std::make_unique<Nav::Navigator>(
-        settings, mNavigatorTiles.get(), mResourceSystem->getCacheBudget(), std::move(places)
+        mThreads, settings, mNavigatorTiles.get(), mResourceSystem->getCacheBudget(), std::move(places)
     );
 }
 
@@ -198,7 +202,7 @@ Nav::PlaceIndex World::prepareNavMesh(
         files.push_back(fileCollections.getPath(file));
     }
     const ContentStore::Key content
-        = makeNavMeshContentKey(mStore, files, *mResourceSystem->getVFS(), settings, getDefaultAgentBounds());
+        = makeNavMeshContentKey(mDisk, mStore, files, *mResourceSystem->getVFS(), settings, getDefaultAgentBounds());
     if (std::optional<Nav::PlaceIndex> prepared = mNavigatorTiles->readIndex(content)) {
         return std::move(*prepared);
     }
@@ -206,7 +210,8 @@ Nav::PlaceIndex World::prepareNavMesh(
     Nav::PlaceIndex places;
     {
         NavMeshPreparation preparation(
-            { .mStore = mStore,
+            { .mThreads = mThreads,
+                .mStore = mStore,
                 .mResources = *mResourceSystem,
                 .mSettings = settings,
                 .mTiles = *mNavigatorTiles,
@@ -238,7 +243,7 @@ void World::init(
     SceneUtil::UnrefQueue& unrefQueue
 ) {
     mPhysics = std::make_unique<MWPhysics::PhysicsSystem>(
-        mResourceSystem, std::make_unique<MWRender::DebugDrawer>(rootNode),
+        mThreads, mResourceSystem, std::make_unique<MWRender::DebugDrawer>(rootNode),
         [this](const MWWorld::Ptr& ptr, std::int32_t nifRecordIndex) -> std::optional<osg::Matrixf> {
             MWRender::Animation* animation = mRendering->getAnimation(ptr);
             if (animation == nullptr) {
@@ -3449,7 +3454,7 @@ std::filesystem::path World::exportSceneGraph(const Ptr& ptr) {
         mRendering->pagingBlacklistObject(mStore.find(ptr.getCellRef().getRefId()), ptr);
         mWorldScene->removeFromPagedRefs(ptr);
     }
-    mRendering->exportSceneGraph(ptr, file, "Ascii");
+    mRendering->exportSceneGraph(mDisk, ptr, file, "Ascii");
     return file;
 }
 

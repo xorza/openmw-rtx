@@ -12,6 +12,7 @@
 #include <boost/program_options/value_semantic.hpp>
 #include <boost/program_options/variables_map.hpp>
 
+#include <components/disk/filesystem.hpp>
 #include <components/files/configurationmanager.hpp>
 #include <components/files/conversion.hpp>
 #include <components/platform/process.hpp>
@@ -22,6 +23,7 @@
 namespace bpo = boost::program_options;
 
 int main(std::int32_t argc, char* argv[]) {
+    Disk::FileSystem disk;
     try {
         bpo::options_description desc("Syntax: openmw-iniimporter <options> inifile configfile\nAllowed options");
         bpo::positional_options_description positionalDesc;
@@ -119,7 +121,7 @@ int main(std::int32_t argc, char* argv[]) {
         importer.mergeFallback(cfg, ini);
 
         if (vm.contains("game-files")) {
-            importer.importGameFiles(cfg, ini, iniFile);
+            importer.importGameFiles(disk, cfg, ini, iniFile);
         }
 
         if (!vm.contains("no-archives")) {

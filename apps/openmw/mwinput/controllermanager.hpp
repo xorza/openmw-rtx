@@ -8,6 +8,10 @@
 #include <components/sdlutil/events.hpp>
 #include <components/settings/settings.hpp>
 
+namespace Disk {
+class FileSystem;
+}
+
 namespace MWInput {
 class BindingsManager;
 class MouseManager;
@@ -15,6 +19,7 @@ class MouseManager;
 class ControllerManager : public SDLUtil::ControllerListener {
 public:
     ControllerManager(
+        Disk::FileSystem& disk,
         BindingsManager* bindingsManager,
         MouseManager* mouseManager,
         SDL_Window* window,

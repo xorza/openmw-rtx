@@ -68,7 +68,6 @@
 #include <components/myguiplatform/myguiplatform.hpp>
 #include <components/myguirtx/rendermanager.hpp>
 #include <components/platform/heap.hpp>
-#include <components/platform/process.hpp>
 #include <components/resource/memoryarbiter.hpp>
 #include <components/resource/resourcesystem.hpp>
 #include <components/resource/scenemanager.hpp>
@@ -125,6 +124,8 @@ RtxRenderer::RtxRenderer(const RendererSpec& spec, const RtxSetup* const run)
 
 RtxRenderer::RtxRenderer(const RendererSpec& spec, const RtxSetup* const run, const RunSetup& setup)
     : Renderer(spec)
+    , mThreads(spec.mThreads)
+    , mDisk(spec.mDisk)
     , mRun(run != nullptr ? run->mRun : mPlayed)
     , mSetup(setup)
     , mWindow(
@@ -133,9 +134,9 @@ RtxRenderer::RtxRenderer(const RendererSpec& spec, const RtxSetup* const run, co
       )
     , mUpdateVisitor(new Rtx::PoseUpdate)
     , mStartTick(osg::Timer::instance()->tick())
-    , mContent(setup.mContentStore, std::max<std::size_t>(1, Platform::Process::usableCpuCount() / 2))
+    , mContent(mThreads, mDisk, setup.mContentStore)
     , mSettings(setup.mRun.mProfile.mUpscale)
-    , mMirror(setup.mMirror, mContent.getStore(), mSceneIdentities, mWalkContext) {
+    , mMirror(mThreads, setup.mMirror, mContent.getStore(), mSceneIdentities, mWalkContext) {
     // **Made here, because there is no viewer to make them.** Every renderer needs the four and
     // one built on `osgViewer` gets them already wired together.
     const osg::ref_ptr<osg::Camera> camera = new osg::Camera;
@@ -205,7 +206,7 @@ RtxRenderer::RtxRenderer(const RendererSpec& spec, const RtxSetup* const run, co
         }
     }
 
-    mRenderer = createBackend(setup.mBackend, options);
+    mRenderer = createBackend(setup.mBackend, mThreads, mDisk, options);
     mResidency.emplace(*mRenderer, Rtx::SlotLayout{});
 
     Log(Debug::Info) << "Ray tracing device\n" << mRenderer->describeDevice();
@@ -347,7 +348,7 @@ osg::ref_ptr<osg::Group> RtxRenderer::createSceneRoot() noexcept {
 std::unique_ptr<Ground> RtxRenderer::createGround(const GroundSpec& spec) noexcept {
     expectGameCall();
     if (spec.mWorldspace == ESM::Cell::sDefaultWorldspaceId) {
-        mMirror.growGroundcover(spec.mGroundcoverStore);
+        mMirror.growGroundcover(mDisk, spec.mGroundcoverStore);
     }
 
     return std::make_unique<TracedGround>(spec, *getResources().getSceneManager(), Mask_Terrain, mMirror.getRing());
@@ -468,6 +469,10 @@ void RtxRenderer::updateTraversal() noexcept {
     // The eye is not in the graph: `MWRender::Camera` sets the master camera from an update callback,
     // and without this every frame is traced from the origin looking down.
     updateEye(getCamera(), *mUpdateVisitor);
+
+    if (isWorldShown()) {
+        mRun.afterUpdate();
+    }
 }
 
 void RtxRenderer::drawGui() {
@@ -480,7 +485,7 @@ void RtxRenderer::drawGui() {
 }
 
 void RtxRenderer::readShownPixels(std::vector<std::uint8_t>& pixels) {
-    mPhase.expect(Phase::Run);
+    expectGameCall();
     if (!mSetup.mInterface) {
         mRenderer->readPixels(pixels);
         return;
@@ -530,7 +535,7 @@ void RtxRenderer::openResidency(const Arrivals arrivals, const std::chrono::dura
 }
 
 void RtxRenderer::drawViewsAtStop() {
-    mPhase.expect(Phase::Run);
+    expectEngineCall();
     assert(!mViews.isDrawing() && "drawViewsAtStop inside drawViews");
 
     // **A frame of residency's own each draw**, so what a picture's hand-over asked of the feed and the device
@@ -613,9 +618,10 @@ void RtxRenderer::prepareContent(const MWWorld::ESMStore& store, Loading::Listen
     std::optional<StorePreparation> preparation;
     if (kept != nullptr) {
         preparation.emplace(
-            StorePreparation::Setup{ .mResources = getResources(),
+            StorePreparation::Setup{ .mThreads = mThreads,
+                .mDisk = mDisk,
+                .mResources = getResources(),
                 .mStore = *kept,
-                .mHands = std::max<std::size_t>(1, Platform::Process::usableCpuCount() - 1),
                 .mDay = mContent.getDay() },
             std::move(content)
         );
@@ -942,7 +948,7 @@ std::unique_ptr<MyGUIPlatform::Platform> RtxRenderer::createGuiPlatform(
     mGui = manager.get();
 
     return std::make_unique<MyGUIPlatform::Platform>(
-        std::move(manager), getResources().getVFS(), resourcePath, logPath
+        mDisk, std::move(manager), getResources().getVFS(), resourcePath, logPath
     );
 }
 
@@ -1061,11 +1067,9 @@ void RtxRenderer::drawFrame(const SceneFrame& frame, const AsideSpan& aside) {
     const bool traced = traceWorld(frame, view, report);
     mResidency->closeFrame(*mRenderer);
 
-    // **The run's hook after the frame's residency is closed**: what a stop draws of its pictures there
-    // (`drawViewsAtStop`) opens frames of its own, which inside this one zeroed its counts before they reached
-    // the totals and added the last picture's twice. Every traced frame, whether or not the device has
-    // answered for one yet, and the first too, which a save or a skipped menu traces: the run counts the
-    // frames it traced, and `RtxRun::frame` says why a count of answers is not that.
+    // **The run's hook after the frame's residency is closed**, whose totals it reads. Every traced frame, whether or
+    // not the device has answered for one yet, and the first too, which a save or a skipped menu traces: the run
+    // counts the frames it traced, and `RtxRun::frame` says why a count of answers is not that.
     if (traced) {
         mPhase.step(Phase::Run, Phase::Tracing);
         mRun.frame(describeContext(), report);

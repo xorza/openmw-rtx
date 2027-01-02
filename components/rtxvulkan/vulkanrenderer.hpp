@@ -57,6 +57,14 @@
 #include "frametracer.hpp"
 #include "picturetracer.hpp"
 
+namespace Disk {
+class FileSystem;
+}
+
+namespace Threads {
+class ThreadSystem;
+}
+
 namespace RtxVulkan::Testing {
 class RendererProbe;
 }
@@ -70,7 +78,7 @@ class VulkanRenderer final : public Rtx::Renderer {
 public:
     /// Throws `Unsupported` where this machine cannot run it and `DeviceError` where the device
     /// failed. `createVulkanRenderer` is how a host makes one.
-    explicit VulkanRenderer(const Rtx::RendererOptions& options);
+    VulkanRenderer(Threads::ThreadSystem& threads, Disk::FileSystem& disk, const Rtx::RendererOptions& options);
     ~VulkanRenderer() override;
 
     /// Pinned: its passes hold references to its device and to one another.
@@ -183,6 +191,9 @@ private:
     /// @param width, height what the frame is presented at. What it is traced at is the
     ///        upscaler's answer for the mode, `Upscaler::extentsFor`.
     void createTargets(std::uint32_t width, std::uint32_t height);
+
+    /// `read`, the target's picture or what it shows, into `pixels` as `readPixels` lays them.
+    void readBytes(const Image& read, std::vector<std::uint8_t>& pixels);
 
     /// Presents for the display the window stands on now, in HDR where the profile asks it, and makes the
     /// targets again where that is another range.

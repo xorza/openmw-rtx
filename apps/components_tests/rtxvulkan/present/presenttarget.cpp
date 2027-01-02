@@ -23,10 +23,10 @@
 namespace RtxVulkan {
 namespace {
 struct RtxPresentTargetTest : Testing::DeviceTest {
-    std::vector<std::uint8_t> read(const PresentTarget& target) {
+    std::vector<std::uint8_t> read(const PresentTarget& target, const Image& image) {
         const Buffer into
             = Buffer::readBack(getDevice().getMakers(), target.getReadBytes(), PresentTarget::sReadUsage, "test read");
-        getPool().submitAndWait([&](VkCommandBuffer commands) { target.recordRead(getPool(), commands, into); });
+        getPool().submitAndWait([&](VkCommandBuffer commands) { target.recordRead(getPool(), commands, image, into); });
         std::vector<std::uint8_t> bytes(target.getReadBytes());
         std::memcpy(bytes.data(), into.map(), bytes.size());
         return bytes;
@@ -44,7 +44,7 @@ TEST_F(RtxPresentTargetTest, anHdrPictureReadsBackAsSdrsBytes) {
     PresentTarget target;
     target.resize(getDevice(), extent, PictureRange::Hdr);
     EXPECT_EQ(target.getReadBytes(), lights.size() * 4);
-    for (std::size_t at = 0; const std::uint8_t byte : read(target)) {
+    for (std::size_t at = 0; const std::uint8_t byte : read(target, target.getPicture())) {
         EXPECT_EQ(byte, at++ % 4 == 3 ? 255 : 0) << "a fresh picture is black";
     }
 
@@ -66,15 +66,22 @@ TEST_F(RtxPresentTargetTest, anHdrPictureReadsBackAsSdrsBytes) {
                 Rtx::Shaders::displayGamma(Rtx::Shaders::encodeSrgb(brought(1.0f)), curve.mInverseGamma) * 255.0f
             );
         }
-        Testing::paintHalves(getDevice(), target.getPicture(), picture);
 
-        const std::vector<std::uint8_t> bytes = read(target);
-        for (std::size_t at = 0; at < lights.size(); ++at) {
-            for (std::size_t channel = 0; channel < 3; ++channel) {
-                EXPECT_NEAR(bytes[at * 4 + channel], owed[at], 1.0f)
-                    << lights[at] << " at " << headroom << " under " << inverseGamma;
+        // What is shown is read by the picture's rule, each from its own image: the other holds black meanwhile.
+        const std::vector<float> black(picture.size(), 0.0f);
+        for (const Image* const painted : { &target.getPicture(), &target.getShown() }) {
+            const bool isPicture = painted == &target.getPicture();
+            Testing::paintHalves(getDevice(), target.getPicture(), isPicture ? picture : black);
+            Testing::paintHalves(getDevice(), target.getShown(), isPicture ? black : picture);
+
+            const std::vector<std::uint8_t> bytes = read(target, *painted);
+            for (std::size_t at = 0; at < lights.size(); ++at) {
+                for (std::size_t channel = 0; channel < 3; ++channel) {
+                    EXPECT_NEAR(bytes[at * 4 + channel], owed[at], 1.0f)
+                        << lights[at] << " at " << headroom << " under " << inverseGamma << ", picture " << isPicture;
+                }
+                EXPECT_EQ(bytes[at * 4 + 3], 255);
             }
-            EXPECT_EQ(bytes[at * 4 + 3], 255);
         }
     }
 }

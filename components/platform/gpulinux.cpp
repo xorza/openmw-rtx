@@ -6,7 +6,10 @@
 #include <filesystem>
 #include <optional>
 #include <string>
+#include <system_error>
 #include <vector>
+
+#include <components/common/language/result.hpp>
 
 #include "folder.hpp"
 #include "linuxtext.hpp"
@@ -22,13 +25,13 @@ constexpr std::size_t sIdFileBytesMax = 4096;
 std::vector<Vendor> vendors() {
     std::vector<Vendor> found;
 
-    const std::optional<std::vector<std::filesystem::directory_entry>> cards = listFolder("/sys/class/drm");
-    if (!cards.has_value()) {
+    const Result<std::vector<std::filesystem::directory_entry>, std::error_code> cards = listFolder("/sys/class/drm");
+    if (!cards.isOk()) {
         return found;
     }
 
     std::string text;
-    for (const std::filesystem::directory_entry& entry : *cards) {
+    for (const std::filesystem::directory_entry& entry : cards.value()) {
         // `card0` is a device; `card0-HDMI-A-1` is one of its connectors.
         const std::string name = entry.path().filename().native();
         if (!name.starts_with("card") || name.find('-') != std::string::npos) {

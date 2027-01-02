@@ -183,6 +183,7 @@ void loadEsm(const Query& query, ESM::ESMReader& reader, ShallowContent& content
 }
 
 ShallowContent shallowLoad(
+    Disk::FileSystem& disk,
     const Query& query,
     const std::vector<std::string>& contentFiles,
     const Files::Collections& fileCollections,
@@ -226,7 +227,7 @@ ShallowContent shallowLoad(
         const ESM::ReadersCache::BusyItem reader = readers.get(i);
         reader->setEncoder(encoder);
         reader->setIndex(static_cast<std::int32_t>(i));
-        reader->open(collection.getPath(file));
+        reader->open(disk, collection.getPath(file));
         if (query.mLoadCells) {
             reader->resolveParentFileIndices(readers);
         }
@@ -279,6 +280,7 @@ std::vector<ESM::Cell> prepareCellRecords(Records<ESM::Cell>& records) {
 } // namespace
 
 EsmData loadEsmData(
+    Disk::FileSystem& disk,
     const Query& query,
     const std::vector<std::string>& contentFiles,
     const Files::Collections& fileCollections,
@@ -288,7 +290,7 @@ EsmData loadEsmData(
 ) {
     Log(Debug::Info) << "Loading ESM data...";
 
-    ShallowContent content = shallowLoad(query, contentFiles, fileCollections, readers, encoder, listener);
+    ShallowContent content = shallowLoad(disk, query, contentFiles, fileCollections, readers, encoder, listener);
 
     std::ostringstream loaded;
 

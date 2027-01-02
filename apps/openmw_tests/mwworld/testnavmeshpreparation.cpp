@@ -36,6 +36,7 @@
 #include <apps/openmw_tests/mwphysics/farroom.hpp>
 #include <components/contentstore/key.hpp>
 #include <components/convert/convert.hpp>
+#include <components/disk/filesystem.hpp>
 #include <components/esm/esmterrain.hpp>
 #include <components/esm/refid.hpp>
 #include <components/esm3/cellref.hpp>
@@ -65,6 +66,7 @@
 #include <components/testing/contentfile.hpp>
 #include <components/testing/util.hpp>
 #include <components/threads/jobprogress.hpp>
+#include <components/threads/threadsystem.hpp>
 #include <components/vfs/manager.hpp>
 #include <components/vfs/pathutil.hpp>
 
@@ -106,7 +108,9 @@ struct NavMeshPreparationTest : testing::Test {
             { VFS::Path::NormalizedView("meshes/beast.osgt"), &mBeast },
             { VFS::Path::NormalizedView("meshes/cup.osgt"), &mCup } }
     );
-    Resource::ResourceSystem mResources{ mVfs.get(), 1.0, nullptr };
+    Threads::ThreadSystem mThreads{ 2 };
+    Disk::FileSystem mDisk;
+    Resource::ResourceSystem mResources{ mThreads, mVfs.get(), 1.0, nullptr };
     Resource::BulletShapeManager mShapes{ mVfs.get(), mResources.getSceneManager(), mResources.getNifFileManager(),
         mResources.getCacheBudget() };
     Testing::TestContent mContent;
@@ -218,7 +222,8 @@ struct NavMeshPreparationTest : testing::Test {
     std::uint64_t prepare(const ESMStore& store, Nav::TileStore& tiles, const ContentStore::Key& content) {
         const std::uint64_t before = tiles.getStats().mWritten;
         NavMeshPreparation preparation(
-            { .mStore = store,
+            { .mThreads = mThreads,
+                .mStore = store,
                 .mResources = mResources,
                 .mSettings = mSettings,
                 .mTiles = tiles,
@@ -283,7 +288,8 @@ TEST_F(NavMeshPreparationTest, aCellReadAheadIsTheGroundPlayMakes) {
     }
 
     MWPhysics::Testing::FarRoom room;
-    MWPhysics::PhysicsTaskScheduler scheduler(1.0f / 60.0f, &room.getWorld());
+    Threads::ThreadSystem threads(2);
+    MWPhysics::PhysicsTaskScheduler scheduler(threads, 1.0f / 60.0f, &room.getWorld());
     std::list<MWPhysics::Object> objects;
     Nav::Scene played(mSettings, std::chrono::nanoseconds::zero());
     {
@@ -446,14 +452,16 @@ TEST_F(NavMeshPreparationTest, everyTileOfACellIsReadAfterThePreparation) {
     mContent.finish();
 
     const ContentStore::Key content{ .mHash = { 1, 2 } };
-    Nav::TileStore tiles(getFolder("navmesh"));
+    Nav::TileStore tiles(mThreads, mDisk, getFolder("navmesh"));
     EXPECT_EQ(prepare(mStore, tiles, content), 12u);
     const std::optional<Nav::PlaceIndex> places = tiles.readIndex(content);
     ASSERT_TRUE(places.has_value());
 
     // As the game loads them, by its own hand over the land.
     std::list<ESM::Cell> made;
-    const ESMTerrain::LandObject land(*mStore.get<ESM::Land>().find(0, 0), ESM::Land::DATA_VHGT);
+    const Store<ESM::Land>& lands = mStore.get<ESM::Land>();
+    const ESM::Land& read = *lands.find(0, 0);
+    const ESMTerrain::LandObject land(read, ESM::Land::DATA_VHGT, lands.fileOf(read));
     Nav::Scene scene(mSettings, std::chrono::nanoseconds::zero());
     for (std::int32_t x = -1; x <= 1; ++x) {
         for (std::int32_t y = -1; y <= 1; ++y) {
@@ -493,11 +501,12 @@ TEST_F(NavMeshPreparationTest, onlyWhatChangedIsBuiltAgain) {
     const ContentStore::Key content{ .mHash = { 1, 2 } };
     const ContentStore::Key other{ .mHash = { 3, 4 } };
 
-    Nav::TileStore tiles(getFolder("navmesh"));
+    Nav::TileStore tiles(mThreads, mDisk, getFolder("navmesh"));
     EXPECT_FALSE(tiles.readIndex(content).has_value());
     {
         const NavMeshPreparation stopped(
-            { .mStore = mStore,
+            { .mThreads = mThreads,
+                .mStore = mStore,
                 .mResources = mResources,
                 .mSettings = mSettings,
                 .mTiles = tiles,
@@ -522,8 +531,8 @@ TEST_F(NavMeshPreparationTest, onlyWhatChangedIsBuiltAgain) {
     EXPECT_TRUE(tiles.readIndex(content).has_value()) << "the first is still prepared";
 }
 
-/// **A place that can't be loaded is left to play, and the others are built**: here land whose file went, which nine
-/// places stand on.
+/// **A place that can't be loaded is left to play, and the others are built**: here land whose file was cut
+/// short, which nine places stand on.
 TEST_F(NavMeshPreparationTest, aPlaceThatThrowsLeavesTheOthers) {
     ESM::Land hills;
     hills.blank();
@@ -531,14 +540,14 @@ TEST_F(NavMeshPreparationTest, aPlaceThatThrowsLeavesTheOthers) {
     hills.mY = 0;
     hills.mFlags = ESM::Land::Flag_HeightsNormals;
     hills.add(ESM::Land::DATA_VHGT);
-    const std::filesystem::path gone = addContent({}, { &hills });
+    const std::filesystem::path cut = addContent({}, { &hills });
     addContent({ makeRoom("room", { { makeReference(sFloor, {}) } }) });
     mContent.finish();
     mContent.mReaders.clear();
-    ASSERT_TRUE(std::filesystem::remove(gone));
+    std::filesystem::resize_file(cut, 100);
 
     const ContentStore::Key content{ .mHash = { 1, 2 } };
-    Nav::TileStore tiles(getFolder("navmesh"));
+    Nav::TileStore tiles(mThreads, mDisk, getFolder("navmesh"));
     ASSERT_EQ(collectNavMeshPlaces(mStore).size(), 10u);
     EXPECT_EQ(prepare(mStore, tiles, content), 1u);
     EXPECT_TRUE(tiles.readIndex(content).has_value());
@@ -547,7 +556,7 @@ TEST_F(NavMeshPreparationTest, aPlaceThatThrowsLeavesTheOthers) {
 /// A content with nowhere to walk is prepared at once.
 TEST_F(NavMeshPreparationTest, aWorldWithNoPlacesIsPreparedAtOnce) {
     const ContentStore::Key content{ .mHash = { 1, 2 } };
-    Nav::TileStore tiles(getFolder("navmesh"));
+    Nav::TileStore tiles(mThreads, mDisk, getFolder("navmesh"));
     ASSERT_TRUE(collectNavMeshPlaces(mStore).empty());
     EXPECT_EQ(prepare(mStore, tiles, content), 0u);
     EXPECT_TRUE(tiles.readIndex(content).has_value());
@@ -562,26 +571,27 @@ TEST_F(NavMeshPreparationTest, theContentsKeyMovesWithWhatTheMeshIsMadeOf) {
     std::ofstream(second) << "two";
     const std::vector<std::filesystem::path> files{ first, second };
     const Nav::AgentBounds outdoors = getDefaultAgentBounds();
-    const auto makeKey = [&] { return makeNavMeshContentKey(mStore, files, *mVfs, mSettings, outdoors); };
+    const auto makeKey = [&] { return makeNavMeshContentKey(mDisk, mStore, files, *mVfs, mSettings, outdoors); };
     const ContentStore::Key key = makeKey();
     EXPECT_EQ(makeKey(), key);
 
     Nav::BuildSettings settings = mSettings;
     settings.mMaxSlope += 1;
-    EXPECT_NE(makeNavMeshContentKey(mStore, files, *mVfs, settings, outdoors), key);
+    EXPECT_NE(makeNavMeshContentKey(mDisk, mStore, files, *mVfs, settings, outdoors), key);
     settings = mSettings;
     settings.mSwimHeightScale += 0.1f;
-    EXPECT_NE(makeNavMeshContentKey(mStore, files, *mVfs, settings, outdoors), key);
+    EXPECT_NE(makeNavMeshContentKey(mDisk, mStore, files, *mVfs, settings, outdoors), key);
     Nav::AgentBounds larger = outdoors;
     larger.mHalfExtents.z() += 1;
-    EXPECT_NE(makeNavMeshContentKey(mStore, files, *mVfs, mSettings, larger), key);
-    EXPECT_NE(makeNavMeshContentKey(mStore, std::vector{ second, first }, *mVfs, mSettings, outdoors), key);
+    EXPECT_NE(makeNavMeshContentKey(mDisk, mStore, files, *mVfs, mSettings, larger), key);
+    EXPECT_NE(makeNavMeshContentKey(mDisk, mStore, std::vector{ second, first }, *mVfs, mSettings, outdoors), key);
 
     const std::filesystem::path scripts = TestingOpenMW::currentTestDirPath() / "mod.omwscripts";
     std::ofstream(scripts) << "PLAYER: mod.lua";
-    EXPECT_EQ(makeNavMeshContentKey(mStore, std::vector{ first, scripts, second }, *mVfs, mSettings, outdoors), key)
-        << "a file that names scripts holds nothing to walk on";
-    EXPECT_NE(makeNavMeshContentKey(mStore, std::vector{ first }, *mVfs, mSettings, outdoors), key);
+    EXPECT_EQ(
+        makeNavMeshContentKey(mDisk, mStore, std::vector{ first, scripts, second }, *mVfs, mSettings, outdoors), key
+    ) << "a file that names scripts holds nothing to walk on";
+    EXPECT_NE(makeNavMeshContentKey(mDisk, mStore, std::vector{ first }, *mVfs, mSettings, outdoors), key);
 
     ESM::Miscellaneous cup;
     cup.blank();

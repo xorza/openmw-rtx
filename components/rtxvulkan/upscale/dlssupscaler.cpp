@@ -415,11 +415,15 @@ std::unique_ptr<DlssUpscaler::Context> DlssUpscaler::makeContext(
     return std::make_unique<Context>(*api, device, application);
 }
 
-DlssAvailability DlssUpscaler::availabilityOn(const DriverProfile& driver, const DlssLibrary::Folders& folders) {
+DlssAvailability DlssUpscaler::availabilityOn(
+    Disk::FileSystem& disk,
+    const DriverProfile& driver,
+    const DlssLibrary::Folders& folders
+) {
     if (!driver.mNgx) {
         return DlssAvailability::NotNvidia;
     }
-    if (!DlssLibrary::installedIn(folders)) {
+    if (!DlssLibrary::installedIn(disk, folders)) {
         return DlssAvailability::NotInstalled;
     }
     return DlssAvailability::Present;

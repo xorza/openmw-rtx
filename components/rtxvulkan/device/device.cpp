@@ -23,6 +23,8 @@ Rtx::ShaderSet inNameOrder(Rtx::ShaderSet shaders) {
 } // namespace
 
 Device::Device(
+    Threads::ThreadSystem& threads,
+    Disk::FileSystem& disk,
     const Instance& instance,
     PhysicalDevice&& physicalDevice,
     const Rtx::ShaderSet& shaders,
@@ -32,6 +34,7 @@ Device::Device(
     : mLogical(instance, std::move(physicalDevice), report)
     , mShaders(inNameOrder(shaders))
     , mPipelineCache(
+          disk,
           mLogical.getHandle(),
           mLogical.getPhysicalDevice().getProperties().mProperties2.properties,
           cache,
@@ -48,9 +51,9 @@ Device::Device(
     , mBudget(mMemory)
     , mGraveyard(mLogical, mTimeline)
     , mPool(getMakers(), mTimeline)
-    , mPipelineReport(mLogical, report.mCodeFolder)
+    , mPipelineReport(disk, mLogical, report.mCodeFolder)
     , mFaults(getMakers())
-    , mContent(getMakers())
+    , mContent(threads, getMakers())
     , mReporting(mLogical, *this) {
     if (mShaders.mCensus) {
         mCensus.emplace(getMakers(), mShaders);

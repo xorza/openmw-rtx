@@ -11,8 +11,9 @@ ReadersCache::BusyItem::~BusyItem() noexcept {
     mOwner.releaseItem(mItem);
 }
 
-ReadersCache::ReadersCache(std::size_t capacity)
-    : mCapacity(capacity) {}
+ReadersCache::ReadersCache(Disk::FileSystem& disk, std::size_t capacity)
+    : mDisk(disk)
+    , mCapacity(capacity) {}
 
 ReadersCache::BusyItem ReadersCache::get(std::size_t index) {
     const auto indexIt = mIndex.find(index);
@@ -33,7 +34,7 @@ ReadersCache::BusyItem ReadersCache::get(std::size_t index) {
                 closeExtraReaders();
                 it = indexIt->second;
                 if (it->mName.has_value()) {
-                    it->mReader.open(*it->mName);
+                    it->mReader.open(mDisk, *it->mName);
                     it->mName.reset();
                     it->mFileSize.reset();
                 }

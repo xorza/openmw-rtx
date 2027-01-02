@@ -9,6 +9,10 @@
 
 #include "toolline.hpp"
 
+namespace Disk {
+class FileSystem;
+}
+
 namespace Files {
 struct ConfigurationManager;
 }
@@ -42,10 +46,14 @@ std::optional<std::filesystem::path> findStoresFolder(
 /// a run still going: an ended run's, and whatever an earlier layout of the folder left, file or directory. At
 /// the next run's start and not at a run's own end, so the log of the last run stays to be read until another
 /// begins, and nothing is removed while its process still holds the log open.
-void sweepAllButLiveRuns(const std::filesystem::path& runs);
+void sweepAllButLiveRuns(Disk::FileSystem& disk, const std::filesystem::path& runs);
 
 /// Makes `directory` the last configuration directory of the run, and creates it. The last, because
 /// `Settings::Manager::load` reads that one as the user layer the engine writes back to. Before
 /// `Files::ConfigurationManager::readConfiguration`.
-void adoptConfigDirectory(boost::program_options::variables_map& variables, const std::filesystem::path& directory);
+void adoptConfigDirectory(
+    Disk::FileSystem& disk,
+    boost::program_options::variables_map& variables,
+    const std::filesystem::path& directory
+);
 } // namespace RtxTool

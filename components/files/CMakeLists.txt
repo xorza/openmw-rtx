@@ -14,6 +14,7 @@ openmw_add_library(
     openmw-files
     UPSTREAM
     DEPENDS
+        openmw-disk
         openmw-common-bytes
         openmw-common-text
         openmw-platform
@@ -35,7 +36,6 @@ openmw_add_library(
         conversion.cpp
         hash.cpp
         multidircollection.cpp
-        openfile.cpp
         pathinside.cpp
         windowedstream.cpp
         ${system_sources}
@@ -52,7 +52,6 @@ openmw_add_library(
         istreamptr.hpp
         memorystream.hpp
         multidircollection.hpp
-        openfile.hpp
         pathhelpers.hpp
         pathinside.hpp
         streamwithbuffer.hpp

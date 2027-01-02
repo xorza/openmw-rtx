@@ -13,6 +13,7 @@
 #include <utility>
 
 #include <apps/rtxtool/instruments/numberof.hpp>
+#include <components/disk/filesystem.hpp>
 #include <components/files/conversion.hpp>
 #include <components/measures/worldposition.hpp>
 #include <components/platform/wholefile.hpp>
@@ -169,10 +170,9 @@ BlockFile::BlockFile(std::istream& in, std::string source)
     }
 }
 
-BlockFile BlockFile::load(const std::filesystem::path& path) {
+BlockFile BlockFile::load(Disk::FileSystem& disk, const std::filesystem::path& path) {
     std::string text;
-    if (const Result<void, Platform::IoError> read = Platform::readWhole(path, text, Platform::sUnbounded);
-        !read.isOk()) {
+    if (const Result<void, Platform::IoError> read = disk.readWhole(path, text, Platform::sUnbounded); !read.isOk()) {
         throw std::runtime_error(
             "cannot read " + Files::pathToUnicodeString(path) + ": " + read.error().mCode.message()
         );

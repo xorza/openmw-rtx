@@ -2,6 +2,7 @@
 
 #include <gtest/gtest.h>
 
+#include <components/disk/filesystem.hpp>
 #include <components/settings/parser.hpp>
 #include <components/testing/util.hpp>
 
@@ -10,6 +11,7 @@ using namespace testing;
 using namespace Settings;
 
 struct SettingsFileParserTest : Test {
+    Disk::FileSystem mDisk;
     SettingsFileParser mLoader;
     SettingsFileParser mSaver;
 
@@ -33,7 +35,7 @@ TEST_F(SettingsFileParserTest, load_empty_file) {
 
     withSettingsFile(content, [this](const auto& path) {
         CategorySettingValueMap map;
-        mLoader.loadSettingsFile(path, map);
+        mLoader.loadSettingsFile(mDisk, path, map);
 
         EXPECT_EQ(map, CategorySettingValueMap());
     });
@@ -44,7 +46,7 @@ TEST_F(SettingsFileParserTest, file_with_single_empty_section) {
 
     withSettingsFile(content, [this](const auto& path) {
         CategorySettingValueMap map;
-        mLoader.loadSettingsFile(path, map);
+        mLoader.loadSettingsFile(mDisk, path, map);
 
         EXPECT_EQ(map, CategorySettingValueMap());
     });
@@ -57,7 +59,7 @@ TEST_F(SettingsFileParserTest, file_with_single_section_and_key) {
 
     withSettingsFile(content, [this](const auto& path) {
         CategorySettingValueMap map;
-        mLoader.loadSettingsFile(path, map);
+        mLoader.loadSettingsFile(mDisk, path, map);
 
         EXPECT_EQ(map, CategorySettingValueMap({ { CategorySetting("Section", "key"), "value" } }));
     });
@@ -73,7 +75,7 @@ TEST_F(SettingsFileParserTest, file_with_single_section_and_key_and_line_comment
 
     withSettingsFile(content, [this](const auto& path) {
         CategorySettingValueMap map;
-        mLoader.loadSettingsFile(path, map);
+        mLoader.loadSettingsFile(mDisk, path, map);
 
         EXPECT_EQ(map, CategorySettingValueMap({ { CategorySetting("Section", "key"), "value" } }));
     });
@@ -86,7 +88,7 @@ TEST_F(SettingsFileParserTest, file_with_single_section_and_key_file_and_inline_
 
     withSettingsFile(content, [this](const auto& path) {
         CategorySettingValueMap map;
-        EXPECT_THROW(mLoader.loadSettingsFile(path, map), std::runtime_error);
+        EXPECT_THROW(mLoader.loadSettingsFile(mDisk, path, map), std::runtime_error);
     });
 }
 
@@ -97,7 +99,7 @@ TEST_F(SettingsFileParserTest, file_single_section_and_key_and_inline_key_commen
 
     withSettingsFile(content, [this](const auto& path) {
         CategorySettingValueMap map;
-        mLoader.loadSettingsFile(path, map);
+        mLoader.loadSettingsFile(mDisk, path, map);
 
         EXPECT_EQ(map, CategorySettingValueMap({ { CategorySetting("Section", "key"), "value # foo" } }));
     });
@@ -110,7 +112,7 @@ TEST_F(SettingsFileParserTest, file_with_single_section_and_key_and_whitespaces)
 
     withSettingsFile(content, [this](const auto& path) {
         CategorySettingValueMap map;
-        mLoader.loadSettingsFile(path, map);
+        mLoader.loadSettingsFile(mDisk, path, map);
 
         EXPECT_EQ(map, CategorySettingValueMap({ { CategorySetting("Section", "key"), "value" } }));
     });
@@ -123,7 +125,7 @@ TEST_F(SettingsFileParserTest, file_with_quoted_string_value) {
 
     withSettingsFile(content, [this](const auto& path) {
         CategorySettingValueMap map;
-        mLoader.loadSettingsFile(path, map);
+        mLoader.loadSettingsFile(mDisk, path, map);
 
         EXPECT_EQ(map, CategorySettingValueMap({ { CategorySetting("Section", "key"), R"("value")" } }));
     });
@@ -136,7 +138,7 @@ TEST_F(SettingsFileParserTest, file_with_quoted_string_value_and_eol) {
 
     withSettingsFile(content, [this](const auto& path) {
         CategorySettingValueMap map;
-        mLoader.loadSettingsFile(path, map);
+        mLoader.loadSettingsFile(mDisk, path, map);
 
         EXPECT_EQ(map, CategorySettingValueMap({ { CategorySetting("Section", "key"), R"("value"\n)" } }));
     });
@@ -149,7 +151,7 @@ TEST_F(SettingsFileParserTest, file_with_empty_value) {
 
     withSettingsFile(content, [this](const auto& path) {
         CategorySettingValueMap map;
-        mLoader.loadSettingsFile(path, map);
+        mLoader.loadSettingsFile(mDisk, path, map);
 
         EXPECT_EQ(map, CategorySettingValueMap({ { CategorySetting("Section", "key"), "" } }));
     });
@@ -162,7 +164,7 @@ TEST_F(SettingsFileParserTest, file_with_empty_key) {
 
     withSettingsFile(content, [this](const auto& path) {
         CategorySettingValueMap map;
-        mLoader.loadSettingsFile(path, map);
+        mLoader.loadSettingsFile(mDisk, path, map);
 
         EXPECT_EQ(map, CategorySettingValueMap({ { CategorySetting("Section", ""), "" } }));
     });
@@ -176,7 +178,7 @@ TEST_F(SettingsFileParserTest, file_with_multiple_keys) {
 
     withSettingsFile(content, [this](const auto& path) {
         CategorySettingValueMap map;
-        mLoader.loadSettingsFile(path, map);
+        mLoader.loadSettingsFile(mDisk, path, map);
 
         EXPECT_EQ(
             map,
@@ -199,7 +201,7 @@ TEST_F(SettingsFileParserTest, file_with_multiple_sections) {
 
     withSettingsFile(content, [this](const auto& path) {
         CategorySettingValueMap map;
-        mLoader.loadSettingsFile(path, map);
+        mLoader.loadSettingsFile(mDisk, path, map);
 
         EXPECT_EQ(
             map,
@@ -224,7 +226,7 @@ TEST_F(SettingsFileParserTest, file_with_multiple_sections_and_keys) {
 
     withSettingsFile(content, [this](const auto& path) {
         CategorySettingValueMap map;
-        mLoader.loadSettingsFile(path, map);
+        mLoader.loadSettingsFile(mDisk, path, map);
 
         EXPECT_EQ(
             map,
@@ -249,7 +251,7 @@ TEST_F(SettingsFileParserTest, file_with_repeated_sections) {
 
     withSettingsFile(content, [this](const auto& path) {
         CategorySettingValueMap map;
-        mLoader.loadSettingsFile(path, map);
+        mLoader.loadSettingsFile(mDisk, path, map);
 
         EXPECT_EQ(
             map,
@@ -271,7 +273,7 @@ TEST_F(SettingsFileParserTest, file_with_repeated_keys) {
 
     withSettingsFile(content, [this](const auto& path) {
         CategorySettingValueMap map;
-        EXPECT_THROW(mLoader.loadSettingsFile(path, map), std::runtime_error);
+        EXPECT_THROW(mLoader.loadSettingsFile(mDisk, path, map), std::runtime_error);
     });
 }
 
@@ -284,7 +286,7 @@ TEST_F(SettingsFileParserTest, file_with_repeated_keys_in_differrent_sections) {
 
     withSettingsFile(content, [this](const auto& path) {
         CategorySettingValueMap map;
-        mLoader.loadSettingsFile(path, map);
+        mLoader.loadSettingsFile(mDisk, path, map);
 
         EXPECT_EQ(
             map,
@@ -303,7 +305,7 @@ TEST_F(SettingsFileParserTest, file_with_unterminated_section) {
 
     withSettingsFile(content, [this](const auto& path) {
         CategorySettingValueMap map;
-        EXPECT_THROW(mLoader.loadSettingsFile(path, map), std::runtime_error);
+        EXPECT_THROW(mLoader.loadSettingsFile(mDisk, path, map), std::runtime_error);
     });
 }
 
@@ -312,7 +314,7 @@ TEST_F(SettingsFileParserTest, file_with_single_empty_section_name) {
 
     withSettingsFile(content, [this](const auto& path) {
         CategorySettingValueMap map;
-        mLoader.loadSettingsFile(path, map);
+        mLoader.loadSettingsFile(mDisk, path, map);
 
         EXPECT_EQ(map, CategorySettingValueMap());
     });
@@ -323,7 +325,7 @@ TEST_F(SettingsFileParserTest, file_with_key_and_without_section) {
 
     withSettingsFile(content, [this](const auto& path) {
         CategorySettingValueMap map;
-        EXPECT_THROW(mLoader.loadSettingsFile(path, map), std::runtime_error);
+        EXPECT_THROW(mLoader.loadSettingsFile(mDisk, path, map), std::runtime_error);
     });
 }
 
@@ -334,7 +336,7 @@ TEST_F(SettingsFileParserTest, file_with_key_in_empty_name_section) {
 
     withSettingsFile(content, [this](const auto& path) {
         CategorySettingValueMap map;
-        EXPECT_THROW(mLoader.loadSettingsFile(path, map), std::runtime_error);
+        EXPECT_THROW(mLoader.loadSettingsFile(mDisk, path, map), std::runtime_error);
     });
 }
 
@@ -345,7 +347,7 @@ TEST_F(SettingsFileParserTest, file_with_unterminated_key) {
 
     withSettingsFile(content, [this](const auto& path) {
         CategorySettingValueMap map;
-        EXPECT_THROW(mLoader.loadSettingsFile(path, map), std::runtime_error);
+        EXPECT_THROW(mLoader.loadSettingsFile(mDisk, path, map), std::runtime_error);
     });
 }
 
@@ -359,9 +361,24 @@ TEST_F(SettingsFileParserTest, file_with_empty_lines) {
 
     withSettingsFile(content, [this](const auto& path) {
         CategorySettingValueMap map;
-        mLoader.loadSettingsFile(path, map);
+        mLoader.loadSettingsFile(mDisk, path, map);
 
         EXPECT_EQ(map, CategorySettingValueMap({ { CategorySetting("Section", "key"), "value" } }));
+    });
+}
+
+/// A file with Windows's line ends reads the same on every system, and is written with one kind.
+TEST_F(SettingsFileParserTest, windowsLineEndsAreRead) {
+    withSettingsFile("[Section]\r\n# noted\r\nkey = value\r\n", [this](const auto& path) {
+        CategorySettingValueMap map;
+        mLoader.loadSettingsFile(mDisk, path, map);
+        EXPECT_EQ(map, CategorySettingValueMap({ { CategorySetting("Section", "key"), "value" } }));
+
+        map[CategorySetting("Section", "key")] = "other";
+        mSaver.saveSettingsFile(mDisk, path, map);
+        std::ifstream stream(path, std::ios::binary);
+        const std::string written(std::istreambuf_iterator<char>(stream), {});
+        EXPECT_EQ(written, "[Section]\n# noted\nkey = other\n");
     });
 }
 } // namespace

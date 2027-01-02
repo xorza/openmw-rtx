@@ -39,6 +39,14 @@
 #include <components/rtx/scene/scenedesc.hpp>
 #include <components/terrain/pagedcellref.hpp>
 
+namespace Disk {
+class FileSystem;
+}
+
+namespace Threads {
+class ThreadSystem;
+}
+
 namespace Resource {
 class ResourceSystem;
 }
@@ -67,6 +75,7 @@ public:
     /// @param identities,walk the renderer's, which outlive it: what the world's scene takes its identity from, and
     ///        what every walk on the frame's thread shares.
     WorldMirror(
+        Threads::ThreadSystem& threads,
         const MirrorKnobs& knobs,
         ContentStore::Store* store,
         Rtx::SceneIdentities& identities,
@@ -93,7 +102,7 @@ public:
     /// The world's groundcover, which the default worldspace's ground is made with
     /// (`RtxRenderer::createGround`): what the ring stands within `[Groundcover] rendering
     /// distance` of the eye. Nothing where `[Groundcover] enabled` is off. Once a world.
-    void growGroundcover(const MWWorld::GroundcoverStore& store);
+    void growGroundcover(Disk::FileSystem& disk, const MWWorld::GroundcoverStore& store);
 
     /// Walks this frame's world into the scene, drops what the walk did not find, and says what the walk
     /// found. The sweep is here and not after the frame, so what `hand` hands over is what this walk met:
@@ -209,7 +218,7 @@ private:
 
     /// The cells themselves: their ground off the land records, their statics as instances
     /// of their templates, and their lamps. After the scene, which it adopts into.
-    Rtx::CellStreamer mRing{ mExtractor };
+    Rtx::CellStreamer mRing;
 
     /// The distant cells waiting for their ground to be flattened, in the order the walks asked. Here
     /// because only a world has ground and a chunk waits past the frame that asked for it.

@@ -24,6 +24,7 @@
 #include <gtest/gtest.h>
 
 #include <components/bsa/bsafile.hpp>
+#include <components/disk/filesystem.hpp>
 #include <components/files/memorystream.hpp>
 #include <components/testing/util.hpp>
 
@@ -139,6 +140,7 @@ Buffer makeBsaBuffer(std::uint32_t fileSize, std::uint32_t fileOffset) {
 }
 
 TEST(BSAFileTest, shouldHandleEmpty) {
+    Disk::FileSystem disk;
     const std::filesystem::path path = makeOutputPath();
 
     {
@@ -148,12 +150,13 @@ TEST(BSAFileTest, shouldHandleEmpty) {
     }
 
     BSAFile file;
-    EXPECT_THROW(file.open(path), std::runtime_error);
+    EXPECT_THROW(file.open(disk, path), std::runtime_error);
 
     EXPECT_THAT(file.getList(), IsEmpty());
 }
 
 TEST(BSAFileTest, shouldHandleZeroFiles) {
+    Disk::FileSystem disk;
     const std::filesystem::path path = makeOutputPath();
 
     {
@@ -180,12 +183,13 @@ TEST(BSAFileTest, shouldHandleZeroFiles) {
     }
 
     BSAFile file;
-    file.open(path);
+    file.open(disk, path);
 
     EXPECT_THAT(file.getList(), IsEmpty());
 }
 
 TEST(BSAFileTest, shouldHandleSingleFile) {
+    Disk::FileSystem disk;
     const std::filesystem::path path = makeOutputPath();
 
     {
@@ -217,7 +221,7 @@ TEST(BSAFileTest, shouldHandleSingleFile) {
     }
 
     BSAFile file;
-    file.open(path);
+    file.open(disk, path);
 
     std::vector<char> namesBuffer = { 'a', '\0' };
 
@@ -237,6 +241,7 @@ TEST(BSAFileTest, shouldHandleSingleFile) {
 }
 
 TEST(BSAFileTest, shouldHandleTwoFiles) {
+    Disk::FileSystem disk;
     const std::filesystem::path path = makeOutputPath();
 
     {
@@ -276,7 +281,7 @@ TEST(BSAFileTest, shouldHandleTwoFiles) {
     }
 
     BSAFile file;
-    file.open(path);
+    file.open(disk, path);
 
     std::vector<char> namesBuffer = { 'a', '\0', 'b', '\0' };
 
@@ -354,8 +359,9 @@ TEST(BSAFileTest, entriesReadAtOnceEachReadTheirOwnBytes) {
         }
     }
 
+    Disk::FileSystem disk;
     auto archive = std::make_unique<BSAFile>();
-    archive->open(path);
+    archive->open(disk, path);
     ASSERT_EQ(archive->getList().size(), entryCount);
 
     std::vector<Files::IStreamPtr> streams;
@@ -399,6 +405,7 @@ TEST(BSAFileTest, entriesReadAtOnceEachReadTheirOwnBytes) {
 /// **An archive is written while it is held open for its entries' reads**, as the archive tool adds to one,
 /// and an entry added reads at once and after the archive is opened again.
 TEST(BSAFileTest, entriesAddedToAnOpenArchiveRead) {
+    Disk::FileSystem disk;
     const std::filesystem::path path = makeOutputPath();
     std::filesystem::remove(path);
     const auto read = [](BSAFile& archive) {
@@ -408,7 +415,7 @@ TEST(BSAFileTest, entriesAddedToAnOpenArchiveRead) {
 
     {
         BSAFile archive;
-        archive.open(path);
+        archive.open(disk, path);
         std::istringstream entry("hello");
         archive.addFile("a", entry);
         ASSERT_EQ(archive.getList().size(), 1);
@@ -416,7 +423,7 @@ TEST(BSAFileTest, entriesAddedToAnOpenArchiveRead) {
     }
 
     BSAFile archive;
-    archive.open(path);
+    archive.open(disk, path);
     ASSERT_EQ(archive.getList().size(), 1);
     EXPECT_EQ(archive.getList().front().name(), "a");
     EXPECT_EQ(read(archive), "hello");
@@ -425,6 +432,7 @@ TEST(BSAFileTest, entriesAddedToAnOpenArchiveRead) {
 /// **Entries of any length, none included, are added one at a time and all read**, though each addition's
 /// longer header covers data the last one wrote, which moves out of its way.
 TEST(BSAFileTest, entriesOfAnyLengthAddedInTurnRead) {
+    Disk::FileSystem disk;
     const std::filesystem::path path = makeOutputPath();
     std::filesystem::remove(path);
     const std::map<std::string, std::string> entries{
@@ -436,13 +444,13 @@ TEST(BSAFileTest, entriesOfAnyLengthAddedInTurnRead) {
     };
     for (const auto& [name, bytes] : entries) {
         BSAFile archive;
-        archive.open(path);
+        archive.open(disk, path);
         std::istringstream entry(bytes);
         archive.addFile(name, entry);
     }
 
     BSAFile archive;
-    archive.open(path);
+    archive.open(disk, path);
     std::map<std::string, std::string> read;
     for (const BSAFile::FileStruct& entry : archive.getList()) {
         const Files::IStreamPtr stream = archive.getFile(&entry);
@@ -454,11 +462,12 @@ TEST(BSAFileTest, entriesOfAnyLengthAddedInTurnRead) {
 /// **An entry whose place its 32 bits cannot say is refused**, and the archive is as it was: this one's end is
 /// the first such place.
 TEST(BSAFileTest, anEntryPastWhatAnOffsetCountsIsRefused) {
+    Disk::FileSystem disk;
     const std::filesystem::path path = makeOutputPath();
     std::filesystem::remove(path);
     {
         BSAFile archive;
-        archive.open(path);
+        archive.open(disk, path);
         std::istringstream entry(std::string(100, 'x'));
         archive.addFile("a", entry);
     }
@@ -467,7 +476,7 @@ TEST(BSAFileTest, anEntryPastWhatAnOffsetCountsIsRefused) {
 
     {
         BSAFile archive;
-        archive.open(path);
+        archive.open(disk, path);
         std::istringstream entry("hello");
         EXPECT_THROW(archive.addFile("b", entry), std::runtime_error);
     }
@@ -475,7 +484,7 @@ TEST(BSAFileTest, anEntryPastWhatAnOffsetCountsIsRefused) {
 
     {
         BSAFile archive;
-        ASSERT_NO_THROW(archive.open(path));
+        ASSERT_NO_THROW(archive.open(disk, path));
         ASSERT_EQ(archive.getList().size(), 1);
         const Files::IStreamPtr stream = archive.getFile(&archive.getList().front());
         EXPECT_EQ(std::string(std::istreambuf_iterator<char>(*stream), {}), std::string(100, 'x'));
@@ -486,6 +495,8 @@ TEST(BSAFileTest, anEntryPastWhatAnOffsetCountsIsRefused) {
 /// **A file that cannot be read, is longer than an entry can say, or ends before its length leaves the archive
 /// as it was**: as long, and what it held still reads.
 TEST(BSAFileTest, aFileThatCannotBeReadLeavesTheArchiveAsItWas) {
+    Disk::FileSystem disk;
+
     /// A file one byte longer than an entry's 32 bits count, which holds none of them.
     struct TooLong final : std::streambuf {
         pos_type seekoff(off_type, std::ios_base::seekdir, std::ios_base::openmode) override {
@@ -511,7 +522,7 @@ TEST(BSAFileTest, aFileThatCannotBeReadLeavesTheArchiveAsItWas) {
         std::filesystem::remove(path);
         {
             BSAFile archive;
-            archive.open(path);
+            archive.open(disk, path);
             std::istringstream entry("hello");
             if (held) {
                 archive.addFile("a", entry);
@@ -521,7 +532,7 @@ TEST(BSAFileTest, aFileThatCannotBeReadLeavesTheArchiveAsItWas) {
 
         {
             BSAFile archive;
-            archive.open(path);
+            archive.open(disk, path);
             std::ifstream missing(path.parent_path() / "no such file", std::ios::binary);
             EXPECT_THROW(archive.addFile("b", missing), std::runtime_error);
             TooLong buffer;
@@ -534,7 +545,7 @@ TEST(BSAFileTest, aFileThatCannotBeReadLeavesTheArchiveAsItWas) {
         EXPECT_EQ(std::filesystem::file_size(path), size);
 
         BSAFile archive;
-        ASSERT_NO_THROW(archive.open(path));
+        ASSERT_NO_THROW(archive.open(disk, path));
         ASSERT_EQ(archive.getList().size(), held ? 1 : 0);
         if (held) {
             const Files::IStreamPtr stream = archive.getFile(&archive.getList().front());

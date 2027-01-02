@@ -3,12 +3,20 @@
 #include <components/files/collections.hpp>
 #include <components/toutf8/toutf8.hpp>
 
+namespace Disk {
+class FileSystem;
+}
+
 namespace Translation {
 class Storage {
 public:
     Storage();
 
-    void loadTranslationData(const Files::Collections& dataFileCollections, std::string_view esmFileName);
+    void loadTranslationData(
+        Disk::FileSystem& disk,
+        const Files::Collections& dataFileCollections,
+        std::string_view esmFileName
+    );
 
     std::string_view translateCellName(std::string_view cellName) const;
 
@@ -27,6 +35,7 @@ private:
     using ContainerType = std::map<std::string, std::string, std::less<>>;
 
     void loadData(
+        Disk::FileSystem& disk,
         ContainerType& container,
         std::string_view fileNameNoExtension,
         std::string_view extension,
@@ -36,7 +45,7 @@ private:
     void loadDataFromStream(ContainerType& container, std::istream& stream);
 
     // The first Russian release of Morrowind comes with celldata.bin and topdata.bin instead of .cel and .top files
-    void loadBinaryData(const Files::Collections& dataFileCollections);
+    void loadBinaryData(Disk::FileSystem& disk, const Files::Collections& dataFileCollections);
 
     void loadBinaryCellNames(std::string_view data);
 

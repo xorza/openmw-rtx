@@ -4,10 +4,15 @@
 #include <filesystem>
 #include <functional>
 #include <map>
-#include <mutex>
 #include <span>
 #include <string>
 #include <string_view>
+
+#include <components/common/locking/mutex.hpp>
+
+namespace Disk {
+class FileSystem;
+}
 
 namespace RtxVulkan {
 /// One of the forms a driver gives an executable of a pipeline in, as text: its name and what it
@@ -41,7 +46,9 @@ std::string pipelineCodeText(std::span<const PipelineCodeForm> forms);
 class PipelineCodeFolder {
 public:
     /// Makes `folder` where it is not there.
-    explicit PipelineCodeFolder(std::filesystem::path folder);
+    ///
+    /// @throws std::filesystem::filesystem_error where it cannot be made.
+    PipelineCodeFolder(Disk::FileSystem& disk, std::filesystem::path folder);
 
     /// Which pipeline named `pipeline` this one is, from nought. **A name is not a pipeline**:
     /// the shadow filter's three fields are made under one, and each writes beside the others
@@ -59,8 +66,9 @@ public:
     ) const;
 
 private:
+    Disk::FileSystem& mDisk;
     std::filesystem::path mFolder;
-    std::mutex mLock;
+    Mutex mLock{ "pipeline code" };
     std::map<std::string, std::uint32_t, std::less<>> mClaimed;
 };
 } // namespace RtxVulkan

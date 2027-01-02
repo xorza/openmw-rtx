@@ -104,11 +104,11 @@ public:
     /// What `recordRead` writes: four bytes a pixel, whatever the range.
     VkDeviceSize getReadBytes() const;
 
-    /// Records the picture into `into`, `getReadBytes` of host memory made with `sReadUsage`, as display
-    /// bytes and ordered for the host: a copy of an SDR one, and an HDR one brought under white as SDR's
-    /// curve brings it, since a file and a texture of the interface hold bytes. The sun's glare alone, added
-    /// over the curve by an amount this is not told, comes down with it.
-    void recordRead(CommandPool& pool, VkCommandBuffer commands, const Buffer& into) const;
+    /// Records `read`, this target's picture or what it shows, into `into`, `getReadBytes` of host memory made with
+    /// `sReadUsage`, as display bytes and ordered for the host: a copy of an SDR one, and an HDR one brought under
+    /// white as SDR's curve brings it, since a file and a texture of the interface hold bytes. The sun's glare alone,
+    /// added over the curve by an amount this is not told, comes down with it.
+    void recordRead(CommandPool& pool, VkCommandBuffer commands, const Image& read, const Buffer& into) const;
 
     /// What a buffer `recordRead` writes is made for.
     static constexpr VkBufferUsageFlags sReadUsage = VK_BUFFER_USAGE_TRANSFER_DST_BIT
@@ -118,11 +118,11 @@ public:
     void showInterface() { mShownCurrent = true; }
 
     /// Whether what is shown holds the picture as it stands now, with this frame's interface
-    /// over it: spent by a new picture and by a present. A present of a frame nothing drew the
+    /// over it: spent by a new picture, by a present and by a read. A present of a frame nothing drew the
     /// interface on draws the picture alone.
     bool isShownCurrent() const { return mShownCurrent; }
 
-    /// A present took what is shown.
+    /// A present or a read took what is shown.
     void spendShown() { mShownCurrent = false; }
 
     /// The last picture at sixteen bits a channel, where it was summed.

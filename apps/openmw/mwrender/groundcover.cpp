@@ -316,6 +316,7 @@ osg::ref_ptr<osg::Node> Groundcover::getChunk(
 }
 
 Groundcover::Groundcover(
+    Disk::FileSystem& disk,
     Resource::SceneManager* sceneManager,
     float density,
     float viewDistance,
@@ -325,6 +326,7 @@ Groundcover::Groundcover(
     , mSceneManager(sceneManager)
     , mDensity(density)
     , mStateset(new osg::StateSet)
+    , mDisk(disk)
     , mGroundcoverStore(store) {
     setViewDistance(viewDistance);
     // MGE uses default alpha settings for groundcover, so we can not rely on alpha properties
@@ -354,7 +356,7 @@ void Groundcover::collectInstances(InstanceMap& instances, float size, const osg
     osg::Vec2f maxBound = (center + osg::Vec2f(size / 2.f, size / 2.f));
     DensityCalculator calculator(mDensity);
     ToUTF8::Utf8Encoder encoder(mGroundcoverStore.getEncoding());
-    ESM::ReadersCache readers;
+    ESM::ReadersCache readers(mDisk);
     osg::Vec2i startCell = osg::Vec2i(
         static_cast<std::int32_t>(std::floor(center.x() - size / 2.f)),
         static_cast<std::int32_t>(std::floor(center.y() - size / 2.f))
@@ -375,7 +377,7 @@ void Groundcover::collectInstances(InstanceMap& instances, float size, const osg
                 const auto index = static_cast<std::size_t>(cell.mContextList[i].index);
                 const ESM::ReadersCache::BusyItem reader = readers.get(index);
                 reader->setEncoder(&encoder);
-                cell.restore(*reader, i);
+                cell.restore(mDisk, *reader, i);
                 ESM::CellRef ref;
                 bool deleted = false;
                 while (cell.getNextRef(*reader, ref, deleted)) {

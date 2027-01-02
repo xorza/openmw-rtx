@@ -17,6 +17,10 @@
 #include "cameratrack.hpp"
 #include "cruise.hpp"
 
+namespace Disk {
+class FileSystem;
+}
+
 namespace RtxTool {
 /// One key of a film, as a keys file states it: the place a window prints on Home, and what a
 /// film does at it and on the way to it.
@@ -58,7 +62,7 @@ struct FilmKey {
 /// line for anything malformed: a key misread is a film of somewhere else.
 std::vector<FilmKey> readKeys(std::istream& in, std::string source);
 
-std::vector<FilmKey> loadKeys(const std::filesystem::path& path);
+std::vector<FilmKey> loadKeys(Disk::FileSystem& disk, const std::filesystem::path& path);
 
 /// Who named a film's length: the command line, or nobody, where `FilmPacing::sLengthByDefault`
 /// stands in for a length and not for a speed.
@@ -271,7 +275,7 @@ std::string frameName(std::uint32_t number);
 /// folder holds one film's frames, a folder not made yet holding none. Returns how many it removed; throws
 /// where the folder cannot be listed or a frame removed, as the film would otherwise be written in among the
 /// last one's.
-std::size_t clearFrames(const std::filesystem::path& frames);
+std::size_t clearFrames(Disk::FileSystem& disk, const std::filesystem::path& frames);
 
 /// The encoder a film is written with: H.264, which every player decodes.
 inline constexpr std::string_view sVideoCodec = "libx264";

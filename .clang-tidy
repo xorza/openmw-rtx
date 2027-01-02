@@ -72,7 +72,7 @@ Checks:
   - 'google-explicit-constructor'
   - 'google-runtime-int'
 
-  # The two queries of `CustomChecks`, below.
+  # The queries of `CustomChecks`, below.
   - 'custom-*'
   # `custom-using-in-header` in its place, which knows the one kind allowed.
   - '-google-global-names-in-headers'
@@ -209,6 +209,50 @@ CustomChecks:
     Diagnostic:
       - BindName: using
         Message: "a header gives another namespace's name a second home in the root"
+        Level: Warning
+  # One object starts every thread, and `main` owns it (`docs/architecture.md`, "Threads"). The type is refused and not
+  # its construction, as a container makes its threads inside `emplace_back`. Let through: the two folders that are the
+  # object's own; the crash catcher, which works while the process dies; the launcher; the tests and the benches.
+  - Name: thread-outside-the-system
+    Query: |
+      match typeLoc(loc(qualType(hasDeclaration(cxxRecordDecl(hasAnyName("::std::thread", "::std::jthread"))))), unless(hasAncestor(nestedNameSpecifierLoc())), unless(hasAncestor(decl(isInstantiated()))), unless(isExpansionInFileMatching("(components.(crashcatcher|platform|threads)|apps.(benchmarks|[a-z]+_tests|launcher))[/\\]"))).bind("use")
+      match declRefExpr(to(functionDecl(hasAnyName("::Platform::startThread", "::std::async", "::std::jthread::hardware_concurrency", "::std::thread::hardware_concurrency"))), unless(isExpansionInFileMatching("(components.(crashcatcher|platform|threads)|apps.(benchmarks|[a-z]+_tests|launcher))[/\\]"))).bind("use")
+    Diagnostic:
+      - BindName: use
+        Message: "a thread is started, and its processors counted, through the `Threads::ThreadSystem` the caller was handed"
+        Level: Warning
+  - Name: thread-system-outside-main
+    Query: |
+      match cxxConstructExpr(hasDeclaration(cxxConstructorDecl(ofClass(hasName("::Threads::ThreadSystem")))), unless(isExpansionInFileMatching("apps.((benchmarks|[a-z]+_tests)[/\\]|[a-z]+.main.cpp$)"))).bind("made")
+    Diagnostic:
+      - BindName: made
+        Message: "a program's `main` makes the one `Threads::ThreadSystem` and hands it down"
+        Level: Warning
+  # One object reaches the disk, and `main` owns it (`docs/architecture.md`, "Files"). What answers from names alone
+  # stays the standard's: `current_path`, `weakly_canonical` and their kin. Let through: the folders that are the
+  # object's own; the crash catcher and the log's set-up, which work before it stands and while the process dies; the
+  # tests, the benches and the programs beside the game.
+  - Name: file-outside-the-system
+    Query: |
+      match typeLoc(loc(qualType(hasUnqualifiedDesugaredType(recordType(hasDeclaration(cxxRecordDecl(hasAnyName("::std::basic_filebuf", "::std::basic_fstream", "::std::basic_ifstream", "::std::basic_ofstream", "::std::filesystem::directory_entry", "::std::filesystem::directory_iterator", "::std::filesystem::recursive_directory_iterator"))))))), unless(hasAncestor(nestedNameSpecifierLoc())), unless(hasAncestor(decl(isInstantiated()))), unless(isExpansionInFileMatching("(components.(crashcatcher|disk|platform|testing|threads)|apps.(benchmarks|[a-z]+_tests|launcher|mwiniimporter|rtxbuild|wizard))[/\\]|components.startup.logging"))).bind("use")
+      match declRefExpr(to(functionDecl(hasAnyName("::std::filesystem::copy", "::std::filesystem::copy_file", "::std::filesystem::copy_symlink", "::std::filesystem::create_directories", "::std::filesystem::create_directory", "::std::filesystem::create_directory_symlink", "::std::filesystem::create_hard_link", "::std::filesystem::create_symlink", "::std::filesystem::exists", "::std::filesystem::file_size", "::std::filesystem::hard_link_count", "::std::filesystem::is_block_file", "::std::filesystem::is_character_file", "::std::filesystem::is_directory", "::std::filesystem::is_empty", "::std::filesystem::is_fifo", "::std::filesystem::is_other", "::std::filesystem::is_regular_file", "::std::filesystem::is_socket", "::std::filesystem::is_symlink", "::std::filesystem::last_write_time", "::std::filesystem::permissions", "::std::filesystem::read_symlink", "::std::filesystem::remove", "::std::filesystem::remove_all", "::std::filesystem::rename", "::std::filesystem::resize_file", "::std::filesystem::space", "::std::filesystem::status", "::std::filesystem::symlink_status", "::fopen", "::fopen64", "::freopen", "::freopen64", "::tmpfile", "::remove", "::rename", "::open", "::open64", "::openat", "::creat", "::_open", "::_wopen", "::_wfopen", "::fopen_s", "::_wfopen_s", "::CreateFileA", "::CreateFileW", "::SDL_IOFromFile", "::SDL_LoadFile", "::SDL_SaveFile", "::SDL_LoadBMP", "::SDL_SaveBMP", "::SDL_LoadPNG", "::SDL_SavePNG", "::SDL_LoadWAV", "::SDL_AddGamepadMappingsFromFile", "::SDL_CopyFile", "::SDL_CreateDirectory", "::SDL_EnumerateDirectory", "::SDL_GetPathInfo", "::SDL_GlobDirectory", "::SDL_RemovePath", "::SDL_RenamePath", "::SDL_LoadFileAsync", "::osgDB::fopen", "::osgDB::fileExists", "::osgDB::fileType", "::osgDB::findDataFile", "::osgDB::getDirectoryContents", "::osgDB::makeDirectory", "::osgDB::makeDirectoryForFile", "::osgDB::open", "::osgDB::readHeightFieldFile", "::osgDB::readImageFile", "::osgDB::readNodeFile", "::osgDB::readNodeFiles", "::osgDB::readObjectFile", "::osgDB::readRefHeightFieldFile", "::osgDB::readRefImageFile", "::osgDB::readRefNodeFile", "::osgDB::readRefNodeFiles", "::osgDB::readRefObjectFile", "::osgDB::readRefScriptFile", "::osgDB::readRefShaderFile", "::osgDB::readScriptFile", "::osgDB::readShaderFile", "::osgDB::readXmlFile", "::osgDB::writeHeightFieldFile", "::osgDB::writeImageFile", "::osgDB::writeNodeFile", "::osgDB::writeObjectFile", "::osgDB::writeScriptFile", "::osgDB::writeShaderFile", "::osg::Shader::loadShaderSourceFromFile", "::osg::Shader::readShaderFile", "::Platform::AppendFile::open", "::Platform::File::open", "::Platform::listFolder", "::Platform::readWhole", "::Platform::removeSome", "::Platform::statOf", "::Platform::sweepStalePartial", "::Platform::writeWhole"))), unless(hasAncestor(decl(isInstantiated()))), unless(isExpansionInFileMatching("(components.(crashcatcher|disk|platform|testing|threads)|apps.(benchmarks|[a-z]+_tests|launcher|mwiniimporter|rtxbuild|wizard))[/\\]|components.startup.logging"))).bind("use")
+    Diagnostic:
+      - BindName: use
+        Message: "a file is reached through the `Disk::FileSystem` the caller was handed"
+        Level: Warning
+  - Name: file-system-outside-main
+    Query: |
+      match cxxConstructExpr(hasDeclaration(cxxConstructorDecl(ofClass(hasName("::Disk::FileSystem")))), unless(isExpansionInFileMatching("apps.((benchmarks|[a-z]+_tests)[/\\]|[a-z]+.main.cpp$)"))).bind("made")
+    Diagnostic:
+      - BindName: made
+        Message: "a program's `main` makes the one `Disk::FileSystem` and hands it down"
+        Level: Warning
+  - Name: lock-without-a-name
+    Query: |
+      match typeLoc(loc(qualType(hasDeclaration(cxxRecordDecl(hasAnyName("::std::mutex", "::std::timed_mutex", "::std::recursive_mutex", "::std::recursive_timed_mutex", "::std::shared_mutex", "::std::shared_timed_mutex", "::std::condition_variable", "::OpenThreads::Mutex", "::OpenThreads::ReentrantMutex", "::OpenThreads::ReadWriteMutex", "::OpenThreads::ReentrantReadWriteMutex", "::OpenThreads::Condition"))))), unless(hasAncestor(nestedNameSpecifierLoc())), unless(hasAncestor(decl(isInstantiated()))), unless(isExpansionInFileMatching("(components.(crashcatcher|platform|common.locking)|apps.(benchmarks|[a-z]+_tests|launcher|wizard))[/\\]"))).bind("use")
+    Diagnostic:
+      - BindName: use
+        Message: "a lock is a named `Mutex`, and a wait on it a `Condition` (`components/common/locking`)"
         Level: Warning
 CheckOptions:
   # A script that does not compile has reported why to the error handler before it throws.

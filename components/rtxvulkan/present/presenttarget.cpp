@@ -109,16 +109,22 @@ VkDeviceSize PresentTarget::getReadBytes() const {
     return VkDeviceSize{ 4 } * mPicture.getWidth() * mPicture.getHeight();
 }
 
-void PresentTarget::recordRead(CommandPool& pool, const VkCommandBuffer commands, const Buffer& into) const {
+void PresentTarget::recordRead(
+    CommandPool& pool,
+    const VkCommandBuffer commands,
+    const Image& read,
+    const Buffer& into
+) const {
     assert(isOpen());
+    assert(&read == &mPicture || &read == &mShown);
     if (mRange == PictureRange::Sdr) {
-        recordImageRead(pool, commands, mPicture, sResting, sResting, into);
+        recordImageRead(pool, commands, read, sResting, sResting, into);
         return;
     }
 
-    mPicture.transition(commands, sResting, Use::sComputeRead);
-    mSdrRead->record(commands, mPicture, mCurve, into);
-    mPicture.transition(commands, Use::sComputeRead, sResting);
+    read.transition(commands, sResting, Use::sComputeRead);
+    mSdrRead->record(commands, read, mCurve, into);
+    read.transition(commands, Use::sComputeRead, sResting);
     pool.getTraffic().mReadBackBytes += getReadBytes();
 }
 } // namespace RtxVulkan

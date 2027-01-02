@@ -3,7 +3,12 @@
 #include <filesystem>
 #include <string_view>
 
+#include <components/disk/entry.hpp>
 #include <components/esm3/savedgame.hpp>
+
+namespace Disk {
+class FileSystem;
+}
 
 namespace MWState {
 struct Slot {
@@ -12,6 +17,9 @@ struct Slot {
     std::filesystem::file_time_type mTimeStamp;
 };
 
+/// What stands in `folder`, which is made where it is missing.
+std::vector<Disk::Entry> listSaves(Disk::FileSystem& disk, const std::filesystem::path& folder);
+
 std::string_view getFirstGameFile(const std::vector<std::string>& contentFiles);
 
 class Character {
@@ -19,6 +27,7 @@ public:
     using SlotIterator = std::vector<Slot>::const_reverse_iterator;
 
 private:
+    Disk::FileSystem& mDisk;
     std::filesystem::path mPath;
     std::vector<Slot> mSlots;
 
@@ -27,7 +36,7 @@ private:
     void addSlot(const ESM::SavedGame& profile);
 
 public:
-    Character(std::filesystem::path saves, const std::string& game);
+    Character(Disk::FileSystem& disk, std::filesystem::path saves, const std::string& game);
 
     void cleanup();
     ///< Delete the directory we used, if it is empty

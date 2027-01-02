@@ -7,28 +7,31 @@
 #include <vector>
 
 #include <components/common/language/result.hpp>
+#include <components/disk/filesystem.hpp>
 #include <components/files/conversion.hpp>
 #include <components/platform/appendfile.hpp>
-#include <components/platform/thread.hpp>
+#include <components/threads/threadsystem.hpp>
 
 #include "reportfile.hpp"
 
 namespace RtxTool {
 namespace {
-Result<void, std::string> append(const std::filesystem::path& path, const std::string& text) {
-    if (!Platform::AppendFile::open(path, Platform::AppendStart::Kept).write(text)) {
+Result<void, std::string> append(Disk::FileSystem& disk, const std::filesystem::path& path, const std::string& text) {
+    if (!disk.openToAppend(path, Platform::AppendStart::Kept).write(text)) {
         return Err{ "could not add to " + Files::pathToUnicodeString(path) };
     }
     return {};
 }
 } // namespace
 
-FileWriter::FileWriter() {
+FileWriter::FileWriter(Threads::ThreadSystem& threads, Disk::FileSystem& disk)
+    : mDisk(disk) {
     mPending.reserve(sPendingMost);
     mFailures.reserve(sFailuresMost);
     // Started once what it reads stands: begun in the initializer list, it read the queue the lines above
     // were still reserving.
-    mWorker = Platform::startThread("file writer", [this](const std::stop_token& stop) { serve(stop); });
+    mWorker
+        = threads.start("file writer", Threads::Priority::Normal, [this](const std::stop_token& stop) { serve(stop); });
 }
 
 void FileWriter::write(std::filesystem::path path, std::string text, const As as) {
@@ -58,7 +61,7 @@ void FileWriter::serve(const std::stop_token& stop) {
         lock.unlock();
 
         const Result<void, std::string> written
-            = job.mAs == As::Whole ? writeReport(job.mPath, job.mText) : append(job.mPath, job.mText);
+            = job.mAs == As::Whole ? writeReport(mDisk, job.mPath, job.mText) : append(mDisk, job.mPath, job.mText);
 
         lock.lock();
         mWriting = false;

@@ -44,6 +44,7 @@
 #include <components/common/math/math.hpp>
 #include <components/contentstore/store.hpp>
 #include <components/convert/convert.hpp>
+#include <components/disk/filesystem.hpp>
 #include <components/measures/constants.hpp>
 #include <components/nifosg/autotransform.hpp>
 #include <components/nifosg/controller.hpp>
@@ -65,6 +66,7 @@
 #include <components/shader/automaps.hpp>
 #include <components/testing/image.hpp>
 #include <components/testing/util.hpp>
+#include <components/threads/threadsystem.hpp>
 
 namespace Rtx::Testing {
 namespace {
@@ -507,6 +509,8 @@ TEST(RtxTemplateWalkTest, aModelsMaterialsAreReadAChainOnceWithNoMesh) {
 /// the version before stands for walks this one would not make: move `TemplateWalk::sVersion` with this digest.
 /// A pass whose own version moved moves it too, and its keys say so.
 TEST(RtxTemplateWalkTest, aWalksKeysAreItsVersions) {
+    Threads::ThreadSystem threads(2);
+    Disk::FileSystem disk;
     osg::ref_ptr<osg::Image> normals = TestingOpenMW::makeImage("textures/tx_rock_n.dds", 2, 2);
     std::fill_n(normals->data(), normals->getTotalSizeInBytes(), static_cast<std::uint8_t>(128));
 
@@ -517,7 +521,7 @@ TEST(RtxTemplateWalkTest, aWalksKeysAreItsVersions) {
     root->addChild(painted);
     root->addChild(makeQuad());
 
-    ContentStore::Store store(TestingOpenMW::currentTestDirPath() / "store", sContentStorePolicy);
+    ContentStore::Store store(threads, disk, TestingOpenMW::currentTestDirPath() / "store", sContentStorePolicy);
     ThreadContent content(&store);
     TemplateWalk walk(nullptr);
     std::vector<StoredKey> keys;

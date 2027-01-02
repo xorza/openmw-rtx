@@ -2,10 +2,11 @@
 
 #include <cstddef>
 #include <memory>
-#include <mutex>
 #include <set>
 
 #include <osg/Drawable>
+
+#include <components/common/locking/mutex.hpp>
 
 namespace osg {
 class FrameBufferObject;
@@ -59,7 +60,7 @@ private:
     mutable CompileSet mCompileSet;
     mutable CompileSet mImmediateCompileSet;
 
-    mutable std::mutex mMutex;
+    mutable Mutex mMutex{ "composite maps" };
 
     osg::ref_ptr<osg::FrameBufferObject> mFBO;
 };

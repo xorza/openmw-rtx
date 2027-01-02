@@ -6,6 +6,7 @@ openmw_add_library(
         openmw-debug
         openmw-threads
     PRIVATE_DEPENDS
+        openmw-common-locking
         openmw-common-language
         openmw-common-text
         openmw-crashcatcher

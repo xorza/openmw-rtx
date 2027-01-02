@@ -421,7 +421,7 @@ TEST_F(RtxUpscalerChoiceTest, eachChoiceMakesTheUpscalerItNamesAndOffMakesNone) 
     const DriverProfile& driver = getDevice().getLogical().getPhysicalDevice().getDriver();
     const DlssAvailability facts = driver.mNgx ? DlssAvailability::NotInstalled : DlssAvailability::NotNvidia;
 
-    const UpscalerHost off(Upscaling::UpscalerChoice::Off, Rtx::HostFolders{});
+    const UpscalerHost off(Testing::getDisk(), Upscaling::UpscalerChoice::Off, Rtx::HostFolders{});
     const Upscaler none(getDevice(), off);
     EXPECT_EQ(none.getChoice(), Upscaling::UpscalerChoice::Off);
     EXPECT_EQ(none.getMasks(), Rtx::UpscaleMasks::Skipped);
@@ -436,7 +436,7 @@ TEST_F(RtxUpscalerChoiceTest, eachChoiceMakesTheUpscalerItNamesAndOffMakesNone) 
     EXPECT_EQ(native.mRenderHeight, 180u);
     EXPECT_EQ(none.getDlss(), facts) << "no attempt made, the facts stand";
 
-    const UpscalerHost chosen(Upscaling::UpscalerChoice::Fsr, Rtx::HostFolders{});
+    const UpscalerHost chosen(Testing::getDisk(), Upscaling::UpscalerChoice::Fsr, Rtx::HostFolders{});
     const Upscaler fsr(getDevice(), chosen);
     EXPECT_EQ(fsr.getChoice(), Upscaling::UpscalerChoice::Fsr);
     EXPECT_EQ(fsr.getMasks(), Rtx::UpscaleMasks::Written);

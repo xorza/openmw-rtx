@@ -247,10 +247,15 @@ MyGUI::TextBox* SettingsWindow::getSliderLabel(MyGUI::ScrollBar* scroller) const
     return nullptr;
 }
 
-SettingsWindow::SettingsWindow(Files::ConfigurationManager& cfgMgr, const MWRender::Renderer& renderer)
+SettingsWindow::SettingsWindow(
+    Disk::FileSystem& disk,
+    Files::ConfigurationManager& cfgMgr,
+    const MWRender::Renderer& renderer
+)
     : WindowBase("openmw_settings_window.layout")
     , mRenderer(renderer)
     , mUpscalers(renderer.getUpscalers())
+    , mDisk(disk)
     , mCfgMgr(cfgMgr) {
     // One cell to a step, over the range the setting's own category states
     MyGUI::ScrollBar* distantLand = nullptr;
@@ -941,7 +946,7 @@ void SettingsWindow::onOpen() {
 
 void SettingsWindow::onClose() {
     // Save user settings
-    Settings::Manager::saveUser(mCfgMgr.getUserConfigPath() / "settings.cfg");
+    Settings::Manager::saveUser(mDisk, mCfgMgr.getUserConfigPath() / "settings.cfg");
     MWBase::Environment::get().getLuaManager()->savePermanentStorage(mCfgMgr.getUserConfigPath());
     MWBase::Environment::get().getInputManager()->saveBindings();
 }

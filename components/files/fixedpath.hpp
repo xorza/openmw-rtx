@@ -53,7 +53,9 @@ struct FixedPath {
      */
     const std::filesystem::path& getLocalPath() const { return mLocalPath; }
 
-    std::vector<std::filesystem::path> getInstallPaths() const { return mPath.getInstallPaths(); }
+    std::vector<std::filesystem::path> getInstallPaths(Disk::FileSystem& disk) const {
+        return mPath.getInstallPaths(disk);
+    }
 
     const std::filesystem::path& getGlobalDataPath() const { return mGlobalDataPath; }
 

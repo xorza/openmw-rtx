@@ -19,6 +19,10 @@
 #include "featurebytes.hpp"
 #include "upscaleinputs.hpp"
 
+namespace Disk {
+class FileSystem;
+}
+
 namespace RtxVulkan::Dlss {
 class Application;
 }
@@ -59,7 +63,11 @@ public:
     /// Whether DLSS runs on a device of `driver` with the player's library looked for in
     /// `folders`, as far as the facts before an attempt say: the device first, then the library,
     /// whatever the run chose, so a run that chose FSR still offers DLSS for the next start.
-    static DlssAvailability availabilityOn(const DriverProfile& driver, const DlssLibrary::Folders& folders);
+    static DlssAvailability availabilityOn(
+        Disk::FileSystem& disk,
+        const DriverProfile& driver,
+        const DlssLibrary::Folders& folders
+    );
 
     /// Throws `UpscalerRefused`, naming why, where the driver, the card or the library refuses.
     /// @param application what NGX is told of the application, which outlives this.

@@ -240,7 +240,8 @@ TEST_F(RtxDeviceTest, aShaderSetOutOfNameOrderOrNamingAModuleTwiceIsRefused) {
         TestingOpenMW::expectDies(
             [&] {
                 const Device device(
-                    instance, PhysicalDevice::select(instance.getHandle(), {}), Rtx::ShaderSet{ .mModules = modules },
+                    Testing::getThreads(), Testing::getDisk(), instance,
+                    PhysicalDevice::select(instance.getHandle(), {}), Rtx::ShaderSet{ .mModules = modules },
                     PipelineCacheSpec{}, DeviceReport{}
                 );
             },

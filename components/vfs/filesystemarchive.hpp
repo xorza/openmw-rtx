@@ -1,11 +1,17 @@
 #pragma once
 
+#include <cstddef>
 #include <filesystem>
+#include <map>
 #include <string>
 #include <vector>
 
 #include "archive.hpp"
 #include "file.hpp"
+
+namespace Disk {
+class FileSystem;
+}
 
 namespace Loading {
 class Listener;
@@ -15,7 +21,7 @@ namespace VFS {
 
 class FileSystemArchiveFile : public File {
 public:
-    explicit FileSystemArchiveFile(std::filesystem::path path);
+    FileSystemArchiveFile(Disk::FileSystem& disk, std::filesystem::path path);
 
     Files::IStreamPtr open() override;
 
@@ -26,6 +32,7 @@ public:
     std::string getStem() const override;
 
 private:
+    Disk::FileSystem& mDisk;
     std::filesystem::path mPath;
 };
 
@@ -35,6 +42,7 @@ public:
     /// @param ignoredNames File names skipped while indexing, compared case-insensitively; a name ending in '/'
     /// names a directory, which is skipped with everything under it.
     FileSystemArchive(
+        Disk::FileSystem& disk,
         std::filesystem::path path,
         const std::vector<std::string>& ignoredNames,
         Loading::Listener* listener = nullptr
@@ -47,6 +55,20 @@ public:
     std::string getDescription() const override;
 
 private:
+    /// What one walk of the folders is made with.
+    struct Walk {
+        Disk::FileSystem& mDisk;
+        const std::vector<std::string>& mIgnoredNames;
+        Loading::Listener* mListener;
+        std::size_t mPrefix = 0;
+
+        /// The folders the walk stands in, from the archive's own.
+        std::vector<std::filesystem::path> mFolders;
+    };
+
+    void index(Walk& walk, const std::filesystem::path& folder);
+    void indexFile(const Walk& walk, const std::filesystem::path& file);
+
     std::map<VFS::Path::Normalized, FileSystemArchiveFile, std::less<>> mIndex;
     std::filesystem::path mPath;
 };

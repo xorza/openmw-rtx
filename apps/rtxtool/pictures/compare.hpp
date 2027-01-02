@@ -13,6 +13,10 @@
 #include <apps/rtxtool/model/pictureshelf.hpp>
 #include <components/common/language/result.hpp>
 
+namespace Disk {
+class FileSystem;
+}
+
 namespace RtxTool {
 
 /// What two renderings of one picture came to: a magnitude and not a verdict, because "worst 2 of
@@ -148,7 +152,11 @@ std::optional<double> fireflyShare(const PngImage& picture, const PngImage& refe
 /// not where it cannot. The pictures are written over their references before the two
 /// directories are read, so one directory named twice judges every picture the same: `shot`
 /// and then `shot --against=shot` is the pair this refuses.
-Result<void, std::string> checkAgainst(const std::filesystem::path& out, const std::filesystem::path& against);
+Result<void, std::string> checkAgainst(
+    Disk::FileSystem& disk,
+    const std::filesystem::path& out,
+    const std::filesystem::path& against
+);
 
 /// Says what moved in the pictures a run wrote into `wrote`, kept on `drawn` as they were written,
 /// since `against`: a directory an earlier run wrote on this machine, never a corpus in the tree,
@@ -161,6 +169,7 @@ Result<void, std::string> checkAgainst(const std::filesystem::path& out, const s
 /// the frame, or nothing composed it past the trace, the hashes hold the same bytes. Where the wavelet
 /// composed it they cannot tell the card's last bit from a change, and the picture is what is held.
 ExitStatus compareRuns(
+    Disk::FileSystem& disk,
     const PictureShelf& drawn,
     const std::filesystem::path& wrote,
     const std::filesystem::path& against,

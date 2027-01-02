@@ -3,6 +3,7 @@
 
 #include <gtest/gtest.h>
 
+#include <components/disk/filesystem.hpp>
 #include <components/files/conversion.hpp>
 #include <components/lua/luastate.hpp>
 #include <components/lua/utilpackage.hpp>
@@ -13,13 +14,14 @@ namespace {
 /// reads of `openmw.core`, with every lamp and position read back as a string of its numbers.
 class SurfaceLightTest : public testing::Test {
 protected:
+    Disk::FileSystem mDisk;
     LuaUtil::LuaState mLuaState{ nullptr, nullptr };
 
     SurfaceLightTest() {
         const std::filesystem::path root{ OPENMW_PROJECT_SOURCE_DIR };
         const std::filesystem::path script
             = root / "files" / "data-mw" / "scripts" / "omw" / "surfacelight" / "common.lua";
-        mLuaState.addInternalLibSearchPath(root / "components" / "lua");
+        mLuaState.addInternalLibSearchPath(mDisk, root / "components" / "lua");
         mLuaState.protectedCall([&](LuaUtil::LuaView& view) {
             sol::state_view& lua = view.sol();
             lua["util"] = LuaUtil::initUtilPackage(lua);

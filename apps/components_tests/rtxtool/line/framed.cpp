@@ -11,6 +11,7 @@
 #include <apps/openmw/mwrender/rtx/run/rtxsettings.hpp>
 #include <apps/rtxtool/line/framed.hpp>
 #include <apps/rtxtool/line/toolline.hpp>
+#include <components/disk/filesystem.hpp>
 #include <components/rtx/frame/reconstruction.hpp>
 #include <components/sdlutil/vsyncmode.hpp>
 #include <components/settings/categories/camera.hpp>
@@ -33,13 +34,14 @@ namespace {
 /// `true` in any case, text as it is; a setting the file does not name, or a number that is not
 /// finite, is refused naming the setting. Read when made, so a file gone after says the same.
 TEST(RtxShippedDefaultsTest, theShippedFileIsReadOnceAndAskedAsTheGameReadsIt) {
+    Disk::FileSystem disk;
     const std::filesystem::path file = TestingOpenMW::currentTestDirPath() / "shipped-defaults.bin";
     std::ofstream(file, std::ios::binary) << TestingOpenMW::encodeBase64(
         "[Camera]\nviewing distance = 7168.5\n[Terrain]\nobject paging = TRUE\n"
         "[General]\nanisotropy = 4\n[Shaders]\nnormal map pattern = _n\n"
         "[RTX]\ndistant land cells = inf\n"
     );
-    const ShippedDefaults shipped(file);
+    const ShippedDefaults shipped(disk, file);
 
     EXPECT_EQ(shipped.get(Settings::camera().mViewingDistance), 7168.5f);
     EXPECT_TRUE(shipped.get(Settings::terrain().mObjectPaging));
@@ -57,7 +59,7 @@ TEST(RtxShippedDefaultsTest, theShippedFileIsReadOnceAndAskedAsTheGameReadsIt) {
     // An unpacked file is no Base64, and is refused as that and not read as something else.
     std::ofstream(file, std::ios::binary) << "[Camera]\nviewing distance = 7168.5\n";
     EXPECT_THAT(
-        Rtx::Testing::refusalOf([&] { const ShippedDefaults unpacked(file); }),
+        Rtx::Testing::refusalOf([&] { const ShippedDefaults unpacked(disk, file); }),
         testing::HasSubstr("Could not decode Base64 file")
     );
 }
@@ -65,6 +67,7 @@ TEST(RtxShippedDefaultsTest, theShippedFileIsReadOnceAndAskedAsTheGameReadsIt) {
 /// The shipped file every setting a measured run reads is named in, each a value of its own
 /// so a test tells them apart.
 ShippedDefaults everyShipped() {
+    Disk::FileSystem disk;
     const std::filesystem::path file = TestingOpenMW::currentTestDirPath() / "every-shipped.bin";
     std::ofstream(file, std::ios::binary) << TestingOpenMW::encodeBase64(
         "[RTX]\ndistant land cells = 3.5\n[Camera]\nviewing distance = 7168\n"
@@ -73,7 +76,7 @@ ShippedDefaults everyShipped() {
         "[General]\nanisotropy = 8\n[Video]\ngamma = 1.25\n"
         "[Shaders]\napply lighting to environment maps = true\n"
     );
-    ShippedDefaults shipped(file);
+    ShippedDefaults shipped(disk, file);
     return shipped;
 }
 

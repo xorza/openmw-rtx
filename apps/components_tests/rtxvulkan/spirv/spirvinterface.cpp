@@ -17,6 +17,7 @@
 #include <spirv/unified1/spirv.hpp>
 
 #include <components/crashcatcher/notes/inputerror.hpp>
+#include <components/disk/filesystem.hpp>
 #include <components/files/conversion.hpp>
 #include <components/rtx/shaders/gbuffer.h>
 #include <components/rtx/shaders/storageformat.h>
@@ -35,7 +36,8 @@
 namespace RtxVulkan {
 namespace {
 ModuleInterface interfaceOf(const char* module, const char* directory = OPENMW_RTX_SHADER_DIR) {
-    return readInterface(readSpirv(std::filesystem::path(directory) / module));
+    Disk::FileSystem disk;
+    return readInterface(readSpirv(disk, std::filesystem::path(directory) / module));
 }
 
 std::vector<ModuleBinding> bindingsOf(const char* module) {
@@ -45,13 +47,14 @@ std::vector<ModuleBinding> bindingsOf(const char* module) {
 /// Calls `visit` with the name and the words of every module the build ships, which are some.
 template <std::invocable<const std::string&, const std::vector<std::uint32_t>&> Visit>
 void forEachShippedModule(Visit&& visit) {
+    Disk::FileSystem disk;
     std::size_t modules = 0;
     for (const std::filesystem::directory_entry& entry : std::filesystem::directory_iterator(OPENMW_RTX_SHADER_DIR)) {
         if (entry.path().extension() != ".spv") {
             continue;
         }
         ++modules;
-        visit(Files::pathToUnicodeString(entry.path().filename()), readSpirv(entry.path()));
+        visit(Files::pathToUnicodeString(entry.path().filename()), readSpirv(disk, entry.path()));
     }
     EXPECT_GT(modules, 0u) << "no module in " << OPENMW_RTX_SHADER_DIR;
 }
@@ -293,8 +296,10 @@ std::uint64_t sharedBytesMost(const std::string& name, const std::vector<std::ui
 /// **An array a specialization constant sizes is counted at each of its sizes**, by hand off each module's
 /// GLSL: a square's side is the workgroup's eight pixels and its reach on both sides.
 TEST(RtxSpirvInterfaceTest, sharedMemoryIsCountedAtEverySpecialization) {
-    const auto readShipped
-        = [](const std::string& name) { return readSpirv(std::filesystem::path(OPENMW_RTX_SHADER_DIR) / name); };
+    Disk::FileSystem disk;
+    const auto readShipped = [&disk](const std::string& name) {
+        return readSpirv(disk, std::filesystem::path(OPENMW_RTX_SHADER_DIR) / name);
+    };
 
     // The classification's square is 8 + 2·8 = 24: three rows of words, 3·24·4 = 288, the widest penumbra's
     // word, 4, and the columns' pairs, 8·24·8 = 1536. The shares and their squares beside them are one row
@@ -510,6 +515,7 @@ TEST(RtxSpirvInterfaceTest, onlyTheTracesStagesBindItsStageImages) {
 /// textures as images in an array of no stated length, which is a count of nought, and the
 /// samplers a read pairs them with, `TEXTURE_SAMPLERS` of them.
 TEST(RtxSpirvInterfaceTest, aStructureAndAnArrayOfNoLengthAreReadAsWhatTheyAre) {
+    Disk::FileSystem disk;
     const std::vector<ModuleBinding> bindings = bindingsOf("visibility.comp.spv");
     EXPECT_TRUE(std::ranges::any_of(bindings, [](const ModuleBinding& bound) {
         return bound.mKind == DescriptorKind::AccelerationStructure && bound.mCount == 1;
@@ -527,7 +533,7 @@ TEST(RtxSpirvInterfaceTest, aStructureAndAnArrayOfNoLengthAreReadAsWhatTheyAre) 
     // **A module cut short is refused as the installation's**, as its file is: the pane
     // filter's words to the first word of its first instruction longer than one, whose length
     // then runs past the end.
-    std::vector<std::uint32_t> cut = readSpirv(std::filesystem::path(OPENMW_RTX_SHADER_DIR) / "pane.comp.spv");
+    std::vector<std::uint32_t> cut = readSpirv(disk, std::filesystem::path(OPENMW_RTX_SHADER_DIR) / "pane.comp.spv");
     std::size_t at = 5;
     while ((cut[at] >> 16) < 2) {
         at += cut[at] >> 16;

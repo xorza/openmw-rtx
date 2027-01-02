@@ -24,6 +24,7 @@
 
 namespace MWInput {
 InputManager::InputManager(
+    Disk::FileSystem& disk,
     MWRender::Renderer& renderer,
     std::unique_ptr<SDLUtil::InputWrapper> inputWrapper,
     const std::filesystem::path& userFile,
@@ -32,13 +33,14 @@ InputManager::InputManager(
     const std::filesystem::path& controllerBindingsFile
 )
     : mInputWrapper(std::move(inputWrapper))
-    , mBindingsManager(std::make_unique<BindingsManager>(userFile, userFileExists))
+    , mBindingsManager(std::make_unique<BindingsManager>(disk, userFile, userFileExists))
     , mControlSwitch(std::make_unique<ControlSwitch>())
     , mActionManager(std::make_unique<ActionManager>(mBindingsManager.get(), renderer))
     , mKeyboardManager(std::make_unique<KeyboardManager>(mBindingsManager.get(), renderer.getWindow()))
     , mMouseManager(std::make_unique<MouseManager>(mBindingsManager.get(), mInputWrapper.get(), renderer))
     , mControllerManager(
           std::make_unique<ControllerManager>(
+              disk,
               mBindingsManager.get(),
               mMouseManager.get(),
               renderer.getWindow(),

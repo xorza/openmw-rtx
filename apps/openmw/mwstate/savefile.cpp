@@ -15,8 +15,8 @@ SaveVersionTooOldError::SaveVersionTooOldError(const ESM::FormatVersion version)
 SaveVersionTooNewError::SaveVersionTooNewError(const ESM::FormatVersion version)
     : SaveFormatVersionError(version, "format version " + std::to_string(version) + " is too new") {}
 
-ESM::SavedGame openSave(ESM::ESMReader& reader, const std::filesystem::path& file) {
-    reader.open(file);
+ESM::SavedGame openSave(Disk::FileSystem& disk, ESM::ESMReader& reader, const std::filesystem::path& file) {
+    reader.open(disk, file);
 
     const ESM::FormatVersion version = reader.getFormatVersion();
     if (version > ESM::CurrentSaveGameFormatVersion) {

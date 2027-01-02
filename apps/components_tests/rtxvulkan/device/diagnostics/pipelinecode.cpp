@@ -7,6 +7,7 @@
 
 #include <gtest/gtest.h>
 
+#include <components/disk/filesystem.hpp>
 #include <components/rtxvulkan/device/diagnostics/pipelinecode.hpp>
 #include <components/testing/util.hpp>
 
@@ -46,8 +47,9 @@ TEST(RtxPipelineCodeTest, theFormsStandUnderTheirHeadingsInTheDriversOrder) {
 /// once wrote one, the last over the first two; a name of its own starts its own count; and
 /// the folder is made where it was not.
 TEST(RtxPipelineCodeTest, pipelinesThatShareANameWriteBesideEachOther) {
+    Disk::FileSystem disk;
     const std::filesystem::path folder = TestingOpenMW::currentTestDirPath() / "code";
-    PipelineCodeFolder code(folder);
+    PipelineCodeFolder code(disk, folder);
     ASSERT_TRUE(std::filesystem::is_directory(folder));
 
     const auto written = [&](const std::filesystem::path& name) {

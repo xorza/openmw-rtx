@@ -12,6 +12,14 @@
 #include <components/rtx/preprocess/passkit/contentstats.hpp>
 #include <components/rtx/preprocess/texturehands.hpp>
 
+namespace Disk {
+class FileSystem;
+}
+
+namespace Threads {
+class ThreadSystem;
+}
+
 namespace ContentStore {
 class Store;
 }
@@ -34,9 +42,14 @@ class KeptSources;
 /// hands' threads holding its parts by address.
 class ContentPipeline {
 public:
+    /// @param threads what its threads are started by, which outlives this.
+    /// @param disk what the store's files are reached through, which outlives this.
     /// @param store where the content store stands (`RunSetup::mContentStore`), or nothing for none.
-    /// @param threads how many threads derive and how many read texels at once.
-    ContentPipeline(const std::optional<std::filesystem::path>& store, std::size_t threads);
+    ContentPipeline(
+        Threads::ThreadSystem& threads,
+        Disk::FileSystem& disk,
+        const std::optional<std::filesystem::path>& store
+    );
 
     ContentPipeline(const ContentPipeline&) = delete;
     ContentPipeline& operator=(const ContentPipeline&) = delete;
@@ -68,6 +81,8 @@ private:
         void operator()(Resource::SceneManager* scene) const noexcept;
     };
 
+    Threads::ThreadSystem& mThreads;
+
     /// **What the made chains are read into** (`Rtx::TextureHands::sPoolBytes`): ahead of the hands, which hold
     /// its buffers, as this is ahead of residency, whose arrivals do.
     BufferPool mTexelPool{ Rtx::TextureHands::sPoolBytes };
@@ -87,7 +102,7 @@ private:
     /// What is derived of a model where a loader first loads it: each geometry's fold, kept on it.
     Rtx::ModelDerivation mModels;
 
-    /// Read and with their chains made again on `threads` threads. Made by `attach`.
+    /// Read and with their chains made again. Made by `attach`.
     std::optional<Rtx::TextureHands> mHands;
 
     /// The headers the image manager is handed, over the session's records. Made by `attach`.
@@ -99,7 +114,5 @@ private:
     /// outlive this, and whatever loads a model has ended by then.
     std::unique_ptr<Resource::ImageManager, TakesDerivationBack> mDerivesHeaders;
     std::unique_ptr<Resource::SceneManager, TakesDerivationBack> mDerivesModels;
-
-    std::size_t mThreads;
 };
 } // namespace MWRender

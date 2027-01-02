@@ -30,38 +30,47 @@ struct CheckRow {
     /// A claim a stop is not shaped for answers something else, so it is left out rather
     /// than counted as a failure: a crossing count needs a route to cross anything with,
     /// and only the view says whether there is one.
-    bool (*mCanAsk)(const Stop& stop, const Rtx::RenderProfile& profile);
+    bool (*mCanAsk)(const Stop& stop, const MWRender::RunSetup& setup);
 };
 
-constexpr bool always(const Stop&, const Rtx::RenderProfile&) {
+constexpr bool always(const Stop&, const MWRender::RunSetup&) {
     return true;
 }
 
-constexpr bool routed(const Stop& stop, const Rtx::RenderProfile&) {
+constexpr bool routed(const Stop& stop, const MWRender::RunSetup&) {
     return stop.mSchedule.getRoute() != nullptr;
 }
 
 /// A route or a track arrives at cells, and an arrival that rebuilds the scene, or places it twice in one
 /// frame, drains the ring.
-constexpr bool unrouted(const Stop& stop, const Rtx::RenderProfile&) {
+constexpr bool unrouted(const Stop& stop, const MWRender::RunSetup&) {
     return std::holds_alternative<Stands>(stop.mSchedule.mMotion);
 }
 
 /// **Asked of a stop that stands still.** A route or a track leaves the camera wherever it flew to and
 /// `Stand` names only where it set off from, so the two legitimately differ by the whole flight.
-constexpr bool standingStill(const Stop& stop, const Rtx::RenderProfile& profile) {
-    return stop.mPlace.mStand.mEye.has_value() && !stop.mSchedule.mFreeCamera && unrouted(stop, profile);
+constexpr bool standingStill(const Stop& stop, const MWRender::RunSetup& setup) {
+    return stop.mPlace.mStand.mEye.has_value() && !stop.mSchedule.mFreeCamera && unrouted(stop, setup);
 }
 
 /// A stop that names its weather and turns none: one that turns stands under each weather of
 /// the turn in its time.
-constexpr bool namesItsSky(const Stop& stop, const Rtx::RenderProfile&) {
+constexpr bool namesItsSky(const Stop& stop, const MWRender::RunSetup&) {
     return stop.mPlace.mSky.mWeather.has_value() && stop.mSchedule.mTurnThrough.empty();
 }
 
+/// A claim on what the device did, which an empty frame would hold true of nothing.
+constexpr bool drawn(const Stop&, const MWRender::RunSetup& setup) {
+    return setup.mBackend != MWRender::RtxBackend::Null;
+}
+
+constexpr bool drawnUnrouted(const Stop& stop, const MWRender::RunSetup& setup) {
+    return drawn(stop, setup) && unrouted(stop, setup);
+}
+
 /// A hold a run did not ask for cannot come out short.
-constexpr bool held(const Stop&, const Rtx::RenderProfile& profile) {
-    return profile.mStressOverlapMs > 0.0;
+constexpr bool held(const Stop& stop, const MWRender::RunSetup& setup) {
+    return drawn(stop, setup) && setup.mRun.mProfile.mStressOverlapMs > 0.0;
 }
 
 /// Every check, the word it is asked for by, and when it may be asked.
@@ -83,9 +92,9 @@ constexpr std::array sChecks{
     CheckRow{ Check::CameraStands, "camera-stands", standingStill },
     CheckRow{ Check::SkyNamed, "sky-named", namesItsSky },
     CheckRow{ Check::CrossingsAppend, "crossings-append", routed },
-    CheckRow{ Check::FramesOverlap, "frames-overlap", unrouted },
+    CheckRow{ Check::FramesOverlap, "frames-overlap", drawnUnrouted },
     CheckRow{ Check::QueueHeld, "queue-held", held },
-    CheckRow{ Check::Finite, "finite", always },
+    CheckRow{ Check::Finite, "finite", drawn },
 };
 
 constexpr std::array<Check, sChecks.size()> sEvery = [] {
@@ -115,8 +124,8 @@ std::span<const Check> everyCheck() {
     return sEvery;
 }
 
-bool canAsk(const Check check, const Stop& stop, const Rtx::RenderProfile& profile) {
-    return rowOf(check).mCanAsk(stop, profile);
+bool canAsk(const Check check, const Stop& stop, const MWRender::RunSetup& setup) {
+    return rowOf(check).mCanAsk(stop, setup);
 }
 
 std::uint32_t HeldFrames::under(const Rtx::FrameExtents& traced) const {

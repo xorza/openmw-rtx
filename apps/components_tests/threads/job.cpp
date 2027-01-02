@@ -10,6 +10,7 @@
 #include <components/testing/bound.hpp>
 #include <components/threads/job.hpp>
 #include <components/threads/jobprogress.hpp>
+#include <components/threads/threadsystem.hpp>
 
 namespace Threads {
 namespace {
@@ -43,9 +44,10 @@ TEST(JobTest, progressIsHeldShortOfTheCountUntilFinished) {
 /// work makes three of four steps and holds; the count says three of four however long a
 /// caller waits, and only the work's return makes it four.
 TEST(JobTest, aJobIsCountedAsItGoesAndDoneOnlyOnceItReturns) {
+    Threads::ThreadSystem threads(2);
     std::atomic<bool> release{ false };
     Job job;
-    job.start("counted", 4, [&](const std::stop_token&, Job& self) {
+    job.start(threads, "counted", 4, [&](const std::stop_token&, Job& self) {
         self.advance();
         self.advance();
         self.advance();
@@ -76,8 +78,9 @@ TEST(JobTest, aJobIsCountedAsItGoesAndDoneOnlyOnceItReturns) {
 
 /// What the work threw is thrown to every wait, the bounded one included.
 TEST(JobTest, whatTheWorkThrewIsThrownToEveryWait) {
+    Threads::ThreadSystem threads(2);
     Job job;
-    job.start("thrower", 1, [](const std::stop_token&, Job&) { throw std::runtime_error("broken"); });
+    job.start(threads, "thrower", 1, [](const std::stop_token&, Job&) { throw std::runtime_error("broken"); });
 
     EXPECT_THROW(job.wait(), std::runtime_error);
     EXPECT_THROW(job.wait(), std::runtime_error);
@@ -87,11 +90,12 @@ TEST(JobTest, whatTheWorkThrewIsThrownToEveryWait) {
 /// **A job going away stops its work** rather than waiting it out: the work runs until its
 /// token says stop, which only the job's going away asks.
 TEST(JobTest, aJobGoingAwayStopsItsWork) {
+    Threads::ThreadSystem threads(2);
     std::atomic<bool> started{ false };
     std::atomic<bool> sawStop{ false };
     {
         Job job;
-        job.start("endless", 1, [&](const std::stop_token& stop, Job&) {
+        job.start(threads, "endless", 1, [&](const std::stop_token& stop, Job&) {
             started = true;
             for (const TestingOpenMW::WaitBound bound(TestingOpenMW::sHandOverPatience); !stop.stop_requested();) {
                 if (bound.passed()) {

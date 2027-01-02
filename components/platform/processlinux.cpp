@@ -29,6 +29,8 @@
 #include <sys/syscall.h>
 #include <unistd.h>
 
+#include <components/common/language/result.hpp>
+
 #include "folder.hpp"
 #include "kernelfilelinux.hpp"
 #include "linuxtext.hpp"
@@ -163,12 +165,13 @@ std::optional<DriverMemory> driverMemory() {
     // device is two files of one client, which read the process's memory twice.
     std::optional<DriverMemory> summed;
     std::vector<std::uint64_t> counted;
-    const std::optional<std::vector<std::filesystem::directory_entry>> files = listFolder("/proc/self/fdinfo");
-    if (!files.has_value()) {
+    const Result<std::vector<std::filesystem::directory_entry>, std::error_code> files
+        = listFolder("/proc/self/fdinfo");
+    if (!files.isOk()) {
         return std::nullopt;
     }
     std::array<char, 8192> buffer{};
-    for (const std::filesystem::directory_entry& entry : *files) {
+    for (const std::filesystem::directory_entry& entry : files.value()) {
         const std::optional<std::string_view> text = KernelFile::read(entry.path().c_str(), buffer);
         if (!text.has_value()) {
             continue;
@@ -223,11 +226,12 @@ bool keepThreadsTo(const std::span<const std::uint32_t> cpus) {
     std::set<pid_t> kept;
     for (bool found = true; found;) {
         found = false;
-        const std::optional<std::vector<std::filesystem::directory_entry>> threads = listFolder("/proc/self/task");
-        if (!threads.has_value()) {
+        const Result<std::vector<std::filesystem::directory_entry>, std::error_code> threads
+            = listFolder("/proc/self/task");
+        if (!threads.isOk()) {
             return false;
         }
-        for (const std::filesystem::directory_entry& entry : *threads) {
+        for (const std::filesystem::directory_entry& entry : threads.value()) {
             pid_t thread = 0;
             const std::string name = entry.path().filename().native();
             if (std::from_chars(name.data(), name.data() + name.size(), thread).ec != std::errc{}

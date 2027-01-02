@@ -5,8 +5,8 @@
 #include <cstdint>
 #include <filesystem>
 #include <format>
-#include <fstream>
 #include <regex>
+#include <sstream>
 
 #include <MyGUI_Button.h>
 #include <MyGUI_EditBox.h>
@@ -22,17 +22,21 @@
 #include <apps/openmw/mwscript/interpretercontext.hpp>
 #include <apps/openmw/mwworld/class.hpp>
 #include <apps/openmw/mwworld/esmstore.hpp>
+#include <components/common/language/result.hpp>
 #include <components/common/text/utf8stream.hpp>
 #include <components/compiler/exception.hpp>
 #include <components/compiler/extensions0.hpp>
 #include <components/compiler/lineparser.hpp>
 #include <components/compiler/locals.hpp>
 #include <components/compiler/scanner.hpp>
+#include <components/disk/filesystem.hpp>
 #include <components/esm/defs.hpp>
 #include <components/files/conversion.hpp>
 #include <components/interpreter/interpreter.hpp>
+#include <components/platform/wholefile.hpp>
 #include <components/settings/values.hpp>
 
+#include "consolehistory.hpp"
 #include "textcolours.hpp"
 
 namespace {
@@ -141,8 +145,15 @@ void Console::listNames() {
     }
 }
 
-Console::Console(std::int32_t w, std::int32_t h, bool consoleOnlyScripts, Files::ConfigurationManager& cfgMgr)
+Console::Console(
+    std::int32_t w,
+    std::int32_t h,
+    bool consoleOnlyScripts,
+    Disk::FileSystem& disk,
+    Files::ConfigurationManager& cfgMgr
+)
     : WindowBase("openmw_console.layout")
+    , mDisk(disk)
     , mCompilerContext(MWScript::CompilerContext::Type_Console)
     , mConsoleOnlyScripts(consoleOnlyScripts)
     , mCfgMgr(cfgMgr) {
@@ -176,12 +187,6 @@ Console::Console(std::int32_t w, std::int32_t h, bool consoleOnlyScripts, Files:
 
     // command history file
     initConsoleHistory();
-}
-
-Console::~Console() {
-    if (mCommandHistoryFile && mCommandHistoryFile.is_open()) {
-        mCommandHistoryFile.close();
-    }
 }
 
 void Console::onOpen() {
@@ -239,15 +244,14 @@ void Console::execute(const std::string& command) {
 }
 
 void Console::executeFile(const std::filesystem::path& path) {
-    std::ifstream stream(path);
-
-    if (!stream.is_open()) {
+    Result<std::string, Platform::IoError> text = mDisk.readText(path);
+    if (!text.isOk()) {
         printError(
-            "Failed to open script file \"" + Files::pathToUnicodeString(path)
-            + "\": " + std::generic_category().message(errno)
+            "Failed to open script file \"" + Files::pathToUnicodeString(path) + "\": " + text.error().mCode.message()
         );
         return;
     }
+    std::istringstream stream(std::move(text.value()));
 
     std::string line;
     while (std::getline(stream, line)) {
@@ -349,8 +353,8 @@ void Console::acceptCommand(MyGUI::EditBox* /*sender*/) {
     if (mCommandHistory.empty() || mCommandHistory.back() != cm) {
         mCommandHistory.push_back(cm);
 
-        if (mCommandHistoryFile && mCommandHistoryFile.good()) {
-            mCommandHistoryFile << cm << std::endl;
+        if (mCommandHistoryFile.isOpen()) {
+            mCommandHistoryFile.write(cm + "\n");
         }
     }
     mCurrent = mCommandHistory.end();
@@ -741,38 +745,11 @@ void Console::resetReference() {
 }
 
 void Console::initConsoleHistory() {
-    const auto filePath = mCfgMgr.getUserConfigPath() / "console_history.txt";
-    const std::size_t retrievalLimit = Settings::general().mConsoleHistoryBufferSize;
-
-    // Read the previous session's commands from the file
-    if (retrievalLimit > 0) {
-        std::ifstream historyFile(filePath);
-        std::string line;
-        while (std::getline(historyFile, line)) {
-            // Truncate the list if it exceeds the retrieval limit
-            if (mCommandHistory.size() >= retrievalLimit) {
-                mCommandHistory.pop_front();
-            }
-            mCommandHistory.push_back(line);
-        }
-        historyFile.close();
-    }
-
+    ConsoleHistory history = openConsoleHistory(
+        mDisk, mCfgMgr.getUserConfigPath() / "console_history.txt", Settings::general().mConsoleHistoryBufferSize
+    );
+    mCommandHistory = std::move(history.mCommands);
+    mCommandHistoryFile = std::move(history.mFile);
     mCurrent = mCommandHistory.end();
-    try {
-        mCommandHistoryFile.exceptions(std::fstream::failbit | std::fstream::badbit);
-        mCommandHistoryFile.open(filePath, std::ios_base::trunc);
-
-        //  Update the history file
-        for (const auto& histObj : mCommandHistory) {
-            mCommandHistoryFile << histObj << std::endl;
-        }
-        mCommandHistoryFile.close();
-
-        mCommandHistoryFile.open(filePath, std::ios_base::app);
-    } catch (const std::ios_base::failure& e) {
-        Log(Debug::Error) << "Error: Failed to write to console history file " << filePath << " : " << e.what() << " : "
-                          << std::generic_category().message(errno);
-    }
 }
 } // namespace MWGui

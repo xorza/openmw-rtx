@@ -9,15 +9,19 @@
 #include <functional>
 #include <sstream>
 #include <string_view>
+#include <system_error>
 #include <tuple>
 #include <utility>
 
+#include <components/common/language/result.hpp>
 #include <components/common/text/algorithm.hpp>
 #include <components/common/text/utf8stream.hpp>
 #include <components/debug/debuglog.hpp>
+#include <components/disk/filesystem.hpp>
 #include <components/esm/defs.hpp>
 #include <components/esm3/esmreader.hpp>
 #include <components/files/conversion.hpp>
+#include <components/platform/filestat.hpp>
 
 namespace {
 constexpr std::string_view saveExtension = ".omwsave";
@@ -40,6 +44,17 @@ bool MWState::operator<(const Character& left, const Character& right) {
     return right.mSlots.back() < left.mSlots.back();
 }
 
+std::vector<Disk::Entry> MWState::listSaves(Disk::FileSystem& disk, const std::filesystem::path& folder) {
+    if (const Result<void, std::error_code> made = disk.makeFolders(folder); !made.isOk()) {
+        throw std::filesystem::filesystem_error("the saves' folder could not be made", folder, made.error());
+    }
+    Result<std::vector<Disk::Entry>, std::error_code> entries = disk.list(folder);
+    if (!entries.isOk()) {
+        throw std::filesystem::filesystem_error("the saves could not be listed", folder, entries.error());
+    }
+    return std::move(entries.value());
+}
+
 std::string_view MWState::getFirstGameFile(const std::vector<std::string>& contentFiles) {
     for (const std::string& c : contentFiles) {
         if (Common::ciEndsWith(c, ".esm") || Common::ciEndsWith(c, ".omwgame")) {
@@ -52,10 +67,14 @@ std::string_view MWState::getFirstGameFile(const std::vector<std::string>& conte
 void MWState::Character::addSlot(const std::filesystem::path& path, const std::string& game) {
     Slot slot;
     slot.mPath = path;
-    slot.mTimeStamp = std::filesystem::last_write_time(path);
+    const Result<Platform::FileStat, std::error_code> stat = mDisk.stat(path);
+    if (!stat.isOk()) {
+        throw std::filesystem::filesystem_error("the save's time could not be asked", path, stat.error());
+    }
+    slot.mTimeStamp = stat.value().mModified;
 
     ESM::ESMReader reader;
-    reader.open(slot.mPath);
+    reader.open(mDisk, slot.mPath);
 
     if (reader.getRecName() != ESM::REC_SAVE) {
         return; // invalid save file -> ignore
@@ -95,7 +114,7 @@ void MWState::Character::addSlot(const ESM::SavedGame& profile) {
 
     // Append an index if necessary to ensure a unique file
     std::int32_t i = 0;
-    while (std::filesystem::exists(slot.mPath)) {
+    while (mDisk.exists(slot.mPath)) {
         slot.mPath = mPath / std::format("{} - {}{}", stream.str(), ++i, saveExtension);
     }
 
@@ -105,38 +124,33 @@ void MWState::Character::addSlot(const ESM::SavedGame& profile) {
     mSlots.push_back(std::move(slot));
 }
 
-MWState::Character::Character(std::filesystem::path saves, const std::string& game)
-    : mPath(std::move(saves)) {
-    if (!std::filesystem::is_directory(mPath)) {
-        std::filesystem::create_directories(mPath);
-    } else {
-        for (const auto& iter : std::filesystem::directory_iterator(mPath)) {
-            // Skip files that aren't saves, e.g. a temporary file left by an interrupted save.
-            if (!Common::ciEndsWith(Files::pathToUnicodeString(iter.path().filename()), saveExtension)) {
-                continue;
-            }
-
-            try {
-                addSlot(iter, game);
-            } catch (const std::exception& e) {
-                Log(Debug::Warning) << "Failed to add slot for game \"" << game << "\" save " << iter << ": "
-                                    << e.what();
-            }
+MWState::Character::Character(Disk::FileSystem& disk, std::filesystem::path saves, const std::string& game)
+    : mDisk(disk)
+    , mPath(std::move(saves)) {
+    for (const Disk::Entry& entry : listSaves(mDisk, mPath)) {
+        // Skip files that aren't saves, e.g. a temporary file left by an interrupted save.
+        if (!Common::ciEndsWith(Files::pathToUnicodeString(entry.mPath.filename()), saveExtension)) {
+            continue;
         }
 
-        std::ranges::sort(mSlots, std::less<>{});
+        try {
+            addSlot(entry.mPath, game);
+        } catch (const std::exception& e) {
+            Log(Debug::Warning) << "Failed to add slot for game \"" << game << "\" save " << entry.mPath << ": "
+                                << e.what();
+        }
     }
+
+    std::ranges::sort(mSlots, std::less<>{});
 }
 
 void MWState::Character::cleanup() {
     if (mSlots.empty()) {
-        // All slots are gone, no need to keep the empty directory
-        if (std::filesystem::is_directory(mPath)) {
-            // Extra safety check to make sure the directory is empty (e.g. slots failed to parse header)
-            std::filesystem::directory_iterator it(mPath);
-            if (it == std::filesystem::directory_iterator()) {
-                std::filesystem::remove_all(mPath);
-            }
+        // All slots are gone, no need to keep the empty directory. One that still holds something, as a save whose
+        // header would not parse, is not removed, which the system would do where it is a link.
+        if (const Result<std::vector<Disk::Entry>, std::error_code> left = mDisk.list(mPath);
+            left.isOk() && left.value().empty()) {
+            std::ignore = mDisk.remove(mPath);
         }
     }
 }
@@ -155,7 +169,9 @@ void MWState::Character::deleteSlot(const Slot* slot) {
         throw std::logic_error("slot not found");
     }
 
-    std::filesystem::remove(slot->mPath);
+    if (const Result<bool, std::error_code> removed = mDisk.remove(slot->mPath); !removed.isOk()) {
+        throw std::filesystem::filesystem_error("the save could not be removed", slot->mPath, removed.error());
+    }
 
     mSlots.erase(mSlots.begin() + index);
 }

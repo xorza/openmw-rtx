@@ -3,17 +3,22 @@
 #include <condition_variable>
 #include <cstddef>
 #include <cstdint>
-#include <mutex>
 #include <optional>
-#include <thread>
 #include <variant>
 #include <vector>
 
 #include <vulkan/vulkan_core.h>
 
+#include <components/common/locking/condition.hpp>
+#include <components/common/locking/mutex.hpp>
 #include <components/rtx/residency/slotledger.hpp>
+#include <components/threads/thread.hpp>
 
 #include "memory.hpp"
+
+namespace Threads {
+class ThreadSystem;
+}
 
 namespace RtxVulkan {
 /// A block the supply made, or the device's refusal of it.
@@ -32,7 +37,7 @@ public:
     static constexpr std::size_t sInFlightMost = 4096;
 
     /// @param allocator what makes and frees the blocks, which outlives this.
-    explicit ChunkSupply(MemoryAllocator& allocator);
+    ChunkSupply(Threads::ThreadSystem& threads, MemoryAllocator& allocator);
 
     ChunkSupply(const ChunkSupply&) = delete;
     ChunkSupply& operator=(const ChunkSupply&) = delete;
@@ -68,14 +73,14 @@ private:
 
     MemoryAllocator& mAllocator;
 
-    mutable std::mutex mMutex;
+    mutable Mutex mMutex{ "chunk supply" };
     std::condition_variable_any mWake;
-    mutable std::condition_variable mIdle;
+    mutable Condition mIdle;
     std::vector<Request> mRequests;
     std::vector<BlockMade> mMade;
     bool mBusy = false;
 
     /// Declared last, so it is joined before the queues it reads go.
-    std::jthread mThread;
+    Threads::Thread mThread;
 };
 } // namespace RtxVulkan
