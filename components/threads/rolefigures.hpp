@@ -12,6 +12,9 @@ class RoleTallies;
 
 namespace Threads {
 /// One kind of thread: every one that was started under one name.
+// A `Label` has no default, so none of these is made without one. The check asks it where a source declares no
+// constructor of this, as under Microsoft's library.
+// NOLINTNEXTLINE(cppcoreguidelines-pro-type-member-init)
 struct RoleFigures {
     Common::Label mRole;
     std::uint32_t mAlive = 0;

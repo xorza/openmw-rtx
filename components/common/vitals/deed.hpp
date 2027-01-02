@@ -64,6 +64,9 @@ constexpr std::string_view nameOf(const Doing doing) {
 }
 
 /// **One note, the same for a lock, a batch and a file**, so what reads them reads one thing.
+// A `Label` has no default, so none of these is made without one. The check asks it where a source declares no
+// constructor of this, as under Microsoft's library.
+// NOLINTNEXTLINE(cppcoreguidelines-pro-type-member-init)
 struct Deed {
     Doing mDoing;
     Label mLabel;
