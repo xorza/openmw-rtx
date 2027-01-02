@@ -101,7 +101,6 @@ Result<void, Platform::IoError> FileSystem::readInto(
         return read;
     }
     FileTable::Row& row = mFiles.rowOf(path);
-    row.mOpens.fetch_add(1, relaxed);
     row.mReads.fetch_add(1, relaxed);
     row.mReadBytes.fetch_add(bytes, relaxed);
     row.mSize.store(bytes, relaxed);

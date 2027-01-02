@@ -683,8 +683,3 @@ the decisions to a new `docs/vitals.md` and to `docs/harness.md`, the list in `t
   waits of the file writer's and the chunk supply's own threads, which end by a stop token, are not noted.
 
 ## Found
-
-- **Entries of the content store are read again and again**: in two legs of a tour one is read 39 times on vanilla and
-  338 on the mod list, and ten more 80 times each. An entry is a prepared model or a chain, so the work of reading it
-  is done again each time.
-- **A texture of a leg is read for twice its size** (`tx_goblinskin.dds`, 2.00 of its size in six reads).

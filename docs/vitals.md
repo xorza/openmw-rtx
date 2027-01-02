@@ -81,6 +81,9 @@ happened to. What threads of one name noted is added up for that kind of thread 
   audio's threads take CPUs from ours.
 - **A file is counted by its path, in the `FileSystem` that opened it**, and a call on it is noted to the thread that
   made it. So a file opened a thousand times shows as one row, and a frame that stood at a disk shows as the frame's.
+- **A file read whole is no open.** Many opens say that a reader does not keep its file. Entries of the content store
+  are read whole, and one is read as often as there are models of the same shape: 338 times in two legs of a tour on a
+  large mod list, where no model's own file was read more than three times.
 - **Not there is no failure.** A game asks whether a file is there by opening it. Everything else the system refuses is
   one, and `check` and a tour claim there was none (`disk-answers`). A file larger than its reader's bound is the file's
   fault.

@@ -67,7 +67,7 @@ TEST_F(DiskReaderTest, aFilesFiguresGrowWithWhatIsDoneWithIt) {
     const std::optional<FileFigures> ten = named(read.mMostRead, "ten");
     ASSERT_TRUE(ten.has_value());
     EXPECT_EQ(ten->mSize, 10u);
-    EXPECT_EQ(ten->mOpens, 1u);
+    EXPECT_EQ(ten->mOpens, 0u) << "read whole, which opens nothing to keep";
     EXPECT_EQ(ten->mReads, 1u);
     EXPECT_EQ(ten->mReadBytes, 10u);
 
@@ -160,7 +160,7 @@ TEST(DiskUseTest, theLinesNameTheMost) {
         .mRefused = {} };
     EXPECT_EQ(
         use.describe(1),
-        "Files: 1 opened 2 times and read for 3.0 MB in 7 reads, 0.0 of it from the drive; 0.0 MB written; 4 asked for "
+        "Files: 1 met, 2 opens, read for 3.0 MB in 7 reads, 0.0 of it from the drive; 0.0 MB written; 4 asked for "
         "and not there; 1 open, 2 at the most\n"
         "Read the most: \"a.bsa\" 3.0 MB in 7 reads, 1.50 of its size\n"
         "Opened again: \"a.bsa\" 2 times"

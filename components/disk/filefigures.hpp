@@ -7,6 +7,9 @@ namespace Disk {
 struct FileFigures {
     /// As it was last opened, read whole or written.
     std::uint64_t mSize = 0;
+
+    /// To be read by position, or appended to. A reader that keeps its file opens it once, so many of them are a reader
+    /// that does not. A file read whole is none: many models share one shape, and each reads its entry.
     std::uint64_t mOpens = 0;
     std::uint64_t mReads = 0;
     std::uint64_t mReadBytes = 0;

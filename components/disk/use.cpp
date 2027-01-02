@@ -118,7 +118,7 @@ std::string DiskUse::describe(const std::size_t most) const {
     std::string text;
     if (mFiles > 0 || mNotThere > 0) {
         text = std::format(
-            "Files: {} opened {} times and read for {:.1f} MB in {} reads, {:.1f} of it from the drive; {:.1f} MB "
+            "Files: {} met, {} opens, read for {:.1f} MB in {} reads, {:.1f} of it from the drive; {:.1f} MB "
             "written; {} asked for and not there; {} open, {} at the most",
             mFiles, mAll.mOpens, megabytesOf(mAll.mReadBytes), mAll.mReads, megabytesOf(mAll.mDriveBytes),
             megabytesOf(mAll.mWrittenBytes), mNotThere, mOpenNow, mOpenMost
