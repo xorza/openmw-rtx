@@ -34,7 +34,7 @@ public:
     }
 
     void addLand(const Cell cell, const float height) {
-        ESM4::Land land{};
+        ESM4::Land& land = mRecords[cell];
         land.mDataTypes = ESM4::Land::LAND_VNML | ESM4::Land::LAND_VHGT | ESM4::Land::LAND_VCLR;
         land.mHeightMap.heightOffset = height / ESM4::Land::sHeightScale;
         for (std::size_t normal = 0; normal < std::size(land.mVertNorm); normal += 3) {
@@ -56,6 +56,8 @@ public:
     std::set<Cell> mAsked;
 
 private:
+    /// What the lands point into, as they do into the store's own records.
+    std::map<Cell, ESM4::Land> mRecords;
     std::map<Cell, std::shared_ptr<const LandObject>> mLands;
 };
 
