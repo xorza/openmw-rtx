@@ -233,6 +233,37 @@ TEST(CellReferencesTest, whatStandsIsCounted) {
     EXPECT_EQ(table.of(named("room")).size(), 4u) << "the deleted one is kept, marked";
 }
 
+/// Three files: the second changes one of the first's and has an own 1, and the third moves one of the first's. The
+/// number 2^12 and its neighbour differ above the first digit the sort takes, and 1 stands in two files.
+TEST(CellReferencesTest, aNumberNamesItsCell) {
+    const auto one = [](const std::uint32_t index, const bool isDeleted = false) {
+        return TestingOpenMW::ContentReference{ .mReference = makeContentReference(index, "chair"),
+            .mIsDeleted = isDeleted };
+    };
+    const RefId east = RefId::esm3ExteriorCell(1, 0);
+    const RefId west = RefId::esm3ExteriorCell(-1, 0);
+    const CellReferences table = read(
+        { makeRoom("first", { one(4096), one(1), one(5, true) }), makeRoom("empty"),
+            makeOutdoors({ 1, 0 }, { one(4097), one(2), one(70000) }),
+            makeOutdoors({ -1, 0 }, { { .mReference = makeContentReference(3, "chair"), .mMovedTo = east } }) }
+    );
+    const auto cellOf = [&](const std::uint32_t index, const std::int32_t file = 0) -> std::optional<RefId> {
+        const RefId* const cell = table.cellOf({ .mIndex = index, .mContentFile = file });
+        return cell == nullptr ? std::nullopt : std::optional(*cell);
+    };
+    EXPECT_EQ(cellOf(1), named("first"));
+    EXPECT_EQ(cellOf(4096), named("first"));
+    EXPECT_EQ(cellOf(5), named("first")) << "a deleted one is the cell's still";
+    EXPECT_EQ(cellOf(2), east);
+    EXPECT_EQ(cellOf(4097), east);
+    EXPECT_EQ(cellOf(70000), east);
+    EXPECT_EQ(cellOf(3), east) << "where its file moved it, not " << west;
+    EXPECT_EQ(cellOf(4), std::nullopt);
+    EXPECT_EQ(cellOf(70001), std::nullopt);
+    EXPECT_EQ(cellOf(1, 1), std::nullopt) << "another file's 1";
+    EXPECT_EQ(cellOf(1, -1), std::nullopt) << "one the game made";
+}
+
 /// The builder answers the cells a record moves references into, which no file may record.
 TEST(CellReferencesTest, readingNamesTheCellsMovedInto) {
     const std::filesystem::path path = writeFile(

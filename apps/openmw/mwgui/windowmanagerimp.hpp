@@ -261,8 +261,6 @@ public:
     void unsetSelectedSpell() override;
     void unsetSelectedWeapon() override;
 
-    void updateConsoleObjectPtr(const MWWorld::Ptr& currentPtr, const MWWorld::Ptr& newPtr) override;
-
     void showCrosshair(bool show) override;
 
     /// Turn visibility of HUD on or off

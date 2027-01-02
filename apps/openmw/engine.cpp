@@ -176,6 +176,12 @@ bool OMW::Engine::frame(std::uint32_t frameNumber, float frametime) {
             mLuaManager->synchronizedUpdate();
         }
 
+        // What the scripts asked for is done and nothing else of the frame has begun, so nobody has an object of a cell
+        // that is not held in hand, but for a window that shows one.
+        if (!mWindowManager->isGuiMode()) {
+            mWorld->getWorldModel().letSpareCellGo();
+        }
+
         // update game state
         {
             ScopedProfile<UserStatsType::State> profile(statsEpoch, frameNumber, frameStats);
@@ -350,6 +356,10 @@ OMW::Engine::~Engine() {
     mDialogueManager = nullptr;
     mJournal = nullptr;
     mWindowManager = nullptr;
+    // What sounds holds its cell.
+    if (mSoundManager != nullptr) {
+        mSoundManager->clear();
+    }
     mWorld = nullptr;
     mScriptManager = nullptr;
     mSoundManager = nullptr;

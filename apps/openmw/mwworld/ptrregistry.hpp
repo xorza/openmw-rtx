@@ -7,6 +7,8 @@
 #include "ptr.hpp"
 
 namespace MWWorld {
+/// The objects with a number, each where it is: a loaded one's `Ptr`, and for one whose cell was let go a `Ptr` of no
+/// object that names the cell.
 class PtrRegistry {
 public:
     std::size_t getRevision() const { return mRevision; }
@@ -17,12 +19,17 @@ public:
 
     auto end() const { return mIndex.cend(); }
 
-    Ptr getOrEmpty(ESM::RefNum refNum) const {
+    Ptr find(ESM::RefNum refNum) const {
         const auto it = mIndex.find(refNum);
         if (it != mIndex.end()) {
             return it->second;
         }
         return Ptr();
+    }
+
+    Ptr getOrEmpty(ESM::RefNum refNum) const {
+        const Ptr found = find(refNum);
+        return found.isEmpty() ? Ptr() : found;
     }
 
     void setLastGenerated(ESM::RefNum v) { mLastGenerated = v; }
@@ -34,8 +41,29 @@ public:
     }
 
     void insert(const Ptr& ptr) {
-        mIndex[ptr.getCellRef().getOrAssignRefNum(mLastGenerated)] = ptr;
+        Ptr& registered = mIndex[ptr.getCellRef().getOrAssignRefNum(mLastGenerated)];
+        // What was picked up keeps its number, and leaves one of none where it lay: the cell that loads again brings
+        // that one back, and the number stays the thing's.
+        const bool isAnothers = registered.mRef != nullptr
+            ? registered.mRef != ptr.mRef && !registered.mRef->isDeleted()
+            : registered.mCell != nullptr && registered.mCell != ptr.mCell;
+        if (isAnothers && ptr.mRef->isDeleted()) {
+            return;
+        }
+        registered = ptr;
         ++mRevision;
+    }
+
+    /// What was found before may be gone, whether it was registered or not.
+    void noteGone() noexcept { ++mRevision; }
+
+    /// The object goes, and can be had again from `cell`.
+    void keep(const LiveCellRefBase& ref, CellStore& cell) noexcept {
+        const auto it = mIndex.find(ref.mRef.getRefNum());
+        if (it != mIndex.end() && it->second.mRef == &ref) {
+            it->second = Ptr(nullptr, &cell);
+            ++mRevision;
+        }
     }
 
     void remove(const LiveCellRefBase& ref) noexcept {

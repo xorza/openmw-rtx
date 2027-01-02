@@ -189,7 +189,6 @@ void addNavigatorCell(
     Resource::BulletShapeManager& shapes,
     const VFS::Manager& vfs
 ) {
-    assert(cell.getState() == CellStore::State_Loaded);
     addNavigatorGround(edit, *cell.getCell(), cell.getWaterLevel(), land);
 
     cell.forEachConst([&](const ConstPtr& ptr) {
@@ -229,7 +228,6 @@ std::vector<Nav::AgentVoxels> collectAgentSizes(
     Resource::BulletShapeManager& shapes,
     const VFS::Manager& vfs
 ) {
-    assert(interior.getState() == CellStore::State_Loaded);
     AgentSizes sizes(settings, shapes, vfs);
     sizes.add(getDefaultAgentBounds());
 

@@ -22,10 +22,12 @@ std::string SafePtr::toString() const {
 }
 
 void SafePtr::update() const {
-    const WorldModel& worldModel = *MWBase::Environment::get().getWorldModel();
+    WorldModel& worldModel = *MWBase::Environment::get().getWorldModel();
     if (mLastUpdate != worldModel.getPtrRegistryRevision()) {
         mPtr = worldModel.getPtr(mId);
         mLastUpdate = worldModel.getPtrRegistryRevision();
+    } else if (mPtr.mCell != nullptr) {
+        mPtr.mCell->noteUse();
     }
 }
 } // namespace MWWorld

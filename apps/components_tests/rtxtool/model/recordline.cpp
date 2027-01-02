@@ -227,7 +227,7 @@ TEST(RtxRecordLineTest, theRecordWritesThePlacesSceneMemoryAndContentWhole) {
     );
     place.mPeak.mSystemRead = std::chrono::microseconds(2500);
     place.mSampleMs = 1.25;
-    place.mHeld.mGame = GameHeld{ .mLoadedCells = 63, .mPreloadedCells = 64 };
+    place.mHeld.mGame = GameHeld{ .mLoadedCells = 63, .mMetCells = 64 };
     place.mHeld.mCaches = CachesHeld{ .mResources = { { .mName = "Node", .mEntries = 121, .mBytes = 122 } },
         .mNavigatorBytes = 123,
         .mNavigatorPacks = 124,
@@ -387,7 +387,7 @@ TEST(RtxRecordLineTest, theRecordWritesThePlacesSceneMemoryAndContentWhole) {
     EXPECT_NE(json.find(R"("weather": "", "held": {"scene": {)"), std::string::npos) << json;
     EXPECT_NE(
         json.find(
-            R"(, "game": {"loadedCells": 63, "preloadedCells": 64}, "caches": {"resources": [{"name": )"
+            R"(, "game": {"loadedCells": 63, "metCells": 64}, "caches": {"resources": [{"name": )"
             R"("Node", "entries": 121, "bytes": 122}], "navigatorBytes": 123, "navigatorPacks": 124, )"
             R"("budgetHeld": 126, "budgetBytes": 127}, "host": )"
             R"({"anonymousResident": 101, "swapped": 102, "committedNotResident": null, "resident": 130, )"

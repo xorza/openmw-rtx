@@ -28,6 +28,9 @@ public:
     std::optional<std::int32_t> findId(VFS::Path::NormalizedView path) const;
     std::optional<std::int32_t> mapId(std::int32_t savedId) const;
 
+    /// From here on a saved id is one of this configuration: what was written by another is read.
+    void forgetSavedIds() { mScriptIdMapping.clear(); }
+
     bool isCustomScript(std::int32_t id) const {
         return mScripts[static_cast<std::size_t>(id)].mFlags & ESM::LuaScriptCfg::sCustom;
     }

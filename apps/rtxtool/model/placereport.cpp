@@ -144,10 +144,10 @@ std::string describeHostHeld(const Rtx::ContentMemory& content) {
 }
 
 std::string describeGameHeld(const GameHeld& game) {
-    if (game.mLoadedCells + game.mPreloadedCells == 0) {
+    if (game.mMetCells == 0) {
         return {};
     }
-    return std::format("  game  cell stores {} loaded, {} preloaded\n", game.mLoadedCells, game.mPreloadedCells);
+    return std::format("  game  cells {} loaded of {} met\n", game.mLoadedCells, game.mMetCells);
 }
 
 std::string describeRingStanding(const Rtx::RingStanding& ring) {

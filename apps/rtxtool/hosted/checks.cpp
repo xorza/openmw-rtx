@@ -199,7 +199,7 @@ bool checkHolds(
             std::size_t doubled = 0;
             std::string first;
             for (const ESM::RefNum refnum : standing) {
-                const MWWorld::Ptr stood = model.getPtr(refnum);
+                const MWWorld::Ptr stood = model.getLoadedPtr(refnum);
                 if (stood.isEmpty() || stood.getRefData().getBaseNode() == nullptr) {
                     continue;
                 }
@@ -228,7 +228,7 @@ bool checkHolds(
             std::size_t disagree = 0;
             std::string first;
             for (const Rtx::GateVerdict& verdict : verdicts) {
-                const MWWorld::Ptr held = model.getPtr(verdict.mRefNum);
+                const MWWorld::Ptr held = model.getLoadedPtr(verdict.mRefNum);
                 if (held.isEmpty()) {
                     continue;
                 }

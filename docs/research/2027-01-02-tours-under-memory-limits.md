@@ -77,8 +77,8 @@ The p99 of a land leg, split by what the frame's thread was doing; the median le
   the heap is trimmed now, and the same tour finishes in 6 GiB with 0.4 left free.
 - **What is no cache does not give way.** Outside the caches the mod list grows from 1.5 to 4.4 GiB over its 7,414
   cells, about 430 KB each, and vanilla by 0.5 GiB over 2,205. The game keeps a cell it loaded until it quits. This is
-  what ends the mod list under less, and it is open in `.notes/ISSUES.md`. An earlier split by owner is in
-  [the repack's heap](2026-12-04-repack-heap-by-owner.md).
+  what ends the mod list under less, and it is mended since (`2027-01-02-cells-let-go.md`). An earlier split by
+  owner is in [the repack's heap](2026-12-04-repack-heap-by-owner.md).
 
 **What a trim costs.** The same tour in 6 GiB, trimmed after 256 and after 512 MiB came free, beside 7 GiB with no trim.
 A frame counts as held up where it stood 12 ms or more for no reason it can name, at a place where a flight with no cap

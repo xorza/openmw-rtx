@@ -272,10 +272,6 @@ void CellPreloader::preload(CellStore& cell, double timestamp) {
         Log(Debug::Error) << "Error: can't preload, no work queue set";
         return;
     }
-    if (cell.getState() == CellStore::State_Unloaded) {
-        Log(Debug::Error) << "Error: can't preload objects for unloaded cell";
-        return;
-    }
 
     auto found = mPreloadCells.find(&cell);
     if (found != mPreloadCells.end()) {
@@ -310,13 +306,14 @@ void CellPreloader::preload(CellStore& cell, double timestamp) {
         }
     }
 
+    CellHold hold(cell);
     auto item = std::make_shared<PreloadItem>(
         &cell, mResourceSystem->getSceneManager(), mBulletShapeManager, mResourceSystem->getKeyframeManager(), mTerrain,
         mLandManager, mRenderer, mPreloadInstances
     );
     mWorkQueue->addWorkItem(item);
 
-    mPreloadCells.emplace(&cell, PreloadEntry(timestamp, item));
+    mPreloadCells.emplace(&cell, PreloadEntry{ .mTimeStamp = timestamp, .mHold = std::move(hold), .mWorkItem = item });
     ++mAdded;
 }
 

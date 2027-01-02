@@ -488,6 +488,7 @@ void Scene::unloadCell(CellStore* cell, Nav::SceneEdit& navigatorEdit) {
     mWorld.getLocalScripts().clearCell(cell);
 
     MWBase::Environment::get().getSoundManager()->stopSound(cell);
+    mActiveHolds.erase(mActiveHolds.begin() + (active - mActiveCells.begin()));
     mActiveCells.erase(active);
     // Clean up any effects that may have been spawned while unloading all cells
     if (mActiveCells.empty()) {
@@ -504,6 +505,7 @@ void Scene::loadCell(
 ) {
     assert(std::ranges::find(mActiveCells, &cell) == mActiveCells.end());
     mActiveCells.push_back(&cell);
+    mActiveHolds.emplace_back(cell);
 
     Log(Debug::Info) << "Loading cell " << cell.getCell()->getDescription();
 
@@ -1291,15 +1293,7 @@ void Scene::preloadTeleportDoorDestinations(const osg::Vec3f& playerPos, const o
         if (sqrDistToPlayer >= mPreloadDistance * mPreloadDistance) {
             continue;
         }
-        // **The budget is asked only before a destination is found**, which loads its references for good: a
-        // preload it would refuse has loaded the cell all the same. A destination found already goes on to its
-        // preload with its surroundings, which stamps each of the nine and asks the budget for those not yet
-        // preloaded: stamped alone, its eight neighbours expired around it.
-        const ESM::RefId destination = door.getCellRef().getDestCell();
-        if (mWorld.getWorldModel().findCell(destination, false) == nullptr && !mPreloader->admitsPreload()) {
-            continue;
-        }
-        CellStore* dest = mWorld.getWorldModel().findCell(destination);
+        CellStore* const dest = mWorld.getWorldModel().findCell(door.getCellRef().getDestCell());
         if (dest != nullptr) {
             preloadCellWithSurroundings(*dest);
         }

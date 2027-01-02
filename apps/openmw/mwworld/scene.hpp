@@ -12,6 +12,7 @@
 #include <components/esm/exteriorcelllocation.hpp>
 #include <components/measures/constants.hpp>
 
+#include "cellhold.hpp"
 #include "lowestpoints.hpp"
 #include "positioncellgrid.hpp"
 #include "ptr.hpp"
@@ -79,6 +80,7 @@ private:
 
     CellStore* mCurrentCell = nullptr; // the cell the player is in
     CellStoreCollection mActiveCells;
+    std::vector<CellHold> mActiveHolds; // one for each active cell, in their order
     bool mCellChanged = false;
     MWWorld::World& mWorld;
     MWPhysics::PhysicsSystem* mPhysics;

@@ -38,7 +38,7 @@ MWWorld::Ptr InterpreterContext::getReferenceImp(const ESM::RefId& id, bool acti
         return MWBase::Environment::get().getWorld()->getPtr(id, activeOnly);
     }
     if (mReference.isEmpty() && mGlobalScriptDesc) {
-        mReference = mGlobalScriptDesc->getPtr();
+        mReference = mGlobalScriptDesc->findTarget();
     }
 
     if (mReference.isEmpty() && doThrow) {
@@ -116,24 +116,15 @@ InterpreterContext::InterpreterContext(MWScript::Locals* locals, const MWWorld::
     , mReference(reference) {}
 
 InterpreterContext::InterpreterContext(std::shared_ptr<GlobalScriptDesc> globalScriptDesc)
-    : mLocals(&(globalScriptDesc->mLocals)) {
-    const MWWorld::Ptr* ptr = globalScriptDesc->getPtrIfPresent();
-    // A nullptr here signifies that the script's target has not yet been resolved after loading the game.
-    // Script targets are lazily resolved to MWWorld::Ptrs (which can, upon resolution, be empty)
-    // because scripts started through dialogue often don't use their implicit target.
-    if (ptr) {
-        mReference = *ptr;
-    } else {
-        mGlobalScriptDesc = std::move(globalScriptDesc);
-    }
-}
+    : mLocals(&(globalScriptDesc->mLocals))
+    , mGlobalScriptDesc(std::move(globalScriptDesc)) {}
 
 ESM::RefId InterpreterContext::getTarget() const {
     if (!mReference.isEmpty()) {
         return mReference.mRef->mRef.getRefId();
     }
     if (mGlobalScriptDesc) {
-        return mGlobalScriptDesc->getId();
+        return mGlobalScriptDesc->mTargetId;
     }
     return ESM::RefId();
 }

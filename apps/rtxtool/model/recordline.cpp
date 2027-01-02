@@ -364,10 +364,10 @@ std::string asJson(const std::optional<Platform::Process::MachineStalls>& stalls
 std::string asJson(const PlaceHeld& held) {
     return std::format(
         R"({{"scene": {}, "device": {}, "driver": {}, "content": {}, )"
-        R"("game": {{"loadedCells": {}, "preloadedCells": {}}}, "caches": {}, "host": {}, )"
+        R"("game": {{"loadedCells": {}, "metCells": {}}}, "caches": {}, "host": {}, )"
         R"("machine": {}}})",
         asJson(held.mScene), asJson(held.mDevice), asJson(held.mDriver), asJson(held.mContent), held.mGame.mLoadedCells,
-        held.mGame.mPreloadedCells, asJson(held.mCaches), asJson(held.mHost), asJson(held.mMachine)
+        held.mGame.mMetCells, asJson(held.mCaches), asJson(held.mHost), asJson(held.mMachine)
     );
 }
 

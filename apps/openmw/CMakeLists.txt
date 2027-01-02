@@ -919,6 +919,7 @@ target_sources(
         mwworld/actionteleport.cpp
         mwworld/actiontrap.cpp
         mwworld/cell.cpp
+        mwworld/cellhold.cpp
         mwworld/cellpreloader.cpp
         mwworld/cellref.cpp
         mwworld/cellstore.cpp
@@ -933,7 +934,9 @@ target_sources(
         mwworld/globals.cpp
         mwworld/groundcoverstore.cpp
         mwworld/inventorystore.cpp
+        mwworld/keptreferences.cpp
         mwworld/livecellref.cpp
+        mwworld/loadedcells.cpp
         mwworld/localscripts.cpp
         mwworld/lowestpoints.cpp
         mwworld/magiceffects.cpp
@@ -975,6 +978,7 @@ target_sources(
                 mwworld/actionteleport.hpp
                 mwworld/actiontrap.hpp
                 mwworld/cell.hpp
+                mwworld/cellhold.hpp
                 mwworld/cellpreloader.hpp
                 mwworld/cellref.hpp
                 mwworld/cellreflist.hpp
@@ -994,8 +998,11 @@ target_sources(
                 mwworld/globals.hpp
                 mwworld/globalvariablename.hpp
                 mwworld/groundcoverstore.hpp
+                mwworld/idletime.hpp
                 mwworld/inventorystore.hpp
+                mwworld/keptreferences.hpp
                 mwworld/livecellref.hpp
+                mwworld/loadedcells.hpp
                 mwworld/localscripts.hpp
                 mwworld/lowestpoints.hpp
                 mwworld/magiceffects.hpp

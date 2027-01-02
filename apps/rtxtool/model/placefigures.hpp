@@ -121,11 +121,11 @@ struct HoldTimes {
     bool heldEvery(double askedMs, std::uint32_t frames) const { return mFrames == frames && mShortestMs >= askedMs; }
 };
 
-/// What the game holds beside the renderer at a place's end: its cell stores loaded and preloaded, which none is
-/// let go of once loaded.
+/// What the game holds beside the renderer at a place's end: the cells whose references are loaded, and every cell it
+/// has met, loaded or let go.
 struct GameHeld {
     std::uint32_t mLoadedCells = 0;
-    std::uint32_t mPreloadedCells = 0;
+    std::uint32_t mMetCells = 0;
 };
 
 /// What the process held of the system's memory as a place ended, and what of it the heap's allocator held, where

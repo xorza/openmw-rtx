@@ -54,6 +54,32 @@ What is held in main memory and on the device, and what gives way when either ru
 - **A preload is a guess, skipped past the budget** (`CellPreloader`) and asked again later. Refused: waiting for room,
   which stalls the queue.
 
+## A cell's references
+
+**A cell stays, and its references come when asked for and go when nothing needs them** (`MWWorld::CellStore`). What
+play changed has to last as long as the game. The references themselves are made from the content and that record, and
+can be made again at any time. Upstream keeps every cell it ever asked anything of, which ends a long game on a small
+machine (`research/2027-01-02-cells-let-go.md`).
+
+- **Any access loads** (`CellStore::loaded`), so no caller can meet a cell that is not there, and looking a cell up
+  costs nothing. A lookup took a flag for it before, and a door asked for its label built the cell behind it for good.
+- **What is kept of a cell is what a save writes of it, by the same code** (`KeptReferences`). To let go and come back
+  is to save and load one cell, and a save copies the cells that are not loaded.
+- **Every loaded cell of the world is counted, and a fixed number may stand that nobody holds** (`LoadedCells`), as
+  [Skyrim keeps a buffer of cells](https://ck.uesp.net/wiki/UGridsToLoad). Past it one goes a frame, the longest unused
+  first. Refused: the caches' byte budget, which evicts on any thread and would make the number differ by machine, for
+  what is made again from memory.
+- **Who needs a cell holds it** (`CellHold`): the scene its active cells, the preloader what it preloaded, a sound that
+  of the object it comes from. A cell whose object stands in another stays as long as that one, and two that hold a
+  thing of each other's go together.
+- **An object is kept past a frame as its number** (`SafePtr`), which finds it wherever it is and loads its cell. A
+  `Ptr` into a cell nobody holds is good until the frame ends. Windows keep theirs, so nothing goes while one is open.
+- **A script runs only in a cell that stands around the player** (`LocalScripts`), which the list is told and every
+  addition is held to. Lua can put an object it made into a far cell, whose script upstream then ran there.
+- **Rest and recharge reach a cell as it comes back** (`IdleTime`). A save brings up to date first what still has
+  something to heal or to charge, and lets it go again.
+- **An ESM4 cell stays loaded once it is**, as upstream's save has no form for its references.
+
 ## What an entry counts
 
 The counting rules are the user's (`research/2026-12-04-repack-heap-by-owner.md`).

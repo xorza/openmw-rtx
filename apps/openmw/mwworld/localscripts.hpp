@@ -2,6 +2,7 @@
 
 #include <list>
 #include <string>
+#include <vector>
 
 #include "ptr.hpp"
 
@@ -10,10 +11,11 @@ class ESMStore;
 class CellStore;
 class RefData;
 
-/// \brief List of active local scripts
+/// The local scripts that run: those in the cells it was given, and those the player carries, which stand in no cell.
 class LocalScripts {
     std::list<std::pair<ESM::RefId, Ptr>> mScripts;
     std::list<std::pair<ESM::RefId, Ptr>>::iterator mIter;
+    std::vector<const CellStore*> mCells;
     const MWWorld::ESMStore& mStore;
 
 public:
@@ -27,16 +29,16 @@ public:
     /// @return Did we get a script?
 
     void add(const ESM::RefId& scriptName, const Ptr& ptr);
-    ///< Add script to collection of active local scripts.
+    ///< Runs the script of `ptr`. Nothing in a cell that does not run, whose scripts `addCell` lists.
 
     void addCell(CellStore* cell);
-    ///< Add all local scripts in a cell.
+    ///< Runs the scripts of a cell, until `clearCell`.
 
     void clear();
     ///< Clear active local scripts collection.
 
     void clearCell(CellStore* cell);
-    ///< Remove all scripts belonging to \a cell.
+    ///< Stops the scripts of a cell.
 
     void remove(const MWWorld::CellRef* ref);
 

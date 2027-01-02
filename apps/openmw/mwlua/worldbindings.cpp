@@ -101,13 +101,10 @@ void addWorldTimeBindings(sol::table& api, const Context& context) {
 }
 
 void addCellGetters(sol::table& api, const Context& context) {
-    api["getCellByName"] = [](std::string_view name) {
-        return GCell{ &MWBase::Environment::get().getWorldModel()->getCell(name, /*forceLoad=*/false) };
-    };
+    api["getCellByName"]
+        = [](std::string_view name) { return GCell{ &MWBase::Environment::get().getWorldModel()->getCell(name) }; };
     api["getCellById"] = [](std::string_view stringId) {
-        return GCell{ &MWBase::Environment::get().getWorldModel()->getCell(
-            ESM::RefId::deserializeText(stringId), /*forceLoad=*/false
-        ) };
+        return GCell{ &MWBase::Environment::get().getWorldModel()->getCell(ESM::RefId::deserializeText(stringId)) };
     };
     api["getExteriorCell"] = [](std::int32_t x, std::int32_t y, const sol::object& cellOrName) {
         ESM::RefId worldspace;
@@ -122,9 +119,9 @@ void addCellGetters(sol::table& api, const Context& context) {
         } else {
             worldspace = ESM::Cell::sDefaultWorldspaceId;
         }
-        return GCell{ &MWBase::Environment::get().getWorldModel()->getExterior(
-            ESM::ExteriorCellLocation(x, y, worldspace), /*forceLoad=*/false
-        ) };
+        return GCell{
+            &MWBase::Environment::get().getWorldModel()->getExterior(ESM::ExteriorCellLocation(x, y, worldspace))
+        };
     };
 
     const MWWorld::Store<ESM::Cell>* cells3Store = &MWBase::Environment::get().getESMStore()->get<ESM::Cell>();
@@ -142,10 +139,10 @@ void addCellGetters(sol::table& api, const Context& context) {
         index--; // Translate from Lua's 1-based indexing.
         if (index < cells3Store->getSize()) {
             const ESM::Cell* cellRecord = cells3Store->at(index);
-            return GCell{ &MWBase::Environment::get().getWorldModel()->getCell(cellRecord->mId, /*forceLoad=*/false) };
+            return GCell{ &MWBase::Environment::get().getWorldModel()->getCell(cellRecord->mId) };
         }
         const ESM4::Cell* cellRecord = cells4Store->at(index - cells3Store->getSize());
-        return GCell{ &MWBase::Environment::get().getWorldModel()->getCell(cellRecord->mId, /*forceLoad=*/false) };
+        return GCell{ &MWBase::Environment::get().getWorldModel()->getCell(cellRecord->mId) };
     };
     cells[sol::meta_function::pairs] = view["ipairsForArray"].template get<sol::function>();
     cells[sol::meta_function::ipairs] = view["ipairsForArray"].template get<sol::function>();

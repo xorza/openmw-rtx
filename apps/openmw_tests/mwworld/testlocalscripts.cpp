@@ -10,12 +10,16 @@
 #include <apps/openmw/mwclass/misc.hpp>
 #include <apps/openmw/mwscript/interpretercontext.hpp>
 #include <apps/openmw/mwscript/scriptmanagerimp.hpp>
+#include <apps/openmw/mwworld/cell.hpp>
+#include <apps/openmw/mwworld/cellstore.hpp>
 #include <apps/openmw/mwworld/esmstore.hpp>
 #include <apps/openmw/mwworld/livecellref.hpp>
 #include <apps/openmw/mwworld/localscripts.hpp>
+#include <apps/openmw/mwworld/worldmodel.hpp>
 #include <apps/openmw_tests/mwscript/testutils.hpp>
 #include <components/esm3/esmreader.hpp>
 #include <components/esm3/esmwriter.hpp>
+#include <components/esm3/loadcell.hpp>
 #include <components/esm3/loadmisc.hpp>
 #include <components/esm3/loadscpt.hpp>
 #include <components/esm3/objectstate.hpp>
@@ -125,6 +129,41 @@ TEST_F(MWWorldLocalScriptsTest, aScriptThatFailsIsRaisedByItsName) {
     EXPECT_EQ(raised[0].mSubject, script.mId.toDebugString());
     EXPECT_EQ(raised[0].mNote, "division by zero");
     EXPECT_EQ(raised[0].mTimes, 1u);
+}
+
+/// A script runs while its cell does: not one put there before, as Lua may with an object it made, and not one left
+/// from before the cell stopped, whose object may be gone. What the player carries stands in no cell and runs.
+TEST_F(MWWorldLocalScriptsTest, aScriptRunsWhileItsCellDoes) {
+    WorldModel worldModel(mStore);
+    mEnvironment.setWorldModel(worldModel);
+    ESM::Cell record;
+    record.blank();
+    record.mData.mFlags = ESM::Cell::Interior;
+    CellStore cell{ Cell(record), mStore };
+    cell.load();
+    const auto reference = makeReference();
+    const Ptr early(cell.insert(&reference), &cell);
+    auto carried = makeReference();
+    mLocalScripts.add(mScriptId, early);
+    mLocalScripts.add(mScriptId, Ptr(&carried));
+    EXPECT_FALSE(mLocalScripts.isRunning(mScriptId, early));
+    EXPECT_TRUE(mLocalScripts.isRunning(mScriptId, Ptr(&carried)));
+
+    mLocalScripts.addCell(&cell);
+    const Ptr late(cell.insert(&reference), &cell);
+    mLocalScripts.add(mScriptId, late);
+    EXPECT_TRUE(mLocalScripts.isRunning(mScriptId, early));
+    EXPECT_TRUE(mLocalScripts.isRunning(mScriptId, late));
+    runFrame();
+    EXPECT_EQ(runCount(early.getRefData()), 1);
+    EXPECT_EQ(runCount(late.getRefData()), 1);
+
+    mLocalScripts.clearCell(&cell);
+    mLocalScripts.add(mScriptId, late);
+    runFrame();
+    EXPECT_EQ(runCount(early.getRefData()), 1);
+    EXPECT_EQ(runCount(late.getRefData()), 1);
+    EXPECT_EQ(runCount(carried.mData), 2);
 }
 
 TEST_F(MWWorldLocalScriptsTest, shouldKeepPauseWhenReregisteredAndNotScheduleInactiveObjectsOnResume) {

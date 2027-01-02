@@ -150,7 +150,7 @@ private:
 
     float mSpellPreloadTimer = 0.f;
 
-    std::map<MWWorld::Ptr, MWWorld::DoorState> mDoorStates;
+    std::map<ESM::RefNum, MWWorld::DoorState> mDoorStates;
     ///< only holds doors that are currently moving. 1 = opening, 2 = closing
 
     std::uint32_t mRandomSeed{};
@@ -290,7 +290,7 @@ public:
     std::size_t countSavedGameRecords() const override;
     std::size_t countSavedGameCells() const override;
 
-    void write(ESM::ESMWriter& writer, Loading::Listener& progress) const override;
+    void write(ESM::ESMWriter& writer, Loading::Listener& progress) override;
 
     void readRecord(ESM::ESMReader& reader, std::uint32_t type) override;
 

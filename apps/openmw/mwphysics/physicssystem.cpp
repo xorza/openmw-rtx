@@ -466,12 +466,6 @@ void PhysicsSystem::updatePtr(const MWWorld::Ptr& old, const MWWorld::Ptr& updat
             actor->setStandingOnPtr(updated);
         }
     }
-
-    for (auto& [_, projectile] : mProjectiles) {
-        if (projectile->getCaster() == old) {
-            projectile->setCaster(updated);
-        }
-    }
 }
 
 Actor* PhysicsSystem::getActor(const MWWorld::Ptr& ptr) {

@@ -22,6 +22,7 @@
 #include <apps/openmw/mwscript/interpretercontext.hpp>
 #include <apps/openmw/mwworld/class.hpp>
 #include <apps/openmw/mwworld/esmstore.hpp>
+#include <apps/openmw/mwworld/worldmodel.hpp>
 #include <components/common/language/result.hpp>
 #include <components/common/text/utf8stream.hpp>
 #include <components/compiler/exception.hpp>
@@ -217,13 +218,14 @@ void Console::execute(const std::string& command) {
     }
 
     if (!mConsoleMode.empty() || (command.size() >= 3 && std::string_view(command).starts_with("lua"))) {
-        MWBase::Environment::get().getLuaManager()->handleConsoleCommand(mConsoleMode, command, mPtr);
+        MWBase::Environment::get().getLuaManager()->handleConsoleCommand(mConsoleMode, command, getSelectedObject());
         return;
     }
 
+    const MWWorld::Ptr selected = getSelectedObject();
     Compiler::Locals locals;
-    if (!mPtr.isEmpty()) {
-        const ESM::RefId& script = mPtr.getClass().getScript(mPtr);
+    if (!selected.isEmpty()) {
+        const ESM::RefId& script = selected.getClass().getScript(selected);
         if (!script.empty()) {
             locals = MWBase::Environment::get().getScriptManager()->getLocals(script);
         }
@@ -232,7 +234,7 @@ void Console::execute(const std::string& command) {
 
     if (compile(command + "\n", output)) {
         try {
-            ConsoleInterpreterContext interpreterContext(*this, mPtr);
+            ConsoleInterpreterContext interpreterContext(*this, selected);
             Interpreter::Interpreter interpreter;
             MWScript::installOpcodes(interpreter, mConsoleOnlyScripts);
             const Interpreter::Program program = output.getProgram();
@@ -260,7 +262,7 @@ void Console::executeFile(const std::filesystem::path& path) {
 }
 
 void Console::clear() {
-    resetReference();
+    setSelectedObject(MWWorld::Ptr());
 }
 
 void Console::commandBoxKeyPress(MyGUI::Widget* /*sender*/, MyGUI::KeyCode key, MyGUI::Char /*value*/) {
@@ -692,23 +694,29 @@ std::string Console::complete(std::string input, std::vector<std::string>& match
     return output.append(matches.front());
 }
 
-void Console::updateSelectedObjectPtr(const MWWorld::Ptr& currentPtr, const MWWorld::Ptr& newPtr) {
-    if (mPtr == currentPtr) {
-        mPtr = newPtr;
+void Console::onFrame(float dt) {
+    if (mSelected.id().isSet() && getSelectedObject().isEmpty()) {
+        setSelectedObject(MWWorld::Ptr());
     }
+}
+
+MWWorld::Ptr Console::getSelectedObject() const {
+    const MWWorld::Ptr selected = mSelected.ptrOrEmpty();
+    return selected.isEmpty() || selected.getCellRef().getCount() == 0 ? MWWorld::Ptr() : selected;
 }
 
 void Console::setSelectedObject(const MWWorld::Ptr& object) {
     if (!object.isEmpty()) {
-        if (object == mPtr) {
-            mPtr = MWWorld::Ptr();
+        if (object == getSelectedObject()) {
+            mSelected = MWWorld::SafePtr();
         } else {
-            mPtr = object;
+            MWBase::Environment::get().getWorldModel()->registerPtr(object);
+            mSelected = MWWorld::SafePtr(object);
         }
         // User clicked on an object. Restore focus to the console command line.
         MWBase::Environment::get().getWindowManager()->setKeyFocusWidget(mCommandLine);
     } else {
-        mPtr = MWWorld::Ptr();
+        mSelected = MWWorld::SafePtr();
     }
     updateConsoleTitle();
 }
@@ -718,14 +726,14 @@ void Console::updateConsoleTitle() {
     if (!mConsoleMode.empty()) {
         title = mConsoleMode + " " + title;
     }
-    if (!mPtr.isEmpty()) {
-        if (ESM::isESM4Rec(static_cast<ESM::RecNameInts>(mPtr.getType()))) {
-            const std::string_view name = mPtr.getClass().getName(mPtr);
+    if (const MWWorld::Ptr selected = getSelectedObject(); !selected.isEmpty()) {
+        if (ESM::isESM4Rec(static_cast<ESM::RecNameInts>(selected.getType()))) {
+            const std::string_view name = selected.getClass().getName(selected);
             if (!name.empty()) {
                 title += std::format(" \"{}\"", MyGUI::TextIterator::toTagsString(MyGUI::UString(name)).asUTF8());
             }
         }
-        title += std::format(" ({})", mPtr.getCellRef().getRefId().toDebugString());
+        title += std::format(" ({})", selected.getCellRef().getRefId().toDebugString());
     }
     setTitle(title);
 }
@@ -733,15 +741,6 @@ void Console::updateConsoleTitle() {
 void Console::setConsoleMode(std::string_view mode) {
     mConsoleMode = std::string(mode);
     updateConsoleTitle();
-}
-
-void Console::onReferenceUnavailable() {
-    setSelectedObject(MWWorld::Ptr());
-}
-
-void Console::resetReference() {
-    ReferenceInterface::resetReference();
-    setSelectedObject(MWWorld::Ptr());
 }
 
 void Console::initConsoleHistory() {

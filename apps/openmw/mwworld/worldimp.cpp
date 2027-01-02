@@ -414,7 +414,7 @@ std::size_t World::countSavedGameCells() const {
     return mWorldModel.countSavedGameRecords();
 }
 
-void World::write(ESM::ESMWriter& writer, Loading::Listener& progress) const {
+void World::write(ESM::ESMWriter& writer, Loading::Listener& progress) {
     writer.startRecord(ESM::REC_RAND);
     writer.writeHNOString("RAND", Common::Rng::serialize(mPrng));
     writer.endRecord(ESM::REC_RAND);
@@ -1080,18 +1080,15 @@ MWWorld::Ptr World::moveObject(
                 MWBase::MechanicsManager* mechMgr = MWBase::Environment::get().getMechanicsManager();
                 mechMgr->updateCell(ptr, newPtr);
 
-                const auto& script = ptr.getClass().getScript(ptr);
+                mLocalScripts.remove(ptr);
+                removeContainerScripts(ptr);
+                const auto& script = newPtr.getClass().getScript(newPtr);
                 if (!script.empty()) {
-                    mLocalScripts.remove(ptr);
-                    removeContainerScripts(ptr);
                     mLocalScripts.add(script, newPtr);
-                    addContainerScripts(newPtr, newCell);
                 }
+                addContainerScripts(newPtr, newCell);
             }
         }
-
-        MWBase::Environment::get().getWindowManager()->updateConsoleObjectPtr(ptr, newPtr);
-        MWBase::Environment::get().getScriptManager()->getGlobalScripts().updatePtrs(ptr, newPtr);
     }
     if (haveToMove && newPtr.getRefData().getBaseNode()) {
         mRendering->moveObject(newPtr, position);
@@ -1411,8 +1408,8 @@ void World::updateNavigator(const std::chrono::nanoseconds elapsed) {
         }
     });
 
-    for (const auto& door : mDoorStates) {
-        if (const auto object = mPhysics->getObject(door.first)) {
+    for (const auto& [number, state] : mDoorStates) {
+        if (const auto object = mPhysics->getObject(mWorldModel.getLoadedPtr(number))) {
             edit.move(Nav::ObjectId(object), object->getTransform());
         }
     }
@@ -1472,7 +1469,7 @@ bool World::rotateDoor(const Ptr door, MWWorld::DoorState state, float duration)
             if (ptr != getPlayerPtr()) {
                 MWMechanics::AiSequence& seq = ptr.getClass().getCreatureStats(ptr).getAiSequence();
                 if (seq.getTypeId() != MWMechanics::AiPackageTypeId::AvoidDoor) { // Only add it once
-                    seq.stack(MWMechanics::AiAvoidDoor(door), ptr);
+                    seq.stack(MWMechanics::AiAvoidDoor(MWWorld::SafePtr(door)), ptr);
                 }
             }
 
@@ -1507,18 +1504,19 @@ bool World::rotateDoor(const Ptr door, MWWorld::DoorState state, float duration)
 void World::processDoors(float duration) {
     auto it = mDoorStates.begin();
     while (it != mDoorStates.end()) {
-        if (!mWorldScene->isCellActive(*it->first.getCell()) || !it->first.getRefData().getBaseNode()) {
+        const Ptr door = mWorldModel.getLoadedPtr(it->first);
+        if (door.isEmpty() || !mWorldScene->isCellActive(*door.getCell()) || !door.getRefData().getBaseNode()) {
             // The door is no longer in an active cell, or it was disabled.
             // Erase from mDoorStates, since we no longer need to move it.
             // Once we load the door's cell again (or re-enable the door), Door::insertObject will reinsert to
             // mDoorStates.
             mDoorStates.erase(it++);
         } else {
-            bool reached = rotateDoor(it->first, it->second, duration);
+            bool reached = rotateDoor(door, it->second, duration);
 
             if (reached) {
                 // Mark as non-moving
-                it->first.getClass().setDoorState(it->first, MWWorld::DoorState::Idle);
+                door.getClass().setDoorState(door, MWWorld::DoorState::Idle);
                 mDoorStates.erase(it++);
             } else {
                 ++it;
@@ -2327,16 +2325,18 @@ void World::activateDoor(const MWWorld::Ptr& door) {
             state = MWWorld::DoorState::Closing; // if opening, then close
             break;
     }
-    door.getClass().setDoorState(door, state);
-    mDoorStates[door] = state;
+    activateDoor(door, state);
 }
 
 void World::activateDoor(const Ptr& door, MWWorld::DoorState state) {
     door.getClass().setDoorState(door, state);
-    mDoorStates[door] = state;
+    mWorldModel.registerPtr(door);
+    const ESM::RefNum number = door.getCellRef().getRefNum();
     if (state == MWWorld::DoorState::Idle) {
-        mDoorStates.erase(door);
+        mDoorStates.erase(number);
         rotateDoor(door, state, 1);
+    } else {
+        mDoorStates[number] = state;
     }
 }
 
@@ -3178,7 +3178,7 @@ MWWorld::ConstPtr World::getClosestMarkerFromExteriorPosition(const osg::Vec3f& 
 }
 
 void World::rest(double hours) {
-    mWorldModel.forEachLoadedCellStore([hours](CellStore& store) { store.rest(hours); });
+    mWorldModel.rest(hours);
 }
 
 void World::rechargeItems(float duration, bool activeOnly) {
@@ -3190,7 +3190,7 @@ void World::rechargeItems(float duration, bool activeOnly) {
             cell->recharge(duration);
         }
     } else {
-        mWorldModel.forEachLoadedCellStore([duration](CellStore& store) { store.recharge(duration); });
+        mWorldModel.recharge(duration);
     }
 }
 

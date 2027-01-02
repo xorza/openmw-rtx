@@ -230,6 +230,27 @@ Accessors, stamps and hooks on state upstream already keeps:
   translation that asks for a game setting sooner is refused and logged.
 - `Engine::load` logs how long each job took.
 
+## A cell's references come and go
+
+`docs/memory.md` says how. Upstream kept every cell it had loaded until the game ended.
+
+- `CellStore` keeps its references in one part that is there or not, in place of its three states, and loads them when
+  asked. `WorldModel`'s and `Scene`'s lookups lose `forceLoad`, and `hasId`, `preload` and the list of ids go: what the
+  content puts in a cell is asked of `ESM::CellReferences`.
+- A cell's merged list holds the deleted objects too, and who asks for the others leaves them out. It held them or not by
+  who asked first, so the unload of a cell, which asks for them, could miss what Lua was moving away.
+- `PtrRegistry` remembers the cell of an object that was let go, so `WorldModel::getPtr` loads and is not const any
+  more; neither is `World::write`. An emptied reference no longer takes the number of what was picked up from it.
+- `World::rest` and `World::rechargeItems` go through `WorldModel`, which counts the time for the cells not loaded.
+- A global script, a projectile, a moving door, who steps back from one, the console and an attack in progress keep
+  their object's number and not a `Ptr`, and a sound holds the cell of its object.
+  `GlobalScripts::updatePtrs` and `updateConsoleObjectPtr`, which kept those up to date, are gone.
+- `LocalScripts` knows which cells run and lists no script of another. Lua's teleport listed one in any cell, which ran
+  there and was listed twice once the cell loaded. An actor that walks into the next cell takes the scripts of what it
+  carries along even where it has none of its own, or they ended with the cell it came from.
+- `LuaManager::gameLoaded` forgets how the save numbered its content files and scripts, which would be applied to cells
+  read back later. A reload of the scripts lists the objects before it runs any.
+
 ## The navigator
 
 `docs/navigator.md` holds its decisions. `components/detournavigator` is rebuilt as `components/nav`, a library a
@@ -374,7 +395,7 @@ The world:
 
 - A pathgrid's edge to a point that is not there is left out at load, as the game read past its points.
 - **A script's reference lookup walked every reference of every loaded cell**, frames of up to 1.9 s on the handheld
-  (`docs/research/2026-11-17-longest-frames.md`). A `CellStore` keeps its ids' hashes sorted and asks them first.
+  (`docs/research/2026-11-17-longest-frames.md`). A loaded `CellStore` keeps its ids' hashes sorted and asks them first.
 - A reference whose number names a master its plugin does not list is left out at load (`adjustRefNum`), as it was taken
   for the plugin's own.
 - Standing a reference on the ground, or a strike on the water, rounded its place to floats.

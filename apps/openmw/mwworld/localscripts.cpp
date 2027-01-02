@@ -1,5 +1,8 @@
 #include "localscripts.hpp"
 
+#include <algorithm>
+#include <vector>
+
 #include <components/debug/debuglog.hpp>
 #include <components/esm3/loadcont.hpp>
 #include <components/esm3/loadcrea.hpp>
@@ -84,6 +87,9 @@ bool MWWorld::LocalScripts::getNext(std::pair<ESM::RefId, Ptr>& script) {
 }
 
 void MWWorld::LocalScripts::add(const ESM::RefId& scriptName, const Ptr& ptr) {
+    if (ptr.mCell != nullptr && std::ranges::find(mCells, ptr.mCell) == mCells.end()) {
+        return;
+    }
     if (const ESM::Script* script = mStore.get<ESM::Script>().search(scriptName)) {
         try {
             ptr.getRefData().setLocals(*script);
@@ -107,6 +113,7 @@ void MWWorld::LocalScripts::add(const ESM::RefId& scriptName, const Ptr& ptr) {
 }
 
 void MWWorld::LocalScripts::addCell(CellStore* cell) {
+    mCells.push_back(cell);
     AddScriptsVisitor addScriptsVisitor(*this);
     cell->forEach(addScriptsVisitor);
 
@@ -118,9 +125,11 @@ void MWWorld::LocalScripts::addCell(CellStore* cell) {
 
 void MWWorld::LocalScripts::clear() {
     mScripts.clear();
+    mCells.clear();
 }
 
 void MWWorld::LocalScripts::clearCell(CellStore* cell) {
+    std::erase(mCells, cell);
     auto iter = mScripts.begin();
 
     while (iter != mScripts.end()) {

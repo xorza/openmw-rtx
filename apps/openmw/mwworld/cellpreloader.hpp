@@ -8,6 +8,7 @@
 
 #include <components/sceneutil/workqueue.hpp>
 
+#include "cellhold.hpp"
 #include "positioncellgrid.hpp"
 
 namespace Debug {
@@ -52,8 +53,8 @@ public:
     CellPreloader(const CellPreloader&) = delete;
     CellPreloader& operator=(const CellPreloader&) = delete;
 
-    /// Ask a background thread to preload rendering meshes and collision shapes for objects in this cell.
-    /// @note The cell itself must be in State_Loaded or State_Preloaded.
+    /// Loads the cell's references, and asks a background thread for the meshes and collision shapes of its objects.
+    /// Both stay until the entry goes.
     void preload(MWWorld::CellStore& cell, double timestamp);
 
     void notifyLoaded(MWWorld::CellStore* cell);
@@ -81,9 +82,7 @@ public:
 
     /// Whether a preload may be made now: the caches stand within their budget, everything past it being in use.
     /// A preload is a guess, dropped where they do not and asked again on a later frame; a refusal is counted as
-    /// skipped. Asked by `preload` of a cell not preloaded yet, one preloaded already keeping its place whatever
-    /// the budget says, and before a door's destination is found to be preloaded, which loads its references
-    /// for good.
+    /// skipped. Asked of a cell not preloaded yet: one preloaded already keeps its place whatever the budget says.
     bool admitsPreload();
 
     void setWorkQueue(std::shared_ptr<SceneUtil::WorkQueue> workQueue);
@@ -114,14 +113,8 @@ private:
     double mLastResourceCacheUpdate = 0.0;
 
     struct PreloadEntry {
-        PreloadEntry(double timestamp, std::shared_ptr<SceneUtil::WorkItem> workItem)
-            : mTimeStamp(timestamp)
-            , mWorkItem(std::move(workItem)) {}
-
-        PreloadEntry()
-            : mTimeStamp(0.0) {}
-
         double mTimeStamp;
+        CellHold mHold;
         std::shared_ptr<SceneUtil::WorkItem> mWorkItem;
     };
 

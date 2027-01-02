@@ -112,7 +112,7 @@ std::string describePeaks(const std::vector<BenchPlace>& places) {
     if (const BenchPlace* const peak
         = peakOf(places, [](const BenchPlace& place) { return place.mHeld.mGame.mLoadedCells; })) {
         out += std::format(
-            "the game held at most {} cell stores loaded, at {}\n", peak->mHeld.mGame.mLoadedCells, peak->mView
+            "the game held at most {} cells loaded, at {}\n", peak->mHeld.mGame.mLoadedCells, peak->mView
         );
     }
 
