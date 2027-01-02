@@ -80,7 +80,8 @@ resolves by keeping the seam.
   it for an empty one.
 - **The Lua storage, the shader settings and the console's history are written whole, and not at all over a file that
   would not be read.** A shader settings file that is not there is no longer made by asking for it. The history's file is
-  read and cut down in `mwgui/consolehistory.cpp`, where a test reaches it.
+  read and cut down in `mwgui/consolehistory.cpp`, where a test reaches it. Lua storage whose folder could not be
+  synced says that it was saved.
 - **What upstream wrote through a stream is made in memory and written at once**: screenshots, the exported scene, the
   fonts' pictures. One that fails leaves no cut file.
 - `Version::checkResourcesVersion` judges the version file's text, which the engine reads.
