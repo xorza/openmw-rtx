@@ -13,10 +13,7 @@ class CreatureLevList : public MWWorld::RegisteredClass<CreatureLevList> {
 public:
     std::string_view getName(const MWWorld::ConstPtr& ptr) const override;
 
-    void getModelsToPreload(
-        const MWWorld::ConstPtr& ptr,
-        std::vector<VFS::Path::NormalizedView>& models
-    ) const override;
+    void getModelsToPreload(const MWWorld::ConstPtr& ptr, MWWorld::ModelsToPreload& models) const override;
     ///< Every creature the list may spawn: which one it spawns is drawn when its cell is met, and
     /// the preloader's cache bounds what it holds.
     ///< \return name or ID; can return an empty string.

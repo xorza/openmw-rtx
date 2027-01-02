@@ -7,6 +7,7 @@
 #include <limits>
 #include <span>
 
+#include <apps/openmw/mwrender/actorutil.hpp>
 #include <apps/openmw/mwrender/landmanager.hpp>
 #include <apps/openmw/mwrender/renderer.hpp>
 #include <components/debug/debuglog.hpp>
@@ -26,6 +27,7 @@
 
 #include "cellstore.hpp"
 #include "class.hpp"
+#include "modelstopreload.hpp"
 
 namespace MWWorld {
 namespace {
@@ -54,7 +56,7 @@ struct ListModelsVisitor {
         return true;
     }
 
-    std::vector<VFS::Path::NormalizedView>& mOut;
+    ModelsToPreload& mOut;
 };
 
 /// Worker thread item: preload models in a cell.
@@ -84,7 +86,7 @@ public:
         , mAbort(false) {
         mTerrainView = mTerrain->createView();
 
-        ListModelsVisitor visitor{ mMeshes };
+        ListModelsVisitor visitor{ mModels };
         cell->forEachConst(visitor);
     }
 
@@ -104,7 +106,7 @@ public:
 
         VFS::Path::Normalized mesh;
         VFS::Path::Normalized kfname;
-        for (VFS::Path::NormalizedView path : mMeshes) {
+        for (VFS::Path::NormalizedView path : mModels.mModels) {
             if (mAbort) {
                 break;
             }
@@ -128,10 +130,7 @@ public:
                     }
                 }
 
-                const osg::ref_ptr<const osg::Node> loaded = mSceneManager->getTemplate(mesh);
-                if (mPreloadedObjects.insert(loaded).second) {
-                    mRenderer->notePreloaded(*loaded);
-                }
+                keepTemplate(mesh);
                 if (mPreloadInstances) {
                     mPreloadedOwnedObjects.insert(mBulletShapeManager->cacheInstance(mesh));
                 } else {
@@ -142,13 +141,36 @@ public:
                                     << e.what();
             }
         }
+
+        const VFS::Manager& vfs = *mSceneManager->getVFS();
+        for (const VFS::Path::NormalizedView path : mModels.mSheathed) {
+            if (mAbort) {
+                break;
+            }
+            try {
+                mesh = MWRender::getSheathedModel(Resource::correctMeshPath(path));
+                if (vfs.exists(mesh)) {
+                    keepTemplate(mesh);
+                }
+            } catch (const std::exception& e) {
+                Log(Debug::Warning) << "Failed to preload what sheathes \"" << path << "\" from cell " << mCellId
+                                    << ": " << e.what();
+            }
+        }
     }
 
 private:
+    void keepTemplate(const VFS::Path::NormalizedView mesh) {
+        const osg::ref_ptr<const osg::Node> loaded = mSceneManager->getTemplate(mesh);
+        if (mPreloadedObjects.insert(loaded).second) {
+            mRenderer->notePreloaded(*loaded);
+        }
+    }
+
     bool mIsExterior;
     ESM::ExteriorCellLocation mCellLocation;
     ESM::RefId mCellId;
-    std::vector<VFS::Path::NormalizedView> mMeshes;
+    ModelsToPreload mModels;
     Resource::SceneManager* mSceneManager;
     Resource::BulletShapeManager* mBulletShapeManager;
     Resource::KeyframeManager* mKeyframeManager;

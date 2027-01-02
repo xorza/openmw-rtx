@@ -1,6 +1,10 @@
 #include "actorutil.hpp"
 
+#include <algorithm>
 #include <cstddef>
+#include <string>
+#include <string_view>
+#include <utility>
 
 #include <components/settings/values.hpp>
 #include <components/vfs/pathutil.hpp>
@@ -36,15 +40,11 @@ bool isDefaultActorSkeleton(VFS::Path::NormalizedView model) {
         || Settings::models().mBaseanim.get() == model;
 }
 
-std::string addSuffixBeforeExtension(const std::string& filename, const std::string& suffix) {
-    std::size_t dotPos = filename.rfind('.');
-
-    // No extension found; return the original filename with suffix appended
-    if (dotPos == std::string::npos) {
-        return filename + suffix;
-    }
-
-    // Insert the suffix before the dot (extension) and return the new filename
-    return filename.substr(0, dotPos) + suffix + filename.substr(dotPos);
+VFS::Path::Normalized getSheathedModel(const VFS::Path::NormalizedView model) {
+    const std::string_view name = model.value();
+    const std::size_t dot = std::min(name.rfind('.'), name.size());
+    std::string sheathed(name);
+    sheathed.insert(dot, "_sh");
+    return VFS::Path::Normalized(std::move(sheathed));
 }
 } // namespace MWRender

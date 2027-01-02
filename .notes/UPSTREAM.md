@@ -382,7 +382,9 @@ The world:
 - `GetMasserPhase` and `GetSecundaPhase` read a new moon until the sky dome existed.
 - The void reset measured against a point every interior lowered and no moved object changed (`MWWorld::LowestPoints`),
   and `PhysicsSystem::updateScale` scales at once.
-- The preloader missed an unmet NPC's worn parts and the creatures a levelled list may spawn.
+- The preloader missed what an actor the game never met may wear or hold, and the creatures a levelled list may spawn.
+  `MWMechanics::appendCandidates`, split out of `getLevelledItem`, says what a list may draw,
+  and `getModelsToPreload` fills `MWWorld::ModelsToPreload`, whose sheathed items the worker finds the `_sh` models of.
 - An object a script placed got physics and no place in the navmesh.
 - A sky that ended while it rained or snowed was never freed, held in a cycle by `UnderwaterSwitchCallback`.
 - `getFieldOfView` returned the override's flag, 1°, wherever a field of view was overridden. The local map's view is

@@ -43,6 +43,7 @@
 #include <apps/openmw/mwworld/failedaction.hpp>
 #include <apps/openmw/mwworld/inventorystore.hpp>
 #include <apps/openmw/mwworld/localscripts.hpp>
+#include <apps/openmw/mwworld/modelstopreload.hpp>
 #include <apps/openmw/mwworld/ptr.hpp>
 #include <apps/openmw/mwworld/worldmodel.hpp>
 #include <components/common/random/rng.hpp>
@@ -443,25 +444,25 @@ VFS::Path::Normalized Npc::getCorrectedModel(const MWWorld::ConstPtr& ptr) const
     return Settings::models().mBaseanim.get();
 }
 
-void Npc::getModelsToPreload(const MWWorld::ConstPtr& ptr, std::vector<VFS::Path::NormalizedView>& models) const {
+void Npc::getModelsToPreload(const MWWorld::ConstPtr& ptr, MWWorld::ModelsToPreload& models) const {
     const MWWorld::LiveCellRef<ESM::NPC>* npc = ptr.get<ESM::NPC>();
     const auto& esmStore = MWBase::Environment::get().getESMStore();
-    models.push_back(getModel(ptr));
+    models.mModels.push_back(getModel(ptr));
 
     if (!npc->mBase->mModel.empty()) {
-        models.push_back(npc->mBase->mModel.getNormalized());
+        models.mModels.push_back(npc->mBase->mModel.getNormalized());
     }
 
     if (!npc->mBase->mHead.empty()) {
         const ESM::BodyPart* head = esmStore->get<ESM::BodyPart>().search(npc->mBase->mHead);
         if (head) {
-            models.push_back(head->mModel.getNormalized());
+            models.mModels.push_back(head->mModel.getNormalized());
         }
     }
     if (!npc->mBase->mHair.empty()) {
         const ESM::BodyPart* hair = esmStore->get<ESM::BodyPart>().search(npc->mBase->mHair);
         if (hair) {
-            models.push_back(hair->mModel.getNormalized());
+            models.mModels.push_back(hair->mModel.getNormalized());
         }
     }
 
@@ -473,22 +474,19 @@ void Npc::getModelsToPreload(const MWWorld::ConstPtr& ptr, std::vector<VFS::Path
         for (std::int32_t slot = 0; slot < MWWorld::InventoryStore::Slots; ++slot) {
             MWWorld::ConstContainerStoreIterator equipped = invStore.getSlot(slot);
             if (equipped != invStore.end()) {
-                if (equipped->getType() == ESM::Clothing::sRecordId) {
-                    const ESM::Clothing* clothes = equipped->get<ESM::Clothing>()->mBase;
-                    appendPartModels(*esmStore, clothes->mParts.mParts, female, models);
-                } else if (equipped->getType() == ESM::Armor::sRecordId) {
-                    const ESM::Armor* armor = equipped->get<ESM::Armor>()->mBase;
-                    appendPartModels(*esmStore, armor->mParts.mParts, female, models);
-                } else {
+                if (!appendItemModels(*esmStore, equipped->getCellRef().getRefId(), female, models)) {
                     const VFS::Path::NormalizedView model = equipped->getClass().getModel(*equipped);
                     if (!model.empty()) {
-                        models.push_back(model);
+                        models.mModels.push_back(model);
                     }
                 }
             }
         }
     } else {
-        appendRecordWornParts(*esmStore, *npc->mBase, models);
+        const MWWorld::Ptr player = MWMechanics::getPlayer();
+        appendCarriedModels(
+            *esmStore, npc->mBase->mInventory, female, player.getClass().getCreatureStats(player).getLevel(), models
+        );
     }
 
     // preload body parts
@@ -497,7 +495,7 @@ void Npc::getModelsToPreload(const MWWorld::ConstPtr& ptr, std::vector<VFS::Path
             = MWRender::NpcAnimation::getBodyParts(race->mId, female, false, false);
         for (const ESM::BodyPart* part : parts) {
             if (part && !part->mModel.empty()) {
-                models.push_back(part->mModel.getNormalized());
+                models.mModels.push_back(part->mModel.getNormalized());
             }
         }
     }

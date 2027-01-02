@@ -36,6 +36,7 @@
 #include <apps/openmw/mwworld/failedaction.hpp>
 #include <apps/openmw/mwworld/inventorystore.hpp>
 #include <apps/openmw/mwworld/localscripts.hpp>
+#include <apps/openmw/mwworld/modelstopreload.hpp>
 #include <apps/openmw/mwworld/ptr.hpp>
 #include <apps/openmw/mwworld/worldmodel.hpp>
 #include <components/common/random/rng.hpp>
@@ -48,6 +49,7 @@
 
 #include "classmodel.hpp"
 #include "nameorid.hpp"
+#include "preloadmodels.hpp"
 
 namespace {
 bool isFlagBitSet(const MWWorld::ConstPtr& ptr, ESM::Creature::Flags bitMask) {
@@ -182,23 +184,30 @@ VFS::Path::NormalizedView Creature::getModel(const MWWorld::ConstPtr& ptr) const
     return getClassModel<ESM::Creature>(ptr);
 }
 
-void Creature::getModelsToPreload(const MWWorld::ConstPtr& ptr, std::vector<VFS::Path::NormalizedView>& models) const {
-    VFS::Path::NormalizedView model = getModel(ptr);
-    if (!model.empty()) {
-        models.push_back(model);
+void Creature::getModelsToPreload(const MWWorld::ConstPtr& ptr, MWWorld::ModelsToPreload& models) const {
+    const MWWorld::CustomData* customData = ptr.getRefData().getCustomData();
+    if (!customData) {
+        const MWWorld::Ptr player = MWMechanics::getPlayer();
+        appendCreatureModels(
+            *MWBase::Environment::get().getESMStore(), *ptr.get<ESM::Creature>()->mBase,
+            player.getClass().getCreatureStats(player).getLevel(), models
+        );
+        return;
     }
 
-    const MWWorld::CustomData* customData = ptr.getRefData().getCustomData();
-    if (customData && hasInventoryStore(ptr)) {
+    const VFS::Path::NormalizedView model = getModel(ptr);
+    if (!model.empty()) {
+        models.mModels.push_back(model);
+    }
+    if (hasInventoryStore(ptr)) {
         const auto& invStore
             = static_cast<const MWWorld::InventoryStore&>(*customData->asCreatureCustomData().mContainerStore);
         for (std::int32_t slot = 0; slot < MWWorld::InventoryStore::Slots; ++slot) {
             MWWorld::ConstContainerStoreIterator equipped = invStore.getSlot(slot);
             if (equipped != invStore.end()) {
-                model = equipped->getClass().getModel(*equipped);
-                if (!model.empty()) {
-                    models.push_back(model);
-                }
+                appendItemModels(
+                    *MWBase::Environment::get().getESMStore(), equipped->getCellRef().getRefId(), false, models
+                );
             }
         }
     }

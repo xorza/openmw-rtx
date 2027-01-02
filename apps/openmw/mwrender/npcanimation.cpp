@@ -534,7 +534,7 @@ std::string NpcAnimation::getSheathedShieldMesh(const MWWorld::ConstPtr& shield)
         return std::string();
     }
 
-    const VFS::Path::Normalized holsteredName(addSuffixBeforeExtension(mesh, "_sh"));
+    const VFS::Path::Normalized holsteredName = getSheathedModel(VFS::Path::toNormalized(mesh));
     if (mResourceSystem->getVFS()->exists(holsteredName)) {
         osg::ref_ptr<osg::Node> shieldTemplate = mResourceSystem->getSceneManager()->getInstance(holsteredName);
         SceneUtil::FindByNameVisitor findVisitor("Bip01 Sheath");

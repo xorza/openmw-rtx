@@ -147,7 +147,7 @@ std::string ActorAnimation::getSheathedShieldMesh(const MWWorld::ConstPtr& shiel
         return mesh;
     }
 
-    const VFS::Path::Normalized holsteredName(addSuffixBeforeExtension(mesh, "_sh"));
+    const VFS::Path::Normalized holsteredName = getSheathedModel(VFS::Path::toNormalized(mesh));
     if (mResourceSystem->getVFS()->exists(holsteredName)) {
         osg::ref_ptr<osg::Node> shieldTemplate = mResourceSystem->getSceneManager()->getInstance(holsteredName);
         SceneUtil::FindByNameVisitor findVisitor("Bip01 Sheath");
@@ -227,7 +227,7 @@ void ActorAnimation::updateHolsteredShield(bool showCarriedLeft) {
     constexpr std::string_view boneName = "Bip01 AttachShield";
     const bool isEnchanted = !shield->getClass().getEnchantment(*shield).empty();
     const osg::Vec4f glowColor = isEnchanted ? shield->getClass().getEnchantmentColor(*shield) : osg::Vec4f();
-    const VFS::Path::Normalized holsteredName = addSuffixBeforeExtension(mesh, "_sh");
+    const VFS::Path::Normalized holsteredName = getSheathedModel(mesh);
 
     // If we have no dedicated sheath model, use basic shield model as fallback.
     if (!mResourceSystem->getVFS()->exists(holsteredName)) {
@@ -359,7 +359,7 @@ void ActorAnimation::updateHolsteredWeapon(bool showHolsteredWeapons) {
     }
 
     // If the scabbard is not found, use the weapon mesh as fallback.
-    const VFS::Path::Normalized scabbardName = addSuffixBeforeExtension(mesh, "_sh");
+    const VFS::Path::Normalized scabbardName = getSheathedModel(mesh);
     const bool isEnchanted = !weapon->getClass().getEnchantment(*weapon).empty();
     if (!mResourceSystem->getVFS()->exists(scabbardName)) {
         if (showHolsteredWeapons) {
