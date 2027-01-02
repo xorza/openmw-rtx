@@ -385,6 +385,8 @@ The world:
 - The preloader missed what an actor the game never met may wear or hold, and the creatures a levelled list may spawn.
   `MWMechanics::appendCandidates`, split out of `getLevelledItem`, says what a list may draw,
   and `getModelsToPreload` fills `MWWorld::ModelsToPreload`, whose sheathed items the worker finds the `_sh` models of.
+- The first enchanted thing to enter a cell loaded the glow's 32 sheets on the frame's thread, as no model names them.
+  `RenderingManager::preloadCommonAssets` loads them with the rest.
 - An object a script placed got physics and no place in the navmesh.
 - A sky that ended while it rained or snowed was never freed, held in a cycle by `UnderwaterSwitchCallback`.
 - `getFieldOfView` returned the override's flag, 1°, wherever a field of view was overridden. The local map's view is
