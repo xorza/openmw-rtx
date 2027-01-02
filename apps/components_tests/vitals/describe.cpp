@@ -105,7 +105,7 @@ TEST(VitalsDescribeTest, aFlagThatNamesNothingIsToldWithoutAName) {
     EXPECT_EQ(flagged(), "Flagged: broken 0 s before the end");
     board.raise(sBroken, {});
     EXPECT_EQ(flagged(), "Flagged: broken, 2 times 0 s before the end");
-    board.raise(sBroken, { .mSubject = "", .mNote = "3 pages" });
+    board.raise(sBroken, { .mSubject = "", .mNote = "3 pages", .mWorst = 3.0 });
     EXPECT_EQ(flagged(), "Flagged: broken, 3 times, last (3 pages) 0 s before the end");
 }
 
