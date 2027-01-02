@@ -17,6 +17,7 @@
 #include <utility>
 
 #include <SDL3/SDL_error.h>
+#include <SDL3/SDL_hints.h>
 #include <SDL3/SDL_init.h>
 #include <SDL3/SDL_version.h>
 #include <SDL3/SDL_video.h>
@@ -322,6 +323,10 @@ OMW::Engine::Engine(
     , mBoard(board) {
     const SDL_InitFlags flags = SDL_INIT_VIDEO | SDL_INIT_GAMEPAD | SDL_INIT_JOYSTICK | SDL_INIT_SENSOR;
     if (SDL_WasInit(flags) == 0) {
+        // **The Steam Deck's own controls come from the kernel, or from Steam where it runs**: SDL's driver for them
+        // sends the controller three reports every 200 polls and waits for each, 8 ms of a frame on the thread that
+        // polls. Read as the joysticks start, and the environment may still turn the driver on.
+        SDL_SetHint(SDL_HINT_JOYSTICK_HIDAPI_STEAMDECK, "0");
         if (!SDL_Init(flags)) {
             throw std::runtime_error("Could not initialize SDL! " + std::string(SDL_GetError()));
         }
