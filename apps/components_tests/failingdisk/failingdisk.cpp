@@ -130,6 +130,24 @@ ssize_t pread(std::int32_t descriptor, void* into, std::size_t size, off_t offse
     return FailingDisk::failsOn(descriptor) ? FailingDisk::fail() : real(descriptor, into, size, offset);
 }
 
+/// What the same checks turn a read into where they know the room it reads into. The reserved names are the library's.
+// NOLINTBEGIN(bugprone-reserved-identifier,cert-dcl37-c,cert-dcl51-cpp)
+ssize_t __read_chk(std::int32_t descriptor, void* into, std::size_t size, std::size_t /*room*/) {
+    return read(descriptor, into, size);
+}
+
+ssize_t __pread_chk(
+    std::int32_t descriptor,
+    void* into,
+    std::size_t size,
+    off_t offset,
+    std::size_t /*room*/
+) {
+    return pread(descriptor, into, size, offset);
+}
+
+// NOLINTEND(bugprone-reserved-identifier,cert-dcl37-c,cert-dcl51-cpp)
+
 ssize_t preadv2(std::int32_t descriptor, const iovec* into, std::int32_t count, off_t offset, std::int32_t flags) {
     static auto* const real
         = FailingDisk::next<ssize_t(std::int32_t, const iovec*, std::int32_t, off_t, std::int32_t)>("preadv2");

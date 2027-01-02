@@ -21,6 +21,13 @@ target_sources(
                 failingdisk/failingdisk.hpp
                 failingdisk/sweep.hpp
 )
+# It defines the calls that the C library's checks define inline, in an older one's headers.
+set_source_files_properties(
+    failingdisk/failingdisk.cpp
+    PROPERTIES
+        COMPILE_OPTIONS
+            "-U_FORTIFY_SOURCE"
+)
 target_link_libraries(
     disk-tests
     PRIVATE
