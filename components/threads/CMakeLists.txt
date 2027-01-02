@@ -3,6 +3,7 @@ openmw_add_library(
     openmw-threads
     DEPENDS
         openmw-common-locking
+        openmw-common-vitals
         openmw-platform
     PRIVATE_DEPENDS
         openmw-debug

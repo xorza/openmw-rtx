@@ -21,10 +21,10 @@
 #include <SDL3/SDL_messagebox.h>
 
 #include <components/common/language/result.hpp>
-#include <components/common/locking/lockname.hpp>
 #include <components/common/locking/mutex.hpp>
 #include <components/common/text/conversion.hpp>
 #include <components/common/text/lower.hpp>
+#include <components/common/vitals/label.hpp>
 #include <components/crashcatcher/crash.hpp>
 #include <components/crashcatcher/crashanswering.hpp>
 #include <components/crashcatcher/crashinstall.hpp>
@@ -346,7 +346,7 @@ std::int32_t wrapApplication(
     Platform::Process::attachParentConsole();
     rawStdout = std::make_unique<std::ostream>(std::cout.rdbuf());
     rawStderr = std::make_unique<std::ostream>(std::cerr.rdbuf());
-    rawStderrMutex = std::make_unique<Mutex>(LockName("raw stderr"));
+    rawStderrMutex = std::make_unique<Mutex>(Common::Label("raw stderr"));
 
     constexpr std::size_t bufferCapacity = 1024;
 

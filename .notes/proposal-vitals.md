@@ -659,7 +659,6 @@ One commit each, and the tree works after every one.
 
 **The board**
 
-1. **`Label` in place of `LockName`**, and threads named by it, as the board names things by it. No change in behavior.
 2. **`components/vitals`**: figures, history, limits, incidents, the block. Tests: a figure read from a second mapping;
    a limit at its bound and just past it, for its time and a second less; a total judged by its rate; the 513th
    incident; a gap in the samples.

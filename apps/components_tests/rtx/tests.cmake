@@ -10,6 +10,7 @@ target_sources(
         common/math/halffloat.cpp
         common/locking/condition.cpp
         common/locking/mutex.cpp
+        common/vitals/label.cpp
         common/containers/leasedpool.cpp
         common/containers/steadymap.cpp
         common/containers/classanswers.cpp

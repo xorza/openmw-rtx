@@ -15,6 +15,7 @@
 #include <vector>
 
 #include <components/common/locking/mutex.hpp>
+#include <components/common/vitals/label.hpp>
 #include <components/platform/thread.hpp>
 
 #include "crew.hpp"
@@ -59,8 +60,8 @@ public:
     /// `work`, handed its `std::stop_token` where it takes one, on a thread named `name`: one that waits most of its
     /// life, and so costs no CPU. What keeps one busy is a crew's.
     template <class Work>
-    Thread start(const std::string_view name, const Priority priority, Work work) {
-        return Thread(spawn(name, priority, std::move(work)));
+    Thread start(const Common::Label name, const Priority priority, Work work) {
+        return Thread(spawn(name.getText(), priority, std::move(work)));
     }
 
     /// How many hands a crew of `hands` gets for `count` pieces of work, of which none takes more than one: none for
@@ -70,11 +71,12 @@ public:
     /// `work(hand, stop)` on `countHands(hands, count)` threads, all named `name`, each with its own copy of it and its
     /// own number from nought: for work that keeps a CPU busy until it is done.
     template <class Work>
-    Crew startCrew(const std::string_view name, const Hands hands, const std::size_t count, const Work& work) {
+    Crew startCrew(const Common::Label name, const Hands hands, const std::size_t count, const Work& work) {
         std::vector<std::jthread> threads(countHands(hands, count));
         for (std::size_t at = 0; at < threads.size(); ++at) {
-            threads[at]
-                = spawn(name, Priority::Normal, [at, work](const std::stop_token& stop) mutable { work(at, stop); });
+            threads[at] = spawn(name.getText(), Priority::Normal, [at, work](const std::stop_token& stop) mutable {
+                work(at, stop);
+            });
         }
         return Crew(std::move(threads));
     }
@@ -96,7 +98,7 @@ public:
     ///        What it throws is kept as a body's is, and that hand takes no index.
     template <class Equip, class Body>
     void runInParallel(
-        const std::string_view name,
+        const Common::Label name,
         const std::size_t count,
         const Hands hands,
         const Priority priority,
@@ -142,7 +144,7 @@ public:
             std::vector<std::jthread> others;
             others.reserve(taken - 1);
             for (std::size_t at = 1; at < taken; ++at) {
-                others.push_back(spawn(std::format("{} {}", name, at), priority, [&hand, equip, body] {
+                others.push_back(spawn(std::format("{} {}", name.getText(), at), priority, [&hand, equip, body] {
                     hand(equip, body);
                 }));
             }

@@ -4,8 +4,8 @@
 #include <mutex>
 #include <type_traits>
 
-#include <components/common/locking/lockname.hpp>
 #include <components/common/locking/mutex.hpp>
+#include <components/common/vitals/label.hpp>
 
 namespace Threads {
 template <class T>
@@ -30,7 +30,7 @@ private:
 template <class T>
 class ScopeGuarded {
 public:
-    explicit ScopeGuarded(const LockName name)
+    explicit ScopeGuarded(const Common::Label name)
         : mMutex(name) {}
 
     Locked<T> lock() { return Locked<T>(mMutex, mValue); }

@@ -3,7 +3,7 @@
 #include <mutex>
 #include <shared_mutex>
 
-#include "lockname.hpp"
+#include <components/common/vitals/label.hpp>
 
 namespace Common {
 class Condition;
@@ -13,14 +13,14 @@ class Condition;
 template <class Held>
 class NamedMutex {
 public:
-    constexpr explicit NamedMutex(const LockName name)
+    constexpr explicit NamedMutex(const Label name)
         : mName(name) {}
 
     ~NamedMutex() = default;
     NamedMutex(const NamedMutex&) = delete;
     NamedMutex& operator=(const NamedMutex&) = delete;
 
-    constexpr LockName getName() const { return mName; }
+    constexpr Label getName() const { return mName; }
 
     // The standard's names, which its guards call.
     void lock() { mHeld.lock(); }
@@ -51,7 +51,7 @@ private:
     friend class Condition;
 
     Held mHeld;
-    LockName mName;
+    Label mName;
 };
 
 using Mutex = NamedMutex<std::mutex>;
