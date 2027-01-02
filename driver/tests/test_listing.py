@@ -55,6 +55,13 @@ class UnlistedTest(unittest.TestCase):
                 self.assertEqual(unlisted(tracked, compiled, False, flavour), [])
         self.assertEqual(unlisted(tracked, compiled, True, "debug"), [])
 
+    def test_the_disk_s_tests_are_owed_on_linux_without_a_sanitizer(self):
+        disk = "apps/components_tests/failingdisk/sweep.cpp"
+        for windows, flavour, owed in ((False, "debug", [disk]), (False, "release", [disk]), (False, "asan", []),
+                                       (False, "tsan", []), (True, "debug", [])):
+            with self.subTest(windows=windows, flavour=flavour):
+                self.assertEqual(unlisted([disk], set(), windows, flavour), owed)
+
 
 class MisplacedChecksTest(unittest.TestCase):
     def test_the_checks_reach_the_tree_s_sources_and_no_third_party_s(self):
