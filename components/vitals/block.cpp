@@ -48,6 +48,10 @@ void copyHistory(const History& shared, History& into) {
 }
 } // namespace
 
+const Moment& newestOf(const History& history) {
+    return history.mMoments[(history.mKept + sMomentsKept - 1) % sMomentsKept];
+}
+
 void copyBlock(const Block& shared, Block& into) {
     // Clamped, as each count is a word another process wrote.
     into.mFigureCount = std::min<std::uint32_t>(load(shared.mFigureCount), sFiguresMost);

@@ -1269,6 +1269,7 @@ add_subdirectory(loadinglistener)
 add_subdirectory(vfs)
 add_subdirectory(cellreferences)
 add_subdirectory(crashcatcher)
+add_subdirectory(vitals/watch)
 add_subdirectory(startup)
 add_subdirectory(contentstore)
 

@@ -83,6 +83,7 @@ set(hosted_depends
     openmw-version
     openmw-threads
     openmw-vitals
+    openmw-vitals-watch
     openmw-measures
     openmw-lib
     openmw-components

@@ -659,8 +659,6 @@ One commit each, and the tree works after every one.
 
 **The board**
 
-4. **The `Watch`**: the machine, and the lines in the log. Tests: a fault said once, a sign only beside a cost,
-   `memory-out` at once, what was said already not again.
 5. **The parts take the board**: first the rule above in `AGENTS.md`, then the constructors with one entry in
    `UPSTREAM.md`, then the figures and flags of each part, and the log's lines. Tests: a script that throws is raised by
    its name; physics with too much to do raises, and with enough time does not; the debug window still hears the log.

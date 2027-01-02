@@ -14,6 +14,8 @@ target_sources(
         common/text/cut.cpp
         vitals/board.cpp
         vitals/describe.cpp
+        vitals/watch/machine.cpp
+        vitals/watch/teller.cpp
         common/containers/leasedpool.cpp
         common/containers/steadymap.cpp
         common/containers/classanswers.cpp

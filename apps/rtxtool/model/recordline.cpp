@@ -349,10 +349,10 @@ std::string asJson(const std::optional<Platform::Process::MachineStalls>& stalls
     }
     return std::format(
         R"({{"memorySomeSeconds": {}, "memoryFullSeconds": {}, "storageSomeSeconds": {}, )"
-        R"("storageFullSeconds": {}, "swappedInBytes": {}, "swappedOutBytes": {}}})",
+        R"("storageFullSeconds": {}, "cpuSomeSeconds": {}, "swappedInBytes": {}, "swappedOutBytes": {}}})",
         jsonNumber(secondsOf(stalls->mMemorySome), 6), jsonNumber(secondsOf(stalls->mMemoryFull), 6),
         jsonNumber(secondsOf(stalls->mStorageSome), 6), jsonNumber(secondsOf(stalls->mStorageFull), 6),
-        stalls->mSwappedInBytes, stalls->mSwappedOutBytes
+        jsonNumber(secondsOf(stalls->mCpuSome), 6), stalls->mSwappedInBytes, stalls->mSwappedOutBytes
     );
 }
 

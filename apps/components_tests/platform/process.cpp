@@ -67,12 +67,14 @@ TEST(PlatformProcessTest, whatAProcessTookBetweenTwoReadingsIsEachCountsDifferen
         .mMemoryFull = std::chrono::milliseconds(250),
         .mStorageSome = std::chrono::milliseconds(100),
         .mStorageFull = std::chrono::milliseconds(10),
+        .mCpuSome = std::chrono::milliseconds(1000),
         .mSwappedInBytes = 4096,
         .mSwappedOutBytes = 8192 };
     constexpr MachineStalls after{ .mMemorySome = std::chrono::milliseconds(2500),
         .mMemoryFull = std::chrono::milliseconds(750),
         .mStorageSome = std::chrono::milliseconds(400),
         .mStorageFull = std::chrono::milliseconds(60),
+        .mCpuSome = std::chrono::milliseconds(1700),
         .mSwappedInBytes = 12288,
         .mSwappedOutBytes = 40960 };
     EXPECT_EQ(
@@ -81,6 +83,7 @@ TEST(PlatformProcessTest, whatAProcessTookBetweenTwoReadingsIsEachCountsDifferen
             .mMemoryFull = std::chrono::milliseconds(500),
             .mStorageSome = std::chrono::milliseconds(300),
             .mStorageFull = std::chrono::milliseconds(50),
+            .mCpuSome = std::chrono::milliseconds(700),
             .mSwappedInBytes = 8192,
             .mSwappedOutBytes = 32768 })
     );

@@ -1,3 +1,4 @@
+#include <array>
 #include <chrono>
 #include <cstdint>
 #include <optional>
@@ -92,6 +93,40 @@ TEST(PlatformLinuxTextTest, aPressureFilesStallsAreItsTwoTotalsInMicroseconds) {
     EXPECT_EQ(
         Platform::LinuxText::pressureStalls("some avg10=0.00 total=many\nfull avg10=0.00 total=1\n"), std::nullopt
     );
+}
+
+/// An older kernel writes the CPU's file without a `full` line.
+TEST(PlatformLinuxTextTest, aPressureFilesSomeLineIsReadAlone) {
+    EXPECT_EQ(
+        Platform::LinuxText::pressureSome("some avg10=0.00 avg60=0.00 avg300=0.00 total=5\n"),
+        std::chrono::microseconds(5)
+    );
+    EXPECT_EQ(Platform::LinuxText::pressureSome("full avg10=0.00 total=5\n"), std::nullopt);
+}
+
+/// **On its battery is a machine that has one and nothing else online**, and a mouse's battery is none of the
+/// machine's.
+TEST(PlatformLinuxTextTest, aMachineIsOnItsBatteryWhereNothingElseFeedsIt) {
+    using Platform::LinuxText::onBattery;
+    using Platform::LinuxText::PowerSupply;
+    const PowerSupply battery{ .mType = "Battery\n", .mScope = {}, .mOnline = {} };
+    const PowerSupply mouse{ .mType = "Battery\n", .mScope = "Device\n", .mOnline = "1\n" };
+    const auto adapter
+        = [](const char* const online) { return PowerSupply{ .mType = "Mains\n", .mScope = {}, .mOnline = online }; };
+    EXPECT_EQ(onBattery(std::array{ battery, adapter("1\n"), mouse }), std::optional(false));
+    EXPECT_EQ(onBattery(std::array{ battery, adapter("2\n") }), std::optional(false));
+    EXPECT_EQ(onBattery(std::array{ battery, adapter("0\n"), mouse }), std::optional(true));
+    EXPECT_EQ(onBattery(std::array{ battery }), std::optional(true));
+    EXPECT_EQ(onBattery(std::array{ adapter("1\n"), mouse }), std::nullopt);
+}
+
+TEST(PlatformLinuxTextTest, aProfileUnderTheBalancedOneHoldsTheMachineBack) {
+    for (const char* const profile : { "low-power\n", "cool\n", "quiet\n" }) {
+        EXPECT_TRUE(Platform::LinuxText::isHeldBack(profile)) << profile;
+    }
+    for (const char* const profile : { "balanced\n", "balanced-performance\n", "performance\n", "custom\n", "" }) {
+        EXPECT_FALSE(Platform::LinuxText::isHeldBack(profile)) << profile;
+    }
 }
 
 /// **A process's I/O counts are its calls' four fields and the storage's two, each apart**: 100 and 200 bytes in

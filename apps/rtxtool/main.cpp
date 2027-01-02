@@ -75,6 +75,7 @@
 #include <components/threads/threadsystem.hpp>
 #include <components/version/version.hpp>
 #include <components/vitals/board.hpp>
+#include <components/vitals/watch/watch.hpp>
 
 namespace RtxTool {
 namespace {
@@ -793,6 +794,7 @@ ExitStatus dispatch(std::int32_t argc, char* argv[]) {
     // Once the run has the CPUs it is kept to, which are what its hands are counted by.
     Vitals::Board board(Crash::boardRoom());
     Threads::ThreadSystem threads(Platform::Process::usableCpuCount());
+    const Vitals::Watch watch(threads, board);
 
     // **Before any verb makes a device, because the driver reads where its cache is once.**
     // A cache of the shaders this run reads and of nothing else (`DriverCache`).

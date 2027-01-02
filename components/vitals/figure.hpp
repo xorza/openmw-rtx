@@ -10,7 +10,8 @@ enum class Kind : std::uint8_t {
     /// As it is now.
     Level,
 
-    /// Only grows: kept in the history, and judged, as so much a second.
+    /// Only grows: kept in the history, and judged, as so much a second. A `Share` that grows is seconds, and so much
+    /// of them a second is a share of the time.
     Total,
 };
 

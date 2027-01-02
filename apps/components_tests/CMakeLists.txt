@@ -258,6 +258,7 @@ target_link_libraries(
         openmw-dlss
         openmw-startup
         openmw-vitals
+        openmw-vitals-watch
         openmw-nav
         openmw-nav-corpus
         openmw-nav-debugdraw

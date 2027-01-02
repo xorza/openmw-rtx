@@ -38,3 +38,13 @@ Three kinds of thing stand on it:
 - **The public issue carries all the board's words** *(user)*, the names of files, mods and scripts among them, as they
   lead to the cause. They stand last, so they are what is cut to fit. They name no folder of the player's: the home
   reads as `~`.
+- **The log speaks when a player would have noticed**, as
+  [Google's SRE book](https://sre.google/sre-book/monitoring-distributed-systems/) advises: report symptoms, and keep
+  causes to explain them. So there are three weights and only two speak. A fault or a cost is written, and a sign stands
+  beside it or in a crash report. A log that told every sign would be read by nobody.
+- **A frequent cost is told at once, and then the worst of each ten seconds.** Waiting out the ten seconds first would
+  lose the line of a game that dies in them.
+- **The `Watch` writes the log, not `raise`.** A flag raised about the log cannot call itself, and a thread that raises
+  one never waits for the log's file.
+- **The `Watch` has a thread of its own**, so a hang is recorded too. The `MemoryArbiter` keeps its own second: it acts on
+  what it reads, and this only tells.

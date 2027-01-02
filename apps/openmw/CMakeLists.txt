@@ -1102,6 +1102,7 @@ target_link_libraries(
     PRIVATE
         openmw-lib
         openmw-rtx-game
+        openmw-vitals-watch
 )
 # `osgAnimation::MatrixLinearSampler`'s dynamic casts work under Clang only with the executable's
 # symbols exported; whether the failure is the standard's behaviour is unclear.

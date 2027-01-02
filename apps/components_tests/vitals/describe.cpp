@@ -34,6 +34,7 @@ TEST(VitalsDescribeTest, aValueKeepsThreeDigitsAndItsUnit) {
     EXPECT_EQ(describeValue(512.0, Unit::Bytes, Kind::Level), "0.5 KiB");
     EXPECT_EQ(describeValue(90.0 * sMebibyte, Unit::Bytes, Kind::Total), "90 MiB/s");
     EXPECT_EQ(describeValue(0.64, Unit::Share, Kind::Level), "64%");
+    EXPECT_EQ(describeValue(0.64, Unit::Share, Kind::Total), "64%") << "seconds a second";
     EXPECT_EQ(describeValue(0.0004, Unit::Share, Kind::Level), "0.04%");
     EXPECT_EQ(describeValue(16.66, Unit::Milliseconds, Kind::Level), "16.7 ms");
     EXPECT_EQ(describeValue(12345.0, Unit::Number, Kind::Level), "12345");

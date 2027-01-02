@@ -290,6 +290,7 @@ TEST(RtxRecordLineTest, theRecordWritesThePlacesSceneMemoryAndContentWhole) {
         .mMemoryFull = 116us,
         .mStorageSome = 117us,
         .mStorageFull = 118us,
+        .mCpuSome = 121us,
         .mSwappedInBytes = 119,
         .mSwappedOutBytes = 120 };
 
@@ -355,7 +356,7 @@ TEST(RtxRecordLineTest, theRecordWritesThePlacesSceneMemoryAndContentWhole) {
             R"("storageReadBytes": 111, "storageWrittenBytes": 112, "voluntarySwitches": 113, )"
             R"("involuntarySwitches": 114}, "machine": {"memorySomeSeconds": 0.000115, )"
             R"("memoryFullSeconds": 0.000116, "storageSomeSeconds": 0.000117, )"
-            R"("storageFullSeconds": 0.000118, "swappedInBytes": 119, "swappedOutBytes": 120}, )"
+            R"("storageFullSeconds": 0.000118, "cpuSomeSeconds": 0.000121, "swappedInBytes": 119, "swappedOutBytes": 120}, )"
             R"("compactionStalls": 177, "texelReads": {"file": 47, "fileBytes": 51, )"
             R"("partner": 48, "partnerBytes": 52, "preparation": 49, "preparationBytes": 53, )"
             R"("chainsFoundWhole": 54, "cancelled": 66}, "residency": {"frames": 141, )"

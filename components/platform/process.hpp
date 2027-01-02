@@ -329,14 +329,16 @@ std::optional<Usage> usage();
 
 /// **What the machine's tasks waited for and what it swapped, since it started**: how long at least one task
 /// stood stalled for memory, and how long every task that could run did, the same for storage (Linux's pressure
-/// stall information, `some` and `full`), and the bytes the system moved out to its swap and back. **The
-/// machine's, and not this process's alone**: what a run on a machine short of memory reads beside its frames,
-/// since a frame stalled there is the machine's reclaim, compaction or swap, and no zone of the frame holds it.
+/// stall information, `some` and `full`), how long at least one that could run found no CPU free, and the bytes the
+/// system moved out to its swap and back. **The machine's, and not this process's alone**: what a run on a machine
+/// short of memory reads beside its frames, since a frame stalled there is the machine's reclaim, compaction or swap,
+/// and no zone of the frame holds it.
 struct MachineStalls {
     std::chrono::microseconds mMemorySome{};
     std::chrono::microseconds mMemoryFull{};
     std::chrono::microseconds mStorageSome{};
     std::chrono::microseconds mStorageFull{};
+    std::chrono::microseconds mCpuSome{};
     std::uint64_t mSwappedInBytes = 0;
     std::uint64_t mSwappedOutBytes = 0;
 
@@ -349,6 +351,7 @@ struct MachineStalls {
             .mMemoryFull = mMemoryFull - earlier.mMemoryFull,
             .mStorageSome = mStorageSome - earlier.mStorageSome,
             .mStorageFull = mStorageFull - earlier.mStorageFull,
+            .mCpuSome = mCpuSome - earlier.mCpuSome,
             .mSwappedInBytes = mSwappedInBytes - earlier.mSwappedInBytes,
             .mSwappedOutBytes = mSwappedOutBytes - earlier.mSwappedOutBytes,
         };

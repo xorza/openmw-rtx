@@ -8,6 +8,7 @@
 #include <format>
 #include <iterator>
 #include <ranges>
+#include <span>
 #include <string>
 #include <utility>
 #include <vector>
@@ -18,6 +19,9 @@
 namespace Vitals {
 namespace {
 constexpr std::chrono::nanoseconds sWordsReach = std::chrono::minutes(1);
+
+/// A sign is why a frame was slow where it was met shortly before it; what a limit judges is met again each second.
+constexpr std::chrono::nanoseconds sSignsReach = std::chrono::seconds(10);
 
 /// How much is told at most, as the words go into an issue's address too.
 constexpr std::size_t sFiguresTold = 8;
@@ -108,17 +112,14 @@ std::string describeFigures(const Block& block, const std::vector<const Moment*>
     return line;
 }
 
-std::string describeFlags(const Block& block, const std::int64_t end) {
-    const auto isRecent = [&](const IncidentRow& row) {
-        return row.mSequence % 2 == 0 && row.mTimes > 0
-            && end - row.mLast <= std::chrono::nanoseconds(sMomentsKept * std::chrono::seconds(1)).count();
-    };
-
-    // The latest incident of each flag, which is the one its words are about.
+/// The latest incident of each flag, which is the one its words are about, of those `counts` takes: the gravest first,
+/// and the latest of one weight.
+template <class Counts>
+std::vector<const IncidentRow*> latestOfEachFlag(const Block& block, const Counts& counts) {
     std::vector<const IncidentRow*> latest(block.mFlagCount, nullptr);
     for (std::size_t at = 0; at < block.mIncidentCount; ++at) {
         const IncidentRow& row = block.mIncidents[at];
-        if (row.mFlag < latest.size() && isRecent(row)
+        if (row.mSequence % 2 == 0 && row.mTimes > 0 && row.mFlag < latest.size() && counts(row)
             && (latest[row.mFlag] == nullptr || row.mLast > latest[row.mFlag]->mLast)) {
             latest[row.mFlag] = &row;
         }
@@ -129,20 +130,34 @@ std::string describeFlags(const Block& block, const std::int64_t end) {
         const Weight rightWeight = block.mFlags[right->mFlag].mWeight;
         return leftWeight != rightWeight ? leftWeight < rightWeight : left->mLast > right->mLast;
     });
+    return latest;
+}
+
+/// `memory-low, 3 times, last "memory available" (310 MiB)`.
+std::string describeFlag(const Block& block, const IncidentRow& row) {
+    const FlagRow& flag = block.mFlags[row.mFlag];
+    std::string text = flag.mName;
+    if (flag.mTimes > 1) {
+        text += std::format(", {} times, last", flag.mTimes);
+    }
+    text += std::format(" \"{}\"", row.mSubject);
+    if (row.mNote[0] != '\0') {
+        text += std::format(" ({})", row.mNote);
+    }
+    return text;
+}
+
+std::string describeFlags(const Block& block, const std::int64_t end) {
+    const std::vector<const IncidentRow*> latest = latestOfEachFlag(block, [&](const IncidentRow& row) {
+        return end - row.mLast <= std::chrono::nanoseconds(sMomentsKept * std::chrono::seconds(1)).count();
+    });
 
     std::string line;
     for (const IncidentRow* const row : latest | std::views::take(sFlagsTold)) {
-        const FlagRow& flag = block.mFlags[row->mFlag];
-        line += std::format("{}{}", line.empty() ? "Flagged: " : "; ", flag.mName);
-        if (flag.mTimes > 1) {
-            line += std::format(", {} times, last", flag.mTimes);
-        }
-        line += std::format(" \"{}\"", row->mSubject);
-        if (row->mNote[0] != '\0') {
-            line += std::format(" ({})", row->mNote);
-        }
         const auto before = std::chrono::round<std::chrono::seconds>(std::chrono::nanoseconds(end - row->mLast));
-        line += std::format(" {} s before the end", before.count());
+        line += std::format(
+            "{}{} {} s before the end", line.empty() ? "Flagged: " : "; ", describeFlag(block, *row), before.count()
+        );
     }
     if (latest.size() > sFlagsTold) {
         line += std::format("; and {} flags more", latest.size() - sFlagsTold);
@@ -175,8 +190,7 @@ std::string describeValue(const double value, const Unit unit, const Kind kind) 
             text = digits(value) + " ms";
             break;
         case Unit::Share:
-            text = digits(value * 100.0) + "%";
-            break;
+            return digits(value * 100.0) + "%";
     }
     return kind == Kind::Total ? text + "/s" : text;
 }
@@ -192,6 +206,57 @@ void describe(const Block& block, std::vector<std::string>& into) {
             into.push_back(std::move(line));
         }
     }
+}
+
+std::string describeSigns(const Block& block, const std::chrono::steady_clock::time_point end) {
+    const std::int64_t endAt = std::chrono::nanoseconds(end.time_since_epoch()).count();
+    const std::vector<const IncidentRow*> signs = latestOfEachFlag(block, [&](const IncidentRow& row) {
+        return block.mFlags[row.mFlag].mWeight == Weight::Sign && endAt - row.mLast <= sSignsReach.count();
+    });
+    std::string line;
+    for (const IncidentRow* const row : signs | std::views::take(sFlagsTold)) {
+        line += (line.empty() ? "" : "; ") + describeFlag(block, *row);
+    }
+    return line;
+}
+
+std::string describeCounts(const Block& block) {
+    const auto flags = std::span(block.mFlags).first(block.mFlagCount);
+    if (std::ranges::none_of(flags, [](const FlagRow& flag) {
+            return flag.mTimes > 0 && flag.mWeight != Weight::Sign;
+        })) {
+        return {};
+    }
+    std::string line;
+    for (const IncidentRow* const row : latestOfEachFlag(block, [](const IncidentRow&) { return true; })) {
+        line += (line.empty() ? "" : "; ") + describeFlag(block, *row);
+    }
+    return line;
+}
+
+std::string describeGrowth(const Block& block, const Moment& early) {
+    const Moment& now = newestOf(block.mSeconds);
+    std::vector<Moved> grown;
+    for (std::size_t at = 0; at < block.mFigureCount; ++at) {
+        const FigureRow& figure = block.mFigures[at];
+        const Moved moved{ .mFigure = at, .mFrom = valueAt(early, at), .mTo = valueAt(now, at) };
+        const bool isHeld
+            = figure.mKind == Kind::Level && (figure.mUnit == Unit::Bytes || figure.mUnit == Unit::Number);
+        if (isHeld && moved.mTo > moved.mFrom && moved.share() > sMovedLeast) {
+            grown.push_back(moved);
+        }
+    }
+    std::ranges::stable_sort(grown, std::ranges::greater{}, &Moved::share);
+
+    std::string line;
+    for (const Moved& moved : grown | std::views::take(sFiguresTold)) {
+        const FigureRow& figure = block.mFigures[moved.mFigure];
+        line += std::format(
+            "{}{} {} to {}", line.empty() ? "" : ", ", figure.mName,
+            describeValue(moved.mFrom, figure.mUnit, figure.mKind), describeValue(moved.mTo, figure.mUnit, figure.mKind)
+        );
+    }
+    return line;
 }
 
 void describeHistory(const Block& block, std::string& into) {
@@ -213,7 +278,7 @@ void describeHistory(const Block& block, std::string& into) {
                 into += ", share";
                 break;
         }
-        if (figure.mKind == Kind::Total) {
+        if (figure.mKind == Kind::Total && figure.mUnit != Unit::Share) {
             into += " a second";
         }
     }

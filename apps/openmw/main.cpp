@@ -19,6 +19,7 @@
 #include <components/threads/threadsystem.hpp>
 #include <components/version/version.hpp>
 #include <components/vitals/board.hpp>
+#include <components/vitals/watch/watch.hpp>
 
 #include "engine.hpp"
 #include "entry.hpp"
@@ -197,6 +198,7 @@ std::int32_t runApplication(std::int32_t argc, char* argv[]) {
     osg::setNotifyHandler(new OSGLogHandler());
     Vitals::Board board(Crash::boardRoom());
     Threads::ThreadSystem threads(Platform::Process::usableCpuCount());
+    const Vitals::Watch watch(threads, board);
     Disk::FileSystem disk;
     Files::ConfigurationManager cfgMgr(disk);
     MWRender::PlayedHost host(cfgMgr);

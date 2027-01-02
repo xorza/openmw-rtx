@@ -86,6 +86,9 @@ struct Block {
 
 static_assert(std::is_trivially_copyable_v<Block>);
 
+/// The row last kept, one with no figure where none was.
+const Moment& newestOf(const History& history);
+
 /// `shared` as it stands, while its board may still be written to: a row that changed under the copy is left with an
 /// odd sequence, as one its writer stopped in.
 void copyBlock(const Block& shared, Block& into);
