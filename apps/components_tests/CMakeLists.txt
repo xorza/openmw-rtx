@@ -289,7 +289,12 @@ target_compile_definitions(
 # One `Platform::Process` test per system, and the fifo and sysfs where the system has them: a PCI
 # card's folder in sysfs is a name Windows does not allow.
 if(WIN32)
-    target_sources(components-tests PRIVATE platform/processwin32.cpp)
+    target_sources(
+        components-tests
+        PRIVATE
+            disk/filesystemwin32.cpp
+            platform/processwin32.cpp
+    )
 elseif(LINUX)
     target_sources(
         components-tests

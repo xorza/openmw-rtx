@@ -397,7 +397,8 @@ it may reach the disk, and no one else. It is the one place to measure or order 
 - **A call answers with a result and never throws.** A file that is missing or will not open is an everyday case, and
   the caller alone knows whether it ends the run.
 - **What a folder holds is listed whole before anything acts on it**, and each entry says what it is, and apart from
-  that whether it is a link. A store deletes folders and must not follow a link out of its own.
+  that whether it is a link, a junction on Windows among them. A store deletes folders and must not follow a link out of
+  its own.
 - **A file is read whole and written whole** (`readWhole`, `writeWhole`): a temporary renamed over the target, synced
   for what a person keeps. What grows by the line, as a log does, is written at its end (`openToAppend`).
 - **A file that stands and will not be read is not written over.** Settings and storages that start empty for it would

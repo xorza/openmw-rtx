@@ -2,18 +2,24 @@
 
 namespace Disk {
 namespace {
-/// `entry` as its listing found it: `status()` would ask the system about each entry again, and these ask only where a
-/// link stands or the listing told no type.
+/// `entry` as its listing found it: `status()` would ask the system about each entry again, so none is asked for a
+/// file.
 Entry describe(const std::filesystem::directory_entry& entry) {
     std::error_code failed;
-    Entry described{ .mPath = entry.path(), .mIsLink = entry.is_symlink(failed) };
     if (entry.is_regular_file(failed)) {
-        described.mKind = Entry::Kind::File;
-    } else if (entry.is_directory(failed)) {
+        return Entry{ .mPath = entry.path(), .mKind = Entry::Kind::File, .mIsLink = entry.is_symlink(failed) };
+    }
+
+    const std::filesystem::file_type leadsTo = entry.status(failed).type();
+    Entry described{ .mPath = entry.path() };
+    if (leadsTo == std::filesystem::file_type::directory) {
         described.mKind = Entry::Kind::Folder;
-    } else if (entry.exists(failed)) {
+    } else if (std::filesystem::exists(std::filesystem::file_status(leadsTo))) {
         described.mKind = Entry::Kind::Other;
     }
+    // What stands there is not what it leads to: so a junction on Windows is told as well, which is no symbolic link
+    // and leads to no file, and one that leads to nothing.
+    described.mIsLink = entry.symlink_status(failed).type() != leadsTo;
     return described;
 }
 

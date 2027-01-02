@@ -55,10 +55,14 @@ RemovedSome removeSome(const std::filesystem::path& folder, const std::uint32_t 
     assert(most > 0 && "a step that may remove nothing");
     RemovedSome removed;
     std::error_code failed;
-    if (std::filesystem::symlink_status(folder, failed).type() == std::filesystem::file_type::not_found) {
+    const std::filesystem::file_type type = std::filesystem::symlink_status(folder, failed).type();
+    if (type == std::filesystem::file_type::not_found) {
         removed.mGone = true;
-    } else {
+    } else if (type == std::filesystem::file_type::directory) {
         removed.mGone = removeUnder(folder, 0, most, removed);
+    } else if (std::filesystem::remove(folder, failed)) {
+        ++removed.mFiles;
+        removed.mGone = true;
     }
     return removed;
 }

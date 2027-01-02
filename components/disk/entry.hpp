@@ -23,6 +23,7 @@ struct Entry {
     /// What it is, and for a link what the link leads to.
     Kind mKind = Kind::None;
 
+    /// A symbolic link, or a junction on Windows.
     bool mIsLink = false;
 };
 } // namespace Disk
