@@ -109,6 +109,10 @@ openmw_add_test(
         "${OPENMW_TEST_OUTPUT_DIR}/crash-matrix"
 )
 
+if(TARGET disk-tests)
+    openmw_add_test(disk disk-tests)
+endif()
+
 # Four processes on one device, split by test index, so one's host work overlaps the others' device work. On a
 # low-end AMD integrated GPU the binary ends in 35 s in four, against 48 s in two and 30 s in six, which buys
 # four seconds for two more devices and starts (`docs/research/2026-11-13-gate-step-times.md`). A process's

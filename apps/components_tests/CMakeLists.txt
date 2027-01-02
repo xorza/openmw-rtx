@@ -327,3 +327,4 @@ endif()
 
 include(rtx/tests.cmake)
 include(crashcatcher/tests.cmake)
+include(failingdisk/tests.cmake)

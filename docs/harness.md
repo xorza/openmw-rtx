@@ -15,7 +15,12 @@ keys (`window/`), each a library that knows no engine. What drives the game (`ho
 | `openmw-tests`     | the game side: the renderer, the mirror, the terrain     |
 | `rtx-gpu-tests`    | what opens a device; fails without one                   |
 | `crash-tests`      | every way a game ends, and the report the catcher left   |
+| `disk-tests`       | what the game keeps, on a disk that fails; Linux alone   |
 
+- **The disk fails below the code, not in it** (`failingdisk.hpp`): `disk-tests` puts its own calls before the C
+  library's and fails the first, then the second, until a run ends with no fault. What matters is a write that fails half
+  way, and that is inside `Platform`. Refused: a fault handed to `FileSystem`, which can only fail a write as a whole.
+  The cost: Windows' half of a whole write stays untested.
 - **A stop's own time begins on the frame after its world stands whole**, its clock held from the move.
 - **The harness's clock has one writer** (`RtxTool::GameClock`), which the stops, a film's track and the keys go through:
   a game's hour, day and timescale written apart let the date and the moons part from the time.

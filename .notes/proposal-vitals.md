@@ -662,7 +662,6 @@ One commit each, and the tree works after every one.
 
 **Threads and files**
 
-12. **The disk that fails**, and the tests that use it. What they find is fixed here. Needs no other step.
 13. **Their flags**, and the expected files for the three contents. A test a flag: raised just past its limit, and not
     at it.
 14. **The locks' order**, in the debug build.
