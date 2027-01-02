@@ -1,6 +1,8 @@
+#include <cstddef>
 #include <cstdint>
 #include <filesystem>
 #include <fstream>
+#include <span>
 
 #include <gmock/gmock.h>
 #include <gtest/gtest.h>
@@ -10,6 +12,7 @@
 #include <components/lua/storage.hpp>
 #include <components/platform/wholefile.hpp>
 #include <components/testing/util.hpp>
+#include <components/vitals/board.hpp>
 
 namespace {
 using namespace testing;
@@ -21,7 +24,8 @@ T get(sol::state_view& lua, const std::string& luaCode) {
 
 TEST(LuaUtilStorageTest, Subscribe) {
     // Note: LuaUtil::Callback can be used only if Lua is initialized via LuaUtil::LuaState
-    LuaUtil::LuaState luaState{ nullptr, nullptr };
+    Vitals::Board board{ std::span<std::byte>() };
+    LuaUtil::LuaState luaState{ board, nullptr, nullptr };
     luaState.protectedCall([](LuaUtil::LuaView& view) {
         sol::state_view& lua = view.sol();
         LuaUtil::LuaStorage::initLuaBindings(view);
@@ -68,7 +72,8 @@ TEST(LuaUtilStorageTest, Subscribe) {
 }
 
 TEST(LuaUtilStorageTest, Table) {
-    LuaUtil::LuaState luaState{ nullptr, nullptr };
+    Vitals::Board board{ std::span<std::byte>() };
+    LuaUtil::LuaState luaState{ board, nullptr, nullptr };
     luaState.protectedCall([](LuaUtil::LuaView& view) {
         LuaUtil::LuaStorage::initLuaBindings(view);
         LuaUtil::LuaStorage storage;
@@ -88,7 +93,8 @@ TEST(LuaUtilStorageTest, Table) {
 }
 
 TEST(LuaUtilStorageTest, Saving) {
-    LuaUtil::LuaState luaState{ nullptr, nullptr };
+    Vitals::Board board{ std::span<std::byte>() };
+    LuaUtil::LuaState luaState{ board, nullptr, nullptr };
     luaState.protectedCall([](LuaUtil::LuaView& view) {
         LuaUtil::LuaStorage::initLuaBindings(view);
         LuaUtil::LuaStorage storage;
@@ -129,7 +135,8 @@ TEST(LuaUtilStorageTest, Saving) {
 }
 
 TEST(LuaUtilStorageTest, InvalidData) {
-    LuaUtil::LuaState luaState{ nullptr, nullptr };
+    Vitals::Board board{ std::span<std::byte>() };
+    LuaUtil::LuaState luaState{ board, nullptr, nullptr };
     luaState.protectedCall([](LuaUtil::LuaView& view) {
         LuaUtil::LuaStorage::initLuaBindings(view);
         LuaUtil::LuaStorage storage;
@@ -153,7 +160,8 @@ TEST(LuaUtilStorageTest, InvalidData) {
 /// **A storage whose file stands and will not be read is not written over**: the session goes on with none of its
 /// sections, and the file keeps them for the next. A folder stands where the file belongs, which no system reads.
 TEST(LuaUtilStorageTest, aFileThatWouldNotBeReadIsNotWrittenOver) {
-    LuaUtil::LuaState luaState{ nullptr, nullptr };
+    Vitals::Board board{ std::span<std::byte>() };
+    LuaUtil::LuaState luaState{ board, nullptr, nullptr };
     luaState.protectedCall([](LuaUtil::LuaView& view) {
         LuaUtil::LuaStorage::initLuaBindings(view);
         auto& lua = view.sol();
@@ -179,7 +187,8 @@ TEST(LuaUtilStorageTest, aFileThatWouldNotBeReadIsNotWrittenOver) {
 
 /// **A storage that has no file yet starts empty and writes one.**
 TEST(LuaUtilStorageTest, aStorageWithoutAFileStartsEmptyAndWritesOne) {
-    LuaUtil::LuaState luaState{ nullptr, nullptr };
+    Vitals::Board board{ std::span<std::byte>() };
+    LuaUtil::LuaState luaState{ board, nullptr, nullptr };
     luaState.protectedCall([](LuaUtil::LuaView& view) {
         LuaUtil::LuaStorage::initLuaBindings(view);
         auto& lua = view.sol();

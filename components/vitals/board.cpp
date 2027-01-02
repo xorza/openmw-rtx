@@ -31,7 +31,8 @@ using Word = std::atomic_ref<std::uint32_t>;
 template <std::size_t room>
 void keepText(char (&into)[room], const std::string_view text) {
     const std::string_view kept = Common::cutText(text, room - 1);
-    std::ranges::copy(kept, into);
+    // A reader sets them in lines and columns of its own, which a script's error of many lines would break.
+    std::ranges::transform(kept, into, [](const char each) { return each == '\n' || each == '\t' ? ' ' : each; });
     into[kept.size()] = '\0';
 }
 

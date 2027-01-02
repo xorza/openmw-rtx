@@ -3,6 +3,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <filesystem>
+#include <format>
 #include <sstream>
 #include <utility>
 
@@ -42,6 +43,7 @@
 #include <components/loadinglistener/loadinglistener.hpp>
 #include <components/platform/wholefile.hpp>
 #include <components/settings/values.hpp>
+#include <components/vitals/board.hpp>
 
 #include "quicksavemanager.hpp"
 #include "savefile.hpp"
@@ -94,10 +96,14 @@ std::map<std::int32_t, std::int32_t> MWState::StateManager::buildContentFileInde
 
 MWState::StateManager::StateManager(
     Disk::FileSystem& disk,
+    Vitals::Board& board,
     const std::filesystem::path& saves,
     const std::vector<std::string>& contentFiles
 )
     : mDisk(disk)
+    , mBoard(board)
+    , mSaveTook(board.addFigure("last save took", Vitals::Unit::Milliseconds, Vitals::Kind::Level))
+    , mSaveSize(board.addFigure("last save's size", Vitals::Unit::Bytes, Vitals::Kind::Level))
     , mCharacterManager(disk, saves, contentFiles) {}
 
 void MWState::StateManager::requestQuit() {
@@ -329,11 +335,17 @@ void MWState::StateManager::saveGame(std::string_view description, const Slot* s
         Settings::saves().mCharacter.set(Files::pathToUnicodeString(slot->mPath.parent_path().filename()));
         mLastSavegame = slot->mPath;
 
-        const auto finish = std::chrono::steady_clock::now();
+        const double tookMs
+            = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count();
+        mSaveTook.set(tookMs);
+        mSaveSize.set(static_cast<double>(stream.view().size()));
+        if (tookMs > 1000.0) {
+            mBoard.raise(
+                sSaveSlow, { .mSubject = description, .mNote = std::format("{:.0f} ms", tookMs), .mWorst = tookMs }
+            );
+        }
 
-        Log(Debug::Info) << '\'' << description << "' is saved in "
-                         << std::chrono::duration_cast<std::chrono::duration<float, std::milli>>(finish - start).count()
-                         << "ms";
+        Log(Debug::Info) << '\'' << description << "' is saved in " << tookMs << "ms";
     } catch (const std::exception& e) {
         std::stringstream error;
         error << "Failed to save game: " << e.what();

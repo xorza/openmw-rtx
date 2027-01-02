@@ -35,7 +35,8 @@ TEST(MWPhysicsScriptedCollisions, flagsExpireOnZeroStepAndSkippedFrames) {
     MWWorld::LoadedContent content;
     Threads::ThreadSystem threads(2);
     Disk::FileSystem disk;
-    MWWorld::World world{ threads, disk, content, nullptr, -1, {}, {}, {} };
+    Vitals::Board board{ std::span<std::byte>() };
+    MWWorld::World world{ threads, disk, board, content, nullptr, -1, {}, {}, {} };
     environment.setWorld(world);
     MWClass::Static::registerSelf();
     ESM::Static base;
@@ -62,9 +63,8 @@ osg::Geode {
 }
 )");
     const auto vfs = TestingOpenMW::createTestVFS({ { mesh, &wall } });
-    Vitals::Board board{ std::span<std::byte>() };
     Resource::ResourceSystem resources(threads, board, vfs.get(), 1.0, nullptr);
-    PhysicsSystem physics(threads, &resources, nullptr, {});
+    PhysicsSystem physics(threads, board, &resources, nullptr, {});
     physics.addObject(ptr, mesh, {});
     ASSERT_NE(physics.getObject(ptr), nullptr);
     auto* object = const_cast<Object*>(physics.getObject(ptr));

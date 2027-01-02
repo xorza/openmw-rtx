@@ -5,6 +5,7 @@
 #include <limits>
 #include <memory>
 #include <optional>
+#include <span>
 #include <stop_token>
 #include <vector>
 
@@ -33,6 +34,7 @@
 #include <components/resource/cachebudget.hpp>
 #include <components/testing/util.hpp>
 #include <components/threads/threadsystem.hpp>
+#include <components/vitals/board.hpp>
 
 #include "settings.hpp"
 
@@ -80,7 +82,8 @@ TEST_F(NavBakePlaceTest, playReadsWhatWasBaked) {
     mStore.flush();
 
     Resource::CacheBudget budget(Resource::CacheBudget::sUnbounded);
-    Navigator navigator(mThreads, mSettings, &mStore, budget, PlaceIndex(std::vector{ *place }));
+    Vitals::Board board{ std::span<std::byte>() };
+    Navigator navigator(mThreads, board, mSettings, &mStore, budget, PlaceIndex(std::vector{ *place }));
     ASSERT_TRUE(navigator.setWalker(ObjectId(&mPerson), mPerson));
     ASSERT_TRUE(navigator.setWalker(ObjectId(&mGiant), mGiant));
     {

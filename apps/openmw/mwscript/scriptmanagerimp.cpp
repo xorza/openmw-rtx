@@ -20,6 +20,7 @@
 #include <components/debug/debuglog.hpp>
 #include <components/esm/refid.hpp>
 #include <components/esm3/loadscpt.hpp>
+#include <components/vitals/board.hpp>
 
 #include "extensions.hpp"
 #include "interpretercontext.hpp"
@@ -48,11 +49,13 @@ public:
 } // namespace
 
 ScriptManager::ScriptManager(
+    Vitals::Board& board,
     const MWWorld::ESMStore& store,
     Compiler::Context& compilerContext,
     std::int32_t warningsMode
 )
-    : mErrorHandler()
+    : mBoard(board)
+    , mErrorHandler()
     , mStore(store)
     , mCompilerContext(compilerContext)
     , mParser(mErrorHandler, mCompilerContext)
@@ -120,13 +123,17 @@ bool ScriptManager::run(const ESM::RefId& name, Interpreter::Context& interprete
     // execute script
     const auto& target = interpreterContext.getTarget();
     if (!iter->second.mProgram.mInstructions.empty() && !iter->second.mInactive.contains(target)) {
+        const auto fail = [&](const std::exception& e) {
+            Log(Debug::Error) << "Execution of script " << name << " failed: " << e.what();
+            mBoard.raise(sScriptFailed, { .mSubject = name.toDebugString(), .mNote = e.what() });
+        };
         try {
             mInterpreter.run(iter->second.mProgram, interpreterContext);
             return true;
         } catch (const MissingImplicitRefError& e) {
-            Log(Debug::Error) << "Execution of script " << name << " failed: " << e.what();
+            fail(e);
         } catch (const std::exception& e) {
-            Log(Debug::Error) << "Execution of script " << name << " failed: " << e.what();
+            fail(e);
 
             iter->second.mInactive.insert(target); // don't execute again.
         }

@@ -1,4 +1,7 @@
+#include <cstddef>
 #include <cstdint>
+#include <span>
+#include <vector>
 
 #include <gmock/gmock.h>
 #include <gtest/gtest.h>
@@ -9,6 +12,8 @@
 #include <components/lua/scriptscontainer.hpp>
 #include <components/lua/scripttracker.hpp>
 #include <components/testing/util.hpp>
+#include <components/vitals/board.hpp>
+#include <components/vitals/incident.hpp>
 
 namespace {
 using namespace testing;
@@ -40,6 +45,15 @@ return {
         Event2 = function(eventData) print(' event2 ' .. tostring(eventData.x)) end,
         Print = function() print('print') end
     }
+}
+)X");
+
+constexpr VFS::Path::NormalizedView failingPath("failing.lua");
+
+VFSTestFile failingScript(R"X(
+return {
+    engineHandlers = { onUpdate = function(dt) error('no update') end },
+    eventHandlers = { Event1 = function(eventData) error('no event') end }
 }
 )X");
 
@@ -193,6 +207,7 @@ struct LuaScriptsContainerTest : Test {
             { test1Path, &testScript },
             { test2Path, &testScript },
             { stopEventPath, &stopEventScript },
+            { failingPath, &failingScript },
             { loadSave1Path, &loadSaveScript },
             { loadSave2Path, &loadSaveScript },
             { testInterfacePath, &interfaceScript },
@@ -204,7 +219,8 @@ struct LuaScriptsContainerTest : Test {
     );
 
     LuaUtil::ScriptsConfiguration mCfg;
-    LuaUtil::LuaState mLua{ mVFS.get(), &mCfg };
+    Vitals::Board mBoard{ std::span<std::byte>() };
+    LuaUtil::LuaState mLua{ mBoard, mVFS.get(), &mCfg };
 
     LuaScriptsContainerTest() {
         ESM::LuaScriptsCfg cfg;
@@ -222,6 +238,7 @@ CUSTOM, PLAYER: overrideInterface.lua
 CUSTOM, PLAYER: useInterface.lua
 CUSTOM: unload.lua
 CUSTOM: customdata.lua
+CUSTOM: failing.lua
 )X");
         mCfg.init(std::move(cfg), false);
     }
@@ -234,6 +251,28 @@ CUSTOM: customdata.lua
         return *id;
     }
 };
+
+/// **A script that throws is raised by its path**, from a handler of every frame and from one of an event.
+TEST_F(LuaScriptsContainerTest, aScriptThatThrowsIsRaisedByItsPath) {
+    LuaUtil::ScriptsContainer scripts(&mLua, "Test");
+    ASSERT_TRUE(scripts.addCustomScript(getId(failingPath)));
+    ASSERT_TRUE(scripts.addCustomScript(getId(test1Path)));
+    std::vector<Vitals::Incident> raised;
+    const auto failAt = [&](const auto& call, const std::string_view why) {
+        testing::internal::CaptureStdout();
+        call();
+        EXPECT_THAT(testing::internal::GetCapturedStdout(), HasSubstr(why));
+        mBoard.takeRaised(raised);
+        ASSERT_EQ(raised.size(), 1u);
+        EXPECT_EQ(raised[0].mFlag, &LuaUtil::sLuaFailed);
+        EXPECT_EQ(raised[0].mSubject, "failing.lua");
+        EXPECT_THAT(raised[0].mNote, StartsWith(why));
+        EXPECT_EQ(raised[0].mTimes, 1u);
+    };
+    failAt([&] { scripts.update(1.5f); }, "onUpdate failed: ");
+    const std::string event = LuaUtil::serialize(sol::state_view(mLua.unsafeState()).create_table_with("x", 1.5));
+    failAt([&] { scripts.receiveEvent("Event1", event); }, "eventHandler[Event1] failed: ");
+}
 
 TEST_F(LuaScriptsContainerTest, addCustomScriptShouldNotStartInvalidScript) {
     LuaUtil::ScriptsContainer scripts(&mLua, "Test");

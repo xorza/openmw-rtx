@@ -22,10 +22,15 @@
 
 #include "collisiontype.hpp"
 #include "object.hpp"
+#include "physicsvitals.hpp"
 #include "raycasting.hpp"
 
 namespace Threads {
 class ThreadSystem;
+}
+
+namespace Vitals {
+class Board;
 }
 
 namespace Resource {
@@ -139,6 +144,7 @@ public:
     PhysicsSystem& operator=(const PhysicsSystem&) = delete;
     PhysicsSystem(
         Threads::ThreadSystem& threads,
+        Vitals::Board& board,
         Resource::ResourceSystem* resourceSystem,
         std::unique_ptr<btIDebugDraw> debugDrawer,
         GetNodeTransformRelativeToBase getNodeTransformRelativeToBase
@@ -334,6 +340,7 @@ private:
 
     std::unique_ptr<Resource::BulletShapeManager> mShapeManager;
     Resource::ResourceSystem* mResourceSystem;
+    PhysicsVitals mVitals;
 
     using ObjectMap = std::unordered_map<const MWWorld::LiveCellRefBase*, std::shared_ptr<Object>>;
     ObjectMap mObjects;

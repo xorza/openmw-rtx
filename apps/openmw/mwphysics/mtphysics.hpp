@@ -35,6 +35,15 @@ enum class LockingPolicy {
 /// Where a holder is shown `timeAccum` of a step's `physicsDt` past the earlier of its last two steps.
 Measures::WorldPosition interpolateMovements(const PtrHolder& ptr, float timeAccum, float physicsDt);
 
+/// How a frame's share of the physics was split.
+struct PhysicsSteps {
+    std::uint32_t mTaken = 0;
+
+    /// What the time that passed asked for: more than were taken where the steps cost more than the frame has, and then
+    /// those taken were longer.
+    std::uint32_t mDue = 0;
+};
+
 class PhysicsTaskScheduler {
 public:
     PhysicsTaskScheduler(Threads::ThreadSystem& threads, float physicsDt, btCollisionWorld* collisionWorld);
@@ -45,7 +54,7 @@ public:
     /// @param timeAccum accumulated time from previous run to interpolate movements
     /// @param actorsData per actor data needed to compute new positions
     /// @return new position of each actor
-    void applyQueuedMovements(
+    PhysicsSteps applyQueuedMovements(
         float& timeAccum,
         std::vector<Simulation>& simulations,
         Debug::FrameClock::time_point statsEpoch,
@@ -107,7 +116,7 @@ private:
     void afterPostSim();
     void syncWithMainThread();
     void waitForWorkers();
-    void prepareWork(
+    PhysicsSteps prepareWork(
         float& timeAccum,
         std::vector<Simulation>& simulations,
         Debug::FrameClock::time_point statsEpoch,

@@ -27,6 +27,8 @@
 #include <components/nav/types/objectid.hpp>
 #include <components/threads/jobprogress.hpp>
 #include <components/threads/thread.hpp>
+#include <components/vitals/figure.hpp>
+#include <components/vitals/flag.hpp>
 
 #include "settings.hpp"
 #include "stats.hpp"
@@ -36,6 +38,10 @@ namespace Threads {
 class ThreadSystem;
 }
 
+namespace Vitals {
+class Board;
+}
+
 namespace Resource {
 class CacheBudget;
 }
@@ -43,6 +49,9 @@ class CacheBudget;
 namespace Nav {
 class NavMesh;
 enum class TileState : std::uint8_t;
+
+/// A walker near the player has no ground to walk on yet.
+inline constexpr Vitals::Flag sPathsLate{ .mName = "paths-late", .mWeight = Vitals::Weight::Cost };
 
 /// The ground each size of walker can walk on round the player, kept in step with the scene by threads of its own.
 ///
@@ -55,6 +64,7 @@ public:
     /// @param places where the tiles built ahead of play are in `store`.
     Navigator(
         Threads::ThreadSystem& threads,
+        Vitals::Board& board,
         const Settings& settings,
         TileStore* store,
         Resource::CacheBudget& budget,
@@ -146,6 +156,9 @@ private:
     Condition mHasEnded;
 
     TileSchedule mSchedule;
+
+    /// What a wait would stand on (`TileSchedule::countRequired`), which play goes on without.
+    Vitals::Figure mLateFigure;
 
     /// Each at the place of its bit in a `SizeMask`.
     std::array<Walker, 32> mWalkers;

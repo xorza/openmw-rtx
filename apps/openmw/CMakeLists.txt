@@ -609,6 +609,7 @@ target_sources(
         mwphysics/object.cpp
         mwphysics/objectcollision.cpp
         mwphysics/physicssystem.cpp
+        mwphysics/physicsvitals.cpp
         mwphysics/projectile.cpp
         mwphysics/projectileconvexcallback.cpp
         mwphysics/stepper.cpp
@@ -633,6 +634,7 @@ target_sources(
                 mwphysics/object.hpp
                 mwphysics/objectcollision.hpp
                 mwphysics/physicssystem.hpp
+                mwphysics/physicsvitals.hpp
                 mwphysics/projectile.hpp
                 mwphysics/projectileconvexcallback.hpp
                 mwphysics/ptrholder.hpp
@@ -1036,6 +1038,7 @@ set(game_depends
     openmw-common-text
     openmw-platform
     openmw-threads
+    openmw-vitals
     openmw-measures
     openmw-framing
     openmw-version

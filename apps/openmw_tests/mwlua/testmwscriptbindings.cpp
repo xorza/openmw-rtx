@@ -1,4 +1,6 @@
+#include <cstddef>
 #include <memory>
+#include <span>
 #include <sstream>
 
 #include <gtest/gtest.h>
@@ -27,6 +29,7 @@
 #include <components/lua/luastate.hpp>
 #include <components/threads/threadsystem.hpp>
 #include <components/translation/translation.hpp>
+#include <components/vitals/board.hpp>
 
 namespace MWLua {
 namespace {
@@ -38,16 +41,17 @@ protected:
     MWWorld::LoadedContent mContent;
     Threads::ThreadSystem mThreads{ 2 };
     Disk::FileSystem mDisk;
-    MWWorld::World mWorld{ mThreads, mDisk, mContent, nullptr, -1, {}, {}, {} };
+    Vitals::Board mBoard{ std::span<std::byte>() };
+    MWWorld::World mWorld{ mThreads, mDisk, mBoard, mContent, nullptr, -1, {}, {}, {} };
     MWWorld::ESMStore& mStore = mWorld.getStore();
     MWWorld::WorldModel& mWorldModel = mWorld.getWorldModel();
     TestCompilerContext mCompilerContext;
-    MWScript::ScriptManager mScriptManager{ mStore, mCompilerContext, 0 };
+    MWScript::ScriptManager mScriptManager{ mBoard, mStore, mCompilerContext, 0 };
     Compiler::Extensions mExtensions;
     Translation::Storage mTranslations;
     MWDialogue::DialogueManager mDialogueManager{ mExtensions, mTranslations };
-    LuaManager mLuaManager{ mDisk, nullptr, {} };
-    LuaUtil::LuaState mLua{ nullptr, nullptr };
+    LuaManager mLuaManager{ mDisk, mBoard, nullptr, {} };
+    LuaUtil::LuaState mLua{ mBoard, nullptr, nullptr };
     const ESM::RefId mScriptId = ESM::RefId::stringRefId("result_locals");
     const ESM::RefId mActorId = ESM::RefId::stringRefId("result_actor");
 

@@ -130,6 +130,7 @@ void World::adjustSky() {
 World::World(
     Threads::ThreadSystem& threads,
     Disk::FileSystem& disk,
+    Vitals::Board& board,
     LoadedContent& content,
     Resource::ResourceSystem* resourceSystem,
     std::int32_t activationDistanceOverride,
@@ -138,6 +139,7 @@ World::World(
     std::optional<std::filesystem::path> storesFolder
 )
     : mThreads(threads)
+    , mBoard(board)
     , mDisk(disk)
     , mResourceSystem(resourceSystem)
     , mStore(content.mStore)
@@ -183,7 +185,7 @@ void World::prepareNavigation(const Files::Collections& fileCollections, Loading
         places = prepareNavMesh(fileCollections, settings.mRecast, listener);
     }
     mNavigator = std::make_unique<Nav::Navigator>(
-        mThreads, settings, mNavigatorTiles.get(), mResourceSystem->getCacheBudget(), std::move(places)
+        mThreads, mBoard, settings, mNavigatorTiles.get(), mResourceSystem->getCacheBudget(), std::move(places)
     );
 }
 
@@ -243,7 +245,7 @@ void World::init(
     SceneUtil::UnrefQueue& unrefQueue
 ) {
     mPhysics = std::make_unique<MWPhysics::PhysicsSystem>(
-        mThreads, mResourceSystem, std::make_unique<MWRender::DebugDrawer>(rootNode),
+        mThreads, mBoard, mResourceSystem, std::make_unique<MWRender::DebugDrawer>(rootNode),
         [this](const MWWorld::Ptr& ptr, std::int32_t nifRecordIndex) -> std::optional<osg::Matrixf> {
             MWRender::Animation* animation = mRendering->getAnimation(ptr);
             if (animation == nullptr) {

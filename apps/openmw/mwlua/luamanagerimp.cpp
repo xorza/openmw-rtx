@@ -37,6 +37,7 @@
 #include <components/lua_ui/registerscriptsettings.hpp>
 #include <components/lua_ui/util.hpp>
 #include <components/settings/values.hpp>
+#include <components/vitals/board.hpp>
 
 #include "luabindings.hpp"
 #include "playerscripts.hpp"
@@ -104,9 +105,15 @@ LuaUtil::LuaStateSettings createLuaStateSettings() {
 }
 } // namespace
 
-LuaManager::LuaManager(Disk::FileSystem& disk, const VFS::Manager* vfs, const std::filesystem::path& libsDir)
+LuaManager::LuaManager(
+    Disk::FileSystem& disk,
+    Vitals::Board& board,
+    const VFS::Manager* vfs,
+    const std::filesystem::path& libsDir
+)
     : mDisk(disk)
-    , mLua(vfs, &mConfiguration, createLuaStateSettings()) {
+    , mLua(board, vfs, &mConfiguration, createLuaStateSettings())
+    , mMemoryFigure(board.addFigure("Lua memory", Vitals::Unit::Bytes, Vitals::Kind::Level)) {
     Log(Debug::Info) << "Lua version: " << LuaUtil::getLuaVersion();
     mLua.addInternalLibSearchPath(mDisk, libsDir);
 
@@ -240,6 +247,7 @@ void LuaManager::sendLocalEvent(
 }
 
 void LuaManager::update() {
+    mMemoryFigure.set(static_cast<double>(mLua.getTotalMemoryUsage()));
     if (mPlayer.isEmpty()) {
         return; // The game is not started yet.
     }

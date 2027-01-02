@@ -1,5 +1,8 @@
+#include <cstddef>
 #include <memory>
+#include <span>
 #include <sstream>
+#include <vector>
 
 #include <gtest/gtest.h>
 
@@ -16,6 +19,8 @@
 #include <components/esm3/loadmisc.hpp>
 #include <components/esm3/loadscpt.hpp>
 #include <components/esm3/objectstate.hpp>
+#include <components/vitals/board.hpp>
+#include <components/vitals/incident.hpp>
 
 namespace MWWorld {
 namespace {
@@ -26,7 +31,8 @@ protected:
     MWBase::Environment mEnvironment;
     ESMStore mStore;
     TestCompilerContext mCompilerContext;
-    MWScript::ScriptManager mScriptManager{ mStore, mCompilerContext, 0 };
+    Vitals::Board mBoard{ std::span<std::byte>() };
+    MWScript::ScriptManager mScriptManager{ mBoard, mStore, mCompilerContext, 0 };
     LocalScripts mLocalScripts{ mStore };
     const ESM::RefId mScriptId = ESM::RefId::stringRefId("local_counter");
     const ESM::RefId mRecordId = ESM::RefId::stringRefId("scripted_item");
@@ -96,6 +102,29 @@ TEST_F(MWWorldLocalScriptsTest, shouldPauseOneInstanceAndAllowOneExecutionWithou
     runFrame();
     EXPECT_EQ(runCount(first.mData), 3);
     EXPECT_TRUE(mLocalScripts.isRunning(mScriptId, firstPtr));
+}
+
+/// A script that fails as it runs is raised by its name, and runs no more on that object.
+TEST_F(MWWorldLocalScriptsTest, aScriptThatFailsIsRaisedByItsName) {
+    ESM::Script script;
+    script.blank();
+    script.mId = ESM::RefId::stringRefId("divides");
+    script.mScriptText = "begin divides\nshort runs\nset runs to ( 1 / runs )\nend\n";
+    mStore.insertStatic(script);
+    auto reference = makeReference();
+    reference.mData.setLocals(script);
+    const Ptr ptr(&reference);
+    MWScript::InterpreterContext context(&reference.mData.getLocals(), ptr);
+    EXPECT_FALSE(mScriptManager.run(script.mId, context));
+    EXPECT_FALSE(mScriptManager.run(script.mId, context));
+
+    std::vector<Vitals::Incident> raised;
+    mBoard.takeRaised(raised);
+    ASSERT_EQ(raised.size(), 1u);
+    EXPECT_EQ(raised[0].mFlag, &MWScript::sScriptFailed);
+    EXPECT_EQ(raised[0].mSubject, script.mId.toDebugString());
+    EXPECT_EQ(raised[0].mNote, "division by zero");
+    EXPECT_EQ(raised[0].mTimes, 1u);
 }
 
 TEST_F(MWWorldLocalScriptsTest, shouldKeepPauseWhenReregisteredAndNotScheduleInactiveObjectsOnResume) {

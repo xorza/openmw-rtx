@@ -1,3 +1,6 @@
+#include <cstddef>
+#include <span>
+
 #include <gmock/gmock.h>
 #include <gtest/gtest.h>
 
@@ -5,13 +8,15 @@
 #include <components/lua/luastate.hpp>
 #include <components/lua/utilpackage.hpp>
 #include <components/testing/expecterror.hpp>
+#include <components/vitals/board.hpp>
 
 namespace {
 using namespace testing;
 
 struct LuaUtilPackageTest : Test {
     Disk::FileSystem mDisk;
-    LuaUtil::LuaState mLuaState{ nullptr, nullptr };
+    Vitals::Board mBoard{ std::span<std::byte>() };
+    LuaUtil::LuaState mLuaState{ mBoard, nullptr, nullptr };
 
     LuaUtilPackageTest() {
         mLuaState.addInternalLibSearchPath(

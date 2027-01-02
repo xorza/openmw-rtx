@@ -6,6 +6,8 @@
 #include <utility>
 
 #include <apps/openmw/mwbase/statemanager.hpp>
+#include <components/vitals/figure.hpp>
+#include <components/vitals/flag.hpp>
 
 #include "charactermanager.hpp"
 
@@ -13,7 +15,14 @@ namespace Disk {
 class FileSystem;
 }
 
+namespace Vitals {
+class Board;
+}
+
 namespace MWState {
+/// A save took over a second, by its name.
+inline constexpr Vitals::Flag sSaveSlow{ .mName = "save-slow", .mWeight = Vitals::Weight::Sign };
+
 class StateManager : public MWBase::StateManager {
 private:
     struct NewGameRequest {
@@ -26,6 +35,9 @@ private:
     std::optional<std::pair<const Character*, std::filesystem::path>> mLoadRequest;
     State mState = State_NoGame;
     Disk::FileSystem& mDisk;
+    Vitals::Board& mBoard;
+    Vitals::Figure mSaveTook;
+    Vitals::Figure mSaveSize;
     CharacterManager mCharacterManager;
     double mTimePlayed = 0;
     std::filesystem::path mLastSavegame;
@@ -45,6 +57,7 @@ private:
 public:
     StateManager(
         Disk::FileSystem& disk,
+        Vitals::Board& board,
         const std::filesystem::path& saves,
         const std::vector<std::string>& contentFiles
     );

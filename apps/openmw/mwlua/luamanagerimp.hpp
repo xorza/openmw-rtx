@@ -13,6 +13,7 @@
 #include <components/lua/scripttracker.hpp>
 #include <components/lua/storage.hpp>
 #include <components/lua_ui/resources.hpp>
+#include <components/vitals/figure.hpp>
 
 #include "engineevents.hpp"
 #include "globalscripts.hpp"
@@ -27,6 +28,10 @@ namespace Disk {
 class FileSystem;
 }
 
+namespace Vitals {
+class Board;
+}
+
 namespace Debug {
 class FrameStats;
 }
@@ -39,7 +44,12 @@ namespace MWLua {
 // and the lua world.
 class LuaManager : public MWBase::LuaManager {
 public:
-    LuaManager(Disk::FileSystem& disk, const VFS::Manager* vfs, const std::filesystem::path& libsDir);
+    LuaManager(
+        Disk::FileSystem& disk,
+        Vitals::Board& board,
+        const VFS::Manager* vfs,
+        const std::filesystem::path& libsDir
+    );
     LuaManager(const LuaManager&) = delete;
     ~LuaManager() override;
     LuaManager& operator=(const LuaManager&) = delete;
@@ -280,6 +290,7 @@ private:
     Disk::FileSystem& mDisk;
     LuaUtil::ScriptsConfiguration mConfiguration;
     LuaUtil::LuaState mLua;
+    Vitals::Figure mMemoryFigure;
     LuaUi::ResourceManager mUiResourceManager;
     std::map<std::string, sol::object> mLocalPackages;
     std::map<std::string, sol::object> mPlayerPackages;

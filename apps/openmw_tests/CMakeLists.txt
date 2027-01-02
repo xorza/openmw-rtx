@@ -20,6 +20,7 @@ target_sources(
         mwphysics/actorshape.cpp
         mwphysics/object.cpp
         mwphysics/objectcollision.cpp
+        mwphysics/physicsvitals.cpp
         mwphysics/ptrholder.cpp
         mwphysics/stepper.cpp
         mwphysics/testscriptedcollisions.cpp

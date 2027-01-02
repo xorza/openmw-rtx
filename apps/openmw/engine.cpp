@@ -474,7 +474,7 @@ void OMW::Engine::startReading() {
 void OMW::Engine::prepareEngine() {
     const std::optional<std::filesystem::path> hostSaves = mHost->getSavesFolder();
     mStateManager = std::make_unique<MWState::StateManager>(
-        mDisk, hostSaves.value_or(mCfgMgr.getUserDataPath() / "saves"), mContentFiles
+        mDisk, mBoard, hostSaves.value_or(mCfgMgr.getUserDataPath() / "saves"), mContentFiles
     );
     mEnvironment.setStateManager(*mStateManager);
 
@@ -501,7 +501,7 @@ void OMW::Engine::prepareEngine() {
     mL10nManager->setPreferredLocales(Settings::general().mPreferredLocales, Settings::general().mGmstOverridesL10n);
     mEnvironment.setL10nManager(*mL10nManager);
 
-    mLuaManager = std::make_unique<MWLua::LuaManager>(mDisk, mVFS.get(), mResDir / "lua_libs");
+    mLuaManager = std::make_unique<MWLua::LuaManager>(mDisk, mBoard, mVFS.get(), mResDir / "lua_libs");
     mEnvironment.setLuaManager(*mLuaManager);
 
     // Create sound system
@@ -510,7 +510,7 @@ void OMW::Engine::prepareEngine() {
 
     // Create the world
     mWorld = std::make_unique<MWWorld::World>(
-        mThreads, mDisk, *mContent, mResourceSystem.get(), mActivationDistanceOverride, mCellName,
+        mThreads, mDisk, mBoard, *mContent, mResourceSystem.get(), mActivationDistanceOverride, mCellName,
         mCfgMgr.getUserDataPath(), mHost->getStoresFolder(mCfgMgr.getCachePath())
     );
     mEnvironment.setWorld(*mWorld);
@@ -548,7 +548,8 @@ void OMW::Engine::prepareEngine() {
     mScriptContext = std::make_unique<MWScript::CompilerContext>(MWScript::CompilerContext::Type_Full);
     mScriptContext->setExtensions(&mExtensions);
 
-    mScriptManager = std::make_unique<MWScript::ScriptManager>(mWorld->getStore(), *mScriptContext, mWarningsMode);
+    mScriptManager
+        = std::make_unique<MWScript::ScriptManager>(mBoard, mWorld->getStore(), *mScriptContext, mWarningsMode);
     mEnvironment.setScriptManager(*mScriptManager);
 
     // Create game mechanics system

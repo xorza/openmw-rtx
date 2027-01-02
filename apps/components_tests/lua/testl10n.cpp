@@ -1,3 +1,6 @@
+#include <cstddef>
+#include <span>
+
 #include <gmock/gmock.h>
 #include <gtest/gtest.h>
 
@@ -5,6 +8,7 @@
 #include <components/lua/l10n.hpp>
 #include <components/lua/luastate.hpp>
 #include <components/testing/util.hpp>
+#include <components/vitals/board.hpp>
 
 namespace {
 using namespace testing;
@@ -126,7 +130,8 @@ struct LuaL10nTest : Test {
 };
 
 TEST_F(LuaL10nTest, L10n) {
-    LuaUtil::LuaState lua{ mVFS.get(), &mCfg };
+    Vitals::Board board{ std::span<std::byte>() };
+    LuaUtil::LuaState lua{ board, mVFS.get(), &mCfg };
     lua.protectedCall([&](LuaUtil::LuaView& view) {
         sol::state_view& l = view.sol();
         internal::CaptureStdout();
@@ -238,7 +243,8 @@ TEST_F(LuaL10nTest, L10n) {
 }
 
 TEST_F(LuaL10nTest, L10nGMST) {
-    LuaUtil::LuaState lua{ mVFS.get(), &mCfg };
+    Vitals::Board board{ std::span<std::byte>() };
+    LuaUtil::LuaState lua{ board, mVFS.get(), &mCfg };
     lua.protectedCall([&](LuaUtil::LuaView& view) {
         sol::state_view& l = view.sol();
         L10n::Manager l10nManager(mVFS.get());

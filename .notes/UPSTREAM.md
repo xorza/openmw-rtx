@@ -32,7 +32,12 @@ resolves by keeping the seam.
 ## How the game is doing
 
 - **`main` makes the `Vitals::Board` and the constructors pass it on** (`docs/vitals.md`), as they do the threads:
-  `OMW::Engine` and `Resource::ResourceSystem` take it. Cost: a conflict where upstream changes one of those calls.
+  `OMW::Engine`, `Resource::ResourceSystem`, `MWWorld::World`, `MWPhysics::PhysicsSystem`, `MWLua::LuaManager`,
+  `LuaUtil::LuaState`, `MWScript::ScriptManager` and `MWState::StateManager` take it. Cost: a conflict where upstream
+  changes one of those calls.
+- A script's failure is raised by its name where it is caught. The Lua handlers of a frame and of an event logged for
+  themselves, and go through `ScriptsContainer::printError` now, so their log lines read `failed: ` and not `failed. `.
+- `PhysicsTaskScheduler::applyQueuedMovements` returns how many steps were due and taken, which only its log knew.
 - The log counts each line into the board beside its listener (`Startup::LogCounting`).
 
 ## Who starts a thread

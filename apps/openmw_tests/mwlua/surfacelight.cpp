@@ -1,4 +1,6 @@
+#include <cstddef>
 #include <filesystem>
+#include <span>
 #include <string>
 
 #include <gtest/gtest.h>
@@ -7,6 +9,7 @@
 #include <components/files/conversion.hpp>
 #include <components/lua/luastate.hpp>
 #include <components/lua/utilpackage.hpp>
+#include <components/vitals/board.hpp>
 
 namespace MWLua {
 namespace {
@@ -15,7 +18,8 @@ namespace {
 class SurfaceLightTest : public testing::Test {
 protected:
     Disk::FileSystem mDisk;
-    LuaUtil::LuaState mLuaState{ nullptr, nullptr };
+    Vitals::Board mBoard{ std::span<std::byte>() };
+    LuaUtil::LuaState mLuaState{ mBoard, nullptr, nullptr };
 
     SurfaceLightTest() {
         const std::filesystem::path root{ OPENMW_PROJECT_SOURCE_DIR };

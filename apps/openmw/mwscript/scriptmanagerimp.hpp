@@ -14,6 +14,7 @@
 #include <components/esm/refid.hpp>
 #include <components/interpreter/interpreter.hpp>
 #include <components/interpreter/types.hpp>
+#include <components/vitals/flag.hpp>
 
 #include "globalscripts.hpp"
 #include "visibilitygates.hpp"
@@ -31,8 +32,16 @@ class Context;
 class Interpreter;
 } // namespace Interpreter
 
+namespace Vitals {
+class Board;
+}
+
 namespace MWScript {
+/// A script of the content threw, by its name. A sign, as the log's line of it is the fault.
+inline constexpr Vitals::Flag sScriptFailed{ .mName = "script-failed", .mWeight = Vitals::Weight::Sign };
+
 class ScriptManager : public MWBase::ScriptManager {
+    Vitals::Board& mBoard;
     Compiler::StreamErrorHandler mErrorHandler;
     const MWWorld::ESMStore& mStore;
     Compiler::Context& mCompilerContext;
@@ -59,7 +68,12 @@ class ScriptManager : public MWBase::ScriptManager {
     std::vector<GateChange> mGateChanges;
 
 public:
-    ScriptManager(const MWWorld::ESMStore& store, Compiler::Context& compilerContext, std::int32_t warningsMode);
+    ScriptManager(
+        Vitals::Board& board,
+        const MWWorld::ESMStore& store,
+        Compiler::Context& compilerContext,
+        std::int32_t warningsMode
+    );
 
     void clear() override;
 

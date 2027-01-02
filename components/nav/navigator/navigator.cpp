@@ -19,6 +19,8 @@
 #include <components/nav/tile/tilemesh.hpp>
 #include <components/nav/tile/voxelfield.hpp>
 #include <components/threads/threadsystem.hpp>
+#include <components/vitals/board.hpp>
+#include <components/vitals/limit.hpp>
 
 namespace Nav {
 namespace {
@@ -43,6 +45,7 @@ constexpr SizeMask getBit(const std::size_t walker) {
 
 Navigator::Navigator(
     Threads::ThreadSystem& threads,
+    Vitals::Board& board,
     const Settings& settings,
     TileStore* const store,
     Resource::CacheBudget& budget,
@@ -59,7 +62,17 @@ Navigator::Navigator(
               .mUpdateInterval = settings.mMinUpdateInterval,
           }
       )
+    , mLateFigure(board.addFigure("navigation tiles late", Vitals::Unit::Number, Vitals::Kind::Level))
     , mArea{ .mReach = mReach } {
+    board.addLimit(
+        {
+            .mFigure = mLateFigure,
+            .mSide = Vitals::Limit::Side::Over,
+            .mBound = 0.0,
+            .mFor = std::chrono::seconds(5),
+            .mFlag = &sPathsLate,
+        }
+    );
     if (!mSettings.mEnabled) {
         return;
     }
@@ -130,6 +143,7 @@ void Navigator::update(SceneEdit& edit, const osg::Vec3f& player) {
         mLacksTiles = false;
     }
     mRequiredMost = 0;
+    mLateFigure.set(static_cast<double>(mSchedule.countRequired()));
     mHasWork.notifyAll();
 }
 
@@ -334,6 +348,7 @@ void Navigator::run() noexcept {
             work.mTargets.clear();
             lock.lock();
             mSchedule.finish(*job, findLacking(job->mTile, TileState::Empty));
+            mLateFigure.set(static_cast<double>(mSchedule.countRequired()));
             mHasEnded.notifyAll();
         } else if (!mLeavings.empty()) {
             leavings.swap(mLeavings);
