@@ -42,6 +42,9 @@ struct PhysicsSteps {
     /// What the time that passed asked for: more than were taken where the steps cost more than the frame has, and then
     /// those taken were longer.
     std::uint32_t mDue = 0;
+
+    /// Whether what a step costs was measured, and not the guess a teleport leaves, which allows one step.
+    bool mIsMeasured = true;
 };
 
 class PhysicsTaskScheduler {

@@ -15,7 +15,7 @@ PhysicsVitals::PhysicsVitals(Vitals::Board& board)
 void PhysicsVitals::tell(const PhysicsSteps& steps) {
     mSteps += steps.mTaken;
     mStepsFigure.set(static_cast<double>(mSteps));
-    if (steps.mTaken < steps.mDue) {
+    if (steps.mIsMeasured && steps.mTaken < steps.mDue) {
         // Short enough to need no allocation.
         mBoard.raise(
             sPhysicsBehind,

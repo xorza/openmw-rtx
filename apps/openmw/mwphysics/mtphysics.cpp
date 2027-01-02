@@ -534,7 +534,7 @@ PhysicsSteps PhysicsTaskScheduler::prepareWork(
     const auto due = static_cast<std::uint32_t>(timeAccum / mDefaultPhysicsDt);
     auto [numSteps, newDelta] = calculateStepConfig(timeAccum);
     timeAccum -= static_cast<float>(numSteps) * newDelta;
-    const PhysicsSteps steps{ .mTaken = numSteps, .mDue = due };
+    const PhysicsSteps steps{ .mTaken = numSteps, .mDue = due, .mIsMeasured = mBudget.isMeasured() };
 
     // init
     const Visitors::InitPosition vis{ mCollisionWorld };
