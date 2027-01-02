@@ -61,6 +61,7 @@
 #include <components/crashcatcher/crashinstall.hpp>
 #include <components/crashcatcher/notes/crashnote.hpp>
 #include <components/debug/debuglog.hpp>
+#include <components/debug/longeststage.hpp>
 #include <components/esm3/loadcell.hpp>
 #include <components/framing/presentation.hpp>
 #include <components/loadinglistener/loadinglistener.hpp>
@@ -126,6 +127,7 @@ RtxRenderer::RtxRenderer(const RendererSpec& spec, const RtxSetup* const run, co
     : Renderer(spec)
     , mThreads(spec.mThreads)
     , mDisk(spec.mDisk)
+    , mLongestStage(spec.mLongestStage)
     , mVideoMemory(spec.mBoard)
     , mRun(run != nullptr ? run->mRun : mPlayed.emplace(spec.mBoard))
     , mSetup(setup)
@@ -1250,6 +1252,7 @@ void RtxRenderer::trace(const SceneFrame& frame, Rtx::FrameRequest request, Fram
     report.mSpend.at(Rtx::Timing::Trace) = Common::millisecondsOf(std::chrono::steady_clock::now() - tracing);
 
     report.mWalked = mWalked;
+    report.mStage = mLongestStage.take();
     report.mHeldAtCrossing = std::exchange(mHeldAtCrossing, std::nullopt);
 }
 } // namespace MWRender

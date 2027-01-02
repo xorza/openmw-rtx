@@ -38,6 +38,7 @@
 #include <apps/openmw/mwrender/vismask.hpp>
 #include <apps/openmw_tests/settingscope.hpp>
 #include <components/crashcatcher/notes/inputerror.hpp>
+#include <components/debug/longeststage.hpp>
 #include <components/disk/filesystem.hpp>
 #include <components/myguiplatform/myguiplatform.hpp>
 #include <components/resource/resourcesystem.hpp>
@@ -63,8 +64,13 @@ constexpr auto sDeclared = std::to_array<SettingSupport>({
 constexpr std::array sDeclaredModes{ ModeSupport{ Render_Wireframe, "no wireframe here" } };
 constexpr RenderSupport sSupport(sDeclared, sDeclaredModes);
 
+/// What a spec names, which stands before the renderer made with it.
+struct StageOfNobody {
+    Debug::LongestStage mLongestStage;
+};
+
 /// A renderer that draws nothing and records what the seam tells it about the world.
-class RecordingRenderer final : public Renderer {
+class RecordingRenderer final : private StageOfNobody, public Renderer {
 public:
     /// Paced by `clock`, which outlives it as `threads` does, at `frameRateLimit`, nought for none.
     explicit RecordingRenderer(
@@ -79,6 +85,7 @@ public:
                   .mDisk = disk,
                   .mBoard = board,
                   .mClock = clock,
+                  .mLongestStage = mLongestStage,
                   .mFrameRateLimit = frameRateLimit }
           ) {}
 

@@ -13,12 +13,14 @@ target_sources(
     PRIVATE
         engine.cpp
         options.cpp
+        stagefigures.cpp
     PUBLIC
         FILE_SET HEADERS
             FILES
                 engine.hpp
                 options.hpp
                 profile.hpp
+                stagefigures.hpp
 )
 
 target_sources(
@@ -1039,6 +1041,7 @@ set(game_depends
     openmw-platform
     openmw-threads
     openmw-vitals
+    openmw-common-vitals
     openmw-measures
     openmw-framing
     openmw-version

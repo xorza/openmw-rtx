@@ -429,6 +429,7 @@ private:
 
     Threads::ThreadSystem& mThreads;
     Disk::FileSystem& mDisk;
+    Debug::LongestStage& mLongestStage;
     VideoMemoryVitals mVideoMemory;
 
     /// The run a played session is, made where the host installed none. Before `mRun`, which binds

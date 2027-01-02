@@ -12,6 +12,7 @@
 #include <apps/openmw/mwrender/loopclock.hpp>
 #include <components/compiler/extensions.hpp>
 #include <components/debug/debuglog.hpp>
+#include <components/debug/longeststage.hpp>
 #include <components/esm/refid.hpp>
 #include <components/files/collections.hpp>
 #include <components/settings/settings.hpp>
@@ -215,6 +216,9 @@ class Engine {
     bool mGrab = true;
     EngineHost* mHost = nullptr;
     MWRender::LoopClock mClock;
+
+    /// Which stage of the update the frame now open stood longest in.
+    Debug::LongestStage mLongestStage;
 
     bool mExportFonts = false;
     std::uint32_t mRandomSeed = 0;

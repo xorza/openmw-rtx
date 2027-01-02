@@ -10,6 +10,7 @@
 
 #include <apps/openmw/mwrender/rtx/run/framejudge.hpp>
 #include <apps/openmw/mwrender/rtx/run/framereport.hpp>
+#include <components/debug/longeststage.hpp>
 #include <components/rtx/renderer/framespend.hpp>
 #include <components/rtx/scene/refusal.hpp>
 #include <components/testing/figureof.hpp>
@@ -74,6 +75,14 @@ TEST_F(FrameJudgeTest, aHitchSaysWhatTheFrameBeforeBroughtAndAScreenIsNone) {
     judge(brought);
     ASSERT_EQ(judge(frameOf(40.0)).size(), 1u);
     EXPECT_EQ(mRaised[0].mNote, "40.0 ms after 10.0: 3 meshes arrived, walk 39.0 trace 1.0 finish 0.0");
+
+    FrameReport staged = frameOf(70.0);
+    staged.mStage = Debug::Stage{ .mName = "world", .mMs = 60.25 };
+    ASSERT_EQ(judge(staged).size(), 1u);
+    EXPECT_EQ(
+        mRaised[0].mNote,
+        "70.0 ms after 40.0: 0 meshes arrived, walk 69.0 trace 1.0 finish 0.0; of the update, world 60.2"
+    );
 
     FrameReport screen = frameOf(10.0);
     screen.mClosed->at(Rtx::Timing::Frame) = 510.0;

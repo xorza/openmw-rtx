@@ -38,6 +38,8 @@ resolves by keeping the seam.
 - A script's failure is raised by its name where it is caught. The Lua handlers of a frame and of an event logged for
   themselves, and go through `ScriptsContainer::printError` now, so their log lines read `failed: ` and not `failed. `.
 - `PhysicsTaskScheduler::applyQueuedMovements` returns how many steps were due and taken, which only its log knew.
+- The stages of a frame report through `Debug::FrameStats` as upstream's do, and `OMW::StageFigures` stands in place of
+  the class that wrote to OpenSceneGraph's statistics alone. It still hands them on while the overlay is shown.
 - The log counts each line into the board beside its listener (`Startup::LogCounting`).
 
 ## Who starts a thread

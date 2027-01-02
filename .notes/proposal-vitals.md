@@ -659,7 +659,6 @@ One commit each, and the tree works after every one.
 
 **The board**
 
-7. **The game's stages**, by `StageFigures`. Test: a stage's time reaches its figure, and another number does not.
 
 **Threads and files**
 

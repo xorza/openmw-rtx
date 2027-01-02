@@ -86,6 +86,7 @@
 #include <components/vfs/manager.hpp>
 
 #include "profile.hpp"
+#include "stagefigures.hpp"
 
 namespace {
 struct ScreenCaptureMessageBox {
@@ -109,21 +110,6 @@ struct ScreenCaptureMessageBox {
 
 struct IgnoreString {
     void operator()(const std::string&) const {}
-};
-
-class OsgFrameStats final : public Debug::FrameStats {
-public:
-    explicit OsgFrameStats(osg::Stats& stats)
-        : mStats(&stats) {}
-
-    bool collectStats(const std::string& category) const override { return mStats->collectStats(category); }
-
-    void setAttribute(std::uint32_t frameNumber, const std::string& name, double value) override {
-        mStats->setAttribute(frameNumber, name, value);
-    }
-
-private:
-    osg::ref_ptr<osg::Stats> mStats;
 };
 } // namespace
 
@@ -727,7 +713,7 @@ void OMW::Engine::startWorld(Loading::Listener& screen) {
     }
 
     // starts a separate lua thread if "lua num threads" > 0
-    mFrameStats = std::make_unique<OsgFrameStats>(mRenderer->getStats());
+    mFrameStats = std::make_unique<StageFigures>(mBoard, mLongestStage, mRenderer->getStats());
     mLuaWorker = std::make_unique<MWLua::Worker>(mThreads, *mLuaManager);
 }
 
@@ -796,6 +782,7 @@ void OMW::Engine::go() {
         .mDisk = mDisk,
         .mBoard = mBoard,
         .mClock = mClock,
+        .mLongestStage = mLongestStage,
         .mFrameRateLimit = Settings::video().mFramerateLimit,
         .mCachePath = mCfgMgr.getCachePath(),
         .mUserLocalData = mCfgMgr.getUserLocalDataPath(),

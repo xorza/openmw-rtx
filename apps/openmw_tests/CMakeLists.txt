@@ -3,6 +3,7 @@ target_sources(
     openmw-tests
     PRIVATE
         main.cpp
+        stagefigures.cpp
         mwclass/preloadmodels.cpp
         mwdialogue/testkeywordsearch.cpp
         mwgui/bookpage.cpp

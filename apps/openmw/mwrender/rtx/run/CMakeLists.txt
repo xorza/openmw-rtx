@@ -15,6 +15,7 @@ openmw_add_library(
         openmw-contentstore
         openmw-rtx-scene
         openmw-vitals
+        openmw-debug
     PRIVATE_DEPENDS
         openmw-rtx-vulkan
         openmw-common-time

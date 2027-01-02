@@ -99,6 +99,11 @@ void FrameJudge::judgeTime(const FrameReport& report) {
         std::format_to(std::back_inserter(mNote), ", its crossing held {:.1f} ms", report.mHeldAtCrossing->mMs);
     }
     std::format_to(std::back_inserter(mNote), ": {} meshes arrived, {}", mArrived, Rtx::describeStretches(spend));
+    if (report.mStage.has_value()) {
+        std::format_to(
+            std::back_inserter(mNote), "; of the update, {} {:.1f}", report.mStage->mName, report.mStage->mMs
+        );
+    }
 
     mSubject.clear();
     std::format_to(std::back_inserter(mSubject), "led by {}", Rtx::sTimings.name(Rtx::leadingStretch(spend)));

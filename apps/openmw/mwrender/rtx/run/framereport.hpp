@@ -7,6 +7,7 @@
 #include <glm/vec3.hpp>
 
 #include <components/contentstore/store.hpp>
+#include <components/debug/longeststage.hpp>
 #include <components/rtx/frame/reconstruction.hpp>
 #include <components/rtx/mirror/cells/read/cellgrid.hpp>
 #include <components/rtx/mirror/reading/extractionstats.hpp>
@@ -54,6 +55,9 @@ struct FrameReport {
     /// The frame behind, closed by this one's arrival (`Rtx::FrameSpend::closedBy`), which is the span a slow frame is
     /// read in; nothing on the first.
     std::optional<Rtx::FrameSpend> mClosed{};
+
+    /// The stage of the game's update that the span closed by this frame stood longest in.
+    std::optional<Debug::Stage> mStage{};
 
     /// What the hand-over did — rebuilt the scene from nothing, which a crossing is counted by,
     /// appended what arrived, or placed what was there — and what it built and described.
