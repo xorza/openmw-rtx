@@ -1,8 +1,11 @@
 #include "spellutil.hpp"
 
+#include <array>
 #include <cmath>
 #include <cstdint>
 #include <limits>
+#include <span>
+#include <string_view>
 
 #include <apps/openmw/mwbase/environment.hpp>
 #include <apps/openmw/mwbase/world.hpp>
@@ -18,6 +21,15 @@
 
 namespace MWMechanics {
 namespace {
+constexpr std::array<std::string_view, 17> sEngineStatics{ "VFX_DefaultCast", "VFX_DefaultBolt", "VFX_DefaultHit",
+    "VFX_DefaultArea", "VFX_Hands", "VFX_Absorb", "VFX_Reflect", "VFX_Soul_Trap", "VFX_Summon_Start", "VFX_Summon_End",
+    "VFX_Multiple2", "VFX_Multiple3", "VFX_Multiple4", "VFX_Multiple5", "VFX_Multiple6", "VFX_Multiple7",
+    "VFX_Multiple8" };
+
+ESM::RefId orDefault(const ESM::RefId& named, const std::string_view otherwise) {
+    return named.empty() ? ESM::RefId::stringRefId(otherwise) : named;
+}
+
 float getTotalCost(const ESM::EffectList& list, const EffectCostMethod method = EffectCostMethod::GameSpell) {
     float cost = 0;
 
@@ -35,6 +47,19 @@ float getTotalCost(const ESM::EffectList& list, const EffectCostMethod method = 
     return cost;
 }
 } // namespace
+
+std::span<const std::string_view> getEngineStatics() {
+    return sEngineStatics;
+}
+
+EffectStatics getEffectStatics(const ESM::MagicEffect& effect) {
+    return {
+        .mCasting = orDefault(effect.mCasting, "VFX_DefaultCast"),
+        .mBolt = orDefault(effect.mBolt, "VFX_DefaultBolt"),
+        .mHit = orDefault(effect.mHit, "VFX_DefaultHit"),
+        .mArea = orDefault(effect.mArea, "VFX_DefaultArea"),
+    };
+}
 
 float calcEffectCost(
     const ESM::ENAMstruct& effect,

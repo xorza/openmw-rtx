@@ -18,6 +18,7 @@ target_sources(
         mwmechanics/displacement.cpp
         mwmechanics/obstacle.cpp
         mwmechanics/pathfinding.cpp
+        mwmechanics/spellutil.cpp
         mwphysics/actorshape.cpp
         mwphysics/object.cpp
         mwphysics/objectcollision.cpp

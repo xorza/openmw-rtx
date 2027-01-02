@@ -234,8 +234,14 @@ Terrain::World* RenderingManager::getTerrain() {
     return mTerrain;
 }
 
-void RenderingManager::preloadCommonAssets(const MWWorld::WeatherStore& weathers) {
+void RenderingManager::preloadCommonAssets(
+    const MWWorld::WeatherStore& weathers,
+    std::vector<VFS::Path::Normalized> models,
+    std::vector<VFS::Path::Normalized> textures
+) {
     auto workItem = std::make_shared<PreloadCommonAssetsWorkItem>(mResourceSystem);
+    workItem->mModels = std::move(models);
+    workItem->mTextures = std::move(textures);
     for (const MWWorld::Weather* weather : weathers) {
         if (!weather->mParticleEffect.empty()) {
             workItem->mModels.push_back(weather->mParticleEffect);

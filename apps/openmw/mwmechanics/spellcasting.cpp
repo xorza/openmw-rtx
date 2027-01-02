@@ -81,12 +81,7 @@ void CastSpell::explodeSpell(
         }
 
         // Spawn the explosion orb effect
-        const ESM::Static* areaStatic = nullptr;
-        if (!effect->mArea.empty()) {
-            areaStatic = world->getStore().get<ESM::Static>().find(effect->mArea);
-        } else {
-            areaStatic = world->getStore().get<ESM::Static>().find(ESM::RefId::stringRefId("VFX_DefaultArea"));
-        }
+        const ESM::Static* areaStatic = world->getStore().get<ESM::Static>().find(getEffectStatics(*effect).mArea);
 
         const std::string& texture = effect->mParticle.getOriginal();
 
@@ -463,13 +458,7 @@ void CastSpell::playSpellCastingEffects(const std::vector<ESM::IndexedENAMstruct
     for (const ESM::IndexedENAMstruct& effectData : effects) {
         const auto effect = store.get<ESM::MagicEffect>().find(effectData.mData.mEffectID);
 
-        const ESM::Static* castStatic = nullptr;
-
-        if (!effect->mCasting.empty()) {
-            castStatic = store.get<ESM::Static>().find(effect->mCasting);
-        } else {
-            castStatic = store.get<ESM::Static>().find(ESM::RefId::stringRefId("VFX_DefaultCast"));
-        }
+        const ESM::Static* castStatic = store.get<ESM::Static>().find(getEffectStatics(*effect).mCasting);
 
         VFS::Path::Normalized castStaticModel = Resource::correctMeshPath(castStatic->mModel.getNormalized());
 
@@ -544,12 +533,7 @@ void playEffects(const MWWorld::Ptr& target, const ESM::MagicEffect& magicEffect
     }
 
     // Add VFX
-    const ESM::Static* castStatic = nullptr;
-    if (!magicEffect.mHit.empty()) {
-        castStatic = store->get<ESM::Static>().find(magicEffect.mHit);
-    } else {
-        castStatic = store->get<ESM::Static>().find(ESM::RefId::stringRefId("VFX_DefaultHit"));
-    }
+    const ESM::Static* castStatic = store->get<ESM::Static>().find(getEffectStatics(magicEffect).mHit);
 
     bool loop = (magicEffect.mData.mFlags & ESM::MagicEffect::ContinuousVfx) != 0;
     MWRender::Animation* anim = MWBase::Environment::get().getWorld()->getAnimation(target);

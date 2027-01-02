@@ -387,6 +387,14 @@ The world:
   and `getModelsToPreload` fills `MWWorld::ModelsToPreload`, whose sheathed items the worker finds the `_sh` models of.
 - The first enchanted thing to enter a cell loaded the glow's 32 sheets on the frame's thread, as no model names them.
   `RenderingManager::preloadCommonAssets` loads them with the rest.
+- SDL's own driver for the Steam Deck's controls is off (`Engine::Engine`), as it waits for the controller on the
+  frame's thread. The kernel's driver, or Steam's virtual pad, serves them.
+- Physics says whether what a step costs was measured (`BudgetMeasurement::isMeasured`), as the guess a teleport leaves
+  allows one step and is no sign of falling behind.
+- A spell's preload left out the default static of an effect that names none, the area's of a bolt with no area, and all
+  of an enchanted item an actor picks. `MWMechanics::getEffectStatics` says what an effect shows, to its casts and to
+  `World::preloadEffects` alike. The statics the engine names itself (`MWMechanics::getEngineStatics`) and
+  every effect's icon load with the common assets.
 - An object a script placed got physics and no place in the navmesh.
 - A sky that ended while it rained or snowed was never freed, held in a cycle by `UnderwaterSwitchCallback`.
 - `getFieldOfView` returned the override's flag, 1°, wherever a field of view was overridden. The local map's view is

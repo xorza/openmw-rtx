@@ -128,7 +128,12 @@ public:
     const std::shared_ptr<SceneUtil::WorkQueue>& getWorkQueue() const;
     Terrain::World* getTerrain();
 
-    void preloadCommonAssets(const MWWorld::WeatherStore&);
+    /// @param models @param textures more to load with its own.
+    void preloadCommonAssets(
+        const MWWorld::WeatherStore& weathers,
+        std::vector<VFS::Path::Normalized> models,
+        std::vector<VFS::Path::Normalized> textures
+    );
 
     double getReferenceTime() const;
 

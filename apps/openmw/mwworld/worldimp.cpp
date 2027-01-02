@@ -263,7 +263,21 @@ void World::init(
     );
 
     mWeatherManager = std::make_unique<MWWorld::WeatherManager>(*mRendering, mStore, *mWeatherStore);
-    mRendering->preloadCommonAssets(*mWeatherStore.get());
+    std::vector<VFS::Path::Normalized> statics;
+    for (const std::string_view id : MWMechanics::getEngineStatics()) {
+        const ESM::Static* const found = mStore.get<ESM::Static>().search(ESM::RefId::stringRefId(id));
+        if (found != nullptr && !found->mModel.empty()) {
+            statics.push_back(Resource::correctMeshPath(found->mModel.getNormalized()));
+        }
+    }
+    // The HUD shows an effect's icon the moment it takes hold.
+    std::vector<VFS::Path::Normalized> icons;
+    for (const ESM::MagicEffect& effect : mStore.get<ESM::MagicEffect>()) {
+        if (!effect.mIcon.empty()) {
+            icons.push_back(Resource::correctIconPath(effect.mIcon.getNormalized(), *mResourceSystem->getVFS()));
+        }
+    }
+    mRendering->preloadCommonAssets(*mWeatherStore.get(), std::move(statics), std::move(icons));
 
     mWorldScene = std::make_unique<Scene>(*this, *mRendering.get(), mPhysics.get(), *mNavigator);
 }
@@ -3560,18 +3574,20 @@ void World::preloadEffects(const ESM::EffectList* effectList) {
         const ESM::MagicEffect* effect = mStore.get<ESM::MagicEffect>().find(effectInfo.mData.mEffectID);
 
         if (MWMechanics::isSummoningEffect(effectInfo.mData.mEffectID)) {
-            preload(mWorldScene.get(), mStore, ESM::RefId::stringRefId("VFX_Summon_Start"));
             preload(mWorldScene.get(), mStore, MWMechanics::getSummonedCreature(effectInfo.mData.mEffectID));
         }
 
-        preload(mWorldScene.get(), mStore, effect->mCasting);
-        preload(mWorldScene.get(), mStore, effect->mHit);
+        const MWMechanics::EffectStatics statics = MWMechanics::getEffectStatics(*effect);
+        preload(mWorldScene.get(), mStore, statics.mCasting);
+        preload(mWorldScene.get(), mStore, statics.mHit);
 
-        if (effectInfo.mData.mArea > 0) {
-            preload(mWorldScene.get(), mStore, effect->mArea);
+        // A bolt shows the area's where it strikes, also with no area.
+        const bool isBolt = effectInfo.mData.mRange == ESM::RT_Target;
+        if (effectInfo.mData.mArea > 0 || isBolt) {
+            preload(mWorldScene.get(), mStore, statics.mArea);
         }
-        if (effectInfo.mData.mRange == ESM::RT_Target) {
-            preload(mWorldScene.get(), mStore, effect->mBolt);
+        if (isBolt) {
+            preload(mWorldScene.get(), mStore, statics.mBolt);
         }
     }
 }
