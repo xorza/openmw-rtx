@@ -89,5 +89,5 @@ keys (`window/`), each a library that knows no engine. What drives the game (`ho
 - **A table is tested through the contract of what owns it**, and a wait is told from none by a delay
   (`Testing::HeldSubmit`).
 - **Every waiting loop of a test has a bound** (`TestingOpenMW::WaitBound`), past which it fails naming what it waited for.
-- **Qt's painting pool is off under ThreadSanitizer**, since Qt is built without the sanitizer. Refused: a suppressions
-  file, which hides a race rather than the pool.
+- **Qt's painting pool and SDL's libusb thread are off under ThreadSanitizer**: Qt is built without the sanitizer, and
+  SDL stops that thread by a plain flag. Refused: a suppressions file, which hides a race rather than the thread.
