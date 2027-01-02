@@ -1,16 +1,17 @@
 #include "thread.hpp"
 
-#include <algorithm>
 #include <array>
-#include <charconv>
 #include <chrono>
 #include <cstdint>
 #include <ctime>
+#include <filesystem>
 #include <memory>
 #include <optional>
 #include <string>
 #include <string_view>
 #include <system_error>
+#include <utility>
+#include <vector>
 
 #include <fcntl.h>
 #include <pthread.h>
@@ -19,10 +20,34 @@
 #include <sys/types.h>
 #include <unistd.h>
 
+#include <components/common/language/result.hpp>
+#include <components/common/text/conversion.hpp>
 #include <components/common/vitals/threadclock.hpp>
+
+#include "folder.hpp"
+#include "kernelfilelinux.hpp"
 
 namespace Platform {
 namespace {
+struct Scheduled {
+    std::chrono::nanoseconds mRan;
+    std::chrono::nanoseconds mReady;
+};
+
+/// A thread's `schedstat`: nanoseconds run, nanoseconds ready, and how often it was let run.
+std::optional<Scheduled> readScheduled(const std::string_view text) {
+    const std::size_t between = text.find(' ');
+    if (between == std::string_view::npos) {
+        return std::nullopt;
+    }
+    const std::optional<std::int64_t> ran = Common::toNumeric<std::int64_t>(text.substr(0, between));
+    const std::optional<std::int64_t> ready = Common::toNumeric<std::int64_t>(text.substr(between + 1));
+    if (!ran.has_value() || !ready.has_value()) {
+        return std::nullopt;
+    }
+    return Scheduled{ .mRan = std::chrono::nanoseconds(*ran), .mReady = std::chrono::nanoseconds(*ready) };
+}
+
 class LinuxThreadClock final : public Common::ThreadClock {
 public:
     // "/proc/thread-self" is the thread that opens it, whoever reads it after.
@@ -48,20 +73,15 @@ public:
     }
 
 private:
-    /// The second of three numbers: nanoseconds run, nanoseconds ready, and times it was let run.
     std::optional<std::chrono::nanoseconds> readReady() const {
         std::array<char, 96> text{};
         const ssize_t length = mSchedule < 0 ? -1 : pread(mSchedule, text.data(), text.size(), 0);
         if (length <= 0) {
             return std::nullopt;
         }
-        const char* const end = text.data() + length;
-        const char* const first = std::find(text.cbegin(), text.cbegin() + length, ' ');
-        std::int64_t ready = 0;
-        if (first == end || std::from_chars(first + 1, end, ready).ec != std::errc()) {
-            return std::nullopt;
-        }
-        return std::chrono::nanoseconds(ready);
+        const std::optional<Scheduled> scheduled
+            = readScheduled(std::string_view(text.data(), static_cast<std::size_t>(length)));
+        return scheduled.has_value() ? std::optional(scheduled->mReady) : std::nullopt;
     }
 
     std::int32_t mSchedule;
@@ -88,6 +108,32 @@ std::chrono::nanoseconds cpuTimeOfThisThread() {
 
 std::unique_ptr<Common::ThreadClock> clockOfThisThread() {
     return std::make_unique<LinuxThreadClock>();
+}
+
+std::vector<ThreadUse> threadsOfThisProcess() {
+    std::vector<ThreadUse> threads;
+    const Result<std::vector<std::filesystem::directory_entry>, std::error_code> listed = listFolder("/proc/self/task");
+    if (!listed.isOk()) {
+        return threads;
+    }
+    const std::string first = std::to_string(getpid());
+    std::array<char, 128> buffer{};
+    for (const std::filesystem::directory_entry& entry : listed.value()) {
+        // One that ended since the listing is none.
+        const std::optional<std::string_view> name = KernelFile::read((entry.path() / "comm").c_str(), buffer);
+        if (!name.has_value()) {
+            continue;
+        }
+        ThreadUse thread{ .mIsFirst = entry.path().filename() == first,
+            .mName = std::string(name->substr(0, name->find('\n'))) };
+        const std::optional<std::string_view> spent = KernelFile::read((entry.path() / "schedstat").c_str(), buffer);
+        if (const std::optional<Scheduled> scheduled = spent.has_value() ? readScheduled(*spent) : std::nullopt) {
+            thread.mRan = scheduled->mRan;
+            thread.mReady = scheduled->mReady;
+        }
+        threads.push_back(std::move(thread));
+    }
+    return threads;
 }
 
 std::error_code lowerThisThreadToIdle() {

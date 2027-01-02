@@ -182,7 +182,7 @@ private:
     std::variant<UnreadCard, Nvml, AmdGpu> mReader{ UnreadCard{ "no card was named" } };
 
     /// The lock over everything below but the worker.
-    Threads::Monitor mMonitor;
+    Threads::Monitor mMonitor{ "card watch" };
 
     const std::chrono::milliseconds mPeriod;
 

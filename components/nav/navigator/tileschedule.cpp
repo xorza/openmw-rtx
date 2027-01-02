@@ -24,7 +24,7 @@ void TileSchedule::setArea(const TileArea& area) {
     }
 }
 
-void TileSchedule::post(const TilePosition& tile, const SizeMask sizes, const SizeMask absent) {
+void TileSchedule::post(const TilePosition& tile, const SizeMask sizes, const SizeMask absent, const TimePoint now) {
     assert(mArea.contains(tile));
     assert(sizes != 0);
     assert((absent & ~sizes) == 0);
@@ -35,6 +35,7 @@ void TileSchedule::post(const TilePosition& tile, const SizeMask sizes, const Si
     }
     if (slot.mSizes == 0) {
         ++mWaiting;
+        slot.mPosted = now;
     }
     slot.mSizes |= sizes;
     slot.mAbsent |= absent;
@@ -60,7 +61,9 @@ std::optional<TileJob> TileSchedule::take(const TimePoint now) {
         return std::nullopt;
     }
 
-    const TileJob job{ .mId = ++mTaken, .mTile = next->mTile, .mSizes = next->mSizes };
+    const TileJob job{
+        .mId = ++mTaken, .mTile = next->mTile, .mSizes = next->mSizes, .mAsked = std::max(next->mPosted, getDue(*next))
+    };
     mAtWork.push_back({ .mJob = job, .mAbsent = next->mAbsent });
     if (next->mAbsent == 0) {
         next->mUpdated = now;

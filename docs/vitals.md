@@ -71,6 +71,14 @@ happened to. What threads of one name noted is added up for that kind of thread 
 - **A waiter reads its holder's time in calls before and after.** The difference is what it waited for the disk, also
   where the read began after the wait did.
 - **The threads' slots are the process's own table** (`Common::ThreadSlot`), so a lock may name one whose thread is gone.
+- **A batch is noted once for each hand, by the thread that asked for it**, so the time of its pieces over its own is the
+  share of the hands' time that was work. One long piece that leaves the other hands idle shows as a low share.
+- **Work in a queue carries when it was asked for**, and a queue or a pool found at its bound is noted. A batch has no
+  queue: its last piece waits for the others by design.
+- **A place keeps what its threads came to, not the tallies**: the difference from the place before, cut down to counts,
+  sums and a few percentiles (`Threads::UseReader`). The tallies of each place of a full tour would be over 100 MB.
+- **Every thread of the process is read, a library's too**, from what the system says of it, as the driver's and the
+  audio's threads take CPUs from ours.
 - **A worker that waits for work by its stop token notes nothing.** It stands in nobody's way.
 
 ## What state the frame's thread was in

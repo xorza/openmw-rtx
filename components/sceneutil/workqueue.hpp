@@ -1,6 +1,7 @@
 #pragma once
 
 #include <atomic>
+#include <chrono>
 #include <cstddef>
 #include <deque>
 #include <memory>
@@ -73,7 +74,13 @@ private:
     Threads::ThreadSystem& mThreadSystem;
 
     bool mIsReleased = false;
-    std::deque<std::shared_ptr<WorkItem>> mQueue;
+
+    struct Queued {
+        std::shared_ptr<WorkItem> mItem;
+        std::chrono::steady_clock::time_point mAsked = std::chrono::steady_clock::now();
+    };
+
+    std::deque<Queued> mQueue;
 
     mutable Mutex mMutex{ "work queue" };
     Condition mCondition;

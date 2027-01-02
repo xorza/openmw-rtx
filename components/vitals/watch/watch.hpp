@@ -3,6 +3,7 @@
 #include <vector>
 
 #include <components/threads/thread.hpp>
+#include <components/threads/use.hpp>
 
 #include "machine.hpp"
 #include "teller.hpp"
@@ -28,7 +29,7 @@ private:
     void look();
     void write();
 
-    const Threads::ThreadSystem& mThreads;
+    Threads::UseReader mUse;
     Board& mBoard;
     Machine mMachine;
     Teller mTeller;

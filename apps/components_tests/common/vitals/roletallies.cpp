@@ -43,6 +43,14 @@ TEST(RoleTalliesTest, aRowIsADeedAndAName) {
     EXPECT_EQ(rows[1].mDoing, Doing::Call);
     EXPECT_EQ(rows[1].mTally.mCount, 1u);
     EXPECT_EQ(rows[1].mTally.mBytes, 4096u);
+
+    RoleTallies others;
+    others.add({ .mDoing = Doing::Lock, .mLabel = sOnce, .mTook = microseconds(7) });
+    others.read(rows);
+    ASSERT_EQ(rows.size(), 2u) << "another kind of thread's are added";
+    EXPECT_EQ(rows[0].mTally.mCount, 3u);
+    EXPECT_EQ(rows[0].mTally.mSum, microseconds(15));
+    EXPECT_EQ(rows[0].mTally.mLongest, microseconds(7));
 }
 
 /// What `RoleTallies::sRowsMost` names and two more are called.

@@ -105,6 +105,7 @@ private:
     /// to. One of the three, so none is made with nothing to show.
     struct Queued {
         PoolCredit mCredit;
+        std::chrono::steady_clock::time_point mAsked;
     };
 
     struct InHand {};
@@ -144,7 +145,7 @@ private:
     /// What admits a chain any hand makes, against the system's memory less what the others' makings hold.
     ChainAdmission mAdmission;
 
-    Threads::Monitor mMonitor;
+    Threads::Monitor mMonitor{ "texels" };
 
     /// The jobs in the order asked, `mCount` of them from `mFront` on: a ring, so a request allocates nothing.
     std::array<Job, sInFlightMost> mJobs;

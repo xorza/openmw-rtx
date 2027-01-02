@@ -8,6 +8,8 @@
 #include <utility>
 #include <variant>
 
+#include <components/common/vitals/deed.hpp>
+#include <components/common/vitals/threadvitals.hpp>
 #include <components/contentstore/store.hpp>
 #include <components/pixels/textureformat.hpp>
 #include <components/resource/imageheader.hpp>
@@ -166,6 +168,7 @@ FeedAdmission TextureHands::ask(FeedRequest request, const FeedRoom room) {
     // The ring first and room after, so what is refused is charged nothing. Only the thread that asks adds to the
     // ring, so a ring found with a slot keeps it while the hands only take jobs out of it.
     if (mMonitor.under([&] { return mCount >= sInFlightMost; })) {
+        Common::ThreadVitals::noteHere({ .mDoing = Common::Doing::Full, .mLabel = "texels" });
         return FeedAdmission::NoSlot;
     }
     if (room == FeedRoom::Closed) {
@@ -176,15 +179,16 @@ FeedAdmission TextureHands::ask(FeedRequest request, const FeedRoom room) {
     const std::size_t bytes = pooledBytesOf(request);
     std::optional<PoolCredit> credit = mPool.reserve(bytes > BufferPool::sClassMost ? 0 : bytes);
     if (!credit.has_value()) {
+        Common::ThreadVitals::noteHere({ .mDoing = Common::Doing::Full, .mLabel = "texel pool" });
         return FeedAdmission::NoRoom;
     }
 
     mMonitor.give([&] {
         assert(mCount < sInFlightMost && "the ring filled while the frame's thread asked");
         Job& job = jobAt(mCount);
-        job = Job{
-            .mRequest = std::move(request), .mForgotten = false, .mState = Queued{ .mCredit = std::move(*credit) }
-        };
+        job = Job{ .mRequest = std::move(request),
+            .mForgotten = false,
+            .mState = Queued{ .mCredit = std::move(*credit), .mAsked = std::chrono::steady_clock::now() } };
         ++mCount;
         return true;
     });
@@ -380,6 +384,7 @@ void TextureHands::serve(Hand& hand, const std::stop_token& stop) {
     FeedRequest request;
     PoolCredit credit;
     bool forgotten = false;
+    std::chrono::steady_clock::time_point asked;
     hand.mLetGo.reserve(sInFlightMost);
     mMonitor.serve(
         stop,
@@ -404,6 +409,7 @@ void TextureHands::serve(Hand& hand, const std::stop_token& stop) {
             for (std::size_t age = 0; age < mCount && job == nullptr; ++age) {
                 if (Job& queued = jobAt(age); std::holds_alternative<Queued>(queued.mState)) {
                     credit = std::move(std::get<Queued>(queued.mState).mCredit);
+                    asked = std::get<Queued>(queued.mState).mAsked;
                     queued.mState = InHand{};
                     request = queued.mRequest;
                     forgotten = queued.mForgotten;
@@ -416,6 +422,7 @@ void TextureHands::serve(Hand& hand, const std::stop_token& stop) {
             if (job == nullptr) {
                 return;
             }
+            Common::noteTaken("texels", asked);
             // **A job forgotten before it started is cancelled**: nothing waits for what it would read, and the
             // room it was admitted with goes back with its credit.
             FeedOutcome outcome

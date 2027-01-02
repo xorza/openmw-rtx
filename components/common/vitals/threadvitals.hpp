@@ -32,6 +32,13 @@ public:
 
     void note(const Deed& deed);
 
+    /// Where the calling thread has vitals.
+    static void noteHere(const Deed& deed) {
+        if (sOfThisThread != nullptr) {
+            sOfThisThread->note(deed);
+        }
+    }
+
     /// What the thread's time went to since this was last asked, or since these were made. Only of one with a clock,
     /// and inside no stretch.
     FrameShare takeFrameShare();
@@ -58,7 +65,7 @@ private:
     std::optional<Measured> mMeasured;
 };
 
-/// **A stretch in which the thread stands still or may**, noted as it ends.
+/// **A stretch in which the thread stands still or may**, a `Lock`, a `Wait` or a `Call`, noted as it ends.
 class Stretch {
 public:
     /// @param on the thread it stands for, where one is known.
@@ -80,6 +87,22 @@ private:
     /// Of a thread whose time is told apart.
     ThreadMoment mBegan;
 };
+
+/// **A stretch of work**, noted as it ends: a `Turn` or a `Batch`. No state of the thread, which runs, waits and reads
+/// within it.
+class WorkScope {
+public:
+    WorkScope(Doing doing, Label label);
+    ~WorkScope();
+    WorkScope(const WorkScope&) = delete;
+    WorkScope& operator=(const WorkScope&) = delete;
+
+private:
+    Deed mDeed;
+};
+
+/// A piece of work asked for at `asked` was taken from `queue` now.
+void noteTaken(Label queue, std::chrono::steady_clock::time_point asked);
 
 /// A wait that is no lock's and no `Condition`'s: the card, a future, a sleep.
 class WaitScope : public Stretch {

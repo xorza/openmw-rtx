@@ -1,4 +1,5 @@
 #include <array>
+#include <chrono>
 #include <cstddef>
 #include <deque>
 #include <optional>
@@ -66,18 +67,26 @@ struct RtxCellTableTest : ::testing::Test {
 };
 
 /// **A band wants its cells nearest first, and the reader takes the groundcover first**: the eye's cell's
-/// groundcover, then the nine cells in `sNearestFirst`'s order, and nothing past the band.
+/// groundcover, then the nine cells in `sNearestFirst`'s order, and nothing past the band. Each says since when it was
+/// wanted, which a second move to the same place leaves.
 TEST_F(RtxCellTableTest, aBandWantsItsCellsNearestFirstAndTheReaderTakesTheGroundcoverFirst) {
+    const std::chrono::steady_clock::time_point before = std::chrono::steady_clock::now();
+    mTable.retarget(targetAt(glm::ivec2(0, 0)), mBack, mDropped);
+    const std::chrono::steady_clock::time_point wanted = std::chrono::steady_clock::now();
     mTable.retarget(targetAt(glm::ivec2(0, 0)), mBack, mDropped);
 
     const std::optional<CellPick> grass = mTable.pick();
     ASSERT_TRUE(grass.has_value());
     EXPECT_EQ(grass->mKind, ReadKind::Grass);
     EXPECT_EQ(grass->mCell, glm::ivec2(0, 0));
+    EXPECT_GE(grass->mWantedSince, before);
+    EXPECT_LE(grass->mWantedSince, wanted);
 
     std::vector<glm::ivec2> taken;
     while (const std::optional<CellPick> pick = mTable.pick()) {
         EXPECT_EQ(pick->mKind, ReadKind::Cell);
+        EXPECT_GE(pick->mWantedSince, before);
+        EXPECT_LE(pick->mWantedSince, wanted);
         taken.push_back(pick->mCell);
     }
     EXPECT_EQ(taken, std::vector<glm::ivec2>(sNearestFirst.begin(), sNearestFirst.end()));

@@ -13,6 +13,7 @@ openmw_add_library(
         openmw-vitals
         openmw-contentstore
     PRIVATE_DEPENDS
+        openmw-common-vitals
         openmw-common-language
         openmw-nav-graph
         openmw-debug

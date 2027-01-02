@@ -89,6 +89,7 @@ Measurer::Measurer(
     : mDisk(disk)
     , mRequest(request)
     , mRecord(record)
+    , mThreadsUse(threads)
     , mProfiling(request.mPerfControl)
     , mCardWatch(threads, disk)
     , mCounters(disk) {}
@@ -549,6 +550,7 @@ BenchPlace Measurer::finish(
         .mDevice = renderer.getTraffic(),
         .mStore = report.mWalked.mStore,
         .mCaches = caches.mAsked };
+    place.mThreads = mThreadsUse.take();
     place.mSampleMs = Common::millisecondsOf(std::chrono::steady_clock::now() - sampling);
     place.mGpu.assign(zones.begin(), zones.end());
     place.mCounterNames.assign(mProgress.mGpu.counterNames().begin(), mProgress.mGpu.counterNames().end());

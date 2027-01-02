@@ -6,6 +6,7 @@
 #include <utility>
 #include <vector>
 
+#include <components/common/vitals/threadvitals.hpp>
 #include <components/crashcatcher/notes/crashnote.hpp>
 #include <components/rtx/mirror/cells/read/cellreader.hpp>
 #include <components/rtx/mirror/cells/read/preparedcell.hpp>
@@ -160,6 +161,7 @@ void CellSupply::work(const std::stop_token& stop) {
         [&](const std::stop_token& turn) {
             recycle();
             if (mPicked.has_value()) {
+                Common::noteTaken("cells", mPicked->mWantedSince);
                 read(*mPicked, turn);
             }
         }

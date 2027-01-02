@@ -600,6 +600,7 @@ void Session::endStop(const Stop& stop, const MWRender::FrameContext& context, c
                      << describeCounted(
                             "  it spent", mRecord.spentAt(mRecord.getPlaces().size() - 1), ended.mHeld.mCaches
                         )
+                     << describeThreads(ended.mThreads)
                      << std::format(
                             "  the system's memory read in {:.2f} ms at the most, and the stop's end in {:.2f}",
                             Common::millisecondsOf(ended.mPeak.mSystemRead), ended.mSampleMs

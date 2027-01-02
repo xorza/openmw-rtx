@@ -662,7 +662,6 @@ One commit each, and the tree works after every one.
 
 **Threads and files**
 
-10. **Turns, batches, queues and bounds**, upstream's two loops among them, and every thread of the process.
 11. **The files' figures**, the harness's second `FileSystem`, and the claim of `check` that the disk refused nothing.
 12. **The disk that fails**, and the tests that use it. What they find is fixed here. Needs no other step.
 13. **Their flags**, and the expected files for the three contents. A test a flag: raised just past its limit, and not

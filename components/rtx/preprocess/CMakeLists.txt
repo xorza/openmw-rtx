@@ -19,6 +19,7 @@ openmw_add_library(
         openmw-vfs
         openmw-pixels
     PRIVATE_DEPENDS
+        openmw-common-vitals
         openmw-common-time
         openmw-crash-notes
     SOURCES

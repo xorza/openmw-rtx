@@ -17,6 +17,7 @@
 #include <apps/rtxtool/instruments/resourcecaches.hpp>
 #include <apps/rtxtool/instruments/threadcounters.hpp>
 #include <components/common/time/clock.hpp>
+#include <components/common/vitals/deed.hpp>
 #include <components/contentstore/store.hpp>
 #include <components/platform/process.hpp>
 #include <components/rtx/mirror/cells/contentmemory.hpp>
@@ -28,6 +29,7 @@
 #include <components/rtx/renderer/memoryreport.hpp>
 #include <components/rtx/renderer/scenestats.hpp>
 #include <components/rtx/residency/residency.hpp>
+#include <components/threads/use.hpp>
 
 #include "counters.hpp"
 #include "placefigures.hpp"
@@ -378,6 +380,31 @@ std::string asJson(const PlacePeak& peak, const std::optional<HostMemory>& host)
     );
 }
 
+/// The kinds of thread by name, and what they did by what it was and its name: two members of the place.
+std::string asJson(const Threads::ThreadsUse& use) {
+    std::string text = R"("threads": {)";
+    for (const Threads::KindUse& kind : use.mKinds) {
+        text += std::format(
+            R"({}{}: {{"ours": {}, "alive": {}, "started": {}, "ranMs": {}, "readyMs": {}}})",
+            &kind == use.mKinds.data() ? "" : ", ", jsonString(kind.mName), kind.mIsOurs, kind.mAlive, kind.mStarted,
+            jsonNumber(Common::millisecondsOf(kind.mRan), 3),
+            kind.mReady.has_value() ? jsonNumber(Common::millisecondsOf(*kind.mReady), 3) : std::string("null")
+        );
+    }
+    text += R"(}, "deeds": [)";
+    for (const Threads::DeedUse& deed : use.mDeeds) {
+        text += std::format(
+            R"({}{{"what": "{}", "name": {}, "count": {}, "bytes": {}, "sumMs": {}, "medianMs": {}, "p99Ms": {}, )"
+            R"("worstMs": {}}})",
+            &deed == use.mDeeds.data() ? "" : ", ", Common::nameOf(deed.mDoing), jsonString(deed.mLabel.getText()),
+            deed.mCount, deed.mBytes, jsonNumber(Common::millisecondsOf(deed.mSum), 4),
+            jsonNumber(Common::millisecondsOf(deed.mMedian), 4), jsonNumber(Common::millisecondsOf(deed.mP99), 4),
+            jsonNumber(Common::millisecondsOf(deed.mLongest), 4)
+        );
+    }
+    return text + "]";
+}
+
 /// What a place spent, each count's growth since the place before.
 std::string asJson(const Counters& spent) {
     return std::format(
@@ -479,7 +506,7 @@ std::string recordPlaceLine(const BenchPlace& place, const Counters& spent) {
     }
 
     file << "}, \"clock\": " << asJson(place.mClock) << ", \"card\": " << asJson(place.mCard)
-         << ", \"thread\": " << asJson(place.mThread) << "}}\n";
+         << ", \"thread\": " << asJson(place.mThread) << ", " << asJson(place.mThreads) << "}}\n";
     return std::move(file).str();
 }
 } // namespace RtxTool

@@ -41,6 +41,8 @@ resolves by keeping the seam.
 - The stages of a frame report through `Debug::FrameStats` as upstream's do, and `OMW::StageFigures` stands in place of
   the class that wrote to OpenSceneGraph's statistics alone. It still hands them on while the overlay is shown.
 - The log counts each line into the board beside its listener (`Startup::LogCounting`).
+- `SceneUtil::WorkQueue` keeps when each item was asked for and notes how long it lay there, and its work and the
+  physics's are noted as turns: a cell that comes late lay in that queue.
 
 ## Lua's garbage
 

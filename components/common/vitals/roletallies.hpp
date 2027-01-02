@@ -48,7 +48,8 @@ public:
 
     void add(const Deed& deed);
 
-    /// Every row as it stands, added to `into`, one for a `Doing` and a name however many literals spelled it.
+    /// Adds every row as it stands to `into`, which has one for a `Doing` and a name, however many literals spelled it
+    /// and however many kinds of thread were read into it.
     void read(std::vector<Tallied>& into) const;
 
 private:

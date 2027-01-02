@@ -129,4 +129,18 @@ Stretch::~Stretch() {
         mVitals->note(behind);
     }
 }
+
+WorkScope::WorkScope(const Doing doing, const Label label)
+    : mDeed{ .mDoing = doing, .mLabel = label, .mBegan = std::chrono::steady_clock::now() } {}
+
+WorkScope::~WorkScope() {
+    mDeed.mTook = std::chrono::steady_clock::now() - mDeed.mBegan;
+    ThreadVitals::noteHere(mDeed);
+}
+
+void noteTaken(const Label queue, const std::chrono::steady_clock::time_point asked) {
+    ThreadVitals::noteHere(
+        { .mDoing = Doing::Queued, .mLabel = queue, .mBegan = asked, .mTook = std::chrono::steady_clock::now() - asked }
+    );
+}
 } // namespace Common

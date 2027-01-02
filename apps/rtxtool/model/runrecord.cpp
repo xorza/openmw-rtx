@@ -215,6 +215,7 @@ void RunRecord::add(BenchPlace place) {
         mPlaces.size() == 1 ? "  since the program started" : "  since the place before", spentAt(mPlaces.size() - 1),
         added.mHeld.mCaches
     );
+    mReport += describeThreads(added.mThreads);
 }
 
 Counters RunRecord::spentAt(const std::size_t place) const {

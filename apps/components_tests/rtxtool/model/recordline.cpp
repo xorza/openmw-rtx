@@ -15,6 +15,7 @@
 #include <apps/rtxtool/model/placefigures.hpp>
 #include <apps/rtxtool/model/premises.hpp>
 #include <apps/rtxtool/model/recordline.hpp>
+#include <components/common/vitals/deed.hpp>
 #include <components/contentstore/store.hpp>
 #include <components/platform/heap.hpp>
 #include <components/platform/process.hpp>
@@ -24,6 +25,7 @@
 #include <components/rtx/residency/missingresidents.hpp>
 #include <components/rtx/residency/residency.hpp>
 #include <components/rtx/scene/mesh.hpp>
+#include <components/threads/use.hpp>
 
 namespace RtxTool {
 namespace {
@@ -100,8 +102,8 @@ TEST(RtxRecordLineTest, theRecordWritesTheClockAndTheThreadsCountsAsTheReportRea
 
     constexpr std::string_view counted = R"("thread": {"cycles": 5000, "instructions": 8000, )"
                                          R"("cacheMisses": 24, "runningNs": 1000, "efficiencyNs": 250, )"
-                                         R"("counted": 0.5000, "kernelCounted": true, "twoKinds": true}})";
-    constexpr std::string_view uncounted = R"("thread": null})";
+                                         R"("counted": 0.5000, "kernelCounted": true, "twoKinds": true}, )";
+    constexpr std::string_view uncounted = R"("thread": null, )";
     EXPECT_NE(json.find(counted), std::string::npos) << json;
     EXPECT_NE(json.find(uncounted), std::string::npos) << json;
 }
@@ -296,7 +298,29 @@ TEST(RtxRecordLineTest, theRecordWritesThePlacesSceneMemoryAndContentWhole) {
 
     // What the place spent is handed in (`RunRecord::spentAt`): here its counts whole, as the first place's
     // are.
+    place.mThreads = Threads::ThreadsUse{
+        .mKinds = { { .mName = "main", .mIsOurs = true, .mAlive = 1, .mRan = std::chrono::milliseconds(8) },
+            { .mName = "driver",
+                .mAlive = 2,
+                .mStarted = 3,
+                .mRan = std::chrono::microseconds(1500),
+                .mReady = std::chrono::milliseconds(4) } },
+        .mDeeds = { { .mDoing = Common::Doing::BehindCall,
+            .mLabel = "object cache",
+            .mCount = 5,
+            .mBytes = 6,
+            .mSum = std::chrono::milliseconds(7),
+            .mMedian = std::chrono::microseconds(1250),
+            .mP99 = std::chrono::milliseconds(9),
+            .mLongest = std::chrono::milliseconds(10) } },
+    };
     const std::string json = recordPlaceLine(place, place.mCounted);
+    constexpr std::string_view threads
+        = R"("threads": {"main": {"ours": true, "alive": 1, "started": 0, "ranMs": 8.000, "readyMs": null}, )"
+          R"("driver": {"ours": false, "alive": 2, "started": 3, "ranMs": 1.500, "readyMs": 4.000}}, )"
+          R"("deeds": [{"what": "behind call", "name": "object cache", "count": 5, "bytes": 6, "sumMs": 7.0000, )"
+          R"("medianMs": 1.2500, "p99Ms": 9.0000, "worstMs": 10.0000}]}})";
+    EXPECT_NE(json.find(threads), std::string::npos) << json;
 
     constexpr std::string_view scene
         = R"("scene": {"instances": 41, "instanceSlots": 50, "cutoutInstances": 42, "waterInstances": 43, )"

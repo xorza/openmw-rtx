@@ -100,6 +100,7 @@ target_sources(
         threads/monitor.cpp
         common/hash/murmurhash3.cpp
         threads/threadsystem.cpp
+        threads/use.cpp
         framing/presentation.cpp
         convert/scenegraph.cpp
         convert/testconvertglm.cpp

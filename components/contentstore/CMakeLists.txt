@@ -11,6 +11,7 @@ openmw_add_library(
         openmw-threads
         openmw-vfs
     PRIVATE_DEPENDS
+        openmw-common-vitals
         openmw-common-language
         openmw-debug
         openmw-files

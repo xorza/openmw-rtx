@@ -8,9 +8,9 @@
 
 #include <components/debug/debuglog.hpp>
 #include <components/platform/thread.hpp>
-#include <components/threads/describe.hpp>
 #include <components/threads/thread.hpp>
 #include <components/threads/threadsystem.hpp>
+#include <components/threads/use.hpp>
 #include <components/vitals/board.hpp>
 #include <components/vitals/flag.hpp>
 #include <components/vitals/telling.hpp>
@@ -19,8 +19,8 @@ namespace Vitals {
 namespace {
 constexpr std::chrono::seconds sPeriod{ 1 };
 
-/// How many locks the session's last lines name.
-constexpr std::size_t sLocksSaid = 5;
+/// How many rows of each kind the session's last lines name.
+constexpr std::size_t sRowsSaid = 10;
 
 Debug::Level levelOf(const Weight weight) {
     switch (weight) {
@@ -36,7 +36,7 @@ Debug::Level levelOf(const Weight weight) {
 } // namespace
 
 Watch::Watch(Threads::ThreadSystem& threads, Board& board, const Speaks speaks)
-    : mThreads(threads)
+    : mUse(threads)
     , mBoard(board)
     , mMachine(board)
     , mTeller(board, speaks)
@@ -51,8 +51,8 @@ Watch::~Watch() {
     mThread = Threads::Thread();
     look();
     mTeller.finish(mTold);
-    if (std::string locks = Threads::describeLocks(mThreads, sLocksSaid); !locks.empty()) {
-        mTold.push_back({ .mWeight = Weight::Sign, .mText = "Waited longest for the locks " + std::move(locks) });
+    if (std::string threads = mUse.take().describe(sRowsSaid); !threads.empty()) {
+        mTold.push_back({ .mWeight = Weight::Sign, .mText = std::move(threads) });
     }
     write();
 }

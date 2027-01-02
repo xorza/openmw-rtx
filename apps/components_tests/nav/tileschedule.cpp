@@ -42,10 +42,10 @@ struct NavTileScheduleTest : testing::Test {
 
 /// Those a wait stands on, nearer than 2 by the axes' sum, are first, and each kind goes by the distance.
 TEST_F(NavTileScheduleTest, whatAWaitStandsOnIsFirstAndThenTheNearest) {
-    mSchedule.post({ 3, 0 }, 1, 1);
-    mSchedule.post({ 0, 0 }, 1, 0);
-    mSchedule.post({ 1, 1 }, 1, 1);
-    mSchedule.post({ 0, 1 }, 1, 1);
+    mSchedule.post({ 3, 0 }, 1, 1, sNow);
+    mSchedule.post({ 0, 0 }, 1, 0, sNow);
+    mSchedule.post({ 1, 1 }, 1, 1, sNow);
+    mSchedule.post({ 0, 1 }, 1, 1, sNow);
     EXPECT_EQ(takeAll(sNow), (std::vector<TilePosition>{ { 0, 1 }, { 0, 0 }, { 1, 1 }, { 3, 0 } }));
 }
 
@@ -59,20 +59,20 @@ TEST_F(NavTileScheduleTest, aTileIsBuiltAgainAfterItsInterval) {
         }
         return job.has_value();
     };
-    mSchedule.post(tile, 1, 1);
+    mSchedule.post(tile, 1, 1, sNow);
     EXPECT_TRUE(takeAndFinish(sNow));
-    mSchedule.post(tile, 1, 0);
+    mSchedule.post(tile, 1, 0, sNow);
     EXPECT_TRUE(takeAndFinish(sNow)) << "the first time it is built again";
 
-    mSchedule.post(tile, 1, 0);
+    mSchedule.post(tile, 1, 0, sNow);
     EXPECT_FALSE(takeAndFinish(sNow + 10ms));
     EXPECT_EQ(mSchedule.getNextDue(), sNow + 50ms);
     EXPECT_EQ(mSchedule.getStats(sNow + 10ms).mDelayed, 1u);
     EXPECT_FALSE(takeAndFinish(sNow + 50ms - 1ns));
     EXPECT_TRUE(takeAndFinish(sNow + 50ms));
 
-    mSchedule.post(tile, 1, 0);
-    mSchedule.post(tile, 3, 2);
+    mSchedule.post(tile, 1, 0, sNow);
+    mSchedule.post(tile, 3, 2, sNow);
     const std::optional<TileJob> job = mSchedule.take(sNow + 61ms);
     ASSERT_TRUE(job.has_value()) << "a mesh lacks it";
     EXPECT_EQ(job->mSizes, 3u) << "and one job does for both";
@@ -82,10 +82,10 @@ TEST_F(NavTileScheduleTest, aTileIsBuiltAgainAfterItsInterval) {
 /// no wait to ask for it.
 TEST_F(NavTileScheduleTest, aTileThatCameToLackItsGroundIsDueAtOnce) {
     const TilePosition tile(1, 0);
-    mSchedule.post(tile, 1, 0);
+    mSchedule.post(tile, 1, 0, sNow);
     const std::optional<TileJob> first = mSchedule.take(sNow);
     ASSERT_TRUE(first.has_value());
-    mSchedule.post(tile, 1, 0);
+    mSchedule.post(tile, 1, 0, sNow);
     mSchedule.finish(*first, 1);
     EXPECT_LE(mSchedule.getNextDue(), sNow);
     EXPECT_TRUE(mSchedule.take(sNow).has_value());
@@ -94,11 +94,11 @@ TEST_F(NavTileScheduleTest, aTileThatCameToLackItsGroundIsDueAtOnce) {
 /// **What is posted while its tile is at work waits for that job, and is done by one.**
 TEST_F(NavTileScheduleTest, aTileIsAtWorkOnceAndNothingPostedMeanwhileIsForgotten) {
     const TilePosition tile(1, 0);
-    mSchedule.post(tile, 1, 1);
+    mSchedule.post(tile, 1, 1, sNow);
     const std::optional<TileJob> first = mSchedule.take(sNow);
     ASSERT_TRUE(first.has_value());
-    mSchedule.post(tile, 1, 1);
-    mSchedule.post(tile, 2, 2);
+    mSchedule.post(tile, 1, 1, sNow);
+    mSchedule.post(tile, 2, 2, sNow);
     EXPECT_EQ(mSchedule.take(sNow), std::nullopt);
     EXPECT_EQ(mSchedule.getNextDue(), std::nullopt);
     EXPECT_FALSE(mSchedule.isIdle());
@@ -113,14 +113,14 @@ TEST_F(NavTileScheduleTest, aTileIsAtWorkOnceAndNothingPostedMeanwhileIsForgotte
 
 /// A tile a wait stands on is counted once, at work or waiting or both.
 TEST_F(NavTileScheduleTest, aWaitStandsOnTheNearTilesThatAreLacking) {
-    mSchedule.post({ 0, 0 }, 1, 1);
-    mSchedule.post({ 1, 0 }, 1, 1);
-    mSchedule.post({ 2, 0 }, 1, 1);
-    mSchedule.post({ 0, 1 }, 1, 0);
+    mSchedule.post({ 0, 0 }, 1, 1, sNow);
+    mSchedule.post({ 1, 0 }, 1, 1, sNow);
+    mSchedule.post({ 2, 0 }, 1, 1, sNow);
+    mSchedule.post({ 0, 1 }, 1, 0, sNow);
     EXPECT_EQ(mSchedule.countRequired(), 2u);
     const std::optional<TileJob> job = mSchedule.take(sNow);
     ASSERT_TRUE(job.has_value());
-    mSchedule.post({ 0, 0 }, 1, 1);
+    mSchedule.post({ 0, 0 }, 1, 1, sNow);
     EXPECT_EQ(mSchedule.countRequired(), 2u);
     mSchedule.finish(*job, ~SizeMask{ 1 });
     EXPECT_EQ(mSchedule.countRequired(), 1u) << "the mesh has it, so its second build is not waited on";
@@ -130,12 +130,12 @@ TEST_F(NavTileScheduleTest, aWaitStandsOnTheNearTilesThatAreLacking) {
 
 /// Another worldspace: a job of the one left ends as nothing, and its tile is free at once.
 TEST_F(NavTileScheduleTest, aJobFromBeforeAClearEndsAsNothing) {
-    mSchedule.post({ 0, 0 }, 1, 1);
+    mSchedule.post({ 0, 0 }, 1, 1, sNow);
     const std::optional<TileJob> stale = mSchedule.take(sNow);
     ASSERT_TRUE(stale.has_value());
     mSchedule.clear();
     EXPECT_TRUE(mSchedule.isIdle());
-    mSchedule.post({ 0, 0 }, 1, 1);
+    mSchedule.post({ 0, 0 }, 1, 1, sNow);
     const std::optional<TileJob> fresh = mSchedule.take(sNow);
     ASSERT_TRUE(fresh.has_value());
     mSchedule.finish(*stale, ~SizeMask{ 1 });
@@ -289,7 +289,7 @@ TEST(NavTileScheduleModelTest, inAnyOrderTheScheduleIsTheModel) {
                 const auto sizes = static_cast<SizeMask>(roll(14) + 1);
                 const SizeMask absent = sizes & static_cast<SizeMask>(roll(1) == 0 ? 0 : roll(15));
                 if (model.mArea.contains(tile)) {
-                    schedule.post(tile, sizes, absent);
+                    schedule.post(tile, sizes, absent, sNow);
                     model.post(tile, sizes, absent);
                 }
             } else if (choice < 70) {
@@ -339,6 +339,22 @@ TEST(NavTileScheduleModelTest, inAnyOrderTheScheduleIsTheModel) {
     }
     EXPECT_GT(taken, 5000u);
     EXPECT_GT(delayed, 1000u) << "the interval was met";
+}
+
+/// **A tile lies waiting since it was asked for, and not before it was due**: posted at 10 ms and again at 20, it has
+/// waited since 10; built at 30 and posted at 35, its interval of 50 ms holds it back until 80.
+TEST_F(NavTileScheduleTest, aTileWaitsSinceItWasAskedForAndDue) {
+    mSchedule.post({ 0, 0 }, 1, 0, sNow + 10ms);
+    mSchedule.post({ 0, 0 }, 2, 0, sNow + 20ms);
+    const std::optional<TileJob> first = mSchedule.take(sNow + 30ms);
+    ASSERT_TRUE(first.has_value());
+    EXPECT_EQ(first->mAsked, sNow + 10ms);
+    mSchedule.finish(*first, 0);
+
+    mSchedule.post({ 0, 0 }, 1, 0, sNow + 35ms);
+    const std::optional<TileJob> again = mSchedule.take(sNow + 90ms);
+    ASSERT_TRUE(again.has_value());
+    EXPECT_EQ(again->mAsked, sNow + 80ms);
 }
 } // namespace
 } // namespace Nav

@@ -1,6 +1,7 @@
 #pragma once
 
 #include <array>
+#include <chrono>
 #include <cstddef>
 #include <cstdint>
 #include <optional>
@@ -29,7 +30,9 @@ enum class ReadKind : std::uint8_t {
 struct Unwanted {};
 
 /// A band wants it, and the reader has not begun it.
-struct Wanted {};
+struct Wanted {
+    std::chrono::steady_clock::time_point mSince = std::chrono::steady_clock::now();
+};
 
 /// In the reader's hands, and whether a band still wants it as the read ends: one no band wants is given back by
 /// the reader and never handed.
@@ -67,6 +70,7 @@ struct CellRecord {
 struct CellPick {
     glm::ivec2 mCell;
     ReadKind mKind = ReadKind::Cell;
+    std::chrono::steady_clock::time_point mWantedSince{};
 };
 
 /// What the bands want: a cell within `mBand` of the eye or of a predicted centre is read, and one the frame

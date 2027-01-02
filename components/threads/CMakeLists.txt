@@ -9,11 +9,10 @@ openmw_add_library(
         openmw-common-time
         openmw-debug
     SOURCES
-        describe.cpp
         threadsystem.cpp
+        use.cpp
     HEADERS
         crew.hpp
-        describe.hpp
         guarded.hpp
         job.hpp
         jobprogress.hpp
@@ -22,4 +21,5 @@ openmw_add_library(
         rolefigures.hpp
         thread.hpp
         threadsystem.hpp
+        use.hpp
 )

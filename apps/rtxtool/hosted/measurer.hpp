@@ -20,6 +20,7 @@
 #include <components/rtx/renderer/framereport.hpp>
 #include <components/rtx/renderer/framespend.hpp>
 #include <components/rtx/renderer/renderer.hpp>
+#include <components/threads/use.hpp>
 
 #include "gamereading.hpp"
 
@@ -201,6 +202,7 @@ private:
     Disk::FileSystem& mDisk;
     const SessionRequest& mRequest;
     RunRecord& mRecord;
+    Threads::UseReader mThreadsUse;
 
     /// perf's control fifo, held for the whole run so every stop brackets its own frames.
     PerfControl mProfiling;

@@ -3,6 +3,7 @@
 #include <chrono>
 #include <cstdint>
 #include <optional>
+#include <string_view>
 
 #include "label.hpp"
 
@@ -21,13 +22,14 @@ enum class Doing : std::uint8_t {
     /// Did one piece of work.
     Turn,
 
-    /// Ran a batch, from its first piece to its last.
+    /// Ran a batch, from its first piece to its last: once for each hand it had, so its turns' time over this is the
+    /// share of the hands' time that was work.
     Batch,
 
     /// What a piece of work lay waiting in a queue.
     Queued,
 
-    /// Found a queue or a pool at its bound.
+    /// Found a queue or a pool at its bound, which takes no time.
     Full,
 
     /// Of `Lock`, the waits for a thread that runs only where nothing else wants a CPU.
@@ -36,6 +38,30 @@ enum class Doing : std::uint8_t {
     /// Of `Lock`, the time its holder stood in a `Call`.
     BehindCall,
 };
+
+constexpr std::string_view nameOf(const Doing doing) {
+    switch (doing) {
+        case Doing::Lock:
+            return "lock";
+        case Doing::Wait:
+            return "wait";
+        case Doing::Call:
+            return "call";
+        case Doing::Turn:
+            return "turn";
+        case Doing::Batch:
+            return "batch";
+        case Doing::Queued:
+            return "queued";
+        case Doing::Full:
+            return "full";
+        case Doing::BehindIdle:
+            return "behind idle";
+        case Doing::BehindCall:
+            return "behind call";
+    }
+    return {};
+}
 
 /// **One note, the same for a lock, a batch and a file**, so what reads them reads one thing.
 struct Deed {

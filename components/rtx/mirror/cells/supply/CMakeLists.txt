@@ -4,6 +4,7 @@ openmw_add_library(
         openmw-threads
         openmw-rtx-mirror-cells-read
     PRIVATE_DEPENDS
+        openmw-common-vitals
         openmw-common-containers
         openmw-common-math
         openmw-rtx-mirror-templates

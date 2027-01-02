@@ -20,6 +20,7 @@
 #include <components/rtx/renderer/framespend.hpp>
 #include <components/rtx/renderer/memoryreport.hpp>
 #include <components/rtx/renderer/scenestats.hpp>
+#include <components/threads/use.hpp>
 
 #include "counters.hpp"
 #include "longestkept.hpp"
@@ -219,6 +220,9 @@ struct BenchPlace {
     /// What the processor counted of the frame thread through the place's measured frames: the
     /// state the host rows above ran in.
     ThreadCounts mThread;
+
+    /// What every kind of thread of the process did since the place before, its loading with its frames.
+    Threads::ThreadsUse mThreads;
 
     /// What fraction of primary rays hit something on the measured frame where the fewest did, as a percentage, or
     /// nothing where no frame answered. A place whose camera faced nothing is fast and means nothing, and this is

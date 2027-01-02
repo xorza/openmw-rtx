@@ -24,6 +24,8 @@
 #include <apps/openmw/mwworld/class.hpp>
 #include <components/common/locking/condition.hpp>
 #include <components/common/locking/mutex.hpp>
+#include <components/common/vitals/deed.hpp>
+#include <components/common/vitals/threadvitals.hpp>
 #include <components/convert/convert.hpp>
 #include <components/debug/debuglog.hpp>
 #include <components/settings/values.hpp>
@@ -741,6 +743,7 @@ void PhysicsTaskScheduler::updatePtrAabb(const std::shared_ptr<PtrHolder>& ptr) 
 void PhysicsTaskScheduler::worker() {
     mWorkersSync->runWorker([this] {
         std::shared_lock lock(mSimulationMutex);
+        const Common::WorkScope worked(Common::Doing::Turn, "physics");
         doSimulation();
     });
 }

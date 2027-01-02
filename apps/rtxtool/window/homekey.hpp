@@ -131,7 +131,7 @@ private:
     std::uint64_t mPresses = 0;
     /// The room the writer picked up, from its `take` to the end of its turn: the writer's alone.
     Darkroom* mDeveloping = nullptr;
-    Threads::Monitor mMonitor;
+    Threads::Monitor mMonitor{ "home key" };
 
     /// Last, so the thread is joined before the members it reads go.
     Threads::Thread mWriter;

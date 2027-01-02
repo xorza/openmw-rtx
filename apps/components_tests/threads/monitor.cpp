@@ -23,7 +23,7 @@ namespace {
 /// **Held together rather than declared in each test**, so the worker is destroyed — and
 /// so joined — before the queue it reads.
 struct Served {
-    Monitor mMonitor;
+    Monitor mMonitor{ "tested" };
     std::deque<std::int32_t> mPending;
     std::vector<std::int32_t> mDone;
 

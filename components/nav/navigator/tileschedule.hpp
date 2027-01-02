@@ -21,6 +21,9 @@ struct TileJob {
     std::uint64_t mId = 0;
     TilePosition mTile;
     SizeMask mSizes = 0;
+
+    /// Since when it could have been built: asked for, and due.
+    TimePoint mAsked{};
 };
 
 struct TileScheduleSettings {
@@ -58,7 +61,7 @@ public:
 
     /// `tile`, one of the area's, has changed for `sizes`. The mesh of each of `absent`, some of them, has no ground
     /// there.
-    void post(const TilePosition& tile, SizeMask sizes, SizeMask absent);
+    void post(const TilePosition& tile, SizeMask sizes, SizeMask absent, TimePoint now);
 
     /// The next to build, where one is due: those a wait stands on first, then the nearest.
     std::optional<TileJob> take(TimePoint now);
@@ -90,6 +93,9 @@ private:
         /// What is to be built, nought where nothing waits.
         SizeMask mSizes = 0;
         SizeMask mAbsent = 0;
+
+        /// When the first of it was posted.
+        TimePoint mPosted{};
 
         /// When the tile was last built again, or the clock's start.
         TimePoint mUpdated{};

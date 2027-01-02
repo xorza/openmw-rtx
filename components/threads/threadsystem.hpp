@@ -1,6 +1,7 @@
 #pragma once
 
 #include <atomic>
+#include <chrono>
 #include <cstddef>
 #include <cstdint>
 #include <exception>
@@ -16,6 +17,7 @@
 #include <vector>
 
 #include <components/common/locking/mutex.hpp>
+#include <components/common/vitals/deed.hpp>
 #include <components/common/vitals/label.hpp>
 #include <components/common/vitals/roletallies.hpp>
 #include <components/common/vitals/threadclock.hpp>
@@ -131,12 +133,13 @@ public:
             }
         };
 
-        const auto hand = [&next, &keep, &stop, count](Equip ownEquip, Body ownBody) {
+        const auto hand = [&next, &keep, &stop, count, name](Equip ownEquip, Body ownBody) {
             try {
                 // Held for the hand's whole run and read by nothing: what it is for is its life.
                 [[maybe_unused]] const auto held = ownEquip();
 
                 for (std::size_t index = next++; index < count && !stop.stop_requested(); index = next++) {
+                    const Common::WorkScope worked(Common::Doing::Turn, name);
                     try {
                         ownBody(index);
                     } catch (...) {
@@ -150,6 +153,7 @@ public:
 
         {
             const std::size_t taken = countHands(hands, count);
+            const BatchNote noted(name, taken);
 
             Role& role = roleOf(name);
             std::vector<std::jthread> others;
@@ -184,6 +188,23 @@ private:
         std::atomic<std::uint32_t> mAlive{ 0 };
         std::atomic<std::uint32_t> mStarted{ 0 };
         std::atomic<std::int64_t> mRan{ 0 };
+
+        /// Below nought where the system does not say.
+        std::atomic<std::int64_t> mReady{ -1 };
+    };
+
+    /// A batch of `hands`, noted as it ends, by the thread that asked for it.
+    class BatchNote {
+    public:
+        BatchNote(Common::Label name, std::size_t hands);
+        ~BatchNote();
+        BatchNote(const BatchNote&) = delete;
+        BatchNote& operator=(const BatchNote&) = delete;
+
+    private:
+        Common::Label mName;
+        std::size_t mHands;
+        std::chrono::steady_clock::time_point mBegan;
     };
 
     /// The role of threads named `name`, made at the first. Past `sRolesMost` all are one.

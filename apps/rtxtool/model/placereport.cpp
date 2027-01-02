@@ -27,6 +27,7 @@
 #include <components/rtx/renderer/framespend.hpp>
 #include <components/rtx/renderer/memoryreport.hpp>
 #include <components/rtx/residency/residency.hpp>
+#include <components/threads/use.hpp>
 
 #include "counters.hpp"
 #include "heapdescription.hpp"
@@ -290,6 +291,16 @@ std::string describeCounted(const std::string_view lead, const Counters& spent, 
         return describeSpent(lead, *spent.mProcess) + under;
     }
     return under.empty() ? under : std::format("{}:\n", lead) + under;
+}
+
+std::string describeThreads(const Threads::ThreadsUse& use) {
+    std::string text;
+    for (const auto line : std::views::split(use.describe(3), '\n')) {
+        if (!line.empty()) {
+            text += std::format("    {}\n", std::string_view(line.begin(), line.end()));
+        }
+    }
+    return text;
 }
 
 std::string describeStalled(const std::string_view lead, const Platform::Process::MachineStalls& stalled) {

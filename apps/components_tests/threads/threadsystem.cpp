@@ -17,13 +17,10 @@
 
 #include <gtest/gtest.h>
 
-#include <components/common/vitals/deed.hpp>
 #include <components/common/vitals/label.hpp>
-#include <components/common/vitals/threadvitals.hpp>
 #include <components/platform/thread.hpp>
 #include <components/testing/bound.hpp>
 #include <components/testing/death.hpp>
-#include <components/threads/describe.hpp>
 #include <components/threads/rolefigures.hpp>
 #include <components/threads/thread.hpp>
 #include <components/threads/threadsystem.hpp>
@@ -385,34 +382,6 @@ TEST(ThreadSystemTest, threadsOfOneNameAreCountedTogether) {
     EXPECT_EQ(roleOf(threads, "hand")->mAlive, 0u);
     EXPECT_EQ(roleOf(threads, "hand")->mStarted, 3u) << "one, and two beside the caller";
     EXPECT_GT(roleOf(threads, "hand")->mRan, std::chrono::nanoseconds::zero());
-}
-
-/// **The locks waited for longest are said, the longest in all first**, over every kind of thread, and no more than
-/// were asked for. Less than a millisecond in all is not worth saying.
-TEST(ThreadSystemTest, theLocksWaitedForLongestAreSaid) {
-    ThreadSystem threads(4);
-    EXPECT_EQ(describeLocks(threads, 5), "");
-
-    Common::ThreadVitals& own = *Common::ThreadVitals::ofThisThread();
-    using std::chrono::microseconds;
-    const auto wait = [&](const Common::Label name, const microseconds took) {
-        own.note({ .mDoing = Common::Doing::Lock, .mLabel = name, .mTook = took });
-    };
-    wait("short", microseconds(999));
-    wait("some", microseconds(2000));
-    wait("long", microseconds(3000));
-    wait("long", microseconds(1500));
-    own.note({ .mDoing = Common::Doing::BehindCall, .mLabel = "long", .mTook = microseconds(2500) });
-    own.note({ .mDoing = Common::Doing::Wait, .mLabel = "a wait", .mTook = microseconds(90000) });
-    threads.start("other", Priority::Normal, [&] {
-        Common::ThreadVitals::ofThisThread()->note(
-            { .mDoing = Common::Doing::Lock, .mLabel = "some", .mTook = microseconds(1000) }
-        );
-    });
-
-    const std::string longest = "\"long\" 2 times for 4.5 ms, 3.0 at the longest, 2.5 of it behind a file";
-    EXPECT_EQ(describeLocks(threads, 5), longest + "; \"some\" 2 times for 3.0 ms, 2.0 at the longest");
-    EXPECT_EQ(describeLocks(threads, 1), longest);
 }
 } // namespace
 } // namespace Threads

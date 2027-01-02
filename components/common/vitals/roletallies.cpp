@@ -70,16 +70,14 @@ void RoleTallies::add(const Deed& deed) {
 }
 
 void RoleTallies::read(std::vector<Tallied>& into) const {
-    const std::size_t began = into.size();
     const auto take = [&](const Row& row) {
         const std::uint64_t count = row.mCount.load(std::memory_order_relaxed);
         if (count == 0) {
             return;
         }
-        auto held
-            = std::find_if(into.begin() + static_cast<std::ptrdiff_t>(began), into.end(), [&](const Tallied& other) {
-                  return other.mDoing == row.mDoing && other.mLabel == row.mLabel;
-              });
+        auto held = std::ranges::find_if(into, [&](const Tallied& other) {
+            return other.mDoing == row.mDoing && other.mLabel == row.mLabel;
+        });
         if (held == into.end()) {
             held = into.insert(held, Tallied{ .mDoing = row.mDoing, .mLabel = row.mLabel, .mTally = {} });
         }

@@ -7,6 +7,8 @@
 
 #include <glm/vec2.hpp>
 
+#include <components/common/vitals/deed.hpp>
+#include <components/common/vitals/threadvitals.hpp>
 #include <components/contentstore/key.hpp>
 #include <components/debug/debuglog.hpp>
 #include <components/nav/graph/graphtile.hpp>
@@ -300,6 +302,7 @@ SizeMask Navigator::getSizes() const {
 void Navigator::postTiles(const TileRange& tiles, const bool unknownAlone) {
     const SizeMask sizes = getSizes();
     const TileRange range = getIntersection(tiles, mArea.getRange());
+    const TimePoint now = std::chrono::steady_clock::now();
     for (std::int32_t x = range.mBegin.x(); x < range.mEnd.x(); ++x) {
         for (std::int32_t y = range.mBegin.y(); y < range.mEnd.y(); ++y) {
             const TilePosition tile(x, y);
@@ -309,7 +312,7 @@ void Navigator::postTiles(const TileRange& tiles, const bool unknownAlone) {
             const SizeMask asked = unknownAlone ? findLacking(tile, TileState::Unknown) : sizes;
             if (asked != 0) {
                 // One known to be empty that has changed is waited for as well: ground may have come to it.
-                mSchedule.post(tile, asked, asked & findLacking(tile, TileState::Empty));
+                mSchedule.post(tile, asked, asked & findLacking(tile, TileState::Empty), now);
             }
         }
     }
@@ -344,7 +347,11 @@ void Navigator::run() noexcept {
                 }
             }
             lock.unlock();
-            makeTile(work);
+            Common::noteTaken("tiles", job->mAsked);
+            {
+                const Common::WorkScope worked(Common::Doing::Turn, "tile");
+                makeTile(work);
+            }
             work.mTargets.clear();
             lock.lock();
             mSchedule.finish(*job, findLacking(job->mTile, TileState::Empty));

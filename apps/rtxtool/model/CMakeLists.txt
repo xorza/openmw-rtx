@@ -1,6 +1,7 @@
 openmw_add_library(
     openmw-rtxtool-model
     DEPENDS
+        openmw-threads
         openmw-common-language
         openmw-common-text
         openmw-rtx-shaders
@@ -21,6 +22,7 @@ openmw_add_library(
         openmw-rtx-base
         openmw-sky
     PRIVATE_DEPENDS
+        openmw-common-vitals
         openmw-disk
         openmw-common-bytes
         openmw-common-containers
