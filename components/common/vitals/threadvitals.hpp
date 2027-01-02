@@ -13,6 +13,7 @@
 namespace Common {
 class LockOrder;
 class RoleTallies;
+class Stretch;
 class ThreadSlot;
 
 /// **Where the calling thread notes what it waited for and did**, standing on that thread's own stack for as long as it
@@ -20,10 +21,17 @@ class ThreadSlot;
 /// notes nothing. One made where another stands takes its place until it goes.
 class ThreadVitals {
 public:
+    /// @param thread the system's id of the calling thread.
     /// @param order what the threads that share locks with this one are handed too.
     /// @param clock this thread's, where its time is to be told apart (`takeFrameShare`): read at both ends of each
     ///     stretch, which costs about a microsecond, so for a thread that waits seldom.
-    ThreadVitals(Label role, RoleTallies& tallies, LockOrder& order, ThreadClock* clock = nullptr);
+    ThreadVitals(
+        Label role,
+        std::uint64_t thread,
+        RoleTallies& tallies,
+        LockOrder& order,
+        ThreadClock* clock = nullptr
+    );
     ~ThreadVitals();
     ThreadVitals(const ThreadVitals&) = delete;
     ThreadVitals& operator=(const ThreadVitals&) = delete;
@@ -70,6 +78,9 @@ private:
     RoleTallies& mTallies;
     ThreadSlot* mSlot;
     ThreadVitals* mBefore;
+
+    /// The innermost it stands in.
+    Stretch* mStretch = nullptr;
     HeldLocks mHeldLocks;
     std::optional<Measured> mMeasured;
 };
@@ -84,14 +95,17 @@ public:
     Stretch& operator=(const Stretch&) = delete;
 
     /// Who gave the word it waited for, known once it came.
-    void setBy(const Label role) { mDeed.mBy = role; }
+    void setBy(Label role);
 
     void setBytes(const std::uint64_t bytes) { mDeed.mBytes = bytes; }
 
     void setSubject(const std::uint64_t subject) { mDeed.mSubject = subject; }
 
 private:
+    void tellSlot() const;
+
     ThreadVitals* mVitals;
+    Stretch* mOuter = nullptr;
     const ThreadSlot* mOn;
     std::chrono::nanoseconds mOnInCalls{};
     bool mOnIsIdle = false;

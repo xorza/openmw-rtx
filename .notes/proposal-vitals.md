@@ -662,7 +662,6 @@ One commit each, and the tree works after every one.
 
 **Threads and files**
 
-15. **The waits in a hang's report**, and in `omw crash`.
 16. **The trace**, and `omw reads`.
 
 At the end: `./omw gate`, `repeat --pairs=10`, and one tour a content with the flags on. Its findings go to `ISSUES.md`,

@@ -27,6 +27,8 @@ openmw_add_library(
         openmw-vitals
     PRIVATE_DEPENDS
         openmw-common-bytes
+        openmw-common-time
+        openmw-common-vitals
         openmw-files
     LINKS
         crashpad_client
@@ -50,6 +52,7 @@ openmw_add_library(
         crashpadmonitor.cpp
         crashpadsummarysource.cpp
         crashpage.cpp
+        crashstands.cpp
         crashsessionend.cpp
         crashsummary.cpp
         crashvitals.cpp
@@ -68,6 +71,7 @@ openmw_add_library(
         crashpadmonitorsystem.hpp
         crashpadsummarysource.hpp
         crashpage.hpp
+        crashstands.hpp
         crashsessionend.hpp
         crashsummary.hpp
         crashuncaught.hpp

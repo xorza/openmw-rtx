@@ -17,6 +17,7 @@ target_sources(
         crashcatcher/crashmonitor.cpp
         crashcatcher/crashnote.cpp
         crashcatcher/crashpackage.cpp
+        crashcatcher/crashstands.cpp
         crashcatcher/crashsummary.cpp
         nav/bakeplace.cpp
         nav/contours.cpp

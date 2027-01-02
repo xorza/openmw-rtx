@@ -126,7 +126,7 @@ TEST_F(DiskReaderTest, aCallIsNotedToItsThread) {
     Common::RoleTallies tallies;
     {
         Common::LockOrder order;
-        const Common::ThreadVitals vitals("test", tallies, order);
+        const Common::ThreadVitals vitals("test", 1, tallies, order);
         const Result<File, std::error_code> file = mDisk.open(mFolder / "ten");
         ASSERT_TRUE(file.isOk());
         std::array<std::byte, 4> into{};

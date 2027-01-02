@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cassert>
 #include <chrono>
+#include <cstdint>
 #include <optional>
 #include <utility>
 
@@ -22,9 +23,15 @@ std::chrono::nanoseconds awakeBetween(const ThreadMoment& began, const ThreadMom
 }
 } // namespace
 
-ThreadVitals::ThreadVitals(const Label role, RoleTallies& tallies, LockOrder& order, ThreadClock* const clock)
+ThreadVitals::ThreadVitals(
+    const Label role,
+    const std::uint64_t thread,
+    RoleTallies& tallies,
+    LockOrder& order,
+    ThreadClock* const clock
+)
     : mTallies(tallies)
-    , mSlot(ThreadSlot::take(role))
+    , mSlot(ThreadSlot::take(role, thread))
     , mBefore(std::exchange(sOfThisThread, this))
     , mHeldLocks(order) {
     sSlotOfThisThread = mSlot;
@@ -91,11 +98,32 @@ Stretch::Stretch(const Doing doing, const Label label, const ThreadSlot* const o
         mOnIsIdle = mOn->isIdle();
         mOnInCalls = mOn->timeInCalls(mDeed.mBegan);
     }
+    mOuter = std::exchange(mVitals->mStretch, this);
+    tellSlot();
+}
+
+void Stretch::setBy(const Label role) {
+    mDeed.mBy = role;
+    if (mVitals != nullptr) {
+        tellSlot();
+    }
+}
+
+void Stretch::tellSlot() const {
+    if (mVitals->mSlot != nullptr) {
+        mVitals->mSlot->stand(mDeed, mOn);
+    }
 }
 
 Stretch::~Stretch() {
     if (mVitals == nullptr) {
         return;
+    }
+    mVitals->mStretch = mOuter;
+    if (mOuter != nullptr) {
+        mOuter->tellSlot();
+    } else if (mVitals->mSlot != nullptr) {
+        mVitals->mSlot->standInNothing();
     }
     std::optional<ThreadVitals::Measured>& measured = mVitals->mMeasured;
     const ThreadMoment ended

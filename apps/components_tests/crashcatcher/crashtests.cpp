@@ -18,6 +18,7 @@
 #include <initializer_list>
 #include <iostream>
 #include <latch>
+#include <mutex>
 #include <optional>
 #include <stdexcept>
 #include <string>
@@ -26,6 +27,7 @@
 #include <thread>
 #include <vector>
 
+#include <components/common/locking/mutex.hpp>
 #include <components/crashcatcher/crash.hpp>
 #include <components/crashcatcher/crashanswering.hpp>
 #include <components/crashcatcher/crashinstall.hpp>
@@ -39,6 +41,8 @@
 #include <components/platform/userhome.hpp>
 #include <components/platform/wholefile.hpp>
 #include <components/startup/logging.hpp>
+#include <components/threads/thread.hpp>
+#include <components/threads/threadsystem.hpp>
 #include <components/vitals/board.hpp>
 #include <components/vitals/figure.hpp>
 #include <components/vitals/flag.hpp>
@@ -72,6 +76,9 @@ std::vector<Mode> modesOfThisSystem() {
         // the main thread and 70 more, of which the table's 64 slots hold 64.
         { "note-table-full", "Crash: ", raised.mFault, "7 threads found the note table full", true, crashed },
         { "hang", "Hang: no frame for", {}, "W] Hang: frames again after", true, draws },
+        // A hang's report says what each thread stands in, and who holds it.
+        { "hang-behind-a-lock", "Hang: no frame for", {}, "s for the lock \"crash-tests kept\", held by thread ", true,
+            draws },
         { "slow-end", "", {}, "crash-tests lived on", false },
         { "hang-after-pause", "Hang: no frame for", {}, "crash-tests lived on", true, draws },
         { "recovers-before-end", "Hang: no frame for", {}, "W] Hang: the game drew again before End was answered", true,
@@ -270,6 +277,23 @@ std::int32_t run(std::string_view mode, const std::filesystem::path& folder) {
     }
     if (mode == "hang") {
         stopUntilHangLogged(folder);
+        frames(20);
+        return livedOn();
+    }
+    if (mode == "hang-behind-a-lock") {
+        frames(5);
+        Threads::ThreadSystem threads(2);
+        Mutex kept{ "crash-tests kept" };
+        std::latch held(1);
+        const Threads::Thread keeper = threads.start("keeper", Threads::Priority::Normal, [&] {
+            const std::scoped_lock lock(kept);
+            held.count_down();
+            follows(folder, "Hang: no frame for", std::chrono::seconds(30));
+        });
+        held.wait();
+        {
+            const std::scoped_lock lock(kept);
+        }
         frames(20);
         return livedOn();
     }

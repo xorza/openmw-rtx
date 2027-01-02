@@ -26,6 +26,8 @@
 #include <snapshot/thread_snapshot.h>
 #include <util/misc/uuid.h>
 
+#include <components/common/language/cstringview.hpp>
+#include <components/common/vitals/threadstand.hpp>
 #include <components/crashcatcher/notes/crashnote.hpp>
 #include <components/debug/debuglog.hpp>
 #include <components/files/conversion.hpp>
@@ -33,6 +35,7 @@
 
 #include "crashmonitorlog.hpp"
 #include "crashpadmonitorsystem.hpp"
+#include "crashstands.hpp"
 #include "crashvitals.hpp"
 
 namespace Crash {
@@ -117,6 +120,19 @@ const crashpad::CPUContext* contextOf(const crashpad::ProcessSnapshot& snapshot,
         }
     }
     return nullptr;
+}
+
+/// A table that travels as the annotation `name` of the module that holds it, which is this executable, or empty.
+/// Copied, as a module answers its annotations by value.
+std::vector<std::uint8_t> tableOf(const crashpad::ProcessSnapshot& process, const CStringView name) {
+    for (const crashpad::ModuleSnapshot* module : process.Modules()) {
+        for (crashpad::AnnotationSnapshot& annotation : module->AnnotationObjects()) {
+            if (annotation.name == name) {
+                return std::move(annotation.value);
+            }
+        }
+    }
+    return {};
 }
 
 class TextStream final : public crashpad::MinidumpUserExtensionStreamDataSource {
@@ -247,17 +263,12 @@ std::string SummarySource::describe(
         facts.mFrames = std::atomic_ref(page->mFrames).load();
     }
 
-    // The table travels as an annotation of the module that holds it, which is this executable.
-    // Copied, as a module answers its annotations by value.
-    std::vector<std::uint8_t> table;
-    for (const crashpad::ModuleSnapshot* module : process.Modules()) {
-        for (crashpad::AnnotationSnapshot& annotation : module->AnnotationObjects()) {
-            if (annotation.name == sNotesAnnotation) {
-                table = std::move(annotation.value);
-            }
-        }
+    const std::vector<std::uint8_t> notes = tableOf(process, sNotesAnnotation);
+    readNotes(std::as_bytes(std::span(notes)), thread, facts.mNotes);
+    if (facts.mKind == ReportKind::Hang) {
+        const std::vector<std::uint8_t> stands = tableOf(process, Common::sStandsAnnotation);
+        facts.mStands = describeStands(std::as_bytes(std::span(stands)), thread, std::chrono::steady_clock::now());
     }
-    readNotes(std::as_bytes(std::span(table)), thread, facts.mNotes);
 
     timeval started{};
     timeval taken{};

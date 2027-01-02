@@ -23,6 +23,7 @@
 #include <util/misc/tri_state.h>
 
 #include <components/common/language/result.hpp>
+#include <components/common/vitals/threadstand.hpp>
 #include <components/crashcatcher/notes/crashnote.hpp>
 #include <components/debug/debuglog.hpp>
 #include <components/files/conversion.hpp>
@@ -59,6 +60,10 @@ struct Catcher {
     /// pointer it may write through; it reads the bytes only, and from the monitor.
     crashpad::Annotation mNotes{ crashpad::Annotation::UserDefinedType(1), sNotesAnnotation.c_str(),
         const_cast<std::byte*>(noteTable().data()) };
+
+    /// What each thread stands in, the same way.
+    crashpad::Annotation mStands{ crashpad::Annotation::UserDefinedType(2), Common::sStandsAnnotation.c_str(),
+        const_cast<std::byte*>(Common::threadStands().data()) };
 
     /// The page this process shares with its monitor, from the moment the monitor answered on
     /// it.
@@ -171,6 +176,7 @@ Result<Installed, std::string_view> install(const Settings& settings) {
     crashpad::CrashpadInfo* const info = crashpad::CrashpadInfo::GetCrashpadInfo();
     info->set_simple_annotations(&kept.mAnnotations);
     kept.mNotes.SetSize(static_cast<crashpad::Annotation::ValueSizeType>(noteTable().size()));
+    kept.mStands.SetSize(static_cast<crashpad::Annotation::ValueSizeType>(Common::threadStands().size()));
 
     // The object a crashed frame was working on is on the heap, and a dump of the stacks alone
     // names its address and nothing about it, which is what the RTX 2060 crash lacked. On

@@ -129,6 +129,7 @@ TEST(CrashSummaryTest, eachKindHeadsItsLinesAndMarksItsThread) {
     hang.mNotes.mNotes[0] = noteOf(7, "compiling");
     hang.mNotes.mNotes[1] = noteOf(9, "walking");
     hang.mNotes.mRefused = 3;
+    hang.mStands = { "thread 7 \"main\" ran" };
     lines.clear();
     Crash::summarise(hang, lines, player);
     EXPECT_EQ(lines[0], "Hang: no frame for 20 seconds in thread 7");
@@ -136,6 +137,7 @@ TEST(CrashSummaryTest, eachKindHeadsItsLinesAndMarksItsThread) {
     EXPECT_EQ(lines[2], "Hang: note of thread 7, which draws: compiling");
     EXPECT_EQ(lines[3], "Hang: note of thread 9: walking");
     EXPECT_EQ(lines[4], "Hang: 3 threads found the note table full and noted nothing");
+    EXPECT_EQ(lines[5], "Hang: thread 7 \"main\" ran");
     hang.mNotes.mRefused = 1;
     lines.clear();
     Crash::summarise(hang, lines, player);

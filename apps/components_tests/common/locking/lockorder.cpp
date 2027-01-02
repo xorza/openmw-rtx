@@ -33,7 +33,7 @@ TEST(LockOrderTest, aCircleIsFoundThroughTheLocksBetween) {
 struct HeldLocksTest : testing::Test {
     RoleTallies mTallies;
     LockOrder mOrder;
-    ThreadVitals mVitals{ "test", mTallies, mOrder };
+    ThreadVitals mVitals{ "test", 1, mTallies, mOrder };
     Mutex mFirst{ "first" };
     Mutex mSecond{ "second" };
 

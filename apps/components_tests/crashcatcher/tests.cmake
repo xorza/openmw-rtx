@@ -23,6 +23,8 @@ target_link_libraries(
     PRIVATE
         openmw-crashcatcher
         openmw-startup
+        openmw-threads
+        openmw-common-locking
         ZLIB::ZLIB
         openmw-test-options
 )

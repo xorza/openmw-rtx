@@ -17,13 +17,14 @@
 #include <components/common/vitals/threadslot.hpp>
 #include <components/common/vitals/threadvitals.hpp>
 #include <components/debug/debuglog.hpp>
+#include <components/platform/process.hpp>
 #include <components/platform/thread.hpp>
 
 namespace Threads {
 ThreadSystem::ThreadSystem(const std::size_t cpus)
     : mCpus(cpus)
     , mOwnClock(Platform::clockOfThisThread())
-    , mOwn("main", roleOf("main").mTallies, mLockOrder, mOwnClock.get()) {
+    , mOwn("main", Platform::Process::currentThreadId(), roleOf("main").mTallies, mLockOrder, mOwnClock.get()) {
     assert(cpus >= 1 && "a process with no CPU");
 }
 
@@ -83,7 +84,7 @@ ThreadSystem::BatchNote::~BatchNote() {
 
 ThreadSystem::Noting::Noting(Role& role, Common::LockOrder& order)
     : mRole(role)
-    , mVitals(role.mName, role.mTallies, order) {
+    , mVitals(role.mName, Platform::Process::currentThreadId(), role.mTallies, order) {
     mRole.mStarted.fetch_add(1, std::memory_order_relaxed);
     mRole.mAlive.fetch_add(1, std::memory_order_relaxed);
 }

@@ -58,6 +58,9 @@ struct CrashFacts {
     /// What the game said of itself: the version, the renderer, the device.
     std::vector<std::pair<std::string, std::string>> mAnnotations;
 
+    /// What each thread of a game that hangs stands in, a line each (`describeStands`).
+    std::vector<std::string> mStands;
+
     /// What the game's vitals board says of its last minute, a line each (`describeVitals`).
     std::vector<std::string> mVitals;
 

@@ -73,6 +73,10 @@ happened to. What threads of one name noted is added up for that kind of thread 
   [Linux's lockdep](https://docs.kernel.org/locking/lockdep-design.html) does. ThreadSanitizer knows the locks and not
   their kinds, and sees only the runs made under it. Two locks of one name are not checked: they may have an order of
   their own.
+- **A hang's report says what every thread stands in**, for how long and who holds it (`Common::ThreadStand`). The names
+  are copied into a table as a thread begins to wait, as the monitor reads it from another process, where an address says
+  nothing. `omw crash` shows them from the summary in the dump, and no second reader knows the table's layout. A crash's
+  report leaves them out: it is about the thread that crashed.
 - **A waiter reads its holder's time in calls before and after.** The difference is what it waited for the disk, also
   where the read began after the wait did.
 - **The threads' slots are the process's own table** (`Common::ThreadSlot`), so a lock may name one whose thread is gone.

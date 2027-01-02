@@ -1,5 +1,9 @@
 openmw_add_library(
     openmw-common-vitals
+    DEPENDS
+        openmw-common-language
+    PRIVATE_DEPENDS
+        openmw-common-text
     SOURCES
         heldlocks.cpp
         lockorder.cpp
@@ -15,6 +19,7 @@ openmw_add_library(
         roletallies.hpp
         threadclock.hpp
         threadslot.hpp
+        threadstand.hpp
         threadvitals.hpp
         timespread.hpp
 )

@@ -8,6 +8,8 @@
 #include "label.hpp"
 
 namespace Common {
+struct Deed;
+
 /// **What a thread is at now, for other threads to read**: who it is, whether it runs only where nothing else wants a
 /// CPU, and how long it stood in calls. In a table of the process's own, so one that a lock still names is there after
 /// its thread has gone.
@@ -15,16 +17,21 @@ class ThreadSlot {
 public:
     static constexpr std::size_t sMost = 128;
 
-    /// A slot for a thread of the kind `role`, or null where all are taken.
-    static ThreadSlot* take(Label role);
-
-    void giveBack() { mTaken.store(false, std::memory_order_release); }
+    /// A slot for the calling thread, of the kind `role` and with the system's id `thread`, or null where all are
+    /// taken.
+    static ThreadSlot* take(Label role, std::uint64_t thread);
+    void giveBack();
 
     Label getRole() const { return mRole.load(std::memory_order_relaxed); }
 
     bool isIdle() const { return mIdle.load(std::memory_order_relaxed); }
 
-    void setIdle() { mIdle.store(true, std::memory_order_relaxed); }
+    void setIdle();
+
+    /// **What its thread stands in now**, for a report of a hang (`ThreadStand`), `on` the one that holds what it waits
+    /// for; or nothing. Called by its own thread.
+    void stand(const Deed& deed, const ThreadSlot* on);
+    void standInNothing();
 
     void beginCall(const std::chrono::steady_clock::time_point now) {
         mCallBegan.store(now.time_since_epoch().count(), std::memory_order_relaxed);

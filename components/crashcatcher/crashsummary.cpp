@@ -191,6 +191,10 @@ void summarise(const CrashFacts& facts, std::vector<std::string>& lines, const S
         );
     }
 
+    for (const std::string& line : facts.mStands) {
+        lines.push_back(kind + line);
+    }
+
     for (const auto& [key, value] : facts.mAnnotations) {
         lines.push_back(std::format("{}{}: {}", kind, key, value));
     }
