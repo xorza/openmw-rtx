@@ -662,7 +662,6 @@ One commit each, and the tree works after every one.
 
 **Threads and files**
 
-14. **The locks' order**, in the debug build.
 15. **The waits in a hang's report**, and in `omw crash`.
 16. **The trace**, and `omw reads`.
 

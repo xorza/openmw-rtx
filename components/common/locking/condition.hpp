@@ -90,6 +90,8 @@ private:
             , mWaited(Doing::Wait, mMutex.getName())
             , mLock(mMutex.mHeld, std::adopt_lock) {
             mMutex.noteFree();
+            // Taken again at the end, under whatever else this thread holds.
+            mMutex.noteWanted();
         }
 
         ~Lent() {

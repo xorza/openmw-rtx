@@ -22,10 +22,11 @@ std::chrono::nanoseconds awakeBetween(const ThreadMoment& began, const ThreadMom
 }
 } // namespace
 
-ThreadVitals::ThreadVitals(const Label role, RoleTallies& tallies, ThreadClock* const clock)
+ThreadVitals::ThreadVitals(const Label role, RoleTallies& tallies, LockOrder& order, ThreadClock* const clock)
     : mTallies(tallies)
     , mSlot(ThreadSlot::take(role))
-    , mBefore(std::exchange(sOfThisThread, this)) {
+    , mBefore(std::exchange(sOfThisThread, this))
+    , mHeldLocks(order) {
     sSlotOfThisThread = mSlot;
     if (clock != nullptr) {
         mMeasured.emplace(Measured{ .mClock = *clock, .mBegan = clock->read() });

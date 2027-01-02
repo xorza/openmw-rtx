@@ -68,6 +68,11 @@ happened to. What threads of one name noted is added up for that kind of thread 
 - **A lock knows its holder from the lock to the unlock**, and a `Condition` who gave the last word. A wait names who it
   was for, or a report would say only that something was slow. Held by readers, or by one that may take it again, it
   knows no one.
+- **Locks are taken in one order, and a build with asserts checks it by their names** (`Common::LockOrder`). Two orders
+  hang only when two threads meet; the names show it as soon as both were seen, as
+  [Linux's lockdep](https://docs.kernel.org/locking/lockdep-design.html) does. ThreadSanitizer knows the locks and not
+  their kinds, and sees only the runs made under it. Two locks of one name are not checked: they may have an order of
+  their own.
 - **A waiter reads its holder's time in calls before and after.** The difference is what it waited for the disk, also
   where the read began after the wait did.
 - **The threads' slots are the process's own table** (`Common::ThreadSlot`), so a lock may name one whose thread is gone.

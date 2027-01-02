@@ -19,6 +19,7 @@
 #include <components/common/locking/mutex.hpp>
 #include <components/common/vitals/deed.hpp>
 #include <components/common/vitals/label.hpp>
+#include <components/common/vitals/lockorder.hpp>
 #include <components/common/vitals/roletallies.hpp>
 #include <components/common/vitals/threadclock.hpp>
 #include <components/common/vitals/threadvitals.hpp>
@@ -213,7 +214,7 @@ private:
     /// A thread that notes for its role, from its first line to its last.
     class Noting {
     public:
-        explicit Noting(Role& role);
+        Noting(Role& role, Common::LockOrder& order);
         ~Noting();
         Noting(const Noting&) = delete;
         Noting& operator=(const Noting&) = delete;
@@ -256,9 +257,9 @@ private:
     std::jthread spawn(const std::string_view name, Role& role, const Priority priority, Work work) {
         return Platform::startThread(
             name,
-            [running = Running(mRunning), &role, priority,
+            [running = Running(mRunning), &role, &order = mLockOrder, priority,
                 work = std::move(work)](const std::stop_token& stop) mutable {
-                const Noting noting(role);
+                const Noting noting(role, order);
                 takePriority(priority);
                 if constexpr (std::is_invocable_v<Work&, const std::stop_token&>) {
                     work(stop);
@@ -274,6 +275,9 @@ private:
 
     mutable Mutex mRolesMutex{ "kinds of thread" };
     std::vector<std::unique_ptr<Role>> mRoles;
+
+    /// Of the locks that its threads take, this one's own among them.
+    Common::LockOrder mLockOrder;
 
     std::unique_ptr<Common::ThreadClock> mOwnClock;
 

@@ -6,10 +6,12 @@
 
 #include "deed.hpp"
 #include "frameshare.hpp"
+#include "heldlocks.hpp"
 #include "label.hpp"
 #include "threadclock.hpp"
 
 namespace Common {
+class LockOrder;
 class RoleTallies;
 class ThreadSlot;
 
@@ -18,9 +20,10 @@ class ThreadSlot;
 /// notes nothing. One made where another stands takes its place until it goes.
 class ThreadVitals {
 public:
+    /// @param order what the threads that share locks with this one are handed too.
     /// @param clock this thread's, where its time is to be told apart (`takeFrameShare`): read at both ends of each
     ///     stretch, which costs about a microsecond, so for a thread that waits seldom.
-    ThreadVitals(Label role, RoleTallies& tallies, ThreadClock* clock = nullptr);
+    ThreadVitals(Label role, RoleTallies& tallies, LockOrder& order, ThreadClock* clock = nullptr);
     ~ThreadVitals();
     ThreadVitals(const ThreadVitals&) = delete;
     ThreadVitals& operator=(const ThreadVitals&) = delete;
@@ -29,6 +32,8 @@ public:
 
     /// This thread's slot, or null where it has none.
     static ThreadSlot* slotOfThisThread() { return sSlotOfThisThread; }
+
+    HeldLocks& getHeldLocks() { return mHeldLocks; }
 
     void note(const Deed& deed);
 
@@ -65,6 +70,7 @@ private:
     RoleTallies& mTallies;
     ThreadSlot* mSlot;
     ThreadVitals* mBefore;
+    HeldLocks mHeldLocks;
     std::optional<Measured> mMeasured;
 };
 

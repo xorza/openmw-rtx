@@ -12,6 +12,7 @@
 
 #include <components/common/language/result.hpp>
 #include <components/common/vitals/deed.hpp>
+#include <components/common/vitals/lockorder.hpp>
 #include <components/common/vitals/roletallies.hpp>
 #include <components/common/vitals/threadvitals.hpp>
 #include <components/disk/file.hpp>
@@ -124,7 +125,8 @@ TEST_F(DiskReaderTest, aCallIsNotedToItsThread) {
     write("ten", "0123456789");
     Common::RoleTallies tallies;
     {
-        const Common::ThreadVitals vitals("test", tallies);
+        Common::LockOrder order;
+        const Common::ThreadVitals vitals("test", tallies, order);
         const Result<File, std::error_code> file = mDisk.open(mFolder / "ten");
         ASSERT_TRUE(file.isOk());
         std::array<std::byte, 4> into{};

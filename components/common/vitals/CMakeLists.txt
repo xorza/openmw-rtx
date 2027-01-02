@@ -1,13 +1,17 @@
 openmw_add_library(
     openmw-common-vitals
     SOURCES
+        heldlocks.cpp
+        lockorder.cpp
         roletallies.cpp
         threadslot.cpp
         threadvitals.cpp
     HEADERS
         deed.hpp
         frameshare.hpp
+        heldlocks.hpp
         label.hpp
+        lockorder.hpp
         roletallies.hpp
         threadclock.hpp
         threadslot.hpp

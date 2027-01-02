@@ -1,6 +1,7 @@
 openmw_add_library(
     openmw-common-locking
     DEPENDS
+        openmw-common-language
         openmw-common-vitals
     HEADERS
         condition.hpp

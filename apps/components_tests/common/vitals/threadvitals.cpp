@@ -13,6 +13,7 @@
 #include <components/common/vitals/deed.hpp>
 #include <components/common/vitals/frameshare.hpp>
 #include <components/common/vitals/label.hpp>
+#include <components/common/vitals/lockorder.hpp>
 #include <components/common/vitals/roletallies.hpp>
 #include <components/common/vitals/threadclock.hpp>
 #include <components/common/vitals/threadslot.hpp>
@@ -26,6 +27,7 @@ using std::chrono::nanoseconds;
 
 struct ThreadVitalsTest : testing::Test {
     RoleTallies mTallies;
+    LockOrder mOrder;
     std::vector<Tallied> mRows;
 
     /// What the thread's row for `doing` under `label` came to, or nothing where it has none.
@@ -47,10 +49,11 @@ enum class Holds { Awake, AtIdle, InACall };
 /// Takes `mutex` while a thread of the kind "holder" has it, which lets go 5 ms after this one begins to wait.
 void waitFor(Mutex& mutex, const Holds holds) {
     RoleTallies others;
+    LockOrder order;
     std::binary_semaphore held(0);
     std::binary_semaphore asked(0);
     const std::jthread holder([&] {
-        const ThreadVitals own("holder", others);
+        const ThreadVitals own("holder", others, order);
         if (holds == Holds::AtIdle) {
             ThreadVitals::slotOfThisThread()->setIdle();
         }
@@ -73,7 +76,7 @@ TEST_F(ThreadVitalsTest, aHeldLockIsNotedOnceAndAFreeOneNever) {
     Mutex mutex("tested");
     waitFor(mutex, Holds::Awake);
 
-    const ThreadVitals own("waiter", mTallies);
+    const ThreadVitals own("waiter", mTallies, mOrder);
     {
         const std::scoped_lock lock(mutex);
     }
@@ -93,7 +96,7 @@ TEST_F(ThreadVitalsTest, aHeldLockIsNotedOnceAndAFreeOneNever) {
 /// A wait for a holder that runs only where nothing else wants a CPU is counted beside the wait itself.
 TEST_F(ThreadVitalsTest, aWaitForAHolderAtIdleIsSaid) {
     Mutex mutex("tested");
-    const ThreadVitals own("waiter", mTallies);
+    const ThreadVitals own("waiter", mTallies, mOrder);
     waitFor(mutex, Holds::AtIdle);
     ASSERT_TRUE(tallyOf(Doing::BehindIdle, "tested").has_value());
     EXPECT_EQ(tallyOf(Doing::BehindIdle, "tested")->mSum, tallyOf(Doing::Lock, "tested")->mSum);
@@ -103,7 +106,7 @@ TEST_F(ThreadVitalsTest, aWaitForAHolderAtIdleIsSaid) {
 /// never more than the wait.
 TEST_F(ThreadVitalsTest, theHoldersTimeInACallIsPartOfTheWait) {
     Mutex mutex("tested");
-    const ThreadVitals own("waiter", mTallies);
+    const ThreadVitals own("waiter", mTallies, mOrder);
     waitFor(mutex, Holds::InACall);
     const std::optional<Tally> behind = tallyOf(Doing::BehindCall, "tested");
     ASSERT_TRUE(behind.has_value());
@@ -117,7 +120,7 @@ TEST_F(ThreadVitalsTest, theHoldersTimeInACallIsPartOfTheWait) {
 TEST_F(ThreadVitalsTest, aConditionsWaitIsNotedWhereItWaited) {
     Mutex mutex("tested");
     Condition condition;
-    const ThreadVitals own("waiter", mTallies);
+    const ThreadVitals own("waiter", mTallies, mOrder);
 
     std::unique_lock lock(mutex);
     condition.wait(lock, [] { return true; });
@@ -142,10 +145,10 @@ TEST_F(ThreadVitalsTest, aConditionsWaitIsNotedWhereItWaited) {
 TEST_F(ThreadVitalsTest, aThreadPastTheLastSlotNotesAllTheSame) {
     EXPECT_EQ(ThreadVitals::ofThisThread(), nullptr);
     {
-        const ThreadVitals outer("outer", mTallies);
+        const ThreadVitals outer("outer", mTallies, mOrder);
         EXPECT_EQ(ThreadVitals::slotOfThisThread()->getRole(), Label("outer"));
         {
-            const ThreadVitals inner("inner", mTallies);
+            const ThreadVitals inner("inner", mTallies, mOrder);
             EXPECT_EQ(ThreadVitals::ofThisThread(), &inner);
             EXPECT_EQ(ThreadVitals::slotOfThisThread()->getRole(), Label("inner"));
         }
@@ -161,7 +164,7 @@ TEST_F(ThreadVitalsTest, aThreadPastTheLastSlotNotesAllTheSame) {
     }
     EXPECT_LE(taken.size(), ThreadSlot::sMost);
     {
-        const ThreadVitals own("without", mTallies);
+        const ThreadVitals own("without", mTallies, mOrder);
         EXPECT_EQ(ThreadVitals::slotOfThisThread(), nullptr);
         {
             const Stretch call(Doing::Call, "read");
@@ -192,7 +195,7 @@ public:
 TEST_F(ThreadVitalsTest, aFramesStatesAddUpToTheFrame) {
     StatedClock clock;
     clock.mNow.mRan = milliseconds(500);
-    ThreadVitals own("frame", mTallies, &clock);
+    ThreadVitals own("frame", mTallies, mOrder, &clock);
 
     clock.pass(milliseconds(2), milliseconds(2), milliseconds(0));
     {
@@ -242,7 +245,7 @@ TEST_F(ThreadVitalsTest, aFramesStatesAddUpToTheFrame) {
 /// ready, it is among the unnamed.
 TEST_F(ThreadVitalsTest, aStretchInsideAnotherIsCountedOnce) {
     StatedClock clock;
-    ThreadVitals own("frame", mTallies, &clock);
+    ThreadVitals own("frame", mTallies, mOrder, &clock);
     {
         Stretch call(Doing::Call, "read");
         call.setBytes(4096);

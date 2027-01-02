@@ -9,6 +9,7 @@ target_sources(
         rtx/base/error.cpp
         common/math/halffloat.cpp
         common/locking/condition.cpp
+        common/locking/lockorder.cpp
         common/locking/mutex.cpp
         common/vitals/label.cpp
         common/vitals/roletallies.cpp

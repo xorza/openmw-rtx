@@ -23,7 +23,7 @@ namespace Threads {
 ThreadSystem::ThreadSystem(const std::size_t cpus)
     : mCpus(cpus)
     , mOwnClock(Platform::clockOfThisThread())
-    , mOwn("main", roleOf("main").mTallies, mOwnClock.get()) {
+    , mOwn("main", roleOf("main").mTallies, mLockOrder, mOwnClock.get()) {
     assert(cpus >= 1 && "a process with no CPU");
 }
 
@@ -81,9 +81,9 @@ ThreadSystem::BatchNote::~BatchNote() {
     }
 }
 
-ThreadSystem::Noting::Noting(Role& role)
+ThreadSystem::Noting::Noting(Role& role, Common::LockOrder& order)
     : mRole(role)
-    , mVitals(role.mName, role.mTallies) {
+    , mVitals(role.mName, role.mTallies, order) {
     mRole.mStarted.fetch_add(1, std::memory_order_relaxed);
     mRole.mAlive.fetch_add(1, std::memory_order_relaxed);
 }
