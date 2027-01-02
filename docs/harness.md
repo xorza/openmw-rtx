@@ -22,6 +22,9 @@ keys (`window/`), each a library that knows no engine. What drives the game (`ho
 - **What a run records of the game is read before the scripts start** (`RtxTool::GameReading`). They run on a thread of
   their own while the frame is drawn, and may move the camera, turn the hour or pause the world at once: a read during
   the draw would record what was not drawn.
+- **A stop ends after its last frame, once the scripts are done** *(user)* (`EngineHost::afterFrame`). It counts the
+  game's cells, asks for references and places a figure for a picture, in tables a script may add to. Refused: ending it
+  ahead of the next frame, which a run that quits never draws.
 - **A clock key is read off SDL, as the weather's are**, so a watched window loads the content a measured run does.
   Refused: scripts in a data folder of the harness's own.
 - **The date follows the time, both ways** *(user)*, where the game's own moves on alone: a stop that ran past midnight

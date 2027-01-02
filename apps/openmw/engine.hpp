@@ -125,11 +125,15 @@ public:
     /// engine's clock is made with (`MWRender::LoopClock`).
     virtual std::optional<float> getFrameStep() const { return std::nullopt; }
 
-    /// The one point in the frame where the world is the calling thread's alone, for a host
+    /// The point ahead of the frame where the world is the calling thread's alone, for a host
     /// with a schedule: a teleport, an aimed camera, a turned sky, each a change to the
     /// simulation. From `Engine::frame` and from nowhere else, because a loading screen drives
     /// frames of its own and a teleport made from inside one re-enters it.
     virtual void beforeFrame() {}
+
+    /// The frame is drawn and shown, and the scripts that ran beside the draw are done: where a host reads or changes
+    /// the game behind a frame. From `Engine::frame` alone, as `beforeFrame` is.
+    virtual void afterFrame() {}
 
     /// Whether the host stated the game's hour itself in this frame's `beforeFrame`, so the
     /// engine's clock leaves it where the host put it. **The clock and not its time scale**,

@@ -313,6 +313,8 @@ bool OMW::Engine::frame(std::uint32_t frameNumber, float frametime) {
 
     mLuaWorker->finishUpdate(statsEpoch, frameNumber, frameStats);
 
+    mHost->afterFrame();
+
     // The Lua state is unused until the next frame starts: the worker collects
     // garbage through the frame tail and the framerate-limiter sleep.
     mLuaWorker->gc();

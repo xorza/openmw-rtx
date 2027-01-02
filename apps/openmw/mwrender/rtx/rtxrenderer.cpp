@@ -485,7 +485,7 @@ void RtxRenderer::drawGui() {
 }
 
 void RtxRenderer::readShownPixels(std::vector<std::uint8_t>& pixels) {
-    mPhase.expect(Phase::Run);
+    expectGameCall();
     if (!mSetup.mInterface) {
         mRenderer->readPixels(pixels);
         return;
@@ -535,7 +535,7 @@ void RtxRenderer::openResidency(const Arrivals arrivals, const std::chrono::dura
 }
 
 void RtxRenderer::drawViewsAtStop() {
-    mPhase.expect(Phase::Run);
+    expectEngineCall();
     assert(!mViews.isDrawing() && "drawViewsAtStop inside drawViews");
 
     // **A frame of residency's own each draw**, so what a picture's hand-over asked of the feed and the device
@@ -1067,11 +1067,9 @@ void RtxRenderer::drawFrame(const SceneFrame& frame, const AsideSpan& aside) {
     const bool traced = traceWorld(frame, view, report);
     mResidency->closeFrame(*mRenderer);
 
-    // **The run's hook after the frame's residency is closed**: what a stop draws of its pictures there
-    // (`drawViewsAtStop`) opens frames of its own, which inside this one zeroed its counts before they reached
-    // the totals and added the last picture's twice. Every traced frame, whether or not the device has
-    // answered for one yet, and the first too, which a save or a skipped menu traces: the run counts the
-    // frames it traced, and `RtxRun::frame` says why a count of answers is not that.
+    // **The run's hook after the frame's residency is closed**, whose totals it reads. Every traced frame, whether or
+    // not the device has answered for one yet, and the first too, which a save or a skipped menu traces: the run
+    // counts the frames it traced, and `RtxRun::frame` says why a count of answers is not that.
     if (traced) {
         mPhase.step(Phase::Run, Phase::Tracing);
         mRun.frame(describeContext(), report);

@@ -285,6 +285,8 @@ Two runs of one seed must draw the same frames (`./omw repeat`), and each of the
 
 ## What the harness holds of the game
 
+- `Engine::frame` calls its host once more as the frame ends (`EngineHost::afterFrame`), behind the wait for the scripts:
+  the harness walks the world's tables there, which a script beside the draw may add to.
 - `OMW::EngineHost` holds a sky between two weathers, a stated hour, a script's message boxes and the folders of the
   run's own.
 - `DateTimeManager::setGameTime` places the clock either way, and the date goes back with it (`setDay`), where

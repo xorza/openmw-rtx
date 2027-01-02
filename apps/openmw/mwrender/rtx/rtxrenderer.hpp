@@ -249,14 +249,14 @@ public:
     /// own `Views` phase.
     double drawViews();
 
-    /// The same from the run's hook, where a picture is wanted before the next frame: each draw stands under a
+    /// The same between two frames, where a picture is wanted before the next one: each draw stands under a
     /// residency frame of its own, and a picture that awaits what residency owes its scene is drawn again once the
     /// feed has made it, `sStopDrawsMost` times at most.
     void drawViewsAtStop();
 
-    /// The frame just traced as its present would show it, from the run's hook and of a run with no window: with the
-    /// interface over it where the run draws one (`RunSetup::mInterface`), and else the picture alone. The hook has
-    /// the frame before the interface is drawn, so this draws it, and the present after draws it again.
+    /// The frame last traced as its present shows it: with the interface over it where the run
+    /// draws one (`RunSetup::mInterface`), and else the picture alone. Draws the interface itself, over the picture
+    /// alone, as the run's hook has the frame before the present draws it.
     void readShownPixels(std::vector<std::uint8_t>& pixels);
 
 protected:
@@ -320,8 +320,8 @@ private:
         /// The world's own trace is being recorded.
         Tracing,
 
-        /// The run's hook has the frame: it may draw pictures, read the backend and act on the game as
-        /// its update would, but not present or open another frame.
+        /// The run's hook has the frame: it may read the backend and act on the game as its update would, but not
+        /// draw pictures, present or open another frame.
         Run,
 
         /// The interface is being drawn and the frame presented.

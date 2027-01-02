@@ -506,6 +506,7 @@ void Session::frame(const MWRender::FrameContext& context, const MWRender::Frame
     }
     const Stop& stop = *standing;
     assert(mReading.has_value() && "a frame drawn that no update came before");
+    assert(!mLastFrame.has_value() && "a frame drawn between a stop's last and its end");
 
     // The frame just drawn, which is the one on the screen: the camera the player turned during the frame's own
     // update, the eye the route flew, the sky the turn crossed and the air the renderer stepped; taken before
@@ -523,9 +524,7 @@ void Session::frame(const MWRender::FrameContext& context, const MWRender::Frame
     }
 
     if (mSequence.probeSample().has_value()) {
-        mMeasurer.probe(stop, context.mBackend, report.mFrame);
-        mSequence.probed();
-        finishIfDone();
+        mLastFrame.emplace(LastFrame{ .mCloses = Closes::Probed, .mContext = context, .mReport = report });
         return;
     }
 
@@ -539,12 +538,34 @@ void Session::frame(const MWRender::FrameContext& context, const MWRender::Frame
         case Measurer::Verdict::Going:
             return;
         case Measurer::Verdict::Failed:
-            // The stop measured no place, so the measurer is left and not finished.
-            mMeasurer.leave(context);
-            failStop(stop, mMeasurer.getFailure());
+            mLastFrame.emplace(LastFrame{ .mCloses = Closes::Failed, .mContext = context, .mReport = report });
             return;
         case Measurer::Verdict::Ended:
-            endStop(stop, context, report);
+            mLastFrame.emplace(LastFrame{ .mCloses = Closes::Measured, .mContext = context, .mReport = report });
+            return;
+    }
+}
+
+void Session::afterFrame() {
+    if (!mLastFrame.has_value()) {
+        return;
+    }
+    const LastFrame last = *std::exchange(mLastFrame, std::nullopt);
+    const Stop& stop = *standingStop();
+
+    switch (last.mCloses) {
+        case Closes::Measured:
+            endStop(stop, last.mContext, last.mReport);
+            return;
+        case Closes::Failed:
+            // The stop measured no place, so the measurer is left and not finished.
+            mMeasurer.leave(last.mContext);
+            failStop(stop, mMeasurer.getFailure());
+            return;
+        case Closes::Probed:
+            mMeasurer.probe(stop, last.mContext.mBackend, last.mReport.mFrame);
+            mSequence.probed();
+            finishIfDone();
             return;
     }
 }

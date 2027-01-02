@@ -47,7 +47,7 @@
 
 namespace RtxTool {
 namespace {
-/// Draws every picture asked for since the frame, and waits for it: a stop stands after the frame and a
+/// Draws every picture asked for since the frame, and waits for it: a stop ends after its last frame and a
 /// picture is drawn inside the next, so this is a drain a stop may pay and a frame may not.
 void drawPicturesNow(const MWRender::FrameContext& context) {
     context.mRenderer.drawViewsAtStop();
