@@ -11,6 +11,9 @@ target_sources(
         common/locking/condition.cpp
         common/locking/mutex.cpp
         common/vitals/label.cpp
+        common/vitals/roletallies.cpp
+        common/vitals/threadvitals.cpp
+        common/vitals/timespread.cpp
         common/text/cut.cpp
         startup/logcounter.cpp
         vitals/board.cpp

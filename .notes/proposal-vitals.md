@@ -662,9 +662,6 @@ One commit each, and the tree works after every one.
 
 **Threads and files**
 
-8. **The notes**: `components/common/vitals`, with locks, conditions and `WaitScope`, and the `ThreadSystem`'s tallies.
-   Tests: a held lock is noted once with its holder, a free one never; a `Condition`'s wait leaves no holder; the
-   holder's time at a file; the spread's edges; each bound. `bench` before and after, no difference expected.
 9. **The frame's four states**, as rows and in a slow frame's line, with the page faults. Tests: made times add up to
    the frame, and a stretch that ran in part is counted once.
 10. **Turns, batches, queues and bounds**, upstream's two loops among them, and every thread of the process.
@@ -685,3 +682,6 @@ the decisions to a new `docs/vitals.md` and to `docs/harness.md`, the list in `t
 - **The `FrameJudge` lies in `mwrender/rtx/run`, not in the frame's folder**, as it reads the frame's report alone and
   the harness's libraries link no game. It is told whether a frame is judged whole or for its content alone, in place of
   the run leaving frames out: a refusal met while the world loads is still the content's.
+- **`LockOrder`, `DeedLog` and the time ready come with their steps** (14, 16 and 9), so no commit holds a type that
+  nothing uses. A recursive mutex knows no holder, as only its last unlock would end it and it does not count them. The
+  waits of the file writer's and the chunk supply's own threads, which end by a stop token, are not noted.

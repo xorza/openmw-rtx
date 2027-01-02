@@ -1,1 +1,14 @@
-openmw_add_library(openmw-common-vitals HEADERS label.hpp)
+openmw_add_library(
+    openmw-common-vitals
+    SOURCES
+        roletallies.cpp
+        threadslot.cpp
+        threadvitals.cpp
+    HEADERS
+        deed.hpp
+        label.hpp
+        roletallies.hpp
+        threadslot.hpp
+        threadvitals.hpp
+        timespread.hpp
+)

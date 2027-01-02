@@ -1,10 +1,14 @@
 #include "watch.hpp"
 
 #include <chrono>
+#include <cstddef>
 #include <stop_token>
+#include <string>
+#include <utility>
 
 #include <components/debug/debuglog.hpp>
 #include <components/platform/thread.hpp>
+#include <components/threads/describe.hpp>
 #include <components/threads/thread.hpp>
 #include <components/threads/threadsystem.hpp>
 #include <components/vitals/board.hpp>
@@ -14,6 +18,9 @@
 namespace Vitals {
 namespace {
 constexpr std::chrono::seconds sPeriod{ 1 };
+
+/// How many locks the session's last lines name.
+constexpr std::size_t sLocksSaid = 5;
 
 Debug::Level levelOf(const Weight weight) {
     switch (weight) {
@@ -29,7 +36,8 @@ Debug::Level levelOf(const Weight weight) {
 } // namespace
 
 Watch::Watch(Threads::ThreadSystem& threads, Board& board, const Speaks speaks)
-    : mBoard(board)
+    : mThreads(threads)
+    , mBoard(board)
     , mMachine(board)
     , mTeller(board, speaks)
     , mThread(threads.start("vitals", Threads::Priority::Normal, [this](const std::stop_token& stop) {
@@ -43,6 +51,9 @@ Watch::~Watch() {
     mThread = Threads::Thread();
     look();
     mTeller.finish(mTold);
+    if (std::string locks = Threads::describeLocks(mThreads, sLocksSaid); !locks.empty()) {
+        mTold.push_back({ .mWeight = Weight::Sign, .mText = "Waited longest for the locks " + std::move(locks) });
+    }
     write();
 }
 

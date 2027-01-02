@@ -6,16 +6,20 @@ openmw_add_library(
         openmw-common-vitals
         openmw-platform
     PRIVATE_DEPENDS
+        openmw-common-time
         openmw-debug
     SOURCES
+        describe.cpp
         threadsystem.cpp
     HEADERS
         crew.hpp
+        describe.hpp
         guarded.hpp
         job.hpp
         jobprogress.hpp
         monitor.hpp
         ownedby.hpp
+        rolefigures.hpp
         thread.hpp
         threadsystem.hpp
 )

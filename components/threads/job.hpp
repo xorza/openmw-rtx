@@ -10,6 +10,7 @@
 #include <utility>
 
 #include <components/common/vitals/label.hpp>
+#include <components/common/vitals/threadvitals.hpp>
 
 #include "jobprogress.hpp"
 #include "threadsystem.hpp"
@@ -37,6 +38,7 @@ public:
         assert(count > 0 && "a job of no steps");
         assert(!mThread.isStarted() && "a job started twice");
         mCount = count;
+        mName = name;
         std::promise<void> promise;
         mDone = promise.get_future().share();
         mThread = threads.start(
@@ -65,12 +67,21 @@ public:
 
     /// Blocks until the work has returned, and throws what it threw. Every call after the first
     /// answers at once; each is a happens-before edge with everything the work wrote.
-    void wait() const { mDone.get(); }
+    void wait() const {
+        {
+            const Common::WaitScope waited(mName, mName);
+            mDone.wait();
+        }
+        mDone.get();
+    }
 
     /// Waits `patience` at most: the whole count and `wait`'s answer where the work returned in
     /// it, and the steps made so far, short of the count, where it did not.
     Threads::JobProgress waitFor(const std::chrono::milliseconds patience) const {
-        const bool finished = mDone.wait_for(patience) == std::future_status::ready;
+        const bool finished = [&] {
+            const Common::WaitScope waited(mName, mName);
+            return mDone.wait_for(patience) == std::future_status::ready;
+        }();
         if (finished) {
             wait();
         }
@@ -79,6 +90,7 @@ public:
 
 private:
     std::uint32_t mCount = 0;
+    Common::Label mName{ "job" };
     std::atomic<std::uint32_t> mMade{ 0 };
 
     /// Shared, because a shared future answers every time it is asked and a plain one once.

@@ -53,3 +53,22 @@ Three kinds of thing stand on it:
 - **Worse is more, whatever the flag** (`Vitals::Met::mWorst`): a limit gives how far its figure went past the bound, so
   memory running low and a queue running long are kept and ranked alike. One that goes on is told again as it gets worse,
   counted no more times, or its reader would name it by the moment it was only just past.
+
+## What threads wait for
+
+A lock, a wait, a call to the disk and a piece of work are each noted in one shape (`Common::Deed`), by the thread it
+happened to. What threads of one name noted is added up for that kind of thread (`Common::RoleTallies`).
+
+- **One note for everything**, not a counter for locks, another for batches and a third for files. The tables, the flags
+  and the reports read one thing.
+- **Always on.** A lock is tried first and the clock is read only where it was taken, so a lock nobody waits for costs a
+  store. Refused: a switch, which would be off in the session that hung.
+- **A tally belongs to a kind of thread, not to a thread**, so nothing is added up when one ends. Hands of one kind write
+  the same numbers, which costs little beside a wait or a piece of work.
+- **A lock knows its holder from the lock to the unlock**, and a `Condition` who gave the last word. A wait names who it
+  was for, or a report would say only that something was slow. Held by readers, or by one that may take it again, it
+  knows no one.
+- **A waiter reads its holder's time in calls before and after.** The difference is what it waited for the disk, also
+  where the read began after the wait did.
+- **The threads' slots are the process's own table** (`Common::ThreadSlot`), so a lock may name one whose thread is gone.
+- **A worker that waits for work by its stop token notes nothing.** It stands in nobody's way.

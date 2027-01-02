@@ -18,6 +18,7 @@
 #include <osg/Node>
 
 #include <components/common/locking/mutex.hpp>
+#include <components/common/vitals/threadvitals.hpp>
 
 #include "cachebudget.hpp"
 #include "cachestats.hpp"
@@ -130,6 +131,7 @@ public:
             }
         }
         if (another.valid()) {
+            const Common::WaitScope waited("another thread's load");
             return another.get();
         }
 

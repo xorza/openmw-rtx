@@ -28,6 +28,7 @@ private:
     void look();
     void write();
 
+    const Threads::ThreadSystem& mThreads;
     Board& mBoard;
     Machine mMachine;
     Teller mTeller;
