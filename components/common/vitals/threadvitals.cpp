@@ -55,6 +55,7 @@ FrameShare ThreadVitals::takeFrameShare() {
         .mNamed = mMeasured->mNamed,
         .mInCalls = mMeasured->mInCalls,
         .mLongestWait = mMeasured->mLongestWait,
+        .mLongestForThread = mMeasured->mLongestForThread,
         .mLongestCall = mMeasured->mLongestCall };
     if (now.mReady.has_value() && began.mReady.has_value()) {
         share.mReady = *now.mReady - *began.mReady;
@@ -114,9 +115,14 @@ Stretch::~Stretch() {
         if (isCall) {
             measured->mInCalls += mDeed.mTook;
         }
-        std::optional<Deed>& longest = isCall ? measured->mLongestCall : measured->mLongestWait;
-        if (!longest.has_value() || longest->mTook < mDeed.mTook) {
-            longest = mDeed;
+        const auto keepLonger = [this](std::optional<Deed>& longest) {
+            if (!longest.has_value() || longest->mTook < mDeed.mTook) {
+                longest = mDeed;
+            }
+        };
+        keepLonger(isCall ? measured->mLongestCall : measured->mLongestWait);
+        if (!isCall && mDeed.mBy.has_value()) {
+            keepLonger(measured->mLongestForThread);
         }
     }
     mVitals->note(mDeed);

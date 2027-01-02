@@ -136,7 +136,8 @@ SoakFigures SoakFigures::of(const BenchPlace& place) {
         .mStructureLiveBytes = place.mHeld.mScene.mStructureLiveBytes,
         .mTextures = place.mHeld.mScene.mTextureCount
             - std::min(place.mHeld.mScene.mTextureCount, place.mHeld.mContent.mRestingTextures),
-        .mMedianMs = place.at(Rtx::Timing::Frame).mMedian };
+        .mMedianMs = place.at(Rtx::Timing::Frame).mMedian,
+        .mOpenFiles = place.mDisk.mOpenNow };
 }
 
 std::optional<std::string> describeGrowth(const SoakFigures& first, const SoakFigures& again) {
@@ -144,17 +145,18 @@ std::optional<std::string> describeGrowth(const SoakFigures& first, const SoakFi
     if (!grew(first.mVerticesUsed, again.mVerticesUsed) && !grew(first.mIndicesUsed, again.mIndicesUsed)
         && !grew(first.mInstances, again.mInstances)
         && !grew(static_cast<double>(first.mStructureLiveBytes), static_cast<double>(again.mStructureLiveBytes))
-        && !grew(first.mTextures, again.mTextures) && !grew(first.mMedianMs, again.mMedianMs)) {
+        && !grew(first.mTextures, again.mTextures) && !grew(first.mMedianMs, again.mMedianMs)
+        && again.mOpenFiles <= first.mOpenFiles + sOpenFilesMore) {
         return std::nullopt;
     }
 
     return std::format(
         "the first leg again came to {} vertices in use against {}, {} indices against {}, {} instances against "
-        "{}, {:.1f} MiB of live structures against {:.1f}, {} textures named against {}, and a {:.2f} ms "
-        "median frame against {:.2f}",
+        "{}, {:.1f} MiB of live structures against {:.1f}, {} textures named against {}, a {:.2f} ms "
+        "median frame against {:.2f}, and {} open files against {}",
         again.mVerticesUsed, first.mVerticesUsed, again.mIndicesUsed, first.mIndicesUsed, again.mInstances,
         first.mInstances, Common::mebibytes(again.mStructureLiveBytes), Common::mebibytes(first.mStructureLiveBytes),
-        again.mTextures, first.mTextures, again.mMedianMs, first.mMedianMs
+        again.mTextures, first.mTextures, again.mMedianMs, first.mMedianMs, again.mOpenFiles, first.mOpenFiles
     );
 }
 

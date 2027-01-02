@@ -28,6 +28,9 @@ struct FrameShare {
 
     /// The longest wait and the longest call that lay in no other.
     std::optional<Deed> mLongestWait = std::nullopt;
+
+    /// The longest of those waits that was for another of the process's own threads (`Deed::mBy`).
+    std::optional<Deed> mLongestForThread = std::nullopt;
     std::optional<Deed> mLongestCall = std::nullopt;
 
     /// What is left: the driver's own locks, the heap's, a page from a disk.

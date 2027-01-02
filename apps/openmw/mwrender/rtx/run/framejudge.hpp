@@ -8,11 +8,24 @@
 #include <vector>
 
 #include <components/rtx/renderer/framespend.hpp>
+#include <components/threads/rolefigures.hpp>
 #include <components/vitals/figure.hpp>
 #include <components/vitals/flag.hpp>
 
 namespace Rtx {
 struct Refusal;
+}
+
+namespace Common {
+struct FrameShare;
+}
+
+namespace Disk {
+class FileSystem;
+}
+
+namespace Threads {
+class ThreadSystem;
 }
 
 namespace Vitals {
@@ -52,6 +65,21 @@ inline constexpr Vitals::Flag sRefused{
     .mSaid = Vitals::Said::Already,
 };
 
+/// The frame's thread waited over a millisecond for another of the game's threads.
+inline constexpr Vitals::Flag sFrameWaited{ .mName = "frame-waited" };
+
+/// It was ready for over a millisecond with no CPU free.
+inline constexpr Vitals::Flag sFrameCrowded{ .mName = "frame-crowded" };
+
+/// It stood still for over a millisecond, and nothing says why.
+inline constexpr Vitals::Flag sFrameUnnamed{ .mName = "frame-unnamed" };
+
+/// It asked something of the disk.
+inline constexpr Vitals::Flag sFrameDisk{ .mName = "frame-disk" };
+
+/// A thread started while the game was being played.
+inline constexpr Vitals::Flag sThreadInPlay{ .mName = "thread-in-play" };
+
 /// How much of a frame is judged.
 enum class Judges : std::uint8_t {
     Everything,
@@ -64,7 +92,12 @@ enum class Judges : std::uint8_t {
 /// seconds went. Each run holds one and says what is slow.
 class FrameJudge {
 public:
-    FrameJudge(Vitals::Board& board, std::chrono::nanoseconds slow);
+    FrameJudge(
+        const Threads::ThreadSystem& threads,
+        const Disk::FileSystem& disk,
+        Vitals::Board& board,
+        std::chrono::nanoseconds slow
+    );
 
     /// Every frame the run traced, in order.
     void judge(const FrameReport& report, Judges judges);
@@ -83,6 +116,12 @@ public:
 private:
     void judgeTime(const FrameReport& report);
     void judgePicture(const FrameReport& report);
+
+    /// How the thread stood still over the frame before, where that was judged whole too.
+    void judgeStates(const Common::FrameShare& share);
+
+    /// Takes what was started since the last frame, and raises it where `isPlayed`.
+    void judgeThreads(bool isPlayed);
     void judgeContent(std::span<const Rtx::Refusal> met);
 
     /// What the frames spent in one stretch so far, in seconds, which the board's history holds as a share of each.
@@ -96,6 +135,8 @@ private:
         double mSeconds = 0.0;
     };
 
+    const Threads::ThreadSystem& mThreads;
+    const Disk::FileSystem& mDisk;
     Vitals::Board& mBoard;
     double mSlowMs;
 
@@ -110,6 +151,13 @@ private:
     std::uint32_t mArrived = 0;
 
     std::uint32_t mBelowWantRun = 0;
+
+    /// Whether the last frame was judged whole, so what led up to this one is the game's own.
+    bool mFollows = false;
+
+    /// How many threads of each kind were started, as of the last frame.
+    std::vector<std::uint32_t> mStarted;
+    std::vector<Threads::RoleFigures> mRoles;
 
     /// How many of the scene's refusals, in the order met, are raised so far.
     std::size_t mRefusalsRead = 0;

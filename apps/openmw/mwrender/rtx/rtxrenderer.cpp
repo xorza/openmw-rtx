@@ -130,7 +130,7 @@ RtxRenderer::RtxRenderer(const RendererSpec& spec, const RtxSetup* const run, co
     , mDisk(spec.mDisk)
     , mLongestStage(spec.mLongestStage)
     , mVideoMemory(spec.mBoard)
-    , mRun(run != nullptr ? run->mRun : mPlayed.emplace(spec.mBoard))
+    , mRun(run != nullptr ? run->mRun : mPlayed.emplace(spec.mThreads, spec.mDisk, spec.mBoard))
     , mSetup(setup)
     , mWindow(
           RtxWindow::hasDisplay() ? std::optional(surfaceFlagsOf(setup.mBackend)) : std::nullopt,

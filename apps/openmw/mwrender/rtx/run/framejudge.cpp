@@ -16,8 +16,12 @@
 #include <components/common/vitals/deed.hpp>
 #include <components/common/vitals/frameshare.hpp>
 #include <components/common/vitals/label.hpp>
+#include <components/disk/filesystem.hpp>
+#include <components/files/conversion.hpp>
 #include <components/rtx/renderer/framespend.hpp>
 #include <components/rtx/scene/refusal.hpp>
+#include <components/threads/rolefigures.hpp>
+#include <components/threads/threadsystem.hpp>
 #include <components/vitals/board.hpp>
 #include <components/vitals/figure.hpp>
 
@@ -52,8 +56,9 @@ constexpr std::array sRows{
     Row{ Rtx::Timing::Files, "frame: at a file" },
 };
 
-/// Shorter than this, standing still explains no slow frame.
-constexpr double sWorthSayingMs = 1.0;
+/// **An eighth of a frame at 120 Hz**: standing still for less explains no slow frame, and is no finding.
+constexpr std::chrono::milliseconds sStillMost{ 1 };
+constexpr double sWorthSayingMs = Common::millisecondsOf(sStillMost);
 
 /// Why the thread stood still in `share`, each part that is worth saying.
 void describeStill(const Common::FrameShare& share, std::string& into) {
@@ -89,8 +94,15 @@ void describeStill(const Common::FrameShare& share, std::string& into) {
 }
 } // namespace
 
-FrameJudge::FrameJudge(Vitals::Board& board, const std::chrono::nanoseconds slow)
-    : mBoard(board)
+FrameJudge::FrameJudge(
+    const Threads::ThreadSystem& threads,
+    const Disk::FileSystem& disk,
+    Vitals::Board& board,
+    const std::chrono::nanoseconds slow
+)
+    : mThreads(threads)
+    , mDisk(disk)
+    , mBoard(board)
     , mSlowMs(Common::millisecondsOf(slow))
     , mFramesFigure(board.addFigure("frames", Vitals::Unit::Number, Vitals::Kind::Total))
     , mPagesFigure(board.addFigure("frame: pages from the disk", Vitals::Unit::Number, Vitals::Kind::Total)) {
@@ -113,7 +125,13 @@ void FrameJudge::judge(const FrameReport& report, const Judges judges) {
     mPagesFigure.set(static_cast<double>(mPages));
 
     judgeContent(report.mRefusals);
-    if (judges == Judges::Everything) {
+    const bool isWhole = judges == Judges::Everything;
+    const bool isPlayed = std::exchange(mFollows, isWhole) && isWhole;
+    judgeThreads(isPlayed);
+    if (isPlayed) {
+        judgeStates(report.mShare);
+    }
+    if (isWhole) {
         judgePicture(report);
         judgeTime(report);
     } else {
@@ -158,6 +176,57 @@ void FrameJudge::judgeTime(const FrameReport& report) {
     std::format_to(std::back_inserter(mSubject), "led by {}", Rtx::sTimings.name(Rtx::leadingStretch(spend)));
     const bool isHitch = lastMs > 0.0 && frameMs > sHitchRatio * lastMs;
     mBoard.raise(isHitch ? sHitch : sSlowFrames, { .mSubject = mSubject, .mNote = mNote, .mWorst = frameMs });
+}
+
+void FrameJudge::judgeStates(const Common::FrameShare& share) {
+    const auto raise
+        = [&](const Vitals::Flag& flag, const std::string_view subject, const std::chrono::nanoseconds took) {
+              mBoard.raise(flag, { .mSubject = subject, .mNote = mNote, .mWorst = Common::millisecondsOf(took) });
+          };
+    if (const std::optional<Common::Deed>& wait = share.mLongestForThread;
+        wait.has_value() && wait->mTook > sStillMost) {
+        mNote.clear();
+        if (*wait->mBy != wait->mLabel) {
+            std::format_to(std::back_inserter(mNote), "for \"{}\"", wait->mBy->getText());
+        }
+        raise(sFrameWaited, wait->mLabel.getText(), wait->mTook);
+    }
+    mNote.clear();
+    if (share.mReady.value_or(std::chrono::nanoseconds::zero()) > sStillMost) {
+        raise(sFrameCrowded, "", *share.mReady);
+    }
+    if (share.unnamed() > sStillMost) {
+        if (share.mPagesFetched.value_or(0) > 0) {
+            std::format_to(std::back_inserter(mNote), "{} pages came from the disk", *share.mPagesFetched);
+        }
+        raise(sFrameUnnamed, "", share.unnamed());
+    }
+    if (const std::optional<Common::Deed>& call = share.mLongestCall; call.has_value()) {
+        mNote.clear();
+        if (call->mSubject.has_value()) {
+            mNote = Files::pathToUnicodeString(mDisk.pathOf(static_cast<std::size_t>(*call->mSubject)).filename());
+        }
+        raise(sFrameDisk, call->mLabel.getText(), share.mInCalls);
+    }
+}
+
+void FrameJudge::judgeThreads(const bool isPlayed) {
+    mThreads.read(mRoles);
+    for (std::size_t at = 0; at < mRoles.size(); ++at) {
+        const std::uint32_t before = at < mStarted.size() ? mStarted[at] : 0;
+        if (isPlayed && mRoles[at].mStarted > before) {
+            mBoard.raise(
+                sThreadInPlay,
+                { .mSubject = mRoles[at].mRole.getText(),
+                    .mNote = "",
+                    .mWorst = static_cast<double>(mRoles[at].mStarted - before) }
+            );
+        }
+    }
+    mStarted.clear();
+    for (const Threads::RoleFigures& role : mRoles) {
+        mStarted.push_back(role.mStarted);
+    }
 }
 
 void FrameJudge::judgePicture(const FrameReport& report) {

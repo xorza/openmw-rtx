@@ -105,3 +105,8 @@ happened to. What threads of one name noted is added up for that kind of thread 
   say how long a thread stood ready, so there that time is among the unnamed.
 - **A slow frame says what it waited for**, who held it, and how much of that was spent at a file, so "it stutters" in a
   player's log arrives with its reason.
+- **Standing still is a sign from a millisecond on** (`frame-waited`, `frame-crowded`, `frame-unnamed`), an eighth of a
+  frame at 120 Hz, and reaching the disk is one at any length. None fails a tour: each is a reason for a slow frame, and
+  a content may have good ones. Only a wait for another of the game's threads counts as `frame-waited`, as waiting for
+  the card or for the limiter is how a frame is paced.
+- **What leads up to the first frame that is judged is not**: it was spent behind a loading screen or between two legs.

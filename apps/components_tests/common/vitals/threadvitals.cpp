@@ -221,6 +221,20 @@ TEST_F(ThreadVitalsTest, aFramesStatesAddUpToTheFrame) {
     EXPECT_FALSE(next.mLongestWait.has_value());
     EXPECT_EQ(next.mInCalls, milliseconds(0));
     EXPECT_FALSE(next.mLongestCall.has_value());
+
+    const auto wait = [&](const std::int64_t ms, const Label what, const std::optional<Label> on) {
+        const WaitScope waited(what, on);
+        clock.pass(milliseconds(ms), milliseconds(0), milliseconds(0));
+    };
+    wait(2, "a job", Label("worker"));
+    wait(3, "a batch", Label("hands"));
+    wait(9, "the card", std::nullopt);
+    const FrameShare mixed = own.takeFrameShare();
+    ASSERT_TRUE(mixed.mLongestWait.has_value());
+    EXPECT_EQ(mixed.mLongestWait->mLabel, Label("the card"));
+    ASSERT_TRUE(mixed.mLongestForThread.has_value());
+    EXPECT_EQ(mixed.mLongestForThread->mLabel, Label("a batch")) << "the card is no thread";
+    EXPECT_FALSE(own.takeFrameShare().mLongestForThread.has_value());
 }
 
 /// **A stretch inside another is counted once**, and a call is no wait: 6 ms of a call with a wait of 4 in it, and a

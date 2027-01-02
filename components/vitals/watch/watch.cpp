@@ -9,6 +9,7 @@
 
 #include <components/debug/debuglog.hpp>
 #include <components/disk/filesystem.hpp>
+#include <components/disk/use.hpp>
 #include <components/platform/thread.hpp>
 #include <components/threads/thread.hpp>
 #include <components/threads/threadsystem.hpp>
@@ -16,6 +17,8 @@
 #include <components/vitals/board.hpp>
 #include <components/vitals/flag.hpp>
 #include <components/vitals/telling.hpp>
+
+#include "useflags.hpp"
 
 namespace Vitals {
 namespace {
@@ -52,9 +55,12 @@ Watch::Watch(Threads::ThreadSystem& threads, const Disk::FileSystem& disk, Board
 
 Watch::~Watch() {
     mThread = Threads::Thread();
+    const Threads::ThreadsUse threads = mUse.take();
+    const Disk::DiskUse disk = mDiskUse.take();
+    raiseUse(mBoard, threads, disk);
     look();
     mTeller.finish(mTold);
-    for (std::string& lines : std::array{ mUse.take().describe(sRowsSaid), mDiskUse.take().describe(sRowsSaid) }) {
+    for (std::string& lines : std::array{ threads.describe(sRowsSaid), disk.describe(sRowsSaid) }) {
         if (!lines.empty()) {
             mTold.push_back({ .mWeight = Weight::Sign, .mText = std::move(lines) });
         }

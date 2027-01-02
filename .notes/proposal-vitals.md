@@ -662,8 +662,6 @@ One commit each, and the tree works after every one.
 
 **Threads and files**
 
-13. **Their flags**, and the expected files for the three contents. A test a flag: raised just past its limit, and not
-    at it.
 14. **The locks' order**, in the debug build.
 15. **The waits in a hang's report**, and in `omw crash`.
 16. **The trace**, and `omw reads`.

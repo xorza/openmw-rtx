@@ -15,9 +15,12 @@ openmw_add_library(
         openmw-contentstore
         openmw-rtx-scene
         openmw-vitals
+        openmw-threads
         openmw-debug
     PRIVATE_DEPENDS
         openmw-rtx-vulkan
+        openmw-disk
+        openmw-files
         openmw-common-time
         openmw-common-vitals
         openmw-crash-notes

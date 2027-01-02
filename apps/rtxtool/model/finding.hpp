@@ -137,6 +137,7 @@ struct SoakFigures {
     std::uint64_t mStructureLiveBytes = 0;
     std::uint32_t mTextures = 0;
     double mMedianMs = 0.0;
+    std::uint64_t mOpenFiles = 0;
 
     static SoakFigures of(const BenchPlace& place);
 };
@@ -145,8 +146,11 @@ struct SoakFigures {
 /// on the median and past the residency a texture's arrival moves, and short of a leak a soak is for.
 inline constexpr double sGrowthShare = 0.10;
 
+/// How many more files may stand open than after the first pass: a sound that plays is read from its open file.
+inline constexpr std::uint64_t sOpenFilesMore = 16;
+
 /// What the pass `again` came to past `first`, every figure beside its first, where one grew past
-/// `sGrowthShare`; or nothing.
+/// `sGrowthShare` or the files past `sOpenFilesMore`; or nothing.
 std::optional<std::string> describeGrowth(const SoakFigures& first, const SoakFigures& again);
 
 /// The findings as a person reads them after a tour: the faults first, then the costs and the signs, worst first, each

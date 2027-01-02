@@ -54,6 +54,7 @@ private:
         std::chrono::nanoseconds mNamed{};
         std::chrono::nanoseconds mInCalls{};
         std::optional<Deed> mLongestWait = std::nullopt;
+        std::optional<Deed> mLongestForThread = std::nullopt;
         std::optional<Deed> mLongestCall = std::nullopt;
     };
 

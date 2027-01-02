@@ -8,12 +8,16 @@ openmw_add_library(
     PRIVATE_DEPENDS
         openmw-debug
         openmw-platform
+        openmw-common-time
+        openmw-common-vitals
     SOURCES
         machine.cpp
         teller.cpp
+        useflags.cpp
         watch.cpp
     HEADERS
         machine.hpp
         teller.hpp
+        useflags.hpp
         watch.hpp
 )

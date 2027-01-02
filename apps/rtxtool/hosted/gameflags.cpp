@@ -14,6 +14,7 @@
 #include <components/startup/logcounter.hpp>
 #include <components/vitals/board.hpp>
 #include <components/vitals/watch/machine.hpp>
+#include <components/vitals/watch/useflags.hpp>
 
 namespace RtxTool {
 namespace {
@@ -25,6 +26,11 @@ constexpr std::array sFlags{
     &MWRender::sStarved,
     &MWRender::sRefused,
     &MWRender::sVideoOverBudget,
+    &MWRender::sFrameWaited,
+    &MWRender::sFrameCrowded,
+    &MWRender::sFrameUnnamed,
+    &MWRender::sFrameDisk,
+    &MWRender::sThreadInPlay,
     &sNotFinite,
     &sCheckFailed,
     &sOutrun,
@@ -44,6 +50,9 @@ constexpr std::array sFlags{
     &Resource::sCacheThrash,
     &Vitals::sMachineStalled,
     &Vitals::sVitalsFull,
+    &Vitals::sBehindIdle,
+    &Vitals::sBehindDisk,
+    &Vitals::sOpenedAgain,
     &Nav::sPathsLate,
     &LuaUtil::sLuaFailed,
     &MWScript::sScriptFailed,

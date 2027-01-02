@@ -255,10 +255,11 @@ TEST(RtxFindingTest, theClosingPassGrowsPastATenth) {
         .mInstances = 100,
         .mStructureLiveBytes = 200 * mebibyte,
         .mTextures = 400,
-        .mMedianMs = 6.0 };
+        .mMedianMs = 6.0,
+        .mOpenFiles = 5 };
     EXPECT_EQ(describeGrowth(first, first), std::nullopt);
-    EXPECT_EQ(describeGrowth(first, SoakFigures{ 1100, 3300, 110, 220 * mebibyte, 440, 6.6 }), std::nullopt)
-        << "a tenth";
+    EXPECT_EQ(describeGrowth(first, SoakFigures{ 1100, 3300, 110, 220 * mebibyte, 440, 6.6, 21 }), std::nullopt)
+        << "a tenth, and sixteen files";
 
     // Each figure past a tenth alone is growth: 1101 of 1000, 3301 of 3000, 111 of 100, 221 of 200 MiB,
     // 441 of 400 textures, 6.7 of 6.0.
@@ -271,14 +272,15 @@ TEST(RtxFindingTest, theClosingPassGrowsPastATenth) {
         with(&SoakFigures::mVerticesUsed, 1101u),
         "the first leg again came to 1101 vertices in use against 1000, 3000 indices against 3000, 100 "
         "instances against 100, 200.0 MiB of live structures against 200.0, 400 textures named against 400, "
-        "and a 6.00 ms median frame against 6.00"
+        "a 6.00 ms median frame against 6.00, and 5 open files against 5"
     );
     EXPECT_NE(with(&SoakFigures::mIndicesUsed, 3301u), std::nullopt);
     EXPECT_NE(with(&SoakFigures::mInstances, 111u), std::nullopt);
     EXPECT_NE(with(&SoakFigures::mStructureLiveBytes, 221 * mebibyte), std::nullopt);
     EXPECT_NE(with(&SoakFigures::mTextures, 441u), std::nullopt);
     EXPECT_NE(with(&SoakFigures::mMedianMs, 6.7), std::nullopt);
-    EXPECT_EQ(describeGrowth(first, SoakFigures{ 500, 1500, 50, 100 * mebibyte, 200, 3.0 }), std::nullopt)
+    EXPECT_NE(with(&SoakFigures::mOpenFiles, std::uint64_t{ 22 }), std::nullopt);
+    EXPECT_EQ(describeGrowth(first, SoakFigures{ 500, 1500, 50, 100 * mebibyte, 200, 3.0, 0 }), std::nullopt)
         << "a shrink";
 
     // What the place has in use, and none of the room held for the flight's peak.

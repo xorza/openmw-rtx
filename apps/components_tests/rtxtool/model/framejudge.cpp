@@ -1,7 +1,9 @@
+#include <algorithm>
 #include <array>
 #include <chrono>
 #include <cstddef>
 #include <cstdint>
+#include <filesystem>
 #include <span>
 #include <string>
 #include <vector>
@@ -14,10 +16,16 @@
 #include <components/common/vitals/frameshare.hpp>
 #include <components/common/vitals/label.hpp>
 #include <components/debug/longeststage.hpp>
+#include <components/disk/filesystem.hpp>
+#include <components/platform/wholefile.hpp>
 #include <components/rtx/renderer/framespend.hpp>
 #include <components/rtx/scene/refusal.hpp>
 #include <components/testing/figureof.hpp>
+#include <components/testing/util.hpp>
+#include <components/threads/thread.hpp>
+#include <components/threads/threadsystem.hpp>
 #include <components/vitals/board.hpp>
+#include <components/vitals/flag.hpp>
 #include <components/vitals/incident.hpp>
 
 namespace MWRender {
@@ -26,8 +34,10 @@ using std::chrono::microseconds;
 using std::chrono::milliseconds;
 
 struct FrameJudgeTest : testing::Test {
+    Threads::ThreadSystem mThreads{ 2 };
+    Disk::FileSystem mDisk;
     Vitals::Board mBoard{ std::span<std::byte>() };
-    FrameJudge mJudge{ mBoard, std::chrono::milliseconds(20) };
+    FrameJudge mJudge{ mThreads, mDisk, mBoard, milliseconds(20) };
     std::vector<Vitals::Incident> mRaised;
 
     /// What was raised for `report`.
@@ -35,6 +45,12 @@ struct FrameJudgeTest : testing::Test {
         mJudge.judge(report, judges);
         mBoard.takeRaised(mRaised);
         return mRaised;
+    }
+
+    /// What `flag` was last raised with, and nothing where it was not.
+    const Vitals::Incident* find(const Vitals::Flag& flag) const {
+        const auto met = std::ranges::find(mRaised, &flag, &Vitals::Incident::mFlag);
+        return met != mRaised.end() ? &*met : nullptr;
     }
 
     /// A frame that closed a span of `ms`, a millisecond of it the trace's and the rest the walk's.
@@ -101,10 +117,11 @@ TEST_F(FrameJudgeTest, aHitchSaysWhatTheFrameBeforeBroughtAndAScreenIsNone) {
             .mTook = milliseconds(180),
             .mBy = Common::Label("work queue"),
             .mByInCalls = milliseconds(176) } };
-    ASSERT_EQ(judge(still).size(), 1u);
+    judge(still);
+    ASSERT_NE(find(sHitch), nullptr);
     const std::string stretches = "200.0 ms after 70.0: 0 meshes arrived, walk 199.0 trace 1.0 finish 0.0";
     EXPECT_EQ(
-        mRaised[0].mNote,
+        find(sHitch)->mNote,
         stretches + "; waited 180.0 for \"object cache\", held by \"work queue\", 176.0 of it at a file"
             + "; no CPU free for 3.0; stood 12.0 for no known reason; 2 pages came from the disk"
     );
@@ -125,6 +142,98 @@ TEST_F(FrameJudgeTest, aHitchSaysWhatTheFrameBeforeBroughtAndAScreenIsNone) {
     screen.mClosed->at(Rtx::Timing::Frame) = 510.0;
     screen.mClosed->at(Rtx::Timing::Interface) = 500.0;
     EXPECT_TRUE(judge(screen).empty());
+}
+
+/// **A frame's thread may stand still for a millisecond of each kind, and no longer**: for another thread, for a CPU,
+/// and for no known reason.
+TEST_F(FrameJudgeTest, standingStillIsRaisedPastItsMillisecond) {
+    judge(frameOf(10.0));
+
+    FrameReport still = frameOf(10.0);
+    still.mShare = { .mTook = milliseconds(3),
+        .mReady = milliseconds(1),
+        .mNamed = milliseconds(1),
+        .mLongestForThread = Common::Deed{ .mDoing = Common::Doing::Lock,
+            .mLabel = "object cache",
+            .mTook = milliseconds(1),
+            .mBy = Common::Label("work queue") } };
+    EXPECT_TRUE(judge(still).empty()) << "at the limit";
+
+    still.mShare.mLongestForThread->mTook += microseconds(1);
+    ASSERT_EQ(judge(still).size(), 1u);
+    EXPECT_EQ(mRaised[0].mFlag, &sFrameWaited);
+    EXPECT_EQ(mRaised[0].mSubject, "object cache");
+    EXPECT_EQ(mRaised[0].mNote, "for \"work queue\"");
+    EXPECT_EQ(mRaised[0].mWorst, 1.001);
+    still.mShare.mLongestForThread.reset();
+
+    // Ready for 2 ms of 4, and 1 ms is left.
+    still.mShare.mTook += milliseconds(1);
+    still.mShare.mReady = milliseconds(2);
+    ASSERT_EQ(judge(still).size(), 1u);
+    EXPECT_EQ(mRaised[0].mFlag, &sFrameCrowded);
+    EXPECT_EQ(mRaised[0].mWorst, 2.0);
+
+    still.mShare.mReady = milliseconds(1);
+    still.mShare.mPagesFetched = 7;
+    ASSERT_EQ(judge(still).size(), 1u);
+    EXPECT_EQ(mRaised[0].mFlag, &sFrameUnnamed);
+    EXPECT_EQ(mRaised[0].mNote, "7 pages came from the disk");
+    EXPECT_EQ(mRaised[0].mWorst, 2.0);
+}
+
+/// **Any call of the disk's on a frame is raised**, however short, by what was asked and of which file. What led up to
+/// the first frame judged whole is not the game's own, and is not.
+TEST_F(FrameJudgeTest, aFrameThatReachesTheDiskIsRaised) {
+    FrameReport report = frameOf(10.0);
+    report.mShare = { .mTook = milliseconds(1),
+        .mRan = milliseconds(1),
+        .mInCalls = microseconds(30),
+        .mLongestCall = Common::Deed{ .mDoing = Common::Doing::Call, .mLabel = "stat", .mTook = microseconds(20) } };
+    EXPECT_TRUE(judge(report).empty()) << "the first";
+    ASSERT_EQ(judge(report).size(), 1u);
+    EXPECT_EQ(mRaised[0].mFlag, &sFrameDisk);
+    EXPECT_EQ(mRaised[0].mSubject, "stat");
+    EXPECT_EQ(mRaised[0].mNote, "");
+    EXPECT_EQ(mRaised[0].mWorst, 0.03) << "of all its calls";
+
+    const std::filesystem::path path = TestingOpenMW::currentTestDirPath() / "morrowind.bsa";
+    ASSERT_TRUE(mDisk.writeWhole(path, "x", Platform::Durability::Whole).isOk());
+    std::string read;
+    ASSERT_TRUE(mDisk.readWhole(path, read, 1).isOk());
+    report.mShare.mLongestCall->mSubject = 0;
+    ASSERT_EQ(judge(report).size(), 1u);
+    EXPECT_EQ(mRaised[0].mNote, "morrowind.bsa");
+
+    judge(report, Judges::ContentAlone);
+    EXPECT_EQ(find(sFrameDisk), nullptr);
+}
+
+/// **A thread started between two frames that are judged is raised by its name**, and one started behind a loading
+/// screen is not.
+TEST_F(FrameJudgeTest, aThreadStartedInPlayIsRaised) {
+    const auto start = [&](const Common::Label name) {
+        const Threads::Thread thread = mThreads.start(name, Threads::Priority::Normal, [] {});
+    };
+    start("loader");
+    judge(frameOf(10.0));
+    EXPECT_TRUE(mRaised.empty());
+
+    start("hands");
+    start("hands");
+    start("loader");
+    ASSERT_EQ(judge(frameOf(10.0)).size(), 2u);
+    EXPECT_EQ(mRaised[0].mFlag, &sThreadInPlay);
+    EXPECT_EQ(mRaised[0].mSubject, "loader");
+    EXPECT_EQ(mRaised[0].mWorst, 1.0);
+    EXPECT_EQ(mRaised[1].mSubject, "hands");
+    EXPECT_EQ(mRaised[1].mWorst, 2.0);
+    EXPECT_TRUE(judge(frameOf(10.0)).empty()) << "once each";
+
+    start("loader");
+    judge(frameOf(10.0), Judges::ContentAlone);
+    EXPECT_TRUE(mRaised.empty());
+    EXPECT_TRUE(judge(frameOf(10.0)).empty());
 }
 
 /// **A frame whose content alone is judged has neither its time nor its picture judged, and the next follows

@@ -431,7 +431,7 @@ Threads::JobProgress TraceKernels::await(const Rtx::KernelSet set, const std::ch
     }
 
     const bool drawn = [&] {
-        const Common::WaitScope waited("the drawing set's kernels");
+        const Common::WaitScope waited("the drawing set's kernels", "compile hand");
         return mDrawn.wait_for(patience) == std::future_status::ready;
     }();
     if (drawn) {

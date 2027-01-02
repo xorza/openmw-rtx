@@ -112,8 +112,8 @@ public:
 /// session that installed no run of its own.
 class PlayedRun final : public RtxRun {
 public:
-    explicit PlayedRun(Vitals::Board& board)
-        : mJudge(board, FrameJudge::sSlowPlayed) {}
+    PlayedRun(const Threads::ThreadSystem& threads, const Disk::FileSystem& disk, Vitals::Board& board)
+        : mJudge(threads, disk, board, FrameJudge::sSlowPlayed) {}
 
     std::optional<std::uint32_t> getSampleFrame() const override { return std::nullopt; }
 

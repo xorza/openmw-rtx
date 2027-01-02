@@ -72,7 +72,7 @@ struct Deed {
     std::uint64_t mBytes = 0;
 
     /// Whoever notes it says what it means: the disk, which file.
-    std::uint64_t mSubject = 0;
+    std::optional<std::uint64_t> mSubject = std::nullopt;
 
     /// The kind of thread that held the lock or gave the word, where that is known, and how long it stood in calls
     /// meanwhile.

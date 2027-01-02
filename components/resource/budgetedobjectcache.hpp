@@ -131,7 +131,7 @@ public:
             }
         }
         if (another.valid()) {
-            const Common::WaitScope waited("another thread's load");
+            const Common::WaitScope waited("another thread's load", "a loader");
             return another.get();
         }
 

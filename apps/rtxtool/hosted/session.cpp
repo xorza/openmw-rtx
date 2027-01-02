@@ -37,6 +37,7 @@
 #include <components/rtx/frame/exposurerule.hpp>
 #include <components/startup/logging.hpp>
 #include <components/vitals/board.hpp>
+#include <components/vitals/watch/useflags.hpp>
 
 namespace RtxTool {
 namespace {
@@ -57,7 +58,7 @@ Session::Session(
 )
     : mRequest(std::move(request))
     , mBoard(board)
-    , mJudge(board, slowFor(mRequest))
+    , mJudge(threads, gameDisk, board, slowFor(mRequest))
     , mInstalled{ .mSetup = mRequest.rendererSetup(), .mRun = *this }
     , mRecord(threads, disk)
     , mHome(threads, disk, mRequest.mKeys, mRequest.mHomePictures)
@@ -611,7 +612,9 @@ void Session::endStop(const Stop& stop, const MWRender::FrameContext& context, c
                             "  the system's memory read in {:.2f} ms at the most, and the stop's end in {:.2f}",
                             Common::millisecondsOf(ended.mPeak.mSystemRead), ended.mSampleMs
                         );
+    Vitals::raiseUse(mBoard, ended.mThreads, ended.mDisk);
     if (mWatch.has_value()) {
+        takeRaised(mWorldWatch);
         mWatch->endLeg(stop, mRecord.getPlaces().back(), mRecord.takeFailedChecks(), mWorldWatch);
         writeSoFar(stop);
     }
