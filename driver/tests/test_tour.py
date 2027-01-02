@@ -61,7 +61,8 @@ class _Harness:
         folder.mkdir(parents=True)
         bad = "bad" in folder.name
         (folder / RECORD).write_text(
-            f'{{"header": {{}}}}\n{{"findings": {{"faults": {1 if bad else 0}, "costs": 4, "signs": 0, "expected": 0}}}}\n')
+            '{"header": {}}\n'
+            f'{{"findings": {{"faults": {1 if bad else 0}, "costs": 4, "signs": 0, "expected": 0}}}}\n')
         return subprocess.CompletedProcess([verb, *args], 1 if bad else 0)
 
 
