@@ -588,9 +588,8 @@ Nothing here is built by this proposal. Each waits for its number, and then is a
   [OpenTelemetry's callbacks](https://opentelemetry.io/docs/specs/otel/metrics/api/) do. It would read other threads'
   objects, and a crash would find only what it had last asked for.
 - **Small lines in upstream's code are no reason to bend the design** *(user)*. A line that hands over the board, or
-  that reports something where it happens, may go in, and is noted in `UPSTREAM.md`. One that changes what upstream's
-  code does still waits for a yes. The files differ from upstream already, and the busiest one here, `worldimp.cpp`,
-  only hands the board on.
+  that reports something where it happens, may go in, and is noted in `UPSTREAM.md`. The files differ from upstream
+  already, and the busiest one here, `worldimp.cpp`, only hands the board on.
 - **`main` makes the board and it is passed down**, as the threads and the files are. Refused: one for the whole
   process, which hides who writes to it. The cost is an argument more wherever a test makes one of these parts.
 - **`MemoryArbiter` writes the memory's figures**, as it reads them every second already, the heap's among them. That

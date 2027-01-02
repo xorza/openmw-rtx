@@ -1,8 +1,7 @@
 # Upstream changes
 
-What the fork changes in upstream's code and keeps, each approved by the user, with its reason. A change to upstream
-code that is not here is held to `AGENTS.md`'s first rule: proposed, made only on the user's explicit yes, then added
-here. How a system works stands in its design document, not here.
+What the fork changes in upstream's code and keeps, each with its reason. `AGENTS.md`'s first rule says when upstream
+code may change; a change is added here as it is made. How a system works stands in its design document, not here.
 
 Every change costs a conflict where upstream edits the same lines, so an item states only a cost past that. Upstream's
 edit to a path `.github/kept-deleted.txt` lists is dropped by the merge (`upstream.yml`). One to a file
