@@ -58,7 +58,13 @@ Result<std::string, Platform::IoError> FileSystem::readText(const std::filesyste
     if (const Result<void, Platform::IoError> read = readWhole(path, text, Platform::sUnbounded); !read.isOk()) {
         return Err{ read.error() };
     }
-    std::erase(text, '\r');
+    std::size_t kept = 0;
+    for (std::size_t at = 0; at < text.size(); ++at) {
+        if (text[at] != '\r' || at + 1 == text.size() || text[at + 1] != '\n') {
+            text[kept++] = text[at];
+        }
+    }
+    text.resize(kept);
     return text;
 }
 

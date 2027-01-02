@@ -102,10 +102,13 @@ TEST_F(DiskFileSystemTest, whatMovesLinksAndRemovesSaysWhetherItDid) {
     EXPECT_TRUE(mDisk.removeTree(mFolder / "tree").isOk());
 }
 
-/// **A text's lines end in `\n` alone, whichever system wrote it**, and one that is not there says so.
+/// **A text's lines end in `\n` alone, whichever system wrote it**, and a `\r` that ends none is the text's. One that
+/// is not there says so.
 TEST_F(DiskFileSystemTest, aTextIsReadWithItsLinesEndedOneWay) {
     write("text", "one\r\ntwo\nthree\r\n");
     EXPECT_EQ(mDisk.readText(mFolder / "text").value(), "one\ntwo\nthree\n");
+    write("within", "a\rb\r\r\n\r");
+    EXPECT_EQ(mDisk.readText(mFolder / "within").value(), "a\rb\r\n\r");
     write("empty", "");
     EXPECT_EQ(mDisk.readText(mFolder / "empty").value(), "");
     EXPECT_EQ(mDisk.readText(mFolder / "none").error().mFailure, Platform::IoFailure::NotFound);
