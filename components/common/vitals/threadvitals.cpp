@@ -1,20 +1,35 @@
 #include "threadvitals.hpp"
 
 #include <algorithm>
+#include <cassert>
 #include <chrono>
+#include <optional>
 #include <utility>
 
 #include "deed.hpp"
+#include "frameshare.hpp"
 #include "label.hpp"
 #include "roletallies.hpp"
+#include "threadclock.hpp"
 #include "threadslot.hpp"
 
 namespace Common {
-ThreadVitals::ThreadVitals(const Label role, RoleTallies& tallies)
+namespace {
+/// How long a thread ran or was ready between two moments of it.
+std::chrono::nanoseconds awakeBetween(const ThreadMoment& began, const ThreadMoment& ended) {
+    const auto nought = std::chrono::nanoseconds::zero();
+    return (ended.mRan - began.mRan) + (ended.mReady.value_or(nought) - began.mReady.value_or(nought));
+}
+} // namespace
+
+ThreadVitals::ThreadVitals(const Label role, RoleTallies& tallies, ThreadClock* const clock)
     : mTallies(tallies)
     , mSlot(ThreadSlot::take(role))
     , mBefore(std::exchange(sOfThisThread, this)) {
     sSlotOfThisThread = mSlot;
+    if (clock != nullptr) {
+        mMeasured.emplace(Measured{ .mClock = *clock, .mBegan = clock->read() });
+    }
 }
 
 ThreadVitals::~ThreadVitals() {
@@ -29,6 +44,26 @@ void ThreadVitals::note(const Deed& deed) {
     mTallies.add(deed);
 }
 
+FrameShare ThreadVitals::takeFrameShare() {
+    assert(mMeasured.has_value() && "the share of a thread whose time is not told apart");
+    assert(mMeasured->mDepth == 0 && "a frame's share taken inside a stretch of it");
+
+    const ThreadMoment now = mMeasured->mClock.read();
+    const ThreadMoment& began = mMeasured->mBegan;
+    FrameShare share{ .mTook = now.mAt - began.mAt,
+        .mRan = now.mRan - began.mRan,
+        .mNamed = mMeasured->mNamed,
+        .mLongestWait = mMeasured->mLongestWait };
+    if (now.mReady.has_value() && began.mReady.has_value()) {
+        share.mReady = *now.mReady - *began.mReady;
+    }
+    if (now.mPagesFetched.has_value() && began.mPagesFetched.has_value()) {
+        share.mPagesFetched = *now.mPagesFetched - *began.mPagesFetched;
+    }
+    mMeasured.emplace(Measured{ .mClock = mMeasured->mClock, .mBegan = now });
+    return share;
+}
+
 Stretch::Stretch(const Doing doing, const Label label, const ThreadSlot* const on)
     : mVitals(ThreadVitals::ofThisThread())
     , mOn(on)
@@ -36,7 +71,13 @@ Stretch::Stretch(const Doing doing, const Label label, const ThreadSlot* const o
     if (mVitals == nullptr) {
         return;
     }
-    mDeed.mBegan = std::chrono::steady_clock::now();
+    if (mVitals->mMeasured.has_value()) {
+        ++mVitals->mMeasured->mDepth;
+        mBegan = mVitals->mMeasured->mClock.read();
+        mDeed.mBegan = mBegan.mAt;
+    } else {
+        mDeed.mBegan = std::chrono::steady_clock::now();
+    }
     if (doing == Doing::Call && mVitals->mSlot != nullptr) {
         mVitals->mSlot->beginCall(mDeed.mBegan);
     }
@@ -52,7 +93,10 @@ Stretch::~Stretch() {
     if (mVitals == nullptr) {
         return;
     }
-    const std::chrono::steady_clock::time_point now = std::chrono::steady_clock::now();
+    std::optional<ThreadVitals::Measured>& measured = mVitals->mMeasured;
+    const ThreadMoment ended
+        = measured.has_value() ? measured->mClock.read() : ThreadMoment{ .mAt = std::chrono::steady_clock::now() };
+    const std::chrono::steady_clock::time_point now = ended.mAt;
     mDeed.mTook = now - mDeed.mBegan;
     if (mDeed.mDoing == Doing::Call && mVitals->mSlot != nullptr) {
         mVitals->mSlot->endCall(mDeed.mTook);
@@ -60,6 +104,14 @@ Stretch::~Stretch() {
     if (mOn != nullptr) {
         mDeed.mByInCalls
             = std::clamp(mOn->timeInCalls(now) - mOnInCalls, std::chrono::nanoseconds::zero(), mDeed.mTook);
+    }
+    // One inside another is part of it, and counted once.
+    if (measured.has_value() && --measured->mDepth == 0) {
+        measured->mNamed += std::max(mDeed.mTook - awakeBetween(mBegan, ended), std::chrono::nanoseconds::zero());
+        if (mDeed.mDoing != Doing::Call
+            && (!measured->mLongestWait.has_value() || measured->mLongestWait->mTook < mDeed.mTook)) {
+            measured->mLongestWait = mDeed;
+        }
     }
     mVitals->note(mDeed);
     if (mDeed.mDoing != Doing::Lock) {

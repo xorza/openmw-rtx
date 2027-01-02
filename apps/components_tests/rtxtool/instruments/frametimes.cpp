@@ -91,9 +91,11 @@ TEST(RtxFrameSamplesTest, everyRowIsOneSampleLongerAFrameAndTheSeriesIsWrittenAc
     EXPECT_EQ(
         text,
         "frame finish wait walk preprocess place bake upload trace views present update interface hidden "
-        "sleep\n"
-        "10.000 4.750 4.500 0.000 0.000 0.000 0.000 0.000 1.250 0.000 0.000 0.000 0.000 0.000 0.000\n"
-        "8.000 0.000 0.000 0.000 0.000 0.000 0.000 0.000 1.500 0.000 0.000 2.000 0.000 0.000 0.750\n"
+        "sleep ran ready named unnamed\n"
+        "10.000 4.750 4.500 0.000 0.000 0.000 0.000 0.000 1.250 0.000 0.000 0.000 0.000 0.000 0.000 0.000 0.000 0.000 "
+        "0.000\n"
+        "8.000 0.000 0.000 0.000 0.000 0.000 0.000 0.000 1.500 0.000 0.000 2.000 0.000 0.000 0.750 0.000 0.000 0.000 "
+        "0.000\n"
     );
 
     // A directory nobody made is named rather than written past.

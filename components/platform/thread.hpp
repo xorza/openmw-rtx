@@ -3,6 +3,7 @@
 #include <chrono>
 #include <cstddef>
 #include <exception>
+#include <memory>
 #include <stop_token>
 #include <string>
 #include <string_view>
@@ -10,6 +11,8 @@
 #include <thread>
 #include <type_traits>
 #include <utility>
+
+#include <components/common/vitals/threadclock.hpp>
 
 /// What each system names and measures of a thread, and how every thread here starts: a
 /// `std::jthread`, named, under the terminate handler of the thread that made it.
@@ -28,6 +31,11 @@ std::string nameOfThisThread();
 /// How long the calling thread ran on a CPU since it started, in its own code and in the system's for
 /// it: what a pool of workers is busy for, which a wall clock cannot tell from a wait.
 std::chrono::nanoseconds cpuTimeOfThisThread();
+
+/// What the calling thread has come to (`Common::ThreadMoment`), for it alone to ask again and again. Linux says how
+/// long it stood ready where the kernel keeps its scheduler's statistics, and Windows neither that nor the pages
+/// fetched.
+std::unique_ptr<Common::ThreadClock> clockOfThisThread();
 
 /// Sleeps `period`, or until a stop is asked of `stop`, and says whether it slept the whole of it:
 /// a periodic thread's wait, which a stop ends at once rather than a period later. A token with no

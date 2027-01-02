@@ -42,7 +42,7 @@ TEST(RtxRecordLineTest, theRecordWritesEveryNameAsAJsonString) {
     // lets a run add a place to its record without writing the record again.
     const std::string headerLine = recordHeaderLine(BenchHeader{ .mSuite = "a\nb" });
     const std::string placeLine = recordPlaceLine(place, Counters{});
-    constexpr std::string_view headerOpens = R"({"header": {"record": 4, "shared": ["asserts", )";
+    constexpr std::string_view headerOpens = R"({"header": {"record": 5, "shared": ["asserts", )";
     constexpr std::string_view headerCloses = R"("hugePageShare": null}})"
                                               "\n";
     constexpr std::string_view placeOpens = R"({"place": {"view": "say \"hi\"", )";

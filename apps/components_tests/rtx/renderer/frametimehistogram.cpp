@@ -106,7 +106,7 @@ TEST(RtxFrameTimeHistogramTest, aSessionIsSummarisedToATenthOfAMillisecond) {
 }
 
 /// **A frame closes when the next arrives**: its own work, with the arriving frame's whole span, update,
-/// interface, hidden time and hold, since those are what the arrival measured.
+/// interface, hidden time and hold and the states of its thread, since those are what the arrival measured.
 TEST(RtxFrameTimeHistogramTest, aFrameClosesWithTheArrivingFramesSpanUpdateAndHold) {
     FrameSpend behind;
     behind.at(Timing::Frame) = 1.0;
@@ -115,8 +115,13 @@ TEST(RtxFrameTimeHistogramTest, aFrameClosesWithTheArrivingFramesSpanUpdateAndHo
     behind.at(Timing::Walk) = 4.0;
     behind.at(Timing::Interface) = 5.0;
     behind.at(Timing::Hidden) = 6.0;
+    behind.at(Timing::Ran) = 7.0;
     FrameSpend arriving;
     arriving.at(Timing::Frame) = 10.0;
+    arriving.at(Timing::Ran) = 71.0;
+    arriving.at(Timing::Ready) = 72.0;
+    arriving.at(Timing::Named) = 73.0;
+    arriving.at(Timing::Unnamed) = 74.0;
     arriving.at(Timing::Update) = 20.0;
     arriving.at(Timing::Sleep) = 30.0;
     arriving.at(Timing::Walk) = 40.0;
@@ -129,6 +134,10 @@ TEST(RtxFrameTimeHistogramTest, aFrameClosesWithTheArrivingFramesSpanUpdateAndHo
     EXPECT_EQ(closed.at(Timing::Sleep), 30.0);
     EXPECT_EQ(closed.at(Timing::Interface), 50.0);
     EXPECT_EQ(closed.at(Timing::Hidden), 60.0);
+    EXPECT_EQ(closed.at(Timing::Ran), 71.0);
+    EXPECT_EQ(closed.at(Timing::Ready), 72.0);
+    EXPECT_EQ(closed.at(Timing::Named), 73.0);
+    EXPECT_EQ(closed.at(Timing::Unnamed), 74.0);
     EXPECT_EQ(closed.at(Timing::Walk), 4.0) << "the work is the frame behind's";
 }
 

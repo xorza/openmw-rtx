@@ -9,7 +9,7 @@ from dataclasses import dataclass
 # The version the header states as `record` (`RtxTool::sRecordVersion`, which a test holds this to): what a place
 # keeps under `held`, `peak` and `spent`, and the premises its header names under `shared`. A reader of those refuses
 # another; the timings stand under every version.
-VERSION = 4
+VERSION = 5
 
 
 @dataclass(frozen=True)

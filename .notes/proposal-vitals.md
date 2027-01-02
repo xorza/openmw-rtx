@@ -662,8 +662,6 @@ One commit each, and the tree works after every one.
 
 **Threads and files**
 
-9. **The frame's four states**, as rows and in a slow frame's line, with the page faults. Tests: made times add up to
-   the frame, and a stretch that ran in part is counted once.
 10. **Turns, batches, queues and bounds**, upstream's two loops among them, and every thread of the process.
 11. **The files' figures**, the harness's second `FileSystem`, and the claim of `check` that the disk refused nothing.
 12. **The disk that fails**, and the tests that use it. What they find is fixed here. Needs no other step.
@@ -685,3 +683,9 @@ the decisions to a new `docs/vitals.md` and to `docs/harness.md`, the list in `t
 - **`LockOrder`, `DeedLog` and the time ready come with their steps** (14, 16 and 9), so no commit holds a type that
   nothing uses. A recursive mutex knows no holder, as only its last unlock would end it and it does not count them. The
   waits of the file writer's and the chunk supply's own threads, which end by a stop token, are not noted.
+- **The time in calls comes as a row with the files' figures** (11), as nothing notes a call before.
+
+## Found
+
+- On a measured frame the game's thread waited 18.9 ms for the lock "lua worker", held by the Lua thread: a hitch in the
+  tour's legs 3 and 8 in the release build, 258 ms in 70 waits over them.

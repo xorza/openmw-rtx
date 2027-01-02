@@ -10,6 +10,9 @@
 
 #include <apps/openmw/mwrender/rtx/run/framejudge.hpp>
 #include <apps/openmw/mwrender/rtx/run/framereport.hpp>
+#include <components/common/vitals/deed.hpp>
+#include <components/common/vitals/frameshare.hpp>
+#include <components/common/vitals/label.hpp>
 #include <components/debug/longeststage.hpp>
 #include <components/rtx/renderer/framespend.hpp>
 #include <components/rtx/scene/refusal.hpp>
@@ -19,6 +22,9 @@
 
 namespace MWRender {
 namespace {
+using std::chrono::microseconds;
+using std::chrono::milliseconds;
+
 struct FrameJudgeTest : testing::Test {
     Vitals::Board mBoard{ std::span<std::byte>() };
     FrameJudge mJudge{ mBoard, std::chrono::milliseconds(20) };
@@ -83,6 +89,37 @@ TEST_F(FrameJudgeTest, aHitchSaysWhatTheFrameBeforeBroughtAndAScreenIsNone) {
         mRaised[0].mNote,
         "70.0 ms after 40.0: 0 meshes arrived, walk 69.0 trace 1.0 finish 0.0; of the update, world 60.2"
     );
+
+    FrameReport still = frameOf(200.0);
+    still.mShare = { .mTook = milliseconds(200),
+        .mRan = milliseconds(4),
+        .mReady = milliseconds(3),
+        .mNamed = milliseconds(181),
+        .mPagesFetched = 2,
+        .mLongestWait = Common::Deed{ .mDoing = Common::Doing::Lock,
+            .mLabel = "object cache",
+            .mTook = milliseconds(180),
+            .mBy = Common::Label("work queue"),
+            .mByInCalls = milliseconds(176) } };
+    ASSERT_EQ(judge(still).size(), 1u);
+    const std::string stretches = "200.0 ms after 70.0: 0 meshes arrived, walk 199.0 trace 1.0 finish 0.0";
+    EXPECT_EQ(
+        mRaised[0].mNote,
+        stretches + "; waited 180.0 for \"object cache\", held by \"work queue\", 176.0 of it at a file"
+            + "; no CPU free for 3.0; stood 12.0 for no known reason; 2 pages came from the disk"
+    );
+
+    // A job waits for itself, and under a millisecond explains nothing.
+    still.mClosed->at(Rtx::Timing::Frame) = 400.0;
+    still.mShare = { .mTook = milliseconds(4),
+        .mReady = microseconds(999),
+        .mNamed = milliseconds(3),
+        .mLongestWait = Common::Deed{ .mDoing = Common::Doing::Wait,
+            .mLabel = "kernels",
+            .mTook = milliseconds(3),
+            .mBy = Common::Label("kernels") } };
+    ASSERT_EQ(judge(still).size(), 1u);
+    EXPECT_TRUE(mRaised[0].mNote.ends_with("finish 0.0; waited 3.0 for \"kernels\"")) << mRaised[0].mNote;
 
     FrameReport screen = frameOf(10.0);
     screen.mClosed->at(Rtx::Timing::Frame) = 510.0;

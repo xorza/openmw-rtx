@@ -5,6 +5,7 @@
 
 #include <apps/openmw/mwrender/framesaside.hpp>
 #include <components/common/language/cstringview.hpp>
+#include <components/common/vitals/frameshare.hpp>
 #include <components/rtx/renderer/framespend.hpp>
 #include <components/rtx/renderer/frametimehistogram.hpp>
 
@@ -23,6 +24,7 @@ public:
         FrameLedger::Clock::time_point now,
         const AsideSpan& aside,
         FrameLedger::Clock::duration held,
+        const Common::FrameShare& share,
         bool paused
     );
 

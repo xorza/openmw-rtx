@@ -6,12 +6,15 @@
 #include <cstddef>
 #include <format>
 #include <iterator>
+#include <optional>
 #include <span>
 #include <string>
 #include <string_view>
 #include <utility>
 
 #include <components/common/time/clock.hpp>
+#include <components/common/vitals/deed.hpp>
+#include <components/common/vitals/frameshare.hpp>
 #include <components/common/vitals/label.hpp>
 #include <components/rtx/renderer/framespend.hpp>
 #include <components/rtx/scene/refusal.hpp>
@@ -30,7 +33,8 @@ struct Row {
     Common::Label mName;
 };
 
-/// The stretches that close a frame, and the share of one of them that the CPU stood still for the card in.
+/// The stretches that close a frame, the share of one of them that the CPU stood still for the card in, and how else
+/// the game's thread stood still.
 constexpr std::array sRows{
     Row{ Rtx::Timing::Update, "frame: update" },
     Row{ Rtx::Timing::Interface, "frame: interface" },
@@ -42,13 +46,50 @@ constexpr std::array sRows{
     Row{ Rtx::Timing::Present, "frame: present" },
     Row{ Rtx::Timing::Finish, "frame: finish" },
     Row{ Rtx::Timing::Wait, "waited for the card" },
+    Row{ Rtx::Timing::Ready, "frame: no CPU free" },
+    Row{ Rtx::Timing::Named, "frame: waited" },
+    Row{ Rtx::Timing::Unnamed, "frame: stood unnamed" },
 };
+
+/// Shorter than this, standing still explains no slow frame.
+constexpr double sWorthSayingMs = 1.0;
+
+/// Why the thread stood still in `share`, each part that is worth saying.
+void describeStill(const Common::FrameShare& share, std::string& into) {
+    if (const std::optional<Common::Deed>& wait = share.mLongestWait;
+        wait.has_value() && Common::millisecondsOf(wait->mTook) >= sWorthSayingMs) {
+        std::format_to(
+            std::back_inserter(into), "; waited {:.1f} for \"{}\"", Common::millisecondsOf(wait->mTook),
+            wait->mLabel.getText()
+        );
+        if (wait->mBy.has_value() && *wait->mBy != wait->mLabel) {
+            std::format_to(
+                std::back_inserter(into), ", {} by \"{}\"", wait->mDoing == Common::Doing::Lock ? "held" : "ended",
+                wait->mBy->getText()
+            );
+        }
+        if (const double atFile = Common::millisecondsOf(wait->mByInCalls); atFile >= sWorthSayingMs) {
+            std::format_to(std::back_inserter(into), ", {:.1f} of it at a file", atFile);
+        }
+    }
+    const double readyMs = Common::millisecondsOf(share.mReady.value_or(std::chrono::nanoseconds::zero()));
+    if (readyMs >= sWorthSayingMs) {
+        std::format_to(std::back_inserter(into), "; no CPU free for {:.1f}", readyMs);
+    }
+    if (const double unnamedMs = Common::millisecondsOf(share.unnamed()); unnamedMs >= sWorthSayingMs) {
+        std::format_to(std::back_inserter(into), "; stood {:.1f} for no known reason", unnamedMs);
+    }
+    if (share.mPagesFetched.value_or(0) > 0) {
+        std::format_to(std::back_inserter(into), "; {} pages came from the disk", *share.mPagesFetched);
+    }
+}
 } // namespace
 
 FrameJudge::FrameJudge(Vitals::Board& board, const std::chrono::nanoseconds slow)
     : mBoard(board)
     , mSlowMs(Common::millisecondsOf(slow))
-    , mFramesFigure(board.addFigure("frames", Vitals::Unit::Number, Vitals::Kind::Total)) {
+    , mFramesFigure(board.addFigure("frames", Vitals::Unit::Number, Vitals::Kind::Total))
+    , mPagesFigure(board.addFigure("frame: pages from the disk", Vitals::Unit::Number, Vitals::Kind::Total)) {
     mSpent.reserve(sRows.size());
     for (const Row& row : sRows) {
         mSpent.emplace_back(row.mTiming, board.addFigure(row.mName, Vitals::Unit::Share, Vitals::Kind::Total));
@@ -63,6 +104,9 @@ void FrameJudge::judge(const FrameReport& report, const Judges judges) {
             spent.mFigure.set(spent.mSeconds);
         }
     }
+
+    mPages += report.mShare.mPagesFetched.value_or(0);
+    mPagesFigure.set(static_cast<double>(mPages));
 
     judgeContent(report.mRefusals);
     if (judges == Judges::Everything) {
@@ -104,6 +148,7 @@ void FrameJudge::judgeTime(const FrameReport& report) {
             std::back_inserter(mNote), "; of the update, {} {:.1f}", report.mStage->mName, report.mStage->mMs
         );
     }
+    describeStill(report.mShare, mNote);
 
     mSubject.clear();
     std::format_to(std::back_inserter(mSubject), "led by {}", Rtx::sTimings.name(Rtx::leadingStretch(spend)));

@@ -101,6 +101,8 @@ private:
 
     Vitals::Figure mFramesFigure;
     std::uint64_t mFrames = 0;
+    Vitals::Figure mPagesFigure;
+    std::uint64_t mPages = 0;
     std::vector<Spent> mSpent;
 
     /// The last frame judged for its time, which a hitch stands out from, and the meshes the last frame brought.

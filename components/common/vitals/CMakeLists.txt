@@ -6,8 +6,10 @@ openmw_add_library(
         threadvitals.cpp
     HEADERS
         deed.hpp
+        frameshare.hpp
         label.hpp
         roletallies.hpp
+        threadclock.hpp
         threadslot.hpp
         threadvitals.hpp
         timespread.hpp

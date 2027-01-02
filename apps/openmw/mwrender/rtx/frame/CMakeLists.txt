@@ -2,6 +2,7 @@ openmw_add_library(
     openmw-rtx-game-frame
     OBJECTS
     DEPENDS
+        openmw-common-vitals
         openmw-common-language
         openmw-lib
         openmw-components

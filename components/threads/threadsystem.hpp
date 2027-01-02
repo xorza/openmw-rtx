@@ -18,6 +18,7 @@
 #include <components/common/locking/mutex.hpp>
 #include <components/common/vitals/label.hpp>
 #include <components/common/vitals/roletallies.hpp>
+#include <components/common/vitals/threadclock.hpp>
 #include <components/common/vitals/threadvitals.hpp>
 #include <components/platform/thread.hpp>
 
@@ -253,7 +254,9 @@ private:
     mutable Mutex mRolesMutex{ "kinds of thread" };
     std::vector<std::unique_ptr<Role>> mRoles;
 
-    /// The thread that made this, which draws the frames.
+    std::unique_ptr<Common::ThreadClock> mOwnClock;
+
+    /// The thread that made this, which draws the frames: its time is told apart.
     Common::ThreadVitals mOwn;
 };
 } // namespace Threads

@@ -58,6 +58,7 @@
 #include <components/common/language/result.hpp>
 #include <components/common/random/rng.hpp>
 #include <components/common/text/algorithm.hpp>
+#include <components/common/vitals/threadvitals.hpp>
 #include <components/compiler/extensions0.hpp>
 #include <components/debug/debuglog.hpp>
 #include <components/debug/framestats.hpp>
@@ -821,6 +822,7 @@ void OMW::Engine::go() {
         const std::uint32_t frameNumber = mRenderer->getFrameStamp().getFrameNumber();
 
         if (!frame(frameNumber, static_cast<float>(dt))) {
+            const Common::WaitScope waited("a hidden window");
             std::this_thread::sleep_for(std::chrono::milliseconds(5));
             continue;
         }

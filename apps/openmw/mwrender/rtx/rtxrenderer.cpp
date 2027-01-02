@@ -55,6 +55,7 @@
 #include <apps/openmw/mwworld/esmstore.hpp>
 #include <apps/openmw/mwworld/ptr.hpp>
 #include <components/common/time/clock.hpp>
+#include <components/common/vitals/threadvitals.hpp>
 #include <components/contentstore/store.hpp>
 #include <components/convert/convert.hpp>
 #include <components/crashcatcher/crash.hpp>
@@ -992,7 +993,8 @@ void RtxRenderer::drawFrame(const SceneFrame& frame, const AsideSpan& aside) {
     // of the first traced frame after it reporting the whole gap.
     const std::chrono::steady_clock::time_point arrived = std::chrono::steady_clock::now();
     report.mArrived = arrived;
-    const FrameLedger::Arrival arrival = mTimes.arrive(arrived, aside, getLastHold(), frame.mPaused);
+    report.mShare = Common::ThreadVitals::ofThisThread()->takeFrameShare();
+    const FrameLedger::Arrival arrival = mTimes.arrive(arrived, aside, getLastHold(), report.mShare, frame.mPaused);
     report.mSpend = arrival.mSpend;
     report.mClosed = arrival.mClosed;
 

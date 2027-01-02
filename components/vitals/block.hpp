@@ -21,7 +21,7 @@ inline constexpr std::size_t sMomentsKept = 120;
 inline constexpr std::size_t sFigureNameRoom = 40;
 inline constexpr std::size_t sFlagNameRoom = 32;
 inline constexpr std::size_t sSubjectRoom = 256;
-inline constexpr std::size_t sNoteRoom = 192;
+inline constexpr std::size_t sNoteRoom = 384;
 
 struct FigureRow {
     /// Not a number until it is first set.

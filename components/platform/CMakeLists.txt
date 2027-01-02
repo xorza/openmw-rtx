@@ -70,6 +70,7 @@ openmw_add_library(
     DEPENDS
         openmw-common-bytes
         openmw-common-language
+        openmw-common-vitals
     PRIVATE_DEPENDS
         openmw-common-text
     LINKS

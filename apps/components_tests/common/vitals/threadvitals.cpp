@@ -11,8 +11,10 @@
 #include <components/common/locking/condition.hpp>
 #include <components/common/locking/mutex.hpp>
 #include <components/common/vitals/deed.hpp>
+#include <components/common/vitals/frameshare.hpp>
 #include <components/common/vitals/label.hpp>
 #include <components/common/vitals/roletallies.hpp>
+#include <components/common/vitals/threadclock.hpp>
 #include <components/common/vitals/threadslot.hpp>
 #include <components/common/vitals/threadvitals.hpp>
 
@@ -167,6 +169,86 @@ TEST_F(ThreadVitalsTest, aThreadPastTheLastSlotNotesAllTheSame) {
         EXPECT_EQ(tallyOf(Doing::Call, "read")->mCount, 1u);
     }
     std::ranges::for_each(taken, &ThreadSlot::giveBack);
+}
+
+/// A clock whose every moment the test states, in milliseconds.
+class StatedClock final : public ThreadClock {
+public:
+    ThreadMoment read() override { return mNow; }
+
+    /// Lets `took` pass, of which the thread ran `ran` and was ready for `ready`.
+    void pass(const milliseconds took, const milliseconds ran, const milliseconds ready) {
+        mNow.mAt += took;
+        mNow.mRan += ran;
+        *mNow.mReady += ready;
+    }
+
+    ThreadMoment mNow{ .mReady = nanoseconds::zero(), .mPagesFetched = 5 };
+};
+
+/// **The states add up to the time that passed, and only what stood still counts as named.** 10 ms: 2 ran outside
+/// anything; a wait of 5 in which 1 ran and 1 was ready, so 3 are named; 3 more with nothing noted, 1 of them ready, so
+/// 2 are unnamed. Ran 3 + ready 2 + named 3 + unnamed 2 = 10.
+TEST_F(ThreadVitalsTest, aFramesStatesAddUpToTheFrame) {
+    StatedClock clock;
+    clock.mNow.mRan = milliseconds(500);
+    ThreadVitals own("frame", mTallies, &clock);
+
+    clock.pass(milliseconds(2), milliseconds(2), milliseconds(0));
+    {
+        const WaitScope waited("the card");
+        clock.pass(milliseconds(5), milliseconds(1), milliseconds(1));
+    }
+    clock.pass(milliseconds(3), milliseconds(0), milliseconds(1));
+    clock.mNow.mPagesFetched = 7;
+
+    const FrameShare share = own.takeFrameShare();
+    EXPECT_EQ(share.mTook, milliseconds(10));
+    EXPECT_EQ(share.mRan, milliseconds(3));
+    EXPECT_EQ(share.mReady, milliseconds(2));
+    EXPECT_EQ(share.mNamed, milliseconds(3));
+    EXPECT_EQ(share.unnamed(), milliseconds(2));
+    EXPECT_EQ(share.mPagesFetched, 2u);
+    ASSERT_TRUE(share.mLongestWait.has_value());
+    EXPECT_EQ(share.mLongestWait->mLabel, Label("the card"));
+    EXPECT_EQ(share.mLongestWait->mTook, milliseconds(5)) << "whole, run or not";
+
+    clock.pass(milliseconds(4), milliseconds(4), milliseconds(0));
+    const FrameShare next = own.takeFrameShare();
+    EXPECT_EQ(next.mTook, milliseconds(4)) << "since the last";
+    EXPECT_EQ(next.mRan, milliseconds(4));
+    EXPECT_EQ(next.mNamed, milliseconds(0));
+    EXPECT_FALSE(next.mLongestWait.has_value());
+}
+
+/// **A stretch inside another is counted once**, and a call is no wait: 6 ms of a call with a wait of 4 in it, and a
+/// wait of 1 after it, which is the longest of those that lay in no other. Where the system says nothing of the time
+/// ready, it is among the unnamed.
+TEST_F(ThreadVitalsTest, aStretchInsideAnotherIsCountedOnce) {
+    StatedClock clock;
+    ThreadVitals own("frame", mTallies, &clock);
+    {
+        const Stretch call(Doing::Call, "read");
+        clock.pass(milliseconds(2), milliseconds(0), milliseconds(0));
+        const WaitScope waited("inside");
+        clock.pass(milliseconds(4), milliseconds(0), milliseconds(0));
+    }
+    {
+        const WaitScope waited("after");
+        clock.pass(milliseconds(1), milliseconds(0), milliseconds(0));
+    }
+    clock.pass(milliseconds(3), milliseconds(0), milliseconds(0));
+    clock.mNow.mReady.reset();
+    clock.mNow.mPagesFetched.reset();
+
+    const FrameShare share = own.takeFrameShare();
+    EXPECT_EQ(share.mNamed, milliseconds(7));
+    EXPECT_EQ(share.unnamed(), milliseconds(3));
+    EXPECT_FALSE(share.mReady.has_value());
+    EXPECT_FALSE(share.mPagesFetched.has_value());
+    ASSERT_TRUE(share.mLongestWait.has_value());
+    EXPECT_EQ(share.mLongestWait->mLabel, Label("after"));
+    EXPECT_EQ(tallyOf(Doing::Wait, "inside")->mSum, milliseconds(4)) << "noted all the same";
 }
 } // namespace
 } // namespace Common

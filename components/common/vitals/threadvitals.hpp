@@ -1,10 +1,13 @@
 #pragma once
 
 #include <chrono>
+#include <cstdint>
 #include <optional>
 
 #include "deed.hpp"
+#include "frameshare.hpp"
 #include "label.hpp"
+#include "threadclock.hpp"
 
 namespace Common {
 class RoleTallies;
@@ -15,7 +18,9 @@ class ThreadSlot;
 /// notes nothing. One made where another stands takes its place until it goes.
 class ThreadVitals {
 public:
-    ThreadVitals(Label role, RoleTallies& tallies);
+    /// @param clock this thread's, where its time is to be told apart (`takeFrameShare`): read at both ends of each
+    ///     stretch, which costs about a microsecond, so for a thread that waits seldom.
+    ThreadVitals(Label role, RoleTallies& tallies, ThreadClock* clock = nullptr);
     ~ThreadVitals();
     ThreadVitals(const ThreadVitals&) = delete;
     ThreadVitals& operator=(const ThreadVitals&) = delete;
@@ -27,8 +32,21 @@ public:
 
     void note(const Deed& deed);
 
+    /// What the thread's time went to since this was last asked, or since these were made. Only of one with a clock,
+    /// and inside no stretch.
+    FrameShare takeFrameShare();
+
 private:
     friend class Stretch;
+
+    /// What a thread whose time is told apart has come to.
+    struct Measured {
+        ThreadClock& mClock;
+        ThreadMoment mBegan;
+        std::uint32_t mDepth = 0;
+        std::chrono::nanoseconds mNamed{};
+        std::optional<Deed> mLongestWait = std::nullopt;
+    };
 
     // Which thread asks is the answer itself, so these belong to none that could hand them on.
     static inline constinit thread_local ThreadVitals* sOfThisThread = nullptr;
@@ -37,6 +55,7 @@ private:
     RoleTallies& mTallies;
     ThreadSlot* mSlot;
     ThreadVitals* mBefore;
+    std::optional<Measured> mMeasured;
 };
 
 /// **A stretch in which the thread stands still or may**, noted as it ends.
@@ -57,6 +76,9 @@ private:
     std::chrono::nanoseconds mOnInCalls{};
     bool mOnIsIdle = false;
     Deed mDeed;
+
+    /// Of a thread whose time is told apart.
+    ThreadMoment mBegan;
 };
 
 /// A wait that is no lock's and no `Condition`'s: the card, a future, a sleep.

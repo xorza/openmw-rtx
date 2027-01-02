@@ -121,7 +121,7 @@ TEST(RtxNavFiguresTest, theHeaderNamesWhatTwoRecordsAgreeOn) {
     };
     EXPECT_EQ(
         recordHeaderLine(premises),
-        R"({"header": {"record": 4, "shared": ["kind", "asserts", "cpus", "cell", "every", "content"], )"
+        R"({"header": {"record": 5, "shared": ["kind", "asserts", "cpus", "cell", "every", "content"], )"
         R"("build": "49 \"x\"", "kind": "build", "asserts": true, "cpus": 16, "cell": "-2,-9", "every": 8, )"
         R"("content": ["Morrowind.esm", "Tribunal.esm"]}})"
         "\n"

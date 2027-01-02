@@ -19,7 +19,8 @@
 namespace Threads {
 ThreadSystem::ThreadSystem(const std::size_t cpus)
     : mCpus(cpus)
-    , mOwn("main", roleOf("main").mTallies) {
+    , mOwnClock(Platform::clockOfThisThread())
+    , mOwn("main", roleOf("main").mTallies, mOwnClock.get()) {
     assert(cpus >= 1 && "a process with no CPU");
 }
 

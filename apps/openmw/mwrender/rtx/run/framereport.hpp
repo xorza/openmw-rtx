@@ -6,6 +6,7 @@
 
 #include <glm/vec3.hpp>
 
+#include <components/common/vitals/frameshare.hpp>
 #include <components/contentstore/store.hpp>
 #include <components/debug/longeststage.hpp>
 #include <components/rtx/frame/reconstruction.hpp>
@@ -58,6 +59,9 @@ struct FrameReport {
 
     /// The stage of the game's update that the span closed by this frame stood longest in.
     std::optional<Debug::Stage> mStage{};
+
+    /// What states the game's thread was in over the span closed by this frame.
+    Common::FrameShare mShare{};
 
     /// What the hand-over did — rebuilt the scene from nothing, which a crossing is counted by,
     /// appended what arrived, or placed what was there — and what it built and described.

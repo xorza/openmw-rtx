@@ -72,3 +72,17 @@ happened to. What threads of one name noted is added up for that kind of thread 
   where the read began after the wait did.
 - **The threads' slots are the process's own table** (`Common::ThreadSlot`), so a lock may name one whose thread is gone.
 - **A worker that waits for work by its stop token notes nothing.** It stands in nobody's way.
+
+## What state the frame's thread was in
+
+- **Four states make the whole frame**: it ran, it was ready and no CPU was free, it stood in a wait or a call with a
+  name, or it stood still and nothing says why. The last is what finds the faults nobody thought of: the driver's own
+  locks, the heap's, a page fetched from a disk. They are rows beside the frame's stretches (`Rtx::Timing`), which an A/B
+  compares like any other.
+- **Only what stood still counts as named.** A thread that was woken still waits for a CPU, and a read from memory runs
+  on one; counted whole, the same millisecond would be in two rows. So this thread reads its clocks at both ends of a
+  named stretch, a microsecond each, and no other thread does.
+- **Windows' cycles, not its times.** A thread's times move there in ticks of 15.6 ms, longer than a frame. It does not
+  say how long a thread stood ready, so there that time is among the unnamed.
+- **A slow frame says what it waited for**, who held it, and how much of that was spent at a file, so "it stutters" in a
+  player's log arrives with its reason.

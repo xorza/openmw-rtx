@@ -33,6 +33,7 @@ openmw_add_library(
         openmw-vfs
         openmw-platform
     PRIVATE_DEPENDS
+        openmw-common-vitals
         openmw-common-time
         openmw-rtx-shaders
         openmw-rtx-preprocess
