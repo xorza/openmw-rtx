@@ -14,6 +14,7 @@ Each system's decisions stand in a document of its own:
 - [`docs/navigator.md`](navigator.md): where actors can walk, its tiles, and their preparation
 - [`docs/interface.md`](interface.md): the interface's backend, HDR, the live scale and font size
 - [`docs/harness.md`](harness.md): `openmw-rtxtool` and the tests
+- [`docs/vitals.md`](vitals.md): what the game knows of how it is doing, and who is told
 - [`docs/build.md`](build.md): the build; [`docs/settings.md`](settings.md): the settings; [`docs/look.md`](look.md):
   the launcher's look
 

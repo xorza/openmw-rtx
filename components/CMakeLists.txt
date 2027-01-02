@@ -1253,6 +1253,7 @@ target_sources(
 include("${PROJECT_SOURCE_DIR}/cmake/Libraries.cmake")
 
 add_subdirectory(common)
+add_subdirectory(vitals)
 add_subdirectory(platform)
 add_subdirectory(disk)
 add_subdirectory(threads)

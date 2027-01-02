@@ -659,9 +659,6 @@ One commit each, and the tree works after every one.
 
 **The board**
 
-2. **`components/vitals`**: figures, history, limits, incidents, the block. Tests: a figure read from a second mapping;
-   a limit at its bound and just past it, for its time and a second less; a total judged by its rate; the 513th
-   incident; a gap in the samples.
 3. **`main` makes a board, and the crash monitor reads it**, for a crash, a hang and a kill, and so does `omw crash`.
    Tests: each of the three ends with the words in the log, on both systems; an issue too long loses the board's words
    before the summary's.

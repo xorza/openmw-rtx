@@ -5,6 +5,7 @@ openmw_add_library(
     HEADERS
         algorithm.hpp
         conversion.hpp
+        cut.hpp
         format.hpp
         lower.hpp
         messageformatparser.hpp

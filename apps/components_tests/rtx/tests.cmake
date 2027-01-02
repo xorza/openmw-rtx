@@ -11,6 +11,9 @@ target_sources(
         common/locking/condition.cpp
         common/locking/mutex.cpp
         common/vitals/label.cpp
+        common/text/cut.cpp
+        vitals/board.cpp
+        vitals/describe.cpp
         common/containers/leasedpool.cpp
         common/containers/steadymap.cpp
         common/containers/classanswers.cpp

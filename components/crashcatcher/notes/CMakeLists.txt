@@ -5,6 +5,7 @@ openmw_add_library(
     DEPENDS
         openmw-common-language
     PRIVATE_DEPENDS
+        openmw-common-text
         openmw-platform
     SOURCES
         crashnote.cpp

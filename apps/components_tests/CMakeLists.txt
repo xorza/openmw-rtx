@@ -257,6 +257,7 @@ target_link_libraries(
         openmw-contentstore
         openmw-dlss
         openmw-startup
+        openmw-vitals
         openmw-nav
         openmw-nav-corpus
         openmw-nav-debugdraw
