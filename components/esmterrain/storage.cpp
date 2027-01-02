@@ -45,6 +45,43 @@ UniqueTextureId getTextureIdAt(const LandObject* land, std::size_t x, std::size_
 
     return { tex, land->getPlugin() };
 }
+
+/// Which samples of which cells a chunk's vertices are.
+struct ChunkSamples {
+    // LOD level n means every 2^n-th vertex is kept
+    std::size_t mSampleSize;
+    std::size_t mLandSize;
+    std::size_t mVertsPerSide;
+    std::int32_t mStartCellX;
+    std::int32_t mStartCellY;
+    std::size_t mBeginX;
+    std::size_t mBeginY;
+    std::size_t mDistance;
+
+    ChunkSamples(std::int32_t lodLevel, float size, const osg::Vec2f& center, ESM::RefId worldspace) {
+        if (lodLevel < 0 || 63 < lodLevel) {
+            throw std::invalid_argument("Invalid terrain lod level: " + std::to_string(lodLevel));
+        }
+
+        if (size <= 0) {
+            throw std::invalid_argument("Invalid terrain size: " + std::to_string(size));
+        }
+
+        mSampleSize = std::size_t{ 1 } << lodLevel;
+        mLandSize = static_cast<std::size_t>(ESM::getLandSize(worldspace));
+        mVertsPerSide
+            = static_cast<std::size_t>(size * static_cast<float>((mLandSize - 1)) / static_cast<float>(mSampleSize))
+            + 1;
+        const osg::Vec2f origin = center - osg::Vec2f(size, size) * 0.5f;
+        mStartCellX = static_cast<std::int32_t>(std::floor(origin.x()));
+        mStartCellY = static_cast<std::int32_t>(std::floor(origin.y()));
+        mBeginX
+            = static_cast<std::size_t>((origin.x() - static_cast<float>(mStartCellX)) * static_cast<float>(mLandSize));
+        mBeginY
+            = static_cast<std::size_t>((origin.y() - static_cast<float>(mStartCellY)) * static_cast<float>(mLandSize));
+        mDistance = static_cast<std::size_t>(size * static_cast<float>((mLandSize - 1))) + 1;
+    }
+};
 } // namespace
 
 class LandCache {
@@ -257,6 +294,60 @@ void Storage::fixColour(
     }
 }
 
+void Storage::fillPositions(
+    std::int32_t lodLevel,
+    float size,
+    const osg::Vec2f& center,
+    ESM::RefId worldspace,
+    osg::Vec3Array& positions
+) {
+    const ChunkSamples samples(lodLevel, size, center, worldspace);
+    const std::size_t landSize = samples.mLandSize;
+    const std::size_t numVerts = samples.mVertsPerSide;
+    positions.resize(numVerts * numVerts);
+
+    const bool alteration = useAlteration();
+    const std::int32_t landSizeInUnits = ESM::getCellSize(worldspace);
+    std::pair lastCell{ samples.mStartCellX, samples.mStartCellY };
+    std::shared_ptr<const LandObject> land
+        = getLand(ESM::ExteriorCellLocation(lastCell.first, lastCell.second, worldspace));
+    const ESM::LandData* heightData = land != nullptr ? land->getData(ESM::Land::DATA_VHGT) : nullptr;
+    bool validHeightDataExists = land != nullptr;
+
+    const auto handleSample = [&](std::size_t cellShiftX, std::size_t cellShiftY, std::size_t row, std::size_t col,
+                                  std::size_t vertX, std::size_t vertY) {
+        const std::pair cell{ samples.mStartCellX + static_cast<std::int32_t>(cellShiftX),
+            samples.mStartCellY + static_cast<std::int32_t>(cellShiftY) };
+        if (lastCell != cell) {
+            land = getLand(ESM::ExteriorCellLocation(cell.first, cell.second, worldspace));
+            heightData = land != nullptr ? land->getData(ESM::Land::DATA_VHGT) : nullptr;
+            validHeightDataExists = validHeightDataExists || land != nullptr;
+            lastCell = cell;
+        }
+
+        float height = defaultHeight;
+        if (heightData != nullptr) {
+            height = heightData->getHeights()[col * landSize + row];
+        }
+        if (alteration) {
+            height += getAlteredHeight(static_cast<std::int32_t>(col), static_cast<std::int32_t>(row));
+        }
+
+        positions[vertX * numVerts + vertY] = osg::Vec3f(
+            (static_cast<float>(vertX) / static_cast<float>(numVerts - 1) - 0.5f) * size
+                * static_cast<float>(landSizeInUnits),
+            (static_cast<float>(vertY) / static_cast<float>(numVerts - 1) - 0.5f) * size
+                * static_cast<float>(landSizeInUnits),
+            height
+        );
+    };
+    sampleCellGrid(landSize, samples.mSampleSize, samples.mBeginX, samples.mBeginY, samples.mDistance, handleSample);
+
+    if (!validHeightDataExists && ESM::isEsm4Ext(worldspace)) {
+        std::ranges::fill(positions, osg::Vec3f());
+    }
+}
+
 void Storage::fillVertexBuffers(
     std::int32_t lodLevel,
     float size,
@@ -266,42 +357,29 @@ void Storage::fillVertexBuffers(
     osg::Vec3Array& normals,
     osg::Vec4ubArray& colours
 ) {
-    if (lodLevel < 0 || 63 < lodLevel) {
-        throw std::invalid_argument("Invalid terrain lod level: " + std::to_string(lodLevel));
-    }
+    fillPositions(lodLevel, size, center, worldspace, positions);
 
-    if (size <= 0) {
-        throw std::invalid_argument("Invalid terrain size: " + std::to_string(size));
-    }
+    const ChunkSamples samples(lodLevel, size, center, worldspace);
+    const std::size_t cellSize = samples.mLandSize;
+    const std::size_t numVerts = samples.mVertsPerSide;
+    const std::int32_t startCellX = samples.mStartCellX;
+    const std::int32_t startCellY = samples.mStartCellY;
 
-    // LOD level n means every 2^n-th vertex is kept
-    const std::size_t sampleSize = std::size_t{ 1 } << lodLevel;
-    const auto cellSize = static_cast<std::size_t>(ESM::getLandSize(worldspace));
-    const std::size_t numVerts
-        = static_cast<std::size_t>(size * static_cast<float>((cellSize - 1)) / static_cast<float>(sampleSize)) + 1;
-
-    positions.resize(numVerts * numVerts);
     normals.resize(numVerts * numVerts);
     colours.resize(numVerts * numVerts);
 
     const bool alteration = useAlteration();
-    const std::int32_t landSizeInUnits = ESM::getCellSize(worldspace);
-    const osg::Vec2f origin = center - osg::Vec2f(size, size) * 0.5f;
-    const auto startCellX = static_cast<std::int32_t>(std::floor(origin.x()));
-    const auto startCellY = static_cast<std::int32_t>(std::floor(origin.y()));
     LandCache cache(startCellX - 1, startCellY - 1, static_cast<std::size_t>(std::ceil(size)) + 2);
     std::pair lastCell{ startCellX, startCellY };
     const LandObject* land = getLand(ESM::ExteriorCellLocation(startCellX, startCellY, worldspace), cache);
     const ESM::LandData* heightData = nullptr;
     const ESM::LandData* normalData = nullptr;
     const ESM::LandData* colourData = nullptr;
-    bool validHeightDataExists = false;
 
     if (land != nullptr) {
         heightData = land->getData(ESM::Land::DATA_VHGT);
         normalData = land->getData(ESM::Land::DATA_VNML);
         colourData = land->getData(ESM::Land::DATA_VCLR);
-        validHeightDataExists = true;
     }
 
     const auto handleSample = [&](std::size_t cellShiftX, std::size_t cellShiftY, std::size_t row, std::size_t col,
@@ -322,30 +400,12 @@ void Storage::fillVertexBuffers(
                 heightData = land->getData(ESM::Land::DATA_VHGT);
                 normalData = land->getData(ESM::Land::DATA_VNML);
                 colourData = land->getData(ESM::Land::DATA_VCLR);
-                validHeightDataExists = true;
             }
 
             lastCell = cell;
         }
 
-        float height = defaultHeight;
-        if (heightData != nullptr) {
-            height = heightData->getHeights()[col * cellSize + row];
-        }
-        if (alteration) {
-            height += getAlteredHeight(static_cast<std::int32_t>(col), static_cast<std::int32_t>(row));
-        }
-
         const std::size_t vertIndex = vertX * numVerts + vertY;
-
-        positions[vertIndex] = osg::Vec3f(
-            (static_cast<float>(vertX) / static_cast<float>(numVerts - 1) - 0.5f) * size
-                * static_cast<float>(landSizeInUnits),
-            (static_cast<float>(vertY) / static_cast<float>(numVerts - 1) - 0.5f) * size
-                * static_cast<float>(landSizeInUnits),
-            height
-        );
-
         const std::size_t srcArrayIndex = col * cellSize * 3 + row * 3;
 
         osg::Vec3f normal(0, 0, 1);
@@ -393,17 +453,7 @@ void Storage::fillVertexBuffers(
         colours[vertIndex] = color;
     };
 
-    const auto beginX
-        = static_cast<std::size_t>((origin.x() - static_cast<float>(startCellX)) * static_cast<float>(cellSize));
-    const auto beginY
-        = static_cast<std::size_t>((origin.y() - static_cast<float>(startCellY)) * static_cast<float>(cellSize));
-    const std::size_t distance = static_cast<std::size_t>(size * static_cast<float>((cellSize - 1))) + 1;
-
-    sampleCellGrid(cellSize, sampleSize, beginX, beginY, distance, handleSample);
-
-    if (!validHeightDataExists && ESM::isEsm4Ext(worldspace)) {
-        std::ranges::fill(positions, osg::Vec3f());
-    }
+    sampleCellGrid(cellSize, samples.mSampleSize, samples.mBeginX, samples.mBeginY, samples.mDistance, handleSample);
 }
 
 VFS::Path::Normalized Storage::getTextureName(UniqueTextureId id) {

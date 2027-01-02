@@ -57,6 +57,7 @@ target_sources(
         esmloader/esmdata.cpp
         esmloader/load.cpp
         esmloader/record.cpp
+        esmterrain/storage.cpp
         esmterrain/testgridsampling.cpp
         fallback/testfallback.cpp
         fallback/validate.cpp

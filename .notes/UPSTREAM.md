@@ -160,6 +160,9 @@ Accessors, stamps and hooks on state upstream already keeps:
   `removeFromCache`, so the preparation lets a model go with the last job that reads it.
 - `components/settings`, the launcher and the settings window name the upscaler's choice and mode out of
   `components/upscaling`, a library that links nothing back.
+- **A chunk's positions are filled without its normals** (`Terrain::Storage::fillPositions`, which `fillVertexBuffers`
+  starts with). A ray cast's ground needs no more, and the normals along a cell's border read the neighbours' land
+  records from the disk, on the frame's thread as the cell stood.
 - Both grounds agree on the terrain's height, solved in double. `Platform::init` tunes the heap too.
   `components/platform/filestdio.cpp`, for a system the fork does not build for, is deleted.
 
