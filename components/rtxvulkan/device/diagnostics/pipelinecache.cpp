@@ -319,7 +319,7 @@ void PipelineCache::sweep() const {
 
         // A directory somebody named `rtx-something` is not this renderer's to remove, and
         // neither is a link: what is swept is the kind of thing `write` leaves.
-        if (entry.mKind != Disk::Entry::Kind::File) {
+        if (entry.mKind != Disk::Entry::Kind::File || entry.mIsLink) {
             continue;
         }
 

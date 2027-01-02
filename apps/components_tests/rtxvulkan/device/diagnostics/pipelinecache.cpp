@@ -11,6 +11,7 @@
 #include <span>
 #include <string>
 #include <string_view>
+#include <system_error>
 #include <vector>
 
 #include <gtest/gtest.h>
@@ -348,7 +349,19 @@ TEST_F(RtxPipelineCacheTest, theNameCarriesTheShadersAndOtherCachesAreKeptToABou
         crashed, std::filesystem::file_time_type::clock::now() - std::chrono::hours(24 * 30)
     );
 
+    // A link somebody made, to a file older than every cache. Windows lets only some make one.
+    const std::filesystem::path elsewhere = scratch / "elsewhere";
+    std::ofstream(elsewhere) << "kept";
+    std::filesystem::last_write_time(
+        elsewhere, std::filesystem::file_time_type::clock::now() - std::chrono::hours(24 * 30)
+    );
+    const std::filesystem::path linked = cacheDirectory / "rtx-linked.pipelinecache";
+    std::error_code refused;
+    std::filesystem::create_symlink(elsewhere, linked, refused);
+
     only(shaders);
+
+    EXPECT_EQ(std::filesystem::remove(linked), !refused) << "a link was swept";
 
     after = filesIn(cacheDirectory);
     EXPECT_EQ(after.size(), 6u) << "this run's cache, the four kept beside it, and the file that is not ours";
