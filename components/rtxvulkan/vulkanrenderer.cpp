@@ -940,11 +940,13 @@ void VulkanRenderer::traceFrame(
 
     // Every history is worthless after a jump no motion vector can describe: through a door, a
     // reprojection would fetch one room onto another. Spent here, by the frame it describes. The frame after
-    // an eye lost is not said: it follows every such loss, whose own line stands a frame above it.
+    // an eye lost is not said: it follows every such loss, whose own line stands a frame above it. Nor is a loss
+    // that goes on, as a run's warm-up holds one on every frame.
     const Rtx::FramePast past = mDescriber.takePast(options.mLoss);
-    if (past.losesAny() && past != Rtx::FramePast::afterEyeLost()) {
+    if (past.losesAny() && past != Rtx::FramePast::afterEyeLost() && past != mPastBefore) {
         Log(Debug::Verbose) << "History reset by " << Rtx::describe(past);
     }
+    mPastBefore = past;
 
     const std::optional<Rtx::FrameBefore> before = mDescriber.reprojectingFrom(past, camera, world.getOrigin());
     Rtx::Shaders::VisibilityConstants sampled = Rtx::sampleFrame(
