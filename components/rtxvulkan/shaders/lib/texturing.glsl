@@ -96,7 +96,7 @@ float worldPerSheetOf(vec2 uv[3], vec4 transform, float area)
 /// point, which is what the eye's motion measured to that point promises (`storedMotionOf`). A frame laid off
 /// the mesh's tangents, unit and square, parts from the sheet wherever the texture is stretched, sheared or
 /// turned against them, and the history a temporal filter fetched along the motion was another texel's: the
-/// stone swam under every step aside (`docs/research/2026-11-21-relief-frame-swim.md`).
+/// stone swam under every step aside (`.notes/research/2026-11-21-relief-frame-swim.md`).
 ///
 /// **Up along the shading normal**, a height over the plane carried to the plane's square, so the relief bends
 /// with a smooth mesh and parts at none of its edges, while a point of it stays one point whichever ray finds

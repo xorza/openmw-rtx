@@ -168,7 +168,7 @@ bool candidateStops(Candidate candidate, TriangleEdges edges, vec3 direction, fl
     // multiplies the dark map's in before `alphaTest` and `resolve` multiplies it into what the eye sees of the
     // hit. A dark map whose alpha falls below solid stands on one material of every content measured, a glow sheet,
     // and its read held 16 registers in every stage that walks past a pane
-    // (`docs/research/2026-11-19-one-kernel-registers.md`): what it changes is how much that sheet lets past.
+    // (`.notes/research/2026-11-19-one-kernel-registers.md`): what it changes is how much that sheet lets past.
     const float painted = sampleAt(material.mDiffuse, point).a;
 
     // **Tested as the rasterizer tests it**, with the alpha raised by a quarter a level the read stands
@@ -279,7 +279,7 @@ SceneAnswer unansweredScene()
 
 /// **The one traversal loop**, which every query in this file runs through: AMD's Windows compiler writes a
 /// whole software traversal at every site that drives one, and a stage that held fifty of them did not
-/// compile in 52 GB (`docs/research/2026-10-19-amd-windows-trace-compile-memory.md`).
+/// compile in 52 GB (`.notes/research/2026-10-19-amd-windows-trace-compile-memory.md`).
 ///
 /// **The candidate loop runs to completion.** It confirms every hit that lands on the material rather than in
 /// one of its holes and, where the request asks, walks past a translucent one keeping what it let through
@@ -334,7 +334,7 @@ SceneAnswer queryScene(SceneQuery asked)
 /// How many see-through layers one traversal of the eye's peel keeps ahead (`queryLayers`), the nearest first:
 /// **four**. At a crystal's cluster, four to ten layers on a third of its pixels, two gave the handheld back a quarter
 /// of what eight did and four four-fifths; eight cost a room of one layer a pixel 0.9 ms of the handheld's trace, and
-/// four 0.2 ms (`docs/research/2026-11-30-panes-and-paint-bench.md`).
+/// four 0.2 ms (`.notes/research/2026-11-30-panes-and-paint-bench.md`).
 const uint LAYERS_KEPT = 4u;
 
 /// Where a slot of `Layers` stands that holds no layer: past every distance a ray reaches.
@@ -778,7 +778,7 @@ LayerWeight layerWeightOf(SceneAnswer met, SceneQuery asked)
     triangleUvs(hit.mCorner, uv);
     // **The eye in the relief's frame made ahead of the sheet's point**, which the shift takes: the frame reads the
     // cone's two gradients and the hit's normal, and made past the point they stood through its arithmetic, where the
-    // eye's stage peaks, a wave of it with a relief on RADV (`docs/research/2026-12-03-resolve-order-registers.md`).
+    // eye's stage peaks, a wave of it with a relief on RADV (`.notes/research/2026-12-03-resolve-order-registers.md`).
     const bool shifted
         = readsNormalMap(hit, material, detailed, NORMAL_MAP_MARCHES) && (material.mFlags & MATERIAL_PARALLAX) != 0u;
     vec3 eye = vec3(0.0);

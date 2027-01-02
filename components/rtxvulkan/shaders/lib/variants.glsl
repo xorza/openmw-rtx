@@ -18,7 +18,7 @@
 //
 // **The sun, the moons and a mod's maps are no constants**: their tests (`sunUp`, `moonsUp`, `MATERIAL_MOD_MAPS`)
 // stand alone, as a kernel compiled with them in holds no more registers on RADV than one without, in every stage,
-// and on AMD's Windows driver only beside the sea (`docs/research/2026-11-19-one-kernel-registers.md`). **Nor is a
+// and on AMD's Windows driver only beside the sea (`.notes/research/2026-11-19-one-kernel-registers.md`). **Nor is a
 // dark map's alpha**: a see-through hit's coverage is the diffuse's alpha
 // alone, as its cut is (`candidateStops`).
 

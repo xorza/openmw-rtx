@@ -518,7 +518,7 @@ DigestWords digestOf(const ByteBuffer& made) {
 /// BC1, from its finest level and with three-colour blocks, and as BC3's colour half, digests to what
 /// rgbcx made of it while its selector searches walked a block a texel at a time and tried every
 /// ordering's endpoints. A search made faster makes the same block
-/// (`docs/research/2026-11-13-preparation-cpu-by-codec.md`).
+/// (`.notes/research/2026-11-13-preparation-cpu-by-codec.md`).
 TEST(RtxChainBuildTest, aChainsBlocksAreTheOnesTheSearchMadeATexelAtATime) {
     const std::vector<std::uint8_t> blocks = paintBlocksOfEveryKind();
 
@@ -613,7 +613,7 @@ std::vector<std::uint8_t> paintBlocksOfEveryKindUnderAlpha() {
 /// alpha, and encoded in BC7 as a map of data, as a colour and as a normal map, digests to what bc7enc
 /// made of it while it walked a cell a pixel and a channel at a time and wrote a block a byte at a time.
 /// An encoder made faster makes the same block
-/// (`docs/research/2026-11-13-preparation-cpu-by-codec.md`). Data and colour under an alpha moved once
+/// (`.notes/research/2026-11-13-preparation-cpu-by-codec.md`). Data and colour under an alpha moved once
 /// since, for a subset of one colour weighed as it is read (`RtxBc7Test`).
 TEST(RtxChainBuildTest, aChainsBc7BlocksAreTheOnesTheEncoderMadeAPixelAtATime) {
     const std::vector<std::uint8_t> opaque = paintBlocksOfEveryKind();

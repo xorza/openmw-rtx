@@ -175,7 +175,7 @@ std::optional<std::uint64_t> compactionStalls();
 /// Windows the private memory committed and not in the working set, which counts what the page file holds, what the
 /// system trimmed onto its standby list and an integrated GPU's pages alike. The Windows machine's Repack tour
 /// called 13.3 GiB of 15.9 not resident with its device held under 4 GiB, its frames as fast as with 7.2 GiB
-/// (`docs/research/2026-11-18-device-memory-as-the-system-counts-it.md`).
+/// (`.notes/research/2026-11-18-device-memory-as-the-system-counts-it.md`).
 struct MemoryHeld {
     enum class Elsewhere : std::uint8_t {
         SwappedOut,

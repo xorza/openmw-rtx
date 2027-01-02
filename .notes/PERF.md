@@ -1,8 +1,8 @@
 # Performance
 
 How the ray tracer's frame is measured, what the drivers do with it, what is still open, and what was tried and refused.
-The figures are in the dated notes of `docs/research/`, a kept change's own numbers in its commit, and what was decided
-of the shaders in `docs/light.md`.
+The figures are in the dated notes of `.notes/research/`, a kept change's own numbers in its commit, and what was
+decided of the shaders in `docs/light.md`.
 
 ## Hosts and method
 
@@ -16,9 +16,9 @@ of the shaders in `docs/light.md`.
   `bench --size=1280x720 --window=false --frames=200`, two rounds. A/A: frame within 0.3–0.8%; a build beside a run
   moves it by half. Each desk tree has a clone of its own there, so an A/B of two trees builds neither again. A run
   needs the logged-on session: over SSH it compiles its pipelines and logs their registers but makes no swapchain
-  (`docs/research/2026-11-01-windows-tests-over-ssh.md`). It runs in one of two clock states, `upscale` at 2.2 ms or at
-  3.2 with the trace half as long again: a run is held against one in its own state
-  (`docs/research/2026-12-29-gpu-pipeline.md`).
+  (`.notes/research/2026-11-01-windows-tests-over-ssh.md`). It runs in one of two clock states, `upscale` at 2.2 ms or
+  at 3.2 with the trace half as long again: a run is held against one in its own state
+  (`.notes/research/2026-12-29-gpu-pipeline.md`).
 - **Every host is GPU-bound.** A tour's worst frames are the host's all the same, the game's update and the interface at
   a land leg.
 - **One binary a host, a shader set a side**: `--shader-source` reads a folder's modules, which compile to the shipped
@@ -46,29 +46,29 @@ of the shaders in `docs/light.md`.
 - **RADV caps a kernel's waves by its shared memory as by its registers**: a workgroup's bytes rounded up to 1024, and
   65536 over that many workgroups a compute unit — 11264 bytes run 6 waves a SIMD, 9216 and 8192 run 8, 7168 and 6144
   run 10, 5120 run 12, 4096 run 16 — and the registers the driver reports are then that wave count's budget. A stage's
-  ray query stack is 2048 bytes and caps nothing (`docs/research/2026-11-15-radv-wave-tiers.md`).
+  ray query stack is 2048 bytes and caps nothing (`.notes/research/2026-11-15-radv-wave-tiers.md`).
 - **What RADV gives a wave is a register or two past its demand, and not the demand's tier**: a stage within three of a
   tier's edge is on it.
 - **RADV rebuilds the top level whole** every frame something moves, and its update costs its build; one built for a
   fast build traces no slower there. One that allows an update holds no half-size node, so none allows it there.
 - **RADV stacks a launch's ray queries in scratch memory and a dispatch's in shared memory**: the fog's rays ran a third
-  shorter as dispatches (`docs/research/2026-12-29-gpu-pipeline.md`).
+  shorter as dispatches (`.notes/research/2026-12-29-gpu-pipeline.md`).
 - **RADV carries a ray query's two intersection records from one traversal into the next**, twelve registers through
-  every loop a traversal stands in; no module can say them dead (`docs/research/2026-12-03-radv-ray-query-fields.md`).
+  every loop a traversal stands in; no module can say them dead (`.notes/research/2026-12-03-radv-ray-query-fields.md`).
 - **AMD's Windows driver steps a kernel between register tiers** (96, 112, 128, then 141–145, 177, 190–193, 256): a peak
   past about 126 goes to 145. The trace's stages run 32-lane waves, the denoiser and the upscaler 64. It unrolls a
   stage's rays whatever `[[dont_unroll]]` asks, and holds no scratch, so registers and shared memory are what there is
-  to lower (`docs/research/2026-11-13-amd-integrated-register-tiers.md`).
+  to lower (`.notes/research/2026-11-13-amd-integrated-register-tiers.md`).
 - **AMD's Windows driver moves a tier for the order a resolve reads in**, the colours ahead of the rows read past the
-  stack, where RADV's demand moves by one or two (`docs/research/2026-12-03-resolve-order-registers.md`).
+  stack, where RADV's demand moves by one or two (`.notes/research/2026-12-03-resolve-order-registers.md`).
 - **NVIDIA's compiler trades registers for shared memory**: 96 registers with 4 kB shared ran 11–18% longer than 128
   with 384 bytes. An NVIDIA kernel is judged by its time, and a regression its compiler chooses by the frame: no shape
-  of a stage keeps both drivers at their best (`docs/research/2026-11-14-nvidia-register-spills.md`).
+  of a stage keeps both drivers at their best (`.notes/research/2026-11-14-nvidia-register-spills.md`).
 - **A stage's registers peak in `resolve`, the ground stack's loop and the gather**, not at its rays; what rides the
-  stack's loop untouched sets the tier (`docs/research/2026-11-15-mod-maps-registers.md`).
+  stack's loop untouched sets the tier (`.notes/research/2026-11-15-mod-maps-registers.md`).
 - **The handheld's memory traffic outdoors is two thirds the landing's, the bounce's and the air's rays**; a load a
   pixel taken out of a stage is worth its bytes at 60 MB a millisecond
-  (`docs/research/2026-12-03-frame-memory-traffic.md`).
+  (`.notes/research/2026-12-03-frame-memory-traffic.md`).
 - **A tuple with maps costs the bounce on both cards, whatever the pixels wear**: vanilla under the whole tuple's
   kernels ran its bounce 26–42% longer.
 
@@ -92,7 +92,7 @@ of the shaders in `docs/light.md`.
 ## Refused
 
 Each measured unless it says otherwise; not to be tried again without a new reason. What a batch does once an item and
-costs next to nothing is in `docs/research/2026-12-06-work-a-batch-does-once.md`.
+costs next to nothing is in `.notes/research/2026-12-06-work-a-batch-does-once.md`.
 
 - **Distant statics merged into one bottom level a cell**: faster on the handheld and slower on the AMD iGPU, and the
   pictures move, since a merged hit rounds otherwise.
@@ -103,7 +103,7 @@ costs next to nothing is in `docs/research/2026-12-06-work-a-batch-does-once.md`
 - **Stores ahead of a traversal that gain no wave**: the eye's hit ahead of its resolve, the eye's ray start made again
   past it, the placement's row read again past the stack, the material's fields grouped by where a hit reads them, a
   relief site's axes made again at the lights, a shadow ray held as a narrow record
-  (`docs/research/2026-11-09-passage-record.md`).
+  (`.notes/research/2026-11-09-passage-record.md`).
 - **The direct stage handing the bounce its surface**, **the ambient ray as a fourth turn of the direct stage**, a
   surface kept apart for later rays, and every ray of a pixel in one dispatch: each costs the direct stage more than the
   bounce gains, or a landing slot a ray.
@@ -117,12 +117,12 @@ costs next to nothing is in `docs/research/2026-12-06-work-a-batch-does-once.md`
 - **A top level built for a fast build**: RADV builds it the same either way.
 - **RADV's wave64 for the ray tracing launches** (`RADV_PERFTEST=rtwave64`): the handheld's dawn air a quarter longer.
 - **The wavelet's and the shadow filters' taps as loops the driver keeps**: the handheld's `shadow` +11.6%, its
-  wavelet level to +2.7% (`docs/research/2026-12-29-gpu-pipeline.md`).
+  wavelet level to +2.7% (`.notes/research/2026-12-29-gpu-pipeline.md`).
 - **The wavelet's first level's tile with its normals packed**: ten waves on RADV for eight, and the level +10.6% on the
   handheld, to +4.9% on the desk.
 - **The instance's row split in two**, what a candidate reads apart from what a hit does: no card moved.
 - **A ray query's candidate read without asking its type**: the desk's `direct` to −5.5% and the handheld's frame −0.2%,
-  the AMD iGPU's guild +0.5% (`docs/research/2026-12-29-gpu-pipeline.md`).
+  the AMD iGPU's guild +0.5% (`.notes/research/2026-12-29-gpu-pipeline.md`).
 - **`SkipAABBs` on every ray query**: the handheld's frame +0.5%, the desk level, the AMD iGPU 0.6–1.0% shorter, about
   its noise.
 - **The sprites' composite as a compute dispatch**: `puffs` +1 to +3% on the handheld.
@@ -131,32 +131,33 @@ costs next to nothing is in `docs/research/2026-12-06-work-a-batch-does-once.md`
 - **A fence per acquire slot in the presenter**: the wait moved into `vkQueuePresentKHR`.
 - **One moon ray a froxel where the sun is down**: the moons fall under `FOG_SHAFT_FLOOR` at dawn already.
 - **Scene instances made by the cell preloader**: 3 ms off a crossing's worst frame for 650 MiB
-  (`docs/research/2026-11-09-instance-preloading.md`).
+  (`.notes/research/2026-11-09-instance-preloading.md`).
 - **Capping the shadow ray's nearest search where the penumbra saturates** (analysis): an open ray then walks two
   traversals, and open sky rays are most of them at noon.
 - **The peel's queue in workgroup shared memory**: fewer registers in `panes` on RADV, but the shared memory caps its
-  waves, and the eye's stage falls from eight or nine to five (`docs/research/2026-11-30-stage-records-and-stores.md`).
-  **Its last slot cleared as a turn takes its nearest**: the compiler held it constant already.
+  waves, and the eye's stage falls from eight or nine to five
+  (`.notes/research/2026-11-30-stage-records-and-stores.md`). **Its last slot cleared as a turn takes its nearest**: the
+  compiler held it constant already.
 - **The fog's reprojection coordinate made past its rays**, **`media`'s eye ask made again past its column**: no
   register fewer on RADV.
 - **One texture point a ground stack**: a layer's own transform is the row's, held by two tests, and no zone moved.
   **Its own sheet's point made again past its layers**: no kernel fewer
-  (`docs/research/2026-12-03-resolve-order-registers.md`).
+  (`.notes/research/2026-12-03-resolve-order-registers.md`).
 - **The sprites' emitters as a compute dispatch, a texture's mean a fact of its arrival** (analysis): sixty-four fetches
   of a coarsest level against a new field of every texture's record.
 - **The fog's small fetches spared** (analysis): the texture cache serves them.
 - **The eye's own solid's surface channel left to the direct stage**, a store and a load a pixel fewer: `direct` goes up
-  a register tier on RADV on vanilla (`docs/research/2026-12-03-frame-memory-traffic.md`).
+  a register tier on RADV on vanilla (`.notes/research/2026-12-03-frame-memory-traffic.md`).
 - **Declined untried**: `FFX_HALF` in the upscaler (moved a still picture, `fsrcallbacks.glsl`); `fsr accumulate` under
   112 registers (AMD's own code, kept as it came); the wavelet's divisions as reciprocals (it rounds otherwise); sorting
-  `SceneDesc::orderLights` (the order is the one the frame needs, `docs/research/2026-10-22-light-ordering-share.md`);
+  `SceneDesc::orderLights` (the order is the one the frame needs, `.notes/research/2026-10-22-light-ordering-share.md`);
   `[[dont_unroll]]` on the clamp's square (the shared memory sets its waves).
 
 ## For Mesa
 
 - **RADV's ray query records are Mesa's to say dead, and the handheld runs its stock driver**: sixteen lines in
   `lower_rq_initialize` free the registers, a proposal for Mesa's tracker
-  (`docs/research/2026-12-03-radv-ray-query-fields.md`, which holds the diff). Refused: a patched driver on the
+  (`.notes/research/2026-12-03-radv-ray-query-fields.md`, which holds the diff). Refused: a patched driver on the
   handheld, a build nobody plays under; a second query or `rayQueryTerminateEXT` in the modules, neither of which writes
   the records.
 
@@ -233,7 +234,7 @@ The last trials used the vanilla sample, with a second sample of one ground in 1
 - **Four height samples in SSE.** The two scalar loops cost time. Explicit lanes saved 25 ms on the vanilla
   sample and need only the project's existing instruction set. The triangular edge index takes 16 KiB per worker.
 - **Keep the tile format and key.** The cold builds produced the same tiles. The comparisons and counters are in
-  [the measurements](../docs/research/2027-01-01-cold-navigation-builds.md).
+  [the measurements](research/2027-01-01-cold-navigation-builds.md).
 
 The incremental release benchmark build peaked at 556 MiB in its memory scope. The largest child reported
 559 MiB of resident memory.
@@ -539,7 +540,7 @@ search. The gains on short stacks came at the expense of the deep ones.
 
 ### Second pass against `4da8757e94`
 
-The [whole-build results](../docs/research/2027-01-01-cold-navigation-builds.md#second-pass) include the place
+The [whole-build results](research/2027-01-01-cold-navigation-builds.md#second-pass) include the place
 times and the hardware counters. On one performance core the combined changes took 312.08 → 230.79 ms
 to build the vanilla polygons, 539.57 → 420.01 for Fullrest and 833.19 → 284.50 for Deep Waters. Voxels
 took 183.65 → 166.65, 376.32 → 344.50 and 228.43 → 65.08 ms. The town's 81 tiles took 10.21 → 2.70 ms
@@ -907,7 +908,7 @@ Keep the scalar conversions. Neither row change gave a consistent improvement.
 
 ### The combined result
 
-The [empty-store comparisons and CPU counters](../docs/research/2027-01-01-cold-navigation-builds.md#builds-with-an-empty-store)
+The [empty-store comparisons and CPU counters](research/2027-01-01-cold-navigation-builds.md#builds-with-an-empty-store)
 use `f8a156e0c7` as the baseline. Across four vanilla pairs and two Fullrest pairs on
 31 workers, preparation fell 10.1% and 11.6%. The two vanilla pairs on 15 workers saved 8.1%.
 The old and new digests differed as expected from the format change. Each version gave its own

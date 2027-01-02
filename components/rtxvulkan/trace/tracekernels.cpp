@@ -91,7 +91,7 @@ bool reads(const std::span<const ModuleSpecConstant> module, const std::uint32_t
 /// constant it does not read set as the full tuple sets it.
 TraceTuple canonicalOf(const std::span<const ModuleSpecConstant> module, const Stage stage, const TraceTuple tuple) {
     // **The trace and the water's stage read the maps in every tuple**: they resolve no surface, so the maps
-    // cost them no register (`docs/research/2026-11-19-one-kernel-registers.md`), and the lobe's channels are
+    // cost them no register (`.notes/research/2026-11-19-one-kernel-registers.md`), and the lobe's channels are
     // theirs to write, which a tile's kernel with no maps leaves as they are (`stageClassOf`).
     const bool maps = tuple.hasMaps() || !reads(module, Shaders::SPEC_HAS_MAPS) || stage == Stage::Visibility
         || stage == Stage::Water;

@@ -211,7 +211,7 @@ ivec2 heldPixelAt(ivec2 stored, uint width, HistoryFields fields)
 /// **The match first and the history after, in a loop of its own over the matched taps**
 /// (`RTX_HISTORY_GATHER`): the plane and its two eyes are then dead before a filter's sums are live, where one
 /// loop held both, a tier of registers on AMD's drivers for the accumulator and the glossy filter
-/// (`docs/research/2026-12-01-history-gathers.md`).
+/// (`.notes/research/2026-12-01-history-gathers.md`).
 #define RTX_HISTORY_MATCH(matched, footprint, extent, fields, heldImage, plane)                    \
     uint matched = 0u;                                                                             \
     for (int historyCorner = 0; historyCorner < 4; ++historyCorner)                                \

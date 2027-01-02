@@ -42,7 +42,7 @@ struct MeshArrays {
 
     /// The sets of texture coordinates past the first, laid set after set, as many as `extraSetsOf` says, up to
     /// `Shaders::TEXCOORD_EXTRA_SETS_MOST`; empty for nearly every mesh. The vanilla dark maps read a second on
-    /// fourteen of their thirty-six records, and a replacer's window a third (`docs/research/
+    /// fourteen of their thirty-six records, and a replacer's window a third (`.notes/research/
     /// 2026-11-28-texture-coordinate-sets.md`): a mesh that binds an array other than unit nought's at any unit
     /// carries it here, each distinct array once — `mUnitSets` says which units read which.
     std::span<const glm::vec2> mExtraTexCoords{};

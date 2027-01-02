@@ -53,7 +53,7 @@ Renderer::Renderer(const RendererSpec& spec)
     // OpenSceneGraph's own setting, which is global: every drawable, buffer object and texture keeps lists a
     // graphics context each and makes them this long, 32 unless told, growing one past its length at the
     // context that asks. A window draws through one context under either renderer, and the 31 slots nothing
-    // asked were 12 MiB of a large content's first cells (`docs/research/2026-12-04-repack-heap-by-owner.md`).
+    // asked were 12 MiB of a large content's first cells (`.notes/research/2026-12-04-repack-heap-by-owner.md`).
     osg::DisplaySettings::instance()->setMaxNumberOfGraphicsContexts(1);
 }
 

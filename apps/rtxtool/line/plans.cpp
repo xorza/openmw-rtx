@@ -597,7 +597,7 @@ HostedRun planTourRun(const Command& command, Framed framed, std::function<World
     // has into one frame and waits for each texel and block asked (`MWRender::RunSetup::mSettled`). A tour
     // states its step for its pace alone, and no other run compares its frames: settled, a hand-over stood 59
     // to 186 ms on the handheld's dense legs, where the game's shares hold one to 18 to 31
-    // (`docs/research/2026-12-02-a-tour-flown-settled.md`).
+    // (`.notes/research/2026-12-02-a-tour-flown-settled.md`).
     framed.mSetup.mSettled = false;
     // **The game's own expiry**, as a tour's memory is a figure it reports, and no other run compares its frames.
     framed.mSetup.mSteppedExpiry = MWRender::SteppedExpiry::AsTheGame;

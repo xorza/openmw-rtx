@@ -117,7 +117,7 @@ const uint FILL_SPAN = ACCUMULATE_HOLDS_FILL ? SPAN : 1u;
 /// **The ring's luminance apart from the square's colour**, 1024 bytes a workgroup less than both over the
 /// whole ring, and the square's taps one read each: read twice a tap, the luminance beside the colour, the
 /// clamp ran 2 to 3% longer where one read ran it 5 to 8% shorter
-/// (`docs/research/2026-11-13-amd-integrated-register-tiers.md`).
+/// (`.notes/research/2026-11-13-amd-integrated-register-tiers.md`).
 shared float gFastLit[RING_SPAN][RING_SPAN];
 shared vec3 gFast[SPAN][SPAN];
 shared vec3 gSampled[SPAN][SPAN];

@@ -288,7 +288,7 @@ SheetMaps sheetMapsAt(uint row, GpuMesh mesh, uvec3 corner, vec2 bary, TexturePo
 ///
 /// @param span what the triangle's vertex normals spread over (`sheetSpanOf`), taken where the caller held
 ///        them and not fetched again here: a second fetch inside the surface's resolve held the bounce and
-///        the landing a wave short on AMD's Windows driver (`docs/research/2026-11-09-sheet-span.md`).
+///        the landing a wave short on AMD's Windows driver (`.notes/research/2026-11-09-sheet-span.md`).
 /// @param shading the normal the surface shows the ray, in world space and unit.
 /// @param maps what the material's bump and gloss maps do to it (`sheetMapsAt`), read only where the material wears
 ///        them (`MATERIAL_MOD_MAPS`).

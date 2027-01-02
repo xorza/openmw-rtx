@@ -57,12 +57,12 @@ enum class SlotOwner : std::uint32_t {};
 /// ([`slab_min_objects`](https://www.kernel.org/doc/html/latest/admin-guide/mm/slab.html)). **A class a chunk
 /// holds fewer of is large**, each slot a block of its own. A piece for the least strides and a chunk for the
 /// greatest are the two ends of the one rule, where a slab was either: fifteen classes of the handheld's arena
-/// each held a chunk for a handful of textures (`docs/research/2026-12-02-arena-deadlocks-at-the-cap.md`).
+/// each held a chunk for a handful of textures (`.notes/research/2026-12-02-arena-deadlocks-at-the-cap.md`).
 ///
 /// **A piece is a mebibyte, sixty-four to a chunk**, so the slots and not the piece size the slab of every class
 /// from 128 KiB slots up, as mimalloc's 64 KiB slices do under its 32 MiB segment. At 4 MiB, seventy-two classes
 /// of a handful of slots each held a piece and used next to none of it
-/// (`docs/research/2026-12-02-what-the-arena-holds-in-no-slot.md`).
+/// (`.notes/research/2026-12-02-what-the-arena-holds-in-no-slot.md`).
 struct SlotLayout {
     std::uint64_t mChunkBytes = std::uint64_t{ 64 } << 20;
     std::uint64_t mPieceBytes = std::uint64_t{ 1 } << 20;

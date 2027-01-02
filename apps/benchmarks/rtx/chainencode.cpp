@@ -51,7 +51,7 @@
 
 // What the loading screen's preparation spends its threads on: a data map's chain made again in BC1, a
 // normal map's made in BC7, and in every mode of BC7 a colour's the pass makes in BC7
-// (`docs/research/2026-11-13-preparation-cpu-by-codec.md`).
+// (`.notes/research/2026-11-13-preparation-cpu-by-codec.md`).
 //
 // **Over a corpus of each kind, each file taken as the chain pass takes it**: the files of the folder
 // `OPENMW_RTX_BENCH_TEXTURES` names, sampled across it up to its kind's most texels, or pictures made here where it

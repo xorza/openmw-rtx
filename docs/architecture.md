@@ -2,8 +2,8 @@
 
 The map: the ray tracer's parts, who owns whom, the order a frame is made in, and the decisions about its shape. A
 decision is one bullet: the choice, what was refused and why, and its source; *(user)* marks one the user made. The
-headers hold the detail and `docs/research/` the measurements. The tree's own words (walk, stand, hand over, hold, slot,
-run, ring, epoch) are in [`components/rtx/GLOSSARY.md`](../components/rtx/GLOSSARY.md).
+headers hold the detail and `.notes/research/` the measurements. The tree's own words (walk, stand, hand over, hold,
+slot, run, ring, epoch) are in [`components/rtx/GLOSSARY.md`](../components/rtx/GLOSSARY.md).
 
 Each system's decisions stand in a document of its own:
 
@@ -214,7 +214,7 @@ against.
 - **What a submit may still read waits where it ends**: a handle in the `Graveyard`, a range of memory in its allocator,
   both stamped off the one clock, the `Timeline`, which the host never reads off the queue on the frame path. Refused: a
   graveyard over both, which tied handles to the allocator's types; a destroyer thread, its destroys measured cheap
-  (`research/2026-10-22-crossing-worst-frames.md`).
+  (`.notes/research/2026-10-22-crossing-worst-frames.md`).
 - **A frame's epoch is what the last wait left** *(user)*: a slot is free on a frame the frames drawn decide, never the
   card's speed.
 - **A missing required feature refuses the device; an optional extension is taken whole or not at all.**
@@ -227,8 +227,8 @@ against.
 - **The loader's entry points, not the device's**: `volkLoadDevice` rebinds the process to one device, which the GPU
   tests' second devices would call through.
 - **The GPU tests keep the driver's cache in the build**, as the harness does, since a wrong compile stands in it until
-  it is emptied (`research/2026-12-25-nvidia-one-wrong-compile.md`). Refused: the driver's shared cache, which emptying
-  takes from every other program; a failed shard run again from empty caches, a cold compile on every red run.
+  it is emptied (`.notes/research/2026-12-25-nvidia-one-wrong-compile.md`). Refused: the driver's shared cache, which
+  emptying takes from every other program; a failed shard run again from empty caches, a cold compile on every red run.
 - **An owner of device objects buries them in one order, its destructor's**, and its move assignment is the destructor
   and then the move constructor (`takeOver`).
 - **`FrameRing` keeps two frames in flight.** The swapchain is made again once the drawable settles, and present fences
@@ -303,8 +303,8 @@ them.
   later, which put a loading screen after a new game's video. Telling the navigator of the scene costs a crossing time,
   so a crossing tells it no more often than it did.
 - **The cell preloader does not read navmesh tiles ahead** *(user)*. No crossing waited for them
-  (`research/2027-01-01-what-a-start-and-a-crossing-wait-for.md`): what a crossing brings is a cell away, and the wait
-  asks for half a cell round the player.
+  (`.notes/research/2027-01-01-what-a-start-and-a-crossing-wait-for.md`): what a crossing brings is a cell away, and the
+  wait asks for half a cell round the player.
 - **Every placed object is read once and kept in one table** *(user)* (`ESM::CellReferences`): the cells in play, a
   save, the navigation mesh, the distance and the counts all read it. Each opened the files again before, by a
   rule of its own for which mod wins. The rule is play's: the last file to write an object decides it, and a moved one
@@ -352,7 +352,7 @@ history.
 - **The kernel compile** builds the full tuple before the first frame, then the other tuples while the game runs; a
   harness run waits for every tuple, so no frame changes kernel. **The other tuples compile at idle priority**, as a
   frame that wants one draws with the full tuple meanwhile. They would else take CPUs from the content's preparation and
-  from the frames (`docs/research/2027-01-01-threads-and-files-of-a-start.md`).
+  from the frames (`.notes/research/2027-01-01-threads-and-files-of-a-start.md`).
 - **One-shot batches** (`ThreadSystem::runInParallel`) join their hands before they return.
 
 **One object starts every thread, and `main` owns it** (`Threads::ThreadSystem`). It is handed down by constructors, and
@@ -370,8 +370,8 @@ global, which is easier to add and hides who uses it, and of which two tests cou
   made outside a program's `main.cpp`, a test or a bench. The crash catcher keeps threads of its own, as it works while
   the process dies. The threads of the driver, SDL, OpenAL and FFmpeg can only be counted from outside.
 - **Crews that overlap do not take turns on the CPUs.** The overlap costs about 0.14 s of a first start, and a priority
-  wins it back (`docs/research/2027-01-01-threads-and-files-of-a-start.md`). Turns would need every hand to give up its
-  CPU before it waits for another, or a start can hang.
+  wins it back (`.notes/research/2027-01-01-threads-and-files-of-a-start.md`). Turns would need every hand to give up
+  its CPU before it waits for another, or a start can hang.
 - **No shared pool for computing yet.** It would replace five owners' queues, each with an order and a memory bound of
   its own. It is worth proposing once measurements show that the crews get in each other's way.
 - **Nothing outlives what started it**: an owner asks all the threads of a crew to stop before it joins any, and the

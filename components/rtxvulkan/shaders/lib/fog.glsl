@@ -255,7 +255,7 @@ vec4 fogVolumeAlong(uvec2 pixel, vec3 direction, float distance)
     // **Both halves at every pixel, the far one over no length where the surface stands in the near one**, which
     // changes nothing of the column there: a branch that skipped the far half's read for those pixels measured
     // no faster on the handheld, the trace within 0.08% either way and the layers' stage within its noise
-    // (`docs/research/2026-12-01-media-water-sprites.md`).
+    // (`.notes/research/2026-12-01-media-water-sprites.md`).
     const bool far = through > 0.5;
     air = fogThrough(air, fogSliceAt(across, (float(slice) + (far ? 0.25 : 0.5 * through)) / slices),
         (far ? middle : reach) - behind, frame.mFogExtinction);
@@ -611,7 +611,7 @@ vec4 fogAlongLeg(vec3 origin, vec3 direction, float span, float before)
 /// does. Ended at the volume, as it was while the world was built four cells out, clear weather over ten cells
 /// left 0.68 of everything past the volume however far it stood, where its own ramp is half gone at six and a
 /// half cells, and a mirror's leg fogged a hill its eye's ray did not
-/// (`docs/research/2026-12-02-a-storms-air.md`).
+/// (`.notes/research/2026-12-02-a-storms-air.md`).
 ///
 /// The edge stands beyond the weather and not in front of it, where its air actually is: its density is
 /// nothing until the last quarter of the reach, so what it scatters arrives dimmed by the whole of the

@@ -3,7 +3,7 @@
 enable_testing()
 
 # The test binaries' own files at `-Og` on Clang, the code they test at the build's flags: their objects
-# build 30% faster for runs 10% slower (`docs/research/2026-11-11-test-binaries-at-og.md`). MSVC's
+# build 30% faster for runs 10% slower (`.notes/research/2026-11-11-test-binaries-at-og.md`). MSVC's
 # are at the build's, as its `/Od` was not measured. Each test binary links it where it is defined.
 add_library(openmw-test-options INTERFACE)
 target_compile_options(openmw-test-options INTERFACE $<$<CXX_COMPILER_ID:Clang>:-Og>)
@@ -115,7 +115,7 @@ endif()
 
 # Four processes on one device, split by test index, so one's host work overlaps the others' device work. On a
 # low-end AMD integrated GPU the binary ends in 35 s in four, against 48 s in two and 30 s in six, which buys
-# four seconds for two more devices and starts (`docs/research/2026-11-13-gate-step-times.md`). A process's
+# four seconds for two more devices and starts (`.notes/research/2026-11-13-gate-step-times.md`). A process's
 # start is what bounds the count, two devices and two renderers: while it ran the layers' shader checks
 # (`Testing::describeValidation`) a third process was no faster than two. By index and not by suite:
 # `RtxVisibilityTest` is 208 of the 499 tests and over half their time, so a suite is no unit to balance by.

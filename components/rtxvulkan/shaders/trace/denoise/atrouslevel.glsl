@@ -161,7 +161,7 @@ const uint TILE = ATROUS_WIDE ? ATROUS_WORKGROUP + 2u * uint(TILE_REACH) : 1u;
 /// The fill's tile: a texel where the fill is the bounce whole (`ATROUS_HOLDS_FILL`) and nothing reads it,
 /// since what a workgroup declares of shared memory is what lets another run beside it: the first level ran
 /// 4 to 5% shorter without it on a low-end AMD integrated GPU
-/// (`docs/research/2026-11-13-amd-integrated-register-tiers.md`).
+/// (`.notes/research/2026-11-13-amd-integrated-register-tiers.md`).
 const uint FILL_TILE = ATROUS_HOLDS_FILL ? TILE : 1u;
 
 /// Each texel of the tile: the light and its deviation, the fill, the decoded normal and the point. **Whether

@@ -60,7 +60,7 @@ struct Stand {
     ///
     /// **In doubles, as every place this tool holds is**: a float steps by a sixteenth of a unit a hundred
     /// cells out, and an eye flown along one stepped with it, which a film read as the renderer's
-    /// (`docs/research/2026-12-05-a-far-land-on-a-float-grid.md`). A facing and a direction have no place,
+    /// (`.notes/research/2026-12-05-a-far-land-on-a-float-grid.md`). A facing and a direction have no place,
     /// and stay floats.
     std::optional<Measures::WorldPosition> mEye{};
     std::optional<Measures::WorldPosition> mLook{};

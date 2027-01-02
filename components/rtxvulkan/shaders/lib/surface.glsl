@@ -195,7 +195,7 @@ HitPlace placeOf(vec3 corners[3], vec2 bary, mat4x3 toWorld, mat4x3 toObject)
 /// **Its corners off the scene's own vertices** (`trianglePositions`), the numbers its structure was built
 /// over, where a query's position fetch would read them: AMD's Windows driver fetches a committed triangle's
 /// corners wrong, another triangle's along the ray or a confirmed one's turned
-/// (`docs/research/2026-10-19-amd-windows-driver-faults.md`).
+/// (`.notes/research/2026-10-19-amd-windows-driver-faults.md`).
 ///
 /// **Its transforms off the instance's row** (`GpuInstance::mToWorld`, `mToObject`), the top level's own and
 /// its inverse and not the query's: a stage resolves a hit the trace stored with no query at all
@@ -214,7 +214,7 @@ Hit committedHit(uint instance, uint primitive, vec2 bary, float footprint)
     //
     // **The inverse where the place reads it, and not beside the transform**: nothing else reads it, and made
     // ahead of the mesh's fetches it held `panes` with a mod's maps at 234 registers of 192 on AMD's Windows
-    // driver (`docs/research/2026-12-06-panes-registers-at-a-step.md`).
+    // driver (`.notes/research/2026-12-06-panes-registers-at-a-step.md`).
     const GpuInstance placement = instanceAt(instance);
     const mat4x3 toWorld = toWorldOf(placement);
     hit.mMesh = placement.mMesh;
@@ -382,7 +382,7 @@ struct Surface
     /// distance are measured to (`storedMotionOf`). Nought where the march took no step, so a relief a tuple
     /// marches and one it shifts stand at one distance where both shift, and nought off a stored hit, which the
     /// direct stage marched. Carried in the world here, it held that stage a tier of registers up
-    /// (`docs/research/2026-11-19-one-kernel-registers.md`).
+    /// (`.notes/research/2026-11-19-one-kernel-registers.md`).
     float mReliefMarched;
 };
 
@@ -812,7 +812,7 @@ Surface resolve(Hit hit, vec3 direction, bool detailed, uint normalMap)
             // the eye's stage peaks with a march in it (145 registers to 128 on a low-end AMD integrated GPU,
             // its trace 14 to 16% shorter under a sky). **Carried where no relief is marched**: made again
             // there, the bounce of a scene with maps and no relief ran 6.6 to 9.5% longer on the same card
-            // (`docs/research/2026-11-13-amd-integrated-register-tiers.md`).
+            // (`.notes/research/2026-11-13-amd-integrated-register-tiers.md`).
             vec3 along = normal;
             if (HAS_RELIEF)
             {
@@ -844,17 +844,17 @@ Surface resolve(Hit hit, vec3 direction, bool detailed, uint normalMap)
     // **Read here, past the stack and its maps, and not where the hit's other fetches are**: what is fetched
     // ahead of the stack is held in registers through every layer's reads, where a stage's registers peak, and
     // read ahead of it the colours held the eye's stage a tier of registers up in a scene with a relief
-    // (`docs/research/2026-11-13-amd-integrated-register-tiers.md`).
+    // (`.notes/research/2026-11-13-amd-integrated-register-tiers.md`).
     const TriangleColour colours = triangleColour(corner, hit.mBary);
 
     // **The rows read again past the stack, for what only the reads below take**: the material's tints and its
     // dark, emissive and sheet maps, and the mesh's second coordinates. A row is loaded where it is read, whole,
     // so read once ahead of the stack its every field stood in a register through each layer's reads, where a
     // stage's registers peak: fourteen of the material's alone, a wave of every stage on RADV
-    // (`docs/research/2026-11-15-radv-wave-tiers.md`). What the code ahead of the stack read as well is the same
+    // (`.notes/research/2026-11-15-radv-wave-tiers.md`). What the code ahead of the stack read as well is the same
     // load, which the compiler makes once. Refused: the placement's row read again for its opacity, a register
     // more in the eye's stage. **Past the colours' mix as well**, through which the row's seventeen words stood
-    // where it was read ahead of it (`docs/research/2026-12-03-resolve-order-registers.md`).
+    // where it was read ahead of it (`.notes/research/2026-12-03-resolve-order-registers.md`).
     const GpuMesh meshPast = meshAt(hit.mMesh);
     const GpuMaterial materialPast = materialAt(instance.mMaterial);
     const vec3 vertexColour = surface.mGround ? colours.mColour : colours.mTint;

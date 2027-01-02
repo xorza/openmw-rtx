@@ -643,7 +643,7 @@ Result<MeshRead, std::string> MeshReader::read(
     // and which set each unit reads is noted for the material to look its maps' coordinates up by. Told apart by
     // what the arrays hold and not by which array they are: `NifOsg` gives every unit a fresh array, so the
     // durzog's dark map, bound on the first set at unit one, is a second array holding the first set. A replacer's
-    // window binds three (`docs/research/2026-11-28-texture-coordinate-sets.md`), and a mesh that binds more than
+    // window binds three (`.notes/research/2026-11-28-texture-coordinate-sets.md`), and a mesh that binds more than
     // the device names is refused rather than read off the wrong set. Units past the sixteenth are left out, since
     // no material can name one. Compared by their bits, because a copy is the same bits and a coordinate that is
     // not a number equals nothing.

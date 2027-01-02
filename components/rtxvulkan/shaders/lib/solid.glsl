@@ -148,7 +148,7 @@ RayAsk heldLampRay(HeldLamps lamps, GatherRays rays, vec2 draw)
 /// How far the held lamp of a stratum that holds one stands from where its ray leaves (`heldLampRay`), which its
 /// penumbra is made of. **Measured past the rays and not held through them**, as the ray's start is made at its
 /// turn: the two strata's distances held through the traversals stood in `direct` with the rest
-/// (`docs/research/2026-11-24-direct-registers.md`).
+/// (`.notes/research/2026-11-24-direct-registers.md`).
 float heldLampDistance(HeldLamps lamps, GatherRays rays)
 {
     return length(lightAt(lamps.mRow).mPosition - lampLeaving(rays, lamps.mRow));

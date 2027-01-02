@@ -15,7 +15,7 @@ namespace Rtx {
 ///
 /// **Not a `glm::mat4`**, whose translation steps by a sixteenth of a unit a hundred cells out, where a head
 /// hung on its bone stepped a pixel a frame (GitHub #98,
-/// `docs/research/2026-12-05-a-far-land-on-a-float-grid.md`). **Nor a `glm::dmat4`**, twice the bytes in every
+/// `.notes/research/2026-12-05-a-far-land-on-a-float-grid.md`). **Nor a `glm::dmat4`**, twice the bytes in every
 /// row of the placement table and of the ring's cells.
 class WorldTransform {
 public:

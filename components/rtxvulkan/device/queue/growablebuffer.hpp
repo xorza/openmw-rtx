@@ -15,7 +15,7 @@ class Batch;
 /// (`docs/memory.md`, "Device memory is made off the frame where it can be kept"): `held` where that holds
 /// the batch; else twice `held`, held to `room`, or the batch where it is larger. Doubling within the room, so a
 /// session's batches make it again a few times, each a device allocation the kernel clears, rather than once each
-/// time a batch outgrows the last (`docs/research/2026-11-17-longest-frames.md`).
+/// time a batch outgrows the last (`.notes/research/2026-11-17-longest-frames.md`).
 constexpr VkDeviceSize grownWithin(const VkDeviceSize held, const VkDeviceSize needed, const VkDeviceSize room) {
     if (held >= needed) {
         return held;

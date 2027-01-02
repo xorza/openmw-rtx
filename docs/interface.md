@@ -28,9 +28,9 @@ interface is traced from a scene of its own, with no history.
 - **Up to white, HDR shows the light an SDR display does**: the picture's values, encoded by the sRGB curve, are decoded
   at a gamma of 2.2 (`shownLight`), as a monitor shows them and as KWin shows an SDR window. The sRGB curve's own
   inverse put the darkest tenth of a dark room at two to seven times that light, a grey haze
-  (`research/2026-12-30-hdr-darks-against-sdr.md`). Past white the inverse stays, so a highlight keeps the light the
-  tone curve gave it. The cost is on Windows, which decodes SDR windows by the sRGB curve in HDR, so a dark grey in a
-  menu is darker than the desktop's. Refused: a toe on the HDR picture's tone curve (GitHub #132), which left most of
+  (`.notes/research/2026-12-30-hdr-darks-against-sdr.md`). Past white the inverse stays, so a highlight keeps the light
+  the tone curve gave it. The cost is on Windows, which decodes SDR windows by the sRGB curve in HDR, so a dark grey in
+  a menu is darker than the desktop's. Refused: a toe on the HDR picture's tone curve (GitHub #132), which left most of
   the haze and moved the screenshots.
 - **White is the system's**: its SDR white in nits on Windows, and 203 on Wayland, whose compositor scales the picture
   to where the player's slider puts it ([KWin's scaling](https://bugs.kde.org/show_bug.cgi?id=494134)). Refused: a paper
@@ -45,8 +45,8 @@ interface is traced from a scene of its own, with no history.
 
 ## A live scale and font size
 
-`[GUI] scaling factor` and `[GUI] font size` apply while the game runs (`research/2026-10-31-mygui-font-lifetimes.md`,
-`research/2026-10-31-mygui-list-line-height.md`).
+`[GUI] scaling factor` and `[GUI] font size` apply while the game runs
+(`.notes/research/2026-10-31-mygui-font-lifetimes.md`, `.notes/research/2026-10-31-mygui-list-line-height.md`).
 
 - **Derived, not cached**: the fit is computed at every layout and compared with the last. Refused: one raster for the
   largest scale, always paid; a restart.

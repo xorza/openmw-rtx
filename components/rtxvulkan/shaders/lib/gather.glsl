@@ -112,13 +112,13 @@ SkyTerm joinedTerms(SkyTerm first, SkyTerm second, float scale)
 /// sky's drawn source by its id and how its passage is asked. A stage asks each ray at its turn of them
 /// (`skyLegAsk`, `lampRowAsk`) and holds no ask through the traversals before it: the sky's two legs held whole
 /// were sixteen numbers a lane, where a stage's registers peak under a sky
-/// (`docs/research/2026-11-15-radv-wave-tiers.md`).
+/// (`.notes/research/2026-11-15-radv-wave-tiers.md`).
 struct GatherRays
 {
     /// The shaded point, its lift (`Surface::mLift`) and the step off the triangle it stands on (`stepOf`), which a
     /// ray toward each source leaves from (`gatherLeaving`). **The lift whole and not a point a source**: the sky's and
     /// each held lamp's lifted point held through a stage's traversals took `direct` a tier of registers up on AMD's
-    /// drivers (`docs/research/2026-11-24-direct-registers.md`).
+    /// drivers (`.notes/research/2026-11-24-direct-registers.md`).
     vec3 mAt;
     vec3 mLift;
     vec3 mStep;

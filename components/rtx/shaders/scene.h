@@ -39,9 +39,9 @@ const uint TEXTURE_SIDE_MOST = 16384u;
 /// How many slots the bindless array holds. **Room the content never reaches, and not a budget**: what a
 /// texture costs is its memory, which residency plans, and a slot is two descriptors. Thirty cells of
 /// the Fullrest Repack's land under a PBR pack come to some 8800, a ground composite a cell and three
-/// slots a PBR path (`docs/research/2026-11-24-texture-slots-by-reach.md`); this is seven times that.
+/// slots a PBR path (`.notes/research/2026-11-24-texture-slots-by-reach.md`); this is seven times that.
 /// **Its size moves no binding's offset** (`TEXTURE_BIND_IMAGES`), which is what spilled AMD's layers'
-/// kernel at 16384 (`docs/research/2026-10-22-amd-integrated-spill-ceilings.md`).
+/// kernel at 16384 (`.notes/research/2026-10-22-amd-integrated-spill-ceilings.md`).
 const uint TEXTURE_SLOTS = 65536u;
 
 /// The one slot the scene never hands out: one texel of `UNTEXTURED_ALBEDO` with an alpha of one.
@@ -305,7 +305,7 @@ const uint PEEL_LAYERS = 4u;
 /// (`MATERIAL_TRANSLUCENT`) and not a placement the game fades: **two, a pane's near face and its far
 /// one**. A crystal's cluster put four to ten on a third of its pixels, whose rays cost a fifth of
 /// what the crystal cost the frame, and lit out of the froxels past the second it moved by 0.09 of
-/// 255 on average (`docs/research/2026-11-30-panes-and-paint-bench.md`).
+/// 255 on average (`.notes/research/2026-11-30-panes-and-paint-bench.md`).
 const uint PANE_RAY_LAYERS = 2u;
 
 /// How many see-through surfaces the eye peels off before it draws what is under them: the surface
@@ -505,7 +505,7 @@ const uint MESH_SHEET = 0x01u;
 const uint MESH_TANGENTS = 0x02u;
 
 /// **The most sets of texture coordinates past the first a mesh carries**: three, the most any installed content
-/// binds beside the first (`docs/research/2026-11-28-texture-coordinate-sets.md`), and what `GpuMesh::mUnitSets`
+/// binds beside the first (`.notes/research/2026-11-28-texture-coordinate-sets.md`), and what `GpuMesh::mUnitSets`
 /// names in two bits a unit; a mesh that binds more is refused.
 const uint TEXCOORD_EXTRA_SETS_MOST = 3u;
 

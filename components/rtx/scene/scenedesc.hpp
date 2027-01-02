@@ -349,7 +349,7 @@ public:
     /// first and at most `sRestingReleasedMost` of each table a call, so no one frame frees a crossing's worth.
     /// What a hand-over calls (`handScene`). Residency walks every row of a table, resting ones among them, so
     /// a cache bounded by the device's room alone kept a room's frames walking the land it left: 21 k rows a
-    /// hand-over where the room held 6 k (`docs/research/2026-11-20-handheld-rooms-resting.md`).
+    /// hand-over where the room held 6 k (`.notes/research/2026-11-20-handheld-rooms-resting.md`).
     void boundResting();
 
     /// The most rows of one table `boundResting` frees a call: a hand-over's frees, each a slot dropped beside the

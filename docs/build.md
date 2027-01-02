@@ -36,8 +36,8 @@ files, `CMakePresets.json` and `driver` hold how; `.notes/UPSTREAM.md` holds wha
 - **CMake's own warnings are errors**, by the presets.
 - **A loop the release link warns of is written by hand**: Clang cannot unroll libstdc++'s `std::find_if` over an
   iterator whose step may throw, and the ThinLTO link has no switch for that one warning
-  (`research/2026-12-04-unroll-warning-at-the-release-link.md`). Refused: `--fatal-warnings`, since the ThinLTO cache
-  replays no warning; `--no-warnings`. Nothing holds the next such loop but a cold link's output.
+  (`.notes/research/2026-12-04-unroll-warning-at-the-release-link.md`). Refused: `--fatal-warnings`, since the ThinLTO
+  cache replays no warning; `--no-warnings`. Nothing holds the next such loop but a cold link's output.
 - **MSVC's unreachable code (C4702) is asked of the debug flavour alone**: under link-time code generation the linker
   finds it for the one program it links, so a library's function that another program runs fails the build.
 - **A build is of a Git clone**, which names the dependency set and the version.
@@ -69,8 +69,8 @@ files, `CMakePresets.json` and `driver` hold how; `.notes/UPSTREAM.md` holds wha
 
 - **A shader's arithmetic is the build's**: every float operation Vulkan leaves open is pinned and nothing is fused
   (`components/rtxvulkan/spirv/spirvpin.hpp`), so every compile of a module computes the same frame
-  (`research/2026-10-22-pinned-arithmetic-cost.md`). The structures both languages read are headers that compile as C++
-  and GLSL.
+  (`.notes/research/2026-10-22-pinned-arithmetic-cost.md`). The structures both languages read are headers that compile
+  as C++ and GLSL.
 - **The game's shaders are compiled into it** as word arrays, as ANGLE's are. Refused: `#embed`, which MSVC lacks; an
   assembler's `.incbin`, a second route.
 - **What a start would compute from no content is made by the build**, each table held to its maker by a test, and by
@@ -93,11 +93,11 @@ files, `CMakePresets.json` and `driver` hold how; `.notes/UPSTREAM.md` holds wha
 - **Identical code is folded in release alone.** Refused: `-ffast-math` and `/fp:fast`, against the float rules;
   `-fvisibility=hidden`, `-fno-plt`, `-gsplit-dwarf`; profile-guided optimisation, which needs a GPU CI lacks.
 - **No precompiled headers**: they save under a fifth of a clean build, slow a cached one, and compile a file that
-  forgot an `#include` (`research/2026-11-11-precompiled-headers.md`).
+  forgot an `#include` (`.notes/research/2026-11-11-precompiled-headers.md`).
 - **Link-time optimisation in every release build**, so a number is quoted from the program that ships; ThinLTO on
   Linux, its cache sized for two builds. Refused: the archive alone, which measured a program nobody runs; full LTO, no
-  faster for six times the link (`research/2026-11-12-full-lto-against-thinlto.md`).
-- **The test binaries' own files at `-Og`** (`research/2026-11-11-test-binaries-at-og.md`).
+  faster for six times the link (`.notes/research/2026-11-12-full-lto-against-thinlto.md`).
+- **The test binaries' own files at `-Og`** (`.notes/research/2026-11-11-test-binaries-at-og.md`).
 - **The driver owns the translations' source list**, as KDE's `Messages.sh` does, and runs the set's `lupdate`. Refused:
   `qt_add_translations(SOURCE_TARGETS …)`, which needs a configured build and adds strings to upstream's files; a
   system's `lupdate`, which can write a file differently.
@@ -157,7 +157,7 @@ files, `CMakePresets.json` and `driver` hold how; `.notes/UPSTREAM.md` holds wha
 - **clang-tidy at the compiler's release, built in the set**, so a finding is the compiler's own reading. Refused: the
   PyPI wheel and the registry's `llvm` port, both behind the compiler; kernel.org's LLVM, which carries none.
 - **A set built once for its inputs and published** as `deps-<digest>`, pruned to what the tree links or runs
-  (`research/2026-11-11-dependency-set-size.md`).
+  (`.notes/research/2026-11-11-dependency-set-size.md`).
 - **Line tables on Linux, full CodeView on Windows**, where MSVC has none smaller
   ([Chromium](https://chromium.googlesource.com/chromium/src/+/main/build/config/compiler/BUILD.gn)).
 - **Static where the licences permit, which is everywhere the tree links**: the LGPL's libraries into a GPL program
@@ -184,8 +184,8 @@ files, `CMakePresets.json` and `driver` hold how; `.notes/UPSTREAM.md` holds wha
 - **Master's CI checks the latest commit alone** *(user)*: a push cancels the run before it. The lint's
   store is written as the run goes and saved after a cancel too, so the next run goes on from it.
 - **A merge of upstream starts master's CI itself**, as GitHub starts none on what a workflow's own token pushes
-  (`research/2026-12-22-upstream-merges.md`). Refused: merging as the app that opens the pull request, by an exchange no
-  document describes.
+  (`.notes/research/2026-12-22-upstream-merges.md`). Refused: merging as the app that opens the pull request, by an
+  exchange no document describes.
 - **The job after an agent's lays its tree out, and the agent's own runs nothing of it**, GitHub's pattern for
   [untrusted code](https://securitylab.github.com/resources/github-actions-preventing-pwn-requests/): `laid-out` formats
   the merge and holds no secret. Refused: denying the agent the driver's files, or running master's copy of

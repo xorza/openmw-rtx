@@ -23,7 +23,7 @@
 /// **A room's fill whole, with no occlusion ray of its own**: the ray a landing would answer stands a wall
 /// further from the eye than anything it could show, and dropping it saved 0.1 to 0.3 ms a frame and took
 /// black pixels off the rooms the fill lights at no cost in noise
-/// (`docs/research/2026-11-05-room-ambient.md`).
+/// (`.notes/research/2026-11-05-room-ambient.md`).
 ///
 /// **Its glow is counted here, because this is the only path it takes**: nothing gives a glowing surface a
 /// lamp of its own (`EMISSIVE_INTENSITY` says what measuring that showed), so a ray that lands on a mushroom
@@ -64,7 +64,7 @@ LandingLight landingLightOf(Surface landing, bool lobe, uvec2 pixel, vec3 weight
 
     // **Its glow whole in what it emits, off its own albedo, and its light off its lobe made diffuse**
     // (`lobeAsDiffuse`): a landing is no picture, and its lobe held the landing's stage a tier of registers up
-    // with a scene's maps on (`docs/research/2026-11-19-one-kernel-registers.md`). The glow taken here and not
+    // with a scene's maps on (`.notes/research/2026-11-19-one-kernel-registers.md`). The glow taken here and not
     // past the light, which held it through the gather and took the landing's stage on a high-end NVIDIA laptop
     // GPU from 384 bytes of shared memory to 1408.
     //

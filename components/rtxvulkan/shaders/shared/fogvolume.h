@@ -118,7 +118,7 @@ const uint FOG_COLUMN_WORKGROUP = 8u;
 
 /// The froxels one workgroup of the scatter pass covers: two slices of a square of columns, one subgroup of 32
 /// lanes. Nearer a cube than one slice's 8 by 4, whose rays stand further apart
-/// (`docs/research/2026-12-29-gpu-pipeline.md`).
+/// (`.notes/research/2026-12-29-gpu-pipeline.md`).
 const uint FOG_BLOCK_COLUMNS = 4u;
 const uint FOG_BLOCK_SLICES = 2u;
 const uint FOG_BLOCK_LANES = FOG_BLOCK_COLUMNS * FOG_BLOCK_COLUMNS * FOG_BLOCK_SLICES;

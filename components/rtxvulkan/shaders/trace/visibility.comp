@@ -156,7 +156,7 @@ TracedLists tracePixel(uvec2 pixel)
             // stage shades it. What the peel ends on is resolved past the loop, once: a resolve inside it held
             // through every layer's reads what the loop carries from turn to turn, the traversal's own record of
             // its last hit among it, and this stage's registers peaked there
-            // (`docs/research/2026-11-15-radv-wave-tiers.md`).
+            // (`.notes/research/2026-11-15-radv-wave-tiers.md`).
             const bool sea = answered.mKind == KIND_WATER && HAS_SEA;
             const LayerWeight weight = layerWeightOf(answered, ask.mQuery);
             const float opacity = sea ? 1.0 : weight.mOpacity;
@@ -182,7 +182,7 @@ TracedLists tracePixel(uvec2 pixel)
 
     // **What the peel ended on is stored and not resolved** (`storeSolidHit`): the direct stage resolves and
     // shades it, and a resolve here held the maps' registers through the whole trace
-    // (`docs/research/2026-11-19-one-kernel-registers.md`).
+    // (`.notes/research/2026-11-19-one-kernel-registers.md`).
 
     // **A layer that lies on the solid is its paint and no layer** (`liesOn`), which the record names for the paint
     // stage (`STAGE_DECAL_LIES`), and what it let through given back. The water's stage meets the sea, which wears
@@ -478,7 +478,7 @@ TracedLists tracePixel(uvec2 pixel)
     //
     // **Past every other store of the pixel**, so the sprites' walk holds the ray alone: walked ahead of them,
     // it carried everything they write, and the stage's registers peaked in it
-    // (`docs/research/2026-11-15-radv-wave-tiers.md`).
+    // (`.notes/research/2026-11-15-radv-wave-tiers.md`).
     if ((frame.mPuffsInFrame & PUFFS_DRAWN) != 0u)
     {
         const PuffLayer sprites

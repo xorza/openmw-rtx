@@ -51,7 +51,7 @@ LIMIT_SECONDS = 2.0
 
 # Thirty seconds a suite, one CTest test: a GoogleTest binary, or one shard of the GPU binary, which `cmake/Tests.cmake`
 # cuts so that no shard runs past it. The slowest shard ran 12.5 s on a high-end NVIDIA laptop GPU and 27.5 s at its
-# fastest of three runs on a low-end AMD integrated GPU (`docs/research/2026-11-28-gpu-tests-validation-cost.md`).
+# fastest of three runs on a low-end AMD integrated GPU (`.notes/research/2026-11-28-gpu-tests-validation-cost.md`).
 SUITE_LIMIT_SECONDS = 30.0
 
 # **The least of up to three runs**: what else the desk runs only ever slows a run, so the least of them is what a test

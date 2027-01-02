@@ -29,12 +29,12 @@ class SystemSampler {
 public:
     /// **How often the heap is read**: glibc's report walks every arena under its locks, which every thread
     /// that allocates meanwhile waits on, and a read of the system with it took up to 11 ms on the handheld's
-    /// Repack heap, a hitch a second where a frame allocates (`research/2026-11-20-heap-report-read-time.md`).
+    /// Repack heap, a hitch a second where a frame allocates (`.notes/research/2026-11-20-heap-report-read-time.md`).
     static constexpr std::chrono::seconds sHeapPeriod{ 30 };
 
     /// **How much the heap has to have freed since its last trim for another**: a trim walks every arena under its
     /// lock, so one that would give little back is not worth its wait, and one that has twice as much to give holds a
-    /// frame up twice as long (`research/2027-01-02-tours-under-memory-limits.md`).
+    /// frame up twice as long (`.notes/research/2027-01-02-tours-under-memory-limits.md`).
     static constexpr std::uint64_t sTrimLeastBytes = std::uint64_t{ 256 } << 20;
 
     /// Where the figures are read and the heap is trimmed: the system's (`Platform::availableMemory`,

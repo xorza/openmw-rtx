@@ -601,7 +601,7 @@ void SceneAcceleration::recordTopLevel(
     // in the Mages Guild with its people walking, the frame's wait on the device rose 0.23 ms from
     // the run's first fifth to its last as the boxes widened, and still stood under a build's every
     // frame, whose `tlas` was 0.20 ms against 0.03
-    // (`docs/research/2026-11-14-top-level-update-against-build.md`). Never on a driver that updates none
+    // (`.notes/research/2026-11-14-top-level-update-against-build.md`). Never on a driver that updates none
     // (`DriverProfile::mUpdatesTopLevel`).
     const bool updated = updatesTopLevel() && mPlan.modeFor(mShapes, mPlacedRows) == TopLevelPlan::Mode::Update;
     mTopLevelBuild.mode

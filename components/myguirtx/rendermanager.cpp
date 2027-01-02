@@ -38,7 +38,7 @@ static_assert(
 ///
 /// **Made at the size MyGUI states when a draw fills it**, as the other backend makes its arrays: MyGUI
 /// sizes a buffer for every render item it makes, and the map window's entries made 40,718 of them, 369 MiB,
-/// hidden nearly always (`research/2026-11-16-host-memory-holders-repack.md`).
+/// hidden nearly always (`.notes/research/2026-11-16-host-memory-holders-repack.md`).
 class VertexBuffer final : public MyGUI::IVertexBuffer {
 public:
     void setVertexCount(std::size_t count) override { mCount = count; }

@@ -42,7 +42,7 @@ struct ThreadContent;
 /// stands nothing, and a cell's objects arrive a cell away or more, where the floor is near what is read of
 /// them; the walk that places them asks the rest. Asked at the finest, as that walk asks, the models of every
 /// cell the game preloaded were as many textures whole under the handheld's cap as a town wears, and what is
-/// shown stood late for them (`docs/research/2026-12-02-crossing-holds-for-what-the-game-inserts.md`).
+/// shown stood late for them (`.notes/research/2026-12-02-crossing-holds-for-what-the-game-inserts.md`).
 ///
 /// **Every list has its bound**: the models read and not yet adopted, past which one told is dropped and counted;
 /// the materials adopted a walk; the models held, past which those told longest ago are let go of, so nothing

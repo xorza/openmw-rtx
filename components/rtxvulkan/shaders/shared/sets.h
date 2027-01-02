@@ -49,7 +49,7 @@ const uint SET_COUNT = 4;
 /// on AMD's RDNA, `smem_offset_max` in ACO) is added in a register of every load. So the samplers' fixed eight
 /// first, and one image array last: an array after another stood `TEXTURE_SLOTS` descriptors in for each before
 /// it, and at 16384 slots the third started 1.5 MiB in, where AMD's layers' kernel spilled
-/// (`docs/research/2026-10-22-amd-integrated-spill-ceilings.md`).
+/// (`.notes/research/2026-10-22-amd-integrated-spill-ceilings.md`).
 const uint TEXTURE_BIND_SAMPLERS = 0;
 const uint TEXTURE_BIND_IMAGES = 1;
 

@@ -287,7 +287,7 @@ const uint STAGE_LANDING_RAY = CHANNEL_COUNT + 7u;
 /// The most bounce rays the eye's surface traces a frame, `[RTX] bounce rays`'s top: the landing's
 /// list keeps a head for each (`STAGE_DISPATCH_LANDING`). Four halves a bounce's noise,
 /// `1 / sqrt(4)`, at four times its cost; eight cost the desk three times a frame of one ray
-/// (`docs/research/2026-11-01-bounce-rays.md`).
+/// (`.notes/research/2026-11-01-bounce-rays.md`).
 const uint MAX_BOUNCE_RAYS = 4u;
 
 /// And the lists the later stages run over (`StageTiles`): a storage buffer, its head each
@@ -503,7 +503,7 @@ bool shadowOpen(float alpha) {
 /// differ by (`Rtx::cameraAtFieldOfView`), and not one of two cameras whole: a filter rebuilds a ray a tap, and a
 /// camera selected whole was nineteen selects a tap and both cameras live through its taps, a tier of registers
 /// on AMD's drivers for the accumulator, the wavelet's narrow levels and the layers' filters
-/// (`docs/research/2026-12-01-history-gathers.md`). The trace selects its eye whole (`eyeOf`): its eye changes
+/// (`.notes/research/2026-12-01-history-gathers.md`). The trace selects its eye whole (`eyeOf`): its eye changes
 /// along a pixel's walk, and what no longer depended on which eye was hoisted over the walk and held through it.
 ///
 /// @param packed the pixel's distance as the surface channel holds it.

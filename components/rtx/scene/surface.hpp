@@ -36,7 +36,7 @@ enum class DiffuseAlpha : std::uint8_t {
 
 /// The share of a blend's painted cover a cut at a half may misstate before its texture is a pane and no mask
 /// (`ImageFacts::mCutMisstates`): the middle of vanilla's gap between the most a mask misstates, 0.245, and the
-/// least a translucent texture does, 0.315 (`docs/research/2026-11-30-blend-mask-statistics.md`). **The other
+/// least a translucent texture does, 0.315 (`.notes/research/2026-11-30-blend-mask-statistics.md`). **The other
 /// profiles have no gap there**: within 0.02 of it stand nine of M[FR]'s, decals, a spider web and a skin, and
 /// three of the PBR stack's, two chalk drawings and a banner, which fall to either side by little.
 inline constexpr float sPaneCutMisstates = 0.28f;

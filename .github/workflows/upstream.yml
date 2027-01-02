@@ -26,7 +26,7 @@ on:
     schedule:
         # Off the top of the hour, when GitHub's scheduler is busiest: at minute nought a month of runs began four
         # and a half to eight and a half hours late, and two days' never began
-        # (`docs/research/2026-11-15-scheduled-runs.md`).
+        # (`.notes/research/2026-11-15-scheduled-runs.md`).
         - cron: "23 0 * * *"
     workflow_dispatch:
     workflow_run: # zizmor: ignore[dangerous-triggers] the branch and its logs are read as data, and the one job that edits them runs no command
@@ -799,7 +799,7 @@ jobs:
 
                   # Asked for, as GitHub starts no workflow on a push `GITHUB_TOKEN` makes, and a dispatch it does.
                   # Master's run saves the caches the next merge's CI restores: with none after a merge, a runner's
-                  # new compiler left five days of Windows builds cold (`docs/research/2026-12-22-upstream-merges.md`).
+                  # new compiler left five days of Windows builds cold (`.notes/research/2026-12-22-upstream-merges.md`).
                   gh workflow run ci.yml --ref master
 
     # An agent answers what the failed jobs report, under the merge agent's sandbox: the logs print upstream's code

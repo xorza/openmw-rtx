@@ -384,7 +384,7 @@ Those upstream has an issue for:
   arrives true.
 - A digit typed on the keypad also moved the slider under the pointer (#8552).
 - **Far from the world's origin a body walked on a float's grid, and at a speed rounded to it** (#4175,
-  `docs/research/2026-12-05-a-far-land-on-a-float-grid.md`), and so did an object a script moved. A place is a double
+  `.notes/research/2026-12-05-a-far-land-on-a-float-grid.md`), and so did an object a script moved. A place is a double
   from the physics to the scene node, in a type of its own (`Measures::WorldPosition`), as an `osg::Vec3d` becomes a
   `Vec3f` with no line saying so. `RefData` owns it, and `ESM::Position` is narrowed from it in one setter. It holds
   glm's vector, which upstream is moving to as well (!5795, !5959), so 23 of upstream's files convert where they meet it
@@ -395,7 +395,8 @@ The world:
 
 - A pathgrid's edge to a point that is not there is left out at load, as the game read past its points.
 - **A script's reference lookup walked every reference of every loaded cell**, frames of up to 1.9 s on the handheld
-  (`docs/research/2026-11-17-longest-frames.md`). A loaded `CellStore` keeps its ids' hashes sorted and asks them first.
+  (`.notes/research/2026-11-17-longest-frames.md`). A loaded `CellStore` keeps its ids' hashes sorted and asks them
+  first.
 - A reference whose number names a master its plugin does not list is left out at load (`adjustRefNum`), as it was taken
   for the plugin's own.
 - Standing a reference on the ground, or a strike on the water, rounded its place to floats.

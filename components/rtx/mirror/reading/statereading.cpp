@@ -417,7 +417,7 @@ bool describeStateSet(const osg::StateSet& stateSet, SurfaceDescription& materia
 
     // **No unit past the last a material names** (`Shaders::MATERIAL_UNITS`), whose map no row could say where to
     // read: `NifOsg` binds the texturing property's maps and their companions from unit nought, and no installed
-    // shape binds more than six (`docs/research/2026-11-28-texture-coordinate-sets.md`).
+    // shape binds more than six (`.notes/research/2026-11-28-texture-coordinate-sets.md`).
     const osg::StateSet::TextureAttributeList& units = stateSet.getTextureAttributeList();
     for (std::uint32_t unit = 0; unit < units.size() && unit < Shaders::MATERIAL_UNITS; ++unit) {
         const osg::StateSet::RefAttributePair* pair

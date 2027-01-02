@@ -1,6 +1,6 @@
 """`omw [flavour] remote <host> <verb> [args]` on a Windows host: the tree's own clone there takes this commit, builds
 it there with MSVC, and runs the verb in the logged-on user's session, the one place a run on Windows has a surface a
-swapchain takes (`docs/research/2026-11-01-windows-tests-over-ssh.md`). The files the line names are brought back.
+swapchain takes (`.notes/research/2026-11-01-windows-tests-over-ssh.md`). The files the line names are brought back.
 
 **Started by an interactive scheduled task**, since a process SSH starts has no desktop; the task's script writes the
 run's output and its exit status to files this side waits on, a bounded while, as the task has no console to read. **It

@@ -51,14 +51,14 @@ keys (`window/`), each a library that knows no engine. What drives the game (`ho
 - **A tour's column is covered by a frame that lacks nothing, whether or not content arrived on it** *(user)*
   (`Rtx::WorldLack`). Refused: the frame a stop measures after, which a column whose stream never idled never showed.
 - **A tour flies as the game streams, not settled**: settled, a hand-over stood far longer on the handheld's dense legs
-  (`research/2026-12-02-a-tour-flown-settled.md`).
+  (`.notes/research/2026-12-02-a-tour-flown-settled.md`).
 - **A tour asks the game a place to stand in the rooms it visits and in no other** *(user)* (`WorldMap::mEyeIn`): the
   game answers by loading the room. Refused: the place read off the doors, a second copy of the game's rule.
 - **A place's figures are what stood, the most and what was spent** (`RtxTool::BenchPlace`, `RtxTool::Counters`), the
   last differenced between two places, so the loading between them is counted. Refused: sums over the frames a stop
   measures, which left out every covered frame.
 - **A run's record names the session that carried its picture** *(user)* (`BenchHeader::mSession`), and its report says
-  a remote session's figures are not ones to quote (`research/2026-12-05-tours-of-the-desk-and-the-handheld.md`).
+  a remote session's figures are not ones to quote (`.notes/research/2026-12-05-tours-of-the-desk-and-the-handheld.md`).
   Refused: a measured run that fails in a remote session, on a cause not proven.
 - **A tour's findings are the board's flags** (`docs/vitals.md`), with the leg and the place each was met at. What a
   player's log would say of a cell, its tour says too, and what only a flight has, a cell outrun or a claim failed, is a
@@ -73,7 +73,7 @@ keys (`window/`), each a library that knows no engine. What drives the game (`ho
 - **The hold is held to its own clock, and the zone around it is read and not asserted** (`queue-held`), as Vulkan lets
   a timestamp be written ["at any stage that is logically
   later"](https://docs.vulkan.org/spec/latest/chapters/queries.html#queries-timestamps). Refused *(user)*: the zone held
-  to the time asked; a fixed allowance (`research/2026-12-01-hold-zone-clocks.md`).
+  to the time asked; a fixed allowance (`.notes/research/2026-12-01-hold-zone-clocks.md`).
 - **The navigator is measured at three levels, each for one question**: `micro nav`, whether a stage is faster and its
   output the same; `nav --build`, how long a player waits; `nav`, how long a question takes in play.
 - **`nav` draws nothing and asks its places in several processes** *(user)* (`driver/nav.py`). Its questions are under a
@@ -96,7 +96,7 @@ keys (`window/`), each a library that knows no engine. What drives the game (`ho
   came to build one nearly twice as large as any of the game's.
 - **A build bench says a digest of what it was given and one of what it made**, so a change that moves a tile shows in
   the line that shows its time. It runs on one thread and on all, as a gain can shrink where both threads of a core are
-  busy (`research/2026-11-13-preparation-cpu-by-codec.md`).
+  busy (`.notes/research/2026-11-13-preparation-cpu-by-codec.md`).
 - **A bench is declared by one CMake call, which registers its smoke run too** (`openmw_add_benchmark`), and `micro`
   builds what it runs, so none is forgotten and none is stale. Refused: Google Benchmark's `compare.py`, which needs
   numpy and scipy.

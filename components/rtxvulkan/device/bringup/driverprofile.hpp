@@ -34,7 +34,7 @@ struct StatisticNames {
     /// of a pipeline that holds more (`PipelineTally`). NVIDIA's compiler keeps what a kernel's registers
     /// do not hold in shared memory and what is over in a lane's local memory, its scratch, and 112 bytes
     /// of it taken off a stage moved its time by nothing
-    /// (`docs/research/2026-11-14-nvidia-register-spills.md`); on every other driver scratch is a spill
+    /// (`.notes/research/2026-11-14-nvidia-register-spills.md`); on every other driver scratch is a spill
     /// from its first byte.
     std::uint64_t mScratchFreeBytes = 0;
 
@@ -67,7 +67,7 @@ struct DriverProfile {
     /// Whether a top level is built to be updated, and updated where only its instances' places moved. RADV
     /// updates none: it builds one whole whatever is asked, and a structure that allows an update holds none
     /// of the half-size nodes its builder otherwise makes (`RADV_BUILD_FLAG_USE_BOX16`), which every ray then
-    /// reads (`docs/research/2026-12-29-gpu-pipeline.md`).
+    /// reads (`.notes/research/2026-12-29-gpu-pipeline.md`).
     bool mUpdatesTopLevel = true;
 
     /// What a device of `vendorId` running `driver` comes to.

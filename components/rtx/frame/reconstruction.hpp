@@ -30,7 +30,7 @@ enum class NoiseSource {
     /// no arrangement at all, for the A/B against the tile. Named by a run and never chosen by
     /// `resolve`: under Ray Reconstruction too, which NVIDIA's guide says assumes independent
     /// samples (DLSS-RR Integration Guide, 3.5), the tile's frame was the less noisy
-    /// (`research/2026-11-11-ray-reconstruction-against-super-resolution.md`).
+    /// (`.notes/research/2026-11-11-ray-reconstruction-against-super-resolution.md`).
     WhiteHash,
 };
 
@@ -236,7 +236,7 @@ struct Reconstruction {
     /// eye, the upscaler and the filters each take over time, and not a picture, which would show it as
     /// stipple. **Not under an upscaler that filters the light itself**, unless a run names it: each
     /// frame's cut moved the guides it reads at a leaf's edge, and cut, the pond under the trees stood
-    /// less noisy (`research/2026-11-11-ray-reconstruction-against-super-resolution.md`).
+    /// less noisy (`.notes/research/2026-11-11-ray-reconstruction-against-super-resolution.md`).
     bool mSoftEdgeDither = false;
 
     /// Whether an upscaler reconstructed the frame.

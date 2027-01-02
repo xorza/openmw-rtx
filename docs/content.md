@@ -14,8 +14,8 @@ What is read from the game's files, what is made of it, and where that is kept (
 ## Textures and models from files
 
 - **A model holds a texture's header, not its texels** (`Resource::ImageHeader`): texels are read when wanted and let go
-  once the device has its copy (`research/2026-11-16-texture-uploads-and-host-memory.md`). Refused: freeing a shared
-  image's texels in place, which every reader would race.
+  once the device has its copy (`.notes/research/2026-11-16-texture-uploads-and-host-memory.md`). Refused: freeing a
+  shared image's texels in place, which every reader would race.
 - **A file is keyed once, where its texels are first read** (`Rtx::ImageDerivation`, `Rtx::FileKeys`): the header
   carries the file's key and every fact a material asks. Refused: a key hashed, or facts read, at each ask.
 - **A model's geometry carries its fold from where the model is loaded** (`Rtx::ModelDerivation`), as Unreal's derived
@@ -25,9 +25,9 @@ What is read from the game's files, what is made of it, and where that is kept (
 - **A stamp is a file's size and both its times** *(user)*. Refused: the size and the modification time alone, which a
   copy restores.
 - **The source index and the manifest are one mechanism, and written as the session goes**
-  (`ContentStore::StampedRecords`, `research/2026-12-06-the-source-index-held-and-laid.md`). Refused: a write at the
-  owner's end alone, which a crash never reached; a journal, a second format; laying on the store's thread, a callable
-  that outlives the index it reads.
+  (`ContentStore::StampedRecords`, `.notes/research/2026-12-06-the-source-index-held-and-laid.md`). Refused: a write at
+  the owner's end alone, which a crash never reached; a journal, a second format; laying on the store's thread, a
+  callable that outlives the index it reads.
 - **A size the content states is checked where it enters and failed as content is** (`FeedFailed`), and texels read
   through a header are held to it there.
 - **A chain the system's memory has no room to make defers its request, and a failure is the file's** (`FeedDeferred`).
@@ -38,16 +38,16 @@ What is read from the game's files, what is made of it, and where that is kept (
 ## Texture chains
 
 - **Every normal and data map's chain is rebuilt, and a colour file keeps its own** *(user)*: data maps' shipped chains
-  are often wrong below level 0 (`research/2026-11-08-normal-map-chains.md`).
+  are often wrong below level 0 (`.notes/research/2026-11-08-normal-map-chains.md`).
 - **The filter is a box of the level above, a normal averaged as a vector**, in linear light for a colour, as Unreal's
   `SimpleAverage`; the spread measured from the finest level (Toksvig).
 - **A normal map is whole in BC7, in one encoding** *(user)*: the normal in three channels, its height in alpha
-  (`research/2026-11-09-content-preparation-cost.md`). Refused: BC3, a normal at 5:6:5.
+  (`.notes/research/2026-11-09-content-preparation-cost.md`). Refused: BC3, a normal at 5:6:5.
 - **A loose chain is whole in BC7** *(user)*.
 - **Every chain the store keeps is whole** *(user)*, so a slot reads every level from the store and none from the file
-  (`research/2026-11-17-store-chain-forms.md`).
+  (`.notes/research/2026-11-17-store-chain-forms.md`).
 - **A BC7 file is read as it is, both BPTC spellings one format in the encoding its slot reads**
-  (`research/2026-11-30-bc7-decode-cost.md`). Refused: the file's `_SRGB` flag deciding. BC6H stays refused.
+  (`.notes/research/2026-11-30-bc7-decode-cost.md`). Refused: the file's `_SRGB` flag deciding. BC6H stays refused.
 - **A BC7 file's chain keeps its finest as the file holds it**. Refused: the finest encoded again, a second generation
   of loss.
 - **A block format has one reader, each interpolated entry rounded to the nearest byte, and BC2's and BC3's colour is
@@ -56,9 +56,9 @@ What is read from the game's files, what is made of it, and where that is kept (
   samples. BC4 and each half of BC5 are BC3's alpha block and read as it. Refused: rgbcx's readers, which floor every
   entry and take BC1's three-colour branch in BC3.
 - **A coarser level is encoded on the host in the file's format**, by the searches of Geldreich's rgbcx and bc7enc
-  (`research/2026-11-13-preparation-cpu-by-codec.md`), written again as the fork's own code. Their blocks come out as
-  they were, but for one colour in BC7's mode 7, whose error bc7enc weighed without the lowest two bits a reader gives
-  an end. Refused: a search of our own; encoding on the device.
+  (`.notes/research/2026-11-13-preparation-cpu-by-codec.md`), written again as the fork's own code. Their blocks come
+  out as they were, but for one colour in BC7's mode 7, whose error bc7enc weighed without the lowest two bits a reader
+  gives an end. Refused: a search of our own; encoding on the device.
 - **The block encoders' tables are `constexpr`.** Refused: a table the build makes (`openmw_rtx_table`), whose maker
   would need BC7's weights from the library that waits on the table.
 - **A ground composite is made only of layers the device stands whole.** Refused: rebaking a chunk once a late layer
@@ -90,11 +90,11 @@ screen.
   each rename.
 - **An entry's file stands in its kind's version's folder, and what no build kept makes is a folder retired by a
   rename** *(user)* (`Store::start`), as Chromium's disk cache moves a stale cache aside. Refused: a sweep that read
-  every entry's trailer, minutes on a player's store (GitHub #95, `research/2026-12-04-content-store-sweep.md`).
+  every entry's trailer, minutes on a player's store (GitHub #95, `.notes/research/2026-12-04-content-store-sweep.md`).
 - **A change of layout or of a kind's version takes over what it left as it was** (`Store::adopt`,
-  `research/2026-12-05-the-last-releases-store-taken-over.md`), and a build that changes a payload brings its converter.
-  Refused: an upgrade that opens every entry; a copy, which doubles the store; a move, which has an A/B make the entry
-  twice.
+  `.notes/research/2026-12-05-the-last-releases-store-taken-over.md`), and a build that changes a payload brings its
+  converter. Refused: an upgrade that opens every entry; a copy, which doubles the store; a move, which has an A/B make
+  the entry twice.
 - **The layout's version and an entry's format are two numbers** (`Store::sLayout`, `Store::sEntryFormat`), every format
   back to the oldest known read.
 - **The store keeps the entries of the last two builds' versions** *(user)*, so an A/B of two trees sweeps nothing. **No

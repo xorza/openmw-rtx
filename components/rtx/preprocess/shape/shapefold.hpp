@@ -37,7 +37,7 @@ namespace Rtx {
 /// as inside out as a pocket's. Dropping the wall on its samples' word alone leaves a hole
 /// wherever the pipe does not reach, and dropping the pipe's back, whose wall across stands far
 /// past the pipe, shows the pipe's inside where the wall is seen
-/// (`docs/research/2026-12-15-pocket-walls-and-what-covers-them.md`).
+/// (`.notes/research/2026-12-15-pocket-walls-and-what-covers-them.md`).
 class ShapeFold {
 public:
     /// Drops the second of every reversed pair and then the later wall of every pocket,

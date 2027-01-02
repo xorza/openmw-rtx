@@ -68,10 +68,10 @@ the headers hold the detail.
   is a file in the wrong folder or a file to split.
 - `extern/` — what the fork takes as it is. A library the fork has to change becomes its own code in `components/`,
   beside its user (`docs/build.md`).
-- `docs/` — the fork's design documents, a system each, and dated measurements in `docs/research/`. A decision is one
-  bullet in its system's document, and the code cites it by document and title.
-- `.notes/` — working notes: `UPSTREAM.md`, `ISSUES.md` (open issues), `PERF.md`, `todo.md`, and a proposal while its
-  work is open.
+- `docs/` — the fork's design documents, a system each. A decision is one bullet in its system's document, and the code
+  cites it by document and title.
+- `.notes/` — working notes: `UPSTREAM.md`, `ISSUES.md` (open issues), `PERF.md`, `todo.md`, a proposal while its work is
+  open, and in `.notes/research/` dated measurements, which the design documents cite.
 
 ## Verification
 
@@ -134,7 +134,7 @@ The user runs the harness through the Zed tasks in `.zed/tasks.json`, one task a
 - `./omw release tour --every=1` before a release, once a content: it flies every land cell and the largest rooms and
   fails on a fault met anywhere. A tour flies every fourth land leg and every fourth room unless `--every` says
   otherwise, a fair sample of a leg's frame times. What builds up over a flight shows only in the whole tour
-  (`docs/research/2026-11-20-handheld-rooms-resting.md`). `--plan` says what it will fly and for how long. To verify a
+  (`.notes/research/2026-11-20-handheld-rooms-resting.md`). `--plan` says what it will fly and for how long. To verify a
   fix or A/B a change, fly only the legs its question needs: `--legs=` takes `rooms`, `land`, legs by number, `a-b` and
   `a-` (the rest after a crash, with `--every=1`), each leg held against the same leg of a whole tour by its name.
 

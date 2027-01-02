@@ -86,7 +86,7 @@ private:
 /// the shader binding table a launch reads it out of, pushed a `Constants`.
 ///
 /// No hit, miss or any-hit stage: AMD's Windows driver answers no ray query in a pipeline that also calls
-/// `traceRayEXT` (`docs/research/2026-10-19-amd-windows-driver-faults.md`).
+/// `traceRayEXT` (`.notes/research/2026-10-19-amd-windows-driver-faults.md`).
 template <class Constants>
 class TracePipeline : public TypedPipeline<Constants> {
 public:

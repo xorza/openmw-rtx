@@ -304,7 +304,7 @@ void storeBounced(uvec2 pixel, uint kind, Arriving arriving, vec3 modulation, ui
     RTX_STORE_COUNTED(fill, fillAt, vec4(filled, 1.0))
 
     // Avoid a read and a write for every diffuse sample on mapped tiles
-    // (docs/research/2026-12-29-stage-traffic.md).
+    // (.notes/research/2026-12-29-stage-traffic.md).
     if (HAS_MAPS && kind == LANDING_SPECULAR)
     {
         const vec3 lobe = bounced.mSpecular / modulation * transmittance;

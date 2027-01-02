@@ -149,7 +149,7 @@ TEST_F(RtxVisibilityKernelsTest, theKernelsAreCountedAsTheyLandAndTheCountEndsWi
 /// No kernel spills past its ceiling, where the driver says (`PipelineReport::compiledUseOf`), in any tuple
 /// a frame runs. A kernel that spills runs at the speed of its scratch: the inline trace's, 800 words a
 /// lane through 256 registers, drew an 80x45 frame of a low-end AMD integrated GPU in 650 ms
-/// (`docs/research/2026-10-21-amd-integrated-stage-times.md`).
+/// (`.notes/research/2026-10-21-amd-integrated-stage-times.md`).
 ///
 /// - Each target driver's own ceilings, each one that only falls: AMD's own driver, RADV and NVIDIA,
 ///   each read by its own names (`CompiledUse`), since one compiler's count is no count of another's.
@@ -218,22 +218,22 @@ TEST_F(RtxVisibilityKernelsTest, noKernelSpillsPastItsCeiling) {
     // Measured on a low-end AMD integrated GPU under AMD's Windows driver 26.8.1, in every tuple, none of
     // which holds scratch, and held by the tuples without a dark map's alpha since its read left every
     // kernel: every other tuple is the whole one with code taken out and stands at or under its figure
-    // (`docs/research/2026-11-13-amd-integrated-register-tiers.md`). `visibility` under the rule since a
+    // (`.notes/research/2026-11-13-amd-integrated-register-tiers.md`). `visibility` under the rule since a
     // hit's vertex colours and a relief's layers' frame stand past the ground stack; the water and media
     // at what they hold since each walk resolves its hit once ("A walk resolves the surface it ends on
     // once"); the landing under the rule since it reads no normal map and makes its lobe diffuse, 112 at
-    // most (`docs/research/2026-11-19-one-kernel-registers.md`); `panes` with no
+    // most (`.notes/research/2026-11-19-one-kernel-registers.md`); `panes` with no
     // scratch since a layer under the water takes its column's shafts from `media`
-    // (`docs/research/2026-11-12-panes-column-ratio.md`), and at 256 with a sea, four waves as at 248,
+    // (`.notes/research/2026-11-12-panes-column-ratio.md`), and at 256 with a sea, four waves as at 248,
     // since a path end's rays are asked at their turns
-    // (`docs/research/2026-11-15-radv-wave-tiers.md`). With one stack of layers and a solid's glow stored
+    // (`.notes/research/2026-11-15-radv-wave-tiers.md`). With one stack of layers and a solid's glow stored
     // ahead of its gather, `direct` stands under the rule in every tuple, the water's stage at 161 and
     // `panes` at 192 where the frame has neither a sea nor a mod's maps
-    // (`docs/research/2026-11-30-stage-records-and-stores.md`). With a hit's colours interpolated ahead of the
+    // (`.notes/research/2026-11-30-stage-records-and-stores.md`). With a hit's colours interpolated ahead of the
     // rows read past the ground stack, `panes` at 192 in every tuple with no sea, where the maps' held 234
-    // (`docs/research/2026-12-03-resolve-order-registers.md`). A step that compiler fits the kernel to and
+    // (`.notes/research/2026-12-03-resolve-order-registers.md`). A step that compiler fits the kernel to and
     // a line from 234: a hit's inverse is made where its place reads it, which holds it there with an
-    // instance's anchor in its transforms (`docs/research/2026-12-06-panes-registers-at-a-step.md`).
+    // instance's anchor in its transforms (`.notes/research/2026-12-06-panes-registers-at-a-step.md`).
     constexpr std::array<Row, 4> sAmd{ {
         { "water", {}, { 0, 161, 2048 } },
         { "media", {}, { 0, 192, 2048 } },
@@ -244,14 +244,14 @@ TEST_F(RtxVisibilityKernelsTest, noKernelSpillsPastItsCeiling) {
     // what a stage's registers do not hold in shared memory, up to a figure its register count sets —
     // 4224 bytes a workgroup at 80 registers, 4992 at 96, 6272 at 128 — and what is over in a lane's
     // local memory, its scratch: one spill in two places, which it takes over more registers
-    // (`docs/research/2026-11-14-nvidia-register-spills.md`). So a row holds a stage's scratch at what it
+    // (`.notes/research/2026-11-14-nvidia-register-spills.md`). So a row holds a stage's scratch at what it
     // is and not at none, and its registers at the count the compiler steps to, 80, 96 or 128. The maps
     // decide that count in most stages, and a tuple without them holds fewer registers and more shared
     // memory: here a tuple with code taken out is not held by the tuple it was taken from. Measured
     // again once the stages carried less through their rays and their resolve
-    // (`docs/research/2026-11-15-radv-wave-tiers.md`): no stage stands at 168 registers, the eye's at 96
+    // (`.notes/research/2026-11-15-radv-wave-tiers.md`): no stage stands at 168 registers, the eye's at 96
     // in every tuple, and `panes` holds its 6272 bytes and up to 96 of a lane's local memory in all. With
-    // a mod's maps read in every tuple with the maps (`docs/research/2026-11-19-one-kernel-registers.md`) the
+    // a mod's maps read in every tuple with the maps (`.notes/research/2026-11-19-one-kernel-registers.md`) the
     // landing, which reads no normal map and makes its lobe diffuse, holds in every tuple what it held without
     // the maps; and the eye's stage and the water's, which store the solid they end on and resolve none of
     // it, 94 and 128 registers in every tuple, the trace's own 80 where it has no sea with 1152 bytes of
@@ -260,19 +260,19 @@ TEST_F(RtxVisibilityKernelsTest, noKernelSpillsPastItsCeiling) {
     // registers and 96 with a relief. The landing with 896 bytes of shared memory since a see-through surface's
     // glow is weighted as a blend in display values draws it: a spill held in shared memory, which no bench
     // showed
-    // (`docs/research/2026-11-14-nvidia-register-spills.md`). With the maps at 1152 since a map reads the set
+    // (`.notes/research/2026-11-14-nvidia-register-spills.md`). With the maps at 1152 since a map reads the set
     // and the transform of its own unit, on the first set too where its unit is apart from the diffuse's
-    // (`docs/research/2026-11-28-texture-coordinate-sets.md`).
+    // (`.notes/research/2026-11-28-texture-coordinate-sets.md`).
     // The paint, which resolves the decal alone, at 80 registers, keeping 384 bytes of it in shared memory with
     // the maps.
     // The eye's peel keeping four layers ahead a traversal (`LAYERS_KEPT`), a queue its loop carries through
     // each layer: the eye's stage keeps 2688 bytes of shared memory, and `panes` steps to 168 registers, which
     // gave a crystal's cluster back 0.32 ms of the desk's frame and moved no room of one layer a pixel
-    // (`docs/research/2026-11-30-panes-and-paint-bench.md`).
+    // (`.notes/research/2026-11-30-panes-and-paint-bench.md`).
     // One stack of layers for both eyes (`PaneStack`), nineteen values fewer through each layer: `panes` steps
     // down to 128 registers in every tuple and keeps up to 112 bytes of a lane's local memory with a sea, 0.004
     // to 0.009 ms of the desk's `panes` for 2.2 ms of the handheld's at a crystal's cluster
-    // (`docs/research/2026-11-30-stage-records-and-stores.md`).
+    // (`.notes/research/2026-11-30-stage-records-and-stores.md`).
     // `fog integrate` holds its column depths, floats a thread read at an index the tent's loop leaves
     // unrolled, which the compiler keeps in shared memory and not a lane's local memory. `lamp lists`
     // holds its tile's tables, three words a lamp a tile's rays can reach and the list,
@@ -300,23 +300,23 @@ TEST_F(RtxVisibilityKernelsTest, noKernelSpillsPastItsCeiling) {
     // registers stand a step of sixteen under where they stood, and its waves one over, since its rays
     // are asked at their turns, a hit's rows are read again past the ground stack, the bounce's
     // hand-over is stored ahead of its ray and the eye's peel resolves once
-    // (`docs/research/2026-11-15-radv-wave-tiers.md`). `media` and `panes` at what they held. A mod's maps
-    // are read in every tuple since `docs/research/2026-11-19-one-kernel-registers.md`: the handheld's Mesa
+    // (`.notes/research/2026-11-15-radv-wave-tiers.md`). `media` and `panes` at what they held. A mod's maps
+    // are read in every tuple since `.notes/research/2026-11-19-one-kernel-registers.md`: the handheld's Mesa
     // holds the water's stage with a relief at 160, a step over the shim's. The landing at what it held without
     // the maps in every tuple, since it reads no normal map and makes its lobe diffuse. The eye's stage at 96
     // and the water's at 144 in every tuple, since they store the solid they end on and resolve none of it,
     // which `direct` resolves and shades: 128 with the maps, and 144 with a relief, whose march's depth stands
     // live through the rest of the resolve to be stored. The landing with the maps at 112, a step over, since a
     // map reads the set its unit names past the second, whose place in the address is the one value more it
-    // holds (`docs/research/2026-11-28-texture-coordinate-sets.md`). The eye's peel keeping four layers ahead a
+    // holds (`.notes/research/2026-11-28-texture-coordinate-sets.md`). The eye's peel keeping four layers ahead a
     // traversal (`LAYERS_KEPT`), a queue its loop carries through each layer, holds the eye's stage at 112, 128
     // with a relief, and `panes` at 256 in every tuple: a crystal's cluster gave back 7.1 ms of the handheld's
     // frame, and a room of one layer a pixel 0.24 ms of its trace
-    // (`docs/research/2026-11-30-panes-and-paint-bench.md`). One stack of layers for both eyes holds `panes`
+    // (`.notes/research/2026-11-30-panes-and-paint-bench.md`). One stack of layers for both eyes holds `panes`
     // at 192 without the maps, five waves, and `direct`, which takes the solid's glow ahead of its gather, at
-    // the rule's 128 with a relief (`docs/research/2026-11-30-stage-records-and-stores.md`). The eye's stage at
+    // the rule's 128 with a relief (`.notes/research/2026-11-30-stage-records-and-stores.md`). The eye's stage at
     // 112 with a relief too, since a layer's eye in its relief's frame is made ahead of its sheet's point
-    // (`docs/research/2026-12-03-resolve-order-registers.md`).
+    // (`.notes/research/2026-12-03-resolve-order-registers.md`).
     constexpr std::array<Row, 12> sRadv{ {
         { "visibility", {}, { 0, 112, 2048 } },
         { "water", {}, { 0, 144, 2048 } },

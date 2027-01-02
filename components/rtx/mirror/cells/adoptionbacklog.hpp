@@ -9,7 +9,7 @@ namespace Rtx {
 /// **How many cells of its band the ring may lack by its own rule**, one cell adopted a frame: where more cells
 /// enter the band a frame than one, the far rim falls behind by the difference, which is the rule's and no
 /// fault. A band of reach `r` cells gains `2 (r + 1)` cells a cell flown, so the rule keeps up to
-/// `1 / (2 (r + 1))` cells a frame and no faster (`docs/research/2026-12-01-ring-adoption-at-speed.md`).
+/// `1 / (2 (r + 1))` cells a frame and no faster (`.notes/research/2026-12-01-ring-adoption-at-speed.md`).
 /// Counted so a check tells that from a ring that idled or a reader that had no cell ready: the band lacking
 /// more than this is one of those two.
 ///

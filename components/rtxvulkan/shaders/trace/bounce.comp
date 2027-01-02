@@ -90,7 +90,7 @@ bool bouncePixel(uvec2 pixel, uint ray, out bool gathers, out uint word)
     }
 
     // Only a glossy draw needs a separate weight. Store it before traversal to keep its four
-    // words out of the query's register peak (docs/research/2026-12-29-stage-traffic.md).
+    // words out of the query's register peak (.notes/research/2026-12-29-stage-traffic.md).
     if (usesBounceWeight(kind))
         storeBounce(stored, bounce.mWeight, bounce.mModulationWord);
 

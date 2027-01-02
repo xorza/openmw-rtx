@@ -29,7 +29,7 @@ inline constexpr VkDeviceSize sStagingKept = 8 * sStagingBlock;
 /// seconds by the frame rate, as jemalloc gives a page back after it decays unused for ten
 /// ([`dirty_decay_ms`](https://jemalloc.net/jemalloc.3.html)). A block shed a frame after the crossing that grew it
 /// was made again at the next, each a device allocation the kernel clears on a frame
-/// (`docs/research/2026-11-17-longest-frames.md`).
+/// (`.notes/research/2026-11-17-longest-frames.md`).
 inline constexpr std::uint64_t sStagingIdleSubmits = 600;
 
 /// What every run inside a block starts on: the largest texel block of any format this renderer

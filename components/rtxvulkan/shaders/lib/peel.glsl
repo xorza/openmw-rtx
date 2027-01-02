@@ -337,7 +337,7 @@ bool peelPastArms(inout Peel peel, uvec2 pixel)
 /// (`liesOn`): past vanilla's chalk drawings, which stand within a unit and a half of their walls and floors, and
 /// past most of Tamriel Rebuilt's wall decals, laid by hand a unit to four off theirs, a few sixteen and more; short
 /// of every free-standing layer measured, the moss, the webs and the crystals, which stand sixteen and more off what
-/// is behind them but where they touch it (`docs/research/2026-11-30-blend-mask-statistics.md`).
+/// is behind them but where they touch it (`.notes/research/2026-11-30-blend-mask-statistics.md`).
 const float DECAL_GAP_MOST = 4.0;
 
 /// The least cosine between a layer's plane and the solid's for the layer to lie on it (`liesOn`): eight degrees

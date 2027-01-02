@@ -7,7 +7,7 @@ upscaler and the denoiser off, so what is compared is what a reconstruction is f
 comparison is a held phase against a free one, and `--pairs=N` is N comparisons over N + 1 runs.
 
 **At `check`'s frame, `FRAME`, where the line names no `--size`**: a quarter of 1920x1080's pixels, which halves the
-pair (194 s to 86 on a low-end AMD integrated GPU, `docs/research/2026-11-13-gate-step-times.md`), and odd on
+pair (194 s to 86 on a low-end AMD integrated GPU, `.notes/research/2026-11-13-gate-step-times.md`), and odd on
 purpose (`RtxTool::sCheckFrame`). What it costs: a frame's hashes hold a quarter of the pixels, so a difference
 one pixel in a million shows is met a quarter as often; `--size=1920x1080` walks the whole frame."""
 

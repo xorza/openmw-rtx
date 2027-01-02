@@ -24,7 +24,7 @@ void logSummaryOf(const std::string_view what, const PipelineSummary& summary) {
 
     // **A spill is a warning**: a kernel that spills runs at the speed of its scratch memory, which
     // took a frame on an integrated card from milliseconds to the better part of a second
-    // (`docs/research/2026-10-21-amd-integrated-stage-times.md`). Past what the driver holds at no
+    // (`.notes/research/2026-10-21-amd-integrated-stage-times.md`). Past what the driver holds at no
     // cost (`StatisticNames::mScratchFreeBytes`), so a start that is as it was measured warns of
     // nothing. One line for them all, the worst first.
     if (const std::string spills = describeSpills(summary); !spills.empty()) {
@@ -294,7 +294,7 @@ void PipelineReport::writeCode(
     // the text forms alone, which are all that is written. **A form not asked for keeps a null
     // `pData`**, which the second call answers with its size and no body: AMD's Windows driver
     // answers `VK_INCOMPLETE` for a ray tracing launch's two binary forms whatever room they are
-    // given (`docs/research/2026-11-13-amd-pipeline-code-forms.md`).
+    // given (`.notes/research/2026-11-13-amd-pipeline-code-forms.md`).
     std::vector<VkPipelineExecutableInternalRepresentationKHR> forms
         = enumerateVk<VkPipelineExecutableInternalRepresentationKHR>(
             mDevice, "vkGetPipelineExecutableInternalRepresentationsKHR", represent,

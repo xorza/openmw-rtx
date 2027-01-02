@@ -396,7 +396,7 @@ vec3 surfaceLiftAt(ivec2 pixel, uint width, uint swap)
 /// the world's solid take the world's, over a stretch of water a hand long. Refused: a march a layer,
 /// which held the layers' stage at the end of its register file, where an
 /// edit anywhere moved its spill by hundreds of bytes
-/// (`docs/research/2026-11-12-panes-column-ratio.md`).
+/// (`.notes/research/2026-11-12-panes-column-ratio.md`).
 void storeStageShafts(ivec2 stored, vec3 ratio)
 {
     RTX_STORE_WORDS(stageShafts, stored, uvec4(packHalf2x16(ratio.rg), packHalf2x16(vec2(ratio.b, 0.0)), 0u, 0u))

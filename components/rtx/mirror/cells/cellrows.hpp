@@ -16,7 +16,7 @@ namespace Rtx {
 /// **The cells a placer holds: rows that never move, found by cell and walked in the cells' order**, the same
 /// walk on every machine. A row is a dozen vectors, and held by value in a sorted set every cell adopted or let
 /// go moved each row past it: at a reach of thirty cells a crossing's row of sixty-one let go was ninety thousand
-/// rows moved on its frame (`docs/research/2026-12-01-ring-retarget.md`). A cell let go leaves its row spare,
+/// rows moved on its frame (`.notes/research/2026-12-01-ring-retarget.md`). A cell let go leaves its row spare,
 /// with the room its vectors grew, for the next held.
 ///
 /// @tparam Held a row: its `mCell`, and a `reuse()` that empties it and keeps its room.

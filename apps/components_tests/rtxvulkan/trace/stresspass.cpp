@@ -49,7 +49,7 @@ struct RtxStressPassTest : Testing::DeviceTest {
 /// the zone shows and the loop's clock runs through. **No frame's zone is held to its loop**: a timestamp is
 /// ordered after the commands before it and not ahead of those after it, so a zone's start may trail the
 /// loop's, and AMD's Windows driver read one 40 ns under its hold in a loaded frame
-/// (`docs/research/2026-12-01-hold-zone-clocks.md`).
+/// (`.notes/research/2026-12-01-hold-zone-clocks.md`).
 ///
 /// The extension does not promise the two counters run at one rate, so from the shortest frame of the 4 ms
 /// hold to that of the 24 ms one the zone must grow by what the loop does, within 15%. A difference, since

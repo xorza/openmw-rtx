@@ -30,7 +30,7 @@ float toEncoded(float linear);
 
 /// The display curve read off tables, both ways: the light a stored byte decodes to, and the byte a light is
 /// stored as. Read inline, since a painted chain's texel asks six times
-/// (`docs/research/2026-11-13-preparation-cpu-by-codec.md`), and a loop takes `get` once ahead of its texels.
+/// (`.notes/research/2026-11-13-preparation-cpu-by-codec.md`), and a loop takes `get` once ahead of its texels.
 class DisplayCurve {
 public:
     /// The one there is, made on the first ask, so that no order between translation units can put a

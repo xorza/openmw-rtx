@@ -112,7 +112,7 @@ public:
     /// **How far the eye moves over the ground before the bands follow it**, a share of a cell. A retarget is the
     /// table's whole band relaxed and sorted under the monitor the reader files through, and on every frame of a
     /// moving eye it was half the ring's walk at a reach of thirty cells
-    /// (`docs/research/2026-12-01-ring-retarget.md`). An eighth leaves seven eighths of the cell a band reads
+    /// (`.notes/research/2026-12-01-ring-retarget.md`). An eighth leaves seven eighths of the cell a band reads
     /// ahead of the reach, and a height is no move: a head's bob retargeted too.
     static constexpr float sFollowShare = 0.125f;
 

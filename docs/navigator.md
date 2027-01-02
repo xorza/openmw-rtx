@@ -7,9 +7,9 @@ in each, and finds paths over them. The tiles of the whole world are built on th
 builds the few those lack: where a script changed something, for a creature a script brought, and at the edge of the
 loaded cells.
 
-Figures not cited below are in `research/2026-12-05-what-moves-under-the-navigator.md`,
-`research/2026-12-05-a-crossing-waits-behind-tiles-built-again.md` and
-`research/2026-12-05-what-a-wait-for-the-navigator-holds.md`.
+Figures not cited below are in `.notes/research/2026-12-05-what-moves-under-the-navigator.md`,
+`.notes/research/2026-12-05-a-crossing-waits-behind-tiles-built-again.md` and
+`.notes/research/2026-12-05-what-a-wait-for-the-navigator-holds.md`.
 
 ```
 types                  what the settings, the AI and Lua name; below openmw-components
@@ -76,8 +76,9 @@ worker          TileGeometry ── triangles, water, links of one tile
 - **Gathering buffers live with the worker.** Gathering runs under the lock an edit waits on, and a test holds it to
   no allocation. Keeping the entire build on a stack per worker held 3 MB each and saved no measurable time in play.
 - **A tile builder lasts for one place during preparation and one job in play.** Reusing the span pool and the open
-  field across tiles and walker sizes avoids most of the [page faults during preparation](research/2027-01-01-cold-navigation-builds.md#compact-tiles).
-  Finishing the job releases the largest buffers even if the worker sits idle afterwards.
+  field across tiles and walker sizes avoids most of the [page faults during
+  preparation](../.notes/research/2027-01-01-cold-navigation-builds.md#compact-tiles). Finishing the job releases the
+  largest buffers even if the worker sits idle afterwards.
 - **The objects of a tile are found in Boost.Geometry's tree** *(user)*, upstream's choice too. The lookup runs under
   the lock an edit waits on. Refused: a plain list, 5 to 12 times slower at 900 and 5,000 objects; the 28 packages the
   library brings to the dependency set cost a player nothing.
@@ -106,8 +107,9 @@ worker          TileGeometry ── triangles, water, links of one tile
   [Unreal](https://forums.unrealengine.com/t/how-do-i-set-up-navmeshes-for-characters-of-different-sizes/280867) have it
   and Recast's author [advises](https://groups.google.com/g/recastnavigation/c/4iMNK-lOQZM). Refused: one mesh for every
   size, which was built and is exact, but is still one a height, takes a hundred times the memory, and needs a search of
-  our own (`research/2026-12-30-one-navmesh-made-fast.md`); one mesh with sizes marked in it, which makes a person's
-  search three to six times longer and loses 1% of paths (`research/2026-12-30-one-navmesh-or-several.md`).
+  our own (`.notes/research/2026-12-30-one-navmesh-made-fast.md`); one mesh with sizes marked in it, which makes a
+  person's search three to six times longer and loses 1% of paths
+  (`.notes/research/2026-12-30-one-navmesh-or-several.md`).
 - **Sizes are exact, not rounded into classes.** Rounding is the
   [usual answer](https://arongranberg.com/astar/docs/multipleagenttypes.html) to many sizes, and turns a creature away
   from gaps it fits. A vanilla room holds too few to need it.
@@ -218,7 +220,8 @@ worker          TileGeometry ── triangles, water, links of one tile
 - **Detail bounds retain the rounded border offset.** Cropping a field and then adding back the remaining
   border need not give zero. The tile keeps the common horizontal remainder. Adding it before translating to
   world space preserves the original rounding even on a cell boundary. Detail heights start one voxel above
-  the polygon origin. [Measurements and comparisons](research/2027-01-01-cold-navigation-builds.md#compact-tiles).
+  the polygon origin. [Measurements and
+  comparisons](../.notes/research/2027-01-01-cold-navigation-builds.md#compact-tiles).
 - **A navigator tile with no mesh is kept as one** *(user)* (`Nav::TileMesh::isEmpty`), and a build that failed is
   not. Refused: writing whatever came back empty, which keeps one failed build for every session after; telling the two
   apart by an error log.
@@ -233,12 +236,13 @@ worker          TileGeometry ── triangles, water, links of one tile
 ## The store and the preparation
 
 - **The navigator's tiles in the content store** *(user)* (`Nav::TileStore`): a tile is keyed by
-  everything it is built from, by value (`research/2026-11-10-navmesh-cache.md`). Refused: SQLite; a key of model
+  everything it is built from, by value (`.notes/research/2026-11-10-navmesh-cache.md`). Refused: SQLite; a key of model
   paths and transforms.
 - **The world's tiles are built on the first start's loading screen** *(user)* (`MWWorld::NavMeshPreparation`), after
   the content, so play reads what it would have built. A quit stops it, and the next start goes on from the places
   stored. A separate tool would need a second reading of the world. The
-  [cold build measurements](research/2027-01-01-cold-navigation-builds.md#second-pass) cover two worker counts.
+  [cold build measurements](../.notes/research/2027-01-01-cold-navigation-builds.md#second-pass) cover two worker
+  counts.
 - **The whole world is built** *(user)*. Refused: rooms and the ground around arrivals alone, which leaves the open
   country to be built as it is crossed.
 - **A creature's size is built where the creature is** *(user)* (`MWWorld::collectAgentSizes`), placed there or brought
@@ -259,8 +263,8 @@ worker          TileGeometry ── triangles, water, links of one tile
   systems.
 - **A place's tiles are one file, and what play builds a file a tile.** The first tile asked of a place brings the rest
   into memory. A place's file is written and read ten times faster than its tiles apart, and takes a sixth of the disk
-  (`research/2026-12-30-one-navmesh-or-several.md`). Refused: one large pack, which must be rewritten or grow; LZ4's
-  high setting, 18 times slower to save a tenth.
+  (`.notes/research/2026-12-30-one-navmesh-or-several.md`). Refused: one large pack, which must be rewritten or grow;
+  LZ4's high setting, 18 times slower to save a tenth.
 - **Each place has one mesh buffer in memory.** The reader aligns each block for typed access as it fills the buffer.
   The shared place owns the bytes for as long as any of its tiles is in use. The gaps stay off disk.
 - **The ground key is independent of the stored tile format.** The corpus takes its sample by this key. Repacking
@@ -279,7 +283,7 @@ worker          TileGeometry ── triangles, water, links of one tile
   script brought, and those at the edge of the loaded cells. Refused: building each of these up front, at every size.
 - **A tile that holds what moved is never kept** *(user)* (`Nav::TileGeometry::mHoldsMoved`), as Unreal keeps a baked
   mesh and applies what moves at run time. Refused: a cap on the store, which still writes them
-  (`research/2026-12-05-the-navigators-tiles-over-eight-flights.md`).
+  (`.notes/research/2026-12-05-the-navigators-tiles-over-eight-flights.md`).
 - **Every other tile is kept, one that changed after it was first made too** *(user)*. Refused: upstream's rule for its
   database: a tile at a cell's edge is changed by the cells arriving beside it at every crossing, and was built from
   nothing each time.
@@ -332,8 +336,8 @@ worker          TileGeometry ── triangles, water, links of one tile
   to its end.
 - **A search for a goal in reach may look at 65,535 polygons**, the most a node counts to, so a path that is there is
   found. At upstream's 2,048 one question in thirty on land went without its path, and 8,192 still lost some
-  (`research/2026-12-31-islands-on-land.md`). The search for the nearest place to a goal out of reach stops at 1,024, as
-  it would look at all there is.
+  (`.notes/research/2026-12-31-islands-on-land.md`). The search for the nearest place to a goal out of reach stops at
+  1,024, as it would look at all there is.
 - **How far a search looks is no setting**, and a path is as long as it is. Less room only loses paths that are there,
   or cuts one short and calls it whole. Mod lists ship whole settings files, which hold upstream's 2,048 as if somebody
   had chosen it.

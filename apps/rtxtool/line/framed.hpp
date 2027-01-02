@@ -40,7 +40,7 @@ inline constexpr double sCheckHoldMs = 8.0;
 ///
 /// **A quarter of 1920x1080's pixels**, since none of `check`'s claims but `finite` reads a pixel and what a
 /// place holds is the same at every size: 179 s became 91 on a low-end AMD integrated GPU, where the card bounds
-/// the larger frame and the host this one (`docs/research/2026-11-13-gate-step-times.md`). What it costs:
+/// the larger frame and the host this one (`.notes/research/2026-11-13-gate-step-times.md`). What it costs:
 /// `finite` and a pair's hashes see a quarter of the pixels a frame, so what one pixel in a million meets is met
 /// a quarter as often.
 ///

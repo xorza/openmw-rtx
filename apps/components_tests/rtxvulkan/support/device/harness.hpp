@@ -79,12 +79,12 @@ enum class Validation {
 /// supplies an order the frame path never relies on. Here they were 5.2 of the pixel suite's 12.4 s on a
 /// high-end NVIDIA laptop GPU, where the core checks took 3.4 and the suite 3.8 s without the layers, and 6.3 of
 /// the binary's 72.6 s alone on a low-end AMD integrated GPU
-/// (`docs/research/2026-11-28-gpu-tests-validation-cost.md`).
+/// (`.notes/research/2026-11-28-gpu-tests-validation-cost.md`).
 ///
 /// **The shader checks are `check`'s**, which makes every kernel of these shaders under them in every gate. Here
 /// they were 4.6 s of a process's 7.3 s start and 74 of the 103 CPU seconds a shard of two spent, which is what
 /// kept a third process from being any faster: without them every test passes, a start takes 2.7 s and the
-/// step's processes end in 35 s against 56 (`docs/research/2026-11-13-gate-step-times.md`, a low-end AMD
+/// step's processes end in 35 s against 56 (`.notes/research/2026-11-13-gate-step-times.md`, a low-end AMD
 /// integrated GPU).
 ///
 /// **What it costs is the layers' own reading of a pipeline only a test makes**, from a test's own shader or

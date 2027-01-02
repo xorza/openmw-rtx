@@ -119,7 +119,7 @@ struct FogRamp {
 /// **The record's depth alone made a storm of clear air**: measured over the reach whole, an ash storm's
 /// 1.1 is 1.46 times clear weather's extinction and no more, and over ten cells let through 0.63 of what
 /// stood three cells off, where the original let nothing through at 7168 units
-/// (`docs/research/2026-12-02-a-storms-air.md`). The original needed no more than a depth, its view
+/// (`.notes/research/2026-12-02-a-storms-air.md`). The original needed no more than a depth, its view
 /// ending within a cell under every weather.
 ///
 /// The factor is held within 0.001 and 2 and the offset within nought and 2, MGE XE's own bounds, which

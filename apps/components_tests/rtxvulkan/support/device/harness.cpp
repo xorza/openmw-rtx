@@ -153,7 +153,7 @@ VulkanRenderer& cachedRenderer(Validation validation) {
 
 /// Points the driver at a cache in the build, beside the pipeline cache's folder, before any device is made.
 /// **Of the tests' own**, because the driver's shared one hands a wrong compile back for as long as it
-/// stands (`docs/research/2026-12-25-nvidia-one-wrong-compile.md`), and emptying it takes every other
+/// stands (`.notes/research/2026-12-25-nvidia-one-wrong-compile.md`), and emptying it takes every other
 /// program's shaders along.
 void keepDriverCache() {
     const RtxTool::DriverCache cache(

@@ -603,7 +603,7 @@ void RtxRenderer::prepareContent(const MWWorld::ESMStore& store, Loading::Listen
     // Content is prepared beside the kernels' compile, so play reads from the store what it would
     // otherwise compute (`Rtx::ContentPreparation`). Every CPU but the main thread's, which draws the
     // screen and sleeps: 64 s on 31 threads against 80 on 16
-    // (`docs/research/2026-11-09-content-preparation-cost.md`, "Threads").
+    // (`.notes/research/2026-11-09-content-preparation-cost.md`, "Threads").
     Rtx::PreparationContent content{ .mModels = contentModels(store, getResources()),
         .mLayers = contentLayers(store, getResources()),
         .mTextures = contentTextures(store, getResources()) };
@@ -659,7 +659,7 @@ void RtxRenderer::prepareContent(const MWWorld::ESMStore& store, Loading::Listen
 
     if (preparation.has_value()) {
         // A cold start waits here up to minutes, 364 s on a large mod list, and a player told nothing takes it
-        // for a hang (`docs/research/2026-11-09-content-preparation-cost.md`). Each file is let go of by the
+        // for a hang (`.notes/research/2026-11-09-content-preparation-cost.md`). Each file is let go of by the
         // loader's caches as the last job reading it ends (`Rtx::ContentPreparation`,
         // `Resource::SceneManager::letGo`): cleared once a second the caches held 7.3 GiB at the peak of a PBR
         // start, and aged by their expiry, 14.7 GB.

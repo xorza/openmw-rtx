@@ -20,7 +20,7 @@ struct KeyframeHolder;
 /// what an object holds that only its type knows by asking it (`Resource::HeldBytes`). A tree is a node a value, by
 /// what its library asks for one (`Resource::treeNodeBytes`). A cache that states less holds more than its budget:
 /// the keyframes stated a `.kf` file's bytes for keys 4.5 times as large in memory
-/// (`docs/research/2026-12-04-repack-heap-by-owner.md`).
+/// (`.notes/research/2026-12-04-repack-heap-by-owner.md`).
 ///
 /// **Not counted: what `std::make_shared` made**, an object in one block with the library's counts ahead of it,
 /// which neither the object's type nor the allocator states from a pointer to the object: a controller's function
