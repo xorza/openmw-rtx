@@ -33,7 +33,10 @@ DeedLog::~DeedLog() = default;
 void DeedLog::add(const std::uint64_t thread, const Label role, const Deed& deed) {
     const std::uint64_t number = mNext.fetch_add(1, relaxed);
     Entry& entry = mEntries[number % mMost];
-    entry.mWhole.store(0, relaxed);
+    std::uint64_t whole = entry.mWhole.load(relaxed);
+    if (whole > number || !entry.mWhole.compare_exchange_strong(whole, sWriting, std::memory_order_acquire, relaxed)) {
+        return;
+    }
     std::atomic_thread_fence(std::memory_order_release);
     entry.mThread.store(thread, relaxed);
     entry.mRole.store(role, relaxed);

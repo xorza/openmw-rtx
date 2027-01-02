@@ -38,6 +38,15 @@ Three kinds of thing stand on it:
 - **The public issue carries all the board's words** *(user)*, the names of files, mods and scripts among them, as they
   lead to the cause. They stand last, so they are what is cut to fit. They name no folder of the player's: the home
   reads as `~`.
+- **The crash notes and the threads' slots stay in the process's own memory**, as they have to work before the monitor
+  starts and after it is gone.
+- **The game's stages keep the way they have** *(user)*: they report through `Debug::FrameStats`, and `StageFigures`
+  stands where upstream's class writes to OpenSceneGraph's statistics. Refused: each stage writing to the board, which
+  touches the most of upstream's code for the least gain.
+- **`MemoryArbiter` writes the memory's figures**, as it reads them every second already. Reading the heap's holds every
+  thread that allocates, so nobody makes that reading twice.
+- **A script's failure is raised where it is caught**, where its name is known. It is a sign, as the log line beside it
+  is the fault.
 - **The log speaks when a player would have noticed**, as
   [Google's SRE book](https://sre.google/sre-book/monitoring-distributed-systems/) advises: report symptoms, and keep
   causes to explain them. So there are three weights and only two speak. A fault or a cost is written, and a sign stands
@@ -73,6 +82,14 @@ happened to. What threads of one name noted is added up for that kind of thread 
   [Linux's lockdep](https://docs.kernel.org/locking/lockdep-design.html) does. ThreadSanitizer knows the locks and not
   their kinds, and sees only the runs made under it. Two locks of one name are not checked: they may have an order of
   their own.
+- **A name is its text, not its address** (`Common::Label`). Two files may name one lock, and the compiler need not merge
+  their literals.
+- **A `thread_local` finds a thread's own notes**, as `lock()` has no parameter to hand them by. RocksDB keeps its
+  [perf context](https://github.com/facebook/rocksdb/wiki/Perf-Context-and-IO-Stats-Context) the same way.
+- **No stack for a wait.** It is slow to take, and the names of the lock and of both threads say nearly as much.
+  `omw profile --offcpu` gives the stack where they do not.
+- **Time without a CPU, not a count of hands.** That there are 22 hands for 16 CPUs says nothing of what it cost, and
+  leaves out the libraries' threads and other programs.
 - **A hang's report says what every thread stands in**, for how long and who holds it (`Common::ThreadStand`). The names
   are copied into a table as a thread begins to wait, as the monitor reads it from another process, where an address says
   nothing. `omw crash` shows them from the summary in the dump, and no second reader knows the table's layout. A crash's
@@ -118,6 +135,10 @@ happened to. What threads of one name noted is added up for that kind of thread 
   frame at 120 Hz, and reaching the disk is one at any length. None fails a tour: each is a reason for a slow frame, and
   a content may have good ones. Only a wait for another of the game's threads counts as `frame-waited`, as waiting for
   the card or for the limiter is how a frame is paced.
+- **The frame's thread at the disk is reported, and asserted once the contents are clean** *(user)*. An assert now would
+  end the debug build at the first model not loaded ahead. Refused: an assert with a scope at each place that may, as
+  Chromium's [`ScopedAllowBlocking`](https://chromium.googlesource.com/chromium/src/+/HEAD/base/threading/thread_restrictions.h)
+  does, which would put such scopes all over upstream's files.
 - **What leads up to the first frame that is judged is not**: it was spent behind a loading screen or between two legs.
 
 ## A trace of a run

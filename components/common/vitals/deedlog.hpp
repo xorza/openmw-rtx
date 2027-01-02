@@ -28,6 +28,8 @@ public:
     DeedLog(const DeedLog&) = delete;
     DeedLog& operator=(const DeedLog&) = delete;
 
+    /// A deed whose place another thread still writes, held up since the ring was there last, is dropped: two writers
+    /// in one place would leave a deed made of both.
     void add(std::uint64_t thread, Label role, const Deed& deed);
 
     /// Those that touched the time from `from` to `to`, in the order they were noted, put into `into`. One that another
@@ -42,8 +44,8 @@ public:
     std::uint64_t countLost() const;
 
 private:
-    /// **A count beside what it guards**: nought while its writer writes, and one past the deed's number once it is
-    /// whole. Everything in it is atomic, as a reader may look while a writer comes round.
+    /// **A count beside what it guards**: `sWriting` while the one thread that claimed it writes, and one past the
+    /// deed's number once it is whole. Everything in it is atomic, as a reader may look while a writer comes round.
     struct Entry {
         std::atomic<std::uint64_t> mWhole{ 0 };
         std::atomic<std::uint64_t> mThread{ 0 };
@@ -59,6 +61,7 @@ private:
         std::atomic<std::int64_t> mByInCalls{ 0 };
     };
 
+    static constexpr std::uint64_t sWriting = ~std::uint64_t{ 0 };
     static constexpr std::uint64_t sNone = ~std::uint64_t{ 0 };
 
     const std::size_t mMost;
