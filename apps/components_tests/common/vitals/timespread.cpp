@@ -37,21 +37,23 @@ TEST(TimeSpreadTest, aTimeFallsIntoASixteenthOfItsDoubling) {
     }
 }
 
-/// **A share is the end of the step it lies in**: of 99 times of 2 µs and one of 1 ms, half and 99 in a hundred are the
-/// shorter, and anything more is the longer.
+/// **A share is the end of the step it lies in, and never over the longest time there was**: of 99 times of 2 µs and
+/// one of 1 ms, half and 99 in a hundred are the shorter, and anything more is the longer.
 TEST(TimeSpreadTest, aShareIsTheEndOfTheStepItLiesIn) {
+    constexpr nanoseconds longest(1000000);
     TimeSpread spread;
-    EXPECT_EQ(spread.atShare(0.5), nanoseconds(0)) << "of none";
+    EXPECT_EQ(spread.atShare(0.5, longest), nanoseconds(0)) << "of none";
 
     const std::size_t two = TimeSpread::stepOf(nanoseconds(2000));
-    const std::size_t thousand = TimeSpread::stepOf(nanoseconds(1000000));
+    const std::size_t thousand = TimeSpread::stepOf(longest);
     spread.mCounts[two] = 99;
     spread.mCounts[thousand] = 1;
-    EXPECT_EQ(spread.atShare(0.5), nanoseconds(2048)) << "1984 to 2048";
-    EXPECT_EQ(spread.atShare(0.99), nanoseconds(2048));
-    EXPECT_EQ(spread.atShare(0.995), TimeSpread::endOf(thousand));
+    EXPECT_EQ(spread.atShare(0.5, longest), nanoseconds(2048)) << "1984 to 2048";
+    EXPECT_EQ(spread.atShare(0.99, longest), nanoseconds(2048));
     EXPECT_EQ(TimeSpread::endOf(thousand), nanoseconds(1015808)) << "983040 to 1015808: steps of 32768 from 524288";
-    EXPECT_EQ(spread.atShare(1.0), TimeSpread::endOf(thousand));
+    EXPECT_EQ(spread.atShare(0.995, longest), longest);
+    EXPECT_EQ(spread.atShare(1.0, longest), longest);
+    EXPECT_EQ(spread.atShare(1.0, nanoseconds(1100000)), nanoseconds(1015808)) << "a longest of before this window";
 }
 } // namespace
 } // namespace Common

@@ -96,9 +96,9 @@ DeedUse growthOf(const Common::Tallied& now, const Common::Tally& before) {
         .mCount = now.mTally.mCount - before.mCount,
         .mBytes = now.mTally.mBytes - before.mBytes,
         .mSum = now.mTally.mSum - before.mSum,
-        .mMedian = spread.atShare(0.5),
-        .mP99 = spread.atShare(0.99),
-        .mLongest = std::min(spread.atShare(1.0), now.mTally.mLongest) };
+        .mMedian = spread.atShare(0.5, now.mTally.mLongest),
+        .mP99 = spread.atShare(0.99, now.mTally.mLongest),
+        .mLongest = spread.atShare(1.0, now.mTally.mLongest) };
 }
 
 /// The rows of `doing` that took long enough to be worth saying, the longest in all first and `most` of them.

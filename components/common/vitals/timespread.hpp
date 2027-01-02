@@ -33,8 +33,9 @@ public:
         return std::chrono::nanoseconds((sStepsToADoubling + step % sStepsToADoubling + 1) << (power - 4));
     }
 
-    /// The end of the step that `share` of the times lie in or under, and nought where there are none.
-    std::chrono::nanoseconds atShare(const double share) const {
+    /// The end of the step that `share` of the times lie in or under, and nought where there are none. None is over
+    /// `longest`, which no time was over, as a step ends past the times in it.
+    std::chrono::nanoseconds atShare(const double share, const std::chrono::nanoseconds longest) const {
         std::uint64_t all = 0;
         for (const std::uint32_t count : mCounts) {
             all += count;
@@ -44,7 +45,7 @@ public:
         for (std::size_t step = 0; step < sSteps; ++step) {
             under += mCounts[step];
             if (under > 0 && under >= wanted) {
-                return endOf(step);
+                return std::min(endOf(step), longest);
             }
         }
         return {};
