@@ -34,6 +34,7 @@ namespace {
 constexpr float sEyeOverFeet = 162.0f;
 
 /// The highest the ground of `land` stands, its heights read into `data`, or nothing where the record holds no heights.
+/// Not through the game's `LandManager`: it would hold the whole world before a flight that measures its loading.
 std::optional<float> highestOf(
     const MWWorld::Store<ESM::Land>& lands,
     const ESM::Land& land,

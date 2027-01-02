@@ -40,7 +40,7 @@ struct BaseNifOsgLoaderTest {
     VFS::Manager mVfs;
     Resource::CacheBudget mBudget{ Resource::CacheBudget::sUnbounded };
     Resource::ImageManager mImageManager{ &mVfs, mBudget };
-    Resource::BgsmFileManager mMaterialManager{ &mVfs, 0 };
+    Resource::BgsmFileManager mMaterialManager{ &mVfs, mBudget };
     const osgDB::ReaderWriter* mReaderWriter = osgDB::Registry::instance()->getReaderWriterForExtension("osgt");
     osg::ref_ptr<osgDB::Options> mOptions = new osgDB::Options;
 

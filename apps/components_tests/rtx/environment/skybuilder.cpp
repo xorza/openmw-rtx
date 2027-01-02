@@ -498,8 +498,8 @@ TEST(RtxSkyBuilderTest, aDeckSheetThisCannotUploadIsLeftOutRatherThanDrawnGrey) 
     Resource::CacheBudget budget(Resource::CacheBudget::sUnbounded);
     Testing::HeldImages images(vfs.get(), budget);
     Resource::NifFileManager nifs(vfs.get(), budget, nullptr);
-    Resource::BgsmFileManager materials(vfs.get(), 0);
-    Resource::SptFileManager trees(vfs.get(), 0);
+    Resource::BgsmFileManager materials(vfs.get(), budget);
+    Resource::SptFileManager trees(vfs.get(), budget);
     Resource::SceneManager scenes(vfs.get(), &images, &nifs, &materials, &trees, budget);
 
     osg::ref_ptr<osg::Image> rgb
@@ -545,8 +545,8 @@ TEST(RtxSkyBuilderTest, aSheetAScriptNamesIsOpenedOnceAndDrawn) {
     Resource::CacheBudget budget(Resource::CacheBudget::sUnbounded);
     Testing::HeldImages images(vfs.get(), budget);
     Resource::NifFileManager nifs(vfs.get(), budget, nullptr);
-    Resource::BgsmFileManager materials(vfs.get(), 0);
-    Resource::SptFileManager trees(vfs.get(), 0);
+    Resource::BgsmFileManager materials(vfs.get(), budget);
+    Resource::SptFileManager trees(vfs.get(), budget);
     const Testing::DerivedHeaders derived(images);
     Resource::SceneManager scenes(vfs.get(), &images, &nifs, &materials, &trees, budget);
 
@@ -618,8 +618,8 @@ TEST(RtxSkyBuilderTest, aStarSheetThisCannotUploadIsRefusedByNameAndLeftOut) {
     Resource::CacheBudget budget(Resource::CacheBudget::sUnbounded);
     Resource::ImageManager images(vfs.get(), budget);
     Resource::NifFileManager nifs(vfs.get(), budget, nullptr);
-    Resource::BgsmFileManager materials(vfs.get(), 0);
-    Resource::SptFileManager trees(vfs.get(), 0);
+    Resource::BgsmFileManager materials(vfs.get(), budget);
+    Resource::SptFileManager trees(vfs.get(), budget);
     HeldScenes scenes(vfs.get(), &images, &nifs, &materials, &trees, budget);
 
     osg::ref_ptr<osg::Image> rgb

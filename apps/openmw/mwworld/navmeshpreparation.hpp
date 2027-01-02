@@ -31,6 +31,7 @@ class ResourceSystem;
 
 namespace MWWorld {
 class ESMStore;
+class LandManager;
 
 /// **The navigation mesh of the whole world, built on the loading screen** so that play reads it (`docs/navigator.md`,
 /// "The world's tiles are built on the first start's loading screen"), by threads that each do a place from end to
@@ -43,6 +44,7 @@ public:
     struct Setup {
         Threads::ThreadSystem& mThreads;
         const ESMStore& mStore;
+        LandManager& mLands;
         Resource::ResourceSystem& mResources;
         const Nav::BuildSettings& mSettings;
         Nav::TileStore& mTiles;

@@ -126,6 +126,7 @@ RenderingManager::RenderingManager(
     Resource::ResourceSystem* resourceSystem,
     const std::shared_ptr<SceneUtil::WorkQueue>& workQueue,
     Nav::Navigator& navigator,
+    MWWorld::LandManager& lands,
     const MWWorld::GroundcoverStore& groundcoverStore,
     SceneUtil::UnrefQueue& unrefQueue
 )
@@ -161,7 +162,7 @@ RenderingManager::RenderingManager(
 
     mEffectManager = std::make_unique<EffectManager>(sceneRoot, mResourceSystem);
 
-    mTerrainStorage = makeTerrainStorage(*mResourceSystem);
+    mTerrainStorage = makeTerrainStorage(*mResourceSystem, lands);
 
     mGround = &getGround(ESM::Cell::sDefaultWorldspaceId);
     mTerrain = &mGround->getTerrain();
@@ -1263,10 +1264,6 @@ void RenderingManager::exportSceneGraph(
     }
 
     SceneUtil::writeScene(disk, node, filename, format);
-}
-
-LandManager* RenderingManager::getLandManager() const {
-    return mTerrainStorage->getLandManager();
 }
 
 void RenderingManager::setNavMeshNumber(const std::size_t value) {

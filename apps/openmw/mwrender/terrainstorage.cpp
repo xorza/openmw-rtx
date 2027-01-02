@@ -5,6 +5,7 @@
 
 #include <apps/openmw/mwbase/environment.hpp>
 #include <apps/openmw/mwworld/esmstore.hpp>
+#include <apps/openmw/mwworld/landmanager.hpp>
 #include <components/bgsm/file.hpp>
 #include <components/debug/debuglog.hpp>
 #include <components/esm3/loadland.hpp>
@@ -13,12 +14,11 @@
 #include <components/esm4/loadwrld.hpp>
 #include <components/resource/bgsmfilemanager.hpp>
 
-#include "landmanager.hpp"
-
 namespace MWRender {
 
 TerrainStorage::TerrainStorage(
     Resource::ResourceSystem* resourceSystem,
+    MWWorld::LandManager& lands,
     std::string_view normalMapPattern,
     std::string_view normalHeightMapPattern,
     bool autoUseNormalMaps,
@@ -33,16 +33,8 @@ TerrainStorage::TerrainStorage(
           specularMapPattern,
           autoUseSpecularMaps
       )
-    , mLandManager(
-          new LandManager(ESM::Land::DATA_VCLR | ESM::Land::DATA_VHGT | ESM::Land::DATA_VNML | ESM::Land::DATA_VTEX)
-      )
-    , mResourceSystem(resourceSystem) {
-    mResourceSystem->addResourceManager(mLandManager.get());
-}
-
-TerrainStorage::~TerrainStorage() {
-    mResourceSystem->removeResourceManager(mLandManager.get());
-}
+    , mLands(lands)
+    , mResourceSystem(resourceSystem) {}
 
 bool TerrainStorage::hasData(ESM::ExteriorCellLocation cellLocation) {
     const MWWorld::ESMStore& esmStore = *MWBase::Environment::get().getESMStore();
@@ -98,12 +90,8 @@ void TerrainStorage::getBounds(float& minX, float& maxX, float& minY, float& max
     maxY += 1;
 }
 
-LandManager* TerrainStorage::getLandManager() const {
-    return mLandManager.get();
-}
-
 std::shared_ptr<const ESMTerrain::LandObject> TerrainStorage::getLand(ESM::ExteriorCellLocation cellLocation) {
-    return mLandManager->getLand(cellLocation);
+    return mLands.getLand(cellLocation);
 }
 
 const VFS::Path::Normalized* TerrainStorage::getLandTexture(std::uint16_t index, std::int32_t plugin) {

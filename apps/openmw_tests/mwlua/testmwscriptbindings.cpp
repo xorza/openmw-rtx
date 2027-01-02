@@ -27,8 +27,11 @@
 #include <components/esm3/loadnpc.hpp>
 #include <components/esm3/loadscpt.hpp>
 #include <components/lua/luastate.hpp>
+#include <components/resource/resourcesystem.hpp>
+#include <components/testing/util.hpp>
 #include <components/threads/threadsystem.hpp>
 #include <components/translation/translation.hpp>
+#include <components/vfs/manager.hpp>
 #include <components/vitals/board.hpp>
 
 namespace MWLua {
@@ -42,7 +45,9 @@ protected:
     Threads::ThreadSystem mThreads{ 2 };
     Disk::FileSystem mDisk;
     Vitals::Board mBoard{ std::span<std::byte>() };
-    MWWorld::World mWorld{ mThreads, mDisk, mBoard, mContent, nullptr, -1, {}, {}, {} };
+    std::unique_ptr<VFS::Manager> mVfs = TestingOpenMW::createTestVFS({});
+    Resource::ResourceSystem mResources{ mThreads, mBoard, mVfs.get(), 1.0, nullptr };
+    MWWorld::World mWorld{ mThreads, mDisk, mBoard, mContent, mResources, -1, {}, {}, {} };
     MWWorld::ESMStore& mStore = mWorld.getStore();
     MWWorld::WorldModel& mWorldModel = mWorld.getWorldModel();
     TestCompilerContext mCompilerContext;

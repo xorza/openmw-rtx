@@ -14,9 +14,9 @@
 #include "cellstore.hpp"
 #include "navmeshplaces.hpp"
 
-namespace ESM {
-class LandData;
-} // namespace ESM
+namespace ESMTerrain {
+class LandObject;
+}
 
 namespace Nav {
 struct BuildSettings;
@@ -28,6 +28,7 @@ class ResourceSystem;
 
 namespace MWWorld {
 class ESMStore;
+class LandManager;
 
 /// A part of the world as it stands before play, which the game's own cells know nothing of.
 struct LoadedPlace {
@@ -37,8 +38,8 @@ struct LoadedPlace {
 
         CellStore mCell;
 
-        /// Null where the cell has no heights.
-        std::unique_ptr<const ESM::LandData> mLand;
+        /// Null where the cell has none.
+        std::shared_ptr<const ESMTerrain::LandObject> mLand;
     };
 
     explicit LoadedPlace(const Nav::BuildSettings& settings);
@@ -58,7 +59,12 @@ struct LoadedPlace {
 class NavMeshPlaceLoader {
 public:
     /// All of it outlives this.
-    NavMeshPlaceLoader(const ESMStore& store, Resource::ResourceSystem& resources, const Nav::BuildSettings& settings);
+    NavMeshPlaceLoader(
+        const ESMStore& store,
+        LandManager& lands,
+        Resource::ResourceSystem& resources,
+        const Nav::BuildSettings& settings
+    );
 
     ~NavMeshPlaceLoader() = default;
 
@@ -70,6 +76,7 @@ public:
 
 private:
     const ESMStore& mStore;
+    LandManager& mLands;
     Resource::ResourceSystem& mResources;
     const Nav::BuildSettings& mSettings;
 

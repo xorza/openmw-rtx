@@ -350,7 +350,8 @@ public:
     const ESM::Land* search(std::int32_t x, std::int32_t y) const;
     const ESM::Land* find(std::int32_t x, std::int32_t y) const;
 
-    /// The content file `land` was read from, open for as long as this stands, and null for a land the game made.
+    /// The content file `land` was read from, open for as long as this stands, and null for a land the game made. The
+    /// game reads a land through `LandManager`, which keeps it.
     const Files::SharedFile& fileOf(const ESM::Land& land) const;
 
     RecordId load(ESM::ESMReader& esm) override;

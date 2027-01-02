@@ -13,6 +13,7 @@ target_sources(
         mwgui/weightedsearch.cpp
         mwinput/bindingsmanager.cpp
         mwlua/surfacelight.cpp
+        mwlua/testlandbindings.cpp
         mwlua/testmwscriptbindings.cpp
         mwlua/testobjectcache.cpp
         mwmechanics/displacement.cpp
@@ -82,6 +83,7 @@ target_sources(
         mwworld/testduration.cpp
         mwworld/testlocalscripts.cpp
         mwworld/testlowestpoints.cpp
+        mwworld/testlandmanager.cpp
         mwworld/testlandstore.cpp
         mwworld/testnavigatorcontent.cpp
         mwworld/testnavigatorplacement.cpp

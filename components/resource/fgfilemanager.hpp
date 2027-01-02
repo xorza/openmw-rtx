@@ -39,9 +39,9 @@ namespace Resource {
 using FgFile = std::variant<Fg::Egm, Fg::Egt, Fg::Ctl>;
 
 /// @note May be used from any thread.
-class FgFileManager : public ResourceManager<std::shared_ptr<const FgFile>> {
+class FgFileManager : public BudgetedResourceManager<std::shared_ptr<const FgFile>> {
 public:
-    FgFileManager(const VFS::Manager* vfs, double expiryDelay);
+    FgFileManager(const VFS::Manager* vfs, CacheBudget& budget);
     ~FgFileManager() override = default;
 
     std::shared_ptr<const Fg::Egm> getEgm(VFS::Path::NormalizedView mesh);

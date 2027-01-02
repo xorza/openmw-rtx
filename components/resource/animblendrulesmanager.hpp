@@ -11,9 +11,9 @@
 namespace Resource {
 /// @brief Managing of keyframe resources
 /// @note May be used from any thread.
-class AnimBlendRulesManager : public ResourceManager<std::shared_ptr<const SceneUtil::AnimBlendRules>> {
+class AnimBlendRulesManager : public BudgetedResourceManager<std::shared_ptr<const SceneUtil::AnimBlendRules>> {
 public:
-    explicit AnimBlendRulesManager(const VFS::Manager* vfs, double expiryDelay);
+    AnimBlendRulesManager(const VFS::Manager* vfs, CacheBudget& budget);
     ~AnimBlendRulesManager() override = default;
 
     /// Retrieve a read-only keyframe resource by name (case-insensitive).

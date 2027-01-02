@@ -59,6 +59,9 @@ public:
 
     std::int32_t getPlugin() const { return mData.getPlugin(); }
 
+    /// What this takes of the heap.
+    std::uint64_t getBytes() const;
+
     const Terrain::LayerInfo& getEsm4DefaultLayerInfo() const { return mEsm4DefaultLayerInfo; }
 
 private:

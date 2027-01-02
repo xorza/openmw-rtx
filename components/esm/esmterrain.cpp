@@ -80,4 +80,15 @@ ESM::LandData::LandData(const ESM4::Land& land, std::int32_t /*loadFlags*/)
 
 namespace ESM {
 LandData::~LandData() = default;
+
+std::uint64_t LandData::getHeldBytes() const {
+    std::uint64_t bytes = (mData == nullptr ? 0 : sizeof(LandRecordData)) + mHeightsData.capacity() * sizeof(float);
+    for (const ESM4::Land::Texture& texture : mEsm4Textures) {
+        bytes += texture.layers.capacity() * sizeof(ESM4::Land::TxtLayer);
+        for (const ESM4::Land::TxtLayer& layer : texture.layers) {
+            bytes += layer.data.capacity() * sizeof(ESM4::Land::VTXT);
+        }
+    }
+    return bytes;
 }
+} // namespace ESM

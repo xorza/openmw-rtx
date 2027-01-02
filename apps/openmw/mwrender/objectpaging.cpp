@@ -533,7 +533,7 @@ public:
 } // namespace
 
 ObjectPaging::ObjectPaging(Resource::SceneManager* sceneManager, ESM::RefId worldspace)
-    : Resource::NodeResourceManager<ChunkId>(nullptr, Settings::cells().mCacheExpiryDelay)
+    : Resource::NodeResourceManager<ChunkId>(Settings::cells().mCacheExpiryDelay)
     , Terrain::QuadTreeWorld::ChunkManager(worldspace)
     , mSceneManager(sceneManager)
     , mActiveGrid(Settings::terrain().mObjectPagingActiveGrid)

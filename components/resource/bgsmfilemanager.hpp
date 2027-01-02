@@ -10,9 +10,9 @@ namespace Resource {
 
 /// @brief Handles caching of material files.
 /// @note May be used from any thread.
-class BgsmFileManager : public ResourceManager<Bgsm::MaterialFilePtr> {
+class BgsmFileManager : public BudgetedResourceManager<Bgsm::MaterialFilePtr> {
 public:
-    BgsmFileManager(const VFS::Manager* vfs, double expiryDelay);
+    BgsmFileManager(const VFS::Manager* vfs, CacheBudget& budget);
     ~BgsmFileManager() override = default;
 
     /// Retrieve a material file from the cache or load it from the VFS if not cached yet.

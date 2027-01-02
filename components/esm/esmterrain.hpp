@@ -43,6 +43,9 @@ public:
 
     bool isEsm4() const { return mIsEsm4; }
 
+    /// What this holds past its own block. An ESM4 land's normals and colours are its record's.
+    std::uint64_t getHeldBytes() const;
+
     std::span<const std::uint16_t> getTextures() const {
         if (mIsEsm4) {
             throw std::logic_error("ESM3 textures requested from ESM4 LandData");

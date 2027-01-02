@@ -137,6 +137,7 @@ NavBuild buildWorld(
         MWWorld::NavMeshPreparation preparation(
             { .mThreads = threads,
                 .mStore = world.getStore(),
+                .mLands = world.getLandManager(),
                 .mResources = *MWBase::Environment::get().getResourceSystem(),
                 .mSettings = world.getNavigator()->getSettings().mRecast,
                 .mTiles = store,

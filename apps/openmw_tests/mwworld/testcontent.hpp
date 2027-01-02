@@ -5,8 +5,12 @@
 #include <filesystem>
 #include <vector>
 
+#include <osg/Stats>
+#include <osg/ref_ptr>
+
 #include <apps/openmw/mwworld/esmloader.hpp>
 #include <apps/openmw/mwworld/esmstore.hpp>
+#include <apps/openmw/mwworld/landmanager.hpp>
 #include <components/disk/filesystem.hpp>
 #include <components/esm/gameformat.hpp>
 #include <components/esm3/readerscache.hpp>
@@ -34,4 +38,13 @@ private:
     std::vector<ESM::GameFormat> mFormats;
     EsmLoader mLoader{ mDisk, mStore, mReaders, mVFS, nullptr, mFormats };
 };
+
+/// How often a land was looked for past the cache.
+inline double countLoads(const LandManager& lands) {
+    const osg::ref_ptr<osg::Stats> stats = new osg::Stats("lands", 1);
+    lands.reportStats(stats->getLatestFrameNumber(), stats);
+    double loads = -1;
+    stats->getAttribute(stats->getLatestFrameNumber(), "Land Loaded", loads);
+    return loads;
+}
 } // namespace MWWorld::Testing

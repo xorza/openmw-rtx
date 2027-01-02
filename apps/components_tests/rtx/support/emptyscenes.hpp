@@ -28,8 +28,8 @@ private:
     Resource::CacheBudget mBudget{ Resource::CacheBudget::sUnbounded };
     Resource::ImageManager mImages{ &mVfs, mBudget };
     Resource::NifFileManager mNifs{ &mVfs, mBudget, nullptr };
-    Resource::BgsmFileManager mMaterials{ &mVfs, 0 };
-    Resource::SptFileManager mTrees{ &mVfs, 0 };
+    Resource::BgsmFileManager mMaterials{ &mVfs, mBudget };
+    Resource::SptFileManager mTrees{ &mVfs, mBudget };
     Resource::SceneManager mScenes{ &mVfs, &mImages, &mNifs, &mMaterials, &mTrees, mBudget };
 };
 } // namespace Rtx::Testing

@@ -48,15 +48,15 @@ ResourceSystem::ResourceSystem(
     , mVFS(vfs)
     , mExpiryDelay(expiryDelay) {
     mNifFileManager = std::make_unique<NifFileManager>(vfs, mCacheBudget, encoder);
-    mBgsmFileManager = std::make_unique<BgsmFileManager>(vfs, expiryDelay);
-    mSptFileManager = std::make_unique<SptFileManager>(vfs, expiryDelay);
-    mFgFileManager = std::make_unique<FgFileManager>(vfs, expiryDelay);
+    mBgsmFileManager = std::make_unique<BgsmFileManager>(vfs, mCacheBudget);
+    mSptFileManager = std::make_unique<SptFileManager>(vfs, mCacheBudget);
+    mFgFileManager = std::make_unique<FgFileManager>(vfs, mCacheBudget);
     mImageManager = std::make_unique<ImageManager>(vfs, mCacheBudget);
     mSceneManager = std::make_unique<SceneManager>(
         vfs, mImageManager.get(), mNifFileManager.get(), mBgsmFileManager.get(), mSptFileManager.get(), mCacheBudget
     );
     mKeyframeManager = std::make_unique<KeyframeManager>(vfs, mSceneManager.get(), mCacheBudget, encoder);
-    mAnimBlendRulesManager = std::make_unique<AnimBlendRulesManager>(vfs, expiryDelay);
+    mAnimBlendRulesManager = std::make_unique<AnimBlendRulesManager>(vfs, mCacheBudget);
 
     addResourceManager(mNifFileManager.get());
     addResourceManager(mBgsmFileManager.get());

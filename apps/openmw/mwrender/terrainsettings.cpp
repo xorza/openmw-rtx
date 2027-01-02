@@ -7,10 +7,10 @@
 #include "terrainstorage.hpp"
 
 namespace MWRender {
-std::unique_ptr<TerrainStorage> makeTerrainStorage(Resource::ResourceSystem& resources) {
+std::unique_ptr<TerrainStorage> makeTerrainStorage(Resource::ResourceSystem& resources, MWWorld::LandManager& lands) {
     const Settings::ShadersCategory& shaders = Settings::shaders();
     return std::make_unique<TerrainStorage>(
-        &resources, shaders.mNormalMapPattern.get(), shaders.mNormalHeightMapPattern.get(),
+        &resources, lands, shaders.mNormalMapPattern.get(), shaders.mNormalHeightMapPattern.get(),
         shaders.mAutoUseTerrainNormalMaps, shaders.mTerrainSpecularMapPattern.get(), shaders.mAutoUseTerrainSpecularMaps
     );
 }

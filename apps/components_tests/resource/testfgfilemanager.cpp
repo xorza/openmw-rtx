@@ -40,7 +40,8 @@ struct ResourceFgFileManagerTest : public ::testing::Test {
             { VFS::Path::NormalizedView("facegen/broken.ctl"), &mBroken },
         }
     );
-    FgFileManager mManager{ mVfs.get(), 0 };
+    CacheBudget mBudget{ CacheBudget::sUnbounded };
+    FgFileManager mManager{ mVfs.get(), mBudget };
 };
 
 TEST_F(ResourceFgFileManagerTest, should_read_the_file_named_after_the_path) {
@@ -54,6 +55,14 @@ TEST_F(ResourceFgFileManagerTest, should_read_the_file_named_after_the_path) {
 TEST_F(ResourceFgFileManagerTest, should_return_the_cached_file_while_it_is_held) {
     const std::shared_ptr<const Fg::Ctl> first = mManager.getCtl(VFS::Path::NormalizedView("facegen/si.ctl"));
     EXPECT_EQ(mManager.getCtl(VFS::Path::NormalizedView("facegen/si.ctl")), first);
+}
+
+/// It was parsed again each time the last holder let go.
+TEST_F(ResourceFgFileManagerTest, should_keep_what_nothing_holds_while_the_budget_has_room) {
+    const Fg::Ctl* const first = mManager.getCtl(VFS::Path::NormalizedView("facegen/si.ctl")).get();
+    mManager.updateCache(1000);
+    EXPECT_EQ(mManager.getCtl(VFS::Path::NormalizedView("facegen/si.ctl")).get(), first);
+    EXPECT_GT(mBudget.getHeld(), sizeof(FgFile)) << "its coefficients besides";
 }
 
 TEST_F(ResourceFgFileManagerTest, should_return_nullptr_for_a_missing_file) {

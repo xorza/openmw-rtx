@@ -20,6 +20,7 @@
 #include "esmstore.hpp"
 #include "globals.hpp"
 #include "groundcoverstore.hpp"
+#include "landmanager.hpp"
 #include "localscripts.hpp"
 #include "ptr.hpp"
 #include "scene.hpp"
@@ -97,6 +98,7 @@ private:
 
     MWWorld::ESMStore& mStore;
     const GroundcoverStore& mGroundcoverStore;
+    LandManager mLandManager;
     LocalScripts mLocalScripts;
     MWWorld::Globals mGlobalVariables;
     Common::Rng::Generator mPrng;
@@ -256,7 +258,7 @@ public:
         Disk::FileSystem& disk,
         Vitals::Board& board,
         LoadedContent& content,
-        Resource::ResourceSystem* resourceSystem,
+        Resource::ResourceSystem& resourceSystem,
         std::int32_t activationDistanceOverride,
         std::string startCell,
         std::filesystem::path userDataPath,
@@ -312,6 +314,8 @@ public:
     MWWorld::ConstPtr getPlayerConstPtr() const override;
 
     MWWorld::ESMStore& getStore() override { return mStore; }
+
+    LandManager& getLandManager() override { return mLandManager; }
 
     const MWWorld::ESMStore& getStore() const override { return mStore; }
 

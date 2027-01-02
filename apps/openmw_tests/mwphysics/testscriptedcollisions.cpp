@@ -36,15 +36,6 @@ TEST(MWPhysicsScriptedCollisions, flagsExpireOnZeroStepAndSkippedFrames) {
     Threads::ThreadSystem threads(2);
     Disk::FileSystem disk;
     Vitals::Board board{ std::span<std::byte>() };
-    MWWorld::World world{ threads, disk, board, content, nullptr, -1, {}, {}, {} };
-    environment.setWorld(world);
-    MWClass::Static::registerSelf();
-    ESM::Static base;
-    base.blank();
-    ESM::CellRef cellRef;
-    cellRef.blank();
-    MWWorld::LiveCellRef<ESM::Static> ref(cellRef, &base);
-    const MWWorld::Ptr ptr(&ref);
 
     // A collision-only triangle keeps the test independent of rendering and game data.
     constexpr VFS::Path::NormalizedView mesh("wall.osgt");
@@ -64,6 +55,17 @@ osg::Geode {
 )");
     const auto vfs = TestingOpenMW::createTestVFS({ { mesh, &wall } });
     Resource::ResourceSystem resources(threads, board, vfs.get(), 1.0, nullptr);
+    MWWorld::World world{ threads, disk, board, content, resources, -1, {}, {}, {} };
+    environment.setWorld(world);
+
+    MWClass::Static::registerSelf();
+    ESM::Static base;
+    base.blank();
+    ESM::CellRef cellRef;
+    cellRef.blank();
+    MWWorld::LiveCellRef<ESM::Static> ref(cellRef, &base);
+    const MWWorld::Ptr ptr(&ref);
+
     PhysicsSystem physics(threads, board, &resources, nullptr, {});
     physics.addObject(ptr, mesh, {});
     ASSERT_NE(physics.getObject(ptr), nullptr);

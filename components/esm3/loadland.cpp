@@ -259,14 +259,6 @@ void Land::loadData(std::int32_t dataTypes, LandData& data, const Files::SharedF
     loadLandRecordData(dataTypes, reader, data);
 }
 
-void Land::unloadData() {
-    mLandData = nullptr;
-}
-
-bool Land::isDataLoaded(std::int32_t flags) const {
-    return mLandData && (mLandData->mDataLoaded & flags) == flags;
-}
-
 Land::Land(const Land& land)
     : mFlags(land.mFlags)
     , mX(land.mX)
@@ -280,19 +272,6 @@ Land& Land::operator=(const Land& land) {
     Land copy(land);
     *this = std::move(copy);
     return *this;
-}
-
-const Land::LandData* Land::getLandData(std::int32_t flags, const Files::SharedFile& file) const {
-    if (!(flags & mDataTypes)) {
-        return nullptr;
-    }
-
-    if (mLandData == nullptr) {
-        mLandData = std::make_unique<LandData>();
-    }
-
-    loadData(flags, *mLandData, file);
-    return mLandData.get();
 }
 
 void Land::add(std::int32_t flags) {

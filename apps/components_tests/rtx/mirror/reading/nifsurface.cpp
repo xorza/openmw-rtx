@@ -87,7 +87,7 @@ struct RtxNifSurfaceTest : Test {
     VFS::Manager mVfs;
     Resource::CacheBudget mBudget{ Resource::CacheBudget::sUnbounded };
     Resource::ImageManager mImageManager{ &mVfs, mBudget };
-    Resource::BgsmFileManager mMaterialManager{ &mVfs, 0 };
+    Resource::BgsmFileManager mMaterialManager{ &mVfs, mBudget };
 
     /// What one triangle carrying `properties` describes as, read off the state the loader
     /// built, or nothing where it built no material and no texture.

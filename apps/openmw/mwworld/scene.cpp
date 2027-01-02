@@ -37,7 +37,6 @@
 #include <apps/openmw/mwphysics/object.hpp>
 #include <apps/openmw/mwphysics/physicssystem.hpp>
 #include <apps/openmw/mwrender/camera.hpp>
-#include <apps/openmw/mwrender/landmanager.hpp>
 #include <apps/openmw/mwrender/renderingmanager.hpp>
 #include <apps/openmw/mwrender/worldchange.hpp>
 #include <components/convert/convert.hpp>
@@ -80,6 +79,7 @@
 #include "cellvisitors.hpp"
 #include "class.hpp"
 #include "esmstore.hpp"
+#include "landmanager.hpp"
 #include "localscripts.hpp"
 #include "lowestpoints.hpp"
 #include "navigatorcontent.hpp"
@@ -517,7 +517,7 @@ void Scene::loadCell(
 
     const ESM::LandData* data = nullptr;
     if (cellVariant.isExterior()) {
-        std::shared_ptr<const ESMTerrain::LandObject> land = mRendering.getLandManager()->getLand(cellIndex);
+        std::shared_ptr<const ESMTerrain::LandObject> land = mWorld.getLandManager().getLand(cellIndex);
         data = land ? land->getData(ESM::Land::DATA_VHGT) : nullptr;
         const std::int32_t verts = ESM::getLandSize(worldspace);
         const std::int32_t worldsize = ESM::getCellSize(worldspace);
@@ -994,7 +994,7 @@ Scene::Scene(
     , mPreloadFastTravel(Settings::cells().mPreloadFastTravel)
     , mPredictionTime(Settings::cells().mPredictionTime) {
     mPreloader = std::make_unique<CellPreloader>(
-        rendering.getResourceSystem(), physics->getShapeManager(), rendering.getTerrain(), rendering.getLandManager(),
+        rendering.getResourceSystem(), physics->getShapeManager(), rendering.getTerrain(), &world.getLandManager(),
         &rendering.getRenderer()
     );
     mPreloader->setWorkQueue(mRendering.getWorkQueue());

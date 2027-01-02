@@ -322,7 +322,7 @@ Groundcover::Groundcover(
     float viewDistance,
     const MWWorld::GroundcoverStore& store
 )
-    : Resource::NodeResourceManager<GroundcoverChunkId>(nullptr, Settings::cells().mCacheExpiryDelay)
+    : Resource::NodeResourceManager<GroundcoverChunkId>(Settings::cells().mCacheExpiryDelay)
     , mSceneManager(sceneManager)
     , mDensity(density)
     , mStateset(new osg::StateSet)

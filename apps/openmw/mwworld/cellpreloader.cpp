@@ -8,7 +8,6 @@
 #include <span>
 
 #include <apps/openmw/mwrender/actorutil.hpp>
-#include <apps/openmw/mwrender/landmanager.hpp>
 #include <apps/openmw/mwrender/renderer.hpp>
 #include <components/debug/debuglog.hpp>
 #include <components/debug/framestats.hpp>
@@ -27,6 +26,7 @@
 
 #include "cellstore.hpp"
 #include "class.hpp"
+#include "landmanager.hpp"
 #include "modelstopreload.hpp"
 
 namespace MWWorld {
@@ -69,7 +69,7 @@ public:
         Resource::BulletShapeManager* bulletShapeManager,
         Resource::KeyframeManager* keyframeManager,
         Terrain::World* terrain,
-        MWRender::LandManager* landManager,
+        LandManager* landManager,
         MWRender::Renderer* renderer,
         bool preloadInstances
     )
@@ -175,7 +175,7 @@ private:
     Resource::BulletShapeManager* mBulletShapeManager;
     Resource::KeyframeManager* mKeyframeManager;
     Terrain::World* mTerrain;
-    MWRender::LandManager* mLandManager;
+    LandManager* mLandManager;
     MWRender::Renderer* mRenderer;
     bool mPreloadInstances;
 
@@ -246,7 +246,7 @@ CellPreloader::CellPreloader(
     Resource::ResourceSystem* resourceSystem,
     Resource::BulletShapeManager* bulletShapeManager,
     Terrain::World* terrain,
-    MWRender::LandManager* landManager,
+    LandManager* landManager,
     MWRender::Renderer* renderer
 )
     : mResourceSystem(resourceSystem)

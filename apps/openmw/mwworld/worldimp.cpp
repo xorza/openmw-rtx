@@ -132,7 +132,7 @@ World::World(
     Disk::FileSystem& disk,
     Vitals::Board& board,
     LoadedContent& content,
-    Resource::ResourceSystem* resourceSystem,
+    Resource::ResourceSystem& resourceSystem,
     std::int32_t activationDistanceOverride,
     std::string startCell,
     std::filesystem::path userDataPath,
@@ -141,9 +141,10 @@ World::World(
     : mThreads(threads)
     , mBoard(board)
     , mDisk(disk)
-    , mResourceSystem(resourceSystem)
+    , mResourceSystem(&resourceSystem)
     , mStore(content.mStore)
     , mGroundcoverStore(content.mGroundcover)
+    , mLandManager(mStore, resourceSystem)
     , mLocalScripts(mStore)
     , mWorldModel(mStore)
     , mGameFormats(content.mFormats)
@@ -214,6 +215,7 @@ Nav::PlaceIndex World::prepareNavMesh(
         NavMeshPreparation preparation(
             { .mThreads = mThreads,
                 .mStore = mStore,
+                .mLands = mLandManager,
                 .mResources = *mResourceSystem,
                 .mSettings = settings,
                 .mTiles = *mNavigatorTiles,
@@ -256,7 +258,7 @@ void World::init(
     );
 
     mRendering = std::make_unique<MWRender::RenderingManager>(
-        renderer, rootNode, mResourceSystem, workQueue, *mNavigator, mGroundcoverStore, unrefQueue
+        renderer, rootNode, mResourceSystem, workQueue, *mNavigator, mLandManager, mGroundcoverStore, unrefQueue
     );
     mProjectileManager = std::make_unique<ProjectileManager>(
         mRendering->getSceneRoot(), mResourceSystem, mRendering.get(), mPhysics.get()

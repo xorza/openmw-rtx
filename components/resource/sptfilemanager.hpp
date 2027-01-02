@@ -7,9 +7,9 @@
 #include "resourcemanager.hpp"
 
 namespace Resource {
-class SptFileManager : public ResourceManager<Spt::SPTFilePtr> {
+class SptFileManager : public BudgetedResourceManager<Spt::SPTFilePtr> {
 public:
-    SptFileManager(const VFS::Manager* vfs, double expiryDelay);
+    SptFileManager(const VFS::Manager* vfs, CacheBudget& budget);
     ~SptFileManager() override = default;
 
     Spt::SPTFilePtr get(VFS::Path::NormalizedView name);

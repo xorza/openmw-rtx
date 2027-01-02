@@ -1,20 +1,22 @@
 #include "animblendrulesmanager.hpp"
 
 #include <cstdint>
+#include <memory>
+#include <vector>
 
 #include <osg/Stats>
 
 #include <components/vfs/manager.hpp>
 #include <components/vfs/pathutil.hpp>
 
-#include "objectcache.hpp"
-#include "scenemanager.hpp"
+#include "cachestats.hpp"
+#include "heldbytes.hpp"
 
 namespace Resource {
 using AnimBlendRules = SceneUtil::AnimBlendRules;
 
-AnimBlendRulesManager::AnimBlendRulesManager(const VFS::Manager* vfs, double expiryDelay)
-    : ResourceManager(vfs, expiryDelay) {}
+AnimBlendRulesManager::AnimBlendRulesManager(const VFS::Manager* vfs, CacheBudget& budget)
+    : GenericBudgetedResourceManager(vfs, budget) {}
 
 std::shared_ptr<const AnimBlendRules> AnimBlendRulesManager::getRules(
     const VFS::Path::NormalizedView path,
@@ -37,7 +39,7 @@ std::shared_ptr<const AnimBlendRules> AnimBlendRulesManager::getRules(
         return tmpl;
     }
 
-    // Keep the cached sources referenced for as long as the merged rules live, so the cache doesn't expire and
+    // Keep the cached sources referenced for as long as the merged rules live, so the cache doesn't evict and
     // reparse them while actors still use the result.
     struct MergedRules {
         std::shared_ptr<const AnimBlendRules> mBase;
@@ -52,13 +54,18 @@ std::shared_ptr<const AnimBlendRules> AnimBlendRulesManager::getRules(
 }
 
 std::shared_ptr<const AnimBlendRules> AnimBlendRulesManager::loadRules(VFS::Path::NormalizedView path) {
-    if (std::optional<std::shared_ptr<const AnimBlendRules>> cached = mCache->getRefFromObjectCacheOrNone(path)) {
-        return *cached;
-    }
-
-    std::shared_ptr<AnimBlendRules> blendRules = AnimBlendRules::fromFile(mVFS, path);
-    mCache->addEntryToObjectCache(path.value(), blendRules);
-    return blendRules;
+    return mCache->getOrLoad(path.value(), [&] {
+        Loaded<std::shared_ptr<const AnimBlendRules>> loaded{ .mValue = AnimBlendRules::fromFile(mVFS, path) };
+        if (loaded.mValue != nullptr) {
+            const std::vector<AnimBlendRules::BlendRule>& rules = loaded.mValue->getRules();
+            loaded.mBytes = sizeof(AnimBlendRules) + rules.capacity() * sizeof(AnimBlendRules::BlendRule);
+            for (const AnimBlendRules::BlendRule& rule : rules) {
+                loaded.mBytes += textBytes(rule.mFromGroup) + textBytes(rule.mFromKey) + textBytes(rule.mToGroup)
+                    + textBytes(rule.mToKey) + textBytes(rule.mEasing);
+            }
+        }
+        return loaded;
+    });
 }
 
 void AnimBlendRulesManager::reportStats(std::uint32_t frameNumber, osg::Stats* stats) const {

@@ -92,6 +92,7 @@ class Player;
 class LocalScripts;
 class TimeStamp;
 class ESMStore;
+class LandManager;
 class RefData;
 class Cell;
 class DateTimeManager;
@@ -152,6 +153,8 @@ public:
 
     virtual MWWorld::ESMStore& getStore() = 0;
     virtual const MWWorld::ESMStore& getStore() const = 0;
+
+    virtual MWWorld::LandManager& getLandManager() = 0;
 
     virtual const std::vector<ESM::GameFormat>& getGameFormats() const = 0;
 

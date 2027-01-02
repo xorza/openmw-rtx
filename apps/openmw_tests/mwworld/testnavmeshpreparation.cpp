@@ -29,6 +29,7 @@
 #include <apps/openmw/mwworld/cell.hpp>
 #include <apps/openmw/mwworld/cellstore.hpp>
 #include <apps/openmw/mwworld/esmstore.hpp>
+#include <apps/openmw/mwworld/landmanager.hpp>
 #include <apps/openmw/mwworld/navigatorcontent.hpp>
 #include <apps/openmw/mwworld/navmeshcontent.hpp>
 #include <apps/openmw/mwworld/navmeshplaces.hpp>
@@ -122,6 +123,9 @@ struct NavMeshPreparationTest : testing::Test {
     std::uint32_t mRefCount = 0;
     std::int32_t mFileCount = 0;
     std::list<CellStore> mLoaded;
+
+    /// How often the last `prepare` looked for a land past the cache.
+    double mLandLoads = 0;
 
     NavMeshPreparationTest() {
         MWClass::Static::registerSelf();
@@ -224,9 +228,11 @@ struct NavMeshPreparationTest : testing::Test {
     /// Prepares all of `store` into `tiles`, and answers how many places it built.
     std::uint64_t prepare(const ESMStore& store, Nav::TileStore& tiles, const ContentStore::Key& content) {
         const std::uint64_t before = tiles.getStats().mWritten;
+        LandManager lands(store, mResources);
         NavMeshPreparation preparation(
             { .mThreads = mThreads,
                 .mStore = store,
+                .mLands = lands,
                 .mResources = mResources,
                 .mSettings = mSettings,
                 .mTiles = tiles,
@@ -240,6 +246,7 @@ struct NavMeshPreparationTest : testing::Test {
         }
         const std::uint64_t built = tiles.getStats().mWritten - before;
         preparation.finish(content);
+        mLandLoads = Testing::countLoads(lands);
         tiles.flush();
         return built;
     }
@@ -457,6 +464,8 @@ TEST_F(NavMeshPreparationTest, everyTileOfACellIsReadAfterThePreparation) {
     const ContentStore::Key content{ .mHash = { 1, 2 } };
     Nav::TileStore tiles(mThreads, mDisk, getFolder("navmesh"));
     EXPECT_EQ(prepare(mStore, tiles, content), 12u);
+    // The places are four columns of three, and with the cells about them six of five, each asked for once.
+    EXPECT_EQ(mLandLoads, 6 * 5);
     const std::optional<Nav::PlaceIndex> places = tiles.readIndex(content);
     ASSERT_TRUE(places.has_value());
 
@@ -507,9 +516,11 @@ TEST_F(NavMeshPreparationTest, onlyWhatChangedIsBuiltAgain) {
     Nav::TileStore tiles(mThreads, mDisk, getFolder("navmesh"));
     EXPECT_FALSE(tiles.readIndex(content).has_value());
     {
+        LandManager lands(mStore, mResources);
         const NavMeshPreparation stopped(
             { .mThreads = mThreads,
                 .mStore = mStore,
+                .mLands = lands,
                 .mResources = mResources,
                 .mSettings = mSettings,
                 .mTiles = tiles,

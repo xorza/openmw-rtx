@@ -36,28 +36,28 @@ public:
     virtual void releaseGLObjects(osg::State* state) = 0;
 };
 
-/// @brief Base class for managers that require a virtual file system and object cache.
+/// @brief Base class for managers of an object cache.
 /// @par This base class implements clearing of the cache, but populating it and what it's used for is up to the
 /// individual sub classes.
 ///
+/// **By time it keeps what the game builds from memory, and is given no file system**: what is read from files is kept
+/// by a budget (`docs/memory.md`), through `GenericBudgetedResourceManager`.
+///
 /// @tparam Cache what keeps the values: upstream's `GenericObjectCache` by time, or the fork's
-///         `BudgetedObjectCache` by a `CacheBudget`, for what is read from files.
+///         `BudgetedObjectCache` by a `CacheBudget`.
 template <class KeyType, class ValueType, class Cache = GenericObjectCache<KeyType, ValueType>>
 class GenericResourceManager : public BaseResourceManager {
 public:
     using CacheType = Cache;
 
-    explicit GenericResourceManager(const VFS::Manager* vfs, double expiryDelay)
+    explicit GenericResourceManager(double expiryDelay)
         requires std::is_default_constructible_v<Cache>
-        : mVFS(vfs)
-        , mCache(std::make_unique<CacheType>())
+        : mCache(std::make_unique<CacheType>())
         , mExpiryDelay(expiryDelay) {}
 
-    /// A manager of what is read from files, whose cache `budget` keeps rather than time.
-    explicit GenericResourceManager(const VFS::Manager* vfs, CacheBudget& budget)
+    explicit GenericResourceManager(CacheBudget& budget)
         requires std::is_constructible_v<Cache, CacheBudget&>
-        : mVFS(vfs)
-        , mCache(std::make_unique<CacheType>(budget))
+        : mCache(std::make_unique<CacheType>(budget))
         , mExpiryDelay(0.0) {}
 
     ~GenericResourceManager() override = default;
@@ -79,8 +79,6 @@ public:
 
     double getExpiryDelay() const { return mExpiryDelay.load(std::memory_order_relaxed); }
 
-    const VFS::Manager* getVFS() const { return mVFS; }
-
     void reportStats(std::uint32_t frameNumber, osg::Stats* stats) const override {}
 
     void releaseGLObjects(osg::State* state) override {
@@ -91,7 +89,6 @@ public:
     }
 
 protected:
-    const VFS::Manager* mVFS;
     std::unique_ptr<CacheType> mCache;
 
     /// Written on the main thread (`Scene::testExteriorCells`) and read on the preloader's worker (`updateCache`):
@@ -104,23 +101,29 @@ protected:
 template <class KeyType>
 using NodeResourceManager = GenericResourceManager<KeyType, osg::ref_ptr<osg::Node>>;
 
-/// A manager of nodes read from files, kept by a budget.
-template <class KeyType>
-using BudgetedNodeResourceManager
-    = GenericResourceManager<KeyType, osg::ref_ptr<osg::Node>, BudgetedObjectCache<KeyType, osg::ref_ptr<osg::Node>>>;
+/// The same by name.
+template <class ValueType>
+using ResourceManager = GenericResourceManager<std::string, ValueType>;
 
-template <class ValueType, class Cache = GenericObjectCache<std::string, ValueType>>
-class ResourceManager : public GenericResourceManager<std::string, ValueType, Cache> {
+/// A manager of what is read from the virtual file system, kept by a budget.
+template <class KeyType, class ValueType>
+class GenericBudgetedResourceManager
+    : public GenericResourceManager<KeyType, ValueType, BudgetedObjectCache<KeyType, ValueType>> {
 public:
-    using GenericResourceManager<std::string, ValueType, Cache>::GenericResourceManager;
+    GenericBudgetedResourceManager(const VFS::Manager* vfs, CacheBudget& budget)
+        : GenericResourceManager<KeyType, ValueType, BudgetedObjectCache<KeyType, ValueType>>(budget)
+        , mVFS(vfs) {}
+
+    const VFS::Manager* getVFS() const { return mVFS; }
 
 protected:
-    using GenericResourceManager<std::string, ValueType, Cache>::mCache;
-    using GenericResourceManager<std::string, ValueType, Cache>::mVFS;
+    const VFS::Manager* mVFS;
 };
 
-/// A manager of what is read from files, by name, kept by a budget.
+template <class KeyType>
+using BudgetedNodeResourceManager = GenericBudgetedResourceManager<KeyType, osg::ref_ptr<osg::Node>>;
+
 template <class ValueType>
-using BudgetedResourceManager = ResourceManager<ValueType, BudgetedObjectCache<std::string, ValueType>>;
+using BudgetedResourceManager = GenericBudgetedResourceManager<std::string, ValueType>;
 
 } // namespace Resource

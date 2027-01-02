@@ -26,39 +26,90 @@
 
 #include <cstdint>
 #include <exception>
-#include <optional>
+#include <memory>
+#include <utility>
+#include <vector>
+
+#include <osg/Vec3f>
 
 #include <components/debug/debuglog.hpp>
 #include <components/vfs/manager.hpp>
 
 #include "cachestats.hpp"
-#include "objectcache.hpp"
+#include "heldbytes.hpp"
 
 namespace Resource {
-FgFileManager::FgFileManager(const VFS::Manager* vfs, double expiryDelay)
-    : ResourceManager(vfs, expiryDelay) {}
+namespace {
+template <class Value>
+std::uint64_t arrayBytes(const std::vector<Value>& values) {
+    return std::uint64_t{ values.capacity() } * sizeof(Value);
+}
+
+std::uint64_t heldBytes(const Fg::Egm& file) {
+    std::uint64_t bytes = 0;
+    for (const auto* const modes : { &file.mSymMorphModes, &file.mAsymMorphModes }) {
+        bytes += arrayBytes(*modes);
+        for (const std::vector<osg::Vec3f>& mode : *modes) {
+            bytes += arrayBytes(mode);
+        }
+    }
+    return bytes;
+}
+
+std::uint64_t heldBytes(const Fg::Egt& file) {
+    std::uint64_t bytes = 0;
+    for (const auto* const modes : { &file.mSymTextureModes, &file.mAsymTextureModes }) {
+        bytes += arrayBytes(*modes);
+        for (const Fg::Egt::Mode& mode : *modes) {
+            bytes += arrayBytes(mode.mValues);
+        }
+    }
+    return bytes;
+}
+
+std::uint64_t heldBytes(const Fg::Ctl& file) {
+    std::uint64_t bytes = 0;
+    for (const auto* const controls : { &file.mSymShapeLinearControls, &file.mAsymShapeLinearControls,
+             &file.mSymTextureLinearControls, &file.mAsymTextureLinearControls }) {
+        bytes += arrayBytes(*controls);
+        for (const Fg::Ctl::LinearControl& control : *controls) {
+            bytes += arrayBytes(control.mCoefficients) + textBytes(control.mLabel);
+        }
+    }
+    for (const Fg::Ctl::RaceGroupControls& group : file.mRaceGroups) {
+        for (const Fg::Ctl::OffsetLinearControl* const control :
+            { &group.mAgeShape, &group.mAgeTexture, &group.mGenderShape, &group.mGenderTexture }) {
+            bytes += arrayBytes(control->mCoefficients);
+        }
+    }
+    return bytes;
+}
+} // namespace
+
+FgFileManager::FgFileManager(const VFS::Manager* vfs, CacheBudget& budget)
+    : GenericBudgetedResourceManager(vfs, budget) {}
 
 template <class T, auto read>
 std::shared_ptr<const T> FgFileManager::get(VFS::Path::NormalizedView mesh, VFS::Path::ExtensionView extension) {
     VFS::Path::Normalized path(mesh);
     path.changeExtension(extension);
-    std::optional<std::shared_ptr<const FgFile>> cached = mCache->getRefFromObjectCacheOrNone(path.value());
-    if (!cached) {
-        std::shared_ptr<const FgFile> file;
+    const std::shared_ptr<const FgFile> file = mCache->getOrLoad(path.value(), [&] {
+        Loaded<std::shared_ptr<const FgFile>> loaded;
         if (mVFS->exists(path)) {
             try {
-                file = std::make_shared<const FgFile>(read(mVFS->get(path)));
+                T parsed = read(mVFS->get(path));
+                loaded.mBytes = sizeof(FgFile) + heldBytes(parsed);
+                loaded.mValue = std::make_shared<const FgFile>(std::move(parsed));
             } catch (const std::exception& e) {
                 Log(Debug::Error) << "Failed to load " << path << ": " << e.what();
             }
         }
-        mCache->addEntryToObjectCache(path.value(), file);
-        cached = std::move(file);
-    }
-    if (*cached == nullptr) {
+        return loaded;
+    });
+    if (file == nullptr) {
         return nullptr;
     }
-    return std::shared_ptr<const T>(*cached, &std::get<T>(**cached));
+    return std::shared_ptr<const T>(file, &std::get<T>(*file));
 }
 
 std::shared_ptr<const Fg::Egm> FgFileManager::getEgm(VFS::Path::NormalizedView mesh) {

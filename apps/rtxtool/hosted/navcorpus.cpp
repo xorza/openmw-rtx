@@ -34,7 +34,9 @@ std::vector<Nav::CorpusTile> gatherCorpus(
     const Nav::BuildSettings& settings = world.getNavigator()->getSettings().mRecast;
     const std::vector<MWWorld::NavMeshPlace> places = choosePlaces(only);
 
-    MWWorld::NavMeshPlaceLoader loader(world.getStore(), *MWBase::Environment::get().getResourceSystem(), settings);
+    MWWorld::NavMeshPlaceLoader loader(
+        world.getStore(), world.getLandManager(), *MWBase::Environment::get().getResourceSystem(), settings
+    );
 
     Mutex mutex{ "nav corpus" };
     std::map<ContentStore::Key, Nav::CorpusTile> tiles;

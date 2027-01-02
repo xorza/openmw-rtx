@@ -10,6 +10,14 @@ What is held in main memory and on the device, and what gives way when either ru
 - **What is read from files is kept by a byte budget, least recently used first** (`Resource::CacheBudget`), across
   every cache; an entry anything holds stays. Refused: a longer expiry, still unbounded; a fixed share a cache, wrong
   for some content. What the game builds from memory keeps upstream's timer.
+- **A manager kept by time is given no file system** (`Resource::GenericResourceManager`), so what reads one stands under
+  the budget by its type. The land, the materials, the SpeedTree and FaceGen files and the blending rules were kept by
+  time, and a tour read the land's records from `Morrowind.esm` at ten times the file's size
+  (`.notes/research/2027-01-02-land-read-once.md`).
+- **The world owns one cache of the land, and all of the game reads through it** (`MWWorld::LandManager`): the terrain,
+  physics, the preloader, the navigation mesh's preparation and Lua. The preparation read a land up to nine times, once
+  for each place beside it, and Lua kept what it read in the record for good, outside the budget. So a record holds no
+  land it read later. Refused: a cache of the renderer's, which the preparation runs before.
 - **The budget is derived every second**, by one sampler of the system's memory (`Resource::MemoryArbiter`) that also
   bounds the device's on a unified device, with no setting.
 - **What the system leaves the process is less what of the process is in swap** (`Platform::availableMemory`). Refused:

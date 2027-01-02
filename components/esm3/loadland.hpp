@@ -94,7 +94,7 @@ struct Land {
     // low-LOD heightmap (used for rendering the global map)
     std::array<std::int8_t, sGlobalMapLodSize> mWnam{};
 
-    mutable std::unique_ptr<LandData> mLandData;
+    std::unique_ptr<LandData> mLandData;
 
     void load(ESMReader& esm, bool& isDeleted);
     void save(ESMWriter& esm, bool isDeleted = false) const;
@@ -104,25 +104,6 @@ struct Land {
     /// Reads what `data` lacks of `dataTypes` from `file`, the content file this was read from
     /// (`MWWorld::Store<ESM::Land>::fileOf`), which a land the game made needs none of.
     void loadData(std::int32_t dataTypes, LandData& data, const Files::SharedFile& file) const;
-
-    /**
-     * Frees memory allocated for mLandData
-     */
-    void unloadData();
-
-    /// Check if given data type is loaded
-    bool isDataLoaded(std::int32_t flags) const;
-
-    /// Return land data with at least the data types specified in \a flags loaded (if they
-    /// are available). Will return a 0-pointer if there is no data for any of the
-    /// specified types.
-    const LandData* getLandData(std::int32_t flags, const Files::SharedFile& file) const;
-
-    /// Return land data without loading first anything. Can return a 0-pointer.
-    const LandData* getLandData() const { return mLandData.get(); }
-
-    /// Return land data without loading first anything. Can return a 0-pointer.
-    LandData* getLandData() { return mLandData.get(); }
 
     /// \attention Must not be called on objects that aren't fully loaded.
     ///

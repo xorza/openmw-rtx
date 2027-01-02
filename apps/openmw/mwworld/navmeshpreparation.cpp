@@ -20,7 +20,7 @@ NavMeshPreparation::NavMeshPreparation(Setup setup)
     , mWrittenBefore(mSetup.mTiles.getStats().mWritten)
     , mBaked(mSetup.mPlaces.size())
     , mTimes(mSetup.mPlaces.size())
-    , mLoader(mSetup.mStore, mSetup.mResources, mSetup.mSettings) {
+    , mLoader(mSetup.mStore, mSetup.mLands, mSetup.mResources, mSetup.mSettings) {
     if (mBaked.empty()) {
         return;
     }

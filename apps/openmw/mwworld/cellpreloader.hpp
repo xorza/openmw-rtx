@@ -26,7 +26,6 @@ class View;
 } // namespace Terrain
 
 namespace MWRender {
-class LandManager;
 class Renderer;
 } // namespace MWRender
 
@@ -36,6 +35,7 @@ class Listener;
 
 namespace MWWorld {
 class CellStore;
+class LandManager;
 class TerrainPreloadItem;
 
 class CellPreloader {
@@ -46,7 +46,7 @@ public:
         Resource::ResourceSystem* resourceSystem,
         Resource::BulletShapeManager* bulletShapeManager,
         Terrain::World* terrain,
-        MWRender::LandManager* landManager,
+        LandManager* landManager,
         MWRender::Renderer* renderer
     );
     ~CellPreloader();
@@ -102,7 +102,7 @@ private:
     Resource::ResourceSystem* mResourceSystem;
     Resource::BulletShapeManager* mBulletShapeManager;
     Terrain::World* mTerrain;
-    MWRender::LandManager* mLandManager;
+    LandManager* mLandManager;
     MWRender::Renderer* mRenderer;
     std::shared_ptr<SceneUtil::WorkQueue> mWorkQueue;
     double mExpiryDelay = 0.0;

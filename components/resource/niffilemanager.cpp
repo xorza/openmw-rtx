@@ -16,7 +16,7 @@ NifFileManager::NifFileManager(
     CacheBudget& budget,
     const ToUTF8::StatelessUtf8Encoder* encoder
 )
-    : ResourceManager(vfs, budget)
+    : GenericBudgetedResourceManager(vfs, budget)
     , mEncoder(encoder) {}
 
 NifFileManager::~NifFileManager() = default;

@@ -2,6 +2,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <memory>
 #include <span>
 #include <string>
 
@@ -13,8 +14,11 @@
 #include <apps/openmw/mwbase/world.hpp>
 #include <apps/openmw/mwworld/cellstore.hpp>
 #include <apps/openmw/mwworld/esmstore.hpp>
+#include <apps/openmw/mwworld/landmanager.hpp>
 #include <apps/openmw/mwworld/worldmodel.hpp>
 #include <components/convert/convert.hpp>
+#include <components/esm/esmterrain.hpp>
+#include <components/esm/exteriorcelllocation.hpp>
 #include <components/esm/refid.hpp>
 #include <components/esm/util.hpp>
 #include <components/esmterrain/storage.hpp>
@@ -90,7 +94,6 @@ sol::table initCoreLandBindings(const Context& context) {
         const osg::Vec3f pos = Convert::toOsg(posIn);
         sol::variadic_results values;
         const MWWorld::ESMStore& store = *MWBase::Environment::get().getESMStore();
-        const MWWorld::Store<ESM::Land>& landStore = store.get<ESM::Land>();
         ESM::RefId worldspace = worldspaceAt(cellOrId);
 
         if (worldspace != ESM::Cell::sDefaultWorldspaceId) {
@@ -104,17 +107,13 @@ sol::table initCoreLandBindings(const Context& context) {
         const float offset = static_cast<float>(unitsPerTexel) * 0.25f;
         const osg::Vec3f correctedPos = pos + osg::Vec3f{ -offset, +offset, 0.0f };
 
-        const ESM::Land* land = nullptr;
-        const ESM::Land::LandData* landData = nullptr;
-
         auto cellX = static_cast<std::int32_t>(std::floor(correctedPos.x() / static_cast<float>(cellSize)));
         auto cellY = static_cast<std::int32_t>(std::floor(correctedPos.y() / static_cast<float>(cellSize)));
 
-        land = landStore.search(cellX, cellY);
-
-        if (land != nullptr) {
-            landData = land->getLandData(ESM::Land::DATA_VTEX, landStore.fileOf(*land));
-        }
+        MWWorld::LandManager& lands = MWBase::Environment::get().getWorld()->getLandManager();
+        const std::shared_ptr<const ESMTerrain::LandObject> land
+            = lands.getLand(ESM::ExteriorCellLocation(cellX, cellY, worldspace));
+        const ESM::LandData* const landData = land == nullptr ? nullptr : land->getData(ESM::Land::DATA_VTEX);
 
         // If we fail to preload land data, return, we need to be able to get *any* land to know how to correct
         // the position used to sample terrain
@@ -123,7 +122,7 @@ sol::table initCoreLandBindings(const Context& context) {
         }
 
         const ESMTerrain::UniqueTextureId textureId
-            = getTextureAt(landData->mTextures, land->getPlugin(), correctedPos, static_cast<float>(cellSize));
+            = getTextureAt(landData->getTextures(), land->getPlugin(), correctedPos, static_cast<float>(cellSize));
 
         // Need to check for 0, 0 so that we can safely subtract 1 later, as per documentation on UniqueTextureId
         if (textureId.first == 0) {

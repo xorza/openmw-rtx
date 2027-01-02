@@ -131,6 +131,11 @@ LandObject::LandObject(const ESM4::Land& land, std::int32_t loadFlags)
 LandObject::LandObject(const ESM::Land& land, std::int32_t loadFlags, const Files::SharedFile& file)
     : mData(land, loadFlags, file) {}
 
+std::uint64_t LandObject::getBytes() const {
+    return sizeof(LandObject) + mData.getHeldBytes() + mEsm4DefaultLayerInfo.mDiffuseMap.value().size()
+        + mEsm4DefaultLayerInfo.mNormalMap.value().size();
+}
+
 const float defaultHeight = ESM::Land::DEFAULT_HEIGHT;
 
 Storage::Storage(

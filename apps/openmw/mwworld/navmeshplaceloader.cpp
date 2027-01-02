@@ -3,15 +3,16 @@
 #include <chrono>
 #include <cstdint>
 #include <optional>
-#include <utility>
 #include <variant>
 
 #include <components/esm/esmterrain.hpp>
 #include <components/esm3/loadland.hpp>
+#include <components/esmterrain/storage.hpp>
 #include <components/resource/resourcesystem.hpp>
 
 #include "cell.hpp"
 #include "esmstore.hpp"
+#include "landmanager.hpp"
 #include "navigatorcontent.hpp"
 #include "store.hpp"
 
@@ -26,10 +27,12 @@ LoadedPlace::LoadedPlace(const Nav::BuildSettings& settings)
 
 NavMeshPlaceLoader::NavMeshPlaceLoader(
     const ESMStore& store,
+    LandManager& lands,
     Resource::ResourceSystem& resources,
     const Nav::BuildSettings& settings
 )
     : mStore(store)
+    , mLands(lands)
     , mResources(resources)
     , mSettings(settings)
     , mShapes(
@@ -77,7 +80,9 @@ std::unique_ptr<const LoadedPlace> NavMeshPlaceLoader::load(const ExteriorPlace&
             }
             const LoadedPlace::Cell& cell = load(*record, loaded->mCells);
             Nav::SceneEdit edit = loaded->mScene.edit();
-            addNavigatorCell(edit, cell.mCell, cell.mLand.get(), mShapes, *mResources.getVFS());
+            const ESM::LandData* const heights
+                = cell.mLand == nullptr ? nullptr : cell.mLand->getData(ESM::Land::DATA_VHGT);
+            addNavigatorCell(edit, cell.mCell, heights, mShapes, *mResources.getVFS());
         }
     }
     loaded->mTiles = getTilesCentredIn(place.mCell, mSettings);
@@ -91,14 +96,7 @@ const LoadedPlace::Cell& NavMeshPlaceLoader::load(const ESM::Cell& record, std::
     LoadedPlace::Cell& loaded = cells.emplace_back(record, mStore);
     loaded.mCell.load();
     if (loaded.mCell.isExterior()) {
-        const Store<ESM::Land>& lands = mStore.get<ESM::Land>();
-        const ESM::Land* const land = lands.search(record.getGridX(), record.getGridY());
-        if (land != nullptr) {
-            auto data = std::make_unique<const ESM::LandData>(*land, ESM::Land::DATA_VHGT, lands.fileOf(*land));
-            if ((data->getLoadFlags() & ESM::Land::DATA_VHGT) != 0) {
-                loaded.mLand = std::move(data);
-            }
-        }
+        loaded.mLand = mLands.getLand(loaded.mCell.getCell()->getExteriorCellLocation());
     }
     return loaded;
 }

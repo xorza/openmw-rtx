@@ -8,6 +8,7 @@
 #include <apps/openmw/mwrender/terrainsettings.hpp>
 #include <apps/openmw/mwrender/terrainstorage.hpp>
 #include <apps/openmw/mwworld/esmstore.hpp>
+#include <apps/openmw/mwworld/landmanager.hpp>
 #include <apps/openmw/mwworld/recordmodels.hpp>
 #include <components/esm3/loadacti.hpp>
 #include <components/esm3/loadalch.hpp>
@@ -105,7 +106,9 @@ std::vector<std::string> contentModels(const MWWorld::ESMStore& store, Resource:
 std::vector<Rtx::PreparationLayer> contentLayers(const MWWorld::ESMStore& store, Resource::ResourceSystem& resources) {
     // A storage of its own for its rule alone: the game's is the rendering manager's, which stands
     // after the loading screen, and is made as this one is.
-    const std::unique_ptr<TerrainStorage> storage = makeTerrainStorage(resources);
+    // The storage is asked for its rule alone, which reads no land.
+    MWWorld::LandManager lands(store, resources);
+    const std::unique_ptr<TerrainStorage> storage = makeTerrainStorage(resources, lands);
 
     const VFS::Manager& vfs = *resources.getVFS();
     std::vector<Rtx::PreparationLayer> layers;

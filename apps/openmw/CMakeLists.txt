@@ -673,7 +673,6 @@ target_sources(
         mwrender/glwindow.cpp
         mwrender/glworld.cpp
         mwrender/groundcover.cpp
-        mwrender/landmanager.cpp
         mwrender/localmap.cpp
         mwrender/luminancecalculator.cpp
         mwrender/navmesh.cpp
@@ -744,7 +743,6 @@ target_sources(
                 mwrender/ground.hpp
                 mwrender/groundcover.hpp
                 mwrender/groundcoverdensity.hpp
-                mwrender/landmanager.hpp
                 mwrender/localmap.hpp
                 mwrender/loopclock.hpp
                 mwrender/luminancecalculator.hpp
@@ -935,6 +933,7 @@ target_sources(
         mwworld/groundcoverstore.cpp
         mwworld/inventorystore.cpp
         mwworld/keptreferences.cpp
+        mwworld/landmanager.cpp
         mwworld/livecellref.cpp
         mwworld/loadedcells.cpp
         mwworld/localscripts.cpp
@@ -1001,6 +1000,7 @@ target_sources(
                 mwworld/idletime.hpp
                 mwworld/inventorystore.hpp
                 mwworld/keptreferences.hpp
+                mwworld/landmanager.hpp
                 mwworld/livecellref.hpp
                 mwworld/loadedcells.hpp
                 mwworld/localscripts.hpp

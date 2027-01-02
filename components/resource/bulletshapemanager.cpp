@@ -106,7 +106,7 @@ BulletShapeManager::BulletShapeManager(
     NifFileManager* nifFileManager,
     CacheBudget& budget
 )
-    : ResourceManager(vfs, budget)
+    : GenericBudgetedResourceManager(vfs, budget)
     , mInstanceCache(std::make_unique<MultiObjectCache<std::shared_ptr<BulletShapeInstance>>>())
     , mSceneManager(sceneMgr)
     , mNifFileManager(nifFileManager) {}

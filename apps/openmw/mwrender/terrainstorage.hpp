@@ -6,22 +6,25 @@
 #include <components/esmterrain/storage.hpp>
 #include <components/resource/resourcesystem.hpp>
 
-namespace MWRender {
-
+namespace MWWorld {
 class LandManager;
+}
+
+namespace MWRender {
 
 /// @brief Connects the ESM Store used in OpenMW with the ESMTerrain storage.
 class TerrainStorage : public ESMTerrain::Storage {
 public:
-    explicit TerrainStorage(
+    /// @param lands outlives this.
+    TerrainStorage(
         Resource::ResourceSystem* resourceSystem,
+        MWWorld::LandManager& lands,
         std::string_view normalMapPattern = {},
         std::string_view normalHeightMapPattern = {},
         bool autoUseNormalMaps = false,
         std::string_view specularMapPattern = {},
         bool autoUseSpecularMaps = false
     );
-    ~TerrainStorage() override;
 
     std::shared_ptr<const ESMTerrain::LandObject> getLand(ESM::ExteriorCellLocation cellLocation) override;
     const VFS::Path::Normalized* getLandTexture(std::uint16_t index, std::int32_t plugin) override;
@@ -35,11 +38,8 @@ public:
     /// Get bounds of the whole terrain in cell units
     void getBounds(float& minX, float& maxX, float& minY, float& maxY, ESM::RefId worldspace) override;
 
-    LandManager* getLandManager() const;
-
 private:
-    std::unique_ptr<LandManager> mLandManager;
-
+    MWWorld::LandManager& mLands;
     Resource::ResourceSystem* mResourceSystem;
 };
 

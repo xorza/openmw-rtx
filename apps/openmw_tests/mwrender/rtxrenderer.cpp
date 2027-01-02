@@ -27,7 +27,6 @@
 #include <apps/openmw/mwrender/rtx/run/runsetup.hpp>
 #include <apps/openmw/mwrender/sceneframe.hpp>
 #include <components/nifosg/nifloader.hpp>
-#include <components/resource/bgsmfilemanager.hpp>
 #include <components/resource/objectcache.hpp>
 #include <components/resource/resourcesystem.hpp>
 #include <components/resource/scenemanager.hpp>
@@ -154,27 +153,34 @@ TEST(RtxRendererTest, updatingTheEyeOfACameraWithNoCallbackDoesNothing) {
 }
 
 /// **A stepped run keeps what it built, unless it asks for the game's expiry, and a run on the wall keeps the
-/// setting**, in the caches kept by time, which start at the setting's five seconds; the materials' is one.
+/// setting**, in the caches kept by time, which start at the setting's five seconds.
 TEST(RtxRendererTest, aSteppedRunNeverExpiresWhatItLoadedAndARunOnTheWallKeepsTheSetting) {
     Threads::ThreadSystem threads(2);
     constexpr double sSetting = 5.0;
     constexpr double sForever = std::numeric_limits<double>::infinity();
     const std::unique_ptr<VFS::Manager> vfs = TestingOpenMW::createTestVFS({});
 
+    using Timed = Resource::ResourceManager<std::shared_ptr<const std::int32_t>>;
     Vitals::Board board{ std::span<std::byte>() };
     Resource::ResourceSystem stepped(threads, board, vfs.get(), sSetting, nullptr);
+    Timed inStepped(sSetting);
+    stepped.addResourceManager(&inStepped);
     RtxRenderer::setResourceExpiry(stepped, 1.0f / 60.0f, SteppedExpiry::Never);
-    EXPECT_EQ(stepped.getBgsmFileManager()->getExpiryDelay(), sForever);
+    EXPECT_EQ(inStepped.getExpiryDelay(), sForever);
 
     Vitals::Board playedBoard{ std::span<std::byte>() };
     Resource::ResourceSystem asPlayed(threads, playedBoard, vfs.get(), sSetting, nullptr);
+    Timed inPlayed(sSetting);
+    asPlayed.addResourceManager(&inPlayed);
     RtxRenderer::setResourceExpiry(asPlayed, 1.0f / 60.0f, SteppedExpiry::AsTheGame);
-    EXPECT_EQ(asPlayed.getBgsmFileManager()->getExpiryDelay(), sSetting);
+    EXPECT_EQ(inPlayed.getExpiryDelay(), sSetting);
 
     Vitals::Board walledBoard{ std::span<std::byte>() };
     Resource::ResourceSystem walled(threads, walledBoard, vfs.get(), sSetting, nullptr);
+    Timed inWalled(sSetting);
+    walled.addResourceManager(&inWalled);
     RtxRenderer::setResourceExpiry(walled, std::nullopt, SteppedExpiry::Never);
-    EXPECT_EQ(walled.getBgsmFileManager()->getExpiryDelay(), sSetting);
+    EXPECT_EQ(inWalled.getExpiryDelay(), sSetting);
 }
 
 /// **The companion maps are found whatever the rasterizer's switches say**, both off here,

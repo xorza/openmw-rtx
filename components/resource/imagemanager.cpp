@@ -65,7 +65,7 @@ bool checkSupported(osg::Image* image) {
 namespace Resource {
 
 ImageManager::ImageManager(const VFS::Manager* vfs, CacheBudget& budget)
-    : ResourceManager(vfs, budget)
+    : GenericBudgetedResourceManager(vfs, budget)
     , mWarningImage(createWarningImage())
     , mOptions(new osgDB::Options("dds_dxt1_detect_rgba ignoreTga2Fields")) {}
 

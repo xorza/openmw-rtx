@@ -44,7 +44,7 @@ ChunkManager::ChunkManager(
     ESM::RefId worldspace,
     double expiryDelay
 )
-    : Resource::NodeResourceManager<ChunkKey>(nullptr, expiryDelay)
+    : Resource::NodeResourceManager<ChunkKey>(expiryDelay)
     , QuadTreeWorld::ChunkManager(worldspace)
     , mStorage(storage)
     , mSceneManager(sceneMgr)

@@ -74,6 +74,7 @@ struct AgentBounds;
 namespace MWWorld {
 class CellStore;
 class GroundcoverStore;
+class LandManager;
 class Cell;
 class WeatherStore;
 } // namespace MWWorld
@@ -89,7 +90,6 @@ class NpcAnimation;
 class Pathgrid;
 class Camera;
 class TerrainStorage;
-class LandManager;
 class NavMesh;
 class ActorsPaths;
 class RecastMesh;
@@ -110,6 +110,7 @@ public:
         Resource::ResourceSystem* resourceSystem,
         const std::shared_ptr<SceneUtil::WorkQueue>& workQueue,
         Nav::Navigator& navigator,
+        MWWorld::LandManager& lands,
         const MWWorld::GroundcoverStore& groundcoverStore,
         SceneUtil::UnrefQueue& unrefQueue
     );
@@ -321,8 +322,6 @@ public:
         const std::filesystem::path& filename,
         const std::string& format
     );
-
-    LandManager* getLandManager() const;
 
     bool toggleBorders();
 

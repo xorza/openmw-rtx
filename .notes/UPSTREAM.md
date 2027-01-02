@@ -175,6 +175,14 @@ Accessors, stamps and hooks on state upstream already keeps:
   `BudgetedObjectCache`), in place of `cache expiry delay`. Each load states its bytes (`resource/entrybytes`), and what
   holds memory of its own says so (`Resource::HeldBytes`). Cost: a controller or an emitter's part upstream adds states
   nothing until it is given the interface.
+- **The land and the last four file managers stand under it too** (`LandManager`, `BgsmFileManager`, `SptFileManager`,
+  `FgFileManager`, `AnimBlendRulesManager`), and `GenericResourceManager` loses its file system, which
+  `GenericBudgetedResourceManager` holds. Kept by time, a land was read from its content file each time it was asked for
+  again after five seconds.
+- **`LandManager` is the world's, in `mwworld`** (`World::getLandManager`), where `TerrainStorage` made its own, and the
+  scene, the preloader, the navigation mesh's preparation and Lua's `getTextureAt` ask it. `ESM::Land` loses
+  `getLandData`, `unloadData` and `isDataLoaded`: the first read a land into the record past the cache, and the others
+  served it. `World` takes the resource system by reference, as it makes the cache with it.
 - **One load a key in flight** (`getOrLoad`): two threads that missed one model both loaded it.
 - **An archive is opened once and read by position** (`Platform::File::readAt`), where each entry opened it again.
   `read`, `seek`, `tell` and `SeekType` go, as nothing calls them. `ConstrainedFileStreamBuf` reads a large request
