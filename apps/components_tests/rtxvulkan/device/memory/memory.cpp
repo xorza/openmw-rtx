@@ -302,6 +302,7 @@ TEST_F(RtxMemoryTest, theReportStatesEveryHeapAsTheDeviceDoes) {
 
     const Rtx::MemoryReport report = getDevice().getBudget().report();
     ASSERT_EQ(report.mHeapCount, properties.memoryHeapCount);
+    EXPECT_EQ(report.mVideoHeap, getDevice().getMemory().getVideoHeap());
     for (std::uint32_t heap = 0; heap < report.mHeapCount; ++heap) {
         EXPECT_EQ(report.mHeaps[heap].mSize, properties.memoryHeaps[heap].size) << "heap " << heap;
         EXPECT_EQ(

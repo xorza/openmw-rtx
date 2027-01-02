@@ -38,6 +38,10 @@ namespace Disk {
 class FileSystem;
 }
 
+namespace Vitals {
+class Board;
+}
+
 namespace Threads {
 class ThreadSystem;
 }
@@ -107,6 +111,9 @@ struct RendererSpec {
 
     /// What the renderer's files are reached through, which outlives it.
     Disk::FileSystem& mDisk;
+
+    /// Where the renderer says how it is doing, which outlives it.
+    Vitals::Board& mBoard;
 
     /// The host's clock: what time it is and how long the frame now open stands for, which outlives the renderer.
     /// The ray tracer stamps what it says, which is what makes a stated step a run that repeats.

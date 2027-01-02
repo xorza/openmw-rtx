@@ -794,6 +794,7 @@ void OMW::Engine::go() {
     // Decided once, before the window exists
     const MWRender::RendererSpec spec{ .mThreads = mThreads,
         .mDisk = mDisk,
+        .mBoard = mBoard,
         .mClock = mClock,
         .mFrameRateLimit = Settings::video().mFramerateLimit,
         .mCachePath = mCfgMgr.getCachePath(),

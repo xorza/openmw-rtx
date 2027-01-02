@@ -268,7 +268,7 @@ flag is a cost where nothing else is said.
 | the game's stages *(new)* | input, scripts, mechanics, physics, world, Lua, windows | timed, for an overlay we do not draw | none: a slow frame names its stage |
 | memory | the game's, what the system has left, the heap's free, the caches' and their budget | the harness | `memory-low` *(sign)*: under 1 GB for 5 s; `memory-out`: under 256 MB for 2 s; `cache-thrash` *(sign)*: 50 entries a second loaded again, for 3 s |
 | video memory | held, budget, the content's share | the session's end | `video-over-budget` *(sign)*: for 5 s; `starved` |
-| the card | time waited for it, its faults, validation errors | crash text, log | `device-lost`, `validation-error` *(faults)* |
+| the card | time waited for it | crash text, log | none: see Changed |
 | the picture | stand-ins drawn, textures below their want, content refused | tour findings | `stand-in`, `below-want`, `refused` *(fault)* |
 | the machine *(new)* | stalls for memory, disk and CPU, swapping, power mode | the harness, Linux | `machine-stalled` *(sign)*: a fifth of the time, for 3 s |
 | page faults of the frame's thread *(new)* | those that went to the disk; 93 ns a reading | nobody | none: a name for part of `frame-unnamed` |
@@ -684,3 +684,7 @@ One commit each, and the tree works after every one.
 
 At the end: `./omw gate`, `repeat --pairs=10`, and one tour a content with the flags on. Its findings go to `ISSUES.md`,
 the decisions to a new `docs/vitals.md` and to `docs/harness.md`, the list in `todo.md` goes, and so does this file.
+
+## Changed
+- **A lost device and a validation error raise no flag.** Both end the game through `Crash::fatal`, and the report leads
+  with their text. A flag would say it twice, and take a board through every class of the backend.

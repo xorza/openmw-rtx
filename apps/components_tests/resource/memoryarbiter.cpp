@@ -1,6 +1,5 @@
 #include <algorithm>
 #include <chrono>
-#include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <iterator>
@@ -21,7 +20,7 @@
 #include <components/resource/memoryarbiter.hpp>
 #include <components/resource/systemsampler.hpp>
 #include <components/resource/systemshare.hpp>
-#include <components/vitals/block.hpp>
+#include <components/testing/figureof.hpp>
 #include <components/vitals/board.hpp>
 #include <components/vitals/flag.hpp>
 #include <components/vitals/incident.hpp>
@@ -122,14 +121,10 @@ TEST(ResourceMemoryArbiterTest, theMemorysFiguresStandOnTheBoard) {
     Vitals::Board board{ std::span<std::byte>() };
     CacheBudget budget(0);
     MemoryArbiter arbiter(board, budget, systemOf(Err{ Platform::MemoryUnread::Unstated }));
-    const std::unique_ptr<Vitals::Block> block = std::make_unique<Vitals::Block>();
-    const auto valueOf = [&](const std::string_view name) {
-        board.copy(*block);
-        return std::ranges::find(block->mFigures, name, &Vitals::FigureRow::mName)->mValue;
-    };
+    const auto valueOf = [&](const std::string_view name) { return TestingOpenMW::figureOf(board, name); };
     arbiter.tick(std::chrono::steady_clock::time_point{});
-    EXPECT_TRUE(std::isnan(valueOf("memory available")));
-    EXPECT_TRUE(std::isnan(valueOf("caches' budget")));
+    EXPECT_EQ(valueOf("memory available"), std::nullopt);
+    EXPECT_EQ(valueOf("caches' budget"), std::nullopt);
     EXPECT_GT(valueOf("this game"), 0.0);
 
     budget.add(sGiB / 4);

@@ -63,6 +63,9 @@ struct MemoryReport {
     std::array<HeapUse, sMaxHeaps> mHeaps{};
     std::uint32_t mHeapCount = 0;
 
+    /// Which of them is the card's video memory.
+    std::uint32_t mVideoHeap = 0;
+
     /// The video heap's memory by use.
     MemoryUses mUses{};
 };

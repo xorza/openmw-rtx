@@ -33,9 +33,9 @@
 #include <components/nav/tile/settingsutils.hpp>
 #include <components/resource/cachebudget.hpp>
 #include <components/testing/death.hpp>
+#include <components/testing/figureof.hpp>
 #include <components/testing/util.hpp>
 #include <components/threads/threadsystem.hpp>
-#include <components/vitals/block.hpp>
 #include <components/vitals/board.hpp>
 
 #include "operators.hpp" // IWYU pragma: keep: the operators a test's matchers and messages call
@@ -302,13 +302,8 @@ TEST_F(DetourNavigatorNavigatorTest, find_path_to_the_start_position_should_cont
 TEST_F(DetourNavigatorNavigatorTest, the_board_says_how_many_tiles_are_late) {
     mSettings.mWaitUntilMinDistanceToPlayer = 1;
     makeNavigator(&mStore);
-    const auto late = [&] {
-        const auto block = std::make_unique<Vitals::Block>();
-        mBoard->copy(*block);
-        return std::ranges::find(block->mFigures, std::string_view("navigation tiles late"), &Vitals::FigureRow::mName)
-            ->mValue;
-    };
-    EXPECT_TRUE(std::isnan(late())) << "nobody has asked yet";
+    const auto late = [&] { return TestingOpenMW::figureOf(*mBoard, "navigation tiles late"); };
+    EXPECT_EQ(late(), std::nullopt) << "nobody has asked yet";
 
     const HeightfieldSurface surface = makeSquareHeightfieldSurface(defaultHeightfieldData);
     ASSERT_TRUE(mNavigator->setWalker(mWalker, mAgentBounds));

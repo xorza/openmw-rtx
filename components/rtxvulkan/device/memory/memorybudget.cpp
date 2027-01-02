@@ -96,6 +96,7 @@ Rtx::MemoryReport MemoryBudget::report() const {
     }
 
     const std::uint32_t video = mAllocator.getVideoHeap();
+    out.mVideoHeap = video;
     out.mUses = Rtx::MemoryUses{ .mFrame = mAllocator.getHeld(video, MemoryUse::Frame) + mHeldOutside,
         .mFrameReserve = mFrameReserve,
         .mEssential = mAllocator.getHeld(video, MemoryUse::Essential),

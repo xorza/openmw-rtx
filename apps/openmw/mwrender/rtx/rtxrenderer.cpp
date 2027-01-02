@@ -126,6 +126,7 @@ RtxRenderer::RtxRenderer(const RendererSpec& spec, const RtxSetup* const run, co
     : Renderer(spec)
     , mThreads(spec.mThreads)
     , mDisk(spec.mDisk)
+    , mVideoMemory(spec.mBoard)
     , mRun(run != nullptr ? run->mRun : mPlayed)
     , mSetup(setup)
     , mWindow(
@@ -1159,6 +1160,7 @@ void RtxRenderer::handOver(const SceneFrame& frame, FrameReport& report) {
     Resource::MemoryArbiter& arbiter = getResources().getMemoryArbiter();
     arbiter.postDeviceHeld(mRenderer->getSystemHeld());
     mRenderer->setSystemBound(arbiter.getDeviceBound());
+    mVideoMemory.tell(mRenderer->getMemoryReport());
 
     if (handed.mKind == Rtx::SceneUpload::Kind::Rebuilt) {
         Log(Debug::Info) << "Ray tracing built " << mMirror.getScene().meshes().getRows().size() << " meshes into "

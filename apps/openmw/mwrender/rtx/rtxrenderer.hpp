@@ -22,6 +22,7 @@
 #include <apps/openmw/mwrender/rtx/frame/framesettings.hpp>
 #include <apps/openmw/mwrender/rtx/frame/sessiontimes.hpp>
 #include <apps/openmw/mwrender/rtx/frame/traceclocks.hpp>
+#include <apps/openmw/mwrender/rtx/frame/videomemoryvitals.hpp>
 #include <apps/openmw/mwrender/rtx/run/framereport.hpp>
 #include <apps/openmw/mwrender/rtx/view/viewqueue.hpp>
 #include <apps/openmw/mwrender/rtx/world/debugwalk.hpp>
@@ -428,6 +429,7 @@ private:
 
     Threads::ThreadSystem& mThreads;
     Disk::FileSystem& mDisk;
+    VideoMemoryVitals mVideoMemory;
 
     /// The run a played session is, for a host that installed none. Before `mRun`, which binds
     /// to it then.

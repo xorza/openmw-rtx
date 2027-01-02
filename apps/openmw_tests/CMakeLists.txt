@@ -63,6 +63,7 @@ target_sources(
         mwrender/tracedterrain.cpp
         mwrender/util.cpp
         mwrender/vfsstamps.cpp
+        mwrender/videomemoryvitals.cpp
         mwrender/viewschedule.cpp
         mwrender/waterstate.cpp
         mwrender/worldmirror.cpp
