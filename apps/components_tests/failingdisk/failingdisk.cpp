@@ -75,7 +75,7 @@ Fault::Fault(
 ) {
     assert(!sState.mStands && "one fault at a time");
     assert(at > 0 && "the calls are counted from one");
-    sState.mFolder = std::filesystem::canonical(folder).string();
+    sState.mFolder = std::filesystem::canonical(folder).native();
     sState.mAt = at;
     sState.mError = static_cast<std::int32_t>(error);
     sState.mAfter = after;
