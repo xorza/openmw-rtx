@@ -229,13 +229,18 @@ TEST_F(ThreadVitalsTest, aFramesStatesAddUpToTheFrame) {
     EXPECT_EQ(next.mInCalls, milliseconds(0));
     EXPECT_FALSE(next.mLongestCall.has_value());
 
-    const auto wait = [&](const std::int64_t ms, const Label what, const std::optional<Label> on) {
-        const WaitScope waited(what, on);
-        clock.pass(milliseconds(ms), milliseconds(0), milliseconds(0));
-    };
-    wait(2, "a job", Label("worker"));
-    wait(3, "a batch", Label("hands"));
-    wait(9, "the card", std::nullopt);
+    {
+        const WaitScope waited("a job", "worker");
+        clock.pass(milliseconds(2), milliseconds(0), milliseconds(0));
+    }
+    {
+        const WaitScope waited("a batch", "hands");
+        clock.pass(milliseconds(3), milliseconds(0), milliseconds(0));
+    }
+    {
+        const WaitScope waited("the card");
+        clock.pass(milliseconds(9), milliseconds(0), milliseconds(0));
+    }
     const FrameShare mixed = own.takeFrameShare();
     ASSERT_TRUE(mixed.mLongestWait.has_value());
     EXPECT_EQ(mixed.mLongestWait->mLabel, Label("the card"));

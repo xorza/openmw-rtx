@@ -147,11 +147,12 @@ void noteTaken(Label queue, std::chrono::steady_clock::time_point asked);
 /// A wait that is no lock's and no `Condition`'s: the card, a future, a sleep.
 class WaitScope : public Stretch {
 public:
-    explicit WaitScope(const Label what, const std::optional<Label> on = std::nullopt)
-        : Stretch(Doing::Wait, what) {
-        if (on.has_value()) {
-            setBy(*on);
-        }
+    explicit WaitScope(const Label what)
+        : Stretch(Doing::Wait, what) {}
+    /// On a thread of the role `on`.
+    WaitScope(const Label what, const Label on)
+        : WaitScope(what) {
+        setBy(on);
     }
 };
 } // namespace Common
