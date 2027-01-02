@@ -149,6 +149,7 @@ class WaitScope : public Stretch {
 public:
     explicit WaitScope(const Label what)
         : Stretch(Doing::Wait, what) {}
+
     /// On a thread of the role `on`.
     WaitScope(const Label what, const Label on)
         : WaitScope(what) {
