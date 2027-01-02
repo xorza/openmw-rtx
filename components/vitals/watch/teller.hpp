@@ -24,12 +24,20 @@ struct Telling {
     std::string mText;
 };
 
+/// Whether the log tells what was raised.
+enum class Speaks : std::uint8_t {
+    InTheLog,
+
+    /// Somebody else takes it from the board: a tour, which places each where it was met.
+    Never,
+};
+
 /// **What of the board a player's log gets** (`docs/vitals.md`, "The log speaks when a player would have noticed"): a
 /// fault or a cost as its flag asks, and the signs beside it, which are never told alone. The one reader of what was
-/// raised.
+/// raised, where it speaks.
 class Teller {
 public:
-    explicit Teller(Board& board);
+    Teller(Board& board, Speaks speaks);
     ~Teller();
 
     Teller(const Teller&) = delete;
@@ -66,6 +74,7 @@ private:
     static void close(Window& window, std::vector<Telling>& into);
 
     Board& mBoard;
+    Speaks mSpeaks;
     std::unique_ptr<Block> mCopy;
     std::vector<Incident> mRaised;
     std::set<std::pair<const Flag*, std::string>> mTold;

@@ -167,8 +167,8 @@ target_sources(
         rtxtool/model/cruise.cpp
         rtxtool/model/film.cpp
         rtxtool/model/finding.cpp
+        rtxtool/model/framejudge.cpp
         rtxtool/model/heapdescription.cpp
-        rtxtool/model/logtally.cpp
         rtxtool/model/legselection.cpp
         rtxtool/model/longestframes.cpp
         rtxtool/model/longestkept.cpp

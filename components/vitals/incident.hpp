@@ -16,10 +16,12 @@ struct Met {
     /// What it came to, kept from the worst.
     std::string_view mNote = {};
 
+    /// How bad it was, more being worse, in a measure of the flag's own: what a limit's figure was past its bound by.
     double mWorst = 0.0;
 };
 
-/// One flag about one subject, as the board's reader takes it: what was raised since it was last taken.
+/// One flag about one subject, as the board's reader takes it: what was raised since it was last taken. No more times
+/// where one taken before went on and got worse.
 struct Incident {
     const Flag* mFlag;
     std::string mSubject;

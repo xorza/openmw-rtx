@@ -34,8 +34,8 @@ class PlanTest(unittest.TestCase):
 class ReportTest(unittest.TestCase):
     def test_the_counts_are_the_last_the_record_states(self):
         stated = ('{"header": {}}\n'
-                  '{"place": {"view": "leg-1"}}\n{"findings": {"faults": 0, "costs": 3, "expected": 1}}\n'
-                  '{"place": {"view": "leg-2"}}\n{"findings": {"faults": 2, "costs": 7, "expected": 1}}\n')
+                  '{"place": {"view": "leg-1"}}\n{"findings": {"faults": 0, "costs": 3, "signs": 0, "expected": 1}}\n'
+                  '{"place": {"view": "leg-2"}}\n{"findings": {"faults": 2, "costs": 7, "signs": 0, "expected": 1}}\n')
         self.assertEqual(read_counts(read_record(stated)), (2, 7))
         self.assertIsNone(read_counts(read_record('{"header": {}}\n')))
 
@@ -61,7 +61,7 @@ class _Harness:
         folder.mkdir(parents=True)
         bad = "bad" in folder.name
         (folder / RECORD).write_text(
-            f'{{"header": {{}}}}\n{{"findings": {{"faults": {1 if bad else 0}, "costs": 4, "expected": 0}}}}\n')
+            f'{{"header": {{}}}}\n{{"findings": {{"faults": {1 if bad else 0}, "costs": 4, "signs": 0, "expected": 0}}}}\n')
         return subprocess.CompletedProcess([verb, *args], 1 if bad else 0)
 
 

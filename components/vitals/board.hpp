@@ -70,8 +70,9 @@ private:
         bool mRaised = false;
     };
 
-    /// What was raised about one incident and not yet taken.
+    /// What was raised about one incident and not yet taken, where any `mWaits`.
     struct Untaken {
+        bool mWaits = false;
         std::uint64_t mTimes = 0;
         double mWorst = 0.0;
         std::chrono::steady_clock::time_point mFirst;
@@ -82,13 +83,7 @@ private:
     /// Whether `met` is one more time, or the same one going on.
     enum class Counts : std::uint8_t { Once, Not };
 
-    void put(
-        const Flag& flag,
-        const Met& met,
-        Limit::Side worse,
-        Counts counts,
-        std::chrono::steady_clock::time_point now
-    );
+    void put(const Flag& flag, const Met& met, Counts counts, std::chrono::steady_clock::time_point now);
     std::optional<std::uint32_t> findFlag(const Flag& flag);
     std::size_t findRow(std::uint32_t flag, std::string_view subject);
     void judge(std::chrono::steady_clock::time_point now, const Moment& row);

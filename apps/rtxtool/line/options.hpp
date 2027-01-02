@@ -40,6 +40,9 @@ struct ToolOptions {
     /// throw it away.
     std::vector<OptionOwner> mOwners;
 
+    /// What `--fail-on` and a file of expected findings may name.
+    FlagList mFlags;
+
     /// Which commands read `name`. Every one of them where nothing said otherwise, which is
     /// only the options `Files::ConfigurationManager::addCommonOptions` adds.
     VerbSet readsOption(std::string_view name) const;
@@ -64,7 +67,7 @@ struct ToolOptions {
 
 /// `validationByDefault` is what `--validation` reads when nobody names it — a decision about the
 /// command line, which only the executable has: `sync` outside a Release build, `off` in one.
-ToolOptions makeOptions(Rtx::ValidationLevel validationByDefault);
+ToolOptions makeOptions(Rtx::ValidationLevel validationByDefault, FlagList flags);
 
 /// The reconstruction's switches, by their names on the line: the ones `--versus` may name, since
 /// nothing else reads them.

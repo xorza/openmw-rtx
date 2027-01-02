@@ -31,7 +31,7 @@
 #include "cameratrack.hpp"
 #include "exitstatus.hpp"
 #include "expectations.hpp"
-#include "findingkind.hpp"
+#include "flags.hpp"
 #include "frameuse.hpp"
 #include "pictureshelf.hpp"
 #include "place.hpp"
@@ -311,12 +311,12 @@ struct Actions {
     std::vector<Check> mChecks;
 
     /// The exterior cells the stop must cover: each is covered once a frame lacked nothing of the world while
-    /// the player was in its column, and one the flight outran is a finding (`FindingKind::Outrun`). A tour's
+    /// the player was in its column, and one the flight outran is a finding (`sOutrun`). A tour's
     /// land leg's.
     std::vector<glm::ivec2> mCovers;
 
     /// Where the stop stands in a soak: the first pass, or the same flight flown again at the run's end, whose
-    /// figures are held against the first's (`FindingKind::Growth`). A tour's first land leg and its closing leg.
+    /// figures are held against the first's (`sGrowth`). A tour's first land leg and its closing leg.
     enum class Soak : std::uint8_t {
         None,
         First,
@@ -454,11 +454,11 @@ struct SessionRequest {
 
     WhenAStopFails mWhenAStopFails = WhenAStopFails::EndsTheRun;
 
-    /// What a run that turns what it meets into findings fails on besides the faults (`FindingKind`), whether its
+    /// What a run that turns what it meets into findings fails on besides the faults (`Vitals::Flag`), whether its
     /// frames are held to the step, which makes a slow frame the limiter's and no finding, and where the findings
     /// are written after every stop, so a run that dies says how far it came: a tour's.
     struct Watching {
-        std::vector<FindingKind> mFailOn;
+        std::vector<const Vitals::Flag*> mFailOn;
         bool mPaced = false;
         std::filesystem::path mFindings;
 

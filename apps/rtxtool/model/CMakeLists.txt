@@ -1,7 +1,6 @@
 openmw_add_library(
     openmw-rtxtool-model
     DEPENDS
-        openmw-common-locking
         openmw-common-language
         openmw-common-text
         openmw-rtx-shaders
@@ -15,10 +14,10 @@ openmw_add_library(
         openmw-rtx-mirror-cells
         openmw-rtx-run
         openmw-rtxtool-instruments
+        openmw-vitals
         openmw-measures
         openmw-platform
         openmw-contentstore
-        openmw-debug
         openmw-rtx-base
         openmw-sky
     PRIVATE_DEPENDS
@@ -50,11 +49,10 @@ openmw_add_library(
         expectations.cpp
         film.cpp
         finding.cpp
-        findingkind.cpp
+        flags.cpp
         heapdescription.cpp
         hourdescription.cpp
         legselection.cpp
-        logtally.cpp
         longestframes.cpp
         measurewindow.cpp
         navbuild.cpp
@@ -90,13 +88,12 @@ openmw_add_library(
         expectations.hpp
         film.hpp
         finding.hpp
-        findingkind.hpp
+        flags.hpp
         frameuse.hpp
         heapdescription.hpp
         hourdescription.hpp
         legselection.hpp
         linerefused.hpp
-        logtally.hpp
         longestframes.hpp
         longestkept.hpp
         measurewindow.hpp

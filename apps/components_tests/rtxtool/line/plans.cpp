@@ -1,3 +1,4 @@
+#include <array>
 #include <chrono>
 #include <cstddef>
 #include <filesystem>
@@ -44,6 +45,11 @@
 
 namespace RtxTool {
 namespace {
+constexpr Vitals::Flag sSlow{ .mName = "slow", .mWeight = Vitals::Weight::Cost };
+constexpr Vitals::Flag sGrown{ .mName = "grown", .mWeight = Vitals::Weight::Cost };
+constexpr Vitals::Flag sRefused{ .mName = "refused", .mWeight = Vitals::Weight::Fault };
+constexpr std::array sFlags{ &sSlow, &sGrown, &sRefused };
+
 namespace bpo = boost::program_options;
 
 /// A command as `dispatch` hands one over, for `arguments` under `verb`: the line read against the harness's
@@ -118,7 +124,7 @@ protected:
         return names;
     }
 
-    const ToolOptions mOptions = makeOptions(Rtx::ValidationLevel::Off);
+    const ToolOptions mOptions = makeOptions(Rtx::ValidationLevel::Off, sFlags);
     Threads::ThreadSystem mThreads{ 9 };
     Vitals::Board mBoard{ std::span<std::byte>() };
     Disk::FileSystem mDisk;
@@ -454,10 +460,8 @@ TEST_F(RtxPlanTest, aTourPlansWhereTheWorldStandsAndGoesOnPastAFailedLeg) {
 /// **A tour fails on the costs its line names, and is held to its step where the line asks**: its frames are
 /// then limited to its rate. A cost, a pace or a leg the line cannot mean is refused.
 TEST_F(RtxPlanTest, aTourIsWatchedAsItsLineAsks) {
-    const HostedRun failing = planTourOf({ "--fail-on=hitch,growth" });
-    EXPECT_EQ(
-        failing.mRequest.mWatching->mFailOn, (std::vector<FindingKind>{ FindingKind::Hitch, FindingKind::Growth })
-    );
+    const HostedRun failing = planTourOf({ "--fail-on=slow,grown" });
+    EXPECT_EQ(failing.mRequest.mWatching->mFailOn, (std::vector<const Vitals::Flag*>{ &sSlow, &sGrown }));
     EXPECT_EQ(
         Rtx::Testing::refusalOf([&] { planTourOf({ "--fail-on=stall" }); }),
         "--fail-on names no kind of finding called \"stall\""

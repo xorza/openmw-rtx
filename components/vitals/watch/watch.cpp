@@ -28,10 +28,10 @@ Debug::Level levelOf(const Weight weight) {
 }
 } // namespace
 
-Watch::Watch(Threads::ThreadSystem& threads, Board& board)
+Watch::Watch(Threads::ThreadSystem& threads, Board& board, const Speaks speaks)
     : mBoard(board)
     , mMachine(board)
-    , mTeller(board)
+    , mTeller(board, speaks)
     , mThread(threads.start("vitals", Threads::Priority::Normal, [this](const std::stop_token& stop) {
         look();
         while (Platform::sleepUnlessStopped(stop, sPeriod)) {

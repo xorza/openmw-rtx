@@ -18,7 +18,7 @@ class Board;
 /// is recorded too. What it does at its end says how the session went.
 class Watch {
 public:
-    Watch(Threads::ThreadSystem& threads, Board& board);
+    Watch(Threads::ThreadSystem& threads, Board& board, Speaks speaks);
     ~Watch();
 
     Watch(const Watch&) = delete;

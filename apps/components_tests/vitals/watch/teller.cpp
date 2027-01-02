@@ -29,7 +29,7 @@ constexpr Flag sLogged{ .mName = "refused", .mWeight = Weight::Fault, .mSaid = S
 
 struct VitalsTellerTest : testing::Test {
     Board mBoard{ std::span<std::byte>() };
-    Teller mTeller{ mBoard };
+    Teller mTeller{ mBoard, Speaks::InTheLog };
     std::vector<Telling> mTold;
 
     /// A raise is stamped with the clock's own now, so the seconds told are counted from it.
@@ -107,7 +107,7 @@ TEST_F(VitalsTellerTest, aSignStandsBesideACostForTenSecondsAfterItsEnd) {
     again.set(90.0);
     other.sample(mStart - seconds(11));
     other.raise(sBroken, { .mSubject = "far" });
-    Teller teller(other);
+    Teller teller(other, Speaks::InTheLog);
     mTold.clear();
     teller.tell(mStart, mTold);
     EXPECT_EQ(texts(), (Lines{ "broken \"far\"" }));

@@ -16,14 +16,18 @@
 #include <components/vitals/incident.hpp>
 
 namespace Vitals {
-Teller::Teller(Board& board)
+Teller::Teller(Board& board, const Speaks speaks)
     : mBoard(board)
+    , mSpeaks(speaks)
     , mCopy(std::make_unique<Block>()) {}
 
 Teller::~Teller() = default;
 
 std::string Teller::textOf(const Incident& incident) {
-    std::string text = std::format("{} \"{}\"", incident.mFlag->mName.getText(), incident.mSubject);
+    std::string text(incident.mFlag->mName.getText());
+    if (!incident.mSubject.empty()) {
+        text += std::format(" \"{}\"", incident.mSubject);
+    }
     if (!incident.mNote.empty()) {
         text += ": " + incident.mNote;
     }
@@ -69,7 +73,9 @@ void Teller::close(Window& window, std::vector<Telling>& into) {
 }
 
 void Teller::tell(const std::chrono::steady_clock::time_point now, std::vector<Telling>& into) {
-    mBoard.takeRaised(mRaised);
+    if (mSpeaks == Speaks::InTheLog) {
+        mBoard.takeRaised(mRaised);
+    }
     for (const Incident& incident : mRaised) {
         if (incident.mFlag->mWeight == Weight::Sign) {
             continue;

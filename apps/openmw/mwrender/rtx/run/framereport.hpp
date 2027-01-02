@@ -51,6 +51,10 @@ struct FrameReport {
     /// `FrameResult::mWaitMs` cannot see. Nought on the first frame, which has none before it.
     Rtx::FrameSpend mSpend{};
 
+    /// The frame behind, closed by this one's arrival (`Rtx::FrameSpend::closedBy`), which is the span a slow frame is
+    /// read in; nothing on the first.
+    std::optional<Rtx::FrameSpend> mClosed{};
+
     /// What the hand-over did — rebuilt the scene from nothing, which a crossing is counted by,
     /// appended what arrived, or placed what was there — and what it built and described.
     Rtx::SceneUpload mUpload{};
@@ -68,6 +72,9 @@ struct FrameReport {
 
     /// What residency planned, issued and held as the world was handed over (`Rtx::Residency::getReport`).
     Rtx::ResidencyReport mResidency{};
+
+    /// Every refusal the scene met so far, in the order met (`Rtx::Refusals::getMet`). Valid for the frame.
+    std::span<const Rtx::Refusal> mRefusals{};
 
     /// Whether the world stood paused for this frame: the game's own flag, as the frame was
     /// described with it, and not the one the game will have set by the time anybody asks.

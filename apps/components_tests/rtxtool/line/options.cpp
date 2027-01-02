@@ -48,6 +48,9 @@ namespace RtxTool {
 namespace {
 namespace bpo = boost::program_options;
 
+constexpr Vitals::Flag sSlow{ .mName = "slow", .mWeight = Vitals::Weight::Cost };
+constexpr std::array sFlags{ &sSlow };
+
 /// What a command line comes to, parsed against the harness's own description.
 bpo::parsed_options parse(const ToolOptions& options, const std::vector<std::string>& line) {
     return bpo::command_line_parser(line).options(options.mDescription).run();
@@ -70,7 +73,7 @@ std::string refusalOf(const ToolOptions& options, const std::vector<std::string>
 
 /// What `--validation` comes to when nobody names it, which is what `makeOptions` is told.
 std::string_view defaultValidation(const Rtx::ValidationLevel byDefault) {
-    const ToolLine line = lineOf(makeOptions(byDefault), {}, Verb::Shot);
+    const ToolLine line = lineOf(makeOptions(byDefault, sFlags), {}, Verb::Shot);
     EXPECT_FALSE(line.mValidation.mDemanded) << "a level nobody named is demanded";
     return Rtx::sValidationNames.name(line.mValidation.mLevel);
 }
@@ -82,7 +85,7 @@ std::string_view defaultValidation(const Rtx::ValidationLevel byDefault) {
 /// default, it moves the request. A name no reconstruction reads, and a value its switch
 /// refuses, are refused.
 TEST(RtxToolOptionsTest, theOtherSideChangesTheOneSwitchItNames) {
-    const ToolOptions options = makeOptions(Rtx::ValidationLevel::Off);
+    const ToolOptions options = makeOptions(Rtx::ValidationLevel::Off, sFlags);
     const std::vector<std::string> playedLine{ "--antilag=false", "--lamp-candidates=4", "--antifirefly=false" };
     const Rtx::ReconstructionRequest played = lineOf(options, playedLine, Verb::Noise).mFrame.mReconstruction;
     ASSERT_FALSE(played.mFilters.mAntilag);
@@ -168,7 +171,7 @@ TEST(RtxToolOptionsTest, theOtherSideChangesTheOneSwitchItNames) {
 /// **A stop runs `--frames` where it is named and `--seconds` otherwise**, and never both:
 /// each says how long a stop runs. The seconds nobody named are twenty.
 TEST(RtxToolOptionsTest, aStopRunsItsFramesOrItsSecondsAndNeverBoth) {
-    const ToolOptions options = makeOptions(Rtx::ValidationLevel::Off);
+    const ToolOptions options = makeOptions(Rtx::ValidationLevel::Off, sFlags);
     const auto span
         = [&](const std::vector<std::string>& line) { return lineOf(options, line, Verb::Bench).mBench.getSpan(); };
 
@@ -197,7 +200,7 @@ TEST(RtxToolOptionsTest, aStopRunsItsFramesOrItsSecondsAndNeverBoth) {
 /// `nav` asks the pathgrids' edges unless told to do one other thing, and takes every tile unless told one in how many,
 /// where a tour has its own sample.
 TEST(RtxToolOptionsTest, navDoesOneThing) {
-    const ToolOptions options = makeOptions(Rtx::ValidationLevel::Off);
+    const ToolOptions options = makeOptions(Rtx::ValidationLevel::Off, sFlags);
     const auto nav = [&](const std::vector<std::string>& line) { return lineOf(options, line, Verb::Nav).mNav; };
     EXPECT_EQ(nav({}).mMode, NavMode::Edges);
     EXPECT_EQ(nav({ "--walkers" }).mMode, NavMode::Walkers);
@@ -236,7 +239,7 @@ TEST(RtxToolOptionsTest, navDoesOneThing) {
 
 /// A part is counted from one on the line and from nought after it, and judges nothing by itself.
 TEST(RtxToolOptionsTest, navAsksThePartItIsTold) {
-    const ToolOptions options = makeOptions(Rtx::ValidationLevel::Off);
+    const ToolOptions options = makeOptions(Rtx::ValidationLevel::Off, sFlags);
     EXPECT_EQ(lineOf(options, {}, Verb::Nav).mNav.mPart, std::nullopt);
     EXPECT_EQ(lineOf(options, { "--part=1/1" }, Verb::Nav).mNav.mPart, (NavPart{ .mIndex = 0, .mOf = 1 }));
     EXPECT_EQ(lineOf(options, { "--part=4/4" }, Verb::Nav).mNav.mPart, (NavPart{ .mIndex = 3, .mOf = 4 }));
@@ -256,7 +259,7 @@ TEST(RtxToolOptionsTest, navAsksThePartItIsTold) {
 
 /// The performance cores' unless told a number, and all is more than any machine has.
 TEST(RtxToolOptionsTest, navKeepsToTheCpusItIsTold) {
-    const ToolOptions options = makeOptions(Rtx::ValidationLevel::Off);
+    const ToolOptions options = makeOptions(Rtx::ValidationLevel::Off, sFlags);
     EXPECT_EQ(lineOf(options, {}, Verb::Nav).mCpus, std::nullopt);
     EXPECT_EQ(lineOf(options, { "--cpus=2" }, Verb::Nav).mCpus, 2u);
     EXPECT_EQ(lineOf(options, { "--cpus=all" }, Verb::Nav).mCpus, std::numeric_limits<std::size_t>::max());
@@ -271,7 +274,7 @@ TEST(RtxToolOptionsTest, navKeepsToTheCpusItIsTold) {
 /// A relief left unmarched is a tuple's kernels' own, so the full tuple's alone cannot leave it out: the two
 /// named together are refused, on the line and as the side `--versus` names, and each alone is read.
 TEST(RtxToolOptionsTest, aReliefLeftOutOfTheFullTuplesKernelsIsRefused) {
-    const ToolOptions options = makeOptions(Rtx::ValidationLevel::Off);
+    const ToolOptions options = makeOptions(Rtx::ValidationLevel::Off, sFlags);
     const std::string refusal
         = "--relief=false takes the march out of a tuple's kernels, and "
           "--variants=false runs the full tuple's alone, which march it: name one";
@@ -286,7 +289,7 @@ TEST(RtxToolOptionsTest, aReliefLeftOutOfTheFullTuplesKernelsIsRefused) {
 }
 
 TEST(RtxToolOptionsTest, anUpscalerCanBeSelectedWithoutChangingTheQualityMode) {
-    const ToolOptions options = makeOptions(Rtx::ValidationLevel::Off);
+    const ToolOptions options = makeOptions(Rtx::ValidationLevel::Off, sFlags);
     const Named<Upscaling::UpscalerChoice> unnamed = lineOf(options, {}, Verb::Bench).mFrame.mUpscaler;
     EXPECT_EQ(unnamed.mValue, Upscaling::UpscalerChoice::Fsr);
     EXPECT_FALSE(unnamed.mNamed);
@@ -312,7 +315,7 @@ TEST(RtxToolOptionsTest, anUpscalerCanBeSelectedWithoutChangingTheQualityMode) {
 /// beside `--views`, a weather that is none of the ten, a point that is not three numbers, and a
 /// size or exposure that is none are refused with the option that named them.
 TEST(RtxToolOptionsTest, aLineIsReadOnceAndWhatNobodyNamedIsNone) {
-    const ToolOptions options = makeOptions(Rtx::ValidationLevel::Off);
+    const ToolOptions options = makeOptions(Rtx::ValidationLevel::Off, sFlags);
 
     const ToolLine plain = lineOf(options, {}, Verb::Shot);
     EXPECT_FALSE(plain.mSession.mSpellHands);
@@ -407,7 +410,7 @@ TEST(RtxToolOptionsTest, aLineIsReadOnceAndWhatNobodyNamedIsNone) {
 /// length sets the speed, so two named would be two answers to one question. The twenty are
 /// nobody's, which is what lets them stand aside where they cannot be filled.
 TEST(RtxToolOptionsTest, aFilmIsItsLengthUnlessItsSpeedIsNamed) {
-    const ToolOptions options = makeOptions(Rtx::ValidationLevel::Off);
+    const ToolOptions options = makeOptions(Rtx::ValidationLevel::Off, sFlags);
     const auto length
         = [&](const std::vector<std::string>& line) { return lineOf(options, line, Verb::Film).mFilm.mPacing.mLength; };
     const auto refusal = [&](const std::vector<std::string>& line) { return refusalOf(options, line, Verb::Film); };
@@ -433,7 +436,7 @@ TEST(RtxToolOptionsTest, theBuildDecidesTheValidationLevelNobodyNamed) {
 /// extent of which is a multiple of the 8 a workgroup is a side, nor of 638x359, what the default upscale
 /// traces it at; a size the line names is the line's under `check` as under any.
 TEST(RtxToolOptionsTest, checkDrawsItsOwnFrameWhereTheLineNamesNone) {
-    const ToolOptions options = makeOptions(Rtx::ValidationLevel::Off);
+    const ToolOptions options = makeOptions(Rtx::ValidationLevel::Off, sFlags);
     const auto size = [&](const std::vector<std::string>& line, Verb verb) {
         const FrameSize read = lineOf(options, line, verb).mFrame.mSize;
         return std::pair(read.mWidth, read.mHeight);
@@ -459,7 +462,7 @@ TEST(RtxToolOptionsTest, checkDrawsItsOwnFrameWhereTheLineNamesNone) {
 /// leave the layers' shader checks to it (`Testing::describeValidation`): its line asks for them, at the
 /// level the build validates at, and it is no measuring command, whose layers `frameFrom` takes away.
 TEST(RtxToolOptionsTest, checkKeepsTheLayersAndTheirShaderChecks) {
-    const ToolLine line = lineOf(makeOptions(Rtx::ValidationLevel::Sync), {}, Verb::Check);
+    const ToolLine line = lineOf(makeOptions(Rtx::ValidationLevel::Sync, sFlags), {}, Verb::Check);
     EXPECT_EQ(line.mValidation.mLevel, Rtx::ValidationLevel::Sync);
     EXPECT_EQ(line.mValidation.mShaders, Rtx::ShaderValidation::Checked);
     EXPECT_EQ(policyOf(Verb::Check).mUse, FrameUse::Looked);
@@ -469,7 +472,7 @@ TEST(RtxToolOptionsTest, checkKeepsTheLayersAndTheirShaderChecks) {
 /// description and each command reads the ones it knows about, so `shot --views=balmora` would
 /// otherwise render the default view without a word.
 TEST(RtxToolOptionsTest, aCommandRefusesAnOptionItDoesNotRead) {
-    const ToolOptions options = makeOptions(Rtx::ValidationLevel::Off);
+    const ToolOptions options = makeOptions(Rtx::ValidationLevel::Off, sFlags);
 
     EXPECT_EQ(
         options.complainAbout(parse(options, { "--views=balmora" }), Verb::View),
@@ -506,7 +509,7 @@ TEST(RtxToolOptionsTest, aCommandRefusesAnOptionItDoesNotRead) {
 
 /// Every option on the line is answered for, and each of them once.
 TEST(RtxToolOptionsTest, aLineIsAnsweredForOptionByOption) {
-    const ToolOptions options = makeOptions(Rtx::ValidationLevel::Off);
+    const ToolOptions options = makeOptions(Rtx::ValidationLevel::Off, sFlags);
 
     // Two the command does not read, around one it does and one nobody restricted.
     const bpo::parsed_options line
@@ -532,7 +535,7 @@ TEST(RtxToolOptionsTest, aLineIsAnsweredForOptionByOption) {
 /// What this holds shut: a knob with no owner would answer `VerbSet::every()`, so `info --size=800x600
 /// --exposure=1` would be taken and thrown away.
 TEST(RtxToolOptionsTest, everyOptionSaysWhichCommandsReadIt) {
-    const ToolOptions options = makeOptions(Rtx::ValidationLevel::Off);
+    const ToolOptions options = makeOptions(Rtx::ValidationLevel::Off, sFlags);
 
     // Upstream's own — `--config` and its three siblings — reach the same description
     // through `Files::ConfigurationManager` and are every command's by nature. They are the
@@ -580,7 +583,7 @@ TEST(RtxToolOptionsTest, everyOptionSaysWhichCommandsReadIt) {
 /// The help line and the check are one statement, so a reader is told what the tool
 /// enforces.
 TEST(RtxToolOptionsTest, anOwnedOptionSaysSoInItsHelpLine) {
-    const ToolOptions options = makeOptions(Rtx::ValidationLevel::Off);
+    const ToolOptions options = makeOptions(Rtx::ValidationLevel::Off, sFlags);
 
     const auto lineFor = [&](const std::string& name) { return options.mDescription.find(name, false).description(); };
 

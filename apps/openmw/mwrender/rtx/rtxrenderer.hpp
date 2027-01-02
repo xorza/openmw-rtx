@@ -431,9 +431,9 @@ private:
     Disk::FileSystem& mDisk;
     VideoMemoryVitals mVideoMemory;
 
-    /// The run a played session is, for a host that installed none. Before `mRun`, which binds
+    /// The run a played session is, made where the host installed none. Before `mRun`, which binds
     /// to it then.
-    PlayedRun mPlayed;
+    std::optional<PlayedRun> mPlayed;
 
     /// The run this renderer answers to per frame: the harness's, which outlives this, or `mPlayed`.
     RtxRun& mRun;

@@ -4,6 +4,8 @@
 #include <optional>
 #include <string_view>
 
+#include <apps/openmw/mwrender/rtx/run/framejudge.hpp>
+#include <apps/openmw/mwrender/rtx/run/framereport.hpp>
 #include <apps/openmw/mwrender/rtx/run/runsetup.hpp>
 #include <components/rtx/frame/exposurerule.hpp>
 #include <components/rtx/frame/reconstruction.hpp>
@@ -14,13 +16,16 @@ namespace Resource {
 class ResourceSystem;
 }
 
+namespace Vitals {
+class Board;
+}
+
 namespace Rtx {
 class Renderer;
 struct ResidencyTotals;
 } // namespace Rtx
 
 namespace MWRender {
-struct FrameReport;
 class RtxRenderer;
 class WorldMirror;
 
@@ -103,10 +108,13 @@ public:
     virtual std::string_view describeTitle() = 0;
 };
 
-/// The run a played session is: every answer the played one, and nothing noted from any
-/// frame. The renderer holds one for a session that installed no run of its own.
+/// The run a played session is: every answer the played one, and every frame judged. The renderer holds one for a
+/// session that installed no run of its own.
 class PlayedRun final : public RtxRun {
 public:
+    explicit PlayedRun(Vitals::Board& board)
+        : mJudge(board, FrameJudge::sSlowPlayed) {}
+
     std::optional<std::uint32_t> getSampleFrame() const override { return std::nullopt; }
 
     std::uint32_t getAccumulated() const override { return 0; }
@@ -125,9 +133,14 @@ public:
 
     void afterUpdate() override {}
 
-    void frame(const FrameContext& context, const FrameReport& report) override {}
+    void frame(const FrameContext& context, const FrameReport& report) override {
+        mJudge.judge(report, report.mPaused ? Judges::ContentAlone : Judges::Everything);
+    }
 
     std::string_view describeTitle() override { return {}; }
+
+private:
+    FrameJudge mJudge;
 };
 
 /// What the harness installs before the engine starts, where the harness started this process:

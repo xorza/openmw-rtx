@@ -127,7 +127,7 @@ RtxRenderer::RtxRenderer(const RendererSpec& spec, const RtxSetup* const run, co
     , mThreads(spec.mThreads)
     , mDisk(spec.mDisk)
     , mVideoMemory(spec.mBoard)
-    , mRun(run != nullptr ? run->mRun : mPlayed)
+    , mRun(run != nullptr ? run->mRun : mPlayed.emplace(spec.mBoard))
     , mSetup(setup)
     , mWindow(
           RtxWindow::hasDisplay() ? std::optional(surfaceFlagsOf(setup.mBackend)) : std::nullopt,
@@ -992,6 +992,7 @@ void RtxRenderer::drawFrame(const SceneFrame& frame, const AsideSpan& aside) {
     report.mArrived = arrived;
     const FrameLedger::Arrival arrival = mTimes.arrive(arrived, aside, getLastHold(), frame.mPaused);
     report.mSpend = arrival.mSpend;
+    report.mClosed = arrival.mClosed;
 
     // The sky's own clock, stepped where the game stepped the dome's: every unpaused frame the
     // sky is on, whether or not this one is drawn.
@@ -1073,6 +1074,7 @@ void RtxRenderer::drawFrame(const SceneFrame& frame, const AsideSpan& aside) {
     // counts the frames it traced, and `RtxRun::frame` says why a count of answers is not that.
     if (traced) {
         mPhase.step(Phase::Run, Phase::Tracing);
+        report.mRefusals = mMirror.getScene().refusals().getMet();
         mRun.frame(describeContext(), report);
 
         // Once a second, which is how often `SessionTimes::addToTitle` closes one — and the window is

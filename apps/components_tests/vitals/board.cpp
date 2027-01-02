@@ -144,18 +144,22 @@ TEST_F(VitalsBoardTest, aLimitRaisesPastItsBoundForItsTime) {
         sampleAt(seconds(16));
         ASSERT_EQ(timesOf(sLow), 1u);
         EXPECT_EQ(mRaised[0].mSubject, "figure");
-        EXPECT_EQ(mRaised[0].mWorst, past);
+        EXPECT_EQ(mRaised[0].mWorst, 1.0) << "how far past";
         EXPECT_EQ(mRaised[0].mLast, mStart + seconds(16));
 
         // It goes on, and the row keeps the worst of it while nothing is raised anew.
         figure.set(worse);
         sampleAt(seconds(17));
+        EXPECT_EQ(timesOf(sLow), 0u) << "raised twice for one stretch";
+        ASSERT_EQ(mRaised.size(), 1u) << "what got worse is told";
+        EXPECT_EQ(mRaised[0].mNote, side == Limit::Side::Over ? "130" : "70");
         figure.set(past);
         sampleAt(seconds(18));
-        EXPECT_EQ(timesOf(sLow), 0u) << "raised twice for one stretch";
+        EXPECT_EQ(timesOf(sLow), 0u);
+        EXPECT_TRUE(mRaised.empty()) << "and what did not is not";
         mBoard->copy(*mCopy);
         EXPECT_EQ(mCopy->mIncidents[0].mTimes, 1u);
-        EXPECT_EQ(mCopy->mIncidents[0].mWorst, worse);
+        EXPECT_EQ(mCopy->mIncidents[0].mWorst, 30.0);
         EXPECT_EQ(
             mCopy->mIncidents[0].mLast, std::chrono::nanoseconds((mStart + seconds(18)).time_since_epoch()).count()
         );

@@ -48,3 +48,8 @@ Three kinds of thing stand on it:
   one never waits for the log's file.
 - **The `Watch` has a thread of its own**, so a hang is recorded too. The `MemoryArbiter` keeps its own second: it acts on
   what it reads, and this only tells.
+- **A frame is judged by one rule, in the game and in the harness** (`MWRender::FrameJudge`), so a tour and a player
+  mean the same by a hitch. What is slow is the run's to say: over its step for a tour, 100 ms for a game somebody plays.
+- **Worse is more, whatever the flag** (`Vitals::Met::mWorst`): a limit gives how far its figure went past the bound, so
+  memory running low and a queue running long are kept and ranked alike. One that goes on is told again as it gets worse,
+  counted no more times, or its reader would name it by the moment it was only just past.

@@ -10,14 +10,14 @@ class ReadRecordTest(unittest.TestCase):
     def test_a_record_is_its_header_its_places_in_order_and_the_last_findings(self):
         text = ('{"header": {"suite": "tour", "frames": 240}}\n'
                 '{"place": {"view": "leg-1", "frames": 240}}\n'
-                '{"findings": {"faults": 0, "costs": 1, "expected": 0}}\n'
+                '{"findings": {"faults": 0, "costs": 1, "signs": 0, "expected": 0}}\n'
                 '\n'
                 '{"place": {"view": "leg-2", "frames": 200}}\n'
-                '{"findings": {"faults": 1, "costs": 1, "expected": 0}}\n')
+                '{"findings": {"faults": 1, "costs": 1, "signs": 0, "expected": 0}}\n')
         self.assertEqual(read_record(text), Record(
             {"suite": "tour", "frames": 240},
             ({"view": "leg-1", "frames": 240}, {"view": "leg-2", "frames": 200}),
-            {"faults": 1, "costs": 1, "expected": 0}))
+            {"faults": 1, "costs": 1, "signs": 0, "expected": 0}))
 
     def test_a_bench_states_no_findings_and_an_empty_text_is_an_empty_record(self):
         self.assertEqual(read_record('{"header": {}}\n{"place": {"view": "a"}}\n'),

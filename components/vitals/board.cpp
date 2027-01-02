@@ -131,13 +131,12 @@ void Board::addLimit(const Limit& limit) {
 
 void Board::raise(const Flag& flag, const Met& met) {
     const std::scoped_lock lock(mMutex);
-    put(flag, met, Limit::Side::Over, Counts::Once, std::chrono::steady_clock::now());
+    put(flag, met, Counts::Once, std::chrono::steady_clock::now());
 }
 
 void Board::put(
     const Flag& flag,
     const Met& met,
-    const Limit::Side worse,
     const Counts counts,
     const std::chrono::steady_clock::time_point now
 ) {
@@ -147,19 +146,18 @@ void Board::put(
         return;
     }
 
-    const auto isWorse
-        = [&](const double than) { return worse == Limit::Side::Over ? met.mWorst > than : met.mWorst < than; };
     const std::uint64_t times = counts == Counts::Once ? 1 : 0;
     mBlock->mFlags[*flagAt].mTimes += times;
 
     const std::size_t at = findRow(*flagAt, met.mSubject);
     IncidentRow& row = mBlock->mIncidents[at];
+    const bool isWorst = row.mTimes == 0 || met.mWorst > row.mWorst;
     {
         const Writing writing(row);
         if (row.mTimes == 0) {
             row.mFirst = nanosecondsOf(now);
         }
-        if (row.mTimes == 0 || isWorse(row.mWorst)) {
+        if (isWorst) {
             row.mWorst = met.mWorst;
             keepText(row.mNote, met.mNote);
         }
@@ -168,16 +166,18 @@ void Board::put(
     }
 
     Untaken& untaken = mUntaken[at];
-    if (untaken.mTimes == 0 && times == 0) {
+    // One that goes on is told again only as it gets worse.
+    if (times == 0 && !isWorst) {
         return;
     }
-    if (untaken.mTimes == 0) {
+    if (!untaken.mWaits) {
         untaken.mFirst = now;
     }
-    if (untaken.mTimes == 0 || isWorse(untaken.mWorst)) {
+    if (!untaken.mWaits || met.mWorst > untaken.mWorst) {
         untaken.mWorst = met.mWorst;
         keepText(untaken.mNote, met.mNote);
     }
+    untaken.mWaits = true;
     untaken.mTimes += times;
     untaken.mLast = now;
 }
@@ -323,8 +323,10 @@ void Board::judge(const std::chrono::steady_clock::time_point now, const Moment&
 
         const FigureRow& figure = mBlock->mFigures[judged.mFigure];
         put(*limit.mFlag,
-            { .mSubject = figure.mName, .mNote = describeValue(value, figure.mUnit, figure.mKind), .mWorst = value },
-            limit.mSide, judged.mRaised ? Counts::Not : Counts::Once, now);
+            { .mSubject = figure.mName,
+                .mNote = describeValue(value, figure.mUnit, figure.mKind),
+                .mWorst = std::abs(value - limit.mBound) },
+            judged.mRaised ? Counts::Not : Counts::Once, now);
         judged.mRaised = true;
     }
 }
@@ -334,7 +336,7 @@ void Board::takeRaised(std::vector<Incident>& into) {
     const std::scoped_lock lock(mMutex);
     for (std::size_t at = 0; at < mBlock->mIncidentCount; ++at) {
         Untaken& untaken = mUntaken[at];
-        if (untaken.mTimes == 0) {
+        if (!untaken.mWaits) {
             continue;
         }
         const IncidentRow& row = mBlock->mIncidents[at];
@@ -349,6 +351,7 @@ void Board::takeRaised(std::vector<Incident>& into) {
                 .mLast = untaken.mLast,
             }
         );
+        untaken.mWaits = false;
         untaken.mTimes = 0;
     }
     std::ranges::stable_sort(into, {}, &Incident::mFirst);

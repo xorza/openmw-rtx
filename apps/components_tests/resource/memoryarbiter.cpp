@@ -2,7 +2,6 @@
 #include <chrono>
 #include <cstddef>
 #include <cstdint>
-#include <iterator>
 #include <memory>
 #include <optional>
 #include <span>
@@ -144,7 +143,12 @@ TEST(ResourceMemoryArbiterTest, theMemorysFiguresStandOnTheBoard) {
         }
         board.takeRaised(raised);
         std::vector<const Vitals::Flag*> flags;
-        std::ranges::transform(raised, std::back_inserter(flags), &Vitals::Incident::mFlag);
+        for (const Vitals::Incident& incident : raised) {
+            // One that went on and got worse is told again, and raised no more times.
+            if (incident.mTimes > 0) {
+                flags.push_back(incident.mFlag);
+            }
+        }
         return flags;
     };
     using Flags = std::vector<const Vitals::Flag*>;

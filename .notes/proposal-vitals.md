@@ -659,11 +659,6 @@ One commit each, and the tree works after every one.
 
 **The board**
 
-5. **The parts take the board**: first the rule above in `AGENTS.md`, then the constructors with one entry in
-   `UPSTREAM.md`, then the figures and flags of each part, and the log's lines. Tests: a script that throws is raised by
-   its name; physics with too much to do raises, and with enough time does not; the debug window still hears the log.
-6. **The `FrameJudge`**, and flags in place of `FindingKind` and `LogTally`. Tests: today's tests of the watch and the
-   table, on flags; the two expected files read as they are. One tour before and after names the same findings.
 7. **The game's stages**, by `StageFigures`. Test: a stage's time reaches its figure, and another number does not.
 
 **Threads and files**
@@ -688,3 +683,6 @@ the decisions to a new `docs/vitals.md` and to `docs/harness.md`, the list in `t
 ## Changed
 - **A lost device and a validation error raise no flag.** Both end the game through `Crash::fatal`, and the report leads
   with their text. A flag would say it twice, and take a board through every class of the backend.
+- **The `FrameJudge` lies in `mwrender/rtx/run`, not in the frame's folder**, as it reads the frame's report alone and
+  the harness's libraries link no game. It is told whether a frame is judged whole or for its content alone, in place of
+  the run leaving frames out: a refusal met while the world loads is still the content's.

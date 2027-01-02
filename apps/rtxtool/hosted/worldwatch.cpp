@@ -47,7 +47,6 @@ WatchFrame WorldWatch::frameOf(
         .mAir = report.mAir,
         .mNotFinite
         = report.mResult.has_value() ? report.mResult->mNotFinite.kernels() : std::span<const Rtx::NotFiniteStores>(),
-        .mScene = context.mMirror.getScene(),
         .mActiveCells = mActive,
         .mLack = report.lack(),
         .mStandingColumn = standing != nullptr && standing->getCell()->isExterior()
@@ -57,7 +56,6 @@ WatchFrame WorldWatch::frameOf(
         // Where the span this frame closed ended, and not now, a walk and a trace of this frame later: the
         // stamp a profile is cut by is latest exactly where a frame placed a cell.
         .mEndNs = std::chrono::duration_cast<std::chrono::nanoseconds>(report.mArrived.time_since_epoch()).count(),
-        .mBelowWant = report.mResidency.mBelowWant,
         .mCellsAdoptedInReach = report.mWalked.mFound.mCellsAdoptedInReach,
         .mLevelSteps = report.mResidency.mLevelSteps,
         .mHeldAtCrossing = report.mHeldAtCrossing,

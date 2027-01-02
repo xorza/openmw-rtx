@@ -55,6 +55,12 @@ keys (`window/`), each a library that knows no engine. What drives the game (`ho
 - **A run's record names the session that carried its picture** *(user)* (`BenchHeader::mSession`), and its report says
   a remote session's figures are not ones to quote (`research/2026-12-05-tours-of-the-desk-and-the-handheld.md`).
   Refused: a measured run that fails in a remote session, on a cause not proven.
+- **A tour's findings are the board's flags** (`docs/vitals.md`), with the leg and the place each was met at. What a
+  player's log would say of a cell, its tour says too, and what only a flight has, a cell outrun or a claim failed, is a
+  flag the harness declares. In place of the log a tour takes what was raised itself (`Vitals::Speaks`), as the board has
+  one reader.
+- **The program lists the flags its line may name** (`RtxTool::gameFlags`), and no library does: each knows its own, and
+  a flag left off the list is still found, only not named by `--fail-on` or a file of expected findings.
 - **A content's known findings fail no tour** *(user)* (`files/rtx/expected/`), as web-platform-tests' expectation
   files. Refused: every refusal a fault, under which no mod list's tour could pass.
 - **The harness digests a mesh only where the host asks for digests** (`MeshTable::keepDigests`). Refused: a digest of

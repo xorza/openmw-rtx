@@ -199,7 +199,7 @@ std::int32_t runApplication(std::int32_t argc, char* argv[]) {
     Vitals::Board board(Crash::boardRoom());
     const Startup::LogCounting logCounting(board);
     Threads::ThreadSystem threads(Platform::Process::usableCpuCount());
-    const Vitals::Watch watch(threads, board);
+    const Vitals::Watch watch(threads, board, Vitals::Speaks::InTheLog);
     Disk::FileSystem disk;
     Files::ConfigurationManager cfgMgr(disk);
     MWRender::PlayedHost host(cfgMgr);

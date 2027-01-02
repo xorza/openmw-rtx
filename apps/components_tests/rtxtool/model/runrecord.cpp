@@ -520,19 +520,19 @@ TEST(RtxRunRecordTest, aSaveAddsWhatTheRecordGainedALineEach) {
         // written then would state the whole record's extents and reconstruction before any stop filled
         // them.
         RunRecord record(threads, disk);
-        record.count(FindingCounts{ .mFaults = 1, .mCosts = 0, .mExpected = 0 });
+        record.count(FindingCounts{ .mFaults = 1, .mCosts = 0, .mSigns = 0, .mExpected = 0 });
         record.save(request);
         EXPECT_FALSE(std::filesystem::exists(std::get<Flies>(request.mPurpose).mFiles.mJson))
             << "a save ahead of the first place wrote";
-        record.count(FindingCounts{ .mFaults = 0, .mCosts = 0, .mExpected = 0 });
+        record.count(FindingCounts{ .mFaults = 0, .mCosts = 0, .mSigns = 0, .mExpected = 0 });
         record.add(placeAt("leg-1"));
-        record.count(FindingCounts{ .mFaults = 0, .mCosts = 2, .mExpected = 0 });
+        record.count(FindingCounts{ .mFaults = 0, .mCosts = 2, .mSigns = 0, .mExpected = 0 });
         record.save(request);
         record.save(request);
         record.add(placeAt("leg-2"));
         record.save(request);
         record.add(placeAt("leg-3"));
-        record.count(FindingCounts{ .mFaults = 1, .mCosts = 2, .mExpected = 0 });
+        record.count(FindingCounts{ .mFaults = 1, .mCosts = 2, .mSigns = 0, .mExpected = 0 });
         record.finish(request);
         EXPECT_NE(
             record.getReport().find(

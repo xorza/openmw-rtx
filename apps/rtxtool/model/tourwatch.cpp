@@ -1,9 +1,8 @@
 #include "tourwatch.hpp"
 
 #include <algorithm>
-#include <array>
 #include <cassert>
-#include <cstddef>
+#include <cstdint>
 #include <format>
 #include <optional>
 #include <span>
@@ -12,26 +11,20 @@
 #include <utility>
 #include <vector>
 
+#include <apps/openmw/mwrender/rtx/run/framejudge.hpp>
 #include <components/measures/constants.hpp>
 #include <components/rtx/renderer/framereport.hpp>
-#include <components/rtx/renderer/framespend.hpp>
 #include <components/rtx/renderer/worldlack.hpp>
-#include <components/rtx/scene/refusals.hpp>
-#include <components/rtx/scene/scenedesc.hpp>
+#include <components/vitals/flag.hpp>
+#include <components/vitals/incident.hpp>
 
 namespace RtxTool {
-namespace {
-/// How much longer than the frame before a slow frame takes to be a hitch: Unreal's
-/// `t.HitchVersusNonHitchRatio`, so a slow stretch is one hitch and not a hundred.
-constexpr double sHitchRatio = 1.5;
+FindingPlace NoPlaces::read(const std::string_view leg, const std::uint32_t frame, const Rtx::AirClock& /*air*/) {
+    return { .mLeg = std::string(leg), .mFrame = frame };
+}
 
-constexpr std::array<std::string_view, Rtx::sRefusedKinds> sRefusedNames{ "a mesh", "a model", "a texture",
-    "a sky layer", "a moon", "a lamp", "an emitter", "an emitter's sprites", "a surface's state" };
-} // namespace
-
-TourWatch::TourWatch(const float stepSeconds, const bool paced, Expectations expected)
-    : mBudgetMs(static_cast<double>(stepSeconds) * 1000.0)
-    , mPaced(paced)
+TourWatch::TourWatch(const bool paced, Expectations expected)
+    : mPaced(paced)
     , mTable(std::move(expected)) {
     // The active grid's cells, which the game keeps active at once, with room for a frame that holds an old grid
     // beside a new one.
@@ -43,7 +36,6 @@ TourWatch::TourWatch(const float stepSeconds, const bool paced, Expectations exp
 void TourWatch::begin(const Stop& stop, const WorldStands stands) {
     mLeg = stop.mPlace.mName;
     mFrame = 0;
-    mLastMs = 0.0;
     mLastActive.clear();
     mColumns.clear();
     for (const glm::ivec2& cell : stop.mActions.mCovers) {
@@ -51,87 +43,68 @@ void TourWatch::begin(const Stop& stop, const WorldStands stands) {
             mColumns.push_back(ColumnSeen{ .mColumn = cell.x });
         }
     }
-    mSlow = 0;
     mMeasured = 0;
-    mStandInFrames = 0;
-    mStandInsMost = 0;
-    mStandInFirst.reset();
-    mBelowWantRun = 0;
-    mBelowWantLongest = 0;
-    mBelowWantAt.reset();
     mStoodWhole = stands == WorldStands::Already;
     mPops.reset();
     mLateStands.reset();
     mLevelSteps.reset();
     mHeld.reset();
-    mSlowWorstMs = 0.0;
-    mSlowWorst.reset();
 }
 
 void TourWatch::note(std::optional<Met>& met, const std::uint32_t count, FindingPlaces& places) {
     if (!met.has_value()) {
-        met = Met{ .mFirst = places.read(mLeg, mFrame, mAir), .mCount = 0 };
+        met = Met{ .mFirst = readPlace(places), .mCount = 0 };
     }
     met->mCount += count;
 }
 
+FindingPlace TourWatch::readPlace(FindingPlaces& places) const {
+    FindingPlace place = places.read(mLeg, mFrame, mAir);
+    place.mCellsLoaded = mCellsLoaded;
+    return place;
+}
+
 void TourWatch::add(
-    const FindingKind kind,
+    const Vitals::Flag& flag,
     const std::string_view detail,
     FindingPlaces& places,
     const FindingMet& met
 ) {
-    if (mTable.takesPlace(kind, detail, met.mMs)) {
-        mTable.add(kind, detail, places.read(mLeg, mFrame, mAir), met);
-    } else {
-        mTable.count(kind, detail, met.mMs);
-    }
+    mTable.add(flag, detail, mTable.takesPlace(flag, detail, met.mWorst) ? readPlace(places) : FindingPlace{}, met);
 }
 
-void TourWatch::addHitch(const HitchMet& hitch, FindingPlaces& places) {
-    const double frameMs = hitch.mSpan.mSpend.at(Rtx::Timing::Frame);
-    describeHitchKey(mHitch, mLeg, hitch.mSpan.mSpend);
-    if (!mTable.takesPlace(FindingKind::Hitch, mHitch, frameMs)) {
-        mTable.count(FindingKind::Hitch, mHitch, frameMs);
-        return;
+void TourWatch::take(const std::span<const Vitals::Incident> raised, FindingPlaces& places) {
+    for (const Vitals::Incident& incident : raised) {
+        if (mPaced && incident.mFlag == &MWRender::sSlowFrames) {
+            continue;
+        }
+        mDetail = incident.mSubject;
+        if (mDetail.empty()) {
+            mDetail = mLeg;
+        } else if (incident.mFlag->mSaid == Vitals::Said::TenSeconds) {
+            mDetail += " on ";
+            mDetail += mLeg;
+        }
+        add(*incident.mFlag, mDetail, places,
+            { .mWorst = incident.mWorst, .mTimes = incident.mTimes, .mNote = incident.mNote });
     }
-    mTable.add(
-        FindingKind::Hitch, mHitch, places.read(mLeg, mFrame, mAir),
-        FindingMet{ .mMs = frameMs, .mNote = describeHitch(hitch) }
-    );
 }
 
 void TourWatch::frame(const WatchFrame& frame, FindingPlaces& places) {
     ++mFrame;
     mAir = frame.mAir;
-    mLog.at(mLeg, mFrame);
 
     for (const Rtx::NotFiniteStores& stores : frame.mNotFinite) {
-        add(FindingKind::NotFinite, stores.mKernel, places);
+        add(sNotFinite, stores.mKernel, places);
     }
-
-    // **Each new refusal by its kind and its name**, as the log names it, so an expected one is told apart from
-    // another of its kind (`Expectations`). A scene made again begins its record from nothing.
-    const std::span<const Rtx::Refusal> met = frame.mScene.refusals().getMet();
-    if (met.size() < mRefusalsRead) {
-        mRefusalsRead = 0;
-    }
-    for (const Rtx::Refusal& refusal : met.subspan(mRefusalsRead)) {
-        const std::string_view kind = sRefusedNames[static_cast<std::size_t>(refusal.mKind)];
-        add(FindingKind::Refused,
-            refusal.mName.empty() ? std::format("{}: {}", kind, refusal.mWhy)
-                                  : std::format("{} \"{}\": {}", kind, refusal.mName, refusal.mWhy),
-            places);
-    }
-    mRefusalsRead = met.size();
 
     // How many cells the game made active on this frame: its loads, which run on the frame's own thread.
     mActive.assign(frame.mActiveCells.begin(), frame.mActiveCells.end());
     std::ranges::sort(mActive);
-    std::size_t loaded = 0;
+    mCellsLoaded = 0;
     if (!mLastActive.empty()) {
         for (const void* cell : mActive) {
-            loaded += std::ranges::binary_search(mLastActive, cell) ? 0 : 1;
+            mCellsLoaded += std::ranges::binary_search(mLastActive, cell) ? 0 : 1;
         }
     }
     std::swap(mActive, mLastActive);
@@ -156,7 +129,7 @@ void TourWatch::frame(const WatchFrame& frame, FindingPlaces& places) {
             mHeld = Held{};
         }
         if (mHeld->mCount == 0 || hold->mMs > mHeld->mWorstHold.mMs) {
-            mHeld->mWorst = places.read(mLeg, mFrame, mAir);
+            mHeld->mWorst = readPlace(places);
             mHeld->mWorstHold = *hold;
         }
         if (hold->mNearMs > mHeld->mWorstNear.mNearMs) {
@@ -174,51 +147,16 @@ void TourWatch::frame(const WatchFrame& frame, FindingPlaces& places) {
     }
 
     ++mMeasured;
-    if (const std::uint32_t standIns = frame.mLack.standIns(); standIns > 0) {
-        if (mStandInFrames++ == 0) {
-            mStandInFirst = places.read(mLeg, mFrame, mAir);
-        }
-        mStandInsMost = std::max(mStandInsMost, standIns);
-    }
     if (frame.mLack.mMissing.mMeshes > 0) {
         note(mLateStands, 1, places);
     }
     if (frame.mLevelSteps > 0) {
         note(mLevelSteps, frame.mLevelSteps, places);
     }
-    mBelowWantRun = frame.mBelowWant > 0 ? mBelowWantRun + 1 : 0;
-    if (mBelowWantRun > mBelowWantLongest) {
-        mBelowWantLongest = mBelowWantRun;
-        if (mBelowWantRun == sBelowWantFramesMost + 1) {
-            mBelowWantAt = places.read(mLeg, mFrame, mAir);
-        }
-    }
-
     // As it stood on the screen: a window covered for a minute is no frame of a minute.
-    const ClosedSpan seen{ .mSpend = measured->mSpend.seen(), .mArrived = measured->mArrived };
-    const double frameMs = seen.mSpend.at(Rtx::Timing::Frame);
-    mLongest.offer(seen.mSpend, LongestFrames::Seen{ .mLeg = mLeg, .mFrame = mFrame, .mEndNs = frame.mEndNs });
-    if (frameMs > mBudgetMs) {
-        ++mSlow;
-        // Where the worst stood, taken only where a slow frame is a finding: a paced run's are the limiter's.
-        if (!mPaced && frameMs > mSlowWorstMs) {
-            mSlowWorstMs = frameMs;
-            mSlowWorst = places.read(mLeg, mFrame, mAir);
-        }
-        // **Whose it was, said**: `update` is the game's own work between two frames, and a frame the game made
-        // cells active on is one it loaded them on.
-        if (mLastMs > 0.0 && frameMs > sHitchRatio * mLastMs) {
-            addHitch(
-                HitchMet{ .mSpan = seen,
-                    .mLastMs = mLastMs,
-                    .mLoaded = loaded,
-                    .mHeldMs = frame.mHeldAtCrossing.has_value() ? std::optional<double>(frame.mHeldAtCrossing->mMs)
-                                                                 : std::nullopt },
-                places
-            );
-        }
-    }
-    mLastMs = frameMs;
+    mLongest.offer(
+        measured->mSpend.seen(), LongestFrames::Seen{ .mLeg = mLeg, .mFrame = mFrame, .mEndNs = frame.mEndNs }
+    );
 }
 
 void TourWatch::endLeg(
@@ -227,59 +165,29 @@ void TourWatch::endLeg(
     const std::span<const Check> failed,
     FindingPlaces& places
 ) {
-    drainLog();
     if (stop.mActions.mSoak == Actions::Soak::First) {
         mFirstPass = SoakFigures::of(place);
     }
     if (stop.mActions.mSoak == Actions::Soak::Again && mFirstPass.has_value()) {
         if (const std::optional<std::string> growth = describeGrowth(*mFirstPass, SoakFigures::of(place))) {
-            mTable.add(
-                FindingKind::Growth, "the closing leg against the first", places.read(mLeg, mFrame, mAir),
-                FindingMet{ .mNote = *growth }
-            );
+            mTable.add(sGrowth, "the closing leg against the first", readPlace(places), FindingMet{ .mNote = *growth });
         }
     }
 
     for (const Check check : failed) {
-        add(FindingKind::CheckFailed, checkName(check), places);
-    }
-
-    const ResidencyMost& residency = place.mPeak.mResidency;
-    if (residency.mStarvedTextures + residency.mStarvedStructures > 0) {
-        add(FindingKind::Starved,
-            std::format(
-                "{}: {} textures and {} meshes fitted nowhere at their floors, at the most", mLeg,
-                residency.mStarvedTextures, residency.mStarvedStructures
-            ),
-            places);
-    }
-    if (mStandInFrames > 0 && mStandInFirst.has_value()) {
-        mTable.add(
-            FindingKind::StandInDrawn, mLeg, *mStandInFirst,
-            FindingMet{ .mNote = std::format(
-                            "{} of {} measured frames drew a stand-in, {} textures at the most", mStandInFrames,
-                            mMeasured, mStandInsMost
-                        ) }
-        );
-    }
-    if (mBelowWantLongest > sBelowWantFramesMost && mBelowWantAt.has_value()) {
-        mTable.add(
-            FindingKind::BelowWant, mLeg, *mBelowWantAt,
-            FindingMet{ .mNote
-                = std::format("a shown texture below its want for {} measured frames on end", mBelowWantLongest) }
-        );
+        add(sCheckFailed, checkName(check), places);
     }
 
     if (mPops.has_value()) {
         mTable.add(
-            FindingKind::Pop, mLeg, mPops->mFirst,
+            sPop, mLeg, mPops->mFirst,
             FindingMet{ .mNote
                 = std::format("{} cells adopted inside the drawn reach after the leg stood whole", mPops->mCount) }
         );
     }
     if (mLateStands.has_value()) {
         mTable.add(
-            FindingKind::LateStand, mLeg, mLateStands->mFirst,
+            sLateStand, mLeg, mLateStands->mFirst,
             FindingMet{
                 .mNote = std::format(
                     "{} of {} measured frames drew a placement whose mesh stood nothing", mLateStands->mCount, mMeasured
@@ -288,15 +196,15 @@ void TourWatch::endLeg(
     }
     if (mLevelSteps.has_value()) {
         mTable.add(
-            FindingKind::LevelStep, mLeg, mLevelSteps->mFirst,
+            sLevelStep, mLeg, mLevelSteps->mFirst,
             FindingMet{ .mNote
                 = std::format("{} textures raised a level in view over the measured frames", mLevelSteps->mCount) }
         );
     }
     if (mHeld.has_value()) {
         mTable.add(
-            FindingKind::HeldAtCrossing, mLeg, mHeld->mWorst,
-            FindingMet{ .mMs = mHeld->mWorstHold.mMs,
+            sHeldAtCrossing, mLeg, mHeld->mWorst,
+            FindingMet{ .mWorst = mHeld->mWorstHold.mMs,
                 .mNote = std::format(
                     "{} crossings held for their band, {:.0f} ms in all; the longest lacked {} over "
                     "{} covered frames; {} of them {:.0f} ms for what is near{}",
@@ -311,19 +219,12 @@ void TourWatch::endLeg(
         );
     }
 
-    if (!mPaced && mSlow > 0 && mSlowWorst.has_value()) {
-        const std::string figures
-            = std::format("{} of {} frames over the {:.1f} ms budget", mSlow, mMeasured, mBudgetMs);
-        mTable.add(FindingKind::SlowFrames, mLeg, *mSlowWorst, FindingMet{ .mMs = mSlowWorstMs, .mNote = figures });
-    }
-
     for (const glm::ivec2& cell : stop.mActions.mCovers) {
         const auto seen = std::ranges::find(mColumns, cell.x, &ColumnSeen::mColumn);
         assert(seen != mColumns.end() && "a cell the leg covers whose column the leg did not begin with");
         if (seen->mCoveringFrames == 0) {
-            add(FindingKind::Outrun,
-                std::format("cell {},{} never stood whole while the player was in its column", cell.x, cell.y), places,
-                FindingMet{ .mNote = seen->describe() });
+            add(sOutrun, std::format("cell {},{} never stood whole while the player was in its column", cell.x, cell.y),
+                places, FindingMet{ .mNote = seen->describe() });
         }
     }
 }
@@ -355,11 +256,10 @@ std::string TourWatch::ColumnSeen::describe() const {
 }
 
 void TourWatch::failLeg(const Stop& stop, const std::string_view why, FindingPlaces& places) {
-    drainLog();
-    add(FindingKind::LegFailed, std::format("{}: {}", stop.mPlace.mName, why), places);
+    add(sLegFailed, std::format("{}: {}", stop.mPlace.mName, why), places);
 }
 
 void TourWatch::mark(FindingPlaces& places) {
-    add(FindingKind::Mark, std::format("marked on frame {} of {}", mFrame, mLeg), places);
+    add(sMark, std::format("marked on frame {} of {}", mFrame, mLeg), places);
 }
 } // namespace RtxTool

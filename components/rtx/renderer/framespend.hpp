@@ -85,6 +85,11 @@ inline constexpr std::size_t indexOf(const Timing timing) {
     return static_cast<std::size_t>(timing);
 }
 
+/// The timings that sum to the frame: neither the frame itself nor a share of one of them, since `Wait` is most of
+/// `Finish`, `Upload` most of `Place` and `Sleep` part of `Update`.
+inline constexpr std::array sStretches{ Timing::Finish, Timing::Walk, Timing::Place, Timing::Trace, Timing::Views,
+    Timing::Present, Timing::Update, Timing::Interface, Timing::Hidden };
+
 /// What one measured frame spent on the host, by phase — an array over `Timing`, because that
 /// is what `FrameSamples` holds and what it becomes, and a signature of six doubles in a row is
 /// six chances to hand them over in the wrong order. In the core rather than the bench,
@@ -118,9 +123,8 @@ struct FrameSpend {
     }
 };
 
-/// The three largest stretches `spend` is made of, largest first and a tie in `Timing`'s order, as "update 14.5
-/// finish 2.2 walk 0.6": the figures that sum to the frame, and neither the frame itself nor a share of one of
-/// them, since `Wait` is most of `Finish`, `Upload` most of `Place` and `Sleep` part of `Update`.
+/// The three largest stretches `spend` is made of (`sStretches`), largest first and a tie in `Timing`'s order, as
+/// "update 14.5 finish 2.2 walk 0.6".
 std::string describeStretches(const FrameSpend& spend);
 
 /// The largest of the stretches `describeStretches` names: where most of the frame went.

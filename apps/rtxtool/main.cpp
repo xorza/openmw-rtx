@@ -24,6 +24,7 @@
 #include <apps/openmw/mwrender/rtx/run/rtxbackend.hpp>
 #include <apps/openmw/mwrender/rtx/run/rtxsettings.hpp>
 #include <apps/openmw/mwrender/rtx/run/runsetup.hpp>
+#include <apps/rtxtool/hosted/gameflags.hpp>
 #include <apps/rtxtool/hosted/hosted.hpp>
 #include <apps/rtxtool/hosted/worldmap.hpp>
 #include <apps/rtxtool/instruments/drivercache.hpp>
@@ -726,7 +727,7 @@ ExitStatus dispatch(std::int32_t argc, char* argv[]) {
     const std::string_view command = hasVerb ? argv[1] : "view";
 
     const ToolOptions options
-        = makeOptions(Rtx::sValidationByDefault ? Rtx::ValidationLevel::Sync : Rtx::ValidationLevel::Off);
+        = makeOptions(Rtx::sValidationByDefault ? Rtx::ValidationLevel::Sync : Rtx::ValidationLevel::Off, gameFlags());
 
     // Boost skips the first token as the program name; with a verb, that token is the verb. The parsed line
     // is held because a variables map cannot tell an option somebody wrote from one `openmw.cfg` set or one
@@ -795,7 +796,7 @@ ExitStatus dispatch(std::int32_t argc, char* argv[]) {
     Vitals::Board board(Crash::boardRoom());
     const Startup::LogCounting logCounting(board);
     Threads::ThreadSystem threads(Platform::Process::usableCpuCount());
-    const Vitals::Watch watch(threads, board);
+    const Vitals::Watch watch(threads, board, *chosen == Verb::Tour ? Vitals::Speaks::Never : Vitals::Speaks::InTheLog);
 
     // **Before any verb makes a device, because the driver reads where its cache is once.**
     // A cache of the shaders this run reads and of nothing else (`DriverCache`).
