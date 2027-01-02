@@ -36,6 +36,7 @@
 #include <components/platform/wholefile.hpp>
 #include <components/settings/values.hpp>
 
+#include "consolehistory.hpp"
 #include "textcolours.hpp"
 
 namespace {
@@ -744,38 +745,11 @@ void Console::resetReference() {
 }
 
 void Console::initConsoleHistory() {
-    const auto filePath = mCfgMgr.getUserConfigPath() / "console_history.txt";
-    const std::size_t retrievalLimit = Settings::general().mConsoleHistoryBufferSize;
-
-    std::string kept;
-
-    // Read the previous session's commands from the file
-    if (retrievalLimit > 0) {
-        if (Result<std::string, Platform::IoError> text = mDisk.readText(filePath); text.isOk()) {
-            std::istringstream history(std::move(text.value()));
-            std::string line;
-            while (std::getline(history, line)) {
-                // Truncate the list if it exceeds the retrieval limit
-                if (mCommandHistory.size() >= retrievalLimit) {
-                    mCommandHistory.pop_front();
-                }
-                mCommandHistory.push_back(line);
-            }
-        }
-        for (const std::string& command : mCommandHistory) {
-            kept += command;
-            kept += '\n';
-        }
-    }
-
+    ConsoleHistory history = openConsoleHistory(
+        mDisk, mCfgMgr.getUserConfigPath() / "console_history.txt", Settings::general().mConsoleHistoryBufferSize
+    );
+    mCommandHistory = std::move(history.mCommands);
+    mCommandHistoryFile = std::move(history.mFile);
     mCurrent = mCommandHistory.end();
-
-    // The file holds no more than the list does, and takes this session's commands behind it.
-    if (const Result<void, Platform::IoError> written = mDisk.writeWhole(filePath, kept, Platform::Durability::Whole);
-        !written.isOk()) {
-        Log(Debug::Error) << "Error: Failed to write to console history file " << filePath << " : "
-                          << written.error().mCode.message();
-    }
-    mCommandHistoryFile = mDisk.openToAppend(filePath, Platform::AppendStart::Kept);
 }
 } // namespace MWGui

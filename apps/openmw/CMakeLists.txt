@@ -148,6 +148,7 @@ target_sources(
         mwgui/companionwindow.cpp
         mwgui/confirmationdialog.cpp
         mwgui/console.cpp
+        mwgui/consolehistory.cpp
         mwgui/container.cpp
         mwgui/containeritemmodel.cpp
         mwgui/controllerbuttonsoverlay.cpp
@@ -233,6 +234,7 @@ target_sources(
                 mwgui/companionwindow.hpp
                 mwgui/confirmationdialog.hpp
                 mwgui/console.hpp
+                mwgui/consolehistory.hpp
                 mwgui/container.hpp
                 mwgui/containeritemmodel.hpp
                 mwgui/controllerbuttonsoverlay.hpp

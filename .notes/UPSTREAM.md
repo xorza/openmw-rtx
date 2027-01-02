@@ -56,8 +56,9 @@ resolves by keeping the seam.
   land past the end of a file cut short since is an error and not a flat sea.
 - **A settings file that stands and cannot be read stops the start, and is not written over by a save.** Upstream takes
   it for an empty one.
-- **The Lua storage and the shader settings are written whole, and not at all over a file that would not be read.** A
-  shader settings file that is not there is no longer made by asking for it.
+- **The Lua storage, the shader settings and the console's history are written whole, and not at all over a file that
+  would not be read.** A shader settings file that is not there is no longer made by asking for it. The history's file is
+  read and cut down in `mwgui/consolehistory.cpp`, where a test reaches it.
 - **What upstream wrote through a stream is made in memory and written at once**: screenshots, the exported scene, the
   fonts' pictures. One that fails leaves no cut file.
 - `Version::checkResourcesVersion` judges the version file's text, which the engine reads.
