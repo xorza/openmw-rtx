@@ -18,6 +18,12 @@ What is held in main memory and on the device, and what gives way when either ru
   `research/2026-11-18-device-memory-as-the-system-counts-it.md`), carried between two reads by the caches' own flows
   *(user)*, since a read holds every allocating thread (`research/2026-11-20-heap-report-read-time.md`). Refused: a trim
   on a timer.
+- **Short of the reserve, the heap gives its free memory back** (`Resource::SystemSampler`), as systemd answers [memory
+  pressure](https://systemd.io/PRESSURE/). An arena's free memory serves that arena alone: under a cap of 6 GiB the
+  system ended the mod list with 1.5 GiB free on the heap, and with the trim the same tour ends holding 0.4
+  (`research/2027-01-02-tours-under-memory-limits.md`). A trim takes 20 to 55 ms, and a thread that allocates
+  from the arena being trimmed waits for it, so there is another only once 256 MiB more came free. Refused: 512 MiB,
+  whose fewer trims held single frames up to 100 ms.
 - **A read of the system's memory that failed is not a system that states none** (`Platform::MemoryUnread`): the last
   figure stands.
 - **No insertion waits on an eviction's destructors**: an evicted value dies off the lock and off the frame. Refused:

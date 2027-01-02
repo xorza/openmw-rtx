@@ -1,6 +1,7 @@
 #include <chrono>
 #include <cstdint>
 #include <optional>
+#include <tuple>
 
 #include <gtest/gtest.h>
 
@@ -19,6 +20,11 @@ struct StatedSystem {
     Result<std::uint64_t, Platform::MemoryUnread> mAvailable{ std::uint64_t{ 0 } };
     std::optional<Platform::HeapHeld> mHeap;
     std::uint32_t mHeapAsked = 0;
+    std::optional<std::uint64_t> mAnonymous;
+    std::uint32_t mTrims = 0;
+
+    /// What the next trim gives back to the system.
+    std::uint64_t mGives = 0;
 
     SystemSampler::Sources sources() {
         return SystemSampler::Sources{ .mAvailable = [this] { return mAvailable; },
@@ -26,6 +32,13 @@ struct StatedSystem {
                 [this] {
                     ++mHeapAsked;
                     return mHeap;
+                },
+            .mAnonymous = [this] { return mAnonymous; },
+            .mTrim =
+                [this] {
+                    ++mTrims;
+                    *mAnonymous -= mGives;
+                    mAvailable = mAvailable.value() + mGives;
                 } };
     }
 };
@@ -113,6 +126,40 @@ TEST(ResourceSystemSamplerTest, aReadThatFailedLeavesTheLastFigureStanding) {
     EXPECT_EQ(sampler.sample(at(2s), CacheFlows{}).mAvailable, std::nullopt);
     system.mAvailable = Err{ Platform::MemoryUnread::Failed };
     EXPECT_EQ(sampler.sample(at(3s), CacheFlows{}).mAvailable, std::nullopt);
+}
+
+/// **The heap gives back what it holds free where the system has less than the reserve left**, and only what it freed
+/// since is worth another trim. 1024 MiB left is the reserve whole, and trims nothing. 1023 left, 3000 taken and 2000
+/// in use are 1000 free: a trim gives back 900, and glibc reports the pages as free still, so the 2100 the process
+/// holds leave 100 free beside 1923 left, the same 2023 as before. 355 free are 255 more than that trim left, and 356
+/// are another.
+TEST(ResourceSystemSamplerTest, theHeapGivesBackWhatItHoldsFreeWhereTheSystemRunsShort) {
+    using namespace std::chrono_literals;
+    StatedSystem system;
+    system.mAvailable = 1024 * sMiB;
+    system.mHeap = Platform::HeapHeld{ .mTaken = 3000 * sMiB, .mInUse = 2000 * sMiB, .mArenas = {} };
+    system.mAnonymous = 3000 * sMiB;
+    system.mGives = 900 * sMiB;
+    SystemSampler sampler(system.sources());
+    EXPECT_EQ(sampler.sample(at(0s), CacheFlows{}).mHeapFree, 1000 * sMiB);
+    EXPECT_EQ(system.mTrims, 0u);
+
+    system.mAvailable = 1023 * sMiB;
+    const SystemReading trimmed = sampler.sample(at(1s), CacheFlows{});
+    EXPECT_EQ(system.mTrims, 1u);
+    EXPECT_EQ(trimmed.mAvailable, std::optional<std::uint64_t>(1923 * sMiB));
+    EXPECT_EQ(trimmed.mHeapFree, 100 * sMiB);
+
+    static_assert(SystemSampler::sTrimLeastBytes == 256 * sMiB);
+    system.mGives = 0;
+    system.mAvailable = 500 * sMiB;
+    const auto destroyed = [](const std::uint64_t mebibytes) {
+        return CacheFlows{ .mDestroyedBytes = mebibytes * sMiB, .mInsertedBytes = 0 };
+    };
+    EXPECT_EQ(sampler.sample(at(2s), destroyed(255)).mHeapFree, 355 * sMiB);
+    EXPECT_EQ(system.mTrims, 1u);
+    std::ignore = sampler.sample(at(3s), destroyed(1));
+    EXPECT_EQ(system.mTrims, 2u);
 }
 } // namespace
 } // namespace Resource

@@ -42,7 +42,9 @@ SystemSampler::Sources systemOf(const Result<std::uint64_t, Platform::MemoryUnre
                 return std::optional(
                     Platform::HeapHeld{ .mTaken = 2 * sGiB, .mInUse = 2 * sGiB - sGiB / 2, .mArenas = {} }
                 );
-            } };
+            },
+        .mAnonymous = [] { return std::optional<std::uint64_t>(); },
+        .mTrim = [] {} };
 }
 
 /// **A tick derives the caches' budget and the device's bound from one reading**: 6 GiB left with half a
@@ -77,7 +79,9 @@ TEST(ResourceMemoryArbiterTest, aTickDerivesTheCachesBudgetAndTheDevicesBoundFro
                                    }
                                    return 6 * sGiB;
                                },
-            .mHeap = [] { return std::optional<Platform::HeapHeld>(); } }
+            .mHeap = [] { return std::optional<Platform::HeapHeld>(); },
+            .mAnonymous = [] { return std::optional<std::uint64_t>(); },
+            .mTrim = [] {} }
     );
     slow.tick(std::chrono::steady_clock::time_point{});
     EXPECT_GE(slow.takeSlowestRead(), std::chrono::milliseconds(3));
@@ -108,7 +112,9 @@ TEST(ResourceMemoryArbiterTest, aTickDestroysTheEvictedBeforeItReads) {
                                    destroyedFirst = first.expired();
                                    return Err{ Platform::MemoryUnread::Unstated };
                                },
-            .mHeap = [] { return std::optional<Platform::HeapHeld>(); } }
+            .mHeap = [] { return std::optional<Platform::HeapHeld>(); },
+            .mAnonymous = [] { return std::optional<std::uint64_t>(); },
+            .mTrim = [] {} }
     );
     arbiter.tick(std::chrono::steady_clock::time_point{});
     EXPECT_TRUE(destroyedFirst);

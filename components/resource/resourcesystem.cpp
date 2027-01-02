@@ -2,10 +2,13 @@
 
 #include <algorithm>
 #include <chrono>
+#include <cstdint>
+#include <optional>
 #include <stop_token>
 
 #include <components/platform/heap.hpp>
 #include <components/platform/memory.hpp>
+#include <components/platform/process.hpp>
 #include <components/platform/thread.hpp>
 #include <components/threads/threadsystem.hpp>
 
@@ -19,6 +22,12 @@
 #include "sptfilemanager.hpp"
 
 namespace Resource {
+namespace {
+std::optional<std::uint64_t> anonymousHeld() {
+    const std::optional<Platform::Process::MemoryHeld> held = Platform::Process::memoryHeld();
+    return held.has_value() ? std::optional(held->anonymousBytes()) : std::nullopt;
+}
+} // namespace
 
 ResourceSystem::ResourceSystem(
     Threads::ThreadSystem& threads,
@@ -31,7 +40,10 @@ ResourceSystem::ResourceSystem(
     , mArbiter(
           board,
           mCacheBudget,
-          SystemSampler::Sources{ .mAvailable = Platform::availableMemory, .mHeap = Platform::heapHeld }
+          SystemSampler::Sources{ .mAvailable = Platform::availableMemory,
+              .mHeap = Platform::heapHeld,
+              .mAnonymous = anonymousHeld,
+              .mTrim = Platform::trimHeap }
       )
     , mVFS(vfs)
     , mExpiryDelay(expiryDelay) {
